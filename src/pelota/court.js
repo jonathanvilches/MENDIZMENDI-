@@ -562,12 +562,15 @@ export class PelotaCourt {
       const roofCol = opts.roofCol || (th.roofTop === '#4b4f55' ? '#5a5e66' : '#a4553c');
       buildEntorno(EST, { T, M, g, th, CONTRA, EXT, boxes: this.boxes, spots: this.standSpots, roofCol, shield: null, seed: opts.seed || 7 });   // (el escudo, solo en la pared izquierda: la casa consistorial, sin él)
     }
+    // (los Frontones de verdad, con las casas del pueblo alrededor, como en sus fotos: entorno.js casas)
+    if (opts.casas && !HALL && !TRQ) buildEntorno('casas', { T, M, g, th, CONTRA, EXT, roofCol: opts.roofCol || '#a4553c', seed: opts.seed || 7 });
     if (opts.labrit) this.buildLabrit(T, M, th, W, CONTRA, EXT, L, opts);
     if (BJ) this.betiJai(T, M, th, { W, CONTRA, EXT });
     else if (HALL) this.buildHall(T, M, th, W, CONTRA, EXT, L, opts);
     else if (th.roof) this.buildRoof(T, M, th, -W / 2 - 0.6, W / 2 + CONTRA + 3.3, -0.9, EXT + 0.5);
     if (!opts.labrit && !HALL && !BJ) this.buildFloods(T, M, !!th.roof, W, CONTRA, EXT, CALLE, PLZ);   // (el Beti Jai, de 1894: sin focos ni red)
-    if (!opts.labrit && !HALL && !BJ && th.red && !th.roof && !PLZ) this.buildRed(T, M, W, EXT);
+    // (en la plaza libre, solo si la foto la tiene, redPlaza: la red de encima del frontis, sin la de la pared izquierda, que no hay)
+    if (!opts.labrit && !HALL && !BJ && th.red && !th.roof && (!PLZ || opts.redPlaza)) this.buildRed(T, M, W, EXT, PLZ);
     // dónde cabe la cámara del partido (match.js, cabe): bajo la cubierta, sin llegar a su estructura (más arriba, las
     // vigas, los tirantes y la chapa quedaban delante y tapaban la imagen entera); en el cubierto, sin pasar del rebote,
     // que llega al techo; en el Labrit, sin meterse en la grada del fondo. En el pueblo, Fronton añade las casas de detrás
@@ -1483,7 +1486,7 @@ export class PelotaCourt {
   // La red de las plazas (Leitza, Mendaza, Areso, Nazar, Genevilla: casi todos los frontones de pueblo la tienen): postes
   // de acero sobre el frontis y sobre el principio de la pared izquierda, con la red tendida entre ellos para que la pelota
   // no se vaya a los tejados. Por encima de lo que se juega: no cambia nada del partido
-  buildRed(T, M, W, EXT) {
+  buildRed(T, M, W, EXT, sinIzq = false) {
     const C = COURT, g = this.group, HR = 5.2, LR = Math.min(EXT * 0.42, 14), steel = M({ color: '#6c7176', roughness: 0.45, metalness: 0.55 });
     const netTex = canvasTex(T, 256, 256, (c, w, h) => {
       c.strokeStyle = 'rgba(34,44,40,.85)'; c.lineWidth = 3.5; const n = 8, st = w / n;   // (hilos gruesos: con hilos finos, a lo lejos la red desaparecía)
@@ -1497,6 +1500,7 @@ export class PelotaCourt {
     const nf = new T.Mesh(tela(fw, HR), netM); nf.position.set((x0 + x1) / 2, C.FRONT_H + 0.24 + HR / 2, -0.4); nf.renderOrder = 2; g.add(nf);
     for (let i = 0; i <= 4; i++) { const p = new T.Mesh(new T.BoxGeometry(0.12, HR + 0.6, 0.12), steel); p.position.set(x0 + 0.06 + (fw - 0.12) * i / 4, C.FRONT_H + 0.24 + (HR + 0.6) / 2 - 0.3, -0.4); g.add(p); }
     for (const y of [C.FRONT_H + 0.3, C.FRONT_H + 0.24 + HR]) { const t = new T.Mesh(new T.BoxGeometry(fw, 0.07, 0.07), steel); t.position.set((x0 + x1) / 2, y, -0.4); g.add(t); }
+    if (sinIzq) return;
     // y sobre el principio de la pared izquierda, algo más baja
     const hl = HR - 1.2, nl = new T.Mesh(tela(LR, hl), netM); nl.rotation.y = Math.PI / 2; nl.position.set(-W / 2 - 0.3, C.LEFT_H + 0.2 + hl / 2, LR / 2); nl.renderOrder = 2; g.add(nl);
     for (let i = 1; i <= 3; i++) { const z = LR * i / 3, p = new T.Mesh(new T.BoxGeometry(0.12, hl + 0.5, 0.12), steel); p.position.set(-W / 2 - 0.3, C.LEFT_H + 0.2 + (hl + 0.5) / 2 - 0.25, z); g.add(p); }

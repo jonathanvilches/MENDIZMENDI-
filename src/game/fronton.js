@@ -540,6 +540,9 @@ const TRINQ_MODERNO = { frontis: '#2f62c6', wall: '#2f62c6', cap: '#2f62c6', sto
 // verdes, el suelo claro con las rayas rojas y el techo oscuro del pabellón)
 const TRINQ_BELTZA = { frontis: '#2a2d33', wall: '#2a2d33', cap: '#2f9a5c', stone: null, marco: '#d6402e', floor: '#cdc6b8', contra: '#c4bdaf', line: '#d6402e', mark: '#d6402e', chapa: '#c2412b', chapaMetal: false, tejadillo: '#2f9a5c', tambor: '#2f9a5c' };
 const ARQ_FOTO = { 'euskal-jai-berri': 'manueta', 'euskal-jai': 'navarra-arena', atarrabia: 'berrioplano', alloz: 'allo' };   // (los cubiertos sin foto de dentro, uno de su tierra)
+// (lo que pone de verdad en la pared izquierda, si su foto lo enseña: «Frontón Erminea» en Isaba, «Ziordiko Udala»…; si
+// no, el nombre del pueblo)
+const paredDe = (F) => (F.pared ? { wallName: F.pared, wallSub: F.paredSub || null } : {});
 export function realVenue(scene, out, F) {
   if (REAL && REAL.court.group.parent === scene && REAL.realId === F.id) return REAL;
   if (REAL) { try { REAL.dispose(); } catch (e) { console.warn('frontón', e); } REAL = null; }
@@ -560,17 +563,23 @@ export function realVenue(scene, out, F) {
     // (como en su foto: el frontón de verdad con su arquitectura y sus colores, data/frontonArq.js MODELOS; los que no tienen
     // modelo, uno de su tierra)
     const mod = MODELOS[F.foto] ? F.foto : ARQ_FOTO[F.id] || arqDe({ comarca: F.comarca });
-    REAL = new Fronton(scene, at, town, { ...W, estilo: null, look: hallLook(def, W.seed, mod), hall: true, ...arqDeModelo(mod), tipo, noClear: true });
+    REAL = new Fronton(scene, at, town, { ...W, ...paredDe(F), estilo: null, look: hallLook(def, W.seed, mod), hall: true, ...arqDeModelo(mod), tipo, noClear: true });
   } else {
     // (al aire libre, con los colores de su foto si es uno de los calcados: el frontis blanco con la chapa naranja de
     // Mirafuentes, la arenisca roja de Mendaza, el hormigón oscuro de Roncal…; si no, el de su comarca, cada uno distinto)
-    const M0 = MODELOS[F.foto]?.look, base = frontonLook(LEVELS.some(l => l.id === def.id) ? def : { ...def, id: F.id });
+    const M0 = MODELOS[F.foto]?.look, MX = MODELOS[F.foto]?.arqX || {}, base = frontonLook(LEVELS.some(l => l.id === def.id) ? def : { ...def, id: F.id });
+    // (desde el 28 nov 2026, el autor: «revisa todos los frontones para replicar exactamente los reales». Las plazas libres
+    // eran una iglesia inventada detrás del frontis, y en sus fotos son un frontis suelto entre las casas del pueblo, muchos
+    // con su red encima: ahora, sin iglesia (salvo si la foto la tiene, MX.iglesia), con las casas alrededor (también los
+    // de pared izquierda, que están en el pueblo; MX.entorno 'campo' si la foto es en el monte) y la red si la foto la
+    // enseña (MX.red). MX.aire: los colores que cambian al aire libre, como el revoque liso de Genevilla)
+    const casasV = MX.entorno !== 'campo';
     // (y los míticos al aire libre, el Beti Jai: con sus colores y su grada, court.js betiJai; sin el nombre del pueblo)
     if (F.sala) REAL = new Fronton(scene, at, town, { ...W, wallName: null, shield: null, estilo: 'plaza', look: legible({ ...base, ...F.look, roof: null }), mitico: F.sala, tipo, noClear: true });
-    else REAL = new Fronton(scene, at, town, { ...W, estilo: tipo === 'plaza' ? 'iglesia' : 'plaza', look: legible({ ...base, ...(M0 ? { stone: null, ...M0, cap: M0.wall || M0.frontis || base.cap } : {}), roof: null }), tipo, noClear: true });
+    else REAL = new Fronton(scene, at, town, { ...W, ...paredDe(F), estilo: tipo === 'plaza' && MX.iglesia ? 'iglesia' : 'plaza', casas: casasV, redPlaza: !!MX.red, look: legible({ ...base, ...(M0 ? { stone: null, ...M0, ...(MX.aire || {}), cap: (MX.aire || M0).wall || (MX.aire || M0).frontis || base.cap } : {}), roof: null }), tipo, noClear: true });
     // (el prado, hasta el horizonte: del verde del valle a la bruma azulada de lo lejos, debajo de la plaza; en el Beti Jai,
     // que está en medio de Madrid, el gris de las calles)
-    const R = 2600, geo = new THREE.CircleGeometry(R, 48, 0, Math.PI * 2), col = [], cA = new THREE.Color(F.sala ? '#8f8b84' : '#6f9a4a'), cB = new THREE.Color(F.sala ? '#b7bfc4' : '#a9c7c9'), c = new THREE.Color();
+    const R = 2600, geo = new THREE.CircleGeometry(R, 48, 0, Math.PI * 2), col = [], cA = new THREE.Color(F.sala || casasV ? '#8f8b84' : '#6f9a4a'), cB = new THREE.Color(F.sala || casasV ? '#b7bfc4' : '#a9c7c9'), c = new THREE.Color();
     const pos = geo.attributes.position; for (let i = 0; i < pos.count; i++) { const r = Math.hypot(pos.getX(i), pos.getY(i)) / R; c.copy(cA).lerp(cB, Math.min(1, r * 1.6)); col.push(c.r, c.g, c.b); }
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     const prado = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })); prado.rotation.x = -Math.PI / 2; prado.position.set(0, -0.06, 10); prado.receiveShadow = true; prado.name = 'prado';

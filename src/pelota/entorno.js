@@ -7,6 +7,9 @@
 //    ayuntamiento de Leitza
 //  · calle: un frontón en la calle, como se jugaba antes de que hubiera frontones: la pared izquierda es la fila de casas
 //    con sus ventanas y, enfrente, en vez de grada, otra fila de casas con la gente en los balcones y de pie en la acera
+//  · casas: el frontón entre las casas del pueblo, como en las fotos de los de verdad (Marañón, Genevilla, Mirafuentes,
+//    Nazar, Sartaguda…): sin iglesia; detrás del frontis, a los lados y al fondo, filas de casas de dos y tres plantas,
+//    cada una de su ancho, su alto y su color, con su tejado. Se suma al de la plaza (los Frontones de verdad, realVenue)
 // Son recreaciones con el estilo de cada comarca, no copias de un edificio concreto.
 import { COURT } from './rules.js';
 import { canvasTex, grain, weather, ashlar, boxesGeo } from './court.js';
@@ -19,6 +22,7 @@ export function entornoExtent(estilo, CONTRA = 2.6) {
   if (estilo === 'iglesia') { E.x0 = -W / 2 - 6.4; E.z0 = -13; }   // (la torre, a la izquierda o, a la derecha, dentro de la huella de la grada)
   else if (estilo === 'consistorio') E.z0 = -10.8;
   else if (estilo === 'calle') { E.x0 = -W / 2 - 0.6 - IZQ_FONDO; E.x1 = W / 2 + CONTRA + CALLE_ACERA + CALLE_FONDO; }
+  else if (estilo === 'casas') { E.x0 = -W / 2 - 15; E.x1 = W / 2 + CONTRA + 16; E.z0 = -14; E.z1 = COURT.L + 3 + 24; }
   return E;
 }
 
@@ -29,13 +33,15 @@ const CASA_COL = ['#efe7d6', '#e9d9b4', '#dcc29a', '#f3efe7', '#d7dccf', '#e8cba
 const CONTRA_COL = ['#2e8b57', '#b23a2a', '#6b4a30', '#2b6cb0', '#3f7a4a'];
 export function casas(c, w, h, Lm, Hm, seed, o = {}) {
   let s = seed; const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  const COLS = o.colores || CASA_COL;
   // (base: los metros de pared que quedan bajo el suelo, por si el terreno baja; arriba: solo un piso de ventanas, el que
   // asoma por encima de la pared)
   const B0 = o.base || 0, px = w / Lm, py = h / Hm, Y = (y) => h - (y + B0) * py;
   const filas = o.arriba ? [[Math.max(0.2, (Hm - 1.3) / 2), 1.3, false]] : [[1.5, 1.2, true], [4.2, 1.4, false], [6.9, 1.3, false], [9.5, 1.2, false]];
   for (let x = 0; x < Lm;) {
-    const cw = Math.min(Lm - x, 5.5 + r() * 3), col = CASA_COL[Math.floor(r() * CASA_COL.length)], sh = CONTRA_COL[Math.floor(r() * CONTRA_COL.length)];
+    const cw = Math.min(Lm - x, 5.5 + r() * 3), col = COLS[Math.floor(r() * COLS.length)], sh = CONTRA_COL[Math.floor(r() * CONTRA_COL.length)];
     c.fillStyle = col; c.fillRect(x * px, 0, cw * px + 1, h);
+    if (o.piedra && r() < o.piedra) { c.fillStyle = 'rgba(70,58,44,.22)'; for (let yy = 0; yy < h; yy += py * 0.32) for (let xx = x * px + ((yy / (py * 0.32)) % 2) * px * 0.25; xx < (x + cw) * px; xx += px * 0.5) c.fillRect(xx, yy, px * 0.48, py * 0.3 - 1); }   // (de piedra, sus hiladas)
     // zócalo de piedra y la junta entre casa y casa
     if (!o.arriba) { c.fillStyle = '#8f877a'; c.fillRect(x * px, Y(1.1), cw * px + 1, (1.1 + B0) * py); }
     c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(x * px, 0, 3, h);
@@ -70,7 +76,7 @@ function reloj(c, w, h) {
 /** Monta el entorno del estilo en el grupo del frontón. ctx: { T, M (material que se libera con el frontón), th (sus
  *  colores), CONTRA, EXT, roofCol, shield (escudo del pueblo, para la casa consistorial), boxes (choques), spots (público) } */
 export function buildEntorno(estilo, ctx) {
-  if (estilo === 'iglesia') iglesia(ctx); else if (estilo === 'consistorio') consistorio(ctx); else if (estilo === 'calle') calle(ctx);
+  if (estilo === 'iglesia') iglesia(ctx); else if (estilo === 'consistorio') consistorio(ctx); else if (estilo === 'calle') calle(ctx); else if (estilo === 'casas') casasAlrededor(ctx);
 }
 
 const caja = (T, g, w, h, d, mat, x, y, z) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
@@ -78,6 +84,37 @@ const caja = (T, g, w, h, d, mat, x, y, z) => { const m = new T.Mesh(new T.BoxGe
 function tejado(T, g, mat, xa, xb, za, zb, y, rise, ov = 0.5) {
   const zm = (za + zb) / 2, half = (zb - za) / 2 + ov, sl = Math.hypot(half, rise), a = Math.atan2(rise, half);
   for (const s of [-1, 1]) { const m = new T.Mesh(new T.BoxGeometry(xb - xa + ov * 2, 0.24, sl), mat); m.position.set((xa + xb) / 2, y + rise / 2, zm + s * half / 2); m.rotation.x = s * a; m.castShadow = true; g.add(m); }
+}
+
+// las casas del pueblo alrededor del frontón (estilo casas): cuatro filas, detrás del frontis, a la izquierda (detrás de la
+// pared izquierda o, en la plaza libre, al otro lado de la plaza), a la derecha (detrás de la grada) y al fondo, pasado el
+// rebote; lejos de donde va la cámara del partido
+function casasAlrededor({ T, M, g, CONTRA, EXT = COURT.L + 3, roofCol, seed = 7 }) {
+  let s = seed * 7 + 3; const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  const roof = M({ color: roofCol, roughness: 0.82 }), lado = M({ color: '#d6cfc0', roughness: 0.92 });
+  // (casas encaladas y de piedra, de los colores de los pueblos de Navarra; y unos árboles en los huecos)
+  const COL = ['#efe7d6', '#e9d9b4', '#f3efe7', '#d8c3a0', '#c9ad84', '#e8cbab', '#b89a74'];
+  const tronco = M({ color: '#5a4430', roughness: 0.9 }), copa = [M({ color: '#4f7a3a', roughness: 0.9 }), M({ color: '#5f8a44', roughness: 0.9 }), M({ color: '#3f6a34', roughness: 0.9 })];
+  const arbol = (G, x, z) => { const h = 3 + r() * 3, t = new T.Mesh(new T.CylinderGeometry(0.16, 0.24, h, 6), tronco); t.position.set(x, h / 2, z); G.add(t);
+    const c = new T.Mesh(new T.IcosahedronGeometry(1.6 + r() * 1.4, 0), copa[Math.floor(r() * 3)]); c.position.set(x, h + 1.2, z); c.scale.y = 1.15; G.add(c); };
+  // (una fila a lo largo de su x, con las fachadas hacia su +z; el grupo la gira y la pone en su sitio)
+  const fila = (largo, giro, px, pz, D = 9) => {
+    const G = new T.Group(); G.rotation.y = giro; G.position.set(px, 0, pz); G.name = 'casas'; g.add(G);
+    for (let x = 0; x < largo - 1;) {
+      // (de vez en cuando, un hueco: una calle, un huerto con sus árboles; las casas, cada una de su fondo, más o menos atrás)
+      if (r() < 0.32) { const hueco = 3 + r() * 6; if (r() < 0.7) arbol(G, x + hueco / 2, -2 - r() * 4); x += hueco; continue; }
+      const w = Math.min(largo - x, 5.5 + r() * 3.5), H = 6.2 + Math.floor(r() * 3) * 2.7, sd = 1 + Math.floor(r() * 9999), dz = -r() * 2.5, Dd = D - 2 + r() * 3;
+      const tex = canvasTex(T, Math.round(w * 20), Math.round(H * 20), (c, cw, ch) => casas(c, cw, ch, w, H, sd, { colores: COL, piedra: 0.35 }));
+      const m = new T.Mesh(new T.BoxGeometry(w, H, Dd), [lado, lado, lado, lado, M({ map: tex, roughness: 0.9 }), lado]); m.position.set(x + w / 2, H / 2, dz - Dd / 2); G.add(m);
+      tejado(T, G, roof, x, x + w, dz - Dd, dz, H, 2.2, 0.35);
+      x += w;
+    }
+  };
+  const xd = W / 2 + CONTRA + 6.5, xi = -W / 2 - 10, zf = -4, zt = EXT + 14;
+  fila(xd - xi + 8, 0, xi - 4, zf);   // (detrás del frontis, mirando a la cancha)
+  fila(zt - zf + 4, Math.PI / 2, xi, zt + 2);   // (a la izquierda, mirando a la cancha)
+  fila(zt - zf + 4, -Math.PI / 2, xd, zf - 2);   // (a la derecha)
+  fila(xd - xi + 8, Math.PI, xd + 4, zt);   // (al fondo)
 }
 
 // la iglesia detrás del frontis, de lado (la nave a lo largo del frontis) y la torre de campanas a la izquierda

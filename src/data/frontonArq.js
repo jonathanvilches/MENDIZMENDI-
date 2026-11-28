@@ -19,7 +19,9 @@
 //  · arqX: lo que cambia de esa arquitectura en este frontón (court.js lo junta con la de base): cercha, el color de las
 //    cerchas; boveda: 'metal', la bóveda de chapa en vez de tablas (Allo); fondo, la pared del fondo; derecha, la pared de
 //    detrás de la grada ('madera', 'claro' o 'policarbonato'); ventanas ('franja' o 'none'); marcoLado, la franja de color
-//    que cierra el frontis por la derecha.
+//    que cierra el frontis por la derecha. Y para los Frontones al aire libre (fronton.js realVenue): red, la red de encima
+//    del frontis que se ve en su foto; aire, los colores que cambian al aire libre (el revoque liso de Genevilla); entorno
+//    'campo', si la foto es en el monte (si no, las casas del pueblo alrededor); iglesia, si la foto tiene la iglesia detrás.
 //  · look: los colores de la cancha, como en su foto: frontis (hormigón pintado) o stone (sillería), wall (pared
 //    izquierda), marco (la franja de encima del frontis y de la pared izquierda), line (las rayas), mark (la raya de la
 //    chapa), floor y contra (suelo de la cancha y de la contracancha), chapa (el colchón de abajo) y chapaMetal. Con el
@@ -39,7 +41,8 @@ export const MODELOS = {
   ziordia: M('ziordia', { stone: '#a68d66', wall: '#1f55b5', marco: '#1d4fc4', line: '#e9ecef', floor: '#868b88', contra: '#a3a7a4', mark: '#d0453c' }, { es: 'Ziordia', eu: 'Ziordia' }),
   iraneta: M('iraneta', { frontis: '#5a9a48', wall: '#5a9a48', marco: '#e9c43b', line: '#f2cf3a', floor: '#8a8e86', contra: '#a5a79f' }, { es: 'Irañeta', eu: 'Irañeta' }),
   igantzi: M('igantzi', { stone: '#8f9599', wall: '#3d8350', marco: '#2350c8', floor: '#82877f', contra: '#a1a39a' }, { es: 'Igantzi', eu: 'Igantzi' }),
-  urroz: M('urroz', { stone: '#97694f', wall: '#c99a3e', marco: '#3a3a3a', floor: '#a19d95', contra: '#b9b4a9', chapa: '#2f5a3e', chapaMetal: false }, { es: 'Urroz', eu: 'Urroz' }),
+  // (como en su foto: la pared izquierda blanca, el frontis de hormigón gris y, a la derecha, las paredes amarillas)
+  urroz: M('urroz', { frontis: '#a29d94', wall: '#e4e1d8', marco: '#3a3a3a', floor: '#a19d95', contra: '#b9b4a9', chapa: '#2f5a3e', chapaMetal: false }, { x: { derecha: 'claro', claro: '#e7c25a', fondo: '#e7c25a' }, es: 'Urroz', eu: 'Urroz' }),
   // (Petilla de Aragón: todo azul, con el remate naranja arriba, los postes y la raya amarillos y el suelo de resina gris azulado)
   petilla: M('erminea', { frontis: '#2c6fc0', wall: '#2c6fc0', marco: '#e8862e', line: '#f2cf3a', mark: '#f2cf3a', floor: '#6c8494', contra: '#8b9ba7', chapa: '#1d4a8a', chapaMetal: false }, { x: { marcoLado: false, fondo: '#dfe4ea' }, es: 'Petilla', eu: 'Petilla' }),
   'navarra-arena': M('pabellon', { frontis: '#2b6a56', wall: '#2b6a56' }, { es: 'el Navarra Arena', eu: 'Navarra Arena' }),
@@ -55,20 +58,20 @@ export const MODELOS = {
   lakuntza: M('iraneta', { frontis: '#5b9a3e', wall: '#5b9a3e', marco: '#f0d03a', line: '#f4f2ec', floor: '#8d918a', contra: '#a3a69e', chapa: '#d8642a', chapaMetal: false }, { x: { boveda: 'metal', cercha: '#3e6e2e' }, es: 'Lakuntza', eu: 'Lakuntza' }),
   lekunberri: M('pabellon', { frontis: '#2f7f86', wall: '#2f7f86', floor: '#646d70', contra: '#7c8588', chapa: '#b8342e', chapaMetal: false, mark: '#f3f2ec' }, { x: { fondo: '#7fa7ad' }, es: 'Lekunberri', eu: 'Lekunberri' }),
   // ---------- al aire libre en la realidad: en el cubierto, sus colores ----------
-  areso: M('igantzi', { frontis: '#3c7a5e', wall: '#3c7a5e', floor: '#a7a8a2', contra: '#b5b2a6', chapa: '#2c5c47', chapaMetal: false }, { x: { fondo: '#8f8b82', cercha: '#7a5030' }, aire: true, es: 'Areso', eu: 'Areso' }),
+  areso: M('igantzi', { stone: '#8f8b82', wall: '#3c7a5e', floor: '#a7a8a2', contra: '#b5b2a6', chapa: '#2c5c47', chapaMetal: false }, { x: { fondo: '#8f8b82', cercha: '#7a5030', red: true }, aire: true, es: 'Areso', eu: 'Areso' }),
   igal: M('iraneta', { frontis: '#5f9a5a', wall: '#4f8a50', floor: '#8b8c88', contra: '#9e9d97', chapa: '#3d6e40', chapaMetal: false }, { aire: true, es: 'Igal', eu: 'Igari' }),
   lana: M('igantzi', { frontis: '#2e6a50', wall: '#2e6a50', floor: '#8f9592', contra: '#a2a6a2', chapa: '#244e3c', chapaMetal: false }, { x: { cercha: '#4a3424', fondo: '#c9c3b5' }, aire: true, es: 'Galbarra', eu: 'Galbarra' }),
-  nazar: M('ziordia', { frontis: '#3f8a55', wall: '#3f8a55', marco: '#9a8466', floor: '#8f918c', contra: '#a6a49a', chapa: '#2e6a42', chapaMetal: false }, { x: { marcoLado: true }, aire: true, es: 'Nazar', eu: 'Nazar' }),
-  mirafuentes: M('ziordia', { frontis: '#e8e6e1', wall: '#e8e6e1', floor: '#9b9a96', contra: '#b0aea8', chapa: '#e8661c', chapaMetal: false, mark: '#1f1f1f', line: '#1f1f1f' }, { x: { marcoLado: false }, aire: true, es: 'Mirafuentes', eu: 'Mirafuentes' }),
-  mendaza: M('igantzi', { stone: '#9c5a44', wall: '#7c5a48', floor: '#a9a69e', contra: '#b9b3a6', chapa: '#5a3428', chapaMetal: false }, { x: { cercha: '#3e2a1e', fondo: '#b6a48c' }, aire: true, es: 'Mendaza', eu: 'Mendaza' }),
-  genevilla: M('urroz', { stone: '#c08c66', wall: '#c9805e', floor: '#a8a49a', contra: '#bcb5a6', chapa: '#7a4a34', chapaMetal: false }, { x: { cercha: '#6a3a2a', fondo: '#e0b48e', derecha: 'claro', claro: '#efe6d8' }, aire: true, es: 'Genevilla', eu: 'Genevilla' }),
+  nazar: M('ziordia', { frontis: '#3f8a55', wall: '#3f8a55', marco: '#9a8466', floor: '#8f918c', contra: '#a6a49a', chapa: '#2e6a42', chapaMetal: false }, { x: { marcoLado: true, red: true }, aire: true, es: 'Nazar', eu: 'Nazar' }),
+  mirafuentes: M('ziordia', { frontis: '#e8e6e1', wall: '#e8e6e1', floor: '#9b9a96', contra: '#b0aea8', chapa: '#e8661c', chapaMetal: false, mark: '#1f1f1f', line: '#1f1f1f' }, { x: { marcoLado: false, red: true }, aire: true, es: 'Mirafuentes', eu: 'Mirafuentes' }),
+  mendaza: M('igantzi', { stone: '#9c5a44', wall: '#7c5a48', floor: '#a9a69e', contra: '#b9b3a6', chapa: '#5a3428', chapaMetal: false }, { x: { cercha: '#3e2a1e', fondo: '#b6a48c', red: true }, aire: true, es: 'Mendaza', eu: 'Mendaza' }),
+  genevilla: M('urroz', { stone: '#c08c66', wall: '#c9805e', floor: '#a8a49a', contra: '#bcb5a6', chapa: '#7a4a34', chapaMetal: false }, { x: { cercha: '#6a3a2a', fondo: '#e0b48e', derecha: 'claro', claro: '#efe6d8', red: true, aire: { stone: null, frontis: '#c39a6c' } }, aire: true, es: 'Genevilla', eu: 'Genevilla' }),
   asarta: M('urroz', { frontis: '#d6be78', wall: '#9a4e3a', marco: '#8c4a38', floor: '#a3a19b', contra: '#b4b0a5', chapa: '#e3d6ad', chapaMetal: false, mark: '#8c4a38' }, { x: { cercha: '#8c4a38', fondo: '#cdb27c' }, aire: true, es: 'Asarta', eu: 'Asarta' }),
-  maranon: M('igantzi', { frontis: '#b99c62', wall: '#b99c62', floor: '#b3b0a8', contra: '#c2bdb1', chapa: '#8a7246', chapaMetal: false }, { x: { cercha: '#6a4a2a', fondo: '#d8d0c0', ventanas: 'franja' }, aire: true, es: 'Marañón', eu: 'Marañon' }),
+  maranon: M('igantzi', { frontis: '#b99c62', wall: '#b99c62', floor: '#b3b0a8', contra: '#c2bdb1', chapa: '#8a7246', chapaMetal: false }, { x: { cercha: '#6a4a2a', fondo: '#d8d0c0', ventanas: 'franja', red: true }, aire: true, es: 'Marañón', eu: 'Marañon' }),
   roncal: M('urroz', { frontis: '#55595d', wall: '#8f908c', floor: '#7d7f80', contra: '#94948f', chapa: '#3a3d40', chapaMetal: false }, { x: { cercha: '#3a3d42', derecha: 'claro', claro: '#d9d8d2', fondo: '#a9a9a4' }, aire: true, es: 'Roncal', eu: 'Erronkari' }),
   leitza: M('urroz', { frontis: '#b3b1aa', wall: '#a9a8a2', floor: '#8a8c8a', contra: '#9a9a94', chapa: '#5a6066', chapaMetal: false }, { x: { cercha: '#8a9096', fondo: '#c9c7c0' }, aire: true, es: 'Leitza', eu: 'Leitza' }),
   sartaguda: M('ziordia', { frontis: '#cdbf9c', wall: '#5c8c5a', floor: '#9d9c96', contra: '#b0ada3', chapa: '#4a7048', chapaMetal: false }, { x: { marcoLado: false, fondo: '#e2d9c2' }, aire: true, es: 'Sartaguda', eu: 'Sartaguda' }),
   cabanillas: M('pabellon', { frontis: '#3c7a52', wall: '#3c7a52', floor: '#93918a', contra: '#a8a497', chapa: '#7a2b22', chapaMetal: false }, { x: { fondo: '#c9b393' }, aire: true, es: 'Cabanillas', eu: 'Cabanillas' }),
-  luquin: M('erminea', { frontis: '#4b7b50', wall: '#4b7b50', marco: '#a89a80', floor: '#8e8d88', contra: '#a39f94', chapa: '#3a5e3e', chapaMetal: false }, { x: { marcoLado: true, fondo: '#d6cfbf' }, aire: true, es: 'Luquin', eu: 'Luquin' }),
+  luquin: M('erminea', { frontis: '#4b7b50', wall: '#4b7b50', marco: '#a89a80', floor: '#8e8d88', contra: '#a39f94', chapa: '#3a5e3e', chapaMetal: false }, { x: { marcoLado: true, fondo: '#d6cfbf', red: true }, aire: true, es: 'Luquin', eu: 'Luquin' }),
   fontellas: M('peralta', { stone: '#a8744e', wall: '#b07a50', floor: '#a49c90', contra: '#b8ab97', chapa: '#6a3a26', chapaMetal: false }, { x: { fondo: '#b8825a' }, aire: true, es: 'Fontellas', eu: 'Fontellas' }),
   irurita: M('peralta', { stone: '#8a8378', wall: '#5f7a66', floor: '#8c8e8b', contra: '#a09c92', chapa: '#4a4a44', chapaMetal: false }, { x: { fondo: '#a39d92' }, aire: true, es: 'Irurita', eu: 'Irurita' }),
 };
