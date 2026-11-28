@@ -62,7 +62,7 @@
      queda en el archivo -->
 <script id="ir-a-web">if (/github\.io$/.test(location.hostname) && /\/descargas\/[^/]*$/.test(location.pathname) && !/[?&]unico\b/.test(location.search)) location.replace('../' + location.search + location.hash);</script>
 <link rel="icon" href="./pilota/icon-192.png">
-  <script type="module" crossorigin src="./assets/index-DwFlA_oQ.js"></script>
+  <script type="module" crossorigin src="./assets/index-CpYlgwQF.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-DK3Fl9T5.js">
   <link rel="modulepreload" crossorigin href="./assets/tele-BcET1e0V.js">
   <link rel="modulepreload" crossorigin href="./assets/three-ujNmy4uC.js">
@@ -80,9 +80,9 @@
   <link rel="modulepreload" crossorigin href="./assets/profile-B-6OyM5H.js">
   <link rel="modulepreload" crossorigin href="./assets/videos-CV6PA11P.js">
   <link rel="modulepreload" crossorigin href="./assets/laminas-DLZYGYAt.js">
-  <link rel="modulepreload" crossorigin href="./assets/i18n-C-bHAleE.js">
+  <link rel="modulepreload" crossorigin href="./assets/i18n-BhQoWSap.js">
   <link rel="modulepreload" crossorigin href="./assets/camaraAR-z0Xn61AF.js">
-  <link rel="modulepreload" crossorigin href="./assets/txalapartaAR-Cz9c7wZ_.js">
+  <link rel="modulepreload" crossorigin href="./assets/txalapartaAR-B57nzI4M.js">
   <link rel="stylesheet" crossorigin href="./assets/index-CC91WVoF.css">
 <link rel="manifest" href="./manifest-pilota.webmanifest">
 <link rel="apple-touch-icon" href="./pilota/icon-180.png">
@@ -99,7 +99,7 @@
      instalada desde Safari. Va por el contexto de audio del arranque (sonido-primero, arriba) al volumen de la del juego, y
      el juego la recoge sin cortarla (src/audio/pistas.js, pista). Con la música quitada en Ajustes, o al abrir directamente
      un pueblo o un partido, no suena -->
-<audio id="musica-inicio" src="./assets/musica-inicio-CgXmwPoi.mp3" preload="auto" loop playsinline></audio>
+<audio id="musica-inicio" src="./assets/musica-pelota-z0Ke3M2W.mp3" preload="auto" loop playsinline></audio>
 <script id="musica-primero">(function () {
   var S = window.__sonido, a = document.getElementById('musica-inicio'); if (!a) return;
   var no = function () { a.removeAttribute('src'); try { a.load(); } catch (e) { } };
@@ -108,8 +108,8 @@
   if (A.music === false) return no();
   try {
     // (el mismo nivel que en el juego: el de la pista, el del bus de música y el general; src/audio.js y pistas.js)
-    var src = S.ctx.createMediaElementSource(a), g = S.ctx.createGain(); g.gain.value = 0.35 * 0.32 * (A.volume != null ? A.volume : 0.8);
-    src.connect(g); g.connect(S.ctx.destination); S.musica = { n: 'musica-inicio', a: a, src: src, g: g };
+    var src = S.ctx.createMediaElementSource(a), g = S.ctx.createGain(); g.gain.value = 0.5 * 0.32 * (A.volume != null ? A.volume : 0.8);
+    src.connect(g); g.connect(S.ctx.destination); S.musica = { n: 'musica-pelota', a: a, src: src, g: g };
   } catch (e) { return; }
   var EV = ['pointerdown', 'pointerup', 'touchend', 'mousedown', 'keydown', 'click'];
   // (la música se baja entera ya, sin esperar al toque: el iPhone no empieza a bajar un <audio> hasta que se toca, y
