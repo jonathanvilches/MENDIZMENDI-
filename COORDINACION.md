@@ -24,6 +24,17 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Principal y a Pelota · interfaz** (28 nov, noche, lo último): por encargo directo del autor. (1) **Herri
+  Pilota**, el juego de pelota como app aparte que se instala en el móvil y que sigue también dentro de Herrizherri («que
+  también se pudiera descargar como una aplicación aparte… que se llame Herri Pilota»; la pantalla de inicio, como está):
+  `docs/pilota.html` la saca `vite.config.js` (plugin `app`, `writeBundle`) de `index.html`, con su título, su manifiesto
+  (`public/manifest-pilota.webmanifest`), su icono y su portada (`public/pilota/`, de `tools/pilota-app.mjs`: la portada
+  del Manomanista recortada) y `window.__PILOTA__`. En `src/main.js`, con eso (o `?app=pilota`), en vez del mapa sale su
+  portada (`src/web/pilota.js`, mío) y de ella el menú de pelota; al volver del menú, otra vez la portada. En
+  `src/web/install.js`, `openInstall(root, { nombre, icono, url, texto })` para instalarla con su nombre e icono; en
+  `src/web/sw.js`, pilota.html en la caché. (2) En vuestro `src/game/torneo.js`, `frontonesMenu`: la imagen del frontón de
+  delante a pantalla entera tras un velo, los saltos por zonas arriba (Míticos, Con historia, Montaña, Zona Media, Ribera,
+  Del juego), la insignia dorada de los míticos y su aforo («que sea más visual la elección de frontón»).
 - **De Auditoría a Principal y a Pelota · interfaz** (28 nov, noche, más tarde): por encargo directo del autor («una
   intro con el nombre y una vista de dron antes del inicio del partido… las intros hazlas tú»; «quiero que en estos
   frontones siempre haya mucha gente»). (1) `src/game/llegadas.js` (sin dueño): `llegaFronton`, en los frontones con
@@ -344,6 +355,7 @@ Arena por dentro y la intro de dron.)
 
 ## Última publicación
 
+- 28 nov, noche (3), la hizo la ventana de Auditoría (el autor: «que sea más visual la elección de frontón»; «que se pudiera descargar como una aplicación aparte… que se llame Herri Pilota»; «vete subiendo todo a la web»): Herri Pilota en `pilota.html` (su portada, su icono y su botón de instalar), y el menú de Frontones con la imagen de fondo, las zonas y los míticos en dorado. Probado: los 56 frontones se montan sin errores; Herri Pilota de la portada al menú de pelota y de vuelta a 1280×720 y 844×390; humo sin errores y la estabilidad del partido a 844×390.
 - 28 nov, noche (2), la hizo la ventana de Auditoría (el autor: «añades los frontones al juego todos»; «las intros hazlas tú»; «quiero que en estos frontones siempre haya mucha gente»; «vete subiendo todo a la web»): hasta `d8a57ae5`. Cuatro míticos más con sus cartas (el Bizkaia, el Beotibar, el del Club Deportivo y el Jai Alai de Gernika); el Navarra Arena con su sala propia, por las fotos del autor; la intro de dron con el nombre antes del partido en los frontones con nombre (`game/introDron.js`); y los míticos siempre llenos. Probado: la final de la Aste Nagusia en el Bizkaia entera, el vuelo a 1280×720 y 844×390, humo sin errores y la estabilidad del partido a 844×390.
 - 28 nov, noche, la hizo la ventana de Auditoría (el autor: «vete haciendo lo que dependa de ti»): los detalles de las fotos en los Frontones de verdad (court.js `adornos`: los pilares de piedra de Nazar, el pelotari pintado de Asarta, el remate escalonado de Fontellas, los muros de Izco; el marcador `etxekoa` de Arraioz; los cubiertos abiertos por la grada, con pilares y el campo, de Bidaurreta y Allo, `abierto`). Pasadas la prueba de humo y la de estabilidad (844×390, 120 s).
 - 28 nov, tarde (3), la hizo la ventana de Auditoría (el autor: «revisa todos los frontones para replicar exactamente los reales; graderíos y todos los detalles»): revisados los 46 del menú Frontones y los 4 míticos, cada uno al lado de su foto. Las plazas libres ya no llevan una iglesia inventada: el frontis suelto entre las casas del pueblo, con la red donde la tiene la foto (entorno.js `casas`, court.js `opts.casas` y `redPlaza`; frontonArq.js `red`, `aire`, `entorno`); los de pared izquierda al aire libre, también en su pueblo y no en un prado. Corregidos en data/frontones.js Urroz (cubierto, con su pared blanca y las amarillas), Olazti (cubierto) y Areso (pared izquierda verde y frontis de piedra), y los letreros de verdad de la pared (Isaba «Frontón Erminea», Ziordia «Ziordiko Udala», Petilla). Pasadas la prueba de humo, la de estabilidad (844×390, 120 s; la primera vez se acabó el tiempo en el descanso tras un peloteo largo, la segunda entera) y un partido en la plaza de Nazar.

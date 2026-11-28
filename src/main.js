@@ -31,6 +31,7 @@ import { Sound } from './audio.js';
 import { UI } from './ui.js';
 import { vigilaEncaje } from './ui/encaje.js';
 import { Hub } from './hub/hub.js';
+import { PILOTA, pilotaInicio } from './web/pilota.js';
 import { isDidactico } from './util/modo.js';
 import { profile, saveProfile, townState, checkBadges, salazarState, townProgress } from './game/profile.js';
 import { missionSlots, edadDe } from './data/edad.js';
@@ -402,7 +403,8 @@ async function boot() {
     if (ui.game === game) ui.game = null;
     game = null;
     // (desde un campeonato, de vuelta a Torneos, de donde se vino; y en el menú, su tema)
-    sound.setMood('inicio'); queueMode('all'); if (to === 'home' || to === 'sports' || to === 'pasaka') hub.show(to); else hub.show('home', def?.comarca);   // (de un pueblo, al mapa con su comarca levantada; la casa, de ahí a toda Navarra)
+    // (en Herri Pilota, de vuelta a su portada, y no al mapa de los pueblos; si se va a jugar a otro frontón, a cargarlo)
+    sound.setMood('inicio'); queueMode('all'); if (PILOTA) { if (!luego?.pelota) aPilota(); else try { localStorage.setItem('herri-pilota-pueblo', luego.pelota); } catch (e) { } } else if (to === 'home' || to === 'sports' || to === 'pasaka') hub.show(to); else hub.show('home', def?.comarca);   // (de un pueblo, al mapa con su comarca levantada; la casa, de ahí a toda Navarra)
     // (desde el menú de pelota de Campeonatos, a jugar en el frontón de otro pueblo: se carga ese pueblo)
     // (y desde un pueblo, apuntado al campeonato por el pelotari: el campeonato, con su cuadro; al acabarlo, de vuelta al
     // pueblo, a la puerta del frontón)
@@ -410,6 +412,11 @@ async function boot() {
     else if (luego?.vuelta && levelById(luego.vuelta.id)) setTimeout(() => play(levelById(luego.vuelta.id), { resumeAt: luego.vuelta, volver: true }), 60);
   }
   window.__exit = exit;
+  // Herri Pilota: la portada; «Jugar», al menú de pelota
+  // (sin frontón elegido aún, el de Iruña, con el Labrit: en Herri Pilota no hay último pueblo visitado)
+  // (y se recuerda el último frontón elegido en el menú de pelota, «Frontón ▾»)
+  function aPilota() { let k = null; try { k = localStorage.getItem('herri-pilota-pueblo'); } catch (e) { }
+    pilotaInicio(() => play(levelById(k) || levelById('pamplona') || levelById(hub.frontonId()), { sport: 'pelota' })); }
   // memoria gráfica perdida (en el iPhone, al volver de otra aplicación o con poca memoria): si el navegador la
   // devuelve, se rehace el pueblo en el que estabas (las geometrías del pueblo sueltan su copia tras subirlas a la
   // tarjeta, así que no se pueden volver a subir tal cual); si no vuelve, el botón recarga y entra en el mismo pueblo
@@ -447,7 +454,9 @@ async function boot() {
   if (t && levelById(t) && isDidactico()) hub.show('pueblo', t);   // (en el modo didáctico, su página)
   else if (t && levelById(t)) { if (!P.name) { P.name = 'Iñigo'; saveProfile(); } play(levelById(t), volverA === 'pelota' && !q.get('town') ? { sport: 'pelota' } : undefined); }
   else {
-    hub.show(q.get('screen') || (isDidactico() ? 'aprende' : 'home'), q.get('arg') || undefined);   // (el material didáctico abre con su portada, encima del mapa)
+    // (Herri Pilota, el juego de pelota aparte: su portada y, de ella, el menú de pelota; web/pilota.js)
+    if (PILOTA) aPilota();
+    else hub.show(q.get('screen') || (isDidactico() ? 'aprende' : 'home'), q.get('arg') || undefined);   // (el material didáctico abre con su portada, encima del mapa)
   }
   window.__ready = true;
 }

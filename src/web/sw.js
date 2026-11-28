@@ -16,7 +16,8 @@ const name = (url) => new URL(url).pathname.split('/').pop();
 self.addEventListener('install', (e) => {
   self.skipWaiting();
   e.waitUntil((async () => {
-    await caches.open(CACHE).then(c => c.addAll(['./', './manifest.webmanifest'])).catch(() => {});
+    // (cada una por su cuenta: con addAll, si faltaba una no se guardaba ninguna; pilota.html, Herri Pilota)
+    await caches.open(CACHE).then(c => Promise.all(['./', './manifest.webmanifest', './pilota.html', './manifest-pilota.webmanifest'].map(u => c.add(u).catch(() => {})))).catch(() => {});
     const a = await caches.open(ASSETS);
     // (si ya está en la caché de una versión anterior, se copia en vez de volver a descargarlo)
     await Promise.all([...KEEP].filter(f => /\.(js|css|woff2)$/.test(f)).map(async f => {
@@ -61,5 +62,5 @@ self.addEventListener('fetch', (e) => {
   // (GitHub Pages deja guardar la página 10 minutos: la app instalada abría a veces la versión de antes)
   const net = r.mode === 'navigate' || u.pathname.endsWith('/') || u.pathname.endsWith('.html') ? fetch(r.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(r);
   e.respondWith(net.then(res => { if (res.status === 200) caches.open(CACHE).then(c => c.put(r, res.clone())).catch(() => {}); return res; })
-    .catch(async () => (await caches.match(r)) || (await caches.match('./'))));
+    .catch(async () => (await caches.match(r)) || (await caches.match(u.pathname.endsWith('pilota.html') ? './pilota.html' : './'))));   // (sin red, Herri Pilota abre la suya)
 });

@@ -156,6 +156,28 @@ ${splashLinks()}
     for (const e of Object.values(hd)) e.sort((x, y) => x[0] - y[0]);
     this.emitFile({ type: 'asset', fileName: 'hd.json', source: JSON.stringify(hd) });
   },
+  // Herri Pilota, el juego de pelota como app aparte (el autor, 28 nov 2026): docs/pilota.html, la misma página que
+  // index.html con su nombre, su manifiesto, su icono y su portada (public/pilota y manifest-pilota.webmanifest, de
+  // tools/pilota-app.mjs), y window.__PILOTA__, que hace que src/main.js arranque en la pelota y no en el mapa de los pueblos.
+  // Sin las pantallas de arranque del iPhone de Herrizherri (sería su portada): arranca con el fondo y su propia portada
+  writeBundle(o) {
+    const dir = o.dir || 'docs', f = `${dir}/index.html`; if (!existsSync(f) || !existsSync('public/pilota/titulo.webp')) return;
+    const uri = (x) => 'data:image/webp;base64,' + readFileSync(x).toString('base64');
+    const h = readFileSync(f, 'utf8')
+      .replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<script>window.__PILOTA__ = true;</script>')
+      .replace(/<title>[^<]*<\/title>/, '<title>Herri Pilota</title>')
+      .replace('<meta name="theme-color" content="#1e1830">', '<meta name="theme-color" content="#123524">')
+      .replace('./manifest.webmanifest', './manifest-pilota.webmanifest')
+      .replace(/<link rel="apple-touch-icon" href="[^"]*">/, '<link rel="apple-touch-icon" href="./pilota/icon-180.png">')
+      .replace(/<link rel="apple-touch-startup-image"[^>]*>\n?/g, '')
+      .replace('content="Herrizherri">', 'content="Herri Pilota">')
+      .replace(/<link rel="icon" href="[^"]*">/, '<link rel="icon" href="./pilota/icon-192.png">')
+      .replace(/(<div class="pa-ico"><img src=")[^"]*"/, `$1${uri('public/pilota/icono-portada.webp')}"`)
+      .replace(/(<img class="pa-tit" src=")[^"]*"/, `$1${uri('public/pilota/titulo.webp')}"`)
+      // (la portada del arranque, del verde del frontón en vez del morado de Herrizherri)
+      .replace('</head>', '<style>#portada-app{background:radial-gradient(120% 90% at 50% 40%,#2c7a55 0%,#123524 45%,#050f0a 100%)!important}</style>\n</head>');
+    writeFileSync(`${dir}/pilota.html`, h);
+  },
 };
 
 // (las láminas del artefacto: <id>.webp es la de 2560 y <id>-s.webp la copia de 640, enlaces a las de siempre, así las

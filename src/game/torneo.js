@@ -1018,6 +1018,19 @@ const FR_CSS = `
 .frg .ef-txt span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .frg .ef-it[hidden]{display:none}
 .ef-card .lg-btn.go:disabled{opacity:.45;cursor:default;filter:saturate(.6)}
+.frg-fondo{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.frg-fondo i{position:absolute;inset:-48px;background:center/cover no-repeat;filter:blur(18px) saturate(1.2);opacity:0;transition:opacity .7s ease}
+.frg-fondo i.on{opacity:.9}
+.frg-fondo::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,5,30,.55) 0%,rgba(12,5,30,.2) 38%,rgba(12,5,30,.32) 62%,rgba(8,3,20,.86) 100%)}
+.frg-zonas{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;min-width:0;max-width:62vw;padding:2px}
+.frg-zonas::-webkit-scrollbar{display:none}
+.frg-zonas button{flex:none;min-height:36px;padding:6px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(10,4,26,.42);color:#efe8ff;font:800 var(--fs-xs,12px)/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;-webkit-tap-highlight-color:transparent;backdrop-filter:blur(6px)}
+.frg-zonas button[data-z=mit]{border-color:rgba(255,209,102,.55);color:#ffe39a}
+.frg-zonas button[aria-pressed=true]{background:#fff;color:#1a0b3f;border-color:transparent}
+.frg-zonas button[data-z=mit][aria-pressed=true]{background:linear-gradient(135deg,#fff3c4,#ffd166 50%,#f5a623);color:#2a1600}
+.c3-chip.frg-mit{background:linear-gradient(135deg,#fff3c4,#ffd166 50%,#f5a623);color:#2a1600;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.c3-port.frg-m.frente{box-shadow:0 0 0 2px #ffd166,0 18px 44px rgba(0,0,0,.55),0 0 46px rgba(255,209,102,.3)}
+@media (orientation:landscape) and (max-height:500px){.frg-zonas button{min-height:32px;padding:5px 10px}}
 @media (orientation:landscape) and (max-height:500px){.frg-que{display:none}}
 `;
 const tipoTxt = (F) => { const eu = isEU(), T = TIPOS[F.tipo] || TIPOS.izquierda, a = typeof F.anio === 'number' ? ` · ${F.anio}` : '';
@@ -1041,23 +1054,42 @@ export function frontonesMenu() {
     // rejilla de antes, que en el móvil tumbado solo enseñaba las fotos cortadas, y la barra de filtros de arriba sobraba:
     // «no es una página web, es un videojuego». La foto grande de cada frontón; debajo, de la de delante, dónde está, cómo es
     // y una línea de su historia. Tocar la de delante, «Jugar aquí» o Intro: a jugar)
-    const portadaF = (F) => { const u = imgDe(F), T = TIPOS[F.tipo];
-      return `<button type="button" class="c3-port cp-front" data-f="${F.id}" aria-label="${esc(F.nombre)}"${u ? ` data-foto="${u}"` : ''}>${u ? '' : `<span class="c3-figs">${iconSVG(T?.icon || 'pelota', 96)}</span>`}${fotoDe(F) ? '' : `<i class="c3-chip">${eu ? 'Jokoko kantxa' : 'La cancha del juego'}</i>`}<span class="c3-pie"><small>${esc(eu ? T?.eu || '' : T?.nombre || '')}</small><b>${esc(F.nombre)}</b></span></button>`; };
+    // (los míticos, con su insignia dorada en vez del aviso de «La cancha del juego»: son las réplicas de los de verdad)
+    const MIT = new Set(MITICOS.map(F => F.id));
+    const portadaF = (F) => { const u = imgDe(F), T = TIPOS[F.tipo], mit = MIT.has(F.id);
+      return `<button type="button" class="c3-port cp-front${mit ? ' frg-m' : ''}" data-f="${F.id}" aria-label="${esc(F.nombre)}"${u ? ` data-foto="${u}"` : ''}>${u ? '' : `<span class="c3-figs">${iconSVG(T?.icon || 'pelota', 96)}</span>`}${mit ? `<i class="c3-chip frg-mit">${eu ? 'Mitikoa' : 'Mítico'}</i>` : fotoDe(F) ? '' : `<i class="c3-chip">${eu ? 'Jokoko kantxa' : 'La cancha del juego'}</i>`}<span class="c3-pie"><small>${esc(eu ? T?.eu || '' : T?.nombre || '')}</small><b>${esc(F.nombre)}</b></span></button>`; };
     const flecha = (lado) => `<button type="button" class="c3-flecha ${lado}" aria-label="${lado === 'izq' ? 'Anterior' : 'Siguiente'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${lado === 'izq' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg></button>`;
     cssCarrusel();
     const CLAVE = 'herrizherri-fronton-carta'; let f0 = ''; try { f0 = localStorage.getItem(CLAVE) || ''; } catch (e) { /* sin guardado */ }
-    const r = lgPanel(`${ptCabecera({ atras: eu ? 'Itzuli' : 'Volver', kicker: eu ? 'Esku pilota' : 'Pelota a mano', titulo: eu ? 'Frontoiak' : 'Frontones' })}
+    // (el autor, 28 nov 2026: «que sea más visual la elección de frontón… darle mucha más importancia y protagonismo al juego
+    // de pelota». Arriba, saltos a cada zona (los míticos, los de historia, la Montaña, la Zona Media, la Ribera y los del
+    // juego), encendida la del frontón de delante; detrás de todo, su imagen a pantalla entera tras un velo oscuro)
+    const ZONAS = [['mit', eu ? 'Mitikoak' : 'Míticos', F => MIT.has(F.id)], ['historia', eu ? 'Historia' : 'Con historia', F => F.grupo === 'historia'],
+      ['montana', eu ? 'Mendialdea' : 'Montaña', F => F.grupo === 'montana'], ['media', eu ? 'Erdialdea' : 'Zona Media', F => F.grupo === 'media'],
+      ['ribera', eu ? 'Erribera' : 'Ribera', F => F.grupo === 'ribera'], ['juego', eu ? 'Jokokoak' : 'Del juego', F => TRINQ_JUEGO.includes(F)]].filter(([, , f]) => LISTA.some(f));
+    const zonaDe = (F) => ZONAS.find(([, , f]) => f(F))?.[0];
+    const zonas = `<div class="frg-zonas" role="group" aria-label="${eu ? 'Eremuak' : 'Zonas'}">${ZONAS.map(([k, n]) => `<button type="button" data-z="${k}" aria-pressed="false">${n}</button>`).join('')}</div>`;
+    const r = lgPanel(`${ptCabecera({ atras: eu ? 'Itzuli' : 'Volver', kicker: eu ? 'Esku pilota' : 'Pelota a mano', titulo: eu ? 'Frontoiak' : 'Frontones', der: zonas })}
       <div class="c3" data-notr><div class="c3-escena" role="group" aria-roledescription="carrusel" aria-label="${eu ? 'Frontoiak' : 'Frontones'}">${flecha('izq')}<div class="c3-anillo">${LISTA.map(portadaF).join('')}</div>${flecha('der')}</div></div>
       ${ptPie({ botones: `<button type="button" class="lg-btn go c3-jugar" data-a="ok">${eu ? 'Hemen jokatu' : 'Jugar aquí'}</button>` })}`);
-    r.firstElementChild.classList.add('ef-card', 'c3-card', 'c3-pant', 'c3-ancha');
-    const info = r.querySelector('.c3-info');
-    const car = carrusel3d(r.querySelector('.c3-escena'), { ar: 3 / 4, paso: 30, vis: 1, inicio: Math.max(0, LISTA.findIndex(F => F.id === f0)),
-      alCambiar: (i) => { const F = LISTA[i]; if (!F) return; sel = F;
+    r.firstElementChild.classList.add('ef-card', 'c3-card', 'c3-pant', 'c3-ancha', 'frg-pant');
+    r.insertAdjacentHTML('afterbegin', '<div class="frg-fondo" aria-hidden="true"><i></i><i></i></div>');
+    const info = r.querySelector('.c3-info'), capas = r.querySelectorAll('.frg-fondo i'); let capa = 0;
+    // (el fondo cambia con un fundido: la imagen nueva en la otra capa y, cuando entra, se apaga la de antes)
+    const fondo = (F) => { const u = imgDe(F); if (!u) return; capa ^= 1; capas[capa].style.backgroundImage = `url("${u}")`; capas[capa].classList.add('on'); capas[capa ^ 1].classList.remove('on'); };
+    const aforo = (F) => typeof F.aforo === 'number' ? ` · ${F.aforo.toLocaleString('es-ES')} ${eu ? 'eserleku' : 'localidades'}` : '';
+    const inicio = Math.max(0, LISTA.findIndex(F => F.id === f0));
+    const car = carrusel3d(r.querySelector('.c3-escena'), { ar: 3 / 4, paso: 30, vis: 1, inicio,
+      alCambiar: (i) => { const F = LISTA[i]; if (!F) return; sel = F; fondo(F);
+        const z = zonaDe(F); r.querySelectorAll('.frg-zonas button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.z === z)));
         info.querySelector('.c3-que b').textContent = F.inventado ? (eu ? 'Jokorako asmatua' : 'Inventado para el juego') : F.lugar;
-        info.querySelector('.c3-que span').textContent = tipoTxt(F);   // (la línea de su historia no cabe en la fila de abajo: se lee en su ficha del menú)
+        info.querySelector('.c3-que span').textContent = tipoTxt(F) + (MIT.has(F.id) ? aforo(F) : '');   // (la línea de su historia no cabe en la fila de abajo: se lee en su ficha del menú)
         reanima(info.querySelector('.c3-que'));
         try { localStorage.setItem(CLAVE, F.id); } catch (e) { /* sin guardado */ } } });
     r.querySelectorAll('.c3-flecha').forEach((f, i) => f.addEventListener('click', (e) => { e.stopPropagation(); car.paso(i ? 1 : -1); }));
+    // (una zona: al primero de los suyos)
+    r.querySelectorAll('.frg-zonas button').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); const f = ZONAS.find(([k]) => k === b.dataset.z)?.[2], i = f ? LISTA.findIndex(f) : -1; if (i >= 0) car.ir(i); }));
+    if (!capas[0].style.backgroundImage && LISTA[inicio]) fondo(LISTA[inicio]);
     const fin = (F) => { car.destroy(); removeEventListener('keydown', tecla, true); lgFuera(r); res(F); };
     const tecla = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); fin(null); } };
     addEventListener('keydown', tecla, true);

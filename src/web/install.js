@@ -7,6 +7,9 @@
 // único (un archivo abierto no se puede instalar). En el artefacto de claude.ai, que no se puede instalar, manda a la web.
 import { appNativa } from './app.js';
 let deferred = null;
+// (qué app se instala: Herrizherri o, desde su portada, Herri Pilota, el juego de pelota aparte: web/pilota.js)
+const APP0 = { nombre: 'Herrizherri', icono: './icon-180.png', url: null, texto: 'Explora los pueblos de Navarra jugando' };
+let APP = APP0;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; });
 addEventListener('appinstalled', () => { deferred = null; });
 
@@ -30,7 +33,7 @@ const G = {
 };
 // (en el artefacto, que no publica las imágenes de la web, el icono de la app es el dibujo de instalar)
 const AF = typeof __AF__ !== 'undefined' && __AF__;
-const ico = (k) => k === 'app' && !AF ? '<img src="./icon-180.png" alt="">' : `<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${G[k === 'app' ? 'inst' : k]}</svg>`;
+const ico = (k) => k === 'app' && !AF ? `<img src="${APP.icono}" alt="">` : `<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${G[k === 'app' ? 'inst' : k]}</svg>`;
 const WEB = 'https://jonathanvilches.github.io/MENDIZMENDI-/';
 const STEPS = AF ? [
   ['inst', 'Abre la web del juego', 'En Chrome o Edge, con el botón de abajo'],
@@ -52,23 +55,24 @@ const STEPS = AF ? [
 
 function sheet(root) {
   const s = document.createElement('div'); s.className = 'sheet more app-sheet';
-  s.innerHTML = `<div class="more-in" role="dialog" aria-label="Instalar app"><div class="grab"></div><small class="kicker">Herrizherri como app</small>
+  s.innerHTML = `<div class="more-in" role="dialog" aria-label="Instalar app"><div class="grab"></div><small class="kicker">${APP.nombre} como app</small>
     <div class="ap-head"><span class="ap-ico">${ico('app')}</span><div><b>${AF ? 'Instálala desde la web del juego' : 'Instálala en tu pantalla de inicio'}</b><small>${AF ? 'Aquí, dentro de claude.ai, no se puede instalar: en la web, con un clic' : 'A pantalla completa, sin barras del navegador y también sin conexión'}</small></div></div>
-    <ol class="ap-steps">${STEPS.map(([k, b, t], i) => `<li><span class="ap-n">${i + 1}</span><span class="ap-g${k === 'app' ? ' ap-me' : ''}">${ico(k)}</span><div><b>${b}</b><small>${t}</small></div></li>`).join('')}</ol>
+    <ol class="ap-steps">${STEPS.map(([k, b, t0], i) => [k, b, t0.replace('Herrizherri', APP.nombre), i]).map(([k, b, t, i]) => `<li><span class="ap-n">${i + 1}</span><span class="ap-g${k === 'app' ? ' ap-me' : ''}">${ico(k)}</span><div><b>${b}</b><small>${t}</small></div></li>`).join('')}</ol>
     <div class="ap-row">${AF ? `<button type="button" class="btn ghost ap-ok"><span>Cerrar</span></button><a class="btn primary" href="${WEB}" target="_blank" rel="noopener">${ico('inst')}<span>Abrir la web</span></a>` : `<button type="button" class="btn ghost ap-share">${ico('share')}<span>Compartir el enlace</span></button><button type="button" class="btn primary ap-ok"><span>Listo</span></button>`}</div></div>`;
   const close = () => { s.remove(); if (root.__hubSheet === s) root.__hubSheet = null; };
   s.addEventListener('click', (e) => { if (e.target === s) close(); });
   s.querySelector('.ap-ok').addEventListener('click', close);
   s.querySelector('.ap-share')?.addEventListener('click', async (e) => {
-    const b = e.currentTarget, url = link();
-    try { if (navigator.share) { await navigator.share({ title: 'HERRIZHERRI', text: 'Explora los pueblos de Navarra jugando', url }); return; } } catch (err) { if (err?.name === 'AbortError') return; }
+    const b = e.currentTarget, url = APP.url ? new URL(APP.url, location.href).href : link();
+    try { if (navigator.share) { await navigator.share({ title: APP.nombre, text: APP.texto, url }); return; } } catch (err) { if (err?.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(url); b.querySelector('span').textContent = 'Enlace copiado'; } catch (err) { b.querySelector('span').textContent = url; }
   });
   root.appendChild(s); root.__hubSheet = s;
 }
 
 /** Instalar: el aviso del navegador si lo hay; si no, la ventana con los pasos */
-export async function openInstall(root) {
+export async function openInstall(root, o = {}) {
+  APP = { ...APP0, ...o };
   if (deferred) {
     const d = deferred; deferred = null;
     try { d.prompt(); const c = await d.userChoice; if (c?.outcome === 'accepted') return; } catch (e) { /* sin aviso: los pasos */ return sheet(root); }
