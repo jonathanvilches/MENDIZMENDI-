@@ -18,8 +18,8 @@ ya no vale, se borra.
 
 Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube; lo borra quien publica.
 
-(Nada por ahora: publicado el 28 nov, por la tarde, con el Atano III, que se suma a Ogueta, Astelena y el Beti Jai; las
-cinco ferias y los pelotaris estrella ya estaban.)
+(Nada por ahora: publicado el 28 nov, por la noche, con el Bizkaia, el Beotibar, el Club Deportivo, Gernika, el Navarra
+Arena por dentro y la intro de dron.)
 
 
 ## Peticiones entre ventanas
@@ -344,6 +344,7 @@ cinco ferias y los pelotaris estrella ya estaban.)
 
 ## Última publicación
 
+- 28 nov, noche (2), la hizo la ventana de Auditoría (el autor: «añades los frontones al juego todos»; «las intros hazlas tú»; «quiero que en estos frontones siempre haya mucha gente»; «vete subiendo todo a la web»): hasta `d8a57ae5`. Cuatro míticos más con sus cartas (el Bizkaia, el Beotibar, el del Club Deportivo y el Jai Alai de Gernika); el Navarra Arena con su sala propia, por las fotos del autor; la intro de dron con el nombre antes del partido en los frontones con nombre (`game/introDron.js`); y los míticos siempre llenos. Probado: la final de la Aste Nagusia en el Bizkaia entera, el vuelo a 1280×720 y 844×390, humo sin errores y la estabilidad del partido a 844×390.
 - 28 nov, noche, la hizo la ventana de Auditoría (el autor: «vete haciendo lo que dependa de ti»): los detalles de las fotos en los Frontones de verdad (court.js `adornos`: los pilares de piedra de Nazar, el pelotari pintado de Asarta, el remate escalonado de Fontellas, los muros de Izco; el marcador `etxekoa` de Arraioz; los cubiertos abiertos por la grada, con pilares y el campo, de Bidaurreta y Allo, `abierto`). Pasadas la prueba de humo y la de estabilidad (844×390, 120 s).
 - 28 nov, tarde (3), la hizo la ventana de Auditoría (el autor: «revisa todos los frontones para replicar exactamente los reales; graderíos y todos los detalles»): revisados los 46 del menú Frontones y los 4 míticos, cada uno al lado de su foto. Las plazas libres ya no llevan una iglesia inventada: el frontis suelto entre las casas del pueblo, con la red donde la tiene la foto (entorno.js `casas`, court.js `opts.casas` y `redPlaza`; frontonArq.js `red`, `aire`, `entorno`); los de pared izquierda al aire libre, también en su pueblo y no en un prado. Corregidos en data/frontones.js Urroz (cubierto, con su pared blanca y las amarillas), Olazti (cubierto) y Areso (pared izquierda verde y frontis de piedra), y los letreros de verdad de la pared (Isaba «Frontón Erminea», Ziordia «Ziordiko Udala», Petilla). Pasadas la prueba de humo, la de estabilidad (844×390, 120 s; la primera vez se acabó el tiempo en el descanso tras un peloteo largo, la segunda entera) y un partido en la plaza de Nazar.
 - 28 nov, tarde (2), la hizo la ventana de Auditoría (el autor: «el suelo es diferente y faltan muchísimas más gradas», con otra foto del Atano III): el suelo de placas grandes, oscuro, gastado y con brillo (`sala.suelo`); la grada lateral de 27 filas (15 de butacas y 12 de la grada alta); y al fondo, el rebote azul más bajo con la salida y la cristalera y, encima, la grada roja hasta el techo, con su red delante hasta los 8,5 m en los que rebota la pelota (`sala.rebote`, `sala.gradaFondo`, `court.js gradaFondo`). Pasadas la prueba de humo, la de estabilidad (844×390, 120 s) y la final de la Semana Grande con el pabellón lleno, hasta el final.
