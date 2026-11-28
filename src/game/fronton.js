@@ -576,7 +576,7 @@ export function realVenue(scene, out, F) {
     const casasV = MX.entorno !== 'campo';
     // (y los míticos al aire libre, el Beti Jai: con sus colores y su grada, court.js betiJai; sin el nombre del pueblo)
     if (F.sala) REAL = new Fronton(scene, at, town, { ...W, wallName: null, shield: null, estilo: 'plaza', look: legible({ ...base, ...F.look, roof: null }), mitico: F.sala, tipo, noClear: true });
-    else REAL = new Fronton(scene, at, town, { ...W, ...paredDe(F), estilo: tipo === 'plaza' && MX.iglesia ? 'iglesia' : 'plaza', casas: casasV, redPlaza: !!MX.red, look: legible({ ...base, ...(M0 ? { stone: null, ...M0, ...(MX.aire || {}), cap: (MX.aire || M0).wall || (MX.aire || M0).frontis || base.cap } : {}), roof: null }), tipo, noClear: true });
+    else REAL = new Fronton(scene, at, town, { ...W, ...paredDe(F), estilo: tipo === 'plaza' && MX.iglesia ? 'iglesia' : 'plaza', casas: casasV, redPlaza: !!MX.red, adornos: MX.adornos, marcador: MX.marcador, marcadorTitulo: MX.marcador ? town.toUpperCase() : '', look: legible({ ...base, ...(M0 ? { stone: null, ...M0, ...(MX.aire || {}), cap: (MX.aire || M0).wall || (MX.aire || M0).frontis || base.cap } : {}), roof: null }), tipo, noClear: true });
     // (el prado, hasta el horizonte: del verde del valle a la bruma azulada de lo lejos, debajo de la plaza; en el Beti Jai,
     // que está en medio de Madrid, el gris de las calles)
     const R = 2600, geo = new THREE.CircleGeometry(R, 48, 0, Math.PI * 2), col = [], cA = new THREE.Color(F.sala || casasV ? '#8f8b84' : '#6f9a4a'), cB = new THREE.Color(F.sala || casasV ? '#b7bfc4' : '#a9c7c9'), c = new THREE.Color();

@@ -170,6 +170,8 @@ export class PelotaCourt {
     // (los frontones míticos, réplicas de los de verdad, data/frontonesMiticos.js: su sala, con su alto, su grada, su banda
     // de arriba, sus cortinas y su techo; buildHall y miticoBanda)
     const MIT = this.mitico = !TRQ ? (opts.mitico || null) : null; this.hallH = (HALL && MIT?.alto) || HALL_H;
+    // (el estilo del marcador: el de su mítico o el de un frontón de verdad, como el de tablas de Arraioz, con su título)
+    this.marcadorEstilo = opts.marcador || MIT?.marcador || null; this.marcadorTitulo = opts.marcadorTitulo || '';
     const BJ = MIT?.tipo === 'betijai';   // (el Beti Jai de Madrid, al aire libre con su grada curva de cuatro pisos: betiJai)
     const DRY = HALL || !!opts.labrit || !!th.roof;   // (bajo techo: las caras de dentro, sin chorreones de lluvia)
     const W = C.W, L = C.L, EXT = L + 3, CONTRA = opts.labrit ? LABRIT_CONTRA : TRQ ? 0 : HALL ? HALL_CONTRA : BJ ? BJ_CONTRA : 2.6;   // (el trinquete, sin contracancha: pared)   // (el Labrit, con su contracancha ancha de tarima)
@@ -562,6 +564,7 @@ export class PelotaCourt {
       const roofCol = opts.roofCol || (th.roofTop === '#4b4f55' ? '#5a5e66' : '#a4553c');
       buildEntorno(EST, { T, M, g, th, CONTRA, EXT, boxes: this.boxes, spots: this.standSpots, roofCol, shield: null, seed: opts.seed || 7 });   // (el escudo, solo en la pared izquierda: la casa consistorial, sin él)
     }
+    if (opts.adornos?.length && !HALL) this.adornos(T, M, th, opts.adornos, { W, CONTRA, EXT });
     // (los Frontones de verdad, con las casas del pueblo alrededor, como en sus fotos: entorno.js casas)
     if (opts.casas && !HALL && !TRQ) buildEntorno('casas', { T, M, g, th, CONTRA, EXT, roofCol: opts.roofCol || '#a4553c', seed: opts.seed || 7 });
     if (opts.labrit) this.buildLabrit(T, M, th, W, CONTRA, EXT, L, opts);
@@ -993,8 +996,17 @@ export class PelotaCourt {
       if (A.derecha !== 'policarbonato' && A.derecha !== 'bloques') { const n = 14, pw = w / n; for (let i = 0; i < n; i++) { c.fillStyle = '#d8e2fa'; c.fillRect(i * pw + pw * 0.15, h * 0.04, pw * 0.7, h * 0.16); } }
     });
     const rIn = A.derecha === 'policarbonato' ? M({ map: rTex, emissive: '#ffffff', emissiveMap: rTex, emissiveIntensity: 0.35 }) : M({ map: rTex });
-    if (!TQ) { const rw = new T.Mesh(new T.BoxGeometry(0.6, H, zb - za), [wallM, rIn, wallM, wallM, wallM, wallM]);   // (la cara −x mira a la cancha)
+    // (o abierta, con sus pilares y un murete, como los de Bidaurreta y Allo de las fotos: se ve el campo, A.abierto)
+    if (!TQ && !A.abierto) { const rw = new T.Mesh(new T.BoxGeometry(0.6, H, zb - za), [wallM, rIn, wallM, wallM, wallM, wallM]);   // (la cara −x mira a la cancha)
       rw.position.set(xr + 0.3, H / 2, (za + zb) / 2); g.add(rw); }
+    if (!TQ && A.abierto) {
+      const pil = M({ color: A.pilar || '#8a6a4a', roughness: 0.8 });
+      for (let z = za; z <= zb + 0.01; z += (zb - za) / 8) box(0.45, H, 0.45, pil, xr + 0.3, H / 2, z);
+      box(0.3, 1.0, zb - za, wallM, xr + 0.3, 0.5, (za + zb) / 2); box(0.5, 0.5, zb - za, pil, xr + 0.3, H - 0.25, (za + zb) / 2);
+      // (y fuera, el campo hasta el horizonte, con unos cerros)
+      const campo = new T.Mesh(new T.CircleGeometry(900, 40), M({ color: '#7e9a5c', roughness: 1 })); campo.rotation.x = -Math.PI / 2; campo.position.set(0, -0.08, 0); g.add(campo);
+      const cerroM = M({ color: '#6f8a56', roughness: 1 }); for (let i = 0; i < 7; i++) { const a = -0.9 + i * 0.3, R = 260 + (i % 3) * 60, c = new T.Mesh(new T.SphereGeometry(70 + (i * 37) % 50, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), cerroM); c.scale.y = 0.35; c.position.set(Math.cos(a) * R, -2, Math.sin(a) * R + 20); g.add(c); }
+    }
     if (TQ) this.buildTrinquete(T, M, th, W, EXT, H, za, zb, XL, A);
     // el techo, como el de su modelo
     const xl = XL - 0.6 - (TQ && !this.moderno ? TQ_BALCON : 0), xR = xr + 0.6 + (this.moderno ? TQ_GRADA.x0 + TQ_GRADA.filas * TQ_GRADA.fondo + 0.4 : TQ ? TQ_BALCON + 0.3 : 0), xm = (xl + xR) / 2, span = xR - xl, z0r = za - 0.3, z1r = zb + 0.3;   // (en el trinquete, también sobre los balcones)
@@ -1201,6 +1213,28 @@ export class PelotaCourt {
     box(wx + 1.2, H, 0.6, azul, xm, H / 2, zE + 0.3);
     box(wx + 1.2, 0.3, zE - z0 + 0.6, M({ color: '#a7abb1', roughness: 0.9 }), xm, H + 0.15, (z0 + zE) / 2);   // (el techo, claro como el del pabellón)
     this.zFondo = zE + 1;   // (hasta dónde llega el pabellón: buildHall, extent)
+  }
+  /** Lo que tiene cada frontón de verdad al aire libre en su foto (data/frontonArq.js, x.adornos): los pilares de piedra a
+   *  los lados del frontis (Nazar), el pelotari pintado en él (Asarta), el remate escalonado de encima (Fontellas), los muros
+   *  de piedra escalonados de al lado (Izco) */
+  adornos(T, M, th, lista, { W, CONTRA, EXT }) {
+    const g = this.group, C = COURT;
+    const box = (w, h, d, mat, x, y, z) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+    const piedra = (col, w, h) => M({ map: canvasTex(T, Math.max(64, Math.round(w * 40)), Math.max(64, Math.round(h * 40)), (c, cw, ch) => { ashlar(c, cw, ch, w, h, col); weather(c, cw, ch, h, w); }), roughness: 0.92 });
+    for (const A of lista) {
+      if (A.tipo === 'pilares') {   // (de sillería, de arriba abajo, un poco más altos que el frontis)
+        const h = C.FRONT_H + 0.5, mat = piedra(A.color || '#9a958c', 1.1, h);
+        box(1.1, h, 1.3, mat, -W / 2 - 0.6 - 0.55, h / 2, -0.4); box(1.1, h, 1.3, mat, W / 2 + CONTRA + 1.2 + 0.55, h / 2, -0.4);
+      } else if (A.tipo === 'pintura') {   // (el pelotari pintado en blanco)
+        this.rotulo(T, M, { en: 'frontis', tipo: 'mural', x: A.x ?? 3.2, y: A.y ?? 7.6, ancho: A.ancho || 1.1, alto: A.alto || 1.7, color: A.color || '#f4f2ee' }, { W, za: 0 });
+      } else if (A.tipo === 'remate') {   // (encima del frontis, tres cuerpos cada vez más estrechos, de su piedra, con su albardilla)
+        const col = A.color || th.stone || '#a8744e', w0 = W + 0.6;
+        [[w0, 1.2], [w0 * 0.7, 1.2], [w0 * 0.4, 1.1]].reduce((y, [w, h]) => { box(w, h, 0.8, piedra(col, w, h), -0.3, y + h / 2, -0.4); box(w + 0.2, 0.14, 0.95, M({ color: '#c9b49a', roughness: 0.85 }), -0.3, y + h + 0.07, -0.4); return y + h + 0.14; }, C.FRONT_H + 0.24);
+      } else if (A.tipo === 'muros') {   // (a los dos lados, fuera de la cancha: muros de piedra que bajan en escalones hacia la plaza)
+        const mat = piedra(A.color || '#a8936e', 2, 6);
+        for (const x of [-W / 2 - 3.4 - 1.1, W / 2 + CONTRA + 3.6]) [[6, 0], [4.2, 2.2], [2.4, 4.4]].forEach(([h, z]) => box(0.9, h, 2.2, mat, x, h / 2, z + 1.1));
+      }
+    }
   }
   /** Un rótulo de un mítico: texto en una o varias líneas (con su escudo si lo lleva), un cartel con su fondo, el mural de un
    *  pelotari o una pantalla; en un plano pegado a la pared, del tamaño que mide de verdad (en metros) */
@@ -1528,18 +1562,18 @@ export class PelotaCourt {
       d.fillStyle = col === '#4b3cff' ? '#b9b2ff' : '#ff9fcd'; d.font = '400 104px "MZ Display", "Lilita One", Nunito, Arial, sans-serif'; d.textAlign = 'right'; d.fillText(String(n), W2 - 22, y + 66);
     };
     // (el de los míticos con marcador de leds, el negro de cifras rojas del Ogueta: sala.marcador = 'led')
-    if (this.mitico?.marcador === 'led') {
+    if (this.marcadorEstilo === 'led') {
       d.fillStyle = '#060606'; d.fillRect(0, 0, W2, H2); d.strokeStyle = '#2a2a2a'; d.lineWidth = 10; d.strokeRect(5, 5, W2 - 10, H2 - 10);
       const led = (y, col, name, n) => { d.fillStyle = col; d.fillRect(20, y + 30, 14, 64);
         d.fillStyle = '#e8e4da'; d.font = '700 46px "Courier New", monospace'; d.textBaseline = 'middle'; d.textAlign = 'left';
         let t = String(name || '').toUpperCase(); while (t.length > 3 && d.measureText(t).width > 250) t = t.slice(0, -1); d.fillText(t, 50, y + 62);
-        const lc = this.mitico.ledColor || '#ff3a1a'; d.shadowColor = lc; d.shadowBlur = 18; d.fillStyle = lc; d.font = '700 112px "Courier New", monospace'; d.textAlign = 'right'; d.fillText(String(n).padStart(2, '0'), W2 - 26, y + 66); d.shadowBlur = 0; };
+        const lc = this.mitico?.ledColor || '#ff3a1a'; d.shadowColor = lc; d.shadowBlur = 18; d.fillStyle = lc; d.font = '700 112px "Courier New", monospace'; d.textAlign = 'right'; d.fillText(String(n).padStart(2, '0'), W2 - 26, y + 66); d.shadowBlur = 0; };
       led(10, '#2f6fd0', you, a); led(H2 / 2 + 6, '#d03a2f', rival, b);
       this.bigTex.needsUpdate = true; return;
     }
     // (el de pantalla, la tele de Astelena debajo del pelotari pintado: oscura, con el tanteo como en las retransmisiones;
     // sala.marcador = 'tv')
-    if (this.mitico?.marcador === 'tv') {
+    if (this.marcadorEstilo === 'tv') {
       d.fillStyle = '#0a0c10'; d.fillRect(0, 0, W2, H2); const gr = d.createLinearGradient(0, 0, 0, H2); gr.addColorStop(0, '#1d2a44'); gr.addColorStop(1, '#0b1220'); d.fillStyle = gr; d.fillRect(10, 10, W2 - 20, H2 - 20);
       const tv = (y, col, name, n) => { d.fillStyle = col; d.fillRect(26, y, 18, 100); d.fillStyle = 'rgba(255,255,255,.08)'; d.fillRect(44, y, W2 - 70, 100);
         d.fillStyle = '#ffffff'; d.font = '700 50px "MZ Cond", "Arial Narrow", Arial, sans-serif'; d.textBaseline = 'middle'; d.textAlign = 'left';
@@ -1548,9 +1582,21 @@ export class PelotaCourt {
       tv(28, '#2f6fd0', you, a); tv(H2 / 2 + 16, '#d03a2f', rival, b);
       this.bigTex.needsUpdate = true; return;
     }
+    // (el de los frontones de pueblo del Baztan, como el de Arraioz de su foto: blanco, con el nombre del pueblo arriba y los
+    // de casa, ETXEKOA, y los de fuera, KANPOKOA, cada uno con sus tantos; marcador 'etxekoa')
+    if (this.marcadorEstilo === 'etxekoa') {
+      d.fillStyle = '#f4f3ef'; d.fillRect(0, 0, W2, H2); d.strokeStyle = '#2a3b6e'; d.lineWidth = 10; d.strokeRect(5, 5, W2 - 10, H2 - 10);
+      d.fillStyle = '#2a3b6e'; d.fillRect(5, 5, W2 - 10, 62); d.fillStyle = '#ffffff'; d.font = '800 44px "MZ Cond", "Arial Narrow", Arial, sans-serif'; d.textAlign = 'center'; d.textBaseline = 'middle'; d.fillText(this.marcadorTitulo || '', W2 / 2, 38);
+      for (const [i, lab, col, name, n] of [[0, 'ETXEKOA', '#c8322c', you, a], [1, 'KANPOKOA', '#2f5fb5', rival, b]]) { const cx = W2 / 4 + i * W2 / 2;
+        d.fillStyle = col; d.font = '800 30px "MZ Cond", "Arial Narrow", Arial, sans-serif'; d.fillText(lab, cx, 92);
+        d.fillStyle = '#1b1d22'; d.fillRect(cx - 80, 112, 160, 120); d.fillStyle = '#ffffff'; d.font = '800 96px "MZ Cond", "Arial Narrow", Arial, sans-serif'; d.fillText(String(n), cx, 176);
+        d.fillStyle = '#3a3d44'; d.font = '700 26px "MZ Cond", "Arial Narrow", Arial, sans-serif'; let t = String(name || '').toUpperCase(); while (t.length > 3 && d.measureText(t).width > 220) t = t.slice(0, -1); d.fillText(t, cx, 258); }
+      d.fillStyle = '#2a3b6e'; d.fillRect(W2 / 2 - 2, 76, 4, H2 - 90);
+      this.bigTex.needsUpdate = true; return;
+    }
     // (el de tablilla de los frontones antiguos, el Beti Jai: negro, con su marco de madera y los nombres y los tantos
     // pintados en blanco, de letra de rótulo; sala.marcador = 'tabla')
-    if (this.mitico?.marcador === 'tabla') {
+    if (this.marcadorEstilo === 'tabla') {
       d.fillStyle = '#6b4126'; d.fillRect(0, 0, W2, H2); d.fillStyle = '#16191a'; d.fillRect(14, 14, W2 - 28, H2 - 28);
       d.fillStyle = 'rgba(255,255,255,.05)'; for (let i = 0; i < 40; i++) d.fillRect(14 + (i * 97) % (W2 - 40), 14 + (i * 53) % (H2 - 40), 20 + (i * 31) % 60, 2);   // (el polvo de tiza, siempre igual)
       d.fillStyle = '#c9b48a'; d.fillRect(14, H2 / 2 - 2, W2 - 28, 4);
