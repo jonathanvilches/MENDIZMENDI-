@@ -299,6 +299,8 @@ export class PuebloDeportes {
         // (el frontón del partido libre, a elegir: el de la plaza, el cubierto, el Labrit u otro pueblo; se recuerda)
         const S = this.sedes(), sel = { sedes: S, sede: S.includes(P.pelotaSede) ? P.pelotaSede : this.fronton.court.labrit ? 'labrit' : S[0], otro: true, onSede: (k) => { P.pelotaSede = k; saveProfile(); } };
         const pick = await pelotaMenu(torneo(you, ctx), town, torneo(you, ctx, false, 'parejas'), sel, torneo(you, ctx, false, 'cuatro'), EXTRA.map(k => torneo(you, ctx, false, k)), torneo(you, ctx, false, 'trinquete'));
+        // (en Herri Pilota, «Volver» lleva a su portada y el juego sigue aquí detrás; con «Jugar», otra vez el menú: src/main.js)
+        if (pick === 'exit' && window.__pilotaVolver && !this.disposed) { this.sportBackdrop(true); await window.__pilotaVolver(); if (this.disposed) return; continue; }
         if (this.disposed || pick === 'exit') return;
         if (pick.startsWith('t:')) { await this.pelotaTorneo(a, ctx, pick.slice(2)); if (this.disposed) return; continue; }   // (los campeonatos inventados)
         if (pick.startsWith('otro:')) { if (pick.slice(5) !== this.def.id) { this.luego = { pelota: pick.slice(5) }; return; } continue; }

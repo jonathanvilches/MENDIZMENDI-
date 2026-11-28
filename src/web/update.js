@@ -11,8 +11,13 @@ const SRC = /assets\/(index-[\w-]+\.js)/;
 const mine = () => (document.querySelector('script[type="module"][src*="assets/index-"]')?.getAttribute('src') || '').match(SRC)?.[1];
 let pub = null, note = null, last = 0, toque = Date.now();
 const quieto = () => Date.now() - toque > 6000;
-const inMenu = () => { const h = document.getElementById('hub'); return !!h && !h.classList.contains('hidden') && !document.querySelector('.pvs, .lg-root, .mg-overlay'); };
-const reload = () => location.replace(`./?v=${Date.now()}`);
+// (en Herri Pilota, su portada hace de menú: el juego de detrás no se pierde al recargar)
+const inMenu = () => { if (document.getElementById('hp-inicio')) return true; const h = document.getElementById('hub'); return !!h && !h.classList.contains('hidden') && !document.querySelector('.pvs, .lg-root, .mg-overlay'); };
+// (la página de esta app: en Herri Pilota, pilota.html; antes se recargaba siempre la de Herrizherri, y la app de la
+// pelota se convertía en la de los pueblos al ponerse al día o al atascarse una carga)
+/** La dirección de la página de inicio de esta app, pedida de nuevo (con ?v=…, sin copias guardadas) */
+export const paginaNueva = () => { const v = `v=${Date.now()}`; if (window.__PILOTA__) return `./pilota.html?${v}`; return /[?&]app=pilota\b/.test(location.search) ? `./?app=pilota&${v}` : `./?${v}`; };
+const reload = () => location.replace(paginaNueva());
 function tried() { try { return sessionStorage.getItem('herrizherri-version') === pub; } catch (e) { return false; } }
 function remember() { try { sessionStorage.setItem('herrizherri-version', pub); } catch (e) { /* sin almacenamiento */ } }
 function show() {
@@ -20,6 +25,7 @@ function show() {
   note = document.createElement('button'); note.className = 'upd-note'; note.type = 'button';
   note.innerHTML = '<b>Versión nueva</b><span>Toca para actualizar</span>';
   note.addEventListener('click', () => { remember(); reload(); });
+  if (document.getElementById('hp-inicio')) note.style.zIndex = '9600';   // (encima de la portada de Herri Pilota)
   if (!document.getElementById('upd-style')) {
     const st = document.createElement('style'); st.id = 'upd-style';
     st.textContent = `.upd-note{position:fixed;z-index:3000;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:44px;padding:8px 24px;border:0;border-radius:12px;background:linear-gradient(100deg,#d0189f 0%,#a51ee0 55%,#6a2ff0 100%);color:#fff;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45);animation:upd-in .3s ease-out both}
@@ -74,7 +80,7 @@ export function recargaPorModulo(volver = '') {
     sessionStorage.setItem('herrizherri-recarga-modulo', String(Date.now()));
     if (volver) sessionStorage.setItem('herrizherri-volver', volver);
   } catch (e) { return false; }
-  location.replace(`./?v=${Date.now()}`);
+  location.replace(paginaNueva());
   return true;
 }
 // (lo mismo para lo que se descarga en el menú: Vite avisa con este evento cuando no llega una parte)

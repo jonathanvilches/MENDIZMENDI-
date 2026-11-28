@@ -52,7 +52,7 @@ import { releaseOffscreen, setOffscreenHost } from './util/offscreen.js';
 import { loadStore, queueMode } from './util/store.js';
 import { startI18n, isEU } from './i18n.js';
 import { startVerMas } from './ui/vermas.js';
-import { watchUpdates, falloDeModulo, recargaPorModulo } from './web/update.js';
+import { watchUpdates, falloDeModulo, recargaPorModulo, paginaNueva } from './web/update.js';
 import { startHD } from './web/hd.js';
 import { startVercel } from './web/vercel.js';
 import { sencillo } from './util/sencillo.js';
@@ -115,7 +115,7 @@ async function boot() {
   // la elige runtime.js según lo que pasa; en el menú, el tema de inicio (también al volver: exit y futbolSport)
   const sound = window.__sound = new Sound();
   sonidosInterfaz(sound);   // (los botones y las ventanas de los partidos y los campeonatos, que no ponían los suyos)
-  { const S = profile().settings; sound.setMood('inicio'); sound.setMusic(S.music !== false); sound.init(); if (S.volume != null) sound.setVolume(S.volume); }
+  { const S = profile().settings; sound.setMood(PILOTA ? 'pelota' : 'inicio'); sound.setMusic(S.music !== false); sound.init(); if (S.volume != null) sound.setVolume(S.volume); }
   await startI18n();   // (en euskera, espera a sus diccionarios: se cargan aparte)
   startVerMas();   // (los textos largos, plegados con «Ver más»)
   startHD();   // (archivo único con conexión: las imágenes grandes, de la web publicada)
@@ -230,7 +230,7 @@ async function boot() {
       if (performance.now() - progT < 40000) return;
       clearInterval(vigila); window.__informeEvento?.(`carga atascada en ${Math.round(Math.max(0, progP) * 100)} %: vuelta al mapa`);
       try { sessionStorage.removeItem('herrizherri-volver'); } catch (e) { }
-      location.replace(`./?v=${Date.now()}`);
+      location.replace(paginaNueva());   // (en Herri Pilota, a su portada: web/update.js)
     }, 1000);
     try {
       // (el escudo del pueblo, y el de Pamplona del Labrit, con su acabado: listos antes de montar la plaza y el frontón)
@@ -322,6 +322,8 @@ async function boot() {
       try { rt.unload(); } catch (e2) { }
       const S = P.settings, lowered = (S.quality || rt.quality) !== 'low';
       if (lowered) { S.quality = 'low'; S.qualityAuto = true; saveProfile(); }
+      // (en Herri Pilota, su portada con «Reintentar», que recarga la página, ya con la calidad bajada; no el mapa de los pueblos)
+      if (PILOTA) { conHub = false; if (pilotaCarga) pilotaCarga.ko(e); else pilotaInicio({ listo: Promise.reject(e) }); return; }
       conHub = false; hub.show('home');
       showLoadError(d, e, lowered);
       return;
@@ -404,7 +406,7 @@ async function boot() {
     game = null;
     // (desde un campeonato, de vuelta a Torneos, de donde se vino; y en el menú, su tema)
     // (en Herri Pilota, de vuelta a su portada, y no al mapa de los pueblos; si se va a jugar a otro frontón, a cargarlo)
-    sound.setMood('inicio'); queueMode('all'); if (PILOTA) { if (!luego?.pelota) aPilota(); else try { localStorage.setItem('herri-pilota-pueblo', luego.pelota); } catch (e) { } } else if (to === 'home' || to === 'sports' || to === 'pasaka') hub.show(to); else hub.show('home', def?.comarca);   // (de un pueblo, al mapa con su comarca levantada; la casa, de ahí a toda Navarra)
+    sound.setMood(PILOTA ? 'pelota' : 'inicio'); queueMode('all'); if (PILOTA) { if (!luego?.pelota) aPilota(); else try { localStorage.setItem('herri-pilota-pueblo', luego.pelota); } catch (e) { } } else if (to === 'home' || to === 'sports' || to === 'pasaka') hub.show(to); else hub.show('home', def?.comarca);   // (de un pueblo, al mapa con su comarca levantada; la casa, de ahí a toda Navarra)
     // (desde el menú de pelota de Campeonatos, a jugar en el frontón de otro pueblo: se carga ese pueblo)
     // (y desde un pueblo, apuntado al campeonato por el pelotari: el campeonato, con su cuadro; al acabarlo, de vuelta al
     // pueblo, a la puerta del frontón)
@@ -412,11 +414,26 @@ async function boot() {
     else if (luego?.vuelta && levelById(luego.vuelta.id)) setTimeout(() => play(levelById(luego.vuelta.id), { resumeAt: luego.vuelta, volver: true }), 60);
   }
   window.__exit = exit;
-  // Herri Pilota: la portada; «Jugar», al menú de pelota
-  // (sin frontón elegido aún, el de Iruña, con el Labrit: en Herri Pilota no hay último pueblo visitado)
-  // (y se recuerda el último frontón elegido en el menú de pelota, «Frontón ▾»)
-  function aPilota() { let k = null; try { k = localStorage.getItem('herri-pilota-pueblo'); } catch (e) { }
-    pilotaInicio(() => play(levelById(k) || levelById('pamplona') || levelById(hub.frontonId()), { sport: 'pelota' })); }
+  // Herri Pilota: la portada y, detrás, cargándose ya, el menú de pelota: al tocar «Jugar» se entra directo en la elección
+  // de campeonato, sin pantalla de carga (el autor, 28 nov 2026: «después de la pantalla principal, que pase directamente a
+  // la selección de torneos, que no se abra la pantalla de cargando»). Si aún no está, el botón espera («Preparando…»;
+  // web/pilota.js). El frontón: el último elegido en el menú de pelota («Frontón ▾») o, sin él, el de la comarca, como en
+  // Torneos de Herrizherri (antes, el Labrit de Iruña, el más pesado de montar: en el iPhone se quedaba atascado)
+  let pilotaCarga = null;
+  function aPilota() {
+    let k = null; try { k = localStorage.getItem('herri-pilota-pueblo'); } catch (e) { }
+    const d = levelById(k) || levelById(hub.frontonId());
+    let iv = 0; const listo = new Promise((ok, ko) => {
+      pilotaCarga = { ko: (e) => { clearInterval(iv); pilotaCarga = null; ko(e); } };
+      // (listo: el menú ya montado y la pantalla de carga, que estaba debajo de la portada, ya desvanecida del todo)
+      iv = setInterval(() => { const L = document.getElementById('loading'); if (document.querySelector('.pel-root, .lg-root') && (!L || L.classList.contains('hidden'))) { clearInterval(iv); pilotaCarga = null; ok(); } }, 150);
+    });
+    pilotaInicio({ listo });
+    play(d, { sport: 'pelota' });
+  }
+  // («Volver» en el menú de pelota: la portada otra vez, con el juego detrás tal cual, y con «Jugar», de nuevo el menú;
+  // game/townDeportes.js. Antes se soltaba el frontón y al volver a jugar se cargaba entero otra vez)
+  if (PILOTA) window.__pilotaVolver = () => new Promise(r => pilotaInicio({ jugar: r }));
   // memoria gráfica perdida (en el iPhone, al volver de otra aplicación o con poca memoria): si el navegador la
   // devuelve, se rehace el pueblo en el que estabas (las geometrías del pueblo sueltan su copia tras subirlas a la
   // tarjeta, así que no se pueden volver a subir tal cual); si no vuelve, el botón recarga y entra en el mismo pueblo

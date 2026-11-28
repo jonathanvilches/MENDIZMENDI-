@@ -311,7 +311,7 @@ export const CSS_CARRUSEL3D = `
   background:radial-gradient(closest-side,color-mix(in srgb,var(--acf,#ff4fd8) 40%,rgba(255,255,255,.3)),transparent)}
 @keyframes c3-halo{0%,100%{opacity:.7;scale:.95}50%{opacity:1;scale:1.05}}
 .c3-pant .c3::before,.c3-pant .c3::after{content:'';position:absolute;top:-22%;z-index:0;width:34%;height:150%;pointer-events:none;transform-origin:50% 0;
-  background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,236,250,.05) 55%,rgba(255,255,255,0) 85%);clip-path:polygon(44% 0,56% 0,100% 100%,0 100%);mix-blend-mode:screen}
+  background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,236,250,.05) 55%,rgba(255,255,255,0) 85%);clip-path:polygon(44% 0,56% 0,100% 100%,0 100%)}
 .c3-pant .c3::before{left:4%;rotate:20deg;animation:c3-haz 7s ease-in-out infinite alternate}
 .c3-pant .c3::after{right:4%;rotate:-20deg;animation:c3-haz2 8.5s ease-in-out infinite alternate}
 @keyframes c3-haz{to{rotate:7deg}}@keyframes c3-haz2{to{rotate:-7deg}}

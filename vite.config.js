@@ -160,12 +160,18 @@ ${splashLinks()}
   // index.html con su nombre, su manifiesto, su icono y su portada (public/pilota y manifest-pilota.webmanifest, de
   // tools/pilota-app.mjs), y window.__PILOTA__, que hace que src/main.js arranque en la pelota y no en el mapa de los pueblos.
   // Sin las pantallas de arranque del iPhone de Herrizherri (sería su portada): arranca con el fondo y su propia portada
-  writeBundle(o) {
+  writeBundle(o, bundle) {
     const dir = o.dir || 'docs', f = `${dir}/index.html`; if (!existsSync(f) || !existsSync('public/pilota/titulo.webp')) return;
-    // (la música, la misma de Herrizherri: la épica del inicio. El autor, 28 nov 2026: «la música tienes que trasladarla
-    // aquí porque es una música que le va genial»)
     const uri = (x) => 'data:image/webp;base64,' + readFileSync(x).toString('base64');
-    const h = readFileSync(f, 'utf8')
+    // (la música desde el primer toque, la de deportes, la de la pantalla de Torneos de Herrizherri, y no la del inicio; el
+    // autor, 28 nov 2026: «no está la canción de deportes, de torneos, en la aplicación… está la otra, no me gusta»). El
+    // <audio> del arranque, con su archivo y su nivel (src/audio/pistas.js: 0,5); el juego lo recoge al arrancar
+    const mus = (n) => Object.keys(bundle || {}).find(k => new RegExp(`^assets/${n}-[^/]+\\.mp3$`).test(k));
+    const mi = mus('musica-inicio'), mp = mus('musica-pelota');
+    let h = readFileSync(f, 'utf8');
+    if (mi && mp) h = h.replace(`src="./${mi}"`, `src="./${mp}"`).replace("S.musica = { n: 'musica-inicio'", "S.musica = { n: 'musica-pelota'").replace('g.gain.value = 0.35 * 0.32', 'g.gain.value = 0.5 * 0.32');
+    else console.warn('pilota.html: sin la música de deportes', { mi, mp });
+    h = h
       .replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<script>window.__PILOTA__ = true;</script>')
       .replace(/<title>[^<]*<\/title>/, '<title>Herri Pilota</title>')
       .replace('<meta name="theme-color" content="#1e1830">', '<meta name="theme-color" content="#123524">')

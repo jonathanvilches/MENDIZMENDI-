@@ -24,6 +24,20 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Principal, a Pelota · juego y a Pelota · interfaz** (28 nov, noche, después de publicar la Saira): por
+  encargo directo del autor («no está la canción de deportes, de torneos, en la aplicación de Herri Pilota… después de la
+  pantalla principal, que pase directamente a la selección de torneos, que no se abra la pantalla de cargando»; «se queda
+  atascado»). (1) `src/web/update.js`: `paginaNueva()`, la página de esta app al recargar (al ponerse al día, al fallar un
+  módulo y, en `src/main.js`, al atascarse una carga 40 s): en Herri Pilota, `pilota.html`; antes se recargaba siempre la de
+  Herrizherri y la app de la pelota se convertía en la de los pueblos. Y en Herri Pilota su portada cuenta como menú para
+  ponerse al día sola. (2) `src/main.js`: en Herri Pilota el menú de pelota se carga detrás de la portada (`aPilota`) y
+  «Jugar» entra directo, sin pantalla de carga («Preparando…» si aún no está); el frontón por defecto, el de
+  `hub.frontonId()` como en Torneos (antes el Labrit, el más pesado); si la carga falla, la portada con «Reintentar» y no el
+  mapa; la música, la de deportes (`setMood('pelota')`). (3) `src/game/townDeportes.js` `sportOnly`: con
+  `window.__pilotaVolver` (solo en Herri Pilota), «Volver» lleva a la portada con el juego vivo detrás y «Jugar» vuelve al
+  menú. (4) `vite.config.js`: `pilota.html` arranca con `musica-pelota` (la de Torneos) en el `<audio>` del arranque, a su
+  nivel. (5) `src/game/carrusel3d.js`: sin `mix-blend-mode` en los haces de luz (caro en el iPhone).
+
 - **De Auditoría a Pelota · interfaz, a Principal y a quien lleve las voces** (28 nov, noche, lo último de todo): por
   encargo directo del autor. (1) **La letra del juego de pelota**: Saira (OFL; `@fontsource/saira-condensed` y
   `saira-semi-condensed`) en todo lo de pelota por sus variables (`--f-display`, `--f-cond`, `--f-body`, `--pel-font`), en
