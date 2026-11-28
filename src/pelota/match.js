@@ -2,7 +2,7 @@
 // El juego anfitrión pone el frontón en su escena, llama a update(dt) en cada fotograma y renderiza con su cámara.
 import { pzResultado } from '../ui/pausa.js';
 import { COURT, TEXT, courtFeel, LEVEL_ORDER, rivalQuote, pelotariRating, arqChips, pelotariArq, DURACIONES, duracionElegida, ponDuracion, tantosDe, RETOS, temporadas, levelTier } from './rules.js';
-import { Comentarios, sedeVoz, pelotariVoz } from './comenta.js';
+import { Comentarios, sedeVoz, sedeReal, pelotariVoz } from './comenta.js';
 import { Voz, tiene } from './voz.js';
 import { subtitulos } from '../util/comentarios.js';
 import { lote, elige, perfil, saqueRival, siente, clase, POR_LADO, pesoTxt } from './material.js';
@@ -1647,7 +1647,11 @@ export class PelotaMatch {
     // (cómo llega al partido: lo que se sabe del campeonato, townDeportes.js; y si alguno es claro favorito o van parejos)
     const fy = pelotariRating(this.o.youStats || {}, '', this.o.youBonus ?? 2).ovr, fr = pelotariRating(this.o.rivalStats || {}, '', this.o.rivalBonus ?? 0).ovr;
     const est = C?.est || (C ? (fr - fy >= 5 ? 'favorito' : Math.abs(fr - fy) <= 2 ? 'igualados' : null) : null);
-    this.vocesC = { you: yo, rival: riv, sede: sedeVoz(this.o.venue, this.o.town, !!C?.fuera), est, zurdo: A.arq === 'zurdo' };
+    // (en un frontón de verdad, o.real, solo con la frase grabada de su nombre, comenta.js sedeReal: hoy, ninguno; el Labrit
+    // va aparte. Sin ella,
+    // el comentarista no dice dónde se juega, y todo lo demás igual. El autor, 28 nov 2026: «en los partidos en los que todavía
+    // no tenemos el nombre del frontón locutado, que no diga el nombre del frontón»)
+    this.vocesC = { you: yo, rival: riv, sede: this.o.real ? sedeReal(this.o.realId) : sedeVoz(this.o.venue, this.o.town, !!C?.fuera), est, zurdo: A.arq === 'zurdo' };
     // (si tú o tu rival sois chicas: fuera las frases grabadas en masculino que hablan de vosotras; comenta.js, deChica)
     c.chica = { you: !!this.o.you?.girl, rival: !!this.o.rival?.girl };
     this.decir(c.presenta({ sede: this.vocesC.sede, camp: C, yo, rival: riv, arq: A.arq, estrella: A.estrella }), 400);

@@ -268,3 +268,31 @@ img.pf-az { background-repeat: no-repeat; background-size: 100% 100%; background
    sobre una foto, con una sombra corta y otra ancha y difusa */
 :root { --velo: rgb(12 5 26 / 1) 0%, rgb(12 5 26 / 0.987) 8.1%, rgb(12 5 26 / 0.951) 15.5%, rgb(12 5 26 / 0.896) 22.5%, rgb(12 5 26 / 0.825) 29%, rgb(12 5 26 / 0.741) 35.3%, rgb(12 5 26 / 0.648) 41.2%, rgb(12 5 26 / 0.55) 47.1%, rgb(12 5 26 / 0.45) 52.9%, rgb(12 5 26 / 0.352) 58.8%, rgb(12 5 26 / 0.259) 64.7%, rgb(12 5 26 / 0.175) 71%, rgb(12 5 26 / 0.104) 77.5%, rgb(12 5 26 / 0.049) 84.5%, rgb(12 5 26 / 0.013) 91.9%, rgb(12 5 26 / 0) 100%;
   --letra-foto: 0 1px 2px rgba(8, 4, 16, .55), 0 0 14px rgba(8, 4, 16, .45); }
+
+/* ================= LA LETRA DEL JUEGO DE PELOTA =================
+   28 de noviembre de 2026, el autor: «cambiar la tipografía completamente, una tipografía más estilo FIFA, toda la
+   tipografía de todo el juego de pelota. Otra tipografía no tan infantil, un poco más adulta, más seria, más moderna». Es
+   Saira (licencia OFL, incrustada como las demás): recta, de esquinas cuadradas, como las de los juegos de fútbol de EA.
+   Saira Condensed gruesa para los títulos y las cifras (antes, Barlow Condensed en cursiva), Saira Condensed para los
+   rótulos y los botones, y Saira Semi Condensed para los textos (el autor, tras ver otras: «la Saira, esa es la mejor»). Solo en lo del juego de pelota (el partido, sus paneles y
+   carruseles, la Gran final, la intro del frontón, Herri Pilota y la pantalla de Torneos), por sus variables: lo de los
+   pueblos sigue con la suya */
+@font-face { font-family: 'PL Titular'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('../../node_modules/@fontsource/saira-condensed/files/saira-condensed-latin-800-normal.woff2') format('woff2'); }
+@font-face { font-family: 'PL Rotulo'; font-style: normal; font-weight: 100 650; font-display: swap;
+  src: url('../../node_modules/@fontsource/saira-condensed/files/saira-condensed-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'PL Rotulo'; font-style: normal; font-weight: 651 900; font-display: swap;
+  src: url('../../node_modules/@fontsource/saira-condensed/files/saira-condensed-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'PL Texto'; font-style: normal; font-weight: 100 550; font-display: swap;
+  src: url('../../node_modules/@fontsource/saira-semi-condensed/files/saira-semi-condensed-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'PL Texto'; font-style: normal; font-weight: 551 750; font-display: swap;
+  src: url('../../node_modules/@fontsource/saira-semi-condensed/files/saira-semi-condensed-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'PL Texto'; font-style: normal; font-weight: 751 1000; font-display: swap;
+  src: url('../../node_modules/@fontsource/saira-semi-condensed/files/saira-semi-condensed-latin-700-normal.woff2') format('woff2'); }
+:is(.pel-root, .lg-root, .gf, .idr, #hp-inicio, .pfx, .pvs, #hub[data-screen="sports"] .sports) {
+  --f-display: 'PL Titular', 'MZ Display', system-ui, sans-serif;
+  --f-cond: 'PL Rotulo', 'MZ Cond', system-ui, sans-serif;
+  --f-body: 'PL Texto', 'MZ Texto', system-ui, sans-serif;
+  --pel-font: 'PL Texto', 'MZ Texto', system-ui, sans-serif;
+  font-family: var(--f-body);
+}

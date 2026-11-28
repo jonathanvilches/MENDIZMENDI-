@@ -162,6 +162,8 @@ ${splashLinks()}
   // Sin las pantallas de arranque del iPhone de Herrizherri (sería su portada): arranca con el fondo y su propia portada
   writeBundle(o) {
     const dir = o.dir || 'docs', f = `${dir}/index.html`; if (!existsSync(f) || !existsSync('public/pilota/titulo.webp')) return;
+    // (la música, la misma de Herrizherri: la épica del inicio. El autor, 28 nov 2026: «la música tienes que trasladarla
+    // aquí porque es una música que le va genial»)
     const uri = (x) => 'data:image/webp;base64,' + readFileSync(x).toString('base64');
     const h = readFileSync(f, 'utf8')
       .replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<script>window.__PILOTA__ = true;</script>')

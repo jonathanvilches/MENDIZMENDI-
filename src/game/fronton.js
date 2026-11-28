@@ -877,6 +877,9 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       mates: mode === 'match' && (!fixedLevel || pairs) ? makeMates : null, forcePairs: !!pairs,   // (en el torneo individual, mano a mano; en el de parejas, por parejas)
       back: reto ? 'retos' : fixedLevel ? 'torneo' : G.sportMode ? 'menu' : 'pueblo',   // (a dónde lleva el botón del final)
       reto, retoMejor,   // (los retos del frontón: peloteo, diana o dejadas, y tu mejor marca en él; rules.js RETOS)
+      // (real: un frontón de verdad del menú «Frontones» o un mítico: sin frase grabada con su nombre, el comentarista no
+      // nombra el frontón; match.js, vocesC. Antes salía la del pueblo cargado: en el Ogueta, «el cubierto de Iruña»)
+      real: !!fronton.realId, realId: fronton.realId || null,
       town: (G.def?.name || '').split(' /')[0], youRecord: myRecord(),   // (para las fichas: el pueblo del frontón y lo que has ganado)
       // (tus cualidades, las que vas ganando; y cada partido acabado suma experiencia: lo enseña el panel del final)
       youStats: yo?.stats || tusCualidades(), progreso: (e, st, modo) => sumaPartido(e, st, modo),

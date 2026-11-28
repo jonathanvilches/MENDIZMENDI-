@@ -44,7 +44,7 @@ export function carrusel3d(escena, o = {}) {
     // que se adelanta un 3,5 %)
     // (las portadas tumbadas, las de los frontones, son más anchas: una sola a cada lado, o.vis, y la de delante hasta el
     // 36 % del ancho; con dos a cada lado no cabrían sin cortarse)
-    const hMax = H * (o.banda ? (tumbado ? 0.95 : 0.84) : o.paso ? 0.95 : 0.9), wMax = o.banda ? W * (tumbado ? (AR < 1 ? 0.4 : 0.3) : (AR < 1 ? 0.8 : 0.6)) : o.paso ? (AR < 1 ? (tumbado ? W * 0.36 : W * 0.8) : tumbado ? W / 3.3 : W * 0.78) : W * (tumbado ? (AR < 1 ? 0.42 : 0.3) : (AR < 1 ? 0.78 : 0.62));
+    const hMax = H * (o.banda ? (tumbado ? 0.95 : 0.84) : o.paso ? 0.95 : 0.9), wMax = o.banda ? W * (tumbado ? (AR < 1 ? 0.4 : 0.33) : (AR < 1 ? 0.8 : 0.6)) : o.paso ? (AR < 1 ? (tumbado ? W * 0.36 : W * 0.8) : tumbado ? W / 3.3 : W * 0.78) : W * (tumbado ? (AR < 1 ? 0.42 : 0.3) : (AR < 1 ? 0.78 : 0.62));
     w = Math.max(o.banda ? 96 : 120, Math.min(hMax / AR, wMax));
     // (el paso entre portadas: con pocas, más abierto; y el radio, el que deja las vecinas borde con borde)
     PASO = o.paso || Math.max(22, Math.min(34, 300 / Math.max(N, 1)));
@@ -99,6 +99,8 @@ export function carrusel3d(escena, o = {}) {
     if (f !== frente) {
       frente = f;
       T.forEach((t, k) => { const on = k === f; t.classList.toggle('frente', on); t.tabIndex = on ? 0 : -1; t.setAttribute('aria-current', String(on)); });
+      // (el color de la de delante, para su halo y su foco: .c3-escena::before y ::after)
+      { const ac = T[f] && getComputedStyle(T[f]).getPropertyValue('--ac').trim(); if (ac) escena.style.setProperty('--acf', ac); }
       o.alCambiar?.(f, T[f]);
     }
     pideNitidas();
@@ -283,11 +285,39 @@ export const CSS_CARRUSEL3D = `
 .c3-anillo>.c3-port::before{content:'';position:absolute;z-index:1;top:-20%;bottom:-20%;left:0;width:46%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent);transform:translateX(-170%) skewX(-16deg);pointer-events:none;opacity:0}
 .c3-anillo>.c3-port.frente::before{opacity:1;animation:c3-luz 4.6s ease-in-out .5s infinite}
 @keyframes c3-luz{0%,58%{transform:translateX(-170%) skewX(-16deg)}88%,100%{transform:translateX(330%) skewX(-16deg)}}
-.c3-anillo>.frente{animation:c3-mece 5.2s ease-in-out infinite}
-@keyframes c3-mece{0%,100%{translate:0 0}50%{translate:0 -1.2%}}
+/* (la elegida flota: sube y baja despacio con un leve balanceo, y su foco del suelo se encoge cuando sube; el autor, 28 nov
+   2026: «que cuando se elige una tarjeta, que la tarjeta flote») */
+.c3-anillo>.frente{animation:c3-flota 3.4s ease-in-out infinite}
+@keyframes c3-flota{0%,100%{translate:0 0;rotate:0deg}25%{rotate:.5deg}50%{translate:0 -3.4%;rotate:0deg}75%{rotate:-.5deg}}
+.c3-pant .c3-escena::after{animation:c3-sombra 3.4s ease-in-out infinite}
+@keyframes c3-sombra{0%,100%{opacity:1;scale:1}50%{opacity:.6;scale:.86}}
 .c3-anillo.c3-entra>*{animation:c3-entra .55s cubic-bezier(.2,.9,.3,1) calc(var(--e,0) * 55ms) backwards}
 @keyframes c3-entra{from{opacity:0;translate:0 9%;scale:.9}}
 @media (prefers-reduced-motion:reduce){.c3-anillo>.c3-port.frente::before,.c3-anillo>.frente,.c3-anillo.c3-entra>*{animation:none}}
+/* LAS PORTADAS, ESPECTACULARES (28 de noviembre de 2026; el autor: «las cards de elección de campeonatos tienen que ser
+   más grandes, más atractivas, más colores, más iluminación, más efectos»). La de delante, algo más grande, con el filo de
+   su color más ancho y un resplandor; detrás, un halo de su color que respira, y en el suelo, su foco; por el fondo, dos
+   haces de luz de estadio que se mecen. Al abrir, las portadas suben girando desde abajo. Todo con opacidad, escala y
+   giros, que no repintan nada: va igual en el móvil */
+.c3-anillo{z-index:1}
+.c3-anillo>:is(.c3-port,.ep-port){transition:outline-color .25s,scale .4s cubic-bezier(.2,1.25,.35,1)}
+.c3-anillo>.ep-port.frente{scale:1.05}
+.c3-anillo>.c3-port.frente{scale:1.06;outline-width:3px;outline-offset:-3px;box-shadow:0 0 0 1px rgba(255,255,255,.28),0 0 30px color-mix(in srgb,var(--ac,#ff4fd8) 75%,transparent),0 0 80px color-mix(in srgb,var(--ac,#ff4fd8) 35%,transparent),0 26px 54px rgba(4,1,12,.62)}
+.c3-anillo>.c3-port.frente .c3-pie b{text-shadow:0 2px 4px rgba(0,0,0,.6),0 0 18px color-mix(in srgb,var(--ac,#ff4fd8) 55%,transparent)}
+.c3-anillo>.c3-port.frente .c3-pie small{background:var(--ac,#ff4fd8);align-self:flex-start;padding:3px 7px;border-radius:4px;text-shadow:none;color:#12061f}
+.c3-pant .c3-escena::before{content:'';position:absolute;left:50%;top:50%;z-index:0;width:calc(var(--c3w,200px) * 2.4);height:calc(var(--c3w,200px) * 2);translate:-50% -52%;border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--acf,#ff4fd8) 46%,transparent),color-mix(in srgb,var(--acf,#ff4fd8) 12%,transparent) 62%,transparent);transition:background .5s;animation:c3-halo 3.8s ease-in-out infinite}
+.c3-pant .c3-escena::after{content:'';position:absolute;left:50%;bottom:0;z-index:0;width:calc(var(--c3w,200px) * 1.9);height:calc(var(--c3w,200px) * .26);translate:-50% 30%;border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--acf,#ff4fd8) 40%,rgba(255,255,255,.3)),transparent)}
+@keyframes c3-halo{0%,100%{opacity:.7;scale:.95}50%{opacity:1;scale:1.05}}
+.c3-pant .c3::before,.c3-pant .c3::after{content:'';position:absolute;top:-22%;z-index:0;width:34%;height:150%;pointer-events:none;transform-origin:50% 0;
+  background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,236,250,.05) 55%,rgba(255,255,255,0) 85%);clip-path:polygon(44% 0,56% 0,100% 100%,0 100%);mix-blend-mode:screen}
+.c3-pant .c3::before{left:4%;rotate:20deg;animation:c3-haz 7s ease-in-out infinite alternate}
+.c3-pant .c3::after{right:4%;rotate:-20deg;animation:c3-haz2 8.5s ease-in-out infinite alternate}
+@keyframes c3-haz{to{rotate:7deg}}@keyframes c3-haz2{to{rotate:-7deg}}
+.c3-pant .c3-anillo.c3-entra>*{animation:c3-entra2 .7s cubic-bezier(.18,1.15,.3,1) calc(var(--e,0) * 60ms) backwards}
+@keyframes c3-entra2{from{opacity:0;translate:0 26%;scale:.72;rotate:x 28deg}}
+@media (prefers-reduced-motion:reduce){.c3-pant .c3-escena::before,.c3-pant .c3-escena::after,.c3-pant .c3::before,.c3-pant .c3::after,.c3-pant .c3-anillo.c3-entra>*{animation:none}.c3-anillo>:is(.c3-port,.ep-port){transition:none}}
 /* las cartas de pelotari en el anillo («Elige tu pelotari»): la carta entera, con su silueta, sin recuadro detrás; las de
    los lados se apagan con su opacidad (un velo rectangular asomaría por fuera de la silueta) */
 .c3-anillo>.ep-port{background:none;box-shadow:none;outline:0;overflow:visible;border-radius:0}

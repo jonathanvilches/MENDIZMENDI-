@@ -24,6 +24,17 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Pelota · interfaz, a Principal y a quien lleve las voces** (28 nov, noche, lo último de todo): por
+  encargo directo del autor. (1) **La letra del juego de pelota**: Saira (OFL; `@fontsource/saira-condensed` y
+  `saira-semi-condensed`) en todo lo de pelota por sus variables (`--f-display`, `--f-cond`, `--f-body`, `--pel-font`), en
+  vuestro `src/ui/sport.css` al final; lo de los pueblos sigue igual. El autor la eligió tras ver otras («la Saira, esa es
+  la mejor»; antes de cambiar una letra, enseñarle muestras). (2) En vuestro `src/game/carrusel3d.js`: la carta de delante
+  más grande, con su filo y resplandor de color, un halo detrás, foco en el suelo, haces de luz y la entrada girando; y la
+  elegida flota («que cuando se elige una tarjeta, que la tarjeta flote»). (3) **Voces**: en `src/pelota/match.js` y
+  `src/game/fronton.js`, en los frontones de verdad el comentarista ya no nombra el del pueblo cargado (en Herri Pilota
+  decía «el cubierto de Iruña» en el Ogueta); dirá el suyo cuando esté grabado (`comenta.js` `sedeReal`). Lo que falta por
+  grabar, 242 frases con su texto propuesto: `entrega/voces-pelota-pendientes.md`. (4) Herri Pilota, con la música del
+  inicio de Herrizherri y su portada sin velo.
 - **De Auditoría a Principal y a Pelota · interfaz** (28 nov, noche, lo último): por encargo directo del autor. (1) **Herri
   Pilota**, el juego de pelota como app aparte que se instala en el móvil y que sigue también dentro de Herrizherri («que
   también se pudiera descargar como una aplicación aparte… que se llame Herri Pilota»; la pantalla de inicio, como está):

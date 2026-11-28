@@ -13,15 +13,17 @@ export const PILOTA = typeof window !== 'undefined' && (!!window.__PILOTA__ || n
 const CSS = `
 #hp-inicio{position:fixed;inset:0;z-index:9000;overflow:hidden;background:#0b2016;color:#fff;animation:hp-entra .4s ease-out both}
 #hp-inicio.sale{animation:hp-sale .3s ease-in both;pointer-events:none}
-/* (la portada del Manomanista, la del icono: a la derecha, con Iñigo delante del frontis, y a la izquierda el título) */
-.hp-fondo{position:absolute;top:0;bottom:0;left:24%;width:76%;height:100%;object-fit:cover;object-position:50% 66%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%);mask-image:linear-gradient(90deg,transparent,#000 22%)}
-@media (orientation:portrait){.hp-fondo{left:0;width:100%;object-position:50% 50%;-webkit-mask-image:none;mask-image:none}}
-.hp-velo{position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,22,14,.92) 0%,rgba(6,22,14,.72) 34%,rgba(6,22,14,.18) 66%,rgba(6,22,14,.05) 100%),linear-gradient(0deg,rgba(6,22,14,.6),rgba(6,22,14,0) 40%)}
-.hp-cab{position:absolute;left:max(28px,env(safe-area-inset-left,0px) + 20px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-start;gap:10px;max-width:min(560px,60vw)}
-.hp-cab small{color:#ffd166;font:800 var(--fs-sm,15px)/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.2em;text-transform:uppercase}
+/* (la portada del Manomanista, la del icono, a toda la pantalla y más ancha que ella, para que Iñigo quede a la derecha y
+   el título a la izquierda, sobre el verde del frontis. Sin velo encima: el autor, 28 nov 2026, «no hace falta que pongas
+   ese degradado en la parte izquierda, hay suficiente legibilidad»; las letras llevan su sombra) */
+.hp-fondo{position:absolute;top:0;left:0;width:136%;height:100%;max-width:none;object-fit:cover;object-position:50% 73%}
+@media (orientation:portrait){.hp-fondo{width:100%;object-position:50% 50%}}
+.hp-cab{--hp-gap:clamp(12px,2.6vh,20px);position:absolute;left:max(32px,env(safe-area-inset-left,0px) + 24px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-start;gap:var(--hp-gap);max-width:min(600px,62vw)}
+.hp-cab>*{margin:0}
+.hp-cab small{color:#ffd166;font:800 var(--fs-sm,15px)/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.2em;text-transform:uppercase;text-shadow:0 1px 2px rgba(0,0,0,.8),0 2px 10px rgba(0,0,0,.6)}
 .hp-cab h1{margin:0;font:400 clamp(52px,14vh,120px)/.9 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;letter-spacing:.01em;
-  background:linear-gradient(180deg,#fff 35%,#e9f5ee 70%,#bfe6d0);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 5px 0 #0f4a32) drop-shadow(0 0 22px rgba(255,209,102,.4))}
-.hp-cab p{margin:0 0 8px;color:#e4efe8;font:500 var(--fs-md,17px)/1.35 var(--f-body,system-ui),sans-serif;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+  background:linear-gradient(180deg,#fff 35%,#e9f5ee 70%,#bfe6d0);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #0b3a26) drop-shadow(0 6px 18px rgba(0,0,0,.55))}
+.hp-cab p{margin:0;color:#fff;font:500 var(--fs-md,17px)/1.35 var(--f-body,system-ui),sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.7),0 2px 12px rgba(0,0,0,.6)}
 .hp-jugar{display:flex;align-items:center;gap:10px;min-height:58px;padding:0 34px;border:0;border-radius:999px;cursor:pointer;background:linear-gradient(135deg,#fff3c4,#ffd166 50%,#f5a623);color:#2a1600;
   font:400 26px/1 var(--f-display,'MZ Display'),sans-serif;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 10px 26px rgba(245,166,35,.35),0 4px 0 #b86f0e;-webkit-tap-highlight-color:transparent;transition:transform .12s}
 .hp-jugar svg{width:22px;height:22px}
@@ -34,8 +36,8 @@ const CSS = `
 .hp-herri{position:absolute;right:max(20px,env(safe-area-inset-right,0px) + 12px);bottom:max(16px,env(safe-area-inset-bottom,0px) + 10px);color:#d6e8dd;font:700 var(--fs-xs,13px)/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;opacity:.8}
 .hp-herri:hover{opacity:1}
 @keyframes hp-entra{from{opacity:0}to{opacity:1}}@keyframes hp-sale{from{opacity:1}to{opacity:0}}
-@media (orientation:landscape) and (max-height:460px){.hp-cab{gap:7px}.hp-cab h1{font-size:clamp(44px,16vh,70px)}.hp-cab p{font-size:14px;margin-bottom:4px}.hp-jugar{min-height:48px;font-size:22px;padding:0 26px}}
-@media (orientation:portrait){.hp-cab{top:auto;bottom:max(40px,env(safe-area-inset-bottom,0px) + 28px);transform:none;max-width:calc(100vw - 48px)}.hp-velo{background:linear-gradient(0deg,rgba(6,22,14,.94) 0%,rgba(6,22,14,.6) 40%,rgba(6,22,14,.08) 70%)}}
+@media (orientation:landscape) and (max-height:460px){.hp-cab{--hp-gap:10px}.hp-cab h1{font-size:clamp(44px,16vh,70px)}.hp-cab p{font-size:14px}.hp-jugar{min-height:48px;font-size:22px;padding:0 26px}}
+@media (orientation:portrait){.hp-cab{top:auto;bottom:max(40px,env(safe-area-inset-bottom,0px) + 28px);transform:none;max-width:calc(100vw - 48px)}}
 @media (prefers-reduced-motion:reduce){#hp-inicio,#hp-inicio.sale{animation-duration:.01s}}`;
 
 /** La portada de Herri Pilota, encima de todo; jugar(): lo que hace «Jugar» (entrar al menú de pelota) */
@@ -44,7 +46,7 @@ export function pilotaInicio(jugar) {
   if (document.getElementById('hp-inicio')) return;
   if (!document.getElementById('hp-css')) { const st = document.createElement('style'); st.id = 'hp-css'; st.textContent = CSS; document.head.appendChild(st); }
   const eu = isEU(), el = document.createElement('div'); el.id = 'hp-inicio'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Herri Pilota');
-  el.innerHTML = `<img class="hp-fondo" src="${fondo}" alt="" decoding="async"><div class="hp-velo"></div>
+  el.innerHTML = `<img class="hp-fondo" src="${fondo}" alt="" decoding="async">
     <div class="hp-cab"><small>${eu ? 'Esku pilota' : 'Pelota a mano'}</small><h1>Herri Pilota</h1>
       <p>${eu ? 'Txapelketak, benetako azokak eta frontoi mitikoak' : 'Campeonatos, las ferias de verdad y los frontones míticos'}</p>
       <div class="hp-bts"><button class="hp-jugar" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>${eu ? 'Jokatu' : 'Jugar'}</button>

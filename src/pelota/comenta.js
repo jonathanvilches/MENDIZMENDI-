@@ -38,6 +38,10 @@ export function sedeVoz(venue, town, fuera = false) {
   const s = SEDES.find(([, re]) => re.test(t) || re.test(v))?.[0]; if (!s) return null;
   return !v && G.has(`f-${s}-plaza-k`) ? `${s}-plaza` : s;
 }
+/** El frontón de verdad (los míticos y los del menú «Frontones», por su id) para sus frases, si ya tiene grabada la suya:
+ *  f-<id>-k, la de Mikel al empezar («Estamos en el frontón Ogueta…»), y f-<id>-1 y -2, su historia. Si no, null: el
+ *  comentarista no nombra el frontón (entrega/voces-pelota-pendientes.md, lo que falta por grabar) */
+export const sedeReal = (id) => (id && G.has(`f-${id}-k`) ? id : null);
 // (el pueblo que dice la presentación grabada de cada uno, «Y enfrente, Unai, de Tafalla.»: sus frases solo valen para ese
 // Unai. Antes bastaba con el nombre, y un Unai de otro pueblo, o el propio jugador si se llamaba Ane, salían presentados
 // con el pueblo de la grabación. El autor, el 14 de noviembre de 2026: «falla con el nombre y la procedencia del pelotari»)

@@ -14,7 +14,8 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 
 mkdirSync('public/pilota', { recursive: true });
 const b64 = (f) => readFileSync(f).toString('base64');
-const DISP = b64('node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-800-italic.woff2');
+// (el título, con Saira Condensed, la letra de los títulos del juego de pelota: src/ui/sport.css)
+const DISP = b64('node_modules/@fontsource/saira-condensed/files/saira-condensed-latin-800-normal.woff2');
 const COND = b64('node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff2');
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium' });
 

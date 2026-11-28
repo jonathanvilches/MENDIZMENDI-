@@ -24,6 +24,8 @@
     "@fontsource/barlow-condensed": "^5.2.6",
     "@fontsource/lilita-one": "^5.3.0",
     "@fontsource/nunito": "^5.3.0",
+    "@fontsource/saira-condensed": "^5.3.0",
+    "@fontsource/saira-semi-condensed": "^5.3.0",
     "@mediapipe/tasks-vision": "^0.10.21",
     "@vercel/analytics": "^2.0.1",
     "qrcode-generator": "^2.0.4",
