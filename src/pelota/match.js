@@ -1980,6 +1980,10 @@ export class PelotaMatch {
       const Y = g.players.you; this.pin.visible = g.phase !== 'intro'; this.pin.position.set(Y.x, 2.35 + Math.sin(this.t * 6) * 0.08, Y.z); this.pin.rotation.y = this.t * 2;
     } else if (this.pin) this.pin.visible = false;
     // (durante la llegada, la cámara es la del vuelo; si pasa por detrás del rebote, el rebote se deja ver a través)
+    // (el vuelo de dron de la intro del frontón, game/introDron.js: dronCam da dónde está, a dónde mira y la apertura, en
+    // las medidas de la cancha)
+    if (this.flying && this.dronCam) try { const [p, l, fov] = this.dronCam(); this.cam.position.copy(grp.localToWorld(this.v3.set(p[0], p[1], p[2]))); this.cam.lookAt(grp.localToWorld(new T.Vector3(l[0], l[1], l[2])));
+      if (Math.abs(this.cam.fov - fov) > 0.01) { this.cam.fov = fov; this.cam.updateProjectionMatrix(); } } catch (e) { console.warn('intro', e); this.dronCam = null; }
     if (this.flying) { const lc = grp.worldToLocal(this.v3.copy(this.cam.position)); C.reboteSeeThrough?.(lc.z > COURT.REBOTE - 2 && lc.z < COURT.REBOTE + 12 && lc.y < COURT.REBOTE_H + 3 && Math.abs(lc.x) < 14, dt); return; }
     // en primera persona (con la cámara): mientras se juega, en tus ojos; en los cortes del tanto, la llegada, el sorteo, la
     // presentación y las repeticiones, la de siempre

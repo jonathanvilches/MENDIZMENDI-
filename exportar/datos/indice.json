@@ -513,7 +513,7 @@
  {
   "fuente": "src/data/frontones.js",
   "json": "frontones.json",
-  "kb": 34,
+  "kb": 35,
   "exporta": [
    "CUENTA",
    "DESTACADOS",
@@ -526,7 +526,7 @@
  {
   "fuente": "src/data/frontonesMiticos.js",
   "json": "frontonesMiticos.json",
-  "kb": 6,
+  "kb": 11,
   "exporta": [
    "ESCALONES",
    "MITICOS"

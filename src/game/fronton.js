@@ -737,7 +737,9 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       // asientos. Repartidos por toda la grada, de punta a punta, más en las filas de abajo. Con poca gente, al tresbolillo
       // (un asiento sí y otro no; el autor, el 18 de noviembre: «más espacio entre los espectadores»)
       const fase = final ? 1 : camp?.fase != null ? Math.min(1, Math.max(0, camp.fase)) : 0.4;
-      const parte = final || fase >= 1 ? 1 : 0.25 + 0.6 * fase, N = Math.min(Math.round(all.length * parte), muyLigero ? 600 : Infinity);   // (en el aparato que ya perdió la imagen, como mucho 600)
+      // (en los míticos, las réplicas de los de verdad, siempre llenos: el autor, 28 nov 2026, «quiero que en estos frontones
+      // siempre haya mucha gente»)
+      const parte = final || fase >= 1 || C.mitico ? 1 : 0.25 + 0.6 * fase, N = Math.min(Math.round(all.length * parte), muyLigero ? 600 : Infinity);   // (en el aparato que ya perdió la imagen, como mucho 600)
       let base = all;
       if (N <= all.length / 2) {
         const filas = new Map(); for (const q of all) { const k = Math.round(q[1] * 10); if (!filas.has(k)) filas.set(k, []); filas.get(k).push(q); }

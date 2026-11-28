@@ -40,7 +40,27 @@ export const DESTACADOS = [
   { id: 'navarra-arena', grupo: 'historia', nombre: 'Navarra Arena', lugar: 'Iruña / Pamplona', comarca: 'pamplona', town: 'pamplona', tipo: 'izquierda', cubierto: true, anio: 2018,
     aforo: 'Unas 3.000 personas en el frontón',
     texto: 'Se estrenó el 29 de septiembre de 2018 con la final del Cuatro y Medio, con el frontón lleno. Es un pabellón con una pista grande y un frontón propio, donde se juegan finales de los campeonatos de pelota profesional.',
-    foto: 'navarra-arena', cred: C('Navarrarena', 'CC BY-SA 4.0', 'Navarra Arena (Pamplona, ESP) 2017.jpg') },
+    foto: 'navarra-arena', cred: C('Navarrarena', 'CC BY-SA 4.0', 'Navarra Arena (Pamplona, ESP) 2017.jpg'),
+    // (por dentro, como en las fotos que mandó el autor el 28 nov 2026, dos del Diario de Navarra y una de la web del
+    // Navarra Arena: el frontis y la pared izquierda verde oscuro, con la raya amarilla arriba y, encima, la banda negra y
+    // los paneles grises; el suelo oscuro y brillante, de cancha y contracancha iguales, con las rayas amarillas; la grada
+    // larga de asientos oscuros con su piso de arriba; el rebote de cristal con la grada del fondo detrás; el techo negro
+    // con las cerchas de acero; «Gobierno de Navarra / Nafarroako Gobernua» con el escudo en la pared izquierda y la
+    // pantalla grande arriba, hacia el rebote. Sala propia como los míticos: game/fronton.js realVenue, court.js miticoSala)
+    look: { frontis: '#215744', wall: '#215744', floor: '#4b4741', contra: '#4b4741', parquet: false, line: '#e2c54a', mark: '#e2c54a', numeros: '#e2c54a', rayaFrontis: '#e2c54a', chapa: '#1c1d20', chapaMetal: false, marco: '#1c1d20', seat: '#30343b', seat2: '#30343b', stone: null },
+    arq: 'pabellon', arqX: { techo: 'oscuro', derecha: 'bloques', claro: '#26282c', alto: '#4b5259', sobre: '#1c1d20', fondo: '#26282c', marcoLado: 'fino', marcoColor: '#e2c54a', acero: '#3d4147' },
+    sala: {
+      alto: 20, contra: 4.8, filas: 26, fondo: 0.8, subida: 0.45, salto: { fila: 17, alto: 1.8, color: '#30343b', barandilla: '#9aa0a6' },
+      marcador: 'led', ledColor: '#ffb31f', marcadorAncho: 1.6, marcadorY: 6.2,
+      suelo: { brillo: true },
+      banda: { desde: 10, alto: 3.6, color: '#1c1d20', arriba: '#4b5259', rayas: [{ y: 0, h: 0.12, c: '#e2c54a' }] },
+      rebote: { alto: 8.5, cristal: true },
+      gradaFondo: { desde: 0.6, filas: 16, fondo: 0.85, subida: 0.6, color: '#30343b', frente: '#26282c', pared: '#26282c', sinRed: true },
+      rotulos: [
+        { en: 'izq', z: 22, y: 6.2, color: '#eef0ec', escudo: { alto: 2.1, color: '#eef0ec', trazo: '#c9cdc8' }, lineas: [{ t: 'Gobierno de Navarra', alto: 0.78, peso: '700' }, { t: 'Nafarroako Gobernua', alto: 0.78, peso: '700' }] },
+        { en: 'izq', tipo: 'pantalla', z: 30, y: 15.6, ancho: 6, alto: 3.4 },
+      ],
+    } },
   { id: 'euskal-jai-berri', grupo: 'historia', nombre: 'Euskal Jai Berri', lugar: 'Uharte / Huarte', comarca: 'pamplona', tipo: 'izquierda', cubierto: true, anio: 1977,
     texto: 'Se abrió en 1977, cuando cerró el Euskal Jai de Pamplona, para que el remonte tuviera casa. Lo diseñó Fernando Gibert. Se preparó para los Mundiales de Pelota de 2002, con remonte y cesta punta, y es del Ayuntamiento de Huarte desde ese año.' },
   { id: 'euskal-jai', grupo: 'historia', nombre: 'Euskal Jai', sub: 'Ya no existe', lugar: 'Iruña / Pamplona', comarca: 'pamplona', town: 'pamplona', tipo: 'izquierda', cubierto: true, anio: '1909 a 2004',

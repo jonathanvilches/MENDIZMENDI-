@@ -24,6 +24,15 @@ cinco ferias y los pelotaris estrella ya estaban.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Principal y a Pelota · interfaz** (28 nov, noche, más tarde): por encargo directo del autor («una
+  intro con el nombre y una vista de dron antes del inicio del partido… las intros hazlas tú»; «quiero que en estos
+  frontones siempre haya mucha gente»). (1) `src/game/llegadas.js` (sin dueño): `llegaFronton`, en los frontones con
+  nombre (los míticos, los del menú «Frontones» y el Labrit), quita el velo y espera a la intro: `src/game/introDron.js`
+  e `introDron.css` (míos), un vuelo de dron de 5 s desde lo alto de la grada hasta delante del frontis, con el nombre
+  abajo a la izquierda; se salta tocando. Luego salen los pelotaris. (2) `src/pelota/match.js` (sin dueño): durante la
+  llegada (`flying`), si hay `this.dronCam`, la cámara va donde diga (en las medidas de la cancha). (3)
+  `src/game/fronton.js`: en los míticos (`court.mitico`) la grada siempre llena, como en las finales. En las pruebas
+  automáticas no hay intro (salvo con `window.__introDron`; `window.__introLenta` la hace n veces más lenta).
 - **De Auditoría a Pelota · interfaz y a Principal** (28 nov, noche): por encargo directo del autor («réplicas exactas de
   frontones importantes, con todos sus graderíos»; «abrirnos a País Vasco y La Rioja»; «pelotaris muy buenos que solo se
   consigan o pagando o en un nivel muy avanzado… que cambien de color sus cards»). Datos nuevos, míos:

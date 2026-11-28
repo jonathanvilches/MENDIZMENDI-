@@ -88,6 +88,71 @@ export const MITICOS = [
     fuentes: ['https://es.wikipedia.org/wiki/Front%C3%B3n_Atano_III', 'las tres fotos de dentro del autor (28 nov 2026)'],
   },
   {
+    // (por las fotos de Turismo Vasco y del Gobierno Vasco, 28 nov 2026: el frontis y la pared izquierda casi negros, con el
+    // escudo de Bizkaia; encima, la banda roja con «Bizkaia» y, hasta el techo, el hormigón visto; la cancha oscura y la
+    // contracancha ancha de tarima clara; la grada lateral con los palcos encima; el rebote de cristal con el público sentado
+    // detrás, a ras de suelo; el marcador pequeño en el hormigón, a la derecha del frontis, y la cortina roja junto a él)
+    id: 'bizkaia', nombre: 'Frontón Bizkaia', lugar: 'Bilbao (Miribilla)', territorio: 'bizkaia', tipo: 'izquierda', cubierto: true, anio: 2011, aforo: 3000,
+    medidas: 'Corto, 38 m', historia: 'El más grande de Euskadi: 3.000 localidades, siete palcos y el rebote de cristal. La casa de la Aste Nagusia.',
+    escalon: 'mitico', cancha: 'fr-bizkaia',
+    look: { frontis: '#1d2332', wall: '#1d2332', floor: '#232831', contra: '#d2a774', parquet: '#d2a774', line: '#f2f2f0', mark: '#f2f2f0', numeros: '#f2f2f0', rayaFrontis: '#f2f2f0', chapa: '#2a3550', chapaMetal: false, marco: '#a3242c', seat: '#2b2e36', seat2: '#3a3e48', stone: null },
+    arq: 'pabellon', arqX: { techo: 'reticula', derecha: 'hormigon', claro: '#b9b5ad', alto: '#b9b5ad', sobre: '#b9b5ad', fondo: '#b9b5ad' },
+    sala: {
+      alto: 19, contra: 5.2, filas: 22, fondo: 0.8, subida: 0.45, salto: { fila: 15, alto: 2.6, color: '#2b2e36', barandilla: '#c9ced3' },
+      marcador: 'led', ledColor: '#ffb31f', marcadorAncho: 1.7, marcadorY: 7,
+      banda: { desde: 10, alto: 2.4, color: '#a3242c', arriba: '#b9b5ad', rayas: [{ y: 0, h: 0.1, c: '#f2f2f0' }], texto: 'Bizkaia', textoColor: '#ffffff', textoEstilo: '700', textoAlto: 0.9 },
+      cortina: { color: '#a3242c', desde: 2.2, ancho: 1.2 },
+      rebote: { alto: 8.5, cristal: true },
+      gradaFondo: { desde: 0.6, filas: 13, fondo: 0.85, subida: 0.62, color: '#2b2e36', frente: '#2b2e36', pared: '#b9b5ad', sinRed: true },
+      rotulos: [{ en: 'izq', z: 18, y: 6.4, color: '#f2f2f0', escudo: { alto: 1.5, color: '#c9a640', trazo: '#8a6a20' }, lineas: [{ t: 'Bizkaia', alto: 0.42, fuente: 'serif', peso: '700' }] }],
+    },
+    fuentes: ['https://es.wikipedia.org/wiki/Front%C3%B3n_Vizcaya', 'https://turismovasco.com/bizkaia/que-ver-bizkaia/fronton-bizkaia/', 'https://turismo.euskadi.eus/es/instalaciones-deportivas/fronton-bizkaia/webtur00-content/es/'],
+  },
+  {
+    // (por la foto de Turismo Euskadi: el frontis verde con la banda azul arriba y a su derecha, con el nombre; la cancha
+    // oscura y la contracancha azul; la grada de butacas verdes con su galería encima, de pilares verdeazulados)
+    id: 'beotibar', nombre: 'Frontón Beotibar', lugar: 'Tolosa', territorio: 'gipuzkoa', tipo: 'izquierda', cubierto: true, anio: 1890, aforo: 1220,
+    medidas: 'Corto, 32 m', historia: 'En Tolosa, donde se jugaron las finales del Manomanista de 1958 y 1962. Casa de las escuelas de pelota del pueblo.',
+    escalon: 'clasico', cancha: 'fr-beotibar',
+    look: { frontis: '#2f7d58', wall: '#2f7d58', floor: '#2e3134', contra: '#2f7fd8', parquet: false, line: '#f2f2f0', mark: '#f2f2f0', numeros: '#f2f2f0', rayaFrontis: '#f2f2f0', chapa: '#2a2c30', chapaMetal: false, marco: '#2f6fd0', seat: '#2f9a4a', seat2: '#2a8a44', stone: null },
+    arq: 'pabellon', arqX: { techo: 'blanco', derecha: 'claro', claro: '#e9ece8', alto: '#2f6fd0', sobre: '#2f6fd0', fondo: '#e9ece8', marcoLado: true },
+    sala: {
+      alto: 13, filas: 14, fondo: 0.8, subida: 0.42, salto: { fila: 9, alto: 2.2, color: '#2f9a4a', barandilla: '#3c8a8a' },
+      marcador: 'led', marcadorAncho: 1.6, marcadorY: 6.2,
+      banda: { desde: 10, alto: 1.6, color: '#2f6fd0', arriba: '#2f6fd0', rayas: [], texto: 'BEOTIBAR', textoColor: '#ffffff', textoEstilo: '800', textoAlto: 0.55 },
+    },
+    fuentes: ['https://es.wikipedia.org/wiki/Front%C3%B3n_Beotibar', 'https://turismo.euskadi.eus/es/instalaciones-deportivas/fronton-beotibar-pilotalekua/webtur00-content/es/'],
+  },
+  {
+    // (por la foto de Turismo Euskadi: el frontis verde enmarcado de azul, la cancha oscura y brillante con la franja azul de
+    // la contracancha, y la grada de butacas rojas con la galería de los palcos encima, entre paredes blancas)
+    id: 'deportivo', nombre: 'Frontón del Club Deportivo', lugar: 'Bilbao', territorio: 'bizkaia', tipo: 'izquierda', cubierto: true, anio: 1931, aforo: 1500,
+    medidas: 'Corto (antes 52 m)', historia: 'El frontón industrial de Bilbao, el clásico de la pala, dentro del Club Deportivo.',
+    escalon: 'clasico', cancha: 'fr-deportivo',
+    look: { frontis: '#33884f', wall: '#33884f', floor: '#3a3d40', contra: '#2a62c0', parquet: false, line: '#f2f2f0', mark: '#f2f2f0', numeros: '#f2f2f0', rayaFrontis: '#f2f2f0', chapa: '#2a2c30', chapaMetal: false, marco: '#2a62c0', seat: '#c0352d', seat2: '#a82b24', stone: null },
+    arq: 'pabellon', arqX: { techo: 'blanco', derecha: 'claro', claro: '#eef0ee', alto: '#2a62c0', sobre: '#2a62c0', fondo: '#eef0ee', marcoLado: true },
+    sala: {
+      alto: 14, filas: 16, fondo: 0.8, subida: 0.42, salto: { fila: 11, alto: 2.4, color: '#c0352d' }, suelo: { brillo: true },
+      banda: { desde: 10, alto: 0.1, color: '#2a62c0', arriba: '#2a62c0', rayas: [] },
+    },
+    fuentes: ['https://en.wikipedia.org/wiki/Deportivo_fronton', 'https://turismo.euskadi.eus/es/instalaciones-deportivas/fronton-del-club-deportivo-de-bilbao/webtur00-content/es/'],
+  },
+  {
+    // (por la foto de Turismo Euskadi: el frontis y la pared izquierda de sillería negra, con el escudo del roble y «Bakearen
+    // hiria» en blanco; arriba, los ventanales; la contracancha de tarima y la grada de butacas rojas. Es de cesta punta y
+    // mide 54 m: aquí, en la cancha de mano del juego)
+    id: 'gernika', nombre: 'Frontón Jai Alai', lugar: 'Gernika-Lumo', territorio: 'bizkaia', tipo: 'izquierda', cubierto: true, anio: 1963, aforo: 1500,
+    medidas: 'Largo, 54 m (cesta punta)', historia: 'De Secundino Zuazo: el frontón más grande de Europa cuando se hizo, uno de los tres grandes de la cesta punta.',
+    escalon: 'clasico', cancha: 'fr-gernika',
+    look: { stone: '#2e3033', wall: '#2e3033', floor: '#6f7276', contra: '#cfa77a', parquet: '#cfa77a', line: '#f2f2f0', mark: '#f2f2f0', numeros: '#f2f2f0', rayaFrontis: '#f2f2f0', chapa: '#2a2c30', chapaMetal: false, marco: '#2e3033', seat: '#c0352d', seat2: '#a82b24' },
+    arq: 'pabellon', arqX: { techo: 'claraboyas', ventanas: 'franja', alto: '#2e3033', sobre: '#2e3033', derecha: 'claro', claro: '#e4e4e0', fondo: '#2e3033' },
+    sala: {
+      alto: 16, filas: 14, fondo: 0.8, subida: 0.42,
+      rotulos: [{ en: 'izq', z: 16, y: 6.5, color: '#f2f2f0', escudo: { alto: 1.2, color: '#3f8a3a', trazo: '#2a5a26' }, lineas: [{ t: 'Bakearen hiria', alto: 0.5, fuente: 'serif', peso: 'italic 600' }] }],
+    },
+    fuentes: ['https://turismo.euskadi.eus/es/instalaciones-deportivas/fronton-gernika-jai-alai/webtur00-content/es/'],
+  },
+  {
     // (por las tres fotos que pasó el autor el 28 nov 2026 y su ficha de Wikipedia: la pared izquierda lisa y clara, el frontis
     // gris, la grada en media elipse de cuatro plantas con columnas de hierro rojizas y barandillas blancas de forja, techos de
     // madera y la fachada de ladrillo rojo y estuco blanco junto al frontis; al aire libre. court.js betiJai)

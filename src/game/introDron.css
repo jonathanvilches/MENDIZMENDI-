@@ -1,0 +1,22 @@
+/* La intro del frontón (game/introDron.js): el vuelo de dron por el frontón (la cámara del juego, detrás) y el nombre abajo
+   a la izquierda, como el rótulo de una retransmisión, encima de todo. La capa entera recoge el toque que la salta */
+.idr { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: auto; cursor: pointer;
+  animation: idr-entra .35s ease-out both; }
+.idr.sale { animation: idr-sale .55s ease-in both; pointer-events: none; }
+.idr-sombra { position: absolute; inset: 0; background: linear-gradient(20deg, rgba(8, 6, 14, .72) 0%, rgba(8, 6, 14, .3) 30%, rgba(8, 6, 14, 0) 52%); }
+.idr-cab { position: absolute; left: max(28px, env(safe-area-inset-left, 0px) + 20px); right: 28px; bottom: max(26px, env(safe-area-inset-bottom, 0px) + 18px);
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.idr-k, .idr-s { font: 800 var(--fs-sm, 15px)/1.2 var(--f-cond, 'MZ Texto'), sans-serif; letter-spacing: .16em; text-transform: uppercase;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, .6); opacity: 0; animation: idr-sube .5s ease-out .45s both; }
+.idr-k { color: #ffd166; }
+.idr-s { color: #ece6f7; animation-delay: .85s; }
+.idr-t { margin: 0; max-width: 100%; font: 400 clamp(40px, 11vh, 104px)/.92 var(--f-display, 'MZ Texto'), sans-serif; letter-spacing: .01em; text-transform: uppercase;
+  color: #fff; text-shadow: 0 4px 0 rgba(0, 0, 0, .3), 0 6px 28px rgba(0, 0, 0, .55); overflow-wrap: anywhere; text-wrap: balance;
+  opacity: 0; animation: idr-nombre .6s cubic-bezier(.2, 1.1, .3, 1) .6s both; }
+@keyframes idr-entra { from { opacity: 0; } to { opacity: 1; } }
+@keyframes idr-sale { from { opacity: 1; } to { opacity: 0; } }
+@keyframes idr-sube { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes idr-nombre { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+/* (móvil tumbado: el rótulo más bajo, que la imagen se vea) */
+@media (orientation: landscape) and (max-height: 460px) { .idr-t { font-size: clamp(34px, 13vh, 60px); } .idr-k, .idr-s { font-size: var(--fs-xs, 12px); } .idr-cab { bottom: max(18px, env(safe-area-inset-bottom, 0px) + 12px); } }
+@media (prefers-reduced-motion: reduce) { .idr-t, .idr-k, .idr-s { animation-duration: .01s; } }

@@ -174,7 +174,7 @@ export class PelotaCourt {
     this.marcadorEstilo = opts.marcador || MIT?.marcador || null; this.marcadorTitulo = opts.marcadorTitulo || '';
     const BJ = MIT?.tipo === 'betijai';   // (el Beti Jai de Madrid, al aire libre con su grada curva de cuatro pisos: betiJai)
     const DRY = HALL || !!opts.labrit || !!th.roof;   // (bajo techo: las caras de dentro, sin chorreones de lluvia)
-    const W = C.W, L = C.L, EXT = L + 3, CONTRA = opts.labrit ? LABRIT_CONTRA : TRQ ? 0 : HALL ? HALL_CONTRA : BJ ? BJ_CONTRA : 2.6;   // (el trinquete, sin contracancha: pared)   // (el Labrit, con su contracancha ancha de tarima)
+    const W = C.W, L = C.L, EXT = L + 3, CONTRA = opts.labrit ? LABRIT_CONTRA : TRQ ? 0 : HALL ? (MIT?.contra || HALL_CONTRA) : BJ ? BJ_CONTRA : 2.6;   // (el trinquete, sin contracancha: pared)   // (el Labrit, con su contracancha ancha de tarima)
     // (lo que rodea al frontón de la calle de cada pueblo: la plaza con su grada, la iglesia, la casa consistorial o la
     // calle entre casas: src/pelota/entorno.js)
     const EST = this.estilo = !opts.labrit && !HALL ? (opts.estilo || 'plaza') : null, CALLE = EST === 'calle', NOGRADA = CALLE || BJ;   // (sin la grada de la plaza: la calle y el Beti Jai, que tiene la suya)
@@ -499,7 +499,9 @@ export class PelotaCourt {
       else { c.fillStyle = th.wall; c.fillRect(0, 0, w, h); grain(c, w, h, 9000, 0.06); grain(c, w, h, 3000, 0.05, false); }
       weather(c, w, h, RH, W + 0.6, DRY);
     });
-    const rebIn = M({ map: rebTex, transparent: true }), rebOut = M({ map: outerTex, transparent: true }), rebCap = M({ color: th.cap, roughness: 0.8, transparent: true });
+    let rebIn = M({ map: rebTex, transparent: true }), rebOut = M({ map: outerTex, transparent: true }), rebCap = M({ color: th.cap, roughness: 0.8, transparent: true });
+    // (el de cristal, como el del Bizkaia, con el público sentado detrás: se ve a través; su opacidad de siempre, op)
+    if (RB?.cristal) { const vid = () => { const m = M({ color: '#d6ebf4', roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.16, depthWrite: false }); m.userData.op = 0.16; return m; }; rebIn = vid(); rebOut = vid(); rebCap = M({ color: '#9aa3ab', roughness: 0.4, metalness: 0.5, transparent: true }); }
     const back = new T.Mesh(new T.BoxGeometry(W + 0.6, RH, 0.4), [rebOut, rebOut, rebCap, rebOut, rebOut, rebIn]);
     back.position.set(-0.3, RH / 2, EXT + 0.2); back.castShadow = true; back.receiveShadow = true; g.add(back);
     this.rebMeshes = [back];
@@ -974,7 +976,8 @@ export class PelotaCourt {
     // (y la grada ocupa todo el ancho del pabellón, como en la foto del fondo del Atano III)
     const GF = MIT?.gradaFondo;
     if (!TQ && !GF) box(xr - (W / 2 + 0.3), H, 0.6, fondoM, (xr + W / 2 + 0.3) / 2, H / 2, zb);
-    if (!TQ && GF) { const rb = MIT.rebote?.alto || GF.desde; box(xr - (W / 2 - 0.3), rb, 0.4, M({ color: MIT.rebote?.color || FONDO, roughness: 0.9 }), (xr + W / 2 - 0.3) / 2, rb / 2, EXT + 0.2); }
+    if (!TQ && GF) { const rb = MIT.rebote?.alto || GF.desde, cr = MIT.rebote?.cristal;   // (de cristal, si el rebote lo es)
+      box(xr - (W / 2 - 0.3), rb, 0.4, cr ? M({ color: '#d6ebf4', roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.16, depthWrite: false }) : M({ color: MIT.rebote?.color || FONDO, roughness: 0.9 }), (xr + W / 2 - 0.3) / 2, rb / 2, EXT + 0.2); }
     // la pared derecha, detrás de la grada: de tablas de pino barnizado con ventanales arriba (el pabellón, Irañeta,
     // Igantzi), clara con su franja de ventanas (Isaba, Ziordia, Peralta) o de placas de policarbonato que dejan pasar la
     // luz (Urroz). Sin escudo ni nombre: el autor los quiere solo en la pared izquierda
@@ -988,6 +991,11 @@ export class PelotaCourt {
         for (let x = 0; x < w; x += 6) { c.fillStyle = `rgba(120,130,150,${x % 12 ? 0.05 : 0.12})`; c.fillRect(x, 0, 3, h); }
         const n = 40, pw = w / n; for (let i = 0; i <= n; i++) { c.fillStyle = 'rgba(70,74,86,.55)'; c.fillRect(i * pw - 3, 0, 6, h); }
         c.fillStyle = 'rgba(70,74,86,.55)'; c.fillRect(0, h * 0.5 - 3, w, 6);
+      } else if (A.derecha === 'hormigon') {   // (hormigón visto, de encofrado: los paneles con sus juntas y los agujeros de los latiguillos; el Bizkaia)
+        c.fillStyle = A.claro || '#b9b5ad'; c.fillRect(0, 0, w, h); grain(c, w, h, 12000, 0.06); grain(c, w, h, 4000, 0.05, false);
+        const pw = w / ((zb - za) / 2.4), ph = h / (H / 1.2);
+        for (let x = 0; x < w; x += pw) { c.fillStyle = 'rgba(60,58,54,.3)'; c.fillRect(x, 0, 2, h); }
+        for (let y = 0; y < h; y += ph) { c.fillStyle = 'rgba(60,58,54,.22)'; c.fillRect(0, y, w, 1.5); for (let x = pw / 4; x < w; x += pw / 2) { c.fillStyle = 'rgba(40,38,36,.45)'; c.beginPath(); c.arc(x, y + ph / 2, 2.2, 0, Math.PI * 2); c.fill(); } }
       } else if (A.derecha === 'bloques') {   // (bloques de hormigón de 40 × 20 cm, a matajunta, con su llaga: la pared del fondo de Ogueta)
         c.fillStyle = A.claro || '#c9c4bb'; c.fillRect(0, 0, w, h); grain(c, w, h, 9000, 0.06);
         const bw = w / ((zb - za) / 0.4), bh = h / (H / 0.2);
@@ -1197,10 +1205,10 @@ export class PelotaCourt {
     box(wx, 1.0, 0.25, blanco, xm, y0 + 0.5, z0 + 0.12);   // (el frente)
     box(wx, 0.05, 0.05, acero, xm, y0 + 1.95, z0 + 0.12);
     for (let x = x0 + 0.2; x < x1; x += 2) box(0.05, 0.95, 0.05, acero, x, y0 + 1.47, z0 + 0.12);   // (la barandilla)
-    // (la red, fina, de delante del frente a los 8,5 m del rebote)
-    const red = canvasTex(T, 128, 128, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = 'rgba(30,32,36,.55)'; c.lineWidth = 2; for (let i = 0; i <= w; i += 16) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, h); c.stroke(); c.beginPath(); c.moveTo(0, i); c.lineTo(w, i); c.stroke(); } });
+    // (la red, fina, de delante del frente a los 8,5 m del rebote; con el rebote de cristal, que ya llega, no: G.sinRed)
+    if (!G.sinRed) { const red = canvasTex(T, 128, 128, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = 'rgba(30,32,36,.55)'; c.lineWidth = 2; for (let i = 0; i <= w; i += 16) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, h); c.stroke(); c.beginPath(); c.moveTo(0, i); c.lineTo(w, i); c.stroke(); } });
     red.wrapS = red.wrapT = T.RepeatWrapping; red.repeat.set(wx / 0.6, (COURT.REBOTE_H - y0) / 0.6);
-    const rm = new T.Mesh(new T.PlaneGeometry(wx, COURT.REBOTE_H - y0), M({ map: red, transparent: true, alphaTest: 0.2, side: T.DoubleSide, depthWrite: false })); rm.position.set(xm, (y0 + COURT.REBOTE_H) / 2, EXT + 0.05); rm.name = 'red-fondo'; g.add(rm);
+    const rm = new T.Mesh(new T.PlaneGeometry(wx, COURT.REBOTE_H - y0), M({ map: red, transparent: true, alphaTest: 0.2, side: T.DoubleSide, depthWrite: false })); rm.position.set(xm, (y0 + COURT.REBOTE_H) / 2, EXT + 0.05); rm.name = 'red-fondo'; g.add(rm); }
     // los escalones, las butacas y el público, mirando al frontis
     const sp = this.spotsFondo = [], seats = [];
     for (let i = 0; i < G.filas; i++) { const top = y0 + 0.4 + i * G.subida, z = z0 + 0.3 + i * G.fondo; box(wx, top - y0 + 0.3, G.fondo, gris, xm, (top + y0 - 0.3) / 2, z + G.fondo / 2);
@@ -1721,7 +1729,7 @@ export class PelotaCourt {
   reboteSeeThrough(on, dt = 1 / 60) {
     let f = this.rebFade += ((on ? 0 : 1) - this.rebFade) * Math.min(1, dt * (on ? 16 : 6));
     if (on && f < 0.03) f = this.rebFade = 0; else if (!on && f > 0.995) f = this.rebFade = 1;
-    for (const m of this.rebMats || []) { m.opacity = f; m.depthWrite = f > 0.98; }
+    for (const m of this.rebMats || []) { m.opacity = f * (m.userData.op ?? 1); m.depthWrite = f > 0.98 && !(m.userData.op < 1); }
     for (const o of this.rebMeshes || []) o.visible = f > 0.01;
     if (this.rebRaya) { this.rebRaya.visible = f < 0.99; this.rebRaya.material.opacity = (1 - f) * 0.6; }
   }
