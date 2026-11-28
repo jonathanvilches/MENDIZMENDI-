@@ -24,6 +24,19 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Principal y a Pelota · interfaz** (28 nov, noche, lo último): por encargo directo del autor («veo
+  recuadros negros detrás de los botones… añade algún color más, si no es muy difícil diferenciar datos, y jerarquía
+  tipográfica»; «revisa todo a fondo»). (1) `src/ui/sinCajas.css`: el pie que se queda abajo al desplazar (`.pel-row` de
+  `.desliza`, `.lg-foot`) con el morado del fondo de la caja (`--velo-pie`), no casi negro; y una sección 25 al final: cada
+  cualidad con su color (`--q-fuerza` naranja, `--q-velocidad` cian, `--q-agilidad` verde, `--q-precision` dorada) en la
+  experiencia del final y en la ficha, azul y rosa bien distintos para los dos lados, los aros del final de colores, la letra
+  por niveles (cifras grandes, nombres a 14-16 px legibles, rótulos a 12 px apagados), las cifras de las cartas de jugador
+  por encima de sus rótulos y la ficha opaca (se leían en fantasma las cartas de detrás). (2) `src/pelota/match.js`
+  (`xpBloque`, `aros`) y `src/pelota/ficha.js` (`bar`): solo `data-q` y la clase de color de cada aro. (3)
+  `src/game/torneo.js` (Frontones): el fondo difuminado con `fondoSuave` y no con `blur()` de CSS, que en el iPhone dejaba
+  el carrusel a tirones. (4) `tools/auditoria-medida.mjs`: conoce la Saira (PL …), mide la tinta y no la caja de la línea, y
+  deja pasar los colores de los datos.
+
 - **De Auditoría a Principal, a Pelota · juego y a Pelota · interfaz** (28 nov, noche, después de publicar la Saira): por
   encargo directo del autor («no está la canción de deportes, de torneos, en la aplicación de Herri Pilota… después de la
   pantalla principal, que pase directamente a la selección de torneos, que no se abra la pantalla de cargando»; «se queda

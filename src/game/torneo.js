@@ -34,6 +34,7 @@ import { minstd } from '../util/math.js';
 import { archivaEdicion } from './rankingPelota.js';
 import { arqDe, ARQ_REF } from '../data/frontonArq.js';
 import { fotoFronton, canchaImg, canchaFoto } from '../ui/frontonFotos.js';
+import { fondoSuave } from '../ui/fondoSuave.js';
 import { DESTACADOS, TIPOS } from '../data/frontones.js';
 import { MITICOS } from '../data/frontonesMiticos.js';
 import { ESTRELLAS, estrellaDe } from '../data/estrellas.js';
@@ -1019,7 +1020,7 @@ const FR_CSS = `
 .frg .ef-it[hidden]{display:none}
 .ef-card .lg-btn.go:disabled{opacity:.45;cursor:default;filter:saturate(.6)}
 .frg-fondo{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-.frg-fondo i{position:absolute;inset:-48px;background:center/cover no-repeat;filter:blur(18px) saturate(1.2);opacity:0;transition:opacity .7s ease}
+.frg-fondo i{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;transition:opacity .7s ease}
 .frg-fondo i.on{opacity:.9}
 .frg-fondo::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,5,30,.55) 0%,rgba(12,5,30,.2) 38%,rgba(12,5,30,.32) 62%,rgba(8,3,20,.86) 100%)}
 .frg-zonas{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;min-width:0;max-width:62vw;padding:2px}
@@ -1076,7 +1077,12 @@ export function frontonesMenu() {
     r.insertAdjacentHTML('afterbegin', '<div class="frg-fondo" aria-hidden="true"><i></i><i></i></div>');
     const info = r.querySelector('.c3-info'), capas = r.querySelectorAll('.frg-fondo i'); let capa = 0;
     // (el fondo cambia con un fundido: la imagen nueva en la otra capa y, cuando entra, se apaga la de antes)
-    const fondo = (F) => { const u = imgDe(F); if (!u) return; capa ^= 1; capas[capa].style.backgroundImage = `url("${u}")`; capas[capa].classList.add('on'); capas[capa ^ 1].classList.remove('on'); };
+    // (difuminada sin filtro: la imagen reducida a unos pocos píxeles y estirada, ui/fondoSuave.js. Con blur() de CSS a
+    // pantalla entera el carrusel de delante iba a tirones en el iPhone; si no se puede reducir, la de siempre)
+    let fondoN = 0;
+    const fondo = (F) => { const u = imgDe(F); if (!u) return; const n = ++fondoN;
+      const pon = (img) => { if (n !== fondoN || !r.isConnected) return; capa ^= 1; capas[capa].style.backgroundImage = `url("${img}")`; capas[capa].classList.add('on'); capas[capa ^ 1].classList.remove('on'); };
+      fondoSuave(u, { ancho: 40, saturacion: 1.2 }).then(pon, () => pon(u)); };
     const aforo = (F) => typeof F.aforo === 'number' ? ` · ${F.aforo.toLocaleString('es-ES')} ${eu ? 'eserleku' : 'localidades'}` : '';
     const inicio = Math.max(0, LISTA.findIndex(F => F.id === f0));
     const car = carrusel3d(r.querySelector('.c3-escena'), { ar: 3 / 4, paso: 30, vis: 1, inicio,

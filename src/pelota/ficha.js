@@ -66,7 +66,7 @@ function card(p, lang) {
       [T.debut, String(B.debut)], [T.played, String(B.played)], [T.won, `${B.won} · ${Math.round(100 * B.won / B.played)} %`], [T.txapelas, String(B.txapelas)]];
   }
   // (las tuyas van con decimales: las casillas llenas, la que estás llenando a medias y la cifra con una cifra decimal)
-  const bar = (k, v) => `<div class="pfx-bar"><span>${k}</span><i aria-hidden="true">${[1, 2, 3, 4, 5].map(n => `<u class="${n <= v ? 'on' : ''}"${n > v && n - 1 < v ? ` style="--p:${Math.round((v - n + 1) * 100)}%"` : ''}></u>`).join('')}</i><b>${Number.isInteger(v) ? v : String(v.toFixed(1)).replace('.', ',')}</b></div>`;
+  const bar = (k, v, q = '') => `<div class="pfx-bar"${q ? ` data-q="${q}"` : ''}><span>${k}</span><i aria-hidden="true">${[1, 2, 3, 4, 5].map(n => `<u class="${n <= v ? 'on' : ''}"${n > v && n - 1 < v ? ` style="--p:${Math.round((v - n + 1) * 100)}%"` : ''}></u>`).join('')}</i><b>${Number.isInteger(v) ? v : String(v.toFixed(1)).replace('.', ',')}</b></div>`;
   const shots = fav.length ? fav.map(k => `<li>${PT.names[k]}<i aria-label="${sty[k]}">${'★'.repeat(sty[k])}</i></li>`).join('') : `<li>${T.any}</li>`;
   // (un solo consejo: de qué tener cuidado o, si no hay, cómo ganarle)
   const warn = !p.you && top && sty[top] >= 3 ? PT.warn[top] : '', tip = warn ? '' : p.you ? T.yourTip : statsTips(st, lang)[0] || '';
@@ -82,7 +82,7 @@ function card(p, lang) {
     </section>
     <section class="pfx-sk">
       <h4>${AT.arquetipo} · ${esc(AQ[0].t)}</h4><p class="pfx-tip">${esc(AQ[0].what)}</p>
-      <h4>${T.skills}</h4>${bar(PT.run, st.velocidad)}${bar(PT.power, st.fuerza)}${bar(PT.hands, st.agilidad)}${st.precision != null ? bar(T.aim || 'Precisión', st.precision) : ''}
+      <h4>${T.skills}</h4>${bar(PT.run, st.velocidad, 'velocidad')}${bar(PT.power, st.fuerza, 'fuerza')}${bar(PT.hands, st.agilidad, 'agilidad')}${st.precision != null ? bar(T.aim || 'Precisión', st.precision, 'precision') : ''}
       <h4>${T.shots}</h4><ul class="pfx-shots">${shots}</ul>
       ${warn || tip ? `<h4>${p.you ? T.yourHow : T.how}</h4><p class="pfx-tip">${warn ? `<strong>${warn}</strong> ` : ''}${tip}</p>` : ''}
     </section>`;

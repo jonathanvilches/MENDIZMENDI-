@@ -64,9 +64,16 @@ export const auditar = async (sel) => {
     if ((s.webkitLineClamp && s.webkitLineClamp !== 'none') && e.scrollHeight > e.clientHeight + 2) { R.cortado.push(`${name(e)} «${txt(e)}» recortado a ${s.webkitLineClamp} líneas`); continue; }
     // (lo que cuenta es el texto: no los brillos animados ni las sombras que también hacen crecer scrollWidth)
     if (/(hidden|clip)/.test(s.overflowX + s.overflowY)) { const rg0 = document.createRange(); rg0.selectNodeContents(e); const tr0 = rg0.getBoundingClientRect(), er = e.getBoundingClientRect();
-      if (tr0.width && (tr0.left < er.left - 1 || tr0.right > er.right + 1 || tr0.top < er.top - 2 || tr0.bottom > er.bottom + 2)) { R.cortado.push(`${name(e)} «${txt(e)}» no cabe en su caja`); continue; }
+      // (si solo se sale por arriba o por abajo, se mira la tinta: la caja de la línea de la Saira es más alta que sus letras,
+      // y con line-height 1 asomaba sin que se cortase nada; se mide lo pintado, tildes y eñes incluidas, centrado en la línea)
+      const fueraX = tr0.left < er.left - 1 || tr0.right > er.right + 1, fueraY = tr0.top < er.top - 2 || tr0.bottom > er.bottom + 2;
+      const tintaCabe = () => { const c = document.createElement('canvas').getContext('2d'); c.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+        const t = (s.textTransform === 'uppercase' ? e.textContent.toUpperCase() : e.textContent).trim(), m = c.measureText(t), alto = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+        const fb = m.fontBoundingBoxAscent + m.fontBoundingBoxDescent, base = tr0.top + (tr0.height - fb) / 2 + m.fontBoundingBoxAscent;
+        return base - m.actualBoundingBoxAscent >= er.top - 1 && base + m.actualBoundingBoxDescent <= er.bottom + 1 && alto > 0; };
+      if (tr0.width && (fueraX || (fueraY && !tintaCabe()))) { R.cortado.push(`${name(e)} «${txt(e)}» no cabe en su caja`); continue; }
       // (lo que baja de la línea, como la «j» o la «g», recortado por abajo: se mide su tinta, no la caja de la línea)
-      if (/(hidden|clip)/.test(s.overflowY) && /[gjpqyQç,;]/.test(e.textContent)) { const c = document.createElement('canvas').getContext('2d'); c.font = `${s.fontWeight} 100px ${s.fontFamily}`; const t = c.measureText('gjpqy'), A = t.fontBoundingBoxAscent / 100, D = t.fontBoundingBoxDescent / 100, K = t.actualBoundingBoxDescent / 100;
+      if (/(hidden|clip)/.test(s.overflowY) && /[gjpqyQç,;]/.test(s.textTransform === 'uppercase' ? e.textContent.toUpperCase() : e.textContent)) {   /* (en mayúsculas no hay «g» ni «p» que bajen) */ const c = document.createElement('canvas').getContext('2d'); c.font = `${s.fontWeight} 100px ${s.fontFamily}`; const t = c.measureText('gjpqy'), A = t.fontBoundingBoxAscent / 100, D = t.fontBoundingBoxDescent / 100, K = t.actualBoundingBoxDescent / 100;
         let low = -Infinity; for (const n of e.childNodes) if (n.nodeType === 3 && /[gjpqyQç,;]/.test(n.textContent)) { const rg1 = document.createRange(); rg1.selectNodeContents(n); for (const q of rg1.getClientRects()) if (q.width > 1) { const k = q.height / (A + D); low = Math.max(low, q.top + A * k + K * k); } }
         if (low > er.bottom + 0.5) { R.cortado.push(`${name(e)} «${txt(e)}» con lo de debajo de la línea recortado (${(low - er.bottom).toFixed(1)} px)`); continue; } } }
     // (recortado por una caja de más arriba: se mira el texto en sí, no la caja)
@@ -129,8 +136,11 @@ export const auditar = async (sel) => {
   const green = (c) => { const m = c.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/); if (!m) return false; const [r, g, bb] = [m[1], m[2], m[3]].map(x => x / 255), al = m[4] == null ? 1 : +m[4]; if (al < 0.15) return false;
     const mx = Math.max(r, g, bb), mn = Math.min(r, g, bb), l = (mx + mn) / 2, d = mx - mn; if (d < 0.12) return false; const sat = d / (1 - Math.abs(2 * l - 1));
     let h = mx === r ? ((g - bb) / d) % 6 : mx === g ? (bb - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; return h >= 75 && h <= 170 && sat > 0.25 && l > 0.12 && l < 0.88; };
+  // (los colores de los datos del juego de pelota, a propósito: cada cualidad y cada aro con el suyo, sinCajas.css 25; el
+  // autor, 28 nov 2026: «añade algún color más; si no, es muy difícil diferenciar datos»)
+  const DATO = '[data-q], .pz-aro.verde, .pz-aro.oro';
   const seen = new Set();
-  for (const e of all) { if (!vis(e) || e.closest('svg') && e.tagName !== 'svg') continue; const s = st(e);
+  for (const e of all) { if (!vis(e) || e.closest('svg') && e.tagName !== 'svg' || e.closest(DATO)) continue; const s = st(e);
     const cs = [['texto', hasText(e) ? s.color : ''], ['fondo', s.backgroundColor], ['borde', +parseFloat(s.borderTopWidth) ? s.borderTopColor : '']];
     for (const m of (s.backgroundImage.match(/rgba?\([^)]+\)/g) || [])) cs.push(['degradado', m]);
     for (const [k, c] of cs) if (c && green(c)) { const key = name(e) + k; if (seen.has(key)) continue; seen.add(key); R.verde.push(`${name(e)} ${k} ${c}${hasText(e) ? ` «${txt(e)}»` : ''}`); }
@@ -211,7 +221,7 @@ export const auditar = async (sel) => {
     if (fuera && dentro) R.sobresale.push(`${name(e)} «${txt(e)}» se sale de ${name(box)}`);
   }
   // 6. letra: escala y fuentes del juego
-  const SCALE = [12, 14, 16, 20, 24], FONTS = /^["']?(Nunito|MZ Texto|MZ Display|MZ Cond)["']?$/;
+  const SCALE = [12, 14, 16, 20, 24], FONTS = /^["']?(Nunito|MZ Texto|MZ Display|MZ Cond|PL Titular|PL Rotulo|PL Texto)["']?$/;   // (PL: la Saira del juego de pelota, src/ui/sport.css)
   // (las cartas de pelotari se escalan enteras, como una ilustración; el texto de un SVG, a la escala con que se dibuja)
   for (const e of texts) { if (e.closest('.gx-card')) continue; const s = st(e), sv = e.closest('svg'), fz = parseFloat(s.fontSize) * (sv?.getScreenCTM?.()?.a || 1), f0 = s.fontFamily.split(',')[0].trim();
     if (fz < 31.5 && !SCALE.some(v => Math.abs(v - fz) < 0.3)) R.letra.push(`${name(e)} «${txt(e)}» ${+fz.toFixed(1)} px`);
@@ -221,7 +231,7 @@ export const auditar = async (sel) => {
   const hsl = (c) => { const [r, g, bb] = c.slice(0, 3).map(x => x / 255), mx = Math.max(r, g, bb), mn = Math.min(r, g, bb), l = (mx + mn) / 2, d = mx - mn; if (d < 0.001) return [0, 0, l];
     const sat = d / (1 - Math.abs(2 * l - 1)); let h = mx === r ? ((g - bb) / d) % 6 : mx === g ? (bb - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; return [h, sat, l]; };
   const cseen = new Set();
-  for (const e of texts) { const c = rgba(st(e).color); if (!c || c[3] < 0.3) continue; const [h, sat, l] = hsl(c);
+  for (const e of texts) { if (e.closest(DATO)) continue; const c = rgba(st(e).color); if (!c || c[3] < 0.3) continue; const [h, sat, l] = hsl(c);
     if (sat < 0.3 || l > 0.9 || l < 0.12 || (h >= 240 && h <= 345)) continue; const k = name(e) + st(e).color; if (cseen.has(k)) continue; cseen.add(k);
     R.color.push(`${name(e)} «${txt(e)}» ${st(e).color} (${Math.round(h)}°)`); }
   // 8. espacios: de la línea base del rótulo a la altura de mayúscula del título, y de la del título a la del texto
@@ -289,7 +299,7 @@ export const auditar = async (sel) => {
   // sola etiqueta)
   const label = (b) => [b, ...b.querySelectorAll('*')].filter(x => hasText(x)).length === 1 && (b.textContent || '').trim().length <= 40;
   for (const e of texts) { if (hidden.has(e)) continue; const b = e.closest('button, .btn, [role=button], [role=tab]'); if (!b || !label(b) || b.closest('.choices, .opt, .opts, .fc-opts, .q-opts') || b.matches('.opt')) continue;
-    const f0 = st(e).fontFamily.split(',')[0].replace(/["']/g, '').trim(); if (!/^MZ (Cond|Display)$/.test(f0)) R.boton.push(`${name(b)} «${txt(b).slice(0, 24)}» en ${f0}` + (window.__auditDetail ? ` [${ruleOf(e, 'fontFamily') + ' | ' + ruleOf(e, 'font')}]` : '')); }
+    const f0 = st(e).fontFamily.split(',')[0].replace(/["']/g, '').trim(); if (!/^(MZ (Cond|Display)|PL (Rotulo|Titular))$/.test(f0)) R.boton.push(`${name(b)} «${txt(b).slice(0, 24)}» en ${f0}` + (window.__auditDetail ? ` [${ruleOf(e, 'fontFamily') + ' | ' + ruleOf(e, 'font')}]` : '')); }
 
   // 14. composición: lo que va junto, exacto. Los bloques (cajas con fondo o borde, botones) hermanos de una fila han de
   // tener la misma altura (si se estiran) o el mismo centro, y entre ellos el mismo hueco; los de una columna, el mismo

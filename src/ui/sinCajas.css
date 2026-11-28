@@ -496,6 +496,12 @@ html:root body:not(#sc#sc) :is(.vt-com ul > li:first-child, .yac-lista > li:firs
    intuya alrededor de la caja ---------- */
 :root { --caja-fondo: linear-gradient(165deg, rgba(44, 22, 89, .94) 0%, rgba(28, 13, 59, .94) 100%); --velo-fondo: rgba(10, 4, 24, .6); }
 body.alto-contraste { --caja-fondo: linear-gradient(165deg, #241048 0%, #160a30 100%); }
+/* (el pie que se queda abajo al desplazar, con los botones, del morado del fondo de la caja: con el velo casi negro de antes
+   se veía un recuadro negro detrás de los botones; el autor, 28 nov 2026: «veo recuadros negros detrás de los botones») */
+:root { --velo-pie: rgba(28, 13, 59, .97); }
+body.alto-contraste { --velo-pie: #160a30; }
+html:root body:not(#sc#sc) .lg-card > .lg-foot { background: linear-gradient(180deg, rgba(28, 13, 59, 0), var(--velo-pie) 12px) !important; }
+html:root body:not(#sc#sc) .pel-card.desliza .pel-row { background: linear-gradient(rgba(28, 13, 59, 0), var(--velo-pie) 10px) !important; }
 
 /* ---------- 24) el Perfil y sus ajustes, con aire dentro de cada caja (el autor, 26 nov, con la captura de «Juego» y «Cómo
    jugar»: «Aquí faltan espacios»). Cada ajuste con su nota pegada debajo (--sp-i) y separado del siguiente (--sp-g); los
@@ -660,3 +666,50 @@ html:root body:not(#sc#sc) .pz-barra.sube u { box-shadow: 2px 0 8px rgba(255, 79
   html:root body:not(#sc#sc) .pz-xp ul { gap: 6px; }
   html:root body:not(#sc#sc) .pel-card > .pel-cerrar { width: 38px; height: 38px; top: 8px; right: 8px; }
 }
+
+/* ---------- 25) los datos del juego de pelota, con su color y la letra por niveles (el autor, 28 nov 2026: «añade algún
+   color más; si no, es muy difícil diferenciar datos. Y jerarquía tipográfica»). Cada cualidad con su color en todas partes
+   (la fuerza, naranja; la velocidad, cian; la agilidad, verde; la precisión, dorada): en la experiencia del final y en la
+   ficha del pelotari. Los dos lados, azul y rosa bien distintos (antes, lila y rosa, casi iguales). Y tres tamaños de letra
+   que no se confunden: las cifras, grandes; los nombres de lo que se mide, legibles y claros; los rótulos, pequeños y
+   apagados ---------- */
+:root { --q-fuerza: #ff8a3d; --q-velocidad: #3ad0ff; --q-agilidad: #52e08f; --q-precision: #ffd166; --d-azul: #5c8dff; --d-azul-t: #9dbbff; --d-rojo: #ff4f9a; --d-rojo-t: #ff8fbe; }
+:is(.pz-xp li, .pfx-bar)[data-q="fuerza"] { --qc: var(--q-fuerza); }
+:is(.pz-xp li, .pfx-bar)[data-q="velocidad"] { --qc: var(--q-velocidad); }
+:is(.pz-xp li, .pfx-bar)[data-q="agilidad"] { --qc: var(--q-agilidad); }
+:is(.pz-xp li, .pfx-bar)[data-q="precision"] { --qc: var(--q-precision); }
+/* (el final: la experiencia como titular de su bloque; cada cualidad con su nombre legible, su barra y lo que sube de su color) */
+html:root body:not(#sc#sc) .pz-xp-k b { font-size: 20px; color: #fff; }
+html:root body:not(#sc#sc) .pz-xp.sube .pz-xp-k b { color: #ffd36a; }
+html:root body:not(#sc#sc) .pz-xp li { grid-template-columns: 10ch minmax(0, 1fr) 5ch; }
+html:root body:not(#sc#sc) .pz-xp li span { font: 600 14px/1.15 var(--f-body, 'MZ Texto'), sans-serif; letter-spacing: 0; text-transform: none; color: #f1ecff; }
+html:root body:not(#sc#sc) .pz-xp li b { font: 700 14px/1 var(--f-cond, 'MZ Cond'), sans-serif; color: var(--qc, #ff9ad8); }
+html:root body:not(#sc#sc) .pz-xp li .pz-barra { height: 8px; border-radius: 4px; }
+html:root body:not(#sc#sc) .pz-xp li .pz-barra u { border-radius: 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--qc, #ff4fc8) 55%, #1a0b3a), var(--qc, #ff4fc8)); }
+html:root body:not(#sc#sc) .pz-xp li .pz-barra.sube u { box-shadow: 2px 0 10px color-mix(in srgb, var(--qc, #ff4fc8) 80%, transparent); }
+/* (los aros: los tantos del color de tu lado, el acierto verde, el más largo dorado; el nivel, el rosa de la experiencia) */
+html:root body:not(#sc#sc) .pz-aro.azul .v { stroke: var(--d-azul); filter: drop-shadow(0 0 4px color-mix(in srgb, var(--d-azul) 55%, transparent)); }
+html:root body:not(#sc#sc) .pz-aro.rojo .v { stroke: var(--d-rojo); filter: drop-shadow(0 0 4px color-mix(in srgb, var(--d-rojo) 55%, transparent)); }
+html:root body:not(#sc#sc) .pz-aro.verde .v { stroke: var(--q-agilidad); filter: drop-shadow(0 0 4px color-mix(in srgb, var(--q-agilidad) 55%, transparent)); }
+html:root body:not(#sc#sc) .pz-aro.oro .v { stroke: var(--q-precision); filter: drop-shadow(0 0 4px color-mix(in srgb, var(--q-precision) 55%, transparent)); }
+html:root body:not(#sc#sc) .pz-aro > b small { color: #fff; opacity: .7; }
+html:root body:not(#sc#sc) .pz-aro figcaption { font-size: 12px; letter-spacing: .1em; color: #a99bd6; }
+/* (el duelo de cifras: tú en azul, el rival en rosa; las cifras, grandes; el rótulo, pequeño y apagado) */
+html:root body:not(#sc#sc) .pz-est li small { font-size: 12px; letter-spacing: .1em; color: #a99bd6; }
+html:root body:not(#sc#sc) .pz-est li > b { font-size: 24px; }
+html:root body:not(#sc#sc) .pz-est li > b.azul { color: var(--d-azul-t); } html:root body:not(#sc#sc) .pz-est li > b.rojo { color: var(--d-rojo-t); }
+html:root body:not(#sc#sc) .pz-duelo i.azul { background: var(--d-azul); } html:root body:not(#sc#sc) .pz-duelo i.rojo { background: var(--d-rojo); }
+@media (max-height: 500px) { html:root body:not(#sc#sc) .pz-est li > b { font-size: 20px; } }
+/* (la ficha del pelotari: cada cualidad con su color; los rótulos de cada bloque, pequeños y espaciados; los datos, grandes) */
+html:root body:not(#sc#sc) .pfx-bar[data-q] u.on { background: var(--qc); box-shadow: 0 0 8px color-mix(in srgb, var(--qc) 50%, transparent); }
+html:root body:not(#sc#sc) .pfx-bar[data-q] u[style] { background: linear-gradient(90deg, var(--qc) var(--p, 0%), rgba(255, 255, 255, .12) var(--p, 0%)); }
+html:root body:not(#sc#sc) .pfx-bar[data-q] span { font: 600 16px/1.2 var(--f-body, 'MZ Texto'), sans-serif; color: #f1ecff; }
+html:root body:not(#sc#sc) .pfx-bar[data-q] b { color: var(--qc); }
+html:root body:not(#sc#sc) .pfx-data dt { font-size: 12px; color: #a99bd6; }
+/* (las cartas de jugador: la cifra manda y su rótulo, más pequeño y suave, la acompaña) */
+.gx-card .gx-st small { font-weight: 600; opacity: .78; }
+@container (min-width: 136px) { .gx-card .gx-st.s6 b { font-size: max(13px, calc(100cqw * .105)); } .gx-card .gx-st.s6 small { font-size: max(11px, calc(100cqw * .07)); } }
+/* (la ficha se abre encima de la presentación: con su fondo al 94 % se leían detrás, en fantasma, los nombres y las cifras
+   de las cartas; opaca, del mismo morado) */
+html:root body:not(#sc#sc) .pfx .pfx-card:not(.sin-fondo) { background: linear-gradient(165deg, #2c1659 0%, #1c0d3b 100%) !important; }
+body.alto-contraste .pfx .pfx-card:not(.sin-fondo) { background: linear-gradient(165deg, #241048 0%, #160a30 100%) !important; }

@@ -1008,7 +1008,10 @@ export class PelotaMatch {
     if (tot) L.push([100 * (sc.you || 0) / tot, '%', A[0]]);
     if (hits) L.push([100 * Math.max(0, hits - (P.you.fallos || 0)) / hits, '%', A[1]]);
     if (largo) L.push([Math.min(100, 100 * largo / 20), largo, A[2]]);
-    return L.length ? `<div class="pz-aros">${L.map(([p, c, l], i) => aro(p, c === '%' ? `${Math.round(p)}<small>%</small>` : c, l, cy, i)).join('')}</div>` : '';
+        // (cada aro con su color, para distinguirlos de un vistazo: los tantos, del color de tu lado; el acierto, verde; el más
+    // largo, dorado. El autor, 28 nov 2026: «añade algún color más… si no, es muy difícil diferenciar datos»)
+    const col = [cy, 'verde', 'oro'], k = (l) => (l === A[0] ? 0 : l === A[1] ? 1 : 2);
+    return L.length ? `<div class="pz-aros">${L.map(([p, c, l], i) => aro(p, c === '%' ? `${Math.round(p)}<small>%</small>` : c, l, col[k(l)], i)).join('')}</div>` : '';
   }
   /** El momento clave del partido, como lo contaría la tele: la remontada, si el que gana iba tres o más por detrás; si no,
    *  el tanto que deshizo el último empate (desde ahí ya no soltó el partido); y si nunca empataron, el tanto más largo. */
@@ -1043,7 +1046,7 @@ export class PelotaMatch {
     const X = this.txt.xp || TEXT.es.xp, sub = g.ahora.n > g.antes.n, dec = (v) => String(v).replace('.', ',');
     const pct = Math.max(2, Math.round(100 * g.ahora.en / g.ahora.falta));
     const q = Object.entries(g.cualidades || {}).map(([k, v], i) => { const s = g.subidas?.[k] || 0, f = Math.max(4, Math.min(100, v / 5 * 100));
-      return `<li style="--d:${(0.3 + i * 0.08).toFixed(2)}s"><span>${esc(X.q[k] || k)}</span><i class="pz-barra${s > 0 ? ' sube' : ''}" style="--v:${f.toFixed(1)}%"><u></u></i><b>${s > 0 ? '+' + dec(s.toFixed(2)) : ''}</b></li>`; }).join('');
+      return `<li data-q="${esc(k)}" style="--d:${(0.3 + i * 0.08).toFixed(2)}s"><span>${esc(X.q[k] || k)}</span><i class="pz-barra${s > 0 ? ' sube' : ''}" style="--v:${f.toFixed(1)}%"><u></u></i><b>${s > 0 ? '+' + dec(s.toFixed(2)) : ''}</b></li>`; }).join('');
     return `<div class="pz-xp${sub ? ' sube' : ''}">${aro(pct, g.ahora.n, this.lang === 'eu' ? 'Maila' : 'Nivel', 'nivel', 0)}<div class="pz-xp-d"><p class="pz-xp-k"><b>${esc(sub ? X.up(g.ahora.n) : X.gained(g.xp))}</b>${sub ? `<small>${esc(X.gained(g.xp))}</small>` : ''}</p>${q ? `<ul>${q}</ul>` : ''}</div></div>`;
   }
   confirmExit() {
