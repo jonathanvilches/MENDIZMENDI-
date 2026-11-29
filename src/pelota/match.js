@@ -960,20 +960,30 @@ export class PelotaMatch {
     // resultado cuenta: sin «otra partida» para repetirlo)
     const cont = this.o.back === 'torneo' ? (t.contTorneo || TEXT.es.contTorneo) : this.o.back === 'menu' ? (t.contMenu || TEXT.es.contMenu) : t.cont;
     // (lo que ha dado el partido: la experiencia, el nivel y lo que ha subido cada cualidad; game/pelotariProgreso.js)
-    const gano = this.o.progreso?.(e, g.stats, g.mode), xpHtml = gano ? this.xpBloque(gano) : '';
-    // (en el partido, el resultado va en la cabecera, entre los dos nombres con el color de cada uno: así no ocupa una
-    // fila para él solo y lo demás tiene aire; en el reto del frontón sigue grande, que no hay rival)
+    const gano = this.o.progreso?.(e, g.stats, g.mode);
     const cy = this.cols.you === 'rojo' ? 'rojo' : 'azul', cr = cy === 'rojo' ? 'azul' : 'rojo', reto = g.mode === 'rally';
-    const marca = reto ? `${esc(this.label('you'))} – ${esc(this.label('rival'))}` : `<span class="pel-marca"><i class="${cy}">${esc(this.label('you'))}</i><b>${big}</b><i class="${cr}">${esc(this.label('rival'))}</i></span>`;
     // (los retos: lo conseguido, grande, con sus tres estrellas, la mejor marca de antes y las metas)
     const RT = this.retoTxt(), RE = e.reto, antes = this.o.retoMejor || 0;
     const estrellas = RE ? `<div class="pel-estrellas" role="img" aria-label="${RT.estrellas(RE.estrellas)}">${[0, 1, 2].map(i => `<i class="${i < RE.estrellas ? 'on' : ''}" style="--d:${0.25 + i * 0.18}s">${ESTRELLA}</i>`).join('')}</div>` : '';
-    const retoA = RE ? `<div class="pel-big">${RE.n}<small>/${RETOS[RE.kind].estrellas[2]}</small></div>${estrellas}<p class="pel-sub pel-metas"><b>${RT.metas}</b> ${this.retoMetas(RE.kind)}${antes ? `<br>${RT.mejor(Math.max(antes, RE.n))}` : ''}</p>` : '';
     const titulo = RE ? (e.win ? RT.win : RT.lose) : e.win ? (reto ? t.rallyWin : t.win) : t.lose;
-    const sub = RE ? `<p class="pel-sub">${RT.name[RE.kind]}</p>` : `<p class="pel-sub">${marca}${reto ? '' : ` <button class="pel-chip" data-pel-fichas>${t.fichas || TEXT.es.fichas}</button>`}</p>`;
-    const p = this.hud.panel(`<h2>${pzResultado(!!e.win)}${titulo}</h2>${sub}
-      <div class="pel-fin"><div class="pel-fin-a">${RE ? retoA : reto ? `<div class="pel-big">${big}</div>` : ''}${RE ? '' : this.aros(g, e)}${this.estBloque(g)}${RE ? '' : this.claveBloque(g)}</div><div class="pel-fin-b">${xpHtml}${RE ? '' : this.mapaBloque(g)}</div></div>
-      <div class="pel-row">${this.hlTodos?.length ? `<button class="pel-go alt" data-pel-hl>${esc((t.replay || TEXT.es.replay).hlVer || TEXT.es.replay.hlVer)}</button>` : ''}${this.o.back === 'torneo' ? '' : `<button class="pel-go alt" data-pel-again>${RE ? RT.otra : t.again}</button>`}<button class="pel-go" data-pel-cont>${this.o.back === 'retos' ? RT.cont : cont}</button></div>`);
+    // EL RESUMEN DEL PARTIDO, EN BLOQUES (29 nov 2026). El autor, con la página de estilos delante: «prefiero que la
+    // información esté encajetada en bloques con bordes finos, y texto más claro y jerarquizado, y colores para
+    // identificar»; «solo quiero cambiar el resumen del partido», y de las tres propuestas, la B. A la izquierda, un bloque
+    // grande con el resultado (el marcador enorme, cada lado con su color) y el momento clave; a la derecha, las
+    // estadísticas, la experiencia y los botones. Rosa el resultado, lila el momento clave, azul y rojo cada lado y dorada
+    // la experiencia (ui/sinCajas.css, 26). Los aros y el mapa de los golpes se quitaron: menos es más
+    const eu = this.lang === 'eu', L = eu ? { fin: 'Partidaren amaiera', res: 'Emaitza', clave: 'Une gakoa', tu: 'Zu', rival: 'Aurkaria', reto: 'Erronka' } : { fin: 'Final del partido', res: 'Resultado', clave: 'Momento clave', tu: 'Tú', rival: 'Rival', reto: 'Reto' };
+    const nom = (w) => esc(splitName(this.label(w)).name || this.label(w)), sc = e.score || g.score || {}, clave = RE || reto ? '' : this.claveDe(g);
+    const tit = `<b class="rsm-t">${pzResultado(!!e.win)}<span>${titulo}</span></b>`;
+    const izq = RE ? `<small class="rsm-k">${L.res}</small>${tit}<div class="rsm-reto"><b>${RE.n}<small>/${RETOS[RE.kind].estrellas[2]}</small></b>${estrellas}</div><p class="rsm-metas"><b>${RT.metas}</b> ${this.retoMetas(RE.kind)}${antes ? `<br>${RT.mejor(Math.max(antes, RE.n))}` : ''}</p>`
+      : reto ? `<small class="rsm-k">${L.res}</small>${tit}<div class="rsm-reto"><b>${e.best}<small>/${g.target}</small></b></div>`
+      : `<small class="rsm-k">${L.res}</small>${tit}<div class="rsm-marca"><span class="${cy}"><b>${sc.you ?? 0}</b><i>${nom('you')}</i></span><em aria-hidden="true">–</em><span class="${cr}"><b>${sc.rival ?? 0}</b><i>${nom('rival')}</i></span></div>${this.datosB(g, e)}${clave ? `<div class="rsm-clave"><small class="rsm-k">${L.clave}</small><p>${esc(clave)}</p></div>` : ''}`;
+    const filas = RE || reto ? '' : this.estFilas(g);
+    const est = filas ? `<section class="rsm-b rsm-est"><div class="rsm-est-cab"><small class="rsm-k">${esc((this.txt.est || TEXT.es.est).title)}</small><small class="rsm-k"><span class="${cy}">${L.tu}</span> · <span class="${cr}">${L.rival}</span></small></div>${filas}</section>` : '';
+    const chips = `${this.hlTodos?.length ? `<button type="button" data-pel-hl>${esc((t.replay || TEXT.es.replay).hlVer || TEXT.es.replay.hlVer)}</button>` : ''}${RE || reto ? '' : `<button type="button" data-pel-fichas>${t.fichas || TEXT.es.fichas}</button>`}`;
+    const bts = `${this.o.back === 'torneo' ? '' : `<button class="pel-go alt" data-pel-again>${RE ? RT.otra : t.again}</button>`}<button class="pel-go" data-pel-cont>${this.o.back === 'retos' ? RT.cont : cont}</button>`;
+    const p = this.hud.panel(`<div class="rsm${e.win ? ' gana' : ''}"><div class="rsm-cab"><div>${this.o.comp ? `<small>${esc(this.o.comp)}</small>` : ''}<h2>${RE || reto ? esc(RT.name?.[RE?.kind] || L.reto) : L.fin}</h2></div>${chips ? `<div class="rsm-chips">${chips}</div>` : ''}</div>
+      <div class="rsm-cu"><section class="rsm-b rsm-res">${izq}</section><div class="rsm-col">${est}${gano ? this.xpB(gano) : ''}<div class="pel-row rsm-bts">${bts}</div></div></div></div>`);
     tap(p, (b) => {
       if (b.hasAttribute('data-pel-again')) {   // (la revancha, también con su elección de material)
         this.newGame(); const va = () => { if (!this.active) return; this.hud.controls(true); this.game.start(); this.audio.mood(0.22, 0.6); };
@@ -997,6 +1007,34 @@ export class PelotaMatch {
       .map(([k, a, b]) => [k, a || 0, b || 0]).filter(([, a, b]) => a + b > 0).slice(0, 5);
     const fila = ([k, a, b], i) => `<li style="--d:${(0.15 + i * 0.08).toFixed(2)}s"><small>${esc(B[k])}</small><b class="${cy}">${a}</b><span class="pz-duelo" style="--a:${Math.round(100 * a / (a + b))}%"><i class="${cy}"></i><i class="${cr}"></i></span><b class="${cr}">${b}</b></li>`;
     return filas.length ? `<ul class="pz-est">${filas.map(fila).join('')}</ul>` : '';
+  }
+  /** Las filas de las estadísticas del resumen (EL RESUMEN DEL PARTIDO, EN BLOQUES): el nombre, tu cifra, la barra partida
+   *  con el color de cada uno y la del rival; las que no son cero a cero, como mucho cuatro */
+  estFilas(g) {
+    const S = g.stats, P = S?.por; if (g.mode !== 'match' || !P || !S.tantos?.length) return '';
+    const E = this.txt.est || TEXT.es.est, B = E.bar || TEXT.es.est.bar, cy = this.cols.you === 'rojo' ? 'rojo' : 'azul', cr = cy === 'rojo' ? 'azul' : 'rojo';
+    return [['hechos', P.you.hechos, P.rival.hechos], ['fallos', P.you.fallos, P.rival.fallos], ['saque', P.you.saque, P.rival.saque], ['dejada', P.you.dejada, P.rival.dejada],
+      ['aire', P.you.aire, P.rival.aire], ['volea', P.you.volea, P.rival.volea], ['rebote', P.you.rebote, P.rival.rebote], ['pelotazos', S.hits.you, S.hits.rival]]
+      .map(([k, a, b]) => [k, a || 0, b || 0]).filter(([, a, b]) => a + b > 0).slice(0, 4)
+      .map(([k, a, b], i) => `<div class="rsm-fila" style="--d:${(0.15 + i * 0.08).toFixed(2)}s"><span>${esc(B[k])}</span><b class="${cy}">${a}</b><span class="rsm-duelo" style="--a:${Math.round(100 * a / (a + b))}%" aria-hidden="true"><i class="${cy}"></i><i class="${cr}"></i></span><b class="${cr}">${b}</b></div>`).join('');
+  }
+  /** Tres cifras del resumen, cada una en su bloque pequeño y con su color: qué parte de los tantos fueron tuyos (tu color),
+   *  cuántos de tus pelotazos fueron buenos (verde) y el tanto más largo (dorado). Lo que decían los aros de antes */
+  datosB(g, e) {
+    const S = g.stats, P = S?.por; if (g.mode !== 'match' || !P) return '';
+    const A = (this.txt.est || TEXT.es.est).aros || TEXT.es.est.aros, sc = e?.score || g.score || {}, cy = this.cols.you === 'rojo' ? 'rojo' : 'azul';
+    const tot = (sc.you || 0) + (sc.rival || 0), hits = S.hits?.you || 0, largo = S.tantos?.length ? Math.max(...S.tantos) : 0, L = [];
+    if (tot) L.push([`${Math.round(100 * (sc.you || 0) / tot)}<small>%</small>`, A[0], cy]);
+    if (hits) L.push([`${Math.round(100 * Math.max(0, hits - (P.you.fallos || 0)) / hits)}<small>%</small>`, A[1], 'verde']);
+    if (largo) L.push([String(largo), A[2], 'oro']);
+    return L.length ? `<div class="rsm-datos">${L.map(([v, l, c], i) => `<span class="${c}" style="--i:${i}"><b>${v}</b><i>${esc(l)}</i></span>`).join('')}</div>` : '';
+  }
+  /** La experiencia del resumen: lo ganado, el nivel con su barra y lo que ha subido cada cualidad, cada una con su color */
+  xpB(g) {
+    const X = this.txt.xp || TEXT.es.xp, sub = g.ahora.n > g.antes.n, dec = (v) => String(v).replace('.', ',');
+    const pct = Math.max(2, Math.round(100 * g.ahora.en / g.ahora.falta));
+    const q = Object.keys(g.cualidades || {}).map(k => { const s = g.subidas?.[k] || 0; return `<span data-q="${esc(k)}"><i>${esc(X.q[k] || k)}</i><b>${s > 0 ? '+' + dec(s.toFixed(2)) : '–'}</b></span>`; }).join('');
+    return `<section class="rsm-b rsm-xp${sub ? ' sube' : ''}"><div class="rsm-xp-cab"><span><small class="rsm-k">${this.lang === 'eu' ? 'Esperientzia' : 'Experiencia'}</small><b>+${g.xp}</b></span><span class="rsm-nivel">${esc(sub ? X.up(g.ahora.n) : X.level(g.ahora.n))}</span></div><span class="rsm-barra" style="--v:${pct}%"><u></u></span>${q ? `<div class="rsm-q">${q}</div>` : ''}</section>`;
   }
   /** Tres aros: qué parte de los tantos fueron tuyos, cuántos de tus pelotazos fueron buenos y el tanto más largo (de 20
    *  pelotazos, lleno), con su cifra dentro. */

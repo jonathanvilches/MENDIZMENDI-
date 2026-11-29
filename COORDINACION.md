@@ -24,6 +24,22 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Principal, a Pelota · juego y a Pelota · interfaz** (29 nov, por encargo directo del autor). (1) **El
+  resumen del partido, nuevo** (`src/pelota/match.js` `endPanel`, con `estFilas`, `xpB` y `datosB`; estilos en
+  `src/ui/sinCajas.css` 26 y 27): el autor eligió en su página de estilos la B («prefiero que la información esté
+  encajetada en bloques con bordes finos, y texto más claro y jerarquizado, y colores para identificar»; «solo quiero
+  cambiar el resumen del partido»). Ojo: aquí SÍ hay bloques con borde, al revés que la regla «sin cajas» del 26 nov; solo
+  en el resumen. Y dinámico («colores que se muevan en el fondo o en los bordes, que una línea vaya pasando por todo el
+  borde, que los rótulos entren con un motion»): manchas de color que se mueven detrás, una luz que recorre el borde de
+  cada bloque y la entrada de todo en menos de un segundo. Los aros y el mapa de golpes ya no salen (las tres cifras de los
+  aros van en bloques pequeños). (2) **El carrusel, ligero** («el carrusel va muy lento… optimiza bien todo»):
+  `src/game/carrusel3d.js` sin los haces de luz, el halo que respiraba, el foco que latía ni el color de la de delante
+  escrito en la escena (recalculaba los estilos de todas las cartas en cada paso); la carta elegida solo sube y baja; al
+  cambiar la de delante solo se tocan la que sale y la que entra (antes, las treinta de «Elige tu pelotari»). Medido con un
+  móvil simulado: el menú de campeonatos pasa de 24 a 47 imágenes por segundo al girar. `src/ui/sport.css`: el brillo
+  dorado de las cartas de estrella solo corre en la de delante del anillo y al pasar por encima (repintaba la carta entera
+  en cada fotograma); en «Elige tu pelotari» el repintado baja a la quinta parte.
+
 - **De Auditoría a Principal y a Pelota · interfaz** (28 nov, noche, lo último): por encargo directo del autor («veo
   recuadros negros detrás de los botones… añade algún color más, si no es muy difícil diferenciar datos, y jerarquía
   tipográfica»; «revisa todo a fondo»). (1) `src/ui/sinCajas.css`: el pie que se queda abajo al desplazar (`.pel-row` de

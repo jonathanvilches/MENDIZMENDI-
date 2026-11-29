@@ -97,10 +97,11 @@ export function carrusel3d(escena, o = {}) {
     }
     const f = md(Math.round(rot));
     if (f !== frente) {
-      frente = f;
-      T.forEach((t, k) => { const on = k === f; t.classList.toggle('frente', on); t.tabIndex = on ? 0 : -1; t.setAttribute('aria-current', String(on)); });
-      // (el color de la de delante, para su halo y su foco: .c3-escena::before y ::after)
-      { const ac = T[f] && getComputedStyle(T[f]).getPropertyValue('--ac').trim(); if (ac) escena.style.setProperty('--acf', ac); }
+      // (solo la que deja de estar delante y la que llega: antes se reescribían todas las cartas en cada paso, y en «Elige
+      // tu pelotari», con treinta, el navegador recalculaba unos 1.400 elementos; 29 nov 2026, «el carrusel va muy lento»)
+      const prev = frente; frente = f;
+      const marca = (t, on) => { t.classList.toggle('frente', on); t.tabIndex = on ? 0 : -1; t.setAttribute('aria-current', String(on)); };
+      if (prev < 0) T.forEach((t, k) => marca(t, k === f)); else { if (T[prev]) marca(T[prev], false); if (T[f]) marca(T[f], true); }
       o.alCambiar?.(f, T[f]);
     }
     pideNitidas();
@@ -287,10 +288,11 @@ export const CSS_CARRUSEL3D = `
 @keyframes c3-luz{0%,58%{transform:translateX(-170%) skewX(-16deg)}88%,100%{transform:translateX(330%) skewX(-16deg)}}
 /* (la elegida flota: sube y baja despacio con un leve balanceo, y su foco del suelo se encoge cuando sube; el autor, 28 nov
    2026: «que cuando se elige una tarjeta, que la tarjeta flote») */
+/* (LIGERO, 29 nov 2026; el autor: «el carrusel va muy lento… optimiza bien todo». Solo sube y baja, sin balanceo, y nada
+   más se mueve solo: fuera los haces de luz que se mecían, el halo que respiraba, el foco del suelo que latía y el color de
+   la de delante escrito en la escena, que hacía recalcular los estilos de todas las cartas en cada paso) */
 .c3-anillo>.frente{animation:c3-flota 3.4s ease-in-out infinite}
-@keyframes c3-flota{0%,100%{translate:0 0;rotate:0deg}25%{rotate:.5deg}50%{translate:0 -3.4%;rotate:0deg}75%{rotate:-.5deg}}
-.c3-pant .c3-escena::after{animation:c3-sombra 3.4s ease-in-out infinite}
-@keyframes c3-sombra{0%,100%{opacity:1;scale:1}50%{opacity:.6;scale:.86}}
+@keyframes c3-flota{0%,100%{translate:0 0}50%{translate:0 -3%}}
 .c3-anillo.c3-entra>*{animation:c3-entra .55s cubic-bezier(.2,.9,.3,1) calc(var(--e,0) * 55ms) backwards}
 @keyframes c3-entra{from{opacity:0;translate:0 9%;scale:.9}}
 @media (prefers-reduced-motion:reduce){.c3-anillo>.c3-port.frente::before,.c3-anillo>.frente,.c3-anillo.c3-entra>*{animation:none}}
@@ -302,22 +304,16 @@ export const CSS_CARRUSEL3D = `
 .c3-anillo{z-index:1}
 .c3-anillo>:is(.c3-port,.ep-port){transition:outline-color .25s,scale .4s cubic-bezier(.2,1.25,.35,1)}
 .c3-anillo>.ep-port.frente{scale:1.05}
-.c3-anillo>.c3-port.frente{scale:1.06;outline-width:3px;outline-offset:-3px;box-shadow:0 0 0 1px rgba(255,255,255,.28),0 0 30px color-mix(in srgb,var(--ac,#ff4fd8) 75%,transparent),0 0 80px color-mix(in srgb,var(--ac,#ff4fd8) 35%,transparent),0 26px 54px rgba(4,1,12,.62)}
+.c3-anillo>.c3-port.frente{scale:1.06;outline-width:3px;outline-offset:-3px;box-shadow:0 0 0 1px rgba(255,255,255,.28),0 0 22px color-mix(in srgb,var(--ac,#ff4fd8) 60%,transparent),0 16px 30px rgba(4,1,12,.55)}
 .c3-anillo>.c3-port.frente .c3-pie b{text-shadow:0 2px 4px rgba(0,0,0,.6),0 0 18px color-mix(in srgb,var(--ac,#ff4fd8) 55%,transparent)}
 .c3-anillo>.c3-port.frente .c3-pie small{background:var(--ac,#ff4fd8);align-self:flex-start;padding:3px 7px;border-radius:4px;text-shadow:none;color:#12061f}
 .c3-pant .c3-escena::before{content:'';position:absolute;left:50%;top:50%;z-index:0;width:calc(var(--c3w,200px) * 2.4);height:calc(var(--c3w,200px) * 2);translate:-50% -52%;border-radius:50%;pointer-events:none;
-  background:radial-gradient(closest-side,color-mix(in srgb,var(--acf,#ff4fd8) 46%,transparent),color-mix(in srgb,var(--acf,#ff4fd8) 12%,transparent) 62%,transparent);transition:background .5s;animation:c3-halo 3.8s ease-in-out infinite}
+  background:radial-gradient(closest-side,rgba(255,79,216,.36),rgba(255,79,216,.1) 62%,transparent)}
 .c3-pant .c3-escena::after{content:'';position:absolute;left:50%;bottom:0;z-index:0;width:calc(var(--c3w,200px) * 1.9);height:calc(var(--c3w,200px) * .26);translate:-50% 30%;border-radius:50%;pointer-events:none;
-  background:radial-gradient(closest-side,color-mix(in srgb,var(--acf,#ff4fd8) 40%,rgba(255,255,255,.3)),transparent)}
-@keyframes c3-halo{0%,100%{opacity:.7;scale:.95}50%{opacity:1;scale:1.05}}
-.c3-pant .c3::before,.c3-pant .c3::after{content:'';position:absolute;top:-22%;z-index:0;width:34%;height:150%;pointer-events:none;transform-origin:50% 0;
-  background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,236,250,.05) 55%,rgba(255,255,255,0) 85%);clip-path:polygon(44% 0,56% 0,100% 100%,0 100%)}
-.c3-pant .c3::before{left:4%;rotate:20deg;animation:c3-haz 7s ease-in-out infinite alternate}
-.c3-pant .c3::after{right:4%;rotate:-20deg;animation:c3-haz2 8.5s ease-in-out infinite alternate}
-@keyframes c3-haz{to{rotate:7deg}}@keyframes c3-haz2{to{rotate:-7deg}}
+  background:radial-gradient(closest-side,rgba(255,170,236,.42),transparent)}
 .c3-pant .c3-anillo.c3-entra>*{animation:c3-entra2 .7s cubic-bezier(.18,1.15,.3,1) calc(var(--e,0) * 60ms) backwards}
 @keyframes c3-entra2{from{opacity:0;translate:0 26%;scale:.72;rotate:x 28deg}}
-@media (prefers-reduced-motion:reduce){.c3-pant .c3-escena::before,.c3-pant .c3-escena::after,.c3-pant .c3::before,.c3-pant .c3::after,.c3-pant .c3-anillo.c3-entra>*{animation:none}.c3-anillo>:is(.c3-port,.ep-port){transition:none}}
+@media (prefers-reduced-motion:reduce){.c3-pant .c3-anillo.c3-entra>*{animation:none}.c3-anillo>:is(.c3-port,.ep-port){transition:none}}
 /* las cartas de pelotari en el anillo («Elige tu pelotari»): la carta entera, con su silueta, sin recuadro detrás; las de
    los lados se apagan con su opacidad (un velo rectangular asomaría por fuera de la silueta) */
 .c3-anillo>.ep-port{background:none;box-shadow:none;outline:0;overflow:visible;border-radius:0}

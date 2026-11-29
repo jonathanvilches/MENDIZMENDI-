@@ -713,3 +713,163 @@ html:root body:not(#sc#sc) .pfx-data dt { font-size: 12px; color: #a99bd6; }
    de las cartas; opaca, del mismo morado) */
 html:root body:not(#sc#sc) .pfx .pfx-card:not(.sin-fondo) { background: linear-gradient(165deg, #2c1659 0%, #1c0d3b 100%) !important; }
 body.alto-contraste .pfx .pfx-card:not(.sin-fondo) { background: linear-gradient(165deg, #241048 0%, #160a30 100%) !important; }
+
+/* ---------- 26) EL RESUMEN DEL PARTIDO, EN BLOQUES (29 nov 2026; el autor eligió la B de su página de estilos: «prefiero que
+   la información esté encajetada en bloques con bordes finos, y texto más claro y jerarquizado, y colores para identificar»;
+   «solo quiero cambiar el resumen del partido»). pelota/match.js endPanel. Sin la caja de fuera: los bloques sueltos sobre el
+   fondo oscurecido; a la izquierda, el resultado grande (borde rosa) con el momento clave (lila); a la derecha, las
+   estadísticas (azul y rojo, cada lado), la experiencia (dorada) y los botones. Tres tamaños de letra: el marcador y las
+   cifras, grandes; los nombres, legibles; los rótulos, pequeños, espaciados y del color de su bloque ---------- */
+html:root body:not(#sc#sc) .pel-panel:has(.rsm) { background: rgba(10, 4, 24, .9) !important; }
+html:root body:not(#sc#sc) .pel-card:has(.rsm) { width: min(900px, 100%) !important; background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+html:root body:not(#sc#sc) .rsm { --rs-azul: #5c8dff; --rs-azul-t: #8fb2ff; --rs-rojo: #ff5a6a; --rs-rojo-t: #ff8a96; --rs-rosa: #ff4fc8; --rs-lila: #b18cff; --rs-oro: #ffc94d; --rs-linea: rgba(255, 255, 255, .16);
+  display: flex; flex-direction: column; gap: 12px; color: #fff; text-align: left; }
+html:root body:not(#sc#sc) .rsm-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+html:root body:not(#sc#sc) .rsm-cab > div:first-child { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+html:root body:not(#sc#sc) .rsm-cab small { font: 700 12px/1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #a99bd6; }
+html:root body:not(#sc#sc) .rsm-cab h2 { margin: 0 !important; padding: 0 !important; font: 400 24px/1 var(--f-display, 'MZ Display'), sans-serif !important; text-transform: uppercase; letter-spacing: .01em; color: #fff; }
+html:root body:not(#sc#sc) .rsm-chips { display: flex; gap: 8px; flex-shrink: 0; }
+html:root body:not(#sc#sc) .rsm-chips button { min-height: 44px; padding: 0 14px; border: 1px solid var(--rs-linea) !important; border-radius: 10px; background: rgba(28, 14, 58, .92) !important; color: #fff;
+  font: 700 14px/1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; box-shadow: none !important; }
+html:root body:not(#sc#sc) .rsm-chips button:hover { background: rgba(255, 255, 255, .12) !important; }
+html:root body:not(#sc#sc) .rsm-cu { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 12px; align-items: stretch; }
+html:root body:not(#sc#sc) .rsm-b { margin: 0; min-width: 0; padding: 12px 16px; border: 1px solid var(--rs-linea); border-radius: 12px; background: rgba(20, 9, 44, .92); box-sizing: border-box; animation: pzSube .45s ease-out both; }
+html:root body:not(#sc#sc) .rsm-k { display: block; font: 700 12px/1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #a99bd6; }
+/* (el resultado) */
+html:root body:not(#sc#sc) .rsm-res { display: flex; flex-direction: column; border-color: rgba(255, 79, 200, .6); background: linear-gradient(180deg, rgba(255, 79, 200, .14) 0%, rgba(255, 79, 200, 0) 70%), rgba(20, 9, 44, .92); }
+html:root body:not(#sc#sc) .rsm-res > .rsm-k { color: var(--rs-rosa); }
+html:root body:not(#sc#sc) .rsm-t { display: flex; align-items: center; gap: 10px; margin-top: 8px; font: 400 32px/1 var(--f-display, 'MZ Display'), sans-serif; text-transform: uppercase; }
+html:root body:not(#sc#sc) .rsm-t .pz-res { width: 28px; height: 28px; margin: 0; font-size: 16px; }
+html:root body:not(#sc#sc) .rsm-marca { flex: 1; display: flex; align-items: center; justify-content: center; gap: 22px; padding: 10px 0; }
+html:root body:not(#sc#sc) .rsm-marca > span { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+html:root body:not(#sc#sc) .rsm-marca b { font: 400 72px/.85 var(--f-display, 'MZ Display'), sans-serif; font-variant-numeric: tabular-nums; }
+html:root body:not(#sc#sc) .rsm-marca i { max-width: 12ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 14px/1.1 var(--f-cond, 'MZ Cond'), sans-serif; font-style: normal; letter-spacing: .12em; text-transform: uppercase; }
+html:root body:not(#sc#sc) .rsm-marca em { font: 400 40px/1 var(--f-display, 'MZ Display'), sans-serif; font-style: normal; color: #a99bd6; }
+html:root body:not(#sc#sc) .rsm .azul { color: var(--rs-azul-t); }
+html:root body:not(#sc#sc) .rsm .rojo { color: var(--rs-rojo-t); }
+html:root body:not(#sc#sc) .rsm-clave { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .12); }
+html:root body:not(#sc#sc) .rsm-clave .rsm-k { color: var(--rs-lila); }
+html:root body:not(#sc#sc) .rsm-clave p { margin: 0 !important; font: 600 14px/1.3 var(--f-body, 'MZ Texto'), sans-serif; color: #fff; }
+/* (los retos del frontón: lo conseguido, grande, sus estrellas y las metas) */
+html:root body:not(#sc#sc) .rsm-reto { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 10px 0; }
+html:root body:not(#sc#sc) .rsm-reto > b { font: 400 72px/.85 var(--f-display, 'MZ Display'), sans-serif; color: #fff; }
+html:root body:not(#sc#sc) .rsm-reto > b small { font-size: .45em; color: #a99bd6; }
+html:root body:not(#sc#sc) .rsm-reto .pel-estrellas { margin: 0 !important; }
+html:root body:not(#sc#sc) .rsm-metas { margin: 0 !important; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .12); font: 500 14px/1.3 var(--f-body, 'MZ Texto'), sans-serif; color: #cfc5ee; }
+html:root body:not(#sc#sc) .rsm-metas b { color: #fff; }
+/* (la columna de la derecha: estadísticas, experiencia y botones) */
+html:root body:not(#sc#sc) .rsm-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+html:root body:not(#sc#sc) .rsm-est { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px; animation-delay: .08s; }
+html:root body:not(#sc#sc) .rsm-est-cab { display: flex; justify-content: space-between; gap: 8px; }
+html:root body:not(#sc#sc) .rsm-est-cab .rsm-k:first-child { color: #fff; }
+html:root body:not(#sc#sc) .rsm-fila { display: grid; grid-template-columns: minmax(0, 1fr) 3ch 84px 3ch; align-items: center; column-gap: 8px; }
+html:root body:not(#sc#sc) .rsm-fila > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 14px/1.2 var(--f-body, 'MZ Texto'), sans-serif; color: #cfc5ee; }
+html:root body:not(#sc#sc) .rsm-fila > b { font: 400 16px/1 var(--f-display, 'MZ Display'), sans-serif; font-variant-numeric: tabular-nums; }
+html:root body:not(#sc#sc) .rsm-fila > b:first-of-type { text-align: right; }
+html:root body:not(#sc#sc) .rsm-duelo { display: flex; gap: 2px; height: 6px; }
+html:root body:not(#sc#sc) .rsm-duelo i { display: block; border-radius: 3px; animation: pzBarra .8s var(--d, .2s) cubic-bezier(.2, .8, .2, 1) both; }
+html:root body:not(#sc#sc) .rsm-duelo i:first-child { flex: 0 0 max(0px, calc(var(--a) - 1px)); transform-origin: left; }
+html:root body:not(#sc#sc) .rsm-duelo i:last-child { flex: 1 1 0; transform-origin: right; }
+html:root body:not(#sc#sc) .rsm-duelo i.azul { background: var(--rs-azul); }
+html:root body:not(#sc#sc) .rsm-duelo i.rojo { background: var(--rs-rojo); }
+html:root body:not(#sc#sc) .rsm-xp { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px; border-color: rgba(255, 201, 77, .5); background: linear-gradient(rgba(255, 201, 77, .06), rgba(255, 201, 77, .06)), rgba(20, 9, 44, .92); animation-delay: .16s; }
+html:root body:not(#sc#sc) .rsm-xp-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+html:root body:not(#sc#sc) .rsm-xp-cab > span:first-child { display: flex; align-items: baseline; gap: 10px; }
+html:root body:not(#sc#sc) .rsm-xp .rsm-k { color: var(--rs-oro); }
+html:root body:not(#sc#sc) .rsm-xp-cab b { font: 400 24px/1 var(--f-display, 'MZ Display'), sans-serif; color: var(--rs-oro); }
+html:root body:not(#sc#sc) .rsm-nivel { font: 700 14px/1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .04em; text-transform: uppercase; color: #fff; }
+html:root body:not(#sc#sc) .rsm-xp.sube .rsm-nivel { color: var(--rs-oro); }
+html:root body:not(#sc#sc) .rsm-barra { display: block; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+html:root body:not(#sc#sc) .rsm-barra u { display: block; width: var(--v); height: 100%; border-radius: 3px; background: var(--rs-oro); transform-origin: left; animation: pzBarra .9s .3s cubic-bezier(.2, .8, .2, 1) both; }
+html:root body:not(#sc#sc) .rsm-q { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+html:root body:not(#sc#sc) .rsm-q > span { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+html:root body:not(#sc#sc) .rsm-q i { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 12px/1.1 var(--f-body, 'MZ Texto'), sans-serif; font-style: normal; color: var(--qc, #cfc5ee); }
+html:root body:not(#sc#sc) .rsm-q b { font: 700 14px/1 var(--f-cond, 'MZ Cond'), sans-serif; color: #fff; }
+.rsm-q [data-q="fuerza"] { --qc: var(--q-fuerza); } .rsm-q [data-q="velocidad"] { --qc: var(--q-velocidad); } .rsm-q [data-q="agilidad"] { --qc: var(--q-agilidad); } .rsm-q [data-q="precision"] { --qc: var(--q-precision); }
+html:root body:not(#sc#sc) .pel-card .rsm .rsm-bts.pel-row { position: static !important; margin: auto 0 0 !important; padding: 0 !important; background: none !important; display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px !important; }
+html:root body:not(#sc#sc) .pel-card .rsm .rsm-bts.pel-row:has(> :only-child) { grid-template-columns: 1fr; }
+html:root body:not(#sc#sc) .rsm .rsm-bts .pel-go { min-height: 44px; margin: 0; border-radius: 10px; }
+html:root body:not(#sc#sc) .rsm .rsm-bts .pel-go.alt { border: 1px solid rgba(255, 255, 255, .2) !important; background: rgba(28, 14, 58, .92) !important; }
+/* (en vertical o estrecho, una columna; en el móvil tumbado, todo un poco más bajo para que quepa sin desplazar) */
+@media (max-width: 599px) { html:root body:not(#sc#sc) .rsm-cu { grid-template-columns: minmax(0, 1fr); } html:root body:not(#sc#sc) .rsm-cab { flex-wrap: wrap; } }
+@media (max-height: 430px) {
+  html:root body:not(#sc#sc) .rsm { gap: 10px; }
+  html:root body:not(#sc#sc) .rsm-t { font-size: 24px; margin-top: 6px; }
+  html:root body:not(#sc#sc) .rsm-marca b, html:root body:not(#sc#sc) .rsm-reto > b { font-size: 56px; }
+  html:root body:not(#sc#sc) .rsm-marca em { font-size: 32px; }
+  html:root body:not(#sc#sc) .rsm-est .rsm-fila:nth-child(n + 5) { display: none; }
+  html:root body:not(#sc#sc) .rsm-b { padding: 10px 14px; }
+}
+@media (prefers-reduced-motion: reduce) { html:root body:not(#sc#sc) :is(.rsm-b, .rsm-duelo i, .rsm-barra u) { animation: none; } }
+
+/* ---------- 27) EL RESUMEN, VIVO Y MÁS JUNTO (29 nov 2026; el autor: «que haya colores que se muevan en el fondo o en los
+   bordes, que una línea vaya pasando por todo el borde, que los rótulos entren con un motion… tiene que ser muy dinámico»;
+   «no están bien los espacios, hay mucho aire»; «todo va muy lento»). Detrás, dos manchas de color (rosa y azul) que se
+   mueven despacio; en cada bloque, una luz de su color que recorre el borde sin parar (un degradado cónico que gira detrás
+   del relleno: solo giros y opacidad, que no repintan); y al abrir, todo entra en menos de un segundo: los bloques suben,
+   los rótulos se descubren de izquierda a derecha, el titular salta y las cifras suben. Huecos de 8 px ---------- */
+html:root body:not(#sc#sc) .pel-panel:has(.rsm) { isolation: isolate; overflow: hidden; }
+html:root body:not(#sc#sc) .pel-panel:has(.rsm)::before { content: ''; position: absolute; inset: -25%; z-index: -1; pointer-events: none;
+  background: radial-gradient(32% 40% at 22% 30%, rgba(255, 79, 200, .26), transparent 70%), radial-gradient(36% 44% at 78% 72%, rgba(92, 141, 255, .24), transparent 70%), radial-gradient(26% 30% at 70% 18%, rgba(255, 201, 77, .12), transparent 70%);
+  animation: rsm-fondo 9s ease-in-out infinite alternate; }
+@keyframes rsm-fondo { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(5%, -4%) scale(1.08); } 100% { transform: translate(-4%, 5%) scale(1.04); } }
+html:root body:not(#sc#sc) .pel-card:has(.rsm) { position: relative; z-index: 1; }
+html:root body:not(#sc#sc) .rsm { gap: 8px; }
+html:root body:not(#sc#sc) .rsm-cab { min-height: 40px; animation: rsm-baja .3s cubic-bezier(.2, 1, .3, 1) both; }
+html:root body:not(#sc#sc) .rsm-cu, html:root body:not(#sc#sc) .rsm-col { gap: 8px; }
+/* (los bloques: el borde es el fondo del bloque, que asoma 1 px alrededor del relleno; detrás gira la luz de su color) */
+html:root body:not(#sc#sc) .rsm-b { position: relative; isolation: isolate; overflow: hidden; padding: 10px 12px; border: 0 !important;
+  background: var(--rb-c, rgba(255, 255, 255, .16)) !important; animation: rsm-entra .36s cubic-bezier(.2, 1.15, .3, 1) both; }
+html:root body:not(#sc#sc) .rsm-b::before { content: ''; position: absolute; z-index: -2; left: 50%; top: 50%; width: 170%; aspect-ratio: 1; translate: -50% -50%;
+  background: conic-gradient(from 0deg, transparent 0 60%, var(--rb, #ffffff) 78%, transparent 92%); animation: rsm-gira 3.4s linear infinite; }
+html:root body:not(#sc#sc) .rsm-b::after { content: ''; position: absolute; z-index: -1; inset: 1px; border-radius: 11px; background: var(--rb-fill, rgba(20, 9, 44, .97)); }
+@keyframes rsm-gira { to { rotate: 360deg; } }
+@keyframes rsm-entra { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+@keyframes rsm-baja { from { opacity: 0; transform: translateY(-10px); } }
+html:root body:not(#sc#sc) .rsm-res { --rb: #ff4fc8; --rb-c: rgba(255, 79, 200, .5); --rb-fill: linear-gradient(180deg, rgb(52, 14, 66) 0%, rgb(20, 9, 44) 75%); }
+html:root body:not(#sc#sc) .rsm-est { --rb: #8fb2ff; --rb-c: rgba(255, 255, 255, .16); animation-delay: .06s; }
+html:root body:not(#sc#sc) .rsm-est::before { background: conic-gradient(from 0deg, transparent 0 30%, #5c8dff 42%, transparent 54%, transparent 80%, #ff5a6a 92%, transparent 100%); animation-duration: 4.2s; }
+html:root body:not(#sc#sc) .rsm-xp { --rb: #ffc94d; --rb-c: rgba(255, 201, 77, .45); --rb-fill: linear-gradient(180deg, rgb(38, 24, 30) 0%, rgb(20, 9, 44) 80%); animation-delay: .12s; }
+html:root body:not(#sc#sc) .rsm-xp::before { animation-delay: -1.7s; }
+/* (lo de dentro entra con su ritmo: el rótulo se descubre, el titular salta, las cifras suben) */
+html:root body:not(#sc#sc) .rsm-k { animation: rsm-descubre .32s cubic-bezier(.3, .9, .3, 1) .12s both; }
+@keyframes rsm-descubre { from { clip-path: inset(0 100% 0 0); transform: translateX(-8px); } to { clip-path: inset(0 0 0 0); transform: none; } }
+html:root body:not(#sc#sc) .rsm-t { margin-top: 6px; animation: rsm-salta .38s cubic-bezier(.2, 1.6, .4, 1) .14s both; transform-origin: 0 50%; }
+@keyframes rsm-salta { from { opacity: 0; transform: scale(.6); } }
+html:root body:not(#sc#sc) .rsm-marca { padding: 4px 0; gap: 16px; }
+html:root body:not(#sc#sc) .rsm-marca > span, html:root body:not(#sc#sc) .rsm-reto > b { animation: rsm-sube .38s cubic-bezier(.2, 1.3, .3, 1) .2s both; }
+html:root body:not(#sc#sc) .rsm-marca > span:last-child { animation-delay: .27s; }
+html:root body:not(#sc#sc) .rsm-marca em { animation: rsm-sube .3s ease-out .24s both; }
+@keyframes rsm-sube { from { opacity: 0; transform: translateY(40%) scale(.9); } }
+html:root body:not(#sc#sc) .rsm-clave { padding-top: 8px; gap: 4px; animation: rsm-sube .32s ease-out .34s both; }
+/* (las tres cifras del resultado, cada una en su bloque pequeño y con su color) */
+html:root body:not(#sc#sc) .rsm-datos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 8px; }
+html:root body:not(#sc#sc) .rsm-datos > span { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 8px; background: rgba(255, 255, 255, .04);
+  animation: rsm-sube .3s cubic-bezier(.2, 1.3, .3, 1) calc(.3s + var(--i, 0) * .05s) both; min-width: 0; }
+html:root body:not(#sc#sc) .rsm-datos b { font: 400 20px/1 var(--f-display, 'MZ Display'), sans-serif; }
+html:root body:not(#sc#sc) .rsm-datos b small { font-size: .6em; opacity: .75; }
+html:root body:not(#sc#sc) .rsm-datos i { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 12px/1 var(--f-cond, 'MZ Cond'), sans-serif; font-style: normal; letter-spacing: .08em; text-transform: uppercase; color: #cfc5ee; }
+html:root body:not(#sc#sc) .rsm-datos .verde { border-color: rgba(82, 224, 143, .45); } html:root body:not(#sc#sc) .rsm-datos .verde b { color: #52e08f; }
+html:root body:not(#sc#sc) .rsm-datos .oro { border-color: rgba(255, 201, 77, .45); } html:root body:not(#sc#sc) .rsm-datos .oro b { color: #ffc94d; }
+html:root body:not(#sc#sc) .rsm-datos .azul { border-color: rgba(92, 141, 255, .5); } html:root body:not(#sc#sc) .rsm-datos .rojo { border-color: rgba(255, 90, 106, .5); }
+html:root body:not(#sc#sc) .rsm-datos .azul i, html:root body:not(#sc#sc) .rsm-datos .rojo i { color: #cfc5ee; }
+/* (las filas de las estadísticas y las cualidades, una tras otra; las barras se llenan deprisa) */
+html:root body:not(#sc#sc) .rsm-est { gap: 6px; }
+html:root body:not(#sc#sc) .rsm-fila { animation: rsm-lado .3s ease-out calc(.16s + var(--d, 0s)) both; }
+@keyframes rsm-lado { from { opacity: 0; transform: translateX(12px); } }
+html:root body:not(#sc#sc) .rsm-duelo i { animation-duration: .45s; }
+html:root body:not(#sc#sc) .rsm-xp { gap: 6px; }
+html:root body:not(#sc#sc) .rsm-xp-cab b { display: inline-block; animation: rsm-salta .36s cubic-bezier(.2, 1.6, .4, 1) .22s both; transform-origin: 0 60%; }
+html:root body:not(#sc#sc) .rsm-barra u { animation-duration: .5s; animation-delay: .25s; }
+html:root body:not(#sc#sc) .rsm-q > span { animation: rsm-sube .28s ease-out calc(.3s + var(--qi, 0) * .04s) both; }
+html:root body:not(#sc#sc) .rsm-q > span:nth-child(2) { --qi: 1; } html:root body:not(#sc#sc) .rsm-q > span:nth-child(3) { --qi: 2; } html:root body:not(#sc#sc) .rsm-q > span:nth-child(4) { --qi: 3; }
+html:root body:not(#sc#sc) .pel-card .rsm .rsm-bts.pel-row { gap: 8px !important; animation: rsm-entra .32s cubic-bezier(.2, 1.15, .3, 1) .18s both; }
+@media (max-height: 430px) {
+  html:root body:not(#sc#sc) .rsm-marca b, html:root body:not(#sc#sc) .rsm-reto > b { font-size: 52px; }
+  html:root body:not(#sc#sc) .rsm-datos { margin: 2px 0 6px; } html:root body:not(#sc#sc) .rsm-datos > span { padding: 4px; }
+  html:root body:not(#sc#sc) .rsm-b { padding: 8px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:root body:not(#sc#sc) .pel-panel:has(.rsm)::before, html:root body:not(#sc#sc) .rsm-b::before { animation: none; }
+  html:root body:not(#sc#sc) :is(.rsm-cab, .rsm-k, .rsm-t, .rsm-marca > span, .rsm-marca em, .rsm-reto > b, .rsm-clave, .rsm-datos > span, .rsm-fila, .rsm-xp-cab b, .rsm-q > span), html:root body:not(#sc#sc) .pel-card .rsm .rsm-bts.pel-row { animation: none; }
+}

@@ -139,6 +139,10 @@ img.pf-az { background-repeat: no-repeat; background-size: 100% 100%; background
 /* (bloqueada, su nombre no asoma por detrás del candado: lo dice debajo, al elegirla) */
 .gx-card.premium:has(.gx-candado) .gx-nm { visibility: hidden; }
 @keyframes gx-oro { to { background-position: 300% 0; } }
+/* (el brillo que corre por el filo dorado mueve el fondo: se repinta la carta en cada fotograma. Solo en la de delante del
+   anillo y al pasar por encima; en las demás, quieto. 29 nov 2026, «el carrusel va muy lento… optimiza bien todo») */
+.gx-card.premium::before { animation-play-state: paused; }
+.c3-anillo > .frente .gx-card.premium::before, .gx-card.premium:hover::before { animation-play-state: running; }
 @media (prefers-reduced-motion: reduce) { .gx-card.premium::before { animation: none; } }
 /* las seis cualidades: en una carta estrecha, las tres primeras, en fila; desde 136 px de ancho, las seis en dos columnas de
    tres («73 VEL»), con una raya en medio, como en esas cartas (la carta es su propio contenedor: así vale también cuando el
