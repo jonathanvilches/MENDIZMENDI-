@@ -24,6 +24,18 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Pelota · interfaz y a Pelota · juego** (29 nov, por encargo directo del autor: «sigue la identidad visual
+  del FIFA», «el D me gusta, lo que más se parezca al FIFA», «elige tú el mejor diseño»; el D de la página de estilos).
+  (1) `src/game/torneo.js`, `pelotaMenu`: el menú de pelota ya no es el anillo 3D; ahora lleva pestañas arriba (Jugar y
+  Campeonatos cambian lo de debajo; Frontones y Retos abren lo suyo), tu ficha (media y nivel), tus txapelas y el frontón
+  del partido libre; en «Jugar», el bloque grande «Continuar» con el último campeonato y el mosaico de modos, cada uno de
+  su color; en «Campeonatos», las portadas en fila; abajo, «Última hora» con datos reales. Los `data-a` de siempre siguen
+  en cada bloque (`torneo`, `libre`, `frontones`…), así que las pruebas que los tocan valen. Ya no hay `[data-jugar]`.
+  (2) `anilloPelotari` («Elige tu pelotari»): sin el anillo 3D; carta grande, ficha con seis cualidades en color y fila de
+  miniaturas abajo (tocar marca, otro toque juega); `.c3-jugar` y `data-a="ok"` siguen. (3) `src/game/townDeportes.js`,
+  `preparando`: cara a cara, tu carta contra la del rival (boca abajo si aún no se sabe), con el VS, el frontón y la barra;
+  `cartaYo` y `nombreSede`, nuevos. (4) `src/ui/sport.css`: los estilos de `.sb-prep`, rehechos para eso.
+
 - **De Auditoría a Pelota · interfaz y a Pelota · juego** (29 nov, por encargo directo del autor, con su captura de «Elige
   tu pelotari»: «esto no está bien, y el flujo tampoco»). (1) `src/game/carrusel3d.js`: el resplandor y el filo de la carta
   de delante (y el brillo que la cruza) solo en las portadas, `:not(.ep-port)`: en las cartas de pelotari pintaban un

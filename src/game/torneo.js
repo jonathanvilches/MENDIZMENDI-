@@ -15,7 +15,7 @@ import { carrusel3d, CSS_CARRUSEL3D, reanima } from './carrusel3d.js';
 import { ptCabecera, ptPie, cssPantalla } from '../ui/pantalla.js';
 import { fichaDe } from '../data/pelotaris.js';
 import { pelotarisPanel, pelotarisCount } from './pelotaris.js';
-import { pelotariStats, temporadas, levelTier, tantosDe, TEXT, RETOS, estrellasReto } from '../pelota/rules.js';
+import { pelotariStats, pelotariRating, arqChips, temporadas, levelTier, tantosDe, TEXT, RETOS, estrellasReto } from '../pelota/rules.js';
 import { openFicha } from '../pelota/ficha.js';
 import { tusCualidades, tuPelotari } from './pelotariProgreso.js';
 import { pelotariCard, CARTA_ALTO, escudoDe } from '../ui/sportCard.js';
@@ -753,54 +753,81 @@ export function ponPelotari(T, p, yo) {
   Y.lv = p ? p.lv : 2;
   T.yo = p ? { name: p.name, town: p.town, lv: p.lv, ...(p.estrella ? { estrella: p.estrella } : {}) } : null; T.elegido = true; save(T);
 }
-/** «ELIGE TU PELOTARI», a pantalla entera y en el anillo de los campeonatos (18 de noviembre de 2026; el autor: «no aparece
- *  elige tu pelotari», «el carrusel de selección debe ser más estrecho y más ancho», «las cards deben estar animadas»).
- *  Hasta entonces era una ventana con una fila de cartas que solo salía una vez, antes de la primera ronda de un
- *  campeonato nuevo: quien ya tenía sus campeonatos empezados no la veía nunca. Ahora sale también antes de cada partido
- *  suelto (partido libre, Frontones, pelota en casa: eligePelotariLibre) y son las cartas enteras girando: tu carta, la
- *  primera, y las de los pelotaris del juego; la de delante, con su figura animada (solo ella: las demás, quietas, que en
- *  el móvil siete figuras moviéndose a la vez pesan); debajo, su nombre, su pueblo y «Jugar con …».
+/** «ELIGE TU PELOTARI», a pantalla entera (18 de noviembre de 2026; el autor: «no aparece elige tu pelotari»). Sale antes
+ *  de la primera ronda de un campeonato nuevo y antes de cada partido suelto (partido libre, Frontones, pelota en casa:
+ *  eligePelotariLibre). Desde el 29 de noviembre de 2026, como las plantillas de los juegos de fútbol (el autor: «sigue la
+ *  identidad visual del FIFA», «que pueda marcar yo», «elige tú el mejor diseño»: el D de la página de estilos): a la
+ *  izquierda la carta grande del que tienes marcado, la única con la figura animada; a la derecha su ficha, con la media,
+ *  su arquetipo y las seis cualidades en barras, cada una de su color; abajo, la fila de todos (tu pelotari, las estrellas
+ *  y los del juego) para tocar uno y marcarlo, y otro toque, o «Jugar», para jugar con él. Hasta entonces eran todas las
+ *  cartas enteras girando en un anillo 3D, que en el móvil se quedaba en 20 imágenes por segundo.
+ *  Las estrellas que aún no son tuyas (data/estrellas.js), con su candado y cómo se consiguen, sin poder elegirlas.
  *  Devuelve '' (el tuyo), el nombre del elegido o null (Volver, Escape). yo: { name, town } */
+const EP_CANDADO = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+const EP_Q = ['velocidad', 'potencia', 'manos', 'remate', 'defensa', 'fondo'];
+const EP_QN = { es: ['Velocidad', 'Potencia', 'Manos', 'Remate', 'Defensa', 'Fondo'], eu: ['Abiadura', 'Indarra', 'Eskuak', 'Errematea', 'Defentsa', 'Iraupena'] };
 function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' }) {
-  efCss(); cssCarrusel();
+  cssPantalla(); cssElige();
   const eu = isEU(), lang = eu ? 'eu' : 'es', L = elegibles();
-  // (detrás de tu carta, las estrellas, con su carta premium: data/estrellas.js; las que aún no son tuyas, con su candado y
-  // cómo se consiguen, y sin poder elegirlas)
-  const items = [{ k: '', name: yo.name, town: yo.town, stats: tusCualidades(), bonus, mia: true },
-    ...ESTRELLAS.map(E => ({ k: E.name, name: E.name, town: E.town, stats: statsEstrella(E), bonus: E.bonus, premium: true, fig: E.base, tiene: estrellaConseguida(E), logro: logroTxt(E, eu), apodo: E.apodo })),
-    ...L.map(q => ({ k: q.name, name: q.name, town: q.town, stats: pelotariStats(`${q.name} ${q.town}`, q.lv), bonus: (q.lv - 2) * 3 }))];
+  // (en la fila, tú primero, luego todos con los que ya puedes jugar y al final las estrellas que aún no son tuyas)
+  const EST = ESTRELLAS.map(E => ({ k: E.name, name: E.name, town: E.town, stats: statsEstrella(E), bonus: E.bonus, premium: true, fig: E.base, tiene: estrellaConseguida(E), logro: logroTxt(E, eu), apodo: E.apodo }));
+  const items = [{ k: '', name: yo.name, town: yo.town, stats: tusCualidades(), bonus, mia: true }, ...EST.filter(it => it.tiene),
+    ...L.map(q => ({ k: q.name, name: q.name, town: q.town, stats: pelotariStats(`${q.name} ${q.town}`, q.lv), bonus: (q.lv - 2) * 3 })), ...EST.filter(it => !it.tiene)];
   const cerrada = (it) => !!it?.premium && !it.tiene;
+  const rat = (it) => pelotariRating(it.stats, `${it.name} ${it.town || ''}`, it.bonus || 0);
+  const tu = eu ? 'Zu' : 'Tú';
+  // (las de la fila, con la figura fija: sin data-an, que la animada de treinta a la vez pesa en el móvil)
+  const mini = (it, i) => { const c = cerrada(it), r = rat(it);
+    return `<button type="button" class="ep2-mini${it.mia ? ' mia' : ''}${it.premium ? ' premium' : ''}${c ? ' cerrada' : ''}" data-i="${i}" role="option" aria-selected="false" aria-label="${esc(it.mia ? (eu ? 'Zure pilotaria' : 'Tu pelotari') : it.name)}${c ? (eu ? ', itxita' : ', bloqueado') : `, ${r.ovr}`}">${pelotariFig(it.fig || it.name, 'azul').replace(/ data-an="[^"]*"/, '').replace('<img ', '<img loading="lazy" decoding="async" ')}<b>${c ? EP_CANDADO : r.ovr}</b><span>${esc(it.mia ? tu : it.name)}</span></button>`; };
   return new Promise(res => {
-    const flecha = (lado) => `<button type="button" class="c3-flecha ${lado}" aria-label="${lado === 'izq' ? 'Anterior' : 'Siguiente'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${lado === 'izq' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg></button>`;
-    // (la carta, del ancho del anillo: --w lo pone el CSS con el de la portada, carrusel3d.js, .ep-port)
-    const port = (it) => `<button type="button" class="c3-port ep-port" data-p="${esc(it.k)}" aria-label="${esc(it.name)}">${pelotariCard({ name: it.name, town: it.town, stats: it.stats, side: 'azul', role, w: 170, bonus: it.bonus, tag: 'span', lang, premium: it.premium, fig: it.fig, candado: cerrada(it) ? it.logro : '', yo: !!it.mia }).replace(/^(<span[^>]*>)/, '$1<i class="ep-aura" aria-hidden="true"></i>')}${it.mia ? `<i class="ep-tu">${eu ? 'Zu' : 'Tú'}</i>` : ''}</button>`;
     const r = lgPanel(`${ptCabecera({ atras: eu ? 'Itzuli' : 'Volver', kicker: esc(kicker), titulo: eu ? 'Aukeratu zure pilotaria' : 'Elige tu pelotari' })}
-      <div class="c3" data-notr><div class="c3-escena" role="group" aria-roledescription="carrusel" aria-label="${eu ? 'Pilotariak' : 'Pelotaris'}">${flecha('izq')}<div class="c3-anillo">${items.map(port).join('')}</div>${flecha('der')}</div></div>
-      ${ptPie({ botones: `${botonBotillero(eu)}<button type="button" class="lg-btn go c3-jugar" data-a="ok">${eu ? 'Jokatu' : 'Jugar'}</button>` })}`);
-    r.firstElementChild.classList.add('ef-card', 'c3-card', 'c3-pant', 'ep-pant');
+      <div class="pt-medio ep2" data-notr><div class="ep2-carta"></div>
+        <div class="ep2-ficha" aria-live="polite"><div class="ep2-cab"><div class="ep2-nom"><small></small><b></b></div><span class="ep2-chips"></span></div>
+          <p class="ep2-arq"></p>
+          <div class="ep2-qs">${EP_Q.map((q, i) => `<div class="ep2-q" data-q="${q}"><span><small>${EP_QN[lang][i]}</small><b></b></span><i><em></em></i></div>`).join('')}</div></div></div>
+      ${ptPie({ info: `<div class="ep2-fila" role="listbox" aria-label="${eu ? 'Pilotariak' : 'Pelotaris'}">${items.map(mini).join('')}</div>`, botones: `${botonBotillero(eu)}<button type="button" class="lg-btn go c3-jugar" data-a="ok">${eu ? 'Jokatu' : 'Jugar'}</button>` })}`);
+    r.firstElementChild.classList.add('pt-pant', 'ep2-pant');
     let pausa = false;   // (con el anillo de los botilleros abierto encima, las teclas son suyas)
-    // (las figuras animadas, apagadas todas antes de que carguen; la de delante se enciende al llegar)
-    const figs = [...r.querySelectorAll('.ep-port')].map(b => b.querySelector('.gx-fig img')); figs.forEach(im => figuraViva(im, false));
-    const info = r.querySelector('.c3-info'), ok = r.querySelector('[data-a="ok"]'); let cur = items[0], viva = null, tViva = 0;
-    const car = carrusel3d(r.querySelector('.c3-escena'), { ar: CARTA_ALTO, banda: true, vis: 2, inicio: Math.max(0, items.findIndex(it => it.k === sel)),   // (dos a cada lado: con tres, las de los extremos salían estrechas y cortadas bajo las flechas; 29 nov 2026)
-      alCambiar: (i) => { const it = items[i]; if (!it) return; cur = it;
-        info.querySelector('.c3-que b').textContent = it.premium ? `${it.name} «${it.apodo}»` : it.name; info.querySelector('.c3-que span').textContent = it.mia ? (eu ? 'Zure pilotaria' : 'Tu pelotari') : it.town;
-        ok.textContent = cerrada(it) ? it.logro : it.mia ? (eu ? 'Zure pilotariarekin jokatu' : 'Jugar con tu pelotari') : eu ? `Jokatu: ${it.name}` : `Jugar con ${it.name}`;   // (el tuyo: «Jugar con Tú» no se dice) ok.disabled = cerrada(it);
-        reanima(info.querySelector('.c3-que'));
-        // (la figura animada, cuando el anillo se para en ella: girando deprisa no se descodifica la de cada carta que pasa)
-        clearTimeout(tViva); tViva = setTimeout(() => { if (r.isConnected && viva !== figs[i]) { figuraViva(viva, false); viva = figs[i]; figuraViva(viva, true); } }, 260); } });
-    r.querySelectorAll('.c3-flecha').forEach((f, i) => f.addEventListener('click', (e) => { e.stopPropagation(); car.paso(i ? 1 : -1); }));
-    const fin = (k) => { car.destroy(); removeEventListener('keydown', tecla, true); lgFuera(r); res(k); };
+    const medio = r.querySelector('.ep2'), carta = r.querySelector('.ep2-carta'), ficha = r.querySelector('.ep2-ficha'), fila = r.querySelector('.ep2-fila');
+    const minis = [...fila.children], ok = r.querySelector('[data-a="ok"]'), nom = ficha.querySelector('.ep2-nom'), arq = ficha.querySelector('.ep2-arq');
+    const qs = [...ficha.querySelectorAll('.ep2-q')].map(q => [q.querySelector('b'), q.querySelector('em')]);
+    // (la carta grande, del alto que deja la pantalla entre la cabecera y la fila: en el móvil tumbado, unos 230 px)
+    const ancho = () => { const h = medio.clientHeight, w = Math.round(Math.max(110, Math.min(300, (h - 6) / CARTA_ALTO, medio.clientWidth * 0.34))); medio.style.setProperty('--ep2w', `${w}px`); carta.firstElementChild?.style.setProperty('--w', `${w}px`); };
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(ancho) : null; ro?.observe(medio);
+    let idx = -1, cur = items[0];
+    const pon = (i, primera = false) => {
+      i = (i + items.length) % items.length; if (i === idx) return; const ant = minis[idx]; idx = i; const it = items[i], c = cerrada(it), R = rat(it); cur = it;
+      carta.innerHTML = pelotariCard({ name: it.name, town: it.town, stats: it.stats, side: 'azul', role, w: 160, bonus: it.bonus, tag: 'span', lang, premium: it.premium, fig: it.fig, candado: c ? it.logro : '', yo: !!it.mia });
+      ancho();
+      ficha.classList.toggle('premium', !!it.premium); ficha.classList.toggle('cerrada', c); ficha.classList.toggle('mia', !!it.mia);
+      nom.firstElementChild.textContent = it.mia ? (eu ? 'Zure pilotaria' : 'Tu pelotari') : it.premium ? `«${it.apodo}» · ${it.town}` : it.town;
+      nom.lastElementChild.textContent = it.mia && (!it.name || it.name === 'Tú') ? tu : it.name;
+      // (su arquetipo y lo que hace; las estrellas que aún no son tuyas, cómo se consiguen. Arriba, su mano y su golpe estrella)
+      const [A, ...M] = arqChips(it.stats || {}, it.name, it.town || '', lang, !!it.mia);
+      ficha.querySelector('.ep2-chips').innerHTML = M.map(x => `<span class="ep2-chip${x.k === 'estrella' ? ' oro' : ''}">${esc(x.t)}</span>`).join('');
+      arq.innerHTML = c ? `<b class="ep2-logro">${EP_CANDADO}${eu ? 'Lortzeko' : 'Para tenerla'}</b> · ${esc(it.logro)}` : `<b>${esc(A.t)}</b> · ${esc(A.what)}`;
+      [R.vel, R.pot, R.man, R.rem, R.def, R.fon].forEach((v, k) => { qs[k][0].textContent = v; qs[k][1].style.width = `${v}%`; });
+      ok.textContent = c ? it.logro : it.mia ? (eu ? 'Zure pilotariarekin jokatu' : 'Jugar con tu pelotari') : eu ? `Jokatu: ${it.name}` : `Jugar con ${it.name}`;   // (el tuyo: «Jugar con Tú» no se dice)
+      ok.disabled = c;
+      if (ant) { ant.classList.remove('on'); ant.setAttribute('aria-selected', 'false'); }
+      const b = minis[i]; b.classList.add('on'); b.setAttribute('aria-selected', 'true');
+      // (la marcada, siempre a la vista en la fila: al centro si se puede)
+      fila.scrollTo({ left: b.offsetLeft - fila.clientWidth / 2 + b.offsetWidth / 2, behavior: primera ? 'auto' : 'smooth' });
+    };
+    pon(Math.max(0, items.findIndex(it => it.k === sel)), true);
+    const fin = (k) => { ro?.disconnect(); removeEventListener('keydown', tecla, true); lgFuera(r); res(k); };
     // (las teclas, aquí y solo aquí: debajo puede estar el anillo de los campeonatos, que también las oye)
     const tecla = (e) => {
       if (pausa) return;
       if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); fin(null); }
-      else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.stopImmediatePropagation(); e.preventDefault(); car.paso(e.key === 'ArrowRight' ? 1 : -1); }
-      else if (e.key === 'Enter' || e.key === ' ') { e.stopImmediatePropagation(); if (e.target.closest?.('button:not(.c3-anillo > *)')) return; e.preventDefault(); if (!cerrada(cur)) fin(cur.k); }
+      else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.stopImmediatePropagation(); e.preventDefault(); pon(idx + (e.key === 'ArrowRight' ? 1 : -1)); minis[idx].focus({ preventScroll: true }); }
+      else if (e.key === 'Enter' || e.key === ' ') { e.stopImmediatePropagation(); if (e.target.closest?.('button:not(.ep2-mini)')) return; e.preventDefault(); if (!cerrada(cur)) fin(cur.k); }
     };
     addEventListener('keydown', tecla, true);
     r.addEventListener('click', async (e) => {
-      const c = e.target.closest('.ep-port'); if (c) { const it = items.find(x => x.k === c.dataset.p); if (!cerrada(it)) fin(c.dataset.p); return; }
+      // (un toque marca; otro en la ya marcada, o en su carta grande, juega con él)
+      const m = e.target.closest('.ep2-mini'); if (m) { const i = +m.dataset.i; if (i === idx) { if (!cerrada(cur)) fin(cur.k); } else pon(i); return; }
+      if (e.target.closest('.ep2-carta')) { if (!cerrada(cur)) fin(cur.k); return; }
       const b = e.target.closest('[data-a]'); if (!b) return;
       if (b.dataset.a === 'bot') { if (pausa) return; pausa = true; const id = await anilloBotillero(); pausa = false;
         if (id) { const P = profile(); if (P.botillero !== id) { P.botillero = id; saveProfile(); } b.outerHTML = botonBotillero(eu); } return; }
@@ -808,6 +835,59 @@ function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' })
       fin(b.dataset.a === 'ok' ? cur.k : null);
     });
   });
+}
+let ep2Css = false;
+function cssElige() {
+  if (ep2Css || typeof document === 'undefined') return; ep2Css = true;
+  const st = document.createElement('style'); st.textContent = `
+@property --ep2-a{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes ep2-gira{to{--ep2-a:360deg}}
+@keyframes ep2-entra{from{opacity:0;transform:translateX(-16px) scale(.96)}to{opacity:1;transform:none}}
+.lg-card.ep2-pant{gap:clamp(8px,2.6vh,20px)}
+.ep2{display:grid;grid-template-columns:var(--ep2w,160px) minmax(0,560px);justify-content:center;align-items:center;gap:clamp(14px,3.2vw,44px)}
+.ep2-carta{position:relative;display:grid;place-items:center;align-self:stretch;min-height:0;cursor:pointer}
+.ep2-carta::before{content:"";position:absolute;inset:-18% -40%;z-index:-1;background:radial-gradient(closest-side,rgba(92,141,255,.34),transparent);pointer-events:none}
+.ep2-carta>.gx-card{animation:ep2-entra .3s cubic-bezier(.2,.9,.3,1)}
+.ep2-ficha{display:flex;flex-direction:column;gap:clamp(8px,1.8vh,14px);min-width:0;padding:clamp(10px,2.2vh,18px) clamp(12px,2vw,22px);border:1px solid rgba(255,255,255,.14);border-radius:12px;background:rgba(14,6,32,.62)}
+.ep2-cab{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ep2-nom{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ep2-nom small{font:700 12px/1.1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#d9cdef;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ep2-ficha.mia .ep2-nom small{color:#8fb2ff}.ep2-ficha.premium .ep2-nom small{color:#ffd166}
+.ep2-nom b{font:400 clamp(26px,7vh,44px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ep2-chips{flex:none;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:55%}
+.ep2-chip{padding:5px 10px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);font:700 12px/1.1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.ep2-chip.oro{border-color:rgba(255,209,102,.6);background:rgba(255,209,102,.12);color:#ffd166}
+.ep2-logro{display:inline-flex;align-items:center;gap:5px;color:#ffd166!important}
+.ep2-pant .pt-acc .lg-btn.c3-jugar:disabled{background:rgba(255,255,255,.05)!important;border:1px dashed rgba(255,209,102,.55)!important;color:#ffd166!important;box-shadow:none!important;opacity:1!important;cursor:default;animation:none!important}
+.ep2-pant .pt-acc .lg-btn.c3-jugar:disabled::before,.ep2-pant .pt-acc .lg-btn.c3-jugar:disabled::after{display:none!important}
+.ep2-arq{margin:0;min-height:2.6em;font:500 14px/1.3 var(--f-body,system-ui),sans-serif;color:#d9cdef;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ep2-arq b{color:#fff;font-weight:700}
+.ep2-qs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(6px,1.5vh,12px) clamp(14px,2.6vw,30px)}
+.ep2-q{display:flex;flex-direction:column;gap:4px;--qc:#d9cdef}
+.ep2-q>span{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ep2-q small{font:700 12px/1.1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#d9cdef}
+.ep2-q b{font:800 clamp(16px,4.4vh,22px)/1 var(--f-cond,'MZ Cond'),sans-serif;color:var(--qc)}
+.ep2-q i{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
+.ep2-q em{display:block;height:100%;width:0;border-radius:2px;background:var(--qc);transition:width .35s cubic-bezier(.2,.8,.2,1)}
+.ep2-q[data-q=velocidad]{--qc:#3ad0ff}.ep2-q[data-q=potencia]{--qc:#ff8a3d}.ep2-q[data-q=manos]{--qc:#52e08f}
+.ep2-q[data-q=remate]{--qc:#ffd166}.ep2-q[data-q=defensa]{--qc:#8fb2ff}.ep2-q[data-q=fondo]{--qc:#c9a8ff}
+.ep2-pant .pt-pie .c3-info{overflow:hidden}
+.ep2-fila{position:relative;display:flex;gap:6px;min-width:0;max-width:100%;padding:3px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+.ep2-fila::-webkit-scrollbar{display:none}
+.ep2-mini{position:relative;flex:none;width:clamp(50px,13vh,66px);aspect-ratio:1;padding:0;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:linear-gradient(180deg,#43297e,#1d1040);overflow:hidden;cursor:pointer;color:#fff;transition:transform .15s}
+.ep2-mini:hover{transform:translateY(-2px)}
+.ep2-mini>img{position:absolute;left:50%;top:4%;width:120%;max-width:none;height:auto;translate:-50% 0;pointer-events:none}
+.ep2-mini::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(12,5,30,.94));pointer-events:none}
+.ep2-mini>b{position:absolute;left:4px;top:3px;z-index:1;display:flex;font:800 12px/1 var(--f-cond,'MZ Cond'),sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+.ep2-mini>span{position:absolute;left:2px;right:2px;bottom:3px;z-index:1;font:800 12px/1.05 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.02em;text-transform:uppercase;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ep2-mini.mia{background:linear-gradient(180deg,#7aa2ff,#3a5bd6)}
+.ep2-mini.premium{border-color:rgba(255,209,102,.75);background:linear-gradient(180deg,#4a3514,#140c04)}
+.ep2-mini.cerrada>img{filter:grayscale(1) brightness(.45)}.ep2-mini.cerrada>b{color:#ffd166}
+.ep2-mini.on::before{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;padding:3px;background:conic-gradient(from var(--ep2-a),#ff4fc8,#8a3cff 25%,#ff4fc8 50%,#ffc94d 62%,#ff4fc8 75%,#8a3cff);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:ep2-gira 3s linear infinite;pointer-events:none}
+.ep2-mini.on{box-shadow:0 0 14px rgba(255,79,200,.45)}
+@media (orientation:portrait){.ep2{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-content:center}.ep2-carta{align-self:center}}
+@media (prefers-reduced-motion:reduce){.ep2-carta>.gx-card,.ep2-mini.on::before{animation:none}.ep2-q em{transition:none}}`;
+  document.head.appendChild(st);
 }
 /** El botillero que te acompaña (el autor, 25 de noviembre de 2026: «que cuando elijas pelotari también puedas elegir
  *  entrenador… como en el FIFA, que puedas elegir cuál es tu botillero… el palmarés del botillero, cuántas txapelas ha
@@ -1413,34 +1493,143 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
       camaraDisponible() ? { a: 'camara', cls: 'cp-casa', fondo: 'camara', figs: pelotariFig(youName, 'azul', 'fig'), tag: 'Con la cámara', name: 'Pelota en casa', fase: 'En tu salón', contra: 'Tu pelotari hace lo que&nbsp;haces' } : null,
       { a: 'pelotaris', cls: 'cp-col', fondo: 'coleccion', figs: trio.map(n => pelotariFig(n, 'rojo', 'fig')).join(''), tag: 'Tu colección', name: 'Pelotaris', fase: 'Descubiertos', contra: `${C.have}/${C.total} pelotaris` },
     ].filter(Boolean);
-    // (largo: los nombres de dos líneas, en letra algo menor, para que no tapen los pies del pelotari)
-    const portada = (it) => `<button type="button" class="c3-port ${it.cls}${it.name.replace(/&nbsp;/g, ' ').length > 14 ? ' largo' : ''}" data-a="${it.a}" aria-label="${it.name.replace(/&nbsp;/g, ' ')}"${FONDOS[it.fondo] ? ` style="--foto:url('${FONDOS[it.fondo]}')${(e => e ? `;background-size:${e.size};background-position:${e.pos}` : '')(encuadre(it.fondo, AR_PORT))}"${nitida(it.fondo)}` : ''}>${FONDOS[it.fondo] ? '' : `<span class="c3-figs">${it.figs}</span>`}${it.tx ? `<span class="c3-tx">${iconSVG('txapela', 16, 'cp-txi')}<b>${it.tx}</b></span>` : ''}<span class="c3-pie"><small>${it.tag}</small><b>${it.name}</b></span></button>`;
-    // (AR_PORT: alto / ancho de cada portada; más estrechas que el 4/3 de antes, para que quepan más a lo ancho)
-    const eu = isEU(), CLAVE = 'herrizherri-pelota-carta';
-    cssMenu(); cssCarrusel();
-    let a0 = 'torneo'; try { a0 = localStorage.getItem(CLAVE) || a0; } catch (e) { /* sin guardado */ }
-    const flecha = (lado) => `<button type="button" class="c3-flecha ${lado}" aria-label="${lado === 'izq' ? 'Anterior' : 'Siguiente'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${lado === 'izq' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg></button>`;
-    const r = lgPanel(`${ptCabecera({ a: 'exit', atras: eu ? 'Irten' : 'Salir', notr: false, kicker: here ? `Frontón de ${esc(here)}` : 'Frontón del pueblo', titulo: 'Pelota a mano', der: `${tx ? `<span class="cp-total">${iconSVG('txapela', 22, 'cp-txi')}<b>${tx}</b><small>${tx === 1 ? 'txapela' : 'txapelas'}</small></span>` : ''}${sedeHtml(o, here)}` })}
-      <div class="c3"><div class="c3-escena" role="group" aria-roledescription="carrusel" aria-label="${eu ? 'Txapelketak' : 'Campeonatos'}">${flecha('izq')}<div class="c3-anillo">${items.map(portada).join('')}</div>${flecha('der')}</div></div>
-      ${ptPie({ ronda: true, notr: false, botones: `<button type="button" class="lg-btn go c3-jugar" data-jugar>${eu ? 'Jolastu' : 'Jugar'}</button>` })}`);
-    // (c3-pant: a pantalla entera y sin marco, con la barra de arriba y la de abajo de la «pantalla de juego»; ver CSS_CARRUSEL3D)
-    r.firstElementChild.classList.add('tq-menu-card', 'c3-card', 'c3-pant');
-    const info = r.querySelector('.c3-info');
-    const car = carrusel3d(r.querySelector('.c3-escena'), {
-      inicio: Math.max(0, items.findIndex(it => it.a === a0)), banda: true, ar: AR_PORT,
-      alCambiar: (i) => { const it = items[i]; if (!it) return;
-        // (abajo, en grande, el nombre del campeonato de delante, que en la portada se leía mal en el móvil; y en la línea
-        // fina, la ronda y el rival)
-        info.querySelector('.c3-que b').innerHTML = it.name; info.querySelector('.c3-que span').innerHTML = [it.fase || it.tag, it.contra].filter(Boolean).join(' · '); info.querySelector('.c3-ronda').innerHTML = it.ronda || '';
-        reanima(info.querySelector('.c3-que'));
-        try { localStorage.setItem(CLAVE, it.a); } catch (e) { /* sin guardado */ } },
-    });
-    r.querySelectorAll('.c3-flecha').forEach((f, i) => f.addEventListener('click', (e) => { e.stopPropagation(); car.paso(i ? 1 : -1); }));
-    r.querySelector('[data-jugar]').addEventListener('click', (e) => { e.stopPropagation(); car.actual()?.click(); });
+    // EL MENÚ COMO EL DE LOS JUEGOS DE FÚTBOL (29 de noviembre de 2026; el autor: «sigue la identidad visual del FIFA», «el D
+    // me gusta, lo que más se parezca al FIFA»; el D de la página de estilos). Arriba, las pestañas (Jugar y Campeonatos
+    // cambian lo de debajo; Frontones y Retos abren lo suyo), tu ficha con tu media y tu nivel, tus txapelas y el frontón
+    // del partido libre. En «Jugar», el bloque grande para seguir el campeonato que jugaste por última vez, con su ronda y
+    // contra quién, y al lado el mosaico de modos, cada uno con su color; en «Campeonatos», las portadas de todos en fila.
+    // Abajo, «Última hora»: lo que pasa en tus campeonatos, tu pelotari y tu colección, pasando. Lo marcado lleva la luz que
+    // recorre el borde. Hasta entonces, las portadas en un anillo 3D a pantalla entera
+    const eu = isEU(), CLAVE = 'herrizherri-pelota-carta', TAB = 'herrizherri-pelota-pestana';
+    cssMenu(); cssPantalla(); cssMenuD();
+    let a0 = 'torneo', t0 = 'jugar'; try { a0 = localStorage.getItem(CLAVE) || a0; t0 = localStorage.getItem(TAB) === 'camps' ? 'camps' : 'jugar'; } catch (e) { /* sin guardado */ }
+    const camps = items.filter(it => it.ronda), modos = items.filter(it => !it.ronda);
+    const sigue = camps.find(it => it.a === a0) || camps[0];
+    // (cada modo, con su color: el del campeonato rosa, el frontón verde, tú azul, el nivel lila y la experiencia dorada)
+    const COLOR = { libre: '#b18cff', frontones: '#3fd39a', retos: '#ffc94d', camara: '#b18cff', pelotaris: '#5c8dff', camps: '#ff4fc8' };
+    const fondo = (k, ar, grande) => { const u = (grande && FONDOS_M[k]) || FONDOS[k]; if (!u) return ''; const e = encuadre(k, ar); return `--foto:url('${u}')${e ? `;--fsz:${e.size};--fpos:${e.pos}` : ''}`; };
+    const txa2 = (n) => n ? `<span class="pm-tx" role="img" aria-label="${n} ${n === 1 ? 'txapela' : 'txapelas'}">${iconSVG('txapela', 16, 'cp-txi')}<b>${n}</b></span>` : '';
+    const dest = `<button type="button" class="pm-t pm-dest sel" data-a="${sigue.a}" style="${fondo(sigue.fondo, 0.74, true)}">
+        <span class="pm-kick"><span>${/Nueva/.test(sigue.fase) ? 'Nueva edición' : 'Continuar'}</span></span>${txa2(sigue.tx)}
+        <span class="pm-pie"><small>${sigue.tag}</small><b>${sigue.name}</b><span class="pm-fase">${sigue.fase}${sigue.contra ? ` · <em>${sigue.contra}</em>` : ''}</span>${sigue.ronda}</span>
+        <span class="pm-ir">${eu ? 'Jolastu' : 'Jugar'}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></button>`;
+    const tile = (it, i) => `<button type="button" class="pm-t pm-m" data-a="${it.a}" style="--c:${COLOR[it.a] || '#ff4fc8'};--d:${0.04 * (i + 1)}s;${fondo(it.fondo, 0.72)}"><span class="pm-pie"><small>${it.tag}</small><b>${it.name}</b></span></button>`;
+    const tCamps = { a: 'tab:camps', tag: `${camps.length} ${eu ? 'txapelketa' : 'en juego'}`, name: eu ? 'Txapelketak' : 'Campeonatos', fondo: camps.find(c => c !== sigue)?.fondo || 'parejas' };
+    const mosaico = [...modos, tCamps];
+    const camp = (it, i) => `<button type="button" class="pm-t pm-c" data-a="${it.a}" style="--d:${0.04 * i}s;${fondo(it.fondo, AR_PORT)}"><span class="pm-top"><small>${it.tag}</small>${txa2(it.tx)}</span><span class="pm-pie"><b>${it.name}</b><span class="pm-fase">${it.fase}</span>${it.contra ? `<span class="pm-contra">${it.contra}</span>` : ''}${it.ronda}</span></button>`;
+    // (última hora: solo cosas de verdad, sacadas de tus campeonatos, de tu pelotari, de tus retos y de tu colección)
+    const tu = tuPelotari(), media = pelotariRating(tusCualidades(), `${youName || ''} ${here || ''}`, 0).ovr;
+    const noticias = [...camps.map(it => /Nueva/.test(it.fase) ? `${it.name}: ${it.contra}` : /Fuera/.test(it.fase) ? '' : `${it.name}: ${it.fase.toLowerCase()} ${it.contra}`),
+      tx ? `Llevas ${tx} ${tx === 1 ? 'txapela' : 'txapelas'}` : '', tu.partidos ? `Tu pelotari: ${tu.ganados} ${tu.ganados === 1 ? 'victoria' : 'victorias'} en ${tu.partidos} ${tu.partidos === 1 ? 'partido' : 'partidos'}` : 'Tu pelotari te espera en la cancha: juega tu primer partido',
+      `${retosTotal()} de 9 estrellas en los retos`, `${C.have} de ${C.total} pelotaris descubiertos`, `${DESTACADOS.length} frontones de verdad para jugar`].filter(Boolean).map(t => t.replace(/&nbsp;/g, ' '));
+    const tira = noticias.map(n => `<span>${n}</span>`).join('<i aria-hidden="true">·</i>');
+    const pest = (k, t) => `<button type="button" class="pm-tab" data-tab="${k}">${t}</button>`;
+    const r = lgPanel(`<div class="pm-top-bar"><button type="button" class="pt-atras" data-a="exit" aria-label="${eu ? 'Irten' : 'Salir'}" title="${eu ? 'Irten' : 'Salir'}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <nav class="pm-tabs" aria-label="${eu ? 'Atalak' : 'Secciones'}">${pest('jugar', eu ? 'Jolastu' : 'Jugar')}${pest('camps', eu ? 'Txapelketak' : 'Campeonatos')}${pest('frontones', eu ? 'Frontoiak' : 'Frontones')}${pest('retos', eu ? 'Erronkak' : 'Retos')}</nav>
+        <span class="pm-der">${sedeHtml(o, here)}<span class="pm-yo" data-notr><span class="pm-media"><b>${media}</b><small>${eu ? 'Batez.' : 'Media'}</small></span><span class="pm-niv"><span><b>${esc(youName && youName !== 'Tú' ? youName : eu ? 'Zu' : 'Tú')}</b><small>${eu ? 'Maila' : 'Nivel'} ${tu.n}</small></span><i><em style="width:${Math.round(100 * tu.en / Math.max(1, tu.falta))}%"></em></i></span>${tx ? `<span class="pm-txt">${iconSVG('txapela', 16, 'cp-txi')}<b>${tx}</b></span>` : ''}</span></span></div>
+      <div class="pm-medio"><div class="pm-pane pm-jugar" data-pane="jugar">${dest}<div class="pm-mos${mosaico.length > 4 ? ' tres' : ''}">${mosaico.map(tile).join('')}</div></div>
+        <div class="pm-pane pm-camps" data-pane="camps" hidden><div class="pm-fila">${camps.map(camp).join('')}</div></div></div>
+      <div class="pm-hora"><b>${eu ? 'Azken ordua' : 'Última hora'}</b><span class="pm-cinta"><span class="pm-rueda" style="animation-duration:${Math.max(20, Math.round(noticias.join('').length * 0.2))}s">${tira}<i aria-hidden="true">·</i><span aria-hidden="true" class="pm-copia">${tira}<i>·</i></span></span></span></div>`);
+    r.firstElementChild.classList.add('pt-pant', 'pm-pant');
+    let pausa = false;
+    const panes = [...r.querySelectorAll('.pm-pane')], tabs = [...r.querySelectorAll('.pm-tab')];
+    const verTab = (k) => { panes.forEach(p => { p.hidden = p.dataset.pane !== k; }); tabs.forEach(t => { const on = t.dataset.tab === k; t.classList.toggle('on', on); t.setAttribute('aria-pressed', String(on)); }); try { localStorage.setItem(TAB, k); } catch (e) { /* sin guardado */ } };
+    verTab(t0);
+    // (lo marcado: con el ratón encima, con el foco o con las flechas, la luz del borde se pasa a ese)
+    const marca = (b) => { if (!b) return; r.querySelectorAll('.pm-t.sel').forEach(x => x !== b && x.classList.remove('sel')); b.classList.add('sel'); };
+    r.addEventListener('pointerover', (e) => marca(e.target.closest?.('.pm-t')));
+    r.addEventListener('focusin', (e) => marca(e.target.closest?.('.pm-t')));
+    const fin = (a) => { removeEventListener('keydown', tecla, true); lgFuera(r); res(a); };
+    const tecla = (e) => {
+      if (pausa || [...document.querySelectorAll('.lg-root:not(.out)')].at(-1) !== r) return;
+      if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); fin('exit'); return; }
+      if (!/^Arrow/.test(e.key)) return;
+      const vis = [...r.querySelectorAll('.pm-pane:not([hidden]) .pm-t')]; if (!vis.length) return;
+      e.stopImmediatePropagation(); e.preventDefault();
+      const i = vis.indexOf(r.querySelector('.pm-pane:not([hidden]) .pm-t.sel')), n = vis[(Math.max(0, i) + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : i < 0 ? 0 : -1) + vis.length) % vis.length];
+      n.focus({ preventScroll: true }); marca(n); n.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    };
+    addEventListener('keydown', tecla, true);
     // (la colección se abre encima y, al cerrarla, el menú sigue ahí)
     r.addEventListener('click', async (e) => {
-      const s = o && await sedeClick(e, r, o, here); if (s?.otro) { car.destroy(); lgFuera(r); res('otro:' + s.otro); return; } if (s) return;
-      const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'pelotaris') { await pelotarisPanel(T.comarca); const c = pelotarisCount(); const it = items.find(x => x.a === 'pelotaris'); if (it) { it.contra = `${c.have}/${c.total} pelotaris`; info.querySelector('.c3-que span').textContent = it.contra; } return; } car.destroy(); lgFuera(r); res(b.dataset.a); });
+      const s = o && await sedeClick(e, r, o, here); if (s?.otro) { fin('otro:' + s.otro); return; } if (s) return;
+      const t = e.target.closest('[data-tab]');
+      if (t) { const k = t.dataset.tab; if (k === 'jugar' || k === 'camps') verTab(k); else fin(k); return; }
+      const b = e.target.closest('[data-a]'); if (!b) return;
+      if (b.dataset.a === 'tab:camps') { verTab('camps'); return; }
+      if (b.dataset.a === 'pelotaris') { pausa = true; await pelotarisPanel(T.comarca); pausa = false; return; }
+      if (b.dataset.a !== 'exit') { try { localStorage.setItem(CLAVE, b.dataset.a); } catch (er) { /* sin guardado */ } }
+      fin(b.dataset.a);
+    });
   });
+}
+let pmCss = false;
+function cssMenuD() {
+  if (pmCss || typeof document === 'undefined') return; pmCss = true;
+  const st = document.createElement('style'); st.textContent = `
+@property --pm-a{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes pm-gira{to{--pm-a:360deg}}
+@keyframes pm-entra{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes pm-cinta{to{transform:translateX(-50%)}}
+.lg-card.pm-pant{gap:clamp(8px,2.2vh,16px);padding:clamp(6px,1.6vh,14px) clamp(12px,2.4vw,28px) clamp(8px,2vh,16px);max-width:1400px;margin:0 auto}
+.pm-top-bar{display:flex;align-items:center;gap:clamp(6px,1.2vw,14px);min-height:44px}
+.pm-top-bar .pt-atras{flex:none}
+.pm-tabs{display:flex;align-items:center;isolation:isolate;min-width:0}
+.pm-tab{position:relative;height:44px;padding:0 clamp(8px,1.4vw,16px);border:0;background:none;color:#b9a9e6;font:800 clamp(14px,3.8vh,17px)/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;cursor:pointer;transition:color .15s}
+.pm-tab:hover{color:#efe8ff}.pm-tab.on{color:#fff}
+.pm-tab.on::before{content:"";position:absolute;inset:7px 0;z-index:-1;transform:skewX(-14deg);background:linear-gradient(90deg,rgba(255,79,200,.3),rgba(138,60,255,.24));border-bottom:3px solid #ff4fc8}
+.pm-der{margin-left:auto;display:flex;align-items:center;gap:8px;min-width:0}
+.pm-der .tq-sede{min-height:40px;padding:6px 12px}
+.pm-yo{display:flex;align-items:stretch;height:44px;border:1px solid rgba(92,141,255,.55);border-radius:8px;overflow:hidden;background:rgba(12,6,30,.6)}
+.pm-media{width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:#5c8dff;color:#08122e}
+.pm-media b{font:800 20px/1 var(--f-cond,'MZ Cond'),sans-serif}.pm-media small{font:700 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.pm-niv{display:flex;flex-direction:column;justify-content:center;gap:5px;padding:0 10px;min-width:86px}
+.pm-niv>span{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.pm-niv b{font:800 15px/1 var(--f-cond,'MZ Cond'),sans-serif;text-transform:uppercase;max-width:9ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pm-niv small{font:700 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ffc94d;white-space:nowrap}
+.pm-niv i{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden}.pm-niv em{display:block;height:100%;background:#ffc94d}
+.pm-txt{display:flex;align-items:center;gap:4px;padding:0 10px 0 6px;border-left:1px solid rgba(255,255,255,.12);color:#ffd166}.pm-txt b{font:800 16px/1 var(--f-cond,'MZ Cond'),sans-serif}
+.pm-medio{flex:1 1 auto;min-height:0;display:flex}
+.pm-pane{flex:1 1 auto;min-width:0;min-height:0}.pm-pane[hidden]{display:none!important}
+.pm-jugar{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.6fr);gap:8px}
+.pm-mos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:8px;min-height:0}
+.pm-mos.tres{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pm-mos.tres>:last-child:nth-child(3n+2){grid-column:span 2}
+.pm-t{position:relative;display:block;min-width:0;min-height:0;padding:0;border:1px solid rgba(255,255,255,.16);border-radius:10px;overflow:hidden;background:#1a0b38 var(--foto,none) var(--fpos,50% 40%)/var(--fsz,cover) no-repeat;color:#fff;text-align:left;cursor:pointer;animation:pm-entra .4s cubic-bezier(.2,.8,.2,1) var(--d,0s) both;transition:transform .15s}
+.pm-t::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,6,35,.55) 0,rgba(15,6,35,0) 20%,rgba(15,6,35,0) 36%,rgba(15,6,35,.94));pointer-events:none}
+.pm-t:hover{transform:translateY(-2px)}
+.pm-t.sel{border-color:transparent;box-shadow:0 0 22px rgba(255,79,200,.35)}
+.pm-t.sel::before{content:"";position:absolute;inset:0;z-index:3;border-radius:inherit;padding:3px;background:conic-gradient(from var(--pm-a),#ff4fc8,#8a3cff 25%,#ff4fc8 50%,#ffc94d 62%,#ff4fc8 75%,#8a3cff);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:pm-gira 3.2s linear infinite;pointer-events:none}
+.pm-pie{position:absolute;left:12px;right:12px;bottom:10px;z-index:1;display:flex;flex-direction:column;gap:4px}
+.pm-pie small,.pm-top small{font:700 12px/1.1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.14em;text-transform:uppercase;color:color-mix(in srgb,var(--c,#ff4fc8) 60%,#fff)}
+.pm-pie b{font:400 clamp(18px,5.2vh,26px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase}
+.pm-m::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;z-index:2;background:var(--c)}
+.pm-m.sel::before{width:auto}
+.pm-dest .pm-pie{gap:6px;right:120px;bottom:14px}
+.pm-dest .pm-pie b{font-size:clamp(26px,8.4vh,44px)}
+.pm-fase{font:600 14px/1.25 var(--f-body,system-ui),sans-serif;color:#e8e0ff}.pm-fase em{font-style:normal;color:#ff8a96;font-weight:700}
+.pm-contra{font:500 13px/1.2 var(--f-body,system-ui),sans-serif;color:#d9cdef}
+.pm-t .cp-ronda{display:flex;gap:4px;margin-top:2px}.pm-t .cp-ronda i{flex:1;max-width:44px;height:4px;border-radius:2px;background:rgba(255,255,255,.22)}.pm-t .cp-ronda i.ok{background:#ff8fdc}.pm-t .cp-ronda i.on{background:#ff4fc8;box-shadow:0 0 8px rgba(255,79,200,.7)}
+.pm-kick{position:absolute;left:12px;top:12px;z-index:2;height:26px;padding:0 12px;display:grid;place-items:center;transform:skewX(-14deg);background:#ff4fc8;color:#1a0526;font:800 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.pm-kick>span{transform:skewX(14deg)}
+.pm-tx{position:absolute;right:10px;top:10px;z-index:2;display:flex;align-items:center;gap:4px;padding:3px 8px 3px 5px;border-radius:999px;background:rgba(15,6,35,.75);color:#ffd166}.pm-tx b{font:800 14px/1 var(--f-cond,'MZ Cond'),sans-serif}
+.pm-ir{position:absolute;right:14px;bottom:14px;z-index:2;height:44px;padding:0 16px;border-radius:8px;display:flex;align-items:center;gap:6px;background:linear-gradient(90deg,#ff2bd6,#8a3cff);font:800 20px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 6px 18px rgba(255,43,214,.35)}
+.pm-ir svg{width:16px;height:16px}
+.pm-camps{display:flex;min-height:0}
+.pm-fila{flex:1;display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 4px;scroll-snap-type:x proximity;scrollbar-width:none}
+.pm-fila::-webkit-scrollbar{display:none}
+.pm-c{flex:none;height:100%;aspect-ratio:${(1 / AR_PORT).toFixed(3)};scroll-snap-align:start;--c:#ff4fc8}
+.pm-c .pm-top{position:absolute;left:10px;right:10px;top:10px;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.pm-c .pm-top .pm-tx{position:static}
+.pm-c .pm-pie b{font-size:clamp(18px,5vh,24px)}
+.pm-hora{display:flex;align-items:stretch;height:28px;flex:none;border-radius:6px;overflow:hidden;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05)}
+.pm-hora>b{flex:none;padding:0 12px;display:grid;place-items:center;background:#ff4fc8;color:#1a0526;font:800 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.pm-cinta{flex:1;min-width:0;overflow:hidden;display:flex;align-items:center;-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
+.pm-rueda{display:flex;align-items:center;white-space:nowrap;animation:pm-cinta 30s linear infinite;font:600 14px/1 var(--f-body,system-ui),sans-serif;color:#e8e0ff}
+.pm-rueda>i,.pm-copia>i{padding:0 14px;color:#ff8fdc;font-style:normal}
+.pm-copia{display:flex;align-items:center}
+@media (orientation:portrait){.pm-top-bar{flex-wrap:wrap}.pm-der{margin-left:0;width:100%;justify-content:space-between}.pm-jugar{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(180px,1fr) auto;overflow-y:auto}.pm-mos{grid-auto-rows:120px}}
+@media (prefers-reduced-motion:reduce){.pm-t,.pm-t.sel::before{animation:none}.pm-rueda{animation:none}}`;
+  document.head.appendChild(st);
 }
 

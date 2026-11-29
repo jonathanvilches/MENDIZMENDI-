@@ -44,13 +44,37 @@
 .sport-bg > i.suave { filter: none; }
 /* (mientras se monta el frontón y el partido, sobre el fondo: la pelota que bota y «Preparando el frontón…», con su nombre;
    game/townDeportes.js preparando. Antes, varios segundos de fondo borroso sin nada, como si se hubiera colgado) */
-.sport-bg .sb-prep { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: flex; flex-direction: column; align-items: center; gap: 10px; color: #fff; text-align: center; opacity: 0; transition: opacity .2s; }
+/* «Preparando el partido», cara a cara (29 nov 2026, diseño D): tu carta, el VS con el campeonato y el frontón, la del
+   rival y la barra de carga. Las entradas y la barra, con transform: siguen aunque el montaje del frontón ocupe el hilo */
+.sport-bg .sb-prep { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(10px, 3.4vh, 26px); padding: max(10px, env(safe-area-inset-top, 0px)) 16px max(10px, env(safe-area-inset-bottom, 0px)); color: #fff; text-align: center; opacity: 0; transition: opacity .2s; }
 .sport-bg.prep .sb-prep { opacity: 1; }
-.sport-bg .sb-prep i { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fffaf0, #e9dcc0 55%, #b9a57e); box-shadow: 0 10px 14px -6px rgba(0, 0, 0, .6); animation: sb-bota .6s cubic-bezier(.5, 0, .5, 1) infinite alternate; }
-@keyframes sb-bota { from { transform: translateY(-14px); } to { transform: translateY(6px) scale(1.06, .94); } }
-.sport-bg .sb-prep span { font: 700 14px/1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #e6dcff; }
-.sport-bg .sb-prep b { font: 400 24px/1 var(--f-display, 'MZ Display'), sans-serif; text-transform: uppercase; letter-spacing: .01em; }
-@media (prefers-reduced-motion: reduce) { .sport-bg .sb-prep i { animation: none; } }
+.sb-prep .sb-cara { display: flex; align-items: center; justify-content: center; gap: clamp(16px, 6vw, 96px); }
+.sb-prep .sb-lado { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.sb-prep .sb-lado .gx-card { --w: clamp(100px, calc((100dvh - 150px) / 1.48), 230px) !important; filter: drop-shadow(0 12px 22px rgba(0, 0, 0, .5)); }
+.sb-prep .sb-lado .gx-card.lock .gx-fig img { filter: brightness(0) opacity(.5); }
+.sb-prep .sb-lado em { padding: 5px 14px; transform: skewX(-14deg); font: 800 14px/1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .1em; text-transform: uppercase; font-style: normal; }
+.sb-prep .sb-lado.azul em { background: #5c8dff; color: #08122e; }
+.sb-prep .sb-lado.rojo em { background: #ff5a6a; color: #2a0509; }
+.sb-prep .sb-vs { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.sb-prep .sb-vs small { max-width: 22ch; font: 700 12px/1.25 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #ff8fdc; }
+.sb-prep .sb-vs b { font: 400 clamp(40px, 13vh, 76px)/1 var(--f-display, 'MZ Display'), sans-serif; background: linear-gradient(180deg, #fff, #ff8fdc); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.sb-prep .sb-fr { display: flex; align-items: stretch; border: 1px solid rgba(63, 211, 154, .6); border-radius: 6px; overflow: hidden; background: rgba(11, 4, 28, .72); font: 800 14px/1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.sb-prep .sb-fr i { padding: 7px 8px; background: #3fd39a; color: #062316; font-size: 12px; font-style: normal; letter-spacing: .12em; }
+.sb-prep .sb-fr span { padding: 7px 10px; }
+.sb-prep .sb-carga { width: min(520px, 72vw); display: flex; flex-direction: column; gap: 8px; }
+.sb-prep .sb-carga span { font: 700 14px/1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #e6dcff; text-align: left; }
+.sb-prep .sb-carga i { display: block; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .14); overflow: hidden; }
+.sb-prep .sb-carga em { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #5c8dff, #ff4fc8, #ff5a6a); transform-origin: left; transform: scaleX(.04); }
+.sport-bg.prep .sb-lado.azul { animation: sb-izq .55s cubic-bezier(.2, .8, .2, 1) both; }
+.sport-bg.prep .sb-lado.rojo { animation: sb-der .55s cubic-bezier(.2, .8, .2, 1) .08s both; }
+.sport-bg.prep .sb-vs b { animation: sb-vs .5s cubic-bezier(.2, .8, .2, 1) .35s both; }
+.sport-bg.prep .sb-carga em { animation: sb-carga 7s cubic-bezier(.15, .6, .3, 1) forwards; }
+@keyframes sb-izq { from { opacity: 0; transform: translateX(-60px) rotate(-4deg); } }
+@keyframes sb-der { from { opacity: 0; transform: translateX(60px) rotate(4deg); } }
+@keyframes sb-vs { 0% { opacity: 0; transform: scale(1.8); } 60% { opacity: 1; transform: scale(.92); } }
+@keyframes sb-carga { to { transform: scaleX(.94); } }
+@media (orientation: portrait) { .sb-prep .sb-cara { gap: 10px; } .sb-prep .sb-lado .gx-card { --w: clamp(90px, 28vw, 180px) !important; } }
+@media (prefers-reduced-motion: reduce) { .sport-bg.prep .sb-lado, .sport-bg.prep .sb-vs b { animation: none; } .sport-bg.prep .sb-carga em { animation-duration: .01s; } }
 /* (y sin el brillo que cruza: el fondo queda casi siempre debajo de un panel opaco, que ya lleva el suyo, y aun sin verse se
    repintaba a pantalla entera en cada fotograma; medido con el carrusel de campeonatos: de 31 a 54 fotogramas por segundo) */
 .sport-bg::after { display: none; animation: none; }
