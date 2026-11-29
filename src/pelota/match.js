@@ -31,6 +31,10 @@ import { sillasDe, montaSillas, posturaSentado, consejo, animoRacha, porQuePierd
 import { sinCabeza } from './sinCabeza.js';
 import { tap } from '../util/tap.js';
 import { TACTIL } from '../util/tactil.js';
+// la cámara de juego (el plano general, detrás y por encima): su apertura (fov, en grados de alto), a cuánto va por detrás
+// del pelotari y a qué altura, y cuánto se aparta hacia la contracancha; P, en el móvil de pie. El 17 nov 2026 (el autor veía
+// al pelotari pequeño) quedó a 7,6 m y 5,2 de alto con 54°
+const CAM_JUEGO = { fov: 54, atras: 7.6, alto: 5.2, lado: 1.1, fovP: 62, atrasP: 9.4, altoP: 6.6, ladoP: 0.6 };
 const BAILE_T0 = 1.0, BAILE_S = 5.0;   // (el plano del baile del que gana: empieza al segundo del último tanto y acaba con el baile, que dura 6 s)
 const ESCENA_CESTANO = false;
 const CHARLA_FOV = 44;   // (el campo de la cámara en la charla del botillero, planoCharla: algo abierto, para encuadrar a los dos de más lejos sin que la cámara se aleje hasta la grada; con 26, a 5 m, se metía entre el público y salía una mano enorme)   // (la escena 3D de la caja de pelotas en la elección de material: retirada)
@@ -187,7 +191,7 @@ export class PelotaMatch {
   introPose() {
     const [p, l] = this.introCam(0), g = this.court.group; g.updateMatrixWorld(true);
     return { pos: g.localToWorld(new this.T.Vector3(p[0], p[1], p[2])), look: g.localToWorld(new this.T.Vector3(l[0], l[1], l[2])),
-      fov: (innerWidth < innerHeight ? 62 : 54) + (this.game.pairs || this.o.forcePairs ? 4 : 0) };
+      fov: (innerWidth < innerHeight ? CAM_JUEGO.fovP : CAM_JUEGO.fov) + (this.game.pairs || this.o.forcePairs ? 4 : 0) };
   }
   // ------------------------------------------------------------ la salida de los pelotaris
   // Como en los partidos de la tele: los pelotaris salen corriendo desde la contracancha, por el fondo, hasta su sitio
@@ -211,7 +215,9 @@ export class PelotaMatch {
   saleEntrada(despues) {
     const E = this.entra; if (!E) { despues(); return; }
     E.go = true; E.despues = despues; this.camInit = false; this.hud.controls(false); this.hud.root.classList.add('sale');
-    this.hud.call((this.txt.entra || TEXT.es.entra)[0], `${this.label('you')} · ${this.label('rival')}`, '', 3.2);
+    // (los dos, cada uno en su bloque de color y con su pueblo, y el VS en medio: hud.call, extra.vs)
+    const quien = (sd) => { const l = this.label(sd), m = l.match(/^(.*?)\s*\(([^)]*)\)\s*$/); return [m ? m[1] : l, m ? m[2] : '', this.cols[sd]]; };
+    this.hud.call((this.txt.entra || TEXT.es.entra)[0], `${this.label('you')} · ${this.label('rival')}`, '', 3.2, { vs: [quien('you'), quien('rival')] });
     this.audio.mood(0.5, 0.6);
     const salta = (e) => { if (e.type === 'keydown' && ['shift', 'control', 'alt', 'meta'].includes(e.key.toLowerCase())) return; this.finEntrada(); };
     addEventListener('pointerdown', salta, true); addEventListener('keydown', salta, true);
@@ -1994,7 +2000,7 @@ export class PelotaMatch {
         try { const rn = splitName(this.names.rival), A = pelotariArq(this.o.rivalStats || {}, rn.name, rn.town || this.o.town || '', false), c = consejo(g, A, this.lang, !!this.o.rival?.girl, this.dichosBot ||= new Set(), !!this.o.final && !!this.o.camp);
           let abre = false; const fin = () => { if (D.charla) { D.charla = false; if (g.phase === 'descanso') this.finDesc = true; } };
           this.o.onEvent?.({ type: 'botillero', quien: c.quien, lineas: c.lineas, bien: c.bien, abre: () => { abre = true; D.charla = true; }, fin });
-          if (!abre) this.hud.call(c.quien, c.lineas.map(l => `«${l}»`).join(' '), '', 7); } catch (e) { console.warn('botillero', e); } }
+          if (!abre) this.hud.call(c.quien, c.lineas.map(l => `«${l}»`).join(' '), '', 7, { clasico: true }); } catch (e) { console.warn('botillero', e); } }   // (los consejos del botillero, como estaban: el autor, 29 nov 2026)
       if (D.charla && g.phase === 'descanso') g.phaseT = Math.min(g.phaseT, DESCANSO.t - 0.6);   // (el descanso no acaba con la charla abierta)
       if ((D.fuera && this.t - D.tFuera > DESC.fundido.negro + DESC.fundido.sube) || g.phase === 'end' || g.phase === 'intro') { this.desc = null; this.velo(0); }
     }
@@ -2051,7 +2057,9 @@ export class PelotaMatch {
     // sube en vez de retroceder. Algo más cerca y más baja que antes (en horizontal, a 7,6 m y 5,2 de alto, antes a 8,6 y
     // 6; en vertical, a 9,4 y 6,6, antes a 10,5 y 7,4): el autor, 17 de noviembre de 2026, veía al pelotari muy pequeño
     // frente al frontón. Sale una quinta parte más grande y los pies, a la misma altura de la pantalla
-    const lp = portrait ? [cx * 0.3 + 0.6, 6.6 + up, cz + 9.4 + behind * 0.12] : [cx * 0.32 + 1.1, 5.2 + up * 0.7, cz + 7.6 + behind * 0.12];
+    // (las medidas de la cámara de juego, en un solo sitio, CAM_JUEGO; window.__camVar las cambia para probar otras)
+    const CJ = { ...CAM_JUEGO, ...(window.__camVar || {}) };
+    const lp = portrait ? [cx * 0.3 + CJ.ladoP, CJ.altoP + up, cz + CJ.atrasP + behind * 0.12] : [cx * 0.32 + CJ.lado, CJ.alto + up * 0.7, cz + CJ.atras + behind * 0.12];
     const ll = portrait ? [cx * 0.18, 1.2, cz - 9] : [cx * 0.2, 1.2, cz - 11];
     // tu pelotari corre hacia el fondo (hacia la cámara) a por la pelota larga: la cámara se le adelanta. Con el seguimiento
     // suave de siempre iba por detrás de él (a 9 m/s, casi dos metros): se le echaba encima, el pelotari bajaba al borde
@@ -2248,7 +2256,8 @@ export class PelotaMatch {
     const lc = grp.worldToLocal(this.v3.copy(this.camPos)); C.reboteSeeThrough?.(lc.z > COURT.REBOTE - 2, dt);
     this.fovK = (this.fovK || 0) + (dyn - (this.fovK || 0)) * Math.min(1, dt * 10);
     { const sp = this.camDyn && !this.fijaOn && g.players.you?.sprint ? 1 : 0; this.sprintK = (this.sprintK || 0) + (sp - (this.sprintK || 0)) * Math.min(1, dt * (sp ? 4 : 6)); }   // (al esprintar, el plano se abre un poco: se nota la arrancada)
-    let fov = (portrait ? 62 : 54) + (g.pairs ? 4 : 0) - this.fovK * 3 + (this.largoK || 0) * 6 + (this.enCorte ? 4 : 0) + (this.fijaOn ? 6 : 0) + (this.detrasOn ? 8 : 0) + (this.sprintK || 0) * 3.5 + (this.cercaK || 0) * (this.detrasOn ? 6 : 10) * (1 - (this.fondoK || 0)) + (this.fondoK || 0) * (this.detrasOn ? 0 : 8);   // (por parejas, algo más abierta: cuatro pelotaris en la cancha; y con el pelotari cerca de la cámara porque no cabe más atrás, también: cercaK)
+    const CJf = { ...CAM_JUEGO, ...(window.__camVar || {}) };
+    let fov = (portrait ? CJf.fovP : CJf.fov) + (g.pairs ? 4 : 0) - this.fovK * 3 + (this.largoK || 0) * 6 + (this.enCorte ? 4 : 0) + (this.fijaOn ? 6 : 0) + (this.detrasOn ? 8 : 0) + (this.sprintK || 0) * 3.5 + (this.cercaK || 0) * (this.detrasOn ? 6 : 10) * (1 - (this.fondoK || 0)) + (this.fondoK || 0) * (this.detrasOn ? 0 : 8);   // (por parejas, algo más abierta: cuatro pelotaris en la cancha; y con el pelotari cerca de la cámara porque no cabe más atrás, también: cercaK)
     if (this.dronOn && this.dronFov) fov = this.dronFov;   // (los planos de la grada: teleobjetivo, planoDron)
     if (this.charlaFov) fov = this.charlaFov;
     if (Math.abs(this.cam.fov - fov) > 0.01) { this.cam.fov = fov; this.cam.updateProjectionMatrix(); }

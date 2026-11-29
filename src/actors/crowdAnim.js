@@ -39,8 +39,9 @@ function pierna(dy, dz, L1, L2) {
 }
 
 const SKIN_DECL = `
-attribute vec4 aHueso; attribute vec4 aPeso; attribute vec3 aAnim;
+attribute vec4 aHueso; attribute vec4 aPeso; attribute vec3 aAnim; attribute vec4 aEquipo; attribute float aRopa;
 uniform highp sampler2D uHuesos; uniform float uT; uniform vec3 uQuieto;
+varying float vRopa; varying vec3 vEquipo;
 mat4 huesoM(float k, float f) {
   int x = int(k + 0.5) * 3, y = int(f + 0.5);
   vec4 a = texelFetch(uHuesos, ivec2(x, y), 0), b = texelFetch(uHuesos, ivec2(x + 1, y), 0), c = texelFetch(uHuesos, ivec2(x + 2, y), 0);
@@ -54,7 +55,17 @@ const SKIN_NORMAL = `#include <beginnormal_vertex>
   float cA = aAnim.x, cB = aAnim.y, cT = aAnim.z;
   if (cT < 0.0) { float cu = mod(uT * uQuieto.z + aAnim.x, uQuieto.y); cA = uQuieto.x + floor(cu); cB = uQuieto.x + mod(floor(cu) + 1.0, uQuieto.y); cT = fract(cu); }
   mat4 skM = pielM(cA) * (1.0 - cT) + pielM(cB) * cT;
-  objectNormal = normalize(mat3(skM) * objectNormal);`;
+  objectNormal = normalize(mat3(skM) * objectNormal);
+  vRopa = aEquipo.a * aRopa; vEquipo = aEquipo.rgb;`;
+// (la camiseta colorada o azul de los de un bando: lo que va pegado a los huesos del tronco, con la luz y las arrugas de
+// la tela de su figura; la cara, los brazos y las piernas, como son. El autor, 29 nov 2026: «gente de rojo y de azul
+// defendiendo a sus pelotaris con el color de la camiseta»)
+const EQ_FRAG = `{ float kEq = smoothstep(0.35, 0.75, vRopa);
+  if (kEq > 0.0) { float lEq = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mix(diffuseColor.rgb, vEquipo * (0.45 + 1.6 * lEq), kEq); } }
+  #include <roughnessmap_fragment>`;
+const EQ_LUZ = `{ float kEq = smoothstep(0.35, 0.75, vRopa);
+  if (kEq > 0.0) totalEmissiveRadiance = mix(totalEmissiveRadiance, vEquipo * dot(totalEmissiveRadiance, vec3(0.2126, 0.7152, 0.0722)) * 1.7, kEq); }
+  #include <lights_fragment_begin>`;
 const SKIN_POS = `#include <begin_vertex>
   transformed = (skM * vec4(transformed, 1.0)).xyz;`;
 function conEsqueleto(m, tex, quieto, clave, color = false) {
@@ -63,10 +74,12 @@ function conEsqueleto(m, tex, quieto, clave, color = false) {
     prev?.call(this, sh, r);
     sh.uniforms.uHuesos = { value: tex }; sh.uniforms.uT = uT; sh.uniforms.uQuieto = { value: quieto };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + SKIN_DECL).replace('#include <beginnormal_vertex>', SKIN_NORMAL).replace('#include <begin_vertex>', SKIN_POS);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRopa; varying vec3 vEquipo;').replace('#include <roughnessmap_fragment>', EQ_FRAG);
     // (los de lejos, sin textura: su color, también como luz propia, como en crowd3d)
     if (color) sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * ' + LUZ_PROPIA.toFixed(2) + ';');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', EQ_LUZ);
   };
-  m.customProgramCacheKey = () => clave;
+  m.customProgramCacheKey = () => clave + '|eq';
   // (para que runtime.subePoco y upload encuentren la textura de los huesos y la suban con las demás)
   m.uniforms = { uHuesos: { value: tex } };
   return m;
@@ -367,6 +380,12 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
   const tex = new THREE.DataTexture(data, W, Hf, THREE.RGBAFormat, THREE.FloatType);
   tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
   const quieto = new THREE.Vector3(clips.quieto.f0, clips.quieto.n, FPS_QUIETO);
+  // (los huesos de la camiseta: la espalda, el pecho y los hombros; la cadera no, que es el pantalón)
+  // (en cada vértice, cuánto es camiseta: lo que pesan en él los huesos del tronco; también en la figura de lejos)
+  const torso = new Float32Array(vb.length); vbNombre.forEach((nm, k) => { if (/^(Spine\d?|Chest|UpperChest)$/.test(sinPrefijo(nm))) torso[k] = 1; else if (/^(Left|Right)Shoulder$/.test(sinPrefijo(nm))) torso[k] = 0.85; });
+  for (const gg of [geo, lejos]) { const Hr = gg.attributes.aHueso.array, Wr = gg.attributes.aPeso.array, nr = Hr.length / 4, ro = new Float32Array(nr);
+    for (let i = 0; i < nr; i++) { let t = 0; for (let k = 0; k < 4; k++) t += Wr[i * 4 + k] * (torso[Hr[i * 4 + k]] || 0); ro[i] = Math.min(1, t); }
+    gg.setAttribute('aRopa', new THREE.BufferAttribute(ro, 1)); }
   const mats = mapas.map(map => { const m = new THREE.MeshStandardMaterial(map ? { map, roughness: 0.82, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: LUZ_PROPIA } : { vertexColors: true, roughness: 0.82 }); if (map) sharpMap(m); return conEsqueleto(m, tex, quieto, map ? 'publico-anim-tex' : 'publico-anim-col', !map); });
   // (la de lejos, con la misma textura que la entera si la figura es de una pieza: la cara la pinta la textura y no se
   // queda en una mancha, que es lo que pasaba con el color por vértice; no gasta más memoria, es la misma imagen)
@@ -391,8 +410,9 @@ export function mallaPublico(F, cap, cerca = true) {
   for (const k in g0.attributes) g.setAttribute(k, g0.attributes[k]);
   g.setIndex(g0.index); for (const gr of g0.groups) g.addGroup(gr.start, gr.count, gr.materialIndex);
   const anim = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); anim.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aAnim', anim);
+  const eq = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); eq.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aEquipo', eq);
   const im = new THREE.InstancedMesh(g, cerca ? F.mat : F.matLejos, cap);
-  im.setColorAt(0, new THREE.Color(1, 1, 1)); im.count = 0; im.visible = false; im.frustumCulled = false; im.userData.anim = anim;
+  im.setColorAt(0, new THREE.Color(1, 1, 1)); im.count = 0; im.visible = false; im.frustumCulled = false; im.userData.anim = anim; im.userData.eq = eq;
   return im;
 }
 
@@ -444,6 +464,10 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
   const KC = Math.max(1, kc ?? (Q === 'low' ? 16 : Q === 'mid' ? 40 : 100));
   const figs = new Uint8Array(n), mats = new Float32Array(n * 16), fase = new Float32Array(n), dur = new Float32Array(n), luz = new Float32Array(n);
   const ini = new Float64Array(n).fill(-1), fin = new Float64Array(n).fill(-1), sost = new Float32Array(n), tipo = new Int8Array(n);
+  // (cada uno, de un bando o de ninguno: casi un tercio con la camiseta colorada, otro con la azul y el resto con su ropa
+  // de calle; los de un mismo bando, algo juntos, como se sientan las cuadrillas)
+  const equipo = new Uint8Array(n), EQC = [null, new THREE.Color('#d7263d'), new THREE.Color('#2f62d6')];
+  for (let i = 0; i < n; i++) { const s = spots[i], lado = Math.sin(s[2] * 0.21 + s[0] * 0.13) > 0 ? 1 : 2, r = Math.random(); equipo[i] = r < 0.42 ? lado : r < 0.62 ? 3 - lado : 0; }
   { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s3 = new THREE.Vector3();
     for (let i = 0; i < n; i++) {
       figs[i] = Math.floor(Math.random() * NF); fase[i] = Math.random() * 20; dur[i] = 0.75 + Math.random() * 0.5; luz[i] = 0.9 + 0.1 * Math.abs(Math.sin(i * 12.9898));
@@ -452,7 +476,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
       const s = spots[i], k = 0.92 + Math.random() * 0.16; m4.compose(v.set(s[0], s[1] + (asiento != null ? asiento * (1 - k) : 0), s[2]), q.setFromEuler(e.set(0, s[3] + (Math.random() - 0.5) * 0.3, 0)), s3.setScalar(k * height / 1.5));
       m4.toArray(mats, i * 16);
     } }
-  let F = null, cerca = null, lejos = null, resp = null, hasta = -1, pend = null, pendTodos = false, sucio = true, pick = 0, nNear = 0;
+  let F = null, cerca = null, lejos = null, resp = null, hasta = -1, pend = null, pendTodos = false, pendLado = null, sucio = true, pick = 0, nNear = 0;
   const near = new Int32Array(n);
   group.listo = cocinaPublico(set, asiento != null ? asiento / (height / 1.5) : null).then(G => {
     F = G; const cuenta = new Array(NF).fill(0); for (let i = 0; i < n; i++) cuenta[figs[i]]++;
@@ -480,10 +504,11 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
   // qué hace cada uno al celebrar: 0 el puño, 1 salta con los brazos arriba, 2 aplaude de pie, 3 aplaude sentado
   const TIPOS = [['subeA', 'puno'], ['subeB', 'salta'], ['subeC', 'aplaudePie'], ['entraAp', 'aplaude']], MZ = 0.15, BAJA_V = 0.8;
   const partes = (i) => { const C = F[figs[i]].clips, [e, l] = TIPOS[tipo[i]]; return [C[e], C[l] || C.salta]; };
-  function programa(t, len, todos = false) {
+  function programa(t, len, todos = false, lado = null) {
     // (cuántos se levantan: en un tanto cualquiera, uno de cada cuatro, y los demás aplauden sentados; en un buen tanto o
-    // en la entrega de la txapela, casi toda la grada en pie)
-    const p = todos ? 0.92 : Math.min(0.9, Math.max(0.25, 0.1 + len * 0.1));
+    // en la entrega de la txapela, casi toda la grada en pie. Con camiseta: los del bando del que gana el tanto, casi
+    // todos en pie; los del otro, sentados y pocos aplauden)
+    const p0 = todos ? 0.92 : Math.min(0.9, Math.max(0.25, 0.1 + len * 0.1)), suyo = lado === 'rojo' ? 1 : lado === 'azul' ? 2 : 0;
     for (let i = 0; i < n; i++) {
       const nombre = F[figs[i]].nombre, mayor = /abuel/.test(nombre), peque = /nino/.test(nombre);
       if (ini[i] >= 0 && t < fin[i]) {
@@ -494,9 +519,10 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
       }
       // (el aplauso, lo primero: de los que se levantan, más de la mitad aplauden de pie y el resto salta o levanta el puño;
       // de los que se quedan sentados, casi todos aplauden. El autor: «casi lo más importante son los aplausos»)
+      const deEl = suyo && equipo[i] === suyo, delOtro = suyo && equipo[i] && equipo[i] !== suyo, p = deEl ? 0.94 : delOtro ? 0.04 : p0;
       const r = Math.random(), va = Math.random() < p;
       if (va) tipo[i] = mayor ? (r < 0.85 ? 2 : 0) : peque ? (r < 0.5 ? 1 : r < 0.8 ? 2 : 0) : r < 0.55 ? 2 : r < 0.8 ? 0 : 1;
-      else if (Math.random() < 0.92) tipo[i] = 3; else continue;
+      else if (Math.random() < (delOtro ? 0.3 : 0.92)) tipo[i] = 3; else continue;
       if (!F[figs[i]].clips[TIPOS[tipo[i]][1]]) tipo[i] = 1;   // (un personaje sin clip de celebrar)
       const [E, L] = partes(i), lp = L.n / L.fps, e = (E.n - 1) / FPS;
       ini[i] = t + 0.05 + Math.random() * 0.7; sost[i] = Math.max(1, Math.round(len * dur[i] / lp)) * lp;
@@ -525,7 +551,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
     if (resp) { resp.tick(t, excite, focus, camera); return; }
     uT.value = t;
     if (!F || !camera) return;
-    if (pend != null) { programa(t, pend, pendTodos); pend = null; pendTodos = false; }
+    if (pend != null) { programa(t, pend, pendTodos, pendLado); pend = null; pendTodos = false; pendLado = null; }
     // (quiénes se ven se mira cada doce cuadros; pero en un corte de cámara, el plano de dron de la grada, la repetición
     // o los planos del tanto, se mira en ese mismo cuadro: si no, la grada salía vacía hasta que tocaba)
     if (pick > 1 && (camera.getWorldPosition(camV).distanceToSquared(camU) > 2.25 || camera.getWorldDirection(dirV).dot(dirU) < 0.94)) pick = 0;
@@ -540,14 +566,15 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
       if (im.count >= im.instanceMatrix.count) { im = lejos[f]; if (im.count >= im.instanceMatrix.count) continue; }
       cuadro(i, t);
       const a = im.userData.anim.array, j = im.count * 3; a[j] = out[0]; a[j + 1] = out[1]; a[j + 2] = out[2];
+      const qe = im.userData.eq.array, je = im.count * 4, ce = EQC[equipo[i]]; if (ce) { qe[je] = ce.r; qe[je + 1] = ce.g; qe[je + 2] = ce.b; qe[je + 3] = 1; } else qe[je + 3] = 0;
       tc.setRGB(luz[i], luz[i], luz[i]); im.setColorAt(im.count, tc);
       m4.fromArray(mats, i * 16); im.setMatrixAt(im.count++, m4);
     }
-    for (const capa of [cerca, lejos]) for (const im of capa) { im.visible = im.count > 0; if (im.count) { im.instanceMatrix.needsUpdate = true; im.userData.anim.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; } }
+    for (const capa of [cerca, lejos]) for (const im of capa) { im.visible = im.count > 0; if (im.count) { im.instanceMatrix.needsUpdate = true; im.userData.anim.needsUpdate = true; im.userData.eq.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; } }
   };
-  // (lado no cuenta: la afición va con su ropa de calle, sin camiseta de bando; len: cuánto dura, en segundos)
+  // (lado: la camiseta del que gana el tanto, 'rojo' o 'azul': los de su bando se levantan; len: cuánto dura, en segundos)
   // (todos: casi toda la grada en pie, en un buen tanto)
-  group.cheer = (on, lado = null, len = 1.6, todos = false) => { if (resp) { resp.cheer(on, lado, len); return; } if (on) { pend = Math.max(pend || 0, len); pendTodos ||= todos; } };
+  group.cheer = (on, lado = null, len = 1.6, todos = false) => { if (resp) { resp.cheer(on, lado, len); return; } if (on) { pend = Math.max(pend || 0, len); pendTodos ||= todos; if (lado === 'rojo' || lado === 'azul') pendLado = lado; } };
   group.dispose = () => { resp?.dispose(); for (const capa of [cerca, lejos]) if (capa) for (const im of capa) { im.geometry.dispose(); im.dispose(); } };
   return group;
 }

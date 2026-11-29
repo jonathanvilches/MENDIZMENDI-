@@ -47,17 +47,25 @@ export const DESTACADOS = [
     // larga de asientos oscuros con su piso de arriba; el rebote de cristal con la grada del fondo detrás; el techo negro
     // con las cerchas de acero; «Gobierno de Navarra / Nafarroako Gobernua» con el escudo en la pared izquierda y la
     // pantalla grande arriba, hacia el rebote. Sala propia como los míticos: game/fronton.js realVenue, court.js miticoSala)
-    look: { frontis: '#215744', wall: '#215744', floor: '#4b4741', contra: '#4b4741', parquet: false, line: '#e2c54a', mark: '#e2c54a', numeros: '#e2c54a', rayaFrontis: '#e2c54a', chapa: '#1c1d20', chapaMetal: false, marco: '#1c1d20', seat: '#30343b', seat2: '#30343b', stone: null },
+    // (29 nov 2026, con el cuentagotas sobre la foto de la cancha vacía: el suelo, hormigón pulido marrón grisáceo claro; la
+    // pared, verde agrisado; los números, placas amarillas en punta; los cuadros, rayas cortas junto a la de la contracancha;
+    // la chapa, negra y lisa; la valla de malla perforada; la grada gris oscura; y lo que solo tiene
+    // él, en salas.js: los paneles negros, el pilar de hormigón, los palcos, las lamas, la malla del techo y sus focos)
+    look: { calibrado: true, frontis: '#3f5a50', wall: '#738984', floor: '#584744', contra: '#584744', nubes: 2.2, parquet: false, line: '#e2c54a', mark: '#e2c54a', numeros: '#e2c54a', rayaFrontis: '#e2c54a', chapa: '#17181a', chapaMetal: false, marco: '#17181a', seat: '#77787c', seat2: '#77787c', stone: null,
+      numStyle: 'placa', rayasTxt: false, cuadrosCortos: 1.3, rayaK: 0.7, marcas: 0.35, rozaduras: 3.2,
+      luz: { cielo: '#e9e2d6', suelo: '#6d6255', sol: '#fff1dc', hemi: 1.45, solK: 2.9 } },
     arq: 'pabellon', arqX: { techo: 'oscuro', derecha: 'bloques', claro: '#26282c', alto: '#4b5259', sobre: '#1c1d20', fondo: '#26282c', marcoLado: 'fino', marcoColor: '#e2c54a', acero: '#3d4147' },
     sala: {
-      alto: 20, contra: 4.8, filas: 26, fondo: 0.8, subida: 0.45, salto: { fila: 17, alto: 1.8, color: '#30343b', barandilla: '#9aa0a6' },
-      marcador: 'led', ledColor: '#ffb31f', marcadorAncho: 1.6, marcadorY: 6.2,
+      maqueta: 'navarra-arena',
+      alto: 20, contra: 4.8, filas: 26, fondo: 0.8, subida: 0.45, salto: { fila: 17, alto: 1.8, color: '#3a3d42', barandilla: '#9aa0a6' },
+      gradaFrente: 'malla', gradaFrenteColor: '#b79d7f', gradaColor: '#55585d', gradaCanto: '#8d9095',
+      marcador: 'led', ledColor: '#ffb31f', marcadorAncho: 1.6, marcadorY: 4.4,
       suelo: { brillo: true },
-      banda: { desde: 10, alto: 3.6, color: '#1c1d20', arriba: '#4b5259', rayas: [{ y: 0, h: 0.12, c: '#e2c54a' }] },
+      banda: { desde: 10, alto: 3.6, color: '#1c1d20', arriba: '#585e64', lamas: 0.32, rayas: [{ y: 0, h: 0.12, c: '#e2c54a' }] },
       rebote: { alto: 8.5, cristal: true },
-      gradaFondo: { desde: 0.6, filas: 16, fondo: 0.85, subida: 0.6, color: '#30343b', frente: '#26282c', pared: '#26282c', sinRed: true },
+      gradaFondo: { desde: 0.6, filas: 16, fondo: 0.85, subida: 0.6, color: '#3a3d42', frente: '#26282c', pared: '#26282c', sinRed: true },
       rotulos: [
-        { en: 'izq', z: 22, y: 6.2, color: '#eef0ec', escudo: { alto: 2.1, color: '#eef0ec', trazo: '#c9cdc8' }, lineas: [{ t: 'Gobierno de Navarra', alto: 0.78, peso: '700' }, { t: 'Nafarroako Gobernua', alto: 0.78, peso: '700' }] },
+        { en: 'izq', tipo: 'gobierno', z: 20.5, y: 5.1, ancho: 9, alto: 2.1, color: '#e6e8e4' },
         { en: 'izq', tipo: 'pantalla', z: 30, y: 15.6, ancho: 6, alto: 3.4 },
       ],
     } },
@@ -78,7 +86,9 @@ export const DESTACADOS = [
     texto: 'Es de 1962 y está junto al baluarte de Labrit, muy cerca de «La Bombonera».' },
   { id: 'atxa', grupo: 'historia', nombre: 'Juanjo Atxa Mindegia Pilotalekua', lugar: 'Elizondo, Baztan', comarca: 'bidasoa', town: 'elizondo', tipo: 'izquierda',
     texto: 'Hasta julio de 2025 se llamaba Frontón Baztan. Ese verano tomó el nombre de Juanjo Atxa Mindegia, de Almandoz, que fundó la escuela de pelota de Baztan en 1977.' },
-  { id: 'elizondo-trinquete', grupo: 'historia', nombre: 'Trinquete de Elizondo', lugar: 'Elizondo, Baztan', comarca: 'bidasoa', town: 'elizondo', tipo: 'trinquete', cubierto: true,
+  // (como en su foto: «ANTXITONEA» en arco, con letra egipcia, encima del escudo ajedrezado de Baztan, y «ELIZONDO» debajo)
+  { id: 'elizondo-trinquete', grupo: 'historia', nombre: 'Trinquete de Elizondo', lugar: 'Elizondo, Baztan', comarca: 'bidasoa', town: 'elizondo', tipo: 'trinquete', cubierto: true, pared: 'ANTXITONEA', paredSub: 'ELIZONDO',
+    look: { juntas: false, wall: '#5f9566', frontis: '#4f7f58', floor: '#a8a195', contra: '#a8a195', letrero: { arriba: true, arco: true, fuente: 'egipcia', pie: '2004 - 2006', escala: 0.6, z: 0.36 } },
     texto: 'En Baztan y en Malerreka se sigue jugando en trinquete, y en estos valles todavía hay campeonatos de pasaka por parejas. El de Elizondo es uno de los seis trinquetes de Navarra.',
     foto: 'elizondo-trinquete', cred: C('JMSE', 'CC BY-SA 3.0', 'Elizondo trinquete.jpg') },
   { id: 'sanguesa', grupo: 'historia', nombre: 'El juego de pelota de Sangüesa', lugar: 'Zangoza / Sangüesa', comarca: 'sanguesa', town: 'sanguesa', tipo: 'trinquete', anio: 'Siglo XVI',
@@ -104,7 +114,7 @@ export const DESTACADOS = [
     texto: 'El frontón cubierto de Igantzi, una de las Cinco Villas de la Montaña, en el valle del Bidasoa.',
     foto: 'igantzi', cred: C('Luistxo', 'CC BY-SA 4.0', 'Igantzi Pilotalekua.jpg') },
   // (cubierto, como en su foto: a dos aguas, con las cerchas rojas; antes salía como plaza libre al aire libre)
-  { id: 'urroz', grupo: 'montana', nombre: 'Frontón de Urroz', lugar: 'Urroz de Santesteban, Malerreka', comarca: 'bidasoa', tipo: 'izquierda', cubierto: true,
+  { id: 'urroz', grupo: 'montana', nombre: 'Frontón de Urroz', lugar: 'Urroz de Santesteban, Malerreka', comarca: 'bidasoa', tipo: 'izquierda', cubierto: true, pared: false,
     texto: 'El frontón cubierto de Urroz, en Malerreka, uno de los valles donde la pelota sigue muy viva.',
     foto: 'urroz', cred: C('Basotxerri', 'CC BY-SA 4.0', 'Urroz de Santesteban - Frontón 01.jpg') },
   { id: 'leitza', grupo: 'montana', nombre: 'Leitzako pilotalekua', lugar: 'Leitza', comarca: 'larraun-leitzaldea', town: 'leitza', tipo: 'izquierda',
@@ -117,7 +127,7 @@ export const DESTACADOS = [
   { id: 'lekunberri', grupo: 'montana', nombre: 'Trinquete de Lekunberri', lugar: 'Lekunberri, Larraun', comarca: 'larraun-leitzaldea', town: 'lekunberri', tipo: 'trinquete', cubierto: true,
     texto: 'Lekunberri tiene frontón y también trinquete, uno de los seis que hay en Navarra. En la fachada del trinquete hay pelotaris pintados.',
     foto: 'lekunberri', cred: C('csBulegotik (Tagzania)', 'CC BY-SA 4.0', 'Lekunberriko pilotalekua - Lekunberri - Tagzania - 1770570434815.jpg') },
-  { id: 'isaba', grupo: 'montana', nombre: 'Frontón Erminea', lugar: 'Isaba / Izaba, Roncal', comarca: 'pirineo', town: 'isaba-izaba', tipo: 'izquierda', cubierto: true, pared: 'FRONTÓN ERMINEA',
+  { id: 'isaba', grupo: 'montana', nombre: 'Frontón Erminea', lugar: 'Isaba / Izaba, Roncal', comarca: 'pirineo', town: 'isaba-izaba', tipo: 'izquierda', cubierto: true, pared: 'FRONTON ERMINEA',
     texto: 'El frontón cubierto de Isaba, en lo alto del valle de Roncal, donde en invierno nieva mucho: con techo se juega todo el año.',
     foto: 'isaba', cred: C('Sabayao', 'CC BY-SA 3.0', 'Frontón de Isaba.jpg') },
   { id: 'roncal', grupo: 'montana', nombre: 'Frontón de Roncal', lugar: 'Erronkari / Roncal', comarca: 'pirineo', town: 'erronkari-roncal', tipo: 'plaza',
@@ -130,7 +140,7 @@ export const DESTACADOS = [
   { id: 'lakuntza', grupo: 'montana', nombre: 'Frontón de Lakuntza', lugar: 'Lakuntza, Sakana', comarca: 'sakana', tipo: 'izquierda',
     texto: 'En una pared del frontón de Lakuntza hay un pelotari pintado, a punto de golpear la pelota. Lakuntza está en el corredor de Sakana, entre las sierras de Aralar y Urbasa.',
     foto: 'lakuntza', cred: C('Zarateman', 'CC0', 'Lakuntza - Frontón 4.jpg') },
-  { id: 'iraneta', grupo: 'montana', nombre: 'Frontón de Irañeta', lugar: 'Irañeta, Sakana', comarca: 'sakana', tipo: 'izquierda', cubierto: true,
+  { id: 'iraneta', grupo: 'montana', nombre: 'Frontón de Irañeta', lugar: 'Irañeta, Sakana', comarca: 'sakana', tipo: 'izquierda', cubierto: true, pared: false,
     texto: 'El frontón cubierto de Irañeta, uno de los pueblos pequeños de Sakana, con las paredes verdes y la cubierta de madera.',
     foto: 'iraneta', cred: C('Basotxerri', 'CC BY-SA 4.0', 'Irañeta - Frontón 01.jpg') },
   { id: 'ziordia', grupo: 'montana', nombre: 'Frontón de Ziordia', lugar: 'Ziordia, Sakana', comarca: 'sakana', tipo: 'izquierda', cubierto: true, pared: 'ZIORDIKO UDALA',
@@ -150,7 +160,7 @@ export const DESTACADOS = [
   { id: 'izco', grupo: 'media', nombre: 'Frontón de Izco', lugar: 'Izco, Ibargoiti', comarca: 'prepirineo', tipo: 'plaza',
     texto: 'El frontón de Izco, en el valle de Ibargoiti, junto a la sierra de Izco.',
     foto: 'izco', cred: C('Jialxv', 'CC BY-SA 4.0', 'Izco (Ibargoiti)-Frontón.jpg') },
-  { id: 'petilla', grupo: 'media', nombre: 'Frontón de Petilla de Aragón', lugar: 'Petilla de Aragón', comarca: 'sanguesa', tipo: 'izquierda', pared: 'Ayuntamiento de Petilla de Aragón', paredSub: '2020',
+  { id: 'petilla', grupo: 'media', nombre: 'Frontón de Petilla de Aragón', lugar: 'Petilla de Aragón', comarca: 'sanguesa', tipo: 'izquierda', pared: 'Ayuntamiento de', paredSub: 'Petilla de Aragón',
     texto: 'Petilla de Aragón es un pedazo de Navarra rodeado de Aragón por todas partes, y también tiene su frontón.',
     foto: 'petilla', cred: C('Jialxv', 'CC BY-SA 4.0', 'Frontón de Petilla de Aragón.jpg') },
   { id: 'lana', grupo: 'media', nombre: 'Frontón de Galbarra', lugar: 'Galbarra, valle de Lana', comarca: 'tierra-estella', tipo: 'izquierda',

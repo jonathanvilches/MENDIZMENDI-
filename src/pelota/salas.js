@@ -1,0 +1,234 @@
+// Las maquetas de los frontones de verdad que llevan algo más de lo que dan sus datos (court.js miticoSala, sala.maqueta):
+// las estructuras que se ven en sus fotos y que no tiene ningún otro. Cada una, con todo lo que enseñan las fotos del
+// autor, pieza a pieza. 29 nov 2026, el autor: «tenemos que hacer maquetas exactas, perfectas, atractivas de cada uno de
+// los frontones… en el Navarra Arena yo veo muchísimas diferencias. El suelo no es igual, las gradas no es igual. Hay
+// muchas estructuras que faltan de replicar».
+
+const rnd = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+
+/** El Navarra Arena (Iruña, 2018), como en las tres fotos del autor (dos del Diario de Navarra en partido y una de la cancha
+ *  vacía): alrededor del frontis, la pared de paneles negros cuadrados; a su derecha, el pilar de hormigón claro con el
+ *  marcador y, pasada la contracancha, los palcos acristalados en dos pisos; encima de la pared izquierda, la banda negra y
+ *  las lamas grises; el techo negro con la gran malla de tubos de acero, las pasarelas y los focos redondos; y el letrero
+ *  del Gobierno de Navarra con su escudo de cadenas y el de la Agenda 2030. */
+export function maquetaNavarraArena(court, T, M, X) {
+  const { W, H, XL, xr, za, zb, EXT, canvasTex, boxesGeo, ponRelieve } = X, g = court.group, C = X.C;
+  const mk = (list, mat, nm, sombra = false) => { if (!list.length) return null; const m = new T.Mesh(boxesGeo(T, list), mat); m.receiveShadow = true; m.castShadow = sombra; m.name = nm; g.add(m); return m; };
+
+  // --- los paneles negros de alrededor del frontis: cuadrados de 1,5 m, cada uno de su tono, con su junta
+  const panelTex = (n) => canvasTex(T, 256, 256, (c, w, h) => {
+    const r = rnd(n * 97 + 5), q = w / 2;
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const k = 26 + r() * 9; c.fillStyle = `rgb(${k},${k + 1},${k + 4})`; c.fillRect(i * q, j * q, q, q); }
+    c.fillStyle = 'rgba(0,0,0,.65)'; for (let k = 0; k <= 2; k++) { c.fillRect(k * q - 1.5, 0, 3, h); c.fillRect(0, k * q - 1.5, w, 3); }
+    c.fillStyle = 'rgba(255,255,255,.05)'; for (let k = 0; k < 2; k++) { c.fillRect(k * q + 2, 0, 1.5, h); c.fillRect(0, k * q + 2, w, 1.5); }
+  }, [1, 1]);
+  const negro = (w, h, n) => { const t = panelTex(n); t.repeat.set(w / 3, h / 3); return M({ map: t, roughness: 0.55, metalness: 0.15 }); };
+  g.traverse(o => { if (o.name === 'sobre-frontis') o.material = negro(xr - XL, H - C.FRONT_H, 1); if (o.name === 'pared-contracancha') o.material = negro(xr - W / 2, C.FRONT_H, 2); });
+
+  // --- el pilar de hormigón claro a la derecha del frontis (de encofrado, con sus juntas y los agujeros de los latiguillos)
+  const xP0 = W / 2 + 1.55, xP1 = xP0 + 2.3, hP = 13.2;
+  const horm = canvasTex(T, 256, 1024, (c, w, h) => {
+    c.fillStyle = '#e2ded6'; c.fillRect(0, 0, w, h); const r = rnd(41);
+    for (let i = 0; i < 2600; i++) { const v = r() < 0.5 ? 0 : 255; c.fillStyle = `rgba(${v},${v},${v},${0.03 + r() * 0.04})`; c.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 2); }
+    const ph = h / (hP / 1.2); for (let y = 0; y < h; y += ph) { c.fillStyle = 'rgba(70,66,60,.25)'; c.fillRect(0, y, w, 1.5); for (const fx of [0.25, 0.75]) { c.fillStyle = 'rgba(50,48,44,.45)'; c.beginPath(); c.arc(w * fx, y + ph / 2, 2.4, 0, 7); c.fill(); } }
+    c.fillStyle = 'rgba(70,66,60,.22)'; c.fillRect(w / 2 - 1, 0, 2, h);
+    const gr = c.createLinearGradient(0, h, 0, h * 0.86); gr.addColorStop(0, 'rgba(60,54,46,.18)'); gr.addColorStop(1, 'rgba(60,54,46,0)'); c.fillStyle = gr; c.fillRect(0, h * 0.86, w, h * 0.14);
+  });
+  const pilarM = ponRelieve(T, M({ map: horm, roughness: 0.9 }), 'hormigon', xP1 - xP0, hP, 0.7);
+  const pilar = new T.Mesh(new T.BoxGeometry(xP1 - xP0, hP, 0.7), pilarM); pilar.position.set((xP0 + xP1) / 2, hP / 2, za + 0.35); pilar.receiveShadow = true; pilar.castShadow = true; pilar.name = 'pilar'; g.add(pilar);
+
+  // --- los palcos acristalados, en dos pisos, pasada la contracancha y encima del principio de la grada: el cristal oscuro con
+  // las cortinas detrás, sus montantes, el canto de hormigón de cada forjado y, entre uno y otro, la pared negra
+  const xV0 = xP1, xV1 = xr, zV = za + 0.32, wV = xV1 - xV0;
+  const vidrio = canvasTex(T, 1024, 128, (c, w, h) => {
+    const g2 = c.createLinearGradient(0, 0, 0, h); g2.addColorStop(0, '#2c3238'); g2.addColorStop(0.55, '#181c20'); g2.addColorStop(1, '#22272c'); c.fillStyle = g2; c.fillRect(0, 0, w, h);
+    const r = rnd(7); for (let x = 0; x < w; x += 6) { c.fillStyle = `rgba(${r() < 0.5 ? '90,96,104' : '10,12,14'},${0.12 + r() * 0.1})`; c.fillRect(x, h * 0.08, 3, h * 0.84); }   // (los pliegues de la cortina)
+    for (let i = 0; i < 14; i++) { const x = r() * w; c.fillStyle = 'rgba(255,236,200,.10)'; c.fillRect(x, h * 0.2, 8 + r() * 30, h * 0.6); }   // (alguna luz de dentro)
+    const n = Math.round(wV / 1.5); for (let i = 0; i <= n; i++) { c.fillStyle = '#4c5258'; c.fillRect(i * w / n - 2, 0, 4, h); }
+    c.fillStyle = 'rgba(255,255,255,.06)'; c.fillRect(0, h * 0.1, w, 2);
+  });
+  const vidM = M({ map: vidrio, roughness: 0.12, metalness: 0.35, emissive: '#ffffff', emissiveMap: vidrio, emissiveIntensity: 0.06 });
+  const losa = M({ color: '#bdbab3', roughness: 0.85 });
+  for (const [y0, y1] of [[6.6, 9.3], [10.9, 13.3]]) {
+    const v = new T.Mesh(new T.PlaneGeometry(wV, y1 - y0), vidM); v.position.set((xV0 + xV1) / 2, (y0 + y1) / 2, zV + 0.02); v.name = 'palcos'; g.add(v);
+    mk([{ w: wV, h: 0.38, d: 0.5, x: (xV0 + xV1) / 2, y: y0 - 0.19, z: zV + 0.2 }, { w: wV, h: 0.3, d: 0.4, x: (xV0 + xV1) / 2, y: y1 + 0.15, z: zV + 0.15 }], losa, 'palcos-forjado', true);
+    mk([{ w: wV, h: 0.05, d: 0.05, x: (xV0 + xV1) / 2, y: y0 + 1.05, z: zV + 0.2 }], M({ color: '#9aa0a6', roughness: 0.4, metalness: 0.5 }), 'palcos-barandilla');
+  }
+
+  // --- encima de la pared izquierda, la pasarela acristalada del fondo (donde la pantalla): paneles de vidrio y montantes
+  { const z0 = EXT - 9, z1 = EXT + 0.4, y0 = 14.2, y1 = 17.6;
+    const t = canvasTex(T, 512, 128, (c, w, h) => { c.fillStyle = '#5d646b'; c.fillRect(0, 0, w, h); const n = 6; for (let i = 0; i < n; i++) { const g2 = c.createLinearGradient(0, 0, 0, h); g2.addColorStop(0, '#aab3bb'); g2.addColorStop(1, '#6c757d'); c.fillStyle = g2; c.fillRect(i * w / n + 5, 8, w / n - 10, h - 16); } });
+    const m = new T.Mesh(new T.PlaneGeometry(z1 - z0, y1 - y0), M({ map: t, roughness: 0.2, metalness: 0.3 })); m.rotation.y = Math.PI / 2; m.position.set(XL + 0.02, (y0 + y1) / 2, (z0 + z1) / 2); m.name = 'pasarela-izq'; g.add(m); }
+
+  // --- el techo: la malla espacial de tubos de acero (cordón de arriba y de abajo en cuadrícula de 3 m y las diagonales),
+  // las dos pasarelas de los técnicos a lo largo, con su barandilla, los racimos de altavoces y los focos redondos
+  // (la malla, a 14-16 m, como en la foto: por debajo del techo negro del pabellón, que sigue más arriba)
+  const yA = 16.4, yB = 14.2, x0 = XL - 0.6, x1 = xr, z0 = za, z1 = zb, P = 3, tubos = [], t = 0.11;
+  const nx = Math.ceil((x1 - x0) / P), nz = Math.ceil((z1 - z0) / P);
+  for (let i = 0; i <= nx; i++) { const x = Math.min(x1, x0 + i * P); for (const y of [yA, yB]) tubos.push({ w: t, h: t, d: z1 - z0, x, y, z: (z0 + z1) / 2 }); }
+  for (let j = 0; j <= nz; j++) { const z = Math.min(z1, z0 + j * P); for (const y of [yA, yB]) tubos.push({ w: x1 - x0, h: t, d: t, x: (x0 + x1) / 2, y, z }); }
+  const dg = Math.hypot(P / 2, yA - yB, P / 2);
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const cx = x0 + (i + 0.5) * P, cz = z0 + (j + 0.5) * P;
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const dx = sx * P / 2, dz = sz * P / 2;
+      // (la diagonal, del nudo de abajo, en el centro del módulo, al de arriba de cada esquina)
+      const len = dg, yaw = Math.atan2(-dz, dx), pitch = Math.asin((yA - yB) / len);
+      tubos.push({ w: len, h: t * 0.8, d: t * 0.8, x: cx + dx / 2, y: (yA + yB) / 2, z: cz + dz / 2, ry: yaw, rz: pitch, orden: 'YZX' }); } }
+  mk(tubos, M({ color: '#a3a9ae', roughness: 0.4, metalness: 0.55, emissive: '#3a3c40', emissiveIntensity: 0.35 }), 'malla-techo');
+  // (el techo, negro, por encima de la malla)
+  mk([{ w: x1 - x0 + 1, h: 0.2, d: z1 - z0 + 1, x: (x0 + x1) / 2, y: H + 0.1, z: (z0 + z1) / 2 }], M({ color: '#141518', roughness: 0.9 }), 'techo-negro');
+  // (debajo de la malla, sobre la cancha, las lamas largas colgadas a lo largo, de delante atrás, que en la foto convergen
+  // hacia el frontis; y las grandes cerchas de lado a lado cada 9 m, con sus cordones y sus montantes)
+  const lamas = []; for (let x = x0 + 0.8; x < W / 2 + 6; x += 1.6) lamas.push({ w: 0.08, h: 0.55, d: z1 - z0 - 2, x, y: yB - 1.3 - (Math.round(x * 3) % 3) * 0.25, z: (z0 + z1) / 2 });
+  mk(lamas, M({ color: '#5a5f65', roughness: 0.6, metalness: 0.3, emissive: '#1c1e21', emissiveIntensity: 0.4 }), 'lamas-techo');
+  const cer = []; for (let z = z0 + 4.5; z < z1 - 1; z += 9) { const yT = yB - 0.1, yD = yB - 1.6;
+    cer.push({ w: x1 - x0, h: 0.16, d: 0.16, x: (x0 + x1) / 2, y: yT, z: z - 0.45 }, { w: x1 - x0, h: 0.16, d: 0.16, x: (x0 + x1) / 2, y: yT, z: z + 0.45 }, { w: x1 - x0, h: 0.18, d: 0.18, x: (x0 + x1) / 2, y: yD, z });
+    for (let x = x0 + 1; x < x1; x += 1.5) { const k = Math.round((x - x0) / 1.5) % 2 ? 1 : -1; cer.push({ w: 0.07, h: yT - yD, d: 0.07, x, y: (yT + yD) / 2, z: z + k * 0.22, rx: k * 0.28 }); } }
+  mk(cer, M({ color: '#9aa0a6', roughness: 0.4, metalness: 0.55, emissive: '#2c2e32', emissiveIntensity: 0.35 }), 'cerchas-techo');
+  // (las pasarelas: rejilla y barandilla)
+  const pas = [];
+  for (const x of [-1.5, W / 2 + 2.5]) { pas.push({ w: 0.9, h: 0.06, d: z1 - z0 - 1, x, y: yB - 0.5, z: (z0 + z1) / 2 }); for (const s of [-0.45, 0.45]) { pas.push({ w: 0.04, h: 0.04, d: z1 - z0 - 1, x: x + s, y: yB + 0.55, z: (z0 + z1) / 2 }); for (let z = z0 + 1; z < z1 - 1; z += 2) pas.push({ w: 0.035, h: 1.05, d: 0.035, x: x + s, y: yB, z }); }
+    for (let z = z0 + 1.5; z < z1 - 1; z += 6) pas.push({ w: 0.03, h: 0.55, d: 0.03, x, y: yB - 0.2, z }); }
+  mk(pas, M({ color: '#2a2d31', roughness: 0.6, metalness: 0.4 }), 'pasarelas');
+  // (los altavoces, en racimos colgados sobre la cancha)
+  const alt = []; for (const [x, z] of [[0, 8], [0, 26], [W / 2 + 6, 17]]) for (let k = 0; k < 4; k++) alt.push({ w: 0.7, h: 0.42, d: 0.55, x, y: yB - 1.0 - k * 0.44, z, rx: -0.08 * k });
+  mk(alt, M({ color: '#151619', roughness: 0.7 }), 'altavoces');
+  // (los focos: campanas redondas de leds, sobre la cancha y sobre la grada, con su luz y su halo)
+  const focos = [];
+  for (let x = -3.5; x <= W / 2 + 3; x += 3.5) for (let z = 2; z < EXT; z += 4) focos.push([x, z]);
+  for (let x = W / 2 + 7; x < xr - 1; x += 5) for (let z = 3; z < EXT; z += 6) focos.push([x, z]);
+  const campG = new T.CylinderGeometry(0.28, 0.34, 0.32, 14), luzG = new T.CircleGeometry(0.26, 16).rotateX(Math.PI / 2);
+  const camp = new T.InstancedMesh(campG, M({ color: '#202226', roughness: 0.5, metalness: 0.5 }), focos.length), luz = new T.InstancedMesh(luzG, new T.MeshBasicMaterial({ color: '#fff6e6', toneMapped: false }), focos.length);
+  const m4 = new T.Matrix4(); focos.forEach(([x, z], i) => { camp.setMatrixAt(i, m4.makeTranslation(x, yB - 0.25, z)); luz.setMatrixAt(i, m4.makeTranslation(x, yB - 0.42, z)); });
+  camp.name = 'focos'; luz.name = 'focos-luz'; g.add(camp); g.add(luz);
+  // (el halo de cada foco, visto desde la cancha: un brillo suave que se suma)
+  const hc = document.createElement('canvas'); hc.width = hc.height = 64; const hx = hc.getContext('2d'); const gr = hx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,246,228,.9)'); gr.addColorStop(0.25, 'rgba(255,240,215,.35)'); gr.addColorStop(1, 'rgba(255,240,215,0)'); hx.fillStyle = gr; hx.fillRect(0, 0, 64, 64);
+  const halo = new T.SpriteMaterial({ map: new T.CanvasTexture(hc), transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.8 });
+  for (const [x, z] of focos) { const s = new T.Sprite(halo); s.position.set(x, yB - 0.5, z); s.scale.set(1.6, 1.6, 1); s.name = 'halo'; g.add(s); }
+  court.focosSala = focos.map(([x, z]) => [x, yB - 0.45, z]);   // (para los brillos del suelo)
+}
+
+/** El escudo del Gobierno de Navarra en línea, como el del letrero del Navarra Arena: la corona y, debajo, el escudo con las
+ *  cadenas en orla, en cruz y en aspa (los eslabones, en línea, sin relleno) y la esmeralda en el centro. En (cx, top), de
+ *  alto e. Dibujado a partir del blasón, con trazo del color dado. */
+export function escudoCadenas(c, cx, top, e, color = '#eef0ec') {
+  const w = e * 0.62, hS = e * 0.66, y0 = top + e * 0.3, lw = e * 0.028;
+  c.save(); c.strokeStyle = color; c.lineWidth = lw; c.lineJoin = 'round'; c.lineCap = 'round';
+  // (la corona: el aro, las puntas y la cruz de arriba)
+  c.beginPath(); c.moveTo(cx - w * 0.42, y0 - e * 0.04); c.lineTo(cx + w * 0.42, y0 - e * 0.04); c.stroke();
+  c.beginPath(); c.moveTo(cx - w * 0.42, y0 - e * 0.04); c.lineTo(cx - w * 0.48, y0 - e * 0.2); c.lineTo(cx - w * 0.22, y0 - e * 0.12); c.lineTo(cx, y0 - e * 0.24); c.lineTo(cx + w * 0.22, y0 - e * 0.12); c.lineTo(cx + w * 0.48, y0 - e * 0.2); c.lineTo(cx + w * 0.42, y0 - e * 0.04); c.stroke();
+  c.beginPath(); c.moveTo(cx, y0 - e * 0.24); c.lineTo(cx, y0 - e * 0.31); c.moveTo(cx - e * 0.03, y0 - e * 0.28); c.lineTo(cx + e * 0.03, y0 - e * 0.28); c.stroke();
+  // (el escudo)
+  const S = new Path2D(); S.moveTo(cx - w / 2, y0); S.lineTo(cx + w / 2, y0); S.lineTo(cx + w / 2, y0 + hS * 0.55); S.quadraticCurveTo(cx + w / 2, y0 + hS * 0.92, cx, y0 + hS); S.quadraticCurveTo(cx - w / 2, y0 + hS * 0.92, cx - w / 2, y0 + hS * 0.55); S.closePath();
+  c.stroke(S);
+  // (las cadenas: eslabones ovalados a lo largo de cada línea)
+  const eslabones = (xa, ya, xb, yb) => { const L = Math.hypot(xb - xa, yb - ya), n = Math.max(2, Math.round(L / (e * 0.07))), a = Math.atan2(yb - ya, xb - xa);
+    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; c.save(); c.translate(xa + (xb - xa) * t, ya + (yb - ya) * t); c.rotate(a + (i % 2 ? Math.PI / 2 : 0) * 0); c.beginPath(); c.ellipse(0, 0, e * 0.032, i % 2 ? e * 0.012 : e * 0.02, 0, 0, Math.PI * 2); c.stroke(); c.restore(); } };
+  c.lineWidth = lw * 0.7; const m = w * 0.1, ym = y0 + hS * 0.48;
+  eslabones(cx - w / 2 + m, y0 + m, cx + w / 2 - m, y0 + m); eslabones(cx - w / 2 + m, y0 + m, cx - w / 2 + m, y0 + hS * 0.6); eslabones(cx + w / 2 - m, y0 + m, cx + w / 2 - m, y0 + hS * 0.6);
+  eslabones(cx - w / 2 + m, y0 + hS * 0.6, cx, y0 + hS - m); eslabones(cx + w / 2 - m, y0 + hS * 0.6, cx, y0 + hS - m);
+  eslabones(cx, y0 + m, cx, y0 + hS - m); eslabones(cx - w / 2 + m, ym, cx + w / 2 - m, ym);
+  eslabones(cx - w / 2 + m * 1.4, y0 + m * 1.4, cx + w / 2 - m * 1.6, y0 + hS - m * 2.2); eslabones(cx + w / 2 - m * 1.4, y0 + m * 1.4, cx - w / 2 + m * 1.6, y0 + hS - m * 2.2);
+  c.lineWidth = lw; c.beginPath(); c.arc(cx, ym, e * 0.035, 0, Math.PI * 2); c.stroke();   // (la esmeralda)
+  c.restore();
+}
+/** El signo de la Agenda 2030, en línea: el aro de diecisiete gajos y, debajo, «AGENDA 2030». */
+export function agenda2030(c, cx, cy, r, color = '#eef0ec') {
+  c.save(); c.strokeStyle = color; c.fillStyle = color; c.lineWidth = r * 0.28;
+  for (let i = 0; i < 17; i++) { const a0 = -Math.PI / 2 + i * Math.PI * 2 / 17 + 0.04, a1 = a0 + Math.PI * 2 / 17 - 0.08; c.beginPath(); c.arc(cx, cy, r, a0, a1); c.stroke(); }
+  c.font = `700 ${r * 0.42}px "PL Rotulo", "Arial Narrow", Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'top';
+  c.fillText('AGENDA', cx, cy + r * 1.35); c.font = `700 ${r * 0.62}px "PL Rotulo", "Arial Narrow", Arial, sans-serif`; c.fillText('2030', cx, cy + r * 1.85);
+  c.restore();
+}
+
+/** Los reflejos de un cubierto: el entorno que ven las superficies que brillan (el suelo pulido, el plástico de las
+ *  butacas, el cristal y el acero), un panorama con el techo y sus focos, las paredes y el suelo, pasado por el PMREM de la
+ *  tarjeta. Así el suelo del Navarra Arena refleja los focos según desde dónde se mire, como en la foto. techo, pared,
+ *  grada y suelo: sus colores; focos: cuántas filas; luz: su color. Devuelve la textura o null (sin tarjeta). */
+export function entornoSala(T, { techo = '#1a1b1e', pared = '#3d6655', grada = '#3a3d42', suelo = '#8c7a68', luz = '#fff6e6', focos = 5, techoClaro = false } = {}) {
+  const R = window.__renderer; if (!R?.isWebGLRenderer) return null;
+  const c = document.createElement('canvas'), w = 1024, h = 512; c.width = w; c.height = h; const g = c.getContext('2d');
+  // (las paredes y la grada, como se ven con los focos encendidos: más claras que su color, y el suelo, con su luz; si no,
+  // el suelo pulido, visto de lado, reflejaba un entorno casi negro y se quedaba negro)
+  const luzK = (hex, k) => '#' + [1, 3, 5].map(i => Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k)).toString(16).padStart(2, '0')).join('');
+  pared = luzK(pared, 1.25); grada = luzK(grada, 1.2); suelo = luzK(suelo, 1.0);
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, techo); gr.addColorStop(0.3, techo); gr.addColorStop(0.42, pared); gr.addColorStop(0.5, grada); gr.addColorStop(0.53, suelo); gr.addColorStop(1, suelo);
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  // (a un lado, la pared izquierda; al otro, la grada: el horizonte no es de un color)
+  g.fillStyle = pared; g.fillRect(w * 0.55, h * 0.3, w * 0.4, h * 0.2); g.fillStyle = grada; g.fillRect(w * 0.05, h * 0.3, w * 0.4, h * 0.2);
+  // (los focos: puntos de luz en filas, más juntos cuanto más bajos, que es como se ven desde la cancha)
+  g.fillStyle = luz;
+  for (let f = 0; f < focos; f++) { const el = 0.2 + f * 0.13, y = h * (0.5 - el / 2) * 0.98, n = Math.round(20 + f * 6);
+    for (let i = 0; i < n; i++) { const x = (i + (f % 2) * 0.5) / n * w, r = 2.2 + (1 - el) * 3.2; g.beginPath(); g.ellipse(x, y, r * (techoClaro ? 3 : 1), r, 0, 0, Math.PI * 2); g.fill(); } }
+  const t = new T.CanvasTexture(c); t.mapping = T.EquirectangularReflectionMapping; if ('colorSpace' in t) t.colorSpace = T.SRGBColorSpace;
+  try { const pm = new T.PMREMGenerator(R); const rt = pm.fromEquirectangular(t); pm.dispose(); t.dispose(); return rt.texture; } catch (e) { console.warn('reflejos', e); return null; }
+}
+
+/** El sol que entra en un cubierto, como en su foto (look.sol): manchas de luz que se suman encima de la pared izquierda,
+ *  del frontis y del suelo. tipo 'haces', las franjas en diagonal de los ventanales altos (el Erminea de Isaba; angulo, en
+ *  grados desde la vertical, ancho y hueco en metros); 'rayas', las rayas largas y finas de las rendijas (Irañeta; alturas
+ *  en metros); 'arboles', la luz moteada por las hojas de los árboles de fuera (Irañeta; zona [u0, u1, v0, v1] en metros);
+ *  'ventanas', los rectángulos de los ventanales en el suelo. color y k: el color del sol y cuánto suma. */
+export function solSala(court, T, cfg, { W, L, EXT, fw, fl, C, canvasTex }) {
+  const g = court.group, col = cfg.color || '#fff4dc', K = cfg.k ?? 0.45;
+  const pinta = (o, mW, mH) => canvasTex(T, Math.min(2048, Math.round(mW * 40)), Math.min(1024, Math.round(mH * 40)), (c, w, h) => {
+    const px = w / mW, py = h / mH, r = rnd(o.semilla || 17); c.fillStyle = '#000'; c.fillRect(0, 0, w, h);
+    c.filter = `blur(${Math.max(2, (o.suave ?? 0.12) * px)}px)`;
+    if (o.tipo === 'haces') { const a = (o.angulo ?? 35) * Math.PI / 180, an = o.ancho ?? 0.8, hu = o.hueco ?? 2.6, dx = Math.tan(a) * mH;
+      for (let x = (o.desde ?? 0) - dx - an; x < mW + dx; x += an + hu * (0.8 + r() * 0.4)) { const a0 = 0.55 + r() * 0.45; c.fillStyle = `rgba(255,255,255,${a0})`; const w0 = an * (0.7 + r() * 0.6);
+        c.beginPath(); c.moveTo((x + dx) * px, 0); c.lineTo((x + dx + w0) * px, 0); c.lineTo((x + w0) * px, h); c.lineTo(x * px, h); c.closePath(); c.fill(); } }
+    else if (o.tipo === 'rayas') { for (const y of o.alturas || [3, 5.2, 7]) { let x = (o.desde ?? 0) * px; while (x < w) { const L0 = (1.5 + r() * 3.5) * px; c.fillStyle = `rgba(255,255,255,${0.5 + r() * 0.5})`; c.fillRect(x, h - y * py, L0, (o.grueso ?? 0.09) * py); x += L0 + (0.4 + r() * 1.2) * px; } } }
+    else if (o.tipo === 'bandas') {
+      // (el sol que entra por las lamas: franjas anchas y blandas a lo largo de la pared, una cada o.paso metros, entre
+      // o.desde y o.hasta de alto; con o.pend, inclinadas, como caen sobre el frontis de Irañeta)
+      const paso = o.paso ?? 0.78, gr = o.grueso ?? 0.42, pe = o.pend ?? 0, [u0, u1] = o.tramo || [0, mW];
+      for (let y = o.desde ?? 0.6; y <= (o.hasta ?? mH); y += paso) { const a0 = 0.55 + r() * 0.45; c.fillStyle = `rgba(255,255,255,${a0})`;
+        c.beginPath(); c.moveTo(u0 * px, h - y * py); c.lineTo(u1 * px, h - (y + pe * (u1 - u0)) * py); c.lineTo(u1 * px, h - (y + gr + pe * (u1 - u0)) * py); c.lineTo(u0 * px, h - (y + gr) * py); c.closePath(); c.fill(); } }
+    else if (o.tipo === 'arboles') {
+      // (el sol que entra entre los árboles: un charco de luz de borde blando y, recortadas, las sombras de las ramas, finas y
+      // alargadas hacia donde cae el sol, o.angulo, con sus ramitas y algún racimo de hojas pequeño: en la foto de Irañeta son
+      // hilos, no manchas)
+      const [u0, u1, v0, v1] = o.zona || [0, mW, 0, mH], cx = (u0 + u1) / 2 * px, cy = h - (v0 + v1) / 2 * py, an = (o.angulo ?? 30) * Math.PI / 180, es = o.estira ?? 2.2;
+      c.fillStyle = '#fff'; c.fillRect(u0 * px, h - v1 * py, (u1 - u0) * px, (v1 - v0) * py);
+      // (un borde irregular: bocados de sombra grandes y blandos por fuera)
+      c.globalCompositeOperation = 'destination-out'; c.filter = `blur(${Math.max(3, (o.suave ?? 0.5) * px)}px)`;
+      for (let i = 0; i < (o.bocados ?? 14); i++) { const t = r() * 4 | 0, f = r(), x = t === 0 ? u0 : t === 1 ? u1 : u0 + f * (u1 - u0), y = t === 2 ? v0 : t === 3 ? v1 : v0 + f * (v1 - v0), rr = (0.6 + r() * 1.6) * px;
+        c.fillStyle = 'rgba(0,0,0,.9)'; c.beginPath(); c.ellipse(x * px, h - y * py, rr * 1.6, rr, an, 0, Math.PI * 2); c.fill(); }
+      c.filter = `blur(${Math.max(1, (o.filo ?? 0.035) * px)}px)`;
+      c.save(); c.translate(cx, cy); c.rotate(-an); c.scale(es, 1); const R = Math.hypot((u1 - u0) * px, (v1 - v0) * py) / 2;
+      const rama = (x, y, d, gr, n) => { c.lineWidth = Math.max(1, gr * px); c.strokeStyle = `rgba(0,0,0,${0.6 + r() * 0.4})`; c.beginPath(); c.moveTo(x, y);
+        for (let k = 0; k < n; k++) { d += (r() - 0.5) * 0.7; x += Math.cos(d) * (0.25 + r() * 0.3) * px / es; y += Math.sin(d) * (0.25 + r() * 0.3) * px; c.lineTo(x, y);
+          if (gr > (o.grosor ? o.grosor[0] * 0.6 : 0.018) && r() < 0.5) { c.stroke(); rama(x, y, d + (r() < 0.5 ? -1 : 1) * (0.4 + r() * 0.7), gr * 0.55, 2 + (r() * 4 | 0)); c.lineWidth = Math.max(1, gr * px); c.beginPath(); c.moveTo(x, y); }
+          if (r() < (o.hojas ?? 0.5)) { c.fillStyle = `rgba(0,0,0,${0.35 + r() * 0.5})`; for (let q = 0; q < 3; q++) { c.beginPath(); c.ellipse(x + (r() - 0.5) * 0.25 * px / es, y + (r() - 0.5) * 0.25 * px, (0.03 + r() * 0.06) * px / es, (0.02 + r() * 0.04) * px, r() * 3, 0, Math.PI * 2); c.fill(); } } }
+        c.stroke(); };
+      const [g0, g1] = o.grosor || [0.03, 0.09];   // (lo gruesa que cae la sombra de cada rama: en el suelo, lejos del árbol, ancha y blanda)
+      for (let i = 0; i < (o.ramas ?? 16); i++) rama((r() - 0.5) * 2 * R / es, (r() - 0.5) * 2 * R, (r() - 0.5) * 0.9, g0 + r() * (g1 - g0), 8 + (r() * 10 | 0));
+      c.restore(); c.globalCompositeOperation = 'source-over'; }
+    else if (o.tipo === 'ventanas') { for (const [u, v, ww, hh] of o.rects || []) { c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(u * px, h - (v + hh) * py, ww * px, hh * py); } }
+    c.filter = 'none';
+  });
+  const capa = (o, mW, mH, pon) => { if (!o) return; const t = pinta(o, mW, mH); if ('colorSpace' in t) t.colorSpace = T.NoColorSpace;
+    const m = new T.Mesh(new T.PlaneGeometry(mW, mH), new T.MeshBasicMaterial({ color: col, alphaMap: t, map: null, transparent: true, opacity: (o.k ?? K), blending: T.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+    pon(m); m.name = 'sol'; m.renderOrder = 1; g.add(m); };
+  // (cada superficie, una capa o una lista de ellas: en la pared de Irañeta, las franjas anchas y, encima, la raya fina)
+  const capas = (o, mW, mH, pon) => { for (const x of [].concat(o || [])) capa(x, mW, mH, pon); };
+  capas(cfg.pared, EXT, C.LEFT_H, (m) => { m.rotation.y = Math.PI / 2; m.position.set(-W / 2 + 0.02, C.LEFT_H / 2, EXT / 2); });
+  capas(cfg.frontis, W, C.FRONT_H, (m) => { m.position.set(0, C.FRONT_H / 2, 0.025); });
+  capas(cfg.suelo, fw, fl, (m) => { m.rotation.x = -Math.PI / 2; m.position.set(-W / 2 + fw / 2, 0.012, fl / 2); });
+}
+
+/** Un emblema de una tinta, para los letreros cuyo escudo aún no está dibujado (el de Ziordia, negro con figuras blancas):
+ *  la silueta del escudo, dos puntas arriba y dos espirales, de frente, como pintado con plantilla. Mientras llega el de
+ *  verdad (entrega/escudos-higgsfield.md). */
+export function emblemaTinta(c, cx, top, h, tinta = '#141414', claro = '#f4f2ec') {
+  const w = h * 0.62; c.save(); c.fillStyle = tinta;
+  c.beginPath(); c.moveTo(cx - w / 2, top + h * 0.22); c.lineTo(cx + w / 2, top + h * 0.22); c.lineTo(cx + w / 2, top + h * 0.62); c.quadraticCurveTo(cx + w / 2, top + h * 0.95, cx, top + h); c.quadraticCurveTo(cx - w / 2, top + h * 0.95, cx - w / 2, top + h * 0.62); c.closePath(); c.fill();
+  // (las dos puntas de arriba, curvas, como cuernos)
+  for (const s of [-1, 1]) { c.beginPath(); c.moveTo(cx + s * w * 0.12, top + h * 0.24); c.quadraticCurveTo(cx + s * w * 0.18, top + h * 0.02, cx + s * w * 0.42, top); c.quadraticCurveTo(cx + s * w * 0.28, top + h * 0.1, cx + s * w * 0.3, top + h * 0.24); c.closePath(); c.fill(); }
+  // (dentro, en blanco: una figura en medio y dos espirales abajo)
+  c.strokeStyle = claro; c.fillStyle = claro; c.lineWidth = h * 0.035; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(cx, top + h * 0.3); c.lineTo(cx, top + h * 0.6); c.stroke();
+  c.beginPath(); c.moveTo(cx - w * 0.2, top + h * 0.36); c.quadraticCurveTo(cx, top + h * 0.28, cx + w * 0.2, top + h * 0.36); c.stroke();
+  for (const s of [-1, 1]) { c.beginPath(); for (let a = 0; a < Math.PI * 3.2; a += 0.15) { const r = h * 0.012 * a, x = cx + s * w * 0.2 + Math.cos(a) * r * s, y = top + h * 0.74 + Math.sin(a) * r; a ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
+  c.restore();
+}

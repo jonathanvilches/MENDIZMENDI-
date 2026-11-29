@@ -332,6 +332,9 @@ const luminancia = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;   // (THRE
 const cociente = (a, b) => { const x = luminancia(a), y = luminancia(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 function legible(L) {
   const o = { ...L }, bola = new THREE.Color(BOLA), hsl = {};
+  // (los calcados con el cuentagotas de su foto, look.calibrado, se quedan con sus colores: la pelota se ve por su sombra,
+  // su contorno y su estela. El autor, 29 nov 2026: «intenta igualar al máximo los colores, los contrastes»)
+  if (L.calibrado) return o;
   for (const [k, min] of Object.entries(MIN_CONTRASTE)) {
     if (!o[k]) continue;
     const c = new THREE.Color(o[k]);
@@ -504,15 +507,20 @@ export function labrit(scene, out) {
 // con la grada a lo largo de la contracancha. Se monta una vez por pueblo, muy por encima y fuera de sus límites, como
 // el Labrit (dentro no se ve nada de fuera). Los frontones de la calle quedan para las misiones y los partidos sueltos.
 let HALL = null;
-const HALL_LOOK = { frontis: '#2b6a56', wall: '#2b6a56', floor: '#5b6461', contra: '#7c8583', line: '#f3f2ec', mark: '#d8333f', chapa: CHAPA_CAMP, chapaMetal: true, cap: '#2b6a56', stone: null, brick: false, roof: null, stands: '#8c8794' };
+const HALL_LOOK = { frontis: '#2b6a56', wall: '#2b6a56', floor: '#68645d', contra: '#8a857b', line: '#f3f2ec', mark: '#d8333f', chapa: CHAPA_CAMP, chapaMetal: true, cap: '#2b6a56', stone: null, brick: false, roof: null, stands: '#8c8794' };
 // (cada cubierto con sus colores: las paredes, del color del frontón de la calle del pueblo si son de color, o uno de los
 // de los reglamentos; las butacas, de otro. Antes eran todos verdes con butacas moradas, iguales en todos los pueblos)
 const HALL_PARED = [GREEN, BLUE, '#2b6a56', '#3d5f8a', '#4f7a5c', '#6a5a8c'], HALL_SILLA = [['#5b34c4', '#8e6ae8'], ['#b0262c', '#e0565c'], ['#1f5fa8', '#5a8fd8'], ['#1f7a4a', '#4fb07a'], ['#c06a12', '#eba04a'], ['#2a2a32', '#6a6a78']];
+// (el colchón de cada cubierto, de un color o de metal, cuando su foto no dice cuál: el autor, 29 nov 2026, «el frontón
+// es todo como muy igual… si el colchón es de otro color… los frontones grandes se me quedan muy fríos». Antes, todos
+// con la misma chapa cobriza de metal y el suelo gris frío)
+const HALL_CHAPA = [['#b8342e', false], ['#c8763a', true], ['#2f4f6a', false], ['#c9d0d4', true], ['#2f5a46', false], ['#d08a2a', false], ['#7a2b22', false]];
 function hallLook(def, seed = 0, arq = 'pabellon') {
   const L = frontonLook(def), col = L.frontis && !L.stone && L.frontis !== PLASTER ? L.frontis : HALL_PARED[seed % HALL_PARED.length], [s1, s2] = HALL_SILLA[(seed >> 3) % HALL_SILLA.length];
+  const [ch, chM] = HALL_CHAPA[((seed >> 5) + (seed % 7)) % HALL_CHAPA.length];
   // (con los colores del frontón de verdad que calca, data/frontonArq.js MODELOS: arq es la clave de su foto; el pabellón, los de antes)
   const A = ARQ_LOOK[arq] || {};
-  return legible({ ...HALL_LOOK, frontis: col, wall: col, seat: s1, seat2: s2, ...A, cap: A.wall || col });
+  return legible({ ...HALL_LOOK, frontis: col, wall: col, seat: s1, seat2: s2, chapa: ch, chapaMetal: chM, ...A, cap: A.cap || A.wall || col });   // (cap: el remate de encima del frontis, si no es del color de la pared: el azul del marco de Isaba)
 }
 // la arquitectura del cubierto que calca un frontón de verdad (MODELOS de data/frontonArq.js): la de base de court.js
 // (ARQ) y lo que cambia en este (las cerchas, la bóveda de chapa, el fondo…)
@@ -542,7 +550,10 @@ const TRINQ_BELTZA = { frontis: '#2a2d33', wall: '#2a2d33', cap: '#2f9a5c', ston
 const ARQ_FOTO = { 'euskal-jai-berri': 'manueta', 'euskal-jai': 'navarra-arena', atarrabia: 'berrioplano', alloz: 'allo' };   // (los cubiertos sin foto de dentro, uno de su tierra)
 // (lo que pone de verdad en la pared izquierda, si su foto lo enseña: «Frontón Erminea» en Isaba, «Ziordiko Udala»…; si
 // no, el nombre del pueblo)
-const paredDe = (F) => (F.pared ? { wallName: F.pared, wallSub: F.paredSub || null } : {});
+// (y pared: false, sin nada, como en la foto de Irañeta)
+// (y el escudo de su modelo, si lo trae: el de Cabanillas, el de Petilla de Aragón; data/frontonArq.js, escudo)
+const escudoDe = (F) => { const A = MODELOS[F.foto]?.escudo; return A ? { shield: (g, cx, top, h) => drawTownArms(g, cx, top, h / officialHeight(1, A), A) } : {}; };
+const paredDe = (F) => (F.pared === false ? { wallName: null, wallSub: null, shield: null } : { ...(F.pared ? { wallName: F.pared, wallSub: F.paredSub || null } : {}), ...escudoDe(F) });
 export function realVenue(scene, out, F) {
   if (REAL && REAL.court.group.parent === scene && REAL.realId === F.id) return REAL;
   if (REAL) { try { REAL.dispose(); } catch (e) { console.warn('frontón', e); } REAL = null; }
@@ -554,7 +565,8 @@ export function realVenue(scene, out, F) {
     // rosado: todas las paredes pintadas del mismo verde, también el frontis, con el remate amarillo, el suelo de hormigón
     // gris y las rayas amarillas, como el de Elizondo de las fotos; y el techo, claro y bajo, justo encima de los balcones)
     const arq = F.beltza ? 'pabellon' : 'erminea';   // (el oscuro, con el techo oscuro y las cerchas de acero del pabellón)
-    REAL = new Fronton(scene, at, town, { ...W, estilo: null, look: legible({ ...hallLook(def, W.seed, arq), ...(F.moderno ? TRINQ_MODERNO : F.beltza ? TRINQ_BELTZA : TRINQ_LOOK) }), hall: true, arq, tipo, moderno: !!F.moderno, trinq: F.beltza ? 'beltza' : undefined, noClear: true });   // (techo claro con sus tubos de luz, como el de las fotos)
+    // (y lo que cambia en cada trinquete de verdad, F.look: el letrero en arco «ANTXITONEA» del de Elizondo…)
+    REAL = new Fronton(scene, at, town, { ...W, ...paredDe(F), estilo: null, look: legible({ ...hallLook(def, W.seed, arq), ...(F.moderno ? TRINQ_MODERNO : F.beltza ? TRINQ_BELTZA : TRINQ_LOOK), ...(F.look || {}) }), hall: true, arq, tipo, moderno: !!F.moderno, trinq: F.beltza ? 'beltza' : undefined, noClear: true });   // (techo claro con sus tubos de luz, como el de las fotos)
   } else if (F.sala && F.cubierto) {
     // (los míticos, data/frontonesMiticos.js: réplicas de los de verdad, con su sala entera, court.js miticoSala; sin el
     // nombre y el escudo del pueblo en la pared izquierda, que no los llevan)
@@ -706,7 +718,10 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     // (los focos alumbran desde arriba, desde el lado de la contracancha y un poco desde atrás: así la luz da de lleno en
     // la cancha, en la pared izquierda y en el frontis, sea cual sea la orientación del frontón en el pueblo)
     if (G.sky) { G.sky.flood = 1; G.sky.indoor = !!(fronton.court.hall || fronton.court.labrit); if (G.sky.indoor) G.sky.floodCur = 1;
-      try { const o = fronton.toWorld(0, 0); G.sky.floodDir = fronton.toWorld(0.55, 0.6).sub(o).setY(1).normalize(); } catch (e) { G.sky.floodDir = null; } }   // de noche, los focos; a cubierto, la luz del pabellón siempre
+      { const LZ = fronton.court.look?.luz; G.sky.luzSala = LZ ? { cielo: new THREE.Color(LZ.cielo || '#efe5d3'), suelo: new THREE.Color(LZ.suelo || '#8e7c62'), sol: new THREE.Color(LZ.sol || '#ffe8c8'), hemi: LZ.hemi, solK: LZ.solK } : null; }   // (la luz de su foto: court.js look.luz)
+      // (o desde donde entra la luz en su foto, look.luz.dir, en las medidas de la cancha [x, y, z]: en Irañeta, baja y desde
+      // la derecha, que deja la pared izquierda clara y el frontis en sombra)
+      try { const o = fronton.toWorld(0, 0), D = fronton.court.look?.luz?.dir || [0.55, 1, 0.6]; G.sky.floodDir = fronton.toWorld(D[0], D[2]).sub(o).setY(D[1]).normalize(); } catch (e) { G.sky.floodDir = null; } }   // de noche, los focos; a cubierto, la luz del pabellón siempre
     // y el público sentado en los bancos de la grada (una sola llamada de dibujo; se va al acabar)
     // (los más cercanos a la cámara, en 3D; con pañuelos que se agitan en cada tanto)
     // todo el público en 3D con su textura (sin láminas planas a lo lejos): cuántos, según la calidad, repartidos por la grada
@@ -739,7 +754,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       const fase = final ? 1 : camp?.fase != null ? Math.min(1, Math.max(0, camp.fase)) : 0.4;
       // (en los míticos, las réplicas de los de verdad, siempre llenos: el autor, 28 nov 2026, «quiero que en estos frontones
       // siempre haya mucha gente»)
-      const parte = final || fase >= 1 || C.mitico ? 1 : 0.25 + 0.6 * fase, N = Math.min(Math.round(all.length * parte), muyLigero ? 600 : Infinity);   // (en el aparato que ya perdió la imagen, como mucho 600)
+      const parte = final || fase >= 1 || C.mitico ? 1 : 0.5 + 0.5 * fase, N = Math.min(Math.round(all.length * parte), muyLigero ? 600 : Infinity);   // (en el aparato que ya perdió la imagen, como mucho 600)
       let base = all;
       if (N <= all.length / 2) {
         const filas = new Map(); for (const q of all) { const k = Math.round(q[1] * 10); if (!filas.has(k)) filas.set(k, []); filas.get(k).push(q); }
@@ -784,7 +799,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       // la cara y se mueve igual)
       if (wsp.length && G.scene) { seated = sit ? crowdAnim(wsp2, 'aficion', ALTO_AFICION, { kc, asiento: C.asiento != null ? C.asiento - 0.02 : null }) : crowd3d(wsp2, 'aficion', ALTO_AFICION, { sit, all3d: true, figuras: true, kc }); G.scene.add(seated); window.__grada = seated;
         // (y el resto de la grada, con su retrato: en el mismo grupo, con el mismo reloj y las mismas celebraciones)
-        if (wspF2.length) { const resto = crowd3d(wspF2, 'aficion', ALTO_AFICION, { sit, all3d: true, kc: 1, posturas: sit ? posturasRetrato('aficion', C.asiento != null ? (C.asiento - 0.02) / (ALTO_AFICION / 1.5) : null) : null }); seated.add(resto);
+        if (wspF2.length) { const resto = crowd3d(wspF2, 'aficion', ALTO_AFICION, { sit, all3d: true, kc: 1, sentados: sit, posturas: sit ? posturasRetrato('aficion', C.asiento != null ? (C.asiento - 0.02) / (ALTO_AFICION / 1.5) : null) : null }); seated.add(resto);
           const t0 = seated.tick, c0 = seated.cheer, d0 = seated.dispose, l0 = seated.listo;
           seated.tick = (t, ex, f, cam) => { t0(t, ex, f, cam); resto.tick(t, ex, f, cam); };
           seated.cheer = (on, lado, len, todos) => { c0(on, lado, len, todos); resto.cheer(on, lado, len); };
@@ -943,7 +958,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         safe(() => { if (rig.char) rig.char.post = null; if (rival.glb) rival.glb.post = null; rig.setStance?.(null); });
         safe(() => { if (pel) { P.obj.remove(pel.char.root); pel.dispose(); } });
         safe(() => { for (const c of hidden) if (!c.parent) P.obj.add(c); });
-        safe(() => { if (bf) bf.visible = bfWas; if (G.beacon) G.beacon.off = false; if (G.sky) { G.sky.flood = 0; G.sky.indoor = false; G.sky.floodDir = null; } });
+        safe(() => { if (bf) bf.visible = bfWas; if (G.beacon) G.beacon.off = false; if (G.sky) { G.sky.flood = 0; G.sky.indoor = false; G.sky.floodDir = null; G.sky.luzSala = null; } });
         safe(() => { if (red) { red.char.post = null; rival.obj.remove(red.char.root); red.dispose(); } });
         safe(() => { for (const c of hiddenR) if (!c.parent) rival.obj.add(c); });
         safe(() => { G.rt?.nature?.partido(false); if (G.rt) G.rt.partidoLigero = false; });

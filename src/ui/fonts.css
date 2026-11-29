@@ -14,3 +14,17 @@
 @font-face { font-family: 'MZ Texto'; font-style: normal; font-display: swap; font-weight: 651 850; src: url('../../node_modules/@fontsource/barlow/files/barlow-latin-600-normal.woff2') format('woff2'); }
 @font-face { font-family: 'MZ Texto'; font-style: normal; font-display: swap; font-weight: 851 1000; src: url('../../node_modules/@fontsource/barlow/files/barlow-latin-700-normal.woff2') format('woff2'); }
 @font-face { font-family: 'MZ Texto'; font-style: italic; font-display: swap; font-weight: 100 1000; src: url('../../node_modules/@fontsource/barlow/files/barlow-latin-600-italic.woff2') format('woff2'); }
+/* Las letras de los rótulos pintados en los frontones de verdad, la más parecida a la de cada foto (29 nov 2026; el autor:
+   «tienes que intentar imitar hasta las tipografías de los rótulos de los frontones»), todas con licencia libre (OFL o
+   Apache): Suez One, la gruesa de remates en cuña de «FRONTON ERMINEA» (Isaba); Tinos negrita, la romana de «ZIORDIKO
+   UDALA»; Arimo, la de palo seco del Gobierno de Navarra (Navarra Arena); Open Sans negrita, la humanista de Petilla de
+   Aragón; Michroma, la cuadrada de «TOKI-EDER-1947-57»; y Alfa Slab One, la egipcia de «ANTXITONEA». Solo se usan en los
+   lienzos de las paredes (pelota/court.js, LETRAS), que las piden al cargar. */
+@font-face { font-family: 'FR Cuna'; font-style: normal; font-display: swap; font-weight: 400; src: url('../../node_modules/@fontsource/suez-one/files/suez-one-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'FR Romana'; font-style: normal; font-display: swap; font-weight: 700; src: url('../../node_modules/@fontsource/tinos/files/tinos-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'FR Palo'; font-style: normal; font-display: swap; font-weight: 400; src: url('../../node_modules/@fontsource/arimo/files/arimo-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'FR Palo'; font-style: normal; font-display: swap; font-weight: 700; src: url('../../node_modules/@fontsource/arimo/files/arimo-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'FR Humanista'; font-style: normal; font-display: swap; font-weight: 700; src: url('../../node_modules/@fontsource/open-sans/files/open-sans-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'FR Humanista'; font-style: normal; font-display: swap; font-weight: 800; src: url('../../node_modules/@fontsource/open-sans/files/open-sans-latin-800-normal.woff2') format('woff2'); }
+@font-face { font-family: 'FR Cuadrada'; font-style: normal; font-display: swap; font-weight: 400; src: url('../../node_modules/@fontsource/michroma/files/michroma-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'FR Egipcia'; font-style: normal; font-display: swap; font-weight: 400; src: url('../../node_modules/@fontsource/alfa-slab-one/files/alfa-slab-one-latin-400-normal.woff2') format('woff2'); }

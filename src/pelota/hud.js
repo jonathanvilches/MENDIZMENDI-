@@ -638,6 +638,58 @@ body.alto-contraste .pel-root .pel-btn::before{display:none}
 .pel-sobre b{padding:3px 7px 2px;background:var(--tc);color:#fff;font:800 var(--fs-xs)/1 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
 .pel-sobre i{width:0;height:0;border:6px solid transparent;border-top:7px solid var(--tc);border-bottom:0}
 .pel-root:is(.repe,.paneled,.final) .pel-sobre{visibility:hidden}
+/* LOS RÓTULOS DEL PARTIDO, COMO EL MENÚ NUEVO (29 de noviembre de 2026; el autor, con la captura de «¡Salen los
+   pelotaris!»: «estos rótulos y todos los demás de este estilo hay que hacerlos mejor con la misma identidad visual del
+   FIFA»). El título, en una franja inclinada de color (rosa; del color de quien gana el tanto; oro el final), en una sola
+   línea y con un brillo que la cruza al entrar; debajo, una placa oscura de borde fino con la luz que lo recorre, y dentro
+   lo que acompaña: los dos pelotaris en sus bloques de color con el VS en medio (la salida a la cancha), la línea pequeña,
+   lo que cantó el juez o la racha. En la salida, abajo a la izquierda, como los rótulos de la tele; los demás, arriba en
+   el centro. Antes: una placa oscura grande con el título en dos líneas y mucho hueco. Solo transform y opacity, salvo el
+   brillo y la luz del borde, que duran lo que el rótulo */
+@property --pc-a{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes pc-gira{to{--pc-a:360deg}}
+@keyframes pc-brillo{from{background-position:160% 0}to{background-position:-60% 0}}
+html:root body .pel-root .pel-call.d{padding:0!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;clip-path:none!important;width:max-content;max-width:min(calc(94vw / var(--z, 1)),640px);display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left}
+.pel-root .pel-call.d{--pc:#ff2bd6;--pct:#fff}
+.pel-root .pel-call.d::before,.pel-root .pel-call.d::after,.pel-root .pel-call.d h3::after{display:none!important}
+.pel-root .pel-call.d>*{opacity:1;transform:none;transition:none}
+html:root body:not(#sc#sc) .pel-root .pel-call.d h3{position:relative;margin:0 0 0 8px!important;padding:9px 24px 7px 18px!important;font:italic 400 clamp(22px,5.8vh,36px)/1 var(--pel-display,'MZ Display','MZ Texto',sans-serif);letter-spacing:.01em;text-transform:uppercase;white-space:nowrap;color:var(--pct);text-shadow:0 2px 0 rgba(7,2,15,.3);overflow:visible;isolation:isolate;opacity:0;transform:translateX(-18px);transition:opacity .12s,transform .12s}
+.pel-root .pel-call.d.on h3{opacity:1!important;transform:none!important;transition:opacity .2s .08s,transform .4s .08s cubic-bezier(.16,1,.3,1)!important}
+.pel-root .pel-call.d h3::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.5) 48%,transparent 62%) no-repeat,var(--pc);background-size:260% 100%,auto;background-position:160% 0,0 0;box-shadow:0 10px 26px rgba(0,0,0,.4);transform:skewX(-14deg) scaleX(0);transform-origin:left;transition:transform .2s cubic-bezier(.7,0,.84,0)}
+.pel-root .pel-call.d.on h3::before{transform:skewX(-14deg) scaleX(1);transition:transform .34s cubic-bezier(.16,1,.3,1);animation:pc-brillo .8s .32s cubic-bezier(.4,0,.2,1) both}
+.pel-root .pel-call:not(.d) .pc-placa{display:contents}
+.pel-root .pel-call:not(.d) .pc-vs{display:none}
+.pel-root .pel-call.d .pc-placa{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;max-width:100%;padding:10px 16px 11px;background:rgba(10,4,26,.93);border:1px solid rgba(255,255,255,.16);border-radius:6px;box-shadow:0 12px 30px rgba(0,0,0,.38);opacity:0;transform:translateY(-8px);transition:opacity .14s,transform .14s}
+.pel-root .pel-call.d.on .pc-placa{opacity:1;transform:none;transition:opacity .24s .2s,transform .42s .2s cubic-bezier(.16,1,.3,1)}
+.pel-root .pel-call.d .pc-placa::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:2px;background:conic-gradient(from var(--pc-a),transparent 0 62%,var(--pc) 74%,#ffd36a 80%,transparent 90%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;animation:pc-gira 2.6s linear infinite}
+.pel-root .pel-call.d.solo .pc-placa{display:none}
+html:root body .pel-root .pel-call.d p{margin:0!important;font:800 clamp(13px,3.6vh,16px)/1.2 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#efe8ff;white-space:normal;text-box:none}
+html:root body .pel-root .pel-call.d.largo p{font:600 clamp(13px,3.6vh,15px)/1.35 var(--f-body,'MZ Texto'),sans-serif;letter-spacing:0;text-transform:none;max-width:52ch}
+html:root body .pel-root .pel-call.d .pel-kantari{margin:0!important;font:italic 800 clamp(14px,3.8vh,17px)/1.15 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.04em;color:#ffd36a;text-box:none}
+.pel-root .pc-vs{display:flex;align-items:stretch;max-width:100%}
+.pel-root .pc-vs[hidden]{display:none}
+.pel-root .pc-eq{display:flex;align-items:baseline;gap:8px;min-width:0;padding:7px 12px 6px;color:#fff}
+.pel-root .pc-eq.azul{background:#3f37e8}.pel-root .pc-eq.rojo{background:#e0147e}
+.pel-root .pc-eq b{font:800 clamp(15px,4.2vh,19px)/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pel-root .pc-eq small{font:700 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.82);white-space:nowrap}
+.pel-root .pc-vs>i{display:grid;place-items:center;padding:0 10px;background:#0c051e;color:#ffd36a;font:italic 400 clamp(15px,4.2vh,19px)/1 var(--pel-display,'MZ Display','MZ Texto',sans-serif)}
+.pel-root .pel-call.d.c-azul{--pc:#3f37e8}.pel-root .pel-call.d.c-rojo{--pc:#e0147e}
+.pel-root.final .pel-call.d{--pc:#ffd36a;--pct:#1a0b33}
+html:root body:not(#sc#sc) .pel-root.final .pel-call.d h3{color:#1a0b33!important;text-shadow:none}
+.pel-root.final .pel-call.d p{color:#fff;letter-spacing:.08em;white-space:nowrap}
+.pel-root .pel-call.d .pel-racha{align-self:flex-start;transform:skewX(-12deg)!important}
+/* (la salida a la cancha: abajo a la izquierda, como el rótulo de la tele cuando salen los jugadores; los mandos aún no
+   están) */
+html:root body .pel-root.sale .pel-call.d{top:auto!important;left:calc(env(safe-area-inset-left,0px) + 32px);bottom:calc(env(safe-area-inset-bottom,0px) + 26px);transform:none!important}
+/* (el nombre del golpe, bajo el marcador: la misma franja inclinada, pequeña y llena del color de quien lo da) */
+.pel-root .pel-golpe{--gc:#e0147e;padding:6px 16px 5px 14px;font:italic 400 clamp(14px,3.9vh,18px)/1 var(--pel-display,'MZ Display','MZ Texto',sans-serif);letter-spacing:.02em}
+.pel-root .pel-golpe.azul{--gc:#3f37e8}
+.pel-root .pel-golpe::before{background:var(--gc);box-shadow:0 8px 20px rgba(0,0,0,.35);transform:skewX(-14deg) scaleX(0);transform-origin:right}
+.pel-root .pel-golpe.on::before{transform:skewX(-14deg) scaleX(1)}
+/* (los comentarios: la placa oscura de borde fino y, en vez del círculo, la etiqueta inclinada de quien habla) */
+html:root body .pel-root .pel-com{border:1px solid rgba(255,255,255,.16);border-radius:6px;background:rgba(10,4,26,.92);padding:8px 14px 8px 12px}
+.pel-root .pel-com .pc-q{width:auto;min-width:28px;height:24px;padding:0 8px;border-radius:0;transform:skewX(-14deg);font-style:italic}
+@media (prefers-reduced-motion:reduce){.pel-root .pel-call h3::before,.pel-root .pc-placa::before{animation:none}.pel-root .pel-call h3,.pel-root .pc-placa{transition:opacity .2s!important;transform:none!important}}
 /* (menús) */
 .pel-root .pel-card h2{font-style:italic;font-size:clamp(22px,5.4vh,40px);padding-left:12px;box-shadow:inset 5px 0 0 #e0147e;text-shadow:none}
 .pel-root .pel-card :is(.pel-levels,.pel-mseg,.pel-mod,.pel-dur,.pel-balls) button{position:relative}
@@ -797,7 +849,7 @@ export class PelotaHud {
         <div class="pr-bola" hidden><button type="button" class="pr-b pr-bbtn" aria-haspopup="true" aria-expanded="false" aria-label="${esc(txt.pelotaT || 'Pelota')}">${BOLA}</button><div class="pr-bhoja" role="menu" aria-label="${esc(txt.pelotaT || 'Pelota')}"><b class="pr-btit">${esc(txt.pelotaT || 'Pelota')}</b><small class="pb-pista"></small><div class="pb-lista"></div></div></div>
       </div>
       <div class="pel-sobre" aria-hidden="true"><b>${esc(short(names.you))}</b><i></i></div>
-      <div class="pel-call"><h3></h3><p></p><div class="pel-kantari"></div><div class="pel-racha" hidden></div></div>
+      <div class="pel-call"><h3></h3><div class="pc-placa"><div class="pc-vs" hidden></div><p></p><div class="pel-kantari"></div><div class="pel-racha" hidden></div></div></div>
       <div class="pel-golpe" aria-live="off"></div>
       <div class="pel-com" role="status" aria-live="polite"></div>
       <div class="pel-q"></div>
@@ -907,9 +959,16 @@ export class PelotaHud {
     for (const el of this.root.querySelectorAll('.pel-serve')) el.classList.toggle('on', el.dataset.pelS === server);
     if (mid != null) this.$('[data-pel-mid]').textContent = mid;
   }
-  /** El aviso grande del juez. extra: { col ('azul' o 'rojo': la raya de quien gana el tanto), racha (el rótulo de racha) } */
+  /** El aviso grande del juez. extra: { col ('azul' o 'rojo': la raya de quien gana el tanto), racha (el rótulo de racha),
+   *  vs: [[nombre, pueblo, color], [nombre, pueblo, color]] (los dos que salen a la cancha, cada uno en su bloque de color) } */
   call(title, sub, kant, secs = 2, extra = null) {
     const c = this.$('.pel-call'); c.querySelector('h3').textContent = title; c.querySelector('p').textContent = sub || '';
+    // (la placa de debajo: los dos pelotaris en sus colores con el VS en medio, o la línea pequeña, lo que cantó el juez y la
+    // racha; sin nada de eso, solo la franja del título. Las frases largas, las del botillero, en letra de leer)
+    const vs = c.querySelector('.pc-vs'), V = extra?.vs; vs.hidden = !V;
+    vs.innerHTML = V ? V.map(([n, t, col], i) => `${i ? '<i>VS</i>' : ''}<span class="pc-eq ${col === 'rojo' ? 'rojo' : 'azul'}"><b>${esc(n)}</b>${t ? `<small>${esc(t)}</small>` : ''}</span>`).join('') : '';
+    if (V) sub = '';
+    c.classList.toggle('d', !extra?.clasico); c.classList.toggle('solo', !V && !sub && !kant && !extra?.racha); c.classList.toggle('largo', (sub || '').length > 46);
     c.classList.remove('c-azul', 'c-rojo'); if (extra?.col) c.classList.add('c-' + extra.col);
     const rc = c.querySelector('.pel-racha'); rc.hidden = !extra?.racha; rc.innerHTML = extra?.racha ? `${LLAMA}<span>${esc(extra.racha)}</span>` : '';
     c.querySelector('p').style.display = sub ? '' : 'none';

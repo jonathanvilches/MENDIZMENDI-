@@ -17,6 +17,16 @@
 @keyframes idr-sale { from { opacity: 1; } to { opacity: 0; } }
 @keyframes idr-sube { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes idr-nombre { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+/* (con la identidad de los menús y los rótulos del partido, 29 de noviembre de 2026; el autor: «estos rótulos y todos los
+   demás de este estilo hay que hacerlos mejor con la misma identidad visual del FIFA»): «Frontón» en su franja inclinada
+   verde, el color del frontón en todo el juego; el nombre, grande, con una raya rosa que entra debajo; y el dato en una
+   placa oscura de borde fino */
+.idr-k { position: relative; padding: 5px 14px 4px; color: #062316; text-shadow: none; isolation: isolate; }
+.idr-k::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #3fd39a; transform: skewX(-14deg); box-shadow: 0 8px 20px rgba(0, 0, 0, .35); }
+.idr-t { position: relative; padding-bottom: 12px; }
+.idr-t::after { content: ''; position: absolute; left: 0; bottom: 0; width: min(100%, 320px); height: 5px; background: linear-gradient(90deg, #ff2bd6, #8a3cff); transform: scaleX(0); transform-origin: left; animation: idr-raya .5s cubic-bezier(.16, 1, .3, 1) 1s forwards; }
+.idr-s { padding: 6px 12px; border: 1px solid rgba(255, 255, 255, .18); border-radius: 6px; background: rgba(10, 4, 26, .82); text-shadow: none; }
+@keyframes idr-raya { to { transform: scaleX(1); } }
 /* (móvil tumbado: el rótulo más bajo, que la imagen se vea) */
 @media (orientation: landscape) and (max-height: 460px) { .idr-t { font-size: clamp(34px, 13vh, 60px); } .idr-k, .idr-s { font-size: var(--fs-xs, 12px); } .idr-cab { bottom: max(18px, env(safe-area-inset-bottom, 0px) + 12px); } }
 @media (prefers-reduced-motion: reduce) { .idr-t, .idr-k, .idr-s { animation-duration: .01s; } }
