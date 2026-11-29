@@ -492,7 +492,7 @@
  {
   "fuente": "src/data/frontonArq.js",
   "json": "frontonArq.json",
-  "kb": 16,
+  "kb": 26,
   "exporta": [
    "ARQ_LOOK",
    "ARQ_REF",
@@ -513,7 +513,7 @@
  {
   "fuente": "src/data/frontones.js",
   "json": "frontones.json",
-  "kb": 35,
+  "kb": 36,
   "exporta": [
    "CUENTA",
    "DESTACADOS",
