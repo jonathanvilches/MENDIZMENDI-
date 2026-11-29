@@ -124,9 +124,11 @@ export function carrusel3d(escena, o = {}) {
     // un 15 % de estirado no se nota)
     const escala = anillo.offsetWidth ? anillo.getBoundingClientRect().width / anillo.offsetWidth : 1;
     const zoom = (parseFloat(t.style.backgroundSize) || 100) / 100, falta = w * 1.035 * (escala || 1) * DPR * zoom * 0.85;
-    const v = falta <= (+t.dataset.ancho || 0) ? null : (L.find(x => x.n >= falta) || L[L.length - 1]);
+    // (las de más de 2048 px, solo para la de delante: descodificada ocupa 80 MB, y las vecinas se ven más pequeñas)
+    const fr = t.classList.contains('frente'), L2 = fr ? L : L.filter(x => x.n <= 2048);
+    const v = falta <= (+t.dataset.ancho || 0) ? null : (L2.find(x => x.n >= falta) || L2[L2.length - 1]);
     if (!v) return suelta(t);
-    if (t._nu && t._nn >= v.n) return;   // (ya tiene esa o una mayor: no se baja otra)
+    if (t._nu && t._nn >= v.n && (fr || t._nn <= 2048)) return;   // (ya tiene esa o una mayor: no se baja otra; la que deja de estar delante suelta la de 4096)
     t._nu = v.u; t._nn = v.n;
     const im = new Image(); im.decoding = 'async'; im.src = v.u;
     const pon = () => { if (t._nu === v.u && escena.isConnected) { t._im = im; t.style.setProperty('--nit', `url('${v.u}')`); } };

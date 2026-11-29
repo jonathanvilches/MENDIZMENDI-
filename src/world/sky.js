@@ -124,6 +124,9 @@ const UP = new THREE.Vector3(0, 1, 0), LIGHT_STEP = Math.PI / 600, MIST_GEO = ne
 const _sunQ = new THREE.Vector3(), _light = new THREE.Vector3(), _moon = new THREE.Vector3();   // (sin crear vectores en cada fotograma)
 const _tin = new THREE.Color();
 const FLOOD_SKY = new THREE.Color('#d8e4fb'), FLOOD_GND = new THREE.Color('#857f72'), FLOOD_SUN = new THREE.Color('#fff3df'), FLOOD_DIR = new THREE.Vector3(0.25, 1, 0.35).normalize();
+// (bajo techo, la luz de los pabellones de verdad, más cálida: con el relleno azulado los cubiertos se veían fríos; el autor,
+// 29 nov 2026: «los frontones así grandes se me quedan muy fríos»)
+const FLOOD_SKY_IN = new THREE.Color('#efe5d3'), FLOOD_GND_IN = new THREE.Color('#8e7c62'), FLOOD_SUN_IN = new THREE.Color('#ffe8c8');
 export class SkySystem {
   constructor(scene, renderer, quality, aire = 'media') {
     this.scene = scene; this.aire = AIRE[aire] || AIRE.media; this.aireId = AIRE[aire] ? aire : 'media';
@@ -270,8 +273,11 @@ void main(){
   }
   applyFlood() {
     const fk = this.floodK(); if (fk <= 0) return;
-    this.hemi.color.lerp(FLOOD_SKY, fk); this.hemi.groundColor.lerp(FLOOD_GND, fk); this.hemi.intensity += ((this.indoor ? 1.3 : 1.55) - this.hemi.intensity) * fk;   // (al aire libre, algo más de luz de relleno: las paredes que no miran a los focos no se quedan oscuras)
-    this.sun.color.lerp(FLOOD_SUN, fk); this.sun.intensity += (2.7 - this.sun.intensity) * fk;
+    // (cada frontón cubierto, con la luz de su foto si la tiene, luzSala: la de día de los ventanales del Erminea de Isaba,
+    // neutra; la de los focos del Navarra Arena, cálida… el autor, 29 nov 2026: «si entra el sol, si no entra el sol»)
+    const LZ = this.indoor ? this.luzSala : null;
+    this.hemi.color.lerp(LZ?.cielo || (this.indoor ? FLOOD_SKY_IN : FLOOD_SKY), fk); this.hemi.groundColor.lerp(LZ?.suelo || (this.indoor ? FLOOD_GND_IN : FLOOD_GND), fk); this.hemi.intensity += ((LZ?.hemi ?? (this.indoor ? 1.3 : 1.55)) - this.hemi.intensity) * fk;   // (al aire libre, algo más de luz de relleno: las paredes que no miran a los focos no se quedan oscuras)
+    this.sun.color.lerp(LZ?.sol || (this.indoor ? FLOOD_SUN_IN : FLOOD_SUN), fk); this.sun.intensity += ((LZ?.solK ?? 2.7) - this.sun.intensity) * fk;
     // (con los focos, sombras más suaves: son varios focos a la vez, y una sombra negra sobre la cancha se come la pelota)
     this.sun.shadow.intensity += (0.6 - this.sun.shadow.intensity) * fk;
   }

@@ -317,7 +317,7 @@ export function preparaPublico(set = 'aficion', sit = false, posturas = null) {
  */
 // (figuras: los que no van con la figura entera, con la figura simplificada en 3D y nunca con el retrato plano: para
 // gradas con poca gente, donde cada espectador se ve suelto)
-export function crowd3d(spots, set = 'futbol', height = 1.45, { sit = false, all3d = false, arriba = false, quietos = false, kc = null, figuras = false, posturas = null } = {}) {
+export function crowd3d(spots, set = 'futbol', height = 1.45, { sit = false, all3d = false, arriba = false, quietos = false, kc = null, figuras = false, posturas = null, sentados = false } = {}) {
   const n = spots.length, figs = new Uint8Array(n);
   for (let i = 0; i < n; i++) figs[i] = Math.floor(Math.random() * nFigs(set));
   const group = new THREE.Group(), sprites = crowdMesh(spots, set, height, figs, sit, { lamina: !all3d });
@@ -418,11 +418,16 @@ export function crowd3d(spots, set = 'futbol', height = 1.45, { sit = false, all
       let ola = 0; if (olaA > -50) { const d = ((Math.atan2(s[2], s[0]) - olaA) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI; ola = Math.exp(-d * d / 0.05); }
       const wave = (A[i * 3 + 2] && ex > 0.15 && Math.sin(t * 7 + A[i * 3 + 1]) >= 0) || ola > 0.3 ? 1 : 0;
       let pose = 0;
-      if (lev) { if (cheerAt != null) { const dt = t - cheerAt, mio = camis[figs[i] % camis.length], va = cheerLado && mio ? (mio === cheerLado ? rnd[i] < 0.9 : rnd[i] < 0.1) : rnd[i] < 0.65; pose = va && dt > dly[i] && dt < dly[i] + cheerLen * dur[i] ? 1 : 0; } }
+      // (sentados: los retratos del resto de la grada no se levantan, que el cambio de la figura sentada a la de pie se veía
+      // como un parpadeo; el autor, 29 nov 2026: «parpadean cuando se levantan». Celebran con un brinco en su asiento y los
+      // que se levantan de verdad son los de crowdAnim, con su movimiento entero)
+      let brinco = 0;
+      if (lev) { if (cheerAt != null) { const dt = t - cheerAt, mio = camis[figs[i] % camis.length], va = cheerLado && mio ? (mio === cheerLado ? rnd[i] < 0.9 : rnd[i] < 0.1) : rnd[i] < 0.65, on = va && dt > dly[i] && dt < dly[i] + cheerLen * dur[i];
+        if (sentados) brinco = on ? Math.min(1, (dt - dly[i]) / 0.3, (dly[i] + cheerLen * dur[i] - dt) / 0.3) : 0; else pose = on ? 1 : 0; } }
       else if (!quietos) pose = Math.max((C[i * 2 + 1] + cheer) % 2, wave);
       const im = (k < KC || !mid ? meshes : k < KC + KM || !far ? mid : far)[figs[i] % meshes.length][pose];
       if (im.count >= im.instanceMatrix.count) continue;   // (sin retratos, la figura de lejos tiene tope: los que pasan, sin dibujar)
-      const jump = quietos || (sit && arriba) ? 0 : lev ? (pose ? A[i * 3] * 0.5 * ex * Math.abs(Math.sin(t * 5.5 + A[i * 3 + 1])) : 0) : A[i * 3] * ex * Math.abs(Math.sin(t * 5.5 + A[i * 3 + 1])) + ola * 0.5;   // (los que celebran sentados no saltan)
+      const jump = quietos || (sit && arriba) ? 0 : lev ? (pose ? A[i * 3] * 0.5 * ex * Math.abs(Math.sin(t * 5.5 + A[i * 3 + 1])) : brinco ? brinco * 0.07 * Math.abs(Math.sin(t * 6.5 + A[i * 3 + 1])) : 0) : A[i * 3] * ex * Math.abs(Math.sin(t * 5.5 + A[i * 3 + 1])) + ola * 0.5;   // (los que celebran sentados, un brinco pequeño)
       // (el que se levanta a celebrar, de pie delante de su asiento: en el sitio del sentado quedaba dentro de él)
       // (con las posturas de crowdAnim, no: ya está de pie donde tenía los pies, delante del asiento)
       const sube = sit && !arriba && pose === 1 && !deAnim ? 0.3 : 0;
@@ -435,7 +440,7 @@ export function crowd3d(spots, set = 'futbol', height = 1.45, { sit = false, all
     for (const c of capas) for (const fig of c) for (const im of fig) { im.visible = im.count > 0; if (im.count) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; } }
   };
   // (lado: la camiseta del que gana el tanto, 'azul' o 'rojo'; len: cuánto dura, en segundos)
-  group.cheer = (on, lado = null, len = 1.6) => { cheer = on ? 1 : 0; if (on) { cheerPend = true; cheerLado = lado; cheerLen = len; } sprites.cheer(on); props?.cheer(on); };
+  group.cheer = (on, lado = null, len = 1.6) => { cheer = on ? 1 : 0; if (on) { cheerPend = true; cheerLado = lado; cheerLen = len; } if (!sentados) sprites.cheer(on); props?.cheer(on); };   // (sentados: las láminas tampoco cambian de figura)
   group.dispose = () => { sprites.geometry.dispose(); sprites.material.dispose(); props?.dispose(); for (const c of capas) for (const fig of c) for (const im of fig) { im.dispose(); if (c === mid && retrato) { im.material.dispose(); im.geometry.dispose(); } } };
   return group;
 }

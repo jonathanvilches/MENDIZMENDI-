@@ -24,6 +24,36 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Pelota · juego, Pelota · interfaz y Pelota · personajes** (29 nov, noche, por encargo directo del autor:
+  «maquetas exactas, perfectas, atractivas de cada uno de los frontones… paredes, suelo, frontis, butacas, público, graderío,
+  marcador, techo»; «utiliza cuentagotas para calcular los colores»; «si entra el sol, si no entra el sol»).
+  (1) `src/pelota/court.js`: relieve en suelos, paredes, frontis y chapa (nuevo `src/pelota/relieve.js`: normales y
+  rugosidad, marcas de pelota, rozaduras, nubes del hormigón y sombras de las esquinas); butacas moldeadas, cantos,
+  peldaños, pasamanos y antepecho en la grada de los cubiertos (nuevo `src/pelota/grada.js`); estilos de números
+  (`numStyle`: disco, poste, poste-disco, rojo, placa), FALTA/PASA de cada sitio, letrero con el escudo encima
+  (`letrero`), marcos anchos (`marcoLadoAncho`, `marcoArriba`, `marcoIzq`), sillería de
+  varios tonos, bóveda de yeso, techo de tablas, paredes altas de bloques, cuadros con raya corta (`cuadrosCortos`), reflejos
+  del suelo pulido (PMREM, `entornoSala`), el sol que entra (`solSala`), la zona del saque como un velo suave y el marcador
+  de leds de siete segmentos en los cubiertos. Las mallas principales tienen nombre (`frontis`, `pared-izquierda`, `suelo`,
+  `rebote`, `sobre-frontis`, `pared-contracancha`, `pared-alta`, `marco-lado`). (2) Nuevo `src/pelota/salas.js`: la maqueta
+  del Navarra Arena (paneles negros, pilar de hormigón, palcos, malla del techo con sus focos y pasarelas, letrero del
+  Gobierno de Navarra con el escudo de cadenas y la Agenda 2030). (3) `src/data/frontones.js` (Navarra Arena, Isaba, Irañeta)
+  y `src/data/frontonArq.js` (Isaba, Ziordia, Irañeta): colores sacados con el cuentagotas de sus fotos (`calibrado: true`,
+  que `fronton.js legible` respeta) y la luz de cada uno (`luz`, que `src/world/sky.js` usa a cubierto). (4)
+  `src/pelota/match.js`: las medidas de la cámara de juego en `CAM_JUEGO` (sin cambiarlas todavía; `window.__camVar` para
+  probar otras). (5) `src/actors/crowd3d.js` y `crowdAnim.js`: el público sin parpadeo y con camisetas rojas y azules.
+  (6) Las letras de los letreros de cada frontón, como en su foto («imitar hasta las tipografías de los rótulos»): seis
+  familias libres en `src/ui/fonts.css` (`FR Cuna`, `FR Romana`, `FR Palo`, `FR Humanista`, `FR Cuadrada`, `FR Egipcia`; en
+  `package.json`, sus `@fontsource`; en `legal/registro-licencias.csv`, sus licencias) y `LETRAS` en `court.js`; el letrero
+  admite `escala`, `y`, `arco`, `arcoBajo`, `dos`, `pie`, `sello` y `emblema`. Los textos de la chapa no se copian (el autor:
+  «no hace falta»), así que `chapaRotulo` no se usa en ningún dato. (7) `juntas`: las paredes pintadas de los calcados van
+  lisas, sin la cuadrícula de paneles (`weather` la pinta solo si `juntas` o si el frontón no está calibrado). (8)
+  `src/game/torneo.js` y `src/game/carrusel3d.js`: portadas de los campeonatos a 4096 px (`src/assets/pelota/fondos/uhd/`,
+  hechas con `tools/portadas-uhd/`), que solo carga la carta de delante en pantallas grandes («en escritorio se pixela»).
+  (9) `src/data/frontonArq.js` y `frontones.js`: calcados también Igantzi, Urroz, Petilla, Cabanillas y el trinquete de
+  Elizondo; `src/game/fronton.js`: `pared: false` (sin nombre), `escudoDe` (el escudo de cada pared) y la dirección del sol
+  de cada cubierto (`luz.dir`).
+
 - **De Auditoría a Pelota · interfaz y a Pelota · juego** (29 nov, por encargo directo del autor: «sigue la identidad visual
   del FIFA», «el D me gusta, lo que más se parezca al FIFA», «elige tú el mejor diseño»; el D de la página de estilos).
   (1) `src/game/torneo.js`, `pelotaMenu`: el menú de pelota ya no es el anillo 3D; ahora lleva pestañas arriba (Jugar y

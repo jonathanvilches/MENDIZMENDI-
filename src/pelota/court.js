@@ -7,7 +7,17 @@ import { buildEntorno, entornoExtent } from './entorno.js';
 import { juntaQuietas, guardadas } from '../util/juntar.js';
 import { bolaMalla } from './bola.js';
 import { pintaPin45 } from './pin45.js';
+import { ponRelieve, relieveDeLienzo, marcasPelota, sombraEsquina, rozaduras } from './relieve.js';
+import { butacaGeo, pieGeo } from './grada.js';
+import { maquetaNavarraArena, escudoCadenas, agenda2030, entornoSala, solSala, emblemaTinta } from './salas.js';
 
+// Las letras de los rótulos pintados en los frontones de verdad, la más parecida a la de cada foto (ui/fonts.css): la
+// familia, el peso y cuánto se estrecha. cuna, la gruesa de remates en cuña de «FRONTON ERMINEA» (Isaba); romana, la de
+// «ZIORDIKO UDALA»; palo, la del Gobierno de Navarra; humanista, la de Petilla de Aragón; cuadrada, la de «TOKI-EDER»;
+// egipcia, la de «ANTXITONEA». Se piden al cargar, para que estén cuando se pinte la primera pared
+export const LETRAS = { cuna: ['"FR Cuna", Georgia, serif', 400, 0.78], romana: ['"FR Romana", "Times New Roman", Times, serif', 700, 0.92], palo: ['"FR Palo", Arial, Helvetica, sans-serif', 700, 1],
+  palofino: ['"FR Palo", Arial, Helvetica, sans-serif', 400, 1], humanista: ['"FR Humanista", "Trebuchet MS", Arial, sans-serif', 700, 1], humanistafuerte: ['"FR Humanista", "Trebuchet MS", Arial, sans-serif', 800, 0.9], cuadrada: ['"FR Cuadrada", "Arial Narrow", Arial, sans-serif', 400, 0.74], egipcia: ['"FR Egipcia", Georgia, serif', 400, 0.82] };
+if (typeof document !== 'undefined' && document.fonts?.load) for (const [f, w] of Object.values(LETRAS)) { try { document.fonts.load(`${w} 24px ${f.split(',')[0]}`).catch(() => {}); } catch (e) { /* sin letras: las del sistema */ } }
 function srgb(THREE, tex) {
   if ('colorSpace' in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
   else if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
@@ -35,10 +45,12 @@ export function grain(g, w, h, n, a, dark = true) {
 
 // pared de hormigón pintada: juntas de encofrado muy suaves y chorreones de lluvia desde arriba. dry: la cara de dentro
 // de un frontón con cubierta o cerrado, donde no llueve: solo las juntas (con chorreones parecía que llovía dentro)
-export function weather(c, w, h, mH, mW, dry = false) {
+// (juntas: las de los paneles, cada 2,5 m de alto y 3,3 de largo; sin ellas, la pared lisa de las fotos de Ziordia,
+// Irañeta, Petilla o Cabanillas, que son de revoco pintado de una pieza)
+export function weather(c, w, h, mH, mW, dry = false, juntas = true) {
   c.strokeStyle = 'rgba(0,0,0,.07)'; c.lineWidth = Math.max(1, w / 400);
-  for (let y = 2.5; y < mH; y += 2.5) { const Y = h - y / mH * h; c.beginPath(); c.moveTo(0, Y); c.lineTo(w, Y); c.stroke(); }
-  for (let x = 3.3; x < mW; x += 3.3) { const X = x / mW * w; c.beginPath(); c.moveTo(X, 0); c.lineTo(X, h); c.stroke(); }
+  if (juntas) { for (let y = 2.5; y < mH; y += 2.5) { const Y = h - y / mH * h; c.beginPath(); c.moveTo(0, Y); c.lineTo(w, Y); c.stroke(); }
+    for (let x = 3.3; x < mW; x += 3.3) { const X = x / mW * w; c.beginPath(); c.moveTo(X, 0); c.lineTo(X, h); c.stroke(); } }
   if (dry) return;
   for (let i = 0; i < 26; i++) {
     const x = Math.random() * w, len = h * (0.08 + Math.random() * 0.35), wd = w * (0.004 + Math.random() * 0.012);
@@ -64,17 +76,24 @@ const tone = (c, k) => `rgb(${c.map(v => Math.max(0, Math.min(255, Math.round(v 
 // sillería: hiladas de unos 45 cm con sillares de largo distinto, cada uno con su tono, llagas de mortero y una sombra
 // fina bajo cada piedra (mW × mH: metros que cubre el lienzo). A la medida de verdad: hiladas de 38 a 50 cm y sillares de
 // 70 cm a 1,3 m (antes, de 50-64 cm y hasta 1,6 m: parecían ladrillos gigantes y el pelotari, a su lado, un muñeco)
-export function ashlar(c, w, h, mW, mH, base) {
+// alt: si se da, otro lienzo del mismo tamaño donde se pinta el relieve (las piedras claras, las llagas negras: relieveDeLienzo)
+// tam: [alto mínimo, alto que varía, largo mínimo, largo que varía] de los sillares, si no son los de siempre (los grandes de Ziordia)
+// llaga: el color de la junta, si no es el del mortero claro (la fina y oscura de Ziordia)
+// junta: lo que mide la llaga, en píxeles del lienzo (3, o menos si las placas van a hueso, como en Ziordia); sombra: la de debajo de cada sillar
+export function ashlar(c, w, h, mW, mH, base, alt = null, paleta = null, tam = null, llaga = null, junta = 3, sombra = 0.14) {
   const B = rgb(base), px = w / mW, py = h / mH;
-  c.fillStyle = tone(B, 1.12); c.fillRect(0, 0, w, h);
+  c.fillStyle = llaga || tone(B, 1.12); c.fillRect(0, 0, w, h);
+  if (alt) { alt.fillStyle = '#000'; alt.fillRect(0, 0, w, h); }
   for (let y = 0, row = 0; y < mH; row++) {
-    const rh = 0.38 + Math.random() * 0.12;
+    const rh = (tam ? tam[0] : 0.38) + Math.random() * (tam ? tam[1] : 0.12);
     for (let x = row % 2 ? -0.45 : 0; x < mW;) {
-      const bw = 0.7 + Math.random() * 0.6, k = 0.9 + Math.random() * 0.17, X = x * px + 1.5, Y = h - (y + rh) * py + 1.5, BW = bw * px - 3, BH = rh * py - 3;
-      c.fillStyle = tone(B, k); c.fillRect(X, Y, BW, BH);
+      const bw = (tam ? tam[2] : 0.7) + Math.random() * (tam ? tam[3] : 0.6), k = 0.9 + Math.random() * 0.17, X = x * px + junta / 2, Y = h - (y + rh) * py + junta / 2, BW = bw * px - junta, BH = rh * py - junta;
+      // (paleta: si la sillería es de piedras de tonos distintos, como la de Ziordia, cada sillar de uno)
+      c.fillStyle = paleta ? tone(rgb(paleta[(Math.random() * paleta.length) | 0]), 0.94 + Math.random() * 0.12) : tone(B, k); c.fillRect(X, Y, BW, BH);
+      if (alt) { const v = Math.round(170 + Math.random() * 60); alt.fillStyle = `rgb(${v},${v},${v})`; alt.fillRect(X + 1, Y + 1, BW - 2, BH - 2); }
       // vetas y manchas de la piedra dentro de cada sillar
       for (let i = 0; i < 5; i++) { c.fillStyle = Math.random() < 0.5 ? 'rgba(0,0,0,.06)' : 'rgba(255,245,225,.07)'; c.beginPath(); c.ellipse(X + Math.random() * BW, Y + Math.random() * BH, BW * (0.08 + Math.random() * 0.2), BH * (0.08 + Math.random() * 0.2), 0, 0, Math.PI * 2); c.fill(); }
-      c.fillStyle = 'rgba(0,0,0,.14)'; c.fillRect(X, h - y * py - 4, BW, 2.5);
+      c.fillStyle = `rgba(0,0,0,${sombra})`; c.fillRect(X, h - y * py - junta / 2 - 2.5, BW, 2.5);
       x += bw;
     }
     y += rh;
@@ -97,7 +116,7 @@ export function boxesGeo(T, list) {
   for (const b of list) {
     const g = b.plane ? new T.PlaneGeometry(b.w, b.d) : new T.BoxGeometry(b.w, b.h, b.d).toNonIndexed();
     const G = b.plane ? g.toNonIndexed() : g;
-    e.set(b.plane ? (b.up ? -Math.PI / 2 : Math.PI / 2) : (b.rx || 0), b.ry || 0, b.rz || 0, 'ZYX'); q.setFromEuler(e); m.compose(v.set(b.x, b.y, b.z), q, one);
+    e.set(b.plane ? (b.up ? -Math.PI / 2 : Math.PI / 2) : (b.rx || 0), b.ry || 0, b.rz || 0, b.orden || 'ZYX'); q.setFromEuler(e); m.compose(v.set(b.x, b.y, b.z), q, one);   // (orden 'YZX': primero se inclina y luego se gira, las barras en diagonal)
     G.applyMatrix4(m);
     pos.push(...G.attributes.position.array); nrm.push(...G.attributes.normal.array); uv.push(...G.attributes.uv.array);
     g.dispose(); if (G !== g) G.dispose();
@@ -169,9 +188,13 @@ export class PelotaCourt {
     const HALL = (!!opts.hall || TRQ) && !opts.labrit;   // (frontón cubierto y cerrado: el de los campeonatos; y el trinquete)
     // (los frontones míticos, réplicas de los de verdad, data/frontonesMiticos.js: su sala, con su alto, su grada, su banda
     // de arriba, sus cortinas y su techo; buildHall y miticoBanda)
-    const MIT = this.mitico = !TRQ ? (opts.mitico || null) : null; this.hallH = (HALL && MIT?.alto) || HALL_H;
+    // (y la altura de la nave de cada cubierto de verdad, arqX.altoSala: la bóveda baja de Ziordia y la de Irañeta arrancan poco
+    // más arriba del frontis)
+    const MIT = this.mitico = !TRQ ? (opts.mitico || null) : null; this.hallH = (HALL && (MIT?.alto || (!TRQ && opts.arqX?.altoSala))) || HALL_H;
     // (el estilo del marcador: el de su mítico o el de un frontón de verdad, como el de tablas de Arraioz, con su título)
-    this.marcadorEstilo = opts.marcador || MIT?.marcador || null; this.marcadorTitulo = opts.marcadorTitulo || '';
+    // (en los cubiertos sin otro, el electrónico de leds, negro con las cifras de siete segmentos, como los de los frontones
+    // municipales: el morado del juego no lo tiene ninguno de verdad; el autor, 29 nov 2026, quiere realismo «en el marcador»)
+    this.marcadorEstilo = opts.marcador || MIT?.marcador || (HALL && !TRQ ? 'led' : null); this.marcadorTitulo = opts.marcadorTitulo || '';
     const BJ = MIT?.tipo === 'betijai';   // (el Beti Jai de Madrid, al aire libre con su grada curva de cuatro pisos: betiJai)
     const DRY = HALL || !!opts.labrit || !!th.roof;   // (bajo techo: las caras de dentro, sin chorreones de lluvia)
     const W = C.W, L = C.L, EXT = L + 3, CONTRA = opts.labrit ? LABRIT_CONTRA : TRQ ? 0 : HALL ? (MIT?.contra || HALL_CONTRA) : BJ ? BJ_CONTRA : 2.6;   // (el trinquete, sin contracancha: pared)   // (el Labrit, con su contracancha ancha de tarima)
@@ -205,14 +228,34 @@ export class PelotaCourt {
         if (SU.brillo) for (const x of [-W / 4, W / 4]) for (let z = 2.8; z < fl - 0.5; z += 4) mancha(x, z, 0.35, 1.5, 0.14);   // (los brillos de las luces)
       }
       grain(c, w, h, 9000, 0.07); grain(c, w, h, 3000, 0.05, false);
+      // (las rozaduras de las suelas y de la pelota, más entre el 3 y el 7, y las sombras de las esquinas: el suelo junto a
+      // la pared izquierda, el frontis y el rebote, más oscuro. El autor, 29 nov 2026: «al ser todo muy liso no tenemos esa
+      // sensación de profundidad, de 3D, de textura, de realismo»)
+      const oscuro = (rgb(th.floor).reduce((a, v) => a + v, 0) / 765) < 0.4;
+      // (las nubes del hormigón pulido o fratasado: manchas grandes, unas más claras y otras más oscuras, como en el suelo del
+      // Navarra Arena; th.nubes, cuánto se notan)
+      { const NB = th.nubes ?? (this.mitico?.suelo?.brillo ? 1 : 0.45), sxN = w / fw, szN = h / fl, rn = ((s0) => () => (s0 = (s0 * 16807) % 2147483647) / 2147483647)(977);
+        for (let i = 0; i < 70 * NB; i++) { const x = rn() * w, z = rn() * h, r = (0.8 + rn() * 3.2) * sxN, ry = r * (szN / sxN) * (0.7 + rn() * 0.9), claro = rn() < 0.45, a = (0.05 + rn() * 0.08) * Math.min(1.4, NB);
+          const gr = c.createRadialGradient(x, z, 0, x, z, r); gr.addColorStop(0, claro ? `rgba(255,248,236,${a})` : `rgba(28,22,16,${a * 1.3})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+          c.save(); c.translate(x, z); c.scale(1, ry / r); c.translate(-x, -z); c.fillStyle = gr; c.fillRect(x - r, z - r, 2 * r, 2 * r); c.restore(); } }
+      rozaduras(c, w, h, { x0: -W / 2, x1: -W / 2 + fw, mL: fl, z0: 2, z1: Math.min(fl - 2, 27), n: Math.round((th.rozaduras ?? 1) * 520), claras: oscuro, semilla: Math.round(fw * 7 + fl) });
+      rozaduras(c, w, h, { x0: -W / 2, x1: -W / 2 + fw, mL: fl, z0: 1, z1: fl - 1, n: Math.round((th.rozaduras ?? 1) * 260), claras: !oscuro, semilla: Math.round(fw * 13 + fl), fuerza: 0.7 });   // (y las del otro tono: en el pulido se ven claras y oscuras)
+      if (this.mitico?.suelo?.brillo || th.brillo) for (const cl of [true, false]) rozaduras(c, w, h, { x0: -W / 2, x1: -W / 2 + fw, mL: fl, z0: 0.5, z1: fl - 0.5, n: 170, claras: cl, semilla: cl ? 71 : 113, fuerza: 0.55, ancho: 9 });   // (los barridos del pulido)
+      if (!PLZ && !TRQ) sombraEsquina(c, w, h, fw, fl, 'izq', 1.1, 0.3);
+      sombraEsquina(c, w, h, fw, fl, 'arriba', 1.0, 0.26);
+      if (!PLZ) sombraEsquina(c, w, h, fw, fl, 'abajo', 0.9, 0.22);
+      if (HALL || TRQ) sombraEsquina(c, w, h, fw, fl, 'der', 0.7, 0.2);
       // (las rayas ya no se pintan aquí: van en el sombreador del suelo, rayasNitidas, más abajo)
     });
     floorTex.minFilter = T.LinearMipmapLinearFilter;
-    const floorMat = M({ map: floorTex, roughness: this.mitico?.suelo?.brillo ? 0.55 : 0.92, metalness: this.mitico?.suelo?.brillo ? 0.08 : 0 });   // (el del Atano III, encerado: brilla algo)
+    const floorMat = this.floorMat = M({ map: floorTex, roughness: this.mitico?.suelo?.brillo ? 0.55 : 0.92, metalness: this.mitico?.suelo?.brillo ? 0.08 : 0 });   // (el del Atano III, encerado: brilla algo)
+    ponRelieve(T, floorMat, th.parquet ? 'madera' : 'hormigon', fw, fl, th.parquet ? 0.6 : 1);   // (los poros, el árido y el brillo que cambia)
     // las rayas de los cuadros, falta y pasa, la de la contracancha y la del fondo, exactas a cualquier distancia
-    this.rayas = rayasNitidas(T, floorMat, { W, L, fw, fl, TRQ, line: th.line, mark: TRQ ? th.line : th.mark });
+    // (th.cuadrosCortos: los cuadros, rayas cortas de tantos metros desde la de la contracancha hacia dentro, como en el Navarra
+    // Arena; th.rayaK, el grueso de todas, si son más finas que las de siempre)
+    this.rayas = rayasNitidas(T, floorMat, { W, L, fw, fl, TRQ, line: th.line, mark: TRQ ? th.line : th.mark, cortos: th.cuadrosCortos || 0, k: th.rayaK || 1 });
     const floor = new T.Mesh(new T.PlaneGeometry(fw, fl), floorMat);
-    floor.rotation.x = -Math.PI / 2; floor.position.set(-W / 2 + fw / 2, 0, fl / 2); floor.receiveShadow = true; g.add(floor);
+    floor.rotation.x = -Math.PI / 2; floor.position.set(-W / 2 + fw / 2, 0, fl / 2); floor.receiveShadow = true; floor.name = 'suelo'; g.add(floor);
     // zócalo bajo la cancha para que no flote en terrenos con pendiente. En los de la calle, un muro de piedra que llega
     // hasta debajo de la grada y baja 6 m (antes era una losa lisa solo bajo la cancha y la grada quedaba en el aire,
     // colgando sobre la ladera); los cubiertos y el Labrit, muy por encima del pueblo, no lo necesitan
@@ -236,10 +279,25 @@ export class PelotaCourt {
     base.position.set((bx0 + bx1) / 2, -BH / 2 - 0.02, fl / 2 - 0.3); base.receiveShadow = true; g.add(base);
 
     // --- frontis con la chapa y la raya de arriba
+    let frontAlt = null;   // (el relieve de la sillería: las llagas hundidas)
     const frontTex = canvasTex(T, 1024, 1024, (c, w, h) => {
-      if (th.stone) ashlar(c, w, h, W + 0.6, C.FRONT_H, th.stone);
-      else { c.fillStyle = th.frontis; c.fillRect(0, 0, w, h); grain(c, w, h, 16000, 0.06); grain(c, w, h, 5000, 0.05, false); }
-      weather(c, w, h, C.FRONT_H, W + 0.6, DRY);
+      if (th.stone) { const ac = document.createElement('canvas'); ac.width = c.canvas.width; ac.height = c.canvas.height; const ag = ac.getContext('2d'); ag.scale(TEX_K, TEX_K);
+        ashlar(c, w, h, W + 0.6, C.FRONT_H, th.stone, ag, th.stonePaleta || null, th.stoneTam || null, th.stoneLlaga || null, th.stoneJunta ?? 3, th.stoneSombra ?? 0.14); frontAlt = relieveDeLienzo(T, ac, 5, 1.2); ac.width = ac.height = 1;
+        // (el filo oscuro que rodea la sillería por dentro del marco, como en Ziordia: th.stoneFilo)
+        if (th.stoneFilo) { const px = w / (W + 0.6), py = h / C.FRONT_H; c.strokeStyle = th.stoneFilo; c.lineWidth = 0.06 * px; c.strokeRect(0.6 * px + 0.03 * px, (C.FRONT_H - C.FRONT_TOP) * py, (W - 0.06) * px, (C.FRONT_TOP - C.CHAPA) * py); } }
+      else { c.fillStyle = th.frontis; c.fillRect(0, 0, w, h); grain(c, w, h, 16000, 0.06); grain(c, w, h, 5000, 0.05, false);
+        // (th.granito: el frontis de placas de piedra moteada, cada una de su tono, con su junta fina, como el de Urroz)
+        if (th.granito) { const px = w / (W + 0.6), py = h / C.FRONT_H, lw = 0.62, lh = 0.31, rr = ((s0) => () => (s0 = (s0 * 16807) % 2147483647) / 2147483647)(53);
+          for (let j = 0, y = 0; y < C.FRONT_H; y += lh, j++) for (let x = (j % 2) * -lw / 2; x < W + 0.6; x += lw) { const k = (rr() - 0.5) * 0.16; c.fillStyle = k > 0 ? `rgba(255,250,240,${k})` : `rgba(20,14,8,${-k})`; c.fillRect(x * px + 0.5, h - (y + lh) * py + 0.5, lw * px - 1, lh * py - 1); }
+          for (let i = 0; i < 26000; i++) { const v = rr(); c.fillStyle = v < 0.5 ? `rgba(30,24,20,${0.06 + rr() * 0.12})` : `rgba(250,244,232,${0.05 + rr() * 0.1})`; c.fillRect(rr() * w, rr() * h, 1 + rr() * 2.4, 1 + rr() * 2); }
+          c.fillStyle = 'rgba(30,26,22,.22)'; for (let y = 0; y < C.FRONT_H; y += lh) c.fillRect(0, h - y * py - 0.5, w, 1); } }
+      weather(c, w, h, C.FRONT_H, W + 0.6, DRY, th.juntas ?? !th.calibrado);
+      // (las marcas de los pelotazos, donde más se da: de la chapa a unos cuatro metros, más hacia la pared izquierda;
+      // claras en las paredes oscuras y en la sillería gris, oscuras en las pintadas de color. th.marcas: cuántas, de 0 a 3)
+      { const lum = rgb(th.stone || th.frontis).reduce((a, v) => a + v, 0) / 765, MK = th.marcas ?? 1;
+        if (MK > 0) marcasPelota(c, w, h, W + 0.6, C.FRONT_H, { n: Math.round(340 * MK), cx: 0.6 + W / 2 - (PLZ ? 0 : 1.1), sx: PLZ ? 3 : MK > 2 ? 3.4 : 2.5, cy: MK > 2 ? 3.6 : 2.3, sy: MK > 2 ? 2.2 : 1.15, claras: th.marcasClaras ?? (lum < 0.42 || !!th.stone), fuerza: (th.stone ? 0.8 : 1) * (MK > 2 ? 1.6 : 1), semilla: 11 }); }
+      if (!PLZ) sombraEsquina(c, w, h, W + 0.6, C.FRONT_H, 'izq', 1.5, 0.3);   // (la esquina con la pared izquierda, en sombra)
+      sombraEsquina(c, w, h, W + 0.6, C.FRONT_H, 'abajo', 1.2, 0.18);
       // (sin el nombre del pueblo: va solo en la pared izquierda)
       // (la raya de arriba y la del lado derecho ya no se pintan aquí: van en el sombreador del frontis, rayasCara, más abajo)
     });
@@ -254,6 +312,8 @@ export class PelotaCourt {
     });
     const frontEnd = canvasTex(T, 256, 1024, (c, w, h) => { if (th.stone) ashlar(c, w, h, 0.8, C.FRONT_H, th.stone); else { c.fillStyle = FUERA; c.fillRect(0, 0, w, h); grain(c, w, h, 6000, 0.06); grain(c, w, h, 2000, 0.05, false); } weather(c, w, h, C.FRONT_H, 0.8); });
     const frontMat = M({ map: frontTex });
+    if (frontAlt) { const kr = th.stoneRelieve ?? 1; frontMat.normalMap = frontAlt; frontMat.normalScale = new T.Vector2(kr, kr); }   // (stoneRelieve: lo hundidas que van las llagas; casi nada en las placas de Ziordia, a hueso)
+    else ponRelieve(T, frontMat, 'pintura', W + 0.6, C.FRONT_H, 0.9);
     // (sus rayas, calculadas como las del suelo: la de arriba, bajo la chapa de arriba; la del lado derecho; en la plaza libre,
     // también la del izquierdo; y la de la chapa de abajo, que de lejos crece hacia arriba para no quedarse en menos de dos
     // píxeles y medio. La cara +z de la caja: su u va de izquierda a derecha y su v, de abajo arriba)
@@ -264,7 +324,7 @@ export class PelotaCourt {
   a = max(a, raya(p.x - ${f4(W / 2 - 0.062)}, 0.062, wx));${PLZ ? `
   a = max(a, raya(p.x + ${f4(W / 2)}, 0.062, wx));` : ''}` });
     const front = new T.Mesh(new T.BoxGeometry(W + 0.6, C.FRONT_H, 0.8), [M({ map: frontEnd }), M({ map: frontEnd }), M({ color: th.stone || FUERA }), M({ color: th.stone || FUERA }), frontMat, M({ map: backTex })]);
-    front.position.set(-0.3, C.FRONT_H / 2, -0.4); front.castShadow = true; front.receiveShadow = true; g.add(front);
+    front.position.set(-0.3, C.FRONT_H / 2, -0.4); front.castShadow = true; front.receiveShadow = true; front.name = 'frontis'; g.add(front);
     // albardilla de piedra que remata el frontis y la pared izquierda
     const capMat = M({ color: th.cap, roughness: 0.8 });
     const cap = new T.Mesh(new T.BoxGeometry(W + 0.9, 0.24, 1.05), capMat); cap.position.set(-0.3, C.FRONT_H + 0.12, -0.4); cap.castShadow = true; g.add(cap);
@@ -303,6 +363,7 @@ export class PelotaCourt {
     // la chapa de abajo (el colchón): la plancha que sobresale del frontis, hecha de paneles atornillados con sus juntas,
     // de metal o pintada del color del frontón de cada sitio, con las marcas de los pelotazos; arriba, el remate de chapa
     // doblada y la raya. Antes era una losa lisa de un solo color, sin nada que dijera que es una chapa
+    let chapaAlt = null;
     const chapaTex = canvasTex(T, 2048, 192, (c, w, h) => {
       const n = Math.max(4, Math.round(W / 1.25)), pw = w / n;
       c.fillStyle = th.chapa; c.fillRect(0, 0, w, h);
@@ -322,9 +383,18 @@ export class PelotaCourt {
       for (let i = 0; i < 22; i++) { const x = w * (0.2 + Math.random() * 0.6), y = h * (0.35 + Math.random() * 0.45), r = 10 + Math.random() * 16, m = c.createRadialGradient(x, y, 0, x, y, r);
         m.addColorStop(0, 'rgba(40,34,30,.10)'); m.addColorStop(1, 'rgba(40,34,30,0)'); c.fillStyle = m; c.fillRect(x - r, y - r, r * 2, r * 2); }
       if (!th.chapaMetal) grain(c, w, h, 1200, 0.03);
+      chapaAlt = relieveDeLienzo(T, c.canvas, 3, 0.8);   // (las juntas y los tornillos, con relieve)
+      // (lo que lleva rotulado, como en su foto, th.chapaRotulo: el letrero pequeño del Gobierno de Navarra en la del Navarra
+      // Arena; en la de Isaba y en la de Irañeta, donde la foto enseña los de un patrocinador, el nombre del pueblo en blanco
+      // con su flecha roja, al mismo ritmo, sin la marca)
+      const CR = th.chapaRotulo;
+      if (CR) { const n = CR.rep || 1, fs = h * (CR.tam || 0.34); c.textAlign = 'center'; c.textBaseline = 'middle';
+        for (let i = 0; i < n; i++) { const cx = w * (i + 0.5) / n, cy = h * 0.52;
+          c.font = `${CR.peso || 600} ${fs}px ${CR.fuente === 'cond' ? '"PL Rotulo", "Arial Narrow", Arial' : '"PL Texto", "Helvetica Neue", Arial'}, sans-serif`; c.fillStyle = CR.color || '#f2f2ee'; c.fillText(CR.texto, cx - (CR.flecha ? fs * 0.6 : 0), cy);
+          if (CR.flecha) { const tw = c.measureText(CR.texto).width, ax = cx + tw / 2 - fs * 0.35; c.fillStyle = CR.flecha; for (const d of [0, fs * 0.42]) { c.beginPath(); c.moveTo(ax + d, cy - fs * 0.32); c.lineTo(ax + d + fs * 0.34, cy); c.lineTo(ax + d, cy + fs * 0.32); c.lineTo(ax + d + fs * 0.12, cy); c.closePath(); c.fill(); } } } }
     });
     const chapa = this.chapa = new T.Mesh(new T.BoxGeometry(W, C.CHAPA, 0.07), [M({ color: th.chapa, roughness: 0.6 }), M({ color: th.chapa, roughness: 0.6 }), M({ color: th.chapa, roughness: 0.6 }), M({ color: th.chapa, roughness: 0.6 }),
-      M(th.chapaMetal ? { map: chapaTex, metalness: 0.25, roughness: 0.42, emissive: '#000000' } : { map: chapaTex, roughness: 0.66, emissive: '#000000' }), M({ color: th.chapa })]);
+      M(th.chapaMetal ? { map: chapaTex, normalMap: chapaAlt, metalness: 0.25, roughness: 0.42, emissive: '#000000' } : { map: chapaTex, normalMap: chapaAlt, roughness: 0.66, emissive: '#000000' }), M({ color: th.chapa })]);
     chapa.position.set(0, C.CHAPA / 2, 0.035); chapa.castShadow = false; chapa.receiveShadow = true; g.add(chapa);
     this.chapaMat = chapa.material[4];
     // el remate: la chapa doblada de arriba, que sale un poco más y hace sombra sobre el panel
@@ -346,7 +416,15 @@ export class PelotaCourt {
     // casi blancas, ventanas y geranios, y la pelota, casi blanca, no se veía contra ellas; ahora la pared es de frontón,
     // pintada, y las casas asoman por encima (entorno.js)
     const leftTex = canvasTex(T, 2048, 512, (c, w, h) => {
-      c.fillStyle = th.wall; c.fillRect(0, 0, w, h); grain(c, w, h, 12000, 0.06); grain(c, w, h, 3000, 0.05, false); weather(c, w, h, C.LEFT_H, EXT, DRY);
+      c.fillStyle = th.wall; c.fillRect(0, 0, w, h); grain(c, w, h, 12000, 0.06); grain(c, w, h, 3000, 0.05, false); weather(c, w, h, C.LEFT_H, EXT, DRY, th.juntas ?? !th.calibrado);
+      // (los paneles de la pared, si su foto los enseña: juntas verticales cada tantos metros, th.paneles; las marcas de
+      // los pelotazos junto al frontis, el pie de la pared más sucio y las sombras de las esquinas. El lienzo va del rebote,
+      // a la izquierda, al frontis, a la derecha)
+      if (th.paneles) { const px = w / EXT; for (let z = th.paneles; z < EXT; z += th.paneles) { const X = w - z * px; c.fillStyle = 'rgba(0,0,0,.16)'; c.fillRect(X - 1.5, 0, 2, h); c.fillStyle = 'rgba(255,255,255,.10)'; c.fillRect(X + 0.5, 0, 1.5, h); } }
+      { const lum = rgb(th.wall).reduce((a, v) => a + v, 0) / 765, MK = th.marcas ?? 1;
+        if (MK > 0) marcasPelota(c, w, h, EXT, C.LEFT_H, { n: Math.round(170 * MK), cx: EXT - 5, sx: 3.4, cy: 2.2, sy: 1.2, claras: th.marcasClaras ?? lum < 0.42, fuerza: 0.8, semilla: 23 }); }
+      const pie = c.createLinearGradient(0, h, 0, h - h * 0.6 / C.LEFT_H); pie.addColorStop(0, 'rgba(30,26,20,.22)'); pie.addColorStop(1, 'rgba(30,26,20,0)'); c.fillStyle = pie; c.fillRect(0, h - h * 0.6 / C.LEFT_H, w, h * 0.6 / C.LEFT_H);
+      sombraEsquina(c, w, h, EXT, C.LEFT_H, 'der', 1.4, 0.28); sombraEsquina(c, w, h, EXT, C.LEFT_H, 'abajo', 0.9, 0.2);
     });   // (la raya de arriba, la que marca lo que es malo, va aparte, de verdad: abajo, junto a la pared)
     // números de los cuadros, como en los frontones de verdad: en la pared izquierda, una raya blanca vertical
     // desde el suelo en cada raya de cuadro y, arriba, el número dentro de un círculo (pintura algo gastada). A la
@@ -368,11 +446,23 @@ export class PelotaCourt {
     // fino dentro del aro, y de lejos el mínimo de dos píxeles y medio las engordaba aún más. Ahora la raya, de 6 cm; el aro,
     // de 4, con 50 cm de diámetro; y el número, grande y con cuerpo (Lilita, como el resto del juego), casi tan grueso como el
     // aro, así que se lee y nada pesa más que lo demás. De lejos, la raya y el aro no bajan de unos dos píxeles (rayaP)
-    const nK = Math.floor(L / C.CUADRO + 0.01), RD = 0.25, YD = 2.547, YR = 2.217, ND = 0.46;
+    // (y cada frontón, con los de su foto, th.numStyle: 'disco', el de siempre; 'poste', la raya amarilla hasta la cintura con
+    // el número pequeño encima, como en el Erminea de Isaba y en Irañeta; 'rojo', el poste rojo con el disco blanco de borde
+    // rojo y el número negro, como en Ziordia; 'placa', la placa amarilla terminada en punta con el número negro, como en el
+    // Navarra Arena)
+    const NS = th.numStyle || 'disco', nK = Math.floor(L / C.CUADRO + 0.01);
+    // ('poste-disco': el poste amarillo con el disco amarillo lleno arriba y el número oscuro dentro, como en Irañeta)
+    const PD = NS === 'poste-disco';
+    const RD = NS === 'rojo' ? 0.2 : PD ? 0.13 : 0.25, YD = NS === 'rojo' ? 1.98 : PD ? 1.5 : NS === 'poste' ? 1.62 : NS === 'placa' ? 1.02 : 2.547, YR = NS === 'rojo' || PD ? YD - RD : NS === 'poste' ? 1.38 : 2.217, ND = NS === 'rojo' ? 0.27 : PD ? 0.19 : NS === 'poste' ? 0.3 : NS === 'placa' ? 0.2 : 0.46;
+    const NUM_COL = NS === 'rojo' || NS === 'placa' || PD ? '#16181a' : th.numeros || th.line;
+    // (th.numMedios: entre número y número, el poste corto del medio cuadro, como en Urroz y en Petilla de Aragón)
+    const MEDIOS = th.numMedios ? `
+  { float km = floor(p.x / ${f4(C.CUADRO)}) + 0.5, dm = p.x - km * ${f4(C.CUADRO)}; a = max(a, step(0.4, km) * step(km, ${f4(nK)}) * rayaP(dm, 0.02, wx) * (1.0 - smoothstep(0.72 - wy, 0.72 + wy, p.y)) * smoothstep(0.02, 0.06, p.y)); }` : '';
     if (!TRQ) {   // (el trinquete no tiene cuadros en la pared izquierda: reglamento de la FIPV, título VI; las rayas van en el suelo)
       const NC = 128, numTex = canvasTex(T, NC * nK, NC, (c, w, h) => {
         c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff';
-        c.font = `900 ${NC * 0.84}px "Lilita One", "Trebuchet MS", Nunito, Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+        // (los de los estilos de verdad, con la letra de rotular, recta y condensada; el de siempre, con la del juego)
+        c.font = NS === 'disco' ? `900 ${NC * 0.84}px "Lilita One", "Trebuchet MS", Nunito, Arial, sans-serif` : `800 ${NC * 0.9}px "MZ Cond", "PL Rotulo", "Arial Narrow", Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
         for (let k = 1; k <= nK; k++) c.fillText(String(k), (k - 0.5) * NC, NC * 0.53);
       });
       if ('colorSpace' in numTex) numTex.colorSpace = T.NoColorSpace;   // (es una máscara: blanco, número; negro, pared)
@@ -385,7 +475,7 @@ export class PelotaCourt {
       }
       const geo = new T.BufferGeometry();
       geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(nrm, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-      const nums = new T.Mesh(geo, M({ color: th.numeros || th.line, alphaMap: numTex, transparent: true, depthWrite: false, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+      const nums = new T.Mesh(geo, M({ color: NUM_COL, alphaMap: numTex, transparent: true, depthWrite: false, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
       nums.receiveShadow = true; nums.name = 'cuadros'; g.add(nums);
     }
     const MH = 2.88;   // (la altura de lo que antes era la imagen de los cuadros: los nombres FALTA y PASA se ponen respecto a ella)
@@ -394,30 +484,77 @@ export class PelotaCourt {
     // encima, de 1,1 m de ancho)
     const LAB_DZ = this.labDZ = 0.56;
     // (los míticos, con los suyos: «LUZE» y «MOTZ» en euskera en el Atano III, «P» y «F» en Ogueta; sala.rayas)
-    const PAL = this.mitico?.rayas || {};
-    for (const [z, word] of [[C.FALTA, 'FALTA'], [C.PASA, 'PASA']]) {
+    // (y los de cada frontón de verdad, th.rayasTxt: «LUZE» y «MOTZ» en rojo en Ziordia, junto a su disco, a su lado de la raya,
+    // th.rayasLado; false, sin ellos, como en el Navarra Arena)
+    const PAL = th.rayasTxt || this.mitico?.rayas || {}, LADO = th.rayasLado || {};
+    for (const [z, word] of th.rayasTxt === false ? [] : [[C.FALTA, 'FALTA'], [C.PASA, 'PASA']]) {
       // (como los números: una máscara fundida en vez de una imagen recortada, que de lejos se rompía en puntos)
-      const tex = canvasTex(T, 320, 96, (c, w, h) => { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = `900 ${h * 0.78}px "Lilita One", "Trebuchet MS", Nunito, Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(PAL[word] || word, w / 2, h * 0.54); });
+      const tex = canvasTex(T, 320, 96, (c, w, h) => { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = NS === 'disco' ? `900 ${h * 0.78}px "Lilita One", "Trebuchet MS", Nunito, Arial, sans-serif` : `800 ${h * 0.8}px "MZ Cond", "PL Rotulo", "Arial Narrow", Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(PAL[word] || word, w / 2, h * 0.54); });
       if ('colorSpace' in tex) tex.colorSpace = T.NoColorSpace;
-      const lab = new T.Mesh(new T.PlaneGeometry(0.9, 0.27), M({ color: th.line, alphaMap: tex, transparent: true, depthWrite: false, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
-      lab.position.set(-W / 2 + 0.014, MH - 0.82, z + LAB_DZ); lab.rotation.y = Math.PI / 2; lab.name = 'raya-' + word.toLowerCase(); if (!TRQ) g.add(lab);
+      const k = NS === 'disco' ? 1 : 0.62, ly = NS === 'disco' ? MH - 0.82 : YD, dz = NS === 'disco' ? LAB_DZ : (LADO[word] ?? 1) * (NS === 'rojo' ? RD + 0.32 : 0.36);
+      const lab = new T.Mesh(new T.PlaneGeometry(0.9 * k, 0.27 * k), M({ color: NS === 'rojo' ? (th.numeros || th.mark) : th.line, alphaMap: tex, transparent: true, depthWrite: false, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+      lab.position.set(-W / 2 + 0.014, ly, z + dz); lab.rotation.y = Math.PI / 2; lab.name = 'raya-' + word.toLowerCase(); lab.userData.dz = dz; if (!TRQ) g.add(lab);
     }
     // nombre y escudo del pueblo pintados en lo alto de la pared izquierda
     if (opts.wallName || opts.shield) {
       // (centrado a lo largo de la pared, y el escudo con el nombre centrados en su cartel)
-      const DW = 11, DH = 2.75, dz = opts.signAt?.z ?? EXT / 2, dy = opts.signAt?.y ?? C.LEFT_H - 0.5 - 0.35 - DH / 2;
-      const nameTex = canvasTex(T, 1536, 384, (c, w, h) => {
-        const font = (fs, weight) => `${weight} ${fs}px "Lilita One", Nunito, "Arial Black", sans-serif`;
+      // (como en su foto, th.letrero: arriba, el escudo encima y el nombre debajo, como en Isaba y Ziordia; fuente, la letra de
+      // la pared: 'serif' (con remates, «ZIORDIKO UDALA»), 'slab' (de rotular con remate cuadrado, «FRONTON ERMINEA»), 'cond'
+      // (recta y condensada, la del Navarra Arena) o la del juego; hueco, los espacios entre palabra y palabra; sello, el
+      // letrero que rodea el escudo, en óvalo, como el del Ayuntamiento de Isaba; color, el de las letras; z, dónde va, de 0 en
+      // el frontis a 1 en el rebote)
+      const LT = th.letrero || {}, ARR = !!LT.arriba;
+      // (LT.escala: lo que mide de verdad, si es más pequeño que el del juego: el de Elizondo y el de Cabanillas; LT.y, a qué altura)
+      const ESC = LT.escala || 1, DW = (ARR ? 8 : 11) * ESC, DH = (ARR ? 4.4 : 2.75) * ESC, dz = opts.signAt?.z ?? (LT.z != null ? EXT * LT.z : EXT / 2), dy = opts.signAt?.y ?? LT.y ?? C.LEFT_H - (ARR ? 0.45 : 0.85) - DH / 2;
+      const LF = LETRAS[LT.fuente] || null, SX = LF ? LF[2] : 1;
+      const FAM = LF ? LF[0] : LT.fuente === 'serif' ? '"Times New Roman", Times, Georgia, serif' : LT.fuente === 'slab' ? 'Rockwell, "Roboto Slab", "Courier New", Georgia, serif' : LT.fuente === 'cond' ? '"PL Rotulo", "MZ Cond", "Arial Narrow", Arial, sans-serif' : '"Lilita One", Nunito, "Arial Black", sans-serif';
+      const nombre = LT.hueco && opts.wallName ? opts.wallName.split(' ').join(' '.repeat(LT.hueco)) : opts.wallName;
+      const nameTex = canvasTex(T, 1536, ARR ? 846 : 384, (c, w, h) => {
+        const font = (fs, weight) => `${LF ? LF[1] : LT.fuente ? (weight === '900' ? '700' : '600') : weight} ${fs}px ${FAM}`;
+        if (ARR) {   // (el escudo arriba, en el centro, y el nombre debajo)
+          const eh = h * 0.56, ex = w / 2, ey = h * 0.02;
+          if (LT.sello) {   // (el sello: el escudo dentro de un óvalo con el letrero alrededor, en su color)
+            c.save(); c.translate(ex, ey + eh / 2); c.fillStyle = LT.selloColor || '#e9c84a'; c.font = `700 ${eh * 0.07}px "PL Rotulo", Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+            const txt = String(LT.sello), n = txt.length, a0 = -Math.PI * 0.92, a1 = Math.PI * 0.92;
+            for (let i = 0; i < n; i++) { const a = a0 + (a1 - a0) * (i + 0.5) / n; c.save(); c.rotate(a); c.translate(0, -eh * 0.47); c.scale(1, 1); c.fillText(txt[i], 0, 0); c.restore(); }
+            c.restore();
+            if (opts.shield) opts.shield(c, ex, ey + eh * 0.15, eh * 0.7);   // (el escudo, centrado: shield(lienzo, centro, arriba, alto))
+          } else if (opts.shield) opts.shield(c, ex, LT.arco ? ey + eh * 0.42 : ey, LT.arco ? eh * 0.78 : eh);
+          else if (LT.emblema) emblemaTinta(c, ex, ey + eh * 0.04, eh * 0.9);   // (sin escudo dibujado: el emblema de una tinta)
+          c.textAlign = 'center'; c.textBaseline = 'middle';
+          if (LT.arcoBajo) {   // (el nombre pequeño, en arco por debajo del escudo, como «CABANILLAS» en su pared)
+            const txt = String(nombre || ''), fsA = h * (LT.arcoBajo === true ? 0.1 : LT.arcoBajo), R0 = eh * (LT.arcoRadio ?? 0.74), cy0 = ey + eh * 0.5, A1 = Math.PI * (LT.arcoAng ?? 0.26); c.font = font(fsA, '900'); c.fillStyle = LT.color || '#fbf8f0';
+            for (let i = 0; i < txt.length; i++) { const a = -A1 + 2 * A1 * (txt.length > 1 ? i / (txt.length - 1) : 0.5); c.save(); c.translate(ex + Math.sin(a) * R0, cy0 + Math.cos(a) * R0); c.rotate(-a); c.scale(SX, 1); c.fillText(txt[i], 0, 0); c.restore(); }
+            return; }
+          if (LT.arco) {   // (el nombre en arco por encima del escudo y lo demás debajo, como «ANTXITONEA» en el trinquete de Elizondo)
+            const txt = String(nombre || ''), fsA = h * 0.13, R0 = eh * 0.72, cy0 = ey + eh * 0.78, a0 = -Math.PI * 0.34, a1 = Math.PI * 0.34; c.font = font(fsA, '900'); c.fillStyle = LT.color || '#fbf8f0';
+            for (let i = 0; i < txt.length; i++) { const a = a0 + (a1 - a0) * (txt.length > 1 ? i / (txt.length - 1) : 0.5); c.save(); c.translate(ex + Math.sin(a) * R0, cy0 - Math.cos(a) * R0); c.rotate(a); c.scale(SX, 1); c.fillText(txt[i], 0, 0); c.restore(); }
+            if (opts.wallSub) { c.font = font(h * 0.085, '900'); c.save(); c.translate(w / 2, h * 0.8); c.scale(SX, 1); c.fillText(opts.wallSub, 0, 0); c.restore(); }
+            if (LT.pie) { c.font = font(h * 0.07, '900'); c.save(); c.translate(w / 2, h * 0.9); c.scale(SX, 1); c.fillText(LT.pie, 0, 0); c.restore(); }
+            return; }
+          const fs0 = h * 0.2; c.font = font(fs0, '900'); const tw = c.measureText(nombre || '').width * SX, fs = tw > w * 0.94 ? fs0 * w * 0.94 / tw : fs0;
+          c.font = font(fs, '900'); c.save(); c.translate(w / 2, 0); c.scale(SX, 1);   // (SX: lo que se estrecha su letra)
+          c.fillStyle = 'rgba(0,0,0,.2)'; c.fillText(nombre || '', fs * 0.03, h * 0.79 + fs * 0.04);
+          c.fillStyle = LT.color || '#fbf8f0'; c.fillText(nombre || '', 0, h * 0.79);
+          if (opts.wallSub) { c.font = font(fs * 0.42, '700'); c.fillText(opts.wallSub, 0, h * 0.94); }
+          c.restore();
+          c.globalCompositeOperation = 'destination-out';
+          for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(0,0,0,${0.25 + Math.random() * 0.45})`; c.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 1 + Math.random() * 3); }
+          c.globalCompositeOperation = 'source-over';
+          return;
+        }
         const sw = opts.shield ? h * 0.95 : 0, max = w * 0.94 - sw;
-        const lines = [[opts.wallName, h * 0.4, h * 0.36, '900'], [opts.wallSub, h * 0.76, h * 0.17, '700']].filter(l => l[0]).map(([text, y, size, weight]) => {
+        // (LT.dos: las dos líneas, igual de grandes, como «Ayuntamiento de / Petilla de Aragón»; LT.pie: lo de debajo del escudo, su «2020»)
+        const lines = (LT.dos ? [[nombre, h * 0.33, h * 0.3, '900'], [opts.wallSub, h * 0.69, h * 0.3, '900']] : [[nombre, h * 0.4, h * 0.36, '900'], [opts.wallSub, h * 0.76, h * 0.17, '700']]).filter(l => l[0]).map(([text, y, size, weight]) => {
           c.font = font(size, weight); const tw = c.measureText(text).width, fs = tw > max ? size * max / tw : size;
           c.font = font(fs, weight); return { text, y, fs, weight, tw: c.measureText(text).width }; });
         const textW = Math.max(0, ...lines.map(l => l.tw)), x0 = (w - sw - textW) / 2, tc = x0 + sw + textW / 2;
-        if (opts.shield) opts.shield(c, x0 + h * 0.44, h * 0.03, h * 0.94);
+        if (opts.shield) opts.shield(c, x0 + h * 0.44, h * 0.03, h * (LT.pie ? 0.74 : 0.94));
         c.textAlign = 'center'; c.textBaseline = 'middle';
-        for (const l of lines) { c.font = font(l.fs, l.weight);
-          c.fillStyle = 'rgba(0,0,0,.22)'; c.fillText(l.text, tc + l.fs * 0.04, l.y + l.fs * 0.05);
-          c.fillStyle = '#fbf8f0'; c.fillText(l.text, tc, l.y); }
+        if (LT.pie && opts.shield) { c.font = font(h * 0.17, '900'); c.fillStyle = LT.color || '#fbf8f0'; c.fillText(LT.pie, x0 + h * 0.44, h * 0.89); }
+        for (const l of lines) { c.font = font(l.fs, l.weight); c.save(); c.translate(LT.dos ? x0 + sw : tc, 0); c.scale(SX, 1); c.textAlign = LT.dos ? 'left' : 'center';
+          c.fillStyle = 'rgba(0,0,0,.22)'; c.fillText(l.text, l.fs * 0.04, l.y + l.fs * 0.05);
+          c.fillStyle = LT.color || '#fbf8f0'; c.fillText(l.text, 0, l.y); c.restore(); }
         const tx = x0;
         // pintura algo gastada, como las marcas de los cuadros
         c.globalCompositeOperation = 'destination-out';
@@ -444,27 +581,34 @@ export class PelotaCourt {
     });
     outerTex.wrapS = outerTex.wrapT = T.RepeatWrapping;
     const outer = () => M({ map: outerTex });
-    const leftMat = M({ map: leftTex });
+    const leftMat = ponRelieve(T, M({ map: leftTex }), 'pintura', EXT, C.LEFT_H, 0.9);
     // (las rayas de la pared, en su sombreador: la de cada cuadro con su disco y la de arriba, la que marca lo que es malo. La
     // de arriba era una tira aparte, a 8 mm de la pared: de lejos la tarjeta no distinguía cuál de las dos iba delante y
     // parpadeaba; vista de lado, se quedaba en menos de un píxel y se cortaba. Ahora va pintada en la pared, pegada por
     // arriba al colchón de la chapa y, de lejos, crece hacia abajo hasta dos píxeles y medio. En el trinquete, una sola línea
     // amarilla fina, como en las fotos del de Elizondo, sin los cuadros. La cara +x de la caja: su u va de +z a −z)
     // (numeros: el color de los postes y de los números de la pared, si no es el de las rayas: los amarillos del Ogueta)
-    rayasCara(T, leftMat, { uv: `vec2(${f4(EXT)} * (1.0 - uv.x), uv.y * ${f4(C.LEFT_H)})`, line: th.numeros || th.line, mark: TRQ ? (th.marco || th.line) : th.mark, cuerpo: TRQ ? `
+    rayasCara(T, leftMat, { uv: `vec2(${f4(EXT)} * (1.0 - uv.x), uv.y * ${f4(C.LEFT_H)})`, line: th.numeros || th.line, mark: TRQ ? (th.marco || th.line) : (th.rayaIzq || th.mark), cuerpo: TRQ ? `
   r = raya(p.y - ${f4(TRINQ.LINEA)}, 0.06, wy);` : `
   float k = floor(p.x / ${f4(C.CUADRO)} + 0.5), dz = p.x - k * ${f4(C.CUADRO)};
   float hay = step(0.5, k) * step(k, ${f4(nK + 0.5)});
-  float dr = length(vec2(dz, p.y - ${f4(YD)})) - ${f4(RD)}, wr = max(fwidth(dr), 1e-5);
-  a = hay * max(rayaP(dz, 0.03, wx) * (1.0 - smoothstep(${f4(YR)} - wy, ${f4(YR)} + wy, p.y)), rayaP(dr, 0.02, wr));
-  r = franja(p.y, ${f4(C.LEFT_LINE + 0.03)}, 0.12, wy, -1.0);` });
+  float dr = length(vec2(dz, p.y - ${f4(YD)})) - ${f4(RD)}, wr = max(fwidth(dr), 1e-5);${NS === 'poste' ? `
+  a = hay * rayaP(dz, 0.025, wx) * (1.0 - smoothstep(${f4(YR)} - wy, ${f4(YR)} + wy, p.y)) * smoothstep(0.02, 0.06, p.y);${MEDIOS}` : PD ? `
+  a = hay * rayaP(dz, 0.025, wx) * (1.0 - smoothstep(${f4(YR)} - wy, ${f4(YR)} + wy, p.y)) * smoothstep(0.02, 0.06, p.y);${MEDIOS}
+  f = hay * (1.0 - smoothstep(-wr, wr, dr));` : NS === 'rojo' ? `
+  f = hay * (1.0 - smoothstep(-wr, wr, dr));
+  a = hay * max(rayaP(dz, 0.022, wx) * (1.0 - smoothstep(${f4(YR)} - wy, ${f4(YR)} + wy, p.y)), rayaP(dr + 0.015, 0.016, wr));` : NS === 'placa' ? `
+  float ax = abs(dz), dp = max(max(ax - 0.12, p.y - 1.2), (0.32 - (0.12 - ax) * 1.6) - p.y), wp = max(fwidth(dp), 1e-5);
+  f = hay * (1.0 - smoothstep(-wp, wp, dp));` : `
+  a = hay * max(rayaP(dz, 0.03, wx) * (1.0 - smoothstep(${f4(YR)} - wy, ${f4(YR)} + wy, p.y)), rayaP(dr, 0.02, wr));`}
+  r = franja(p.y, ${f4(C.LEFT_LINE + 0.03)}, 0.12, wy, -1.0);`, fill: NS === 'rojo' ? '#f4f2ec' : NS === 'placa' || PD ? (th.numeros || '#e2c54a') : null });
     const left = new T.Mesh(new T.BoxGeometry(0.6, C.LEFT_H, EXT), [leftMat, outer(), outer(), outer(), outer(), outer()]);
     // la cara +x (hacia la cancha) lleva la textura; en BoxGeometry su u va de +z a −z
-    left.position.set(-W / 2 - 0.3, C.LEFT_H / 2, EXT / 2); left.castShadow = true; left.receiveShadow = true; g.add(left);
+    left.position.set(-W / 2 - 0.3, C.LEFT_H / 2, EXT / 2); left.castShadow = true; left.receiveShadow = true; left.name = 'pared-izquierda'; g.add(left);
     // (la raya de arriba de la pared izquierda, por encima de la cual la pelota es mala, va en el sombreador de la pared:
     // rayasCara, arriba. En el trinquete, sin la chapa de encima)
     { // (encima de la raya, la chapa de arriba de la pared izquierda con su colchón, como la del frontis)
-      const mA = M({ color: th.marco || th.chapa, metalness: th.chapaMetal && !th.marco ? 0.3 : 0, roughness: 0.48 }), hL = C.LEFT_H - C.LEFT_LINE - 0.02;
+      const mA = M({ color: th.marcoIzq || th.marco || th.chapa, metalness: th.chapaMetal && !th.marco ? 0.3 : 0, roughness: 0.48 }), hL = C.LEFT_H - C.LEFT_LINE - 0.02;   // (marcoIzq: si la de la pared izquierda es de otro color, como la azul clara del Erminea)
       const chL = new T.Mesh(new T.BoxGeometry(0.05, hL, EXT), mA); chL.position.set(-W / 2 + 0.025, C.LEFT_LINE + 0.02 + hL / 2, EXT / 2); chL.receiveShadow = true; chL.name = 'chapa-izquierda'; if (!TRQ) g.add(chL);
       const coL = new T.Mesh(new T.BoxGeometry(0.11, 0.06, EXT), mA); coL.position.set(-W / 2 + 0.055, C.LEFT_LINE + 0.05, EXT / 2); coL.castShadow = true; if (!TRQ) g.add(coL); }
     for (const o of g.children.slice(nIzq0)) { if (PLZ) o.visible = false; else if (TRQ) o.position.x -= TRINQ.FONDO; }
@@ -497,13 +641,13 @@ export class PelotaCourt {
       }
       if (th.brick) bricks(c, w, h, W + 0.6, RH, '#a85c3e');
       else { c.fillStyle = th.wall; c.fillRect(0, 0, w, h); grain(c, w, h, 9000, 0.06); grain(c, w, h, 3000, 0.05, false); }
-      weather(c, w, h, RH, W + 0.6, DRY);
+      weather(c, w, h, RH, W + 0.6, DRY, th.juntas ?? !th.calibrado);
     });
-    let rebIn = M({ map: rebTex, transparent: true }), rebOut = M({ map: outerTex, transparent: true }), rebCap = M({ color: th.cap, roughness: 0.8, transparent: true });
+    let rebIn = ponRelieve(T, M({ map: rebTex, transparent: true }), 'pintura', W + 0.6, RH, 0.8), rebOut = M({ map: outerTex, transparent: true }), rebCap = M({ color: th.cap, roughness: 0.8, transparent: true });
     // (el de cristal, como el del Bizkaia, con el público sentado detrás: se ve a través; su opacidad de siempre, op)
     if (RB?.cristal) { const vid = () => { const m = M({ color: '#d6ebf4', roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.16, depthWrite: false }); m.userData.op = 0.16; return m; }; rebIn = vid(); rebOut = vid(); rebCap = M({ color: '#9aa3ab', roughness: 0.4, metalness: 0.5, transparent: true }); }
     const back = new T.Mesh(new T.BoxGeometry(W + 0.6, RH, 0.4), [rebOut, rebOut, rebCap, rebOut, rebOut, rebIn]);
-    back.position.set(-0.3, RH / 2, EXT + 0.2); back.castShadow = true; back.receiveShadow = true; g.add(back);
+    back.position.set(-0.3, RH / 2, EXT + 0.2); back.castShadow = true; back.receiveShadow = true; back.name = 'rebote'; g.add(back);
     this.rebMeshes = [back];
     if (!opts.labrit && !HALL) { const capR = new T.Mesh(new T.BoxGeometry(W + 0.9, 0.2, 0.85), rebCap); capR.position.set(-0.3, RH + 0.1, EXT + 0.2); capR.castShadow = true; g.add(capR); this.rebMeshes.push(capR); }
     this.rebMats = [rebIn, rebOut, rebCap]; this.rebFade = 1; this.contra = CONTRA;
@@ -572,6 +716,23 @@ export class PelotaCourt {
     if (opts.labrit) this.buildLabrit(T, M, th, W, CONTRA, EXT, L, opts);
     if (BJ) this.betiJai(T, M, th, { W, CONTRA, EXT });
     else if (HALL) this.buildHall(T, M, th, W, CONTRA, EXT, L, opts);
+    // (los reflejos del cubierto: el suelo pulido refleja los focos y el techo según desde dónde se mire; el plástico de las
+    // butacas y el acero, también. El suelo que brilla, más pulido: sala.suelo.brillo o th.brillo)
+    // (lo que lleva escrito cada frontón de verdad fuera de la pared izquierda, como en su foto, look.rotulos: «TOKI-EDER-1947-57»
+    // encima del frontis de Ziordia…; con el mismo rotulador que los míticos)
+    if (!MIT && !TRQ && th.rotulos) for (const Rt of th.rotulos) this.rotulo(T, M, Rt, { W, za: -0.8 });
+    // (el sol que entra, si su foto lo enseña: salas.js solSala)
+    if (th.sol) solSala(this, T, th.sol, { W, L, EXT, fw: W + CONTRA, fl: EXT, C, canvasTex });
+    if (HALL && !TRQ) { const A0 = { ...(ARQ[opts.arq] || ARQ.pabellon), ...(opts.arqX || {}) }, claro = A0.techo !== 'oscuro';
+      // (lo que de verdad rodea la cancha: la pared izquierda a un lado y, al otro, la pared clara de la contracancha y las
+      // paredes altas; la grada, solo si es oscura y lo llena todo, como en el Navarra Arena. Con el color de las butacas,
+      // el suelo de Isaba salía rosado)
+      const env = this.entorno = entornoSala(T, { techo: claro ? (A0.techoTablas || '#e6e2da') : (A0.sobre || '#1a1b1e'), pared: th.wall, grada: this.mitico?.maqueta ? (th.seat || '#3a3d42') : (A0.claro || A0.alto || '#d8d4cc'), suelo: th.floor, techoClaro: claro });
+      if (env) { const brilla = !!(this.mitico?.suelo?.brillo || th.brillo);
+        // (en las naves claras, menos: el suelo reflejaba las paredes blancas y salía casi blanco; cuentagotas de Isaba)
+        floorMat.envMap = env; floorMat.envMapIntensity = brilla ? (claro ? 0.3 : 0.75) : 0.12;
+        if (brilla) { floorMat.roughness = 0.4; floorMat.metalness = 0; } floorMat.needsUpdate = true;
+        this.group.traverse(o => { if (o.name === 'asientos' || o.name === 'palcos' || o.name === 'malla-techo' || o.name === 'grada-pasamanos' || o.name === 'antepecho-acero') { const m = o.material; if (m && !m.envMap) { m.envMap = env; m.envMapIntensity = 0.6; m.needsUpdate = true; } } }); } }
     else if (th.roof) this.buildRoof(T, M, th, -W / 2 - 0.6, W / 2 + CONTRA + 3.3, -0.9, EXT + 0.5);
     if (!opts.labrit && !HALL && !BJ) this.buildFloods(T, M, !!th.roof, W, CONTRA, EXT, CALLE, PLZ);   // (el Beti Jai, de 1894: sin focos ni red)
     // (en la plaza libre, solo si la foto la tiene, redPlaza: la red de encima del frontis, sin la de la pared izquierda, que no hay)
@@ -608,13 +769,18 @@ export class PelotaCourt {
     const ring = (inner, outer, color, op) => { const m = new T.Mesh(new T.RingGeometry(inner, outer, 40), new T.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, side: T.DoubleSide })); m.rotation.x = -Math.PI / 2; m.visible = false; g.add(m); return m; };
     this.landRing = ring(0.28, 0.42, '#c9b2ff', 0.9);
     this.spotRing = ring(0.55, 0.78, '#ff2bd6', 0.85);
-    const zone = this.serveZone = new T.Mesh(new T.PlaneGeometry(W, C.PASA - C.FALTA), new T.MeshBasicMaterial({ color: '#ff2bd6', transparent: true, opacity: 0.22, depthWrite: false }));
+    // (la zona del saque, solo un velo muy suave que se enciende en los bordes, junto a las rayas de falta y pasa: antes, un
+    // rectángulo morado que no tiene ningún frontón de verdad; el autor, 29 nov 2026, quiere las maquetas como las de verdad)
+    const zt = canvasTex(T, 64, 256, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.07, 'rgba(255,255,255,.35)'); gr.addColorStop(0.2, 'rgba(255,255,255,.12)'); gr.addColorStop(0.8, 'rgba(255,255,255,.12)'); gr.addColorStop(0.93, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,1)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
+    const zone = this.serveZone = new T.Mesh(new T.PlaneGeometry(W, C.PASA - C.FALTA), new T.MeshBasicMaterial({ color: '#ffe9a8', alphaMap: zt, transparent: true, opacity: 0.28, depthWrite: false }));
     zone.rotation.x = -Math.PI / 2; zone.position.set(0, 0.015, (C.FALTA + C.PASA) / 2); zone.visible = false; g.add(zone);
     const flash = this.flash = new T.Mesh(new T.RingGeometry(0.1, 0.35, 28), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide }));
     flash.visible = false; g.add(flash);
     // las marcas de los pelotazos en el frontis (el autor, 28 nov 2026: «los pelotazos, los puntos en el frontón, como en
-    // tenis»): cada pelotazo que da en el frontis deja su punto claro, como la marca de la pelota en la tierra batida. Se
-    // quedan todo el tanto, también en su repetición, y se van al preparar el saque siguiente (marca, marcasFuera, tick)
+    // tenis»): cada pelotazo que da en el frontis deja su punto claro, como la marca de la pelota en la tierra batida.
+    // Desde el 29 de noviembre de 2026 se apaga sola en poco más de un segundo (el autor, jugando en el Navarra Arena: «las
+    // marcas de la pelota se quedan en la pared del frontis; esto no puede ocurrir»); antes se quedaban todo el tanto y se
+    // iban al preparar el saque siguiente (marca, marcasFuera, tick)
     { const mt = canvasTex(T, 64, 64, (c, w, h) => { const r = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
         r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.38, 'rgba(255,255,255,.9)'); r.addColorStop(0.62, 'rgba(255,255,255,.28)'); r.addColorStop(1, 'rgba(255,255,255,0)');
         c.fillStyle = r; c.fillRect(0, 0, w, h); }), mg = new T.PlaneGeometry(0.3, 0.3);
@@ -666,7 +832,7 @@ export class PelotaCourt {
     if (this.serveZone) { this.serveZone.scale.y = (z1 - z0) / (C.PASA - C.FALTA); this.serveZone.position.z = (z0 + z1) / 2; }
     // (y los nombres FALTA y PASA de la pared, encima de las rayas que valen)
     const rf = this.group.getObjectByName('raya-falta'), rp = this.group.getObjectByName('raya-pasa');
-    if (rf) rf.position.z = z0 + (this.labDZ || 0); if (rp) rp.position.z = z1 + (this.labDZ || 0);
+    if (rf) rf.position.z = z0 + (rf.userData.dz ?? this.labDZ ?? 0); if (rp) rp.position.z = z1 + (rp.userData.dz ?? this.labDZ ?? 0);
   }
   // ---------- frontón Labrit (Iruña, 1952): donde se juegan las finales ----------
   // Lo que cuentan las fuentes (Ayuntamiento de Pamplona, Federación Navarra de Pelota, Noticias de Navarra): frontón
@@ -950,7 +1116,13 @@ export class PelotaCourt {
     const tri = (pts, mat) => { const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pts.flat(), 3)); geo.computeVertexNormals(); const m = new T.Mesh(geo, mat); g.add(m); return m; };
     // (el verde, solo en la cancha: las paredes altas y la de delante de la contracancha, del color de su modelo; la de
     // detrás de la grada, de madera, clara o de policarbonato; el fondo, de hormigón o pintado)
-    const wallM = M({ color: A.claro || '#e3dccd', roughness: 0.92 }), altoM = M({ color: ALTO, roughness: 0.92 }), concrete = M({ color: '#bdb6c4', roughness: 0.95 }), dark = M({ color: SOBRE, roughness: 0.85 });   // (la grada, de hormigón claro: oscura parecía un muro)
+    // (las paredes altas de bloques de hormigón, A.altoTex 'bloques', como las del Erminea de Isaba: con su llaga y su relieve)
+    const bloquesTex = A.altoTex === 'bloques' ? canvasTex(T, 512, 512, (c, w, h) => { c.fillStyle = A.alto || '#d6d4ce'; c.fillRect(0, 0, w, h); grain(c, w, h, 6000, 0.05); const bw = w / 4, bh = h / 8, rr = ((s0) => () => (s0 = (s0 * 16807) % 2147483647) / 2147483647)(31);
+      for (let j = 0; j < 8; j++) for (let i = -1; i < 5; i++) { const x = i * bw + (j % 2) * bw / 2, k = (rr() - 0.5) * 0.08; c.fillStyle = k > 0 ? `rgba(255,255,255,${k})` : `rgba(0,0,0,${-k})`; c.fillRect(x + 2, j * bh + 2, bw - 4, bh - 4); }
+      c.fillStyle = 'rgba(70,66,60,.32)'; for (let j = 0; j <= 8; j++) { c.fillRect(0, j * bh - 1.5, w, 3); for (let i = -1; i < 5; i++) c.fillRect(i * bw + (j % 2) * bw / 2 - 1.5, j * bh, 3, bh); } }, [1, 1]) : null;
+    // (con algo de luz propia: en la foto de Isaba, con sus ventanales, son lo más claro de la nave; cuentagotas)
+    const bloquesM = (wM, hM) => { const t = bloquesTex.clone(); t.repeat.set(wM / 1.6, hM / 1.6); t.needsUpdate = true; return ponRelieve(T, M({ map: t, roughness: 0.92, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.42 }), 'bloques', wM, hM, 0.9); };
+    const wallM = M({ color: A.claro || '#e3dccd', roughness: 0.92 }), altoM = M({ color: ALTO, roughness: 0.92 }), concrete = M({ color: MIT?.gradaColor || A.gradaColor || '#bdb6c4', roughness: 0.95 }), dark = M({ color: SOBRE, roughness: 0.85 });   // (la grada, de hormigón claro: oscura parecía un muro)
     const fondoM = M({ color: FONDO, roughness: 0.95 });
     const steel = M({ color: A.acero || '#5d5a66', roughness: 0.5, metalness: A.acero ? 0.2 : 0.45 });
     // el muro alto: la pared izquierda sube hasta el techo; con franja de ventanales arriba (luz de día, sin sol directo)
@@ -960,16 +1132,27 @@ export class PelotaCourt {
         c.fillStyle = gr; c.fillRect(i * pw + pw * 0.12, h * 0.22, pw * 0.76, h * 0.56); c.fillStyle = 'rgba(40,40,60,.55)'; c.fillRect(i * pw + pw * 0.5 - 2, h * 0.22, 4, h * 0.56); c.fillRect(i * pw + pw * 0.12, h * 0.5 - 2, pw * 0.76, 4); }
     });
     const upH = H - C.LEFT_H - 0.2, upL = new T.Mesh(new T.BoxGeometry(0.6, upH, EXT + 1.2), [A.ventanas === 'franja' ? M({ map: winTex, emissive: '#ffffff', emissiveMap: winTex, emissiveIntensity: 0.25 }) : altoM, wallM, wallM, wallM, wallM, wallM]);
-    upL.position.set(XL - 0.3, C.LEFT_H + 0.2 + upH / 2, EXT / 2); if (!TQ) g.add(upL);   // (en el trinquete, encima, el balcón del público: buildTrinquete)
+    upL.position.set(XL - 0.3, C.LEFT_H + 0.2 + upH / 2, EXT / 2); upL.name = 'pared-alta'; if (!TQ) g.add(upL);   // (en el trinquete, encima, el balcón del público: buildTrinquete)
     // por encima del frontis, hasta el techo (oscuro en el pabellón: así resalta el marcador); y la pared de delante de la
     // contracancha
-    box(xr - (XL - 0.6), H - C.FRONT_H, 0.6, dark, (xr + (XL - 0.6)) / 2, C.FRONT_H + (H - C.FRONT_H) / 2, za);
-    if (!TQ) box(xr - (W / 2 + 0.3), C.FRONT_H, 0.6, wallM, (xr + W / 2 + 0.3) / 2, C.FRONT_H / 2, za);
+    // (A.sobreTex 'ondulada': encima del frontis, la chapa ondulada gris, como en Igantzi)
+    const ondM = A.sobreTex === 'ondulada' ? M({ map: canvasTex(T, 256, 64, (c, w, h) => { c.fillStyle = A.sobre || '#aeb3b6'; c.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 8) { c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(x, 0, 3, h); c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(x + 4, 0, 3, h); } }, [(xr - XL) / 1.6, 1]), roughness: 0.55, metalness: 0.35 }) : null;
+    box(xr - (XL - 0.6), H - C.FRONT_H, 0.6, ondM || (bloquesTex ? bloquesM(xr - XL, H - C.FRONT_H) : dark), (xr + (XL - 0.6)) / 2, C.FRONT_H + (H - C.FRONT_H) / 2, za).name = 'sobre-frontis';
+    // (A.frente: la pared de delante de la contracancha, del color que sea y a ras del frontis, cuando es la misma pared que
+    // sigue, como en Irañeta: el frontis acaba en la raya amarilla y el verde continúa)
+    // (desde el mismo canto del frontis: antes empezaba 30 cm más allá y, donde no había marco que lo tapara, por esa
+    // rendija se veía el cielo de fuera, una raya azul clara a la derecha del frontis, como en Irañeta y en el Navarra Arena)
+    if (!TQ) box(xr - W / 2, C.FRONT_H, 0.6, A.frente ? M({ color: A.frente, roughness: 0.92 }) : bloquesTex ? bloquesM(xr - W / 2, C.FRONT_H) : wallM, (xr + W / 2) / 2, C.FRONT_H / 2, A.frente ? -0.31 : za).name = 'pared-contracancha';
+    // (el zócalo de otro color al pie de la pared de delante de la contracancha, A.zocalo: el verde oscuro de Urroz)
+    if (!TQ && A.zocalo) box(xr - (W / 2 + 0.3), 0.7, 0.04, M({ color: A.zocalo, roughness: 0.8 }), (xr + W / 2 + 0.3) / 2, 0.35, za + 0.32).name = 'zocalo';
     // el marco del frontis por su lado derecho (el Erminea de Isaba, Ziordia, Igantzi): la franja de color que lo cierra,
     // fuera de la cancha, sobre la pared de delante de la contracancha
     // (o solo el filo, de 10 cm, como el blanco del Atano III: marcoLado 'fino')
-    if (th.marco && A.marcoLado && !TQ) { const mm = M({ color: A.marcoColor || th.marco, roughness: 0.6 }), fino = A.marcoLado === 'fino', sw = fino ? 0.1 : 0.32;
-      if (!fino) box(0.5, C.FRONT_H, 0.04, mm, W / 2 + 0.55, C.FRONT_H / 2, za + 0.32); box(sw, C.FRONT_H, 0.3, mm, W / 2 + sw / 2, C.FRONT_H / 2, -0.18); }
+    if (th.marco && A.marcoLado && !TQ) { const mm = M({ color: A.marcoColor || th.marco, roughness: 0.6 }), fino = A.marcoLado === 'fino', sw = fino ? 0.1 : 0.32, an = A.marcoLadoAncho || 0.5;   // (marcoLadoAncho: el de la franja, la azul ancha de Isaba)
+      if (!fino) box(an, C.FRONT_H + (A.marcoArriba || 0), 0.04, mm, W / 2 + 0.3 + an / 2, (C.FRONT_H + (A.marcoArriba || 0)) / 2, za + 0.32).name = 'marco-lado';
+      // (y por encima del frontis, marcoArriba metros más: el azul que lo enmarca por arriba)
+      if (!fino && A.marcoArriba) box(W + 0.6 + an, A.marcoArriba, 0.04, mm, (W + 0.6 + an) / 2 - W / 2 - 0.3, C.FRONT_H + A.marcoArriba / 2, za + 0.32).name = 'marco-lado';
+      box(sw, C.FRONT_H, 0.3, mm, W / 2 + sw / 2, C.FRONT_H / 2, -0.18).name = 'marco-lado'; }
     // el fondo, detrás de la contracancha y de la grada (el rebote ya llega al techo)
     // (con la grada del fondo, sala.gradaFondo, la pared empieza donde la grada lateral, y delante de la contracancha va el
     // murete azul, de lo que mide el rebote: encima, la grada)
@@ -1021,7 +1204,10 @@ export class PelotaCourt {
     const lampM = new T.MeshBasicMaterial({ color: '#fbfaff', toneMapped: false }), lampG = new T.BoxGeometry(A.techo === 'blanco' ? 0.35 : 1.5, 0.12, A.techo === 'blanco' ? 3.2 : 0.7);
     if (A.techo === 'oscuro' || A.techo === 'blanco') {
       // plano: oscuro con cerchas de acero (el pabellón) o blanco con cerchas claras y tubos de luz a lo largo (Isaba, Ziordia)
-      box(span, 0.3, z1r - z0r, A.techo === 'blanco' ? M({ color: '#efece6', roughness: 0.9 }) : M({ color: '#24202c', roughness: 0.8 }), xm, H + 0.15, (za + zb) / 2);
+      // (A.techoTablas: el techo de tablas de madera clara, como el del Erminea de Isaba; si no, liso, blanco u oscuro)
+      const tabT = A.techoTablas ? canvasTex(T, 512, 512, (c, w, h) => { const n = 12, pw = w / n, B = rgb(A.techoTablas); for (let i = 0; i < n; i++) { const k = 0.95 + ((i * 29) % 9) / 90; c.fillStyle = tone(B, k); c.fillRect(i * pw, 0, pw, h); c.fillStyle = 'rgba(90,70,40,.16)'; c.fillRect(i * pw + pw - 1.5, 0, 1.5, h); } grain(c, w, h, 3000, 0.03); }, [span / 4, (z1r - z0r) / 4]) : null;
+      // (el techo mira hacia abajo y casi no le llega luz: con algo de luz propia, que se vea claro como en las fotos)
+      box(span, 0.3, z1r - z0r, tabT ? M({ map: tabT, roughness: 0.8, emissive: A.techoTablas, emissiveMap: tabT, emissiveIntensity: 0.45 }) : A.techo === 'blanco' ? M({ color: '#efece6', roughness: 0.9, emissive: '#efece6', emissiveIntensity: 0.3 }) : M({ color: '#24202c', roughness: 0.8 }), xm, H + 0.15, (za + zb) / 2);
       for (let z = 2; z < zb; z += 4) box(span - 1.2, 0.5, 0.18, steel, xm, H - 0.45, z);
       box(0.2, 0.6, zb - za, steel, 0, H - 0.75, (za + zb) / 2); box(0.2, 0.6, zb - za, steel, xs - 0.5, H - 0.75, (za + zb) / 2);
     } else if (A.techo === 'cerchas' || A.techo === 'madera') {
@@ -1050,20 +1236,21 @@ export class PelotaCourt {
       // bóveda de madera laminada (Irañeta): arcos de lado a lado cada 4 m, el techo de tablas y, por encima del frontis,
       // el ventanal en arco que llena la cancha de luz
       const R = 3.6, N = 18, curva = (k) => [xl + span * k, H + R * Math.sin(Math.PI * k)];
-      const tab = A.boveda === 'metal' ? canvasTex(T, 512, 512, (c, w, h) => { c.fillStyle = '#d3d8dc'; c.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 16) { c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(x, 0, 5, h); c.fillStyle = 'rgba(0,0,0,.14)'; c.fillRect(x + 8, 0, 4, h); } }, [6, 3])   // (la bóveda de chapa ondulada, como la de Allo)
-        : canvasTex(T, 512, 512, (c, w, h) => { const n = 28, ph = h / n; for (let i = 0; i < n; i++) { const k = 0.88 + ((i * 29) % 9) / 40; c.fillStyle = `rgb(${Math.round(200 * k)},${Math.round(150 * k)},${Math.round(96 * k)})`; c.fillRect(0, i * ph, w, ph - 2); } grain(c, w, h, 6000, 0.05); }, [6, 8]);
+      const tab = A.boveda === 'yeso' ? canvasTex(T, 512, 512, (c, w, h) => { c.fillStyle = A.bovedaColor || '#ebe8e2'; c.fillRect(0, 0, w, h); grain(c, w, h, 9000, 0.03); grain(c, w, h, 4000, 0.03, false); for (let y = 0; y < h; y += 3) { c.fillStyle = `rgba(0,0,0,${0.012 + Math.random() * 0.015})`; c.fillRect(0, y, w, 1); } }, [3, 3])   // (la bóveda de yeso blanco, con la textura fina del enlucido, como la de Ziordia)
+        : A.boveda === 'metal' ? canvasTex(T, 512, 512, (c, w, h) => { c.fillStyle = '#d3d8dc'; c.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 16) { c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(x, 0, 5, h); c.fillStyle = 'rgba(0,0,0,.14)'; c.fillRect(x + 8, 0, 4, h); } }, [6, 3])   // (la bóveda de chapa ondulada, como la de Allo)
+        : canvasTex(T, 512, 512, (c, w, h) => { const n = 28, ph = h / n, B0 = A.tablas ? rgb(A.tablas) : [200, 150, 96]; for (let i = 0; i < n; i++) { const k = 0.88 + ((i * 29) % 9) / 40; c.fillStyle = tone(B0, k); c.fillRect(0, i * ph, w, ph - 2); } grain(c, w, h, 6000, 0.05); }, [6, 8]);   // (A.tablas: el tono de las tablas, las oscuras de Irañeta)
       const pos = [], uv = [];
       for (let i = 0; i < N; i++) { const [x0, y0] = curva(i / N), [x1, y1] = curva((i + 1) / N);
         pos.push(x0, y0, z0r, x1, y1, z0r, x1, y1, z1r, x0, y0, z0r, x1, y1, z1r, x0, y0, z1r); uv.push(i / N, 0, (i + 1) / N, 0, (i + 1) / N, 1, i / N, 0, (i + 1) / N, 1, i / N, 1); }
       const vg = new T.BufferGeometry(); vg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); vg.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); vg.computeVertexNormals();
-      g.add(new T.Mesh(vg, M({ map: tab, side: T.DoubleSide, roughness: 0.75 })));
+      g.add(new T.Mesh(vg, M({ map: tab, side: T.DoubleSide, roughness: 0.75, emissive: '#ffffff', emissiveMap: tab, emissiveIntensity: A.boveda === 'yeso' ? 0.5 : 0.28 })));   // (la bóveda mira hacia abajo: con algo de luz propia, como se ve en las fotos)
       const lam = M(A.boveda === 'metal' ? { color: A.cercha || '#c9ced3', roughness: 0.45, metalness: 0.3 } : { color: A.cercha || '#b07a44', roughness: 0.65 });
-      for (let z = 1.8; z < zb - 0.5; z += 4) for (let i = 0; i < N; i++) { const [x0, y0] = curva(i / N), [x1, y1] = curva((i + 1) / N); barra(x0, y0 - 0.32, x1, y1 - 0.32, z, 0.55, lam, 0.24); }
+      if (A.boveda !== 'yeso') for (let z = 1.8; z < zb - 0.5; z += 4) for (let i = 0; i < N; i++) { const [x0, y0] = curva(i / N), [x1, y1] = curva((i + 1) / N); barra(x0, y0 - 0.32, x1, y1 - 0.32, z, 0.55, lam, 0.24); }   // (la de yeso, lisa, sin arcos)
       // (los dos tímpanos: el de delante, acristalado con sus montantes; el de detrás, de la pared)
-      const vid = M({ color: '#dfe9fb', emissive: '#cfdcf5', emissiveIntensity: 0.55, roughness: 0.2, side: T.DoubleSide }), fondoD = M({ color: FONDO, roughness: 0.9, side: T.DoubleSide });
+      const fondoD = M({ color: FONDO, roughness: 0.9, side: T.DoubleSide }), vid = A.boveda === 'yeso' ? M({ color: A.claro || FONDO, roughness: 0.9, side: T.DoubleSide }) : M({ color: '#dfe9fb', emissive: '#cfdcf5', emissiveIntensity: 0.55, roughness: 0.2, side: T.DoubleSide });   // (con la de yeso, el tímpano de delante es pared, como en Ziordia)
       for (let i = 0; i < N; i++) { const [x0, y0] = curva(i / N), [x1, y1] = curva((i + 1) / N); tri([[x0, H, za], [x1, H, za], [x1, y1, za], [x0, H, za], [x1, y1, za], [x0, y0, za]], vid); tri([[x0, H, zb], [x1, H, zb], [x1, y1, zb], [x0, H, zb], [x1, y1, zb], [x0, y0, zb]], fondoD); }
-      for (let i = 1; i < 8; i++) { const [x, y] = curva(i / 8); box(0.12, y - H, 0.12, lam, x, H + (y - H) / 2, za + 0.1); }
-      box(span, 0.14, 0.14, lam, xm, H + 0.07, za + 0.1);
+      if (A.boveda !== 'yeso') { for (let i = 1; i < 8; i++) { const [x, y] = curva(i / 8); box(0.12, y - H, 0.12, lam, x, H + (y - H) / 2, za + 0.1); }
+        box(span, 0.14, 0.14, lam, xm, H + 0.07, za + 0.1); }
     } else if (A.techo === 'sierra') {
       // dientes de sierra (la nave de Peralta): faldones inclinados y, entre uno y otro, el lucernario vertical que mete la
       // luz del norte; cerchas blancas debajo
@@ -1100,7 +1287,8 @@ export class PelotaCourt {
     }
     if (MIT && !TQ) this.miticoSala(T, M, th, { W, H, XL, xs, xr, za, zb, EXT, box });
     const lamps = []; for (const x of TQ ? [-W / 4, W / 4] : [-W / 4, W / 4, xs + 1.6]) for (let z = 2.8; z < EXT - 0.5; z += 4) lamps.push([x, z]);
-    const LI = new T.InstancedMesh(lampG, lampM, lamps.length), m4 = new T.Matrix4();
+    if (A.boveda === 'yeso' || A.sinLuces || MIT?.maqueta) lamps.length = 0;   // (la bóveda de yeso de Ziordia, sin las filas de luces del pabellón; el Navarra Arena, con sus focos)
+    const LI = new T.InstancedMesh(lampG, lampM, Math.max(1, lamps.length)), m4 = new T.Matrix4(); if (!lamps.length) LI.count = 0;
     lamps.forEach(([x, z], i) => LI.setMatrixAt(i, m4.makeTranslation(x, H - 1.1, z))); LI.name = 'luces-pabellon'; g.add(LI);
     // la grada: escalones de hormigón a lo largo de la contracancha, con su barandilla y los asientos (una sola llamada)
     const z0 = 1.6, z1 = EXT - 1.6, len = z1 - z0;
@@ -1108,6 +1296,29 @@ export class PelotaCourt {
     // como la grada alta del Atano III; sala.salto)
     const SA = MIT?.salto, alto = (i) => 0.5 + i * RU + (SA && i >= SA.fila ? SA.alto : 0);
     if (!TQ) for (let i = 0; i < FILAS; i++) { const top = alto(i); box(RD, top, len, concrete, xs + i * RD + RD / 2, top / 2, (z0 + z1) / 2); }
+    // (el hormigón de los escalones, con su poro; el canto de cada uno, una tira clara (o del color de su foto, gradaCanto);
+    // en los dos pasillos, el peldaño de en medio de cada escalón y el pasamanos de acero que sube; y delante, el antepecho:
+    // de cristal con su pasamanos, de malla de acero (el Navarra Arena) o un murete pintado, gradaFrente)
+    if (!TQ) { ponRelieve(T, concrete, 'hormigon', len, RD * 2, 0.8);
+      const canto = M({ color: MIT?.gradaCanto || A.gradaCanto || '#e9e5dc', roughness: 0.7 }), acero = M({ color: '#b9bdc2', roughness: 0.35, metalness: 0.6 });
+      const cantos = [], peld = [], tubos = [];
+      for (let i = 0; i < FILAS; i++) cantos.push({ w: 0.06, h: 0.025, d: len, x: xs + i * RD + 0.03, y: alto(i) + 0.0125, z: (z0 + z1) / 2 });
+      for (const zp of [z0 + len / 3, z0 + 2 * len / 3]) {
+        for (let i = 0; i < FILAS; i++) { const y0 = i ? alto(i - 1) : 0, y1 = alto(i); peld.push({ w: RD / 2, h: (y0 + y1) / 2, d: 1.0, x: xs + i * RD + RD / 4, y: (y0 + y1) / 4, z: zp }); }
+        const yA = alto(0) + 0.95, yB = alto(FILAS - 1) + 0.95, xA = xs + 0.2, xB = xs + (FILAS - 1) * RD + 0.4;
+        tubos.push({ w: Math.hypot(xB - xA, yB - yA), h: 0.045, d: 0.045, x: (xA + xB) / 2, y: (yA + yB) / 2, z: zp, rz: Math.atan2(yB - yA, xB - xA) });
+        for (let i = 0; i < FILAS; i += 2) { const x = xA + (xB - xA) * i / (FILAS - 1), y = alto(i); tubos.push({ w: 0.04, h: 0.95, d: 0.04, x, y: y + 0.475, z: zp }); }
+      }
+      const mk = (list, mat, nm) => { const m = new T.Mesh(boxesGeo(T, list), mat); m.receiveShadow = true; m.name = nm; g.add(m); };
+      mk(cantos, canto, 'grada-cantos'); mk(peld, M({ color: MIT?.gradaPasillo || A.gradaPasillo || '#a9a7a2', roughness: 0.9 }), 'grada-peldanos'); mk(tubos, acero, 'grada-pasamanos');   // (los peldaños de los pasillos, más claros, como en las fotos)
+      const GF2 = MIT?.gradaFrente || A.gradaFrente || 'cristal', yF = 1.05, xF = xs - 0.08;
+      if (GF2 === 'cristal') { mk([{ w: 0.02, h: yF, d: len, x: xF, y: yF / 2, z: (z0 + z1) / 2 }], M({ color: '#cfe3ea', roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.22, depthWrite: false }), 'antepecho');
+        mk([{ w: 0.06, h: 0.05, d: len, x: xF, y: yF, z: (z0 + z1) / 2 }].concat(Array.from({ length: Math.floor(len / 2.4) + 1 }, (_, k) => ({ w: 0.05, h: yF, d: 0.05, x: xF, y: yF / 2, z: z0 + k * 2.4 }))), acero, 'antepecho-acero'); }
+      else if (GF2 === 'malla') {   // (paneles de malla de acero perforada, con su marco, como los del Navarra Arena)
+        const mt = canvasTex(T, 256, 128, (c, w, h) => { c.fillStyle = MIT?.gradaFrenteColor || '#d2d5d7'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(40,42,46,.45)'; for (let y = 4; y < h - 4; y += 5) for (let x = (y % 10 ? 0 : 2.5) + 4; x < w - 4; x += 5) { c.beginPath(); c.arc(x, y, 1.3, 0, 7); c.fill(); }
+          c.strokeStyle = '#4a4e53'; c.lineWidth = 7; c.strokeRect(3.5, 3.5, w - 7, h - 7); }, [Math.max(1, Math.round(len / 2)), 1]);
+        mk([{ w: 0.04, h: yF, d: len, x: xF, y: yF / 2, z: (z0 + z1) / 2 }], M({ map: mt, roughness: 0.5, metalness: 0.2, emissive: '#ffffff', emissiveMap: mt, emissiveIntensity: 0.12 }), 'antepecho'); }   // (mira a la cancha, de espaldas a la luz: con algo de luz propia, gris claro como en la foto)
+      else mk([{ w: 0.18, h: yF, d: len, x: xF - 0.05, y: yF / 2, z: (z0 + z1) / 2 }, { w: 0.26, h: 0.05, d: len, x: xF - 0.05, y: yF + 0.025, z: (z0 + z1) / 2 }], M({ color: typeof GF2 === 'string' && GF2[0] === '#' ? GF2 : '#d9d4ca', roughness: 0.85 }), 'antepecho'); }
     if (SA && !TQ) { const xb = xs + SA.fila * RD, yb = alto(SA.fila), rail = M({ color: SA.barandilla || '#8d9298', roughness: 0.4, metalness: 0.5 });
       box(0.06, 0.06, len, rail, xb + 0.08, yb + 1.0, (z0 + z1) / 2); box(0.04, 0.04, len, rail, xb + 0.08, yb + 0.5, (z0 + z1) / 2);
       for (let z = z0; z <= z1; z += 2) box(0.05, 1.0, 0.05, rail, xb + 0.08, yb + 0.5, z); }
@@ -1118,15 +1329,16 @@ export class PelotaCourt {
     // (el asiento, a 28 cm del escalón y no a 45: a la medida del público, de 1,24 m; con el de 45 se hundían en él 17 cm;
     // el autor, 19 de noviembre de 2026. El respaldo y la pata bajan con él)
     const ASIENTO = 0.28, BA = ASIENTO - 0.45;
-    const seatG = new T.BoxGeometry(0.4, 0.08, 0.44).translate(0, 0.41 + BA, 0), backG = new T.BoxGeometry(0.06, 0.44, 0.44).translate(0.2, 0.62 + BA, 0), legG = new T.BoxGeometry(0.05, 0.37 + BA, 0.05).translate(0.08, (0.37 + BA) / 2, 0);
+    // (la butaca de plástico moldeado, de una pieza, sobre su pie de acero: grada.js. Antes, dos cajas)
+    const seatG = butacaGeo(T, ASIENTO, TEX_K < 1), legG = pieGeo(T, ASIENTO, boxesGeo);
     const seats = []; this.standSpots = this.standSpots && TQ ? this.standSpots : [];
     if (!TQ) for (let i = 0; i < FILAS; i++) for (let z = z0 + 0.35; z < z1 - 0.2; z += 0.52) {
       if (Math.abs(z - (z0 + len / 3)) < 0.5 || Math.abs(z - (z0 + 2 * len / 3)) < 0.5) continue;   // (dos pasillos para subir)
       const x = xs + i * RD + 0.56, y = alto(i); seats.push([x, y, z, i]); this.standSpots.push([x, y + ASIENTO, z, -Math.PI / 2]);   // (la altura del asiento)
     }
     if (this.spotsFondo) this.standSpots.push(...this.spotsFondo);   // (el de la grada del fondo, miticoSala)
-    const seatM = M({ color: '#ffffff', roughness: 0.6 }), legM = M({ color: '#a9a8b1', roughness: 0.45, metalness: 0.4 }), col = new T.Color();   // (las patas, un pie fino y claro)
-    if (seats.length) for (const [geo, nm] of [[seatG, 'asientos'], [backG, 'respaldos'], [legG, 'patas']]) {
+    const seatM = M({ color: '#ffffff', roughness: 0.42 }), legM = M({ color: '#a9a8b1', roughness: 0.4, metalness: 0.55 }), col = new T.Color();   // (las patas, un pie fino y claro; el plástico, con su brillo)
+    if (seats.length) for (const [geo, nm] of [[seatG, 'asientos'], [legG, 'patas']]) {
       const SI = new T.InstancedMesh(geo, nm === 'patas' ? legM : seatM, seats.length);
       // (las del otro color: una de cada once o, en un mítico, las columnas de butacas de su foto, columnas2: [[z0, z1]…], las azules del Ogueta)
       // (o las primeras filas, filas2: las negras de delante del Atano III; y las del piso de arriba, del color de su salto)
@@ -1157,6 +1369,7 @@ export class PelotaCourt {
     const banda = (ancho, y0, pared, texto, xTexto, desde = S.banda?.desde) => canvasTex(T, Math.min(2048, Math.round(ancho * 48)), Math.round((H - y0) * 48), (c, w, h) => {
       const ky = h / (H - y0), Y = (y) => h - (y - y0) * ky, kx = w / ancho;
       c.fillStyle = B.arriba || '#d8d4cc'; c.fillRect(0, 0, w, h);
+      if (B.lamas) { const pl = B.lamas * kx; for (let x = 0; x < w; x += pl) { c.fillStyle = 'rgba(0,0,0,.38)'; c.fillRect(x, 0, Math.max(1, pl * 0.18), h); c.fillStyle = 'rgba(255,255,255,.07)'; c.fillRect(x + pl * 0.2, 0, Math.max(1, pl * 0.1), h); } }   // (las lamas verticales de encima, como las grises del Navarra Arena)
       c.fillStyle = pared; c.fillRect(0, Y(desde), w, h - Y(desde));
       c.fillStyle = B.color; c.fillRect(0, Y(desde + B.alto), w, B.alto * ky);
       for (const r of B.rayas || []) { c.fillStyle = r.c; c.fillRect(0, Y(desde + r.y + r.h), w, r.h * ky); }
@@ -1192,6 +1405,8 @@ export class PelotaCourt {
     // pelotari y la pantalla. en: 'izq' (la pared izquierda, z a lo largo) o 'frente' (la pared del frontis a su derecha, x)
     for (const Rt of S.rotulos || []) this.rotulo(T, M, Rt, { W, za });
     if (S.gradaFondo) this.gradaFondo(T, M, S, { W, H, xr, EXT });
+    // (y lo que solo tiene él, como en sus fotos: salas.js)
+    if (S.maqueta === 'navarra-arena') maquetaNavarraArena(this, T, M, { W, H, XL, xr, za, zb, EXT, canvasTex, boxesGeo, ponRelieve, C });
   }
   /** La grada del fondo, detrás y encima del rebote, como la del Atano III: el frente blanco con su barandilla, la red de
    *  delante hasta donde vale el rebote (8,5 m: más abajo, la pelota rebota en ella), los escalones con sus butacas, el techo
@@ -1247,12 +1462,14 @@ export class PelotaCourt {
   /** Un rótulo de un mítico: texto en una o varias líneas (con su escudo si lo lleva), un cartel con su fondo, el mural de un
    *  pelotari o una pantalla; en un plano pegado a la pared, del tamaño que mide de verdad (en metros) */
   rotulo(T, M, Rt, { W, za }) {
-    const K = 96, lineas = Rt.lineas || [], tipo = Rt.tipo || 'texto';
+    const K = Rt.tipo === 'gobierno' ? 190 : 96, lineas = Rt.lineas || [], tipo = Rt.tipo || 'texto';
     const FU = { serif: 'Georgia, "Times New Roman", serif', cond: '"MZ Cond", "Arial Narrow", Impact, sans-serif', sans: '"Arial Black", "Helvetica Neue", Arial, sans-serif' };
-    const fuente = (px, l) => `${l.peso || Rt.peso || '800'} ${px}px ${FU[l.fuente || Rt.fuente] || FU.sans}`;
+    // (y las de los rótulos de verdad, LETRAS: con su peso y lo que se estrechan)
+    const LL = (l) => LETRAS[l.fuente || Rt.fuente] || null, sxL = (l) => LL(l)?.[2] ?? 1;
+    const fuente = (px, l) => LL(l) ? `${LL(l)[1]} ${px}px ${LL(l)[0]}` : `${l.peso || Rt.peso || '800'} ${px}px ${FU[l.fuente || Rt.fuente] || FU.sans}`;
     // (lo que mide: el ancho de las líneas, o el que diga; el alto, el de las líneas con su interlineado, o el que diga)
     const mc = document.createElement('canvas').getContext('2d');
-    const anchoL = (l) => { mc.font = fuente(100, l); return mc.measureText(l.t).width / 100 * l.alto; };
+    const anchoL = (l) => { mc.font = fuente(100, l); return mc.measureText(l.t).width / 100 * l.alto * sxL(l); };
     // (el escudo encima del texto, o a su izquierda: escudo.lado 'izq', el de Donostia del Atano III)
     const EL = Rt.escudo?.lado === 'izq', esc = Rt.escudo ? Rt.escudo.alto : 0, pad = Rt.fondo ? (Rt.pad ?? 0.12) : 0.04, altoT = lineas.reduce((s, l) => s + l.alto * 1.18, 0);
     const h = Rt.alto || (EL ? Math.max(altoT, esc) : altoT + esc) + 2 * pad, wm = Rt.marca ? h * 0.32 : 0, we = EL ? esc * 0.85 : 0;   // (marca: el signo grande a la derecha, el «!» de Ogueta)
@@ -1260,6 +1477,15 @@ export class PelotaCourt {
     const tex = canvasTex(T, Math.min(2048, Math.round(w * K)), Math.min(2048, Math.round(h * K)), (c, cw, ch) => {
       const k = cw / w; c.clearRect(0, 0, cw, ch);
       if (Rt.fondo) { c.fillStyle = Rt.fondo; c.fillRect(0, 0, cw, ch); if (Rt.borde) { c.strokeStyle = Rt.borde; c.lineWidth = 0.03 * k; c.strokeRect(0.015 * k, 0.015 * k, cw - 0.03 * k, ch - 0.03 * k); } }
+      if (tipo === 'gobierno') {   // (el del Navarra Arena: «Gobierno de Navarra», el escudo de cadenas, «Nafarroako Gobernua» y la Agenda 2030)
+        const col = Rt.color || '#eef0ec', fs = ch * 0.2, F = `700 ${fs}px ${LETRAS.palo[0]}`; c.font = F; c.fillStyle = col; c.textBaseline = 'middle';
+        c.textAlign = 'right'; c.fillText('Gobierno', cw * 0.355, ch * 0.36); c.fillText('de Navarra', cw * 0.355, ch * 0.64);
+        escudoCadenas(c, cw * 0.43, ch * 0.08, ch * 0.86, col);
+        c.textAlign = 'left'; c.fillText('Nafarroako', cw * 0.505, ch * 0.36); c.fillText('Gobernua', cw * 0.505, ch * 0.64);
+        c.fillRect(cw * 0.735, ch * 0.22, Math.max(2, cw * 0.002), ch * 0.56);
+        agenda2030(c, cw * 0.8, ch * 0.3, ch * 0.13, col);
+        return;
+      }
       if (tipo === 'pantalla') { c.fillStyle = '#121418'; c.fillRect(0, 0, cw, ch); const gr = c.createLinearGradient(0, 0, cw, ch); gr.addColorStop(0, '#2a3340'); gr.addColorStop(1, '#0c0f14'); c.fillStyle = gr; c.fillRect(0.05 * k, 0.05 * k, cw - 0.1 * k, ch - 0.1 * k); return; }
       if (tipo === 'mural') {
         // (el pelotari pintado en la pared, de blanco con sombra gris, en el momento de pegar: el brazo arriba, la pierna atrás)
@@ -1288,11 +1514,14 @@ export class PelotaCourt {
       c.textBaseline = 'middle';
       for (const l of lineas) { const px = l.alto * k; c.font = fuente(px, l); c.textAlign = l.al || Rt.al || 'center';
         const x = c.textAlign === 'left' ? (pad + we + (EL ? 0.12 : 0)) * k : c.textAlign === 'right' ? cw - (pad + wm) * k : (cw - wm * k + we * k) / 2;
-        c.fillStyle = l.color || Rt.color || '#fbf8f0'; c.fillText(l.t, x, y + l.alto * 0.59 * k); y += l.alto * 1.18 * k; }
+        c.fillStyle = l.color || Rt.color || '#fbf8f0'; c.save(); c.translate(x, y + l.alto * 0.59 * k); c.scale(sxL(l), 1);
+        if (l.grueso) { c.strokeStyle = c.fillStyle; c.lineWidth = l.alto * k * l.grueso; c.lineJoin = 'round'; c.strokeText(l.t, 0, 0); }   // (grueso: la letra engordada, si la de la foto es negra y la fuente solo tiene fina)
+        c.fillText(l.t, 0, 0); c.restore(); y += l.alto * 1.18 * k; }
       if (Rt.marca) { c.font = fuente(h * 0.98 * k, {}); c.textAlign = 'center'; c.fillStyle = Rt.color || '#fbf8f0'; c.fillText(Rt.marca, cw - wm * k / 2, ch * 0.53); }
       if (Rt.gastado !== false && !Rt.fondo) { c.globalCompositeOperation = 'destination-out'; for (let i = 0; i < cw * ch / 900; i++) { c.fillStyle = `rgba(0,0,0,${0.25 + (i * 37 % 50) / 100})`; c.fillRect((i * 7919) % cw, (i * 104729) % ch, 2, 2); } c.globalCompositeOperation = 'source-over'; }
     });
-    const m = new T.Mesh(new T.PlaneGeometry(w, h), M({ map: tex, transparent: true, alphaTest: 0.05, roughness: 0.85, depthWrite: !!Rt.fondo || tipo === 'pantalla' }));
+    // (Rt.luz: algo de luz propia, para el letrero blanco que en la foto se lee nítido aunque la nave esté a media luz)
+    const m = new T.Mesh(new T.PlaneGeometry(w, h), M({ map: tex, transparent: true, alphaTest: 0.05, roughness: 0.85, depthWrite: !!Rt.fondo || tipo === 'pantalla', ...(Rt.luz ? { emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: Rt.luz } : {}) }));
     if (Rt.en === 'izq') { m.position.set(-W / 2 + 0.016, Rt.y, Rt.z); m.rotation.y = Math.PI / 2; }
     else if (Rt.en === 'frontis') { m.position.set(Rt.x, Rt.y, 0.02); }   // (sobre el frontis: lo de su chapa de abajo)
     else { m.position.set(Rt.x, Rt.y, za + 0.34); }
@@ -1572,10 +1801,17 @@ export class PelotaCourt {
     // (el de los míticos con marcador de leds, el negro de cifras rojas del Ogueta: sala.marcador = 'led')
     if (this.marcadorEstilo === 'led') {
       d.fillStyle = '#060606'; d.fillRect(0, 0, W2, H2); d.strokeStyle = '#2a2a2a'; d.lineWidth = 10; d.strokeRect(5, 5, W2 - 10, H2 - 10);
+      // (las cifras, de siete segmentos, con los apagados que se adivinan, como las de verdad; el nombre, en matriz de puntos)
+      const lc = this.mitico?.ledColor || '#ff3a1a';
+      const seg7 = (x, y, w, h, dig) => { const S = { 0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg', 6: 'acdefg', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' }[dig] || '', t = w * 0.17, m = t * 0.5;
+        const P = { a: [x + m, y, w - 2 * m, t], b: [x + w - t, y + m, t, h / 2 - m], c: [x + w - t, y + h / 2, t, h / 2 - m], d: [x + m, y + h - t, w - 2 * m, t], e: [x, y + h / 2, t, h / 2 - m], f: [x, y + m, t, h / 2 - m], g: [x + m, y + h / 2 - t / 2, w - 2 * m, t] };
+        for (const [k, [sx, sy, sw, sh]] of Object.entries(P)) { const on = S.includes(k); d.shadowBlur = on ? 14 : 0; d.shadowColor = lc; d.globalAlpha = on ? 1 : 0.09; d.fillStyle = lc; d.fillRect(sx, sy, sw, sh); }
+        d.globalAlpha = 1; d.shadowBlur = 0; };
       const led = (y, col, name, n) => { d.fillStyle = col; d.fillRect(20, y + 30, 14, 64);
-        d.fillStyle = '#e8e4da'; d.font = '700 46px "Courier New", monospace'; d.textBaseline = 'middle'; d.textAlign = 'left';
+        d.fillStyle = '#e8e4da'; d.font = '700 44px "Courier New", monospace'; d.textBaseline = 'middle'; d.textAlign = 'left';
         let t = String(name || '').toUpperCase(); while (t.length > 3 && d.measureText(t).width > 250) t = t.slice(0, -1); d.fillText(t, 50, y + 62);
-        const lc = this.mitico?.ledColor || '#ff3a1a'; d.shadowColor = lc; d.shadowBlur = 18; d.fillStyle = lc; d.font = '700 112px "Courier New", monospace'; d.textAlign = 'right'; d.fillText(String(n).padStart(2, '0'), W2 - 26, y + 66); d.shadowBlur = 0; };
+        d.fillStyle = 'rgba(0,0,0,.55)'; for (let yy = y + 36; yy < y + 92; yy += 4) d.fillRect(50, yy, 260, 1.5);   // (la rejilla de la matriz de puntos)
+        const s2 = String(Math.min(99, n)).padStart(2, '0'); seg7(W2 - 190, y + 18, 70, 104, s2[0]); seg7(W2 - 104, y + 18, 70, 104, s2[1]); };
       led(10, '#2f6fd0', you, a); led(H2 / 2 + 6, '#d03a2f', rival, b);
       this.bigTex.needsUpdate = true; return;
     }
@@ -1762,8 +1998,9 @@ export class PelotaCourt {
     f.material.opacity = 0.9; f.scale.setScalar(0.6); this.flashT = 0.35;
   }
   tick(dt) {
-    // (la marca nueva, más viva, y enseguida como las demás; al irse, se apagan)
-    for (const k of this.marcas || []) { if (!k.m.visible) continue; k.t += dt; let o = k.t < 0.5 ? 1 - 0.3 * k.t / 0.5 : 0.7;
+    // (la marca, viva al dar la pelota y apagándose enseguida: en 1,4 s ya no está)
+    for (const k of this.marcas || []) { if (!k.m.visible) continue; k.t += dt; let o = k.t < 0.15 ? 1 : 1 - (k.t - 0.15) / 1.25;
+      if (o <= 0) { k.m.visible = false; continue; }
       if (k.fuera) { k.fuera += dt; if (k.fuera >= 0.5) { k.m.visible = false; continue; } o *= 1 - k.fuera / 0.5; } k.m.material.opacity = o; }
     if (this.flashT > 0) { this.flashT -= dt; const k = 1 - this.flashT / 0.35; this.flash.scale.setScalar(0.6 + k * 2.2); this.flash.material.opacity = 0.9 * (1 - k); if (this.flashT <= 0) this.flash.visible = false; }
     if (this.chapaT > 0) { this.chapaT = Math.max(0, this.chapaT - dt); this.chapaMat.emissive.setRGB(this.chapaT * 1.6, 0.1 * this.chapaT, 0.1 * this.chapaT); }
@@ -1790,17 +2027,18 @@ const GLSL_RAYAS = `float raya(float d, float media, float w) { float m = max(me
 float rayaP(float d, float media, float w) { float m = max(media, w * 0.9); return 1.0 - smoothstep(m - w * 0.6, m + w * 0.6, abs(d)); }
 float franja(float y, float borde, float alto, float w, float s) { float d = (y - borde) * s, h = max(alto, w * 2.6); return smoothstep(-w * 0.7, w * 0.7, d) * (1.0 - smoothstep(h - w * 0.7, h + w * 0.7, d)); }`;
 function rayasCara(T, mat, o) {
-  const U = { uLine: { value: new T.Color(o.line) }, uMark: { value: new T.Color(o.mark) } };
+  const U = { uLine: { value: new T.Color(o.line) }, uMark: { value: new T.Color(o.mark) }, uFill: { value: new T.Color(o.fill || o.line) } };
   const clave = 'cara-' + [...(o.uv + o.cuerpo)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7);
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vCara;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvCara = ${o.uv};`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec2 vCara; uniform vec3 uLine; uniform vec3 uMark;
+varying vec2 vCara; uniform vec3 uLine; uniform vec3 uMark; uniform vec3 uFill;
 ${GLSL_RAYAS}`)
       .replace('#include <map_fragment>', `#include <map_fragment>
-{ vec2 p = vCara; float wx = max(fwidth(p.x), 1e-5), wy = max(fwidth(p.y), 1e-5), a = 0.0, r = 0.0;${o.cuerpo}
+{ vec2 p = vCara; float wx = max(fwidth(p.x), 1e-5), wy = max(fwidth(p.y), 1e-5), a = 0.0, r = 0.0, f = 0.0;${o.cuerpo}
+  diffuseColor.rgb = mix(diffuseColor.rgb, uFill, f);
   diffuseColor.rgb = mix(diffuseColor.rgb, uLine, a);
   diffuseColor.rgb = mix(diffuseColor.rgb, uMark, r); }`);
   };
@@ -1831,14 +2069,14 @@ float raya(float d, float media, float w) { float m = max(media, w * 1.2); retur
   float dentro = step(${f(-o.W / 2)}, x) * step(x, ${f(o.W / 2)});
   float a = 0.0;
   ${o.TRQ ? '' : `float k = floor(z / ${f(C.CUADRO)} + 0.5);
-  a = max(a, raya(z - k * ${f(C.CUADRO)}, 0.055, wz) * dentro * step(0.5, k) * step(k * ${f(C.CUADRO)}, ${f(o.L + 0.01)}));`}
-  a = max(a, raya(z - ${f(o.L)}, 0.07, wz) * dentro);
-  a = max(a, raya(x - ${f(o.W / 2)}, 0.07, wx) * step(z, ${f(o.L + 0.07)}));
+  a = max(a, raya(z - k * ${f(C.CUADRO)}, ${f(0.055 * (o.k || 1))}, wz) * dentro * step(0.5, k) * step(k * ${f(C.CUADRO)}, ${f(o.L + 0.01)})${o.cortos ? ` * step(${f(o.W / 2 - o.cortos)}, x)` : ''});`}
+  a = max(a, raya(z - ${f(o.L)}, ${f(0.07 * (o.k || 1))}, wz) * dentro);
+  a = max(a, raya(x - ${f(o.W / 2)}, ${f(0.07 * (o.k || 1))}, wx) * step(z, ${f(o.L + 0.07)}));
   a = max(a, uCuatro * raya(z - ${f(CUATRO.LIMITE)}, 0.075, wz) * dentro);
-  float r = max(raya(z - ${f(C.FALTA)}, 0.08, wz), raya(z - ${f(C.PASA)}, 0.08, wz)) * dentro;
+  float r = max(raya(z - ${f(C.FALTA)}, ${f(0.08 * (o.k || 1))}, wz), raya(z - ${f(C.PASA)}, ${f(0.08 * (o.k || 1))}, wz)) * dentro;
   diffuseColor.rgb = mix(diffuseColor.rgb, uLine, a);
   diffuseColor.rgb = mix(diffuseColor.rgb, uMark, r); }`);
   };
-  mat.customProgramCacheKey = () => `rayas-${o.TRQ ? 1 : 0}-${f(o.fw)}-${f(o.fl)}`;
+  mat.customProgramCacheKey = () => `rayas-${o.TRQ ? 1 : 0}-${f(o.fw)}-${f(o.fl)}-${f(o.cortos || 0)}-${f(o.k || 1)}`;
   return U;
 }

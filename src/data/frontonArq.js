@@ -37,17 +37,74 @@
 // en ella (la bóveda de chapa de Allo, la pared amarilla de Bidaurreta, los pilares rojos y el naranja de Berrioplano, la
 // piedra y los ventanales de Almandoz, el blanco y la piedra de Olazti, el hormigón de la Mañueta) y, para la cancha, los
 // colores de los reglamentos.
-const M = (arq, look, o = {}) => ({ arq, look, arqX: o.x || {}, aire: !!o.aire, es: o.es, eu: o.eu });
+// (escudo: el del letrero de su pared, si no es el de un pueblo del juego: con el formato de data/armas-navarra.js, dibujado
+// a partir de lo que enseña su foto, mientras llega el de verdad: entrega/escudos-higgsfield.md)
+const M = (arq, look, o = {}) => ({ arq, look, arqX: o.x || {}, aire: !!o.aire, es: o.es, eu: o.eu, escudo: o.escudo || null });
 export const MODELOS = {
   // ---------- cubiertos, por dentro como en su foto ----------
-  isaba: M('erminea', { frontis: '#8e9295', wall: '#3f8a4a', marco: '#1d4fc4', line: '#f2cf3a', floor: '#7c8782', contra: '#9ea6a1' }, { es: 'Isaba', eu: 'Izaba' }),
-  ziordia: M('ziordia', { stone: '#a68d66', wall: '#1f55b5', marco: '#1d4fc4', line: '#e9ecef', floor: '#868b88', contra: '#a3a7a4', mark: '#d0453c' }, { es: 'Ziordia', eu: 'Ziordia' }),
-  iraneta: M('iraneta', { frontis: '#5a9a48', wall: '#5a9a48', marco: '#e9c43b', line: '#f2cf3a', floor: '#8a8e86', contra: '#a5a79f' }, { es: 'Irañeta', eu: 'Irañeta' }),
-  igantzi: M('igantzi', { stone: '#8f9599', wall: '#3d8350', marco: '#2350c8', floor: '#82877f', contra: '#a1a39a' }, { es: 'Igantzi', eu: 'Igantzi' }),
+  // (el Erminea de Isaba, calcado de su foto con el cuentagotas, 29 nov 2026: el frontis gris lleno de marcas blancas de
+  // pelota, enmarcado por la franja azul ancha de arriba y de la derecha con la raya amarilla por dentro; la chapa negra,
+  // lisa (el autor, 29 nov: «no hace falta que copies los textos» de las chapas); la pared izquierda verde con la banda azul clara encima de la raya amarilla; los números en postes
+  // amarillos; el sello del ayuntamiento encima de «FRONTON ERMINEA»; las paredes altas de bloques de hormigón, el techo de
+  // tablas claras, los ventanales y los haces de sol que entran en diagonal; la luz de día)
+  isaba: M('erminea', { calibrado: true, frontis: '#95928a', wall: '#466d25', marco: '#0d60f0', marcoIzq: '#b4dcf2', line: '#f2cf3a', mark: '#f2cf3a', numeros: '#f2cf3a', rayaFrontis: '#f2cf3a',
+    seat: '#1552c8', seat2: '#3f7de6', floor: '#5d6457', contra: '#5d6457', cap: '#0d60f0', chapa: '#1c1c1c', chapaMetal: false, marcas: 3, marcasClaras: true, numStyle: 'poste', rayaK: 0.65, brillo: true, nubes: 0.8,
+    letrero: { arriba: true, fuente: 'cuna', hueco: 3, sello: 'AYUNTAMIENTO DE ISABA · IZABAKO AIZA-BULGUA', z: 0.42 },
+    luz: { cielo: '#eef2f6', suelo: '#8c8e86', sol: '#fffaf0', hemi: 1.65, solK: 2.5 },
+    sol: { color: '#fff6e2', pared: { tipo: 'haces', angulo: 30, ancho: 0.9, hueco: 2.8, k: 0.38 }, frontis: { tipo: 'haces', angulo: -35, ancho: 1.2, hueco: 2.5, k: 0.2 }, suelo: { tipo: 'ventanas', rects: [[10.6, 1.5, 3.2, 2.2], [11, 5.5, 3, 2.4]], k: 0.3 } } },
+  { x: { marcoLado: true, marcoLadoAncho: 0.9, marcoArriba: 0.8, altoTex: 'bloques', alto: '#d6d4cf', techoTablas: '#d8c8aa', ventanas: 'franja' }, es: 'Isaba', eu: 'Izaba' }),
+  // (Ziordia, calcado de su foto: el frontis de sillería de piedras de tonos crema, beis, gris y pardo, con su filo oscuro,
+  // dentro del marco azul ancho que sigue por abajo como chapa; «TOKI-EDER-1947-57» encima, en la pared blanca; la pared
+  // izquierda azul que acaba en blanco, sin raya de color; los postes rojos con el disco blanco y el número negro, y LUZE y
+  // MOTZ en rojo; el emblema encima de «ZIORDIKO UDALA» con letra de remates; el suelo de losas de hormigón con sus juntas
+  // oscuras, que hacen de rayas; la bóveda de yeso blanco)
+  ziordia: M('iraneta', { calibrado: true, stone: '#8a7860', stonePaleta: ['#928674', '#857662', '#7a6c58', '#969186', '#a09585', '#7f7c75', '#8a7156', '#9a8a72', '#a39a8c'], stoneLlaga: '#7d705c', stoneTam: [0.32, 0.1, 0.4, 0.9], stoneFilo: '#2a2622', wall: '#0278e6', marco: '#013988', marcoIzq: '#e9e6df', rayaIzq: '#0278e6',
+    line: '#4f4943', mark: '#4f4943', numeros: '#c8322c', floor: '#6b655e', contra: '#6b655e', brillo: true, seat: '#0a4aa8', seat2: '#2a6ad0', stoneRelieve: 0.3, stoneJunta: 1.2, stoneSombra: 0.04, chapa: '#013988', chapaMetal: false, marcas: 1.2, numStyle: 'rojo', rayasTxt: { PASA: 'LUZE', FALTA: 'MOTZ' }, rayasLado: { PASA: 1, FALTA: -1 }, rayaK: 0.45, nubes: 0.6,
+    letrero: { arriba: true, fuente: 'romana', hueco: 4, z: 0.415, emblema: true, escala: 1.25 },
+    rotulos: [{ en: 'frente', x: 0.6, y: 10.55, color: '#1c1c1c', gastado: false, lineas: [{ t: 'TOKI-EDER-1947-57', alto: 0.34, fuente: 'cuadrada' }] }],
+    cap: '#e9e6df',
+    luz: { cielo: '#eef1f4', suelo: '#8f8a80', sol: '#fffaf2', hemi: 1.7, solK: 2.2 } },
+  { x: { altoSala: 11.2, boveda: 'yeso', claro: '#ecebe6', fondo: '#ecebe6', alto: '#ecebe6', sobre: '#ecebe6', marcoLado: true, marcoLadoAncho: 0.7, derecha: 'claro', ventanas: 'none' }, es: 'Ziordia', eu: 'Ziordia' }),
+  // (Irañeta, calcado de su foto: el frontis y la pared izquierda del mismo verde, con las rayas amarillas finas arriba y a la
+  // derecha del frontis y ningún color más; la chapa negra, lisa; los números con poste y disco amarillos; sin
+  // nombre en la pared; el suelo claro; la bóveda de madera laminada con el ventanal en arco; y el sol, que entra por las
+  // rendijas en rayas largas sobre la pared izquierda y moteado por los árboles sobre el frontis y el suelo)
+  iraneta: M('iraneta', { calibrado: true, frontis: '#86b03e', wall: '#6a962c', marco: '#6a962c', marcoIzq: '#6a962c', line: '#f2cf3a', mark: '#f2cf3a', rayaFrontis: '#f2cf3a', numeros: '#f2cf3a',
+    floor: '#5f5b50', contra: '#5f5b50', seat: '#3a5f2c', seat2: '#4a7436', chapa: '#161616', chapaMetal: false, marcas: 0.8, numStyle: 'poste-disco', rayaK: 0.6,
+    luz: { cielo: '#f3efe6', suelo: '#a49c8a', sol: '#fff3d8', hemi: 1.5, solK: 2.6, dir: [1.0, 0.7, 0.3] },
+    sol: { color: '#fff1d2',
+      pared: [{ tipo: 'bandas', desde: 0.9, hasta: 6.0, paso: 0.8, grueso: 0.42, suave: 0.16, k: 0.3 }, { tipo: 'rayas', alturas: [6.6], grueso: 0.16, suave: 0.03, k: 0.6 }],
+      frontis: [{ tipo: 'bandas', desde: 0.6, hasta: 6.2, paso: 0.8, grueso: 0.42, pend: 0.2, suave: 0.16, k: 0.19 }, { tipo: 'bandas', desde: 6.55, hasta: 6.6, paso: 5, grueso: 0.09, pend: 0.22, suave: 0.03, k: 0.5 },
+        { tipo: 'arboles', zona: [5.6, 10.2, 0.9, 3.0], suave: 0.5, angulo: 8, ramas: 16, hojas: 0.7, largo: [1, 3.2], bocados: 8, k: 0.5 }],
+      suelo: { tipo: 'arboles', zona: [1.4, 14.5, 10.5, 34], suave: 1.1, angulo: 62, ramas: 60, hojas: 0.3, bocados: 26, grosor: [0.1, 0.34], largo: [2.5, 7], filo: 0.1, k: 0.6 } } },
+  { x: { altoSala: 11.4, cercha: '#7a5230', tablas: '#6b4a2e', sinLuces: true, frente: '#86b03e', sobre: '#86b03e' }, es: 'Irañeta', eu: 'Irañeta' }),
+  // (Igantzi, con su foto: el frontis de sillares de piedra gris clara, regulares, con la franja azul encima y a la derecha;
+  // la pared izquierda verde con el remate claro; encima del frontis, la chapa ondulada gris hasta el techo de madera; a la
+  // derecha, la pared verde)
+  igantzi: M('igantzi', { calibrado: true, stone: '#cfd1d6', stonePaleta: ['#d6d8d9', '#c6c8c8', '#e0e2e2', '#bcbebd', '#cdcfd2'], stoneTam: [0.62, 0.04, 1.2, 0.3], stoneLlaga: '#9c9e9d', wall: '#78aa72', marco: '#2350c8', marcoIzq: '#e6e4dc',
+    line: '#f1efe8', mark: '#e6e4dc', seat: '#3d7a3a', seat2: '#55995a', floor: '#7d827a', contra: '#7d827a', chapa: '#8f9190', chapaMetal: false, marcas: 0.9, marcasClaras: false, nubes: 0.6,
+    luz: { cielo: '#efeee8', suelo: '#8f8a7c', sol: '#fff2dc', hemi: 1.7, solK: 2.0 } },
+  { x: { marcoLado: true, marcoLadoAncho: 0.6, sobreTex: 'ondulada', sobre: '#aeb3b6', derecha: 'claro', claro: '#78aa72', fondo: '#78aa72' }, es: 'Igantzi', eu: 'Igantzi' }),
   // (como en su foto: la pared izquierda blanca, el frontis de hormigón gris y, a la derecha, las paredes amarillas)
-  urroz: M('urroz', { frontis: '#a29d94', wall: '#e4e1d8', marco: '#3a3a3a', floor: '#a19d95', contra: '#b9b4a9', chapa: '#2f5a3e', chapaMetal: false }, { x: { derecha: 'claro', claro: '#e7c25a', fondo: '#e7c25a' }, es: 'Urroz', eu: 'Urroz' }),
+  // (calcado con el cuentagotas, 29 nov 2026: la pared izquierda de revoco blanco roto con su raya negra arriba y los postes
+  // negros finos de los cuadros, con los cortos de medio cuadro; el frontis de placas de piedra gris parda, moteada, con
+  // su filo negro y la chapa de lo mismo; a la derecha y arriba, la pared amarilla con su zócalo verde oscuro; el suelo
+  // de hormigón pulido claro con rayas negras finas; las cerchas rojas de acero en celosía)
+  urroz: M('urroz', { calibrado: true, frontis: '#777077', wall: '#d6dbe2', marco: '#777077', marcoIzq: '#d6dbe2', rayaIzq: '#1e1e1e', rayaFrontis: '#1e1e1e', line: '#2a2a2a', mark: '#2a2a2a', numeros: '#1e1e1e',
+    seat: '#2f4f3a', seat2: '#48705a', floor: '#a9a69e', contra: '#a9a69e', chapa: '#6e676c', chapaMetal: false, cap: '#d6dbe2', numStyle: 'poste', numMedios: true, rayaK: 0.5, marcas: 1.4, marcasClaras: false, granito: 1, brillo: true, nubes: 0.5,
+    luz: { cielo: '#f1efe8', suelo: '#a09a8c', sol: '#fff6e4', hemi: 1.9, solK: 1.8 } },
+  { x: { derecha: 'claro', claro: '#e7c25a', fondo: '#e7c25a', sobre: '#e7c25a', zocalo: '#2f4f3a' }, es: 'Urroz', eu: 'Urroz' }),
   // (Petilla de Aragón: todo azul, con el remate naranja arriba, los postes y la raya amarillos y el suelo de resina gris azulado)
-  petilla: M('erminea', { frontis: '#2c6fc0', wall: '#2c6fc0', marco: '#e8862e', line: '#f2cf3a', mark: '#f2cf3a', floor: '#6c8494', contra: '#8b9ba7', chapa: '#1d4a8a', chapaMetal: false }, { x: { marcoLado: false, fondo: '#dfe4ea' }, es: 'Petilla', eu: 'Petilla' }),
+  // (29 nov 2026, con su foto: la pared azul con la raya naranja arriba; los postes amarillos con su disco y los cortos de
+  // medio cuadro; «Ayuntamiento de Petilla de Aragón» en blanco, con letra humanista, a la derecha del escudo; el suelo de
+  // resina azul grisáceo oscuro, que brilla y refleja la pared)
+  petilla: M('erminea', { calibrado: true, frontis: '#2390ee', wall: '#2390ee', marco: '#e8862e', marcoIzq: '#e8862e', rayaIzq: '#e8862e', line: '#e9e6dc', mark: '#f2b03a', numeros: '#f2b03a', rayaFrontis: '#e8862e',
+    seat: '#1a55a8', seat2: '#3d7fd0', floor: '#58708c', contra: '#58708c', chapa: '#1f6fc8', chapaMetal: false, cap: '#e8862e', numStyle: 'poste-disco', numMedios: true, rayaK: 0.6, marcas: 0.6, brillo: true, nubes: 0.7,
+    letrero: { fuente: 'humanistafuerte', color: '#ffffff', dos: true, pie: '2020', z: 0.36 },
+    luz: { cielo: '#edf1f6', suelo: '#7d8590', sol: '#fffaf0', hemi: 1.9, solK: 1.8 } },
+  { x: { marcoLado: false, fondo: '#dfe4ea' }, es: 'Petilla', eu: 'Petilla',
+    // (el de su pared, con corona: los cuatro cuarteles de Aragón, como se ve en la foto)
+    escudo: { id: 'fr-petilla', timbre: 'corona', part: 'cuartelado', q: [{ f: 'oro', ch: [{ c: 'holm', t: 'sinople', at: [0.5, 0.6], s: 0.72 }, { c: 'cross', t: 'gules', at: [0.5, 0.14], s: 0.22 }] }, { f: 'azur', ch: [{ c: 'cross', t: 'plata', at: [0.3, 0.3], s: 0.42 }] }, { f: 'plata', ch: [{ c: 'cross', t: 'gules', at: [0.5, 0.5], s: 0.95 }] }, { f: 'oro', ch: [{ c: 'pales4', t: 'gules' }] }] } }),
   'navarra-arena': M('pabellon', { frontis: '#2b6a56', wall: '#2b6a56' }, { es: 'el Navarra Arena', eu: 'Navarra Arena' }),
   // ---------- cubiertos de los que hay foto de fuera ----------
   peralta: M('peralta', { frontis: '#6e2a35', wall: '#6e2a35', floor: '#8e8a80', contra: '#aaa497' }, { es: 'Peralta', eu: 'Azkoien' }),
@@ -73,7 +130,15 @@ export const MODELOS = {
   roncal: M('urroz', { frontis: '#55595d', wall: '#8f908c', floor: '#7d7f80', contra: '#94948f', chapa: '#3a3d40', chapaMetal: false }, { x: { cercha: '#3a3d42', derecha: 'claro', claro: '#d9d8d2', fondo: '#a9a9a4' }, aire: true, es: 'Roncal', eu: 'Erronkari' }),
   leitza: M('urroz', { frontis: '#b3b1aa', wall: '#a9a8a2', floor: '#8a8c8a', contra: '#9a9a94', chapa: '#5a6066', chapaMetal: false }, { x: { cercha: '#8a9096', fondo: '#c9c7c0' }, aire: true, es: 'Leitza', eu: 'Leitza' }),
   sartaguda: M('ziordia', { frontis: '#cdbf9c', wall: '#5c8c5a', floor: '#9d9c96', contra: '#b0ada3', chapa: '#4a7048', chapaMetal: false }, { x: { marcoLado: false, fondo: '#e2d9c2' }, aire: true, es: 'Sartaguda', eu: 'Sartaguda' }),
-  cabanillas: M('pabellon', { frontis: '#3c7a52', wall: '#3c7a52', floor: '#93918a', contra: '#a8a497', chapa: '#7a2b22', chapaMetal: false }, { x: { fondo: '#c9b393' }, aire: true, es: 'Cabanillas', eu: 'Cabanillas' }),
+  // (Cabanillas, con su foto de la pared izquierda: verde, con el escudo cuartelado (las cadenas de Navarra, la cruz blanca
+  // sobre azul de la Orden de San Juan y el león) bajo su yelmo, «CABANILLAS» en amarillo debajo y, más abajo, dos líneas
+  // pequeñas en blanco del Mundial de 2002)
+  cabanillas: M('pabellon', { frontis: '#629f76', wall: '#629f76', seat: '#7a2b22', seat2: '#a8473a', floor: '#93918a', contra: '#a8a497', chapa: '#7a2b22', chapaMetal: false,
+    juntas: false, marcas: 0.4, numStyle: 'poste',
+    letrero: { arriba: true, fuente: 'palo', color: '#e6cf4a', z: 0.3, escala: 1.18, arcoBajo: 0.056, arcoAng: 0.2, arcoRadio: 0.6 },
+    rotulos: [{ en: 'izq', z: 10.35, y: 2.9, color: '#f1f1ec', gastado: false, lineas: [{ t: 'MUNDIAL NAVARRA 2002', alto: 0.12, fuente: 'cuadrada', grueso: 0.09 }] }, { en: 'izq', z: 10.35, y: 2.2, color: '#f1f1ec', gastado: false, lineas: [{ t: 'NAFARROAKO 2002 MUNDIALA', alto: 0.12, fuente: 'cuadrada', grueso: 0.09 }] }] },
+  { x: { fondo: '#c9b393' }, aire: true, es: 'Cabanillas', eu: 'Cabanillas',
+    escudo: { id: 'fr-cabanillas', timbre: 'yelmo', part: 'cuartelado', q: [{ f: 'gules', ch: [{ c: 'cadenas', t: 'oro' }] }, { f: 'azur', ch: [{ c: 'cross', t: 'plata', at: [0.5, 0.5], s: 0.72 }] }, { f: 'gules', ch: [{ c: 'lion', t: 'oro', at: [0.5, 0.52], s: 0.8 }] }, { f: 'gules', ch: [{ c: 'cadenas', t: 'oro' }] }] } }),
   luquin: M('erminea', { frontis: '#4b7b50', wall: '#4b7b50', marco: '#a89a80', floor: '#8e8d88', contra: '#a39f94', chapa: '#3a5e3e', chapaMetal: false }, { x: { marcoLado: true, fondo: '#d6cfbf', red: true }, aire: true, es: 'Luquin', eu: 'Luquin' }),
   fontellas: M('peralta', { stone: '#a8744e', wall: '#b07a50', floor: '#a49c90', contra: '#b8ab97', chapa: '#6a3a26', chapaMetal: false }, { x: { fondo: '#b8825a', adornos: [{ tipo: 'remate' }] }, aire: true, es: 'Fontellas', eu: 'Fontellas' }),
   // (los de las fotos que no tenían modelo: Izco, con sus muros de piedra escalonados a los lados del frontis verde y la red;

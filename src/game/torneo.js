@@ -54,7 +54,12 @@ const FONDOS = Object.fromEntries(Object.entries(import.meta.glob('../assets/pel
 const porNombre = (g) => Object.fromEntries(Object.entries(g).map(([k, u]) => [k.split('/').pop().replace('.webp', ''), u]));
 const FONDOS_M = porNombre(import.meta.glob('../assets/pelota/fondos/media/*.webp', { eager: true, query: '?url', import: 'default' }));
 const FONDOS_HD = porNombre(import.meta.glob('../assets/pelota/fondos/hd/*.webp', { eager: true, query: '?url', import: 'default' }));
-const nitida = (k) => { const l = [FONDOS_M[k] && `${FONDOS_M[k]} 1280`, FONDOS_HD[k] && `${FONDOS_HD[k]} 2048`].filter(Boolean); return l.length ? ` data-nitida="${l.join(',')}" data-ancho="896"` : ''; };
+// (y las de 4096 px, uhd/, para las pantallas grandes de ordenador; el autor, 29 nov 2026: «en la versión escritorio las
+// imágenes de manomanista, 4,5, parejas y demás no tienen calidad… se pixela». El pelotari mide unos 400 px de alto dentro
+// de la de 2048 y la portada de delante lo agranda hasta 800 o más: en estas, la zona del pelotari está reconstruida al
+// cuádruple con Real-ESRGAN (el modelo libre realesr-general-x4v3) y el resto, ampliado; solo las pide la de delante)
+const FONDOS_UHD = porNombre(import.meta.glob('../assets/pelota/fondos/uhd/*.webp', { eager: true, query: '?url', import: 'default' }));
+const nitida = (k) => { const l = [FONDOS_M[k] && `${FONDOS_M[k]} 1280`, FONDOS_HD[k] && `${FONDOS_HD[k]} 2048`, FONDOS_UHD[k] && `${FONDOS_UHD[k]} 4096`].filter(Boolean); return l.length ? ` data-nitida="${l.join(',')}" data-ancho="896"` : ''; };
 // dónde está la figura en cada portada (fracciones del cuadrado de 2048 px en que se dibujó): el centro de lado y de la
 // cabeza a los pies, medido con regla sobre cada ilustración (19 de noviembre de 2026). Con eso, encuadre() acerca la imagen para que la figura llene la
 // portada de arriba abajo, centrada de lado y con los pies justo por encima del nombre. El autor, 17 de noviembre de
@@ -1493,143 +1498,34 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
       camaraDisponible() ? { a: 'camara', cls: 'cp-casa', fondo: 'camara', figs: pelotariFig(youName, 'azul', 'fig'), tag: 'Con la cámara', name: 'Pelota en casa', fase: 'En tu salón', contra: 'Tu pelotari hace lo que&nbsp;haces' } : null,
       { a: 'pelotaris', cls: 'cp-col', fondo: 'coleccion', figs: trio.map(n => pelotariFig(n, 'rojo', 'fig')).join(''), tag: 'Tu colección', name: 'Pelotaris', fase: 'Descubiertos', contra: `${C.have}/${C.total} pelotaris` },
     ].filter(Boolean);
-    // EL MENÚ COMO EL DE LOS JUEGOS DE FÚTBOL (29 de noviembre de 2026; el autor: «sigue la identidad visual del FIFA», «el D
-    // me gusta, lo que más se parezca al FIFA»; el D de la página de estilos). Arriba, las pestañas (Jugar y Campeonatos
-    // cambian lo de debajo; Frontones y Retos abren lo suyo), tu ficha con tu media y tu nivel, tus txapelas y el frontón
-    // del partido libre. En «Jugar», el bloque grande para seguir el campeonato que jugaste por última vez, con su ronda y
-    // contra quién, y al lado el mosaico de modos, cada uno con su color; en «Campeonatos», las portadas de todos en fila.
-    // Abajo, «Última hora»: lo que pasa en tus campeonatos, tu pelotari y tu colección, pasando. Lo marcado lleva la luz que
-    // recorre el borde. Hasta entonces, las portadas en un anillo 3D a pantalla entera
-    const eu = isEU(), CLAVE = 'herrizherri-pelota-carta', TAB = 'herrizherri-pelota-pestana';
-    cssMenu(); cssPantalla(); cssMenuD();
-    let a0 = 'torneo', t0 = 'jugar'; try { a0 = localStorage.getItem(CLAVE) || a0; t0 = localStorage.getItem(TAB) === 'camps' ? 'camps' : 'jugar'; } catch (e) { /* sin guardado */ }
-    const camps = items.filter(it => it.ronda), modos = items.filter(it => !it.ronda);
-    const sigue = camps.find(it => it.a === a0) || camps[0];
-    // (cada modo, con su color: el del campeonato rosa, el frontón verde, tú azul, el nivel lila y la experiencia dorada)
-    const COLOR = { libre: '#b18cff', frontones: '#3fd39a', retos: '#ffc94d', camara: '#b18cff', pelotaris: '#5c8dff', camps: '#ff4fc8' };
-    const fondo = (k, ar, grande) => { const u = (grande && FONDOS_M[k]) || FONDOS[k]; if (!u) return ''; const e = encuadre(k, ar); return `--foto:url('${u}')${e ? `;--fsz:${e.size};--fpos:${e.pos}` : ''}`; };
-    const txa2 = (n) => n ? `<span class="pm-tx" role="img" aria-label="${n} ${n === 1 ? 'txapela' : 'txapelas'}">${iconSVG('txapela', 16, 'cp-txi')}<b>${n}</b></span>` : '';
-    const dest = `<button type="button" class="pm-t pm-dest sel" data-a="${sigue.a}" style="${fondo(sigue.fondo, 0.74, true)}">
-        <span class="pm-kick"><span>${/Nueva/.test(sigue.fase) ? 'Nueva edición' : 'Continuar'}</span></span>${txa2(sigue.tx)}
-        <span class="pm-pie"><small>${sigue.tag}</small><b>${sigue.name}</b><span class="pm-fase">${sigue.fase}${sigue.contra ? ` · <em>${sigue.contra}</em>` : ''}</span>${sigue.ronda}</span>
-        <span class="pm-ir">${eu ? 'Jolastu' : 'Jugar'}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></button>`;
-    const tile = (it, i) => `<button type="button" class="pm-t pm-m" data-a="${it.a}" style="--c:${COLOR[it.a] || '#ff4fc8'};--d:${0.04 * (i + 1)}s;${fondo(it.fondo, 0.72)}"><span class="pm-pie"><small>${it.tag}</small><b>${it.name}</b></span></button>`;
-    const tCamps = { a: 'tab:camps', tag: `${camps.length} ${eu ? 'txapelketa' : 'en juego'}`, name: eu ? 'Txapelketak' : 'Campeonatos', fondo: camps.find(c => c !== sigue)?.fondo || 'parejas' };
-    const mosaico = [...modos, tCamps];
-    const camp = (it, i) => `<button type="button" class="pm-t pm-c" data-a="${it.a}" style="--d:${0.04 * i}s;${fondo(it.fondo, AR_PORT)}"><span class="pm-top"><small>${it.tag}</small>${txa2(it.tx)}</span><span class="pm-pie"><b>${it.name}</b><span class="pm-fase">${it.fase}</span>${it.contra ? `<span class="pm-contra">${it.contra}</span>` : ''}${it.ronda}</span></button>`;
-    // (última hora: solo cosas de verdad, sacadas de tus campeonatos, de tu pelotari, de tus retos y de tu colección)
-    const tu = tuPelotari(), media = pelotariRating(tusCualidades(), `${youName || ''} ${here || ''}`, 0).ovr;
-    const noticias = [...camps.map(it => /Nueva/.test(it.fase) ? `${it.name}: ${it.contra}` : /Fuera/.test(it.fase) ? '' : `${it.name}: ${it.fase.toLowerCase()} ${it.contra}`),
-      tx ? `Llevas ${tx} ${tx === 1 ? 'txapela' : 'txapelas'}` : '', tu.partidos ? `Tu pelotari: ${tu.ganados} ${tu.ganados === 1 ? 'victoria' : 'victorias'} en ${tu.partidos} ${tu.partidos === 1 ? 'partido' : 'partidos'}` : 'Tu pelotari te espera en la cancha: juega tu primer partido',
-      `${retosTotal()} de 9 estrellas en los retos`, `${C.have} de ${C.total} pelotaris descubiertos`, `${DESTACADOS.length} frontones de verdad para jugar`].filter(Boolean).map(t => t.replace(/&nbsp;/g, ' '));
-    const tira = noticias.map(n => `<span>${n}</span>`).join('<i aria-hidden="true">·</i>');
-    const pest = (k, t) => `<button type="button" class="pm-tab" data-tab="${k}">${t}</button>`;
-    const r = lgPanel(`<div class="pm-top-bar"><button type="button" class="pt-atras" data-a="exit" aria-label="${eu ? 'Irten' : 'Salir'}" title="${eu ? 'Irten' : 'Salir'}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-        <nav class="pm-tabs" aria-label="${eu ? 'Atalak' : 'Secciones'}">${pest('jugar', eu ? 'Jolastu' : 'Jugar')}${pest('camps', eu ? 'Txapelketak' : 'Campeonatos')}${pest('frontones', eu ? 'Frontoiak' : 'Frontones')}${pest('retos', eu ? 'Erronkak' : 'Retos')}</nav>
-        <span class="pm-der">${sedeHtml(o, here)}<span class="pm-yo" data-notr><span class="pm-media"><b>${media}</b><small>${eu ? 'Batez.' : 'Media'}</small></span><span class="pm-niv"><span><b>${esc(youName && youName !== 'Tú' ? youName : eu ? 'Zu' : 'Tú')}</b><small>${eu ? 'Maila' : 'Nivel'} ${tu.n}</small></span><i><em style="width:${Math.round(100 * tu.en / Math.max(1, tu.falta))}%"></em></i></span>${tx ? `<span class="pm-txt">${iconSVG('txapela', 16, 'cp-txi')}<b>${tx}</b></span>` : ''}</span></span></div>
-      <div class="pm-medio"><div class="pm-pane pm-jugar" data-pane="jugar">${dest}<div class="pm-mos${mosaico.length > 4 ? ' tres' : ''}">${mosaico.map(tile).join('')}</div></div>
-        <div class="pm-pane pm-camps" data-pane="camps" hidden><div class="pm-fila">${camps.map(camp).join('')}</div></div></div>
-      <div class="pm-hora"><b>${eu ? 'Azken ordua' : 'Última hora'}</b><span class="pm-cinta"><span class="pm-rueda" style="animation-duration:${Math.max(20, Math.round(noticias.join('').length * 0.2))}s">${tira}<i aria-hidden="true">·</i><span aria-hidden="true" class="pm-copia">${tira}<i>·</i></span></span></span></div>`);
-    r.firstElementChild.classList.add('pt-pant', 'pm-pant');
-    let pausa = false;
-    const panes = [...r.querySelectorAll('.pm-pane')], tabs = [...r.querySelectorAll('.pm-tab')];
-    const verTab = (k) => { panes.forEach(p => { p.hidden = p.dataset.pane !== k; }); tabs.forEach(t => { const on = t.dataset.tab === k; t.classList.toggle('on', on); t.setAttribute('aria-pressed', String(on)); }); try { localStorage.setItem(TAB, k); } catch (e) { /* sin guardado */ } };
-    verTab(t0);
-    // (lo marcado: con el ratón encima, con el foco o con las flechas, la luz del borde se pasa a ese)
-    const marca = (b) => { if (!b) return; r.querySelectorAll('.pm-t.sel').forEach(x => x !== b && x.classList.remove('sel')); b.classList.add('sel'); };
-    r.addEventListener('pointerover', (e) => marca(e.target.closest?.('.pm-t')));
-    r.addEventListener('focusin', (e) => marca(e.target.closest?.('.pm-t')));
-    const fin = (a) => { removeEventListener('keydown', tecla, true); lgFuera(r); res(a); };
-    const tecla = (e) => {
-      if (pausa || [...document.querySelectorAll('.lg-root:not(.out)')].at(-1) !== r) return;
-      if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); fin('exit'); return; }
-      if (!/^Arrow/.test(e.key)) return;
-      const vis = [...r.querySelectorAll('.pm-pane:not([hidden]) .pm-t')]; if (!vis.length) return;
-      e.stopImmediatePropagation(); e.preventDefault();
-      const i = vis.indexOf(r.querySelector('.pm-pane:not([hidden]) .pm-t.sel')), n = vis[(Math.max(0, i) + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : i < 0 ? 0 : -1) + vis.length) % vis.length];
-      n.focus({ preventScroll: true }); marca(n); n.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-    };
-    addEventListener('keydown', tecla, true);
+    // (largo: los nombres de dos líneas, en letra algo menor, para que no tapen los pies del pelotari)
+    const portada = (it) => `<button type="button" class="c3-port ${it.cls}${it.name.replace(/&nbsp;/g, ' ').length > 14 ? ' largo' : ''}" data-a="${it.a}" aria-label="${it.name.replace(/&nbsp;/g, ' ')}"${FONDOS[it.fondo] ? ` style="--foto:url('${FONDOS[it.fondo]}')${(e => e ? `;background-size:${e.size};background-position:${e.pos}` : '')(encuadre(it.fondo, AR_PORT))}"${nitida(it.fondo)}` : ''}>${FONDOS[it.fondo] ? '' : `<span class="c3-figs">${it.figs}</span>`}${it.tx ? `<span class="c3-tx">${iconSVG('txapela', 16, 'cp-txi')}<b>${it.tx}</b></span>` : ''}<span class="c3-pie"><small>${it.tag}</small><b>${it.name}</b></span></button>`;
+    // (AR_PORT: alto / ancho de cada portada; más estrechas que el 4/3 de antes, para que quepan más a lo ancho)
+    const eu = isEU(), CLAVE = 'herrizherri-pelota-carta';
+    cssMenu(); cssCarrusel();
+    let a0 = 'torneo'; try { a0 = localStorage.getItem(CLAVE) || a0; } catch (e) { /* sin guardado */ }
+    const flecha = (lado) => `<button type="button" class="c3-flecha ${lado}" aria-label="${lado === 'izq' ? 'Anterior' : 'Siguiente'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${lado === 'izq' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg></button>`;
+    const r = lgPanel(`${ptCabecera({ a: 'exit', atras: eu ? 'Irten' : 'Salir', notr: false, kicker: here ? `Frontón de ${esc(here)}` : 'Frontón del pueblo', titulo: 'Pelota a mano', der: `${tx ? `<span class="cp-total">${iconSVG('txapela', 22, 'cp-txi')}<b>${tx}</b><small>${tx === 1 ? 'txapela' : 'txapelas'}</small></span>` : ''}${sedeHtml(o, here)}` })}
+      <div class="c3"><div class="c3-escena" role="group" aria-roledescription="carrusel" aria-label="${eu ? 'Txapelketak' : 'Campeonatos'}">${flecha('izq')}<div class="c3-anillo">${items.map(portada).join('')}</div>${flecha('der')}</div></div>
+      ${ptPie({ ronda: true, notr: false, botones: `<button type="button" class="lg-btn go c3-jugar" data-jugar>${eu ? 'Jolastu' : 'Jugar'}</button>` })}`);
+    // (c3-pant: a pantalla entera y sin marco, con la barra de arriba y la de abajo de la «pantalla de juego»; ver CSS_CARRUSEL3D)
+    r.firstElementChild.classList.add('tq-menu-card', 'c3-card', 'c3-pant');
+    const info = r.querySelector('.c3-info');
+    const car = carrusel3d(r.querySelector('.c3-escena'), {
+      inicio: Math.max(0, items.findIndex(it => it.a === a0)), banda: true, ar: AR_PORT,
+      alCambiar: (i) => { const it = items[i]; if (!it) return;
+        // (abajo, en grande, el nombre del campeonato de delante, que en la portada se leía mal en el móvil; y en la línea
+        // fina, la ronda y el rival)
+        info.querySelector('.c3-que b').innerHTML = it.name; info.querySelector('.c3-que span').innerHTML = [it.fase || it.tag, it.contra].filter(Boolean).join(' · '); info.querySelector('.c3-ronda').innerHTML = it.ronda || '';
+        reanima(info.querySelector('.c3-que'));
+        try { localStorage.setItem(CLAVE, it.a); } catch (e) { /* sin guardado */ } },
+    });
+    r.querySelectorAll('.c3-flecha').forEach((f, i) => f.addEventListener('click', (e) => { e.stopPropagation(); car.paso(i ? 1 : -1); }));
+    r.querySelector('[data-jugar]').addEventListener('click', (e) => { e.stopPropagation(); car.actual()?.click(); });
     // (la colección se abre encima y, al cerrarla, el menú sigue ahí)
     r.addEventListener('click', async (e) => {
-      const s = o && await sedeClick(e, r, o, here); if (s?.otro) { fin('otro:' + s.otro); return; } if (s) return;
-      const t = e.target.closest('[data-tab]');
-      if (t) { const k = t.dataset.tab; if (k === 'jugar' || k === 'camps') verTab(k); else fin(k); return; }
-      const b = e.target.closest('[data-a]'); if (!b) return;
-      if (b.dataset.a === 'tab:camps') { verTab('camps'); return; }
-      if (b.dataset.a === 'pelotaris') { pausa = true; await pelotarisPanel(T.comarca); pausa = false; return; }
-      if (b.dataset.a !== 'exit') { try { localStorage.setItem(CLAVE, b.dataset.a); } catch (er) { /* sin guardado */ } }
-      fin(b.dataset.a);
-    });
+      const s = o && await sedeClick(e, r, o, here); if (s?.otro) { car.destroy(); lgFuera(r); res('otro:' + s.otro); return; } if (s) return;
+      const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'pelotaris') { await pelotarisPanel(T.comarca); const c = pelotarisCount(); const it = items.find(x => x.a === 'pelotaris'); if (it) { it.contra = `${c.have}/${c.total} pelotaris`; info.querySelector('.c3-que span').textContent = it.contra; } return; } car.destroy(); lgFuera(r); res(b.dataset.a); });
   });
-}
-let pmCss = false;
-function cssMenuD() {
-  if (pmCss || typeof document === 'undefined') return; pmCss = true;
-  const st = document.createElement('style'); st.textContent = `
-@property --pm-a{syntax:'<angle>';inherits:false;initial-value:0deg}
-@keyframes pm-gira{to{--pm-a:360deg}}
-@keyframes pm-entra{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-@keyframes pm-cinta{to{transform:translateX(-50%)}}
-.lg-card.pm-pant{gap:clamp(8px,2.2vh,16px);padding:clamp(6px,1.6vh,14px) clamp(12px,2.4vw,28px) clamp(8px,2vh,16px);max-width:1400px;margin:0 auto}
-.pm-top-bar{display:flex;align-items:center;gap:clamp(6px,1.2vw,14px);min-height:44px}
-.pm-top-bar .pt-atras{flex:none}
-.pm-tabs{display:flex;align-items:center;isolation:isolate;min-width:0}
-.pm-tab{position:relative;height:44px;padding:0 clamp(8px,1.4vw,16px);border:0;background:none;color:#b9a9e6;font:800 clamp(14px,3.8vh,17px)/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;cursor:pointer;transition:color .15s}
-.pm-tab:hover{color:#efe8ff}.pm-tab.on{color:#fff}
-.pm-tab.on::before{content:"";position:absolute;inset:7px 0;z-index:-1;transform:skewX(-14deg);background:linear-gradient(90deg,rgba(255,79,200,.3),rgba(138,60,255,.24));border-bottom:3px solid #ff4fc8}
-.pm-der{margin-left:auto;display:flex;align-items:center;gap:8px;min-width:0}
-.pm-der .tq-sede{min-height:40px;padding:6px 12px}
-.pm-yo{display:flex;align-items:stretch;height:44px;border:1px solid rgba(92,141,255,.55);border-radius:8px;overflow:hidden;background:rgba(12,6,30,.6)}
-.pm-media{width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:#5c8dff;color:#08122e}
-.pm-media b{font:800 20px/1 var(--f-cond,'MZ Cond'),sans-serif}.pm-media small{font:700 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.04em;text-transform:uppercase}
-.pm-niv{display:flex;flex-direction:column;justify-content:center;gap:5px;padding:0 10px;min-width:86px}
-.pm-niv>span{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.pm-niv b{font:800 15px/1 var(--f-cond,'MZ Cond'),sans-serif;text-transform:uppercase;max-width:9ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pm-niv small{font:700 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ffc94d;white-space:nowrap}
-.pm-niv i{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden}.pm-niv em{display:block;height:100%;background:#ffc94d}
-.pm-txt{display:flex;align-items:center;gap:4px;padding:0 10px 0 6px;border-left:1px solid rgba(255,255,255,.12);color:#ffd166}.pm-txt b{font:800 16px/1 var(--f-cond,'MZ Cond'),sans-serif}
-.pm-medio{flex:1 1 auto;min-height:0;display:flex}
-.pm-pane{flex:1 1 auto;min-width:0;min-height:0}.pm-pane[hidden]{display:none!important}
-.pm-jugar{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.6fr);gap:8px}
-.pm-mos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:8px;min-height:0}
-.pm-mos.tres{grid-template-columns:repeat(3,minmax(0,1fr))}
-.pm-mos.tres>:last-child:nth-child(3n+2){grid-column:span 2}
-.pm-t{position:relative;display:block;min-width:0;min-height:0;padding:0;border:1px solid rgba(255,255,255,.16);border-radius:10px;overflow:hidden;background:#1a0b38 var(--foto,none) var(--fpos,50% 40%)/var(--fsz,cover) no-repeat;color:#fff;text-align:left;cursor:pointer;animation:pm-entra .4s cubic-bezier(.2,.8,.2,1) var(--d,0s) both;transition:transform .15s}
-.pm-t::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,6,35,.55) 0,rgba(15,6,35,0) 20%,rgba(15,6,35,0) 36%,rgba(15,6,35,.94));pointer-events:none}
-.pm-t:hover{transform:translateY(-2px)}
-.pm-t.sel{border-color:transparent;box-shadow:0 0 22px rgba(255,79,200,.35)}
-.pm-t.sel::before{content:"";position:absolute;inset:0;z-index:3;border-radius:inherit;padding:3px;background:conic-gradient(from var(--pm-a),#ff4fc8,#8a3cff 25%,#ff4fc8 50%,#ffc94d 62%,#ff4fc8 75%,#8a3cff);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:pm-gira 3.2s linear infinite;pointer-events:none}
-.pm-pie{position:absolute;left:12px;right:12px;bottom:10px;z-index:1;display:flex;flex-direction:column;gap:4px}
-.pm-pie small,.pm-top small{font:700 12px/1.1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.14em;text-transform:uppercase;color:color-mix(in srgb,var(--c,#ff4fc8) 60%,#fff)}
-.pm-pie b{font:400 clamp(18px,5.2vh,26px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase}
-.pm-m::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;z-index:2;background:var(--c)}
-.pm-m.sel::before{width:auto}
-.pm-dest .pm-pie{gap:6px;right:120px;bottom:14px}
-.pm-dest .pm-pie b{font-size:clamp(26px,8.4vh,44px)}
-.pm-fase{font:600 14px/1.25 var(--f-body,system-ui),sans-serif;color:#e8e0ff}.pm-fase em{font-style:normal;color:#ff8a96;font-weight:700}
-.pm-contra{font:500 13px/1.2 var(--f-body,system-ui),sans-serif;color:#d9cdef}
-.pm-t .cp-ronda{display:flex;gap:4px;margin-top:2px}.pm-t .cp-ronda i{flex:1;max-width:44px;height:4px;border-radius:2px;background:rgba(255,255,255,.22)}.pm-t .cp-ronda i.ok{background:#ff8fdc}.pm-t .cp-ronda i.on{background:#ff4fc8;box-shadow:0 0 8px rgba(255,79,200,.7)}
-.pm-kick{position:absolute;left:12px;top:12px;z-index:2;height:26px;padding:0 12px;display:grid;place-items:center;transform:skewX(-14deg);background:#ff4fc8;color:#1a0526;font:800 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.14em;text-transform:uppercase}
-.pm-kick>span{transform:skewX(14deg)}
-.pm-tx{position:absolute;right:10px;top:10px;z-index:2;display:flex;align-items:center;gap:4px;padding:3px 8px 3px 5px;border-radius:999px;background:rgba(15,6,35,.75);color:#ffd166}.pm-tx b{font:800 14px/1 var(--f-cond,'MZ Cond'),sans-serif}
-.pm-ir{position:absolute;right:14px;bottom:14px;z-index:2;height:44px;padding:0 16px;border-radius:8px;display:flex;align-items:center;gap:6px;background:linear-gradient(90deg,#ff2bd6,#8a3cff);font:800 20px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 6px 18px rgba(255,43,214,.35)}
-.pm-ir svg{width:16px;height:16px}
-.pm-camps{display:flex;min-height:0}
-.pm-fila{flex:1;display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 4px;scroll-snap-type:x proximity;scrollbar-width:none}
-.pm-fila::-webkit-scrollbar{display:none}
-.pm-c{flex:none;height:100%;aspect-ratio:${(1 / AR_PORT).toFixed(3)};scroll-snap-align:start;--c:#ff4fc8}
-.pm-c .pm-top{position:absolute;left:10px;right:10px;top:10px;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:6px}
-.pm-c .pm-top .pm-tx{position:static}
-.pm-c .pm-pie b{font-size:clamp(18px,5vh,24px)}
-.pm-hora{display:flex;align-items:stretch;height:28px;flex:none;border-radius:6px;overflow:hidden;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05)}
-.pm-hora>b{flex:none;padding:0 12px;display:grid;place-items:center;background:#ff4fc8;color:#1a0526;font:800 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.14em;text-transform:uppercase}
-.pm-cinta{flex:1;min-width:0;overflow:hidden;display:flex;align-items:center;-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
-.pm-rueda{display:flex;align-items:center;white-space:nowrap;animation:pm-cinta 30s linear infinite;font:600 14px/1 var(--f-body,system-ui),sans-serif;color:#e8e0ff}
-.pm-rueda>i,.pm-copia>i{padding:0 14px;color:#ff8fdc;font-style:normal}
-.pm-copia{display:flex;align-items:center}
-@media (orientation:portrait){.pm-top-bar{flex-wrap:wrap}.pm-der{margin-left:0;width:100%;justify-content:space-between}.pm-jugar{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(180px,1fr) auto;overflow-y:auto}.pm-mos{grid-auto-rows:120px}}
-@media (prefers-reduced-motion:reduce){.pm-t,.pm-t.sel::before{animation:none}.pm-rueda{animation:none}}`;
-  document.head.appendChild(st);
 }
 
