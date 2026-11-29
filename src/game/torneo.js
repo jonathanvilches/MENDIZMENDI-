@@ -782,10 +782,10 @@ function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' })
     // (las figuras animadas, apagadas todas antes de que carguen; la de delante se enciende al llegar)
     const figs = [...r.querySelectorAll('.ep-port')].map(b => b.querySelector('.gx-fig img')); figs.forEach(im => figuraViva(im, false));
     const info = r.querySelector('.c3-info'), ok = r.querySelector('[data-a="ok"]'); let cur = items[0], viva = null, tViva = 0;
-    const car = carrusel3d(r.querySelector('.c3-escena'), { ar: CARTA_ALTO, banda: true, inicio: Math.max(0, items.findIndex(it => it.k === sel)),
+    const car = carrusel3d(r.querySelector('.c3-escena'), { ar: CARTA_ALTO, banda: true, vis: 2, inicio: Math.max(0, items.findIndex(it => it.k === sel)),   // (dos a cada lado: con tres, las de los extremos salían estrechas y cortadas bajo las flechas; 29 nov 2026)
       alCambiar: (i) => { const it = items[i]; if (!it) return; cur = it;
         info.querySelector('.c3-que b').textContent = it.premium ? `${it.name} «${it.apodo}»` : it.name; info.querySelector('.c3-que span').textContent = it.mia ? (eu ? 'Zure pilotaria' : 'Tu pelotari') : it.town;
-        ok.textContent = cerrada(it) ? it.logro : eu ? `Jokatu: ${it.name}` : `Jugar con ${it.name}`; ok.disabled = cerrada(it);
+        ok.textContent = cerrada(it) ? it.logro : it.mia ? (eu ? 'Zure pilotariarekin jokatu' : 'Jugar con tu pelotari') : eu ? `Jokatu: ${it.name}` : `Jugar con ${it.name}`;   // (el tuyo: «Jugar con Tú» no se dice) ok.disabled = cerrada(it);
         reanima(info.querySelector('.c3-que'));
         // (la figura animada, cuando el anillo se para en ella: girando deprisa no se descodifica la de cada carta que pasa)
         clearTimeout(tViva); tViva = setTimeout(() => { if (r.isConnected && viva !== figs[i]) { figuraViva(viva, false); viva = figs[i]; figuraViva(viva, true); } }, 260); } });

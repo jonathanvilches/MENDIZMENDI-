@@ -24,6 +24,16 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Pelota · interfaz y a Pelota · juego** (29 nov, por encargo directo del autor, con su captura de «Elige
+  tu pelotari»: «esto no está bien, y el flujo tampoco»). (1) `src/game/carrusel3d.js`: el resplandor y el filo de la carta
+  de delante (y el brillo que la cruza) solo en las portadas, `:not(.ep-port)`: en las cartas de pelotari pintaban un
+  rectángulo detrás de la silueta; la etiqueta «TÚ», dentro de la carta (se cortaba arriba). (2) `src/game/torneo.js`
+  `eligePelotariLibre`: «Jugar con tu pelotari» (decía «Jugar con Tú») y dos cartas a cada lado (`vis: 2`; las de los
+  extremos salían estrechas y cortadas bajo las flechas). (3) `src/game/townDeportes.js` `preparando()` y
+  `src/game/llegadas.js`: entre elegir pelotari y la llegada, «Preparando el frontón…» con la pelota botando y el nombre
+  del frontón sobre el fondo (antes, varios segundos de fondo borroso sin nada, como colgado); lo quita la llegada o la
+  vuelta al menú. Estilos en `src/ui/sport.css` (`.sb-prep`).
+
 - **De Auditoría a Principal, a Pelota · juego y a Pelota · interfaz** (29 nov, por encargo directo del autor). (1) **El
   resumen del partido, nuevo** (`src/pelota/match.js` `endPanel`, con `estFilas`, `xpB` y `datosB`; estilos en
   `src/ui/sinCajas.css` 26 y 27): el autor eligió en su página de estilos la B («prefiero que la información esté

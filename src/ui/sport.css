@@ -42,6 +42,15 @@
 /* (ya reducida, ui/fondoSuave.js: sin el desenfoque de CSS, que con el carrusel de campeonatos delante dejaba la página a
    1-4 fotogramas por segundo) */
 .sport-bg > i.suave { filter: none; }
+/* (mientras se monta el frontón y el partido, sobre el fondo: la pelota que bota y «Preparando el frontón…», con su nombre;
+   game/townDeportes.js preparando. Antes, varios segundos de fondo borroso sin nada, como si se hubiera colgado) */
+.sport-bg .sb-prep { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: flex; flex-direction: column; align-items: center; gap: 10px; color: #fff; text-align: center; opacity: 0; transition: opacity .2s; }
+.sport-bg.prep .sb-prep { opacity: 1; }
+.sport-bg .sb-prep i { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fffaf0, #e9dcc0 55%, #b9a57e); box-shadow: 0 10px 14px -6px rgba(0, 0, 0, .6); animation: sb-bota .6s cubic-bezier(.5, 0, .5, 1) infinite alternate; }
+@keyframes sb-bota { from { transform: translateY(-14px); } to { transform: translateY(6px) scale(1.06, .94); } }
+.sport-bg .sb-prep span { font: 700 14px/1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #e6dcff; }
+.sport-bg .sb-prep b { font: 400 24px/1 var(--f-display, 'MZ Display'), sans-serif; text-transform: uppercase; letter-spacing: .01em; }
+@media (prefers-reduced-motion: reduce) { .sport-bg .sb-prep i { animation: none; } }
 /* (y sin el brillo que cruza: el fondo queda casi siempre debajo de un panel opaco, que ya lleva el suyo, y aun sin verse se
    repintaba a pantalla entera en cada fotograma; medido con el carrusel de campeonatos: de 31 a 54 fotogramas por segundo) */
 .sport-bg::after { display: none; animation: none; }

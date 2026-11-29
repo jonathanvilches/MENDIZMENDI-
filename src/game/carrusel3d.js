@@ -284,7 +284,7 @@ export const CSS_CARRUSEL3D = `
    por la de delante cruza una luz cada pocos segundos y se mece muy despacio. Todo con translate, scale y opacity, que no
    repintan la portada: va igual en el móvil */
 .c3-anillo>.c3-port::before{content:'';position:absolute;z-index:1;top:-20%;bottom:-20%;left:0;width:46%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent);transform:translateX(-170%) skewX(-16deg);pointer-events:none;opacity:0}
-.c3-anillo>.c3-port.frente::before{opacity:1;animation:c3-luz 4.6s ease-in-out .5s infinite}
+.c3-anillo>.c3-port:not(.ep-port).frente::before{opacity:1;animation:c3-luz 4.6s ease-in-out .5s infinite}
 @keyframes c3-luz{0%,58%{transform:translateX(-170%) skewX(-16deg)}88%,100%{transform:translateX(330%) skewX(-16deg)}}
 /* (la elegida flota: sube y baja despacio con un leve balanceo, y su foco del suelo se encoge cuando sube; el autor, 28 nov
    2026: «que cuando se elige una tarjeta, que la tarjeta flote») */
@@ -304,7 +304,7 @@ export const CSS_CARRUSEL3D = `
 .c3-anillo{z-index:1}
 .c3-anillo>:is(.c3-port,.ep-port){transition:outline-color .25s,scale .4s cubic-bezier(.2,1.25,.35,1)}
 .c3-anillo>.ep-port.frente{scale:1.05}
-.c3-anillo>.c3-port.frente{scale:1.06;outline-width:3px;outline-offset:-3px;box-shadow:0 0 0 1px rgba(255,255,255,.28),0 0 22px color-mix(in srgb,var(--ac,#ff4fd8) 60%,transparent),0 16px 30px rgba(4,1,12,.55)}
+.c3-anillo>.c3-port:not(.ep-port).frente{scale:1.06;outline-width:3px;outline-offset:-3px;box-shadow:0 0 0 1px rgba(255,255,255,.28),0 0 22px color-mix(in srgb,var(--ac,#ff4fd8) 60%,transparent),0 16px 30px rgba(4,1,12,.55)}
 .c3-anillo>.c3-port.frente .c3-pie b{text-shadow:0 2px 4px rgba(0,0,0,.6),0 0 18px color-mix(in srgb,var(--ac,#ff4fd8) 55%,transparent)}
 .c3-anillo>.c3-port.frente .c3-pie small{background:var(--ac,#ff4fd8);align-self:flex-start;padding:3px 7px;border-radius:4px;text-shadow:none;color:#12061f}
 .c3-pant .c3-escena::before{content:'';position:absolute;left:50%;top:50%;z-index:0;width:calc(var(--c3w,200px) * 2.4);height:calc(var(--c3w,200px) * 2);translate:-50% -52%;border-radius:50%;pointer-events:none;
@@ -332,7 +332,7 @@ export const CSS_CARRUSEL3D = `
 .c3-anillo>.ep-port.frente .gx-card::after{will-change:transform}
 .c3-anillo>.ep-port .ep-aura{position:absolute;inset:calc(var(--c3w,160px) * -.12);z-index:-4;pointer-events:none;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 124 172'><filter id='b' x='-25%' y='-25%' width='150%' height='150%'><feGaussianBlur stdDeviation='3.5'/></filter><polygon points='0,12.99 3.89,11.83 6.47,8.67 7,5.99 32,4.5 40.64,3.77 45.86,2.29 50,0 54.14,2.29 59.36,3.77 68,4.5 93,5.99 93.53,8.67 96.11,11.83 100,12.99 100,125 99.11,128.94 96.44,132.1 92,134.5 50,148 8,134.5 3.56,132.1 0.89,128.94 0,125' fill='%23ffd166' fill-opacity='.55' filter='url(%23b)'/></svg>") center/100% 100% no-repeat;opacity:0;transition:opacity .25s}
 .c3-anillo>.ep-port.frente .ep-aura{opacity:1}
-.c3-anillo>.ep-port .ep-tu{position:absolute;z-index:3;left:50%;top:-1%;translate:-50% -50%;padding:3px 10px;border-radius:999px;background:#ffd166;color:#2a1450;font:800 max(10px,calc(var(--c3w,160px) * .075))/1.1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.08em;text-transform:uppercase;font-style:normal;white-space:nowrap;transition:opacity .2s}
+.c3-anillo>.ep-port .ep-tu{position:absolute;z-index:3;left:50%;top:2.5%;translate:-50% 0;padding:3px 10px;border-radius:999px;background:#ffd166;color:#2a1450;font:800 max(10px,calc(var(--c3w,160px) * .075))/1.1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.08em;text-transform:uppercase;font-style:normal;white-space:nowrap;transition:opacity .2s}
 /* el aviso de la esquina de una portada cuya imagen es la cancha del juego y no una foto del frontón de verdad */
 .c3-chip{position:absolute;left:calc(var(--c3w,400px) * .028);top:calc(var(--c3w,400px) * .028);padding:4px 9px;border-radius:999px;background:rgba(9,4,20,.62);color:#e8defa;font:800 max(9px,calc(var(--c3w,400px) * .021))/1.1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;font-style:normal}
 .c3-mosaico{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2px}.c3-mosaico img{width:100%;height:100%;object-fit:cover;min-height:0}

@@ -17,6 +17,7 @@ const sinVelo = () => !window.__introDron && (!!window.__autoWin || !!navigator.
  *  del partido ya puesta y dos imágenes del frontón dibujadas */
 export async function llegaFronton(G, v, m) {
   const veil = sinVelo() ? null : document.querySelector('.sport-bg.on');
+  document.querySelector('.sport-bg')?.classList.remove('prep');   // (fuera el «Preparando el frontón…»: ya llega; townDeportes.js preparando)
   veil?.classList.add('tapa'); G.sportBackdrop?.(false);
   if (!veil || G.disposed) { veil?.classList.remove('tapa'); return; }
   // (antes, la intro del frontón con nombre: el vuelo de dron hasta la cancha, game/introDron.js. Fuera el velo en cuanto
