@@ -495,16 +495,19 @@ const CSS = `
 .tq-gr li{flex:1 1 0;min-height:0;display:grid;grid-template-columns:1.3em var(--avw,var(--av)) minmax(0,1fr) var(--cols);align-items:center;column-gap:clamp(6px,.8vw,12px);padding:0 8px;border-radius:8px}
 .tq-gr li+li{box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 .tq-gr li.corte{border-bottom:1px solid rgba(126,224,176,.55);border-radius:8px 8px 0 0}.tq-gr li.corte+li{box-shadow:none}
-.tq-gr li em{font:400 clamp(13px,3.3vh,18px)/1 var(--f-display,'MZ Display'),sans-serif;font-style:normal;color:#8f82b3}.tq-gr li.q em{color:#7ee0b0}
+/* (la letra, con jerarquía —el autor, 30 nov 2026: «diferentes tamaños… y diferentes grosores para… una mejor
+   jerarquización»—: lo que manda, las victorias, grande; el nombre de los que pasan, más grueso y mayor; el puesto, la
+   diferencia, los jugados y el pueblo, más pequeños y finos) */
+.tq-gr li em{font:400 clamp(12px,2.9vh,15px)/1 var(--f-display,'MZ Display'),sans-serif;font-style:normal;color:#8f82b3}.tq-gr li.q em{color:#7ee0b0}
 .tq-av{display:flex;align-items:center}.tq-av i{flex:none;display:block;width:var(--av);height:var(--av);border-radius:50%;background:#2a1a52 50% 5%/200% auto no-repeat;box-shadow:0 0 0 1.5px rgba(255,255,255,.16)}
 .tq-liga.g1 .tq-gr li{--avw:calc(var(--av) * 1.62)}.tq-av i+i{margin-left:calc(var(--av) * -.38);box-shadow:0 0 0 2px rgba(20,9,44,.95)}
 /* (el nombre, entero; el pueblo, a su lado si cabe entero y, si no, no sale: se va a una segunda línea que no se ve. Con
    «…», el encaje de la letra (ui/encaje.js) lo achicaba y lo partía en dos líneas) */
-.tq-nm{min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:7px;height:1.25em;overflow:hidden;font:600 clamp(12px,3.3vh,17px)/1.25 var(--f-body,'MZ Texto'),sans-serif;color:#cfc5ee}.tq-gr li.q .tq-nm{color:#fff}
+.tq-nm{min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:7px;height:1.25em;overflow:hidden;font:500 clamp(12px,3.1vh,16px)/1.25 var(--f-body,'MZ Texto'),sans-serif;color:#cfc5ee}.tq-gr li.q .tq-nm{color:#fff;font-weight:700;font-size:clamp(13px,3.5vh,18px)}
 .tq-nm>span{min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tq-nm small{white-space:nowrap;font-size:.8em;font-weight:500;color:#8f82b3}
-.tq-gr li b{text-align:right;font:400 clamp(13px,3.3vh,18px)/1 var(--f-display,'MZ Display'),sans-serif;font-variant-numeric:tabular-nums;color:#fff}.tq-gr li b.j{color:#a99bd6}
-.tq-gr li s{text-decoration:none;text-align:right;font:600 clamp(11px,2.9vh,15px)/1 var(--f-body,'MZ Texto'),sans-serif;font-variant-numeric:tabular-nums;color:#a99bd6}
+.tq-nm small{white-space:nowrap;font-size:.76em;font-weight:400;color:#8f82b3}
+.tq-gr li b{text-align:right;font:400 clamp(15px,4vh,22px)/1 var(--f-display,'MZ Display'),sans-serif;font-variant-numeric:tabular-nums;color:#fff}.tq-gr li b.j{font-size:clamp(12px,2.9vh,15px);color:#a99bd6}
+.tq-gr li s{text-decoration:none;text-align:right;font:500 clamp(11px,2.7vh,14px)/1 var(--f-body,'MZ Texto'),sans-serif;font-variant-numeric:tabular-nums;color:#a99bd6}
 .tq-gr li.yo{background:rgba(255,79,200,.09)}.tq-gr li.yo em,.tq-gr li.yo .tq-nm,.tq-gr li.yo b,.tq-gr li.yo s{color:#ff8ad8}.tq-gr li.yo .tq-av i{box-shadow:0 0 0 1.5px #ff8ad8}.tq-gr li.yo+li{box-shadow:none}
 .tq-liga.g4 .tq-nm small{display:none}
 @media (min-width:1200px) and (min-height:560px){.tq-liga.g4 .tq-nm small{display:inline}}
@@ -1546,14 +1549,14 @@ const CIRC_CSS = `
 .ci-p u{text-decoration:none;display:flex;align-items:center;gap:4px;font:700 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#a99bd6;white-space:nowrap}
 .ci-p.ci-ok i{background:#3fcf8e;color:#06281a}.ci-p.ci-ok u{color:#7ee0b0}
 .ci-p.ci-on i{background:#5ad1ff;color:#06202e;box-shadow:0 0 0 3px rgba(20,9,44,.95),0 0 0 6px rgba(90,209,255,.35)}.ci-p.ci-on u{color:#5ad1ff}
-.ci-p.ci-no u{color:#ffc94d}.ci-p.ci-no b{opacity:.72}
+.ci-p.ci-no u{color:#ffc94d}.ci-p.ci-no b{opacity:.72;font-weight:500}
 .ci-chip{position:absolute;top:8px;left:8px;padding:5px 9px;border-radius:999px;background:#5ad1ff;color:#06202e;font:800 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase}
 .ci-rk{flex:1;min-height:0;display:flex;flex-direction:column}
 .ci-f{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;align-items:center;gap:8px;padding:0 8px;border-radius:8px;font:600 clamp(12px,3.2vh,16px)/1.15 var(--f-body,'MZ Texto'),sans-serif;color:#fff;flex:1 1 0;min-height:0}
 .ci-f+.ci-f{box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
-.ci-f em{font:400 clamp(13px,3.3vh,17px)/1 var(--f-display,'MZ Display'),sans-serif;font-style:normal;color:#a99bd6}
-.ci-f span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ci-f span small{margin-left:6px;color:#a99bd6;font-size:.82em;font-weight:500}
-.ci-f b{font:400 clamp(13px,3.3vh,17px)/1 var(--f-display,'MZ Display'),sans-serif;font-variant-numeric:tabular-nums;color:#fff}
+.ci-f em{font:400 clamp(12px,2.9vh,15px)/1 var(--f-display,'MZ Display'),sans-serif;font-style:normal;color:#8f82b3}
+.ci-f span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ci-f span small{margin-left:6px;color:#8f82b3;font-size:.78em;font-weight:400}
+.ci-f b{font:400 clamp(15px,3.9vh,21px)/1 var(--f-display,'MZ Display'),sans-serif;font-variant-numeric:tabular-nums;color:#fff}
 /* (tu fila: un tinte suave y lo tuyo en rosa. La barra gruesa de la izquierda, fuera: «demasiado tosco… todo más fino, más
    minimalista, pero entendible», el autor, 30 nov 2026) */
 .ci-f.yo{background:rgba(255,79,200,.09)}.ci-f.yo em,.ci-f.yo span,.ci-f.yo b{color:#ff8ad8}.ci-f.yo span small{color:#c98fbf}.ci-f.yo+.ci-f{box-shadow:none}
