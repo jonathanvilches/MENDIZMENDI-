@@ -118,18 +118,53 @@ export const MODELOS = {
   lakuntza: M('iraneta', { frontis: '#5b9a3e', wall: '#5b9a3e', marco: '#f0d03a', line: '#f4f2ec', floor: '#8d918a', contra: '#a3a69e', chapa: '#d8642a', chapaMetal: false }, { x: { boveda: 'metal', cercha: '#3e6e2e' }, es: 'Lakuntza', eu: 'Lakuntza' }),
   lekunberri: M('pabellon', { frontis: '#2f7f86', wall: '#2f7f86', floor: '#646d70', contra: '#7c8588', chapa: '#b8342e', chapaMetal: false, mark: '#f3f2ec' }, { x: { fondo: '#7fa7ad' }, es: 'Lekunberri', eu: 'Lekunberri' }),
   // ---------- al aire libre en la realidad: en el cubierto, sus colores ----------
-  areso: M('igantzi', { stone: '#8f8b82', wall: '#3c7a5e', floor: '#a7a8a2', contra: '#b5b2a6', chapa: '#2c5c47', chapaMetal: false }, { x: { fondo: '#8f8b82', cercha: '#7a5030', red: true }, aire: true, es: 'Areso', eu: 'Areso' }),
-  igal: M('iraneta', { frontis: '#5f9a5a', wall: '#4f8a50', floor: '#8b8c88', contra: '#9e9d97', chapa: '#3d6e40', chapaMetal: false }, { aire: true, es: 'Igal', eu: 'Igari' }),
-  lana: M('igantzi', { frontis: '#2e6a50', wall: '#2e6a50', floor: '#8f9592', contra: '#a2a6a2', chapa: '#244e3c', chapaMetal: false }, { x: { cercha: '#4a3424', fondo: '#c9c3b5' }, aire: true, es: 'Galbarra', eu: 'Galbarra' }),
-  nazar: M('ziordia', { frontis: '#3f8a55', wall: '#3f8a55', marco: '#9a8466', floor: '#8f918c', contra: '#a6a49a', chapa: '#2e6a42', chapaMetal: false }, { x: { marcoLado: true, red: true, adornos: [{ tipo: 'pilares', color: '#9a958c' }] }, aire: true, es: 'Nazar', eu: 'Nazar' }),
-  mirafuentes: M('ziordia', { frontis: '#e8e6e1', wall: '#e8e6e1', floor: '#9b9a96', contra: '#b0aea8', chapa: '#e8661c', chapaMetal: false, mark: '#1f1f1f', line: '#1f1f1f' }, { x: { marcoLado: false, red: true }, aire: true, es: 'Mirafuentes', eu: 'Mirafuentes' }),
-  mendaza: M('igantzi', { stone: '#9c5a44', wall: '#7c5a48', floor: '#a9a69e', contra: '#b9b3a6', chapa: '#5a3428', chapaMetal: false }, { x: { cercha: '#3e2a1e', fondo: '#b6a48c', red: true }, aire: true, es: 'Mendaza', eu: 'Mendaza' }),
-  genevilla: M('urroz', { stone: '#c08c66', wall: '#c9805e', floor: '#a8a49a', contra: '#bcb5a6', chapa: '#7a4a34', chapaMetal: false }, { x: { cercha: '#6a3a2a', fondo: '#e0b48e', derecha: 'claro', claro: '#efe6d8', red: true, aire: { stone: null, frontis: '#c39a6c' } }, aire: true, es: 'Genevilla', eu: 'Genevilla' }),
-  asarta: M('urroz', { frontis: '#d6be78', wall: '#9a4e3a', marco: '#8c4a38', floor: '#a3a19b', contra: '#b4b0a5', chapa: '#e3d6ad', chapaMetal: false, mark: '#8c4a38' }, { x: { cercha: '#8c4a38', fondo: '#cdb27c', adornos: [{ tipo: 'pintura', x: 3.4, y: 7.8 }] }, aire: true, es: 'Asarta', eu: 'Asarta' }),
-  maranon: M('igantzi', { frontis: '#b99c62', wall: '#b99c62', floor: '#b3b0a8', contra: '#c2bdb1', chapa: '#8a7246', chapaMetal: false }, { x: { cercha: '#6a4a2a', fondo: '#d8d0c0', ventanas: 'franja', red: true }, aire: true, es: 'Marañón', eu: 'Marañon' }),
-  roncal: M('urroz', { frontis: '#55595d', wall: '#8f908c', floor: '#7d7f80', contra: '#94948f', chapa: '#3a3d40', chapaMetal: false }, { x: { cercha: '#3a3d42', derecha: 'claro', claro: '#d9d8d2', fondo: '#a9a9a4' }, aire: true, es: 'Roncal', eu: 'Erronkari' }),
+  // (los de al aire libre, calcados de su foto, 29-30 nov 2026: sin oscurecer (calibrado), con la raya del color de la suya, sin
+  // la chapa de arriba ni su raya, que no tienen, y con lo que cada uno tiene alrededor)
+  // (Areso: la pared izquierda verde oscuro con la red encima, el frontis de sillería gris con las llagas claras, las rayas negras
+  // y los números amarillos)
+  areso: M('igantzi', { calibrado: true, juntas: false, stone: '#77756f', stonePaleta: ['#7d7b75', '#6f6d68', '#85837c', '#66645f', '#8e8c84'], stoneLlaga: '#a3a199', stoneTam: [0.36, 0.2, 0.5, 0.7], wall: '#2f6b4f', marcoIzq: '#2f6b4f', rayaIzq: '#2f6b4f',
+    floor: '#a5a6a2', contra: '#8d8d89', chapa: '#6f6d68', chapaMetal: false, chapaArriba: false, rayaArriba: false, mark: '#1c1c1c', line: '#e6e4de', numeros: '#e2c23a', numStyle: 'poste-disco', marcas: 0.5 },
+  { x: { fondo: '#8f8b82', cercha: '#7a5030', red: true }, aire: true, es: 'Areso', eu: 'Areso' }),
+  // (Igal: verde gastado, con los desconchones blancos, el remate curvo con su placa encima del frontis y los postes blancos)
+  igal: M('iraneta', { calibrado: true, juntas: false, frontis: '#5a9450', wall: '#4e8a4a', marcoIzq: '#4e8a4a', rayaIzq: '#4e8a4a', floor: '#7f8080', contra: '#8a8a88', chapa: '#5a9450', chapaMetal: false, chapaArriba: false, rayaArriba: false,
+    mark: '#27402a', line: '#e6e4de', numeros: '#ecece6', numStyle: 'poste', marcas: 3, marcasClaras: true },
+  { x: { red: true, adornos: [{ tipo: 'fronton', color: '#5a9450' }] }, aire: true, es: 'Igal', eu: 'Igari' }),
+  // (Galbarra: el frontis verde oscuro suelto, con su raya blanca a la izquierda y la negra abajo, y a la derecha el murete
+  // verde con los postes blancos de los cuadros)
+  lana: M('igantzi', { calibrado: true, juntas: false, frontis: '#2a6a50', wall: '#2a6a50', floor: '#8f9592', contra: '#959a97', chapa: '#2a6a50', chapaMetal: false, chapaArriba: false, rayaArriba: false, mark: '#1c1c1c', line: '#ecece6', marcas: 0.5 },
+  { x: { cercha: '#4a3424', fondo: '#c9c3b5', red: true, adornos: [{ tipo: 'murete', color: '#2a6a50' }] }, aire: true, es: 'Galbarra', eu: 'Galbarra' }),
+  // (Nazar: el frontis verde suelto, con sus dos contrafuertes de arenisca, la raya blanca de abajo y la red en su marco)
+  nazar: M('ziordia', { calibrado: true, juntas: false, frontis: '#4a9a52', wall: '#4a9a52', floor: '#8d8f8b', contra: '#9a9b96', chapa: '#4a9a52', chapaMetal: false, chapaArriba: false, rayaArriba: false, mark: '#ecece6', line: '#e6e4de', marcas: 0.6, marcasClaras: true },
+  { x: { marcoLado: false, red: true, adornos: [{ tipo: 'contrafuertes', color: '#a58a62', alto: 4.6 }] }, aire: true, es: 'Nazar', eu: 'Nazar' }),
+  // (Mirafuentes: el frontis blanco con la franja naranja abajo y su raya negra, y los contrafuertes blancos)
+  mirafuentes: M('ziordia', { calibrado: true, juntas: false, frontis: '#eceae6', wall: '#eceae6', floor: '#9a9a96', contra: '#a8a7a2', chapa: '#f07a1c', chapaMetal: false, chapaArriba: false, rayaArriba: false, mark: '#1c1c1c', line: '#3a3a3a', marcas: 0.3, marcasClaras: false },
+  { x: { marcoLado: false, red: true, adornos: [{ tipo: 'contrafuertes', color: '#eceae6', alto: 3.2, ancho: 1.3, pegado: true }] }, aire: true, es: 'Mirafuentes', eu: 'Mirafuentes' }),
+  // (Mendaza: la arenisca roja, de sillares desiguales con el mortero claro, la raya negra y la red en su marco de acero)
+  mendaza: M('igantzi', { calibrado: true, juntas: false, stone: '#8f5a48', stonePaleta: ['#9a5f4a', '#844f40', '#a56a54', '#7a4a3c', '#b0836a', '#8a6658', '#96705e'], stoneLlaga: '#b8a394', stoneTam: [0.3, 0.14, 0.35, 0.5], wall: '#7c5a48',
+    floor: '#a9a69e', contra: '#b3aea3', chapa: '#844f40', chapaMetal: false, chapaArriba: false, rayaArriba: false, mark: '#1c1c1c', line: '#e6e4de', marcas: 0.3 },
+  { x: { cercha: '#3e2a1e', fondo: '#b6a48c', red: true }, aire: true, es: 'Mendaza', eu: 'Mendaza' }),
+  // (Genevilla: la sillería ocre de piezas grandes y lisas, la raya gris verdosa, y pegada a su izquierda la casa asalmonada
+  // con el balcón de flores, el mural de azulejos y el banco rojo)
+  genevilla: M('urroz', { calibrado: true, juntas: false, stone: '#a8825a', stonePaleta: ['#ad875e', '#a37d56', '#b48e64', '#9a7650', '#a98560'], stoneLlaga: '#9d7b54', stoneTam: [0.55, 0.08, 1.1, 0.5], stoneJunta: 1.2, stoneSombra: 0.03, stoneRelieve: 0.15,
+    wall: '#c9805e', floor: '#a8a49a', contra: '#b3aea3', chapa: '#9a7650', chapaMetal: false, chapaArriba: false, rayaArriba: false, mark: '#7d8a7a', line: '#e6e4de', marcas: 0.3 },
+  { x: { cercha: '#6a3a2a', fondo: '#e0b48e', derecha: 'claro', claro: '#efe6d8', red: true, adornos: [{ tipo: 'casa', color: '#e59a78', ancho: 8, alto: 7.4, ventanas: [[2.6, 4.2], [5.4, 4.2], [6.6, 1.2]], puertas: [], balcon: [4, 3.2, 5.2], mural: [3.2, 1.2, 2.4, 1.2], banco: true, teja: '#6a4a3a' }] }, aire: true, es: 'Genevilla', eu: 'Genevilla' }),
+  // (Asarta: el frontis ocre amarillo con el zócalo crema y su raya parda, el pelotari pintado de blanco y, a la derecha, la
+  // torre de mampostería con las esquinas de sillares rojizos)
+  asarta: M('urroz', { calibrado: true, juntas: false, frontis: '#d2b86c', wall: '#d2b86c', floor: '#a3a19b', contra: '#aeaba3', chapa: '#e0d3a8', chapaMetal: false, chapaArriba: false, rayaArriba: false, mark: '#7a4636', line: '#e6e4de', marcas: 0.3, marcasClaras: false },
+  { x: { cercha: '#8c4a38', fondo: '#cdb27c', adornos: [{ tipo: 'pintura', x: 3.6, y: 5.6, alto: 2.8, ancho: 1.8 }, { tipo: 'torre', pegado: false }] }, aire: true, es: 'Asarta', eu: 'Asarta' }),
+  // (Marañón: la sillería de arenisca ocre, lisa y regular, con la raya clara, y pegada a su izquierda la casa blanca de zócalo ocre)
+  maranon: M('igantzi', { calibrado: true, juntas: false, stone: '#b39a66', stonePaleta: ['#b89f6a', '#ac935f', '#c0a874', '#a58c5a', '#b59c68'], stoneLlaga: '#a8905e', stoneTam: [0.42, 0.04, 0.8, 0.3], stoneJunta: 1.2, stoneSombra: 0.03, stoneRelieve: 0.15,
+    wall: '#b39a66', floor: '#b3b0a8', contra: '#b9b6ae', chapa: '#ac935f', chapaMetal: false, chapaArriba: false, rayaArriba: false, mark: '#e8e2d0', line: '#e6e4de', marcas: 0.3 },
+  { x: { cercha: '#6a4a2a', fondo: '#d8d0c0', red: true, adornos: [{ tipo: 'casa', color: '#f1f0ec', zocalo: '#d9c48c', zocaloAlto: 2.2, ventanas: [[5.6, 4.6], [5.6, 2.3]], puertas: [6.2], puerta: '#3a2422' }] }, aire: true, es: 'Marañón', eu: 'Marañon' }),
+  // (Roncal: la pared izquierda de hormigón oscuro, alta, y el frontis de bloques grises claros; en el prado, sin casas)
+  roncal: M('urroz', { calibrado: true, juntas: false, stone: '#9c9c96', stonePaleta: ['#a2a29c', '#94948e', '#aaaaa4', '#8c8c86'], stoneLlaga: '#7f7f7a', stoneTam: [0.28, 0.03, 0.55, 0.2], wall: '#4f5254', marcoIzq: '#4f5254', rayaIzq: '#4f5254',
+    floor: '#77787a', contra: '#808184', chapa: '#94948e', chapaMetal: false, chapaArriba: false, rayaArriba: false, mark: '#2a2a2a', line: '#e6e4de', numeros: '#c9c9c4', numStyle: 'poste', marcas: 0.4, paneles: 2.4 },
+  { x: { cercha: '#3a3d42', derecha: 'claro', claro: '#d9d8d2', fondo: '#a9a9a4', entorno: 'campo' }, aire: true, es: 'Roncal', eu: 'Erronkari' }),
   leitza: M('urroz', { frontis: '#b3b1aa', wall: '#a9a8a2', floor: '#8a8c8a', contra: '#9a9a94', chapa: '#5a6066', chapaMetal: false }, { x: { cercha: '#8a9096', fondo: '#c9c7c0' }, aire: true, es: 'Leitza', eu: 'Leitza' }),
-  sartaguda: M('ziordia', { frontis: '#cdbf9c', wall: '#5c8c5a', floor: '#9d9c96', contra: '#b0ada3', chapa: '#4a7048', chapaMetal: false }, { x: { marcoLado: false, fondo: '#e2d9c2' }, aire: true, es: 'Sartaguda', eu: 'Sartaguda' }),
+  // (Sartaguda: la pared izquierda verde, el frontis de revoco beige con su remate y la franja verde abajo)
+  sartaguda: M('ziordia', { calibrado: true, juntas: false, frontis: '#c9bd9f', wall: '#4f8a52', marcoIzq: '#4f8a52', rayaIzq: '#4f8a52', floor: '#a9a6a0', contra: '#b0ada6', chapa: '#4a7a4c', chapaMetal: false, chapaArriba: false, rayaArriba: false,
+    mark: '#3a5a3c', line: '#e6e4de', numeros: '#ecece6', numStyle: 'poste', marcas: 0.5 },
+  { x: { marcoLado: false, fondo: '#e2d9c2', adornos: [{ tipo: 'fronton', color: '#c9bd9f', ancho: 3.4, alto: 1.1 }] }, aire: true, es: 'Sartaguda', eu: 'Sartaguda' }),
   // (Cabanillas, con su foto de la pared izquierda: verde, con el escudo cuartelado (las cadenas de Navarra, la cruz blanca
   // sobre azul de la Orden de San Juan y el león) bajo su yelmo, «CABANILLAS» en amarillo debajo y, más abajo, dos líneas
   // pequeñas en blanco del Mundial de 2002)
@@ -139,7 +174,10 @@ export const MODELOS = {
     rotulos: [{ en: 'izq', z: 10.35, y: 2.9, color: '#f1f1ec', gastado: false, lineas: [{ t: 'MUNDIAL NAVARRA 2002', alto: 0.12, fuente: 'cuadrada', grueso: 0.09 }] }, { en: 'izq', z: 10.35, y: 2.2, color: '#f1f1ec', gastado: false, lineas: [{ t: 'NAFARROAKO 2002 MUNDIALA', alto: 0.12, fuente: 'cuadrada', grueso: 0.09 }] }] },
   { x: { fondo: '#c9b393' }, aire: true, es: 'Cabanillas', eu: 'Cabanillas',
     escudo: { id: 'fr-cabanillas', timbre: 'yelmo', part: 'cuartelado', q: [{ f: 'gules', ch: [{ c: 'cadenas', t: 'oro' }] }, { f: 'azur', ch: [{ c: 'cross', t: 'plata', at: [0.5, 0.5], s: 0.72 }] }, { f: 'gules', ch: [{ c: 'lion', t: 'oro', at: [0.5, 0.52], s: 0.8 }] }, { f: 'gules', ch: [{ c: 'cadenas', t: 'oro' }] }] } }),
-  luquin: M('erminea', { frontis: '#4b7b50', wall: '#4b7b50', marco: '#a89a80', floor: '#8e8d88', contra: '#a39f94', chapa: '#3a5e3e', chapaMetal: false }, { x: { marcoLado: true, fondo: '#d6cfbf', red: true }, aire: true, es: 'Luquin', eu: 'Luquin' }),
+  // (Luquin, el viejo: la pared izquierda y el frontis verdes, muy gastados y con verdín, la raya blanca y la red de postes verdes)
+  luquin: M('erminea', { calibrado: true, juntas: false, frontis: '#3f6e46', wall: '#3f6e46', marcoIzq: '#3f6e46', rayaIzq: '#3f6e46', floor: '#6f6f6c', contra: '#777774', chapa: '#3f6e46', chapaMetal: false, chapaArriba: false, rayaArriba: false,
+    mark: '#ecece6', line: '#e6e4de', numeros: '#ecece6', numStyle: 'poste', marcas: 1.2, marcasClaras: false },
+  { x: { marcoLado: false, fondo: '#d6cfbf', red: true }, aire: true, es: 'Luquin', eu: 'Luquin' }),
   fontellas: M('peralta', { stone: '#a8744e', wall: '#b07a50', floor: '#a49c90', contra: '#b8ab97', chapa: '#6a3a26', chapaMetal: false }, { x: { fondo: '#b8825a', adornos: [{ tipo: 'remate' }] }, aire: true, es: 'Fontellas', eu: 'Fontellas' }),
   // (los de las fotos que no tenían modelo: Izco, con sus muros de piedra escalonados a los lados del frontis verde y la red;
   // Arraioz, con su marcador de tablas ETXEKOA / KANPOKOA)

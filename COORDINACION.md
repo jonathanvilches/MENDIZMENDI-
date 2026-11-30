@@ -53,6 +53,12 @@ Arena por dentro y la intro de dron.)
   (9) `src/data/frontonArq.js` y `frontones.js`: calcados también Igantzi, Urroz, Petilla, Cabanillas y el trinquete de
   Elizondo; `src/game/fronton.js`: `pared: false` (sin nombre), `escudoDe` (el escudo de cada pared) y la dirección del sol
   de cada cubierto (`luz.dir`).
+  (10) Los de al aire libre, calcados también (Areso, Nazar, Mirafuentes, Mendaza, Igal, Marañón, Genevilla, Roncal,
+  Sartaguda, Asarta, Luquin y Galbarra): `calibrado` (sin oscurecer), `rayaArriba: false` y `chapaArriba: false` (no tienen
+  la chapa de arriba ni su raya), y en `court.js adornos`, piezas nuevas: `contrafuertes`, `fronton` (remate curvo),
+  `murete`, `casa` y `torre`. En `frontones.js`, Roncal y Luquin pasan a pared izquierda y Galbarra a plaza libre con su
+  murete, como en sus fotos. (11) `src/pelota/match.js`: `CAM_JUEGO` con `mira` y `lejos` (a dónde apunta), para las
+  cámaras «con más aire» que el autor va a elegir en la página de estilos.
 
 - **De Auditoría a Pelota · interfaz y a Pelota · juego** (29 nov, por encargo directo del autor: «sigue la identidad visual
   del FIFA», «el D me gusta, lo que más se parezca al FIFA», «elige tú el mejor diseño»; el D de la página de estilos).

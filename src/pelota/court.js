@@ -319,7 +319,8 @@ export class PelotaCourt {
     // píxeles y medio. La cara +z de la caja: su u va de izquierda a derecha y su v, de abajo arriba)
     // (rayaFrontis: la raya del lado derecho del frontis, si no es del color de las del suelo: la amarilla del Ogueta)
     rayasCara(T, frontMat, { uv: `vec2(${f4(-0.3 - (W + 0.6) / 2)} + uv.x * ${f4(W + 0.6)}, uv.y * ${f4(C.FRONT_H)})`, line: th.rayaFrontis || th.line, mark: th.mark, cuerpo: `
-  r = max(r, franja(p.y, ${f4(C.FRONT_TOP + 0.01)}, 0.12, wy, -1.0));
+${th.rayaArriba === false ? '' : `
+  r = max(r, franja(p.y, ${f4(C.FRONT_TOP + 0.01)}, 0.12, wy, -1.0));`}
   r = max(r, franja(p.y, ${f4(C.CHAPA - 0.04)}, 0.08, wy, 1.0));
   a = max(a, raya(p.x - ${f4(W / 2 - 0.062)}, 0.062, wx));${PLZ ? `
   a = max(a, raya(p.x + ${f4(W / 2)}, 0.062, wx));` : ''}` });
@@ -408,8 +409,9 @@ export class PelotaCourt {
     // y arriba, como en los frontones de verdad, otra chapa: la franja de metal por encima de la raya de arriba del frontis
     // (lo que da ahí es fuera, y suena a chapa) con su colchón, el remate doblado que sobresale, como el de la de abajo
     const chapaArribaMat = M({ color: th.marco || th.chapa, metalness: th.chapaMetal && !th.marco ? 0.3 : 0, roughness: 0.48 }), hA = C.FRONT_H - C.FRONT_TOP;   // (con marco, del color del marco: el azul del Erminea de Isaba o de Ziordia)
-    const chapaArriba = new T.Mesh(new T.BoxGeometry(W, hA, 0.05), chapaArribaMat); chapaArriba.position.set(0, C.FRONT_TOP + hA / 2, 0.025); chapaArriba.receiveShadow = true; chapaArriba.name = 'chapa-arriba'; g.add(chapaArriba);
-    const colchonArriba = new T.Mesh(new T.BoxGeometry(W, 0.06, 0.11), chapaArribaMat); colchonArriba.position.set(0, C.FRONT_TOP + 0.03, 0.055); colchonArriba.castShadow = true; g.add(colchonArriba);
+    // (th.chapaArriba false: los frontones de pueblo que no la tienen, que son casi todos los de la calle: la pared sigue hasta arriba)
+    if (th.chapaArriba !== false) { const chapaArriba = new T.Mesh(new T.BoxGeometry(W, hA, 0.05), chapaArribaMat); chapaArriba.position.set(0, C.FRONT_TOP + hA / 2, 0.025); chapaArriba.receiveShadow = true; chapaArriba.name = 'chapa-arriba'; g.add(chapaArriba);
+      const colchonArriba = new T.Mesh(new T.BoxGeometry(W, 0.06, 0.11), chapaArribaMat); colchonArriba.position.set(0, C.FRONT_TOP + 0.03, 0.055); colchonArriba.castShadow = true; g.add(colchonArriba); }
 
     const nIzq0 = g.children.length;   // (desde aquí, lo de la pared izquierda: en la plaza libre no está y en el trinquete va al fondo de la galería)
     // --- pared izquierda (lisa, con la raya roja de arriba). También en la calle: antes era la fila de casas, con fachadas
@@ -1453,6 +1455,37 @@ export class PelotaCourt {
       } else if (A.tipo === 'remate') {   // (encima del frontis, tres cuerpos cada vez más estrechos, de su piedra, con su albardilla)
         const col = A.color || th.stone || '#a8744e', w0 = W + 0.6;
         [[w0, 1.2], [w0 * 0.7, 1.2], [w0 * 0.4, 1.1]].reduce((y, [w, h]) => { box(w, h, 0.8, piedra(col, w, h), -0.3, y + h / 2, -0.4); box(w + 0.2, 0.14, 0.95, M({ color: '#c9b49a', roughness: 0.85 }), -0.3, y + h + 0.07, -0.4); return y + h + 0.14; }, C.FRONT_H + 0.24);
+      } else if (A.tipo === 'contrafuertes') {   // (a los dos lados del frontis suelto, de piedra y en cuña, hasta media altura: los de Nazar)
+        const h = A.alto || 4.6, an = A.ancho || 1.7, mat = piedra(A.color || '#a58a62', an, h);
+        for (const s of [-1, 1]) { const sh = new T.Shape(); sh.moveTo(0, 0); sh.lineTo(s * an, 0); sh.lineTo(s * 0.45, h); sh.lineTo(0, h); sh.closePath();
+          const m = new T.Mesh(new T.ExtrudeGeometry(sh, { depth: 0.9, bevelEnabled: false }), mat); m.position.set(s < 0 ? -W / 2 - 0.6 : W / 2 + (A.pegado ? 0 : CONTRA + 1.2), 0, -0.85); m.castShadow = true; m.receiveShadow = true; m.name = 'contrafuerte'; g.add(m); }
+      } else if (A.tipo === 'fronton') {   // (el remate curvo de encima del frontis, con su placa: Igal, Sartaguda)
+        const w = A.ancho || W * 0.42, h = A.alto || 1.3, sh = new T.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(-w / 2, h * 0.3); sh.quadraticCurveTo(-w * 0.32, h * 0.34, -w * 0.25, h * 0.7); sh.quadraticCurveTo(0, h * 1.25, w * 0.25, h * 0.7); sh.quadraticCurveTo(w * 0.32, h * 0.34, w / 2, h * 0.3); sh.lineTo(w / 2, 0); sh.closePath();
+        const m = new T.Mesh(new T.ExtrudeGeometry(sh, { depth: 0.7, bevelEnabled: false }), M({ color: A.color || th.frontis || th.stone || '#8a8a84', roughness: 0.9 })); m.position.set(A.x ?? -0.3, C.FRONT_H + 0.2, -0.75); m.castShadow = true; m.name = 'remate'; g.add(m);
+        if (A.placa !== false) box(w * 0.22, h * 0.22, 0.04, M({ color: A.placa || '#d8d4c8', roughness: 0.8 }), A.x ?? -0.3, C.FRONT_H + 0.2 + h * 0.5, -0.03);
+      } else if (A.tipo === 'murete') {   // (el murete bajo del lado derecho, con los postes blancos de los cuadros: el de Galbarra)
+        const h = A.alto || 1.5, x = W / 2 + CONTRA + 0.25, z1 = Math.min(EXT, A.largo || 26), mat = M({ color: A.color || th.wall || '#2e6a50', roughness: 0.9 });
+        box(0.4, h, z1, mat, x + 0.2, h / 2, z1 / 2).name = 'murete'; box(0.5, 0.08, z1, M({ color: A.remate || '#c9c6bc', roughness: 0.85 }), x + 0.2, h + 0.04, z1 / 2);
+        const bl = new T.MeshBasicMaterial({ color: A.postes || '#f1efe8' }); for (let z = 3.5; z < z1; z += 3.5) { box(0.02, h * 0.82, 0.07, bl, x - 0.011, h * 0.41, z); const d = new T.Mesh(new T.CircleGeometry(0.11, 16), bl); d.rotation.y = -Math.PI / 2; d.position.set(x - 0.012, h * 0.9, z); g.add(d); }
+      } else if (A.tipo === 'casa') {   // (la casa pegada al frontis por su izquierda, con su zócalo, su puerta, sus ventanas y su tejado: Marañón, Genevilla)
+        const an = A.ancho || 8.5, h = A.alto || 7.2, fo = A.fondo || 7, x1 = -W / 2 - 0.6, col = A.color || '#f0eee8';
+        const fach = canvasTex(T, 512, 512, (c, cw, ch) => { c.fillStyle = col; c.fillRect(0, 0, cw, ch); grain(c, cw, ch, 5000, 0.04);
+          if (A.zocalo) { c.fillStyle = A.zocalo; c.fillRect(0, ch * (1 - (A.zocaloAlto || 1.6) / h), cw, ch); }
+          const vent = (u, v, w, hh, cc = '#1c1c1e') => { c.fillStyle = A.marco || 'rgba(0,0,0,.25)'; c.fillRect((u - w / 2 - 0.08) / an * cw, ch - (v + hh + 0.08) / h * ch, (w + 0.16) / an * cw, (hh + 0.16) / h * ch); c.fillStyle = cc; c.fillRect((u - w / 2) / an * cw, ch - (v + hh) / h * ch, w / an * cw, hh / h * ch); };
+          for (const [u, v] of A.ventanas || [[an * 0.62, 4.4], [an * 0.62, 2.2]]) vent(u, v, 1.0, 1.3);
+          for (const u of A.puertas || [an * 0.7]) vent(u, 0, 1.0, 2.1, A.puerta || '#3a2a22');
+          if (A.balcon) { const [u, v, w] = A.balcon; c.fillStyle = '#8a4a2a'; c.fillRect((u - w / 2) / an * cw, ch - (v + 0.08) / h * ch, w / an * cw, 0.14 / h * ch); c.strokeStyle = '#2a2a2c'; c.lineWidth = 2; for (let k = 0; k <= 18; k++) { const X = (u - w / 2 + w * k / 18) / an * cw; c.beginPath(); c.moveTo(X, ch - v / h * ch); c.lineTo(X, ch - (v + 0.95) / h * ch); c.stroke(); } c.strokeRect((u - w / 2) / an * cw, ch - (v + 0.95) / h * ch, w / an * cw, 0.95 / h * ch);
+            for (let k = 0; k < 26; k++) { c.fillStyle = ['#e8e4dc', '#d85a8a', '#e8c23a', '#5a9a4a', '#c8322c'][k % 5]; c.beginPath(); c.arc((u - w / 2 + w * ((k * 37) % 26) / 26) / an * cw, ch - (v + 0.95 + ((k * 13) % 5) * 0.04) / h * ch, 5, 0, 7); c.fill(); } }
+          if (A.mural) { const [u, v, w, hh] = A.mural; for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) { c.fillStyle = ['#e8c23a', '#4a78c8', '#e8e4dc', '#3a6aa8'][(i + j) % 4]; c.fillRect((u - w / 2 + w * i / 5) / an * cw + 1, ch - (v + hh - hh * j / 2) / h * ch + 1, w / 5 / an * cw - 2, hh / 2 / h * ch - 2); } } });
+        const mF = M({ map: fach, roughness: 0.92 }), mL = M({ color: col, roughness: 0.92 });
+        const casa = new T.Mesh(new T.BoxGeometry(an, h, fo), [mL, mL, mL, mL, mF, mL]); casa.position.set(x1 - an / 2, h / 2, -0.4 - fo / 2 + (A.sale ?? 0.4)); casa.castShadow = true; casa.receiveShadow = true; casa.name = 'casa'; g.add(casa);
+        const tj = M({ color: A.teja || '#8a4a34', roughness: 0.9, side: T.DoubleSide }), tejado = new T.Mesh(new T.BoxGeometry(an + 0.7, 0.16, fo + 0.9), tj); tejado.position.set(x1 - an / 2, h + 0.5, casa.position.z); tejado.rotation.x = -0.16; tejado.castShadow = true; g.add(tejado);
+        if (A.banco) { const bm = M({ color: A.banco === true ? '#a8262c' : A.banco, roughness: 0.7 }), zb0 = casa.position.z + fo / 2 + 0.35; box(2.4, 0.07, 0.42, bm, x1 - an * 0.55, 0.46, zb0); box(2.4, 0.3, 0.06, bm, x1 - an * 0.55, 0.78, zb0 - 0.2); for (const dx of [-1, 1]) box(0.07, 0.46, 0.4, bm, x1 - an * 0.55 + dx, 0.23, zb0); }
+      } else if (A.tipo === 'torre') {   // (la torre de mampostería con las esquinas de sillares rojizos, pegada al frontis por su derecha: la de Asarta)
+        const an = A.ancho || 5.5, h = A.alto || 13, fo = A.fondo || 6, col = A.color || '#9a8f80', x0 = W / 2 + (A.pegado === false ? CONTRA + 1.2 : 0);
+        const tx = canvasTex(T, 512, 1024, (c, cw, ch) => { ashlar(c, cw, ch, an, h, col, null, A.paleta || ['#a39886', '#8f8474', '#b0a594', '#7f7568', '#9a8a7a'], [0.14, 0.1, 0.2, 0.3], A.llaga || '#c6bca8', 2, 0.1);
+          const qw = 0.55 / an * cw; for (let y = 0, k = 0; y < h; y += 0.36, k++) { c.fillStyle = k % 2 ? '#7a4a40' : '#8a5548'; const w2 = qw * (k % 2 ? 1 : 0.62); c.fillRect(0, ch - (y + 0.34) / h * ch, w2, 0.32 / h * ch); c.fillRect(cw - w2, ch - (y + 0.34) / h * ch, w2, 0.32 / h * ch); } });
+        const mt = M({ map: tx, roughness: 0.95 }); const t = new T.Mesh(new T.BoxGeometry(an, h, fo), [mt, mt, mt, mt, mt, mt]); t.position.set(x0 + an / 2, h / 2, -0.4 - fo / 2 + (A.sale ?? 1.2)); t.castShadow = true; t.receiveShadow = true; t.name = 'torre'; g.add(t);
       } else if (A.tipo === 'muros') {   // (a los dos lados, fuera de la cancha: muros de piedra que bajan en escalones hacia la plaza)
         const mat = piedra(A.color || '#a8936e', 2, 6);
         for (const x of [-W / 2 - 3.4 - 1.1, W / 2 + CONTRA + 3.6]) [[6, 0], [4.2, 2.2], [2.4, 4.4]].forEach(([h, z]) => box(0.9, h, 2.2, mat, x, h / 2, z + 1.1));
