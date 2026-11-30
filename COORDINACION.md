@@ -649,6 +649,7 @@ Arena por dentro y la intro de dron.)
 
 ## Última publicación
 
+- 30 nov (19), la hizo la ventana de Auditoría: hasta `cd75cdcd`. Primero los frontones de pared izquierda en El Circuito, los campeonatos y el partido libre; el carrusel de frontones, agrupado por pared. Probado: diez sorteos del Circuito (todos en frontones de pared izquierda) y el carrusel en 1280×720 y 844×390; web sin errores.
 - 30 nov (18), la hizo la ventana de Auditoría: hasta `ba5395a4`. El rival con cabeza propia (lee cómo juegas, cambia de plan y tu botillero te avisa) y, al restar, menos peso del cansancio. Probado: `tools/rival-cabeza.mjs`, `tools/saques-resto.mjs`, todas las modalidades con el piloto y los avisos en un partido de verdad (1280×720 y 844×390); web sin errores.
 - 30 nov (17), la hizo la ventana de Auditoría: hasta `13414f7d`. El suelo de los frontones con entorno real, pintado como el resto del juego (sin la foto aérea), el monte de Areso detrás del pueblo y El Circuito con la composición nueva. Probado: los cuatro frontones desde el dron (ordenador y móvil), El Circuito en 1280×720 y 844×390; web sin errores.
 - 30 nov (16), la hizo la ventana de Auditoría: hasta `506ffdf3`. El rival resta los saques de cortada hacia la derecha (antes, ninguno). Probado: `tools/saques-resto.mjs` y un partido de verdad en Lumbier; web sin errores.
