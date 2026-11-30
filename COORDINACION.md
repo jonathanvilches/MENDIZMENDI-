@@ -34,7 +34,9 @@ Arena por dentro y la intro de dron.)
   no son golpes); las dos manos a la vez, arriba o abajo, tampoco; el largo, hacia arriba por delante; dos paredes solo si
   el brazo cruza más allá del hombro izquierdo; la dejada «por lo poco que recorre», solo con la mano baja; y la fuerza,
   en proporción a lo largo del gesto (había paredes siempre a tope). Antes: 61 de 132 golpes bien y 21 golpes falsos en 24
-  movimientos; ahora: 395 de 396 y 5 en 72.
+  movimientos; ahora: 395 de 396 y 5 en 72. (3) Nuevo `tools/camara-partido.mjs`: el mismo cuerpo juega un
+  partido de verdad con la cámara, sincronizado con el reloj del partido (aquí, sin tarjeta gráfica, va unas 20 veces más
+  despacio): los restos entran a tiempo y en la dirección pedida.
 
 - **De Auditoría a Pelota · interfaz** (30 nov, noche, por encargo del autor, siguiendo con la identidad nueva):
   `src/ui/sinCajas.css`, apartado 31: el sorteo del saque (la cabecera y quien saca, como bloques del resumen, sin las rayas
