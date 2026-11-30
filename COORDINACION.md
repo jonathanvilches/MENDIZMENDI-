@@ -24,6 +24,17 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Pelota · juego** (30 nov, tarde, por encargo directo del autor, con su vídeo: «todos los saques que
+  hago a la derecha… el contrincante no llega a restar ninguno. Podría ganar el partido simplemente haciendo saques a la
+  derecha»). Era el saque de CORTADA hacia la raya del ancho (166 km/h): 0 restos de 100. `src/pelota/game.js`: (1) el que
+  resta, al ver salir al que saca, se despega un par de pasos de la pared (`RESTO_PASO`, más cuanto más listo el rival y
+  más en el Cuatro y Medio, donde además espera más hacia el medio, `RECV_X_CUATRO`); (2) al saque reacciona antes
+  (`RESTO_REACT`) y, si se le abre, arranca; (3) cada saque, una lectura (`this.lee`): unas veces lo ve venir y otras le
+  pilla a contrapié; (4) el saque cortado rápido, y más si se va abierto, cuesta de restar (antes, como uno cualquiera);
+  (5) por parejas, tras el bote ya no se ceden la pelota el uno al otro (se olvidaba quién iba y el delantero se la
+  quedaba aunque no llegara). Nuevo `tools/saques-resto.mjs` (por lado, fuerza y nivel; con `CORTADA=1`, `PAREJAS=1`,
+  `CUATRO=1`): ahora el rival resta del 75 al 95 % de esos saques, y del 10 al 30 % el resto se le va.
+
 - **De Auditoría a Pelota · juego** (30 nov, noche, por encargo directo del autor: «revisar a fondo el pelota en casa…
   perfeccionar la sensibilidad del cuerpo con respecto al jugador real… golpeo, dos paredes, cortada, dejada y la
   dirección»). (1) Nuevo `tools/camara-gestos.mjs`: banco de pruebas con un cuerpo de mentira (los 33 puntos de MediaPipe)

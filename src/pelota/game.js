@@ -24,6 +24,9 @@ const SERVE_DOWN = 3, SERVE_UP = 4.4, SERVE_K = 0.4, SERVE_LEAD = 0.34;   // (LE
 // de carrera y por el tempo de la pelota: cuanto más despacio va, antes, para que el golpe salga siempre en el 4)
 const saqueBaja = (b) => b.v.y < 0 && b.p.y < SAQUE_Y;
 const RECV_X = -COURT.W / 2 + 1.3, RECV_Z = COURT.CUADRO * 7;
+// (el resto: lo que se despega de la pared el que resta mientras el otro sale a sacar, en metros, y lo que tarda en
+// reaccionar al saque respecto a un golpe cualquiera: lo está esperando)
+const RESTO_PASO = 1.3, RESTO_REACT = 0.7, RECV_DEL_X = -2.6, RECV_X_CUATRO = -2.3;   // (por parejas, el delantero que resta, delante y cerca de la pared)
 // por parejas: el delantero coge lo de delante (hasta el cuadro 5) y el zaguero lo de atrás; tu compañero juega como un
 // pelotari del nivel normal
 const SPLIT = 17.5, MATE_AI = { speed: 5.5, react: 0.25, error: 0.065, smart: 0.6, dash: 1.38 };
@@ -254,12 +257,12 @@ export class PelotaGame {
       for (const id of this.ids) {
         const p = this.players[id], del = this.role[id] === 'delantero';
         if (this.side(id) === S) { p.x = del ? SERVE_X : 3; p.z = del ? SERVE_FROM : 27; }
-        else { p.x = del ? -2.6 : RECV_X; p.z = del ? 12.5 : RECV_Z; }
+        else { p.x = del ? RECV_DEL_X : RECV_X; p.z = del ? 12.5 : RECV_Z; }
       }
     } else {
       const r = this.players[this.other(this.server)];
       s.x = SERVE_X; s.z = SERVE_FROM;
-      r.x = RECV_X; r.z = this.cuatro ? 18.5 : RECV_Z;   // (en el Cuatro y Medio el saque cae corto: se resta hacia el 5)
+      r.x = this.cuatro ? RECV_X_CUATRO : RECV_X; r.z = this.cuatro ? 18.5 : RECV_Z;   // (en el Cuatro y Medio el saque cae corto: se resta hacia el 5, y más hacia el medio)
     }
     for (const id of this.ids) { const p = this.players[id]; p.vx = p.vz = 0; p.swing = 0; p.act = 'idle'; }
     this.ball.set(vec(s.x + 0.35, 1.05, s.z - 0.35), vec()); this.ball.spin = 0;
@@ -661,7 +664,9 @@ export class PelotaGame {
   }
   onBallEvent(e) {
     const R = this.rally; if (!R || this.phase !== 'rally') return;
-    if (e.type !== 'floor' || R.bounces < 1) { R.taker = null; this.predT = 0; }   // (el camino cambia: por parejas, se vuelve a ver quién la coge)
+    // (el camino cambia: por parejas, se vuelve a ver quién la coge. Al botar, sin olvidar quién iba: el que va a por ella
+    // sigue si nadie llega claramente mejor; antes se decidía de cero y, tras el bote, se la cedían y no la cogía ninguno)
+    if (e.type !== 'floor') { R.taker = null; this.predT = 0; } else if (R.bounces < 1) { R.takerAt = -9; this.predT = 0; }
     const striker = R.striker, receiver = R.turn;
     if (e.type === 'front') {
       if (R.front) return;                                    // ya había dado
@@ -762,7 +767,7 @@ export class PelotaGame {
       // (tras el bote de una dejada la pelota apenas sube un palmo: antes se pedían 35 cm y no había dónde ir a por ella)
       if (s.y < 0.14 || s.y > 1.5 || s.x > COURT.W / 2 + 1.5 || s.z > COURT.REBOTE - 0.35 || s.z < 1.5) continue;   // (hasta el rebote: lo que vuelve de la pared de atrás también se juega)
       const need = Math.hypot(s.x - pl.x, s.z - pl.z) / speed + react, have = s.t / this.tempo;
-      const c = { x: s.x, z: s.z + 0.25, t: have, air: bounces < 1 };
+      const c = { x: s.x, z: s.z + 0.25, t: have, air: bounces < 1, llega: need <= have };
       if (need <= have) { if (bounces >= 1) return c; air = air || c; continue; }
       fallback = fallback || c;
     }
@@ -884,11 +889,15 @@ export class PelotaGame {
     const R = this.rally; if (!R || this.phase !== 'rally' || R.turn !== sd) return null;
     if (R.claim && sd === 'you') return 'you';   // (la has pedido tú: «¡mía!»)
     if (R.taker && this.clock - R.takerAt < 0.25) return R.taker;
+    // (ya botada, el que va a por ella y la tiene cerca no se aparta: antes, en el resto de un saque abierto, se la cedían
+    // el uno al otro justo tras el bote y no la cogía ninguno)
+    if (R.taker && R.bounces >= 1) { const t = this.players[R.taker], b = this.ball.p; if (Math.hypot(b.x - t.x, b.z - t.z) < 3) return R.taker; }
     let best = null, bc = Infinity, cur = Infinity;
     for (const id of this.team(sd)) {
       const pl = this.players[id], c = this.interceptFor(id, 6, 0.15); if (!c) continue;
       const del = this.role[id] === 'delantero', zone = (c.z < SPLIT) === del ? 0 : 0.45;
-      const cost = Math.hypot(c.x - pl.x, c.z - pl.z) / 6 - c.t + zone + this.tired(id) * 1.4;   // (el cansado deja más pelotas a su compañero)
+      // (y si no llega, que vaya el otro: antes el delantero se la quedaba por ser de su zona aunque no llegara)
+      const cost = Math.hypot(c.x - pl.x, c.z - pl.z) / 6 - c.t + zone + this.tired(id) * 1.4 + (c.llega ? 0 : 1.2);   // (el cansado deja más pelotas a su compañero)
       if (id === R.taker) cur = cost;
       if (cost < bc) { bc = cost; best = id; }
     }
@@ -920,8 +929,15 @@ export class PelotaGame {
       const p = this.basePos(who); tx = p.x; tz = p.z;
     } else if (this.phase === 'rally' && this.rally.turn === sd) {
       // a una pelota corta (la dejada) se sale en arrancada, como un pelotari de verdad: más rápido que en el peloteo
-      const dash = lv.dash, c = this.interceptFor(who, lv.speed * dash, lv.react);
-      if (c) { const w = this.detour(pl, c.x, c.z); tx = w.x; tz = w.z; if (c.z < 8) sprint = dash; else if (c.z > pl.z + 4 && Math.hypot(c.x - pl.x, c.z - pl.z) / lv.speed > c.t * 0.8) sprint = 1 + (dash - 1) * 0.8; }   // (a por la corta, arrancada; a por la que se va al fondo, carrera atrás)
+      // (el resto: el que resta está esperando el saque, atento, y sale antes; y si el saque se le abre, en arrancada.
+      // Antes el saque de cortada hacia la raya del ancho no lo restaba nunca: salía tarde desde la pared y al paso. El
+      // autor, 30 nov 2026: «todos los saques que hago a la derecha… el contrincante no llega a restar ninguno»)
+      // (cuanto más listo el rival, más: el de iniciación apenas se despega ni arranca y el experto llega a casi todo)
+      // (y unas veces lo lee bien y otras sale tarde, como de verdad: cada saque, una lectura, this.lee, de 0, lo ve venir,
+      // a 1, le pilla a contrapié)
+      const resto = R0.serve && R0.hits === 1, lee = this.lee ?? 0.5, react = resto ? lv.react * RESTO_REACT * (0.45 + lee * 1.1) : lv.react;
+      const dash = lv.dash, c = this.interceptFor(who, lv.speed * dash, react);
+      if (c) { const w = this.detour(pl, c.x, c.z); tx = w.x; tz = w.z; if (c.z < 8) sprint = dash; else if (resto && Math.hypot(c.x - pl.x, c.z - pl.z) > 2.5) sprint = 1 + (dash - 1) * clamp((lv.smart ?? 0.5) + (0.5 - lee) * 0.8, 0.15, 1); else if (c.z > pl.z + 4 && Math.hypot(c.x - pl.x, c.z - pl.z) / lv.speed > c.t * 0.8) sprint = 1 + (dash - 1) * 0.8; }   // (a por la corta, arrancada; a por la que se va al fondo, carrera atrás)
       const cannon = this.rally.bounces < 1 && this.ball.p.z > 22 && this.deepShot();   // (ese cañonazo al fondo, no de aire)
       if (this.hittable(who) && !cannon) {
         // los diestros fallan más lo pegado a la pared izquierda (y lo muy bajo): menos cuanto más ágiles
@@ -931,7 +947,9 @@ export class PelotaGame {
         const wallErr = rally ? 0 : near * (0.55 - Q.agilidad * 0.09) + (b.y < 0.3 ? 0.2 - Q.agilidad * 0.04 : 0) + deep * (0.4 - Q.agilidad * 0.05);
         // lo que viene también cuenta: una cortada rápida y una dos paredes cuestan de restar (más cuanto más rápida y menos
         // a quien es ágil); de volea, te quitan tiempo
-        const R = this.rally, inc = rally ? 0 : ((R.kind === 'cortada' ? clamp((R.sp - 30) / 14, 0, 1) * 0.32 + (R.sub === 'cortDos' ? 0.12 : 0) : R.kind === 'dosparedes' ? 0.16 : R.kind === 'gancho' ? 0.08 : 0) + (R.volea ? 0.06 : 0)) * (1.2 - Q.agilidad * 0.08);
+        // (y el saque cortado, rápido y raso, también: antes se restaba como un saque cualquiera; más si se va abierto,
+        // hacia la raya del ancho, y hay que restarlo a la carrera)
+        const R = this.rally, inc = rally ? 0 : ((R.kind === 'cortada' ? clamp((R.sp - 30) / 14, 0, 1) * 0.32 + (R.sub === 'cortDos' ? 0.12 : 0) : R.kind === 'dosparedes' ? 0.16 : R.kind === 'gancho' ? 0.08 : R.sub === 'saqueCortado' ? clamp((R.sp - 30) / 14, 0, 1) * 0.18 + (b.x > COURT.W / 2 - 0.8 ? 0.08 : 0) : 0) + (R.volea ? 0.06 : 0)) * (1.2 - Q.agilidad * 0.08);
         const bad = this.rnd() < (rally ? 0.03 : lv.error) + Math.max(0, wallErr) + inc + (rally ? 0 : tir * 0.35);
         const q = bad ? 0.1 + this.rnd() * 0.2 : 0.55 + this.rnd() * 0.4 - tir * 0.2;
         const s = this.aiShot(who);
@@ -949,6 +967,12 @@ export class PelotaGame {
         const s = this.aiShot(who); return this.strike(who, 0.6 + this.rnd() * 0.35, s.aim, s.drop || false, s.pow ?? 0.5);
       }
       return;   // (la carrera del saque la lleva movePlayers: sigue a la pelota que ha botado)
+    } else if (sd !== this.server && (this.phase === 'servePrep' || (this.phase === 'serveWait' && this.runUp))) {
+      // el que resta, al ver salir corriendo al que saca, se despega de la pared un par de pasos, al paso: así cubre
+      // también el saque que se va hacia la raya del ancho (pegado a la pared no llegaba nunca). Por parejas, los dos
+      const x0 = this.pairs && this.role[who] === 'delantero' ? RECV_DEL_X : this.cuatro ? RECV_X_CUATRO : RECV_X;
+      // (en el Cuatro y Medio, más: el saque bota antes y hay menos tiempo para ir a la raya)
+      tx = x0 + RESTO_PASO * (this.cuatro ? 1.5 : 1) * (0.4 + (lv.smart ?? 0.5) * 0.6) * (1.3 - (this.lee ?? 0.5) * 0.6); tz = pl.z; this.moveTo(pl, tx, tz, 1.8, dt); return;
     }
     pl.sprint = sprint > 1.05 ? 1 : 0; this.moveTo(pl, tx, tz, lv.speed * sprint, dt);
   }
@@ -1021,7 +1045,7 @@ export class PelotaGame {
       const pide = humanServes && (inp.hit || inp.cut) ? { pow: inp.power ?? 0.5, aim: { x: inp.aimX || 0, y: inp.aimY || 0 }, req: inp.cut ? 'cortada' : false } : null;
       if (pide && !listos) this.saquePend = pide;
       if (!this.runUp && listos && (humanServes ? (pide || this.saquePend || this.phaseT > 9) : this.phaseT > 0.8 && this.phaseT - this.listoT > 0.5)) {
-        this.runUp = true; this.runT = 0; this.emit({ type: 'serveRun', who: this.serverP() });
+        this.runUp = true; this.runT = 0; this.lee = this.rnd(); this.emit({ type: 'serveRun', who: this.serverP() });   // (lee: lo bien que lo lee el que resta)
         // (con GOLPE, el saque de siempre; con CORTADA, el saque cortado)
         if (humanServes) this.saque = pide || this.saquePend || { pow: 0.5, aim: { x: 0, y: 0 }, req: false };
         this.saquePend = null;
