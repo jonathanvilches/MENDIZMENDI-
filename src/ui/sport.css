@@ -36,8 +36,12 @@
 @keyframes gx-sweep { 0% { transform: translateX(-120%) skewX(-18deg); } 40%, 100% { transform: translateX(460%) skewX(-18deg); } }
 /* fondo de los menús de los campeonatos de pelota (townGame.sportBackdrop): el morado de los deportes con la lámina
    del frontón desenfocada debajo; por encima del lienzo y por debajo de los avisos (#ui) y de los paneles */
-.sport-bg { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .25s; }
+.sport-bg { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .25s, z-index 0s linear .25s; }
 .sport-bg.on, .sport-bg.tapa { opacity: 1; } .sport-bg.ya { transition: none; }   /* (tapa: sigue delante, pero el juego ya dibuja detrás: game/llegadas.js) */
+/* (mientras tapa la llegada al frontón, también por delante del marcador y de los rótulos del partido (.pel-root, 900): el
+   «¡Salen los pelotaris!» salía encima del cara a cara, con el frontón aún sin dibujar; 30 nov 2026. Al irse, baja cuando
+   ya se ha desvanecido) */
+.sport-bg.tapa { z-index: 950; transition: opacity .25s, z-index 0s; }
 .sport-bg > i { position: absolute; inset: -48px; z-index: -1; background: center / cover no-repeat; filter: blur(18px) saturate(1.1); opacity: .32; }
 /* (ya reducida, ui/fondoSuave.js: sin el desenfoque de CSS, que con el carrusel de campeonatos delante dejaba la página a
    1-4 fotogramas por segundo) */

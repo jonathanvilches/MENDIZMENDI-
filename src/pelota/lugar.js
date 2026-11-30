@@ -525,7 +525,8 @@ function obraDe(lugar, obst = [], alero = true) {
 }
 /** LA REVISIÓN DE UN LUGAR, con lógica de obra de verdad (el autor, 30 nov 2026: «aplica lógicas reales al juego,
  *  arquitectónicamente hablando también»): devuelve, en frases, lo que no podría ser: dos casas metidas una en otra, una casa
- *  metida en la cancha (más de lo que es estar adosada) o un árbol plantado dentro de una pared. Vacío si todo cabe. */
+ *  metida en la cancha (más de lo que es estar adosada), un árbol plantado dentro de una pared, una farola o un banco dentro
+ *  de una casa o de la obra de la cancha, o dos cosas plantadas en el mismo sitio. Vacío si todo cabe. */
 export function revisaLugar(lugar, obst = []) {
   const O = obraDe(lugar, obst, false), mal = [], casas = O.filter(o => o.que === 'casa'), cancha = O.filter(o => o.que === 'cancha' && o.alto > 3);
   // (lo que se meten dos rectángulos girados: el menor solape entre sus cuatro ejes; 0 o menos, no se tocan)
@@ -538,6 +539,14 @@ export function revisaLugar(lugar, obst = []) {
   const antes = OBST; OBST = obraDe(lugar, obst);
   (lugar || []).forEach((p, i) => { if (p.t === 'arbol' && holgura(p.x, p.z, 0) < 0.55) mal.push(`el árbol ${i} (${Math.round(p.x)}, ${Math.round(p.z)}) está plantado dentro de una pared`); });
   OBST = antes;
+  // (lo menudo de la calle: ni una farola ni un banco dentro de una casa, de un muro o de la obra de la cancha —la
+  // cubierta no cuenta: debajo de ella sí se puede estar—; ni un árbol con el tronco en una farola o en otro árbol)
+  const dentro = (x, z) => O.find(o => !(o.que === 'cancha' && o.alto >= 16) && Math.abs((x - o.cx) * o.ux + (z - o.cz) * o.uz) < o.hl - 0.05 && Math.abs(-(x - o.cx) * o.uz + (z - o.cz) * o.ux) < o.hw - 0.05);
+  const pt = (p) => `(${Math.round(p.x)}, ${Math.round(p.z)})`, sueltos = (lugar || []).map((p, i) => ({ p, i })).filter(({ p }) => (p.t === 'farola' || p.t === 'banco' || p.t === 'arbol') && p.x != null);
+  for (const { p, i } of sueltos) { if (p.t === 'arbol') continue; const o = dentro(p.x, p.z); if (o) mal.push(`${p.t === 'farola' ? 'la farola' : 'el banco'} ${i} ${pt(p)} está dentro de ${o.que === 'casa' ? 'una casa' : o.que === 'muro' ? 'un muro' : 'la obra de la cancha'}`); }
+  for (let a = 0; a < sueltos.length; a++) for (let b = a + 1; b < sueltos.length; b++) { const A = sueltos[a], B = sueltos[b]; if (A.p.t !== 'arbol' && B.p.t !== 'arbol') continue;
+    const d = Math.hypot(A.p.x - B.p.x, A.p.z - B.p.z), min = A.p.t === 'arbol' && B.p.t === 'arbol' ? 1.2 : 0.6;
+    if (d < min) mal.push(`${A.p.t === 'arbol' ? 'el árbol' : A.p.t === 'farola' ? 'la farola' : 'el banco'} ${A.i} ${pt(A.p)} y ${B.p.t === 'arbol' ? 'el árbol' : B.p.t === 'farola' ? 'la farola' : 'el banco'} ${B.i} ${pt(B.p)} están uno encima de otro (${d.toFixed(1)} m)`); }
   return mal;
 }
 

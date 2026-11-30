@@ -42,7 +42,11 @@ Arena por dentro y la intro de dron.)
   `tools/auditoria-lugares.mjs`: revisa en todos los frontones con lugar que ninguna casa se meta en otra ni en la cancha y
   que ningún árbol nazca en una pared; `Fronton.plaza` deja el resultado en `plazaG.userData.revision`. Pasarla al tocar
   un lugar. (5) `src/data/frontonLugar.js`: el torreón de Roncal y la torre del reloj de Leitza, marcados `torre: true`
-  (van adosados a propósito); un árbol de Irurita, que nacía dentro de obra, movido.
+  (van adosados a propósito); un árbol de Irurita, que nacía dentro de obra, movido. (6) `src/ui/sport.css`: mientras tapa la llegada
+  (`.sport-bg.tapa`), el cara a cara va también por delante del marcador y de los rótulos del partido (el «¡Salen los
+  pelotaris!» salía encima, con el frontón aún sin dibujar). Y en `llegadas.js` el tope del velo ya no va por reloj (12 s,
+  que en un móvil lento se cumplían compilando) sino por imágenes con el motor en marcha. (7) `revisaLugar` mira también
+  farolas y bancos (ni dentro de una casa ni de la obra de la cancha) y que no haya dos cosas plantadas en el mismo sitio.
 
 - **De Auditoría a Principal, Pelota · juego y Pelota · interfaz** (30 nov, noche, por encargo directo del autor, que
   estaba jugando en el móvil: «se me ha bloqueado y me ha salido del juego. Revísalo»; «intenta que en móvil vaya

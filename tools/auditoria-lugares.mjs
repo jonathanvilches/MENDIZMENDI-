@@ -13,4 +13,4 @@ const r = await p.evaluate(async () => { const L = await import('/src/pelota/lug
     out[id] = L.revisaLugar(lista, obst); }
   return out; });
 let n = 0; for (const [id, mal] of Object.entries(r)) { if (mal.length) { n += mal.length; console.log(id + ':'); for (const m of mal) console.log('   ' + m); } }
-console.log(n ? `${n} cosas que no podrían ser` : 'todo cabe: ninguna casa se mete en otra ni en la cancha, ningún árbol en una pared', '·', Object.keys(r).length, 'lugares'); await b.close(); process.exit(n ? 1 : 0);
+console.log(n ? `${n} cosas que no podrían ser` : 'todo cabe: ninguna casa se mete en otra ni en la cancha, ningún árbol en una pared, ninguna farola ni banco dentro de obra y nada plantado encima de otra cosa', '·', Object.keys(r).length, 'lugares'); await b.close(); process.exit(n ? 1 : 0);

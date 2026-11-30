@@ -27,8 +27,13 @@ export async function llegaFronton(G, v, m) {
   // en el vuelo, m.camPuesta sin él: pelota/match.js), no las del navegador: mientras el motor compila a los pelotaris y al
   // público (engine/runtime.js, holds) ni mueve ni dibuja, y el lienzo se queda con la última imagen del pueblo, la de la
   // cámara de detrás del explorador. Antes, a las tres imágenes del navegador el velo se iba y esa imagen quedaba a la vista
-  // lo que tardara la compilación. Como mucho se esperan 12 s
-  const dibujado = (cuenta) => new Promise(r => { const t0 = performance.now(); let n = 0; const f = () => { if (G.disposed || performance.now() - t0 > 12000) return r(); if (cuenta() >= 2) n++; if (n >= 2) r(); else requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  // lo que tardara la compilación. El tope no va por reloj: en un móvil lento la compilación sola pasa de 12 s, y un tope
+  // de 12 s quitaba el velo justo al acabar, con la imagen del pueblo aún en el lienzo. Se cuentan las imágenes en las que
+  // el motor NO está parado (libres): si en 300 de esas la cámara del partido no ha llegado, algo ha fallado y se quita
+  // igual, para no dejar a nadie detrás del velo; y a los 45 s, pase lo que pase
+  const dibujado = (cuenta) => new Promise(r => { const t0 = performance.now(); let n = 0, libres = 0;
+    const f = () => { if (G.disposed || libres > 300 || performance.now() - t0 > 45000) return r(); if (!G.rt?.holds) libres++; if (cuenta() >= 2) n++; if (n >= 2) r(); else requestAnimationFrame(f); };
+    requestAnimationFrame(f); });
   // (antes, la intro del frontón con nombre: el vuelo de dron hasta la cancha, game/introDron.js. Fuera el velo en cuanto
   // la cámara del vuelo ya está puesta (dos imágenes); mientras, los pelotaris esperan en la contracancha y salen al acabar)
   let intro = null; try { intro = introDron(v, m, isEU() ? 'eu' : 'es'); } catch (e) { console.warn('intro', e); }
