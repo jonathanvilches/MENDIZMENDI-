@@ -504,7 +504,7 @@
  {
   "fuente": "src/data/frontonLugar.js",
   "json": "frontonLugar.json",
-  "kb": 33,
+  "kb": 44,
   "exporta": [
    "CAMPO",
    "LUGAR"
