@@ -24,6 +24,22 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Pelota · interfaz** (30 nov, tarde, por encargo directo del autor, con su captura de El Circuito: «esta
+  página, este bloque sigue sin gustarme mucho»). `src/game/torneo.js`, `circuitoPanel` y su CSS (`CIRC_CSS`): nueva
+  composición. Manda tu torneo (`.ci-hero`: la foto del frontón donde juegas con su nombre, `.ci-donde`; a su lado el torneo,
+  su camino ronda a ronda, `.ci-camino`, y «Jugar»); debajo, la escalera de lado a lado (`.ci-tira`, `.ci-pasos` con la vía
+  que se llena hasta el siguiente escalón, `--via`); a la derecha, el escalafón de arriba abajo. Fuera las filas verticales
+  de la escalera (`.ci-e`), la ruta en fichas (`.ci-ruta`) y el pie del torneo (`.ci-pie`). En pantallas bajas, el camino en
+  una fila.
+
+- **De Auditoría a Pelota · juego** (30 nov, tarde, por encargo directo del autor, viendo el vuelo del dron: «el mapa… no
+  está bien integrado con el 3D. Conviven los dos, pero no está bien»). (1) `tools/entorno-real.mjs`: el suelo ya no es la
+  ortofoto pegada; de ella se lee qué hay en cada sitio (calle, hierba, arbolado, campo seco, tierra, agua) y se pinta con
+  los colores del juego, sin sombras, coches ni copas aplastadas, con lindes y surcos; de cerca, el arbolado sin árbol 3D
+  encima pasa a hierba. Las descargas, en `DESCARGAS`; con `CLASES_PNG=carpeta`, el mapa de clases. Rehechos izco, areso,
+  leitza y mirafuentes. (2) `src/pelota/lugar.js`: con entorno real, el monte de detrás se aparta hasta quedar tras las
+  casas de verdad (`tras`); en Areso salía a 30 m, encima del pueblo.
+
 - **De Auditoría a Pelota · juego** (30 nov, tarde, por encargo directo del autor, con su vídeo: «todos los saques que
   hago a la derecha… el contrincante no llega a restar ninguno. Podría ganar el partido simplemente haciendo saques a la
   derecha»). Era el saque de CORTADA hacia la raya del ancho (166 km/h): 0 restos de 100. `src/pelota/game.js`: (1) el que

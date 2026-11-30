@@ -725,6 +725,13 @@ export function revisaLugar(lugar, obst = []) {
   return mal;
 }
 
+/** A qué distancia ha de empezar un monte (su arco, de p.desde a p.hasta, alrededor de (0, 15), como lo levanta monte())
+ *  para quedar detrás de todas las casas de verdad de ese arco, con su margen */
+function tras(p, pts) {
+  const R = p.dist || 240, a0 = p.desde ?? -60, a1 = p.hasta ?? 60; let lejos = 0;
+  for (const [x, z] of pts) { const r = Math.hypot(x, z - 15); let a = Math.atan2(x, -(z - 15)) * 180 / Math.PI; while (a < a0) a += 360; while (a >= a0 + 360) a -= 360; if (a <= a1) lejos = Math.max(lejos, r); }
+  return lejos ? Math.max(R, lejos + 16) : R;
+}
 const PIEZA = { casa, muro, monte, arbol, suelo, farola, escalones, verja, parque, hiedra, banco, porche, prado, campo };
 /** Los pintores, para verlos sueltos al afinarlos (tools de pruebas) */
 export const PINTORES = { fachada, tejas, pintaMuro, ramaje };
@@ -740,7 +747,10 @@ export function buildLugar(T, M, g, lugar, seed = 7, { obst = [], campo: cmp = n
   // la plaza del pueblo de verdad no hace falta. Las carreteras del lugar, firmes, no se plantan)
   // (con el entorno de verdad, cmp.real, del lugar hecho a mano solo quedan el monte de detrás y lo que no tiene sitio: las
   // casas, los árboles, el prado y lo demás los pone la realidad)
-  if (cmp?.real?.texturas?.[1]) lugar = (lugar || []).filter(q => q.t === 'monte' || q.real);
+  // (y el monte, por detrás del pueblo de verdad: antes, en Areso, se levantaba a 30 m, encima de las casas reales, y de él
+  // solo asomaban trozos de tejado)
+  if (cmp?.real?.texturas?.[1]) { const pts = (cmp.real.casas || []).map(([ax, az, bx, bz]) => [(ax + bx) / 2, (az + bz) / 2]);
+    lugar = (lugar || []).filter(q => q.t === 'monte' || q.real).map(q => q.t === 'monte' ? { ...q, dist: tras(q, pts) } : q); }
   OBST = obraDe([...(lugar || []), ...(cmp?.real?.casas || []).map(([ax, az, bx, bz, fondo]) => ({ t: 'casa', a: [ax, az], b: [bx, bz], fondo, alto: 6.5 }))], obst);
   HOYO = cmp ? hoyoDe(lugar) : null;
   if (cmp) lugar = [...(lugar || []), { t: 'campo', ...cmp, firmes: (lugar || []).filter(q => q.t === 'suelo' && q.tipo && q.tipo !== 'hierba').map(q => ({ x0: Math.min(q.x0, q.x1), x1: Math.max(q.x0, q.x1), z0: Math.min(q.z0, q.z1), z1: Math.max(q.z0, q.z1) })) }];
