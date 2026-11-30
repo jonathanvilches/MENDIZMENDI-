@@ -492,7 +492,7 @@
  {
   "fuente": "src/data/frontonArq.js",
   "json": "frontonArq.json",
-  "kb": 33,
+  "kb": 32,
   "exporta": [
    "ARQ_LOOK",
    "ARQ_REF",
@@ -500,6 +500,16 @@
    "MODELO_TOWN"
   ],
   "funciones": 1
+ },
+ {
+  "fuente": "src/data/frontonLugar.js",
+  "json": "frontonLugar.json",
+  "kb": 33,
+  "exporta": [
+   "CAMPO",
+   "LUGAR"
+  ],
+  "funciones": 0
  },
  {
   "fuente": "src/data/frontones-pueblos.json",
