@@ -24,6 +24,18 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Pelota · menús y juego** (30 nov, noche; el autor, con sus capturas de El Circuito y del panel de antes del
+  partido: «siguen habiendo textos que se entrecortan y esto no puede ocurrir en ningún momento y hay que aprovechar mejor los
+  espacios, los bloques»; luego, «sí que me gustaba cómo habías hecho la escalera… que la intentes ubicar de alguna manera en el
+  panel» y «deja más espacio entre las imágenes»): El Circuito (`torneo.js`, `circuitoPanel` y `CIRC_CSS`) va en dos columnas a
+  todo el alto. En el bloque del torneo, a la izquierda la foto del frontón y debajo la escalera en vertical (de abajo arriba, con
+  «Aquí» y el puesto que abre cada escalón; la etiqueta de la foto, fuera); a la derecha el camino ronda a ronda con la foto de
+  cada frontón (`.ci-camino li>i`) y, junto a «Jugar», el rival con su cara y su pueblo. En el escalafón, una raya dorada encima
+  del puesto que abre el escalón siguiente, con lo que falta (`.ci-f.sube`). Nada con puntos suspensivos: los textos largos pasan
+  a otra línea. En el panel (`match.js` `courtDato`), el nombre del frontón una sola vez («Frontón de Izco · Izco» salía «IZCO ·
+  IZCO») y sin recortar a dos líneas; la columna de la derecha, de arriba abajo de la carta, y la ronda y los datos más grandes
+  (al final de `ui/sinCajas.css`).
+
 - **De Auditoría a Pelota · juego y menús** (30 nov, noche; el autor: «cuando juegan en parejas, el de adelante es el
   delantero y el de la parte de atrás es el zaguero. Para que lo modifiques en todos los bloques»): en la liguilla de
   parejas, la cara del delantero delante y la del zaguero detrás (`torneo.js`, `.tq-av`); y en el partido, el nombre de tu
