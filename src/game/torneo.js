@@ -1466,7 +1466,8 @@ let cssC3 = false; const cssCarrusel = () => { cssPantalla(); if (cssC3) return;
 const CIRC_CSS = `
 .c3-lock{position:absolute;top:9px;left:9px;z-index:2;display:flex;align-items:center;gap:4px;padding:4px 9px 4px 7px;border-radius:999px;background:rgba(9,4,20,.78);color:#ffd56a;font:800 var(--fs-xs,12px)/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 0 0 1px rgba(255,213,106,.5)}
 .c3-port:has(.c3-lock)::after{content:"";position:absolute;inset:0;background:rgba(10,4,24,.5);border-radius:inherit;pointer-events:none}
-.ci{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.38fr) minmax(0,.92fr);gap:clamp(10px,1.6vw,22px);padding:clamp(2px,1vh,8px) clamp(12px,2.4vw,34px) clamp(10px,3vh,26px);align-items:stretch}
+.ci{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"hero rk" "esc rk";gap:clamp(8px,1.6vw,20px);padding:clamp(2px,1vh,8px) clamp(12px,2.4vw,34px) clamp(4px,1.2vh,12px)}
+.ci-hero{grid-area:hero}.ci-lado{grid-area:rk}.ci-tira{grid-area:esc}
 /* (30 nov 2026, el autor: «queda todo demasiado apelotonado… en la parte inferior hay demasiado espacio que solo le da cabida
    al botón de jugar». El pie se va: el partido que toca y «Jugar» cierran el bloque del torneo, y las tres columnas llegan
    hasta abajo, con más alto para cada fila) */
@@ -1487,30 +1488,37 @@ const CIRC_CSS = `
 .ci-b-tor{--cb:rgba(255,79,200,.6);--ck:#ff4fc8;--cf:linear-gradient(180deg,rgba(255,79,200,.14) 0%,rgba(255,79,200,0) 70%),rgba(20,9,44,.92)}
 .ci-b-rk{--cb:rgba(255,201,77,.5);--ck:#ffc94d;--cf:linear-gradient(rgba(255,201,77,.06),rgba(255,201,77,.06)),rgba(20,9,44,.92)}
 .ci h3{margin:0 0 clamp(4px,1.4vh,10px);font:700 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--ck,#a99bd6)}
-.ci-esc{display:flex;flex-direction:column;flex:1;min-height:0}
-.ci-e{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:0 8px;min-height:0;flex:1 1 0;border-radius:8px}
-.ci-e+.ci-e{box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
-.ci-e i{display:grid;place-items:center;width:clamp(22px,5.4vh,30px);aspect-ratio:1;border-radius:50%;font:400 clamp(13px,3.2vh,16px)/1 var(--f-display,'MZ Display'),sans-serif;font-style:normal;background:rgba(255,255,255,.1);color:#fff}
-.ci-e>div{min-width:0}
-.ci-e b{display:block;font:600 clamp(13px,3.5vh,17px)/1.15 var(--f-body,'MZ Texto'),sans-serif;color:#fff;overflow-wrap:anywhere}
-.ci-e small{display:block;margin-top:1px;font:500 clamp(11px,2.8vh,13px)/1.15 var(--f-body,'MZ Texto'),sans-serif;color:#cfc5ee}
-.ci-e u{text-decoration:none;font:700 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#a99bd6;white-space:nowrap;display:flex;align-items:center;gap:4px}
-.ci-e.ci-ok i{background:#3fcf8e;color:#06281a}.ci-e.ci-ok u{color:#7ee0b0}
-.ci-e.ci-on{background:rgba(90,209,255,.14);box-shadow:inset 3px 0 0 #5ad1ff}.ci-e.ci-on i{background:#5ad1ff;color:#06202e}.ci-e.ci-on u{color:#5ad1ff}.ci-e.ci-on+.ci-e{box-shadow:none}
-.ci-e.ci-no u{color:#ffc94d}.ci-e.ci-no b,.ci-e.ci-no small{opacity:.7}
-.ci-falta{margin-top:clamp(4px,1.4vh,10px);padding-top:clamp(4px,1.4vh,10px);border-top:1px solid rgba(255,255,255,.12);font:500 clamp(12px,3vh,14px)/1.25 var(--f-body,'MZ Texto'),sans-serif;color:#cfc5ee}
-.ci-falta b{color:#fff;font-weight:700}.ci-barra{height:6px;margin-top:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.ci-barra i{display:block;height:100%;border-radius:3px;background:#b18cff}
-.ci-tor{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;gap:clamp(6px,1.6vh,10px)}
-.ci-foto{position:relative;flex:1;min-height:clamp(40px,14vh,400px);border-radius:8px;overflow:hidden;background:#1a0f38 center/cover no-repeat}
+.ci h3{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.ci h3 em{font-style:normal;letter-spacing:.06em;color:#ffc94d;white-space:nowrap}
+/* tu torneo: la foto del frontón donde juegas, grande, con su nombre; a su lado el torneo, su camino y «Jugar» */
+.ci-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.04fr);gap:clamp(10px,1.4vw,18px);padding:clamp(7px,1.6vh,12px)}
+.ci-foto{position:relative;min-height:0;border-radius:9px;overflow:hidden;background:#1a0f38 center/cover no-repeat}
+.ci-foto::after{content:"";position:absolute;inset:auto 0 0;height:46%;background:linear-gradient(transparent,rgba(10,4,24,.82));pointer-events:none}
+.ci-donde{position:absolute;left:10px;right:10px;bottom:8px;z-index:1;font:700 clamp(11px,2.9vh,14px)/1.15 var(--f-body,'MZ Texto'),sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci-cuerpo{display:flex;flex-direction:column;min-width:0;min-height:0;padding:clamp(2px,.8vh,6px) 0 0}
+.ci-tit{display:block;margin-bottom:clamp(6px,1.8vh,12px);font:400 clamp(20px,6vh,36px)/.98 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;text-wrap:balance;color:#fff}
+.ci-camino{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;justify-content:center;flex:1 1 auto;min-height:0;gap:clamp(2px,1.3vh,12px)}
+.ci-camino li{position:relative;display:grid;grid-template-columns:clamp(58px,8vw,92px) minmax(0,1fr);align-items:baseline;gap:8px;padding:clamp(2px,.8vh,5px) 8px clamp(2px,.8vh,5px) 22px;border-radius:8px}
+.ci-camino li::before{content:"";position:absolute;left:7px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:rgba(255,255,255,.28)}
+.ci-camino li:not(:last-child)::after{content:"";position:absolute;left:10px;top:calc(50% + 6px);height:calc(100% - 6px);width:2px;background:rgba(255,255,255,.14)}
+.ci-camino u{text-decoration:none;font:700 11px/1.1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#a99bd6}
+.ci-camino span{font:600 clamp(13px,3.5vh,19px)/1.15 var(--f-body,'MZ Texto'),sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci-camino li.ya{opacity:.55}.ci-camino li.ya::before{background:#3fcf8e}
+.ci-camino li.on{background:rgba(90,209,255,.13)}.ci-camino li.on::before{background:#5ad1ff;box-shadow:0 0 0 3px rgba(90,209,255,.3)}.ci-camino li.on u{color:#5ad1ff}
+.ci-res{margin-top:8px;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,201,77,.5);background:rgba(255,201,77,.08);color:#ffe39a;font:600 clamp(12px,3.1vh,15px)/1.25 var(--f-body,'MZ Texto'),sans-serif}
+/* la escalera, de lado a lado: cuatro escalones en una vía que se llena con tus puntos (--via, de 0 a 1) hasta el siguiente */
+.ci-tira{padding:clamp(6px,1.5vh,11px) clamp(10px,1.3vw,16px) clamp(6px,1.5vh,10px)}
+.ci-tira h3 em{color:#cfc5ee;font:500 clamp(11px,2.8vh,13px)/1.2 var(--f-body,'MZ Texto'),sans-serif;letter-spacing:0;text-transform:none;overflow:hidden;text-overflow:ellipsis}.ci-tira h3 em b{color:#fff}
+.ci-pasos{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;--r:clamp(11px,2.9vh,14px)}
+.ci-pasos::before,.ci-pasos::after{content:"";position:absolute;top:calc(var(--r) - 2px);left:12.5%;height:4px;border-radius:2px}
+.ci-pasos::before{right:12.5%;background:rgba(255,255,255,.12)}.ci-pasos::after{width:calc(75% * var(--via,0));background:linear-gradient(90deg,#3fcf8e,#5ad1ff)}
+.ci-p{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;text-align:center}
+.ci-p i{display:grid;place-items:center;width:calc(var(--r) * 2);aspect-ratio:1;border-radius:50%;font:400 clamp(12px,3vh,15px)/1 var(--f-display,'MZ Display'),sans-serif;font-style:normal;background:#2a1a52;color:#fff;box-shadow:0 0 0 3px rgba(20,9,44,.95)}
+.ci-p b{font:600 clamp(12px,3.1vh,15px)/1.12 var(--f-body,'MZ Texto'),sans-serif;color:#fff;overflow-wrap:normal;hyphens:none;text-wrap:balance}
+.ci-p u{text-decoration:none;display:flex;align-items:center;gap:4px;font:700 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#a99bd6;white-space:nowrap}
+.ci-p.ci-ok i{background:#3fcf8e;color:#06281a}.ci-p.ci-ok u{color:#7ee0b0}
+.ci-p.ci-on i{background:#5ad1ff;color:#06202e;box-shadow:0 0 0 3px rgba(20,9,44,.95),0 0 0 6px rgba(90,209,255,.35)}.ci-p.ci-on u{color:#5ad1ff}
+.ci-p.ci-no u{color:#ffc94d}.ci-p.ci-no b{opacity:.72}
 .ci-chip{position:absolute;top:8px;left:8px;padding:5px 9px;border-radius:999px;background:#5ad1ff;color:#06202e;font:800 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase}
-.ci-vale{position:absolute;top:8px;right:8px;padding:5px 9px;border-radius:999px;background:rgba(10,4,24,.82);color:#ffc94d;font:800 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase}
-.ci-pie{display:flex;flex-direction:column;gap:clamp(5px,1.4vh,9px);min-width:0}
-.ci-pie b{display:block;font:400 clamp(19px,5.4vh,32px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;text-wrap:balance;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ci-pie .ci-ruta{display:flex;gap:6px}
-.ci-ruta i{flex:1 1 0;min-width:0;padding:clamp(4px,1.2vh,7px) 8px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(28,14,58,.92);font:600 clamp(12px,3.1vh,15px)/1.15 var(--f-body,'MZ Texto'),sans-serif;font-style:normal;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* (sin partir los nombres por la mitad: «Mirafuent-es») */
-.ci-ruta u{display:block;margin-bottom:2px;text-decoration:none;font:700 11px/1.1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#a99bd6}
-.ci-ruta i.on{border-color:rgba(90,209,255,.7);background:linear-gradient(rgba(90,209,255,.12),rgba(90,209,255,.12)),rgba(28,14,58,.92)}.ci-ruta i.on u{color:#5ad1ff}.ci-ruta i.ya{opacity:.5}
-.ci-pie .ci-res{padding:7px 10px;border-radius:10px;border:1px solid rgba(255,201,77,.5);background:rgba(255,201,77,.08);color:#ffe39a;font:600 clamp(12px,3.1vh,15px)/1.25 var(--f-body,'MZ Texto'),sans-serif}
 .ci-rk{flex:1;min-height:0;display:flex;flex-direction:column}
 .ci-f{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;align-items:center;gap:8px;padding:0 8px;border-radius:8px;font:600 clamp(12px,3.2vh,16px)/1.15 var(--f-body,'MZ Texto'),sans-serif;color:#fff;flex:1 1 0;min-height:0}
 .ci-f+.ci-f{box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
@@ -1521,8 +1529,10 @@ const CIRC_CSS = `
 .ci-f.est span{color:#ffe39a}.ci-f.corte{box-shadow:none;flex:0 0 auto;grid-template-columns:1fr;text-align:center;color:#8f82b3;font-size:11px;letter-spacing:.2em}
 .ci-pos{display:inline-flex;align-items:baseline;gap:8px;padding:7px 14px;border-radius:10px;background:rgba(28,14,58,.92);border:1px solid rgba(90,209,255,.5);color:#5ad1ff}
 .ci-pos b{font:400 var(--fs-xl,22px)/1.1 var(--f-display,'MZ Display'),sans-serif}.ci-pos small{font:700 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#cfc5ee}
-@media (orientation:portrait){.ci{grid-template-columns:minmax(0,1fr);overflow:auto;align-items:start}.ci-tor{min-height:220px}.ci-e,.ci-f{flex:none}}
-@media (orientation:landscape) and (max-height:430px){.ci-chip,.ci-vale{top:6px;padding:4px 8px}.ci-e small{display:none}.ci-que span{-webkit-line-clamp:1}}
+@media (orientation:portrait){.ci{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"hero" "esc" "rk";overflow:auto;align-items:start}.ci-hero{grid-template-columns:minmax(0,1fr);grid-template-rows:200px auto}.ci-f{flex:none;min-height:34px}}
+@media (orientation:landscape) and (max-height:430px){.ci-chip{top:6px;left:6px;padding:4px 8px}.ci-que span{-webkit-line-clamp:1}.ci-tira h3{margin-bottom:6px}.ci-p b{font-size:12px}.ci-tit{margin-bottom:6px}
+  .ci-camino{flex:0 0 auto;flex-direction:row;gap:4px}.ci-camino li{flex:1 1 0;min-width:0;display:block;padding:4px 6px 4px 18px}.ci-camino li::before{left:6px;top:11px;margin-top:0}.ci-camino li:not(:last-child)::after{display:none}
+  .ci-camino u{display:block;font-size:10px;margin-bottom:2px}.ci-camino span{display:block;font-size:13px}.ci-camino li.on{flex-grow:1.4}}
 `;
 const cssCirc = () => { if (!document.getElementById('tq-css-circ')) { const st = document.createElement('style'); st.id = 'tq-css-circ'; st.textContent = CIRC_CSS; document.head.appendChild(st); } };
 export function circuitoPanel(T) {
@@ -1532,29 +1542,37 @@ export function circuitoPanel(T) {
     const C = cierre(T, yo), E = estadoCircuito(yo), m = !C ? yourMatch(T) : null, F = DESTACADOS.find(f => f.id === (C ? T.sedeId : sedeCircuito(T))), ES = ESCALONES.find(e => e.id === T.cat) || ESCALONES[0];
     // (la ruta del torneo: cada ronda con el pueblo de su frontón; la que toca, encendida, y las jugadas, apagadas)
     const pueblo = (id) => { const f = DESTACADOS.find(x => x.id === id); return f ? String(f.lugar || f.nombre).split(/[,/]/)[0].trim() : ''; }, RC = { 'Octavos de final': eu ? 'Zortzirenak' : 'Octavos', 'Cuartos de final': eu ? 'Laurdenak' : 'Cuartos', 'Semifinales': eu ? 'Finalerdiak' : 'Semis', 'Final': eu ? 'Finala' : 'Final' };
-    const ruta = T.sedes?.length > 1 ? `<span class="ci-ruta">${planOf(T).map((R, i) => `<i class="${C || i < T.round ? 'ya' : i === T.round ? 'on' : ''}"><u>${esc(RC[R.name] || R.name)}</u>${esc(pueblo(sedeCircuito(T, i)))}</i>`).join('')}</span>` : '';
-    // (la escalera: hecho, el tuyo de ahora, o cerrado con el puesto que pide)
-    const fila = (e) => { const abierto = E.pos <= e.puesto, on = e.id === (E.tope.id === 'grande' ? 'grande' : E.escalon.id), cls = on ? 'ci-on' : abierto ? 'ci-ok' : 'ci-no';
-      return `<div class="ci-e ${cls}"><i>${e.n}</i><div><b>${esc(e[L])}</b><small>${num(e.vale)} ${eu ? 'puntu' : 'puntos'}</small></div><u>${on ? (eu ? 'Hemen' : 'Aquí') : abierto ? (eu ? 'Irekita' : 'Abierto') : `${EP_CANDADO}${ord(e.puesto)}`}</u></div>`; };
-    const sig = E.sig, falta = sig ? `<div class="ci-falta">${eu ? `<b>${num(E.faltan)} puntu</b> falta zaizkizu «${esc(sig.eu)}» irekitzeko` : `Te faltan <b>${num(E.faltan)} puntos</b> para abrir «${esc(sig.es)}»`}<div class="ci-barra"><i style="width:${Math.round(100 * E.pts / Math.max(1, E.pts + E.faltan))}%"></i></div></div>`
-      : `<div class="ci-falta">${eu ? 'Eskailera osoa irekita duzu: txapelketa handiak zureak dira.' : 'Tienes toda la escalera abierta: los grandes campeonatos son tuyos.'}</div>`;
+    const sig = E.sig;
     // (el torneo: en juego, con la ronda y el rival; acabado, con lo que has sacado y si subes)
     const RON = { campeon: eu ? 'Txapeldun' : 'Campeón', 'Final': eu ? 'Finalista' : 'Finalista', 'Semifinales': eu ? 'Finalerdietan kanpo' : 'Semifinalista', 'Cuartos de final': eu ? 'Final-laurdenetan kanpo' : 'Hasta cuartos', 'Octavos de final': eu ? 'Final-zortzirenetan kanpo' : 'Hasta octavos' };
     const sube = C ? (C.pos < C.antes ? (eu ? `${ord(C.antes)}tik ${ord(C.pos)}era igo zara` : `Subes del ${ord(C.antes)} al ${ord(C.pos)}`) : (eu ? `${ord(C.pos)} jarraitzen duzu` : `Sigues el ${ord(C.pos)}`)) : '';
     // (debajo del torneo, junto al botón: el partido que toca, con su rival y su frontón; acabado el torneo, lo que viene)
-    const pieB = C ? (eu ? 'Hurrengo zozketa' : 'Siguiente sorteo') : m ? esc(m.round) : esc(T.nombre?.[L] || ''), pieS = C ? (eu ? 'Zure mailako beste frontoi batzuk' : 'Otros frontones de tu escalón') : m ? `${eu ? '' : 'Contra '}${esc(m.rival.name)}${eu ? 'ren aurka' : ''}${F ? ` · ${eu ? '' : 'en '}${esc(pueblo(F.id))}` : ''}` : '';
-    const tor = `<div class="ci-tor"><div class="ci-foto" style="${F && fotoFronton(F.foto) ? `background-image:url('${fotoFronton(F.foto)}')` : ''}"><span class="ci-chip">${esc(ES[L])}</span><span class="ci-vale">${num(T.vale || ES.vale)} ${eu ? 'puntu' : 'pts'}</span></div>
-      <div class="ci-pie"><b>${esc(T.nombre?.[L] || T.nombre?.es || '')}</b>${ruta}${C ? `<span class="ci-res">${RON[C.ronda] || esc(C.ronda)} · +${num(C.ganado)} ${eu ? 'puntu' : 'puntos'} · ${sube}</span>` : ''}</div>
-      <div class="ci-sig"><div class="ci-que"><small>${pieB}</small><span>${pieS}</span></div><button type="button" class="lg-btn go c3-jugar" data-a="${C ? 'siguiente' : 'jugar'}">${C ? (eu ? 'Hurrengo txapelketa' : 'Siguiente torneo') : (eu ? 'Jolastu' : 'Jugar')}</button></div></div>`;
+    const pieB = C ? (eu ? 'Hurrengo zozketa' : 'Siguiente sorteo') : m ? esc(m.round) : esc(T.nombre?.[L] || ''), pieS = C ? (eu ? 'Zure mailako beste frontoi batzuk' : 'Otros frontones de tu escalón') : m ? `${eu ? '' : 'Contra '}${esc(m.rival.name)}${eu ? 'ren aurka' : ''}` : '';   // (dónde, ya lo dicen el camino y la foto)
     // (el escalafón: el primero y los que tienes alrededor)
-    const i0 = Math.max(0, Math.min(E.lista.length - 6, E.pos - 4)), trozo = E.lista.slice(i0, i0 + 6).map((x, k) => ({ x, n: i0 + k + 1 }));
+    const i0 = Math.max(0, Math.min(E.lista.length - 7, E.pos - 4)), trozo = E.lista.slice(i0, i0 + 7).map((x, k) => ({ x, n: i0 + k + 1 }));
     const linea = ({ x, n }) => `<div class="ci-f${x.you ? ' yo' : ''}${x.estrella ? ' est' : ''}"><em>${ord(n)}</em><span>${esc(x.name || yo)}${x.town ? `<small>${esc(x.town)}</small>` : ''}</span><b>${num(x.pts)}</b></div>`;
     const rk = `${i0 > 0 ? linea({ x: E.lista[0], n: 1 }) + (i0 > 1 ? '<div class="ci-f corte">· · ·</div>' : '') : ''}${trozo.map(linea).join('')}`;
+    // LA COMPOSICIÓN (30 nov 2026, tarde; el autor, con su captura: «esta página, este bloque sigue sin gustarme mucho»).
+    // Antes, tres columnas que pesaban lo mismo, la escalera apretada («Campeonato / s» partido en dos) y la foto pequeña.
+    // Ahora manda tu torneo: un bloque grande con la foto del frontón donde juegas (con su nombre, que se sepa cuál es) y, a
+    // su lado, el torneo, su camino ronda a ronda y «Jugar». Debajo, la escalera de lado a lado: los cuatro escalones en una
+    // vía que se va llenando con tus puntos hasta el siguiente. A la derecha, de arriba abajo, el escalafón
+    const iOn = Math.max(0, ESCALONES.findIndex(e => e.id === (E.tope.id === 'grande' ? 'grande' : E.escalon.id))), fr = sig ? E.pts / Math.max(1, E.pts + E.faltan) : 1;
+    const via = Math.min(1, (iOn + (sig ? fr : 0)) / (ESCALONES.length - 1));
+    const paso = (e) => { const abierto = E.pos <= e.puesto, on = e.id === ESCALONES[iOn].id, cls = on ? 'ci-on' : abierto ? 'ci-ok' : 'ci-no';
+      return `<div class="ci-p ${cls}"><i>${e.n}</i><b>${esc(e[L])}</b><u>${on ? (eu ? 'Hemen' : 'Aquí') : abierto ? (eu ? 'Irekita' : 'Abierto') : `${EP_CANDADO}${ord(e.puesto)}`}</u></div>`; };
+    const faltaC = sig ? (eu ? `<b>${num(E.faltan)} puntu</b> «${esc(sig.eu)}» irekitzeko` : `Te faltan <b>${num(E.faltan)} puntos</b> para «${esc(sig.es)}»`) : (eu ? 'Eskailera osoa irekita' : 'Toda la escalera abierta');
+    const camino = T.sedes?.length > 1 ? `<ol class="ci-camino">${planOf(T).map((R, i) => { const st = C || i < T.round ? 'ya' : i === T.round ? 'on' : ''; return `<li class="${st}"><u>${esc(RC[R.name] || R.name)}</u><span>${esc(pueblo(sedeCircuito(T, i)))}</span></li>`; }).join('')}</ol>` : '';
+    const heroF = F && fotoFronton(F.foto) ? `background-image:url('${fotoFronton(F.foto)}')` : '';
+    const hero = `<div class="ci-col ci-b-tor ci-hero"><div class="ci-foto" style="${heroF}"><span class="ci-chip">${esc(ES[L])}</span>${F ? `<span class="ci-donde">${esc(F.nombre || pueblo(F.id))}</span>` : ''}</div>
+      <div class="ci-cuerpo"><h3><span>${C ? (eu ? 'Amaitutako txapelketa' : 'Torneo terminado') : (eu ? 'Zure txapelketa' : 'Tu torneo')}</span><em>${num(T.vale || ES.vale)} ${eu ? 'puntu' : 'pts'}</em></h3>
+        <b class="ci-tit">${esc(T.nombre?.[L] || T.nombre?.es || '')}</b>${camino}${C ? `<span class="ci-res">${RON[C.ronda] || esc(C.ronda)} · +${num(C.ganado)} ${eu ? 'puntu' : 'puntos'} · ${sube}</span>` : ''}
+        <div class="ci-sig"><div class="ci-que"><small>${pieB}</small><span>${pieS}</span></div><button type="button" class="lg-btn go c3-jugar" data-a="${C ? 'siguiente' : 'jugar'}">${C ? (eu ? 'Hurrengo txapelketa' : 'Siguiente torneo') : (eu ? 'Jolastu' : 'Jugar')}</button></div></div></div>`;
     const r = lgPanel(`${ptCabecera({ a: 'exit', atras: eu ? 'Itzuli' : 'Volver', notr: false, kicker: eu ? 'Esku pilota · sailkapen-bidea' : 'Pelota a mano · el camino a los grandes', titulo: eu ? 'Zirkuitua' : 'El Circuito',
         der: `<span class="ci-pos"><b>${ord(E.pos)}</b><small>${eu ? `${E.de}etik · ${num(E.pts)} puntu` : `de ${E.de} · ${num(E.pts)} puntos`}</small></span>` })}
-      <div class="ci"><div class="ci-col ci-b-esc"><h3>${eu ? 'Eskailera' : 'La escalera'}</h3><div class="ci-esc">${ESCALONES.map(fila).join('')}</div>${falta}</div>
-        <div class="ci-col ci-b-tor"><h3>${C ? (eu ? 'Amaitutako txapelketa' : 'Torneo terminado') : (eu ? 'Zure txapelketa' : 'Tu torneo')}</h3>${tor}</div>
-        <div class="ci-col ci-b-rk"><h3>${eu ? 'Sailkapena' : 'El escalafón'}</h3><div class="ci-rk">${rk}</div></div></div>
+      <div class="ci">${hero}
+        <div class="ci-col ci-b-rk ci-lado"><h3>${eu ? 'Sailkapena' : 'El escalafón'}</h3><div class="ci-rk">${rk}</div></div>
+        <div class="ci-col ci-b-esc ci-tira"><h3><span>${eu ? 'Eskailera' : 'La escalera'}</span><em>${faltaC}</em></h3><div class="ci-pasos" style="--via:${via.toFixed(3)}">${ESCALONES.map(paso).join('')}</div></div></div>
 `);
     r.firstElementChild.classList.add('tq-menu-card', 'c3-card', 'c3-pant', 'ci-card');
     r.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; lgFuera(r); res(b.dataset.a); });
