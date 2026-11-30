@@ -65,17 +65,24 @@ const CLASES = [
   { k: 'seco', col: [196, 178, 108], ver: [220, 200, 100] },
   { k: 'tierra', col: [146, 114, 80], ver: [150, 100, 60] },
   { k: 'agua', col: [86, 124, 140], ver: [40, 100, 200] },
+  { k: 'yermo', col: [172, 164, 134], ver: [190, 170, 140] },   // (monte seco, matorral, eriales: fuera del pueblo, lo apagado que no es calle)
   { k: 'sombra', col: [0, 0, 0], ver: [0, 0, 0] },   // (no se pinta: se rellena con lo de alrededor)
 ];
-const SOMBRA = 6;
+const SOMBRA = 7;
 /** Qué es un color de la ortofoto (r, g, b de 0 a 255): el índice de CLASES */
 // (rug: lo rugoso que es alrededor —la desviación de la luz a un metro—: las copas de los árboles lo son, el césped no;
 // null, sin medir. El verde de más, exg, delata los prados de un verde apagado, que si no parecían calle)
-function tipoDe(r, g, b, rug = null) {
+function tipoDe(r, g, b, rug = null, urbano = true) {
   const luz = (r + g + b) / 3, mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx ? (mx - mn) / mx : 0, exg = (2 * g - r - b) / (r + g + b + 1);
-  if (luz < 58) return g > r * 1.06 && g > b * 1.12 && luz > 34 ? (rug != null && rug < 7 ? 1 : 2) : SOMBRA;
+  if (luz < 58) return g > r * 1.06 && g >= b * 0.96 && luz > 30 ? (rug != null && rug < 7 ? 1 : 2) : SOMBRA;
+  // (el verde oscuro azulado de los pinos y del bosque en sombra también es arbolado: en Igal se tomaba por sombra)
+  if (luz < 100 && g > r * 1.03 && g >= b * 0.96) return rug != null && rug < 6 ? 1 : 2;
   if ((g > r * 1.02 && g > b * 1.06) || (g > r && exg >= 0.035)) return luz < 98 && (rug == null || rug >= 9) ? 2 : 1;
   if (b > r * 1.06 && b >= g * 0.98) return luz > 100 && b > r * 1.18 && b > g * 1.04 ? 5 : luz < 90 ? SOMBRA : 0;   // (azulado: oscuro, sombra; claro y muy azul, agua —una piscina, el río—)
+  // (lo gris y apagado es calle solo en el pueblo —el casco urbano, las calles y las carreteras del mapa del IGN—; fuera, es
+  // monte seco: antes, en Igal, todo el matorral de alrededor salía pintado de calle)
+  // (y si es liso, un campo —rastrojo, labrado—; rugoso, con matas, el yermo. De lejos, sin medirlo, por lo claro)
+  if (!urbano) { if (sat < 0.16) return (rug != null ? rug < 7 : luz > 150) ? (luz > 125 ? 3 : 4) : 6; if (r > g && g > b * 1.08) return luz > 128 ? 3 : 4; return 6; }
   if (sat < 0.12) return 0;
   if (r > g && g > b * 1.08) return luz > 128 ? 3 : 4;
   return 0;
@@ -105,18 +112,18 @@ function rellena(cls, px) {
   if (b === 0) cls.fill(0);
 }
 /** El mapa de clases de un anillo: buf, la foto (rgb); bajo, lo que es calle sí o sí (las casas y su acera); mpp, metros por punto */
-function clasifica(buf, px, bajo, mpp) {
+function clasifica(buf, px, bajo, mpp, urb = null) {
   const cls = new Uint8Array(px * px), W = px + 1, s1 = new Float64Array(W * W), s2 = new Float64Array(W * W), rr = Math.round(0.8 / mpp);
   // (lo rugoso: la desviación de la luz en un metro alrededor; de lejos, a casi 2 m el punto, no se mide)
   if (rr >= 1) for (let j = 0; j < px; j++) { let a1 = 0, a2 = 0; for (let i = 0; i < px; i++) { const q = (j * px + i) * 3, l = (buf[q] + buf[q + 1] + buf[q + 2]) / 3; a1 += l; a2 += l * l; s1[(j + 1) * W + i + 1] = s1[j * W + i + 1] + a1; s2[(j + 1) * W + i + 1] = s2[j * W + i + 1] + a2; } }
   const rug = (i, j) => { if (rr < 1) return null; const j0 = Math.max(0, j - rr), j1 = Math.min(px, j + rr + 1), i0 = Math.max(0, i - rr), i1 = Math.min(px, i + rr + 1), n = (j1 - j0) * (i1 - i0), A = s1[j1 * W + i1] - s1[j0 * W + i1] - s1[j1 * W + i0] + s1[j0 * W + i0], B = s2[j1 * W + i1] - s2[j0 * W + i1] - s2[j1 * W + i0] + s2[j0 * W + i0]; return Math.sqrt(Math.max(0, B / n - (A / n) ** 2)); };
   for (let j = 0; j < px; j++) for (let i = 0; i < px; i++) { let r = 0, g = 0, b = 0, c = 0;
     for (let jj = Math.max(0, j - 1); jj <= Math.min(px - 1, j + 1); jj++) for (let ii = Math.max(0, i - 1); ii <= Math.min(px - 1, i + 1); ii++) { const q = (jj * px + ii) * 3; r += buf[q]; g += buf[q + 1]; b += buf[q + 2]; c++; }
-    const k = j * px + i; cls[k] = bajo[k] ? 0 : tipoDe(r / c, g / c, b / c, rug(i, j)); }
+    const k = j * px + i; cls[k] = bajo[k] ? 0 : tipoDe(r / c, g / c, b / c, rug(i, j), urb ? !!urb[k] : true); }
   rellena(cls, px);
   for (const rad of mpp < 0.2 ? [2, 2] : mpp < 0.5 ? [1, 1, 1] : [1]) moda(cls, px, rad);
   // (las motas: lo que no llega a unos metros cuadrados —un coche, la copa de un arbusto, un charco— se va)
-  const MIN = [5, 4, 2.5, 8, 6, 12].map(a => a / (mpp * mpp));
+  const MIN = [5, 4, 2.5, 8, 6, 12, 8].map(a => a / (mpp * mpp));
   manchas(cls, px, (c, P) => { if (c < SOMBRA && P.length < MIN[c]) for (const k of P) cls[k] = SOMBRA; });
   rellena(cls, px);
   for (let k = 0; k < px * px; k++) if (bajo[k]) cls[k] = 0;
@@ -146,6 +153,7 @@ function pintaSuelo(buf, cls, bajo, px, R, COL, cx, cz, lejos) {
   for (let j = 0; j < px; j++) for (let i = 0; i < px; i++) { const k = j * px + i, c = cls[k], x = cx - R + (i + 0.5) * mpp, z = cz + R - (j + 0.5) * mpp; let f = fac[k];
     const g1 = c === 2 ? 1.7 : 3.6, a1 = c === 2 ? 0.16 : c === 0 ? 0.035 : 0.07, a2 = lejos ? 0.02 : c === 0 ? 0.03 : 0.05;
     f *= 1 + ruido2(x / g1, z / g1) * a1 + ruido2(x / 0.45 + 31, z / 0.45) * a2;
+    if (c === 6) { const m = ruido2(x / 1.1 + 7, z / 1.1 - 3); if (m > 0.42) f *= 0.84 - (m - 0.42) * 0.25; }   // (el yermo, con sus matas)
     if (!Number.isNaN(ang[k]) && !lejos) { const u = -x * Math.sin(ang[k]) + z * Math.cos(ang[k]); f *= 1 - (0.5 + 0.5 * Math.sin(u * 2.856)) * (c === 4 ? 0.1 : 0.055); }
     // (la linde: donde cambia lo que hay, una raya algo más oscura, como las de las parcelas)
     if ((i >= lin && cls[k - lin] !== c) || (i < px - lin && cls[k + lin] !== c) || (j >= lin && cls[k - lin * px] !== c) || (j < px - lin && cls[k + lin * px] !== c)) f *= lejos ? 0.92 : 0.85;
@@ -161,8 +169,16 @@ async function hazlo(id) {
   console.log(`${id}: frontis en ${E.toFixed(1)}, ${N.toFixed(1)}; rumbo ${az}°`);
   // --- lo que se baja: el mapa base (±190 m, 0,2 m/punto) y la ortofoto (±235 m a 0,2 y ±700 m a 0,7)
   const MB = 190, PB = 1900, fB = path.join(DESC, `${id}-base.png`), MO = 235, PO = 2350, fO = path.join(DESC, `${id}-orto.jpg`), ML = 700, PL = 2000, fL = path.join(DESC, `${id}-lejos.jpg`);
-  wms('base', CE, CN, MB, PB, fB); wms('orto', CE, CN, MO, PO, fO); wms('orto', CE, CN, ML, PL, fL);
-  const B = await crudo(fB), O = await crudo(fO), L = await crudo(fL);
+  // (y el mapa base de lejos, ±700 m a 1 m el punto: dónde acaba el pueblo y por dónde van las carreteras, para el suelo)
+  const MBL = 700, PBL = 1400, fBL = path.join(DESC, `${id}-base-lejos.png`);
+  wms('base', CE, CN, MB, PB, fB); wms('orto', CE, CN, MO, PO, fO); wms('orto', CE, CN, ML, PL, fL); wms('base', CE, CN, MBL, PBL, fBL);
+  const B = await crudo(fB), O = await crudo(fO), L = await crudo(fL), BL = await crudo(fBL);
+  // (¿es del pueblo? En el mapa base del IGN todo lo que no es el crema del campo: el casco urbano en gris, las calles en
+  // blanco, las carreteras en naranja, las casas y las instalaciones. Se mira el punto y cuatro a metro y medio)
+  const crema = (I, k) => I.d[k] >= 249 && I.d[k + 1] >= 249 && I.d[k + 2] >= 233 && I.d[k + 2] <= 246;
+  const delPueblo1 = (e, n) => { const near = Math.abs(e - CE) < MB - 2 && Math.abs(n - CN) < MB - 2, I = near ? B : BL, M = near ? MB : MBL, P = near ? PB : PBL;
+    const i = Math.round((e - CE) / (2 * M) * P + P / 2 - 0.5), j = Math.round((CN - n) / (2 * M) * P + P / 2 - 0.5); if (i < 0 || j < 0 || i >= P || j >= P) return false; return !crema(I, (j * P + i) * 3); };
+  const delPueblo = (e, n) => delPueblo1(e, n) || delPueblo1(e + 1.5, n) || delPueblo1(e - 1.5, n) || delPueblo1(e, n + 1.5) || delPueblo1(e, n - 1.5);
   const mapaB = (i, j) => [CE + (i + 0.5 - PB / 2) * (2 * MB / PB), CN - (j + 0.5 - PB / 2) * (2 * MB / PB)];
   // (un punto de la ortofoto en UTM, con mezcla de los cuatro de alrededor)
   const muestra = (I, M, e, n, out, k) => { const fx = (e - CE) / (2 * M) * I.w + I.w / 2 - 0.5, fy = (CN - n) / (2 * M) * I.h + I.h / 2 - 0.5, x0 = Math.max(0, Math.min(I.w - 2, Math.floor(fx))), y0 = Math.max(0, Math.min(I.h - 2, Math.floor(fy))), tx = Math.max(0, Math.min(1, fx - x0)), ty = Math.max(0, Math.min(1, fy - y0)), p = (y0 * I.w + x0) * 3, q = p + I.w * 3;
@@ -186,7 +202,7 @@ async function hazlo(id) {
   const ZONA = { x0: -7.2, x1: 13.2, z0: -1.8, z1: 51 }, pisa = (c) => { for (const [s, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0], [0, -1], [0, 1], [-1, 0], [1, 0], [-0.5, 0], [0.5, 0]]) { const x = c.x + c.ux * c.hl * s - c.uz * c.hw * v, z = c.z + c.uz * c.hl * s + c.ux * c.hw * v; if (x > ZONA.x0 && x < ZONA.x1 && z > ZONA.z0 && z < ZONA.z1) return true; } return Math.abs(c.x - 3) < 10.2 + c.hw && Math.abs(c.z - 24.6) < 26.4 + c.hw && c.hl > 12; };
   const quedan = []; for (const c of casas) (pisa(c) ? quitadas : quedan).push(c);
   // --- EL ARBOLADO: en la ortofoto, lo verde oscuro; un árbol cada 6 m o más donde la mancha es de copa (no de hierba)
-  const esArbol = (e, n) => { const t = [0, 0, 0]; muestra(O, MO, e, n, t, 0); const [r, g, b] = t, luz = (r + g + b) / 3; return g > r * 1.03 && g > b * 1.1 && luz < 108 && luz > 18; };
+  const esArbol = (e, n) => { const t = [0, 0, 0]; muestra(O, MO, e, n, t, 0); const [r, g, b] = t, luz = (r + g + b) / 3; return g > r * 1.03 && g >= b * 0.97 && luz < 108 && luz > 18; };   // (también el verde azulado de los pinos)
   const enCasa = (x, z, m = 1.2) => casas.some(c => Math.abs((x - c.x) * c.ux + (z - c.z) * c.uz) < c.hl + m && Math.abs(-(x - c.x) * c.uz + (z - c.z) * c.ux) < c.hw + m);
   const arboles = [], rnd = (() => { let s = 1234567 + id.length * 7919; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })(), cand = [];
   for (let z = CZ - 200; z <= CZ + 200; z += 2.5) for (let x = CX - 200; x <= CX + 200; x += 2.5) { const xx = x + (rnd() - 0.5) * 2, zz = z + (rnd() - 0.5) * 2; let n = 0, tot = 0;
@@ -203,11 +219,11 @@ async function hazlo(id) {
   // del juego (los mismos que el campo de parcelas de lugar.js): las sombras y los coches se rellenan con lo de alrededor
   // y cada mancha lleva su linde. El sitio es el de verdad; el dibujo, el del juego.
   const anillos = [], cuenta = new Float64Array(CLASES.length * 4);
-  for (let nv = 0; nv < NIVELES.length; nv++) { const [R, px] = NIVELES[nv], buf = new Float32Array(px * px * 3), I = nv === 2 ? L : O, M = nv === 2 ? ML : MO, bajo = new Uint8Array(px * px), t3 = [0, 0, 0];
-    for (let j = 0; j < px; j++) for (let i = 0; i < px; i++) { const x = CX - R + (i + 0.5) / px * 2 * R, z = CZ + R - (j + 0.5) / px * 2 * R, [e, n] = aUTM(x, z), k = j * px + i; muestra(I, M, e, n, t3, 0); buf[k * 3] = t3[0]; buf[k * 3 + 1] = t3[1]; buf[k * 3 + 2] = t3[2];
+  for (let nv = 0; nv < NIVELES.length; nv++) { const [R, px] = NIVELES[nv], buf = new Float32Array(px * px * 3), I = nv === 2 ? L : O, M = nv === 2 ? ML : MO, bajo = new Uint8Array(px * px), urb = new Uint8Array(px * px), t3 = [0, 0, 0];
+    for (let j = 0; j < px; j++) for (let i = 0; i < px; i++) { const x = CX - R + (i + 0.5) / px * 2 * R, z = CZ + R - (j + 0.5) / px * 2 * R, [e, n] = aUTM(x, z), k = j * px + i; muestra(I, M, e, n, t3, 0); buf[k * 3] = t3[0]; buf[k * 3 + 1] = t3[1]; buf[k * 3 + 2] = t3[2]; urb[k] = delPueblo(e, n) ? 1 : 0;
       // (debajo de las casas y a su alrededor —su acera—, calle: las que se levantan la tapan y las quitadas dejan su solar)
       if (nv < 2) for (const c of casas) { if (Math.abs(x - c.x) > c.hl + c.hw + 2 || Math.abs(z - c.z) > c.hl + c.hw + 2) continue; const du = Math.abs((x - c.x) * c.ux + (z - c.z) * c.uz) - c.hl, dv = Math.abs(-(x - c.x) * c.uz + (z - c.z) * c.ux) - c.hw; if (Math.max(du, dv) < 1.2) { bajo[k] = 1; break; } } }
-    const cls = clasifica(buf, px, bajo, 2 * R / px);
+    const cls = clasifica(buf, px, bajo, 2 * R / px, urb);
     // (de cerca, el arbolado sin un árbol de verdad encima —un seto, un arbusto que no se levanta— es hierba: si no, era una
     // mancha oscura en el suelo; de más lejos se queda, que desde el dron se lea el bosque)
     if (nv === 0) for (let j = 0; j < px; j++) for (let i = 0; i < px; i++) { const k = j * px + i; if (cls[k] !== 2) continue; const x = CX - R + (i + 0.5) / px * 2 * R, z = CZ + R - (j + 0.5) / px * 2 * R;

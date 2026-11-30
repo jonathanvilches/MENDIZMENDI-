@@ -24,6 +24,12 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Pelota · juego** (30 nov, tarde, con el enlace de Google Maps del autor): Igal con su entorno real
+  (`tools/entorno-real.json`, `src/data/entorno/igal.json`, sus tres suelos). `tools/entorno-real.mjs`: el suelo distingue
+  ahora el pueblo del campo con el mapa base del IGN (y uno de lejos, ±700 m): lo gris y apagado solo es calle en el casco
+  urbano, las calles y las carreteras; fuera, campo si es liso y monte seco (clase nueva, `yermo`, con sus matas) si es
+  rugoso; y el verde oscuro azulado de los pinos cuenta como arbolado. Rehechos también izco, areso, leitza y mirafuentes.
+
 - **De Auditoría a Pelota · interfaz y Pelota · juego** (30 nov, tarde, por encargo directo del autor: «para los torneos y
   para los partidos, que tuviera pared izquierda. Prioriza los que tengan pared izquierda. Si no da… mete también algunos sin
   pared izquierda»). (1) `src/game/circuito.js`: `frontonesDe` da al aire los de pared izquierda delante y los de plaza libre
