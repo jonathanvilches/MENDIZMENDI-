@@ -61,7 +61,6 @@ const CSS = `
    ocupado el hilo principal; lo demás —el brillo por dentro de las letras, el espaciado— se quedaba parado y el título salía
    tres segundos tarde) */
 .hp-cab h1{position:relative;transform-origin:0 60%;animation:hp-titulo .62s cubic-bezier(.2,1.5,.4,1) .8s both}
-.hp-cab h1::after{content:"";position:absolute;top:-10%;bottom:-10%;left:0;width:30%;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.75) 50%,rgba(255,255,255,0));mix-blend-mode:overlay;opacity:0;transform:translateX(-120%) skewX(-16deg);animation:hp-brillo 1s ease-in-out 1.45s both}
 .hp-cab small{position:relative;padding-left:46px;animation:hp-entra-izq .5s cubic-bezier(.2,.8,.2,1) 1.05s both}
 .hp-cab small::before{content:"";position:absolute;left:0;top:50%;width:34px;height:3px;margin-top:-1.5px;border-radius:2px;background:#ffd166;transform-origin:0 50%;animation:hp-raya .5s cubic-bezier(.2,.8,.2,1) 1.15s both}
 .hp-cab p{animation:hp-sube .55s cubic-bezier(.2,.8,.2,1) 1.25s both}
@@ -77,7 +76,6 @@ const CSS = `
 @keyframes hp-onda{0%{opacity:0;transform:scale(.3)}20%{opacity:1}100%{opacity:0;transform:scale(4.2)}}
 @keyframes hp-tiembla{0%,100%{translate:0 0}20%{translate:-7px 3px}40%{translate:6px -4px}60%{translate:-4px 2px}80%{translate:3px -1px}}
 @keyframes hp-titulo{0%{opacity:0;transform:scale(2.5)}60%{opacity:1}100%{opacity:1;transform:none}}
-@keyframes hp-brillo{0%{opacity:0;transform:translateX(-120%) skewX(-16deg)}15%{opacity:1}80%{opacity:1}100%{opacity:0;transform:translateX(360%) skewX(-16deg)}}
 @keyframes hp-entra-izq{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
 @keyframes hp-raya{from{transform:scaleX(0)}to{transform:none}}
 @keyframes hp-sube{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -88,7 +86,7 @@ const CSS = `
 @media (orientation:portrait){.hp-cab{top:auto;bottom:max(40px,env(safe-area-inset-bottom,0px) + 28px);transform:none;max-width:calc(100vw - 48px)}}
 /* (mientras la pantalla de arranque está delante, la entrada espera: si no, se veía ya acabada) */
 #hp-inicio.espera *,#hp-inicio.espera *::before,#hp-inicio.espera *::after{animation-play-state:paused!important}
-@media (prefers-reduced-motion:reduce){#hp-inicio *,#hp-inicio *::before,#hp-inicio *::after,#hp-inicio.sale{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}.hp-bola,.hp-golpe,.hp-haz,.hp-velo::before,.hp-cab h1::after{display:none}}`;
+@media (prefers-reduced-motion:reduce){#hp-inicio *,#hp-inicio *::before,#hp-inicio *::after,#hp-inicio.sale{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}.hp-bola,.hp-golpe,.hp-haz,.hp-velo::before{display:none}}`;
 
 /** La portada de Herri Pilota, encima de todo. listo: una promesa que se cumple cuando el menú de pelota ya está
  *  montado detrás (src/main.js lo carga mientras se ve la portada; si falla, se rechaza y «Jugar» pasa a «Reintentar», que
