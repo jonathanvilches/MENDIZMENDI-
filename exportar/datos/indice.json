@@ -721,9 +721,10 @@
  {
   "fuente": "src/data/pelotaris.js",
   "json": "pelotaris.json",
-  "kb": 1,
+  "kb": 2,
   "exporta": [
-   "FICHAS"
+   "FICHAS",
+   "PLANTEL"
   ],
   "funciones": 1
  },
@@ -2365,7 +2366,7 @@
  {
   "fuente": "src/game/torneo.js",
   "json": "juego/game/torneo.json",
-  "kb": 10,
+  "kb": 11,
   "exporta": [
    "EXTRA",
    "KINDS",
@@ -2374,7 +2375,7 @@
    "TRINQ_FINAL",
    "TRINQ_JUEGO"
   ],
-  "funciones": 35
+  "funciones": 37
  },
  {
   "fuente": "src/game/content.js",
@@ -2411,7 +2412,7 @@
    "PTS",
    "TXAPELA"
   ],
-  "funciones": 3
+  "funciones": 4
  },
  {
   "fuente": "src/actors/trajes.js",
