@@ -150,7 +150,25 @@
  {
   "fuente": "src/data/entorno/areso.json",
   "json": "entorno/areso.json",
-  "kb": 13,
+  "kb": 12,
+  "exporta": [
+   "arboles",
+   "borde",
+   "casas",
+   "default",
+   "fuente",
+   "id",
+   "niveles",
+   "rumbo",
+   "suelo",
+   "utm"
+  ],
+  "funciones": 0
+ },
+ {
+  "fuente": "src/data/entorno/igal.json",
+  "json": "entorno/igal.json",
+  "kb": 7,
   "exporta": [
    "arboles",
    "borde",
@@ -186,7 +204,7 @@
  {
   "fuente": "src/data/entorno/leitza.json",
   "json": "entorno/leitza.json",
-  "kb": 15,
+  "kb": 18,
   "exporta": [
    "arboles",
    "borde",
@@ -578,7 +596,7 @@
  {
   "fuente": "src/data/frontonEntorno.js",
   "json": "frontonEntorno.json",
-  "kb": 26,
+  "kb": 31,
   "exporta": [
    "ENTORNO"
   ],
