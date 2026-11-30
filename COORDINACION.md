@@ -598,6 +598,7 @@ Arena por dentro y la intro de dron.)
 
 ## Última publicación
 
+- 30 nov (14), la hizo la ventana de Auditoría: hasta `5761584e`. Pelota en casa: golpes, dirección, cortada, dejada y fuerza mucho más fieles (banco `tools/camara-gestos.mjs`: 395/396 golpes bien, 5 falsos en 72 movimientos). Probado: el banco y el humo de la web.
 - 30 nov (13), la hizo la ventana de Auditoría: hasta `7fd8fc85`. El sorteo, la ficha del pelotari y «Elige tu pelotari» con la identidad nueva. Probado en 844×390 y 1280×720 y el humo de la web.
 - 30 nov (12), la hizo la ventana de Auditoría: hasta `32e11271`. La elección de material, la ventana de antes del partido y la pausa, con la identidad del resumen y a la medida de cada pantalla. Probado: las tres en 844×390, 1280×720, 1440×900 y 1920×1080, y el humo de la web compilada.
 - 30 nov (11), la hizo la ventana de Auditoría: hasta `0a782e66`. La portada de Herri Pilota con su entrada nueva y sin el enlace a Herrizherri; El Circuito sin pie, con «Jugar» dentro del bloque del torneo. Probado: la portada grabada en la app compilada (pilota.html), El Circuito en móvil y ordenador y el humo de la web.
