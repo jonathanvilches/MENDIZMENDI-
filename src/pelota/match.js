@@ -291,10 +291,14 @@ export class PelotaMatch {
       // cuando pone elige tu material que no está bien jerarquizado»; antes «Tus pelotas» encabezaba los tres botones, y
       // las tuyas y las del rival iban sueltas, en letra pequeña, cada una en una columna)
       const chip = (b, peq) => `<span class="pel-mchip${peq ? ' peq' : ''}">${icono(b)}<span><b>Nº ${b.n}</b><small>${t.kinds[clase(b)]} · ${pesoTxt(b)}</small></span></span>`;
-      const p = this.hud.panel(`<button class="pel-cerrar" data-mat-x aria-label="${esc(this.txt.exit || TEXT.es.exit)}">${CERRAR}</button><div class="mt-izq"><div class="mt-cab"><p class="mt-k">${tuPrimero ? t.first : t.second(rn)}</p><h2>${t.title}</h2><p class="mt-lead">${t.sub(n)}</p></div>
-        <div class="mt-cesta"><div class="mt-lado"><span class="mt-l">${t.tuyas}</span><div class="pel-mchips" data-mat-tuyas></div></div>
-          <div class="mt-lado mt-rv"><span class="mt-l">${t.rival}</span><div class="pel-mchips" data-mat-rv></div></div></div></div>
-        <div class="mt-elige"><span class="mt-l">${t.como || TEXT.es.mat.como}</span><div class="pel-mseg" role="radiogroup">${['mixto', 'pegador', 'manos'].map(k => `<button type="button" role="radio" data-mat-k="${k}" aria-checked="${k === 'mixto'}">${esc((t.cortos || TEXT.es.mat.cortos)[k])}</button>`).join('')}</div>
+      // (30 nov 2026, el autor, con su captura: «este tipo de pantallas todavía conservan estilos que hay que adaptar a la nueva
+      // identidad visual, siempre aprovechando la pantalla de cada dispositivo». Como el resumen del partido: la cabecera
+      // suelta y tres bloques, cada uno con su color —tus pelotas, rosa; las del rival, azul; cómo las quieres y el botón,
+      // lila—; ui/sinCajas.css, apartado 30)
+      const p = this.hud.panel(`<button class="pel-cerrar" data-mat-x aria-label="${esc(this.txt.exit || TEXT.es.exit)}">${CERRAR}</button><div class="mt-cab"><p class="mt-k">${tuPrimero ? t.first : t.second(rn)}</p><h2>${t.title}</h2><p class="mt-lead">${t.sub(n)}</p></div>
+        <div class="mt-b mt-tuyas"><span class="mt-l">${t.tuyas}</span><div class="pel-mchips" data-mat-tuyas></div></div>
+        <div class="mt-b mt-rv"><span class="mt-l">${t.rival}</span><div class="pel-mchips" data-mat-rv></div></div>
+        <div class="mt-b mt-elige"><span class="mt-l">${t.como || TEXT.es.mat.como}</span><div class="pel-mseg" role="radiogroup">${['mixto', 'pegador', 'manos'].map(k => `<button type="button" role="radio" data-mat-k="${k}" aria-checked="${k === 'mixto'}">${esc((t.cortos || TEXT.es.mat.cortos)[k])}</button>`).join('')}</div>
           <p class="mt-que" data-mat-what></p><div class="pel-row pel-mgo"><button class="pel-go" data-mat-go>${t.go}</button></div></div>`);
       p.querySelector('.pel-card')?.classList.add('pel-matcard');
       // (detrás de la tarjeta, la escena de verdad: los dos pelotaris delante del frontis con la caja de las pelotas entre

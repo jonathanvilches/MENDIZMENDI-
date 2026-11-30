@@ -924,3 +924,100 @@ html:root body:not(#sc#sc) .tq-m.me { border-color: rgba(255, 79, 200, .6); back
 html:root body:not(#sc#sc) .tq-rd h4 { font-weight: 700; letter-spacing: .16em; color: #a99bd6; }
 html:root body:not(#sc#sc) .tq-rd h4 small { letter-spacing: .1em; color: #cfc5ee; }
 html:root body:not(#sc#sc) .tq-rd.now h4 { color: #ff4fc8; }
+
+/* ---------- 30) LA IDENTIDAD DEL RESUMEN, EN LAS VENTANAS DEL PARTIDO (30 nov 2026; el autor, con su captura de la elección
+   de material: «este tipo de pantallas todavía conservan estilos que hay que adaptar a la nueva identidad visual, siempre
+   aprovechando la pantalla de cada dispositivo… optimizado y responsive para todos los dispositivos»). La elección de
+   material, la ventana de antes del partido y la pausa dejan la caja morada única y los títulos en cursiva: titulares
+   derechos en la letra de rotular, rótulos pequeños y espaciados del color de su bloque, y bloques sueltos de borde fino con
+   la luz que lo recorre (como el resumen). Los tamaños crecen con la pantalla (en el ordenador salía todo diminuto) y en el
+   móvil tumbado se aprietan sin desplazar ---------- */
+html:root body:not(#sc#sc) :is(.pel-matcard, .pel-pres, .pel-root .pz-panel) { --i-k: clamp(11px, calc(1.75vh / var(--z, 1)), 15px); --i-t: clamp(22px, calc(5.6vh / var(--z, 1)), 44px); --i-x: clamp(13px, calc(2.5vh / var(--z, 1)), 19px); --i-b: clamp(40px, calc(8.6vh / var(--z, 1)), 62px); --i-g: clamp(8px, calc(1.8vh / var(--z, 1)), 16px); --i-p: clamp(10px, calc(2.2vh / var(--z, 1)), 20px) clamp(12px, calc(1.5vw / var(--z, 1)), 22px); }
+/* (los titulares: derechos, sin la raya de debajo) */
+html:root body:not(#sc#sc) :is(.pel-matcard .mt-cab h2, .pel-pres h2, .pel-root .pz-tit) { margin: 0 !important; padding: 0 !important; font: 400 var(--i-t)/1 var(--f-display, 'MZ Display'), sans-serif !important; font-style: normal !important; transform: none !important; text-transform: uppercase; letter-spacing: .01em !important; color: #fff !important; text-shadow: none !important; }
+html:root body:not(#sc#sc) :is(.pel-matcard .mt-cab h2, .pel-pres h2, .pel-root .pz-tit)::before, html:root body:not(#sc#sc) :is(.pel-matcard .mt-cab h2, .pel-pres h2, .pel-root .pz-tit)::after { display: none !important; }
+/* (los rótulos: pequeños, espaciados y del color de su bloque) */
+html:root body:not(#sc#sc) :is(.pel-matcard :is(.mt-k, .mt-l), .pel-pres .pel-lbl) { margin: 0 !important; font: 700 var(--i-k)/1.1 var(--f-cond, 'MZ Cond'), sans-serif !important; letter-spacing: .16em !important; text-transform: uppercase; color: var(--ik, #ff9ad8) !important; }
+/* (el bloque: fondo morado con el tinte de su color arriba y la raya fina de su color con la luz que la recorre) */
+html:root body:not(#sc#sc) :is(.pel-matcard .mt-b, .pel-card.pel-pres, .pel-root .pz-fila) { --pc: var(--ib, #b18cff); position: relative; isolation: isolate; box-sizing: border-box; border: 0 !important; border-radius: 12px !important;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pc) 15%, transparent) 0%, transparent 70%), rgba(20, 9, 44, .95) !important; box-shadow: 0 14px 34px rgba(0, 0, 0, .35) !important; animation: rsm-entra .36s cubic-bezier(.2, 1.15, .3, 1) both; }
+html:root body:not(#sc#sc) :is(.pel-matcard .mt-b, .pel-card.pel-pres, .pel-root .pz-fila)::before { content: '' !important; display: block !important; position: absolute; inset: 0; z-index: -1; border-radius: inherit; padding: 1px; transform: none !important; pointer-events: none;
+  background: conic-gradient(from var(--pc-a), color-mix(in srgb, var(--pc) 45%, transparent) 0 62%, var(--pc) 72%, #fff 79%, color-mix(in srgb, var(--pc) 45%, transparent) 90%) !important;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: pc-gira 3.4s linear infinite; }
+@media (prefers-reduced-motion: reduce) { html:root body:not(#sc#sc) :is(.pel-matcard .mt-b, .pel-card.pel-pres, .pel-root .pz-fila)::before { animation: none; } }
+/* (los botones de elegir: como los del resumen, borde fino; el elegido, con el tinte rosa) */
+html:root body:not(#sc#sc) :is(.pel-matcard .pel-mseg button, .pel-pres .pel-lv5 button) { min-height: var(--i-b) !important; padding: 0 clamp(10px, calc(1.2vw / var(--z, 1)), 18px) !important; border: 1px solid rgba(255, 255, 255, .16) !important; border-radius: 10px !important; background: rgba(28, 14, 58, .92) !important; box-shadow: none !important;
+  font: 700 clamp(13px, calc(2.6vh / var(--z, 1)), 18px)/1 var(--f-cond, 'MZ Cond'), sans-serif !important; letter-spacing: .08em !important; text-transform: uppercase; color: #fff !important; font-style: normal !important; transform: none !important; }
+html:root body:not(#sc#sc) :is(.pel-matcard .pel-mseg button[aria-checked="true"], .pel-pres .pel-lv5 button:is(.on, [aria-pressed="true"], [aria-checked="true"])) { border-color: rgba(255, 79, 200, .85) !important; background: linear-gradient(rgba(255, 79, 200, .22), rgba(255, 79, 200, .22)), rgba(28, 14, 58, .92) !important; }
+html:root body:not(#sc#sc) :is(.pel-matcard, .pel-pres, .pel-root .pz-panel) .pel-go { min-height: var(--i-b) !important; font-size: clamp(16px, calc(3.2vh / var(--z, 1)), 24px) !important; font-style: normal !important; }
+
+/* (la elección de material: la cabecera suelta y tres bloques; a lo ancho, tus pelotas y las del rival a la izquierda y cómo
+   las quieres con el botón a la derecha; en vertical, uno debajo de otro) */
+html:root body:not(#sc#sc) .pel-card.pel-matcard { width: min(1180px, 100%) !important; max-width: none !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; overflow: visible !important;
+  display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; grid-template-areas: "cab cab" "tuyas elige" "rv elige"; gap: var(--i-g) clamp(8px, calc(1.4vw / var(--z, 1)), 18px) !important; align-items: stretch !important; align-content: center !important; }
+html:root body:not(#sc#sc) .pel-matcard::before, html:root body:not(#sc#sc) .pel-matcard::after { display: none !important; }
+html:root body:not(#sc#sc) .pel-matcard .mt-cab { grid-area: cab; display: flex; flex-direction: column; gap: clamp(4px, calc(1vh / var(--z, 1)), 10px); padding-right: 64px; animation: rsm-baja .3s cubic-bezier(.2, 1, .3, 1) both; }
+html:root body:not(#sc#sc) .pel-matcard .mt-cab > * { margin: 0 !important; }
+html:root body:not(#sc#sc) .pel-matcard .mt-lead { max-width: 70ch; font: 500 var(--i-x)/1.4 var(--f-body, 'MZ Texto'), sans-serif !important; color: #cfc5ee !important; }
+html:root body:not(#sc#sc) .pel-matcard .mt-b { display: flex; flex-direction: column; gap: var(--i-g); min-width: 0; padding: var(--i-p) !important; }
+html:root body:not(#sc#sc) .pel-matcard .mt-tuyas { grid-area: tuyas; --ib: #ff4fc8; --ik: #ff9ad8; }
+html:root body:not(#sc#sc) .pel-matcard .mt-rv { grid-area: rv; --ib: #5c8dff; --ik: #8fb2ff; animation-delay: .06s; }
+html:root body:not(#sc#sc) .pel-matcard .mt-elige { grid-area: elige; --ib: #b18cff; --ik: #c9b2ff; justify-content: center; animation-delay: .1s; }
+html:root body:not(#sc#sc) .pel-matcard .pel-mchips { display: flex; flex-wrap: wrap; gap: var(--i-g) clamp(16px, calc(2.4vw / var(--z, 1)), 34px) !important; margin: 0 !important; padding: 0 !important; border: 0 !important; }
+html:root body:not(#sc#sc) .pel-matcard .pel-mchip { display: flex; align-items: center; gap: clamp(8px, calc(1vw / var(--z, 1)), 14px) !important; opacity: 1 !important; }
+html:root body:not(#sc#sc) .pel-matcard .pel-mchip svg { width: clamp(34px, calc(8vh / var(--z, 1)), 60px) !important; height: clamp(34px, calc(8vh / var(--z, 1)), 60px) !important; }
+html:root body:not(#sc#sc) .pel-matcard .pel-mchip b { font: 400 clamp(20px, calc(5vh / var(--z, 1)), 36px)/1 var(--f-display, 'MZ Display'), sans-serif !important; color: #fff; }
+html:root body:not(#sc#sc) .pel-matcard .pel-mchip small { font: 600 clamp(12px, calc(2.3vh / var(--z, 1)), 16px)/1.2 var(--f-body, 'MZ Texto'), sans-serif !important; color: #cfc5ee; }
+html:root body:not(#sc#sc) .pel-matcard .pel-mchip.peq svg { width: clamp(28px, calc(6.4vh / var(--z, 1)), 48px) !important; height: clamp(28px, calc(6.4vh / var(--z, 1)), 48px) !important; }
+html:root body:not(#sc#sc) .pel-matcard .pel-mchip.peq b { font-size: clamp(17px, calc(4vh / var(--z, 1)), 28px) !important; }
+html:root body:not(#sc#sc) .pel-matcard .mt-luego { font: 500 var(--i-x)/1.3 var(--f-body, 'MZ Texto'), sans-serif !important; color: #a99bd6 !important; }
+html:root body:not(#sc#sc) .pel-matcard .pel-mseg { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(6px, calc(0.8vw / var(--z, 1)), 12px) !important; }
+html:root body:not(#sc#sc) .pel-matcard .mt-que { margin: 0 !important; font: 500 var(--i-x)/1.4 var(--f-body, 'MZ Texto'), sans-serif !important; color: #e6dcff !important; min-height: 2.8em; }
+html:root body:not(#sc#sc) .pel-matcard .pel-mgo { position: static !important; margin: 0 !important; padding: 0 !important; background: none !important; }
+html:root body:not(#sc#sc) .pel-matcard .pel-mgo .pel-go { width: 100%; }
+html:root body:not(#sc#sc) .pel-panel:has(.pel-matcard) .pel-cerrar { top: 0; right: 0; }
+@media (orientation: landscape) and (max-height: 460px) {
+  html:root body:not(#sc#sc) .pel-matcard .mt-lead { display: none; }
+  html:root body:not(#sc#sc) .pel-matcard .mt-que { min-height: 0; }
+}
+@media (orientation: portrait) {
+  html:root body:not(#sc#sc) .pel-card.pel-matcard { grid-template-columns: minmax(0, 1fr) !important; grid-template-areas: "cab" "tuyas" "rv" "elige"; }
+}
+
+/* (la ventana de antes del partido: un bloque rosa; dentro, las cartas a la izquierda y lo demás a la derecha) */
+html:root body:not(#sc#sc) .pel-card.pel-pres { --ib: #ff4fc8; --ik: #ff9ad8; width: min(1180px, 100%) !important; padding: clamp(12px, calc(2.6vh / var(--z, 1)), 28px) clamp(14px, calc(2vw / var(--z, 1)), 32px) !important; }
+html:root body:not(#sc#sc) .pel-card.pel-pres .pel-sub { font: 500 var(--i-x)/1.35 var(--f-body, 'MZ Texto'), sans-serif !important; color: #cfc5ee !important; }
+html:root body:not(#sc#sc) .pel-card.pel-pres .pel-sub b, html:root body:not(#sc#sc) .pel-card.pel-pres .pel-sub strong { color: #fff; }
+html:root body:not(#sc#sc) .pel-card.pel-pres .pel-row .pel-go, html:root body:not(#sc#sc) .pel-card.pel-pres .pel-row button { min-height: var(--i-b) !important; font-size: clamp(14px, calc(3vh / var(--z, 1)), 22px) !important; font-style: normal !important; }
+
+/* (la pausa: la cabecera suelta y cada opción en su bloque; seguir, rosa; salir, rojo; las demás, lila) */
+html:root body:not(#sc#sc) .pel-root .pm-hoja.pz-fondo { background: rgba(10, 4, 24, .8) !important; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+html:root body:not(#sc#sc) .pel-root .pz-panel { width: min(1100px, calc(100% - 32px)) !important; max-width: none !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+html:root body:not(#sc#sc) .pel-root .pz-panel::before, html:root body:not(#sc#sc) .pel-root .pz-panel::after { display: none !important; }
+html:root body:not(#sc#sc) .pel-root .pz-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 var(--i-g) !important; padding: 0 !important; border: 0 !important; animation: rsm-baja .3s cubic-bezier(.2, 1, .3, 1) both; }
+html:root body:not(#sc#sc) .pel-root .pz-cab::after { display: none !important; }
+html:root body:not(#sc#sc) .pel-root .pz-lista { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--i-g) clamp(8px, calc(1.4vw / var(--z, 1)), 18px) !important; }
+html:root body:not(#sc#sc) .pel-root .pz-fila { display: flex !important; align-items: center; gap: clamp(10px, calc(1.2vw / var(--z, 1)), 18px); min-height: clamp(64px, calc(15vh / var(--z, 1)), 120px); padding: var(--i-p) !important; text-align: left; cursor: pointer; }
+html:root body:not(#sc#sc) .pel-root .pz-fila[hidden] { display: none !important; }
+html:root body:not(#sc#sc) .pel-root .pz-fila:nth-child(2) { animation-delay: .04s; } html:root body:not(#sc#sc) .pel-root .pz-fila:nth-child(3) { animation-delay: .08s; } html:root body:not(#sc#sc) .pel-root .pz-fila:nth-child(n+4) { animation-delay: .12s; }
+html:root body:not(#sc#sc) .pel-root .pz-fila.pm-seguir { --ib: #ff4fc8; }
+html:root body:not(#sc#sc) .pel-root .pz-fila.pm-salir { --ib: #ff5a6a; }
+html:root body:not(#sc#sc) .pel-root .pz-fila:hover { background: linear-gradient(180deg, color-mix(in srgb, var(--pc) 26%, transparent) 0%, transparent 80%), rgba(20, 9, 44, .95) !important; }
+html:root body:not(#sc#sc) .pel-root .pz-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: clamp(3px, .8vh, 8px); }
+html:root body:not(#sc#sc) .pel-root .pz-tx b { font: 400 clamp(17px, calc(3.8vh / var(--z, 1)), 28px)/1 var(--f-display, 'MZ Display'), sans-serif !important; text-transform: uppercase; letter-spacing: .01em !important; color: #fff !important; font-style: normal !important; }
+html:root body:not(#sc#sc) .pel-root .pz-tx small { font: 500 clamp(12px, calc(2.3vh / var(--z, 1)), 17px)/1.3 var(--f-body, 'MZ Texto'), sans-serif !important; color: #cfc5ee !important; }
+html:root body:not(#sc#sc) .pel-root .pz-ico { width: clamp(38px, calc(8vh / var(--z, 1)), 56px) !important; height: clamp(38px, calc(8vh / var(--z, 1)), 56px) !important; flex: none; background: color-mix(in srgb, var(--pc) 85%, #2a0f4a) !important; box-shadow: none !important; }
+html:root body:not(#sc#sc) .pel-root .pz-x { width: clamp(40px, calc(8.6vh / var(--z, 1)), 56px) !important; height: clamp(40px, calc(8.6vh / var(--z, 1)), 56px) !important; border: 1px solid rgba(255, 255, 255, .16) !important; background: rgba(28, 14, 58, .92) !important; box-shadow: none !important; }
+@media (orientation: portrait) { html:root body:not(#sc#sc) .pel-root .pz-lista { grid-template-columns: minmax(0, 1fr); } }
+/* (en pantallas con sitio, las cartas crecen con la pantalla y lo pequeño de la derecha —el frontón, los tantos, «Más
+   opciones», «Partes del frontón»— también: en el ordenador quedaba todo diminuto en un bloque enorme) */
+html:root body:not(#sc#sc) .pel-card.pel-pres :is(.pel-court, .pel-court-what, .pel-more b, .pel-sum, .pel-pairs) { font-size: clamp(12px, calc(2.3vh / var(--z, 1)), 18px) !important; }
+html:root body:not(#sc#sc) .pel-card.pel-pres .pel-chip { min-height: clamp(30px, calc(6vh / var(--z, 1)), 46px) !important; padding: 0 clamp(10px, calc(1.1vw / var(--z, 1)), 16px) !important; font-size: clamp(11px, calc(2vh / var(--z, 1)), 15px) !important; letter-spacing: .1em; }
+html:root body:not(#sc#sc) .pel-card.pel-pres .pel-more { min-height: clamp(36px, calc(6.4vh / var(--z, 1)), 50px) !important; }
+@media (min-height: 600px) and (min-width: 1000px) { html:root:not(.tele) body:not(#sc#sc) .pel-card.pel-pres > .pel-rv { zoom: 1.12; } }
+@media (min-height: 760px) and (min-width: 1300px) { html:root:not(.tele) body:not(#sc#sc) .pel-card.pel-pres > .pel-rv { zoom: 1.22; } html:root:not(.tele) body:not(#sc#sc) .pel-card.pel-pres { width: min(1320px, calc(94vw / var(--z, 1))) !important; } }
+@media (min-height: 940px) and (min-width: 1700px) { html:root:not(.tele) body:not(#sc#sc) .pel-card.pel-pres > .pel-rv { zoom: 1; } html:root:not(.tele) body:not(#sc#sc) .pel-card.pel-pres { width: min(1560px, calc(92vw / var(--z, 1))) !important; } }   /* (aquí las cartas ya crecen solas con la pantalla) */
+/* (la columna de la derecha nunca más estrecha de lo que piden sus botones: los cinco niveles y los dos de abajo) */
+@media (min-width: 1000px) { html:root:not(.tele) body:not(#sc#sc) .pel-card.pel-pres:not(.mas) > .pel-lado { min-width: min(460px, 42%); } }
+/* (con la pantalla grande —util/tele.js amplía toda la interfaz desde 1440 × 810, y las ventanas un 20 % más—, los vh y vw
+   de este apartado van divididos por --z, como pide tele.js, y no se amplía nada por tamaño: ya lo hace el zoom) */

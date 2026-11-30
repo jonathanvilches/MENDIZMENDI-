@@ -24,6 +24,15 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Pelota · interfaz y Pelota · juego** (30 nov, noche, por encargo directo del autor, con su captura de la
+  elección de material: «este tipo de pantallas todavía conservan estilos que hay que adaptar a la nueva identidad visual,
+  siempre aprovechando la pantalla de cada dispositivo… optimizado y responsive»). (1) `src/pelota/match.js`, `eleccion`:
+  la cabecera suelta y tres bloques (`.mt-b`: `.mt-tuyas`, `.mt-rv`, `.mt-elige`). (2) `src/ui/sinCajas.css`, apartado 30:
+  la elección de material, la ventana de antes del partido (`.pel-pres`) y la pausa del partido (`.pel-root .pz-panel`) con
+  la identidad del resumen (titulares derechos, rótulos pequeños de color, bloques de borde fino con la luz que lo
+  recorre), tamaños que crecen con la pantalla (divididos por `--z`, como pide `util/tele.js`) y, sin la pantalla grande,
+  las cartas de antes del partido algo mayores en el ordenador.
+
 - **De Auditoría a Principal y Pelota · interfaz** (30 nov, noche, por encargo directo del autor, con su captura de El
   Circuito: «queda todo demasiado apelotonado… en la parte inferior hay demasiado espacio que solo le da cabida al botón de
   jugar»; y de la portada de Herri Pilota: «el botón de comenzar está muy junto al texto. La animación de entrada… muy
