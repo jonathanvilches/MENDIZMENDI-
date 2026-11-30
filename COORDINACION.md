@@ -24,6 +24,11 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Pelota · menús** (30 nov, noche; el autor: «la pantalla de liguilla… donde está el ranking, no me terminaba
+  de gustar, no me terminaba de encajar»): la clasificación de la liguilla (`torneo.js`, `ligaHtml` y sus estilos `.tq-gr`),
+  con la identidad del resumen del partido: un bloque por grupo (el tuyo, rosa), la cara de cada pelotari, el nombre en
+  letra de leer, los que pasan con el puesto en verde y tu fila en rosa. Las tablas `.tq-tab` ya no existen.
+
 - **De Auditoría a Pelota · juego** (30 nov, tarde): Roncal, Nazar y Galbarra (`lana`) con su entorno real, con el sitio
   de Google Maps y la cancha dibujada en el mapa del IGN (`tools/entorno-real.json`). `tools/entorno-pendientes.json`: dónde
   están los demás según Google; en Luquin, Sartaguda, Arraioz e Irurita Google da otro frontón que el de la réplica, y en

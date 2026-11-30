@@ -22,7 +22,7 @@ import { pelotariCard, CARTA_ALTO, escudoDe } from '../ui/sportCard.js';
 import { BOTILLEROS, botilleroDe, retratoBotillero, figuraBotillero } from '../pelota/botilleroRetrato.js';
 // los pelotaris del autor (src/ui/pelotariFig.js): sus nombres y sus figuras, también en las portadas del menú de pelota
 // (las ilustraciones de antes de esas portadas siguen en src/assets/pelota, sin cargarse)
-import { pelotariFig, RIVALES } from '../ui/pelotariFig.js';
+import { pelotariFig, pelotariSrc, RIVALES } from '../ui/pelotariFig.js';
 import { figuraViva } from '../ui/videos.js';
 import { camaraDisponible } from '../ui/camaraAR.js';
 import { profile, saveProfile } from './profile.js';
@@ -479,15 +479,36 @@ const CSS = `
 .tq-tabs{display:grid;gap:8px 12px;align-content:start}.tq-liga.g4 .tq-tabs{grid-template-columns:1fr 1fr}
 /* (las tablas, a todo el alto que queda junto al partido: las filas respiran y abajo no queda un hueco. Con cuatro grupos,
    sin el puesto ni la columna J: el orden ya es el puesto y todos llevan los mismos partidos) */
-.tq-liga .tq-tabs{flex:1;grid-auto-rows:minmax(0,1fr)}.tq-liga .tq-tab{height:100%}.tq-liga.g4 .j{display:none}
+.tq-liga .tq-tabs{flex:1;grid-auto-rows:minmax(0,1fr)}
+/* LA CLASIFICACIÓN DE LA LIGUILLA (30 nov 2026; el autor: «esa pantalla no me terminaba de gustar, no me terminaba de
+   encajar»). Antes, tablas de rejilla en letra estrecha y mayúsculas, con las filas vacías y estiradas en el ordenador. Ahora,
+   con la identidad del resumen del partido (como El Circuito): cada grupo, un bloque de borde fino (el tuyo, rosa) con su
+   rótulo pequeño y espaciado; dentro, filas sueltas con la cara de cada pelotari, el nombre en letra de leer y las cifras en
+   la de rotular. Los que pasan llevan el puesto en verde y una raya fina debajo del último; tu fila, en rosa */
+.tq-gr{--ck:#b18cff;--cols:1.7em 2.4em;--av:clamp(18px,5.4vh,40px);display:flex;flex-direction:column;min-width:0;min-height:0;padding:clamp(5px,1.4vh,12px) clamp(6px,.9vw,12px);border:1px solid rgba(177,140,255,.35);border-radius:12px;background:linear-gradient(180deg,rgba(177,140,255,.1) 0%,rgba(177,140,255,0) 60%),rgba(20,9,44,.92);box-sizing:border-box}
+.tq-gr.mio{--ck:#ff4fc8;border-color:rgba(255,79,200,.6);background:linear-gradient(180deg,rgba(255,79,200,.13) 0%,rgba(255,79,200,0) 60%),rgba(20,9,44,.92)}
+.tq-liga.g1 .tq-gr{--cols:1.9em 1.9em 2.7em}
+.tq-liga.g4 .tq-gr li{column-gap:clamp(5px,.7vw,12px)}
+.tq-gr h3{display:grid;grid-template-columns:minmax(0,1fr) var(--cols);align-items:baseline;margin:0 0 clamp(2px,.8vh,8px);padding:0 8px;font:700 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--ck)}
+.tq-gr h3 u{text-decoration:none;text-align:right;letter-spacing:.04em;color:#8f82b3}
+.tq-gr ol{list-style:none;margin:0;padding:0;flex:1;min-height:0;display:flex;flex-direction:column}
+.tq-gr li{flex:1 1 0;min-height:0;display:grid;grid-template-columns:1.3em var(--avw,var(--av)) minmax(0,1fr) var(--cols);align-items:center;column-gap:clamp(6px,.8vw,12px);padding:0 8px;border-radius:8px}
+.tq-gr li+li{box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.tq-gr li.corte{border-bottom:1px solid rgba(126,224,176,.55);border-radius:8px 8px 0 0}.tq-gr li.corte+li{box-shadow:none}
+.tq-gr li em{font:400 clamp(13px,3.3vh,18px)/1 var(--f-display,'MZ Display'),sans-serif;font-style:normal;color:#8f82b3}.tq-gr li.q em{color:#7ee0b0}
+.tq-av{display:flex;align-items:center}.tq-av i{flex:none;display:block;width:var(--av);height:var(--av);border-radius:50%;background:#2a1a52 50% 5%/200% auto no-repeat;box-shadow:0 0 0 1.5px rgba(255,255,255,.16)}
+.tq-liga.g1 .tq-gr li{--avw:calc(var(--av) * 1.62)}.tq-av i+i{margin-left:calc(var(--av) * -.38);box-shadow:0 0 0 2px rgba(20,9,44,.95)}
+/* (el nombre, entero; el pueblo, a su lado si cabe entero y, si no, no sale: se va a una segunda línea que no se ve. Con
+   «…», el encaje de la letra (ui/encaje.js) lo achicaba y lo partía en dos líneas) */
+.tq-nm{min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:7px;height:1.25em;overflow:hidden;font:600 clamp(12px,3.3vh,17px)/1.25 var(--f-body,'MZ Texto'),sans-serif;color:#cfc5ee}.tq-gr li.q .tq-nm{color:#fff}
+.tq-nm>span{min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tq-nm small{white-space:nowrap;font-size:.8em;font-weight:500;color:#8f82b3}
+.tq-gr li b{text-align:right;font:400 clamp(13px,3.3vh,18px)/1 var(--f-display,'MZ Display'),sans-serif;font-variant-numeric:tabular-nums;color:#fff}.tq-gr li b.j{color:#a99bd6}
+.tq-gr li s{text-decoration:none;text-align:right;font:600 clamp(11px,2.9vh,15px)/1 var(--f-body,'MZ Texto'),sans-serif;font-variant-numeric:tabular-nums;color:#a99bd6}
+.tq-gr li.yo{background:rgba(255,79,200,.2);box-shadow:inset 3px 0 0 #ff4fc8}.tq-gr li.yo em,.tq-gr li.yo .tq-nm{color:#fff}.tq-gr li.yo+li{box-shadow:none}
+.tq-liga.g4 .tq-nm small{display:none}
+@media (min-width:1200px) and (min-height:560px){.tq-liga.g4 .tq-nm small{display:inline}}
 .tq-mid small{white-space:nowrap}.tq-mid small.r{white-space:normal;text-wrap:balance}.tq-mid small.r.nw{white-space:nowrap}
-.tq-tab{width:100%;border-collapse:collapse;table-layout:fixed;background:rgba(18,5,42,.92);border:1px solid rgba(255,255,255,.08);font:600 var(--fs-sm)/1.15 var(--f-cond);text-transform:uppercase}
-.tq-tab th{padding:3px 6px;font:800 var(--fs-xs)/1.3 var(--f-cond);letter-spacing:.06em;color:var(--lila);text-align:right;white-space:nowrap}
-.tq-tab td{padding:3px 6px;text-align:right;color:var(--lila2);border-top:1px solid rgba(255,255,255,.08);font-variant-numeric:tabular-nums;white-space:nowrap}
-.tq-tab th.n{width:1.8em}.tq-tab th.c{width:2.2em}.tq-tab th.d{width:2.9em}.tq-tab th:nth-child(2){text-align:left;color:var(--rosa)}.tq-tab td:first-child,.tq-tab td:nth-child(2){text-align:left}
-.tq-tab td span{display:block;overflow:hidden;text-overflow:ellipsis}
-.tq-tab tr.q td{color:#fff}.tq-tab tr.q td:first-child{color:var(--rosa);font-weight:800}.tq-tab tr.corte td{border-bottom:2px solid rgba(255,43,214,.55)}
-.tq-tab tr.you td:nth-child(2){font-weight:800;color:#fff}.tq-tab tr.you td span::before{content:'';display:inline-block;width:6px;height:6px;margin:0 8px 1px 0;border-radius:1px;background:var(--fx);transform:skewX(-20deg)}
 .tq-br svg.tq-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .tq-lines path{fill:none;stroke:rgba(201,178,255,.35);stroke-width:2}.tq-lines path.you{stroke:var(--fx);filter:drop-shadow(0 0 4px rgba(255,43,214,.8))}
 .tq-lines path{stroke-dasharray:400;stroke-dashoffset:400;animation:tq-draw .7s ease-out .35s forwards}@keyframes tq-draw{to{stroke-dashoffset:0}}
@@ -561,9 +582,9 @@ const CSS = `
 .lg-card.tq-card{gap:4px 16px;padding:8px 16px}.tq-card .lg-pn{padding:4px 10px 6px;gap:4px}.tq-txa>.ico{width:40px;height:40px}.tq-top .lg-head h2{font-size:var(--fs-xl)}
 .tq-duel{padding:0 4px}.tq-mid b{font-size:var(--fs-3xl)}.tq-left{gap:4px}.tq-card .lg-bar .lg-btn{min-height:44px}
 .tq-m>div{min-height:20px;padding:1px 8px;font-size:var(--fs-xs)}.tq-m b{font-size:var(--fs-sm)}.tq-cup{margin-top:4px}.tq-cup .ico{width:48px;height:48px}
-.tq-br.k4 .tq-rd h4 .tq-l{display:none}.tq-br.k4 .tq-rd h4 .tq-c{display:inline}.tq-liga.g4 .j{display:none}.tq-tab th.n{width:1.5em}.tq-tab th.c{width:1.6em}.tq-tab th.d{width:2.3em}.tq-tab td,.tq-tab th{padding-left:3px;padding-right:3px}.tq-liga.g4 .tq-tab td:nth-child(2),.tq-liga.g4 .tq-tab th:nth-child(2){padding-left:6px}.tq-br.k4 .tq-m>div{min-height:16px;padding:0 8px 0 6px}.tq-br.k4 .tq-m b{font-size:var(--fs-xs)}.tq-br.k4 .tq-rd h4{margin-bottom:2px}
+.tq-br.k4 .tq-rd h4 .tq-l{display:none}.tq-br.k4 .tq-rd h4 .tq-c{display:inline}.tq-br.k4 .tq-m>div{min-height:16px;padding:0 8px 0 6px}.tq-br.k4 .tq-m b{font-size:var(--fs-xs)}.tq-br.k4 .tq-rd h4{margin-bottom:2px}
 .tq-br.k4 .tq-rd:first-child .tq-ms{gap:1px}.tq-br.k4 .tq-m>div{min-height:0;line-height:1.05}.tq-br.k4 .tq-rd h4 small{display:none}
-.tq-vista button{min-height:30px;padding:2px 12px}.tq-tab td,.tq-tab th{padding:1px 6px}.tq-tab{font-size:var(--fs-xs)}.tq-tabs{gap:4px 8px}
+.tq-vista button{min-height:30px;padding:2px 12px}.tq-tabs{gap:6px 8px}
 .tq-tile{min-height:0;height:100%;padding:8px 20px}.tq-tile b{font-size:var(--fs-xl)}.tq-tiles{flex:1}.lg-card.tq-menu-card{grid-template-rows:auto minmax(0,1fr) auto;height:100%}
 }
 @media (max-width:900px) and (orientation:portrait){
@@ -577,7 +598,7 @@ const CSS = `
 .tq-tiles{row-gap:0}.tq-tile{display:grid;grid-row:span 4;grid-template-rows:subgrid;grid-template-columns:minmax(0,1fr);align-content:stretch;justify-items:start;margin-bottom:12px}
 .tq-tile .figs{justify-self:stretch;align-self:stretch}.tq-tile>:not(.figs){align-self:end}
 }
-@media (max-width:460px) and (orientation:portrait){.tq-br.k4 .tq-rd h4 .tq-l{display:none}.tq-br.k4 .tq-rd h4 .tq-c{display:inline}.tq-liga.g4 .j{display:none}.tq-br.k4 .tq-m>div{padding:2px 6px 2px 4px}.tq-br.k4 .tq-m .you span::before{margin-right:4px}}
+@media (max-width:460px) and (orientation:portrait){.tq-br.k4 .tq-rd h4 .tq-l{display:none}.tq-br.k4 .tq-rd h4 .tq-c{display:inline}.tq-br.k4 .tq-m>div{padding:2px 6px 2px 4px}.tq-br.k4 .tq-m .you span::before{margin-right:4px}}
 @media (max-width:360px) and (orientation:portrait){.tq-tile{padding:8px 12px}.tq-tile b{font-size:var(--fs-lg);overflow-wrap:anywhere}.tq-br{gap:0 12px}}
 @media (orientation:portrait) and (min-width:600px){.tq-tile .figs{min-height:180px}}
 /* tumbado: las cuatro losas en fila con las mismas filas (figura, rótulo, título y texto) para todas, así las figuras
@@ -623,7 +644,7 @@ const CSS = `
 .tq-tile b{font-size:var(--fs-2xl)}.tq-tile small{font-size:var(--fs-md)}.tq-tile .k{font-size:var(--fs-sm)}
 .tq-mid b{font-size:var(--fs-5xl)}.tq-mid small.r{font-size:var(--fs-md)}.tq-mid .tq-a{font-size:var(--fs-sm)}
 .tq-where{font-size:var(--fs-md)}
-.tq-rd h4{font-size:var(--fs-sm)}.tq-m>div{min-height:30px;padding:4px 12px;font-size:var(--fs-md)}.tq-m b{font-size:var(--fs-lg)}.tq-br.k4 .tq-m>div{min-height:24px;padding:2px 10px;font-size:var(--fs-sm)}.tq-br.k4 .tq-m b{font-size:var(--fs-md)}.tq-tab{font-size:var(--fs-md)}.tq-tab td,.tq-tab th{padding:5px 10px}.tq-vista button{min-height:40px;font-size:var(--fs-sm)}
+.tq-rd h4{font-size:var(--fs-sm)}.tq-m>div{min-height:30px;padding:4px 12px;font-size:var(--fs-md)}.tq-m b{font-size:var(--fs-lg)}.tq-br.k4 .tq-m>div{min-height:24px;padding:2px 10px;font-size:var(--fs-sm)}.tq-br.k4 .tq-m b{font-size:var(--fs-md)}.tq-vista button{min-height:40px;font-size:var(--fs-sm)}
 .tq-cup .ico{width:84px;height:84px}.tq-cup b{font-size:var(--fs-lg)}
 }
 /* las tarjetas de los campeonatos (noviembre de 2026): arriba, la lámina del frontón del juego con el rival de pie en la
@@ -712,14 +733,15 @@ function bracketHtml(T, hidden = false) {
 // idioma, como los frontones: el traductor no sabe de grupos
 function ligaHtml(T, hidden = false) {
   if (!T.groups) return '';
-  const eu = isEU(), G = T.groups.length, q = G === 1 ? 4 : 2, pairs = T.kind === 'parejas';
-  const quien = pairs ? (eu ? 'Bikotea' : 'Pareja') : (eu ? 'Pilotaria' : 'Pelotari');
-  const tabla = (g) => `<table class="tq-tab"><thead><tr><th class="n j"></th><th>${G > 1 ? (eu ? `${'ABCD'[g]} multzoa` : `Grupo ${'ABCD'[g]}`) : quien}</th><th class="c j" title="${eu ? 'Jokatuak' : 'Jugados'}">J</th><th class="c" title="${eu ? 'Irabaziak' : 'Ganados'}">${eu ? 'I' : 'G'}</th><th class="d" title="${eu ? 'Tanto aldea' : 'Diferencia de tantos'}">±</th></tr></thead><tbody>${clasificacion(T, g).map((x, i) => {
-    const P = T.players[x.p], d = x.tf - x.tc;
-    return `<tr class="${i < q ? 'q' : ''}${i === q - 1 ? ' corte' : ''}${P.you ? ' you' : ''}"><td class="n j">${i + 1}</td><td><span>${esc(P.name)}</span></td><td class="j">${x.j}</td><td>${x.g}</td><td>${d > 0 ? '+' + d : d}</td></tr>`; }).join('')}</tbody></table>`;
-  // (solo las tablas: la jornada ya va en el VS del partido, la raya fucsia marca los que pasan y la regla y qué es cada
-  // columna, en «?». Antes, encima, «Liguilla · jornada 1 de 3» y «Los dos primeros de cada grupo, a cuartos», y debajo
-  // la leyenda: demasiado texto apilado)
+  const eu = isEU(), G = T.groups.length, q = G === 1 ? 4 : 2, pairs = T.kind === 'parejas', tu = T.players.findIndex(p => p.you);
+  const quien = pairs ? (eu ? 'Bikoteak' : 'Parejas') : (eu ? 'Pilotariak' : 'Pelotaris');
+  // (la cara de cada uno, de su figura: la tuya, de tu color; las de los demás, de rojo. En parejas, las dos, montadas)
+  const cara = (n, side) => { const u = pelotariSrc(n, side); return `<i${u ? ` style="background-image:url('${u}')"` : ''}></i>`; };
+  const tabla = (g) => { const C = clasificacion(T, g);
+    return `<section class="tq-gr${C.some(x => x.p === tu) ? ' mio' : ''}"><h3><span>${G > 1 ? (eu ? `${'ABCD'[g]} multzoa` : `Grupo ${'ABCD'[g]}`) : quien}</span>${G === 1 ? `<u title="${eu ? 'Jokatuak' : 'Jugados'}">J</u>` : ''}<u title="${eu ? 'Irabaziak' : 'Ganados'}">${eu ? 'I' : 'G'}</u><u title="${eu ? 'Tanto aldea' : 'Diferencia de tantos'}">±</u></h3><ol>${C.map((x, i) => {
+      const P = T.players[x.p], d = x.tf - x.tc, side = P.you ? (T.tuColor || 'azul') : 'rojo';
+      return `<li class="${i < q ? 'q' : ''}${i === q - 1 ? ' corte' : ''}${P.you ? ' yo' : ''}"><em>${i + 1}</em><span class="tq-av">${pairs && P.mates?.length ? P.mates.slice(0, 2).map(n => cara(n, side)).join('') : cara(P.name, side)}</span><span class="tq-nm"><span>${esc(P.name)}</span><small>${esc(P.town)}</small></span>${G === 1 ? `<b class="j">${x.j}</b>` : ''}<b>${x.g}</b><s>${d > 0 ? '+' + d : d}</s></li>`; }).join('')}</ol></section>`; };
+  // (solo los grupos: la jornada ya va en el VS del partido y la regla y qué es cada columna, en «?»)
   return `<div class="tq-liga g${G}" data-notr${hidden ? ' hidden' : ''}><div class="tq-tabs">${T.groups.map((_, g) => tabla(g)).join('')}</div></div>`;
 }
 // las líneas del cuadro: de cada par de eliminatorias a la siguiente (la de tu camino, en fucsia)
@@ -1255,7 +1277,7 @@ function comoFunciona(T) {
   // (lo que antes iba escrito en la pantalla: tocar la carta del rival y qué es cada columna de la liguilla. Aparte y ya en
   // su idioma: el traductor traduce cada frase de «Cómo funciona» entera)
   const G = T.groups?.length || 0, mas = ` <span data-notr>${T.done || !yourMatch(T) ? '' : eu ? 'Ukitu aurkariaren txartela bere fitxa ikusteko.' : 'Toca la carta del rival para ver su ficha.'}${!G ? ''
-    : eu ? ` Ligaxkan, ${G === 1 ? 'J jokatuak, ' : ''}I irabaziak eta ± tanto aldea; marra arrosaren gainekoak igarotzen dira.` : ` En la liguilla, ${G === 1 ? 'J son los partidos jugados, ' : ''}G los ganados y ± la diferencia de tantos; pasan los que quedan encima de la raya fucsia.`}</span>`;
+    : eu ? ` Ligaxkan, ${G === 1 ? 'J jokatuak, ' : ''}I irabaziak eta ± tanto aldea; postua berdez dutenak igarotzen dira.` : ` En la liguilla, ${G === 1 ? 'J son los partidos jugados, ' : ''}G los ganados y ± la diferencia de tantos; pasan los que llevan el puesto en verde.`}</span>`;
   if (!T.fmt) return (pairs ? '<p class="lg-how tq-how" hidden data-vm="no"><b>Cómo funciona:</b> ocho parejas de delantero y zaguero por eliminatorias (cuartos y semifinales a 5 tantos, final a 7). Juegas con tu compañero de siempre. La final, en el frontón Labrit de Iruña.</p>'
     : T.kind === 'cuatro' ? '<p class="lg-how tq-how" hidden data-vm="no"><b>Cómo funciona:</b> ocho pelotaris mano a mano por eliminatorias (cuartos y semifinales a 5 tantos, final a 7) en el Cuatro y Medio: la pelota no puede botar más allá de la raya del 4 y medio, la del suelo entre el 4 y el 5, y el saque bota entre la raya del 3 y la del 5. Juego corto, de dejadas y ganchos. La final, en el Labrit.</p>'
     : '<p class="lg-how tq-how" hidden data-vm="no"><b>Cómo funciona:</b> ocho pelotaris por eliminatorias (cuartos y semifinales a 5 tantos, final a 7). Los rivales vienen a tu frontón; la final, en el frontón Labrit de Iruña. Los demás partidos se simulan.</p>').replace('</p>', mas + '</p>');
