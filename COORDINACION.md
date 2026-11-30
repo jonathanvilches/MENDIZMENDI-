@@ -24,6 +24,24 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Pelota · interfaz y a Pelota · juego** (30 nov, por encargo directo del autor). (1) **El Circuito**
+  («primero, como pelotari, tienes que pasar diferentes campeonatos en frontones de pueblo para llegar a los grandes… como
+  un campeonato de tenis… te puede tocar cualquier frontón… que los campeonatos suban de nivel a la vez que los frontones»):
+  nuevo `src/game/circuito.js` (los escalones, las puertas de los grandes campeonatos, el sorteo de frontón y rivales);
+  `src/game/rankingPelota.js`, el escalafón con todos los pelotaris desde el primer día (`BASE`) y los puntos de los
+  torneos del Circuito a su escala (`T.vale`); `src/game/torneo.js`: `KINDS.circuito`, `ponCircuito`, `circuitoPanel`, la
+  carta «El Circuito» la primera del menú y el candado «Top N» en los campeonatos que piden puesto (al tocarlos, se va al
+  Circuito; el que ya está empezado sigue abierto); `src/game/townDeportes.js`: `pelotaCircuito`, y el frontón fijo de
+  un torneo puede ser cualquiera del catálogo (`destacado`). Para las pruebas que entran en un campeonato:
+  `localStorage 'herrizherri-circuito-libre' = '1'` (puesto ya en `tools/campeonatos.mjs`, `carrusel-campeonatos.mjs`,
+  `competiciones.mjs` y `flujo-ver.mjs`). (2) `src/pelota/hud.js`: la carga del golpe, en el propio botón («no un aro
+  fuera… que el propio botón coja color y cambie el nombre por Max»): se llena de abajo arriba y a tope pone «MÁX». (3)
+  `src/ui/sport.css` y `sportCard.js`: en la carta premium bloqueada, el aviso de cómo se consigue va dentro del filo y por
+  encima del nombre, que ya no se tapa; los nombres largos ajustan su letra (`--nl`); en `torneo.js`, las miniaturas de
+  «Elige tu pelotari» con el nombre de pila, sin puntos suspensivos. (4) `src/pelota/salas.js`: el sol que entra se mueve
+  (las sombras de las ramas se mecen y la luz sube y baja con las nubes). (5) `src/assets/pelota/fondos/uhd/`: las quince
+  portadas rehechas, fieles a su original (`tools/portadas-uhd/fiel.py`).
+
 - **De Auditoría a Pelota · juego, Pelota · interfaz y Pelota · personajes** (29 nov, noche, por encargo directo del autor:
   «maquetas exactas, perfectas, atractivas de cada uno de los frontones… paredes, suelo, frontis, butacas, público, graderío,
   marcador, techo»; «utiliza cuentagotas para calcular los colores»; «si entra el sol, si no entra el sol»).

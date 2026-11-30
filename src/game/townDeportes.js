@@ -2,7 +2,8 @@
 // ronda, el fútbol en el campo del pueblo y en El Sadar, y la pasaka del claustro de Iruña. Son métodos de TownGame:
 // townGame.js los une a su clase (util/mezcla.js), con su this.
 
-import { KINDS, EXTRA, planOf, reglaDe, fueraDe, trinqueteDe, pelotaMenu, frontonesMenu, playTorneoRound, sedeDe, torneo, estDe, otrosDe, torneoPanel, youBonus, yourMatch, retosMenu, retosMios, apuntaReto, eligePelotari, eligePelotariLibre, sinEmpezar, tusStats } from './torneo.js';
+import { KINDS, EXTRA, planOf, reglaDe, fueraDe, trinqueteDe, pelotaMenu, frontonesMenu, playTorneoRound, sedeDe, torneo, estDe, otrosDe, torneoPanel, youBonus, yourMatch, retosMenu, retosMios, apuntaReto, eligePelotari, eligePelotariLibre, sinEmpezar, tusStats, circuitoPanel, youOut } from './torneo.js';
+import { destacado } from '../data/frontones.js';
 import { LEVELS, esExterior } from '../data/levels.js';
 import { PASAKA } from '../data/pasaka.js';
 import { PLACES } from '../world/layout.js';
@@ -305,6 +306,7 @@ export class PuebloDeportes {
         // (en Herri Pilota, «Volver» lleva a su portada y el juego sigue aquí detrás; con «Jugar», otra vez el menú: src/main.js)
         if (pick === 'exit' && window.__pilotaVolver && !this.disposed) { this.sportBackdrop(true); await window.__pilotaVolver(); if (this.disposed) return; continue; }
         if (this.disposed || pick === 'exit') return;
+        if (pick === 'circuito') { await this.pelotaCircuito(a, ctx); if (this.disposed) return; continue; }   // (el camino a los grandes: game/circuito.js)
         if (pick.startsWith('t:')) { await this.pelotaTorneo(a, ctx, pick.slice(2)); if (this.disposed) return; continue; }   // (los campeonatos inventados)
         if (pick.startsWith('otro:')) { if (pick.slice(5) !== this.def.id) { this.luego = { pelota: pick.slice(5) }; return; } continue; }
         if (pick === 'torneo' || pick === 'torneoParejas' || pick === 'torneoCuatro' || pick === 'torneoTrinquete') { await this.pelotaTorneo(a, ctx, pick === 'torneoParejas' ? 'parejas' : pick === 'torneoCuatro' ? 'cuatro' : pick === 'torneoTrinquete' ? 'trinquete' : 'mano'); if (this.disposed) return; continue; }
@@ -387,6 +389,21 @@ export class PuebloDeportes {
     const town = this.def.name.split(' /')[0];
     return k === 'labrit' ? 'Labrit' : k === 'cubierto' ? (isEU() ? `${town} · estalia` : `Cubierto de ${town}`) : k === 'plaza' ? town : '';
   }
+  /** EL CIRCUITO (game/circuito.js): su pantalla, con la escalera, el torneo que te ha tocado y el escalafón; «Jugar» abre
+   *  el cuadro de ese torneo y sus partidos, en su frontón; al acabarlo (o caer), cuenta lo que has sacado y sortea otro */
+  async pelotaCircuito(a, ctx) {
+    const P = profile(), town = this.def.name.split(' /')[0], yo = { name: P.name || 'Tú', town };
+    for (;;) {
+      this.ui.hudVisible(false); this.player.frozen = true; this.sportBackdrop(true);
+      let T = torneo(yo, ctx, false, 'circuito');
+      // (eliminado: lo que queda del cuadro se juega solo, para que el torneo acabe y los demás sumen lo suyo)
+      if (!T.done && youOut(T)) { for (let i = 0; i < 6 && !T.done; i++) playTorneoRound(T); }
+      const act = await circuitoPanel(T);
+      if (this.disposed || act === 'exit') return;
+      if (act === 'siguiente') { torneo(yo, ctx, true, 'circuito'); continue; }
+      await this.pelotaTorneo(a, ctx, 'circuito'); if (this.disposed) return;
+    }
+  }
   // el torneo entero se juega en este frontón (los rivales vienen aquí): el del pueblo elegido en Campeonatos o el
   // del pueblo en el que estás
   async pelotaTorneo(a, ctx, kind = 'mano') {
@@ -396,6 +413,8 @@ export class PuebloDeportes {
     try {
       for (;;) {
         this.ui.hudVisible(false); this.player.frozen = true; this.sportBackdrop(true);   // (con el cuadro del torneo delante, nada del pueblo debajo)
+        // (el torneo del Circuito, acabado o ya sin ti: de vuelta a su pantalla, que cuenta lo que has sacado)
+        if (kind === 'circuito' && (T.done || youOut(T))) return;
         // (antes de la primera ronda de un campeonato nuevo, con qué pelotari lo juegas: como elegir equipo en el FIFA)
         if (sinEmpezar(T) && !T.elegido) { await eligePelotari(T, yo); if (this.disposed) return; }
         // (las ferias se juegan enteras en su frontón: sin elegir sede; data/frontonesMiticos.js o el Labrit)
@@ -410,7 +429,7 @@ export class PuebloDeportes {
         // (en el frontón elegido para este partido; si no, en el que le toca a la ronda, distinto del de la anterior: el
         // del pueblo, su cubierto o el cubierto de otro pueblo; la final, en el Labrit de Iruña)
         // (el Torneo de Trinquete, en el trinquete de verdad de su ronda: trinqueteDe)
-        const sedeK = tq ? 'trinquete' : sedeDe(T, m, this.sedes()), MIT = SEDE && SEDE !== 'labrit' ? miticoDe(SEDE) : null;
+        const sedeK = tq ? 'trinquete' : sedeDe(T, m, this.sedes()), MIT = SEDE && SEDE !== 'labrit' ? (miticoDe(SEDE) || destacado(SEDE)) : null;   // (o uno de los de verdad del catálogo: el del torneo del Circuito)
         await this.preparando(MIT?.nombre || (SEDE === 'labrit' ? 'Labrit' : tq ? '' : this.nombreSede(sedeK)), {
           yo: T.yo ? this.cartaYo({ name: T.yo.name, town: T.yo.town, stats: tusStats(T), estrella: T.yo.estrella }) : this.cartaYo(null, youBonus(T)),
           rival: { name: pairs ? m.rival.mates[0] : m.rival.name, town: m.rival.town, stats: m.stats, bonus: ((m.rival.lv || 2) - 2) * 3 },

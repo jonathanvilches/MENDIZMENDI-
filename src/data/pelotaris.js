@@ -25,6 +25,8 @@ export const FICHAS = {
   miren: { town: 'Puente la Reina', arq: 'rematador', estrella: 'largo' },
   uxue: { town: 'Etxalar', arq: 'defensor', estrella: 'largo' },
 };
+/** Los nombres de la plantilla tal como se escriben (el orden de FICHAS): para lo que no pinta figuras, como el ranking */
+export const PLANTEL = ['Unai', 'Mikel', 'Aitor', 'Iñaki', 'Ander', 'Xabier', 'Jokin', 'Ekaitz', 'Julen', 'Asier', 'Oihana', 'Garazi', 'Maialen', 'Amaia', 'Irati', 'Nahia', 'Nerea', 'Leire', 'Ane', 'Miren', 'Uxue'];
 const fold = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 /** La ficha del pelotari de la plantilla con ese nombre exacto («Unai», «Unai (Tafalla)»), o null */
 export const fichaDe = (name) => FICHAS[fold(String(name || '').split(/[,·(]/)[0]).split(/\s+/)[0]] || null;

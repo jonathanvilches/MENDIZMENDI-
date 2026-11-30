@@ -209,6 +209,19 @@ export function solSala(court, T, cfg, { W, L, EXT, fw, fl, C, canvasTex }) {
   });
   const capa = (o, mW, mH, pon) => { if (!o) return; const t = pinta(o, mW, mH); if ('colorSpace' in t) t.colorSpace = T.NoColorSpace;
     const m = new T.Mesh(new T.PlaneGeometry(mW, mH), new T.MeshBasicMaterial({ color: col, alphaMap: t, map: null, transparent: true, opacity: (o.k ?? K), blending: T.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+    // (el sol de verdad se mueve: el autor, 30 nov 2026, «si añadimos reflejos del sol, se tienen que mover porque son
+    // reflejos reales del sol real que hay en el exterior». Las sombras de las ramas se mecen con el aire, cada trozo a su
+    // aire, y toda la luz sube y baja despacio cuando pasan las nubes. Quien pide menos movimiento, solo las nubes, más lentas)
+    const quieto = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches, mat = m.material, k0 = (o.k ?? K), fase = (o.semilla || 17) * 0.37;
+    const mece = o.tipo === 'arboles' && !quieto ? (o.mece ?? 0.07) : 0;   // (metros que se mueve la sombra de una rama)
+    if (mece) { mat.onBeforeCompile = (sh) => { sh.uniforms.uT = { value: 0 }; sh.uniforms.uAmp = { value: new T.Vector2(mece / mW, mece / mH) }; mat.userData.sh = sh;
+        sh.fragmentShader = 'uniform float uT;\nuniform vec2 uAmp;\n' + sh.fragmentShader.replace('#include <alphamap_fragment>', `#ifdef USE_ALPHAMAP
+  vec2 solQ = vAlphaMapUv; vec2 solW = vec2(sin(uT * 1.1 + solQ.y * 31.0) + 0.5 * sin(uT * 2.3 + solQ.x * 57.0), cos(uT * 0.9 + solQ.x * 27.0) + 0.5 * cos(uT * 1.9 + solQ.y * 49.0)) * uAmp;
+  diffuseColor.a *= texture2D( alphaMap, solQ + solW ).g;
+#endif`); };
+      mat.customProgramCacheKey = () => 'sol-mece'; }
+    m.onBeforeRender = () => { const t = performance.now() / 1000, nube = 0.5 + 0.5 * Math.sin(t * (quieto ? 0.05 : 0.13) + 1.7 * Math.sin(t * 0.031));   // (la misma nube para todas las capas: es el mismo sol)
+      mat.opacity = k0 * (0.74 + 0.26 * nube); if (mat.userData.sh) mat.userData.sh.uniforms.uT.value = t + fase; };
     pon(m); m.name = 'sol'; m.renderOrder = 1; g.add(m); };
   // (cada superficie, una capa o una lista de ellas: en la pared de Irañeta, las franjas anchas y, encima, la raya fina)
   const capas = (o, mW, mH, pon) => { for (const x of [].concat(o || [])) capa(x, mW, mH, pon); };

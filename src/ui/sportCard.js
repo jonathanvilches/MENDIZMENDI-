@@ -52,7 +52,7 @@ export function pelotariCard(o) {
   // candado de las de por descubrir, o.icono) y donde el escudo del club, el de su pueblo
   const ico = A ? `<span class="gx-arq ${A.id}" role="img" aria-label="${esc(A.t)}" title="${esc(A.t)}">${A.icon}</span>` : (o.icono || '');
   const escudo = o.lock || o.mini ? null : escudoDe(o.town);
-  return `<${tag} class="gx-card ${o.side || 'rojo'}${tier}${o.lock ? ' lock' : ''}${o.pop ? ' pop' : ''}${o.mini ? ' mini' : ''}${escudo ? ' con-escudo' : ''}" style="--w:${o.w || 140}px;--d:${o.d || 0}s" ${o.attr || ''}>
+  return `<${tag} class="gx-card ${o.side || 'rojo'}${tier}${o.lock ? ' lock' : ''}${o.pop ? ' pop' : ''}${o.mini ? ' mini' : ''}${escudo ? ' con-escudo' : ''}" style="--w:${o.w || 140}px;--d:${o.d || 0}s;--nl:${Math.max(8, String(o.lock ? '?' : o.name || '').length)}" ${o.attr || ''}>
     <span class="gx-face"></span><span class="gx-eq"></span><span class="gx-lin"></span><span class="gx-fig">${img}</span>${o.premium ? `<span class="gx-star">${o.lang === 'eu' ? 'Izarra' : 'Estrella'}</span>` : ''}${o.candado ? `<span class="gx-candado">${esc(o.candado)}</span>` : ''}
     <span class="gx-ovr"><b>${o.lock ? '?' : r.ovr}</b><small>${esc(o.role || 'Mano')}</small>${ico}${escudo ? `<img class="gx-esc" src="${escudo}" alt="" draggable="false" decoding="async">` : ''}</span>
     <span class="gx-pie"><span class="gx-nm">${esc(o.lock ? '?' : o.name)}</span><span class="gx-tw">${esc(o.town || '')}</span>${st}</span></${tag}>`;

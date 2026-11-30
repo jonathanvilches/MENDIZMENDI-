@@ -608,6 +608,17 @@ body.alto-contraste .pel-side,body.alto-contraste .pa-in,body.alto-contraste .pe
 @keyframes pel-pulse{from{box-shadow:0 0 0 0 rgba(255,220,80,.7)}to{box-shadow:0 0 0 14px rgba(255,220,80,0)}}
 @keyframes pel-pulse-oro{from{box-shadow:0 0 0 0 rgba(255,198,61,.75)}to{box-shadow:0 0 0 10px rgba(255,198,61,0)}}
 @media (prefers-reduced-motion:reduce){.pel-root .pel-hit.ready,.pel-root .pel-sprint.on{animation:none}}
+/* LA CARGA, EN EL PROPIO BOTÓN (30 nov 2026; el autor: «no me refería a que hicieras un aro fuera del botón que se
+   rellenara, sino que el propio botón fuera el que cogiera color y que cambiara el nombre del golpe por Max y ya está»).
+   Sin aro por fuera y sin rótulo flotante: el botón se llena de su color de abajo arriba según la fuerza (--cp); a tope,
+   entero de su color, con su resplandor, y su nombre pasa a «MAX» (charge()). Cansado, con el tope más bajo, en naranja */
+.pel-root .pel-btn.charging::after,.pel-root .pel-btn.full::after,.pel-root .pel-btn.tope::after{display:none}
+.pel-root .pel-btn .pel-pw{display:none!important}
+.pel-root .pel-btn.charging{background:linear-gradient(to top,var(--anillo) calc(var(--cp) - 2%),color-mix(in srgb,var(--anillo) 30%,rgba(8,8,16,.5)) calc(var(--cp) + 2%))}
+.pel-root .pel-btn.charging.tope{background:linear-gradient(to top,#ff9d3b calc(var(--cp) - 2%),color-mix(in srgb,#ff9d3b 30%,rgba(8,8,16,.5)) calc(var(--cp) + 2%))}
+.pel-root .pel-btn.charging.full{background:var(--anillo);box-shadow:0 0 0 2px #fff,0 0 20px var(--anillo);animation:pel-full .25s infinite alternate}
+.pel-root .pel-btn.full>span{letter-spacing:.06em}
+@media (prefers-reduced-motion:reduce){.pel-root .pel-btn.charging.full{animation:none}}
 body.alto-contraste .pel-root .pel-btn::before{display:none}
 .pel-root .pel-call{--sk:0deg;padding-left:34px}
 .pel-root .pel-call::before{background:rgba(10,4,26,.94);box-shadow:none}
@@ -1051,7 +1062,7 @@ export class PelotaHud {
     if (on) r.style.transform = `scale(${v})`;
   }
   /** El nombre del golpe que saldría ahora (GOLPE, VOLEA o GANCHO) */
-  hitLabel(text) { const l = this._hl ||= this.$('.pel-hl'); if (l && l._t !== text) { l._t = text; l.textContent = text; fitCircle(l.parentElement); } }
+  hitLabel(text) { const l = this._hl ||= this.$('.pel-hl'); if (l && l._t !== text) { l._t = text; if (!l.parentElement._max) { l.textContent = text; fitCircle(l.parentElement); } } }
   // anillo de carga alrededor del botón que se mantiene (golpe o cortada): la fuerza se ve en él, sin otro recuadro
   // (cansado, la carga tiene tope: el trozo del aro que ya no se alcanza se ve en rojo apagado y, al llegar al tope, el aro
   // se pone naranja en vez de rosa)
@@ -1066,12 +1077,16 @@ export class PelotaHud {
       // golpe y a la izquierda de la cortada y la dejada, que van una encima de otra. Igual en los tres botones. El autor no
       // notaba la diferencia entre pulsar poco y pulsar a tope, 13 nov 2026)
       // (el botón se va llenando de su color: en reposo, su color con algo de transparencia; a tope, el color entero)
-      b.style.background = v > 0 ? `color-mix(in srgb,var(--anillo) ${Math.round(36 + 64 * Math.min(1, v))}%,rgba(8,8,16,.42))` : '';
+      // (30 nov 2026: sin aro por fuera; el relleno lo pinta su estilo con --cp, y a tope el nombre del golpe pasa a «MAX»)
+      if (b.style.background) b.style.background = '';
+      { const lab = b.querySelector('.pel-hl') || b.querySelector('span');
+        if (lab && full && !b._max) { b._max = true; b._lab = lab.textContent; lab.textContent = this.txt.potMax || 'MAX'; fitCircle(b); try { navigator.vibrate?.(18); } catch (e) { /* sin vibración */ } }
+        else if (lab && !full && b._max) { b._max = false; lab.textContent = lab._t ?? b._lab; fitCircle(b); } }
       const w = b.querySelector('.pel-pw');
       if (w) {
         const t = full ? (this.txt.potMax || 'MÁX') : top ? `${Math.round(v * 100)} %` : v > 0 ? `${Math.round(v * 100)} %` : '';
         if (w._t !== t) { w._t = t; w.textContent = t; }
-        if ((full || top) && !eraMax) { w.classList.remove('pop'); void w.offsetWidth; w.classList.add('pop'); try { navigator.vibrate?.(full ? 18 : 8); } catch (e) { /* sin vibración */ } }
+        if (top && !full && !eraMax) { try { navigator.vibrate?.(8); } catch (e) { /* sin vibración */ } }
         if (!v) w.classList.remove('pop');
       }
     }

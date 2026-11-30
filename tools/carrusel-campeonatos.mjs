@@ -4,7 +4,7 @@ import { chromium } from 'playwright-core';
 const URL = process.env.URL || 'http://127.0.0.1:5173', OUT = process.env.OUT || '/tmp/claude-0', TAG = process.env.TAG || '';
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const errs = [];
-const init = () => { localStorage.setItem('herrizherri-lang', 'es'); localStorage.setItem('herrizherri-perfil-v1', JSON.stringify({ v: 1, name: 'Ane', avatar: 'pelotari', seen: { heroBenat: true, dog: true }, settings: { quality: 'low' } })); };
+const init = () => { localStorage.setItem('herrizherri-circuito-libre', '1'); localStorage.setItem('herrizherri-lang', 'es'); localStorage.setItem('herrizherri-perfil-v1', JSON.stringify({ v: 1, name: 'Ane', avatar: 'pelotari', seen: { heroBenat: true, dog: true }, settings: { quality: 'low' } })); };
 for (const [w, h, tag] of [[1280, 720, 'pc'], [844, 390, 'movil'], [390, 844, 'pie'], [1920, 1080, 'grande']]) {
   const p = await b.newPage({ viewport: { width: w, height: h } }); await p.addInitScript(init);
   p.on('pageerror', e => errs.push(tag + ': ' + e.message));
