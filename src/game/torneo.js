@@ -1174,7 +1174,10 @@ export function frontonesMenu() {
   // 18 de noviembre de 2026)
   const fotoDe = (F) => (F.foto && fotoFronton(F.foto)) || canchaFoto(F.cancha), imgDe = (F) => fotoDe(F) || canchaFoto('fr-' + F.id);
   // (delante, los míticos: las réplicas de los grandes frontones de Navarra, Euskadi, La Rioja y Madrid, data/frontonesMiticos.js)
-  const LISTA = [...MITICOS, ...DESTACADOS, ...TRINQ_JUEGO].filter(imgDe), eu = isEU();
+  // (30 nov 2026, el autor: agrupados por pared izquierda o sin ella, y los de pared izquierda primero: los cubiertos y los
+  // de al aire; luego las plazas libres y los trinquetes)
+  const ORDEN = (F) => F.tipo === 'trinquete' ? 3 : F.tipo === 'plaza' ? 2 : F.cubierto ? 0 : 1;
+  const LISTA = [...MITICOS, ...DESTACADOS.map((F, i) => [F, i]).sort((a, b) => ORDEN(a[0]) - ORDEN(b[0]) || a[1] - b[1]).map(q => q[0]), ...TRINQ_JUEGO].filter(imgDe), eu = isEU();
   return new Promise(res => {
     let sel = null;
     // (desde el 17 de noviembre de 2026, el mismo carrusel 3D que los campeonatos: el autor no podía elegir frontón en la
@@ -1191,9 +1194,10 @@ export function frontonesMenu() {
     // (el autor, 28 nov 2026: «que sea más visual la elección de frontón… darle mucha más importancia y protagonismo al juego
     // de pelota». Arriba, saltos a cada zona (los míticos, los de historia, la Montaña, la Zona Media, la Ribera y los del
     // juego), encendida la del frontón de delante; detrás de todo, su imagen a pantalla entera tras un velo oscuro)
-    const ZONAS = [['mit', eu ? 'Mitikoak' : 'Míticos', F => MIT.has(F.id)], ['historia', eu ? 'Historia' : 'Con historia', F => F.grupo === 'historia'],
-      ['montana', eu ? 'Mendialdea' : 'Montaña', F => F.grupo === 'montana'], ['media', eu ? 'Erdialdea' : 'Zona Media', F => F.grupo === 'media'],
-      ['ribera', eu ? 'Erribera' : 'Ribera', F => F.grupo === 'ribera'], ['juego', eu ? 'Jokokoak' : 'Del juego', F => TRINQ_JUEGO.includes(F)]].filter(([, , f]) => LISTA.some(f));
+    // (y desde el 30 nov 2026, por cómo es la cancha: pared izquierda, sin ella —la plaza libre— y trinquete. Antes, por zonas)
+    const DJ = new Set(TRINQ_JUEGO), ZONAS = [['mit', eu ? 'Mitikoak' : 'Míticos', F => MIT.has(F.id)], ['izq', eu ? 'Ezker pareta' : 'Pared izquierda', F => !MIT.has(F.id) && !DJ.has(F) && F.tipo !== 'plaza' && F.tipo !== 'trinquete'],
+      ['plaza', eu ? 'Paretarik gabe' : 'Sin pared izquierda', F => F.tipo === 'plaza'], ['trinq', eu ? 'Trinketeak' : 'Trinquetes', F => !DJ.has(F) && F.tipo === 'trinquete'],
+      ['juego', eu ? 'Jokokoak' : 'Del juego', F => DJ.has(F)]].filter(([, , f]) => LISTA.some(f));
     const zonaDe = (F) => ZONAS.find(([, , f]) => f(F))?.[0];
     const zonas = `<div class="frg-zonas" role="group" aria-label="${eu ? 'Eremuak' : 'Zonas'}">${ZONAS.map(([k, n]) => `<button type="button" data-z="${k}" aria-pressed="false">${n}</button>`).join('')}</div>`;
     const r = lgPanel(`${ptCabecera({ atras: eu ? 'Itzuli' : 'Volver', kicker: eu ? 'Esku pilota' : 'Pelota a mano', titulo: eu ? 'Frontoiak' : 'Frontones', der: zonas })}
@@ -1396,7 +1400,10 @@ export function sedeRonda(T, ri, sedes = ['plaza', 'cubierto', 'labrit']) {
     else if (plan[i]?.name === 'Final') k = 'labrit';
     else {
       const cerrado = plan[i]?.name === 'Semifinales', fuera = !!fueraDe(T, i);
-      const orden = cerrado ? ['cubierto', 'fuera'] : i === 0 ? ['plaza', 'fuera', 'cubierto'] : ['fuera', 'plaza', 'cubierto'];
+      // (si el frontón del pueblo es una plaza libre, sin pared izquierda, el último: primero los de pared izquierda, y la
+      // plaza solo si ya se han usado todos. El autor, 30 nov 2026: «prioriza los que tengan pared izquierda»; sedes.libre,
+      // townDeportes.js sedes())
+      const orden = cerrado ? ['cubierto', 'fuera'] : sedes.libre ? ['fuera', 'cubierto', 'plaza'] : i === 0 ? ['plaza', 'fuera', 'cubierto'] : ['fuera', 'plaza', 'cubierto'];
       const ops = orden.filter(x => (x === 'fuera' ? fuera : sedes.includes(x)) && !(x === 'plaza' && cerrado));
       k = ops.find(x => !usados.has(clave(x, i))) || (fuera ? 'fuera' : 'cubierto');
     }

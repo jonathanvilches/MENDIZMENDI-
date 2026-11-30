@@ -24,6 +24,16 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Pelota · interfaz y Pelota · juego** (30 nov, tarde, por encargo directo del autor: «para los torneos y
+  para los partidos, que tuviera pared izquierda. Prioriza los que tengan pared izquierda. Si no da… mete también algunos sin
+  pared izquierda»). (1) `src/game/circuito.js`: `frontonesDe` da al aire los de pared izquierda delante y los de plaza libre
+  detrás; `conPared` y `elige` (primero pared izquierda sin pisar, luego plaza libre sin pisar, luego los ya pisados);
+  `sedesTorneo` y `sorteo` eligen así. Con los 10 de pared izquierda al aire con foto no hace falta ninguna plaza libre.
+  (2) `src/game/torneo.js`, `sedeRonda`: si el frontón del pueblo es plaza libre (`sedes.libre`), va el último;
+  `src/game/townDeportes.js`, `sedes()` lo marca, y el partido libre empieza en el cubierto. (3) `frontonesMenu`: el carrusel
+  agrupado por Míticos, Pared izquierda, Sin pared izquierda, Trinquetes y Del juego (antes, por zonas), los de pared
+  izquierda primero.
+
 - **De Auditoría a Pelota · juego** (30 nov, tarde, por encargo directo del autor: «al rival también hay que aplicarle una
   lógica, que él pueda ser más autónomo en pensamiento de juego»). Nuevo `src/pelota/cabeza.js`: la cabeza del rival, lógica
   pura. Va leyendo cómo juegas (hacia dónde sacas, adónde mandas la pelota, dónde te quedas, con qué golpes suyos te gana o le

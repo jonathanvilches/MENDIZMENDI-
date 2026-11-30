@@ -199,7 +199,7 @@ export class PuebloDeportes {
       const you = { name: P.name || 'Tú', town };
       this.ui.hudVisible(false);
       // (el partido libre, en el frontón que elijas: de primeras, el de la plaza, que es donde estás)
-      const sel = { sedes: this.sedes(), sede: this.fronton.court.labrit ? 'labrit' : 'plaza' };
+      const S0 = this.sedes(), sel = { sedes: S0, sede: this.fronton.court.labrit ? 'labrit' : S0.libre ? 'cubierto' : 'plaza' };   // (sin pared izquierda en la plaza, de entrada el cubierto)
       const pick = await pelotaMenu(torneo(you, ctx), town, torneo(you, ctx, false, 'parejas'), sel, torneo(you, ctx, false, 'cuatro'), EXTRA.map(k => torneo(you, ctx, false, k)), torneo(you, ctx, false, 'trinquete'));
       if (this.disposed || pick === 'exit') return;
       if (pick.startsWith('t:')) return await this.pelotaTorneo(a, ctx, pick.slice(2));   // (los campeonatos inventados)
@@ -301,7 +301,7 @@ export class PuebloDeportes {
         this.ui.hudVisible(false); this.player.frozen = true; this.perro?.away?.(); this.sportBackdrop(true);
         const you = { name: P.name || 'Tú', town };
         // (el frontón del partido libre, a elegir: el de la plaza, el cubierto, el Labrit u otro pueblo; se recuerda)
-        const S = this.sedes(), sel = { sedes: S, sede: S.includes(P.pelotaSede) ? P.pelotaSede : this.fronton.court.labrit ? 'labrit' : S[0], otro: true, onSede: (k) => { P.pelotaSede = k; saveProfile(); } };
+        const S = this.sedes(), sel = { sedes: S, sede: S.includes(P.pelotaSede) ? P.pelotaSede : this.fronton.court.labrit ? 'labrit' : S.libre ? 'cubierto' : S[0], otro: true, onSede: (k) => { P.pelotaSede = k; saveProfile(); } };
         const pick = await pelotaMenu(torneo(you, ctx), town, torneo(you, ctx, false, 'parejas'), sel, torneo(you, ctx, false, 'cuatro'), EXTRA.map(k => torneo(you, ctx, false, k)), torneo(you, ctx, false, 'trinquete'));
         // (en Herri Pilota, «Volver» lleva a su portada y el juego sigue aquí detrás; con «Jugar», otra vez el menú: src/main.js)
         if (pick === 'exit' && window.__pilotaVolver && !this.disposed) { this.sportBackdrop(true); await window.__pilotaVolver(); if (this.disposed) return; continue; }
@@ -479,7 +479,8 @@ export class PuebloDeportes {
   // (en Iruña, el de la calle ya es el Labrit)
   // (fuera: el cubierto de otro pueblo, { id, name } de torneo.js fueraDe)
   // (los frontones para jugar aquí: el del pueblo solo si tiene su entorno, levels.js esExterior; si no, el cubierto y el Labrit)
-  sedes() { return this.fronton?.court.labrit ? ['labrit', 'cubierto'] : esExterior(this.def.id) ? ['plaza', 'cubierto', 'labrit'] : ['cubierto', 'labrit']; }
+  // (libre: el del pueblo es una plaza libre, sin pared izquierda; en los campeonatos va el último, torneo.js sedeRonda)
+  sedes() { const S = this.fronton?.court.labrit ? ['labrit', 'cubierto'] : esExterior(this.def.id) ? ['plaza', 'cubierto', 'labrit'] : ['cubierto', 'labrit']; S.libre = this.fronton?.court?.tipo === 'plaza'; return S; }
   // (igual, pero con el escudo de ese pueblo ya cargado: si no, la pared izquierda del cubierto de otro pueblo salía con
   // el escudo dibujado de antes y no con el del autor; el del pueblo en el que estás ya lo carga main.js al entrar)
   async venueListo(sede, fuera = null) {

@@ -44,10 +44,19 @@ const escalon = (id) => ESCALONES.find(e => e.id === id) || ESCALONES[0];
 /** Los frontones de cada escalón, de los de verdad del juego (data/frontones.js): la plaza libre al aire; el de pared
  *  izquierda al aire; y el cubierto (sin los grandes, que son de los grandes campeonatos, ni los trinquetes, que tienen su
  *  campeonato). Solo los que tienen su foto: son los calcados. */
+// (30 nov 2026, el autor: «para los torneos y para los partidos, que tuviera pared izquierda. Prioriza los que tengan pared
+// izquierda. Si no da… mete también algunos sin pared izquierda». Al aire, los de pared izquierda en los dos primeros
+// escalones, y los de plaza libre solo detrás, de relleno: conPared dice cuál es cuál y elige(), en qué orden se cogen)
 export function frontonesDe(cat) {
-  return DESTACADOS.filter(f => f.foto && !f.sala && f.tipo !== 'trinquete' && f.id !== 'labrit' && f.id !== 'navarra-arena'
-    && (cat === 'cubierto' ? !!f.cubierto : !f.cubierto && (cat === 'plaza' ? f.tipo === 'plaza' : f.tipo !== 'plaza')));
+  const base = DESTACADOS.filter(f => f.foto && !f.sala && f.tipo !== 'trinquete' && f.id !== 'labrit' && f.id !== 'navarra-arena');
+  if (cat === 'cubierto') return base.filter(f => f.cubierto);
+  return [...base.filter(f => !f.cubierto && conPared(f)), ...base.filter(f => !f.cubierto && !conPared(f))];
 }
+/** ¿Tiene pared izquierda? (la plaza libre no; el trinquete tiene su red) */
+export const conPared = (f) => !!f && f.tipo !== 'plaza';
+/** Ordena unos frontones para elegir: primero los de pared izquierda que no has pisado hace poco; luego los de plaza libre
+ *  que tampoco; y al final, los ya pisados (de pared izquierda antes). Dentro de cada grupo, a suertes (baraja) */
+export const elige = (pool, ult, baraja) => [true, false].flatMap(nuevo => [true, false].flatMap(pared => baraja(pool.filter(f => ult.includes(f.id) !== nuevo && conPared(f) === pared))));
 const lee = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null') || {}; } catch (e) { return {}; } };
 const guarda = (C) => { try { localStorage.setItem(KEY, JSON.stringify(C)); } catch (e) { /* sin guardado */ } };
 const libre = () => { try { return typeof window !== 'undefined' && (window.__circuitoLibre || localStorage.getItem('herrizherri-circuito-libre') === '1'); } catch (e) { return false; } };
@@ -75,7 +84,7 @@ export function puerta(kind, empezado = false, tuNombre = 'Tú') {
 export function sedesTorneo(cat, anfitrion, ed, fmt) {
   const r = minstd(ed * 15485863 + 101), C = lee(), R = fmt === 'ko16' ? 4 : 3, ult = (C.sedes || []).slice(-6), pool = frontonesDe(escalon(cat).id).filter(f => f.id !== anfitrion);
   const baraja = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
-  const antes = [...baraja(pool.filter(f => !ult.includes(f.id))), ...baraja(pool.filter(f => ult.includes(f.id)))].slice(0, R - 1).map(f => f.id);
+  const antes = elige(pool, ult, baraja).slice(0, R - 1).map(f => f.id);
   const out = [...antes, anfitrion]; while (out.length < R) out.unshift(anfitrion);
   C.sedes = [...(C.sedes || []).filter(id => !out.includes(id)), ...out].slice(-9); guarda(C);
   return out;
@@ -90,7 +99,8 @@ export const sedeCircuito = (T, ri = T?.round || 0) => T?.sedes?.length ? T.sede
 export function sorteo(ed, tuNombre = 'Tú', n = 7) {
   const E = estadoCircuito(tuNombre), esc = E.escalon, r = minstd(ed * 104729 + 17), C = lee();
   const usados = (C.sedes || []).slice(-6), pool = frontonesDe(esc.id), libres = pool.filter(f => !usados.includes(f.id));
-  const sede = (libres.length ? libres : pool)[Math.floor(r() * (libres.length || pool.length))] || pool[0];
+  // (el de la final, que da nombre al torneo: de pared izquierda si queda alguno sin pisar; si no, el que haya)
+  const conP = libres.filter(conPared), de = conP.length ? conP : libres.length ? libres : pool, sede = de[Math.floor(r() * de.length)] || pool[0];
   const N = esc.fmt === 'ko16' ? 15 : n, base = new Set(BASE().filter(b => !b.estrella).map(b => b.id));
   // (solo los de la plantilla, que tienen su figura; por cercanía de puntos a los tuyos, y de esos, a suertes)
   const cerca = E.lista.filter(x => !x.you && x.name !== tuNombre && base.has(`${x.name}|${x.town}`)).map(x => ({ x, d: Math.abs(x.pts - E.pts) + r() * 260 })).sort((a, b) => a.d - b.d).slice(0, N).map(q => q.x);
