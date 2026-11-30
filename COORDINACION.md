@@ -24,6 +24,12 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Pelota · menús** (30 nov, noche; el autor, con su captura de El Circuito: «esta es la página que no me
+  termina de encajar»; y «esa línea al lado del 28… demasiado tosco. Tiene que ser todo más fino»): `circuitoPanel` con la
+  foto del frontón de fondo tras un velo (`.ci-fondo`, `fondoSuave`), tu cara contra la del rival junto a «Jugar», el camino
+  del torneo como vía con paradas (`.ci-ruta`) y caras en el escalafón. Tu fila (escalafón y liguilla), sin la barra gruesa:
+  un tinte suave y lo tuyo en rosa.
+
 - **De Auditoría a Pelota · menús** (30 nov, noche; el autor: «la pantalla de liguilla… donde está el ranking, no me terminaba
   de gustar, no me terminaba de encajar»): la clasificación de la liguilla (`torneo.js`, `ligaHtml` y sus estilos `.tq-gr`),
   con la identidad del resumen del partido: un bloque por grupo (el tuyo, rosa), la cara de cada pelotari, el nombre en
