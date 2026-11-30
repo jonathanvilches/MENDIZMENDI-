@@ -665,6 +665,7 @@ Arena por dentro y la intro de dron.)
 
 ## Última publicación
 
+- 30 nov (22), la hizo la ventana de Auditoría (el autor: «la pantalla de liguilla… no me terminaba de encajar»): hasta `936476ce`. La clasificación de la liguilla con caras y en bloques. Probado: Desafío de los Valles y Parejas a 844×390 y 1280×720; web sin errores.
 - 30 nov (21), la hizo la ventana de Auditoría: hasta `0ed9e0a9`. Roncal, Nazar y Galbarra con su entorno real (sitio de Google Maps y cancha dibujada en el mapa del IGN). Probado: los tres desde la cancha y desde el dron; web sin errores.
 - 30 nov (20), la hizo la ventana de Auditoría: hasta `d8f1722f`. Igal con su entorno real (con el enlace del autor) y el suelo de los frontones reales distinguiendo el pueblo del monte. Probado: Igal desde la cancha, la repetición y el dron (1280×720 y 844×390) y los suelos de los cinco; web sin errores.
 - 30 nov (19), la hizo la ventana de Auditoría: hasta `cd75cdcd`. Primero los frontones de pared izquierda en El Circuito, los campeonatos y el partido libre; el carrusel de frontones, agrupado por pared. Probado: diez sorteos del Circuito (todos en frontones de pared izquierda) y el carrusel en 1280×720 y 844×390; web sin errores.
