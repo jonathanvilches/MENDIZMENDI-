@@ -146,6 +146,78 @@
   "funciones": 2
  },
  {
+  "fuente": "src/data/entorno/areso.json",
+  "json": "entorno/areso.json",
+  "kb": 13,
+  "exporta": [
+   "arboles",
+   "borde",
+   "casas",
+   "default",
+   "fuente",
+   "id",
+   "niveles",
+   "rumbo",
+   "suelo",
+   "utm"
+  ],
+  "funciones": 0
+ },
+ {
+  "fuente": "src/data/entorno/izco.json",
+  "json": "entorno/izco.json",
+  "kb": 10,
+  "exporta": [
+   "arboles",
+   "borde",
+   "casas",
+   "default",
+   "fuente",
+   "id",
+   "niveles",
+   "rumbo",
+   "suelo",
+   "utm"
+  ],
+  "funciones": 0
+ },
+ {
+  "fuente": "src/data/entorno/leitza.json",
+  "json": "entorno/leitza.json",
+  "kb": 15,
+  "exporta": [
+   "arboles",
+   "borde",
+   "casas",
+   "default",
+   "fuente",
+   "id",
+   "niveles",
+   "rumbo",
+   "suelo",
+   "utm"
+  ],
+  "funciones": 0
+ },
+ {
+  "fuente": "src/data/entorno/mirafuentes.json",
+  "json": "entorno/mirafuentes.json",
+  "kb": 13,
+  "exporta": [
+   "arboles",
+   "borde",
+   "casas",
+   "default",
+   "fuente",
+   "id",
+   "niveles",
+   "rumbo",
+   "suelo",
+   "utm"
+  ],
+  "funciones": 0
+ },
+ {
   "fuente": "src/data/equipo.js",
   "json": "equipo.json",
   "kb": 4,
@@ -500,6 +572,15 @@
    "MODELO_TOWN"
   ],
   "funciones": 1
+ },
+ {
+  "fuente": "src/data/frontonEntorno.js",
+  "json": "frontonEntorno.json",
+  "kb": 26,
+  "exporta": [
+   "ENTORNO"
+  ],
+  "funciones": 0
  },
  {
   "fuente": "src/data/frontonLugar.js",
