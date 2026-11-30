@@ -907,3 +907,20 @@ html:root body:not(#sc#sc) .pel-root:not(.final) .pel-call.d .pc-eq.rojo b { col
 html:root body:not(#sc#sc) .pel-root:not(.final) .pel-call.d .pc-eq small { font: 600 12px/1 var(--f-body, 'MZ Texto'), sans-serif; letter-spacing: 0; text-transform: none; color: #cfc5ee; }
 html:root body:not(#sc#sc) .pel-root:not(.final) .pel-call.d .pc-vs > i { padding: 0; background: none; color: #a99bd6; font: 400 clamp(13px, 3.6vh, 16px)/1 var(--f-display, 'MZ Display'), sans-serif; font-style: normal; }
 @media (prefers-reduced-motion: reduce) { html:root body:not(#sc#sc) .pel-root:not(.final) .pel-call.d::before { animation: none; } }
+
+/* ---------- 29) LA IDENTIDAD DEL RESUMEN, EN EL MENÚ DE PELOTA Y EN EL CUADRO (30 nov 2026; el mismo encargo del 28, y del
+   menú, antes: «no me gusta que haya tanto texto y que esté tan aglutinado, tan junto, tan estrecho… legibilidad,
+   contraste»). Las portadas del carrusel (game/carrusel3d.js): el nombre, en la letra de rotular y en mayúsculas, como
+   los titulares del resumen, sobre un fondo morado que lo deja leer; su etiqueta, un rótulo pequeño y espaciado del color
+   de la portada, sin la pastilla amarilla. El cuadro del torneo (game/torneo.js): cada partido, una caja de borde fino y
+   esquinas de 10 px; el tuyo, con el borde rosa; los rótulos de cada ronda, pequeños y espaciados ---------- */
+html:root body:not(#sc#sc) .c3-pie { gap: 4px; background: linear-gradient(180deg, rgba(20, 9, 44, 0) 0%, rgba(20, 9, 44, .78) 40%, rgba(20, 9, 44, .94) 100%); }
+html:root body:not(#sc#sc) .c3-pie b { text-transform: uppercase; letter-spacing: .01em; line-height: 1; text-shadow: 0 2px 4px rgba(0, 0, 0, .55); }
+html:root body:not(#sc#sc) .c3-pie small { font-weight: 700; letter-spacing: .16em; color: var(--ac, #ff4fc8); }
+html:root body:not(#sc#sc) .c3-anillo > .c3-port.frente .c3-pie small { align-self: auto; padding: 0; border-radius: 0; background: none; color: var(--ac, #ff4fc8); text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
+html:root body:not(#sc#sc) .c3-anillo > .c3-port.frente .c3-pie b { text-shadow: 0 2px 4px rgba(0, 0, 0, .6); }
+html:root body:not(#sc#sc) .tq-m { border-color: rgba(255, 255, 255, .16); border-radius: 10px; background: rgba(28, 14, 58, .92); }
+html:root body:not(#sc#sc) .tq-m.me { border-color: rgba(255, 79, 200, .6); background: linear-gradient(rgba(255, 79, 200, .14), rgba(255, 79, 200, .14)), rgba(28, 14, 58, .92); }
+html:root body:not(#sc#sc) .tq-rd h4 { font-weight: 700; letter-spacing: .16em; color: #a99bd6; }
+html:root body:not(#sc#sc) .tq-rd h4 small { letter-spacing: .1em; color: #cfc5ee; }
+html:root body:not(#sc#sc) .tq-rd.now h4 { color: #ff4fc8; }

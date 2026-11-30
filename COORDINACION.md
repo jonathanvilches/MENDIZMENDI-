@@ -41,7 +41,8 @@ Arena por dentro y la intro de dron.)
   (`CIRC_CSS`, `.ci-b-*`, `.ci-foto`). (5) `src/pelota/match.js` y `src/pelota/hud.js`: los tantos, tocables en la
   cabecera de la ventana de antes del partido (`data-pel-durc`), y la duración también en los torneos. (6)
   `src/ui/sinCajas.css`, apartado 28: el rótulo grande del partido (`.pel-call.d`) como un bloque del resumen. El
-  «¡Tanto!», el «¡Tanto y partido!» y los consejos del botillero no se han tocado.
+  «¡Tanto!», el «¡Tanto y partido!» y los consejos del botillero no se han tocado. (7) `src/ui/sinCajas.css`, apartado 29: las
+  portadas del carrusel del menú (nombre en mayúsculas de rotular, etiqueta sin pastilla) y las cajas del cuadro.
 - **De Auditoría a Principal, Pelota · juego y Pelota · interfaz** (30 nov, tarde, por encargo directo del autor: «tampoco se
   parece en nada todo lo que rodea, tanto edificios como la localización del frontón… Si tiene edificios alrededor, no
   quiero que simplemente pongas polígonos. Añade texturas o todo lo que sea necesario para que se identifique exactamente el
