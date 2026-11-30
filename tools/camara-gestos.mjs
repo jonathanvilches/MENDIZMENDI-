@@ -14,7 +14,7 @@ const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/
 p.on('pageerror', e => errs.push(e.message.slice(0, 200)));
 await p.goto(`${URL}/src/pelota/camaraCuerpo.js`, { timeout: 120000 });
 
-const res = await p.evaluate(async ({ SOLO }) => {
+const res = await p.evaluate(async ({ SOLO, EXTRA }) => {
   const { CamaraCuerpo } = await import('/src/pelota/camaraCuerpo.js');
   const VW = 640, VH = 480, SW = 118;   // (la imagen de la cámara y lo que miden los hombros en ella: de pie, a unos dos metros)
   // ---- los gestos: dónde va la mano (respecto al centro de los hombros, en anchos de hombros; y hacia abajo) en cada
@@ -27,15 +27,18 @@ const res = await p.evaluate(async ({ SOLO }) => {
     return {
       'D ancho': { ...golpe([1.35, 0.0], [0.35, 0.1], [0.95, -0.05]), quiere: { dir: 'ancho' } },
       'D centro': { ...golpe([1.35, 0.0], [0.15, 0.12]), quiere: { dir: 'centro' } },
-      'D pared': { ...golpe([1.35, 0.0], [-0.5, 0.1]), quiere: { dir: 'pared' } },
+      // (30 nov 2026, como lo dice el autor: con la derecha, el barrido hacia la izquierda que se queda antes del brazo izquierdo
+      // es cortada; el que pasa de él, dos paredes. Con la izquierda, el barrido hacia la derecha, gancho. La dejada, encogido y
+      // con la mano por debajo de la cadera)
+      'D barrido corto': { ...golpe([1.35, 0.0], [-0.4, 0.1]), quiere: { req: 'cortada', dir: 'pared' } },
       'D dos paredes': { ...golpe([1.35, 0.0], [-1.05, 0.05]), quiere: { dir: 'dos' } },
       'D cortada': { ...golpe([1.0, -0.95], [0.25, 0.75]), quiere: { req: 'cortada' } },
       'D cortada a la pared': { ...golpe([1.0, -0.95], [-0.45, 0.7]), quiere: { req: 'cortada', dir: 'pared' } },
       'D largo': { ...golpe([0.85, 1.05], [0.45, -1.05]), quiere: { largo: true } },
-      'D dejada': { ...golpe([0.85, 0.95], [0.3, 0.72]), quiere: { req: 'dejada' }, agacha: true, lento: 1.5 },
+      'D dejada': { ...golpe([0.85, 1.25], [0.35, 1.65]), quiere: { req: 'dejada' }, agacha: true, lento: 1.5 },
       'I pared': { ...golpe([-1.35, 0.0], [-0.35, 0.1], [-0.95, -0.05], 'I'), quiere: { dir: 'pared' } },
-      'I ancho': { ...golpe([-1.35, 0.0], [0.5, 0.1], null, 'I'), quiere: { dir: 'ancho' } },
-      'I dejada': { ...golpe([-0.85, 0.95], [-0.3, 0.72], null, 'I'), quiere: { req: 'dejada' }, agacha: true, lento: 1.5 },
+      'I barrido (gancho)': { ...golpe([-1.35, 0.0], [0.5, 0.1], null, 'I'), quiere: { dir: 'ancho', gancho: true } },
+      'I dejada': { ...golpe([-0.85, 1.25], [-0.35, 1.65], null, 'I'), quiere: { req: 'dejada' }, agacha: true, lento: 1.5 },
     };
   };
   // (lo que no es un golpe: ninguno debe dar golpe)
@@ -99,7 +102,7 @@ const res = await p.evaluate(async ({ SOLO }) => {
   }
   const REP = 3;   // (cada caso, con tres temblores del detector distintos)
   const dirDe = (x) => (x <= -0.99 ? 'dos' : x < -0.3 ? 'pared' : x > 0.3 ? 'ancho' : 'centro');
-  const casos = [['suave', 0.34], ['normal', 0.22], ['fuerte', 0.14]], camaras = [{ fps: 30, ruido: 1.2 }, { fps: 20, ruido: 2 }, { fps: 12, ruido: 2.5 }, { fps: 30, ruido: 1.5, pierde: true }];
+  const casos = [['suave', 0.34], ['normal', 0.22], ['fuerte', 0.14], ...(EXTRA ? [['lento', 0.5]] : [])], camaras = [{ fps: 30, ruido: 1.2 }, { fps: 20, ruido: 2 }, { fps: 12, ruido: 2.5 }, { fps: 30, ruido: 1.5, pierde: true }, ...(EXTRA ? [{ fps: 8, ruido: 3 }] : [])];   // (EXTRA=1: también el golpe lento y la cámara a 8 imágenes por segundo, la de un móvil cargado)
   const filas = [], tot = { bien: 0, mal: 0, falsos: 0, nada: 0, perdidos: 0, lat: [] };
   for (const [vel, v] of casos) for (const [nom, g] of Object.entries(G(v))) {
     if (SOLO && !nom.includes(SOLO)) continue;
@@ -110,6 +113,7 @@ const res = await p.evaluate(async ({ SOLO }) => {
       if (ok && q.req !== undefined && (e.req || false) !== q.req) { ok = false; por = `sale ${e.req || 'golpe'}`; }
       if (ok && !q.req && e.req) { ok = false; por = `sale ${e.req}`; }
       if (ok && q.dir && dirDe(e.aimX) !== q.dir) { ok = false; por = `dirección ${dirDe(e.aimX)} (${e.aimX.toFixed(2)})`; }
+      if (ok && !!q.gancho !== !!e.gancho) { ok = false; por = q.gancho ? 'no sale gancho' : 'sale gancho'; }
       if (ok && q.largo && !(e.aimY >= 0.6)) { ok = false; por = `no sale largo (${e.aimY.toFixed(2)})`; }
       if (ok && !q.largo && !q.req && e.aimY >= 0.6) { ok = false; por = 'sale largo'; }
       if (ok) tot.bien++; else { tot.mal++; if (r.golpes === 0) tot.perdidos++; }
@@ -133,14 +137,14 @@ const res = await p.evaluate(async ({ SOLO }) => {
     C.stop(); return fin.map(e => +e.power.toFixed(2));
   }
   const Gs = { s: G(0.34), n: G(0.22), f: G(0.14) };
-  const fuerza = sesion([...Array(5).fill(Gs.n['D ancho']), Gs.s['D ancho'], Gs.n['D ancho'], Gs.f['D ancho'], Gs.s['D pared'], Gs.n['D pared'], Gs.f['D pared'], Gs.s['D cortada'], Gs.f['D cortada']], { fps: 30, ruido: 1.2 });
+  const fuerza = sesion([...Array(5).fill(Gs.n['D ancho']), Gs.s['D ancho'], Gs.n['D ancho'], Gs.f['D ancho'], Gs.s['D dos paredes'], Gs.n['D dos paredes'], Gs.f['D dos paredes'], Gs.s['D cortada'], Gs.f['D cortada']], { fps: 30, ruido: 1.2 });
   const L = tot.lat.slice().sort((a, b) => a - b);
   return { fuerza, filas, tot: { ...tot, lat: L.length ? { mediana: L[L.length >> 1], p90: L[Math.floor(L.length * 0.9)] } : null } };
-}, { SOLO });
+}, { SOLO, EXTRA: !!process.env.EXTRA });
 
 for (const f of res.filas) if (!process.env.FALLOS || !f.ok) console.log(`${f.ok ? '  ' : '✗ '}${f.gesto.padEnd(28)} ${f.vel.padEnd(7)} ${f.cam.padEnd(13)} ${f.ok ? f.tipo : f.por + (f.tipo ? '  [' + f.tipo + ']' : '')}${f.lat != null ? `  ${Math.round(f.lat * 1000)} ms` : ''}${process.env.DET && f.log?.length ? '\n      ' + f.log.join('\n      ') : ''}`);
 const T = res.tot;
-if (!SOLO) console.log(`\nfuerza en una sesión (5 golpes normales y luego: ancho suave, normal, fuerte · pared suave, normal, fuerte · cortada suave, fuerte): ${res.fuerza.slice(5).join(' · ')}  (los cinco primeros: ${res.fuerza.slice(0, 5).join(' · ')})`);
+if (!SOLO) console.log(`\nfuerza en una sesión (5 golpes normales y luego: ancho suave, normal, fuerte · dos paredes suave, normal, fuerte · cortada suave, fuerte): ${res.fuerza.slice(5).join(' · ')}  (los cinco primeros: ${res.fuerza.slice(0, 5).join(' · ')})`);
 console.log(`\ngolpes bien leídos: ${T.bien}/${T.bien + T.mal} (sin ver: ${T.perdidos}) · movimientos sin golpe: ${T.nada}/${T.nada + (res.filas.filter(f => f.vel === '-' && !f.ok).length)} (golpes falsos: ${T.falsos})` + (T.lat ? ` · retraso del golpe: ${Math.round(T.lat.mediana * 1000)} ms (90 %: ${Math.round(T.lat.p90 * 1000)} ms)` : ''));
 if (errs.length) console.log('errores:', errs.join(' | '));
 await b.close(); process.exit(T.mal || T.falsos || errs.length ? 1 : 0);

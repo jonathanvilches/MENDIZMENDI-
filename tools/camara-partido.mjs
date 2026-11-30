@@ -28,9 +28,9 @@ const r = await p.evaluate(async ({ SEG, ADEL }) => {
   const v = 0.22, golpe = (desde, hasta, sigue = null) => [[0, REPOSO_D], [0.45, desde], [0.6, desde], [0.6 + v, hasta], ...(sigue ? [[0.8 + v, sigue]] : []), [1.5 + v, REPOSO_D]];
   // (cada gesto, con lo que pide: hacia dónde —aimX: -1 dos paredes, <-0,3 pared, >0,3 ancho— y si es cortada o dejada)
   const GESTOS = [
-    { n: 'ancho', k: golpe([1.35, 0], [0.35, 0.1], [0.95, -0.05]), dir: 'ancho' }, { n: 'pared', k: golpe([1.35, 0], [-0.5, 0.1]), dir: 'pared' },
+    { n: 'ancho', k: golpe([1.35, 0], [0.35, 0.1], [0.95, -0.05]), dir: 'ancho' }, { n: 'barrido corto', k: golpe([1.35, 0], [-0.4, 0.1]), req: 'cortada' },
     { n: 'dos paredes', k: golpe([1.35, 0], [-1.05, 0.05]), dir: 'dos' }, { n: 'cortada', k: golpe([1.0, -0.95], [0.25, 0.75]), req: 'cortada' },
-    { n: 'largo', k: golpe([0.85, 1.05], [0.45, -1.05]), largo: true }, { n: 'dejada', k: [[0, REPOSO_D], [0.45, [0.85, 0.95]], [0.6, [0.85, 0.95]], [0.6 + v * 1.5, [0.3, 0.72]], [1.5 + v * 1.5, REPOSO_D]], req: 'dejada', agacha: true }];
+    { n: 'largo', k: golpe([0.85, 1.05], [0.45, -1.05]), largo: true }, { n: 'dejada', k: [[0, REPOSO_D], [0.45, [0.85, 1.25]], [0.6, [0.85, 1.25]], [0.6 + v * 1.5, [0.35, 1.65]], [1.5 + v * 1.5, REPOSO_D]], req: 'dejada', agacha: true }];   // (30 nov 2026: la dejada, encogido y con la mano por debajo de la cadera; el barrido corto de la derecha, cortada)
   let semilla = 5; const azar = () => ((semilla = (semilla * 16807) % 2147483647) / 2147483647), gauss = () => { const u = azar() || 1e-9, w = azar(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * w); };
   function puntos(c, D) {
     const cx = VW / 2, cy = 205 + c * SW, hy = 205 + 1.5 * SW, L = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, z: 0, visibility: 0.95 }));
@@ -69,7 +69,7 @@ const r = await p.evaluate(async ({ SEG, ADEL }) => {
   });
 }, { SEG, ADEL });
 const n = r.golpes.length, bien = r.golpes.filter(x => x.q >= 0.5).length, T = r.golpes.filter(x => x.timing != null).map(x => x.timing), med = T.length ? T.slice().sort((a, c) => a - c)[T.length >> 1] : null;
-const dir = (x) => (x == null ? '?' : x <= -0.99 ? 'dos' : x < -0.3 ? 'pared' : x > 0.3 ? 'ancho' : 'centro'), PIDE = { ancho: 'ancho', pared: 'pared', 'dos paredes': 'dos', cortada: 'cortada', largo: 'largo', dejada: 'dejada' };
+const dir = (x) => (x == null ? '?' : x <= -0.99 ? 'dos' : x < -0.3 ? 'pared' : x > 0.3 ? 'ancho' : 'centro'), PIDE = { ancho: 'ancho', 'barrido corto': 'cortada', 'dos paredes': 'dos', cortada: 'cortada', largo: 'largo', dejada: 'dejada' };
 const acierto = r.golpes.filter(x => { const q = PIDE[x.pidio]; return q === 'cortada' || q === 'dejada' ? x.req === q : q === 'largo' ? x.aimY >= 0.6 : dir(x.aim) === q; }).length;
 for (const x of r.leidos) console.log(`  leído ${x.t}s ${x.fase}/${x.turno} saca ${x.saca} · ${x.tipo} ${x.req} · pidió ${x.pidio} (faltaban ${x.falta}) · swing ${x.swing} cool ${x.cool}`);
 for (const x of r.golpes) console.log(`  pidió ${x.pidio.padEnd(12)} → calidad ${x.q} · timing ${x.timing ?? '-'} · hacia ${dir(x.aim)} (${x.aim}) ${x.req || ''}${x.aimY >= 0.6 ? ' largo' : ''} · fuerza ${x.pow}`);

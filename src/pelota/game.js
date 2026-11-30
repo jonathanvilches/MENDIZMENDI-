@@ -60,14 +60,19 @@ function shotEnergy(shot, sub, pow, volea) {
 // justo es cuando la pelota llega a tu mano (la distancia más corta a ti, a buena altura): antes, sale «pronto» (se va a
 // la izquierda y más alta); después, «tarde» (a la derecha y más baja). TOL: lo que se perdona, según el nivel
 const SWEET = 0.05, SWING_WIN = 0.34, CAM_WIN = 0.55, CAM_LAT = 0.1, CAM_HOLD = 0.4;
-// (con la cámara, en casa, la pelota va más despacio: se juega con el cuerpo entero y la cámara llega tarde. Y las cortadas
-// del rival, aún algo más: a una rápida no se llegaba nunca. El autor, noviembre de 2026). Y aún más despacio desde el 20
-// de noviembre, ahora que hay que trotar para llegar: «el juego deberá ir un poco más lento para que nos dé tiempo a golpear»
-const CAM_TEMPO = 0.74, CAM_CORTADA = 0.84;
-// con la cámara, tu pelotari corre según trotes tú en el sitio (camaraCuerpo.js, trote, de 0 a 1): sin trotar va al paso
-// (CAM_PASO de su carrera) y, trotando con ganas, a tope y algo más. «Deberemos trotar para correr hacia la pelota o para
-// correr hacia atrás, para posicionarnos [...] para así también hacer ejercicio» (el autor, 20 nov 2026)
-const CAM_PASO = 0.45, CAM_TROTE = 0.65;
+// (EL GOLPE QUE ESPERA A LA PELOTA, 30 nov 2026; el autor, tras jugar en casa: «va muy despacio… no coge ninguno de los
+// movimientos del brazo… esto hay que hacerlo de otra manera». Con la cámara, el gesto llega tarde y a destiempo: había que
+// acertar el instante con el brazo entero, y casi todo se iba al aire. Ahora el gesto que haces mientras la pelota viene
+// hacia ti se guarda hasta CAM_COLA segundos y tu pelotari pega cuando la tiene en el sitio, en el momento justo: lo que
+// decides con el brazo es el golpe —hacia dónde, cortada, dejada, la fuerza—, no el instante)
+const CAM_COLA = 1.8;
+// (con la cámara, en casa, la pelota iba más despacio: al 74 %, y tu pelotari al paso si no trotabas. Desde el 30 de
+// noviembre, casi al ritmo de siempre —«va muy despacio, va muy lento»—: el golpe ya no hay que acertarlo en el instante
+// (CAM_COLA). Las cortadas del rival, algo más despacio: a una rápida no se llegaba nunca)
+const CAM_TEMPO = 0.92, CAM_CORTADA = 0.88;
+// con la cámara, tu pelotari va solo a por la pelota, a su carrera de siempre; trotando en el sitio (camaraCuerpo.js,
+// trote, de 0 a 1), algo más deprisa (CAM_TROTE). Antes, sin trotar, iba al paso y no llegaba a nada
+const CAM_PASO = 1, CAM_TROTE = 0.2;
 const TOL = { iniciacion: 0.3, facil: 0.24, normal: 0.19, dificil: 0.15, experto: 0.12 };
 // a partir de esta altura, de volea, el golpe es un gancho: con la izquierda, por encima del hombro, girando hacia la
 // derecha para mandarla a la contracancha (y, con la palanca a la izquierda, a la pared izquierda)
@@ -1185,7 +1190,7 @@ export class PelotaGame {
       if (this.phase === 'servePrep' && this.saque && this.serverP() === 'you') {
         if (this.hittable('you') && saqueBaja(this.ball)) { const S = this.saque; this.saque = null; this.strike('you', this.quality('you', 0), S.aim, S.req || false, S.pow, false, null, { timing: 0 }); }
       } else if ((inp.hit || inp.drop || inp.cut) && you.cool <= 0) {
-        if (this.phase === 'servePrep' || this.phase === 'rally') { you.swing = this.camara ? CAM_WIN : SWING_WIN; you.swingT = 0; you.dropReq = inp.drop ? 'dejada' : inp.cut ? 'cortada' : false; you.pow = inp.power ?? 0.5; you.aim = { x: inp.aimX || 0, y: inp.aimY || 0 }; you.act = 'swing'; you.actT = 0; you.cool = 0.36;
+        if (this.phase === 'servePrep' || this.phase === 'rally') { const cola = this.camara && this.phase === 'rally'; you.cola = cola; you.swing = cola ? CAM_COLA : this.camara ? CAM_WIN : SWING_WIN; you.swingT = 0; you.dropReq = inp.drop ? 'dejada' : inp.cut ? 'cortada' : false; you.ganchoReq = this.camara && !!inp.gancho; you.pow = inp.power ?? 0.5; you.aim = { x: inp.aimX || 0, y: inp.aimY || 0 }; if (!cola) { you.act = 'swing'; you.actT = 0; } you.cool = 0.36;
           // (con la cámara, el golpe se lee entero: espera un poco a saber hacia dónde va el brazo, camPend, sin dejar
           // escapar la pelota; y el momento es el de cuando empezaste el gesto)
           you.camPend = this.camara && !!inp.camPend; you.swingAt = this.clock; }
@@ -1193,12 +1198,18 @@ export class PelotaGame {
       if (you.swing > 0) {
         you.swingT += dt; you.swing -= dt;
         const espera = this.camara && you.camPend && you.swingT < CAM_HOLD && !this.seVa('you', dt);
-        if (you.swingT >= SWEET * 0.6 && this.hittable('you') && !espera) {
+        // (en la cola: pega al tenerla a mano en el momento justo —tras el bote si va a botar a tu alcance; si no, de volea—
+        // o antes, si se le va; y sin mirar cuándo hiciste el gesto. La pelota que ya no es tuya deja la cola sin más)
+        const cola = you.cola && this.phase === 'rally', refC = cola ? (this.rally.bounces < 1 && you.idealAt?.b != null && you.idealAt.b > this.clock - 0.3 ? you.idealAt.b : you.idealAt?.v ?? you.idealAt?.b) : null;
+        const aMano = this.hittable('you'), toca = cola ? aMano && (!espera || this.seVa('you', dt)) && (refC == null || this.clock >= refC - 0.04 || this.seVa('you', dt)) : you.swingT >= SWEET * 0.6 && aMano && !espera;
+        if (cola && this.rally.turn !== 'you') { you.swing = 0; you.cola = false; }
+        else if (toca) {
           const tc = this.camara ? you.swingAt ?? this.clock : this.clock;
-          const ref = this.volley() ? you.idealAt?.v : you.idealAt?.b ?? you.idealAt?.v, timing = ref != null && Math.abs(tc - ref) < 0.8 ? tc - ref - (this.camara ? CAM_LAT : 0) : null;
+          const ref = this.volley() ? you.idealAt?.v : you.idealAt?.b ?? you.idealAt?.v, timing = cola ? 0 : ref != null && Math.abs(tc - ref) < 0.8 ? tc - ref - (this.camara ? CAM_LAT : 0) : null;
+          you.cola = false;
           const q = this.quality('you', timing);
-          this.strike('you', q, you.aim || { x: inp.aimX || 0, y: inp.aimY || 0 }, you.dropReq, you.pow ?? 0.5, false, null, { timing, volea: this.volley(), gancho: this.overhead() && this.volley() && !you.dropReq });
-        } else if (you.swing <= 0) this.stats.alAire++, this.emit({ type: 'whiff', early: you.idealAt?.b != null && this.clock < you.idealAt.b });
+          this.strike('you', q, you.aim || { x: inp.aimX || 0, y: inp.aimY || 0 }, you.dropReq, you.pow ?? 0.5, false, null, { timing, volea: this.volley(), gancho: ((this.overhead() && this.volley()) || (this.camara && you.ganchoReq)) && !you.dropReq });   // (con la cámara, el gancho lo pides con el barrido de la izquierda hacia la derecha)
+        } else if (you.swing <= 0) { if (you.cola) you.cola = false; else this.stats.alAire++, this.emit({ type: 'whiff', early: you.idealAt?.b != null && this.clock < you.idealAt.b }); }
       }
     }
     // los demás (el rival y, por parejas, los compañeros), con la cabeza; el que saca espera quieto a botar la pelota

@@ -1292,8 +1292,8 @@ export class PelotaMatch {
       if (this.vaSitio) { mx = clamp1(dx * 0.9); mz = clamp1(dz * 0.45); }
     }
     // (ladoGolpe: con qué brazo vas a golpear, por el que armas; tu pelotari se pone a ese lado de la pelota y no delante de ella)
-    const out = { mx, mz, aiming: turno, hit: !!I.hitQ, drop: !!I.dropQ, cut: !!I.cutQ, power: I.power, aimX: I.camAim ?? 0, aimY: I.camAimY ?? 0, camPend: !!I.camPend, descansoFin: !!this.finDesc, ladoGolpe: (C.arma || 'Hit').endsWith('L') ? -1 : 1, trote: C.trote || 0 };
-    this.finDesc = false; I.hitQ = I.dropQ = I.cutQ = false; I.camAim = I.camAimY = null; I.camPend = false;
+    const out = { mx, mz, aiming: turno, hit: !!I.hitQ, drop: !!I.dropQ, cut: !!I.cutQ, power: I.power, aimX: I.camAim ?? 0, aimY: I.camAimY ?? 0, camPend: !!I.camPend, gancho: !!I.camGancho, descansoFin: !!this.finDesc, ladoGolpe: (C.arma || 'Hit').endsWith('L') ? -1 : 1, trote: C.trote || 0 };
+    this.finDesc = false; I.hitQ = I.dropQ = I.cutQ = false; I.camAim = I.camAimY = null; I.camPend = false; I.camGancho = false;
     return out;
   }
   // antes de jugar con la cámara, que te detecte el cuerpo: la ventana de la cámara, grande y arriba en el centro, con tu
@@ -1348,7 +1348,7 @@ export class PelotaMatch {
         // (solo cuando cuenta: la pelota viene hacia ti o sacas tú. Un gesto en la presentación, entre tanto y tanto o con la
         // pelota yendo al rival ya no hace que tu pelotari pegue al aire)
         if (!saca && !(g.phase === 'rally' && g.rally?.turn === 'you' && (!g.pairs || g.takerOf('you') === 'you'))) return;
-        I.charge = null; I.power = e.power; I.camAim = e.aimX; I.camAimY = e.aimY; I.camPend = true; I.lastAim = null;
+        I.charge = null; I.power = e.power; I.camAim = e.aimX; I.camAimY = e.aimY; I.camPend = true; I.lastAim = null; I.camGancho = !!e.gancho && !saca;
         if (e.req === 'dejada' && !saca) I.dropQ = true; else I.hitQ = true;
         // (la dejada que haces tú, con la mano a la cintura: la de tu lado)
         const gg = e.req === 'dejada' && !saca ? 'Dejada' + (/L$/.test(e.golpe || '') ? 'L' : '') : e.golpe;
@@ -1360,8 +1360,8 @@ export class PelotaMatch {
         if (!this.active) return;
         const I = this.input, g = this.game, y = g.players.you, req = e.req || false, saca = (g.phase === 'serveWait' || g.phase === 'servePrep') && g.serverP?.() === 'you';
         if (fin && this.camGolpe) this.camGolpe.abierto = false;
-        if (I.hitQ || I.dropQ || I.cutQ) { I.power = e.power; I.camAim = e.aimX; I.camAimY = e.aimY; if (fin) I.camPend = false; I.cutQ = req === 'cortada'; I.dropQ = !saca && req === 'dejada'; I.hitQ = !I.cutQ && !I.dropQ; }
-        else if (y.camPend && y.swing > 0) { y.aim = { x: e.aimX, y: e.aimY }; y.pow = Math.max(e.power, fin ? 0 : y.pow ?? 0); y.dropReq = req; if (fin) y.camPend = false; }
+        if (I.hitQ || I.dropQ || I.cutQ) { I.power = e.power; I.camAim = e.aimX; I.camAimY = e.aimY; I.camGancho = !!e.gancho && !saca; if (fin) I.camPend = false; I.cutQ = req === 'cortada'; I.dropQ = !saca && req === 'dejada'; I.hitQ = !I.cutQ && !I.dropQ; }
+        else if (y.camPend && y.swing > 0) { y.aim = { x: e.aimX, y: e.aimY }; y.pow = Math.max(e.power, fin ? 0 : y.pow ?? 0); y.dropReq = req; y.ganchoReq = !!e.gancho; if (fin) y.camPend = false; }
         if (g.saque && (g.phase === 'serveWait' || g.phase === 'servePrep') && g.serverP?.() === 'you') g.saque = { ...g.saque, pow: e.power, aim: { x: e.aimX, y: e.aimY }, req: req === 'cortada' ? 'cortada' : false };
       };
       C.onGolpeAvance = (e) => aplica(e, false);

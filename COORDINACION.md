@@ -24,6 +24,15 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Pelota · juego** (30 nov, noche; el autor, tras jugar a Pelota en casa: «va muy despacio… no coge
+  ninguno de los movimientos del brazo… hay que hacerlo de otra manera»; y cómo quiere cada gesto): en `game.js`, con la
+  cámara, el partido casi a su ritmo (`CAM_TEMPO` 0,92), tu pelotari a su carrera sin tener que trotar (`CAM_PASO` 1) y el
+  golpe que espera a la pelota (`CAM_COLA`: el gesto se guarda y pega en el momento justo); el gancho pedido con el brazo
+  (`ganchoReq`). En `camaraCuerpo.js`, los gestos del autor: con la derecha, el barrido a la izquierda que no pasa del brazo
+  izquierdo es cortada y el que pasa, dos paredes; con la izquierda, el barrido a la derecha es gancho; la dejada, encogido
+  y con la mano por debajo de la cadera; la fuerza, por lo deprisa. Banco `tools/camara-gestos.mjs` (con `EXTRA=1`, golpes
+  lentos y cámara a 8 imágenes por segundo): 658/660.
+
 - **De Auditoría a Pelota · menús** (30 nov, noche; el autor: «ahora me gusta mucho menos… no me gusta el de circuito»):
   El Circuito vuelve al de la tarde (la foto en su bloque, el camino y la escalera abajo). Se queda solo tu fila fina, en el
   escalafón y en la liguilla: un tinte suave y lo tuyo en rosa, sin la barra gruesa («demasiado tosco… todo más fino»).
