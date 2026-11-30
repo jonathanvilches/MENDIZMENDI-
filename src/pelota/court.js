@@ -4,6 +4,7 @@ import { COURT, CUATRO } from './rules.js';
 import { TRINQ } from './physics.js';
 import { freeCanvasOnUpload } from '../util/freeCanvas.js';
 import { buildEntorno, entornoExtent } from './entorno.js';
+import { buildLugar } from './lugar.js';
 import { juntaQuietas, guardadas } from '../util/juntar.js';
 import { bolaMalla } from './bola.js';
 import { pintaPin45 } from './pin45.js';
@@ -742,7 +743,9 @@ ${th.rayaArriba === false ? '' : `
     }
     if (opts.adornos?.length && !HALL) this.adornos(T, M, th, opts.adornos, { W, CONTRA, EXT });
     // (los Frontones de verdad, con las casas del pueblo alrededor, como en sus fotos: entorno.js casas)
-    if (opts.casas && !HALL && !TRQ) buildEntorno('casas', { T, M, g, th, CONTRA, EXT, roofCol: opts.roofCol || '#a4553c', seed: opts.seed || 7 });
+    // (y su lugar, pieza a pieza, como en su foto: las casas de al lado con su piedra y su teja, el monte, los árboles: lugar.js)
+    if (opts.lugar && !HALL && !TRQ) this.lugar = buildLugar(T, M, g, opts.lugar, opts.seed || 7);
+    if (opts.casas && !opts.lugar && !HALL && !TRQ) buildEntorno('casas', { T, M, g, th, CONTRA, EXT, roofCol: opts.roofCol || '#a4553c', seed: opts.seed || 7 });
     if (opts.labrit) this.buildLabrit(T, M, th, W, CONTRA, EXT, L, opts);
     if (BJ) this.betiJai(T, M, th, { W, CONTRA, EXT });
     else if (HALL) this.buildHall(T, M, th, W, CONTRA, EXT, L, opts);

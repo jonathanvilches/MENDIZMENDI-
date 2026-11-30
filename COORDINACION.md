@@ -24,6 +24,18 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Principal, Pelota · juego y Pelota · interfaz** (30 nov, tarde, por encargo directo del autor: «tampoco se
+  parece en nada todo lo que rodea, tanto edificios como la localización del frontón… Si tiene edificios alrededor, no
+  quiero que simplemente pongas polígonos. Añade texturas o todo lo que sea necesario para que se identifique exactamente el
+  frontón con su localización»). (1) Nuevo `src/pelota/lugar.js`: el lugar de cada frontón de verdad, pieza a pieza (`casa`
+  con sus cuatro fachadas de mampostería, sillería, revoco, ladrillo o bloque, sus huecos uno a uno, sus balcones de
+  hierro, su tejado de teja y sus chimeneas; `muro`, `monte`, `arbol`, `suelo`, `farola`, `escalones`, `verja`, `parque`,
+  `hiedra`, `banco`, `porche`). (2) Nuevo `src/data/frontonLugar.js`: el lugar de los doce de al aire libre con foto de la
+  cancha (`LUGAR`) y el color de su terreno (`CAMPO`). (3) `src/game/fronton.js`: le pasa a la cancha `lugar:
+  LUGAR[F.foto]` y, si lo tiene, no pone las casas genéricas (`casas`); el prado toma el color de `CAMPO`. (4)
+  `src/pelota/court.js`: `opts.lugar` → `buildLugar`. (5) `src/data/frontonArq.js`: Genevilla y Marañón ya no llevan el
+  adorno `casa` (su casa pegada va ahora en su lugar, entera).
+
 - **De Auditoría a Pelota · juego** (30 nov, tarde, por encargo directo del autor: «los escudos, si vas a replicarlos,
   replícalos bien. Los estás replicando fatal y no están en la misma distancia que en la realidad»). (1)
   `src/pelota/salas.js`: los escudos de pared dibujados mirando el recorte de su foto (`ESCUDOS_FOTO`: el sello del

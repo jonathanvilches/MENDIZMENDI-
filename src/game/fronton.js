@@ -1,6 +1,7 @@
 // Frontón de los pueblos y partido de pelota a mano con el motor común de src/pelota.
 // Aquí solo se adapta el motor al juego: dónde va el frontón, colisiones, personajes, cámara e interfaz.
 import { arqDe, ARQ_LOOK, MODELOS } from '../data/frontonArq.js';
+import { LUGAR, CAMPO } from '../data/frontonLugar.js';
 import * as THREE from 'three';
 import { armSwing, GlbRig, loadMeshy, hasMeshy, loadedMeshy, fullTexFor, avatarIsGirl, meshyBust } from '../actors/glbChar.js';
 import { sillasDe, MIRA_SENTADO, ASIENTO_Y, DESC, BOTILLEROS, botilleroDe } from '../pelota/botillero.js';
@@ -588,10 +589,10 @@ export function realVenue(scene, out, F) {
     const casasV = MX.entorno !== 'campo';
     // (y los míticos al aire libre, el Beti Jai: con sus colores y su grada, court.js betiJai; sin el nombre del pueblo)
     if (F.sala) REAL = new Fronton(scene, at, town, { ...W, wallName: null, shield: null, estilo: 'plaza', look: legible({ ...base, ...F.look, roof: null }), mitico: F.sala, tipo, noClear: true });
-    else REAL = new Fronton(scene, at, town, { ...W, ...paredDe(F), estilo: tipo === 'plaza' && MX.iglesia ? 'iglesia' : 'plaza', casas: casasV, redPlaza: !!MX.red, adornos: MX.adornos, marcador: MX.marcador, marcadorTitulo: MX.marcador ? town.toUpperCase() : '', look: legible({ ...base, ...(M0 ? { stone: null, ...M0, ...(MX.aire || {}), cap: (MX.aire || M0).wall || (MX.aire || M0).frontis || base.cap } : {}), roof: null }), tipo, noClear: true });
+    else REAL = new Fronton(scene, at, town, { ...W, ...paredDe(F), estilo: tipo === 'plaza' && MX.iglesia ? 'iglesia' : 'plaza', casas: casasV && !LUGAR[F.foto], lugar: LUGAR[F.foto], redPlaza: !!MX.red, adornos: MX.adornos, marcador: MX.marcador, marcadorTitulo: MX.marcador ? town.toUpperCase() : '', look: legible({ ...base, ...(M0 ? { stone: null, ...M0, ...(MX.aire || {}), cap: (MX.aire || M0).wall || (MX.aire || M0).frontis || base.cap } : {}), roof: null }), tipo, noClear: true });
     // (el prado, hasta el horizonte: del verde del valle a la bruma azulada de lo lejos, debajo de la plaza; en el Beti Jai,
     // que está en medio de Madrid, el gris de las calles)
-    const R = 2600, geo = new THREE.CircleGeometry(R, 48, 0, Math.PI * 2), col = [], cA = new THREE.Color(F.sala || casasV ? '#8f8b84' : '#6f9a4a'), cB = new THREE.Color(F.sala || casasV ? '#b7bfc4' : '#a9c7c9'), c = new THREE.Color();
+    const R = 2600, geo = new THREE.CircleGeometry(R, 48, 0, Math.PI * 2), col = [], cA = new THREE.Color(CAMPO[F.foto] || (F.sala || casasV ? '#8f8b84' : '#6f9a4a')), cB = new THREE.Color(CAMPO[F.foto] ? '#a9c7c9' : F.sala || casasV ? '#b7bfc4' : '#a9c7c9'), c = new THREE.Color();
     const pos = geo.attributes.position; for (let i = 0; i < pos.count; i++) { const r = Math.hypot(pos.getX(i), pos.getY(i)) / R; c.copy(cA).lerp(cB, Math.min(1, r * 1.6)); col.push(c.r, c.g, c.b); }
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     const prado = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })); prado.rotation.x = -Math.PI / 2; prado.position.set(0, -0.06, 10); prado.receiveShadow = true; prado.name = 'prado';

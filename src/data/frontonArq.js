@@ -154,7 +154,7 @@ export const MODELOS = {
   // con el balcón de flores, el mural de azulejos y el banco rojo)
   genevilla: M('urroz', { calibrado: true, juntas: false, stone: '#a8825a', stonePaleta: ['#ad875e', '#a37d56', '#b48e64', '#9a7650', '#a98560'], stoneLlaga: '#9d7b54', stoneTam: [0.55, 0.08, 1.1, 0.5], stoneJunta: 1.2, stoneSombra: 0.03, stoneRelieve: 0.15,
     wall: '#c9805e', floor: '#a8a49a', contra: '#b3aea3', chapa: '#9a7650', chapaMetal: false, chapaArriba: false, rayaArriba: false, mark: '#7d8a7a', line: '#e6e4de', marcas: 0.3 },
-  { x: { cercha: '#6a3a2a', fondo: '#e0b48e', derecha: 'claro', claro: '#efe6d8', red: true, adornos: [{ tipo: 'casa', color: '#e59a78', ancho: 8, alto: 7.4, ventanas: [[2.6, 4.2], [5.4, 4.2], [6.6, 1.2]], puertas: [], balcon: [4, 3.2, 5.2], mural: [3.2, 1.2, 2.4, 1.2], banco: true, teja: '#6a4a3a' }] }, aire: true, es: 'Genevilla', eu: 'Genevilla' }),
+  { x: { cercha: '#6a3a2a', fondo: '#e0b48e', derecha: 'claro', claro: '#efe6d8', red: true, adornos: [] }, aire: true, es: 'Genevilla', eu: 'Genevilla' }),
   // (Asarta: el frontis ocre amarillo con el zócalo crema y su raya parda, el pelotari pintado de blanco y, a la derecha, la
   // torre de mampostería con las esquinas de sillares rojizos)
   asarta: M('urroz', { calibrado: true, juntas: false, frontis: '#d2b86c', wall: '#d2b86c', floor: '#a3a19b', contra: '#aeaba3', chapa: '#e0d3a8', chapaMetal: false, chapaArriba: false, rayaArriba: false, mark: '#7a4636', line: '#e6e4de', marcas: 0.3, marcasClaras: false },
@@ -162,7 +162,7 @@ export const MODELOS = {
   // (Marañón: la sillería de arenisca ocre, lisa y regular, con la raya clara, y pegada a su izquierda la casa blanca de zócalo ocre)
   maranon: M('igantzi', { calibrado: true, juntas: false, stone: '#b39a66', stonePaleta: ['#b89f6a', '#ac935f', '#c0a874', '#a58c5a', '#b59c68'], stoneLlaga: '#a8905e', stoneTam: [0.42, 0.04, 0.8, 0.3], stoneJunta: 1.2, stoneSombra: 0.03, stoneRelieve: 0.15,
     wall: '#b39a66', floor: '#b3b0a8', contra: '#b9b6ae', chapa: '#ac935f', chapaMetal: false, chapaArriba: false, rayaArriba: false, mark: '#e8e2d0', line: '#e6e4de', marcas: 0.3 },
-  { x: { cercha: '#6a4a2a', fondo: '#d8d0c0', red: true, adornos: [{ tipo: 'casa', color: '#f1f0ec', zocalo: '#d9c48c', zocaloAlto: 2.2, ventanas: [[5.6, 4.6], [5.6, 2.3]], puertas: [6.2], puerta: '#3a2422' }] }, aire: true, es: 'Marañón', eu: 'Marañon' }),
+  { x: { cercha: '#6a4a2a', fondo: '#d8d0c0', red: true, adornos: [] }, aire: true, es: 'Marañón', eu: 'Marañon' }),
   // (Roncal: la pared izquierda de hormigón oscuro, alta, y el frontis de bloques grises claros; en el prado, sin casas)
   roncal: M('urroz', { calibrado: true, juntas: false, stone: '#9c9c96', stonePaleta: ['#a2a29c', '#94948e', '#aaaaa4', '#8c8c86'], stoneLlaga: '#7f7f7a', stoneTam: [0.28, 0.03, 0.55, 0.2], wall: '#4f5254', marcoIzq: '#4f5254', rayaIzq: '#4f5254',
     floor: '#77787a', contra: '#808184', chapa: '#94948e', chapaMetal: false, chapaArriba: false, rayaArriba: false, mark: '#2a2a2a', line: '#e6e4de', numeros: '#c9c9c4', numStyle: 'poste', marcas: 0.4, paneles: 2.4 },
