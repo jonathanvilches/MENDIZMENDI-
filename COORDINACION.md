@@ -24,6 +24,16 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Pelota · juego** (30 nov, tarde, por encargo directo del autor: «los escudos, si vas a replicarlos,
+  replícalos bien. Los estás replicando fatal y no están en la misma distancia que en la realidad»). (1)
+  `src/pelota/salas.js`: los escudos de pared dibujados mirando el recorte de su foto (`ESCUDOS_FOTO`: el sello del
+  Ayuntamiento de Isaba entero, con su letrero amarillo en U; el emblema de Ziordia, tan ancho como alto; los de Petilla,
+  Cabanillas y Mirafuentes). (2) `src/pelota/court.js`: el letrero de la pared izquierda, pieza a pieza y en metros
+  (`letrero.piezas`: cada escudo por su centro y cada palabra de dónde a dónde llega, con lo que mide una mayúscula),
+  `arcoCentro` para el nombre en arco, y el adorno `escudo` en el frontis. (3) `src/data/frontonArq.js`: las piezas de
+  Isaba, Ziordia y Petilla, medidas en su foto con los postes de los cuadros como regla (a qué metros del frontis va cada
+  cosa y lo que mide); la altura, en proporción a la pared, que en el juego mide 8 m hasta la raya.
+
 - **De Auditoría a Pelota · interfaz y a Pelota · juego** (30 nov, por encargo directo del autor). (1) **El Circuito**
   («primero, como pelotari, tienes que pasar diferentes campeonatos en frontones de pueblo para llegar a los grandes… como
   un campeonato de tenis… te puede tocar cualquier frontón… que los campeonatos suban de nivel a la vez que los frontones»):

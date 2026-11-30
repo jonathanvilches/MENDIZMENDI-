@@ -9,7 +9,7 @@ import { bolaMalla } from './bola.js';
 import { pintaPin45 } from './pin45.js';
 import { ponRelieve, relieveDeLienzo, marcasPelota, sombraEsquina, rozaduras } from './relieve.js';
 import { butacaGeo, pieGeo } from './grada.js';
-import { maquetaNavarraArena, escudoCadenas, agenda2030, entornoSala, solSala, emblemaTinta } from './salas.js';
+import { maquetaNavarraArena, escudoCadenas, agenda2030, entornoSala, solSala, emblemaTinta, ESCUDOS_FOTO } from './salas.js';
 
 // Las letras de los rótulos pintados en los frontones de verdad, la más parecida a la de cada foto (ui/fonts.css): la
 // familia, el peso y cuánto se estrecha. cuna, la gruesa de remates en cuña de «FRONTON ERMINEA» (Isaba); romana, la de
@@ -498,7 +498,7 @@ ${th.rayaArriba === false ? '' : `
       lab.position.set(-W / 2 + 0.014, ly, z + dz); lab.rotation.y = Math.PI / 2; lab.name = 'raya-' + word.toLowerCase(); lab.userData.dz = dz; if (!TRQ) g.add(lab);
     }
     // nombre y escudo del pueblo pintados en lo alto de la pared izquierda
-    if (opts.wallName || opts.shield) {
+    if (opts.wallName || opts.shield || th.letrero?.piezas) {
       // (centrado a lo largo de la pared, y el escudo con el nombre centrados en su cartel)
       // (como en su foto, th.letrero: arriba, el escudo encima y el nombre debajo, como en Isaba y Ziordia; fuente, la letra de
       // la pared: 'serif' (con remates, «ZIORDIKO UDALA»), 'slab' (de rotular con remate cuadrado, «FRONTON ERMINEA»), 'cond'
@@ -507,25 +507,53 @@ ${th.rayaArriba === false ? '' : `
       // el frontis a 1 en el rebote)
       const LT = th.letrero || {}, ARR = !!LT.arriba;
       // (LT.escala: lo que mide de verdad, si es más pequeño que el del juego: el de Elizondo y el de Cabanillas; LT.y, a qué altura)
-      const ESC = LT.escala || 1, DW = (ARR ? 8 : 11) * ESC, DH = (ARR ? 4.4 : 2.75) * ESC, dz = opts.signAt?.z ?? (LT.z != null ? EXT * LT.z : EXT / 2), dy = opts.signAt?.y ?? LT.y ?? C.LEFT_H - (ARR ? 0.45 : 0.85) - DH / 2;
+      // (30 nov 2026, «no están en la misma distancia que en la realidad»: medido en cada foto con los postes de los cuadros.
+      // LT.zm, a cuántos metros del frontis va su centro; LT.y, a qué altura; LT.ancho y LT.alto, lo que mide el conjunto;
+      // LT.escudoAlto, LT.nombreY y LT.letra, cuánto ocupa el escudo, dónde va el nombre y lo alta que es su letra, en partes
+      // del alto; LT.sobreHueco, el escudo encima del hueco entre las dos palabras; LT.dibujo, su escudo de verdad, salas.js)
+      // (LT.piezas: el letrero pieza a pieza, cada una con lo que mide y donde va en su foto, en metros: { dibujo, z, y, alto,
+      // ancho }, un escudo de salas.js, por su centro; { texto, z0, z1, y, alto }, unas letras, de z0 a z1 (de izquierda a
+      // derecha, hacia el frontis), con el centro de sus mayúsculas en y, y alto lo que mide una mayúscula. Las distancias al
+      // frontis y los tamaños, los de verdad; la altura, en proporción a la pared, que en el juego mide 8 m hasta la raya)
+      const PZ = LT.piezas || null; let CJ = null;
+      if (PZ) { let za = -1e9, zb = 1e9, ya = 1e9, yb = -1e9; for (const q of PZ) { const tx = q.texto != null, hw = (q.ancho ?? q.alto) / 2, hh = q.alto * (tx ? 1.15 : 0.5);
+        za = Math.max(za, tx ? Math.max(q.z0, q.z1) : q.z + hw); zb = Math.min(zb, tx ? Math.min(q.z0, q.z1) : q.z - hw); ya = Math.min(ya, q.y - hh); yb = Math.max(yb, q.y + hh); }
+        CJ = { z0: za + 0.15, z1: zb - 0.15, y0: ya - 0.08, y1: yb + 0.08 }; }
+      const ESC = LT.escala || 1, DW = CJ ? CJ.z0 - CJ.z1 : LT.ancho || (ARR ? 8 : 11) * ESC, DH = CJ ? CJ.y1 - CJ.y0 : LT.alto || (ARR ? 4.4 : 2.75) * ESC, dz = CJ ? (CJ.z0 + CJ.z1) / 2 : opts.signAt?.z ?? (LT.zm != null ? LT.zm : LT.z != null ? EXT * LT.z : EXT / 2), dy = CJ ? (CJ.y0 + CJ.y1) / 2 : opts.signAt?.y ?? LT.y ?? C.LEFT_H - (ARR ? 0.45 : 0.85) - DH / 2;
+      const SH = (LT.dibujo && ESCUDOS_FOTO[LT.dibujo]) || opts.shield || null;
       const LF = LETRAS[LT.fuente] || null, SX = LF ? LF[2] : 1;
       const FAM = LF ? LF[0] : LT.fuente === 'serif' ? '"Times New Roman", Times, Georgia, serif' : LT.fuente === 'slab' ? 'Rockwell, "Roboto Slab", "Courier New", Georgia, serif' : LT.fuente === 'cond' ? '"PL Rotulo", "MZ Cond", "Arial Narrow", Arial, sans-serif' : '"Lilita One", Nunito, "Arial Black", sans-serif';
       const nombre = LT.hueco && opts.wallName ? opts.wallName.split(' ').join(' '.repeat(LT.hueco)) : opts.wallName;
-      const nameTex = canvasTex(T, 1536, ARR ? 846 : 384, (c, w, h) => {
+      const nameTex = canvasTex(T, 1536, Math.round(1536 * DH / DW), (c, w, h) => {
         const font = (fs, weight) => `${LF ? LF[1] : LT.fuente ? (weight === '900' ? '700' : '600') : weight} ${fs}px ${FAM}`;
+        if (PZ) {   // (pieza a pieza, cada una en sus metros: k, los píxeles de un metro)
+          const k = w / DW;
+          for (const q of PZ) { const yc = (CJ.y1 - q.y) * k;
+            if (q.texto != null) { c.font = font(100, '900'); const cap = c.measureText('H').actualBoundingBoxAscent || 70, fs = 100 * q.alto * k / cap; c.font = font(fs, '900');
+              const tw = c.measureText(q.texto).width || 1, xa = (CJ.z0 - Math.max(q.z0, q.z1)) * k, an = Math.abs(q.z0 - q.z1) * k;
+              c.save(); c.translate(xa, yc + q.alto * k / 2); c.scale(an / tw, 1); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+              c.fillStyle = 'rgba(0,0,0,.2)'; c.fillText(q.texto, fs * 0.03, fs * 0.04); c.fillStyle = q.color || LT.color || '#fbf8f0'; c.fillText(q.texto, 0, 0); c.restore(); }
+            else ESCUDOS_FOTO[q.dibujo]?.(c, (CJ.z0 - q.z) * k, yc - q.alto * k / 2, q.alto * k); }
+          c.globalCompositeOperation = 'destination-out';   // (pintura algo gastada)
+          for (let i = 0; i < 700; i++) { c.fillStyle = `rgba(0,0,0,${0.2 + Math.random() * 0.4})`; c.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2.5, 1 + Math.random() * 2.5); }
+          c.globalCompositeOperation = 'source-over';
+          return;
+        }
         if (ARR) {   // (el escudo arriba, en el centro, y el nombre debajo)
-          const eh = h * 0.56, ex = w / 2, ey = h * 0.02;
+          let exOff = 0;
+          if (LT.sobreHueco && nombre) { c.font = font(h * (LT.letra ?? 0.2), '900'); const pa = nombre.split(/\s{2,}/); if (pa.length === 2) { const w1 = c.measureText(pa[0]).width, w2 = c.measureText(pa[1]).width, tw = c.measureText(nombre).width * SX; exOff = (w1 - w2) / 2 * SX * Math.min(1, w * 0.94 / tw); } }
+          const eh = h * (LT.escudoAlto ?? 0.56), ex = w / 2 + exOff, ey = h * 0.02;
           if (LT.sello) {   // (el sello: el escudo dentro de un óvalo con el letrero alrededor, en su color)
             c.save(); c.translate(ex, ey + eh / 2); c.fillStyle = LT.selloColor || '#e9c84a'; c.font = `700 ${eh * 0.07}px "PL Rotulo", Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
             const txt = String(LT.sello), n = txt.length, a0 = -Math.PI * 0.92, a1 = Math.PI * 0.92;
             for (let i = 0; i < n; i++) { const a = a0 + (a1 - a0) * (i + 0.5) / n; c.save(); c.rotate(a); c.translate(0, -eh * 0.47); c.scale(1, 1); c.fillText(txt[i], 0, 0); c.restore(); }
             c.restore();
-            if (opts.shield) opts.shield(c, ex, ey + eh * 0.15, eh * 0.7);   // (el escudo, centrado: shield(lienzo, centro, arriba, alto))
-          } else if (opts.shield) opts.shield(c, ex, LT.arco ? ey + eh * 0.42 : ey, LT.arco ? eh * 0.78 : eh);
+            if (SH) SH(c, ex, ey + eh * 0.15, eh * 0.7);   // (el escudo, centrado: shield(lienzo, centro, arriba, alto))
+          } else if (SH) SH(c, ex, LT.arco ? ey + eh * 0.42 : ey, LT.arco ? eh * 0.78 : eh);
           else if (LT.emblema) emblemaTinta(c, ex, ey + eh * 0.04, eh * 0.9);   // (sin escudo dibujado: el emblema de una tinta)
           c.textAlign = 'center'; c.textBaseline = 'middle';
           if (LT.arcoBajo) {   // (el nombre pequeño, en arco por debajo del escudo, como «CABANILLAS» en su pared)
-            const txt = String(nombre || ''), fsA = h * (LT.arcoBajo === true ? 0.1 : LT.arcoBajo), R0 = eh * (LT.arcoRadio ?? 0.74), cy0 = ey + eh * 0.5, A1 = Math.PI * (LT.arcoAng ?? 0.26); c.font = font(fsA, '900'); c.fillStyle = LT.color || '#fbf8f0';
+            const txt = String(nombre || ''), fsA = h * (LT.arcoBajo === true ? 0.1 : LT.arcoBajo), R0 = eh * (LT.arcoRadio ?? 0.74), cy0 = ey + eh * (LT.arcoCentro ?? 0.5), A1 = Math.PI * (LT.arcoAng ?? 0.26); c.font = font(fsA, '900'); c.fillStyle = LT.color || '#fbf8f0';
             for (let i = 0; i < txt.length; i++) { const a = -A1 + 2 * A1 * (txt.length > 1 ? i / (txt.length - 1) : 0.5); c.save(); c.translate(ex + Math.sin(a) * R0, cy0 + Math.cos(a) * R0); c.rotate(-a); c.scale(SX, 1); c.fillText(txt[i], 0, 0); c.restore(); }
             return; }
           if (LT.arco) {   // (el nombre en arco por encima del escudo y lo demás debajo, como «ANTXITONEA» en el trinquete de Elizondo)
@@ -534,10 +562,10 @@ ${th.rayaArriba === false ? '' : `
             if (opts.wallSub) { c.font = font(h * 0.085, '900'); c.save(); c.translate(w / 2, h * 0.8); c.scale(SX, 1); c.fillText(opts.wallSub, 0, 0); c.restore(); }
             if (LT.pie) { c.font = font(h * 0.07, '900'); c.save(); c.translate(w / 2, h * 0.9); c.scale(SX, 1); c.fillText(LT.pie, 0, 0); c.restore(); }
             return; }
-          const fs0 = h * 0.2; c.font = font(fs0, '900'); const tw = c.measureText(nombre || '').width * SX, fs = tw > w * 0.94 ? fs0 * w * 0.94 / tw : fs0;
+          const fs0 = h * (LT.letra ?? 0.2), yN = h * (LT.nombreY ?? 0.79); c.font = font(fs0, '900'); const tw = c.measureText(nombre || '').width * SX, fs = tw > w * 0.94 ? fs0 * w * 0.94 / tw : fs0;
           c.font = font(fs, '900'); c.save(); c.translate(w / 2, 0); c.scale(SX, 1);   // (SX: lo que se estrecha su letra)
-          c.fillStyle = 'rgba(0,0,0,.2)'; c.fillText(nombre || '', fs * 0.03, h * 0.79 + fs * 0.04);
-          c.fillStyle = LT.color || '#fbf8f0'; c.fillText(nombre || '', 0, h * 0.79);
+          c.fillStyle = 'rgba(0,0,0,.2)'; c.fillText(nombre || '', fs * 0.03, yN + fs * 0.04);
+          c.fillStyle = LT.color || '#fbf8f0'; c.fillText(nombre || '', 0, yN);
           if (opts.wallSub) { c.font = font(fs * 0.42, '700'); c.fillText(opts.wallSub, 0, h * 0.94); }
           c.restore();
           c.globalCompositeOperation = 'destination-out';
@@ -545,15 +573,15 @@ ${th.rayaArriba === false ? '' : `
           c.globalCompositeOperation = 'source-over';
           return;
         }
-        const sw = opts.shield ? h * 0.95 : 0, max = w * 0.94 - sw;
+        const sw = SH ? h * 0.95 : 0, max = w * 0.94 - sw;
         // (LT.dos: las dos líneas, igual de grandes, como «Ayuntamiento de / Petilla de Aragón»; LT.pie: lo de debajo del escudo, su «2020»)
         const lines = (LT.dos ? [[nombre, h * 0.33, h * 0.3, '900'], [opts.wallSub, h * 0.69, h * 0.3, '900']] : [[nombre, h * 0.4, h * 0.36, '900'], [opts.wallSub, h * 0.76, h * 0.17, '700']]).filter(l => l[0]).map(([text, y, size, weight]) => {
           c.font = font(size, weight); const tw = c.measureText(text).width, fs = tw > max ? size * max / tw : size;
           c.font = font(fs, weight); return { text, y, fs, weight, tw: c.measureText(text).width }; });
         const textW = Math.max(0, ...lines.map(l => l.tw)), x0 = (w - sw - textW) / 2, tc = x0 + sw + textW / 2;
-        if (opts.shield) opts.shield(c, x0 + h * 0.44, h * 0.03, h * (LT.pie ? 0.74 : 0.94));
+        if (SH) SH(c, x0 + h * 0.44, h * 0.03, h * (LT.pie ? 0.74 : 0.94));
         c.textAlign = 'center'; c.textBaseline = 'middle';
-        if (LT.pie && opts.shield) { c.font = font(h * 0.17, '900'); c.fillStyle = LT.color || '#fbf8f0'; c.fillText(LT.pie, x0 + h * 0.44, h * 0.89); }
+        if (LT.pie && SH) { c.font = font(h * 0.17, '900'); c.fillStyle = LT.color || '#fbf8f0'; c.fillText(LT.pie, x0 + h * 0.44, h * 0.89); }
         for (const l of lines) { c.font = font(l.fs, l.weight); c.save(); c.translate(LT.dos ? x0 + sw : tc, 0); c.scale(SX, 1); c.textAlign = LT.dos ? 'left' : 'center';
           c.fillStyle = 'rgba(0,0,0,.22)'; c.fillText(l.text, l.fs * 0.04, l.y + l.fs * 0.05);
           c.fillStyle = LT.color || '#fbf8f0'; c.fillText(l.text, 0, l.y); c.restore(); }
@@ -1450,6 +1478,8 @@ ${th.rayaArriba === false ? '' : `
       if (A.tipo === 'pilares') {   // (de sillería, de arriba abajo, un poco más altos que el frontis)
         const h = C.FRONT_H + 0.5, mat = piedra(A.color || '#9a958c', 1.1, h);
         box(1.1, h, 1.3, mat, -W / 2 - 0.6 - 0.55, h / 2, -0.4); box(1.1, h, 1.3, mat, W / 2 + CONTRA + 1.2 + 0.55, h / 2, -0.4);
+      } else if (A.tipo === 'escudo') {   // (el escudo pintado en el frontis, como el de Mirafuentes: su dibujo, salas.js ESCUDOS_FOTO)
+        this.rotulo(T, M, { en: 'frontis', tipo: 'dibujo', dibujo: A.dibujo, x: A.x ?? 0, y: A.y ?? 8, ancho: (A.alto || 1.2) * 0.86, alto: A.alto || 1.2, gastado: false }, { W, za: 0 });
       } else if (A.tipo === 'pintura') {   // (el pelotari pintado en blanco)
         this.rotulo(T, M, { en: 'frontis', tipo: 'mural', x: A.x ?? 3.2, y: A.y ?? 7.6, ancho: A.ancho || 1.1, alto: A.alto || 1.7, color: A.color || '#f4f2ee' }, { W, za: 0 });
       } else if (A.tipo === 'remate') {   // (encima del frontis, tres cuerpos cada vez más estrechos, de su piedra, con su albardilla)
@@ -1519,6 +1549,7 @@ ${th.rayaArriba === false ? '' : `
         agenda2030(c, cw * 0.8, ch * 0.3, ch * 0.13, col);
         return;
       }
+      if (tipo === 'dibujo') { ESCUDOS_FOTO[Rt.dibujo]?.(c, cw / 2, ch * 0.02, ch * 0.96); return; }
       if (tipo === 'pantalla') { c.fillStyle = '#121418'; c.fillRect(0, 0, cw, ch); const gr = c.createLinearGradient(0, 0, cw, ch); gr.addColorStop(0, '#2a3340'); gr.addColorStop(1, '#0c0f14'); c.fillStyle = gr; c.fillRect(0.05 * k, 0.05 * k, cw - 0.1 * k, ch - 0.1 * k); return; }
       if (tipo === 'mural') {
         // (el pelotari pintado en la pared, de blanco con sombra gris, en el momento de pegar: el brazo arriba, la pierna atrás)

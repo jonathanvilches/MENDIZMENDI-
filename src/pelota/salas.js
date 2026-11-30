@@ -245,3 +245,202 @@ export function emblemaTinta(c, cx, top, h, tinta = '#141414', claro = '#f4f2ec'
   for (const s of [-1, 1]) { c.beginPath(); for (let a = 0; a < Math.PI * 3.2; a += 0.15) { const r = h * 0.012 * a, x = cx + s * w * 0.2 + Math.cos(a) * r * s, y = top + h * 0.74 + Math.sin(a) * r; a ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
   c.restore();
 }
+
+// LOS ESCUDOS DE LAS PAREDES, COMO EN SU FOTO (30 nov 2026; el autor: «los escudos, si vas a replicarlos, replícalos bien. Los
+// estás replicando fatal y no están en la misma distancia que en la realidad»). Cada uno, dibujado mirando el recorte de su
+// foto: sus piezas, sus colores planos de pintura de pared y su silueta. Todos con la misma firma: (lienzo, centro x,
+// arriba, alto). Dónde va cada uno y cuánto mide, en data/frontonArq.js (letrero.zm, y, ancho, alto), medido en la foto
+// con los postes de los cuadros como regla.
+const camino = (c, pts) => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); };
+/** Escudo de forma española (recto arriba y redondo abajo), como los pintados de Cabanillas, Petilla y Mirafuentes */
+const formaEsp = (c, cx, y0, w, h) => { c.beginPath(); c.moveTo(cx - w / 2, y0); c.lineTo(cx + w / 2, y0); c.lineTo(cx + w / 2, y0 + h * 0.52); c.bezierCurveTo(cx + w / 2, y0 + h * 0.86, cx + w * 0.2, y0 + h, cx, y0 + h); c.bezierCurveTo(cx - w * 0.2, y0 + h, cx - w / 2, y0 + h * 0.86, cx - w / 2, y0 + h * 0.52); c.closePath(); };
+/** Las cadenas de Navarra en un cuartel: la orla, la cruz y el aspa de eslabones dorados, con la esmeralda en medio */
+function cadenas(c, x, y, w, h, oro = '#f0dc8c') {
+  const cx = x + w / 2, cy = y + h / 2, m = Math.min(w, h) * 0.13, g = Math.max(1.4, Math.min(w, h) * 0.05);
+  c.save(); c.strokeStyle = oro; c.lineWidth = g; c.lineCap = 'round';
+  const tramo = (x0, y0, x1, y1) => { const n = Math.max(3, Math.round(Math.hypot(x1 - x0, y1 - y0) / (g * 3.4))); for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 0.72) / n; c.beginPath(); c.moveTo(x0 + (x1 - x0) * t0, y0 + (y1 - y0) * t0); c.lineTo(x0 + (x1 - x0) * t1, y0 + (y1 - y0) * t1); c.stroke(); } };
+  const x0 = x + m, x1 = x + w - m, y0 = y + m, y1 = y + h - m;
+  tramo(x0, y0, x1, y0); tramo(x1, y0, x1, y1); tramo(x1, y1, x0, y1); tramo(x0, y1, x0, y0); tramo(x0, cy, x1, cy); tramo(cx, y0, cx, y1); tramo(x0, y0, x1, y1); tramo(x1, y0, x0, y1);
+  c.fillStyle = oro; for (const [px, py] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [cx, y0], [cx, y1], [x0, cy], [x1, cy]]) { c.beginPath(); c.arc(px, py, g * 1.1, 0, 7); c.fill(); }
+  c.fillStyle = '#2e9a5a'; c.beginPath(); c.arc(cx, cy, g * 1.7, 0, 7); c.fill(); c.restore();
+}
+/** Un león rampante, de un color, mirando a la izquierda (silueta de heráldica: erguido, las dos manos al frente, una pata
+ *  adelantada, la melena, la boca abierta y la cola en S con su borla) */
+function leon(c, cx, cy, s, col = '#f0dc8c') {
+  c.save(); c.translate(cx, cy); c.scale(s / 100, s / 100); c.fillStyle = col; c.strokeStyle = col; c.lineCap = 'round'; c.lineJoin = 'round';
+  // (el tronco, erguido e inclinado hacia delante)
+  c.beginPath(); c.moveTo(-6, -26); c.bezierCurveTo(14, -30, 22, -6, 16, 14); c.bezierCurveTo(12, 30, -2, 30, -6, 16); c.bezierCurveTo(-12, 4, -16, -12, -6, -26); c.fill();
+  // (la melena y la cabeza, con el hocico abierto)
+  c.beginPath(); c.arc(-8, -32, 12, 0, 7); c.fill(); c.beginPath(); c.moveTo(-16, -40); c.lineTo(-32, -38); c.lineTo(-24, -32); c.lineTo(-33, -27); c.lineTo(-16, -24); c.closePath(); c.fill();
+  c.beginPath(); c.moveTo(-10, -44); c.lineTo(-6, -52); c.lineTo(-2, -43); c.closePath(); c.fill();
+  // (las dos manos, al frente, y las dos patas)
+  c.lineWidth = 7; for (const pts of [[[-8, -18], [-24, -22], [-36, -32]], [[-8, -6], [-26, -6], [-38, -12]], [[2, 20], [-10, 34], [-24, 34]], [[12, 20], [16, 38], [4, 46]]]) { c.beginPath(); c.moveTo(...pts[0]); c.quadraticCurveTo(...pts[1], ...pts[2]); c.stroke(); }
+  c.lineWidth = 4; for (const [x, y, a] of [[-36, -32, -0.6], [-38, -12, -0.2], [-24, 34, 0.1], [4, 46, 0.5]]) for (const d of [-0.5, 0, 0.5]) { c.beginPath(); c.moveTo(x, y); c.lineTo(x - Math.cos(a + d) * 7, y + Math.sin(a + d) * 7 - 2); c.stroke(); }
+  // (la cola)
+  c.lineWidth = 4.5; c.beginPath(); c.moveTo(16, 10); c.bezierCurveTo(40, 14, 44, -10, 30, -20); c.bezierCurveTo(22, -26, 26, -38, 36, -40); c.stroke(); c.beginPath(); c.ellipse(38, -42, 6, 4, -0.5, 0, 7); c.fill();
+  c.restore();
+}
+/** Una cruz patada (de brazos que se ensanchan), como la blanca del segundo cuartel de Cabanillas */
+function cruzPatada(c, cx, cy, s, col = '#ffffff') {
+  c.fillStyle = col; const a = s * 0.11, b = s * 0.3;
+  for (let k = 0; k < 4; k++) { c.save(); c.translate(cx, cy); c.rotate(k * Math.PI / 2); c.beginPath(); c.moveTo(-a, 0); c.lineTo(-b, -s / 2); c.lineTo(b, -s / 2); c.lineTo(a, 0); c.closePath(); c.fill(); c.restore(); }
+  c.beginPath(); c.arc(cx, cy, a * 1.3, 0, 7); c.fill();
+}
+/** Una corona real abierta, de oro: el aro con sus piedras y, encima, cinco florones de hojas con sus perlas entre medias */
+function corona(c, cx, y0, w, h, oro = '#e2b23a') {
+  c.save(); const aro = h * 0.3, yA = y0 + h - aro;
+  c.fillStyle = oro; c.strokeStyle = '#9a7418'; c.lineWidth = Math.max(0.8, h * 0.03);
+  for (let i = 0; i < 5; i++) { const x = cx - w * 0.42 + i * w * 0.21, alto = h * (i % 2 ? 0.52 : 0.68), r = w * 0.055;   // (los florones: un tallo y tres hojas)
+    c.beginPath(); c.moveTo(x - r * 0.5, yA); c.lineTo(x - r * 0.3, yA - alto * 0.55); c.lineTo(x + r * 0.3, yA - alto * 0.55); c.lineTo(x + r * 0.5, yA); c.closePath(); c.fill();
+    for (const [dx, dy] of [[0, -alto], [-r * 1.1, -alto * 0.7], [r * 1.1, -alto * 0.7]]) { c.beginPath(); c.ellipse(x + dx, yA + dy + r, r * 0.75, r * 1.1, dx ? Math.sign(dx) * 0.7 : 0, 0, 7); c.fill(); c.stroke(); }
+    if (i < 4) { c.save(); c.fillStyle = '#f4f2ea'; c.beginPath(); c.arc(x + w * 0.105, yA - h * 0.14, r * 0.5, 0, 7); c.fill(); c.restore(); } }
+  c.beginPath(); c.moveTo(cx - w / 2, yA); c.lineTo(cx + w / 2, yA); c.lineTo(cx + w * 0.46, y0 + h); c.lineTo(cx - w * 0.46, y0 + h); c.closePath(); c.fill(); c.stroke();
+  for (let i = 0; i < 5; i++) { c.fillStyle = i % 2 ? '#2e6aa8' : '#b8342e'; c.beginPath(); c.ellipse(cx - w * 0.36 + i * w * 0.18, yA + aro * 0.5, aro * 0.24, aro * 0.2, 0, 0, 7); c.fill(); }
+  c.restore();
+}
+
+/** ISABA: el sello del Ayuntamiento, entero, como en su pared (0,9 de ancho por 1 de alto). Alrededor, en U (baja por la
+ *  izquierda, da la vuelta por debajo y sube por la derecha), el letrero amarillo «AYUNTAMIENTO DE ISABA • IZABAKO
+ *  AIZA-BULGUA», de letra estrecha y gruesa, con la cabeza de las letras hacia dentro. Dentro, el marco blanco de cueros
+ *  recortados, con dos cabezas de águila arriba y el lazo abajo; y en él, el escudo: filete blanco con su leyenda, campo
+ *  azul, el rey de perfil (corona roja y oro, barba negra), su brazo blanco con el cetro de oro, y las peñas grises. */
+export function selloIsaba(c, cx, top, h) {
+  const U = h, B = '#f4f3ee', N = '#262b34', X = (x) => cx + x * U, Y = (y) => top + y * U, P = (pts) => camino(c, pts.map(([x, y]) => [X(x), Y(y)])); c.save();
+  // --- el letrero, en U: los puntos de su camino y, a lo largo, cada letra con su giro
+  const txt = 'AYUNTAMIENTO DE ISABA • IZABAKO AIZA-BULGUA', xr = 0.408, yA = 0.03, yC = 0.62, ry = 0.333, yB = 0.2, pts = [];
+  for (let i = 0; i <= 40; i++) pts.push([-xr, yA + (yC - yA) * i / 40]);
+  for (let i = 1; i <= 120; i++) { const a = Math.PI * i / 120; pts.push([-xr * Math.cos(a), yC + ry * Math.sin(a)]); }
+  for (let i = 1; i <= 30; i++) pts.push([xr, yC - (yC - yB) * i / 30]);
+  const acc = [0]; for (let i = 1; i < pts.length; i++) acc.push(acc[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const L = acc[acc.length - 1] * U, en = (s) => { let i = 1; while (i < acc.length - 1 && acc[i] * U < s) i++; const t = (s - acc[i - 1] * U) / Math.max(1e-6, (acc[i] - acc[i - 1]) * U), a = pts[i - 1], b = pts[i]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[1] - a[1], b[0] - a[0])]; };
+  const FAM = '"PL Rotulo", "MZ Cond", "Arial Narrow", Arial, sans-serif'; c.font = `700 100px ${FAM}`;
+  const cap = c.measureText('H').actualBoundingBoxAscent || 70, fs = 100 * U * 0.084 / cap; c.font = `700 ${fs}px ${FAM}`;
+  const an = [...txt].map(ch => c.measureText(ch).width), tw = an.reduce((a, b) => a + b, 0), sx = Math.min(1, L * 0.99 / tw), hueco = (L - tw * sx) / (txt.length - 1);
+  c.fillStyle = '#ecc932'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; let s = 0;
+  [...txt].forEach((ch, i) => { const [x, y, a] = en(s + an[i] * sx / 2); c.save(); c.translate(X(x), Y(y)); c.rotate(a); c.scale(sx, 1); c.fillText(ch, 0, U * 0.042); c.restore(); s += an[i] * sx + hueco; });
+  // --- el marco blanco: el cuerpo, los rollos de los lados, las dos cabezas de águila y el lazo
+  const esc = (hw, y0, y1) => { const yy = y1 - y0; c.beginPath(); c.moveTo(X(-hw), Y(y0)); c.lineTo(X(hw), Y(y0)); c.lineTo(X(hw), Y(y0 + yy * 0.58)); c.bezierCurveTo(X(hw), Y(y0 + yy * 0.84), X(hw * 0.5), Y(y1 - yy * 0.04), X(0), Y(y1)); c.bezierCurveTo(X(-hw * 0.5), Y(y1 - yy * 0.04), X(-hw), Y(y0 + yy * 0.84), X(-hw), Y(y0 + yy * 0.58)); c.closePath(); };
+  c.fillStyle = B; esc(0.262, 0.15, 0.81); c.fill();
+  for (const sg of [-1, 1]) {
+    for (const [x, y, rx, r2, g] of [[0.27, 0.185, 0.05, 0.04, 0.5], [0.285, 0.29, 0.042, 0.06, 0], [0.29, 0.43, 0.042, 0.065, 0], [0.275, 0.57, 0.045, 0.065, -0.15], [0.215, 0.69, 0.05, 0.05, -0.6]]) { c.beginPath(); c.ellipse(X(sg * x), Y(y), U * rx, U * r2, sg * g, 0, 7); c.fill(); }
+    // (el cuello, que sale del hombro y se vuelve hacia fuera, la cabeza, el pico y el penacho)
+    c.strokeStyle = B; c.lineWidth = U * 0.062; c.lineCap = 'round'; c.beginPath(); c.moveTo(X(sg * 0.21), Y(0.2)); c.quadraticCurveTo(X(sg * 0.1), Y(0.13), X(sg * 0.17), Y(0.085)); c.stroke();
+    c.beginPath(); c.ellipse(X(sg * 0.19), Y(0.075), U * 0.05, U * 0.04, 0, 0, 7); c.fill();
+    P([[sg * 0.215, 0.04], [sg * 0.315, 0.085], [sg * 0.265, 0.1], [sg * 0.275, 0.135], [sg * 0.205, 0.11]]); c.fill();
+    P([[sg * 0.15, 0.05], [sg * 0.095, 0.03], [sg * 0.13, 0.1]]); c.fill();
+    // (las colas del lazo, abiertas, y su lazada)
+    P([[sg * 0.005, 0.8], [sg * 0.05, 0.795], [sg * 0.115, 0.88], [sg * 0.055, 0.893]]); c.fill();
+    c.beginPath(); c.ellipse(X(sg * 0.075), Y(0.8), U * 0.055, U * 0.022, sg * 0.35, 0, 7); c.fill();
+  }
+  c.beginPath(); c.arc(X(0), Y(0.812), U * 0.027, 0, 7); c.fill();
+  // (los recortes entre rollo y rollo, que dejan ver la pared, y el ojo de cada águila)
+  c.save(); c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000';
+  for (const sg of [-1, 1]) { for (const [x, y, r] of [[0.325, 0.36, 0.016], [0.325, 0.5, 0.016]]) { c.beginPath(); c.arc(X(sg * x), Y(y), U * r, 0, 7); c.fill(); }
+    c.beginPath(); c.arc(X(sg * 0.2), Y(0.07), U * 0.009, 0, 7); c.fill(); }
+  c.restore();
+  // --- el escudo: su perfil oscuro, el filete blanco con la leyenda (de lejos, unos trazos) y el campo azul
+  esc(0.2135, 0.171, 0.773); c.fillStyle = N; c.fill(); esc(0.203, 0.18, 0.762); c.fillStyle = B; c.fill();
+  c.save(); c.strokeStyle = N; c.lineWidth = U * 0.02; c.setLineDash([U * 0.013, U * 0.009]); esc(0.185, 0.197, 0.744); c.stroke(); c.restore();
+  c.fillStyle = N; c.fillRect(X(-0.203), Y(0.18), U * 0.036, U * 0.036); c.fillRect(X(0.167), Y(0.18), U * 0.036, U * 0.036);
+  esc(0.166, 0.216, 0.724); c.fillStyle = '#3d8fde'; c.fill(); c.save(); esc(0.166, 0.216, 0.724); c.clip();
+  // (las peñas grises, con sus caras claras y sus sombras)
+  c.fillStyle = '#b3b6ba'; P([[-0.18, 0.76], [-0.18, 0.635], [-0.105, 0.585], [-0.055, 0.605], [0.005, 0.505], [0.055, 0.575], [0.1, 0.548], [0.18, 0.645], [0.18, 0.76]]); c.fill();
+  c.fillStyle = '#d9dbdd'; P([[0.005, 0.505], [-0.055, 0.605], [-0.02, 0.66], [0.0, 0.6]]); c.fill(); P([[-0.105, 0.585], [-0.18, 0.635], [-0.15, 0.68], [-0.11, 0.63]]); c.fill(); P([[0.1, 0.548], [0.055, 0.575], [0.08, 0.63]]); c.fill();
+  c.fillStyle = '#8f9398'; P([[0.005, 0.505], [0.055, 0.575], [0.04, 0.68], [0.01, 0.6]]); c.fill(); P([[0.1, 0.548], [0.18, 0.645], [0.13, 0.67]]); c.fill();
+  // (el rey, de perfil hacia la izquierda: el busto oscuro, el brazo blanco con el cetro de oro, la barba, la cara y la corona)
+  c.fillStyle = N; P([[-0.125, 0.5], [-0.07, 0.43], [0.03, 0.415], [0.075, 0.45], [0.06, 0.5]]); c.fill();
+  c.fillStyle = B; P([[-0.005, 0.425], [0.15, 0.455], [0.158, 0.49], [-0.01, 0.468]]); c.fill();
+  c.fillStyle = '#e6c63a'; P([[0.118, 0.47], [0.126, 0.385], [0.142, 0.385], [0.146, 0.47]]); c.fill(); for (const [x, y, rx, r2, g] of [[0.134, 0.36, 0.014, 0.028, 0], [0.108, 0.378, 0.013, 0.024, -0.7], [0.158, 0.378, 0.013, 0.024, 0.7]]) { c.beginPath(); c.ellipse(X(x), Y(y), U * rx, U * r2, g, 0, 7); c.fill(); }
+  c.fillStyle = N; P([[-0.105, 0.385], [-0.005, 0.372], [0.045, 0.4], [0.06, 0.445], [-0.04, 0.47], [-0.12, 0.445]]); c.fill();
+  c.fillStyle = '#eeb9a0'; P([[-0.085, 0.332], [-0.015, 0.328], [0.012, 0.36], [0.0, 0.394], [-0.06, 0.4], [-0.09, 0.386], [-0.104, 0.366], [-0.086, 0.356]]); c.fill();
+  c.fillStyle = '#e06a26'; P([[-0.07, 0.345], [-0.078, 0.268], [-0.045, 0.292], [-0.02, 0.248], [0.012, 0.288], [0.05, 0.25], [0.068, 0.296], [0.1, 0.28], [0.092, 0.352], [0.03, 0.365]]); c.fill();
+  c.fillStyle = '#c93a26'; P([[-0.07, 0.345], [-0.072, 0.322], [0.03, 0.338], [0.094, 0.327], [0.092, 0.352], [0.03, 0.365]]); c.fill();
+  c.fillStyle = '#f2d24a'; for (const [x, y] of [[-0.078, 0.266], [-0.02, 0.246], [0.05, 0.248], [0.1, 0.278], [-0.03, 0.335], [0.03, 0.348], [0.07, 0.338]]) { c.beginPath(); c.arc(X(x), Y(y), U * 0.0085, 0, 7); c.fill(); }
+  c.restore();
+  c.restore();
+}
+
+/** ZIORDIA: el emblema del Ayuntamiento, de dos tintas, como en su pared (tan ancho como alto: en la foto se ve estrecho por
+ *  la perspectiva). El cuerpo negro, de dos hombros en arco apuntado, con el borde de abajo en tres picos; en medio, la
+ *  horquilla blanca, más alta que el cuerpo: el brazo izquierdo, rematado en un travesaño, y el derecho, más corto, en una
+ *  cabeza negra de pico; y a cada lado, dos habas blancas: la de arriba lisa y la de abajo, mayor, con su mancha. */
+export function emblemaZiordia(c, cx, top, h, tinta = '#161616', claro = '#eceae4') {
+  const W = h * 1.02, X = (u) => cx + u * W, Y = (v) => top + v * h, P = (pts) => camino(c, pts.map(([x, y]) => [X(x), Y(y)])); c.save();
+  // (el cuerpo: sube por la izquierda, los dos hombros con su hondonada en la horquilla, baja por la derecha y los tres picos)
+  c.fillStyle = tinta; c.beginPath(); c.moveTo(X(-0.5), Y(0.93)); c.lineTo(X(-0.5), Y(0.37));
+  c.quadraticCurveTo(X(-0.5), Y(0.27), X(-0.41), Y(0.21)); c.quadraticCurveTo(X(-0.3), Y(0.3), X(-0.17), Y(0.36)); c.lineTo(X(0.17), Y(0.36));
+  c.quadraticCurveTo(X(0.3), Y(0.3), X(0.41), Y(0.21)); c.quadraticCurveTo(X(0.5), Y(0.27), X(0.5), Y(0.37)); c.lineTo(X(0.5), Y(0.93));
+  for (const [x, y] of [[0.17, 0.925], [0.11, 0.965], [0.055, 0.935], [0, 1], [-0.055, 0.935], [-0.11, 0.965], [-0.17, 0.925]]) c.lineTo(X(x), Y(y)); c.closePath(); c.fill();
+  // (la horquilla: el tronco, que se ensancha hacia abajo, y los dos brazos)
+  c.fillStyle = claro; P([[-0.1, 0.33], [0.1, 0.33], [0.17, 0.585], [-0.17, 0.585]]); c.fill();
+  c.strokeStyle = claro; c.lineCap = 'butt'; c.lineJoin = 'round'; c.lineWidth = W * 0.13;
+  c.beginPath(); c.moveTo(X(-0.335), Y(0.035)); c.quadraticCurveTo(X(-0.17), Y(0.14), X(-0.045), Y(0.37)); c.stroke();
+  c.beginPath(); c.moveTo(X(0.3), Y(0.115)); c.quadraticCurveTo(X(0.15), Y(0.18), X(0.045), Y(0.37)); c.stroke();
+  P([[-0.5, 0.045], [-0.4, 0.0], [-0.25, 0.0], [-0.27, 0.075], [-0.39, 0.06]]); c.fill();   // (el remate del brazo izquierdo, en punta hacia fuera)
+  c.fillStyle = tinta; P([[0.2, 0.065], [0.33, 0.04], [0.5, 0.1], [0.4, 0.118], [0.37, 0.165], [0.24, 0.15]]); c.fill();   // (la cabeza negra del derecho, con su pico)
+  // (las cuatro habas)
+  for (const sg of [-1, 1]) {
+    c.fillStyle = claro; c.beginPath(); c.ellipse(X(sg * 0.325), Y(0.47), W * 0.095, h * 0.078, sg * -0.5, 0, 7); c.fill();
+    c.beginPath(); c.ellipse(X(sg * 0.285), Y(0.715), W * 0.125, h * 0.105, sg * -0.6, 0, 7); c.fill();
+    c.fillStyle = tinta; c.beginPath(); c.ellipse(X(sg * 0.4), Y(0.765), W * 0.07, h * 0.05, sg * -0.6, 0, 7); c.fill();   // (el entrante, que le da forma de haba)
+    c.beginPath(); c.ellipse(X(sg * 0.275), Y(0.72), W * 0.03, h * 0.04, sg * -0.6, 0, 7); c.fill();   // (y su mancha)
+  }
+  c.restore();
+}
+
+/** CABANILLAS: el escudo de la pared. Cuartelado: las cadenas de Navarra en campo rojo; la cruz patada blanca en campo azul
+ *  claro; el león rampante de oro en campo rojo; y otra vez las cadenas; en medio, un óvalo pequeño. Arriba, el yelmo
+ *  blanco de perfil, con sus plumas azul, roja y amarilla. */
+export function escudoCabanillas(c, cx, top, h) {
+  const yH = h * 0.3, w = h * 0.5, y0 = top + yH, hh = h - yH, rojo = '#d9442e', azul = '#74b8ea'; c.save();
+  formaEsp(c, cx, y0, w, hh); c.save(); c.clip();
+  c.fillStyle = rojo; c.fillRect(cx - w / 2, y0, w, hh); c.fillStyle = azul; c.fillRect(cx, y0, w / 2, hh * 0.48);
+  cadenas(c, cx - w / 2, y0, w / 2, hh * 0.48); cruzPatada(c, cx + w / 4, y0 + hh * 0.24, w * 0.34); leon(c, cx - w / 4 + w * 0.02, y0 + hh * 0.72, w * 0.5); cadenas(c, cx, y0 + hh * 0.48, w / 2, hh * 0.46);
+  c.restore();
+  c.strokeStyle = '#f4efe2'; c.lineWidth = Math.max(1.2, h * 0.008); c.beginPath(); c.moveTo(cx, y0); c.lineTo(cx, y0 + hh); c.moveTo(cx - w / 2, y0 + hh * 0.48); c.lineTo(cx + w / 2, y0 + hh * 0.48); c.stroke(); formaEsp(c, cx, y0, w, hh); c.stroke();
+  c.fillStyle = '#bfe0c4'; c.beginPath(); c.ellipse(cx, y0 + hh * 0.48, w * 0.045, w * 0.07, 0, 0, 7); c.fill();
+  // (el yelmo, de perfil hacia la izquierda, y sus plumas)
+  for (const [col, dx, dy, r] of [['#3f7fd0', 0.02, 0.02, 0.11], ['#e2542e', 0.2, 0.04, 0.1], ['#f0d870', 0.26, 0.15, 0.1]]) { c.fillStyle = col; c.beginPath(); c.ellipse(cx + dx * w, top + dy * h, w * r * 1.3, w * r, -0.4, 0, 7); c.fill(); }
+  // (el yelmo blanco: la celada redonda, la visera en punta hacia la izquierda y la gola que baja hasta el escudo)
+  c.fillStyle = '#fbfaf6'; c.beginPath(); c.arc(cx - w * 0.02, top + h * 0.15, w * 0.17, 0, 7); c.fill();
+  camino(c, [[cx - w * 0.16, top + h * 0.12], [cx - w * 0.3, top + h * 0.17], [cx - w * 0.17, top + h * 0.2]]); c.fill();
+  camino(c, [[cx - w * 0.14, top + h * 0.2], [cx - w * 0.22, y0 + hh * 0.03], [cx + w * 0.24, y0 + hh * 0.03], [cx + w * 0.13, top + h * 0.2]]); c.fill();
+  c.restore();
+}
+
+/** PETILLA DE ARAGÓN: las armas de Aragón con su corona, como en su pared. Cuartelado: el árbol de Sobrarbe con la cruz roja,
+ *  en oro; la cruz blanca de Íñigo Arista, en azul; la cruz de San Jorge con las cuatro cabezas, en blanco; y los cuatro
+ *  palos rojos en oro. */
+export function escudoPetilla(c, cx, top, h) {
+  const hc = h * 0.3, w = h * 0.615, y0 = top + hc, hh = h - hc, oro = '#f0c838', rojo = '#d8342c'; c.save();
+  formaEsp(c, cx, y0, w, hh); c.save(); c.clip();
+  c.fillStyle = oro; c.fillRect(cx - w / 2, y0, w, hh); c.fillStyle = '#5aa0e0'; c.fillRect(cx, y0, w / 2, hh * 0.48); c.fillStyle = '#f6f4ee'; c.fillRect(cx - w / 2, y0 + hh * 0.48, w / 2, hh * 0.52);
+  // 1: el árbol y su cruz
+  c.fillStyle = '#6a4a2a'; c.fillRect(cx - w * 0.265, y0 + hh * 0.26, w * 0.03, hh * 0.18); c.fillStyle = '#2e8a4a'; c.beginPath(); c.ellipse(cx - w / 4, y0 + hh * 0.24, w * 0.15, hh * 0.1, 0, 0, 7); c.fill();
+  c.fillStyle = rojo; c.fillRect(cx - w * 0.262, y0 + hh * 0.04, w * 0.024, hh * 0.1); c.fillRect(cx - w * 0.3, y0 + hh * 0.07, w * 0.1, hh * 0.028);
+  // 2: la cruz blanca, arriba a la izquierda del cuartel
+  cruzPatada(c, cx + w * 0.16, y0 + hh * 0.14, w * 0.2, '#f6f4ee');
+  // 3: la cruz de San Jorge y las cuatro cabezas
+  c.fillStyle = rojo; c.fillRect(cx - w * 0.27, y0 + hh * 0.48, w * 0.04, hh * 0.52); c.fillRect(cx - w / 2, y0 + hh * 0.66, w / 2, hh * 0.05);
+  c.fillStyle = '#2a2420'; for (const [dx, dy] of [[-0.38, 0.58], [-0.13, 0.58], [-0.38, 0.8], [-0.14, 0.8]]) { c.beginPath(); c.arc(cx + dx * w, y0 + hh * dy, w * 0.045, 0, 7); c.fill(); }
+  // 4: los palos
+  c.fillStyle = rojo; for (let i = 0; i < 4; i++) c.fillRect(cx + w * (0.035 + i * 0.118), y0 + hh * 0.48, w * 0.058, hh * 0.52);
+  c.restore();
+  c.strokeStyle = '#3a3226'; c.lineWidth = Math.max(1, h * 0.007); c.beginPath(); c.moveTo(cx, y0); c.lineTo(cx, y0 + hh); c.moveTo(cx - w / 2, y0 + hh * 0.48); c.lineTo(cx + w / 2, y0 + hh * 0.48); c.stroke(); formaEsp(c, cx, y0, w, hh); c.stroke();
+  // (en medio, el escusón rosado del pueblo)
+  c.fillStyle = '#f2a8b2'; c.strokeStyle = '#d07c8c'; c.lineWidth = Math.max(0.8, h * 0.006); for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2 - Math.PI / 2; c.beginPath(); c.arc(cx - w * 0.04 + Math.cos(a) * w * 0.105, y0 + hh * 0.45 + Math.sin(a) * w * 0.105, w * 0.1, 0, 7); c.fill(); } c.beginPath(); c.arc(cx - w * 0.04, y0 + hh * 0.45, w * 0.12, 0, 7); c.fill(); c.beginPath(); c.arc(cx - w * 0.04, y0 + hh * 0.45, w * 0.07, 0, 7); c.stroke();
+  corona(c, cx, top, h * 0.82, hc * 1.04);
+  c.restore();
+}
+
+/** MIRAFUENTES: el escudo pintado en lo alto del frontis. De perfil fino gris, en crema, con tres rosas: dos arriba y una
+ *  abajo. */
+export function escudoMirafuentes(c, cx, top, h) {
+  const w = h * 0.8; c.save();
+  formaEsp(c, cx, top, w, h); c.fillStyle = '#efede4'; c.fill(); c.strokeStyle = '#9a9890'; c.lineWidth = Math.max(1, h * 0.014); c.stroke();
+  for (const [dx, dy] of [[-0.2, 0.3], [0.2, 0.26], [0, 0.66]]) { const x = cx + dx * w, y = top + dy * h, r = w * 0.13;
+    c.fillStyle = '#e2a6b0'; for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2 - Math.PI / 2; c.beginPath(); c.arc(x + Math.cos(a) * r * 0.62, y + Math.sin(a) * r * 0.62, r * 0.5, 0, 7); c.fill(); }
+    c.fillStyle = '#c98592'; c.beginPath(); c.arc(x, y, r * 0.4, 0, 7); c.fill(); c.fillStyle = '#eadfc8'; c.beginPath(); c.arc(x, y, r * 0.15, 0, 7); c.fill(); }
+  c.restore();
+}
+export const ESCUDOS_FOTO = { isaba: selloIsaba, ziordia: emblemaZiordia, cabanillas: escudoCabanillas, petilla: escudoPetilla, mirafuentes: escudoMirafuentes };

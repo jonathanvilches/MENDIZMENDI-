@@ -22,7 +22,9 @@ Higgsfield con estos prompts y pasármelos. Yo los pongo en la pared de cada fro
 **En la foto:** un óvalo vertical con el escudo dentro, de colores (azul, blanco, rojo y amarillo). Alrededor, en amarillo, el
 letrero «AYUNTAMIENTO DE ISABA · IZABAKO AIZA-BULGUA». Va encima de «FRONTON ERMINEA», en blanco.
 
-**En el juego ahora:** el escudo del valle de Roncal y, alrededor, el letrero en óvalo, dibujado por el juego.
+**En el juego ahora (30 nov):** el sello entero dibujado mirando la foto: el letrero amarillo en U, el marco blanco con las
+dos cabezas de águila y el lazo, y dentro el rey con su corona, el cetro y las peñas. Va donde en la foto: a 21,7 m del
+frontis (entre los cuadros 6 y 7), de 2,7 por 3 m, con «FRONTON» y «ERMINEA» debajo, cada palabra en su sitio.
 
 **Prompt:**
 > Escudo municipal de Isaba (Navarra), versión oficial a todo color, dentro de un óvalo vertical, dibujo heráldico plano de
@@ -38,7 +40,8 @@ or letters at all, centred, solid flat green background #00ff00.
 **En la foto:** un emblema negro con figuras blancas: dos puntas como cuernos u hojas arriba y dos espirales abajo. Va
 encima de «ZIORDIKO UDALA», en blanco y con letra de remates, sobre la pared azul.
 
-**En el juego ahora:** no hay escudo de Ziordia. Va el letrero solo.
+**En el juego ahora (30 nov):** el emblema dibujado mirando la foto (el cuerpo negro, la horquilla blanca y las cuatro
+habas), a 17,4 m del frontis, encima del hueco entre «ZIORDIKO» y «UDALA», de 1,7 m.
 
 **Prompt:**
 > Escudo municipal de Ziordia (Navarra) en una sola tinta: negro con los detalles en blanco, estilizado, de frente, plano,
@@ -50,10 +53,11 @@ green background #00ff00.
 
 ## 3. Cabanillas: el escudo de la pared izquierda
 
-**En la foto:** el escudo con su corona encima, de colores (rojo, azul, amarillo y blanco), y debajo el nombre
-«CABANILLAS», sobre la pared verde.
+**En la foto:** el escudo con su yelmo y sus plumas encima, de colores (rojo, azul, amarillo y blanco), y debajo el nombre
+«CABANILLAS» en arco, sobre la pared verde.
 
-**En el juego ahora:** no está.
+**En el juego ahora (30 nov):** dibujado mirando la foto: los cuatro cuarteles (las cadenas, la cruz blanca, el león y
+las cadenas), el yelmo con sus plumas y el nombre en arco pegado por debajo.
 
 **Prompt:**
 > Escudo municipal de Cabanillas (Navarra), versión oficial a todo color con su corona, dibujo heráldico plano de frente,
@@ -68,7 +72,8 @@ letters at all, centred, solid flat green background #00ff00.
 
 **En la foto:** el escudo con corona, a todo color, a la izquierda del letrero blanco, sobre la pared azul.
 
-**En el juego ahora:** no está.
+**En el juego ahora (30 nov):** dibujado mirando la foto (los cuatro cuarteles, la flor rosada de en medio y la corona), a
+11,6 m del frontis, con «2020» debajo y las dos líneas a su derecha, de 10,8 a 6,4 m.
 
 **Prompt:**
 > Escudo municipal de Petilla de Aragón (Navarra), versión oficial a todo color con su corona, dibujo heráldico plano de
