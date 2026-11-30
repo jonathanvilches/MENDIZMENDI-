@@ -695,6 +695,7 @@ Arena por dentro y la intro de dron.)
 
 ## Última publicación
 
+- 30 nov (25), la hizo la ventana de Auditoría (el autor: el panel de antes del partido y la ficha «no me gustan»; la letra con jerarquía; Pelota en casa con sus gestos; público que se mueve; árboles nuevos en todos los frontones): hasta `e26c07b9`. El panel y la ficha nuevos con la carta, la liguilla y el escalafón con jerarquía de letra, Pelota en casa (golpe que espera a la pelota, ritmo normal, barridos, gancho y dejada), el público que se levanta o se va por la punta de su fila y los árboles de Herriz Herri. Probado: panel y ficha a 844×390 y 1280×720, el banco de gestos (658/660), un partido con cámara (4 de 4 golpes dentro), la grada de López y el humo de la web.
 - 30 nov (24), la hizo la ventana de Auditoría (el autor: «no me gusta el de circuito»): hasta `526f243e`. El Circuito vuelve al de la tarde, con tu fila fina. Probado: 844×390 y 1280×720; web sin errores.
 - 30 nov (23), la hizo la ventana de Auditoría (el autor, con El Circuito: «la página que no me termina de encajar»; «todo más fino, más minimalista»): hasta `51bd8461`. El Circuito con la foto de fondo, caras y el camino en una vía; tu fila fina en el escalafón y la liguilla. Probado: 844×390 y 1280×720; web sin errores.
 - 30 nov (22), la hizo la ventana de Auditoría (el autor: «la pantalla de liguilla… no me terminaba de encajar»): hasta `936476ce`. La clasificación de la liguilla con caras y en bloques. Probado: Desafío de los Valles y Parejas a 844×390 y 1280×720; web sin errores.
