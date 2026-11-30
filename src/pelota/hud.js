@@ -328,6 +328,7 @@ html.tactil .pel-teclas,.con-mando .pel-teclas{display:none}
 .pel-lado{display:contents}.pel-pres .pel-row{margin-left:0;margin-right:0;padding-left:0;padding-right:0}
 /* (con «Más opciones» abierto sobra la línea del campeonato: así la vista cabe sin desplazar) */
 .pel-card.pel-pres.mas>.pel-lado>.pel-sub{display:none}
+.pel-sub .pel-durc{margin-left:0;background:rgba(90,209,255,.14);color:#5ad1ff;border-color:rgba(90,209,255,.5)}.pel-sub .pel-durc::after{content:'';display:inline-block;width:5px;height:5px;margin:0 0 2px 6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)}
 .pel-mas{display:flex;align-items:center;gap:8px;margin:0 0 8px}.pel-mas .pel-more{flex:1 1 0;width:auto;min-width:0;margin:0}.pel-mas .pel-chip{flex:none;margin:0;min-height:44px}
 @media (max-width:520px){.pel-pres .pel-sum{display:none}}
 @media (max-width:440px){.pel-card.pel-pres{padding-left:16px;padding-right:16px}}

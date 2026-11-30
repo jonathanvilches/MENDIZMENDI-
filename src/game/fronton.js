@@ -14,6 +14,8 @@ import { loadChica, hasChica } from '../actors/chicas.js';
 import { PelotaCourt, PelotaMatch, labritExtent } from '../pelota/index.js';
 import { fundeQuietas, referenciadas } from '../world/fundir.js';
 import { entornoExtent } from '../pelota/entorno.js';
+import { plazaPueblo } from '../pelota/lugarPueblo.js';
+import { buildLugar } from '../pelota/lugar.js';
 import { pelotariStats, levelTier, COURT, tantosDe } from '../pelota/rules.js';
 import { terrainHeight, waterLevelAt, addPlatform, removePlatform, onPlatform } from '../world/heightfield.js';
 import { addBox, removeCollider, rectFree, removeMover, nearby } from '../world/colliders.js';
@@ -368,7 +370,7 @@ export function frontonWall(def) {
   const A = armsOfTown(def.id);
   const shield = A ? (g, cx, top, h) => drawTownArms(g, cx, top, h / officialHeight(1, A), A) : null;
   const estilo = frontonEstilo(def), look = { ...frontonLook(def), ...(estilo !== 'plaza' ? { roof: null } : {}) }, seed = [...(def.id || '')].reduce((a, ch) => a * 31 + ch.charCodeAt(0) >>> 0, 7) % 9973;
-  return { wallName: (def.name || '').split(/\s*\/\s*/).join(' · ').toUpperCase(), shield, look, estilo, seed,
+  return { wallName: (def.name || '').split(/\s*\/\s*/).join(' · ').toUpperCase(), shield, look, estilo, seed, familia: def.family || 'central',
     roofCol: def.family === 'pyrenean' ? '#5a5e66' : '#a4553c' };   // (en el Pirineo, pizarra; en el resto, teja)
 }
 
@@ -462,6 +464,36 @@ export class Fronton {
     this.plat = addPlatform(spot.x, spot.z, spot.ry, PF.x0, PF.x1, PF.z0, PF.z1, spot.y);   // la cancha es suelo (sin las gradas)
     this.entry = this.toWorld(court.entry.x, court.entry.z);
     this.out = court.out ? this.toWorld(court.out.x, court.out.z) : null;   // (al salir, mirando a la calle y no a la pared)
+    // (el de la calle de un pueblo: en los partidos se le arma una plaza alrededor, plaza())
+    this.dePueblo = !extra.noClear && !court.hall && !court.labrit && !extra.inTown && !extra.lugar ? { familia: extra.familia || 'central', estilo: extra.estilo || 'plaza', seed: extra.seed || 7 } : null;
+  }
+  /** LA PLAZA DE PUEBLO de alrededor del frontón de la calle, solo mientras se juega (pelota/lugarPueblo.js; el autor, 30 nov
+   *  2026: «más texturas, más elementos en los partidos que se jueguen en la calle, en el pueblo»): casas, árboles, farolas y
+   *  bancos, donde el pueblo deja sitio libre y llano. Se monta la primera vez que hace falta y luego solo se enseña o se
+   *  esconde: al andar por el pueblo no está (no tiene paredes que choquen). */
+  plaza(on) {
+    const D = this.dePueblo; if (!D) return;
+    if (on && !this.plazaG) {
+      try {
+        const c = this.court, sp = this.spot, E = frontonExtent(D.estilo), ligero = QUALITY === 'low' || !!globalThis.matchMedia?.('(pointer: coarse)').matches;
+        const por = { choque: 0, plataforma: 0, agua: 0, camino: 0 };   // (por qué no está libre un sitio, para las pruebas)
+        const libre = (x0, x1, z0, z1) => {
+          if (!rectFree(sp.x, sp.z, sp.ry, x0, x1, z0, z1, 0.6, true)) { por.choque++; return false; }   // (sin contar árboles ni matas: se quitan de debajo)
+          const nx = Math.max(1, Math.ceil((x1 - x0) / 3)), nz = Math.max(1, Math.ceil((z1 - z0) / 3));
+          for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { const p = this.toWorld(x0 + (x1 - x0) * i / nx, z0 + (z1 - z0) * j / nz);
+            if (onPlatform(p.x, p.z, 0.5)) { por.plataforma++; return false; }
+            if (waterLevelAt(p.x, p.z) > terrainHeight(p.x, p.z) - 0.3) { por.agua++; return false; }
+            const q = pathQuery(p.x, p.z); if (q.d < q.w + 0.8) { por.camino++; return false; } }
+          return true; };
+        const suelo = (lx, lz) => { const p = this.toWorld(lx, lz); return terrainHeight(p.x, p.z) - sp.y; };
+        const lista = plazaPueblo({ familia: D.familia, estilo: D.estilo, seed: D.seed, fuera: E, libre, suelo, ligero });
+        // (los árboles, las matas y la hierba alta del pueblo que queden debajo de una casa o de la calle, fuera)
+        for (const q of lista) if (q.huella) { const [x0, x1, z0, z1] = q.huella, w0 = this.toWorld((x0 + x1) / 2, z0); clearTrees(w0.x, w0.z, x1 - x0, z1 - z0, sp.ry, 0.4); clearBushes(w0.x, w0.z, x1 - x0, z1 - z0, sp.ry, 0.3); clearGrass(w0.x, w0.z, x1 - x0, z1 - z0, sp.ry); }
+        const M = (o) => { const m = new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0, ...o }); c.materials.push(m); return m; };
+        this.plazaG = buildLugar(THREE, M, c.group, lista, D.seed); this.plazaG.name = 'plaza-pueblo'; Object.assign(this.plazaG.userData, { piezas: lista.length, no: { ...lista.no, ...por } });
+      } catch (e) { console.warn('plaza del frontón', e); this.dePueblo = null; return; }
+    }
+    if (this.plazaG) this.plazaG.visible = !!on;
   }
   /** Hasta dónde puede ir la cámara del partido por detrás del rebote (en metros desde el frontis, como la cancha): hasta
    *  la primera casa o muro del pueblo, con 1,5 m de margen. Antes retrocedía en las pelotas largas hasta 11 m detrás de
@@ -642,6 +674,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
   const tBase = target; if (mode === 'match') target = tantosDe(tBase);   // (la duración elegida: rules.js)
   if (window.__autoWin) return Promise.resolve({ win: true, you: target, cpu: 0 });
   return new Promise(res => {
+    try { fronton.plaza?.(true); } catch (e) { console.warn('plaza', e); }   // (la plaza de pueblo de alrededor, mientras dura el partido)
     const P = G.player, rig0 = P.rig, home = { x: rival.pos.x, z: rival.pos.z, h: rival.heading };
     let seated = null, seatedZ = 0, cheerT = 0;
     let temporal = false, natu = null, vd0 = null, flo0 = false;   // (el pueblo sin vecinos ni bosque mientras dura el partido, y cómo estaba)
@@ -951,6 +984,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       }
       else vuelve();
       function vuelve() {
+        safe(() => fronton.plaza?.(false));   // (la plaza de pueblo de los partidos, fuera: al andar por el pueblo no está)
         safe(() => quitaDorsal(rig));   // (si tu pelotari es tu figura de siempre, sin el nombre en la espalda al volver)
         safe(() => { if (seated) { seated.parent?.remove(seated); seated.dispose(); seated = null; } });
         safe(() => { for (const j of jueces) { j.obj.parent?.remove(j.obj); removeMover(j.collider); j.glb?.dispose(); } jueces = []; G.pelotaJueces = null; });

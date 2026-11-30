@@ -433,7 +433,7 @@ export class PelotaMatch {
     // una de pie; lo demás va en su columna, .pel-lado. El peloteo y los retos no tienen rival: la ventana de siempre)
     const duelo = g.reto ? '' : this.rivalHtml();
     const RT = this.retoTxt(), cab = g.reto ? `<h2>${RT.name[g.reto]}</h2><p class="pel-sub">${RT.como[g.reto]}</p><p class="pel-sub pel-metas"><b>${RT.metas}</b> ${this.retoMetas(g.reto)}</p>`
-      : duelo ? `<h2>${this.herrDe() !== 'mano' ? esc(HERRAMIENTAS[this.herrDe()][this.lang === 'eu' ? 'eu' : 'es']) : t.title}</h2><p class="pel-sub">${[this.o.comp, t.to(g.target)].filter(Boolean).map(esc).join(' · ')}</p>`
+      : duelo ? `<h2>${this.herrDe() !== 'mano' ? esc(HERRAMIENTAS[this.herrDe()][this.lang === 'eu' ? 'eu' : 'es']) : t.title}</h2><p class="pel-sub">${this.o.comp ? `${esc(this.o.comp)} · ` : ''}${g.mode === 'match' ? `<button class="pel-chip pel-durc" data-pel-durc aria-label="${esc(DU[0])}">${esc(t.to(g.target))} · ${esc(DU[1][duracionElegida()])}</button>` : esc(t.to(g.target))}</p>`
       : `<h2>${t.title}</h2><p class="pel-sub">${esc(this.label('you'))} vs ${esc(this.label('rival'))} · ${g.mode === 'rally' ? t.rally(g.target) : t.to(g.target)} <button class="pel-chip" data-pel-tour>${TT.btn}</button></p>`;
     const p = this.hud.panel(`${duelo ? `${duelo}<div class="pel-lado">` : ''}${cab}
       ${this.conCamara ? `<p class="pel-pairs">${esc(this.lang === 'eu' ? 'Egin trote tokian bertan zure pilotariak korri egin dezan: troterik gabe, oinez doa. Jarri zutik pantailatik bi bat metrora, kamerak gerritik gora eta besoak barruan ikusteko moduan; ikusten zaituenean, kameraren irudia kendu egiten da. Mugitu alboetara; pilota datorrenean, jo. Eskuinarekin eta oso ezkerrean amaituz, bi pareta; eskuinetik ezkerrera, paretara; eskuinera, zabalera. Ohi baino askoz azkarrago, cortada; motelago, luzea; eskua behean eta ibilbide laburrarekin, dejada.' : 'Trota en el sitio para que tu pelotari corra: sin trotar, va al paso. Ponte de pie a unos dos metros de la pantalla, que la cámara te vea de cintura para arriba y con los brazos dentro; en cuanto te vea, la imagen de la cámara se quita. Muévete a los lados; cuando venga la pelota, golpea. De derecha y acabando muy a la izquierda, dos paredes; de derecha a izquierda, a la pared; hacia la derecha, al ancho. Mucho más rápido que de normal, cortada; más lento, largo; con la mano baja y poco recorrido, dejada.')}</p>` : ''}
@@ -443,7 +443,7 @@ export class PelotaMatch {
       <section class="pel-opts"${this.moreOpen ? '' : ' hidden'}>
         <div class="pel-otabs" role="tablist"><button class="pel-back" data-pel-back>${t.optBack || TEXT.es.optBack}</button>${OT.map((l, i) => `<button role="tab" data-pel-tab="${i}" aria-selected="${i === (this.optTab || 0)}">${l}</button>`).join('')}</div>
         <div class="pel-opane" data-pane="0"${(this.optTab || 0) === 0 ? '' : ' hidden'}>
-        ${g.mode === 'match' && !this.o.fixedLevel ? `<small class="pel-lbl">${DU[0]}</small><div class="pel-levels pel-dur" role="group" aria-label="${DU[0]}">${DURACIONES.map(k => `<button data-pel-dur="${k}" aria-pressed="${k === duracionElegida()}">${DU[1][k]} <small>${tantosDe(this.o.tBase ?? 5, k)}</small></button>`).join('')}</div>` : ''}
+        ${g.mode === 'match' ? `<small class="pel-lbl">${DU[0]}</small><div class="pel-levels pel-dur" role="group" aria-label="${DU[0]}">${DURACIONES.map(k => `<button data-pel-dur="${k}" aria-pressed="${k === duracionElegida()}">${DU[1][k]} <small>${tantosDe(this.o.tBase ?? 5, k)}</small></button>`).join('')}</div>` : ''}
         ${canPairs ? `<div class="pel-levels pel-mod" role="group" aria-label="${P.label}">${mods.map(([k, l]) => `<button data-pel-mod="${k}" aria-pressed="${k === cur}">${l}</button>`).join('')}</div>` : ''}
         ${this.pairs ? `<p class="pel-pairs">${P.how(this.role === 'delantero')} ${P.energy}</p>` : ''}
         <small class="pel-lbl">${PL[0]}</small><div class="pel-levels pel-plano" role="group" aria-label="${PL[0]}">${PLANOS.map(k => `<button data-pel-plano="${k}" aria-pressed="${k === this.plano}">${PL[1][k]}</button>`).join('')}</div>
@@ -483,6 +483,9 @@ export class PelotaMatch {
       if (b.dataset.pelMod) { this.chooseMode(b.dataset.pelMod); return; }
       if (b.dataset.pelHerr) { this.herr = herrValida(b.dataset.pelHerr); try { localStorage.setItem('herrizherri-pelota-herr', this.herr); } catch (e) { }
         this.newGame(); this.applyFeel(); this.intro(); return; }   // (de nuevo el panel: el título dice la modalidad)
+      // (a cuántos tantos, tocando el propio dato de la cabecera: el autor, 30 nov 2026, «que se pueda elegir a cuántos tantos
+      // queremos jugar los partidos»; cada toque pasa a la duración siguiente, también en los torneos)
+      if (b.hasAttribute('data-pel-durc')) { const k = DURACIONES[(DURACIONES.indexOf(duracionElegida()) + 1) % DURACIONES.length]; ponDuracion(k); this.o.target = tantosDe(this.o.tBase ?? 5, k); this.newGame(); this.intro(); return; }
       if (b.dataset.pelDur) { ponDuracion(b.dataset.pelDur); this.o.target = tantosDe(this.o.tBase ?? 5, b.dataset.pelDur); this.newGame(); this.intro(); return; }   // (la duración: rules.js)
       if (b.hasAttribute('data-pel-more')) { showOpts(true); p.querySelector(`[data-pel-tab="${this.optTab || 0}"]`)?.focus({ preventScroll: true }); return; }
       if (b.hasAttribute('data-pel-back')) { showOpts(false); p.querySelector('[data-pel-more]')?.focus({ preventScroll: true }); return; }

@@ -24,6 +24,24 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Principal, Pelota · juego y Pelota · interfaz** (30 nov, noche, por encargo directo del autor, que
+  estaba jugando en el móvil: «se me ha bloqueado y me ha salido del juego. Revísalo»; «intenta que en móvil vaya
+  perfectamente, pero en ordenador mantén la calidad absoluta máxima»; «todo el rato juego en el frontón de Marañón…
+  tenemos que cambiar y variar de frontones»; «que se pueda elegir a cuántos tantos queremos jugar»; «más texturas, más
+  elementos en los partidos que se jueguen en la calle, en el pueblo»; y, con su captura del «Final del partido»: «quiero
+  que apliques esta identidad visual a todos los rótulos, bloques que haya a lo largo de todo el juego»).
+  (1) `src/pelota/lugar.js`, más ligero: en todas partes, lo que es igual se pinta una vez y lo menudo va fundido en una
+  pieza (`junta`, `unico`, `liso`); solo en el móvil o en calidad baja (`LIG`), texturas según la distancia, tejado y copas
+  de una pieza, prado de loseta. `window.__lugarLigero` lo fuerza en las pruebas. Los árboles sin hoja llevan tronco de
+  bulto. (2) Nuevo `src/pelota/lugarPueblo.js` y, en `src/game/fronton.js`, `Fronton.plaza(on)`: la plaza de pueblo (casas,
+  árboles, farolas, bancos, calle) alrededor del frontón de la calle, solo durante el partido; `frontonWall` pasa además
+  `familia`. (3) `src/game/circuito.js` (`sedesTorneo`, `sedeCircuito`) y `src/game/torneo.js`: cada ronda de un torneo
+  del Circuito, en un frontón distinto (`T.sedes`); `ponCircuito` también al pasar de ronda. (4) `src/game/torneo.js`:
+  el botón «A N tantos» del cuadro (`durHtml`, `durClick`, `data-tb`) y El Circuito con la identidad del resumen
+  (`CIRC_CSS`, `.ci-b-*`, `.ci-foto`). (5) `src/pelota/match.js` y `src/pelota/hud.js`: los tantos, tocables en la
+  cabecera de la ventana de antes del partido (`data-pel-durc`), y la duración también en los torneos. (6)
+  `src/ui/sinCajas.css`, apartado 28: el rótulo grande del partido (`.pel-call.d`) como un bloque del resumen. El
+  «¡Tanto!», el «¡Tanto y partido!» y los consejos del botillero no se han tocado.
 - **De Auditoría a Principal, Pelota · juego y Pelota · interfaz** (30 nov, tarde, por encargo directo del autor: «tampoco se
   parece en nada todo lo que rodea, tanto edificios como la localización del frontón… Si tiene edificios alrededor, no
   quiero que simplemente pongas polígonos. Añade texturas o todo lo que sea necesario para que se identifique exactamente el

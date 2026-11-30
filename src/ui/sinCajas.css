@@ -873,3 +873,37 @@ html:root body:not(#sc#sc) .pel-card .rsm .rsm-bts.pel-row { gap: 8px !important
   html:root body:not(#sc#sc) .pel-panel:has(.rsm)::before, html:root body:not(#sc#sc) .rsm-b::before { animation: none; }
   html:root body:not(#sc#sc) :is(.rsm-cab, .rsm-k, .rsm-t, .rsm-marca > span, .rsm-marca em, .rsm-reto > b, .rsm-clave, .rsm-datos > span, .rsm-fila, .rsm-xp-cab b, .rsm-q > span), html:root body:not(#sc#sc) .pel-card .rsm .rsm-bts.pel-row { animation: none; }
 }
+
+/* ---------- 28) LA IDENTIDAD DEL RESUMEN, EN LOS RÓTULOS DEL PARTIDO (30 nov 2026; el autor, con su captura del «Final del
+   partido»: «Este estilo de diseño me parece perfecto. Quiero que apliques esta identidad visual a todos los rótulos,
+   bloques que haya a lo largo de todo el juego»; y antes, del rótulo de la salida: «lo que no me gusta solo es lo de salen
+   los pelotaris. Es ese tipo de rótulos. Los de tanto y demás, esos déjalos, que están genial»). El rótulo grande del
+   partido (pelota/hud.js, .pel-call.d: «¡Salen los pelotaris!», el tanto de partido, el descanso, los retos) deja la franja
+   inclinada y la placa de debajo y pasa a ser UN bloque como los del resumen: fondo morado con el tinte de su color arriba,
+   borde fino de ese color con la luz que lo recorre, el titular blanco y derecho, la línea pequeña espaciada y, en la
+   salida, los dos nombres cada uno en su color (azul y rojo) con el VS en medio, sin cajas dentro de la caja. No se tocan:
+   el «¡Tanto!» del marcador (.pel-tanto), el «¡Tanto y partido!» (.pel-root.final), el nombre del golpe ni los consejos del
+   botillero (el rótulo clásico, sin .d, y su burbuja) ---------- */
+html:root body:not(#sc#sc) .pel-root:not(.final) .pel-call.d { --pc: #ff4fc8; --pc-t: #ff9ae0; --pc-f: rgba(255, 79, 200, .16); gap: 8px; padding: 12px 18px 12px !important; border-radius: 12px !important; isolation: isolate;
+  background: linear-gradient(180deg, var(--pc-f) 0%, rgba(20, 9, 44, 0) 70%), rgba(20, 9, 44, .95) !important; box-shadow: 0 14px 34px rgba(0, 0, 0, .42) !important; }
+html:root body:not(#sc#sc) .pel-root:not(.final) .pel-call.d.c-azul { --pc: #5c8dff; --pc-t: #8fb2ff; --pc-f: rgba(92, 141, 255, .18); }
+html:root body:not(#sc#sc) .pel-root:not(.final) .pel-call.d.c-rojo { --pc: #ff5a6a; --pc-t: #ff8a96; --pc-f: rgba(255, 90, 106, .18); }
+/* (el borde: una raya fina de su color y, encima, la luz que da la vuelta) */
+html:root body:not(#sc#sc) .pel-root:not(.final) .pel-call.d::before { content: '' !important; display: block !important; position: absolute; inset: 0; z-index: -1; border-radius: inherit; padding: 1px; transform: none !important; box-shadow: none !important;
+  background: conic-gradient(from var(--pc-a), color-mix(in srgb, var(--pc) 55%, transparent) 0 62%, var(--pc) 72%, #fff 79%, color-mix(in srgb, var(--pc) 55%, transparent) 90%) !important;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; animation: pc-gira 3.2s linear infinite; }
+html:root body:not(#sc#sc) .pel-root:not(.final) .pel-call.d h3 { margin: 0 !important; padding: .16em 0 .04em !important; font: 400 clamp(22px, 6.4vh, 34px)/1 var(--f-display, 'MZ Display'), sans-serif; font-style: normal; letter-spacing: .01em; color: #fff; text-shadow: none; transform: translateY(8px); }
+html:root body:not(#sc#sc) .pel-root:not(.final) .pel-call.d h3::before { display: none !important; }
+html:root body:not(#sc#sc) .pel-root:not(.final) .pel-call.d .pc-placa { padding: 8px 0 0; border: 0; border-top: 1px solid rgba(255, 255, 255, .12); border-radius: 0; background: none; box-shadow: none; align-self: stretch; }
+html:root body:not(#sc#sc) .pel-root:not(.final) .pel-call.d .pc-placa::before { display: none; }
+html:root body:not(#sc#sc) .pel-root:not(.final) .pel-call.d p { font: 700 12px/1.25 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--pc-t); }
+html:root body:not(#sc#sc) .pel-root:not(.final) .pel-call.d.largo p { font: 500 14px/1.35 var(--f-body, 'MZ Texto'), sans-serif; letter-spacing: 0; text-transform: none; color: #fff; }
+html:root body:not(#sc#sc) .pel-root:not(.final) .pel-call.d .pel-kantari { color: #ffc94d; font-style: normal; }
+html:root body:not(#sc#sc) .pel-root:not(.final) .pel-call.d .pc-vs { align-items: baseline; gap: 12px; }
+html:root body:not(#sc#sc) .pel-root:not(.final) .pel-call.d .pc-eq { padding: 0; background: none; gap: 8px; }
+html:root body:not(#sc#sc) .pel-root:not(.final) .pel-call.d .pc-eq b { font: 700 clamp(15px, 4.4vh, 20px)/1.1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .08em; }
+html:root body:not(#sc#sc) .pel-root:not(.final) .pel-call.d .pc-eq.azul b { color: #8fb2ff; }
+html:root body:not(#sc#sc) .pel-root:not(.final) .pel-call.d .pc-eq.rojo b { color: #ff8a96; }
+html:root body:not(#sc#sc) .pel-root:not(.final) .pel-call.d .pc-eq small { font: 600 12px/1 var(--f-body, 'MZ Texto'), sans-serif; letter-spacing: 0; text-transform: none; color: #cfc5ee; }
+html:root body:not(#sc#sc) .pel-root:not(.final) .pel-call.d .pc-vs > i { padding: 0; background: none; color: #a99bd6; font: 400 clamp(13px, 3.6vh, 16px)/1 var(--f-display, 'MZ Display'), sans-serif; font-style: normal; }
+@media (prefers-reduced-motion: reduce) { html:root body:not(#sc#sc) .pel-root:not(.final) .pel-call.d::before { animation: none; } }

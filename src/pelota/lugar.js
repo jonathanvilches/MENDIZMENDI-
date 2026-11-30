@@ -10,7 +10,45 @@
 //  · muro: una tapia o un muro de piedra, de a a b
 //  · monte: el monte de detrás: por dónde se ve (en grados alrededor de la cancha), lo lejos y lo alto que está y de qué es
 //  · arbol, farola, suelo, escalones, verja: lo demás que enseña la foto
-import { canvasTex, grain, boxesGeo } from './court.js';
+import { canvasTex as lienzo0, grain, boxesGeo } from './court.js';
+import { TACTIL } from '../util/tactil.js';
+import { QUALITY } from '../util/quality.js';
+// EL PESO (30 nov 2026; el autor, jugando en Marañón con el móvil: «se me ha bloqueado y me ha salido del juego», y después:
+// «Intenta que en móvil vaya perfectamente, pero en ordenador mantén la calidad absoluta máxima»). El lugar añadía a cada
+// frontón hasta 80 texturas y 220 piezas. Ahora, EN TODAS PARTES y sin que cambie lo que se ve: lo que es igual se pinta una
+// sola vez (los dos faldones de un tejado, la hoja de los árboles del mismo color, los materiales lisos) y lo menudo va
+// fundido en una pieza (los barrotes, las losas y las macetas de una casa, cada copa, la hiedra, los escalones, el parque,
+// las dos caras de un muro). Y SOLO EN EL MÓVIL (LIG: con el dedo, o en calidad baja): las texturas, más pequeñas cuanto
+// más lejos de la cancha queda la pieza (las de cerca, enteras: el autor, ese mismo día, «hay que añadir el mayor número de
+// texturas sin que sobrepase el juego»); la cara de atrás de las casas, con poco detalle; el tejado y cada copa, de una
+// pieza y un material; las chimeneas, lisas; el prado, una loseta de hierba que se repite; y menos barrotes y menos hoja.
+let PX = 0, NT = 0, LIG = false, CACHE = new Map();
+// (lo que pesa lo pintado: cuántas texturas y cuántos puntos, para las pruebas de peso)
+const canvasTex = (T, w, h, pinta, rep) => { PX += w * h; NT++; return lienzo0(T, w, h, pinta, rep); };
+/** Lo que se hace una sola vez por montaje (un material, una textura) y se reparte entre las piezas que lo piden igual */
+const unico = (clave, haz) => { if (!CACHE.has(clave)) CACHE.set(clave, haz()); return CACHE.get(clave); };
+const liso = (M, color, o) => unico(`liso|${color}|${o ? JSON.stringify(o) : ''}`, () => M({ color, roughness: 0.9, ...(o || {}) }));
+/** Un color para teñir los vértices de una pieza fundida */
+const C = (T, col) => unico('c|' + col, () => { const k = new T.Color(col); return [k.r, k.g, k.b]; });
+const BLANCO = [1, 1, 1], MADERA = [0.5, 0.74, 0.8], TONOS = [[1, 1, 1], [0.84, 0.84, 0.84], [1.14, 1.14, 1.14]];
+const mat4 = (T, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz));
+/** Funde en una sola pieza unas cuantas geometrías, cada una puesta en su sitio (m, una matriz) y, si lo lleva, teñida por
+ *  vértice (col: [r, g, b], o una función del número de vértice). Las geometrías que se le pasan se sueltan */
+function junta(T, lista) {
+  const pos = [], nor = [], uv = [], col = [], idx = [], v = new T.Vector3(), n3 = new T.Matrix3(), conColor = lista.some(q => q.col); let base = 0;
+  for (const q of lista) { const g = q.geo, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv; if (q.m) n3.getNormalMatrix(q.m);
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); if (q.m) v.applyMatrix4(q.m); pos.push(v.x, v.y, v.z);
+      v.fromBufferAttribute(N, i); if (q.m) v.applyMatrix3(n3).normalize(); nor.push(v.x, v.y, v.z); uv.push(U ? U.getX(i) : 0, U ? U.getY(i) : 0);
+      if (conColor) { const c = typeof q.col === 'function' ? q.col(i) : q.col || BLANCO; col.push(c[0], c[1], c[2]); } }
+    if (g.index) for (let i = 0; i < g.index.count; i++) idx.push(g.index.getX(i) + base); else for (let i = 0; i < P.count; i++) idx.push(i + base);
+    base += P.count; g.dispose(); }
+  const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  if (conColor) geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx); geo.computeBoundingSphere(); return geo;
+}
+/** Lo fina que va la textura de una pieza, en puntos por metro. En el ordenador, toda; en el móvil, según lo lejos que le
+ *  quede a la cancha el más cercano de sus puntos (x, z, x, z…) */
+const finura = (...q) => { if (!LIG) return 44; let d = 1e9; for (let i = 0; i < q.length; i += 2) d = Math.min(d, Math.hypot(q[i] - 2, q[i + 1] - 17)); return d < 30 ? 44 : d < 55 ? 32 : 20; };
 
 const azar = (seed) => { let s = (Math.abs(Math.round(seed)) * 7919 + 13) % 233280; return () => ((s = (s * 9301 + 49297) % 233280) / 233280); };
 const rgb = (hex) => { const n = parseInt(String(hex).slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
@@ -37,6 +75,7 @@ function mamposteria(c, w, h, Lm, Hm, P, r, hilada = 0.3) {
   const piedra = (xa, xb, ya, yb, k = 1) => { const x0 = xa * px, x1 = xb * px, y0 = h - yb * py, y1 = h - ya * py, W0 = x1 - x0, H0 = y1 - y0; if (W0 < 2 || H0 < 2) return; const j = Math.min(W0, H0) * 0.24, g = Math.max(0.8, Math.min(W0, H0) * 0.07);
     const col = P.paleta[(r() * P.paleta.length) | 0], q = [[x0 + g + j * r(), y0 + g + j * r()], [x0 + W0 * (0.4 + r() * 0.2), y0 + g + j * (r() - 0.5) * 0.5], [x1 - g - j * r(), y0 + g + j * r()], [x1 - g - j * r() * 0.6, y0 + H0 * (0.4 + r() * 0.2)], [x1 - g - j * r(), y1 - g - j * r()], [x0 + W0 * (0.4 + r() * 0.2), y1 - g - j * (r() - 0.5) * 0.4], [x0 + g + j * r(), y1 - g - j * r()], [x0 + g + j * r() * 0.6, y0 + H0 * (0.4 + r() * 0.2)]];
     c.fillStyle = tono(col, (0.84 + r() * 0.32) * k); c.strokeStyle = c.fillStyle; c.lineWidth = Math.max(1, g * 1.4); c.beginPath(); q.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fill(); c.stroke();
+    if (LIG && px < 22) { const e = Math.max(1, H0 * 0.17); c.fillStyle = 'rgba(255,246,226,.15)'; c.fillRect(x0 + g + j * 0.5, y0 + g + j * 0.4, W0 - 2 * g - j, e); c.fillStyle = 'rgba(20,10,4,.2)'; c.fillRect(x0 + g + j * 0.5, y1 - g - j * 0.4 - e, W0 - 2 * g - j, e); return; }
     c.save(); c.clip(); const e = Math.max(1, H0 * 0.2); let gg = c.createLinearGradient(0, y0, 0, y0 + e * 1.4); gg.addColorStop(0, 'rgba(255,246,226,.26)'); gg.addColorStop(1, 'rgba(255,246,226,0)'); c.fillStyle = gg; c.fillRect(x0, y0, W0, e * 1.4);
     gg = c.createLinearGradient(0, y1 - e * 1.6, 0, y1); gg.addColorStop(0, 'rgba(20,10,4,0)'); gg.addColorStop(1, 'rgba(20,10,4,.34)'); c.fillStyle = gg; c.fillRect(x0, y1 - e * 1.6, W0, e * 1.6);
     for (let i = 0; i < 3; i++) { c.fillStyle = r() < 0.5 ? 'rgba(0,0,0,.07)' : 'rgba(255,240,215,.07)'; c.beginPath(); c.ellipse(x0 + W0 * r(), y0 + H0 * r(), W0 * (0.15 + r() * 0.25), H0 * (0.12 + r() * 0.22), r() * 3, 0, 7); c.fill(); } c.restore(); };
@@ -165,7 +204,7 @@ function fachada(c, w, h, Lm, Hm, F, r, pico = 0) {
   if (!pico) { const g = c.createLinearGradient(0, 0, 0, 0.55 * py); g.addColorStop(0, 'rgba(0,0,0,.38)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, w, 0.55 * py); }
 }
 
-const TEX = (T, Lm, Hm, pinta) => { const k = Math.min(44, 1024 / Math.max(Lm, Hm, 1)); return canvasTex(T, Math.max(32, Math.round(Lm * k)), Math.max(32, Math.round(Hm * k)), pinta); };
+const TEX = (T, Lm, Hm, pinta, k = 44) => { const kk = Math.min(LIG ? k : 44, (LIG ? 896 : 1024) / Math.max(Lm, Hm, 1)); return canvasTex(T, Math.max(32, Math.round(Lm * kk)), Math.max(32, Math.round(Hm * kk)), pinta); };
 /** Una pared plana con el perfil de arriba que haga falta: recta (hA = hB), en cuesta (hA ≠ hB) o con piñón (hM, en medio) */
 function pared(T, L, hA, hB, hM, mat) {
   const s = new T.Shape(); s.moveTo(0, 0); s.lineTo(L, 0); s.lineTo(L, hB); if (hM) s.lineTo(L / 2, hM); s.lineTo(0, hA); s.closePath();
@@ -178,6 +217,9 @@ function pared(T, L, hA, hB, hM, mat) {
 function casa(T, M, g, p, seed) {
   const r = azar(seed), [ax, az] = p.a, [bx, bz] = p.b, an = Math.hypot(bx - ax, bz - az), fo = p.fondo || 8, alto = p.alto || 6.5;
   const G = new T.Group(); G.position.set(ax, p.y || 0, az); G.rotation.y = Math.atan2(-(bz - az), bx - ax); G.name = 'casa'; g.add(G);
+  // (kt, lo fina que va su textura; menudo, lo pequeño y liso de la casa —losas, macetas, remates de chimenea—, que acaba en una
+  // sola pieza teñida por vértice; hierros, los barrotes de todos sus balcones, otra)
+  const kt = finura(ax, az, bx, bz, (ax + bx) / 2, (az + bz) / 2), menudo = [], hierros = {}, iguales = new Map();
   const tj = { tipo: 'dos', alto: Math.min(2.6, fo * 0.2), vuelo: 0.55, color: '#a4553c', ...(p.tejado || {}) }, rise = tj.tipo === 'plano' ? 0 : tj.alto, una = tj.tipo === 'una', pin = tj.tipo === 'pinon';
   const F0 = { muro: p.muro || '#efece4', zocalo: p.zocalo, esquinas: p.esquinas, marco: p.marco, contras: p.contras, carp: p.carp, puerta: p.puerta, rejas: p.rejas, flores: p.flores, franjas: p.franjas, cerradas: p.cerradas };
   // (lo que mide de alto cada cara: [en su extremo izquierdo, en el derecho, en el pico]; hT y hF, la trasera y la delantera)
@@ -187,42 +229,53 @@ function casa(T, M, g, p, seed) {
     : { frente: [an, hF, hF, pin ? alto + rise : 0], atras: [an, hT, hT, pin ? alto + rise : 0], izq: [fo, hT, hF, !una && !pin ? alto + rise : 0], der: [fo, hF, hT, !una && !pin ? alto + rise : 0] };
   const huecos = { frente: p.huecos, atras: p.huecosAtras, izq: p.huecosIzq, der: p.huecosDer };
   for (const [k, [L, hA, hB, hM]] of Object.entries(caras)) { const H = Math.max(hA, hB, hM || 0), F = { ...F0, ...(p[k] || {}), huecos: huecos[k] || (p[k] || {}).huecos || [] }, sd = seed * 13 + k.length * 7 + L;
-    const m = pared(T, L, hA, hB, hM, M({ map: TEX(T, L, H, (c, w, h) => fachada(c, w, h, L, H, F, azar(sd), hM ? hM - Math.min(hA, hB) : Math.abs(hA - hB))), roughness: 0.94 }));
-    if (k === 'atras') { m.rotation.y = Math.PI; m.position.set(an, 0, -fo); } else if (k === 'izq') { m.rotation.y = -Math.PI / 2; m.position.set(0, 0, -fo); } else if (k === 'der') { m.rotation.y = Math.PI / 2; m.position.set(an, 0, 0); }
-    G.add(m);
+    const ry = k === 'atras' ? Math.PI : k === 'izq' ? -Math.PI / 2 : k === 'der' ? Math.PI / 2 : 0, ox = k === 'atras' || k === 'der' ? an : 0, oz = k === 'atras' || k === 'izq' ? -fo : 0;
+    // (en el móvil, las caras sin huecos que miden lo mismo —los dos costados— llevan una sola textura; y la de atrás, que
+    // desde la cancha no se ve, casi sin detalle)
+    const lisa = LIG && !F.huecos.length && k !== 'frente', res = lisa && k === 'atras' ? 14 : kt, clave = lisa ? `${res}|${Math.round(L * 4)}|${Math.round(H * 4)}|${JSON.stringify([F.muro, F.zocalo, F.esquinas, F.franjas])}` : '';
+    let mt = lisa && iguales.get(clave);
+    if (!mt) { mt = M({ map: TEX(T, L, H, (c, w, h) => fachada(c, w, h, L, H, F, azar(sd), hM ? hM - Math.min(hA, hB) : Math.abs(hA - hB)), res), roughness: 0.94 }); if (lisa) iguales.set(clave, mt); }
+    const m = pared(T, L, hA, hB, hM, mt); m.rotation.y = ry; m.position.set(ox, 0, oz); G.add(m);
     // (los balcones: su losa y su barandilla de barrotes de hierro, de verdad, con sus macetas)
-    for (const [u0, y, ww, , tipo, ex = {}] of F.huecos) if (tipo === 'b' && y > 1 && ex.balcon !== false) { const u = ex.bu ?? u0, bw = (ex.balcon || ww + 0.7), bd = 0.62, L0 = [], hierro = M({ color: ex.hierro || '#1c1c20', roughness: 0.6, metalness: 0.4 });
-      const Gb = new T.Group(); Gb.rotation.y = m.rotation.y; Gb.position.copy(m.position); G.add(Gb);
-      const losa = new T.Mesh(new T.BoxGeometry(bw, 0.1, bd), M({ color: ex.losa || '#b9b2a4', roughness: 0.9 })); losa.position.set(u, y - 0.05, bd / 2); losa.castShadow = true; Gb.add(losa);
-      for (const yy of [y + 0.08, y + 0.98]) { L0.push({ w: bw, h: 0.035, d: 0.035, x: u, y: yy, z: bd - 0.03 }); for (const sg of [-1, 1]) L0.push({ w: 0.035, h: 0.035, d: bd, x: u + sg * (bw / 2 - 0.02), y: yy, z: bd / 2 }); }
-      for (let x = -bw / 2 + 0.02; x <= bw / 2; x += 0.13) L0.push({ w: 0.02, h: 0.9, d: 0.02, x: u + x, y: y + 0.53, z: bd - 0.03 });
-      for (const sg of [-1, 1]) for (let z = 0.12; z < bd - 0.05; z += 0.13) L0.push({ w: 0.02, h: 0.9, d: 0.02, x: u + sg * (bw / 2 - 0.02), y: y + 0.53, z });
-      const bar = new T.Mesh(boxesGeo(T, L0), hierro); bar.castShadow = true; Gb.add(bar);
-      if (ex.macetas || p.macetas) { const hoja = M({ color: '#4a8a3a', roughness: 0.9 }), tiesto = M({ color: '#a8583a', roughness: 0.9 }), flor = ['#d8344a', '#e86a8a', '#f4f0e6', '#e8a23a', '#c83aa0'];
-        for (let x = -bw / 2 + 0.22, i = 0; x < bw / 2 - 0.1; x += 0.36 + r() * 0.18, i++) { const t = new T.Mesh(new T.CylinderGeometry(0.1, 0.075, 0.16, 7), tiesto); t.position.set(u + x, y + 1.1, bd - 0.03); Gb.add(t);
-          const h1 = new T.Mesh(new T.IcosahedronGeometry(0.17 + r() * 0.08, 0), hoja); h1.position.set(u + x, y + 1.32, bd - 0.03); h1.scale.y = 0.8; Gb.add(h1);
-          const f1 = new T.Mesh(new T.IcosahedronGeometry(0.085, 0), M({ color: flor[i % flor.length], roughness: 0.8 })); f1.position.set(u + x + (r() - 0.5) * 0.14, y + 1.46, bd + 0.02); Gb.add(f1); } }
+    const aCasa = new T.Matrix4().makeRotationY(ry).setPosition(ox, 0, oz), pon = (lista, geo, x, y, z, col, sy = 1) => lista.push({ geo, m: aCasa.clone().multiply(mat4(T, x, y, z, 0, 0, 0, 1, sy, 1)), col });
+    for (const [u0, y, ww, , tipo, ex = {}] of F.huecos) if (tipo === 'b' && y > 1 && ex.balcon !== false) { const u = ex.bu ?? u0, bw = (ex.balcon || ww + 0.7), bd = 0.62, H0 = (hierros[ex.hierro || '#1c1c20'] ||= []), paso = LIG ? 0.2 : 0.13;
+      pon(menudo, new T.BoxGeometry(bw, 0.1, bd), u, y - 0.05, bd / 2, C(T, ex.losa || '#b9b2a4'));
+      for (const yy of [y + 0.08, y + 0.98]) { pon(H0, new T.BoxGeometry(bw, 0.035, 0.035), u, yy, bd - 0.03); for (const sg of [-1, 1]) pon(H0, new T.BoxGeometry(0.035, 0.035, bd), u + sg * (bw / 2 - 0.02), yy, bd / 2); }
+      for (let x = -bw / 2 + 0.02; x <= bw / 2; x += paso) pon(H0, new T.BoxGeometry(0.02, 0.9, 0.02), u + x, y + 0.53, bd - 0.03);
+      for (const sg of [-1, 1]) for (let z = 0.12; z < bd - 0.05; z += paso) pon(H0, new T.BoxGeometry(0.02, 0.9, 0.02), u + sg * (bw / 2 - 0.02), y + 0.53, z);
+      if (ex.macetas || p.macetas) { const flor = ['#d8344a', '#e86a8a', '#f4f0e6', '#e8a23a', '#c83aa0'];
+        for (let x = -bw / 2 + 0.22, i = 0; x < bw / 2 - 0.1; x += 0.36 + r() * 0.18, i++) { pon(menudo, new T.CylinderGeometry(0.1, 0.075, 0.16, 7), u + x, y + 1.1, bd - 0.03, C(T, '#a8583a'));
+          pon(menudo, new T.IcosahedronGeometry(0.17 + r() * 0.08, 0), u + x, y + 1.32, bd - 0.03, C(T, '#4a8a3a'), 0.8);
+          pon(menudo, new T.IcosahedronGeometry(0.085, 0), u + x + (r() - 0.5) * 0.14, y + 1.46, bd + 0.02, C(T, flor[i % flor.length])); } }
     }
   }
-  // --- el tejado: los faldones de teja, con su vuelo, la cumbrera y el canto de madera del alero
-  const vu = tj.vuelo, vl = tj.lado ?? 0.3, canto = M({ color: tj.canto || '#4a3626', roughness: 0.9 }), bajo = M({ color: tj.bajo || '#5a4432', roughness: 0.95 });
-  const faldon = (Lx, Lz, girada) => { const mt = M({ map: TEX(T, Lx, Lz, (c, w, h) => tejas(c, w, h, Lx, Lz, tj.color, azar(seed * 3 + Lx * 5 + Lz), girada)), roughness: 0.86 }); const m = new T.Mesh(new T.BoxGeometry(Lx, 0.13, Lz), [canto, canto, mt, bajo, canto, canto]); m.castShadow = true; m.receiveShadow = true; G.add(m); return m; };
-  if (tj.tipo === 'plano') { const m = new T.Mesh(new T.BoxGeometry(an + 0.2, 0.25, fo + 0.2), M({ color: tj.color, roughness: 0.9 })); m.position.set(an / 2, alto + 0.12, -fo / 2); m.castShadow = true; G.add(m); }
-  else if (lat) { const sg = tj.cae === 'izq' ? 1 : -1, a = Math.atan2(rise, an), sl = (an + 2 * vl) / Math.cos(a), m = faldon(sl, fo + 2 * vu, true); m.position.set(an / 2, alto + rise / 2 + 0.07, -fo / 2); m.rotation.z = sg * a; }
-  else if (una) { const sg = tj.cae === 'atras' ? -1 : 1, a = Math.atan2(rise, fo), sl = (fo + 2 * vu) / Math.cos(a), m = faldon(an + 2 * vl, sl); m.position.set(an / 2, alto + sg * rise / 2 + 0.07, -fo / 2); m.rotation.x = sg * a; }
-  else if (pin) { const a = Math.atan2(rise, an / 2), sl = (an / 2 + vl) / Math.cos(a);
-    for (const sg of [-1, 1]) { const m = faldon(sl, fo + 2 * vu, true); m.position.set(an / 2 + sg * (an / 2 + vl) / 2, alto + rise - (sl / 2) * Math.sin(a) + 0.08, -fo / 2); m.rotation.z = -sg * a; }
-    const cb = new T.Mesh(new T.BoxGeometry(0.34, 0.12, fo + 2 * vu), M({ color: tono(tj.color, 0.85), roughness: 0.86 })); cb.position.set(an / 2, alto + rise + 0.14, -fo / 2); G.add(cb); }
-  else { const a = Math.atan2(rise, fo / 2), sl = (fo / 2 + vu) / Math.cos(a);
-    for (const sg of [-1, 1]) { const m = faldon(an + 2 * vl, sl); m.position.set(an / 2, alto + rise - (sl / 2) * Math.sin(a) + 0.08, -fo / 2 + sg * (fo / 2 + vu) / 2); m.rotation.x = sg * a; }
-    const cb = new T.Mesh(new T.BoxGeometry(an + 2 * vl, 0.12, 0.34), M({ color: tono(tj.color, 0.85), roughness: 0.86 })); cb.position.set(an / 2, alto + rise + 0.14, -fo / 2); G.add(cb); }
+  for (const [col, lista] of Object.entries(hierros)) { const m = new T.Mesh(junta(T, lista), liso(M, col, { roughness: 0.6, metalness: 0.4 })); m.castShadow = !LIG; m.name = 'barandillas'; G.add(m); }
+  // --- el tejado: los faldones de teja, con su vuelo, la cumbrera y el canto de madera del alero. Cada faldón:
+  // [largo, ancho, si la caída va a lo largo, x, y, z, giro en x, giro en z]; los dos de una casa, con la misma textura
+  const vu = tj.vuelo, vl = tj.lado ?? 0.3, FAL = []; let cumbrera = null;
+  if (tj.tipo === 'plano') { const m = new T.Mesh(new T.BoxGeometry(an + 0.2, 0.25, fo + 0.2), liso(M, tj.color)); m.position.set(an / 2, alto + 0.12, -fo / 2); m.castShadow = true; G.add(m); }
+  else if (lat) { const sg = tj.cae === 'izq' ? 1 : -1, a = Math.atan2(rise, an), sl = (an + 2 * vl) / Math.cos(a); FAL.push([sl, fo + 2 * vu, true, an / 2, alto + rise / 2 + 0.07, -fo / 2, 0, sg * a]); }
+  else if (una) { const sg = tj.cae === 'atras' ? -1 : 1, a = Math.atan2(rise, fo), sl = (fo + 2 * vu) / Math.cos(a); FAL.push([an + 2 * vl, sl, false, an / 2, alto + sg * rise / 2 + 0.07, -fo / 2, sg * a, 0]); }
+  else if (pin) { const a = Math.atan2(rise, an / 2), sl = (an / 2 + vl) / Math.cos(a); cumbrera = [0.34, 0.12, fo + 2 * vu];
+    for (const sg of [-1, 1]) FAL.push([sl, fo + 2 * vu, true, an / 2 + sg * (an / 2 + vl) / 2, alto + rise - (sl / 2) * Math.sin(a) + 0.08, -fo / 2, 0, -sg * a]); }
+  else { const a = Math.atan2(rise, fo / 2), sl = (fo / 2 + vu) / Math.cos(a); cumbrera = [an + 2 * vl, 0.12, 0.34];
+    for (const sg of [-1, 1]) FAL.push([an + 2 * vl, sl, false, an / 2, alto + rise - (sl / 2) * Math.sin(a) + 0.08, -fo / 2 + sg * (fo / 2 + vu) / 2, sg * a, 0]); }
+  if (FAL.length) { const [Lx, Lz, girada] = FAL[0], tex = TEX(T, Lx, Lz, (c, w, h) => tejas(c, w, h, Lx, Lz, tj.color, azar(seed * 3 + Lx * 5 + Lz), girada), kt);
+    if (LIG) {   // (en el móvil, una pieza y un material: la teja por arriba y, teñida de oscuro, el canto y lo de debajo)
+      const pz = FAL.map(([lx, lz, , x, y, z, rx, rz]) => ({ geo: new T.BoxGeometry(lx, 0.13, lz), m: mat4(T, x, y, z, rx, 0, rz), col: (i) => (i >= 8 && i < 12 ? BLANCO : MADERA) }));
+      if (cumbrera) pz.push({ geo: new T.BoxGeometry(...cumbrera), m: mat4(T, an / 2, alto + rise + 0.14, -fo / 2), col: [0.7, 0.7, 0.7] });
+      const m = new T.Mesh(junta(T, pz), M({ map: tex, roughness: 0.86, vertexColors: true })); m.castShadow = true; m.receiveShadow = true; m.name = 'tejado'; G.add(m); }
+    else { const mt = M({ map: tex, roughness: 0.86 }), canto = liso(M, tj.canto || '#4a3626'), bajo = liso(M, tj.bajo || '#5a4432', { roughness: 0.95 });
+      for (const [lx, lz, , x, y, z, rx, rz] of FAL) { const m = new T.Mesh(new T.BoxGeometry(lx, 0.13, lz), [canto, canto, mt, bajo, canto, canto]); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.castShadow = true; m.receiveShadow = true; m.name = 'tejado'; G.add(m); }
+      if (cumbrera) { const cb = new T.Mesh(new T.BoxGeometry(...cumbrera), liso(M, tono(tj.color, 0.85), { roughness: 0.86 })); cb.position.set(an / 2, alto + rise + 0.14, -fo / 2); G.add(cb); } } }
   // --- las chimeneas: [a lo largo de la fachada, a lo hondo (0 delante, 1 detrás), lo que sobresale, su color]
   for (const [u, k = 0.5, hc = 1.2, col] of p.chimeneas || []) { const zc = -fo * k, yr = lat ? alto + rise * (tj.cae === 'izq' ? u / an : 1 - u / an) : pin ? alto + rise * (1 - Math.abs(u - an / 2) / (an / 2)) : una ? alto + (tj.cae === 'atras' ? -1 : 1) * rise * k : alto + rise * (1 - Math.abs(k - 0.5) * 2);
-    const cm = M({ map: TEX(T, 0.6, hc + 0.6, (c, w, h) => pintaMuro(c, w, h, 0.6, hc + 0.6, col || p.muro || '#efece4', azar(seed + u))), roughness: 0.94 });
-    const ch = new T.Mesh(new T.BoxGeometry(0.6, hc + 0.6, 0.6), cm); ch.position.set(u, yr + hc / 2 - 0.1, zc); ch.castShadow = true; G.add(ch);
-    const tapa = new T.Mesh(new T.BoxGeometry(0.82, 0.08, 0.82), M({ color: '#8a8478', roughness: 0.9 })); tapa.position.set(u, yr + hc + 0.24, zc); G.add(tapa);
-    const som = new T.Mesh(new T.ConeGeometry(0.5, 0.3, 4), M({ color: tono(tj.color, 0.9), roughness: 0.86 })); som.position.set(u, yr + hc + 0.52, zc); som.rotation.y = Math.PI / 4; G.add(som);
-    for (const sg of [-1, 1]) { const pie = new T.Mesh(new T.BoxGeometry(0.1, 0.22, 0.1), M({ color: '#8a8478', roughness: 0.9 })); pie.position.set(u + sg * 0.26, yr + hc + 0.36, zc + sg * 0.26); G.add(pie); const pie2 = pie.clone(); pie2.position.set(u + sg * 0.26, yr + hc + 0.36, zc - sg * 0.26); G.add(pie2); } }
+    if (LIG) menudo.push({ geo: new T.BoxGeometry(0.6, hc + 0.6, 0.6), m: mat4(T, u, yr + hc / 2 - 0.1, zc), col: C(T, colorDe(col || p.muro || '#efece4')) });
+    else { const cm = M({ map: TEX(T, 0.6, hc + 0.6, (c, w, h) => pintaMuro(c, w, h, 0.6, hc + 0.6, col || p.muro || '#efece4', azar(seed + u))), roughness: 0.94 });
+      const ch = new T.Mesh(new T.BoxGeometry(0.6, hc + 0.6, 0.6), cm); ch.position.set(u, yr + hc / 2 - 0.1, zc); ch.castShadow = true; G.add(ch); }
+    menudo.push({ geo: new T.BoxGeometry(0.82, 0.08, 0.82), m: mat4(T, u, yr + hc + 0.24, zc), col: C(T, '#8a8478') }, { geo: new T.ConeGeometry(0.5, 0.3, 4), m: mat4(T, u, yr + hc + 0.52, zc, 0, Math.PI / 4), col: C(T, tono(tj.color, 0.9)) });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) menudo.push({ geo: new T.BoxGeometry(0.1, 0.22, 0.1), m: mat4(T, u + sx * 0.26, yr + hc + 0.36, zc + sz * 0.26), col: C(T, '#8a8478') }); }
+  if (menudo.length) { const m = new T.Mesh(junta(T, menudo), unico('menudo', () => M({ vertexColors: true, roughness: 0.9 }))); m.castShadow = true; m.name = 'menudo'; G.add(m); }
   return G;
 }
 
@@ -230,11 +283,12 @@ function casa(T, M, g, p, seed) {
 function muro(T, M, g, p, seed) {
   const [ax, az] = p.a, [bx, bz] = p.b, L = Math.hypot(bx - ax, bz - az), h = p.alto || 1.6, gr = p.grosor || 0.45, h2 = p.alto2 ?? h;
   const G = new T.Group(); G.position.set(ax, p.y || 0, az); G.rotation.y = Math.atan2(-(bz - az), bx - ax); G.name = 'muro'; g.add(G);
-  const Hx = Math.max(h, h2), mt = M({ map: TEX(T, L, Hx, (c, w, hh) => (p.huecos || p.esquinas || p.zocalo ? fachada(c, w, hh, L, Hx, { muro: p.muro || ['piedra', 'parda'], huecos: p.huecos, esquinas: p.esquinas, zocalo: p.zocalo, marco: p.marco }, azar(seed), 1) : pintaMuro(c, w, hh, L, Hx, p.muro || ['piedra', 'parda'], azar(seed)))), roughness: 0.95 });
-  const f = pared(T, L, h, h2, 0, mt); f.position.z = gr / 2; G.add(f); const t = pared(T, L, h2, h, 0, mt); t.rotation.y = Math.PI; t.position.set(L, 0, -gr / 2); G.add(t);
-  const cm = M({ color: p.albardilla || colorDe(p.muro || ['piedra', 'parda']), roughness: 0.95 });
-  const a = Math.atan2(h2 - h, L), cap = new T.Mesh(new T.BoxGeometry(Math.hypot(L, h2 - h) + 0.06, p.albardilla ? 0.1 : 0.04, gr + (p.albardilla ? 0.14 : 0)), cm); cap.position.set(L / 2, (h + h2) / 2 + (p.albardilla ? 0.05 : 0.02), 0); cap.rotation.z = a; cap.castShadow = true; G.add(cap);
-  for (const [x, hh] of [[0, h], [L, h2]]) { const e = new T.Mesh(new T.PlaneGeometry(gr, hh), cm); e.position.set(x, hh / 2, 0); e.rotation.y = x ? Math.PI / 2 : -Math.PI / 2; G.add(e); }
+  const kt = p.fino || finura(ax, az, bx, bz, (ax + bx) / 2, (az + bz) / 2);
+  const Hx = Math.max(h, h2), mt = M({ map: TEX(T, L, Hx, (c, w, hh) => (p.huecos || p.esquinas || p.zocalo ? fachada(c, w, hh, L, Hx, { muro: p.muro || ['piedra', 'parda'], huecos: p.huecos, esquinas: p.esquinas, zocalo: p.zocalo, marco: p.marco }, azar(seed), 1) : pintaMuro(c, w, hh, L, Hx, p.muro || ['piedra', 'parda'], azar(seed))), kt), roughness: 0.95 });
+  const f = pared(T, L, h, h2, 0, mt), t = pared(T, L, h2, h, 0, mt), caras = new T.Mesh(junta(T, [{ geo: f.geometry, m: mat4(T, 0, 0, gr / 2) }, { geo: t.geometry, m: mat4(T, L, 0, -gr / 2, 0, Math.PI) }]), mt); caras.castShadow = true; caras.receiveShadow = true; G.add(caras);
+  const a = Math.atan2(h2 - h, L), tapa = [{ geo: new T.BoxGeometry(Math.hypot(L, h2 - h) + 0.06, p.albardilla ? 0.1 : 0.04, gr + (p.albardilla ? 0.14 : 0)), m: mat4(T, L / 2, (h + h2) / 2 + (p.albardilla ? 0.05 : 0.02), 0, 0, 0, a) }];
+  for (const [x, hh] of [[0, h], [L, h2]]) tapa.push({ geo: new T.PlaneGeometry(gr, hh), m: mat4(T, x, hh / 2, 0, 0, x ? Math.PI / 2 : -Math.PI / 2) });
+  const cap = new T.Mesh(junta(T, tapa), liso(M, p.albardilla || colorDe(p.muro || ['piedra', 'parda']), { roughness: 0.95 })); cap.castShadow = true; G.add(cap);
   return G;
 }
 
@@ -268,6 +322,8 @@ function monte(T, M, g, p, seed) {
 const hojas = (T, col, seed, flor) => canvasTex(T, 256, 256, (c, w, h) => { const r = azar(seed); c.fillStyle = tono(col, 0.92); c.fillRect(0, 0, w, h);
   for (let i = 0; i < 1500; i++) { const t = r(); c.fillStyle = t < 0.4 ? tono(col, 0.6 + t * 0.7) : tono(col, 1 + (t - 0.4) * 0.75); c.beginPath(); c.ellipse(r() * w, r() * h, 2.5 + r() * 5, 1.6 + r() * 3, r() * 3, 0, 7); c.fill(); }
   if (flor) for (let i = 0; i < 1250; i++) { c.fillStyle = tono(flor, 0.86 + r() * 0.2); c.beginPath(); c.arc(r() * w, r() * h, 1.6 + r() * 3.2, 0, 7); c.fill(); } }, [3, 2]);
+/** La hoja de un color (y, si florece, de su flor): se pinta una vez por montaje y la llevan todas las copas de ese color */
+const texHoja = (T, col, flor, i) => unico(`th|${col}|${flor || ''}|${i}`, () => hojas(T, col, 11 + i * 7, flor));
 /** Dibuja un árbol sin hoja en un lienzo: el tronco y sus ramas, cada vez más finas. podado: de ramas cortas y nudosas, como
  *  los plátanos de sombra de las plazas en invierno */
 function ramaje(c, w, h, r, o = {}) {
@@ -280,8 +336,8 @@ function ramaje(c, w, h, r, o = {}) {
   if (o.podado) { c.globalCompositeOperation = 'source-atop'; for (let i = 0; i < 60; i++) { c.fillStyle = r() < 0.5 ? 'rgba(120,110,90,.3)' : 'rgba(250,246,236,.3)'; c.beginPath(); c.ellipse(w / 2 + (r() - 0.5) * w * 0.3, h * (0.5 + r() * 0.5), 3 + r() * 6, 5 + r() * 10, 0, 0, 7); c.fill(); } c.globalCompositeOperation = 'source-over'; }
 }
 /** Una masa de hoja: una esfera con bultos, lisa (sin caras planas), cada una con los suyos */
-function masa(T, rr, k) {
-  const geo = new T.SphereGeometry(rr, 20, 14), pos = geo.attributes.position, f = 2.6 / rr;
+function masa(T, rr, k, na = 20, nb = 14) {
+  const geo = new T.SphereGeometry(rr, na, nb), pos = geo.attributes.position, f = 2.6 / rr;
   for (let j = 0; j < pos.count; j++) { const x = pos.getX(j), y = pos.getY(j), z = pos.getZ(j), s = 1 + Math.sin(x * f * 1.5 + k) * Math.cos(y * f * 1.3 + k * 2) * 0.1 + Math.sin(z * f * 1.8 + k * 3 + x * f) * 0.08 + Math.cos((x + y + z) * f * 2.6 + k) * 0.04; pos.setXYZ(j, x * s, y * s, z * s); }
   geo.computeVertexNormals(); return geo;
 }
@@ -289,20 +345,29 @@ function masa(T, rr, k) {
  *  hoja) o 'platano' (podado, de tronco claro y ramas cortas y nudosas) */
 function arbol(T, M, g, p, seed) {
   const r = azar(seed), tipo = p.tipo || 'frondoso', h = p.alto || 7, G = new T.Group(); G.position.set(p.x, p.y || 0, p.z); G.name = 'arbol'; g.add(G);
-  if (tipo === 'pelado' || tipo === 'platano') {   // (dos planos cruzados con su ramaje dibujado)
-    const an = h * (tipo === 'platano' ? 0.8 : 0.9), tex = canvasTex(T, 384, 512, (c, w, hh) => ramaje(c, w, hh, r, { podado: tipo === 'platano', tronco: p.tronco || (tipo === 'platano' ? '#b8b0a0' : '#5a4a3c') }));
-    const mat = new T.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.35, side: T.DoubleSide });
-    for (const a of [0, Math.PI / 2, Math.PI / 4]) { const m = new T.Mesh(new T.PlaneGeometry(an, h), mat); m.position.y = h / 2; m.rotation.y = a + (p.giro || 0); m.castShadow = true; G.add(m); }
+  if (tipo === 'pelado' || tipo === 'platano') {   // (tres planos cruzados con su ramaje dibujado, en una pieza; en el móvil, dos dibujos por clase de árbol, que se reparten)
+    const an = h * (tipo === 'platano' ? 0.8 : 0.9), tr = p.tronco || (tipo === 'platano' ? '#b8b0a0' : '#5a4a3c'), v = LIG ? Math.abs(Math.round(seed)) % 2 : seed;
+    const mat = unico(`ramas|${tipo}|${tr}|${v}`, () => new T.MeshLambertMaterial({ map: canvasTex(T, 384, 512, (c, w, hh) => ramaje(c, w, hh, LIG ? azar(v + 5) : r, { podado: tipo === 'platano', tronco: tr })), transparent: true, alphaTest: 0.35, side: T.DoubleSide }));
+    const m = new T.Mesh(junta(T, [0, Math.PI / 2, Math.PI / 4].map(a => ({ geo: new T.PlaneGeometry(an, h), m: mat4(T, 0, h / 2, 0, 0, a + (p.giro || 0)) }))), mat); m.castShadow = true; G.add(m);
+    // (y el tronco, de bulto: solo con los planos, de cerca el árbol se veía plano. El autor, 30 nov 2026: «árboles que son
+    // polígonos rectos»)
+    const ht = h * (tipo === 'platano' ? 0.4 : 0.32), tk = new T.Mesh(new T.CylinderGeometry(h * (tipo === 'platano' ? 0.026 : 0.018), h * (tipo === 'platano' ? 0.04 : 0.028), ht, LIG ? 6 : 9), liso(M, tr, { roughness: 0.95 })); tk.position.y = ht / 2; tk.castShadow = true; G.add(tk);
     return G; }
-  const tronco = M({ color: p.tronco || '#5e4a38', roughness: 0.95 });
-  if (tipo === 'abeto') { const t = new T.Mesh(new T.CylinderGeometry(0.12, 0.2, h * 0.3, 7), tronco); t.position.y = h * 0.15; G.add(t); const mh = M({ map: hojas(T, p.copa || '#2f5a3a', seed), roughness: 1, emissive: p.copa || '#2f5a3a', emissiveIntensity: 0.18 });
-    for (let i = 0; i < 5; i++) { const k = i / 5, c = new T.Mesh(new T.ConeGeometry(h * 0.22 * (1 - k * 0.72), h * 0.3, 9), mh); c.position.y = h * (0.28 + k * 0.6); c.castShadow = true; G.add(c); } return G; }
+  const tronco = liso(M, p.tronco || '#5e4a38', { roughness: 0.95 });
+  if (tipo === 'abeto') { const t = new T.Mesh(new T.CylinderGeometry(0.12, 0.2, h * 0.3, 7), tronco); t.position.y = h * 0.15; G.add(t); const copa = p.copa || '#2f5a3a', mh = unico(`abeto|${copa}`, () => M({ map: texHoja(T, copa, '', 0), roughness: 1, emissive: copa, emissiveIntensity: 0.18 }));
+    const m = new T.Mesh(junta(T, [0, 1, 2, 3, 4].map(i => ({ geo: new T.ConeGeometry(h * 0.22 * (1 - i / 5 * 0.72), h * 0.3, 9), m: mat4(T, 0, h * (0.28 + i / 5 * 0.6), 0) }))), mh); m.castShadow = true; G.add(m); return G; }
   const ht = tipo === 'chopo' ? h * 0.25 : h * 0.42, t = new T.Mesh(new T.CylinderGeometry(h * 0.022, h * 0.04, ht, 8), tronco); t.position.y = ht / 2; t.castShadow = true; G.add(t);
-  const cols = [p.copa || '#5a8a3e', tono(p.copa || '#5a8a3e', 0.92), tono(p.copa || '#5a8a3e', 1.08)], mats = cols.map((c, i) => M({ map: hojas(T, c, seed + i, p.flor), roughness: 1, emissive: p.flor || c, emissiveIntensity: p.flor ? 0.3 : 0.22 }));
-  const n = tipo === 'chopo' ? 7 : 14, R = tipo === 'chopo' ? h * 0.13 : h * (p.ancho || 0.3);
+  // (la copa: sus masas de hoja, fundidas. En el ordenador, de tres tonos, cada uno con su material; en el móvil, de menos
+  // masas y menos caras, en una pieza y con el tono en los vértices)
+  const copa = p.copa || '#5a8a3e', cols = [copa, tono(copa, 0.92), tono(copa, 1.08)], grupos = [[], [], []];
+  const n = tipo === 'chopo' ? (LIG ? 6 : 7) : (LIG ? 10 : 14), R = tipo === 'chopo' ? h * 0.13 : h * (p.ancho || 0.3);
   for (let i = 0; i < n; i++) { const k = i / (n - 1), a = i * 2.4, rr = tipo === 'chopo' ? R * (1 - Math.abs(k - 0.4) * 0.9) : R * (i ? 0.42 + r() * 0.26 : 0.8), d = tipo === 'chopo' ? R * 0.25 : R * (i ? 0.5 + r() * 0.42 : 0);
-    const geo = masa(T, rr, i + seed);
-    const c = new T.Mesh(geo, mats[i % 3]); c.position.set(Math.cos(a) * d, tipo === 'chopo' ? ht + (h - ht) * k * 0.9 + rr * 0.3 : i ? ht + rr * 0.4 + r() * Math.max(0.5, h - ht - rr * 1.3) : ht + (h - ht) * 0.48, Math.sin(a) * d); c.scale.y = tipo === 'chopo' ? 1.5 : 0.9; c.castShadow = true; G.add(c); }
+    const y = tipo === 'chopo' ? ht + (h - ht) * k * 0.9 + rr * 0.3 : i ? ht + rr * 0.4 + r() * Math.max(0.5, h - ht - rr * 1.3) : ht + (h - ht) * 0.48;
+    grupos[LIG ? 0 : i % 3].push({ geo: LIG ? masa(T, rr, i + seed, 12, 9) : masa(T, rr, i + seed), m: mat4(T, Math.cos(a) * d, y, Math.sin(a) * d, 0, 0, 0, 1, tipo === 'chopo' ? 1.5 : 0.9, 1), col: LIG ? TONOS[i % 3] : undefined }); }
+  grupos.forEach((lista, i) => { if (!lista.length) return;
+    const mt = LIG ? unico(`hojaV|${copa}|${p.flor || ''}`, () => M({ map: texHoja(T, copa, p.flor, 0), vertexColors: true, roughness: 1, emissive: p.flor || copa, emissiveIntensity: p.flor ? 0.3 : 0.22 }))
+      : unico(`hoja|${cols[i]}|${p.flor || ''}|${i}`, () => M({ map: texHoja(T, cols[i], p.flor, i), roughness: 1, emissive: p.flor || cols[i], emissiveIntensity: p.flor ? 0.3 : 0.22 }));
+    const m = new T.Mesh(junta(T, lista), mt); m.castShadow = true; m.name = 'copa'; G.add(m); });
   return G;
 }
 
@@ -310,68 +375,79 @@ function arbol(T, M, g, p, seed) {
 function suelo(T, M, g, p, seed) {
   const r = azar(seed), w = Math.abs(p.x1 - p.x0), d = Math.abs(p.z1 - p.z0), tipo = p.tipo || 'hierba';
   const BASE = { hierba: '#6f9a44', asfalto: '#5c5d60', adoquin: '#8c8880', hormigon: '#a4a29a', tierra: '#9a8464', caucho: '#7a3a34' }[tipo] || '#8c8880', col = p.color || BASE;
+  const cerca = finura(Math.max(Math.min(p.x0, p.x1), Math.min(2, Math.max(p.x0, p.x1))), Math.max(Math.min(p.z0, p.z1), Math.min(17, Math.max(p.z0, p.z1))));
   const tex = TEX(T, w, d, (c, cw, ch) => { const px = cw / w, py = ch / d; c.fillStyle = col; c.fillRect(0, 0, cw, ch);
-    if (tipo === 'hierba') { for (let i = 0, n = Math.min(26000, Math.round(w * d * 14)); i < n; i++) { const t = r(); c.strokeStyle = t < 0.5 ? tono(col, 0.7 + t * 0.5) : tono(col, 1 + (t - 0.5) * 0.45); c.lineWidth = 1; const x = r() * cw, y = r() * ch; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (r() - 0.5) * 3, y - 2 - r() * 4); c.stroke(); }
+    if (tipo === 'hierba') { for (let i = 0, n = Math.min(LIG ? 7000 : 26000, Math.round(w * d * 14)); i < n; i++) { const t = r(); c.strokeStyle = t < 0.5 ? tono(col, 0.7 + t * 0.5) : tono(col, 1 + (t - 0.5) * 0.45); c.lineWidth = 1; const x = r() * cw, y = r() * ch; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (r() - 0.5) * 3, y - 2 - r() * 4); c.stroke(); }
       for (let i = 0, n = Math.max(12, Math.round(w * d / 30)); i < n; i++) { const x = r() * cw, y = r() * ch, R = (0.8 + r() * 3.4) * px, gg = c.createRadialGradient(x, y, 0, x, y, R); gg.addColorStop(0, r() < 0.5 ? 'rgba(170,180,80,.2)' : 'rgba(40,80,30,.2)'); gg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gg; c.fillRect(x - R, y - R, 2 * R, 2 * R); } }
     else if (tipo === 'adoquin') { const s = 0.14; for (let y = 0, k = 0; y < d; y += s, k++) for (let x = (k % 2) * -s / 2; x < w; x += s) { c.fillStyle = tono(col, 0.82 + r() * 0.34); c.fillRect(x * px + 0.6, y * py + 0.6, s * px - 1.2, s * py - 1.2); } }
     else { grain(c, cw, ch, cw * ch / 30, 0.07); grain(c, cw, ch, cw * ch / 90, 0.06, false); for (let i = 0; i < 10; i++) { const x = r() * cw, y = r() * ch, R = (0.8 + r() * 2.5) * px, gg = c.createRadialGradient(x, y, 0, x, y, R); gg.addColorStop(0, r() < 0.5 ? 'rgba(0,0,0,.08)' : 'rgba(255,255,255,.07)'); gg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gg; c.fillRect(x - R, y - R, 2 * R, 2 * R); }
       if (tipo === 'hormigon') { c.strokeStyle = 'rgba(0,0,0,.16)'; c.lineWidth = 1.2; for (let x = 3; x < w; x += 3) { c.beginPath(); c.moveTo(x * px, 0); c.lineTo(x * px, ch); c.stroke(); } for (let y = 3; y < d; y += 3) { c.beginPath(); c.moveTo(0, y * py); c.lineTo(cw, y * py); c.stroke(); } } }
-    for (const [u0, v0, u1, v1, an = 0.12, cl = '#e8e6de'] of p.rayas || []) { c.strokeStyle = cl; c.lineWidth = an * px; c.beginPath(); c.moveTo(u0 * px, v0 * py); c.lineTo(u1 * px, v1 * py); c.stroke(); } });
+    for (const [u0, v0, u1, v1, an = 0.12, cl = '#e8e6de'] of p.rayas || []) { c.strokeStyle = cl; c.lineWidth = an * px; c.beginPath(); c.moveTo(u0 * px, v0 * py); c.lineTo(u1 * px, v1 * py); c.stroke(); } }, cerca);
   const m = new T.Mesh(new T.PlaneGeometry(w, d), M({ map: tex, roughness: 0.96, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.rotation.x = -Math.PI / 2; m.position.set((p.x0 + p.x1) / 2, p.y ?? 0.012, (p.z0 + p.z1) / 2); m.receiveShadow = true; m.name = 'suelo-' + tipo; g.add(m); return m;
 }
 
 /** Una farola: 'alta' (el báculo de acero con su foco, de las de alumbrar el frontón) o 'clasica' (de fundición, con farol) */
 function farola(T, M, g, p) {
   const G = new T.Group(); G.position.set(p.x, p.y || 0, p.z); G.rotation.y = p.giro || 0; G.name = 'farola'; g.add(G);
-  if (p.tipo === 'clasica') { const fe = M({ color: '#1c1c20', roughness: 0.6, metalness: 0.4 }), h = p.alto || 3.6; const pt = new T.Mesh(new T.CylinderGeometry(0.05, 0.08, h, 8), fe); pt.position.y = h / 2; pt.castShadow = true; G.add(pt);
-    const b = new T.Mesh(new T.CylinderGeometry(0.1, 0.14, 0.5, 8), fe); b.position.y = 0.25; G.add(b); const fa = new T.Mesh(new T.CylinderGeometry(0.17, 0.11, 0.42, 6), M({ color: '#e8e2c8', roughness: 0.4, emissive: '#4a4630' })); fa.position.y = h + 0.22; G.add(fa);
-    const tp = new T.Mesh(new T.ConeGeometry(0.24, 0.2, 6), fe); tp.position.y = h + 0.53; G.add(tp); return G; }
-  const ac = M({ color: p.color || '#9a9c9e', roughness: 0.5, metalness: 0.5 }), h = p.alto || 10; const pt = new T.Mesh(new T.CylinderGeometry(0.07, 0.12, h, 10), ac); pt.position.y = h / 2; pt.castShadow = true; G.add(pt);
-  const fo = new T.Mesh(new T.BoxGeometry(0.42, 0.14, 0.62), M({ color: '#5a5c60', roughness: 0.5, metalness: 0.4 })); fo.position.set(0, h + 0.05, 0.22); fo.rotation.x = 0.35; G.add(fo); return G;
+  if (p.tipo === 'clasica') { const fe = liso(M, '#1c1c20', { roughness: 0.6, metalness: 0.4 }), h = p.alto || 3.6;
+    const pt = new T.Mesh(junta(T, [{ geo: new T.CylinderGeometry(0.05, 0.08, h, 8), m: mat4(T, 0, h / 2, 0) }, { geo: new T.CylinderGeometry(0.1, 0.14, 0.5, 8), m: mat4(T, 0, 0.25, 0) }, { geo: new T.ConeGeometry(0.24, 0.2, 6), m: mat4(T, 0, h + 0.53, 0) }]), fe); pt.castShadow = true; G.add(pt);
+    const fa = new T.Mesh(new T.CylinderGeometry(0.17, 0.11, 0.42, 6), unico('farol', () => M({ color: '#e8e2c8', roughness: 0.4, emissive: '#4a4630' }))); fa.position.y = h + 0.22; G.add(fa); return G; }
+  const ac = liso(M, p.color || '#9a9c9e', { roughness: 0.5, metalness: 0.5 }), h = p.alto || 10; const pt = new T.Mesh(new T.CylinderGeometry(0.07, 0.12, h, 10), ac); pt.position.y = h / 2; pt.castShadow = true; G.add(pt);
+  const fo = new T.Mesh(new T.BoxGeometry(0.42, 0.14, 0.62), liso(M, '#5a5c60', { roughness: 0.5, metalness: 0.4 })); fo.position.set(0, h + 0.05, 0.22); fo.rotation.x = 0.35; G.add(fo); return G;
 }
 
-/** Unos escalones (una grada de obra o un bancal): de a hacia b, n peldaños que suben hacia atrás */
+/** Unos escalones (una grada de obra o un bancal): de a hacia b, n peldaños que suben hacia atrás. El cuerpo, de su piedra,
+ *  en una pieza; las huellas, lisas, en otra */
 function escalones(T, M, g, p, seed) {
   const [ax, az] = p.a, [bx, bz] = p.b, L = Math.hypot(bx - ax, bz - az), n = p.n || 3, hu = p.huella || 0.9, ct = p.contra || 0.4, G = new T.Group(); G.position.set(ax, p.y || 0, az); G.rotation.y = Math.atan2(-(bz - az), bx - ax); G.name = 'escalones'; g.add(G);
-  const mt = M({ map: TEX(T, L, 1, (c, w, h) => pintaMuro(c, w, h, L, 1, p.muro || ['piedra', 'parda'], azar(seed))), roughness: 0.95 }), top = M({ color: p.color || '#8a9a62', roughness: 0.96 });
-  for (let i = 0; i < n; i++) { const b = new T.Mesh(new T.BoxGeometry(L, ct, hu), [mt, mt, top, mt, mt, mt]); b.position.set(L / 2, ct * (i + 0.5), -hu * (i + 0.5)); b.castShadow = true; b.receiveShadow = true; G.add(b); if (i) { const r0 = new T.Mesh(new T.BoxGeometry(L, ct * i, hu), mt); r0.position.set(L / 2, ct * i / 2, -hu * (i + 0.5)); G.add(r0); } }
+  const mt = M({ map: TEX(T, L, 1, (c, w, h) => pintaMuro(c, w, h, L, 1, p.muro || ['piedra', 'parda'], azar(seed)), finura(ax, az, bx, bz, (ax + bx) / 2, (az + bz) / 2)), roughness: 0.95 }), top = liso(M, p.color || '#8a9a62', { roughness: 0.96, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), cuerpo = [], huellas = [];
+  for (let i = 0; i < n; i++) { cuerpo.push({ geo: new T.BoxGeometry(L, ct, hu), m: mat4(T, L / 2, ct * (i + 0.5), -hu * (i + 0.5)) }); huellas.push({ geo: new T.PlaneGeometry(L, hu), m: mat4(T, L / 2, ct * (i + 1) + 0.003, -hu * (i + 0.5), -Math.PI / 2) });
+    if (i) cuerpo.push({ geo: new T.BoxGeometry(L, ct * i, hu), m: mat4(T, L / 2, ct * i / 2, -hu * (i + 0.5)) }); }
+  const b = new T.Mesh(junta(T, cuerpo), mt); b.castShadow = true; b.receiveShadow = true; G.add(b);
+  const hl = new T.Mesh(junta(T, huellas), top); hl.receiveShadow = true; G.add(hl);
   return G;
 }
 
 /** Una verja de barrotes sobre su murete, de a a b */
 function verja(T, M, g, p, seed) {
   const [ax, az] = p.a, [bx, bz] = p.b, L = Math.hypot(bx - ax, bz - az), hm = p.murete ?? 0.7, hv = p.alto || 1.5, G = new T.Group(); G.position.set(ax, p.y || 0, az); G.rotation.y = Math.atan2(-(bz - az), bx - ax); G.name = 'verja'; g.add(G);
-  if (hm) muro(T, M, G, { a: [0, 0], b: [L, 0], alto: hm, grosor: 0.4, muro: p.muro || ['piedra', 'clara'], albardilla: p.albardilla }, seed);
-  const L0 = []; for (const y of [hm + 0.12, hm + hv - 0.08]) L0.push({ w: L, h: 0.04, d: 0.04, x: L / 2, y, z: 0 }); for (let x = 0.06; x < L; x += 0.14) L0.push({ w: 0.022, h: hv, d: 0.022, x, y: hm + hv / 2, z: 0 });
-  const m = new T.Mesh(boxesGeo(T, L0), M({ color: p.color || '#2e6a3e', roughness: 0.6, metalness: 0.3 })); m.castShadow = true; G.add(m); return G;
+  if (hm) muro(T, M, G, { a: [0, 0], b: [L, 0], alto: hm, grosor: 0.4, muro: p.muro || ['piedra', 'clara'], albardilla: p.albardilla, fino: finura(ax, az, bx, bz, (ax + bx) / 2, (az + bz) / 2) }, seed);
+  const L0 = []; for (const y of [hm + 0.12, hm + hv - 0.08]) L0.push({ w: L, h: 0.04, d: 0.04, x: L / 2, y, z: 0 }); for (let x = 0.06; x < L; x += LIG ? 0.21 : 0.14) L0.push({ w: 0.022, h: hv, d: 0.022, x, y: hm + hv / 2, z: 0 });
+  const m = new T.Mesh(boxesGeo(T, L0), liso(M, p.color || '#2e6a3e', { roughness: 0.6, metalness: 0.3 })); m.castShadow = !LIG; G.add(m); return G;
 }
 
 /** El parque infantil de la plaza (el de Sartaguda): el suelo de caucho, la torre de postes con su tejadillo verde y su
  *  tobogán amarillo, y el columpio de dos asientos */
 function parque(T, M, g, p, seed) {
   const G = new T.Group(); G.position.set(p.x, p.y || 0, p.z); G.rotation.y = p.giro || 0; G.name = 'parque'; g.add(G);
-  suelo(T, M, G, { x0: -5, x1: 5, z0: -4.5, z1: 4.5, tipo: 'caucho', color: '#6a2e2c' }, seed); const azul = M({ color: '#2a9aa8', roughness: 0.5 }), am = M({ color: '#e8c41c', roughness: 0.5 }), vd = M({ color: '#3f9a4a', roughness: 0.5 }), nar = M({ color: '#d8862c', roughness: 0.5 });
-  const cil = (r, h, mat, x, y, z, rx = 0, rz = 0) => { const m = new T.Mesh(new T.CylinderGeometry(r, r, h, 10), mat); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.castShadow = true; G.add(m); return m; };
-  const caja = (w, h, d, mat, x, y, z, rx = 0) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.rotation.x = rx; m.castShadow = true; G.add(m); return m; };
+  suelo(T, M, G, { x0: -5, x1: 5, z0: -4.5, z1: 4.5, tipo: 'caucho', color: '#6a2e2c' }, seed); const azul = '#2a9aa8', am = '#e8c41c', P0 = [];   // (todo lo de color, en una pieza teñida por vértice)
+  const cil = (r, h, col, x, y, z, rx = 0, rz = 0) => P0.push({ geo: new T.CylinderGeometry(r, r, h, LIG ? 6 : 10), m: mat4(T, x, y, z, rx, 0, rz), col: C(T, col) });
+  const caja = (w, h, d, col, x, y, z, rx = 0) => P0.push({ geo: new T.BoxGeometry(w, h, d), m: mat4(T, x, y, z, rx), col: C(T, col) });
   for (const [x, z] of [[-3.2, -1.6], [-1.6, -1.6], [-3.2, 0], [-1.6, 0]]) cil(0.07, 3.1, azul, x, 1.55, z);   // (la torre)
-  caja(1.75, 0.1, 1.75, M({ color: '#3a6ab8', roughness: 0.6 }), -2.4, 1.3, -0.8); caja(1.6, 0.8, 0.06, am, -2.4, 1.75, -1.6); caja(0.06, 0.8, 1.6, am, -3.2, 1.75, -0.8);
-  const cup = new T.Mesh(new T.SphereGeometry(1.25, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), vd); cup.position.set(-2.4, 2.9, -0.8); cup.scale.y = 0.55; cup.castShadow = true; G.add(cup);
+  caja(1.75, 0.1, 1.75, '#3a6ab8', -2.4, 1.3, -0.8); caja(1.6, 0.8, 0.06, am, -2.4, 1.75, -1.6); caja(0.06, 0.8, 1.6, am, -3.2, 1.75, -0.8);
+  P0.push({ geo: new T.SphereGeometry(1.25, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), m: mat4(T, -2.4, 2.9, -0.8, 0, 0, 0, 1, 0.55, 1), col: C(T, '#3f9a4a') });
   caja(0.7, 0.06, 2.9, am, -2.4, 0.68, 1.35, 0.47); for (const sg of [-1, 1]) caja(0.06, 0.24, 2.9, am, -2.4 + sg * 0.36, 0.78, 1.35, 0.47);   // (el tobogán)
   for (const x of [0.9, 4.1]) for (const sg of [-1, 1]) cil(0.075, 2.7, azul, x, 1.3, sg * 0.55 - 0.5, sg * 0.4);   // (el columpio)
-  cil(0.07, 3.5, nar, 2.5, 2.52, -0.5, 0, Math.PI / 2);
-  [[1.8, '#3f9a4a'], [3.2, '#e88aa8']].forEach(([x, col]) => { for (const sg of [-1, 1]) cil(0.012, 1.75, M({ color: '#3a3a3e', roughness: 0.5, metalness: 0.5 }), x + sg * 0.2, 1.62, -0.5); caja(0.46, 0.2, 0.36, M({ color: col, roughness: 0.6 }), x, 0.7, -0.5); });
+  cil(0.07, 3.5, '#d8862c', 2.5, 2.52, -0.5, 0, Math.PI / 2);
+  [[1.8, '#3f9a4a'], [3.2, '#e88aa8']].forEach(([x, col]) => { for (const sg of [-1, 1]) cil(0.012, 1.75, '#3a3a3e', x + sg * 0.2, 1.62, -0.5); caja(0.46, 0.2, 0.36, col, x, 0.7, -0.5); });
+  const m = new T.Mesh(junta(T, P0), unico('parque', () => M({ vertexColors: true, roughness: 0.55 }))); m.castShadow = true; G.add(m);
   return G;
 }
-/** Hiedra o una mata que cuelga por una pared: unas cuantas masas de hoja en su rectángulo. cara: 'z' (sobre el frontis) o 'x' */
+/** Hiedra o una mata que cuelga por una pared: unas cuantas masas de hoja en su rectángulo, fundidas. cara: 'z' (sobre el
+ *  frontis) o 'x' */
 function hiedra(T, M, g, p, seed) {
-  const r = azar(seed), G = new T.Group(); G.position.set(p.x, p.y || 0, p.z); G.name = 'hiedra'; g.add(G); const mats = ['#3f6a34', '#4f7a3a', '#35602e'].map((c, i) => M({ map: hojas(T, c, seed + i), roughness: 1, emissive: c, emissiveIntensity: 0.2 }));
-  for (let i = 0, n = p.n || Math.round((p.ancho || 3) * (p.alto || 2) * 1.6); i < n; i++) { const rr = 0.35 + r() * 0.45, m = new T.Mesh(masa(T, rr, i + seed), mats[i % 3]), u = (r() - 0.5) * (p.ancho || 3), v = (r() * r()) * -(p.alto || 2);
-    if (p.cara === 'x') { m.position.set((r() - 0.3) * 0.25, v, u); m.scale.set(0.45, 0.9, 1); } else { m.position.set(u, v, (r() - 0.3) * 0.25); m.scale.set(1, 0.9, 0.45); } m.castShadow = true; G.add(m); }
+  const r = azar(seed), G = new T.Group(); G.position.set(p.x, p.y || 0, p.z); G.name = 'hiedra'; g.add(G); const cols = ['#3f6a34', '#4f7a3a', '#35602e'], grupos = [[], [], []];
+  const n0 = p.n || Math.round((p.ancho || 3) * (p.alto || 2) * 1.6), n = LIG ? Math.max(3, Math.round(n0 * 0.7)) : n0;
+  for (let i = 0; i < n; i++) { const rr = 0.35 + r() * 0.45, u = (r() - 0.5) * (p.ancho || 3), v = (r() * r()) * -(p.alto || 2), dz = (r() - 0.3) * 0.25;
+    grupos[LIG ? 0 : i % 3].push({ geo: LIG ? masa(T, rr, i + seed, 10, 7) : masa(T, rr, i + seed), m: p.cara === 'x' ? mat4(T, dz, v, u, 0, 0, 0, 0.45, 0.9, 1) : mat4(T, u, v, dz, 0, 0, 0, 1, 0.9, 0.45), col: LIG ? TONOS[i % 3] : undefined }); }
+  grupos.forEach((lista, i) => { if (!lista.length) return;
+    const mt = LIG ? unico('hiedraV', () => M({ map: texHoja(T, cols[0], '', 0), vertexColors: true, roughness: 1, emissive: cols[0], emissiveIntensity: 0.2 })) : unico('hiedra|' + i, () => M({ map: texHoja(T, cols[i], '', i), roughness: 1, emissive: cols[i], emissiveIntensity: 0.2 }));
+    const m = new T.Mesh(junta(T, lista), mt); m.castShadow = true; G.add(m); });
   return G;
 }
 /** Un banco de la plaza, de listones, del color que tenga */
 function banco(T, M, g, p) {
-  const G = new T.Group(); G.position.set(p.x, p.y || 0, p.z); G.rotation.y = p.giro || 0; G.name = 'banco'; g.add(G); const L = p.largo || 2.4, mt = M({ color: p.color || '#a8262c', roughness: 0.7 }), L0 = [];
+  const G = new T.Group(); G.position.set(p.x, p.y || 0, p.z); G.rotation.y = p.giro || 0; G.name = 'banco'; g.add(G); const L = p.largo || 2.4, mt = liso(M, p.color || '#a8262c', { roughness: 0.7 }), L0 = [];
   for (let i = 0; i < 3; i++) L0.push({ w: L, h: 0.04, d: 0.12, x: 0, y: 0.46, z: 0.08 + i * 0.14 }); for (let i = 0; i < 2; i++) L0.push({ w: L, h: 0.11, d: 0.035, x: 0, y: 0.66 + i * 0.15, z: -0.02 });
   for (const sg of [-1, 1]) { L0.push({ w: 0.06, h: 0.46, d: 0.06, x: sg * (L / 2 - 0.2), y: 0.23, z: 0.38 }, { w: 0.06, h: 0.86, d: 0.06, x: sg * (L / 2 - 0.2), y: 0.43, z: -0.02 }, { w: 0.06, h: 0.05, d: 0.44, x: sg * (L / 2 - 0.2), y: 0.42, z: 0.18 }); }
   const m = new T.Mesh(boxesGeo(T, L0), mt); m.castShadow = true; G.add(m); return G;
@@ -379,9 +455,9 @@ function banco(T, M, g, p) {
 /** Un porche: los pies derechos de madera, su viga y el tejadillo de teja a un agua, arrimado a una fachada (de a a b) */
 function porche(T, M, g, p, seed) {
   const [ax, az] = p.a, [bx, bz] = p.b, L = Math.hypot(bx - ax, bz - az), fo = p.fondo || 2.2, h = p.alto || 2.5, rise = p.sube ?? 0.7, G = new T.Group(); G.position.set(ax, p.y || 0, az); G.rotation.y = Math.atan2(-(bz - az), bx - ax); G.name = 'porche'; g.add(G);
-  const mad = M({ color: p.madera || '#5a4030', roughness: 0.9 }), n = Math.max(2, Math.round(L / 2.2) + 1), L0 = []; for (let i = 0; i < n; i++) L0.push({ w: 0.16, h, d: 0.16, x: L * i / (n - 1), y: h / 2, z: fo }); L0.push({ w: L + 0.3, h: 0.18, d: 0.18, x: L / 2, y: h + 0.02, z: fo });
+  const mad = liso(M, p.madera || '#5a4030'), n = Math.max(2, Math.round(L / 2.2) + 1), L0 = []; for (let i = 0; i < n; i++) L0.push({ w: 0.16, h, d: 0.16, x: L * i / (n - 1), y: h / 2, z: fo }); L0.push({ w: L + 0.3, h: 0.18, d: 0.18, x: L / 2, y: h + 0.02, z: fo });
   const ps = new T.Mesh(boxesGeo(T, L0), mad); ps.castShadow = true; G.add(ps);
-  const a = Math.atan2(rise, fo), sl = (fo + 0.4) / Math.cos(a), col = p.teja || '#96604a', mt = M({ map: TEX(T, L + 0.5, sl, (c, w, hh) => tejas(c, w, hh, L + 0.5, sl, col, azar(seed))), roughness: 0.86 });
+  const a = Math.atan2(rise, fo), sl = (fo + 0.4) / Math.cos(a), col = p.teja || '#96604a', mt = M({ map: TEX(T, L + 0.5, sl, (c, w, hh) => tejas(c, w, hh, L + 0.5, sl, col, azar(seed)), finura(ax, az, bx, bz, (ax + bx) / 2, (az + bz) / 2)), roughness: 0.86 });
   const t = new T.Mesh(new T.BoxGeometry(L + 0.5, 0.1, sl), [mad, mad, mt, mad, mad, mad]); t.position.set(L / 2, h + rise / 2 + 0.16, fo / 2 + 0.1); t.rotation.x = a; t.castShadow = true; G.add(t); return G;
 }
 
@@ -389,7 +465,19 @@ function porche(T, M, g, p, seed) {
  *  la contracancha y la grada) */
 function prado(T, M, g, p, seed) {
   const R = p.radio || 80, col = p.color || '#6f9a44', x0 = -5.9, x1 = p.derecha ?? 11.8, z0 = -1.0, z1 = p.fondo ?? 35.6, G = new T.Group(); G.name = 'prado-cerca'; g.add(G);
-  [[-R, x0, -R, R + 30], [x1, R, -R, R + 30], [x0, x1, -R, z0], [x0, x1, z1, R + 30]].forEach(([xa, xb, za, zb], i) => suelo(T, M, G, { x0: xa, x1: xb, z0: za, z1: zb, tipo: 'hierba', color: col, y: p.y ?? -0.02 }, seed + i));
+  const zonas = [[-R, x0, -R, R + 30], [x1, R, -R, R + 30], [x0, x1, -R, z0], [x0, x1, z1, R + 30]], y = p.y ?? -0.02;
+  if (!LIG) { zonas.forEach(([xa, xb, za, zb], i) => suelo(T, M, G, { x0: xa, x1: xb, z0: za, z1: zb, tipo: 'hierba', color: col, y }, seed + i)); return G; }
+  // (en el móvil, una sola pieza: una loseta pequeña de hierba, que se repite cada 6,5 m y de cerca se ve más fina que el
+  // paño entero, y las manchas grandes —lo más verde y lo más seco—, en el color de los vértices, que no pesa)
+  const LOSA = 6.5, CELDA = 9, tex = unico('pasto|' + col, () => { const t = canvasTex(T, 256, 256, (c, w, h) => { const r = azar(seed); c.fillStyle = col; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 3200; i++) { const q = r(), x = r() * w, yy = r() * h, dx = (r() - 0.5) * 3, dy = -2 - r() * 4; c.strokeStyle = q < 0.5 ? tono(col, 0.7 + q * 0.5) : tono(col, 1 + (q - 0.5) * 0.45); c.lineWidth = 1;
+      for (const [ox, oy] of [[0, 0], [w, 0], [-w, 0], [0, h], [0, -h]]) { if (x + ox < -6 || x + ox > w + 6 || yy + oy < -8 || yy + oy > h + 8) continue; c.beginPath(); c.moveTo(x + ox, yy + oy); c.lineTo(x + ox + dx, yy + oy + dy); c.stroke(); } } }); t.wrapS = t.wrapT = T.RepeatWrapping; return t; });
+  const s1 = seed % 7, pos = [], uv = [], cl = [], idx = [], mancha = (x, z) => 0.97 + 0.07 * Math.sin(x * 0.083 + z * 0.049 + s1) + 0.06 * Math.sin(x * 0.037 - z * 0.091 + s1 * 2.3) + 0.04 * Math.sin(x * 0.21 + z * 0.17 + s1 * 0.7);
+  for (const [xa, xb, za, zb] of zonas) { const nx = Math.max(1, Math.round((xb - xa) / CELDA)), nz = Math.max(1, Math.round((zb - za) / CELDA)), b = pos.length / 3;
+    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = xa + (xb - xa) * i / nx, z = za + (zb - za) * j / nz, k = mancha(x, z); pos.push(x, y, z); uv.push(x / LOSA, z / LOSA); cl.push(k, k * (1 + 0.04 * Math.sin(x * 0.11 - z * 0.06)), k * 0.96); }
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = b + j * (nx + 1) + i, c = a + nx + 1; idx.push(a, c, a + 1, c, c + 1, a + 1); } }
+  const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new T.Float32BufferAttribute(cl, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const m = new T.Mesh(geo, M({ map: tex, vertexColors: true, roughness: 0.96, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.receiveShadow = true; m.name = 'suelo-hierba'; G.add(m);
   return G;
 }
 
@@ -398,7 +486,11 @@ const PIEZA = { casa, muro, monte, arbol, suelo, farola, escalones, verja, parqu
 export const PINTORES = { fachada, tejas, pintaMuro, ramaje };
 /** Monta el lugar en el grupo del frontón: cada pieza de la lista, con lo suyo */
 export function buildLugar(T, M, g, lugar, seed = 7) {
-  const G = new T.Group(); G.name = 'lugar'; g.add(G);
+  const G = new T.Group(), t0 = performance.now(); G.name = 'lugar'; g.add(G); PX = 0; NT = 0; CACHE = new Map();
+  // (ligero: con el dedo o en calidad baja; window.__lugarLigero lo fuerza a un lado o al otro, para las pruebas)
+  LIG = typeof window !== 'undefined' && window.__lugarLigero != null ? !!window.__lugarLigero : TACTIL || QUALITY === 'low';
   (lugar || []).forEach((p, i) => { try { PIEZA[p.t]?.(T, M, G, p, seed * 31 + i * 17 + 5); } catch (e) { console.warn('[lugar]', p.t, e); } });
+  CACHE = new Map();
+  G.userData.px = PX; G.userData.nt = NT; G.userData.ligero = LIG; G.userData.ms = Math.round(performance.now() - t0);   // (lo que pesa y lo que ha tardado en montarse, para las pruebas)
   return G;
 }

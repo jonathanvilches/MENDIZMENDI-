@@ -8,8 +8,11 @@
 // Cómo funciona:
 //  · EL ESCALAFÓN es el ranking de todos los pelotaris del juego (rankingPelota.js): los veintiuno de la plantilla y las ocho
 //    estrellas tienen ya sus puntos de carrera; tú empiezas el último, con cero.
-//  · Se sube jugando TORNEOS DEL CIRCUITO: cortos, por eliminatorias, contra pelotaris de tu altura en el escalafón. Cada uno
-//    se juega entero en un frontón de verdad que sale A SORTEO entre los de tu escalón: no lo eliges tú.
+//  · Se sube jugando TORNEOS DEL CIRCUITO: cortos, por eliminatorias, contra pelotaris de tu altura en el escalafón. Cada
+//    RONDA se juega en un frontón de verdad distinto, A SORTEO entre los de tu escalón (no los eliges tú): la final, en el
+//    del pueblo que da nombre al torneo, y las rondas de antes, en otros (sedesTorneo). Hasta el 30 nov 2026 el torneo
+//    entero se jugaba en el mismo; el autor, ese día, después de jugar uno: «todo el rato juego en el frontón de Marañón.
+//    Teniendo tantos frontones tenemos que cambiar y variar de frontones».
 //  · LOS ESCALONES van del frontón más humilde al más grande, y cada uno da más puntos:
 //      1. Torneos de Plaza: la plaza libre de un pueblo, al aire, con un frontis y poco más. Su txapela, 250 puntos.
 //      2. Frontones de Pueblo: al aire, con su pared izquierda. 500 puntos. Se abre al llegar al puesto 24.
@@ -65,12 +68,28 @@ export function puerta(kind, empezado = false, tuNombre = 'Tú') {
   const { pos } = estadoCircuito(tuNombre); return { abierto: pos <= puesto, puesto, pos };
 }
 
-/** El sorteo del torneo n.º ed del Circuito: { cat, vale, fmt, sede (el frontón, de data/frontones.js), nombre, lugar,
- *  rivales: [{ name, town, lv }] }. El frontón, a suertes entre los de tu escalón, sin repetir los tres últimos; los
- *  rivales, los que tienes más cerca en el escalafón (los de la plantilla), del más fuerte al más flojo. */
+/** Dónde se juega cada ronda de un torneo del Circuito: los id de sus frontones, uno por ronda (tres en un cuadro de ocho,
+ *  cuatro en uno de dieciséis). La final, en el del pueblo que da nombre al torneo (anfitrion); las de antes, en otros del
+ *  mismo escalón, a suertes, primero los que no has pisado en los últimos torneos. Se llama una vez por torneo (apunta los
+ *  que salen, para no repetirlos en el siguiente) y lo que devuelve se guarda en el torneo (T.sedes). */
+export function sedesTorneo(cat, anfitrion, ed, fmt) {
+  const r = minstd(ed * 15485863 + 101), C = lee(), R = fmt === 'ko16' ? 4 : 3, ult = (C.sedes || []).slice(-6), pool = frontonesDe(escalon(cat).id).filter(f => f.id !== anfitrion);
+  const baraja = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+  const antes = [...baraja(pool.filter(f => !ult.includes(f.id))), ...baraja(pool.filter(f => ult.includes(f.id)))].slice(0, R - 1).map(f => f.id);
+  const out = [...antes, anfitrion]; while (out.length < R) out.unshift(anfitrion);
+  C.sedes = [...(C.sedes || []).filter(id => !out.includes(id)), ...out].slice(-9); guarda(C);
+  return out;
+}
+/** El frontón (su id) de una ronda de un torneo del Circuito: el de esa ronda o, en los de antes, el único que tenían */
+export const sedeCircuito = (T, ri = T?.round || 0) => T?.sedes?.length ? T.sedes[Math.max(0, Math.min(ri, T.sedes.length - 1))] : T?.sedeId || null;
+
+/** El sorteo del torneo n.º ed del Circuito: { cat, vale, fmt, sede (el frontón de la final, que le da nombre, de
+ *  data/frontones.js), sedes (el id del de cada ronda), nombre, lugar, rivales: [{ name, town, lv }] }. Los frontones, a
+ *  suertes entre los de tu escalón, sin repetir los de los últimos torneos; los rivales, los que tienes más cerca en el
+ *  escalafón (los de la plantilla), del más fuerte al más flojo. */
 export function sorteo(ed, tuNombre = 'Tú', n = 7) {
   const E = estadoCircuito(tuNombre), esc = E.escalon, r = minstd(ed * 104729 + 17), C = lee();
-  const usados = (C.sedes || []).slice(-3), pool = frontonesDe(esc.id), libres = pool.filter(f => !usados.includes(f.id));
+  const usados = (C.sedes || []).slice(-6), pool = frontonesDe(esc.id), libres = pool.filter(f => !usados.includes(f.id));
   const sede = (libres.length ? libres : pool)[Math.floor(r() * (libres.length || pool.length))] || pool[0];
   const N = esc.fmt === 'ko16' ? 15 : n, base = new Set(BASE().filter(b => !b.estrella).map(b => b.id));
   // (solo los de la plantilla, que tienen su figura; por cercanía de puntos a los tuyos, y de esos, a suertes)
@@ -78,8 +97,8 @@ export function sorteo(ed, tuNombre = 'Tú', n = 7) {
   const [l0, l1] = esc.lv, max = Math.max(1, ...cerca.map(x => x.pts)), min = Math.min(...cerca.map(x => x.pts));
   const rivales = cerca.sort((a, b) => b.pts - a.pts).map(x => ({ name: x.name, town: x.town, lv: Math.max(l0, Math.min(l1, Math.round(l0 + (l1 - l0) * (max > min ? (x.pts - min) / (max - min) : 0.5)))) }));
   const pueblo = String(sede.lugar || sede.nombre).split(/[,/]/)[0].trim();
-  C.sedes = [...(C.sedes || []), sede.id].slice(-6); guarda(C);
-  return { cat: esc.id, vale: esc.vale, fmt: esc.fmt, sede, nombre: { es: `Torneo de ${pueblo}`, eu: `${pueblo}ko txapelketa` }, lugar: pueblo, rivales };
+  const sedes = sedesTorneo(esc.id, sede.id, ed, esc.fmt);
+  return { cat: esc.id, vale: esc.vale, fmt: esc.fmt, sede, sedes, nombre: { es: `Torneo de ${pueblo}`, eu: `${pueblo}ko txapelketa` }, lugar: pueblo, rivales };
 }
 
 /** Lo que te ha dado el torneo que acabas de terminar (para contarlo): { ronda, pts, antes, ahora } con tu puesto de antes y
