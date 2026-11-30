@@ -386,7 +386,9 @@ export class PelotaMatch {
     this.lastSwing = { you: 0, rival: 0, youMate: 0, rivalMate: 0 };
   }
   // el nombre de cada lado: el pelotari o, por parejas, los dos
-  label(sd) { const m = this.pairs && this.mateObjs?.[sd + 'Mate']; return m ? `${this.names[sd]} · ${m.name}` : this.names[sd]; }
+  // (por parejas, siempre primero el delantero y luego el zaguero; el autor, 30 nov 2026: «el de adelante es el delantero y el
+  // de la parte de atrás es el zaguero». Si juegas de zaguero, tu compañero va delante)
+  label(sd) { const m = this.pairs && this.mateObjs?.[sd + 'Mate']; return !m ? this.names[sd] : sd === 'you' && this.role === 'zaguero' ? `${m.name} · ${this.names[sd]}` : `${this.names[sd]} · ${m.name}`; }
   labels() { return [this.label('you'), this.label('rival')]; }
   // el nombre sin el pueblo entre paréntesis y las temporadas de cada lado (la presentación y el sorteo de la chapa)
   nomLimpio(sd) { return this.label(sd).replace(/\s*\([^)]*\)/g, ''); }

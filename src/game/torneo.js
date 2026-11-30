@@ -500,7 +500,10 @@ const CSS = `
    diferencia, los jugados y el pueblo, más pequeños y finos) */
 .tq-gr li em{font:400 clamp(12px,2.9vh,15px)/1 var(--f-display,'MZ Display'),sans-serif;font-style:normal;color:#8f82b3}.tq-gr li.q em{color:#7ee0b0}
 .tq-av{display:flex;align-items:center}.tq-av i{flex:none;display:block;width:var(--av);height:var(--av);border-radius:50%;background:#2a1a52 50% 5%/200% auto no-repeat;box-shadow:0 0 0 1.5px rgba(255,255,255,.16)}
-.tq-liga.g1 .tq-gr li{--avw:calc(var(--av) * 1.62)}.tq-av i+i{margin-left:calc(var(--av) * -.38);box-shadow:0 0 0 2px rgba(20,9,44,.95)}
+.tq-liga.g1 .tq-gr li{--avw:calc(var(--av) * 1.62)}.tq-av i+i{margin-left:calc(var(--av) * -.38)}
+/* (por parejas, la cara del delantero delante y la del zaguero detrás: el autor, «el de adelante es el delantero y el de la
+   parte de atrás es el zaguero») */
+.tq-av i{position:relative}.tq-av i:first-child:not(:only-child){z-index:1;box-shadow:0 0 0 2px rgba(20,9,44,.95)}
 /* (el nombre, entero; el pueblo, a su lado si cabe entero y, si no, no sale: se va a una segunda línea que no se ve. Con
    «…», el encaje de la letra (ui/encaje.js) lo achicaba y lo partía en dos líneas) */
 .tq-nm{min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:7px;height:1.25em;overflow:hidden;font:500 clamp(12px,3.1vh,16px)/1.25 var(--f-body,'MZ Texto'),sans-serif;color:#cfc5ee}.tq-gr li.q .tq-nm{color:#fff;font-weight:700;font-size:clamp(13px,3.5vh,18px)}

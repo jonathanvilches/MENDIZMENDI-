@@ -24,6 +24,12 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Pelota · juego y menús** (30 nov, noche; el autor: «cuando juegan en parejas, el de adelante es el
+  delantero y el de la parte de atrás es el zaguero. Para que lo modifiques en todos los bloques»): en la liguilla de
+  parejas, la cara del delantero delante y la del zaguero detrás (`torneo.js`, `.tq-av`); y en el partido, el nombre de tu
+  pareja siempre con el delantero primero, también si juegas de zaguero (`match.js`, `label`). Las cartas del panel ya iban
+  con el delantero encima y el zaguero debajo, y las posiciones en la cancha ya eran así.
+
 - **De Auditoría a Pelota · juego** (30 nov, noche; el autor: «que durante el partido hubiera gente del público que se
   levantara y se fuera o se moviera»; «ten cuidado porque no sé yo si hay mucho espacio»; y «que todos los frontones tengan
   árboles nuevos, igual que los que hay en Herriz Herri»): en `actors/crowdAnim.js`, tres cuadros nuevos (`subeN`, `dePie` y
