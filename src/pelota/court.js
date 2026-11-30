@@ -4,7 +4,7 @@ import { COURT, CUATRO } from './rules.js';
 import { TRINQ } from './physics.js';
 import { freeCanvasOnUpload } from '../util/freeCanvas.js';
 import { buildEntorno, entornoExtent } from './entorno.js';
-import { buildLugar } from './lugar.js';
+import { buildLugar, arbolSuelto } from './lugar.js';
 import { juntaQuietas, guardadas } from '../util/juntar.js';
 import { bolaMalla } from './bola.js';
 import { pintaPin45 } from './pin45.js';
@@ -1087,9 +1087,8 @@ ${th.rayaArriba === false ? '' : `
     const pave = new T.Mesh(new T.PlaneGeometry(220, 220), M({ color: '#8f8b83', roughness: 0.95 })); pave.rotation.x = -Math.PI / 2; pave.position.set(xc, -0.04, (za + zb) / 2); pave.receiveShadow = true; g.add(pave);
     const wallTex = canvasTex(T, 1024, 256, (c, w, h) => ashlar(c, w, h, 40, 10, '#b9a27e'), [3, 1]);
     const mur = new T.Mesh(new T.BoxGeometry(4, 10, 130), M({ map: wallTex, roughness: 0.95 })); mur.position.set(xa - 24, 5, (za + zb) / 2 + 10); mur.rotation.y = 0.06; g.add(mur);
-    const leaf = M({ color: '#4c7a3e', roughness: 0.9 }), trunk = M({ color: '#5d4630', roughness: 0.9 });
     for (let i = 0; i < 6; i++) { const tz = zb + 10 + (i % 3) * 7, tx = i < 3 ? xa - 6 : xb + 4;
-      box(0.4, 3, 0.4, trunk, tx, 1.5, tz); const cr = new T.Mesh(new T.IcosahedronGeometry(2.2, 0), leaf); cr.position.set(tx, 4.2, tz); g.add(cr); }
+      arbolSuelto(T, M, g, tx, tz, 6.5, 300 + i * 17); }   // (los de Herriz Herri; antes, un palo con una copa de icosaedro)
     // --- la ciudad alrededor: el Labrit está en pleno Iruña, entre casas de pisos de cinco y seis alturas con balcones,
     // calles con farolas y, a un lado, la muralla y el baluarte
     { const facade = (base) => canvasTex(T, 512, 512, (c, w, h) => {

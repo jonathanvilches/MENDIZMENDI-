@@ -836,7 +836,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       // con los pies en el suelo, celebra a su manera y se vuelve a sentar. Con la figura entera, los más cercanos a la
       // cámara: 60, 36 en calidad media, 16 en el móvil y 8 en el más justo; los demás, con la de lejos, que conserva
       // la cara y se mueve igual)
-      if (wsp.length && G.scene) { seated = sit ? crowdAnim(wsp2, 'aficion', ALTO_AFICION, { kc, asiento: C.asiento != null ? C.asiento - 0.02 : null }) : crowd3d(wsp2, 'aficion', ALTO_AFICION, { sit, all3d: true, figuras: true, kc }); G.scene.add(seated); window.__grada = seated;
+      if (wsp.length && G.scene) { seated = sit ? crowdAnim(wsp2, 'aficion', ALTO_AFICION, { kc, asiento: C.asiento != null ? C.asiento - 0.02 : null, vecinos: wspF2 }) : crowd3d(wsp2, 'aficion', ALTO_AFICION, { sit, all3d: true, figuras: true, kc }); G.scene.add(seated); window.__grada = seated;
         // (y el resto de la grada, con su retrato: en el mismo grupo, con el mismo reloj y las mismas celebraciones)
         if (wspF2.length) { const resto = crowd3d(wspF2, 'aficion', ALTO_AFICION, { sit, all3d: true, kc: 1, sentados: sit, posturas: sit ? posturasRetrato('aficion', C.asiento != null ? (C.asiento - 0.02) / (ALTO_AFICION / 1.5) : null) : null }); seated.add(resto);
           const t0 = seated.tick, c0 = seated.cheer, d0 = seated.dispose, l0 = seated.listo;

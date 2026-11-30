@@ -702,6 +702,14 @@ function obraDe(lugar, obst = [], alero = true) {
  *  arquitectónicamente hablando también»): devuelve, en frases, lo que no podría ser: dos casas metidas una en otra, una casa
  *  metida en la cancha (más de lo que es estar adosada), un árbol plantado dentro de una pared, una farola o un banco dentro
  *  de una casa o de la obra de la cancha, o dos cosas plantadas en el mismo sitio. Vacío si todo cabe. */
+/** Un árbol de los del pueblo fuera de un lugar hecho a mano: en los huecos de las casas de alrededor (entorno.js) y en la
+ *  avenida del Labrit (court.js). (30 nov 2026, el autor: «que todos los frontones tengan árboles nuevos, igual que los que
+ *  hay en Herriz Herri»: ahí quedaban las copas de icosaedro de antes.) x, z: en el grupo g; alto, el que tendría */
+export function arbolSuelto(T, M, g, x, z, alto = 6, seed = 7) {
+  const antes = OBST; OBST = [];
+  LIG = typeof window !== 'undefined' && window.__lugarLigero != null ? !!window.__lugarLigero : TACTIL || QUALITY === 'low';
+  try { arbol(T, M, g, { x, z, alto }, seed); } catch (e) { console.warn('[árbol]', e); } finally { OBST = antes; }
+}
 export function revisaLugar(lugar, obst = []) {
   const O = obraDe(lugar, obst, false), mal = [], casas = O.filter(o => o.que === 'casa'), cancha = O.filter(o => o.que === 'cancha' && o.alto > 3);
   // (lo que se meten dos rectángulos girados: el menor solape entre sus cuatro ejes; 0 o menos, no se tocan)

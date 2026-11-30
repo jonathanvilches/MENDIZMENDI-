@@ -361,6 +361,14 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
   // … y sin levantarse, echado un poco hacia delante
   graba('entraAp', 5, (k) => { const a = suave(0, 1, k / 4); postura({ u: 0, inclina: 0.05 + 0.07 * a, brazos: mezcla(SENT, palmas(1), a) }); });
   graba('aplaude', 8, (k) => { const ab = golpe(k, 8); postura({ u: 0, inclina: 0.12 + 0.015 * (1 - ab), cabeceo: 0.03 * (1 - ab), brazos: palmas(ab) }); }, 20);
+  // 6. LA VIDA DE LA GRADA (30 nov 2026; el autor: «que durante el partido hubiera gente del público que se levantara y se
+  // fuera o se moviera para darle un poco más de vida y realismo»): levantarse sin celebrar, con los brazos colgando; de
+  // pie un rato, mirando a un lado y a otro; y andar, con el paso del propio personaje (su clip de andar, si lo tiene)
+  sube('subeN', par(mCuelga()));
+  graba('dePie', 16, (k) => { const p = k / 16 * Math.PI * 2; postura({ u: 1, agacha: 1e-4, giro: 0.06 * Math.sin(p), cabeza: 0.35 * Math.sin(p), brazos: par(mCuelga()) }); }, FPS_QUIETO);
+  { const AW = c.actions?.Walk;
+    if (AW) { c.mixer.stopAllAction(); reposo(); AW.reset(); AW.setEffectiveWeight(1); AW.setEffectiveTimeScale(1); AW.play(); const D = AW.getClip().duration || 1, NW = 16;
+      graba('camina', NW, (k) => { c.mixer.setTime(k / NW * D); }, NW / D); c.mixer.stopAllAction(); reposo(); } }
   // de pie y en reposo, para la figura de lejos: dónde queda cada vértice
   postura({ u: 1, brazos: par(mCuelga()) }); root.updateMatrixWorld(true);
   const Mr = vb.map(fn => fn().clone()), P = geo.attributes.position.array, Hh = geo.attributes.aHueso.array, Ww = geo.attributes.aPeso.array, posada = new Float32Array(P.length), q = new THREE.Vector3();
@@ -459,7 +467,7 @@ function posada(f, fila) {
  * con .tick(t, ánimo, zFoco, cámara), .cheer(on, lado, segundos), .listo y .dispose, como crowd3d.
  * kc: cuántos van con la figura entera (los más cercanos a la cámara); el resto, con la de lejos, que se mueve igual.
  */
-export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, asiento = null } = {}) {
+export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, asiento = null, vecinos = [] } = {}) {
   const n = spots.length, Q = QUALITY, group = new THREE.Group(), NF = nFigs(set);
   const KC = Math.max(1, kc ?? (Q === 'low' ? 16 : Q === 'mid' ? 40 : 100));
   const figs = new Uint8Array(n), mats = new Float32Array(n * 16), fase = new Float32Array(n), dur = new Float32Array(n), luz = new Float32Array(n);
@@ -467,13 +475,15 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
   // (cada uno, de un bando o de ninguno: casi un tercio con la camiseta colorada, otro con la azul y el resto con su ropa
   // de calle; los de un mismo bando, algo juntos, como se sientan las cuadrillas)
   const equipo = new Uint8Array(n), EQC = [null, new THREE.Color('#d7263d'), new THREE.Color('#2f62d6')];
+  const yawI = new Float32Array(n), kI = new Float32Array(n), yI = new Float32Array(n);
   for (let i = 0; i < n; i++) { const s = spots[i], lado = Math.sin(s[2] * 0.21 + s[0] * 0.13) > 0 ? 1 : 2, r = Math.random(); equipo[i] = r < 0.42 ? lado : r < 0.62 ? 3 - lado : 0; }
   { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s3 = new THREE.Vector3();
     for (let i = 0; i < n; i++) {
       figs[i] = Math.floor(Math.random() * NF); fase[i] = Math.random() * 20; dur[i] = 0.75 + Math.random() * 0.5; luz[i] = 0.9 + 0.1 * Math.abs(Math.sin(i * 12.9898));
       // (cada uno, de un tamaño algo distinto; sentado sobre un asiento, se sube o se baja lo que haga falta para que el culo
       // quede justo encima: las figuras se sientan para el tamaño de en medio)
-      const s = spots[i], k = 0.92 + Math.random() * 0.16; m4.compose(v.set(s[0], s[1] + (asiento != null ? asiento * (1 - k) : 0), s[2]), q.setFromEuler(e.set(0, s[3] + (Math.random() - 0.5) * 0.3, 0)), s3.setScalar(k * height / 1.5));
+      const s = spots[i], k = 0.92 + Math.random() * 0.16; kI[i] = k; yawI[i] = s[3] + (Math.random() - 0.5) * 0.3; yI[i] = s[1] + (asiento != null ? asiento * (1 - k) : 0);
+      m4.compose(v.set(s[0], yI[i], s[2]), q.setFromEuler(e.set(0, yawI[i], 0)), s3.setScalar(k * height / 1.5));
       m4.toArray(mats, i * 16);
     } }
   let F = null, cerca = null, lejos = null, resp = null, hasta = -1, pend = null, pendTodos = false, pendLado = null, sucio = true, pick = 0, nNear = 0;
@@ -510,6 +520,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
     // todos en pie; los del otro, sentados y pocos aplauden)
     const p0 = todos ? 0.92 : Math.min(0.9, Math.max(0.25, 0.1 + len * 0.1)), suyo = lado === 'rojo' ? 1 : lado === 'azul' ? 2 : 0;
     for (let i = 0; i < n; i++) {
+      if (pz[i]) continue;   // (el que anda de paseo no celebra)
       const nombre = F[figs[i]].nombre, mayor = /abuel/.test(nombre), peque = /nino/.test(nombre);
       if (ini[i] >= 0 && t < fin[i]) {
         // (ya está celebrando: si aún no ha empezado a sentarse, sigue un poco más)
@@ -529,6 +540,75 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
       fin[i] = ini[i] + MZ + e + sost[i] + e / BAJA_V + MZ; hasta = Math.max(hasta, fin[i]);
     }
   }
+  // LOS QUE SE LEVANTAN Y SE VAN (30 nov 2026). De vez en cuando, uno de los que se ven se levanta: o se queda de pie un
+  // rato y se vuelve a sentar (1), o se va andando (2), su asiento se queda vacío un rato (3) y vuelve por donde se fue y se
+  // sienta (4). Nunca en una celebración ni más de tres a la vez. Irse, solo el que está en la punta de su fila y por el lado
+  // en el que no tiene a nadie: por su propia fila hacia fuera, sin pasar por delante de nadie (el autor: «ten cuidado
+  // porque no sé yo si hay mucho espacio para movimiento»); y desaparece cuando ya no se le ve
+  const pz = new Int8Array(n), pt0 = new Float64Array(n), pdir = new Int8Array(n), plar = new Float32Array(n), pdur = new Float32Array(n);
+  let proximo = 5 + Math.random() * 6, forzado = null; const lista = [];
+  const GIRO = 0.55, FUNDE = 0.25, DELANTE = 0.1, VEL = 0.85, LARGO = 14;
+  // ¿hacia qué lado de su fila no tiene a nadie? (+1, -1 o 0: por ninguno). Los de su fila: a la misma altura, en la misma
+  // línea de asientos (a menos de 35 cm hacia delante o hacia atrás)
+  function libre(i) {
+    const y0 = yawI[i], rx = Math.cos(y0), rz = -Math.sin(y0), fx = Math.sin(y0), fz = Math.cos(y0), si = spots[i]; let mas = true, menos = true;
+    // (con los de su fila de este grupo y con los del resto de la grada, los retratos: vecinos)
+    const N2 = n + vecinos.length;
+    for (let j = 0; j < N2 && (mas || menos); j++) { if (j === i) continue; const sj = j < n ? spots[j] : vecinos[j - n]; if (Math.abs(sj[1] - si[1]) > 0.2) continue;
+      const dx = sj[0] - si[0], dz = sj[2] - si[2], al = dx * rx + dz * rz, cr = dx * fx + dz * fz; if (Math.abs(cr) > 0.35 || Math.abs(al) > LARGO) continue;
+      if (al > 0.05) mas = false; else if (al < -0.05) menos = false; }
+    return mas && menos ? (Math.random() < 0.5 ? 1 : -1) : mas ? 1 : menos ? -1 : 0;
+  }
+  function paseaUno(t) {
+    const camina = !!F[0]?.clips?.camina, cand = [];
+    for (let k = 0; k < nNear; k++) { const i = near[k]; if (!pz[i] && ini[i] < 0) cand.push(i); }
+    if (!cand.length) return;
+    // (el que se va: uno de las puntas de las filas, si lo hay; si no, el que se levanta un rato)
+    const quiereIr = forzado ? forzado === 'va' : Math.random() < 0.45;
+    let i = -1, dir = 0;
+    if (quiereIr && camina) for (const k of cand.sort(() => Math.random() - 0.5)) { const d = libre(k); if (d) { i = k; dir = d; break; } }
+    if (i < 0) i = cand[Math.floor(Math.random() * cand.length)];
+    if (!F[figs[i]].clips.subeN) return;
+    pz[i] = dir && F[figs[i]].clips.camina ? 2 : 1; pt0[i] = t; pdir[i] = dir || 1; plar[i] = 3 + Math.random() * 2.5;   // (unos pasos fuera de su fila, hasta el pasillo, y se va)
+    pdur[i] = 2.5 + Math.random() * 3.5; lista.push(i); forzado = null;
+  }
+  // (se va: el asiento vacío un rato; al volver, aparece donde desapareció)
+  function seVa(i, t, d) { pz[i] = 3; pt0[i] = t; plar[i] = Math.max(1, d); pdur[i] = 10 + Math.random() * 18; out[2] = -2; }
+  // (el cuadro y dónde está: a lo largo de la fila, lo que se adelanta y lo que ha girado, de -1 a 1 en cuartos de vuelta)
+  const donde = [0, 0, 0];
+  function paseo(i, t) {
+    const C = F[figs[i]].clips, Sb = C.subeN, Dp = C.dePie, Cm = C.camina, Qc = C.quieto, eS = (Sb.n - 1) / FPS, sc = kI[i] * height / 1.5, W = plar[i] / (VEL * sc);
+    const quieto = Qc.f0 + Math.floor((t * FPS_QUIETO + fase[i]) % Qc.n), pie = Dp.f0 + Math.floor((t * FPS_QUIETO + fase[i]) % Dp.n);
+    const sube = (x) => { const f = Math.max(0, Math.min(Sb.n - 1, x * FPS)), kk = Math.min(Sb.n - 2, Math.floor(f)); out[0] = Sb.f0 + kk; out[1] = Sb.f0 + kk + 1; out[2] = f - kk; };
+    const anda = (x) => { const f = (x * Cm.fps) % Cm.n, kk = Math.floor(f); out[0] = Cm.f0 + kk; out[1] = Cm.f0 + (kk + 1) % Cm.n; out[2] = f - kk; };
+    const mezcla = (a, b, k) => { out[0] = a; out[1] = b; out[2] = Math.max(0, Math.min(1, k)); };
+    const lento = (x) => x * x * (3 - 2 * x);
+    let x = t - pt0[i]; donde[0] = donde[1] = donde[2] = 0;
+    const fin = () => { pz[i] = 0; const j = lista.indexOf(i); if (j >= 0) lista.splice(j, 1); out[0] = fase[i]; out[1] = 0; out[2] = -1; };
+    if (pz[i] === 1 || pz[i] === 2) {
+      if (x < MZ) return mezcla(quieto, Sb.f0, x / MZ); x -= MZ;
+      if (x < eS) return sube(x); x -= eS;
+      if (pz[i] === 1) {
+        if (x < pdur[i]) return mezcla(pie, pie, 0); x -= pdur[i];
+        if (x < eS / BAJA_V) return sube(eS - x * BAJA_V); x -= eS / BAJA_V;
+        if (x < MZ) return mezcla(Sb.f0, quieto, x / MZ); return fin();
+      }
+      if (x < GIRO) { const u = lento(x / GIRO); donde[1] = DELANTE * u; donde[2] = pdir[i] * u; return mezcla(pie, pie, 0); } x -= GIRO;
+      donde[1] = DELANTE; donde[2] = pdir[i];
+      if (x < FUNDE) return mezcla(pie, Cm.f0, x / FUNDE); x -= FUNDE;
+      if (x < W) { donde[0] = pdir[i] * plar[i] * (x / W); return anda(x); }
+      return seVa(i, t, plar[i]);
+    }
+    if (pz[i] === 3) { out[2] = -2; return; }
+    // (vuelve: de donde se fue, andando hacia su asiento; se vuelve hacia el frontón y se sienta)
+    donde[1] = DELANTE; donde[2] = -pdir[i];
+    if (x < W) { donde[0] = pdir[i] * plar[i] * (1 - x / W); return anda(x); } x -= W;
+    if (x < FUNDE) return mezcla(Cm.f0, pie, x / FUNDE); x -= FUNDE;
+    if (x < GIRO) { const u = 1 - lento(x / GIRO); donde[1] = DELANTE * u; donde[2] = -pdir[i] * u; return mezcla(pie, pie, 0); } x -= GIRO;
+    donde[1] = 0; donde[2] = 0;
+    if (x < eS / BAJA_V) return sube(eS - x * BAJA_V); x -= eS / BAJA_V;
+    if (x < MZ) return mezcla(Sb.f0, quieto, x / MZ); return fin();
+  }
   // el cuadro de cada uno en el momento t → (antes, después, mezcla)
   const out = [0, 0, -1];
   function cuadro(i, t) {
@@ -546,7 +626,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
     x -= e / BAJA_V;
     out[0] = E.f0; out[1] = quieto; out[2] = Math.min(1, x / MZ);
   }
-  const m4 = new THREE.Matrix4(), tc = new THREE.Color();
+  const m4 = new THREE.Matrix4(), tc = new THREE.Color(), pv = new THREE.Vector3(), pq = new THREE.Quaternion(), pe = new THREE.Euler(), ps = new THREE.Vector3();
   group.tick = (t, excite = 1, focus = 0, camera = null) => {
     if (resp) { resp.tick(t, excite, focus, camera); return; }
     uT.value = t;
@@ -557,24 +637,34 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
     if (pick > 1 && (camera.getWorldPosition(camV).distanceToSquared(camU) > 2.25 || camera.getWorldDirection(dirV).dot(dirU) < 0.94)) pick = 0;
     let otros = false; if ((pick -= 1) <= 0) { pick = 12; otros = elige(camera); }
     // (todos sentados y tranquilos: su cuadro lo pone el reloj en la tarjeta; no se manda nada)
-    const activo = t < hasta + 0.2;
+    if (t >= proximo) { if (t >= hasta + 0.5 && lista.length < 3) paseaUno(t); proximo = t + (forzado ? 0.2 : 6 + Math.random() * 10) / Math.max(1, Math.sqrt(nNear / 40)); }
+    // (el que tiene el asiento vacío vuelve cuando le toca, aunque no se esté redibujando nadie; y mientras nadie anda ni
+    // celebra, no se manda nada a la tarjeta)
+    let mueve = false; for (const i of lista) { if (pz[i] === 3 && t - pt0[i] >= pdur[i]) { pz[i] = 4; pt0[i] = t; } if (pz[i] !== 3) mueve = true; }
+    const activo = t < hasta + 0.2 || mueve;
     if (!activo && !otros && !sucio) return;
     sucio = activo;
     for (const im of cerca) im.count = 0; for (const im of lejos) im.count = 0;
     for (let k = 0; k < nNear; k++) {
       const i = near[k], f = figs[i]; let im = k < KC ? cerca[f] : lejos[f];
       if (im.count >= im.instanceMatrix.count) { im = lejos[f]; if (im.count >= im.instanceMatrix.count) continue; }
-      cuadro(i, t);
+      if (pz[i]) { paseo(i, t); if (out[2] === -2) continue; } else cuadro(i, t);
       const a = im.userData.anim.array, j = im.count * 3; a[j] = out[0]; a[j + 1] = out[1]; a[j + 2] = out[2];
       const qe = im.userData.eq.array, je = im.count * 4, ce = EQC[equipo[i]]; if (ce) { qe[je] = ce.r; qe[je + 1] = ce.g; qe[je + 2] = ce.b; qe[je + 3] = 1; } else qe[je + 3] = 0;
       tc.setRGB(luz[i], luz[i], luz[i]); im.setColorAt(im.count, tc);
-      m4.fromArray(mats, i * 16); im.setMatrixAt(im.count++, m4);
+      if (pz[i] && (donde[0] || donde[1] || donde[2])) { const y0 = yawI[i], fx = Math.sin(y0), fz = Math.cos(y0), rx = Math.cos(y0), rz = -Math.sin(y0), s = spots[i];
+        pv.set(s[0] + rx * donde[0] + fx * donde[1], yI[i], s[2] + rz * donde[0] + fz * donde[1]);
+        if (pz[i] === 2 && Math.abs(donde[0]) > 1.2) { sph.center.set(pv.x, pv.y + 0.7, pv.z); if (!frustum.intersectsSphere(sph)) { seVa(i, t, Math.abs(donde[0])); continue; } } pq.setFromEuler(pe.set(0, y0 + donde[2] * Math.PI / 2, 0)); ps.setScalar(kI[i] * height / 1.5); m4.compose(pv, pq, ps); }
+      else m4.fromArray(mats, i * 16);
+      im.setMatrixAt(im.count++, m4);
     }
     for (const capa of [cerca, lejos]) for (const im of capa) { im.visible = im.count > 0; if (im.count) { im.instanceMatrix.needsUpdate = true; im.userData.anim.needsUpdate = true; im.userData.eq.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; } }
   };
   // (lado: la camiseta del que gana el tanto, 'rojo' o 'azul': los de su bando se levantan; len: cuánto dura, en segundos)
   // (todos: casi toda la grada en pie, en un buen tanto)
   group.cheer = (on, lado = null, len = 1.6, todos = false) => { if (resp) { resp.cheer(on, lado, len); return; } if (on) { pend = Math.max(pend || 0, len); pendTodos ||= todos; if (lado === 'rojo' || lado === 'azul') pendLado = lado; } };
+  group.pasea = (tipo = 'va') => { forzado = tipo; proximo = 0; };
+  group.paseos = () => lista.map(i => ({ i, pz: pz[i], dir: pdir[i], sitio: spots[i].slice(0, 3).map(v => +v.toFixed(2)) }));   // (para las pruebas: window.__grada.pasea('va' | 'rato'))
   group.dispose = () => { resp?.dispose(); for (const capa of [cerca, lejos]) if (capa) for (const im of capa) { im.geometry.dispose(); im.dispose(); } };
   return group;
 }

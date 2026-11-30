@@ -13,6 +13,7 @@
 // Son recreaciones con el estilo de cada comarca, no copias de un edificio concreto.
 import { COURT } from './rules.js';
 import { canvasTex, grain, weather, ashlar, boxesGeo } from './court.js';
+import { arbolSuelto } from './lugar.js';
 
 const W = COURT.W;
 // lo que ocupa cada estilo más allá de la cancha y la grada (para buscarle sitio en el pueblo sin pisar casas)
@@ -94,9 +95,8 @@ function casasAlrededor({ T, M, g, CONTRA, EXT = COURT.L + 3, roofCol, seed = 7 
   const roof = M({ color: roofCol, roughness: 0.82 }), lado = M({ color: '#d6cfc0', roughness: 0.92 });
   // (casas encaladas y de piedra, de los colores de los pueblos de Navarra; y unos árboles en los huecos)
   const COL = ['#efe7d6', '#e9d9b4', '#f3efe7', '#d8c3a0', '#c9ad84', '#e8cbab', '#b89a74'];
-  const tronco = M({ color: '#5a4430', roughness: 0.9 }), copa = [M({ color: '#4f7a3a', roughness: 0.9 }), M({ color: '#5f8a44', roughness: 0.9 }), M({ color: '#3f6a34', roughness: 0.9 })];
-  const arbol = (G, x, z) => { const h = 3 + r() * 3, t = new T.Mesh(new T.CylinderGeometry(0.16, 0.24, h, 6), tronco); t.position.set(x, h / 2, z); G.add(t);
-    const c = new T.Mesh(new T.IcosahedronGeometry(1.6 + r() * 1.4, 0), copa[Math.floor(r() * 3)]); c.position.set(x, h + 1.2, z); c.scale.y = 1.15; G.add(c); };
+  // (los árboles de los huecos, los de Herriz Herri: lugar.js arbolSuelto. Antes, un cilindro con una copa de icosaedro)
+  const arbol = (G, x, z) => arbolSuelto(T, M, G, x, z, 5 + r() * 3, Math.floor(r() * 1e4));
   // (una fila a lo largo de su x, con las fachadas hacia su +z; el grupo la gira y la pone en su sitio)
   const fila = (largo, giro, px, pz, D = 9) => {
     const G = new T.Group(); G.rotation.y = giro; G.position.set(px, 0, pz); G.name = 'casas'; g.add(G);

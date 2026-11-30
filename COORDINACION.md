@@ -24,6 +24,15 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Pelota · juego** (30 nov, noche; el autor: «que durante el partido hubiera gente del público que se
+  levantara y se fuera o se moviera»; «ten cuidado porque no sé yo si hay mucho espacio»; y «que todos los frontones tengan
+  árboles nuevos, igual que los que hay en Herriz Herri»): en `actors/crowdAnim.js`, tres cuadros nuevos (`subeN`, `dePie` y
+  `camina`, este del clip Walk de cada figura) y los paseos: de vez en cuando uno se levanta un rato y se vuelve a sentar, y
+  el que está en la punta de su fila (mirando también a los retratos: `vecinos`, que le pasa `game/fronton.js`) se va por el
+  lado libre, desaparece al salir de la imagen y vuelve al rato. Pruebas: `window.__grada.pasea('va' | 'rato')`. Los
+  árboles de icosaedro que quedaban (las casas de alrededor de `entorno.js` y la avenida del Labrit en `court.js`), por los
+  de Herriz Herri: `lugar.js` `arbolSuelto`.
+
 - **De Auditoría a Pelota · juego y menús** (30 nov, noche; el autor, con sus capturas del panel de antes del partido y de la
   ficha: «las cards o tarjetas de los pelotaris me encantan, pero el resto de diseños no me gustan»): el panel, con
   `match.js` `cabPartido` y `courtDato` (el campeonato pequeño, la ronda grande y dos datos: los tantos, que se tocan para
