@@ -24,6 +24,26 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Principal, Pelota · juego y Mundo** (30 nov, noche, por encargo directo del autor, jugando en Herri
+  Pilota: «en Sangüesa los árboles traspasan las paredes… en la vida real serían imposibles, fantasmagóricas. Aplica lógicas
+  reales al juego, arquitectónicamente hablando también»; «antes de un partido me ha salido una captura, un frame del
+  explorador… revisa qué conflictos puede estar habiendo»; «utiliza los árboles que estamos utilizando para Herriz Herri…
+  van a quedar mucho mejor que estos polígonos»). (1) **El fotograma del explorador**: `src/game/llegadas.js` ya no quita
+  el velo contando imágenes del navegador, sino imágenes del juego con la cámara del partido ya puesta (`dibujado`, con
+  `m.dronPuesta`, nuevo en `src/pelota/match.js`, y `m.camPuesta`): mientras el motor compila (`holds`) no dibuja, y el
+  lienzo se quedaba con la última imagen del pueblo, la de la cámara de detrás del explorador. `src/game/introDron.js`: el
+  rótulo del vuelo no aparece ni empieza a contar hasta `arranca()`. (2) **Los árboles de Herriz Herri en los frontones**:
+  `src/pelota/lugar.js` usa `creaArbol` de `src/world/arbol.js` (solo lo importa, no lo toca) y sus cortezas y hojas de
+  `src/world/texturasArboles.js` (`TEXA`, `cargaArboles`); dos variantes por especie y detalle, compartidas (`geoArbol`).
+  (3) **Nada atraviesa nada**: `lugar.js`, `obraDe` (la obra del sitio: la cancha, que da `Court.obstaculos()`, nuevo en
+  `src/pelota/court.js`, con sus paredes, su grada y su cubierta, más las casas con su alero y los muros) y `holgura`: un
+  árbol se queda con la copa que cabe hasta la pared más cercana; si no cabe ni la mitad, pasa a ser un chopo, que es
+  estrecho, o no se planta. `src/pelota/lugarPueblo.js` planta con la misma regla. (4) `revisaLugar` (en `lugar.js`) y
+  `tools/auditoria-lugares.mjs`: revisa en todos los frontones con lugar que ninguna casa se meta en otra ni en la cancha y
+  que ningún árbol nazca en una pared; `Fronton.plaza` deja el resultado en `plazaG.userData.revision`. Pasarla al tocar
+  un lugar. (5) `src/data/frontonLugar.js`: el torreón de Roncal y la torre del reloj de Leitza, marcados `torre: true`
+  (van adosados a propósito); un árbol de Irurita, que nacía dentro de obra, movido.
+
 - **De Auditoría a Principal, Pelota · juego y Pelota · interfaz** (30 nov, noche, por encargo directo del autor, que
   estaba jugando en el móvil: «se me ha bloqueado y me ha salido del juego. Revísalo»; «intenta que en móvil vaya
   perfectamente, pero en ordenador mantén la calidad absoluta máxima»; «todo el rato juego en el frontón de Marañón…

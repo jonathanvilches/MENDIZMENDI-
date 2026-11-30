@@ -15,7 +15,7 @@ import { PelotaCourt, PelotaMatch, labritExtent } from '../pelota/index.js';
 import { fundeQuietas, referenciadas } from '../world/fundir.js';
 import { entornoExtent } from '../pelota/entorno.js';
 import { plazaPueblo } from '../pelota/lugarPueblo.js';
-import { buildLugar } from '../pelota/lugar.js';
+import { buildLugar, revisaLugar } from '../pelota/lugar.js';
 import { pelotariStats, levelTier, COURT, tantosDe } from '../pelota/rules.js';
 import { terrainHeight, waterLevelAt, addPlatform, removePlatform, onPlatform } from '../world/heightfield.js';
 import { addBox, removeCollider, rectFree, removeMover, nearby } from '../world/colliders.js';
@@ -490,7 +490,8 @@ export class Fronton {
         // (los árboles, las matas y la hierba alta del pueblo que queden debajo de una casa o de la calle, fuera)
         for (const q of lista) if (q.huella) { const [x0, x1, z0, z1] = q.huella, w0 = this.toWorld((x0 + x1) / 2, z0); clearTrees(w0.x, w0.z, x1 - x0, z1 - z0, sp.ry, 0.4); clearBushes(w0.x, w0.z, x1 - x0, z1 - z0, sp.ry, 0.3); clearGrass(w0.x, w0.z, x1 - x0, z1 - z0, sp.ry); }
         const M = (o) => { const m = new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0, ...o }); c.materials.push(m); return m; };
-        this.plazaG = buildLugar(THREE, M, c.group, lista, D.seed); this.plazaG.name = 'plaza-pueblo'; Object.assign(this.plazaG.userData, { piezas: lista.length, no: { ...lista.no, ...por } });
+        const obst = c.obstaculos?.() || [];
+        this.plazaG = buildLugar(THREE, M, c.group, lista, D.seed, { obst }); this.plazaG.name = 'plaza-pueblo'; Object.assign(this.plazaG.userData, { piezas: lista.length, no: { ...lista.no, ...por }, revision: revisaLugar(lista, obst) });   // (revision: lo que no podría ser de obra; vacío si todo cabe)
       } catch (e) { console.warn('plaza del frontón', e); this.dePueblo = null; return; }
     }
     if (this.plazaG) this.plazaG.visible = !!on;

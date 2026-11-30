@@ -17,13 +17,13 @@ const azar = (seed) => { let s = (Math.abs(Math.round(seed)) * 7919 + 13) % 2332
 // madera, las contraventanas, la teja y el alero, y los árboles
 const TIERRA = {
   atlantic: { piedra: 'roja', muros: ['#f2efe8', '#ece7da', '#f4f2ec', '#e9e2d0', ['piedra', 'roja', 0.3]], zocalo: [0.8, ['sillar', 'roja', 0.3]], esquinas: '#9a5a4a', marco: ['sillar', '#9a5a4a'], carp: '#5a3a2a',
-    contras: ['#7a3a2e', '#3f6a4a', '#2f4a66', '#7a3a2e'], teja: '#a25c44', tejado: 2.2, vuelo: 1.0, canto: '#4a3020', hierro: '#5a3a2a', copas: ['#4f8a34', '#3f7a34', '#5a9a3a'], arboles: ['frondoso', 'frondoso', 'frondoso'], tres: 0.45 },
+    contras: ['#7a3a2e', '#3f6a4a', '#2f4a66', '#7a3a2e'], teja: '#a25c44', tejado: 2.2, vuelo: 1.0, canto: '#4a3020', hierro: '#5a3a2a', copas: ['#4f8a34', '#3f7a34', '#5a9a3a'], arboles: ['beech', 'oak', 'chestnut'], tres: 0.45 },
   pyrenean: { piedra: 'gris', muros: [['piedra', 'gris', 0.3], '#eceae4', ['piedra', 'parda', 0.3], '#e4e0d6', ['piedra', 'gris', 0.34]], zocalo: null, esquinas: null, marco: ['sillar', '#8e8e88'], carp: '#4a3426',
-    contras: ['#5a3a2a', '#3a4a3a', '#6a3a30'], teja: '#5a5e66', tejado: 3.1, vuelo: 0.7, canto: '#3a2e26', hierro: '#1c1c20', copas: ['#3f6a3a', '#4a7a3e', '#2f5a3a'], arboles: ['frondoso', 'abeto', 'frondoso'], tres: 0.3 },
+    contras: ['#5a3a2a', '#3a4a3a', '#6a3a30'], teja: '#5a5e66', tejado: 3.1, vuelo: 0.7, canto: '#3a2e26', hierro: '#1c1c20', copas: ['#3f6a3a', '#4a7a3e', '#2f5a3a'], arboles: ['beech', 'fir', 'pine'], tres: 0.3 },
   central: { piedra: 'dorada', muros: [['piedra', 'dorada', 0.3], '#e6dcc4', '#d9c8a4', '#eceef2', ['piedra', 'parda', 0.3], '#e8dcc0'], zocalo: [0.9, ['sillar', 'dorada', 0.34]], esquinas: null, marco: ['sillar', '#b89a68'], carp: '#5a3a2a',
-    contras: ['#6a4a34', '#3a5a4a', '#5a3a2a'], teja: '#8f6a56', tejado: 1.9, vuelo: 0.6, canto: '#4a3626', hierro: '#1c1c20', copas: ['#5a8a3e', '#4f7a3a', '#648f44'], arboles: ['frondoso', 'frondoso', 'frondoso'], tres: 0.5 },
+    contras: ['#6a4a34', '#3a5a4a', '#5a3a2a'], teja: '#8f6a56', tejado: 1.9, vuelo: 0.6, canto: '#4a3626', hierro: '#1c1c20', copas: ['#5a8a3e', '#4f7a3a', '#648f44'], arboles: ['oak', 'chestnut', 'beech'], tres: 0.5 },
   ribera: { piedra: 'clara', muros: [['ladrillo', '#b0714e'], '#efe6d2', '#e8d8b8', ['ladrillo', '#a8684a'], '#f0ead8'], zocalo: [0.7, ['sillar', 'clara', 0.34]], esquinas: null, marco: null, carp: '#3a2a22',
-    contras: ['#4a6a4a', '#6a4a34', '#3a4a66'], teja: '#a4553c', tejado: 1.5, vuelo: 0.45, canto: '#4a3626', hierro: '#1c1c20', copas: ['#6a9440', '#5a8a3e', '#74a04a'], arboles: ['chopo', 'frondoso', 'frondoso'], tres: 0.35 },
+    contras: ['#4a6a4a', '#6a4a34', '#3a4a66'], teja: '#a4553c', tejado: 1.5, vuelo: 0.45, canto: '#4a3626', hierro: '#1c1c20', copas: ['#6a9440', '#5a8a3e', '#74a04a'], arboles: ['poplar', 'oak', 'olive'], tres: 0.35 },
 };
 TIERRA.city = TIERRA.central;
 
@@ -37,7 +37,7 @@ function casaDe(T, r, a, b, o = {}) {
     if (i === bal) hs.push([u, 3.3, 1.1, 2.1, 'b', { balcon: corrido ? Math.min(L - 1.2, 5.2) : 2.3, macetas: r() < 0.7, hierro: T.hierro, bu: corrido ? Math.max(2.9, Math.min(L - 2.9, u)) : u }]); else hs.push([u, 3.7, 1, 1.35]);
     if (tres) hs.push([u, 6.4, 0.95, 1.2]); }
   return { t: 'casa', a, b, fondo: o.fondo || 8.5 + r() * 2, alto, muro, ...(T.zocalo && !piedra ? { zocalo: T.zocalo } : {}), ...(T.esquinas && !piedra ? { esquinas: T.esquinas } : {}), ...(T.marco ? { marco: T.marco } : {}), carp: T.carp, contras, flores: 0.35,
-    huecos: hs, chimeneas: [[L * (0.2 + r() * 0.6), 0.3 + r() * 0.4, 1.1 + r() * 0.4]], tejado: { color: T.teja, alto: T.tejado * (0.9 + r() * 0.25), vuelo: T.vuelo, canto: T.canto, bajo: T.canto } };
+    huecos: hs, chimeneas: [[L * (0.2 + r() * 0.6), 0.3 + r() * 0.4, 1.1 + r() * 0.4]], tejado: { color: T.teja, alto: T.tejado * (0.9 + r() * 0.25), vuelo: T.vuelo, lado: 0.03, canto: T.canto, bajo: T.canto } };
 }
 
 /** Las piezas de la plaza (para lugar.js). familia: la de su tierra; estilo: lo que ya rodea al frontón (entorno.js);
@@ -66,10 +66,11 @@ export function plazaPueblo({ familia = 'central', estilo = 'plaza', seed = 7, f
     if (!s.terraza) { if (s.mx - s.mn > 2.2) { no.cuesta++; return false; } out.push({ ...c, huella, y: s.mn - 0.12 }); return true; }   // (en la cuesta de arriba: asentada en el terreno)
     const d = Math.max(0, -s.mn) + 0.12;   // (los cimientos: lo que baja hasta el terreno; puertas y ventanas, a la altura de la plaza)
     out.push({ ...c, huella, y: -d, alto: c.alto + d, huecos: c.huecos.map(([u, y, ...q]) => [u, y + d, ...q]), ...(d > 0.5 ? { zocalo: [d + 0.85, ['piedra', T.piedra, 0.3]] } : {}) }); return true; };
-  // un árbol: en la terraza, a su nivel; fuera de ella, en el terreno y tanto más alto cuanto más abajo quede
-  const arbol = (x, z, alto, k = 0, enTerraza = false, ancho = 0) => { const s = cabe(x - 1.3, x + 1.3, z - 1.3, z + 1.3, 1.6); if (!s) return; const tipo = T.arboles[k % T.arboles.length], y = enTerraza && s.terraza ? 0.02 : s.mn - 0.05, h = alto + (enTerraza ? 0 : Math.max(0, -s.mn));
-    out.push({ t: 'arbol', x, z, y, tipo, alto: tipo === 'abeto' ? h * 1.15 : tipo === 'chopo' ? h * 1.3 : h, copa: T.copas[k % T.copas.length], ancho: ancho || (enTerraza ? 0.27 : 0.3 + r() * 0.05), giro: r() * 3 }); };
-  const xd = Math.max(E.x1 + 6.2, 17.2);   // (la fila de la derecha: una calle de seis metros a la espalda de la grada)
+  // un árbol de los de su tierra (las especies de world/arbol.js): en la terraza, a su nivel; fuera de ella, en el terreno
+  // y tanto más alto cuanto más abajo quede. Lo que abre su copa lo ajusta lugar.js a lo que tenga alrededor
+  const arbol = (x, z, alto, k = 0, enTerraza = false) => { const s = cabe(x - 0.6, x + 0.6, z - 0.6, z + 0.6, 1.6); if (!s) return; const especie = T.arboles[k % T.arboles.length], y = enTerraza && s.terraza ? 0.02 : s.mn - 0.05, h = alto + (enTerraza ? 0 : Math.max(0, -s.mn));
+    out.push({ t: 'arbol', x, z, y, especie, alto: especie === 'fir' ? h * 1.15 : especie === 'poplar' ? h * 1.35 : especie === 'olive' ? Math.min(h, 5.5) : h, copa: T.copas[k % T.copas.length], giro: r() * 6.28 }); };
+  const xd = Math.max(E.x1 + 7.4, 18.3);   // (la fila de la derecha: una calle de siete metros a la espalda de la grada, con sitio para los árboles)
   // --- a la espalda de la grada: la fila de casas que mira a la cancha (de z menor a mayor), pared con pared
   const filaD = estilo === 'calle' ? [] : ligero ? [-2, 9.6, 21.2, 33] : [-8.5, 2.6, 12.8, 24.2, 35.6, 47], puestas = [];
   for (let i = 0; i + 1 < filaD.length; i++) if (casa([xd, filaD[i]], [xd, filaD[i + 1]])) puestas.push([filaD[i], filaD[i + 1]]);
@@ -78,9 +79,9 @@ export function plazaPueblo({ familia = 'central', estilo = 'plaza', seed = 7, f
   // --- detrás del frontis, si ahí no hay ya iglesia ni casa consistorial (de x menor a mayor): asoman sus tejados
   if (estilo === 'plaza' || estilo === 'calle') { const f = ligero ? [5.8, 16.4] : [-16.5, -5.6, 5.4, 16.4]; for (let i = 0; i + 1 < f.length; i++) casa([f[i], -7.6], [f[i + 1], -7.6], { tres: true }); }
   // --- tras la pared izquierda (de z mayor a menor): en el ordenador, casas; y en todas partes, árboles altos que asoman
-  if (!ligero && estilo !== 'calle') { const f = [35, 23.6, 12, 0.6]; for (let i = 0; i + 1 < f.length; i++) casa([-14.5, f[i]], [-14.5, f[i + 1]]); }
-  // (apartados de la pared y de copa estrecha: que asome su punta por encima, sin colgar sobre la cancha ni tapar el escudo)
-  if (estilo !== 'calle') (ligero ? [8, 24] : [5, 16.5, 28]).forEach((z, i) => arbol(-11.8, z, 11 + r() * 1.5, i, false, 0.23));
+  if (!ligero && estilo !== 'calle') { const f = [35, 23.6, 12, 0.6]; for (let i = 0; i + 1 < f.length; i++) casa([-19.5, f[i]], [-19.5, f[i + 1]]); }
+  // (a seis metros de la pared: que asome su copa por encima, sin llegar a ella ni colgar sobre la cancha)
+  if (estilo !== 'calle') (ligero ? [8, 24] : [5, 16.5, 28]).forEach((z, i) => arbol(-12.2, z, 11.5 + r() * 1.5, i));
   // --- la calle de la derecha, a la altura de la cancha: su suelo, el pretil de sus cabos, un árbol de sombra entre casa y
   // casa (más pequeños que las fachadas, que no las tapen), sus farolas y sus bancos
   if (puestas.length) { const z0 = puestas[0][0], z1 = puestas[puestas.length - 1][1], xa = E.x1 + 0.9, xb = xd - 0.15, S = terreno(xa, xb, z0, z1, 9);
@@ -88,7 +89,7 @@ export function plazaPueblo({ familia = 'central', estilo = 'plaza', seed = 7, f
       for (let z = z0; z < z1 - 0.1; z += (z1 - z0) / 3) { const zb = Math.min(z1, z + (z1 - z0) / 3); if (cabe(xa, xb, z, zb, 9)) out.push({ t: 'suelo', x0: xa, x1: xb, z0: z, z1: zb, tipo: 'adoquin', color: '#9a948a', y: 0.02, huella: [xa, xb, z, zb] }); }
       for (const z of [z0, z1]) out.push({ t: 'muro', a: [xa, z], b: [xb, z], y: S.mn - 0.15, alto: 0.95 - S.mn + 0.15, grosor: 0.42, muro: ['piedra', T.piedra, 0.3] });
     }
-    const juntas = puestas.slice(1).map(q => q[0]); [...juntas, ...(ligero ? [] : [z0 + 1.2, z1 - 1.2])].forEach((z, i) => arbol(E.x1 + 3, z, 6.6 + r() * 1.2, i + 1, true));
+    const juntas = puestas.slice(1).map(q => q[0]); [...juntas, ...(ligero ? [] : [z0 + 1.2, z1 - 1.2])].forEach((z, i) => arbol(E.x1 + 3.7, z, 6.4 + r() * 1.2, i + 1, true));
     const y = S?.terraza ? 0.02 : null, pon = (x0, x1, za, zb, p) => { const s = cabe(x0, x1, za, zb, 9); if (s && (y != null || s.mx - s.mn < 0.8)) out.push({ ...p, y: y ?? s.mx }); };
     for (const [a, b] of puestas) pon(E.x1 + 1.0, E.x1 + 1.5, (a + b) / 2 - 0.3, (a + b) / 2 + 0.3, { t: 'farola', tipo: 'clasica', x: E.x1 + 1.25, z: (a + b) / 2, alto: 3.9 });
     puestas.forEach(([a, b], i) => { if (ligero ? i === 1 : i % 2 === 0) { const z = a + (b - a) * 0.28; pon(E.x1 + 1.2, E.x1 + 2, z - 1.3, z + 1.3, { t: 'banco', x: E.x1 + 1.5, z, giro: Math.PI / 2, color: ['#a8262c', '#2e6a3e', '#6a4a2e'][Math.floor(r() * 3)] }); } });

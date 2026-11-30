@@ -182,7 +182,7 @@ export const LUGAR = {
   roncal: [
     { t: 'muro', a: [-5.3, 0.4], b: [-5.3, 20], y: 8.45, alto: 1.3, alto2: 4.0, grosor: 0.62, muro: ['bloque', '#5a5a58'] }, { t: 'muro', a: [-5.3, 20], b: [-5.3, 34.4], y: 8.45, alto: 4.0, alto2: 0.1, grosor: 0.62, muro: ['bloque', '#5a5a58'] },
     { t: 'casa', a: [-10, -9], b: [1.5, -9], fondo: 10, alto: 9.6, muro: '#d8ccc0', carp: '#5a3a2a', huecos: [[3, 6.2, 1, 1.4], [8.5, 6.2, 1, 1.4], [3, 3, 1, 1.4], [8.5, 3, 1, 1.4]], tejado: { color: '#8a4a3c', alto: 1.7, vuelo: 0.9 } },
-    { t: 'casa', a: [-6.5, -11.5], b: [-2, -11.5], fondo: 4.5, alto: 12.6, muro: '#d8ccc0', huecos: [[2.25, 11.2, 2.6, 0.8, 'v', { contras: false }]], tejado: { color: '#8a4a3c', alto: 0.9, vuelo: 0.7 } },
+    { t: 'casa', torre: true, a: [-6.5, -11.5], b: [-2, -11.5], fondo: 4.5, alto: 12.6, muro: '#d8ccc0', huecos: [[2.25, 11.2, 2.6, 0.8, 'v', { contras: false }]], tejado: { color: '#8a4a3c', alto: 0.9, vuelo: 0.7 } },
     { t: 'prado', color: '#7a7440' },
     ...[3, 10, 17, 24, 31, 38].map((z, i) => ({ t: 'arbol', tipo: 'platano', x: 13.6 + (i % 2) * 0.4, z, alto: 6.4 + (i % 3) * 0.4, giro: i })),
     { t: 'arbol', tipo: 'abeto', x: -13, z: 31, alto: 15, copa: '#24402e' }, { t: 'arbol', tipo: 'abeto', x: 17.5, z: -8, alto: 12, copa: '#2a4a34' }, { t: 'arbol', tipo: 'abeto', x: -16, z: 2, alto: 11, copa: '#2a4a34' },
@@ -252,7 +252,7 @@ export const LUGAR = {
 
   // IRURITA (Baztan). El frontis de piedra oscura entre las casas baztanesas; los árboles que asoman por encima; el farol.
   irurita: [
-    ...[[7.5, -5, 11, '#4f8a34'], [12, -8, 10, '#5a9a3a'], [-9, -6, 9, '#4f8a34']].map(([x, z, alto, copa]) => ({ t: 'arbol', x, z, alto, copa, ancho: 0.34 })),
+    ...[[7.5, -5, 11, '#4f8a34'], [12, -8, 10, '#5a9a3a'], [-4.5, -9, 9, '#4f8a34']].map(([x, z, alto, copa]) => ({ t: 'arbol', x, z, alto, copa, ancho: 0.34 })),
     { t: 'farola', tipo: 'clasica', x: -6.2, z: 1.5, alto: 4 },
     { t: 'casa', a: [-21, -3], b: [-8.5, -3], fondo: 10, alto: 7.6, muro: '#f0eee8', zocalo: [0.8, ['sillar', 'roja', 0.3]], esquinas: '#9a5a4a', marco: ['sillar', '#9a5a4a'], carp: '#5a3a2a', contras: '#7a3a2e',
       huecos: [[3, 4.4, 1, 1.4], [6.3, 4.2, 1.1, 2.1, 'b', { balcon: 4.4, macetas: true, hierro: '#5a3a2a' }], [9.6, 4.4, 1, 1.4], [3, 1.1, 1, 1.3], [6.3, 0, 1.6, 2.6, 'a', { puerta: '#5a3a2a', dovela: '#9a5a4a' }]], tejado: { tipo: 'pinon', color: TEJA, alto: 2.4, vuelo: 1.2, canto: '#4a3020', bajo: '#4a3020' } },
@@ -279,7 +279,7 @@ export const LUGAR = {
   leitza: [
     { t: 'casa', a: [-24, -5], b: [-7, -5], fondo: 12, alto: 9.2, muro: ['sillar', 'gris', 0.4], esquinas: '#7e7a72', marco: '#8a867c', carp: '#5a3a2a',
       huecos: [[2.6, 0, 1.8, 3, 'a'], [6.3, 0, 1.8, 3, 'a'], [10, 0, 1.8, 3, 'a'], [13.7, 0, 1.8, 3, 'a'], [5, 4.2, 1.1, 2.2, 'b', { balcon: 12, bu: 8.5 }], [8.5, 4.2, 1.1, 2.2, 'b', { balcon: false }], [12, 4.2, 1.1, 2.2, 'b', { balcon: false }], [5, 7.2, 1, 1.3], [8.5, 7.2, 1, 1.3], [12, 7.2, 1, 1.3]], tejado: { color: '#a8503a', alto: 2.4, vuelo: 1 } },
-    { t: 'casa', a: [-17, -9.5], b: [-14, -9.5], fondo: 3, alto: 13.4, muro: ['sillar', 'gris', 0.4], huecos: [[1.5, 11.6, 1.2, 1.2, 'c', { color: '#f0ece2' }]], tejado: { tipo: 'pinon', color: '#a8503a', alto: 1.2, vuelo: 0.4 } },
+    { t: 'casa', torre: true, a: [-17, -9.5], b: [-14, -9.5], fondo: 3, alto: 13.4, muro: ['sillar', 'gris', 0.4], huecos: [[1.5, 11.6, 1.2, 1.2, 'c', { color: '#f0ece2' }]], tejado: { tipo: 'pinon', color: '#a8503a', alto: 1.2, vuelo: 0.4 } },
     vecina([12.5, -4], [12.5, 10], { alto: 8.4, muro: '#f0eee8', esquinas: '#7e7a72', marco: '#8a867c', contras: '#7a3a2e', tejado: { color: '#a8503a', alto: 2.2, vuelo: 1 } }),
     vecina([12.5, 12], [12.5, 26], { alto: 8, muro: '#e6dcc8', marco: '#8a867c', contras: '#3f6a4a', tejado: { color: '#a8503a', alto: 2.2, vuelo: 1 } }),
     vecina([13, 52], [-1, 52], { alto: 8, muro: '#f0eee8', contras: '#7a3a2e', tejado: { color: '#a8503a', alto: 2.2, vuelo: 1 } }),

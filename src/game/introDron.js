@@ -35,27 +35,31 @@ function vuelo(C) {
 
 /** La intro del frontón v en el partido m (con la cámara del partido libre: durante la llegada, m.flying). lang 'es' o 'eu'.
  *  null si no es un frontón con nombre; si no, { fin (una promesa: se cumple al acabar su tiempo o al tocar), quita () (se
- *  va fundiendo el nombre y la cámara vuelve al partido) } */
+ *  va fundiendo el nombre y la cámara vuelve al partido), arranca () (el vuelo empieza de cero y sale su nombre) } */
 export function introDron(v, m, lang = 'es') {
   const F = fichaDe(v), C = v?.court; if (!F || !C || !m) return null;
   const lugar = String(F.lugar || '').trim(), dato = [lugar, F.anio ? String(F.anio) : ''].filter(Boolean).join(' · ');
   const el = document.createElement('div'); el.className = 'idr'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', [F.nombre, lugar].filter(Boolean).join(', '));
   el.innerHTML = `<div class="idr-sombra" aria-hidden="true"></div>
     <div class="idr-cab"><small class="idr-k">${lang === 'eu' ? 'Pilotalekua' : 'Frontón'}</small><h2 class="idr-t">${esc(nombreCorto(F.nombre))}</h2>${dato ? `<small class="idr-s">${esc(dato)}</small>` : ''}</div>`;
+  el.style.visibility = 'hidden';   // (hasta que se quita el velo, arranca: si no, el nombre salía encima del «Preparando el frontón…»)
   document.body.appendChild(el);
   // (la cámara: match.js, mientras dura la llegada, la pone donde diga m.dronCam, en las medidas de la cancha)
   // (window.__introLenta: en las pruebas, el vuelo n veces más lento, para fotografiarlo con la tarjeta gráfica de software)
-  const ruta = vuelo(C), t0 = performance.now(), fov = innerWidth < innerHeight ? 66 : 52, dur = DUR * (window.__introLenta || 1);
+  const ruta = vuelo(C), fov = innerWidth < innerHeight ? 66 : 52, dur = DUR * (window.__introLenta || 1); let t0 = performance.now();
   m.dronCam = () => { const [p, l] = ruta(Math.min(1, (performance.now() - t0) / (dur * 1000))); return [p, l, fov]; };
   let acabado = false, fuera = false, finRes;
   const fin = new Promise(r => { finRes = r; });
   const acaba = () => { if (acabado) return; acabado = true; clearTimeout(timer); el.removeEventListener('pointerdown', salta); removeEventListener('keydown', salta, true); finRes(); };
   // (tocar o una tecla la salta, pero no en los primeros 0,4 s: que el toque que abrió el partido no la cierre)
   const salta = (e) => { if (performance.now() - t0 < 400) return; e?.stopPropagation?.(); acaba(); };
-  const timer = setTimeout(acaba, dur * 1000);
+  let timer = setTimeout(acaba, dur * 1000);
   el.addEventListener('pointerdown', salta); addEventListener('keydown', salta, true);
   const quita = () => { if (fuera) return; fuera = true; acaba(); if (m.dronCam) m.dronCam = null; el.classList.add('sale'); setTimeout(() => el.remove(), SALE * 1000); };
-  return { fin, quita };
+  // (arranca: el vuelo empieza de cero y su nombre sale cuando el velo se quita, que es cuando se ve; hasta entonces la
+  // cámara espera en su primer punto. game/llegadas.js)
+  const arranca = () => { if (acabado) return; t0 = performance.now(); clearTimeout(timer); timer = setTimeout(acaba, dur * 1000); el.style.visibility = ''; };
+  return { fin, quita, arranca };
 }
 
 // (en el rótulo grande, sin «Frontón» delante: ya lo dice la línea de encima. «Frontón del Club Deportivo» → «Club Deportivo»)

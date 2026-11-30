@@ -13,6 +13,8 @@
 import { canvasTex as lienzo0, grain, boxesGeo } from './court.js';
 import { TACTIL } from '../util/tactil.js';
 import { QUALITY } from '../util/quality.js';
+import { creaArbol, esqueleto, ESPECIES } from '../world/arbol.js';
+import { TEXA, cargaArboles } from '../world/texturasArboles.js';
 // EL PESO (30 nov 2026; el autor, jugando en Marañón con el móvil: «se me ha bloqueado y me ha salido del juego», y después:
 // «Intenta que en móvil vaya perfectamente, pero en ordenador mantén la calidad absoluta máxima»). El lugar añadía a cada
 // frontón hasta 80 texturas y 220 piezas. Ahora, EN TODAS PARTES y sin que cambie lo que se ve: lo que es igual se pinta una
@@ -341,34 +343,64 @@ function masa(T, rr, k, na = 20, nb = 14) {
   for (let j = 0; j < pos.count; j++) { const x = pos.getX(j), y = pos.getY(j), z = pos.getZ(j), s = 1 + Math.sin(x * f * 1.5 + k) * Math.cos(y * f * 1.3 + k * 2) * 0.1 + Math.sin(z * f * 1.8 + k * 3 + x * f) * 0.08 + Math.cos((x + y + z) * f * 2.6 + k) * 0.04; pos.setXYZ(j, x * s, y * s, z * s); }
   geo.computeVertexNormals(); return geo;
 }
-/** Un árbol: 'frondoso' (el tronco y la copa, de varias masas de hoja), 'chopo' (alto y estrecho), 'abeto', 'pelado' (sin
- *  hoja) o 'platano' (podado, de tronco claro y ramas cortas y nudosas) */
+// LOS ÁRBOLES, LOS DE HERRIZ HERRI (30 nov 2026; el autor: «utiliza los árboles que estamos utilizando para Herriz Herri.
+// Utilízalos porque están muy bien diseñados y van a quedar mucho mejor que estos polígonos que estás poniendo de árboles»).
+// Antes: copas de bultos con una textura de hoja y, los de sin hoja, tres planos cruzados con las ramas dibujadas. Ahora son
+// los del pueblo (world/arbol.js: tronco, ramas, ramillas y hojas una a una, con el atlas de hojas y las cortezas de
+// world/texturasArboles.js), cada especie con su porte: el frondoso es haya, roble o castaño; el chopo, chopo; el abeto,
+// abeto; el de flor, manzano; y los de sin hoja, el mismo árbol solo con su madera (el plátano podado, un castaño de
+// corteza clara). De cerca van con todo su detalle; lejos de la cancha y en el móvil, con el de media distancia.
+// Y NADA ATRAVIESA NADA (el mismo día: «los árboles traspasan las paredes… en la vida real serían imposibles,
+// fantasmagóricas. Aplica lógicas reales al juego, arquitectónicamente hablando también»): cada árbol mira lo que tiene de
+// obra alrededor (las paredes y la cubierta de la cancha, las casas con su alero y los muros altos del lugar: OBST) y su
+// copa nunca llega hasta ello. Si con su altura no cabe, se queda en un árbol más pequeño; si ni así, en un chopo, que
+// sube derecho; y si tampoco, no se planta.
+let OBST = [];
+/** Lo lejos que queda un punto de la obra de alrededor que le llega a la copa (lo más bajo que bajo, solo cuenta para el tronco) */
+function holgura(x, z, bajo) {
+  let d = 1e9;
+  for (const o of OBST) { const dx = x - o.cx, dz = z - o.cz, u = Math.abs(dx * o.ux + dz * o.uz) - o.hl, v = Math.abs(-dx * o.uz + dz * o.ux) - o.hw, q = Math.hypot(Math.max(u, 0), Math.max(v, 0));
+    d = Math.min(d, o.alto < bajo ? q + 1e3 * (q > 0.5) : q); }
+  return d;
+}
+const MEDIDA = new Map();   // (lo que mide cada especie tal cual sale: su alto y lo que abre su copa desde el tronco)
+const VARIANTES = 2;
+/** La geometría de un árbol de una especie (dos de cada, que no sean todos iguales), una por montaje, y sus medidas */
+function geoArbol(esp, v, detalle) {
+  const semilla = (n) => { let q = (n * 2654435761) >>> 0 || 1; return () => ((q = (q * 16807) % 2147483647) / 2147483647); };
+  const geo = unico(`arb|${esp}|${v}|${detalle}|${LIG}`, () => creaArbol(esp, semilla(11 + v * 97), detalle, unico(`esq|${esp}|${v}`, () => esqueleto(esp, semilla(101 + v * 31 + esp.length * 7 + esp.charCodeAt(0)))), { ligero: LIG }));
+  if (!MEDIDA.has(esp + v)) { const P = geo.attributes.position; let alto = 0, radio = 0; for (let i = 0; i < P.count; i++) { alto = Math.max(alto, P.getY(i)); radio = Math.max(radio, Math.hypot(P.getX(i), P.getZ(i))); } MEDIDA.set(esp + v, { alto, k: radio / alto }); }
+  return geo;
+}
+const CORTEZAS = { haya: ['haya', '#ffffff'], roble: ['roble', '#e2d6c6'], pino: ['pino', '#ffffff'], chopo: ['chopo', '#ecebe4'], olivo: ['chopo', '#a39c90'], abeto: ['chopo', '#b2aca4'] };
+/** Una textura de los árboles del pueblo para un material de aquí: la misma imagen, con su propia cuenta (al soltar la
+ *  cancha no se lleva la del pueblo); si aún no ha llegado, se pone al llegar */
+const texArbol = (t) => { const q = t.clone(); if (t.image) q.needsUpdate = true; else TEXA.listo?.then(() => { q.needsUpdate = true; }, () => {}); return q; };
+const hastaQueLleguen = (m) => { if (!TEXA.cargada) { m.visible = false; TEXA.listo?.then(() => { m.visible = true; }, () => {}); } return m; };
+/** Un árbol: 'frondoso' (haya, roble o castaño; especie lo fija: 'beech', 'oak', 'chestnut', 'poplar', 'fir', 'pine', 'olive'
+ *  o 'apple'), 'chopo', 'abeto', 'pelado' (sin hoja) o 'platano' (sin hoja, podado y de corteza clara). alto, lo que mide;
+ *  copa, el verde de su hoja; flor, si está en flor */
 function arbol(T, M, g, p, seed) {
-  const r = azar(seed), tipo = p.tipo || 'frondoso', h = p.alto || 7, G = new T.Group(); G.position.set(p.x, p.y || 0, p.z); G.name = 'arbol'; g.add(G);
-  if (tipo === 'pelado' || tipo === 'platano') {   // (tres planos cruzados con su ramaje dibujado, en una pieza; en el móvil, dos dibujos por clase de árbol, que se reparten)
-    const an = h * (tipo === 'platano' ? 0.8 : 0.9), tr = p.tronco || (tipo === 'platano' ? '#b8b0a0' : '#5a4a3c'), v = LIG ? Math.abs(Math.round(seed)) % 2 : seed;
-    const mat = unico(`ramas|${tipo}|${tr}|${v}`, () => new T.MeshLambertMaterial({ map: canvasTex(T, 384, 512, (c, w, hh) => ramaje(c, w, hh, LIG ? azar(v + 5) : r, { podado: tipo === 'platano', tronco: tr })), transparent: true, alphaTest: 0.35, side: T.DoubleSide }));
-    const m = new T.Mesh(junta(T, [0, Math.PI / 2, Math.PI / 4].map(a => ({ geo: new T.PlaneGeometry(an, h), m: mat4(T, 0, h / 2, 0, 0, a + (p.giro || 0)) }))), mat); m.castShadow = true; G.add(m);
-    // (y el tronco, de bulto: solo con los planos, de cerca el árbol se veía plano. El autor, 30 nov 2026: «árboles que son
-    // polígonos rectos»)
-    const ht = h * (tipo === 'platano' ? 0.4 : 0.32), tk = new T.Mesh(new T.CylinderGeometry(h * (tipo === 'platano' ? 0.026 : 0.018), h * (tipo === 'platano' ? 0.04 : 0.028), ht, LIG ? 6 : 9), liso(M, tr, { roughness: 0.95 })); tk.position.y = ht / 2; tk.castShadow = true; G.add(tk);
-    return G; }
-  const tronco = liso(M, p.tronco || '#5e4a38', { roughness: 0.95 });
-  if (tipo === 'abeto') { const t = new T.Mesh(new T.CylinderGeometry(0.12, 0.2, h * 0.3, 7), tronco); t.position.y = h * 0.15; G.add(t); const copa = p.copa || '#2f5a3a', mh = unico(`abeto|${copa}`, () => M({ map: texHoja(T, copa, '', 0), roughness: 1, emissive: copa, emissiveIntensity: 0.18 }));
-    const m = new T.Mesh(junta(T, [0, 1, 2, 3, 4].map(i => ({ geo: new T.ConeGeometry(h * 0.22 * (1 - i / 5 * 0.72), h * 0.3, 9), m: mat4(T, 0, h * (0.28 + i / 5 * 0.6), 0) }))), mh); m.castShadow = true; G.add(m); return G; }
-  const ht = tipo === 'chopo' ? h * 0.25 : h * 0.42, t = new T.Mesh(new T.CylinderGeometry(h * 0.022, h * 0.04, ht, 8), tronco); t.position.y = ht / 2; t.castShadow = true; G.add(t);
-  // (la copa: sus masas de hoja, fundidas. En el ordenador, de tres tonos, cada uno con su material; en el móvil, de menos
-  // masas y menos caras, en una pieza y con el tono en los vértices)
-  const copa = p.copa || '#5a8a3e', cols = [copa, tono(copa, 0.92), tono(copa, 1.08)], grupos = [[], [], []];
-  const n = tipo === 'chopo' ? (LIG ? 6 : 7) : (LIG ? 10 : 14), R = tipo === 'chopo' ? h * 0.13 : h * (p.ancho || 0.3);
-  for (let i = 0; i < n; i++) { const k = i / (n - 1), a = i * 2.4, rr = tipo === 'chopo' ? R * (1 - Math.abs(k - 0.4) * 0.9) : R * (i ? 0.42 + r() * 0.26 : 0.8), d = tipo === 'chopo' ? R * 0.25 : R * (i ? 0.5 + r() * 0.42 : 0);
-    const y = tipo === 'chopo' ? ht + (h - ht) * k * 0.9 + rr * 0.3 : i ? ht + rr * 0.4 + r() * Math.max(0.5, h - ht - rr * 1.3) : ht + (h - ht) * 0.48;
-    grupos[LIG ? 0 : i % 3].push({ geo: LIG ? masa(T, rr, i + seed, 12, 9) : masa(T, rr, i + seed), m: mat4(T, Math.cos(a) * d, y, Math.sin(a) * d, 0, 0, 0, 1, tipo === 'chopo' ? 1.5 : 0.9, 1), col: LIG ? TONOS[i % 3] : undefined }); }
-  grupos.forEach((lista, i) => { if (!lista.length) return;
-    const mt = LIG ? unico(`hojaV|${copa}|${p.flor || ''}`, () => M({ map: texHoja(T, copa, p.flor, 0), vertexColors: true, roughness: 1, emissive: p.flor || copa, emissiveIntensity: p.flor ? 0.3 : 0.22 }))
-      : unico(`hoja|${cols[i]}|${p.flor || ''}|${i}`, () => M({ map: texHoja(T, cols[i], p.flor, i), roughness: 1, emissive: p.flor || cols[i], emissiveIntensity: p.flor ? 0.3 : 0.22 }));
-    const m = new T.Mesh(junta(T, lista), mt); m.castShadow = true; m.name = 'copa'; G.add(m); });
-  return G;
+  const r = azar(seed), tipo = p.tipo || 'frondoso', sinHoja = tipo === 'pelado' || tipo === 'platano', v = Math.abs(Math.round(seed)) % VARIANTES;
+  let esp = p.especie || (tipo === 'chopo' ? 'poplar' : tipo === 'abeto' ? 'fir' : tipo === 'platano' ? 'chestnut' : tipo === 'pelado' ? ['beech', 'oak'][Math.abs(Math.round(seed)) % 2] : p.flor ? 'apple' : ['beech', 'oak', 'chestnut'][Math.abs(Math.round(seed / 7)) % 3]);
+  if (!ESPECIES[esp]) esp = 'beech';
+  try { cargaArboles(QUALITY); } catch (e) { /* sin texturas: se verán al llegar */ }
+  const cerca = Math.hypot(p.x - 2, p.z - 17) < 46, det = sinHoja ? 2 : LIG ? (cerca ? 1 : 0) : (cerca ? 2 : 1);
+  let geo = geoArbol(esp, v, det), alto = p.alto || 7;
+  // (la holgura: hasta dónde puede abrir la copa sin tocar la obra; lo que queda por debajo de donde empieza la copa no cuenta)
+  const libre = holgura(p.x, p.z, alto * 0.3) - 0.3, k = (e) => (MEDIDA.get(e + v) || MEDIDA.get(e + 0)).k;
+  if (libre < 0.25) return null;   // (el tronco, dentro de una pared: no se planta)
+  if (alto * k(esp) > libre) { const h2 = libre / k(esp);
+    if (h2 >= Math.max(3.6, alto * 0.6)) alto = h2;
+    else { geoArbol('poplar', v, det); const hc = libre / k('poplar'); if (!sinHoja && hc >= 5) { esp = 'poplar'; geo = geoArbol(esp, v, det); alto = Math.min(alto * 1.25, hc); } else if (h2 >= 2.8) alto = h2; else return null; } }
+  const E = ESPECIES[esp], [ct, cc] = CORTEZAS[E.corteza] || CORTEZAS.haya, tronco = sinHoja && p.tronco ? p.tronco : tipo === 'platano' ? '#cfc8b8' : cc;
+  const corteza = unico(`mc|${ct}|${tronco}`, () => hastaQueLleguen(M({ map: unico('tx|' + ct, () => texArbol(TEXA.corteza[ct])), color: tronco, vertexColors: true, roughness: 0.95 })));
+  // (la hoja: la del atlas, con un punto del verde de allí; en flor, aclarada hacia el color de su flor)
+  const tinte = (() => { if (!p.copa) return '#ffffff'; const q = new T.Color(p.copa), mx = Math.max(q.r, q.g, q.b, 1e-3); return '#' + new T.Color(1, 1, 1).lerp(q.multiplyScalar(1 / mx), 0.4).getHexString(); })();
+  const hoja = sinHoja ? unico('mh|nada', () => { const m = M({}); m.visible = false; return m; })
+    : unico(`mh|${tinte}|${p.flor || ''}`, () => hastaQueLleguen(M({ map: unico('tx|hojas', () => texArbol(TEXA.hojas)), alphaTest: 0.5, side: T.DoubleSide, vertexColors: true, roughness: 0.82, color: tinte, ...(p.flor ? { emissive: p.flor, emissiveIntensity: 0.5 } : {}) })));
+  const m = new T.Mesh(geo, [corteza, hoja]), sc = alto / MEDIDA.get(esp + v).alto; m.scale.setScalar(sc); m.position.set(p.x, p.y || 0, p.z); m.rotation.y = p.giro ?? r() * 6.283; m.castShadow = true; m.name = 'arbol';
+  m.userData.arbol = { especie: esp, alto: Math.round(alto * 10) / 10, copa: Math.round(alto * k(esp) * 10) / 10, pedia: p.alto || 7 }; g.add(m); return m;
 }
 
 /** Un trozo de suelo: 'hierba', 'asfalto' (con su raya si la lleva), 'adoquin', 'hormigon', 'tierra' o 'caucho' */
@@ -481,16 +513,47 @@ function prado(T, M, g, p, seed) {
   return G;
 }
 
+/** La obra que no se puede atravesar, cada una un rectángulo con su giro y su altura: la de la cancha (obst: [{ x0, x1, z0, z1,
+ *  alto }], de court.js obstaculos()) y la del propio lugar (cada casa con su alero y cada muro). alero: false, las casas a
+ *  ras de fachada (para mirar si se pisan entre ellas) */
+function obraDe(lugar, obst = [], alero = true) {
+  const O = obst.map(o => ({ cx: (o.x0 + o.x1) / 2, cz: (o.z0 + o.z1) / 2, ux: 1, uz: 0, hl: (o.x1 - o.x0) / 2, hw: (o.z1 - o.z0) / 2, alto: o.alto ?? 10, que: 'cancha' }));
+  (lugar || []).forEach((p, i) => { if ((p.t !== 'casa' && p.t !== 'muro') || !p.a || !p.b) return; const dx = p.b[0] - p.a[0], dz = p.b[1] - p.a[1], L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;
+    if (p.t === 'casa') { const fo = p.fondo || 8, vu = alero ? p.tejado?.vuelo ?? 0.55 : 0, la = alero ? p.tejado?.lado ?? 0.3 : 0; O.push({ cx: (p.a[0] + p.b[0]) / 2 + uz * fo / 2, cz: (p.a[1] + p.b[1]) / 2 - ux * fo / 2, ux, uz, hl: L / 2 + la, hw: fo / 2 + vu, alto: (p.alto || 6.5) + (p.y || 0), que: 'casa', i }); }
+    else O.push({ cx: (p.a[0] + p.b[0]) / 2, cz: (p.a[1] + p.b[1]) / 2, ux, uz, hl: L / 2, hw: (p.grosor || 0.45) / 2 + 0.1, alto: Math.max(p.alto || 1.6, p.alto2 || 0) + (p.y || 0), que: 'muro', i }); });
+  return O;
+}
+/** LA REVISIÓN DE UN LUGAR, con lógica de obra de verdad (el autor, 30 nov 2026: «aplica lógicas reales al juego,
+ *  arquitectónicamente hablando también»): devuelve, en frases, lo que no podría ser: dos casas metidas una en otra, una casa
+ *  metida en la cancha (más de lo que es estar adosada) o un árbol plantado dentro de una pared. Vacío si todo cabe. */
+export function revisaLugar(lugar, obst = []) {
+  const O = obraDe(lugar, obst, false), mal = [], casas = O.filter(o => o.que === 'casa'), cancha = O.filter(o => o.que === 'cancha' && o.alto > 3);
+  // (lo que se meten dos rectángulos girados: el menor solape entre sus cuatro ejes; 0 o menos, no se tocan)
+  const pisa = (A, B) => { let m = 1e9; for (const [x, z] of [[A.ux, A.uz], [-A.uz, A.ux], [B.ux, B.uz], [-B.uz, B.ux]]) { const r = (R) => R.hl * Math.abs(R.ux * x + R.uz * z) + R.hw * Math.abs(-R.uz * x + R.ux * z), d = Math.abs((B.cx - A.cx) * x + (B.cz - A.cz) * z); m = Math.min(m, r(A) + r(B) - d); if (m <= 0) return 0; } return m; };
+  const de = (o) => `la casa ${o.i} (${lugar[o.i].a.map(n => Math.round(n)).join(', ')})`;
+  // (una torre —un torreón, la torrecilla de un reloj: torre: true— sale del tejado de su casa: esa sí va dentro de ella)
+  const torre = (o) => !!lugar[o.i].torre;
+  for (let i = 0; i < casas.length; i++) { for (let j = i + 1; j < casas.length; j++) { const q = torre(casas[i]) || torre(casas[j]) ? 0 : pisa(casas[i], casas[j]); if (q > 0.4) mal.push(`${de(casas[i])} y ${de(casas[j])} se meten ${q.toFixed(1)} m una en otra`); }
+    for (const k of cancha) { const q = pisa(casas[i], k); if (q > 0.9) mal.push(`${de(casas[i])} se mete ${q.toFixed(1)} m en la obra de la cancha`); } }
+  const antes = OBST; OBST = obraDe(lugar, obst);
+  (lugar || []).forEach((p, i) => { if (p.t === 'arbol' && holgura(p.x, p.z, 0) < 0.55) mal.push(`el árbol ${i} (${Math.round(p.x)}, ${Math.round(p.z)}) está plantado dentro de una pared`); });
+  OBST = antes;
+  return mal;
+}
+
 const PIEZA = { casa, muro, monte, arbol, suelo, farola, escalones, verja, parque, hiedra, banco, porche, prado };
 /** Los pintores, para verlos sueltos al afinarlos (tools de pruebas) */
 export const PINTORES = { fachada, tejas, pintaMuro, ramaje };
 /** Monta el lugar en el grupo del frontón: cada pieza de la lista, con lo suyo */
-export function buildLugar(T, M, g, lugar, seed = 7) {
+export function buildLugar(T, M, g, lugar, seed = 7, { obst = [] } = {}) {
   const G = new T.Group(), t0 = performance.now(); G.name = 'lugar'; g.add(G); PX = 0; NT = 0; CACHE = new Map();
   // (ligero: con el dedo o en calidad baja; window.__lugarLigero lo fuerza a un lado o al otro, para las pruebas)
   LIG = typeof window !== 'undefined' && window.__lugarLigero != null ? !!window.__lugarLigero : TACTIL || QUALITY === 'low';
+  // (la obra que no se puede atravesar: la de la cancha, que la da court.js (obst: [{ x0, x1, z0, z1, alto }]), y la del
+  // propio lugar: cada casa con su alero y cada muro. Cada una, un rectángulo con su giro y su altura)
+  OBST = obraDe(lugar, obst);
   (lugar || []).forEach((p, i) => { try { PIEZA[p.t]?.(T, M, G, p, seed * 31 + i * 17 + 5); } catch (e) { console.warn('[lugar]', p.t, e); } });
-  CACHE = new Map();
+  CACHE = new Map(); OBST = [];
   G.userData.px = PX; G.userData.nt = NT; G.userData.ligero = LIG; G.userData.ms = Math.round(performance.now() - t0);   // (lo que pesa y lo que ha tardado en montarse, para las pruebas)
   return G;
 }

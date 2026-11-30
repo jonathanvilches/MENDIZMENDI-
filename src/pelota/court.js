@@ -744,7 +744,9 @@ ${th.rayaArriba === false ? '' : `
     if (opts.adornos?.length && !HALL) this.adornos(T, M, th, opts.adornos, { W, CONTRA, EXT });
     // (los Frontones de verdad, con las casas del pueblo alrededor, como en sus fotos: entorno.js casas)
     // (y su lugar, pieza a pieza, como en su foto: las casas de al lado con su piedra y su teja, el monte, los árboles: lugar.js)
-    if (opts.lugar && !HALL && !TRQ) this.lugar = buildLugar(T, M, g, opts.lugar, opts.seed || 7);
+    // (la cubierta, si la tiene: lo que tapa, para que nada de alrededor se meta debajo ni la atraviese; obstaculos())
+    this.techo = th.roof && !HALL && !opts.labrit ? { x0: -W / 2 - 1.2, x1: W / 2 + CONTRA + 3.9, z0: -1.5, z1: EXT + 1.1 } : null;
+    if (opts.lugar && !HALL && !TRQ) this.lugar = buildLugar(T, M, g, opts.lugar, opts.seed || 7, { obst: this.obstaculos() });
     if (opts.casas && !opts.lugar && !HALL && !TRQ) buildEntorno('casas', { T, M, g, th, CONTRA, EXT, roofCol: opts.roofCol || '#a4553c', seed: opts.seed || 7 });
     if (opts.labrit) this.buildLabrit(T, M, th, W, CONTRA, EXT, L, opts);
     if (BJ) this.betiJai(T, M, th, { W, CONTRA, EXT });
@@ -2075,6 +2077,14 @@ ${th.rayaArriba === false ? '' : `
   // (todo lo de la cancha es suyo: también los materiales sueltos, el marcador, el cielo del cubierto, los focos y sus
   // texturas. Antes solo se soltaban los de this.materials y su map: al cambiar de cubierto entre ronda y ronda de un
   // campeonato, lo demás se quedaba en la tarjeta gráfica)
+  /** Lo que hay de obra en la cancha, para que nada de alrededor lo atraviese (lugar.js): [{ x0, x1, z0, z1, alto }] en las
+   *  medidas de la cancha: el frontis, la pared izquierda, el rebote, la grada (baja) y lo que lleve detrás (la iglesia, la
+   *  casa consistorial); y la cubierta entera, si está cubierto */
+  obstaculos() {
+    const o = (this.boxes || []).map(b => ({ x0: b.x - b.w / 2, x1: b.x + b.w / 2, z0: b.z - b.d / 2, z1: b.z + b.d / 2, alto: b.w === 3.3 ? 2 : 12 }));
+    if (this.techo) o.push({ ...this.techo, alto: 16 });
+    return o;
+  }
   dispose() {
     const mats = new Set(this.materials);
     this.group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (!o.isSkinnedMesh) for (const m of [].concat(o.material || [])) mats.add(m); });
