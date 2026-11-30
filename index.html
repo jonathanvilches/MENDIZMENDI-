@@ -119,7 +119,7 @@
   var iv = setInterval(function () {
     var h = document.getElementById('hub');
     // (con el mapa 3D del inicio, se espera a que esté pintado: de la portada se pasa directamente al mapa)
-    var m3 = h && h.querySelector('.m3d'), listo = window.__game || (m3 ? window.__mapaListo : (window.__ready || (h && h.querySelector('h1,h2'))));
+    var m3 = h && h.querySelector('.m3d'), listo = document.getElementById('hp-inicio') || window.__game || (m3 ? window.__mapaListo : (window.__ready || (h && h.querySelector('h1,h2'))));   // (en Herri Pilota, en cuanto está su portada, que hace su entrada)
     var dt = Date.now() - t0;
     if (!((listo && dt >= 1500) || dt > 15000)) return;
     clearInterval(iv); pa.classList.add('fuera'); setTimeout(function () { pa.remove(); }, 400);

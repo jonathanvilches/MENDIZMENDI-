@@ -1466,7 +1466,15 @@ let cssC3 = false; const cssCarrusel = () => { cssPantalla(); if (cssC3) return;
 const CIRC_CSS = `
 .c3-lock{position:absolute;top:9px;left:9px;z-index:2;display:flex;align-items:center;gap:4px;padding:4px 9px 4px 7px;border-radius:999px;background:rgba(9,4,20,.78);color:#ffd56a;font:800 var(--fs-xs,12px)/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 0 0 1px rgba(255,213,106,.5)}
 .c3-port:has(.c3-lock)::after{content:"";position:absolute;inset:0;background:rgba(10,4,24,.5);border-radius:inherit;pointer-events:none}
-.ci{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,.95fr);gap:clamp(8px,1.2vw,14px);padding:0 clamp(12px,2.4vw,34px);align-items:stretch}
+.ci{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.38fr) minmax(0,.92fr);gap:clamp(10px,1.6vw,22px);padding:clamp(2px,1vh,8px) clamp(12px,2.4vw,34px) clamp(10px,3vh,26px);align-items:stretch}
+/* (30 nov 2026, el autor: «queda todo demasiado apelotonado… en la parte inferior hay demasiado espacio que solo le da cabida
+   al botón de jugar». El pie se va: el partido que toca y «Jugar» cierran el bloque del torneo, y las tres columnas llegan
+   hasta abajo, con más alto para cada fila) */
+.ci-sig{display:flex;align-items:center;gap:clamp(10px,1.4vw,18px);margin-top:auto;padding-top:clamp(8px,2vh,14px);border-top:1px solid rgba(255,255,255,.12)}
+.ci-que{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.ci-que small{font:700 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#ff8ad8}
+.ci-que span{font:600 clamp(13px,3.3vh,16px)/1.2 var(--f-body,'MZ Texto'),sans-serif;color:#fff;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ci-sig .lg-btn.c3-jugar{flex:none;width:auto;min-width:0;margin:0;min-height:clamp(40px,10.5vh,54px);padding:0 clamp(22px,3vw,40px);font-size:clamp(16px,4.6vh,22px)}
 /* LA IDENTIDAD DEL RESUMEN DEL PARTIDO (30 nov 2026; el autor, con su captura del «Final del partido»: «Este estilo de diseño
    me parece perfecto. Quiero que apliques esta identidad visual a todos los rótulos, bloques que haya a lo largo de todo el
    juego»; y de esta pantalla, antes: «no me gusta que haya tanto texto y que esté tan aglutinado, tan junto, tan estrecho…
@@ -1497,9 +1505,9 @@ const CIRC_CSS = `
 .ci-chip{position:absolute;top:8px;left:8px;padding:5px 9px;border-radius:999px;background:#5ad1ff;color:#06202e;font:800 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase}
 .ci-vale{position:absolute;top:8px;right:8px;padding:5px 9px;border-radius:999px;background:rgba(10,4,24,.82);color:#ffc94d;font:800 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase}
 .ci-pie{display:flex;flex-direction:column;gap:clamp(5px,1.4vh,9px);min-width:0}
-.ci-pie b{display:block;font:400 clamp(19px,5.4vh,32px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;text-wrap:balance;color:#fff}
+.ci-pie b{display:block;font:400 clamp(19px,5.4vh,32px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;text-wrap:balance;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ci-pie .ci-ruta{display:flex;gap:6px}
-.ci-ruta i{flex:1 1 0;min-width:0;padding:clamp(4px,1.2vh,7px) 8px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(28,14,58,.92);font:600 clamp(12px,3.1vh,15px)/1.15 var(--f-body,'MZ Texto'),sans-serif;font-style:normal;color:#fff;overflow-wrap:anywhere}
+.ci-ruta i{flex:1 1 0;min-width:0;padding:clamp(4px,1.2vh,7px) 8px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(28,14,58,.92);font:600 clamp(12px,3.1vh,15px)/1.15 var(--f-body,'MZ Texto'),sans-serif;font-style:normal;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* (sin partir los nombres por la mitad: «Mirafuent-es») */
 .ci-ruta u{display:block;margin-bottom:2px;text-decoration:none;font:700 11px/1.1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#a99bd6}
 .ci-ruta i.on{border-color:rgba(90,209,255,.7);background:linear-gradient(rgba(90,209,255,.12),rgba(90,209,255,.12)),rgba(28,14,58,.92)}.ci-ruta i.on u{color:#5ad1ff}.ci-ruta i.ya{opacity:.5}
 .ci-pie .ci-res{padding:7px 10px;border-radius:10px;border:1px solid rgba(255,201,77,.5);background:rgba(255,201,77,.08);color:#ffe39a;font:600 clamp(12px,3.1vh,15px)/1.25 var(--f-body,'MZ Texto'),sans-serif}
@@ -1514,7 +1522,7 @@ const CIRC_CSS = `
 .ci-pos{display:inline-flex;align-items:baseline;gap:8px;padding:7px 14px;border-radius:10px;background:rgba(28,14,58,.92);border:1px solid rgba(90,209,255,.5);color:#5ad1ff}
 .ci-pos b{font:400 var(--fs-xl,22px)/1.1 var(--f-display,'MZ Display'),sans-serif}.ci-pos small{font:700 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#cfc5ee}
 @media (orientation:portrait){.ci{grid-template-columns:minmax(0,1fr);overflow:auto;align-items:start}.ci-tor{min-height:220px}.ci-e,.ci-f{flex:none}}
-@media (orientation:landscape) and (max-height:430px){.ci-chip,.ci-vale{top:6px;padding:4px 8px}.ci-e small{display:none}}
+@media (orientation:landscape) and (max-height:430px){.ci-chip,.ci-vale{top:6px;padding:4px 8px}.ci-e small{display:none}.ci-que span{-webkit-line-clamp:1}}
 `;
 const cssCirc = () => { if (!document.getElementById('tq-css-circ')) { const st = document.createElement('style'); st.id = 'tq-css-circ'; st.textContent = CIRC_CSS; document.head.appendChild(st); } };
 export function circuitoPanel(T) {
@@ -1533,10 +1541,11 @@ export function circuitoPanel(T) {
     // (el torneo: en juego, con la ronda y el rival; acabado, con lo que has sacado y si subes)
     const RON = { campeon: eu ? 'Txapeldun' : 'Campeón', 'Final': eu ? 'Finalista' : 'Finalista', 'Semifinales': eu ? 'Finalerdietan kanpo' : 'Semifinalista', 'Cuartos de final': eu ? 'Final-laurdenetan kanpo' : 'Hasta cuartos', 'Octavos de final': eu ? 'Final-zortzirenetan kanpo' : 'Hasta octavos' };
     const sube = C ? (C.pos < C.antes ? (eu ? `${ord(C.antes)}tik ${ord(C.pos)}era igo zara` : `Subes del ${ord(C.antes)} al ${ord(C.pos)}`) : (eu ? `${ord(C.pos)} jarraitzen duzu` : `Sigues el ${ord(C.pos)}`)) : '';
+    // (debajo del torneo, junto al botón: el partido que toca, con su rival y su frontón; acabado el torneo, lo que viene)
+    const pieB = C ? (eu ? 'Hurrengo zozketa' : 'Siguiente sorteo') : m ? esc(m.round) : esc(T.nombre?.[L] || ''), pieS = C ? (eu ? 'Zure mailako beste frontoi batzuk' : 'Otros frontones de tu escalón') : m ? `${eu ? '' : 'Contra '}${esc(m.rival.name)}${eu ? 'ren aurka' : ''}${F ? ` · ${eu ? '' : 'en '}${esc(pueblo(F.id))}` : ''}` : '';
     const tor = `<div class="ci-tor"><div class="ci-foto" style="${F && fotoFronton(F.foto) ? `background-image:url('${fotoFronton(F.foto)}')` : ''}"><span class="ci-chip">${esc(ES[L])}</span><span class="ci-vale">${num(T.vale || ES.vale)} ${eu ? 'puntu' : 'pts'}</span></div>
-      <div class="ci-pie"><b>${esc(T.nombre?.[L] || T.nombre?.es || '')}</b>${ruta}${C ? `<span class="ci-res">${RON[C.ronda] || esc(C.ronda)} · +${num(C.ganado)} ${eu ? 'puntu' : 'puntos'} · ${sube}</span>` : ''}</div></div>`;
-    // (al pie, junto al botón: el partido que toca, con su rival y su frontón; acabado el torneo, lo que viene)
-    const pieB = C ? (eu ? 'Hurrengo zozketa' : 'Siguiente sorteo') : m ? esc(m.round) : esc(T.nombre?.[L] || ''), pieS = C ? (eu ? 'Zure mailako beste frontoi batzuk' : 'Otros frontones de tu escalón') : m ? `${eu ? '' : 'Contra '}${esc(m.rival.name)}${eu ? 'ren aurka' : ''}${F ? ` · ${esc(F.nombre)}` : ''}` : '';
+      <div class="ci-pie"><b>${esc(T.nombre?.[L] || T.nombre?.es || '')}</b>${ruta}${C ? `<span class="ci-res">${RON[C.ronda] || esc(C.ronda)} · +${num(C.ganado)} ${eu ? 'puntu' : 'puntos'} · ${sube}</span>` : ''}</div>
+      <div class="ci-sig"><div class="ci-que"><small>${pieB}</small><span>${pieS}</span></div><button type="button" class="lg-btn go c3-jugar" data-a="${C ? 'siguiente' : 'jugar'}">${C ? (eu ? 'Hurrengo txapelketa' : 'Siguiente torneo') : (eu ? 'Jolastu' : 'Jugar')}</button></div></div>`;
     // (el escalafón: el primero y los que tienes alrededor)
     const i0 = Math.max(0, Math.min(E.lista.length - 6, E.pos - 4)), trozo = E.lista.slice(i0, i0 + 6).map((x, k) => ({ x, n: i0 + k + 1 }));
     const linea = ({ x, n }) => `<div class="ci-f${x.you ? ' yo' : ''}${x.estrella ? ' est' : ''}"><em>${ord(n)}</em><span>${esc(x.name || yo)}${x.town ? `<small>${esc(x.town)}</small>` : ''}</span><b>${num(x.pts)}</b></div>`;
@@ -1546,8 +1555,7 @@ export function circuitoPanel(T) {
       <div class="ci"><div class="ci-col ci-b-esc"><h3>${eu ? 'Eskailera' : 'La escalera'}</h3><div class="ci-esc">${ESCALONES.map(fila).join('')}</div>${falta}</div>
         <div class="ci-col ci-b-tor"><h3>${C ? (eu ? 'Amaitutako txapelketa' : 'Torneo terminado') : (eu ? 'Zure txapelketa' : 'Tu torneo')}</h3>${tor}</div>
         <div class="ci-col ci-b-rk"><h3>${eu ? 'Sailkapena' : 'El escalafón'}</h3><div class="ci-rk">${rk}</div></div></div>
-      ${ptPie({ notr: false, info: `<div class="c3-que"><b>${pieB}</b><span>${pieS}</span></div>`,
-        botones: `<button type="button" class="lg-btn go c3-jugar" data-a="${C ? 'siguiente' : 'jugar'}">${C ? (eu ? 'Hurrengo txapelketa' : 'Siguiente torneo') : (eu ? 'Jolastu' : 'Jugar')}</button>` })}`);
+`);
     r.firstElementChild.classList.add('tq-menu-card', 'c3-card', 'c3-pant', 'ci-card');
     r.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; lgFuera(r); res(b.dataset.a); });
   });

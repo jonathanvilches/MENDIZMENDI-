@@ -24,6 +24,16 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Principal y Pelota · interfaz** (30 nov, noche, por encargo directo del autor, con su captura de El
+  Circuito: «queda todo demasiado apelotonado… en la parte inferior hay demasiado espacio que solo le da cabida al botón de
+  jugar»; y de la portada de Herri Pilota: «el botón de comenzar está muy junto al texto. La animación de entrada… muy
+  llamativa, muy espectacular, y que no ponga nada de Herriz. Eso es otro juego»). (1) `src/game/torneo.js`,
+  `circuitoPanel`: sin pie; el partido que toca y «Jugar» cierran el bloque del torneo (`.ci-sig`), y las columnas llegan
+  hasta abajo. (2) `src/web/pilota.js`: la entrada nueva (la pelota con su estela, el destello y la onda, el título de
+  golpe, el brillo, el botón latiendo), solo con transformaciones y opacidad (el juego carga detrás); espera a la pantalla
+  de arranque y a la letra del título; el botón más separado del texto; fuera el enlace «Herrizherri, pueblo a pueblo».
+  (3) `index.html`: la pantalla de arranque se va en cuanto está la portada de Herri Pilota (`hp-inicio`).
+
 - **De Auditoría a Principal y Pelota · juego** (30 nov, noche, por encargo directo del autor: «ver en la vida real cómo
   están ubicados esos frontones… que las ubicaciones de los frontones tengan el entorno que tienen en la realidad»; «integrar
   bien todo, que no sean piezas añadidas»). (1) Nuevo `tools/entorno-real.mjs` (+ `tools/entorno-real.json`, dónde está de

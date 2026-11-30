@@ -12,8 +12,8 @@ import { paginaNueva } from './update.js';
 export const PILOTA = typeof window !== 'undefined' && (!!window.__PILOTA__ || new URLSearchParams(location.search).get('app') === 'pilota');
 
 const CSS = `
-#hp-inicio{position:fixed;inset:0;z-index:9000;overflow:hidden;background:#0b2016;color:#fff;animation:hp-entra .4s ease-out both}
-#hp-inicio.sale{animation:hp-sale .3s ease-in both;pointer-events:none}
+#hp-inicio{position:fixed;inset:0;z-index:9000;overflow:hidden;background:#06140d;color:#fff}
+#hp-inicio.sale{animation:hp-sale .42s cubic-bezier(.5,0,.75,0) both;pointer-events:none}
 /* (la portada del Manomanista, la del icono, a toda la pantalla y más ancha que ella, para que Iñigo quede a la derecha y
    el título a la izquierda, sobre el verde del frontis. Sin velo encima: el autor, 28 nov 2026, «no hace falta que pongas
    ese degradado en la parte izquierda, hay suficiente legibilidad»; las letras llevan su sombra) */
@@ -34,16 +34,61 @@ const CSS = `
 .hp-jugar.espera{cursor:progress;filter:saturate(.85)}.hp-jugar.espera svg{animation:hp-gira .8s linear infinite}
 @keyframes hp-gira{to{transform:rotate(360deg)}}
 .hp-aviso{color:#ffd9a8;font:700 var(--fs-sm,15px)/1.3 var(--f-body,system-ui),sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.8)}
-.hp-bts{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.hp-bts{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:clamp(14px,5.5vh,40px)}   /* (el botón, despegado del texto: el autor, 30 nov 2026, «muy junto al texto») */
 .hp-inst{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(6,22,14,.5);color:#fff;cursor:pointer;
   font:800 var(--fs-sm,15px)/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.08em;text-transform:uppercase;-webkit-tap-highlight-color:transparent;backdrop-filter:blur(4px)}
 .hp-inst svg{width:18px;height:18px}.hp-inst:hover{background:rgba(255,255,255,.14)}.hp-inst:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.hp-herri{position:absolute;right:max(20px,env(safe-area-inset-right,0px) + 12px);bottom:max(16px,env(safe-area-inset-bottom,0px) + 10px);color:#d6e8dd;font:700 var(--fs-xs,13px)/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;opacity:.8}
-.hp-herri:hover{opacity:1}
-@keyframes hp-entra{from{opacity:0}to{opacity:1}}@keyframes hp-sale{from{opacity:1}to{opacity:0}}
-@media (orientation:landscape) and (max-height:460px){.hp-cab{--hp-gap:10px}.hp-cab h1{font-size:clamp(44px,16vh,70px)}.hp-cab p{font-size:14px}.hp-jugar{min-height:48px;font-size:22px;padding:0 26px}}
+
+
+/* LA ENTRADA (30 nov 2026; el autor: «la animación de entrada al juego tiene que ser también muy llamativa, muy
+   espectacular»). En dos segundos y medio: el frontón se acerca desde lejos y se aclara; una pelota cruza la pantalla con su
+   estela y revienta donde va el título, con su destello, su onda y una sacudida; el título entra de golpe y lo recorre un
+   brillo; detrás, la etiqueta, la línea y el botón, que se queda latiendo. Solo transformaciones y opacidad, que en el móvil
+   no cuestan; sin movimiento si el sistema lo pide */
+.hp-fondo{animation:hp-acerca 2.4s cubic-bezier(.16,.8,.24,1) both}
+.hp-velo{position:absolute;inset:0;pointer-events:none;background:radial-gradient(140% 120% at 70% 40%,rgba(0,0,0,0) 30%,rgba(2,10,6,.55) 100%)}
+.hp-velo::before{content:"";position:absolute;inset:0;background:#020a06;opacity:.85;animation:hp-velo 1.6s ease-out both}
+.hp-haz{position:absolute;top:-20%;bottom:-20%;left:0;width:38%;pointer-events:none;background:linear-gradient(100deg,rgba(255,255,255,0) 0%,rgba(255,244,214,.34) 50%,rgba(255,255,255,0) 100%);mix-blend-mode:screen;transform:translateX(-120%) skewX(-14deg);animation:hp-haz 1.1s cubic-bezier(.3,.6,.3,1) .72s both}
+.hp-bola{position:absolute;left:clamp(40px,12vw,160px);top:calc(50% - .5em);width:0;height:0;pointer-events:none;transform:rotate(-17deg)}
+.hp-bola i{position:absolute;left:-11px;top:-11px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 32%,#fff 0 22%,#f1ece0 45%,#b9ae96 100%);box-shadow:0 0 18px rgba(255,248,226,.9);animation:hp-vuela .5s cubic-bezier(.55,0,.9,.6) .3s both}
+.hp-bola i::after{content:"";position:absolute;left:100%;top:50%;width:46vw;height:8px;margin-top:-4px;border-radius:4px;background:linear-gradient(90deg,rgba(255,250,232,.95),rgba(255,214,120,.35) 40%,rgba(255,214,120,0));transform-origin:0 50%;animation:hp-estela .5s linear .3s both}
+.hp-golpe{position:absolute;left:clamp(40px,12vw,160px);top:50%;width:0;height:0;pointer-events:none}
+.hp-golpe::before,.hp-golpe::after{content:"";position:absolute;left:-60px;top:-60px;width:120px;height:120px;border-radius:50%}
+.hp-golpe::before{background:radial-gradient(circle,#fff 0 18%,rgba(255,226,150,.85) 38%,rgba(255,180,60,0) 70%);animation:hp-destello .55s ease-out .78s both}
+.hp-golpe::after{border:3px solid rgba(255,236,190,.9);animation:hp-onda .7s cubic-bezier(.2,.7,.3,1) .78s both}
+.hp-cab{animation:hp-tiembla .32s linear .8s both}
+/* (todo lo que se mueve, solo con transformaciones y opacidad: mientras se ve la portada el juego se carga detrás y tiene
+   ocupado el hilo principal; lo demás —el brillo por dentro de las letras, el espaciado— se quedaba parado y el título salía
+   tres segundos tarde) */
+.hp-cab h1{position:relative;transform-origin:0 60%;animation:hp-titulo .62s cubic-bezier(.2,1.5,.4,1) .8s both}
+.hp-cab h1::after{content:"";position:absolute;top:-10%;bottom:-10%;left:0;width:30%;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.75) 50%,rgba(255,255,255,0));mix-blend-mode:overlay;opacity:0;transform:translateX(-120%) skewX(-16deg);animation:hp-brillo 1s ease-in-out 1.45s both}
+.hp-cab small{position:relative;padding-left:46px;animation:hp-entra-izq .5s cubic-bezier(.2,.8,.2,1) 1.05s both}
+.hp-cab small::before{content:"";position:absolute;left:0;top:50%;width:34px;height:3px;margin-top:-1.5px;border-radius:2px;background:#ffd166;transform-origin:0 50%;animation:hp-raya .5s cubic-bezier(.2,.8,.2,1) 1.15s both}
+.hp-cab p{animation:hp-sube .55s cubic-bezier(.2,.8,.2,1) 1.25s both}
+.hp-bts{animation:hp-salta .6s cubic-bezier(.2,1.6,.4,1) 1.45s both}
+.hp-jugar{position:relative}
+.hp-jugar::after{content:"";position:absolute;inset:-3px;border-radius:inherit;border:2px solid rgba(255,209,102,.8);pointer-events:none;animation:hp-late 1.8s ease-out 2.2s infinite}
+@keyframes hp-acerca{0%{opacity:0;transform:scale(1.38) translateX(-3%)}25%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes hp-velo{0%{opacity:1}100%{opacity:0}}
+@keyframes hp-haz{to{transform:translateX(330%) skewX(-14deg)}}
+@keyframes hp-vuela{0%{opacity:1;transform:translateX(92vw) scale(.7)}96%{opacity:1;transform:translateX(0) scale(1.15)}100%{opacity:0;transform:translateX(0) scale(1.6)}}
+@keyframes hp-estela{0%{transform:scaleX(.2)}60%{transform:scaleX(1)}100%{transform:scaleX(.15);opacity:0}}
+@keyframes hp-destello{0%{opacity:0;transform:scale(.2)}25%{opacity:1}100%{opacity:0;transform:scale(2.6)}}
+@keyframes hp-onda{0%{opacity:0;transform:scale(.3)}20%{opacity:1}100%{opacity:0;transform:scale(4.2)}}
+@keyframes hp-tiembla{0%,100%{translate:0 0}20%{translate:-7px 3px}40%{translate:6px -4px}60%{translate:-4px 2px}80%{translate:3px -1px}}
+@keyframes hp-titulo{0%{opacity:0;transform:scale(2.5)}60%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes hp-brillo{0%{opacity:0;transform:translateX(-120%) skewX(-16deg)}15%{opacity:1}80%{opacity:1}100%{opacity:0;transform:translateX(360%) skewX(-16deg)}}
+@keyframes hp-entra-izq{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+@keyframes hp-raya{from{transform:scaleX(0)}to{transform:none}}
+@keyframes hp-sube{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes hp-salta{0%{opacity:0;transform:scale(.6) translateY(16px)}100%{opacity:1;transform:none}}
+@keyframes hp-late{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.18,1.5)}}
+@keyframes hp-sale{0%{opacity:1;transform:none}100%{opacity:0;transform:scale(1.12)}}
+@media (orientation:landscape) and (max-height:460px){.hp-cab{--hp-gap:10px}.hp-bts{margin-top:18px}.hp-cab h1{font-size:clamp(44px,16vh,70px)}.hp-cab p{font-size:14px}.hp-jugar{min-height:48px;font-size:22px;padding:0 26px}}
 @media (orientation:portrait){.hp-cab{top:auto;bottom:max(40px,env(safe-area-inset-bottom,0px) + 28px);transform:none;max-width:calc(100vw - 48px)}}
-@media (prefers-reduced-motion:reduce){#hp-inicio,#hp-inicio.sale,.hp-jugar.espera svg{animation-duration:.01s}}`;
+/* (mientras la pantalla de arranque está delante, la entrada espera: si no, se veía ya acabada) */
+#hp-inicio.espera *,#hp-inicio.espera *::before,#hp-inicio.espera *::after{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){#hp-inicio *,#hp-inicio *::before,#hp-inicio *::after,#hp-inicio.sale{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}.hp-bola,.hp-golpe,.hp-haz,.hp-velo::before,.hp-cab h1::after{display:none}}`;
 
 /** La portada de Herri Pilota, encima de todo. listo: una promesa que se cumple cuando el menú de pelota ya está
  *  montado detrás (src/main.js lo carga mientras se ve la portada; si falla, se rechaza y «Jugar» pasa a «Reintentar», que
@@ -55,13 +100,17 @@ export function pilotaInicio({ listo = Promise.resolve(), jugar = null } = {}) {
   const eu = isEU(), el = document.createElement('div'); el.id = 'hp-inicio'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Herri Pilota');
   const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>';
   const BOLA = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M5.5 7.5c4 1.5 9 1.5 13 0M5.5 16.5c4-1.5 9-1.5 13 0"/></svg>';
-  el.innerHTML = `<img class="hp-fondo" src="${fondo}" alt="" decoding="async">
-    <div class="hp-cab"><small>${eu ? 'Esku pilota' : 'Pelota a mano'}</small><h1>Herri Pilota</h1>
+  el.innerHTML = `<img class="hp-fondo" src="${fondo}" alt="" decoding="async"><i class="hp-velo"></i><i class="hp-haz"></i>
+    <div class="hp-cab"><span class="hp-bola" aria-hidden="true"><i></i></span><span class="hp-golpe" aria-hidden="true"></span><small>${eu ? 'Esku pilota' : 'Pelota a mano'}</small><h1>Herri Pilota</h1>
       <p>${eu ? 'Txapelketak, benetako azokak eta frontoi mitikoak' : 'Campeonatos, las ferias de verdad y los frontones míticos'}</p>
       <div class="hp-bts"><button class="hp-jugar" type="button">${PLAY}${eu ? 'Jokatu' : 'Jugar'}</button>
-      ${offer() ? `<button class="hp-inst" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>${eu ? 'Instalatu' : matchMedia('(pointer: coarse)').matches ? 'Instalar en el móvil' : 'Instalar la app'}</button>` : ''}</div></div>
-    <a class="hp-herri" href="./">${eu ? 'Herrizherri, herriz herri' : 'Herrizherri, pueblo a pueblo'} ›</a>`;
+      ${offer() ? `<button class="hp-inst" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>${eu ? 'Instalatu' : matchMedia('(pointer: coarse)').matches ? 'Instalar en el móvil' : 'Instalar la app'}</button>` : ''}</div></div>`;
   document.body.appendChild(el);
+  // (la entrada espera a la pantalla de arranque y a la letra del título: sin ella, el título salía en blanco y aparecía al
+  // final, sin su golpe. Como mucho, 3 s por la letra y 16 por el arranque)
+  { const pa = () => { const q = document.getElementById('portada-app'); return q && !q.classList.contains('fuera') ? q : null; };
+    let letra = false; try { Promise.race([document.fonts.load("400 80px 'MZ Display'", 'HERRI PILOTA'), new Promise(r => setTimeout(r, 3000))]).then(() => { letra = true; }, () => { letra = true; }); } catch (e) { letra = true; }
+    el.classList.add('espera'); const t0 = Date.now(), iv = setInterval(() => { if ((pa() || !letra) && Date.now() - t0 < 16000) return; clearInterval(iv); el.classList.remove('espera'); }, 40); }
   const b = el.querySelector('.hp-jugar');
   let estado = 'carga', espera = false, fuera = false;
   // (al quitarse, el menú de detrás vuelve a hacer su entrada: se montó con la portada delante y nadie la vio)
