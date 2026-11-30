@@ -24,6 +24,18 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Pelota · juego** (30 nov, tarde, por encargo directo del autor: «al rival también hay que aplicarle una
+  lógica, que él pueda ser más autónomo en pensamiento de juego»). Nuevo `src/pelota/cabeza.js`: la cabeza del rival, lógica
+  pura. Va leyendo cómo juegas (hacia dónde sacas, adónde mandas la pelota, dónde te quedas, con qué golpes suyos te gana o le
+  castigas, qué saque suyo te cuesta restar) y con eso decide. `src/pelota/game.js`: `this.cab.rival` (o.sinCabeza la quita,
+  para las pruebas); en `strike` le cuenta los golpes (con el bote de verdad: `firstBounce` devuelve ahora también x); en
+  `point`, el tanto y emite `{ type: 'lectura', que, dato }`; sus golpes (`repertorio`, cada opción con su familia), su saque
+  (más donde te cuesta restar), dónde espera tu golpe, el resto (hacia donde sacas tú), lo que arriesga por el marcador, y un
+  descanso para cortarte una racha de cuatro (una vez por partido). Al restar, el cansancio pesa menos (con el rival cansado
+  volvía el saque imposible). Por parejas, el que va a por la pelota ya no se aparta tras el bote. `src/data/botilleroFrases.js`
+  (`LEE`, `GOLPE_LEE`) y `src/pelota/botillero.js` (`leeTe`): las frases; `src/pelota/match.js`, `onEvent`: tu botillero te lo
+  dice en su bocadillo (`botilleroDice`). Prueba: `tools/rival-cabeza.mjs` (MANIA=saque|ancho|nada, con y sin cabeza).
+
 - **De Auditoría a Pelota · interfaz** (30 nov, tarde, por encargo directo del autor, con su captura de El Circuito: «esta
   página, este bloque sigue sin gustarme mucho»). `src/game/torneo.js`, `circuitoPanel` y su CSS (`CIRC_CSS`): nueva
   composición. Manda tu torneo (`.ci-hero`: la foto del frontón donde juegas con su nombre, `.ci-donde`; a su lado el torneo,

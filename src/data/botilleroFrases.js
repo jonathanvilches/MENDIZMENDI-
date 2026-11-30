@@ -162,3 +162,39 @@ export const RACHA_POR = {
     fuera: ['Kanpora joaten zaizu zabaletik. Apuntatu erdirago.', 'Kanpora zabaletik. Gehiago paretara.'],
     saqueMal: ['Ziurtatu sakea, arriskatu gabe.', 'Atera lasai: sar dadila, min egiten ez badu ere.'] },
 };
+
+// LO QUE EL RIVAL TE VA LEYENDO (pelota/cabeza.js; el autor, 30 nov 2026: «al rival también hay que aplicarle una lógica,
+// que él pueda ser más autónomo en pensamiento de juego»). Cuando el rival te ha cogido algo, tu botillero te lo dice en
+// su bocadillo, en mitad del partido: que te lee el saque, el golpe con el que te está haciendo daño o que ha cambiado de
+// plan. {golpe}: el golpe (GOLPE_LEE)
+export const LEE = {
+  es: {
+    saque: { ancho: ['Ya te lee el saque a la derecha: se despega de la pared para restarlo. Sácale a la pared.', 'Sabe que sacas al ancho y te espera ahí. Sorpréndel{e} con uno pegado a la pared.'],
+      pared: ['Ya te espera el saque pegado a la pared. Ábrelo alguna vez hacia el ancho.', 'Te lee el saque a la pared. Cambia: uno al ancho y lo pillas a contrapié.'] },
+    busca: { dejada: ['Te está buscando con la dejada: espérala un paso más adelante.', 'Ha visto que la dejada te cuesta. No te quedes tan atrás.'],
+      cortada: ['Te gana con la cortada: no te pegues al frontis, déjale sitio.', 'Ha visto que la cortada te hace daño. Espérala un paso más atrás.'],
+      dosparedes: ['Te hace daño con el dos paredes: cuando vaya a la pared izquierda, prepárate para el cruce.'],
+      largo: ['Te está mandando al rebote: juega un paso más atrás.', 'Te busca largo, al fondo. No te adelantes tanto.'],
+      pared: ['Te busca pegada a la pared: no te despegues tanto de ella.'],
+      ancho: ['Te abre la pelota al ancho: no te quedes pegado a la pared.'],
+      gancho: ['Te mete el gancho en cuanto la levantas: juégale baja.'] },
+    plan: ['Ha cambiado de plan: ahora te va a buscar con {golpe}. Atento.', 'Ojo, que cambia: ahora te busca con {golpe}.'],
+  },
+  eu: {
+    saque: { ancho: ['Sakea eskuinera irakurtzen dizu: paretatik urruntzen da erantzuteko. Atera paretara.', 'Badaki zabalera ateratzen duzula eta han zain dago. Harritu ezazu paretari itsatsitako batekin.'],
+      pared: ['Paretari itsatsitako sakea itxaroten dizu. Noizean behin, ireki zabalera.', 'Paretako sakea irakurtzen dizu. Aldatu: bat zabalera eta ezustean harrapatuko duzu.'] },
+    busca: { dejada: ['Utziarekin bilatzen zaitu: itxaron pauso bat aurrerago.', 'Ikusi du utzia kostatzen zaizula. Ez geratu hain atzean.'],
+      cortada: ['Cortadarekin irabazten dizu: ez itsatsi frontisera, utzi tartea.', 'Ikusi du cortadak min ematen dizula. Itxaron pauso bat atzerago.'],
+      dosparedes: ['Bi paretakoarekin min ematen dizu: ezkerreko paretara doanean, prestatu gurutzerako.'],
+      largo: ['Errebotera bidaltzen zaitu: jokatu pauso bat atzerago.', 'Luze bilatzen zaitu, atzera. Ez aurreratu hainbeste.'],
+      pared: ['Paretari itsatsita bilatzen zaitu: ez urrundu horrenbeste paretatik.'],
+      ancho: ['Pilota zabalera irekitzen dizu: ez geratu paretari itsatsita.'],
+      gancho: ['Altxatzen duzun bakoitzean ganchoa sartzen dizu: jokatu baxu.'] },
+    plan: ['Plana aldatu du: orain {golpe} bilatuko zaitu. Adi.', 'Kontuz, aldatu egin du: orain {golpe} bilatzen zaitu.'],
+  },
+};
+/** Cómo se dice cada golpe en el aviso del cambio de plan */
+export const GOLPE_LEE = {
+  es: { dejada: 'la dejada', cortada: 'la cortada', dosparedes: 'el dos paredes', largo: 'pelotas largas', pared: 'pelotas pegadas a la pared', ancho: 'pelotas al ancho', gancho: 'el gancho', normal: 'el peloteo' },
+  eu: { dejada: 'utziarekin', cortada: 'cortadarekin', dosparedes: 'bi paretakoarekin', largo: 'pilota luzeekin', pared: 'paretari itsatsitako pilotekin', ancho: 'zabalerako pilotekin', gancho: 'ganchoarekin', normal: 'pilotakadarekin' },
+};

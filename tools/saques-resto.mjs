@@ -13,7 +13,7 @@ const NIVELES = (process.env.NIVELES || 'iniciacion,facil,normal,dificil,experto
 const ficha = (n) => ({ velocidad: n, agilidad: n, fuerza: n, precision: n });
 function un(nivel, ax, pow, seed) {
   const g = new PelotaGame({ mode: 'match', level: nivel, target: 99, seed, autoplay: false, youStats: ficha(F), rivalStats: ficha(3), pairs: !!process.env.PAREJAS, youRole: 'delantero', cuatro: !!process.env.CUATRO });
-  g.server = 'you'; g.toServe?.();
+  g.server = 'you'; g.toServe?.(); if (process.env.CANSADO) { const up = g.update.bind(g); g.update = (dt, i) => { g.players.rival.en = +process.env.CANSADO; return up(dt, i); }; }   // (CANSADO=0.4: el rival cansado todo el rato)
   let t = 0, res = null, sacado = false, dado = false, restado = false;
   const pt0 = g.point.bind(g); g.point = (w, call) => { if (!res) res = w === 'you' ? (call === 'bote' ? 'dos botes' : 'punto:' + call) : 'rival:' + call; return pt0(w, call); };
   while (t < 30 && !res) {

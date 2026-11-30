@@ -12,7 +12,7 @@
 //  - la postura sentada de los pelotaris, encima de su animación (posturaSentado): ellos no traen la de sentarse;
 //  - el consejo del descanso (consejo) y las palabras cuando pierdes varios tantos seguidos (animoRacha).
 // match.js hace el fundido del descanso y sienta a los pelotaris; game/fronton.js pone a los botilleros.
-import { FR, RACHA, RACHA_POR } from '../data/botilleroFrases.js';
+import { FR, RACHA, RACHA_POR, LEE, GOLPE_LEE } from '../data/botilleroFrases.js';
 import { COURT } from './rules.js';
 
 /** Hacia dónde mira el que está sentado: hacia la cancha (la pared izquierda), en el giro de las figuras de match.js. */
@@ -351,4 +351,11 @@ export function animoRacha(lang = 'es', vez = 0, chica = false, causas = []) {
   // (cada frase, de las que no ha dicho hace poco: elige, como el consejo del descanso)
   if (mas && mas[1] >= 2 && P[mas[0]]) return elige('racha-' + mas[0], P[mas[0]], chica, new Set());
   return elige('racha', RACHA[lang] || RACHA.es, chica, new Set());
+}
+/** Lo que el rival te ha leído (pelota/cabeza.js, lecturas: { que: 'saque'|'busca'|'plan', dato }), dicho por tu botillero
+ *  en su bocadillo. null si no hay frase para eso */
+export function leeTe(l, lang = 'es', chica = false) {
+  const P = LEE[lang] || LEE.es, G = GOLPE_LEE[lang] || GOLPE_LEE.es;
+  const arr = l?.que === 'plan' ? P.plan.map(t => t.replace('{golpe}', G[l.dato] || G.normal)) : P[l?.que]?.[l?.dato];
+  return arr?.length ? elige(`lee-${l.que}-${l.dato}`, arr, chica, new Set()) : null;
 }

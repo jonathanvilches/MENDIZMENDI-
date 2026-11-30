@@ -4,6 +4,7 @@ import { COURT, LEVELS, SHOTS, kantari, CUATRO, PHYS, RETOS, estrellasReto } fro
 import { Ball, predict, solveShot, twoWallsTo, aimVelocity, landingOf, vec, FEEL, TRINQ } from './physics.js';
 import { clamp } from '../util/math.js';
 import { HERRAMIENTAS } from './herramientas.js';
+import { Cabeza, familia } from './cabeza.js';
 
 const gauss = (rnd) => (rnd() + rnd() + rnd() - 1.5) / 1.5;
 // lo que corres tú (m/s): algo más que antes, ahora que la pelota va más deprisa
@@ -107,7 +108,7 @@ export function dropHeight(pow, ay = 0) { return clamp(COURT.CHAPA + 0.1 + pow01
 // a qué altura da en el frontis y dónde bota después (el Cuatro y Medio: que no pase de la raya del 4 y medio ni baje a la chapa)
 function firstBounce(p, v) {
   const b = new Ball(); b.set({ ...p }, { ...v }); const out = []; let fy = null;
-  for (let t = 0; t < 4; t += 1 / 120) { out.length = 0; b.step(1 / 120, out); for (const e of out) { if (e.type === 'front') fy = e.y; else if (e.type === 'floor') return fy == null ? null : { z: e.z, fy }; } }
+  for (let t = 0; t < 4; t += 1 / 120) { out.length = 0; b.step(1 / 120, out); for (const e of out) { if (e.type === 'front') fy = e.y; else if (e.type === 'floor') return fy == null ? null : { x: e.x, z: e.z, fy }; } }
   return null;
 }
 // por dónde va de verdad la pelota hasta su primer bote: dónde da en el frontis (fx, fy), si toca la pared izquierda antes
@@ -208,6 +209,8 @@ export class PelotaGame {
     this.herr = o.herr && HERRAMIENTAS[o.herr] ? o.herr : 'mano'; this.tempo *= HERRAMIENTAS[this.herr].tempo;
     let s = o.seed || (Math.random() * 1e9) | 0;
     this.rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    // (la cabeza del rival: lo que va leyendo de cómo juegas, cabeza.js. Solo en los partidos; o.sinCabeza, para las pruebas)
+    this.cab = this.mode === 'match' && !o.sinCabeza ? { rival: new Cabeza(this.lvl.rival.smart, this.rnd) } : {};
     if (this.reto === 'diana') this.nuevaDiana();
     this.ball = new Ball();
     this.score = { you: 0, rival: 0 };
@@ -288,6 +291,9 @@ export class PelotaGame {
   // (el rival lo pide cuando su lado va muy cansado y aún le quedan; no dos seguidos)
   aiDescanso() {
     const ids = this.ids.filter(id => this.side(id) === 'rival'), en = Math.min(...ids.map(id => this.players[id].en));
+    // (y uno listo lo pide también para cortarte una racha de cuatro tantos seguidos, una vez por partido: cabeza.js)
+    const corta = !this.cortoRacha && (this.cab.rival?.racha || 0) >= 4 && this.lvl.rival.smart >= 0.55 && this.descansos.rival >= 1 && this.score.rival + this.score.you >= 6;
+    if (corta && this.lastDescanso !== 'rival') { this.cortoRacha = true; return true; }
     return en < 0.32 && this.lastDescanso !== 'rival';
   }
   startDescanso(sd) {
@@ -606,6 +612,8 @@ export class PelotaGame {
     this.ultimo = { who, pow, v: Math.hypot(v.x, v.y, v.z) };   // (lo que se le manda al otro: quality)
     // (lo que hace de verdad la pelota, para nombrar el golpe: nombreReal)
     const real = serve ? { kind: shot, sub } : nombreReal(shot, sub, p, boteReal(p, v));
+    // (la cabeza del rival mira: tus saques y tus golpes, dónde botan; los suyos, con qué y dónde estabas tú)
+    { const cab = this.cab.rival; if (cab) { const fb = firstBounce(p, v); if (this.side(who) === 'you') { if (fb) serve ? cab.tuSaque(fb.x) : cab.tuGolpe(fb.x, fb.z); } else cab.suGolpe(familia(real.kind), this.players.you, serve, fb?.x ?? 0); } }
     const pl = this.players[who], sd = this.side(who); pl.act = 'hit'; pl.actT = 0; pl.swing = 0; pl.cool = 0.3;
     // energía: la cortada gasta, y más cuantas más seguidas (pl.racha); el peloteo normal la devuelve y enfría la racha (a
     // quien tiene fuerza, todo le cuesta menos)
@@ -639,6 +647,7 @@ export class PelotaGame {
         else { const K = R.real || R.kind; if (K === 'dejada') P.dejada++; if (K === 'cortada') P.cortada++; if (K === 'dosparedes') P.dosparedes++; if (R.volea) { if (R.alto) P.volea++; else P.aire++; } if (R.rebote || R.kind === 'rebote') P.rebote++; }
       } else { const L = this.stats.por[this.other(winner)]; L.fallos++; L.faltas[call] = (L.faltas[call] || 0) + 1; }
     }
+    this.cab.rival?.tanto(winner === 'rival' ? 'rival' : 'you', R, call === 'bote', this.score);
     this.phase = 'point'; this.phaseT = 0;
     if (this.mode === 'rally') {
       const corta = winner === 'rival' || call === 'bote' && R?.turn === 'you';
@@ -659,6 +668,7 @@ export class PelotaGame {
     // el último tanto: el partido se decide y el frontón entero aplaude (se deja más tiempo antes del final)
     this.finalPoint = this.score[winner] >= this.target;
     this.emit({ type: 'call', call, winner, score: { ...this.score }, kantari: kantari(this.score.rival, this.score.you), final: this.finalPoint });
+    if (!this.finalPoint) for (const l of this.cab.rival?.lecturas() || []) this.emit({ type: 'lectura', ...l });   // (lo que te ha leído: tu botillero te lo dice)
     for (const id of this.team(winner)) { const P = this.players[id]; P.act = 'cheer'; P.actT = 0; }
     for (const id of this.team(this.other(winner))) { const L = this.players[id]; L.act = 'sad'; L.actT = 0; }
   }
@@ -804,8 +814,9 @@ export class PelotaGame {
     const lv = this.lvl.rival, smart = sd === 'rival' ? lv.smart : who === 'youMate' ? MATE_AI.smart : 0.5, S = this.qual[who].fuerza;
     // (el saque: a veces pegado a la pared o al ancho y, si no va cansado, alguno cortado, más cuanto más listo)
     if (this.phase === 'servePrep') {
-      const lado = rnd(), corta = this.mode === 'match' && this.tired(who) < 0.2 && rnd() < 0.1 + smart * 0.15;
-      return { aim: { x: lado < 0.3 ? -0.75 - rnd() * 0.25 : lado > 0.85 ? 0.6 + rnd() * 0.28 : gauss(rnd) * 0.5, y: gauss(rnd) * 0.4 }, drop: corta ? 'cortada' : false, pow: corta ? 0.3 + rnd() * 0.4 : undefined };
+      // (y donde te cuesta restar, más: la cabeza del rival, cabeza.js)
+      const W = sd === 'rival' && this.cab.rival ? this.cab.rival.saque() : { pared: 0.3, medio: 0.55, ancho: 0.15 }, lado = rnd() * (W.pared + W.medio + W.ancho), corta = this.mode === 'match' && this.tired(who) < 0.2 && rnd() < 0.1 + smart * 0.15;
+      return { aim: { x: lado < W.pared ? -0.75 - rnd() * 0.25 : lado > W.pared + W.medio ? 0.6 + rnd() * 0.28 : gauss(rnd) * 0.5, y: gauss(rnd) * 0.4 }, drop: corta ? 'cortada' : false, pow: corta ? 0.3 + rnd() * 0.4 : undefined };
     }
     // (cansado, no se arriesga con cortadas, dos paredes ni ganchos, que gastan mucho: pelotea para recuperar energía. Sus
     // golpes preferidos baratos, la dejada y el largo, los sigue buscando, el largo sin ir a tope)
@@ -831,21 +842,30 @@ export class PelotaGame {
     // (la dejada, sobre todo cuando él está delante y el otro, atrás; desde atrás, nunca)
     const delante = op.z < 15.5, dcha = op.x > 1, izda = op.x < -1, lejos = me.z > 22, corto = op.z > 19 && me.z < 19.5 ? 0.6 : me.z < 15 ? 0.25 : 0;
     const G = [
-      [3.4 - smart, { aim: { x: g * 0.5, y: rnd() < 0.3 ? 0.4 : 0 } }],                                                       // pelotear
-      [(delante ? 1.6 : 0.45) * ataque, { aim: { x: g * 0.3, y: 1 }, pow: 0.85 + rnd() * 0.15 }],                           // fuerte hacia atrás
-      [corto * 1.4 * ataque, { aim: { x: -1, y: -1 }, drop: true, pow: rnd() * 0.25 }],                                       // dejada al txoko
-      [corto * (izda ? 1.6 : 0.9) * ataque, { aim: { x: 0.8 + rnd() * 0.12, y: -1 }, drop: true, pow: rnd() * 0.25 }],         // dejada al ancho
-      [(dcha ? 1.2 : 0.5) * ataque * (lejos ? 0.5 : 1), { aim: { x: -0.38, y: g * 0.2 }, drop: 'cortada', pow: 0.25 + rnd() * 0.45 }],   // cortada a la pared
-      [(op.x < 0 ? 1.2 : 0.45) * ataque * (lejos ? 0.5 : 1), { aim: { x: 0.85, y: g * 0.2 }, drop: 'cortada', pow: 0.25 + rnd() * 0.45 }], // cortada al ancho
-      [(dcha && me.x > -3 ? 1.1 : 0.35) * ataque * (lejos ? 0.4 : 1), { aim: { x: -0.95, y: 0 }, drop: 'cortada', pow: 0.3 + rnd() * 0.4 }], // cortada a dos paredes
-      [(me.x > -3.6 && op.x > -0.5 ? 1.3 : 0) * ataque, { aim: { x: -0.88 - rnd() * 0.12, y: -0.3 - rnd() * 0.5 }, pow: 0.4 + rnd() * 0.5 }], // dos paredes
-      [dcha ? 0.9 : 0.4, { aim: { x: -0.8, y: 0.2 } }],                                                                         // a la pared
-      [(izda ? 1.2 : 0.5) * ataque, { aim: { x: 0.78 + rnd() * 0.16, y: 0.15 + rnd() * 0.3 }, pow: 0.7 + rnd() * 0.3 }],       // al ancho, a la contracancha (sin ir a la raya)
+      [3.4 - smart, { aim: { x: g * 0.5, y: rnd() < 0.3 ? 0.4 : 0 } }, 'normal'],                                                       // pelotear
+      [(delante ? 1.6 : 0.45) * ataque, { aim: { x: g * 0.3, y: 1 }, pow: 0.85 + rnd() * 0.15 }, 'largo'],                           // fuerte hacia atrás
+      [corto * 1.4 * ataque, { aim: { x: -1, y: -1 }, drop: true, pow: rnd() * 0.25 }, 'dejada'],                                       // dejada al txoko
+      [corto * (izda ? 1.6 : 0.9) * ataque, { aim: { x: 0.8 + rnd() * 0.12, y: -1 }, drop: true, pow: rnd() * 0.25 }, 'dejada'],         // dejada al ancho
+      [(dcha ? 1.2 : 0.5) * ataque * (lejos ? 0.5 : 1), { aim: { x: -0.38, y: g * 0.2 }, drop: 'cortada', pow: 0.25 + rnd() * 0.45 }, 'cortada'],   // cortada a la pared
+      [(op.x < 0 ? 1.2 : 0.45) * ataque * (lejos ? 0.5 : 1), { aim: { x: 0.85, y: g * 0.2 }, drop: 'cortada', pow: 0.25 + rnd() * 0.45 }, 'cortada'], // cortada al ancho
+      [(dcha && me.x > -3 ? 1.1 : 0.35) * ataque * (lejos ? 0.4 : 1), { aim: { x: -0.95, y: 0 }, drop: 'cortada', pow: 0.3 + rnd() * 0.4 }, 'cortada'], // cortada a dos paredes
+      [(me.x > -3.6 && op.x > -0.5 ? 1.3 : 0) * ataque, { aim: { x: -0.88 - rnd() * 0.12, y: -0.3 - rnd() * 0.5 }, pow: 0.4 + rnd() * 0.5 }, 'dosparedes'], // dos paredes
+      [dcha ? 0.9 : 0.4, { aim: { x: -0.8, y: 0.2 } }, 'pared'],                                                                         // a la pared
+      [(izda ? 1.2 : 0.5) * ataque, { aim: { x: 0.78 + rnd() * 0.16, y: 0.15 + rnd() * 0.3 }, pow: 0.7 + rnd() * 0.3 }, 'ancho'],       // al ancho, a la contracancha (sin ir a la raya)
     ];
     // (alta y de volea, por encima del hombro: el gancho de izquierda, siempre a la contracancha; y alguna vez, de aire,
     // pegada a la pared, que ya no es gancho)
     // (de gancho también a media altura, por encima del pecho: el pelotari de verdad lo busca, no espera a que baje)
-    if (this.ball.p.y >= GANCHO_Y - 0.4 && this.volley() && me.x < 2.4) G.push([0.6 * ataque, { aim: { x: -0.95, y: 0.1 } }], [(op.x < 0.5 ? 3 : 2) * ataque, { aim: { x: 0.85, y: 0 }, gancho: true }]);
+    if (this.ball.p.y >= GANCHO_Y - 0.4 && this.volley() && me.x < 2.4) G.push([0.6 * ataque, { aim: { x: -0.95, y: 0.1 } }, 'pared'], [(op.x < 0.5 ? 3 : 2) * ataque, { aim: { x: 0.85, y: 0 }, gancho: true }, 'gancho']);
+    // LA CABEZA (cabeza.js): sus golpes, por lo que le han dado en este partido y por su plan; lo que arriesga, por el
+    // marcador; si vas cansado, a moverte de lado a lado y atrás; y si sueles quedarte atrás, la dejada, y si adelantado, al
+    // rebote (lo lee de dónde estás cuando él golpea)
+    const cab = this.side(who) === 'rival' ? this.cab.rival : null;
+    if (cab) { const tir = clamp((0.6 - (op.en ?? 1)) / 0.4, 0, 1), d = cab.dondeEstas();
+      for (const q of G) { const f = q[2] || 'normal'; let k = cab.peso(f) * cab.riesgo(f, this.score, this.target);
+        if (tir && (f === 'largo' || f === 'pared' || f === 'ancho')) k *= 1 + tir * 0.8 * smart; if (tir && f === 'dejada') k *= 1 + tir * 0.5 * smart;
+        if (d && f === 'dejada' && d.z > 21.5 && op.z > 19) k *= 1 + 0.7 * d.c; if (d && f === 'largo' && d.z < 16.5 && op.z < 18) k *= 1 + 0.7 * d.c;
+        q[0] = Math.max(0, q[0]) * k; } }
     let tot = 0; for (const [w] of G) tot += Math.max(0, w);
     let x = rnd() * tot; for (const [w, s] of G) { x -= Math.max(0, w); if (x <= 0) return s; }
     return G[0][1];
@@ -922,7 +942,10 @@ export class PelotaGame {
     // velocidad: lo que corre y la arrancada a las cortas (a uno lento le pillan las dejadas); agilidad: los reflejos
     const tir = this.tired(who);   // (cansado, corre bastante menos, reacciona tarde y falla más: no llega)
     const R0 = this.rally, fast = this.phase === 'rally' && R0?.turn === sd && R0.kind === 'cortada' ? clamp((R0.sp - 30) / 14, 0, 1) : 0;   // (a una cortada rápida se reacciona tarde)
-    const lv = { ...base, speed: base.speed * (0.85 + Q.velocidad * 0.05) * (1 - tir * 0.3), dash: (base.dash ?? 1) * (0.94 + Q.velocidad * 0.02), react: base.react * (1.25 - Q.agilidad * 0.083) + tir * 0.12 + fast * 0.08 };
+    // (al restar el saque se está parado y preparado: el cansancio pesa menos. Antes, con el rival cansado a mitad de
+    // partido, el saque de cortada a la raya del ancho volvía a ser imposible de restar)
+    const tirM = this.phase === 'rally' && R0?.serve && R0.turn === sd ? tir * 0.4 : tir;
+    const lv = { ...base, speed: base.speed * (0.85 + Q.velocidad * 0.05) * (1 - tirM * 0.3), dash: (base.dash ?? 1) * (0.94 + Q.velocidad * 0.02), react: base.react * (1.25 - Q.agilidad * 0.083) + tirM * 0.12 + fast * 0.08 };
     let tx = pl.x, tz = pl.z, sprint = 1;
     if (this.phase === 'rally' && this.rally.turn === sd && this.pairs && this.takerOf(sd) !== who) {
       // la coge el compañero: a su sitio
@@ -961,7 +984,9 @@ export class PelotaGame {
     } else if (this.phase === 'rally') {
       // se recoloca: centro-fondo, algo al lado contrario del rival
       const op = this.players[this.other(sd)];
-      tx = clamp(-op.x * 0.5, -2.5, 2.5); tz = this.cuatro ? 13 : 20.5;   // (en el Cuatro y Medio se espera más adelante: todo se juega antes del 4 y medio)
+      // (y, con cabeza, donde sueles mandarla tú: adelantado si juegas corto, atrás si juegas largo; cabeza.js)
+      const e = sd === 'rival' ? this.cab.rival?.espera() : null;
+      tx = clamp(-op.x * 0.5 + (e?.dx || 0), -2.5, 2.5); tz = (this.cuatro ? 13 : 20.5) + (e?.dz || 0) * (this.cuatro ? 0.5 : 1);   // (en el Cuatro y Medio se espera más adelante: todo se juega antes del 4 y medio)
     } else if (this.phase === 'servePrep' && this.serverP() === who) {
       if (this.hittable(who) && saqueBaja(this.ball)) {
         const s = this.aiShot(who); return this.strike(who, 0.6 + this.rnd() * 0.35, s.aim, s.drop || false, s.pow ?? 0.5);
@@ -972,7 +997,8 @@ export class PelotaGame {
       // también el saque que se va hacia la raya del ancho (pegado a la pared no llegaba nunca). Por parejas, los dos
       const x0 = this.pairs && this.role[who] === 'delantero' ? RECV_DEL_X : this.cuatro ? RECV_X_CUATRO : RECV_X;
       // (en el Cuatro y Medio, más: el saque bota antes y hay menos tiempo para ir a la raya)
-      tx = x0 + RESTO_PASO * (this.cuatro ? 1.5 : 1) * (0.4 + (lv.smart ?? 0.5) * 0.6) * (1.3 - (this.lee ?? 0.5) * 0.6); tz = pl.z; this.moveTo(pl, tx, tz, 1.8, dt); return;
+      // (y hacia donde sueles sacar tú, si ya te lo ha leído: cabeza.js)
+      tx = x0 + RESTO_PASO * (this.cuatro ? 1.5 : 1) * (0.4 + (lv.smart ?? 0.5) * 0.6) * (1.3 - (this.lee ?? 0.5) * 0.6) + (sd === 'rival' ? this.cab.rival?.restoX() || 0 : 0); tz = pl.z; this.moveTo(pl, tx, tz, 1.8, dt); return;
     }
     pl.sprint = sprint > 1.05 ? 1 : 0; this.moveTo(pl, tx, tz, lv.speed * sprint, dt);
   }

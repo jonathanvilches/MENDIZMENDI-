@@ -173,7 +173,7 @@ vídeos MP4 (Unity los lee tal cual); las voces de los vecinos van por pueblo (`
 | `src/game/` | El juego en el pueblo: `townGame.js` (misiones, charlas, actividades), `npcs.js`, `montura.js`, `mercado.js`, `torneo.js`, `profile.js` (el guardado) |
 | `src/world/` | La construcción del pueblo: terreno (`terrain.js`, `heightfield.js`), calles y casas (`townReal.js`, `houses.js`, `builder.js`), iglesia y monumentos, río y puentes (`water.js`), árboles y flores (`nature.js`, `flora3d.js`), cielo y tiempo |
 | `src/actors/` | Personajes y animales: carga de los .glb, animaciones, agarre de objetos, movimientos de pelota |
-| `src/pelota/` | El partido de pelota: reglas y física (`match.js`), cancha (`court.js`), cámara, comentarios, interfaz |
+| `src/pelota/` | El partido de pelota: la lógica sin gráficos (`game.js`, `physics.js`, `rules.js`; la cabeza del rival, lo que aprende de cómo juegas y cómo cambia su plan, en `cabeza.js`), la vista (`match.js`), cancha (`court.js`), cámara, comentarios, interfaz |
 | `src/futbol/` | El fútbol de El Sadar y la liga |
 | `src/ui/` | Interfaz: HUD, charlas, cuaderno, láminas, iconos (SVG propios), retratos |
 | `src/audio/`, `src/audio.js` | Música, ambiente y efectos |

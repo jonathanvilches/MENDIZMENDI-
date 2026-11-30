@@ -27,7 +27,7 @@ import { PelotaHud, esc } from './hud.js';
 import { PelotaAudio } from './audio.js';
 import { granFinal } from './granFinal.js';
 import { Chapa3D } from './chapa.js';
-import { sillasDe, montaSillas, posturaSentado, consejo, animoRacha, porQuePierdes, MIRA_SENTADO, DESC, ASIENTO_Y } from './botillero.js';
+import { sillasDe, montaSillas, posturaSentado, consejo, animoRacha, porQuePierdes, leeTe, MIRA_SENTADO, DESC, ASIENTO_Y } from './botillero.js';
 import { sinCabeza } from './sinCabeza.js';
 import { tap } from '../util/tap.js';
 import { TACTIL } from '../util/tactil.js';
@@ -1446,7 +1446,11 @@ export class PelotaMatch {
   onEvent(e) {
     const t = this.txt, g = this.game, A = this.audio, C = this.court;
     // (al cantar el tanto, la repetición, salvo en las pruebas automáticas)
-    if (e.type === 'call') { this.recCall = true; if (g.mode === 'match' && this.repe && !e.final && this.rec?.length > 30 && !(navigator.webdriver && !window.__repe)) this.repAt = this.t + 1.15; }   // (el último tanto no: luego vienen los highlights)
+    if (e.type === 'call') { this.recCall = true; if (g.mode === 'match' && this.repe && !e.final && this.rec?.length > 30 && !(navigator.webdriver && !window.__repe)) this.repAt = this.t + 1.15; }
+    // (lo que el rival te ha leído, cabeza.js: tu botillero te lo dice en su bocadillo, un poco después del tanto para no
+    // pisarse con el rótulo; si ese tanto ya trae el ánimo de la racha, después de él. game/fronton.js, 'botilleroDice')
+    if (e.type === 'lectura' && g.mode === 'match') { let texto = null; try { texto = leeTe(e, this.lang, !!this.o.rival?.girl); } catch (er) { /* sin frase */ }
+      if (texto) { const enRacha = (this.malos || 0) >= 3 && this.malos % 3 === 0; setTimeout(() => { if (this.active && this.game === g) this.o.onEvent?.({ type: 'botilleroDice', texto }); }, enRacha ? 5200 : 1900); } }// (el último tanto no: luego vienen los highlights)
     switch (e.type) {
       case 'serveReady': C.marcasFuera?.();   // (las marcas de los pelotazos del tanto de antes, fuera: court.js marca)
    // (cansado y con descansos, ya no hay aviso escrito: brilla el botón de la pelota y el descanso)
