@@ -1068,7 +1068,7 @@ html:root body:not(#sc#sc) .pel-card.pel-pres .pv-d { all: unset; box-sizing: bo
 html:root body:not(#sc#sc) .pel-card.pel-pres .pv-d + .pv-d { padding-left: clamp(14px, 2vw, 24px); border-left: 1px solid rgba(255, 255, 255, .14); }
 html:root body:not(#sc#sc) .pel-card.pel-pres .pv-d:focus-visible { outline: 2px solid #5ad1ff; outline-offset: 2px; border-radius: 6px; }
 html:root body:not(#sc#sc) .pel-card.pel-pres .pv-d small { font: 700 11px/1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #a99bd6; }
-html:root body:not(#sc#sc) .pel-card.pel-pres .pv-d b { max-width: 100%; font: 400 clamp(22px, calc(6.2vh / var(--z, 1)), 36px)/1 var(--f-display, 'MZ Display'), sans-serif; text-transform: uppercase; color: #fff; overflow-wrap: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+html:root body:not(#sc#sc) .pel-card.pel-pres .pv-d b { max-width: 100%; font: 400 clamp(22px, calc(6.2vh / var(--z, 1)), 36px)/1 var(--f-display, 'MZ Display'), sans-serif; text-transform: uppercase; color: #fff; overflow-wrap: break-word; text-wrap: balance; }
 html:root body:not(#sc#sc) .pel-card.pel-pres .pv-d em { font: 500 clamp(12px, calc(3vh / var(--z, 1)), 16px)/1.25 var(--f-body, 'MZ Texto'), sans-serif; font-style: normal; color: #cfc5ee; }
 html:root body:not(#sc#sc) .pel-card.pel-pres .pv-dur b { color: #5ad1ff; }
 html:root body:not(#sc#sc) .pel-card.pel-pres .pv-dur em::after { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 0 3px 7px; border-right: 2px solid #5ad1ff; border-bottom: 2px solid #5ad1ff; transform: rotate(45deg); }

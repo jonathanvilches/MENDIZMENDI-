@@ -533,8 +533,9 @@ export class PelotaMatch {
   courtDato() {
     const f = this.feel, name = this.o.venue || (this.o.town ? (this.txt.fronton || TEXT.es.fronton)(this.o.town) : ''); if (!name) return '';
     const eu = this.lang === 'eu', m = !eu && name.match(/^Frontón (cubierto )?de (.+)$/i), r = m ? [] : name.split(/\s+·\s+/);
-    const lbl = m ? (m[1] ? 'Frontón cubierto' : 'Frontón') : eu ? 'Frontoia' : 'Frontón', val = m ? m[2] : r.length > 1 ? r[0].replace(/^Frontón\s+/i, '') : name;
-    const det = [...(r.length > 1 ? [r.slice(1).join(' · ')] : []), ...(f?.tags || []).map(x => x.name)];
+    // (30 nov 2026, noche: «Frontón de Izco · Izco» salía «IZCO · IZCO»; el nombre, una vez, y el pueblo solo si es otro)
+    const trozos = (m ? m[2] : name).split(/\s+·\s+/), val = (m ? trozos[0] : r.length > 1 ? r[0] : name).replace(/^Frontón\s+/i, ''), lbl = m ? (m[1] ? 'Frontón cubierto' : 'Frontón') : eu ? 'Frontoia' : 'Frontón';
+    const det = [...trozos.slice(1).filter(x => x.toLowerCase() !== val.toLowerCase()), ...(f?.tags || []).map(x => x.name)];
     return `<button class="pv-d pv-fr" data-pel-court aria-expanded="false"><small>${esc(lbl)}</small><b>${esc(val)}</b>${det.length ? `<em>${det.map(esc).join(' · ')}</em>` : ''}</button>${f?.tags?.length ? `<p class="pel-court-what" hidden>${f.tags.map(x => `<b>${esc(x.name)}.</b> ${esc(x.what)}`).join(' ')}</p>` : ''}`;
   }
   // el frontón donde se juega: su dibujo, su nombre y lo que se nota (al tocarlo, qué pasa con cada cosa)

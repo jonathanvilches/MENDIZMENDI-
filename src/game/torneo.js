@@ -1530,12 +1530,29 @@ const CIRC_CSS = `
 .ci h3{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.ci h3 em{font-style:normal;letter-spacing:.06em;color:#ffc94d;white-space:nowrap}
 /* tu torneo: la foto del frontón donde juegas, grande, con su nombre; a su lado el torneo, su camino y «Jugar» */
 .ci-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.04fr);gap:clamp(10px,1.4vw,18px);padding:clamp(7px,1.6vh,12px)}
-.ci-foto{position:relative;min-height:0;border-radius:9px;overflow:hidden;background:#1a0f38 center/cover no-repeat}
+.ci-izq{display:flex;flex-direction:column;gap:clamp(6px,1.4vh,12px);min-width:0;min-height:0}
+.ci-foto{position:relative;flex:1 1 auto;min-height:clamp(64px,22vh,200px);border-radius:9px;overflow:hidden;background:#1a0f38 center/cover no-repeat}
+/* LA ESCALERA, otra vez (30 nov 2026, noche; el autor: «sí que me gustaba cómo habías hecho la escalera para decir al usuario
+   cómo va el funcionamiento. Que la intentes ubicar de alguna manera en el panel»). Debajo de la foto, en vertical y de abajo
+   arriba, como se sube: los cuatro escalones con su número, su nombre y, a la derecha, «Aquí», «Abierto» o el puesto que lo
+   abre. La raya que los une se enciende hasta donde has llegado */
+.ci-esc{flex:none;--r:clamp(9px,2.6vh,13px)}
+.ci-esc>small{display:block;margin:0 0 clamp(2px,.8vh,6px);font:700 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#b18cff}
+.ci-esc ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.ci-e{position:relative;display:grid;grid-template-columns:calc(var(--r) * 2) minmax(0,1fr) auto;align-items:center;gap:8px;padding:clamp(1px,.5vh,4px) 6px clamp(1px,.5vh,4px) 4px;border-radius:8px}
+.ci-e:not(:last-child)::after{content:"";position:absolute;left:calc(4px + var(--r) - 1px);top:50%;height:100%;width:2px;background:rgba(255,255,255,.14)}
+.ci-e.ci-on::after,.ci-e.ci-ok::after{background:linear-gradient(#5ad1ff,#3fcf8e)}
+.ci-e i{position:relative;z-index:1;display:grid;place-items:center;width:calc(var(--r) * 2);aspect-ratio:1;border-radius:50%;font:400 clamp(11px,2.7vh,14px)/1 var(--f-display,'MZ Display'),sans-serif;font-style:normal;background:#2a1a52;color:#fff;box-shadow:0 0 0 3px rgba(20,9,44,.95)}
+.ci-e b{font:600 clamp(12px,3vh,15px)/1.12 var(--f-body,'MZ Texto'),sans-serif;color:#fff;overflow-wrap:anywhere}
+.ci-e u{text-decoration:none;display:flex;align-items:center;gap:4px;font:700 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;color:#a99bd6}
+.ci-e.ci-on{background:rgba(90,209,255,.13)}.ci-e.ci-on i{background:#5ad1ff;color:#06202e}.ci-e.ci-on u{color:#5ad1ff}
+.ci-e.ci-ok i{background:#3fcf8e;color:#06281a}.ci-e.ci-ok u{color:#7ee0b0}
+.ci-e.ci-no b{opacity:.72;font-weight:500}.ci-e.ci-no u{color:#ffc94d}
 .ci-foto::after{content:"";position:absolute;inset:auto 0 0;height:46%;background:linear-gradient(transparent,rgba(10,4,24,.82));pointer-events:none}
 .ci-donde{position:absolute;left:10px;right:10px;bottom:8px;z-index:1;font:700 clamp(11px,2.9vh,15px)/1.15 var(--f-body,'MZ Texto'),sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);text-wrap:balance}
 .ci-cuerpo{display:flex;flex-direction:column;min-width:0;min-height:0;padding:clamp(2px,.8vh,6px) 0 0}
 .ci-tit{display:block;margin-bottom:clamp(6px,1.8vh,12px);font:400 clamp(20px,6vh,36px)/.98 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;text-wrap:balance;color:#fff}
-.ci-camino{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;justify-content:center;flex:1 1 auto;min-height:0;gap:clamp(2px,1.3vh,12px)}
+.ci-camino{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;justify-content:center;flex:1 1 auto;min-height:0;gap:clamp(7px,2.6vh,22px)}
 .ci-camino li{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:clamp(8px,1vw,14px);padding:clamp(3px,.9vh,7px) 8px clamp(3px,.9vh,7px) 22px;border-radius:10px}
 .ci-camino li>i{display:block;height:clamp(34px,13vh,92px);aspect-ratio:4/3;border-radius:7px;background:#2a1a52 center/cover no-repeat;box-shadow:0 0 0 1px rgba(255,255,255,.14)}
 .ci-camino li>div{display:flex;flex-direction:column;gap:3px;min-width:0}.ci-camino li.on>i{box-shadow:0 0 0 2px #5ad1ff}
@@ -1546,7 +1563,6 @@ const CIRC_CSS = `
 .ci-camino li.ya{opacity:.55}.ci-camino li.ya::before{background:#3fcf8e}
 .ci-camino li.on{background:rgba(90,209,255,.13)}.ci-camino li.on::before{background:#5ad1ff;box-shadow:0 0 0 3px rgba(90,209,255,.3)}.ci-camino li.on u{color:#5ad1ff}
 .ci-res{margin-top:8px;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,201,77,.5);background:rgba(255,201,77,.08);color:#ffe39a;font:600 clamp(12px,3.1vh,15px)/1.25 var(--f-body,'MZ Texto'),sans-serif}
-.ci-chip{position:absolute;top:8px;left:8px;padding:5px 9px;border-radius:999px;background:#5ad1ff;color:#06202e;font:800 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase}
 .ci-rk{flex:1;min-height:0;display:flex;flex-direction:column}
 .ci-f{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;align-items:center;gap:8px;padding:0 8px;border-radius:8px;font:600 clamp(12px,3.2vh,16px)/1.15 var(--f-body,'MZ Texto'),sans-serif;color:#fff;flex:1 1 0;min-height:0}
 .ci-f+.ci-f{box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
@@ -1561,9 +1577,9 @@ const CIRC_CSS = `
 .ci-f.sube+.ci-f{box-shadow:none}.ci-f.sube em{color:#ffc94d}.ci-f.sube svg{display:block}.ci-f.sube span{color:#ffe39a}.ci-f.sube span small{display:block;margin:2px 0 0;font-size:.85em;color:#a99bd6}.ci-f.sube>small{font:500 clamp(11px,2.7vh,12px)/1.15 var(--f-body,'MZ Texto'),sans-serif;color:#cfc5ee;white-space:nowrap}
 .ci-pos{display:inline-flex;align-items:baseline;gap:8px;padding:7px 14px;border-radius:10px;background:rgba(28,14,58,.92);border:1px solid rgba(90,209,255,.5);color:#5ad1ff}
 .ci-pos b{font:400 var(--fs-xl,22px)/1.1 var(--f-display,'MZ Display'),sans-serif}.ci-pos small{font:700 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#cfc5ee}
-@media (orientation:portrait){.ci{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"hero" "rk";overflow:auto;align-items:start}.ci-hero{grid-template-columns:minmax(0,1fr);grid-template-rows:200px auto}.ci-f{flex:none;min-height:34px}}
-@media (orientation:landscape) and (max-height:430px){.ci-chip{top:6px;left:6px;padding:4px 8px}.ci-tit{margin-bottom:6px}.ci-que span{font-size:14px}
-  .ci-camino{flex:1 1 auto;gap:2px}.ci-camino li{padding:2px 6px 2px 20px}.ci-camino li::before{left:6px}.ci-camino li:not(:last-child)::after{left:9px}
+@media (orientation:portrait){.ci{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"hero" "rk";overflow:auto;align-items:start}.ci-hero{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto}.ci-foto{min-height:180px}.ci-f{flex:none;min-height:34px}}
+@media (orientation:landscape) and (max-height:430px){.ci-tit{margin-bottom:6px}.ci-que span{font-size:14px}
+  .ci-camino{flex:1 1 auto;gap:8px}.ci-camino li{padding:2px 6px 2px 20px}.ci-camino li>i{height:12vh}.ci-camino li::before{left:6px}.ci-camino li:not(:last-child)::after{left:9px}
   .ci-camino u{font-size:10px}.ci-camino span{font-size:13px}.ci-sig{padding-top:6px}.ci-rv{--av:32px}.ci-tit{font-size:clamp(18px,5.6vh,24px)}}
 `;
 const cssCirc = () => { if (!document.getElementById('tq-css-circ')) { const st = document.createElement('style'); st.id = 'tq-css-circ'; st.textContent = CIRC_CSS; document.head.appendChild(st); } };
@@ -1588,7 +1604,7 @@ export function circuitoPanel(T) {
     // escalera». La tira de los cuatro escalones se va: el tuyo ya lo dice la etiqueta de la foto, y el siguiente es una raya
     // en el escalafón, encima del puesto que lo abre, con lo que te falta. Si ese puesto queda por encima de lo que se ve, la
     // raya va arriba del trozo)
-    const subeH = sig ? `<div class="ci-f sube"><em>${EP_CANDADO}</em><span>${esc(sig[L])}<small>${eu ? `${ord(sig.puesto)}tik gora` : `desde el ${ord(sig.puesto)}`}</small></span><small>${eu ? `${num(E.faltan)} falta` : `faltan ${num(E.faltan)}`}</small></div>` : '';
+    const subeH = sig ? `<div class="ci-f sube"><em>${EP_CANDADO}</em><span>${esc(sig[L])}</span><small>${eu ? `${num(E.faltan)} falta` : `faltan ${num(E.faltan)}`}</small></div>` : '';
     const linea = ({ x, n }) => `<div class="ci-f${x.you ? ' yo' : ''}${x.estrella ? ' est' : ''}"><em>${ord(n)}</em><span>${esc(x.name || yo)}${x.town ? `<small>${esc(x.town)}</small>` : ''}</span><b>${num(x.pts)}</b></div>`;
     const raya = (n) => subeH && (n === sig.puesto || (n === i0 + 1 && sig.puesto <= i0)) ? subeH : '';
     const rk = `${i0 > 0 ? linea({ x: E.lista[0], n: 1 }) + (i0 > 1 ? '<div class="ci-f corte">· · ·</div>' : '') : ''}${trozo.map(t => raya(t.n) + linea(t)).join('')}`;
@@ -1600,7 +1616,11 @@ export function circuitoPanel(T) {
     const fotoDe = (id) => { const f = DESTACADOS.find(x => x.id === id), u = f && fotoFronton(f.foto); return u ? ` style="background-image:url('${u}')"` : ''; };
     const camino = T.sedes?.length > 1 ? `<ol class="ci-camino">${planOf(T).map((R, i) => { const st = C || i < T.round ? 'ya' : i === T.round ? 'on' : '', id = sedeCircuito(T, i); return `<li class="${st}"><i${fotoDe(id)}></i><div><u>${esc(RC[R.name] || R.name)}</u><span>${esc(pueblo(id))}</span></div></li>`; }).join('')}</ol>` : '';
     const heroF = F && fotoFronton(F.foto) ? `background-image:url('${fotoFronton(F.foto)}')` : '';
-    const hero = `<div class="ci-col ci-b-tor ci-hero"><div class="ci-foto" style="${heroF}"><span class="ci-chip">${esc(ES[L])}</span>${F ? `<span class="ci-donde">${esc(F.nombre || pueblo(F.id))}</span>` : ''}</div>
+    const iOn = Math.max(0, ESCALONES.findIndex(e => e.id === (E.tope.id === 'grande' ? 'grande' : E.escalon.id)));
+    const paso = (e) => { const abierto = E.pos <= e.puesto, on = e.id === ESCALONES[iOn].id, cls = on ? 'ci-on' : abierto ? 'ci-ok' : 'ci-no';
+      return `<li class="ci-e ${cls}"><i>${e.n}</i><b>${esc(e[L])}</b><u>${on ? (eu ? 'Hemen' : 'Aquí') : abierto ? (eu ? 'Irekita' : 'Abierto') : `${EP_CANDADO}${ord(e.puesto)}`}</u></li>`; };
+    const escalera = `<div class="ci-esc"><small>${eu ? 'Eskailera' : 'La escalera'}</small><ol>${ESCALONES.slice().reverse().map(paso).join('')}</ol></div>`;
+    const hero = `<div class="ci-col ci-b-tor ci-hero"><div class="ci-izq"><div class="ci-foto" style="${heroF}">${F ? `<span class="ci-donde">${esc(F.nombre || pueblo(F.id))}</span>` : ''}</div>${escalera}</div>
       <div class="ci-cuerpo"><h3><span>${C ? (eu ? 'Amaitutako txapelketa' : 'Torneo terminado') : (eu ? 'Zure txapelketa' : 'Tu torneo')}</span><em>${num(T.vale || ES.vale)} ${eu ? 'puntu' : 'pts'}</em></h3>
         <b class="ci-tit">${esc(T.nombre?.[L] || T.nombre?.es || '')}</b>${camino}${C ? `<span class="ci-res">${RON[C.ronda] || esc(C.ronda)} · +${num(C.ganado)} ${eu ? 'puntu' : 'puntos'} · ${sube}</span>` : ''}
         <div class="ci-sig">${rvCara ? `<span class="ci-rv${rvN.length > 1 ? ' dos' : ''}">${rvCara}</span>` : ''}<div class="ci-que"><small>${pieB}</small><span>${pieS}</span></div><button type="button" class="lg-btn go c3-jugar" data-a="${C ? 'siguiente' : 'jugar'}">${C ? (eu ? 'Hurrengo txapelketa' : 'Siguiente torneo') : (eu ? 'Jolastu' : 'Jugar')}</button></div></div></div>`;
