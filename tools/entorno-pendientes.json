@@ -1,0 +1,75 @@
+{
+ "_nota": "Dónde está cada frontón según Google Maps (30 nov 2026), para cuando se haga su entorno real con tools/entorno-real.mjs: falta mirar hacia dónde mira el frontis (az) en la ortofoto. Igal ya está hecho.",
+ "roncal": {
+  "nombre": "Frontón de Roncal",
+  "lat": 42.8070901,
+  "lon": -0.9562041,
+  "dir": "31415 Roncal, Navarra, España"
+ },
+ "luquin": {
+  "nombre": "Frontón Público Municipal de Luquin.",
+  "lat": 42.6106921,
+  "lon": -2.0982931,
+  "dir": "31243 Luquin, Navarra, España"
+ },
+ "sartaguda": {
+  "nombre": "Frontón-Polideportivo Municipal de Sartaguda",
+  "lat": 42.3871841,
+  "lon": -2.0563733,
+  "dir": "31589 Sartaguda, Navarra, España"
+ },
+ "maranon": {
+  "nombre": "Frontón Público Municipal de Marañón.",
+  "lat": 42.6295214,
+  "lon": -2.4381679,
+  "dir": "C. el Frontón, 3, 31227 Marañón, Navarra, España"
+ },
+ "nazar": {
+  "nombre": "Frontón Público Municipal de Nazar.",
+  "lat": 42.6359066,
+  "lon": -2.2795857,
+  "dir": "Bo. de Abajo, 20, 31282 Nazar, Navarra, España"
+ },
+ "mendaza": {
+  "nombre": "Frontón Público Municipal de Mendaza.",
+  "lat": 42.6413506,
+  "lon": -2.2350046,
+  "dir": "Calle del Medio, 13, 31282 Mendaza, Navarra, España"
+ },
+ "asarta": {
+  "nombre": "Frontón Público Municipal de Asarta.",
+  "lat": 42.6460855,
+  "lon": -2.2588842,
+  "dir": "Calle Mayor, 31, 31282 Asarta, Navarra, España"
+ },
+ "lana": {
+  "nombre": "Frontón Público Municipal de Galbarra.",
+  "lat": 42.709429,
+  "lon": -2.2493158,
+  "dir": "Calle la Fuente, 21, 31283 Galbarra, Navarra, España"
+ },
+ "genevilla": {
+  "nombre": "Frontón",
+  "lat": 42.6448276,
+  "lon": -2.391072,
+  "dir": "Calle Nte., 9, 31227 Genevilla, Navarra, España"
+ },
+ "arraioz": {
+  "nombre": "Frontón de Ariztialde Pilotalekua",
+  "lat": 43.1404857,
+  "lon": -1.5640685,
+  "dir": "C. Urrutia, s/n, 31794 Arraioz, Navarra, España"
+ },
+ "irurita": {
+  "nombre": "Frontón de Irurita",
+  "lat": 43.1329445,
+  "lon": -1.5443335,
+  "dir": "31730 Irurita, Navarra, España"
+ },
+ "fontellas": {
+  "nombre": "Frontón Público Municipal de Fontellas.",
+  "lat": 42.0274645,
+  "lon": -1.575059,
+  "dir": "C. Sol, 5, 31512 Fontellas, Navarra, España"
+ }
+}
