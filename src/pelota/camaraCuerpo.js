@@ -139,6 +139,10 @@ export class CamaraCuerpo {
   // largos más lentos a los lados; de primeras, lo de casi todos
   tipico() { const a = this.picos; if (a.length < 4) return TIPICO; const b = a.slice().sort((p, q) => p - q); return clamp(b[b.length >> 1], 3.5, 30); }
   // la fuerza: por lo deprisa que va la mano, respecto a lo que golpeas tú de normal (la dejada, siempre suave)
+  // (LA FUERZA, POR LO LARGO DEL GESTO TAMBIÉN, 30 nov 2026: cruzar el cuerpo —a la pared, a dos paredes— recorre casi el
+  // doble que un golpe al ancho en el mismo tiempo, y la mano va el doble de deprisa sin que sea más fuerte: salía siempre a
+  // tope y no había pared suave. Lo deprisa que va la mano, en proporción a lo que lleva recorrido hasta lo más rápido)
+  vel(G) { return G.pico / clamp((Math.max(0.3, G.pkSpan ?? 0.55) / 0.55) ** 0.7, 0.75, 1.6); }
   pot(v, dejada) { const T0 = this.tipico(); return dejada ? 0.15 + 0.45 * clamp((v - 1.5) / (T0 * 0.9), 0, 1) : 0.25 + 0.75 * clamp((v - T0 * 0.5) / (T0 * 1.3), 0, 1); }
   estado() { const m = (k) => ({ v: +this.M[k].v.toFixed(1), wind: +this.M[k].wind.toFixed(2), ok: this.M[k].ok }); return { listo: this.listo, fallo: this.fallo, visto: this.visto, vistos: this.vistos || 0, imagenes: this.imagenes || 0, x: +this.x.toFixed(2), wind: +this.wind.toFixed(2), arma: this.arma, golpes: this.golpes, agachado: +this.agachado.toFixed(2), trote: +this.trote.toFixed(2), oculta: this.oculta, trabajador: !!this.w, enviadas: this.enviadas || 0, saltadas: this.saltadas || 0, delegado: this.delegado || (this.pl ? 'aquí' : ''), tipico: +this.tipico().toFixed(1), ultimos: (this.ultimos || []).map(u => [u.tipo || 'golpe', u.req || '', +u.aimX.toFixed(2), +u.aimY.toFixed(2), +u.power.toFixed(2), u.golpe]), d: m(16), i: m(15), msg: this.msg.textContent }; }
 
@@ -280,9 +284,12 @@ export class CamaraCuerpo {
       // y, si no, por el codo, siguiendo el brazo. Si falta un momento, el golpe sigue: al volver a verla, lo que se ha
       // movido en ese rato (antes se daba por perdida, el golpe se cerraba a medias y, al volver, empezaba de cero)
       const vW = lms[k]?.visibility ?? 1, vC = lms[kc]?.visibility ?? 1, E = vC > 0.3 ? P(kc) : null;
+      // (30 nov 2026, con el banco de pruebas tools/camara-gestos.mjs: por el codo, solo si la muñeca lleva perdida un cuarto
+      // de segundo, la mano fuera de la imagen. Perdida una o dos imágenes en lo más rápido del golpe, por el codo la mano
+      // «saltaba» a otro sitio, y salía una cortada a dos paredes que nadie había dado)
       let W = null;
-      if (vW > 0.2) W = P(k);
-      else if (E && vC > 0.4) W = { x: E.x + (E.x - S.x) * 0.9, y: E.y + (E.y - S.y) * 0.9, z: E.z };
+      if (vW > 0.2) { W = P(k); h.tW = t; }
+      else if (E && vC > 0.4 && t - (h.tW ?? -9) > 0.25) W = { x: E.x + (E.x - S.x) * 0.9, y: E.y + (E.y - S.y) * 0.9, z: E.z };
       if (!W) {
         if (h.ok && t - h.tU > 0.3) h.ok = false;
         h.wind *= 0.9; h.windMax = Math.max(0, h.windMax - dt * 1.2);
@@ -317,7 +324,7 @@ export class CamaraCuerpo {
         G.minRx = Math.min(G.minRx, h.rx); G.maxRx = Math.max(G.maxRx, h.rx); G.minRy = Math.min(G.minRy, h.ry); G.maxRy = Math.max(G.maxRy, h.ry); G.n++;
         G.camino += Math.hypot(h.rx - px, h.ry - py) / sw; if (dh > 0.07) G.huecos++;
         if (h.codo != null) { G.minCodo = Math.min(G.minCodo ?? h.codo, h.codo); G.maxCodo = Math.max(G.maxCodo ?? h.codo, h.codo); }
-        if (h.v > G.pico) { G.pico = h.v; G.pk = h.rx; G.pkY = h.ry; } G.fin = h.rx; G.dejada ||= agachado; G.enc = Math.max(G.enc, this.agachado);
+        if (h.v > G.pico) { G.pico = h.v; G.pk = h.rx; G.pkY = h.ry; G.pkSpan = Math.hypot(h.rx - G.r0.rx, h.ry - G.r0.ry) / sw; } G.fin = h.rx; G.dejada ||= agachado; G.enc = Math.max(G.enc, this.agachado);
         this.picoPow = Math.max(this.picoPow, this.lee(G, sw).power);
         // (se cierra al frenar la mano dos imágenes seguidas, como al cambiar de sentido al final; o pasado un tercio de
         // segundo con al menos tres imágenes del gesto; con una cámara lenta, si no, se cerraría antes de que acabe de cruzar)
@@ -332,11 +339,16 @@ export class CamaraCuerpo {
       // uno nuevo: la mano va deprisa y no hacia fuera (eso es armar). Hacia abajo, el de aire o la cortada; hacia arriba
       // solo cuenta si va también hacia dentro (subir el brazo por el lado es armar el de aire); de lado, hacia dentro.
       // Encogido, para la dejada, basta un toque suave
-      const delante = (dx, dy) => { const d = Math.hypot(dx, dy) || 1, o = dx * lado, ve = dy / d; return ve > 0.6 ? o < 0.25 * d : ve < -0.6 ? o < -0.3 * d : o < 0.1 * d; };
+      const delante = (dx, dy) => { const d = Math.hypot(dx, dy) || 1, o = dx * lado, ve = dy / d; return ve > 0.6 ? o < 0.25 * d : ve < -0.6 ? o < -0.15 * d : o < 0.1 * d; };   // (hacia arriba, algo hacia dentro: el largo va por delante del cuerpo; subir el brazo por el lado es armar, y subirlo recto, bracear al trotar)
       // (lo deprisa que hay que ir, según lo que golpeas tú de normal; y si la otra mano va casi igual de deprisa, es el
       // cuerpo entero que arma o se equilibra, no un golpe: más todavía. Justo después de un golpe, la vuelta a su sitio
       // tampoco cuenta; y hacia abajo, algo más deprisa: bajar el brazo después de un golpe alto no es otro golpe)
-      const otra = this.M[k === 15 ? 16 : 15], juntas = otra.ok && t - otra.tU < 0.1 && otra.v > 0.6 * h.v, vert = h.vy / (h.v2 || 1);
+      // (la otra mano, en esta misma imagen: si aún no se ha mirado, por donde está ahora; con lo de la imagen anterior, al
+      // empezar a moverse las dos a la vez, la otra parecía quieta y estirarse salía golpe)
+      const kO = k === 15 ? 16 : 15, otra = this.M[kO];
+      let vyO = otra.vy, vO = otra.v;
+      if (kO > k && otra.ok && (lms[kO]?.visibility ?? 0) > 0.2) { const Q = P(kO), qx = (Q.x - cs.x - otra.rx) / dh / sw, qy = (Q.y - cs.y - otra.ry) / dh / sw; vyO = qy; vO = Math.hypot(qx, qy); }
+      const juntas = otra.ok && t - otra.tU < 0.1 && vO > 0.6 * h.v, vert = h.vy / (h.v2 || 1);
       // (la dejada es un toque corto y con la mano baja: con la mano a la altura de la cadera, o encogido, basta menos; pero
       // no si la mano cae, que es el brazo que vuelve a su sitio tras golpear: la dejada va hacia delante, no hacia abajo)
       // (antes bastaba menos también con la mano a la altura de la cadera; pero mucha gente tiene ahí las manos sin hacer
@@ -348,9 +360,9 @@ export class CamaraCuerpo {
       // (y bracear, como al echar a trotar, aunque el trote aún no se haya notado: las dos manos arriba y abajo a la vez, una
       // subiendo y la otra bajando, casi igual de deprisa. Un golpe va con un brazo; el otro, como mucho, acompaña)
       // (la otra mano, en esta misma imagen: si aún no se ha mirado, por donde está ahora)
-      const kO = k === 15 ? 16 : 15, crudaO = kO > k && otra.ok && (lms[kO]?.visibility ?? 0) > 0.2 ? (P(kO).y - cs.y - otra.ry) / dh / sw : null;
-      const vyO = crudaO ?? otra.vy;
       if (otra.ok && t - otra.tU < 0.1 && Math.abs(vert) > 0.55 && Math.abs(vyO) > 0.3 * Math.abs(h.vy) && Math.sign(h.vy) !== Math.sign(vyO)) continue;
+      // (y las dos a la vez en el mismo sentido, arriba o abajo y casi igual de deprisa: estirarse o bajar los brazos)
+      if (juntas && Math.abs(vert) > 0.55 && Math.sign(vyO) === Math.sign(h.vy)) continue;
       // (la mano baja que cae en vertical tampoco es un golpe: es el brazo que baja. La cortada empieza arriba)
       const caeBaja = vert > 0.6 && h.ry > 0 ? 1.6 : 1;
       const k0 = (suave ? 0.45 : h.windMax > 0.3 ? 1 : 1.1) * (t - (h.acabo ?? -9) < (cae ? 0.8 : 0.5) ? 1.35 : 1) * (juntas ? 1.5 : 1) * trotaBrazo * caeBaja;
@@ -361,15 +373,25 @@ export class CamaraCuerpo {
       if (dispara) {
         // (el principio del gesto: hacia atrás, donde la mano estaba casi quieta, el armado; como mucho, 0,45 s antes)
         for (let i = h.rastro.length - 2; i >= 0; i--) { const r = h.rastro[i]; if (t - r.t > 0.45) break; r0 = r; if (r.v < 1.2) break; }
+        // (y que ya haya recorrido algo: un vaivén corto, como al saludar, va deprisa pero no llega a ser un golpe; si aún no,
+        // se mira en la imagen siguiente)
+        if (r0 && Math.hypot(h.rx - r0.rx, h.ry - r0.ry) / sw < (suave ? 0.2 : h.ry / sw < -0.4 ? 0.56 : 0.4)) continue;   // (con la mano a la altura de la cabeza, algo más: el golpe de aire va con todo el brazo; saludar, no)
       } else {
         // (o, aunque no se haya visto ir deprisa en ninguna imagen, porque la cámara va lenta o la mano salió movida: lo que
         // ha recorrido en el último medio segundo, hacia delante y a buen ritmo)
         let mej = 0;
         // (solo desde que acabó el golpe anterior de esta mano: si no, el mismo golpe volvería a contar al quedarse quieta)
         for (const r of h.rastro) { const dtr = t - r.t; if (dtr < 0.06 || dtr > 0.45 || r.t <= (h.acabo ?? -9) || r.t <= h.ult) continue; const D = Math.hypot(h.rx - r.rx, h.ry - r.ry) / sw; if (D > mej && D / dtr >= Math.max(1.8 * k0, this.tipico() * (suave ? 0.15 : 0.21), (suave ? 1.5 : 2.1) * trotaBrazo) && delante(h.rx - r.rx, h.ry - r.ry)) { mej = D; r0 = r; } }
-        dispara = !!r0 && mej >= (suave ? 0.38 : 0.6);
+        dispara = !!r0 && mej >= (suave ? 0.38 : 0.75);
       }
       if (!dispara) continue;
+      // (LO QUE VA HACIA ABAJO, 30 nov 2026: la cortada empieza arriba —la mano a la altura del hombro o más alta— y baja por
+      // delante del cuerpo, hacia el otro lado. Bajar el brazo después de armar acaba junto a la cadera, por fuera; y
+      // trotando, los brazos van arriba y abajo por debajo del hombro. Ninguna de las dos cosas es un golpe: antes salían
+      // cortadas que nadie había dado)
+      if (r0 && !suave) { const ddx = h.rx - r0.rx, ddy = h.ry - r0.ry, dd = Math.hypot(ddx, ddy) || 1;
+        if (ddy > 0.6 * dd) { const vy = Math.max(h.vy, 0.5), xw = h.rx / sw + (h.vx / vy) * Math.max(0, 0.9 - h.ry / sw);
+          if (r0.ry / sw > 0.15 || xw * lado > 0.42) continue; } }
       h.ult = t; this.ultGolpe = t; h.windMax = 0;
       // (con qué mano: la que golpea, por el lado de su hombro, no por dónde empezó el gesto. Antes, una derecha que
       // empezaba cruzada, al otro lado del cuerpo, contaba como de izquierda y tu pelotari movía la otra mano)
@@ -377,8 +399,8 @@ export class CamaraCuerpo {
       const bajaMano = Math.max(r0.ry, h.ry) / sw >= hipRel - 0.45;   // (la mano baja: a la altura de la cadera o más abajo)
       const alto = agachado || bajaMano ? 'Low' : up0 > 0.45 ? 'High' : 'Hit';
       const vIni = Math.hypot(h.rx - r0.rx, h.ry - r0.ry) / sw / Math.max(0.05, t - (r0.t ?? t));
-      const g = this.gesto = { k, t0: t, tIni: r0.t ?? t, n: 0, huecos: 0, r0: { rx: r0.rx, ry: r0.ry }, up0, hip: hipRel, derecha, dejada: agachado, enc: this.agachado, golpe: alto + (derecha ? '' : 'L'),
-        pico: Math.max(h.v, vIni), pk: h.rx, pkY: h.ry, fin: h.rx, camino: Math.hypot(h.rx - r0.rx, h.ry - r0.ry) / sw,
+      const g = this.gesto = { k, t0: t, tIni: r0.t ?? t, n: 0, huecos: 0, r0: { rx: r0.rx, ry: r0.ry }, up0, hip: hipRel, derecha, dejada: agachado, baja: bajaMano, enc: this.agachado, golpe: alto + (derecha ? '' : 'L'),
+        pico: Math.max(h.v, vIni), pk: h.rx, pkY: h.ry, pkSpan: Math.hypot(h.rx - r0.rx, h.ry - r0.ry) / sw, fin: h.rx, camino: Math.hypot(h.rx - r0.rx, h.ry - r0.ry) / sw,
         minRx: Math.min(r0.rx, h.rx), maxRx: Math.max(r0.rx, h.rx), minRy: Math.min(r0.ry, h.ry), maxRy: Math.max(r0.ry, h.ry), minCodo: h.codo ?? undefined, maxCodo: h.codo ?? undefined };
       this.picoPow = this.lee(g, sw).power; this.golpes++; this.flash = { k, t };
       // (al empezar, hacia dónde va: donde estará la mano en un momento, por cómo va; al acabar ya se sabe de verdad)
@@ -407,7 +429,7 @@ export class CamaraCuerpo {
   esDejada(G) {
     const typ = this.tipico();
     if (G.pico >= Math.max(5, typ * 0.85)) return false;
-    return G.dejada || G.enc > 0.4 || (G.camino < 0.9 && G.pico < Math.max(4.5, typ * 0.6));
+    return G.dejada || G.enc > 0.4 || (G.baja && G.camino < 0.9 && G.pico < Math.max(4.5, typ * 0.6));   // (lo corto y suave, solo con la mano baja: saludar, arriba, no es una dejada)
   }
   lee(G, sw, pred = null, peso = 1) {
     // (mientras dura el gesto, pred: dónde estará la mano en un momento, por cómo va; peso, cuánto se fía uno de eso: al
@@ -418,13 +440,16 @@ export class CamaraCuerpo {
     // hacia la derecha al final o acaba con la mano separada del cuerpo, al ancho. Con la izquierda, al revés: cruzada hacia
     // la derecha, al ancho; hacia su lado, a la pared, sin dos paredes
     const fin = (pred ? pred.rx : G.fin) / sw, sigue = fin - G.pk / sw;
+    // (la forma de la cortada, antes de la dirección: de arriba abajo, empezando a la altura del hombro o más arriba)
+    const chop0 = G.up0 > -0.15 && (maxRy - G.r0.ry) / sw >= 0.6 && (maxRy - G.r0.ry) / sw > (G.r0.ry - minRy) / sw + 0.25;
     let aimX;
     if (G.derecha) {
       const ex = Math.min(G.minRx / sw, fin), codo = G.minCodo != null ? G.minCodo / sw : 9;
       // (dos paredes: el brazo que acaba cruzado, con la mano más allá del hombro izquierdo al final o el codo pasado al otro
       // lado; o que llegó muy lejos, aunque luego vuelva. Antes bastaba con que la mano pasara por ahí, y un golpe que acababa
       // a la derecha salía a dos paredes: informe del 10 de noviembre, cruce -0,59, fin 0,19, codo 0,34)
-      const dos = (fin <= -0.45 && ex <= -0.5) || (codo <= -0.05 && fin <= -0.25) || ex <= -0.95;
+      // (la cortada cruzada lleva el codo por delante del cuerpo sin ser dos paredes: en ella, solo si cruza del todo)
+      const dos = chop0 ? (fin <= -0.6 && ex <= -0.65) || ex <= -0.95 : (fin <= -0.6 && ex <= -0.62) || (codo <= -0.05 && fin <= -0.3) || ex <= -0.95;   // (la mano que acaba a la altura del hombro izquierdo es a la pared; dos paredes, más allá)
       aimX = dos ? -1 : ex < -0.1 && sigue < 0.1 ? Math.max(-0.68, ex * 1.25) : clamp(Math.max(0, fin - 0.15) * 0.9 + Math.max(0, sigue) * 1.1, 0, 1);
     } else {
       const ex = Math.max(G.maxRx / sw, fin);
@@ -442,8 +467,10 @@ export class CamaraCuerpo {
     // la cortada, por la forma: el brazo que baja de arriba abajo (la mano baja claramente, más de lo que sube, empezando a
     // la altura del pecho o más arriba); o un golpe muchísimo más rápido de lo tuyo que no sube. Antes bastaba con ir algo
     // más deprisa que de costumbre, y golpe y cortada salían casi al azar
-    const dejada = this.esDejada(G), chop = G.up0 > -0.6 && bajaM >= 0.6 && bajaM > sube + 0.25;
-    const cortada = !dejada && seguro && (chop || (G.pico >= Math.max(9, typ * 1.8) && sube < 0.4));
+    // (por la forma, no por lo deprisa que va: antes un golpe fuerte, sin más, salía cortada, y casi todas las paredes y
+    // las dos paredes con brío se iban a la cortada; banco de pruebas del 30 nov 2026)
+    const dejada = this.esDejada(G), chop = chop0;
+    const cortada = !dejada && seguro && chop;
     const haciaArriba = seguro && G.up0 <= 0.45 && sube > 0.45 && arriba > 0.15;
     // (largo, solo el brazo que acaba hacia arriba: antes también un golpe algo más lento de lo tuyo, y salía sin querer)
     const largo = !dejada && !cortada && seguro && haciaArriba;
@@ -454,7 +481,7 @@ export class CamaraCuerpo {
     const tipo = req === 'dejada' ? (aimX < -0.6 ? 'dejadaTxoko' : aimX > 0.6 ? 'dejadaAncho' : 'dejada') : req === 'cortada' ? (aimX < -0.45 ? 'cortDos' : aimX < -0.3 ? 'cortPared' : aimX > 0.4 ? 'cortAncho' : 'cortada')
       : aimX <= -0.99 ? 'dosparedes' : largo ? 'largo' : aimX < -0.3 ? 'pared' : aimX > 0.4 ? 'ancho' : '';
     // (la fuerza, por lo deprisa que va; un largo es un golpe entero, aunque sea más lento: al menos media fuerza)
-    const power = largo ? Math.max(0.55, this.pot(G.pico, false)) : this.pot(G.pico, dejada);
+    const power = largo ? Math.max(0.55, this.pot(this.vel(G), false)) : this.pot(this.vel(G), dejada);
     return { aimX, aimY, req, power, tipo };
   }
   // el golpe, cerrado: lo que ha sido de verdad (y su nombre en la ventana, un momento)
@@ -464,7 +491,7 @@ export class CamaraCuerpo {
     // (cada golpe al informe de la partida, util/informe.js, con lo que se ha medido: para afinar con golpes de verdad)
     try { const f = (v) => (v == null ? '-' : Math.round(v * 100) / 100); window.__informeEvento?.(`cámara ${r.tipo || 'golpe'}${r.req ? '/' + r.req : ''} ${G.derecha ? 'dcha' : 'izq'} cruce ${f(Math.min(G.minRx, G.fin) / sw)} hasta ${f(G.maxRx / sw)} fin ${f(G.fin / sw)} codo ${f(G.minCodo != null ? G.minCodo / sw : null)} pico ${f(G.pico)} típico ${f(this.tipico())} recorrido ${f(G.camino)} sube ${f((G.r0.ry - G.minRy) / sw)} baja ${f((G.maxRy - G.r0.ry) / sw)} mano ${f(Math.max(G.r0.ry, G.pkY) / sw)} cadera ${f(G.hip)} encoge ${f(G.enc)} dura ${f(this.tPrev - G.tIni)} imágenes ${G.n} huecos ${G.huecos} hz ${f(this.hz)}`); } catch (e) { /* sin informe */ }
     // (las cortadas y los largos también cuentan: la mediana es tu golpe de siempre)
-    if (r.req !== 'dejada') { this.picos.push(G.pico); if (this.picos.length > 12) this.picos.shift(); }
+    if (r.req !== 'dejada') { this.picos.push(this.vel(G)); if (this.picos.length > 12) this.picos.shift(); }
     if (nm && this.cuenta?.() !== false) { this.di(nm); this.rotuloHasta = this.tPrev + 1.1; }   // (cuenta: si viene la pelota o sacas; match.js)
     try { this.onGolpeFin?.({ ...r, golpe: G.golpe }); } catch (e) { console.warn('golpe con la cámara', e); }
     (this.ultimos ||= []).push({ ...r, golpe: G.golpe }); if (this.ultimos.length > 12) this.ultimos.shift();

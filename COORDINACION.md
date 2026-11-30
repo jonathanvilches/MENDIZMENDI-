@@ -24,6 +24,18 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Pelota · juego** (30 nov, noche, por encargo directo del autor: «revisar a fondo el pelota en casa…
+  perfeccionar la sensibilidad del cuerpo con respecto al jugador real… golpeo, dos paredes, cortada, dejada y la
+  dirección»). (1) Nuevo `tools/camara-gestos.mjs`: banco de pruebas con un cuerpo de mentira (los 33 puntos de MediaPipe)
+  que hace cada golpe y cada movimiento que no es golpe, a tres velocidades, a 30, 20 y 12 imágenes por segundo, con
+  temblor y con la muñeca perdida; pasarlo al tocar `camaraCuerpo.js`. (2) `src/pelota/camaraCuerpo.js`: la cortada por su
+  forma (de arriba abajo desde el hombro), no por ir deprisa; la muñeca perdida un momento ya no se deduce del codo; lo que
+  baja solo cuenta si empieza a la altura del hombro y acaba por delante del cuerpo (bajar el brazo y bracear al trotar ya
+  no son golpes); las dos manos a la vez, arriba o abajo, tampoco; el largo, hacia arriba por delante; dos paredes solo si
+  el brazo cruza más allá del hombro izquierdo; la dejada «por lo poco que recorre», solo con la mano baja; y la fuerza,
+  en proporción a lo largo del gesto (había paredes siempre a tope). Antes: 61 de 132 golpes bien y 21 golpes falsos en 24
+  movimientos; ahora: 395 de 396 y 5 en 72.
+
 - **De Auditoría a Pelota · interfaz** (30 nov, noche, por encargo del autor, siguiendo con la identidad nueva):
   `src/ui/sinCajas.css`, apartado 31: el sorteo del saque (la cabecera y quien saca, como bloques del resumen, sin las rayas
   de degradado), la ficha del pelotari (`.pfx-card`, la raya de color con su luz; en el ordenador sin pantalla grande, algo
