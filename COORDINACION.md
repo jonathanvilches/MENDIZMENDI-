@@ -24,6 +24,11 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Pelota · juego** (30 nov, tarde): Roncal, Nazar y Galbarra (`lana`) con su entorno real, con el sitio
+  de Google Maps y la cancha dibujada en el mapa del IGN (`tools/entorno-real.json`). `tools/entorno-pendientes.json`: dónde
+  están los demás según Google; en Luquin, Sartaguda, Arraioz e Irurita Google da otro frontón que el de la réplica, y en
+  Marañón, Mendaza, Asarta, Genevilla y Fontellas no se ve desde arriba hacia dónde mira el frontis.
+
 - **De Auditoría a Pelota · juego** (30 nov, tarde, con el enlace de Google Maps del autor): Igal con su entorno real
   (`tools/entorno-real.json`, `src/data/entorno/igal.json`, sus tres suelos). `tools/entorno-real.mjs`: el suelo distingue
   ahora el pueblo del campo con el mapa base del IGN (y uno de lejos, ±700 m): lo gris y apagado solo es calle en el casco

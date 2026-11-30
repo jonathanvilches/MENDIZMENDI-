@@ -3,5 +3,8 @@
   "areso": {"E": 585312, "N": 4770333, "az": 62, "nota": "frontón de pared izquierda al sur de la plaza de hierba; frontis al oeste-suroeste y la pared izquierda al sur-sureste"},
   "leitza": {"E": 588395.5, "N": 4770120, "az": 270, "nota": "la plaza del Ayuntamiento (el del reloj): frontis al este y la pared izquierda del lado del Ayuntamiento, al norte"},
   "mirafuentes": {"E": 559252.5, "N": 4719054, "az": 270, "nota": "la cancha de hormigón al sur de la arboleda, junto a la carretera; frontis al este"},
-  "igal": {"E": 658139.0, "N": 4741858.0, "az": 264, "nota": "Frontón Público Municipal de Igal (el autor, su enlace de Google Maps: 42.81295, -1.06569): junto a la NA-2130, al norte de la carretera; frontis al este, pegado a la casa, y la pared izquierda al norte"}
+  "igal": {"E": 658139.0, "N": 4741858.0, "az": 264, "nota": "Frontón Público Municipal de Igal (el autor, su enlace de Google Maps: 42.81295, -1.06569): junto a la NA-2130, al norte de la carretera; frontis al este, pegado a la casa, y la pared izquierda al norte"},
+  "roncal": {"E": 667127.6, "N": 4741446.1, "az": 219, "nota": "Frontón de Roncal (Google Maps, 42.80709, -0.95620): junto al Esca, la cancha dibujada en el mapa del IGN; frontis al noreste y la pared izquierda del lado de la carretera, al noroeste"},
+  "nazar": {"E": 559072.1, "N": 4720643.5, "az": 217, "nota": "Frontón de Nazar (Google Maps, 42.63591, -2.27959): la cancha del mapa del IGN; frontis al noreste, como en su foto (el talud a la izquierda y las casas a la derecha)"},
+  "lana": {"E": 561463.1, "N": 4728831.8, "az": 147, "nota": "Frontón de Galbarra (Google Maps, 42.70943, -2.24932): junto a la NA-7292; frontis al noroeste y la pared izquierda del lado de las casas"}
 }
