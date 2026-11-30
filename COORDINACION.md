@@ -24,6 +24,14 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Pelota · juego y menús** (30 nov, noche; el autor, con sus capturas del panel de antes del partido y de la
+  ficha: «las cards o tarjetas de los pelotaris me encantan, pero el resto de diseños no me gustan»): el panel, con
+  `match.js` `cabPartido` y `courtDato` (el campeonato pequeño, la ronda grande y dos datos: los tantos, que se tocan para
+  cambiarlos, y el frontón) y sus estilos al final de `ui/sinCajas.css` (`.pv-*`); la ficha (`pelota/ficha.js`), con su
+  carta a la izquierda y, a la derecha, el arquetipo en grande, las etiquetas, los datos, los golpes preferidos y cómo
+  jugarle (`.pfx-carta`, `.pfx-info`); sin las barras de cualidades, que repetían las cifras de la carta. Y en
+  `camaraCuerpo.js`, el barrido se mide desde lo más lejos que estuvo la mano (`x0`).
+
 - **De Auditoría a Pelota · juego** (30 nov, noche; el autor, tras jugar a Pelota en casa: «va muy despacio… no coge
   ninguno de los movimientos del brazo… hay que hacerlo de otra manera»; y cómo quiere cada gesto): en `game.js`, con la
   cámara, el partido casi a su ritmo (`CAM_TEMPO` 0,92), tu pelotari a su carrera sin tener que trotar (`CAM_PASO` 1) y el

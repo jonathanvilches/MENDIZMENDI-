@@ -1053,3 +1053,53 @@ html:root body:not(#sc#sc) .ep2-ficha::before { content: '' !important; display:
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: pc-gira 3.4s linear infinite; }
 @media (prefers-reduced-motion: reduce) { html:root body:not(#sc#sc) .ep2-ficha::before { animation: none; } }
 @media (min-height: 600px) and (min-width: 1000px) { html:root:not(.tele) body:not(#sc#sc) .ep2-ficha { zoom: 1.22; } }
+
+/* EL PANEL DE ANTES DEL PARTIDO, REHECHO (30 nov 2026, noche; el autor, con su captura: «las cards o tarjetas de los
+   pelotaris me encantan, pero el resto de diseños no me gustan»; y «diferentes tamaños… y diferentes grosores para… una
+   mejor jerarquización»). Junto a las cartas: el campeonato en pequeño y la ronda en grande; dos datos con su rótulo
+   pequeño, la cifra grande y su detalle (los tantos y el frontón), entre dos rayas finas; los botones; y «Más opciones» y
+   «Partes del frontón» como enlaces discretos, en minúsculas. match.js, cabPartido y courtDato */
+html:root body:not(#sc#sc) .pel-card.pel-pres .pv-cab { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+html:root body:not(#sc#sc) .pel-card.pel-pres .pv-k { font: 700 12px/1.2 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #ff8ad8; }
+html:root body:not(#sc#sc) .pel-card.pel-pres .pv-cab h2 { margin: 0 !important; padding: 0 !important; font: 400 clamp(26px, calc(7.4vh / var(--z, 1)), 46px)/.95 var(--f-display, 'MZ Display'), sans-serif !important; text-transform: uppercase; text-wrap: balance; color: #fff; }
+html:root body:not(#sc#sc) .pel-card.pel-pres .pv-datos { display: grid; grid-template-columns: auto minmax(0, 1fr); border-top: 1px solid rgba(255, 255, 255, .14); }
+html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) > .pel-lado > .pv-datos + :is(.pel-row, .pel-court-what) { border-top: 1px solid rgba(255, 255, 255, .14); padding-top: var(--sp-g, 12px) !important; }
+html:root body:not(#sc#sc) .pel-card.pel-pres .pv-d { all: unset; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; padding: clamp(8px, calc(2.2vh / var(--z, 1)), 16px) clamp(14px, 2vw, 24px) clamp(8px, calc(2.2vh / var(--z, 1)), 16px) 0; cursor: pointer; }
+html:root body:not(#sc#sc) .pel-card.pel-pres .pv-d + .pv-d { padding-left: clamp(14px, 2vw, 24px); border-left: 1px solid rgba(255, 255, 255, .14); }
+html:root body:not(#sc#sc) .pel-card.pel-pres .pv-d:focus-visible { outline: 2px solid #5ad1ff; outline-offset: 2px; border-radius: 6px; }
+html:root body:not(#sc#sc) .pel-card.pel-pres .pv-d small { font: 700 11px/1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #a99bd6; }
+html:root body:not(#sc#sc) .pel-card.pel-pres .pv-d b { max-width: 100%; font: 400 clamp(22px, calc(6.2vh / var(--z, 1)), 36px)/1 var(--f-display, 'MZ Display'), sans-serif; text-transform: uppercase; color: #fff; overflow-wrap: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+html:root body:not(#sc#sc) .pel-card.pel-pres .pv-d em { font: 500 clamp(12px, calc(3vh / var(--z, 1)), 16px)/1.25 var(--f-body, 'MZ Texto'), sans-serif; font-style: normal; color: #cfc5ee; }
+html:root body:not(#sc#sc) .pel-card.pel-pres .pv-dur b { color: #5ad1ff; }
+html:root body:not(#sc#sc) .pel-card.pel-pres .pv-dur em::after { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 0 3px 7px; border-right: 2px solid #5ad1ff; border-bottom: 2px solid #5ad1ff; transform: rotate(45deg); }
+html:root body:not(#sc#sc) .pel-card.pel-pres .pel-court-what { margin: 0 !important; font: 400 clamp(12px, calc(2.9vh / var(--z, 1)), 15px)/1.4 var(--f-body, 'MZ Texto'), sans-serif !important; color: #cfc5ee; }
+html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) > .pel-lado > .pel-row { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
+html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) > .pel-lado > .pel-row .pel-go.alt { background: none !important; border: 1px solid rgba(255, 255, 255, .22) !important; box-shadow: none !important; font-weight: 700 !important; color: #e8e2f8 !important; }
+html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) .pel-mas { justify-content: space-between; }
+html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) .pel-mas .pel-more { flex: none !important; min-height: 44px !important; }
+html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) .pel-mas :is(.pel-more b, .pel-chip) { font: 600 clamp(13px, calc(3vh / var(--z, 1)), 16px)/1.2 var(--f-body, 'MZ Texto'), sans-serif !important; letter-spacing: 0 !important; text-transform: none !important; color: #cfc5ee !important; }
+html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) .pel-mas .pel-chip:hover, html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) .pel-mas .pel-more:hover b { color: #fff !important; }
+
+/* LA FICHA DEL PELOTARI, REHECHA (30 nov 2026, noche; el autor: «las cards… me encantan, pero el resto… no»). Su carta a la
+   izquierda, del alto que deja la pantalla (--fw, ficha.js); a la derecha, con jerarquía: el rótulo pequeño, el arquetipo en
+   grande, qué hace, las etiquetas, los datos (rótulo pequeño, cifra en letra de leer), y los golpes preferidos junto a
+   cómo jugarle. Sin desplazar en el móvil tumbado */
+html:root body:not(#sc#sc) .pfx .pfx-body { grid-template-columns: auto minmax(0, 1fr) !important; align-items: center; }
+html:root body:not(#sc#sc) .pfx .pfx-carta { display: grid; place-items: center; }
+html:root body:not(#sc#sc) .pfx .pfx-carta .gx-card { --w: var(--fw, 200px) !important; }
+html:root body:not(#sc#sc) .pfx .pfx-info { display: flex; flex-direction: column; gap: clamp(8px, 1.9vh, 16px); min-width: 0; }
+html:root body:not(#sc#sc) .pfx .pfx-k2 { font: 700 12px/1.2 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #ff8ad8; }
+html:root body:not(#sc#sc) .pfx .pfx-arqt { margin: -4px 0 0; font: 400 clamp(26px, 7.2vh, 44px)/.95 var(--f-display, 'MZ Display'), sans-serif; text-transform: uppercase; color: #fff; }
+html:root body:not(#sc#sc) .pfx .pfx-que { margin: 0; font: 500 clamp(13px, 3.3vh, 17px)/1.35 var(--f-body, 'MZ Texto'), sans-serif; color: #e6def7; text-wrap: pretty; }
+html:root body:not(#sc#sc) .pfx .pfx-arq { margin: 0; align-items: center; }
+html:root body:not(#sc#sc) .pfx .pfx-arq .pfx-k { display: inline; margin-left: 4px; padding: 0 !important; background: none !important; text-transform: none !important; letter-spacing: 0 !important; white-space: normal !important; font: 500 clamp(12px, 3vh, 15px)/1.3 var(--f-body, 'MZ Texto'), sans-serif; color: #a99bd6; }
+html:root body:not(#sc#sc) .pfx .pfx-data { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: clamp(8px, 1.8vh, 14px) 16px !important; padding-top: clamp(8px, 1.9vh, 16px) !important; }
+html:root body:not(#sc#sc) .pfx .pfx-data dt { font: 700 11px/1.2 var(--f-cond, 'MZ Cond'), sans-serif !important; letter-spacing: .14em !important; color: #a99bd6 !important; }
+html:root body:not(#sc#sc) .pfx .pfx-data dd { margin-top: 3px; font: 600 clamp(14px, 3.6vh, 19px)/1.15 var(--f-body, 'MZ Texto'), sans-serif !important; color: #fff; }
+html:root body:not(#sc#sc) .pfx .pfx-dos { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px clamp(16px, 2.4vw, 32px); padding-top: clamp(8px, 1.9vh, 16px); border-top: var(--raya, 1px solid rgba(255, 255, 255, .14)); }
+html:root body:not(#sc#sc) .pfx .pfx-dos h4 { margin: 0 0 6px !important; padding: 0 !important; border: 0 !important; font: 700 11px/1.2 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #a99bd6; }
+html:root body:not(#sc#sc) .pfx .pfx-shots li { font: 600 clamp(12px, 3vh, 15px)/1.4 var(--f-body, 'MZ Texto'), sans-serif; }
+html:root body:not(#sc#sc) .pfx .pfx-tip { font: 500 clamp(12px, 3.1vh, 16px)/1.35 var(--f-body, 'MZ Texto'), sans-serif; color: #e6def7; }
+html:root body:not(#sc#sc) .pfx .pfx-note { font: 400 11px/1.3 var(--f-body, 'MZ Texto'), sans-serif; color: #8f82b3; }
+@media (orientation: landscape) and (max-height: 500px) { html:root body:not(#sc#sc) .pfx .pfx-note { display: none; } }
+@media (max-width: 599px), (orientation: portrait) { html:root body:not(#sc#sc) .pfx .pfx-body { grid-template-columns: minmax(0, 1fr) !important; } html:root body:not(#sc#sc) .pfx .pfx-data { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } html:root body:not(#sc#sc) .pfx .pfx-dos { grid-template-columns: minmax(0, 1fr); } }

@@ -437,11 +437,11 @@ export class PelotaMatch {
     // una de pie; lo demás va en su columna, .pel-lado. El peloteo y los retos no tienen rival: la ventana de siempre)
     const duelo = g.reto ? '' : this.rivalHtml();
     const RT = this.retoTxt(), cab = g.reto ? `<h2>${RT.name[g.reto]}</h2><p class="pel-sub">${RT.como[g.reto]}</p><p class="pel-sub pel-metas"><b>${RT.metas}</b> ${this.retoMetas(g.reto)}</p>`
-      : duelo ? `<h2>${this.herrDe() !== 'mano' ? esc(HERRAMIENTAS[this.herrDe()][this.lang === 'eu' ? 'eu' : 'es']) : t.title}</h2><p class="pel-sub">${this.o.comp ? `${esc(this.o.comp)} · ` : ''}${g.mode === 'match' ? `<button class="pel-chip pel-durc" data-pel-durc aria-label="${esc(DU[0])}">${esc(t.to(g.target))} · ${esc(DU[1][duracionElegida()])}</button>` : esc(t.to(g.target))}</p>`
+      : duelo ? this.cabPartido(t, DU)
       : `<h2>${t.title}</h2><p class="pel-sub">${esc(this.label('you'))} vs ${esc(this.label('rival'))} · ${g.mode === 'rally' ? t.rally(g.target) : t.to(g.target)} <button class="pel-chip" data-pel-tour>${TT.btn}</button></p>`;
     const p = this.hud.panel(`${duelo ? `${duelo}<div class="pel-lado">` : ''}${cab}
       ${this.conCamara ? `<p class="pel-pairs">${esc(this.lang === 'eu' ? 'Egin trote tokian bertan zure pilotariak korri egin dezan: troterik gabe, oinez doa. Jarri zutik pantailatik bi bat metrora, kamerak gerritik gora eta besoak barruan ikusteko moduan; ikusten zaituenean, kameraren irudia kendu egiten da. Mugitu alboetara; pilota datorrenean, jo. Eskuinarekin eta oso ezkerrean amaituz, bi pareta; eskuinetik ezkerrera, paretara; eskuinera, zabalera. Ohi baino askoz azkarrago, cortada; motelago, luzea; eskua behean eta ibilbide laburrarekin, dejada.' : 'Trota en el sitio para que tu pelotari corra: sin trotar, va al paso. Ponte de pie a unos dos metros de la pantalla, que la cámara te vea de cintura para arriba y con los brazos dentro; en cuanto te vea, la imagen de la cámara se quita. Muévete a los lados; cuando venga la pelota, golpea. De derecha y acabando muy a la izquierda, dos paredes; de derecha a izquierda, a la pared; hacia la derecha, al ancho. Mucho más rápido que de normal, cortada; más lento, largo; con la mano baja y poco recorrido, dejada.')}</p>` : ''}
-      ${this.courtHtml()}
+      ${duelo ? '' : this.courtHtml()}
       ${this.court?.tipo === 'trinquete' && !g.reto && !this.o.fixedLevel ? `<small class="pel-lbl">${this.lang === 'eu' ? 'Modalitatea' : 'Modalidad'}</small><div class="pel-levels pel-herr" role="group" aria-label="${this.lang === 'eu' ? 'Modalitatea' : 'Modalidad'}">${HERR_ORDEN.map(k => `<button data-pel-herr="${k}" aria-pressed="${k === this.herrDe()}">${esc(HERRAMIENTAS[k][this.lang === 'eu' ? 'eu' : 'es'])}</button>`).join('')}</div>` : ''}
       <div class="pel-mas"><button class="pel-more" data-pel-more aria-expanded="false"><b>${t.moreTitle || TEXT.es.moreTitle}</b><span class="pel-sum">${esc(sum)}</span></button>${duelo ? `<button class="pel-chip" data-pel-tour>${TT.btn}</button>` : ''}</div>
       <section class="pel-opts"${this.moreOpen ? '' : ' hidden'}>
@@ -511,6 +511,29 @@ export class PelotaMatch {
       }
       if (b.hasAttribute('data-pel-x')) this.exit(true, true);   // («Ahora no», antes de empezar: un paso atrás)
     });
+  }
+  // LA CABECERA DEL PANEL DE ANTES DEL PARTIDO (30 nov 2026, noche; el autor, con su captura: «las cards o tarjetas de los
+  // pelotaris me encantan, pero el resto de diseños no me gustan»; y «diferentes tamaños… y diferentes grosores»). Antes:
+  // «PELOTA A MANO» en grande —lo que menos dice—, el campeonato y la ronda en una línea de mayúsculas con la píldora de
+  // los tantos detrás, y el frontón como texto suelto. Ahora, arriba, el campeonato en pequeño y la ronda en grande; debajo,
+  // dos datos con su rótulo pequeño, la cifra grande y su detalle: a cuántos tantos (al tocarlo, la duración siguiente) y el
+  // frontón (al tocarlo, qué se nota en él)
+  cabPartido(t, DU) {
+    const g = this.game, eu = this.lang === 'eu', herr = this.herrDe() !== 'mano' ? HERRAMIENTAS[this.herrDe()][eu ? 'eu' : 'es'] : '';
+    const partes = String(this.o.comp || '').split(/\s+·\s+/).filter(Boolean), ronda = partes.length > 1 ? partes[partes.length - 1] : '';
+    const kick = [...(ronda ? partes.slice(0, -1) : partes), herr && ronda ? herr : ''].filter(Boolean).join(' · ');
+    const titulo = ronda || herr || t.title;
+    const dur = g.mode === 'match' ? `<button class="pv-d pv-dur" data-pel-durc aria-label="${esc(DU[0])}"><small>${eu ? 'Tantoak' : 'Tantos'}</small><b>${g.target}</b><em>${esc(DU[1][duracionElegida()])}</em></button>`
+      : `<div class="pv-d"><small>${eu ? 'Tantoak' : 'Tantos'}</small><b>${g.target}</b></div>`;
+    return `<div class="pv-cab">${kick ? `<small class="pv-k">${esc(kick)}</small>` : ''}<h2>${esc(titulo)}</h2></div><div class="pv-datos">${dur}${this.courtDato()}</div>`;
+  }
+  // el frontón, como dato del panel: rótulo («Frontón», «Frontón cubierto»), el pueblo o su nombre en grande y lo que se nota
+  courtDato() {
+    const f = this.feel, name = this.o.venue || (this.o.town ? (this.txt.fronton || TEXT.es.fronton)(this.o.town) : ''); if (!name) return '';
+    const eu = this.lang === 'eu', m = !eu && name.match(/^Frontón (cubierto )?de (.+)$/i), r = m ? [] : name.split(/\s+·\s+/);
+    const lbl = m ? (m[1] ? 'Frontón cubierto' : 'Frontón') : eu ? 'Frontoia' : 'Frontón', val = m ? m[2] : r.length > 1 ? r[0].replace(/^Frontón\s+/i, '') : name;
+    const det = [...(r.length > 1 ? [r.slice(1).join(' · ')] : []), ...(f?.tags || []).map(x => x.name)];
+    return `<button class="pv-d pv-fr" data-pel-court aria-expanded="false"><small>${esc(lbl)}</small><b>${esc(val)}</b>${det.length ? `<em>${det.map(esc).join(' · ')}</em>` : ''}</button>${f?.tags?.length ? `<p class="pel-court-what" hidden>${f.tags.map(x => `<b>${esc(x.name)}.</b> ${esc(x.what)}`).join(' ')}</p>` : ''}`;
   }
   // el frontón donde se juega: su dibujo, su nombre y lo que se nota (al tocarlo, qué pasa con cada cosa)
   courtHtml() {

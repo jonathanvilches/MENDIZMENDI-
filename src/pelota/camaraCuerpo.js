@@ -399,7 +399,10 @@ export class CamaraCuerpo {
       const bajaMano = Math.max(r0.ry, h.ry) / sw >= hipRel - 0.45;   // (la mano baja: a la altura de la cadera o más abajo)
       const alto = agachado || bajaMano ? 'Low' : up0 > 0.45 ? 'High' : 'Hit';
       const vIni = Math.hypot(h.rx - r0.rx, h.ry - r0.ry) / sw / Math.max(0.05, t - (r0.t ?? t));
-      const g = this.gesto = { k, t0: t, tIni: r0.t ?? t, n: 0, huecos: 0, r0: { rx: r0.rx, ry: r0.ry }, up0, hip: hipRel, derecha, dejada: agachado, baja: bajaMano, enc: this.agachado, golpe: alto + (derecha ? '' : 'L'),
+      // (de dónde sale el barrido: lo más lejos que estuvo la mano hacia su lado en el último 0,7 s. El principio del gesto, r0,
+      // a veces ya es medio barrido —la mano no para al armar— y el barrido corto salía golpe a la pared y no cortada)
+      const xs = h.rastro.filter(q => t - q.t <= 0.7).map(q => q.rx), x0 = xs.length ? (derecha ? Math.max(r0.rx, ...xs) : Math.min(r0.rx, ...xs)) : r0.rx;
+      const g = this.gesto = { k, t0: t, tIni: r0.t ?? t, n: 0, huecos: 0, r0: { rx: r0.rx, ry: r0.ry }, x0, up0, hip: hipRel, derecha, dejada: agachado, baja: bajaMano, enc: this.agachado, golpe: alto + (derecha ? '' : 'L'),
         pico: Math.max(h.v, vIni), pk: h.rx, pkY: h.ry, pkSpan: Math.hypot(h.rx - r0.rx, h.ry - r0.ry) / sw, fin: h.rx, camino: Math.hypot(h.rx - r0.rx, h.ry - r0.ry) / sw,
         minRx: Math.min(r0.rx, h.rx), maxRx: Math.max(r0.rx, h.rx), minRy: Math.min(r0.ry, h.ry), maxRy: Math.max(r0.ry, h.ry), minCodo: h.codo ?? undefined, maxCodo: h.codo ?? undefined };
       this.picoPow = this.lee(g, sw).power; this.golpes++; this.flash = { k, t };
@@ -450,7 +453,7 @@ export class CamaraCuerpo {
     // de barrido hacia la derecha, eso es un gancho de izquierda». Barrer: la mano cruza por delante del cuerpo hacia el otro
     // lado, más de medio ancho de hombros. Con la derecha, si acaba más allá del brazo izquierdo (a la izquierda del hombro
     // izquierdo), dos paredes; si se queda antes, cortada. Lo demás, el golpe de siempre, más fuerte cuanto más deprisa
-    const ini = G.r0.rx / sw; let barre = null;
+    const ini = (G.x0 ?? G.r0.rx) / sw; let barre = null;
     if (G.derecha) { const ex = Math.min(G.minRx / sw, fin); if (ini - ex >= 0.55 && ex <= -0.08) barre = ex <= -0.6 ? 'dos' : 'cortada'; }
     else { const ex = Math.max(G.maxRx / sw, fin); if (ex - ini >= 0.55 && ex >= 0.08) barre = 'gancho'; }
     let aimX;

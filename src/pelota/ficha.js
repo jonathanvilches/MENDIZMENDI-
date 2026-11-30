@@ -5,8 +5,9 @@
 // Los pelotaris del juego son inventados: sus datos salen de su nombre y de su pueblo (siempre los mismos para el mismo
 // pelotari, como sus cualidades) y van con ellas: el que pega fuerte es más alto y pesa más; el rápido, más ligero.
 // La tuya no lleva datos inventados: tus cualidades, tu pueblo y lo que has ganado en el juego.
-import { SHOTS, TEXT, statsTips, pelotariRating, arqChips, esZurdo, ARQ_TXT } from './rules.js';
+import { SHOTS, TEXT, statsTips, arqChips, esZurdo } from './rules.js';
 import { esc } from '../util/html.js';
+import { pelotariCard, CARTA_ALTO } from '../ui/sportCard.js';
 
 const L = {
   es: { title: 'Ficha del pelotari', close: 'Cerrar', level: 'Nivel', aim: 'Precisión', you: 'Tú', yours: 'Tu ficha', town: 'Pueblo', role: 'Puesto', age: 'Edad', height: 'Altura', weight: 'Peso',
@@ -62,29 +63,31 @@ function card(p, lang) {
   } else {
     const B = pelotariBio(name, st, town, p.temporadas ?? null), m = (B.height / 100).toFixed(2).replace('.', lang === 'eu' ? ',' : ',');
     // (el puesto ya va en la cabecera; el debut, en su pueblo)
-    data = [[T.town, town || '—'], [T.age, T.years(B.age)], [T.height, `${m} m`], [T.weight, `${B.weight} kg`], [T.hand, B.left ? T.left : T.right],
+    // (la mano ya va en sus etiquetas: diestro o zurdo)
+    data = [[T.town, town || '—'], [T.age, T.years(B.age)], [T.height, `${m} m`], [T.weight, `${B.weight} kg`],
       [T.debut, String(B.debut)], [T.played, String(B.played)], [T.won, `${B.won} · ${Math.round(100 * B.won / B.played)} %`], [T.txapelas, String(B.txapelas)]];
   }
-  // (las tuyas van con decimales: las casillas llenas, la que estás llenando a medias y la cifra con una cifra decimal)
-  const bar = (k, v, q = '') => `<div class="pfx-bar"${q ? ` data-q="${q}"` : ''}><span>${k}</span><i aria-hidden="true">${[1, 2, 3, 4, 5].map(n => `<u class="${n <= v ? 'on' : ''}"${n > v && n - 1 < v ? ` style="--p:${Math.round((v - n + 1) * 100)}%"` : ''}></u>`).join('')}</i><b>${Number.isInteger(v) ? v : String(v.toFixed(1)).replace('.', ',')}</b></div>`;
   const shots = fav.length ? fav.map(k => `<li>${PT.names[k]}<i aria-label="${sty[k]}">${'★'.repeat(sty[k])}</i></li>`).join('') : `<li>${T.any}</li>`;
   // (un solo consejo: de qué tener cuidado o, si no hay, cómo ganarle)
   const warn = !p.you && top && sty[top] >= 3 ? PT.warn[top] : '', tip = warn ? '' : p.you ? T.yourTip : statsTips(st, lang)[0] || '';
-  // (la media, como en las cartas del torneo y de la colección: la misma cifra en todas partes)
-  const ovr = pelotariRating(st, `${name} ${town}`, p.you ? 2 + (p.record?.txapelas || 0) * 2 : 0).ovr, PT2 = TEXT[lang] || TEXT.es;
   // (su arquetipo, su mano y su golpe estrella, como en su carta y en la pantalla VS)
-  const AQ = arqChips(st, name, town, lang, !!p.you), AT = ARQ_TXT[lang] || ARQ_TXT.es;
-  return `<section class="pfx-id">
-      <div class="pfx-head"><span class="pfx-av ${rojoDe(p) ? 'red' : 'blue'}" aria-hidden="true"><b>${ovr}</b><small>${esc(PT2.ovr || 'Media')}</small></span>
-        <div><small>${esc(p.you ? T.yours : `${rojoDe(p) ? T.red : T.blue} · ${role}`)}</small><h3>${esc(name)}</h3>${kind ? `<span class="pfx-k">${esc(kind)}</span>` : ''}<div class="pfx-arq">${AQ.map(c => `<span class="${c.k}">${c.icon || ''}${esc(c.t)}</span>`).join('')}</div></div></div>
+  const AQ = arqChips(st, name, town, lang, !!p.you);
+  // LA FICHA, REHECHA (30 nov 2026, noche; el autor, con su captura: «las cards o tarjetas de los pelotaris me encantan, pero
+  // el resto de diseños no me gustan»; y la letra «con diferentes tamaños y grosores»). A la izquierda, su carta, la misma
+  // del torneo y del panel de antes del partido (la media, las seis cifras, la figura y el escudo); a la derecha, lo que la
+  // carta no dice: su arquetipo en grande y qué hace, sus etiquetas, sus datos, sus golpes preferidos y cómo jugarle. Las
+  // barras de cualidades se van: decían lo mismo que las cifras de la carta. Y cabe sin desplazar en el móvil tumbado
+  // (antes «Cómo jugar» se salía por abajo)
+  const carta = pelotariCard({ name, town, stats: st, side: rojoDe(p) ? 'rojo' : 'azul', role: p.role === 'delantero' ? 'Del' : p.role === 'zaguero' ? 'Zag' : 'Mano', w: 200, bonus: p.you ? 2 + (p.record?.txapelas || 0) * 2 : 0, lang, yo: !!p.you, pop: true });
+  return `<div class="pfx-carta">${carta}</div>
+    <section class="pfx-info">
+      <small class="pfx-k2">${esc(p.you ? T.yours : `${rojoDe(p) ? T.red : T.blue} · ${role}`)}</small>
+      <h3 class="pfx-arqt">${esc(AQ[0].t)}</h3><p class="pfx-que">${esc(AQ[0].what)}</p>
+      <div class="pfx-arq">${AQ.slice(1).map(c => `<span class="${c.k}">${c.icon || ''}${esc(c.t)}</span>`).join('')}${kind ? `<span class="pfx-k">${esc(kind)}</span>` : ''}</div>
       <dl class="pfx-data">${data.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+      <div class="pfx-dos"><div><h4>${T.shots}</h4><ul class="pfx-shots">${shots}</ul></div>
+        ${warn || tip ? `<div><h4>${p.you ? T.yourHow : T.how}</h4><p class="pfx-tip">${warn ? `<strong>${warn}</strong> ` : ''}${tip}</p></div>` : ''}</div>
       ${p.you ? '' : `<p class="pfx-note">${T.invented}</p>`}
-    </section>
-    <section class="pfx-sk">
-      <h4>${AT.arquetipo} · ${esc(AQ[0].t)}</h4><p class="pfx-tip">${esc(AQ[0].what)}</p>
-      <h4>${T.skills}</h4>${bar(PT.run, st.velocidad, 'velocidad')}${bar(PT.power, st.fuerza, 'fuerza')}${bar(PT.hands, st.agilidad, 'agilidad')}${st.precision != null ? bar(T.aim || 'Precisión', st.precision, 'precision') : ''}
-      <h4>${T.shots}</h4><ul class="pfx-shots">${shots}</ul>
-      ${warn || tip ? `<h4>${p.you ? T.yourHow : T.how}</h4><p class="pfx-tip">${warn ? `<strong>${warn}</strong> ` : ''}${tip}</p>` : ''}
     </section>`;
 }
 
@@ -154,6 +157,8 @@ export function openFicha(list, i = 0, lang = 'es', host = document.body) {
       o.innerHTML = `<div class="pfx-card"><div class="pfx-top">${list.length > 1 ? `<div class="pfx-tabs" role="tablist">${list.map((q, k) => `<button role="tab" aria-selected="${k === cur}" data-k="${k}"><i class="${rojoDe(q) ? 'red' : ''}"></i>${esc(q.you ? T.you : splitName(q.name).name)}</button>`).join('')}</div>` : `<small>${T.title}</small>`}
         <button class="pfx-x" aria-label="${T.close}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></button></div>
         <div class="pfx-body">${card(p, lang)}</div></div>`;
+      // (la carta, del alto que deja la pantalla tumbada; de pie o estrecha, encima y más pequeña)
+      const ancha = innerWidth > innerHeight && innerWidth >= 600; o.style.setProperty('--fw', `${Math.round(ancha ? Math.max(118, Math.min(250, (innerHeight - 120) / CARTA_ALTO)) : 150)}px`);
     };
     const close = () => { removeEventListener('keydown', onKey, true); o.remove(); res(); };
     const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); } else if (/^Arrow(Left|Right)$/.test(e.key) && list.length > 1) { e.stopPropagation(); cur = (cur + (e.key === 'ArrowRight' ? 1 : list.length - 1)) % list.length; draw(); } };
