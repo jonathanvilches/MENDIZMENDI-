@@ -627,6 +627,7 @@ Arena por dentro y la intro de dron.)
 
 ## Última publicación
 
+- 30 nov (17), la hizo la ventana de Auditoría: hasta `13414f7d`. El suelo de los frontones con entorno real, pintado como el resto del juego (sin la foto aérea), el monte de Areso detrás del pueblo y El Circuito con la composición nueva. Probado: los cuatro frontones desde el dron (ordenador y móvil), El Circuito en 1280×720 y 844×390; web sin errores.
 - 30 nov (16), la hizo la ventana de Auditoría: hasta `506ffdf3`. El rival resta los saques de cortada hacia la derecha (antes, ninguno). Probado: `tools/saques-resto.mjs` y un partido de verdad en Lumbier; web sin errores.
 - 30 nov (15), la hizo la ventana de Auditoría: hasta `2058331f`. La portada de Herri Pilota sin el brillo del título (dejaba un rectángulo blanco). Probado: la portada grabada en la app compilada.
 - 30 nov (14), la hizo la ventana de Auditoría: hasta `5761584e`. Pelota en casa: golpes, dirección, cortada, dejada y fuerza mucho más fieles (banco `tools/camara-gestos.mjs`: 395/396 golpes bien, 5 falsos en 72 movimientos). Probado: el banco y el humo de la web.
