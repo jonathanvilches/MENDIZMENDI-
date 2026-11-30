@@ -220,7 +220,72 @@ export const LUGAR = {
     vecina([-12, -9], [2, -9], { muro: ['piedra', 'dorada'], alto: 6.6, tejado: { color: '#8a7466', alto: 2.2 } }), vecina([13, 54], [-1, 54], { muro: '#eef0f2', marco: '#6a3a34', tejado: { color: '#8a7466', alto: 2.2 } }),
     lejos('#9aa8b0', 55),
   ],
+
+  // IZCO (Ibargoiti). Por detrás y por los lados, los muros de piedra dorada en escalones (court.js, adornos); pegada, la casa
+  // blanca de dos plantas con los marcos oscuros y su alero; al otro lado, la escalera, la casa de piedra con su farol y la
+  // casa baja de teja; y el suelo de hierba seca.
+  izco: [
+    { t: 'prado', color: '#a39a6a' },
+    { t: 'casa', a: [12.6, -4], b: [12.6, 11], fondo: 9, alto: 6.6, muro: '#eeece6', zocalo: [0.9, ['piedra', 'dorada']], marco: '#4a3a30', carp: '#3a2a22', rejas: true,
+      huecos: [[3, 3.7, 1.1, 1.3], [7.5, 3.7, 1.1, 1.3], [12, 3.7, 1.1, 1.3], [3, 1, 1.1, 1.3], [7.5, 0, 1.2, 2.2, 'p'], [12, 1, 1.1, 1.3]], huecosIzq: [[4.5, 3.7, 1.1, 1.3]], tejado: { color: VIEJA, alto: 2, vuelo: 1, canto: '#3a2a20' } },
+    { t: 'farola', tipo: 'clasica', x: 12.1, z: 2, y: 3.4, alto: 0.4 },
+    vecina([-21, 14], [-21, 1], { muro: ['piedra', 'dorada'], alto: 6.2 }), vecina([-20, -9], [-8, -9], { muro: ['piedra', 'dorada'], alto: 3.6, tejado: { color: VIEJA, alto: 1.6 } }),
+    { t: 'escalones', a: [-19, 22], b: [-13, 22], n: 5, huella: 0.4, contra: 0.18, muro: ['sillar', 'clara', 0.18], color: '#b0aa9c' },
+    vecina([13, 30], [13, 43], { muro: '#eeece6', marco: '#4a3a30' }), vecina([12, 52], [-2, 52], { muro: ['piedra', 'dorada'] }),
+    { t: 'monte', desde: -180, hasta: 180, dist: 400, alto: 80, fondo: 300, tipo: 'seco', color: '#a8a470', color2: '#8a8c5c' },
+  ],
+
+  // ARRAIOZ (Baztan), la plaza del laxoa. El prado grande; la fila de plátanos de sombra a un lado; al fondo, la iglesia de
+  // piedra con su torre; las casas baztanesas, blancas, con las esquinas y los marcos de piedra roja y el alero ancho; y el
+  // monte de bosque.
+  arraioz: [
+    { t: 'prado', color: '#5fa838' },
+    ...[3, 9, 15, 21, 27, 33, 39].map((z, i) => ({ t: 'arbol', x: -11 - (i % 2) * 0.5, z, alto: 7.5, copa: '#5a9a3a', ancho: 0.4 })),
+    { t: 'casa', a: [-9, -17], b: [9, -17], fondo: 13, alto: 11.5, muro: ['sillar', 'parda', 0.4], huecos: [[9, 6.5, 1.2, 2.6, 'a', { puerta: '#2a2e36' }], [3, 7, 0.9, 1.8, 'a', { puerta: '#2a2e36' }], [15, 7, 0.9, 1.8, 'a', { puerta: '#2a2e36' }]], tejado: { color: TEJA, alto: 3, vuelo: 0.6 } },
+    { t: 'casa', a: [9.2, -15], b: [14.2, -15], fondo: 5, alto: 20, muro: ['sillar', 'parda', 0.4], huecos: [[2.5, 16.4, 1.1, 2.2, 'a'], [2.5, 11, 0.5, 1, 'o']], huecosDer: [[2.5, 16.4, 1.1, 2.2, 'a']], huecosIzq: [[2.5, 16.4, 1.1, 2.2, 'a']], tejado: { tipo: 'pinon', color: TEJA, alto: 1.6, vuelo: 0.5 } },
+    { t: 'casa', a: [14.5, 2], b: [14.5, 16], fondo: 11, alto: 7.6, muro: '#f0eee8', zocalo: [0.8, ['sillar', 'roja', 0.3]], esquinas: '#9a5a4a', marco: ['sillar', '#9a5a4a'], carp: '#5a3a2a', contras: '#7a3a2e',
+      huecos: [[3, 4.4, 1, 1.4], [7, 4.2, 1.1, 2.1, 'b', { balcon: 4.6, macetas: true, hierro: '#5a3a2a' }], [11, 4.4, 1, 1.4], [3, 1.1, 1, 1.3], [7, 0, 1.6, 2.6, 'a', { puerta: '#5a3a2a', dovela: '#9a5a4a' }], [11, 1.1, 1, 1.3]], tejado: { tipo: 'pinon', color: TEJA, alto: 2.4, vuelo: 1.2, canto: '#4a3020', bajo: '#4a3020' } },
+    vecina([14.5, 19], [14.5, 33], { alto: 7.2, muro: '#f0eee8', zocalo: [0.8, ['sillar', 'roja', 0.3]], esquinas: '#9a5a4a', marco: ['sillar', '#9a5a4a'], contras: '#3f6a4a', tejado: { color: TEJA, alto: 2.2, vuelo: 1.1, canto: '#4a3020' } }),
+    vecina([-24, 8], [-24, -6], { alto: 7.2, muro: '#f0eee8', esquinas: '#9a5a4a', marco: ['sillar', '#9a5a4a'], contras: '#7a3a2e', tejado: { color: TEJA, alto: 2.2, vuelo: 1.1 } }),
+    { t: 'monte', desde: -170, hasta: 30, dist: 110, alto: 90, fondo: 240, tipo: 'bosque', color: '#3f6a34', color2: '#2f5630' }, { t: 'monte', desde: 30, hasta: 190, dist: 220, alto: 80, fondo: 260, tipo: 'prado', color: '#6f9a44', color2: '#4f7a3a' },
+  ],
+
+  // IRURITA (Baztan). El frontis de piedra oscura entre las casas baztanesas; los árboles que asoman por encima; el farol.
+  irurita: [
+    ...[[7.5, -5, 11, '#4f8a34'], [12, -8, 10, '#5a9a3a'], [-9, -6, 9, '#4f8a34']].map(([x, z, alto, copa]) => ({ t: 'arbol', x, z, alto, copa, ancho: 0.34 })),
+    { t: 'farola', tipo: 'clasica', x: -6.2, z: 1.5, alto: 4 },
+    { t: 'casa', a: [-21, -3], b: [-8.5, -3], fondo: 10, alto: 7.6, muro: '#f0eee8', zocalo: [0.8, ['sillar', 'roja', 0.3]], esquinas: '#9a5a4a', marco: ['sillar', '#9a5a4a'], carp: '#5a3a2a', contras: '#7a3a2e',
+      huecos: [[3, 4.4, 1, 1.4], [6.3, 4.2, 1.1, 2.1, 'b', { balcon: 4.4, macetas: true, hierro: '#5a3a2a' }], [9.6, 4.4, 1, 1.4], [3, 1.1, 1, 1.3], [6.3, 0, 1.6, 2.6, 'a', { puerta: '#5a3a2a', dovela: '#9a5a4a' }]], tejado: { tipo: 'pinon', color: TEJA, alto: 2.4, vuelo: 1.2, canto: '#4a3020', bajo: '#4a3020' } },
+    vecina([12.5, -2], [12.5, 12], { alto: 7.4, muro: '#f0eee8', zocalo: [0.8, ['sillar', 'roja', 0.3]], esquinas: '#9a5a4a', marco: ['sillar', '#9a5a4a'], contras: '#3f6a4a', tejado: { color: TEJA, alto: 2.2, vuelo: 1.1, canto: '#4a3020' } }),
+    vecina([12.5, 14], [12.5, 28], { alto: 7, muro: ['piedra', 'roja'], marco: ['sillar', '#9a5a4a'], tejado: { color: TEJA, alto: 2.2, vuelo: 1.1 } }),
+    vecina([-21, 26], [-21, 12], { alto: 7.2, muro: '#f0eee8', esquinas: '#9a5a4a', marco: ['sillar', '#9a5a4a'], contras: '#7a3a2e', tejado: { color: TEJA, alto: 2.2, vuelo: 1.1 } }),
+    vecina([13, 50], [-1, 50], { alto: 7.2, muro: '#f0eee8', esquinas: '#9a5a4a', marco: ['sillar', '#9a5a4a'], tejado: { color: TEJA, alto: 2.2, vuelo: 1.1 } }),
+    { t: 'monte', desde: -180, hasta: 180, dist: 200, alto: 85, fondo: 260, tipo: 'bosque', color: '#3f6a34', color2: '#2f5630' },
+  ],
+
+  // FONTELLAS (la Ribera). El frontis de ladrillo y piedra, con su remate en escalones (court.js, adornos); la casa rosada de
+  // tejado rojo, las casas bajas encaladas, los setos y la calle.
+  fontellas: [
+    { t: 'suelo', x0: 12, x1: 19.5, z0: -90, z1: 90, tipo: 'asfalto', color: '#6a6c70', rayas: [[3.75, 0, 3.75, 180, 0.12]] },
+    { t: 'casa', a: [20, -6], b: [20, 8], fondo: 10, alto: 7.6, muro: '#e2b49c', zocalo: [0.9, '#c9a08a'], carp: '#5a3a2a', huecos: [[3, 4.2, 1, 1.3], [7, 4.2, 1, 1.3], [11, 4.2, 1, 1.3], [3, 1.2, 1, 1.3], [7, 0, 1.2, 2.2, 'p'], [11, 1.2, 1, 1.3]], tejado: { color: '#a8503a', alto: 2 } },
+    vecina([20, 10], [20, 23], { alto: 4, muro: '#e8e2d4', tejado: { color: TEJA, alto: 1.4 } }), vecina([-22, 14], [-22, 0], { alto: 3.8, muro: '#e8e2d4', tejado: { color: TEJA, alto: 1.4 } }), vecina([-22, 30], [-22, 16], { alto: 6, muro: ['ladrillo', '#a8643c'], tejado: { color: TEJA, alto: 1.8 } }),
+    vecina([-14, -10], [0, -10], { alto: 4.2, muro: '#d8ccb8', tejado: { color: TEJA, alto: 1.5 } }), vecina([14, 50], [0, 50], { alto: 6.2, muro: '#e2b49c', tejado: { color: '#a8503a', alto: 1.8 } }),
+    ...[[-8.5, -3.5], [-11.5, -3], [8, -4]].map(([x, z]) => ({ t: 'arbol', x, z, alto: 2.6, copa: '#3f6a34', ancho: 0.62, tronco: '#4a3a2a' })),
+    lejos('#a8b4ba', 45),
+  ],
+
+  // LEITZA. Detrás, la casa consistorial: de sillería gris, con sus soportales, su balcón corrido y su tejado rojo; las casas
+  // de la plaza; y alrededor, los montes verdes de Leitzaldea.
+  leitza: [
+    { t: 'casa', a: [-24, -5], b: [-7, -5], fondo: 12, alto: 9.2, muro: ['sillar', 'gris', 0.4], esquinas: '#7e7a72', marco: '#8a867c', carp: '#5a3a2a',
+      huecos: [[2.6, 0, 1.8, 3, 'a'], [6.3, 0, 1.8, 3, 'a'], [10, 0, 1.8, 3, 'a'], [13.7, 0, 1.8, 3, 'a'], [5, 4.2, 1.1, 2.2, 'b', { balcon: 12, bu: 8.5 }], [8.5, 4.2, 1.1, 2.2, 'b', { balcon: false }], [12, 4.2, 1.1, 2.2, 'b', { balcon: false }], [5, 7.2, 1, 1.3], [8.5, 7.2, 1, 1.3], [12, 7.2, 1, 1.3]], tejado: { color: '#a8503a', alto: 2.4, vuelo: 1 } },
+    { t: 'casa', a: [-17, -9.5], b: [-14, -9.5], fondo: 3, alto: 13.4, muro: ['sillar', 'gris', 0.4], huecos: [[1.5, 11.6, 1.2, 1.2, 'c', { color: '#f0ece2' }]], tejado: { tipo: 'pinon', color: '#a8503a', alto: 1.2, vuelo: 0.4 } },
+    vecina([12.5, -4], [12.5, 10], { alto: 8.4, muro: '#f0eee8', esquinas: '#7e7a72', marco: '#8a867c', contras: '#7a3a2e', tejado: { color: '#a8503a', alto: 2.2, vuelo: 1 } }),
+    vecina([12.5, 12], [12.5, 26], { alto: 8, muro: '#e6dcc8', marco: '#8a867c', contras: '#3f6a4a', tejado: { color: '#a8503a', alto: 2.2, vuelo: 1 } }),
+    vecina([13, 52], [-1, 52], { alto: 8, muro: '#f0eee8', contras: '#7a3a2e', tejado: { color: '#a8503a', alto: 2.2, vuelo: 1 } }),
+    { t: 'monte', desde: -180, hasta: 180, dist: 180, alto: 100, fondo: 280, tipo: 'prado', color: '#6f9a44', color2: '#4f7a3a', bosque: '#3f6a34' },
+  ],
 };
 
 /** El color del terreno de alrededor, donde no es la plaza gris: el prado, los campos de cereal, el adoquín */
-export const CAMPO = { areso: '#84942e', lana: '#7a8050', nazar: '#6c7a3e', mendaza: '#b9b2a2', roncal: '#7a7440', sartaguda: '#a39a92', luquin: '#77747a', igal: '#9a958a' };
+export const CAMPO = { izco: '#a39a6a', arraioz: '#5fa838', fontellas: '#9a968e', areso: '#84942e', lana: '#7a8050', nazar: '#6c7a3e', mendaza: '#b9b2a2', roncal: '#7a7440', sartaguda: '#a39a92', luquin: '#77747a', igal: '#9a958a' };
