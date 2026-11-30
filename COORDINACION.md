@@ -24,6 +24,11 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Pelota · interfaz** (30 nov, noche, por encargo del autor, siguiendo con la identidad nueva):
+  `src/ui/sinCajas.css`, apartado 31: el sorteo del saque (la cabecera y quien saca, como bloques del resumen, sin las rayas
+  de degradado), la ficha del pelotari (`.pfx-card`, la raya de color con su luz; en el ordenador sin pantalla grande, algo
+  mayor) y el bloque de la ficha de «Elige tu pelotari» (`.ep2-ficha`, azul el tuyo, rosa los demás, dorado la estrella).
+
 - **De Auditoría a Pelota · interfaz y Pelota · juego** (30 nov, noche, por encargo directo del autor, con su captura de la
   elección de material: «este tipo de pantallas todavía conservan estilos que hay que adaptar a la nueva identidad visual,
   siempre aprovechando la pantalla de cada dispositivo… optimizado y responsive»). (1) `src/pelota/match.js`, `eleccion`:

@@ -1021,3 +1021,35 @@ html:root body:not(#sc#sc) .pel-card.pel-pres .pel-more { min-height: clamp(36px
 @media (min-width: 1000px) { html:root:not(.tele) body:not(#sc#sc) .pel-card.pel-pres:not(.mas) > .pel-lado { min-width: min(460px, 42%); } }
 /* (con la pantalla grande —util/tele.js amplía toda la interfaz desde 1440 × 810, y las ventanas un 20 % más—, los vh y vw
    de este apartado van divididos por --z, como pide tele.js, y no se amplía nada por tamaño: ya lo hace el zoom) */
+
+/* ---------- 31) LA IDENTIDAD DEL RESUMEN, EN EL SORTEO Y EN LA FICHA (30 nov 2026; el mismo encargo del apartado 30). El
+   sorteo del saque (pelota/match.js tossChapa) deja el titular entre dos rayas de degradado: su cabecera es un bloque como
+   los del resumen, el titular blanco y derecho y el porqué en un rótulo pequeño rosa; quien saca, igual, en el color de su
+   lado. La ficha del pelotari (pelota/ficha.js): el bloque con la raya fina de color y la luz que la recorre, sin la franja
+   de degradado de arriba ---------- */
+html:root body:not(#sc#sc) .pel-toss-top { --pc: #ff4fc8; position: relative; isolation: isolate; justify-self: center; align-self: start; gap: 6px !important; padding: clamp(8px, calc(1.8vh / var(--z, 1)), 14px) clamp(16px, calc(2vw / var(--z, 1)), 28px); border-radius: 12px;
+  background: linear-gradient(180deg, rgba(255, 79, 200, .16) 0%, transparent 70%), rgba(20, 9, 44, .92); box-shadow: 0 14px 34px rgba(0, 0, 0, .4); animation: rsm-baja .3s cubic-bezier(.2, 1, .3, 1) both; }
+html:root body:not(#sc#sc) :is(.pel-toss-top, .pel-toss-res:not(:empty), .pfx-card)::before { content: '' !important; display: block !important; position: absolute; inset: 0; left: 0 !important; right: 0 !important; top: 0 !important; height: auto !important; z-index: -1; border-radius: inherit; padding: 1px; pointer-events: none; box-shadow: none !important;
+  background: conic-gradient(from var(--pc-a), color-mix(in srgb, var(--pc) 45%, transparent) 0 62%, var(--pc) 72%, #fff 79%, color-mix(in srgb, var(--pc) 45%, transparent) 90%) !important;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: pc-gira 3.4s linear infinite; }
+html:root body:not(#sc#sc) .pel-toss-k { gap: 0 !important; font: 400 clamp(20px, calc(5vh / var(--z, 1)), 36px)/1 var(--f-display, 'MZ Display'), sans-serif !important; letter-spacing: .01em !important; color: #fff !important; text-shadow: none !important; }
+html:root body:not(#sc#sc) .pel-toss-k i { display: none !important; }
+html:root body:not(#sc#sc) .pel-toss-why { font: 700 clamp(11px, calc(1.75vh / var(--z, 1)), 14px)/1.2 var(--f-cond, 'MZ Cond'), sans-serif !important; letter-spacing: .16em !important; color: #ff9ad8 !important; text-shadow: none !important; }
+html:root body:not(#sc#sc) .pel-toss-res:not(:empty) { --pc: #b18cff; position: relative; isolation: isolate; padding: clamp(8px, calc(1.6vh / var(--z, 1)), 12px) clamp(16px, calc(2vw / var(--z, 1)), 26px); border-radius: 12px; background: rgba(20, 9, 44, .92); font-size: clamp(22px, calc(5.4vh / var(--z, 1)), 40px) !important; text-shadow: none !important; animation: rsm-entra .36s cubic-bezier(.2, 1.15, .3, 1) both; }
+html:root body:not(#sc#sc) .pel-toss-res.azul { --pc: #5c8dff; color: #fff; background: linear-gradient(180deg, rgba(92, 141, 255, .22), transparent 70%), rgba(20, 9, 44, .92); }
+html:root body:not(#sc#sc) .pel-toss-res.rojo { --pc: #ff5a6a; color: #fff; background: linear-gradient(180deg, rgba(255, 90, 106, .22), transparent 70%), rgba(20, 9, 44, .92); }
+html:root body:not(#sc#sc) .pel-toss-p > small { font: 700 clamp(11px, calc(1.75vh / var(--z, 1)), 14px)/1.2 var(--f-cond, 'MZ Cond'), sans-serif !important; letter-spacing: .16em !important; }
+html:root body:not(#sc#sc) .pfx-card { --pc: #ff4fc8; isolation: isolate; border: 0 !important; border-radius: 12px !important; background: linear-gradient(180deg, rgba(255, 79, 200, .13) 0%, transparent 40%), rgba(20, 9, 44, .97) !important; }
+@media (prefers-reduced-motion: reduce) { html:root body:not(#sc#sc) :is(.pel-toss-top, .pel-toss-res:not(:empty), .pfx-card)::before { animation: none; } }
+/* (la ficha, en el ordenador sin la pantalla grande: todo algo mayor y más ancha, para que quepa entera sin desplazar; salía en letra de 11 px dentro de una caja enorme) */
+@media (min-height: 600px) and (min-width: 1000px) { html:root:not(.tele) body:not(#sc#sc) .pfx-card { zoom: 1.18; width: min(900px, 82%) !important; max-width: none !important; } }
+/* («Elige tu pelotari», game/torneo.js: el bloque de la ficha con la raya de color y la luz que la recorre —azul el tuyo,
+   rosa los demás, dorada la estrella— y, en el ordenador sin la pantalla grande, a la medida de la carta grande) */
+html:root body:not(#sc#sc) .ep2-ficha { --pc: #ff4fc8; position: relative; isolation: isolate; border: 0 !important; background: linear-gradient(180deg, color-mix(in srgb, var(--pc) 13%, transparent) 0%, transparent 45%), rgba(20, 9, 44, .94) !important; }
+html:root body:not(#sc#sc) .ep2-pant:has(.ep2-mini.mia[aria-selected="true"]) .ep2-ficha { --pc: #5c8dff; }
+html:root body:not(#sc#sc) .ep2-pant:has(.ep2-mini.premium[aria-selected="true"]) .ep2-ficha { --pc: #ffc94d; }
+html:root body:not(#sc#sc) .ep2-ficha::before { content: '' !important; display: block !important; position: absolute; inset: 0; z-index: -1; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: conic-gradient(from var(--pc-a), color-mix(in srgb, var(--pc) 45%, transparent) 0 62%, var(--pc) 72%, #fff 79%, color-mix(in srgb, var(--pc) 45%, transparent) 90%) !important;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: pc-gira 3.4s linear infinite; }
+@media (prefers-reduced-motion: reduce) { html:root body:not(#sc#sc) .ep2-ficha::before { animation: none; } }
+@media (min-height: 600px) and (min-width: 1000px) { html:root:not(.tele) body:not(#sc#sc) .ep2-ficha { zoom: 1.22; } }
