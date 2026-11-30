@@ -202,6 +202,24 @@
   "funciones": 0
  },
  {
+  "fuente": "src/data/entorno/lana.json",
+  "json": "entorno/lana.json",
+  "kb": 12,
+  "exporta": [
+   "arboles",
+   "borde",
+   "casas",
+   "default",
+   "fuente",
+   "id",
+   "niveles",
+   "rumbo",
+   "suelo",
+   "utm"
+  ],
+  "funciones": 0
+ },
+ {
   "fuente": "src/data/entorno/leitza.json",
   "json": "entorno/leitza.json",
   "kb": 18,
@@ -223,6 +241,42 @@
   "fuente": "src/data/entorno/mirafuentes.json",
   "json": "entorno/mirafuentes.json",
   "kb": 13,
+  "exporta": [
+   "arboles",
+   "borde",
+   "casas",
+   "default",
+   "fuente",
+   "id",
+   "niveles",
+   "rumbo",
+   "suelo",
+   "utm"
+  ],
+  "funciones": 0
+ },
+ {
+  "fuente": "src/data/entorno/nazar.json",
+  "json": "entorno/nazar.json",
+  "kb": 10,
+  "exporta": [
+   "arboles",
+   "borde",
+   "casas",
+   "default",
+   "fuente",
+   "id",
+   "niveles",
+   "rumbo",
+   "suelo",
+   "utm"
+  ],
+  "funciones": 0
+ },
+ {
+  "fuente": "src/data/entorno/roncal.json",
+  "json": "entorno/roncal.json",
+  "kb": 15,
   "exporta": [
    "arboles",
    "borde",
@@ -596,7 +650,7 @@
  {
   "fuente": "src/data/frontonEntorno.js",
   "json": "frontonEntorno.json",
-  "kb": 31,
+  "kb": 50,
   "exporta": [
    "ENTORNO"
   ],
