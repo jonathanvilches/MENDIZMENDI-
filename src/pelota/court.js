@@ -746,7 +746,7 @@ ${th.rayaArriba === false ? '' : `
     // (y su lugar, pieza a pieza, como en su foto: las casas de al lado con su piedra y su teja, el monte, los árboles: lugar.js)
     // (la cubierta, si la tiene: lo que tapa, para que nada de alrededor se meta debajo ni la atraviese; obstaculos())
     this.techo = th.roof && !HALL && !opts.labrit ? { x0: -W / 2 - 1.2, x1: W / 2 + CONTRA + 3.9, z0: -1.5, z1: EXT + 1.1 } : null;
-    if (opts.lugar && !HALL && !TRQ) this.lugar = buildLugar(T, M, g, opts.lugar, opts.seed || 7, { obst: this.obstaculos() });
+    if (opts.lugar && !HALL && !TRQ) this.lugar = buildLugar(T, M, g, opts.lugar, opts.seed || 7, { obst: this.obstaculos(), campo: opts.campo || null });   // (campo: el de alrededor, en los frontones aparte: lugar.js)
     if (opts.casas && !opts.lugar && !HALL && !TRQ) buildEntorno('casas', { T, M, g, th, CONTRA, EXT, roofCol: opts.roofCol || '#a4553c', seed: opts.seed || 7 });
     if (opts.labrit) this.buildLabrit(T, M, th, W, CONTRA, EXT, L, opts);
     if (BJ) this.betiJai(T, M, th, { W, CONTRA, EXT });

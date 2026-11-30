@@ -48,3 +48,9 @@ recortadas se comparten con su misma licencia. No se usa la de Alsasua de Common
 | `ziordia.webp` | Ziordia - Frontón 01.jpg | Basotxerri | CC BY-SA 4.0 | [Ziordia - Frontón 01.jpg](https://commons.wikimedia.org/wiki/File:Ziordia_-_Front%C3%B3n_01.jpg) |
 
 Descargadas el 13 de noviembre de 2026.
+
+## Entorno real de los frontones (entorno/)
+
+Los suelos de `entorno/<frontón>-{0,1,2}.webp` y las plantas de las casas y el arbolado de `src/data/entorno/<frontón>.json`
+salen de la ortofoto PNOA (máxima actualidad) y del mapa IGN-Base del Instituto Geográfico Nacional de España
+(© Instituto Geográfico Nacional, CC BY 4.0, scne.es), con `tools/entorno-real.mjs`.

@@ -2,6 +2,7 @@
 // Aquí solo se adapta el motor al juego: dónde va el frontón, colisiones, personajes, cámara e interfaz.
 import { arqDe, ARQ_LOOK, MODELOS } from '../data/frontonArq.js';
 import { LUGAR, CAMPO } from '../data/frontonLugar.js';
+import { ENTORNO } from '../data/frontonEntorno.js';
 import * as THREE from 'three';
 import { armSwing, GlbRig, loadMeshy, hasMeshy, loadedMeshy, fullTexFor, avatarIsGirl, meshyBust } from '../actors/glbChar.js';
 import { sillasDe, MIRA_SENTADO, ASIENTO_Y, DESC, BOTILLEROS, botilleroDe } from '../pelota/botillero.js';
@@ -574,6 +575,9 @@ export function hallVenue(scene, out, def) {
 // como tantos de Tierra Estella y Baztan) sobre un prado que llega al horizonte. La arquitectura de los cubiertos, la de
 // su foto si es uno de los modelos (data/frontonArq.js) y, si no, la de su comarca
 let REAL = null;
+// (la tierra de cada comarca, para el campo de alrededor de los frontones aparte, pelota/lugar.js campo: prados en la
+// montaña, cultivos en lo demás)
+const FAMILIA_COMARCA = { bidasoa: 'atlantic', baztan: 'atlantic', 'larraun-leitzaldea': 'atlantic', sakana: 'atlantic', pirineo: 'pyrenean', ribera: 'ribera', 'ribera-alta': 'ribera' };
 const TRINQ_LOOK = { frontis: '#3f9655', wall: '#3f9655', cap: '#3f9655', stone: null, marco: '#e9c43b', floor: '#8c8e89', contra: '#9a9c97', line: '#ecc63c', mark: '#c8322c', chapa: '#b8342e', chapaMetal: false };
 // (y el moderno de la final del Torneo de Trinquete, como la foto azul que pasó el autor el 15 de noviembre de 2026: todo
 // azul, con las rayas blancas, el suelo gris oscuro y la chapa de abajo en un azul más hondo)
@@ -622,11 +626,11 @@ export function realVenue(scene, out, F) {
     const casasV = MX.entorno !== 'campo';
     // (y los míticos al aire libre, el Beti Jai: con sus colores y su grada, court.js betiJai; sin el nombre del pueblo)
     if (F.sala) REAL = new Fronton(scene, at, town, { ...W, wallName: null, shield: null, estilo: 'plaza', look: legible({ ...base, ...F.look, roof: null }), mitico: F.sala, tipo, noClear: true });
-    else REAL = new Fronton(scene, at, town, { ...W, ...paredDe(F), estilo: tipo === 'plaza' && MX.iglesia ? 'iglesia' : 'plaza', casas: casasV && !LUGAR[F.foto], lugar: LUGAR[F.foto], redPlaza: !!MX.red, adornos: MX.adornos, marcador: MX.marcador, marcadorTitulo: MX.marcador ? town.toUpperCase() : '', look: legible({ ...base, ...(M0 ? { stone: null, ...M0, ...(MX.aire || {}), cap: (MX.aire || M0).wall || (MX.aire || M0).frontis || base.cap } : {}), roof: null }), tipo, noClear: true });
+    else REAL = new Fronton(scene, at, town, { ...W, ...paredDe(F), estilo: tipo === 'plaza' && MX.iglesia ? 'iglesia' : 'plaza', casas: casasV && !LUGAR[F.foto], lugar: LUGAR[F.foto], campo: LUGAR[F.foto] ? { real: ENTORNO[F.foto] || null, color: ENTORNO[F.foto]?.suelo || CAMPO[F.foto] || null, familia: def.family === 'city' ? 'central' : def.family || FAMILIA_COMARCA[def.comarca || F.comarca] || 'central', bruma: CAMPO[F.foto] ? '#a9c7c9' : '#b7bfc4' } : null, redPlaza: !!MX.red, adornos: MX.adornos, marcador: MX.marcador, marcadorTitulo: MX.marcador ? town.toUpperCase() : '', look: legible({ ...base, ...(M0 ? { stone: null, ...M0, ...(MX.aire || {}), cap: (MX.aire || M0).wall || (MX.aire || M0).frontis || base.cap } : {}), roof: null }), tipo, noClear: true });
     // (el prado, hasta el horizonte: del verde del valle a la bruma azulada de lo lejos, debajo de la plaza; en el Beti Jai,
     // que está en medio de Madrid, el gris de las calles)
-    const R = 2600, geo = new THREE.CircleGeometry(R, 48, 0, Math.PI * 2), col = [], cA = new THREE.Color(CAMPO[F.foto] || (F.sala || casasV ? '#8f8b84' : '#6f9a4a')), cB = new THREE.Color(CAMPO[F.foto] ? '#a9c7c9' : F.sala || casasV ? '#b7bfc4' : '#a9c7c9'), c = new THREE.Color();
-    const pos = geo.attributes.position; for (let i = 0; i < pos.count; i++) { const r = Math.hypot(pos.getX(i), pos.getY(i)) / R; c.copy(cA).lerp(cB, Math.min(1, r * 1.6)); col.push(c.r, c.g, c.b); }
+    const R = 2600, geo = new THREE.CircleGeometry(R, 48, 0, Math.PI * 2), col = [], cA = new THREE.Color(ENTORNO[F.foto]?.borde || CAMPO[F.foto] || (F.sala || casasV ? '#8f8b84' : '#6f9a4a')), cB = new THREE.Color(CAMPO[F.foto] ? '#a9c7c9' : F.sala || casasV ? '#b7bfc4' : '#a9c7c9'), c = new THREE.Color();
+    const real = !!ENTORNO[F.foto], pos = geo.attributes.position; for (let i = 0; i < pos.count; i++) { const r = Math.hypot(pos.getX(i), pos.getY(i)) / R; c.copy(cA).lerp(cB, Math.min(1, real ? Math.max(0, r * R - 470) / (R * 0.55) : r * 1.6)); col.push(c.r, c.g, c.b); }   // (con el entorno de verdad, el llano empieza con el color del borde de su foto de lejos, que funde en él)
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     const prado = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })); prado.rotation.x = -Math.PI / 2; prado.position.set(0, -0.06, 10); prado.receiveShadow = true; prado.name = 'prado';
     REAL.court.group.add(prado);

@@ -15,6 +15,7 @@ import { TACTIL } from '../util/tactil.js';
 import { QUALITY } from '../util/quality.js';
 import { creaArbol, esqueleto, ESPECIES } from '../world/arbol.js';
 import { TEXA, cargaArboles } from '../world/texturasArboles.js';
+import { casaDe, TIERRA } from './lugarPueblo.js';
 // EL PESO (30 nov 2026; el autor, jugando en Marañón con el móvil: «se me ha bloqueado y me ha salido del juego», y después:
 // «Intenta que en móvil vaya perfectamente, pero en ordenador mantén la calidad absoluta máxima»). El lugar añadía a cada
 // frontón hasta 80 texturas y 220 piezas. Ahora, EN TODAS PARTES y sin que cambie lo que se ve: lo que es igual se pinta una
@@ -377,6 +378,9 @@ const CORTEZAS = { haya: ['haya', '#ffffff'], roble: ['roble', '#e2d6c6'], pino:
  *  cancha no se lleva la del pueblo); si aún no ha llegado, se pone al llegar */
 const texArbol = (t) => { const q = t.clone(); if (t.image) q.needsUpdate = true; else TEXA.listo?.then(() => { q.needsUpdate = true; }, () => {}); return q; };
 const hastaQueLleguen = (m) => { if (!TEXA.cargada) { m.visible = false; TEXA.listo?.then(() => { m.visible = true; }, () => {}); } return m; };
+/** Los dos materiales de un árbol del mundo: su corteza (ct, la textura; color, su tinte) y su hoja (la del atlas) */
+const matCorteza = (M, ct, color) => unico(`mc|${ct}|${color}`, () => hastaQueLleguen(M({ map: unico('tx|' + ct, () => texArbol(TEXA.corteza[ct])), color, vertexColors: true, roughness: 0.95 })));
+const matHoja = (T, M, tinte, flor) => unico(`mh|${tinte}|${flor}`, () => hastaQueLleguen(M({ map: unico('tx|hojas', () => texArbol(TEXA.hojas)), alphaTest: 0.5, side: T.DoubleSide, vertexColors: true, roughness: 0.82, color: tinte, ...(flor ? { emissive: flor, emissiveIntensity: 0.5 } : {}) })));
 /** Un árbol: 'frondoso' (haya, roble o castaño; especie lo fija: 'beech', 'oak', 'chestnut', 'poplar', 'fir', 'pine', 'olive'
  *  o 'apple'), 'chopo', 'abeto', 'pelado' (sin hoja) o 'platano' (sin hoja, podado y de corteza clara). alto, lo que mide;
  *  copa, el verde de su hoja; flor, si está en flor */
@@ -394,11 +398,11 @@ function arbol(T, M, g, p, seed) {
     if (h2 >= Math.max(3.6, alto * 0.6)) alto = h2;
     else { geoArbol('poplar', v, det); const hc = libre / k('poplar'); if (!sinHoja && hc >= 5) { esp = 'poplar'; geo = geoArbol(esp, v, det); alto = Math.min(alto * 1.25, hc); } else if (h2 >= 2.8) alto = h2; else return null; } }
   const E = ESPECIES[esp], [ct, cc] = CORTEZAS[E.corteza] || CORTEZAS.haya, tronco = sinHoja && p.tronco ? p.tronco : tipo === 'platano' ? '#cfc8b8' : cc;
-  const corteza = unico(`mc|${ct}|${tronco}`, () => hastaQueLleguen(M({ map: unico('tx|' + ct, () => texArbol(TEXA.corteza[ct])), color: tronco, vertexColors: true, roughness: 0.95 })));
+  const corteza = matCorteza(M, ct, tronco);
   // (la hoja: la del atlas, con un punto del verde de allí; en flor, aclarada hacia el color de su flor)
   const tinte = (() => { if (!p.copa) return '#ffffff'; const q = new T.Color(p.copa), mx = Math.max(q.r, q.g, q.b, 1e-3); return '#' + new T.Color(1, 1, 1).lerp(q.multiplyScalar(1 / mx), 0.4).getHexString(); })();
   const hoja = sinHoja ? unico('mh|nada', () => { const m = M({}); m.visible = false; return m; })
-    : unico(`mh|${tinte}|${p.flor || ''}`, () => hastaQueLleguen(M({ map: unico('tx|hojas', () => texArbol(TEXA.hojas)), alphaTest: 0.5, side: T.DoubleSide, vertexColors: true, roughness: 0.82, color: tinte, ...(p.flor ? { emissive: p.flor, emissiveIntensity: 0.5 } : {}) })));
+    : matHoja(T, M, tinte, p.flor || '');
   const m = new T.Mesh(geo, [corteza, hoja]), sc = alto / MEDIDA.get(esp + v).alto; m.scale.setScalar(sc); m.position.set(p.x, p.y || 0, p.z); m.rotation.y = p.giro ?? r() * 6.283; m.castShadow = true; m.name = 'arbol';
   m.userData.arbol = { especie: esp, alto: Math.round(alto * 10) / 10, copa: Math.round(alto * k(esp) * 10) / 10, pedia: p.alto || 7 }; g.add(m); return m;
 }
@@ -497,7 +501,8 @@ function porche(T, M, g, p, seed) {
  *  la contracancha y la grada) */
 function prado(T, M, g, p, seed) {
   const R = p.radio || 80, col = p.color || '#6f9a44', x0 = -5.9, x1 = p.derecha ?? 11.8, z0 = -1.0, z1 = p.fondo ?? 35.6, G = new T.Group(); G.name = 'prado-cerca'; g.add(G);
-  const zonas = [[-R, x0, -R, R + 30], [x1, R, -R, R + 30], [x0, x1, -R, z0], [x0, x1, z1, R + 30]], y = p.y ?? -0.02;
+  // (con el campo de alrededor, HOYO, el prado llega hasta donde acaba el sitio: de ahí hacia fuera, las parcelas)
+  const Hh = HOYO, zonas = Hh ? [[Hh.x0, x0, Hh.z0, Hh.z1], [x1, Hh.x1, Hh.z0, Hh.z1], [x0, x1, Hh.z0, z0], [x0, x1, z1, Hh.z1]] : [[-R, x0, -R, R + 30], [x1, R, -R, R + 30], [x0, x1, -R, z0], [x0, x1, z1, R + 30]], y = p.y ?? -0.02;
   if (!LIG) { zonas.forEach(([xa, xb, za, zb], i) => suelo(T, M, G, { x0: xa, x1: xb, z0: za, z1: zb, tipo: 'hierba', color: col, y }, seed + i)); return G; }
   // (en el móvil, una sola pieza: una loseta pequeña de hierba, que se repite cada 6,5 m y de cerca se ve más fina que el
   // paño entero, y las manchas grandes —lo más verde y lo más seco—, en el color de los vértices, que no pesa)
@@ -511,6 +516,176 @@ function prado(T, M, g, p, seed) {
   const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new T.Float32BufferAttribute(cl, 3)); geo.setIndex(idx); geo.computeVertexNormals();
   const m = new T.Mesh(geo, M({ map: tex, vertexColors: true, roughness: 0.96, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.receiveShadow = true; m.name = 'suelo-hierba'; G.add(m);
   return G;
+}
+
+// EL CAMPO DE ALREDEDOR (30 nov 2026; el autor, jugando en el móvil: «son polígonos sin texturas, sin nada… hay que darle
+// más realismo a los escenarios y a los frontones», y «utiliza los árboles que estamos utilizando para Herriz Herri»). Donde
+// acaba el sitio de la foto (las casas, la cancha: HOYO) el suelo era un llano de un solo color hasta los montes. Ahora, de
+// ahí hacia fuera, las parcelas: bloques de fincas cada uno con su orientación, cada finca con su cultivo (cereal, rastrojo,
+// alfalfa, labrado; prados de varios verdes en la montaña), sus surcos, sus lindes de seto y los caminos de tierra entre
+// bloques. Todo PINTADO en dos texturas (la de cerca, fina; la de lejos, basta), sin geometría: en el móvil, dos dibujos
+// más. Y en las lindes, árboles del mundo (world/arbol.js), todos fundidos en una pieza de dos materiales.
+let HOYO = null;
+const mezcla = (a, b, k) => { const A = rgb(a), B = rgb(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
+/** Hasta dónde llega el sitio: el rectángulo que abarca la cancha y todo lo que el lugar pone cerca, con su margen */
+function hoyoDe(lugar) {
+  let x0 = -9, x1 = 15, z0 = -7, z1 = 53; const mete = (x, z) => { if (Math.abs(x - 2) > 78 || Math.abs(z - 17) > 88) return; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); };
+  for (const p of lugar || []) {
+    if (p.t === 'casa' && p.a && p.b) { const dx = p.b[0] - p.a[0], dz = p.b[1] - p.a[1], L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, fo = p.fondo || 8; for (const [x, z] of [p.a, p.b, [p.a[0] + uz * fo, p.a[1] - ux * fo], [p.b[0] + uz * fo, p.b[1] - ux * fo]]) mete(x, z); }
+    else if ((p.t === 'muro' || p.t === 'verja' || p.t === 'escalones' || p.t === 'porche') && p.a && p.b) { mete(p.a[0], p.a[1]); mete(p.b[0], p.b[1]); }
+    else if ((p.t === 'farola' || p.t === 'banco' || p.t === 'arbol' || p.t === 'parque' || p.t === 'hiedra') && p.x != null) mete(p.x, p.z);
+    else if (p.t === 'suelo' && Math.max(Math.abs(p.x1 - p.x0), Math.abs(p.z1 - p.z0)) <= 70) { mete(p.x0, p.z0); mete(p.x1, p.z1); } }
+  const m = 7; return { x0: x0 - m, x1: x1 + m, z0: z0 - m, z1: z1 + m };
+}
+/** Las parcelas de un campo, en metros y siempre las mismas para una semilla: bloques (celdas de Voronoi) con su giro, y en
+ *  cada uno sus fincas en hileras. Devuelve cómo pintarlas en un lienzo (cualquier ventana del campo) y sus lindes */
+function parcelas(seed, verde, base, RM = 430) {
+  const r = azar(seed), cx = 2, cz = 17, N = 6, paso = 2 * RM / N, sem = [];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) sem.push([cx - RM + (i + 0.2 + r() * 0.6) * paso, cz - RM + (j + 0.2 + r() * 0.6) * paso]);
+  const corta = (poly, nx, nz, d) => { const out = []; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], da = nx * a[0] + nz * a[1] - d, db = nx * b[0] + nz * b[1] - d; if (da <= 0) out.push(a); if ((da < 0) !== (db < 0) && da !== db) { const t = da / (da - db); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } } return out; };
+  // (cultivo: color, peso y surcos (0 ninguno, 1 suaves, 2 de labrado); cada uno, tirando al color de la tierra del sitio)
+  const PAL = (verde ? [['#5f9a3c', 3, 0], ['#73a84a', 3, 0], ['#4f8a38', 2, 0], ['#9aa850', 1.4, 1], ['#86b052', 2, 0], ['#7a5e40', 0.5, 2]]
+    : [['#c9b46a', 3, 1], ['#b3a070', 2, 1], ['#7f9a48', 2.2, 1], ['#8e6e4c', 1.6, 2], ['#a79f72', 1.6, 0], ['#5f8a3c', 1, 0]]).map(([c, w, su]) => [mezcla(c, base, 0.22), w, su]);
+  const PESO = PAL.reduce((t, q) => t + q[1], 0), cultivo = (q) => { let t = q * PESO; for (const c of PAL) { if ((t -= c[1]) <= 0) return c; } return PAL[0]; };
+  const B = sem.map((s0, k) => { let poly = [[cx - RM, cz - RM], [cx + RM, cz - RM], [cx + RM, cz + RM], [cx - RM, cz + RM]];
+    for (let o = 0; o < sem.length && poly.length; o++) { if (o === k) continue; const nx = sem[o][0] - s0[0], nz = sem[o][1] - s0[1]; poly = corta(poly, nx, nz, nx * (s0[0] + sem[o][0]) / 2 + nz * (s0[1] + sem[o][1]) / 2); }
+    const E = poly.reduce((m, q) => Math.max(m, Math.hypot(q[0] - s0[0], q[1] - s0[1])), 0), an = r() * Math.PI, co = Math.cos(an), si = Math.sin(an), fincas = [], lindes = [];
+    for (let v = -E; v < E;) { const h = 24 + r() * 26; for (let u = -E - r() * 30; u < E;) { const w = 34 + r() * 46, cu = cultivo(r()), k2 = 0.9 + r() * 0.2, alo = r() < 0.5;
+        fincas.push({ u, v, w, h, col: tono(cu[0], k2), su: cu[2], alo });
+        // (lindes de seto: una de cada tres, por el lado de abajo o por el de la izquierda; en el mundo, de dónde a dónde)
+        const q = r(), W = (uu, vv) => [s0[0] + uu * co - vv * si, s0[1] + uu * si + vv * co]; if (q < 0.2) lindes.push([W(u, v), W(u + w, v)]); else if (q < 0.34) lindes.push([W(u, v), W(u, v + h)]);
+        u += w; } v += h; }
+    return { s: s0, poly, an, fincas, lindes }; }).filter(b => b.poly.length > 2);
+  const dentro = (b, x, z) => { for (let i = 0; i < b.poly.length; i++) { const a = b.poly[i], c = b.poly[(i + 1) % b.poly.length]; if ((c[0] - a[0]) * (z - a[1]) - (c[1] - a[1]) * (x - a[0]) < -0.01) return false; } return true; };
+  /** Pinta la ventana [x0, x1] × [z0, z1] del campo en un lienzo de w × h (z hacia arriba, como la textura) */
+  const pinta = (c, w, h, x0, x1, z0, z1) => { const kx = w / (x1 - x0), kz = h / (z1 - z0), mpp = 1 / kx, rr = azar(seed + 5);
+    c.fillStyle = base; c.fillRect(0, 0, w, h); c.save(); c.transform(kx, 0, 0, -kz, -x0 * kx, z1 * kz);
+    for (const b of B) { if (b.poly.every(q => q[0] < x0) || b.poly.every(q => q[0] > x1) || b.poly.every(q => q[1] < z0) || b.poly.every(q => q[1] > z1)) continue;
+      c.save(); c.beginPath(); b.poly.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.clip(); c.translate(b.s[0], b.s[1]); c.rotate(b.an);
+      for (const f of b.fincas) { c.fillStyle = f.col; c.fillRect(f.u, f.v, f.w + 0.4, f.h + 0.4);
+        if (f.su) { const paso2 = Math.max(f.su === 2 ? 1.5 : 2.2, mpp * 4.5); c.strokeStyle = f.su === 2 ? 'rgba(40,24,10,.3)' : 'rgba(60,50,20,.16)'; c.lineWidth = paso2 * 0.45; c.beginPath();
+          if (f.alo) for (let y = f.v + paso2 / 2; y < f.v + f.h; y += paso2) { c.moveTo(f.u, y); c.lineTo(f.u + f.w, y); } else for (let x = f.u + paso2 / 2; x < f.u + f.w; x += paso2) { c.moveTo(x, f.v); c.lineTo(x, f.v + f.h); }
+          c.stroke(); }
+        c.strokeStyle = 'rgba(40,40,20,.22)'; c.lineWidth = Math.max(0.5, mpp * 1.2); c.strokeRect(f.u, f.v, f.w, f.h); }
+      c.restore(); }
+    // (los caminos de tierra, por los bordes de los bloques, y los setos de las lindes)
+    c.lineJoin = 'round'; c.strokeStyle = mezcla('#bcae90', base, 0.25); c.lineWidth = 3.4;
+    for (const b of B) { c.beginPath(); b.poly.forEach((q, i) => { const o = b.poly[(i + 1) % b.poly.length], borde = (t) => Math.abs(Math.abs(t[0] - cx) - RM) < 1 || Math.abs(Math.abs(t[1] - cz) - RM) < 1; if (borde(q) && borde(o)) return; c.moveTo(q[0], q[1]); c.lineTo(o[0], o[1]); }); c.stroke(); }
+    for (const b of B) for (const [p0, p1] of b.lindes) { if (Math.max(p0[0], p1[0]) < x0 - 4 || Math.min(p0[0], p1[0]) > x1 + 4 || Math.max(p0[1], p1[1]) < z0 - 4 || Math.min(p0[1], p1[1]) > z1 + 4) continue;
+      const L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]); for (let t = 0; t < L; t += 2.3) { const x = p0[0] + (p1[0] - p0[0]) * t / L + (rr() - 0.5) * 1.2, z = p0[1] + (p1[1] - p0[1]) * t / L + (rr() - 0.5) * 1.2; if (!dentro(b, x, z)) { rr(); rr(); continue; }
+        c.fillStyle = rr() < 0.5 ? 'rgba(52,84,40,.9)' : 'rgba(66,100,46,.9)'; c.beginPath(); c.arc(x, z, 1.1 + rr() * 0.9, 0, 6.283); c.fill(); } }
+    c.restore();
+    // (manchas grandes, lo más seco y lo más fresco, que ninguna finca sea un color plano)
+    for (let i = 0, n = Math.round((x1 - x0) * (z1 - z0) / 900); i < n; i++) { const x = rr() * w, y = rr() * h, R2 = (8 + rr() * 22) * kx, gg = c.createRadialGradient(x, y, 0, x, y, R2); gg.addColorStop(0, rr() < 0.5 ? 'rgba(255,240,190,.09)' : 'rgba(20,40,10,.09)'); gg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gg; c.fillRect(x - R2, y - R2, 2 * R2, 2 * R2); }
+  };
+  return { pinta, bloques: B, dentro };
+}
+/** El campo de alrededor del sitio. color, el del suelo de la cancha hacia fuera (el del llano de siempre); familia, la
+ *  tierra ('atlantic' y 'pyrenean', prados; las demás, cultivos); bruma, el color del llano a lo lejos */
+function campo(T, M, g, p, seed) {
+  const H = HOYO; if (!H) return null;
+  if (p.real?.texturas?.[1]) return campoReal(T, M, g, p, seed);
+  const base = p.color || '#8f8b84', [cr, cg, cb] = rgb(base), verde = p.familia === 'atlantic' || p.familia === 'pyrenean' || (!p.familia && cg > cr * 1.08 && cg > cb * 1.15);
+  const tierra = p.color ? base : verde ? '#6c9440' : '#a39a6a', RM = 430, cx = 2, cz = 17, P = parcelas(seed, verde, tierra, RM), G = new T.Group(); G.name = 'campo'; g.add(G);
+  const lejos = mezcla(base, p.bruma || '#a9c7c9', Math.min(1, RM / 2600 * 1.6));
+  // (dos anillos: del sitio a los 130 m, fino; de ahí al final, basto. Cada uno, cuatro paños alrededor de su hueco)
+  const A = LIG ? 130 : 150, anillos = [[H, { x0: cx - A, x1: cx + A, z0: cz - A, z1: cz + A }, LIG ? 768 : 2048], [{ x0: cx - A, x1: cx + A, z0: cz - A, z1: cz + A }, { x0: cx - RM, x1: cx + RM, z0: cz - RM, z1: cz + RM }, LIG ? 512 : 1024]];
+  anillos.forEach(([h, e, px], ai) => { const W = e.x1 - e.x0, D = e.z1 - e.z0;
+    const tex = canvasTex(T, px, px, (c, w, hh) => { P.pinta(c, w, hh, e.x0, e.x1, e.z0, e.z1); const kx = w / W, kz = hh / D;
+      // (junto al sitio, el color de su suelo, que el paso no sea un corte; y al final del todo, el del llano de lejos)
+      if (!ai) for (let i = 0; i < 9; i++) { const m = 24 - i * 2.7; c.fillStyle = base; c.globalAlpha = 0.24; c.beginPath(); (c.roundRect ? c.roundRect((h.x0 - m - e.x0) * kx, (e.z1 - h.z1 - m) * kz, (h.x1 - h.x0 + 2 * m) * kx, (h.z1 - h.z0 + 2 * m) * kz, (m + 4) * kx) : c.rect((h.x0 - m - e.x0) * kx, (e.z1 - h.z1 - m) * kz, (h.x1 - h.x0 + 2 * m) * kx, (h.z1 - h.z0 + 2 * m) * kz)); c.fill(); }
+      else { c.globalAlpha = 1; const gg = c.createRadialGradient(w / 2, hh / 2, w * 0.36, w / 2, hh / 2, w * 0.5), [lr, lg, lb] = rgb(lejos); gg.addColorStop(0, `rgba(${lr},${lg},${lb},0)`); gg.addColorStop(1, `rgba(${lr},${lg},${lb},1)`); c.fillStyle = gg; c.fillRect(0, 0, w, hh); }
+      c.globalAlpha = 1; });
+    const pos = [], uv = [], idx = [];
+    for (const [xa, xb, za, zb] of [[e.x0, h.x0, e.z0, e.z1], [h.x1, e.x1, e.z0, e.z1], [h.x0, h.x1, e.z0, h.z0], [h.x0, h.x1, h.z1, e.z1]]) { if (xb - xa < 0.01 || zb - za < 0.01) continue; const b = pos.length / 3;
+      for (const [x, z] of [[xa, za], [xb, za], [xa, zb], [xb, zb]]) { pos.push(x, 0, z); uv.push((x - e.x0) / W, (z - e.z0) / D); } idx.push(b, b + 2, b + 1, b + 2, b + 3, b + 1); }
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+    const m = new T.Mesh(geo, M({ map: tex, roughness: 0.97, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -1.5 })); m.position.y = p.y ?? -0.035; m.receiveShadow = !ai; m.name = 'campo-' + (ai ? 'lejos' : 'cerca'); G.add(m); });
+  // LOS ÁRBOLES DE LAS LINDES: los del mundo, en su detalle de lejos, a más de tres metros del sitio y de cualquier obra,
+  // fuera de las carreteras y del pasillo de detrás de la cancha (por donde mira la cámara), y nunca dos a menos de 5 m
+  try { cargaArboles(QUALITY); } catch (e) { /* sin texturas: se verán al llegar */ }
+  const r = azar(seed + 11), ESP = { atlantic: ['beech', 'oak', 'chestnut'], pyrenean: ['beech', 'pine', 'fir'], ribera: ['poplar', 'oak', 'olive'], central: ['oak', 'chestnut', 'poplar'] }[p.familia] || (verde ? ['beech', 'oak', 'chestnut'] : ['oak', 'poplar', 'chestnut']);
+  const firmes = (p.firmes || []), cand = [], puestos = [], MAXA = LIG ? 30 : 70;
+  for (const b of P.bloques) for (const [p0, p1] of b.lindes) { const L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]); for (let t = 3 + r() * 6; t < L; t += 7 + r() * 9) { const x = p0[0] + (p1[0] - p0[0]) * t / L + (r() - 0.5) * 1.6, z = p0[1] + (p1[1] - p0[1]) * t / L + (r() - 0.5) * 1.6; if (P.dentro(b, x, z)) cand.push([x, z, r()]); } }
+  cand.sort((a, b) => (Math.hypot(a[0] - cx, a[1] - cz) + a[2] * 60) - (Math.hypot(b[0] - cx, b[1] - cz) + b[2] * 60));
+  const lista = [];
+  for (const [x, z] of cand) { if (lista.length >= MAXA) break; const d = Math.hypot(x - cx, z - cz); if (d > 165) continue;
+    if (x > H.x0 - 3 && x < H.x1 + 3 && z > H.z0 - 3 && z < H.z1 + 3) continue;
+    if (x > -10 && x < 16 && z > H.z1 - 1 && z < 100) continue;
+    if (firmes.some(f => x > f.x0 - 2 && x < f.x1 + 2 && z > f.z0 - 2 && z < f.z1 + 2)) continue;
+    if (puestos.some(q => Math.hypot(q[0] - x, q[1] - z) < 5) || holgura(x, z, 0) < 4) continue;
+    puestos.push([x, z]); const esp = ESP[Math.floor(r() * ESP.length) % ESP.length], v = Math.floor(r() * VARIANTES) % VARIANTES, geo = geoArbol(esp, v, LIG ? 0 : 1), alto = (esp === 'poplar' ? 9 : 6.2) + r() * 3.4;
+    lista.push({ geo, m: mat4(T, x, 0, z, 0, r() * 6.283, 0, alto / MEDIDA.get(esp + v).alto, alto / MEDIDA.get(esp + v).alto, alto / MEDIDA.get(esp + v).alto) }); }
+  if (lista.length) { const m = new T.Mesh(fundeArboles(T, lista), [matCorteza(M, 'roble', '#e2d6c6'), matHoja(T, M, '#ffffff', '')]); m.castShadow = !LIG; m.name = 'arboles-campo'; m.userData.arboles = lista.length; G.add(m); }
+  return G;
+}
+/** EL ENTORNO DE VERDAD (30 nov 2026; el autor: «ver en la vida real cómo están ubicados esos frontones… que las
+ *  ubicaciones tengan el entorno que tienen en la realidad»). p.real, lo de data/frontonEntorno.js: el suelo es la ortofoto
+ *  del sitio en tres anillos (cerca, medio y lejos), ya en los ejes de la cancha; las casas, cada una en su planta de
+ *  verdad —las de cerca, enteras; las demás, fundidas en una pieza—, y los árboles, donde la ortofoto tiene arbolado. */
+function campoReal(T, M, g, p, seed) {
+  const D = p.real, cx = 2, cz = 17, G = new T.Group(), r = azar(seed + 7); G.name = 'campo-real'; g.add(G);
+  // --- el suelo: tres anillos, cada uno con su foto; el primero deja libre la cancha
+  let hueco = { x0: -5.9, x1: 11.8, z0: -1.0, z1: 35.6 };
+  D.niveles.forEach((R, ai) => { const e = { x0: cx - R, x1: cx + R, z0: cz - R, z1: cz + R }, W = 2 * R, pos = [], uv = [], idx = [], h = hueco; hueco = e; if (!D.texturas[ai]) return;
+    for (const [xa, xb, za, zb] of [[e.x0, h.x0, e.z0, e.z1], [h.x1, e.x1, e.z0, e.z1], [h.x0, h.x1, e.z0, h.z0], [h.x0, h.x1, h.z1, e.z1]]) { const b = pos.length / 3;
+      for (const [x, z] of [[xa, za], [xb, za], [xa, zb], [xb, zb]]) { pos.push(x, 0, z); uv.push((x - e.x0) / W, (z - e.z0) / W); } idx.push(b, b + 2, b + 1, b + 2, b + 3, b + 1); }
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+    const mat = M({ roughness: 0.97, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -1.5 }), m = new T.Mesh(geo, mat); m.position.y = -0.03; m.receiveShadow = ai < 2; m.visible = false; m.name = 'suelo-real-' + ai; G.add(m);
+    new T.TextureLoader().load(D.texturas[ai], (t) => { t.colorSpace = T.SRGBColorSpace; t.anisotropy = Math.min(8, window.__renderer?.capabilities?.getMaxAnisotropy?.() || 4); mat.map = t; mat.needsUpdate = true; m.visible = true; PX += t.image.width * t.image.height; }, undefined, () => { m.visible = false; }); NT++; });
+  // --- las casas: las de más cerca, enteras y vestidas a la manera de su tierra; el resto del pueblo, en una pieza
+  const TI = TIERRA[p.familia] || TIERRA.central, CERCA = LIG ? 42 : 80, MAXC = LIG ? 7 : 18, lejos = []; let enteras = 0;
+  const rojizo = (hexc) => { const [a, b, c] = rgb(hexc); return a > b * 1.08 && a > c * 1.18; };
+  for (const [ax, az, bx, bz, fondo, area, teja] of D.casas) { const d = Math.hypot((ax + bx) / 2 - cx, (az + bz) / 2 - cz), L = Math.hypot(bx - ax, bz - az), caseta = area < 34 || fondo < 4.2 || L < 4.5;
+    if (d < CERCA && enteras < MAXC && !caseta) { enteras++; const c = casaDe(TI, r, [ax, az], [bx, bz], { fondo, tres: area > 150 && r() < 0.35 }); c.tejado = { ...c.tejado, color: rojizo(teja) ? mezcla(c.tejado.color, teja, 0.35) : c.tejado.color };
+      try { casa(T, M, G, c, seed + enteras * 13); } catch (e) { console.warn('[entorno] casa', e); } }
+    else lejos.push({ ax, az, bx, bz, fondo, alto: caseta ? 2.6 + r() * 0.8 : area > 380 ? 6 + r() : (r() < 0.3 ? 8.6 : 6.1) + r() * 0.6, teja, nave: area > 380, caseta }); }
+  if (lejos.length) G.add(caserio(T, M, lejos, TI, r));
+  // --- los árboles: los primeros, de cerca, uno a uno (con su holgura); los demás, fundidos en su detalle de lejos
+  try { cargaArboles(QUALITY); } catch (e) { /* se verán al llegar */ }
+  const ESP = { atlantic: ['beech', 'oak', 'chestnut'], pyrenean: ['beech', 'pine', 'fir'], ribera: ['poplar', 'oak', 'olive'], central: ['oak', 'chestnut', 'poplar'] }[p.familia] || ['oak', 'chestnut', 'beech'];
+  const MAXA = LIG ? 64 : 150, UNO = LIG ? 6 : 14, lista = []; let unos = 0;
+  D.arboles.slice(0, MAXA).forEach(([x, z, alto], i) => { const esp = ESP[Math.floor(r() * ESP.length) % ESP.length];
+    if (Math.hypot(x - cx, z - cz) < 48 && unos < UNO) { if (arbol(T, M, G, { x, z, alto, especie: esp }, seed + i * 7)) unos++; return; }
+    if (holgura(x, z, 0) < 2.2) return; const v = i % VARIANTES, geo = geoArbol(esp, v, LIG ? 0 : 1), k = alto / MEDIDA.get(esp + v).alto; lista.push({ geo, m: mat4(T, x, 0, z, 0, r() * 6.283, 0, k, k, k) }); });
+  if (lista.length) { const m = new T.Mesh(fundeArboles(T, lista), [matCorteza(M, 'roble', '#e2d6c6'), matHoja(T, M, '#ffffff', '')]); m.castShadow = !LIG; m.name = 'arboles-campo'; m.userData.arboles = lista.length; G.add(m); }
+  G.userData.real = { casas: D.casas.length, enteras, arboles: unos + lista.length };
+  return G;
+}
+/** El resto del pueblo en una pieza: cada casa, su caja con el tejado a dos aguas a lo largo, el muro de su tierra y sus
+ *  ventanas (una loseta pequeña que se repite: vano, hueco y carpintería), y el tejado del color del suyo de verdad */
+function caserio(T, M, casas, TI, r) {
+  const tex = unico('caserio', () => { const t = canvasTex(T, 128, 128, (c, w, h) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(0,0,0,.05)'; for (let i = 0; i < 260; i++) c.fillRect((i * 37) % w, (i * 71) % h, 2 + (i % 3), 1 + (i % 2));
+      c.fillStyle = '#e9e4d8'; c.fillRect(42, 30, 44, 60); c.fillStyle = '#3a2f2a'; c.fillRect(46, 34, 36, 52); c.fillStyle = '#5b6f80'; c.fillRect(49, 37, 14, 46); c.fillRect(65, 37, 14, 46); c.fillStyle = '#d8d2c4'; c.fillRect(40, 90, 48, 5); }); t.wrapS = t.wrapT = T.RepeatWrapping; return t; });
+  const pos = [], nor = [], uv = [], col = [], idx = [], muros = (TI.muros || ['#e8e2d4']).map(m => Array.isArray(m) ? ({ dorada: '#c9b48c', parda: '#a8977c', gris: '#a9a59c', clara: '#d2cbb9', roja: '#b58268', oscura: '#8e8676' }[m[1]] || '#b9ab90') : m);
+  const cara = (P4, n, c, u1, v1, liso) => { const b = pos.length / 3; P4.forEach((q, i) => { pos.push(q[0], q[1], q[2]); nor.push(n[0], n[1], n[2]); col.push(c[0], c[1], c[2]); uv.push(liso ? 0.06 : (i % 2 ? u1 : 0), liso ? 0.06 : (i < 2 ? 0 : v1)); }); idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); };
+  for (const h of casas) { const dx = h.bx - h.ax, dz = h.bz - h.az, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, Dx = uz, Dz = -ux, f = h.fondo, H = h.alto, cum = h.caseta ? 0.6 : h.nave ? 1.3 : 1.9 + r() * 0.5;
+    const K = new T.Color(h.nave ? '#c9c5ba' : muros[Math.floor(r() * muros.length)]), cm = [K.r, K.g, K.b], t0 = new T.Color(h.teja), tm = Math.max(t0.r, t0.g, t0.b), tj = h.nave || h.caseta ? t0 : new T.Color(TI.teja || '#a8674a').lerp(t0, 0.45), ct = [tj.r, tj.g, tj.b], sombra = [cm[0] * 0.86, cm[1] * 0.86, cm[2] * 0.86];
+    const A = [h.ax, h.az], B = [h.bx, h.bz], A2 = [h.ax + Dx * f, h.az + Dz * f], B2 = [h.bx + Dx * f, h.bz + Dz * f], nu = Math.max(1, Math.round(L / 3.4)), nf = Math.max(1, Math.round(f / 3.4)), nv = h.caseta ? 0.001 : Math.max(1, Math.round(H / 3));
+    // (fachada, trasera y los dos costados; las casetas y las naves, lisas)
+    const lisa = h.caseta || h.nave;
+    cara([[A[0], 0, A[1]], [B[0], 0, B[1]], [A[0], H, A[1]], [B[0], H, B[1]]], [-Dx, 0, -Dz], cm, nu, nv, lisa);
+    cara([[B2[0], 0, B2[1]], [A2[0], 0, A2[1]], [B2[0], H, B2[1]], [A2[0], H, A2[1]]], [Dx, 0, Dz], sombra, nu, nv, lisa);
+    cara([[A2[0], 0, A2[1]], [A[0], 0, A[1]], [A2[0], H, A2[1]], [A[0], H, A[1]]], [-ux, 0, -uz], sombra, nf, nv, lisa);
+    cara([[B[0], 0, B[1]], [B2[0], 0, B2[1]], [B[0], H, B[1]], [B2[0], H, B2[1]]], [ux, 0, uz], cm, nf, nv, lisa);
+    // (el tejado a dos aguas, con la cumbrera a lo largo, y sus dos piñones)
+    const v = 0.35, M1 = [(A[0] + A2[0]) / 2, (A[1] + A2[1]) / 2], M2 = [(B[0] + B2[0]) / 2, (B[1] + B2[1]) / 2], k = Math.hypot(f / 2, cum), ny = (f / 2) / k, nh = cum / k;
+    cara([[A[0] - Dx * v, H - 0.05, A[1] - Dz * v], [B[0] - Dx * v, H - 0.05, B[1] - Dz * v], [M1[0], H + cum, M1[1]], [M2[0], H + cum, M2[1]]], [-Dx * nh, ny, -Dz * nh], ct, 1, 1, true);
+    cara([[B2[0] + Dx * v, H - 0.05, B2[1] + Dz * v], [A2[0] + Dx * v, H - 0.05, A2[1] + Dz * v], [M2[0], H + cum, M2[1]], [M1[0], H + cum, M1[1]]], [Dx * nh, ny, Dz * nh], [ct[0] * 0.9, ct[1] * 0.9, ct[2] * 0.9], 1, 1, true);
+    for (const [P0, P1, PM, n] of [[A2, A, M1, [-ux, 0, -uz]], [B, B2, M2, [ux, 0, uz]]]) { const b = pos.length / 3; for (const q of [[P0[0], H, P0[1]], [P1[0], H, P1[1]], [PM[0], H + cum, PM[1]]]) { pos.push(q[0], q[1], q[2]); nor.push(n[0], n[1], n[2]); col.push(sombra[0], sombra[1], sombra[2]); uv.push(0.06, 0.06); } idx.push(b, b + 1, b + 2); } }
+  const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new T.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeBoundingSphere();
+  const m = new T.Mesh(geo, M({ map: tex, vertexColors: true, roughness: 0.92, side: T.DoubleSide })); m.castShadow = !LIG; m.receiveShadow = false; m.name = 'caserio'; m.userData.casas = casas.length; return m;
+}
+/** Funde unos cuantos árboles del mundo (su geometría de dos grupos: corteza y hoja), cada uno en su sitio, en una pieza de
+ *  dos materiales. Las geometrías, que son las compartidas, no se sueltan */
+function fundeArboles(T, lista) {
+  const pos = [], nor = [], uv = [], col = [], ix = [[], []], v = new T.Vector3(), n3 = new T.Matrix3(); let base = 0;
+  for (const q of lista) { const g = q.geo, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, K = g.attributes.color; n3.getNormalMatrix(q.m);
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(q.m); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(N, i).applyMatrix3(n3).normalize(); nor.push(v.x, v.y, v.z); uv.push(U.getX(i), U.getY(i)); if (K) col.push(K.getX(i), K.getY(i), K.getZ(i)); else col.push(1, 1, 1); }
+    const I = g.index; for (const gr of g.groups.length ? g.groups : [{ start: 0, count: I ? I.count : P.count, materialIndex: 0 }]) { const d = ix[gr.materialIndex ? 1 : 0]; for (let i = gr.start; i < gr.start + gr.count; i++) d.push((I ? I.getX(i) : i) + base); }
+    base += P.count; }
+  const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+  geo.setIndex([...ix[0], ...ix[1]]); geo.addGroup(0, ix[0].length, 0); geo.addGroup(ix[0].length, ix[1].length, 1); geo.computeBoundingSphere(); return geo;
 }
 
 /** La obra que no se puede atravesar, cada una un rectángulo con su giro y su altura: la de la cancha (obst: [{ x0, x1, z0, z1,
@@ -550,19 +725,27 @@ export function revisaLugar(lugar, obst = []) {
   return mal;
 }
 
-const PIEZA = { casa, muro, monte, arbol, suelo, farola, escalones, verja, parque, hiedra, banco, porche, prado };
+const PIEZA = { casa, muro, monte, arbol, suelo, farola, escalones, verja, parque, hiedra, banco, porche, prado, campo };
 /** Los pintores, para verlos sueltos al afinarlos (tools de pruebas) */
 export const PINTORES = { fachada, tejas, pintaMuro, ramaje };
 /** Monta el lugar en el grupo del frontón: cada pieza de la lista, con lo suyo */
-export function buildLugar(T, M, g, lugar, seed = 7, { obst = [] } = {}) {
+export function buildLugar(T, M, g, lugar, seed = 7, { obst = [], campo: cmp = null } = {}) {
   const G = new T.Group(), t0 = performance.now(); G.name = 'lugar'; g.add(G); PX = 0; NT = 0; CACHE = new Map();
   // (ligero: con el dedo o en calidad baja; window.__lugarLigero lo fuerza a un lado o al otro, para las pruebas)
   LIG = typeof window !== 'undefined' && window.__lugarLigero != null ? !!window.__lugarLigero : TACTIL || QUALITY === 'low';
   // (la obra que no se puede atravesar: la de la cancha, que la da court.js (obst: [{ x0, x1, z0, z1, alto }]), y la del
   // propio lugar: cada casa con su alero y cada muro. Cada una, un rectángulo con su giro y su altura)
   OBST = obraDe(lugar, obst);
+  // (el campo de alrededor, cmp: { color, familia, bruma }: solo en los frontones aparte, que están solos en su llano; en
+  // la plaza del pueblo de verdad no hace falta. Las carreteras del lugar, firmes, no se plantan)
+  // (con el entorno de verdad, cmp.real, del lugar hecho a mano solo quedan el monte de detrás y lo que no tiene sitio: las
+  // casas, los árboles, el prado y lo demás los pone la realidad)
+  if (cmp?.real?.texturas?.[1]) lugar = (lugar || []).filter(q => q.t === 'monte' || q.real);
+  OBST = obraDe([...(lugar || []), ...(cmp?.real?.casas || []).map(([ax, az, bx, bz, fondo]) => ({ t: 'casa', a: [ax, az], b: [bx, bz], fondo, alto: 6.5 }))], obst);
+  HOYO = cmp ? hoyoDe(lugar) : null;
+  if (cmp) lugar = [...(lugar || []), { t: 'campo', ...cmp, firmes: (lugar || []).filter(q => q.t === 'suelo' && q.tipo && q.tipo !== 'hierba').map(q => ({ x0: Math.min(q.x0, q.x1), x1: Math.max(q.x0, q.x1), z0: Math.min(q.z0, q.z1), z1: Math.max(q.z0, q.z1) })) }];
   (lugar || []).forEach((p, i) => { try { PIEZA[p.t]?.(T, M, G, p, seed * 31 + i * 17 + 5); } catch (e) { console.warn('[lugar]', p.t, e); } });
-  CACHE = new Map(); OBST = [];
+  CACHE = new Map(); OBST = []; HOYO = null;
   G.userData.px = PX; G.userData.nt = NT; G.userData.ligero = LIG; G.userData.ms = Math.round(performance.now() - t0);   // (lo que pesa y lo que ha tardado en montarse, para las pruebas)
   return G;
 }

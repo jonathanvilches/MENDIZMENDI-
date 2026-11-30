@@ -24,6 +24,18 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Auditoría a Principal y Pelota · juego** (30 nov, noche, por encargo directo del autor: «ver en la vida real cómo
+  están ubicados esos frontones… que las ubicaciones de los frontones tengan el entorno que tienen en la realidad»; «integrar
+  bien todo, que no sean piezas añadidas»). (1) Nuevo `tools/entorno-real.mjs` (+ `tools/entorno-real.json`, dónde está de
+  verdad cada frontis y hacia dónde va su cancha): del mapa IGN-Base y la ortofoto PNOA del IGN (CC BY 4.0) saca las casas
+  de alrededor en su planta real, el arbolado y el suelo real en tres anillos, ya en los ejes de la cancha
+  (`src/data/entorno/*.json`, `src/assets/frontones/entorno/*.webp`). Hechos: Izco, Areso, Leitza y Mirafuentes; los demás,
+  cuando se fije su frontis en la ortofoto. (2) Nuevo `src/data/frontonEntorno.js`. (3) `src/pelota/lugar.js`: `campo`
+  (parcelas pintadas y árboles de linde, para los que aún no tienen entorno real) y `campoReal` + `caserio` (las casas de
+  cerca, enteras y a la manera de su tierra con `casaDe` de `lugarPueblo.js`, que ahora se exporta con `TIERRA`; el resto
+  del pueblo, en una pieza). (4) `src/game/fronton.js` y `src/pelota/court.js`: le pasan `campo` al lugar; el llano de
+  lejos empieza con el color del borde de la foto.
+
 - **De Auditoría a Principal, Pelota · juego y Mundo** (30 nov, noche, por encargo directo del autor, jugando en Herri
   Pilota: «en Sangüesa los árboles traspasan las paredes… en la vida real serían imposibles, fantasmagóricas. Aplica lógicas
   reales al juego, arquitectónicamente hablando también»; «antes de un partido me ha salido una captura, un frame del

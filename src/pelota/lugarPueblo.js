@@ -15,7 +15,7 @@ import { COURT } from './rules.js';
 const azar = (seed) => { let s = (Math.abs(Math.round(seed)) * 7919 + 13) % 233280; return () => ((s = (s * 9301 + 49297) % 233280) / 233280); };
 // lo de cada tierra: los muros de sus casas (el revoco de un color o la piedra), su zócalo, sus esquinas y sus marcos, la
 // madera, las contraventanas, la teja y el alero, y los árboles
-const TIERRA = {
+export const TIERRA = {
   atlantic: { piedra: 'roja', muros: ['#f2efe8', '#ece7da', '#f4f2ec', '#e9e2d0', ['piedra', 'roja', 0.3]], zocalo: [0.8, ['sillar', 'roja', 0.3]], esquinas: '#9a5a4a', marco: ['sillar', '#9a5a4a'], carp: '#5a3a2a',
     contras: ['#7a3a2e', '#3f6a4a', '#2f4a66', '#7a3a2e'], teja: '#a25c44', tejado: 2.2, vuelo: 1.0, canto: '#4a3020', hierro: '#5a3a2a', copas: ['#4f8a34', '#3f7a34', '#5a9a3a'], arboles: ['beech', 'oak', 'chestnut'], tres: 0.45 },
   pyrenean: { piedra: 'gris', muros: [['piedra', 'gris', 0.3], '#eceae4', ['piedra', 'parda', 0.3], '#e4e0d6', ['piedra', 'gris', 0.34]], zocalo: null, esquinas: null, marco: ['sillar', '#8e8e88'], carp: '#4a3426',
@@ -29,7 +29,7 @@ TIERRA.city = TIERRA.central;
 
 /** Una casa de pueblo de L metros de fachada: dos o tres plantas, con su puerta, sus ventanas con reja abajo, sus balcones
  *  de hierro con macetas en la primera y sus contraventanas, de lo que se lleva en su tierra */
-function casaDe(T, r, a, b, o = {}) {
+export function casaDe(T, r, a, b, o = {}) {
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]), tres = o.tres ?? r() < T.tres, alto = (tres ? 8.9 : 6.2) + r() * 0.6, nc = Math.max(2, Math.round(L / 3.3)), puerta = Math.floor(r() * nc), hs = [];
   const muro = T.muros[Math.floor(r() * T.muros.length)], piedra = Array.isArray(muro), contras = T.contras[Math.floor(r() * T.contras.length)], bal = r() < 0.75 ? Math.floor(r() * nc) : -1, corrido = bal >= 0 && nc >= 3 && r() < 0.35;
   for (let i = 0; i < nc; i++) { const u = L * (i + 0.5) / nc;
