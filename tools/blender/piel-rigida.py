@@ -6,7 +6,7 @@
 # Parte de la piel de calor (tools/blender/piel-calor.py + huesos-extra.py + meshy-pesos.mjs), que dice bien qué carne
 # es de qué hueso, y la convierte en piezas rígidas:
 #   pelvis (Hips) · torso entero, del cinturón al cuello, con los hombros, las clavículas y el cuello (Spine2) ·
-#   cabeza y pelo (Head) · brazo (Arm) · antebrazo (ForeArm y su hueso de giro, con el reparto de siempre a lo largo del
+#   cabeza y pelo (Head) · brazo (Arm y su hueso de giro, ArmTwist, con su reparto) · antebrazo (ForeArm y su hueso de giro, con el reparto de siempre a lo largo del
 #   antebrazo) · mano (Hand) · muslo · pierna · pie · punta del pie.
 # Cada vértice queda entero en su pieza, salvo una franja estrecha en cada articulación donde pasa de una a la siguiente
 # (la del calor apretada K veces: K=3 deja un tercio de la franja de antes). Entre piezas que no se tocan (la mano y la
@@ -22,7 +22,7 @@ ENT, SAL = argv[0], argv[1]
 PIEZA = [  # (patrón del hueso sin «mixamorig:», pieza)
     (r'Hips', 'pelvis'), (r'Spine|Spine1|Spine2|LeftShoulder|RightShoulder|Neck', 'pecho'),
     (r'Head|HeadTop_End|headfront', 'cabeza'),
-    (r'(Left|Right)Arm', r'\1brazo'), (r'(Left|Right)ForeArm(Twist)?', r'\1antebrazo'), (r'(Left|Right)Hand.*', r'\1mano'),
+    (r'(Left|Right)Arm(Twist)?', r'\1brazo'), (r'(Left|Right)ForeArm(Twist)?', r'\1antebrazo'), (r'(Left|Right)Hand.*', r'\1mano'),
     (r'(Left|Right)UpLeg', r'\1muslo'), (r'(Left|Right)Leg', r'\1pierna'), (r'(Left|Right)Foot', r'\1pie'), (r'(Left|Right)ToeBase', r'\1punta'),
 ]
 def pieza(n):
@@ -224,12 +224,13 @@ for me in mallas:
     nuevo = []; cuenta = {'franja': 0, 'entero': 0, 'sin_art': 0}
     for v in me.data.vertices:
         w = [(nombres[g.group], g.weight) for g in v.groups if g.weight > 1e-5]
-        S = {}; ante = {}
+        S = {}; ante = {}; braz = {}
         for n, x in w:
             p = pieza(n)
             if p is None: continue
             S[p] = S.get(p, 0) + x
             if p.endswith('antebrazo'): ante[n] = ante.get(n, 0) + x
+            elif p.endswith('brazo'): braz[n] = braz.get(n, 0) + x
         if not S: nuevo.append(w); continue
         orden = sorted(S.items(), key=lambda e: -e[1])
         (pa, a) = orden[0]
@@ -350,6 +351,10 @@ for me in mallas:
             if p.endswith('antebrazo'):
                 st = sum(ante.values())
                 for n, y in ante.items(): out[n] = out.get(n, 0) + x * y / st
+            elif p.endswith('brazo') and len(braz) > 1:
+                # (el brazo, repartido entre su hueso y el de giro como venía: tools/blender/huesos-extra.py ArmTwist)
+                st = sum(braz.values())
+                for n, y in braz.items(): out[n] = out.get(n, 0) + x * y / st
             else: out[HUESO[p]] = out.get(HUESO[p], 0) + x
         out = sorted(out.items(), key=lambda e: -e[1])[:4]; s = sum(x for _, x in out)
         nuevo.append([(n, x / s) for n, x in out])

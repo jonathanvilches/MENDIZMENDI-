@@ -1,0 +1,169 @@
+# PRUEBA DEL HOMBRO (1 dic 2026; el autor: «tienes que tener muy en cuenta el movimiento del hombro, que es el más
+# complicado: cómo se estira la camiseta, la axila, el movimiento de la mano»). Mueve el brazo derecho por todo su recorrido
+# humano, como en los vídeos de anatomía que mandó el autor, y lo graba de cerca desde tres sitios (delante, detrás y por
+# debajo de la axila):
+#   1. abducción: del costado a arriba del todo (170°) por el lado;
+#   2. flexión: por delante hasta arriba (170°) y extensión hacia atrás (50°);
+#   3. con el brazo en cruz y el codo a 90°: rotación externa (90°, la mano arriba) e interna (70°, la mano abajo);
+#   4. el brazo cruzando por delante del pecho (aducción horizontal, el final de un golpe).
+# Más allá de 15° el omóplato acompaña (ritmo escapulohumeral: de cada 4° que se mueve el brazo, 1° es del
+# omóplato, aquí el hueso Shoulder) y el hueso de giro del brazo (ArmTwist) gira al revés la mitad de lo que rota el brazo
+# sobre su eje; el del antebrazo, la mitad de lo que gira la mano.
+# Uso: python tools/blender/hombro-prueba.py -- modelo.glb carpeta [ancho] [CAMS=a,b,c] [MUESTRAS=6] [PASO=1]
+import bpy, sys, os, math
+from mathutils import Vector, Quaternion, Matrix
+a = sys.argv[sys.argv.index('--') + 1:]
+ENT, OUT = a[0], a[1]; RW = int(a[2]) if len(a) > 2 else 480
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=ENT, merge_vertices=True)   # (los puntos repetidos en las costuras de la textura, unidos: si no, el alisado los abre)
+for o in list(bpy.data.objects):
+    if o.type in ('CAMERA', 'LIGHT') or (o.type == 'MESH' and o.name.lower().startswith(('icosphere', 'cube'))): bpy.data.objects.remove(o)
+arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
+for o in bpy.data.objects:
+    for m in getattr(o, 'modifiers', []):
+        if m.type == 'ARMATURE': m.use_deform_preserve_volume = os.environ.get('VOL', '1') == '1'
+pre = 'mixamorig:' if any(b.name.startswith('mixamorig:') for b in arm.pose.bones) else ''
+# (PESOS=1: la piel pintada por pesos del brazo derecho: rojo el brazo y su giro, verde la clavícula, azul el torso)
+if os.environ.get('MUSH'):
+    # (MUSH=fuerza,vueltas,radio: prueba del alisado que conserva el detalle —Corrective Smooth— aplicado en vivo alrededor de
+    # los dos hombros, para ver hasta dónde quita los pliegues antes de guardarlo como formas de corrección)
+    f_m, it_m, r_m = [float(x) for x in os.environ['MUSH'].split(',')]
+    arm_m = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
+    for o in bpy.data.objects:
+        if o.type != 'MESH' or not any(m.type == 'ARMATURE' for m in o.modifiers): continue
+        vg = o.vertex_groups.new(name='mush'); mw_m = o.matrix_world
+        Hs = [arm_m.matrix_world @ b.head_local for b in arm_m.data.bones if b.name.endswith(('LeftArm', 'RightArm'))]
+        for v in o.data.vertices:
+            d_ = min((mw_m @ v.co - h_).length for h_ in Hs); k_ = 1.0 if d_ < r_m * 0.65 else max(0.0, 1 - (d_ - r_m * 0.65) / (r_m * 0.35))
+            if k_ > 0: vg.add([v.index], k_, 'REPLACE')
+        cs = o.modifiers.new('mush', 'CORRECTIVE_SMOOTH'); cs.vertex_group = 'mush'; cs.factor = f_m; cs.iterations = int(it_m)
+        cs.smooth_type = 'LENGTH_WEIGHTED'; cs.rest_source = 'ORCO'; cs.use_only_smooth = False; cs.use_pin_boundary = False
+if os.environ.get('GRIS'):
+    # (GRIS=1: todo gris y con la luz calculada de la propia forma, sin las normales guardadas: para ver la malla de verdad)
+    g_ = bpy.data.materials.new('gris'); g_.use_nodes = True; g_.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.6, 0.6, 0.6, 1)
+    for o in bpy.data.objects:
+        if o.type != 'MESH': continue
+        for k in range(len(o.data.materials)): o.data.materials[k] = g_
+        bpy.context.view_layer.objects.active = o
+        try: bpy.ops.mesh.customdata_custom_splitnormals_clear()
+        except Exception: pass
+if os.environ.get('PESOS'):
+    for o in bpy.data.objects:
+        if o.type != 'MESH' or not o.vertex_groups: continue
+        nom = {g.index: g.name.split(':')[-1] for g in o.vertex_groups}
+        ca = o.data.color_attributes.new('peso', 'FLOAT_COLOR', 'POINT')
+        for v in o.data.vertices:
+            w = {nom[g.group]: g.weight for g in v.groups}
+            ca.data[v.index].color = (w.get('RightArm', 0) + w.get('RightArmTwist', 0), w.get('RightShoulder', 0), w.get('Spine2', 0) + w.get('Spine1', 0) + w.get('Spine', 0), 1)
+        m = bpy.data.materials.new('peso'); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
+        at = nt.nodes.new('ShaderNodeAttribute'); at.attribute_name = 'peso'; nt.links.new(at.outputs['Color'], bs.inputs['Base Color'])
+        o.data.materials.clear(); o.data.materials.append(m)
+P = arm.pose.bones
+for pb in P: pb.rotation_mode = 'QUATERNION'
+Mw = arm.matrix_world
+lado = 'Right'
+ARM, FORE, SHO, HAND = P[pre + lado + 'Arm'], P[pre + lado + 'ForeArm'], P[pre + lado + 'Shoulder'], P[pre + lado + 'Hand']
+ATW, FTW = P.get(pre + lado + 'ArmTwist'), P.get(pre + lado + 'ForeArmTwist')
+upd = lambda: bpy.context.view_layer.update()
+# los ejes del cuerpo (en el espacio del esqueleto): delante, arriba y hacia el lado del brazo
+hips = P[pre + 'Hips']; A0 = ARM.bone.head_local; E0 = FORE.bone.head_local; W0 = HAND.bone.head_local
+arriba = Vector((0, 0, 1)); delante = Vector((0, -1, 0))
+if (Mw.to_3x3() @ delante).y > 0: delante = -delante
+fuera = Vector((A0.x, 0, 0)).normalized()
+print('brazo', lado, 'hombro en', tuple(round(x, 3) for x in A0), 'fuera', tuple(fuera))
+def reposo():
+    for pb in P: pb.rotation_quaternion = Quaternion(); pb.location = Vector()
+    upd()
+def girar_mundo(pb, q):
+    # (gira el hueso q en el espacio del esqueleto, sobre su cabeza, conservando lo demás)
+    M = pb.matrix.copy(); h = M.to_translation()
+    pb.matrix = Matrix.Translation(h) @ q.to_matrix().to_4x4() @ Matrix.Translation(-h) @ M; upd()
+def dir_hueso(pb): return (pb.tail - pb.head).normalized()
+def pose(elev_dir, giro=0.0, codo=0.0):
+    # elev_dir: hacia dónde apunta el brazo (vector en el cuerpo); giro: rotación del húmero sobre su eje (+ externa);
+    # codo: flexión del codo (grados)
+    reposo()
+    d0 = (E0 - A0).normalized(); d1 = elev_dir.normalized()
+    ang = math.degrees(d0.angle(Vector((0, 0, -1))))
+    elev = math.degrees(Vector((0, 0, -1)).angle(d1))
+    # el omóplato y la clavícula acompañan al brazo hacia donde vaya —arriba, por delante cruzando el pecho o hacia atrás—:
+    # un cuarto del giro que pasa de 15°, sobre el mismo eje que lleva el brazo de su postura de reposo a la pedida. (Antes
+    # solo al subirlo, y un tercio: el hueso Shoulder sube todo el hombro y con un tercio, a 170°, lo subía 12 cm; y con el
+    # brazo cruzado por delante el hombro se hinchaba como un globo, porque el omóplato no se adelantaba)
+    esc = max(0.0, math.degrees(d0.angle(d1)) - 15.0) / 4.0 * float(os.environ.get("ESC", "1"))   # (ESC=0: la clavícula quieta)
+    eje = d0.cross(d1)
+    if eje.length > 1e-6 and esc > 0: girar_mundo(SHO, Quaternion(eje.normalized(), math.radians(esc)))
+    # el brazo: de su dirección actual a la pedida
+    dA = dir_hueso(ARM); q = dA.rotation_difference(d1); girar_mundo(ARM, q)
+    # el codo, doblado hacia delante del brazo (en cruz: la mano hacia delante)
+    if codo:
+        dA = dir_hueso(ARM); ref = delante if abs(dA.dot(delante)) < 0.9 else arriba
+        n = dA.cross(ref).normalized()
+        for sg in (1, -1):
+            M0 = FORE.matrix.copy(); girar_mundo(FORE, Quaternion(n * sg, math.radians(codo)))
+            if dir_hueso(FORE).dot(ref) > 0.3 or codo < 20: break
+            FORE.matrix = M0; upd()
+    correcciones()
+    # la rotación del húmero sobre su eje, y el hueso de giro del brazo la mitad al revés
+    if giro:
+        dA = dir_hueso(ARM); girar_mundo(ARM, Quaternion(dA, math.radians(-giro if lado == 'Right' else giro)))
+        if ATW: girar_mundo(ATW, Quaternion(dir_hueso(ARM), math.radians((giro if lado == 'Right' else -giro) * 0.5)))
+    correcciones()
+# (las formas de corrección del hombro, si el modelo las trae: cada una pesa según lo cerca que esté el brazo de su postura
+# —el coseno entre la dirección del brazo y la de la postura, de 40° a 0°—; así las mezcla también el juego)
+MALLAS = [o for o in bpy.data.objects if o.type == 'MESH' and o.data.shape_keys]
+def correcciones():
+    if not MALLAS or os.environ.get('SIN_CORR'): return
+    d = dir_hueso(ARM); c0 = math.cos(math.radians(40))
+    claves = {'ab90': ab(90), 'ab150': ab(150), 'fl90': fl(90), 'fl160': fl(160), 'ext45': fl(-45), 'cruz': hz(100)}
+    ws = {k: max(0.0, (d.dot(v.normalized()) - c0) / (1 - c0)) for k, v in claves.items()}
+    t = sum(ws.values())
+    if t > 1: ws = {k: w / t for k, w in ws.items()}
+    for o in MALLAS:
+        for kb in o.data.shape_keys.key_blocks:
+            if kb.name.startswith('corr_' + lado[0] + '_'): kb.value = ws.get(kb.name.split('_', 2)[2], 0.0)
+            elif kb.name.startswith('corr_'): kb.value = 0.0
+    upd()
+def ab(e): r = math.radians(e); return fuera * math.sin(r) + Vector((0, 0, -math.cos(r)))
+def fl(f): r = math.radians(f); return delante * math.sin(r) + Vector((0, 0, -math.cos(r))) + fuera * 0.12
+def hz(h):  # en cruz a la altura del hombro, de fuera (0) a cruzar el pecho (h=130)
+    r = math.radians(h); return fuera * math.cos(r) + delante * math.sin(r)
+def suave(x): return x * x * (3 - 2 * x)
+SEC = []
+def tramo(n, f):
+    for i in range(n): SEC.append((f, suave(i / (n - 1))))
+tramo(30, lambda t: pose(ab(10 + 160 * t)))
+tramo(24, lambda t: pose(ab(170 - 160 * t)))
+tramo(30, lambda t: pose(fl(10 + 160 * t)))
+tramo(24, lambda t: pose(fl(170 - 220 * t)))
+tramo(20, lambda t: pose(fl(-50 + 60 * t)))
+tramo(16, lambda t: pose(ab(10 + 80 * t), codo=90 * t))
+tramo(24, lambda t: pose(ab(90), giro=90 * t, codo=90))
+tramo(36, lambda t: pose(ab(90), giro=90 - 160 * t, codo=90))
+tramo(20, lambda t: pose(ab(90), giro=-70 + 70 * t, codo=90 * (1 - t)))
+tramo(30, lambda t: pose(hz(130 * t), codo=25 * t))
+tramo(20, lambda t: pose(hz(130 * (1 - t)), codo=25 * (1 - t)))
+PASO = int(os.environ.get('PASO', '1'))
+sc = bpy.context.scene
+sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = int(os.environ.get('MUESTRAS', '6')); sc.cycles.use_denoising = True
+sc.render.resolution_x = sc.render.resolution_y = RW
+wd = bpy.data.worlds.new('w'); sc.world = wd; wd.use_nodes = True
+wd.node_tree.nodes['Background'].inputs[0].default_value = (0.62, 0.64, 0.68, 1); wd.node_tree.nodes['Background'].inputs[1].default_value = 0.8
+bpy.ops.object.light_add(type='SUN', rotation=(math.radians(50), 0, math.radians(-30))); bpy.context.object.data.energy = 2.6
+bpy.ops.object.light_add(type='AREA', location=(-1.5, -2, 2.2)); bpy.context.object.data.energy = 120; bpy.context.object.data.size = 2.5
+bpy.ops.object.light_add(type='AREA', location=(1.8, 1.8, 2.0)); bpy.context.object.data.energy = 80; bpy.context.object.data.size = 2.5
+reposo(); H = Mw @ A0
+VISTAS = {'a': (delante * 1.0 + fuera * 0.35 + Vector((0, 0, 0.1))), 'b': (-delante * 1.0 + fuera * 0.35 + Vector((0, 0, 0.15))), 'c': (fuera * 0.9 + delante * 0.25 + Vector((0, 0, -0.45)))}
+os.makedirs(OUT, exist_ok=True)
+cams = {}
+for k in os.environ.get('CAMS', 'a,b,c').split(','):
+    bpy.ops.object.camera_add(); c = bpy.context.object; c.data.lens = 40
+    off = Mw.to_3x3() @ VISTAS[k]; c.location = H + off * 0.85 + Vector((0, 0, -0.05))
+    c.rotation_euler = ((H + Vector((0, 0, -0.08))) - c.location).to_track_quat('-Z', 'Y').to_euler(); cams[k] = c
+SOLO = [int(x) for x in os.environ['SOLO'].split(',')] if os.environ.get('SOLO') else None
+for j, (f, t) in enumerate(SEC):
+    if (SOLO is not None and j not in SOLO) or (SOLO is None and j % PASO): continue
+    f(t)
+    for k, c in cams.items():
+        sc.camera = c; sc.render.filepath = f'{OUT}/{k}_{j // PASO + 1:04d}.png'; bpy.ops.render.render(write_still=True)
+print('hecho', OUT, len(SEC) // PASO, 'fotogramas')

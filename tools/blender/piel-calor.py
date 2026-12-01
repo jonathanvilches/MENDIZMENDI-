@@ -9,7 +9,7 @@
 # cuentan los huesos que ya movían piel (los de punta, como el de la frente, no). Donde el calor no llega (alguna pieza
 # suelta), se quedan los pesos de antes. Las piernas, con los de Meshy (sin el peso del brazo que se colaba en ellas).
 # Uso: python tools/blender/piel-calor.py -- entrada.glb salida.glb
-import bpy, sys, re
+import bpy, os, sys, re
 from mathutils import kdtree
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 ENT, SAL = argv[0], argv[1]
@@ -28,7 +28,10 @@ for me in mallas:
         for g in v.groups:
             if g.weight > 0.01: usados.add(me.vertex_groups[g.group].name)
     deform0 = {b.name: b.use_deform for b in arm.data.bones}
-    for b in arm.data.bones: b.use_deform = b.name in usados
+    # (con DEDOS=1, todas las falanges y el hueso de giro del antebrazo mueven piel aunque con los pesos de Meshy no movieran
+    # nada: tools/blender/dedos-anatomicos.py los pone en su sitio y aquí reciben su carne)
+    DEDO = re.compile(r'(Hand(Thumb|Index|Middle|Ring|Pinky)[123]|ForeArmTwist)$') if os.environ.get('DEDOS') else None
+    for b in arm.data.bones: b.use_deform = b.name in usados or bool(DEDO and DEDO.search(b.name))
     # la copia, con las costuras unidas y sin pesos
     cp = me.copy(); cp.data = me.data.copy(); cp.name = 'calor'; bpy.context.scene.collection.objects.link(cp)
     for m in list(cp.modifiers): cp.modifiers.remove(m)

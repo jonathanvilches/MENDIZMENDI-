@@ -1,4 +1,4 @@
-# Más puntos de giro para un personaje con esqueleto de Meshy (nombres de Mixamo): un hueso de giro en cada antebrazo,
+# Más puntos de giro para un personaje con esqueleto de Meshy (nombres de Mixamo): un hueso de giro en cada antebrazo (y otro en cada brazo, más abajo),
 # LeftForeArmTwist y RightForeArmTwist. El autor, 17 de noviembre de 2026: «necesitas más puntos de rotación, aparte de
 # las rodillas, los codos, los hombros, la cadera, los tobillos», y que el jugador no se deforme. En una persona, la
 # muñeca gira (pronación y supinación) con los dos huesos del antebrazo, a lo largo de todo él; con un solo hueso, al
@@ -60,6 +60,19 @@ for s in ('Left', 'Right'):
     t = eb.new(pre + s + 'ForeArmTwist')
     t.head = fa.head.lerp(h.head, 0.5); t.tail = h.head.copy(); t.roll = fa.roll; t.parent = fa; t.use_deform = True
     nuevos.append((s, arm.matrix_world @ fa.head, arm.matrix_world @ h.head))
+# EL GIRO DEL BRAZO, REPARTIDO (1 dic 2026; el autor: «el movimiento del hombro, que es el más complicado... cómo se estira
+# la camiseta, la axila»). Cuando el húmero rota (rotación interna y externa), en una persona el deltoides y la tela del
+# hombro no giran con todo el brazo: con un solo hueso, la manga y el hombro se retuercen enteros. El hueso de giro del
+# brazo va del hombro a la mitad del brazo, hijo del brazo, y se lleva la piel de cerca del hombro (toda en el hombro, nada
+# a media altura); en cada fotograma gira al revés la mitad de lo que gira el brazo sobre su eje, así el hombro gira la
+# mitad y el codo todo
+nuevosB = []
+for s in ('Left', 'Right'):
+    ar, fa = eb.get(pre + s + 'Arm'), eb.get(pre + s + 'ForeArm')
+    if not ar or not fa or eb.get(pre + s + 'ArmTwist'): continue
+    t2 = eb.new(pre + s + 'ArmTwist')
+    t2.head = ar.head.copy(); t2.tail = ar.head.lerp(fa.head, 0.5); t2.roll = ar.roll; t2.parent = ar; t2.use_deform = True
+    nuevosB.append((s, arm.matrix_world @ ar.head, arm.matrix_world @ fa.head))
 bpy.ops.object.mode_set(mode='OBJECT')
 suave = lambda a, b, x: 0.0 if x <= a else 1.0 if x >= b else (lambda u: u * u * (3 - 2 * u))((x - a) / (b - a))
 for me in mallas:
@@ -76,13 +89,27 @@ for me in mallas:
         for i, w, k in cambios:
             gb.add([i], w * (1 - k), 'REPLACE'); gt.add([i], w * k, 'REPLACE')
         print(f'  {me.name}: {s}ForeArmTwist con {sum(1 for c in cambios if c[2] > 0)} vértices')
+for me in mallas:
+    for s, A, B in nuevosB:
+        gb = me.vertex_groups.get(pre + s + 'Arm')
+        if not gb: continue
+        gt = me.vertex_groups.get(pre + s + 'ArmTwist') or me.vertex_groups.new(name=pre + s + 'ArmTwist')
+        ax = B - A; L = ax.length; ax.normalize(); M = me.matrix_world; cambios = []
+        for v in me.data.vertices:
+            for g in v.groups:
+                if g.group == gb.index and g.weight > 0:
+                    k = 1.0 - suave(0.0, 0.55, max(0.0, min(1.0, (M @ v.co - A).dot(ax) / L)))
+                    cambios.append((v.index, g.weight, k))
+        for i, w, k in cambios:
+            gb.add([i], w * (1 - k), 'REPLACE'); gt.add([i], w * k, 'REPLACE')
+        print(f'  {me.name}: {s}ArmTwist con {sum(1 for c in cambios if c[2] > 0)} vértices')
 # (glTF admite 4 huesos por vértice: los vértices de la muñeca que pasan de 4 se quedan con los 4 que más pesan)
 for me in mallas:
     bpy.context.view_layer.objects.active = me
     bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=4)
     bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
 bpy.context.view_layer.objects.active = arm
-print('huesos de giro:', ', '.join(s + 'ForeArmTwist' for s, *_ in nuevos) or 'ninguno (ya estaban)')
+print('huesos de giro:', ', '.join([s + 'ForeArmTwist' for s, *_ in nuevos] + [s + 'ArmTwist' for s, *_ in nuevosB]) or 'ninguno (ya estaban)')
 if RENDER:
     # (prueba: la mano derecha girada 80° sobre el antebrazo, con el hueso de giro llevándose la mitad)
     sc = bpy.context.scene; P = arm.pose.bones
