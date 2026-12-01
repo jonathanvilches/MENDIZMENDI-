@@ -41,19 +41,36 @@ print(f'cadera: origen {hS:.3f} m, destino {hT:.3f} m; escala {k_alto:.3f}')
 # (la mano relajada: cada falange doblada hacia la palma, sobre el eje que va del meñique al índice, y el pulgar algo
 # hacia dentro. El ángulo de cada una, en su propio espacio de hueso)
 RELAJADA = {1: 18.0, 2: 24.0, 3: 14.0}; PULGAR = {1: 6.0, 2: 10.0, 3: 8.0}
+# (EL SENTIDO: hacia la palma. Se mide en la propia mano —la piel que va con el hueso de la mano, su plano, y la palma es el
+# lado del pulgar— y cada falange gira hacia ese lado. Antes iba con un signo fijo por lado y los dedos se doblaban hacia
+# el dorso, al revés: el autor, 1 dic: «en vez de hacer pinza, los dedos se tuercen al revés»)
+import numpy as np
+def palma_de(lado, mano, t1):
+    Mi = T.matrix_world.inverted(); pts = []
+    for o in bpy.data.objects:
+        if o.type != 'MESH' or o.parent != T and not any(m.type == 'ARMATURE' and m.object == T for m in o.modifiers): continue
+        g = o.vertex_groups.get(mano.name)
+        if not g: continue
+        Mo = Mi @ o.matrix_world
+        pts += [list(Mo @ v.co) for v in o.data.vertices if any(x.group == g.index and x.weight > 0.6 for x in v.groups)]
+    if len(pts) < 20: return None
+    P_ = np.array(pts); c_ = P_.mean(0); n_ = Vector(np.linalg.svd(P_ - c_)[2][2])
+    return n_ if n_.dot(t1.head_local - Vector(c_)) > 0 else -n_
 dedo_rot = {}
 for lado in ('Left', 'Right'):
     i1 = next((b for b in T.data.bones if nombre(b.name) == lado + 'HandIndex1'), None); p1 = next((b for b in T.data.bones if nombre(b.name) == lado + 'HandPinky1'), None)
-    mano = next((b for b in T.data.bones if nombre(b.name) == lado + 'Hand'), None)
-    if not (i1 and p1 and mano): continue
-    pal = (i1.head_local - p1.head_local).normalized(); sg = 1 if lado == 'Right' else -1
+    mano = next((b for b in T.data.bones if nombre(b.name) == lado + 'Hand'), None); t1 = next((b for b in T.data.bones if nombre(b.name) == lado + 'HandThumb1'), None)
+    if not (i1 and p1 and mano and t1): continue
+    pal = (i1.head_local - p1.head_local).normalized(); nP = palma_de(lado, mano, t1)
+    if nP is None: print('sin palma medida en', lado); continue
     for b in T.data.bones:
         n = nombre(b.name)
         if not n.startswith(lado + 'Hand') or n == lado + 'Hand' or not n[-1].isdigit(): continue
         k = int(n[-1])
         if 'Thumb' in n: ang = PULGAR.get(k, 0); eje = (mano.tail_local - mano.head_local).normalized()
         else: ang = RELAJADA.get(k, 0); eje = pal
-        if ang: dedo_rot[b.name] = Quaternion(b.matrix_local.to_quaternion().inverted() @ eje, math.radians(-ang * sg))
+        f = (b.tail_local - b.head_local).normalized(); sg = 1 if eje.cross(f).dot(nP) > 0 else -1
+        if ang: dedo_rot[b.name] = Quaternion(b.matrix_local.to_quaternion().inverted() @ eje, math.radians(ang * sg))
 print('dedos relajados:', len(dedo_rot))
 sc = bpy.context.scene
 T.animation_data_create(); S.animation_data_create()

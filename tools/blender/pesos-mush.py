@@ -27,6 +27,11 @@ amod = next(m for m in ob.modifiers if m.type == 'ARMATURE')
 # y, con el brazo arriba o cruzado, la axila y la espalda salían como un globo, y el alisado lo copiaba. VOL=1: la de antes)
 amod.use_deform_preserve_volume = os.environ.get('VOL', '0') == '1'
 pre = 'mixamorig:' if any(b.name.startswith('mixamorig:') for b in arm.pose.bones) else ''
+# (el deltoides gira la mitad que el brazo: tools/blender/huesos-extra.py)
+for _l in ('Left', 'Right'):
+    _d = arm.pose.bones.get(pre + _l + 'Deltoid')
+    if _d and not any(c.type == 'COPY_ROTATION' for c in _d.constraints):
+        _c = _d.constraints.new('COPY_ROTATION'); _c.target = arm; _c.subtarget = pre + _l + 'Arm'; _c.target_space = 'LOCAL'; _c.owner_space = 'LOCAL'; _c.influence = 0.5
 P_ = arm.pose.bones
 for pb in P_: pb.rotation_mode = 'QUATERNION'
 upd = lambda: bpy.context.view_layer.update()
@@ -100,7 +105,7 @@ POSTURAS_CODO = ([(lambda l: ab(l, 15), c, 0, 0.0) for c in (45, 90, 120, 145)] 
                  [(lambda l: fl(l, 160), c, 0, 0.0) for c in (90, 130)] +
                  [(lambda l: ab(l, 15), c, 0, p) for c in (20, 90) for p in (70, -70)] +
                  [(lambda l: fl(l, 60), 100, 0, p) for p in (60, -60)])
-ZONAS = [('Arm', RADIO, POSTURAS, ('Spine', 'Spine1', 'Spine2', 'Neck', '{l}Shoulder', '{l}Arm', '{l}ArmTwist', '{l}ForeArm', '{l}ForeArmTwist')),
+ZONAS = [('Arm', RADIO, POSTURAS, ('Spine', 'Spine1', 'Spine2', 'Neck', '{l}Shoulder', '{l}Deltoid', '{l}Arm', '{l}ArmTwist', '{l}ForeArm', '{l}ForeArmTwist')),
          ('ForeArm', 0.13, POSTURAS_CODO, ('{l}Arm', '{l}ArmTwist', '{l}ForeArm', '{l}ForeArmTwist', '{l}Hand'))]
 # (la pieza de Meshy —cabeza y cuello de la camiseta— fuera; el alisado se apaga a 4 cm de ella)
 pieza_v = {i for poly in me.polygons if me.materials[poly.material_index] and me.materials[poly.material_index].name != 'cuerpo' for i in poly.vertices}

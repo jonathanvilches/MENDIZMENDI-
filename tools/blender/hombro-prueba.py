@@ -23,6 +23,11 @@ for o in bpy.data.objects:
     for m in getattr(o, 'modifiers', []):
         if m.type == 'ARMATURE': m.use_deform_preserve_volume = os.environ.get('VOL', '1') == '1'
 pre = 'mixamorig:' if any(b.name.startswith('mixamorig:') for b in arm.pose.bones) else ''
+# (el deltoides gira la mitad que el brazo: tools/blender/huesos-extra.py)
+for _l in ('Left', 'Right'):
+    _d = arm.pose.bones.get(pre + _l + 'Deltoid')
+    if _d and not any(c.type == 'COPY_ROTATION' for c in _d.constraints):
+        _c = _d.constraints.new('COPY_ROTATION'); _c.target = arm; _c.subtarget = pre + _l + 'Arm'; _c.target_space = 'LOCAL'; _c.owner_space = 'LOCAL'; _c.influence = 0.5
 # (PESOS=1: la piel pintada por pesos del brazo derecho: rojo el brazo y su giro, verde la clavícula, azul el torso)
 if os.environ.get('MUSH'):
     # (MUSH=fuerza,vueltas,radio: prueba del alisado que conserva el detalle —Corrective Smooth— aplicado en vivo alrededor de
@@ -177,7 +182,7 @@ bpy.ops.object.light_add(type='SUN', rotation=(math.radians(50), 0, math.radians
 bpy.ops.object.light_add(type='AREA', location=(-1.5, -2, 2.2)); bpy.context.object.data.energy = 120; bpy.context.object.data.size = 2.5
 bpy.ops.object.light_add(type='AREA', location=(1.8, 1.8, 2.0)); bpy.context.object.data.energy = 80; bpy.context.object.data.size = 2.5
 reposo(); H = Mw @ A0
-VISTAS = {'a': (delante * 1.0 + fuera * 0.35 + Vector((0, 0, 0.1))), 'b': (-delante * 1.0 + fuera * 0.35 + Vector((0, 0, 0.15))), 'c': (fuera * 0.9 + delante * 0.25 + Vector((0, 0, -0.45))), 'd': (-delante * 0.35 + fuera * 0.15 + Vector((0, 0, 1.0))), 'e': (fuera * 1.0 + Vector((0, 0, 0.05)))}
+VISTAS = {'a': (delante * 1.0 + fuera * 0.35 + Vector((0, 0, 0.1))), 'b': (-delante * 1.0 + fuera * 0.35 + Vector((0, 0, 0.15))), 'c': (fuera * 0.9 + delante * 0.25 + Vector((0, 0, -0.45))), 'd': (-delante * 0.35 + fuera * 0.15 + Vector((0, 0, 1.0))), 'e': (fuera * 1.0 + Vector((0, 0, 0.05))), 'f': (delante * 1.0 + fuera * 0.12 + Vector((0, 0, 0.12)))}
 os.makedirs(OUT, exist_ok=True)
 cams = {}
 for k in os.environ.get('CAMS', 'a,b,c').split(','):

@@ -73,6 +73,18 @@ for s in ('Left', 'Right'):
     t2 = eb.new(pre + s + 'ArmTwist')
     t2.head = ar.head.copy(); t2.tail = ar.head.lerp(fa.head, 0.5); t2.roll = ar.roll; t2.parent = ar; t2.use_deform = True
     nuevosB.append((s, arm.matrix_world @ ar.head, arm.matrix_world @ fa.head))
+# EL DELTOIDES (1 dic 2026; el autor: «el hombro casi en toda su rotación queda a la altura de la clavícula, no baja tanto»).
+# Con la mezcla de siempre, la piel de encima del hombro, a medias entre la clavícula y el brazo, va en línea recta hacia la
+# articulación en vez de rodearla: al subir el brazo, lo alto del hombro se hundía por debajo de la clavícula. Un hueso de
+# ayuda, hijo de la clavícula, en el centro del hombro y orientado como el brazo, gira la mitad que el brazo (en Blender, una
+# restricción de copiar el giro al 50 %; en el juego, en cada fotograma) y se lleva lo alto y lo de fuera del hombro: así
+# esa piel rodea la articulación y el hombro queda redondo y a la altura de la clavícula
+nuevosD = []
+for s in ('Left', 'Right'):
+    ar, fa, sh = eb.get(pre + s + 'Arm'), eb.get(pre + s + 'ForeArm'), eb.get(pre + s + 'Shoulder')
+    if not ar or not fa or not sh or eb.get(pre + s + 'Deltoid'): continue
+    d_ = eb.new(pre + s + 'Deltoid'); d_.head = ar.head.copy(); d_.tail = ar.head.lerp(fa.head, 0.3); d_.roll = ar.roll; d_.parent = sh; d_.use_deform = True
+    nuevosD.append((s, arm.matrix_world @ ar.head, arm.matrix_world @ fa.head))
 bpy.ops.object.mode_set(mode='OBJECT')
 suave = lambda a, b, x: 0.0 if x <= a else 1.0 if x >= b else (lambda u: u * u * (3 - 2 * u))((x - a) / (b - a))
 for me in mallas:
@@ -103,13 +115,31 @@ for me in mallas:
         for i, w, k in cambios:
             gb.add([i], w * (1 - k), 'REPLACE'); gt.add([i], w * k, 'REPLACE')
         print(f'  {me.name}: {s}ArmTwist con {sum(1 for c in cambios if c[2] > 0)} vértices')
+for me in mallas:
+    for s, A, B in nuevosD:
+        gA = [g for g in (me.vertex_groups.get(pre + s + 'Arm'), me.vertex_groups.get(pre + s + 'ArmTwist')) if g]; gS = me.vertex_groups.get(pre + s + 'Shoulder')
+        if not gA or not gS: continue
+        gD = me.vertex_groups.get(pre + s + 'Deltoid') or me.vertex_groups.new(name=pre + s + 'Deltoid')
+        ax = (B - A).normalized(); M = me.matrix_world; iA = {g.index for g in gA}; n_ = 0
+        for v in me.data.vertices:
+            p_ = M @ v.co; q_ = p_ - A; t_ = q_.dot(ax)
+            # (cerca del centro del hombro —hasta 8 cm, nada a 12—, por encima de la axila y no muy abajo del brazo)
+            k = (1 - suave(0.08, 0.12, q_.length)) * suave(-0.05, -0.01, q_.z) * (1 - suave(0.03, 0.09, t_))
+            if k <= 0: continue
+            wa = sum(g.weight for g in v.groups if g.group in iA); ws = next((g.weight for g in v.groups if g.group == gS.index), 0.0)
+            if wa + ws < 1e-3: continue
+            for g in v.groups:
+                if g.group in iA: me.vertex_groups[g.group].add([v.index], g.weight * (1 - 0.7 * k), 'REPLACE')
+            if ws > 0: gS.add([v.index], ws * (1 - 0.5 * k), 'REPLACE')
+            gD.add([v.index], k * (0.7 * wa + 0.5 * ws), 'REPLACE'); n_ += 1
+        print(f'  {me.name}: {s}Deltoid con {n_} vértices')
 # (glTF admite 4 huesos por vértice: los vértices de la muñeca que pasan de 4 se quedan con los 4 que más pesan)
 for me in mallas:
     bpy.context.view_layer.objects.active = me
     bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=4)
     bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
 bpy.context.view_layer.objects.active = arm
-print('huesos de giro:', ', '.join([s + 'ForeArmTwist' for s, *_ in nuevos] + [s + 'ArmTwist' for s, *_ in nuevosB]) or 'ninguno (ya estaban)')
+print('huesos de giro:', ', '.join([s + 'ForeArmTwist' for s, *_ in nuevos] + [s + 'ArmTwist' for s, *_ in nuevosB] + [s + 'Deltoid' for s, *_ in nuevosD]) or 'ninguno (ya estaban)')
 if RENDER:
     # (prueba: la mano derecha girada 80° sobre el antebrazo, con el hueso de giro llevándose la mitad)
     sc = bpy.context.scene; P = arm.pose.bones

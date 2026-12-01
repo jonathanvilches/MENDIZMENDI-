@@ -52,17 +52,24 @@ pesos de verdad) con la forma del aprobado, y la cabeza y las zapatillas del apr
 3. `tools/blender/pelotari-hibrido.py`: cabeza y zapatillas de Meshy soldadas al cuerpo (el cuello se corta por debajo
    del cuello de la camiseta, siguiendo su borde); pintura horneada del aprobado; línea dorada limpia; pesos del cuello
    alisados; la camiseta junto al cuello no sigue al cuello, a la clavícula ni al brazo.
-4. `tools/blender/huesos-extra.py`: huesos de giro del brazo y del antebrazo.
-5. `tools/blender/pesos-mush.py`: los pesos del hombro y del codo, sacados del alisado que conserva el detalle («delta
+4. `tools/blender/musculo-hombro.py`: el músculo del hombro (el deltoides, 1,6 cm en lo más grueso): el cuerpo base tenía
+   el hombro plano y el brazo salía del tronco como un tubo (el autor: «debe tener más músculo en el hombro»).
+5. `tools/blender/huesos-extra.py`: huesos de giro del brazo y del antebrazo, y el **deltoides**: un hueso de ayuda, hijo
+   de la clavícula y orientado como el brazo, que gira la mitad que el brazo y se lleva lo alto del hombro. Con la mezcla
+   de siempre, esa piel iba en línea recta hacia la articulación y lo alto del hombro se hundía por debajo de la clavícula
+   (el autor: «el hombro casi en toda su rotación queda a la altura de la clavícula»). En las herramientas de Blender lo
+   mueve una restricción (copiar el giro del brazo al 50 %); en el juego, en cada fotograma.
+6. `tools/blender/pesos-mush.py`: los pesos del hombro y del codo, sacados del alisado que conserva el detalle («delta
    mush») en 53 posturas: así se doblan bien en cualquier postura, sin formas de corrección. El alisado parte de la
    mezcla de siempre (la de las matrices), no de la de volumen conservado: con esa, al subir o cruzar el brazo, la axila
    y la espalda salían como un globo. Con el brazo cruzado, el húmero va girado como lo cruza una persona, y el brazo no
    tira de la piel del omóplato.
-6. `tools/blender/textura-axila.py`: la tela de debajo del brazo, que en reposo no se ve y al levantarlo sí, limpia (sin
+7. `tools/blender/textura-axila.py`: la tela de debajo del brazo, que en reposo no se ve y al levantarlo sí, limpia (sin
    rayas, cuadros ni restos dorados; la línea dorada se apaga al entrar bajo el brazo).
-7. `tools/blender/parpados.py`: los párpados para parpadear.
-8. `tools/blender/pasar-animaciones.py`: los movimientos de otro esqueleto con los mismos nombres pasados a este (mismo
-   giro en el mundo respecto al reposo).
+8. `tools/blender/parpados.py`: los párpados para parpadear.
+9. `tools/blender/pasar-animaciones.py`: los movimientos de otro esqueleto con los mismos nombres pasados a este (mismo
+   giro en el mundo respecto al reposo). Los dedos, que el pelotari de siempre no tenía, van algo doblados hacia la
+   palma, medida en la propia mano (antes se doblaban hacia el dorso: el autor, «los dedos se tuercen al revés»).
 
 **En el juego, este cuerpo va con la mezcla de siempre, no con la de cuaterniones duales** (comprobado de cerca: con la
 de volumen conservado se hinchan el hombro, el codo y las rodillas; los pesos están ajustados para la de siempre). Y los

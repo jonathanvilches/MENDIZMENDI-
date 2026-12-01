@@ -20,6 +20,11 @@ ob = max((o for o in bpy.data.objects if o.type == 'MESH' and any(m.type == 'ARM
 for m in ob.modifiers:
     if m.type == 'ARMATURE': m.use_deform_preserve_volume = False
 me = ob.data; P = arm.pose.bones; pre = 'mixamorig:' if any(b.name.startswith('mixamorig:') for b in arm.data.bones) else ''
+# (el deltoides gira la mitad que el brazo: tools/blender/huesos-extra.py)
+for _l in ('Left', 'Right'):
+    _d = arm.pose.bones.get(pre + _l + 'Deltoid')
+    if _d and not any(c.type == 'COPY_ROTATION' for c in _d.constraints):
+        _c = _d.constraints.new('COPY_ROTATION'); _c.target = arm; _c.subtarget = pre + _l + 'Arm'; _c.target_space = 'LOCAL'; _c.owner_space = 'LOCAL'; _c.influence = 0.5
 for pb in P: pb.rotation_mode = 'QUATERNION'
 upd = lambda: bpy.context.view_layer.update()
 def reposo():

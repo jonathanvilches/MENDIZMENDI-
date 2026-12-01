@@ -24,6 +24,11 @@ if os.environ.get('GRIS'):
         try: bpy.ops.mesh.customdata_custom_splitnormals_clear()
         except Exception: pass
 pre = 'mixamorig:' if any(b.name.startswith('mixamorig:') for b in arm.pose.bones) else ''
+# (el deltoides gira la mitad que el brazo: tools/blender/huesos-extra.py)
+for _l in ('Left', 'Right'):
+    _d = arm.pose.bones.get(pre + _l + 'Deltoid')
+    if _d and not any(c.type == 'COPY_ROTATION' for c in _d.constraints):
+        _c = _d.constraints.new('COPY_ROTATION'); _c.target = arm; _c.subtarget = pre + _l + 'Arm'; _c.target_space = 'LOCAL'; _c.owner_space = 'LOCAL'; _c.influence = 0.5
 P = arm.pose.bones
 for pb in P: pb.rotation_mode = 'QUATERNION'
 upd = lambda: bpy.context.view_layer.update()
@@ -43,18 +48,34 @@ DEL = Vector((0, -1, 0))
 def flex_codo(lado, g):
     # (el codo se dobla hacia delante del brazo: eje perpendicular al brazo y a delante)
     e = eje_hueso(lado + 'Arm').cross(DEL); girar(lado + 'ForeArm', e, g if lado == 'Right' else -g)
+import numpy as np
+_PALMA = {}
+def palma(lado):
+    # (hacia dónde mira la palma, medido en la mano en reposo: el plano de la piel que va con el hueso de la mano, del lado
+    # del pulgar. Los dedos se doblan hacia ahí; con un signo fijo por lado se doblaban hacia el dorso)
+    if lado not in _PALMA:
+        Mi = arm.matrix_world.inverted(); pts = []
+        for o in bpy.data.objects:
+            g = o.vertex_groups.get(pre + lado + 'Hand') if o.type == 'MESH' else None
+            if not g: continue
+            Mo = Mi @ o.matrix_world; pts += [list(Mo @ v.co) for v in o.data.vertices if any(x.group == g.index and x.weight > 0.6 for x in v.groups)]
+        P_ = np.array(pts); c_ = P_.mean(0); n_ = Vector(np.linalg.svd(P_ - c_)[2][2])
+        _PALMA[lado] = n_ if n_.dot(arm.data.bones[pre + lado + 'HandThumb1'].head_local - Vector(c_)) > 0 else -n_
+    return _PALMA[lado]
+def hacia_palma(lado, n, eje):
+    f = eje_hueso(n); return 1 if Vector(eje).cross(f).dot(palma(lado)) > 0 else -1
 def dedos(lado, g, pulgar=None):
     for d in ('Index', 'Middle', 'Ring', 'Pinky'):
         for k in (1, 2, 3):
             n = f'{lado}Hand{d}{k}'
             if P.get(pre + n) is None: continue
             pal = (P[pre + lado + 'HandIndex1'].head - P[pre + lado + 'HandPinky1'].head).normalized()
-            girar(n, pal, -g * (1.0 if k == 1 else 1.1 if k == 2 else 0.8) * (1 if lado == 'Right' else -1))
+            girar(n, pal, g * (1.0 if k == 1 else 1.1 if k == 2 else 0.8) * hacia_palma(lado, n, pal))
     if pulgar is not None:
         for k in (1, 2, 3):
             n = f'{lado}HandThumb{k}'
             if P.get(pre + n) is None: continue
-            girar(n, eje_hueso(lado + 'Hand'), pulgar * (0.5 if k == 1 else 0.8) * (1 if lado == 'Right' else -1))
+            e_ = eje_hueso(lado + 'Hand'); girar(n, e_, pulgar * (0.5 if k == 1 else 0.8) * hacia_palma(lado, n, e_))
 def suave(x): return x * x * (3 - 2 * x)
 SEC = []
 def tramo(nombre, n, f): SEC.extend((nombre, f, suave(i / (n - 1))) for i in range(n))
