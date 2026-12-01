@@ -69,6 +69,13 @@ de volumen conservado se hinchan el hombro, el codo y las rodillas; los pesos es
 huesos de giro se mueven en cada fotograma, porque los movimientos no los traen: el del brazo, la mitad al revés de lo que
 gira el brazo sobre su eje; el del antebrazo, la mitad de lo que gira la mano.
 
+**Las clavículas de los movimientos no valen para este cuerpo** (el autor, 1 dic: «hace movimientos raros y se le queda
+como el hombro bajo»). Los movimientos del juego traen giros de clavícula sin sentido —en el gancho y el golpe por
+arriba, hasta 130° sobre su propio eje; al andar y correr, las dos clavículas bajan 3,5 cm—, que en el pelotari de piel
+rígida no se veían porque su clavícula no mueve piel. En este cuerpo retorcían y bajaban el hombro. En cada fotograma, el
+brazo se queda con la orientación que trae el movimiento, la clavícula vuelve a su reposo y solo sube con el brazo, como
+el omóplato (un cuarto de lo que el brazo se aparta de su reposo pasados 15°, respecto al pecho).
+
 Pruebas: `tools/blender/hombro-prueba.py` (todo el recorrido del hombro, con el omóplato acompañando: un cuarto del giro
 del brazo que pasa de 15°) y `tools/blender/cuerpo-prueba.py` (codo, muñeca, puño, tronco, cuello, sentadilla). Con
 `GRIS=1`, la malla sin pintura; con `ANIM=salida.glb`, la secuencia como animación para verla con la piel del juego.
