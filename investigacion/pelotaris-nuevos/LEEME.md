@@ -157,3 +157,9 @@ el reparto de su piel:
 - `visor/giros-rotula.js`: los mueve en cada fotograma. Corrige además un fallo que venía de antes: el giro sobre el eje se
   contaba a veces por el lado largo (−20° salían como 340°) y el hueso de giro retorcía la piel media vuelta.
 - `tools/blender/medir-deformacion.py`: cuánto se estira la piel en cada zona y movimiento, para comparar.
+- La clavícula (en `visor/giros-rotula.js`) sube con el brazo según lo medido en personas reales: casi en su sitio con el
+  brazo colgando, 14,5° más a 83° y 21,5° a 155°; se adelanta con el brazo por delante. Antes contaba desde la postura en
+  cruz: con el brazo abajo bajaba el hombro 19° y arriba apenas lo subía (el autor: «se queda un poco bajo el hombro»).
+- `tools/blender/manga-anillo.py`: la manga, pintada algo más larga por debajo del brazo (en diagonal, hasta 5 cm), como
+  una camiseta: con el brazo levantado asomaba la piel de la cara interna hasta la axila (una V) y, con el brazo cruzado,
+  el brazo por detrás como por un agujero. Pintada píxel a píxel, con el dobladillo limpio.

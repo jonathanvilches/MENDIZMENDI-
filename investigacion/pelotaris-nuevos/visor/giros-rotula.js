@@ -21,7 +21,15 @@ export function preparaGiros(root) {
     const sh = B[s + 'Shoulder'], arm = B[s + 'Arm'], fa = B[s + 'ForeArm'], ch = sh && sh.parent;
     if (!sh || !arm || !fa || !ch) continue;
     const dir = () => { const a = new THREE.Vector3(), b = new THREE.Vector3(); arm.getWorldPosition(a); fa.getWorldPosition(b); return b.sub(a).normalize().applyQuaternion(ch.getWorldQuaternion(new THREE.Quaternion()).invert()); };
-    CL.push({ sh, arm, ch, q0: sh.quaternion.clone(), d0: dir(), dir });
+    // (ejes en el marco del pecho: abajo y delante del mundo en reposo; ee eleva la punta de la clavícula, ev la adelanta)
+    const iQc = ch.getWorldQuaternion(new THREE.Quaternion()).invert(), aC = v => v.clone().applyQuaternion(iQc);
+    const W_ = o => o.getWorldPosition(new THREE.Vector3());
+    const abajo = aC(new THREE.Vector3(0, -1, 0)), arriba = abajo.clone().negate(), delante = aC(new THREE.Vector3(0, 0, 1));
+    const cl = aC(W_(arm).sub(W_(sh))), clh = cl.clone().addScaledVector(arriba, -cl.dot(arriba)).normalize();
+    const gira = (v, e, a) => v.clone().applyQuaternion(new THREE.Quaternion().setFromAxisAngle(e, a));
+    const ee = clh.clone().cross(arriba).normalize(); if (gira(cl, ee, 0.1).dot(arriba) < cl.dot(arriba)) ee.negate();
+    const ev = arriba.clone(); if (gira(cl, ev, 0.1).dot(delante) < cl.dot(delante)) ev.negate();
+    CL.push({ sh, arm, ch, q0: sh.quaternion.clone(), d0: dir(), dir, abajo, delante, ee, ev });
   }
   L.clav = CL;
   // EL DELTOIDES: gira la mitad que el brazo (respecto a su reposo, los dos hijos de la clavícula y orientados igual)
@@ -51,14 +59,21 @@ export function preparaGiros(root) {
   return L;
 }
 const _d = new THREE.Quaternion(), _r = new THREE.Quaternion();
-const _qa = new THREE.Quaternion(), _qs = new THREE.Quaternion(), _e = new THREE.Vector3();
+const _qa = new THREE.Quaternion(), _qs = new THREE.Quaternion(), _e = new THREE.Vector3(), _e2 = new THREE.Quaternion();
+const TH = [0, 20, 42, 83, 122, 155, 180], SU = [0, 0.5, 8, 14.5, 16.5, 21.5, 24];
+function subida(th) { for (let i = 1; i < TH.length; i++) if (th <= TH[i]) { const u = (th - TH[i - 1]) / (TH[i] - TH[i - 1]); return SU[i - 1] + (SU[i] - SU[i - 1]) * u; } return SU[SU.length - 1]; }
 export function mueveGiros(L) {
   for (const c of L.clav || []) {
     c.arm.parent.updateWorldMatrix(true, false); c.arm.updateWorldMatrix(false, false);
     c.arm.getWorldQuaternion(_qa);                                   // (la orientación del brazo que trae el movimiento)
-    const d1 = c.dir(); const ang = Math.max(0, c.d0.angleTo(d1) * 180 / Math.PI - 15) / 4;
-    c.sh.quaternion.copy(c.q0);
-    if (ang > 0) { _e.crossVectors(c.d0, d1); if (_e.lengthSq() > 1e-10) c.sh.quaternion.premultiply(_r.setFromAxisAngle(_e.normalize(), ang * Math.PI / 180)); }
+    // EL HOMBRO SUBE CON EL BRAZO, medido en personas reales (cuerpo 3D de Meta en el vídeo de abducción del autor): con el
+    // brazo colgando, casi en su sitio (4° por debajo del reposo); a 42°, 8° más; a 83°, 14,5°; a 122°, 16,5°; a 155°,
+    // 21,5° (la cabeza del húmero sube 2,6, 4,8, 5,4 y 7,2 cm). Con el brazo por delante, la clavícula se adelanta (hasta 15°)
+    // y con el brazo atrás se retrasa (hasta 10°). Antes contaba desde la postura en cruz: con el brazo abajo bajaba el
+    // hombro 19° y arriba del todo apenas lo subía
+    const d1 = c.dir(), th = d1.angleTo(c.abajo) * 180 / Math.PI, sth = Math.sin(th * Math.PI / 180), f = d1.dot(c.delante);
+    const elev = subida(th) - 4, horiz = f >= 0 ? 15 * f * sth : 10 * f * sth;
+    c.sh.quaternion.copy(c.q0).premultiply(_r.setFromAxisAngle(c.ee, elev * Math.PI / 180)).premultiply(_e2.setFromAxisAngle(c.ev, horiz * Math.PI / 180));
     c.sh.updateWorldMatrix(false, false); c.sh.getWorldQuaternion(_qs);
     c.arm.quaternion.copy(_qs.invert().multiply(_qa));               // (el brazo, igual de orientado que antes)
   }
