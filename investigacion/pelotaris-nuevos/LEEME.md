@@ -79,6 +79,18 @@ de volumen conservado se hinchan el hombro, el codo y las rodillas; los pesos es
 huesos de giro se mueven en cada fotograma, porque los movimientos no los traen: el del brazo, la mitad al revés de lo que
 gira el brazo sobre su eje; el del antebrazo, la mitad de lo que gira la mano.
 
+**El hombro, con la piel de centros de giro** (el autor, 1 dic: «el hombro se aplasta»; y con la de cuaterniones duales
+mezclada solo en el casquete, «bultos»). Con la piel de siempre, el casquete del deltoides —que va a medias con la
+clavícula y con el brazo— se hunde hacia la articulación al subir el brazo: medido respecto a la cabeza del húmero, en el
+gancho se queda en un 30 % de su distancia; con el brazo arriba por el lado, en un 66 %. La de cuaterniones duales no se
+hunde pero hincha (globo), y mezclarla solo en el casquete hacía una bola con un pliegue alrededor. La solución es la de
+Le y Hodgins (2016, «Real-time skeletal skinning with optimized centers of rotation»): cada punto gira con la mezcla de
+los giros de sus huesos alrededor de su propio centro de giro —la media de la malla que va con los mismos huesos y en la
+misma proporción—, que se mueve con la piel de siempre. Ni se hunde ni se hincha: el casquete se queda en un 91-95 % en
+todas las poses. Se aplica en 26 cm alrededor de cada hombro; el resto del cuerpo, como siempre. Los centros se calculan
+al cargar (unos 2 s). Código y visor en `visor/` (`cor.js`, la piel; `giros.js`, clavículas y huesos de giro;
+`mov2.html` con `centros=1`).
+
 **Las clavículas de los movimientos no valen para este cuerpo** (el autor, 1 dic: «hace movimientos raros y se le queda
 como el hombro bajo»). Los movimientos del juego traen giros de clavícula sin sentido —en el gancho y el golpe por
 arriba, hasta 130° sobre su propio eje; al andar y correr, las dos clavículas bajan 3,5 cm—, que en el pelotari de piel
