@@ -4,12 +4,12 @@
 # capa que envuelve lo alto del hombro y baja estrechándose hasta media altura del brazo; más gruesa por fuera, algo menos
 # por delante y por detrás, y nada del lado de la axila—. El empuje se suaviza entre vecinos para que no quede ningún
 # escalón, y las normales de lo movido se recalculan con la forma nueva.
-# Uso: python tools/blender/musculo-hombro.py -- entrada.glb salida.glb   (GROSOR=0.011 m en lo más grueso)
+# Uso: python tools/blender/musculo-hombro.py -- entrada.glb salida.glb   (GROSOR=0.016 m en lo más grueso)
 import bpy, sys, os, math
 import numpy as np
 from mathutils import Vector
 a = sys.argv[sys.argv.index('--') + 1:]
-ENT, SAL = a[0], a[1]; GROSOR = float(os.environ.get('GROSOR', '0.011'))
+ENT, SAL = a[0], a[1]; GROSOR = float(os.environ.get('GROSOR', '0.016'))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=ENT)
 arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
