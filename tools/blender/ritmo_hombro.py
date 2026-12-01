@@ -10,22 +10,28 @@
 #   - glenohumeral (GH): el húmero gira en la glena; es lo que queda de la orientación que trae el movimiento.
 #
 #  RITMO ESCAPULOHUMERAL (Inman 1944; McClure 2001; Ludewig 2009). Con θ lo que el brazo sube desde colgando:
-#   - hasta 20° el omóplato apenas se mueve (fase de ajuste); de 20 a 50° entra poco a poco; después, de cada 3° del brazo,
-#     uno es del omóplato y dos de la glenohumeral: 170° = 115° de la glenohumeral + 55° del omóplato;
-#   - esos 55° de rotación hacia arriba del omóplato: unos 15 los pone la clavícula elevándose sobre el esternón y unos 40 el
-#     omóplato girando en el acromion, sobre la perpendicular a su plano (que va 35° por delante del de la espalda);
-#   - el omóplato bascula hacia atrás al subir el brazo (hasta unos 16°: la punta de abajo se pega a las costillas) y la
-#     clavícula se retrasa (hasta unos 13°);
+#   - hasta 10° el omóplato apenas se mueve; de 10 a 40° entra poco a poco; después, de cada 5° del brazo, 2 son del bloque
+#     del hombro: 170° = 112° de la glenohumeral + 58° del omóplato;
+#   - esos 58°: la mitad la pone la clavícula elevándose sobre el esternón y la otra mitad el omóplato girando en el acromion,
+#     sobre la perpendicular a su plano (que va 35° por delante del de la espalda);
+#   - el omóplato bascula hacia atrás al subir el brazo (hasta unos 17°: la punta de abajo se pega a las costillas) y la
+#     clavícula se retrasa (hasta unos 19°);
+#   AJUSTADO A LO MEDIDO (1 dic 2026): con el modelo de cuerpo 3D de Meta (Higgsfield, «3D Body») sobre siete fotogramas
+#   de la abducción del vídeo del autor, a la talla de nuestro pelotari, la cabeza del húmero sube 4,8 cm a 83°, 5,4 a 122°
+#   y 7,2 a 155°, y se va hacia dentro 0,7, 1,4 y 3,1 cm. Con estos números sube 3,7, 6,1 y 8,1 y se va 0,9, 1,9 y 3,0;
 #   - con el brazo por delante, la clavícula se adelanta (protracción, hasta 16°, y 10° más si cruza el pecho); con el brazo
 #     atrás, se retrasa (hasta 12°).
-import math
+import math, os
 from mathutils import Vector, Quaternion
+RAMPA_DESDE = float(os.environ.get('RAMPA_DESDE', '10'))
 def rampa(theta):
-    """grados del brazo desde colgando -> grados 'útiles' para el ritmo: 0 hasta 20°, entrada suave hasta 50°, luego lineal"""
-    if theta <= 20: return 0.0
-    if theta < 50: return (theta - 20) ** 2 / 60
-    return theta - 35
-K_ARRIBA_AC, K_ELEV_SC, K_BASC, K_RETR = 0.30, 0.11, 0.12, 0.10
+    """grados del brazo desde colgando -> grados 'útiles' para el ritmo: 0 hasta RAMPA_DESDE (10°), entrada suave durante
+    30° y luego lineal (ajustado a lo medido: el hombro ya ha subido 2,6 cm con el brazo a 42°)"""
+    t0 = RAMPA_DESDE
+    if theta <= t0: return 0.0
+    if theta < t0 + 30: return (theta - t0) ** 2 / 60
+    return theta - t0 - 15
+K_ARRIBA_AC, K_ELEV_SC, K_BASC, K_RETR = (float(os.environ.get(k, d)) for k, d in (('K_ARRIBA_AC', '0.20'), ('K_ELEV_SC', '0.20'), ('K_BASC', '0.12'), ('K_RETR', '0.13')))
 def componentes(d1, lado_x, abajo, delante):
     d1 = d1.normalized(); fuera = Vector((lado_x, 0, 0)) if abajo.z else None
     th = math.degrees(d1.angle(abajo)); g = rampa(th); s = math.sin(math.radians(th))
