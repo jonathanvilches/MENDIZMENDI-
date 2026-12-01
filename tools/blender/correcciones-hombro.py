@@ -27,7 +27,7 @@ upd = lambda: bpy.context.view_layer.update()
 arriba = Vector((0, 0, 1)); delante = Vector((0, -1, 0))
 if (arm.matrix_world.to_3x3() @ delante).y > 0: delante = -delante
 def reposo():
-    for pb in P_: pb.rotation_quaternion = Quaternion(); pb.location = Vector()
+    for pb in P_: pb.rotation_quaternion = Quaternion(); pb.location = Vector(); pb.scale = Vector((1, 1, 1))
     upd()
 def girar(pb, q):
     M = pb.matrix.copy(); h = M.to_translation()

@@ -72,7 +72,7 @@ if (Mw.to_3x3() @ delante).y > 0: delante = -delante
 fuera = Vector((A0.x, 0, 0)).normalized()
 print('brazo', lado, 'hombro en', tuple(round(x, 3) for x in A0), 'fuera', tuple(fuera))
 def reposo():
-    for pb in P: pb.rotation_quaternion = Quaternion(); pb.location = Vector()
+    for pb in P: pb.rotation_quaternion = Quaternion(); pb.location = Vector(); pb.scale = Vector((1, 1, 1))   # (y la escala: al girar con la matriz se colaba y se iba sumando de un fotograma a otro)
     upd()
 def girar_mundo(pb, q):
     # (gira el hueso q en el espacio del esqueleto, sobre su cabeza, conservando lo demás)
