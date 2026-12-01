@@ -54,6 +54,17 @@ for n_, d_ in mover.items():
     b_ = eb.get(n_)
     if b_: b_.use_connect = False; b_.head = b_.head + d_; b_.tail = b_.tail + d_
 if mover: print('eje de la cabeza y del cuello, llevados al centro del cuello')
+# EL GIRO DEL BRAZO, A LA ALTURA DEL HOMBRO (1 dic 2026; el autor: «lo único que tenías que hacer es el giro, subirlo un poco
+# más arriba para que cuadrara con el hombro»). La articulación del brazo estaba baja: lo alto del hombro quedaba casi 10 cm
+# por encima de ella y el lado de fuera, 5,5; al subir el brazo, girando tan abajo, lo alto del hombro bajaba por debajo de
+# la clavícula. Se sube SUBIR_HOMBRO (1,5 cm: un poco): el punto sobre el que gira el brazo; la piel no se mueve
+SUBIR = float(os.environ.get('SUBIR_HOMBRO', '0.015'))
+if SUBIR:
+    Minv_ = arm.matrix_world.inverted().to_3x3()
+    for s in ('Left', 'Right'):
+        ar_ = eb.get(pre + s + 'Arm')
+        if ar_: ar_.head = ar_.head + Minv_ @ Vector((0.0, 0.0, SUBIR))
+    print(f'giro del brazo subido {SUBIR * 100:.1f} cm')
 for s in ('Left', 'Right'):
     fa, h = eb.get(pre + s + 'ForeArm'), eb.get(pre + s + 'Hand')
     if not fa or not h or eb.get(pre + s + 'ForeArmTwist'): continue
@@ -80,10 +91,10 @@ for s in ('Left', 'Right'):
 # restricción de copiar el giro al 50 %; en el juego, en cada fotograma) y se lleva lo alto y lo de fuera del hombro: así
 # esa piel rodea la articulación y el hombro queda redondo y a la altura de la clavícula
 nuevosD = []
-for s in ('Left', 'Right'):
+for s in (('Left', 'Right') if os.environ.get('DELTOIDES', '0') == '1' else ()):   # (DELTOIDES=1: con él; por defecto, no: el autor prefirió el hombro sin él)
     ar, fa, sh = eb.get(pre + s + 'Arm'), eb.get(pre + s + 'ForeArm'), eb.get(pre + s + 'Shoulder')
     if not ar or not fa or not sh or eb.get(pre + s + 'Deltoid'): continue
-    d_ = eb.new(pre + s + 'Deltoid'); d_.head = ar.head.copy(); d_.tail = ar.head.lerp(fa.head, 0.3); d_.roll = ar.roll; d_.parent = sh; d_.use_deform = True
+    d_ = eb.new(pre + s + 'Deltoid'); d_.head = ar.head.copy(); d_.tail = ar.head + (ar.tail - ar.head) * 0.3; d_.roll = ar.roll; d_.parent = sh; d_.use_deform = True   # (orientado exactamente como el brazo —su misma dirección, no la del codo—: si no, «la mitad del giro» del brazo se aplicaba sobre otros ejes y estrangulaba el brazo en el visor)
     nuevosD.append((s, arm.matrix_world @ ar.head, arm.matrix_world @ fa.head))
 bpy.ops.object.mode_set(mode='OBJECT')
 suave = lambda a, b, x: 0.0 if x <= a else 1.0 if x >= b else (lambda u: u * u * (3 - 2 * u))((x - a) / (b - a))
@@ -124,7 +135,9 @@ for me in mallas:
         for v in me.data.vertices:
             p_ = M @ v.co; q_ = p_ - A; t_ = q_.dot(ax)
             # (cerca del centro del hombro —hasta 8 cm, nada a 12—, por encima de la axila y no muy abajo del brazo)
-            k = (1 - suave(0.08, 0.12, q_.length)) * suave(-0.05, -0.01, q_.z) * (1 - suave(0.03, 0.09, t_))
+            # (y también el anillo de la manga, hasta 12 cm brazo abajo: con solo lo alto del hombro, al subir el brazo la unión de
+            # la manga con el brazo se estrechaba como una cintura; el autor: «imagina una esfera a la que está adherido el brazo»)
+            k = (1 - suave(0.08, 0.13, q_.length)) * suave(-0.05, -0.01, q_.z) * (1 - suave(0.07, 0.13, t_))
             if k <= 0: continue
             wa = sum(g.weight for g in v.groups if g.group in iA); ws = next((g.weight for g in v.groups if g.group == gS.index), 0.0)
             if wa + ws < 1e-3: continue

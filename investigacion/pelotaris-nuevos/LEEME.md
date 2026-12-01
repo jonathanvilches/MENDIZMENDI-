@@ -52,13 +52,11 @@ pesos de verdad) con la forma del aprobado, y la cabeza y las zapatillas del apr
 3. `tools/blender/pelotari-hibrido.py`: cabeza y zapatillas de Meshy soldadas al cuerpo (el cuello se corta por debajo
    del cuello de la camiseta, siguiendo su borde); pintura horneada del aprobado; línea dorada limpia; pesos del cuello
    alisados; la camiseta junto al cuello no sigue al cuello, a la clavícula ni al brazo.
-4. `tools/blender/musculo-hombro.py`: el músculo del hombro (el deltoides, 1,6 cm en lo más grueso): el cuerpo base tenía
-   el hombro plano y el brazo salía del tronco como un tubo (el autor: «debe tener más músculo en el hombro»).
-5. `tools/blender/huesos-extra.py`: huesos de giro del brazo y del antebrazo, y el **deltoides**: un hueso de ayuda, hijo
-   de la clavícula y orientado como el brazo, que gira la mitad que el brazo y se lleva lo alto del hombro. Con la mezcla
-   de siempre, esa piel iba en línea recta hacia la articulación y lo alto del hombro se hundía por debajo de la clavícula
-   (el autor: «el hombro casi en toda su rotación queda a la altura de la clavícula»). En las herramientas de Blender lo
-   mueve una restricción (copiar el giro del brazo al 50 %); en el juego, en cada fotograma.
+4. `tools/blender/musculo-hombro.py`: un poco más de músculo en el hombro (el deltoides, 1,1 cm en lo más grueso; el
+   autor: «los pelotaris tienen desarrollado muscularmente el hombro»).
+5. `tools/blender/huesos-extra.py`: huesos de giro del brazo y del antebrazo, y el punto de giro del brazo subido 1,5 cm
+   (estaba bajo: al subir el brazo, lo alto del hombro bajaba por debajo de la clavícula; el autor: «solo tenías que la
+   rotación, subirla un poquito más»). Puede añadir un hueso de ayuda del deltoides (DELTOIDES=1), que el autor no quiso.
 6. `tools/blender/pesos-mush.py`: los pesos del hombro y del codo, sacados del alisado que conserva el detalle («delta
    mush») en 53 posturas: así se doblan bien en cualquier postura, sin formas de corrección. El alisado parte de la
    mezcla de siempre (la de las matrices), no de la de volumen conservado: con esa, al subir o cruzar el brazo, la axila

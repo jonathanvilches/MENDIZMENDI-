@@ -72,33 +72,39 @@ def dedos(lado, g, pulgar=None):
             pal = (P[pre + lado + 'HandIndex1'].head - P[pre + lado + 'HandPinky1'].head).normalized()
             girar(n, pal, g * (1.0 if k == 1 else 1.1 if k == 2 else 0.8) * hacia_palma(lado, n, pal))
     if pulgar is not None:
+        # (el pulgar cierra por encima de los dedos, como en el vídeo del autor: hacia la palma y hacia el meñique)
+        pal = (P[pre + lado + 'HandIndex1'].head - P[pre + lado + 'HandPinky1'].head).normalized()
         for k in (1, 2, 3):
             n = f'{lado}HandThumb{k}'
             if P.get(pre + n) is None: continue
-            e_ = eje_hueso(lado + 'Hand'); girar(n, e_, pulgar * (0.5 if k == 1 else 0.8) * hacia_palma(lado, n, e_))
+            f_ = eje_hueso(n); obj_ = (palma(lado) + (-pal) * 0.8).normalized(); e_ = f_.cross(obj_)
+            if e_.length > 1e-6: girar(n, e_.normalized(), pulgar * (0.6 if k == 1 else 0.9 if k == 2 else 1.0))
 def suave(x): return x * x * (3 - 2 * x)
 SEC = []
 def tramo(nombre, n, f): SEC.extend((nombre, f, suave(i / (n - 1))) for i in range(n))
 # brazos abajo (de la postura A a los costados) para ver codo y muñeca de frente
 def brazos_abajo():
     for lado, s in (('Left', 1), ('Right', -1)): girar(lado + 'Arm', (0, 1, 0), s * -35)
-tramo('codo', 30, lambda t: (brazos_abajo(), flex_codo('Right', 145 * t), flex_codo('Left', 145 * t)))
-tramo('muneca', 30, lambda t: (brazos_abajo(), flex_codo('Right', 90), girar('RightHand', eje_hueso('RightHand').cross(DEL), 70 * math.sin(t * 2 * math.pi))))
-tramo('puno', 30, lambda t: (brazos_abajo(), flex_codo('Right', 90), dedos('Right', 95 * math.sin(t * math.pi), pulgar=40 * math.sin(t * math.pi))))
-tramo('tronco', 30, lambda t: (girar('Spine', Z, 25 * math.sin(t * 2 * math.pi)), girar('Spine1', Z, 15 * math.sin(t * 2 * math.pi)), girar('Spine2', Z, 10 * math.sin(t * 2 * math.pi))))
-tramo('inclina', 30, lambda t: (girar('Spine', X, 25 * math.sin(t * math.pi)), girar('Spine1', X, 15 * math.sin(t * math.pi))))
-tramo('cuello', 30, lambda t: (girar('Neck', Z, 30 * math.sin(t * 2 * math.pi)), girar('Head', Z, 30 * math.sin(t * 2 * math.pi))))
+# (cada ejercicio empieza donde acaba el anterior y arranca y para suave: sin saltos ni trompicones)
+sube_baja = lambda t: 145 * suave(min(1.0, t / 0.6)) - 55 * suave(max(0.0, (t - 0.6) / 0.4))
+tramo('codo', 40, lambda t: (brazos_abajo(), flex_codo('Right', sube_baja(t)), flex_codo('Left', sube_baja(t))))
+tramo('muneca', 30, lambda t: (brazos_abajo(), flex_codo('Right', 90), flex_codo('Left', 90), girar('RightHand', eje_hueso('RightHand').cross(DEL), 70 * math.sin(suave(t) * 2 * math.pi))))
+tramo('puno', 36, lambda t: (brazos_abajo(), flex_codo('Right', 90), flex_codo('Left', 90), dedos('Right', 95 * math.sin(suave(t) * math.pi), pulgar=55 * math.sin(suave(t) * math.pi))))
+tramo('codo', 20, lambda t: (brazos_abajo(), flex_codo('Right', 90 * (1 - suave(t))), flex_codo('Left', 90 * (1 - suave(t)))))
+tramo('tronco', 36, lambda t: (brazos_abajo(), girar('Spine', Z, 25 * math.sin(suave(t) * 2 * math.pi)), girar('Spine1', Z, 15 * math.sin(suave(t) * 2 * math.pi)), girar('Spine2', Z, 10 * math.sin(suave(t) * 2 * math.pi))))
+tramo('inclina', 30, lambda t: (brazos_abajo(), girar('Spine', X, 25 * math.sin(suave(t) * math.pi)), girar('Spine1', X, 15 * math.sin(suave(t) * math.pi))))
+tramo('cuello', 36, lambda t: (brazos_abajo(), girar('Neck', Z, 30 * math.sin(suave(t) * 2 * math.pi)), girar('Head', Z, 30 * math.sin(suave(t) * 2 * math.pi))))
 def f_(g):
     for lado in ('Left', 'Right'):
         girar(lado + 'UpLeg', X, -g); girar(lado + 'Leg', X, g * 1.25); girar(lado + 'Foot', X, -g * 0.35)
 def sentadilla(t):
-    g = 95 * t; f_(g)
+    g = 95 * math.sin(suave(t) * math.pi); f_(g)   # (baja y vuelve a subir: acaba de pie, como empezó)
     # (la cadera baja lo que suben los tobillos al doblar las piernas: los pies, en el suelo)
     tob = lambda: min((arm.matrix_world @ P[pre + l + 'Foot'].head).z for l in ('Left', 'Right'))
-    if not hasattr(sentadilla, 'z0'): reposo(); sentadilla.z0 = tob(); f_(g)
+    if not hasattr(sentadilla, 'z0'): reposo(); sentadilla.z0 = tob(); brazos_abajo(); f_(g)
     hips = P[pre + 'Hips']; dz = tob() - sentadilla.z0
     hips.matrix = Matrix.Translation((0, 0, -dz)) @ hips.matrix; upd()
-tramo('sentadilla', 30, sentadilla)
+tramo('sentadilla', 44, lambda t: (brazos_abajo(), sentadilla(t)))   # (los brazos, abajo en toda la prueba: sin saltar a la postura de reposo)
 if os.environ.get('ANIM'):
     # (ANIM=salida.glb: en vez de dibujar, guarda la secuencia como animación del esqueleto —«Prueba», un fotograma por
     # postura— para verla en el visor del juego, con la misma piel que el juego: tools/visor-movimiento.mjs)

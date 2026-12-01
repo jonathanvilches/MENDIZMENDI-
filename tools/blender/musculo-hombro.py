@@ -4,12 +4,12 @@
 # capa que envuelve lo alto del hombro y baja estrechándose hasta media altura del brazo; más gruesa por fuera, algo menos
 # por delante y por detrás, y nada del lado de la axila—. El empuje se suaviza entre vecinos para que no quede ningún
 # escalón, y las normales de lo movido se recalculan con la forma nueva.
-# Uso: python tools/blender/musculo-hombro.py -- entrada.glb salida.glb   (GROSOR=0.016 m en lo más grueso)
+# Uso: python tools/blender/musculo-hombro.py -- entrada.glb salida.glb   (GROSOR=0.011 m en lo más grueso: un poco más de músculo, sin pasarse)
 import bpy, sys, os, math
 import numpy as np
 from mathutils import Vector
 a = sys.argv[sys.argv.index('--') + 1:]
-ENT, SAL = a[0], a[1]; GROSOR = float(os.environ.get('GROSOR', '0.016'))
+ENT, SAL = a[0], a[1]; GROSOR = float(os.environ.get('GROSOR', '0.011'))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=ENT)
 arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
@@ -47,8 +47,8 @@ for lado in ('Left', 'Right'):
     # a lo largo del brazo: desde lo alto del hombro (7 cm por encima del centro) hasta la inserción, a 12 cm por debajo; lo
     # más grueso, de 1 a 4 cm por debajo del centro
     g_t = sm(-0.075, -0.01, t) * (1 - sm(0.04, 0.125, t))
-    # alrededor: entero por fuera, 60 % delante y detrás, nada del lado de la axila
-    g_p = np.clip(0.6 + 0.4 * cosphi, 0, 1) * sm(-0.55, -0.15, cosphi)
+    # alrededor: entero por fuera, algo menos delante y detrás, nada del lado de la axila
+    g_p = np.clip(0.6 + 0.4 * cosphi, 0, 1) * sm(-0.25, 0.2, cosphi)   # (se acaba antes de llegar a la axila: al subir el brazo por delante, el músculo de ese lado se plegaba en una línea oscura)
     # y solo cerca del brazo: el pecho y la espalda, más allá de 9 cm del eje, no
     g_r = 1 - sm(0.075, 0.11, rn)
     d = np.maximum(d, GROSOR * g_t * g_p * g_r)

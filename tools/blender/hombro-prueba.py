@@ -134,18 +134,6 @@ def fl(f): r = math.radians(f); return delante * math.sin(r) + Vector((0, 0, -ma
 def hz(h):  # en cruz a la altura del hombro, de fuera (0) a cruzar el pecho (h=130)
     r = math.radians(h); return fuera * math.cos(r) + delante * math.sin(r)
 def suave(x): return x * x * (3 - 2 * x)
-SEC = []
-def tramo(n, f):
-    for i in range(n): SEC.append((f, suave(i / (n - 1))))
-tramo(30, lambda t: pose(ab(10 + 160 * t)))
-tramo(24, lambda t: pose(ab(170 - 160 * t)))
-tramo(30, lambda t: pose(fl(10 + 160 * t)))
-tramo(24, lambda t: pose(fl(170 - 220 * t)))
-tramo(20, lambda t: pose(fl(-50 + 60 * t)))
-tramo(16, lambda t: pose(ab(10 + 80 * t), codo=90 * t))
-tramo(24, lambda t: pose(ab(90), giro=90 * t, codo=90))
-tramo(36, lambda t: pose(ab(90), giro=90 - 160 * t, codo=90))
-tramo(20, lambda t: pose(ab(90), giro=-70 + 70 * t, codo=90 * (1 - t)))
 # (al cruzar, el húmero girado hacia fuera como lo cruza una persona —subirlo de lado y barrerlo en horizontal—, por HZN: 0,5
 # por defecto, lo que gira en los golpes del juego; el arco más corto desde el reposo, HZN=0, lo dejaba girado hacia dentro)
 HZN = float(os.environ.get('HZN', '0.5'))
@@ -156,8 +144,36 @@ def giro_natural(h):
     r = d0.rotation_difference(d1).inverted() @ (qsw @ qab)
     tw = math.degrees(2 * math.atan2(Vector(r[1:]).dot(d0), r[0])); tw = (tw + 180) % 360 - 180
     return -tw if lado == 'Right' else tw
-tramo(30, lambda t: pose(hz(130 * t), codo=25 * t, giro=giro_natural(130 * t) * HZN))
-tramo(20, lambda t: pose(hz(130 * (1 - t)), codo=25 * (1 - t), giro=giro_natural(130 * (1 - t)) * HZN))
+# EL MOVIMIENTO, SIN PARONES NI TROMPICONES (el autor, 1 dic: «todos los movimientos tienen que ser superfluidos»). Antes
+# eran tramos sueltos, cada uno arrancando y frenando del todo, y alguno empezaba en otra postura que donde acababa el
+# anterior. Ahora el brazo pasa por unas posturas clave en una sola curva suave (Catmull-Rom, con la velocidad continua),
+# y solo arranca al principio y para al final, en reposo
+CLAVES = [(0, ab(10), 0, 0), (30, ab(170), 0, 0), (54, ab(12), 0, 0), (84, fl(170), 0, 0), (96, fl(60), 0, 0), (108, fl(-50), 0, 0), (128, fl(10), 0, 0),
+          (146, ab(90), 0, 90), (170, ab(90), 90, 90), (206, ab(90), -70, 90), (226, ab(90), 0, 0),
+          (256, hz(130), giro_natural(130) * HZN, 25), (276, ab(90), 0, 0), (300, ab(10), 0, 0)]
+def _curva(fr, vals):
+    T = [c[0] for c in CLAVES]; n = len(T)
+    k = max(0, min(n - 2, next((i for i in range(n - 1) if T[i] <= fr <= T[i + 1]), n - 2)))
+    t0, t1 = T[k], T[k + 1]; u = (fr - t0) / (t1 - t0)
+    def tan(i):
+        if i == 0 or i == n - 1: return vals[i] * 0
+        return (vals[i + 1] - vals[i - 1]) / (T[i + 1] - T[i - 1]) * (t1 - t0) * 0.85
+    h00, h10, h01, h11 = 2 * u ** 3 - 3 * u ** 2 + 1, u ** 3 - 2 * u ** 2 + u, -2 * u ** 3 + 3 * u ** 2, u ** 3 - u ** 2
+    return vals[k] * h00 + tan(k) * h10 + vals[k + 1] * h01 + tan(k + 1) * h11
+# (la dirección del brazo va por arcos de círculo entre las posturas clave, a velocidad de giro continua: mezclar las
+# direcciones como vectores hacía que, entre dos casi opuestas, el brazo pasara de 41° a 139° en tres fotogramas)
+_D = [c[1].normalized() for c in CLAVES]; _ARC = [0.0]
+for _i in range(1, len(_D)): _ARC.append(_ARC[-1] + _D[_i - 1].angle(_D[_i]))
+def dir_en(fr):
+    s_ = _curva(fr, [Vector((x, 0, 0)) for x in _ARC]).x; s_ = max(0.0, min(_ARC[-1], s_))
+    i = max(0, min(len(_D) - 2, next((k for k in range(len(_D) - 1) if _ARC[k] <= s_ <= _ARC[k + 1]), len(_D) - 2)))
+    u = 0.0 if _ARC[i + 1] - _ARC[i] < 1e-9 else (s_ - _ARC[i]) / (_ARC[i + 1] - _ARC[i])
+    return _D[i].slerp(_D[i + 1], u) if _D[i].angle(_D[i + 1]) > 1e-6 else _D[i].copy()
+def pose_en(fr):
+    d = dir_en(fr)
+    g = _curva(fr, [Vector((c[2], 0, 0)) for c in CLAVES]).x; cd = _curva(fr, [Vector((c[3], 0, 0)) for c in CLAVES]).x
+    pose(d, giro=g, codo=max(0.0, cd))
+SEC = [((lambda t, fr=fr: pose_en(fr)), 0.0) for fr in range(CLAVES[-1][0] + 1)]
 if os.environ.get('ANIM'):
     # (ANIM=salida.glb: en vez de dibujar, guarda la secuencia como animación del esqueleto —«Prueba», un fotograma por
     # postura— para verla en el visor del juego, con la misma piel que el juego: tools/visor-movimiento.mjs)
