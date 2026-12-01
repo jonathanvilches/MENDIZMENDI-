@@ -85,19 +85,22 @@ for lado, s in (('L', 1), ('R', -1)):
     arr_ = ojo.copy()
     for _ in range(int(0.003 / PASO)): arr_ = arr_ | np.roll(arr_, 1, axis=0)
     cubre = (cubre | (arr_ & ndi.binary_dilation(ojo, iterations=int(0.0015 / PASO), structure=np.ones((1, 3))))) & ~np.isnan(Pp[..., 0])
-    # (y 2 mm más a los lados: los rabillos tienen el blanco más rosado y no siempre entran en lo que no es piel)
-    cubre = ndi.binary_dilation(cubre, iterations=int(0.002 / PASO), structure=np.ones((1, 3))) & ndi.binary_dilation(ojo, iterations=int(0.004 / PASO)) & ~np.isnan(Pp[..., 0])
+    # (y 2,6 mm más a los lados: los rabillos tienen el blanco más rosado y no siempre entran en lo que no es piel; con 2 mm
+    # asomaba un hilo blanco en el lagrimal)
+    cubre = ndi.binary_dilation(cubre, iterations=int(0.0026 / PASO), structure=np.ones((1, 3))) & ndi.binary_dilation(ojo, iterations=int(0.004 / PASO)) & ~np.isnan(Pp[..., 0])
     # (y nada que esté muy por delante de la cara —un mechón o la nariz, que el rayo encuentra antes—)
     y_ojo = np.nanmedian(Pp[ojo, 1]); cubre &= ~(np.nan_to_num(Pp[..., 1], nan=1.0) < y_ojo - 0.008)
     # (el párpado se separa 0,4 mm de la cara en el centro y casi nada en su borde: sin escalón que haga sombra)
     sep_ = 0.0004 * np.clip(ndi.distance_transform_edt(cubre) * PASO / 0.0012, 0.12, 1.0)
     # su piel: la de encima del ojo (4 mm por encima del borde de arriba, pasadas las pestañas), bajando por cada columna
-    piel = np.zeros_like(C)
+    # (y de arriba abajo, del color de encima del ojo al de debajo —1,5 mm por debajo del borde de abajo—: la piel de debajo
+    # del ojo está algo más sombreada, y con un solo color el párpado cerrado se veía como un óvalo más claro)
+    piel = np.zeros_like(C); ii_ = np.arange(len(zs))
     for j in range(len(xs)):
-        if arriba[j] >= 0: top = min(len(zs) - 1, arriba[j] + int(0.0042 / PASO))
-        else:
-            vec = [jj for jj in cols if abs(jj - j) < 20] or list(cols); jj = min(vec, key=lambda q: abs(q - j)); top = min(len(zs) - 1, arriba[jj] + int(0.0042 / PASO))
-        piel[:, j] = C[top, j]
+        jj = j if arriba[j] >= 0 else min([q for q in cols if abs(q - j) < 20] or list(cols), key=lambda q: abs(q - j))
+        top = min(len(zs) - 1, arriba[jj] + int(0.0042 / PASO)); bot = max(0, abajo[jj] - int(0.0015 / PASO))
+        t_ = np.clip((ii_ - abajo[jj]) / max(1, arriba[jj] - abajo[jj]), 0, 1); t_ = t_ * t_ * (3 - 2 * t_)
+        piel[:, j] = C[bot, j][None, :] * (1 - t_[:, None]) + C[top, j][None, :] * t_[:, None]
     # (suavizado de lado a lado, para que no se vean rayas)
     piel = ndi.uniform_filter(piel, size=(1, 9, 1))
     # (en el borde del párpado, el color de la cara que tiene debajo, y hacia el ojo la piel que baja: así no se ve el borde)
