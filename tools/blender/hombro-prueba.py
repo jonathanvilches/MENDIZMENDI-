@@ -141,8 +141,18 @@ tramo(16, lambda t: pose(ab(10 + 80 * t), codo=90 * t))
 tramo(24, lambda t: pose(ab(90), giro=90 * t, codo=90))
 tramo(36, lambda t: pose(ab(90), giro=90 - 160 * t, codo=90))
 tramo(20, lambda t: pose(ab(90), giro=-70 + 70 * t, codo=90 * (1 - t)))
-tramo(30, lambda t: pose(hz(130 * t), codo=25 * t))
-tramo(20, lambda t: pose(hz(130 * (1 - t)), codo=25 * (1 - t)))
+# (al cruzar, el húmero girado hacia fuera como lo cruza una persona —subirlo de lado y barrerlo en horizontal—, por HZN: 0,5
+# por defecto, lo que gira en los golpes del juego; el arco más corto desde el reposo, HZN=0, lo dejaba girado hacia dentro)
+HZN = float(os.environ.get('HZN', '0.5'))
+def giro_natural(h):
+    d0 = (E0 - A0).normalized(); vab = fuera.copy(); d1 = hz(h).normalized()
+    qab = d0.rotation_difference(vab); hd = Vector((d1.x, d1.y, 0)).normalized()
+    qsw = Quaternion((0, 0, 1), math.atan2(vab.cross(hd).z, vab.dot(hd)))
+    r = d0.rotation_difference(d1).inverted() @ (qsw @ qab)
+    tw = math.degrees(2 * math.atan2(Vector(r[1:]).dot(d0), r[0])); tw = (tw + 180) % 360 - 180
+    return -tw if lado == 'Right' else tw
+tramo(30, lambda t: pose(hz(130 * t), codo=25 * t, giro=giro_natural(130 * t) * HZN))
+tramo(20, lambda t: pose(hz(130 * (1 - t)), codo=25 * (1 - t), giro=giro_natural(130 * (1 - t)) * HZN))
 if os.environ.get('ANIM'):
     # (ANIM=salida.glb: en vez de dibujar, guarda la secuencia como animación del esqueleto —«Prueba», un fotograma por
     # postura— para verla en el visor del juego, con la misma piel que el juego: tools/visor-movimiento.mjs)
@@ -167,7 +177,7 @@ bpy.ops.object.light_add(type='SUN', rotation=(math.radians(50), 0, math.radians
 bpy.ops.object.light_add(type='AREA', location=(-1.5, -2, 2.2)); bpy.context.object.data.energy = 120; bpy.context.object.data.size = 2.5
 bpy.ops.object.light_add(type='AREA', location=(1.8, 1.8, 2.0)); bpy.context.object.data.energy = 80; bpy.context.object.data.size = 2.5
 reposo(); H = Mw @ A0
-VISTAS = {'a': (delante * 1.0 + fuera * 0.35 + Vector((0, 0, 0.1))), 'b': (-delante * 1.0 + fuera * 0.35 + Vector((0, 0, 0.15))), 'c': (fuera * 0.9 + delante * 0.25 + Vector((0, 0, -0.45)))}
+VISTAS = {'a': (delante * 1.0 + fuera * 0.35 + Vector((0, 0, 0.1))), 'b': (-delante * 1.0 + fuera * 0.35 + Vector((0, 0, 0.15))), 'c': (fuera * 0.9 + delante * 0.25 + Vector((0, 0, -0.45))), 'd': (-delante * 0.35 + fuera * 0.15 + Vector((0, 0, 1.0))), 'e': (fuera * 1.0 + Vector((0, 0, 0.05)))}
 os.makedirs(OUT, exist_ok=True)
 cams = {}
 for k in os.environ.get('CAMS', 'a,b,c').split(','):

@@ -13,7 +13,7 @@ for o in list(bpy.data.objects):
 arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
 for o in bpy.data.objects:
     for m in getattr(o, 'modifiers', []):
-        if m.type == 'ARMATURE': m.use_deform_preserve_volume = True
+        if m.type == 'ARMATURE': m.use_deform_preserve_volume = os.environ.get('VOL', '0') == '1'   # (VOL=1: volumen conservado; el juego usa la mezcla de siempre para este cuerpo)
 if os.environ.get('GRIS'):
     # (GRIS=1: todo gris y con la luz de la propia forma: para ver la malla de verdad)
     g_ = bpy.data.materials.new('gris'); g_.use_nodes = True; g_.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.6, 0.6, 0.6, 1)

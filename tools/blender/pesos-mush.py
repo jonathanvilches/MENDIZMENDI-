@@ -10,7 +10,7 @@
 # intermedias, sin formas de corrección. Lo mismo en el codo: doblado hasta 145°, con el brazo abajo, por delante y arriba
 # (el saque), y con la mano girada.
 # La cabeza y el cuello de la camiseta (la pieza de Meshy) no se tocan.
-# Uso: python tools/blender/pesos-mush.py -- entrada.glb salida.glb   (VUELTAS=40, RADIO=0.25)
+# Uso: python tools/blender/pesos-mush.py -- entrada.glb salida.glb   (VUELTAS=40, RADIO=0.25, VOL=0)
 import bpy, sys, os, math
 import numpy as np
 from mathutils import Vector, Quaternion, Matrix, kdtree
@@ -21,7 +21,11 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=ENT, merge_vertices=True)   # (los puntos repetidos en las costuras de la textura, unidos: el alisado los abría)
 arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
 ob = next(o for o in bpy.data.objects if o.type == 'MESH' and any(m.type == 'ARMATURE' for m in o.modifiers))
-amod = next(m for m in ob.modifiers if m.type == 'ARMATURE'); amod.use_deform_preserve_volume = True
+amod = next(m for m in ob.modifiers if m.type == 'ARMATURE')
+# (la piel de partida, con la mezcla de siempre —la de las matrices, la que ajustan los pesos de aquí y la que usa el juego
+# para este cuerpo—, no la de volumen conservado: esa gira cada punto de la franja alrededor de la articulación sin acercarlo
+# y, con el brazo arriba o cruzado, la axila y la espalda salían como un globo, y el alisado lo copiaba. VOL=1: la de antes)
+amod.use_deform_preserve_volume = os.environ.get('VOL', '0') == '1'
 pre = 'mixamorig:' if any(b.name.startswith('mixamorig:') for b in arm.pose.bones) else ''
 P_ = arm.pose.bones
 for pb in P_: pb.rotation_mode = 'QUATERNION'
@@ -43,10 +47,23 @@ def ab(l, e): r = math.radians(e); return fuera_de(l) * math.sin(r) + Vector((0,
 def fl(l, g): r = math.radians(g); return delante * math.sin(r) + Vector((0, 0, -math.cos(r))) + fuera_de(l) * 0.12
 def esc(l, e): r = math.radians(e); return (fuera_de(l) + delante).normalized() * math.sin(r) + Vector((0, 0, -math.cos(r)))
 def hz(l, h, e=90): r = math.radians(h); v = fuera_de(l) * math.cos(r) + delante * math.sin(r); z = math.radians(e); return v * math.sin(z) + Vector((0, 0, -math.cos(z)))
+def giro_natural(l, h, e=90):
+    # (el giro del húmero sobre su eje con el que una persona cruza el brazo: primero lo sube de lado hasta su altura y luego
+    # lo barre en horizontal. El arco más corto desde el reposo, el que da pose(), lo deja girado hacia dentro —a 130°, unos
+    # 100°— y arrastraba la piel de la espalda en una bola. En los golpes del juego, al cruzar, va de 0 a 105°, unos 50 de media)
+    d0 = dir_(P_[pre + l + 'Arm']); f_ = fuera_de(l); z = math.radians(e)
+    vab = f_ * math.sin(z) + Vector((0, 0, -math.cos(z))); d1 = hz(l, h, e).normalized()
+    qab = d0.rotation_difference(vab)
+    hv, hd = Vector((vab.x, vab.y, 0)).normalized(), Vector((d1.x, d1.y, 0)).normalized()
+    qsw = Quaternion((0, 0, 1), math.atan2(hv.cross(hd).z, hv.dot(hd)))
+    r = d0.rotation_difference(d1).inverted() @ (qsw @ qab)
+    tw = math.degrees(2 * math.atan2(Vector(r[1:]).dot(d0), r[0])); tw = (tw + 180) % 360 - 180
+    return -tw * (1 if l == 'Right' else -1)
 def pose(lado, d1, codo=0.0, giro=0.0, prono=0.0):
     # (como tools/blender/hombro-prueba.py: el omóplato, un cuarto del giro del brazo que pasa de 15°; el codo hacia delante;
     # el húmero girado sobre su eje y su hueso de giro la mitad al revés)
     reposo()
+    if callable(giro): giro = giro(lado)
     ARM, FORE, SHO = P_[pre + lado + 'Arm'], P_[pre + lado + 'ForeArm'], P_[pre + lado + 'Shoulder']; ATW = P_.get(pre + lado + 'ArmTwist')
     d1 = d1.normalized(); d0 = dir_(ARM); e_ = max(0.0, math.degrees(d0.angle(d1)) - 15.0) / 4.0; eje = d0.cross(d1)
     if eje.length > 1e-6 and e_ > 0: girar(SHO, Quaternion(eje.normalized(), math.radians(e_)))
@@ -70,8 +87,8 @@ POSTURAS = ([(lambda l, e=e: ab(l, e), 0, 0) for e in (30, 60, 90, 120, 150, 170
             [(lambda l, e=e: fl(l, e), 0, 0) for e in (30, 60, 90, 120, 150, 170)] +
             [(lambda l, e=e: esc(l, e), 0, 0) for e in (60, 110, 160)] +
             [(lambda l, e=e: fl(l, e), 0, 0) for e in (-20, -45)] +
-            [(lambda l, h=h: hz(l, h), 25 if h > 60 else 0, 0) for h in (30, 60, 100, 130)] +
-            [(lambda l, h=h: hz(l, h, 50), 20, 0) for h in (60, 110)] +
+            [(lambda l, h=h: hz(l, h), 25 if h > 60 else 0, (lambda l, h=h, k=k: giro_natural(l, h) * k)) for h in (30, 60, 100, 130) for k in (0.5, 1.0)] +
+            [(lambda l, h=h: hz(l, h, 50), 20, (lambda l, h=h, k=k: giro_natural(l, h, 50) * k)) for h in (60, 110) for k in (0.5, 1.0)] +
             [(lambda l: ab(l, 90), 90, g) for g in (60, 90, -40, -70)] +
             [(lambda l: fl(l, 90), 90, g) for g in (45, -45)] +
             [(lambda l: ab(l, 150), 60, g) for g in (40, -30)] +
@@ -90,6 +107,30 @@ pieza_v = {i for poly in me.polygons if me.materials[poly.material_index] and me
 KDP = kdtree.KDTree(max(1, len(pieza_v)))
 for i in pieza_v: KDP.insert(Vector(REST[i]), i)
 KDP.balance()
+# EL BRAZO NO TIRA DE LA ESPALDA. Los pesos del cuerpo base dejan algo del brazo (de 0,1 a 0,3) sobre el omóplato, hasta
+# 16 cm del hombro: al cruzar el brazo por delante, esa piel se iba con él y se despegaba de la espalda. En una persona la
+# piel del omóplato va con el omóplato (aquí el hueso Shoulder). Detrás del hombro, por encima de la axila y más allá del
+# deltoides (a más de 8,5 cm del centro del hombro), lo que tenía del brazo pasa al omóplato, con transiciones suaves.
+# La axila (por debajo) no se toca: se estira con el brazo. ESPALDA=0: sin esto
+if os.environ.get('ESPALDA', '1') == '1':
+    atras_ = -(arm.matrix_world.to_3x3() @ delante).normalized()
+    cl_ = lambda x: max(0.0, min(1.0, x))
+    for lado in ('Right', 'Left'):
+        c_ = arm.matrix_world @ arm.data.bones[pre + lado + 'Arm'].head_local
+        gA_ = [g for g in (ob.vertex_groups.get(pre + lado + 'Arm'), ob.vertex_groups.get(pre + lado + 'ArmTwist')) if g]
+        gS_ = ob.vertex_groups.get(pre + lado + 'Shoulder'); n_ = 0
+        if not gS_: continue
+        idxA = {g.index for g in gA_}
+        for v in me.vertices:
+            q_ = MW @ v.co - c_; f_ = cl_((q_.dot(atras_) - 0.02) / 0.03) * cl_((q_.length - 0.085) / 0.04) * cl_((q_.z + 0.06) / 0.04)
+            if f_ <= 0: continue
+            pas_ = 0.0
+            for g in v.groups:
+                if g.group in idxA and g.weight > 0:
+                    pas_ += g.weight * f_; ob.vertex_groups[g.group].add([v.index], g.weight * (1 - f_), 'REPLACE')
+            if pas_ > 0:
+                w_s = next((g.weight for g in v.groups if g.group == gS_.index), 0.0); gS_.add([v.index], w_s + pas_, 'REPLACE'); n_ += 1
+        print(f'{lado}: {n_} puntos de la espalda pasan del brazo al omóplato')
 gnom = {g.index: g.name for g in ob.vertex_groups}
 W0 = [{gnom[g.group]: g.weight for g in v.groups if g.weight > 1e-4 and gnom[g.group] in arm.data.bones} for v in me.vertices]
 # vecinos, para suavizar al final

@@ -54,9 +54,20 @@ pesos de verdad) con la forma del aprobado, y la cabeza y las zapatillas del apr
    alisados; la camiseta junto al cuello no sigue al cuello, a la clavícula ni al brazo.
 4. `tools/blender/huesos-extra.py`: huesos de giro del brazo y del antebrazo.
 5. `tools/blender/pesos-mush.py`: los pesos del hombro y del codo, sacados del alisado que conserva el detalle («delta
-   mush») en 47 posturas: así se doblan bien en cualquier postura, sin formas de corrección.
-6. `tools/blender/pasar-animaciones.py`: los movimientos de otro esqueleto con los mismos nombres pasados a este (mismo
+   mush») en 53 posturas: así se doblan bien en cualquier postura, sin formas de corrección. El alisado parte de la
+   mezcla de siempre (la de las matrices), no de la de volumen conservado: con esa, al subir o cruzar el brazo, la axila
+   y la espalda salían como un globo. Con el brazo cruzado, el húmero va girado como lo cruza una persona, y el brazo no
+   tira de la piel del omóplato.
+6. `tools/blender/textura-axila.py`: la tela de debajo del brazo, que en reposo no se ve y al levantarlo sí, limpia (sin
+   rayas, cuadros ni restos dorados; la línea dorada se apaga al entrar bajo el brazo).
+7. `tools/blender/parpados.py`: los párpados para parpadear.
+8. `tools/blender/pasar-animaciones.py`: los movimientos de otro esqueleto con los mismos nombres pasados a este (mismo
    giro en el mundo respecto al reposo).
+
+**En el juego, este cuerpo va con la mezcla de siempre, no con la de cuaterniones duales** (comprobado de cerca: con la
+de volumen conservado se hinchan el hombro, el codo y las rodillas; los pesos están ajustados para la de siempre). Y los
+huesos de giro se mueven en cada fotograma, porque los movimientos no los traen: el del brazo, la mitad al revés de lo que
+gira el brazo sobre su eje; el del antebrazo, la mitad de lo que gira la mano.
 
 Pruebas: `tools/blender/hombro-prueba.py` (todo el recorrido del hombro, con el omóplato acompañando: un cuarto del giro
 del brazo que pasa de 15°) y `tools/blender/cuerpo-prueba.py` (codo, muñeca, puño, tronco, cuello, sentadilla). Con
