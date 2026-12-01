@@ -141,3 +141,19 @@ Todos con `$BLENDER_PY guion.py -- modelo.glb …`:
 - `punta-coleta.py`: con qué huesos va la punta de la coleta.
 - `hoja-golpe.py`, `vueltas4.py`: hoja de fotogramas de un golpe y cuatro vistas del modelo.
 - `montaje.py`: el vídeo comparado (grabación real, de espaldas y de lado) a partir de los fotogramas de `render`.
+
+## La rótula del hombro (1 dic 2026, por la tarde)
+
+Sobre el cuerpo del vídeo que gustó al autor («todos los movimientos están genial, pero el hombro se aplasta»), sin cambiar
+el reparto de su piel:
+
+- `tools/blender/rotula-hombro.py`: tres huesos de rótula en la cabeza del húmero, hijos de la clavícula, que giran ¼, ½ y
+  ¾ de la dirección del brazo (sin su giro sobre el eje); el casquete del hombro (hasta unos 10 cm de la bola, de su altura
+  hacia arriba) gira con ellos alrededor de la bola en vez de mezclarse en línea recta, que lo acortaba. Medido en personas
+  reales (cuerpo 3D de Meta en el vídeo de abducción del autor): el grosor del deltoides por fuera de la bola apenas cambia
+  al subir el brazo; en el pelotari bajaba hasta un 20 % (aplastado) y en otras posturas se abultaba. Y tres huesos de giro
+  a lo largo del brazo: el giro del brazo sobre su eje va de nada junto al hombro a entero en el codo (antes se concentraba
+  en la franja del hombro: la manga se retorcía como un trapo).
+- `visor/giros-rotula.js`: los mueve en cada fotograma. Corrige además un fallo que venía de antes: el giro sobre el eje se
+  contaba a veces por el lado largo (−20° salían como 340°) y el hueso de giro retorcía la piel media vuelta.
+- `tools/blender/medir-deformacion.py`: cuánto se estira la piel en cada zona y movimiento, para comparar.

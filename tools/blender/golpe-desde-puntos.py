@@ -148,6 +148,21 @@ def recorre(b):
 for b in B:
     if b.parent is None: recorre(b)
 ESPINA = {'Spine': 1 / 3, 'Spine1': 2 / 3, 'Spine2': 1.0}
+# LÍMITES (1 dic 2026; el autor: «no es necesario que se deforme tanto el cuerpo»): el pelotari no copia las posturas
+# extremas del vídeo (el brazo detrás de la cabeza, cruzando el pecho, el húmero retorcido, la cabeza muy torcida), que doblan
+# la piel en la axila, la manga y el cuello; las suaviza hasta estos topes. LIMITES=0 copia el vídeo tal cual
+LIMITES = os.environ.get('LIMITES', '1') == '1'
+ELEV_MAX, CRUCE_MAX, HORIZ_MAX, GIRO_MAX, CODO_MAX, CABEZA_MAX = (float(os.environ.get(k, d)) for k, d in (('ELEV_MAX', '130'), ('CRUCE_MAX', '20'), ('HORIZ_MAX', '80'), ('GIRO_MAX', '35'), ('CODO_MAX', '125'), ('CABEZA_MAX', '20')))
+def suave(x, a_, b_):
+    """x hasta a_ tal cual; de ahí, se acerca a b_ sin pasarlo"""
+    return x if x <= a_ else a_ + (b_ - a_) * math.tanh((x - a_) / (b_ - a_))
+def giro_eje(q, eje):
+    """separa q = columpio · giro, con el giro sobre el eje (aplicado primero)"""
+    pe = eje * Vector((q.x, q.y, q.z)).dot(eje); tw = Quaternion((q.w, pe.x, pe.y, pe.z))
+    tw = tw.normalized() if tw.magnitude > 1e-9 else Quaternion()
+    return q @ tw.inverted(), tw
+def ang_giro(tw, eje):
+    a_ = math.degrees(2 * math.atan2(Vector((tw.x, tw.y, tw.z)).dot(eje), tw.w)); return (a_ + 180) % 360 - 180
 PELVIS = 0.6     # (al doblarse hacia delante o de lado, la pelvis pone el 60 % y la columna el resto)
 nm = lambda b: b.name[len(pre):] if b.name.startswith(pre) else b.name
 raiz0 = None; poses = []
@@ -170,6 +185,43 @@ for f in range(NS):
         elif n == 'Head': Wq[n] = qHd
         elif n in O and n in R0: Wq[n] = giro_objetivo(*O[n], *R0[n])
         else: Wq[n] = None   # (sigue a su padre: dedos, clavícula, omóplato, músculos y huesos de giro, que pone el juego)
+    if LIMITES:
+        # (cada articulación dentro de lo que la piel del pelotari aguanta sin doblarse: el vídeo da el ritmo y el gesto)
+        iC = qC.inverted(); abajo = Vector((0, 0, -1))
+        for L in ('Left', 'Right'):
+            fuera = Vector((1 if L == 'Left' else -1, 0, 0)); dA0, nA0 = R0[L + 'Arm']
+            d, nh = O[L + 'Arm']; dF = O[L + 'ForeArm'][0]; dc = iC @ d
+            s_ = math.degrees(math.asin(max(-1.0, min(1.0, -dc.dot(fuera))))); s2 = suave(s_, CRUCE_MAX * 0.5, CRUCE_MAX)
+            if s2 < s_:                                   # (sin cruzar el brazo más allá del centro del pecho)
+                pp = dc - fuera * dc.dot(fuera)
+                if pp.length > 1e-6: dc = pp.normalized() * math.cos(math.radians(s2)) - fuera * math.sin(math.radians(s2))
+            hz = dc - abajo * dc.dot(abajo)
+            if hz.length > 0.2:                           # (por delante, el brazo como mucho a HORIZ_MAX grados de abierto a un lado)
+                ph = math.degrees(math.atan2(hz.dot(Vector((0, -1, 0))), hz.dot(fuera))); ph2 = suave(ph, HORIZ_MAX - 20, HORIZ_MAX)
+                k_ = min(1.0, (hz.length - 0.2) / 0.3)
+                if ph2 < ph: dc = Quaternion(abajo, math.radians((ph - ph2) * k_) * (-1 if L == 'Left' else 1)) @ dc
+            th = math.degrees(dc.angle(abajo)); th2 = suave(th, ELEV_MAX - 25, ELEV_MAX)
+            if th2 < th:                                  # (el brazo, como mucho a ELEV_MAX grados de colgando)
+                ax = abajo.cross(dc)
+                if ax.length > 1e-6: dc = Quaternion(ax.normalized(), math.radians(th2)) @ abajo
+            dn = qC @ dc; qcor = d.rotation_difference(dn); nh = qcor @ nh; dF = qcor @ dF
+            qa = giro_objetivo(dn, nh, dA0, nA0)
+            sw, tw = giro_eje(iC @ qa, dA0); g_ = ang_giro(tw, dA0)
+            qa = qC @ sw @ Quaternion(dA0, math.radians(math.copysign(suave(abs(g_), GIRO_MAX * 0.6, GIRO_MAX), g_)))   # (el húmero, sin retorcerse)
+            dobla = suave(math.degrees(dn.angle(dF)), CODO_MAX - 20, CODO_MAX) - math.degrees(dA0.angle(R0[L + 'ForeArm'][0]))
+            qf = qa @ Quaternion(nA0, math.radians(max(dobla, 0.0)))                 # (el codo, bisagra pura)
+            dH0 = R0[L + 'Hand'][0]; qh = giro_objetivo(*O[L + 'Hand'], *R0[L + 'Hand'])
+            sw, tw = giro_eje(qf.inverted() @ qh, dH0); g_ = ang_giro(tw, dH0); g2 = math.copysign(suave(abs(g_), 40, 60), g_)
+            if sw.w < 0: sw.negate()
+            sa = math.degrees(2 * math.acos(min(1.0, sw.w)))
+            if sa > 45: sw = Quaternion().slerp(sw, 45 / sa)                         # (la muñeca, doblada como mucho 45°)
+            Wq[L + 'Arm'] = qa; Wq[L + 'ForeArm'] = qf; Wq[L + 'Hand'] = qf @ sw @ Quaternion(dH0, math.radians(g2))
+            if pre + L + 'ForeArmTwist' in B: Wq[L + 'ForeArmTwist'] = qf @ Quaternion(dH0, math.radians(g2 * 0.5))   # (la mitad del giro de la mano)
+        rel = iC @ qHd
+        if rel.w < 0: rel.negate()
+        an = math.degrees(2 * math.acos(min(1.0, rel.w)))
+        an2 = suave(an * 0.7, CABEZA_MAX * 0.5, CABEZA_MAX)
+        Wq['Neck'] = qC; Wq['Head'] = qC @ (Quaternion().slerp(rel, an2 / an) if an > 0.1 else Quaternion())   # (cuello fijo con el pecho; la cabeza, poco)
     if raiz0 is None: raiz0 = O['_raiz']
     poses.append((Wq, O['_raiz'] - raiz0))
 # --- a giros locales, un fotograma clave en cada fotograma (a 30/s), en una acción nueva ---

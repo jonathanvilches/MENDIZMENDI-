@@ -5,7 +5,6 @@
 import * as THREE from 'three'; window.__THREE = THREE;
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { pielDQS, pielMezcla, mezclaHombro, MEZCLA } from './dqs.js';
-import { preparaGiros, mueveGiros, fuerzaMezcla } from './giros.js';
 import { centrosHombro, pielCentros, CENTROS } from './cor.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 const q = new URLSearchParams(location.search), W = +(q.get('w') || 640), H = +(q.get('h') || 640);
@@ -26,13 +25,15 @@ sol.shadow.camera.left = sol.shadow.camera.bottom = -1.5; sol.shadow.camera.righ
 const contra = new THREE.DirectionalLight(0xdfe8ff, 0.8); contra.position.set(-2.5, 2, -3); sc.add(contra);
 const suelo = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.ShadowMaterial({ opacity: 0.18 })); suelo.rotation.x = -Math.PI / 2; suelo.receiveShadow = true; sc.add(suelo);
 const cam = new THREE.PerspectiveCamera(35, W / H, 0.05, 50);
+if (q.get('vcam')) window.__VC = await (await fetch(q.get('vcam'))).json();
 const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.loadAsync(q.get('f'));
 sc.add(g.scene); window.__g = g;
 g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
   if (o.isSkinnedMesh && q.get('centros') === '1') { const t0 = performance.now(); const piezas = []; g.scene.traverse(x => { if (x.isSkinnedMesh && /^cuerpo/.test(x.name)) piezas.push(x); }); const c = centrosHombro(o, THREE, 0.26, 0.1, piezas); window.__centros = (window.__centros || []).concat([[o.name, c, Math.round(performance.now() - t0)]]); }
   if (o.isSkinnedMesh && q.get('mezcla') === '1') { const k = mezclaHombro(o, THREE); window.__mezcla = (window.__mezcla || []).concat([[o.name, k.filter(x => x > 0.5).length]]); }
   for (const m of [].concat(o.material)) { if (o.isSkinnedMesh && q.get('centros') === '1') pielCentros(m, THREE); else if (o.isSkinnedMesh && q.get('mezcla') === '1') pielMezcla(m, THREE); else if (o.isSkinnedMesh && q.get('lbs') !== '1') pielDQS(m); if (m.map) { m.map.anisotropy = 8; m.emissive = new THREE.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = 0.3; } m.needsUpdate = true; } } });
-const GIROS = q.get('giros') === '0' ? [] : preparaGiros(g.scene);
+const { preparaGiros, mueveGiros } = await import(q.get('gjs') || './giros.js');
+const GIROS = q.get('giros') === '0' ? [] : preparaGiros(g.scene); if (q.get('musc') === '0') GIROS.musculos = [];
 const mixer = new THREE.AnimationMixer(g.scene), clip = g.animations.find(a => a.name === (q.get('clip') || 'Prueba')) || g.animations[0];
 const acc = clip ? mixer.clipAction(clip) : null; if (acc) acc.play();
 const hueso = n => { let b = null; g.scene.traverse(o => { if (!b && o.isBone && o.name.replace(/[:]/g, '').endsWith(n)) b = o; }); return b; };
@@ -55,15 +56,39 @@ function camara(k, t) {
     const off = del.clone().multiplyScalar(k === 'k' ? -1.2 : 1.2).add(fuera.clone().multiplyScalar(+(q.get('kx') || 0.45))).add(new THREE.Vector3(0, +(q.get('ky') || 0.12), 0)).applyQuaternion(R);
     obj = Hn.clone().add(new THREE.Vector3(0, -0.08, 0).applyQuaternion(R)); pos = obj.clone().add(off);
   }
+  if (k === 'q' || k === 'w') {
+    // (el pecho, los dos hombros y el cuello, siguiendo el giro del pecho: q por delante, w por detrás)
+    const sp = hueso('Spine2'), q0 = sp.getWorldQuaternion(new THREE.Quaternion()); mixer.setTime(t || 0); g.scene.updateMatrixWorld(true);
+    const R = sp.getWorldQuaternion(new THREE.Quaternion()).multiply(q0.invert()), c = P('Neck').clone().lerp(P('Spine2'), 0.5);
+    obj = c.clone(); pos = c.clone().add(new THREE.Vector3(0, 0.05, k === 'q' ? 1.5 : -1.5).applyQuaternion(R));
+  }
   if (k === 'm' || k === 'n') {
     // (la mano derecha —m— o la izquierda —n— de cerca, desde delante y un poco de fuera)
     mixer.setTime(t || 0); g.scene.updateMatrixWorld(true); const Hm = P(k === 'm' ? 'RightHand' : 'LeftHand');
     obj = Hm.clone().add(new THREE.Vector3(0, -0.05, 0)); pos = obj.clone().add(new THREE.Vector3((k === 'm' ? -1 : 1) * 0.18, 0.06, 0.38));
   }
+  if (k === 'r') { obj = H0.clone().add(new THREE.Vector3(-(Math.sign(H0.x) || -1) * 0.07, -0.06, 0)); pos = obj.clone().add(del.clone().multiplyScalar(0.95)); }   // (de frente al hombro derecho, como el vídeo del deltoides)
   if (k === 'p') { obj = C0.clone().add(new THREE.Vector3(0, 0.12, 0)); pos = obj.clone().add(del.clone().multiplyScalar(1.55)); }   // (de frente, el tronco entero: como el vídeo de anatomía)
+  if (k === 'v' && window.__VC) { const V = window.__VC; cam.fov = V.fov; cam.updateProjectionMatrix(); cam.up.set(...V.up); pos = new THREE.Vector3(...V.pos); obj = pos.clone().add(new THREE.Vector3(...V.fw)); }   // (la cámara del vídeo del que sale el golpe)
+  else { cam.up.set(0, 1, 0); if (cam.fov !== 35) { cam.fov = 35; cam.updateProjectionMatrix(); } }
   cam.position.copy(pos); cam.lookAt(obj);
 }
-window.__set = (frame, k) => { camara(k, frame / 30); mixer.setTime(frame / 30); mueveGiros(GIROS); g.scene.updateMatrixWorld(true); fuerzaMezcla(GIROS, MEZCLA, +(q.get('mzmin') || 0.5), +(q.get('mza1') || 110), +(q.get('mza2') || 170)); fuerzaMezcla(GIROS, CENTROS, +(q.get('cmin') || 1), +(q.get('ca1') || 140), +(q.get('ca2') || 175)); r.render(sc, cam); return r.domElement.toDataURL('image/png'); };
+window.__set = (frame, k) => { camara(k, frame / 30); mixer.setTime(frame / 30); mueveGiros(GIROS); g.scene.updateMatrixWorld(true); r.render(sc, cam); return r.domElement.toDataURL('image/png'); };
+// (para medir la piel: la pose de un fotograma, sin pintar, y las posiciones de cada punto de la malla del cuerpo)
+const PIEZAS = (() => { const L = []; g.scene.traverse(o => { if (o.isSkinnedMesh && !/^Eyelid/.test(o.name)) L.push(o); }); return L; })(), CUERPO = PIEZAS[0];
+const b64 = a => { const u = new Uint8Array(a.buffer); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+window.__reposo = () => { for (const m of PIEZAS) m.skeleton.pose(); g.scene.updateMatrixWorld(true); };
+window.__pose = (frame) => { mixer.setTime(frame / 30); mueveGiros(GIROS); g.scene.updateMatrixWorld(true); };
+window.__piel = (reposo) => { const N = PIEZAS.reduce((a, m) => a + m.geometry.attributes.position.count, 0), out = new Float32Array(N * 3), v = new THREE.Vector3(); let k = 0;
+  for (const m of PIEZAS) { const n = m.geometry.attributes.position.count; m.skeleton.update();
+    for (let i = 0; i < n; i++, k++) { if (reposo) v.fromBufferAttribute(m.geometry.attributes.position, i); else m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld); out[3 * k] = v.x; out[3 * k + 1] = v.y; out[3 * k + 2] = v.z; } }
+  return b64(out); };
+window.__huesos = (ns) => ns.map(n => { const b = hueso(n); if (!b) return null; const v = new THREE.Vector3(); b.getWorldPosition(v); return v.toArray(); });
+window.__malla = () => { const nombres = [], id = {}, I = [], SI = [], SW = []; let off = 0;
+  for (const m of PIEZAS) { const G = m.geometry, n = G.attributes.position.count, bn = m.skeleton.bones.map(b => { if (!(b.name in id)) { id[b.name] = nombres.length; nombres.push(b.name); } return id[b.name]; });
+    const ix = G.index ? G.index.array : Array.from({ length: n }, (_, i) => i); for (let i = 0; i < ix.length; i++) I.push(ix[i] + off);
+    const si = G.attributes.skinIndex.array, sw = G.attributes.skinWeight.array; for (let i = 0; i < n * 4; i++) { SI.push(bn[si[i]]); SW.push(sw[i]); } off += n; }
+  return { n: off, index: b64(new Uint32Array(I)), si: b64(new Float32Array(SI)), sw: b64(new Float32Array(SW)), huesos: nombres, piezas: PIEZAS.map(m => m.name + ':' + m.geometry.attributes.position.count) }; };
 window.__lid = (name) => { g.scene.traverse(o => { if (o.name === 'Eyelid_Half' || o.name === 'Eyelid_Closed') o.visible = o.name === name; }); };
 window.__lid('');
 window.__CENTROS = CENTROS; window.__GIROS = GIROS;
