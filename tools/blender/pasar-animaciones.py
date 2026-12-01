@@ -80,6 +80,7 @@ for ac in acciones:
     S.animation_data.action = ac
     f0, f1 = [int(round(x)) for x in ac.frame_range]
     nuevo = bpy.data.actions.new(ac.name[5:]); T.animation_data.action = nuevo
+    pistas = {}
     for f in range(f0, f1 + 1):
         sc.frame_set(f)
         M = {}   # (matrices del nuevo en el espacio de su esqueleto, ya colocadas)
@@ -102,9 +103,53 @@ for ac in acciones:
                 dS = (S.matrix_world @ sp.matrix.to_translation()) - (S.matrix_world @ sp.bone.matrix_local.to_translation())
                 destino_ = T.matrix_world.inverted() @ ((T.matrix_world @ b.matrix_local.to_translation()) + dS * k_alto)
                 loc = b.matrix_local.to_quaternion().inverted() @ (destino_ - b.matrix_local.to_translation())
-            pb.rotation_quaternion = base_rot; pb.location = loc
             M[b.name] = Mp @ L @ (Matrix.Translation(loc) @ base_rot.to_matrix().to_4x4())
-            pb.keyframe_insert('rotation_quaternion', frame=f - f0 + 1); pb.keyframe_insert('location', frame=f - f0 + 1)
+            pistas.setdefault(b.name, []).append([base_rot.copy(), loc.copy()])
+    # SIN SALTOS (el autor, 1 dic: «que todos los movimientos de golpeo sean fluidos, que no haya parones ni nada»). En
+    # algunos golpes sacados de vídeo, un hueso del brazo da de golpe media vuelta sobre su propio eje —en el gancho, el brazo
+    # entero, con el antebrazo y la mano, gira 177° en un solo fotograma sin apenas cambiar de dirección—: con el codo casi
+    # estirado, el programa que sacó el movimiento no supo hacia qué lado iba el giro, y a veces salta y vuelve unos
+    # fotogramas después. Aquí, en cada hueso del brazo y de la mano, se mide lo que gira sobre su eje de un fotograma al
+    # siguiente; cada salto de 70° o más se quita desde ese fotograma (si luego vuelve, ida y vuelta se anulan y no queda
+    # nada), y lo que no haya vuelto al final se devuelve poco a poco en los 8 fotogramas siguientes al último salto (unos
+    # 270 ms): el golpe acaba en la misma pose y enlaza igual con el siguiente. Hacia dónde apunta el hueso no se toca
+    for bn, fr in pistas.items():
+        nb_ = nombre(bn)
+        if not any(x in nb_ for x in ('Arm', 'Hand')) or ('Hand' in nb_ and nb_[-1].isdigit()): continue
+        n_ = len(fr); corr = [0.0] * n_; hechos = []; c_ = 0.0; ult = None
+        for i in range(1, n_):
+            d = fr[i - 1][0].inverted() @ fr[i][0]
+            if d.w < 0: d = -d
+            ang = 2 * math.atan2(d.y, d.w)
+            if abs(ang) >= math.radians(70): c_ += ang; ult = i; hechos.append((i, round(math.degrees(ang))))
+            corr[i] = -c_
+        if not hechos: continue
+        N = min(8, n_ - ult)
+        for k in range(ult, n_):
+            u = min(1.0, (k - ult) / N); u = u * u * (3 - 2 * u); corr[k] += c_ * u
+        for k in range(n_):
+            if corr[k]: fr[k][0] = fr[k][0] @ Quaternion((0, 1, 0), corr[k])
+        print(f'  {nuevo.name}: {nb_}, saltos quitados: {hechos}, devuelto al final: {round(math.degrees(c_))}°')
+    # SIN PARONES NI TIRONES. Los golpes, sacados de vídeo, avanzan a trompicones: en el gancho el brazo gira 32° en un
+    # fotograma, 5° en el siguiente y 36° en el otro —un frenazo en mitad del golpe—, y la mano da latigazos de un solo
+    # fotograma. Cada pose se mezcla con la de antes y la de después (¼, ½, ¼), dos veces: la velocidad se reparte entre
+    # fotogramas vecinos y el gesto sale continuo, sin perder recorrido. El primer y el último fotograma no se tocan: el
+    # golpe empieza y acaba en la misma pose y enlaza igual con lo demás
+    if nuevo.name.startswith('Real_'):
+        for bn, fr in pistas.items():
+            n_ = len(fr)
+            if n_ < 5: continue
+            for _ in range(2):
+                qs = [x[0].copy() for x in fr]; ls = [x[1].copy() for x in fr]
+                for k in range(1, n_ - 1):
+                    c = qs[k]; a_ = qs[k - 1] if qs[k - 1].dot(c) >= 0 else -qs[k - 1]; b_ = qs[k + 1] if qs[k + 1].dot(c) >= 0 else -qs[k + 1]
+                    m = Quaternion([(a_[j] + 2 * c[j] + b_[j]) / 4 for j in range(4)]); m.normalize()
+                    fr[k][0] = m; fr[k][1] = (ls[k - 1] + 2 * ls[k] + ls[k + 1]) / 4
+    for bn, fr in pistas.items():
+        pb = T.pose.bones[bn]
+        for k, (q, l) in enumerate(fr):
+            pb.rotation_quaternion = q; pb.location = l
+            pb.keyframe_insert('rotation_quaternion', frame=k + 1); pb.keyframe_insert('location', frame=k + 1)
     T.animation_data.action = None
     # (en una pista de NLA, para que el exportador la guarde como animación aparte)
     tr = T.animation_data.nla_tracks.new(); tr.name = nuevo.name; tr.strips.new(nuevo.name, 1, nuevo); tr.mute = True

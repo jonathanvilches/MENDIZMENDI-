@@ -68,6 +68,11 @@ pesos de verdad) con la forma del aprobado, y la cabeza y las zapatillas del apr
 9. `tools/blender/pasar-animaciones.py`: los movimientos de otro esqueleto con los mismos nombres pasados a este (mismo
    giro en el mundo respecto al reposo). Los dedos, que el pelotari de siempre no tenía, van algo doblados hacia la
    palma, medida en la propia mano (antes se doblaban hacia el dorso: el autor, «los dedos se tuercen al revés»).
+   Los golpes salen además sin saltos ni frenazos (el autor, 1 dic: «que todos los movimientos de golpeo a la pelota sean
+   fluidos, que no haya ni parones ni nada»): las medias vueltas del brazo sobre su eje que trae la captura (177° en un
+   fotograma en el gancho; idas y vueltas en la dejada y el golpe de izquierda) se quitan, y cada pose se mezcla con sus
+   vecinas (¼, ½, ¼, dos veces) sin tocar la primera ni la última. Medido en brazo, antebrazo y mano: el giro más rápido
+   pasa de 177° a 57° por fotograma y el mayor cambio de velocidad, de 167° a 23°.
 
 **En el juego, este cuerpo va con la mezcla de siempre, no con la de cuaterniones duales** (comprobado de cerca: con la
 de volumen conservado se hinchan el hombro, el codo y las rodillas; los pesos están ajustados para la de siempre). Y los
