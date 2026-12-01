@@ -7,7 +7,8 @@
 # acompañando como en el juego; en cada una se calcula la piel alisada; y, punto a punto, se buscan los pesos —positivos,
 # que sumen uno y como mucho cuatro huesos— que mejor reproducen esa piel en todas a la vez, sin alejarse sin motivo de los
 # que tenía. Luego se suavizan un poco entre vecinos. Así la piel se dobla bien en cualquier postura, también en las
-# intermedias, sin formas de corrección.
+# intermedias, sin formas de corrección. Lo mismo en el codo: doblado hasta 145°, con el brazo abajo, por delante y arriba
+# (el saque), y con la mano girada.
 # La cabeza y el cuello de la camiseta (la pieza de Meshy) no se tocan.
 # Uso: python tools/blender/pesos-mush.py -- entrada.glb salida.glb   (VUELTAS=40, RADIO=0.25)
 import bpy, sys, os, math
@@ -42,7 +43,7 @@ def ab(l, e): r = math.radians(e); return fuera_de(l) * math.sin(r) + Vector((0,
 def fl(l, g): r = math.radians(g); return delante * math.sin(r) + Vector((0, 0, -math.cos(r))) + fuera_de(l) * 0.12
 def esc(l, e): r = math.radians(e); return (fuera_de(l) + delante).normalized() * math.sin(r) + Vector((0, 0, -math.cos(r)))
 def hz(l, h, e=90): r = math.radians(h); v = fuera_de(l) * math.cos(r) + delante * math.sin(r); z = math.radians(e); return v * math.sin(z) + Vector((0, 0, -math.cos(z)))
-def pose(lado, d1, codo=0.0, giro=0.0):
+def pose(lado, d1, codo=0.0, giro=0.0, prono=0.0):
     # (como tools/blender/hombro-prueba.py: el omóplato, un cuarto del giro del brazo que pasa de 15°; el codo hacia delante;
     # el húmero girado sobre su eje y su hueso de giro la mitad al revés)
     reposo()
@@ -60,6 +61,11 @@ def pose(lado, d1, codo=0.0, giro=0.0):
         s_ = 1 if lado == 'Right' else -1
         girar(ARM, Quaternion(dir_(ARM), math.radians(-giro * s_)))
         if ATW: girar(ATW, Quaternion(dir_(ARM), math.radians(giro * s_ * 0.5)))
+    if prono:
+        # (la mano girada sobre el antebrazo —pronación y supinación— y el hueso de giro del antebrazo, la mitad)
+        HAND = P_[pre + lado + 'Hand']; FTW = P_.get(pre + lado + 'ForeArmTwist'); s_ = 1 if lado == 'Right' else -1
+        girar(HAND, Quaternion(dir_(FORE), math.radians(prono * s_)))
+        if FTW: girar(FTW, Quaternion(dir_(FORE), math.radians(prono * s_ * 0.5)))
 POSTURAS = ([(lambda l, e=e: ab(l, e), 0, 0) for e in (30, 60, 90, 120, 150, 170)] +
             [(lambda l, e=e: fl(l, e), 0, 0) for e in (30, 60, 90, 120, 150, 170)] +
             [(lambda l, e=e: esc(l, e), 0, 0) for e in (60, 110, 160)] +
@@ -70,6 +76,15 @@ POSTURAS = ([(lambda l, e=e: ab(l, e), 0, 0) for e in (30, 60, 90, 120, 150, 170
             [(lambda l: fl(l, 90), 90, g) for g in (45, -45)] +
             [(lambda l: ab(l, 150), 60, g) for g in (40, -30)] +
             [(lambda l: fl(l, -30), 70, -40)])
+POSTURAS = [(f, c, g, 0.0) for f, c, g in POSTURAS]
+# (el codo: doblado de poco a del todo, con el brazo abajo, por delante y arriba —el saque—, y con la mano girada)
+POSTURAS_CODO = ([(lambda l: ab(l, 15), c, 0, 0.0) for c in (45, 90, 120, 145)] +
+                 [(lambda l: fl(l, 80), c, 0, 0.0) for c in (60, 110, 140)] +
+                 [(lambda l: fl(l, 160), c, 0, 0.0) for c in (90, 130)] +
+                 [(lambda l: ab(l, 15), c, 0, p) for c in (20, 90) for p in (70, -70)] +
+                 [(lambda l: fl(l, 60), 100, 0, p) for p in (60, -60)])
+ZONAS = [('Arm', RADIO, POSTURAS, ('Spine', 'Spine1', 'Spine2', 'Neck', '{l}Shoulder', '{l}Arm', '{l}ArmTwist', '{l}ForeArm', '{l}ForeArmTwist')),
+         ('ForeArm', 0.13, POSTURAS_CODO, ('{l}Arm', '{l}ArmTwist', '{l}ForeArm', '{l}ForeArmTwist', '{l}Hand'))]
 # (la pieza de Meshy —cabeza y cuello de la camiseta— fuera; el alisado se apaga a 4 cm de ella)
 pieza_v = {i for poly in me.polygons if me.materials[poly.material_index] and me.materials[poly.material_index].name != 'cuerpo' for i in poly.vertices}
 KDP = kdtree.KDTree(max(1, len(pieza_v)))
@@ -83,10 +98,10 @@ def deformada():
     dg = bpy.context.evaluated_depsgraph_get(); ev = ob.evaluated_get(dg); m = ev.to_mesh()
     co = np.empty(len(m.vertices) * 3); m.vertices.foreach_get('co', co); ev.to_mesh_clear()
     Mw = np.array(MW); return co.reshape(-1, 3) @ Mw[:3, :3].T + Mw[:3, 3]
-for lado in ('Right', 'Left'):
-    A = arm.matrix_world @ arm.data.bones[pre + lado + 'Arm'].head_local
+for (centro, radio_, posturas_, huesos_), lado in [(z_, l_) for z_ in ZONAS for l_ in ('Right', 'Left')]:
+    A = arm.matrix_world @ arm.data.bones[pre + (centro if centro in ('Spine2',) else lado + centro)].head_local
     d = np.linalg.norm(REST - np.array(A), axis=1)
-    k = np.clip(1 - (d - RADIO * 0.65) / (RADIO * 0.35), 0, 1)
+    k = np.clip(1 - (d - radio_ * 0.65) / (radio_ * 0.35), 0, 1)
     for i in np.nonzero(k > 0)[0]:
         if pieza_v:
             _, _, dp = KDP.find(Vector(REST[i])); k[i] *= min(1.0, dp / 0.04)
@@ -95,12 +110,12 @@ for lado in ('Right', 'Left'):
     cs = ob.modifiers.new('mush', 'CORRECTIVE_SMOOTH'); cs.vertex_group = zona.name; cs.factor = 1.0; cs.iterations = VUELTAS
     cs.smooth_type = 'LENGTH_WEIGHTED'; cs.rest_source = 'ORCO'; cs.use_only_smooth = False; cs.use_pin_boundary = False
     idx = np.nonzero(k > 1e-3)[0]
-    huesos = [pre + n for n in ('Spine', 'Spine1', 'Spine2', 'Neck', lado + 'Shoulder', lado + 'Arm', lado + 'ArmTwist', lado + 'ForeArm', lado + 'ForeArmTwist')]
+    huesos = [pre + n.format(l=lado) for n in huesos_]
     huesos = [h for h in huesos if h in arm.data.bones]
     # en cada postura: la piel alisada (el objetivo) y cómo lleva cada hueso cada punto de reposo
     Y, T = [], []
-    for f, codo, giro in POSTURAS:
-        pose(lado, f(lado), codo, giro)
+    for f, codo, giro, prono in posturas_:
+        pose(lado, f(lado), codo, giro, prono)
         Y.append(deformada()[idx])
         mats = []
         for h in huesos:
@@ -108,7 +123,7 @@ for lado in ('Right', 'Left'):
             mats.append(np.array(S))
         T.append(mats)
     ob.modifiers.remove(cs); reposo()
-    NP_ = len(POSTURAS); H = len(huesos); Xh = np.hstack([REST[idx], np.ones((len(idx), 1))])
+    NP_ = len(posturas_); H = len(huesos); Xh = np.hstack([REST[idx], np.ones((len(idx), 1))])
     # (columnas: la posición a la que cada hueso llevaría el punto en cada postura)
     COL = np.zeros((len(idx), NP_, 3, H))
     for p in range(NP_):
@@ -161,7 +176,7 @@ for lado in ('Right', 'Left'):
             if x <= 0: continue
             g = ob.vertex_groups.get(h) or ob.vertex_groups.new(name=h); g.add([i], float(x), 'REPLACE')
         W0[i] = {gnom_[g.group]: g.weight for g in me.vertices[i].groups if g.weight > 1e-4 and gnom_.get(g.group) in arm.data.bones} if (gnom_ := {g.index: g.name for g in ob.vertex_groups}) else W0[i]
-    print(f'{lado}: {len(idx)} puntos, {NP_} posturas; diferencia con el alisado (media cuadrática por punto): antes {np.mean(err0) * 1000:.1f} mm, después {np.mean(err1) * 1000:.1f} mm')
+    print(f'{lado} {centro}: {len(idx)} puntos, {NP_} posturas; diferencia con el alisado (media cuadrática por punto): antes {np.mean(err0) * 1000:.1f} mm, después {np.mean(err1) * 1000:.1f} mm')
 for g in [g for g in ob.vertex_groups if g.name.startswith('mush_')]: ob.vertex_groups.remove(g)
 reposo()
 bpy.ops.object.select_all(action='SELECT')

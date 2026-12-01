@@ -14,6 +14,15 @@ arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
 for o in bpy.data.objects:
     for m in getattr(o, 'modifiers', []):
         if m.type == 'ARMATURE': m.use_deform_preserve_volume = True
+if os.environ.get('GRIS'):
+    # (GRIS=1: todo gris y con la luz de la propia forma: para ver la malla de verdad)
+    g_ = bpy.data.materials.new('gris'); g_.use_nodes = True; g_.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.6, 0.6, 0.6, 1)
+    for o in bpy.data.objects:
+        if o.type != 'MESH': continue
+        for k in range(len(o.data.materials)): o.data.materials[k] = g_
+        bpy.context.view_layer.objects.active = o
+        try: bpy.ops.mesh.customdata_custom_splitnormals_clear()
+        except Exception: pass
 pre = 'mixamorig:' if any(b.name.startswith('mixamorig:') for b in arm.pose.bones) else ''
 P = arm.pose.bones
 for pb in P: pb.rotation_mode = 'QUATERNION'
@@ -58,12 +67,31 @@ tramo('puno', 30, lambda t: (brazos_abajo(), flex_codo('Right', 90), dedos('Righ
 tramo('tronco', 30, lambda t: (girar('Spine', Z, 25 * math.sin(t * 2 * math.pi)), girar('Spine1', Z, 15 * math.sin(t * 2 * math.pi)), girar('Spine2', Z, 10 * math.sin(t * 2 * math.pi))))
 tramo('inclina', 30, lambda t: (girar('Spine', X, 25 * math.sin(t * math.pi)), girar('Spine1', X, 15 * math.sin(t * math.pi))))
 tramo('cuello', 30, lambda t: (girar('Neck', Z, 30 * math.sin(t * 2 * math.pi)), girar('Head', Z, 30 * math.sin(t * 2 * math.pi))))
-def sentadilla(t):
-    g = 95 * t
+def f_(g):
     for lado in ('Left', 'Right'):
         girar(lado + 'UpLeg', X, -g); girar(lado + 'Leg', X, g * 1.25); girar(lado + 'Foot', X, -g * 0.35)
-    hips = P[pre + 'Hips']; hips.location = hips.location + Vector((0, 0, 0)); upd()
+def sentadilla(t):
+    g = 95 * t; f_(g)
+    # (la cadera baja lo que suben los tobillos al doblar las piernas: los pies, en el suelo)
+    tob = lambda: min((arm.matrix_world @ P[pre + l + 'Foot'].head).z for l in ('Left', 'Right'))
+    if not hasattr(sentadilla, 'z0'): reposo(); sentadilla.z0 = tob(); f_(g)
+    hips = P[pre + 'Hips']; dz = tob() - sentadilla.z0
+    hips.matrix = Matrix.Translation((0, 0, -dz)) @ hips.matrix; upd()
 tramo('sentadilla', 30, sentadilla)
+if os.environ.get('ANIM'):
+    # (ANIM=salida.glb: en vez de dibujar, guarda la secuencia como animación del esqueleto —«Prueba», un fotograma por
+    # postura— para verla en el visor del juego, con la misma piel que el juego: tools/visor-movimiento.mjs)
+    ARMA = next(o for o in bpy.data.objects if o.type == 'ARMATURE'); ARMA.animation_data_create()
+    act = bpy.data.actions.new('Prueba'); ARMA.animation_data.action = act
+    for j, sec_ in enumerate(SEC):
+        f_sec, t_sec = sec_[-2], sec_[-1]
+        reposo(); f_sec(t_sec); bpy.context.view_layer.update()
+        for pb in ARMA.pose.bones:
+            pb.keyframe_insert('rotation_quaternion', frame=j + 1); pb.keyframe_insert('location', frame=j + 1)
+    sc_ = bpy.context.scene; sc_.frame_start = 1; sc_.frame_end = len(SEC); sc_.render.fps = 30
+    bpy.ops.object.select_all(action='SELECT')
+    bpy.ops.export_scene.gltf(filepath=os.environ['ANIM'], export_format='GLB', use_selection=True, export_animations=True, export_frame_range=True, export_force_sampling=True, export_image_format='JPEG', export_jpeg_quality=92)
+    print('animación guardada', os.environ['ANIM'], len(SEC), 'fotogramas'); sys.exit(0)
 sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = int(os.environ.get('MUESTRAS', '6')); sc.cycles.use_denoising = True
 sc.render.resolution_x = sc.render.resolution_y = RW
 wd = bpy.data.worlds.new('w'); sc.world = wd; wd.use_nodes = True; wd.node_tree.nodes['Background'].inputs[0].default_value = (0.62, 0.64, 0.68, 1)

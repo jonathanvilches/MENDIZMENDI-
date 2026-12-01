@@ -1,0 +1,100 @@
+# PASAR LOS MOVIMIENTOS A OTRO ESQUELETO (1 dic 2026). Los movimientos del pelotari del juego (los golpes reales sacados de
+# vídeo, la carrera, el andar...) están hechos sobre su esqueleto, con su postura de reposo. Otro esqueleto con los mismos
+# nombres de huesos (los de Mixamo) pero con otra postura de reposo —el del cuerpo nuevo: sus huesos apuntan algo distinto
+# y tiene dedos y huesos de giro— no puede usar esos giros tal cual: el brazo acabaría torcido. Aquí, fotograma a fotograma
+# y hueso a hueso desde la cadera, cada hueso del nuevo hace el mismo giro en el mundo, respecto a su reposo, que el del
+# viejo; y la cadera se mueve lo mismo, escalado a la altura de la cadera del nuevo. Los huesos que el viejo no tiene se
+# quedan en reposo, salvo los dedos: el viejo no tenía y en reposo están estirados, rígidos; van algo doblados, como una
+# mano relajada (el autor: «el movimiento de la mano»).
+# Uso: python tools/blender/pasar-animaciones.py -- origen.glb (con animaciones, sin meshopt) destino.glb salida.glb [clips]
+import bpy, sys, os, math
+from mathutils import Matrix, Quaternion, Vector
+a = sys.argv[sys.argv.index('--') + 1:]
+ORIG, DEST, SAL = a[0], a[1], a[2]; SOLO = a[3].split(',') if len(a) > 3 else None
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=ORIG)
+S = next(o for o in bpy.data.objects if o.type == 'ARMATURE'); S.name = 'origen'
+for o in [o for o in bpy.data.objects if o.type == 'MESH']: bpy.data.objects.remove(o, do_unlink=True)
+acciones = [ac for ac in bpy.data.actions if SOLO is None or ac.name in SOLO]
+for ac in acciones: ac.name = 'orig_' + ac.name
+antes = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=DEST)
+T = next(o for o in bpy.data.objects if o not in antes and o.type == 'ARMATURE')
+for ac in list(bpy.data.actions):
+    if not ac.name.startswith('orig_'): bpy.data.actions.remove(ac)
+nombre = lambda n: n.split(':')[-1]
+SB = {nombre(b.name): b for b in S.pose.bones}
+for pb in T.pose.bones: pb.rotation_mode = 'QUATERNION'
+for pb in S.pose.bones: pb.rotation_mode = 'QUATERNION'
+Sw = S.matrix_world.to_quaternion(); Tw = T.matrix_world.to_quaternion()
+# (el orden: cada hueso después de su padre)
+orden = []
+def baja(b):
+    orden.append(b)
+    for c in b.children: baja(c)
+for b in T.data.bones:
+    if b.parent is None: baja(b)
+# (la altura de la cadera de cada uno, para escalar su recorrido)
+hS = (S.matrix_world @ S.data.bones[next(n for n in S.data.bones.keys() if nombre(n) == 'Hips')].head_local).z
+hT = (T.matrix_world @ T.data.bones[next(n for n in T.data.bones.keys() if nombre(n) == 'Hips')].head_local).z
+k_alto = hT / hS
+print(f'cadera: origen {hS:.3f} m, destino {hT:.3f} m; escala {k_alto:.3f}')
+# (la mano relajada: cada falange doblada hacia la palma, sobre el eje que va del meñique al índice, y el pulgar algo
+# hacia dentro. El ángulo de cada una, en su propio espacio de hueso)
+RELAJADA = {1: 18.0, 2: 24.0, 3: 14.0}; PULGAR = {1: 6.0, 2: 10.0, 3: 8.0}
+dedo_rot = {}
+for lado in ('Left', 'Right'):
+    i1 = next((b for b in T.data.bones if nombre(b.name) == lado + 'HandIndex1'), None); p1 = next((b for b in T.data.bones if nombre(b.name) == lado + 'HandPinky1'), None)
+    mano = next((b for b in T.data.bones if nombre(b.name) == lado + 'Hand'), None)
+    if not (i1 and p1 and mano): continue
+    pal = (i1.head_local - p1.head_local).normalized(); sg = 1 if lado == 'Right' else -1
+    for b in T.data.bones:
+        n = nombre(b.name)
+        if not n.startswith(lado + 'Hand') or n == lado + 'Hand' or not n[-1].isdigit(): continue
+        k = int(n[-1])
+        if 'Thumb' in n: ang = PULGAR.get(k, 0); eje = (mano.tail_local - mano.head_local).normalized()
+        else: ang = RELAJADA.get(k, 0); eje = pal
+        if ang: dedo_rot[b.name] = Quaternion(b.matrix_local.to_quaternion().inverted() @ eje, math.radians(-ang * sg))
+print('dedos relajados:', len(dedo_rot))
+sc = bpy.context.scene
+T.animation_data_create(); S.animation_data_create()
+for tr in list(S.animation_data.nla_tracks): S.animation_data.nla_tracks.remove(tr)
+for tr in list(T.animation_data.nla_tracks): T.animation_data.nla_tracks.remove(tr)
+for ac in acciones:
+    S.animation_data.action = ac
+    f0, f1 = [int(round(x)) for x in ac.frame_range]
+    nuevo = bpy.data.actions.new(ac.name[5:]); T.animation_data.action = nuevo
+    for f in range(f0, f1 + 1):
+        sc.frame_set(f)
+        M = {}   # (matrices del nuevo en el espacio de su esqueleto, ya colocadas)
+        for b in orden:
+            pb = T.pose.bones[b.name]; n = nombre(b.name)
+            L = (b.parent.matrix_local.inverted() @ b.matrix_local) if b.parent else b.matrix_local
+            Mp = M[b.parent.name] if b.parent else Matrix.Identity(4)
+            if n in SB:
+                sp = SB[n]
+                # (el giro del hueso viejo en el mundo, respecto a su reposo)
+                D = (Sw @ sp.matrix.to_quaternion()) @ (Sw @ sp.bone.matrix_local.to_quaternion()).inverted()
+                Rw = D @ (Tw @ b.matrix_local.to_quaternion())
+                Ra = Tw.inverted() @ Rw
+                base_rot = ((Mp @ L).to_quaternion()).inverted() @ Ra
+            else:
+                base_rot = dedo_rot.get(b.name, Quaternion())
+            loc = Vector()
+            if n == 'Hips':
+                # (su sitio: el desplazamiento del viejo desde su reposo, en el mundo, escalado)
+                dS = (S.matrix_world @ sp.matrix.to_translation()) - (S.matrix_world @ sp.bone.matrix_local.to_translation())
+                destino_ = T.matrix_world.inverted() @ ((T.matrix_world @ b.matrix_local.to_translation()) + dS * k_alto)
+                loc = b.matrix_local.to_quaternion().inverted() @ (destino_ - b.matrix_local.to_translation())
+            pb.rotation_quaternion = base_rot; pb.location = loc
+            M[b.name] = Mp @ L @ (Matrix.Translation(loc) @ base_rot.to_matrix().to_4x4())
+            pb.keyframe_insert('rotation_quaternion', frame=f - f0 + 1); pb.keyframe_insert('location', frame=f - f0 + 1)
+    T.animation_data.action = None
+    # (en una pista de NLA, para que el exportador la guarde como animación aparte)
+    tr = T.animation_data.nla_tracks.new(); tr.name = nuevo.name; tr.strips.new(nuevo.name, 1, nuevo); tr.mute = True
+    print(f'{nuevo.name}: {f1 - f0 + 1} fotogramas')
+bpy.data.objects.remove(S, do_unlink=True)
+for ac in [ac for ac in bpy.data.actions if ac.name.startswith('orig_')]: bpy.data.actions.remove(ac)
+for pb in T.pose.bones: pb.rotation_quaternion = Quaternion(); pb.location = Vector()
+bpy.ops.object.select_all(action='SELECT')
+bpy.ops.export_scene.gltf(filepath=SAL, export_format='GLB', use_selection=True, export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=True, export_image_format='JPEG', export_jpeg_quality=92)
+print('exportado', SAL)

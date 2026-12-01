@@ -143,6 +143,20 @@ tramo(36, lambda t: pose(ab(90), giro=90 - 160 * t, codo=90))
 tramo(20, lambda t: pose(ab(90), giro=-70 + 70 * t, codo=90 * (1 - t)))
 tramo(30, lambda t: pose(hz(130 * t), codo=25 * t))
 tramo(20, lambda t: pose(hz(130 * (1 - t)), codo=25 * (1 - t)))
+if os.environ.get('ANIM'):
+    # (ANIM=salida.glb: en vez de dibujar, guarda la secuencia como animación del esqueleto —«Prueba», un fotograma por
+    # postura— para verla en el visor del juego, con la misma piel que el juego: tools/visor-movimiento.mjs)
+    ARMA = next(o for o in bpy.data.objects if o.type == 'ARMATURE'); ARMA.animation_data_create()
+    act = bpy.data.actions.new('Prueba'); ARMA.animation_data.action = act
+    for j, sec_ in enumerate(SEC):
+        f_sec, t_sec = sec_[-2], sec_[-1]
+        reposo(); f_sec(t_sec); bpy.context.view_layer.update()
+        for pb in ARMA.pose.bones:
+            pb.keyframe_insert('rotation_quaternion', frame=j + 1); pb.keyframe_insert('location', frame=j + 1)
+    sc_ = bpy.context.scene; sc_.frame_start = 1; sc_.frame_end = len(SEC); sc_.render.fps = 30
+    bpy.ops.object.select_all(action='SELECT')
+    bpy.ops.export_scene.gltf(filepath=os.environ['ANIM'], export_format='GLB', use_selection=True, export_animations=True, export_frame_range=True, export_force_sampling=True, export_image_format='JPEG', export_jpeg_quality=92)
+    print('animación guardada', os.environ['ANIM'], len(SEC), 'fotogramas'); sys.exit(0)
 PASO = int(os.environ.get('PASO', '1'))
 sc = bpy.context.scene
 sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = int(os.environ.get('MUESTRAS', '6')); sc.cycles.use_denoising = True

@@ -38,6 +38,30 @@ investigacion/pelotaris-nuevos/tuberia.sh glb             # escribe en src/asset
 Los modelos miran hacia −Y. Los golpes se revisan fotograma a fotograma y de cerca (render a 3× de la zona dudosa):
 nada entra en el juego sin haberlo visto.
 
+## Cuerpo nuevo para el movimiento (1 dic 2026)
+
+El autor: «tienes que tener muy en cuenta el movimiento del hombro… cómo se estira la camiseta, la axila, el movimiento de
+la mano. Todo tiene que ser perfecto», y que este cuerpo sea la base de todos los pelotaris que vengan. La piel rígida y la
+piel por calor del modelo de Meshy no lo consiguen (su malla, de triángulos sueltos, no se dobla bien), así que el chico
+(v5, sin faja, aprobado) se rehace sobre un **cuerpo base de MakeHuman** (CC0, malla en anillos en las articulaciones y
+pesos de verdad) con la forma del aprobado, y la cabeza y las zapatillas del aprobado tal cual:
+
+1. `tools/blender/cuerpo-base.py`: el cuerpo de MakeHuman (datos de mpfb2) con sus huesos de Mixamo.
+2. `tools/blender/ajustar-cuerpo.py`: llevado a la forma y a las articulaciones del aprobado (esqueleto con dedos de
+   `anat5/3-final.glb`), subdividido y pegado a su superficie.
+3. `tools/blender/pelotari-hibrido.py`: cabeza y zapatillas de Meshy soldadas al cuerpo (el cuello se corta por debajo
+   del cuello de la camiseta, siguiendo su borde); pintura horneada del aprobado; línea dorada limpia; pesos del cuello
+   alisados; la camiseta junto al cuello no sigue al cuello, a la clavícula ni al brazo.
+4. `tools/blender/huesos-extra.py`: huesos de giro del brazo y del antebrazo.
+5. `tools/blender/pesos-mush.py`: los pesos del hombro y del codo, sacados del alisado que conserva el detalle («delta
+   mush») en 47 posturas: así se doblan bien en cualquier postura, sin formas de corrección.
+6. `tools/blender/pasar-animaciones.py`: los movimientos de otro esqueleto con los mismos nombres pasados a este (mismo
+   giro en el mundo respecto al reposo).
+
+Pruebas: `tools/blender/hombro-prueba.py` (todo el recorrido del hombro, con el omóplato acompañando: un cuarto del giro
+del brazo que pasa de 15°) y `tools/blender/cuerpo-prueba.py` (codo, muñeca, puño, tronco, cuello, sentadilla). Con
+`GRIS=1`, la malla sin pintura; con `ANIM=salida.glb`, la secuencia como animación para verla con la piel del juego.
+
 ## Qué está arreglado (y comprobado en render de cerca)
 
 En `tools/blender/piel-rigida.py` y `tools/blender/huesos-extra.py`:

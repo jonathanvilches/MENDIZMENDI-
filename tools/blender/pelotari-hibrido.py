@@ -249,8 +249,16 @@ def alisar_pesos(ob, vueltas=80):
     # (la cara y la mandíbula, que van enteras con la cabeza, no se tocan: sujetan el alisado por arriba, como el cuello
     # de la camiseta por abajo)
     cab_ = [k for k, n_ in enumerate(nombres) if 'Head' in n_ or 'Eye' in n_]
-    fija = W_[:, cab_].sum(axis=1) >= 0.995
-    libre = (sg > 0.036) & (Pg[:, 2] < 1.66) & (rg < 0.12) & ~fija
+    # (lo que es casi todo cabeza —desde el 90 %—, todo cabeza: bajo la barbilla había puntos con un 3-10 % del cuello que, con
+    # la cabeza levantada para mirar la pelota, se quedaban atrás y salía un pico)
+    fija = W_[:, cab_].sum(axis=1) >= 0.9
+    # (y la parte de debajo de la mandíbula, por delante de la garganta —a más de 7,5 cm por delante del eje del cuello y por
+    # encima de 1,485 m—, también: la transición va en el pliegue de la garganta)
+    fija |= (Pg[:, 1] < CY_ - 0.075) & (Pg[:, 2] > 1.485) & (sg > 0.036)
+    k_head = nombres.index(pre + 'Head') if (pre + 'Head') in nombres else None
+    forzar = fija & (sg > 0.036) & (Pg[:, 2] < 1.66) & (rg < 0.16) & (W_[:, cab_].sum(axis=1) < 0.999)
+    if k_head is not None: W_[forzar] = 0.0; W_[forzar, k_head] = 1.0
+    libre = (sg > 0.036) & (Pg[:, 2] < 1.66) & (rg < 0.16) & ~fija
     grado = np.zeros(G); np.add.at(grado, ed[:, 0], 1); np.add.at(grado, ed[:, 1], 1)
     for _ in range(vueltas):
         suma = np.zeros_like(W_); np.add.at(suma, ed[:, 0], W_[ed[:, 1]]); np.add.at(suma, ed[:, 1], W_[ed[:, 0]])
@@ -261,11 +269,11 @@ def alisar_pesos(ob, vueltas=80):
     filas = np.arange(G)[:, None]; W4[filas, orden[:, :4]] = W_[filas, orden[:, :4]]
     W4[W4 < 1e-3] = 0; W4 /= np.maximum(W4.sum(axis=1), 1e-9)[:, None]
     for v in me_.vertices:
-        if not libre[gid[v.index]]: continue
+        if not (libre | forzar)[gid[v.index]]: continue
         for g in list(v.groups):
             if g.group in idx_: ob.vertex_groups[g.group].remove([v.index])
         for k in np.nonzero(W4[gid[v.index]])[0]: ob.vertex_groups[nombres[k]].add([v.index], float(W4[gid[v.index], k]), 'REPLACE')
-    print(f'{ob.name}: pesos del cuello alisados en {int(libre.sum())} puntos ({vueltas} vueltas)')
+    print(f'{ob.name}: pesos del cuello alisados en {int(libre.sum())} puntos ({vueltas} vueltas); {int(forzar.sum())} de la barbilla, enteros con la cabeza')
     # (Y LA FORMA DEL CUELLO: la malla de Meshy tiene en el cuello pliegues diminutos que en reposo no se ven —sus normales
     # los tapan— pero al girar la cabeza salen como rayitas, también con sus propios huesos. Se alisa la piel que se dobla
     # —la del cuello, por encima del cuello de la camiseta; ni la cara ni el pelo, que se mueven enteros con la cabeza—
@@ -273,6 +281,12 @@ def alisar_pesos(ob, vueltas=80):
     colv = colores_de(ob); colg = np.zeros((G, 3)); np.add.at(colg, gid, colv); colg /= np.maximum(cuenta, 1)[:, None]
     piel_g = (colg[:, 0] - colg[:, 2] > 0.12) & (colg[:, 0] > 0.45)
     zona = libre & piel_g & (sg > 0.035) & (W4.max(axis=1) < 0.985)
+    # (ni la mandíbula ni la barbilla: a dos vecinos de lo que va entero con la cabeza no se toca. Un punto de la barbilla se
+    # movía 15 mm y, con la cabeza levantada, salía un pico bajo la barbilla)
+    cerca_cab = fija.copy()
+    for _ in range(2):
+        nb = np.zeros(G, dtype=bool); nb[ed[:, 0][cerca_cab[ed[:, 1]]]] = True; nb[ed[:, 1][cerca_cab[ed[:, 0]]]] = True; cerca_cab |= nb
+    zona &= ~cerca_cab
     # (con un paso suave en el borde de la zona: cuatro anillos de vecinos de menos a más)
     fuerza = zona.astype(float)
     for _ in range(4):
@@ -283,6 +297,8 @@ def alisar_pesos(ob, vueltas=80):
         for lam in (0.5, -0.53):
             suma = np.zeros_like(Q); np.add.at(suma, ed[:, 0], Q[ed[:, 1]]); np.add.at(suma, ed[:, 1], Q[ed[:, 0]])
             Q[zona] += (lam * fuerza[zona])[:, None] * (suma[zona] / np.maximum(grado[zona], 1)[:, None] - Q[zona])
+    # (y nadie se mueve más de 4 mm: los pliegues que se quitan son de menos)
+    dQ = Q - Pg; nQ = np.linalg.norm(dQ, axis=1); Q = Pg + dQ * np.minimum(1.0, 0.004 / np.maximum(nQ, 1e-9))[:, None]
     mov = np.linalg.norm(Q - Pg, axis=1)[zona]
     im_ = np.argmax(np.linalg.norm(Q - Pg, axis=1)); print('  mayor movimiento en', Pg[im_].round(3), 's', round(float(sg[im_]), 3))
     inv_ = np.array(mw_.inverted())
@@ -379,7 +395,7 @@ vacio = vacio | AX
 print('axilas: puntos de textura rellenados con la tela de alrededor:', int(AX.sum()))
 # (la altura y el lado de cada punto de la textura del tronco, para la línea dorada: se dibujan sus triángulos con la
 # altura y la x de sus vértices)
-R2 = 4096; ZT = np.full((R2, R2), np.nan, dtype=np.float32); XT = np.full((R2, R2), np.nan, dtype=np.float32); BR = np.zeros((R2, R2), dtype=bool)
+R2 = 4096; ZT = np.full((R2, R2), np.nan, dtype=np.float32); XT = np.full((R2, R2), np.nan, dtype=np.float32); YT = np.full((R2, R2), np.nan, dtype=np.float32); BR = np.zeros((R2, R2), dtype=bool)
 Mb = B.matrix_world
 for poly in B.data.polygons:
     vs = list(poly.vertices); Pw = [Mb @ B.data.vertices[i].co for i in vs]
@@ -394,7 +410,7 @@ for poly in B.data.polygons:
     tumbada = abs(n_.z) > 0.55
     li = list(poly.loop_indices); uvs = np.array([uvl[i].uv[:] for i in li]) * R2
     for k in range(1, len(li) - 1):
-        ids = [0, k, k + 1]; t = uvs[ids]; zz = np.array([Pw[j].z for j in ids]); xx = np.array([Pw[j].x for j in ids])
+        ids = [0, k, k + 1]; t = uvs[ids]; zz = np.array([Pw[j].z for j in ids]); xx = np.array([Pw[j].x for j in ids]); yy = np.array([Pw[j].y for j in ids])
         x0, y0 = np.floor(t.min(0)).astype(int); x1, y1 = np.ceil(t.max(0)).astype(int); x0, y0 = max(x0, 0), max(y0, 0); x1, y1 = min(x1, R2 - 1), min(y1, R2 - 1)
         if x1 < x0 or y1 < y0: continue
         X, Y = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
@@ -402,10 +418,10 @@ for poly in B.data.polygons:
         if abs(den) < 1e-12: continue
         l1 = ((by - cy) * (X - cx) + (cx - bx) * (Y - cy)) / den; l2 = ((cy - ay) * (X - cx) + (ax - cx) * (Y - cy)) / den; l3 = 1 - l1 - l2
         m = (l1 >= -0.03) & (l2 >= -0.03) & (l3 >= -0.03)
-        zs_ = l1 * zz[0] + l2 * zz[1] + l3 * zz[2]; xs_ = l1 * xx[0] + l2 * xx[1] + l3 * xx[2]
+        zs_ = l1 * zz[0] + l2 * zz[1] + l3 * zz[2]; xs_ = l1 * xx[0] + l2 * xx[1] + l3 * xx[2]; ys_ = l1 * yy[0] + l2 * yy[1] + l3 * yy[2]
         if brazo_: BR[y0:y1 + 1, x0:x1 + 1] |= m; continue
         if tumbada: zs_ = np.full_like(zs_, 9.0)
-        sub = ZT[y0:y1 + 1, x0:x1 + 1]; sub[m] = zs_[m]; subx = XT[y0:y1 + 1, x0:x1 + 1]; subx[m] = xs_[m]
+        sub = ZT[y0:y1 + 1, x0:x1 + 1]; sub[m] = zs_[m]; subx = XT[y0:y1 + 1, x0:x1 + 1]; subx[m] = xs_[m]; suby = YT[y0:y1 + 1, x0:x1 + 1]; suby[m] = ys_[m]
 hueco = vacio & isla
 # (relleno suave, de lo grueso a lo fino: cada hueco toma la media de lo pintado a su alrededor, a la escala que haga falta)
 def piramide(c, w):
@@ -422,12 +438,11 @@ for c_, w_ in reversed(niv[:-1]):
 pl = np.empty(N_ * N_ * 4, dtype=np.float32); img_l.pixels.foreach_get(pl); pl = pl.reshape(N_, N_, 4)[:, :, :3]
 vale_l = hueco & ~AX & ~MANGA & (pl.sum(axis=2) > 0.004) & (np.abs(pl - lleno).max(axis=2) < 0.22)   # (en la manga y la axila, nada de lejos: traía trozos de camuflaje de otros sitios)
 rgb[hueco] = lleno[hueco]; rgb[vale_l] = pl[vale_l]
-# (la axila, de un azul liso de camiseta —el claro del camuflaje—: el relleno por medias dejaba manchas con bordes de
+# (la axila, de un azul liso de camiseta —el tono medio del camuflaje—: el relleno por medias dejaba manchas con bordes de
 # camuflaje a medias, que al levantar el brazo se veían)
 azul_t = (~vacio) & isla & (rgb[:, :, 2] > rgb[:, :, 0] + 0.15)
 if azul_t.sum() > 1000:
-    lum_ = rgb[azul_t].sum(axis=1); claro_ = rgb[azul_t][lum_ > np.percentile(lum_, 50)]
-    rgb[AX & isla] = np.median(claro_, axis=0)
+    rgb[AX & isla] = np.median(rgb[azul_t], axis=0)   # (el tono medio de la camiseta: el claro se veía más claro que lo de alrededor, que en la axila queda en sombra)
 # (LA MANGA, SOLO AZUL O PIEL: lo que no sea ni azul de camiseta ni piel —dorado, gris o marrón copiados del costado del
 # pelotari viejo, que en reposo está pegado a la cara interior del brazo— se rellena con el azul de alrededor)
 mx_ = rgb.max(axis=2); mn_ = rgb.min(axis=2); sat_ = (mx_ - mn_) / np.maximum(mx_, 1e-6)
@@ -472,6 +487,11 @@ if dor.sum() > 50:
     no_azul = cerca & ~(rgb[:, :, 2] > rgb[:, :, 0] + 0.15)
     rgb[no_azul] = camisa
     d_ = np.abs(np.nan_to_num(ZT) - zl); a_ = np.clip((gl / 2 + 0.0006 - d_) / 0.0012, 0, 1) * (np.abs(np.nan_to_num(XT)) < 0.23) * cerca
+    # (la línea se desvanece al entrar bajo el brazo —de 10 a 6 cm del fondo de la axila—: ahí la piel se pliega y, al levantar
+    # el brazo, acababa en una punta gruesa; en reposo el brazo tapa ese tramo)
+    for v_ in VAX:
+        dax = np.sqrt((np.nan_to_num(XT) - v_.x) ** 2 + (np.nan_to_num(YT) - v_.y) ** 2 + (np.nan_to_num(ZT) - v_.z) ** 2)
+        a_ = a_ * np.clip((dax - 0.06) / 0.04, 0, 1)
     rgb[:] = rgb * (1 - a_[:, :, None]) + np.array(oro_)[None, None, :] * a_[:, :, None]
     # (y en el brazo y la manga, nada dorado: en reposo la cara interior del brazo toca el costado y el horneado le copiaba la
     # línea del pecho, que al levantar el brazo salía como rayas en la manga)
