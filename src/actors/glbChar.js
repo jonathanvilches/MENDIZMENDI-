@@ -12,6 +12,8 @@ import { loadChica } from './chicas.js';   // (solo se usa al cargar un avatar: 
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';   // modelos de Meshy comprimidos
 import { pelotaMoves, poseArmado, carreraNatural } from './pelotaMoves.js';
 import { ponDedos, Dedos } from './dedos.js';
+import { centrosHombro, pielCentros } from './pielCentros.js';   // (el cuerpo nuevo: la piel del hombro)
+import { preparaGiros, mueveGiros } from './girosCuerpo.js';   // (y sus clavículas y huesos de giro)
 
 const cache = new Map();
 let loader = null;
@@ -136,6 +138,16 @@ const cortesVecino = (src, name = '') => ({
 });
 MESHY_BY.pastor.Wave = ['Hello', 0.6, 3.7];   // saluda con la mano en alto
 // bucle sin fotograma repetido: si el final coincide con el principio, el clip acaba un fotograma antes
+// (un movimiento con avance —la estirada corre y se lanza metros—, en su sitio: la cadera conserva su altura y lo que se
+// mueve respecto a su primer fotograma por delante y de lado se quita; el sitio del personaje lo lleva el juego)
+function enSuSitio(clip) {
+  const k = clip.clone();
+  for (const t of k.tracks) {
+    if (!/Hips\.position$/.test(t.name)) continue;
+    const v = t.values, x0 = v[0], z0 = v[2]; for (let i = 0; i < v.length; i += 3) { v[i] = x0; v[i + 2] = z0; }
+  }
+  return k;
+}
 function seamless(clip) {
   let dup = 0, all = 0, step = Infinity;
   for (const t of clip.tracks) {
@@ -264,7 +276,7 @@ const MESHY_H = { explorador: 1.45, exploradora: 1.43, sanfermin: 1.6, pastor: 1
   // (los jueces y el público de su mismo estilo: adultos, algo más altos que los pelotaris, que son chavales)
   juez_hombre: 1.76, juez_mujer: 1.7, aficion_hombre: 1.74, aficion_mujer: 1.66, aficion_abuelo: 1.68, aficion_abuela: 1.6,
   aficion_joven: 1.74, aficion_chica: 1.66, aficion_gafas: 1.72, aficion_rubia: 1.65, aficion_nino: 1.32,
-  pelotari_nuevo: 1.84, pelotari_nuevo_rojo: 1.84, pelotari_nueva: 1.74, pelotari_nueva_azul: 1.74, pelotari_nueva2: 1.72, pelotari_nueva2_azul: 1.72, pelotari_nueva3: 1.7, pelotari_nueva3_azul: 1.7,
+  pelotari_nuevo: 1.80, pelotari_nuevo_rojo: 1.80, pelotari_nueva: 1.74, pelotari_nueva_azul: 1.74, pelotari_nueva2: 1.72, pelotari_nueva2_azul: 1.72, pelotari_nueva3: 1.7, pelotari_nueva3_azul: 1.7,
   // los vecinos (noviembre de 2026; actors/npcGlb.js, VECINOS), en metros. Regla: el explorador (1,45) y la exploradora
   // (1,43) tienen un tamaño intermedio, los adultos son claramente más grandes y los niños del pueblo, más pequeños. El
   // explorador tiene la cabeza muy grande y, con un 13 % más de alto, las mujeres parecían de su misma altura y más
@@ -358,6 +370,21 @@ function poseDeClip(scene, clip, t) {
 //  - las clavículas no mueven piel (van en el bloque del torso): su giro pasa al brazo, que acaba igual de orientado y
 //    gira sobre el hombro quieto. Lo hace GlbChar en cada fotograma y loadMeshy en las posturas de armado.
 export const PIEL_RIGIDA = /^pelotari_nuev/;
+// EL PELOTARI NUEVO DE CUERPO PROPIO (investigacion/pelotaris-nuevos/LEEME.md, «Cuerpo nuevo para el movimiento»; el autor,
+// 1 dic 2026: «añádelo al juego»): el chico va con la mezcla de siempre (sus pesos están ajustados para ella; con la de
+// cuaterniones duales se hinchan hombro, codo y rodillas), con la piel de centros de giro en los hombros (pielCentros.js:
+// ni se hunde ni se hincha al subir el brazo) y con las clavículas y los huesos de giro movidos en cada fotograma
+// (girosCuerpo.js). Trae además sus movimientos nuevos: Sprint, LateralR / LateralL (pasos de lado) y EstiradaR /
+// EstiradaL (corre, se lanza con la mano por delante, golpea y se levanta).
+export const CUERPO_NUEVO = /^pelotari_nuevo/;
+// La estirada, para quien la llama (doAct('estirada', 0, 'EstiradaR' o 'EstiradaL')): el clip va en su sitio y el cuerpo lo
+// mueve el juego, hacia donde mira, con avance(t) metros a los t segundos del arranque (medido en la cadera del clip: sale
+// corriendo a 8 m/s, vuela, cae a los 0,54 s, se desliza y se para a los 1,1 s; al levantarse recula medio metro). La mano
+// llega a la pelota a los 0,40 s; se queda en el suelo hasta los 1,49 s y está de pie del todo a los 4,38 s.
+const AVANCE = [0, 0.81, 1.59, 2.36, 3.11, 3.83, 4.65, 5.26, 5.75, 6.12, 6.35, 6.47, 6.48, 6.48, 6.48, 6.48, 6.48, 6.48, 6.48, 6.48,
+  6.47, 6.47, 6.47, 6.45, 6.39, 6.31, 6.24, 6.16, 6.11, 6.08, 6.06, 6.04, 6.01, 5.98, 5.95, 5.92];
+export const ESTIRADA = { golpe: 0.40, suelo: 0.54, levanta: 1.49, dura: 4.38,
+  avance(t) { const f = Math.max(0, t) * 10, i = Math.min(AVANCE.length - 2, Math.floor(f)), a = Math.min(1, f - i); return AVANCE[i] + (AVANCE[i + 1] - AVANCE[i]) * a; } };
 const DQS_PARS = /* glsl */`
 #ifdef USE_SKINNING
 vec4 dqsQuat( mat3 m ) {
@@ -475,7 +502,11 @@ export async function loadMeshy(name, lod = false, completo = false) {
     }
     // (cuerpo firme: las posturas de armado, con la clavícula en su sitio y su giro en el brazo; y la piel con cuaterniones
     // duales. El reposo de cada clavícula, antes de que nada lo mueva)
-    const rigida = PIEL_RIGIDA.test(name);
+    const cuerpoNuevo = CUERPO_NUEVO.test(name), rigida = PIEL_RIGIDA.test(name) && !cuerpoNuevo;
+    // (sus dedos los mueve dedos.js —abierta, relajada, el puño, la pelota del saque—: sin los de los clips, que los dejaban quietos)
+    if (cuerpoNuevo) for (const a of g.animations) a.tracks = a.tracks.filter(t => !/Hand(Index|Middle|Ring|Pinky|Thumb)\d\.quaternion$/.test(t.name));
+    if (cuerpoNuevo) g.scene.traverse(o => { if (o.isSkinnedMesh && o.name === 'cuerpo' && !o.geometry.attributes.corCentro) {
+      try { centrosHombro(o, THREE, 0.26, 0.1); for (const m of [].concat(o.material)) { pielCentros(m, THREE); m.side = THREE.DoubleSide; } } catch (e) { console.warn('centros del hombro', e); } } });
     if (rigida) {
       const q0 = {}; g.scene.traverse(o => { if (o.isBone && /(Shoulder|Neck)$/.test(o.name)) q0[o.name] = o.quaternion.clone(); });
       if (armados) for (const p of Object.values(armados)) claviculaPose(p, q0);
@@ -511,6 +542,11 @@ export async function loadMeshy(name, lod = false, completo = false) {
       for (const c of pel) { c.userData = {}; animations.push(c); }
       const q = pel.find(c => c.name === 'Idle'); if (q) { const st = q.clone(); st.name = 'Still'; st.userData = {}; animations.push(st); }
     }
+    // (el cuerpo nuevo: sus movimientos nuevos. Sprint y los pasos de lado dan vueltas; las estiradas, sin el avance de la
+    // cadera por el suelo —el sitio del pelotari lo lleva el juego—, solo su altura)
+    if (cuerpoNuevo) for (const n of ['Sprint', 'LateralR', 'LateralL', 'EstiradaR', 'EstiradaL']) {
+      if (!src[n]) continue; const k = /^Estirada/.test(n) ? enSuSitio(src[n]) : seamless(src[n]); k.name = n; k.userData = {}; animations.push(k);
+    }
     // (su baile: hay diez, repartidos entre los pelotaris de siempre por su orden, y el de antes, el primero. Son bailes de Meshy
     // pasados a su esqueleto, en un archivo aparte que comparten todos: tools/pelotaris10-bailes.mjs)
     if (pel.length && BAILES && !/^pelotari_nuev/.test(name)) try {
@@ -525,9 +561,11 @@ export async function loadMeshy(name, lod = false, completo = false) {
     // y en la de los cuerpos de los disfrazados (DEDOS_LIGEROS), que llevan en la mano el isipu, la escoba o la espada
     // (agarrar.js); no en las demás de las multitudes de la grada y el campo, que no se ven de cerca)
     let dedos = null;
-    if (CON_DEDOS && (!lod || !MESHY[name] || DEDOS_LIGEROS.has(name))) { let h = null; g.scene.traverse(o => { if (!h && o.isBone && /RightHand$/.test(o.name)) h = o; });
+    // (el cuerpo nuevo, sí: trae huesos de verdad en cada falange y pesos para ellos; el autor, 1 dic 2026: «además puede mover
+    // los dedos para agarrar la pelota en el saque»)
+    if ((CON_DEDOS || cuerpoNuevo) && (!lod || !MESHY[name] || DEDOS_LIGEROS.has(name) || cuerpoNuevo)) { let h = null; g.scene.traverse(o => { if (!h && o.isBone && /RightHand$/.test(o.name)) h = o; });
       if (h) { g.scene.updateMatrixWorld(true); try { dedos = ponDedos(g.scene, h.getWorldScale(new THREE.Vector3()).x * fit); } catch (e) { console.warn('dedos', name, e); } } }
-    return { scene: g.scene, animations, userData: { fit, meshy: true, ...(quieta ? { sinGiroCabeza: true } : {}), ...(armados ? { armados } : {}), ...(dedos ? { dedos } : {}), ...(rigida ? { rigida: true } : {}) } };
+    return { scene: g.scene, animations, userData: { fit, meshy: true, ...(quieta ? { sinGiroCabeza: true } : {}), ...(armados ? { armados } : {}), ...(dedos ? { dedos } : {}), ...(rigida ? { rigida: true } : {}), ...(cuerpoNuevo ? { cuerpoNuevo: true } : {}) } };
   })());
   return cache.get(key);
 }
@@ -582,6 +620,7 @@ export class GlbChar {
     // (cuerpo firme, loadMeshy PIEL_RIGIDA: la sombra con la misma piel y las clavículas, con su reposo, para pasar su giro
     // al brazo en cada fotograma)
     this.clav = null;
+    this.giros = gltf.userData?.cuerpoNuevo ? preparaGiros(this.root) : null;   // (cuerpo nuevo: clavículas y huesos de giro)
     if (gltf.userData?.rigida) {
       this.root.traverse(o => { if (o.isSkinnedMesh && [].concat(o.material).some(m => m?.userData?.dqs)) o.customDepthMaterial = sombraRigida(); });
       this.clav = CLAV.map(([s, a]) => [this.bones[s], this.bones[a]]).filter(([a, b]) => a && b).map(([a, b]) => ({ s: a, a: b, q0: a.quaternion.clone(), qi: a.quaternion.clone().invert() }));
@@ -763,16 +802,18 @@ export class GlbChar {
       // pasos laterales patinaban. Y con margen en el tiempo: entrar de lado es inmediato, pero salir o cambiar de lado
       // espera a llevar 0,25 s en el que está; la marca de lado del partido cambiaba de un fotograma a otro y la figura
       // daba tirones de un clip a otro)
-      const quiereLat = this.lado && gn !== 'Idle' && v < (this.latName ? 2.0 : 1.6) ? (this.lado > 0 ? 'ShuffleL' : 'ShuffleR') : null;
+      const quiereLat = this.lado && gn !== 'Idle' && v < (this.latName ? 2.0 : 1.6) ? (this.lado > 0 ? (this.actions.LateralL ? 'LateralL' : 'ShuffleL') : (this.actions.LateralR ? 'LateralR' : 'ShuffleR')) : null;
       this.latT = (this.latT || 0) + dt;
       if (gn === 'Idle' || (this.latName && v >= 2.0)) { this.latName = null; this.latT = 0; }   // (pararse o arrancar a correr, al momento)
       else if (quiereLat !== (this.latName || null) && (!this.latName || this.latT > 0.25)) { this.latName = quiereLat; this.latT = 0; }
       const lat = this.latName ? this.actions[this.latName] : null;
-      if (lat) { want = this.latName; scale = ts * Math.min(1.6, Math.max(0.7, v / 1.3)); }
+      if (lat) { want = this.latName; scale = ts * Math.min(1.6, Math.max(0.7, v / (/^Lateral/.test(want) ? 1.0 : 1.3))); }
+      // (el cuerpo nuevo: muy deprisa, su sprint, que va a unos 8 m/s)
+      else if (gn === 'Run' && this.actions.Sprint && v > (this.opt.sprintAt || 5.6)) { want = 'Sprint'; scale = ts * Math.max(0.7, v / 8.0); }
       else if (gn === 'Run' && this.actions.Run) { want = 'Run'; scale = ts * (gait ? gait(v, 'Run') : Math.max(0.6, v / RUN_REF)) / (this.actions.Run.getClip().userData?.zancada || 1); }   // (con la zancada alargada, menos pasos: carreraNatural)
       else if (gn !== 'Idle' && this.actions.Walk) { want = 'Walk'; scale = ts * (gait ? gait(v, 'Walk') : Math.max(0.35, v / WALK_REF)); }
       else if (this.talking && this.actions.Talk) want = 'Talk';
-      if (want !== 'Walk' && want !== 'Run' && !lat) scale *= (this.clipExtras[want]?.rate || 1) * this.idleRate;
+      if (want !== 'Walk' && want !== 'Run' && want !== 'Sprint' && !lat) scale *= (this.clipExtras[want]?.rate || 1) * this.idleRate;
       else if (this.back) scale = -scale;   // hacia atrás sin darse la vuelta (el pelotari, mirando al frontis): el paso al revés
       this.play(want);
       if (this.current) this.current.timeScale = scale;
@@ -827,6 +868,9 @@ export class GlbChar {
     // la cabeza se adelanta a los giros (mira hacia donde va a torcer)
     if (this.headBone && Math.abs(this.headYaw) > 1e-3) { _q.setFromAxisAngle(_Y, this.headYaw); this.headBone.quaternion.multiply(_q); }
     for (const b of this.eyeBones) { _q.setFromEuler(_e.set(-this.look.y * 0.18, 0, this.look.x * 0.22)); b.quaternion.multiply(_q); }
+    // (cuerpo nuevo: las clavículas a su sitio antes de los ajustes —la mano que va a la pelota y la pelota en la mano se
+    // colocan ya con el hombro donde queda—; los huesos de giro, otra vez al final)
+    if (this.giros) mueveGiros(this.giros);
     if (this.post) {
       // (cómo quedan los huesos antes del ajuste, para deshacerlo en la imagen siguiente)
       let A = this._antesPost;
@@ -835,6 +879,7 @@ export class GlbChar {
       A.vale = true;
       this.post(this, dt);   // ajustes encima de la animación (p. ej. el brazo de golpear en la pelota)
     }
+    if (this.giros) mueveGiros(this.giros, true);
     this._updateSprings(dt);
   }
 
@@ -1005,6 +1050,9 @@ export class GlbRig {
     // (el pelotari: el golpe que toca, derecha o izquierda, sotamano o de aire, entero desde el armado)
     // (el pelotari con sus golpes: sin fundido, que el clip empieza en el impacto y tiene que verse en esa misma imagen)
     if (kind === 'hit' && c.actions.Hit) { const n = golpe && c.actions[golpe] ? golpe : 'Hit', d = c.armados ? c.actions[n].getClip().duration : t; c.playOnce(n, d, false, null, c.armados ? 0.03 : undefined); if (c.oneShot) c.oneShot.golpe = true; c.holdFace('SmileOpen', 'Angry', d, 'Open'); }
+    // (la estirada del cuerpo nuevo: se lanza con la mano por delante, golpea y se levanta; golpe 'EstiradaR' o 'EstiradaL'.
+    // Empieza en el impulso, que la carrera de antes ya la hace el juego)
+    else if (kind === 'estirada') { const n = golpe && c.actions[golpe] ? golpe : 'EstiradaR'; if (c.actions[n]) { c.playOnce(n, c.actions[n].getClip().duration, false, null, 0.12); c.holdFace('SmileOpen', 'Angry', 1.2, 'Open'); } }
     // (el lamento, de dos maneras: las manos a la cabeza o los brazos en jarra, negando)
     else if (kind === 'sad' && c.actions.Sad) { const n = c.actions.Sad2 && (this.sadN = (this.sadN || 0) + 1) % 2 ? 'Sad2' : 'Sad'; c.playOnce(n); c.holdFace('Tired', 'Worried', 1.8); }
     // (los gestos de entre tanto y tanto: soplarse la mano, soltar el brazo. Solo si el pelotari los tiene)
@@ -1176,7 +1224,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
   let fat = 0, resp = 0;   // el cansancio, suavizado, y la fase de la respiración
   // (para el saque: las posturas de llevar y de botar la pelota, solo los huesos del brazo derecho; y la de ir al saque
   // con la pelota delante del pecho, los dos brazos)
-  const BRAZO_D = /Right(Shoulder|Arm|ForeArm|ForeArmTwist|Hand)$/, BRAZOS = /(Left|Right)(Shoulder|Arm|ForeArm|ForeArmTwist|Hand)$/, ARD = {}; let llevaK = 0, llevaCK = 0, botaK = 0;
+  const BRAZO_D = /Right(Shoulder|Arm|ForeArm|ForeArmTwist|Hand)$/, BRAZOS = /(Left|Right)(Shoulder|Arm|ForeArm|ForeArmTwist|Hand)$/, ARD = {}; let llevaK = 0, llevaCK = 0, botaK = 0, botaT = 0;
   if (ARB) for (const k of ['Lleva', 'LlevaC', 'Bota']) if (ARB[k]) ARD[k] = ARB[k].filter(([b]) => (k === 'LlevaC' ? BRAZOS : BRAZO_D).test(b.name));
   // (y los huesos de cada brazo, para llevar la mano a un sitio: hombro, codo y mano)
   const brazo = (s) => { const a = B['mixamorig' + s + 'Arm'], f = B['mixamorig' + s + 'ForeArm'], h = B['mixamorig' + s + 'Hand']; return a && f && h ? { a, f, h } : null; };
@@ -1282,7 +1330,13 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       // (los dedos: la pelota del saque, recogida en la mano que la lleva; la que golpea, abierta en el golpe; con la pala, la
       // paleta o el xare, la derecha sigue cerrada en el mango; dedos.js)
       if (c.dedos) {
-        const q = { R: null, L: null }; if (st.manoW) q[st.manoIzq ? 'L' : 'R'] = 'pelota'; if (kC > 0.02) q[izq ? 'L' : 'R'] = 'abierta';
+        // (la pelota sale de la mano al botarla, a las 0,13 s del bote, match.js; el partido sigue dando manoW hasta el golpe
+        // y la mano se quedaba cerrada en puño, como si aún la llevara)
+        if (st.bota) botaT += dt; else if (!st.manoW || st.lleva || st.llevaC) botaT = 0;
+        const conBola = st.manoW && botaT < 0.13;
+        const q = { R: null, L: null }; if (conBola) q[st.manoIzq ? 'L' : 'R'] = 'pelota'; if (kC > 0.02) q[izq ? 'L' : 'R'] = 'abierta';
+        // (armando el golpe, la mano que va a pegar se abre: a la pelota se le da con la palma; con la pelota aún en la mano, no)
+        else if (w > 0.25 && !conBola) q[/L$/.test(st.arma || '') ? 'L' : 'R'] = 'abierta';
         if (c.dedos.pedidos.R === 'mango') q.R = 'mango';
         c.mano('R', q.R); c.mano('L', q.L);
       }
