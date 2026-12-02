@@ -191,10 +191,12 @@ function suavizaBrazos(clip, r = 2) {
 // sobre la pelota (armSwing). Con hueso de giro (el cuerpo nuevo) gira solo la mano y el hueso de giro lleva la mitad en
 // cada fotograma (girosCuerpo.js); sin él, el antebrazo entero, como en pelotaMoves.js
 // (y el autor, 2 dic: «Las palmas de la mano siempre acaban hacia dentro. Nunca giran hacia afuera»: después de pegar,
-// hacia fuera, delante y abajo; y así se queda, también en la espera, al final de cada golpe)
-const PALMA_GOLPE = [-0.35, -0.55, 0.75], PALMA_ESPERA = [-0.65, -0.6, 0.45];
+// hacia fuera, delante y abajo, como en sus fotos de pelotaris (la del Diario Vasco, la de la continuación por encima del
+// hombro); y al acabar el golpe vuelve sola a la espera, con las manos sueltas junto a los muslos, como los que esperan en
+// esas fotos. Retorcerla hacia fuera también en la espera dejaba la mano girada: «las manos están giradas»)
+const PALMA_GOLPE = [-0.35, -0.55, 0.75];
 const PALMA_TRAS = /^(Hit|Low|High|Gancho|Volea|BotePronto|Besagain|SaqueG)(L)?$/;
-export function palmaFuera(scene, clip, izq, obj, desde = 0, lleno = 0.1, fin = null) {
+export function palmaFuera(scene, clip, izq, obj, desde = 0, lleno = 0.1, vuelve = false) {
   const B = {}; scene.traverse(o => { if (o.isBone) B[o.name.replace(/^mixamorig:?/, '')] = o; });
   const s = izq ? 'Left' : 'Right', F = B[s + 'ForeArm'], H = B[s + 'Hand'], conGiro = !!B[s + 'ForeArmTwist'];
   if (!F || !H || !F.parent || clip.duration < 0.02) return;
@@ -204,29 +206,28 @@ export function palmaFuera(scene, clip, izq, obj, desde = 0, lleno = 0.1, fin = 
   const guarda = []; scene.traverse(o => { if (o.isBone) guarda.push([o, o.quaternion.clone(), o.position.clone()]); });
   const mixer = new THREE.AnimationMixer(scene), act = mixer.clipAction(clip); act.play();
   scene.updateMatrixWorld(true);
-  const raiz = scene.getWorldQuaternion(new THREE.Quaternion()), haz = (o) => new THREE.Vector3(izq ? -o[0] : o[0], o[1], o[2]).normalize().applyQuaternion(raiz);
-  // (con «fin», en el último 40 % del clip la palma va pasando hacia esa otra dirección: la de la espera que viene después)
-  const O0 = haz(obj), O1 = fin ? haz(fin) : O0, O = new THREE.Vector3();
+  const raiz = scene.getWorldQuaternion(new THREE.Quaternion()), O = new THREE.Vector3(izq ? -obj[0] : obj[0], obj[1], obj[2]).normalize().applyQuaternion(raiz);
   const n = Math.max(2, Math.round(clip.duration * 30) + 1), T = new Float32Array(n), A = new Float32Array(n), K = new Float32Array(n);
   const e = new THREE.Vector3(), m = new THREE.Vector3(), q = new THREE.Quaternion(), pn = new THREE.Vector3(), po = new THREE.Vector3(), cr = new THREE.Vector3();
   // (primero, cuánto hay que girar en cada fotograma, sin saltos de una vuelta y suavizado; luego se aplica)
   for (let i = 0; i < n; i++) {
     const t = Math.min(clip.duration, i / 30); T[i] = t; mixer.setTime(t); scene.updateMatrixWorld(true);
     F.getWorldPosition(e); H.getWorldPosition(m); const fa = m.sub(e).normalize();
-    { const u = Math.min(1, Math.max(0, (t - clip.duration * 0.6) / (clip.duration * 0.4))); O.copy(O0).lerp(O1, u * u * (3 - 2 * u)).normalize(); }
     pn.copy(pal.n).applyQuaternion(H.getWorldQuaternion(q)); pn.addScaledVector(fa, -pn.dot(fa)); po.copy(O).addScaledVector(fa, -O.dot(fa)); K[i] = po.length();
     let a = 0; if (pn.lengthSq() > 1e-6 && po.lengthSq() > 1e-6) { pn.normalize(); po.normalize(); a = Math.atan2(cr.crossVectors(pn, po).dot(fa), pn.dot(po)); }
     A[i] = a;
   }
   // (hacia dónde se gira: como un antebrazo de verdad después de pegar, pronando —la palma hacia fuera y abajo; en el
-  // derecho, giro negativo alrededor del eje del codo a la muñeca—, hasta 112°; supinando, hacia el pecho, solo un poco,
-  // hasta 40°. Lo que pediría más se queda en el tope. Y poco a poco donde la palma casi no puede mirar hacia «obj»: con el
+  // derecho, giro negativo alrededor del eje del codo a la muñeca—, hasta 100°, dentro de lo que gira un antebrazo; supinando, hacia el
+  // pecho, solo un poco, hasta 30°. Con «vuelve», en el último 40 % del clip el giro se va deshaciendo: la mano vuelve
+  // a como la trae el movimiento, la de la espera. Lo que pediría más se queda en el tope. Y poco a poco donde la palma casi no puede mirar hacia «obj»: con el
   // antebrazo apuntando hacia ahí, girarlo no la acerca)
   const sg = izq ? -1 : 1, Ap = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     let a = A[i] * sg; if (a > 1.2) a -= 2 * Math.PI;
     const t = T[i], u = t <= desde ? 0 : t >= lleno ? 1 : (t - desde) / (lleno - desde), v = Math.min(1, Math.max(0, (K[i] - 0.25) / 0.35));
-    Ap[i] = Math.max(-1.95, Math.min(0.7, a)) * sg * u * u * (3 - 2 * u) * v * v * (3 - 2 * v);
+    const r = vuelve ? Math.min(1, Math.max(0, (t - clip.duration * 0.6) / (clip.duration * 0.4))) : 0;
+    Ap[i] = Math.max(-1.75, Math.min(0.5, a)) * sg * u * u * (3 - 2 * u) * v * v * (3 - 2 * v) * (1 - r * r * (3 - 2 * r));
   }
   // (y suave en el tiempo: hacia delante y hacia atrás, sin tirones)
   const S = Ap.slice(); for (let i = 1; i < n; i++) S[i] += (S[i - 1] - S[i]) * 0.45; for (let i = n - 2; i >= 0; i--) S[i] += (S[i + 1] - S[i]) * 0.45;
@@ -248,11 +249,12 @@ export function palmaFuera(scene, clip, izq, obj, desde = 0, lleno = 0.1, fin = 
 // todo orgánico y mecánicamente lógico a nivel corporal» y «No deformes partes del cuerpo en los movimientos. Ajústalos a
 // una mecánica real»). Los golpes sacados de vídeo traen fallos del detector en lo pequeño: la mano metida en el pecho, la
 // muñeca doblada de más, el pie torcido de lado o doblado hacia arriba con la pierna en el aire. Al preparar cada
-// movimiento, imagen a imagen: (1) la muñeca, como mucho 60° fuera de la línea del antebrazo; (2) el tobillo, con sus topes
+// movimiento, imagen a imagen: (1) la muñeca, como mucho 35° fuera de la línea del antebrazo, casi recta, como en las
+// fotos de pelotaris (el autor: «las manos están giradas»); (2) el tobillo, con sus topes
 // —el pie hacia arriba 20°, hacia abajo 50°, hacia los lados 12° y de canto 15°— (girar el pie sobre la pierna lo hace la
 // cadera, no el tobillo); (3) ni la mano ni el antebrazo ni el codo dentro del tronco: si entran, el brazo se aparta desde
 // el hombro lo justo, y suave en el tiempo
-const MECA = { muneca: 60, arriba: 20, abajo: 50, lado: 12, canto: 15 };
+const MECA = { muneca: 35, arriba: 20, abajo: 50, lado: 12, canto: 15 };
 // (el tronco, por trozos: para cada hueso de la espalda, la elipse de los puntos de la malla que más mueve, en su espacio)
 export function troncoDe(scene) {
   // (de todas las mallas con huesos —el cuerpo, la camiseta, la cabeza—: la mayor no siempre es la del tronco)
@@ -300,14 +302,16 @@ export function mecanicaReal(scene, clip) {
   const guarda = []; scene.traverse(o => { if (o.isBone) guarda.push([o, o.quaternion.clone(), o.position.clone()]); });
   scene.updateMatrixWorld(true);
   // (el reposo: la mano sobre el antebrazo y el pie respecto a la pierna)
+  const W = (o) => o.getWorldQuaternion(new THREE.Quaternion()), Pw = (o) => o.getWorldPosition(new THREE.Vector3());
   const lados = ['Left', 'Right'].map(s => ({ s, A: B[s + 'Arm'], F: B[s + 'ForeArm'], H: B[s + 'Hand'], L: B[s + 'Leg'], P: B[s + 'Foot'], D: B[s + 'ToeBase'] })).filter(x => x.A && x.F && x.H);
   for (const x of lados) {
     x.pal = palmaDe(scene, x.H);
+    // (la mano en reposo respecto al antebrazo, que es la muñeca recta; y el eje del antebrazo, en su espacio)
+    x.qr0 = W(x.F).invert().multiply(W(x.H)); x.eje = Pw(x.H).sub(Pw(x.F)).applyQuaternion(W(x.F).invert()).normalize();
     if (x.L && x.P && x.D && x.P.parent === x.L) { x.qp0 = x.P.quaternion.clone(); x.f0 = x.D.position.clone().applyQuaternion(x.qp0).normalize(); }   // (el pie en reposo, en el espacio de la pierna)
   }
   const mixer = new THREE.AnimationMixer(scene), act = mixer.clipAction(clip); act.play();
   const n = Math.max(2, Math.round(clip.duration * 30) + 1), times = new Float32Array(n);
-  const W = (o) => o.getWorldQuaternion(new THREE.Quaternion()), Pw = (o) => o.getWorldPosition(new THREE.Vector3());
   const ponMundo = (b, qw) => { b.quaternion.copy(W(b.parent).invert().multiply(qw)); b.updateMatrixWorld(true); };
   const rec = new Map(), arm = lados.map(() => new Float32Array(n * 3)); let cambios = 0;
   const guardaQ = (b, i) => { let a = rec.get(b); if (!a) rec.set(b, a = new Float32Array(n * 4)); const q = b.quaternion; if (i && a[i * 4 - 4] * q.x + a[i * 4 - 3] * q.y + a[i * 4 - 2] * q.z + a[i * 4 - 1] * q.w < 0) a.set([-q.x, -q.y, -q.z, -q.w], i * 4); else a.set([q.x, q.y, q.z, q.w], i * 4); };
@@ -315,10 +319,13 @@ export function mecanicaReal(scene, clip) {
   for (let i = 0; i < n; i++) {
     const t = Math.min(clip.duration, i / 30); times[i] = t; mixer.setTime(t); scene.updateMatrixWorld(true);
     for (const x of lados) {
-      // (1) la muñeca
-      if (x.pal) {
-        const fa = Pw(x.H).sub(Pw(x.F)).normalize(), hd = x.pal.d.clone().applyQuaternion(W(x.H)).normalize(), a = fa.angleTo(hd);
-        if (a > MECA.muneca * G) { const ax = new THREE.Vector3().crossVectors(hd, fa).normalize(); ponMundo(x.H, new THREE.Quaternion().setFromAxisAngle(ax, a - MECA.muneca * G).multiply(W(x.H))); cambios++; }
+      // (1) la muñeca: el giro de la mano respecto al antebrazo, desde su reposo (recta), partido en el que gira sobre el
+      // eje del antebrazo (eso es del antebrazo: palmaFuera) y el que la dobla; el que la dobla, como mucho MECA.muneca
+      {
+        const qF = W(x.F), D = qF.clone().invert().multiply(W(x.H)).multiply(x.qr0.clone().invert()), e = x.eje;
+        const dt = D.x * e.x + D.y * e.y + D.z * e.z, tw = new THREE.Quaternion(e.x * dt, e.y * dt, e.z * dt, D.w); if (tw.lengthSq() < 1e-12) tw.identity(); tw.normalize();
+        const sw = D.clone().multiply(tw.clone().invert()), a = 2 * Math.acos(Math.min(1, Math.abs(sw.w)));
+        if (a > MECA.muneca * G) { const sw2 = new THREE.Quaternion().slerp(sw, MECA.muneca * G / a); ponMundo(x.H, qF.multiply(sw2.multiply(tw)).multiply(x.qr0)); cambios++; }
       }
       // (2) el tobillo: el giro del pie respecto a la pierna, partido en lo que mueve la punta del pie (arriba-abajo y a
       // los lados) y lo que lo pone de canto; cada uno, dentro de su tope
@@ -792,10 +799,11 @@ export async function loadMeshy(name, lod = false, completo = false) {
       const nuevos = new Set([...pel.map(c => c.name), 'Still']); for (let i = animations.length - 1; i >= 0; i--) if (nuevos.has(animations[i].name)) animations.splice(i, 1);
       for (const c of pel) { c.userData = {}; animations.push(c); }
       const q = pel.find(c => c.name === 'Idle'); if (q) { const st = q.clone(); st.name = 'Still'; st.userData = {}; animations.push(st); }
-      // (la palma después de pegar, hacia el frontis y abajo, y en la espera, abajo y algo adelante: palmaFuera)
+      // (la palma después de pegar, hacia fuera, delante y abajo, y de vuelta a la espera al acabar: palmaFuera)
       if (!globalThis.__sinPalmaFuera) for (const c of animations) {
-        if (PALMA_TRAS.test(c.name)) palmaFuera(g.scene, c, /L$/.test(c.name), PALMA_GOLPE, 0.02, 0.12, PALMA_ESPERA);
-        else if (c.name === 'Ready') { palmaFuera(g.scene, c, false, PALMA_ESPERA, -1, 0); palmaFuera(g.scene, c, true, PALMA_ESPERA, -1, 0); }
+        // (la vuelta a la espera, solo en los que acaban en ella —los hechos aquí, de medio segundo o más—; los sacados de
+        // vídeo son cortos y acaban a mitad de la continuación: ahí la palma se queda hacia fuera hasta el final)
+        if (PALMA_TRAS.test(c.name)) palmaFuera(g.scene, c, /L$/.test(c.name), PALMA_GOLPE, 0.02, 0.12, c.duration > 0.45);
       }
       // (y la mecánica de un cuerpo de verdad en todos menos los que dan vueltas —andar, correr, los pasos de lado—, que ya
       // van limpios y no deben perder la vuelta: mecanicaReal)
