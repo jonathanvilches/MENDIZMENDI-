@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Posturas del pelotari</title></head>
+<body style="margin:0;background:#2b3240">
+<script type="module">
+// El pelotari nuevo, quieto en una postura de armado o en un instante de un golpe, fotografiado desde varios lados; lo
+// maneja tools/pelotari-posturas.mjs (window.__postura). Sin partido: se ve en segundos lo que en el partido tarda minutos.
+import * as THREE from 'three';
+import { loadMeshy } from '/src/actors/glbChar.js';
+import { poseArmado, ARMADOS } from '/src/actors/pelotaMoves.js';
+import { preparaGiros, mueveGiros } from '/src/actors/girosCuerpo.js';
+const W = 560, H = 700, nombre = new URLSearchParams(location.search).get('m') || 'pelotari_nuevo';
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); document.body.appendChild(renderer.domElement);
+const escena = new THREE.Scene(); escena.background = new THREE.Color(0x2b3240);
+escena.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.7)); const sol = new THREE.DirectionalLight(0xffffff, 1.5); sol.position.set(-2, 4, 3); escena.add(sol);
+const suelo = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshLambertMaterial({ color: 0x4a4f58 })); suelo.rotation.x = -Math.PI / 2; escena.add(suelo);
+escena.add(new THREE.GridHelper(10, 20, 0x6a7080, 0x565c68));
+const gltf = await loadMeshy(nombre), mod = gltf.scene, caja = new THREE.Group(); caja.add(mod); caja.scale.setScalar(gltf.userData.fit || 1); escena.add(caja);
+const huesos = {}; mod.traverse(o => { if (o.isBone) huesos[o.name] = o; });
+const base = new Map(Object.values(huesos).map(b => [b, [b.quaternion.clone(), b.position.clone()]]));
+const reset = () => { for (const [b, [q, p]] of base) { b.quaternion.copy(q); b.position.copy(p); } };
+const giros = preparaGiros(mod), mixer = new THREE.AnimationMixer(mod), orig = JSON.parse(JSON.stringify(ARMADOS));
+const hueso = (n) => Object.values(huesos).find(b => b.name.replace(/^mixamorig:?/, '') === n);
+const CAMS = { lado: [-4.4, 1.2, 0.2], frente: [-2.9, 1.35, 3.6], atras: [-2.2, 1.6, -3.9], frontal: [0, 1.25, 4.4] };
+// (una postura: { pose: 'Saque', cambios: {...} } con lo que se cambia de ARMADOS; o un instante de un clip: { clip, t })
+window.__postura = (o) => {
+  reset(); mixer.stopAllAction();
+  if (o.pose) {
+    for (const k of Object.keys(ARMADOS)) { for (const c of Object.keys(ARMADOS[k])) delete ARMADOS[k][c]; Object.assign(ARMADOS[k], JSON.parse(JSON.stringify(orig[k]))); }
+    if (o.cambios) Object.assign(ARMADOS[o.pose], o.cambios);
+    const P = poseArmado(mod, o.pose, !!o.izq); for (const [n, q] of Object.entries(P.q)) huesos[n]?.quaternion.copy(q); hueso('Hips')?.position.copy(P.pos);
+  } else if (o.clip) { const c = gltf.animations.find(a => a.name === o.clip); if (!c) return { error: 'sin clip ' + o.clip }; mixer.clipAction(c).reset().play(); mixer.setTime(o.t || 0); }
+  mod.updateMatrixWorld(true); if (giros && o.giros !== false) mueveGiros(giros, !o.girosTodo); caja.updateMatrixWorld(true);
+  // (medidas en el cuerpo: x a su izquierda, y arriba, z hacia delante)
+  const p = (n) => { const v = new THREE.Vector3(); hueso(n).getWorldPosition(v); return v.toArray().map(x => +x.toFixed(2)); };
+  const ang = (a, b, c) => { const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(); hueso(a).getWorldPosition(A); hueso(b).getWorldPosition(B); hueso(c).getWorldPosition(C); return Math.round(A.sub(B).angleTo(C.sub(B)) * 57.3); };
+  const medidas = { hombroD: p('RightArm'), codoD: p('RightForeArm'), manoD: p('RightHand'), codoDang: ang('RightArm', 'RightForeArm', 'RightHand'), manoI: p('LeftHand'), codoI: p('LeftForeArm'), codoIang: ang('LeftArm', 'LeftForeArm', 'LeftHand'), cabeza: p('Head') };
+  const fotos = {};
+  for (const v of o.vistas || ['lado', 'frente', 'atras']) { const cam = new THREE.PerspectiveCamera(30, W / H, 0.05, 50); cam.position.set(...CAMS[v]); cam.lookAt(0, 0.95, 0); renderer.render(escena, cam); fotos[v] = renderer.domElement.toDataURL('image/jpeg', 0.9); }
+  // (y cámaras a medida, de cerca: { nombre: { pos, mira, fov } }, en el cuerpo)
+  for (const [v, c] of Object.entries(o.camaras || {})) { const cam = new THREE.PerspectiveCamera(c.fov || 20, W / H, 0.02, 50); cam.position.set(...c.pos); cam.lookAt(...c.mira); renderer.render(escena, cam); fotos[v] = renderer.domElement.toDataURL('image/jpeg', 0.9); }
+  return { medidas, fotos };
+};
+// (ajusta Rm / Lm de una postura para que cada brazo apunte, desde su hombro, en la dirección pedida —en el cuerpo: x a su
+// izquierda, y arriba, z delante— con esa fracción de su largo: { pose, cambios, R: { dir, ext }, L: { dir, ext } })
+window.__ajusta = (o) => {
+  const pos = { ...(o.cambios || {}) }, V = (a) => new THREE.Vector3(...a);
+  for (let it = 0; it < 14; it++) {
+    window.__postura({ pose: o.pose, cambios: pos, vistas: [] });
+    const qPecho = hueso('Spine2').getWorldQuaternion(new THREE.Quaternion()), fit = caja.scale.x;
+    let peor = 0;
+    for (const s of ['R', 'L']) {
+      if (!o[s]) continue; const L = s === 'R' ? 'Right' : 'Left';
+      const A = new THREE.Vector3(), F = new THREE.Vector3(), M = new THREE.Vector3(); hueso(L + 'Arm').getWorldPosition(A); hueso(L + 'ForeArm').getWorldPosition(F); hueso(L + 'Hand').getWorldPosition(M);
+      const largo = A.distanceTo(F) + F.distanceTo(M), obj = A.clone().addScaledVector(V(o[s].dir).normalize(), largo * (o[s].ext ?? 0.97));
+      const err = obj.sub(M); peor = Math.max(peor, err.length());
+      const cuenta = s + 'm', act = V(pos[cuenta] || ARMADOS[o.pose][cuenta]);
+      // (el error, al pecho en reposo: deshace el giro del pecho de ahora respecto al de reposo)
+      const qR = base.get(hueso('Spine2'))?.[0]; const local = err.divideScalar(fit).applyQuaternion(qPecho.clone().invert());
+      pos[cuenta] = act.addScaledVector(local, 0.9).toArray().map(x => +x.toFixed(3));
+    }
+    if (peor < 0.01) break;
+  }
+  const r = window.__postura({ pose: o.pose, cambios: pos, vistas: o.vistas });
+  return { ...r, cambios: pos };
+};
+window.__clips = () => gltf.animations.map(a => `${a.name}:${a.duration.toFixed(2)}`);
+window.__listo = true;
+</script>
+</body></html>
