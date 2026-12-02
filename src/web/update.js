@@ -13,10 +13,10 @@ let pub = null, note = null, last = 0, toque = Date.now();
 const quieto = () => Date.now() - toque > 6000;
 // (en Herri Pilota, su portada hace de menú: el juego de detrás no se pierde al recargar)
 const inMenu = () => { if (document.getElementById('hp-inicio')) return true; const h = document.getElementById('hub'); return !!h && !h.classList.contains('hidden') && !document.querySelector('.pvs, .lg-root, .mg-overlay'); };
-// (la página de esta app: en Herri Pilota, herri-pilota/ —antes pilota.html—; antes se recargaba siempre la de Herrizherri, y la app de la
+// (la página de esta app: en Herri Pilota, herri-pilota/ —su carpeta propia desde el 2 dic 2026; antes pilota.html—; antes se recargaba siempre la de Herrizherri, y la app de la
 // pelota se convertía en la de los pueblos al ponerse al día o al atascarse una carga)
 /** La dirección de la página de inicio de esta app, pedida de nuevo (con ?v=…, sin copias guardadas) */
-export const paginaNueva = () => { const v = `v=${Date.now()}`; if (window.__PILOTA__) return `./herri-pilota/?${v}`;   // (su carpeta propia, desde el 2 dic 2026: vite.config.js)  return /[?&]app=pilota\b/.test(location.search) ? `./?app=pilota&${v}` : `./?${v}`; };
+export const paginaNueva = () => { const v = `v=${Date.now()}`; if (window.__PILOTA__) return `./herri-pilota/?${v}`;  return /[?&]app=pilota\b/.test(location.search) ? `./?app=pilota&${v}` : `./?${v}`; };
 const reload = () => location.replace(paginaNueva());
 function tried() { try { return sessionStorage.getItem('herrizherri-version') === pub; } catch (e) { return false; } }
 function remember() { try { sessionStorage.setItem('herrizherri-version', pub); } catch (e) { /* sin almacenamiento */ } }
