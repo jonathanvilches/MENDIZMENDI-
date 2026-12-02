@@ -1,7 +1,7 @@
 // El icono de Herri Pilota, el que queda en el Dock, el escritorio o la pantalla de inicio (el autor, 2 dic 2026: «ponle su
 // nombre, el nombre de la aplicación y una imagen… para que se quede en el dock, el icono»; y luego: «El rótulo no hace
 // falta. Que sea un frontón en vez de un mundo y un pelotari en vez de un explorador y ya está»). Como el de Herrizherri
-// (el explorador corriendo sobre su mundito, y con el fondo verde en vez de azul: «que sea verde»), pero con el pelotari nuevo pegando de derecha sobre un frontón de plaza de
+// (el explorador corriendo sobre su mundito, y con el fondo de un verde suave en vez de azul: «que sea verde», «no que el protagonismo se lo lleve el verde»), pero con el pelotari nuevo pegando de derecha sobre un frontón de plaza de
 // pueblo en miniatura (frontis verde con su remate curvo, pared izquierda, chapa, red y público; «que se vea un frontón»):
 // investigacion/herri-pilota/icono-hp.png, dibujado con Higgsfield a partir del icono de Herrizherri, la figura del pelotari
 // nuevo y la foto del frontón de Valles. Antes era la portada del Manomanista recortada: en el Dock, un pelotari de pocos píxeles.
@@ -14,7 +14,7 @@
 import sharp from 'sharp';
 import { writeFileSync, mkdirSync } from 'node:fs';
 mkdirSync('public/pilota', { recursive: true });
-const FUENTE = 'investigacion/herri-pilota/icono-hp.png', CIELO = { r: 42, g: 165, b: 75, alpha: 1 };   // (el verde de su fondo, el de sus esquinas)
+const FUENTE = 'investigacion/herri-pilota/icono-hp.png', CIELO = { r: 172, g: 227, b: 180, alpha: 1 };   // (el verde suave de su fondo, el de sus esquinas)
 const entero = await sharp(FUENTE).resize(1024, 1024, { kernel: 'lanczos3' }).png().toBuffer();
 // (con esquinas: el cuadrado redondeado de los iconos del Mac, 824 de 1024 con radio 185, y una sombra suave debajo)
 const L = 824, M = (1024 - L) / 2, rr = (n, r) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${n}" height="${n}"><rect width="${n}" height="${n}" rx="${r}" ry="${r}" fill="#fff"/></svg>`);
