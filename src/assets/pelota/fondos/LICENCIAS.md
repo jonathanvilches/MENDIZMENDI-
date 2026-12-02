@@ -51,6 +51,7 @@ con esa misma licencia.
 | `sanfermin.webp` | San Fermín | Labrit, Iruña | foto de dentro que pasó el autor el 2 dic 2026 | — | sin licencia libre conocida (referencia del autor) | Aitor |
 | `blanca.webp` | La Blanca | Ogueta, Vitoria | [Vitoria - Frontón Ogueta 03.jpg](https://commons.wikimedia.org/wiki/File:Vitoria_-_Front%C3%B3n_Ogueta_03.jpg), con dos fotos del autor para cómo está hoy | Zarateman | CC0 | Nerea |
 | `semanagrande.webp` | Semana Grande | Atano III, Donostia | [Atano 3 pilotalekua barnetik.png](https://commons.wikimedia.org/wiki/File:Atano_3_pilotalekua_barnetik.png) | Gotzon | CC BY-SA 4.0 | Julen |
+| `astenagusia.webp` | Aste Nagusia | Bizkaia, Bilbao | dos fotos de dentro que pasó el autor el 2 dic 2026 | — | sin licencia libre conocida (referencia del autor) | Miren |
 | `sanmateo.webp` | San Mateo | Adarraga, Logroño | [Fronton Adarraga.JPG](https://commons.wikimedia.org/wiki/File:Fronton_Adarraga.JPG) | Pablovp | CC BY-SA 4.0 | Asier |
 
 El 19 de noviembre de 2026, por la noche, se rehízo `camara.webp`: en la de Fontellas la pelotari quedaba pequeña en
@@ -68,11 +69,11 @@ Las del 16 de noviembre, dibujadas en el estilo del juego, están en entrega/pel
 sin pelotari, en entrega/pelota-fondos-anteriores. En entrega/pelota-fondos-reales-17nov/alternativas quedan otras
 versiones con el pelotari más grande, por si el autor las prefiere.
 
-Las cuatro de las ferias de verdad (San Fermín, La Blanca, Semana Grande y San Mateo) se hicieron el 2 de diciembre de 2026
+Las cinco de las ferias de verdad (San Fermín, La Blanca, Semana Grande, Aste Nagusia y San Mateo) se hicieron el 2 de diciembre de 2026
 con el mismo modelo, a 4K nativo (2336 × 3504, los mismos píxeles que una pantalla 4K puesta en vertical, sin ampliar) y en
 vertical 2 × 3, con suelo de sobra bajo los pies para encuadrar al pelotari como en las demás cartas: el frontón vacío, sin
-publicidad ni letras (salvo el nombre «Ogueta» de su franja azul), con la perspectiva limpia y el pelotari de brazos
+publicidad ni letras (salvo el nombre «Ogueta» de su franja azul y el «Bizkaia» de su franja roja), con la perspectiva limpia y el pelotari de brazos
 cruzados a su tamaño en la cancha (el autor: «frontones vacíos sí… publicidad, quitarla… con perspectiva lógica y limpia»,
 «todas las imágenes del juego deben ir en 4k… definición perfecta, no apaños» y, de una prueba con otro modelo, «tiene la
 cabeza grande, cuidado»: los pelotaris, con sus proporciones de siempre). Aquí a 896, 1280 y 2048 px, y en `uhd/` la
-original de 2336 px tal cual sale. Falta la de Aste Nagusia (frontón Bizkaia): no hay foto de dentro.
+original de 2336 px tal cual sale.
