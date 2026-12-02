@@ -69,9 +69,10 @@ sin pelotari, en entrega/pelota-fondos-anteriores. En entrega/pelota-fondos-real
 versiones con el pelotari más grande, por si el autor las prefiere.
 
 Las cuatro de las ferias de verdad (San Fermín, La Blanca, Semana Grande y San Mateo) se hicieron el 2 de diciembre de 2026
-con el mismo modelo, ya a 4K (2560 × 3200, calidad alta) y en vertical, con la carta en mente: el frontón vacío, sin
+con el mismo modelo, a 4K nativo (2336 × 3504, los mismos píxeles que una pantalla 4K puesta en vertical, sin ampliar) y en
+vertical 2 × 3, con suelo de sobra bajo los pies para encuadrar al pelotari como en las demás cartas: el frontón vacío, sin
 publicidad ni letras (salvo el nombre «Ogueta» de su franja azul), con la perspectiva limpia y el pelotari de brazos
-cruzados a su tamaño en la cancha (el autor: «frontones vacíos sí… publicidad, quitarla… con perspectiva lógica y limpia»
-y «máxima calidad y definición para pantallas grandes»). Aquí, a 896, 1280 y 2048 px, y en `uhd/` la de 2560 tal cual sale,
-sin ampliar: el pelotari ya ocupa más de la mitad del alto. Falta la de Aste Nagusia (frontón Bizkaia): no hay foto libre
-de dentro.
+cruzados a su tamaño en la cancha (el autor: «frontones vacíos sí… publicidad, quitarla… con perspectiva lógica y limpia»,
+«todas las imágenes del juego deben ir en 4k… definición perfecta, no apaños» y, de una prueba con otro modelo, «tiene la
+cabeza grande, cuidado»: los pelotaris, con sus proporciones de siempre). Aquí a 896, 1280 y 2048 px, y en `uhd/` la
+original de 2336 px tal cual sale. Falta la de Aste Nagusia (frontón Bizkaia): no hay foto de dentro.

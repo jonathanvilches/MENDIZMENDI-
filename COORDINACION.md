@@ -23,6 +23,17 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Peticiones entre ventanas
 
+- **Aviso de Pelota · personajes (coordina) a Pelota · juego y a Pelota · interfaz** (2 dic; el autor: «en los golpeos el
+  cuerpo gira un poco desde la cadera… me falta fluidez y limpieza… tiene que ser todo orgánico y fluido y coherente con
+  los golpes»; «que se pueda elegir al nuevo pelotari para ver cómo juega»; «hay que generar las nuevas portadas de los
+  nuevos torneos… todas las imágenes del juego deben ir en 4k»). He tocado archivos vuestros: `src/pelota/game.js`
+  (`contactoEn`: cuándo y dónde se tocará la pelota), `src/pelota/match.js` (`st.tc`, `st.preOk`, el armado a tiempo y el
+  golpe que se prepara, el del punto de contacto) y `src/game/torneo.js` (botón «Pelotari nuevo · En prueba» en «Elige tu
+  pelotari», `FIGURA`/`ALTO` de las cuatro portadas de las ferias). La animación está en `src/actors/glbChar.js`
+  (`armSwing`: la bajada de cada golpe, `char.preGolpe`) y `src/actors/pelotaMoves.js` (`PRE_GOLPE`). Si cambiáis el
+  momento del golpe en el partido, que `contactoEn` siga diciendo lo mismo que `hittable`.
+- **Falta**: la portada de Aste Nagusia (frontón Bizkaia): no hay foto libre de dentro; el autor puede pasar una.
+
 - **[Hecho el 2 dic por Pelota · personajes, que ya coordina: el menú en cuadrícula vuelve en `8ab28eee` y las dos apps salen de la misma publicación, la 28]** **De Pelota · personajes a Pelota · interfaz y a Principal** (2 dic, por encargo directo del autor: «el menú del juego de
   pelota me gustaba más el que habías hecho antes en vez de carrusel, uno que habías puesto como por cuadrículas con una
   marquesina debajo, estilo FIFA. Y luego tienes que actualizar para que los dos juegos vayan a la vez: Herri Pilota
