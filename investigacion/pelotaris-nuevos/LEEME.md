@@ -163,3 +163,23 @@ el reparto de su piel:
 - `tools/blender/manga-anillo.py`: la manga, pintada algo más larga por debajo del brazo (en diagonal, hasta 5 cm), como
   una camiseta: con el brazo levantado asomaba la piel de la cara interna hasta la axila (una V) y, con el brazo cruzado,
   el brazo por detrás como por un agujero. Pintada píxel a píxel, con el dobladillo limpio.
+
+## En el juego (2 dic 2026)
+
+El autor, con la estirada aprobada: «Añádelo al juego. Y quiero ver cómo coge la pelota para sacar», y «puede mover los
+dedos para agarrar la pelota en el saque».
+
+- `tools/pelotari-cuerpo-glb.mjs` hace el GLB del juego (`src/assets/meshy/pelotari_nuevo*.glb`, y en `lod/` con
+  `PX=1024`): la camiseta lisa (`tools/blender/camiseta-lisa.py`), el colorado (`COLOR=rojo`) y los movimientos nuevos
+  sacados de los cálculos: `Sprint`, `LateralR` / `LateralL` (pasos de lado) y `EstiradaR` / `EstiradaL` (`estirada/`).
+- En `src/actors/glbChar.js` («cuerpo nuevo»): la piel de centros de giro en los hombros (`src/actors/pielCentros.js`,
+  copia de `visor/cor.js`), las clavículas y los huesos de giro movidos en cada fotograma (`src/actors/girosCuerpo.js`,
+  copia de `visor/giros.js`), sprint por encima de 5,6 m/s, pasos de lado y la estirada (`doAct('estirada')`; para el
+  partido, `ESTIRADA`).
+- Los dedos (`src/actors/dedos.js`, `dedosConHuesos`): con huesos de verdad. La pelota del saque, en el hueco de la mano
+  y cada dedo cerrado hasta tocarla; al botarla se suelta; armando el golpe y golpeando, la mano abierta (las posturas
+  cuentan desde el dedo recto: el modelo trae los dedos curvados en reposo).
+- Se ve con `?nuevos=1` (`src/pelota/estiloPelotari.js`: `PARADOS` sigue en true hasta que el autor diga).
+- El saque, grabado en un partido: `node tools/pelotari-nuevo-saque.mjs carpeta 1280 720` (o `844 390`).
+- Pendiente: el `lod/` pesa 3 MB (el de antes, 0,9): las mallas de párpados son rejillas de 33.000 vértices por ojo
+  (`tools/blender/parpados.py`), y simplificarlas una vez hechas apenas baja nada; hay que hacerlas menos finas en origen.
