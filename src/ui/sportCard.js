@@ -39,7 +39,9 @@ export function pelotariCard(o) {
   const r = pelotariRating(o.stats, `${o.name} ${o.town || ''}`, o.bonus || 0), N = STAT_NAMES[o.lang] || STAT_NAMES.es, tag = o.tag || 'div';
   // la figura del pelotari de la carta (src/ui/pelotariFig.js): cada uno la suya, de su color
   const A = o.lock || o.mini ? null : arqChips(o.stats || {}, o.name, o.town || '', o.lang || 'es', !!o.yo)[0];
-  const img = o.img ? `<img src="${o.img}" alt="" draggable="false">` : pelotariFig(o.fig || o.name, o.side === 'azul' ? 'azul' : 'rojo');
+  // (o.figura: una figura de cuerpo entero que no es de las de los pelotaris —la del pelotari nuevo—, puesta como ellas: grande,
+  // de la cabeza a la cintura y respirando, como en las cartas del FIFA)
+  const img = o.figura ? `<img class="pf" src="${o.figura}" alt="" draggable="false">` : o.img ? `<img src="${o.img}" alt="" draggable="false">` : pelotariFig(o.fig || o.name, o.side === 'azul' ? 'azul' : 'rojo');
   // (la categoría, por la media: el color de la carta, de lila apagado a la especial con brillo; el equipo, azul o
   // colorado, en la cinta de la corona. Con sitio, las seis cualidades en dos columnas de tres, como en esos juegos)
   // (las seis van siempre; el CSS enseña tres o seis según lo ancha que salga la carta: sport.css, @container)

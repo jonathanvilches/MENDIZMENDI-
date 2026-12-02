@@ -867,7 +867,7 @@ function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' })
     let idx = -1, cur = items[0];
     const pon = (i, primera = false) => {
       i = (i + items.length) % items.length; if (i === idx) return; const ant = minis[idx]; idx = i; const it = items[i], c = cerrada(it), R = rat(it); cur = it;
-      carta.innerHTML = pelotariCard({ name: it.name, town: it.town, stats: it.stats, side: it.side || 'azul', role, w: 160, bonus: it.bonus, tag: 'span', lang, premium: it.premium, fig: it.fig, img: it.img, candado: c ? it.logro : '', yo: !!it.mia || !!it.prueba });
+      carta.innerHTML = pelotariCard({ name: it.name, town: it.town, stats: it.stats, side: it.side || 'azul', role, w: 160, bonus: it.bonus, tag: 'span', lang, premium: it.premium, fig: it.fig, figura: it.img, candado: c ? it.logro : '', yo: !!it.mia || !!it.prueba });
       ancho();
       ficha.classList.toggle('premium', !!it.premium); ficha.classList.toggle('cerrada', c); ficha.classList.toggle('mia', !!it.mia);
       nom.firstElementChild.textContent = it.prueba ? it.town : it.mia ? (eu ? 'Zure pilotaria' : 'Tu pelotari') : it.premium ? `«${it.apodo}» · ${it.town}` : it.town;

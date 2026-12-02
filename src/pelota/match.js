@@ -978,7 +978,7 @@ export class PelotaMatch {
     return pelotariCard({ name: splitName(p.name).name, town: p.town || '', stats: p.stats || {}, side: p.color === 'rojo' ? 'rojo' : 'azul', role: ROL[p.role] || ROL.mano, yo: !!p.you, lang: this.lang,
       bonus: p.you ? (this.o.youBonus ?? 2) : p.id === 'rival' ? (this.o.rivalBonus ?? 0) : 0,
       // (con los pelotaris nuevos, en Herri Pilota, su figura: para distinguirlos de los de siempre; estiloPelotari.js)
-      ...(estiloElegido() === 'nuevo' ? { img: figuraNuevo(p.color === 'rojo' ? 'rojo' : 'azul') } : {}), ...extra });
+      ...(estiloElegido() === 'nuevo' ? { figura: figuraNuevo(p.color === 'rojo' ? 'rojo' : 'azul') } : {}), ...extra });
   }
   // los pelotaris del partido, para sus fichas (por parejas, el rival es el delantero y su compañero, el zaguero)
   fichaList() {
