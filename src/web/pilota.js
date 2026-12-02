@@ -126,6 +126,6 @@ export function pilotaInicio({ listo = Promise.resolve(), jugar = null } = {}) {
     b.classList.add('espera'); b.setAttribute('aria-busy', 'true'); b.innerHTML = `${BOLA}${eu ? 'Prestatzen…' : 'Preparando…'}`;
   });
   // (instalar Herri Pilota en la pantalla de inicio, con su nombre y su icono: el aviso del navegador o los pasos; web/install.js)
-  el.querySelector('.hp-inst')?.addEventListener('click', () => openInstall(el, { nombre: 'Herri Pilota', icono: './pilota/icon-180.png', url: './pilota.html', texto: 'Pelota a mano: campeonatos y frontones míticos' }));
+  el.querySelector('.hp-inst')?.addEventListener('click', () => openInstall(el, { nombre: 'Herri Pilota', icono: './pilota/icon-180.png', url: './herri-pilota/', texto: 'Pelota a mano: campeonatos y frontones míticos' }));
   setTimeout(() => b.focus({ preventScroll: true }), 50);
 }

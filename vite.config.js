@@ -184,7 +184,17 @@ ${splashLinks()}
       .replace(/(<img class="pa-tit" src=")[^"]*"/, `$1${uri('public/pilota/titulo.webp')}"`)
       // (la portada del arranque, del verde del frontón en vez del morado de Herrizherri)
       .replace('</head>', '<style>#portada-app{background:radial-gradient(120% 90% at 50% 40%,#2c7a55 0%,#123524 45%,#050f0a 100%)!important}</style>\n</head>');
-    writeFileSync(`${dir}/pilota.html`, h);
+    // (Herri Pilota, en su propia carpeta: docs/herri-pilota/, con su manifiesto y su zona —scope— propios. El autor, 2 dic
+    // 2026: «el enlace… es Herri[zherri] y no lo puedo guardar independientemente del juego». En pilota.html compartía la
+    // zona de Herrizherri (./): con Herrizherri instalado, el navegador la abría como Herrizherri y no la dejaba instalar
+    // aparte. La página es la misma, con <base href="../"> para que todo lo demás se cargue de donde siempre)
+    mkdirSync(`${dir}/herri-pilota`, { recursive: true });
+    writeFileSync(`${dir}/herri-pilota/index.html`, h.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="../">').replace('./manifest-pilota.webmanifest', './herri-pilota/manifest.webmanifest'));
+    const man = JSON.parse(readFileSync('public/manifest-pilota.webmanifest', 'utf8'));
+    writeFileSync(`${dir}/herri-pilota/manifest.webmanifest`, JSON.stringify({ ...man, id: './', start_url: './', scope: './', icons: man.icons.map(i => ({ ...i, src: '../' + i.src })) }, null, 2) + '\n');
+    // (y pilota.html, la dirección de antes, lleva a la nueva con lo que traiga detrás)
+    writeFileSync(`${dir}/pilota.html`, `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Herri Pilota</title><meta http-equiv="refresh" content="0; url=./herri-pilota/">
+<script>location.replace('./herri-pilota/' + location.search + location.hash);</script></head><body style="background:#123524"></body></html>\n`);
   },
 };
 
