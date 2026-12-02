@@ -191,8 +191,9 @@ function suavizaBrazos(clip, r = 2) {
 // sobre la pelota (armSwing). En los de siempre (piel de cuaterniones duales, que aguanta el giro) gira el antebrazo entero
 // desde el codo, hasta 100°. En el cuerpo nuevo su piel no aguanta tanto: girando solo la mano el hueso de giro se llevaba
 // la mitad y el antebrazo se estrechaba y se doblaba junto a la muñequera (el autor: «cuidado que se te dobla el
-// antebrazo»), y girándolo entero el pliegue pasaba al codo; ahí, como mucho 50°, seis décimas en el codo y el resto en
-// la mano (y la cuarta parte de eso, en el hueso de giro: girosCuerpo.js), sin que ninguna parte se deforme
+// antebrazo»), y girándolo entero desde el codo, con el codo doblado, se torcía también la bisagra del codo, que en un
+// brazo de verdad no gira (al girar la palma solo rueda el radio, hacia la muñeca); ahí, como mucho 35°, todo en la mano
+// (y la mitad de eso, en el hueso de giro: girosCuerpo.js), sin que ninguna parte se deforme («aún hay curvas raras»)
 // (y el autor, 2 dic: «Las palmas de la mano siempre acaban hacia dentro. Nunca giran hacia afuera»: después de pegar,
 // hacia fuera, delante y abajo, como en sus fotos de pelotaris (la del Diario Vasco, la de la continuación por encima del
 // hombro); y al acabar el golpe vuelve sola a la espera, con las manos sueltas junto a los muslos, como los que esperan en
@@ -230,11 +231,11 @@ export function palmaFuera(scene, clip, izq, obj, desde = 0, lleno = 0.1, vuelve
     let a = A[i] * sg; if (a > 1.2) a -= 2 * Math.PI;
     const t = T[i], u = t <= desde ? 0 : t >= lleno ? 1 : (t - desde) / (lleno - desde), v = Math.min(1, Math.max(0, (K[i] - 0.25) / 0.35));
     const r = vuelve ? Math.min(1, Math.max(0, (t - clip.duration * 0.6) / (clip.duration * 0.4))) : 0;
-    Ap[i] = Math.max(conGiro ? -0.87 : -1.75, Math.min(conGiro ? 0.35 : 0.5, a)) * sg * u * u * (3 - 2 * u) * v * v * (3 - 2 * v) * (1 - r * r * (3 - 2 * r));
+    Ap[i] = Math.max(-(globalThis.__palmaLim ?? (conGiro ? 0.6 : 1.75)), Math.min(conGiro ? 0.3 : 0.5, a)) * sg * u * u * (3 - 2 * u) * v * v * (3 - 2 * v) * (1 - r * r * (3 - 2 * r));
   }
   // (y suave en el tiempo: hacia delante y hacia atrás, sin tirones)
   const S = Ap.slice(); for (let i = 1; i < n; i++) S[i] += (S[i - 1] - S[i]) * 0.45; for (let i = n - 2; i >= 0; i--) S[i] += (S[i + 1] - S[i]) * 0.45;
-  const V = new Float32Array(n * 4), VH = new Float32Array(n * 4), kF = conGiro ? 0.6 : 1;
+  const V = new Float32Array(n * 4), VH = new Float32Array(n * 4), kF = globalThis.__palmaKF ?? (conGiro ? 0 : 1);   // (__palmaLim, __palmaKF: para probar en el visor de posturas)
   const guardaQ = (A, i, q) => { if (i && A[i * 4 - 4] * q.x + A[i * 4 - 3] * q.y + A[i * 4 - 2] * q.z + A[i * 4 - 1] * q.w < 0) A.set([-q.x, -q.y, -q.z, -q.w], i * 4); else A.set([q.x, q.y, q.z, q.w], i * 4); };
   const gira = (b, ax, ang) => { const wq = b.getWorldQuaternion(new THREE.Quaternion()), pq = b.parent.getWorldQuaternion(new THREE.Quaternion()); b.quaternion.copy(pq.invert().multiply(new THREE.Quaternion().setFromAxisAngle(ax, ang).multiply(wq))); b.updateMatrixWorld(true); };
   for (let i = 0; i < n; i++) {

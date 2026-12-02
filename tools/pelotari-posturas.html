@@ -11,6 +11,7 @@ import { preparaGiros, mueveGiros } from '/src/actors/girosCuerpo.js';
 // (?sin=1: sin el giro de la palma tras el golpe; ?sinmeca=1: sin la mecánica de cuerpo, glbChar.js; para comparar)
 if (new URLSearchParams(location.search).get('sin')) globalThis.__sinPalmaFuera = true;
 if (new URLSearchParams(location.search).get('sinmeca')) globalThis.__sinMecanica = true;
+{ const u = new URLSearchParams(location.search); if (u.get('lim')) globalThis.__palmaLim = +u.get('lim'); if (u.get('kf')) globalThis.__palmaKF = +u.get('kf'); }
 const W = 560, H = 700, nombre = new URLSearchParams(location.search).get('m') || 'pelotari_nuevo';
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); document.body.appendChild(renderer.domElement);
 const escena = new THREE.Scene(); escena.background = new THREE.Color(0x2b3240);
