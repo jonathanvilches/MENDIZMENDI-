@@ -166,7 +166,7 @@ const ESPEJO = { DejadaBajaFull: ['DejadaBajaLFull', 'Dejada de abajo de izquier
 // la pelota sale; si el clip empezaba en el armado, la mano llegaba a la pelota una décima después, cuando ya iba lejos)
 const CORTES = { Hit: ['HitFull', 0.40], HitL: ['HitLFull', 0.40], Low: ['LowFull', 0.41], LowL: ['LowLFull', 0.41], High: ['HighFull', 0.37], HighL: ['HighLFull', 0.37],
   Gancho: ['GanchoFull', 0.37], GanchoL: ['GanchoLFull', 0.37], Volea: ['VoleaFull', 0.32], VoleaL: ['VoleaLFull', 0.32], Dejada: ['DejadaFull', 0.36], DejadaL: ['DejadaLFull', 0.36],
-  SaqueG: ['SaqueGFull', 0.30],
+  SaqueG: ['SaqueGFull', 0.24],   // (el saque, un poco antes del impacto: glbChar.js quita el armado en unas décimas y se ve el brazo ir hacia la pelota)
   DejadaBaja: ['DejadaBajaFull', 0.41], DejadaBajaL: ['DejadaBajaLFull', 0.41], BotePronto: ['BoteProntoFull', 0.34], BoteProntoL: ['BoteProntoLFull', 0.34], Besagain: ['BesagainFull', 0.38], BesagainL: ['BesagainLFull', 0.38] };
 // (y la postura de armado de cada golpe, para que el juego la mezcle mientras llega la pelota)
 // (y, para el saque, el brazo derecho con la pelota en la mano mientras corre, y el gesto de botarla contra el suelo)
@@ -174,7 +174,9 @@ const LLEVA = { ...REPOSO, Rm: [-0.21, 0.84, 0.2], Rc: [-0.5, -1, -0.3] };
 const BOTA = { ...REPOSO, Rm: [-0.27, 0.6, 0.3], Rc: [-0.4, -1, -0.2] };
 // (y yendo al saque, al trote: la pelota delante del pecho, con la derecha debajo y la izquierda acompañándola, como en
 // el vídeo de un saque en Sopelana que pasó el autor, 17 de noviembre de 2026)
-const LLEVA_C = { ...REPOSO, Rm: [-0.07, 0.9, 0.27], Rc: [-0.6, -1, -0.2], Lm: [0.06, 0.92, 0.27], Lc: [0.6, -1, -0.2] };
+// (2 dic: el autor ya no la quiere con las dos manos: «simplemente la pelota va en la mano derecha». La derecha, por delante de
+// la cadera, con la pelota; la izquierda bracea con la carrera)
+const LLEVA_C = { ...REPOSO, Rm: [-0.20, 0.86, 0.22], Rc: [-0.5, -1, -0.3] };
 export const ARMADOS = { Hit: ARMADO, Low: ARMADO_B, High: ARMADO_A, Lleva: LLEVA, LlevaC: LLEVA_C, Bota: BOTA, Saque: SAQUE_ARMA };
 
 function espejo(p) {

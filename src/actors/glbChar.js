@@ -148,6 +148,23 @@ function enSuSitio(clip) {
   }
   return k;
 }
+// el braceo de un clip que da vueltas, suavizado: cada fotograma de los brazos, la media de los de alrededor (cinco, con más
+// peso el del centro), dando la vuelta al ciclo; sin tirones ni paradas en seco
+function suavizaBrazos(clip, r = 2) {
+  for (const t of clip.tracks) {
+    if (!/(Left|Right)(Shoulder|Arm|ForeArm|Hand)\.quaternion$/.test(t.name)) continue;
+    const n = t.times.length, v = t.values, out = new Float32Array(v.length); if (n < 2 * r + 2) continue;
+    for (let i = 0; i < n; i++) {
+      const a = i * 4; let x = 0, y = 0, z = 0, w = 0;
+      for (let d = -r; d <= r; d++) {
+        const o = (((i + d) % n) + n) % n * 4, k = r + 1 - Math.abs(d), sg = v[o] * v[a] + v[o + 1] * v[a + 1] + v[o + 2] * v[a + 2] + v[o + 3] * v[a + 3] < 0 ? -k : k;
+        x += v[o] * sg; y += v[o + 1] * sg; z += v[o + 2] * sg; w += v[o + 3] * sg;
+      }
+      const L = Math.hypot(x, y, z, w) || 1; out[a] = x / L; out[a + 1] = y / L; out[a + 2] = z / L; out[a + 3] = w / L;
+    }
+    t.values = out;
+  }
+}
 function seamless(clip) {
   let dup = 0, all = 0, step = Infinity;
   for (const t of clip.tracks) {
@@ -565,6 +582,11 @@ export async function loadMeshy(name, lod = false, completo = false) {
     // los dedos para agarrar la pelota en el saque»)
     if ((CON_DEDOS || cuerpoNuevo) && (!lod || !MESHY[name] || DEDOS_LIGEROS.has(name) || cuerpoNuevo)) { let h = null; g.scene.traverse(o => { if (!h && o.isBone && /RightHand$/.test(o.name)) h = o; });
       if (h) { g.scene.updateMatrixWorld(true); try { dedos = ponDedos(g.scene, h.getWorldScale(new THREE.Vector3()).x * fit); } catch (e) { console.warn('dedos', name, e); } } }
+    // (el cuerpo nuevo: su correr y su andar duran la mitad que los de los pelotaris de siempre —0,33 y 0,57 s por ciclo,
+    // frente a 0,67 y 1,05—: con el mismo ritmo daba nueve pasos por segundo al trote y, a 30 imágenes por segundo, cada una
+    // pillaba el brazo en otra fase y parecía que parpadeaba. «ritmo»: lo que se frena para dar los mismos pasos que los
+    // demás. Y su braceo va a tirones —sale de golpe y se para tres imágenes—: se suaviza; suavizaBrazos)
+    if (cuerpoNuevo) for (const c of animations) { const ref = { Run: 0.667, Walk: 1.05 }[c.name]; if (!ref) continue; c.userData = { ...(c.userData || {}), ritmo: Math.min(1, c.duration / ref) }; suavizaBrazos(c); }
     return { scene: g.scene, animations, userData: { fit, meshy: true, ...(quieta ? { sinGiroCabeza: true } : {}), ...(armados ? { armados } : {}), ...(dedos ? { dedos } : {}), ...(rigida ? { rigida: true } : {}), ...(cuerpoNuevo ? { cuerpoNuevo: true } : {}) } };
   })());
   return cache.get(key);
@@ -810,8 +832,8 @@ export class GlbChar {
       if (lat) { want = this.latName; scale = ts * Math.min(1.6, Math.max(0.7, v / (/^Lateral/.test(want) ? 1.0 : 1.3))); }
       // (el cuerpo nuevo: muy deprisa, su sprint, que va a unos 8 m/s)
       else if (gn === 'Run' && this.actions.Sprint && v > (this.opt.sprintAt || 5.6)) { want = 'Sprint'; scale = ts * Math.max(0.7, v / 8.0); }
-      else if (gn === 'Run' && this.actions.Run) { want = 'Run'; scale = ts * (gait ? gait(v, 'Run') : Math.max(0.6, v / RUN_REF)) / (this.actions.Run.getClip().userData?.zancada || 1); }   // (con la zancada alargada, menos pasos: carreraNatural)
-      else if (gn !== 'Idle' && this.actions.Walk) { want = 'Walk'; scale = ts * (gait ? gait(v, 'Walk') : Math.max(0.35, v / WALK_REF)); }
+      else if (gn === 'Run' && this.actions.Run) { want = 'Run'; scale = ts * (gait ? gait(v, 'Run') : Math.max(0.6, v / RUN_REF)) / (this.actions.Run.getClip().userData?.zancada || 1) * (this.actions.Run.getClip().userData?.ritmo || 1); }   // (con la zancada alargada, menos pasos: carreraNatural)
+      else if (gn !== 'Idle' && this.actions.Walk) { want = 'Walk'; scale = ts * (gait ? gait(v, 'Walk') : Math.max(0.35, v / WALK_REF)) * (this.actions.Walk.getClip().userData?.ritmo || 1); }
       else if (this.talking && this.actions.Talk) want = 'Talk';
       if (want !== 'Walk' && want !== 'Run' && want !== 'Sprint' && !lat) scale *= (this.clipExtras[want]?.rate || 1) * this.idleRate;
       else if (this.back) scale = -scale;   // hacia atrás sin darse la vuelta (el pelotari, mirando al frontis): el paso al revés
@@ -1010,7 +1032,9 @@ export class GlbRig {
     // (y el golpe: el clip empieza en el impacto y sigue con el brazo hasta medio segundo, de cuerpo entero. Si mientras
     // tanto sale corriendo a recolocarse, a las 15 centésimas del impacto entra la carrera; antes acababa el gesto entero
     // y se iba deslizando de pie más de dos metros)
-    if (speed > 1.5 && c.oneShot?.golpe && c.oneShot.d - c.oneShot.t > 0.15) c.oneShot = null;
+    // (el saque, no: su brazo sube por encima de la cabeza y baja por fuera; cortado a las 15 centésimas saltaba de arriba a la
+    // carrera. Sigue medio segundo, hasta que el brazo ya baja)
+    if (speed > 1.5 && c.oneShot?.golpe && c.oneShot.d - c.oneShot.t > (c.oneShot.name === 'SaqueG' ? 0.5 : 0.15)) c.oneShot = null;
     if (grounded && !c.oneShot) {
       if (this.cheer > 0) c.playOnce(this.cheerClip && c.actions[this.cheerClip] ? this.cheerClip : 'Celebrate', this.cheer);
       else if (this.wave > 0 && speed < 1) c.playOnce('Wave', this.wave);
@@ -1052,7 +1076,7 @@ export class GlbRig {
     // (el saque tiene su golpe: abajo con el brazo recto y, al acabar, el brazo arriba por encima de la cabeza y el izquierdo
     // junto a la cadera; pelotaMoves.js. El partido lo pide como sotamano, «Low»; se sabe que es el saque porque venía armándolo)
     if (kind === 'hit' && golpe === 'Low' && c.armoSaque > 0 && c.actions.SaqueG) golpe = 'SaqueG';
-    if (kind === 'hit' && c.actions.Hit) { const n = golpe && c.actions[golpe] ? golpe : 'Hit', d = c.armados ? c.actions[n].getClip().duration : t; c.playOnce(n, d, false, null, c.armados ? 0.03 : undefined); if (c.oneShot) c.oneShot.golpe = true; c.holdFace('SmileOpen', 'Angry', d, 'Open'); }
+    if (kind === 'hit' && c.actions.Hit) { const n = golpe && c.actions[golpe] ? golpe : 'Hit', d = c.armados ? c.actions[n].getClip().duration : t; c.playOnce(n, d, false, null, n === 'SaqueG' ? 0.12 : c.armados ? 0.03 : undefined); if (c.oneShot) c.oneShot.golpe = true; c.holdFace('SmileOpen', 'Angry', d, 'Open'); }
     // (la estirada del cuerpo nuevo: se lanza con la mano por delante, golpea y se levanta; golpe 'EstiradaR' o 'EstiradaL'.
     // Empieza en el impulso, que la carrera de antes ya la hace el juego)
     else if (kind === 'estirada') { const n = golpe && c.actions[golpe] ? golpe : 'EstiradaR'; if (c.actions[n]) { c.playOnce(n, c.actions[n].getClip().duration, false, null, 0.12); c.holdFace('SmileOpen', 'Angry', 1.2, 'Open'); } }
@@ -1228,7 +1252,9 @@ export function armSwing(char, get, { windOnly = false } = {}) {
   // (para el saque: las posturas de llevar y de botar la pelota, solo los huesos del brazo derecho; y la de ir al saque
   // con la pelota delante del pecho, los dos brazos)
   const BRAZO_D = /Right(Shoulder|Arm|ForeArm|ForeArmTwist|Hand)$/, BRAZOS = /(Left|Right)(Shoulder|Arm|ForeArm|ForeArmTwist|Hand)$/, ARD = {}; let llevaK = 0, llevaCK = 0, botaK = 0, botaT = 0;
-  if (ARB) for (const k of ['Lleva', 'LlevaC', 'Bota']) if (ARB[k]) ARD[k] = ARB[k].filter(([b]) => (k === 'LlevaC' ? BRAZOS : BRAZO_D).test(b.name));
+  // (la pelota del saque va solo en la mano derecha, también yendo al saque; el autor, 2 dic 2026: «la mano izquierda va
+  // agarrando la derecha. Y no es así para nada, simplemente la pelota va en la mano derecha»)
+  if (ARB) for (const k of ['Lleva', 'LlevaC', 'Bota']) if (ARB[k]) ARD[k] = ARB[k].filter(([b]) => BRAZO_D.test(b.name));
   // (y los huesos de cada brazo, para llevar la mano a un sitio: hombro, codo y mano)
   const brazo = (s) => { const a = B['mixamorig' + s + 'Arm'], f = B['mixamorig' + s + 'ForeArm'], h = B['mixamorig' + s + 'Hand']; return a && f && h ? { a, f, h } : null; };
   const IKR = brazo('Right'), IKL = brazo('Left');
@@ -1296,25 +1322,28 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       if (ch) turn(ch, X, doblado * 0.5 + aire);
       if (nk) turn(nk, X, -doblado * 0.45 - aire * 0.7);
     }
-    w += ((st.swing >= 0 ? 0 : st.wind || 0) - w) * Math.min(1, dt * 10);
+    w += ((st.swing >= 0 ? 0 : st.wind || 0) - w) * Math.min(1, dt * (st.arma === 'Saque' ? 7 : 10));   // (el armado del saque, algo más pausado)
     if (ARB) {
-      // (al golpear, el armado se quita de golpe: el clip del golpe empieza en el impacto)
-      if (st.swing >= 0 && st.swing < 0.3) w = 0;
+      // (al golpear, el armado se quita de golpe: el clip del golpe empieza en el impacto. En el saque no: el brazo hace su
+      // recorrido del armado al golpe en unas décimas —el clip empieza un poco antes del impacto—; de golpe saltaba de
+      // atrás a delante en una sola imagen y el autor veía «parpadear» los brazos)
+      const saqueGolpe = (char.armoSaque || 0) > 0 && st.swing >= 0 && st.swing < 0.3;
+      if (st.swing >= 0 && st.swing < 0.3) w = saqueGolpe ? w * Math.max(0, 1 - dt * 14) : 0;
       // (el saque: se planta al botarla y va casi parado; las piernas del armado entran ya, aunque aún se mueva un poco)
-      const cual = ARB[st.arma] ? st.arma : 'Hit', quieto = Math.max(0, 1 - (st.speed || 0) / (cual === 'Saque' ? 3 : 1.5));
+      const cual = saqueGolpe ? 'Saque' : ARB[st.arma] ? st.arma : 'Hit', quieto = Math.max(0, 1 - (st.speed || 0) / (cual === 'Saque' ? 3 : 1.5));
       // (si venía armando el saque, el golpe que llega es el del saque: doAct)
       char.armoSaque = cual === 'Saque' && w > 0.2 ? 8 : Math.max(0, (char.armoSaque || 0) - 1);
       if (w > 0.003) { for (const [b, q, abajo] of ARB[cual]) b.quaternion.slerp(q, w * (abajo ? quieto : 1)); if (cad) cad.position.lerp(AR[cual].pos, w * quieto); }
       // el saque: mientras corre, el brazo derecho lleva la pelota en la mano; al botarla, baja con ella
-      llevaK += ((st.lleva || 0) - llevaK) * Math.min(1, dt * 12); botaK += ((st.bota || 0) - botaK) * Math.min(1, dt * 18);
+      llevaK += ((st.lleva || 0) - llevaK) * Math.min(1, dt * 12); botaK += ((st.bota || 0) - botaK) * Math.min(1, dt * (st.bota ? 12 : 7));
       llevaCK += ((st.llevaC || 0) - llevaCK) * Math.min(1, dt * 8);
       if (llevaK > 0.01 && ARD.Lleva) for (const [b, q] of ARD.Lleva) b.quaternion.slerp(q, llevaK);
-      if (llevaCK > 0.01 && ARD.LlevaC) for (const [b, q] of ARD.LlevaC) b.quaternion.slerp(q, llevaCK);
+      if (llevaCK > 0.01 && ARD.LlevaC) for (const [b, q] of ARD.LlevaC) b.quaternion.slerp(q, llevaCK * 0.85);
       if (botaK > 0.01 && ARD.Bota) for (const [b, q] of ARD.Bota) b.quaternion.slerp(q, botaK);
       // la mano, a la pelota: en el golpe, el brazo que golpea llega justo al sitio donde está la pelota (st.contacto, en el
       // mundo) y lo suelta enseguida; llevándola o botándola, donde diga el juego (st.manoA)
       brazosCuerpo(st.cuerpo, dt);   // (con la cámara, tus brazos; antes del contacto con la pelota, que manda en el golpe)
-      const izq = /L$/.test(st.golpe || ''), kC = st.contacto && st.swing >= 0 && st.swing < 0.22 ? 1 - st.swing / 0.22 : 0;
+      const izq = /L$/.test(st.golpe || ''), kC = st.contacto && st.swing >= 0 && st.swing < 0.22 && !((char.armoSaque || 0) > 0) ? 1 - st.swing / 0.22 : 0;   // (en el saque, no: la mano iba de un salto al sitio de la pelota)
       if (kC > 0.02) {
         const K = izq ? IKL : IKR, pal = izq ? palmaL() : palma(), rB = st.bolaR || 0.05, k = Math.min(1, kC * 1.6);
         manoA(K, aPalma(K, pal, st.contacto, rB), k);
@@ -1339,7 +1368,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
         // y la mano se quedaba cerrada en puño, como si aún la llevara)
         if (st.bota) botaT += dt; else if (!st.manoW || st.lleva || st.llevaC) botaT = 0;
         const conBola = st.manoW && botaT < 0.13;
-        const q = { R: null, L: null }; if (conBola) q[st.manoIzq ? 'L' : 'R'] = 'pelota'; if (kC > 0.02) q[izq ? 'L' : 'R'] = 'abierta';
+        const q = { R: null, L: null }; if (conBola) q[st.manoIzq ? 'L' : 'R'] = 'pelota'; if (kC > 0.02 || ((char.armoSaque || 0) > 0 && st.swing >= 0 && st.swing < 0.4)) q[izq ? 'L' : 'R'] = 'abierta';
         // (armando el golpe, la mano que va a pegar se abre: a la pelota se le da con la palma; con la pelota aún en la mano, no)
         else if (w > 0.25 && !conBola) q[/L$/.test(st.arma || '') ? 'L' : 'R'] = 'abierta';
         if (c.dedos.pedidos.R === 'mango') q.R = 'mango';
