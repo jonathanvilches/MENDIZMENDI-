@@ -1,0 +1,78 @@
+# Ficha del pelotari: todo lo aprendido, para generarlo de nuevo sin repetir fallos
+
+El autor, 2 dic 2026: «hay que ir puliendo al máximo los detalles para poder luego replicar este pelotari» y «luego generaré de
+nuevo el personaje entero». Esta ficha recoge cómo tiene que ser el pelotari nuevo y qué comprobar al recibirlo. El de ahora
+(`pelotari_nuevo`, `pelotari_nuevo_rojo`) se ha ido arreglando a mano; lo que aquí se pide evita esos arreglos de raíz.
+
+## 1. Cómo es (lo aprobado por el autor)
+
+- **Estatura**: 1,80 m (en el juego, `MESHY_H` de `src/actors/glbChar.js`). Hombro a 1,48 m, rodilla a 0,48 m: con esas
+  alturas decide el juego si un golpe es alto, de media altura o sotamano (`golpeDe`, `src/pelota/match.js`).
+- **Cuerpo**: atlético, de pelotari profesional. **Espalda con músculo bajo la camiseta**: dorsales en V de las axilas a la
+  cintura, relieve de omóplatos, lumbares a los lados de la columna (surco en el centro). Nada de arrugas horizontales.
+- **Cara**: la de ahora (ojos grandes y abiertos, castaños; cejas marcadas; sonrisa suave; pelo castaño rizado). Se ve bien de
+  frente, de tres cuartos y de perfil. Cuidar el borde del pelo con la frente: ahora queda un halo claro muy leve.
+- **Camiseta**: de **una sola pieza**, ajustada, manga corta. **Corte recto** en las mangas (horizontal, perpendicular al
+  brazo) y en el cuello (redondo, canalé recto y del mismo color). Color liso: **azul** (como el de ahora, #07448D aprox.) o
+  **rojo Baiko #D0302C** (foto del autor), entera, cuello incluido. **Sin nombre ni número a la espalda** («No quiero nombres
+  a la espalda»).
+- **Pantalón** blanco largo, **zapatillas** blancas, **muñequeras** blancas, **esparadrapo** color carne en los dedos (como
+  ahora: los tacos de pelota a mano).
+- **Manos**: cinco dedos bien separados, pulgar libre; en reposo, abiertas y sueltas junto a los muslos.
+
+## 2. La lámina (Higgsfield) para pasarla a 3D
+
+- Cuatro vistas (frente, espalda, lado y tres cuartos), cuerpo entero, fondo liso, luz pareja sin sombras fuertes.
+- Postura en A: brazos separados del tronco unos 30-45°, **dedos abiertos y separados**, piernas algo separadas, mirada al
+  frente, ojos abiertos, boca cerrada.
+- En la vista de espalda, que se lean los dorsales y el surco de la columna bajo la tela, y los cortes rectos de las mangas.
+- Una lámina por color o una sola y luego el color de la camiseta en la textura (como se hizo con el rojo Baiko:
+  `arreglos/rojo-baiko.mjs`).
+
+## 3. El 3D (Meshy) y lo que NO puede traer
+
+- **Una sola malla y una sola textura** para todo el cuerpo. El modelo de ahora lleva dos capas: la camiseta rehecha
+  (material `cuerpo`, textura `hibrido-cuerpo`) encima del cuerpo antiguo de Meshy (material `Material_0.001`, textura
+  `Image_0`). De ahí salieron todos los fallos:
+  - la **línea de la espalda** a la altura de las axilas, donde la camiseta nueva acaba encima del tronco de antes;
+  - la **franja clara del cuello**: la cara de dentro del cuello, blanca en la textura de Meshy, y el canto de arriba pintado
+    con la mezcla de piel y tela;
+  - el **tono azulado** del cuello del colorado, que venía del modelo azul de debajo.
+- Sin bordes sueltos en la tela ni ropa con cara de dentro visible (cuello, mangas, bajo de la camiseta).
+- En la textura, **borde camiseta–piel limpio**, sin la raya clara de mezcla ni dientes.
+- Huesos de Mixamo (`mixamorig:…`, 56 huesos con los de giro `ArmTwist`/`ForeArmTwist` y los de **los cinco dedos con tres
+  falanges**): así sirven tal cual todos los movimientos y los dedos (`src/actors/dedos.js`).
+- Textura de 2048 px (y la versión ligera de 1024 en `src/assets/meshy/lod/`).
+
+## 4. Movimientos que tiene que llevar
+
+El modelo de ahora trae estos clips: `Walk`, `Run`, `Sprint`, `LateralR`, `LateralL`, `EstiradaR`, `EstiradaL`, `Fist`, los
+golpes de vídeo `Real_Hit(L)`, `Real_High(L)`, `Real_Gancho(L)`, `Real_Volea(L)`, `Real_Dejada(L)` y `Anim_Fuerte`,
+`Anim_Arriba`, `Anim_Lateral`, `Slash`. Con el mismo esqueleto se pueden **pasar del modelo de ahora al nuevo** sin rehacerlos.
+Los golpes del juego se arman además por posturas en `src/actors/pelotaMoves.js` (tabla `GOLPES`, con su nombre de pelota) y
+glbChar.js los ajusta al cargar (palma, mecánica del cuerpo, dedos, suelo).
+
+Lo pulido que ya vale para el nuevo:
+- **Carrera** recta y normal; el cuerpo echado hacia delante solo con esprint (`Sprint`).
+- **Golpe sin retardo**: el brazo pega cuando sale la pelota; tras pegar, acaba el gesto unas tres décimas antes de correr.
+- **Estirada** que pega en el aire, antes de caer. **Saque** con la pelota cogida en la mano hasta botarla.
+- Nada atraviesa el suelo (manos y pies), en todos los clips.
+
+## 5. Qué comprobar al recibirlo (antes de meterlo en el juego)
+
+1. **Espalda con luz rasante** desde detrás y de lado: sin líneas ni pliegues; los dorsales, visibles.
+2. **Cuello y mangas de cerca** (de frente, de lado y por detrás): corte recto, sin franjas claras ni motas.
+3. **Cara** con los párpados de parpadear ocultos (`Eyelid_*`): ojos abiertos, sin halos en el pelo.
+4. **Manos** en la espera y cerradas sobre la pelota en el saque.
+5. **Todos los golpes** (armado, contacto y salida) y la estirada, con las dos manos.
+6. **Partido de Herri Pilota** a 1280×720 y 844×390.
+
+## 6. Arreglos hechos al modelo de ahora (por si el nuevo trae algo parecido)
+
+Los guiones, en `arreglos/` (se lanzan con Node desde la raíz del repositorio):
+- `rojo-baiko.mjs`: la camiseta en el rojo de Baiko sin tocar piel, labios ni párpados.
+- `cuello.mjs`: el cuello del colorado, de su color.
+- `espalda6.mjs`: el borde suelto de la camiseta de la espalda, pegado al tronco.
+- `corte2.mjs`: corte recto de mangas (plano que sigue el borde en 3D) y del cuello (curva lisa; el canto y la cara de dentro,
+  del color de la tela).
+- `espalda-musculo.mjs`: músculo en la espalda (solo hacia fuera) y la luz de la franja de las axilas alisada.
