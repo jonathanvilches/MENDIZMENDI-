@@ -12,8 +12,9 @@
 // sale siempre con la misma, según su nombre. Mientras falte el archivo, sale el de siempre; sin ninguno nuevo, el
 // ajuste ni se ve.
 import { PILOTA } from '../web/pilota.js';
-// (la figura del chico nuevo para su carta, de cuerpo entero como las de los de siempre, de azul y de colorado: sacadas de su
-// modelo 3D, tools/tmp/figura.html)
+// (la figura del chico nuevo para su carta, de cuerpo entero como las de los de siempre, de azul y de colorado, con los brazos
+// cruzados como en los retratos de los pelotaris profesionales: ilustradas con Higgsfield a partir de su modelo 3D, con el
+// acabado de las cartas de siempre; el autor, 2 dic 2026: «que salga con los brazos cruzados»)
 import FIGURA from '../assets/pelotaris-nuevos/figura-pelotari-nuevo.webp?url';
 import FIGURA_ROJO from '../assets/pelotaris-nuevos/figura-pelotari-nuevo-rojo.webp?url';
 export const figuraNuevo = (color) => (color === 'rojo' ? FIGURA_ROJO : FIGURA);
