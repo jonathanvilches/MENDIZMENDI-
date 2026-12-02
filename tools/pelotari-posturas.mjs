@@ -8,7 +8,7 @@ const [,, LISTA, OUT = '/tmp/posturas'] = process.argv; mkdirSync(OUT, { recursi
 const URL = (process.env.URL || 'http://127.0.0.1:5173').replace(/\/$/, ''), lista = JSON.parse(readFileSync(LISTA, 'utf8'));
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: 600, height: 720 } }); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-await p.goto(`${URL}/tools/pelotari-posturas.html${process.env.MODELO ? '?m=' + process.env.MODELO : ''}`, { timeout: 300000 });
+await p.goto(`${URL}/tools/pelotari-posturas.html?m=${process.env.MODELO || 'pelotari_nuevo'}${process.env.SIN ? '&sin=1' : ''}${process.env.SINMECA ? '&sinmeca=1' : ''}`, { timeout: 300000 });
 await p.waitForFunction(() => window.__listo, null, { timeout: 300000 });
 if (process.env.CLIPS) console.log((await p.evaluate(() => window.__clips())).join(' '));
 for (const o of lista) {

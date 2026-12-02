@@ -188,8 +188,11 @@ function suavizaBrazos(clip, r = 2) {
 // hacia el frontis y baja hacia el suelo. Aquí se gira el antebrazo sobre su eje, como la pronación de una persona, lo
 // justo para que la palma mire lo más posible hacia «obj» (en los ejes del pelotari: x a su izquierda, y arriba, z
 // delante), desde «desde» hasta «lleno» segundos poco a poco y entera después. En el impacto la mano la pone el juego
-// sobre la pelota (armSwing). Con hueso de giro (el cuerpo nuevo) gira solo la mano y el hueso de giro lleva la mitad en
-// cada fotograma (girosCuerpo.js); sin él, el antebrazo entero, como en pelotaMoves.js
+// sobre la pelota (armSwing). En los de siempre (piel de cuaterniones duales, que aguanta el giro) gira el antebrazo entero
+// desde el codo, hasta 100°. En el cuerpo nuevo su piel no aguanta tanto: girando solo la mano el hueso de giro se llevaba
+// la mitad y el antebrazo se estrechaba y se doblaba junto a la muñequera (el autor: «cuidado que se te dobla el
+// antebrazo»), y girándolo entero el pliegue pasaba al codo; ahí, como mucho 50°, seis décimas en el codo y el resto en
+// la mano (y la cuarta parte de eso, en el hueso de giro: girosCuerpo.js), sin que ninguna parte se deforme
 // (y el autor, 2 dic: «Las palmas de la mano siempre acaban hacia dentro. Nunca giran hacia afuera»: después de pegar,
 // hacia fuera, delante y abajo, como en sus fotos de pelotaris (la del Diario Vasco, la de la continuación por encima del
 // hombro); y al acabar el golpe vuelve sola a la espera, con las manos sueltas junto a los muslos, como los que esperan en
@@ -202,7 +205,7 @@ export function palmaFuera(scene, clip, izq, obj, desde = 0, lleno = 0.1, vuelve
   if (!F || !H || !F.parent || clip.duration < 0.02) return;
   const pal = palmaDe(scene, H); if (!pal) return;
   const pista = (b) => clip.tracks.findIndex(t => t.name === b.name + '.quaternion');
-  const iM = conGiro ? pista(H) : pista(F); if (iM < 0) return;
+  const iM = pista(F), iH = pista(H); if (iM < 0 || (conGiro && iH < 0)) return;
   const guarda = []; scene.traverse(o => { if (o.isBone) guarda.push([o, o.quaternion.clone(), o.position.clone()]); });
   const mixer = new THREE.AnimationMixer(scene), act = mixer.clipAction(clip); act.play();
   scene.updateMatrixWorld(true);
@@ -227,22 +230,23 @@ export function palmaFuera(scene, clip, izq, obj, desde = 0, lleno = 0.1, vuelve
     let a = A[i] * sg; if (a > 1.2) a -= 2 * Math.PI;
     const t = T[i], u = t <= desde ? 0 : t >= lleno ? 1 : (t - desde) / (lleno - desde), v = Math.min(1, Math.max(0, (K[i] - 0.25) / 0.35));
     const r = vuelve ? Math.min(1, Math.max(0, (t - clip.duration * 0.6) / (clip.duration * 0.4))) : 0;
-    Ap[i] = Math.max(-1.75, Math.min(0.5, a)) * sg * u * u * (3 - 2 * u) * v * v * (3 - 2 * v) * (1 - r * r * (3 - 2 * r));
+    Ap[i] = Math.max(conGiro ? -0.87 : -1.75, Math.min(conGiro ? 0.35 : 0.5, a)) * sg * u * u * (3 - 2 * u) * v * v * (3 - 2 * v) * (1 - r * r * (3 - 2 * r));
   }
   // (y suave en el tiempo: hacia delante y hacia atrás, sin tirones)
   const S = Ap.slice(); for (let i = 1; i < n; i++) S[i] += (S[i - 1] - S[i]) * 0.45; for (let i = n - 2; i >= 0; i--) S[i] += (S[i + 1] - S[i]) * 0.45;
-  const V = new Float32Array(n * 4), hueso = conGiro ? H : F;
+  const V = new Float32Array(n * 4), VH = new Float32Array(n * 4), kF = conGiro ? 0.6 : 1;
+  const guardaQ = (A, i, q) => { if (i && A[i * 4 - 4] * q.x + A[i * 4 - 3] * q.y + A[i * 4 - 2] * q.z + A[i * 4 - 1] * q.w < 0) A.set([-q.x, -q.y, -q.z, -q.w], i * 4); else A.set([q.x, q.y, q.z, q.w], i * 4); };
+  const gira = (b, ax, ang) => { const wq = b.getWorldQuaternion(new THREE.Quaternion()), pq = b.parent.getWorldQuaternion(new THREE.Quaternion()); b.quaternion.copy(pq.invert().multiply(new THREE.Quaternion().setFromAxisAngle(ax, ang).multiply(wq))); b.updateMatrixWorld(true); };
   for (let i = 0; i < n; i++) {
     const t = T[i], a = S[i];
     mixer.setTime(t); scene.updateMatrixWorld(true);
     F.getWorldPosition(e); H.getWorldPosition(m); const fa = m.sub(e).normalize();
-    const wq = hueso.getWorldQuaternion(new THREE.Quaternion()), pq = hueso.parent.getWorldQuaternion(new THREE.Quaternion());
-    const nq = pq.invert().multiply(new THREE.Quaternion().setFromAxisAngle(fa, a).multiply(wq));
-    if (i && V[i * 4 - 4] * nq.x + V[i * 4 - 3] * nq.y + V[i * 4 - 2] * nq.z + V[i * 4 - 1] * nq.w < 0) nq.set(-nq.x, -nq.y, -nq.z, -nq.w);
-    V.set([nq.x, nq.y, nq.z, nq.w], i * 4);
+    gira(F, fa, a * kF); if (kF < 1) gira(H, fa, a * (1 - kF));
+    guardaQ(V, i, F.quaternion); if (conGiro) guardaQ(VH, i, H.quaternion);
   }
   act.stop(); mixer.uncacheRoot(scene); for (const [b, qq, p] of guarda) { b.quaternion.copy(qq); b.position.copy(p); } scene.updateMatrixWorld(true);
-  clip.tracks[iM] = new THREE.QuaternionKeyframeTrack(hueso.name + '.quaternion', T, V);
+  clip.tracks[iM] = new THREE.QuaternionKeyframeTrack(F.name + '.quaternion', T, V);
+  if (conGiro) clip.tracks[iH] = new THREE.QuaternionKeyframeTrack(H.name + '.quaternion', T.slice(), VH);
   return { T, A: S };
 }
 // LA MECÁNICA DE UN CUERPO DE VERDAD (el autor, 2 dic 2026: «Que no se traspase el cuerpo con las manos o brazos y que sea

@@ -8,6 +8,9 @@ import * as THREE from 'three';
 import { loadMeshy } from '/src/actors/glbChar.js';
 import { poseArmado, ARMADOS } from '/src/actors/pelotaMoves.js';
 import { preparaGiros, mueveGiros } from '/src/actors/girosCuerpo.js';
+// (?sin=1: sin el giro de la palma tras el golpe; ?sinmeca=1: sin la mecánica de cuerpo, glbChar.js; para comparar)
+if (new URLSearchParams(location.search).get('sin')) globalThis.__sinPalmaFuera = true;
+if (new URLSearchParams(location.search).get('sinmeca')) globalThis.__sinMecanica = true;
 const W = 560, H = 700, nombre = new URLSearchParams(location.search).get('m') || 'pelotari_nuevo';
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); document.body.appendChild(renderer.domElement);
 const escena = new THREE.Scene(); escena.background = new THREE.Color(0x2b3240);
