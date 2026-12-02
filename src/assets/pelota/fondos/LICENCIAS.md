@@ -77,3 +77,10 @@ cruzados a su tamaño en la cancha (el autor: «frontones vacíos sí… publici
 «todas las imágenes del juego deben ir en 4k… definición perfecta, no apaños» y, de una prueba con otro modelo, «tiene la
 cabeza grande, cuidado»: los pelotaris, con sus proporciones de siempre). Aquí a 896, 1280 y 2048 px, y en `uhd/` la
 original de 2336 px tal cual sale.
+
+El mismo 2 de diciembre, por la tarde, las cinco de las ferias y la de Pelota en casa (`camara.webp`) se rehicieron
+cambiando solo el pelotari (el frontón, la luz y el encuadre, los mismos): el autor, «los estilos y tamaños de personajes
+y de morfología no es igual en todos los carteles. Me gustan más estilos más realistas como en comarcas o retos… todas
+deben ser iguales». Ahora llevan el pelotari con las proporciones y el estilo de las de Comarcas, Retos, Valles, Trinquete
+y Promesas (cabeza de tamaño normal, piernas largas, muñequeras blancas), con la referencia de esos personajes. La de
+Pelota en casa, a 2560 × 3200 nativa (antes, 4096 ampliada).
