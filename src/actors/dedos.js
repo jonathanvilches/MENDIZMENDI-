@@ -561,7 +561,10 @@ export class Dedos {
     const k = 1 - Math.exp(-Math.min(dt, 0.1) * 16);
     for (const L of Object.values(this.lados)) {
       const modo = L.modo || (corre ? 'carrera' : 'relajada'), P = L.poses[modo] || L.poses.relajada;
-      if (L.hecho === modo) continue;
+      // (la que pide el juego —la pelota del saque agarrada, la mano abierta para pegar—, sujeta en cada imagen: los movimientos de
+      // espera del cuerpo nuevo llevan los dedos abiertos y, al pasar de uno a otro, abrían la mano con la pelota aún en ella; el
+      // autor, 2 dic 2026: «al sacar el pelotari no agarra la pelota con la mano»)
+      if (L.hecho === modo) { if (L.modo) for (let i = 0; i < L.bs.length; i++) L.bs[i].quaternion.fromArray(P, i * 4); continue; }
       let fin = true;
       for (let i = 0; i < L.bs.length; i++) {
         const b = L.bs[i]; this._q.fromArray(P, i * 4);

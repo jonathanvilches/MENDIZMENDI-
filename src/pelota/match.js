@@ -36,10 +36,10 @@ import { TACTIL } from '../util/tactil.js';
 // del pelotari y a qué altura, y cuánto se aparta hacia la contracancha; P, en el móvil de pie. El 17 nov 2026 (el autor veía
 // al pelotari pequeño) quedó a 7,6 m y 5,2 de alto con 54°
 const CAM_JUEGO = { fov: 54, atras: 7.6, alto: 5.2, lado: 1.1, fovP: 62, atrasP: 9.4, altoP: 6.6, ladoP: 0.6, mira: 1.2, lejos: 11, miraP: 1.2, lejosP: 9 };   // (mira y lejos: a qué altura y a cuántos metros por delante del pelotari apunta)
-// (en Herri Pilota, con los pelotaris nuevos de 1,80 m, más cerca: a 6,8 m y 4,7 de alto; y si aun así tu pelotari se queda
-// lejos, la cámara se le acerca hasta que mida al menos SE_VE del alto de la pantalla. El autor, 2 dic 2026: «Si se queda muy
-// lejos el pelotari acerca la cámara»; medido, bajaba al 8 % cuando la cámara retrocedía para coger al rival o la pelota larga)
-const CAM_NUEVO = { atras: 6.8, alto: 4.7, atrasP: 8.4, altoP: 5.9 }, SE_VE = 0.16;
+// (en Herri Pilota, con los pelotaris nuevos de 1,80 m, más cerca: a 5,9 m y 4 de alto, y un plano algo más cerrado. El autor,
+// 2 dic 2026: «si se queda muy lejos el pelotari acerca la cámara», «se me queda pequeño con respecto al frontón». Sin acercarse
+// sola de golpe cuando tu pelotari queda lejos: lo probé y la cámara daba saltos —«en partido la cámara hace movimientos raros»—)
+const CAM_NUEVO = { atras: 5.9, alto: 4.0, atrasP: 7.4, altoP: 5.1, mira: 1.3, lejos: 10, fov: 50, fovP: 58 };   // (más cerca aún: el autor, «el pelotari se me queda pequeño con respecto al frontón»)
 const BAILE_T0 = 1.0, BAILE_S = 5.0;   // (el plano del baile del que gana: empieza al segundo del último tanto y acaba con el baile, que dura 6 s)
 const ESCENA_CESTANO = false;
 const CHARLA_FOV = 44;   // (el campo de la cámara en la charla del botillero, planoCharla: algo abierto, para encuadrar a los dos de más lejos sin que la cámara se aleje hasta la grada; con 26, a 5 m, se metía entre el público y salía una mano enorme)   // (la escena 3D de la caja de pelotas en la elección de material: retirada)
@@ -2210,13 +2210,6 @@ export class PelotaMatch {
       const zf = Math.min(COURT.L + (portrait ? 2.6 : 1.4), COURT.REBOTE - 0.6);
       lp[0] = 1.2; lp[1] = portrait ? 13 : 10.5; lp[2] = zf; ll[0] = 0; ll[1] = 0.4; ll[2] = COURT.L * (portrait ? 0.42 : 0.5); this.fijaOn = true;
     } else this.fijaOn = false;
-    // (y tu pelotari nuevo nunca lejos: si la cámara se ha ido a más de lo que deja verlo a SE_VE de alto, se le acerca por la
-    // misma línea; CAM_NUEVO)
-    if (this.nuevoDe('you') && !corte && !saqueRv && !this.fijaOn && !this.detrasOn && !this.tour && ['rally', 'serveWait', 'servePrep'].includes(g.phase)) {
-      // (visto desde arriba, el cuerpo sale más corto: por el coseno de lo que mira hacia abajo)
-      const dx = lp[0] - you.x, dy = lp[1] - 0.9, dz = lp[2] - you.z, d = Math.hypot(dx, dy, dz), dMax = 1.75 * (Math.hypot(dx, dz) / (d || 1)) / (2 * SE_VE * Math.tan((this.cam.fov || CJ.fov) * Math.PI / 360));
-      if (d > dMax) { const k = dMax / d; lp[0] = you.x + dx * k; lp[1] = 0.9 + dy * k; lp[2] = you.z + dz * k; }
-    }
     const enPlano = !!(corte || saqueRv);   // (siempre verdadero o falso: con un null, la cámara se recolocaba en cada fotograma)
     if (enPlano !== !!this.enCorte) { this.enCorte = enPlano; this.camInit = false; }
     if (this.lastCorte && !corte) this.corteN = (this.corteN || 0) + 1;   // (el plano siguiente, en el tanto siguiente)
@@ -2340,7 +2333,7 @@ export class PelotaMatch {
     const lc = grp.worldToLocal(this.v3.copy(this.camPos)); C.reboteSeeThrough?.(lc.z > COURT.REBOTE - 2, dt);
     this.fovK = (this.fovK || 0) + (dyn - (this.fovK || 0)) * Math.min(1, dt * 10);
     { const sp = this.camDyn && !this.fijaOn && g.players.you?.sprint ? 1 : 0; this.sprintK = (this.sprintK || 0) + (sp - (this.sprintK || 0)) * Math.min(1, dt * (sp ? 4 : 6)); }   // (al esprintar, el plano se abre un poco: se nota la arrancada)
-    const CJf = { ...CAM_JUEGO, ...(window.__camVar || {}) };
+    const CJf = { ...CAM_JUEGO, ...(this.nuevoDe('you') ? CAM_NUEVO : {}), ...(window.__camVar || {}) };
     let fov = (portrait ? CJf.fovP : CJf.fov) + (g.pairs ? 4 : 0) - this.fovK * 3 + (this.largoK || 0) * 6 + (this.enCorte ? 4 : 0) + (this.fijaOn ? 6 : 0) + (this.detrasOn ? 8 : 0) + (this.sprintK || 0) * 3.5 + (this.cercaK || 0) * (this.detrasOn ? 6 : 10) * (1 - (this.fondoK || 0)) + (this.fondoK || 0) * (this.detrasOn ? 0 : 8);   // (por parejas, algo más abierta: cuatro pelotaris en la cancha; y con el pelotari cerca de la cámara porque no cabe más atrás, también: cercaK)
     if (this.dronOn && this.dronFov) fov = this.dronFov;   // (los planos de la grada: teleobjetivo, planoDron)
     if (this.charlaFov) fov = this.charlaFov;

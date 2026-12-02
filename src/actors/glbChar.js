@@ -1602,7 +1602,9 @@ export class GlbRig {
     // Empieza en el impulso, que la carrera de antes ya la hace el juego)
     else if (kind === 'estirada') { const n = golpe && c.actions[golpe] ? golpe : 'EstiradaR'; if (c.actions[n]) { c.playOnce(n, c.actions[n].getClip().duration, false, null, 0.12); c.holdFace('SmileOpen', 'Angry', 1.2, 'Open'); } }
     // (el lamento, de dos maneras: las manos a la cabeza o los brazos en jarra, negando)
-    else if (kind === 'sad' && c.actions.Sad) { const n = c.actions.Sad2 && (this.sadN = (this.sadN || 0) + 1) % 2 ? 'Sad2' : 'Sad'; c.playOnce(n); c.holdFace('Tired', 'Worried', 1.8); }
+    // (en el cuerpo nuevo, solo los brazos en jarra negando: su «manos a la cabeza» lanzaba los brazos hacia delante y dejaba una
+    // mano en alto y girada; el autor, 2 dic 2026: «el movimiento que hace cuando falla no es normal»)
+    else if (kind === 'sad' && c.actions.Sad) { const nuevo = !!c.actions.EstiradaR, n = c.actions.Sad2 && (nuevo || (this.sadN = (this.sadN || 0) + 1) % 2) ? 'Sad2' : 'Sad'; c.playOnce(n); c.holdFace('Tired', 'Worried', 1.8); }
     // (los gestos de entre tanto y tanto: soplarse la mano, soltar el brazo. Solo si el pelotari los tiene)
     else if (kind === 'tic') { const v = ['Sopla', 'Suelta'].filter(n => c.actions[n]); if (v.length && !c.oneShot) c.playOnce(v[(this.ticN = (this.ticN || 0) + 1) % v.length]); }
     else if (kind === 'pick') c.playOnce('Land', t);
