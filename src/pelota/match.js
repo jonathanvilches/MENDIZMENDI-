@@ -1979,6 +1979,19 @@ export class PelotaMatch {
         // (el armado del golpe que viene y el golpe que se da; y si se desplaza de lado mirando al frontis: pasos laterales)
         arma: cam ? cam.arma : arma, golpe: this.golpeDe?.[who] || 'Hit', lado: lateral(P) };
       if (cam) st.wind = Math.max(cam.wind, wind * 0.25);
+      // (cuánto falta para tocar la pelota: el armado puesto a tiempo, aunque venga rápida, y el golpe arrancando antes del
+      // contacto para llegar a ella justo entonces, con la cadera por delante; glbChar.js, armSwing. Tú, solo si ya has dado
+      // al botón: si no, no golpeas. El autor, 2 dic 2026: «el cuerpo gira un poco desde la cadera, que es ahí donde se hace
+      // la fuerza… me falta fluidez y limpieza»)
+      else if (turn && g.contactoEn && !this.replay) {
+        const tc = g.contactoEn(who); st.tc = tc;
+        st.preOk = tc != null && (who !== 'you' || g.autoplay || g.phase === 'servePrep' || (P.swing || 0) > 0);
+        // (el golpe que se prepara, el del sitio donde la va a tocar: de qué lado y a qué altura le llegará, con él ya allí.
+        // Antes se miraba dónde estaba la pelota en ese momento y a veces armaba con una mano y pegaba con la otra)
+        const cp = tc != null && g.phase === 'rally' && g.contactoP;
+        if (cp) { st.arma = golpeDe({ x: P.x + (P.vx || 0) * tc, z: P.z + (P.vz || 0) * tc, yaw: P.yaw }, cp.x, cp.y, cp.z); this.armaDe[who] = st.arma; }
+        if (tc != null && g.phase === 'rally') st.wind = Math.max(st.wind, Math.min(1, Math.max(0, 1 - (tc - 0.22) / 0.4)));
+      }
       // (con herramienta, todos los golpes con la derecha, que es la que la lleva: el de la izquierda, de revés)
       const conHerr = !!ALCANCE[this.herrK]; if (conHerr) { st.arma = String(st.arma || 'Hit').replace(/L$/, ''); st.golpe = String(st.golpe || 'Hit').replace(/L$/, ''); }
       // (y tus brazos y lo agachado que estás, siempre que la cámara te vea: tu pelotari hace lo que haces; glbChar.js, post)

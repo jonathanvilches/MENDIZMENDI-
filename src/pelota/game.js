@@ -347,6 +347,40 @@ export class PelotaGame {
   // ¿la tocarías ahora de volea (antes del bote) o de gancho (alta, por encima del hombro)? Para el botón de golpe y el golpe
   volley() { const R = this.rally; return this.phase === 'rally' && !!R && R.front && R.bounces === 0 && !R.serve; }
   overhead() { return this.phase === 'rally' && this.ball.p.y >= GANCHO_Y; }
+  // CUÁNDO PODRÁ TOCARLA «who», en segundos de reloj desde ahora: la primera muestra de la predicción que entra en su
+  // alcance con las mismas reglas que hittable (y que el saque: bajando del bote), con el pelotari siguiendo a la
+  // velocidad que lleva. Para que el golpe se vea empezar antes del contacto: el armado a tiempo y el brazo bajando con la
+  // cadera para llegar a la pelota justo cuando se toca (glbChar.js, armSwing; el autor, 2 dic 2026: «en los golpeos el
+  // cuerpo gira un poco desde la cadera, que es ahí donde se hace la fuerza»). null si no le toca o tarda más de «hasta»
+  contactoEn(who, hasta = 1) {
+    const pl = this.players[who], R = this.rally; if (!pl) return null;
+    const saque = this.phase === 'servePrep';
+    if (saque) { if (who !== this.serverP() || this.prepBounces < 1) return null; }   // (antes del bote, no: al botar sube con SERVE_UP y la predicción no lo sabe)
+    else if (this.phase !== 'rally' || !R || R.turn !== this.side(who)) return null;
+    else if (this.reto && this.reto !== 'peloteo' && this.side(who) === 'rival' && !R.serve) return null;
+    // (y dónde: contactoP, para que el golpe que se prepara sea el del lado y la altura donde la va a tocar)
+    const en = (t, x, y, z) => { this.contactoP = { x, y, z }; return t; };
+    if (this.hittable(who) && (!saque || saqueBaja(this.ball))) return en(0, this.ball.p.x, this.ball.p.y, this.ball.p.z);
+    // (el saque, con su vuelo después del bote, con la física de la pelota: le pega bajando, por debajo de SAQUE_Y; la
+    // carrera ya le lleva a ella)
+    if (saque) { const b = this.ball.clone(), h = 1 / 240;
+      for (let ts = 0; ts / this.tempo <= hasta; ts += h) { b.step(h, []); if (b.v.y < 0 && b.p.y < SAQUE_Y) return en((ts + h) / this.tempo, b.p.x, b.p.y, b.p.z); }
+      return null; }
+    const reach = (who === 'you' && !this.autoplay ? this.lvl.reach : 1.25) * (1 - this.tired(who) * 0.18);
+    // (el rival no coge de aire el cañonazo al fondo: lo deja botar; como en update)
+    const deep = (who !== 'you' || this.autoplay) && R.bounces < 1 && this.ball.p.z > 22 && this.deepShot();
+    const pr = this.prediction(), el = this.clock - (this.predAt ?? this.clock);
+    for (const s of pr.samples) {
+      const t = s.t / this.tempo - el;
+      if (t > hasta) break;
+      if (!s.front && !R.front) continue;
+      const bn = R.front ? R.bounces + s.bounces : s.bounces; if (bn > 1) break;
+      if ((R.serve && bn < 1) || (deep && bn < 1)) continue;
+      if (t < 0 || s.y <= 0.1 || s.y >= 2.4) continue;
+      if (Math.hypot(s.x - pl.x - (pl.vx || 0) * t, s.z - pl.z - (pl.vz || 0) * t) < reach) return en(t, s.x, s.y, s.z);
+    }
+    return null;
+  }
   // el momento justo para golpear: cuándo pasa la pelota más cerca de ti, en segundos de reloj desde ahora, de bote (b:
   // tras botar, el golpe de siempre) y de volea (v: antes del bote), o null si no viene a ti. Se mira en la predicción de
   // la pelota (la misma que usa el rival)
