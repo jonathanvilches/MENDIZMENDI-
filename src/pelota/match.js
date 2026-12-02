@@ -45,7 +45,11 @@ const CAM_JUEGO = { fov: 54, atras: 7.6, alto: 5.2, lado: 1.1, fovP: 62, atrasP:
 // de los pelotaris. Ahora 34° y la cámara más atrás y más alta en la misma proporción (de 5,9 m a 9 y de 4 a 5,6): el pelotari
 // sale del mismo tamaño, la pared y el frontis en su proporción de verdad. En vertical, igual: de 58° a 40°. Los planos de
 // corte, tras el tanto, con su apertura de antes: fovPlano)
-const CAM_NUEVO = { atras: 9.0, alto: 5.58, atrasP: 11.3, altoP: 7.2, mira: 1.3, lejos: 10, fov: 34, fovP: 40, fovPlano: 50, fovPlanoP: 58 };
+// (y el frontón entero a la vista: el autor, 2 dic 2026, «no veo el frontón entero. Cuando golpeo no se ve el frontón entero».
+// Con 34° y a 9 m, lo de arriba del frontis se salía de la pantalla. Medido en el juego con tu pelotari de los 6 a los 30 m: a
+// 12,5 m detrás, 7,2 de alto y 44° mirando a 2,6 m, la raya de arriba del frontis queda siempre dentro —del 69 al 92 % de la
+// mitad de arriba— y tu pelotari, entero, con los pies sobre los botones)
+const CAM_NUEVO = { atras: 12.5, alto: 7.2, atrasP: 15.0, altoP: 8.8, mira: 2.6, miraP: 2.6, lejos: 10, fov: 44, fovP: 52, fovPlano: 50, fovPlanoP: 58 };
 const BAILE_T0 = 1.0, BAILE_S = 5.0;   // (el plano del baile del que gana: empieza al segundo del último tanto y acaba con el baile, que dura 6 s)
 const ESCENA_CESTANO = false;
 const CHARLA_FOV = 44;   // (el campo de la cámara en la charla del botillero, planoCharla: algo abierto, para encuadrar a los dos de más lejos sin que la cámara se aleje hasta la grada; con 26, a 5 m, se metía entre el público y salía una mano enorme)   // (la escena 3D de la caja de pelotas en la elección de material: retirada)

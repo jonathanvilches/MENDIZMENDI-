@@ -1151,6 +1151,10 @@ export class GlbChar {
         o.visible = !!o.userData.default;
       }
     });
+    // (los párpados del pelotari nuevo —Eyelid_Closed y Eyelid_Half, cada uno un grupo con sus dos mallas— llegan sin la marca de
+    // grupo: así nunca se ocultaban y se veían siempre, cerrados y entornados encima de los ojos. El autor, 2 dic 2026: «salen
+    // en muchas ocasiones con los ojos cerrados». Se reconocen por su nombre y quedan ocultos salvo al parpadear: _lid)
+    if (!this.groups.lid) { const L = []; this.root.traverse(o => { if (/^Eyelid_(Closed|Half|Open)$/.test(o.name)) L.push(o); }); if (L.length) { this.groups.lid = L; for (const o of L) o.visible = o.name === 'Eyelid_Open'; } }
     if (!Object.values(this.meshes).some(m => m.isMesh && m.castShadow)) this.root.traverse(o => { if (o.isMesh) { o.castShadow = true; delete o.userData.noShadow; } });
     // (cuerpo firme, loadMeshy PIEL_RIGIDA: la sombra con la misma piel y las clavículas, con su reposo, para pasar su giro
     // al brazo en cada fotograma)

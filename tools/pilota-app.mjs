@@ -27,11 +27,9 @@ const MANO = 'src/assets/pelota/fondos/hd/mano.webp', CX = 0.486, CY = 0.655;
 const recorte = (lado, cy = CY) => { const n = 2048, l = Math.round(n * lado), x = Math.round(n * CX - l / 2), y = Math.round(Math.min(n - l, n * cy - l / 2)); return sharp(MANO).extract({ left: x, top: y, width: l, height: l }).png().toBuffer(); };
 // (Iñigo, de la cabeza a los pies, ocupa más de la mitad del alto: en la pantalla del móvil el icono mide unos 60 px)
 const normal = await recorte(0.38, 0.69), android = await recorte(0.56, 0.68);
-for (const [n, f] of [[180, 'icon-180.png'], [192, 'icon-192.png'], [512, 'icon-512.png']]) writeFileSync(`public/pilota/${f}`, await sharp(normal).resize(n, n, { kernel: 'lanczos3' }).png({ compressionLevel: 9 }).toBuffer());
-writeFileSync('public/pilota/icon-maskable-512.png', await sharp(android).resize(512, 512, { kernel: 'lanczos3' }).png({ compressionLevel: 9 }).toBuffer());
-// (el de la portada, con las esquinas redondeadas como el de Herrizherri)
-const redondo = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320"><rect width="320" height="320" rx="72" ry="72" fill="#fff"/></svg>');
-writeFileSync('public/pilota/icono-portada.webp', await sharp(normal).resize(320, 320).ensureAlpha().composite([{ input: redondo, blend: 'dest-in' }]).webp({ quality: 88, alphaQuality: 90 }).toBuffer());
+// (los iconos y el de la portada, desde el 2 de diciembre de 2026, los hace tools/pilota-icono.mjs: el pelotari pegando de
+// derecha sobre su frontón en miniatura, como el de Herrizherri; aquí ya no se tocan)
+void normal; void android;
 
 // el título de la portada: HERRI PILOTA en blanco con su sombra verde y un brillo dorado, y debajo «Pelota a mano» en dorado
 {
