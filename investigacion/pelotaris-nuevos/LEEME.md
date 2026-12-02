@@ -183,3 +183,16 @@ dedos para agarrar la pelota en el saque».
 - El saque, grabado en un partido: `node tools/pelotari-nuevo-saque.mjs carpeta 1280 720` (o `844 390`).
 - Pendiente: el `lod/` pesa 3 MB (el de antes, 0,9): las mallas de párpados son rejillas de 33.000 vértices por ojo
   (`tools/blender/parpados.py`), y simplificarlas una vez hechas apenas baja nada; hay que hacerlas menos finas en origen.
+
+## El saque y la manga en el partido (2 dic 2026)
+
+El autor, con el vídeo de un entrenamiento de Erik Jaka: «el brazo derecho de saque debe estirarse más, no tan recogido.
+Y el brazo izquierdo hace un movimiento raro», y «hay fallos en la camiseta».
+
+- El saque tiene armado y golpe propios (`src/actors/pelotaMoves.js`: `SAQUE_ARMA`, `IMPACTO_S`, `SIGUE_S`, `FIN_S`,
+  `LADO_S`, `BAJA_S` y el clip `SaqueG`; `glbChar.js` lo usa cuando el partido pide «Low» viniendo de armar el saque).
+  Las manos se ajustan con `tools/pelotari-posturas.mjs` (visor sin partido: postura o instante de un clip, fotos y
+  medidas; con `R`/`L` coloca cada brazo en una dirección desde su hombro).
+- La manga rota en tiras era del juego, no del modelo: `girosCuerpo.js` contaba a veces el giro del brazo por el lado
+  largo (el arreglo de `visor/giros-rotula.js` no había pasado a la copia del juego).
+- Un partido entero, con la cámara y el marcador del juego: `node tools/pelotari-nuevo-partido.mjs carpeta 1280 720 60`.
