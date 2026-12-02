@@ -11,6 +11,7 @@ import { setFeel } from './physics.js';
 import { HERRAMIENTAS, HERR_ORDEN, herrValida, ponHerramienta, ALCANCE } from './herramientas.js';
 import { openFicha, splitName } from './ficha.js';
 import { pelotariCard } from '../ui/sportCard.js';
+import { estiloElegido, figuraNuevo } from './estiloPelotari.js';
 import { PelotaGame, cutHeight, dropHeight, aimSide, DESCANSO } from './game.js';
 import { PrimeraPersona } from './primeraPersona.js';
 import { bolaSVG } from './bola.js';
@@ -35,6 +36,10 @@ import { TACTIL } from '../util/tactil.js';
 // del pelotari y a qué altura, y cuánto se aparta hacia la contracancha; P, en el móvil de pie. El 17 nov 2026 (el autor veía
 // al pelotari pequeño) quedó a 7,6 m y 5,2 de alto con 54°
 const CAM_JUEGO = { fov: 54, atras: 7.6, alto: 5.2, lado: 1.1, fovP: 62, atrasP: 9.4, altoP: 6.6, ladoP: 0.6, mira: 1.2, lejos: 11, miraP: 1.2, lejosP: 9 };   // (mira y lejos: a qué altura y a cuántos metros por delante del pelotari apunta)
+// (en Herri Pilota, con los pelotaris nuevos de 1,80 m, más cerca: a 6,8 m y 4,7 de alto; y si aun así tu pelotari se queda
+// lejos, la cámara se le acerca hasta que mida al menos SE_VE del alto de la pantalla. El autor, 2 dic 2026: «Si se queda muy
+// lejos el pelotari acerca la cámara»; medido, bajaba al 8 % cuando la cámara retrocedía para coger al rival o la pelota larga)
+const CAM_NUEVO = { atras: 6.8, alto: 4.7, atrasP: 8.4, altoP: 5.9 }, SE_VE = 0.16;
 const BAILE_T0 = 1.0, BAILE_S = 5.0;   // (el plano del baile del que gana: empieza al segundo del último tanto y acaba con el baile, que dura 6 s)
 const ESCENA_CESTANO = false;
 const CHARLA_FOV = 44;   // (el campo de la cámara en la charla del botillero, planoCharla: algo abierto, para encuadrar a los dos de más lejos sin que la cámara se aleje hasta la grada; con 26, a 5 m, se metía entre el público y salía una mano enorme)   // (la escena 3D de la caja de pelotas en la elección de material: retirada)
@@ -42,16 +47,18 @@ const clamp1 = (v) => Math.max(-1, Math.min(1, v));
 // vuelta a su sitio entre tanto y tanto (la figura; la lógica ya los ha puesto allí): a paso de carrera, con su arranque y
 // su frenada, en m/s y m/s²
 const VUELTA = { v: 6.2, acel: 9, freno: 8 };
-// (la pelota del saque, en la mano, a su tamaño de verdad: la de juego se dibuja más grande, para verla de lejos)
-const BOLA_EN_MANO = 0.46;
+// (la pelota del saque, en la mano, a su tamaño de verdad —4,6 cm de radio—: la de juego se dibuja más grande, para verla de
+// lejos; en Herri Pilota, algo menos: rules.js)
+const BOLA_EN_MANO = 0.046 / COURT.BALL_R;
 // (de qué lado le llega la pelota a quien la va a dar, su izquierda es su +X girado con su cara, y a qué altura: el golpe
 // que se ve, derecha o izquierda, sotamano o de aire)
 // (con la mano de su lado: a su izquierda, la izquierda. Lo que le llega por el centro, con la buena: el diestro, la
 // derecha; el zurdo, la izquierda. El autor, 2 dic 2026: «se golpea tanto con la derecha que con la izquierda. Si es zurdo
 // o diestro. Y durante el partido se golpea con las dos manos»)
-function golpeDe(P, x, y, z, zurdo = false) {
-  const yaw = P.yaw ?? Math.PI, lat = (x - P.x) * Math.cos(yaw) - (z - P.z) * Math.sin(yaw);
-  return (y > 1.35 ? 'High' : y < 0.42 ? 'Low' : 'Hit') + ((zurdo ? lat > -0.15 : lat > 0.15) ? 'L' : '');
+// (en el cuerpo nuevo, de 1,80 m, el hombro va a 1,48: por encima de 1,5 es golpe alto y por debajo de la rodilla, 0,48, bajo)
+function golpeDe(P, x, y, z, zurdo = false, nuevo = false) {
+  const yaw = P.yaw ?? Math.PI, lat = (x - P.x) * Math.cos(yaw) - (z - P.z) * Math.sin(yaw), [alto, bajo] = nuevo ? [1.5, 0.48] : [1.35, 0.42];
+  return (y > alto ? 'High' : y < bajo ? 'Low' : 'Hit') + ((zurdo ? lat > -0.15 : lat > 0.15) ? 'L' : '');
 }
 // (estirarse hacia la pelota en el golpe, en metros y segundos: se queda a «cerca» de ella, como mucho «tope» más allá de su
 // sitio; empieza con la pelota a «empieza» metros y está del todo a «llega»; tras el golpe sigue «queda» y vuelve en «vuelve»)
@@ -969,7 +976,9 @@ export class PelotaMatch {
   cartaDe(p, extra = {}) {
     const ROL = this.lang === 'eu' ? { mano: 'Esku', delantero: 'Aur', zaguero: 'Atz' } : { mano: 'Mano', delantero: 'Del', zaguero: 'Zag' };
     return pelotariCard({ name: splitName(p.name).name, town: p.town || '', stats: p.stats || {}, side: p.color === 'rojo' ? 'rojo' : 'azul', role: ROL[p.role] || ROL.mano, yo: !!p.you, lang: this.lang,
-      bonus: p.you ? (this.o.youBonus ?? 2) : p.id === 'rival' ? (this.o.rivalBonus ?? 0) : 0, ...extra });
+      bonus: p.you ? (this.o.youBonus ?? 2) : p.id === 'rival' ? (this.o.rivalBonus ?? 0) : 0,
+      // (con los pelotaris nuevos, en Herri Pilota, su figura: para distinguirlos de los de siempre; estiloPelotari.js)
+      ...(estiloElegido() === 'nuevo' ? { img: figuraNuevo(p.color === 'rojo' ? 'rojo' : 'azul') } : {}), ...extra });
   }
   // los pelotaris del partido, para sus fichas (por parejas, el rival es el delantero y su compañero, el zaguero)
   fichaList() {
@@ -1789,7 +1798,7 @@ export class PelotaMatch {
     // (la noche del 14 el gancho pasó a ir siempre con la izquierda; desde el 2 dic, otra vez con la mano de su lado: «se
     // golpea tanto con la derecha que con la izquierda… durante el partido se golpea con las dos manos». La cortada, con la
     // derecha: «cortada es con la mano derecha hacia la pared izquierda»)
-    if (e && P) { let g = golpeDe(P, e.x, e.y, e.z, this.game?.zurdo?.[who]); if (e.shot === 'cortada') g = g.replace(/L$/, ''); const iz = g.endsWith('L') ? 'L' : ''; if (e.shot === 'gancho') g = 'Gancho' + iz; else if (e.volea && /^High/.test(g)) g = 'Volea' + iz; else if (e.shot === 'dejada') g = (e.y < 0.45 ? 'DejadaBaja' : 'Dejada') + iz;
+    if (e && P) { let g = golpeDe(P, e.x, e.y, e.z, this.game?.zurdo?.[who], this.nuevoDe(who)); if (e.shot === 'cortada') g = g.replace(/L$/, ''); const iz = g.endsWith('L') ? 'L' : ''; if (e.shot === 'gancho') g = 'Gancho' + iz; else if (e.volea && /^High/.test(g)) g = 'Volea' + iz; else if (e.shot === 'dejada') g = (e.y < 0.45 ? 'DejadaBaja' : 'Dejada') + iz;
         // (las jugadas de defensa que pasó el autor: el besagain, con la pelota alta y lejos del frontis, por encima del hombro;
         // y el bote pronto, nada más botar, muy agachado y corto. Noviembre de 2026)
         else if (!e.volea && e.y > 1.35 && Math.abs(P.z) > 22) g = 'Besagain' + iz;
@@ -1969,7 +1978,7 @@ export class PelotaMatch {
       const swingAge = this.t - (this.lastSwing[who] || -9);
       // preparación del golpe: cuando la pelota viene hacia quien le toca, echa el brazo atrás (más cuanto más cerca)
       const ball = g.ball.p, sd = g.side(who), turn = g.phase === 'rally' ? g.rally?.turn === sd && g.rally?.front && (!g.pairs || g.takerOf(sd) === who) : g.phase === 'servePrep' && g.serverP() === who;
-      const dB = Math.hypot(ball.x - P.x, ball.z - P.z), wind = turn ? Math.max(0, Math.min(1, 1 - (dB - 1.0) / 5)) : 0, arma = dB < 2.6 ? golpeDe(P, ball.x, ball.y, ball.z, g.zurdo?.[who]) : (this.armaDe?.[who] || 'Hit');
+      const dB = Math.hypot(ball.x - P.x, ball.z - P.z), wind = turn ? Math.max(0, Math.min(1, 1 - (dB - 1.0) / 5)) : 0, arma = dB < 2.6 ? golpeDe(P, ball.x, ball.y, ball.z, g.zurdo?.[who], this.nuevoDe(who)) : (this.armaDe?.[who] || 'Hit');
       (this.armaDe ||= {})[who] = arma;
       // (con la cámara, tu pelotari arma el brazo como tú: lo que lo echas atrás, de qué lado y a qué altura)
       // (solo cuando viene la pelota o sacas: si no, cada gesto tuyo, aunque fuera colocarte, le hacía armar el brazo)
@@ -1995,7 +2004,7 @@ export class PelotaMatch {
         // (el golpe que se prepara, el del sitio donde la va a tocar: de qué lado y a qué altura le llegará, con él ya allí.
         // Antes se miraba dónde estaba la pelota en ese momento y a veces armaba con una mano y pegaba con la otra)
         const cp = tc != null && g.phase === 'rally' && g.contactoP;
-        if (cp) { st.arma = golpeDe({ x: P.x + (P.vx || 0) * tc, z: P.z + (P.vz || 0) * tc, yaw: P.yaw }, cp.x, cp.y, cp.z, g.zurdo?.[who]);
+        if (cp) { st.arma = golpeDe({ x: P.x + (P.vx || 0) * tc, z: P.z + (P.vz || 0) * tc, yaw: P.yaw }, cp.x, cp.y, cp.z, g.zurdo?.[who], this.nuevoDe(who));
           // (de aire, antes del bote: por encima de la cabeza, el gancho, y a la altura del hombro, la volea, con la mano de su
           // lado, como en swingAnim; con su armado propio, que se ve venir el golpe. El autor, 2 dic 2026: «que el gancho y la
           // volea se vean claros»)
@@ -2126,7 +2135,7 @@ export class PelotaMatch {
     // 6; en vertical, a 9,4 y 6,6, antes a 10,5 y 7,4): el autor, 17 de noviembre de 2026, veía al pelotari muy pequeño
     // frente al frontón. Sale una quinta parte más grande y los pies, a la misma altura de la pantalla
     // (las medidas de la cámara de juego, en un solo sitio, CAM_JUEGO; window.__camVar las cambia para probar otras)
-    const CJ = { ...CAM_JUEGO, ...(window.__camVar || {}) };
+    const CJ = { ...CAM_JUEGO, ...(this.nuevoDe('you') ? CAM_NUEVO : {}), ...(window.__camVar || {}) };
     const lp = portrait ? [cx * 0.3 + CJ.ladoP, CJ.altoP + up, cz + CJ.atrasP + behind * 0.12] : [cx * 0.32 + CJ.lado, CJ.alto + up * 0.7, cz + CJ.atras + behind * 0.12];
     const ll = portrait ? [cx * 0.18, CJ.miraP, cz - CJ.lejosP] : [cx * 0.2, CJ.mira, cz - CJ.lejos];
     // tu pelotari corre hacia el fondo (hacia la cámara) a por la pelota larga: la cámara se le adelanta. Con el seguimiento
@@ -2201,6 +2210,13 @@ export class PelotaMatch {
       const zf = Math.min(COURT.L + (portrait ? 2.6 : 1.4), COURT.REBOTE - 0.6);
       lp[0] = 1.2; lp[1] = portrait ? 13 : 10.5; lp[2] = zf; ll[0] = 0; ll[1] = 0.4; ll[2] = COURT.L * (portrait ? 0.42 : 0.5); this.fijaOn = true;
     } else this.fijaOn = false;
+    // (y tu pelotari nuevo nunca lejos: si la cámara se ha ido a más de lo que deja verlo a SE_VE de alto, se le acerca por la
+    // misma línea; CAM_NUEVO)
+    if (this.nuevoDe('you') && !corte && !saqueRv && !this.fijaOn && !this.detrasOn && !this.tour && ['rally', 'serveWait', 'servePrep'].includes(g.phase)) {
+      // (visto desde arriba, el cuerpo sale más corto: por el coseno de lo que mira hacia abajo)
+      const dx = lp[0] - you.x, dy = lp[1] - 0.9, dz = lp[2] - you.z, d = Math.hypot(dx, dy, dz), dMax = 1.75 * (Math.hypot(dx, dz) / (d || 1)) / (2 * SE_VE * Math.tan((this.cam.fov || CJ.fov) * Math.PI / 360));
+      if (d > dMax) { const k = dMax / d; lp[0] = you.x + dx * k; lp[1] = 0.9 + dy * k; lp[2] = you.z + dz * k; }
+    }
     const enPlano = !!(corte || saqueRv);   // (siempre verdadero o falso: con un null, la cámara se recolocaba en cada fotograma)
     if (enPlano !== !!this.enCorte) { this.enCorte = enPlano; this.camInit = false; }
     if (this.lastCorte && !corte) this.corteN = (this.corteN || 0) + 1;   // (el plano siguiente, en el tanto siguiente)
@@ -2368,6 +2384,8 @@ export class PelotaMatch {
     return C[lado].getWorldPosition(this._cabV ||= new this.T.Vector3());
   }
   // el radio de la pelota tal como se dibuja, en el mundo, a la escala esc (con sus costuras, que sobresalen un poco)
+  // (¿lleva el cuerpo nuevo, el de 1,80 m con sus golpes y su estirada? glbChar.js)
+  nuevoDe(who) { return !!(this.o?.[who] || this.mateObjs?.[who])?.rig?.char?.actions?.EstiradaR; }
   radioBola(esc = 1) { return COURT.BALL_R * 1.03 * esc * (this.escG ??= this.court.group.getWorldScale(new this.T.Vector3()).x); }
   // ninguna mano atraviesa la pelota: después de mover a todos, si la pelota que se dibuja queda dentro de la mano de algún
   // pelotari (o de los brazos de la vista en primera persona), se aparta lo justo hacia fuera. Solo lo que se ve: el juego

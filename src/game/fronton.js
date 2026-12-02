@@ -42,7 +42,7 @@ import { crowdBuffers, PUBLICO } from '../crowdAudio.js';
 import { pelotaLigera } from '../util/diag.js';
 import { COLOR_BOLA } from '../pelota/bola.js';
 import { ponDorsal, quitaDorsal } from '../pelota/dorsal.js';
-import { modeloNuevo } from '../pelota/estiloPelotari.js';
+import { modeloNuevo, estiloElegido, colorNuevo } from '../pelota/estiloPelotari.js';
 import { aspectoDe, aspectoTuyo, aspectoLibre } from '../pelota/aspectos.js';
 // un pelotari rival o compañero (el azul, pelotari; el colorado, pelotari_rojo) con el pelo de su figura (el rubio Mikel,
 // la pelirroja Leire…); las chicas, con su cuerpo de chica (chicas.js: la pelotari, con la camiseta teñida de colorado
@@ -690,7 +690,9 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     { const mio = String(tuNombre || '').trim().toLowerCase(), tw = String(rivalTown?.name || G.def?.name || '').trim(); if (mio && rivName.trim().toLowerCase() === mio) rivName = `${rivName.trim()} ${(tw[0] || 'B').toUpperCase()}.`; }
     // los colores, como en los frontones: viste de colorado quien debutó antes y el otro de azul. Tú empiezas de
     // debutante: cada campeonato que acabas es una temporada más
-    const { colors, seasons } = coloresPartido(rivName, level, pairs?.rivalMate?.name, pairs?.partner?.name);
+    const { colors: col0, seasons } = coloresPartido(rivName, level, pairs?.rivalMate?.name, pairs?.partner?.name);
+    // (con el pelotari nuevo, a prueba en Herri Pilota, la camiseta que elegiste con él; el rival, la otra: estiloPelotari.js)
+    const colors = estiloElegido() === 'nuevo' ? (c => ({ ...col0, you: c, rival: c === 'rojo' ? 'azul' : 'rojo' }))(colorNuevo()) : col0;
     const MODEL = { azul: 'pelotari', rojo: 'pelotari_rojo' }, youModel = MODEL[colors.you], rivModel = MODEL[colors.rival];
     // (el marcador del frontis: los azules a la izquierda y los colorados a la derecha)
     const marca = (a, b, sa, sb) => (colors.you === 'azul' ? fronton.court.setScore?.(a, b, sa, sb) : fronton.court.setScore?.(b, a, sb, sa));

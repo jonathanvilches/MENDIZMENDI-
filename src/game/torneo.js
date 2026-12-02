@@ -20,8 +20,7 @@ import { openFicha } from '../pelota/ficha.js';
 import { tusCualidades, tuPelotari } from './pelotariProgreso.js';
 import { pelotariCard, CARTA_ALTO, escudoDe } from '../ui/sportCard.js';
 import { BOTILLEROS, botilleroDe, retratoBotillero, figuraBotillero } from '../pelota/botilleroRetrato.js';
-import { hayNuevos, estiloElegido, ponEstilo } from '../pelota/estiloPelotari.js';
-import RETRATO_NUEVO from '../assets/pelotaris-nuevos/retrato-pelotari-nuevo.webp?url';
+import { hayNuevos, estiloElegido, ponEstilo, figuraNuevo, colorNuevo, ponColorNuevo } from '../pelota/estiloPelotari.js';
 // los pelotaris del autor (src/ui/pelotariFig.js): sus nombres y sus figuras, también en las portadas del menú de pelota
 // (las ilustraciones de antes de esas portadas siguen en src/assets/pelota, sin cargarse)
 import { pelotariFig, pelotariSrc, RIVALES } from '../ui/pelotariFig.js';
@@ -831,6 +830,7 @@ export function ponPelotari(T, p, yo) {
  *  Las estrellas que aún no son tuyas (data/estrellas.js), con su candado y cómo se consiguen, sin poder elegirlas.
  *  Devuelve '' (el tuyo), el nombre del elegido o null (Volver, Escape). yo: { name, town } */
 const EP_CANDADO = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+const EP_PRUEBA = '·nuevo·';   // (las claves de las cartas del pelotari nuevo, a prueba, con su color detrás: no son el nombre de ningún pelotari)
 const EP_Q = ['velocidad', 'potencia', 'manos', 'remate', 'defensa', 'fondo'];
 const EP_QN = { es: ['Velocidad', 'Potencia', 'Manos', 'Remate', 'Defensa', 'Fondo'], eu: ['Abiadura', 'Indarra', 'Eskuak', 'Errematea', 'Defentsa', 'Iraupena'] };
 function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' }) {
@@ -838,21 +838,24 @@ function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' })
   const eu = isEU(), lang = eu ? 'eu' : 'es', L = elegibles();
   // (en la fila, tú primero, luego todos con los que ya puedes jugar y al final las estrellas que aún no son tuyas)
   const EST = ESTRELLAS.map(E => ({ k: E.name, name: E.name, town: E.town, stats: statsEstrella(E), bonus: E.bonus, premium: true, fig: E.base, tiene: estrellaConseguida(E), logro: logroTxt(E, eu), apodo: E.apodo }));
-  const items = [{ k: '', name: yo.name, town: yo.town, stats: tusCualidades(), bonus, mia: true }, ...EST.filter(it => it.tiene),
+  // (en Herri Pilota, el pelotari nuevo, a prueba, en sus propias cartas y las primeras, de azul y de colorado: con una juegas
+  // con los nuevos, tú con esa camiseta y el rival con la otra; con otra carta, con los de siempre. pelota/estiloPelotari.js)
+  const prueba = hayNuevos() ? ['azul', 'rojo'].map(c => ({ k: EP_PRUEBA + c, name: eu ? 'Berria' : 'Nuevo', corto: c === 'rojo' ? (eu ? 'Gorria' : 'Rojo') : (eu ? 'Urdina' : 'Azul'), town: eu ? `Proban · ${c === 'rojo' ? 'gorriz' : 'urdinez'}` : `En prueba · de ${c === 'rojo' ? 'colorado' : 'azul'}`, stats: tusCualidades(), bonus, prueba: true, side: c, img: figuraNuevo(c) })) : [];
+  const items = [...prueba, { k: '', name: yo.name, town: yo.town, stats: tusCualidades(), bonus, mia: true }, ...EST.filter(it => it.tiene),
     ...L.map(q => ({ k: q.name, name: q.name, town: q.town, stats: pelotariStats(`${q.name} ${q.town}`, q.lv), bonus: (q.lv - 2) * 3 })), ...EST.filter(it => !it.tiene)];
   const cerrada = (it) => !!it?.premium && !it.tiene;
   const rat = (it) => pelotariRating(it.stats, `${it.name} ${it.town || ''}`, it.bonus || 0);
   const tu = eu ? 'Zu' : 'Tú';
   // (las de la fila, con la figura fija: sin data-an, que la animada de treinta a la vez pesa en el móvil)
   const mini = (it, i) => { const c = cerrada(it), r = rat(it);
-    return `<button type="button" class="ep2-mini${it.mia ? ' mia' : ''}${it.premium ? ' premium' : ''}${c ? ' cerrada' : ''}" data-i="${i}" role="option" aria-selected="false" aria-label="${esc(it.mia ? (eu ? 'Zure pilotaria' : 'Tu pelotari') : it.name)}${c ? (eu ? ', itxita' : ', bloqueado') : `, ${r.ovr}`}">${pelotariFig(it.fig || it.name, 'azul').replace(/ data-an="[^"]*"/, '').replace('<img ', '<img loading="lazy" decoding="async" ')}<b>${c ? EP_CANDADO : r.ovr}</b><span>${esc(it.mia ? tu : String(it.name).split(' ')[0])}</span></button>`; };
+    return `<button type="button" class="ep2-mini${it.mia ? ' mia' : ''}${it.prueba ? ' prueba' : ''}${it.premium ? ' premium' : ''}${c ? ' cerrada' : ''}" data-i="${i}" role="option" aria-selected="false" aria-label="${esc(it.mia ? (eu ? 'Zure pilotaria' : 'Tu pelotari') : it.name)}${c ? (eu ? ', itxita' : ', bloqueado') : `, ${r.ovr}`}">${it.img ? `<img class="pf" src="${it.img}" alt="" draggable="false" decoding="async">` : pelotariFig(it.fig || it.name, 'azul').replace(/ data-an="[^"]*"/, '').replace('<img ', '<img loading="lazy" decoding="async" ')}<b>${it.prueba ? (eu ? 'PROBA' : 'PRUEBA') : c ? EP_CANDADO : r.ovr}</b><span>${esc(it.mia ? tu : it.corto || String(it.name).split(' ')[0])}</span></button>`; };
   return new Promise(res => {
     const r = lgPanel(`${ptCabecera({ atras: eu ? 'Itzuli' : 'Volver', kicker: esc(kicker), titulo: eu ? 'Aukeratu zure pilotaria' : 'Elige tu pelotari' })}
       <div class="pt-medio ep2" data-notr><div class="ep2-carta"></div>
         <div class="ep2-ficha" aria-live="polite"><div class="ep2-cab"><div class="ep2-nom"><small></small><b></b></div><span class="ep2-chips"></span></div>
           <p class="ep2-arq"></p>
           <div class="ep2-qs">${EP_Q.map((q, i) => `<div class="ep2-q" data-q="${q}"><span><small>${EP_QN[lang][i]}</small><b></b></span><i><em></em></i></div>`).join('')}</div></div></div>
-      ${ptPie({ info: `<div class="ep2-fila" role="listbox" aria-label="${eu ? 'Pilotariak' : 'Pelotaris'}">${items.map(mini).join('')}</div>`, botones: `${hayNuevos() ? botonNuevo(eu) : ''}${botonBotillero(eu)}<button type="button" class="lg-btn go c3-jugar" data-a="ok">${eu ? 'Jokatu' : 'Jugar'}</button>` })}`);
+      ${ptPie({ info: `<div class="ep2-fila" role="listbox" aria-label="${eu ? 'Pilotariak' : 'Pelotaris'}">${items.map(mini).join('')}</div>`, botones: `${botonBotillero(eu)}<button type="button" class="lg-btn go c3-jugar" data-a="ok">${eu ? 'Jokatu' : 'Jugar'}</button>` })}`);
     r.firstElementChild.classList.add('pt-pant', 'ep2-pant');
     let pausa = false;   // (con el anillo de los botilleros abierto encima, las teclas son suyas)
     const medio = r.querySelector('.ep2'), carta = r.querySelector('.ep2-carta'), ficha = r.querySelector('.ep2-ficha'), fila = r.querySelector('.ep2-fila');
@@ -864,25 +867,28 @@ function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' })
     let idx = -1, cur = items[0];
     const pon = (i, primera = false) => {
       i = (i + items.length) % items.length; if (i === idx) return; const ant = minis[idx]; idx = i; const it = items[i], c = cerrada(it), R = rat(it); cur = it;
-      carta.innerHTML = pelotariCard({ name: it.name, town: it.town, stats: it.stats, side: 'azul', role, w: 160, bonus: it.bonus, tag: 'span', lang, premium: it.premium, fig: it.fig, candado: c ? it.logro : '', yo: !!it.mia });
+      carta.innerHTML = pelotariCard({ name: it.name, town: it.town, stats: it.stats, side: it.side || 'azul', role, w: 160, bonus: it.bonus, tag: 'span', lang, premium: it.premium, fig: it.fig, img: it.img, candado: c ? it.logro : '', yo: !!it.mia || !!it.prueba });
       ancho();
       ficha.classList.toggle('premium', !!it.premium); ficha.classList.toggle('cerrada', c); ficha.classList.toggle('mia', !!it.mia);
-      nom.firstElementChild.textContent = it.mia ? (eu ? 'Zure pilotaria' : 'Tu pelotari') : it.premium ? `«${it.apodo}» · ${it.town}` : it.town;
+      nom.firstElementChild.textContent = it.prueba ? it.town : it.mia ? (eu ? 'Zure pilotaria' : 'Tu pelotari') : it.premium ? `«${it.apodo}» · ${it.town}` : it.town;
       nom.lastElementChild.textContent = it.mia && (!it.name || it.name === 'Tú') ? tu : it.name;
       // (su arquetipo y lo que hace; las estrellas que aún no son tuyas, cómo se consiguen. Arriba, su mano y su golpe estrella)
       const [A, ...M] = arqChips(it.stats || {}, it.name, it.town || '', lang, !!it.mia);
       ficha.querySelector('.ep2-chips').innerHTML = M.map(x => `<span class="ep2-chip${x.k === 'estrella' ? ' oro' : ''}">${esc(x.t)}</span>`).join('');
       arq.innerHTML = c ? `<b class="ep2-logro">${EP_CANDADO}${eu ? 'Lortzeko' : 'Para tenerla'}</b> · ${esc(it.logro)}` : `<b>${esc(A.t)}</b> · ${esc(A.what)}`;
       [R.vel, R.pot, R.man, R.rem, R.def, R.fon].forEach((v, k) => { qs[k][0].textContent = v; qs[k][1].style.width = `${v}%`; });
-      ok.textContent = c ? it.logro : it.mia ? (eu ? 'Zure pilotariarekin jokatu' : 'Jugar con tu pelotari') : eu ? `Jokatu: ${it.name}` : `Jugar con ${it.name}`;   // (el tuyo: «Jugar con Tú» no se dice)
+      ok.textContent = c ? it.logro : it.prueba ? (eu ? `Berriarekin jokatu (${it.corto.toLowerCase()})` : `Jugar con el nuevo ${it.corto.toLowerCase()}`) : it.mia ? (eu ? 'Zure pilotariarekin jokatu' : 'Jugar con tu pelotari') : eu ? `Jokatu: ${it.name}` : `Jugar con ${it.name}`;   // (el tuyo: «Jugar con Tú» no se dice)
       ok.disabled = c;
       if (ant) { ant.classList.remove('on'); ant.setAttribute('aria-selected', 'false'); }
       const b = minis[i]; b.classList.add('on'); b.setAttribute('aria-selected', 'true');
       // (la marcada, siempre a la vista en la fila: al centro si se puede)
       fila.scrollTo({ left: b.offsetLeft - fila.clientWidth / 2 + b.offsetWidth / 2, behavior: primera ? 'auto' : 'smooth' });
     };
-    pon(Math.max(0, items.findIndex(it => it.k === sel)), true);
-    const fin = (k) => { ro?.disconnect(); removeEventListener('keydown', tecla, true); lgFuera(r); res(k); };
+    pon(Math.max(0, prueba.length && estiloElegido() === 'nuevo' && !sel ? items.findIndex(it => it.k === EP_PRUEBA + colorNuevo()) : items.findIndex(it => it.k === sel)), true);
+    // (la carta de prueba juega con tu nombre y tus cualidades y el cuerpo nuevo; las demás, en Herri Pilota, con los de siempre)
+    const fin = (k) => { ro?.disconnect(); removeEventListener('keydown', tecla, true); lgFuera(r);
+      if (prueba.length && k != null) { const n = k.startsWith(EP_PRUEBA); ponEstilo(n ? 'nuevo' : 'clasico'); if (n) { ponColorNuevo(k.slice(EP_PRUEBA.length)); k = ''; } }
+      res(k); };
     // (las teclas, aquí y solo aquí: debajo puede estar el anillo de los campeonatos, que también las oye)
     const tecla = (e) => {
       if (pausa) return;
@@ -898,7 +904,6 @@ function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' })
       const b = e.target.closest('[data-a]'); if (!b) return;
       if (b.dataset.a === 'bot') { if (pausa) return; pausa = true; const id = await anilloBotillero(); pausa = false;
         if (id) { const P = profile(); if (P.botillero !== id) { P.botillero = id; saveProfile(); } b.outerHTML = botonBotillero(eu); } return; }
-      if (b.dataset.a === 'nuevo') { ponEstilo(estiloElegido() === 'nuevo' ? 'clasico' : 'nuevo'); b.outerHTML = botonNuevo(eu); return; }
       if (b.dataset.a === 'ok' && cerrada(cur)) return;
       fin(b.dataset.a === 'ok' ? cur.k : null);
     });
@@ -951,6 +956,7 @@ function cssElige() {
 .ep2-mini>span{position:absolute;left:2px;right:2px;bottom:3px;z-index:1;font:800 12px/1.05 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.02em;text-transform:uppercase;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ep2-mini.mia{background:linear-gradient(180deg,#7aa2ff,#3a5bd6)}
 .ep2-mini.premium{border-color:rgba(255,209,102,.75);background:linear-gradient(180deg,#4a3514,#140c04)}
+.ep2-mini.prueba{border:2px dashed #7ef0c2;background:linear-gradient(180deg,#1f6e5a,#0c2a26)}.ep2-mini.prueba>span{color:#7ef0c2}.ep2-mini.prueba>b{color:#7ef0c2;font-size:10px;letter-spacing:.06em}
 .ep2-mini.cerrada>img{filter:grayscale(1) brightness(.45)}.ep2-mini.cerrada>b{color:#ffd166}
 .ep2-mini.on::before{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;padding:3px;background:conic-gradient(from var(--ep2-a),#ff4fc8,#8a3cff 25%,#ff4fc8 50%,#ffc94d 62%,#ff4fc8 75%,#8a3cff);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:ep2-gira 3s linear infinite;pointer-events:none}
 .ep2-mini.on{box-shadow:0 0 14px rgba(255,79,200,.45)}
@@ -962,11 +968,6 @@ function cssElige() {
  *  entrenador… como en el FIFA, que puedas elegir cuál es tu botillero… el palmarés del botillero, cuántas txapelas ha
  *  conseguido»). En el pie de «Elige tu pelotari», junto a «Jugar», el tuyo con su cara y su nombre; al tocarlo, el anillo
  *  de sus cartas. Se guarda en el perfil (botillero) y es el que se sienta contigo en el descanso (game/fronton.js). */
-// (EL PELOTARI NUEVO, A PRUEBA. El autor, 2 dic 2026: «que se pueda elegir al nuevo pelotari para ver cómo juega». Junto
-// al botillero, un botón que lo enciende o lo apaga para los partidos: tú y tus rivales, con el chico nuevo, su cuerpo y
-// sus golpes; las chicas, las de siempre. Es el mismo ajuste que el de Ajustes: pelota/estiloPelotari.js)
-const botonNuevo = (eu) => { cssBotillero(); const on = estiloElegido() === 'nuevo';
-  return `<button type="button" class="lg-btn bo-elige pe-nuevo" data-a="nuevo" aria-pressed="${on}" style="--eq:${on ? '#ffd166' : '#6b5a8e'}"><img src="${RETRATO_NUEVO}" alt="" draggable="false"><span><small>${on ? (eu ? 'Proban · piztuta' : 'En prueba · sí') : (eu ? 'Proban' : 'En prueba')}</small><b>${eu ? 'Pilotari berria' : 'Pelotari nuevo'}</b></span></button>`; };
 const botonBotillero = (eu) => { const B = botilleroDe(profile().botillero); cssBotillero();
   return `<button type="button" class="lg-btn bo-elige" data-a="bot" style="--eq:${B.camiseta}" aria-label="${eu ? 'Botileroa' : B.girl ? 'Botillera' : 'Botillero'}: ${esc(B.nombre)}"><img src="${retratoBotillero(B)}" alt="" draggable="false"><span><small>${eu ? 'Botileroa' : B.girl ? 'Botillera' : 'Botillero'}</small><b>${esc(B.nombre)}</b></span></button>`; };
 // (su carta, con la silueta de las de los pelotaris: la categoría, por sus txapelas; la cinta de la corona, de su camiseta;
@@ -1019,8 +1020,6 @@ function cssBotillero() {
 .bo-elige span{display:flex;flex-direction:column;line-height:1.05;min-width:0}
 .bo-elige small{font:700 11px/1.1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#d9cdef}
 .bo-elige b{font:800 clamp(15px,3.8vh,19px)/1.1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
-.pe-nuevo[aria-pressed="true"]{box-shadow:inset 0 0 0 2px #ffd166}.pe-nuevo[aria-pressed="true"] small{color:#ffd166}
-.pe-nuevo[aria-pressed="false"] img{filter:saturate(.35) brightness(.85)}
 .gx-card.bo-carta .gx-st{grid-template-columns:1fr 1fr}
 .gx-card.bo-carta .gx-fig>img{position:absolute;left:50%;top:0;width:150%;height:auto;max-width:none;object-fit:initial;transform:translateX(-50%)}
 @media (orientation:portrait){.pt-acc .lg-btn.bo-elige{flex:1.2 1 0}}`;

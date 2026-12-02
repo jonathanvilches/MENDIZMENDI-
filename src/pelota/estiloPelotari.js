@@ -11,6 +11,12 @@
 // pelo, el color, y no pasa nada, pero para la chica otro tipo de pelo también estaría bien»): cada pelotari del juego
 // sale siempre con la misma, según su nombre. Mientras falte el archivo, sale el de siempre; sin ninguno nuevo, el
 // ajuste ni se ve.
+import { PILOTA } from '../web/pilota.js';
+// (la figura del chico nuevo para su carta, de cuerpo entero como las de los de siempre, de azul y de colorado: sacadas de su
+// modelo 3D, tools/tmp/figura.html)
+import FIGURA from '../assets/pelotaris-nuevos/figura-pelotari-nuevo.webp?url';
+import FIGURA_ROJO from '../assets/pelotaris-nuevos/figura-pelotari-nuevo-rojo.webp?url';
+export const figuraNuevo = (color) => (color === 'rojo' ? FIGURA_ROJO : FIGURA);
 const K = 'pelotaris-estilo';
 export const NUEVOS = { chico: [{ azul: 'pelotari_nuevo', rojo: 'pelotari_nuevo_rojo' }],
   // (la de rizos y coleta; la de la trenza pegada; la de la melena corta)
@@ -27,9 +33,24 @@ const PRUEBA = (() => { try { return /[?&]nuevos=1\b/.test(location.search); } c
 // (2 dic 2026: el chico nuevo vuelve, a prueba, con su cuerpo y sus golpes nuevos; el autor: «que se pueda elegir al nuevo
 // pelotari para ver cómo juega». Se enciende en «Elige tu pelotari», junto al botillero, o en Ajustes. Las chicas nuevas
 // siguen paradas: con los nuevos, en su lugar sale también el chico nuevo; modeloNuevo)
-export const hayNuevos = () => HAY.has('pelotari_nuevo') || ((!PARADOS || PRUEBA) && HAY.size > 0);
-/** El estilo elegido: 'nuevo' o 'clasico' (el de siempre; también si los nuevos aún no están) */
-export const estiloElegido = () => { try { return hayNuevos() && (PRUEBA || localStorage.getItem(K) === 'nuevo') ? 'nuevo' : 'clasico'; } catch (e) { return 'clasico'; } };
+// (2 dic 2026, el autor: «Quiero que en HERRIZHERRI se juegue con los pelotaris estilo explorador y que en HERRI PILOTA con
+// los nuevos jugadores… Ya crearemos los nuevos pelotaris y espectadores y botilleros». En Herriz Herri, siempre los de
+// siempre. En Herri Pilota, el juego de pelota aparte (web/pilota.js), los nuevos —de momento el chico, de azul y de
+// colorado, también en lugar de las chicas—; y, para distinguirlos («Pónme los pelotaris nuevos para elegir como prueba…
+// para distinguirlos»), en «Elige tu pelotari» el nuevo va en sus propias cartas, de azul y de colorado, las primeras,
+// marcadas «Prueba»: con ellas, los nuevos; con cualquier otra, los de siempre (game/torneo.js). Sin elegir nada, los nuevos. Con «?nuevos=1», los
+// nuevos también en Herriz Herri, para probar)
+export const hayNuevos = () => PILOTA && HAY.has('pelotari_nuevo');
+/** El estilo de los partidos: 'nuevo' o 'clasico' (el de siempre; también si los nuevos aún no están) */
+export const estiloElegido = () => {
+  if (!HAY.has('pelotari_nuevo')) return 'clasico'; if (PRUEBA) return 'nuevo'; if (!PILOTA) return 'clasico';
+  try { return localStorage.getItem(K) === 'clasico' ? 'clasico' : 'nuevo'; } catch (e) { return 'nuevo'; }
+};
+// (y con qué camiseta sales con él: en «Elige tu pelotari» hay dos cartas, el nuevo de azul y el de colorado; el autor, 2 dic
+// 2026: «Deja el resto de pelotaris. Solo añade los nuevos azul y rojo». El rival, con la otra; game/fronton.js)
+const KC = 'pelotaris-nuevo-color';
+export const colorNuevo = () => { try { return localStorage.getItem(KC) === 'rojo' ? 'rojo' : 'azul'; } catch (e) { return 'azul'; } };
+export const ponColorNuevo = (c) => { try { localStorage.setItem(KC, c === 'rojo' ? 'rojo' : 'azul'); } catch (e) { /* sin almacenamiento */ } };
 export const ponEstilo = (v) => { try { localStorage.setItem(K, v === 'nuevo' ? 'nuevo' : 'clasico'); } catch (e) { /* sin almacenamiento */ } };
 /** El modelo nuevo de un pelotari con esa camiseta ('azul' o 'rojo'), chico o chica, y su nombre (cada uno, siempre el
  *  mismo de los que haya); null si toca el de siempre */

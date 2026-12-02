@@ -4,6 +4,11 @@
 import { esc } from '../util/html.js';
 import { fichaDe } from '../data/pelotaris.js';
 
+// (Herri Pilota, el juego de pelota aparte, se juega con los pelotaris nuevos, a escala real —1,80 m—; Herriz Herri, con los
+// de la familia del explorador: pelota/estiloPelotari.js. Lo mismo que PILOTA en web/pilota.js, sin cargarla: estas reglas
+// también las usan las pruebas, fuera del navegador)
+const PILOTA_APP = typeof window !== 'undefined' && (!!window.__PILOTA__ || /[?&]app=pilota\b/.test(window.location?.search || ''));
+
 export const COURT = {
   W: 10,            // ancho de la cancha (m)
   L: 31.5,          // largo jugable: 9 cuadros de 3,5 m
@@ -15,7 +20,10 @@ export const COURT = {
   LEFT_LINE: 8,     // su raya roja: por encima es mala
   FALTA: 14,        // cuadro 4: el saque tiene que botar más allá…
   PASA: 24.5,       // …y antes del cuadro 7
-  BALL_R: 0.1,      // radio visible de la pelota (algo mayor que la real para verla bien)
+  // radio visible de la pelota, algo mayor que la real para verla bien. En Herri Pilota, junto a pelotaris de 1,80 m, 6 cm
+  // (12 de lado a lado, algo más que la de verdad, que en la mano mide 9): con 10 parecía un balón (el autor, 2 dic 2026:
+  // «En HERRI pilota adapta el frontón y las pelotas a los nuevos jugadores»). La física bota y rebota con este mismo radio
+  BALL_R: PILOTA_APP ? 0.06 : 0.1,
   REBOTE: 34.5,     // el rebote: la pared de atrás, a 3 m de la última raya
   REBOTE_H: 8.5,     // tan alto como la pared izquierda
 };
