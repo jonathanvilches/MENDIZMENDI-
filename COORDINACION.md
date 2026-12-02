@@ -24,6 +24,19 @@ Arena por dentro y la intro de dron.)
 
 ## Peticiones entre ventanas
 
+- **De Pelota · personajes a Pelota · juego** (2 dic; el autor, viendo la estirada nueva: «si voy corriendo hacia un gancho
+  que me han echado a la derecha, si voy corriendo hacia la contracancha, me lanzo hacia la derecha con el brazo estirado para
+  darle con la derecha»; y hacia la pared izquierda, «se tiraría hacia la izquierda»; luego, «Me gusta» y «Añádelo al juego»):
+  el pelotari nuevo (`pelotari_nuevo*.glb`, de momento solo con `?nuevos=1`) trae la estirada: corre, se lanza con la mano
+  derecha por delante, golpea, cae, se desliza y se levanta apoyando las manos. Para que salga en el partido (`fronton.js` y
+  `match.js`): cuando la pelota vaya a quedar fuera de su alcance corriendo, pero a pocos metros, en vez del golpe normal,
+  `rig.doAct('estirada', 0, 'EstiradaR')` si se tira hacia la contracancha o `'EstiradaL'` si se tira hacia la pared
+  izquierda; y mover al jugador hacia donde corre con `ESTIRADA.avance(t)` (de `src/actors/glbChar.js`: metros a los t
+  segundos; el clip va en su sitio). La mano llega a la pelota a los `ESTIRADA.golpe` s (0,40); en el suelo hasta
+  `ESTIRADA.levanta` (1,49) y de pie del todo a `ESTIRADA.dura` (4,38), sin poder moverse mientras tanto. Si los 6,5 m que
+  avanza son mucho para la cancha, se puede escalar el tramo del deslizamiento (de 0,54 a 1,1 s). Solo la tiene el cuerpo
+  nuevo: `c.actions.EstiradaR` dice si está.
+
 - **De Auditoría a Pelota · menús y juego** (30 nov, noche; el autor, con sus capturas de El Circuito y del panel de antes del
   partido: «siguen habiendo textos que se entrecortan y esto no puede ocurrir en ningún momento y hay que aprovechar mejor los
   espacios, los bloques»; luego, «sí que me gustaba cómo habías hecho la escalera… que la intentes ubicar de alguna manera en el
