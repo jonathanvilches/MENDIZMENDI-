@@ -1,6 +1,7 @@
 // Frontón en 3D (compatible con three.js r128 y posteriores: THREE se recibe como parámetro).
 // Origen del grupo: suelo, centro del frontis. La cancha crece hacia +z; la pared izquierda en x = −W/2.
 import { COURT, CUATRO } from './rules.js';
+import { PILOTA } from '../web/pilota.js';
 import { TRINQ } from './physics.js';
 import { freeCanvasOnUpload } from '../util/freeCanvas.js';
 import { buildEntorno, entornoExtent } from './entorno.js';
@@ -456,7 +457,11 @@ ${th.rayaArriba === false ? '' : `
     const NS = th.numStyle || 'disco', nK = Math.floor(L / C.CUADRO + 0.01);
     // ('poste-disco': el poste amarillo con el disco amarillo lleno arriba y el número oscuro dentro, como en Irañeta)
     const PD = NS === 'poste-disco';
-    const RD = NS === 'rojo' ? 0.2 : PD ? 0.13 : 0.25, YD = NS === 'rojo' ? 1.98 : PD ? 1.5 : NS === 'poste' ? 1.62 : NS === 'placa' ? 1.02 : 2.547, YR = NS === 'rojo' || PD ? YD - RD : NS === 'poste' ? 1.38 : 2.217, ND = NS === 'rojo' ? 0.27 : PD ? 0.19 : NS === 'poste' ? 0.3 : NS === 'placa' ? 0.2 : 0.46;
+    // (en Herri Pilota, con los pelotaris nuevos de 1,80 m, el disco a su medida de verdad, la del vídeo de Sopelana del autor:
+    // 30 cm con el centro a 2,08 m y la raya hasta la altura de la cabeza. El autor, 2 dic 2026: «los números son enormes».
+    // Con la cámara de objetivo largo, match.js CAM_NUEVO, se leen igual: lo lejano ya no encoge tanto)
+    const REAL = PILOTA && NS === 'disco';
+    const RD = NS === 'rojo' ? 0.2 : PD ? 0.13 : REAL ? 0.15 : 0.25, YD = NS === 'rojo' ? 1.98 : PD ? 1.5 : NS === 'poste' ? 1.62 : NS === 'placa' ? 1.02 : REAL ? 2.08 : 2.547, YR = NS === 'rojo' || PD ? YD - RD : NS === 'poste' ? 1.38 : REAL ? 1.88 : 2.217, ND = NS === 'rojo' ? 0.27 : PD ? 0.19 : NS === 'poste' ? 0.3 : NS === 'placa' ? 0.2 : REAL ? 0.27 : 0.46;
     const NUM_COL = NS === 'rojo' || NS === 'placa' || PD ? '#16181a' : th.numeros || th.line;
     // (th.numMedios: entre número y número, el poste corto del medio cuadro, como en Urroz y en Petilla de Aragón)
     const MEDIOS = th.numMedios ? `
@@ -494,7 +499,7 @@ ${th.rayaArriba === false ? '' : `
       // (como los números: una máscara fundida en vez de una imagen recortada, que de lejos se rompía en puntos)
       const tex = canvasTex(T, 320, 96, (c, w, h) => { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = NS === 'disco' ? `900 ${h * 0.78}px "Lilita One", "Trebuchet MS", Nunito, Arial, sans-serif` : `800 ${h * 0.8}px "MZ Cond", "PL Rotulo", "Arial Narrow", Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(PAL[word] || word, w / 2, h * 0.54); });
       if ('colorSpace' in tex) tex.colorSpace = T.NoColorSpace;
-      const k = NS === 'disco' ? 1 : 0.62, ly = NS === 'disco' ? MH - 0.82 : YD, dz = NS === 'disco' ? LAB_DZ : (LADO[word] ?? 1) * (NS === 'rojo' ? RD + 0.32 : 0.36);
+      const k = REAL ? 0.62 : NS === 'disco' ? 1 : 0.62, ly = REAL ? YD - RD - 0.2 : NS === 'disco' ? MH - 0.82 : YD, dz = REAL ? 0.36 : NS === 'disco' ? LAB_DZ : (LADO[word] ?? 1) * (NS === 'rojo' ? RD + 0.32 : 0.36);
       const lab = new T.Mesh(new T.PlaneGeometry(0.9 * k, 0.27 * k), M({ color: NS === 'rojo' ? (th.numeros || th.mark) : th.line, alphaMap: tex, transparent: true, depthWrite: false, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
       lab.position.set(-W / 2 + 0.014, ly, z + dz); lab.rotation.y = Math.PI / 2; lab.name = 'raya-' + word.toLowerCase(); lab.userData.dz = dz; if (!TRQ) g.add(lab);
     }
@@ -631,7 +636,7 @@ ${th.rayaArriba === false ? '' : `
   a = hay * max(rayaP(dz, 0.022, wx) * (1.0 - smoothstep(${f4(YR)} - wy, ${f4(YR)} + wy, p.y)), rayaP(dr + 0.015, 0.016, wr));` : NS === 'placa' ? `
   float ax = abs(dz), dp = max(max(ax - 0.12, p.y - 1.2), (0.32 - (0.12 - ax) * 1.6) - p.y), wp = max(fwidth(dp), 1e-5);
   f = hay * (1.0 - smoothstep(-wp, wp, dp));` : `
-  a = hay * max(rayaP(dz, 0.03, wx) * (1.0 - smoothstep(${f4(YR)} - wy, ${f4(YR)} + wy, p.y)), rayaP(dr, 0.02, wr));`}
+  a = hay * max(rayaP(dz, ${REAL ? '0.025' : '0.03'}, wx) * (1.0 - smoothstep(${f4(YR)} - wy, ${f4(YR)} + wy, p.y)), rayaP(dr, ${REAL ? '0.015' : '0.02'}, wr));`}
   r = franja(p.y, ${f4(C.LEFT_LINE + 0.03)}, 0.12, wy, -1.0);`, fill: NS === 'rojo' ? '#f4f2ec' : NS === 'placa' || PD ? (th.numeros || '#e2c54a') : null });
     const left = new T.Mesh(new T.BoxGeometry(0.6, C.LEFT_H, EXT), [leftMat, outer(), outer(), outer(), outer(), outer()]);
     // la cara +x (hacia la cancha) lleva la textura; en BoxGeometry su u va de +z a −z

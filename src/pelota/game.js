@@ -11,6 +11,11 @@ const gauss = (rnd) => (rnd() + rnd() + rnd() - 1.5) / 1.5;
 const YOU_RUN = 6.8;
 // el esprint a mano (el botón ESPRINT o Mayúsculas): cuánto más corre tu pelotari mientras lo mantienes (la mitad más)
 const ESPRINT = 0.5;
+// (después de pegar, el gesto se acaba: unas tres décimas en las que el pelotari apenas se desplaza y luego arranca a
+// recolocarse, como uno de verdad. Antes echaba a correr en el acto y la carrera se comía el golpe a las 15 centésimas del
+// contacto; el autor, 2 dic 2026: «me cuesta ver los movimientos reales de golpeo, de gancho». glbChar.js deja ver el gesto)
+const REHACE = 0.3;
+const trasGolpe = (pl) => pl.act === 'hit' && pl.actT < REHACE ? 0.15 + 0.85 * (pl.actT / REHACE) ** 2 : 1;
 // el saque, como en el frontón (y como en el vídeo de un saque en Sopelana que pasó el autor, 17 de noviembre de 2026):
 // el que saca sale del cuadro 6 con la pelota delante del pecho, andando y luego al trote; poco antes del 4 la bota con
 // fuerza, se planta, se agacha mucho y le pega cuando la pelota ya baja, a la altura del muslo. El que resta espera junto
@@ -1094,7 +1099,7 @@ export class PelotaGame {
   }
   moveTo(pl, tx, tz, speed, dt) {
     const dx = tx - pl.x, dz = tz - pl.z, d = Math.hypot(dx, dz);
-    const want = d > 0.08 ? Math.min(speed, d * 4) : 0;
+    const want = d > 0.08 ? Math.min(speed, d * 4) * trasGolpe(pl) : 0;
     const vx = d > 0 ? dx / d * want : 0, vz = d > 0 ? dz / d * want : 0;
     const a = 1 - Math.exp(-10 * dt);
     pl.vx += (vx - pl.vx) * a; pl.vz += (vz - pl.vz) * a;
@@ -1274,6 +1279,7 @@ export class PelotaGame {
       }
       const a = 1 - Math.exp(-12 * dt);
       // (si sacas, la carrera hasta el 4 la haces solo: el joystick no cuenta hasta que golpeas)
+      { const k = trasGolpe(you); vx *= k; vz *= k; }
       if (!((this.phase === 'serveWait' || this.phase === 'servePrep') && this.serverP() === 'you')) { you.vx += (vx - you.vx) * a; you.vz += (vz - you.vz) * a; }
       // el momento justo: cuándo pasará la pelota más cerca de ti. Se mira mientras viene y se guarda (al pasar ya no cambia)
       const ti = this.idealIn('you'); you.idealAt ||= {};

@@ -1346,7 +1346,9 @@ export class GlbChar {
       const lat = this.latName ? this.actions[this.latName] : null;
       if (lat) { want = this.latName; scale = ts * Math.min(1.6, Math.max(0.7, v / (/^Lateral/.test(want) ? 1.0 : 1.3))); }
       // (el cuerpo nuevo: muy deprisa, su sprint, que va a unos 8 m/s)
-      else if (gn === 'Run' && this.actions.Sprint && v > (this.opt.sprintAt || 5.6)) { want = 'Sprint'; scale = ts * Math.max(0.7, v / 8.0); }
+      // (en el partido, solo con esprint —el botón, o las arrancadas de la máquina—, match.js; si no, corre normal, recto, por
+      // deprisa que vaya. El autor, 2 dic 2026: «solo quiero que el cuerpo se eche hacia adelante cuando es sprint»)
+      else if (gn === 'Run' && this.actions.Sprint && (this.esprint != null ? this.esprint : v > (this.opt.sprintAt || 5.6))) { want = 'Sprint'; scale = ts * Math.max(0.7, v / 8.0); }
       else if (gn === 'Run' && this.actions.Run) { want = 'Run'; scale = ts * (gait ? gait(v, 'Run') : Math.max(0.6, v / RUN_REF)) / (this.actions.Run.getClip().userData?.zancada || 1) * (this.actions.Run.getClip().userData?.ritmo || 1); }   // (con la zancada alargada, menos pasos: carreraNatural)
       else if (gn !== 'Idle' && this.actions.Walk) { want = 'Walk'; scale = ts * (gait ? gait(v, 'Walk') : Math.max(0.35, v / WALK_REF)) * (this.actions.Walk.getClip().userData?.ritmo || 1); }
       else if (this.talking && this.actions.Talk) want = 'Talk';
@@ -1549,7 +1551,9 @@ export class GlbRig {
     // y se iba deslizando de pie más de dos metros)
     // (el saque, no: su brazo sube por encima de la cabeza y baja por fuera; cortado a las 15 centésimas saltaba de arriba a la
     // carrera. Sigue medio segundo, hasta que el brazo ya baja)
-    if (speed > 1.5 && c.oneShot?.golpe && c.oneShot.d - c.oneShot.t > (c.oneShot.name === 'SaqueG' ? 0.5 : 0.15)) c.oneShot = null;
+    // (y desde el 2 dic 2026, a las 32 centésimas: el partido ya frena al pelotari mientras acaba el gesto, game.js trasGolpe, y
+    // así se ve el golpe entero, el gancho también, antes de que entre la carrera)
+    if (speed > 1.5 && c.oneShot?.golpe && c.oneShot.d - c.oneShot.t > (c.oneShot.name === 'SaqueG' ? 0.5 : 0.32)) c.oneShot = null;
     // (la estirada: mientras vuela y se desliza el juego lo lleva deprisa y sigue entera; ya levantándose, si echa a correr
     // —el partido lo suelta a los 2,5 s; game.js, EST.libre—, entra la carrera en vez de acabar de levantarse deslizándose)
     if (speed > 1.2 && /^Estirada/.test(c.oneShot?.name || '') && c.oneShot.d - c.oneShot.t > 2.2) c.oneShot = null;
@@ -1568,8 +1572,11 @@ export class GlbRig {
     if (dt > 0) {
       const tr = grounded ? (turnRate || 0) : 0, cl = THREE.MathUtils.clamp;
       const acc = (this.legSpeed - this.lastSpeed) / dt; this.lastSpeed = this.legSpeed;
-      const wantRoll = cl(-tr * Math.min(speed, 7) * 0.028, -0.2, 0.2);
-      const wantPitch = cl(acc * 0.01, -0.05, 0.09) + (speed > 4.6 ? 0.07 : speed > 0.4 ? 0.02 : 0);
+      // (el pelotari en el partido sin esprintar, c.esprint === false: recto, sin echarse hacia delante ni inclinarse en las
+      // curvas; el autor, 2 dic 2026: «No que se eche el cuerpo hacia adelante y se incline». Con esprint, como siempre)
+      const recto = c.esprint === false;
+      const wantRoll = recto ? 0 : cl(-tr * Math.min(speed, 7) * 0.028, -0.2, 0.2);
+      const wantPitch = recto ? 0 : cl(acc * 0.01, -0.05, 0.09) + (speed > 4.6 ? 0.07 : speed > 0.4 ? 0.02 : 0);
       this.roll += (wantRoll - this.roll) * Math.min(1, dt * 7);
       this.pitch += (wantPitch - this.pitch) * Math.min(1, dt * 5);
       this.headYaw += (cl(tr * 0.16, -0.45, 0.45) - this.headYaw) * Math.min(1, dt * 9);
