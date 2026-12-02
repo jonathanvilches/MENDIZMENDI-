@@ -179,6 +179,30 @@ const LADO_S = { ...SAQUE_ARMA, c: [0.05, -0.10, 0.08], H: [6, 28, 0], S: [6, 8,
 const BAJA_S = { ...SAQUE_ARMA, c: [0.02, -0.12, 0.04], H: [8, 18, 0], S: [8, 6, -1], S1: [5, 3, 0], S2: [3, 1, 0], N: [-10, -10, 0], Hd: [-10, -8, 0],
   Rm: [-0.472, 0.911, 0.177], Rc: [-1, -0.6, -0.4], Rw: 0, Rt: -10, Lm: [0.262, 0.785, 0.214], Lc: [0.6, -0.6, -1], Lp: [0.12, 0, 0.26], Rp: [-0.08, 0.02, 0.04], Lr: [0, 10, 0], Rr: [10, -10, 0] };
 
+// LOS GOLPES, CON SU NOMBRE DE PELOTA, en un solo sitio (el autor, 2 dic 2026: «todos golpes bien nombrados en el código»).
+// La clave es la del código: el clip que se recorta (CORTES), su armado (PRE, «…Pre») y lo que pide match.js (golpeDe y el
+// tipo de jugada). Con «L» al final, el mismo golpe con la izquierda (en espejo); la estirada lleva «R» o «L». «De bote» es
+// después de que la pelota bote; «de aire», sin dejarla botar. Las alturas, en el cuerpo nuevo de 1,80 m (golpeDe).
+export const GOLPES = {
+  Hit: { nombre: 'Derecha', izq: 'Izquierda', cuando: 'de bote, entre la rodilla y el hombro (de 0,48 a 1,5 m)' },
+  Low: { nombre: 'Sotamano', cuando: 'de bote, por debajo de la rodilla: la mano entra por debajo de la pelota' },
+  High: { nombre: 'Golpe alto', cuando: 'de bote, por encima del hombro (más de 1,5 m)' },
+  Volea: { nombre: 'Volea', cuando: 'de aire, sin dejarla botar, a la altura del hombro o más' },
+  Gancho: { nombre: 'Gancho', cuando: 'por encima de la cabeza, el brazo en arco de fuera adentro y la cadera girando' },
+  Dejada: { nombre: 'Dejada', cuando: 'un toque corto para que muera junto al frontis' },
+  DejadaBaja: { nombre: 'Dejada de abajo', cuando: 'la dejada con la pelota baja, por debajo de 0,45 m' },
+  BotePronto: { nombre: 'Bote pronto', cuando: 'nada más botar, muy agachado y con un golpe corto' },
+  Besagain: { nombre: 'Besagain', cuando: 'de defensa, con la pelota alta y lejos del frontis, el cuerpo echado atrás' },
+  SaqueG: { nombre: 'Saque', cuando: 'el golpe del saque, después de botar la pelota en el cuadro' },
+  Estirada: { nombre: 'Estirada', cuando: 'se lanza con la mano por delante para llegar a una pelota lejos (solo el cuerpo nuevo)' },
+};
+/** El nombre de pelota de un golpe por su clave del código: 'HitL' → 'Izquierda', 'LowL' → 'Sotamano de izquierda'. */
+export function nombreGolpe(clave) {
+  const m = /^([A-Za-z]+?)(L|R)?(Pre)?$/.exec(clave || ''), G = m && GOLPES[m[1]];
+  if (!G) return clave || '';
+  return m[2] === 'L' ? (G.izq || G.nombre + ' de izquierda') : m[2] === 'R' && m[1] === 'Estirada' ? G.nombre + ' de derecha' : G.nombre;
+}
+
 // los movimientos: [nombre en el juego, nombre en el archivo, bucle, poses con su tiempo]. Los del juego que empiezan
 // en el golpe (la preparación la pone la postura de armado mientras llega la pelota) se recortan del entero
 const T = (t, p) => [t, p];
@@ -187,7 +211,7 @@ const MOVS = [
   ['Ready', 'Preparado', true, [T(0, ESPERA), T(0.4, ESPERA_B), T(0.8, ESPERA)]],
   ['HitFull', 'Derecha', false, [T(0, ESPERA), T(0.16, PASO), T(0.28, ARMADO), T(0.35, BAJA), T(0.42, IMPACTO), T(0.60, SIGUE), T(1.02, ESPERA)]],
   ['LowFull', 'Sotamano', false, [T(0, ESPERA), T(0.16, PASO), T(0.30, ARMADO_B), T(0.38, BAJA_B), T(0.44, IMPACTO_B), T(0.62, SIGUE_B), T(1.05, ESPERA)]],
-  ['HighFull', 'Golpe de aire', false, [T(0, ESPERA), T(0.14, PASO), T(0.26, ARMADO_A), T(0.33, BAJA_A), T(0.40, IMPACTO_A), T(0.58, SIGUE_A), T(0.98, ESPERA)]],
+  ['HighFull', 'Golpe alto', false, [T(0, ESPERA), T(0.14, PASO), T(0.26, ARMADO_A), T(0.33, BAJA_A), T(0.40, IMPACTO_A), T(0.58, SIGUE_A), T(0.98, ESPERA)]],
   ['GanchoFull', 'Gancho', false, [T(0, ESPERA), T(0.16, PASO), T(0.30, ARMADO_A), T(0.37, IMPACTO_G), T(0.56, SIGUE_G), T(1.0, ESPERA)]],
   ['VoleaFull', 'Volea', false, [T(0, ESPERA), T(0.12, PASO), T(0.24, ARMADO_V), T(0.32, IMPACTO_V), T(0.46, SIGUE_V), T(0.84, ESPERA)]],
   ['DejadaFull', 'Dejada', false, [T(0, ESPERA), T(0.14, PASO), T(0.28, ARMADO_D), T(0.36, IMPACTO_D), T(0.52, SIGUE_D), T(0.9, ESPERA)]],
@@ -215,7 +239,7 @@ const MOVS_NUEVO = {
   GanchoFull: [T(0, ESPERA), T(0.16, PASO), T(0.30, ARMADO_GN), T(0.37, IMPACTO_GN), T(0.43, PASA_GN), T(0.56, SIGUE_GN), T(1.0, ESPERA)] };
 export const _movs = MOVS;
 // (izquierda y lateral a la izquierda: los de la derecha, en espejo)
-const ESPEJO = { DejadaBajaFull: ['DejadaBajaLFull', 'Dejada de abajo de izquierda'], BoteProntoFull: ['BoteProntoLFull', 'Bote pronto de izquierda'], BesagainFull: ['BesagainLFull', 'Besagain de izquierda'], GanchoFull: ['GanchoLFull', 'Gancho de izquierda'], VoleaFull: ['VoleaLFull', 'Volea de izquierda'], DejadaFull: ['DejadaLFull', 'Dejada de izquierda'], HitFull: ['HitLFull', 'Izquierda'], LowFull: ['LowLFull', 'Sotamano de izquierda'], HighFull: ['HighLFull', 'Golpe de aire de izquierda'], ShuffleR: ['ShuffleL', 'Lateral a la izquierda'] };
+const ESPEJO = { DejadaBajaFull: ['DejadaBajaLFull', 'Dejada de abajo de izquierda'], BoteProntoFull: ['BoteProntoLFull', 'Bote pronto de izquierda'], BesagainFull: ['BesagainLFull', 'Besagain de izquierda'], GanchoFull: ['GanchoLFull', 'Gancho de izquierda'], VoleaFull: ['VoleaLFull', 'Volea de izquierda'], DejadaFull: ['DejadaLFull', 'Dejada de izquierda'], HitFull: ['HitLFull', 'Izquierda'], LowFull: ['LowLFull', 'Sotamano de izquierda'], HighFull: ['HighLFull', 'Golpe alto de izquierda'], ShuffleR: ['ShuffleL', 'Lateral a la izquierda'] };
 // (los cortes del juego: desde el armado, que la postura ya puso mientras llegaba la pelota)
 // (desde el impacto: el armado ya lo puso la postura mientras llegaba la pelota, y el golpe se decide en el instante en que
 // la pelota sale; si el clip empezaba en el armado, la mano llegaba a la pelota una décima después, cuando ya iba lejos)
