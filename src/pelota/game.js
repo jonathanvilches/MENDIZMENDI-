@@ -80,11 +80,15 @@ const GANCHO_Y = 1.55;
 // LA ESTIRADA: tirarse a por la pelota que se va a unos metros, con la mano por delante (el autor, 1 dic 2026: «si voy
 // corriendo hacia la contracancha, me lanzo hacia la derecha con el brazo estirado para darle con la derecha»; 2 dic,
 // «quiero que jugando se aprecien perfectamente todos los golpes y el lanzarse a por la pelota»). Solo quien la tiene en
-// su cuerpo (el pelotari nuevo: puedeEst, que pone match.js). Se lanza 0,40 s antes de tocarla (golpe), cuando corriendo
+// su cuerpo (el pelotari nuevo: puedeEst, que pone match.js). Se lanza 0,37 s antes de tocarla (golpe), cuando corriendo
 // no llega y la pelota pasará a entre 2,7 y 4,2 m, baja (hasta alta) y antes del segundo bote; el cuerpo recorre AV metros
 // a los t segundos (los del clip, cada 0,1 s; glbChar.js, ESTIRADA), escalados (k) para que la mano —mano m por delante de
 // la cadera— llegue a la pelota; se queda en el suelo y está libre a los «libre» segundos
-const EST = { golpe: 0.40, mano: 0.95, kMin: 0.55, kMax: 1.05, desde: 0.36, hasta: 0.46, alta: 1.25, libre: 2.5, ventana: [0.28, 0.62] };
+// (y le pega en el aire, antes de caer: el autor, 2 dic 2026, «que golpee la pelota antes de caer al suelo». En el clip
+// despega a los 0,15 s, va más alto a los 0,3 y el cuerpo toca el suelo a los 0,5; la mano derecha barre hacia delante
+// entre 0,3 y 0,42 a medio metro del suelo. El golpe, a los 0,37 s; la ventana para tocarla acaba a los 0,47, aún en el
+// aire; y solo pelotas bajas, hasta «alta», a las que llega esa mano)
+const EST = { golpe: 0.37, mano: 0.8, kMin: 0.55, kMax: 1.05, desde: 0.33, hasta: 0.42, alta: 0.95, libre: 2.5, ventana: [0.27, 0.47] };
 const EST_AV = [0, 0.81, 1.59, 2.36, 3.11, 3.83, 4.65, 5.26, 5.75, 6.12, 6.35, 6.47, 6.48];
 const estAv = (t) => { const f = clamp(t, 0, 1.2) * 10, i = Math.min(EST_AV.length - 2, Math.floor(f)); return EST_AV[i] + (EST_AV[i + 1] - EST_AV[i]) * Math.min(1, f - i); };
 

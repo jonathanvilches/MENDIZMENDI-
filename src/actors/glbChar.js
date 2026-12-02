@@ -254,6 +254,19 @@ const PALMA_GOLPE = [-0.35, -0.55, 0.75];
 // (el gancho, no: la mano pasa por encima y baja cruzando, y la palma acaba mirando al cuerpo; el autor, 2 dic: «la palma de
 // la mano aquí ya mira hacia adentro». Su giro lo lleva su postura, pelotaMoves.js, PASA_GN)
 const PALMA_TRAS = /^(Hit|Low|High|Volea|BotePronto|Besagain|SaqueG)(L)?$/;
+// Un clip puesto en un instante, sin mezclador. Con AnimationMixer, al llegar al final de un clip de una sola vez el mezclador
+// lo da por acabado y, desde entonces, setTime ya no lo mueve: se queda en el principio; y solo escribe en el hueso lo que
+// cambia de una vez a la siguiente, así que lo tocado a mano se iba sumando. Eso dejaba quieto el brazo que no pega en el
+// gancho del cuerpo nuevo y sumaba giros en otros. Aquí, cada vez, todos los huesos a su reposo y lo que dice el clip encima
+function posePara(scene, clip) {
+  const huesos = []; scene.traverse(o => { if (o.isBone) huesos.push([o, o.quaternion.clone(), o.position.clone(), o.scale.clone()]); });
+  const pistas = [];
+  for (const tr of clip.tracks) {
+    const { nodeName, propertyName } = THREE.PropertyBinding.parseTrackName(tr.name), o = THREE.PropertyBinding.findNode(scene, nodeName);
+    if (o && o[propertyName]?.fromArray && (propertyName === 'quaternion' || propertyName === 'position' || propertyName === 'scale')) pistas.push([o[propertyName], tr.createInterpolant()]);
+  }
+  return (t) => { for (const [b, q, p, e] of huesos) { b.quaternion.copy(q); b.position.copy(p); b.scale.copy(e); } for (const [v, it] of pistas) v.fromArray(it.evaluate(Math.min(clip.duration, Math.max(0, t)))); };
+}
 export function palmaFuera(scene, clip, izq, obj, desde = 0, lleno = 0.1, vuelve = false) {
   const B = {}; scene.traverse(o => { if (o.isBone) B[o.name.replace(/^mixamorig:?/, '')] = o; });
   const s = izq ? 'Left' : 'Right', F = B[s + 'ForeArm'], H = B[s + 'Hand'], conGiro = !!B[s + 'ForeArmTwist'];
@@ -263,14 +276,14 @@ export function palmaFuera(scene, clip, izq, obj, desde = 0, lleno = 0.1, vuelve
   const iM = pista(F), iH = pista(H); if (iM < 0 || (conGiro && iH < 0)) return;
   const guarda = []; scene.traverse(o => { if (o.isBone) guarda.push([o, o.quaternion.clone(), o.position.clone()]); });
   // (una sola vez y quieto al final: en bucle, el último instante, el del final del clip, leía la postura del principio)
-  const mixer = new THREE.AnimationMixer(scene), act = mixer.clipAction(clip); act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; act.play();
+  const pon = posePara(scene, clip);
   scene.updateMatrixWorld(true);
   const raiz = scene.getWorldQuaternion(new THREE.Quaternion()), O = new THREE.Vector3(izq ? -obj[0] : obj[0], obj[1], obj[2]).normalize().applyQuaternion(raiz);
   const n = Math.max(2, Math.round(clip.duration * 30) + 1), T = new Float32Array(n), A = new Float32Array(n), K = new Float32Array(n);
   const e = new THREE.Vector3(), m = new THREE.Vector3(), q = new THREE.Quaternion(), pn = new THREE.Vector3(), po = new THREE.Vector3(), cr = new THREE.Vector3();
   // (primero, cuánto hay que girar en cada fotograma, sin saltos de una vuelta y suavizado; luego se aplica)
   for (let i = 0; i < n; i++) {
-    const t = Math.min(clip.duration, i / 30); T[i] = t; mixer.setTime(t); scene.updateMatrixWorld(true);
+    const t = Math.min(clip.duration, i / 30); T[i] = t; pon(t); scene.updateMatrixWorld(true);
     F.getWorldPosition(e); H.getWorldPosition(m); const fa = m.sub(e).normalize();
     pn.copy(pal.n).applyQuaternion(H.getWorldQuaternion(q)); pn.addScaledVector(fa, -pn.dot(fa)); po.copy(O).addScaledVector(fa, -O.dot(fa)); K[i] = po.length();
     let a = 0; if (pn.lengthSq() > 1e-6 && po.lengthSq() > 1e-6) { pn.normalize(); po.normalize(); a = Math.atan2(cr.crossVectors(pn, po).dot(fa), pn.dot(po)); }
@@ -295,12 +308,12 @@ export function palmaFuera(scene, clip, izq, obj, desde = 0, lleno = 0.1, vuelve
   const gira = (b, ax, ang) => { const wq = b.getWorldQuaternion(new THREE.Quaternion()), pq = b.parent.getWorldQuaternion(new THREE.Quaternion()); b.quaternion.copy(pq.invert().multiply(new THREE.Quaternion().setFromAxisAngle(ax, ang).multiply(wq))); b.updateMatrixWorld(true); };
   for (let i = 0; i < n; i++) {
     const t = T[i], a = S[i];
-    mixer.setTime(t); scene.updateMatrixWorld(true);
+    pon(t); scene.updateMatrixWorld(true);
     F.getWorldPosition(e); H.getWorldPosition(m); const fa = m.sub(e).normalize();
     gira(F, fa, a * kF); if (kF < 1) gira(H, fa, a * (1 - kF));
     guardaQ(V, i, F.quaternion); if (conGiro) guardaQ(VH, i, H.quaternion);
   }
-  act.stop(); mixer.uncacheRoot(scene); for (const [b, qq, p] of guarda) { b.quaternion.copy(qq); b.position.copy(p); } scene.updateMatrixWorld(true);
+  for (const [b, qq, p] of guarda) { b.quaternion.copy(qq); b.position.copy(p); } scene.updateMatrixWorld(true);
   clip.tracks[iM] = new THREE.QuaternionKeyframeTrack(F.name + '.quaternion', T, V);
   if (conGiro) clip.tracks[iH] = new THREE.QuaternionKeyframeTrack(H.name + '.quaternion', T.slice(), VH);
   return { T, A: S };
@@ -373,14 +386,14 @@ export function mecanicaReal(scene, clip) {
   }
   // (una sola vez y quieto al final: en bucle, el último fotograma leía la postura del principio y el brazo, la muñeca o el
   // pie saltaban al acabar el golpe —la derecha, 130° de una imagen a la siguiente—)
-  const mixer = new THREE.AnimationMixer(scene), act = mixer.clipAction(clip); act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; act.play();
+  const pose = posePara(scene, clip);
   const n = Math.max(2, Math.round(clip.duration * 30) + 1), times = new Float32Array(n);
   const ponMundo = (b, qw) => { b.quaternion.copy(W(b.parent).invert().multiply(qw)); b.updateMatrixWorld(true); };
   const rec = new Map(), arm = lados.map(() => new Float32Array(n * 3)); let cambios = 0;
   const guardaQ = (b, i) => { let a = rec.get(b); if (!a) rec.set(b, a = new Float32Array(n * 4)); const q = b.quaternion; if (i && a[i * 4 - 4] * q.x + a[i * 4 - 3] * q.y + a[i * 4 - 2] * q.z + a[i * 4 - 1] * q.w < 0) a.set([-q.x, -q.y, -q.z, -q.w], i * 4); else a.set([q.x, q.y, q.z, q.w], i * 4); };
   const G = Math.PI / 180, yL = new THREE.Vector3(0, 1, 0);
   for (let i = 0; i < n; i++) {
-    const t = Math.min(clip.duration, i / 30); times[i] = t; mixer.setTime(t); scene.updateMatrixWorld(true);
+    const t = Math.min(clip.duration, i / 30); times[i] = t; pose(t); scene.updateMatrixWorld(true);
     for (const x of lados) {
       // (1) la muñeca: el giro de la mano respecto al antebrazo, desde su reposo (recta), partido en el que gira sobre el
       // eje del antebrazo (eso es del antebrazo: palmaFuera) y el que la dobla; el que la dobla, como mucho MECA.muneca
@@ -445,7 +458,7 @@ export function mecanicaReal(scene, clip) {
     });
     for (const x of lados) { guardaQ(x.H, i); if (x.qp0) guardaQ(x.P, i); }
   }
-  if (!cambios) { act.stop(); mixer.uncacheRoot(scene); for (const [b, qq, p] of guarda) { b.quaternion.copy(qq); b.position.copy(p); } scene.updateMatrixWorld(true); return 0; }
+  if (!cambios) { for (const [b, qq, p] of guarda) { b.quaternion.copy(qq); b.position.copy(p); } scene.updateMatrixWorld(true); return 0; }
   // (el apartado del brazo, suave: lo de cada imagen se reparte a las de alrededor, que empiezan a apartarlo antes y lo
   // devuelven después, sin tirones)
   const suave = arm.map(a => { const o = new Float32Array(a.length); for (let i = 0; i < n; i++) { let wx = 0, wy = 0, wz = 0, ws = 0; for (let d = -4; d <= 4; d++) { const j = i + d; if (j < 0 || j >= n) continue; const w = 5 - Math.abs(d); wx += a[j * 3] * w; wy += a[j * 3 + 1] * w; wz += a[j * 3 + 2] * w; ws += w; }
@@ -453,14 +466,14 @@ export function mecanicaReal(scene, clip) {
     const l0 = Math.hypot(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]), l1 = Math.hypot(wx, wy, wz) / ws, k = l1 > 1e-6 && l0 > l1 ? l0 / l1 : 1; o.set([wx / ws * k, wy / ws * k, wz / ws * k], i * 3); } return o; });
   const recA = lados.map(() => new Float32Array(n * 4));
   for (let i = 0; i < n; i++) {
-    mixer.setTime(times[i]); for (const [b, a] of rec) b.quaternion.fromArray(a, i * 4); scene.updateMatrixWorld(true);
+    pose(times[i]); for (const [b, a] of rec) b.quaternion.fromArray(a, i * 4); scene.updateMatrixWorld(true);
     lados.forEach((x, k) => {
       const v = new THREE.Vector3().fromArray(suave[k], i * 3), l = v.length();
       if (l > 1e-6) { const rq = new THREE.Quaternion().setFromAxisAngle(v.divideScalar(l), l); x.A.quaternion.premultiply(rq); }
       const q = x.A.quaternion, a = recA[k]; if (i && a[i * 4 - 4] * q.x + a[i * 4 - 3] * q.y + a[i * 4 - 2] * q.z + a[i * 4 - 1] * q.w < 0) a.set([-q.x, -q.y, -q.z, -q.w], i * 4); else a.set([q.x, q.y, q.z, q.w], i * 4);
     });
   }
-  act.stop(); mixer.uncacheRoot(scene); for (const [b, qq, p] of guarda) { b.quaternion.copy(qq); b.position.copy(p); } scene.updateMatrixWorld(true);
+  for (const [b, qq, p] of guarda) { b.quaternion.copy(qq); b.position.copy(p); } scene.updateMatrixWorld(true);
   const pon = (b, a) => { const nm = b.name + '.quaternion', tr = new THREE.QuaternionKeyframeTrack(nm, times.slice(), a), j = clip.tracks.findIndex(x => x.name === nm); if (j >= 0) clip.tracks[j] = tr; else clip.tracks.push(tr); };
   for (const [b, a] of rec) pon(b, a);
   lados.forEach((x, k) => pon(x.A, recA[k]));
@@ -507,6 +520,101 @@ export function dedosAbiertos(scene, clips, resto = 0.25) {
     n++;
   }
   return n;
+}
+// Nada por debajo del suelo (el autor, 2 dic 2026: «atraviesa el suelo con las manos»). En el cuerpo nuevo, las manos se
+// metían en el suelo hasta 27 cm al caer de la estirada y apoyarse para levantarse, y los pies de 1 a 6 cm en la espera y en
+// los golpes bajos, con las rodillas dobladas. En cada imagen se mide lo más bajo de la piel de cada mano (y antebrazo) y de
+// cada pie y, si queda por debajo del suelo, se sube con el brazo o la pierna doblando el codo o la rodilla —el hombro y la
+// cadera se quedan donde están: la altura del cuerpo y el sitio del golpe no cambian—. Lo que se sube se reparte por las
+// imágenes de alrededor, sin tirones, y en los que dan vueltas, dando la vuelta al ciclo
+const SUELO_BUCLE = /^(Walk|Run|Sprint|Shuffle[LR]|Lateral[LR]|Ready|Idle|Still)$/;
+export function sinSuelo(scene, clips, fit = 1) {
+  const B = {}; scene.traverse(o => { if (o.isBone) B[o.name.replace(/^mixamorig:?/, '')] = o; });
+  const miembros = [];
+  for (const s of ['Left', 'Right']) {
+    if (B[s + 'Arm'] && B[s + 'ForeArm'] && B[s + 'Hand']) miembros.push({ A: B[s + 'Arm'], F: B[s + 'ForeArm'], H: B[s + 'Hand'], re: new RegExp(s + '(Hand|ForeArm)') });
+    if (B[s + 'UpLeg'] && B[s + 'Leg'] && B[s + 'Foot']) miembros.push({ A: B[s + 'UpLeg'], F: B[s + 'Leg'], H: B[s + 'Foot'], re: new RegExp(s + '(Foot|Toe|Leg)'), pie: true });
+  }
+  if (!miembros.length) return 0;
+  // (de cada uno, puntos de su piel pegados a su hueso de más peso —como mucho 60 por hueso—, en el espacio de ese hueso: se
+  // miden sin calcular la piel entera, que en el móvil tardaba segundos)
+  const mallas = []; scene.traverse(o => { if (o.isSkinnedMesh) mallas.push(o); });
+  scene.updateMatrixWorld(true);
+  for (const x of miembros) x.pts = [];
+  for (const m of mallas) {
+    const si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight, pos = m.geometry.attributes.position, n = pos.count, porHueso = new Map();
+    for (let i = 0; i < n; i++) {
+      let bk = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > bw) { bw = w; bk = si.getComponent(i, k); } }
+      const hb = m.skeleton.bones[bk]; if (!hb || !miembros.some(x => x.re.test(hb.name))) continue;
+      let l = porHueso.get(bk); if (!l) porHueso.set(bk, l = []); l.push(i);
+    }
+    for (const [bk, l] of porHueso) {
+      const hb = m.skeleton.bones[bk], x = miembros.find(x => x.re.test(hb.name)), paso = Math.max(1, Math.ceil(l.length / 60));
+      // (del vértice al hueso, en la postura con que se pegó la piel; y de vuelta, del hueso al mundo con la malla donde está)
+      const aHueso = new THREE.Matrix4().multiplyMatrices(m.skeleton.boneInverses[bk], m.bindMatrix), aMundo = new THREE.Matrix4().multiplyMatrices(m.matrixWorld, m.bindMatrixInverse);
+      for (let j = 0; j < l.length; j += paso) x.pts.push(hb, aMundo, new THREE.Vector3().fromBufferAttribute(pos, l[j]).applyMatrix4(aHueso));
+    }
+  }
+  const guarda = []; scene.traverse(o => { if (o.isBone) guarda.push([o, o.quaternion.clone(), o.position.clone()]); });
+  const W = (o) => o.getWorldQuaternion(new THREE.Quaternion()), Pw = (o) => o.getWorldPosition(new THREE.Vector3()), v = new THREE.Vector3(), mm = new THREE.Matrix4();
+  const ponMundo = (b, qw) => { b.quaternion.copy(W(b.parent).invert().multiply(qw)); b.updateMatrixWorld(true); };
+  const bajo = (x) => { let y = Infinity; const P = x.pts; for (let j = 0; j < P.length; j += 3) { v.copy(P[j + 2]).applyMatrix4(mm.multiplyMatrices(P[j + 1], P[j].matrixWorld)); if (v.y < y) y = v.y; } return y; };
+  const vuelve = (x, qA, qF, qH) => { x.A.quaternion.copy(qA); x.F.quaternion.copy(qF); x.H.quaternion.copy(qH); x.A.updateMatrixWorld(true); };
+  // (la mano o el pie, subido «dy» con dos huesos y el hombro quieto: primero se dobla el codo o la rodilla sobre su bisagra lo
+  // justo para la nueva distancia, sin girar el antebrazo sobre sí mismo; luego todo el brazo, lo mínimo, hacia el sitio
+  // nuevo. Así el codo sigue donde estaba de una imagen a la siguiente, sin vueltas de golpe. Con el brazo o la pierna rectos,
+  // la bisagra es la de la última vez que se vio doblado, guardada en el espacio del antebrazo o la espinilla)
+  const sube = (x, dy) => {
+    const qH = W(x.H), S = Pw(x.A), E = Pw(x.F), H = Pw(x.H), a = S.distanceTo(E), b = E.distanceTo(H), T = H.clone(); T.y += dy;
+    const d = Math.min(a + b - 1e-4, Math.max(Math.abs(a - b) + 1e-4, S.distanceTo(T)));
+    const eS = S.clone().sub(E), eH = H.clone().sub(E), cur = eS.angleTo(eH), want = Math.acos(Math.max(-1, Math.min(1, (a * a + b * b - d * d) / (2 * a * b))));
+    const nh = new THREE.Vector3().crossVectors(eS, eH), sn = nh.length() / (a * b || 1);
+    if (sn > 0.1) { nh.normalize(); x.nl = nh.clone().applyQuaternion(W(x.F).invert()); } else if (x.nl) nh.copy(x.nl).applyQuaternion(W(x.F)); else nh.set(1, 0, 0).applyQuaternion(W(x.F));
+    if (Math.abs(want - cur) > 1e-5) ponMundo(x.F, new THREE.Quaternion().setFromAxisAngle(nh, want - cur).multiply(W(x.F)));
+    const H2 = Pw(x.H).sub(S), Tl = T.clone().sub(S);
+    if (H2.lengthSq() > 1e-10 && Tl.lengthSq() > 1e-10) ponMundo(x.A, new THREE.Quaternion().setFromUnitVectors(H2.normalize(), Tl.normalize()).multiply(W(x.A)));
+    // (y el pie, mirando adonde miraba: la planta no se tuerce y la punta no se clava al doblar la rodilla)
+    if (x.pie) ponMundo(x.H, qH);
+  };
+
+  const marg = 0.008 / fit; let total = 0;
+  for (const clip of clips) {
+    if (clip.duration < 0.02) continue;
+    const pose = posePara(scene, clip);
+    const n = Math.max(2, Math.round(clip.duration * 30) + 1), times = new Float32Array(n); for (let i = 0; i < n; i++) times[i] = clip.duration * i / (n - 1);
+    // (1) lo que hay que subir cada uno en cada imagen
+    const sub = miembros.map(() => new Float32Array(n)); let algo = false;
+    for (let i = 0; i < n; i++) {
+      pose(times[i]); scene.updateMatrixWorld(true);
+      miembros.forEach((x, k) => {
+        let y = bajo(x); if (y >= -marg * 0.5) return;
+        const qA = x.A.quaternion.clone(), qF = x.F.quaternion.clone(), qH = x.H.quaternion.clone(); let dy = 0;
+        // (si subirlo más no lo saca —el brazo ya estirado, o lo que queda dentro es el codo—, se queda en lo último que ayudó)
+        const y00 = y; for (let it = 0; it < 4 && y < -marg * 0.5; it++) { const y0 = y, dy0 = dy; dy = Math.min(dy + marg - y, 2 * (marg - y00)); vuelve(x, qA, qF, qH); sube(x, dy); y = bajo(x); if (y <= y0 + 1e-5) { dy = dy0; break; } }
+        vuelve(x, qA, qF, qH); sub[k][i] = dy; algo = true;
+      });
+    }
+    if (!algo) continue;
+    // (2) repartido: cada imagen, la media de las de alrededor, sin quedarse corta donde hacía falta. Cuanto más hay que subir,
+    // más imágenes antes empieza: al caer de la estirada la mano bajaba 30 cm en una décima y el codo se doblaba de golpe
+    const ciclo = SUELO_BUCLE.test(clip.name), m = ciclo ? n - 1 : n;
+    const suave = sub.map(a => { let mx = 0; for (const z of a) mx = Math.max(mx, z); const r = Math.max(5, Math.min(14, Math.round(mx * fit / 0.022)));
+      const o = new Float32Array(n); for (let i = 0; i < m; i++) { let s = 0, ws = 0; for (let d = -r; d <= r; d++) { let j = i + d; if (ciclo) j = (j + m) % m; else if (j < 0 || j >= n) continue; const w = r + 1 - Math.abs(d); s += a[j] * w; ws += w; } o[i] = Math.max(a[i], s / ws * (r > 5 ? 1.3 : 1.6)); } if (ciclo) o[n - 1] = o[0]; return o; });
+    // (3) puesto y guardado: los dos huesos de cada miembro que se ha subido
+    const rec = new Map();
+    for (let i = 0; i < n; i++) {
+      pose(times[i]); scene.updateMatrixWorld(true);
+      miembros.forEach((x, k) => {
+        if (!sub[k].some(z => z > 0)) return;
+        if (suave[k][i] > 1e-6) sube(x, suave[k][i]);
+        for (const b of [x.A, x.F, x.H]) { let a = rec.get(b); if (!a) rec.set(b, a = new Float32Array(n * 4)); const q = b.quaternion; if (i && a[i * 4 - 4] * q.x + a[i * 4 - 3] * q.y + a[i * 4 - 2] * q.z + a[i * 4 - 1] * q.w < 0) a.set([-q.x, -q.y, -q.z, -q.w], i * 4); else a.set([q.x, q.y, q.z, q.w], i * 4); }
+      });
+    }
+    for (const [b, a] of rec) { const nm = b.name + '.quaternion', tr = new THREE.QuaternionKeyframeTrack(nm, times.slice(), a), j = clip.tracks.findIndex(t => t.name === nm); if (j >= 0) clip.tracks[j] = tr; else clip.tracks.push(tr); }
+    total++;
+  }
+  for (const [b, q, p] of guarda) { b.quaternion.copy(q); b.position.copy(p); } scene.updateMatrixWorld(true);
+  return total;
 }
 function seamless(clip) {
   let dup = 0, all = 0, step = Infinity;
@@ -732,19 +840,19 @@ function recortaReal(clip, nombre, t0) {
 // (y las de un clip cada «paso» segundos, de 0 a «hasta»)
 function posturasDeClip(scene, clip, hasta, paso) {
   const huesos = []; scene.traverse(o => { if (o.isBone) huesos.push([o, o.quaternion.clone(), o.position.clone()]); });
-  const mixer = new THREE.AnimationMixer(scene), act = mixer.clipAction(clip); act.play(); const fr = [];
-  for (let i = 0; i * paso <= hasta + 1e-6; i++) { mixer.setTime(i * paso); const f = { q: {}, pos: new THREE.Vector3() }; for (const [b] of huesos) { f.q[b.name] = b.quaternion.clone(); if (/Hips$/.test(b.name)) f.pos.copy(b.position); } fr.push(f); }
+  const pon = posePara(scene, clip), fr = [];
+  for (let i = 0; i * paso <= hasta + 1e-6; i++) { pon(i * paso); const f = { q: {}, pos: new THREE.Vector3() }; for (const [b] of huesos) { f.q[b.name] = b.quaternion.clone(); if (/Hips$/.test(b.name)) f.pos.copy(b.position); } fr.push(f); }
   if (fr.length < 2) fr.push(fr[0]);
-  act.stop(); mixer.uncacheRoot(scene); for (const [b, q, p] of huesos) { b.quaternion.copy(q); b.position.copy(p); }
+  for (const [b, q, p] of huesos) { b.quaternion.copy(q); b.position.copy(p); }
   return fr;
 }
 // la postura de un clip en un instante, como la de poseArmado (pelotaMoves.js): el giro de cada hueso y el sitio de la cadera
 function poseDeClip(scene, clip, t) {
   const huesos = []; scene.traverse(o => { if (o.isBone) huesos.push([o, o.quaternion.clone(), o.position.clone()]); });
-  const mixer = new THREE.AnimationMixer(scene), act = mixer.clipAction(clip); act.play(); mixer.setTime(t);
+  posePara(scene, clip)(t);
   const out = { q: {}, pos: new THREE.Vector3() };
   for (const [b] of huesos) { out.q[b.name] = b.quaternion.clone(); if (/Hips$/.test(b.name)) out.pos.copy(b.position); }
-  act.stop(); mixer.uncacheRoot(scene); for (const [b, q, p] of huesos) { b.quaternion.copy(q); b.position.copy(p); }
+  for (const [b, q, p] of huesos) { b.quaternion.copy(q); b.position.copy(p); }
   return out;
 }
 // EL CUERPO FIRME DE LOS PELOTARIS NUEVOS. El autor, 17 de noviembre de 2026: «ni el torso ni el hombro se tienen que
@@ -974,6 +1082,8 @@ export async function loadMeshy(name, lod = false, completo = false) {
     // (con la cabeza cambiada, la altura se mide con la malla deformada por sus huesos: si no, saldría la de antes)
     if (kCab !== 1) g.scene.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(g.scene, kCab !== 1), fit = height / Math.max(0.1, box.max.y - box.min.y);
+    // (y nada por debajo del suelo en el cuerpo nuevo: sinSuelo)
+    if (cuerpoNuevo && !globalThis.__sinSuelo) { const t0 = performance.now(); sinSuelo(g.scene, animations, fit); if (globalThis.__midoSuelo) console.log('sinSuelo', Math.round(performance.now() - t0), 'ms'); }
     // (los dedos: huesos nuevos en cada falange, para que las manos se doblen y agarren; dedos.js. Después de las posturas de
     // armado, que no deben tocarlos. También en la versión ligera de los vecinos del pueblo, que es la que llevan siempre,
     // y en la de los cuerpos de los disfrazados (DEDOS_LIGEROS), que llevan en la mano el isipu, la escoba o la espada
