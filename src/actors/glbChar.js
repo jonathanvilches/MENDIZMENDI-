@@ -140,11 +140,13 @@ MESHY_BY.pastor.Wave = ['Hello', 0.6, 3.7];   // saluda con la mano en alto
 // bucle sin fotograma repetido: si el final coincide con el principio, el clip acaba un fotograma antes
 // (un movimiento con avance —la estirada corre y se lanza metros—, en su sitio: la cadera conserva su altura y lo que se
 // mueve respecto a su primer fotograma por delante y de lado se quita; el sitio del personaje lo lleva el juego)
-function enSuSitio(clip) {
+// (y en el sitio del cuerpo, donde está su cadera en reposo: la estirada empezaba con la cadera a 8 m por delante y el
+// cuerpo salía lejos del jugador, fuera de donde lo pone el juego)
+function enSuSitio(clip, reposo = null) {
   const k = clip.clone();
   for (const t of k.tracks) {
     if (!/Hips\.position$/.test(t.name)) continue;
-    const v = t.values, x0 = v[0], z0 = v[2]; for (let i = 0; i < v.length; i += 3) { v[i] = x0; v[i + 2] = z0; }
+    const v = t.values, x0 = reposo ? reposo.x : v[0], z0 = reposo ? reposo.z : v[2]; for (let i = 0; i < v.length; i += 3) { v[i] = x0; v[i + 2] = z0; }
   }
   return k;
 }
@@ -154,6 +156,7 @@ function enSuSitio(clip) {
 // y al dar la vuelta volvía de golpe: un salto de más de un metro en una sola imagen)
 // (va después de seamless, que quita el último fotograma cuando repite el primero: en estos clips ese último ya vuelve
 // al sitio de salida y, contado, el avance salía cero. El avance de una vuelta, lo que va del primero al último más un paso)
+const caderaReposo = (scene) => { let h = null; scene.traverse(o => { if (!h && o.isBone && /Hips$/.test(o.name)) h = o; }); return h ? h.position.clone() : null; };
 function sinDeriva(clip) {
   const k = clip.clone();
   for (const t of k.tracks) {
@@ -199,7 +202,9 @@ function suavizaBrazos(clip, r = 2) {
 // hombro); y al acabar el golpe vuelve sola a la espera, con las manos sueltas junto a los muslos, como los que esperan en
 // esas fotos. Retorcerla hacia fuera también en la espera dejaba la mano girada: «las manos están giradas»)
 const PALMA_GOLPE = [-0.35, -0.55, 0.75];
-const PALMA_TRAS = /^(Hit|Low|High|Gancho|Volea|BotePronto|Besagain|SaqueG)(L)?$/;
+// (el gancho, no: la mano pasa por encima y baja cruzando, y la palma acaba mirando al cuerpo; el autor, 2 dic: «la palma de
+// la mano aquí ya mira hacia adentro». Su giro lo lleva su postura, pelotaMoves.js, PASA_GN)
+const PALMA_TRAS = /^(Hit|Low|High|Volea|BotePronto|Besagain|SaqueG)(L)?$/;
 export function palmaFuera(scene, clip, izq, obj, desde = 0, lleno = 0.1, vuelve = false) {
   const B = {}; scene.traverse(o => { if (o.isBone) B[o.name.replace(/^mixamorig:?/, '')] = o; });
   const s = izq ? 'Left' : 'Right', F = B[s + 'ForeArm'], H = B[s + 'Hand'], conGiro = !!B[s + 'ForeArmTwist'];
@@ -388,6 +393,48 @@ export function mecanicaReal(scene, clip) {
   for (const [b, a] of rec) pon(b, a);
   lados.forEach((x, k) => pon(x.A, recA[k]));
   return cambios;
+}
+// Los dedos abiertos esperando la pelota (el autor, 2 de diciembre de 2026, con sus fotos: el que espera, las manos delante
+// de la cintura, abiertas). Solo en los cuerpos con huesos en los dedos, el pelotari nuevo: en su reposo cada dedo va
+// doblado unos 20-25° en cada nudillo y la mano parecía medio cerrada. Aquí se estiran hasta dejar «resto» de lo que
+// traen (relajados, no tiesos), en los clips que no mueven los dedos: la espera y los golpes hechos a mano. El pulgar,
+// solo en sus dos últimas falanges: la primera lo separa de la palma y ya va bien
+const DEDOS_ABIERTOS = /^(Ready|Idle|Still|Shuffle[LR]|Low|DejadaBaja|BotePronto|Besagain)L?$/;
+export function dedosAbiertos(scene, clips, resto = 0.25) {
+  const B = {}; scene.traverse(o => { if (o.isBone) B[o.name.replace(/^mixamorig:?/, '')] = o; });
+  if (!B.RightHandIndex1 || !B.LeftHandIndex1) return 0;
+  const guarda = []; scene.traverse(o => { if (o.isBone) guarda.push([o, o.quaternion.clone()]); });
+  scene.updateMatrixWorld(true);
+  const Pw = (o) => o.getWorldPosition(new THREE.Vector3()), W = (o) => o.getWorldQuaternion(new THREE.Quaternion());
+  const abiertos = [];
+  for (const s of ['Right', 'Left']) for (const f of ['Index', 'Middle', 'Ring', 'Pinky', 'Thumb']) {
+    const h = [B[s + 'Hand'], B[s + 'Hand' + f + '1'], B[s + 'Hand' + f + '2'], B[s + 'Hand' + f + '3']];
+    if (h.some(x => !x)) continue;
+    let ultimo = null;   // (el giro del nudillo de antes, en el espacio de su hueso: para la última falange, que no tiene hijo)
+    for (let k = 1; k <= 3; k++) {
+      const b = h[k], hijo = h[k + 1];
+      let R;
+      if (hijo) {
+        const dP = Pw(b).sub(Pw(h[k - 1])).normalize(), dK = Pw(hijo).sub(Pw(b)).normalize(), eje = dK.clone().cross(dP), a = dK.angleTo(dP);
+        if (eje.lengthSq() < 1e-10 || a < 0.01) { ultimo = null; continue; }
+        R = new THREE.Quaternion().setFromAxisAngle(eje.normalize(), a * (1 - resto));
+        ultimo = R.clone().premultiply(W(b.parent).invert()).multiply(W(b.parent));   // (en el espacio del padre de b)
+      } else if (ultimo) R = W(b.parent).multiply(ultimo).multiply(W(b.parent).invert());   // (el mismo giro, una falange más allá)
+      else continue;
+      if (f === 'Thumb' && k === 1) continue;
+      // (el giro en el mundo, pasado al espacio del hueso: nuevo local = padre⁻¹ · R · padre · local)
+      const P = W(b.parent); b.quaternion.premultiply(P.clone().invert().multiply(R).multiply(P)); b.updateMatrixWorld(true);
+      abiertos.push([b, b.quaternion.clone()]);
+    }
+  }
+  for (const [b, q] of guarda) b.quaternion.copy(q); scene.updateMatrixWorld(true);
+  let n = 0;
+  for (const c of clips) {
+    if (!DEDOS_ABIERTOS.test(c.name) || c.tracks.some(t => /Hand(Index|Middle|Ring|Pinky|Thumb)\d\.quaternion$/.test(t.name))) continue;
+    for (const [b, q] of abiertos) c.tracks.push(new THREE.QuaternionKeyframeTrack(b.name + '.quaternion', [0, Math.max(0.01, c.duration)], [...q.toArray(), ...q.toArray()]));
+    n++;
+  }
+  return n;
 }
 function seamless(clip) {
   let dup = 0, all = 0, step = Infinity;
@@ -585,6 +632,8 @@ const DEDOS_LIGEROS = new Set(['sanfermin', 'pastor']);
 const CON_DEDOS = false;
 // (los golpes reales empiezan 0,3 s antes del instante del golpe: tools/blender/golpes-al-juego.py)
 const REAL_GOLPE = 0.3;
+// (los golpes de vídeo, apagados desde el 2 dic 2026: abajo, «ninguno de los golpes de vídeo»)
+const USA_REALES = false;
 // (cuánto antes del golpe se toma la postura de armado: en la derecha y la izquierda de Tabar, el brazo arriba, recto por
 // encima de la cabeza, 0,2 s antes de pegar; de ahí baja de latigazo. El autor, 18 de noviembre: «Tabar sube el brazo
 // por encima de la cabeza»)
@@ -740,15 +789,20 @@ export async function loadMeshy(name, lod = false, completo = false) {
     const pel = /^pelotari/.test(name) ? pelotaMoves(g.scene) : [];
     // (y su carrera, con los pies por debajo del cuerpo y no abiertos en V: carreraNatural, pelotaMoves.js; 20 nov 2026)
     if (pel.length) { const i = g.animations.findIndex(c => c.name === 'Run'); if (i >= 0) g.animations[i] = carreraNatural(g.scene, g.animations[i]); }
-    const armados = pel.length ? Object.fromEntries([['Hit', 'Hit', false], ['HitL', 'Hit', true], ['Low', 'Low', false], ['LowL', 'Low', true], ['High', 'High', false], ['HighL', 'High', true], ['Lleva', 'Lleva', false], ['LlevaC', 'LlevaC', false], ['Bota', 'Bota', false], ['Saque', 'Saque', false]].map(([k, c, iz]) => [k, poseArmado(g.scene, c, iz)])) : null;
+    const armados = pel.length ? Object.fromEntries([['Hit', 'Hit', false], ['HitL', 'Hit', true], ['Low', 'Low', false], ['LowL', 'Low', true], ['High', 'High', false], ['HighL', 'High', true], ['Gancho', 'Gancho', false], ['GanchoL', 'Gancho', true], ['Volea', 'Volea', false], ['VoleaL', 'Volea', true], ['Lleva', 'Lleva', false], ['LlevaC', 'LlevaC', false], ['Bota', 'Bota', false], ['Saque', 'Saque', false]].map(([k, c, iz]) => [k, poseArmado(g.scene, c, iz)])) : null;
     // (los golpes reales: movimientos de pelotaris de verdad sacados de vídeo y pasados a su esqueleto en Blender
     // (tools/blender/golpes-al-juego.py, «Real_Hit», «Real_Volea»...). Sustituyen a los hechos a mano de los golpes que
     // traen: el clip del juego empieza en el golpe y la postura de armado es la del pelotari de verdad un poco antes. El
     // autor, 17 de noviembre de 2026: «imitando la postura de los pelotaris»)
+    // (desde el 2 de diciembre de 2026, ninguno de los golpes de vídeo: lo de después del impacto, en todos, el hecho a mano,
+    // entero hasta volver a la espera —los de vídeo duraban 27 centésimas tras pegar y acababan a medias, la derecha con los
+    // dos brazos al frente, y el gancho, 3 centésimas, quieto con los brazos arriba: el autor, «esta posición es imposible
+    // que ocurra», «quiero que jugando se aprecien perfectamente todos los golpes»—; y los armados, también los hechos a mano
+    // con sus fotos de referencia: el de vídeo de la derecha subía el brazo recto con el tronco doblado hacia delante y el
+    // otro brazo colgando, y los demás, tomados a 8 centésimas del golpe, eran casi el impacto. pelotaMoves.js, ARMADO_N)
     const preC = {};   // (la bajada de los golpes de verdad: abajo)
-    if (pel.length) for (const r of g.animations.filter(a => /^Real_/.test(a.name))) {
+    if (pel.length && USA_REALES) for (const r of g.animations.filter(a => /^Real_HitL?$/.test(a.name))) {
       const n = r.name.slice(5); r.tracks = r.tracks.filter(t => /\.quaternion$/.test(t.name) || /Hips\.position$/.test(t.name));
-      const k = recortaReal(r, n, REAL_GOLPE), i = pel.findIndex(c => c.name === n); if (i >= 0) pel[i] = k; else pel.push(k);
       if (armados && armados[n]) {
         armados[n] = poseDeClip(g.scene, r, REAL_GOLPE - (ARMADO_ANTES[n] ?? 0.08));
         // (y su bajada, desde ese armado hasta el impacto: el pelotari de verdad, con su cadera; armSwing)
@@ -813,11 +867,13 @@ export async function loadMeshy(name, lod = false, completo = false) {
       // (y la mecánica de un cuerpo de verdad en todos menos los que dan vueltas —andar, correr, los pasos de lado—, que ya
       // van limpios y no deben perder la vuelta: mecanicaReal)
       if (!globalThis.__sinMecanica) for (const c of animations) if (!/^(Walk|Run|Sprint|Shuffle[LR]|Lateral[LR])$/.test(c.name)) mecanicaReal(g.scene, c);
+      // (y con los dedos abiertos esperando y pegando, en los cuerpos que tienen huesos en ellos: dedosAbiertos)
+      if (!globalThis.__sinDedos) dedosAbiertos(g.scene, animations);
     }
     // (el cuerpo nuevo: sus movimientos nuevos. Sprint y los pasos de lado dan vueltas; las estiradas, sin el avance de la
     // cadera por el suelo —el sitio del pelotari lo lleva el juego—, solo su altura)
     if (cuerpoNuevo) for (const n of ['Sprint', 'LateralR', 'LateralL', 'EstiradaR', 'EstiradaL']) {
-      if (!src[n]) continue; const k = /^Estirada/.test(n) ? enSuSitio(src[n]) : /^Lateral/.test(n) ? sinDeriva(seamless(src[n])) : seamless(src[n]); k.name = n; k.userData = {}; animations.push(k);
+      if (!src[n]) continue; const k = /^Estirada/.test(n) ? enSuSitio(src[n], caderaReposo(g.scene)) : /^Lateral/.test(n) ? sinDeriva(seamless(src[n])) : seamless(src[n]); k.name = n; k.userData = {}; animations.push(k);
     }
     // (su baile: hay diez, repartidos entre los pelotaris de siempre por su orden, y el de antes, el primero. Son bailes de Meshy
     // pasados a su esqueleto, en un archivo aparte que comparten todos: tools/pelotaris10-bailes.mjs)
@@ -1294,6 +1350,9 @@ export class GlbRig {
     // (el saque, no: su brazo sube por encima de la cabeza y baja por fuera; cortado a las 15 centésimas saltaba de arriba a la
     // carrera. Sigue medio segundo, hasta que el brazo ya baja)
     if (speed > 1.5 && c.oneShot?.golpe && c.oneShot.d - c.oneShot.t > (c.oneShot.name === 'SaqueG' ? 0.5 : 0.15)) c.oneShot = null;
+    // (la estirada: mientras vuela y se desliza el juego lo lleva deprisa y sigue entera; ya levantándose, si echa a correr
+    // —el partido lo suelta a los 2,5 s; game.js, EST.libre—, entra la carrera en vez de acabar de levantarse deslizándose)
+    if (speed > 1.2 && /^Estirada/.test(c.oneShot?.name || '') && c.oneShot.d - c.oneShot.t > 2.2) c.oneShot = null;
     if (grounded && !c.oneShot) {
       if (this.cheer > 0) c.playOnce(this.cheerClip && c.actions[this.cheerClip] ? this.cheerClip : 'Celebrate', this.cheer);
       else if (this.wave > 0 && speed < 1) c.playOnce('Wave', this.wave);

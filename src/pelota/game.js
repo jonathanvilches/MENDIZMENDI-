@@ -77,6 +77,16 @@ const TOL = { iniciacion: 0.3, facil: 0.24, normal: 0.19, dificil: 0.15, experto
 // a partir de esta altura, de volea, el golpe es un gancho: con la izquierda, por encima del hombro, girando hacia la
 // derecha para mandarla a la contracancha (y, con la palanca a la izquierda, a la pared izquierda)
 const GANCHO_Y = 1.55;
+// LA ESTIRADA: tirarse a por la pelota que se va a unos metros, con la mano por delante (el autor, 1 dic 2026: «si voy
+// corriendo hacia la contracancha, me lanzo hacia la derecha con el brazo estirado para darle con la derecha»; 2 dic,
+// «quiero que jugando se aprecien perfectamente todos los golpes y el lanzarse a por la pelota»). Solo quien la tiene en
+// su cuerpo (el pelotari nuevo: puedeEst, que pone match.js). Se lanza 0,40 s antes de tocarla (golpe), cuando corriendo
+// no llega y la pelota pasará a entre 2,7 y 4,2 m, baja (hasta alta) y antes del segundo bote; el cuerpo recorre AV metros
+// a los t segundos (los del clip, cada 0,1 s; glbChar.js, ESTIRADA), escalados (k) para que la mano —mano m por delante de
+// la cadera— llegue a la pelota; se queda en el suelo y está libre a los «libre» segundos
+const EST = { golpe: 0.40, mano: 0.95, kMin: 0.55, kMax: 1.05, desde: 0.36, hasta: 0.46, alta: 1.25, libre: 2.5, ventana: [0.28, 0.62] };
+const EST_AV = [0, 0.81, 1.59, 2.36, 3.11, 3.83, 4.65, 5.26, 5.75, 6.12, 6.35, 6.47, 6.48];
+const estAv = (t) => { const f = clamp(t, 0, 1.2) * 10, i = Math.min(EST_AV.length - 2, Math.floor(f)); return EST_AV[i] + (EST_AV[i + 1] - EST_AV[i]) * Math.min(1, f - i); };
 
 // altura a la que pega en el frontis la cortada y la dejada según la fuerza (0 a 1, la carga del botón) y el joystick
 // arriba o abajo (−1 a 1). También la usa la marca de puntería que se ve en el frontis mientras se carga
@@ -257,6 +267,7 @@ export class PelotaGame {
 
   // ---------------------------------------------------------------- saque
   placeForServe() {
+    for (const id of this.ids || []) if (this.players?.[id]) this.players[id].est = null;   // (el que se tiró, de pie para el saque)
     const s = this.players[this.serverP()];
     if (this.pairs) {
       // el delantero que saca, en el 7 (de ahí sale corriendo); su zaguero, atrás a la derecha; los que restan: el
@@ -335,8 +346,37 @@ export class PelotaGame {
       // (en la diana y las dejadas el rival solo te pasa pelotas: tu golpe no lo devuelve, se juzga solo)
       if (this.reto && this.reto !== 'peloteo' && this.side(who) === 'rival' && !R.serve) return false;
     } else return false;
+    // (tirándose: desde la mano, que va por delante del cuerpo, mientras está en el aire; ya en el suelo, no llega a nada)
+    if (pl.est) { const e = pl.est; if (e.t < EST.ventana[0] || e.t > EST.ventana[1] || e.pego) return false;
+      return Math.hypot(b.x - pl.x - e.ux * EST.mano, b.z - pl.z - e.uz * EST.mano) < Math.max(0.9, reach * 0.8) && b.y > 0.08 && b.y < EST.alta + 0.15; }
     const d = Math.hypot(b.x - pl.x, b.z - pl.z);
     return d < reach && b.y > 0.1 && b.y < 2.4;   // (una dejada bota muy baja: se recoge casi a ras de suelo; arriba, hasta el gancho)
+  }
+  // ¿se tira ahora a por ella? La pelota que pasará dentro de 0,36 a 0,46 s lejos de su alcance pero a tiro de estirada,
+  // baja y antes del segundo bote, si corriendo no llega (ni la tocará en el próximo medio segundo). Devuelve hacia dónde
+  estiradaPara(who) {
+    const pl = this.players[who], R = this.rally;
+    if (!this.puedeEst?.[who] || pl.est || this.phase !== 'rally' || !R || R.turn !== this.side(who)) return null;
+    if (this.pairs || (this.reto && this.reto !== 'peloteo')) return null;
+    if (this.contactoEn(who, 0.55) != null) return null;
+    const pr = this.prediction(), el = this.clock - (this.predAt ?? this.clock);
+    for (const s of pr.samples) {
+      const t = s.t / this.tempo - el; if (t < EST.desde) continue; if (t > EST.hasta) break;
+      if (!s.front && !R.front) continue;
+      const bn = R.front ? R.bounces + s.bounces : s.bounces; if (bn > 1) break; if (R.serve && bn < 1) continue;
+      if (s.y < 0.12 || s.y > EST.alta || s.z > COURT.L + 2.5) continue;
+      const dx = s.x - pl.x, dz = s.z - pl.z, d = Math.hypot(dx, dz), k = (d - EST.mano) / estAv(EST.golpe);
+      if (k < EST.kMin || k > EST.kMax) continue;
+      return { ux: dx / d, uz: dz / d, k };
+    }
+    return null;
+  }
+  // se tira: el cuerpo lo lleva ahora la estirada (movePlayers) y el clip lo pone match.js (st.estirada)
+  tirate(who, c) {
+    const pl = this.players[who];
+    pl.est = { t: 0, x0: pl.x, z0: pl.z, ux: c.ux, uz: c.uz, k: c.k, lado: c.ux >= 0 ? 'R' : 'L', pego: false };
+    pl.swing = 0; pl.cola = false;
+    this.emit({ type: 'estirada', who, lado: pl.est.lado });
   }
   // ¿se le va la pelota de las manos en un momento? (con la cámara, para no esperar más a leer el golpe entero)
   seVa(who, dt) {
@@ -359,8 +399,9 @@ export class PelotaGame {
     else if (this.phase !== 'rally' || !R || R.turn !== this.side(who)) return null;
     else if (this.reto && this.reto !== 'peloteo' && this.side(who) === 'rival' && !R.serve) return null;
     // (y dónde: contactoP, para que el golpe que se prepara sea el del lado y la altura donde la va a tocar)
-    const en = (t, x, y, z) => { this.contactoP = { x, y, z }; return t; };
-    if (this.hittable(who) && (!saque || saqueBaja(this.ball))) return en(0, this.ball.p.x, this.ball.p.y, this.ball.p.z);
+    // (y si será antes del bote, bn 0: de aire, para armar el gancho o la volea; match.js)
+    const en = (t, x, y, z, bn = null) => { this.contactoP = { x, y, z, bn }; return t; };
+    if (this.hittable(who) && (!saque || saqueBaja(this.ball))) return en(0, this.ball.p.x, this.ball.p.y, this.ball.p.z, saque ? null : R.bounces);
     // (el saque, con su vuelo después del bote, con la física de la pelota: le pega bajando, por debajo de SAQUE_Y; la
     // carrera ya le lleva a ella)
     if (saque) { const b = this.ball.clone(), h = 1 / 240;
@@ -377,7 +418,7 @@ export class PelotaGame {
       const bn = R.front ? R.bounces + s.bounces : s.bounces; if (bn > 1) break;
       if ((R.serve && bn < 1) || (deep && bn < 1)) continue;
       if (t < 0 || s.y <= 0.1 || s.y >= 2.4) continue;
-      if (Math.hypot(s.x - pl.x - (pl.vx || 0) * t, s.z - pl.z - (pl.vz || 0) * t) < reach) return en(t, s.x, s.y, s.z);
+      if (Math.hypot(s.x - pl.x - (pl.vx || 0) * t, s.z - pl.z - (pl.vz || 0) * t) < reach) return en(t, s.x, s.y, s.z, bn);
     }
     return null;
   }
@@ -669,7 +710,7 @@ export class PelotaGame {
     const off = o.timing != null && Math.abs(o.timing) > this.tol * 0.35;
     const label = q > 0.85 && !off ? 'perfect' : off && q < 0.75 ? (o.timing < 0 ? 'early' : 'late') : q > 0.6 ? 'good' : q > 0.35 ? 'ok' : o.timing > 0 ? 'late' : 'early';
     if (who === 'you' && label === 'perfect') this.stats.perfect++;
-    this.emit({ type: 'hit', who, side: sd, q, label, shot, sub, real: real.kind, realSub: real.sub, pow, vel: this.ultimo.v, volea: !!o.volea, timing: o.timing ?? null, x: p.x, y: p.y, z: p.z, en: pl.en, cost });
+    this.emit({ type: 'hit', who, side: sd, q, label, shot, sub, real: real.kind, realSub: real.sub, pow, vel: this.ultimo.v, volea: !!o.volea, estirada: !!o.estirada, timing: o.timing ?? null, x: p.x, y: p.y, z: p.z, en: pl.en, cost });
   }
 
   // ---------------------------------------------------------------- árbitro
@@ -977,6 +1018,10 @@ export class PelotaGame {
     return p;
   }
   driveAI(who, dt) {
+    // (tirándose: a la pelota en cuanto la tiene a mano; el cuerpo lo lleva la estirada)
+    { const p0 = this.players[who]; if (p0.est) { const e = p0.est;
+      if (!e.pego && this.hittable(who)) { e.pego = true; const s = this.aiShot(who); return this.strike(who, 0.4 + this.rnd() * 0.35, s.aim, false, clamp(0.3 + this.rnd() * 0.4, 0.2, 0.8), false, null, { estirada: true, volea: this.volley() }); }
+      return; } }
     const pl = this.players[who], sd = this.side(who), base = sd === 'rival' ? this.lvl.rival : who === 'youMate' ? MATE_AI : { speed: 5.4, react: 0.25, error: 0.12 }, Q = this.qual[who];
     // velocidad: lo que corre y la arrancada a las cortas (a uno lento le pillan las dejadas); agilidad: los reflejos
     const tir = this.tired(who);   // (cansado, corre bastante menos, reacciona tarde y falla más: no llega)
@@ -999,6 +1044,8 @@ export class PelotaGame {
       // a 1, le pilla a contrapié)
       const resto = R0.serve && R0.hits === 1, lee = this.lee ?? 0.5, react = resto ? lv.react * RESTO_REACT * (0.45 + lee * 1.1) : lv.react;
       const dash = lv.dash, c = this.interceptFor(who, lv.speed * dash, react);
+      // (no llega corriendo y la pelota se va a unos metros: se tira a por ella, si tiene la estirada)
+      if ((!c || !c.llega) && !this.hittable(who)) { const de = this.estiradaPara(who); if (de) { this.tirate(who, de); return; } }
       if (c) { const w = this.detour(pl, c.x, c.z); tx = w.x; tz = w.z; if (c.z < 8) sprint = dash; else if (resto && Math.hypot(c.x - pl.x, c.z - pl.z) > 2.5) sprint = 1 + (dash - 1) * clamp((lv.smart ?? 0.5) + (0.5 - lee) * 0.8, 0.15, 1); else if (c.z > pl.z + 4 && Math.hypot(c.x - pl.x, c.z - pl.z) / lv.speed > c.t * 0.8) sprint = 1 + (dash - 1) * 0.8; }   // (a por la corta, arrancada; a por la que se va al fondo, carrera atrás)
       const cannon = this.rally.bounces < 1 && this.ball.p.z > 22 && this.deepShot();   // (ese cañonazo al fondo, no de aire)
       if (this.hittable(who) && !cannon) {
@@ -1153,6 +1200,16 @@ export class PelotaGame {
     // quieto y corría a medio gas)
     if (this.autoplay) { you.esprint = 0; if (!(this.phase === 'serveWait' && this.serverP() === 'you')) this.driveAI('you', dt); }   // (el piloto, sin esprint a mano)
     else {
+      // (la estirada, también tú: si la pelota es tuya, se te va a unos metros y vas hacia ella con la palanca —o con el golpe
+      // mantenido—, te tiras; y tirándote, la tocas en cuanto la tienes a mano, sin botón: la palanca y el golpe no cuentan
+      // hasta que te levantas)
+      if (!you.est && this.phase === 'rally' && this.rally.turn === 'you' && this.takerOf('you') === 'you' && !this.camara && !this.hittable('you')) {
+        const im = Math.hypot(inp.mx || 0, inp.mz || 0), c = im > 0.3 || inp.aiming ? this.estiradaPara('you') : null;
+        if (c && (inp.aiming || ((inp.mx || 0) * c.ux + (inp.mz || 0) * c.uz) / im > 0.35)) this.tirate('you', c);
+      }
+      if (you.est) { const e = you.est;
+        if (!e.pego && this.hittable('you')) { e.pego = true; this.strike('you', this.quality('you', 0) * 0.85, you.aim || { x: inp.aimX || 0, y: inp.aimY || 0 }, false, you.pow ?? 0.5, false, null, { estirada: true, volea: this.volley(), timing: 0 }); }
+        inp = { ...inp, mx: 0, mz: 0, hit: false, drop: false, cut: false, aiming: false, sprint: false }; }
       const spd = YOU_RUN * (1 - this.tired('you') * 0.3), mx = clamp(inp.mx || 0, -1, 1), mz = clamp(inp.mz || 0, -1, 1);   // (cansado, corres bastante menos)
       // por parejas, mantener el golpe con la pelota de tu compañero en el aire es pedirla («¡mía!»): si llegas, es tuya
       // y él se aparta (para que descanse si está cansado)
@@ -1262,6 +1319,12 @@ export class PelotaGame {
     this.giveWay(dt, inp);
     const all = this.ids.map(id => this.players[id]);
     for (const p of all) {
+      // (tirándose: donde le lleva la estirada, hacia donde se lanzó; en el suelo, quieto, hasta que se levanta)
+      if (p.est) { const e = p.est, sd = estAv((e.t += dt)) * e.k, h = Math.max(dt, 1e-3);
+        const nx = clamp(e.x0 + e.ux * sd, -COURT.W / 2 + 0.45, COURT.W / 2 + (FEEL.tipo === 'trinquete' ? -0.45 : 2.5)), nz = clamp(e.z0 + e.uz * sd, 2, COURT.L + 3);
+        p.vx = (nx - p.x) / h; p.vz = (nz - p.z) / h; p.x = nx; p.z = nz; p.speed = Math.hypot(p.vx, p.vz); p.face = Math.atan2(e.ux, e.uz);
+        if (e.t >= EST.libre) { p.est = null; p.vx = p.vz = 0; p.speed = 0; }
+        continue; }
       p.x = clamp(p.x + p.vx * dt, -COURT.W / 2 + 0.45, COURT.W / 2 + (FEEL.tipo === 'trinquete' ? -0.45 : 2.5));   // (en el trinquete, la pared derecha)
       p.z = clamp(p.z + p.vz * dt, 2, COURT.L + 3);
       const sp = Math.hypot(p.vx, p.vz); p.speed = sp;

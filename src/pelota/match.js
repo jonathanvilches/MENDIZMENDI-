@@ -46,9 +46,12 @@ const VUELTA = { v: 6.2, acel: 9, freno: 8 };
 const BOLA_EN_MANO = 0.46;
 // (de qué lado le llega la pelota a quien la va a dar, su izquierda es su +X girado con su cara, y a qué altura: el golpe
 // que se ve, derecha o izquierda, sotamano o de aire)
-function golpeDe(P, x, y, z) {
+// (con la mano de su lado: a su izquierda, la izquierda. Lo que le llega por el centro, con la buena: el diestro, la
+// derecha; el zurdo, la izquierda. El autor, 2 dic 2026: «se golpea tanto con la derecha que con la izquierda. Si es zurdo
+// o diestro. Y durante el partido se golpea con las dos manos»)
+function golpeDe(P, x, y, z, zurdo = false) {
   const yaw = P.yaw ?? Math.PI, lat = (x - P.x) * Math.cos(yaw) - (z - P.z) * Math.sin(yaw);
-  return (y > 1.35 ? 'High' : y < 0.42 ? 'Low' : 'Hit') + (lat > 0.15 ? 'L' : '');
+  return (y > 1.35 ? 'High' : y < 0.42 ? 'Low' : 'Hit') + ((zurdo ? lat > -0.15 : lat > 0.15) ? 'L' : '');
 }
 // (estirarse hacia la pelota en el golpe, en metros y segundos: se queda a «cerca» de ella, como mucho «tope» más allá de su
 // sitio; empieza con la pelota a «empieza» metros y está del todo a «llega»; tras el golpe sigue «queda» y vuelve en «vuelve»)
@@ -1783,9 +1786,10 @@ export class PelotaMatch {
     // (cada golpe con la mano de su lado: la pelota a su derecha, la derecha; a su izquierda, la izquierda, también el
     // gancho, que antes iba siempre con la izquierda. La volea y el gancho, con la mano por encima de la cabeza; la dejada,
     // a la altura de la cintura. Lo pide así el autor, noviembre de 2026)
-    // (y desde la noche del 14: el gancho, siempre con la izquierda, y la cortada, con la derecha: «cortada es con la mano
-    // derecha hacia la pared izquierda»)
-    if (e && P) { let g = golpeDe(P, e.x, e.y, e.z); if (e.shot === 'cortada') g = g.replace(/L$/, ''); const iz = g.endsWith('L') ? 'L' : ''; if (e.shot === 'gancho') g = 'GanchoL'; else if (e.volea && /^High/.test(g)) g = 'Volea' + iz; else if (e.shot === 'dejada') g = (e.y < 0.45 ? 'DejadaBaja' : 'Dejada') + iz;
+    // (la noche del 14 el gancho pasó a ir siempre con la izquierda; desde el 2 dic, otra vez con la mano de su lado: «se
+    // golpea tanto con la derecha que con la izquierda… durante el partido se golpea con las dos manos». La cortada, con la
+    // derecha: «cortada es con la mano derecha hacia la pared izquierda»)
+    if (e && P) { let g = golpeDe(P, e.x, e.y, e.z, this.game?.zurdo?.[who]); if (e.shot === 'cortada') g = g.replace(/L$/, ''); const iz = g.endsWith('L') ? 'L' : ''; if (e.shot === 'gancho') g = 'Gancho' + iz; else if (e.volea && /^High/.test(g)) g = 'Volea' + iz; else if (e.shot === 'dejada') g = (e.y < 0.45 ? 'DejadaBaja' : 'Dejada') + iz;
         // (las jugadas de defensa que pasó el autor: el besagain, con la pelota alta y lejos del frontis, por encima del hombro;
         // y el bote pronto, nada más botar, muy agachado y corto. Noviembre de 2026)
         else if (!e.volea && e.y > 1.35 && Math.abs(P.z) > 22) g = 'Besagain' + iz;
@@ -1956,6 +1960,8 @@ export class PelotaMatch {
       if (this.entra?.ok[who]) yaw = Math.atan2(this.camPos.x - side.obj.position.x, this.camPos.z - side.obj.position.z) - grp.rotation.y;
       else if (g.phase === 'point' && P.act === 'cheer') yaw = Math.atan2(1, -0.4);
       if (ch) yaw = MIRA_SENTADO;   // (en la silla, de cara a la cancha)
+      // (tirándose, de cara hacia donde se lanza, sin girar poco a poco: el clip de la estirada va hacia delante)
+      if (P.est) P.yaw = yaw = Math.atan2(P.est.ux, P.est.uz);
       if (D?.salto) P.yaw = yaw;   // (y en el fundido, ya mirando hacia donde toca: sin darse la vuelta a la vista)
       // (y el giro, sin latigazos: como mucho 7 rad/s, que es lo que gira alguien al arrancar a correr)
       { const dYaw = Math.atan2(Math.sin(yaw - (P.yaw ?? yaw)), Math.cos(yaw - (P.yaw ?? yaw))) * (1 - Math.exp(-12 * dt)); const tope = (g.phase === 'point' ? 3 : 7) * dt; P.yaw = P.yaw == null ? yaw : P.yaw + Math.max(-tope, Math.min(tope, dYaw)); }   // (entre tanto y tanto, con calma)
@@ -1963,7 +1969,7 @@ export class PelotaMatch {
       const swingAge = this.t - (this.lastSwing[who] || -9);
       // preparación del golpe: cuando la pelota viene hacia quien le toca, echa el brazo atrás (más cuanto más cerca)
       const ball = g.ball.p, sd = g.side(who), turn = g.phase === 'rally' ? g.rally?.turn === sd && g.rally?.front && (!g.pairs || g.takerOf(sd) === who) : g.phase === 'servePrep' && g.serverP() === who;
-      const dB = Math.hypot(ball.x - P.x, ball.z - P.z), wind = turn ? Math.max(0, Math.min(1, 1 - (dB - 1.0) / 5)) : 0, arma = dB < 2.6 ? golpeDe(P, ball.x, ball.y, ball.z) : (this.armaDe?.[who] || 'Hit');
+      const dB = Math.hypot(ball.x - P.x, ball.z - P.z), wind = turn ? Math.max(0, Math.min(1, 1 - (dB - 1.0) / 5)) : 0, arma = dB < 2.6 ? golpeDe(P, ball.x, ball.y, ball.z, g.zurdo?.[who]) : (this.armaDe?.[who] || 'Hit');
       (this.armaDe ||= {})[who] = arma;
       // (con la cámara, tu pelotari arma el brazo como tú: lo que lo echas atrás, de qué lado y a qué altura)
       // (solo cuando viene la pelota o sacas: si no, cada gesto tuyo, aunque fuera colocarte, le hacía armar el brazo)
@@ -1989,10 +1995,20 @@ export class PelotaMatch {
         // (el golpe que se prepara, el del sitio donde la va a tocar: de qué lado y a qué altura le llegará, con él ya allí.
         // Antes se miraba dónde estaba la pelota en ese momento y a veces armaba con una mano y pegaba con la otra)
         const cp = tc != null && g.phase === 'rally' && g.contactoP;
-        if (cp) { st.arma = golpeDe({ x: P.x + (P.vx || 0) * tc, z: P.z + (P.vz || 0) * tc, yaw: P.yaw }, cp.x, cp.y, cp.z); this.armaDe[who] = st.arma; }
+        if (cp) { st.arma = golpeDe({ x: P.x + (P.vx || 0) * tc, z: P.z + (P.vz || 0) * tc, yaw: P.yaw }, cp.x, cp.y, cp.z, g.zurdo?.[who]);
+          // (de aire, antes del bote: por encima de la cabeza, el gancho, y a la altura del hombro, la volea, con la mano de su
+          // lado, como en swingAnim; con su armado propio, que se ve venir el golpe. El autor, 2 dic 2026: «que el gancho y la
+          // volea se vean claros»)
+          if (cp.bn === 0) { const iz = st.arma.endsWith('L') ? 'L' : ''; st.arma = cp.y >= 1.55 ? 'Gancho' + iz : /^High/.test(st.arma) ? 'Volea' + iz : st.arma; }
+          this.armaDe[who] = st.arma; }
         if (tc != null && g.phase === 'rally') st.wind = Math.max(st.wind, Math.min(1, Math.max(0, 1 - (tc - 0.22) / 0.4)));
       }
       // (con herramienta, todos los golpes con la derecha, que es la que la lleva: el de la izquierda, de revés)
+      // (la estirada: la tiene quien la trae en su cuerpo, el pelotari nuevo; game.js, estiradaPara. Tirándose, ni armado ni
+      // golpe encima: el clip de la estirada lo hace todo, también tocar la pelota; fronton.js)
+      if (who === 'you' || who === 'rival') (g.puedeEst ||= {})[who] = !this.replay && !!side.rig?.char?.actions?.EstiradaR;
+      st.estirada = !!P.est; st.estiradaN = P.est ? 'Estirada' + P.est.lado : null;
+      if (P.est) { st.wind = 0; st.tc = null; st.preOk = false; st.swing = -1; }
       const conHerr = !!ALCANCE[this.herrK]; if (conHerr) { st.arma = String(st.arma || 'Hit').replace(/L$/, ''); st.golpe = String(st.golpe || 'Hit').replace(/L$/, ''); }
       // (y tus brazos y lo agachado que estás, siempre que la cámara te vea: tu pelotari hace lo que haces; glbChar.js, post)
       if (who === 'you' && this.cuerpo?.visto && !this.replay) st.cuerpo = this.cuerpo.brazos();

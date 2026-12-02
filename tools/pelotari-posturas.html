@@ -32,6 +32,10 @@ window.__postura = (o) => {
     for (const k of Object.keys(ARMADOS)) { for (const c of Object.keys(ARMADOS[k])) delete ARMADOS[k][c]; Object.assign(ARMADOS[k], JSON.parse(JSON.stringify(orig[k]))); }
     if (o.cambios) Object.assign(ARMADOS[o.pose], o.cambios);
     const P = poseArmado(mod, o.pose, !!o.izq); for (const [n, q] of Object.entries(P.q)) huesos[n]?.quaternion.copy(q); hueso('Hips')?.position.copy(P.pos);
+  } else if (o.armadoJuego) {
+    // (la postura de armado que usa el juego —en el cuerpo nuevo, la de la derecha y la izquierda sale del golpe de vídeo—)
+    const A = gltf.userData?.armados?.[o.armadoJuego]; if (!A) return { error: 'sin armado ' + o.armadoJuego };
+    for (const [n, q] of Object.entries(A.q)) huesos[n]?.quaternion.copy(q); hueso('Hips')?.position.copy(A.pos);
   } else if (o.clip) { const c = gltf.animations.find(a => a.name === o.clip); if (!c) return { error: 'sin clip ' + o.clip }; mixer.clipAction(c).reset().play(); mixer.setTime(o.t || 0); }
   mod.updateMatrixWorld(true); if (giros && o.giros !== false) mueveGiros(giros, !o.girosTodo); caja.updateMatrixWorld(true);
   // (medidas en el cuerpo: x a su izquierda, y arriba, z hacia delante)

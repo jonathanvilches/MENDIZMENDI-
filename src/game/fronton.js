@@ -865,6 +865,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       P.pos.copy(obj.position); P.heading = obj.rotation.y;
       if (rig.char) { rig.char.back = st.back; rig.char.lado = st.lado; } rig.update(dt, st.speed, true, 0);
       once('you', 'swing', st.swing >= 0, () => rig.doAct?.('hit', 0.5, st.golpe));
+      once('you', 'estirada', st.estirada, () => rig.doAct?.('estirada', 0, st.estiradaN));   // (se tira a por la pelota: game.js, estiradaPara)
       once('you', 'won', st.won, () => rig.doCheer?.());
       once('you', 'baila', st.baila, () => rig.doDance?.());
       once('you', 'lost', st.lost, () => rig.doAct?.('sad'));   // (el tanto perdido: las manos a la cabeza)
@@ -876,6 +877,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       rival.pos.copy(obj.position); rival.heading = obj.rotation.y; rival.speed = st.speed;
       if (red) { red.char.back = st.back; red.char.lado = st.lado; red.update(dt, st.speed, true, 0); }
       once('rival', 'swing', st.swing >= 0, () => red ? red.doAct('hit', 0.5, st.golpe) : rival.anim?.doAct?.('throw', 0.35));
+      once('rival', 'estirada', st.estirada, () => red?.doAct('estirada', 0, st.estiradaN));
       once('rival', 'won', st.won, () => red?.doCheer());
       once('rival', 'baila', st.baila, () => red?.doDance?.());
       once('rival', 'lost', st.lost, () => red?.doAct('sad'));
