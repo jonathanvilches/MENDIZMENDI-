@@ -9,7 +9,7 @@ ya no vale, se borra.
 | --- | --- | --- |
 | **Principal** (coordinación) | Juntar lo de todas, compilar y publicar la web; las cartas animadas y el rediseño de las pantallas del menú (Cómo jugar, pausa, menú y Torneos); las voces, de momento solo Otsagabia (el autor, 18 nov) | `docs/`, la rama `main`, `CLAUDE.md`, `COORDINACION.md`, `src/assets/voz/`, `src/game/vozVecinos.js`, `src/assets/frontones*/`, `src/ui/pantalla.js`, `public/videos/figuras/` |
 | **Pelota · interfaz** (rótulos, animaciones de texto, carruseles, pantallas de frontón) | Todo lo que se ve encima del partido y los menús de pelota | `src/pelota/hud.js`, `src/pelota/vs.js`, `src/pelota/ficha.js`, `src/game/torneo.js`, `src/game/carrusel3d.js`, `entrega/interfaz-pelota/` |
-| **Pelota · personajes** (los 10 pelotaris de siempre, público, jueces, vecinos del mismo estilo) | Modelos 3D y cómo se mueven | `src/actors/`, `src/assets/meshy*/`, `src/assets/chicas/`, `tools/blender/`, `tools/meshy-*`, `tools/chicas/` |
+| **Pelota · personajes** (los 10 pelotaris de siempre, público, jueces, vecinos del mismo estilo). **Desde el 2 dic, además, coordina todo** (el autor: «tú te encargas de coordinar todo»): junta, compila y publica, y si hace falta toca los archivos de otras | Modelos 3D y cómo se mueven | `src/actors/`, `src/assets/meshy*/`, `src/assets/chicas/`, `tools/blender/`, `tools/meshy-*`, `tools/chicas/` |
 | **Otsagabia · locución** | Cerrada. Solo retoques de voces de Otsagabia si el autor los pide | `src/assets/voz/vecinos/ochagavia/`, `entrega/voces-ochagavia-pendientes.md` |
 | **Auditoría · optimización** (24 nov, el autor: «auditoría completa para borrar archivos antiguos, mejorar texturas, lógica, identidad visual… que vaya más deprisa, que no se pare», y el código ordenado y el repositorio listo para pasarlo a un motor como Unity) | Medir y quitar parones, errores y peso; limpiar archivos viejos; ordenar el código y documentar cómo portarlo. En archivos de otras ventanas solo pide cambios aquí | `tools/auditoria-*`, `PORTAR.md`, `tools/exportar-*`, `tools/exportar/`, `exportar/`, `tools/trailer/`, `unity/` (el proyecto de Unity y su paquete), `.github/workflows/exportar-datos.yml`, `PRIVACIDAD.md`, `public/api/informe.js`, `README.md` (el mapa del repositorio para programadores) |
 | Pelotaris nuevos de Meshy | **Parado** por el autor el 18 nov. Estado y cómo retomarlo: `investigacion/pelotaris-nuevos/LEEME.md` | `investigacion/pelotaris-nuevos/` |
@@ -18,14 +18,12 @@ ya no vale, se borra.
 
 Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube; lo borra quien publica.
 
-- **Pelota · personajes** (2 dic, hasta `39a76c9f`): el pelotari nuevo de cuerpo propio dentro del juego, solo con
-  `?nuevos=1` (sprint, pasos de lado, estirada, dedos que agarran la pelota del saque y mano abierta al golpear); a los
-  pelotaris de siempre solo les cambia que la mano se abre al armar el saque, ya sin la pelota. Visto a 1280×720 y 844×390.
+(Nada por ahora: publicado el 2 dic, por la mañana, en la 28.)
 
 
 ## Peticiones entre ventanas
 
-- **De Pelota · personajes a Pelota · interfaz y a Principal** (2 dic, por encargo directo del autor: «el menú del juego de
+- **[Hecho el 2 dic por Pelota · personajes, que ya coordina: el menú en cuadrícula vuelve en `8ab28eee` y las dos apps salen de la misma publicación, la 28]** **De Pelota · personajes a Pelota · interfaz y a Principal** (2 dic, por encargo directo del autor: «el menú del juego de
   pelota me gustaba más el que habías hecho antes en vez de carrusel, uno que habías puesto como por cuadrículas con una
   marquesina debajo, estilo FIFA. Y luego tienes que actualizar para que los dos juegos vayan a la vez: Herri Pilota
   independiente y Herri Pilota dentro de Herrizherri»). (1) **Pelota · interfaz**: el menú de pelota vuelve al del 29 nov,
@@ -737,6 +735,7 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Última publicación
 
+- 2 dic (28), la hizo Pelota · personajes, que coordina desde hoy (el autor: «el menú del juego de pelota me gustaba más el que habías hecho antes… por cuadrículas con una marquesina debajo, estilo FIFA. Y luego tienes que actualizar para que los dos juegos vayan a la vez»): hasta `8ab28eee`. El menú de pelota vuelve a la cuadrícula estilo FIFA con «Última hora» debajo (con El Circuito y los campeonatos con candado) y el pelotari nuevo en prueba con `?nuevos=1`. Herri Pilota (`pilota.html`) y Herrizherri (`index.html`) salen de esta misma compilación. Probado en la web compilada: Herri Pilota de la portada al menú y Herrizherri hasta el mapa, a 844×390 y 1280×720, sin errores. El saque nuevo (brazos estirados, golpe propio, sin parpadeos) espera a que el autor lo vea.
 - 1 dic (27), la hizo la ventana de Auditoría (el autor, con sus capturas de El Circuito y del panel de antes del partido: «textos que se entrecortan… aprovechar mejor los espacios»; la escalera, «que la intentes ubicar en el panel»; «como dos bordes en la parte superior»): hasta `c2025f7f`. El Circuito en dos columnas (la foto con la escalera en vertical debajo, el camino con la foto de cada frontón, el rival con su cara y la raya del escalón siguiente en el escalafón) y el panel con un solo borde, la columna de la derecha a todo el alto y el frontón sin repetir. Probado: El Circuito y el panel a 844×390 y 1280×720 y el humo de la web.
 - 30 nov (26), la hizo la ventana de Auditoría (el autor: «el de adelante es el delantero y el de atrás el zaguero»): hasta `222b4295`. Parejas con el delantero delante y primero. Probado: la liguilla de parejas a 844×390 y 1280×720 y el humo de la web.
 - 30 nov (25), la hizo la ventana de Auditoría (el autor: el panel de antes del partido y la ficha «no me gustan»; la letra con jerarquía; Pelota en casa con sus gestos; público que se mueve; árboles nuevos en todos los frontones): hasta `e26c07b9`. El panel y la ficha nuevos con la carta, la liguilla y el escalafón con jerarquía de letra, Pelota en casa (golpe que espera a la pelota, ritmo normal, barridos, gancho y dejada), el público que se levanta o se va por la punta de su fila y los árboles de Herriz Herri. Probado: panel y ficha a 844×390 y 1280×720, el banco de gestos (658/660), un partido con cámara (4 de 4 golpes dentro), la grada de López y el humo de la web.
