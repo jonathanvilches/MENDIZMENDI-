@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Manos del pelotari</title></head><body>
+<script type="module">
+// Medidas de las manos del pelotari en sus movimientos (actors/glbChar.js: palmaFuera y mecanicaReal), sin partido:
+//  - __palma(clip): hacia dónde mira la palma en cada instante, en los ejes del pelotari (x a su izquierda, y arriba, z delante);
+//  - __foto(clip, t, cámara): una foto con una flecha roja saliendo de la palma;
+//  - __choques2(clip): en qué imágenes la muñeca, la palma, los dedos, el antebrazo o el codo entran en el tronco (con la piel
+//    deformada de verdad) y cuánto; __muneca(clip, t): lo que se dobla la muñeca.
+// ?m=modelo, ?sin=1 sin el giro de la palma, ?sinmeca=1 sin la mecánica de cuerpo. Se maneja desde Playwright.
+import * as THREE from 'three';
+import { loadMeshy, palmaDe, palmaFuera, troncoDe, metidoEn } from '/src/actors/glbChar.js';
+if (new URLSearchParams(location.search).get('sin')) globalThis.__sinPalmaFuera = true;
+if (new URLSearchParams(location.search).get('sinmeca')) globalThis.__sinMecanica = true;
+const _t0 = performance.now();
+const nombre = new URLSearchParams(location.search).get('m') || 'pelotari_nuevo';
+const gltf = await loadMeshy(nombre), mod = gltf.scene, caja = new THREE.Group(); caja.add(mod); caja.scale.setScalar(gltf.userData.fit || 1);
+const huesos = {}; mod.traverse(o => { if (o.isBone) huesos[o.name.replace(/^mixamorig:?/, '')] = o; });
+const mixer = new THREE.AnimationMixer(mod);
+window.__palma = (clip, paso = 0.03, mano = 'Right') => {
+  const c = gltf.animations.find(a => a.name === clip); if (!c) return { error: 'sin clip ' + clip };
+  mixer.stopAllAction(); const act = mixer.clipAction(c); act.reset().play();
+  const h = huesos[mano + 'Hand'], pal = palmaDe(mod, h), out = [];
+  for (let t = 0; t <= c.duration + 1e-4; t += paso) {
+    mixer.setTime(t); caja.updateMatrixWorld(true);
+    const q = h.getWorldQuaternion(new THREE.Quaternion()), n = pal.n.clone().applyQuaternion(q).normalize(), d = pal.d.clone().applyQuaternion(q).normalize();
+    const p = new THREE.Vector3(); h.getWorldPosition(p);
+    out.push({ t: +t.toFixed(2), n: n.toArray().map(v => +v.toFixed(2)), dedos: d.toArray().map(v => +v.toFixed(2)), mano: p.toArray().map(v => +v.toFixed(2)) });
+  }
+  return { dur: +c.duration.toFixed(2), out };
+};
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setSize(520, 520); document.body.appendChild(R.domElement);
+const E = new THREE.Scene(); E.background = new THREE.Color(0x2b3240); E.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.7)); E.add(caja);
+const flecha = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(), 0.35, 0xff2020, 0.1, 0.06); E.add(flecha);
+// (una foto con la flecha roja saliendo de la palma, hacia donde mira)
+window.__foto = (clip, t, cam, mano = 'Right') => {
+  const c = gltf.animations.find(a => a.name === clip); mixer.stopAllAction(); const act = mixer.clipAction(c); act.reset().play(); mixer.setTime(t); caja.updateMatrixWorld(true);
+  const h = huesos[mano + 'Hand'], pal = palmaDe(mod, h), q = h.getWorldQuaternion(new THREE.Quaternion());
+  const ctr = pal.c.clone().applyMatrix4(h.matrixWorld), n = pal.n.clone().applyQuaternion(q).normalize();
+  flecha.position.copy(ctr); flecha.setDirection(n);
+  const C = new THREE.PerspectiveCamera(30, 1, 0.02, 50); C.position.set(...cam); C.lookAt(ctr); R.render(E, C); return R.domElement.toDataURL('image/jpeg', 0.9);
+};
+window.__repasa = (clip, izq) => { const c = gltf.animations.find(a => a.name === clip).clone(); const r = palmaFuera(mod, c, izq, [0, -0.6, 0.8], 0.02, 0.12); return r && Array.from(r.A).map(a => Math.round(a * 57.3)); };
+
+// (¿se mete la mano o el antebrazo en el tronco? El tronco, por trozos: para cada hueso de la espalda, la elipse que forman
+// los puntos de la malla que mueve sobre todo él, en su propio espacio; un punto del brazo está dentro si cae en la elipse
+// del trozo más cercano a su altura. Se mide la muñeca, el centro de la palma, la punta de los dedos y medio antebrazo)
+const TRONCO = (() => {
+  let mesh = null; mod.traverse(o => { if (o.isSkinnedMesh && (!mesh || o.geometry.attributes.position.count > mesh.geometry.attributes.position.count)) mesh = o; });
+  const sk = mesh.skeleton, g = mesh.geometry, P = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, v = new THREE.Vector3();
+  const nom = (b) => b.name.replace(/^mixamorig:?/, '');
+  const trozos = ['Hips', 'Spine', 'Spine1', 'Spine2'].map(n => sk.bones.findIndex(b => nom(b) === n)).filter(i => i >= 0);
+  const R = {};
+  for (const ib of trozos) {
+    const inv = sk.boneInverses[ib], pts = [];
+    for (let i = 0; i < P.count; i++) { let w = 0; for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === ib) w += sw.getComponent(i, k); if (w < 0.5) continue; v.fromBufferAttribute(P, i).applyMatrix4(mesh.bindMatrix).applyMatrix4(inv); pts.push(v.clone()); }
+    if (pts.length < 20) continue;
+    // (en el espacio del hueso: y a lo largo de la espalda; la elipse en x y z, con el 95 % de los puntos)
+    const q = (a, f) => { const s = a.slice().sort((x, y) => x - y); return s[Math.floor(f * (s.length - 1))]; };
+    const xs = pts.map(p => p.x), zs = pts.map(p => p.z), ys = pts.map(p => p.y);
+    R[ib] = { b: sk.bones[ib], cx: (q(xs, 0.03) + q(xs, 0.97)) / 2, rx: (q(xs, 0.97) - q(xs, 0.03)) / 2, cz: (q(zs, 0.03) + q(zs, 0.97)) / 2, rz: (q(zs, 0.97) - q(zs, 0.03)) / 2, y0: q(ys, 0.02), y1: q(ys, 0.98) };
+  }
+  return Object.values(R);
+})();
+window.__tronco = () => TRONCO.map(t => ({ hueso: t.b.name, rx: +t.rx.toFixed(3), rz: +t.rz.toFixed(3), y0: +t.y0.toFixed(3), y1: +t.y1.toFixed(3) }));
+const dentro = (pw) => {   // (cuánto se mete un punto, en fracción del radio: >0 dentro; y en qué trozo)
+  let peor = -9, cual = null;
+  for (const t of TRONCO) {
+    const l = pw.clone().applyMatrix4(t.b.matrixWorld.clone().invert());
+    if (l.y < t.y0 || l.y > t.y1) continue;
+    const e = Math.hypot((l.x - t.cx) / t.rx, (l.z - t.cz) / t.rz), d = 1 - e;
+    if (d > peor) { peor = d; cual = t.b.name.replace(/^mixamorig:?/, ''); }
+  }
+  return [peor, cual];
+};
+window.__choques = (clip, paso = 1 / 30) => {
+  const c = gltf.animations.find(a => a.name === clip); if (!c) return { error: 'sin clip ' + clip };
+  mixer.stopAllAction(); const act = mixer.clipAction(c); act.reset().play(); const out = [];
+  for (let t = 0; t <= c.duration + 1e-4; t += paso) {
+    mixer.setTime(t); caja.updateMatrixWorld(true);
+    const f = { t: +t.toFixed(2) };
+    for (const s of ['Right', 'Left']) {
+      const h = huesos[s + 'Hand'], fa = huesos[s + 'ForeArm'], pal = palmaDe(mod, h); if (!h || !fa || !pal) continue;
+      const W = new THREE.Vector3(), E = new THREE.Vector3(); h.getWorldPosition(W); fa.getWorldPosition(E);
+      const C = pal.c.clone().applyMatrix4(h.matrixWorld), D = pal.c.clone().addScaledVector(pal.d, pal.largo * 0.9).applyMatrix4(h.matrixWorld), M = W.clone().lerp(E, 0.5);
+      const r = [['mun', W], ['pal', C], ['ded', D], ['ant', M]].map(([n, p]) => [n, ...dentro(p)]).filter(x => x[1] > 0);
+      if (r.length) f[s[0]] = r.map(([n, d, b]) => `${n}:${(d * 100).toFixed(0)}%${b}`).join(' ');
+    }
+    if (f.R || f.L) out.push(f);
+  }
+  return { dur: +c.duration.toFixed(2), out };
+};
+
+// (lo mismo con la malla de verdad: la piel del tronco deformada en cada imagen —los puntos que mueven sobre todo la
+// cadera, la espalda y el cuello—; un punto del brazo está dentro si, frente a los puntos de piel más cercanos, queda al
+// otro lado de su normal, y cuánto)
+const PIEL = (() => {
+  let mesh = null; mod.traverse(o => { if (o.isSkinnedMesh && (!mesh || o.geometry.attributes.position.count > mesh.geometry.attributes.position.count)) mesh = o; });
+  const sk = mesh.skeleton, g = mesh.geometry, P = g.attributes.position, N = g.attributes.normal, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+  const tr = new Set(sk.bones.map((b, i) => [b, i]).filter(([b]) => /(Hips|Spine|Spine1|Spine2|Neck)$/.test(b.name)).map(([, i]) => i));
+  const idx = []; for (let i = 0; i < P.count; i += 2) { let w = 0; for (let k = 0; k < 4; k++) if (tr.has(si.getComponent(i, k))) w += sw.getComponent(i, k); if (w > 0.7) idx.push(i); }
+  return { mesh, idx, P, N };
+})();
+const pielAhora = () => {
+  const { mesh, idx, P, N } = PIEL, pts = new Float32Array(idx.length * 3), nor = new Float32Array(idx.length * 3), v = new THREE.Vector3(), n = new THREE.Vector3(), o = new THREE.Vector3();
+  mesh.skeleton.update();
+  for (let j = 0; j < idx.length; j++) {
+    const i = idx[j]; v.fromBufferAttribute(P, i); mesh.applyBoneTransform(i, v); v.applyMatrix4(mesh.matrixWorld);
+    // (la normal: el punto un poco hacia fuera, deformado igual, menos el punto)
+    n.fromBufferAttribute(P, i).addScaledVector(o.fromBufferAttribute(N, i), 0.01); mesh.applyBoneTransform(i, n); n.applyMatrix4(mesh.matrixWorld).sub(v).normalize();
+    pts.set([v.x, v.y, v.z], j * 3); nor.set([n.x, n.y, n.z], j * 3);
+  }
+  return { pts, nor };
+};
+const metido = (S, p) => {   // (cuánto entra, en metros: >0 dentro)
+  const { pts, nor } = S, best = []; 
+  for (let j = 0; j < pts.length / 3; j++) { const dx = p.x - pts[j * 3], dy = p.y - pts[j * 3 + 1], dz = p.z - pts[j * 3 + 2], d2 = dx * dx + dy * dy + dz * dz; if (d2 > 0.04) continue; best.push([d2, j, dx, dy, dz]); }
+  if (!best.length) return -1; best.sort((a, b) => a[0] - b[0]);
+  let s = 0, k = 0; for (const [, j, dx, dy, dz] of best.slice(0, 6)) { s += dx * nor[j * 3] + dy * nor[j * 3 + 1] + dz * nor[j * 3 + 2]; k++; }
+  return -s / k;
+};
+window.__choques2 = (clip, paso = 1 / 30, margen = 0.012) => {
+  const c = gltf.animations.find(a => a.name === clip); if (!c) return { error: 'sin clip ' + clip };
+  mixer.stopAllAction(); const act = mixer.clipAction(c); act.reset().play(); const out = []; let peor = 0;
+  for (let t = 0; t <= c.duration + 1e-4; t += paso) {
+    mixer.setTime(t); caja.updateMatrixWorld(true); const S = pielAhora(); const f = { t: +t.toFixed(2) };
+    for (const s of ['Right', 'Left']) {
+      const h = huesos[s + 'Hand'], fa = huesos[s + 'ForeArm'], pal = palmaDe(mod, h); if (!h || !fa || !pal) continue;
+      const W = new THREE.Vector3(), E = new THREE.Vector3(); h.getWorldPosition(W); fa.getWorldPosition(E);
+      const C = pal.c.clone().applyMatrix4(h.matrixWorld), D = pal.c.clone().addScaledVector(pal.d, pal.largo * 0.9).applyMatrix4(h.matrixWorld);
+      const r = [['muñeca', W], ['palma', C], ['dedos', D], ['antebrazo', W.clone().lerp(E, 0.5)], ['codo', E]].map(([n, p]) => [n, metido(S, p)]).filter(x => x[1] > margen);
+      if (r.length) { f[s[0]] = r.map(([n, d]) => `${n} ${(d * 100).toFixed(1)}cm`).join(', '); peor = Math.max(peor, ...r.map(x => x[1])); }
+    }
+    if (f.R || f.L) out.push(f);
+  }
+  return { dur: +c.duration.toFixed(2), out, peor: +(peor * 100).toFixed(1) };
+};
+window.__depura = (clip, t, lado = 'Left') => {
+  const c = gltf.animations.find(a => a.name === clip); mixer.stopAllAction(); const act = mixer.clipAction(c); act.reset().play(); mixer.setTime(t); caja.updateMatrixWorld(true);
+  const T = troncoDe(mod), S = pielAhora(), h = huesos[lado + 'Hand'], fa = huesos[lado + 'ForeArm'], pal = palmaDe(mod, h);
+  const Wp = new THREE.Vector3(), E = new THREE.Vector3(); h.getWorldPosition(Wp); fa.getWorldPosition(E);
+  const pts = { muneca: Wp, palma: pal.c.clone().applyMatrix4(h.matrixWorld), dedos: pal.c.clone().addScaledVector(pal.d, pal.largo * 0.9).applyMatrix4(h.matrixWorld), codo: E };
+  const r = {}; for (const [k, p] of Object.entries(pts)) { const m = metidoEn(T, p, 0.02); r[k] = { piel: +(metido(S, p) * 100).toFixed(1), elipse: m ? +(m.d * 100).toFixed(1) : null, p: p.toArray().map(v => +v.toFixed(3)) }; }
+  return { trozos: T.map(t => ({ b: t.b.name, rx: +t.rx.toFixed(3), rz: +t.rz.toFixed(3), y0: +t.y0.toFixed(3), y1: +t.y1.toFixed(3), s: +t.b.matrixWorld.getMaxScaleOnAxis().toFixed(4), pos: t.b.getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(3)) })), r };
+};
+window.__muneca = (clip, t) => {
+  const ang = () => ['Right', 'Left'].map(sd => { const h = huesos[sd + 'Hand'], fa = huesos[sd + 'ForeArm'], pal = palmaDe(mod, h); caja.updateMatrixWorld(true);
+    const W = new THREE.Vector3(), E = new THREE.Vector3(); h.getWorldPosition(W); fa.getWorldPosition(E); const d = pal.d.clone().applyQuaternion(h.getWorldQuaternion(new THREE.Quaternion()));
+    return Math.round(W.sub(E).angleTo(d) * 57.3); });
+  mixer.stopAllAction(); if (!clip) { mod.traverse(o => { if (o.isBone && o.userData._q0) o.quaternion.copy(o.userData._q0); }); return ang(); }
+  const c = gltf.animations.find(a => a.name === clip); const act = mixer.clipAction(c); act.reset().play(); mixer.setTime(t); return ang();
+};
+mod.traverse(o => { if (o.isBone) o.userData._q0 = o.quaternion.clone(); });
+window.__clips = () => gltf.animations.map(a => a.name);
+window.__carga = Math.round(performance.now() - _t0);
+window.__listo = true;
+</script></body></html>
