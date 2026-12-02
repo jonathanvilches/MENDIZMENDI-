@@ -24,7 +24,10 @@ const HAY = new Set(Object.keys(import.meta.glob('@meshy-full/pelotari_nuev*.glb
 const PARADOS = true;
 // (para verlo antes de encenderlo: con «?nuevos=1» en la dirección salen los nuevos, sin tocar el ajuste de nadie)
 const PRUEBA = (() => { try { return /[?&]nuevos=1\b/.test(location.search); } catch (e) { return false; } })();
-export const hayNuevos = () => (!PARADOS || PRUEBA) && HAY.size > 0;
+// (2 dic 2026: el chico nuevo vuelve, a prueba, con su cuerpo y sus golpes nuevos; el autor: «que se pueda elegir al nuevo
+// pelotari para ver cómo juega». Se enciende en «Elige tu pelotari», junto al botillero, o en Ajustes. Las chicas nuevas
+// siguen paradas: con los nuevos, ellas salen con las de siempre)
+export const hayNuevos = () => HAY.has('pelotari_nuevo') || ((!PARADOS || PRUEBA) && HAY.size > 0);
 /** El estilo elegido: 'nuevo' o 'clasico' (el de siempre; también si los nuevos aún no están) */
 export const estiloElegido = () => { try { return hayNuevos() && (PRUEBA || localStorage.getItem(K) === 'nuevo') ? 'nuevo' : 'clasico'; } catch (e) { return 'clasico'; } };
 export const ponEstilo = (v) => { try { localStorage.setItem(K, v === 'nuevo' ? 'nuevo' : 'clasico'); } catch (e) { /* sin almacenamiento */ } };
@@ -32,6 +35,7 @@ export const ponEstilo = (v) => { try { localStorage.setItem(K, v === 'nuevo' ? 
  *  mismo de los que haya); null si toca el de siempre */
 export function modeloNuevo(color, chica = false, nombre = '') {
   if (estiloElegido() !== 'nuevo') return null;
+  if (chica && PARADOS && !PRUEBA) return null;
   const c = color === 'rojo' ? 'rojo' : 'azul', hay = NUEVOS[chica ? 'chica' : 'chico'].filter(v => HAY.has(v[c]));
   if (!hay.length) return null;
   const h = [...String(nombre || '')].reduce((a, ch) => (Math.imul(a, 31) + ch.charCodeAt(0)) >>> 0, 7);

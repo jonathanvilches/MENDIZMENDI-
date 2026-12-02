@@ -48,6 +48,10 @@ con esa misma licencia.
 | `retos.webp` | Retos | Mirafuentes | [Mirafuentes - Frontón 01.jpg](https://commons.wikimedia.org/wiki/File:Mirafuentes_-_Front%C3%B3n_01.jpg) | Basotxerri | CC BY-SA 4.0 | Ekaitz |
 | `camara.webp` | Pelota en casa | Irañeta (cubierto) | [Irañeta - Frontón 01.jpg](https://commons.wikimedia.org/wiki/File:Ira%C3%B1eta_-_Front%C3%B3n_01.jpg) | Basotxerri | CC BY-SA 4.0 | Oihana |
 | `coleccion.webp` | Pelotaris | Urroz de Santesteban | [Urroz de Santesteban - Frontón 01.jpg](https://commons.wikimedia.org/wiki/File:Urroz_de_Santesteban_-_Front%C3%B3n_01.jpg) | Basotxerri | CC BY-SA 4.0 | Amaia |
+| `sanfermin.webp` | San Fermín | Labrit, Iruña | foto de dentro que pasó el autor el 2 dic 2026 | — | sin licencia libre conocida (referencia del autor) | Aitor |
+| `blanca.webp` | La Blanca | Ogueta, Vitoria | [Vitoria - Frontón Ogueta 03.jpg](https://commons.wikimedia.org/wiki/File:Vitoria_-_Front%C3%B3n_Ogueta_03.jpg), con dos fotos del autor para cómo está hoy | Zarateman | CC0 | Nerea |
+| `semanagrande.webp` | Semana Grande | Atano III, Donostia | [Atano 3 pilotalekua barnetik.png](https://commons.wikimedia.org/wiki/File:Atano_3_pilotalekua_barnetik.png) | Gotzon | CC BY-SA 4.0 | Julen |
+| `sanmateo.webp` | San Mateo | Adarraga, Logroño | [Fronton Adarraga.JPG](https://commons.wikimedia.org/wiki/File:Fronton_Adarraga.JPG) | Pablovp | CC BY-SA 4.0 | Asier |
 
 El 19 de noviembre de 2026, por la noche, se rehízo `camara.webp`: en la de Fontellas la pelotari quedaba pequeña en
 una esquina de la calle y el frontón no se reconocía (el autor: «cambia la de la chica que está en la esquina del
@@ -63,3 +67,11 @@ mismo tamaño y en el mismo sitio que los demás.
 Las del 16 de noviembre, dibujadas en el estilo del juego, están en entrega/pelota-fondos-dibujados-16nov; las de antes,
 sin pelotari, en entrega/pelota-fondos-anteriores. En entrega/pelota-fondos-reales-17nov/alternativas quedan otras
 versiones con el pelotari más grande, por si el autor las prefiere.
+
+Las cuatro de las ferias de verdad (San Fermín, La Blanca, Semana Grande y San Mateo) se hicieron el 2 de diciembre de 2026
+con el mismo modelo, ya a 4K (2560 × 3200, calidad alta) y en vertical, con la carta en mente: el frontón vacío, sin
+publicidad ni letras (salvo el nombre «Ogueta» de su franja azul), con la perspectiva limpia y el pelotari de brazos
+cruzados a su tamaño en la cancha (el autor: «frontones vacíos sí… publicidad, quitarla… con perspectiva lógica y limpia»
+y «máxima calidad y definición para pantallas grandes»). Aquí, a 896, 1280 y 2048 px, y en `uhd/` la de 2560 tal cual sale,
+sin ampliar: el pelotari ya ocupa más de la mitad del alto. Falta la de Aste Nagusia (frontón Bizkaia): no hay foto libre
+de dentro.

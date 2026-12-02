@@ -20,6 +20,8 @@ import { openFicha } from '../pelota/ficha.js';
 import { tusCualidades, tuPelotari } from './pelotariProgreso.js';
 import { pelotariCard, CARTA_ALTO, escudoDe } from '../ui/sportCard.js';
 import { BOTILLEROS, botilleroDe, retratoBotillero, figuraBotillero } from '../pelota/botilleroRetrato.js';
+import { hayNuevos, estiloElegido, ponEstilo } from '../pelota/estiloPelotari.js';
+import RETRATO_NUEVO from '../assets/pelotaris-nuevos/retrato-pelotari-nuevo.webp?url';
 // los pelotaris del autor (src/ui/pelotariFig.js): sus nombres y sus figuras, también en las portadas del menú de pelota
 // (las ilustraciones de antes de esas portadas siguen en src/assets/pelota, sin cargarse)
 import { pelotariFig, pelotariSrc, RIVALES } from '../ui/pelotariFig.js';
@@ -68,7 +70,11 @@ const nitida = (k) => { const l = [FONDOS_M[k] && `${FONDOS_M[k]} 1280`, FONDOS_
 // la ilustración entera, con la figura pequeña en medio del frontón
 const FIGURA = { camara: [0.504, 0.541, 0.93], coleccion: [0.52, 0.555, 0.925], comarcas: [0.527, 0.655, 0.935], cuatro: [0.525, 0.447, 0.776],
   fiestas: [0.496, 0.66, 0.982], frontones: [0.544, 0.645, 0.98], gran: [0.497, 0.684, 0.912], invierno: [0.653, 0.572, 0.75], libre: [0.703, 0.51, 0.731],
-  mano: [0.486, 0.611, 0.812], parejas: [0.511, 0.607, 0.931], promesas: [0.502, 0.6166, 0.9826], retos: [0.472, 0.625, 0.915], trinquete: [0.518, 0.517, 0.93], valles: [0.545, 0.639, 0.943] };
+  mano: [0.486, 0.611, 0.812], parejas: [0.511, 0.607, 0.931], promesas: [0.502, 0.6166, 0.9826], retos: [0.472, 0.625, 0.915], trinquete: [0.518, 0.517, 0.93], valles: [0.545, 0.639, 0.943],
+  // (las cuatro ferias de verdad, 2 dic 2026, hechas ya en vertical, 2 × 3, con suelo de sobra bajo los pies, y medidas así: el
+  // autor, «hay que generar las nuevas portadas de los nuevos torneos… frontones vacíos… máxima calidad y definición para
+  // pantallas grandes» y «todas las imágenes del juego deben ir en 4k»)
+  sanfermin: [0.467, 0.318, 0.894], blanca: [0.48, 0.27, 0.87], semanagrande: [0.49, 0.228, 0.858], sanmateo: [0.51, 0.245, 0.8775] };
 // LAS PORTADAS AMPLIADAS POR ABAJO (19 de noviembre de 2026; el autor, con el carrusel en el iPhone: «los personajes no
 // están cerrados en las cards»). En diez de las quince la figura tenía los pies pegados al borde de abajo de la imagen:
 // no quedaba suelo debajo para subirla y los pies acababan tapados por el nombre. A esas se les pintó con Higgsfield
@@ -77,7 +83,7 @@ const FIGURA = { camara: [0.504, 0.541, 0.93], coleccion: [0.52, 0.555, 0.925], 
 const AMPLIADA = new Set(['camara', 'coleccion', 'comarcas', 'fiestas', 'frontones', 'gran', 'parejas', 'retos', 'trinquete', 'valles']);
 // (y la de Promesas, ampliada por arriba y por abajo el 19 de noviembre de 2026, por la noche, para que su pelotari quepa
 // del mismo tamaño y en el mismo sitio que los demás: mide 2048 × 2542; su figura, ya medida en la imagen nueva)
-const ALTO = { camara: 2542 / 2048, promesas: 2542 / 2048 };
+const ALTO = { camara: 2542 / 2048, promesas: 2542 / 2048, sanfermin: 1.5, blanca: 1.5, semanagrande: 1.5, sanmateo: 1.5 };
 // TODOS DEL MISMO TAMAÑO Y EN EL MISMO SITIO (19 de noviembre de 2026; el autor: «todos los jugadores deben tener el mismo
 // tamaño y estar en la misma posición, centrado en la tarjeta»). Antes, las tres con la figura más pequeña en su imagen
 // (el Invierno, el Manomanista y la de Pelota en casa) no se acercaban más de un límite y su pelotari salía menor que los
@@ -844,7 +850,7 @@ function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' })
         <div class="ep2-ficha" aria-live="polite"><div class="ep2-cab"><div class="ep2-nom"><small></small><b></b></div><span class="ep2-chips"></span></div>
           <p class="ep2-arq"></p>
           <div class="ep2-qs">${EP_Q.map((q, i) => `<div class="ep2-q" data-q="${q}"><span><small>${EP_QN[lang][i]}</small><b></b></span><i><em></em></i></div>`).join('')}</div></div></div>
-      ${ptPie({ info: `<div class="ep2-fila" role="listbox" aria-label="${eu ? 'Pilotariak' : 'Pelotaris'}">${items.map(mini).join('')}</div>`, botones: `${botonBotillero(eu)}<button type="button" class="lg-btn go c3-jugar" data-a="ok">${eu ? 'Jokatu' : 'Jugar'}</button>` })}`);
+      ${ptPie({ info: `<div class="ep2-fila" role="listbox" aria-label="${eu ? 'Pilotariak' : 'Pelotaris'}">${items.map(mini).join('')}</div>`, botones: `${hayNuevos() ? botonNuevo(eu) : ''}${botonBotillero(eu)}<button type="button" class="lg-btn go c3-jugar" data-a="ok">${eu ? 'Jokatu' : 'Jugar'}</button>` })}`);
     r.firstElementChild.classList.add('pt-pant', 'ep2-pant');
     let pausa = false;   // (con el anillo de los botilleros abierto encima, las teclas son suyas)
     const medio = r.querySelector('.ep2'), carta = r.querySelector('.ep2-carta'), ficha = r.querySelector('.ep2-ficha'), fila = r.querySelector('.ep2-fila');
@@ -890,6 +896,7 @@ function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' })
       const b = e.target.closest('[data-a]'); if (!b) return;
       if (b.dataset.a === 'bot') { if (pausa) return; pausa = true; const id = await anilloBotillero(); pausa = false;
         if (id) { const P = profile(); if (P.botillero !== id) { P.botillero = id; saveProfile(); } b.outerHTML = botonBotillero(eu); } return; }
+      if (b.dataset.a === 'nuevo') { ponEstilo(estiloElegido() === 'nuevo' ? 'clasico' : 'nuevo'); b.outerHTML = botonNuevo(eu); return; }
       if (b.dataset.a === 'ok' && cerrada(cur)) return;
       fin(b.dataset.a === 'ok' ? cur.k : null);
     });
@@ -953,6 +960,11 @@ function cssElige() {
  *  entrenador… como en el FIFA, que puedas elegir cuál es tu botillero… el palmarés del botillero, cuántas txapelas ha
  *  conseguido»). En el pie de «Elige tu pelotari», junto a «Jugar», el tuyo con su cara y su nombre; al tocarlo, el anillo
  *  de sus cartas. Se guarda en el perfil (botillero) y es el que se sienta contigo en el descanso (game/fronton.js). */
+// (EL PELOTARI NUEVO, A PRUEBA. El autor, 2 dic 2026: «que se pueda elegir al nuevo pelotari para ver cómo juega». Junto
+// al botillero, un botón que lo enciende o lo apaga para los partidos: tú y tus rivales, con el chico nuevo, su cuerpo y
+// sus golpes; las chicas, las de siempre. Es el mismo ajuste que el de Ajustes: pelota/estiloPelotari.js)
+const botonNuevo = (eu) => { cssBotillero(); const on = estiloElegido() === 'nuevo';
+  return `<button type="button" class="lg-btn bo-elige pe-nuevo" data-a="nuevo" aria-pressed="${on}" style="--eq:${on ? '#ffd166' : '#6b5a8e'}"><img src="${RETRATO_NUEVO}" alt="" draggable="false"><span><small>${on ? (eu ? 'Proban · piztuta' : 'En prueba · sí') : (eu ? 'Proban' : 'En prueba')}</small><b>${eu ? 'Pilotari berria' : 'Pelotari nuevo'}</b></span></button>`; };
 const botonBotillero = (eu) => { const B = botilleroDe(profile().botillero); cssBotillero();
   return `<button type="button" class="lg-btn bo-elige" data-a="bot" style="--eq:${B.camiseta}" aria-label="${eu ? 'Botileroa' : B.girl ? 'Botillera' : 'Botillero'}: ${esc(B.nombre)}"><img src="${retratoBotillero(B)}" alt="" draggable="false"><span><small>${eu ? 'Botileroa' : B.girl ? 'Botillera' : 'Botillero'}</small><b>${esc(B.nombre)}</b></span></button>`; };
 // (su carta, con la silueta de las de los pelotaris: la categoría, por sus txapelas; la cinta de la corona, de su camiseta;
@@ -1005,6 +1017,8 @@ function cssBotillero() {
 .bo-elige span{display:flex;flex-direction:column;line-height:1.05;min-width:0}
 .bo-elige small{font:700 11px/1.1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#d9cdef}
 .bo-elige b{font:800 clamp(15px,3.8vh,19px)/1.1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
+.pe-nuevo[aria-pressed="true"]{box-shadow:inset 0 0 0 2px #ffd166}.pe-nuevo[aria-pressed="true"] small{color:#ffd166}
+.pe-nuevo[aria-pressed="false"] img{filter:saturate(.35) brightness(.85)}
 .gx-card.bo-carta .gx-st{grid-template-columns:1fr 1fr}
 .gx-card.bo-carta .gx-fig>img{position:absolute;left:50%;top:0;width:150%;height:auto;max-width:none;object-fit:initial;transform:translateX(-50%)}
 @media (orientation:portrait){.pt-acc .lg-btn.bo-elige{flex:1.2 1 0}}`;
