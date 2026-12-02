@@ -45,7 +45,7 @@ export function ponDedos(root, metro) {
 }
 
 function dedosDe(root, hand, lado, metro) {
-  if (hand.children.some(c => c.isBone)) return null;   // (ya tiene dedos)
+  if (hand.children.some(c => c.isBone)) return dedosConHuesos(root, hand, lado, metro);   // (ya trae huesos en los dedos)
   const meshes = []; root.traverse(o => { if (o.isSkinnedMesh && o.skeleton?.bones.includes(hand)) meshes.push(o); });
   if (!meshes.length) return null;
   // (los puntos que mueve la mano, en el espacio de su hueso)
@@ -457,6 +457,86 @@ function posturas(digs, { d, N, pc, grosor, metro }) {
     return { centro: Cm.toArray(), eje: eje.toArray(), n: N.toArray(), d: d.toArray(), hueco: m.rho, ancho: hi - lo, R: m.rho + rMed, largo: 0 };
   };
   return { poses, agarre: marco(m), agarreBaston: marco(mb), bola: { c: Cb.toArray(), r: rb } };
+}
+// LOS DEDOS DE UN CUERPO QUE YA LOS TRAE (el pelotari nuevo de cuerpo propio: huesos de Mixamo en cada falange; el autor,
+// 1 dic 2026: «además puede mover los dedos para agarrar la pelota en el saque»). No hay que buscarlos en la malla: cada
+// dedo se dobla por sus tres nudillos hacia la palma, alrededor de su bisagra (de lado a lado del dedo). Las posturas son
+// las mismas que las de los dedos hechos aquí: abierta, relajada, al correr, el puño y la pelota del saque, que se mete en
+// el hueco de la mano contra la base de los dedos; cada dedo se cierra hasta que su punta la toca, y el pulgar la aprieta.
+function dedosConHuesos(root, hand, lado, metro) {
+  const pref = hand.name.replace(/Hand$/, ''), hijo = (n) => { let b = null; hand.traverse(o => { if (!b && o.isBone && o.name === pref + 'Hand' + n) b = o; }); return b; };
+  const cadenas = [], nombres = ['Index', 'Middle', 'Ring', 'Pinky', 'Thumb'];
+  for (const n of nombres) { const bs = [1, 2, 3].map(i => hijo(n + i)); if (bs.every(Boolean)) cadenas.push({ n, bs, pulgar: n === 'Thumb' }); }
+  if (cadenas.length < 4) return null;
+  root.updateMatrixWorld(true);
+  const W = (o) => o.getWorldPosition(new THREE.Vector3()), H = W(hand), por = Object.fromEntries(cadenas.map(c => [c.n, c]));
+  const I1 = W(por.Index.bs[0]), M1 = W(por.Middle.bs[0]), P1 = W((por.Pinky || por.Ring).bs[0]);
+  let N = new THREE.Vector3().crossVectors(I1.clone().sub(P1), M1.clone().sub(H)).normalize();
+  // (la palma: el lado hacia el que queda la punta del pulgar respecto a los nudillos)
+  if (por.Thumb && W(por.Thumb.bs[2]).sub(M1).dot(N) < 0) N.negate();
+  const r = 0.047 / metro * hand.getWorldScale(new THREE.Vector3()).x;          // (la pelota, en metros del mundo de la malla)
+  // (la palma, medida en la malla: lo que sobresale hacia el lado de la palma —con el guante— la piel que mueve la mano,
+  // entre la muñeca y los nudillos; la pelota se apoya ahí, sin meterse)
+  let grosor = 0.013 * (r / 0.047), radioDedo = 0.009 * (r / 0.047);
+  { const linea = M1.clone().sub(H), L2 = linea.lengthSq(), v = new THREE.Vector3(); let mx = -Infinity;
+    root.traverse(m => { if (!m.isSkinnedMesh || !m.skeleton?.bones.includes(hand)) return;
+      const g = m.geometry, P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight; if (!P || !SI || !SW) return;
+      const ih = m.skeleton.bones.indexOf(hand), dedosI = new Set(cadenas.flatMap(c => c.bs.map(b => m.skeleton.bones.indexOf(b))));
+      for (let i = 0; i < P.count; i++) {
+        let w = 0, wd = 0; for (let k = 0; k < 4; k++) { const j = SI.getComponent(i, k), x = SW.getComponent(i, k); if (j === ih) w += x; else if (dedosI.has(j)) wd += x; }
+        if (w < 0.6 && wd < 0.6) continue;
+        v.fromBufferAttribute(P, i).applyMatrix4(m.bindMatrix); const u = v.clone().sub(H), t = u.dot(linea) / L2;
+        if (w >= 0.6 && t > 0.35 && t < 0.95) mx = Math.max(mx, u.dot(N) - t * linea.dot(N));
+      } });
+    if (isFinite(mx) && mx > 0.003 && mx < 0.06) grosor = mx;
+  }
+  for (const c of cadenas) {
+    c.J = c.bs.map(W); c.T = c.J[2].clone().add(c.J[2].clone().sub(c.J[1]).multiplyScalar(0.85));
+    const d = c.J[1].clone().sub(c.J[0]).normalize(); c.a = new THREE.Vector3().crossVectors(d, N).normalize();
+    c.ql = c.bs.map(b => b.quaternion.clone()); c.qw = c.bs.map(b => b.getWorldQuaternion(new THREE.Quaternion()));
+  }
+  // (la cadena doblada: cada nudillo gira lo suyo alrededor de la bisagra; devuelve las articulaciones y la punta)
+  const dobla = (c, ang) => {
+    const P = [...c.J.map(v => v.clone()), c.T.clone()], q = new THREE.Quaternion();
+    for (let j = 0; j < 3; j++) { q.setFromAxisAngle(c.a, ang[j]); for (let k = j + 1; k < 4; k++) P[k].sub(P[j]).applyQuaternion(q).add(P[j]); }
+    return P;
+  };
+  const quats = (lista) => { const out = []; for (const [c, ang] of lista) c.bs.forEach((b, j) => { const al = c.a.clone().applyQuaternion(c.qw[j].clone().invert()); const q = c.ql[j].clone().multiply(new THREE.Quaternion().setFromAxisAngle(al, ang[j])); out.push(q.x, q.y, q.z, q.w); }); return out; };
+  // (lo doblado que viene cada dedo en su postura de partida: el cuerpo nuevo los trae curvados, unos 20° en el nudillo y
+  // de 12° a 33° en la segunda falange, y la mano «abierta» con ángulos cero quedaba medio cerrada, también al golpear. Las
+  // posturas cuentan desde el dedo recto; la última falange no se puede medir —no hay hueso después— y se toma como 0,8 de
+  // la segunda. El pulgar, desde su postura de partida)
+  const curva = (u, v, c) => { const x = u.clone().normalize(), y = v.clone().normalize(); return Math.atan2(x.clone().cross(y).dot(c.a), x.dot(y)); };
+  for (const c of cadenas) { if (c.pulgar) { c.r = [0, 0, 0]; continue; }
+    const m = curva(c.J[0].clone().sub(H), c.J[1].clone().sub(c.J[0]), c), f = curva(c.J[1].clone().sub(c.J[0]), c.J[2].clone().sub(c.J[1]), c);
+    c.r = [m, f, 0.8 * f].map(v => Math.max(0, Math.min(45 * GR, v))); }
+  const fija = (dedo, pulgar) => cadenas.map(c => [c, (c.pulgar ? pulgar : dedo).map((v, j) => v * GR - c.r[j])]);
+  // (abierta, para dar con la palma: los dedos casi rectos y juntos, apenas recogidos)
+  const poses = { abierta: quats(fija([4, 5, 3], [0, 0, 0])), relajada: quats(fija([14, 20, 10], [6, 8, 5])), puno: quats(fija([75, 95, 60], [25, 40, 30])) };
+  poses.carrera = mezcla(poses.relajada, poses.puno, 0.55); poses.mango = poses.puno; poses.baston = poses.puno;
+  // (la pelota: cada dedo se cierra hasta que su punta queda apoyada en ella, sin que ningún nudillo se meta dentro)
+  const cierra = (c, C) => {
+    const base = c.pulgar ? [25, 35, 30] : [45, 60, 40]; let mejor = [0, 0, 0], bd = Infinity;
+    for (let i = 0; i <= 64; i++) {
+      const ang = base.map(v => v * GR * i / 40), P = dobla(c, ang), dt = Math.abs(P[3].distanceTo(C) - (r + radioDedo));
+      const dentro = P.slice(1).some(p => p.distanceTo(C) < r + 0.5 * radioDedo) ? 1 : 0;
+      const coste = dt + dentro * 0.05; if (coste < bd) { bd = coste; mejor = ang; }
+    }
+    return { ang: mejor, err: bd };
+  };
+  // (dónde va la pelota: en el hueco de la mano, apoyada en la palma, donde mejor la rodean los cuatro dedos y el pulgar;
+  // se prueban sitios a lo largo de la palma, de la muñeca a los nudillos, y hacia el pulgar o el meñique)
+  const lado_ = I1.clone().sub(P1).normalize(); let C = null, mejorC = Infinity;
+  for (let it = 0; it <= 10; it++) for (let iw = -2; iw <= 2; iw++) for (let io = 0; io <= 3; io++) {
+    const Cc = H.clone().lerp(M1, 0.72 + 0.025 * it).addScaledVector(lado_, iw * 0.006).addScaledVector(N, r + grosor + io * 0.003);   // (contra la base de los dedos)
+    let e = io * 0.002; for (const c of cadenas) e += cierra(c, Cc).err * (c.pulgar ? 0.6 : 1);
+    if (e < mejorC) { mejorC = e; C = Cc; }
+  }
+  const lb = cadenas.map(c => [c, cierra(c, C).ang]);
+  try { if (typeof window !== 'undefined' && /[?&]dedosdebug/.test(location.search + (window.__dedosDebug ? '?dedosdebug' : ''))) console.log('dedos', lado, 'pelota', JSON.stringify(cadenas.map(c => { const q = cierra(c, C); return [c.n, q.ang.map(v => Math.round(v / GR)), +q.err.toFixed(4), +c.J[0].distanceTo(C).toFixed(3)]; })), 'C-H', +C.distanceTo(H).toFixed(3), 'r', +r.toFixed(4), 'grosor', +grosor.toFixed(4)); } catch (e) { /* */ }
+  poses.pelota = quats(lb);
+  const huesos = cadenas.flatMap(c => c.bs.map(b => b.name));
+  return { huesos, poses, agarre: null, bola: { c: hand.worldToLocal(C.clone()).toArray(), r: r / hand.getWorldScale(new THREE.Vector3()).x } };
 }
 function mezcla(a, b, k) {
   const out = [], qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
