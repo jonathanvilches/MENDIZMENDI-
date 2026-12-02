@@ -22,9 +22,11 @@ const HAY = new Set(Object.keys(import.meta.glob('@meshy-full/pelotari_nuev*.glb
 // nombre: pelota/aspectos.js. El ajuste no se ofrece y nadie sale con los nuevos; sus archivos siguen ahí. PARADOS a
 // false los vuelve a ofrecer)
 const PARADOS = true;
-export const hayNuevos = () => !PARADOS && HAY.size > 0;
+// (para verlo antes de encenderlo: con «?nuevos=1» en la dirección salen los nuevos, sin tocar el ajuste de nadie)
+const PRUEBA = (() => { try { return /[?&]nuevos=1\b/.test(location.search); } catch (e) { return false; } })();
+export const hayNuevos = () => (!PARADOS || PRUEBA) && HAY.size > 0;
 /** El estilo elegido: 'nuevo' o 'clasico' (el de siempre; también si los nuevos aún no están) */
-export const estiloElegido = () => { try { return hayNuevos() && localStorage.getItem(K) === 'nuevo' ? 'nuevo' : 'clasico'; } catch (e) { return 'clasico'; } };
+export const estiloElegido = () => { try { return hayNuevos() && (PRUEBA || localStorage.getItem(K) === 'nuevo') ? 'nuevo' : 'clasico'; } catch (e) { return 'clasico'; } };
 export const ponEstilo = (v) => { try { localStorage.setItem(K, v === 'nuevo' ? 'nuevo' : 'clasico'); } catch (e) { /* sin almacenamiento */ } };
 /** El modelo nuevo de un pelotari con esa camiseta ('azul' o 'rojo'), chico o chica, y su nombre (cada uno, siempre el
  *  mismo de los que haya); null si toca el de siempre */
