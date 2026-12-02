@@ -18,7 +18,7 @@ ya no vale, se borra.
 
 Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube; lo borra quien publica.
 
-(Nada por ahora: publicado el 2 dic, por la mañana, en la 28.)
+(Nada por ahora: publicado el 2 dic, por la tarde, en la 30.)
 
 
 ## Peticiones entre ventanas
@@ -746,6 +746,7 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Última publicación
 
+- 2 dic (30), la hizo Pelota · personajes, que coordina (el autor: «recuerda actualizar luego el juego con todo lo nuevo incluido el nuevo pelotari para testear como juega»): hasta `2307b42a`. El pelotari nuevo se elige en «Elige tu pelotari» y en Ajustes («Pelotari nuevo · En prueba»); los golpes con la bajada antes del contacto y la cadera por delante; después de pegar la palma gira hacia fuera y abajo (en el cuerpo nuevo, solo en la muñeca, sin pliegues), y en la espera las manos quedan sueltas junto a los muslos; mecánica de un cuerpo de verdad (muñeca recta, tobillo con sus topes, brazos fuera del tronco); las cinco portadas de las ferias (con la de Aste Nagusia en el Bizkaia) y la de Pelota en casa, a 4K y con el pelotari en el estilo de las demás. Probado en la web compilada: Herri Pilota de la portada al menú y Herrizherri hasta el mapa, a 844×390 y 1280×720, sin errores.
 - 2 dic (29), la hizo Pelota · personajes, que coordina (el autor: «que los bloques tengan borde por todo, no solo en el lado izquierdo»; y «cuidado que no te caga la tipografía»): hasta `d02c2cf9`. En el menú de pelota, cada casilla con un borde de su color alrededor en vez de la franja de la izquierda, y los nombres a su tamaño. Probado en la web compilada, con la letra del juego: Herri Pilota de la portada al menú y Herrizherri hasta el mapa, a 844×390 y 1280×720, sin errores.
 - 2 dic (28), la hizo Pelota · personajes, que coordina desde hoy (el autor: «el menú del juego de pelota me gustaba más el que habías hecho antes… por cuadrículas con una marquesina debajo, estilo FIFA. Y luego tienes que actualizar para que los dos juegos vayan a la vez»): hasta `8ab28eee`. El menú de pelota vuelve a la cuadrícula estilo FIFA con «Última hora» debajo (con El Circuito y los campeonatos con candado) y el pelotari nuevo en prueba con `?nuevos=1`. Herri Pilota (`pilota.html`) y Herrizherri (`index.html`) salen de esta misma compilación. Probado en la web compilada: Herri Pilota de la portada al menú y Herrizherri hasta el mapa, a 844×390 y 1280×720, sin errores. El saque nuevo (brazos estirados, golpe propio, sin parpadeos) espera a que el autor lo vea.
 - 1 dic (27), la hizo la ventana de Auditoría (el autor, con sus capturas de El Circuito y del panel de antes del partido: «textos que se entrecortan… aprovechar mejor los espacios»; la escalera, «que la intentes ubicar en el panel»; «como dos bordes en la parte superior»): hasta `c2025f7f`. El Circuito en dos columnas (la foto con la escalera en vertical debajo, el camino con la foto de cada frontón, el rival con su cara y la raya del escalón siguiente en el escalafón) y el panel con un solo borde, la columna de la derecha a todo el alto y el frontón sin repetir. Probado: El Circuito y el panel a 844×390 y 1280×720 y el humo de la web.
