@@ -156,6 +156,55 @@ function enSuSitio(clip, reposo = null) {
 // y al dar la vuelta volvía de golpe: un salto de más de un metro en una sola imagen)
 // (va después de seamless, que quita el último fotograma cuando repite el primero: en estos clips ese último ya vuelve
 // al sitio de salida y, contado, el avance salía cero. El avance de una vuelta, lo que va del primero al último más un paso)
+// (un ciclo que no cierra —el sprint del cuerpo nuevo acababa con la pierna 59° lejos de como empieza y saltaba en cada
+// zancada—: la diferencia entre el último fotograma y el primero se reparte poco a poco a lo largo del ciclo, y el último
+// queda igual que el primero; luego seamless quita ese repetido)
+function cierraBucle(clip) {
+  for (const tr of clip.tracks) {
+    const n = tr.times.length, T = n > 2 ? tr.times[n - 1] - tr.times[0] : 0; if (!(T > 0)) continue;
+    if (tr.getValueSize() === 4) {
+      const q0 = new THREE.Quaternion().fromArray(tr.values, 0), D = q0.multiply(new THREE.Quaternion().fromArray(tr.values, (n - 1) * 4).invert());
+      if (D.w < 0) D.set(-D.x, -D.y, -D.z, -D.w);
+      for (let i = 0; i < n; i++) { const q = new THREE.Quaternion().fromArray(tr.values, i * 4); q.premultiply(new THREE.Quaternion().slerp(D, (tr.times[i] - tr.times[0]) / T)); q.toArray(tr.values, i * 4); }
+    } else if (/Hips\.position$/.test(tr.name)) { const dy = tr.values[1] - tr.values[(n - 1) * 3 + 1]; for (let i = 0; i < n; i++) tr.values[i * 3 + 1] += dy * (tr.times[i] - tr.times[0]) / T; }
+  }
+  return clip;
+}
+// (y los saltos de una imagen a la siguiente que traen algunos movimientos de captura —en la estirada, el antebrazo giraba
+// 137° de golpe al apoyar las manos para levantarse—: se reparten entre las imágenes de alrededor)
+function suavizaSaltos(clip, umbral = 45, ancho = 3) {
+  const G = Math.PI / 180;
+  for (const tr of clip.tracks) {
+    if (tr.getValueSize() !== 4) continue; const n = tr.times.length, v = tr.values;
+    for (let i = 1; i < n; i++) {
+      const qa = new THREE.Quaternion().fromArray(v, (i - 1) * 4), qb = new THREE.Quaternion().fromArray(v, i * 4);
+      if (qa.angleTo(qb) < umbral * G) continue;
+      const a = Math.max(0, i - 1 - ancho), b = Math.min(n - 1, i + ancho), A = new THREE.Quaternion().fromArray(v, a * 4), B = new THREE.Quaternion().fromArray(v, b * 4);
+      for (let j = a + 1; j < b; j++) A.clone().slerp(B, (j - a) / (b - a)).toArray(v, j * 4);
+      i = b;
+    }
+  }
+  return clip;
+}
+// (y el ciclo suavizado como un bucle, cada fotograma con los de al lado —el último con el primero—: la captura del sprint
+// traía un salto de 59° en la pierna en su último paso, que se veía en cada zancada)
+function cicloSuave(clip, pasadas = 2) {
+  for (const tr of clip.tracks) {
+    if (tr.getValueSize() !== 4) continue; const n = tr.times.length; if (n < 4) continue;
+    for (let p = 0; p < pasadas; p++) {
+      const Q = []; for (let i = 0; i < n; i++) Q.push(new THREE.Quaternion().fromArray(tr.values, i * 4));
+      // (si el último repite el primero, el ciclo es de n − 1 y el último se copia del primero al acabar)
+      const dup = Q[0].angleTo(Q[n - 1]) < 1e-3, m = dup ? n - 1 : n;
+      for (let i = 0; i < m; i++) {
+        const a = Q[(i - 1 + m) % m].clone(), b = Q[i], c = Q[(i + 1) % m].clone();
+        if (a.dot(b) < 0) a.set(-a.x, -a.y, -a.z, -a.w); if (c.dot(b) < 0) c.set(-c.x, -c.y, -c.z, -c.w);
+        a.slerp(c, 0.5); b.clone().slerp(a, 0.5).toArray(tr.values, i * 4);
+      }
+      if (dup) for (let k = 0; k < 4; k++) tr.values[(n - 1) * 4 + k] = tr.values[k];
+    }
+  }
+  return clip;
+}
 const caderaReposo = (scene) => { let h = null; scene.traverse(o => { if (!h && o.isBone && /Hips$/.test(o.name)) h = o; }); return h ? h.position.clone() : null; };
 function sinDeriva(clip) {
   const k = clip.clone();
@@ -213,7 +262,8 @@ export function palmaFuera(scene, clip, izq, obj, desde = 0, lleno = 0.1, vuelve
   const pista = (b) => clip.tracks.findIndex(t => t.name === b.name + '.quaternion');
   const iM = pista(F), iH = pista(H); if (iM < 0 || (conGiro && iH < 0)) return;
   const guarda = []; scene.traverse(o => { if (o.isBone) guarda.push([o, o.quaternion.clone(), o.position.clone()]); });
-  const mixer = new THREE.AnimationMixer(scene), act = mixer.clipAction(clip); act.play();
+  // (una sola vez y quieto al final: en bucle, el último instante, el del final del clip, leía la postura del principio)
+  const mixer = new THREE.AnimationMixer(scene), act = mixer.clipAction(clip); act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; act.play();
   scene.updateMatrixWorld(true);
   const raiz = scene.getWorldQuaternion(new THREE.Quaternion()), O = new THREE.Vector3(izq ? -obj[0] : obj[0], obj[1], obj[2]).normalize().applyQuaternion(raiz);
   const n = Math.max(2, Math.round(clip.duration * 30) + 1), T = new Float32Array(n), A = new Float32Array(n), K = new Float32Array(n);
@@ -309,6 +359,7 @@ export function mecanicaReal(scene, clip) {
   if (clip.duration < 0.02) return 0;
   const B = {}; scene.traverse(o => { if (o.isBone) B[o.name.replace(/^mixamorig:?/, '')] = o; });
   const T = scene.userData._tronco ||= troncoDe(scene); if (!T.length) return 0;
+  const conGiroBrazo = !!Object.keys(B).find(n => /ForeArmTwist/.test(n));
   const guarda = []; scene.traverse(o => { if (o.isBone) guarda.push([o, o.quaternion.clone(), o.position.clone()]); });
   scene.updateMatrixWorld(true);
   // (el reposo: la mano sobre el antebrazo y el pie respecto a la pierna)
@@ -320,7 +371,9 @@ export function mecanicaReal(scene, clip) {
     x.qr0 = W(x.F).invert().multiply(W(x.H)); x.eje = Pw(x.H).sub(Pw(x.F)).applyQuaternion(W(x.F).invert()).normalize();
     if (x.L && x.P && x.D && x.P.parent === x.L) { x.qp0 = x.P.quaternion.clone(); x.f0 = x.D.position.clone().applyQuaternion(x.qp0).normalize(); }   // (el pie en reposo, en el espacio de la pierna)
   }
-  const mixer = new THREE.AnimationMixer(scene), act = mixer.clipAction(clip); act.play();
+  // (una sola vez y quieto al final: en bucle, el último fotograma leía la postura del principio y el brazo, la muñeca o el
+  // pie saltaban al acabar el golpe —la derecha, 130° de una imagen a la siguiente—)
+  const mixer = new THREE.AnimationMixer(scene), act = mixer.clipAction(clip); act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; act.play();
   const n = Math.max(2, Math.round(clip.duration * 30) + 1), times = new Float32Array(n);
   const ponMundo = (b, qw) => { b.quaternion.copy(W(b.parent).invert().multiply(qw)); b.updateMatrixWorld(true); };
   const rec = new Map(), arm = lados.map(() => new Float32Array(n * 3)); let cambios = 0;
@@ -335,7 +388,14 @@ export function mecanicaReal(scene, clip) {
         const qF = W(x.F), D = qF.clone().invert().multiply(W(x.H)).multiply(x.qr0.clone().invert()), e = x.eje;
         const dt = D.x * e.x + D.y * e.y + D.z * e.z, tw = new THREE.Quaternion(e.x * dt, e.y * dt, e.z * dt, D.w); if (tw.lengthSq() < 1e-12) tw.identity(); tw.normalize();
         const sw = D.clone().multiply(tw.clone().invert()), a = 2 * Math.acos(Math.min(1, Math.abs(sw.w)));
-        if (a > MECA.muneca * G) { const sw2 = new THREE.Quaternion().slerp(sw, MECA.muneca * G / a); ponMundo(x.H, qF.multiply(sw2.multiply(tw)).multiply(x.qr0)); cambios++; }
+        if (a > MECA.muneca * G) {
+          // (sin meter los dedos en el cuerpo: en el saque del de siempre, la muñeca muy doblada al botar la pelota los apartaba
+          // del muslo y, enderezada, la punta de los dedos entraba 6 cm. Si queda más metida, la muñeca se deja como estaba)
+          const dedos = () => { if (!x.pal) return 0; let m = 0; for (const [q, r] of [[x.pal.c.clone().applyMatrix4(x.H.matrixWorld), 0.022], [x.pal.c.clone().addScaledVector(x.pal.d, x.pal.largo * 0.9).applyMatrix4(x.H.matrixWorld), 0.015]]) { const k = metidoEn(T, q, r); if (k && k.d > m) m = k.d; } return m; };
+          const antes = dedos(), qH0 = x.H.quaternion.clone(), sw2 = new THREE.Quaternion().slerp(sw, MECA.muneca * G / a);
+          ponMundo(x.H, qF.multiply(sw2.multiply(tw)).multiply(x.qr0));
+          if (dedos() > antes + 0.005) { x.H.quaternion.copy(qH0); x.H.updateMatrixWorld(true); } else cambios++;
+        }
       }
       // (2) el tobillo: el giro del pie respecto a la pierna, partido en lo que mueve la punta del pie (arriba-abajo y a
       // los lados) y lo que lo pone de canto; cada uno, dentro de su tope
@@ -357,16 +417,28 @@ export function mecanicaReal(scene, clip) {
       }
     }
     // (3) el brazo fuera del tronco: lo más metido de la muñeca, la palma, la punta de los dedos, medio antebrazo y el codo
-    lados.forEach((x, k) => {
-      const S = Pw(x.A); let peor = null;
-      for (let it = 0; it < 3; it++) {
+    // (solo en el cuerpo nuevo, con hueso de giro en el antebrazo: en el de siempre, de cabeza grande y tripa redonda, la elipse
+    // del tronco engañaba y el empuje metía el antebrazo 10 cm en la tripa en el gancho; sin él sale limpio)
+    if (!globalThis.__sinEmpuje && conGiroBrazo) lados.forEach((x, k) => {
+      const S = Pw(x.A);
+      const mide = () => {
         const Wm = Pw(x.H), E = Pw(x.F), pts = [[Wm, 0.03], [Wm.clone().lerp(E, 0.5), 0.035], [E, 0.04]];
         if (x.pal) { pts.push([x.pal.c.clone().applyMatrix4(x.H.matrixWorld), 0.022]); pts.push([x.pal.c.clone().addScaledVector(x.pal.d, x.pal.largo * 0.9).applyMatrix4(x.H.matrixWorld), 0.015]); }
-        peor = null; for (const [p, r] of pts) { const m = metidoEn(T, p, r); if (m && (!peor || m.d > peor.d)) peor = { ...m, p }; }
-        if (!peor) break;
+        let pe = null; for (const [p, r] of pts) { const m = metidoEn(T, p, r); if (m && (!pe || m.d > pe.d)) pe = { ...m, p }; } return pe;
+      };
+      for (let it = 0; it < 3; it++) {
+        const peor = mide(); if (!peor) break;
+        // (con la mano ya cruzada al otro lado del cuerpo, «afuera» por la elipse del tronco es seguir cruzando y arrastrar el
+        // antebrazo por la tripa —el gancho del de siempre, 10 cm—: entonces se aparta hacia delante)
+        { const C = Pw(B.Spine1 || x.A.parent), lado = S.clone().sub(C), rel = peor.p.clone().sub(C); lado.y = 0; rel.y = 0;
+          if (lado.lengthSq() > 1e-8 && rel.dot(lado) < 0) peor.n = new THREE.Vector3(0, 0, 1).transformDirection(scene.matrixWorld); }
         const v = peor.p.clone().sub(S), ax = new THREE.Vector3().crossVectors(v, peor.n), sl = ax.length(); if (sl < 1e-5) break;
         const th = Math.min(0.35, (peor.d + 0.005) / sl); ax.normalize();
+        const W0 = W(x.A);
         ponMundo(x.A, new THREE.Quaternion().setFromAxisAngle(ax, th).multiply(W(x.A))); scene.updateMatrixWorld(true);
+        // (sin empeorar: con la mano ya cruzada al otro lado —el gancho del de siempre—, «afuera» era seguir cruzando y el
+        // antebrazo entraba 10 cm en la tripa. Si al apartarlo otra parte queda más metida, se deshace y se deja como estaba)
+        const tras = mide(); if (tras && tras.d >= peor.d - 1e-4) { ponMundo(x.A, W0); scene.updateMatrixWorld(true); break; }
         const loc = ax.clone().transformDirection(_mi.copy(x.A.parent.matrixWorld).invert()).multiplyScalar(th);
         arm[k][i * 3] += loc.x; arm[k][i * 3 + 1] += loc.y; arm[k][i * 3 + 2] += loc.z; cambios++;
       }
@@ -443,6 +515,21 @@ function seamless(clip) {
     const vs = t.getValueSize(), v = t.values; all++; step = Math.min(step, t.times[n - 1] - t.times[n - 2]);
     let same = true; for (let k = 0; k < vs; k++) if (Math.abs(v[k] - v[(n - 1) * vs + k]) > 2e-3 * Math.max(1, Math.abs(v[k]))) same = false;
     if (same) dup++;
+  }
+  // (si sus claves no empiezan en el 0 —la carrera y el andar de Meshy empiezan a las 3 centésimas—, la primera postura se
+  // quedaba quieta una imagen al volver a empezar: un tropiezo en cada zancada. Se corre al 0; si el último fotograma repite
+  // el primero, el bucle da la vuelta justo ahí, y si no, se añade una copia del primero un paso después del último, para
+  // que pase de uno a otro sin pararse)
+  const t0 = Math.min(...clip.tracks.map(t => t.times[0]));
+  if (t0 > 1e-4 && isFinite(step)) {
+    // (cada pista con su propia copia de los tiempos: el cargador de glTF comparte la misma lista entre varias pistas y, sin
+    // copiarla, se corría una vez por cada una)
+    for (const tr of clip.tracks) { tr.times = Float32Array.from(tr.times); tr.shift(-t0); }
+    if (!all || dup < all * 0.7) for (const tr of clip.tracks) {
+      const n = tr.times.length, vs = tr.getValueSize(), T = new Float32Array(n + 1), V = new tr.values.constructor(tr.values.length + vs);
+      T.set(tr.times); T[n] = tr.times[n - 1] + step; V.set(tr.values); V.set(tr.values.subarray(0, vs), n * vs); tr.times = T; tr.values = V;
+    }
+    clip.duration = Math.max(...clip.tracks.map(t => t.times[t.times.length - 1])); return clip;
   }
   if (!all || dup < all * 0.7 || !isFinite(step)) return clip;
   const end = clip.duration - step;
@@ -841,6 +928,9 @@ export async function loadMeshy(name, lod = false, completo = false) {
     // andar y correr dan vueltas: su último fotograma es el mismo que el primero y, al repetirse, esa postura salía dos
     // veces seguidas (un tirón en cada paso). Se quita ese fotograma repetido
     const animations = ['Walk', 'Run'].filter(n => src[n]).map(n => seamless(src[n]));
+    // (y en el cuerpo nuevo, su carrera suavizada como un bucle: el pie derecho se quedaba quieto dos imágenes y luego giraba
+    // 84° de golpe, un chasquido en cada zancada; cicloSuave)
+    if (CUERPO_NUEVO.test(name)) { const r = animations.find(c => c.name === 'Run'); if (r) cicloSuave(r, 1); }
     // el futbolista trae su chut: es su golpe (pase y tiro), desde que echa la pierna atrás
     const cuts = { ...MESHY_CUTS, ...(src.Kick ? { Hit: ['Kick', 0.46, 1.15] } : {}), ...(src.Alert && !MESHY_BY[name] ? cortesVecino(src, name) : {}), ...(MESHY_BY[name] || {}) };
     for (const [want, [from, t0, t1, pp, flat, rate]] of Object.entries(cuts)) {
@@ -873,7 +963,7 @@ export async function loadMeshy(name, lod = false, completo = false) {
     // (el cuerpo nuevo: sus movimientos nuevos. Sprint y los pasos de lado dan vueltas; las estiradas, sin el avance de la
     // cadera por el suelo —el sitio del pelotari lo lleva el juego—, solo su altura)
     if (cuerpoNuevo) for (const n of ['Sprint', 'LateralR', 'LateralL', 'EstiradaR', 'EstiradaL']) {
-      if (!src[n]) continue; const k = /^Estirada/.test(n) ? enSuSitio(src[n], caderaReposo(g.scene)) : /^Lateral/.test(n) ? sinDeriva(seamless(src[n])) : seamless(src[n]); k.name = n; k.userData = {}; animations.push(k);
+      if (!src[n]) continue; const k = /^Estirada/.test(n) ? suavizaSaltos(enSuSitio(src[n], caderaReposo(g.scene))) : /^Lateral/.test(n) ? sinDeriva(seamless(src[n])) : cicloSuave(seamless(cierraBucle(src[n].clone()))); k.name = n; k.userData = {}; animations.push(k);
     }
     // (su baile: hay diez, repartidos entre los pelotaris de siempre por su orden, y el de antes, el primero. Son bailes de Meshy
     // pasados a su esqueleto, en un archivo aparte que comparten todos: tools/pelotaris10-bailes.mjs)

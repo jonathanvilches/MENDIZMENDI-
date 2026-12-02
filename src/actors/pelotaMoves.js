@@ -542,6 +542,18 @@ function posa(M, pose) {
   }
 }
 
+function arcoPie(keys, t, R) {
+  let i = 0; while (i < keys.length - 2 && keys[i + 1][0] <= t) i++;
+  const [t0, p0] = keys[i], [t1, p1] = keys[i + 1]; if (!(t1 > t0)) return null;
+  let mejor = null;
+  for (const k of ['Lp', 'Rp']) {
+    const a = valor(p0, k, R), b = valor(p1, k, R), d = Math.hypot(b[0] - a[0], b[2] - a[2]);
+    if (d >= 0.04 && a[1] < 0.02 && b[1] < 0.02 && (!mejor || d > mejor.d)) mejor = { k, d };
+  }
+  if (!mejor) return null;
+  const u = Math.max(0, Math.min(1, (t - t0) / (t1 - t0)));
+  return { k: mejor.k, h: Math.min(0.07, mejor.d * 0.35) * Math.sin(Math.PI * u) };
+}
 function hornea(M, nombre, keys, loop) {
   _ant.L = _ant.R = 0;
   const { R } = M, D = keys[keys.length - 1][0], n = Math.max(2, Math.round(D * FPS) + 1), ks = Object.keys(R);
@@ -549,6 +561,9 @@ function hornea(M, nombre, keys, loop) {
   for (let i = 0; i < n; i++) {
     const t = (i / (n - 1)) * D; times[i] = t;
     const pose = {}; for (const k of CANALES) pose[k] = curva(keys, t, k, R, loop);
+    // (el pie que cambia de sitio entre dos posturas se levanta en arco, como al dar un paso: antes se arrastraba por el suelo,
+    // 25 cm al volver a la espera tras cada golpe. Solo el que más se mueve, para no dar un saltito con los dos)
+    if (R.LFT) { const a = arcoPie(keys, t, R); if (a) pose[a.k] = [pose[a.k][0], pose[a.k][1] + a.h, pose[a.k][2]]; }   // (solo el pelotari nuevo)
     posa(M, pose);
     for (const k of ks) { const q = R[k].b.quaternion, a = Q[k]; if (i && a[i * 4 - 4] * q.x + a[i * 4 - 3] * q.y + a[i * 4 - 2] * q.z + a[i * 4 - 1] * q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w); a.set([q.x, q.y, q.z, q.w], i * 4); }
     Pp.set(R.H.b.position.toArray(), i * 3);

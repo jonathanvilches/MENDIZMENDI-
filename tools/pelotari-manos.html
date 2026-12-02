@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { loadMeshy, palmaDe, palmaFuera, troncoDe, metidoEn } from '/src/actors/glbChar.js';
 if (new URLSearchParams(location.search).get('sin')) globalThis.__sinPalmaFuera = true;
 if (new URLSearchParams(location.search).get('sinmeca')) globalThis.__sinMecanica = true;
+if (new URLSearchParams(location.search).get('sinempuje')) globalThis.__sinEmpuje = true;
 const _t0 = performance.now();
 const nombre = new URLSearchParams(location.search).get('m') || 'pelotari_nuevo';
 const gltf = await loadMeshy(nombre), mod = gltf.scene, caja = new THREE.Group(); caja.add(mod); caja.scale.setScalar(gltf.userData.fit || 1);
