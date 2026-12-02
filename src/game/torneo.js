@@ -1842,9 +1842,8 @@ function cssMenuD() {
 .pm-pie{position:absolute;left:12px;right:12px;bottom:10px;z-index:1;display:flex;flex-direction:column;gap:6px}
 .pm-pie small,.pm-top small{font:700 12px/1.2 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:clamp(.03em,.55cqi,.14em);text-transform:uppercase;color:color-mix(in srgb,var(--c,#ff4fc8) 60%,#fff)}
 .pm-t{container-type:inline-size}
-.pm-pie b{font:400 clamp(14px,min(5.2vh,10.5cqi),26px)/1.14 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;text-wrap:balance}
-.pm-m::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;z-index:2;background:var(--c)}
-.pm-m.sel::before{width:auto}
+.pm-pie b{font:400 clamp(14px,min(5.2vh,12.5cqi),26px)/1.14 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;text-wrap:balance}
+.pm-m{border:2px solid var(--c)}
 .pm-dest .pm-pie{gap:6px;right:120px;bottom:14px}
 .pm-dest .pm-pie b{font-size:clamp(24px,min(8.4vh,11cqi),44px)}
 .pm-fase{font:600 14px/1.25 var(--f-body,system-ui),sans-serif;color:#e8e0ff}.pm-fase em{font-style:normal;color:#ff8a96;font-weight:700}
