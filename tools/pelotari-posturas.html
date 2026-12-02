@@ -33,7 +33,7 @@ window.__postura = (o) => {
   // (medidas en el cuerpo: x a su izquierda, y arriba, z hacia delante)
   const p = (n) => { const v = new THREE.Vector3(); hueso(n).getWorldPosition(v); return v.toArray().map(x => +x.toFixed(2)); };
   const ang = (a, b, c) => { const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(); hueso(a).getWorldPosition(A); hueso(b).getWorldPosition(B); hueso(c).getWorldPosition(C); return Math.round(A.sub(B).angleTo(C.sub(B)) * 57.3); };
-  const medidas = { hombroD: p('RightArm'), codoD: p('RightForeArm'), manoD: p('RightHand'), codoDang: ang('RightArm', 'RightForeArm', 'RightHand'), manoI: p('LeftHand'), codoI: p('LeftForeArm'), codoIang: ang('LeftArm', 'LeftForeArm', 'LeftHand'), cabeza: p('Head') };
+  const medidas = { hombroD: p('RightArm'), codoD: p('RightForeArm'), manoD: p('RightHand'), codoDang: ang('RightArm', 'RightForeArm', 'RightHand'), manoI: p('LeftHand'), codoI: p('LeftForeArm'), codoIang: ang('LeftArm', 'LeftForeArm', 'LeftHand'), cabeza: p('Head'), pieI: p('LeftFoot'), pieD: p('RightFoot') };
   const fotos = {};
   for (const v of o.vistas || ['lado', 'frente', 'atras']) { const cam = new THREE.PerspectiveCamera(30, W / H, 0.05, 50); cam.position.set(...CAMS[v]); cam.lookAt(0, 0.95, 0); renderer.render(escena, cam); fotos[v] = renderer.domElement.toDataURL('image/jpeg', 0.9); }
   // (y cámaras a medida, de cerca: { nombre: { pos, mira, fov } }, en el cuerpo)
