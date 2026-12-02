@@ -107,6 +107,28 @@ const SUELTA = { ...REPOSO, S: [2, 0, -5], RS: [0, 0, -6], Hd: [4, -14, 0], Rm: 
 // (saludar: la mano arriba, de lado a lado)
 const MANO_ARRIBA = { ...REPOSO, S: [-2, 0, 2], Rm: [-0.30, 1.38, 0.08], Rc: [-1, -0.6, 0.2], Hd: [-4, -10, 0] };
 
+// EL SAQUE (el autor, 2 dic 2026, con el vídeo de un entrenamiento de Erik Jaka: «el brazo derecho de saque debe
+// estirarse más, no tan recogido. Y el brazo izquierdo hace un movimiento raro»). Antes, con el pecho muy inclinado y
+// girado, la mano del armado acababa detrás de la espalda a la altura del hombro y con el codo doblado; y el golpe era la
+// sotamano de los demás, que al acabar cruzaba la mano por delante de la cara y llevaba el brazo izquierdo a la espalda.
+// Ahora, como en el vídeo: botada la pelota, agachado, el brazo derecho estirado hacia atrás y algo abajo y el izquierdo
+// estirado hacia el frontis para equilibrar; el golpe abajo, delante, con el brazo recto; y al acabar el brazo derecho sube
+// recto por encima de la cabeza mientras el izquierdo baja junto a la cadera. Las manos, medidas con
+// tools/pelotari-posturas.mjs (dirección del brazo desde el hombro, en el cuerpo, y casi todo su largo).
+const SAQUE_ARMA = { ...ARMADO_B, c: [-0.03, -0.17, 0], H: [10, -15, 0], S: [16, -18, 3], S1: [8, -10, 0], S2: [4, -6, 0], N: [-16, 20, 0], Hd: [-12, 16, 0],
+  Lp: [0.10, 0, 0.20], Rp: [-0.12, 0, -0.10], Lr: [0, 10, 0], Rr: [0, -35, 0], Rm: [-0.495, 0.83, -0.019], Rc: [-0.4, -1, 0.2], Rw: 10, Rt: 0, Lm: [0.496, 1.146, 0.095], Lc: [0.6, -1, 0] };
+const IMPACTO_S = { ...SAQUE_ARMA, c: [0, -0.20, 0.06], H: [16, 4, 0], S: [18, 4, -2], S1: [8, 3, 0], S2: [4, 2, 0], N: [-18, -4, 0], Hd: [-16, -4, 0],
+  Rm: [-0.37, 1.136, 0.319], Rc: [-0.3, -1, -0.3], Rw: 0, Rt: 0, Lm: [0.381, 1.127, 0.26], Lc: [0.6, -1, 0.2], Lp: [0.12, 0, 0.26], Rp: [-0.12, 0, -0.12], Lr: [0, 10, 0], Rr: [10, -20, 0] };
+const SIGUE_S = { ...SAQUE_ARMA, c: [0.03, -0.14, 0.08], H: [10, 18, 0], S: [10, 10, -3], S1: [5, 6, 0], S2: [3, 4, 0], N: [-12, -14, 0], Hd: [-10, -12, 0],
+  Rm: [-0.43, 1.249, 0.204], Rc: [-1, -0.4, -0.2], Rw: 0, Rt: -20, Lm: [0.324, 0.763, 0.158], Lc: [0.6, -0.6, -1], Lp: [0.12, 0, 0.26], Rp: [-0.10, 0.04, -0.04], Lr: [0, 10, 0], Rr: [20, -10, 0] };
+const FIN_S = { ...SAQUE_ARMA, c: [0.06, -0.08, 0.10], H: [4, 28, 0], S: [4, 12, -2], S1: [2, 6, 0], S2: [2, 4, 0], N: [-6, -20, 0], Hd: [-4, -16, 0],
+  Rm: [-0.241, 1.42, 0.027], Rc: [-1, 0, -0.3], Rw: 0, Rt: -40, Lm: [0.301, 0.73, 0.106], Lc: [0.6, -0.4, -1], Lp: [0.12, 0, 0.26], Rp: [-0.06, 0.10, 0.10], Lr: [0, 10, 0], Rr: [30, 0, 0] };
+// (y el brazo baja por fuera, por su lado: de arriba a la espera directamente pasaba la mano por delante de la cara)
+const LADO_S = { ...SAQUE_ARMA, c: [0.05, -0.10, 0.08], H: [6, 22, 0], S: [6, 10, -2], S1: [3, 5, 0], S2: [2, 3, 0], N: [-8, -16, 0], Hd: [-6, -12, 0],
+  Rm: [-0.524, 1.132, -0.114], Rc: [-0.2, -1, -0.3], Rw: 0, Rt: -20, Lm: [0.29, 0.738, 0.138], Lc: [0.6, -0.4, -1], Lp: [0.12, 0, 0.26], Rp: [-0.07, 0.06, 0.07], Lr: [0, 10, 0], Rr: [20, -5, 0] };
+const BAJA_S = { ...SAQUE_ARMA, c: [0.02, -0.12, 0.04], H: [8, 14, 0], S: [8, 8, -1], S1: [5, 4, 0], S2: [3, 2, 0], N: [-10, -10, 0], Hd: [-10, -8, 0],
+  Rm: [-0.472, 0.911, 0.177], Rc: [-1, -0.6, -0.4], Rw: 0, Rt: -10, Lm: [0.262, 0.785, 0.214], Lc: [0.6, -0.6, -1], Lp: [0.12, 0, 0.26], Rp: [-0.08, 0.02, 0.04], Lr: [0, 10, 0], Rr: [10, -10, 0] };
+
 // los movimientos: [nombre en el juego, nombre en el archivo, bucle, poses con su tiempo]. Los del juego que empiezan
 // en el golpe (la preparación la pone la postura de armado mientras llega la pelota) se recortan del entero
 const T = (t, p) => [t, p];
@@ -122,6 +144,7 @@ const MOVS = [
   ['DejadaBajaFull', 'Dejada de abajo', false, [T(0, ESPERA), T(0.16, PASO), T(0.32, ARMADO_B), T(0.41, IMPACTO_DB), T(0.56, SIGUE_DB), T(0.95, ESPERA)]],
   ['BoteProntoFull', 'Bote pronto', false, [T(0, ESPERA), T(0.12, PASO), T(0.26, ARMADO_BP), T(0.34, IMPACTO_BP), T(0.48, SIGUE_BP), T(0.9, ESPERA)]],
   ['BesagainFull', 'Besagain', false, [T(0, ESPERA), T(0.16, PASO), T(0.30, ARMADO_BS), T(0.38, IMPACTO_BS), T(0.58, SIGUE_BS), T(1.0, ESPERA)]],
+  ['SaqueGFull', 'Golpe de saque', false, [T(0, ESPERA), T(0.18, SAQUE_ARMA), T(0.30, IMPACTO_S), T(0.42, SIGUE_S), T(0.62, FIN_S), T(0.76, LADO_S), T(0.92, BAJA_S), T(1.35, ESPERA)]],
   ['Serve', 'Saque', false, [T(0, SAQUE_0), T(0.35, SAQUE_0), T(0.62, SAQUE_BOTA), T(0.86, ARMADO_B), T(0.95, IMPACTO_B), T(1.14, SIGUE), T(1.6, ESPERA)]],
   ['ShuffleR', 'Lateral a la derecha', true, [T(0, ESPERA), T(0.13, { ...ESPERA, c: [-0.05, -0.09, -0.03], Rp: [-0.19, 0.06, -0.05], Rr: [-6, -10, 0] }), T(0.26, { ...ESPERA, c: [-0.05, -0.13, -0.03], Rp: [-0.17, 0, -0.05], Lp: [0.02, 0, 0.05] }),
     T(0.39, { ...ESPERA, c: [0, -0.10, -0.03], Lp: [0.0, 0.06, 0.05], Lr: [-6, 10, 0] }), T(0.52, ESPERA)]],
@@ -143,6 +166,7 @@ const ESPEJO = { DejadaBajaFull: ['DejadaBajaLFull', 'Dejada de abajo de izquier
 // la pelota sale; si el clip empezaba en el armado, la mano llegaba a la pelota una décima después, cuando ya iba lejos)
 const CORTES = { Hit: ['HitFull', 0.40], HitL: ['HitLFull', 0.40], Low: ['LowFull', 0.41], LowL: ['LowLFull', 0.41], High: ['HighFull', 0.37], HighL: ['HighLFull', 0.37],
   Gancho: ['GanchoFull', 0.37], GanchoL: ['GanchoLFull', 0.37], Volea: ['VoleaFull', 0.32], VoleaL: ['VoleaLFull', 0.32], Dejada: ['DejadaFull', 0.36], DejadaL: ['DejadaLFull', 0.36],
+  SaqueG: ['SaqueGFull', 0.30],
   DejadaBaja: ['DejadaBajaFull', 0.41], DejadaBajaL: ['DejadaBajaLFull', 0.41], BotePronto: ['BoteProntoFull', 0.34], BoteProntoL: ['BoteProntoLFull', 0.34], Besagain: ['BesagainFull', 0.38], BesagainL: ['BesagainLFull', 0.38] };
 // (y la postura de armado de cada golpe, para que el juego la mezcle mientras llega la pelota)
 // (y, para el saque, el brazo derecho con la pelota en la mano mientras corre, y el gesto de botarla contra el suelo)
@@ -151,13 +175,6 @@ const BOTA = { ...REPOSO, Rm: [-0.27, 0.6, 0.3], Rc: [-0.4, -1, -0.2] };
 // (y yendo al saque, al trote: la pelota delante del pecho, con la derecha debajo y la izquierda acompañándola, como en
 // el vídeo de un saque en Sopelana que pasó el autor, 17 de noviembre de 2026)
 const LLEVA_C = { ...REPOSO, Rm: [-0.07, 0.9, 0.27], Rc: [-0.6, -1, -0.2], Lm: [0.06, 0.92, 0.27], Lc: [0.6, -1, -0.2] };
-// (el saque, ya botada la pelota y sin dejar de correr: el brazo derecho atrás y abajo, con la mano por detrás de la cadera,
-// el pecho girado hacia ella y el brazo izquierdo recogido delante, para equilibrar. Con el armado de un golpe normal, que
-// es de parado y de lado, corriendo solo se le abrían los brazos en cruz)
-// (y muy agachado, con las piernas abiertas y la izquierda delante, esperando a que baje la pelota del bote: así se ve en
-// el vídeo del saque en Sopelana; antes esperaba casi de pie)
-const SAQUE_ARMA = { ...ARMADO_B, c: [-0.03, -0.2, 0], H: [12, -18, 0], S: [22, -22, 4], S1: [12, -14, 0], S2: [6, -8, 0], N: [-20, 26, 0], Hd: [-16, 20, 0], Lp: [0.10, 0, 0.20], Rp: [-0.12, 0, -0.10],
-  Rm: [-0.30, 0.76, -0.20], Rc: [-0.3, -0.6, -1], Rw: 15, Lm: [0.12, 0.98, 0.26], Lc: [0.7, -1, -0.1] };
 export const ARMADOS = { Hit: ARMADO, Low: ARMADO_B, High: ARMADO_A, Lleva: LLEVA, LlevaC: LLEVA_C, Bota: BOTA, Saque: SAQUE_ARMA };
 
 function espejo(p) {

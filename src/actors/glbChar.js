@@ -1049,6 +1049,9 @@ export class GlbRig {
     const c = this.char;
     // (el pelotari: el golpe que toca, derecha o izquierda, sotamano o de aire, entero desde el armado)
     // (el pelotari con sus golpes: sin fundido, que el clip empieza en el impacto y tiene que verse en esa misma imagen)
+    // (el saque tiene su golpe: abajo con el brazo recto y, al acabar, el brazo arriba por encima de la cabeza y el izquierdo
+    // junto a la cadera; pelotaMoves.js. El partido lo pide como sotamano, «Low»; se sabe que es el saque porque venía armándolo)
+    if (kind === 'hit' && golpe === 'Low' && c.armoSaque > 0 && c.actions.SaqueG) golpe = 'SaqueG';
     if (kind === 'hit' && c.actions.Hit) { const n = golpe && c.actions[golpe] ? golpe : 'Hit', d = c.armados ? c.actions[n].getClip().duration : t; c.playOnce(n, d, false, null, c.armados ? 0.03 : undefined); if (c.oneShot) c.oneShot.golpe = true; c.holdFace('SmileOpen', 'Angry', d, 'Open'); }
     // (la estirada del cuerpo nuevo: se lanza con la mano por delante, golpea y se levanta; golpe 'EstiradaR' o 'EstiradaL'.
     // Empieza en el impulso, que la carrera de antes ya la hace el juego)
@@ -1299,6 +1302,8 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       if (st.swing >= 0 && st.swing < 0.3) w = 0;
       // (el saque: se planta al botarla y va casi parado; las piernas del armado entran ya, aunque aún se mueva un poco)
       const cual = ARB[st.arma] ? st.arma : 'Hit', quieto = Math.max(0, 1 - (st.speed || 0) / (cual === 'Saque' ? 3 : 1.5));
+      // (si venía armando el saque, el golpe que llega es el del saque: doAct)
+      char.armoSaque = cual === 'Saque' && w > 0.2 ? 8 : Math.max(0, (char.armoSaque || 0) - 1);
       if (w > 0.003) { for (const [b, q, abajo] of ARB[cual]) b.quaternion.slerp(q, w * (abajo ? quieto : 1)); if (cad) cad.position.lerp(AR[cual].pos, w * quieto); }
       // el saque: mientras corre, el brazo derecho lleva la pelota en la mano; al botarla, baja con ella
       llevaK += ((st.lleva || 0) - llevaK) * Math.min(1, dt * 12); botaK += ((st.bota || 0) - botaK) * Math.min(1, dt * 18);
