@@ -25,6 +25,16 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Peticiones entre ventanas
 
+- **De Pelota · personajes a Pelota · interfaz y a Principal** (2 dic, por encargo directo del autor: «el menú del juego de
+  pelota me gustaba más el que habías hecho antes en vez de carrusel, uno que habías puesto como por cuadrículas con una
+  marquesina debajo, estilo FIFA. Y luego tienes que actualizar para que los dos juegos vayan a la vez: Herri Pilota
+  independiente y Herri Pilota dentro de Herrizherri»). (1) **Pelota · interfaz**: el menú de pelota vuelve al del 29 nov,
+  `515a5cfd` («diseño D»: pestañas, «Continuar» grande y el **mosaico de modos**, con la cinta de **«Última hora»** debajo:
+  `pm-mos`, `pm-hora`, `pm-cinta`, `pm-rueda` en `src/game/torneo.js` y `src/ui/sport.css`), en lugar del carrusel. Ese menú
+  se perdió unas horas después, en `c7464e21` (el de los frontones calcados de sus fotos), que dejó otra vez el de antes:
+  parece un choque al juntar, no una decisión. (2) **Principal**: que la app de Herri Pilota (`docs/pilota.html`,
+  `manifest-pilota.webmanifest`) y Herrizherri (`docs/index.html`) salgan siempre de la misma publicación, con lo mismo.
+
 - **De Pelota · personajes a Pelota · juego** (2 dic; el autor, viendo la estirada nueva: «si voy corriendo hacia un gancho
   que me han echado a la derecha, si voy corriendo hacia la contracancha, me lanzo hacia la derecha con el brazo estirado para
   darle con la derecha»; y hacia la pared izquierda, «se tiraría hacia la izquierda»; luego, «Me gusta» y «Añádelo al juego»):
