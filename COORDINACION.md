@@ -18,8 +18,9 @@ ya no vale, se borra.
 
 Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube; lo borra quien publica.
 
-(Nada por ahora: publicado el 28 nov, por la noche, con el Bizkaia, el Beotibar, el Club Deportivo, Gernika, el Navarra
-Arena por dentro y la intro de dron.)
+- **Pelota · personajes** (2 dic, hasta `39a76c9f`): el pelotari nuevo de cuerpo propio dentro del juego, solo con
+  `?nuevos=1` (sprint, pasos de lado, estirada, dedos que agarran la pelota del saque y mano abierta al golpear); a los
+  pelotaris de siempre solo les cambia que la mano se abre al armar el saque, ya sin la pelota. Visto a 1280×720 y 844×390.
 
 
 ## Peticiones entre ventanas
