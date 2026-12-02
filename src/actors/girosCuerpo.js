@@ -56,7 +56,10 @@ export function mueveGiros(L, soloGiros = false) {
   // estén orientados los dos huesos—, aplicada sobre el reposo del deltoides)
   for (const c of L.delt || []) { _d.copy(c.arm.quaternion).multiply(c.iqa0); _r.identity().slerp(_d, 0.5); c.d.quaternion.copy(_r).multiply(c.qd0); }
   for (const c of L) {
-    _d.copy(c.iq0).multiply(c.hueso.quaternion);            // (su giro respecto al reposo, en su propio marco)
+    // (su giro respecto al reposo, en su propio marco, contado por el lado corto: si no, -20° salían como 340° y el hueso de
+    // giro retorcía la piel media vuelta; en el partido, donde el brazo lo colocan el armado y la mano que va a la pelota,
+    // pasaba a menudo y la manga se rompía en tiras desde la axila. El arreglo es el de visor/giros-rotula.js)
+    _d.copy(c.iq0).multiply(c.hueso.quaternion); if (_d.w < 0) _d.set(-_d.x, -_d.y, -_d.z, -_d.w);
     const a = angulo(giroSobre(_d, c.eje), c.eje) * c.k;
     c.giro.quaternion.copy(c.qg0).multiply(_r.setFromAxisAngle(c.ejeG, a));
   }
