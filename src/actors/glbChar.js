@@ -1778,6 +1778,9 @@ export function armSwing(char, get, { windOnly = false } = {}) {
           pre.prog = Math.min(pre.P.lead, pre.prog + dt * v); pre.k += (1 - pre.k) * Math.min(1, dt * 12);
           if (pre.prog >= pre.P.lead && (pre.espera += dt) > 0.15) pre.golpe = true;   // (no llegó a pegar: se suelta)
         } else if (c.oneShot?.golpe) pre.k *= Math.max(0, 1 - dt * 14);   // (como el armado: desde que el clip del golpe está debajo)
+        // (y si el clip del golpe ya acabó sin que se fuera del todo, se va igual: antes se quedaba al 4 % para siempre y los golpes
+        // siguientes no hacían su bajada —el partido grabado el 2 dic: «bajada Low… k0.04» durante cien imágenes—)
+        else pre.k *= Math.max(0, 1 - dt * 20);
         w = 0; ponPre(pre.P, pre.prog, pre.k, quieto);
         if (pre.golpe && pre.k < 0.01) pre = null;
         char._pre = pre;   // (para las pruebas: tools/pelotari-nuevo-partido.mjs)

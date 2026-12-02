@@ -18,7 +18,11 @@ ya no vale, se borra.
 
 Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube; lo borra quien publica.
 
-(Nada por ahora: publicado el 2 dic, por la tarde, en la 30.)
+- 2 dic (Pelota · personajes, coordina), pelotari nuevo: golpes claros como en las fotos del autor (armados con el codo
+  arriba, gancho con la cadera y la palma hacia dentro, con las dos manos), estirada en el partido (`game.js`,
+  `estiradaPara`), espera con las palmas hacia dentro y los dedos abiertos, auditoría de movimientos (sin tirones al acabar
+  los golpes, carrera y sprint sin tropiezos, pies que no resbalan), «En prueba» con los dos nuevos (azul y colorado).
+  Hasta `HEAD` de este apunte.
 
 
 ## Peticiones entre ventanas
