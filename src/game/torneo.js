@@ -1522,7 +1522,8 @@ const CIRC_CSS = `
 /* (la tarjeta, atada al alto de la pantalla, venga de donde venga: hasta el 5 dic dependía de que otra pantalla hubiera puesto
    antes su regla de alto, y si no, crecía con lo de dentro y el botón se iba por abajo en los móviles bajitos) */
 .lg-root:has(>.lg-card.ci-card){grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
-.lg-card.c3-card.ci-card{display:grid;grid-template-rows:auto minmax(0,1fr);width:100%;max-width:none;height:100%;min-height:0;max-height:100%;box-sizing:border-box}
+.lg-card.c3-card.ci-card{display:grid;grid-template-rows:auto minmax(0,1fr);width:100%;max-width:none;height:100%;min-height:0;max-height:100%;box-sizing:border-box;background:none;border:0;box-shadow:none;border-radius:0}
+.lg-card.c3-card.ci-card::before,.lg-card.c3-card.ci-card::after{display:none}
 /* EL CIRCUITO, DESDE CERO (5 dic 2026; el autor: «la página de circuitos no está bien, no me gusta nada, y cuando vas pasando
    campeonatos no es responsive»: en los torneos de dieciséis, de cuatro rondas, el camino crecía hacia abajo y el botón, la
    escalera y la oferta de las empresas se salían de la pantalla del móvil). Tres piezas y nada más: arriba, la escalera en
@@ -1530,30 +1531,30 @@ const CIRC_CSS = `
    tres o con cuatro, el mismo alto) y, al pie, contra quién y «Jugar»; a la derecha, el escalafón. Nada tiene alto fijo:
    las rondas y las filas del escalafón se estiran o encogen con la pantalla, y en vertical todo va en una columna */
 .ci-pasos{grid-area:pasos;list-style:none;margin:0;padding:0;display:flex;gap:3px}
-.ci-paso{--pc:rgba(255,255,255,.06);flex:1 1 auto;display:flex;align-items:center;gap:clamp(6px,.8vw,10px);min-height:clamp(34px,9.5vh,50px);padding:4px 14px 4px 18px;background:var(--pc);clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%,10px 50%)}
-.ci-paso:first-child{padding-left:10px;border-radius:10px 0 0 10px;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%)}
-.ci-paso:last-child{padding-right:10px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,10px 50%);border-radius:0 10px 10px 0}
+.ci-paso{flex:1 1 auto;display:flex;align-items:center;gap:clamp(6px,.8vw,10px);min-height:clamp(30px,8.5vh,44px)}
+.ci-paso:not(:last-child)::after{content:"";flex:1 1 12px;min-width:10px;height:2px;margin-left:clamp(2px,.6vw,8px);border-radius:1px;background:rgba(255,255,255,.14)}
+.ci-paso.ok:not(:last-child)::after{background:#3fcf8e}
 .ci-paso i{flex:none;display:grid;place-items:center;width:clamp(20px,5.6vh,28px);aspect-ratio:1;border-radius:50%;background:#2a1a52;color:#fff;font:400 clamp(11px,3vh,15px)/1 var(--f-display,'MZ Display'),sans-serif;font-style:normal}
 .ci-paso i svg{width:55%;height:55%}
 .ci-paso span{display:flex;flex-direction:column;gap:2px;min-width:0}
 .ci-paso b{font:600 clamp(10.5px,min(2.9vh,1.45vw),14px)/1.08 var(--f-body,'MZ Texto'),sans-serif;color:#fff;text-wrap:balance}
 .ci-paso small{font:700 10px/1.1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#a99bd6;text-wrap:balance}
-.ci-paso.ok{--pc:rgba(63,207,142,.14)}.ci-paso.ok i{background:#3fcf8e;color:#06281a}.ci-paso.ok small{color:#7ee0b0}
-.ci-paso.on{--pc:rgba(90,209,255,.24)}.ci-paso.on i{background:#5ad1ff;color:#06202e}.ci-paso.on small{color:#5ad1ff}
+.ci-paso.ok i{background:#3fcf8e;color:#06281a}.ci-paso.ok small{color:#7ee0b0}
+.ci-paso.on i{background:#5ad1ff;color:#06202e;box-shadow:0 0 0 4px rgba(90,209,255,.22)}.ci-paso.on small{color:#5ad1ff}
 .ci-paso.no i{background:rgba(255,201,77,.16);color:#ffc94d}.ci-paso.no b{color:#cfc5ee;font-weight:500}.ci-paso.no small{color:#ffc94d}
-.ci-tor,.ci-rk{display:flex;flex-direction:column;min-width:0;min-height:0;box-sizing:border-box;border-radius:14px;padding:clamp(8px,2vh,14px) clamp(10px,1.4vw,18px)}
-.ci-tor{grid-area:tor;gap:clamp(6px,1.5vh,12px);border:1px solid rgba(255,79,200,.55);background:linear-gradient(180deg,rgba(255,79,200,.13),rgba(255,79,200,0) 60%),rgba(20,9,44,.92)}
-.ci-rk{grid-area:rk;border:1px solid rgba(255,201,77,.45);background:linear-gradient(rgba(255,201,77,.05),rgba(255,201,77,.05)),rgba(20,9,44,.92)}
+.ci-tor,.ci-rk{display:flex;flex-direction:column;min-width:0;min-height:0;box-sizing:border-box}
+.ci-tor{grid-area:tor;gap:clamp(6px,1.5vh,12px)}
+.ci-rk{grid-area:rk;padding-left:clamp(10px,1.6vw,22px);box-shadow:inset 1px 0 0 rgba(255,255,255,.1)}
 .ci-cab,.ci-rk h3{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0;font:700 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#ff8ad8}
 .ci-rk h3{color:#ffc94d;margin-bottom:clamp(4px,1.2vh,8px)}.ci-cab em{font-style:normal;letter-spacing:.06em;color:#ffc94d;white-space:nowrap}
 .ci-tit{display:block;margin-top:-2px;font:400 clamp(20px,6vh,38px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;color:#fff;text-wrap:balance}
 .ci-rondas{list-style:none;margin:0;padding:0;flex:1 1 auto;min-height:clamp(52px,15vh,90px);max-height:46vh;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:clamp(5px,.9vw,12px)}
-.ci-rondas li{position:relative;min-width:0;border-radius:10px;overflow:hidden;background:#2a1a52 center/cover no-repeat;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.ci-rondas li{position:relative;min-width:0;border-radius:10px;overflow:hidden;background:#2a1a52 center/cover no-repeat;filter:brightness(.78) saturate(.85)}
 .ci-rondas li::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,4,24,0) 30%,rgba(10,4,24,.88));pointer-events:none}
 .ci-rondas li>div{position:absolute;left:clamp(6px,.8vw,10px);right:clamp(6px,.8vw,10px);bottom:clamp(5px,1.2vh,9px);z-index:1;display:flex;flex-direction:column;gap:2px}
 .ci-rondas u{text-decoration:none;font:700 10.5px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#cfc5ee}
 .ci-rondas span{font:600 clamp(11px,min(3.3vh,1.6vw),17px)/1.1 var(--f-body,'MZ Texto'),sans-serif;color:#fff;text-wrap:balance;overflow-wrap:break-word;text-shadow:0 1px 3px rgba(0,0,0,.6)}
-.ci-rondas li.on{box-shadow:inset 0 0 0 2px #5ad1ff}.ci-rondas li.on u{color:#5ad1ff}
+.ci-rondas li.on{filter:none}.ci-rondas li.on u{color:#5ad1ff}
 .ci-rondas li.ya{filter:saturate(.35) brightness(.7)}.ci-rondas li.ya u::before{content:"✓ ";color:#3fcf8e}
 .ci-pie{flex:none;display:flex;align-items:center;gap:clamp(8px,1.2vw,16px);padding-top:clamp(6px,1.6vh,12px);border-top:1px solid rgba(255,255,255,.12)}
 .ci-pie.ofe{flex-wrap:wrap;row-gap:clamp(5px,1.2vh,9px)}.ci-pie.ofe .ci-res{flex-basis:100%}
@@ -1582,14 +1583,14 @@ const CIRC_CSS = `
 .ci-f.est span{color:#ffe39a}.ci-f.corte{box-shadow:none;flex:0 0 auto;min-height:0;grid-template-columns:1fr;text-align:center;color:#8f82b3;font-size:11px;letter-spacing:.2em}
 .ci-f.sube{flex:0 0 auto;min-height:0;margin:2px 0;padding:4px 8px;box-shadow:none;border-top:1px dashed rgba(255,201,77,.55);border-radius:0;font:700 clamp(11px,2.8vh,13px)/1.15 var(--f-body,'MZ Texto'),sans-serif;color:#ffc94d}
 .ci-f.sube+.ci-f{box-shadow:none}.ci-f.sube em{color:#ffc94d}.ci-f.sube svg{display:block}.ci-f.sube span{color:#ffe39a}.ci-f.sube>small{font:500 12px/1.15 var(--f-body,'MZ Texto'),sans-serif;color:#cfc5ee;white-space:nowrap}
-.ci-pos{display:inline-flex;align-items:baseline;gap:8px;padding:7px 14px;border-radius:10px;background:rgba(28,14,58,.92);border:1px solid rgba(90,209,255,.5);color:#5ad1ff;white-space:nowrap}
-.ci-pos b{font:400 var(--fs-xl,22px)/1.1 var(--f-display,'MZ Display'),sans-serif}.ci-pos small{font:700 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#cfc5ee}
+.ci-pos{display:inline-flex;align-items:baseline;gap:8px;color:#5ad1ff;white-space:nowrap}
+.ci-pos b{font:400 clamp(24px,7vh,36px)/1 var(--f-display,'MZ Display'),sans-serif}.ci-pos small{font:700 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#cfc5ee}
 /* (el móvil tumbado, bajito: lo justo de aire) */
-@media (orientation:landscape) and (max-height:430px){.ci-pos{padding:5px 10px}.ci-pos small{font-size:11px}.ci-paso{padding-block:3px}.ci-pie .lg-btn.c3-jugar{padding:0 18px}}
+@media (orientation:landscape) and (max-height:430px){.ci-pos small{font-size:11px}.ci-pie .lg-btn.c3-jugar{padding:0 18px}}
 /* (en vertical, una columna: la tira, el torneo y el escalafón, uno debajo de otro, y la pantalla se desplaza) */
 @media (orientation:portrait){.ci{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;grid-template-areas:"pasos" "tor" "rk";overflow-y:auto;align-content:start}
-  .ci-pasos{display:flex}.ci-paso{flex:0 0 auto;justify-content:center;padding:4px 6px 4px 14px;min-height:46px}.ci-paso:first-child{padding-left:8px}.ci-paso:last-child{flex:1 1 0;padding-right:8px}
-  .ci-paso span{display:none}.ci-paso.on{flex:1 1 auto;justify-content:flex-start;padding-right:14px}.ci-paso.on span{display:flex}.ci-paso.on b{white-space:normal;line-height:1.05}.ci-paso i{width:26px}
+  .ci-paso{flex:1 1 auto;min-height:40px}.ci-paso:last-child{flex:0 0 auto}.ci-paso span{display:none}.ci-paso.on span{display:flex}
+  .ci-tor,.ci-rk{min-height:auto}.ci-rk{padding-left:0;padding-top:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}.ci-paso.on span{display:flex}.ci-paso.on b{white-space:normal;line-height:1.05}.ci-paso i{width:26px}
   .ci-pos small{display:none}.ci-tit{white-space:normal;text-wrap:balance}.ci-rondas{flex:none;height:118px;max-height:none}.ci-f{flex:none;min-height:36px}
   .ci-pie{flex-wrap:wrap}.ci-pie .lg-btn.c3-jugar{flex:1 1 100%}.ci-pie.ofe .ci-em{flex-basis:100%}}
 `;

@@ -1554,7 +1554,9 @@ export class GlbRig {
     // pausa entre tanto y tanto, y la figura volvía al saque celebrando o con las manos a la cabeza, como deslizándose)
     // (desde 0,8 m/s, que ya es andar: el partido grabado fotograma a fotograma, noviembre de 2026, enseñó al pelotari
     // volviendo al saque a 5 m/s mientras se soplaba la mano o soltaba el brazo, quieto de piernas)
-    if (speed > 0.8 && (this.cheer > 0 || this.wave > 0 || GESTO.test(c.oneShot?.name || ''))) { this.cheer = 0; this.wave = 0; if (GESTO.test(c.oneShot?.name || '')) c.oneShot = null; }
+    if (speed > 0.8 && (this.cheer > 0 || this.wave > 0 || GESTO.test(c.oneShot?.name || ''))) { this.cheer = 0; this.wave = 0; this.celebra = null; if (GESTO.test(c.oneShot?.name || '')) c.oneShot = null; }
+    // (la celebración de ganar en los cuerpos sin baile: una detrás de otra, sin quedarse quietos; doDance)
+    if (this.cheer <= 0 && this.celebra?.length && grounded) { const n = this.celebra.shift(); if (c.actions[n]) { this.cheerClip = n; this.cheer = c.actions[n].getClip().duration; c.oneShot = null; } }
     // (y el golpe: el clip empieza en el impacto y sigue con el brazo hasta medio segundo, de cuerpo entero. Si mientras
     // tanto sale corriendo a recolocarse, a las 15 centésimas del impacto entra la carrera; antes acababa el gesto entero
     // y se iba deslizando de pie más de dos metros)
@@ -1596,10 +1598,16 @@ export class GlbRig {
   }
   doWave() { this.wave = 1.4; this.char.oneShot = null; }
   // (el pelotari celebra de varias maneras, una cada vez: el puño, el salto con los brazos arriba o el aplauso a la grada)
-  doCheer() { const A = this.char.actions, v = ['Celebrate', 'Celebrate2', 'Celebrate3'].filter(n => A[n]); this.cheerClip = v.length > 1 ? v[(this.cheerN = (this.cheerN || 0) + 1) % v.length] : 'Celebrate';
+  doCheer() { this.celebra = null; const A = this.char.actions, v = ['Celebrate', 'Celebrate2', 'Celebrate3'].filter(n => A[n]); this.cheerClip = v.length > 1 ? v[(this.cheerN = (this.cheerN || 0) + 1) % v.length] : 'Celebrate';
     this.cheer = A[this.cheerClip] ? Math.max(1.6, A[this.cheerClip].getClip().duration) : 2; this.char.oneShot = null; this.char.holdFace('Happy', 'Normal', 2.6, 'Fist'); }
   /** El baile del pelotari (al ganar el partido): su clip «Baile», entero y contento; sin él, celebra como en un tanto. */
-  doDance() { const A = this.char.actions; if (!A.Baile) return this.doCheer(); this.cheerClip = 'Baile'; this.cheer = A.Baile.getClip().duration; this.char.oneShot = null; this.char.holdFace('Happy', 'Normal', this.cheer, 'Fist'); }
+  // (el pelotari nuevo no tiene baile: al ganar celebraba un momento y se quedaba quieto en la espera el resto del plano del
+  // baile, cinco segundos; el autor, 5 dic 2026: «se para cada vez que termino un partido». Ahora enlaza sus celebraciones —el
+  // salto con los puños arriba y el puño, «¡vamos!»— hasta acabar el plano)
+  doDance() { const A = this.char.actions;
+    if (!A.Baile && this.char.golpes) { const v = ['Celebrate2', 'Celebrate', 'Celebrate2', 'Celebrate'].filter(n => A[n]); if (!v.length) return this.doCheer();
+      this.cheerClip = v[0]; this.celebra = v.slice(1); this.cheer = A[v[0]].getClip().duration; this.char.oneShot = null; this.char.holdFace('Happy', 'Normal', 8, 'Fist'); return; }
+    if (!A.Baile) return this.doCheer(); this.cheerClip = 'Baile'; this.cheer = A.Baile.getClip().duration; this.char.oneShot = null; this.char.holdFace('Happy', 'Normal', this.cheer, 'Fist'); }
   setExpr(name, dur = 2) { const e = EXPR[name] || EXPR.neutral; this.char.holdFace(e[0], e[1], dur); }
   /** Postura en parado (p. ej. 'Ready' en el frontón); null vuelve a Idle. */
   setStance(name) { this.char.idleName = name || null; }
@@ -2070,6 +2078,8 @@ export function armSwing(char, get, { windOnly = false } = {}) {
         else if (ge && ge.fase !== 'deshace' && !conBola) q[/L$/.test(ge.n) ? 'L' : 'R'] = 'abierta';
         // (armando el golpe, la mano que va a pegar se abre: a la pelota se le da con la palma; con la pelota aún en la mano, no)
         else if (w > 0.25 && !conBola) q[/L$/.test(st.arma || '') ? 'L' : 'R'] = 'abierta';
+        // (el pelotari nuevo, celebrando, con los puños cerrados)
+        if (GE && /^Celebrate/.test(c.oneShot?.name || '')) { q.R ||= 'puno'; q.L ||= 'puno'; }
         if (c.dedos.pedidos.R === 'mango') q.R = 'mango';
         c.mano('R', q.R); c.mano('L', q.L);
       }

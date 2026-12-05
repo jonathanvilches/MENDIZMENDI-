@@ -332,18 +332,87 @@ const MOVS = [
   ['Wave', 'Saluda', false, [T(0, REPOSO), T(0.3, MANO_ARRIBA), T(0.5, { ...MANO_ARRIBA, Rm: [-0.40, 1.34, 0.06] }), T(0.7, MANO_ARRIBA), T(0.9, { ...MANO_ARRIBA, Rm: [-0.40, 1.34, 0.06] }), T(1.1, MANO_ARRIBA), T(1.5, REPOSO)]],
   ['Talk', 'Habla', true, [T(0, REPOSO), T(0.6, { ...REPOSO, Rm: [-0.18, 0.86, 0.26], Rc: [-0.6, -1, -0.3], Hd: [0, -4, 0] }), T(1.2, { ...REPOSO, Lm: [0.18, 0.84, 0.24], Lc: [0.6, -1, -0.3], Hd: [0, 4, 0] }), T(1.8, REPOSO)]],
 ];
+// LOS GESTOS DEL PELOTARI NUEVO (5 dic 2026; el autor: «cuando aplaude no lo hace bien. Y cuando celebra tampoco. Los gestos
+// no están bien, revisa todo. No hace falta aplauso»). Los de antes eran del cuerpo de siempre, puestos tal cual: el puño
+// subía tieso y bajaba delante del pecho con la mano plana, el salto no despegaba y los brazos se quedaban a media altura,
+// las manos a la cabeza con los dedos de punta, las jarras delante de la cadera... y el cuerpo, quieto. Ahora cada gesto
+// mueve todo el cuerpo: el tronco y las rodillas acompañan al brazo. Sin aplauso (SIN_NUEVO). Las medidas, como las demás
+// posturas, en las del cuerpo de siempre (el hombro a 1,044 de alto y el brazo de 0,388; valor() las pasa al nuevo).
+// (el puño: lo carga junto a la cabeza y tira de él hacia abajo, «¡vamos!», doblándose; dos veces, y acaba arriba)
+const G_CARGA = { ...REPOSO, c: [0, -0.01, 0], S: [-6, 0, 4], S1: [-3, 0, 2], N: [-4, 0, 0], Hd: [-10, 6, 0],
+  Rm: [-0.30, 1.22, 0.02], Rc: [-1, -0.4, -0.1], Rt: -60, Lm: [0.17, 0.88, 0.15], Lc: [0.6, -0.6, -0.6] };
+const G_TIRA = { ...REPOSO, c: [0, -0.07, 0.015], H: [6, 0, 0], S: [16, 0, -4], S1: [8, 0, -2], S2: [4, 0, 0], N: [6, 0, 0], Hd: [6, -4, 0],
+  Rm: [-0.24, 0.93, 0.06], Rc: [-0.3, -0.4, -1], Rt: -60, Lm: [0.17, 0.88, 0.14], Lc: [0.5, -0.5, -0.8] };
+const G_REBOTE = { ...G_TIRA, c: [0, -0.04, 0.01], S: [6, 0, -2], S1: [3, 0, 0], Hd: [-2, 0, 0], Rm: [-0.28, 1.08, 0.08], Rc: [-1, -0.5, -0.3] };
+const G_ARRIBA = { ...REPOSO, c: [0, 0, 0], S: [-8, 0, 2], S1: [-4, 0, 0], N: [-6, 0, 0], Hd: [-16, 4, 0],
+  Rm: [-0.24, 1.42, 0.02], Rc: [-1, 0.2, -0.2], Rt: -40, Lm: [0.19, 0.86, 0.12], Lc: [0.6, -0.6, -0.6] };
+// (el salto: se agacha, salta de verdad con los dos puños arriba en V, cae doblando las rodillas y grita con los puños)
+const G_AGACHA = { ...REPOSO, c: [0, -0.16, 0.02], H: [12, 0, 0], S: [16, 0, 0], S1: [6, 0, 0], N: [-8, 0, 0], Hd: [-6, 0, 0],
+  Rm: [-0.20, 0.68, -0.10], Rc: [-0.3, -0.3, -1], Lm: [0.20, 0.68, -0.10], Lc: [0.3, -0.3, -1] };
+const G_VUELO = { ...REPOSO, c: [0, 0.15, 0], Lp: [0.02, 0.15, 0], Rp: [-0.02, 0.15, 0], Lr: [22, 6, 0], Rr: [22, -6, 0], S: [-8, 0, 0], S1: [-4, 0, 0], N: [-6, 0, 0], Hd: [-18, 0, 0],
+  Rm: [-0.36, 1.40, 0.04], Rc: [-1, 0.2, -0.3], Rt: -30, Lm: [0.36, 1.40, 0.04], Lc: [1, 0.2, -0.3], Lt: 30 };
+const G_VUELO2 = { ...G_VUELO, c: [0, 0.11, 0], Lp: [0.02, 0.10, 0], Rp: [-0.02, 0.10, 0], Lr: [14, 6, 0], Rr: [14, -6, 0] };
+const G_CAE = { ...REPOSO, c: [0, -0.12, 0.02], H: [10, 0, 0], S: [12, 0, 0], S1: [4, 0, 0], N: [-6, 0, 0], Hd: [-8, 0, 0],
+  Rm: [-0.33, 1.30, 0.08], Rc: [-1, 0, -0.3], Rt: -30, Lm: [0.33, 1.30, 0.08], Lc: [1, 0, -0.3], Lt: 30 };
+const G_GRITA = { ...REPOSO, c: [0, -0.06, 0.01], H: [6, 0, 0], S: [14, 0, 0], S1: [6, 0, 0], N: [2, 0, 0], Hd: [4, 0, 0],
+  Rm: [-0.30, 1.00, 0.14], Rc: [-1, -0.6, -0.2], Rt: -60, Lm: [0.30, 1.00, 0.14], Lc: [1, -0.6, -0.2], Lt: 60 };
+const G_V = { ...G_VUELO, c: [0, -0.02, 0], Lp: [0, 0, 0], Rp: [0, 0, 0], Lr: [0, 6, 0], Rr: [0, -6, 0], S: [-6, 0, 0] };
+// (las manos a la cabeza: las palmas apoyadas en ella, los codos abiertos y la cabeza baja)
+const G_CABEZA = { ...REPOSO, c: [0, -0.02, -0.01], S: [8, 0, 0], S1: [4, 0, 0], N: [12, 0, 0], Hd: [14, 0, 0],
+  Rm: [-0.09, 1.27, -0.04], Rc: [-1, 0.1, 0.5], Rw: 30, Rt: -40, Lm: [0.09, 1.27, -0.04], Lc: [1, 0.1, 0.5], Lw: 30, Lt: 40 };
+// (en jarras: las manos en los costados, por encima de la cadera, los codos fuera; la cabeza baja, negando)
+const G_JARRA = { ...REPOSO, c: [0.01, -0.01, 0], S: [6, 0, 3], S1: [3, 0, 0], N: [10, 0, 0], Hd: [16, 0, 0],
+  Rm: [-0.265, 0.87, -0.055], Rc: [-0.8, 0.1, -1], Rw: 20, Rt: -50, Lm: [0.265, 0.87, -0.055], Lc: [0.8, 0.1, -1], Lw: 20, Lt: 50 };
+// (se sopla la mano: la palma hacia arriba junto a la boca y la cabeza bajando a ella; luego la sacude)
+const G_SOPLA = { ...REPOSO, c: [0, -0.01, 0], S: [6, 0, 0], S1: [3, 0, 0], N: [10, 0, 0], Hd: [14, -10, 0],
+  Rm: [-0.06, 1.12, 0.12], Rc: [-0.6, -1, 0], Rt: 60, Rw: -10 };
+const G_SACUDE = { ...REPOSO, S: [4, 0, -3], N: [6, 0, 0], Hd: [12, -12, 0], Rm: [-0.24, 0.86, 0.17], Rc: [-0.6, -1, -0.4], Rt: -20 };
+// (saluda a la grada: la mano abierta arriba, el codo doblado, de un lado a otro, y el cuerpo girado hacia ella)
+const G_SALUDA = { ...REPOSO, S: [-2, -6, 2], S1: [0, -4, 0], Hd: [-6, -10, 0], Rm: [-0.33, 1.36, 0.06], Rc: [-1, 0, -0.2], Rt: 20 };
+const ola = (P, n, t0, dt, f) => Array.from({ length: n }, (_, i) => T(t0 + i * dt, f(P, i)));
+const GESTOS_NUEVO = {
+  Celebrate: [T(0, REPOSO), T(0.18, G_CARGA), T(0.36, G_TIRA), T(0.52, G_REBOTE), T(0.70, G_TIRA), T(0.98, G_ARRIBA), T(1.42, G_ARRIBA), T(1.9, REPOSO)],
+  Celebrate2: [T(0, REPOSO), T(0.22, G_AGACHA), T(0.42, G_VUELO), T(0.56, G_VUELO2), T(0.70, G_CAE), T(0.90, G_GRITA), T(1.08, G_V), T(1.22, G_V), T(1.42, G_GRITA), T(1.9, REPOSO)],
+  Sad: [T(0, REPOSO), T(0.35, G_CABEZA), T(0.75, { ...G_CABEZA, Hd: [16, -12, 0] }), T(1.1, { ...G_CABEZA, Hd: [16, 12, 0] }), T(1.4, G_CABEZA),
+    T(1.62, { ...G_CABEZA, N: [6, 0, 0], Hd: [6, 0, 0], Rm: [-0.36, 1.02, -0.02], Rc: [-1, -0.4, 0.2], Lm: [0.36, 1.02, -0.02], Lc: [1, -0.4, 0.2] }), T(2.0, REPOSO)],
+  Sad2: [T(0, REPOSO), T(0.4, G_JARRA), T(0.75, { ...G_JARRA, Hd: [16, -16, 0] }), T(1.1, { ...G_JARRA, Hd: [16, 14, 0] }), T(1.45, { ...G_JARRA, Hd: [16, -10, 0] }), T(1.75, G_JARRA), T(2.2, REPOSO)],
+  Sopla: [T(0, REPOSO), T(0.35, G_SOPLA), T(0.6, { ...G_SOPLA, Hd: [16, -12, 0] }), T(0.85, G_SOPLA), T(1.05, G_SACUDE),
+    ...ola(G_SACUDE, 5, 1.13, 0.08, (P, i) => ({ ...P, Rw: i % 2 ? -30 : 30, Rm: [P.Rm[0], P.Rm[1] + (i % 2 ? 0.015 : -0.015), P.Rm[2]] })), T(1.75, REPOSO)],
+  Suelta: [T(0, REPOSO), T(0.25, G_SACUDE), ...ola(G_SACUDE, 8, 0.33, 0.085, (P, i) => ({ ...P, Rw: i % 2 ? -32 : 32, Rm: [P.Rm[0] + (i % 2 ? 0.01 : -0.01), P.Rm[1] + (i % 2 ? 0.02 : -0.02), P.Rm[2]] })), T(1.3, REPOSO)],
+  Wave: [T(0, REPOSO), T(0.3, G_SALUDA), ...ola(G_SALUDA, 4, 0.5, 0.2, (P, i) => ({ ...P, Rm: [i % 2 ? -0.33 : -0.25, 1.36, i % 2 ? 0.06 : 0.09], Rt: i % 2 ? 20 : -10 })), T(1.5, REPOSO)],
+};
+// (lo que el cuerpo nuevo no lleva: el aplauso)
+const SIN_NUEVO = new Set(['Celebrate3']);
+// EL CODO Y EL CUERPO EN LOS GOLPES DEL PELOTARI NUEVO (5 dic 2026; el autor: «todos los golpeos que estén mejor, que sean
+// más orgánicos, más movimiento corporal que acompañe el movimiento. Añade movimiento en el codo para darle más mecánica»).
+// Medido en cada golpe entero (el ángulo del codo derecho, 180° recto), el codo casi no trabajaba: en la derecha armaba
+// a 130°, en el latigazo bajaba solo a 100° y en el sotamano o el bote pronto solo se iba estirando. Ahora, como en un
+// latigazo de verdad: arma con el codo doblado, en la bajada el codo va delante y se dobla más con la mano rezagada, se
+// estira de golpe al tocar la pelota y vuelve a doblarse en el seguimiento. codo() da a una postura el ángulo de codo
+// pedido sin cambiar hacia dónde apunta el brazo desde el hombro (en las medidas del cuerpo de siempre: el hombro en
+// REF.RA y el brazo de REF.brazo, REF0; el codo de cada postura, medido después en el cuerpo nuevo). Y gira() da más vuelta a la
+// cadera y al tronco (y lo mismo, al revés, al cuello y la cabeza, que siguen mirando a la pelota): más cuerpo al armar y
+// al acompañar el golpe.
+// (las medidas de REF, que se declara más abajo: aquí hacen falta ya al montar MOVS_NUEVO)
+const REF0 = { LA: [0.18, 1.044, 0.002], RA: [-0.18, 1.044, 0.002], brazo: 0.388 };
+const codo = (P, grados, lado = 'R') => {
+  const h0 = REF0[lado + 'A'], m = P[lado + 'm'], d = m.map((x, i) => x - h0[i]), L = Math.hypot(...d) || 1, quiere = REF0.brazo * Math.sin(grados * Math.PI / 360);
+  return { ...P, [lado + 'm']: h0.map((x, i) => +(x + d[i] * quiere / L).toFixed(3)) };
+};
+const gira = (P, k) => { const o = { ...P }; for (const n of ['H', 'S', 'S1', 'S2', 'N', 'Hd']) if (P[n]) o[n] = [P[n][0], +(P[n][1] * k).toFixed(1), P[n][2]]; return o; };
+const mec = (P, grados, k = 1) => codo(gira(P, k), grados);
 // (en el cuerpo nuevo, con hueso de giro en el antebrazo, algunos golpes con sus propias posturas: el gancho, IMPACTO_GN)
 const MOVS_NUEVO = {
-  HitFull: [T(0, ESPERA), T(0.28, ARMA_H), T(0.34, LATI_H), T(0.38, PASA_H), T(0.42, IMP_H), T(0.58, SIG_H), T(0.74, CRUZA_H), T(1.08, ESPERA)],
-  LowFull: [T(0, ESPERA), T(0.30, ARMA_B2), T(0.38, BAJA_B2), T(0.44, IMP_B2), T(0.62, SIG_B2), T(1.05, ESPERA)],
-  HighFull: [T(0, ESPERA), T(0.26, ARMA_A2), T(0.33, BAJA_A2), T(0.40, IMP_A2), T(0.58, SIG_A2), T(0.98, ESPERA)],
-  VoleaFull: [T(0, ESPERA), T(0.24, ARMA_V2), T(0.32, IMP_V2), T(0.46, SIG_V2), T(0.84, ESPERA)],
-  GanchoFull: [T(0, ESPERA), T(0.30, ARMA_G2), T(0.37, IMP_G2), T(0.43, PASA_G2), T(0.56, SIG_G2), T(1.0, ESPERA)],
+  HitFull: [T(0, ESPERA), T(0.28, mec(ARMA_H, 112, 1.25)), T(0.34, mec(LATI_H, 70, 1.2)), T(0.38, mec(PASA_H, 128, 1.1)), T(0.42, mec(IMP_H, 180, 1.15)), T(0.58, mec(SIG_H, 115, 1.25)), T(0.74, mec(CRUZA_H, 92, 1.25)), T(1.08, ESPERA)],
+  LowFull: [T(0, ESPERA), T(0.30, mec(ARMA_B2, 102, 1.25)), T(0.38, mec(BAJA_B2, 76, 1.2)), T(0.44, mec(IMP_B2, 180, 1.15)), T(0.62, mec(SIG_B2, 108, 1.25)), T(1.05, ESPERA)],
+  HighFull: [T(0, ESPERA), T(0.26, mec(ARMA_A2, 96, 1.25)), T(0.33, mec(BAJA_A2, 72, 1.2)), T(0.40, mec(IMP_A2, 180, 1.15)), T(0.58, mec(SIG_A2, 98, 1.25)), T(0.98, ESPERA)],
+  VoleaFull: [T(0, ESPERA), T(0.24, mec(ARMA_V2, 86, 1.25)), T(0.29, mec({ ...ARMA_V2, H: [3, -8, 0], S: [1, -6, -5] }, 74, 1.2)), T(0.32, mec(IMP_V2, 176, 1.15)), T(0.46, mec(SIG_V2, 102, 1.25)), T(0.84, ESPERA)],
+  GanchoFull: [T(0, ESPERA), T(0.30, mec(ARMA_G2, 92, 1.25)), T(0.37, mec(IMP_G2, 176, 1.15)), T(0.43, mec(PASA_G2, 130, 1.2)), T(0.56, mec(SIG_G2, 100, 1.25)), T(1.0, ESPERA)],
   DejadaFull: [T(0, ESPERA), T(0.28, ARMA_D2), T(0.36, IMP_D2), T(0.56, SIG_D2), T(0.74, SIG_D2), T(1.0, ESPERA)],
   DejadaBajaFull: [T(0, ESPERA), T(0.32, ARMA_DB2), T(0.41, IMP_DB2), T(0.58, SIG_DB2), T(0.98, ESPERA)],
-  BoteProntoFull: [T(0, ESPERA), T(0.26, ARMA_B2), T(0.34, IMP_B2), T(0.50, SIG_B2), T(0.92, ESPERA)],
+  BoteProntoFull: [T(0, ESPERA), T(0.26, mec(ARMA_B2, 100, 1.2)), T(0.31, mec(BAJA_B2, 78, 1.15)), T(0.34, mec(IMP_B2, 176, 1.1)), T(0.50, mec(SIG_B2, 108, 1.2)), T(0.92, ESPERA)],
   // (la cortada solo la tiene el pelotari nuevo: no está en MOVS)
-  CortadaFull: [T(0, ESPERA), T(0.28, ARMA_C), T(0.35, BAJA_C), T(0.42, IMP_C), T(0.60, SIG_C), T(1.05, ESPERA)] };
+  CortadaFull: [T(0, ESPERA), T(0.28, mec(ARMA_C, 115, 1.2)), T(0.35, mec(BAJA_C, 78, 1.2)), T(0.42, mec(IMP_C, 180, 1.1)), T(0.60, mec(SIG_C, 112, 1.2)), T(1.05, ESPERA)], ...GESTOS_NUEVO };
 // (los que solo tiene el cuerpo nuevo, con su nombre en el archivo)
 const SOLO_NUEVO = { CortadaFull: 'Cortada' };
 export const _movs = MOVS;
@@ -386,7 +455,7 @@ const BOTA = { ...REPOSO, Rm: [-0.27, 0.6, 0.3], Rc: [-0.4, -1, -0.2] };
 const LLEVA_C = { ...REPOSO, Rm: [-0.20, 0.86, 0.22], Rc: [-0.5, -1, -0.3] };
 export const ARMADOS = { Hit: ARMADO, Low: ARMADO_B, High: ARMADO_A, Gancho: ARMADO_A, Volea: ARMADO_V, Lleva: LLEVA, LlevaC: LLEVA_C, Bota: BOTA, Saque: SAQUE_ARMA };
 // (los del cuerpo nuevo que son distintos: MOVS_NUEVO)
-const ARMADOS_N = { Hit: ARMA_H, Low: ARMA_B2, High: ARMA_A2, Gancho: ARMA_G2, Volea: ARMA_V2 };   // (los del 3 dic: ARMA_H…)
+const ARMADOS_N = { Hit: mec(ARMA_H, 112, 1.25), Low: mec(ARMA_B2, 102, 1.25), High: mec(ARMA_A2, 96, 1.25), Gancho: mec(ARMA_G2, 92, 1.25), Volea: mec(ARMA_V2, 86, 1.25) };   // (los del 3 dic: ARMA_H…)
 
 function espejo(p) {
   const o = {};
@@ -731,6 +800,7 @@ export function pelotaMoves(scene, { archivo = false } = {}) {
   const M = montaje(scene); if (!M) return [];
   const lista = [], nuevo = !!M.R.LFT;
   for (const [id, es, loop, keys0] of [...MOVS, ...(nuevo ? Object.entries(SOLO_NUEVO).map(([id, es]) => [id, es, false, null]) : [])]) {
+    if (nuevo && SIN_NUEVO.has(id)) continue;
     const keys = (nuevo && MOVS_NUEVO[id]) || keys0;
     lista.push([id, es, loop, keys]);
     if (ESPEJO[id]) lista.push([ESPEJO[id][0], ESPEJO[id][1], loop, keys.map(([t, p]) => [t, espejo(p)])]);
