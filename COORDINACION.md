@@ -51,6 +51,11 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
   de Burguete», «Llamar al caballo», «Cambiar de montura», la ventana de elegir montura y sus fichas), y el aviso del
   principio salía «Hitz egin Guía Maite para empezarrekin»: ahora «Hitz egin Maite gidarekin hasteko»
   (`src/data/eu-mas.json`, `src/data/eu-mas.js`).
+- (5 dic, Pelota · personajes) Las ventanas del juego (fichas, minijuegos, misión cumplida, cuestionarios y el final del
+  pueblo), revisadas a 844×390, 667×375 y 1280×720: sin nada cortado. Solo el final del pueblo, «¡Pueblo completado!», en
+  el ordenador de 720 a 800 de alto no cabía: las recompensas («+220 XP», «Sello nuevo») quedaban detrás de los botones
+  asomando el borde. Ahora la lista de misiones va en dos columnas en una tarjeta algo más ancha y cabe todo
+  (`src/hub/hub.css`). Visto a 1280×720, 1366×768, 1280×800 y 844×390.
 - (5 dic, Pelota · personajes) Revisión de la letra en las pantallas de pelota, a 844×390, 667×375, 1280×720 y 390×844:
   menú, Campeonatos, Leyendas, colección, Frontones, El Circuito, Retos, «Elige tu pelotari», el cuadro del torneo,
   antes del partido, marcador, pausa y resumen. Arreglado lo que salía montado o cortado:
