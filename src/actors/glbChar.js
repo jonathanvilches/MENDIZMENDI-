@@ -1515,7 +1515,7 @@ const EXPR = {
 const LEGS = 1.3;
 // los gestos que se hacen parado (celebrar, la pena, saludar, soplarse la mano, soltar el brazo, hablar): se cortan en
 // cuanto echa a andar (GlbRig.update)
-const GESTO = /^(Celebrate|Sad|Wave|Sopla|Suelta|Talk)/;
+const GESTO = /^(Celebrate|Sad|Wave|Sopla|Suelta|Talk|Rodillas|Victoria|Seca)/;
 export class GlbRig {
   constructor(gltf, id = 'sanfermin') {
     const def = GLB_AVATARS[id] || {};
@@ -1605,7 +1605,8 @@ export class GlbRig {
   // baile, cinco segundos; el autor, 5 dic 2026: «se para cada vez que termino un partido». Ahora enlaza sus celebraciones —el
   // salto con los puños arriba y el puño, «¡vamos!»— hasta acabar el plano)
   doDance() { const A = this.char.actions;
-    if (!A.Baile && this.char.golpes) { const v = ['Celebrate2', 'Celebrate', 'Celebrate2', 'Celebrate'].filter(n => A[n]); if (!v.length) return this.doCheer();
+    // (y empieza de rodillas, como Altuna III al ganar la final del Manomanista 2025: Victoria)
+    if (!A.Baile && this.char.golpes) { const v = ['Victoria', 'Celebrate2', 'Celebrate'].filter(n => A[n]); if (!v.length) return this.doCheer();
       this.cheerClip = v[0]; this.celebra = v.slice(1); this.cheer = A[v[0]].getClip().duration; this.char.oneShot = null; this.char.holdFace('Happy', 'Normal', 8, 'Fist'); return; }
     if (!A.Baile) return this.doCheer(); this.cheerClip = 'Baile'; this.cheer = A.Baile.getClip().duration; this.char.oneShot = null; this.char.holdFace('Happy', 'Normal', this.cheer, 'Fist'); }
   setExpr(name, dur = 2) { const e = EXPR[name] || EXPR.neutral; this.char.holdFace(e[0], e[1], dur); }
@@ -1630,9 +1631,13 @@ export class GlbRig {
     // (el lamento, de dos maneras: las manos a la cabeza o los brazos en jarra, negando)
     // (en el cuerpo nuevo, solo los brazos en jarra negando: su «manos a la cabeza» lanzaba los brazos hacia delante y dejaba una
     // mano en alto y girada; el autor, 2 dic 2026: «el movimiento que hace cuando falla no es normal»)
-    else if (kind === 'sad' && c.actions.Sad) { const nuevo = !!c.actions.EstiradaR, n = c.actions.Sad2 && (nuevo || (this.sadN = (this.sadN || 0) + 1) % 2) ? 'Sad2' : 'Sad'; c.playOnce(n); c.holdFace('Tired', 'Worried', 1.8); }
+    // (y en el cuerpo nuevo, de tres maneras, como en los partidos de verdad: niega con la cabeza, protesta con los brazos
+    // abiertos o se dobla con las manos en las rodillas; 5 dic 2026)
+    else if (kind === 'sad' && c.actions.Sad) { const nuevo = !!c.actions.EstiradaR, k = this.sadN = (this.sadN || 0) + 1;
+      const n = nuevo ? (c.actions.Rodillas && k % 3 === 0 ? 'Rodillas' : k % 3 === 1 ? 'Sad2' : 'Sad') : c.actions.Sad2 && k % 2 ? 'Sad2' : 'Sad'; c.playOnce(n); c.holdFace('Tired', 'Worried', 1.8); }
     // (los gestos de entre tanto y tanto: soplarse la mano, soltar el brazo. Solo si el pelotari los tiene)
-    else if (kind === 'tic') { const v = ['Sopla', 'Suelta'].filter(n => c.actions[n]); if (v.length && !c.oneShot) c.playOnce(v[(this.ticN = (this.ticN || 0) + 1) % v.length]); }
+    // (y en el cuerpo nuevo, secarse la frente con la muñequera)
+    else if (kind === 'tic') { const v = ['Sopla', 'Seca', 'Suelta'].filter(n => c.actions[n]); if (v.length && !c.oneShot) c.playOnce(v[(this.ticN = (this.ticN || 0) + 1) % v.length]); }
     else if (kind === 'pick') c.playOnce('Land', t);
     else if (kind === 'point') { c.playOnce('Talk', t); c.holdFace('Happy', 'Normal', t, 'Point'); }
     else { c.playOnce('Wave', t); c.holdFace('Happy', 'Normal', t, 'Fist'); }
@@ -2079,7 +2084,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
         // (armando el golpe, la mano que va a pegar se abre: a la pelota se le da con la palma; con la pelota aún en la mano, no)
         else if (w > 0.25 && !conBola) q[/L$/.test(st.arma || '') ? 'L' : 'R'] = 'abierta';
         // (el pelotari nuevo, celebrando, con los puños cerrados)
-        if (GE && /^Celebrate/.test(c.oneShot?.name || '')) { q.R ||= 'puno'; q.L ||= 'puno'; }
+        if (GE && /^(Celebrate|Victoria)/.test(c.oneShot?.name || '')) { q.R ||= 'puno'; q.L ||= 'puno'; }
         if (c.dedos.pedidos.R === 'mango') q.R = 'mango';
         c.mano('R', q.R); c.mano('L', q.L);
       }

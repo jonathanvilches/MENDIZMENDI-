@@ -100,7 +100,8 @@ fotograma (2 por segundo), las estadísticas de la tele y los golpes por el soni
 ## Para el juego (propuestas)
 
 1. **La cámara**: la de la tele durante el tanto es la de lado y alta, con toda la cancha a lo largo, que se desliza despacio
-   y no corta. Una opción así en el juego («Tele»), y en la de siempre menos movimiento.
+   y no corta. En el juego, no como cámara para jugar (el autor: «la cámara tele es para ver en la tele»), sino entre tantos y
+   en la repetición; y la de siempre, con menos movimiento (abajo, «La cámara, después de ver los dos partidos»).
 2. **Entre tantos**, los gestos de verdad: secarse con la muñequera, frotarse y soplarse las manos, palmadas, manos en las
    caderas tras un tanto largo; el botillero que entra a hablarle; el juez que trae la pelota y, a veces, la cestita para
    elegir otra.
@@ -110,3 +111,46 @@ fotograma (2 por segundo), las estadísticas de la tele y los golpes por el soni
 5. **Las estadísticas del final** como las de la tele: tantos hechos y errores, de saque, de aire, dejadas, de detrás y
    pelotazos.
 6. **El ritmo**: unos 3 s de un golpe al del otro y unos 7 pelotazos por tanto; la dejada, el golpe que más tantos da.
+
+## La final: Altuna III – Artola (segundo vídeo)
+
+Segundo vídeo que pasó el autor el 5 dic 2026: la **final del Manomanista 2025** en el frontón **Bizkaia** de Bilbao, Altuna III
+(rojo) 22 – Artola (azul) 19. 55 min 42 s, 640×360, 25 fotogramas por segundo; tampoco se sube al repositorio.
+
+- **Un partido igualado**, frente al 22-9 de la semifinal, con la misma realización y los mismos planos.
+- **Lo nuevo en la tele**: la velocidad de la pelota en pantalla y el peso de la pelota (104,5 g).
+- **La estirada** (22:01-22:06 del vídeo, con 10-9): Altuna se lanza por una pelota, resbala por el suelo con el brazo
+  estirado y se levanta apoyando una rodilla.
+- **Tras el 10-10** (22:14-22:32): la grada en pie; Altuna, de pie, hablando con el juez del polo verde; Artola, sentado en su
+  silla plegable junto a la caja verde de las pelotas, con la botella de agua y su botillero sentado al lado, hablándole.
+- **Al ganar** (52:01-52:36): Altuna cae **de rodillas** y se tumba **boca abajo** en la cancha; luego, el **abrazo** con
+  Artola, y acaba con el **brazo arriba** hacia la grada.
+
+## Los movimientos de los dos partidos, y cuáles están ya en el juego
+
+En el pelotari nuevo (el de estilo explorador no se toca). Cada uno se ha hecho postura a postura, mirado de detrás y de lado
+en la herramienta de posturas (tools/pelotari-posturas.html) y en un partido.
+
+| Momento | Lo que se ve en los partidos | En el juego |
+|---|---|---|
+| Gana el tanto | Puño cerrado a la altura de la cara, un grito | Sí: el puño, «¡vamos!», y el salto con los puños arriba |
+| Gana el partido | De rodillas y tumbado boca abajo (Altuna en la final); los dos brazos arriba con los puños (en la semifinal) | **Nuevo** (`Victoria`): de rodillas, brazos arriba y en pie; luego el salto y el puño |
+| Pierde el tanto | Niega con la cabeza; protesta con los brazos abiertos mirando arriba; tras un tanto largo, se dobla con las manos en las rodillas | Negar (ya estaba) y **nuevos**: la protesta (`Sad`) y las manos en las rodillas (`Rodillas`), uno de cada tres veces cada uno |
+| Falla | — | Fuera el gesto de echar los brazos y los codos atrás (el autor: «no tiene ningún sentido») |
+| Entre tantos | Se sopla y se frota las manos, suelta el brazo, se seca con la muñequera, palmadas | Soplarse la mano, soltar el brazo y, **nuevo**, secarse con la muñequera (`Seca`); falta frotarse las manos (las palmadas no: el cuerpo nuevo no aplaude) |
+| Estirada | Se lanza, resbala y se levanta sobre una rodilla | La estirada, sí; falta levantarse sobre una rodilla |
+| Al acabar | Abrazo entre los dos | Falta: necesita a los dos pelotaris a la vez |
+| Golpes | Derecha, izquierda, sotamano, aire, dejada, gancho | Derecha e izquierda de verdad (vídeo de Tabar); el resto, hechos a mano |
+
+## La cámara, después de ver los dos partidos
+
+La tele cuenta el tanto desde la grada, de lado y alto, y casi no se mueve; pero eso es para verlo, no para jugarlo (el autor:
+«la cámara tele es para ver en la tele… el juego tiene que ser el juego»). Así que **las dos cosas conviven**:
+
+- **Mientras se juega, la cámara de siempre**, detrás del pelotari, pero más tranquila: sube y baja menos al alejarse, se
+  acerca y se abre menos, no tiembla con cada golpe ni se inclina, y sigue al pelotari con más suavidad.
+  Medido en 40 s de peloteo del piloto, con el móvil tumbado y una prueba automática: la velocidad media
+  de la cámara, de 3,3 a 2,1 m/s; lo que sube y baja, de 1,2 a 0,4 m/s (y su altura, de 6-15 m a 6-9 m); lo que se acerca y
+  se aleja, de 2,6 a 1,9 m/s; y lo que cambia su apertura, de 2,5 a 1,2 °/s.
+- **Entre tantos y en la repetición, los planos de la tele**: el primero de los planos de corte tras el tanto y uno de los de
+  la repetición son el de la grada, de lado y alto, con la cancha a lo largo.

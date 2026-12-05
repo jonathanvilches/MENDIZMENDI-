@@ -23,6 +23,11 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
   dentro; el puño que lleva la pelota del saque, hacia dentro, y la pelota quieta en la mano hasta botarla; al perder el
   tanto, la cabeza que niega con los brazos sueltos (fuera las jarras); y la mano según la mitad del frontón (match.js,
   golpeDe; game.js, manoDe e interceptFor).
+- (5 dic, Pelota · personajes) Lo sacado de los dos partidos completos de Altuna III (investigacion/partido-altuna-laso-2025.md):
+  en el pelotari nuevo, al ganar el partido, de rodillas con los brazos arriba (Victoria); al perder el tanto, también la
+  protesta con los brazos abiertos y las manos en las rodillas; entre tantos, secarse con la muñequera (pelotaMoves.js,
+  glbChar.js). La cámara de juego, la de siempre pero más tranquila (match.js, CALMA), y el plano de la tele —de lado y alto,
+  desde la grada— entre tantos y en la repetición, nunca mientras se juega (match.js, TELE).
 
 ## Peticiones entre ventanas
 

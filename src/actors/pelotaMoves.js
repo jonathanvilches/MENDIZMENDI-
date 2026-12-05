@@ -378,6 +378,30 @@ const G_JARRA = { ...REPOSO, c: [0.01, -0.01, 0], S: [6, 0, 3], S1: [3, 0, 0], N
 // que no tiene ningún sentido. No me gusta absolutamente nada»)
 const REPOSO_N = { ...REPOSO, Rm: [-0.2, 0.68, 0.05], Rc: [-0.3, -0.2, -1], RtN: 30, Lm: [0.2, 0.68, 0.05], Lc: [0.3, -0.2, -1], LtN: -30 };
 const G_NIEGA = { ...REPOSO_N, c: [0, -0.015, 0], S: [8, 0, 0], S1: [4, 0, 0], S2: [2, 0, 0], N: [12, 0, 0], Hd: [18, 0, 0] };
+// (Y COMO EN LOS PARTIDOS DE VERDAD que pasó el autor el 5 dic 2026 —Altuna III contra Laso y contra Artola, Manomanista
+// 2025—: al perder el tanto, a veces protesta con los brazos abiertos, las palmas hacia delante y arriba y la cabeza atrás,
+// mirando al techo —Laso, cuando no le dan un bote—, y tras un tanto largo se dobla con las manos en las rodillas, resoplando)
+const G_PROTESTA = { ...REPOSO_N, c: [0, -0.01, 0], S: [-4, 0, 0], S1: [-2, 0, 0], N: [-6, 0, 0], Hd: [-16, 0, 0],
+  Rm: [-0.40, 0.90, 0.28], Rc: [0, -1, -0.6], RtN: 70, Lm: [0.40, 0.90, 0.28], Lc: [0, -1, -0.6], LtN: -70 };
+const G_RODILLAS = { ...REPOSO_N, c: [0, -0.16, -0.06], H: [30, 0, 0], S: [20, 0, 0], S1: [10, 0, 0], S2: [6, 0, 0], N: [-24, 0, 0], Hd: [-20, 0, 0],
+  Rm: [-0.2, 0.62, 0.30], Rc: [-0.6, -0.3, -1], RtN: 40, Lm: [0.2, 0.62, 0.30], Lc: [0.6, -0.3, -1], LtN: -40, Lp: [0.08, 0, 0.04], Rp: [-0.08, 0, 0.04] };
+// (al ganar el partido, de rodillas, como Altuna III al ganar la final del Manomanista 2025: se deja caer de rodillas con los
+// puños cerrados delante y la cabeza baja, levanta los brazos con los puños hacia la cabeza mirando al techo y se levanta con
+// los brazos arriba. Las rodillas, en el suelo y debajo de la cadera (el muslo casi vertical); las espinillas, atrás, y los
+// pies de puntillas, con los dedos apoyados y el talón arriba. Medido en el cuerpo nuevo: la rodilla a 5-8 cm del suelo, la
+// cadera a 0,5 m y el tobillo 35 cm detrás. Antes, con los pies 57 cm atrás y planos, las piernas se estiraban hacia atrás
+// abiertas, como en un spagat)
+const PIERNAS_RODILLAS = { Lp: [-0.03, 0.02, -0.19], Rp: [0.03, 0.02, -0.19], Lr: [75, 0, 0], Rr: [75, 0, 0] };
+const G_RODILLA_PUNOS = { ...REPOSO_N, ...PIERNAS_RODILLAS, c: [0, -0.36, -0.03], H: [10, 0, 0], S: [14, 0, 0], S1: [8, 0, 0], N: [10, 0, 0], Hd: [14, 0, 0],
+  Rm: [-0.30, 1.00, 0.14], Rc: [-0.5, -1, -0.3], RtN: 80, Lm: [0.30, 1.00, 0.14], Lc: [0.5, -1, -0.3], LtN: -80 };
+const G_RODILLA_ARRIBA = { ...REPOSO_N, ...PIERNAS_RODILLAS, c: [0, -0.33, 0], H: [0, 0, 0], S: [-6, 0, 0], S1: [-3, 0, 0], N: [-8, 0, 0], Hd: [-20, 0, 0],
+  Rm: [-0.31, 1.37, 0.06], Rc: [-1, 0, 0.5], RtN: 75, Lm: [0.31, 1.37, 0.06], Lc: [1, 0, 0.5], LtN: -75 };
+// (se seca la frente con la muñequera, entre tanto y tanto, como Altuna III, Laso y Artola en los partidos que pasó el autor: el
+// antebrazo derecho cruzado delante de la frente, la palma afuera y la cabeza bajando hacia él; la frente se frota contra la
+// muñequera, que va de un lado a otro mientras la cabeza gira un poco al revés. Con la muñeca más lejos de la cara, el brazo no
+// llegaba y se quedaba estirado hacia delante, como señalando; 5 dic 2026)
+const G_SECA = { ...REPOSO_N, S: [6, 0, 0], S1: [3, 0, 0], N: [12, 0, 0], Hd: [18, -8, 0], Rm: [0.05, 1.22, 0.16], Rc: [-1, 0.2, 0.3], RtN: 0 };
+const G_SECA2 = { ...G_SECA, Hd: [18, 5, 0], Rm: [-0.01, 1.23, 0.16] };
 // (se sopla la mano: la palma hacia arriba junto a la boca y la cabeza bajando a ella; luego la sacude)
 const G_SOPLA = { ...REPOSO, c: [0, -0.01, 0], S: [6, 0, 0], S1: [3, 0, 0], N: [10, 0, 0], Hd: [14, -10, 0],
   Rm: [-0.06, 1.12, 0.12], Rc: [-0.6, -1, 0], Rt: 60, Rw: -10 };
@@ -388,8 +412,13 @@ const ola = (P, n, t0, dt, f) => Array.from({ length: n }, (_, i) => T(t0 + i * 
 const GESTOS_NUEVO = {
   Celebrate: [T(0, REPOSO), T(0.18, G_CARGA), T(0.36, G_TIRA), T(0.52, G_REBOTE), T(0.70, G_TIRA), T(0.98, G_ARRIBA), T(1.42, G_ARRIBA), T(1.9, REPOSO)],
   Celebrate2: [T(0, REPOSO), T(0.22, G_AGACHA), T(0.42, G_VUELO), T(0.56, G_VUELO2), T(0.70, G_CAE), T(0.90, G_GRITA), T(1.08, G_V), T(1.22, G_V), T(1.42, G_GRITA), T(1.9, REPOSO)],
-  Sad: [T(0, REPOSO), T(0.35, G_CABEZA), T(0.75, { ...G_CABEZA, Hd: [16, -12, 0] }), T(1.1, { ...G_CABEZA, Hd: [16, 12, 0] }), T(1.4, G_CABEZA),
-    T(1.62, { ...G_CABEZA, N: [6, 0, 0], Hd: [6, 0, 0], Rm: [-0.36, 1.02, -0.02], Rc: [-1, -0.4, 0.2], Lm: [0.36, 1.02, -0.02], Lc: [1, -0.4, 0.2] }), T(2.0, REPOSO)],
+  // (la protesta, en vez de las manos a la cabeza: abre los brazos, se queda un momento mirando arriba y los deja caer)
+  Sad: [T(0, REPOSO_N), T(0.35, G_PROTESTA), T(0.8, { ...G_PROTESTA, Hd: [-18, 4, 0], Rm: [-0.43, 0.93, 0.25], Lm: [0.43, 0.93, 0.25] }), T(1.25, G_PROTESTA), T(1.85, REPOSO_N)],
+  Victoria: [T(0, REPOSO_N), T(0.35, G_AGACHA), T(0.8, G_RODILLA_PUNOS), T(1.3, { ...G_RODILLA_PUNOS, Hd: [18, -6, 0] }), T(1.85, G_RODILLA_ARRIBA),
+    T(2.7, { ...G_RODILLA_ARRIBA, Hd: [-24, 4, 0], S: [-8, 0, 0] }), T(3.25, G_AGACHA), T(3.75, G_V), T(4.3, REPOSO_N)],
+  Seca: [T(0, REPOSO_N), T(0.4, G_SECA), T(0.65, G_SECA2), T(0.9, G_SECA), T(1.15, G_SECA2), T(1.6, REPOSO_N)],
+  // (las manos en las rodillas, resoplando: el pecho sube y baja)
+  Rodillas: [T(0, REPOSO_N), T(0.45, G_RODILLAS), T(0.85, { ...G_RODILLAS, S: [17, 0, 0], N: [-26, 0, 0] }), T(1.25, G_RODILLAS), T(1.65, { ...G_RODILLAS, S: [17, 0, 0], N: [-26, 0, 0] }), T(2.05, G_RODILLAS), T(2.6, REPOSO_N)],
   // (en jarras, como era: [T(0, REPOSO), T(0.4, G_JARRA), T(0.75, { ...G_JARRA, Hd: [16, -16, 0] }), T(1.1, { ...G_JARRA, Hd: [16, 14, 0] }),
   // T(1.45, { ...G_JARRA, Hd: [16, -10, 0] }), T(1.75, G_JARRA), T(2.2, REPOSO)]; ahora, la cabeza que niega con los brazos sueltos)
   Sad2: [T(0, REPOSO_N), T(0.4, G_NIEGA), T(0.7, { ...G_NIEGA, N: [12, -6, 0], Hd: [18, -16, 0] }), T(1.0, { ...G_NIEGA, N: [12, 5, 0], Hd: [18, 14, 0] }), T(1.3, { ...G_NIEGA, N: [12, -3, 0], Hd: [18, -9, 0] }), T(1.6, G_NIEGA), T(2.1, REPOSO_N)],
@@ -452,7 +481,7 @@ const MOVS_NUEVO = {
   // (la cortada solo la tiene el pelotari nuevo: no está en MOVS)
   CortadaFull: [T(0, ESPERA), T(0.28, mec(ARMA_C, 115, 1.2)), T(0.35, mec(BAJA_C, 78, 1.2)), T(0.42, mec(IMP_C, 180, 1.1)), T(0.60, mec(SIG_C, 112, 1.2)), T(1.05, ESPERA)], ...GESTOS_NUEVO };
 // (los que solo tiene el cuerpo nuevo, con su nombre en el archivo)
-const SOLO_NUEVO = { CortadaFull: 'Cortada' };
+const SOLO_NUEVO = { CortadaFull: 'Cortada', Rodillas: 'Manos en las rodillas', Victoria: 'De rodillas al ganar', Seca: 'Se seca con la muñequera' };
 export const _movs = MOVS;
 // (izquierda y lateral a la izquierda: los de la derecha, en espejo)
 const ESPEJO = { DejadaBajaFull: ['DejadaBajaLFull', 'Dejada de abajo de izquierda'], BoteProntoFull: ['BoteProntoLFull', 'Bote pronto de izquierda'], BesagainFull: ['BesagainLFull', 'Besagain de izquierda'], GanchoFull: ['GanchoLFull', 'Gancho de izquierda'], VoleaFull: ['VoleaLFull', 'Volea de izquierda'], DejadaFull: ['DejadaLFull', 'Dejada de izquierda'], HitFull: ['HitLFull', 'Izquierda'], LowFull: ['LowLFull', 'Sotamano de izquierda'], HighFull: ['HighLFull', 'Golpe alto de izquierda'], ShuffleR: ['ShuffleL', 'Lateral a la izquierda'] };
