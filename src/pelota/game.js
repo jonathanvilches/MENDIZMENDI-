@@ -51,6 +51,12 @@ const EN = { cortada: 0.05, cortPow: 0.025, racha: 0.75, rachaT: 9, dos: 0.035, 
 // tanto y tanto. El que descansa recupera mucho; el otro, que también para, algo. Ese minuto pasa en unos segundos:
 // 11 desde el 25 de noviembre de 2026 (antes 4), lo que tardan los dos en ir andando a su silla, sentarse, beber y oír
 // al botillero (botillero.js, match.js); con el botón del descanso se vuelve antes, y lo que no se ha descansado no se gana
+// (de qué mitad de la cancha llega la pelota para la mano con que se pega: 1, bien a la izquierda de la raya; −1, bien a la
+// derecha. La raya, el centro del frontón para el diestro y un metro a la derecha para el zurdo. El autor, 5 dic 2026: «del
+// centro hacia la derecha normalmente se golpea con la derecha; del centro hacia la izquierda, con la izquierda». match.js,
+// golpeDe, y aquí, interceptFor: dónde se coloca el que va a por ella)
+export const MANO = { raya: 0, rayaZurdo: 1, ancho: 0.9, aparta: 0.3 };
+export function manoDe(x, zurdo = false) { return Math.max(-1, Math.min(1, ((zurdo ? MANO.rayaZurdo : MANO.raya) - x) / MANO.ancho)); }
 export const GANCHO = { aim: 0.35, y: 1.1 };   // (de aire y apuntando a la derecha: gancho; esGancho)
 export const DESCANSO = { porTanto: 5 / 22, t: 11, gana: 0.42, ganaOtro: 0.12 };
 export const descansosDe = (target) => Math.max(1, Math.round((target || 7) * DESCANSO.porTanto));
@@ -899,7 +905,9 @@ export class PelotaGame {
       // (tras el bote de una dejada la pelota apenas sube un palmo: antes se pedían 35 cm y no había dónde ir a por ella)
       if (s.y < 0.14 || s.y > (alto && bounces < 1 ? 2.0 : 1.5) || s.x > COURT.W / 2 + 1.5 || s.z > COURT.REBOTE - 0.35 || s.z < 1.5) continue;   // (hasta el rebote: lo que vuelve de la pared de atrás también se juega)
       const need = Math.hypot(s.x - pl.x, s.z - pl.z) / speed + react, have = s.t / this.tempo;
-      const c = { x: s.x, z: s.z + 0.25, t: have, air: bounces < 1, llega: need <= have, y: s.y };
+      // (y a su lado, no encima: en la mitad de la izquierda, al exterior, con la pelota a su izquierda para darle con la
+      // izquierda; en la de la derecha, al interior, con la pelota a su derecha; MANO)
+      const c = { x: clamp(s.x + MANO.aparta * manoDe(s.x, this.zurdo?.[who]), -COURT.W / 2 + 0.45, COURT.W / 2 + 2.5), z: s.z + 0.25, t: have, air: bounces < 1, llega: need <= have, y: s.y };
       // (de bote, entre los sitios a los que llega, el de la pelota a mejor altura, de la rodilla a la cintura: mejorLuego)
       if (need <= have) { if (bounces >= 1) { if (!bote || Math.abs(s.y - yObj) < Math.abs(bote.y - yObj)) bote = c; continue; } if (alto && s.y >= 1.2 && !gancho) gancho = c; air = air || c; continue; }
       if (bote) break;

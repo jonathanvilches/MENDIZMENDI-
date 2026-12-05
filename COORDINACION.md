@@ -18,6 +18,12 @@ ya no vale, se borra.
 
 Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube; lo borra quien publica.
 
+- (5 dic, Pelota · personajes) Pelotari nuevo con movimientos de persona: la derecha y la izquierda sacadas fotograma a
+  fotograma del vídeo de Tabar (tools/golpes-reales.mjs → src/actors/golpesReales.js); los puños de la celebración, hacia
+  dentro; el puño que lleva la pelota del saque, hacia dentro, y la pelota quieta en la mano hasta botarla; al perder el
+  tanto, la cabeza que niega con los brazos sueltos (fuera las jarras); y la mano según la mitad del frontón (match.js,
+  golpeDe; game.js, manoDe e interceptFor).
+
 ## Peticiones entre ventanas
 
 - **Aviso de Pelota · personajes (coordina) a Pelota · juego y a Pelota · interfaz** (2 dic; el autor: «en los golpeos el

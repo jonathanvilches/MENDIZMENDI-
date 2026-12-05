@@ -12,7 +12,7 @@ import { HERRAMIENTAS, HERR_ORDEN, herrValida, ponHerramienta, ALCANCE } from '.
 import { openFicha, splitName } from './ficha.js';
 import { pelotariCard } from '../ui/sportCard.js';
 import { estiloElegido, figuraNuevo } from './estiloPelotari.js';
-import { PelotaGame, cutHeight, dropHeight, aimSide, DESCANSO, GANCHO } from './game.js';
+import { PelotaGame, cutHeight, dropHeight, aimSide, DESCANSO, GANCHO, manoDe } from './game.js';
 import { PrimeraPersona } from './primeraPersona.js';
 import { bolaSVG } from './bola.js';
 // (quién va cansado, para las frases de los comentaristas con su género: comenta.js, deQuien)
@@ -67,9 +67,16 @@ const GANCHO_Y_ARMA = 1.55;   // (de aire y por encima de la cabeza: gancho, com
 // derecha; el zurdo, la izquierda. El autor, 2 dic 2026: «se golpea tanto con la derecha que con la izquierda. Si es zurdo
 // o diestro. Y durante el partido se golpea con las dos manos»)
 // (en el cuerpo nuevo, de 1,80 m, el hombro va a 1,48: por encima de 1,5 es golpe alto y por debajo de la rodilla, 0,48, bajo)
+// (Y LA MITAD DE LA CANCHA. El autor, 5 dic 2026: «si partimos el suelo del frontón en dos, del centro hacia la derecha
+// normalmente se golpea con la derecha y del centro hacia la izquierda, con la izquierda —la dejada al txoko, la dos paredes—.
+// Y respecto al cuerpo: si nos ponemos más al interior, golpeamos con la derecha; más hacia el exterior, con la izquierda».
+// manoDe: de 1, bien en la mitad de la izquierda, a −1, bien en la de la derecha; la raya, el centro para el diestro y algo
+// a la derecha para el zurdo. En la izquierda pega con la izquierda aunque la pelota le quede un poco a su derecha; en la
+// derecha, con la izquierda solo si le queda bien a su izquierda. Y el que va a por ella se coloca a su lado: al exterior en
+// la mitad de la izquierda, al interior en la de la derecha; game.js, interceptFor)
 function golpeDe(P, x, y, z, zurdo = false, nuevo = false) {
   const yaw = P.yaw ?? Math.PI, lat = (x - P.x) * Math.cos(yaw) - (z - P.z) * Math.sin(yaw), [alto, bajo] = nuevo ? [1.5, 0.48] : [1.35, 0.42];
-  return (y > alto ? 'High' : y < bajo ? 'Low' : 'Hit') + ((zurdo ? lat > -0.15 : lat > 0.15) ? 'L' : '');
+  return (y > alto ? 'High' : y < bajo ? 'Low' : 'Hit') + (lat > (zurdo ? -0.12 : 0.12) - 0.24 * manoDe(x, zurdo) ? 'L' : '');
 }
 // (estirarse hacia la pelota en el golpe, en metros y segundos: se queda a «cerca» de ella, como mucho «tope» más allá de su
 // sitio; empieza con la pelota a «empieza» metros y está del todo a «llega»; tras el golpe sigue «queda» y vuelve en «vuelve»)
@@ -1858,7 +1865,8 @@ export class PelotaMatch {
     if (g.mode === 'match' && !this.sillasG && grp) { try { this.sillas = sillasDe(C.contra ?? 2.6, !!g.pairs); this.sillasG = montaSillas(T, this.sillas); grp.add(this.sillasG); } catch (e) { console.warn('sillas', e); this.sillasG = true; } }
     // pelota
     if (g.phase === 'intro' || g.phase === 'end') C.hideBall();
-    else C.showBall(g.ball.p, h && h.hittable ? 0.6 + 0.4 * Math.sin(this.t * 14) : 0);
+    // (la del saque, mientras va en la mano —esperando, yendo al saque y hasta que la suelta al botarla—, quieta)
+    else C.showBall(g.ball.p, h && h.hittable ? 0.6 + 0.4 * Math.sin(this.t * 14) : 0, !this.replay && (g.phase === 'serveWait' || (g.phase === 'servePrep' && g.phaseT < 0.13)));
     // aros de ayuda
     const assist = g.lvl.assist > 0 || g.mode === 'rally';
     // (en primera persona, tampoco el aro del bote: muy cerca de ti se ve enorme y tapa la cancha)

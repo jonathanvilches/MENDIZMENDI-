@@ -2043,9 +2043,11 @@ ${th.rayaArriba === false ? '' : `
     if (this.rebRaya) { this.rebRaya.visible = f < 0.99; this.rebRaya.material.opacity = (1 - f) * 0.6; }
   }
   hideBall() { this.ball.visible = false; this.shadow.visible = false; for (const m of this.trail) m.visible = false; this.trailPts = []; }
-  showBall(p, glow = 0) {
+  // (quieta: la pelota agarrada en la mano para sacar no gira; solo rueda cuando va por su cuenta. El autor, 5 dic 2026: «la
+  // pelota no va girando, está estática; solo empieza a moverse una vez que la botamos en el suelo para sacar»)
+  showBall(p, glow = 0, quieta = false) {
     const b = this.ball; b.visible = this.shadow.visible = true;
-    b.position.set(p.x, p.y, p.z); b.rotation.x += 0.25; b.rotation.y += 0.1;
+    b.position.set(p.x, p.y, p.z); if (!quieta) { b.rotation.x += 0.25; b.rotation.y += 0.1; }
     this.ballMat.emissive.setRGB(glow * 0.9, glow * 0.75, glow * 0.2);
     this.shadow.position.set(p.x, 0.012, p.z);
     const s = Math.max(0.5, 1.4 - p.y * 0.12); this.shadow.scale.setScalar(s); this.shadow.material.opacity = Math.max(0.1, 0.34 - p.y * 0.025);
