@@ -85,7 +85,9 @@ const CSS = `
 @keyframes hp-late{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.18,1.5)}}
 @keyframes hp-sale{0%{opacity:1;transform:none}100%{opacity:0;transform:scale(1.12)}}
 @media (orientation:landscape) and (max-height:460px){.hp-cab{--hp-gap:10px}.hp-bts{margin-top:18px}.hp-cab h1{font-size:clamp(44px,16vh,70px)}.hp-cab p{font-size:14px}.hp-jugar{min-height:48px;font-size:22px;padding:0 26px}}
-@media (orientation:portrait){.hp-cab{top:auto;bottom:max(40px,env(safe-area-inset-bottom,0px) + 28px);transform:none;max-width:calc(100vw - 48px)}}
+/* (de pie, arriba, sobre el verde del frontis, como tumbado a la izquierda: abajo, el título tapaba a Iñigo, de la cabeza a
+   la cintura. Y la pelota de la entrada revienta allí, donde está el título) */
+@media (orientation:portrait){.hp-cab{top:max(48px,env(safe-area-inset-top,0px) + 32px);bottom:auto;transform:none;max-width:calc(100vw - 48px)}.hp-bola{top:calc(22% - .5em)}.hp-golpe{top:22%}.hp-bts{margin-top:clamp(12px,3vh,28px)}}
 /* (mientras la pantalla de arranque está delante, la entrada espera: si no, se veía ya acabada) */
 #hp-inicio.espera *,#hp-inicio.espera *::before,#hp-inicio.espera *::after{animation-play-state:paused!important}
 @media (prefers-reduced-motion:reduce){#hp-inicio *,#hp-inicio *::before,#hp-inicio *::after,#hp-inicio.sale{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}.hp-bola,.hp-golpe,.hp-haz,.hp-velo::before{display:none}}`;

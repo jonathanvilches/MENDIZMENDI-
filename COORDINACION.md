@@ -56,6 +56,9 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
   el ordenador de 720 a 800 de alto no cabía: las recompensas («+220 XP», «Sello nuevo») quedaban detrás de los botones
   asomando el borde. Ahora la lista de misiones va en dos columnas en una tarjeta algo más ancha y cabe todo
   (`src/hub/hub.css`). Visto a 1280×720, 1366×768, 1280×800 y 844×390.
+- (5 dic, Pelota · personajes) Portada de Herri Pilota con el móvil de pie: el título, abajo, tapaba a Iñigo de la cabeza
+  a la cintura. Ahora va arriba, sobre el verde del frontis, como tumbado a la izquierda, y la pelota de la entrada revienta
+  allí (`src/web/pilota.js`). Visto a 390×844, 360×740, 844×390 y 1280×720 (tumbado y en el ordenador, igual que antes).
 - (5 dic, Pelota · personajes) Revisión de la letra en las pantallas de pelota, a 844×390, 667×375, 1280×720 y 390×844:
   menú, Campeonatos, Leyendas, colección, Frontones, El Circuito, Retos, «Elige tu pelotari», el cuadro del torneo,
   antes del partido, marcador, pausa y resumen. Arreglado lo que salía montado o cortado:
