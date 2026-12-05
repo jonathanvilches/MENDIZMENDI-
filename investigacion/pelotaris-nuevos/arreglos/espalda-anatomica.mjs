@@ -27,7 +27,7 @@ if (!ENT || !SAL) { console.log('Uso: node espalda-anatomica.mjs entrada.glb sal
 await MeshoptDecoder.ready; await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 const doc = await io.read(ENT), R = doc.getRoot();
-const OPC = { franja: 0.05, anatomia: 1.4, zMax: -0.02, radioAxila: 0.16, espalda: { z: 0.0, y0: 0.10, y1: 0.60, x: 0.21 } };
+const OPC = { franja: 0.05, anatomia: 1.4, zMax: -0.02, radioAxila: 0.16, espalda: { z: 0.0, y0: 0.10, y1: 0.60, x: 0.21 }, ...JSON.parse(process.env.OPC || '{}') };
 // EL TRONCO DEL PELOTARI NUEVO, REHECHO A LA ALTURA DE LAS AXILAS (5 dic 2026). La camiseta rehecha y el tronco de antes se
 // juntaban en un anillo a la altura de las axilas: por detrás, con un escalón y la tela doblada debajo; detrás de cada axila,
 // un corte abierto de unos 10 cm; y la unión del brazo con el pecho y la espalda, arrugada. Aquí, sin tocar nada más:
@@ -67,19 +67,31 @@ function rehaceTronco(D, opc = {}) {
   const nuevosV = [], nuevosT = [], cortes = [], cosidos = new Set();
   const dup = (vi, uvDe) => { const j = n + nuevosV.length; nuevosV.push({ de: vi, uvDe }); return j; };
   for (const ciclo of lazos) {
-    if (ciclo.length < 8 || ciclo.length > 80) continue; const c = [0, 0, 0]; for (const k of ciclo) for (let a = 0; a < 3; a++) c[a] += X[3 * k + a] / ciclo.length;
+    if (opc.sinCortes || ciclo.length < 8 || ciclo.length > 80) continue; const c = [0, 0, 0]; for (const k of ciclo) for (let a = 0; a < 3; a++) c[a] += X[3 * k + a] / ciclo.length;
     const h = cab.reduce((m, q) => Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]) < Math.hypot(m[0] - c[0], m[1] - c[1], m[2] - c[2]) ? q : m, cab[0]); if (Math.hypot(h[0] - c[0], h[1] - c[1], h[2] - c[2]) > 0.2 || c[1] > h[1]) continue;
     let ia = 0, ib = 0, dm = 0; for (let a = 0; a < ciclo.length; a++) for (let b = a + 1; b < ciclo.length; b++) { const d = dist(ciclo[a], ciclo[b]); if (d > dm) { dm = d; ia = a; ib = b; } }
     const o1 = ciclo.slice(ia, ib + 1), o2 = ciclo.slice(ib).concat(ciclo.slice(0, ia + 1)).reverse();
     let ancho = 0; for (const k of o1) { let m = 1e9; for (const j of o2) m = Math.min(m, dist(k, j)); ancho = Math.max(ancho, m); } if (ancho > 0.02) continue;
     // (cremallera: se avanza por la orilla cuyo siguiente punto queda más cerca del actual de la otra)
-    const vi1 = (k) => bordeV.get(k), d2 = new Map(), vi2 = (k, par) => { if (k === o1[0] || k === o1[o1.length - 1]) return vi1(k); if (!d2.has(k)) d2.set(k, dup(bordeV.get(k), vi1(par))); return d2.get(k); };
+    // (las copias de la otra orilla llevan la textura de dentro del trozo de la primera —el centro de un triángulo suyo—, no la
+    // de su borde, que es más oscura o más clara)
+    const uvDentro = (vi) => { for (let t = 0; t < idx.length; t += 3) if (idx[t] === vi || idx[t + 1] === vi || idx[t + 2] === vi) return [(uv[2 * idx[t]] + uv[2 * idx[t + 1]] + uv[2 * idx[t + 2]]) / 3, (uv[2 * idx[t] + 1] + uv[2 * idx[t + 1] + 1] + uv[2 * idx[t + 2] + 1]) / 3]; return [uv[2 * vi], uv[2 * vi + 1]]; };
+    const vi1 = (k) => bordeV.get(k), d2 = new Map(), vi2 = (k, par) => { if (k === o1[0] || k === o1[o1.length - 1]) return vi1(k); if (!d2.has(k)) d2.set(k, dup(bordeV.get(k), uvDentro(vi1(par)))); return d2.get(k); };
     let i = 0, j = 0; const L1 = o1.length, L2 = o2.length;
     while (i < L1 - 1 || j < L2 - 1) { let t; const a1 = i < L1 - 1 ? dist(o1[i + 1], o2[j]) : 1e9, a2 = j < L2 - 1 ? dist(o1[i], o2[j + 1]) : 1e9;
       if (a1 <= a2) { t = [vi1(o1[i]), vi2(o2[j], o1[i]), vi1(o1[i + 1])]; i++; } else { t = [vi1(o1[i]), vi2(o2[j], o1[i]), vi2(o2[j + 1], o1[i])]; j++; }
       if (t[0] === t[1] || t[1] === t[2] || t[0] === t[2]) continue; nuevosT.push(t); }
+    // (las dos orillas, juntas en su línea media: la costura queda sin ancho y no se ve)
+    { const P3 = (k) => [X[3 * k], X[3 * k + 1], X[3 * k + 2]], proy = (q, orilla) => { let best = 1e9, r = q; for (let s2 = 0; s2 < orilla.length - 1; s2++) { const A = P3(orilla[s2]), B = P3(orilla[s2 + 1]), AB = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], l2 = AB[0] ** 2 + AB[1] ** 2 + AB[2] ** 2 || 1e-12, t = Math.max(0, Math.min(1, ((q[0] - A[0]) * AB[0] + (q[1] - A[1]) * AB[1] + (q[2] - A[2]) * AB[2]) / l2)), Pq = [A[0] + AB[0] * t, A[1] + AB[1] * t, A[2] + AB[2] * t], d = Math.hypot(Pq[0] - q[0], Pq[1] - q[1], Pq[2] - q[2]); if (d < best) { best = d; r = Pq; } } return r; };
+      const nuevo = new Map(); for (const [esta, otra] of [[o1, o2], [o2, o1]]) for (const k of esta.slice(1, -1)) { const q = P3(k), r = proy(q, otra); nuevo.set(k, [(q[0] + r[0]) / 2, (q[1] + r[1]) / 2, (q[2] + r[2]) / 2]); }
+      for (const [k, q] of nuevo) for (let a = 0; a < 3; a++) X[3 * k + a] = q[a]; }
     for (const k of ciclo) cosidos.add(k); cortes.push({ largo: +dm.toFixed(3), ancho: +ancho.toFixed(4), puntos: ciclo.length });
   }
+  // (los agujeritos de 4 a 6 puntos junto a los cortes —uno justo debajo de la punta del corte derecho—: sus puntos, juntos en el
+  // centro antes de tender la tela, y cosidos como los cortes; si no, al reacomodarse se abrían y hacían un pliegue)
+  for (const ciclo of lazos) { if (ciclo.length < 4 || ciclo.length > 6) continue; const c = [0, 0, 0]; for (const k of ciclo) for (let a = 0; a < 3; a++) c[a] += X[3 * k + a] / ciclo.length;
+    if (!cab.some(h => Math.hypot(h[0] - c[0], h[1] - c[1], h[2] - c[2]) < 0.3)) continue;
+    for (const k of ciclo) { for (let a = 0; a < 3; a++) X[3 * k + a] = c[a]; for (const j of ciclo) if (j !== k) vec[k].add(j); cosidos.add(k); } cortes.push({ agujero: ciclo.length }); }
   // (los triángulos nuevos cuentan como unidos)
   const nodoDe = (vi) => vi < n ? nodo[vi] : nodo[nuevosV[vi - n].de];
   for (const t of nuevosT) { const a = nodoDe(t[0]), b = nodoDe(t[1]), c = nodoDe(t[2]); vec[a].add(b).add(c); vec[b].add(a).add(c); vec[c].add(a).add(b); }
@@ -94,7 +106,12 @@ function rehaceTronco(D, opc = {}) {
   for (const k of semillas) { dd[k] = 0; push(0, k); }
   while (heap.length) { const [d, k] = pop(); if (d > dd[k] || d > RB) continue; for (const j of vec[k]) { const nd = d + dist(k, j); if (nd < dd[j] && nd <= RB) { dd[j] = nd; push(nd, j); } } }
   // (lo que va sobre todo con el brazo no entra en la franja: así la tela nueva no tiende una membrana entre el brazo y el tronco)
-  const BRZ = opc.maxBrazo ?? 0.5; const libreK = new Uint8Array(N); let nb = 0; for (let k = 0; k < N; k++) if (dd[k] <= RB && (cosidos.has(k) || deBrazo(k) <= BRZ)) { libreK[k] = 1; nb++; }
+  // (salvo alrededor de los cortes cosidos —2,5 cm por la superficie—, donde lo del brazo también se reacomoda: si no, junto a la
+  // punta del corte, sobre el brazo, las orillas se movían y la piel de al lado no, y quedaba un pliegue pequeño)
+  const dC = new Float64Array(N).fill(Infinity), hc = []; const pushC = (d, k) => { hc.push([d, k]); let i = hc.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (hc[p][0] <= hc[i][0]) break; [hc[p], hc[i]] = [hc[i], hc[p]]; i = p; } };
+  const popC = () => { const top = hc[0], last = hc.pop(); if (hc.length) { hc[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < hc.length && hc[l][0] < hc[m][0]) m = l; if (r < hc.length && hc[r][0] < hc[m][0]) m = r; if (m === i) break; [hc[m], hc[i]] = [hc[i], hc[m]]; i = m; } } return top; };
+  const RCO = opc.alrededorCorte ?? 0.025; for (const k of cosidos) { dC[k] = 0; pushC(0, k); } while (hc.length) { const [d, k] = popC(); if (d > dC[k] || d > RCO) continue; for (const j of vec[k]) { const nd = d + dist(k, j); if (nd < dC[j] && nd <= RCO) { dC[j] = nd; pushC(nd, j); } } }
+  const BRZ = opc.maxBrazo ?? 0.5; const libreK = new Uint8Array(N); let nb = 0; for (let k = 0; k < N; k++) if ((dd[k] <= RB && (cosidos.has(k) || deBrazo(k) <= BRZ)) || (dC[k] <= RCO && !borde.has(k)) || cosidos.has(k)) { libreK[k] = 1; nb++; }
   // (la espalda entera, de encima de los lumbares al cuello y entre las dos axilas, también se vuelve a tender: así se va el
   // pliegue en uve de la franja de la camiseta, que es suave pero se ve con luz rasante)
   if (opc.espalda) { const E2 = opc.espalda; for (let k = 0; k < N; k++) { const x = X[3 * k], y = X[3 * k + 1], z = X[3 * k + 2]; if (libreK[k] || deBrazo(k) > BRZ || borde.has(k)) continue;
@@ -123,7 +140,8 @@ function rehaceTronco(D, opc = {}) {
     // (normales de la superficie tal como va, por las caras)
     const nn = new Float64Array(N * 3); for (const [a, b, c] of tris) { const ux = Y[3 * b] - Y[3 * a], uy = Y[3 * b + 1] - Y[3 * a + 1], uz = Y[3 * b + 2] - Y[3 * a + 2], vx = Y[3 * c] - Y[3 * a], vy = Y[3 * c + 1] - Y[3 * a + 1], vz = Y[3 * c + 2] - Y[3 * a + 2]; const fx = uy * vz - uz * vy, fy = uz * vx - ux * vz, fz = ux * vy - uy * vx; for (const k of [a, b, c]) { nn[3 * k] += fx; nn[3 * k + 1] += fy; nn[3 * k + 2] += fz; } }
     let tocados = 0;
-    for (let k = 0; k < N; k++) { const x = Y[3 * k] - xc, y = Y[3 * k + 1], z = Y[3 * k + 2], ax = Math.abs(x), br = deBrazo(k); if (z > 0.0 || br > 0.6) continue;
+    const cercaBorde = new Uint8Array(N); for (const k of borde.keys()) { cercaBorde[k] = 1; for (const j of vec[k]) cercaBorde[j] = 1; }
+    for (let k = 0; k < N; k++) { const x = Y[3 * k] - xc, y = Y[3 * k + 1], z = Y[3 * k + 2], ax = Math.abs(x), br = deBrazo(k); if (z > 0.0 || br > 0.6 || cercaBorde[k]) continue;
       let nx = nn[3 * k], ny = nn[3 * k + 1], nz = nn[3 * k + 2]; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; const i0 = rep[k]; if (nx * nor[3 * i0] + ny * nor[3 * i0 + 1] + nz * nor[3 * i0 + 2] < 0) { nx = -nx; ny = -ny; nz = -nz; }
       if (nz > -0.2) continue;   // (solo lo que mira hacia atrás)
       const arriba = sm(0.27, 0.33, y) * (1 - sm(Ycu - 0.05, Ycu, y));   // (de encima de los lumbares al cuello)
@@ -156,7 +174,7 @@ function rehaceTronco(D, opc = {}) {
   // (salida)
   const n2 = n + nuevosV.length, P2 = new Float32Array(n2 * 3), N2 = new Float32Array(n2 * 3), UV2 = new Float32Array(n2 * 2), SI2 = new Uint16Array(n2 * 4), SW2 = new Float32Array(n2 * 4);
   P2.set(pos); N2.set(nor); UV2.set(uv); SI2.set(si); SW2.set(sw);
-  nuevosV.forEach((d, q) => { const j = n + q; for (let a = 0; a < 3; a++) { P2[3 * j + a] = pos[3 * d.de + a]; N2[3 * j + a] = nor[3 * d.de + a]; } UV2[2 * j] = uv[2 * d.uvDe]; UV2[2 * j + 1] = uv[2 * d.uvDe + 1]; for (let c = 0; c < 4; c++) { SI2[4 * j + c] = si[4 * d.de + c]; SW2[4 * j + c] = sw[4 * d.de + c]; } });
+  nuevosV.forEach((d, q) => { const j = n + q; for (let a = 0; a < 3; a++) { P2[3 * j + a] = pos[3 * d.de + a]; N2[3 * j + a] = nor[3 * d.de + a]; } UV2[2 * j] = d.uvDe[0]; UV2[2 * j + 1] = d.uvDe[1]; for (let c = 0; c < 4; c++) { SI2[4 * j + c] = si[4 * d.de + c]; SW2[4 * j + c] = sw[4 * d.de + c]; } });
   const nod2 = (vi) => nodoDe(vi), todas = Array.from({ length: n2 }, (_, vi) => vi);
   const transf = new Map();
   for (const vi of todas) { const k = nod2(vi); if (!libreK[k] && !transf.has(k)) continue; for (let a = 0; a < 3; a++) P2[3 * vi + a] = Y[3 * k + a]; if (libreK[k] !== 1 && libreK[k] !== 3) continue;
@@ -199,34 +217,143 @@ else { const M = tipoW === Uint8Array ? 255 : 65535, w = new tipoW(n2 * 4); for 
 for (const nm of prim.listSemantics()) if (!['POSITION', 'NORMAL', 'TEXCOORD_0', 'JOINTS_0', 'WEIGHTS_0'].includes(nm)) console.log('  ojo: atributo sin tratar', nm);
 prim.getIndices().setArray(n2 > 65535 ? Rr.idx : Uint16Array.from(Rr.idx));
 
-// ---- la textura: el ribete claro del bajo de las mangas
+// ---- la textura: los bordes de la camiseta, limpios. En la textura, la camiseta y la piel (o el pantalón) se cortaban a
+// escalones según cayeran los triángulos, con texels grises y blancos de mezcla y de la cara de dentro del dobladillo: en
+// el modelo, un ribete claro y dentado en el bajo de las mangas y de la camiseta. Aquí cada borde es una curva lisa en 3D
+// (alrededor del brazo, el bajo de la manga; alrededor del tronco, el bajo de la camiseta), sacada de dónde estaba el borde
+// pintado, y cada texel cerca de esa curva se repinta según de qué lado cae su punto del cuerpo: tela (con un dobladillo
+// apenas más oscuro), piel o pantalón, con medio milímetro de transición. Y el fondo de la textura, alrededor de cada
+// trozo, se rellena con el color de su borde: así, en las costuras de la textura no se cuela nada.
 const hsv = (r, g, b) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d > 1e-6) { h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; } return [h, mx ? d / mx : 0, mx]; };
-const camiseta = COLOR === 'rojo' ? (h, s, v) => (h > 340 || h < 10) && s > 0.55 && v > 0.3 : (h, s, v) => h > 195 && h < 250 && s > 0.5 && v > 0.15;
-const piel = (h, s, v) => h > 8 && h < 40 && s > 0.3 && s < 0.65 && v > 0.55;
-{ const tex = prim.getMaterial().getBaseColorTexture(); const { data, info } = await sharp(Buffer.from(tex.getImage())).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  const W = info.width, H = info.height, cls = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) { const [h, s, v] = hsv(data[4 * i] / 255, data[4 * i + 1] / 255, data[4 * i + 2] / 255); cls[i] = camiseta(h, s, v) ? 1 : piel(h, s, v) ? 2 : 0; }
-  const r0 = Math.max(2, Math.round(3 * W / 2048)), r1 = r0 + 2, orig = Buffer.from(data); let cambiados = 0;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (cls[i]) continue; let tela = 0, carne = 0;
-    for (let dy = -r0; dy <= r0; dy++) for (let dx = -r0; dx <= r0; dx++) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const c = cls[Y * W + X]; if (c === 1) tela++; else if (c === 2) carne++; }
-    if (!tela || !carne) continue;   // (solo entre la tela y la piel: el blanco del pantalón junto a la camiseta no se toca)
-    const c = tela >= carne ? 1 : 2; let rr = 0, gg = 0, bb = 0, k = 0;
-    for (let dy = -r1; dy <= r1; dy++) for (let dx = -r1; dx <= r1; dx++) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const j = Y * W + X; if (cls[j] !== c) continue; rr += orig[4 * j]; gg += orig[4 * j + 1]; bb += orig[4 * j + 2]; k++; }
-    if (!k) continue; data[4 * i] = rr / k; data[4 * i + 1] = gg / k; data[4 * i + 2] = bb / k; cambiados++; }
-  // (y lo blanco del bajo de la manga —la cara de dentro del dobladillo, que asoma como un fleco—: los texels claros y sin color
-  // de los triángulos de la manga junto al bajo, del color de lo que tienen alrededor —tela o piel—, o de tela algo más oscura)
-  { const P2 = Rr.pos, U2 = Rr.uv, I2 = Rr.idx, clara = (i) => { const [h, s2, v] = hsv(data[4 * i] / 255, data[4 * i + 1] / 255, data[4 * i + 2] / 255); return v > 0.6 && s2 < (COLOR === 'rojo' ? 0.4 : 0.25); };
-    const marca = new Uint8Array(W * H);
-    for (let t = 0; t < I2.length; t += 3) { const a = I2[t], b = I2[t + 1], c = I2[t + 2], cx = (P2[3 * a] + P2[3 * b] + P2[3 * c]) / 3, cy = (P2[3 * a + 1] + P2[3 * b + 1] + P2[3 * c + 1]) / 3; if (Math.abs(cx) < 0.18 || cy < 0.28 || cy > 0.48) continue;
-      const px = [U2[2 * a] * W, U2[2 * b] * W, U2[2 * c] * W], py = [U2[2 * a + 1] * H, U2[2 * b + 1] * H, U2[2 * c + 1] * H], d = (px[1] - px[0]) * (py[2] - py[0]) - (px[2] - px[0]) * (py[1] - py[0]); if (Math.abs(d) < 1e-9) continue;
-      const x0 = Math.max(0, Math.floor(Math.min(...px)) - 1), x1 = Math.min(W - 1, Math.ceil(Math.max(...px)) + 1), y0 = Math.max(0, Math.floor(Math.min(...py)) - 1), y1 = Math.min(H - 1, Math.ceil(Math.max(...py)) + 1); if ((x1 - x0) * (y1 - y0) > 40000) continue;
-      const m = -1.5 / Math.max(4, Math.sqrt(Math.abs(d)));
-      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const X = x + 0.5, Y = y + 0.5, l1 = ((X - px[0]) * (py[2] - py[0]) - (px[2] - px[0]) * (Y - py[0])) / d, l2 = ((px[1] - px[0]) * (Y - py[0]) - (X - px[0]) * (py[1] - py[0])) / d; if (1 - l1 - l2 < m || l1 < m || l2 < m) continue; marca[y * W + x] = 1; } }
-    let blancos = 0; const base = (() => { let r = 0, g = 0, b = 0, k = 0; for (let i = 0; i < W * H; i += 7) if (cls[i] === 1) { r += orig[4 * i]; g += orig[4 * i + 1]; b += orig[4 * i + 2]; k++; } return k ? [r / k, g / k, b / k] : [20, 60, 130]; })();
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (!marca[i] || cls[i] || !clara(i)) continue; let tela = 0, carne = 0, rr = [0, 0, 0], kk = [0, 0, 0];
-      for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const j = Y * W + X, c = cls[j]; if (!c) continue; if (c === 1) tela++; else carne++; }
-      const c = tela >= carne ? 1 : 2; let r = 0, g = 0, b = 0, k = 0; for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const j = Y * W + X; if (cls[j] !== c) continue; r += orig[4 * j]; g += orig[4 * j + 1]; b += orig[4 * j + 2]; k++; }
-      const col = k ? [r / k, g / k, b / k] : base.map(v => v * 0.85); data[4 * i] = col[0]; data[4 * i + 1] = col[1]; data[4 * i + 2] = col[2]; blancos++; }
-    cambiados += blancos; console.log('  textura:', blancos, 'texels blancos del bajo de las mangas'); }
-  if (cambiados) tex.setImage(new Uint8Array(await sharp(data, { raw: { width: W, height: H, channels: 4 } }).webp({ quality: 92 }).toBuffer())).setMimeType('image/webp');
-  console.log('  textura:', cambiados, 'texels del ribete'); }
+const camiseta = COLOR === 'rojo' ? (h, s, v) => (h > 345 || h < 6) && s > 0.6 && v > 0.3 : (h, s, v) => h > 195 && h < 250 && s > 0.5 && v > 0.15;
+const piel = (h, s, v) => h > 8 && h < 40 && s > 0.25 && s < 0.65 && v > 0.5;
+const pantalon = (h, s, v) => v > 0.8 && s < 0.14;
+const gauss = (A, b) => { const M = A.length, X = A.map((r, i) => [...r, b[i]]); for (let c = 0; c < M; c++) { let pv = c; for (let r = c + 1; r < M; r++) if (Math.abs(X[r][c]) > Math.abs(X[pv][c])) pv = r; [X[c], X[pv]] = [X[pv], X[c]]; for (let r = 0; r < M; r++) if (r !== c) { const f = X[r][c] / X[c][c]; for (let j = c; j <= M; j++) X[r][j] -= f * X[c][j]; } } return X.map((r, i) => r[M] / r[i]); };
+// (curva lisa: t(θ) = Σ a_k cos kθ + b_k sen kθ, por mínimos cuadrados, quitando dos veces lo que se aparta mucho)
+const curva = (pts, K) => { const fb = (th) => { const f = [1]; for (let k = 1; k <= K; k++) f.push(Math.cos(k * th), Math.sin(k * th)); return f; }; let P = pts, co = null;
+  for (let it = 0; it < 3; it++) { const M = 2 * K + 1, A = Array.from({ length: M }, () => new Array(M).fill(0)), bb = new Array(M).fill(0); for (const [th, t] of P) { const f = fb(th); for (let i = 0; i < M; i++) { bb[i] += f[i] * t; for (let j = 0; j < M; j++) A[i][j] += f[i] * f[j]; } } for (let i = 0; i < M; i++) A[i][i] += 1e-6 * P.length;
+    co = gauss(A, bb); const ev = (th) => fb(th).reduce((s, f, i) => s + f * co[i], 0), d = P.map(([th, t]) => Math.abs(t - ev(th))), md = [...d].sort((x, y) => x - y)[d.length >> 1]; P = P.filter((q, i) => d[i] <= Math.max(0.004, 2.5 * md)); }
+  return (th) => fb(th).reduce((s, f, i) => s + f * co[i], 0); };
+if (!process.env.SIN_TEXTURA) { const tex = prim.getMaterial().getBaseColorTexture(); const { data, info } = await sharp(Buffer.from(tex.getImage())).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const W = info.width, H = info.height, NT = W * H, orig = Buffer.from(data), cls = new Uint8Array(NT);   // (1 tela, 2 piel, 3 pantalón)
+  for (let i = 0; i < NT; i++) { const [h, s2, v] = hsv(orig[4 * i] / 255, orig[4 * i + 1] / 255, orig[4 * i + 2] / 255); cls[i] = camiseta(h, s2, v) ? 1 : piel(h, s2, v) ? 2 : pantalon(h, s2, v) ? 3 : 0; }
+  // (cada texel que pinta algún triángulo: su punto en el cuerpo, ya rehecho)
+  const P2 = Rr.pos, U2 = Rr.uv, I2 = Rr.idx, cub = new Uint8Array(NT), p3 = new Float32Array(NT * 3);
+  for (let t = 0; t < I2.length; t += 3) { const v = [I2[t], I2[t + 1], I2[t + 2]], px = v.map(q => U2[2 * q] * W), py = v.map(q => U2[2 * q + 1] * H), d = (px[1] - px[0]) * (py[2] - py[0]) - (px[2] - px[0]) * (py[1] - py[0]);
+    const x0 = Math.max(0, Math.floor(Math.min(...px)) - 1), x1 = Math.min(W - 1, Math.ceil(Math.max(...px)) + 1), y0 = Math.max(0, Math.floor(Math.min(...py)) - 1), y1 = Math.min(H - 1, Math.ceil(Math.max(...py)) + 1); if ((x1 - x0) * (y1 - y0) > 60000) continue;
+    if (Math.abs(d) < 1e-9) { // (triángulo sin área en la textura: sus texels de la línea, con el punto del vértice más cercano)
+      for (let q = 0; q < 3; q++) { const X = Math.min(W - 1, Math.max(0, Math.floor(px[q]))), Y = Math.min(H - 1, Math.max(0, Math.floor(py[q]))), i = Y * W + X; if (!cub[i]) { cub[i] = 1; for (let k = 0; k < 3; k++) p3[3 * i + k] = P2[3 * v[q] + k]; } } continue; }
+    const m = -1.0 / Math.max(4, Math.sqrt(Math.abs(d)));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const X = x + 0.5, Y = y + 0.5, l1 = ((X - px[0]) * (py[2] - py[0]) - (px[2] - px[0]) * (Y - py[0])) / d, l2 = ((px[1] - px[0]) * (Y - py[0]) - (X - px[0]) * (py[1] - py[0])) / d, l0 = 1 - l1 - l2; if (l0 < m || l1 < m || l2 < m) continue;
+      const i = y * W + x; if (cub[i] === 2) continue; const dentro = l0 >= 0 && l1 >= 0 && l2 >= 0; if (cub[i] === 1 && !dentro) continue; cub[i] = dentro ? 2 : 1; for (let k = 0; k < 3; k++) p3[3 * i + k] = l0 * P2[3 * v[0] + k] + l1 * P2[3 * v[1] + k] + l2 * P2[3 * v[2] + k]; } }
+  // (los bordes pintados: texels de tela con piel —o pantalón— a 2 texels, en la textura)
+  const junto = (i, c) => { const x = i % W, y = (i / W) | 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < W && Y < H && cls[Y * W + X] === c && cub[Y * W + X]) return true; } return false; };
+  const mediana = (c) => { const r = [], g = [], b = []; for (let i = 0; i < NT; i += 5) if (cls[i] === c && cub[i] === 2) { r.push(orig[4 * i]); g.push(orig[4 * i + 1]); b.push(orig[4 * i + 2]); } const md = (a) => a.sort((x, y) => x - y)[a.length >> 1] ?? 0; return [md(r), md(g), md(b)]; };
+  const TELA = mediana(1), PANT = mediana(3);
+  const art = (nm) => inv(IB.getElement(nomJ.indexOf(nm), []));
+  const bordes = [];
+  for (const lado of ['Left', 'Right']) { const h0 = art(lado + 'Arm'), h1 = art(lado + 'ForeArm'), ax = [h1[0] - h0[0], h1[1] - h0[1], h1[2] - h0[2]], la = Math.hypot(...ax); ax.forEach((v, k) => ax[k] = v / la);
+    let e1 = [0, 0, 1]; const dp = e1[0] * ax[0] + e1[1] * ax[1] + e1[2] * ax[2]; e1 = e1.map((v, k) => v - dp * ax[k]); const l1 = Math.hypot(...e1); e1 = e1.map(v => v / l1); const e2 = [ax[1] * e1[2] - ax[2] * e1[1], ax[2] * e1[0] - ax[0] * e1[2], ax[0] * e1[1] - ax[1] * e1[0]];
+    const coord = (i) => { const q = [p3[3 * i] - h0[0], p3[3 * i + 1] - h0[1], p3[3 * i + 2] - h0[2]], t = q[0] * ax[0] + q[1] * ax[1] + q[2] * ax[2], r = q.map((v, k) => v - t * ax[k]); return [Math.atan2(r[0] * e2[0] + r[1] * e2[1] + r[2] * e2[2], r[0] * e1[0] + r[1] * e1[1] + r[2] * e1[2]), t, Math.hypot(...r)]; };
+    // (zona: a lo largo del brazo, de 2 cm a 22 cm de la cabeza del húmero, y cerca del brazo —no del tronco—)
+    const enZona = (i) => { const [th, t, rr] = coord(i); return t > 0.02 && t < 0.25 && rr < 0.12; };
+    const pts = []; for (let i = 0; i < NT; i++) if (cub[i] === 2 && cls[i] === 1 && enZona(i) && junto(i, 2)) { const [th, t] = coord(i); pts.push([th, t]); }
+    if (pts.length < 50) { console.log('  manga', lado, 'sin borde'); continue; }
+    const tc = curva(pts, 3); bordes.push({ nombre: 'manga ' + lado, otra: 2, s: (i) => { const [th, t] = coord(i); return t - tc(th); }, enZona, n: pts.length, brazo: (i) => { const [th, t, rr] = coord(i); return t > tc(th) && t < 0.75 && rr < 0.16; } }); }
+  { // (el bajo de la camiseta, alrededor del tronco)
+    const zc = 0, xc = 0, coord = (i) => [Math.atan2(p3[3 * i + 2] - zc, p3[3 * i] - xc), p3[3 * i + 1]];
+    const enZona = (i) => Math.abs(p3[3 * i]) < 0.26 && p3[3 * i + 1] > -0.12 && p3[3 * i + 1] < 0.12;
+    const pts = []; for (let i = 0; i < NT; i++) if (cub[i] === 2 && cls[i] === 1 && enZona(i) && junto(i, 3)) pts.push(coord(i));
+    if (pts.length >= 50) { const yc = curva(pts, 4); bordes.push({ nombre: 'bajo', otra: 3, s: (i) => { const [th, y] = coord(i); return yc(th) - y; }, enZona, n: pts.length }); } else console.log('  bajo de la camiseta: sin borde'); }
+  const B = 0.02, AA = 0.0012, DOB = 0.0045; let cambiados = 0;
+  for (const bd of bordes) { let n = 0;
+    // (de qué color es la piel de cada sitio: la media de la piel de alrededor que queda lejos del borde)
+    const carne = (x, y) => { let r = 0, g = 0, b = 0, k = 0; for (let rad = 4; rad <= 16 && k < 6; rad += 4) { r = g = b = k = 0; for (let dy = -rad; dy <= rad; dy += 2) for (let dx = -rad; dx <= rad; dx += 2) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const j = Y * W + X; if (cls[j] !== 2 || !cub[j] || bd.s(j) < 0.006) continue; r += orig[4 * j]; g += orig[4 * j + 1]; b += orig[4 * j + 2]; k++; } } return k ? [r / k, g / k, b / k] : null; };
+    for (let i = 0; i < NT; i++) { if (!cub[i] || !bd.enZona(i)) continue; const sd = bd.s(i); if (Math.abs(sd) > B) continue; const x = i % W, y = (i / W) | 0;
+      // (del lado de la tela: tela, con el dobladillo apenas más oscuro; del otro: piel o pantalón —y la piel de verdad que ya
+      // estaba, lejos del borde, se queda—; en medio, medio milímetro de transición)
+      const tela = sd < -DOB ? TELA : TELA.map(v => v * 0.9);
+      let otro; if (bd.otra === 3) otro = PANT; else { if (cls[i] === 2 && sd > 0.004) continue; otro = carne(x, y); if (!otro) continue; }
+      const u = Math.min(1, Math.max(0, (sd + AA) / (2 * AA))), col = tela.map((v, k) => v * (1 - u) + otro[k] * u);
+      if (sd < -B * 0.6 && cls[i] === 1) continue;   // (lejos, del lado de la tela y ya de tela: igual)
+      data[4 * i] = col[0]; data[4 * i + 1] = col[1]; data[4 * i + 2] = col[2]; n++; }
+    cambiados += n; console.log('  textura:', bd.nombre, bd.n, 'puntos del borde ·', n, 'texels'); }
+  // (la camiseta es lisa: todo lo que en el cuerpo queda dentro de ella —por encima del bajo, sin ser brazo pasado el bajo de la
+  // manga, y lejos de los bordes— es tela de su color; así no queda ninguna mota clara ni oscura de lo que había pintado)
+  { const bajo = bordes.find(b => b.otra === 3), mangas = bordes.filter(b => b.otra === 2); let n = 0;
+    if (bajo && mangas.length === 2) for (let i = 0; i < NT; i++) { if (!cub[i]) continue; const sb = bajo.s(i); if (sb > -DOB) continue; if (mangas.some(m => m.brazo(i) || Math.abs(m.s(i)) < DOB && m.enZona(i))) continue;
+      if (p3[3 * i + 1] > 0.66) continue; const dr = data[4 * i] - TELA[0], dg = data[4 * i + 1] - TELA[1], db = data[4 * i + 2] - TELA[2]; if (dr * dr + dg * dg + db * db < 64) continue;
+      data[4 * i] = TELA[0]; data[4 * i + 1] = TELA[1]; data[4 * i + 2] = TELA[2]; n++; }
+    cambiados += n; console.log('  textura:', n, 'texels de la tela a su color'); }
+  // (el fondo: los texels que no pinta ningún triángulo, con el color de los de al lado, 12 vueltas)
+  let fondo = 0; { const lleno = new Uint8Array(NT); for (let i = 0; i < NT; i++) lleno[i] = cub[i] ? 1 : 0;
+    for (let it = 0; it < 12; it++) { const nuevo = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (lleno[i]) continue; let r = 0, g = 0, b = 0, k = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const j = Y * W + X; if (!lleno[j]) continue; r += data[4 * j]; g += data[4 * j + 1]; b += data[4 * j + 2]; k++; } if (k) nuevo.push([i, r / k, g / k, b / k]); }
+      for (const [i, r, g, b] of nuevo) { data[4 * i] = r; data[4 * i + 1] = g; data[4 * i + 2] = b; lleno[i] = 1; fondo++; } } }
+  tex.setImage(new Uint8Array(await sharp(data, { raw: { width: W, height: H, channels: 4 } }).webp({ quality: 92 }).toBuffer())).setMimeType('image/webp');
+  console.log('  textura:', cambiados, 'texels de los bordes,', fondo, 'del fondo'); }
+// ---- los agujeros pequeños (de 3 a 6 puntos: un triángulo que falta, o dos), tapados en las dos piezas del cuerpo: por ellos
+// se veía la cara de dentro, una mota clara (en la parte de atrás del bajo de la manga derecha, en el antebrazo y en la cabeza)
+// ---- las costuras de la textura, soldadas: los puntos repetidos en el mismo sitio (uno por cada trozo de textura) llevaban a
+// veces pesos distintos y, al moverse, cada copia se iba por su lado: una grieta fina y clara (detrás del brazo derecho, en
+// la cabeza). Todas las copias de cada punto, con la media de sus pesos (sus cuatro huesos más fuertes)
+for (const pr of process.env.SIN_COSTURAS ? [] : nodo.getMesh().listPrimitives()) {
+  const PA = pr.getAttribute('POSITION'), JA = pr.getAttribute('JOINTS_0'), WA = pr.getAttribute('WEIGHTS_0'); if (!JA || !WA) continue;
+  const nv = PA.getCount(), e = [], g = new Map(); for (let i = 0; i < nv; i++) { PA.getElement(i, e); const k = e.map(v => v.toFixed(4)).join(','); if (!g.has(k)) g.set(k, []); g.get(k).push(i); }
+  let soldados = 0; const j4 = [], w4 = [];
+  for (const idx of g.values()) { if (idx.length < 2) continue; const m = new Map(); for (const i of idx) { JA.getElement(i, j4); WA.getElement(i, w4); for (let c = 0; c < 4; c++) if (w4[c] > 0) m.set(j4[c], (m.get(j4[c]) || 0) + w4[c] / idx.length); }
+    const top = [...m].sort((a, b) => b[1] - a[1]).slice(0, 4), tot = top.reduce((t, x) => t + x[1], 0) || 1; let distinto = false;
+    for (const i of idx) { JA.getElement(i, j4); WA.getElement(i, w4); for (let c = 0; c < 4; c++) { const x = top[c]; if ((x ? x[0] : 0) !== j4[c] || Math.abs((x ? x[1] / tot : 0) - w4[c]) > 0.01) distinto = true; } }
+    if (!distinto) continue; soldados++; const jj = [0, 1, 2, 3].map(c => top[c] ? top[c][0] : 0), ww = [0, 1, 2, 3].map(c => top[c] ? top[c][1] / tot : 0);
+    // (los pesos en bytes, que sumen 255 exactos)
+    if (WA.getNormalized() && WA.getArray() instanceof Uint8Array) { const f = ww.map(x => x * 255), r = f.map(Math.floor); let falta = 255 - r.reduce((a, b) => a + b, 0); [0, 1, 2, 3].sort((a, b) => (f[b] - r[b]) - (f[a] - r[a])).forEach(c => { if (falta > 0) { r[c]++; falta--; } }); for (let c = 0; c < 4; c++) ww[c] = r[c] / 255; }
+    for (const i of idx) { JA.setElement(i, jj); WA.setElement(i, ww); } }
+  // (y la luz: las copias de cada punto con normales distintas hacían una raya de luz en la costura —detrás del brazo derecho—;
+  // todas con la media)
+  const NA = pr.getAttribute('NORMAL'); let luz = 0; const nn = [];
+  if (NA) for (const idx of g.values()) { if (idx.length < 2) continue; const m = [0, 0, 0]; let dif = 0; const n0 = NA.getElement(idx[0], []);
+    for (const i of idx) { NA.getElement(i, nn); m[0] += nn[0]; m[1] += nn[1]; m[2] += nn[2]; dif = Math.max(dif, 1 - (nn[0] * n0[0] + nn[1] * n0[1] + nn[2] * n0[2])); }
+    if (dif < 1e-4) continue; const l = Math.hypot(...m) || 1; for (const i of idx) NA.setElement(i, m.map(v => v / l)); luz++; }
+  console.log('  costuras soldadas en', pr.getMaterial().getName() + ':', soldados, 'de piel,', luz, 'de luz'); }
+// (una copia de un punto al final de todos sus atributos, con otra coordenada de textura)
+const copia = (pr, v, uv) => { const j = pr.getAttribute('POSITION').getCount();
+  for (const nm of pr.listSemantics()) { const acc = pr.getAttribute(nm), T = acc.getArray().constructor, k = acc.getElementSize(), a = acc.getArray(), o = new T(a.length + k); o.set(a); const e = acc.getElement(v, []);
+    if (nm === 'TEXCOORD_0') { acc.setArray(o); acc.setElement(j, uv); continue; } for (let c = 0; c < k; c++) o[a.length + c] = a[v * k + c]; acc.setArray(o); }
+  return j; };
+for (const pr of process.env.SIN_AGUJEROS ? [] : nodo.getMesh().listPrimitives()) {
+  const PA = pr.getAttribute('POSITION'), NA = pr.getAttribute('NORMAL'), nv = PA.getCount(), ia = Array.from(pr.getIndices().getArray()), e = [], key = (q) => q.map(v => v.toFixed(4)).join(','), id = new Map(), nd = new Int32Array(nv), rp = [];
+  for (let i = 0; i < nv; i++) { PA.getElement(i, e); const k = key(e); let x = id.get(k); if (x == null) { x = rp.length; id.set(k, x); rp.push(i); } nd[i] = x; }
+  const E = new Map(); for (let t = 0; t < ia.length; t += 3) for (const [a, b] of [[ia[t], ia[t + 1]], [ia[t + 1], ia[t + 2]], [ia[t + 2], ia[t]]]) { const A = nd[a], B = nd[b]; if (A === B) continue; const k = A < B ? A + '_' + B : B + '_' + A; let r = E.get(k); if (!r) E.set(k, r = { c: 0, v: [a, b] }); r.c++; }
+  const ad = new Map(), vb = new Map(); for (const [k, r] of E) if (r.c === 1) { const [A, B] = k.split('_').map(Number); for (const [u, w] of [[A, B], [B, A]]) { if (!ad.has(u)) ad.set(u, []); ad.get(u).push(w); } vb.set(nd[r.v[0]], r.v[0]); vb.set(nd[r.v[1]], r.v[1]); }
+  const visto = new Set(); let tapados = 0; const pos3 = (i) => PA.getElement(i, []), nor3 = (i) => NA.getElement(i, []);
+  for (const s0 of ad.keys()) { if (visto.has(s0) || ad.get(s0).length !== 2) continue; const ciclo = [s0]; visto.add(s0); let prev = -1, cur = s0, ok = true;
+    for (let paso = 0; paso < 8; paso++) { const nx = ad.get(cur).find(w => w !== prev && !visto.has(w)); if (nx === undefined) break; if (ad.get(nx).length !== 2) { ok = false; break; } ciclo.push(nx); visto.add(nx); prev = cur; cur = nx; }
+    if (!ok || ciclo.length < 3 || ciclo.length > 6 || !ad.get(cur).includes(s0)) continue;
+    // (los de 4 a 6 puntos —dos rendijas retorcidas en el brazo derecho— no se remiendan, que tapados hacían una raya clara al
+    // moverse: se cierran juntando sus puntos en el centro, con los mismos pesos; así no queda hueco)
+    if (ciclo.length > 3) { const c = [0, 0, 0]; for (const k of ciclo) { const q = pos3(rp[k]); for (let a = 0; a < 3; a++) c[a] += q[a] / ciclo.length; }
+      const JA = pr.getAttribute('JOINTS_0'), WA = pr.getAttribute('WEIGHTS_0'), todos = []; for (let i = 0; i < nv; i++) if (ciclo.includes(nd[i])) todos.push(i);
+      if (JA && WA) { const m = new Map(), j4 = [], w4 = []; for (const i of todos) { JA.getElement(i, j4); WA.getElement(i, w4); for (let q = 0; q < 4; q++) if (w4[q] > 0) m.set(j4[q], (m.get(j4[q]) || 0) + w4[q] / todos.length); }
+        const top = [...m].sort((a, b) => b[1] - a[1]).slice(0, 4), tot = top.reduce((t, x) => t + x[1], 0) || 1, jj = [0, 1, 2, 3].map(q => top[q] ? top[q][0] : 0), ww = [0, 1, 2, 3].map(q => top[q] ? top[q][1] / tot : 0);
+        if (WA.getNormalized() && WA.getArray() instanceof Uint8Array) { const f = ww.map(x => x * 255), r = f.map(Math.floor); let falta = 255 - r.reduce((a, b) => a + b, 0); [0, 1, 2, 3].sort((a, b) => (f[b] - r[b]) - (f[a] - r[a])).forEach(q => { if (falta > 0) { r[q]++; falta--; } }); for (let q = 0; q < 4; q++) ww[q] = r[q] / 255; }
+        for (const i of todos) { JA.setElement(i, jj); WA.setElement(i, ww); } }
+      for (const i of todos) PA.setElement(i, c); tapados++; continue; }
+    // (si sus puntos caen en trozos distintos de la textura, el remiendo va con copias de esos puntos que llevan la textura del
+    // primero: si no, cogía una raya de otra parte del dibujo)
+    // (la textura del remiendo: la del centro de un triángulo vecino —dentro de su trozo de textura, no en el borde, que es claro—)
+    const UA = pr.getAttribute('TEXCOORD_0'), v0 = vb.get(ciclo[0]); let uv0 = UA.getElement(v0, []);
+    for (let t = 0; t < ia.length; t += 3) if (ia[t] === v0 || ia[t + 1] === v0 || ia[t + 2] === v0) { const a = UA.getElement(ia[t], []), b = UA.getElement(ia[t + 1], []), c = UA.getElement(ia[t + 2], []); uv0 = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3]; break; }
+    // (y los puntos del borde del agujero, con los mismos pesos —la media—: así no se abre al moverse y el remiendo no se estira)
+    { const JA = pr.getAttribute('JOINTS_0'), WA = pr.getAttribute('WEIGHTS_0'); if (JA && WA) { const m = new Map(), j4 = [], w4 = [], todos = [];
+        for (let i = 0; i < nv; i++) if (ciclo.includes(nd[i])) todos.push(i);
+        for (const i of todos) { JA.getElement(i, j4); WA.getElement(i, w4); for (let c = 0; c < 4; c++) if (w4[c] > 0) m.set(j4[c], (m.get(j4[c]) || 0) + w4[c] / todos.length); }
+        const top = [...m].sort((a, b) => b[1] - a[1]).slice(0, 4), tot = top.reduce((t, x) => t + x[1], 0) || 1, jj = [0, 1, 2, 3].map(c => top[c] ? top[c][0] : 0), ww = [0, 1, 2, 3].map(c => top[c] ? top[c][1] / tot : 0);
+        if (WA.getNormalized() && WA.getArray() instanceof Uint8Array) { const f = ww.map(x => x * 255), r = f.map(Math.floor); let falta = 255 - r.reduce((a, b) => a + b, 0); [0, 1, 2, 3].sort((a, b) => (f[b] - r[b]) - (f[a] - r[a])).forEach(c => { if (falta > 0) { r[c]++; falta--; } }); for (let c = 0; c < 4; c++) ww[c] = r[c] / 255; }
+        for (const i of todos) { JA.setElement(i, jj); WA.setElement(i, ww); } } }
+    let vi = ciclo.map(k => copia(pr, vb.get(k), uv0));
+    for (let q = 1; q < vi.length - 1; q++) { const t = [vi[0], vi[q], vi[q + 1]], [a, b, c] = t.map(pos3), u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], f = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+      let sg = 0; for (const v of t) { const nn = nor3(v); sg += f[0] * nn[0] + f[1] * nn[1] + f[2] * nn[2]; } if (sg < 0) { const x = t[1]; t[1] = t[2]; t[2] = x; } ia.push(...t); } tapados++; }
+  // (y las grietas en «T»: un punto en medio de la arista de al lado —tres puntos casi en línea, abiertos—, con su triángulo)
+  const enT = new Set(); for (const [u, ws] of ad) { if (ws.length !== 2 || enT.has(u)) continue; const [a, b] = ws; if (ad.get(a).length !== 1 || ad.get(b).length !== 1) continue; enT.add(u);
+    const t = [vb.get(a), vb.get(u), vb.get(b)]; ia.push(...t); tapados++; }
+  if (tapados) { const T = pr.getIndices().getArray().constructor; pr.getIndices().setArray(T.from(ia)); console.log('  agujeros tapados en', pr.getMaterial().getName() + ':', tapados); } }
 await io.write(SAL, doc); console.log(SAL);
