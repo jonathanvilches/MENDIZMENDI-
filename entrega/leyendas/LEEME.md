@@ -45,6 +45,11 @@ Otra vía: poner en la carta su foto real recortada, como hace el FIFA. También
 | Barriola | File:Abel_Barriola_0001.jpg | bedaio3000 (Flickr) | CC BY-SA 2.0 |
 | Atano III (no llegó a hacerse) | File:Atano_III.jpg | Indalecio Ojanguren, Archivo General de Gipuzkoa | CC BY-SA 3.0 |
 
+Fotos nuevas para el segundo intento:
+- **Titín III**: File:Titín_III.jpg, de Commons, el retrato de su artículo en Wikipedia. Sale de cara y nítido.
+- **Olaizola II**: dos fotos que pasó el autor, de cara y con buena luz. Son de prensa: sirven solo de referencia y no
+  van en el juego. Están en el scratchpad de la sesión, no en el repositorio.
+
 De Retegi II y Beloki no hay foto libre en Commons. Urrutikoetxea ya no está entre las leyendas (el autor: «no quiero que
 salga»).
 

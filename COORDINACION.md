@@ -18,6 +18,14 @@ ya no vale, se borra.
 
 Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube; lo borra quien publica.
 
+- (5 dic, Pelota · personajes) «Partido en pausa» en el móvil. El autor, con sus capturas: «el título pegado al borde
+  y bloques demasiado grandes».
+  - Tumbado: la ventana más estrecha y centrada, con aire a los lados aunque haya muesca, y los bloques más bajos, sin la
+    frase de debajo y con el icono más pequeño.
+  - De pie: más margen.
+  - En el ordenador, igual que antes.
+
+  Archivo: `src/ui/sinCajas.css`. Visto a 844×390, 740×360, 667×375, 915×412, 1280×720, 390×844 y 360×740.
 - (5 dic, Pelota · personajes) Las leyendas de la pelota, como en el FIFA. El autor: «Retegui, Olaizola, Juan Martínez
   de Irujo, Barriola… que se puedan conseguir por sorteo, que te toque o comprándolo».
   - Son siete: Retegi II, Irujo, Atano III y Olaizola II (iconos), y Titín III, Beloki y Barriola (leyendas). Llevan
