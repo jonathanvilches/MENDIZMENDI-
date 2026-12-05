@@ -18,6 +18,12 @@ ya no vale, se borra.
 
 Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube; lo borra quien publica.
 
+- (6 dic, Pelota · personajes) El Circuito menos apilado (el autor: «la información está muy apilada»):
+  - el escalafón, con cuatro filas alrededor de la tuya en vez de siete, y más altas;
+  - en la escalera, los escalones hechos ya no repiten «Abierto»;
+  - sin la línea de «Tu torneo»: los puntos del torneo van junto a su nombre (`src/game/torneo.js`, `circuitoPanel`).
+
+  Visto a 1280×720, a 844×390 y en vertical, sin nada cortado.
 - (5 dic, Pelota · personajes) Pelotari nuevo con la musculatura de un deportista. En los cuatro GLB (azul y rojo, normal y
   ligero) tiene pectorales, trapecios, omóplatos, dorsales y lumbares, y la camiseta encima. También:
   - el pecho, sin las medias lunas;

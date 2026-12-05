@@ -1547,7 +1547,8 @@ const CIRC_CSS = `
 .ci-rk{grid-area:rk;padding-left:clamp(10px,1.6vw,22px);box-shadow:inset 1px 0 0 rgba(255,255,255,.1)}
 .ci-cab,.ci-rk h3{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0;font:700 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#ff8ad8}
 .ci-rk h3{color:#ffc94d;margin-bottom:clamp(4px,1.2vh,8px)}.ci-cab em{font-style:normal;letter-spacing:.06em;color:#ffc94d;white-space:nowrap}
-.ci-tit{display:block;margin-top:-2px;font:400 clamp(20px,6vh,38px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;color:#fff;text-wrap:balance}
+.ci-tl{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-width:0}.ci-tl em{flex:none;font:700 12px/1 var(--f-cond,'MZ Cond'),sans-serif;font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:#ffc94d;white-space:nowrap}
+.ci-tit{display:block;min-width:0;margin-top:0;font:400 clamp(20px,6vh,38px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;color:#fff;text-wrap:balance}
 .ci-rondas{list-style:none;margin:0;padding:0;flex:1 1 auto;min-height:clamp(52px,15vh,90px);max-height:46vh;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:clamp(5px,.9vw,12px)}
 .ci-rondas li{position:relative;min-width:0;border-radius:10px;overflow:hidden;background:#2a1a52 center/cover no-repeat;filter:brightness(.78) saturate(.85)}
 .ci-rondas li::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,4,24,0) 30%,rgba(10,4,24,.88));pointer-events:none}
@@ -1574,7 +1575,7 @@ const CIRC_CSS = `
 .ci-em small{font:500 12px/1 var(--f-body,'MZ Texto'),sans-serif;color:#a99bd6}
 .ci-em u{flex:none;text-decoration:none;font:800 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#ffd166}
 .ci-fs{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
-.ci-f{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;align-items:center;gap:8px;padding:0 8px;border-radius:8px;font:600 clamp(12px,3.2vh,16px)/1.15 var(--f-body,'MZ Texto'),sans-serif;color:#fff;flex:1 0 auto;min-height:clamp(22px,5.4vh,30px);max-height:52px;padding-block:2px}
+.ci-f{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;align-items:center;gap:8px;padding:0 10px;border-radius:10px;font:600 clamp(13px,3.6vh,17px)/1.15 var(--f-body,'MZ Texto'),sans-serif;color:#fff;flex:1 0 auto;min-height:clamp(28px,8vh,46px);max-height:60px;padding-block:3px}
 .ci-f+.ci-f{box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
 .ci-f em{font:400 clamp(12px,2.9vh,15px)/1 var(--f-display,'MZ Display'),sans-serif;font-style:normal;color:#8f82b3}
 .ci-f span{min-width:0;overflow-wrap:break-word}.ci-f span small{display:inline-block;margin-left:6px;color:#8f82b3;font-size:.78em;font-weight:400}
@@ -1608,7 +1609,9 @@ export function circuitoPanel(T) {
     const iOn = Math.max(0, ESCALONES.findIndex(e => e.id === (E.tope.primera ? E.tope.id : E.escalon.id)));
     const paso = (e, i) => { const cls = i === iOn ? 'on' : E.abierto(e) ? 'ok' : 'no';
       const st = cls === 'on' ? (eu ? 'Hemen zaude' : 'Estás aquí') : cls === 'ok' ? (eu ? 'Irekita' : 'Abierto') : e.primera ? (eu ? 'Fitxaketa' : 'Con fichaje') : (eu ? `${ord(e.puesto)} postutik` : `Desde el ${ord(e.puesto)}`);
-      return `<li class="ci-paso ${cls}"><i>${cls === 'no' ? EP_CANDADO : e.n}</i><span><b>${esc(e.paso?.[L] || e[L])}</b><small>${st}</small></span></li>`; };
+      // (6 dic; el autor: «la información está muy apilada»: los escalones ya hechos, solo con su nombre —el verde ya dice que
+      // están abiertos—; la segunda línea, solo donde dice algo: dónde estás y qué abre lo que falta)
+      return `<li class="ci-paso ${cls}"><i>${cls === 'no' ? EP_CANDADO : e.n}</i><span><b>${esc(e.paso?.[L] || e[L])}</b>${cls === 'ok' ? '' : `<small>${st}</small>`}</span></li>`; };
     const pasos = `<ol class="ci-pasos" aria-label="${eu ? 'Eskailera' : 'La escalera'}">${ESCALONES.map(paso).join('')}</ol>`;
     // 2) TU TORNEO: su nombre, sus rondas en fila (cada una con la foto de su frontón y su pueblo; la que toca, encendida) y,
     // al pie, contra quién y «Jugar»; acabado, lo que has sacado y el siguiente; campeón de Segunda, las dos empresas
@@ -1621,10 +1624,13 @@ export function circuitoPanel(T) {
       : oferta ? `<div class="ci-pie ofe">${resH(eu ? 'Txapeldun!' : '¡Campeón!', eu ? 'Bi enpresak lehen mailan nahi zaituzte: aukeratu bat' : 'Dos empresas te quieren en primera: elige una')}${EMPRESAS.map(x => `<button type="button" class="ci-em" data-a="ficha:${x.id}" style="--e:${x.color}"><i>${x.letra}</i><span><b>${esc(x.nombre)}</b><small>${esc(x.de)}</small></span><u>${eu ? 'Sinatu' : 'Firmar'}</u></button>`).join('')}</div>`
       : `<div class="ci-pie">${firmado ? resH(eu ? `${esc(emp.nombre)}rekin sinatu duzu` : `Fichas por ${esc(emp.nombre)}`, eu ? 'Lehen mailan zaude: txapelketa handiak irekita' : 'Ya juegas en primera: los grandes campeonatos, abiertos')
         : resH(RON[C.ronda] || esc(C.ronda), `+${num(C.ganado)} ${eu ? 'puntu' : 'puntos'} · ${sube}`)}${boton('siguiente', eu ? 'Hurrengo txapelketa' : 'Siguiente torneo')}</div>`;
-    const tor = `<section class="ci-tor"><div class="ci-cab"><span>${C ? (eu ? 'Amaitutako txapelketa' : 'Torneo terminado') : (eu ? 'Zure txapelketa' : 'Tu torneo')}</span><em>${num(T.vale || ES.vale)} ${eu ? 'puntu' : 'pts'}</em></div><b class="ci-tit">${esc(T.nombre?.[L] || T.nombre?.es || '')}</b>${rondas}${pie}</section>`;
+    // (6 dic: sin la línea de «Tu torneo» encima del nombre —ya lo dicen el nombre y «Contra… Jugar»—; los puntos, a su lado. Solo
+    // cuando ha terminado, una línea encima que lo dice)
+    const tor = `<section class="ci-tor">${C ? `<div class="ci-cab"><span>${eu ? 'Amaitutako txapelketa' : 'Torneo terminado'}</span></div>` : ''}<div class="ci-tl"><b class="ci-tit">${esc(T.nombre?.[L] || T.nombre?.es || '')}</b><em>${num(T.vale || ES.vale)} ${eu ? 'puntu' : 'pts'}</em></div>${rondas}${pie}</section>`;
     // 3) EL ESCALAFÓN: el primero y los que tienes alrededor; encima del puesto que abre el escalón siguiente, una raya con lo
     // que te falta (primera no va por puntos, sino con la txapela del Manomanista de Segunda: sin raya)
-    const sig = E.sig, i0 = Math.max(0, Math.min(E.lista.length - 7, E.pos - 4)), trozo = E.lista.slice(i0, i0 + 7).map((x, k) => ({ x, n: i0 + k + 1 }));
+    // (6 dic: cuatro filas alrededor de la tuya —las dos de encima, la tuya y la de debajo— y no siete: menos filas, más aire)
+    const sig = E.sig, i0 = Math.max(0, Math.min(E.lista.length - 4, E.pos - 3)), trozo = E.lista.slice(i0, i0 + 4).map((x, k) => ({ x, n: i0 + k + 1 }));
     const subeH = sig && !sig.primera ? `<div class="ci-f sube"><em>${EP_CANDADO}</em><span>${esc(sig.paso?.[L] || sig[L])}</span><small>${eu ? `${num(E.faltan)} falta` : `faltan ${num(E.faltan)}`}</small></div>` : '';
     const linea = ({ x, n }) => `<div class="ci-f${x.you ? ' yo' : ''}${x.estrella ? ' est' : ''}"><em>${ord(n)}</em><span>${esc(x.name || yo)}${x.town ? `<small>${esc(x.town)}</small>` : ''}</span><b>${num(x.pts)}</b></div>`;
     const raya = (n) => subeH && (n === sig.puesto || (n === i0 + 1 && sig.puesto <= i0)) ? subeH : '';
