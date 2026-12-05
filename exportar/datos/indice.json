@@ -334,7 +334,7 @@
  {
   "fuente": "src/data/eu-mas.js",
   "json": "eu-mas.json",
-  "kb": 290,
+  "kb": 291,
   "exporta": [
    "EU_MAS",
    "EU_ROLES",
@@ -342,12 +342,12 @@
    "EU_RX_MAS",
    "EU_TOWNS"
   ],
-  "funciones": 148
+  "funciones": 149
  },
  {
   "fuente": "src/data/eu-mas.json",
   "json": "eu-mas.json",
-  "kb": 278,
+  "kb": 279,
   "exporta": [
    "Abeto",
    "Acebo",
