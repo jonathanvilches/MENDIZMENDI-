@@ -896,7 +896,7 @@
  {
   "fuente": "src/data/personajes.js",
   "json": "personajes.json",
-  "kb": 30,
+  "kb": 32,
   "exporta": [
    "FIGURE_TOWNS",
    "PERSONAJES"
