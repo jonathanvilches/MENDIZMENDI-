@@ -18,6 +18,14 @@ ya no vale, se borra.
 
 Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube; lo borra quien publica.
 
+- (5 dic, Pelota · personajes) Revisión de la letra en las pantallas de pelota, a 844×390, 667×375, 1280×720 y 390×844:
+  menú, Campeonatos, Leyendas, colección, Frontones, El Circuito, Retos, «Elige tu pelotari», el cuadro del torneo,
+  antes del partido, marcador, pausa y resumen. Arreglado lo que salía montado o cortado:
+  - menú: «Leyendas» sobre «Frontón Lesaka» en estrecho; de pie, las pestañas en su fila;
+  - Frontones de pie: título en «FRON…»;
+  - de pie, los botones grandes de todas las pantallas a pantalla entera (`src/ui/pantalla.js`): el texto se parte en dos
+    líneas en vez de cortarse («Jugar con el nuevo azul»).
+  La herramienta de la revisión está en el scratchpad (cortes-pelota.mjs).
 - (5 dic, Pelota · personajes) «Partido en pausa» en el móvil. El autor, con sus capturas: «el título pegado al borde
   y bloques demasiado grandes».
   - Tumbado: la ventana más estrecha y centrada, con aire a los lados aunque haya muesca, y los bloques más bajos, sin la
