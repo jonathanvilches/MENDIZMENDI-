@@ -742,7 +742,7 @@ function bracketHtml(T, hidden = false) {
     const champ = fin ? `<div class="tq-cup">${TXAPELA()}${T.done ? `<b>${esc(T.players[T.champion].name)}</b>` : 'Txapela'}</div>` : '';
     // (la final, justo a media altura: entre las dos semifinales; la txapela, colgada debajo, sin moverla)
     const body = fin ? `<div class="tq-ms tq-fin"><div class="tq-finm">${rows}${champ}</div></div>` : `<div class="tq-ms">${rows}</div>`;
-    return `<div class="tq-rd${gi === T.round && !T.done ? ' now' : ''}"><h4><span class="tq-l">${R.name}</span><span class="tq-c" data-notr>${corto(R.name)}</span><small data-tb="${R.target}">A ${tantosDe(R.target)} tantos</small></h4>${body}</div>`;
+    return `<div class="tq-rd${gi === T.round && !T.done ? ' now' : ''}"><h4><span class="tq-l">${R.name}</span><span class="tq-c" data-notr>${corto(R.name)}</span><small data-tb="${R.target}">${aTantos(tantosDe(R.target))}</small></h4>${body}</div>`;
   }).join('');
   return `<div class="tq-br k${K}${T.kind === 'parejas' ? ' tq-pairs' : ''}" style="--k1:${K - 1}" data-n="${ns.join(',')}"${hidden ? ' hidden' : ''}>${cols}<svg class="tq-lines" aria-hidden="true"></svg></div>`;
 }
@@ -1069,11 +1069,13 @@ const FRONTON = () => isEU() ? 'Frontoia' : 'Frontón';
 // tantos del partido que toca y, debajo, el nombre de la duración; cada toque pasa a la siguiente y todo lo del cuadro que
 // dice «a N tantos» (data-tb, con los tantos de base de su ronda) se pone al día
 const durNombre = () => ((isEU() ? TEXT.eu : TEXT.es).dur || TEXT.es.dur)[1][duracionElegida()];
-const durHtml = (base) => `<button type="button" class="tq-a tq-dur" data-dur data-notr aria-label="${isEU() ? 'Aldatu partiden iraupena' : 'Cambiar a cuántos tantos se juega'}"><span data-tb="${base}">A ${tantosDe(base)} tantos</span><u>${esc(durNombre())}</u></button>`;
+// («a 12 tantos»; en euskera, «12 tantora», como en las columnas del cuadro: la caja no pasa por el traductor, data-notr)
+const aTantos = (n) => isEU() ? `${n} tantora` : `A ${n} tantos`;
+const durHtml = (base) => `<button type="button" class="tq-a tq-dur" data-dur data-notr aria-label="${isEU() ? 'Aldatu partiden iraupena' : 'Cambiar a cuántos tantos se juega'}"><span data-tb="${base}">${aTantos(tantosDe(base))}</span><u>${esc(durNombre())}</u></button>`;
 function durClick(e, r) {
   const b = e.target.closest('[data-dur]'); if (!b) return false;
   ponDuracion(DURACIONES[(DURACIONES.indexOf(duracionElegida()) + 1) % DURACIONES.length]);
-  r.querySelectorAll('[data-tb]').forEach(x => { x.textContent = `A ${tantosDe(+x.dataset.tb)} tantos`; });
+  r.querySelectorAll('[data-tb]').forEach(x => { x.textContent = aTantos(tantosDe(+x.dataset.tb)); });
   r.querySelectorAll('[data-dur] u').forEach(x => { x.textContent = durNombre(); });
   return true;
 }
@@ -1413,7 +1415,16 @@ export function torneoPanel(T, here = null, o = null) {
       const inf = e.target.closest('[data-info]'), hw = e.target.closest('.tq-how');
       if (inf || hw) { const h = r.querySelector('.tq-how'), q = r.querySelector('[data-info]'), on = !hw && h.hidden; h.hidden = !on; q.setAttribute('aria-expanded', String(on));
         if (on) { const tp = r.querySelector('.tq-top'), top = tp.offsetTop + tp.offsetHeight + 8; h.style.top = top + 'px'; h.style.maxHeight = Math.max(120, cardEl.clientHeight - top - 12) + 'px'; } return; }
-      const b = e.target.closest('[data-a]'); if (!b) return; ro.disconnect(); lgFuera(r); res(b.dataset.a); });
+      const b = e.target.closest('[data-a]'); if (!b) return; removeEventListener('keydown', tecla, true); ro.disconnect(); lgFuera(r); res(b.dataset.a); });
+    // (Escape: cierra la ayuda si está abierta y, si no, sale, como el botón de arriba y como en las demás pantallas. Aquí no
+    // hacía nada. Con la ficha de un pelotari o otra ventana encima, es de ellas)
+    const tecla = (e) => {
+      if (e.key !== 'Escape' || !r.isConnected || document.querySelector('.pfx') || [...document.querySelectorAll('.lg-root:not(.out)')].at(-1) !== r) return;
+      e.stopImmediatePropagation(); e.preventDefault();
+      const h = r.querySelector('.tq-how'); if (h && !h.hidden) { h.hidden = true; r.querySelector('[data-info]')?.setAttribute('aria-expanded', 'false'); return; }
+      removeEventListener('keydown', tecla, true); ro.disconnect(); lgFuera(r); res('exit');
+    };
+    addEventListener('keydown', tecla, true);
   });
 }
 /** El frontón de tu partido del torneo: el que elegiste para esta ronda o el que le toca (la final, en el Labrit).
@@ -1686,7 +1697,11 @@ export function retosMenu() {
       <div class="tq-carr"><div class="cp-row cp-tres">${Object.keys(RETOS).map(tile).join('')}</div></div>
       <div class="tq-menu-foot"><button class="lg-btn" data-a="exit">${eu ? 'Itzuli' : 'Volver'}</button></div>`);
     r.firstElementChild.classList.add('tq-menu-card'); conFoto(r.querySelector('.cp-row'));
-    r.addEventListener('click', (e) => { const b = e.target.closest('[data-reto],[data-a]'); if (!b) return; lgFuera(r); res(b.dataset.reto || null); });
+    // (Escape, como «Volver» y como en las demás pantallas del menú: aquí no hacía nada, en el ordenador te quedabas dentro)
+    const fin = (k) => { removeEventListener('keydown', tecla, true); lgFuera(r); res(k); };
+    const tecla = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); fin(null); } };
+    addEventListener('keydown', tecla, true);
+    r.addEventListener('click', (e) => { const b = e.target.closest('[data-reto],[data-a]'); if (!b) return; fin(b.dataset.reto || null); });
   });
 }
 /** Menú del pelotari: torneo individual, torneo por parejas o partido libre (here: el nombre del pueblo del frontón;

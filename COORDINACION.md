@@ -37,6 +37,15 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
     del menú: Progreso entero, Perfil, Frontones, Tradiciones, los contadores («/ 44 aurkituta»), «nivel», «puesto», las
     pistas de las colecciones («5 eskualde», «Zangoza eta Erribera») y cuatro misiones (`src/data/eu-mas.json`,
     `src/data/eu-mas.js`). De 816 textos sin traducir a casi solo nombres propios.
+- (5 dic, Pelota · personajes) Pelota, revisada también en euskera (menú, Campeonatos, Leyendas, colección, Frontones,
+  Retos, El Circuito, «Elige tu pelotari», el cuadro, antes del partido, marcador, pausa y resumen): sin nada cortado.
+  Arreglado de paso:
+  - Escape no hacía nada en Retos ni en el cuadro del torneo (en los dos idiomas): ahora vuelve, como «Volver» y como en
+    las demás pantallas; en el cuadro, con la ayuda abierta, primero la cierra, y con la ficha de un pelotari encima,
+    es de la ficha (`src/game/torneo.js`, `retosMenu` y el cuadro);
+  - en euskera, el nombre de los torneos («Torneo de Promesas del Cuatro y Medio · edición 1») y la caja de los tantos
+    («A 12 tantos», ahora «12 tantora») salían en castellano (`src/data/eu-mas.json`, `src/data/eu-mas.js`,
+    `src/game/torneo.js`, `aTantos`).
 - (5 dic, Pelota · personajes) Revisión de la letra en las pantallas de pelota, a 844×390, 667×375, 1280×720 y 390×844:
   menú, Campeonatos, Leyendas, colección, Frontones, El Circuito, Retos, «Elige tu pelotari», el cuadro del torneo,
   antes del partido, marcador, pausa y resumen. Arreglado lo que salía montado o cortado:

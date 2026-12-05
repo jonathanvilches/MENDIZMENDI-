@@ -98,6 +98,7 @@ export const EU_RX_MAS = [
   [/^(.+) y (.+)$/, (m, a, b) => NOM.test(a) && NOM.test(b) && m.length < 60 ? `${e(a)} eta ${e(b)}` : null],
   [/^Visita (.+)\.$/, (m, a) => { const L = a.split(/, | o /); return L.every(x => NOM.test(x)) ? `Bisitatu ${lista(L.map(e), 'edo')}.` : null; }],
   [/^de (\d+) (escuchados|descubiertas|tocados)$/, (m, n, k) => `/ ${n} ${{ escuchados: 'entzunda', descubiertas: 'aurkituta', tocados: 'jota' }[k]}`],
+  [/^(.+) · edición (\d+)$/, (m, a, n) => `${e(a)} · ${n}. edizioa`],
   [/^(\d{4}|Siglo [IVXL]+) · (Pared izquierda|Trinquete|Plaza libre)$/, (m, y, k) => `${y.replace(/^Siglo ([IVXL]+)$/, '$1. mendea')} · ${e(k)}`],
   // (la portada, el mapa y la galería de pueblos: contadores, anterior y siguiente, «por descubrir» y los comercios)
   [/^(\d+)\/(\d+) comarcas$/, '$1/$2 eskualde'], [/^(\d+) de (\d+) misiones$/, '$1/$2 misio'],
