@@ -3,6 +3,7 @@
 // townGame.js los une a su clase (util/mezcla.js), con su this.
 
 import { KINDS, EXTRA, planOf, reglaDe, fueraDe, trinqueteDe, pelotaMenu, frontonesMenu, playTorneoRound, sedeDe, torneo, estDe, otrosDe, torneoPanel, youBonus, yourMatch, retosMenu, retosMios, apuntaReto, eligePelotari, eligePelotariLibre, sinEmpezar, tusStats, circuitoPanel, youOut } from './torneo.js';
+import { ficha } from './circuito.js';
 import { destacado } from '../data/frontones.js';
 import { LEVELS, esExterior } from '../data/levels.js';
 import { PASAKA } from '../data/pasaka.js';
@@ -401,6 +402,7 @@ export class PuebloDeportes {
       const act = await circuitoPanel(T);
       if (this.disposed || act === 'exit') return;
       if (act === 'siguiente') { torneo(yo, ctx, true, 'circuito'); continue; }
+      if (act.startsWith('ficha:')) { ficha(act.slice(6)); continue; }   // (campeón de Segunda: firmas con una empresa y pasas a primera)
       await this.pelotaTorneo(a, ctx, 'circuito'); if (this.disposed) return;
     }
   }

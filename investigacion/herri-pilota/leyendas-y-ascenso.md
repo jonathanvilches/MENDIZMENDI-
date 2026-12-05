@@ -13,8 +13,12 @@ leyendas… Y solo podrás jugar cuando hayas alcanzado un nivel absolutamente m
 - Ejemplos: Retegi II ganó el de 2.ª en 1975 (su única participación); Olaizola II, el de promoción en 1999.
 - Hoy la Liga de Empresas la forman dos empresas (Aspe y Baiko Pilota; antes Asegarce). Hay campeonatos de Promoción
   (Manomanista de Promoción: Joanes Bakaikoa lo ganó en 2023) y torneos de segunda (Serie B del Cuatro y Medio).
-- Para el juego (propuesta): empiezas en segunda; ganar el Manomanista de 2.ª, o dos campeonatos de segunda, te da la
-  oferta de una empresa para debutar en primera. Pendiente de decidir con el autor si las empresas llevan nombre inventado.
+- **En el juego (hecho el 5 dic 2026, `src/game/circuito.js`)**: empiezas en segunda y todo el Circuito es de segunda. Su
+  último escalón es el Manomanista de Segunda (dieciséis, desde el puesto 12 del escalafón, 1.500 puntos). Como en la
+  realidad, basta con ganarlo una vez: el campeón recibe la oferta de las dos empresas del juego, elige una y pasa a
+  primera, que abre los grandes campeonatos (la Gran Txapela, además, pide estar entre los ocho primeros). Las empresas
+  llevan nombre inventado (el autor, 5 dic: «inventadas»): **Ezkerra Pilota** (Iruña) y **Botea** (Eibar); buscados ese
+  día, ninguno de los dos nombres es de una empresa de pelota.
 
 ## Leyendas (datos verificados en sus páginas de Wikipedia)
 

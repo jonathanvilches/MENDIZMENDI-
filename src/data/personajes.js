@@ -184,8 +184,9 @@ export const PERSONAJES = {
   },
   saragueta: {
     // (el autor, 3 dic 2026: «tenemos que meter a esta señora en Herrizherri. En mujeres». Datos de su ficha de Wikipedia, en
-    // castellano y en euskera, leída ese día; sin ilustración todavía)
-    name: 'Perpetua Saragueta', eu: 'Perpetua Saragueta', years: '1905 – 1986', kicker: 'Mujeres de Navarra · Euskera', icon: 'pen', attr: 'book', women: true,
+    // castellano y en euskera, leída ese día. Su ilustración, del 5 dic 2026: escribiendo en la cocina de una casa de piedra
+    // del Pirineo, con pan en la mesa y dos críos asomando; interpretación artística, sin buscar el parecido)
+    name: 'Perpetua Saragueta', years: '1905 – 1986', kicker: 'Mujeres de Navarra · Euskera', icon: 'pen', attr: 'book', women: true,
     host: GUIA('Maialen, escritora', { shirt: '#ffffff', vest: '#4f7a3a', skirt: '#2b2630', pants: '#2b2630', hair: '#3a2418', ponytail: true, female: true }),
     hello: 'Yo escribo cuentos en euskera, como hacía una mujer de Mezkiritz, en este valle de Erro. ¿Quieres conocerla?',
     pages: [

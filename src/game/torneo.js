@@ -33,7 +33,7 @@ import { iconSVG } from '../ui/icons.js';
 import { enCss } from '../util/tele.js';
 import { minstd } from '../util/math.js';
 import { archivaEdicion } from './rankingPelota.js';
-import { ESCALONES, PUERTAS, sorteo, puerta, estadoCircuito, cierre, frontonesDe, sedesTorneo, sedeCircuito } from './circuito.js';
+import { ESCALONES, PUERTAS, EMPRESAS, empresaDe, sorteo, puerta, estadoCircuito, cierre, frontonesDe, sedesTorneo, sedeCircuito } from './circuito.js';
 import { arqDe, ARQ_REF } from '../data/frontonArq.js';
 import { fotoFronton, canchaImg, canchaFoto } from '../ui/frontonFotos.js';
 import { fondoSuave } from '../ui/fondoSuave.js';
@@ -144,7 +144,7 @@ export const KINDS = {
   // que tienes más cerca en el escalafón. Su nombre, sus frontones y lo que vale se apuntan en cada torneo (T.nombre,
   // T.sedes, T.sedeId, T.vale) y aquí se ponen al cargarlo y al pasar de ronda (ponCircuito)
   circuito: { name: 'Circuito', full: 'Torneo del Circuito', k: 'Clasificatorio', base: 'mano', fmt: 'ko8', lv: 0, global: true, circuito: true, donde: 'Navarra',
-    como: { es: 'un torneo del Circuito: por eliminatorias, mano a mano en toda la cancha, y cada ronda en un frontón distinto de tu escalón, a sorteo: la final, en el del pueblo que da nombre al torneo. Cuanto más lejos llegues, más puntos para subir en el escalafón; con los puntos se abren frontones mejores y, al final, los grandes campeonatos.', eu: 'Zirkuituko txapelketa bat: kanporaketaz, buruz buru kantxa osoan, eta kanporaketa bakoitza zure mailako frontoi desberdin batean, zozketaz: finala, txapelketari izena ematen dion herrikoan. Zenbat eta urrunago iritsi, orduan eta puntu gehiago sailkapenean igotzeko; puntuekin frontoi hobeak irekitzen dira eta, azkenean, txapelketa handiak.' } },
+    como: { es: 'un torneo del Circuito: por eliminatorias, mano a mano en toda la cancha, y cada ronda en un frontón distinto de tu escalón, a sorteo: la final, en el del pueblo que da nombre al torneo. Cuanto más lejos llegues, más puntos para subir en el escalafón, y con los puntos se abren frontones mejores. Todo el Circuito es de segunda: arriba del todo está el Manomanista de Segunda, y quien lo gana ficha por una empresa y juega en primera los grandes campeonatos.', eu: 'Zirkuituko txapelketa bat: kanporaketaz, buruz buru kantxa osoan, eta kanporaketa bakoitza zure mailako frontoi desberdin batean, zozketaz: finala, txapelketari izena ematen dion herrikoan. Zenbat eta urrunago iritsi, orduan eta puntu gehiago sailkapenean igotzeko, eta puntuekin frontoi hobeak irekitzen dira. Zirkuitu osoa bigarren mailakoa da: goian-goian Bigarren mailako Buruz Burukoa dago, eta irabazleak enpresa batekin sinatzen du eta lehen mailan jokatzen ditu txapelketa handiak.' } },
   // los inventados para el juego, con más txapelas que ganar (noviembre de 2026): base, las reglas (mano a mano en toda
   // la cancha o hasta el 4½); fmt, el formato; lv, cuánto más fuertes o flojos son los rivales; global, uno solo para
   // toda Navarra en vez de uno por comarca; como, su «Cómo funciona»
@@ -318,7 +318,9 @@ export function torneo(you, ctx, fresh = false, kind = 'mano') {
  *  (KINDS.circuito), para todo lo que los pinta (el cuadro, el cara a cara, el rótulo del partido y el de la txapela) */
 export function ponCircuito(T) {
   const E = ESCALONES.find(e => e.id === T.cat) || ESCALONES[0], eu = isEU(), n = T.nombre?.[eu ? 'eu' : 'es'] || T.nombre?.es || 'Torneo del Circuito';
-  Object.assign(KINDS.circuito, { name: n, full: n, k: eu ? E.eu : E.es, donde: T.lugar || 'Navarra', sede: sedeCircuito(T), fmt: T.fmt });
+  // (el Manomanista de Segunda ya lleva su nombre: debajo, solo la categoría)
+  const k = T.cat === 'segunda' ? (eu ? 'Bigarren maila' : 'Segunda') : eu ? E.eu : E.es;
+  Object.assign(KINDS.circuito, { name: n, full: n, k, donde: T.lugar || 'Navarra', sede: sedeCircuito(T), fmt: T.fmt });
 }
 /** La clasificación de un grupo de la liguilla: [{ p, j, g, tf, tc }] por partidos ganados, la diferencia de tantos y
  *  los tantos a favor. */
@@ -1509,140 +1511,123 @@ const conFoto = () => {};
 let cssC3 = false; const cssCarrusel = () => { cssPantalla(); if (cssC3) return; cssC3 = true; const st = document.createElement('style'); st.textContent = CSS_CARRUSEL3D + `
 .lg-card.c3-card{grid-template-rows:auto minmax(0,1fr) auto;height:100%;display:grid}.lg-card.c3-card.ef-card{display:grid;max-height:none}.c3-card .lg-head{flex-wrap:nowrap}`; document.head.appendChild(st); };
 /** Tus mejores marcas en los retos (en el perfil): { peloteo: { n, e }, … } */
-// LA PANTALLA DEL CIRCUITO (30 nov 2026; las cuentas, en circuito.js). A la izquierda, la escalera: los cuatro escalones, del
-// frontón más humilde a los grandes, con lo que vale cada uno y desde qué puesto se abre, y lo que te falta para el siguiente.
-// En medio, el torneo que te ha tocado, con la foto de su frontón, la ronda y el rival (o cómo quedaste, al acabarlo). A la
-// derecha, el escalafón alrededor de tu puesto. Devuelve 'jugar' | 'siguiente' | 'exit'.
+// LA PANTALLA DEL CIRCUITO (30 nov 2026, rehecha desde cero el 5 dic; las cuentas, en circuito.js). Arriba, la escalera en
+// una tira; debajo, el torneo que te ha tocado, con sus rondas en fila y, al pie, el rival y «Jugar» (o cómo quedaste, o la
+// oferta de las empresas al ganar el Manomanista de Segunda); a la derecha, el escalafón alrededor de tu puesto. Devuelve
+// 'jugar' | 'siguiente' | 'ficha:<empresa>' | 'exit'.
 const CIRC_CSS = `
 .c3-lock{position:absolute;top:9px;left:9px;z-index:2;display:flex;align-items:center;gap:4px;padding:4px 9px 4px 7px;border-radius:999px;background:rgba(9,4,20,.78);color:#ffd56a;font:800 var(--fs-xs,12px)/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 0 0 1px rgba(255,213,106,.5)}
 .c3-port:has(.c3-lock)::after{content:"";position:absolute;inset:0;background:rgba(10,4,24,.5);border-radius:inherit;pointer-events:none}
-.ci{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"hero rk";gap:clamp(8px,1.6vw,20px);padding:clamp(2px,1vh,8px) clamp(12px,2.4vw,34px) clamp(4px,1.2vh,12px)}
-.ci-hero{grid-area:hero}.ci-lado{grid-area:rk}
-/* (30 nov 2026, el autor: «queda todo demasiado apelotonado… en la parte inferior hay demasiado espacio que solo le da cabida
-   al botón de jugar». El pie se va: el partido que toca y «Jugar» cierran el bloque del torneo, y las tres columnas llegan
-   hasta abajo, con más alto para cada fila) */
-.ci-sig{display:flex;align-items:center;gap:clamp(10px,1.4vw,18px);margin-top:auto;padding-top:clamp(8px,2vh,14px);border-top:1px solid rgba(255,255,255,.12)}
-.ci-que{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.ci-que small{font:700 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#ff8ad8}
-.ci-que span{font:600 clamp(14px,3.6vh,19px)/1.2 var(--f-body,'MZ Texto'),sans-serif;color:#fff;overflow-wrap:anywhere}
-.ci-rv{flex:none;display:flex;align-items:center;--av:clamp(34px,9vh,46px)}.ci-rv i{display:block;width:var(--av);height:var(--av);border-radius:50%;background:#2a1a52 50% 5%/200% auto no-repeat;box-shadow:0 0 0 1.5px rgba(255,79,200,.55)}.ci-rv.dos i+i{margin-left:calc(var(--av) * -.38)}.ci-rv.dos i:first-child{position:relative;z-index:1;box-shadow:0 0 0 2px rgba(20,9,44,.95),0 0 0 3.5px rgba(255,79,200,.55)}
-.ci-que span small{margin-left:7px;font:400 .8em/1 var(--f-body,'MZ Texto'),sans-serif;letter-spacing:0;text-transform:none;color:#a99bd6}
-/* (la tarjeta, sin la tercera fila vacía de las demás pantallas: su hueco dejaba una franja muerta abajo) */
+.ci{min-height:0;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"pasos pasos" "tor rk";gap:clamp(8px,1.8vh,16px) clamp(10px,1.6vw,20px);padding:clamp(2px,1vh,8px) clamp(12px,2.4vw,34px) clamp(8px,2.2vh,18px);box-sizing:border-box}
 .lg-card.c3-card.ci-card{grid-template-rows:auto minmax(0,1fr)}
-.ci-sig .lg-btn.c3-jugar{flex:none;width:auto;min-width:0;margin:0;min-height:clamp(40px,10.5vh,54px);padding:0 clamp(22px,3vw,40px);font-size:clamp(16px,4.6vh,22px)}
-/* LA IDENTIDAD DEL RESUMEN DEL PARTIDO (30 nov 2026; el autor, con su captura del «Final del partido»: «Este estilo de diseño
-   me parece perfecto. Quiero que apliques esta identidad visual a todos los rótulos, bloques que haya a lo largo de todo el
-   juego»; y de esta pantalla, antes: «no me gusta que haya tanto texto y que esté tan aglutinado, tan junto, tan estrecho…
-   que haya aire, espacio, márgenes, legibilidad, contraste»). Cada columna, un bloque de borde fino de su color (lila la
-   escalera, rosa tu torneo, dorado el escalafón) con su rótulo pequeño y espaciado; dentro, filas sueltas con una raya
-   fina, en letra de leer (ancha), y solo las cifras y los titulares en la de rotular. El torneo: la foto arriba y el texto
-   debajo, sobre el fondo liso, no encima de la foto */
-.ci-col{display:flex;flex-direction:column;min-width:0;min-height:0;padding:clamp(8px,2.2vh,14px) clamp(10px,1.3vw,16px);border:1px solid var(--cb,rgba(255,255,255,.16));border-radius:12px;background:var(--cf,rgba(20,9,44,.92));box-sizing:border-box}
-.ci-b-esc{--cb:rgba(177,140,255,.55);--ck:#b18cff;--cf:linear-gradient(180deg,rgba(177,140,255,.13) 0%,rgba(177,140,255,0) 70%),rgba(20,9,44,.92)}
-.ci-b-tor{--cb:rgba(255,79,200,.6);--ck:#ff4fc8;--cf:linear-gradient(180deg,rgba(255,79,200,.14) 0%,rgba(255,79,200,0) 70%),rgba(20,9,44,.92)}
-.ci-b-rk{--cb:rgba(255,201,77,.5);--ck:#ffc94d;--cf:linear-gradient(rgba(255,201,77,.06),rgba(255,201,77,.06)),rgba(20,9,44,.92)}
-.ci h3{margin:0 0 clamp(4px,1.4vh,10px);font:700 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--ck,#a99bd6)}
-.ci h3{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.ci h3 em{font-style:normal;letter-spacing:.06em;color:#ffc94d;white-space:nowrap}
-/* tu torneo: la foto del frontón donde juegas, grande, con su nombre; a su lado el torneo, su camino y «Jugar» */
-.ci-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.04fr);gap:clamp(10px,1.4vw,18px);padding:clamp(7px,1.6vh,12px)}
-.ci-izq{display:flex;flex-direction:column;gap:clamp(6px,1.4vh,12px);min-width:0;min-height:0}
-.ci-foto{position:relative;flex:1 1 auto;min-height:clamp(64px,22vh,200px);border-radius:9px;overflow:hidden;background:#1a0f38 center/cover no-repeat}
-/* LA ESCALERA, otra vez (30 nov 2026, noche; el autor: «sí que me gustaba cómo habías hecho la escalera para decir al usuario
-   cómo va el funcionamiento. Que la intentes ubicar de alguna manera en el panel»). Debajo de la foto, en vertical y de abajo
-   arriba, como se sube: los cuatro escalones con su número, su nombre y, a la derecha, «Aquí», «Abierto» o el puesto que lo
-   abre. La raya que los une se enciende hasta donde has llegado */
-.ci-esc{flex:none;--r:clamp(9px,2.6vh,13px)}
-.ci-esc>small{display:block;margin:0 0 clamp(2px,.8vh,6px);font:700 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#b18cff}
-.ci-esc ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-.ci-e{position:relative;display:grid;grid-template-columns:calc(var(--r) * 2) minmax(0,1fr) auto;align-items:center;gap:8px;padding:clamp(1px,.5vh,4px) 6px clamp(1px,.5vh,4px) 4px;border-radius:8px}
-.ci-e:not(:last-child)::after{content:"";position:absolute;left:calc(4px + var(--r) - 1px);top:50%;height:100%;width:2px;background:rgba(255,255,255,.14)}
-.ci-e.ci-on::after,.ci-e.ci-ok::after{background:linear-gradient(#5ad1ff,#3fcf8e)}
-.ci-e i{position:relative;z-index:1;display:grid;place-items:center;width:calc(var(--r) * 2);aspect-ratio:1;border-radius:50%;font:400 clamp(11px,2.7vh,14px)/1 var(--f-display,'MZ Display'),sans-serif;font-style:normal;background:#2a1a52;color:#fff;box-shadow:0 0 0 3px rgba(20,9,44,.95)}
-.ci-e b{font:600 clamp(12px,3vh,15px)/1.12 var(--f-body,'MZ Texto'),sans-serif;color:#fff;overflow-wrap:anywhere}
-.ci-e u{text-decoration:none;display:flex;align-items:center;gap:4px;font:700 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;color:#a99bd6}
-.ci-e.ci-on{background:rgba(90,209,255,.13)}.ci-e.ci-on i{background:#5ad1ff;color:#06202e}.ci-e.ci-on u{color:#5ad1ff}
-.ci-e.ci-ok i{background:#3fcf8e;color:#06281a}.ci-e.ci-ok u{color:#7ee0b0}
-.ci-e.ci-no b{opacity:.72;font-weight:500}.ci-e.ci-no u{color:#ffc94d}
-.ci-foto::after{content:"";position:absolute;inset:auto 0 0;height:46%;background:linear-gradient(transparent,rgba(10,4,24,.82));pointer-events:none}
-.ci-donde{position:absolute;left:10px;right:10px;bottom:8px;z-index:1;font:700 clamp(11px,2.9vh,15px)/1.15 var(--f-body,'MZ Texto'),sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);text-wrap:balance}
-.ci-cuerpo{display:flex;flex-direction:column;min-width:0;min-height:0;padding:clamp(2px,.8vh,6px) 0 0}
-.ci-tit{display:block;margin-bottom:clamp(6px,1.8vh,12px);font:400 clamp(20px,6vh,36px)/.98 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;text-wrap:balance;color:#fff}
-.ci-camino{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;justify-content:center;flex:1 1 auto;min-height:0;gap:clamp(7px,2.6vh,22px)}
-.ci-camino li{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:clamp(8px,1vw,14px);padding:clamp(3px,.9vh,7px) 8px clamp(3px,.9vh,7px) 22px;border-radius:10px}
-.ci-camino li>i{display:block;height:clamp(34px,13vh,92px);aspect-ratio:4/3;border-radius:7px;background:#2a1a52 center/cover no-repeat;box-shadow:0 0 0 1px rgba(255,255,255,.14)}
-.ci-camino li>div{display:flex;flex-direction:column;gap:3px;min-width:0}.ci-camino li.on>i{box-shadow:0 0 0 2px #5ad1ff}
-.ci-camino li::before{content:"";position:absolute;left:7px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:rgba(255,255,255,.28)}
-.ci-camino li:not(:last-child)::after{content:"";position:absolute;left:10px;top:calc(50% + 6px);height:calc(100% - 6px);width:2px;background:rgba(255,255,255,.14)}
-.ci-camino u{text-decoration:none;font:700 11px/1.1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#a99bd6}
-.ci-camino span{font:600 clamp(13px,3.6vh,21px)/1.15 var(--f-body,'MZ Texto'),sans-serif;color:#fff;overflow-wrap:anywhere}
-.ci-camino li.ya{opacity:.55}.ci-camino li.ya::before{background:#3fcf8e}
-.ci-camino li.on{background:rgba(90,209,255,.13)}.ci-camino li.on::before{background:#5ad1ff;box-shadow:0 0 0 3px rgba(90,209,255,.3)}.ci-camino li.on u{color:#5ad1ff}
-.ci-res{margin-top:8px;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,201,77,.5);background:rgba(255,201,77,.08);color:#ffe39a;font:600 clamp(12px,3.1vh,15px)/1.25 var(--f-body,'MZ Texto'),sans-serif}
-.ci-rk{flex:1;min-height:0;display:flex;flex-direction:column}
-.ci-f{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;align-items:center;gap:8px;padding:0 8px;border-radius:8px;font:600 clamp(12px,3.2vh,16px)/1.15 var(--f-body,'MZ Texto'),sans-serif;color:#fff;flex:1 1 0;min-height:0}
+/* EL CIRCUITO, DESDE CERO (5 dic 2026; el autor: «la página de circuitos no está bien, no me gusta nada, y cuando vas pasando
+   campeonatos no es responsive»: en los torneos de dieciséis, de cuatro rondas, el camino crecía hacia abajo y el botón, la
+   escalera y la oferta de las empresas se salían de la pantalla del móvil). Tres piezas y nada más: arriba, la escalera en
+   una tira de lado a lado, como se sube; debajo, tu torneo con sus rondas en fila (cada una con la foto de su frontón: con
+   tres o con cuatro, el mismo alto) y, al pie, contra quién y «Jugar»; a la derecha, el escalafón. Nada tiene alto fijo:
+   las rondas y las filas del escalafón se estiran o encogen con la pantalla, y en vertical todo va en una columna */
+.ci-pasos{grid-area:pasos;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+.ci-paso{--pc:rgba(255,255,255,.06);display:flex;align-items:center;gap:clamp(6px,.8vw,10px);min-width:0;min-height:clamp(34px,9.5vh,50px);padding:4px 14px 4px 18px;background:var(--pc);clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%,10px 50%)}
+.ci-paso:first-child{padding-left:10px;border-radius:10px 0 0 10px;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%)}
+.ci-paso:last-child{padding-right:10px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,10px 50%);border-radius:0 10px 10px 0}
+.ci-paso i{flex:none;display:grid;place-items:center;width:clamp(20px,5.6vh,28px);aspect-ratio:1;border-radius:50%;background:#2a1a52;color:#fff;font:400 clamp(11px,3vh,15px)/1 var(--f-display,'MZ Display'),sans-serif;font-style:normal}
+.ci-paso i svg{width:55%;height:55%}
+.ci-paso span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ci-paso b{font:600 clamp(11px,2.9vh,14px)/1.1 var(--f-body,'MZ Texto'),sans-serif;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ci-paso small{font:700 10px/1.1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#a99bd6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ci-paso.ok{--pc:rgba(63,207,142,.14)}.ci-paso.ok i{background:#3fcf8e;color:#06281a}.ci-paso.ok small{color:#7ee0b0}
+.ci-paso.on{--pc:rgba(90,209,255,.24)}.ci-paso.on i{background:#5ad1ff;color:#06202e}.ci-paso.on small{color:#5ad1ff}
+.ci-paso.no i{background:rgba(255,201,77,.16);color:#ffc94d}.ci-paso.no b{color:#cfc5ee;font-weight:500}.ci-paso.no small{color:#ffc94d}
+.ci-tor,.ci-rk{display:flex;flex-direction:column;min-width:0;min-height:0;box-sizing:border-box;border-radius:14px;padding:clamp(8px,2vh,14px) clamp(10px,1.4vw,18px)}
+.ci-tor{grid-area:tor;gap:clamp(6px,1.5vh,12px);border:1px solid rgba(255,79,200,.55);background:linear-gradient(180deg,rgba(255,79,200,.13),rgba(255,79,200,0) 60%),rgba(20,9,44,.92)}
+.ci-rk{grid-area:rk;border:1px solid rgba(255,201,77,.45);background:linear-gradient(rgba(255,201,77,.05),rgba(255,201,77,.05)),rgba(20,9,44,.92)}
+.ci-cab,.ci-rk h3{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0;font:700 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#ff8ad8}
+.ci-rk h3{color:#ffc94d;margin-bottom:clamp(4px,1.2vh,8px)}.ci-cab em{font-style:normal;letter-spacing:.06em;color:#ffc94d;white-space:nowrap}
+.ci-tit{display:block;margin-top:-2px;font:400 clamp(20px,6vh,38px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ci-rondas{list-style:none;margin:0;padding:0;flex:1 1 auto;min-height:clamp(52px,15vh,90px);max-height:46vh;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:clamp(5px,.9vw,12px)}
+.ci-rondas li{position:relative;min-width:0;border-radius:10px;overflow:hidden;background:#2a1a52 center/cover no-repeat;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.ci-rondas li::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,4,24,0) 30%,rgba(10,4,24,.88));pointer-events:none}
+.ci-rondas li>div{position:absolute;left:clamp(6px,.8vw,10px);right:clamp(6px,.8vw,10px);bottom:clamp(5px,1.2vh,9px);z-index:1;display:flex;flex-direction:column;gap:2px}
+.ci-rondas u{text-decoration:none;font:700 10.5px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#cfc5ee}
+.ci-rondas span{font:600 clamp(12px,3.3vh,17px)/1.1 var(--f-body,'MZ Texto'),sans-serif;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.ci-rondas li.on{box-shadow:inset 0 0 0 2px #5ad1ff}.ci-rondas li.on u{color:#5ad1ff}
+.ci-rondas li.ya{filter:saturate(.35) brightness(.7)}.ci-rondas li.ya u::before{content:"✓ ";color:#3fcf8e}
+.ci-pie{flex:none;display:flex;align-items:center;gap:clamp(8px,1.2vw,16px);padding-top:clamp(6px,1.6vh,12px);border-top:1px solid rgba(255,255,255,.12)}
+.ci-pie.ofe{flex-wrap:wrap;row-gap:clamp(5px,1.2vh,9px)}.ci-pie.ofe .ci-res{flex-basis:100%}
+.ci-rv{flex:none;display:flex;align-items:center;--av:clamp(30px,8.5vh,46px)}.ci-rv i{display:block;width:var(--av);height:var(--av);border-radius:50%;background:#2a1a52 50% 5%/200% auto no-repeat;box-shadow:0 0 0 1.5px rgba(255,79,200,.55)}.ci-rv.dos i+i{margin-left:calc(var(--av) * -.38)}
+.ci-que,.ci-res{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.ci-que small{font:700 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#ff8ad8}
+.ci-que span{font:600 clamp(14px,3.8vh,20px)/1.15 var(--f-body,'MZ Texto'),sans-serif;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ci-que span small{margin-left:7px;font:400 .78em/1 var(--f-body,'MZ Texto'),sans-serif;letter-spacing:0;text-transform:none;color:#a99bd6}
+.ci-res b{font:400 clamp(16px,4.4vh,24px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;color:#ffc94d}
+.ci-res span{font:500 clamp(12px,3.1vh,15px)/1.2 var(--f-body,'MZ Texto'),sans-serif;color:#e8e0ff}
+.ci-pie .lg-btn.c3-jugar{flex:none;width:auto;min-width:0;margin:0;min-height:clamp(38px,10.5vh,54px);padding:0 clamp(18px,2.8vw,40px);font-size:clamp(15px,4.4vh,22px)}
+.ci-em{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:10px;margin:0;padding:clamp(5px,1.4vh,10px) 12px clamp(5px,1.4vh,10px) 8px;border:0;border-radius:12px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 4px 0 0 var(--e);color:#fff;text-align:left;cursor:pointer;font:inherit}
+.ci-em:hover,.ci-em:focus-visible{background:rgba(255,255,255,.13);box-shadow:inset 0 0 0 2px var(--e),inset 4px 0 0 var(--e);outline:none}
+.ci-em i{flex:none;display:grid;place-items:center;width:clamp(28px,8vh,40px);aspect-ratio:1;border-radius:50%;background:var(--e);color:#fff;font:400 clamp(15px,4.2vh,22px)/1 var(--f-display,'MZ Display'),sans-serif;font-style:normal}
+.ci-em span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ci-em b{font:700 clamp(13px,3.5vh,18px)/1.1 var(--f-body,'MZ Texto'),sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ci-em small{font:500 12px/1 var(--f-body,'MZ Texto'),sans-serif;color:#a99bd6}
+.ci-em u{flex:none;text-decoration:none;font:800 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#ffd166}
+.ci-fs{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.ci-f{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;align-items:center;gap:8px;padding:0 8px;border-radius:8px;font:600 clamp(12px,3.2vh,16px)/1.15 var(--f-body,'MZ Texto'),sans-serif;color:#fff;flex:1 1 0;min-height:clamp(20px,5.4vh,30px);max-height:52px}
 .ci-f+.ci-f{box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
 .ci-f em{font:400 clamp(12px,2.9vh,15px)/1 var(--f-display,'MZ Display'),sans-serif;font-style:normal;color:#8f82b3}
-.ci-f span{min-width:0;overflow-wrap:anywhere;line-height:1.1}.ci-f span small{display:inline-block;margin-left:6px;color:#8f82b3;font-size:.78em;font-weight:400}
-.ci-f b{font:400 clamp(15px,3.9vh,21px)/1 var(--f-display,'MZ Display'),sans-serif;font-variant-numeric:tabular-nums;color:#fff}
-/* (tu fila: un tinte suave y lo tuyo en rosa. La barra gruesa de la izquierda, fuera: «demasiado tosco… todo más fino, más
-   minimalista, pero entendible», el autor, 30 nov 2026) */
-.ci-f.yo{background:rgba(255,79,200,.09)}.ci-f.yo em,.ci-f.yo span,.ci-f.yo b{color:#ff8ad8}.ci-f.yo span small{color:#c98fbf}.ci-f.yo+.ci-f{box-shadow:none}
-.ci-f.est span{color:#ffe39a}.ci-f.corte{box-shadow:none;flex:0 0 auto;grid-template-columns:1fr;text-align:center;color:#8f82b3;font-size:11px;letter-spacing:.2em}
-.ci-f.sube{flex:0 0 auto;margin:2px 0;padding:5px 8px;box-shadow:none;border-top:1px dashed rgba(255,201,77,.55);border-radius:0;font:700 clamp(11px,2.8vh,13px)/1.15 var(--f-body,'MZ Texto'),sans-serif;color:#ffc94d}
-.ci-f.sube+.ci-f{box-shadow:none}.ci-f.sube em{color:#ffc94d}.ci-f.sube svg{display:block}.ci-f.sube span{color:#ffe39a}.ci-f.sube span small{display:block;margin:2px 0 0;font-size:.85em;color:#a99bd6}.ci-f.sube>small{font:500 clamp(11px,2.7vh,12px)/1.15 var(--f-body,'MZ Texto'),sans-serif;color:#cfc5ee;white-space:nowrap}
-.ci-pos{display:inline-flex;align-items:baseline;gap:8px;padding:7px 14px;border-radius:10px;background:rgba(28,14,58,.92);border:1px solid rgba(90,209,255,.5);color:#5ad1ff}
+.ci-f span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ci-f span small{margin-left:6px;color:#8f82b3;font-size:.78em;font-weight:400}
+.ci-f b{font:400 clamp(14px,3.8vh,21px)/1 var(--f-display,'MZ Display'),sans-serif;font-variant-numeric:tabular-nums;color:#fff}
+.ci-f.yo{background:rgba(255,79,200,.1)}.ci-f.yo em,.ci-f.yo span,.ci-f.yo b{color:#ff8ad8}.ci-f.yo span small{color:#c98fbf}.ci-f.yo+.ci-f{box-shadow:none}
+.ci-f.est span{color:#ffe39a}.ci-f.corte{box-shadow:none;flex:0 0 auto;min-height:0;grid-template-columns:1fr;text-align:center;color:#8f82b3;font-size:11px;letter-spacing:.2em}
+.ci-f.sube{flex:0 0 auto;min-height:0;margin:2px 0;padding:4px 8px;box-shadow:none;border-top:1px dashed rgba(255,201,77,.55);border-radius:0;font:700 clamp(11px,2.8vh,13px)/1.15 var(--f-body,'MZ Texto'),sans-serif;color:#ffc94d}
+.ci-f.sube+.ci-f{box-shadow:none}.ci-f.sube em{color:#ffc94d}.ci-f.sube svg{display:block}.ci-f.sube span{color:#ffe39a}.ci-f.sube>small{font:500 12px/1.15 var(--f-body,'MZ Texto'),sans-serif;color:#cfc5ee;white-space:nowrap}
+.ci-pos{display:inline-flex;align-items:baseline;gap:8px;padding:7px 14px;border-radius:10px;background:rgba(28,14,58,.92);border:1px solid rgba(90,209,255,.5);color:#5ad1ff;white-space:nowrap}
 .ci-pos b{font:400 var(--fs-xl,22px)/1.1 var(--f-display,'MZ Display'),sans-serif}.ci-pos small{font:700 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#cfc5ee}
-@media (orientation:portrait){.ci{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"hero" "rk";overflow:auto;align-items:start}.ci-hero{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto}.ci-foto{min-height:180px}.ci-f{flex:none;min-height:34px}}
-@media (orientation:landscape) and (max-height:430px){.ci-tit{margin-bottom:6px}.ci-que span{font-size:14px}
-  .ci-camino{flex:1 1 auto;gap:8px}.ci-camino li{padding:2px 6px 2px 20px}.ci-camino li>i{height:12vh}.ci-camino li::before{left:6px}.ci-camino li:not(:last-child)::after{left:9px}
-  .ci-camino u{font-size:10px}.ci-camino span{font-size:13px}.ci-sig{padding-top:6px}.ci-rv{--av:32px}.ci-tit{font-size:clamp(18px,5.6vh,24px)}}
+/* (el móvil tumbado, bajito: lo justo de aire) */
+@media (orientation:landscape) and (max-height:430px){.ci-pos{padding:5px 10px}.ci-pos small{font-size:11px}.ci-paso{padding-block:3px}.ci-pie .lg-btn.c3-jugar{padding:0 18px}}
+/* (en vertical, una columna: la tira, el torneo y el escalafón, uno debajo de otro, y la pantalla se desplaza) */
+@media (orientation:portrait){.ci{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;grid-template-areas:"pasos" "tor" "rk";overflow-y:auto;align-content:start}
+  .ci-pasos{display:flex}.ci-paso{flex:0 0 auto;justify-content:center;padding:4px 6px 4px 14px;min-height:46px}.ci-paso:first-child{padding-left:8px}.ci-paso:last-child{flex:1 1 0;padding-right:8px}
+  .ci-paso span{display:none}.ci-paso.on{flex:1 1 auto;justify-content:flex-start;padding-right:14px}.ci-paso.on span{display:flex}.ci-paso.on b{white-space:normal;line-height:1.05}.ci-paso i{width:26px}
+  .ci-pos small{display:none}.ci-tit{white-space:normal;text-wrap:balance}.ci-rondas{flex:none;height:118px;max-height:none}.ci-f{flex:none;min-height:36px}
+  .ci-pie{flex-wrap:wrap}.ci-pie .lg-btn.c3-jugar{flex:1 1 100%}.ci-pie.ofe .ci-em{flex-basis:100%}}
 `;
 const cssCirc = () => { if (!document.getElementById('tq-css-circ')) { const st = document.createElement('style'); st.id = 'tq-css-circ'; st.textContent = CIRC_CSS; document.head.appendChild(st); } };
 export function circuitoPanel(T) {
   css(); cssPantalla(); cssMenu(); cssCirc();
   return new Promise(res => {
     const eu = isEU(), L = eu ? 'eu' : 'es', yo = profile().name || 'Tú', ord = (n) => (eu ? `${n}.` : `${n}.º`), num = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-    const C = cierre(T, yo), E = estadoCircuito(yo), m = !C ? yourMatch(T) : null, F = DESTACADOS.find(f => f.id === (C ? T.sedeId : sedeCircuito(T))), ES = ESCALONES.find(e => e.id === T.cat) || ESCALONES[0];
-    // (la ruta del torneo: cada ronda con el pueblo de su frontón; la que toca, encendida, y las jugadas, apagadas)
+    const C = cierre(T, yo), E = estadoCircuito(yo), m = !C ? yourMatch(T) : null, ES = ESCALONES.find(e => e.id === T.cat) || ESCALONES[0];
     const pueblo = (id) => { const f = DESTACADOS.find(x => x.id === id); return f ? String(f.lugar || f.nombre).split(/[,/]/)[0].trim() : ''; }, RC = { 'Octavos de final': eu ? 'Zortzirenak' : 'Octavos', 'Cuartos de final': eu ? 'Laurdenak' : 'Cuartos', 'Semifinales': eu ? 'Finalerdiak' : 'Semis', 'Final': eu ? 'Finala' : 'Final' };
-    const sig = E.sig;
-    // (el torneo: en juego, con la ronda y el rival; acabado, con lo que has sacado y si subes)
     const RON = { campeon: eu ? 'Txapeldun' : 'Campeón', 'Final': eu ? 'Finalista' : 'Finalista', 'Semifinales': eu ? 'Finalerdietan kanpo' : 'Semifinalista', 'Cuartos de final': eu ? 'Final-laurdenetan kanpo' : 'Hasta cuartos', 'Octavos de final': eu ? 'Final-zortzirenetan kanpo' : 'Hasta octavos' };
-    const sube = C ? (C.pos < C.antes ? (eu ? `${ord(C.antes)}tik ${ord(C.pos)}era igo zara` : `Subes del ${ord(C.antes)} al ${ord(C.pos)}`) : (eu ? `${ord(C.pos)} jarraitzen duzu` : `Sigues el ${ord(C.pos)}`)) : '';
-    // (debajo del torneo, junto al botón: el partido que toca, con su rival y su frontón; acabado el torneo, lo que viene)
-    // (30 nov 2026, noche: la ronda ya la dice el camino, así que aquí va el rival con su cara, su nombre y su pueblo)
+    const sube = C ? (C.pos < C.antes ? (eu ? `${ord(C.antes)}tik ${ord(C.pos)}era igo zara` : `subes del ${ord(C.antes)} al ${ord(C.pos)}`) : (eu ? `${ord(C.pos)} jarraitzen duzu` : `sigues el ${ord(C.pos)}`)) : '';
+    // 1) LA ESCALERA, en una tira de lado a lado y en el orden en que se sube: hecho (verde), aquí (azul) y lo que falta
+    // (dorado, con su candado y lo que lo abre: un puesto del escalafón o, primera, el fichaje)
+    const iOn = Math.max(0, ESCALONES.findIndex(e => e.id === (E.tope.primera ? E.tope.id : E.escalon.id)));
+    const paso = (e, i) => { const cls = i === iOn ? 'on' : E.abierto(e) ? 'ok' : 'no';
+      const st = cls === 'on' ? (eu ? 'Hemen zaude' : 'Estás aquí') : cls === 'ok' ? (eu ? 'Irekita' : 'Abierto') : e.primera ? (eu ? 'Fitxaketa' : 'Con fichaje') : (eu ? `${ord(e.puesto)} postutik` : `Desde el ${ord(e.puesto)}`);
+      return `<li class="ci-paso ${cls}"><i>${cls === 'no' ? EP_CANDADO : e.n}</i><span><b>${esc(e.paso?.[L] || e[L])}</b><small>${st}</small></span></li>`; };
+    const pasos = `<ol class="ci-pasos" aria-label="${eu ? 'Eskailera' : 'La escalera'}">${ESCALONES.map(paso).join('')}</ol>`;
+    // 2) TU TORNEO: su nombre, sus rondas en fila (cada una con la foto de su frontón y su pueblo; la que toca, encendida) y,
+    // al pie, contra quién y «Jugar»; acabado, lo que has sacado y el siguiente; campeón de Segunda, las dos empresas
+    const fotoDe = (id) => { const f = DESTACADOS.find(x => x.id === id), u = f && fotoFronton(f.foto); return u ? ` style="background-image:url('${u}')"` : ''; };
+    const rondas = `<ol class="ci-rondas">${planOf(T).map((R, i) => { const st = C || i < T.round ? 'ya' : i === T.round ? 'on' : '', id = sedeCircuito(T, i); return `<li class="${st}"${fotoDe(id)}><div><u>${esc(RC[R.name] || R.name)}</u><span>${esc(pueblo(id))}</span></div></li>`; }).join('')}</ol>`;
+    const oferta = C?.ascenso && !E.primera, emp = empresaDe(E.empresa), firmado = C?.ascenso && emp;
     const rvN = m ? (T.kind === 'parejas' && m.rival.mates?.length ? m.rival.mates.slice(0, 2) : [m.rival.name]) : [], rvCara = rvN.map(n => { const u = pelotariSrc(n, 'rojo'); return `<i${u ? ` style="background-image:url('${u}')"` : ''}></i>`; }).join('');
-    const pieB = C ? (eu ? 'Hurrengo zozketa' : 'Siguiente sorteo') : m ? (eu ? 'Aurkaria' : 'Contra') : esc(T.nombre?.[L] || ''), pieS = C ? (eu ? 'Zure mailako beste frontoi batzuk' : 'Otros frontones de tu escalón') : m ? `${esc(m.rival.name)}${m.rival.town ? `<small>${esc(m.rival.town)}</small>` : ''}` : '';   // (dónde, ya lo dicen el camino y la foto)
-    // (el escalafón: el primero y los que tienes alrededor)
-    const i0 = Math.max(0, Math.min(E.lista.length - 7, E.pos - 4)), trozo = E.lista.slice(i0, i0 + 7).map((x, k) => ({ x, n: i0 + k + 1 }));
-    // (30 nov 2026, noche; el autor: «la parte de la escalera sigue quedando un poco rara. Igual no hace falta que ponga la
-    // escalera». La tira de los cuatro escalones se va: el tuyo ya lo dice la etiqueta de la foto, y el siguiente es una raya
-    // en el escalafón, encima del puesto que lo abre, con lo que te falta. Si ese puesto queda por encima de lo que se ve, la
-    // raya va arriba del trozo)
-    const subeH = sig ? `<div class="ci-f sube"><em>${EP_CANDADO}</em><span>${esc(sig[L])}</span><small>${eu ? `${num(E.faltan)} falta` : `faltan ${num(E.faltan)}`}</small></div>` : '';
+    const boton = (a, t) => `<button type="button" class="lg-btn go c3-jugar" data-a="${a}">${t}</button>`, resH = (b, t) => `<div class="ci-res"><b>${b}</b><span>${t}</span></div>`;
+    const pie = !C ? `<div class="ci-pie">${rvCara ? `<span class="ci-rv${rvN.length > 1 ? ' dos' : ''}">${rvCara}</span>` : ''}<div class="ci-que"><small>${eu ? 'Aurkaria' : 'Contra'}</small><span>${m ? esc(m.rival.name) : ''}${m?.rival.town ? `<small>${esc(m.rival.town)}</small>` : ''}</span></div>${boton('jugar', eu ? 'Jolastu' : 'Jugar')}</div>`
+      : oferta ? `<div class="ci-pie ofe">${resH(eu ? 'Txapeldun!' : '¡Campeón!', eu ? 'Bi enpresak lehen mailan nahi zaituzte: aukeratu bat' : 'Dos empresas te quieren en primera: elige una')}${EMPRESAS.map(x => `<button type="button" class="ci-em" data-a="ficha:${x.id}" style="--e:${x.color}"><i>${x.letra}</i><span><b>${esc(x.nombre)}</b><small>${esc(x.de)}</small></span><u>${eu ? 'Sinatu' : 'Firmar'}</u></button>`).join('')}</div>`
+      : `<div class="ci-pie">${firmado ? resH(eu ? `${esc(emp.nombre)}rekin sinatu duzu` : `Fichas por ${esc(emp.nombre)}`, eu ? 'Lehen mailan zaude: txapelketa handiak irekita' : 'Ya juegas en primera: los grandes campeonatos, abiertos')
+        : resH(RON[C.ronda] || esc(C.ronda), `+${num(C.ganado)} ${eu ? 'puntu' : 'puntos'} · ${sube}`)}${boton('siguiente', eu ? 'Hurrengo txapelketa' : 'Siguiente torneo')}</div>`;
+    const tor = `<section class="ci-tor"><div class="ci-cab"><span>${C ? (eu ? 'Amaitutako txapelketa' : 'Torneo terminado') : (eu ? 'Zure txapelketa' : 'Tu torneo')}</span><em>${num(T.vale || ES.vale)} ${eu ? 'puntu' : 'pts'}</em></div><b class="ci-tit">${esc(T.nombre?.[L] || T.nombre?.es || '')}</b>${rondas}${pie}</section>`;
+    // 3) EL ESCALAFÓN: el primero y los que tienes alrededor; encima del puesto que abre el escalón siguiente, una raya con lo
+    // que te falta (primera no va por puntos, sino con la txapela del Manomanista de Segunda: sin raya)
+    const sig = E.sig, i0 = Math.max(0, Math.min(E.lista.length - 7, E.pos - 4)), trozo = E.lista.slice(i0, i0 + 7).map((x, k) => ({ x, n: i0 + k + 1 }));
+    const subeH = sig && !sig.primera ? `<div class="ci-f sube"><em>${EP_CANDADO}</em><span>${esc(sig.paso?.[L] || sig[L])}</span><small>${eu ? `${num(E.faltan)} falta` : `faltan ${num(E.faltan)}`}</small></div>` : '';
     const linea = ({ x, n }) => `<div class="ci-f${x.you ? ' yo' : ''}${x.estrella ? ' est' : ''}"><em>${ord(n)}</em><span>${esc(x.name || yo)}${x.town ? `<small>${esc(x.town)}</small>` : ''}</span><b>${num(x.pts)}</b></div>`;
     const raya = (n) => subeH && (n === sig.puesto || (n === i0 + 1 && sig.puesto <= i0)) ? subeH : '';
     const rk = `${i0 > 0 ? linea({ x: E.lista[0], n: 1 }) + (i0 > 1 ? '<div class="ci-f corte">· · ·</div>' : '') : ''}${trozo.map(t => raya(t.n) + linea(t)).join('')}`;
-    // LA COMPOSICIÓN (30 nov 2026, tarde; el autor, con su captura: «esta página, este bloque sigue sin gustarme mucho»).
-    // Antes, tres columnas que pesaban lo mismo, la escalera apretada («Campeonato / s» partido en dos) y la foto pequeña.
-    // Ahora manda tu torneo: un bloque grande con la foto del frontón donde juegas (con su nombre, que se sepa cuál es) y, a
-    // su lado, el torneo, su camino ronda a ronda y «Jugar». Debajo, la escalera de lado a lado: los cuatro escalones en una
-    // vía que se va llenando con tus puntos hasta el siguiente. A la derecha, de arriba abajo, el escalafón
-    const fotoDe = (id) => { const f = DESTACADOS.find(x => x.id === id), u = f && fotoFronton(f.foto); return u ? ` style="background-image:url('${u}')"` : ''; };
-    const camino = T.sedes?.length > 1 ? `<ol class="ci-camino">${planOf(T).map((R, i) => { const st = C || i < T.round ? 'ya' : i === T.round ? 'on' : '', id = sedeCircuito(T, i); return `<li class="${st}"><i${fotoDe(id)}></i><div><u>${esc(RC[R.name] || R.name)}</u><span>${esc(pueblo(id))}</span></div></li>`; }).join('')}</ol>` : '';
-    const heroF = F && fotoFronton(F.foto) ? `background-image:url('${fotoFronton(F.foto)}')` : '';
-    const iOn = Math.max(0, ESCALONES.findIndex(e => e.id === (E.tope.id === 'grande' ? 'grande' : E.escalon.id)));
-    const paso = (e) => { const abierto = E.pos <= e.puesto, on = e.id === ESCALONES[iOn].id, cls = on ? 'ci-on' : abierto ? 'ci-ok' : 'ci-no';
-      return `<li class="ci-e ${cls}"><i>${e.n}</i><b>${esc(e[L])}</b><u>${on ? (eu ? 'Hemen' : 'Aquí') : abierto ? (eu ? 'Irekita' : 'Abierto') : `${EP_CANDADO}${ord(e.puesto)}`}</u></li>`; };
-    const escalera = `<div class="ci-esc"><small>${eu ? 'Eskailera' : 'La escalera'}</small><ol>${ESCALONES.slice().reverse().map(paso).join('')}</ol></div>`;
-    const hero = `<div class="ci-col ci-b-tor ci-hero"><div class="ci-izq"><div class="ci-foto" style="${heroF}">${F ? `<span class="ci-donde">${esc(F.nombre || pueblo(F.id))}</span>` : ''}</div>${escalera}</div>
-      <div class="ci-cuerpo"><h3><span>${C ? (eu ? 'Amaitutako txapelketa' : 'Torneo terminado') : (eu ? 'Zure txapelketa' : 'Tu torneo')}</span><em>${num(T.vale || ES.vale)} ${eu ? 'puntu' : 'pts'}</em></h3>
-        <b class="ci-tit">${esc(T.nombre?.[L] || T.nombre?.es || '')}</b>${camino}${C ? `<span class="ci-res">${RON[C.ronda] || esc(C.ronda)} · +${num(C.ganado)} ${eu ? 'puntu' : 'puntos'} · ${sube}</span>` : ''}
-        <div class="ci-sig">${rvCara ? `<span class="ci-rv${rvN.length > 1 ? ' dos' : ''}">${rvCara}</span>` : ''}<div class="ci-que"><small>${pieB}</small><span>${pieS}</span></div><button type="button" class="lg-btn go c3-jugar" data-a="${C ? 'siguiente' : 'jugar'}">${C ? (eu ? 'Hurrengo txapelketa' : 'Siguiente torneo') : (eu ? 'Jolastu' : 'Jugar')}</button></div></div></div>`;
-    const r = lgPanel(`${ptCabecera({ a: 'exit', atras: eu ? 'Itzuli' : 'Volver', notr: false, kicker: eu ? 'Esku pilota · sailkapen-bidea' : 'Pelota a mano · el camino a los grandes', titulo: eu ? 'Zirkuitua' : 'El Circuito',
+    const r = lgPanel(`${ptCabecera({ a: 'exit', atras: eu ? 'Itzuli' : 'Volver', notr: false, kicker: E.primera ? `${eu ? 'Lehen maila' : 'Primera'}${emp ? ` · ${esc(emp.nombre)}` : ''}` : eu ? 'Bigarren maila · lehen mailarako bidea' : 'Segunda · el camino a primera', titulo: eu ? 'Zirkuitua' : 'El Circuito',
         der: `<span class="ci-pos"><b>${ord(E.pos)}</b><small>${eu ? `${E.de}etik · ${num(E.pts)} puntu` : `de ${E.de} · ${num(E.pts)} puntos`}</small></span>` })}
-      <div class="ci">${hero}
-        <div class="ci-col ci-b-rk ci-lado"><h3>${eu ? 'Sailkapena' : 'El escalafón'}</h3><div class="ci-rk">${rk}</div></div></div>
+      <div class="ci">${pasos}${tor}<section class="ci-rk"><h3>${eu ? 'Sailkapena' : 'El escalafón'}</h3><div class="ci-fs">${rk}</div></section></div>
 `);
     r.firstElementChild.classList.add('tq-menu-card', 'c3-card', 'c3-pant', 'ci-card');
     r.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; lgFuera(r); res(b.dataset.a); });
@@ -1724,10 +1709,11 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     const EC = estadoCircuito(profile().name || 'Tú'), ord = (n) => (isEU() ? `${n}.` : `${n}.º`);
     const torneoItem = (X, a, cls, pairs = false) => { const K = KINDS[X.kind] || KINDS.mano, P = puerta(X.kind, !!(X.past?.length || X.txapelas), profile().name || 'Tú');
       return { a, cls, fondo: X.kind, figs: figOf(X, pairs), tag: esc(K.k), tx: X.txapelas || 0, name: esc(K.name), ...estado(X),
-        ...(P.abierto ? {} : { lock: P.puesto, fase: isEU() ? `Lehen ${P.puesto}en artean egon behar duzu` : `Para los ${P.puesto} primeros del escalafón`, contra: isEU() ? `${ord(P.pos)} zaude · igo Zirkuituan` : `Vas el ${ord(P.pos)} · sube en el Circuito`, ronda: '' }) }; };
+        ...(P.abierto ? {} : P.primera ? { lock: 'primera', fase: isEU() ? 'Lehen mailakoentzat' : 'Para los de primera', contra: EC.oferta ? (isEU() ? 'Aukeratu enpresa Zirkuituan' : 'Elige tu empresa en el Circuito') : EC.tope.id === 'segunda' ? (isEU() ? 'Irabazi Bigarren mailako Buruz Burukoa' : 'Gana el Manomanista de Segunda') : isEU() ? `${ord(P.pos)} zaude · igo Zirkuituan` : `Vas el ${ord(P.pos)} · sube en el Circuito`, ronda: '' }
+          : { lock: P.puesto, fase: isEU() ? `Lehen ${P.puesto}en artean egon behar duzu` : `Para los ${P.puesto} primeros del escalafón`, contra: isEU() ? `${ord(P.pos)} zaude · igo Zirkuituan` : `Vas el ${ord(P.pos)} · sube en el Circuito`, ronda: '' }) }; };
     const TC = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}')['navarra:circuito'] || null; } catch (e) { return null; } })(), mC = TC && !TC.done ? yourMatch(TC) : null;
     const items = [
-      { a: 'circuito', cls: 'cp-circ', fondo: 'valles', figs: pelotariFig(youName, 'azul', 'fig'), tag: isEU() ? `Sailkapenean ${ord(EC.pos)}` : `${ord(EC.pos)} del escalafón`, name: isEU() ? 'Zirkuitua' : 'El Circuito',
+      { a: 'circuito', cls: 'cp-circ', fondo: 'valles', figs: pelotariFig(youName, 'azul', 'fig'), tag: isEU() ? `${EC.primera ? 'Lehen maila' : 'Bigarren maila'} · ${ord(EC.pos)}` : `${EC.primera ? 'Primera' : 'Segunda'} · ${ord(EC.pos)} del escalafón`, name: isEU() ? 'Zirkuitua' : 'El Circuito',
         fase: isEU() ? EC.escalon.eu : EC.escalon.es, contra: mC ? `${esc(TC.nombre?.[isEU() ? 'eu' : 'es'] || '')} · ${esc(mC.round)}` : (isEU() ? 'Irabazi puntuak eta igo' : 'Gana puntos y sube hasta los grandes') },
       torneoItem(T, 'torneo', 'cp-mano'),
       T2 ? torneoItem(T2, 'torneoParejas', 'cp-parejas', true) : null,
