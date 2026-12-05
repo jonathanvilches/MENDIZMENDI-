@@ -10,7 +10,7 @@ import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { hdTable } from '../web/hd.js';
 import { loadChica } from './chicas.js';   // (solo se usa al cargar un avatar: chicas.js importa de aquí, y al arrancar no se llama)
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';   // modelos de Meshy comprimidos
-import { pelotaMoves, poseArmado, carreraNatural, PRE_GOLPE } from './pelotaMoves.js';
+import { pelotaMoves, poseArmado, carreraNatural, PRE_GOLPE, GOLPE_T } from './pelotaMoves.js';
 import { ponDedos, Dedos } from './dedos.js';
 import { centrosHombro, pielCentros } from './pielCentros.js';   // (el cuerpo nuevo: la piel del hombro)
 import { preparaGiros, mueveGiros } from './girosCuerpo.js';   // (y sus clavículas y huesos de giro)
@@ -1061,6 +1061,8 @@ export async function loadMeshy(name, lod = false, completo = false) {
         // (la vuelta a la espera, solo en los que acaban en ella —los hechos aquí, de medio segundo o más—; los sacados de
         // vídeo son cortos y acaban a mitad de la continuación: ahí la palma se queda hacia fuera hasta el final)
         if (PALMA_TRAS.test(c.name)) palmaFuera(g.scene, c, /L$/.test(c.name), PALMA_GOLPE, 0.02, 0.12, c.duration > 0.45);
+        // (y en los golpes enteros del cuerpo nuevo, desde su impacto: golpeEntero)
+        else { const m = /^(Hit|Low|High|Volea|BotePronto|Besagain)(L)?Full$/.exec(c.name), G = m && GOLPE_T[m[1] + (m[2] || '')]; if (G) palmaFuera(g.scene, c, !!m[2], PALMA_GOLPE, G.imp + 0.02, G.imp + 0.12, true); }
       }
       // (y la mecánica de un cuerpo de verdad en todos menos los que dan vueltas —andar, correr, los pasos de lado—, que ya
       // van limpios y no deben perder la vuelta: mecanicaReal)
@@ -1098,7 +1100,9 @@ export async function loadMeshy(name, lod = false, completo = false) {
     // pillaba el brazo en otra fase y parecía que parpadeaba. «ritmo»: lo que se frena para dar los mismos pasos que los
     // demás. Y su braceo va a tirones —sale de golpe y se para tres imágenes—: se suaviza; suavizaBrazos)
     if (cuerpoNuevo) for (const c of animations) { const ref = { Run: 0.667, Walk: 1.05 }[c.name]; if (!ref) continue; c.userData = { ...(c.userData || {}), ritmo: Math.min(1, c.duration / ref) }; suavizaBrazos(c); }
-    return { scene: g.scene, animations, userData: { fit, meshy: true, ...(quieta ? { sinGiroCabeza: true } : {}), ...(armados ? { armados, pre } : {}), ...(dedos ? { dedos } : {}), ...(rigida ? { rigida: true } : {}), ...(cuerpoNuevo ? { cuerpoNuevo: true } : {}) } };
+    // (los golpes enteros del cuerpo nuevo y cuándo llega cada uno a su armado y a su impacto: golpeEntero)
+    const golpes = cuerpoNuevo && pel.length ? Object.fromEntries(Object.entries(GOLPE_T).filter(([, G]) => animations.some(a => a.name === G.full))) : null;
+    return { scene: g.scene, animations, userData: { fit, meshy: true, ...(golpes && Object.keys(golpes).length ? { golpes } : {}), ...(quieta ? { sinGiroCabeza: true } : {}), ...(armados ? { armados, pre } : {}), ...(dedos ? { dedos } : {}), ...(rigida ? { rigida: true } : {}), ...(cuerpoNuevo ? { cuerpoNuevo: true } : {}) } };
   })());
   return cache.get(key);
 }
@@ -1126,6 +1130,7 @@ export class GlbChar {
     this.root = SkeletonUtils.clone(gltf.scene);
     this.armados = gltf.userData?.armados || null;   // (el pelotari: la postura de armado de cada golpe)
     this.preGolpe = gltf.userData?.pre || null;      // (y lo que tarda cada golpe del armado al impacto: armSwing)
+    this.golpes = gltf.userData?.golpes || null;     // (el cuerpo nuevo: sus golpes enteros, golpeEntero en armSwing)
     // (los dedos de cada mano y, en la derecha, dónde queda el hueco del puño con el mango; dedos.js)
     this.dedos = gltf.userData?.dedos ? new Dedos(gltf.userData.dedos, null) : null;
     this.agarre = gltf.userData?.dedos?.R?.agarre || null;
@@ -1608,7 +1613,9 @@ export class GlbRig {
     // (la bajada hasta el impacto ya la ha hecho armSwing; el clip sigue desde ahí, y lo que quede de la bajada o del armado
     // se va en unas centésimas encima de él. Las piernas entran en tres imágenes: llegando corriendo a un bote pronto, la
     // cadera bajaba 30 cm de una imagen a la siguiente)
-    if (kind === 'hit' && c.actions.Hit) { const n = golpe && c.actions[golpe] ? golpe : 'Hit', d = c.armados ? c.actions[n].getClip().duration : t; c.playOnce(n, d, false, null, c.armados ? 0.09 : undefined); if (c.oneShot) c.oneShot.golpe = true; c.holdFace('SmileOpen', 'Angry', d, 'Open'); }
+    // (el cuerpo nuevo: el golpe entero, del armado a la vuelta, lo lleva armSwing —golpeEntero—; aquí, solo la cara)
+    if (kind === 'hit' && c.golpes && golpe !== 'SaqueG' && c.golpes[golpe || 'Hit']) c.holdFace('SmileOpen', 'Angry', 0.9, 'Open');
+    else if (kind === 'hit' && c.actions.Hit) { const n = golpe && c.actions[golpe] ? golpe : 'Hit', d = c.armados ? c.actions[n].getClip().duration : t; c.playOnce(n, d, false, null, c.armados ? 0.09 : undefined); if (c.oneShot) c.oneShot.golpe = true; c.holdFace('SmileOpen', 'Angry', d, 'Open'); }
     // (la estirada del cuerpo nuevo: se lanza con la mano por delante, golpea y se levanta; golpe 'EstiradaR' o 'EstiradaL'.
     // Empieza en el impulso, que la carrera de antes ya la hace el juego)
     else if (kind === 'estirada') { const n = golpe && c.actions[golpe] ? golpe : 'EstiradaR'; if (c.actions[n]) { c.playOnce(n, c.actions[n].getClip().duration, false, null, 0.12); c.holdFace('SmileOpen', 'Angry', 1.2, 'Open'); } }
@@ -1795,6 +1802,90 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     for (let j = 0; j < A.length; j++) { const [b, qa, abajo, cadera] = A[j]; _qp.copy(qa).slerp(Bf[j][1], u); b.quaternion.slerp(_qp, k * (cadera ? Math.max(quieto, 0.6) : abajo ? quieto : 1)); }
     if (cad) cad.position.lerp(_pp.copy(P.pos[i]).lerp(P.pos[i + 1], u), k * quieto);
   };
+  // EL GOLPE ENTERO, EN EL CUERPO NUEVO. El autor, 3 dic 2026: «que en el juego veamos todos los golpeos completos, más rápido o
+  // más despacio, pero completos. Todo cómo se arma el brazo, cómo se golpea, cómo vuelve a su ser». Antes el golpe eran tres
+  // piezas sueltas —la postura de armado, la bajada y el clip desde el impacto—, a veces de golpes distintos (armaba y bajaba
+  // como una sotamano y pegaba con el clip del bote pronto), y en el instante de pegar el clip entraba fundiéndose con la
+  // espera: en la imagen del golpe se le veía recto y con los brazos caídos (medido el 3 dic). Ahora cada golpe es un solo
+  // clip entero (pelotaMoves.js, «…Full»: de la espera al armado, el impacto, el seguimiento y la vuelta a la espera), puesto
+  // encima de lo que hagan las piernas como el armado de siempre, y recorrido a la velocidad que haga falta: arma (y espera
+  // armado) mientras llega la pelota, baja para llegar al impacto justo cuando la toca, y sigue entero hasta la espera.
+  //  · st.ge.prep: el golpe que prepara (match.js, armaPara); st.tc: cuánto falta para tocarla; st.swing ≥ 0: ha pegado o
+  //    ha fallado; st.golpe: el que ha dado; st.contacto: dónde la ha tocado
+  const GE = char.golpes, pistasGE = {}, _gq = new THREE.Quaternion(), _gv = new THREE.Vector3();
+  let ge = null, geFuera = null;   // (el golpe que hace y, si empieza otro antes de acabar este, el de antes, que se va)
+  const pistas = (n) => {
+    if (pistasGE[n] !== undefined) return pistasGE[n];
+    const G = GE?.[n], a = G && char.actions[G.full]; if (!a) return (pistasGE[n] = null);
+    const clip = a.getClip(), L = [];
+    for (const tr of clip.tracks) {
+      const { nodeName, propertyName } = THREE.PropertyBinding.parseTrackName(tr.name), b = B[nodeName]; if (!b) continue;
+      if (propertyName === 'quaternion') L.push([b, tr.createInterpolant(), ABAJO.test(b.name), /Hips$/.test(b.name), false]);
+      else if (propertyName === 'position' && /Hips$/.test(b.name)) L.push([b, tr.createInterpolant(), true, true, true]);
+    }
+    return (pistasGE[n] = { G, L, dur: clip.duration });
+  };
+  // (la postura del golpe en un instante, encima de lo que haya: el tronco y los brazos enteros; las piernas, solo parado —
+  // corriendo siguen su zancada—, y la cadera gira aunque corra, de ella sale la fuerza)
+  const ponGE = (P, t, k, quieto) => {
+    const tt = Math.min(P.dur, Math.max(0, t));
+    for (const [b, it, abajo, cadera, pos] of P.L) {
+      const v = it.evaluate(tt);
+      if (pos) b.position.lerp(_gv.fromArray(v), k * quieto);
+      else b.quaternion.slerp(_gq.fromArray(v), k * (cadera ? Math.max(quieto, 0.6) : abajo ? quieto : 1));
+    }
+  };
+  // (avanza un golpe: arma, espera armado, baja, pega o falla, sigue y vuelve; devuelve false cuando ya ha acabado)
+  const avanzaGE = (g, st, dt, prep, quieto, fuera) => {
+    let G = GE[g.n]; const P = pistas(g.n); if (!P) return false;
+    if (!fuera && (g.fase === 'arma' || g.fase === 'baja')) {
+      // (ya no le toca —la pelota es de otro, se acabó el tanto—: si apenas había empezado, se deshace; si no, el brazo pasa igual)
+      if (!prep) g.fase = g.t < G.arma * 0.6 ? 'deshace' : 'pasa';
+      // (otro golpe mientras arma —se ve que la pelota llega de otra manera—: el mismo punto de su armado)
+      // (otro golpe mientras arma o baja —se ve que la pelota llega de otra manera—: el de ahora se va y el nuevo entra en el
+      // mismo punto de su armado, fundiéndose, sin saltos de una postura a otra)
+      else if (prep !== g.n && g.fase === 'arma' && GE[prep] && pistas(prep) && !geFuera) { geFuera = { ...g, fase: 'arma' }; g.t = Math.min(g.t, G.arma) / G.arma * GE[prep].arma; g.n = prep; g.k = 0; }
+    }
+    G = GE[g.n]; const tc = st.tc, P2 = pistas(g.n);
+    if (g.fase === 'arma') {
+      // (llega al armado justo cuando tiene que empezar a bajar; si la pelota está lejos, a su ritmo, y espera armado)
+      const bajada = G.imp - G.arma;
+      if (tc != null && tc <= G.imp - g.t) g.fase = 'baja';
+      else { const queda = tc != null ? tc - bajada : null, v = queda != null ? Math.min(3, Math.max(0.7, (G.arma - g.t) / Math.max(0.04, queda))) : 1.2; g.t = Math.min(G.arma, g.t + dt * v); }
+    }
+    if (g.fase === 'baja') {
+      // (y baja para llegar al impacto a la vez que la pelota: entre la mitad y tres veces su ritmo)
+      const v = tc != null ? Math.min(3, Math.max(0.5, (G.imp - g.t) / Math.max(dt || 0.016, tc))) : 1.5;
+      g.t = Math.min(G.imp, g.t + dt * v);
+      if (g.t >= G.imp && (g.espera = (g.espera || 0) + dt) > 0.25) g.fase = 'pasa';   // (llegó y no pegó: sigue igual)
+    } else if (g.fase === 'pasa') { g.t += dt * 2.5; if (g.t >= G.imp) g.fase = 'sigue'; }   // (al aire: el brazo pasa deprisa por el impacto)
+    else if (g.fase === 'sigue') g.t += dt * ((st.speed || 0) > 2.2 ? 1.2 : 1);   // (corriendo a por la siguiente, algo más deprisa, pero entero)
+    const acaba = (g.fase === 'sigue' && g.t >= P2.dur) || g.fase === 'deshace' || fuera;
+    g.k = acaba ? g.k - dt * (fuera ? 7 : g.fase === 'deshace' ? 6 : 8) : Math.min(1, g.k + dt * 14);
+    if (g.k > 0) ponGE(P2, g.t, g.k, quieto);
+    return g.k > 0;
+  };
+  function golpeEntero(st, dt, quieto) {
+    const prep = st.ge?.prep && GE[st.ge.prep] ? st.ge.prep : null, tocado = st.swing >= 0 && st.swing < 0.3;
+    // (el golpe siguiente antes de que acabe la vuelta de este: el de antes se va mientras entra el nuevo)
+    if (ge && ge.hecho && prep && st.swing < 0 && ge.t > GE[ge.n].imp + 0.2) { geFuera = ge; ge = null; }
+    if (!ge && prep && st.swing < 0) ge = { n: prep, t: 0, fase: 'arma', k: 0 };
+    // (al pegar o al fallar)
+    if (tocado && !ge?.hecho) {
+      const n = GE[st.golpe] && pistas(st.golpe) ? st.golpe : ge?.n || prep;
+      if (n) {
+        if (!ge) ge = { n, t: GE[n].imp, fase: 'sigue', k: 1 };   // (sin haber armado: al menos el golpe, desde el impacto)
+        else if (st.contacto) {
+          // (la ha tocado: el impacto, ahora; si ha resultado otro golpe del que armaba, ese, desde su impacto)
+          if (n !== ge.n) { geFuera = ge; ge = { n, t: GE[n].imp, fase: 'sigue', k: 1 }; } else { ge.t = Math.max(ge.t, GE[n].imp); ge.fase = 'sigue'; }
+        } else if (ge.fase !== 'sigue') ge.fase = 'pasa';
+        ge.hecho = true;
+      }
+    }
+    if (geFuera && !avanzaGE(geFuera, st, dt, null, quieto, true)) geFuera = null;
+    if (ge && !avanzaGE(ge, st, dt, prep, quieto, false)) ge = null;
+    char._ge = ge;   // (para las pruebas)
+  }
   // (para el saque: las posturas de llevar y de botar la pelota, solo los huesos del brazo derecho; y la de ir al saque
   // con la pelota delante del pecho, los dos brazos)
   const BRAZO_D = /Right(Shoulder|Arm|ForeArm|ForeArmTwist|Hand)$/, BRAZOS = /(Left|Right)(Shoulder|Arm|ForeArm|ForeArmTwist|Hand)$/, ARD = {}; let llevaK = 0, llevaCK = 0, botaK = 0, botaT = 0;
@@ -1888,11 +1979,15 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       if (!golpeando && !pre && st.swing < 0) armUlt = ARB[st.arma] ? st.arma : 'Hit';
       // (el saque: se planta al botarla y va casi parado; las piernas del armado entran ya, aunque aún se mueva un poco)
       const cual = ARB[armUlt] ? armUlt : 'Hit', quieto = Math.max(0, 1 - (st.speed || 0) / (cual === 'Saque' ? 3 : 1.5));
+      // (el cuerpo nuevo: el golpe entero, golpeEntero. También acaba el que esté haciendo aunque el partido ya no lo pida)
+      if (st.estirada) { ge = null; geFuera = null; }   // (tirándose, la estirada lo hace todo)
+      const usaGE = !!GE && (!!st.ge || !!ge || !!geFuera) && cual !== 'Saque' && !((char.armoSaque || 0) > 0);
+      if (usaGE) { w = 0; pre = null; golpeEntero(st, dt, quieto); }
       // (la bajada: empieza cuando lo que falta para el contacto cabe en ella)
-      if (!pre && PRB && st.preOk && st.tc != null && st.swing < 0) { const n = cual === 'Saque' ? 'SaqueG' : cual, P = PRB[n]; if (P && st.tc <= P.lead) { pre = { P, n, prog: 0, k: w, golpe: false, espera: 0 }; w = 0; } }
+      if (!usaGE && !pre && PRB && st.preOk && st.tc != null && st.swing < 0) { const n = cual === 'Saque' ? 'SaqueG' : cual, P = PRB[n]; if (P && st.tc <= P.lead) { pre = { P, n, prog: 0, k: w, golpe: false, espera: 0 }; w = 0; } }
       // (si venía armando el saque, el golpe que llega es el del saque: doAct)
       char.armoSaque = cual === 'Saque' && (w > 0.2 || (pre && !pre.golpe)) ? 8 : Math.max(0, (char.armoSaque || 0) - 1);
-      if (pre) {
+      if (!usaGE && pre) {
         if (st.swing >= 0) pre.golpe = true;
         if (!pre.golpe) {
           // (a la velocidad que haga falta para llegar al impacto con la pelota, entre algo más despacio y dos veces y media
@@ -1907,7 +2002,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
         w = 0; ponPre(pre.P, pre.prog, pre.k, quieto);
         if (pre.golpe && pre.k < 0.01) pre = null;
         char._pre = pre;   // (para las pruebas: tools/pelotari-nuevo-partido.mjs)
-      } else if (w > 0.003) { for (const [b, q, abajo] of ARB[cual]) b.quaternion.slerp(q, w * (abajo ? quieto : 1)); if (cad) cad.position.lerp(AR[cual].pos, w * quieto); }
+      } else if (!usaGE && w > 0.003) { for (const [b, q, abajo] of ARB[cual]) b.quaternion.slerp(q, w * (abajo ? quieto : 1)); if (cad) cad.position.lerp(AR[cual].pos, w * quieto); }
       // el saque: mientras corre, el brazo derecho lleva la pelota en la mano; al botarla, baja con ella
       llevaK += ((st.lleva || 0) - llevaK) * Math.min(1, dt * 12); botaK += ((st.bota || 0) - botaK) * Math.min(1, dt * (st.bota ? 12 : 7));
       llevaCK += ((st.llevaC || 0) - llevaCK) * Math.min(1, dt * 8);
@@ -1945,6 +2040,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
         const q = { R: null, L: null }; if (conBola) q[st.manoIzq ? 'L' : 'R'] = 'pelota'; if (kC > 0.02 || ((char.armoSaque || 0) > 0 && st.swing >= 0 && st.swing < 0.4)) q[izq ? 'L' : 'R'] = 'abierta';
         // (y mientras el brazo baja hacia la pelota, la mano de ese lado ya abierta)
         else if (pre && !pre.golpe && !conBola) q[/L$/.test(pre.n) ? 'L' : 'R'] = 'abierta';
+        else if (ge && ge.fase !== 'deshace' && !conBola) q[/L$/.test(ge.n) ? 'L' : 'R'] = 'abierta';
         // (armando el golpe, la mano que va a pegar se abre: a la pelota se le da con la palma; con la pelota aún en la mano, no)
         else if (w > 0.25 && !conBola) q[/L$/.test(st.arma || '') ? 'L' : 'R'] = 'abierta';
         if (c.dedos.pedidos.R === 'mango') q.R = 'mango';

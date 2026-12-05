@@ -179,6 +179,105 @@ const LADO_S = { ...SAQUE_ARMA, c: [0.05, -0.10, 0.08], H: [6, 28, 0], S: [6, 8,
 const BAJA_S = { ...SAQUE_ARMA, c: [0.02, -0.12, 0.04], H: [8, 18, 0], S: [8, 6, -1], S1: [5, 3, 0], S2: [3, 1, 0], N: [-10, -10, 0], Hd: [-10, -8, 0],
   Rm: [-0.472, 0.911, 0.177], Rc: [-1, -0.6, -0.4], Rw: 0, Rt: -10, Lm: [0.262, 0.785, 0.214], Lc: [0.6, -0.6, -1], Lp: [0.12, 0, 0.26], Rp: [-0.08, 0.02, 0.04], Lr: [0, 10, 0], Rr: [10, -10, 0] };
 
+// LOS GOLPES DEL CUERPO NUEVO, DE NUEVO (el autor, 3 dic 2026: «en la mayoría de golpes el pelotari se prepara como para darle
+// de volea. Y no es así»; «que se pueda identificar claramente entre un golpeo normal, una cortada, una volea, un gancho y una
+// dejada»; «el brazo va mucho más cerca del cuerpo. Cuando hacemos una cortada, sí que el brazo se aleja un poco más»). Cada
+// golpe con su figura, que se reconoce desde la cámara del partido, por detrás y desde arriba:
+//  · la derecha (de bote, entre la rodilla y el hombro): como la de Tabar y las fotos, el brazo recto arriba, pegado a la
+//    cabeza, con el tronco inclinado; latigazo hasta la rodilla con zancada larga y el otro brazo abierto; sale hacia el frontis.
+//    Antes armaba de pie con el codo abierto de lado y la mano junto a la cabeza, como para una volea
+//  · la sotamano (de bote y baja): muy agachado, el brazo atrás a la altura de la rodilla; entra por debajo de la pelota y
+//    sigue hacia arriba por delante, sin cruzar
+//  · el golpe alto (de bote, por encima del hombro): el brazo atrás a la altura del hombro, de lado; sigue cruzando a media altura
+//  · la volea (de aire): corta, con la mano arriba, el codo doblado y el otro brazo delante, hacia la pelota; poco recorrido
+//  · el gancho (de aire y hacia la derecha): el brazo arriba y de lado, pega por encima de la cabeza y baja cruzando hasta la
+//    cadera contraria
+//  · la dejada: casi sin armar, la mano delante a la altura de la rodilla con la palma arriba, y se queda delante, suave
+//  · la cortada: arma arriba y atrás, por su lado y con el brazo más abierto, y pega hacia abajo, cruzando: acaba abajo,
+//    junto a la rodilla contraria, con el cuerpo doblado
+// Las manos, calculadas desde la dirección de cada brazo en el cuerpo y la parte de su largo (tools/pelotari-posturas.html,
+// __ajusta): ver investigacion/pelotaris-nuevos/golpes-3dic.md
+const PIERNA_ARMA = { Lp: [0.10, 0, 0.12], Rp: [-0.10, 0, -0.08], Lr: [0, 10, 0], Rr: [0, -35, 0] };
+const PIERNA_IMP = { Lp: [0.10, 0, 0.24], Rp: [-0.10, 0.02, -0.08], Lr: [0, 10, 0], Rr: [10, -20, 0] };
+const PIERNA_SIG = { Lp: [0.10, 0, 0.24], Rp: [-0.07, 0.05, -0.01], Lr: [0, 10, 0], Rr: [32, 0, 0] };
+// (derecha: como la de Tabar en el vídeo que pasó el autor —«sube el brazo recto por encima de la cabeza con el tronco
+// inclinado y lo baja de latigazo hasta la rodilla»— y como sus fotos de pelotaris profesionales: el brazo arriba, pegado a la
+// cabeza y no abierto de lado, con el tronco inclinado a su izquierda; el codo baja y la mano queda un instante detrás de la
+// cabeza; el brazo, ya estirado, pasa por su lado a la altura de la cadera; pega a la altura de la rodilla, delante del pie, con
+// una zancada larga, el tronco doblado y el otro brazo abierto para equilibrar; y sale hacia el frontis a la altura del hombro,
+// con el otro brazo abierto a su izquierda, antes de cruzar)
+const ZANCADA = { Lp: [0.11, 0, 0.32], Rp: [-0.12, 0, -0.18], Lr: [0, 12, 0], Rr: [6, -30, 0] };
+const SIGUE_P = { Lp: [0.11, 0, 0.32], Rp: [-0.09, 0.06, -0.06], Lr: [0, 12, 0], Rr: [34, -5, 0] };
+const ARMA_H = { ...ESPERA, ...PIERNA_ARMA, c: [-0.06, -0.16, -0.04], H: [10, -40, 0], S: [12, -12, -12], S1: [6, -8, -6], S2: [3, -4, -2], N: [-8, 26, 6], Hd: [-10, 22, 4],
+  Rm: [-0.441, 1.283, -0.117], Rc: [-0.6, 0.2, -0.8], Rw: 15, Rt: -20, Lm: [0.397, 0.934, 0.114], Lc: [0.4, -1, -0.1], Lt: 30 };
+const LATI_H = { ...ESPERA, ...PIERNA_ARMA, c: [-0.04, -0.18, 0.0], H: [12, -16, 0], S: [14, -20, -8], S1: [7, -10, -4], S2: [3, -6, 0], N: [-10, 18, 4], Hd: [-12, 14, 2], Lp: [0.11, 0, 0.22],
+  Rm: [-0.419, 1.04, -0.045], Rc: [-0.8, -0.2, -0.6], Rw: 20, Rt: -20, Lm: [0.456, 0.979, 0.044], Lc: [0.6, -1, 0.1], Lt: 30 };
+const PASA_H = { ...ESPERA, ...ZANCADA, c: [-0.02, -0.22, 0.03], H: [14, -2, 0], S: [18, -12, -4], S1: [9, -6, -2], S2: [4, -4, 0], N: [-14, 8, 2], Hd: [-14, 6, 0],
+  Rm: [-0.41, 0.839, 0.213], Rc: [-0.4, -1, -0.4], Rw: 15, Rt: -10, Lm: [0.499, 0.987, -0.032], Lc: [0.6, -0.6, 0.2], Lt: 40 };
+const IMP_H = { ...ESPERA, ...ZANCADA, c: [0, -0.24, 0.06], H: [16, 12, 0], S: [22, 6, -4], S1: [10, 4, 0], S2: [4, 3, 0], N: [-18, -8, 0], Hd: [-16, -6, 0],
+  Rm: [-0.371, 0.925, 0.31], Rc: [-0.4, -1, 0], Rw: 0, Rt: 0, Lm: [0.504, 1.02, -0.015], Lc: [0.6, -0.4, -0.3], Lt: 40 };
+const SIG_H = { ...ESPERA, ...SIGUE_P, c: [0.05, -0.16, 0.08], H: [8, 38, 0], S: [10, 14, -2], S1: [5, 8, 0], S2: [3, 4, 0], N: [-12, -22, 0], Hd: [-10, -18, 0],
+  Rm: [-0.41, 1.217, 0.172], Rc: [-1, -0.3, -0.2], Rt: -60, Lm: [0.405, 1.145, 0.214], Lc: [0.6, -0.4, -0.5], Lt: 40 };
+const CRUZA_H = { ...ESPERA, ...SIGUE_P, c: [0.06, -0.12, 0.08], H: [6, 48, 0], S: [8, 16, -2], S1: [4, 10, 0], S2: [2, 6, 0], N: [-10, -26, 0], Hd: [-10, -20, 0],
+  Rm: [-0.308, 1.122, 0.242], Rc: [-1, -0.5, 0], Rt: -70, Lm: [0.296, 0.939, 0.219], Lc: [0.5, -0.8, -0.3], Lt: 40 };
+// (sotamano: como la foto de la zancada casi en el suelo; agachado, el brazo atrás a la altura de la rodilla, entra por debajo de
+// la pelota con la zancada larga y sigue hacia arriba por delante, sin cruzar ni taparse la cara)
+const ARMA_B2 = { ...ESPERA, ...PIERNA_ARMA, c: [-0.06, -0.24, -0.05], H: [18, -38, 0], S: [20, -12, 2], S1: [10, -6, 0], S2: [4, -4, 0], N: [-20, 24, 0], Hd: [-18, 20, 0], Lp: [0.10, 0, 0.18], Rp: [-0.12, 0, -0.10],
+  Rm: [-0.348, 0.868, 0.231], Rc: [-0.2, -1, -0.4], Rw: 20, Rt: -10, Lm: [0.365, 0.972, 0.152], Lc: [0.4, -1, 0.1], Lt: 30 };
+const BAJA_B2 = { ...ESPERA, ...ZANCADA, c: [-0.03, -0.28, 0.0], H: [20, -14, 0], S: [24, -14, 0], S1: [12, -8, 0], S2: [4, -6, 0], N: [-22, 10, 0], Hd: [-20, 9, 0],
+  Rm: [-0.278, 0.898, 0.309], Rc: [0, -1, -0.4], Rw: 20, Lm: [0.444, 0.888, 0.003], Lc: [0.6, -0.6, 0.1], Lt: 30 };
+const IMP_B2 = { ...ESPERA, ...ZANCADA, c: [0, -0.31, 0.04], H: [24, 0, 0], S: [26, 2, -2], S1: [12, 2, 0], S2: [4, 0, 0], N: [-24, 0, 0], Hd: [-20, 0, 0],
+  Rm: [-0.265, 1.006, 0.372], Rc: [-0.2, -1, -0.2], Rw: -10, Rt: 30, Lm: [0.473, 0.912, -0.051], Lc: [0.6, -0.4, -0.3], Lt: 40 };
+const SIG_B2 = { ...ESPERA, ...SIGUE_P, c: [0.03, -0.16, 0.06], H: [10, 26, 0], S: [12, 6, -3], S1: [6, 4, 0], S2: [2, 2, 0], N: [-14, -10, 0], Hd: [-12, -8, 0],
+  Rm: [-0.349, 1.24, 0.195], Rc: [-0.6, -1, -0.2], Rw: -10, Rt: 20, Lm: [0.445, 0.997, 0.102], Lc: [0.6, -0.6, -0.4], Lt: 40 };
+// (golpe alto)
+const ARMA_A2 = { ...ESPERA, ...PIERNA_ARMA, c: [-0.05, -0.06, -0.03], H: [3, -42, 0], S: [2, -14, -6], S1: [2, -8, -3], S2: [1, -4, 0], N: [-10, 28, 4], Hd: [-14, 22, 0],
+  Rm: [-0.481, 1.041, 0.061], Rc: [-0.6, -0.6, -0.6], Rw: 20, Rt: -10, Lm: [0.405, 1.009, 0.07], Lc: [0.4, -1, -0.2], Lt: 30 };
+const BAJA_A2 = { ...ARMA_A2, c: [-0.03, -0.07, 0.0], H: [3, -16, 0], S: [3, -18, -6], S1: [2, -10, -3], S2: [1, -5, 0], N: [-12, 14, 4], Hd: [-15, 12, 0],
+  Rm: [-0.493, 1.04, 0.078], Rc: [-0.7, -0.5, -0.6], Rw: 12, Lm: [0.383, 0.947, 0.078], Lc: [0.4, -1, 0], Lp: [0.10, 0, 0.20] };
+const IMP_A2 = { ...ESPERA, ...PIERNA_IMP, c: [0, -0.07, 0.04], H: [4, 8, 0], S: [6, 6, -6], S1: [3, 4, -3], S2: [2, 2, 0], N: [-16, -6, 4], Hd: [-16, -6, 0],
+  Rm: [-0.412, 1.143, 0.261], Rc: [-1, -0.5, -0.2], Rw: 0, Rt: 0, Lm: [0.334, 0.852, 0.039], Lc: [0.4, -1, 0.3], Lt: 40 };
+const SIG_A2 = { ...ESPERA, ...PIERNA_SIG, c: [0.05, -0.08, 0.06], H: [6, 40, 0], S: [8, 14, -4], S1: [4, 8, 0], S2: [2, 4, 0], N: [-10, -24, 0], Hd: [-10, -18, 0],
+  Rm: [-0.265, 1.124, 0.26], Rc: [-1, -0.4, 0], Rt: -60, Lm: [0.253, 0.865, 0.127], Lc: [0.5, -0.6, 0.6], Lt: 40 };
+// (volea)
+const ARMA_V2 = { ...ESPERA, ...PIERNA_ARMA, c: [-0.04, -0.07, -0.03], H: [3, -30, 0], S: [0, -12, -6], S1: [0, -6, -3], S2: [0, -3, 0], N: [-10, 22, 4], Hd: [-12, 18, 0],
+  Rm: [-0.398, 1.176, 0.022], Rc: [-1, 0.1, -0.4], Rw: 15, Rt: -20, Lm: [0.378, 1.059, 0.118], Lc: [0.5, -1, -0.2], Lt: 20, Rr: [0, -25, 0] };
+const IMP_V2 = { ...ESPERA, ...PIERNA_IMP, c: [0, -0.06, 0.04], H: [4, 12, 0], S: [2, 4, -4], S1: [0, 2, -2], S2: [0, 1, 0], N: [-10, -8, 4], Hd: [-12, -6, 0],
+  Rm: [-0.374, 1.217, 0.253], Rc: [-1, -0.2, -0.3], Rw: 0, Rt: 0, Lm: [0.252, 0.853, 0.123], Lc: [0.4, -1, 0.4], Lt: 40 };
+const SIG_V2 = { ...ESPERA, ...PIERNA_IMP, c: [0.03, -0.08, 0.06], H: [5, 22, 0], S: [6, 8, -2], S1: [3, 5, 0], S2: [2, 2, 0], N: [-12, -14, 0], Hd: [-12, -10, 0],
+  Rm: [-0.256, 1.049, 0.275], Rc: [-0.8, -0.8, -0.1], Rt: -30, Lm: [0.223, 0.861, 0.134], Lc: [0.4, -1, 0.3], Lt: 40 };
+// (gancho)
+const ARMA_G2 = { ...ESPERA, ...PIERNA_ARMA, c: [-0.03, -0.05, -0.03], H: [2, -25, 0], S: [0, -12, -6], S1: [0, -6, -3], S2: [0, -3, 0], N: [-6, 18, 4], Hd: [-8, 14, 0],
+  Rm: [-0.39, 1.183, 0.09], Rc: [-1, 0.1, -0.3], Rw: 10, Rt: -20, Lm: [0.386, 1.057, 0.118], Lc: [0.6, -1, -0.1], Lt: 20, Rr: [0, -25, 0] };
+const IMP_G2 = { ...ESPERA, ...PIERNA_IMP, c: [0.02, -0.04, 0.05], H: [3, 18, 0], S: [2, 2, -8], S1: [2, 0, -4], S2: [1, 0, 0], N: [-8, -10, 4], Hd: [-10, -8, 0],
+  Rm: [-0.345, 1.366, 0.005], Rc: [-1, 0, 0], Rw: -5, Rt: -30, Lm: [0.273, 0.883, 0.149], Lc: [0.5, -1, 0.1], Lt: 30 };
+const PASA_G2 = { ...ESPERA, ...PIERNA_IMP, c: [0.04, -0.07, 0.07], H: [5, 38, 0], S: [6, 6, -4], S1: [3, 4, -2], S2: [2, 2, 0], N: [-8, -18, 0], Hd: [-8, -12, 0],
+  Rm: [-0.269, 1.26, 0.182], Rc: [-1, -0.2, -0.2], Rw: -10, Rt: 70, Lm: [0.289, 0.867, 0.099], Lc: [0.4, -1, 0.3], Lt: 40 };
+const SIG_G2 = { ...ESPERA, ...PIERNA_SIG, c: [0.08, -0.12, 0.08], H: [8, 50, 0], S: [12, 10, -4], S1: [6, 6, 0], S2: [3, 3, 0], N: [-10, -22, 0], Hd: [-8, -16, 0],
+  Rm: [-0.23, 0.927, 0.268], Rc: [-0.6, -1, 0], Rw: -10, Rt: 40, Lm: [0.262, 0.898, 0.159], Lc: [0.5, -1, 0.5], Lt: 40 };
+// (dejada)
+const ARMA_D2 = { ...ESPERA, c: [-0.04, -0.15, -0.03], H: [10, -24, 0], S: [13, -8, 2], S1: [7, -4, 0], S2: [3, -2, 0], N: [-12, 16, 0], Hd: [-13, 12, 0],
+  Rm: [-0.307, 0.865, 0.109], Rc: [-0.3, -1, -0.4], Rw: 15, Rt: -10, Lm: [0.301, 0.967, 0.182], Lc: [0.4, -1, -0.1], Lt: 30,
+  Lp: [0.08, 0, 0.10], Rp: [-0.09, 0, -0.06], Lr: [0, 10, 0], Rr: [0, -22, 0] };
+const IMP_D2 = { ...ESPERA, c: [0, -0.18, 0.04], H: [14, 2, 0], S: [17, 2, -2], S1: [8, 1, 0], S2: [3, 0, 0], N: [-16, -4, 0], Hd: [-15, -4, 0],
+  Rm: [-0.255, 1.038, 0.299], Rc: [-0.4, -1, -0.1], Rw: -15, Rt: 40, Lm: [0.274, 0.912, 0.165], Lc: [0.4, -1, 0.2], Lt: 40,
+  Lp: [0.09, 0, 0.18], Rp: [-0.09, 0, -0.06], Lr: [0, 10, 0], Rr: [6, -18, 0] };
+const SIG_D2 = { ...IMP_D2, c: [0.01, -0.16, 0.05], H: [12, 8, 0], S: [15, 4, -2], S1: [7, 2, 0], N: [-14, -6, 0], Hd: [-13, -5, 0],
+  Rm: [-0.282, 1.12, 0.281], Rc: [-0.5, -1, -0.1], Rw: -20, Rt: 50, Lm: [0.267, 0.898, 0.156], Rp: [-0.09, 0.02, -0.04], Rr: [10, -14, 0] };
+// (la dejada de abajo: arma como la sotamano pero con el brazo más recogido, y la acaricia hacia arriba)
+const ARMA_DB2 = { ...ARMA_B2, Rm: [-0.32, 0.86, 0.16], Rw: 15 };
+const IMP_DB2 = { ...IMP_B2, Rm: [-0.255, 0.95, 0.31], Rw: -15 };
+const SIG_DB2 = { ...IMP_B2, c: [0.01, -0.20, 0.04], H: [14, 4, 0], S: [18, 2, -2], Rm: [-0.27, 1.02, 0.30], Rc: [-0.5, -1, -0.1], Rw: -20 };
+// (cortada)
+const ARMA_C = { ...ESPERA, ...PIERNA_ARMA, c: [-0.07, -0.13, -0.04], H: [8, -50, 0], S: [8, -16, 4], S1: [5, -10, 0], S2: [3, -6, 0], N: [-8, 36, 0], Hd: [-10, 30, 0],
+  Rm: [-0.458, 1.227, 0.123], Rc: [-0.6, -0.6, -0.6], Rw: 25, Rt: -20, Lm: [0.485, 1.004, 0.064], Lc: [0.4, -1, -0.2], Lt: 30 };
+const BAJA_C = { ...ARMA_C, c: [-0.04, -0.15, 0.0], H: [9, -20, 0], S: [12, -22, 4], S1: [7, -12, 0], S2: [4, -8, 0], N: [-10, 20, 0], Hd: [-11, 16, 0],
+  Rm: [-0.49, 1.147, 0.183], Rc: [-0.5, -0.8, -0.5], Rw: 15, Lm: [0.446, 0.919, 0.087], Lc: [0.4, -1, 0], Lp: [0.10, 0, 0.22], Rr: [4, -28, 0] };
+const IMP_C = { ...ESPERA, ...PIERNA_IMP, c: [0, -0.17, 0.05], H: [12, 6, 0], S: [19, 4, -3], S1: [9, 3, 0], S2: [4, 2, 0], N: [-16, -8, 0], Hd: [-14, -6, 0],
+  Rm: [-0.378, 1.087, 0.329], Rc: [-0.6, -1, 0], Rw: -10, Rt: -40, Lm: [0.392, 0.844, 0.096], Lc: [0.4, -1, 0.3], Lt: 40 };
+const SIG_C = { ...ESPERA, ...PIERNA_SIG, c: [0.05, -0.19, 0.08], H: [14, 40, 0], S: [24, 12, -4], S1: [10, 8, 0], S2: [4, 4, 0], N: [-20, -22, 0], Hd: [-16, -16, 0],
+  Rm: [-0.246, 1.022, 0.369], Rc: [-0.6, -1, 0.2], Rw: -10, Rt: -60, Lm: [0.462, 1.003, 0.116], Lc: [0.6, -0.4, -0.4], Lt: 40 };
+
 // LOS GOLPES, CON SU NOMBRE DE PELOTA, en un solo sitio (el autor, 2 dic 2026: «todos golpes bien nombrados en el código»).
 // La clave es la del código: el clip que se recorta (CORTES), su armado (PRE, «…Pre») y lo que pide match.js (golpeDe y el
 // tipo de jugada). Con «L» al final, el mismo golpe con la izquierda (en espejo); la estirada lleva «R» o «L». «De bote» es
@@ -190,6 +289,7 @@ export const GOLPES = {
   Volea: { nombre: 'Volea', cuando: 'de aire, sin dejarla botar, a la altura del hombro o más' },
   Gancho: { nombre: 'Gancho', cuando: 'por encima de la cabeza, el brazo en arco de fuera adentro y la cadera girando' },
   Dejada: { nombre: 'Dejada', cuando: 'un toque corto para que muera junto al frontis' },
+  Cortada: { nombre: 'Cortada', cuando: 'arma arriba y atrás, con el brazo más abierto, y pega hacia abajo cruzando: la pelota sale rasa hacia la pared' },
   DejadaBaja: { nombre: 'Dejada de abajo', cuando: 'la dejada con la pelota baja, por debajo de 0,45 m' },
   BotePronto: { nombre: 'Bote pronto', cuando: 'nada más botar, muy agachado y con un golpe corto' },
   Besagain: { nombre: 'Besagain', cuando: 'de defensa, con la pelota alta y lejos del frontis, el cuerpo echado atrás' },
@@ -234,9 +334,18 @@ const MOVS = [
 ];
 // (en el cuerpo nuevo, con hueso de giro en el antebrazo, algunos golpes con sus propias posturas: el gancho, IMPACTO_GN)
 const MOVS_NUEVO = {
-  HitFull: [T(0, ESPERA), T(0.16, PASO_N), T(0.28, ARMADO_N), T(0.35, BAJA_N), T(0.42, IMPACTO), T(0.60, SIGUE), T(1.02, ESPERA)],
-  VoleaFull: [T(0, ESPERA), T(0.12, PASO_N), T(0.24, ARMADO_VN), T(0.32, IMPACTO_VN), T(0.46, SIGUE_V), T(0.84, ESPERA)],
-  GanchoFull: [T(0, ESPERA), T(0.16, PASO), T(0.30, ARMADO_GN), T(0.37, IMPACTO_GN), T(0.43, PASA_GN), T(0.56, SIGUE_GN), T(1.0, ESPERA)] };
+  HitFull: [T(0, ESPERA), T(0.28, ARMA_H), T(0.34, LATI_H), T(0.38, PASA_H), T(0.42, IMP_H), T(0.58, SIG_H), T(0.74, CRUZA_H), T(1.08, ESPERA)],
+  LowFull: [T(0, ESPERA), T(0.30, ARMA_B2), T(0.38, BAJA_B2), T(0.44, IMP_B2), T(0.62, SIG_B2), T(1.05, ESPERA)],
+  HighFull: [T(0, ESPERA), T(0.26, ARMA_A2), T(0.33, BAJA_A2), T(0.40, IMP_A2), T(0.58, SIG_A2), T(0.98, ESPERA)],
+  VoleaFull: [T(0, ESPERA), T(0.24, ARMA_V2), T(0.32, IMP_V2), T(0.46, SIG_V2), T(0.84, ESPERA)],
+  GanchoFull: [T(0, ESPERA), T(0.30, ARMA_G2), T(0.37, IMP_G2), T(0.43, PASA_G2), T(0.56, SIG_G2), T(1.0, ESPERA)],
+  DejadaFull: [T(0, ESPERA), T(0.28, ARMA_D2), T(0.36, IMP_D2), T(0.56, SIG_D2), T(0.74, SIG_D2), T(1.0, ESPERA)],
+  DejadaBajaFull: [T(0, ESPERA), T(0.32, ARMA_DB2), T(0.41, IMP_DB2), T(0.58, SIG_DB2), T(0.98, ESPERA)],
+  BoteProntoFull: [T(0, ESPERA), T(0.26, ARMA_B2), T(0.34, IMP_B2), T(0.50, SIG_B2), T(0.92, ESPERA)],
+  // (la cortada solo la tiene el pelotari nuevo: no está en MOVS)
+  CortadaFull: [T(0, ESPERA), T(0.28, ARMA_C), T(0.35, BAJA_C), T(0.42, IMP_C), T(0.60, SIG_C), T(1.05, ESPERA)] };
+// (los que solo tiene el cuerpo nuevo, con su nombre en el archivo)
+const SOLO_NUEVO = { CortadaFull: 'Cortada' };
 export const _movs = MOVS;
 // (izquierda y lateral a la izquierda: los de la derecha, en espejo)
 const ESPEJO = { DejadaBajaFull: ['DejadaBajaLFull', 'Dejada de abajo de izquierda'], BoteProntoFull: ['BoteProntoLFull', 'Bote pronto de izquierda'], BesagainFull: ['BesagainLFull', 'Besagain de izquierda'], GanchoFull: ['GanchoLFull', 'Gancho de izquierda'], VoleaFull: ['VoleaLFull', 'Volea de izquierda'], DejadaFull: ['DejadaLFull', 'Dejada de izquierda'], HitFull: ['HitLFull', 'Izquierda'], LowFull: ['LowLFull', 'Sotamano de izquierda'], HighFull: ['HighLFull', 'Golpe alto de izquierda'], ShuffleR: ['ShuffleL', 'Lateral a la izquierda'] };
@@ -256,6 +365,16 @@ const CORTES = { Hit: ['HitFull', 0.42], HitL: ['HitLFull', 0.42], Low: ['LowFul
 const PRE = { Hit: ['HitFull', 0.28], HitL: ['HitLFull', 0.28], Low: ['LowFull', 0.30], LowL: ['LowLFull', 0.30], High: ['HighFull', 0.26], HighL: ['HighLFull', 0.26], SaqueG: ['SaqueGFull', 0.18],
   Gancho: ['GanchoFull', 0.30], GanchoL: ['GanchoLFull', 0.30], Volea: ['VoleaFull', 0.24], VoleaL: ['VoleaLFull', 0.24] };
 export const PRE_GOLPE = Object.fromEntries(Object.entries(PRE).map(([id, [, t0]]) => [id, +(CORTES[id][1] - t0).toFixed(3)]));
+// (EL GOLPE ENTERO, SOLO EN EL CUERPO NUEVO. El autor, 3 dic 2026: «que en el juego veamos todos los golpeos completos, más
+// rápido o más despacio, pero completos. Todo: cómo se arma el brazo, cómo se golpea, cómo vuelve a su ser». El juego pone el
+// clip entero de cada golpe —de la espera al armado, el impacto, el seguimiento y la vuelta a la espera— y lo recorre a la
+// velocidad que haga falta para que el impacto caiga justo cuando la mano toca la pelota; glbChar.js, golpeEntero. Aquí,
+// cuándo llega cada uno a su armado y a su impacto. El de siempre, el estilo explorador, sigue como estaba: «ni lo tocamos»)
+const CORTES_N = { Cortada: ['CortadaFull', 0.42] };
+const PRE_N = { Dejada: ['DejadaFull', 0.28], DejadaL: ['DejadaLFull', 0.28], DejadaBaja: ['DejadaBajaFull', 0.32], DejadaBajaL: ['DejadaBajaLFull', 0.32],
+  BotePronto: ['BoteProntoFull', 0.26], BoteProntoL: ['BoteProntoLFull', 0.26], Besagain: ['BesagainFull', 0.30], BesagainL: ['BesagainLFull', 0.30], Cortada: ['CortadaFull', 0.28] };
+export const GOLPE_T = Object.fromEntries(Object.entries({ ...CORTES, ...CORTES_N }).filter(([id]) => id !== 'SaqueG' && (PRE[id] || PRE_N[id]))
+  .map(([id, [full, imp]]) => [id, { full, arma: (PRE_N[id] || PRE[id])[1], imp }]));
 // (y la postura de armado de cada golpe, para que el juego la mezcle mientras llega la pelota)
 // (y, para el saque, el brazo derecho con la pelota en la mano mientras corre, y el gesto de botarla contra el suelo)
 const LLEVA = { ...REPOSO, Rm: [-0.21, 0.84, 0.2], Rc: [-0.5, -1, -0.3] };
@@ -267,7 +386,7 @@ const BOTA = { ...REPOSO, Rm: [-0.27, 0.6, 0.3], Rc: [-0.4, -1, -0.2] };
 const LLEVA_C = { ...REPOSO, Rm: [-0.20, 0.86, 0.22], Rc: [-0.5, -1, -0.3] };
 export const ARMADOS = { Hit: ARMADO, Low: ARMADO_B, High: ARMADO_A, Gancho: ARMADO_A, Volea: ARMADO_V, Lleva: LLEVA, LlevaC: LLEVA_C, Bota: BOTA, Saque: SAQUE_ARMA };
 // (los del cuerpo nuevo que son distintos: MOVS_NUEVO)
-const ARMADOS_N = { Hit: ARMADO_N, Gancho: ARMADO_GN, Volea: ARMADO_VN };
+const ARMADOS_N = { Hit: ARMA_H, Low: ARMA_B2, High: ARMA_A2, Gancho: ARMA_G2, Volea: ARMA_V2 };   // (los del 3 dic: ARMA_H…)
 
 function espejo(p) {
   const o = {};
@@ -610,17 +729,18 @@ function recorta(clip, nombre, t0) {
  */
 export function pelotaMoves(scene, { archivo = false } = {}) {
   const M = montaje(scene); if (!M) return [];
-  const lista = [];
-  for (const [id, es, loop, keys0] of MOVS) {
-    const keys = (M.R.LFT && MOVS_NUEVO[id]) || keys0;
+  const lista = [], nuevo = !!M.R.LFT;
+  for (const [id, es, loop, keys0] of [...MOVS, ...(nuevo ? Object.entries(SOLO_NUEVO).map(([id, es]) => [id, es, false, null]) : [])]) {
+    const keys = (nuevo && MOVS_NUEVO[id]) || keys0;
     lista.push([id, es, loop, keys]);
     if (ESPEJO[id]) lista.push([ESPEJO[id][0], ESPEJO[id][1], loop, keys.map(([t, p]) => [t, espejo(p)])]);
   }
   const por = {};
   for (const [id, es, loop, keys] of lista) { const c = hornea(M, archivo ? es : id, keys, loop); c.userData = { loop, id }; por[id] = c; }
   if (archivo) return Object.values(por);
-  const out = Object.values(por).filter(c => !/Full$/.test(c.userData.id));
-  for (const [id, [de, t0]] of Object.entries(CORTES)) { const c = recorta(por[de], id, t0); c.userData = { loop: false, id }; out.push(c); }
+  // (el cuerpo nuevo se queda también con los golpes enteros, «…Full»: los recorre el juego, glbChar.js, golpeEntero)
+  const out = Object.values(por).filter(c => nuevo || !/Full$/.test(c.userData.id));
+  for (const [id, [de, t0]] of Object.entries(nuevo ? { ...CORTES, ...CORTES_N } : CORTES)) { if (!por[de]) continue; const c = recorta(por[de], id, t0); c.userData = { loop: false, id }; out.push(c); }
   for (const [id, [de, t0]] of Object.entries(PRE)) { const c = recorta(por[de], id + 'Pre', t0); c.userData = { loop: false, id: id + 'Pre' }; out.push(c); }
   return out;
 }

@@ -6,7 +6,7 @@
 // maneja tools/pelotari-posturas.mjs (window.__postura). Sin partido: se ve en segundos lo que en el partido tarda minutos.
 import * as THREE from 'three';
 import { loadMeshy } from '/src/actors/glbChar.js';
-import { poseArmado, ARMADOS } from '/src/actors/pelotaMoves.js';
+import { poseArmado, ARMADOS, pelotaMoves } from '/src/actors/pelotaMoves.js';
 import { preparaGiros, mueveGiros } from '/src/actors/girosCuerpo.js';
 // (?sin=1: sin el giro de la palma tras el golpe; ?sinmeca=1: sin la mecánica de cuerpo, glbChar.js; para comparar)
 if (new URLSearchParams(location.search).get('sin')) globalThis.__sinPalmaFuera = true;
@@ -71,6 +71,9 @@ window.__ajusta = (o) => {
   const r = window.__postura({ pose: o.pose, cambios: pos, vistas: o.vistas });
   return { ...r, cambios: pos };
 };
+// (y los golpes enteros, del reposo de espera al seguimiento, con su nombre en castellano: «Derecha», «Volea»…; el juego
+// solo guarda sus recortes. Para verlos de una pieza: tools/pelotari-posturas.mjs con CLIPS)
+window.__completos = () => { const v = new Set(gltf.animations.map(a => a.name)); for (const c of pelotaMoves(mod, { archivo: true })) { if (v.has(c.name)) c.name += ' entero'; gltf.animations.push(c); } reset(); return gltf.animations.length; };
 window.__clips = () => gltf.animations.map(a => `${a.name}:${a.duration.toFixed(2)}`);
 window.__listo = true;
 </script>
