@@ -171,8 +171,11 @@ export class PelotaAudio {
     // verdad cada muestra y se arranca desde ahí)
     // (el umbral, la décima parte del golpe más fuerte de esos primeros 120 ms, no un valor fijo: con un 0,02 fijo, el
     // soplido de fondo ya lo pasaba y el golpe que llegaba más tarde dentro de la muestra sonaba tarde)
+    // (y desde el 3 dic, el golpe de verdad, no el primer ruido: uno de los botes trae 55 ms de soplido flojo delante del
+    // golpe y con la décima parte ya arrancaba ahí, así que la mitad de los botes sonaban tarde —el autor: «el sonido de la
+    // pelota va con retardo también»—. Ahora, desde donde pasa de la mitad del golpe más fuerte, con 4 ms de entrada)
     let ini = INICIO.get(b);
-    if (ini == null) { const d = b.getChannelData(0), n = Math.min(d.length, (b.sampleRate * 0.12) | 0); let m = 0; for (let k = 0; k < n; k++) m = Math.max(m, Math.abs(d[k])); let k = 0; while (k < n && Math.abs(d[k]) < m * 0.1) k++; ini = k >= n ? 0 : Math.max(0, k / b.sampleRate - 0.0015); INICIO.set(b, ini); }
+    if (ini == null) { const d = b.getChannelData(0), n = Math.min(d.length, (b.sampleRate * 0.12) | 0); let m = 0; for (let k = 0; k < n; k++) m = Math.max(m, Math.abs(d[k])); let k = 0; while (k < n && Math.abs(d[k]) < m * 0.5) k++; ini = k >= n ? 0 : Math.max(0, k / b.sampleRate - 0.004); INICIO.set(b, ini); }
     s.connect(g); g.connect(this.golpes || this.bus || c.destination); s.start(0, ini); return true;
   }
   // mano contra la pelota: «¡pac!» seco
