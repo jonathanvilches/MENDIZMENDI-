@@ -18,6 +18,14 @@ ya no vale, se borra.
 
 Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube; lo borra quien publica.
 
+- (5 dic, Pelota · personajes) Pelotari nuevo con la musculatura de un deportista. En los cuatro GLB (azul y rojo, normal y
+  ligero) tiene pectorales, trapecios, omóplatos, dorsales y lumbares, y la camiseta encima. También:
+  - el pecho, sin las medias lunas;
+  - el costado, sin la raya y sin el escalón al subir el brazo;
+  - el cuello de la camiseta, limpio, con su canalé;
+  - los bajos de las mangas, sin dientes ni rayas.
+
+  Visto en el partido a 1280×720 y a 844×390.
 - (5 dic, Pelota · personajes) La espalda y las axilas del pelotari nuevo, rehechas en sus cuatro GLB (azul y rojo, normal y
   ligero): sin el escalón de la franja de la camiseta que daba la vuelta al tronco, sin el pliegue en uve ni la espalda plana,
   con la anatomía de un deportista (columna, lumbares, omóplatos, costillas, dorsales y redondo mayor), los cortes de detrás de

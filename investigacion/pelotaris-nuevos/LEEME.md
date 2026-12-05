@@ -214,3 +214,31 @@ mayor, séptima vértebra; relieves de 2 a 5 mm), reparte la piel de esa zona si
 del bajo de las mangas. Brazos, pecho, cuello y cabeza, sin tocar. El pecho, por delante, no: probado, la misma técnica
 pellizca la tela junto al pecho. Lo que se probó y no valía (pesos alisados en el juego, centros de giro ampliados, soldar
 costuras al cargar) se quitó del juego: eran parches encima de una malla mal hecha.
+
+Después, en el mismo día (el autor: «y que la musculatura sea perfecta»), el script hace además, siempre en el GLB:
+
+- **La musculatura**, músculo a músculo, cada uno con su sitio y su contorno de anatomía (en vez de los relieves de antes):
+  pectorales mayores en abanico con su borde de abajo y el surco del esternón; el vientre un poco hacia dentro, para que la
+  camiseta caiga del pecho; trapecios del cuello al hombro; surco de la columna y séptima vértebra; erectores; infraespinoso y
+  supraespinoso en cada omóplato; redondo mayor; y dorsales en uve. Va de 3 a 10 mm, suavizado como lo deja una camiseta
+  ajustada. Se probó a copiar el relieve del deportista de MakeHuman (MPFB, `maxmuscle`), pero ajustado a este cuerpo dejaba
+  marcas en las axilas.
+- **El pecho**: a la altura de los pezones, la estatua dejó dos nudos de malla, con triángulos diminutos doblados, que se veían
+  como dos medias lunas. Se deshacen y se tienden lisos en un círculo de 2,2 cm.
+- **La piel de alrededor de las axilas**, sin escalones. Al subir el brazo salían una raya vertical en el costado y un escalón
+  en la silueta. Venía del corte a cuatro huesos por punto: en el costado se pasaba de golpe del Spine1 al Spine2. Ahora se
+  hace así:
+  - en 14 cm alrededor de cada axila (sin el hueco cosido), la piel se acerca poco a poco a la de sus vecinos;
+  - el giro del brazo pasa al brazo;
+  - el peso que sobra va al hueso vecino en el esqueleto, en vez de repartirse entre todos.
+- **El cuello de la camiseta**: el borde con la piel del cuello está en la pieza de la cabeza, pintado a escalones. Ahora es una
+  curva lisa con el canalé de 1,6 cm debajo. La piel de encima ya no tiene la raya clara. El fondo de la textura alrededor
+  del cuello está rellenado, porque en la costura de delante se colaban grises.
+- **Los bajos de las mangas**:
+  - los texels de tela a menos de 5 mm del bajo ya no se quedan sin repintar;
+  - el costado del tronco junto al brazo ya no se pinta del dobladillo;
+  - los triángulos que cosen los cortes de las axilas cogen la textura de su sitio. Antes salían un diente azul bajo la manga y
+    una raya clara por el brazo.
+- **Agujeros de tres puntos**: se cierran juntando sus puntos.
+- **La luz**: las normales de todo el cuerpo salen otra vez de sus caras. En el borde de lo rehecho salía una mancha con
+  contorno.
