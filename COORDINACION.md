@@ -28,6 +28,10 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
   - en el mapa, la etiqueta de un pueblo puesta debajo de su sitio se montaba en otra puesta encima (en Escudos,
     Estella-Lizarra y Marcilla): el cálculo de los choques no contaba su margen (`src/hub/mapa3d.js`, `etiqueta`).
     Comprobado en el inicio, en dos comarcas y en las tres colecciones: ninguna etiqueta pisada.
+  - en euskera (también revisado entero, y dentro de Lesaka, en castellano, el HUD, el diálogo, el libro, el mapa, la
+    mochila, la pausa, la tienda y la recompensa: todo bien): en Torneos, en el móvil pequeño, «Jolastu» es más ancho
+    que «Jugar» y la caja de al lado se quedaba en «Baztan-Bidas…». En las cartas estrechas, el botón y la caja llevan
+    menos aire, y en las más estrechas (640×360) el botón va sin el triángulo (`src/hub/torneos.css`).
 - (5 dic, Pelota · personajes) Revisión de la letra en las pantallas de pelota, a 844×390, 667×375, 1280×720 y 390×844:
   menú, Campeonatos, Leyendas, colección, Frontones, El Circuito, Retos, «Elige tu pelotari», el cuadro del torneo,
   antes del partido, marcador, pausa y resumen. Arreglado lo que salía montado o cortado:

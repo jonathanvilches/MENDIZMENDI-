@@ -66,6 +66,11 @@
 #hub.juego .s2-bar .gx-go { flex: none; width: auto; min-height: clamp(40px, 12cqh, 52px); padding: 6px clamp(16px, 5cqh, 28px); }
 #hub.juego .s2 .gx-go .sp-largo { display: inline; } #hub.juego .s2 .gx-go .sp-corto { display: none; }
 @container (max-width: 480px) { #hub.juego .s2 .gx-go .sp-largo { display: none; } #hub.juego .s2 .gx-go .sp-corto { display: inline; } }
+/* (en las cartas estrechas, el botón y la caja de al lado con menos aire: en euskera, «Jolastu» es más ancho que «Jugar», y
+   en el móvil de 667×375 la caja se quedaba en «Baztan-Bidas…» y «Jolastean aukeratz…») */
+@container (max-width: 340px) { #hub.juego .s2-bar { gap: 6px; } #hub.juego .s2-bar .gx-go { padding-inline: 12px; gap: 6px; } #hub.juego .s2-bar .gx-go :is(svg, img) { width: 20px; height: 20px; }
+  #hub.juego .s2-bar .sp-box { gap: 8px; padding-right: 10px; } }
+@container (max-width: 312px) { #hub.juego .s2-bar .gx-go :is(svg, img) { display: none; } }   /* (en las más estrechas, 640×360, el botón sin el triángulo) */
 /* (en las cartas bajas, sin el antetítulo: el título ya dice qué torneo es) */
 @container (max-height: 330px) { #hub.juego .s2-kick { display: none; } }
 
