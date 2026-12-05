@@ -18,6 +18,14 @@ ya no vale, se borra.
 
 Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube; lo borra quien publica.
 
+- (5 dic, Pelota · personajes) La espalda y las axilas del pelotari nuevo, rehechas en sus cuatro GLB (azul y rojo, normal y
+  ligero): sin el escalón de la franja de la camiseta que daba la vuelta al tronco, sin el pliegue en uve ni la espalda plana,
+  con la anatomía de un deportista (columna, lumbares, omóplatos, costillas, dorsales y redondo mayor), los cortes de detrás de
+  las axilas cosidos y el ribete blanco del bajo de las mangas limpio (investigacion/pelotaris-nuevos/arreglos/espalda-anatomica.mjs).
+- (5 dic, Pelota · personajes) Golpes del pelotari nuevo rehechos (por arriba como un lanzamiento, volea lateral, gancho
+  cruzado, dejada con armado y amortiguación, besagain), la mano libre suelta tras pegar, el cuerpo que no se atraviesa (brazos,
+  piernas, rodillas y pies), se planta para pegar, la izquierda real recortada y el gesto de frotarse y soplarse las manos
+  (pelotaMoves.js, glbChar.js, golpesReales.js).
 - (5 dic, Pelota · personajes) Pelotari nuevo con movimientos de persona: la derecha y la izquierda sacadas fotograma a
   fotograma del vídeo de Tabar (tools/golpes-reales.mjs → src/actors/golpesReales.js); los puños de la celebración, hacia
   dentro; el puño que lleva la pelota del saque, hacia dentro, y la pelota quieta en la mano hasta botarla; al perder el

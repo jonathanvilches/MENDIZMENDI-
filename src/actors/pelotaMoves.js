@@ -222,49 +222,67 @@ const SIG_H = { ...ESPERA, ...SIGUE_P, c: [0.05, -0.16, 0.08], H: [8, 38, 0], S:
 const CRUZA_H = { ...ESPERA, ...SIGUE_P, c: [0.06, -0.12, 0.08], H: [6, 48, 0], S: [8, 16, -2], S1: [4, 10, 0], S2: [2, 6, 0], N: [-10, -26, 0], Hd: [-10, -20, 0],
   Rm: [-0.308, 1.122, 0.242], Rc: [-1, -0.5, 0], Rt: -70, Lm: [0.296, 0.939, 0.219], Lc: [0.5, -0.8, -0.3], Lt: 40 };
 // (sotamano: como la foto de la zancada casi en el suelo; agachado, el brazo atrás a la altura de la rodilla, entra por debajo de
-// la pelota con la zancada larga y sigue hacia arriba por delante, sin cruzar ni taparse la cara)
+// la pelota con la zancada larga y sigue hacia arriba por delante, sin cruzar ni taparse la cara. El brazo izquierdo, doblado y por delante, para el equilibrio:
+// antes iba recto hacia un lado, como un avión; 5 dic 2026)
 const ARMA_B2 = { ...ESPERA, ...PIERNA_ARMA, c: [-0.06, -0.24, -0.05], H: [18, -38, 0], S: [20, -12, 2], S1: [10, -6, 0], S2: [4, -4, 0], N: [-20, 24, 0], Hd: [-18, 20, 0], Lp: [0.10, 0, 0.18], Rp: [-0.12, 0, -0.10],
-  Rm: [-0.348, 0.868, 0.231], Rc: [-0.2, -1, -0.4], Rw: 20, Rt: -10, Lm: [0.365, 0.972, 0.152], Lc: [0.4, -1, 0.1], Lt: 30 };
+  Rm: [-0.348, 0.868, 0.231], Rc: [-0.2, -1, -0.4], Rw: 20, Rt: -10, Lm: [0.33, 0.95, 0.24], Lc: [0.5, -1, 0], Lt: 30 };
 const BAJA_B2 = { ...ESPERA, ...ZANCADA, c: [-0.03, -0.28, 0.0], H: [20, -14, 0], S: [24, -14, 0], S1: [12, -8, 0], S2: [4, -6, 0], N: [-22, 10, 0], Hd: [-20, 9, 0],
-  Rm: [-0.278, 0.898, 0.309], Rc: [0, -1, -0.4], Rw: 20, Lm: [0.444, 0.888, 0.003], Lc: [0.6, -0.6, 0.1], Lt: 30 };
+  Rm: [-0.278, 0.898, 0.309], Rc: [0, -1, -0.4], Rw: 20, Lm: [0.36, 0.88, 0.16], Lc: [0.5, -1, 0], Lt: 30 };
 const IMP_B2 = { ...ESPERA, ...ZANCADA, c: [0, -0.31, 0.04], H: [24, 0, 0], S: [26, 2, -2], S1: [12, 2, 0], S2: [4, 0, 0], N: [-24, 0, 0], Hd: [-20, 0, 0],
-  Rm: [-0.265, 1.006, 0.372], Rc: [-0.2, -1, -0.2], Rw: -10, Rt: 30, Lm: [0.473, 0.912, -0.051], Lc: [0.6, -0.4, -0.3], Lt: 40 };
+  Rm: [-0.265, 1.006, 0.372], Rc: [-0.2, -1, -0.2], Rw: -10, Rt: 30, Lm: [0.37, 0.86, 0.08], Lc: [0.5, -1, -0.1], Lt: 40 };
 const SIG_B2 = { ...ESPERA, ...SIGUE_P, c: [0.03, -0.16, 0.06], H: [10, 26, 0], S: [12, 6, -3], S1: [6, 4, 0], S2: [2, 2, 0], N: [-14, -10, 0], Hd: [-12, -8, 0],
-  Rm: [-0.349, 1.24, 0.195], Rc: [-0.6, -1, -0.2], Rw: -10, Rt: 20, Lm: [0.445, 0.997, 0.102], Lc: [0.6, -0.6, -0.4], Lt: 40 };
-// (golpe alto)
-const ARMA_A2 = { ...ESPERA, ...PIERNA_ARMA, c: [-0.05, -0.06, -0.03], H: [3, -42, 0], S: [2, -14, -6], S1: [2, -8, -3], S2: [1, -4, 0], N: [-10, 28, 4], Hd: [-14, 22, 0],
-  Rm: [-0.481, 1.041, 0.061], Rc: [-0.6, -0.6, -0.6], Rw: 20, Rt: -10, Lm: [0.405, 1.009, 0.07], Lc: [0.4, -1, -0.2], Lt: 30 };
-const BAJA_A2 = { ...ARMA_A2, c: [-0.03, -0.07, 0.0], H: [3, -16, 0], S: [3, -18, -6], S1: [2, -10, -3], S2: [1, -5, 0], N: [-12, 14, 4], Hd: [-15, 12, 0],
-  Rm: [-0.493, 1.04, 0.078], Rc: [-0.7, -0.5, -0.6], Rw: 12, Lm: [0.383, 0.947, 0.078], Lc: [0.4, -1, 0], Lp: [0.10, 0, 0.20] };
-const IMP_A2 = { ...ESPERA, ...PIERNA_IMP, c: [0, -0.07, 0.04], H: [4, 8, 0], S: [6, 6, -6], S1: [3, 4, -3], S2: [2, 2, 0], N: [-16, -6, 4], Hd: [-16, -6, 0],
-  Rm: [-0.412, 1.143, 0.261], Rc: [-1, -0.5, -0.2], Rw: 0, Rt: 0, Lm: [0.334, 0.852, 0.039], Lc: [0.4, -1, 0.3], Lt: 40 };
-const SIG_A2 = { ...ESPERA, ...PIERNA_SIG, c: [0.05, -0.08, 0.06], H: [6, 40, 0], S: [8, 14, -4], S1: [4, 8, 0], S2: [2, 4, 0], N: [-10, -24, 0], Hd: [-10, -18, 0],
-  Rm: [-0.265, 1.124, 0.26], Rc: [-1, -0.4, 0], Rt: -60, Lm: [0.253, 0.865, 0.127], Lc: [0.5, -0.6, 0.6], Lt: 40 };
-// (volea)
-const ARMA_V2 = { ...ESPERA, ...PIERNA_ARMA, c: [-0.04, -0.07, -0.03], H: [3, -30, 0], S: [0, -12, -6], S1: [0, -6, -3], S2: [0, -3, 0], N: [-10, 22, 4], Hd: [-12, 18, 0],
-  Rm: [-0.398, 1.176, 0.022], Rc: [-1, 0.1, -0.4], Rw: 15, Rt: -20, Lm: [0.378, 1.059, 0.118], Lc: [0.5, -1, -0.2], Lt: 20, Rr: [0, -25, 0] };
-const IMP_V2 = { ...ESPERA, ...PIERNA_IMP, c: [0, -0.06, 0.04], H: [4, 12, 0], S: [2, 4, -4], S1: [0, 2, -2], S2: [0, 1, 0], N: [-10, -8, 4], Hd: [-12, -6, 0],
-  Rm: [-0.374, 1.217, 0.253], Rc: [-1, -0.2, -0.3], Rw: 0, Rt: 0, Lm: [0.252, 0.853, 0.123], Lc: [0.4, -1, 0.4], Lt: 40 };
-const SIG_V2 = { ...ESPERA, ...PIERNA_IMP, c: [0.03, -0.08, 0.06], H: [5, 22, 0], S: [6, 8, -2], S1: [3, 5, 0], S2: [2, 2, 0], N: [-12, -14, 0], Hd: [-12, -10, 0],
-  Rm: [-0.256, 1.049, 0.275], Rc: [-0.8, -0.8, -0.1], Rt: -30, Lm: [0.223, 0.861, 0.134], Lc: [0.4, -1, 0.3], Lt: 40 };
-// (gancho)
-const ARMA_G2 = { ...ESPERA, ...PIERNA_ARMA, c: [-0.03, -0.05, -0.03], H: [2, -25, 0], S: [0, -12, -6], S1: [0, -6, -3], S2: [0, -3, 0], N: [-6, 18, 4], Hd: [-8, 14, 0],
-  Rm: [-0.39, 1.183, 0.09], Rc: [-1, 0.1, -0.3], Rw: 10, Rt: -20, Lm: [0.386, 1.057, 0.118], Lc: [0.6, -1, -0.1], Lt: 20, Rr: [0, -25, 0] };
-const IMP_G2 = { ...ESPERA, ...PIERNA_IMP, c: [0.02, -0.04, 0.05], H: [3, 18, 0], S: [2, 2, -8], S1: [2, 0, -4], S2: [1, 0, 0], N: [-8, -10, 4], Hd: [-10, -8, 0],
-  Rm: [-0.345, 1.366, 0.005], Rc: [-1, 0, 0], Rw: -5, Rt: -30, Lm: [0.273, 0.883, 0.149], Lc: [0.5, -1, 0.1], Lt: 30 };
-const PASA_G2 = { ...ESPERA, ...PIERNA_IMP, c: [0.04, -0.07, 0.07], H: [5, 38, 0], S: [6, 6, -4], S1: [3, 4, -2], S2: [2, 2, 0], N: [-8, -18, 0], Hd: [-8, -12, 0],
-  Rm: [-0.269, 1.26, 0.182], Rc: [-1, -0.2, -0.2], Rw: -10, Rt: 70, Lm: [0.289, 0.867, 0.099], Lc: [0.4, -1, 0.3], Lt: 40 };
-const SIG_G2 = { ...ESPERA, ...PIERNA_SIG, c: [0.08, -0.12, 0.08], H: [8, 50, 0], S: [12, 10, -4], S1: [6, 6, 0], S2: [3, 3, 0], N: [-10, -22, 0], Hd: [-8, -16, 0],
-  Rm: [-0.23, 0.927, 0.268], Rc: [-0.6, -1, 0], Rw: -10, Rt: 40, Lm: [0.262, 0.898, 0.159], Lc: [0.5, -1, 0.5], Lt: 40 };
-// (dejada)
-const ARMA_D2 = { ...ESPERA, c: [-0.04, -0.15, -0.03], H: [10, -24, 0], S: [13, -8, 2], S1: [7, -4, 0], S2: [3, -2, 0], N: [-12, 16, 0], Hd: [-13, 12, 0],
-  Rm: [-0.307, 0.865, 0.109], Rc: [-0.3, -1, -0.4], Rw: 15, Rt: -10, Lm: [0.301, 0.967, 0.182], Lc: [0.4, -1, -0.1], Lt: 30,
+  Rm: [-0.349, 1.24, 0.195], Rc: [-0.6, -1, -0.2], Rw: -10, Rt: 20, Lm: [0.34, 0.88, 0.06], Lc: [0.5, -1, -0.2], Lt: 40 };
+// (golpe alto, por arriba: como un lanzamiento. Arma con la mano detrás de la cabeza y el codo alto y atrás, el tronco
+// echado un poco atrás y la izquierda delante señalando la pelota; el codo sale primero, por delante, y el brazo se estira
+// arriba, por encima del hombro derecho, con el tronco ladeado para subir ese hombro; y baja cruzando por delante. Antes el
+// brazo salía recto hacia delante a la altura del hombro, como señalando; 5 dic 2026)
+const ARMA_A2 = { ...ESPERA, ...PIERNA_ARMA, c: [-0.05, -0.06, -0.03], H: [0, -45, 0], S: [-6, -15, -4], S1: [-3, -8, -2], S2: [-1, -4, 0], N: [-14, 30, 4], Hd: [-16, 24, 0],
+  Rm: [-0.32, 1.38, -0.22], Rc: [-0.6, 0.5, -0.6], Rw: 20, Rt: -10, RtN: 20, Lm: [0.30, 1.22, 0.26], Lc: [0.4, -1, -0.2], Lt: 30 };
+const BAJA_A2 = { ...ARMA_A2, c: [-0.03, -0.07, 0.0], H: [2, -15, 0], S: [-2, -4, -8], S1: [-1, -2, -4], S2: [0, -1, 0], N: [-14, 14, 4], Hd: [-16, 12, 0],
+  Rm: [-0.40, 1.40, -0.05], Rc: [-0.6, 0.4, 0.4], Rw: 12, Lm: [0.33, 1.05, 0.20], Lc: [0.4, -1, 0], Lp: [0.10, 0, 0.20] };
+const IMP_A2 = { ...ESPERA, ...PIERNA_IMP, c: [0, -0.06, 0.04], H: [4, 5, 0], S: [4, 6, -10], S1: [2, 4, -5], S2: [1, 2, 0], N: [-16, -6, 4], Hd: [-16, -6, 0],
+  Rm: [-0.38, 1.46, 0.15], Rc: [-1, 0, 0.2], Rw: 0, Rt: 0, RtN: 10, Lm: [0.28, 0.92, 0.12], Lc: [0.4, -1, 0.3], Lt: 40 };
+const SIG_A2 = { ...ESPERA, ...PIERNA_SIG, c: [0.05, -0.08, 0.06], H: [6, 35, 0], S: [10, 12, -4], S1: [5, 8, 0], S2: [2, 4, 0], N: [-10, -22, 0], Hd: [-10, -16, 0],
+  Rm: [0.0, 1.05, 0.35], Rc: [-0.6, -0.8, -0.2], Rt: -60, RtN: 30, Lm: [0.26, 0.86, 0.02], Lc: [0.5, -0.6, 0.6], Lt: 40 };
+// (volea, de aire a media altura: el brazo barre de lado, como en la derecha de verdad. Arma con la mano detrás del hombro y el
+// codo doblado, la cadera y los hombros cerrados hacia la derecha y la izquierda delante; el codo tira primero y la mano va
+// rezagada; toca al lado y un poco por delante de la cadera, con el cuerpo aún girando, y sigue cruzando por delante. Antes
+// tocaba con el brazo recto hacia delante, como señalando; 5 dic 2026)
+const ARMA_V2 = { ...ESPERA, ...PIERNA_ARMA, c: [-0.04, -0.07, -0.03], H: [4, -45, 0], S: [2, -15, -4], S1: [1, -8, -2], S2: [0, -4, 0], N: [-8, 30, 4], Hd: [-10, 25, 0],
+  Rm: [-0.36, 1.20, -0.30], Rc: [-0.5, -0.4, -0.8], Rw: 15, Rt: -20, RtN: 20, Lm: [0.30, 1.05, 0.30], Lc: [0.5, -1, 0], Lt: 20, Rr: [0, -25, 0] };
+const LATI_V2 = { ...ARMA_V2, H: [4, -20, 0], S: [3, -6, -4], S1: [1, -3, -2], N: [-9, 16, 4], Hd: [-11, 13, 0], Rm: [-0.45, 1.12, -0.12], Rc: [-0.3, -0.8, 0.5] };
+const IMP_V2 = { ...ESPERA, ...PIERNA_IMP, c: [0, -0.06, 0.04], H: [4, -5, 0], S: [3, 4, -3], S1: [1, 2, -2], S2: [0, 1, 0], N: [-10, 2, 4], Hd: [-12, 2, 0],
+  Rm: [-0.50, 1.08, 0.12], Rc: [-0.2, -1, 0.2], Rw: 0, Rt: 0, RtN: 10, Lm: [0.32, 0.92, 0.15], Lc: [0.4, -1, 0.4], Lt: 40 };
+const SIG_V2 = { ...ESPERA, ...PIERNA_IMP, c: [0.03, -0.08, 0.06], H: [5, 30, 0], S: [5, 12, -2], S1: [3, 6, 0], S2: [2, 3, 0], N: [-12, -16, 0], Hd: [-12, -12, 0],
+  Rm: [-0.05, 1.12, 0.38], Rc: [-0.6, -0.8, -0.2], Rt: -30, RtN: 30, Lm: [0.30, 0.88, 0.0], Lc: [0.4, -1, 0.3], Lt: 40 };
+// (gancho: con la derecha, la pelota a la izquierda del cuerpo y a la altura de la cabeza, hacia la pared izquierda, como en el
+// vídeo de referencia: arma con la mano alta a la derecha y el codo afuera; el brazo, doblado como un gancho, cruza por delante
+// de la cara con el cuerpo girando a la izquierda; toca delante del hombro izquierdo con la palma hacia la pared, y el brazo
+// sigue envolviendo por la izquierda. Antes subía el brazo recto por encima de la cabeza; 5 dic 2026)
+const ARMA_G2 = { ...ESPERA, ...PIERNA_ARMA, c: [-0.03, -0.05, -0.03], H: [2, -25, 0], S: [0, -12, -4], S1: [0, -6, -2], S2: [0, -3, 0], N: [-8, 20, 4], Hd: [-10, 16, 0],
+  Rm: [-0.42, 1.30, -0.10], Rc: [-0.8, 0.3, -0.5], Rw: 10, Rt: -20, RtN: 20, Lm: [0.35, 1.0, 0.20], Lc: [0.6, -1, -0.1], Lt: 20, Rr: [0, -25, 0] };
+const IMP_G2 = { ...ESPERA, ...PIERNA_IMP, c: [0.02, -0.04, 0.05], H: [3, 20, 0], S: [2, 15, -6], S1: [2, 8, -3], S2: [1, 4, 0], N: [-10, -18, 4], Hd: [-12, -14, 0],
+  Rm: [0.12, 1.22, 0.32], Rc: [-0.8, 0.4, 0.4], Rw: -5, Rt: -30, RtN: -10, Lm: [0.40, 0.90, -0.05], Lc: [0.5, -1, 0.1], Lt: 30 };
+const PASA_G2 = { ...ESPERA, ...PIERNA_IMP, c: [0.04, -0.07, 0.07], H: [5, 35, 0], S: [4, 20, -4], S1: [3, 10, -2], S2: [2, 5, 0], N: [-8, -24, 0], Hd: [-8, -18, 0],
+  Rm: [0.28, 1.20, 0.20], Rc: [-0.5, 0.2, 0.8], Rw: -10, Rt: 70, RtN: -10, Lm: [0.38, 0.88, -0.08], Lc: [0.4, -1, 0.3], Lt: 40 };
+const SIG_G2 = { ...ESPERA, ...PIERNA_SIG, c: [0.08, -0.12, 0.08], H: [8, 50, 0], S: [8, 20, -2], S1: [4, 10, 0], S2: [2, 5, 0], N: [-10, -26, 0], Hd: [-8, -20, 0],
+  Rm: [0.30, 1.00, 0.05], Rc: [-0.2, -0.6, 1], Rw: -10, Rt: 40, RtN: 0, Lm: [0.30, 0.85, -0.15], Lc: [0.5, -1, 0.5], Lt: 40 };
+// (besagain del cuerpo nuevo: de defensa, la pelota alta y lejos del frontis, como el golpe por arriba pero con el cuerpo
+// echado atrás y la mano un poco más atrás al tocar. El del cuerpo de siempre subía el brazo recto; 5 dic 2026)
+const ARMA_BS2 = { ...ARMA_A2, c: [-0.05, -0.04, -0.06], S: [-12, -15, -4], S1: [-6, -8, -2], S2: [-2, -4, 0] };
+const IMP_BS2 = { ...IMP_A2, c: [0, -0.05, -0.02], S: [-6, 6, -10], S1: [-3, 4, -5], Rm: [-0.36, 1.48, 0.06] };
+const SIG_BS2 = { ...SIG_A2, c: [0.03, -0.07, 0.04] };
+// (dejada: arma como una derecha corta —la mano atrás junto a la cadera, el codo doblado y la izquierda delante—, baja más el
+// cuerpo, toca delante del pie derecho, abajo, con el codo casi estirado, y la mano se queda ahí, acompañando la pelota sin
+// seguir el golpe: la amortigua. Antes casi no armaba y desde detrás apenas se veía moverse; 5 dic 2026)
+const ARMA_D2 = { ...ESPERA, c: [-0.04, -0.15, -0.03], H: [10, -35, 0], S: [13, -12, 2], S1: [7, -6, 0], S2: [3, -3, 0], N: [-12, 22, 0], Hd: [-13, 18, 0],
+  Rm: [-0.36, 0.90, -0.18], Rc: [-0.3, -1, -0.4], Rw: 15, Rt: -10, RtN: 20, Lm: [0.32, 0.95, 0.25], Lc: [0.4, -1, -0.1], Lt: 30,
   Lp: [0.08, 0, 0.10], Rp: [-0.09, 0, -0.06], Lr: [0, 10, 0], Rr: [0, -22, 0] };
-const IMP_D2 = { ...ESPERA, c: [0, -0.18, 0.04], H: [14, 2, 0], S: [17, 2, -2], S1: [8, 1, 0], S2: [3, 0, 0], N: [-16, -4, 0], Hd: [-15, -4, 0],
-  Rm: [-0.255, 1.038, 0.299], Rc: [-0.4, -1, -0.1], Rw: -15, Rt: 40, Lm: [0.274, 0.912, 0.165], Lc: [0.4, -1, 0.2], Lt: 40,
-  Lp: [0.09, 0, 0.18], Rp: [-0.09, 0, -0.06], Lr: [0, 10, 0], Rr: [6, -18, 0] };
-const SIG_D2 = { ...IMP_D2, c: [0.01, -0.16, 0.05], H: [12, 8, 0], S: [15, 4, -2], S1: [7, 2, 0], N: [-14, -6, 0], Hd: [-13, -5, 0],
-  Rm: [-0.282, 1.12, 0.281], Rc: [-0.5, -1, -0.1], Rw: -20, Rt: 50, Lm: [0.267, 0.898, 0.156], Rp: [-0.09, 0.02, -0.04], Rr: [10, -14, 0] };
+const IMP_D2 = { ...ESPERA, c: [0, -0.22, 0.04], H: [16, -10, 0], S: [18, -2, -2], S1: [9, -1, 0], S2: [3, 0, 0], N: [-18, 6, 0], Hd: [-16, 5, 0],
+  Rm: [-0.30, 0.86, 0.26], Rc: [-0.4, -1, -0.1], Rw: -15, Rt: 40, RtN: 0, Lm: [0.34, 0.90, 0.10], Lc: [0.4, -1, 0.2], Lt: 40,
+  Lp: [0.09, 0, 0.20], Rp: [-0.09, 0, -0.06], Lr: [0, 10, 0], Rr: [6, -18, 0] };
+const SIG_D2 = { ...IMP_D2, c: [0.01, -0.20, 0.05], H: [14, -4, 0], S: [16, 0, -2], S1: [8, 0, 0], N: [-16, 2, 0], Hd: [-15, 2, 0],
+  Rm: [-0.28, 0.92, 0.32], Rc: [-0.5, -1, -0.1], Rw: -20, Rt: 50, Lm: [0.32, 0.88, 0.08], Rp: [-0.09, 0.02, -0.04], Rr: [10, -14, 0] };
 // (la dejada de abajo: arma como la sotamano pero con el brazo más recogido, y la acaricia hacia arriba)
 const ARMA_DB2 = { ...ARMA_B2, Rm: [-0.32, 0.86, 0.16], Rw: 15 };
 const IMP_DB2 = { ...IMP_B2, Rm: [-0.255, 0.95, 0.31], Rw: -15 };
@@ -393,7 +411,7 @@ const G_RODILLAS = { ...REPOSO_N, c: [0, -0.16, -0.06], H: [30, 0, 0], S: [20, 0
 // abiertas, como en un spagat)
 const PIERNAS_RODILLAS = { Lp: [-0.03, 0.02, -0.19], Rp: [0.03, 0.02, -0.19], Lr: [75, 0, 0], Rr: [75, 0, 0] };
 const G_RODILLA_PUNOS = { ...REPOSO_N, ...PIERNAS_RODILLAS, c: [0, -0.36, -0.03], H: [10, 0, 0], S: [14, 0, 0], S1: [8, 0, 0], N: [10, 0, 0], Hd: [14, 0, 0],
-  Rm: [-0.30, 1.00, 0.14], Rc: [-0.5, -1, -0.3], RtN: 80, Lm: [0.30, 1.00, 0.14], Lc: [0.5, -1, -0.3], LtN: -80 };
+  Rm: [-0.26, 1.00, 0.26], Rc: [-0.5, -1, -0.3], RtN: 80, Lm: [0.26, 1.00, 0.26], Lc: [0.5, -1, -0.3], LtN: -80 };
 const G_RODILLA_ARRIBA = { ...REPOSO_N, ...PIERNAS_RODILLAS, c: [0, -0.33, 0], H: [0, 0, 0], S: [-6, 0, 0], S1: [-3, 0, 0], N: [-8, 0, 0], Hd: [-20, 0, 0],
   Rm: [-0.31, 1.37, 0.06], Rc: [-1, 0, 0.5], RtN: 75, Lm: [0.31, 1.37, 0.06], Lc: [1, 0, 0.5], LtN: -75 };
 // (se seca la frente con la muñequera, entre tanto y tanto, como Altuna III, Laso y Artola en los partidos que pasó el autor: el
@@ -402,6 +420,13 @@ const G_RODILLA_ARRIBA = { ...REPOSO_N, ...PIERNAS_RODILLAS, c: [0, -0.33, 0], H
 // llegaba y se quedaba estirado hacia delante, como señalando; 5 dic 2026)
 const G_SECA = { ...REPOSO_N, S: [6, 0, 0], S1: [3, 0, 0], N: [12, 0, 0], Hd: [18, -8, 0], Rm: [0.05, 1.22, 0.16], Rc: [-1, 0.2, 0.3], RtN: 0 };
 const G_SECA2 = { ...G_SECA, Hd: [18, 5, 0], Rm: [-0.01, 1.23, 0.16] };
+// (se frota las manos y se las sopla, entre tanto y tanto y antes de restar, como en los dos partidos de Altuna III: las palmas
+// juntas delante del pecho, que suben y bajan una contra otra, y luego juntas delante de la boca, con la cabeza bajando a
+// ellas. Las muñecas, a 11 cm una de otra: más juntas, las manos se cruzaban; 5 dic 2026)
+const G_FROTA = { ...REPOSO_N, S: [6, 0, 0], S1: [3, 0, 0], N: [10, 0, 0], Hd: [12, 0, 0],
+  Rm: [-0.055, 0.97, 0.25], Rc: [-0.3, -1, -0.4], RtN: 10, Lm: [0.055, 0.93, 0.24], Lc: [0.3, -1, -0.4], LtN: -10 };
+const G_FROTA2 = { ...G_FROTA, Rm: [-0.055, 0.93, 0.24], Lm: [0.055, 0.97, 0.25] };
+const G_SOPLA2 = { ...G_FROTA, N: [12, 0, 0], Hd: [16, 0, 0], Rm: [-0.065, 1.13, 0.17], Rc: [-0.5, -1, -0.2], Lm: [0.065, 1.13, 0.17], Lc: [0.5, -1, -0.2] };
 // (se sopla la mano: la palma hacia arriba junto a la boca y la cabeza bajando a ella; luego la sacude)
 const G_SOPLA = { ...REPOSO, c: [0, -0.01, 0], S: [6, 0, 0], S1: [3, 0, 0], N: [10, 0, 0], Hd: [14, -10, 0],
   Rm: [-0.06, 1.12, 0.12], Rc: [-0.6, -1, 0], Rt: 60, Rw: -10 };
@@ -416,6 +441,8 @@ const GESTOS_NUEVO = {
   Sad: [T(0, REPOSO_N), T(0.35, G_PROTESTA), T(0.8, { ...G_PROTESTA, Hd: [-18, 4, 0], Rm: [-0.43, 0.93, 0.25], Lm: [0.43, 0.93, 0.25] }), T(1.25, G_PROTESTA), T(1.85, REPOSO_N)],
   Victoria: [T(0, REPOSO_N), T(0.35, G_AGACHA), T(0.8, G_RODILLA_PUNOS), T(1.3, { ...G_RODILLA_PUNOS, Hd: [18, -6, 0] }), T(1.85, G_RODILLA_ARRIBA),
     T(2.7, { ...G_RODILLA_ARRIBA, Hd: [-24, 4, 0], S: [-8, 0, 0] }), T(3.25, G_AGACHA), T(3.75, G_V), T(4.3, REPOSO_N)],
+  Frota: [T(0, REPOSO_N), T(0.3, G_FROTA), T(0.45, G_FROTA2), T(0.6, G_FROTA), T(0.75, G_FROTA2), T(0.9, G_FROTA), T(1.2, G_SOPLA2),
+    T(1.6, { ...G_SOPLA2, Hd: [18, 0, 0] }), T(2.0, REPOSO_N)],
   Seca: [T(0, REPOSO_N), T(0.4, G_SECA), T(0.65, G_SECA2), T(0.9, G_SECA), T(1.15, G_SECA2), T(1.6, REPOSO_N)],
   // (las manos en las rodillas, resoplando: el pecho sube y baja)
   Rodillas: [T(0, REPOSO_N), T(0.45, G_RODILLAS), T(0.85, { ...G_RODILLAS, S: [17, 0, 0], N: [-26, 0, 0] }), T(1.25, G_RODILLAS), T(1.65, { ...G_RODILLAS, S: [17, 0, 0], N: [-26, 0, 0] }), T(2.05, G_RODILLAS), T(2.6, REPOSO_N)],
@@ -459,29 +486,36 @@ const mezclaP = (A, B, u) => { const o = { ...B }; for (const k of Object.keys(B
 const poseReal = (Q, despues = false) => { const o = { ...ESPERA, ...Q, c: [Q.c[0], +(Q.c[1] + ESPERA.c[1]).toFixed(3), Q.c[2]] };
   if (despues) for (const k of ['Rm', 'Lm']) o[k] = [o[k][0], Math.min(o[k][1], 1.1), o[k][2]];
   return o; };
-function golpeReal(R, arma, imp) {
+// (y tras el contacto, la mano que no pega baja a su costado, a la altura de la cadera: con las dos delante del pecho, el
+// seguimiento parecía una guardia de boxeo; 5 dic 2026)
+const SUELTA_MANO = { L: { Lm: [0.26, 0.80, 0.06], Lc: [0.4, -1, -0.2] }, R: { Rm: [-0.26, 0.80, 0.06], Rc: [-0.4, -1, -0.2] } };
+function golpeReal(R, arma, imp, pega = 'R') {
   const P = R.posturas, A = R.arma, I = R.imp, n = P.length - 1, fin = imp + (n - I) / R.fps * 0.9;
   const t = (f) => f <= A ? f / A * arma : f <= I ? arma + (f - A) / (I - A) * (imp - arma) : imp + (f - I) / (n - I) * (fin - imp);
-  return [...P.map((Q, f) => T(+t(f).toFixed(3), f < 4 ? mezclaP(ESPERA, poseReal(Q), f / 4) : poseReal(Q, f > I + 2))), T(+(fin + 0.24).toFixed(3), ESPERA)];
+  const otra = SUELTA_MANO[pega === 'R' ? 'L' : 'R'];
+  const pose = (Q, f) => { if (f < 4) return mezclaP(ESPERA, poseReal(Q), f / 4); const o = poseReal(Q, f > I + 2);
+    return f > I ? mezclaP(o, { ...o, ...otra }, Math.min(1, (f - I) / 6)) : o; };
+  return [...P.map((Q, f) => T(+t(f).toFixed(3), pose(Q, f))), T(+(fin + 0.24).toFixed(3), ESPERA)];
 }
-const ARMA_REAL = { Hit: poseReal(GOLPES_REALES.Hit.posturas[GOLPES_REALES.Hit.arma]), HitL: poseReal(GOLPES_REALES.HitL.posturas[GOLPES_REALES.HitL.arma]) };
+const ARMA_REAL = Object.fromEntries(Object.entries(GOLPES_REALES).map(([k, R]) => [k, poseReal(R.posturas[R.arma])]));
 // (en el cuerpo nuevo, con hueso de giro en el antebrazo, algunos golpes con sus propias posturas: el gancho, IMPACTO_GN)
 const MOVS_NUEVO = {
   // (la derecha y la izquierda, las de verdad; las de antes, hechas a mano con ARMA_H…: [T(0, ESPERA), T(0.28, mec(ARMA_H, 112,
   // 1.25)), T(0.34, mec(LATI_H, 70, 1.2)), T(0.38, mec(PASA_H, 128, 1.1)), T(0.42, mec(IMP_H, 180, 1.15)), T(0.58, mec(SIG_H, 115,
   // 1.25)), T(0.74, mec(CRUZA_H, 92, 1.25)), T(1.08, ESPERA)], y la izquierda, en espejo)
-  HitFull: golpeReal(GOLPES_REALES.Hit, 0.28, 0.42), HitLFull: golpeReal(GOLPES_REALES.HitL, 0.28, 0.42),
+  HitFull: golpeReal(GOLPES_REALES.Hit, 0.28, 0.42, 'R'), HitLFull: golpeReal(GOLPES_REALES.HitL, 0.28, 0.42, 'L'),
   LowFull: [T(0, ESPERA), T(0.30, mec(ARMA_B2, 102, 1.25)), T(0.38, mec(BAJA_B2, 76, 1.2)), T(0.44, mec(IMP_B2, 180, 1.15)), T(0.62, mec(SIG_B2, 108, 1.25)), T(1.05, ESPERA)],
-  HighFull: [T(0, ESPERA), T(0.26, mec(ARMA_A2, 96, 1.25)), T(0.33, mec(BAJA_A2, 72, 1.2)), T(0.40, mec(IMP_A2, 180, 1.15)), T(0.58, mec(SIG_A2, 98, 1.25)), T(0.98, ESPERA)],
-  VoleaFull: [T(0, ESPERA), T(0.24, mec(ARMA_V2, 86, 1.25)), T(0.29, mec({ ...ARMA_V2, H: [3, -8, 0], S: [1, -6, -5] }, 74, 1.2)), T(0.32, mec(IMP_V2, 176, 1.15)), T(0.46, mec(SIG_V2, 102, 1.25)), T(0.84, ESPERA)],
-  GanchoFull: [T(0, ESPERA), T(0.30, mec(ARMA_G2, 92, 1.25)), T(0.37, mec(IMP_G2, 176, 1.15)), T(0.43, mec(PASA_G2, 130, 1.2)), T(0.56, mec(SIG_G2, 100, 1.25)), T(1.0, ESPERA)],
+  HighFull: [T(0, ESPERA), T(0.26, mec(ARMA_A2, 88, 1.15)), T(0.33, mec(BAJA_A2, 76, 1.1)), T(0.40, mec(IMP_A2, 172, 1.05)), T(0.58, mec(SIG_A2, 118, 1.15)), T(0.98, ESPERA)],
+  VoleaFull: [T(0, ESPERA), T(0.24, mec(ARMA_V2, 92, 1.15)), T(0.29, mec(LATI_V2, 80, 1.1)), T(0.32, mec(IMP_V2, 168, 1.05)), T(0.46, mec(SIG_V2, 110, 1.15)), T(0.84, ESPERA)],
+  GanchoFull: [T(0, ESPERA), T(0.30, mec(ARMA_G2, 95, 1.15)), T(0.37, mec(IMP_G2, 140, 1.05)), T(0.43, mec(PASA_G2, 112, 1.1)), T(0.56, mec(SIG_G2, 92, 1.15)), T(1.0, ESPERA)],
   DejadaFull: [T(0, ESPERA), T(0.28, ARMA_D2), T(0.36, IMP_D2), T(0.56, SIG_D2), T(0.74, SIG_D2), T(1.0, ESPERA)],
+  BesagainFull: [T(0, ESPERA), T(0.30, mec(ARMA_BS2, 88, 1.15)), T(0.38, mec(IMP_BS2, 172, 1.05)), T(0.58, mec(SIG_BS2, 118, 1.15)), T(1.0, ESPERA)],
   DejadaBajaFull: [T(0, ESPERA), T(0.32, ARMA_DB2), T(0.41, IMP_DB2), T(0.58, SIG_DB2), T(0.98, ESPERA)],
   BoteProntoFull: [T(0, ESPERA), T(0.26, mec(ARMA_B2, 100, 1.2)), T(0.31, mec(BAJA_B2, 78, 1.15)), T(0.34, mec(IMP_B2, 176, 1.1)), T(0.50, mec(SIG_B2, 108, 1.2)), T(0.92, ESPERA)],
   // (la cortada solo la tiene el pelotari nuevo: no está en MOVS)
   CortadaFull: [T(0, ESPERA), T(0.28, mec(ARMA_C, 115, 1.2)), T(0.35, mec(BAJA_C, 78, 1.2)), T(0.42, mec(IMP_C, 180, 1.1)), T(0.60, mec(SIG_C, 112, 1.2)), T(1.05, ESPERA)], ...GESTOS_NUEVO };
 // (los que solo tiene el cuerpo nuevo, con su nombre en el archivo)
-const SOLO_NUEVO = { CortadaFull: 'Cortada', Rodillas: 'Manos en las rodillas', Victoria: 'De rodillas al ganar', Seca: 'Se seca con la muñequera' };
+const SOLO_NUEVO = { CortadaFull: 'Cortada', Rodillas: 'Manos en las rodillas', Victoria: 'De rodillas al ganar', Seca: 'Se seca con la muñequera', Frota: 'Se frota y se sopla las manos' };
 export const _movs = MOVS;
 // (izquierda y lateral a la izquierda: los de la derecha, en espejo)
 const ESPEJO = { DejadaBajaFull: ['DejadaBajaLFull', 'Dejada de abajo de izquierda'], BoteProntoFull: ['BoteProntoLFull', 'Bote pronto de izquierda'], BesagainFull: ['BesagainLFull', 'Besagain de izquierda'], GanchoFull: ['GanchoLFull', 'Gancho de izquierda'], VoleaFull: ['VoleaLFull', 'Volea de izquierda'], DejadaFull: ['DejadaLFull', 'Dejada de izquierda'], HitFull: ['HitLFull', 'Izquierda'], LowFull: ['LowLFull', 'Sotamano de izquierda'], HighFull: ['HighLFull', 'Golpe alto de izquierda'], ShuffleR: ['ShuffleL', 'Lateral a la izquierda'] };
@@ -524,7 +558,7 @@ const BOTA = { ...REPOSO, Rm: [-0.27, 0.6, 0.3], Rc: [-0.4, -1, -0.2] };
 const LLEVA_C = { ...REPOSO, Rm: [-0.20, 0.86, 0.22], Rc: [-0.5, -1, -0.3], RtN: 45 };
 export const ARMADOS = { Hit: ARMADO, Low: ARMADO_B, High: ARMADO_A, Gancho: ARMADO_A, Volea: ARMADO_V, Lleva: LLEVA, LlevaC: LLEVA_C, Bota: BOTA, Saque: SAQUE_ARMA };
 // (los del cuerpo nuevo que son distintos: MOVS_NUEVO)
-const ARMADOS_N = { Hit: ARMA_REAL.Hit, HitL: ARMA_REAL.HitL, Low: mec(ARMA_B2, 102, 1.25), High: mec(ARMA_A2, 96, 1.25), Gancho: mec(ARMA_G2, 92, 1.25), Volea: mec(ARMA_V2, 86, 1.25) };   // (los del 3 dic: ARMA_H…)
+const ARMADOS_N = { Hit: ARMA_REAL.Hit, HitL: ARMA_REAL.HitL, Low: mec(ARMA_B2, 102, 1.25), High: mec(ARMA_A2, 88, 1.15), Gancho: mec(ARMA_G2, 95, 1.15), Volea: mec(ARMA_V2, 92, 1.15), Besagain: mec(ARMA_BS2, 88, 1.15) };   // (los del 3 dic: ARMA_H…)
 
 function espejo(p) {
   const o = {};
@@ -581,7 +615,7 @@ function montaje(scene) {
     const aRef = a.clone().applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, ref)); aRef.addScaledVector(ref, -aRef.dot(ref)).normalize();
     anat[s] = { upR: up, aR: a, bisR: new THREE.Vector3().crossVectors(up, a).normalize(), ref, aRef };
   }
-  return { B, R, L, inv, scene, anat, cab: volumenCabeza(scene, B.Hd, inv) };
+  return { B, R, L, inv, scene, anat, cab: volumenCabeza(scene, B.Hd, inv), cuerpo: R.LFT ? volumenCuerpo(scene, B, inv) : null };
 }
 
 // EL VOLUMEN DE LA CABEZA, CON EL PELO, para que las manos y los brazos no la atraviesen. El autor, 20 de noviembre de 2026:
@@ -628,6 +662,87 @@ function volumenCabeza(scene, head, inv) {
   } catch (e) { cab = null; }
   scene.userData._cab = cab;
   return cab;
+}
+// EL CUERPO NO SE ATRAVIESA (5 dic 2026; el autor, con fotos de golpes: «posturas que son inhumanas… tanto el ángulo de codo
+// como traspasar el cuerpo humano con alguna extremidad. Estas cosas tienen que ser inviables»). Hasta ahora solo la cabeza
+// apartaba los brazos; el tronco, la cadera y los muslos, no: la mano se metía en la cadera, el antebrazo cruzaba el pecho y
+// una rodilla entraba en la otra. Como la cabeza, medido una vez por modelo en su malla: el tronco en cuatro trozos —pelvis,
+// tripa, pecho bajo y pecho—, cada uno un cilindro de sección elíptica en los ejes de su hueso con los vértices que mueve sobre todo ese hueso
+// (del 3 al 97 % de su anchura, fondo y alto: sin los picos de la ropa); y cada muslo y cada espinilla, un cilindro con el
+// grosor de su malla. Solo el cuerpo nuevo (con hueso de giro en el antebrazo): el de siempre no se toca
+const TRONCO = ['H', 'S', 'S1', 'S2'], PIERNAS = ['LU', 'RU', 'LL', 'RL'];
+function volumenCuerpo(scene, B, inv) {
+  if (scene.userData._cuerpo !== undefined) return scene.userData._cuerpo;
+  let out = null;
+  try {
+    const acc = Object.fromEntries([...TRONCO, ...PIERNAS].map(k => [k, []]));
+    const v = new THREE.Vector3(), w4 = new THREE.Vector4(), j4 = new THREE.Vector4();
+    scene.traverse(o => {
+      if (!o.isSkinnedMesh || !o.skeleton) return;
+      const cual = o.skeleton.bones.map(b => { for (const k of [...TRONCO, ...PIERNAS]) if (B[k] === b) return k; return null; });
+      const pos = o.geometry.attributes.position, si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight; if (!si || !sw) return;
+      const mw = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+      for (let i = 0; i < pos.count; i++) {
+        j4.fromBufferAttribute(si, i); w4.fromBufferAttribute(sw, i);
+        let mj = -1, mw4 = 0; for (let c = 0; c < 4; c++) if (w4.getComponent(c) > mw4) { mw4 = w4.getComponent(c); mj = j4.getComponent(c); }
+        const k = cual[mj]; if (!k || mw4 < 0.5) continue;
+        v.fromBufferAttribute(pos, i); o.applyBoneTransform(i, v); v.applyMatrix4(mw); acc[k].push(v.clone());
+      }
+    });
+    const pc = (a, f) => { const s2 = a.slice().sort((x, y) => x - y); return s2[Math.min(s2.length - 1, Math.max(0, Math.round(f * (s2.length - 1))))]; };
+    const tronco = [];
+    for (const k of TRONCO) {
+      if (acc[k].length < 40) continue;
+      const m = new THREE.Matrix4().multiplyMatrices(inv, B[k].matrixWorld), mi = m.clone().invert(), e3 = new THREE.Vector3(); m.decompose(new THREE.Vector3(), new THREE.Quaternion(), e3);
+      const loc = acc[k].map(p => p.clone().applyMatrix4(mi)), c = new THREE.Vector3(), a = new THREE.Vector3();
+      for (const j of ['x', 'y', 'z']) { const vs = loc.map(p => p[j]), lo = pc(vs, 0.03), hi = pc(vs, 0.97); c[j] = (lo + hi) / 2; a[j] = Math.max(1e-4, (hi - lo) / 2); }
+      tronco.push({ k, c, a, esc: (e3.x + e3.y + e3.z) / 3 });
+    }
+    const R0 = (k) => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().multiplyMatrices(inv, B[k].matrixWorld));
+    const radio = {};
+    for (const [k, a, z] of [['LU', 'LU', 'LL'], ['RU', 'RU', 'RL'], ['LL', 'LL', 'LP'], ['RL', 'RL', 'RP']]) {
+      // (el grosor, de la parte de abajo del muslo y del medio de la espinilla: arriba, el muslo se junta con la nalga y la
+      // cadera —eso ya es la pelvis— y medido entero salía tan gordo que apartaba las manos que solo se apoyan en él)
+      if (acc[k].length < 40) continue; const A = R0(a), Z = R0(z), seg = new THREE.Line3(A, Z), q = new THREE.Vector3(), [t0, t1] = k[1] === 'U' ? [0.4, 1] : [0.15, 0.85];
+      const ds = acc[k].map(p => { const t = seg.closestPointToPointParameter(p, true); if (t < t0 || t > t1) return null; seg.at(t, q); return q.distanceTo(p); }).filter(d => d != null);
+      if (ds.length < 20) continue; radio[k] = pc(ds, 0.7);
+    }
+    if (tronco.length >= 3 && Object.keys(radio).length === 4) out = { tronco, radio };
+  } catch (e) { out = null; }
+  scene.userData._cuerpo = out; _cuerpo.vol = out && { tronco: out.tronco.map(t => ({ k: t.k, a: t.a.toArray().map(x => +(x * t.esc).toFixed(3)) })), radio: Object.fromEntries(Object.entries(out.radio).map(([k, r]) => [k, +r.toFixed(3)])) };
+  return out;
+}
+// (lo que se ha apartado del cuerpo al hornear, para la prueba: brazos que se metían en el tronco o las piernas, y piernas
+// que se metían una en otra)
+export const _cuerpo = { brazos: 0, piernas: 0, pies: 0, rodillas: 0, peorBrazo: 1, peorPierna: 0, vol: null, clip: '', porClip: {} };
+const _cl = new THREE.Vector3(), _cq = new THREE.Vector3();
+// (cuánto se mete un punto en el cuerpo: menos de 1, dentro; y si se mete, el punto de su superficie hacia el que salir. mats:
+// las matrices del tronco ya posado; segs: los muslos y las espinillas ya colocados)
+function enCuerpo(C, mats, segs, p, margen, sale) {
+  let peor = 1;
+  for (const t of C.tronco) {
+    const mm = mats[t.k]; if (!mm) continue;
+    // (cada trozo, un cilindro de sección elíptica a lo largo de su hueso, con su alto algo pasado para que se solapen y no
+    // queden huecos entre trozos: un elipsoide se estrechaba arriba y abajo y el brazo se colaba entre la tripa y el pecho)
+    _cl.copy(p).applyMatrix4(mm.inv).sub(t.c); const mg = margen / t.esc;
+    if (Math.abs(_cl.y) > t.a.y * 1.35 + mg) continue;
+    const n = Math.hypot(_cl.x / (t.a.x + mg), _cl.z / (t.a.z + mg));
+    if (n < peor) { peor = n; if (sale) { if (n < 1e-4) _cl.set(0, _cl.y, t.a.z + mg); else { _cl.x /= n; _cl.z /= n; } sale.copy(_cl).add(t.c).applyMatrix4(mm.m); } }
+  }
+  for (const [k, A, Z] of segs) {
+    const r = C.radio[k] + margen; new THREE.Line3(A, Z).closestPointToPoint(p, true, _cq); const d = _cq.distanceTo(p), n = d / r;
+    if (n < peor) { peor = n; if (sale) { const dir = d < 1e-5 ? new THREE.Vector3(1, 0, 0) : p.clone().sub(_cq).divideScalar(d); sale.copy(_cq).addScaledVector(dir, r); } }
+  }
+  return peor;
+}
+// (la distancia más corta entre dos segmentos)
+function distSegs(a0, a1, b0, b1) {
+  const u = a1.clone().sub(a0), v = b1.clone().sub(b0), w = a0.clone().sub(b0), A = u.dot(u), Bb = u.dot(v), Cc = v.dot(v), D = u.dot(w), E = v.dot(w), den = A * Cc - Bb * Bb;
+  let sN, sD = den, tN, tD = den;
+  if (den < 1e-9) { sN = 0; sD = 1; tN = E; tD = Cc; } else { sN = Bb * E - Cc * D; tN = A * E - Bb * D; if (sN < 0) { sN = 0; tN = E; tD = Cc; } else if (sN > sD) { sN = sD; tN = E + Bb; tD = Cc; } }
+  if (tN < 0) { tN = 0; sN = Math.min(Math.max(-D, 0), A); sD = A; } else if (tN > tD) { tN = tD; sN = Math.min(Math.max(Bb - D, 0), A); sD = A; }
+  const sc = Math.abs(sN) < 1e-9 ? 0 : sN / sD, tc = Math.abs(tN) < 1e-9 ? 0 : tN / tD;
+  return w.addScaledVector(u, sc).addScaledVector(v, -tc).length();
 }
 // (hasta dónde llega la cabeza en una dirección: el mapa, entre sus cuatro casillas más cercanas)
 function radioCabeza(cab, x, y, z, d) {
@@ -760,6 +875,63 @@ function posa(M, pose) {
   const c = pose.c; R.H.b.position.copy(R.H.p0).add(_v.set(c[0], c[1], c[2]).applyQuaternion(_q.copy(R.H.PW).invert()).divideScalar(R.H.ps || 1));
   for (const k of GIROS) { const r = R[k]; r.b.quaternion.copy(_q.copy(r.PW).invert().multiply(giro(pose[k], _q2)).multiply(r.PW).multiply(r.q0)); }
   scene.updateMatrixWorld(true);
+  // piernas: el tobillo donde dice la pose, la rodilla hacia delante (entre la cadera y la punta del pie). Antes que los
+  // brazos: estos se apartan de los muslos
+  const cad = mundo(R, 'H', inv), giroH = cad.W.clone().multiply(_q.copy(R.H.W).invert()), fwdH = new THREE.Vector3(0, 0, 1).applyQuaternion(giroH); fwdH.y = 0;
+  const pie = {}, lado = new THREE.Vector3(1, 0, 0).applyQuaternion(giroH); lado.y = 0; lado.normalize();
+  const fh = Math.atan2(fwdH.x, fwdH.z) / G;
+  for (const s of ['L', 'R']) {
+    const P = R[s + 'P'], [L1, L2] = L[s + 'U'];
+    // (y la punta del pie, dentro de lo que gira la cadera: respecto a donde mira la pelvis, hasta 30° hacia dentro y 60° hacia
+    // fuera. Del vídeo de la izquierda de Tabar salía el pie derecho mirando 90° a la izquierda, y la rodilla, que lo sigue,
+    // cruzaba por delante de la otra pierna; cuerpo nuevo)
+    let rp = pose[s + 'r'];
+    if (M.cuerpo) { const rel = ((rp[1] - fh + 540) % 360) - 180, [lo, hi] = s === 'L' ? [-30, 60] : [-60, 30], rc = Math.max(lo, Math.min(hi, rel));
+      if (rc !== rel) { rp = [rp[0], fh + rc, rp[2]]; _cuerpo.pies++; } }
+    const Hp = mundo(R, s + 'U', inv).P, T = P.P.clone().add(new THREE.Vector3(...pose[s + 'p']));
+    // (la rodilla, hacia la punta del pie: es una bisagra y la espinilla gira poco sobre sí misma. Antes iba entre la punta del
+    // pie y hacia donde mira la cadera, y con la cadera muy girada —el armado de la izquierda— la rodilla se iba hasta 28 cm
+    // hacia dentro, en X; el autor, 5 dic 2026: «posturas que son inhumanas». En el cuerpo nuevo, casi solo la punta del pie)
+    const yawPie = giro([0, rp[1], 0]), punta = new THREE.Vector3(0, 0, 1).applyQuaternion(yawPie);
+    const pole = M.cuerpo ? punta.clone().addScaledVector(fwdH.clone().normalize(), 0.25).add(new THREE.Vector3(s === 'L' ? 0.06 : -0.06, 0, 0))
+      : fwdH.clone().normalize().add(punta).add(new THREE.Vector3(s === 'L' ? 0.12 : -0.12, 0, 0));
+    pie[s] = { Hp, T, pole, L1, L2, rp, yawPie, k: dosHuesos(Hp, T, pole, L1, L2) };
+  }
+  // (la rodilla no pasa al otro lado del cuerpo: medido en la pelvis, la derecha se queda a su derecha y la izquierda a su
+  // izquierda; si cruza, la rodilla se abre hacia su lado —el polo, hacia fuera— hasta quedar en su mitad)
+  if (M.cuerpo) for (const s of ['L', 'R']) {
+    const f = pie[s], sg = s === 'L' ? 1 : -1;
+    for (let it = 0; it < 8 && (f.k.E.clone().sub(cad.P).dot(lado)) * sg < 0.03; it++) {
+      if (it === 0) _cuerpo.rodillas++;
+      f.pole = f.pole.clone().addScaledVector(lado, sg * 0.5); f.k = dosHuesos(f.Hp, f.T, f.pole, f.L1, f.L2);
+    }
+  }
+  // (y una pierna no se mete en la otra: si el muslo o la espinilla de una entra en los de la otra —con el grosor de su malla—,
+  // los dos pies se separan lo justo, hacia los lados de la cadera, y se vuelven a colocar)
+  const C = M.cuerpo;
+  if (C) for (let it = 0; it < 4; it++) {
+    const a = pie.L, b = pie.R, r = C.radio;
+    let def = 0;
+    for (const [p0, p1, q0, q1, rr] of [[a.Hp, a.k.E, b.Hp, b.k.E, r.LU + r.RU], [a.k.E, a.k.T, b.k.E, b.k.T, r.LL + r.RL], [a.Hp, a.k.E, b.k.E, b.k.T, r.LU + r.RL], [a.k.E, a.k.T, b.Hp, b.k.E, r.LL + r.RU]])
+      def = Math.max(def, rr - distSegs(p0, p1, q0, q1));
+    if (def <= 0.002) break;
+    if (it === 0) { _cuerpo.piernas++; _cuerpo.peorPierna = Math.max(_cuerpo.peorPierna, def); }
+    a.T.addScaledVector(lado, def / 2 + 0.005); b.T.addScaledVector(lado, -(def / 2 + 0.005));
+    a.k = dosHuesos(a.Hp, a.T, a.pole, a.L1, a.L2); b.k = dosHuesos(b.Hp, b.T, b.pole, b.L1, b.L2);
+  }
+  for (const s of ['L', 'R']) {
+    const U = R[s + 'U'], Lg = R[s + 'L'], P = R[s + 'P'], To = R[s + 'T'], { k, rp, yawPie } = pie[s];
+    const upR = Lg.P.clone().sub(U.P).normalize(), loR = P.P.clone().sub(Lg.P).normalize(), nR = P.P.clone().sub(U.P).normalize();
+    const bisR = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 0, 1), nR).normalize();
+    const Ru = base(k.up, k.bis, new THREE.Matrix4()).multiply(base(upR, bisR, _m).transpose()), Rl = base(k.lo, k.bis, new THREE.Matrix4()).multiply(base(loR, bisR, _m).transpose());
+    const Wu = new THREE.Quaternion().setFromRotationMatrix(Ru).multiply(U.W), Wl = new THREE.Quaternion().setFromRotationMatrix(Rl).multiply(Lg.W);
+    const Wf = giro(rp).multiply(P.W), Wt = yawPie.clone().multiply(To.W);
+    U.b.quaternion.copy(_q.copy(cad.W).invert().multiply(Wu)); Lg.b.quaternion.copy(_q.copy(Wu).invert().multiply(Wl));
+    P.b.quaternion.copy(_q.copy(Wl).invert().multiply(Wf)); To.b.quaternion.copy(_q.copy(Wf).invert().multiply(Wt));
+  }
+  // (lo que los brazos no pueden atravesar: el tronco ya posado y los muslos y las espinillas ya colocados)
+  const mats = C ? Object.fromEntries(TRONCO.map(k => { const m = mundo(R, k, inv).m; return [k, { m, inv: m.clone().invert() }]; })) : null;
+  const segs = C ? [['LU', pie.L.Hp, pie.L.k.E], ['LL', pie.L.k.E, pie.L.k.T], ['RU', pie.R.Hp, pie.R.k.E], ['RL', pie.R.k.E, pie.R.k.T]] : null;
   // brazos: la mano, contada en el pecho en reposo, pasa al pecho de ahora
   const pecho = mundo(R, 'S2', inv).m.multiply(_m.copy(R.S2.M).invert());
   const pq = new THREE.Quaternion().setFromRotationMatrix(_m2.extractRotation(pecho));
@@ -769,19 +941,27 @@ function posa(M, pose) {
     const A = R[s + 'A'], F = R[s + 'F'], Hh = R[s + 'H'], [L1, L2] = L[s + 'A'], an = M.anat[s];
     const Sh = mundo(R, s + 'A', inv).P, T = new THREE.Vector3(...pose[s + 'm']).applyMatrix4(pecho);
     // (el codo no se cierra más de 150°: si la mano pide estar más cerca del hombro, se queda a esa distancia)
-    const dMin = Math.sqrt(L1 * L1 + L2 * L2 - 2 * L1 * L2 * Math.cos((180 - ANATOMIA.codoMax) * G)), dST = T.distanceTo(Sh);
+    // (y en el cuerpo nuevo, 140°: con su brazo musculado, más cerrado el antebrazo se metía en el bíceps; el autor, 5 dic 2026)
+    const codoMax = M.cuerpo ? Math.min(ANATOMIA.codoMax, 140) : ANATOMIA.codoMax;
+    const dMin = Math.sqrt(L1 * L1 + L2 * L2 - 2 * L1 * L2 * Math.cos((180 - codoMax) * G)), dST = T.distanceTo(Sh);
     if (dST < dMin) { T.sub(Sh).multiplyScalar(dMin / Math.max(1e-5, dST)).add(Sh); _anatomia.codo++; }
     const pole = poloHumano(an, s, Sh, T, new THREE.Vector3(...pose[s + 'c']).applyQuaternion(pq), L1, L2, pqInv);
     let k = dosHuesos(Sh, T, pole, L1, L2);
     // (sin meterse en la cabeza: el codo, el antebrazo, la muñeca y la mano, con su grosor, fuera de su volumen; si algo
     // entra, la mano sale hacia la superficie más cercana y el brazo se vuelve a colocar, hasta que nada entre)
-    if (cabM) for (let it = 0; it < 12; it++) {
+    // (y en el cuerpo nuevo, tampoco en el tronco, la cadera, los muslos ni las espinillas: volumenCuerpo. El brazo, desde el
+    // codo: el hombro y el húmero arrancan pegados al tronco)
+    if (cabM || C) for (let it = 0; it < 12; it++) {
       const kB = M.R[ESC]?.kB || 1, mano = k.T.clone().addScaledVector(k.lo, 0.05 * kB), dedos = k.T.clone().addScaledVector(k.lo, 0.1 * kB);
-      const pts = [[Sh.clone().lerp(k.E, 0.7), 0.045], [k.E, 0.045], [k.E.clone().lerp(k.T, 0.5), 0.04], [k.T, 0.04], [mano, 0.04], [dedos, 0.03]];
-      let peor = 1, dl = null;
-      for (const [q, mg] of pts) { const sale = new THREE.Vector3(), kk = enCabeza(M.cab, cabM, cabInv, q, mg, sale); if (kk < peor) { peor = kk; dl = sale.sub(q); } }
+      const pts = [[Sh.clone().lerp(k.E, 0.7), 0.045, false], [k.E, 0.045, true], [k.E.clone().lerp(k.T, 0.5), 0.04, true], [k.T, 0.04, true], [mano, 0.04, true], [dedos, 0.03, true]];
+      let peor = 1, dl = null, deCuerpo = false;
+      for (const [q, mg, cu] of pts) {
+        const sale = new THREE.Vector3();
+        if (cabM) { const kk = enCabeza(M.cab, cabM, cabInv, q, mg, sale); if (kk < peor) { peor = kk; dl = sale.clone().sub(q); deCuerpo = false; } }
+        if (C && cu) { const kk = enCuerpo(C, mats, segs, q, mg * 0.5 * kB, sale); if (kk < peor) { peor = kk; dl = sale.clone().sub(q); deCuerpo = true; } }
+      }
       if (!dl) break;
-      if (it === 0) { _cabeza.apartados++; _cabeza.peor = Math.min(_cabeza.peor, peor); }
+      if (it === 0) { if (deCuerpo) { _cuerpo.brazos++; _cuerpo.peorBrazo = Math.min(_cuerpo.peorBrazo, peor); const pc = _cuerpo.porClip[_cuerpo.clip] ||= { n: 0, peor: 1 }; pc.n++; pc.peor = Math.min(pc.peor, +peor.toFixed(2)); } else { _cabeza.apartados++; _cabeza.peor = Math.min(_cabeza.peor, peor); } }
       T.add(dl.multiplyScalar(1.15)); k = dosHuesos(Sh, T, pole, L1, L2);
     }
     const upR = F.P.clone().sub(A.P).normalize(), loR = Hh.P.clone().sub(F.P).normalize();
@@ -806,21 +986,6 @@ function posa(M, pose) {
     A.b.quaternion.copy(_q.copy(Wp).invert().multiply(Wu)); F.b.quaternion.copy(_q.copy(Wu).invert().multiply(Wf)); Hh.b.quaternion.copy(_q.copy(Wf).invert().multiply(Wh));
     if (FT) FT.b.quaternion.copy(FT.q0).multiply(_q.setFromAxisAngle(_v.set(0, 1, 0), t * G * 0.5));
   }
-  // piernas: el tobillo donde dice la pose, la rodilla hacia delante (entre la cadera y la punta del pie)
-  const cad = mundo(R, 'H', inv), fwdH = new THREE.Vector3(0, 0, 1).applyQuaternion(cad.W.clone().multiply(_q.copy(R.H.W).invert())); fwdH.y = 0;
-  for (const s of ['L', 'R']) {
-    const U = R[s + 'U'], Lg = R[s + 'L'], P = R[s + 'P'], To = R[s + 'T'], [L1, L2] = L[s + 'U'], rp = pose[s + 'r'];
-    const Hp = mundo(R, s + 'U', inv).P, T = P.P.clone().add(new THREE.Vector3(...pose[s + 'p']));
-    const yawPie = giro([0, rp[1], 0]), pole = fwdH.clone().normalize().add(new THREE.Vector3(0, 0, 1).applyQuaternion(yawPie)).add(new THREE.Vector3(s === 'L' ? 0.12 : -0.12, 0, 0));
-    const k = dosHuesos(Hp, T, pole, L1, L2);
-    const upR = Lg.P.clone().sub(U.P).normalize(), loR = P.P.clone().sub(Lg.P).normalize(), nR = P.P.clone().sub(U.P).normalize();
-    const bisR = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 0, 1), nR).normalize();
-    const Ru = base(k.up, k.bis, new THREE.Matrix4()).multiply(base(upR, bisR, _m).transpose()), Rl = base(k.lo, k.bis, new THREE.Matrix4()).multiply(base(loR, bisR, _m).transpose());
-    const Wu = new THREE.Quaternion().setFromRotationMatrix(Ru).multiply(U.W), Wl = new THREE.Quaternion().setFromRotationMatrix(Rl).multiply(Lg.W);
-    const Wf = giro(rp).multiply(P.W), Wt = yawPie.clone().multiply(To.W);
-    U.b.quaternion.copy(_q.copy(cad.W).invert().multiply(Wu)); Lg.b.quaternion.copy(_q.copy(Wu).invert().multiply(Wl));
-    P.b.quaternion.copy(_q.copy(Wl).invert().multiply(Wf)); To.b.quaternion.copy(_q.copy(Wf).invert().multiply(Wt));
-  }
 }
 
 function arcoPie(keys, t, R) {
@@ -836,6 +1001,7 @@ function arcoPie(keys, t, R) {
   return { k: mejor.k, h: Math.min(0.07, mejor.d * 0.35) * Math.sin(Math.PI * u) };
 }
 function hornea(M, nombre, keys, loop) {
+  _cuerpo.clip = nombre;
   _ant.L = _ant.R = 0;
   const { R } = M, D = keys[keys.length - 1][0], n = Math.max(2, Math.round(D * FPS) + 1), ks = Object.keys(R);
   const times = new Float32Array(n), Q = Object.fromEntries(ks.map(k => [k, new Float32Array(n * 4)])), Pp = new Float32Array(n * 3);

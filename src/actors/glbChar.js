@@ -1515,7 +1515,7 @@ const EXPR = {
 const LEGS = 1.3;
 // los gestos que se hacen parado (celebrar, la pena, saludar, soplarse la mano, soltar el brazo, hablar): se cortan en
 // cuanto echa a andar (GlbRig.update)
-const GESTO = /^(Celebrate|Sad|Wave|Sopla|Suelta|Talk|Rodillas|Victoria|Seca)/;
+const GESTO = /^(Celebrate|Sad|Wave|Sopla|Suelta|Talk|Rodillas|Victoria|Seca|Frota)/;
 export class GlbRig {
   constructor(gltf, id = 'sanfermin') {
     const def = GLB_AVATARS[id] || {};
@@ -1636,8 +1636,8 @@ export class GlbRig {
     else if (kind === 'sad' && c.actions.Sad) { const nuevo = !!c.actions.EstiradaR, k = this.sadN = (this.sadN || 0) + 1;
       const n = nuevo ? (c.actions.Rodillas && k % 3 === 0 ? 'Rodillas' : k % 3 === 1 ? 'Sad2' : 'Sad') : c.actions.Sad2 && k % 2 ? 'Sad2' : 'Sad'; c.playOnce(n); c.holdFace('Tired', 'Worried', 1.8); }
     // (los gestos de entre tanto y tanto: soplarse la mano, soltar el brazo. Solo si el pelotari los tiene)
-    // (y en el cuerpo nuevo, secarse la frente con la muñequera)
-    else if (kind === 'tic') { const v = ['Sopla', 'Seca', 'Suelta'].filter(n => c.actions[n]); if (v.length && !c.oneShot) c.playOnce(v[(this.ticN = (this.ticN || 0) + 1) % v.length]); }
+    // (y en el cuerpo nuevo, secarse la frente con la muñequera y frotarse y soplarse las manos)
+    else if (kind === 'tic') { const v = ['Sopla', 'Seca', 'Frota', 'Suelta'].filter(n => c.actions[n]); if (v.length && !c.oneShot) c.playOnce(v[(this.ticN = (this.ticN || 0) + 1) % v.length]); }
     else if (kind === 'pick') c.playOnce('Land', t);
     else if (kind === 'point') { c.playOnce('Talk', t); c.holdFace('Happy', 'Normal', t, 'Point'); }
     else { c.playOnce('Wave', t); c.holdFace('Happy', 'Normal', t, 'Fist'); }
@@ -1875,7 +1875,13 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     else if (g.fase === 'sigue') g.t += dt * ((st.speed || 0) > 2.2 ? 1.2 : 1);   // (corriendo a por la siguiente, algo más deprisa, pero entero)
     const acaba = (g.fase === 'sigue' && g.t >= P2.dur) || g.fase === 'deshace' || fuera;
     g.k = acaba ? g.k - dt * (fuera ? 7 : g.fase === 'deshace' ? 6 : 8) : Math.min(1, g.k + dt * 14);
-    if (g.k > 0) ponGE(P2, g.t, g.k, quieto);
+    // (SE PLANTA PARA PEGAR. El autor, 5 dic 2026: «que cada golpe… esté perfecto». Llegando corriendo, las piernas seguían su
+    // zancada hasta el contacto y la cadera no bajaba: la dejada baja y la sotamano se daban de pie, con los brazos abiertos sin
+    // llegar a la pelota. Como un pelotari de verdad, en el último momento se planta: las piernas y la cadera del golpe entran
+    // desde una décima antes del contacto y se van un cuarto de segundo después, y vuelve a la carrera)
+    const sube = Math.min(1, Math.max(0, (g.t - (G.imp - 0.12)) / 0.12)), baja = Math.min(1, Math.max(0, (g.t - (G.imp + 0.15)) / 0.25));
+    const planta = g.fase === 'deshace' ? 0 : 0.85 * sube * (1 - baja);
+    if (g.k > 0) ponGE(P2, g.t, g.k, Math.max(quieto, planta));
     return g.k > 0;
   };
   function golpeEntero(st, dt, quieto) {

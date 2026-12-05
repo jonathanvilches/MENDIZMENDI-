@@ -25,7 +25,12 @@ const REF = { LA: [0.18, 1.044, 0.002], RA: [-0.18, 1.044, 0.002], brazo: 0.388,
 // todo— y el del contacto. Hasta el 44: después, al volver, se lleva la mano a la cara)
 export const GOLPES = {
   Hit: { f: 'tabar-derecha-3.json', vista: 'espalda', desde: 0, hasta: 44, arma: 19, imp: 25 },
-  HitL: { f: 'tabar-izquierda-2.json', vista: 'espalda', desde: 0, hasta: 44, arma: 26, imp: 32 },
+  // (la izquierda, hasta el 37: desde el 38 sube la mano hacia la cara —en el vídeo se la lleva a la cara al acabar— y en el
+  // juego la mano que pega le cruzaba por delante de la cara)
+  HitL: { f: 'tabar-izquierda-2.json', vista: 'espalda', desde: 0, hasta: 37, arma: 26, imp: 32 },
+  // (el golpe por arriba de Erik Jaka —jaka-golpe-por-arriba.json, de frente— no vale: en ese ejercicio da una zancada de lado
+  // de casi un metro y el vídeo parece grabado en espejo, así que los lados salen cambiados; y en su izquierda el detector ve a
+  // otra persona en muchos fotogramas. Probado el 5 dic 2026: el cuerpo se iba de lado y se salía del sitio)
 };
 const PARES = [[1, 4], [2, 5], [3, 6], [7, 8], [9, 10], [11, 12], [13, 14], [15, 16], [17, 18], [19, 20], [21, 22], [23, 24], [25, 26], [27, 28], [29, 30], [31, 32]];
 const I = { nariz: 0, orejaL: 7, orejaR: 8, hL: 11, hR: 12, cL: 13, cR: 14, mL: 15, mR: 16, kL: 23, kR: 24, rL: 25, rR: 26, tL: 27, tR: 28, taL: 29, taR: 30, pL: 31, pR: 32 };
@@ -35,7 +40,13 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 function esqueleto(def) {
   const D = JSON.parse(readFileSync(RAIZ + def.f, 'utf8'));
-  let sel = D.fotos.map(f => f.gente?.[0] || null);
+  // (siempre la misma persona: la más cerca de la del fotograma de antes. Si en un fotograma el detector solo ve a otra —en el
+  // vídeo de la izquierda de Jaka hay más gente—, ese fotograma se rellena con los de al lado)
+  const cen0 = (() => { const c = D.fotos.flatMap(f => f.gente || []); return { cx: med(c.map(q => q.cx)), cy: med(c.map(q => q.cy)) }; })();
+  let ant = null;
+  let sel = D.fotos.map(f => { const g = f.gente || []; if (!g.length) return null; const ref = ant || cen0;
+    const q = g.reduce((m, x) => Math.hypot(x.cx - ref.cx, x.cy - ref.cy) < Math.hypot(m.cx - ref.cx, m.cy - ref.cy) ? x : m);
+    if (ant && Math.hypot(q.cx - ref.cx, q.cy - ref.cy) > 0.08) return null; ant = q; return q; });
   for (let i = 0; i < sel.length; i++) if (!sel[i]) sel[i] = sel[i - 1] || sel.find(Boolean);
   const N = sel.length;
   const img = sel.map(p => p.img.map(q => q.slice())), mun = sel.map(p => p.mundo.map(q => q.slice()));
