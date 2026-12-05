@@ -77,7 +77,10 @@ function apunta(T, b, c, dir, S) {
 }
 
 /** Aparta de la cabeza los brazos de la figura obj (después de su animación). Devuelve cuántos brazos ha movido. */
-export function sinCabeza(T, obj) {
+// (con suelo: nunca la saca hacia abajo, por debajo del suelo. El autor, 3 dic 2026, de la estirada: «sigo creyendo que traspasa
+// el suelo»: tumbado, con la mano derecha por delante junto a la cabeza, la salida más cercana era hacia abajo y la mano acababa
+// 20 cm dentro del suelo. Solo el pelotari nuevo: el de estilo explorador, como estaba)
+export function sinCabeza(T, obj, { suelo = false } = {}) {
   const B = huesos(obj); if (!B) return 0;
   const S = obj.userData.sinCabS ||= { a: new T.Vector3(), b: new T.Vector3(), q: new T.Quaternion(), q2: new T.Quaternion(), q3: new T.Quaternion(), sh: new T.Vector3(), e: new T.Vector3(), w: new T.Vector3(), t: new T.Vector3(), lo: new T.Vector3(), sale: new T.Vector3(), tmp: new T.Vector3(), q4: new T.Vector3(), hm: new T.Matrix4(), hmInv: new T.Matrix4(), dl: new T.Vector3(), pole: new T.Vector3(), dir: new T.Vector3(), el: new T.Vector3() };
   obj.updateMatrixWorld(true);
@@ -99,6 +102,7 @@ export function sinCabeza(T, obj) {
       movido = true;
       // (la muñeca, hacia fuera lo que se metía lo más metido; el brazo, con sus dos huesos, doblado hacia el mismo lado)
       const Tg = S.t.copy(W).addScaledVector(dl, 1.15), L1 = Sh.distanceTo(E);
+      if (suelo) { const y0 = obj.getWorldPosition(S.su ||= new T.Vector3()).y + 0.06; if (Tg.y < y0) Tg.y = y0; }
       const dir = S.dir.subVectors(Tg, Sh); let d = dir.length(); if (d < 1e-5) break; dir.divideScalar(d);
       d = Math.max(Math.abs(L1 - L2) + 1e-3, Math.min(L1 + L2 - 1e-3, d));
       const pole = S.pole.subVectors(E, Sh); pole.addScaledVector(dir, -pole.dot(dir)); if (pole.lengthSq() < 1e-8) pole.set(0, -1, 0).addScaledVector(dir, -dir.y); pole.normalize();

@@ -1886,6 +1886,33 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     if (ge && !avanzaGE(ge, st, dt, prep, quieto, false)) ge = null;
     char._ge = ge;   // (para las pruebas)
   }
+  // (NADA BAJO EL SUELO, TAMPOCO LA MANO NI LOS DEDOS. El autor, 3 dic 2026, de la estirada: «sigo creyendo que traspasa el
+  // suelo». Medido en partido: tumbado tras la estirada, la punta de los dedos de la derecha, 17-24 cm bajo el suelo medio
+  // segundo. sinSuelo corrige los clips al cargar, pero sin los dedos —los mueve dedos.js— y sin lo que se pone encima en el
+  // partido. Aquí, en cada imagen: si la muñeca baja del suelo, el brazo la sube lo justo; y si los dedos se meten, la muñeca se
+  // dobla hacia arriba hasta dejarlos encima)
+  // (la punta del dedo corazón: sus huesos los trae el cuerpo nuevo, con su propio nombre; se buscan la primera vez)
+  let PUNTA = null;
+  const puntas = () => { if (PUNTA) return PUNTA; PUNTA = { R: null, L: null }; char.root.traverse(o => { if (!o.isBone) return; for (const s of ['R', 'L']) { const re = new RegExp((s === 'R' ? 'Right' : 'Left') + 'Hand(Middle)(3|4)$'); if (!PUNTA[s] && re.test(o.name)) PUNTA[s] = o; } }); return PUNTA; };
+  const _sr = new THREE.Vector3(), _sh = new THREE.Vector3(), _sf = new THREE.Vector3(), _sd = new THREE.Vector3(), _sa = new THREE.Vector3(), _UP = new THREE.Vector3(0, 1, 0);
+  function sueloManos() {
+    char.root.updateMatrixWorld(true); char.root.getWorldPosition(_sr); const suelo = _sr.y + 0.01;
+    for (const [s, K] of [['R', IKR], ['L', IKL]]) {
+      if (!K) continue;
+      K.h.getWorldPosition(_sh);
+      if (_sh.y < suelo + 0.03) { _sh.y = suelo + 0.03; manoA(K, _sh, 1); char.root.updateMatrixWorld(true); K.h.getWorldPosition(_sh); }
+      const P = puntas()[s]; if (!P) continue;
+      P.getWorldPosition(_sf);
+      if (_sf.y >= suelo) continue;
+      _sd.copy(_sf).sub(_sh); const L = _sd.length(); if (L < 1e-3) continue; _sd.divideScalar(L);
+      // (la dirección nueva de los dedos: la misma en horizontal, con lo justo hacia abajo para que la punta quede encima del
+      // suelo; si apuntaban casi en vertical al suelo, hacia donde va el antebrazo, en horizontal)
+      const hz = Math.hypot(_sd.x, _sd.z), yMin = (suelo - _sh.y) / L + 0.04;
+      if (hz < 0.15) { K.f.getWorldPosition(_sa); const fx = _sh.x - _sa.x, fz = _sh.z - _sa.z, fl = Math.hypot(fx, fz) || 1; _sa.set(fx / fl, Math.max(0.05, yMin), fz / fl).normalize(); }
+      else { const y = Math.min(0.9, Math.max(_sd.y, yMin)), r = Math.sqrt(1 - y * y) / hz; _sa.set(_sd.x * r, y, _sd.z * r); }
+      gira(K.h, _sd.clone(), _sa.clone());
+    }
+  }
   // (para el saque: las posturas de llevar y de botar la pelota, solo los huesos del brazo derecho; y la de ir al saque
   // con la pelota delante del pecho, los dos brazos)
   const BRAZO_D = /Right(Shoulder|Arm|ForeArm|ForeArmTwist|Hand)$/, BRAZOS = /(Left|Right)(Shoulder|Arm|ForeArm|ForeArmTwist|Hand)$/, ARD = {}; let llevaK = 0, llevaCK = 0, botaK = 0, botaT = 0;
@@ -2046,6 +2073,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
         if (c.dedos.pedidos.R === 'mango') q.R = 'mango';
         c.mano('R', q.R); c.mano('L', q.L);
       }
+      if (GE) sueloManos();   // (el cuerpo nuevo: ni la mano ni los dedos bajo el suelo)
       if (st.manoW && IKM) {
         c.root.updateMatrixWorld(true); const p = st.manoIzq ? palmaL() : palma();
         if (p) { IKM.h.localToWorld(st.manoW.copy(p.c)); st.manoN?.copy(p.n).transformDirection(IKM.h.matrixWorld); }
@@ -2072,7 +2100,9 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     brazosCuerpo(st.cuerpo, dt);
   };
   // (y las manos, fuera de la cabeza: apartaManos, encima de todo lo demás)
-  const p0 = char.post; char.post = (c, dt) => { p0(c, dt); apartaManos(c); };
+  // (y después, ni la mano ni los dedos bajo el suelo: tumbado tras la estirada, apartaManos alejaba de la cabeza la mano que
+  // iba por delante y la metía en el suelo; sueloManos)
+  const p0 = char.post; char.post = (c, dt) => { p0(c, dt); apartaManos(c); if (GE) sueloManos(); };
   // para el juego, la última red: si la pelota que se dibuja (centro B y radio r, en el mundo) queda dentro de una de sus
   // manos, se aparta lo justo, desde el centro de esa palma hacia fuera (si está justo en el centro, hacia donde mira la
   // palma). Mueve B y devuelve cuánto. Lo usa pelota/match.js después de mover a todos
