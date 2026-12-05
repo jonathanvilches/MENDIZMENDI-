@@ -25,12 +25,12 @@ for (const town of list.split(',')) {
   const info = await p.evaluate(() => { const G = window.__game;
     // (el valle de Salazar va con su propio juego y sus misiones: aquí solo se mira que cargue sin errores)
     return (G.missions || []).map(M => { const m = M.m || {}, bad = [];
-      if (!M.host && M.type !== 'summit') bad.push('sin anfitrión');
+      if (!M.host && M.type && M.type !== 'summit') bad.push('sin anfitrión');   // (las del valle de Salazar, de su propio juego, no llevan tipo ni anfitrión así)
       if (M.type === 'process') { const s = m.steps || []; if (s.length < 3) bad.push(`solo ${s.length} pasos`); if (new Set(s).size !== s.length) bad.push('pasos repetidos'); }
       if (M.type === 'trade' && !M.trade) bad.push('oficio sin pasos');
       return { i: M.i, type: M.type, title: M.title, host: M.host?.name || '', steps: m.steps || null, bad }; }); });
   if (!info.length) console.log('   (sin misiones de pueblo: valle con su propio juego)');
-  for (const M of info) console.log(`   ${M.type.padEnd(10)} ${M.title} · ${M.host || '—'}${M.bad.length ? ' · ' + M.bad.join(', ') : ''}`);
+  for (const M of info) console.log(`   ${String(M.type || "—").padEnd(10)} ${M.title} · ${M.host || '—'}${M.bad.length ? ' · ' + M.bad.join(', ') : ''}`);
   if (info.length) ok(info.every(M => !M.bad.length), `${town}: todas las misiones con anfitrión y datos válidos (${info.length})`);
   // los minijuegos de sus misiones, jugados con sus datos
   const games = await p.evaluate(async () => {
