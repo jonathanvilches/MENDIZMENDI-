@@ -46,6 +46,11 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
   - en euskera, el nombre de los torneos («Torneo de Promesas del Cuatro y Medio · edición 1») y la caja de los tantos
     («A 12 tantos», ahora «12 tantora») salían en castellano (`src/data/eu-mas.json`, `src/data/eu-mas.js`,
     `src/game/torneo.js`, `aTantos`).
+- (5 dic, Pelota · personajes) Dentro del pueblo, en euskera (HUD, diálogo, libro, mapa, mochila, pausa, tienda y
+  recompensa): nada cortado, pero la montura y los compañeros estaban sin traducir («Tu montura», «Tu perro», «Caballo
+  de Burguete», «Llamar al caballo», «Cambiar de montura», la ventana de elegir montura y sus fichas), y el aviso del
+  principio salía «Hitz egin Guía Maite para empezarrekin»: ahora «Hitz egin Maite gidarekin hasteko»
+  (`src/data/eu-mas.json`, `src/data/eu-mas.js`).
 - (5 dic, Pelota · personajes) Revisión de la letra en las pantallas de pelota, a 844×390, 667×375, 1280×720 y 390×844:
   menú, Campeonatos, Leyendas, colección, Frontones, El Circuito, Retos, «Elige tu pelotari», el cuadro del torneo,
   antes del partido, marcador, pausa y resumen. Arreglado lo que salía montado o cortado:

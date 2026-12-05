@@ -98,6 +98,11 @@ export const EU_RX_MAS = [
   [/^(.+) y (.+)$/, (m, a, b) => NOM.test(a) && NOM.test(b) && m.length < 60 ? `${e(a)} eta ${e(b)}` : null],
   [/^Visita (.+)\.$/, (m, a) => { const L = a.split(/, | o /); return L.every(x => NOM.test(x)) ? `Bisitatu ${lista(L.map(e), 'edo')}.` : null; }],
   [/^de (\d+) (escuchados|descubiertas|tocados)$/, (m, n, k) => `/ ${n} ${{ escuchados: 'entzunda', descubiertas: 'aurkituta', tocados: 'jota' }[k]}`],
+  [/^Nueva comarca · (.+)$/, (m, a) => `Eskualde berria · ${e(a)}`],
+  // (el aviso del principio, «Habla con Guía Maite para empezar»: la plantilla de «Habla con…» se lo tragaba entero y
+  // salía «Hitz egin Guía Maite para empezarrekin»)
+  [/^Guía ([A-ZÁÉÍÓÚÑ][\wáéíóúñ]+)$/, '$1 gida'],
+  [/^Habla con (.+) para empezar$/, (m, a) => { const t = e(a); return `Hitz egin ${t}${/[aeiou]$/i.test(t) ? 'rekin' : 'ekin'} hasteko`; }],
   [/^(.+) · edición (\d+)$/, (m, a, n) => `${e(a)} · ${n}. edizioa`],
   [/^(\d{4}|Siglo [IVXL]+) · (Pared izquierda|Trinquete|Plaza libre)$/, (m, y, k) => `${y.replace(/^Siglo ([IVXL]+)$/, '$1. mendea')} · ${e(k)}`],
   // (la portada, el mapa y la galería de pueblos: contadores, anterior y siguiente, «por descubrir» y los comercios)
