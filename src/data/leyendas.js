@@ -12,9 +12,10 @@
 //    de 97 a 99 de media; las leyendas, de 92 a 94
 //  · golpe: su golpe preferido en el juego (game/estrellas.js, statsEstrella)
 //  · rareza: 'icono' (las cuatro más grandes) o 'leyenda'
+// (Mikel Urrutikoetxea estuvo en la primera lista; el autor, 5 dic 2026: «Urrutikoetxea no quiero que salga»)
 // Fuentes (consultadas el 5 dic 2026): Wikipedia (Campeonato Manomanista, Juan Martínez de Irujo, Rubén Beloki, zaguero, Augusto
-// Ibáñez Sacristán «Titín III»); Wikimedia Commons (Atano III, de Azkoitia); Noticias de Navarra (Retegi II y el club de la Triple Corona, 31 mar 2026; Mikel
-// Urrutikoetxea, 18 sep 2025; la Triple Corona de Barriola); Deia (las txapelas de Olaizola II, 21 nov 2022); Argia y Ahotsak (Abel Barriola: 19 años de profesional).
+// Ibáñez Sacristán «Titín III»); Wikimedia Commons (Atano III, de Azkoitia); Noticias de Navarra (Retegi II y el club de la Triple Corona, 31 mar 2026; la Triple
+// Corona de Barriola); Deia (las txapelas de Olaizola II, 21 nov 2022); Argia y Ahotsak (Abel Barriola: 19 años de profesional).
 export const LEYENDAS = [
   { id: 'retegi', name: 'Retegi II', nombre: 'Julián Retegi', town: 'Eratsun', puesto: 'Delantero', era: 'Años 80 y 90', rareza: 'icono', base: 'Jokin',
     corona: true, palmares: [{ n: 11, t: 'Manomanista', d: 'nueve seguidos, el récord' }, { n: 5, t: 'Parejas' }, { n: 19, t: 'Txapelas' }],
@@ -37,9 +38,6 @@ export const LEYENDAS = [
   { id: 'barriola', name: 'Barriola', nombre: 'Abel Barriola', town: 'Leitza', puesto: 'Zaguero', era: '1998 – 2017', rareza: 'leyenda', base: 'Mikel',
     corona: true, palmares: [{ n: 19, t: 'Temporadas', d: 'de profesional, de zaguero' }],
     stats: { fuerza: 5, agilidad: 4, velocidad: 4 }, bonus: 8, golpe: 'rebote' },
-  { id: 'urrutikoetxea', name: 'Urrutikoetxea', nombre: 'Mikel Urrutikoetxea', town: 'Zaratamo', puesto: 'Delantero', era: '2009 – 2025', rareza: 'leyenda', base: 'Unai',
-    corona: true, palmares: [{ n: 1, t: 'Manomanista', d: '2015' }],
-    stats: { fuerza: 4, agilidad: 5, velocidad: 4 }, bonus: 6, golpe: 'aguante' },
 ];
 /** La leyenda de un nombre («Retegi II», «Irujo», o el de la carta con su pareja «Irujo · Barriola»), o null */
 export const leyendaDe = (name) => { const n = String(name || '').split(/[,·(]/)[0].trim().toLowerCase(); return n ? LEYENDAS.find(L => L.name.toLowerCase() === n) || null : null; };

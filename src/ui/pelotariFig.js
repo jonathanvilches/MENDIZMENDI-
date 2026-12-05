@@ -27,9 +27,9 @@ const VS = { azul: byId(import.meta.glob('@pelotaris/vs/azul/*.webp', { eager: t
 if (Object.keys(VS.rojo).length) { hdTable('pelotari-rojo', ROJO, VS.rojo, 1024); hdTable('pelotari-azul', AZUL, VS.azul, 1024); }
 
 // LAS LEYENDAS CON SU CARA (data/leyendas.js; el autor, 5 dic 2026: «busca las imágenes reales y genera imágenes con sus
-// caras para las cards de las leyendas»): dibujadas en Higgsfield (GPT Image 2.6) con el cuerpo, la ropa y la postura de las
-// del juego y la cara de una foto libre de Wikimedia Commons; la colorada, la misma con la camiseta pasada a rojo. Las que
-// aún no la tienen llevan la figura de su pelotari de la plantilla (base). Cómo se hicieron: entrega/leyendas/LEEME.md
+// caras para las cards de las leyendas»): src/assets/pelotaris/leyendas/{azul,rojo}/<id>.webp, si las hay. Las primeras,
+// dibujadas en Higgsfield desde fotos de Wikimedia Commons, se quitaron el mismo día (el autor: «no se parecen en nada»):
+// hasta tener unas que se parezcan, cada leyenda lleva la figura de su pelotari de la plantilla (base). entrega/leyendas/LEEME.md
 const LEY = { azul: byId(import.meta.glob('../assets/pelotaris/leyendas/azul/*.webp', { eager: true, query: '?url', import: 'default' })), rojo: byId(import.meta.glob('../assets/pelotaris/leyendas/rojo/*.webp', { eager: true, query: '?url', import: 'default' })) };
 const leyFig = (name, side) => { const L = leyendaDe(name); return (L && (LEY[side === 'azul' ? 'azul' : 'rojo'][L.id] || LEY.azul[L.id])) || null; };
 // la plantilla del autor: 11 chicos y 11 chicas (Iñigo es el protagonista: no sale de rival)

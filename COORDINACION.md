@@ -20,15 +20,16 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 - (5 dic, Pelota · personajes) Las leyendas de la pelota, como en el FIFA. El autor: «Retegui, Olaizola, Juan Martínez
   de Irujo, Barriola… que se puedan conseguir por sorteo, que te toque o comprándolo».
-  - Son ocho: Retegi II, Irujo, Atano III y Olaizola II (iconos), y Titín III, Beloki, Barriola y Urrutikoetxea
-    (leyendas). Llevan solo el palmarés comprobado, con sus fuentes en `src/data/leyendas.js`.
+  - Son siete: Retegi II, Irujo, Atano III y Olaizola II (iconos), y Titín III, Beloki y Barriola (leyendas). Llevan
+    solo el palmarés comprobado, con sus fuentes en `src/data/leyendas.js`. Urrutikoetxea, fuera (el autor: «no quiero
+    que salga»).
   - Se consiguen en sobres de 100 txanponak, en el sorteo del día, cambiando cromos o comprándolas
     (`src/game/leyendas.js`). El primer sobre es de regalo y trae una leyenda segura.
   - Los txanponak se ganan jugando: 30 por partido ganado y 12 por perdido. Salen en el resumen del partido.
   - En el menú hay una pestaña dorada nueva, «Leyendas». Las que son tuyas se eligen en «Elige tu pelotari».
   - Cartas nuevas: icono de marfil y oro, leyenda del rojo de la faja.
-  - Irujo, Olaizola II, Titín III y Barriola llevan su cara, dibujada en Higgsfield desde fotos libres de Commons
-    (`entrega/leyendas/LEEME.md`).
+  - Por ahora, sin caras: las dibujadas en Higgsfield se quitaron porque no se parecían (`entrega/leyendas/LEEME.md`).
+    Cada leyenda lleva la figura de un pelotari de la plantilla.
 
   Visto a 1280×720, a 844×390 y en vertical.
 - (6 dic, Pelota · personajes) El Circuito menos apilado (el autor: «la información está muy apilada»):

@@ -1,47 +1,57 @@
-# Las caras de las leyendas de la pelota (5 dic 2026)
+# Las caras de las leyendas de la pelota
 
-El autor: «busca las imágenes reales y genera imágenes con sus caras para las cards de las leyendas».
+## Primer intento (5 dic 2026): quitado
 
-Cada figura es un dibujo hecho en Higgsfield (GPT Image 2.6, calidad media, 1k, fondo transparente) a partir de dos
-referencias:
+El autor pidió «busca las imágenes reales y genera imágenes con sus caras para las cards de las leyendas». Se dibujaron
+cuatro en Higgsfield: Irujo, Olaizola II, Titín III y Barriola. Se usó GPT Image 2.6, calidad media, 1k y fondo
+transparente. Cada una salió de dos referencias:
 
-- **El cuerpo**: la figura azul de Jokin, `src/assets/pelotaris/web/vs/azul/jokin.webp`. De ella salen el estilo, la
-  postura, la ropa y el encuadre, iguales que en las demás cartas.
-- **La cara**: una foto libre de Wikimedia Commons, recortada a la cabeza.
+- la figura azul de Jokin (`src/assets/pelotaris/web/vs/azul/jokin.webp`), para el estilo, la postura y la ropa;
+- una foto libre de Wikimedia Commons, recortada a la cabeza.
 
-La foto no va en el juego; solo el dibujo. Las figuras están en `src/assets/pelotaris/leyendas/{azul,rojo}/<id>.webp`, a
-512 × 768. La colorada es la azul con la camiseta pasada a rojo por su tono
-(`node tools/leyendas-figuras.mjs <carpeta de las generadas> src/assets/pelotaris/leyendas irujo olaizola …`). El juego las coge por el nombre de la leyenda
-(`ui/pelotariFig.js`, `leyFig`).
+El autor, al verlas: «no se parecen en nada». Se quitaron del juego el mismo día y las leyendas volvieron a la figura de
+su pelotari de la plantilla (`base` en `src/data/leyendas.js`). El código que las pone sigue: si hay archivos en
+`src/assets/pelotaris/leyendas/{azul,rojo}/<id>.webp`, salen solos (`ui/pelotariFig.js`, `leyFig`).
 
-| Leyenda | Foto de referencia (Wikimedia Commons) | Autor | Licencia | Trabajo de Higgsfield |
-|---|---|---|---|---|
-| Irujo | File:Juan_Martinez_de_Irujo_(cropped).jpg | Luistxo | CC BY-SA 3.0 | 1e53de0e-76c9-4c02-aa25-b75c16f0623a |
-| Olaizola II | File:Olaizola_II.JPG (sale de Titin_iii.jpg) | kurtxio; recorte de GDuwen | CC BY 2.0 | 9343d401-d2ab-4a8f-a4c3-d1a8093069bf |
-| Titín III | File:Titin_iii.jpg | kurtxio (Flickr) | CC BY 2.0 | 1642bcae-a5a0-49c9-a086-475e8f731812 |
-| Barriola | File:Abel_Barriola_0001.jpg | bedaio3000 (Flickr) | CC BY-SA 2.0 | 80afca3f-472b-4f91-9148-ac51bf1c98be |
+### Por qué no se parecían
 
-## Lo que falta
+- **Las fotos eran malas para una cara**:
+  - Olaizola II, de lejos y movido;
+  - Titín III, tirándose al suelo con la cara hacia abajo;
+  - Barriola, a media distancia.
+  
+  Solo la de Irujo era de frente, y era un selfi.
+- **El estilo de las figuras del juego borra los rasgos**: ojos enormes y cara de niño. Con esas proporciones, cualquier
+  adulto acaba pareciendo el mismo muñeco.
+- **Calidad media**: se eligió por los créditos que quedaban (5).
 
-- **Atano III**: hay foto, File:Atano_III.jpg (Indalecio Ojanguren, Archivo General de Gipuzkoa, CC BY-SA 3.0, de 1946, con
-  su txapela). Higgsfield cortó por el límite diario de generaciones de la cuenta. Hay que repetirla con el mismo texto
-  y la txapela negra puesta.
-- **Retegi II, Beloki y Urrutikoetxea**: no hay foto libre en Commons. Las de prensa (Noticias de Navarra, Deia, Onda
-  Vasca) no se pueden bajar desde la sesión. Hace falta que el autor pase una foto de cada uno.
+### Qué haría falta para que se parezcan
 
-Mientras tanto, esas cuatro llevan la figura de su pelotari de la plantilla (`base` en `src/data/leyendas.js`).
+1. **Una foto buena de cada uno**: de frente o de tres cuartos, con luz, la cara grande y sin gorra (Atano III, con su
+   txapela). Mejor dos o tres por pelotari. En Commons no las hay. Las tiene que pasar el autor.
+2. **Un estilo con los rasgos de verdad**: proporciones de adulto, ojos de tamaño normal, la nariz, la mandíbula y las
+   arrugas de cada uno. Sería ilustrado, como las cartas de icono de los juegos de fútbol, y no el muñeco de las figuras.
+3. **Calidad alta**: 1,25 créditos cada una.
 
-## El texto que se usó
+Otra vía: poner en la carta su foto real recortada, como hace el FIFA. También hace falta una foto buena de cada uno.
 
-> Image 1 is a character from a mobile sports game: a stylized 3D animated cartoon Basque pelota player, full body,
-> standing in a relaxed A-pose with open palms facing forward, wearing a plain bright blue t-shirt, white trousers, white
-> sneakers and beige leather hand protectors, centered on a plain background. Image 2 is a photo of an adult man. Redraw
-> the character of image 1 in exactly the same 3D animated art style, same pose, same framing and size in the frame, same
-> clothes and same body proportions, but turn him into the man of image 2: [su edad, su pelo, su cara…], so the figure
-> looks like a stylized animated version of that man. Keep the soft shading and big expressive eyes of image 1. Full body
-> from head to sneakers, nothing cropped. No text, no logos, no background.
+### Fotos que se usaron (Wikimedia Commons)
+
+| Leyenda | Foto | Autor | Licencia |
+|---|---|---|---|
+| Irujo | File:Juan_Martinez_de_Irujo_(cropped).jpg | Luistxo | CC BY-SA 3.0 |
+| Olaizola II | File:Olaizola_II.JPG (sale de Titin_iii.jpg) | kurtxio; recorte de GDuwen | CC BY 2.0 |
+| Titín III | File:Titin_iii.jpg | kurtxio (Flickr) | CC BY 2.0 |
+| Barriola | File:Abel_Barriola_0001.jpg | bedaio3000 (Flickr) | CC BY-SA 2.0 |
+| Atano III (no llegó a hacerse) | File:Atano_III.jpg | Indalecio Ojanguren, Archivo General de Gipuzkoa | CC BY-SA 3.0 |
+
+De Retegi II y Beloki no hay foto libre en Commons. Urrutikoetxea ya no está entre las leyendas (el autor: «no quiero que
+salga»).
+
+`tools/leyendas-figuras.mjs` pasa una figura generada a 512 × 768, en azul y en colorado:
+`node tools/leyendas-figuras.mjs <carpeta de las generadas> src/assets/pelotaris/leyendas id1 id2 …`.
 
 ## Ojo con los derechos
 
-Son caras de personas reales. Antes de publicar el juego fuera del círculo del autor conviene pedirles permiso, por el
-derecho a la propia imagen. Los nombres y el palmarés son datos públicos, con sus fuentes en `src/data/leyendas.js`.
+Son caras de personas reales. Antes de publicar el juego fuera del círculo del autor, conviene pedirles permiso (derecho a
+la propia imagen).

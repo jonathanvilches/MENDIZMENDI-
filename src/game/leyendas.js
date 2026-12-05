@@ -1,5 +1,5 @@
 // LAS LEYENDAS DE LA PELOTA, como en los juegos de fútbol (el autor, 5 dic 2026: «que se puedan conseguir eso, o por
-// sorteo, o que te toque, o que lo puedas comprar, como hacen en el FIFA»). Las ocho (data/leyendas.js) se consiguen:
+// sorteo, o que te toque, o que lo puedas comprar, como hacen en el FIFA»). Las siete (data/leyendas.js) se consiguen:
 //  · en los sobres de leyenda (100 txanponak): con suerte sale una leyenda (16 %) o un icono (4 %); si no, cromos. La
 //    leyenda que ya tienes, repetida, también se cambia por cromos. El primer sobre, de regalo y con una leyenda segura
 //  · en el sorteo del día, gratis una vez al día: txanponak, cromos y, muy de vez en cuando, una leyenda
