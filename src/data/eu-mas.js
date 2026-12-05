@@ -87,7 +87,18 @@ const PORTADA = {
   'Pellizca o usa + y − para ampliar · arrastra para moverte · toca un sitio para marcar tu destino': 'Atximurtu edo erabili + eta − handitzeko · arrastatu mugitzeko · ukitu leku bat zure helmuga markatzeko',
 };
 export const EU_MAS = { ...MAS, ...T, ...PORTADA };
+// (un nombre propio, o dos o tres palabras con mayúscula unidas por «de», «del», «la»…: «Sangüesa», «Sierra de Aralar»)
+const NOM = /^[A-ZÁÉÍÓÚÑ][\wáéíóúñü-]*(?: (?:de|del|la|las|los|el|[A-ZÁÉÍÓÚÑ][\wáéíóúñü-]*))*$/;
+const lista = (L, y) => L.length > 1 ? `${L.slice(0, -1).join(', ')} ${y} ${L.at(-1)}` : L[0];
 export const EU_RX_MAS = [
+  // (5 dic 2026, revisión del menú en euskera: lo que se quedaba en castellano)
+  [/^(.+) · nivel (\d+)$/, (m, a, n) => `${e(a)} · ${n}. maila`], [/^Puesto (\d+)\.º de (\d+)$/, '$1. postua ($2 jokalari)'],
+  [/^(.+) \(([QE])\)$/, (m, a, k) => `${e(a)} (${k})`],
+  [/^(\d+) comarcas$/, '$1 eskualde'], [/^(\d+) pueblos$/, '$1 herri'],
+  [/^(.+) y (.+)$/, (m, a, b) => NOM.test(a) && NOM.test(b) && m.length < 60 ? `${e(a)} eta ${e(b)}` : null],
+  [/^Visita (.+)\.$/, (m, a) => { const L = a.split(/, | o /); return L.every(x => NOM.test(x)) ? `Bisitatu ${lista(L.map(e), 'edo')}.` : null; }],
+  [/^de (\d+) (escuchados|descubiertas|tocados)$/, (m, n, k) => `/ ${n} ${{ escuchados: 'entzunda', descubiertas: 'aurkituta', tocados: 'jota' }[k]}`],
+  [/^(\d{4}|Siglo [IVXL]+) · (Pared izquierda|Trinquete|Plaza libre)$/, (m, y, k) => `${y.replace(/^Siglo ([IVXL]+)$/, '$1. mendea')} · ${e(k)}`],
   // (la portada, el mapa y la galería de pueblos: contadores, anterior y siguiente, «por descubrir» y los comercios)
   [/^(\d+)\/(\d+) comarcas$/, '$1/$2 eskualde'], [/^(\d+) de (\d+) misiones$/, '$1/$2 misio'],
   [/^(.+), (\d+) de (\d+) misiones$/, (m, a, n, k) => `${e(a)}, ${n}/${k} misio`], [/^(.+) · (\d+) de (\d+)$/, (m, a, n, k) => `${e(a)} · ${n}/${k}`],

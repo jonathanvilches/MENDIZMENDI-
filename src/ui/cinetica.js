@@ -7,6 +7,7 @@
 // que las líneas se partan por las palabras y nunca por la mitad. Con «reducir movimiento», nada.
 import './cinetica.css';
 import { reducido } from './motion.js';
+import { tr } from '../i18n.js';
 
 /** Pone en marcha la entrada letra a letra de un elemento que solo tiene texto. estilo: 'sube' (títulos), 'junta'
  *  (antetítulos) o 'cae' (nombres grandes); retardo en ms antes de la primera letra; paso, ms entre letra y letra.
@@ -14,7 +15,9 @@ import { reducido } from './motion.js';
 export function cinetica(el, { estilo = 'sube', retardo = 0, paso } = {}) {
   if (!el || typeof document === 'undefined') return null;
   if (el.children.length && !el.classList.contains('cin')) return null;
-  const txt = el.dataset.cinTxt ?? el.textContent;
+  // (ya traducido: partido en letras, el traductor no reconoce la frase, y en euskera los títulos del menú se quedaban en
+  // castellano, «CIMAS» por «Gailurrak»)
+  const txt = el.dataset.cinTxt ?? tr(el.textContent);
   if (!txt.trim()) return null;
   if (reducido()) return el;
   // (lo largo, más deprisa: el título entero tarda como mucho medio segundo en estar)

@@ -32,6 +32,11 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
     mochila, la pausa, la tienda y la recompensa: todo bien): en Torneos, en el móvil pequeño, «Jolastu» es más ancho
     que «Jugar» y la caja de al lado se quedaba en «Baztan-Bidas…». En las cartas estrechas, el botón y la caja llevan
     menos aire, y en las más estrechas (640×360) el botón va sin el triángulo (`src/hub/torneos.css`).
+  - en euskera, el título grande de cada sección del menú salía en castellano («CIMAS», «PROGRESO»): se partía en letras
+    para la animación antes de traducirlo (`src/ui/cinetica.js`, ahora traduce primero). Y lo que faltaba por traducir
+    del menú: Progreso entero, Perfil, Frontones, Tradiciones, los contadores («/ 44 aurkituta»), «nivel», «puesto», las
+    pistas de las colecciones («5 eskualde», «Zangoza eta Erribera») y cuatro misiones (`src/data/eu-mas.json`,
+    `src/data/eu-mas.js`). De 816 textos sin traducir a casi solo nombres propios.
 - (5 dic, Pelota · personajes) Revisión de la letra en las pantallas de pelota, a 844×390, 667×375, 1280×720 y 390×844:
   menú, Campeonatos, Leyendas, colección, Frontones, El Circuito, Retos, «Elige tu pelotari», el cuadro del torneo,
   antes del partido, marcador, pausa y resumen. Arreglado lo que salía montado o cortado:
