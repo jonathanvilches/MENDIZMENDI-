@@ -334,7 +334,7 @@
  {
   "fuente": "src/data/eu-mas.js",
   "json": "eu-mas.json",
-  "kb": 291,
+  "kb": 293,
   "exporta": [
    "EU_MAS",
    "EU_ROLES",
@@ -342,12 +342,12 @@
    "EU_RX_MAS",
    "EU_TOWNS"
   ],
-  "funciones": 149
+  "funciones": 151
  },
  {
   "fuente": "src/data/eu-mas.json",
   "json": "eu-mas.json",
-  "kb": 279,
+  "kb": 281,
   "exporta": [
    "Abeto",
    "Acebo",
@@ -374,6 +374,7 @@
    "Bosque",
    "Bosques",
    "Brezo",
+   "Burro",
    "Cabra",
    "Camello",
    "Camino",
@@ -471,6 +472,7 @@
    "Momotxorros",
    "Monolitos",
    "Montaña",
+   "Montura",
    "Monumento",
    "Monumentos",
    "Murallas",
