@@ -1207,6 +1207,8 @@ const FR_CSS = `
 .c3-chip.frg-mit{background:linear-gradient(135deg,#fff3c4,#ffd166 50%,#f5a623);color:#2a1600;box-shadow:0 2px 10px rgba(0,0,0,.35)}
 .c3-port.frg-m.frente{box-shadow:0 0 0 2px #ffd166,0 18px 44px rgba(0,0,0,.55),0 0 46px rgba(255,209,102,.3)}
 @media (orientation:landscape) and (max-height:500px){.frg-zonas button{min-height:32px;padding:5px 10px}}
+/* (de pie, los filtros en su propia fila, debajo del título: al lado lo apretaban hasta dejarlo en «FRON…») */
+@media (orientation:portrait){.frg-pant .pt-top{flex-wrap:wrap;row-gap:8px}.frg-pant .pt-der{order:3;flex:1 1 100%;min-width:0}.frg-pant .frg-zonas{max-width:100%;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}}
 @media (orientation:landscape) and (max-height:500px){.frg-que{display:none}}
 `;
 const tipoTxt = (F) => { const eu = isEU(), T = TIPOS[F.tipo] || TIPOS.izquierda, a = typeof F.anio === 'number' ? ` · ${F.anio}` : '';
@@ -1841,14 +1843,19 @@ function cssMenuD() {
 .lg-card.pm-pant{gap:clamp(8px,2.2vh,16px);padding:clamp(6px,1.6vh,14px) clamp(12px,2.4vw,28px) clamp(8px,2vh,16px);max-width:1400px;margin:0 auto}
 .pm-top-bar{display:flex;align-items:center;gap:clamp(6px,1.2vw,14px);min-height:44px}
 .pm-top-bar .pt-atras{flex:none}
-.pm-tabs{display:flex;align-items:center;isolation:isolate;min-width:0}
+.pm-tabs{display:flex;align-items:center;isolation:isolate;min-width:0;flex:0 1 auto;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}
+.pm-tabs::-webkit-scrollbar{display:none}
 .pm-tab{position:relative;height:44px;padding:0 clamp(8px,1.4vw,16px);border:0;background:none;color:#b9a9e6;font:800 clamp(14px,3.8vh,17px)/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;cursor:pointer;transition:color .15s}
 .pm-tab:hover{color:#efe8ff}.pm-tab.on{color:#fff}
 /* (las leyendas, en oro, con su punto si hay algo esperando: el sobre de regalo o el sorteo del día) */
 .pm-tab.pm-ley{color:#ffd166}.pm-tab.pm-ley:hover{color:#ffe7a6}
 .pm-tab.pm-ley.aviso::after{content:"";position:absolute;top:9px;right:clamp(2px,.6vw,8px);width:8px;height:8px;border-radius:50%;background:#ff4fc8;box-shadow:0 0 8px #ff4fc8}
 .pm-tab.on::before{content:"";position:absolute;inset:7px 0;z-index:-1;transform:skewX(-14deg);background:linear-gradient(90deg,rgba(255,79,200,.3),rgba(138,60,255,.24));border-bottom:3px solid #ff4fc8}
-.pm-der{margin-left:auto;display:flex;align-items:center;gap:8px;min-width:0}
+.pm-der{margin-left:auto;flex:none;display:flex;align-items:center;gap:8px;min-width:0}
+/* (en una pantalla estrecha las pestañas no pisan el frontón ni tu ficha: más prietas, el frontón sin su rótulo y, si aun así
+   no caben, se deslizan con el dedo. Con la pestaña de las leyendas, a 667 px, «Leyendas» montaba sobre «Frontón Lesaka») */
+@media (orientation:portrait) and (max-width:380px){.pm-der .tq-sede>span{display:none}.pm-der .tq-sede{padding:6px 10px}}
+@media (max-width:760px) and (orientation:landscape){.pm-tab{padding:0 7px;font-size:clamp(13px,3.6vh,15px)}.pm-der .tq-sede>span{display:none}.pm-der .tq-sede{padding:6px 10px}.pm-niv{min-width:74px}}
 .pm-der .tq-sede{min-height:40px;padding:6px 12px}
 .pm-yo{display:flex;align-items:stretch;height:44px;border:1px solid rgba(92,141,255,.55);border-radius:8px;overflow:hidden;background:rgba(12,6,30,.6)}
 .pm-media{width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:#5c8dff;color:#08122e}
@@ -1898,7 +1905,7 @@ function cssMenuD() {
 .pm-rueda{display:flex;align-items:center;white-space:nowrap;animation:pm-cinta 30s linear infinite;font:600 14px/1 var(--f-body,system-ui),sans-serif;color:#e8e0ff}
 .pm-rueda>i,.pm-copia>i{padding:0 14px;color:#ff8fdc;font-style:normal}
 .pm-copia{display:flex;align-items:center}
-@media (orientation:portrait){.pm-top-bar{flex-wrap:wrap}.pm-der{margin-left:0;width:100%;justify-content:space-between}.pm-jugar{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(180px,1fr) auto;overflow-y:auto}.pm-mos{grid-auto-rows:120px}}
+@media (orientation:portrait){.pm-top-bar{flex-wrap:wrap;row-gap:4px}.pm-top-bar .pm-tabs{order:3;flex:1 1 100%;justify-content:space-between}.pm-tab{padding:0 clamp(3px,1.2vw,8px);font-size:clamp(13px,3.8vw,16px)}.pm-der{order:2;margin-left:auto;flex:0 1 auto;justify-content:flex-end}.pm-jugar{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(180px,1fr) auto;overflow-y:auto}.pm-mos{grid-auto-rows:120px}}
 @media (prefers-reduced-motion:reduce){.pm-t,.pm-t.sel::before{animation:none}.pm-rueda{animation:none}}`;
   document.head.appendChild(st);
 }
