@@ -12,7 +12,9 @@ import { paginaNueva } from './update.js';
 export const PILOTA = typeof window !== 'undefined' && (!!window.__PILOTA__ || new URLSearchParams(location.search).get('app') === 'pilota');
 
 const CSS = `
-#hp-inicio{position:fixed;inset:0;z-index:9000;overflow:hidden;background:#06140d;color:#fff}
+/* (por encima del menú de pelota, .lg-root a 30 000, que se monta detrás mientras se ve la portada: con 9000, si el menú acababa
+   de montarse antes de pulsar «Jugar», la tapaba y el botón quedaba debajo; 5 dic 2026) */
+#hp-inicio{position:fixed;inset:0;z-index:30050;overflow:hidden;background:#06140d;color:#fff}
 #hp-inicio.sale{animation:hp-sale .42s cubic-bezier(.5,0,.75,0) both;pointer-events:none}
 /* (la portada del Manomanista, la del icono, a toda la pantalla y más ancha que ella, para que Iñigo quede a la derecha y
    el título a la izquierda, sobre el verde del frontis. Sin velo encima: el autor, 28 nov 2026, «no hace falta que pongas
