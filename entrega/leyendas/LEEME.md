@@ -49,8 +49,11 @@ Fotos nuevas para el segundo intento:
 - **Titín III**: File:Titín_III.jpg, de Commons, el retrato de su artículo en Wikipedia. Sale de cara y nítido.
 - **Olaizola II**: dos fotos que pasó el autor, de cara y con buena luz. Son de prensa: sirven solo de referencia y no
   van en el juego. Están en el scratchpad de la sesión, no en el repositorio.
+- **Retegi II**: dos fotos que pasó el autor el 5 dic, con la camiseta roja de BBK. Una es de cuerpo entero, sacando,
+  con la cara de frente y nítida; la otra, de medio cuerpo, con la cara de tres cuartos. Son de prensa, como las de
+  Olaizola II: solo de referencia, y también están en el scratchpad.
 
-De Retegi II y Beloki no hay foto libre en Commons. Urrutikoetxea ya no está entre las leyendas (el autor: «no quiero que
+De Beloki no hay foto libre en Commons, y el autor no ha pasado ninguna todavía. Urrutikoetxea ya no está entre las leyendas (el autor: «no quiero que
 salga»).
 
 `tools/leyendas-figuras.mjs` pasa una figura generada a 512 × 768, en azul y en colorado:

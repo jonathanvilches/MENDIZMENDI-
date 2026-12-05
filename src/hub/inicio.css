@@ -599,7 +599,12 @@ button.ex-c:hover .ex-img, .ex-fot:hover .ex-img { filter: brightness(1.12); }
 .m3-crail { --chh: calc(var(--chw) * 9 / 16); --k: 10px; position: absolute; z-index: 3; left: 16px; right: calc(16px + var(--sr, 0px)); bottom: 16px; display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px; scrollbar-width: none; touch-action: pan-x; overscroll-behavior-x: contain; scroll-snap-type: x proximity; }
 .m3-crail::-webkit-scrollbar { display: none; }
 .m3-crail { align-items: flex-end; }
-.m3d .mc-t :is(b, small) { display: block; white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; }   /* (en una línea siempre: en el móvil, otra regla los partía y las tarjetas crecían) */
+/* (el nombre y lo de debajo, en dos líneas como mucho, y nunca los dos en dos: con el nombre en dos, lo de debajo en una
+   (inicio.js, dosLineas). Todas con el mismo alto, para que las tarjetas no crezcan unas más que otras. En una línea siempre,
+   como antes, «Berenguela de Navarra», «Pamplona, Olite» o «Valle · Isaba, Burgui, Erronkari» se cortaban) */
+.m3d .mc-t :is(b, small) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal !important; overflow: hidden; overflow-wrap: break-word; }
+.m3d .mc-t b { -webkit-line-clamp: 3; } .m3d .mc-c.b2 .mc-t small { -webkit-line-clamp: 1; } .m3d .mc-c.b3 .mc-t small { display: none; }
+.m3d .mc-t { align-content: start; min-height: calc(var(--fs-sm) * 1.15 + var(--fs-xs) * 2.4 + 17px); }
 .mc-c { position: relative; flex: none; width: var(--chw); scroll-snap-align: start; display: grid; grid-template-rows: var(--chh) auto; gap: 2px; padding: 2px; border: 0; color: var(--ink); font: inherit; text-align: left; cursor: pointer;
   background: linear-gradient(135deg, rgba(255, 255, 255, .32) 0%, rgba(255, 255, 255, .08) 50%, rgba(255, 255, 255, .2) 100%);
   border-radius: 8px; filter: drop-shadow(0 6px 14px rgba(4, 1, 12, .45)); transition: transform .2s; }
@@ -639,8 +644,13 @@ button.ex-c:hover .ex-img, .ex-fot:hover .ex-img { filter: brightness(1.12); }
   .mc-t { padding: 4px 6px 6px; } .mc-ver { height: 28px; top: calc(var(--chh) - 34px); }
 }
 @media (max-width: 640px) { .m3-col { left: 8px; right: 8px; max-width: none; } .m3-crail { left: 8px; right: 8px; } .m3-col .mc-b span { display: none; } .m3-col .mc-b { width: 40px; padding: 0; justify-content: center; } }
+/* (el nombre corto, «Escudos», en vez de «Escudos de Navarra», y sin el rótulo de encima, que diría lo mismo: en el móvil de
+   pie, tras el menú y tu retrato, el largo se quedaba en «Escud…») */
+.mc-tc { display: none; }
+@media (max-width: 640px) { .m3-col .mc-tt small, .m3-col .mc-tl { display: none; } .m3-col .mc-tc { display: inline; } }
 /* (jugando, en la fila de arriba, tras tu retrato, como lo descubierto; y las tarjetas, en los márgenes del HUD) */
 #hub.juego .m3d .m3-col { top: var(--hud-t); left: calc(var(--hud-l) + var(--menuw, var(--hud-h)) + var(--hud-g)); max-width: min(600px, calc(100% - var(--hud-l) - var(--menuw, var(--hud-h)) - var(--hud-g) - 80px)); }
+@media (max-width: 640px) { #hub.juego .m3d .m3-col { right: var(--hud-r); max-width: none; } }   /* (de pie, hasta el borde: arriba a la derecha no hay nada) */
 #hub.juego .m3d .m3-crail { left: var(--hud-l); bottom: var(--hud-b); right: calc(var(--hud-r) + var(--sr, 0px)); }
 /* (en el móvil tumbado, todo en una fila: el título, cuántas, las pestañas que se deslizan y los botones; y las tarjetas,
    bajas, con la imagen a un lado: así queda casi todo el mapa a la vista) */
@@ -650,9 +660,9 @@ button.ex-c:hover .ex-img, .ex-fot:hover .ex-img { filter: brightness(1.12); }
   .m3-col .mc-tabs { grid-column: 3; grid-row: 1; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .m3-col .mc-tabs::-webkit-scrollbar { display: none; }
   .m3-col .mc-tabs button { flex: none; }
   .m3-col > .mc-tt { grid-area: 1 / 1; } .m3-col > .mc-n { grid-area: 1 / 2; } .m3-col > .mc-b:not(.mc-x) { grid-area: 1 / 4; } .m3-col > .mc-x { grid-area: 1 / 5; } .m3-col .mc-lugar { grid-row: 2; }
-  .mc-c { width: 196px; grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: 60px; gap: 0; }
+  .mc-c { width: 236px; grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: 60px; gap: 0; }   /* (con 196, los nombres no cabían ni en dos líneas) */
   .mc-c .mc-f { height: 60px; } .mc-c .mc-f > svg { width: 32px; height: 32px; } .mc-candado { width: 30px; height: 30px; }
-  .mc-c .mc-t { align-content: center; padding: 4px 12px 4px 8px; }
+  .m3d .mc-c .mc-t { align-content: center; padding: 4px 12px 4px 8px; min-height: 0; }
   .mc-ver { left: 70px; right: 10px; top: auto; bottom: 5px; height: 26px; }
   .mc-c.on .mc-t small { visibility: hidden; }
 }

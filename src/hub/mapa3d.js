@@ -2521,7 +2521,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, ${BRUMA_A} * 0.45, uFondo * 0.55);`)
     // Uno a uno, cada medida obligaba a recolocarla con el anterior ya movido: al salir de golpe los nombres de una isla, al
     // empezar su vuelo de dron, eran treinta recolocaciones en una imagen y en el iPhone la imagen se paraba)
     { const mide = []; for (const it of lista) if (it[5] && !it[1]._w) mide.push(it[1]);
-      if (mide.length) { for (const el of mide) { el.hidden = false; if (!el._on) { el.classList.add('fuera'); el._ya = 0; } } for (const el of mide) { el._w = el.offsetWidth; el._h = el.offsetHeight; } } }
+      if (mide.length) { for (const el of mide) { el.hidden = false; if (!el._on) { el.classList.add('fuera'); el._ya = 0; } } for (const el of mide) { el._w = el.offsetWidth; el._h = el.offsetHeight; el._mtN = el._mtA = null; } } }
     for (const [, el, x, y, z, on, y2, punto] of lista) etiqueta(el, x, y, z, on, ocupado, y2, punto);
     // (dónde queda la cabeza de la chincheta del pueblo elegido: ahí se ancla su ficha)
     if (elegido && o.sigue) { elegido.bola.getWorldPosition(bw).project(cam); o.sigue((bw.x + 1) / 2 * sz.w, (1 - bw.y) / 2 * sz.h, bw.z < 1); }
@@ -2550,12 +2550,15 @@ diffuseColor.rgb = mix(diffuseColor.rgb, ${BRUMA_A} * 0.45, uFondo * 0.55);`)
       // volvían a medir y se quedaban escondidos hasta que se movía el mapa)
       // (uno que ya se ve y se vuelve a medir, porque pasa de ficha pequeña a grande o llega la letra, no se esconde: la medida
       // vale igual con él a la vista. Antes se escondía un momento y, con la cámara en el límite, parpadeaba)
-      if (!el._w) { el.hidden = false; if (!el._on) { el.classList.add('fuera'); el._ya = 0; } el._w = el.offsetWidth; el._h = el.offsetHeight; }
-      const g = el._on ? -3 : 4, w = el._w / 2, bx = px, by = py;
-      if (!libreEn([px - w - g, py - el._h - g, px + w + g, py + 1 + g], g, ocupado)) {
+      if (!el._w) { el.hidden = false; if (!el._on) { el.classList.add('fuera'); el._ya = 0; } el._w = el.offsetWidth; el._h = el.offsetHeight; el._mtN = el._mtA = null; }
+      // (mt: lo que su margen de arriba lo sube o lo baja de donde se calcula, encima o debajo de su sitio: la ficha de una
+      // colección, 10 px arriba y, debajo, 10 px abajo. Sin contarlo, una debajo y otra encima se pisaban hasta 20 px: en
+      // Escudos, Estella-Lizarra y Marcilla)
+      const g = el._on ? -3 : 4, w = el._w / 2, bx = px, by = py, mt = (ab) => (ab ? el._mtA : el._mtN) || 0;
+      if (!libreEn([px - w - g, py - el._h - g + mt(0), px + w + g, py + 1 + g + mt(0)], g, ocupado)) {
         ok = false;
         if (y2 != null) { pv.set(x, y2, z).project(cam); const qx = (pv.x + 1) / 2 * sz.w, qy = (1 - pv.y) / 2 * sz.h + 6 + el._h;
-          if (pv.z < 1 && libreEn([qx - w - g, qy - el._h - g, qx + w + g, qy + 1 + g], g, ocupado)) { ok = abajo = true; px = qx; py = qy; } }
+          if (pv.z < 1 && libreEn([qx - w - g, qy - el._h - g + mt(1), qx + w + g, qy + 1 + g + mt(1)], g, ocupado)) { ok = abajo = true; px = qx; py = qy; } }
         const sp = el._sp || [12, 11];   // (lo que ocupa sin nombre: el triángulo de una cima o la foto de un pueblo)
         if (!ok && punto && libreEn([px - sp[0] / 2, py - sp[1], px + sp[0] / 2, py + 2], 2, ocupado)) ok = solo = true;
         if (!ok && punto && el._siempre) ok = solo = true;   // (un pueblo de la comarca elegida no se esconde nunca: al menos su foto)
@@ -2572,13 +2575,15 @@ diffuseColor.rgb = mix(diffuseColor.rgb, ${BRUMA_A} * 0.45, uFondo * 0.55);`)
           if (abajo) { if (y2 == null) ok = abajo = false; else { pv.set(x, y2, z).project(cam); px = (pv.x + 1) / 2 * sz.w; py = (1 - pv.y) / 2 * sz.h + 6 + el._h; } }
         }
       }
-      if (ok) { const sp = el._sp || [12, 11]; ocupado.push(solo ? [px - sp[0] / 2, py - sp[1], px + sp[0] / 2, py + 2] : [px - w - 3, py - el._h - 3, px + w + 3, py + 1]); }
+      if (ok) { const sp = el._sp || [12, 11], m = mt(abajo); ocupado.push(solo ? [px - sp[0] / 2, py - sp[1], px + sp[0] / 2, py + 2] : [px - w - 3, py - el._h - 3 + m, px + w + 3, py + 1 + m]); }
     }
     if (ok !== !!el._on || !el._ya) { el._on = ok; el._ya = 1; el.classList.toggle('fuera', !ok); }   // (los que nunca se han visto, también fuera)
     if (!ok) return;
     if (punto && solo !== !!el._solo) { el._solo = solo; el.classList.toggle('punto', solo); }
     if (Math.abs(px - (el._x ?? -1e9)) + Math.abs(py - (el._y ?? -1e9)) < 0.3) return;
-    el._x = px; el._y = py; el.classList.toggle('abajo', abajo); el.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -100%)`;
+    el._x = px; el._y = py; el.classList.toggle('abajo', abajo);
+    if ((abajo ? el._mtA : el._mtN) == null) { const m = parseFloat(getComputedStyle(el).marginTop) || 0; if (abajo) el._mtA = m; else el._mtN = m; }   // (su margen, una vez por postura)
+    el.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -100%)`;
   }
   // (los tamaños de los nombres, otra vez cuando llega la letra)
   document.fonts?.ready.then(() => { for (const e of capa.children) e._w = 0; });

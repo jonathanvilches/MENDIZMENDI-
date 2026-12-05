@@ -307,6 +307,9 @@ export function inicioOn(root) { mapaOn(root, profile()); }
 let COLX = null;
 const X_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const nombreLugar = (L) => L.town ? corto(levelById(L.town) || { name: L.town }) : comarca(L.comarca)?.name || '';
+// (la pista de una tarjeta por descubrir: dónde está, sin «Por descubrir», que ya lo dicen el candado y el «¿?»; con más de
+// dos sitios, cuántos, como en las descubiertas: «3 comarcas». Antes, «Por descubrir · Pamplona, Olite» se cortaba en «Pa…»)
+const pistaLugar = (L) => L.length > 2 ? `${L.length} ${L[0].town ? 'pueblos' : 'comarcas'}` : L.map(nombreLugar).join(' y ');
 /** Pone en el mapa del inicio una colección (kind: 'nature', 'escudos' o 'personajes') o la quita (null).
  *  ui: { sound, lista(), cierra() } */
 export function modoColeccion(kind, ui = {}) {
@@ -321,7 +324,7 @@ export function modoColeccion(kind, ui = {}) {
   const foto = (c, cls = '') => c.img && !c.locked ? `<img class="${cls}" src="${c.img}" alt="" loading="lazy" decoding="async">` : `<i class="${cls} cm-ic">${I(c.locked ? 'lock' : c.icon, 18)}</i>`;
   const cabeza = () => {
     const des = cosas.filter(c => !c.locked).length;
-    cab.innerHTML = `<span class="mc-tt"><small>${I(def.icon, 16)}${esc(def.kicker)}</small><b>${esc(def.titulo)}</b></span>
+    cab.innerHTML = `<span class="mc-tt"><small>${I(def.icon, 16)}${esc(def.kicker)}</small><b><span class="mc-tl">${esc(def.titulo)}</span><span class="mc-tc">${esc(def.kicker)}</span></b></span>
       <span class="mc-n">${des}<small>/${cosas.length}</small></span>
       <button type="button" class="mc-b" data-collista title="Verlo en lista">${I('scroll', 20)}<span>Lista</span></button>
       <button type="button" class="mc-b mc-x" data-colx aria-label="Volver al mapa" title="Volver al mapa">${X_SVG}</button>
@@ -333,11 +336,20 @@ export function modoColeccion(kind, ui = {}) {
     rail.innerHTML = L.length ? L.map(c => { const on = elegido === c.id;
       return `<button type="button" class="mc-c${c.locked ? ' bloq' : ''}${on ? ' on' : ''}" data-colc="${esc(c.id)}" role="listitem">
         <span class="mc-f">${c.img ? `<img src="${c.img}" alt="" loading="lazy" decoding="async">` : I(c.icon, 44)}${c.locked ? `<i class="mc-candado">${I('lock', 22)}</i>` : ''}</span>
-        <span class="mc-t"><b>${c.locked ? '¿?' : esc(c.name)}</b><small>${c.locked ? ['Por descubrir', ...sitios(c).map(nombreLugar)].map(esc).join(' · ').replace(/ · (.*)$/, (m, r) => ' · ' + r.replace(/ · /g, ', ')) : esc(c.sub)}</small></span>
+        <span class="mc-t"><b>${c.locked ? '¿?' : esc(c.name)}</b><small>${esc(c.locked ? pistaLugar(sitios(c)) : c.sub)}</small></span>
         ${on && !c.locked ? `<span class="mc-ver">${I('book', 16)}<span>${esc(c.verbo)}</span></span>` : ''}</button>`; }).join('')
       : '<p class="mc-vacio">Aquí no hay nada de esta colección.</p>';
+    dosLineas();
     rail.querySelector('.mc-c.on')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
   };
+  // (un nombre largo, «Francisco Javier Sáenz de Oiza», va en dos líneas, y entonces lo de debajo, en una; uno muy largo, «Los
+  // pastores trashumantes del Roncal», en tres, y sin lo de debajo, que ya lo dice el mapa: así cabe todo sin que la tarjeta
+  // crezca. Se mira al pintarlas, al llegar la letra y si cambia el ancho de la fila: al girar el móvil. Con scrollHeight, el
+  // alto entero del nombre: el que se ve puede venir ya apretado por la tarjeta)
+  const dosLineas = () => rail.querySelectorAll('.mc-c').forEach(c => { const b = c.querySelector('.mc-t b'); if (!b) return;
+    const n = Math.round(b.scrollHeight / (parseFloat(getComputedStyle(b).lineHeight) || 16)); c.classList.toggle('b2', n === 2); c.classList.toggle('b3', n > 2); });
+  document.fonts?.ready.then(() => { if (COLX?.vivo === vivo) dosLineas(); });
+  const mideFila = typeof ResizeObserver === 'function' ? new ResizeObserver(() => dosLineas()) : null; mideFila?.observe(rail);
   // (los marcadores: un sitio, sus imágenes, hasta tres, y cuántas son; con una cosa elegida, solo los suyos)
   const marcadores = () => {
     if (!MAPA?.coleccion) return;
@@ -389,7 +401,7 @@ export function modoColeccion(kind, ui = {}) {
   // (toda Navarra, en el hueco que dejan la cabecera y las tarjetas: cuando ya se ha medido, que se mide cada 250 ms)
   const encaje = setTimeout(() => { if (COLX?.vivo === vivo && !lugar && !elegido) MAPA?.vista?.(); }, 320);
   COLX = { vivo, pinta, fin() {
-    clearTimeout(encaje); sec.removeEventListener('click', clic); rail.removeEventListener('wheel', rueda); removeEventListener('keydown', tecla);
+    clearTimeout(encaje); mideFila?.disconnect(); sec.removeEventListener('click', clic); rail.removeEventListener('wheel', rueda); removeEventListener('keydown', tecla);
     MAPA?.coleccion?.(null); sec.classList.remove('con-col'); delete sec.dataset.col;
     cab.hidden = true; cab.innerHTML = ''; rail.hidden = true; rail.innerHTML = '';
   } };

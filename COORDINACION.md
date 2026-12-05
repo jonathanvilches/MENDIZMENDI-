@@ -18,6 +18,16 @@ ya no vale, se borra.
 
 Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube; lo borra quien publica.
 
+- (5 dic, Pelota · personajes) Revisión de la letra en el menú de Herriz Herri: las 25 secciones a 844×390, 667×375 y
+  1280×720, y las colecciones también de pie (390×844 y 360×740), sin nada descubierto y con todo descubierto. Arreglado:
+  - en las tarjetas de abajo de Personajes, Naturaleza y Escudos, «Por descubrir · Pa…» se cortaba. Ahora dice solo
+    dónde está («Sangüesa y Ribera»; con más de dos sitios, «5 comarcas»): el candado y el «¿?» ya dicen que falta.
+    Los nombres largos, ya descubiertos, van en dos líneas, o en tres sin lo de debajo («Los pastores trashumantes del
+    Roncal»). En el móvil tumbado, las tarjetas son algo más anchas (`src/hub/inicio.js`, `src/hub/inicio.css`);
+  - de pie, la cabecera de esas tres decía «Escud…»: ahora pone el nombre corto («Escudos») y llega hasta el borde;
+  - en el mapa, la etiqueta de un pueblo puesta debajo de su sitio se montaba en otra puesta encima (en Escudos,
+    Estella-Lizarra y Marcilla): el cálculo de los choques no contaba su margen (`src/hub/mapa3d.js`, `etiqueta`).
+    Comprobado en el inicio, en dos comarcas y en las tres colecciones: ninguna etiqueta pisada.
 - (5 dic, Pelota · personajes) Revisión de la letra en las pantallas de pelota, a 844×390, 667×375, 1280×720 y 390×844:
   menú, Campeonatos, Leyendas, colección, Frontones, El Circuito, Retos, «Elige tu pelotari», el cuadro del torneo,
   antes del partido, marcador, pausa y resumen. Arreglado lo que salía montado o cortado:
