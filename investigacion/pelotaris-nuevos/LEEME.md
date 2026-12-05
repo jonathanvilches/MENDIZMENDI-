@@ -196,3 +196,21 @@ Y el brazo izquierdo hace un movimiento raro», y «hay fallos en la camiseta».
 - La manga rota en tiras era del juego, no del modelo: `girosCuerpo.js` contaba a veces el giro del brazo por el lado
   largo (el arreglo de `visor/giros-rotula.js` no había pasado a la copia del juego).
 - Un partido entero, con la cámara y el marcador del juego: `node tools/pelotari-nuevo-partido.mjs carpeta 1280 720 60`.
+
+## La espalda y las axilas, rehechas (5 dic 2026)
+
+El autor: «tanto la espalda como los hombros tienen que quedar perfectos… compara un cuerpo de un ser humano actual, normal,
+con la musculatura, la camiseta y todo»; «al ser deportistas, están medianamente musculados». Medido en el GLB del juego: el
+cuerpo de MakeHuman, al pegarse a la estatua de Meshy (`ajustar-cuerpo.py`), copió la franja de la camiseta del Baiko como un
+escalón que rodea el tronco a la altura de las axilas (por detrás, con la tela doblada debajo), un pliegue en uve del cuello a
+las axilas y una espalda plana como una tabla; detrás de cada axila quedó un corte abierto de unos 10 cm (las rajas que se
+abrían al subir el brazo). Está así desde el primer GLB del cuerpo nuevo (`d39c06df`).
+
+`arreglos/espalda-anatomica.mjs` lo arregla en el propio GLB (los cuatro: `pelotari_nuevo`, `pelotari_nuevo_rojo` y sus `lod/`):
+cose los cortes con triángulos, vuelve a tender la espalda (de encima de la cadera al cuello, entre las axilas) y una franja
+de 5 cm alrededor de la costura como la superficie más lisa que empalma con lo de alrededor, le pone la anatomía de un
+deportista con camiseta ajustada (surco de la columna, lumbares, omóplatos, curva de las costillas, dorsales en uve, redondo
+mayor, séptima vértebra; relieves de 2 a 5 mm), reparte la piel de esa zona sin saltos y limpia en la textura el ribete claro
+del bajo de las mangas. Brazos, pecho, cuello y cabeza, sin tocar. El pecho, por delante, no: probado, la misma técnica
+pellizca la tela junto al pecho. Lo que se probó y no valía (pesos alisados en el juego, centros de giro ampliados, soldar
+costuras al cargar) se quitó del juego: eran parches encima de una malla mal hecha.
