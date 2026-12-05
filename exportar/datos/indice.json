@@ -309,7 +309,7 @@
   "exporta": [
    "ESTRELLAS"
   ],
-  "funciones": 1
+  "funciones": 2
  },
  {
   "fuente": "src/data/eu-armas.js",
@@ -769,6 +769,15 @@
    "SEDES_PELOTA"
   ],
   "funciones": 4
+ },
+ {
+  "fuente": "src/data/leyendas.js",
+  "json": "leyendas.json",
+  "kb": 3,
+  "exporta": [
+   "LEYENDAS"
+  ],
+  "funciones": 1
  },
  {
   "fuente": "src/data/mapa-orto-pueblos.js",
