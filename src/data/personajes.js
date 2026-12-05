@@ -1,6 +1,6 @@
 // Personajes de Navarra: gente que dejó huella en la música, el deporte, la ciencia, los viajes, el gobierno
 // y el trabajo, y quienes impulsaron la cultura, los oficios, la ganadería y la agricultura, mujeres y hombres con el mismo
-// peso: 12 mujeres (women: true; reinas que gobernaron, maestra, abogada, etnógrafa, pintora, artista y las mujeres del campo
+// peso: 13 mujeres (women: true; reinas que gobernaron, maestra, abogada, etnógrafa, escritora en euskera, pintora, artista y las mujeres del campo
 // y de la fábrica) y 12 hombres y colectivos (músicos, deporte, viajes, ciencia, arquitectura, antropología, pastores
 // trashumantes y las huertas). En el menú salen primero las mujeres (ui/personajes.js); tools/encargo-personajes.py
 // prepara el encargo de las ilustraciones que faltan. Cada uno tiene un recuerdo en su pueblo (busto o estela de bronce, diseño propio sin parecido
@@ -182,6 +182,20 @@ export const PERSONAJES = {
     q: { q: '¿Qué era Josefa Úriz?', options: ['Maestra', 'Reina', 'Pelotari'], answer: 0, why: 'Fue maestra y enseñó a otras maestras a educar de una forma nueva.' },
     today: 'Hoy muchas de sus ideas están en todas las escuelas: aprender jugando, salir al campo, escuchar a cada niña y a cada niño. Su nombre se recuerda en Navarra y en Cataluña.',
   },
+  saragueta: {
+    // (el autor, 3 dic 2026: «tenemos que meter a esta señora en Herrizherri. En mujeres». Datos de su ficha de Wikipedia, en
+    // castellano y en euskera, leída ese día; sin ilustración todavía)
+    name: 'Perpetua Saragueta', eu: 'Perpetua Saragueta', years: '1905 – 1986', kicker: 'Mujeres de Navarra · Euskera', icon: 'pen', attr: 'book', women: true,
+    host: GUIA('Maialen, escritora', { shirt: '#ffffff', vest: '#4f7a3a', skirt: '#2b2630', pants: '#2b2630', hair: '#3a2418', ponytail: true, female: true }),
+    hello: 'Yo escribo cuentos en euskera, como hacía una mujer de Mezkiritz, en este valle de Erro. ¿Quieres conocerla?',
+    pages: [
+      'Perpetua Saragueta nació en 1905 en Mezkiritz, en el valle de Erro. Era la mayor de trece hermanos. Solo fue cuatro años a la escuela, con otros cincuenta y seis niños, pero aprendió a leer y a escribir enseguida.',
+      'De joven contaba en los periódicos lo que pasaba en su pueblo, y firmaba con nombres inventados, como Mendigibela o Txorrondo. En aquella época muy pocas mujeres de Navarra escribían, y menos aún en euskera.',
+      'Se casó con un panadero que era versolari y criaron seis hijos. En 1944 se fueron a vivir a Pamplona, y allí siguió escribiendo cuentos y recuerdos de Mezkiritz: sus costumbres, sus fiestas y su gente. En 1977 publicó el libro de sus memorias.',
+    ],
+    q: { q: '¿En qué lengua escribía Perpetua Saragueta?', options: ['En euskera', 'En inglés', 'En latín'], answer: 0, why: 'Fue una de las pocas mujeres de Navarra de su tiempo que escribieron en euskera.' },
+    today: 'En 2011 se publicaron todas sus obras juntas, y en 2019 Pamplona la recordó con otras trece mujeres en la exposición «Hemen baditun 14». Gracias a lo que escribió sabemos cómo se vivía en Mezkiritz hace cien años.',
+  },
   etxekoandreak: {
     name: 'Las etxekoandreak', eu: 'Etxekoandreak', years: 'desde hace siglos', kicker: 'Mujeres de Navarra · Mundo rural', icon: 'house', attr: 'key', women: true, stele: true,
     host: GUIA('Amona Maritxu', { shirt: '#2f4a6b', skirt: '#2a2440', pants: '#2a2440', hair: '#cfc8bd', old: true, bun: true, female: true, apron: '#f4f1ea' }),
@@ -308,7 +322,7 @@ export const PERSONAJES = {
 // Dónde está cada personaje
 export const FIGURE_TOWNS = {
   pamplona: ['sarasate', 'indurain', 'toda'], 'erronkari-roncal': ['gayarre'], olite: ['blanca', 'catalina'], javier: ['javier'],
-  'orreaga-roncesvalles': ['sancho'], tafalla: ['azpilcueta'], tudela: ['benjamin', 'berenguela'], marcilla: ['julia', 'conserveras'], 'isaba-izaba': ['golondrinas'],
+  'orreaga-roncesvalles': ['sancho', 'saragueta'], tafalla: ['azpilcueta'], tudela: ['benjamin', 'berenguela'], marcilla: ['julia', 'conserveras'], 'isaba-izaba': ['golondrinas'],
   aoiz: ['josefa'], lesaka: ['etxekoandreak'], 'puente-la-reina': ['arrieta'], etxalar: ['carmenbaroja'], ituren: ['carobaroja'], viana: ['baquedano'],
   sanguesa: ['oiza'], lekunberri: ['asins'], 'burgui-burgi': ['pastores'], cortes: ['huertas'],
 };
