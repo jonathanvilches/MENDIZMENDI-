@@ -1519,22 +1519,25 @@ const CIRC_CSS = `
 .c3-lock{position:absolute;top:9px;left:9px;z-index:2;display:flex;align-items:center;gap:4px;padding:4px 9px 4px 7px;border-radius:999px;background:rgba(9,4,20,.78);color:#ffd56a;font:800 var(--fs-xs,12px)/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 0 0 1px rgba(255,213,106,.5)}
 .c3-port:has(.c3-lock)::after{content:"";position:absolute;inset:0;background:rgba(10,4,24,.5);border-radius:inherit;pointer-events:none}
 .ci{min-height:0;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"pasos pasos" "tor rk";gap:clamp(8px,1.8vh,16px) clamp(10px,1.6vw,20px);padding:clamp(2px,1vh,8px) clamp(12px,2.4vw,34px) clamp(8px,2.2vh,18px);box-sizing:border-box}
-.lg-card.c3-card.ci-card{grid-template-rows:auto minmax(0,1fr)}
+/* (la tarjeta, atada al alto de la pantalla, venga de donde venga: hasta el 5 dic dependía de que otra pantalla hubiera puesto
+   antes su regla de alto, y si no, crecía con lo de dentro y el botón se iba por abajo en los móviles bajitos) */
+.lg-root:has(>.lg-card.ci-card){grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+.lg-card.c3-card.ci-card{display:grid;grid-template-rows:auto minmax(0,1fr);width:100%;max-width:none;height:100%;min-height:0;max-height:100%;box-sizing:border-box}
 /* EL CIRCUITO, DESDE CERO (5 dic 2026; el autor: «la página de circuitos no está bien, no me gusta nada, y cuando vas pasando
    campeonatos no es responsive»: en los torneos de dieciséis, de cuatro rondas, el camino crecía hacia abajo y el botón, la
    escalera y la oferta de las empresas se salían de la pantalla del móvil). Tres piezas y nada más: arriba, la escalera en
    una tira de lado a lado, como se sube; debajo, tu torneo con sus rondas en fila (cada una con la foto de su frontón: con
    tres o con cuatro, el mismo alto) y, al pie, contra quién y «Jugar»; a la derecha, el escalafón. Nada tiene alto fijo:
    las rondas y las filas del escalafón se estiran o encogen con la pantalla, y en vertical todo va en una columna */
-.ci-pasos{grid-area:pasos;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
-.ci-paso{--pc:rgba(255,255,255,.06);display:flex;align-items:center;gap:clamp(6px,.8vw,10px);min-width:0;min-height:clamp(34px,9.5vh,50px);padding:4px 14px 4px 18px;background:var(--pc);clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%,10px 50%)}
+.ci-pasos{grid-area:pasos;list-style:none;margin:0;padding:0;display:flex;gap:3px}
+.ci-paso{--pc:rgba(255,255,255,.06);flex:1 1 auto;display:flex;align-items:center;gap:clamp(6px,.8vw,10px);min-height:clamp(34px,9.5vh,50px);padding:4px 14px 4px 18px;background:var(--pc);clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%,10px 50%)}
 .ci-paso:first-child{padding-left:10px;border-radius:10px 0 0 10px;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%)}
 .ci-paso:last-child{padding-right:10px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,10px 50%);border-radius:0 10px 10px 0}
 .ci-paso i{flex:none;display:grid;place-items:center;width:clamp(20px,5.6vh,28px);aspect-ratio:1;border-radius:50%;background:#2a1a52;color:#fff;font:400 clamp(11px,3vh,15px)/1 var(--f-display,'MZ Display'),sans-serif;font-style:normal}
 .ci-paso i svg{width:55%;height:55%}
 .ci-paso span{display:flex;flex-direction:column;gap:2px;min-width:0}
-.ci-paso b{font:600 clamp(11px,2.9vh,14px)/1.1 var(--f-body,'MZ Texto'),sans-serif;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ci-paso small{font:700 10px/1.1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#a99bd6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ci-paso b{font:600 clamp(10.5px,min(2.9vh,1.45vw),14px)/1.08 var(--f-body,'MZ Texto'),sans-serif;color:#fff;text-wrap:balance}
+.ci-paso small{font:700 10px/1.1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#a99bd6;text-wrap:balance}
 .ci-paso.ok{--pc:rgba(63,207,142,.14)}.ci-paso.ok i{background:#3fcf8e;color:#06281a}.ci-paso.ok small{color:#7ee0b0}
 .ci-paso.on{--pc:rgba(90,209,255,.24)}.ci-paso.on i{background:#5ad1ff;color:#06202e}.ci-paso.on small{color:#5ad1ff}
 .ci-paso.no i{background:rgba(255,201,77,.16);color:#ffc94d}.ci-paso.no b{color:#cfc5ee;font-weight:500}.ci-paso.no small{color:#ffc94d}
@@ -1543,13 +1546,13 @@ const CIRC_CSS = `
 .ci-rk{grid-area:rk;border:1px solid rgba(255,201,77,.45);background:linear-gradient(rgba(255,201,77,.05),rgba(255,201,77,.05)),rgba(20,9,44,.92)}
 .ci-cab,.ci-rk h3{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0;font:700 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#ff8ad8}
 .ci-rk h3{color:#ffc94d;margin-bottom:clamp(4px,1.2vh,8px)}.ci-cab em{font-style:normal;letter-spacing:.06em;color:#ffc94d;white-space:nowrap}
-.ci-tit{display:block;margin-top:-2px;font:400 clamp(20px,6vh,38px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ci-tit{display:block;margin-top:-2px;font:400 clamp(20px,6vh,38px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;color:#fff;text-wrap:balance}
 .ci-rondas{list-style:none;margin:0;padding:0;flex:1 1 auto;min-height:clamp(52px,15vh,90px);max-height:46vh;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:clamp(5px,.9vw,12px)}
 .ci-rondas li{position:relative;min-width:0;border-radius:10px;overflow:hidden;background:#2a1a52 center/cover no-repeat;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
 .ci-rondas li::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,4,24,0) 30%,rgba(10,4,24,.88));pointer-events:none}
 .ci-rondas li>div{position:absolute;left:clamp(6px,.8vw,10px);right:clamp(6px,.8vw,10px);bottom:clamp(5px,1.2vh,9px);z-index:1;display:flex;flex-direction:column;gap:2px}
 .ci-rondas u{text-decoration:none;font:700 10.5px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#cfc5ee}
-.ci-rondas span{font:600 clamp(12px,3.3vh,17px)/1.1 var(--f-body,'MZ Texto'),sans-serif;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.ci-rondas span{font:600 clamp(11px,min(3.3vh,1.6vw),17px)/1.1 var(--f-body,'MZ Texto'),sans-serif;color:#fff;text-wrap:balance;overflow-wrap:break-word;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .ci-rondas li.on{box-shadow:inset 0 0 0 2px #5ad1ff}.ci-rondas li.on u{color:#5ad1ff}
 .ci-rondas li.ya{filter:saturate(.35) brightness(.7)}.ci-rondas li.ya u::before{content:"✓ ";color:#3fcf8e}
 .ci-pie{flex:none;display:flex;align-items:center;gap:clamp(8px,1.2vw,16px);padding-top:clamp(6px,1.6vh,12px);border-top:1px solid rgba(255,255,255,.12)}
@@ -1557,8 +1560,8 @@ const CIRC_CSS = `
 .ci-rv{flex:none;display:flex;align-items:center;--av:clamp(30px,8.5vh,46px)}.ci-rv i{display:block;width:var(--av);height:var(--av);border-radius:50%;background:#2a1a52 50% 5%/200% auto no-repeat;box-shadow:0 0 0 1.5px rgba(255,79,200,.55)}.ci-rv.dos i+i{margin-left:calc(var(--av) * -.38)}
 .ci-que,.ci-res{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .ci-que small{font:700 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#ff8ad8}
-.ci-que span{font:600 clamp(14px,3.8vh,20px)/1.15 var(--f-body,'MZ Texto'),sans-serif;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ci-que span small{margin-left:7px;font:400 .78em/1 var(--f-body,'MZ Texto'),sans-serif;letter-spacing:0;text-transform:none;color:#a99bd6}
+.ci-que span{font:600 clamp(14px,3.8vh,20px)/1.15 var(--f-body,'MZ Texto'),sans-serif;color:#fff;overflow-wrap:break-word}
+.ci-que span small{display:inline-block;margin-left:7px;font:400 .78em/1 var(--f-body,'MZ Texto'),sans-serif;letter-spacing:0;text-transform:none;color:#a99bd6}
 .ci-res b{font:400 clamp(16px,4.4vh,24px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;color:#ffc94d}
 .ci-res span{font:500 clamp(12px,3.1vh,15px)/1.2 var(--f-body,'MZ Texto'),sans-serif;color:#e8e0ff}
 .ci-pie .lg-btn.c3-jugar{flex:none;width:auto;min-width:0;margin:0;min-height:clamp(38px,10.5vh,54px);padding:0 clamp(18px,2.8vw,40px);font-size:clamp(15px,4.4vh,22px)}
@@ -1566,14 +1569,14 @@ const CIRC_CSS = `
 .ci-em:hover,.ci-em:focus-visible{background:rgba(255,255,255,.13);box-shadow:inset 0 0 0 2px var(--e),inset 4px 0 0 var(--e);outline:none}
 .ci-em i{flex:none;display:grid;place-items:center;width:clamp(28px,8vh,40px);aspect-ratio:1;border-radius:50%;background:var(--e);color:#fff;font:400 clamp(15px,4.2vh,22px)/1 var(--f-display,'MZ Display'),sans-serif;font-style:normal}
 .ci-em span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.ci-em b{font:700 clamp(13px,3.5vh,18px)/1.1 var(--f-body,'MZ Texto'),sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ci-em b{font:700 clamp(13px,3.5vh,18px)/1.1 var(--f-body,'MZ Texto'),sans-serif;overflow-wrap:break-word}
 .ci-em small{font:500 12px/1 var(--f-body,'MZ Texto'),sans-serif;color:#a99bd6}
 .ci-em u{flex:none;text-decoration:none;font:800 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#ffd166}
 .ci-fs{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
-.ci-f{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;align-items:center;gap:8px;padding:0 8px;border-radius:8px;font:600 clamp(12px,3.2vh,16px)/1.15 var(--f-body,'MZ Texto'),sans-serif;color:#fff;flex:1 1 0;min-height:clamp(20px,5.4vh,30px);max-height:52px}
+.ci-f{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;align-items:center;gap:8px;padding:0 8px;border-radius:8px;font:600 clamp(12px,3.2vh,16px)/1.15 var(--f-body,'MZ Texto'),sans-serif;color:#fff;flex:1 0 auto;min-height:clamp(22px,5.4vh,30px);max-height:52px;padding-block:2px}
 .ci-f+.ci-f{box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
 .ci-f em{font:400 clamp(12px,2.9vh,15px)/1 var(--f-display,'MZ Display'),sans-serif;font-style:normal;color:#8f82b3}
-.ci-f span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ci-f span small{margin-left:6px;color:#8f82b3;font-size:.78em;font-weight:400}
+.ci-f span{min-width:0;overflow-wrap:break-word}.ci-f span small{display:inline-block;margin-left:6px;color:#8f82b3;font-size:.78em;font-weight:400}
 .ci-f b{font:400 clamp(14px,3.8vh,21px)/1 var(--f-display,'MZ Display'),sans-serif;font-variant-numeric:tabular-nums;color:#fff}
 .ci-f.yo{background:rgba(255,79,200,.1)}.ci-f.yo em,.ci-f.yo span,.ci-f.yo b{color:#ff8ad8}.ci-f.yo span small{color:#c98fbf}.ci-f.yo+.ci-f{box-shadow:none}
 .ci-f.est span{color:#ffe39a}.ci-f.corte{box-shadow:none;flex:0 0 auto;min-height:0;grid-template-columns:1fr;text-align:center;color:#8f82b3;font-size:11px;letter-spacing:.2em}
@@ -1630,6 +1633,16 @@ export function circuitoPanel(T) {
       <div class="ci">${pasos}${tor}<section class="ci-rk"><h3>${eu ? 'Sailkapena' : 'El escalafón'}</h3><div class="ci-fs">${rk}</div></section></div>
 `);
     r.firstElementChild.classList.add('tq-menu-card', 'c3-card', 'c3-pant', 'ci-card');
+    // (el escalafón, solo con las filas que caben enteras: si no caben todas, fuera las más lejanas a la tuya, nunca la tuya
+    // ni la raya del escalón siguiente; el primero, mientras quepa. Se rehace al girar o cambiar el tamaño de la pantalla)
+    const fs = r.querySelector('.ci-fs'), ajusta = () => { if (!fs?.isConnected) { removeEventListener('resize', ajusta); return; } fs.innerHTML = rk;
+      const filas = () => [...fs.children], yoI = () => filas().findIndex(f => f.classList.contains('yo'));
+      for (let n = 0; n < 12 && fs.scrollHeight > fs.clientHeight + 1; n++) {
+        const F = filas(), y = yoI(), cand = F.map((f, i) => ({ f, i })).filter(({ f, i }) => !f.matches('.yo,.sube,.corte') && i > 1).sort((a, b) => Math.abs(b.i - y) - Math.abs(a.i - y));
+        if (cand.length) { cand[0].f.remove(); continue; }
+        F.slice(0, 2).forEach(f => f.matches('.yo,.sube') || f.remove());   // (y si aún no cabe, el primero y los puntos)
+      } };
+    requestAnimationFrame(ajusta); addEventListener('resize', ajusta);
     r.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; lgFuera(r); res(b.dataset.a); });
   });
 }
