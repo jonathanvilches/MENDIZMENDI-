@@ -12,6 +12,7 @@ import { pelotariRating, arqChips, cartaTier } from '../pelota/rules.js';
 import { LEVELS } from '../data/levels.js';
 import { armsOfTown } from '../data/armas-navarra.js';
 import { armsImg } from './escudoImg.js';
+import { leyendaDe } from '../data/leyendas.js';
 
 // el escudo del pueblo de cada pelotari, donde esas cartas ponen el del club: del nombre del pueblo (como lo lleva la carta,
 // «Leitza» o «Estella-Lizarra») a su id de src/data/levels.js y de ahí a su blasón (src/data/armas-navarra.js), si tiene
@@ -47,7 +48,11 @@ export function pelotariCard(o) {
   // (las seis van siempre; el CSS enseña tres o seis según lo ancha que salga la carta: sport.css, @container)
   // (las estrellas, data/estrellas.js: la carta premium, negra y dorada con su brillo, en vez de la de su categoría; candado:
   // aún no es tuya, y dice cómo se consigue)
-  const tier = o.lock ? '' : o.premium ? ' premium' : ` t-${cartaTier(r.ovr)}`, N6 = STAT6[o.lang] || STAT6.es;
+  // (las leyendas de verdad, data/leyendas.js: la de icono, de marfil y oro; la de leyenda, del rojo de la faja con el filo
+  // de oro rosado. Las dos con su cinta arriba y, el zaguero, con su puesto)
+  const LY = o.premium && !o.lock ? leyendaDe(o.name) : null, rol = LY?.puesto === 'Zaguero' ? 'Zag' : o.role;
+  const tier = o.lock ? '' : LY ? ` ley ley-${LY.rareza}` : o.premium ? ' premium' : ` t-${cartaTier(r.ovr)}`, N6 = STAT6[o.lang] || STAT6.es;
+  const cinta = LY ? (o.lang === 'eu' ? (LY.rareza === 'icono' ? 'Ikonoa' : 'Kondaira') : (LY.rareza === 'icono' ? 'Icono' : 'Leyenda')) : o.premium ? (o.lang === 'eu' ? 'Izarra' : 'Estrella') : '';
   const st = !o.lock && !o.mini ? `<span class="gx-st s6">${[r.vel, r.pot, r.man, r.rem, r.def, r.fon].map((v, i) => `<span><b>${v}</b><small>${N6[i]}</small></span>`).join('')}</span>`
     : `<span class="gx-st">${[r.vel, r.pot, r.man].map((v, i) => `<span><b>${o.lock ? '–' : v}</b><small>${N[i]}</small></span>`).join('')}</span>`;
   // la columna de la izquierda, como en esas cartas: la media, el puesto, donde ellas llevan la bandera el arquetipo (o el
@@ -55,8 +60,8 @@ export function pelotariCard(o) {
   const ico = A ? `<span class="gx-arq ${A.id}" role="img" aria-label="${esc(A.t)}" title="${esc(A.t)}">${A.icon}</span>` : (o.icono || '');
   const escudo = o.lock || o.mini ? null : escudoDe(o.town);
   return `<${tag} class="gx-card ${o.side || 'rojo'}${tier}${o.lock ? ' lock' : ''}${o.pop ? ' pop' : ''}${o.mini ? ' mini' : ''}${escudo ? ' con-escudo' : ''}" style="--w:${o.w || 140}px;--d:${o.d || 0}s;--nl:${Math.max(8, String(o.lock ? '?' : o.name || '').length)}" ${o.attr || ''}>
-    <span class="gx-face"></span><span class="gx-eq"></span><span class="gx-lin"></span><span class="gx-fig">${img}</span>${o.premium ? `<span class="gx-star">${o.lang === 'eu' ? 'Izarra' : 'Estrella'}</span>` : ''}${o.candado ? `<span class="gx-candado">${esc(o.candado)}</span>` : ''}
-    <span class="gx-ovr"><b>${o.lock ? '?' : r.ovr}</b><small>${esc(o.role || 'Mano')}</small>${ico}${escudo ? `<img class="gx-esc" src="${escudo}" alt="" draggable="false" decoding="async">` : ''}</span>
+    <span class="gx-face"></span><span class="gx-eq"></span><span class="gx-lin"></span><span class="gx-fig">${img}</span>${cinta ? `<span class="gx-star">${cinta}</span>` : ''}${o.candado ? `<span class="gx-candado">${esc(o.candado)}</span>` : ''}
+    <span class="gx-ovr"><b>${o.lock ? '?' : r.ovr}</b><small>${esc(rol || 'Mano')}</small>${ico}${escudo ? `<img class="gx-esc" src="${escudo}" alt="" draggable="false" decoding="async">` : ''}</span>
     <span class="gx-pie"><span class="gx-nm">${esc(o.lock ? '?' : o.name)}</span><span class="gx-tw">${esc(o.town || '')}</span>${st}</span></${tag}>`;
 }
 

@@ -40,6 +40,8 @@ import { fondoSuave } from '../ui/fondoSuave.js';
 import { DESTACADOS, TIPOS } from '../data/frontones.js';
 import { MITICOS } from '../data/frontonesMiticos.js';
 import { ESTRELLAS, estrellaDe } from '../data/estrellas.js';
+import { LEYENDAS } from '../data/leyendas.js';
+import { leyendasPanel, sorteoListo, leyendasTuyas } from './leyendas.js';
 import { estrellaConseguida, logroTxt, statsEstrella } from './estrellas.js';
 // (las imágenes de las cartas del menú de pelota, desde el 17 de noviembre de 2026: la foto de un frontón que existe
 // (el Ogueta, el Beotibar, el trinquete de Elizondo, Nazar, Areso, Marañón...) calcada tal cual con Higgsfield, sin
@@ -839,7 +841,8 @@ function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' })
   cssPantalla(); cssElige();
   const eu = isEU(), lang = eu ? 'eu' : 'es', L = elegibles();
   // (en la fila, tú primero, luego todos con los que ya puedes jugar y al final las estrellas que aún no son tuyas)
-  const EST = ESTRELLAS.map(E => ({ k: E.name, name: E.name, town: E.town, stats: statsEstrella(E), bonus: E.bonus, premium: true, fig: E.base, tiene: estrellaConseguida(E), logro: logroTxt(E, eu), apodo: E.apodo }));
+  // (y las leyendas de verdad, data/leyendas.js: las tuyas, con las estrellas; las que no, al final, con su candado)
+  const EST = [...LEYENDAS, ...ESTRELLAS].map(E => ({ k: E.name, name: E.name, town: E.town, stats: statsEstrella(E), bonus: E.bonus, premium: true, ley: E.rareza || '', fig: E.rareza ? E.name : E.base, tiene: estrellaConseguida(E), logro: logroTxt(E, eu), apodo: E.apodo }));
   // (en Herri Pilota, el pelotari nuevo, a prueba, en sus propias cartas y las primeras, de azul y de colorado: con una juegas
   // con los nuevos, tú con esa camiseta y el rival con la otra; con otra carta, con los de siempre. pelota/estiloPelotari.js)
   const prueba = hayNuevos() ? ['azul', 'rojo'].map(c => ({ k: EP_PRUEBA + c, name: eu ? 'Berria' : 'Nuevo', corto: c === 'rojo' ? (eu ? 'Gorria' : 'Rojo') : (eu ? 'Urdina' : 'Azul'), town: eu ? `Proban · ${c === 'rojo' ? 'gorriz' : 'urdinez'}` : `En prueba · de ${c === 'rojo' ? 'colorado' : 'azul'}`, stats: tusCualidades(), bonus, prueba: true, side: c, img: figuraNuevo(c) })) : [];
@@ -850,7 +853,7 @@ function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' })
   const tu = eu ? 'Zu' : 'Tú';
   // (las de la fila, con la figura fija: sin data-an, que la animada de treinta a la vez pesa en el móvil)
   const mini = (it, i) => { const c = cerrada(it), r = rat(it);
-    return `<button type="button" class="ep2-mini${it.mia ? ' mia' : ''}${it.prueba ? ' prueba' : ''}${it.premium ? ' premium' : ''}${c ? ' cerrada' : ''}" data-i="${i}" role="option" aria-selected="false" aria-label="${esc(it.mia ? (eu ? 'Zure pilotaria' : 'Tu pelotari') : it.name)}${c ? (eu ? ', itxita' : ', bloqueado') : `, ${r.ovr}`}">${it.img ? `<img class="pf" src="${it.img}" alt="" draggable="false" decoding="async">` : pelotariFig(it.fig || it.name, 'azul').replace(/ data-an="[^"]*"/, '').replace('<img ', '<img loading="lazy" decoding="async" ')}<b>${it.prueba ? (eu ? 'PROBA' : 'PRUEBA') : c ? EP_CANDADO : r.ovr}</b><span>${esc(it.mia ? tu : it.corto || String(it.name).split(' ')[0])}</span></button>`; };
+    return `<button type="button" class="ep2-mini${it.mia ? ' mia' : ''}${it.prueba ? ' prueba' : ''}${it.premium ? ' premium' : ''}${it.ley ? ' ley-' + it.ley : ''}${c ? ' cerrada' : ''}" data-i="${i}" role="option" aria-selected="false" aria-label="${esc(it.mia ? (eu ? 'Zure pilotaria' : 'Tu pelotari') : it.name)}${c ? (eu ? ', itxita' : ', bloqueado') : `, ${r.ovr}`}">${it.img ? `<img class="pf" src="${it.img}" alt="" draggable="false" decoding="async">` : pelotariFig(it.fig || it.name, 'azul').replace(/ data-an="[^"]*"/, '').replace('<img ', '<img loading="lazy" decoding="async" ')}<b>${it.prueba ? (eu ? 'PROBA' : 'PRUEBA') : c ? EP_CANDADO : r.ovr}</b><span>${esc(it.mia ? tu : it.corto || String(it.name).split(' ')[0])}</span></button>`; };
   return new Promise(res => {
     const r = lgPanel(`${ptCabecera({ atras: eu ? 'Itzuli' : 'Volver', kicker: esc(kicker), titulo: eu ? 'Aukeratu zure pilotaria' : 'Elige tu pelotari' })}
       <div class="pt-medio ep2" data-notr><div class="ep2-carta"></div>
@@ -872,7 +875,7 @@ function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' })
       carta.innerHTML = pelotariCard({ name: it.name, town: it.town, stats: it.stats, side: it.side || 'azul', role, w: 160, bonus: it.bonus, tag: 'span', lang, premium: it.premium, fig: it.fig, figura: it.img, candado: c ? it.logro : '', yo: !!it.mia || !!it.prueba });
       ancho();
       ficha.classList.toggle('premium', !!it.premium); ficha.classList.toggle('cerrada', c); ficha.classList.toggle('mia', !!it.mia);
-      nom.firstElementChild.textContent = it.prueba ? it.town : it.mia ? (eu ? 'Zure pilotaria' : 'Tu pelotari') : it.premium ? `«${it.apodo}» · ${it.town}` : it.town;
+      nom.firstElementChild.textContent = it.prueba ? it.town : it.mia ? (eu ? 'Zure pilotaria' : 'Tu pelotari') : it.ley ? `${it.ley === 'icono' ? (eu ? 'Ikonoa' : 'Icono') : (eu ? 'Kondaira' : 'Leyenda')} · ${it.town}` : it.premium ? `«${it.apodo}» · ${it.town}` : it.town;
       nom.lastElementChild.textContent = it.mia && (!it.name || it.name === 'Tú') ? tu : it.name;
       // (su arquetipo y lo que hace; las estrellas que aún no son tuyas, cómo se consiguen. Arriba, su mano y su golpe estrella)
       const [A, ...M] = arqChips(it.stats || {}, it.name, it.town || '', lang, !!it.mia);
@@ -958,6 +961,7 @@ function cssElige() {
 .ep2-mini>span{position:absolute;left:2px;right:2px;bottom:3px;z-index:1;font:800 12px/1.05 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.02em;text-transform:uppercase;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ep2-mini.mia{background:linear-gradient(180deg,#7aa2ff,#3a5bd6)}
 .ep2-mini.premium{border-color:rgba(255,209,102,.75);background:linear-gradient(180deg,#4a3514,#140c04)}
+.ep2-mini.ley-leyenda{border-color:rgba(255,191,153,.7);background:linear-gradient(180deg,#9a1834,#24040c)}.ep2-mini.ley-icono{border-color:rgba(255,231,166,.85);background:linear-gradient(180deg,#fff8e6,#c9a35a)}
 .ep2-mini.prueba{border:2px dashed #7ef0c2;background:linear-gradient(180deg,#1f6e5a,#0c2a26)}.ep2-mini.prueba>span{color:#7ef0c2}.ep2-mini.prueba>b{color:#7ef0c2;font-size:10px;letter-spacing:.06em}
 .ep2-mini.cerrada>img{filter:grayscale(1) brightness(.45)}.ep2-mini.cerrada>b{color:#ffd166}
 .ep2-mini.on::before{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;padding:3px;background:conic-gradient(from var(--ep2-a),#ff4fc8,#8a3cff 25%,#ff4fc8 50%,#ffc94d 62%,#ff4fc8 75%,#8a3cff);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:ep2-gira 3s linear infinite;pointer-events:none}
@@ -1351,7 +1355,7 @@ export function torneoPanel(T, here = null, o = null) {
     const how = comoFunciona(T);
     // (las cartas del duelo, con el color que cada uno viste en el partido)
     const col = m ? coloresPartido(`${pairs ? m.rival.mates[0] : m.rival.name} (${m.rival.town})`, m.level, m.mate?.name, m.partner?.name).colors : { you: 'azul', rival: 'rojo' };
-    const youCard = (w) => pelotariCard({ premium: !!T.yo?.estrella, fig: T.yo?.estrella ? estrellaDe(T.yo.name)?.base : undefined, name: pairs ? yp.mates[0] : yp.name, town: yp.town, side: col.you, role: pairs ? 'Del' : 'Mano', w, bonus: youBonus(T), stats: tusStats(T), pop: true, lang, yo: !T.yo });
+    const youCard = (w) => pelotariCard({ premium: !!T.yo?.estrella, fig: T.yo?.estrella ? (E => (E?.rareza ? E.name : E?.base))(estrellaDe(T.yo.name)) : undefined, name: pairs ? yp.mates[0] : yp.name, town: yp.town, side: col.you, role: pairs ? 'Del' : 'Mano', w, bonus: youBonus(T), stats: tusStats(T), pop: true, lang, yo: !T.yo });
     // (tres franjas, como en los juegos de deportes: la cabecera; dos paneles con su rótulo, el partido y la clasificación;
     // y abajo, de lado a lado, la barra de acciones con Salir, el frontón y ¡A jugar!. Antes los botones y el frontón iban
     // apilados debajo de las cartas)
@@ -1779,11 +1783,11 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     const tu = tuPelotari(), media = pelotariRating(tusCualidades(), `${youName || ''} ${here || ''}`, 0).ovr;
     const noticias = [`${eu ? 'Zirkuitua' : 'El Circuito'}: ${(eu ? EC.escalon.eu : EC.escalon.es) || ''} · ${ord(EC.pos)} ${eu ? 'sailkapenean' : 'del escalafón'}`, ...camps.map(it => it.lock ? '' : /Nueva/.test(it.fase) ? `${it.name}: ${it.contra}` : /Fuera/.test(it.fase) ? '' : `${it.name}: ${it.fase.toLowerCase()} ${it.contra}`),
       tx ? `Llevas ${tx} ${tx === 1 ? 'txapela' : 'txapelas'}` : '', tu.partidos ? `Tu pelotari: ${tu.ganados} ${tu.ganados === 1 ? 'victoria' : 'victorias'} en ${tu.partidos} ${tu.partidos === 1 ? 'partido' : 'partidos'}` : 'Tu pelotari te espera en la cancha: juega tu primer partido',
-      `${retosTotal()} de 9 estrellas en los retos`, `${C.have} de ${C.total} pelotaris descubiertos`, `${DESTACADOS.length} frontones de verdad para jugar`].filter(Boolean).map(t => t.replace(/&nbsp;/g, ' '));
+      `${retosTotal()} de 9 estrellas en los retos`, `${C.have} de ${C.total} pelotaris descubiertos`, !profile().sobreRegalo ? (eu ? 'Kondairak: opari-gutunazal bat duzu' : 'Leyendas: tienes un sobre de regalo') : sorteoListo() ? (eu ? 'Kondairak: eguneko zozketa zain duzu' : 'Leyendas: el sorteo del día te espera') : '', leyendasTuyas().length ? (eu ? `${leyendasTuyas().length}/${LEYENDAS.length} kondaira` : `${leyendasTuyas().length} de ${LEYENDAS.length} leyendas`) : '', `${DESTACADOS.length} frontones de verdad para jugar`].filter(Boolean).map(t => t.replace(/&nbsp;/g, ' '));
     const tira = noticias.map(n => `<span>${n}</span>`).join('<i aria-hidden="true">·</i>');
     const pest = (k, t) => `<button type="button" class="pm-tab" data-tab="${k}">${t}</button>`;
     const r = lgPanel(`<div class="pm-top-bar"><button type="button" class="pt-atras" data-a="exit" aria-label="${eu ? 'Irten' : 'Salir'}" title="${eu ? 'Irten' : 'Salir'}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-        <nav class="pm-tabs" aria-label="${eu ? 'Atalak' : 'Secciones'}">${pest('jugar', eu ? 'Jolastu' : 'Jugar')}${pest('camps', eu ? 'Txapelketak' : 'Campeonatos')}${pest('frontones', eu ? 'Frontoiak' : 'Frontones')}${pest('retos', eu ? 'Erronkak' : 'Retos')}</nav>
+        <nav class="pm-tabs" aria-label="${eu ? 'Atalak' : 'Secciones'}">${pest('jugar', eu ? 'Jolastu' : 'Jugar')}${pest('camps', eu ? 'Txapelketak' : 'Campeonatos')}${pest('frontones', eu ? 'Frontoiak' : 'Frontones')}${pest('retos', eu ? 'Erronkak' : 'Retos')}<button type="button" class="pm-tab pm-ley${sorteoListo() || !profile().sobreRegalo ? ' aviso' : ''}" data-tab="leyendas">${eu ? 'Kondairak' : 'Leyendas'}</button></nav>
         <span class="pm-der">${sedeHtml(o, here)}<span class="pm-yo" data-notr><span class="pm-media"><b>${media}</b><small>${eu ? 'Batez.' : 'Media'}</small></span><span class="pm-niv"><span><b>${esc(youName && youName !== 'Tú' ? youName : eu ? 'Zu' : 'Tú')}</b><small>${eu ? 'Maila' : 'Nivel'} ${tu.n}</small></span><i><em style="width:${Math.round(100 * tu.en / Math.max(1, tu.falta))}%"></em></i></span>${tx ? `<span class="pm-txt">${iconSVG('txapela', 16, 'cp-txi')}<b>${tx}</b></span>` : ''}</span></span></div>
       <div class="pm-medio"><div class="pm-pane pm-jugar" data-pane="jugar">${dest}<div class="pm-mos${mosaico.length > 4 ? ' tres' : ''}">${mosaico.map(tile).join('')}</div></div>
         <div class="pm-pane pm-camps" data-pane="camps" hidden><div class="pm-fila">${camps.map(camp).join('')}</div></div></div>
@@ -1812,7 +1816,10 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     r.addEventListener('click', async (e) => {
       const s = o && await sedeClick(e, r, o, here); if (s?.otro) { fin('otro:' + s.otro); return; } if (s) return;
       const t = e.target.closest('[data-tab]');
-      if (t) { const k = t.dataset.tab; if (k === 'jugar' || k === 'camps') verTab(k); else fin(k); return; }
+      if (t) { const k = t.dataset.tab;
+        // (las leyendas se abren encima y, al cerrarlas, el menú sigue ahí)
+        if (k === 'leyendas') { pausa = true; await leyendasPanel(); pausa = false; t.classList.toggle('aviso', sorteoListo() || !profile().sobreRegalo); return; }
+        if (k === 'jugar' || k === 'camps') verTab(k); else fin(k); return; }
       const b = e.target.closest('[data-a]'); if (!b) return;
       if (b.dataset.a === 'tab:camps') { verTab('camps'); return; }
       // (un campeonato con candado: al Circuito, a clasificarse)
@@ -1837,6 +1844,9 @@ function cssMenuD() {
 .pm-tabs{display:flex;align-items:center;isolation:isolate;min-width:0}
 .pm-tab{position:relative;height:44px;padding:0 clamp(8px,1.4vw,16px);border:0;background:none;color:#b9a9e6;font:800 clamp(14px,3.8vh,17px)/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;cursor:pointer;transition:color .15s}
 .pm-tab:hover{color:#efe8ff}.pm-tab.on{color:#fff}
+/* (las leyendas, en oro, con su punto si hay algo esperando: el sobre de regalo o el sorteo del día) */
+.pm-tab.pm-ley{color:#ffd166}.pm-tab.pm-ley:hover{color:#ffe7a6}
+.pm-tab.pm-ley.aviso::after{content:"";position:absolute;top:9px;right:clamp(2px,.6vw,8px);width:8px;height:8px;border-radius:50%;background:#ff4fc8;box-shadow:0 0 8px #ff4fc8}
 .pm-tab.on::before{content:"";position:absolute;inset:7px 0;z-index:-1;transform:skewX(-14deg);background:linear-gradient(90deg,rgba(255,79,200,.3),rgba(138,60,255,.24));border-bottom:3px solid #ff4fc8}
 .pm-der{margin-left:auto;display:flex;align-items:center;gap:8px;min-width:0}
 .pm-der .tq-sede{min-height:40px;padding:6px 12px}

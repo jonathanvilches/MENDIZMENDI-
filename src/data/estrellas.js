@@ -9,6 +9,7 @@
 //    distinguían)
 //  · golpe: su golpe estrella; logro: cómo se consigue jugando (nivel, txapelas, campeón de un campeonato, puesto 1 del
 //    ranking, campeonatos jugados); precio: más adelante, con dinero (euros)
+import { LEYENDAS, leyendaDe } from './leyendas.js';
 export const ESTRELLAS = [
   { id: 'garaioa', name: 'Iker Garaioa', apodo: 'Haize', town: 'Leitza', base: 'Unai', girl: false, stats: { fuerza: 4, agilidad: 5, velocidad: 5 }, bonus: 1, golpe: 'gancho', logro: { tipo: 'nivel', n: 30 }, precio: 2.99 },
   { id: 'arregi', name: 'Maddi Arregi', apodo: 'Txapeldun', town: 'Elizondo', base: 'Garazi', girl: true, stats: { fuerza: 5, agilidad: 5, velocidad: 4 }, bonus: 5, golpe: 'dosparedes', logro: { tipo: 'txapelas', n: 3 }, precio: 2.99 },
@@ -19,5 +20,8 @@ export const ESTRELLAS = [
   { id: 'zubiri', name: 'Beñat Zubiri', apodo: 'Hormetxe', town: 'Altsasu', base: 'Xabier', girl: false, stats: { fuerza: 5, agilidad: 4, velocidad: 5 }, bonus: 2, golpe: 'aguante', logro: { tipo: 'campeonatos', n: 10 }, precio: 2.99 },
   { id: 'ostiza', name: 'Itziar Ostiza', apodo: 'Erregina', town: 'Tudela', base: 'Nahia', girl: true, stats: { fuerza: 5, agilidad: 5, velocidad: 5 }, bonus: 5, golpe: 'dejada', logro: { tipo: 'campeon', kind: 'gran' }, precio: 4.99 },
 ];
-/** La estrella de un nombre (el de la carta o el del partido, «Iker Garaioa» o «Iker»), o null */
-export const estrellaDe = (name) => { const n = String(name || '').split(/[,·(]/)[0].trim().toLowerCase(); return ESTRELLAS.find(e => e.name.toLowerCase() === n || e.name.split(' ')[0].toLowerCase() === n) || null; };
+/** La estrella de un nombre (el de la carta o el del partido, «Iker Garaioa» o «Iker»), o null. También las leyendas de
+ *  verdad (data/leyendas.js, «Retegi II»), que juegan igual que las estrellas: con su cuerpo, sus cualidades y su carta */
+export const estrellaDe = (name) => { const n = String(name || '').split(/[,·(]/)[0].trim().toLowerCase(); return ESTRELLAS.find(e => e.name.toLowerCase() === n || e.name.split(' ')[0].toLowerCase() === n) || leyendaDe(n); };
+/** La estrella o la leyenda de un id (el que guarda el torneo en T.yo.estrella), o null */
+export const estrellaPorId = (id) => (id && (ESTRELLAS.find(e => e.id === id) || LEYENDAS.find(L => L.id === id))) || null;

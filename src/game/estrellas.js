@@ -18,6 +18,7 @@ function campeonDe(kind) {
 export function estrellaConseguida(E) {
   const P = profile(), L = E?.logro || {};
   if (!E) return false;
+  if (E.rareza) return !!P.leyendas?.[E.id];   // (las leyendas, data/leyendas.js: solo en los sobres, el sorteo, con cromos o compradas: game/leyendas.js)
   if (P.estrellas?.[E.id]) return true;   // (comprada)
   if (L.tipo === 'nivel') return levelOf(P.xp || 0).lv >= L.n;
   if (L.tipo === 'txapelas') return (P.txapelas || 0) >= L.n;
@@ -30,6 +31,7 @@ export function estrellaConseguida(E) {
 /** Cómo se consigue, en una línea («Llega al nivel 30») */
 export function logroTxt(E, eu = false) {
   const L = E?.logro || {};
+  if (E?.rareza) return eu ? 'Kondaira-gutunetan' : 'En los sobres de leyenda';
   if (L.tipo === 'nivel') return eu ? `${L.n}. mailara iritsi` : `Llega al nivel ${L.n}`;
   if (L.tipo === 'txapelas') return eu ? `${L.n} txapela irabazi` : `Gana ${L.n} txapelas`;
   if (L.tipo === 'campeon') return eu ? 'Txapelketa irabazi' : `Gana ${NOMBRE_KIND[L.kind] || 'el campeonato'}`;

@@ -185,6 +185,24 @@ img.pf-az { background-repeat: no-repeat; background-size: 100% 100%; background
 .gx-card.premium::before { animation-play-state: paused; }
 .c3-anillo > .frente .gx-card.premium::before, .gx-card.premium:hover::before { animation-play-state: running; }
 @media (prefers-reduced-motion: reduce) { .gx-card.premium::before { animation: none; } }
+/* las leyendas de verdad (data/leyendas.js; el autor, 5 dic 2026: «como hacen en el FIFA»). El icono, de marfil y oro, con
+   la letra oscura, como las cartas de icono de esos juegos; la leyenda, del rojo de la faja con el filo de oro rosado. Las
+   dos, con su cinta arriba y el brillo que corre por el filo, como la de las estrellas */
+.gx-card.ley .gx-eq { display: none; }   /* (sin la cinta del equipo: las leyendas no son de ningún lado) */
+.gx-card.ley::before { background-size: 300% 100%; animation: gx-oro 3.4s linear infinite; animation-play-state: paused; }
+.c3-anillo > .frente .gx-card.ley::before, .gx-card.ley:hover::before, .gx-card.ley.vivo::before { animation-play-state: running; }
+.gx-card.ley-icono { --c1: #fff8e6; --c2: #d2b67c; --ac: #8a6418; color: #2e2006; filter: drop-shadow(0 0 12px rgba(255, 228, 160, .7)) drop-shadow(0 10px 18px rgba(0, 0, 0, .55)); }
+.gx-card.ley-icono::before { background-image: linear-gradient(115deg, #8a6418, #fff4cf 18%, #c9a04a 32%, #ffffff 46%, #b8902f 60%, #ffe7a6 78%, #7a5410); }
+.gx-card.ley-icono .gx-face::before { background: linear-gradient(180deg, transparent 50%, rgba(255, 246, 222, .5) 64%, rgba(255, 246, 222, .72)); }
+.gx-card.ley-icono .gx-ovr b, .gx-card.ley-icono .gx-nm, .gx-card.ley-icono .gx-st b { color: #2e2006; text-shadow: 0 1px 0 rgba(255, 255, 255, .55); }
+.gx-card.ley-icono .gx-ovr small { color: #5c420c; text-shadow: none; }
+.gx-card.ley-icono .gx-st small { color: #8a6418; }
+.gx-card.ley-icono .gx-star { color: #ffe7a6; background: linear-gradient(180deg, #4a3408, #1c1203); box-shadow: 0 0 10px rgba(255, 228, 160, .8); }
+.gx-card.ley-leyenda { --c1: #9a1834; --c2: #24040c; --ac: #ffbf99; filter: drop-shadow(0 0 12px rgba(255, 140, 110, .55)) drop-shadow(0 10px 18px rgba(0, 0, 0, .55)); }
+.gx-card.ley-leyenda::before { background-image: linear-gradient(115deg, #6e3018, #ffd6b8 18%, #c0683f 32%, #fff1e6 46%, #a4502c 60%, #ffbf99 78%, #5e2812); }
+.gx-card.ley-leyenda .gx-ovr b, .gx-card.ley-leyenda .gx-st b, .gx-card.ley-leyenda .gx-nm { color: #ffe0cc; }
+.gx-card.ley-leyenda .gx-star { color: #2a0906; background: linear-gradient(180deg, #ffe0cc, #e09168); box-shadow: 0 0 10px rgba(255, 160, 120, .75); }
+@media (prefers-reduced-motion: reduce) { .gx-card.ley::before { animation: none; } }
 /* las seis cualidades: en una carta estrecha, las tres primeras, en fila; desde 136 px de ancho, las seis en dos columnas de
    tres («73 VEL»), con una raya en medio, como en esas cartas (la carta es su propio contenedor: así vale también cuando el
    torneo la agranda. Container query de la propia carta: vale para los hijos, no para la carta) */

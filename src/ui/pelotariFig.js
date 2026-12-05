@@ -6,6 +6,7 @@
 // las dos capas ocupan siempre la misma caja (con dos imágenes, Safari en el iPhone dejaba la camiseta suelta a un lado).
 // Las figuras miran a su izquierda (a la derecha de la pantalla): en la pantalla VS se gira solo la roja, una vez.
 import { estrellaDe } from '../data/estrellas.js';
+import { leyendaDe } from '../data/leyendas.js';
 import { nameGender } from '../data/nombres.js';
 import { hdTable } from '../web/hd.js';
 import { HAIR_COLORS } from '../actors/hairColor.js';
@@ -25,6 +26,12 @@ const VS = { azul: byId(import.meta.glob('@pelotaris/vs/azul/*.webp', { eager: t
 // (y en la web, las de 512 suben a esas de 1024 cuando se ven más grandes de lo que miden: en una pantalla grande o densa)
 if (Object.keys(VS.rojo).length) { hdTable('pelotari-rojo', ROJO, VS.rojo, 1024); hdTable('pelotari-azul', AZUL, VS.azul, 1024); }
 
+// LAS LEYENDAS CON SU CARA (data/leyendas.js; el autor, 5 dic 2026: «busca las imágenes reales y genera imágenes con sus
+// caras para las cards de las leyendas»): dibujadas en Higgsfield (GPT Image 2.6) con el cuerpo, la ropa y la postura de las
+// del juego y la cara de una foto libre de Wikimedia Commons; la colorada, la misma con la camiseta pasada a rojo. Las que
+// aún no la tienen llevan la figura de su pelotari de la plantilla (base). Cómo se hicieron: entrega/leyendas/LEEME.md
+const LEY = { azul: byId(import.meta.glob('../assets/pelotaris/leyendas/azul/*.webp', { eager: true, query: '?url', import: 'default' })), rojo: byId(import.meta.glob('../assets/pelotaris/leyendas/rojo/*.webp', { eager: true, query: '?url', import: 'default' })) };
+const leyFig = (name, side) => { const L = leyendaDe(name); return (L && (LEY[side === 'azul' ? 'azul' : 'rojo'][L.id] || LEY.azul[L.id])) || null; };
 // la plantilla del autor: 11 chicos y 11 chicas (Iñigo es el protagonista: no sale de rival)
 const CHICOS = ['Iñigo', 'Unai', 'Mikel', 'Aitor', 'Iñaki', 'Ander', 'Xabier', 'Jokin', 'Ekaitz', 'Julen', 'Asier'];
 const CHICAS = ['Oihana', 'Garazi', 'Maialen', 'Amaia', 'Irati', 'Nahia', 'Nerea', 'Leire', 'Ane', 'Miren', 'Uxue'];
@@ -87,11 +94,12 @@ function figId(name) {
   return pelotariId(name);
 }
 /** La imagen (la de color entera; la roja, si el azul se monta encima) */
-export const pelotariSrc = (name, side = 'rojo') => { const id = figId(name); return (side === 'azul' && AZUL[id]) || ROJO[id]; };
+export const pelotariSrc = (name, side = 'rojo') => { const u = leyFig(name, side); if (u) return u; const id = figId(name); return (side === 'azul' && AZUL[id]) || ROJO[id]; };
 /** HTML de la figura, siempre una sola imagen (class: «pf» y la que se pida; pf-az si lleva el rojo de fondo; big: la
  *  grande de la pantalla VS, si esta versión la tiene) */
 export function pelotariFig(name, side = 'rojo', cls = '', big = false) {
-  const id = figId(name), c = `pf${cls ? ' ' + cls : ''}`;
+  const id = figId(name), c = `pf${cls ? ' ' + cls : ''}`, ley = leyFig(name, side);
+  if (ley) return `<img class="${c}" src="${ley}" alt="" draggable="false">`;   // (una leyenda con su cara)
   // (la animada, si la tiene, en las cartas y también en la pantalla VS, donde se enfrentan: desde noviembre de 2026 las
   // tienen todos. Va primero la fija, y la animada, data-an, solo la sustituye donde su resolución basta para lo que ocupa
   // en la pantalla; si no, se queda la fija, de más resolución, que sube a la de 1024 si hace falta. ui/videos.js, figura;

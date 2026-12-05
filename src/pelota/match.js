@@ -1115,7 +1115,7 @@ export class PelotaMatch {
     const X = this.txt.xp || TEXT.es.xp, sub = g.ahora.n > g.antes.n, dec = (v) => String(v).replace('.', ',');
     const pct = Math.max(2, Math.round(100 * g.ahora.en / g.ahora.falta));
     const q = Object.keys(g.cualidades || {}).map(k => { const s = g.subidas?.[k] || 0; return `<span data-q="${esc(k)}"><i>${esc(X.q[k] || k)}</i><b>${s > 0 ? '+' + dec(s.toFixed(2)) : '–'}</b></span>`; }).join('');
-    return `<section class="rsm-b rsm-xp${sub ? ' sube' : ''}"><div class="rsm-xp-cab"><span><small class="rsm-k">${this.lang === 'eu' ? 'Esperientzia' : 'Experiencia'}</small><b>+${g.xp}</b></span><span class="rsm-nivel">${esc(sub ? X.up(g.ahora.n) : X.level(g.ahora.n))}</span></div><span class="rsm-barra" style="--v:${pct}%"><u></u></span>${q ? `<div class="rsm-q">${q}</div>` : ''}</section>`;
+    return `<section class="rsm-b rsm-xp${sub ? ' sube' : ''}"><div class="rsm-xp-cab"><span><small class="rsm-k">${this.lang === 'eu' ? 'Esperientzia' : 'Experiencia'}</small><b>+${g.xp}</b>${g.txanponak ? `<span class="rsm-txan" title="Txanponak"><i aria-hidden="true"></i>+${g.txanponak}</span>` : ''}</span><span class="rsm-nivel">${esc(sub ? X.up(g.ahora.n) : X.level(g.ahora.n))}</span></div><span class="rsm-barra" style="--v:${pct}%"><u></u></span>${q ? `<div class="rsm-q">${q}</div>` : ''}</section>`;
   }
   /** Tres aros: qué parte de los tantos fueron tuyos, cuántos de tus pelotazos fueron buenos y el tanto más largo (de 20
    *  pelotazos, lleno), con su cifra dentro. */

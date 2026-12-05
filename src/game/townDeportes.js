@@ -27,7 +27,7 @@ import { CLUBS } from '../futbol/clubs.js';
 import { COURT } from '../pelota/rules.js';
 import { pelotariCard } from '../ui/sportCard.js';
 import { tusCualidades } from './pelotariProgreso.js';
-import { ESTRELLAS } from '../data/estrellas.js';
+import { estrellaPorId } from '../data/estrellas.js';
 
 // (las texturas que usa algo, menos lo que cuelga de salvo: sus materiales, también los mapas que van en los uniformes de
 // los sombreadores propios)
@@ -382,7 +382,7 @@ export class PuebloDeportes {
   /** Tu carta para el cara a cara: el pelotari con el que juegas (yo: { name, town, stats, estrella } de «Elige tu
    *  pelotari») o el tuyo */
   cartaYo(yo = null, bonus = 0) {
-    if (yo) { const E = yo.estrella && ESTRELLAS.find(x => x.id === yo.estrella); return { name: yo.name, town: yo.town, stats: yo.stats, fig: E?.base, bonus: E?.bonus || 0 }; }
+    if (yo) { const E = estrellaPorId(yo.estrella); return { name: yo.name, town: yo.town, stats: yo.stats, fig: E?.rareza ? E.name : E?.base, bonus: E?.bonus || 0 }; }
     return { name: profile().name || 'Tú', town: this.def.name.split(' /')[0], stats: tusCualidades(), yo: true, bonus };
   }
   /** El nombre del frontón de cada sede, para el cara a cara */

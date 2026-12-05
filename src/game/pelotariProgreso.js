@@ -3,6 +3,8 @@
 // llegas; la agilidad, con las voleas, los ganchos y los tantos largos; la precisión, con los golpes en su momento y los
 // tantos que haces. Todas empiezan en 3, la media de siempre, y suben poco a poco hasta 5: cada vez cuesta más subir.
 // Se guarda en el perfil (profile.pelotari); el partido lo pide con youStats y la ficha y las cartas lo enseñan.
+// Cada partido da también txanponak (profile.coins, los de siempre), para los sobres y las leyendas (game/leyendas.js):
+// 30 si ganas, 12 si pierdes y 4 por pelotear o un reto.
 import { profile, saveProfile } from './profile.js';
 
 export const CUALIDADES = ['fuerza', 'velocidad', 'agilidad', 'precision'];
@@ -36,7 +38,7 @@ export function tusCualidades() {
 export function tuPelotari() { const d = datos(); return { ...nivelDe(d.xp), xp: d.xp, partidos: d.partidos, ganados: d.ganados }; }
 
 /** Suma un partido acabado. r: { win, score: { you, rival } }; st: lo que se ha hecho en la cancha (game.stats);
- *  modo: 'match' o 'rally' (pelotear, que cuenta menos). Devuelve lo ganado: { xp, antes, ahora, subidas }. */
+ *  modo: 'match' o 'rally' (pelotear, que cuenta menos). Devuelve lo ganado: { xp, antes, ahora, subidas, txanponak }. */
 export function sumaPartido(r, st = {}, modo = 'match') {
   const d = datos(), antes = nivelDe(d.xp), q0 = tusCualidades();
   const yo = r?.score?.you || 0, golpes = st.hits?.you || 0, rally = modo === 'rally';
@@ -50,8 +52,9 @@ export function sumaPartido(r, st = {}, modo = 'match') {
   };
   for (const c of CUALIDADES) d.pts[c] += gana[c] * k;
   d.xp += xp; if (!rally) { d.partidos++; if (r?.win) d.ganados++; }
+  const P = profile(), tx = rally ? 4 : r?.win ? 30 : 12; P.coins = (P.coins ?? 12) + tx;
   saveProfile();
   const q1 = tusCualidades(), subidas = {};
   for (const c of CUALIDADES) subidas[c] = Math.round((q1[c] - q0[c]) * 100) / 100;
-  return { xp, antes, ahora: nivelDe(d.xp), subidas, cualidades: q1 };
+  return { xp, antes, ahora: nivelDe(d.xp), subidas, cualidades: q1, txanponak: tx };
 }
