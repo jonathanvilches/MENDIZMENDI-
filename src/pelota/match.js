@@ -85,10 +85,17 @@ const GANCHO_Y_ARMA = 1.55;   // (de aire y por encima de la cabeza: gancho, com
 // a la derecha para el zurdo. En la izquierda pega con la izquierda aunque la pelota le quede un poco a su derecha; en la
 // derecha, con la izquierda solo si le queda bien a su izquierda. Y el que va a por ella se coloca a su lado: al exterior en
 // la mitad de la izquierda, al interior en la de la derecha; game.js, interceptFor)
+// (Y DESDE EL 6 DIC, CASI TODO CON LA BUENA. El autor: «normalmente un diestro va a golpear todas las pelotas con la derecha,
+// salvo las que se arriman mucho a la pared o el gancho de izquierda. El resto normalmente se golpea con la derecha». Con
+// la mala solo lo arrimado a la pared —manoDe—, aunque le quede un poco del otro lado, o si la pelota se le ha ido medio
+// metro largo al lado de la mala; el gancho, ganchoMano)
 function golpeDe(P, x, y, z, zurdo = false, nuevo = false) {
   const yaw = P.yaw ?? Math.PI, lat = (x - P.x) * Math.cos(yaw) - (z - P.z) * Math.sin(yaw), [alto, bajo] = nuevo ? [1.5, 0.48] : [1.35, 0.42];
-  return (y > alto ? 'High' : y < bajo ? 'Low' : 'Hit') + (lat > (zurdo ? -0.12 : 0.12) - 0.24 * manoDe(x, zurdo) ? 'L' : '');
+  return (y > alto ? 'High' : y < bajo ? 'Low' : 'Hit') + (lat > (zurdo ? -0.12 : 0.12) - 0.4 * manoDe(x, zurdo) ? 'L' : '');
 }
+// (el gancho, de aire, de la pared hacia el ancho: el diestro, con la izquierda; el zurdo, con la derecha. El autor, 6 dic
+// 2026: «… o el gancho de izquierda»; game.js, strike: el gancho es de izquierda a derecha)
+const ganchoMano = (zurdo) => zurdo ? 'Gancho' : 'GanchoL';
 // (estirarse hacia la pelota en el golpe, en metros y segundos: se queda a «cerca» de ella, como mucho «tope» más allá de su
 // sitio; empieza con la pelota a «empieza» metros y está del todo a «llega»; tras el golpe sigue «queda» y vuelve en «vuelve»)
 const ESTIRA = { cerca: 0.45, tope: 0.9, empieza: 2.4, llega: 1.1, queda: 0.08, vuelve: 0.4 };
@@ -1848,7 +1855,9 @@ export class PelotaMatch {
     else { const s = g.planDe?.(who); if (s) { tipo = s.drop === 'cortada' ? 'cut' : s.drop ? 'drop' : 'hit'; ax = s.aim?.x ?? 0; gancho = !!s.gancho; } }   // (la dejada de la máquina es drop: true)
     if (tipo === 'drop') return (cp.y < 0.45 ? 'DejadaBaja' : 'Dejada') + iz;
     if (tipo === 'cut') return 'Cortada';
-    if (cp.bn === 0) return (cp.y >= GANCHO_Y_ARMA || ((gancho || ax > GANCHO.aim) && cp.y >= GANCHO.y)) ? 'Gancho' + iz : (cp.y >= 1.0 ? 'Volea' : 'Low') + iz;
+    // (de aire: el gancho, con su mano, si va de la pared al ancho —alta, o apuntando a la derecha—; la de arriba que se manda a
+    // la pared, volea, con la de su lado, como en game.js strike)
+    if (cp.bn === 0) return (cp.y >= GANCHO_Y_ARMA && ax >= -0.6) || ((gancho || ax > GANCHO.aim) && cp.y >= GANCHO.y) ? ganchoMano(g.zurdo?.[who]) : (cp.y >= 1.0 ? 'Volea' : 'Low') + iz;
     return base;
   }
   swingAnim(who, e) { this.lastSwing[who] = this.t; const P = this.game?.players?.[who];
@@ -1857,8 +1866,9 @@ export class PelotaMatch {
     // a la altura de la cintura. Lo pide así el autor, noviembre de 2026)
     // (la noche del 14 el gancho pasó a ir siempre con la izquierda; desde el 2 dic, otra vez con la mano de su lado: «se
     // golpea tanto con la derecha que con la izquierda… durante el partido se golpea con las dos manos». La cortada, con la
-    // derecha: «cortada es con la mano derecha hacia la pared izquierda»)
-    if (e && P) { let g = golpeDe(P, e.x, e.y, e.z, this.game?.zurdo?.[who], this.nuevoDe(who)); if (e.shot === 'cortada') g = g.replace(/L$/, ''); const iz = g.endsWith('L') ? 'L' : ''; if (e.shot === 'gancho') g = 'Gancho' + iz; else if (e.volea && /^High/.test(g)) g = 'Volea' + iz; else if (e.shot === 'dejada') g = (e.y < 0.45 ? 'DejadaBaja' : 'Dejada') + iz;
+    // derecha: «cortada es con la mano derecha hacia la pared izquierda». Y desde el 6 dic, el gancho otra vez con la
+    // izquierda —ganchoMano— y lo demás casi todo con la buena, la mala solo arrimado a la pared: golpeDe)
+    if (e && P) { let g = golpeDe(P, e.x, e.y, e.z, this.game?.zurdo?.[who], this.nuevoDe(who)); if (e.shot === 'cortada') g = g.replace(/L$/, ''); const iz = g.endsWith('L') ? 'L' : ''; if (e.shot === 'gancho') g = ganchoMano(this.game?.zurdo?.[who]); else if (e.volea && /^High/.test(g)) g = 'Volea' + iz; else if (e.shot === 'dejada') g = (e.y < 0.45 ? 'DejadaBaja' : 'Dejada') + iz;
         // (las jugadas de defensa que pasó el autor: el besagain, con la pelota alta y lejos del frontis, por encima del hombro;
         // y el bote pronto, nada más botar, muy agachado y corto. Noviembre de 2026)
         else if (!e.volea && e.y > 1.35 && Math.abs(P.z) > 22) g = 'Besagain' + iz;
@@ -1868,7 +1878,7 @@ export class PelotaMatch {
       // familia y con la misma mano, ese: el armado y el golpe, el mismo)
       if ((this.o[who] || this.mateObjs?.[who])?.rig?.char?.golpes) {
         const b0 = golpeDe(P, e.x, e.y, e.z, this.game?.zurdo?.[who], true), i2 = b0.endsWith('L') ? 'L' : '';
-        g = e.shot === 'cortada' ? 'Cortada' : e.shot === 'dejada' ? (e.y < 0.45 ? 'DejadaBaja' : 'Dejada') + i2 : e.shot === 'gancho' ? 'Gancho' + i2 : e.volea ? (e.y >= 1.0 ? 'Volea' : 'Low') + i2 : b0;
+        g = e.shot === 'cortada' ? 'Cortada' : e.shot === 'dejada' ? (e.y < 0.45 ? 'DejadaBaja' : 'Dejada') + i2 : e.shot === 'gancho' ? ganchoMano(this.game?.zurdo?.[who]) : e.volea ? (e.y >= 1.0 ? 'Volea' : 'Low') + i2 : b0;
         // (de bote —derecha, izquierda, sotamano, golpe alto—, el que preparó aunque la pelota le llegue un poco más alta, más
         // baja o más al otro lado de lo que parecía: la mano llega igual a ella y el golpe no cambia de golpe en el último instante.
         // Solo cambia si es otra jugada: una dejada, una cortada, un gancho o una de aire)
@@ -2085,7 +2095,7 @@ export class PelotaMatch {
           // (de aire, antes del bote: por encima de la cabeza, el gancho, y a la altura del hombro, la volea, con la mano de su
           // lado, como en swingAnim; con su armado propio, que se ve venir el golpe. El autor, 2 dic 2026: «que el gancho y la
           // volea se vean claros»)
-          if (cp.bn === 0) { const iz = st.arma.endsWith('L') ? 'L' : ''; st.arma = cp.y >= 1.55 ? 'Gancho' + iz : /^High/.test(st.arma) ? 'Volea' + iz : st.arma; }
+          if (cp.bn === 0) { const iz = st.arma.endsWith('L') ? 'L' : ''; st.arma = cp.y >= 1.55 ? ganchoMano(g.zurdo?.[who]) : /^High/.test(st.arma) ? 'Volea' + iz : st.arma; }
           this.armaDe[who] = st.arma; }
         if (tc != null && g.phase === 'rally') st.wind = Math.max(st.wind, Math.min(1, Math.max(0, 1 - (tc - 0.22) / 0.4)));
       }
@@ -2134,6 +2144,12 @@ export class PelotaMatch {
         // saque se da de sotamano, a la altura de la cadera. Antes armaba como para una derecha de parado, con los dos
         // brazos en cruz, y la pelota subía sola delante del pecho)
         if (saca && g.phase === 'servePrep' && !cam) st.arma = 'Saque';
+        // (el cuerpo nuevo: el saque como golpe entero, del bote al seguimiento, con su tiempo hasta el golpe —game.js,
+        // tcSaque—: arma y baja seguido, sin quedarse quieto armado con los brazos en cruz; glbChar.js. 6 dic 2026)
+        if (saca && g.phase === 'servePrep' && !cam && !this.replay && side.rig?.char?.golpes?.SaqueG) { st.ge = { prep: 'SaqueG' }; st.tc = g.tcSaque?.(who) ?? null; }
+        // (y su mano pega por fuera de la cadera, a unos 50 cm de su eje: la pelota se bota hacia allí; game.js, ladoSaque. Antes
+        // 90 cm, con la cadera que el vídeo de Altuna sacaba 30 cm de lado, fuera de los pies; pelotaMoves.js, centraCadera)
+        if (saca) (g.ladoSaque ||= {})[who] = !cam && side.rig?.char?.golpes?.SaqueG ? 0.5 : 0;
         // (bolaW: dónde va el centro de la pelota que lleva, apoyada en la palma sin meterse en ella; glbChar.js, post)
         if (saca) { st.manoW = ((this.manoW ||= {})[who] ||= new T.Vector3()); st.manoN = ((this.manoN ||= {})[who] ||= new T.Vector3()); st.bolaW = ((this.bolaW ||= {})[who] ||= new T.Vector3()); st.bolaR = this.radioBola(BOLA_EN_MANO); } }
       // (y la mano, a la pelota en el golpe: el sitio donde se ha golpeado, durante una décima de segundo; con la palma

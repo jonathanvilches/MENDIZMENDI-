@@ -23,7 +23,12 @@ const trasGolpe = (pl) => pl.act === 'hit' && pl.actT < REHACE ? 0.15 + 0.85 * (
 const SAQUE_Y = 0.85;   // (el golpe del saque: con la pelota bajando del bote, por debajo de esta altura)
 // (6 dic 2026, de los saques de Altuna III y Laso en la tele: tres o cuatro pasos de carrera hasta botarla, no siete. Sale
 // a 4 m del sitio del bote, entre el 5 y el 6; antes, del 6, a 6,25 m: así sigue sacando el de estilo explorador, SERVE_FROM0)
-const SERVE_Z = COURT.FALTA + 0.75, SERVE_FROM = SERVE_Z + 4, SERVE_FROM0 = COURT.CUADRO * 6, SERVE_X = 0.6, RUN_V = 3.6;
+// (y a lo ancho, más cerca de la contracancha que de la pared: medido en el plano abierto de la tele antes de dos saques de
+// la semifinal Altuna III – Laso (3:21 y 5:56 del vídeo), con las rayas de los cuadros, la base de la pared y la raya de la
+// contracancha, el que saca se coloca al 71 % del ancho desde la pared izquierda: 7,1 m de la pared y 2,9 de la contracancha.
+// Antes, a 0,6 m del centro. El autor, 6 dic 2026: «el saque se hace más cerca de la contracancha que de la mitad del
+// frontón… más hacia la derecha»)
+const SERVE_Z = COURT.FALTA + 0.75, SERVE_FROM = SERVE_Z + 4, SERVE_FROM0 = COURT.CUADRO * 6, SERVE_X = -COURT.W / 2 + 0.71 * COURT.W, RUN_V = 3.6;
 // (y antes de echar a correr, ya en su sitio, bota la pelota dos veces contra el suelo y la recoge con las dos manos, como
 // los dos en la semifinal del Manomanista 2025. En qué momento empieza cada bote, contado desde que están listos, lo que
 // dura cada uno, y cuándo saca la máquina: después de los dos. Si tú tardas en sacar, vuelves a botarla cada CICLO s.
@@ -41,6 +46,11 @@ const RUN_V0 = 1.4, RUN_A = 1.7;
 // (el bote del saque: hacia abajo con fuerza, que suba hasta la cintura y se golpee al bajar; la pelota sale con poca
 // velocidad hacia delante, SERVE_K de la suya: el que saca se planta para pegarle)
 const SERVE_DOWN = 3, SERVE_UP = 4.4, SERVE_K = 0.4, SERVE_LEAD = 0.34;   // (LEAD: cuánto antes del 4 se bota, por m/s
+// (y hacia su derecha, si su golpe de saque pega con el brazo por fuera de la cadera —el pelotari nuevo, el saque de Altuna
+// III: la mano pasa a unos 65 cm de su eje—: ladoSaque[quien], lo pone match.js. Botada recta, la pelota le pasaba a 40 cm
+// de la mano; botada un poco hacia el lado, le cae en ella, y él no la sigue de lado, se queda donde estaba. 6 dic 2026.
+// SERVE_DERIVA: lo que se va de lado hasta el golpe por cada m/s, medido en el partido)
+const SERVE_DERIVA = 0.62;
 // de carrera y por el tempo de la pelota: cuanto más despacio va, antes, para que el golpe salga siempre en el 4)
 const saqueBaja = (b) => b.v.y < 0 && b.p.y < SAQUE_Y;
 const RECV_X = -COURT.W / 2 + 1.3, RECV_Z = COURT.CUADRO * 7;
@@ -65,12 +75,14 @@ const EN = { cortada: 0.05, cortPow: 0.025, racha: 0.75, rachaT: 9, dos: 0.035, 
 // tanto y tanto. El que descansa recupera mucho; el otro, que también para, algo. Ese minuto pasa en unos segundos:
 // 11 desde el 25 de noviembre de 2026 (antes 4), lo que tardan los dos en ir andando a su silla, sentarse, beber y oír
 // al botillero (botillero.js, match.js); con el botón del descanso se vuelve antes, y lo que no se ha descansado no se gana
-// (de qué mitad de la cancha llega la pelota para la mano con que se pega: 1, bien a la izquierda de la raya; −1, bien a la
-// derecha. La raya, el centro del frontón para el diestro y un metro a la derecha para el zurdo. El autor, 5 dic 2026: «del
-// centro hacia la derecha normalmente se golpea con la derecha; del centro hacia la izquierda, con la izquierda». match.js,
-// golpeDe, y aquí, interceptFor: dónde se coloca el que va a por ella)
-export const MANO = { raya: 0, rayaZurdo: 1, ancho: 0.9, aparta: 0.3 };
-export function manoDe(x, zurdo = false) { return Math.max(-1, Math.min(1, ((zurdo ? MANO.rayaZurdo : MANO.raya) - x) / MANO.ancho)); }
+// (con qué mano se pega según dónde llega la pelota: 1, con la izquierda; −1, con la derecha. El autor, 6 dic 2026:
+// «normalmente un diestro va a golpear todas las pelotas con la derecha, salvo las que se arriman mucho a la pared o el
+// gancho de izquierda». El diestro, con la izquierda solo lo arrimado a la pared izquierda —hasta 0,85 m de ella del todo,
+// pasando a la derecha a 1,35—; el zurdo, al revés: con la derecha solo lo que se va pegado a la raya del ancho. El gancho,
+// match.js, ganchoMano. Antes, del 5 dic, la mitad izquierda del frontón con la izquierda y la derecha con la derecha. match.js,
+// golpeDe, y aquí, interceptFor: dónde se coloca el que va a por ella, con la pelota del lado de la mano con que pegará)
+export const MANO = { pared: 1.1, ancho: 0.25, aparta: 0.3 };
+export function manoDe(x, zurdo = false) { const r = zurdo ? COURT.W / 2 - MANO.pared : -COURT.W / 2 + MANO.pared; return Math.max(-1, Math.min(1, (r - x) / MANO.ancho)); }
 export const GANCHO = { aim: 0.35, y: 1.1 };   // (de aire y apuntando a la derecha: gancho; esGancho)
 export const DESCANSO = { porTanto: 5 / 22, t: 11, gana: 0.42, ganaOtro: 0.12 };
 export const descansosDe = (target) => Math.max(1, Math.round((target || 7) * DESCANSO.porTanto));
@@ -356,7 +368,8 @@ export class PelotaGame {
     // la sigue hasta golpearla. Su velocidad, en el tiempo de la pelota, que va más despacio que los jugadores: tempo)
     const k = SERVE_K / this.tempo;   // (algo hacia delante: se planta y la sigue, para tenerla a mano)
     // (sale de la mano derecha, donde la lleva: a su derecha, un poco por delante, a la altura de la cintura)
-    this.ball.set(vec(s.x + 0.26, 0.9, s.z - 0.28), vec(s.vx * k, -SERVE_DOWN, s.vz * k)); this.ball.spin = 0;
+    const lado = this.ladoSaque?.[this.serverP()] || 0; this.bolaX0 = s.x + 0.26;
+    this.ball.set(vec(s.x + 0.26, 0.9, s.z - 0.28), vec(s.vx * k + (lado ? (lado - 0.26) / SERVE_DERIVA : 0), -SERVE_DOWN, s.vz * k)); this.ball.spin = 0;
     this.prepBounces = 0;
     s.act = 'bounce'; s.actT = 0;
     this.emit({ type: 'drop', who: this.serverP() });
@@ -443,6 +456,19 @@ export class PelotaGame {
   // velocidad que lleva. Para que el golpe se vea empezar antes del contacto: el armado a tiempo y el brazo bajando con la
   // cadera para llegar a la pelota justo cuando se toca (glbChar.js, armSwing; el autor, 2 dic 2026: «en los golpeos el
   // cuerpo gira un poco desde la cadera, que es ahí donde se hace la fuerza»). null si no le toca o tarda más de «hasta»
+  // el tiempo hasta el golpe del saque, también antes del bote: con la física de la pelota y el bote con fuerza que le da el
+  // que saca (SERVE_UP), hasta que baja por debajo de SAQUE_Y. Para que el brazo del saque arme y baje a su tiempo, seguido,
+  // sin quedarse quieto armado (match.js, golpe entero del saque; 6 dic 2026)
+  tcSaque(who, hasta = 1.6) {
+    if (this.phase !== 'servePrep' || who !== this.serverP()) return null;
+    const b = this.ball.clone(), h = 1 / 240; let bot = this.prepBounces;
+    for (let ts = 0; ts / this.tempo <= hasta; ts += h) {
+      const ev = b.step(h, []);
+      if (bot < 1 && ev.some(e => e.type === 'floor')) { bot = 1; b.v.y = Math.max(b.v.y, SERVE_UP); }
+      if (bot >= 1 && b.v.y < 0 && b.p.y < SAQUE_Y) return (ts + h) / this.tempo;
+    }
+    return null;
+  }
   contactoEn(who, hasta = 1) {
     const pl = this.players[who], R = this.rally; if (!pl) return null;
     const saque = this.phase === 'servePrep';
@@ -1393,7 +1419,10 @@ export class PelotaGame {
       else if (this.phase === 'servePrep') {
         // (sigue a la pelota que ha botado, a su paso: la pelota a su derecha y un poco por delante, al alcance de la mano,
         // para golpearla en su sitio. Antes frenaba al botarla, la pelota se le iba un metro y golpeaba al aire detrás de ella)
-        const b = this.ball, tope = RUN_V * 1.25, vx = clamp(b.v.x * this.tempo + (b.p.x - 0.28 - s.x) * 7, -tope, tope), vz = clamp(b.v.z * this.tempo + (b.p.z + 0.26 - s.z) * 7, -tope, tope), a = 1 - Math.exp(-22 * dt);
+        // (con ladoSaque, la pelota se va hacia su mano: de lado no la sigue. Y se queda medio metro detrás de ella, no 26 cm: su
+        // brazo largo, con la cadera abriendo antes, llega a la pelota por delante del cuerpo; medido en el partido, 6 dic 2026)
+        const b = this.ball, tope = RUN_V * 1.25, lado = this.ladoSaque?.[this.serverP()] || 0, bx = lado && this.bolaX0 != null ? this.bolaX0 : b.p.x,
+          vx = clamp((lado ? 0 : b.v.x * this.tempo) + (bx - 0.28 - s.x) * 7, -tope, tope), vz = clamp(b.v.z * this.tempo + (b.p.z + (lado ? 0.52 : 0.26) - s.z) * 7, -tope, tope), a = 1 - Math.exp(-22 * dt);
         s.vx += (vx - s.vx) * a; s.vz += (vz - s.vz) * a;
       }
       else { s.vx = s.vz = 0; }
