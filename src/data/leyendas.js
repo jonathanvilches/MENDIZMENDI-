@@ -19,6 +19,9 @@
 // y de parejas (de ahí también el cuarto Parejas de Titín III y la Triple Corona de Barriola). De Galarza III, su artículo
 // cuenta una Manomanista y su tabla, dos (1991 y 1992), como la lista del campeonato; de Retegi I, el pueblo es Erasun en
 // el texto (Igoa en la ficha). No llevan cara todavía: su pelotari base.
+// Bengoetxea VI (6 dic 2026): Manomanista 2008 y 2017, Parejas 2015 con Untoria y Cuatro y Medio 2016, de Leitza, profesional
+// de 2002 a 2022 (Deia, 7 dic 2021 y 26 feb 2022; Noticias de Navarra, 21 feb 2022; Wikipedia en inglés, «Oinatz
+// Bengoetxea»). Una crónica de 2021 le daba tres Cuatro y Medio: las demás, uno (2016), y se queda ese.
 // Fuentes (consultadas el 5 dic 2026): Wikipedia (Campeonato Manomanista, Juan Martínez de Irujo, Rubén Beloki, zaguero, Augusto
 // Ibáñez Sacristán «Titín III»); Wikimedia Commons (Atano III, de Azkoitia); Noticias de Navarra (Retegi II y el club de la Triple Corona, 31 mar 2026; la Triple
 // Corona de Barriola); Deia (las txapelas de Olaizola II, 21 nov 2022); Argia y Ahotsak (Abel Barriola: 19 años de profesional).
@@ -72,6 +75,10 @@ export const LEYENDAS = [
   { id: 'nagore', name: 'Nagore', nombre: 'Jorge Nagore', town: 'Irurtzun', puesto: 'Delantero', era: 'Años 90 y 2000', rareza: 'leyenda', base: 'Aitor',
     palmares: [{ n: 3, t: 'Cuatro y Medio', d: '1995, 1998 y 2003' }, { n: 1, t: 'Parejas', d: '1999' }],
     stats: { fuerza: 4, agilidad: 5, velocidad: 5 }, bonus: 3, golpe: 'dosparedes' },
+  // (y Bengoetxea VI, el 6 dic 2026, cuando el autor pasó su foto: de la Triple Corona)
+  { id: 'bengoetxea', name: 'Bengoetxea VI', nombre: 'Oinatz Bengoetxea', town: 'Leitza', puesto: 'Delantero', era: '2002 – 2022', rareza: 'leyenda', base: 'Iñigo',
+    corona: true, palmares: [{ n: 2, t: 'Manomanista', d: '2008 y 2017' }, { n: 1, t: 'Parejas', d: '2015, con Untoria' }, { n: 1, t: 'Cuatro y Medio', d: '2016' }],
+    stats: { fuerza: 4, agilidad: 5, velocidad: 5 }, bonus: 4, golpe: 'dejada' },
 ];
 /** La leyenda de un nombre («Retegi II», «Irujo», o el de la carta con su pareja «Irujo · Barriola»), o null */
 export const leyendaDe = (name) => { const n = String(name || '').split(/[,·(]/)[0].trim().toLowerCase(); return n ? LEYENDAS.find(L => L.name.toLowerCase() === n) || null : null; };
