@@ -32,12 +32,37 @@ export const GOLPES = {
   // frente desde el lado del frontis. Después del bote sube el brazo derecho atrás, por encima del hombro, con el izquierdo
   // abierto hacia delante —el armado, 15—, lo baja de latigazo y le pega de abajo arriba a la altura de la cadera —19, la
   // mano más deprisa—, y sigue con el brazo hacia arriba y adelante. Hasta el 23: luego la cámara corta)
-  SaqueG: { f: 'altuna-saque.json', vista: 'frente', desde: 7, hasta: 23, arma: 15, imp: 19 },
+  // CORREGIDO el 6 dic 2026 (el autor: «la cámara comienza frontal, pero se va ladeando hacia su hombro derecho… en la
+  // realidad la imagen cambia de frontal al lateral derecho»). La cámara no está en el frontis: está en un lado de la cancha,
+  // baja, mirando a la pared izquierda (los cuadros bajan hacia la derecha de la imagen, el 4 a la izquierda y el 2 a la
+  // derecha), así que el frontis queda a la derecha de la imagen y Altuna, al botar, está de lado, con el pecho hacia la
+  // cámara y el hombro izquierdo hacia el frontis. Y la cámara le sigue girando hacia la derecha: el punto de fuga de las
+  // rayas del suelo (medido en cada fotograma, fuga-saque.py) va de x≈267 a x≈−90 en los 27 fotogramas, unos 13,7 px por
+  // fotograma; con la lente que tiene (f≈430 px: unos 73° de ancho, sacado de las dos fugas del suelo) son 19° de giro de la
+  // vista entre el fotograma 7 y el 23. Con camara, cada fotograma se gira a los ejes del frontón (adelante, hacia el
+  // frontis; a la izquierda, hacia la pared izquierda) antes de pasarlo al juego.
+  // (seGira: de botar de cara a la cámara acaba de espaldas a ella —el detector le sigue bien, sin saltos—, así que no se le
+  // cambian los lados: antes, en los 7 últimos se le cambiaban y el remate salía del revés)
+  // (hasta el 21: en el 22 y el 23, ya de espaldas a la cámara y con el brazo por delante de la cabeza, el detector pone la
+  // mano a la altura del hombro y en medio, y en el juego le tapaba la cara; desde el 21 vuelve a la espera)
+  // (y desde el 2, recién botada la pelota: ya viene de lado, acercándose al cuadro a pasos laterales, y el giro hasta ponerse
+  // de lado es el suyo, no una mezcla con la espera. En el 0 y el 1 cruza las piernas y el detector pierde el pie izquierdo)
+  SaqueG: { f: 'altuna-saque.json', vista: 'frente', desde: 2, hasta: 21, arma: 15, imp: 19, seGira: true,
+    camara: { f: 430, fugaX: [267.4, -13.7], fugaY: [120.5, 0.72], frontis: 'derecha' } },
   // (el golpe de aire de Altuna III en una repetición de la final, de un salto y por detrás —final.mp4, 872,6 a 874,4 s—, no
   // vale: probado el 6 dic 2026, en el salto los dos pies dejan el suelo, la cadera se queda sin apoyo y el cuerpo salía
   // sentado; y de tan lejos, en 640×360, el brazo bailaba de un fotograma a otro. Las repeticiones de la tele, para golpes
   // de parado y de cerca)
-  // (el golpe por arriba de Erik Jaka —jaka-golpe-por-arriba.json, de frente— no vale: en ese ejercicio da una zancada de lado
+  // (EL GOLPE ALTO, el de Erik Jaka en su entrenamiento —jaka-golpe-por-arriba.json, 7,6 a 9,3 s del vídeo que pasó el autor—.
+  // Rehecho el 6 dic 2026 (el autor: «míralo todo bien… que si no, confundes las perspectivas y los ángulos»). El móvil no
+  // está delante: está en la contracancha, cerca, mirando a la pared izquierda, con el frontis a la derecha —los postes 4, 3 y
+  // 2 bajan hacia la derecha—, y gira mucho siguiéndole. Jaka espera la pelota de lado, con el pecho hacia el móvil y el hombro
+  // izquierdo al frontis; sube el brazo derecho atrás —el armado, 27— y le pega por encima de la cabeza girando hacia el frontis
+  // —30, la mano más deprisa—. La vista de cada fotograma, de los postes (camara-jaka.py: dónde está el móvil y cuánto gira) y,
+  // como la lente no sale fina, el giro de más o de menos, del contacto: la mano va hacia el frontis; ajuste 'mano')
+  High: { f: 'jaka-golpe-por-arriba.json', vista: 'frente', desde: 10, hasta: 44, arma: 27, imp: 30, seGira: true,
+    camara: { vista: [-28.3, -27.0, -25.8, -24.9, -23.8, -23.0, -22.5, -22.0, -21.4, -20.7, -20.0, -19.3, -18.5, -18.0, -17.6, -17.1, -16.8, -16.3, -15.9, -15.2, -14.6, -14.0, -13.2, -12.7, -12.0, -11.3, -10.7, -10.0, -9.2, -8.9, -8.6, -8.1, -7.6, -7.1, -6.0, -5.5, -4.7, -3.9, -3.3, -2.6, -1.9, -1.2, -0.5, 0.0, 0.6, 1.4, 2.0, 2.9, 3.8, 4.5, 5.2], ajuste: 'mano', frontis: 'derecha' } },
+  // (antes, el 5 dic, se probó como si el móvil estuviera delante, y no valía: «en ese ejercicio da una zancada de lado
   // de casi un metro y el vídeo parece grabado en espejo, así que los lados salen cambiados; y en su izquierda el detector ve a
   // otra persona en muchos fotogramas. Probado el 5 dic 2026: el cuerpo se iba de lado y se salía del sitio)
 };
@@ -65,7 +90,7 @@ function esqueleto(def) {
   let cambiados = 0;
   for (let i = 0; i < N; i++) {
     const izqEnIzq = img[i][11][0] < img[i][12][0];
-    if (izqEnIzq !== (def.vista === 'espalda')) {
+    if (!def.seGira && izqEnIzq !== (def.vista === 'espalda')) {
       cambiados++;
       for (const [a, b] of PARES) { [img[i][a], img[i][b]] = [img[i][b], img[i][a]]; [mun[i][a], mun[i][b]] = [mun[i][b], mun[i][a]]; }
       for (const q of mun[i]) q[2] = -q[2];
@@ -115,6 +140,24 @@ function esqueleto(def) {
     }
     W.push(Array.from({ length: 33 }, (_, k) => pos[k] || V(mun[i][k][0], mun[i][k][2], -mun[i][k][1])));
   }
+  // (con camara: cada fotograma, de los ejes de la cámara a los del frontón. La vista de cada fotograma —el rayo de la cámara al
+  // pelotari— forma con las rayas del suelo, que van hacia la pared izquierda, el ángulo que da su punto de fuga menos el que
+  // da el sitio del pelotari en la imagen; X pasa a ser hacia el frontis e Y hacia la pared izquierda)
+  // (o, con vista, el ángulo de la vista en cada fotograma, ya medido —el rayo al pelotari respecto a la perpendicular de la
+  // pared, en grados, + hacia el frontis—; con ajuste 'mano', girado todo lo que haga falta para que en el contacto la mano
+  // que pega vaya hacia el frontis)
+  if (def.camara) {
+    const K = def.camara, cx = D.ancho / 2, cy = D.alto / 2, m = (def.mano || 'R') === 'R' ? I.mR : I.mL;
+    let off = 0;
+    if (K.vista && K.ajuste === 'mano') { const a = W[def.imp - 1][m], b = W[def.imp + 1][m]; off = Math.atan2(b.y - a.y, b.x - a.x) * G - K.vista[def.imp]; }
+    W = W.map((w, i) => {
+      const vx = K.vista ? 0 : K.fugaX[0] + K.fugaX[1] * i, vy = K.vista ? 0 : K.fugaY[0] + K.fugaY[1] * i, b = K.vista ? 0 : Math.atan((cy - vy) / K.f);
+      const th = K.vista ? -(K.vista[i] + off) / G : Math.atan((vx - cx) * Math.cos(b) / K.f) - Math.atan((gi(i, 'mc')[0] * D.ancho - cx) / K.f);
+      const pared = V(Math.sin(th), Math.cos(th), 0), fr = V(Math.cos(th), -Math.sin(th), 0);
+      if (K.frontis !== 'derecha') fr.negate();
+      return w.map(v => V(v.dot(fr), v.dot(pared), v.z));
+    });
+  }
   // (fotogramas imposibles: el tronco tumbado más de 70°: se rellenan con los de al lado)
   const tronco = (w) => w[11].clone().add(w[12]).multiplyScalar(0.5).sub(w[23].clone().add(w[24]).multiplyScalar(0.5)).normalize();
   const malo = W.map(w => tronco(w).z < Math.cos(70 / G)), buenos = malo.map((m, i) => m ? -1 : i).filter(i => i >= 0);
@@ -123,7 +166,8 @@ function esqueleto(def) {
   const kz = [-3, -2, -1, 0, 1, 2, 3].map(d => [d, Math.exp(-0.5 * (d / 1.2) ** 2)]);
   W = W.map((_, i) => { let ws = 0; const acc = Array.from({ length: 33 }, () => V()); for (const [d, k] of kz) { const j = Math.min(N - 1, Math.max(0, i + d)); ws += k; for (let m = 0; m < 33; m++) acc[m].addScaledVector(W[j][m], k); } return acc.map(v => v.divideScalar(ws)); });
   // (a los ejes del juego: x a su izquierda, y arriba, z hacia delante; de espaldas, delante es el fondo de la imagen)
-  const aJuego = def.vista === 'espalda' ? (v) => V(-v.x, v.z, v.y) : (v) => V(v.x, v.z, -v.y);
+  // (con camara, ya en los del frontón: x hacia la pared izquierda, z hacia el frontis)
+  const aJuego = def.camara ? (v) => V(v.y, v.z, v.x) : def.vista === 'espalda' ? (v) => V(-v.x, v.z, v.y) : (v) => V(v.x, v.z, -v.y);
   return { D, P: W.map(w => w.map(aJuego)), cambiados, malos: malo.filter(Boolean).length };
 }
 
@@ -194,8 +238,9 @@ function convierte(def) {
 const R = Object.fromEntries(Object.entries(GOLPES).map(([k, d]) => [k, convierte(d)]));
 const txt = `// GENERADO por tools/golpes-reales.mjs (no se edita a mano): los golpes del pelotari nuevo sacados del esqueleto de
 // pelotaris de verdad, en vídeo (investigacion/movimientos-reales). Una postura por fotograma (30 por segundo), en las
-// medidas de pelotaMoves.js; arma e imp, el fotograma del armado y el del contacto, contados desde el primero.
-export const GOLPES_REALES = ${JSON.stringify(Object.fromEntries(Object.entries(R).map(([k, v]) => [k, { fps: v.fps, arma: v.arma, imp: v.imp, posturas: v.posturas }])))};
+// medidas de pelotaMoves.js; arma e imp, el fotograma del armado y el del contacto, contados desde el primero; desde, el
+// fotograma del vídeo en que empieza.
+export const GOLPES_REALES = ${JSON.stringify(Object.fromEntries(Object.entries(R).map(([k, v]) => [k, { fps: v.fps, desde: v.desde, arma: v.arma, imp: v.imp, posturas: v.posturas }])))};
 `;
 writeFileSync('src/actors/golpesReales.js', txt);
 for (const [k, v] of Object.entries(R)) console.log(k, v.posturas.length, 'posturas · armado', v.arma, '· contacto', v.imp, '· marcas cambiadas de lado', v.cambiados, '· fotogramas imposibles', v.malos);

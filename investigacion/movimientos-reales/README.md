@@ -29,8 +29,8 @@ Lo que se ha aprendido (17 nov):
 | Archivo | Fuente | Golpe | fps | Fotogramas |
 |---|---|---|---|---|
 | `irribarria-gancho.json` | Irribarria, partido (de lado, lejos, dos jugadores; poco fiable) | gancho | 30 | 40 |
-| `jaka-golpe-por-arriba.json` | Erik Jaka, entrenamiento (de frente, cerca) | derecha, por encima de la cabeza | 30 | 51 |
-| `jaka-izquierda-por-arriba.json` | Erik Jaka, entrenamiento (de frente, cerca; modelo grande) | golpe por arriba con la izquierda | 30 | 51 |
+| `jaka-golpe-por-arriba.json` | Erik Jaka, entrenamiento en Beasain (móvil cerca, **en la contracancha**, mirando a la pared izquierda: el frontis, a la derecha de la imagen; gira mucho siguiéndole. No está en espejo) | derecha, por encima de la cabeza: espera de lado con el pecho al móvil, paso largo hacia el frontis. **El golpe alto del juego desde el 6 dic** (golpes-reales.mjs, con la vista de cada fotograma) | 30 | 51 |
+| `jaka-izquierda-por-arriba.json` | Erik Jaka, el mismo vídeo (4,5 s; modelo grande) | **mal apuntado: es con la derecha**, a la altura del hombro y de espaldas al móvil; se tomó por «de frente» y salía como izquierda | 30 | 51 |
 | `jaka-salto.json` | Erik Jaka, entrenamiento (lejos, con rótulo encima; poco fiable) | golpe en salto (los fotogramas del salto los confunde el detector) | 30 | 44 |
 | `tabar-derecha-1.json` | Elpelotari Tabar, técnica (de espalda, cerca; modelo grande de MediaPipe) | golpe normal de derecha | 30 | 51 |
 | `tabar-derecha-2.json` | Elpelotari Tabar, técnica (de espalda, cerca; modelo grande de MediaPipe) | golpe normal de derecha | 30 | 51 |
@@ -38,7 +38,15 @@ Lo que se ha aprendido (17 nov):
 | `tabar-izquierda-2.json` | Elpelotari Tabar, técnica (la misma grabación) | golpe normal de izquierda, de verdad (no en espejo) | 30 | 51 |
 | `tabar-izquierda.json` | Elpelotari Tabar, técnica (de espalda, cerca; modelo grande de MediaPipe) | golpe normal de izquierda (OJO: en la preparación el jugador está medio fuera del encuadre; sólo vale el final) | 30 | 51 |
 | `tele-azul-por-arriba.json` | Partido profesional en la tele (de espalda, lejos) | derecha por arriba | 15 | 25 |
-| `altuna-saque.json` | Altuna III, semifinal del Manomanista 2025 (Frontón TV): la cámara baja de delante, desde el frontis (6 dic 2026; modelo grande) | el golpe del saque, después del bote: brazo derecho arriba y atrás, golpe de abajo arriba a la altura de la cadera | 25 | 27 |
+| `altuna-saque.json` | Altuna III, semifinal del Manomanista 2025 (Frontón TV): la cámara baja **en la contracancha**, mirando a la pared izquierda (el frontis, a la derecha; los cuadros bajan hacia la derecha), girando unos 19° con él (6 dic 2026; modelo grande) | el golpe del saque, después del bote: de lado, con el pecho a la cámara; brazo derecho arriba y atrás, golpe de abajo arriba a la altura de la cadera girando hacia el frontis | 25 | 27 |
 | `tele-rojo-derecha-hombro.json` | Partido profesional en la tele (de espalda, lejos) | derecha a la altura del hombro | 15 | 25 |
 
 Los vídeos comparados (real al lado del pelotari del juego) están en `entrega/movimientos-reales/`.
+
+**Ojo con la cámara** (6 dic 2026, el autor: «míralo todo bien… que si no, confundes las perspectivas y los ángulos y luego el
+saque queda raro»). Antes de pasar un vídeo al juego, mirar dónde está la cámara respecto al frontón: los números de los
+cuadros de la pared izquierda bajan hacia el frontis, y la tele y los móviles suelen estar en la contracancha mirando a la
+pared izquierda, con el frontis a un lado de la imagen, no delante. Y si la cámara gira siguiendo al pelotari, medir cuánto
+(las rayas del suelo o los postes de los cuadros) y quitarlo: `camara` en `tools/golpes-reales.mjs`. El saque de Altuna y el
+golpe por arriba de Jaka estaban pasados como si la cámara estuviera en el frontis: el brazo salía hacia el lado, los brazos en
+cruz y el golpe de lado; y la herramienta les cambiaba izquierda y derecha al quedarse de espaldas (`seGira`).
