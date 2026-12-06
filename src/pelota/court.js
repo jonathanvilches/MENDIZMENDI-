@@ -62,6 +62,49 @@ export function weather(c, w, h, mH, mW, dry = false, juntas = true) {
   const gb = c.createLinearGradient(0, h * 0.82, 0, h); gb.addColorStop(0, 'rgba(60,50,35,0)'); gb.addColorStop(1, 'rgba(60,50,35,.22)');
   c.fillStyle = gb; c.fillRect(0, h * 0.82, w, h * 0.18);   // salpicaduras y tierra abajo
 }
+// (LA PARED VIVIDA. El autor, 6 dic 2026: «seguir añadiendo detalles a todos los frontones… mejorar toda la arquitectura,
+// diseño». Al lado de sus fotos, las paredes del juego salían de un color liso, recién pintadas: en las de verdad —Igal,
+// Leitza, Izco— la pintura no es pareja, hay trozos repintados de otro tono, chorreones negros que bajan de la albardilla y
+// marcas de pelotazos por toda la pared, no solo junto al frontis. Encima de lo que ya pinta weather; mW × mH, los metros
+// del lienzo; dry, bajo techo: sin lluvia, solo la pintura desigual y algo de los pelotazos; semilla, para que cada pared
+// salga distinta pero siempre igual)
+export function paredVivida(c, w, h, mW, mH, { dry = false, base = '#808080', semilla = 7, chorreo = 1 } = {}) {
+  let s0 = semilla * 9301 + 49297; const r = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
+  const px = w / mW, py = h / mH, lum = rgb(base).reduce((a, v) => a + v, 0) / 765, k = dry ? 0.55 : 1;
+  // (la pintura desigual: manchas grandes y suaves, unas más claras —donde da el sol— y otras más oscuras)
+  for (let i = 0, n = Math.round(mW * mH / (dry ? 9 : 5)); i < n; i++) {
+    const x = r() * w, y = r() * h, rx = (0.6 + r() * 2.4) * px, ry = rx * (0.5 + r() * 0.9), claro = r() < 0.5, a = (0.03 + r() * 0.05) * k;
+    const gr = c.createRadialGradient(x, y, 0, x, y, rx); gr.addColorStop(0, claro ? `rgba(255,252,244,${a})` : `rgba(20,18,14,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    c.save(); c.translate(x, y); c.scale(1, ry / rx); c.translate(-x, -y); c.fillStyle = gr; c.fillRect(x - rx, y - rx, 2 * rx, 2 * rx); c.restore();
+  }
+  // (los trozos repintados, de un tono algo distinto, con el borde de la brocha: en la parte de abajo, donde más se pega)
+  for (let i = 0, n = Math.round(mW / (dry ? 9 : 5)); i < n; i++) {
+    const x = r() * w, ww = (0.8 + r() * 2.6) * px, hh = (0.6 + r() * 2.2) * py, y = h - (0.3 + r() * Math.min(5, mH * 0.6)) * py - hh, d = r() < 0.5 ? 1 : -1, a = (0.035 + r() * 0.04) * k;
+    c.fillStyle = d > 0 ? `rgba(255,250,240,${a})` : `rgba(15,12,8,${a})`; c.beginPath();
+    c.moveTo(x, y); for (let t = 0; t <= 1.001; t += 0.125) c.lineTo(x + ww * t, y + (r() - 0.5) * 0.06 * py);
+    for (let t = 0; t <= 1.001; t += 0.125) c.lineTo(x + ww + (r() - 0.5) * 0.06 * px, y + hh * t);
+    for (let t = 1; t >= -0.001; t -= 0.125) c.lineTo(x + ww * t, y + hh + (r() - 0.5) * 0.06 * py);
+    c.closePath(); c.fill();
+  }
+  if (!dry && chorreo > 0) {
+    // (bajo la albardilla, la franja que se ensucia con lo que gotea, y los chorreones que bajan: muchos cortos y algunos
+    // largos, más oscuros arriba)
+    const fr = c.createLinearGradient(0, 0, 0, 0.35 * py); fr.addColorStop(0, `rgba(28,30,26,${0.22 * chorreo})`); fr.addColorStop(1, 'rgba(28,30,26,0)'); c.fillStyle = fr; c.fillRect(0, 0, w, 0.35 * py);
+    for (let i = 0, n = Math.round(mW * 2.2 * chorreo); i < n; i++) {
+      const x = r() * w, largo = r() < 0.2 ? (1.5 + r() * Math.min(5, mH * 0.55)) : (0.25 + r() * 1.2), len = largo * py, wd = Math.max(1, (0.02 + r() * 0.1) * px), a = (0.08 + r() * 0.16) * chorreo;
+      const gr = c.createLinearGradient(0, 0, 0, len); gr.addColorStop(0, `rgba(30,32,28,${a})`); gr.addColorStop(0.6, `rgba(30,32,28,${a * 0.4})`); gr.addColorStop(1, 'rgba(30,32,28,0)');
+      c.fillStyle = gr; c.fillRect(x, 0, wd, len);
+      if (r() < 0.35) c.fillRect(x + wd * 0.3, len * 0.2, Math.max(1, wd * 0.4), len * 0.5);   // (el hilo que sigue más abajo)
+    }
+  }
+  // (marcas de pelotazos por toda la pared, más entre el metro y los tres metros: claras en las paredes oscuras, oscuras en
+  // las claras; pequeñas, como las de la pelota de verdad, con su golpe más marcado en el centro)
+  for (let i = 0, n = Math.round(mW * (dry ? 2.5 : 4)); i < n; i++) {
+    const x = r() * w, y = h - (0.4 + Math.abs(r() + r() + r() - 1.5) * 1.6 + r() * 1.2) * py, rr = (0.035 + r() * 0.05) * px, a = (0.10 + r() * 0.18) * k;
+    if (y < 0) continue;
+    c.fillStyle = lum < 0.45 ? `rgba(240,236,226,${a})` : `rgba(25,22,18,${a})`; c.beginPath(); c.ellipse(x, y, rr * (1 + r() * 0.6), rr, r() * Math.PI, 0, Math.PI * 2); c.fill();
+  }
+}
 // letrero pintado con el nombre del pueblo (letras claras con sombra), ajustado al ancho disponible
 function paintName(c, text, cx, cy, maxW, size, color = '#f6f1e4') {
   if (!text) return;
@@ -294,6 +337,7 @@ export class PelotaCourt {
           for (let i = 0; i < 26000; i++) { const v = rr(); c.fillStyle = v < 0.5 ? `rgba(30,24,20,${0.06 + rr() * 0.12})` : `rgba(250,244,232,${0.05 + rr() * 0.1})`; c.fillRect(rr() * w, rr() * h, 1 + rr() * 2.4, 1 + rr() * 2); }
           c.fillStyle = 'rgba(30,26,22,.22)'; for (let y = 0; y < C.FRONT_H; y += lh) c.fillRect(0, h - y * py - 0.5, w, 1); } }
       weather(c, w, h, C.FRONT_H, W + 0.6, DRY, th.juntas ?? !th.calibrado);
+      if (!th.stone) paredVivida(c, w, h, W + 0.6, C.FRONT_H, { dry: DRY, base: th.frontis || '#808080', semilla: 5 + (opts.wallName || '').length, chorreo: th.calibrado ? 0.6 : 1 });
       // (las marcas de los pelotazos, donde más se da: de la chapa a unos cuatro metros, más hacia la pared izquierda;
       // claras en las paredes oscuras y en la sillería gris, oscuras en las pintadas de color. th.marcas: cuántas, de 0 a 3)
       { const lum = rgb(th.stone || th.frontis).reduce((a, v) => a + v, 0) / 765, MK = th.marcas ?? 1;
@@ -361,6 +405,7 @@ ${th.rayaArriba === false ? '' : `
       const steelB = M({ color: '#2a2440', roughness: 0.55, metalness: 0.4 });
       const back = new T.Mesh(new T.BoxGeometry(bw + 0.18, bh + 0.18, 0.12), steelB); back.position.set(0, by, 0.06); back.castShadow = true; B.add(back);
       this.setScore('', '', 0, 0); }
+    if (HALL && !TRQ && !MIT && !opts.sinDetallesSala) this.detallesSala(T, M, W, EXT);
     const capL = new T.Mesh(new T.BoxGeometry(0.85, 0.2, EXT + 0.2), capMat); capL.position.set(-W / 2 - 0.3, C.LEFT_H + 0.1, EXT / 2 - 0.1); capL.castShadow = true; g.add(capL);
     if (PLZ) capL.visible = false; else if (TRQ) capL.position.x -= TRINQ.FONDO;   // (el remate de la pared izquierda: en la plaza libre no hay pared; en el trinquete, sobre la de la galería)
     // la chapa de abajo (el colchón): la plancha que sobresale del frontis, hecha de paneles atornillados con sus juntas,
@@ -421,6 +466,7 @@ ${th.rayaArriba === false ? '' : `
     // pintada, y las casas asoman por encima (entorno.js)
     const leftTex = canvasTex(T, 2048, 512, (c, w, h) => {
       c.fillStyle = th.wall; c.fillRect(0, 0, w, h); grain(c, w, h, 12000, 0.06); grain(c, w, h, 3000, 0.05, false); weather(c, w, h, C.LEFT_H, EXT, DRY, th.juntas ?? !th.calibrado);
+      paredVivida(c, w, h, EXT, C.LEFT_H, { dry: DRY, base: th.wall || '#808080', semilla: 11 + (opts.wallName || '').length, chorreo: th.calibrado ? 0.6 : 1 });
       // (los paneles de la pared, si su foto los enseña: juntas verticales cada tantos metros, th.paneles; las marcas de
       // los pelotazos junto al frontis, el pie de la pared más sucio y las sombras de las esquinas. El lienzo va del rebote,
       // a la izquierda, al frontis, a la derecha)
@@ -678,6 +724,7 @@ ${th.rayaArriba === false ? '' : `
       if (th.brick) bricks(c, w, h, W + 0.6, RH, '#a85c3e');
       else { c.fillStyle = th.wall; c.fillRect(0, 0, w, h); grain(c, w, h, 9000, 0.06); grain(c, w, h, 3000, 0.05, false); }
       weather(c, w, h, RH, W + 0.6, DRY, th.juntas ?? !th.calibrado);
+      if (!th.brick) paredVivida(c, w, h, W + 0.6, RH, { dry: DRY, base: th.wall || '#808080', semilla: 17 + (opts.wallName || '').length, chorreo: th.calibrado ? 0.6 : 1 });
     });
     let rebIn = ponRelieve(T, M({ map: rebTex, transparent: true }), 'pintura', W + 0.6, RH, 0.8), rebOut = M({ map: outerTex, transparent: true }), rebCap = M({ color: th.cap, roughness: 0.8, transparent: true });
     // (el de cristal, como el del Bizkaia, con el público sentado detrás: se ve a través; su opacidad de siempre, op)
@@ -775,6 +822,7 @@ ${th.rayaArriba === false ? '' : `
         this.group.traverse(o => { if (o.name === 'asientos' || o.name === 'palcos' || o.name === 'malla-techo' || o.name === 'grada-pasamanos' || o.name === 'antepecho-acero') { const m = o.material; if (m && !m.envMap) { m.envMap = env; m.envMapIntensity = 0.6; m.needsUpdate = true; } } }); } }
     else if (th.roof) this.buildRoof(T, M, th, -W / 2 - 0.6, W / 2 + CONTRA + 3.3, -0.9, EXT + 0.5);
     if (!opts.labrit && !HALL && !BJ) this.buildFloods(T, M, !!th.roof, W, CONTRA, EXT, CALLE, PLZ);   // (el Beti Jai, de 1894: sin focos ni red)
+    if (!opts.labrit && !HALL && !BJ && !th.roof && !CALLE && !TRQ && !opts.sinBanderitas) this.buildBanderitas(T, W, CONTRA, EXT);
     // (en la plaza libre, solo si la foto la tiene, redPlaza: la red de encima del frontis, sin la de la pared izquierda, que no hay)
     if (!opts.labrit && !HALL && !BJ && th.red && !th.roof && (!PLZ || opts.redPlaza)) this.buildRed(T, M, W, EXT, PLZ);
     // dónde cabe la cámara del partido (match.js, cabe): bajo la cubierta, sin llegar a su estructura (más arriba, las
@@ -1965,6 +2013,82 @@ ${th.rayaArriba === false ? '' : `
       }
     }
     g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = false; });
+  }
+  // (LO QUE TIENE UN FRONTÓN CUBIERTO DE VERDAD Y AQUÍ NO ESTABA. El autor, 6 dic 2026: «seguir añadiendo detalles a todos los
+  // frontones… mejorar toda la arquitectura». En la pared de delante de la contracancha, junto al marcador, la puerta por la
+  // que entran los pelotaris, de chapa con su barra antipánico y el letrero verde de salida encendido encima, en castellano y
+  // en euskera, y un extintor con su señal; y en lo alto de la pared izquierda, por encima de la raya roja, los altavoces de
+  // la megafonía, inclinados hacia la cancha. Pocas mallas y sin sombras)
+  detallesSala(T, M, W, EXT) {
+    const C = COURT, grp = new T.Group(); grp.name = 'detalles-sala'; this.group.add(grp);
+    const zw = -0.5 + 0.03, x0 = W / 2 + 0.8;   // (la cara de la pared de delante de la contracancha; el marcador empieza en x0)
+    const cv = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return srgb(T, new T.CanvasTexture(c)); };
+    // (la puerta, debajo del marcador, hacia la grada)
+    const puerta = new T.Mesh(new T.PlaneGeometry(1.05, 2.15), M({ map: cv(128, 256, (d, w, h) => {
+      d.fillStyle = '#56616b'; d.fillRect(0, 0, w, h); d.strokeStyle = '#3c454d'; d.lineWidth = 6; d.strokeRect(3, 3, w - 6, h - 6);
+      d.fillStyle = 'rgba(255,255,255,.06)'; d.fillRect(14, 16, w - 28, h * 0.42); d.fillRect(14, h * 0.52, w - 28, h * 0.42);
+      d.fillStyle = '#c9ced3'; d.fillRect(12, h * 0.47, w - 24, 7); d.fillStyle = '#2b3136'; d.fillRect(w - 26, h * 0.47 - 6, 8, 18);
+      for (let i = 0; i < 600; i++) { d.fillStyle = `rgba(0,0,0,${Math.random() * 0.05})`; d.fillRect(Math.random() * w, Math.random() * h, 2, 2); } }), roughness: 0.6, metalness: 0.35 }));
+    puerta.position.set(x0 + 1.0, 1.075, zw + 0.01); grp.add(puerta);
+    const marco = new T.Mesh(new T.BoxGeometry(1.2, 2.25, 0.05), M({ color: '#3a4249', roughness: 0.5, metalness: 0.4 })); marco.position.set(x0 + 1.0, 1.125, zw); grp.add(marco);
+    // (el letrero de salida, verde y encendido, con el monigote que corre hacia la puerta)
+    const salida = new T.Mesh(new T.PlaneGeometry(0.72, 0.26), new T.MeshBasicMaterial({ map: cv(288, 104, (d, w, h) => {
+      d.fillStyle = '#0f9a48'; d.fillRect(0, 0, w, h); d.fillStyle = '#ffffff';
+      d.fillRect(10, 18, 30, 68); d.fillStyle = '#0f9a48'; d.fillRect(16, 24, 18, 62); d.fillStyle = '#ffffff';   // (la puerta)
+      d.beginPath(); d.arc(64, 26, 8, 0, Math.PI * 2); d.fill(); d.lineWidth = 7; d.lineCap = 'round'; d.strokeStyle = '#ffffff';
+      d.beginPath(); d.moveTo(62, 36); d.lineTo(56, 60); d.lineTo(68, 82); d.moveTo(56, 60); d.lineTo(44, 80); d.moveTo(60, 42); d.lineTo(74, 52); d.moveTo(60, 42); d.lineTo(48, 50); d.stroke();
+      d.font = '800 30px "Arial Narrow", Arial, sans-serif'; d.textAlign = 'center'; d.textBaseline = 'middle'; d.fillText('SALIDA', 186, 36); d.font = '700 24px "Arial Narrow", Arial, sans-serif'; d.fillText('IRTEERA', 186, 72); }), toneMapped: false }));
+    salida.position.set(x0 + 1.0, 2.5, zw + 0.03); grp.add(salida);
+    // (el extintor, rojo, colgado a su altura, con su señal encima)
+    const rojo = M({ color: '#c3161c', roughness: 0.35, metalness: 0.2 }), negro = M({ color: '#1d1d1f', roughness: 0.6 });
+    const ext = new T.Mesh(new T.CylinderGeometry(0.085, 0.085, 0.5, 14), rojo); ext.position.set(x0 + 2.05, 1.2, zw + 0.11); grp.add(ext);
+    const cab = new T.Mesh(new T.CylinderGeometry(0.035, 0.05, 0.1, 10), negro); cab.position.set(x0 + 2.05, 1.5, zw + 0.11); grp.add(cab);
+    const sen = new T.Mesh(new T.PlaneGeometry(0.24, 0.24), new T.MeshBasicMaterial({ map: cv(96, 96, (d, w, h) => { d.fillStyle = '#d0181f'; d.fillRect(0, 0, w, h); d.fillStyle = '#fff';
+      d.fillRect(40, 30, 18, 46); d.fillRect(44, 22, 10, 10); d.fillRect(54, 24, 18, 6); d.font = '700 13px Arial'; d.textAlign = 'center'; d.fillText('EXTINTOR', 48, 92); }), toneMapped: false }));
+    sen.position.set(x0 + 2.05, 1.85, zw + 0.03); grp.add(sen);
+    // (los altavoces de la megafonía, por encima de la raya de arriba de la pared izquierda, cada doce metros)
+    const caja = M({ color: '#232427', roughness: 0.55, metalness: 0.2 }), rejilla = M({ color: '#3b3d42', roughness: 0.9 });
+    for (let z = 7; z < EXT - 2; z += 12) {
+      const a = new T.Group(); a.position.set(-W / 2 + 0.24, C.LEFT_H + 1.5, z); a.rotation.z = -0.38;
+      const b = new T.Mesh(new T.BoxGeometry(0.34, 0.58, 0.4), caja); a.add(b);
+      const f = new T.Mesh(new T.PlaneGeometry(0.5, 0.32), rejilla); f.rotation.y = Math.PI / 2; f.position.x = 0.172; a.add(f);
+      const so = new T.Mesh(new T.BoxGeometry(0.22, 0.05, 0.05), caja); so.position.set(-0.2, 0, 0); a.add(so);
+      grp.add(a);
+    }
+    grp.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = false; });
+  }
+  // (LAS BANDERITAS DE FIESTAS. El autor, 6 dic 2026: «seguir añadiendo detalles a todos los frontones». En la plaza del pueblo,
+  // cuando hay partido, cuelgan las cuerdas de banderitas de colores: de la esquina del frontis a la primera torre de los focos
+  // y de torre a torre, por encima de la grada y de la contracancha, nunca sobre la cancha. Una cuerda con su comba y los
+  // triángulos de plástico colgando, un poco girados cada uno; todo en dos mallas, sin sombras)
+  buildBanderitas(T, W, CONTRA, EXT) {
+    const C = COURT, px = W / 2 + CONTRA + 3.6, ph = 11.5, torres = [6, 17, 28].filter(z => z < EXT);
+    if (!torres.length) return;
+    const tramos = [[[W / 2 + 0.2, C.FRONT_H - 0.4, 0.15], [px - 0.15, ph - 1.2, torres[0]]]];
+    for (let i = 1; i < torres.length; i++) tramos.push([[px - 0.15, ph - 1.2, torres[i - 1]], [px - 0.15, ph - 1.2, torres[i]]]);
+    // (y una que cruza la contracancha en diagonal, de la torre del medio a lo alto del frontis por su lado de fuera)
+    if (torres.length > 1) tramos.push([[px - 0.15, ph - 2.0, torres[1]], [W / 2 + CONTRA * 0.5, C.FRONT_H + 0.6, 0.3]]);
+    const COL = ['#d8262b', '#f4f1ea', '#1f8a3b', '#f2c230', '#2a5db0', '#f4f1ea'].map(c => new T.Color(c));
+    const pos = [], col = [], cuerda = []; let s0 = 4421; const r = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
+    let k = 0;
+    for (const [A, B] of tramos) {
+      const a = new T.Vector3(...A), b = new T.Vector3(...B), L = a.distanceTo(b), comba = Math.min(1.6, 0.07 * L), n = Math.max(2, Math.floor(L / 0.5));
+      const en = (t) => a.clone().lerp(b, t).add(new T.Vector3(0, -comba * 4 * t * (1 - t), 0));
+      for (let i = 0; i <= 24; i++) cuerda.push(en(i / 24));
+      for (let i = 0; i < n; i++) {
+        const t0 = (i + 0.18) / n, t1 = (i + 0.82) / n, p0 = en(t0), p1 = en(t1), m = p0.clone().lerp(p1, 0.5);
+        const giro = (r() - 0.5) * 0.5, punta = m.clone().add(new T.Vector3(Math.sin(giro) * 0.14, -0.36, Math.cos(giro) * 0.06 * (r() - 0.5)));
+        pos.push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, punta.x, punta.y, punta.z);
+        const c = COL[k++ % COL.length]; for (let j = 0; j < 3; j++) col.push(c.r, c.g, c.b);
+      }
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
+    const mat = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.65, metalness: 0 }); this.materials.push(mat);
+    const flags = new T.Mesh(g, mat); flags.name = 'banderitas'; flags.castShadow = flags.receiveShadow = false;
+    const segs = []; for (let i = 0; i < tramos.length; i++) for (let j = 0; j < 24; j++) segs.push(cuerda[i * 25 + j], cuerda[i * 25 + j + 1]);
+    const lm = new T.LineBasicMaterial({ color: '#3a3a3a' }); this.materials.push(lm);
+    const linea = new T.LineSegments(new T.BufferGeometry().setFromPoints(segs), lm); linea.name = 'banderitas-cuerda';
+    const grp = new T.Group(); grp.name = 'banderitas'; grp.add(flags, linea); this.group.add(grp); this.banderitas = grp;
   }
   /** Enciende los focos (k de 0 a 1: de noche, 1). */
   setLights(k) {
