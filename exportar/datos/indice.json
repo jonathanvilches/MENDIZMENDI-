@@ -790,7 +790,7 @@
  {
   "fuente": "src/data/leyendas.js",
   "json": "leyendas.json",
-  "kb": 5,
+  "kb": 6,
   "exporta": [
    "LEYENDAS"
   ],
