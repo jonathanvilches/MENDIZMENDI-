@@ -1140,6 +1140,13 @@ export class PelotaGame {
       // (y, con cabeza, donde sueles mandarla tú: adelantado si juegas corto, atrás si juegas largo; cabeza.js)
       const e = sd === 'rival' ? this.cab.rival?.espera() : null;
       tx = clamp(-op.x * 0.5 + (e?.dx || 0), -2.5, 2.5); tz = (this.cuatro ? 13 : 20.5) + (e?.dz || 0) * (this.cuatro ? 0.5 : 1);   // (en el Cuatro y Medio se espera más adelante: todo se juega antes del 4 y medio)
+      // (como los profesionales en los dos partidos de Altuna III que pasó el autor, 6 dic 2026: el que manda la jugada —ha
+      // mandado al otro al fondo, pasado el 6— se adelanta hacia el 4 y el 5 para rematar o dejarla, y cuanto más listo, más;
+      // y los dos se arriman más a la pared izquierda que al ancho. No medido tanto a tanto: es lo que se ve en el peloteo)
+      if (sd === 'rival' && !this.cuatro) {
+        const sm = this.lvl.rival.smart ?? 0.5, manda = clamp((op.z - 21) / 3, 0, 1);
+        tz -= manda * (2.5 + 3 * sm); tx = clamp(tx - 0.7, -3.2, 2);
+      }
     } else if (this.phase === 'servePrep' && this.serverP() === who) {
       if (this.hittable(who) && saqueBaja(this.ball)) {
         const s = this.aiShot(who); return this.strike(who, 0.6 + this.rnd() * 0.35, s.aim, s.drop || false, s.pow ?? 0.5);
