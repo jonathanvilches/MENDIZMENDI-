@@ -773,6 +773,16 @@ ${th.rayaArriba === false ? '' : `
       for (let z = L * 0.52 - L * 0.37; z < L * 0.52 + L * 0.37; z += 0.58) this.standSpots.push([xe + 0.66, y + ASIENTO_B, z + (Math.random() - 0.5) * 0.12, -Math.PI / 2]);
     }
     if (banco.length) { const b = new T.Mesh(boxesGeo(T, banco), benchM); b.castShadow = true; b.receiveShadow = true; b.name = 'bancos'; g.add(b); }
+    // (y su barandilla, como en las gradas de los pueblos: la de arriba del todo, a lo largo, con sus dos tubos, y la de cada
+    // cabo, bajando escalón a escalón; de tubo de hierro pintado de verde. 6 dic 2026, el autor: «seguir añadiendo detalles»)
+    if (!opts.labrit && !HALL && !NOGRADA) {
+      const x0 = W / 2 + CONTRA, xr = x0 + 3.25, z0 = L * 0.52 - L * 0.39 + 0.04, z1 = L * 0.52 + L * 0.39 - 0.04, yb = 1.26, tubo = [];
+      tubo.push({ w: 0.06, h: 0.06, d: z1 - z0, x: xr, y: yb + 1.0, z: (z0 + z1) / 2 }, { w: 0.04, h: 0.04, d: z1 - z0, x: xr, y: yb + 0.52, z: (z0 + z1) / 2 });
+      for (let n = Math.max(2, Math.round((z1 - z0) / 1.7)), k = 0; k <= n; k++) tubo.push({ w: 0.05, h: 1.0, d: 0.05, x: xr, y: yb + 0.5, z: z0 + (z1 - z0) * k / n });
+      for (const z of [z0, z1]) for (let i = 0; i < 3; i++) { const y = 0.42 * (i + 1);
+        tubo.push({ w: 1.1, h: 0.05, d: 0.05, x: x0 + 0.55 + i * 1.1, y: y + 0.95, z }, { w: 0.05, h: 0.95, d: 0.05, x: x0 + 0.12 + i * 1.1, y: y + 0.475, z }); }
+      const rail = new T.Mesh(boxesGeo(T, tubo), M({ color: '#2f5a3e', roughness: 0.45, metalness: 0.45 })); rail.name = 'grada-barandilla'; rail.castShadow = true; g.add(rail);
+    }
     if (!opts.labrit && !HALL && !NOGRADA) { this.seated = true; this.sitAdelante = 0.08; this.asiento = ASIENTO_B; }   // (en la calle, de pie en la acera y en los balcones)
     this.extent = EST ? entornoExtent(EST, CONTRA) : { x0: -W / 2 - 0.6, x1: W / 2 + CONTRA + 3.3, z0: -0.8, z1: EXT + 0.4 };
     if (EST && EST !== 'plaza') this.platform = { x0: -W / 2 - 0.6, x1: W / 2 + CONTRA + (CALLE ? 1.5 : 0), z0: -0.8, z1: EXT + 0.4 };   // (se anda por la cancha, no por los edificios)

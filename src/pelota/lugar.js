@@ -488,6 +488,42 @@ function banco(T, M, g, p) {
   for (const sg of [-1, 1]) { L0.push({ w: 0.06, h: 0.46, d: 0.06, x: sg * (L / 2 - 0.2), y: 0.23, z: 0.38 }, { w: 0.06, h: 0.86, d: 0.06, x: sg * (L / 2 - 0.2), y: 0.43, z: -0.02 }, { w: 0.06, h: 0.05, d: 0.44, x: sg * (L / 2 - 0.2), y: 0.42, z: 0.18 }); }
   const m = new T.Mesh(boxesGeo(T, L0), mt); m.castShadow = true; G.add(m); return G;
 }
+/** Una papelera de la plaza, la de chapa verde perforada colgada de su poste, como las de los pueblos (6 dic 2026: el autor,
+ *  «seguir añadiendo detalles a todos los frontones») */
+function papelera(T, M, g, p) {
+  const G = new T.Group(); G.position.set(p.x, p.y || 0, p.z); G.rotation.y = p.giro || 0; G.name = 'papelera'; g.add(G);
+  const verde = liso(M, p.color || '#2f5a3e', { roughness: 0.55, metalness: 0.35 }), gris = liso(M, '#3a3d40', { roughness: 0.5, metalness: 0.5 });
+  const poste = new T.Mesh(boxesGeo(T, [{ w: 0.06, h: 1.05, d: 0.06, x: 0, y: 0.525, z: -0.24 }, { w: 0.05, h: 0.05, d: 0.22, x: 0, y: 0.82, z: -0.13 }]), gris); G.add(poste);
+  const cubo = new T.Mesh(new T.CylinderGeometry(0.21, 0.18, 0.5, 14, 1, true), verde); cubo.position.set(0, 0.72, 0); cubo.castShadow = true; G.add(cubo);
+  const fondo = new T.Mesh(new T.CircleGeometry(0.18, 14), verde); fondo.rotation.x = -Math.PI / 2; fondo.position.set(0, 0.47, 0); G.add(fondo);
+  const aro = new T.Mesh(new T.TorusGeometry(0.21, 0.015, 6, 18), gris); aro.rotation.x = Math.PI / 2; aro.position.set(0, 0.97, 0); G.add(aro);
+  return G;
+}
+/** La fuente de beber de la plaza: el pilar de piedra con su caño de latón y la pila a sus pies */
+function fuente(T, M, g, p) {
+  const G = new T.Group(); G.position.set(p.x, p.y || 0, p.z); G.rotation.y = p.giro || 0; G.name = 'fuente'; g.add(G);
+  const piedra = liso(M, p.color || '#b9ae98', { roughness: 0.92 }), oscura = liso(M, '#8f8676', { roughness: 0.9 }), laton = liso(M, '#b08d3c', { roughness: 0.35, metalness: 0.8 }), agua = liso(M, '#5f7d86', { roughness: 0.12, metalness: 0.1 });
+  const pil = new T.Mesh(boxesGeo(T, [{ w: 0.42, h: 1.02, d: 0.42, x: 0, y: 0.51, z: 0 }, { w: 0.5, h: 0.08, d: 0.5, x: 0, y: 1.06, z: 0 }, { w: 0.34, h: 0.12, d: 0.34, x: 0, y: 1.16, z: 0 }]), piedra); pil.castShadow = true; G.add(pil);
+  const pila = new T.Mesh(boxesGeo(T, [{ w: 0.62, h: 0.32, d: 0.06, x: 0, y: 0.16, z: 0.52 }, { w: 0.06, h: 0.32, d: 0.36, x: -0.28, y: 0.16, z: 0.37 }, { w: 0.06, h: 0.32, d: 0.36, x: 0.28, y: 0.16, z: 0.37 }]), oscura); G.add(pila);
+  const lamina = new T.Mesh(new T.PlaneGeometry(0.5, 0.3), agua); lamina.rotation.x = -Math.PI / 2; lamina.position.set(0, 0.27, 0.37); G.add(lamina);
+  const cano = new T.Mesh(new T.CylinderGeometry(0.018, 0.018, 0.2, 8), laton); cano.rotation.x = Math.PI / 2; cano.position.set(0, 0.82, 0.3); G.add(cano);
+  const boton = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 0.04, 10), laton); boton.position.set(0, 1.04, 0.14); G.add(boton);
+  return G;
+}
+// (y lo menudo que no viene en los datos de cada lugar: una papelera al lado de cada banco y una fuente junto a la primera
+// farola, donde quepan —ni en una casa ni en un muro ni en la obra de la cancha, ni encima de otra cosa plantada—)
+function mobiliario(lugar, O) {
+  const sueltos = lugar.filter(q => (q.t === 'farola' || q.t === 'banco' || q.t === 'arbol') && q.x != null), out = [];
+  const libre = (x, z, r) => !O.some(o => Math.abs((x - o.cx) * o.ux + (z - o.cz) * o.uz) < o.hl + r && Math.abs(-(x - o.cx) * o.uz + (z - o.cz) * o.ux) < o.hw + r)
+    && ![...sueltos, ...out].some(q => Math.hypot(q.x - x, q.z - z) < (q.t === 'banco' ? 1.35 : 0.8));
+  for (const b of lugar.filter(q => q.t === 'banco' && q.x != null)) {
+    const g = b.giro || 0, ax = Math.cos(g), az = -Math.sin(g), L = (b.largo || 2.4) / 2 + 0.5;
+    for (const sg of [1, -1]) { const x = b.x + ax * L * sg, z = b.z + az * L * sg; if (libre(x, z, 0.3)) { out.push({ t: 'papelera', x, z, y: b.y || 0, giro: g }); break; } }
+  }
+  const f = lugar.find(q => q.t === 'farola' && q.x != null);
+  if (f) for (const [dx, dz] of [[0, 1.6], [0, -1.6], [1.4, 0], [-1.4, 0]]) { const x = f.x + dx, z = f.z + dz; if (libre(x, z, 0.45)) { out.push({ t: 'fuente', x, z, y: f.y || 0, giro: Math.atan2(-dx, -dz) + Math.PI }); break; } }
+  return out;
+}
 /** Un porche: los pies derechos de madera, su viga y el tejadillo de teja a un agua, arrimado a una fachada (de a a b) */
 function porche(T, M, g, p, seed) {
   const [ax, az] = p.a, [bx, bz] = p.b, L = Math.hypot(bx - ax, bz - az), fo = p.fondo || 2.2, h = p.alto || 2.5, rise = p.sube ?? 0.7, G = new T.Group(); G.position.set(ax, p.y || 0, az); G.rotation.y = Math.atan2(-(bz - az), bx - ax); G.name = 'porche'; g.add(G);
@@ -740,7 +776,7 @@ function tras(p, pts) {
   for (const [x, z] of pts) { const r = Math.hypot(x, z - 15); let a = Math.atan2(x, -(z - 15)) * 180 / Math.PI; while (a < a0) a += 360; while (a >= a0 + 360) a -= 360; if (a <= a1) lejos = Math.max(lejos, r); }
   return lejos ? Math.max(R, lejos + 16) : R;
 }
-const PIEZA = { casa, muro, monte, arbol, suelo, farola, escalones, verja, parque, hiedra, banco, porche, prado, campo };
+const PIEZA = { casa, muro, monte, arbol, suelo, farola, escalones, verja, parque, hiedra, banco, porche, prado, campo, papelera, fuente };
 /** Los pintores, para verlos sueltos al afinarlos (tools de pruebas) */
 export const PINTORES = { fachada, tejas, pintaMuro, ramaje };
 /** Monta el lugar en el grupo del frontón: cada pieza de la lista, con lo suyo */
@@ -761,6 +797,7 @@ export function buildLugar(T, M, g, lugar, seed = 7, { obst = [], campo: cmp = n
     lugar = (lugar || []).filter(q => q.t === 'monte' || q.real).map(q => q.t === 'monte' ? { ...q, dist: tras(q, pts) } : q); }
   OBST = obraDe([...(lugar || []), ...(cmp?.real?.casas || []).map(([ax, az, bx, bz, fondo]) => ({ t: 'casa', a: [ax, az], b: [bx, bz], fondo, alto: 6.5 }))], obst);
   HOYO = cmp ? hoyoDe(lugar) : null;
+  if (lugar?.length) lugar = [...lugar, ...mobiliario(lugar, OBST)];
   if (cmp) lugar = [...(lugar || []), { t: 'campo', ...cmp, firmes: (lugar || []).filter(q => q.t === 'suelo' && q.tipo && q.tipo !== 'hierba').map(q => ({ x0: Math.min(q.x0, q.x1), x1: Math.max(q.x0, q.x1), z0: Math.min(q.z0, q.z1), z1: Math.max(q.z0, q.z1) })) }];
   (lugar || []).forEach((p, i) => { try { PIEZA[p.t]?.(T, M, G, p, seed * 31 + i * 17 + 5); } catch (e) { console.warn('[lugar]', p.t, e); } });
   CACHE = new Map(); OBST = []; HOYO = null;
