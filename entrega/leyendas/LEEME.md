@@ -105,8 +105,34 @@ cuatro («Los 4 con foto»); las otras seis siguen con la figura de su pelotari 
   - El autor y la licencia de las dos de Commons están por comprobar: Wikimedia no dejaba consultarlo desde aquí.
   - Bengoetxea VI y Eugi: de prensa.
 
-Quedan sin figura Azkarate, Retegi I, Galarza III, Lajos, Atano X y Nagore. De ellos no hay foto buena de la cara, o
-solo de muy lejos: hace falta que el autor pase una o dos de cada uno.
+## Las seis que faltaban (6 dic 2026, noche): «el parecido primero»
+
+El autor: «Busca las que faltan. Y mejora mucho más las que están. No se parecen mucho». Eligió hacer solo las seis que
+faltaban: **Azkarate, Retegi I, Galarza III, Lajos, Atano X y Nagore**.
+
+Cambia la receta para que se parezcan:
+
+- **2k** en vez de 1k: 2 créditos cada una, 12 en total.
+- **Dos o tres fotos de cada uno**, cada una como referencia aparte, sin juntarlas en una hoja.
+- En el prompt, **«el parecido primero»**: la cara con sus proporciones reales, los ojos de su tamaño (sin agrandarlos), y
+  la nariz, la boca, la mandíbula, las orejas y el nacimiento del pelo como en las fotos. Solo se estiliza el acabado (piel
+  lisa, luz de estudio), nunca la anatomía.
+- La figura de Olaizola II sigue de referencia para la postura, la ropa y el encuadre.
+- Salen más realistas que las once primeras: se parecen más, pero se nota la diferencia de estilo. Si el autor quiere,
+  las once se rehacen igual (unos 22 créditos).
+
+Fotos (todas de referencia, en el scratchpad de la sesión):
+
+- Azkarate: la de Commons de 1967 (File:Hilario-Azkarate-1967.jpg).
+- Retegi I: dos en blanco y negro, una de ellas con la txapela (Aspe).
+- Galarza III: una de joven jugando y otra de mayor en la tele (EITB). Dibujado joven.
+- Lajos: tres de un blog sobre él.
+- Atano X: una de joven de perfil con la txapela (EITB) y otra de mayor (Aspe). Dibujado joven.
+- Nagore: la de Commons, de joven.
+
+`node tools/leyendas-figuras.mjs <carpeta> src/assets/pelotaris/leyendas azkarate retegi1 galarza lajos atano10 nagore`.
+
+Con estas, las diecisiete leyendas tienen su figura.
 
 ## Ojo con los derechos
 
