@@ -63,7 +63,9 @@ export function mueveGiros(L, soloGiros = false) {
     c.arm.parent.updateWorldMatrix(true, false); c.arm.updateWorldMatrix(false, false);
     c.arm.getWorldQuaternion(_qa);                                   // (la orientación del brazo que trae el movimiento)
     const d1 = c.dir(), th = d1.angleTo(c.abajo) * 180 / Math.PI, sth = Math.sin(th * Math.PI / 180), f = d1.dot(c.delante);
-    const elev = subida(th) - 4, horiz = f >= 0 ? 15 * f * sth : 10 * f * sth;
+    // (y algo más en el pelotari, el autor, 6 dic 2026: «hay que dar más movimiento a… la clavícula»: el omóplato se junta
+    // atrás al armar —hasta 20°— y se va adelante al acabar el golpe —hasta 22°—, y sube un 15 % más con el brazo)
+    const elev = (subida(th) - 4) * 1.15, horiz = f >= 0 ? 22 * f * sth : 20 * f * sth;
     c.sh.quaternion.copy(c.q0).premultiply(_r.setFromAxisAngle(c.ee, elev * Math.PI / 180)).premultiply(_e2.setFromAxisAngle(c.ev, horiz * Math.PI / 180));
     c.sh.updateWorldMatrix(false, false); c.sh.getWorldQuaternion(_qs);
     c.arm.quaternion.copy(_qs.invert().multiply(_qa));               // (el brazo, igual de orientado que antes)
