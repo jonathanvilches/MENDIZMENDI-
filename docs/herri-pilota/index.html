@@ -63,28 +63,28 @@
      queda en el archivo -->
 <script id="ir-a-web">if (/github\.io$/.test(location.hostname) && /\/descargas\/[^/]*$/.test(location.pathname) && !/[?&]unico\b/.test(location.search)) location.replace('../' + location.search + location.hash);</script>
 <link rel="icon" href="./pilota/icon-192.png">
-  <script type="module" crossorigin src="./assets/index-COo1CFRX.js"></script>
+  <script type="module" crossorigin src="./assets/index-mqMGwbzx.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-DK3Fl9T5.js">
   <link rel="modulepreload" crossorigin href="./assets/tele-BcET1e0V.js">
-  <link rel="modulepreload" crossorigin href="./assets/three-B2bSObsx.js">
+  <link rel="modulepreload" crossorigin href="./assets/three-YAdOPgkd.js">
   <link rel="modulepreload" crossorigin href="./assets/glob-BTaSQOUF.js">
   <link rel="modulepreload" crossorigin href="./assets/plantas-BNam9fai.js">
   <link rel="modulepreload" crossorigin href="./assets/preload-helper-uBIymjUX.js">
-  <link rel="modulepreload" crossorigin href="./assets/townBuilder-DWmPBhdx.js">
+  <link rel="modulepreload" crossorigin href="./assets/townBuilder-DBJlp5qj.js">
   <link rel="modulepreload" crossorigin href="./assets/html-DmBJBSBf.js">
   <link rel="modulepreload" crossorigin href="./assets/hd-BTZQZMLh.js">
   <link rel="modulepreload" crossorigin href="./assets/cast-CfoFQ_cm.js">
-  <link rel="modulepreload" crossorigin href="./assets/icons-Dl4ZEKQo.js">
-  <link rel="modulepreload" crossorigin href="./assets/hairColor-IqDuNFZL.js">
-  <link rel="modulepreload" crossorigin href="./assets/glbChar-BpOMbyQ-.js">
+  <link rel="modulepreload" crossorigin href="./assets/icons-BcIcACLm.js">
+  <link rel="modulepreload" crossorigin href="./assets/hairColor-CYEBEcdM.js">
+  <link rel="modulepreload" crossorigin href="./assets/glbChar-D0ySXMIf.js">
   <link rel="modulepreload" crossorigin href="./assets/text-OSpMmyX5.js">
   <link rel="modulepreload" crossorigin href="./assets/profile-BRLPp9Ja.js">
   <link rel="modulepreload" crossorigin href="./assets/videos-D0aKfj9c.js">
   <link rel="modulepreload" crossorigin href="./assets/laminas-DLZYGYAt.js">
-  <link rel="modulepreload" crossorigin href="./assets/i18n-BS3Wiu-f.js">
+  <link rel="modulepreload" crossorigin href="./assets/i18n-BQKKlT5f.js">
   <link rel="modulepreload" crossorigin href="./assets/camaraAR-z0Xn61AF.js">
-  <link rel="modulepreload" crossorigin href="./assets/txalapartaAR-BSu_3wRS.js">
-  <link rel="stylesheet" crossorigin href="./assets/index-16aiQUpJ.css">
+  <link rel="modulepreload" crossorigin href="./assets/txalapartaAR-DxtXM0pn.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-E84cQ03Z.css">
 <link rel="manifest" href="./herri-pilota/manifest.webmanifest">
 <link rel="apple-touch-icon" href="./pilota/icon-180.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -100,7 +100,9 @@
      instalada desde Safari. Va por el contexto de audio del arranque (sonido-primero, arriba) al volumen de la del juego, y
      el juego la recoge sin cortarla (src/audio/pistas.js, pista). Con la música quitada en Ajustes, o al abrir directamente
      un pueblo o un partido, no suena -->
-<audio id="musica-inicio" src="./assets/musica-pelota-z0Ke3M2W.mp3" preload="auto" loop playsinline></audio>
+<!-- (preload="none": la copia entera la baja el script de abajo; con «auto», Chrome y Android la bajaban otra vez a la
+     vez, 1,5 MB de más, 2,3 en Herri Pilota) -->
+<audio id="musica-inicio" src="./assets/musica-pelota-z0Ke3M2W.mp3" preload="none" loop playsinline></audio>
 <script id="musica-primero">(function () {
   var S = window.__sonido, a = document.getElementById('musica-inicio'); if (!a) return;
   var no = function () { a.removeAttribute('src'); try { a.load(); } catch (e) { } };
