@@ -73,7 +73,9 @@
      instalada desde Safari. Va por el contexto de audio del arranque (sonido-primero, arriba) al volumen de la del juego, y
      el juego la recoge sin cortarla (src/audio/pistas.js, pista). Con la música quitada en Ajustes, o al abrir directamente
      un pueblo o un partido, no suena -->
-<audio id="musica-inicio" src="./src/assets/sonidos/musica-inicio.mp3" preload="auto" loop playsinline></audio>
+<!-- (preload="none": la copia entera la baja el script de abajo; con «auto», Chrome y Android la bajaban otra vez a la
+     vez, 1,5 MB de más, 2,3 en Herri Pilota) -->
+<audio id="musica-inicio" src="./src/assets/sonidos/musica-inicio.mp3" preload="none" loop playsinline></audio>
 <script id="musica-primero">(function () {
   var S = window.__sonido, a = document.getElementById('musica-inicio'); if (!a) return;
   var no = function () { a.removeAttribute('src'); try { a.load(); } catch (e) { } };

@@ -49,7 +49,10 @@ export async function preloadNpcs(d = null) {
   // (y el juez del frontón, solo su versión ligera: no está entre los de archivo completo)
   // (y los jueces del estilo de los pelotaris de siempre, un hombre y una mujer: game/fronton.js los pide por su nombre)
   const juezP = Promise.all(['juez_hombre', 'juez_mujer'].filter(n => hasMeshyLod(n) && !MESHY_LOD_NPC[n]).map(n => loadMeshy(n, true).then(g => { MESHY_LOD_NPC[n] = g; }).catch(e => console.warn('juez', n, e))));
-  await Promise.all([Promise.all(MESHY_NAMES.filter(n => !/^explorador/.test(n) && !PELOTARIS10.includes(n) && !VECINOS[n]).map(n => loadMeshy(n, true).then(g => { MESHY_LOD_NPC[n] = g; }))).then(() => { meshyReady = true; }).catch(e => console.warn('vecinos Meshy', e)), chicas, vecP, juezP]);
+  // (ni los pelotaris nuevos de Herri Pilota, chicos y chicas, de azul y de colorado: nunca salen de vecinos y su versión
+  // ligera pesa casi como la entera, unos 10 MB entre todos que se bajaban al entrar en cada pueblo; el partido carga los
+  // suyos, enteros, game/fronton.js)
+  await Promise.all([Promise.all(MESHY_NAMES.filter(n => !/^explorador/.test(n) && !/^pelotari_nuev[oa]/.test(n) && !PELOTARIS10.includes(n) && !VECINOS[n]).map(n => loadMeshy(n, true).then(g => { MESHY_LOD_NPC[n] = g; }))).then(() => { meshyReady = true; }).catch(e => console.warn('vecinos Meshy', e)), chicas, vecP, juezP]);
   return meshyReady;
 }
 const MESHY_LOD_NPC = {}, CHICA_LOD_NPC = {}; let meshyReady = false;

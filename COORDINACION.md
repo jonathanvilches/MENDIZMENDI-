@@ -18,6 +18,18 @@ ya no vale, se borra.
 
 Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube; lo borra quien publica.
 
+- (6 dic, Pelota · personajes) Los dos juegos bajan mucho menos al abrir (el autor: «revisa todo y actualiza y optimiza
+  los dos juegos»). Medido como un móvil tumbado, con la web compilada y servida comprimida como GitHub Pages:
+  Herri Pilota, de 36 MB a 13 MB hasta la portada (sale en 3 s en vez de 9); Herrizherri, de 18 a 9 MB hasta el mapa y
+  de 42 a 25 MB al entrar en un pueblo. Lo que sobraba:
+  - las seis canciones se bajaban todas al abrir (12 MB). Ahora la que suena; las otras, una a una pasados 25 s, y en
+    Herri Pilota solo la de la pelota (`src/audio.js`). La del arranque ya no se baja dos veces (`index.html`,
+    preload="none": la copia entera la baja su script);
+  - al entrar en cada pueblo se cargaban como vecinos los pelotaris nuevos de Herri Pilota (chicos y chicas, azul y
+    colorado, unos 10 MB), que nunca salen de vecinos (`src/actors/npcGlb.js`);
+  - en Herri Pilota, los ambientes y los animales de los pueblos (casi 1 MB) y el explorador entero, que allí no se ve:
+    ahora su versión ligera (`src/audio.js`, `src/actors/glbChar.js`);
+  - el fondo del menú pedía «null» si la comarca no tenía foto (`src/hub/hub.js`).
 - (6 dic, Pelota · personajes) Leyendas de la pelota: las caras y nueve más.
   - Las siete de antes llevan en la carta su figura dibujada, con su cara, al estilo del pelotari nuevo (el autor: «que
     sea más dibujo»; «mira tú cuál se parece más y los subes al juego»): Retegi II, Irujo, Atano III, Olaizola II, Titín

@@ -1499,8 +1499,12 @@ export const meshyBust = (id) => MESHY_PICS[id + '_bust'] || null;
 /** La altura de un personaje de Meshy en el juego (m). */
 export const meshyHeight = (id) => MESHY_H[id] || 1.5;
 export const isGlbAvatar = id => !!GLB_AVATARS[id];
+// (en Herri Pilota, la app de solo pelota, el explorador del jugador no sale nunca —juega el pelotari de su carta—: su versión
+// ligera, 1 MB menos que bajar en el menú; src/web/pilota.js)
+const PILOTA_APP = typeof window !== 'undefined' && (!!window.__PILOTA__ || new URLSearchParams(location.search).get('app') === 'pilota');
 export const loadGlbAvatar = (id) => {
   const d = GLB_AVATARS[id];
+  if (d.meshy && PILOTA_APP && hasMeshyLod(d.meshy) && !d.chica) return loadMeshy(d.meshy, true);
   if (d.meshy) { fullTexFor(d.meshy); if (d.chica) FULL_CHICA.add(d.meshy); return d.chica ? loadChica(d.meshy, d.chica) : loadMeshy(d.meshy); }   // el del jugador, con su textura completa (las chicas, chicas.js)
   return loadChar(d.url);
 };

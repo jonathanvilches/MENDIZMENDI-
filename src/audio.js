@@ -15,6 +15,8 @@ import { Frases } from './audio/frases.js';
 // (y desde el 17 de noviembre de 2026, todo el juego de pelota, sus pantallas de elegir y el partido, con «Sport», de
 // rvstudio, que pasó el autor: «para el juego de pelota para todas las pantallas de selección y demás». Y desde el 20 de
 // noviembre, también la pantalla de Torneos (hub.js, mood «pelota»), para que suene nada más entrar; el fútbol, con la épica)
+// (Herri Pilota, la app de solo pelota: src/web/pilota.js)
+const PILOTA_APP = typeof window !== 'undefined' && (!!window.__PILOTA__ || new URLSearchParams(location.search).get('app') === 'pilota');
 const MUSICA = { explore: 'musica-juego', night: 'musica-juego', mystery: 'musica-juego', tension: 'musica-accion', game: 'musica-juego', fiesta: 'musica-juego',
   sport: 'musica-torneos', pelota: 'musica-pelota', inicio: 'musica-inicio', torneos: 'musica-torneos',
   // (de paseo por los pueblos, «Viking Village Dance» de Andy Slatter, que pasó el autor en noviembre de 2026)
@@ -66,7 +68,12 @@ export class Sound {
     // (las canciones: la que toca se baja la primera y suena en cuanto el navegador deja, desde el primer toque o tecla, y
     // las otras se bajan después: al cambiar de pantalla, la nueva entra sin esperar a que llegue)
     this.pistas = new Musica(ctx, this.musicBus); if (this.musicOn && MUSICA[this.mood]) this.pistas.arranca(MUSICA[this.mood]);
-    this.pistas.prepara(new Set(Object.values(MUSICA)));
+    // (las otras, después, y una a una: en Herri Pilota solo suena la de la pelota; en Herrizherri, pasados 25 s, cuando el
+    // mapa o el pueblo ya tienen lo suyo. Antes se pedían todas al abrir, unos 12 MB, a la vez que los modelos y las
+    // texturas del arranque. La que se pida antes de tiempo se baja en ese momento, pista)
+    this.pistas.prepara([]);
+    const resto = PILOTA_APP ? ['musica-pelota'] : [...new Set(Object.values(MUSICA))];
+    this._prepT = setTimeout(() => this.pistas?.prepara(resto), PILOTA_APP ? 0 : 25000);
     // la música del paseo: frases cortas y silencio (audio/frases.js); la familia de la comarca la pone runtime.js (aire)
     this.frases = new Frases(ctx, this.master, this.verb);
     for (const k of AL_ABRIR) for (const n of GRAB[k]) carga(ctx, n);
@@ -278,11 +285,16 @@ export class Sound {
     const L = this.listener; L.x = player.pos.x; L.y = player.pos.y; L.z = player.pos.z; L.yaw = camYaw + Math.PI; this.ambAt = performance.now(); this.ambQuiet = false;
     // (en el pueblo: los animales grabados, y dos ambientes grabados en bucle, los pájaros y el pueblo, de día; en el monte
     // los pájaros más fuertes y sin pueblo; de noche, ninguno de los dos, y en los partidos nada)
-    if (!this.animPre) { this.animPre = true; for (const k of EN_PUEBLO) for (const n of GRAB[k]) carga(this.ctx, n); carga(this.ctx, 'caballo-galope'); }
-    this.pajaros ||= new Ambiente(this.ctx, this.sfx, 'ambiente-pajaros'); this.pueblo ||= new Ambiente(this.ctx, this.sfx, 'ambiente-pueblo');
-    // (las ovejas y sus cencerros en un monte del País Vasco, la grabación que pasó el autor: en el monte y en las cimas, de día)
-    this.ovejas ||= new Ambiente(this.ctx, this.sfx, 'ambiente-ovejas', 30);
-    { const dia = clamp((0.62 - night) / 0.25, 0, 1), monte = inIrati || bosque, alto = player.pos.y > 900;
+    // (se bajan al pisar el pueblo por primera vez, no en los partidos ni en Herri Pilota, donde nunca suenan: eran casi
+    // 1 MB que Herri Pilota bajaba en su menú)
+    const enPueblo = !sport && !PILOTA_APP;
+    if (enPueblo && !this.animPre) { this.animPre = true; for (const k of EN_PUEBLO) for (const n of GRAB[k]) carga(this.ctx, n); carga(this.ctx, 'caballo-galope'); }
+    if (enPueblo) {
+      this.pajaros ||= new Ambiente(this.ctx, this.sfx, 'ambiente-pajaros'); this.pueblo ||= new Ambiente(this.ctx, this.sfx, 'ambiente-pueblo');
+      // (las ovejas y sus cencerros en un monte del País Vasco, la grabación que pasó el autor: en el monte y en las cimas, de día)
+      this.ovejas ||= new Ambiente(this.ctx, this.sfx, 'ambiente-ovejas', 30);
+    }
+    if (this.pajaros) { const dia = clamp((0.62 - night) / 0.25, 0, 1), monte = inIrati || bosque, alto = player.pos.y > 900;
       this.pajaros.nivel(sport || alto ? 0 : dia * (monte ? 0.04 : 0.018), sport ? 0.12 : 0.8);   // (más bajos: 0,26 y 0,13 al principio, luego 0,15 y 0,075, y aún se oían demasiado)
       this.pueblo.nivel(sport || alto || monte ? 0 : dia * 0.05, sport ? 0.12 : 0.8);
       this.ovejas.nivel(sport ? 0 : dia * (alto ? 0.16 : monte ? 0.06 : 0), sport ? 0.12 : 1.5); }   // (la grabación del pueblo también es casi todo pájaros, en los agudos: de 0,24 a 0,1)

@@ -360,6 +360,8 @@ export class Hub {
     const bgc = screen === 'comarca' ? arg : (levelById(profile().last) || LEVELS[0]).comarca;
     // (la foto de la comarca, ya reducida, en gris y algo oscura, ui/fondoSuave.js: con el desenfoque de CSS, el navegador
     // la volvía a desenfocar en cada fotograma de los carruseles del menú. Si no se puede, la de siempre con su filtro)
+    // (una comarca sin lámina, o un nombre que no es de ninguna: sin foto, en vez de pedir «null» al servidor)
+    if (this.bgc !== bgc && !comarcaCover(bgc, true)) { this.bgc = bgc; $('.bgimg', this.root).style.backgroundImage = ''; }
     if (this.bgc !== bgc) { this.bgc = bgc; const u = comarcaCover(bgc, true), B = $('.bgimg', this.root);
       fondoSuave(u, { ancho: 96, gris: 1, brillo: 0.85 }).then(d => { if (this.bgc !== bgc) return; B.style.backgroundImage = `url(${d})`; B.classList.add('suave'); })
         .catch(() => { if (this.bgc !== bgc) return; B.classList.remove('suave'); B.style.backgroundImage = `url(${u})`; }); }
