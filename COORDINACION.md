@@ -18,7 +18,11 @@ ya no vale, se borra.
 
 Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube; lo borra quien publica.
 
-(Nada pendiente: todo lo de arriba está publicado.)
+- **Pelota · personajes, 6 dic** (`6b52983e`, `3e7bd7a0`, `63fe0807`): golpes del pelotari nuevo. Derecha de Altuna III
+  (izquierda en espejo), golpe alto de Erik Jaka, colocación antes de pegar, cadera que abre antes que los hombros con la
+  mano al frontis, posturas dentro de lo humano; saque desde más cerca de la contracancha y casi todo con la derecha.
+  **He tocado `src/pelota/game.js`** (`SERVE_X`, `SERVE_DERIVA`, `MANO`/`manoDe`, el bote y el sitio del que saca en
+  `servePrep`) **y `src/pelota/match.js`** (`golpeDe` con `manoDe`, `ganchoMano`, `ladoSaque`).
 
 ## Peticiones entre ventanas
 
