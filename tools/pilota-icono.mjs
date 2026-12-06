@@ -14,7 +14,9 @@
 import sharp from 'sharp';
 import { writeFileSync, mkdirSync } from 'node:fs';
 mkdirSync('public/pilota', { recursive: true });
-const FUENTE = 'investigacion/herri-pilota/icono-hp.png', CIELO = { r: 172, g: 227, b: 180, alpha: 1 };   // (el verde suave de su fondo, el de sus esquinas)
+// (6 dic 2026, noche; el autor: «cambia el icono también de la app con la foto de todos»: el recorte cuadrado de la portada de
+// las leyendas, src/assets/pelota/fondos/hp/leyendas.webp; el de antes, el pelotari sobre el frontón, sigue en icono-hp.png)
+const FUENTE = 'investigacion/herri-pilota/icono-hp-leyendas.png', CIELO = { r: 42, g: 13, b: 61, alpha: 1 };   // (el morado del fondo de la portada)
 const entero = await sharp(FUENTE).resize(1024, 1024, { kernel: 'lanczos3' }).png().toBuffer();
 // (con esquinas: el cuadrado redondeado de los iconos del Mac, 824 de 1024 con radio 185, y una sombra suave debajo)
 const L = 824, M = (1024 - L) / 2, rr = (n, r) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${n}" height="${n}"><rect width="${n}" height="${n}" rx="${r}" ry="${r}" fill="#fff"/></svg>`);

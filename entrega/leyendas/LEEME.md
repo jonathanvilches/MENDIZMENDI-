@@ -118,8 +118,10 @@ Cambia la receta para que se parezcan:
   la nariz, la boca, la mandíbula, las orejas y el nacimiento del pelo como en las fotos. Solo se estiliza el acabado (piel
   lisa, luz de estudio), nunca la anatomía.
 - La figura de Olaizola II sigue de referencia para la postura, la ropa y el encuadre.
-- Salen más realistas que las once primeras: se parecen más, pero se nota la diferencia de estilo. Si el autor quiere,
-  las once se rehacen igual (unos 22 créditos).
+- Salen más realistas que las once primeras. El autor, al verlas: «Rehaz las once leyendas igual, que se parezcan». Se
+  rehicieron las once (Retegi II, Irujo, Atano III, Olaizola II, Titín III, Beloki, Barriola, Bengoetxea VI, Gallastegui,
+  Arretxe y Eugi) con la misma receta y sus fotos de siempre: 22 créditos. Las diecisiete van ya en el mismo estilo.
+- La portada de Herri Pilota y su icono (`tools/pilota-icono.mjs`) llevan todavía las figuras de antes de cinco de ellas.
 
 Fotos (todas de referencia, en el scratchpad de la sesión):
 

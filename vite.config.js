@@ -174,7 +174,7 @@ ${splashLinks()}
     h = h
       .replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<script>window.__PILOTA__ = true;</script>')
       .replace(/<title>[^<]*<\/title>/, '<title>Herri Pilota</title>')
-      .replace('<meta name="theme-color" content="#1e1830">', '<meta name="theme-color" content="#123524">')
+      .replace('<meta name="theme-color" content="#1e1830">', '<meta name="theme-color" content="#12061f">')
       .replace('./manifest.webmanifest', './manifest-pilota.webmanifest')
       .replace(/<link rel="apple-touch-icon" href="[^"]*">/, '<link rel="apple-touch-icon" href="./pilota/icon-180.png">')
       .replace(/<link rel="apple-touch-startup-image"[^>]*>\n?/g, '')
@@ -183,7 +183,7 @@ ${splashLinks()}
       .replace(/(<div class="pa-ico"><img src=")[^"]*"/, `$1${uri('public/pilota/icono-portada.webp')}"`)
       .replace(/(<img class="pa-tit" src=")[^"]*"/, `$1${uri('public/pilota/titulo.webp')}"`)
       // (la portada del arranque, del verde del frontón en vez del morado de Herrizherri)
-      .replace('</head>', '<style>#portada-app{background:radial-gradient(120% 90% at 50% 40%,#2c7a55 0%,#123524 45%,#050f0a 100%)!important}</style>\n</head>');
+      .replace('</head>', '<style>#portada-app{background:radial-gradient(120% 90% at 50% 40%,#3a1556 0%,#12061f 45%,#06020c 100%)!important}</style>\n</head>');
     // (Herri Pilota, en su propia carpeta: docs/herri-pilota/, con su manifiesto y su zona —scope— propios. El autor, 2 dic
     // 2026: «el enlace… es Herri[zherri] y no lo puedo guardar independientemente del juego». En pilota.html compartía la
     // zona de Herrizherri (./): con Herrizherri instalado, el navegador la abría como Herrizherri y no la dejaba instalar
@@ -194,7 +194,7 @@ ${splashLinks()}
     writeFileSync(`${dir}/herri-pilota/manifest.webmanifest`, JSON.stringify({ ...man, id: './', start_url: './', scope: './', icons: man.icons.map(i => ({ ...i, src: '../' + i.src })) }, null, 2) + '\n');
     // (y pilota.html, la dirección de antes, lleva a la nueva con lo que traiga detrás)
     writeFileSync(`${dir}/pilota.html`, `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Herri Pilota</title><meta http-equiv="refresh" content="0; url=./herri-pilota/">
-<script>location.replace('./herri-pilota/' + location.search + location.hash);</script></head><body style="background:#123524"></body></html>\n`);
+<script>location.replace('./herri-pilota/' + location.search + location.hash);</script></head><body style="background:#12061f"></body></html>\n`);
   },
 };
 
