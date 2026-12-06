@@ -239,7 +239,9 @@ export class PelotaCourt {
     // (el estilo del marcador: el de su mítico o el de un frontón de verdad, como el de tablas de Arraioz, con su título)
     // (en los cubiertos sin otro, el electrónico de leds, negro con las cifras de siete segmentos, como los de los frontones
     // municipales: el morado del juego no lo tiene ninguno de verdad; el autor, 29 nov 2026, quiere realismo «en el marcador»)
-    this.marcadorEstilo = opts.marcador || MIT?.marcador || (HALL && !TRQ ? 'led' : null); this.marcadorTitulo = opts.marcadorTitulo || '';
+    // (y desde el 6 dic 2026 también en los de la plaza y la calle: el electrónico de leds, el de los frontones de pueblo, y no
+    // el morado de neón del juego; el autor: «seguir añadiendo detalles a todos los frontones… mejorar toda la arquitectura»)
+    this.marcadorEstilo = opts.marcador || MIT?.marcador || (!TRQ && !opts.labrit ? 'led' : null); this.marcadorTitulo = opts.marcadorTitulo || '';
     const BJ = MIT?.tipo === 'betijai';   // (el Beti Jai de Madrid, al aire libre con su grada curva de cuatro pisos: betiJai)
     const DRY = HALL || !!opts.labrit || !!th.roof;   // (bajo techo: las caras de dentro, sin chorreones de lluvia)
     const W = C.W, L = C.L, EXT = L + 3, CONTRA = opts.labrit ? LABRIT_CONTRA : TRQ ? 0 : HALL ? (MIT?.contra || HALL_CONTRA) : BJ ? BJ_CONTRA : 2.6;   // (el trinquete, sin contracancha: pared)   // (el Labrit, con su contracancha ancha de tarima)
