@@ -139,8 +139,8 @@ en la herramienta de posturas (tools/pelotari-posturas.html) y en un partido.
 | Falla | — | Fuera el gesto de echar los brazos y los codos atrás (el autor: «no tiene ningún sentido») |
 | Entre tantos | Se sopla y se frota las manos, suelta el brazo, se seca con la muñequera, palmadas | Soplarse la mano, soltar el brazo y, **nuevo**, secarse con la muñequera (`Seca`); falta frotarse las manos (las palmadas no: el cuerpo nuevo no aplaude) |
 | Estirada | Se lanza, resbala y se levanta sobre una rodilla | La estirada, sí; falta levantarse sobre una rodilla |
-| Al acabar | Abrazo entre los dos | Falta: necesita a los dos pelotaris a la vez |
-| Golpes | Derecha, izquierda, sotamano, aire, dejada, gancho | Derecha e izquierda de verdad (vídeo de Tabar); el resto, hechos a mano |
+| Al acabar | Abrazo entre los dos | Falta: necesita a los dos pelotaris a la vez, cuerpo con cuerpo, sin que se atraviesen |
+| Golpes | Derecha, izquierda, sotamano, aire, dejada, gancho | Derecha e izquierda de verdad (vídeo de Tabar) y, desde el 6 dic, el golpe del saque de Altuna III (de este vídeo); el resto, hechos a mano |
 
 ## La cámara, después de ver los dos partidos
 
@@ -154,3 +154,20 @@ La tele cuenta el tanto desde la grada, de lado y alto, y casi no se mueve; pero
   se aleja, de 2,6 a 1,9 m/s; y lo que cambia su apertura, de 2,5 a 1,2 °/s.
 - **Entre tantos y en la repetición, los planos de la tele**: el primero de los planos de corte tras el tanto y uno de los de
   la repetición son el de la grada, de lado y alto, con la cancha a lo largo.
+
+## Lo que se ha llevado al juego el 6 dic 2026
+
+- **El saque** (pelotari nuevo): ya en su sitio, bota la pelota dos veces contra el suelo y la recoge con las dos manos; tres
+  o cuatro pasos de carrera (sale a 4 m del bote, antes a 6,25); y el golpe del saque, el de Altuna III, sacado del vídeo con
+  la cámara baja de delante (`investigacion/movimientos-reales/altuna-saque.json`).
+- **El juez del 4 le pasa la pelota** al que va a sacar, con un lanzamiento por debajo; la recibe con las dos manos.
+- **La realización**: cuando saca el rival, el primer plano de frente mientras bota la pelota y, al correr, el de su lado;
+  en las repeticiones, la cámara de abajo junto al frontis que sigue de cerca al pelotari.
+- **La colocación del rival**: el que manda la jugada se adelanta hacia el 4 y el 5 y los dos se arriman a la pared
+  izquierda. Con el piloto automático, de 9,7 a 6,9 pelotazos por tanto (en la semifinal, unos 7).
+- **Probado y descartado**: sacar más golpes de las repeticiones a cámara lenta. Son de lejos (640×360) y, en el golpe de aire
+  de Altuna en la final (de un salto), el esqueleto salía sentado. Para la volea, el gancho y la dejada hace falta un vídeo de
+  cerca, como el de Tabar.
+- **Sin hacer**: el abrazo del final; y que el botillero entre a la cancha entre tanto y tanto (pararía el juego en cada
+  tanto: ya llega en los descansos y habla en su burbuja); medir las posiciones tanto a tanto (la cámara de la tele se mueve y
+  hace zoom sin parar).
