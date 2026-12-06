@@ -1547,24 +1547,26 @@ const CIRC_CSS = `
 /* EL CIRCUITO (6 dic 2026, noche, desde cero otra vez; el autor: «Esta no me gusta nada»): el próximo partido grande, como en el
    modo carrera del FIFA, y al lado, tu camino a primera. Nada tiene alto fijo: el héroe y la columna se estiran con la pantalla */
 .cx{min-height:0;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:clamp(10px,1.8vw,26px);padding:clamp(2px,1vh,8px) clamp(12px,2.4vw,34px) clamp(8px,2.2vh,18px);box-sizing:border-box}
-.cx-heroe{position:relative;min-height:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;padding:clamp(10px,2vh,18px) clamp(12px,1.6vw,22px);border-radius:18px;overflow:hidden;isolation:isolate;background:#1d0d33;box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.08)}
-.cx-heroe::before{content:"";position:absolute;inset:-6px;z-index:-2;background:var(--foto,none) center/cover no-repeat;filter:blur(1.5px) brightness(.82) saturate(.9)}
-.cx-heroe::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(14,5,28,.66) 0%,rgba(14,5,28,.3) 30%,rgba(14,5,28,.42) 58%,rgba(14,5,28,.95) 100%),radial-gradient(55% 60% at 50% 62%,rgba(255,79,200,.22),transparent 70%)}
+.lg-card.c3-card.ci-card{position:relative;z-index:1}
+.lg-root>.ci-fondo{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:#1a0b2e center/cover no-repeat;opacity:.24;filter:blur(10px) saturate(.8);transform:scale(1.1)}
+.cx-heroe{position:relative;min-height:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
+.cx-heroe::before{content:"";position:absolute;left:8%;right:8%;top:30%;bottom:6%;z-index:-1;pointer-events:none;background:radial-gradient(50% 55% at 50% 60%,rgba(255,79,200,.2),transparent 72%)}
 .cx-cab{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-width:0}
 .cx-tor{display:flex;flex-direction:column;gap:4px;min-width:0}
 .cx-tor small{font:700 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#ff8ad8}
 .cx-tor b{font:400 clamp(18px,5.2vh,32px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.55);text-wrap:balance}
-.cx-premio{flex:none;padding:6px 11px;border-radius:999px;background:rgba(10,4,24,.62);color:#ffc94d;font:700 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.cx-premio{flex:none;padding-top:3px;color:#ffc94d;font:700 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
 .cx-premio b{margin-left:3px;font:400 1.3em/1 var(--f-display,'MZ Display'),sans-serif;letter-spacing:0}
 .cx-rondas{list-style:none;margin:clamp(6px,1.4vh,10px) 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
-.cx-rondas li{display:flex;align-items:center;gap:4px;padding:5px 11px;border-radius:999px;background:rgba(10,4,24,.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);color:#b9add9;font:700 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase}
+.cx-rondas li{display:flex;align-items:center;gap:4px;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.08);color:#b9add9;font:700 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase}
 .cx-rondas li i{font-style:normal}.cx-rondas li.ya{color:#7ee0b0}
 .cx-rondas li.on{background:#5ad1ff;box-shadow:0 2px 14px rgba(90,209,255,.45);color:#06202e}
 .cx-duelo{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;padding-top:clamp(4px,1vh,8px)}
 .cx-lado{position:relative;height:100%;min-height:0;display:flex;align-items:flex-end;justify-content:center;isolation:isolate}
 .cx-fig{display:block;height:100%;width:auto;max-width:100%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 10px 18px rgba(0,0,0,.55))}
+.cx-fig.nuevo{-webkit-mask-image:linear-gradient(180deg,#000 72%,transparent 98%);mask-image:linear-gradient(180deg,#000 72%,transparent 98%)}
 .cx-lado.dos .cx-fig{max-width:62%}.cx-lado.dos .cx-fig.atras{position:absolute;right:6%;bottom:0;height:86%;z-index:-1;filter:brightness(.8) drop-shadow(0 8px 14px rgba(0,0,0,.5))}
-.cx-nom{position:absolute;left:50%;bottom:clamp(2px,.8vh,6px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 12px;border-radius:10px;background:rgba(10,4,24,.78);white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.cx-nom{position:absolute;left:50%;bottom:clamp(2px,.8vh,6px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:1px;white-space:nowrap;text-shadow:0 2px 8px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.9)}
 .cx-nom b{font:600 clamp(13px,3.6vh,18px)/1.1 var(--f-body,'MZ Texto'),sans-serif;color:#fff}.cx-nom small{font:400 11px/1.1 var(--f-body,'MZ Texto'),sans-serif;color:#b9add9}
 .cx-lado.yo .cx-nom b{color:#8fdcff}.cx-lado.rv .cx-nom b{color:#ffb0e4}
 .cx-vs{align-self:center;padding:0 clamp(4px,1vw,14px);font:400 clamp(26px,9vh,58px)/1 var(--f-display,'MZ Display'),sans-serif;color:#fff;text-shadow:0 0 24px rgba(255,79,200,.75),0 3px 0 #3a0b4a}
@@ -1583,25 +1585,26 @@ const CIRC_CSS = `
 .cx-pasos b{font-weight:inherit;min-width:0;overflow-wrap:break-word}
 .cx-pasos small{font:700 10.5px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#ffc94d;white-space:nowrap}
 .cx-pasos li.ok i{background:#3fcf8e;color:#06281a}.cx-pasos li.ok b{color:#fff;font-weight:600}
-.cx-pasos li.on{background:rgba(90,209,255,.12);box-shadow:inset 3px 0 0 #5ad1ff}.cx-pasos li.on i{background:#5ad1ff;color:#06202e;box-shadow:0 0 0 4px rgba(90,209,255,.2)}.cx-pasos li.on b{color:#fff;font-weight:700}.cx-pasos li.on small{color:#5ad1ff}
-.cx-barra{display:flex;flex-direction:column;gap:7px;padding:clamp(6px,1.4vh,10px) 10px;border-radius:12px;background:rgba(255,255,255,.05)}
+.cx-pasos li.on{}.cx-pasos li.on i{background:#5ad1ff;color:#06202e;box-shadow:0 0 0 4px rgba(90,209,255,.2)}.cx-pasos li.on b{color:#fff;font-weight:700}.cx-pasos li.on small{color:#5ad1ff}
+.cx-barra{display:flex;flex-direction:column;gap:7px;padding:clamp(2px,.6vh,6px) 10px}
 .cx-barra span{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.cx-barra b{font:700 clamp(12px,3.2vh,15px)/1.1 var(--f-body,'MZ Texto'),sans-serif;color:#fff}.cx-barra small{font:500 12px/1 var(--f-body,'MZ Texto'),sans-serif;color:#ffc94d;white-space:nowrap}
 .cx-barra>i{display:block;height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}.cx-barra em{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#ff4fc8,#ffc94d)}
 .cx-rk{display:flex;flex-direction:column}.cx-rk .ci-f{flex:none;min-height:clamp(28px,7.6vh,44px)}
-.ci-em{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:10px;margin:0;padding:clamp(5px,1.4vh,10px) 12px clamp(5px,1.4vh,10px) 8px;border:0;border-radius:12px;background:rgba(10,4,24,.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 4px 0 0 var(--e);color:#fff;text-align:left;cursor:pointer;font:inherit}
-.ci-em:hover,.ci-em:focus-visible{background:rgba(255,255,255,.13);box-shadow:inset 0 0 0 2px var(--e),inset 4px 0 0 var(--e);outline:none}
+.ci-em{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:10px;margin:0;padding:clamp(5px,1.4vh,10px) 12px clamp(5px,1.4vh,10px) 8px;border:0;border-radius:12px;background:rgba(255,255,255,.07);box-shadow:none;color:#fff;text-align:left;cursor:pointer;font:inherit}
+.ci-em:hover,.ci-em:focus-visible{background:rgba(255,255,255,.14);outline:none}
 .ci-em i{flex:none;display:grid;place-items:center;width:clamp(28px,8vh,40px);aspect-ratio:1;border-radius:50%;background:var(--e);color:#fff;font:400 clamp(15px,4.2vh,22px)/1 var(--f-display,'MZ Display'),sans-serif;font-style:normal}
 .ci-em span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .ci-em b{font:700 clamp(13px,3.5vh,18px)/1.1 var(--f-body,'MZ Texto'),sans-serif;overflow-wrap:break-word}
 .ci-em small{font:500 12px/1 var(--f-body,'MZ Texto'),sans-serif;color:#a99bd6}
 .ci-em u{flex:none;text-decoration:none;font:800 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#ffd166}
 .ci-f{--cf:clamp(22px,6.4vh,34px);display:grid;grid-template-columns:2.4em var(--cf) minmax(0,1fr) auto;align-items:center;gap:8px;padding:3px 10px;border-radius:10px;font:600 clamp(13px,3.6vh,17px)/1.15 var(--f-body,'MZ Texto'),sans-serif;color:#fff}
+.ci-f.sin-cara{grid-template-columns:2.4em minmax(0,1fr) auto}
 .ci-f+.ci-f{box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
 .ci-f em{font:400 clamp(12px,2.9vh,15px)/1 var(--f-display,'MZ Display'),sans-serif;font-style:normal;color:#8f82b3}
 .ci-f span{min-width:0;overflow-wrap:break-word}.ci-f span small{display:inline-block;margin-left:6px;color:#8f82b3;font-size:.78em;font-weight:400}
 .ci-f b{font:400 clamp(14px,3.8vh,21px)/1 var(--f-display,'MZ Display'),sans-serif;font-variant-numeric:tabular-nums;color:#fff}
 .ci-cara{display:block;width:var(--cf);height:var(--cf);border-radius:50%;background:#2a1a52 50% 5%/200% auto no-repeat;box-shadow:0 0 0 1.5px rgba(255,255,255,.18)}.ci-f.yo .ci-cara{box-shadow:0 0 0 1.5px #ff8ad8}
-.ci-f.yo{background:rgba(255,79,200,.12)}.ci-f.yo em,.ci-f.yo span,.ci-f.yo b{color:#ff8ad8}.ci-f.yo span small{color:#c98fbf}.ci-f.yo+.ci-f{box-shadow:none}
+.ci-f.yo{}.ci-f.yo em,.ci-f.yo span,.ci-f.yo b{color:#ff8ad8}.ci-f.yo span small{color:#c98fbf}.ci-f.yo+.ci-f{box-shadow:none}
 .ci-f.est span{color:#ffe39a}
 .ci-pos{display:inline-flex;align-items:baseline;gap:8px;color:#5ad1ff;white-space:nowrap}
 .ci-pos b{font:400 clamp(24px,7vh,36px)/1 var(--f-display,'MZ Display'),sans-serif}.ci-pos small{font:700 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#cfc5ee}
@@ -1627,7 +1630,11 @@ export function circuitoPanel(T) {
     const fotoU = (id) => { const f = DESTACADOS.find(x => x.id === id); return (f && fotoFronton(f.foto)) || ''; };
     const PL = planOf(T), riF = C ? PL.length - 1 : Math.min(T.round, PL.length - 1), sedeAhora = sedeCircuito(T, riF), fondoU = fotoU(sedeAhora);
     const oferta = C?.ascenso && !E.primera, emp = empresaDe(E.empresa), firmado = C?.ascenso && emp, yoN = T.yo?.name || yo;
-    const fig = (n, lado, cls = '') => pelotariFig(n, lado, `cx-fig ${cls}`.trim(), true);
+    // (las figuras, las de los pelotaris con los que se juega el partido: en Herri Pilota, el pelotari nuevo de azul y de colorado
+    // —el tuyo con la camiseta que elegiste y el rival con la otra—, las mismas de «Elige tu pelotari»; con los de siempre, las
+    // suyas. El autor, 6 dic, noche: «utiliza otras imágenes para lo de próximo partido»)
+    const nuevos = hayNuevos() && estiloElegido() === 'nuevo' && !T.yo, cYo = colorNuevo(), cRv = cYo === 'rojo' ? 'azul' : 'rojo';
+    const fig = (n, lado, cls = '') => nuevos ? `<img class="${`pf cx-fig nuevo ${cls}`.trim()}" src="${figuraNuevo(lado === 'azul' ? cYo : cRv)}" alt="" draggable="false">` : pelotariFig(n, lado, `cx-fig ${cls}`.trim(), true);
     const boton = (a, t) => `<button type="button" class="lg-btn go c3-jugar cx-jugar" data-a="${a}">${t}</button>`;
     const rondas = `<ol class="cx-rondas">${PL.map((R, i) => { const st = C || i < T.round ? 'ya' : i === T.round ? 'on' : ''; return `<li class="${st}">${st === 'ya' ? '<i aria-hidden="true">✓</i>' : ''}${esc(RC[R.name] || R.name)}</li>`; }).join('')}</ol>`;
     let cuerpo;
@@ -1644,7 +1651,7 @@ export function circuitoPanel(T) {
         : [RON[C.ronda] || esc(C.ronda), `+${num(C.ganado)} ${eu ? 'puntu' : 'puntos'} · ${sube}`];
       cuerpo = `<div class="cx-fin">${fig(yoN, 'azul', 'solo')}<div><b>${b}</b><span>${t}</span></div></div><div class="cx-pie"><span></span>${boton('siguiente', eu ? 'Hurrengo txapelketa' : 'Siguiente torneo')}</div>`;
     }
-    const heroe = `<section class="cx-heroe"${fondoU ? ` style="--foto:url('${fondoU}')"` : ''}><div class="cx-cab"><span class="cx-tor"><small>${C ? (eu ? 'Amaitutako txapelketa' : 'Torneo terminado') : (eu ? 'Hurrengo partida' : 'Próximo partido')}</small><b>${esc(T.nombre?.[L] || T.nombre?.es || '')}</b></span>${C ? '' : `<span class="cx-premio">${eu ? 'Txapeldunari' : 'Campeón'} <b>+${num(T.vale || ES.vale)}</b></span>`}</div>${rondas}${cuerpo}</section>`;
+    const heroe = `<section class="cx-heroe"><div class="cx-cab"><span class="cx-tor"><small>${C ? (eu ? 'Amaitutako txapelketa' : 'Torneo terminado') : (eu ? 'Hurrengo partida' : 'Próximo partido')}</small><b>${esc(T.nombre?.[L] || T.nombre?.es || '')}</b></span>${C ? '' : `<span class="cx-premio">${eu ? 'Txapeldunari' : 'Campeón'} <b>+${num(T.vale || ES.vale)}</b></span>`}</div>${rondas}${cuerpo}</section>`;
     // tu camino: los escalones de abajo arriba en el orden en que se sube (hecho, aquí y lo que falta, con lo que lo abre);
     // debajo, la barra hasta el puesto que abre el siguiente (primera no va por puntos: sin barra) y los tres del escalafón
     const iOn = Math.max(0, ESCALONES.findIndex(e => e.id === (E.tope.primera ? E.tope.id : E.escalon.id)));
@@ -1653,8 +1660,9 @@ export function circuitoPanel(T) {
       return `<li class="${cls}"><i>${cls === 'no' ? EP_CANDADO : cls === 'ok' ? '✓' : e.n}</i><b>${esc(e.paso?.[L] || e[L])}</b>${st ? `<small>${st}</small>` : '<small></small>'}</li>`; };
     const sig = E.sig, meta = sig && !sig.primera ? E.lista[sig.puesto - 1] : null, pct = meta ? Math.max(4, Math.min(100, Math.round(100 * E.pts / Math.max(1, meta.pts)))) : 0;
     const barra = meta ? `<div class="cx-barra"><span><b>${eu ? `${esc(sig.paso?.[L] || sig[L])}rako` : `Para ${esc(sig.paso?.[L] || sig[L])}`}</b><small>${eu ? `${num(E.faltan)} puntu falta` : `faltan ${num(E.faltan)} puntos`}</small></span><i><em style="width:${pct}%"></em></i></div>` : '';
-    const caraF = (x) => { const u = pelotariSrc(x.name || yo, x.you ? 'azul' : 'rojo'); return `<i class="ci-cara"${u ? ` style="background-image:url('${u}')"` : ''}></i>`; };
-    const linea = ({ x, n }) => `<div class="ci-f${x.you ? ' yo' : ''}${x.estrella ? ' est' : ''}"><em>${ord(n)}</em>${caraF(x)}<span>${esc(x.name || yo)}${x.town ? `<small>${esc(x.town)}</small>` : ''}</span><b>${num(x.pts)}</b></div>`;
+    // (las caras del escalafón, solo con los de siempre: con el pelotari nuevo, las caritas de la plantilla chocaban con sus figuras)
+    const caraF = (x) => { if (nuevos) return ''; const u = pelotariSrc(x.name || yo, x.you ? 'azul' : 'rojo'); return `<i class="ci-cara"${u ? ` style="background-image:url('${u}')"` : ''}></i>`; };
+    const linea = ({ x, n }) => `<div class="ci-f${x.you ? ' yo' : ''}${x.estrella ? ' est' : ''}${nuevos ? ' sin-cara' : ''}"><em>${ord(n)}</em>${caraF(x)}<span>${esc(x.name || yo)}${x.town ? `<small>${esc(x.town)}</small>` : ''}</span><b>${num(x.pts)}</b></div>`;
     const cerca = E.lista.map((x, k) => ({ x, n: k + 1 })).slice(Math.max(0, E.pos - 2), Math.max(0, E.pos - 2) + 3);
     const lado = `<section class="cx-camino"><h3>${eu ? 'Lehen mailarako bidea' : 'Tu camino a primera'}</h3><ol class="cx-pasos">${ESCALONES.map(paso).join('')}</ol>${barra}<div class="cx-rk">${cerca.map(linea).join('')}</div></section>`;
     const r = lgPanel(`${ptCabecera({ a: 'exit', atras: eu ? 'Itzuli' : 'Volver', notr: false, kicker: E.primera ? `${eu ? 'Lehen maila' : 'Primera'}${emp ? ` · ${esc(emp.nombre)}` : ''}` : eu ? 'Bigarren maila · lehen mailarako bidea' : 'Segunda · el camino a primera', titulo: eu ? 'Zirkuitua' : 'El Circuito',
@@ -1662,6 +1670,10 @@ export function circuitoPanel(T) {
       <div class="cx">${heroe}${lado}</div>
 `);
     r.firstElementChild.classList.add('tq-menu-card', 'c3-card', 'c3-pant', 'ci-card');
+    // (sin cajas ni bordes, como el resto: el autor, 5 dic, «no me gusta el borde que pones en los bloques», y 6 dic, noche,
+    // «acuérdate del borde. Que sea todo la misma identidad». La foto del frontón donde se juega, en toda la pantalla, muy
+    // desenfocada y detrás de un velo oscuro: que se intuya sin competir)
+    if (fondoU) r.insertAdjacentHTML('afterbegin', `<i class="ci-fondo" aria-hidden="true" style="background-image:url('${fondoU}')"></i>`);
     r.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; lgFuera(r); res(b.dataset.a); });
   });
 }

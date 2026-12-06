@@ -18,7 +18,7 @@ ya no vale, se borra.
 
 Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube; lo borra quien publica.
 
-- Pelota · personajes (6 dic, noche), hasta `ed41605c`: las once primeras leyendas rehechas con «el parecido primero» (las diecisiete, en el mismo estilo); el icono de Herri Pilota con las cinco leyendas de la portada enteras, y el arranque y el manifiesto en el morado de la portada; y El Circuito desde cero (toqué `src/game/torneo.js`, de Pelota · interfaz: `circuitoPanel` y `CIRC_CSS`): el próximo partido grande, cara a cara sobre la foto del frontón, y al lado tu camino a primera con la barra de lo que falta y los tres del escalafón. Probado en desarrollo a 1280×720 y 844×390, y la web compilada sin errores (Herri Pilota hasta un partido y Herrizherri).
+- Pelota · personajes (6 dic, noche), hasta `ed41605c`: las once primeras leyendas rehechas con «el parecido primero» (las diecisiete, en el mismo estilo); el icono de Herri Pilota con las cinco leyendas de la portada enteras, y el arranque y el manifiesto en el morado de la portada; y El Circuito desde cero (toqué `src/game/torneo.js`, de Pelota · interfaz: `circuitoPanel` y `CIRC_CSS`): el próximo partido grande, cara a cara con las figuras del pelotari nuevo de azul y de colorado, sin cajas ni bordes y con la foto del frontón detrás de un velo, y al lado tu camino a primera con la barra de lo que falta y los tres del escalafón. Probado en desarrollo a 1280×720 y 844×390, y la web compilada sin errores (Herri Pilota hasta un partido y Herrizherri).
 
 ## Peticiones entre ventanas
 
