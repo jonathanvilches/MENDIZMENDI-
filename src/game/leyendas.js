@@ -12,7 +12,7 @@
 import { LEYENDAS } from '../data/leyendas.js';
 import { profile, saveProfile } from './profile.js';
 import { statsEstrella } from './estrellas.js';
-import { isEU } from '../i18n.js';
+import { isEU, tr } from '../i18n.js';
 import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
 import { ptCabecera, ptPie } from '../ui/pantalla.js';
 import { pelotariCard, CARTA_ALTO, escudoDe } from '../ui/sportCard.js';
@@ -126,8 +126,10 @@ export function leyendasPanel() {
       const acc = tiene ? `<p class="ly-tuya"><b>${t.tuya}</b><span>${t.tuyaD}</span></p>`
         : `<div class="ly-acc"><button type="button" class="lg-btn ly-compra${P.coins < precio ? ' corto' : ''}" data-a="compra">${t.comprar}<small>${MONEDA}${num(precio)}</small></button><button type="button" class="lg-btn ly-compra${P.cromos < cr ? ' corto' : ''}" data-a="cambia">${t.cambiar}<small>${CROMO}${P.cromos}/${cr}</small></button></div>`;
       ficha.className = `ly-ficha ${L.rareza}${tiene ? ' tiene' : ''}`;
-      ficha.innerHTML = `<small class="ly-k">${rz} · ${esc(L.puesto)} · ${esc(L.town)}</small><b class="ly-nom">${esc(L.name)}</b><span class="ly-real">${esc(L.nombre)} · ${esc(L.era)}${L.corona ? ` <em class="ly-corona">${t.corona}</em>` : ''}</span>
-        <div class="ly-pal">${L.palmares.map(p => `<span><b>${p.n}</b><i>${esc(p.t)}</i>${p.d ? `<small>${esc(p.d)}</small>` : ''}</span>`).join('')}</div>${acc}`;
+      // (la ficha no pasa por el traductor —data-notr, por los nombres—: el puesto, la época y el palmarés, traducidos aquí)
+      const T = (x) => esc(eu ? tr(x) : x);
+      ficha.innerHTML = `<small class="ly-k">${rz} · ${T(L.puesto)} · ${esc(L.town)}</small><b class="ly-nom">${esc(L.name)}</b><span class="ly-real">${esc(L.nombre)} · ${T(L.era)}${L.corona ? ` <em class="ly-corona">${t.corona}</em>` : ''}</span>
+        <div class="ly-pal">${L.palmares.map(p => `<span><b>${p.n}</b><i>${T(p.t)}</i>${p.d ? `<small>${T(p.d)}</small>` : ''}</span>`).join('')}</div>${acc}`;
       fila.querySelectorAll('.ly-mini').forEach((b, k) => { b.classList.toggle('on', k === idx); b.setAttribute('aria-selected', String(k === idx)); });
       const b = fila.children[idx]; if (scroll) fila.scrollTo({ left: b.offsetLeft - fila.clientWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' });
     };

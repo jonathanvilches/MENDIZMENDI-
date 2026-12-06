@@ -91,6 +91,8 @@ export const EU_MAS = { ...MAS, ...T, ...PORTADA };
 const NOM = /^[A-ZÁÉÍÓÚÑ][\wáéíóúñü-]*(?: (?:de|del|la|las|los|el|[A-ZÁÉÍÓÚÑ][\wáéíóúñü-]*))*$/;
 const lista = (L, y) => L.length > 1 ? `${L.slice(0, -1).join(', ')} ${y} ${L.at(-1)}` : L[0];
 export const EU_RX_MAS = [
+  // (los años del palmarés de las leyendas: «1971 y 1976», «2005, 2007, 2012 y 2013»)
+  [/^((?:\d{4}, )*\d{4}) y (\d{4})$/, '$1 eta $2'],
   // (5 dic 2026, revisión del menú en euskera: lo que se quedaba en castellano)
   [/^(.+) · nivel (\d+)$/, (m, a, n) => `${e(a)} · ${n}. maila`], [/^Puesto (\d+)\.º de (\d+)$/, '$1. postua ($2 jokalari)'],
   [/^(.+) \(([QE])\)$/, (m, a, k) => `${e(a)} (${k})`],
