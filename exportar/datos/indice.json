@@ -347,7 +347,7 @@
  {
   "fuente": "src/data/eu-mas.json",
   "json": "eu-mas.json",
-  "kb": 281,
+  "kb": 282,
   "exporta": [
    "Abeto",
    "Acebo",
@@ -404,6 +404,7 @@
    "Cuevas",
    "Cuándo",
    "Danzas",
+   "Delantero",
    "Descubiertas",
    "Desde",
    "Didáctico",
@@ -530,6 +531,7 @@
    "Visitante",
    "Yacimiento",
    "Yacimientos",
+   "Zaguero",
    "Zorro",
    "aceitunas",
    "alcachofas",
