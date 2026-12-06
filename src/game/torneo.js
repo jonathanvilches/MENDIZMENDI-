@@ -17,7 +17,7 @@ import { fichaDe } from '../data/pelotaris.js';
 import { pelotarisPanel, pelotarisCount } from './pelotaris.js';
 import { pelotariStats, pelotariRating, arqChips, temporadas, levelTier, tantosDe, DURACIONES, duracionElegida, ponDuracion, TEXT, RETOS, estrellasReto } from '../pelota/rules.js';
 import { openFicha } from '../pelota/ficha.js';
-import { tusCualidades, tuPelotari } from './pelotariProgreso.js';
+import { tusCualidades, tuPelotari, entrenosHoy } from './pelotariProgreso.js';
 import { pelotariCard, CARTA_ALTO, escudoDe } from '../ui/sportCard.js';
 import { BOTILLEROS, botilleroDe, retratoBotillero, figuraBotillero } from '../pelota/botilleroRetrato.js';
 import { hayNuevos, estiloElegido, ponEstilo, figuraNuevo, colorNuevo, ponColorNuevo } from '../pelota/estiloPelotari.js';
@@ -1785,6 +1785,8 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
       { a: 'libre', cls: 'cp-libre', fondo: 'libre', figs: pelotariFig(youName, 'azul', 'fig'), tag: 'Amistoso', name: 'Partido libre', fase: `A ${tantosDe(5)} tantos`, contra: 'Mano, parejas o&nbsp;4½' },
       { a: 'frontones', cls: 'cp-front', fondo: 'frontones', figs: pelotariFig(youName, 'azul', 'fig'), tag: isEU() ? 'Nafarroa' : 'Navarra', name: isEU() ? 'Frontoiak' : 'Frontones', fase: `${DESTACADOS.length} ${isEU() ? 'benetakoak' : 'de verdad'}`, contra: isEU() ? 'Plaza librea, ezker pareta eta trinketea' : 'Plaza libre, pared izquierda y&nbsp;trinquete' },
       { a: 'retos', cls: 'cp-retos', fondo: 'retos', figs: RETO_ART.diana, tag: `${retosTotal()}/9 ${isEU() ? 'izar' : 'estrellas'}`, name: retoT().titulo, fase: isEU() ? 'Hiru erronka' : 'Tres retos', contra: isEU() ? 'Pilotakada, itua eta dejadak' : 'Peloteo, diana y&nbsp;dejadas' },
+      // (el entrenamiento, game/entrenamiento.js: las cuatro cualidades con su ejercicio, tres al día)
+      { a: 'entrenar', cls: 'cp-entreno', fondo: 'promesas', tag: isEU() ? `${entrenosHoy()} gaur` : `${entrenosHoy()} ${entrenosHoy() === 1 ? 'entrenamiento' : 'entrenamientos'} hoy`, name: isEU() ? 'Entrenamendua' : 'Entrenamiento', fase: isEU() ? 'Zure ezaugarriak' : 'Tus cualidades', contra: isEU() ? 'Abiadura, zehaztasuna, arintasuna eta indarra' : 'Velocidad, precisión, agilidad y&nbsp;fuerza' },
       camaraDisponible() ? { a: 'camara', cls: 'cp-casa', fondo: 'camara', figs: pelotariFig(youName, 'azul', 'fig'), tag: 'Con la cámara', name: 'Pelota en casa', fase: 'En tu salón', contra: 'Tu pelotari hace lo que&nbsp;haces' } : null,
       { a: 'pelotaris', cls: 'cp-col', fondo: 'coleccion', figs: trio.map(n => pelotariFig(n, 'rojo', 'fig')).join(''), tag: 'Tu colección', name: 'Pelotaris', fase: 'Descubiertos', contra: `${C.have}/${C.total} pelotaris` },
     ].filter(Boolean);
@@ -1806,7 +1808,7 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     const sigue = items.find(it => it.a === a0 && !it.lock && (esCamp(it) || it.a === 'circuito')) || items.find(it => it.a === 'circuito') || camps.find(it => !it.lock) || camps[0];
     const modos = items.filter(it => !esCamp(it) && it !== sigue);
     // (cada modo, con su color: el del campeonato rosa, el frontón verde, tú azul, el nivel lila y la experiencia dorada)
-    const COLOR = { circuito: '#ff8a3d', libre: '#b18cff', frontones: '#3fd39a', retos: '#ffc94d', camara: '#b18cff', pelotaris: '#5c8dff', camps: '#ff4fc8' };
+    const COLOR = { circuito: '#ff8a3d', libre: '#b18cff', frontones: '#3fd39a', retos: '#ffc94d', entrenar: '#5ad1ff', camara: '#b18cff', pelotaris: '#5c8dff', camps: '#ff4fc8' };
     const fondo = (k, ar, grande) => { const u = (grande && FONDOS_M[k]) || FONDOS[k]; if (!u) return ''; const e = encuadre(k, ar); return `--foto:url('${u}')${e ? `;--fsz:${e.size};--fpos:${e.pos}` : ''}`; };
     const txa2 = (n) => n ? `<span class="pm-tx" role="img" aria-label="${n} ${n === 1 ? 'txapela' : 'txapelas'}">${iconSVG('txapela', 16, 'cp-txi')}<b>${n}</b></span>` : '';
     const dest = `<button type="button" class="pm-t pm-dest sel" data-a="${sigue.a}" style="${fondo(sigue.fondo, 0.74, true)}">
@@ -1821,7 +1823,7 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     const tu = tuPelotari(), media = pelotariRating(tusCualidades(), `${youName || ''} ${here || ''}`, 0).ovr;
     const noticias = [`${eu ? 'Zirkuitua' : 'El Circuito'}: ${(eu ? EC.escalon.eu : EC.escalon.es) || ''} · ${ord(EC.pos)} ${eu ? 'sailkapenean' : 'del escalafón'}`, ...camps.map(it => it.lock ? '' : /Nueva/.test(it.fase) ? `${it.name}: ${it.contra}` : /Fuera/.test(it.fase) ? '' : `${it.name}: ${it.fase.toLowerCase()} ${it.contra}`),
       tx ? `Llevas ${tx} ${tx === 1 ? 'txapela' : 'txapelas'}` : '', tu.partidos ? `Tu pelotari: ${tu.ganados} ${tu.ganados === 1 ? 'victoria' : 'victorias'} en ${tu.partidos} ${tu.partidos === 1 ? 'partido' : 'partidos'}` : 'Tu pelotari te espera en la cancha: juega tu primer partido',
-      `${retosTotal()} de 9 estrellas en los retos`, `${C.have} de ${C.total} pelotaris descubiertos`, !profile().sobreRegalo ? (eu ? 'Kondairak: opari-gutunazal bat duzu' : 'Leyendas: tienes un sobre de regalo') : sorteoListo() ? (eu ? 'Kondairak: eguneko zozketa zain duzu' : 'Leyendas: el sorteo del día te espera') : '', leyendasTuyas().length ? (eu ? `${leyendasTuyas().length}/${LEYENDAS.length} kondaira` : `${leyendasTuyas().length} de ${LEYENDAS.length} leyendas`) : '', `${DESTACADOS.length} frontones de verdad para jugar`].filter(Boolean).map(t => t.replace(/&nbsp;/g, ' '));
+      `${retosTotal()} de 9 estrellas en los retos`, entrenosHoy() ? `Entrenamiento: te ${entrenosHoy() === 1 ? 'queda' : 'quedan'} ${entrenosHoy()} hoy` : '', `${C.have} de ${C.total} pelotaris descubiertos`, !profile().sobreRegalo ? (eu ? 'Kondairak: opari-gutunazal bat duzu' : 'Leyendas: tienes un sobre de regalo') : sorteoListo() ? (eu ? 'Kondairak: eguneko zozketa zain duzu' : 'Leyendas: el sorteo del día te espera') : '', leyendasTuyas().length ? (eu ? `${leyendasTuyas().length}/${LEYENDAS.length} kondaira` : `${leyendasTuyas().length} de ${LEYENDAS.length} leyendas`) : '', `${DESTACADOS.length} frontones de verdad para jugar`].filter(Boolean).map(t => t.replace(/&nbsp;/g, ' '));
     const tira = noticias.map(n => `<span>${n}</span>`).join('<i aria-hidden="true">·</i>');
     const pest = (k, t) => `<button type="button" class="pm-tab" data-tab="${k}">${t}</button>`;
     const r = lgPanel(`<div class="pm-top-bar"><button type="button" class="pt-atras" data-a="exit" aria-label="${eu ? 'Irten' : 'Salir'}" title="${eu ? 'Irten' : 'Salir'}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>

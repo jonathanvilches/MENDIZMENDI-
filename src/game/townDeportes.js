@@ -26,7 +26,8 @@ import { miticoDe } from '../data/frontonesMiticos.js';
 import { CLUBS } from '../futbol/clubs.js';
 import { COURT } from '../pelota/rules.js';
 import { pelotariCard } from '../ui/sportCard.js';
-import { tusCualidades } from './pelotariProgreso.js';
+import { tusCualidades, ENTRENOS, entrena } from './pelotariProgreso.js';
+import { entrenoPanel, entrenoHecho } from './entrenamiento.js';
 import { estrellaPorId } from '../data/estrellas.js';
 
 // (las texturas que usa algo, menos lo que cuelga de salvo: sus materiales, también los mapas que van en los uniformes de
@@ -209,6 +210,7 @@ export class PuebloDeportes {
       if (pick === 'torneoCuatro') return await this.pelotaTorneo(a, ctx, 'cuatro');
       if (pick === 'torneoTrinquete') return await this.pelotaTorneo(a, ctx, 'trinquete');
       if (pick === 'retos') return await this.pelotaRetos(a, sel);
+      if (pick === 'entrenar') return await this.pelotaEntreno(a, sel);
       if (pick === 'frontones') return await this.pelotaFrontones(a);
       const v = await this.venueListo(sel.sede); await this.venuePrep(v);
       if (this.disposed) return;
@@ -234,6 +236,30 @@ export class PuebloDeportes {
       if (this.disposed) return;
       this.sportBackdrop(true);
       if (r.reto) { apuntaReto(r.reto); saveProfile(); }
+    }
+  }
+  // EL ENTRENAMIENTO (game/entrenamiento.js): eliges qué cualidad entrenas; la velocidad, la precisión y la agilidad, con su
+  // ejercicio en el frontón elegido (los retos: el peloteo, la diana y las dejadas), que cuenta según las estrellas; la fuerza,
+  // en el gimnasio, sin partido. Al acabar, lo que ha subido, y otra vez al entrenamiento; con «Volver», al menú de pelota.
+  // Si dejas el ejercicio a medias, no cuenta ni gasta el entrenamiento del día
+  async pelotaEntreno(a, sel) {
+    const P = profile(), yo = { nombre: P.name || (isEU() ? 'Zu' : 'Tú'), town: this.def.name.split(' /')[0] };
+    for (;;) {
+      const q = await entrenoPanel(yo); if (!q || this.disposed) return;
+      let estrellas = 0;
+      const reto = ENTRENOS[q]?.reto;
+      if (reto) {
+        const v = await this.venueListo(sel.sede); await this.venuePrep(v);
+        if (this.disposed) return;
+        const r = await v.play(this, a, { ...(v === this.fronton && !this.sportMode ? {} : { returnTo: this.fronton }), stay: this.sportMode, comp: isEU() ? 'Entrenamendua' : 'Entrenamiento', intro: (m) => llegaFronton(this, v, m),
+          mode: 'rally', reto, retoMejor: retosMios()[reto]?.n || 0 });
+        if (this.disposed) return;
+        this.sportBackdrop(true);
+        if (r.quit || r.error || !r.reto) continue;
+        apuntaReto(r.reto); estrellas = r.reto.estrellas || 0;
+      }
+      const res = entrena(q, estrellas); saveProfile();
+      if (res) { await entrenoHecho(res, yo); if (this.disposed) return; }
     }
   }
   // Campeonato de pelota desde el menú (sin misiones): el frontón del pueblo elegido con su menú de pelota (partido
@@ -312,6 +338,7 @@ export class PuebloDeportes {
         if (pick.startsWith('otro:')) { if (pick.slice(5) !== this.def.id) { this.luego = { pelota: pick.slice(5) }; return; } continue; }
         if (pick === 'torneo' || pick === 'torneoParejas' || pick === 'torneoCuatro' || pick === 'torneoTrinquete') { await this.pelotaTorneo(a, ctx, pick === 'torneoParejas' ? 'parejas' : pick === 'torneoCuatro' ? 'cuatro' : pick === 'torneoTrinquete' ? 'trinquete' : 'mano'); if (this.disposed) return; continue; }
         if (pick === 'retos') { await this.pelotaRetos(a, sel); if (this.disposed) return; continue; }
+        if (pick === 'entrenar') { await this.pelotaEntreno(a, sel); if (this.disposed) return; continue; }
         if (pick === 'frontones') { await this.pelotaFrontones(a); if (this.disposed) return; continue; }
         // (con qué pelotari juegas este partido, como elegir equipo antes de un amistoso: el anillo de «Elige tu pelotari»,
         // torneo.js; con «Volver», al menú. Antes solo salía al empezar un campeonato nuevo)

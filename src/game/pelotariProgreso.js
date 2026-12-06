@@ -58,3 +58,25 @@ export function sumaPartido(r, st = {}, modo = 'match') {
   for (const c of CUALIDADES) subidas[c] = Math.round((q1[c] - q0[c]) * 100) / 100;
   return { xp, antes, ahora: nivelDe(d.xp), subidas, cualidades: q1, txanponak: tx };
 }
+
+// EL ENTRENAMIENTO (6 dic 2026, noche; el autor: «También hay que entrenar para mejorar habilidades. Desarrolla esta función
+// del juego»). Además de jugando, cada cualidad se entrena a propósito (game/entrenamiento.js): tres entrenamientos al día,
+// que vuelven al día siguiente. La velocidad, la precisión y la agilidad, con un ejercicio en el frontón (los retos: el peloteo,
+// la diana y las dejadas), que sube más cuanto mejor sale (de 0 a 3 estrellas); la fuerza, en el gimnasio, siempre lo mismo.
+// Un entrenamiento de tres estrellas sube al principio unos 3 puntos la carta en esa cualidad (cada vez menos, como al jugar).
+export const ENTRENOS_DIA = 3;
+export const ENTRENOS = { velocidad: { reto: 'peloteo' }, precision: { reto: 'diana' }, agilidad: { reto: 'dejada' }, fuerza: { reto: null } };
+const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+const entreno = () => { const d = datos(), e = d.entreno ||= {}; if (e.dia !== hoy()) { e.dia = hoy(); e.hechos = 0; } return e; };
+/** Los entrenamientos que te quedan hoy (de 0 a ENTRENOS_DIA). */
+export const entrenosHoy = () => Math.max(0, ENTRENOS_DIA - (entreno().hechos || 0));
+/** Lo que da un entrenamiento de esa cualidad con esas estrellas (puntos de la cualidad, como los de los partidos). */
+export const ganaEntreno = (q, estrellas = 0) => (q === 'fuerza' ? 45 : 15 + 25 * Math.max(0, Math.min(3, estrellas | 0)));
+/** Apunta un entrenamiento hecho; devuelve { q, antes, ahora, estrellas, quedan } o null si hoy ya no quedan. */
+export function entrena(q, estrellas = 0) {
+  if (!CUALIDADES.includes(q) || entrenosHoy() <= 0) return null;
+  const d = datos(), e = entreno(), antes = tusCualidades()[q];
+  d.pts[q] += ganaEntreno(q, estrellas); d.xp += 10; e.hechos = (e.hechos || 0) + 1;
+  saveProfile();
+  return { q, antes, ahora: tusCualidades()[q], estrellas, quedan: entrenosHoy() };
+}
