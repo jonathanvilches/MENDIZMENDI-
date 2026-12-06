@@ -23,6 +23,11 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
   mano al frontis, posturas dentro de lo humano; saque desde más cerca de la contracancha y casi todo con la derecha.
   **He tocado `src/pelota/game.js`** (`SERVE_X`, `SERVE_DERIVA`, `MANO`/`manoDe`, el bote y el sitio del que saca en
   `servePrep`) **y `src/pelota/match.js`** (`golpeDe` con `manoDe`, `ganchoMano`, `ladoSaque`).
+- **Pelota · personajes, 6 dic, noche** (`50b4f0c6` y los tres siguientes): la derecha y la izquierda sacadas de los dos
+  partidos de Altuna III (armado por encima de la cabeza, tronco que se dobla, golpe de lado, final arriba hacia el frontis).
+  Y los frontones (`src/pelota/court.js`, `src/pelota/lugar.js`): pared vivida en todos, banderitas de fiestas y barandilla
+  en la grada al aire libre, marcador de leds también al aire libre, y en los cubiertos la puerta con la salida, el
+  extintor y los altavoces; papeleras y fuente en las plazas con bancos.
 
 ## Peticiones entre ventanas
 
