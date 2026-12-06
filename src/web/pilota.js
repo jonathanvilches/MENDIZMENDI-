@@ -4,7 +4,9 @@
 // manifiesto, y pone window.__PILOTA__): en vez del mapa de los pueblos, esta portada, y de ella al menú de pelota de
 // siempre (los campeonatos, el partido libre y los frontones). Al volver del menú de pelota, otra vez aquí (src/main.js).
 // En el desarrollo, con ?app=pilota.
-import fondo from '../assets/pelota/fondos/media/mano.webp';
+// (la portada: las leyendas posando juntas, como en las portadas del FIFA; el autor, 6 dic 2026, noche. Antes, la del
+// Manomanista con Iñigo, ampliada desde la de 1280 px: en el móvil se veía borrosa)
+import fondo from '../assets/pelota/fondos/hp/leyendas.webp';
 import imgCamps from '../assets/pelota/fondos/media/gran.webp';
 import imgFrontones from '../assets/pelota/fondos/media/frontones.webp';
 import imgLeyendas from '../assets/pelota/fondos/media/coleccion.webp';
@@ -18,18 +20,19 @@ export const PILOTA = typeof window !== 'undefined' && (!!window.__PILOTA__ || n
 const CSS = `
 /* (por encima del menú de pelota, .lg-root a 30 000, que se monta detrás mientras se ve la portada: con 9000, si el menú acababa
    de montarse antes de pulsar «Jugar», la tapaba y el botón quedaba debajo; 5 dic 2026) */
-#hp-inicio{position:fixed;inset:0;z-index:30050;overflow:hidden;background:#06140d;color:#fff}
+#hp-inicio{position:fixed;inset:0;z-index:30050;overflow:hidden;background:#12061f;color:#fff}
 #hp-inicio.sale{animation:hp-sale .42s cubic-bezier(.5,0,.75,0) both;pointer-events:none}
-/* (la portada del Manomanista, la del icono, a toda la pantalla y más ancha que ella, para que Iñigo quede a la derecha y
-   el título a la izquierda, sobre el verde del frontis. Sin velo encima: el autor, 28 nov 2026, «no hace falta que pongas
-   ese degradado en la parte izquierda, hay suficiente legibilidad»; las letras llevan su sombra) */
-.hp-fondo{position:absolute;top:0;left:0;width:136%;height:100%;max-width:none;object-fit:cover;object-position:50% 73%}
-@media (orientation:portrait){.hp-fondo{width:100%;object-position:50% 50%}}
-.hp-cab{--hp-gap:clamp(12px,2.6vh,20px);position:absolute;left:max(32px,env(safe-area-inset-left,0px) + 24px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-start;gap:var(--hp-gap);max-width:min(600px,62vw)}
+/* (la portada de las leyendas a toda la pantalla: ellos a la derecha, con las caras arriba, y el título a la izquierda, sobre
+   el morado y el humo, que se dejó libre para él. Sin velo: las letras llevan su sombra. De pie, el centro del grupo) */
+.hp-fondo{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:60% 8%}
+@media (orientation:portrait){.hp-fondo{object-position:66% 30%}}
+/* (la columna del título, estrecha: el grupo empieza a algo menos de un tercio de la pantalla y el título, en dos líneas, cabe
+   delante sin pisar al primero) */
+.hp-cab{--hp-gap:clamp(12px,2.6vh,20px);position:absolute;left:max(32px,env(safe-area-inset-left,0px) + 24px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-start;gap:var(--hp-gap);max-width:min(400px,28vw)}
 .hp-cab>*{margin:0}
 .hp-cab small{color:#ffd166;font:800 var(--fs-sm,15px)/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.2em;text-transform:uppercase;text-shadow:0 1px 2px rgba(0,0,0,.8),0 2px 10px rgba(0,0,0,.6)}
 .hp-cab h1{margin:0;font:400 clamp(52px,14vh,120px)/.9 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;letter-spacing:.01em;
-  background:linear-gradient(180deg,#fff 35%,#e9f5ee 70%,#bfe6d0);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #0b3a26) drop-shadow(0 6px 18px rgba(0,0,0,.55))}
+  background:linear-gradient(180deg,#fff 35%,#fdeaf7 70%,#f6b8e2);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #3a0b4a) drop-shadow(0 6px 18px rgba(0,0,0,.55))}
 .hp-cab p{margin:0;color:#fff;font:500 var(--fs-md,17px)/1.35 var(--f-body,system-ui),sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.7),0 2px 12px rgba(0,0,0,.6)}
 .hp-jugar{display:flex;align-items:center;gap:10px;min-height:58px;padding:0 34px;border:0;border-radius:999px;cursor:pointer;background:linear-gradient(135deg,#fff3c4,#ffd166 50%,#f5a623);color:#2a1600;
   font:400 26px/1 var(--f-display,'MZ Display'),sans-serif;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 10px 26px rgba(245,166,35,.35),0 4px 0 #b86f0e;-webkit-tap-highlight-color:transparent;transition:transform .12s}
@@ -41,7 +44,7 @@ const CSS = `
 @keyframes hp-gira{to{transform:rotate(360deg)}}
 .hp-aviso{color:#ffd9a8;font:700 var(--fs-sm,15px)/1.3 var(--f-body,system-ui),sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.8)}
 .hp-bts{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:clamp(14px,5.5vh,40px)}   /* (el botón, despegado del texto: el autor, 30 nov 2026, «muy junto al texto») */
-.hp-inst{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(6,22,14,.5);color:#fff;cursor:pointer;
+.hp-inst{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(24,8,40,.5);color:#fff;cursor:pointer;
   font:800 var(--fs-sm,15px)/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.08em;text-transform:uppercase;-webkit-tap-highlight-color:transparent;backdrop-filter:blur(4px)}
 .hp-inst svg{width:18px;height:18px}.hp-inst:hover{background:rgba(255,255,255,.14)}.hp-inst:focus-visible{outline:3px solid #fff;outline-offset:3px}
 
@@ -52,8 +55,8 @@ const CSS = `
    brillo; detrás, la etiqueta, la línea y el botón, que se queda latiendo. Solo transformaciones y opacidad, que en el móvil
    no cuestan; sin movimiento si el sistema lo pide */
 .hp-fondo{animation:hp-acerca 2.4s cubic-bezier(.16,.8,.24,1) both}
-.hp-velo{position:absolute;inset:0;pointer-events:none;background:radial-gradient(140% 120% at 70% 40%,rgba(0,0,0,0) 30%,rgba(2,10,6,.55) 100%)}
-.hp-velo::before{content:"";position:absolute;inset:0;background:#020a06;opacity:.85;animation:hp-velo 1.6s ease-out both}
+.hp-velo{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(14,4,26,.62),rgba(14,4,26,0) 38%),radial-gradient(140% 120% at 70% 40%,rgba(0,0,0,0) 40%,rgba(10,3,20,.5) 100%)}
+.hp-velo::before{content:"";position:absolute;inset:0;background:#0a0314;opacity:.85;animation:hp-velo 1.6s ease-out both}
 .hp-haz{position:absolute;top:-20%;bottom:-20%;left:0;width:38%;pointer-events:none;background:linear-gradient(100deg,rgba(255,255,255,0) 0%,rgba(255,244,214,.34) 50%,rgba(255,255,255,0) 100%);mix-blend-mode:screen;transform:translateX(-120%) skewX(-14deg);animation:hp-haz 1.1s cubic-bezier(.3,.6,.3,1) .72s both}
 .hp-bola{position:absolute;left:clamp(40px,12vw,160px);top:calc(50% - .5em);width:0;height:0;pointer-events:none;transform:rotate(-17deg)}
 .hp-bola i{position:absolute;left:-11px;top:-11px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 32%,#fff 0 22%,#f1ece0 45%,#b9ae96 100%);box-shadow:0 0 18px rgba(255,248,226,.9);animation:hp-vuela .5s cubic-bezier(.55,0,.9,.6) .3s both}
@@ -88,28 +91,30 @@ const CSS = `
 @keyframes hp-salta{0%{opacity:0;transform:scale(.6) translateY(16px)}100%{opacity:1;transform:none}}
 @keyframes hp-late{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.18,1.5)}}
 @keyframes hp-sale{0%{opacity:1;transform:none}100%{opacity:0;transform:scale(1.12)}}
-@media (orientation:landscape) and (max-height:460px){.hp-cab{--hp-gap:10px}.hp-bts{margin-top:18px}.hp-cab h1{font-size:clamp(44px,16vh,70px)}.hp-cab p{font-size:14px}.hp-jugar{min-height:48px;font-size:22px;padding:0 26px}}
-/* (de pie, arriba, sobre el verde del frontis, como tumbado a la izquierda: abajo, el título tapaba a Iñigo, de la cabeza a
-   la cintura. Y la pelota de la entrada revienta allí, donde está el título) */
-@media (orientation:portrait){.hp-cab{top:max(48px,env(safe-area-inset-top,0px) + 32px);bottom:auto;transform:none;max-width:calc(100vw - 48px)}.hp-bola{top:calc(22% - .5em)}.hp-golpe{top:22%}.hp-bts{margin-top:clamp(12px,3vh,28px)}}
+@media (orientation:landscape) and (max-height:460px){.hp-cab{--hp-gap:10px}.hp-bts{margin-top:18px}.hp-cab h1{font-size:clamp(44px,16vh,70px)}.hp-cab p{display:none}.hp-jugar{min-height:48px;font-size:22px;padding:0 26px}}
+/* (de pie, las caras arriba y el texto abajo, sobre las camisetas, encima de los accesos; un velo de abajo arriba para que se
+   lea. Y la pelota de la entrada revienta allí, donde está el título) */
+@media (orientation:portrait){.hp-cab{top:auto;bottom:calc(max(18px,env(safe-area-inset-bottom,0px) + 12px) + (100vw - 56px) / 4 + 22px);transform:none;max-width:calc(100vw - 48px)}.hp-bola{top:calc(22% - .5em)}.hp-golpe{top:22%}.hp-bts{margin-top:clamp(10px,2.4vh,22px)}
+  .hp-velo{background:linear-gradient(0deg,rgba(14,4,26,.92) 0,rgba(14,4,26,.7) 34%,rgba(14,4,26,0) 62%)}.hp-fondo{object-position:68% 0}.hp-cab h1{font-size:clamp(52px,17vw,96px)}}
 /* (mientras la pantalla de arranque está delante, la entrada espera: si no, se veía ya acabada) */
 #hp-inicio.espera *,#hp-inicio.espera *::before,#hp-inicio.espera *::after{animation-play-state:paused!important}
 /* (LA PÁGINA DE INICIO, MÁS ÚTIL. El autor, 6 dic 2026: «hay que mejorar la página de aterrizaje del juego… añadir todas las
    mejoras posibles». Además de «Jugar», lo nuevo en una línea y cuatro accesos con su imagen —campeonatos, frontones,
-   leyendas y retos— que entran directos a esa parte del menú. Más imagen que texto: la foto de cada uno y una palabra) */
-.hp-nuevo{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:999px;background:rgba(4,20,12,.55);border:1px solid rgba(255,209,102,.35);backdrop-filter:blur(4px);
+   leyendas y retos— que entran directos a esa parte del menú. Más imagen que texto: la foto de cada uno y una palabra.
+   Con la portada de las leyendas, en fila abajo a la derecha, a la altura de las piernas, para no tapar ninguna cara) */
+.hp-nuevo{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:999px;background:rgba(24,8,40,.55);border:1px solid rgba(255,209,102,.35);backdrop-filter:blur(4px);
   color:#fff;font:600 var(--fs-sm,14px)/1.2 var(--f-body,system-ui),sans-serif;animation:hp-sube .55s cubic-bezier(.2,.8,.2,1) 1.35s both}
 .hp-nuevo b{padding:3px 8px;border-radius:999px;background:#ffd166;color:#2a1600;font:800 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.12em}
-.hp-accesos{position:absolute;right:max(24px,env(safe-area-inset-right,0px) + 16px);top:50%;transform:translateY(-50%);display:grid;grid-template-columns:1fr;gap:10px;width:clamp(150px,17vw,230px)}
-.hp-acc{position:relative;display:block;aspect-ratio:16/9;border:0;padding:0;border-radius:12px;overflow:hidden;cursor:pointer;background:#0b2a1b;box-shadow:0 8px 22px rgba(0,0,0,.45);
+.hp-accesos{position:absolute;right:max(24px,env(safe-area-inset-right,0px) + 16px);bottom:max(20px,env(safe-area-inset-bottom,0px) + 14px);display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:min(54vw,720px)}
+.hp-acc{position:relative;display:block;aspect-ratio:16/9;border:0;padding:0;border-radius:12px;overflow:hidden;cursor:pointer;background:#1c0a2e;box-shadow:0 8px 22px rgba(0,0,0,.45);
   -webkit-tap-highlight-color:transparent;transition:transform .15s,box-shadow .15s;animation:hp-acc .5s cubic-bezier(.2,1.2,.4,1) both}
 .hp-acc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .3s}
 .hp-acc::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.72));border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 .hp-acc span{position:absolute;left:12px;bottom:9px;z-index:1;color:#fff;font:400 clamp(18px,2.2vw,24px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;letter-spacing:.03em;text-shadow:0 2px 6px rgba(0,0,0,.7)}
 .hp-acc:hover,.hp-acc:focus-visible{transform:translateY(-2px);box-shadow:0 12px 26px rgba(0,0,0,.55),0 0 0 2px #ffd166;outline:none}.hp-acc:hover img{transform:scale(1.05)}
 .hp-acc:nth-child(1){animation-delay:1.6s}.hp-acc:nth-child(2){animation-delay:1.7s}.hp-acc:nth-child(3){animation-delay:1.8s}.hp-acc:nth-child(4){animation-delay:1.9s}
-@keyframes hp-acc{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
-@media (orientation:landscape) and (max-height:460px){.hp-accesos{gap:7px;width:clamp(130px,19vw,170px)}.hp-acc span{font-size:17px;left:9px;bottom:7px}.hp-nuevo{font-size:12px;padding:4px 10px 4px 6px}}
+@keyframes hp-acc{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@media (orientation:landscape) and (max-height:460px){.hp-accesos{gap:7px;width:min(52vw,460px)}.hp-acc span{font-size:15px;left:8px;bottom:7px;letter-spacing:.01em}.hp-nuevo{font-size:12px;padding:4px 10px 4px 6px}}
 @media (orientation:portrait){.hp-accesos{top:auto;bottom:max(18px,env(safe-area-inset-bottom,0px) + 12px);left:16px;right:16px;transform:none;width:auto;grid-template-columns:repeat(4,1fr);gap:8px}
   .hp-acc{aspect-ratio:1/1}.hp-acc span{font-size:11px;left:6px;right:4px;bottom:6px;letter-spacing:0}@keyframes hp-acc{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}}
 @media (prefers-reduced-motion:reduce){#hp-inicio *,#hp-inicio *::before,#hp-inicio *::after,#hp-inicio.sale{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}.hp-bola,.hp-golpe,.hp-haz,.hp-velo::before{display:none}}`;
@@ -125,9 +130,9 @@ export function pilotaInicio({ listo = Promise.resolve(), jugar = null } = {}) {
   const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>';
   const BOLA = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M5.5 7.5c4 1.5 9 1.5 13 0M5.5 16.5c4-1.5 9-1.5 13 0"/></svg>';
   el.innerHTML = `<img class="hp-fondo" src="${fondo}" alt="" decoding="async"><i class="hp-velo"></i><i class="hp-haz"></i>
-    <div class="hp-cab"><span class="hp-bola" aria-hidden="true"><i></i></span><span class="hp-golpe" aria-hidden="true"></span><small>${eu ? 'Esku pilota' : 'Pelota a mano'}</small><h1>Herri Pilota</h1>
+    <div class="hp-cab"><span class="hp-bola" aria-hidden="true"><i></i></span><span class="hp-golpe" aria-hidden="true"></span><small>${eu ? 'Esku pilota' : 'Pelota a mano'}</small><h1>Herri<br>Pilota</h1>
       <p>${eu ? 'Txapelketak, benetako azokak eta frontoi mitikoak' : 'Campeonatos, las ferias de verdad y los frontones míticos'}</p>
-      <span class="hp-nuevo"><b>${eu ? 'BERRIA' : 'NUEVO'}</b>${eu ? 'Benetako partidetako kolpeak eta frontoi biziagoak' : 'Golpes de partidos de verdad y frontones con más vida'}</span>
+      <span class="hp-nuevo"><b>${eu ? 'BERRIA' : 'NUEVO'}</b>${eu ? '17 kondairak, beren aurpegiarekin' : 'Las 17 leyendas, con su cara'}</span>
       <div class="hp-bts"><button class="hp-jugar" type="button">${PLAY}${eu ? 'Jokatu' : 'Jugar'}</button>
       ${offer() ? `<button class="hp-inst" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>${eu ? 'Instalatu' : matchMedia('(pointer: coarse)').matches ? 'Instalar en el móvil' : 'Instalar la app'}</button>` : ''}</div></div>
     <nav class="hp-accesos" aria-label="${eu ? 'Zuzenean' : 'Directo a'}">${[['camps', imgCamps, eu ? 'Txapelketak' : 'Campeonatos'], ['frontones', imgFrontones, eu ? 'Frontoiak' : 'Frontones'], ['leyendas', imgLeyendas, eu ? 'Kondairak' : 'Leyendas'], ['retos', imgRetos, eu ? 'Erronkak' : 'Retos']]
