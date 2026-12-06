@@ -1219,7 +1219,8 @@ export class PelotaGame {
       // (nadie saca hasta que los dos han vuelto corriendo a su sitio, lejos: lo marcan las figuras, match.js; y medio
       // segundo más, para colocarse. Antes el rival sacaba a los 0,8 s aunque su figura aún no hubiera llegado. Si tú das
       // al saque mientras vuelves, sale en cuanto llegas)
-      const listos = !Object.values(this.lejos || {}).some(Boolean) || this.phaseT > 5;
+      // (y, si el juez le pasa la pelota, hasta que le llega: pase, que lo pone match.js)
+      const listos = (!Object.values(this.lejos || {}).some(Boolean) || this.phaseT > 5) && this.phaseT >= (this.pase || 0);
       if (listos) this.listoT ??= this.phaseT; else this.listoT = null;
       const pide = humanServes && (inp.hit || inp.cut) ? { pow: inp.power ?? 0.5, aim: { x: inp.aimX || 0, y: inp.aimY || 0 }, req: inp.cut ? 'cortada' : false } : null;
       if (pide && !listos) this.saquePend = pide;

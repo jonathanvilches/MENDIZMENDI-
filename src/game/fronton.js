@@ -268,6 +268,34 @@ function brazoJuez(j, dt) {
     b.parent.getWorldQuaternion(_jq); b.quaternion.copy(_jq.invert().multiply(_jq3)); b.updateMatrixWorld(true);
   }
 }
+// (la mano derecha del juez, en el mundo, para la pelota que le pasa al que va a sacar)
+function manoJuez(j) {
+  if (!j.glb?.root) return null;
+  if (!j.manoD) j.glb.root.traverse(o => { if (!j.manoD && o.isBone && /RightHand$/.test(o.name)) j.manoD = o; });
+  return j.manoD ? j.manoD.getWorldPosition(_jm) : null;
+}
+// (y su gesto al pasarla: el brazo derecho baja atrás, sube por delante hacia el que va a sacar —la suelta en el punto alto,
+// a LANZA_SUELTA— y vuelve. Como la señal de falta, girando cada hueso del brazo lo justo, encima de la animación)
+const LANZA = 0.9, LANZA_SUELTA = 0.38, _jm = new THREE.Vector3(), _jt = new THREE.Vector3();
+function lanzaJuez(j, dt) {
+  if (!(j.lanza > 0) || !j.glb?.root || !j.lanzaA) { if (j.lanza > 0) j.lanza = Math.max(0, j.lanza - dt); return; }
+  j.lanza = Math.max(0, j.lanza - dt);
+  if (!j.brazo) { const B = {}; j.glb.root.traverse(o => { if (o.isBone) for (const k of ['RightArm', 'RightForeArm', 'RightHand', 'Spine1']) if (!B[k] && new RegExp(k + '$').test(o.name)) B[k] = o; }); j.brazo = B; }
+  const { RightArm: arm, RightForeArm: fore, RightHand: hand } = j.brazo; if (!arm || !fore || !hand) return;
+  const u = 1 - j.lanza / LANZA, w = THREE.MathUtils.smoothstep(Math.min(u / 0.15, (1 - u) / 0.3), 0, 1); if (w <= 0) return;
+  j.glb.root.updateMatrixWorld(true); arm.getWorldPosition(_ja);
+  // (hacia el que va a sacar, en el suelo; de abajo y atrás —u 0— a delante y algo arriba —en la suelta— y se queda)
+  _jt.copy(j.lanzaA).sub(_ja).setY(0); if (_jt.lengthSq() < 1e-6) return; _jt.normalize();
+  const k = Math.min(1, u / LANZA_SUELTA), ang = -1.25 + k * 1.75;   // (de 72° por debajo de la horizontal, atrás, a 29° por encima, delante)
+  const dir = _jd.copy(_jt).multiplyScalar(Math.cos(ang)).setY(Math.sin(ang)).normalize();
+  if (k < 0.5) dir.lerp(_jb.copy(_jt).multiplyScalar(-0.35).setY(-0.94).normalize(), 1 - k * 2).normalize();
+  for (const [b, c] of [[arm, fore], [fore, hand]]) {
+    b.getWorldPosition(_ja); c.getWorldPosition(_jb); const d = _jb.sub(_ja).normalize();
+    _jq.setFromUnitVectors(d, dir); _jq2.copy(_jI).slerp(_jq, w);
+    b.getWorldQuaternion(_jq3); _jq3.premultiply(_jq2);
+    b.parent.getWorldQuaternion(_jq); b.quaternion.copy(_jq.invert().multiply(_jq3)); b.updateMatrixWorld(true);
+  }
+}
 // Cómo es el frontón de cada sitio. Se parte de la comarca y de lo que cuentan las fuentes (legal/estado-legal.md): los
 // frontones viejos de los pueblos, junto a la iglesia y con el frontis de sillería (arenisca rojiza en Baztan y Bidasoa,
 // piedra oscura en el Pirineo, caliza dorada en la Navarra media); en las villas grandes, frontón cubierto con cerchas
@@ -957,6 +985,11 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         if (e.type === 'botillero' && G.ui?.dialog) { e.abre(); const B = botilleroTuyo(), img = retratoBotillero(B); G.ui.dialog(e.lineas.map(text => ({ who: `${B.nombre} · ${isEU() ? e.quien : B.girl ? 'Tu botillera' : e.quien}`, img, icon: 'talk', text }))).then(e.fin, e.fin); }
         if (e.type === 'botilleroDice') try { burbujaBotillero(botilleroTuyo(), e.texto); } catch (er) { console.warn('botillero', er); } },
     }); } catch (e) { console.warn('frontón', e); apunta('frontón', e); done({ win: false, error: true }); return; }   // (si no se monta, de vuelta al pueblo)
+    // (el juez del 4 le pasa la pelota al que va a sacar, como en la tele: dónde tiene la mano y su gesto de lanzarla por
+    // debajo hacia él; match.js, pelotaDelJuez. 6 dic 2026)
+    if (match && jueces[1]) { const j = jueces[1];
+      match.juezMano = (v) => { const h = manoJuez(j); return h ? v.copy(h) : j.obj ? v.copy(j.obj.position).setY(j.obj.position.y + 0.95) : null; };
+      match.juezLanza = (w) => { j.lanza = LANZA; j.lanzaA = w.clone(); }; }
     if (mode === 'match') makeBotilleros(G, fronton.court, !!match.game?.pairs).then(b => { if (ended) { for (const r of b) quitaBotillero(r); return; } botis = b; for (const r of b) { G.rt?.warm?.(r.obj); if (r.sentado) G.rt?.warm?.(r.sentado); } }, e => { console.warn('botilleros', e); apunta('botilleros', e); });
     // (si el partido falla una y otra vez, se acaba y se vuelve al pueblo: nunca el marcador puesto en mitad de la calle)
     let bad = 0;
@@ -970,7 +1003,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       // (los jueces siguen la pelota con la mirada)
       // (los botilleros: sentados en su silla; en el descanso, con su pelotari ya sentado, llegan andando hasta delante de él)
       try { if (botis.length) { const D = match.desc, b = fronton.court?.ball, bola = b && b.visible !== false ? b.getWorldPosition(_bolaW) : null; for (const a of botis) mueveBotillero(a, D, dt, bola); } } catch (e) { console.warn('botilleros', e); botis = []; }
-      try { if (jueces.length) { const b = match.game.ball.p, w = fronton.court.group.localToWorld(_jv.set(b.x, 0, b.z)); for (const j of jueces) { j.mira = w; j.update(dt, null); brazoJuez(j, dt); } } } catch (e) { console.warn('jueces', e); apunta('jueces', e); jueces = []; }
+      try { if (jueces.length) { const b = match.game.ball.p, w = fronton.court.group.localToWorld(_jv.set(b.x, 0, b.z)); for (const j of jueces) { j.mira = j.lanza > 0 && j.lanzaA ? j.lanzaA : w; j.update(dt, null); brazoJuez(j, dt); lanzaJuez(j, dt); } } } catch (e) { console.warn('jueces', e); apunta('jueces', e); jueces = []; }
     };
     })().catch(fail);
     function done(r) {

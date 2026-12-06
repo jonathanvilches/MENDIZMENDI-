@@ -60,6 +60,9 @@ const CALMA = { sube: 0.1, subeMax: 1.4, largo: 0.5, abre: 0.35, ladoMira: 0.16,
 const TELE = { lado: 3.2, alto: 7.4, adelanta: 1.0, fov: 54, fovP: 70 };
 const BAILE_T0 = 1.0, BAILE_S = 5.0;   // (el plano del baile del que gana: empieza al segundo del último tanto y acaba con el baile, que dura 6 s)
 const ESCENA_CESTANO = false;
+// (el pase del juez al que va a sacar, 6 dic 2026, como en la tele: la suelta a los SUELTA s del gesto —fronton.js, lanzaJuez—
+// y la pelota vuela VUELO s hasta sus manos, con un arco de ARCO m. Solo con el pelotari nuevo y en los partidos)
+const PASE = { suelta: 0.34, vuelo: 0.55, arco: 0.9 };
 const CHARLA_FOV = 44;   // (el campo de la cámara en la charla del botillero, planoCharla: algo abierto, para encuadrar a los dos de más lejos sin que la cámara se aleje hasta la grada; con 26, a 5 m, se metía entre el público y salía una mano enorme)   // (la escena 3D de la caja de pelotas en la elección de material: retirada)
 const clamp1 = (v) => Math.max(-1, Math.min(1, v));
 // vuelta a su sitio entre tanto y tanto (la figura; la lógica ya los ha puesto allí): a paso de carrera, con su arranque y
@@ -2117,10 +2120,14 @@ export class PelotaMatch {
         // (solo el pelotari nuevo: el de estilo explorador, como estaba; game.js, ritoDe)
         const espera = saca && g.phase === 'serveWait' && !g.runUp, tr = espera && this.nuevoDe(who) && g.listoT != null ? g.phaseT - g.listoT : null, rito = riteSaque(tr);
         const recogida = tr != null && tr > RITO_SAQUE.botes.at(-1) + RITO_SAQUE.dura;
-        st.lleva = espera && !recogida ? 1 : 0; st.bota = (saca && g.phase === 'servePrep' && g.phaseT < 0.19) || (rito && rito.u < 0.8) ? 1 : 0;
+        // (el pase del juez: mientras la pelota va por el aire, el que va a sacar no la lleva; la recibe con las dos manos.
+        // game.js espera a que llegue para darle por listo: pase)
+        if (saca) g.pase = this.juezMano && g.mode === 'match' && this.nuevoDe(who) ? PASE.suelta + PASE.vuelo : 0;
+        const enPase = espera && g.pase > 0 && g.phaseT < g.pase;
+        st.lleva = espera && !recogida && !enPase ? 1 : 0; st.bota = (saca && g.phase === 'servePrep' && g.phaseT < 0.19) || (rito && rito.u < 0.8) ? 1 : 0;
         // (yendo al saque, al trote, con la pelota delante del pecho y las dos manos, como en el frontón; y ya en la espera,
-        // después de botarla)
-        st.llevaC = saca && g.phase === 'serveWait' && (g.runUp || (recogida && !rito)) ? 1 : 0;
+        // después de botarla; y al recibir el pase)
+        st.llevaC = saca && g.phase === 'serveWait' && (g.runUp || (recogida && !rito) || (enPase && g.phaseT > PASE.suelta * 0.6)) ? 1 : 0;
         if (conHerr) { st.lleva = 0; st.llevaC = 0; st.bota = 0; st.manoIzq = true; }   // (con herramienta, la pelota del saque va en la izquierda)
         if (st.bota) st.wind = 0; else if (saca && g.phase === 'servePrep') st.wind *= Math.min(1, (g.phaseT - 0.19) / 0.15);
         // (tras botarla arma como se arma corriendo: el brazo derecho atrás y abajo y el izquierdo recogido delante; el
@@ -2186,6 +2193,14 @@ export class PelotaMatch {
           // (apoyada en la palma, por fuera: glbChar.js la coloca con la forma de la mano. Si no ha podido, a un radio)
           const bw = this.bolaW?.[sv], v = this.v3; if (bw && bw.lengthSq() > 1e-6) v.copy(bw); else { v.copy(mw); if (mn) v.addScaledVector(mn, this.radioBola(esc)); } grp.worldToLocal(v);
           if (u > 0) { v.x += (g.ball.p.x - v.x) * u; v.y += (g.ball.p.y - v.y) * u; v.z += (g.ball.p.z - v.z) * u; }
+          // (el pase del juez: en su mano hasta que la suelta, y luego por el aire, en arco, hasta las manos del que va a sacar)
+          if (g.phase === 'serveWait' && g.pase > 0 && this.juezMano && g.phaseT < g.pase) {
+            const k = `${g.score?.you}-${g.score?.rival}-${g.server}`, jm = this.juezMano(this.paseV ||= new this.T.Vector3());
+            if (this.paseK !== k) { this.paseK = k; this.paseDe = null; const so = this.o[sv]?.obj; if (so && this.juezLanza) this.juezLanza(so.getWorldPosition(this.paseW ||= new this.T.Vector3())); }
+            if (jm) { grp.worldToLocal(jm);
+              if (g.phaseT < PASE.suelta) v.copy(jm);
+              else { const a = this.paseDe ||= jm.clone(), q = Math.min(1, (g.phaseT - PASE.suelta) / PASE.vuelo);
+                v.set(a.x + (v.x - a.x) * q, a.y + (v.y - a.y) * q + 4 * PASE.arco * q * (1 - q), a.z + (v.z - a.z) * q); } } }
           // (los dos botes de antes del saque: de la mano al suelo, deprisa, y de vuelta a la mano; suena el bote, flojito)
           const rito = g.phase === 'serveWait' && !g.runUp && this.nuevoDe(sv) && g.listoT != null ? riteSaque(g.phaseT - g.listoT) : null;
           if (rito) { const r = this.radioBola(esc); v.y = r + (v.y - r) * Math.pow(Math.abs(1 - 2 * rito.u), 0.8);
