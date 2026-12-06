@@ -83,9 +83,30 @@ Retegi II A, Irujo A, Atano III A, Titín III B, Barriola B y Beloki A.
 - Higgsfield, GPT Image 2.6, calidad alta, 1k, 2:3, fondo transparente: 1,25 créditos cada una. En total, 45 créditos.
 - `node tools/leyendas-figuras.mjs <carpeta> src/assets/pelotaris/leyendas olaizola retegi irujo atano titin barriola beloki`.
 
-Las nueve leyendas que se añadieron el mismo día (Azkarate, Retegi I, Gallastegui, Eugi, Galarza III, Lajos, Atano X,
-Arretxe y Nagore) aún no tienen figura: salen con la de su pelotari base. Para dibujarlas hace falta lo mismo, una o dos
-fotos buenas de la cara de cada uno.
+## Cuatro más (6 dic 2026, noche)
+
+El autor: «buscar las fotos de los pelotaris que falten y crear las imágenes». De las diez que faltaban, solo cuatro
+tenían fotos con la cara grande y nítida: **Bengoetxea VI, Gallastegui, Arretxe y Eugi**. El autor eligió hacer esas
+cuatro («Los 4 con foto»); las otras seis siguen con la figura de su pelotari base.
+
+- Esta vez en un solo paso: dos referencias por figura.
+  - Una hoja con dos caras recortadas de sus fotos, una al lado de la otra.
+  - La figura ya terminada de Olaizola II, para que el estilo, la postura y la ropa sean los mismos que en las siete
+    primeras.
+- Gallastegui: una foto de joven (1942, en blanco y negro) y otra de muy mayor. Se pidió joven, como jugaba, y la de
+  mayor solo para la nariz, los ojos y la sonrisa.
+- Arretxe: dibujado como cuando jugaba (unos 35 años), aunque la foto más nítida es de retirado.
+- Higgsfield, GPT Image 2.6, calidad alta, 1k, 2:3, fondo transparente: 1,25 créditos cada una, 5 en total, sin
+  repeticiones.
+- `node tools/leyendas-figuras.mjs <carpeta> src/assets/pelotaris/leyendas bengoetxea gallastegui arretxe eugi`.
+- Fotos de referencia, en el scratchpad de la sesión y nunca en el repositorio:
+  - Gallastegui: la de Commons File:Gallastegi_(1942).JPG y una de EITB.
+  - Arretxe: la de Commons File:FernandoArretxe.jpg y otra de prensa.
+  - El autor y la licencia de las dos de Commons están por comprobar: Wikimedia no dejaba consultarlo desde aquí.
+  - Bengoetxea VI y Eugi: de prensa.
+
+Quedan sin figura Azkarate, Retegi I, Galarza III, Lajos, Atano X y Nagore. De ellos no hay foto buena de la cara, o
+solo de muy lejos: hace falta que el autor pase una o dos de cada uno.
 
 ## Ojo con los derechos
 
