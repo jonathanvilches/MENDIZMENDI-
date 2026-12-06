@@ -53,11 +53,39 @@ Fotos nuevas para el segundo intento:
   con la cara de frente y nítida; la otra, de medio cuerpo, con la cara de tres cuartos. Son de prensa, como las de
   Olaizola II: solo de referencia, y también están en el scratchpad.
 
-De Beloki no hay foto libre en Commons, y el autor no ha pasado ninguna todavía. Urrutikoetxea ya no está entre las leyendas (el autor: «no quiero que
+De Beloki no hay foto libre en Commons; el autor pasó tres el 5 dic. Urrutikoetxea ya no está entre las leyendas (el autor: «no quiero que
 salga»).
 
 `tools/leyendas-figuras.mjs` pasa una figura generada a 512 × 768, en azul y en colorado:
 `node tools/leyendas-figuras.mjs <carpeta de las generadas> src/assets/pelotaris/leyendas id1 id2 …`.
+
+## Las que se quedan (6 dic 2026)
+
+Siete leyendas con su figura dibujada en la carta: Retegi II, Irujo, Atano III, Olaizola II, Titín III, Beloki y Barriola
+(`src/assets/pelotaris/leyendas/{azul,rojo}/<id>.webp`). Se llegó en cuatro pasos, todos con Olaizola II de prueba:
+
+1. **Realista**, a partir de dos fotos suyas: se parecía, pero el autor quería «como los nuevos pelotaris y las nuevas
+   ilustraciones».
+2. **Con las ilustraciones de las portadas de referencia**: el cuerpo sí, pero la cara seguía de foto («el personaje, no
+   los fondos»).
+3. **Más dibujo** (ojos grandes de animación): ya no se parecía («no se parece mucho»). Con dos fotos nuevas del autor se
+   rehízo solo la cabeza, con sus ojos pequeños y hundidos, sus cejas y sus entradas: se parecía, pero seguía «poco dibujo».
+4. **Esa cabeza, pasada a dibujo animado** con el estilo del pelotari nuevo y de la portada de Semana Grande: piel lisa, formas
+   simples y sus rasgos exagerados. Olaizola II salió «muy flaco» y se rehízo con la cara más llena.
+
+Las otras seis se hicieron igual: primero la cabeza sobre el cuerpo de la de Olaizola II (con sus fotos) y luego pasada a
+dibujo. El autor dejó elegir la versión: «mira tú cuál se parece más y los subes al juego». Elegidas: Olaizola II A,
+Retegi II A, Irujo A, Atano III A, Titín III B, Barriola B y Beloki A.
+
+- Fotos de cada una, todas de referencia y en el scratchpad de la sesión, nunca en el repositorio: Olaizola II, cuatro del
+  autor; Retegi II, dos del autor; Beloki, tres del autor; Barriola, dos del autor (las de Commons eran borrosas); Titín
+  III, dos del autor; Irujo y Atano III, las de Commons de la tabla de abajo.
+- Higgsfield, GPT Image 2.6, calidad alta, 1k, 2:3, fondo transparente: 1,25 créditos cada una. En total, 45 créditos.
+- `node tools/leyendas-figuras.mjs <carpeta> src/assets/pelotaris/leyendas olaizola retegi irujo atano titin barriola beloki`.
+
+Las nueve leyendas que se añadieron el mismo día (Azkarate, Retegi I, Gallastegui, Eugi, Galarza III, Lajos, Atano X,
+Arretxe y Nagore) aún no tienen figura: salen con la de su pelotari base. Para dibujarlas hace falta lo mismo, una o dos
+fotos buenas de la cara de cada uno.
 
 ## Ojo con los derechos
 

@@ -18,6 +18,17 @@ ya no vale, se borra.
 
 Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube; lo borra quien publica.
 
+- (6 dic, Pelota · personajes) Leyendas de la pelota: las caras y nueve más.
+  - Las siete de antes llevan en la carta su figura dibujada, con su cara, al estilo del pelotari nuevo (el autor: «que
+    sea más dibujo»; «mira tú cuál se parece más y los subes al juego»): Retegi II, Irujo, Atano III, Olaizola II, Titín
+    III, Beloki y Barriola (`src/assets/pelotaris/leyendas/`, cómo se hicieron en `entrega/leyendas/LEEME.md`).
+  - Nueve leyendas más (el autor: «busca más pelotaris leyenda e iconos»), con su palmarés de Wikipedia: Azkarate y
+    Retegi I, iconos (seis Manomanistas cada uno); Gallastegui, Eugi, Galarza III, Lajos, Atano X, Arretxe y Nagore,
+    leyendas. Sin cara todavía: la figura de su pelotari base. Corregido de paso: Titín III tiene cuatro Parejas (faltaba
+    2012) y Barriola, su Manomanista de 2002, el Cuatro y Medio de 2001 y el Parejas de 2014 (`src/data/leyendas.js`).
+  - Los nombres de las miniaturas (Leyendas y «Elige tu pelotari») se leen enteros (el autor: «que se lean bien los
+    nombres de los pelotaris»): más grandes, sobre una banda oscura, y el que no cabe baja de letra en vez de quedarse en
+    «OLAIZOL…» (`src/ui/encajaNombres.js`). Visto a 844×390, 667×375, 1280×720 y 390×844.
 - (5 dic, Pelota · personajes) Revisión de la letra en el menú de Herriz Herri: las 25 secciones a 844×390, 667×375 y
   1280×720, y las colecciones también de pie (390×844 y 360×740), sin nada descubierto y con todo descubierto. Arreglado:
   - en las tarjetas de abajo de Personajes, Naturaleza y Escudos, «Por descubrir · Pa…» se cortaba. Ahora dice solo

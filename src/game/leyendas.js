@@ -1,5 +1,5 @@
 // LAS LEYENDAS DE LA PELOTA, como en los juegos de fútbol (el autor, 5 dic 2026: «que se puedan conseguir eso, o por
-// sorteo, o que te toque, o que lo puedas comprar, como hacen en el FIFA»). Las siete (data/leyendas.js) se consiguen:
+// sorteo, o que te toque, o que lo puedas comprar, como hacen en el FIFA»). Las de data/leyendas.js (dieciséis desde el 6 dic) se consiguen:
 //  · en los sobres de leyenda (100 txanponak): con suerte sale una leyenda (16 %) o un icono (4 %); si no, cromos. La
 //    leyenda que ya tienes, repetida, también se cambia por cromos. El primer sobre, de regalo y con una leyenda segura
 //  · en el sorteo del día, gratis una vez al día: txanponak, cromos y, muy de vez en cuando, una leyenda
@@ -18,6 +18,7 @@ import { ptCabecera, ptPie } from '../ui/pantalla.js';
 import { pelotariCard, CARTA_ALTO, escudoDe } from '../ui/sportCard.js';
 import { pelotariFig } from '../ui/pelotariFig.js';
 import { iconSVG } from '../ui/icons.js';
+import { vigilaNombres } from '../ui/encajaNombres.js';
 
 export const PRECIO = { sobre: 100, leyenda: 600, icono: 1200 };
 export const CROMOS = { leyenda: 12, icono: 24 };            // (lo que cuesta cambiarla por cromos)
@@ -100,13 +101,15 @@ export function leyendasPanel() {
     const mini = (L, i) => `<button type="button" class="ly-mini ${L.rareza}${tieneLeyenda(L.id) ? '' : ' falta'}" data-i="${i}" role="option" aria-label="${esc(L.name)}">${pelotariFig(L.name, 'azul')}<span>${esc(L.name)}</span>${tieneLeyenda(L.id) ? '' : `<em>${CANDADO}</em>`}</button>`;
     const r = lgPanel(`${ptCabecera({ atras: t.atras, kicker: t.kicker, titulo: t.titulo, der: bolsa() })}
       <div class="pt-medio ly" data-notr><div class="ly-carta"></div><div class="ly-ficha" aria-live="polite"></div><p class="ly-aviso" role="status" hidden></p></div>
-      ${ptPie({ info: `<div class="ly-fila" role="listbox" aria-label="${t.titulo}">${LEYENDAS.map(mini).join('')}</div>`, botones: `<button type="button" class="lg-btn ly-sorteo" data-a="sorteo"></button><button type="button" class="lg-btn go ly-abre" data-a="sobre"></button>` })}`);
+      ${ptPie({ info: `<div class="ly-fila" role="listbox" aria-label="${t.titulo}" data-notr>${LEYENDAS.map(mini).join('')}</div>`, botones: `<button type="button" class="lg-btn ly-sorteo" data-a="sorteo"></button><button type="button" class="lg-btn go ly-abre" data-a="sobre"></button>` })}`);
     r.firstElementChild.classList.add('pt-pant', 'ly-pant');
     const medio = r.querySelector('.ly'), hueco = r.querySelector('.ly-carta'), ficha = r.querySelector('.ly-ficha'), fila = r.querySelector('.ly-fila');
     let idx = 0, capa = null, armado = null, tmAviso = 0;
     // (lo que falta, si no te llega: un aviso que se va solo, con cómo se ganan)
     const aviso = (txt) => { const p = r.querySelector('.ly-aviso'); p.innerHTML = txt; p.hidden = false; clearTimeout(tmAviso); tmAviso = setTimeout(() => { p.hidden = true; }, 3600); };
     const ancho = () => { const w = Math.round(Math.max(110, Math.min(260, (medio.clientHeight - 6) / CARTA_ALTO, medio.clientWidth * 0.34))); medio.style.setProperty('--lyw', `${w}px`); hueco.firstElementChild?.style.setProperty('--w', `${w}px`); };
+    // (los nombres de las miniaturas, enteros: ui/encajaNombres.js; y el degradado del final de la fila, solo si no caben todas)
+    const dejaNombres = vigilaNombres(fila, '.ly-mini>span', () => fila.classList.toggle('desborda', fila.scrollWidth > fila.clientWidth + 1));
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(ancho) : null; ro?.observe(medio);
     const botones = () => {
       const P = est(), s = r.querySelector('.ly-sorteo'), a = r.querySelector('.ly-abre'), reg = regaloListo();
@@ -129,7 +132,7 @@ export function leyendasPanel() {
       const b = fila.children[idx]; if (scroll) fila.scrollTo({ left: b.offsetLeft - fila.clientWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' });
     };
     botones(); pinta(Math.max(0, LEYENDAS.findIndex(L => !tieneLeyenda(L.id))), false);
-    const fin = () => { ro?.disconnect(); removeEventListener('keydown', tecla, true); lgFuera(r); res(); };
+    const fin = () => { ro?.disconnect(); dejaNombres(); removeEventListener('keydown', tecla, true); lgFuera(r); res(); };
     const tecla = (e) => {
       if ([...document.querySelectorAll('.lg-root:not(.out)')].at(-1) !== r) return;
       if (capa) { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.stopImmediatePropagation(); e.preventDefault(); capa.sigue(); } return; }
@@ -259,14 +262,16 @@ function css() {
 .ly-tuya b{font:800 clamp(16px,4.4vh,22px)/1.1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7ef0c2}
 .ly-tuya span{font:500 13px/1.25 var(--f-body,system-ui),sans-serif;color:#d9cdef}
 .ly-pant .pt-pie .c3-info{overflow:hidden}
-.ly-fila{display:flex;gap:6px;min-width:0;max-width:100%;padding:3px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+.ly-fila{display:flex;gap:5px;min-width:0;max-width:100%;padding:3px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.ly-fila.desborda{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
 .ly-fila::-webkit-scrollbar{display:none}
-.ly-mini{position:relative;flex:none;width:clamp(50px,13vh,66px);aspect-ratio:1;padding:0;border-radius:8px;border:1px solid rgba(255,191,153,.6);background:linear-gradient(180deg,#9a1834,#24040c);overflow:hidden;cursor:pointer;color:#fff;transition:transform .15s}
+.ly-mini{position:relative;flex:none;width:clamp(52px,13.6vh,72px);aspect-ratio:1;padding:0;border-radius:8px;border:1px solid rgba(255,191,153,.6);background:linear-gradient(180deg,#9a1834,#24040c);overflow:hidden;cursor:pointer;color:#fff;transition:transform .15s}
 .ly-mini.icono{border-color:rgba(255,231,166,.85);background:linear-gradient(180deg,#fff8e6,#c9a35a)}
 .ly-mini:hover{transform:translateY(-2px)}
 .ly-mini>img{position:absolute;left:50%;top:4%;width:120%;max-width:none;height:auto;translate:-50% 0;pointer-events:none}
-.ly-mini::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(12,5,30,.92));pointer-events:none}
-.ly-mini>span{position:absolute;left:2px;right:2px;bottom:3px;z-index:1;font:800 11px/1.05 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.02em;text-transform:uppercase;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ly-mini::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(12,5,30,.45));pointer-events:none}
+.ly-mini>span{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:3px 3px 4px;background:rgba(12,5,30,.86);font:800 clamp(11px,1.8vh,13px)/1.05 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.015em;text-transform:uppercase;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ly-mini>span[data-f="1"]{font-size:calc(clamp(11px,1.8vh,13px) - 1px)}.ly-mini>span[data-f="2"]{font-size:calc(clamp(11px,1.8vh,13px) - 2px)}.ly-mini>span[data-f="3"]{font-size:calc(clamp(11px,1.8vh,13px) - 3px)}
 .ly-mini>em{position:absolute;right:3px;top:3px;z-index:1;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:rgba(12,5,30,.72);color:#ffd166}.ly-mini>em svg{width:11px;height:11px}
 .ly-mini.falta>img{filter:grayscale(.85) brightness(.55)}
 .ly-mini.on{box-shadow:0 0 0 2px #fff,0 0 14px rgba(255,191,153,.6)}

@@ -43,6 +43,7 @@ import { ESTRELLAS, estrellaDe } from '../data/estrellas.js';
 import { LEYENDAS } from '../data/leyendas.js';
 import { leyendasPanel, sorteoListo, leyendasTuyas } from './leyendas.js';
 import { estrellaConseguida, logroTxt, statsEstrella } from './estrellas.js';
+import { vigilaNombres } from '../ui/encajaNombres.js';
 // (las imágenes de las cartas del menú de pelota, desde el 17 de noviembre de 2026: la foto de un frontón que existe
 // (el Ogueta, el Beotibar, el trinquete de Elizondo, Nazar, Areso, Marañón...) calcada tal cual con Higgsfield, sin
 // publicidad, letras ni gente, con uno de los pelotaris del autor dentro, de brazos cruzados y al tamaño de un chico de
@@ -860,7 +861,7 @@ function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' })
         <div class="ep2-ficha" aria-live="polite"><div class="ep2-cab"><div class="ep2-nom"><small></small><b></b></div><span class="ep2-chips"></span></div>
           <p class="ep2-arq"></p>
           <div class="ep2-qs">${EP_Q.map((q, i) => `<div class="ep2-q" data-q="${q}"><span><small>${EP_QN[lang][i]}</small><b></b></span><i><em></em></i></div>`).join('')}</div></div></div>
-      ${ptPie({ info: `<div class="ep2-fila" role="listbox" aria-label="${eu ? 'Pilotariak' : 'Pelotaris'}">${items.map(mini).join('')}</div>`, botones: `${botonBotillero(eu)}<button type="button" class="lg-btn go c3-jugar" data-a="ok">${eu ? 'Jokatu' : 'Jugar'}</button>` })}`);
+      ${ptPie({ info: `<div class="ep2-fila" role="listbox" aria-label="${eu ? 'Pilotariak' : 'Pelotaris'}" data-notr>${items.map(mini).join('')}</div>`, botones: `${botonBotillero(eu)}<button type="button" class="lg-btn go c3-jugar" data-a="ok">${eu ? 'Jokatu' : 'Jugar'}</button>` })}`);
     r.firstElementChild.classList.add('pt-pant', 'ep2-pant');
     let pausa = false;   // (con el anillo de los botilleros abierto encima, las teclas son suyas)
     const medio = r.querySelector('.ep2'), carta = r.querySelector('.ep2-carta'), ficha = r.querySelector('.ep2-ficha'), fila = r.querySelector('.ep2-fila');
@@ -869,6 +870,8 @@ function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' })
     // (la carta grande, del alto que deja la pantalla entre la cabecera y la fila: en el móvil tumbado, unos 230 px)
     const ancho = () => { const h = medio.clientHeight, w = Math.round(Math.max(110, Math.min(300, (h - 6) / CARTA_ALTO, medio.clientWidth * 0.34))); medio.style.setProperty('--ep2w', `${w}px`); carta.firstElementChild?.style.setProperty('--w', `${w}px`); };
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(ancho) : null; ro?.observe(medio);
+    // (los nombres de la fila, enteros: ui/encajaNombres.js; el degradado del final, solo si no caben todos)
+    const dejaNombres = vigilaNombres(fila, '.ep2-mini>span', () => fila.classList.toggle('desborda', fila.scrollWidth > fila.clientWidth + 1));
     let idx = -1, cur = items[0];
     const pon = (i, primera = false) => {
       i = (i + items.length) % items.length; if (i === idx) return; const ant = minis[idx]; idx = i; const it = items[i], c = cerrada(it), R = rat(it); cur = it;
@@ -891,7 +894,7 @@ function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' })
     };
     pon(Math.max(0, prueba.length && estiloElegido() === 'nuevo' && !sel ? items.findIndex(it => it.k === EP_PRUEBA + colorNuevo()) : items.findIndex(it => it.k === sel)), true);
     // (la carta de prueba juega con tu nombre y tus cualidades y el cuerpo nuevo; las demás, en Herri Pilota, con los de siempre)
-    const fin = (k) => { ro?.disconnect(); removeEventListener('keydown', tecla, true); lgFuera(r);
+    const fin = (k) => { ro?.disconnect(); dejaNombres(); removeEventListener('keydown', tecla, true); lgFuera(r);
       if (prueba.length && k != null) { const n = k.startsWith(EP_PRUEBA); ponEstilo(n ? 'nuevo' : 'clasico'); if (n) { ponColorNuevo(k.slice(EP_PRUEBA.length)); k = ''; } }
       res(k); };
     // (las teclas, aquí y solo aquí: debajo puede estar el anillo de los campeonatos, que también las oye)
@@ -951,14 +954,16 @@ function cssElige() {
 .ep2-q[data-q=velocidad]{--qc:#3ad0ff}.ep2-q[data-q=potencia]{--qc:#ff8a3d}.ep2-q[data-q=manos]{--qc:#52e08f}
 .ep2-q[data-q=remate]{--qc:#ffd166}.ep2-q[data-q=defensa]{--qc:#8fb2ff}.ep2-q[data-q=fondo]{--qc:#c9a8ff}
 .ep2-pant .pt-pie .c3-info{overflow:hidden}
-.ep2-fila{position:relative;display:flex;gap:6px;min-width:0;max-width:100%;padding:3px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+.ep2-fila{position:relative;display:flex;gap:5px;min-width:0;max-width:100%;padding:3px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.ep2-fila.desborda{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
 .ep2-fila::-webkit-scrollbar{display:none}
-.ep2-mini{position:relative;flex:none;width:clamp(50px,13vh,66px);aspect-ratio:1;padding:0;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:linear-gradient(180deg,#43297e,#1d1040);overflow:hidden;cursor:pointer;color:#fff;transition:transform .15s}
+.ep2-mini{position:relative;flex:none;width:clamp(52px,13.6vh,72px);aspect-ratio:1;padding:0;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:linear-gradient(180deg,#43297e,#1d1040);overflow:hidden;cursor:pointer;color:#fff;transition:transform .15s}
 .ep2-mini:hover{transform:translateY(-2px)}
 .ep2-mini>img{position:absolute;left:50%;top:4%;width:120%;max-width:none;height:auto;translate:-50% 0;pointer-events:none}
-.ep2-mini::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(12,5,30,.94));pointer-events:none}
+.ep2-mini::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,5,30,.35),transparent 30%,transparent 55%,rgba(12,5,30,.45));pointer-events:none}
 .ep2-mini>b{position:absolute;left:4px;top:3px;z-index:1;display:flex;font:800 12px/1 var(--f-cond,'MZ Cond'),sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.8)}
-.ep2-mini>span{position:absolute;left:2px;right:2px;bottom:3px;z-index:1;font:800 12px/1.05 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.02em;text-transform:uppercase;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ep2-mini>span{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:3px 3px 4px;background:rgba(12,5,30,.86);font:800 clamp(11px,1.8vh,13px)/1.05 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.015em;text-transform:uppercase;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ep2-mini>span[data-f="1"]{font-size:calc(clamp(11px,1.8vh,13px) - 1px)}.ep2-mini>span[data-f="2"]{font-size:calc(clamp(11px,1.8vh,13px) - 2px)}.ep2-mini>span[data-f="3"]{font-size:calc(clamp(11px,1.8vh,13px) - 3px)}
 .ep2-mini.mia{background:linear-gradient(180deg,#7aa2ff,#3a5bd6)}
 .ep2-mini.premium{border-color:rgba(255,209,102,.75);background:linear-gradient(180deg,#4a3514,#140c04)}
 .ep2-mini.ley-leyenda{border-color:rgba(255,191,153,.7);background:linear-gradient(180deg,#9a1834,#24040c)}.ep2-mini.ley-icono{border-color:rgba(255,231,166,.85);background:linear-gradient(180deg,#fff8e6,#c9a35a)}
