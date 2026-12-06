@@ -18,7 +18,7 @@ ya no vale, se borra.
 
 Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube; lo borra quien publica.
 
-(Nada pendiente: todo lo de arriba está publicado.)
+- 6 dic, de madrugada (Pelota · personajes, en `src/game/torneo.js` de Pelota · interfaz): El Circuito con la información clara (el autor: «La información no queda clara»; «Aprovecha las cards para la pantalla del circuito»): tu carta contra la del rival, en medio el VS, el frontón y «Jugar»; las rondas una vez, hasta lo que da ganarlo; a la derecha tu puesto en grande y la escalera con lo que falta pegado al escalón siguiente. También las cartas del duelo del cuadro con el color de tu camiseta. Probado a 1280×720, 844×390 y 390×844, y de El Circuito al partido. Hasta `edf129cc`.
 
 ## Peticiones entre ventanas
 
