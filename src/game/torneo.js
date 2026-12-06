@@ -1364,7 +1364,10 @@ export function torneoPanel(T, here = null, o = null) {
     const how = comoFunciona(T);
     // (las cartas del duelo, con el color que cada uno viste en el partido)
     const col = m ? coloresPartido(`${pairs ? m.rival.mates[0] : m.rival.name} (${m.rival.town})`, m.level, m.mate?.name, m.partner?.name).colors : { you: 'azul', rival: 'rojo' };
-    const youCard = (w) => pelotariCard({ premium: !!T.yo?.estrella, fig: T.yo?.estrella ? (E => (E?.rareza ? E.name : E?.base))(estrellaDe(T.yo.name)) : undefined, name: pairs ? yp.mates[0] : yp.name, town: yp.town, side: col.you, role: pairs ? 'Del' : 'Mano', w, bonus: youBonus(T), stats: tusStats(T), pop: true, lang, yo: !T.yo });
+    // (con el pelotari nuevo, las cartas del duelo con su figura, como en El Circuito: la tuya con tu camiseta y la del rival con
+    // la otra; el autor, 6 dic, noche: «que sea todo la misma identidad»)
+    const nvC = hayNuevos() && estiloElegido() === 'nuevo' && !T.yo, cYo = colorNuevo(), cRv = cYo === 'rojo' ? 'azul' : 'rojo';
+    const youCard = (w) => pelotariCard({ figura: nvC ? figuraNuevo(cYo) : undefined, premium: !!T.yo?.estrella, fig: T.yo?.estrella ? (E => (E?.rareza ? E.name : E?.base))(estrellaDe(T.yo.name)) : undefined, name: pairs ? yp.mates[0] : yp.name, town: yp.town, side: col.you, role: pairs ? 'Del' : 'Mano', w, bonus: youBonus(T), stats: tusStats(T), pop: true, lang, yo: !T.yo });
     // (tres franjas, como en los juegos de deportes: la cabecera; dos paneles con su rótulo, el partido y la clasificación;
     // y abajo, de lado a lado, la barra de acciones con Salir, el frontón y ¡A jugar!. Antes los botones y el frontón iban
     // apilados debajo de las cartas)
@@ -1375,7 +1378,7 @@ export function torneoPanel(T, here = null, o = null) {
     else if (m) {
       const rv = m.rival, rvStats = pairs ? mateStats(rv, 0) : statsOf(rv);
       etiqueta = m.liga ? `Jornada ${planOf(T)[T.round].liga + 1} de ${planOf(T).filter(R => R.liga != null).length}` : m.round;
-      left = `<div class="tq-duel">${youCard(120)}<div class="tq-mid"><b>VS</b>${durHtml(m.target)}</div>${pelotariCard({ name: pairs ? rv.mates[0] : rv.name, town: rv.town, side: col.rival, role: pairs ? 'Del' : 'Mano', w: 120, bonus: rivalBonus(rv), stats: rvStats, tag: 'button', attr: 'data-f="rival" aria-label="Ficha del rival"', d: 0.08, pop: true, lang })}</div>
+      left = `<div class="tq-duel">${youCard(120)}<div class="tq-mid"><b>VS</b>${durHtml(m.target)}</div>${pelotariCard({ figura: nvC ? figuraNuevo(cRv) : undefined, name: pairs ? rv.mates[0] : rv.name, town: rv.town, side: col.rival, role: pairs ? 'Del' : 'Mano', w: 120, bonus: rivalBonus(rv), stats: rvStats, tag: 'button', attr: 'data-f="rival" aria-label="Ficha del rival"', d: 0.08, pop: true, lang })}</div>
 `;
       sede = tq ? (tq.inventado ? `<span class="tq-where">Trinquete <b>${esc(tq.nombre.replace(/^Trinquete /, ''))}</b></span>` : `<span class="tq-where">${esc(tq.nombre.replace(/ de .*/, ''))} de <b>${esc(tq.lugar.split(',')[0])}</b></span>`) : o?.sedes?.length ? sedeHtml(o, here) : fijo ? `<span class="tq-where">${esc(fijo.nombre.replace(/ de .*/, '').replace(/^Frontón$/i, 'Frontón'))}${/ de /.test(fijo.nombre) ? ` de <b>${esc(fijo.nombre.replace(/^.*? de /, ''))}</b>` : ''}</span>` : here ? `<span class="tq-where">Frontón de <b>${esc(here)}</b></span>` : '';
     } else left = `<div class="tq-banner"><div class="tq-bt"><small>Eliminado</small><b>El torneo sigue</b><p>Mira quién se lleva la txapela.</p></div></div>`;

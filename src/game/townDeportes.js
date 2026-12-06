@@ -28,6 +28,7 @@ import { COURT } from '../pelota/rules.js';
 import { pelotariCard } from '../ui/sportCard.js';
 import { tusCualidades, ENTRENOS, entrena } from './pelotariProgreso.js';
 import { entrenoPanel, entrenoHecho } from './entrenamiento.js';
+import { hayNuevos, estiloElegido, figuraNuevo, colorNuevo } from '../pelota/estiloPelotari.js';
 import { estrellaPorId } from '../data/estrellas.js';
 
 // (las texturas que usa algo, menos lo que cuelga de salvo: sus materiales, también los mapas que van en los uniformes de
@@ -395,7 +396,10 @@ export class PuebloDeportes {
     // y el frontón, y debajo la barra mientras se monta. Si el rival aún no se sabe (partido libre, Frontones: lo sortea el
     // partido), su carta va boca abajo. Antes, una pelota botando y el nombre del frontón. Las figuras, fijas: mientras se
     // monta el frontón el móvil va justo (sin data-an, la animada)
-    const carta = (p, side) => (p ? pelotariCard({ name: p.name, town: p.town, stats: p.stats, side, w: 160, bonus: p.bonus || 0, tag: 'span', lang: eu ? 'eu' : 'es', premium: !!p.fig, fig: p.fig, yo: !!p.yo })
+    // (con el pelotari nuevo, su figura en las dos cartas, como en El Circuito y en el cuadro: la tuya con tu camiseta y la del
+    // rival con la otra; con una leyenda o un pelotari de la plantilla, la suya)
+    const nv = hayNuevos() && estiloElegido() === 'nuevo', cYo = colorNuevo(), figN = (p) => (nv && !p.fig ? figuraNuevo(p.yo ? cYo : cYo === 'rojo' ? 'azul' : 'rojo') : undefined);
+    const carta = (p, side) => (p ? pelotariCard({ figura: (p.yo || p === cara?.rival) ? figN(p) : undefined, name: p.name, town: p.town, stats: p.stats, side, w: 160, bonus: p.bonus || 0, tag: 'span', lang: eu ? 'eu' : 'es', premium: !!p.fig, fig: p.fig, yo: !!p.yo })
       : pelotariCard({ name: '?', lock: true, side, w: 160, tag: 'span' })).replace(/ data-an="[^"]*"/g, '');
     m.innerHTML = `<div class="sb-cara"><div class="sb-lado azul" data-notr>${carta(cara?.yo, 'azul')}<em>${eu ? 'Zu' : 'Tú'}</em></div>
       <div class="sb-vs">${cara?.comp ? `<small>${limpio(cara.comp)}</small>` : ''}<b>VS</b>${n ? `<span class="sb-fr"><i>${eu ? 'Frontoia' : 'Frontón'}</i><span data-notr>${n}</span></span>` : ''}</div>
