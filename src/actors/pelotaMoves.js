@@ -569,7 +569,29 @@ const ARMA_REAL = { ...Object.fromEntries(Object.entries(GR).map(([k, R]) => [k,
 // desde el primer fotograma que se usa)
 const SAQ_A = +(GOLPES_REALES.SaqueG.arma / GOLPES_REALES.SaqueG.fps).toFixed(3), SAQ_I = +(GOLPES_REALES.SaqueG.imp / GOLPES_REALES.SaqueG.fps).toFixed(3);
 // (en el cuerpo nuevo, con hueso de giro en el antebrazo, algunos golpes con sus propias posturas: el gancho, IMPACTO_GN)
+// LA ESPERA, VIVA (6 dic 2026, de madrugada; el autor: «aún podemos refinar y hacer mejor los golpes y movimientos mecánicos»
+// y «el movimiento de los pies también es importante. Igual que la cadera, los hombros, los codos y las muñecas»). La de siempre
+// es un vaivén de 0,8 s —la cadera baja 1,5 cm y vuelve—, igual una y otra vez, como un metrónomo, con los pies planos. En el
+// cuerpo nuevo, como los pelotaris esperando la pelota en los partidos de Altuna III: sobre las puntas, con los talones algo
+// levantados; un rebote corto en el que bajan la cadera y suben los talones; el peso que pasa de un pie al otro —el que carga,
+// con el talón más abajo; el otro, más arriba— y la cadera que se inclina hacia él; el tronco y los hombros que acompañan, los
+// codos que respiran y las muñecas sueltas; y la cabeza que sigue el juego. Cada cosa a su ritmo, en un bucle de 2,4 s en el
+// que nada coincide. Los pies no cambian de sitio: el talón se levanta pivotando sobre la punta (lo que sube el tobillo y lo
+// que se inclina el pie, a la medida de lo que hay del tobillo a la punta, como piesGolpe)
+const talon = (h) => +(Math.asin(Math.min(1, h / 0.14)) * 180 / Math.PI).toFixed(1);
+const esperaV = ({ dx = 0, dy = 0, roll = 0, giro = 0, mira = 0, codo = 0, mu = 0, tL = 0.02, tR = 0.02 }) => ({ ...ESPERA,
+  c: [ESPERA.c[0] + dx, ESPERA.c[1] + dy, ESPERA.c[2]], H: [ESPERA.H[0] - dy * 60, giro * 0.5, roll], S: [ESPERA.S[0] - dy * 40, giro, -roll * 0.6], S2: [ESPERA.S2[0], giro * 0.5, -roll * 0.3],
+  N: [ESPERA.N[0], mira * 0.5, -roll * 0.3], Hd: [ESPERA.Hd[0], mira * 0.5, 0],
+  Lm: [ESPERA.Lm[0] - codo * 0.3, ESPERA.Lm[1] + codo, ESPERA.Lm[2] + codo * 0.5], Rm: [ESPERA.Rm[0] + codo * 0.3, ESPERA.Rm[1] - codo * 0.6, ESPERA.Rm[2] + codo * 0.4], Lw: mu, Rw: -mu * 0.8,
+  Lp: [ESPERA.Lp[0], tL, ESPERA.Lp[2]], Rp: [ESPERA.Rp[0], tR, ESPERA.Rp[2]], Lr: [talon(tL), ESPERA.Lr[1], 0], Rr: [talon(tR), ESPERA.Rr[1], 0] });
+const ESPERA_V = esperaV({});
 const MOVS_NUEVO = {
+  Ready: [T(0, ESPERA_V), T(0.26, esperaV({ dx: 0.003, dy: -0.016, roll: 0.5, giro: 1, mira: 2, codo: -0.006, mu: 4, tL: 0.03, tR: 0.03 })),
+    T(0.62, esperaV({ dx: 0.012, dy: -0.004, roll: 2, giro: 2, mira: 5, codo: 0.006, mu: -2, tL: 0.009, tR: 0.036 })),
+    T(1.0, esperaV({ dx: 0.006, dy: -0.008, roll: 1, giro: 0.5, mira: 3, codo: 0.01, mu: 2, tL: 0.015, tR: 0.024 })),
+    T(1.32, esperaV({ dx: -0.007, dy: -0.017, roll: -1, giro: -1.5, mira: -2, codo: -0.005, mu: 5, tL: 0.033, tR: 0.03 })),
+    T(1.7, esperaV({ dx: -0.013, dy: -0.005, roll: -2, giro: -2.5, mira: -5, codo: 0.004, mu: -3, tL: 0.038, tR: 0.009 })),
+    T(2.08, esperaV({ dx: -0.005, dy: -0.009, roll: -0.8, giro: -1, mira: -2, codo: -0.004, mu: 1, tL: 0.024, tR: 0.015 })), T(2.4, ESPERA_V)],
   // (la derecha y la izquierda, las de verdad; las de antes, hechas a mano con ARMA_H…: [T(0, ESPERA), T(0.28, mec(ARMA_H, 112,
   // 1.25)), T(0.34, mec(LATI_H, 70, 1.2)), T(0.38, mec(PASA_H, 128, 1.1)), T(0.42, mec(IMP_H, 180, 1.15)), T(0.58, mec(SIG_H, 115,
   // 1.25)), T(0.74, mec(CRUZA_H, 92, 1.25)), T(1.08, ESPERA)], y la izquierda, en espejo)
@@ -1094,6 +1116,26 @@ function poloHumano(an, s, S, T, pole, L1, L2, pqInv) {
   _anatomia.corregidos++; _ant[s] = best;
   return pole.clone().applyAxisAngle(n, best * G);
 }
+// EL CODO, SEGUIDO (6 dic 2026, de madrugada; el autor: «necesito movimiento más orgánico y fluido»). Medidos los tirones de
+// cada golpe —cuánto cambia de un fotograma al siguiente la velocidad de giro de cada hueso—, los peores eran todos del húmero
+// girando sobre su propio eje: 91° de un fotograma a otro en la derecha, 96 en el gancho, 164 en el saque, siempre con el codo
+// casi estirado. El codo se dobla hacia el polo de la postura, y con el brazo casi recto, cuando el brazo pasa cerca de la
+// dirección del polo, el plano en que se dobla queda en el aire y salta de un lado a otro: el antebrazo y la palma volcaban de
+// golpe. Una persona gira el húmero seguido. Ahora el plano del codo de cada brazo parte del del fotograma anterior y se mueve
+// hacia el que pide la postura como mucho CODO_SEGUIDO grados por fotograma; hornea lo pone a cero al empezar cada movimiento
+const CODO_SEGUIDO = 18, _codoAnt = { L: null, R: null };
+function codoSeguido(s, S, T, pole) {
+  const n = T.clone().sub(S); if (n.lengthSq() < 1e-10) return pole; n.normalize();
+  const u = pole.clone().addScaledVector(n, -n.dot(pole)), prev = _codoAnt[s];
+  let out = u.lengthSq() > 1e-10 ? u.normalize() : null;
+  if (prev) { const up = prev.clone().addScaledVector(n, -n.dot(prev));
+    if (up.lengthSq() > 1e-10) { up.normalize();
+      if (!out) out = up;
+      else { const ang = Math.atan2(_pr.crossVectors(up, out).dot(n), up.dot(out)) / G;
+        if (Math.abs(ang) > CODO_SEGUIDO) out = up.applyAxisAngle(n, Math.sign(ang) * CODO_SEGUIDO * G); } } }
+  if (!out) return pole;
+  _codoAnt[s] = out.clone(); return out;
+}
 // dos huesos (brazo y antebrazo, muslo y pierna) hasta un sitio, con el codo o la rodilla hacia el polo
 function dosHuesos(S, T, pole, L1, L2) {
   const d = T.clone().sub(S), ln = Math.min(L1 + L2 - 1e-4, Math.max(Math.abs(L1 - L2) + 1e-4, d.length())), n = d.normalize();
@@ -1231,7 +1273,7 @@ function posa(M, pose) {
     // lado, a la misma distancia del hombro)
     if (M.cuerpo) { const fw = new THREE.Vector3(0, 0, 1).applyQuaternion(pq), d = T.clone().sub(Sh), Ld = d.length(), fc = d.dot(fw), sa = Math.sin(HUMANO.hombroAtras * G);
       if (fc < -sa * Ld) { const r = d.clone().addScaledVector(fw, -fc), rl = r.length(); if (rl > 1e-5) { T.copy(Sh).add(r.multiplyScalar(Ld * Math.cos(HUMANO.hombroAtras * G) / rl)).addScaledVector(fw, -Ld * sa); _humano.hombro++; } } }
-    const pole = poloHumano(an, s, Sh, T, new THREE.Vector3(...pose[s + 'c']).applyQuaternion(pq), L1, L2, pqInv);
+    const pole0 = poloHumano(an, s, Sh, T, new THREE.Vector3(...pose[s + 'c']).applyQuaternion(pq), L1, L2, pqInv), pole = M.cuerpo ? codoSeguido(s, Sh, T, pole0) : pole0;   // (el de siempre, como estaba)
     let k = dosHuesos(Sh, T, pole, L1, L2);
     // (sin meterse en la cabeza: el codo, el antebrazo, la muñeca y la mano, con su grosor, fuera de su volumen; si algo
     // entra, la mano sale hacia la superficie más cercana y el brazo se vuelve a colocar, hasta que nada entre)
@@ -1354,11 +1396,37 @@ function piesGolpe(P, kP) {
     }
   }
 }
+// LOS TIRONES, ALISADOS (6 dic 2026, de madrugada; el autor: «necesito movimiento más orgánico y fluido»). Con todo posado, en
+// cada hueso de los golpes, donde la velocidad de giro cambia de golpe de un fotograma al siguiente —más de TIRON grados por
+// fotograma— ese fotograma se acerca a la media de sus vecinos, y otra vez, hasta que no quede ninguno o en 16 pasadas: un
+// arranque o un frenazo seco se reparte en los de alrededor, como lo haría un cuerpo con peso. El primero y el último no se
+// tocan (empalman con la espera); donde no hay tirón, nada cambia
+const TIRON = 30, _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THREE.Quaternion(), _qd = new THREE.Quaternion(), _qm = new THREE.Quaternion();
+function velGiro(a, b, out) { _qd.copy(a).invert().multiply(b); if (_qd.w < 0) _qd.set(-_qd.x, -_qd.y, -_qd.z, -_qd.w);
+  const sn = Math.sqrt(Math.max(0, 1 - _qd.w * _qd.w)), ang = 2 * Math.acos(Math.min(1, _qd.w)) / G;
+  return sn < 1e-6 ? out.set(0, 0, 0) : out.set(_qd.x / sn * ang, _qd.y / sn * ang, _qd.z / sn * ang); }
+const _w0 = new THREE.Vector3(), _w1 = new THREE.Vector3();
+function alisaTirones(A, n) {
+  for (let pasada = 0; pasada < 16; pasada++) { let hay = false;
+    for (let i = 1; i + 1 < n; i++) {
+      _qa.fromArray(A, i * 4 - 4); _qb.fromArray(A, i * 4); _qc.fromArray(A, i * 4 + 4);
+      // (vista desde el hueso: el giro de cada fotograma al siguiente, y lo que cambia)
+      velGiro(_qa, _qb, _w0); velGiro(_qb, _qc, _w1);
+      if (_w1.sub(_w0).length() <= TIRON) continue;
+      hay = true; _qm.copy(_qa).slerp(_qc, 0.5); _qb.slerp(_qm, 0.6);
+      if (_qb.x * A[i * 4] + _qb.y * A[i * 4 + 1] + _qb.z * A[i * 4 + 2] + _qb.w * A[i * 4 + 3] < 0) _qb.set(-_qb.x, -_qb.y, -_qb.z, -_qb.w);
+      A.set([_qb.x, _qb.y, _qb.z, _qb.w], i * 4);
+    }
+    if (!hay) break; }
+}
+/** Lo mismo en un movimiento ya hecho, al final de todo (glbChar.js, después de la palma, la mecánica, el suelo y el tobillo,
+ *  que también pueden dejar algún tirón): todos sus huesos, con sus fotogramas tal cual */
+export function alisaClip(clip) { for (const t of clip.tracks) if (t.name.endsWith('.quaternion') && t.values.length >= 12) alisaTirones(t.values, t.values.length / 4); return clip; }
 function hornea(M, nombre, keys, loop, id = nombre) {
   _cuerpo.clip = nombre;
   // (los golpes del cuerpo nuevo: la mano en arco, el codo según el momento y, en los hechos a mano, el tronco por delante)
   const F = M.R.LFT ? FASES[id] : null;
-  _ant.L = _ant.R = 0;
+  _ant.L = _ant.R = 0; _codoAnt.L = _codoAnt.R = null;
   const { R } = M, D = keys[keys.length - 1][0], n = Math.max(2, Math.round(D * FPS) + 1), ks = Object.keys(R);
   const times = new Float32Array(n), Q = Object.fromEntries(ks.map(k => [k, new Float32Array(n * 4)])), Pp = new Float32Array(n * 3);
   const poses = [];
@@ -1425,6 +1493,7 @@ function hornea(M, nombre, keys, loop, id = nombre) {
     Pp.set(R.H.b.position.toArray(), i * 3);
   }
   for (const r of Object.values(R)) { r.b.quaternion.copy(r.q0); r.b.position.copy(r.p0); }
+  if (F) for (const k of ks) alisaTirones(Q[k], n);
   const tracks = ks.map(k => new THREE.QuaternionKeyframeTrack(`${R[k].b.name}.quaternion`, times, Q[k]));
   tracks.push(new THREE.VectorKeyframeTrack(`${R.H.b.name}.position`, times, Pp));
   return new THREE.AnimationClip(nombre, D, tracks);

@@ -61,6 +61,12 @@ Lo pulido que ya vale para el nuevo:
   bote pronto, dejada de abajo) llevan el paso, el peso y la cadera del golpe alto de Erik Jaka, a su ritmo
   (`piernasReales` y `PIERNAS_REALES` en `src/actors/pelotaMoves.js`); la derecha, un solo paso largo y bajo del pie de
   delante, sin la carrera del saque (`pasoDerechaReal`). Van por el esqueleto: valen tal cual para cualquier pelotari nuevo.
+- **Sin tirones** (6 dic): el plano del codo sigue al del fotograma anterior, como mucho 18° por fotograma (`codoSeguido`: con el
+  brazo casi recto saltaba y el húmero giraba hasta 164° de golpe), y una pasada final alisa en cada hueso de los golpes lo que
+  cambie de golpe la velocidad de giro (`alisaTirones`, `alisaClip` en glbChar.js). Se mide con `tools/pelotari-tirones.mjs`:
+  ningún golpe pasa de 30° por fotograma² (antes, el saque 177, el gancho 152, la derecha 110).
+- **Espera viva** (6 dic): sobre las puntas, rebote corto, el peso de un pie al otro, tronco, codos, muñecas y cabeza, cada
+  cosa a su ritmo en un bucle de 2,4 s (`Ready` de `MOVS_NUEVO`).
 
 ## 5. Qué comprobar al recibirlo (antes de meterlo en el juego)
 

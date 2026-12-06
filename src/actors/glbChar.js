@@ -10,7 +10,7 @@ import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { hdTable } from '../web/hd.js';
 import { loadChica } from './chicas.js';   // (solo se usa al cargar un avatar: chicas.js importa de aquí, y al arrancar no se llama)
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';   // modelos de Meshy comprimidos
-import { pelotaMoves, poseArmado, carreraNatural, PRE_GOLPE, GOLPE_T } from './pelotaMoves.js';
+import { pelotaMoves, poseArmado, carreraNatural, PRE_GOLPE, GOLPE_T, alisaClip } from './pelotaMoves.js';
 import { ponDedos, Dedos } from './dedos.js';
 import { centrosHombro, pielCentros } from './pielCentros.js';   // (el cuerpo nuevo: la piel del hombro)
 import { preparaGiros, mueveGiros } from './girosCuerpo.js';
@@ -1130,6 +1130,9 @@ export async function loadMeshy(name, lod = false, completo = false) {
     if (cuerpoNuevo && !globalThis.__sinSuelo) { const t0 = performance.now(); sinSuelo(g.scene, animations, fit); if (globalThis.__midoSuelo) console.log('sinSuelo', Math.round(performance.now() - t0), 'ms'); }
     // (y el tobillo, dentro de lo humano: tobilloHumano)
     if (cuerpoNuevo && !globalThis.__sinTobillo) { const t0 = performance.now(); const nT = tobilloHumano(g.scene, animations); if (globalThis.__midoSuelo) console.log('tobilloHumano', nT, 'clips', Math.round(performance.now() - t0), 'ms'); }
+    // (y los golpes enteros, sin tirones: lo que la palma, la mecánica, el suelo y el tobillo hayan dejado de golpe se reparte en
+    // los fotogramas de alrededor —alisaClip, pelotaMoves.js—. El autor, 6 dic 2026: «necesito movimiento más orgánico y fluido»)
+    if (cuerpoNuevo && pel.length && !globalThis.__sinAlisar) for (const c of animations) if (/Full$/.test(c.name)) alisaClip(c);
     // (los dedos: huesos nuevos en cada falange, para que las manos se doblen y agarren; dedos.js. Después de las posturas de
     // armado, que no deben tocarlos. También en la versión ligera de los vecinos del pueblo, que es la que llevan siempre,
     // y en la de los cuerpos de los disfrazados (DEDOS_LIGEROS), que llevan en la mano el isipu, la escoba o la espada
