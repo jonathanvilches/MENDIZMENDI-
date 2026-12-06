@@ -57,6 +57,10 @@ Lo pulido que ya vale para el nuevo:
 - **Golpe sin retardo**: el brazo pega cuando sale la pelota; tras pegar, acaba el gesto unas tres décimas antes de correr.
 - **Estirada** que pega en el aire, antes de caer. **Saque** con la pelota cogida en la mano hasta botarla.
 - Nada atraviesa el suelo (manos y pies), en todos los clips.
+- **Piernas de verdad en todos los golpes** (6 dic): los hechos a mano (volea, gancho, dejada, cortada, besagain, sotamano,
+  bote pronto, dejada de abajo) llevan el paso, el peso y la cadera del golpe alto de Erik Jaka, a su ritmo
+  (`piernasReales` y `PIERNAS_REALES` en `src/actors/pelotaMoves.js`); la derecha, un solo paso largo y bajo del pie de
+  delante, sin la carrera del saque (`pasoDerechaReal`). Van por el esqueleto: valen tal cual para cualquier pelotari nuevo.
 
 ## 5. Qué comprobar al recibirlo (antes de meterlo en el juego)
 

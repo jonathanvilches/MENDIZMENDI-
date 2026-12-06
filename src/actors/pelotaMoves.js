@@ -533,13 +533,24 @@ const GR = Object.fromEntries(Object.entries(GOLPES_REALES).map(([k, R]) => [k, 
 // hacia delante de camino al contacto. Por fotogramas del vídeo alrededor del armado y del contacto)
 function derechaAmplia(R) {
   const A = R.arma, I = R.imp, campana = (f, c, antes, despues) => { const d = f - c; return Math.exp(-((d / (d < 0 ? antes : despues)) ** 2)); };
-  const K = DERECHA_ARMADO, mezcla = (v, o, w) => v.map((x, j) => +(x + (o[j] - x) * w).toFixed(3)), add = (v, d) => v.map((x, j) => +(x + d[j]).toFixed(3));
+  const K = DERECHA_ARMADO, mezcla = (v, o, w) => v.map((x, j) => +(x + (o[j] - x) * w).toFixed(3)), add = (v, d) => v.map((x, j) => +(x + d[j]).toFixed(3)), paso = pasoDerechaReal(R.posturas, A, I);
   return { ...R, posturas: R.posturas.map((Q, f) => {
     const wA = campana(f, A - 1, 6, 2.6), wI = f <= I ? Math.min(1, Math.max(0, (f - (A - 3)) / (I - A + 3))) : campana(f, I, 1, 3);
     return { ...Q, Rm: mezcla(Q.Rm, K.Rm, wA), Lm: mezcla(Q.Lm, K.Lm, wA * 0.9),
       H: add(Q.H, [K.dobla * wI + K.doblaA * wA, 0, K.inclina[0] * wA]), S: add(Q.S, [K.dobla * 0.4 * wI, 0, K.inclina[1] * wA]), S1: add(Q.S1, [K.dobla * 0.3 * wI, 0, K.inclina[2] * wA]), S2: add(Q.S2, [0, 0, K.inclina[3] * wA]),
-      Lp: f <= I + 2 ? [Q.Lp[0], +(Q.Lp[1] * K.pie).toFixed(3), Q.Lp[2]] : Q.Lp, c: add(Q.c, [0, -0.06 * wI, 0]) }; }) };
+      Lp: paso(f), c: add(Q.c, [+(medio(paso(f), Q) - medio(Q.Lp, Q)).toFixed(3), -0.06 * wI, 0]) }; }) };
 }
+// (EL PIE DE DELANTE DE LA DERECHA, UN SOLO PASO. El saque de Altuna III trae su carrera: el pie izquierdo va adelante, cruza
+// por detrás del derecho —a 40 cm a su lado y a un palmo del suelo— y vuelve, y en la derecha, que sale de él, se veía como
+// una patada de baile al armar. El autor, 6 dic 2026, de madrugada: «aún podemos refinar y hacer mejor los golpes y
+// movimientos mecánicos». Ahora el pie se queda apoyado mientras arma y da un paso largo y bajo hacia el frontis, que acaba
+// justo antes de pegar; luego, plantado. La cadera, en el medio de los pies como antes —centraCadera—, con el pie en su sitio)
+function pasoDerechaReal(P, A, I) {
+  const a = P[0].Lp, b = P[Math.min(P.length - 1, I - 1)].Lp, f0 = Math.max(1, A - 5), f1 = I - 1;
+  return (f) => { const u = Math.min(1, Math.max(0, (f - f0) / (f1 - f0))), e = u * u * (3 - 2 * u);
+    return [+(a[0] + (b[0] - a[0]) * e).toFixed(3), +(0.07 * Math.sin(Math.PI * u)).toFixed(3), +(a[2] + (b[2] - a[2]) * e).toFixed(3)]; };
+}
+const medio = (Lp, Q) => (Lp[0] + Q.Rp[0]) / 2;
 // (el armado de la derecha, como en los partidos: el brazo derecho, estirado hacia atrás —hacia el rebote— a la altura del
 // hombro y algo más; el izquierdo, estirado hacia el frontis, señalando la pelota; los hombros inclinados —el de delante más
 // bajo, el de atrás más alto—, de manera que los dos brazos y los hombros hacen una sola línea larga en diagonal; el pie de
@@ -641,6 +652,30 @@ export const GOLPE_T = Object.fromEntries(Object.entries({ ...CORTES, ...CORTES_
 //    aparta la mano del hombro sin cambiar hacia dónde va (canales Le y Re: el ángulo del codo, 180 = recto; posa);
 //  · en los hechos a mano, la cadera y el tronco por delante del brazo, como un latigazo: la cadera llega al giro del golpe
 //    unas centésimas antes que el pecho, y el pecho antes que el brazo (ADELANTO). Los sacados de vídeo ya lo traen.
+// LAS PIERNAS DE VERDAD EN LOS GOLPES HECHOS A MANO (6 dic 2026, de madrugada; el autor: «hay que afinar más los golpes para
+// que sean más orgánicos» y «aún podemos refinar y hacer mejor los golpes y movimientos mecánicos»). Visto fotograma a
+// fotograma, en la volea, el gancho, la dejada, la cortada, el besagain y la sotamano —los hechos a mano— las piernas casi no
+// se movían: el pie de delante avanzaba 12 cm, la cadera 8, y todo el golpe lo hacía el brazo con el cuerpo plantado. En el
+// golpe alto de Erik Jaka, sacado de vídeo, el pie de delante da un paso de 45 cm hacia el frontis antes de pegar, el peso
+// pasa a él (la cadera avanza 21 cm y baja 11), la cadera se inclina hacia el pie que carga y el talón de atrás se levanta al
+// pegar. Ese movimiento de piernas y cadera pasa aquí a los hechos a mano, llevado a su ritmo (su armado con el armado del
+// vídeo y su contacto con el contacto) y sumado a lo suyo: lo que se aparta del primer fotograma del vídeo. Cuánto, según el
+// golpe (en los bajos, que ya van agachados y con la zancada hecha, menos, y la cadera baja poco; en el besagain, de defensa, poco). Entra poco a poco al empezar
+// y al acabar se deshace con un paso de vuelta a la espera (piesGolpe lo levanta en arco). El giro de la cadera, el suyo
+const PIERNAS_REALES = { Volea: 0.85, Gancho: 0.9, Cortada: 0.9, Besagain: 0.35, Dejada: 0.55, DejadaBaja: 0.35, Low: 0.4, BotePronto: 0.4 };
+const PIERNAS_BAJAS = { Low: true, DejadaBaja: true, BotePronto: true };
+let _piernasRef = null;
+function piernasReales(F, t, D) {
+  const k = PIERNAS_REALES[F.tipo]; if (!k) return null;
+  if (!_piernasRef) { const R = GR.High, P = R.posturas.map(Q => poseReal(Q)); _piernasRef = { R: P, L: P.map(espejo), A: R.arma, I: R.imp, fps: R.fps }; }
+  const P = _piernasRef[F.mano], { A, I, fps } = _piernasRef, n = P.length - 1;
+  const f = t <= F.arma ? t / F.arma * A : t <= F.imp ? A + (t - F.arma) / Math.max(0.01, F.imp - F.arma) * (I - A) : Math.min(n, I + (t - F.imp) * fps);
+  const i0 = Math.min(n, Math.floor(f)), i1 = Math.min(n, i0 + 1), u = f - i0, liso = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+  const w = k * liso(t / 0.12) * (1 - liso((t - (D - 0.4)) / 0.34));
+  const d = (ch) => P[i0][ch].map((x, j) => (x + (P[i1][ch][j] - x) * u - P[0][ch][j]) * w);
+  const c = d('c'), h = d('H'); c[1] *= PIERNAS_BAJAS[F.tipo] ? 0.2 : 0.5;
+  return { c, Lp: d('Lp'), Rp: d('Rp'), H: [h[0] * 0.6, 0, h[2] * 0.6] };
+}
 // (cada golpe entero: su armado, su contacto, la mano que pega y si sale de un vídeo)
 const FASES = {};
 for (const [id, [full, imp]] of Object.entries({ ...CORTES, ...CORTES_N })) {
@@ -1337,6 +1372,9 @@ function hornea(M, nombre, keys, loop, id = nombre) {
     // en un pelotari de verdad: la fuerza sale de la cadera. Dentro del tope de la cintura, HUMANO.espalda, más abajo)
     if (F && !F.real && ADELANTO.H) { const h0 = curva(keys, t, 'H', R, loop), dH = pose.H[1] - h0[1];
       for (const [k, f] of [['S', 0.45], ['S1', 0.33], ['S2', 0.22]]) pose[k] = [pose[k][0], pose[k][1] - dH * f * 0.9, pose[k][2]]; }
+    // (las piernas y la cadera del vídeo en los hechos a mano: piernasReales)
+    if (F && !F.real) { const pr = piernasReales(F, t, D), kP = R[ESC]?.kP || 1;
+      if (pr) { for (const ch of ['c', 'Lp', 'Rp']) pose[ch] = pose[ch].map((x, j) => x + pr[ch][j] * kP); pose.H = pose.H.map((x, j) => x + pr.H[j]); } }
     if (F && F.real && M.cuerpo && TORSION[F.tipo]) { const d = t - F.imp + 0.02, w = Math.exp(-((d / (d < 0 ? 0.13 : 0.07)) ** 2)), sg = F.mano === 'L' ? -1 : 1;
       for (const [k, f] of [['S', 0.45], ['S1', 0.33], ['S2', 0.22]]) pose[k] = [pose[k][0], pose[k][1] - sg * TORSION[F.tipo] * w * f, pose[k][2]]; }
     if (F) { pose[F.mano + 'e'] = codoGolpe(F, t, D);
