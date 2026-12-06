@@ -17,11 +17,25 @@ const ESPRINT = 0.5;
 const REHACE = 0.3;
 const trasGolpe = (pl) => pl.act === 'hit' && pl.actT < REHACE ? 0.15 + 0.85 * (pl.actT / REHACE) ** 2 : 1;
 // el saque, como en el frontón (y como en el vídeo de un saque en Sopelana que pasó el autor, 17 de noviembre de 2026):
-// el que saca sale del cuadro 6 con la pelota delante del pecho, andando y luego al trote; poco antes del 4 la bota con
+// el que saca sale de entre el 5 y el 6 con la pelota delante del pecho, andando y luego al trote; poco antes del 4 la bota con
 // fuerza, se planta, se agacha mucho y le pega cuando la pelota ya baja, a la altura del muslo. El que resta espera junto
 // a la pared izquierda, sobre el 7. Antes salía del 7 a la carrera (5,8 m/s) y le pegaba según subía, sin pararse
 const SAQUE_Y = 0.85;   // (el golpe del saque: con la pelota bajando del bote, por debajo de esta altura)
-const SERVE_FROM = COURT.CUADRO * 6, SERVE_Z = COURT.FALTA + 0.75, SERVE_X = 0.6, RUN_V = 3.6;
+// (6 dic 2026, de los saques de Altuna III y Laso en la tele: tres o cuatro pasos de carrera hasta botarla, no siete. Sale
+// a 4 m del sitio del bote, entre el 5 y el 6; antes, del 6, a 6,25 m: así sigue sacando el de estilo explorador, SERVE_FROM0)
+const SERVE_Z = COURT.FALTA + 0.75, SERVE_FROM = SERVE_Z + 4, SERVE_FROM0 = COURT.CUADRO * 6, SERVE_X = 0.6, RUN_V = 3.6;
+// (y antes de echar a correr, ya en su sitio, bota la pelota dos veces contra el suelo y la recoge con las dos manos, como
+// los dos en la semifinal del Manomanista 2025. En qué momento empieza cada bote, contado desde que están listos, lo que
+// dura cada uno, y cuándo saca la máquina: después de los dos. Si tú tardas en sacar, vuelves a botarla cada CICLO s.
+// match.js dibuja la pelota y el brazo: riteSaque)
+export const RITO_SAQUE = { botes: [0.2, 0.85], dura: 0.5, saca: 1.75, ciclo: 5 };
+/** El momento del rito del saque: en qué bote va (0 o 1) y por dónde (u de 0 a 1), o null si no está botando */
+export function riteSaque(t) {
+  if (t == null || t < 0) return null;
+  const tt = t < RITO_SAQUE.ciclo ? t : (t - RITO_SAQUE.ciclo) % RITO_SAQUE.ciclo;
+  for (let i = 0; i < RITO_SAQUE.botes.length; i++) { const u = (tt - RITO_SAQUE.botes[i]) / RITO_SAQUE.dura; if (u >= 0 && u <= 1) return { i, u }; }
+  return null;
+}
 // (la salida: andando, y a cada segundo más deprisa, hasta el trote: RUN_V0 + RUN_A × segundos)
 const RUN_V0 = 1.4, RUN_A = 1.7;
 // (el bote del saque: hacia abajo con fuerza, que suba hasta la cintura y se golpee al bajar; la pelota sale con poca
@@ -291,12 +305,13 @@ export class PelotaGame {
       const S = this.server;
       for (const id of this.ids) {
         const p = this.players[id], del = this.role[id] === 'delantero';
-        if (this.side(id) === S) { p.x = del ? SERVE_X : 3; p.z = del ? SERVE_FROM : 27; }
+        if (this.side(id) === S) { p.x = del ? SERVE_X : 3; p.z = del ? (this.ritoDe?.(id) ? SERVE_FROM : SERVE_FROM0) : 27; }
         else { p.x = del ? RECV_DEL_X : RECV_X; p.z = del ? 12.5 : RECV_Z; }
       }
     } else {
       const r = this.players[this.other(this.server)];
-      s.x = SERVE_X; s.z = SERVE_FROM;
+      // (el pelotari nuevo, con la carrera corta de la tele; el de estilo explorador, como siempre. ritoDe lo pone match.js)
+      s.x = SERVE_X; s.z = this.ritoDe?.(this.serverP()) ? SERVE_FROM : SERVE_FROM0;
       r.x = this.cuatro ? RECV_X_CUATRO : RECV_X; r.z = this.cuatro ? 18.5 : RECV_Z;   // (en el Cuatro y Medio el saque cae corto: se resta hacia el 5, y más hacia el medio)
     }
     for (const id of this.ids) { const p = this.players[id]; p.vx = p.vz = 0; p.swing = 0; p.act = 'idle'; }
@@ -1208,7 +1223,9 @@ export class PelotaGame {
       if (listos) this.listoT ??= this.phaseT; else this.listoT = null;
       const pide = humanServes && (inp.hit || inp.cut) ? { pow: inp.power ?? 0.5, aim: { x: inp.aimX || 0, y: inp.aimY || 0 }, req: inp.cut ? 'cortada' : false } : null;
       if (pide && !listos) this.saquePend = pide;
-      if (!this.runUp && listos && (humanServes ? (pide || this.saquePend || this.phaseT > 9) : this.phaseT > 0.8 && this.phaseT - this.listoT > 0.5)) {
+      // (la máquina, después de botarla dos veces: RITO_SAQUE. Solo el pelotari nuevo bota antes de sacar, ritoDe, que lo pone
+      // match.js: el de estilo explorador saca como siempre)
+      if (!this.runUp && listos && (humanServes ? (pide || this.saquePend || this.phaseT > 9) : this.phaseT > 0.8 && this.phaseT - this.listoT > (this.ritoDe?.(this.serverP()) ? RITO_SAQUE.saca : 0.5))) {
         this.runUp = true; this.runT = 0; this.lee = this.rnd(); this.emit({ type: 'serveRun', who: this.serverP() });   // (lee: lo bien que lo lee el que resta)
         // (con GOLPE, el saque de siempre; con CORTADA, el saque cortado)
         if (humanServes) this.saque = pide || this.saquePend || { pow: 0.5, aim: { x: 0, y: 0 }, req: false };

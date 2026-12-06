@@ -504,6 +504,10 @@ const MOVS_NUEVO = {
   // 1.25)), T(0.34, mec(LATI_H, 70, 1.2)), T(0.38, mec(PASA_H, 128, 1.1)), T(0.42, mec(IMP_H, 180, 1.15)), T(0.58, mec(SIG_H, 115,
   // 1.25)), T(0.74, mec(CRUZA_H, 92, 1.25)), T(1.08, ESPERA)], y la izquierda, en espejo)
   HitFull: golpeReal(GOLPES_REALES.Hit, 0.28, 0.42, 'R'), HitLFull: golpeReal(GOLPES_REALES.HitL, 0.28, 0.42, 'L'),
+  // (el golpe del saque, el de verdad: el de Altuna III en la semifinal del Manomanista 2025, de la tele. Tras el bote, el
+  // brazo derecho arriba y atrás con el izquierdo abierto delante; le pega de abajo arriba a la altura de la cadera y sigue
+  // con el brazo hacia arriba. 6 dic 2026)
+  SaqueGFull: golpeReal(GOLPES_REALES.SaqueG, 0.18, 0.32, 'R'),
   LowFull: [T(0, ESPERA), T(0.30, mec(ARMA_B2, 102, 1.25)), T(0.38, mec(BAJA_B2, 76, 1.2)), T(0.44, mec(IMP_B2, 180, 1.15)), T(0.62, mec(SIG_B2, 108, 1.25)), T(1.05, ESPERA)],
   HighFull: [T(0, ESPERA), T(0.26, mec(ARMA_A2, 88, 1.15)), T(0.33, mec(BAJA_A2, 76, 1.1)), T(0.40, mec(IMP_A2, 172, 1.05)), T(0.58, mec(SIG_A2, 118, 1.15)), T(0.98, ESPERA)],
   VoleaFull: [T(0, ESPERA), T(0.24, mec(ARMA_V2, 92, 1.15)), T(0.29, mec(LATI_V2, 80, 1.1)), T(0.32, mec(IMP_V2, 168, 1.05)), T(0.46, mec(SIG_V2, 110, 1.15)), T(0.84, ESPERA)],
@@ -558,7 +562,7 @@ const BOTA = { ...REPOSO, Rm: [-0.27, 0.6, 0.3], Rc: [-0.4, -1, -0.2] };
 const LLEVA_C = { ...REPOSO, Rm: [-0.20, 0.86, 0.22], Rc: [-0.5, -1, -0.3], RtN: 45 };
 export const ARMADOS = { Hit: ARMADO, Low: ARMADO_B, High: ARMADO_A, Gancho: ARMADO_A, Volea: ARMADO_V, Lleva: LLEVA, LlevaC: LLEVA_C, Bota: BOTA, Saque: SAQUE_ARMA };
 // (los del cuerpo nuevo que son distintos: MOVS_NUEVO)
-const ARMADOS_N = { Hit: ARMA_REAL.Hit, HitL: ARMA_REAL.HitL, Low: mec(ARMA_B2, 102, 1.25), High: mec(ARMA_A2, 88, 1.15), Gancho: mec(ARMA_G2, 95, 1.15), Volea: mec(ARMA_V2, 92, 1.15), Besagain: mec(ARMA_BS2, 88, 1.15) };   // (los del 3 dic: ARMA_H…)
+const ARMADOS_N = { Hit: ARMA_REAL.Hit, HitL: ARMA_REAL.HitL, Saque: ARMA_REAL.SaqueG, Low: mec(ARMA_B2, 102, 1.25), High: mec(ARMA_A2, 88, 1.15), Gancho: mec(ARMA_G2, 95, 1.15), Volea: mec(ARMA_V2, 92, 1.15), Besagain: mec(ARMA_BS2, 88, 1.15) };   // (los del 3 dic: ARMA_H…)
 
 function espejo(p) {
   const o = {};

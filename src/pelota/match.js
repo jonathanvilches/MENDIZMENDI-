@@ -12,7 +12,7 @@ import { HERRAMIENTAS, HERR_ORDEN, herrValida, ponHerramienta, ALCANCE } from '.
 import { openFicha, splitName } from './ficha.js';
 import { pelotariCard } from '../ui/sportCard.js';
 import { estiloElegido, figuraNuevo } from './estiloPelotari.js';
-import { PelotaGame, cutHeight, dropHeight, aimSide, DESCANSO, GANCHO, manoDe } from './game.js';
+import { PelotaGame, cutHeight, dropHeight, aimSide, DESCANSO, GANCHO, manoDe, RITO_SAQUE, riteSaque } from './game.js';
 import { PrimeraPersona } from './primeraPersona.js';
 import { bolaSVG } from './bola.js';
 // (quién va cansado, para las frases de los comentaristas con su género: comenta.js, deQuien)
@@ -409,6 +409,9 @@ export class PelotaMatch {
     this.game = new PelotaGame({ mode: o.mode || 'match', target: o.target, level: this.level, seed: o.seed, autoplay: o.autoplay, rivalStats: o.rivalStats, youStats: o.youStats,
       pairs: !!M, youRole: this.role, youMateStats: M?.youMate.stats, rivalMateStats: M?.rivalMate.stats, cuatro: this.cuatro && !M, camara: !!o.camara, reto: o.reto, herr: this.herrDe(),
       rivalZurdo: (() => { try { const rn = splitName(this.names.rival); return !!pelotariArq(o.rivalStats || {}, rn.name, rn.town || o.town || '', false).zurdo; } catch (e) { return false; } })() });
+    // (el pelotari nuevo saca como en la tele —bota dos veces y corre tres o cuatro pasos—; el de estilo explorador, como
+    // siempre: game.js, RITO_SAQUE y SERVE_FROM)
+    this.game.ritoDe = (id) => this.nuevoDe(id);
     this.herrK = this.herrDe();   // (la herramienta en la mano de cada pelotari: se pone en el bucle, cuando su figura está cargada)
     this.court.setCuatro?.(!!this.game.cuatro);   // (la raya del 4 y medio, solo en el Cuatro y Medio)
     this.rec = null; this.repAt = 0;
@@ -2101,9 +2104,15 @@ export class PelotaMatch {
       // el saque: el que saca lleva la pelota en la mano derecha mientras espera y mientras corre (lleva); al botarla, el
       // brazo baja con ella un instante (bota) y luego arma. manoW: dónde queda su mano, para dibujar ahí la pelota
       { const saca = g.serverP?.() === who && (g.phase === 'serveWait' || g.phase === 'servePrep');
-        st.lleva = saca && g.phase === 'serveWait' && !g.runUp ? 1 : 0; st.bota = saca && g.phase === 'servePrep' && g.phaseT < 0.19 ? 1 : 0;
-        // (yendo al saque, al trote, con la pelota delante del pecho y las dos manos, como en el frontón)
-        st.llevaC = saca && g.phase === 'serveWait' && g.runUp ? 1 : 0;
+        // (antes de correr, ya listo, bota la pelota dos veces contra el suelo: el brazo baja con ella en cada bote, game.js
+        // RITO_SAQUE; y después la recoge con las dos manos delante, como Altuna III y Laso en la tele)
+        // (solo el pelotari nuevo: el de estilo explorador, como estaba; game.js, ritoDe)
+        const espera = saca && g.phase === 'serveWait' && !g.runUp, tr = espera && this.nuevoDe(who) && g.listoT != null ? g.phaseT - g.listoT : null, rito = riteSaque(tr);
+        const recogida = tr != null && tr > RITO_SAQUE.botes.at(-1) + RITO_SAQUE.dura;
+        st.lleva = espera && !recogida ? 1 : 0; st.bota = (saca && g.phase === 'servePrep' && g.phaseT < 0.19) || (rito && rito.u < 0.8) ? 1 : 0;
+        // (yendo al saque, al trote, con la pelota delante del pecho y las dos manos, como en el frontón; y ya en la espera,
+        // después de botarla)
+        st.llevaC = saca && g.phase === 'serveWait' && (g.runUp || (recogida && !rito)) ? 1 : 0;
         if (conHerr) { st.lleva = 0; st.llevaC = 0; st.bota = 0; st.manoIzq = true; }   // (con herramienta, la pelota del saque va en la izquierda)
         if (st.bota) st.wind = 0; else if (saca && g.phase === 'servePrep') st.wind *= Math.min(1, (g.phaseT - 0.19) / 0.15);
         // (tras botarla arma como se arma corriendo: el brazo derecho atrás y abajo y el izquierdo recogido delante; el
@@ -2169,6 +2178,11 @@ export class PelotaMatch {
           // (apoyada en la palma, por fuera: glbChar.js la coloca con la forma de la mano. Si no ha podido, a un radio)
           const bw = this.bolaW?.[sv], v = this.v3; if (bw && bw.lengthSq() > 1e-6) v.copy(bw); else { v.copy(mw); if (mn) v.addScaledVector(mn, this.radioBola(esc)); } grp.worldToLocal(v);
           if (u > 0) { v.x += (g.ball.p.x - v.x) * u; v.y += (g.ball.p.y - v.y) * u; v.z += (g.ball.p.z - v.z) * u; }
+          // (los dos botes de antes del saque: de la mano al suelo, deprisa, y de vuelta a la mano; suena el bote, flojito)
+          const rito = g.phase === 'serveWait' && !g.runUp && this.nuevoDe(sv) && g.listoT != null ? riteSaque(g.phaseT - g.listoT) : null;
+          if (rito) { const r = this.radioBola(esc); v.y = r + (v.y - r) * Math.pow(Math.abs(1 - 2 * rito.u), 0.8);
+            const k = `${g.score?.you}-${g.score?.rival}-${Math.floor((g.phaseT - g.listoT) / RITO_SAQUE.ciclo)}-${rito.i}`;
+            if (rito.u >= 0.5 && this.boteRito !== k) { this.boteRito = k; if (!this.callada) this.audio.floor(0.35); } }
           C.ball.position.copy(v); C.shadow.position.set(v.x, 0.012, v.z);
         }
         // (y sin estela mientras la lleva y la bota: la estela es del pelotazo)

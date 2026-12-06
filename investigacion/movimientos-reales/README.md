@@ -38,6 +38,7 @@ Lo que se ha aprendido (17 nov):
 | `tabar-izquierda-2.json` | Elpelotari Tabar, técnica (la misma grabación) | golpe normal de izquierda, de verdad (no en espejo) | 30 | 51 |
 | `tabar-izquierda.json` | Elpelotari Tabar, técnica (de espalda, cerca; modelo grande de MediaPipe) | golpe normal de izquierda (OJO: en la preparación el jugador está medio fuera del encuadre; sólo vale el final) | 30 | 51 |
 | `tele-azul-por-arriba.json` | Partido profesional en la tele (de espalda, lejos) | derecha por arriba | 15 | 25 |
+| `altuna-saque.json` | Altuna III, semifinal del Manomanista 2025 (Frontón TV): la cámara baja de delante, desde el frontis (6 dic 2026; modelo grande) | el golpe del saque, después del bote: brazo derecho arriba y atrás, golpe de abajo arriba a la altura de la cadera | 25 | 27 |
 | `tele-rojo-derecha-hombro.json` | Partido profesional en la tele (de espalda, lejos) | derecha a la altura del hombro | 15 | 25 |
 
 Los vídeos comparados (real al lado del pelotari del juego) están en `entrega/movimientos-reales/`.

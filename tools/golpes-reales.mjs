@@ -28,6 +28,11 @@ export const GOLPES = {
   // (la izquierda, hasta el 37: desde el 38 sube la mano hacia la cara —en el vídeo se la lleva a la cara al acabar— y en el
   // juego la mano que pega le cruzaba por delante de la cara)
   HitL: { f: 'tabar-izquierda-2.json', vista: 'espalda', desde: 0, hasta: 37, arma: 26, imp: 32 },
+  // (el golpe del saque, de Altuna III en la semifinal del Manomanista 2025, con la cámara baja de la tele que le mira de
+  // frente desde el lado del frontis. Después del bote sube el brazo derecho atrás, por encima del hombro, con el izquierdo
+  // abierto hacia delante —el armado, 15—, lo baja de latigazo y le pega de abajo arriba a la altura de la cadera —19, la
+  // mano más deprisa—, y sigue con el brazo hacia arriba y adelante. Hasta el 23: luego la cámara corta)
+  SaqueG: { f: 'altuna-saque.json', vista: 'frente', desde: 7, hasta: 23, arma: 15, imp: 19 },
   // (el golpe por arriba de Erik Jaka —jaka-golpe-por-arriba.json, de frente— no vale: en ese ejercicio da una zancada de lado
   // de casi un metro y el vídeo parece grabado en espejo, así que los lados salen cambiados; y en su izquierda el detector ve a
   // otra persona en muchos fotogramas. Probado el 5 dic 2026: el cuerpo se iba de lado y se salía del sitio)
