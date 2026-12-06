@@ -1548,13 +1548,18 @@ const CIRC_CSS = `
    modo carrera del FIFA, y al lado, tu camino a primera. Nada tiene alto fijo: el héroe y la columna se estiran con la pantalla */
 .cx{min-height:0;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:clamp(10px,1.8vw,26px);padding:clamp(2px,1vh,8px) clamp(12px,2.4vw,34px) clamp(8px,2.2vh,18px);box-sizing:border-box}
 .lg-card.c3-card.ci-card{position:relative;z-index:1}
-.lg-root>.ci-fondo{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:#1a0b2e center/cover no-repeat;opacity:.24;filter:blur(10px) saturate(.8);transform:scale(1.1)}
+/* (la foto del frontón donde se juega, presente a la izquierda, detrás del partido, y fundida con el morado hacia la columna de
+   la derecha y hacia abajo: sin caja ni borde, como el fondo de las pantallas de los juegos de deportes. 6 dic, noche; el autor:
+   «se me queda sosa de diseño la página del circuito») */
+.lg-root>.ci-fondo{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:#1a0b2e center/cover no-repeat;opacity:.55;filter:blur(2px) saturate(.9) brightness(.85);transform:scale(1.04);
+  -webkit-mask-image:linear-gradient(90deg,#000 0%,#000 38%,rgba(0,0,0,.35) 62%,transparent 80%),linear-gradient(180deg,#000 55%,transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,#000 0%,#000 38%,rgba(0,0,0,.35) 62%,transparent 80%),linear-gradient(180deg,#000 55%,transparent 100%);mask-composite:intersect}
+.lg-root:has(>.ci-fondo)::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(18,6,31,.55) 0%,rgba(18,6,31,0) 30%,rgba(18,6,31,0) 60%,rgba(18,6,31,.7) 100%)}
 .cx-heroe{position:relative;min-height:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
-.cx-heroe::before{content:"";position:absolute;left:8%;right:8%;top:30%;bottom:6%;z-index:-1;pointer-events:none;background:radial-gradient(50% 55% at 50% 60%,rgba(255,79,200,.2),transparent 72%)}
+.cx-heroe::before{content:"";position:absolute;left:4%;right:4%;top:24%;bottom:4%;z-index:-1;pointer-events:none;background:radial-gradient(closest-side at 24% 56%,rgba(90,209,255,.34),transparent),radial-gradient(closest-side at 76% 56%,rgba(255,79,200,.36),transparent)}
 .cx-cab{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-width:0}
 .cx-tor{display:flex;flex-direction:column;gap:4px;min-width:0}
 .cx-tor small{font:700 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#ff8ad8}
-.cx-tor b{font:400 clamp(18px,5.2vh,32px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.55);text-wrap:balance}
+.cx-tor b{font:400 clamp(20px,6vh,38px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;text-wrap:balance;background:linear-gradient(180deg,#fff 35%,#fdeaf7 70%,#f6b8e2);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #3a0b4a) drop-shadow(0 4px 14px rgba(0,0,0,.5))}
 .cx-premio{flex:none;padding-top:3px;color:#ffc94d;font:700 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
 .cx-premio b{margin-left:3px;font:400 1.3em/1 var(--f-display,'MZ Display'),sans-serif;letter-spacing:0}
 .cx-rondas{list-style:none;margin:clamp(6px,1.4vh,10px) 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
@@ -1563,6 +1568,15 @@ const CIRC_CSS = `
 .cx-rondas li.on{background:#5ad1ff;box-shadow:0 2px 14px rgba(90,209,255,.45);color:#06202e}
 .cx-duelo{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;padding-top:clamp(4px,1vh,8px)}
 .cx-lado{position:relative;height:100%;min-height:0;display:flex;align-items:flex-end;justify-content:center;isolation:isolate}
+/* (debajo de cada uno, su foco en el suelo, del color de su camiseta; y al abrir, cada uno entra por su lado y el «VS» da un golpe de luz) */
+.cx-lado::after{content:"";position:absolute;left:12%;right:12%;bottom:-2%;height:14%;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,rgba(90,209,255,.55),transparent);filter:blur(4px)}
+.cx-lado.rv::after{background:radial-gradient(closest-side,rgba(255,79,200,.55),transparent)}
+.cx-lado.yo>.cx-fig{animation:cx-izq .7s cubic-bezier(.2,.9,.25,1) .1s both}.cx-lado.rv>.cx-fig{animation:cx-der .7s cubic-bezier(.2,.9,.25,1) .18s both}
+.cx-vs{animation:cx-vs .5s cubic-bezier(.2,1.6,.4,1) .55s both}
+@keyframes cx-izq{from{opacity:0;transform:translateX(-40%)}to{opacity:1;transform:none}}
+@keyframes cx-der{from{opacity:0;transform:translateX(40%)}to{opacity:1;transform:none}}
+@keyframes cx-vs{0%{opacity:0;transform:scale(2.4)}60%{opacity:1}100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.cx-lado>.cx-fig,.cx-vs{animation:none}}
 .cx-fig{display:block;height:100%;width:auto;max-width:100%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 10px 18px rgba(0,0,0,.55))}
 .cx-fig.nuevo{-webkit-mask-image:linear-gradient(180deg,#000 72%,transparent 98%);mask-image:linear-gradient(180deg,#000 72%,transparent 98%)}
 .cx-lado.dos .cx-fig{max-width:62%}.cx-lado.dos .cx-fig.atras{position:absolute;right:6%;bottom:0;height:86%;z-index:-1;filter:brightness(.8) drop-shadow(0 8px 14px rgba(0,0,0,.5))}
