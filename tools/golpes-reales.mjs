@@ -33,6 +33,10 @@ export const GOLPES = {
   // abierto hacia delante —el armado, 15—, lo baja de latigazo y le pega de abajo arriba a la altura de la cadera —19, la
   // mano más deprisa—, y sigue con el brazo hacia arriba y adelante. Hasta el 23: luego la cámara corta)
   SaqueG: { f: 'altuna-saque.json', vista: 'frente', desde: 7, hasta: 23, arma: 15, imp: 19 },
+  // (el golpe de aire de Altuna III en una repetición de la final, de un salto y por detrás —final.mp4, 872,6 a 874,4 s—, no
+  // vale: probado el 6 dic 2026, en el salto los dos pies dejan el suelo, la cadera se queda sin apoyo y el cuerpo salía
+  // sentado; y de tan lejos, en 640×360, el brazo bailaba de un fotograma a otro. Las repeticiones de la tele, para golpes
+  // de parado y de cerca)
   // (el golpe por arriba de Erik Jaka —jaka-golpe-por-arriba.json, de frente— no vale: en ese ejercicio da una zancada de lado
   // de casi un metro y el vídeo parece grabado en espejo, así que los lados salen cambiados; y en su izquierda el detector ve a
   // otra persona en muchos fotogramas. Probado el 5 dic 2026: el cuerpo se iba de lado y se salía del sitio)

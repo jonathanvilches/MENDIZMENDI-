@@ -917,8 +917,14 @@ export class PelotaMatch {
     // desde la grada, mirando a la pared izquierda, con la cancha a lo largo, siguiendo despacio la pelota. Se ve en la
     // repetición y entre tantos, nunca mientras se juega: «durante el juego… el juego tiene que ser el juego», 5 dic 2026)
     const zt = Math.max(8.5, Math.min(COURT.L - 5, bz)), xt = COURT.W / 2 + (C.contra ?? 2.6) + TELE.lado;
-    let lp = front ? [2.6, 2.3, 1.4] : k4 === 2 ? [-COURT.W / 2 + 0.9, 1.25, Math.min(COURT.L, bz + 3.5)] : k4 === 3 ? [0.6, 13.5, bz + 1.5] : [xt, Math.min(TELE.alto, (C.camTecho ?? Infinity) - 0.4), zt + TELE.adelanta];
-    let ll = front ? [f.b[0] * 0.6, Math.max(0.8, Math.min(3, f.b[1])), Math.max(5, bz)] : k4 === 2 ? [f.b[0], Math.max(0.6, Math.min(2.5, f.b[1])), bz - 4] : k4 === 3 ? [f.b[0] * 0.5, 0, bz - 0.6] : [-COURT.W * 0.14, 0.5, zt - 0.6];
+    // (el de antes, desde el frontis de cara a los pelotaris, es ahora el de abajo de la tele: junto al frontis, en la
+    // contracancha y a ras de suelo, con teleobjetivo, siguiendo de cerca al pelotari que va a por la pelota, como en las
+    // repeticiones de Frontón TV. 6 dic 2026)
+    let sigue = null;
+    if (front) { let dm = Infinity; for (const id in f.P) { const q = grp.worldToLocal(this.v3.set(f.P[id][0], f.P[id][1], f.P[id][2])), d = Math.hypot(q.x - f.b[0], q.z - f.b[2]); if (d < dm) { dm = d; sigue = [q.x, q.z]; } } }
+    const bajo = [COURT.W / 2 + Math.min(0.6, (C.contra ?? 2.6) * 0.3), 0.85, 1.4];
+    let lp = front ? (sigue ? bajo : [2.6, 2.3, 1.4]) : k4 === 2 ? [-COURT.W / 2 + 0.9, 1.25, Math.min(COURT.L, bz + 3.5)] : k4 === 3 ? [0.6, 13.5, bz + 1.5] : [xt, Math.min(TELE.alto, (C.camTecho ?? Infinity) - 0.4), zt + TELE.adelanta];
+    let ll = front ? (sigue ? [sigue[0], 1.05, sigue[1]] : [f.b[0] * 0.6, Math.max(0.8, Math.min(3, f.b[1])), Math.max(5, bz)]) : k4 === 2 ? [f.b[0], Math.max(0.6, Math.min(2.5, f.b[1])), bz - 4] : k4 === 3 ? [f.b[0] * 0.5, 0, bz - 0.6] : [-COURT.W * 0.14, 0.5, zt - 0.6];
     if (W) { const q = grp.worldToLocal(this.v3.set(W[0], W[1], W[2])), wx = q.x, wz = q.z;   // (lo grabado va en el mundo; la cámara, en el frontón)
       const pt = innerWidth < innerHeight; lp = pt ? [wx + 0.8, 2.7, wz + 3.8] : [wx + 0.7, 2.1, wz + 2.4];   // (en vertical, más atrás y más alto: si no, tapa media pantalla)
       ll = [(f.b[0] + wx) / 2, Math.max(0.9, Math.min(3.2, f.b[1])), Math.min(wz - 1.5, f.b[2])]; }
@@ -927,7 +933,9 @@ export class PelotaMatch {
     if (!this.camInit) { this.camPos.copy(wp); this.camLook.copy(wl); this.camInit = true; }
     const k = 1 - Math.exp(-4 * dt); this.camPos.lerp(wp, k); this.camLook.lerp(wl, k);
     this.cam.position.copy(this.camPos); this.cam.lookAt(this.camLook);
-    { const fv = W ? (innerWidth < innerHeight ? 66 : 58) : !front && k4 === 1 ? (innerWidth < innerHeight ? TELE.fovP : TELE.fov) : 50; if (Math.abs(this.cam.fov - fv) > 0.01) { this.cam.fov = fv; this.cam.updateProjectionMatrix(); } }
+    // (el de abajo, cerrado sobre el pelotari: le cabe entero con algo de aire, unos 3 m de alto, o 4,5 de pie en el móvil)
+    const fvBajo = sigue ? Math.max(14, Math.min(46, 2 * Math.atan((innerWidth < innerHeight ? 2.25 : 1.5) / Math.max(1, Math.hypot(sigue[0] - bajo[0], sigue[1] - bajo[2]))) * 180 / Math.PI)) : 0;
+    { const fv = W ? (innerWidth < innerHeight ? 66 : 58) : fvBajo || (!front && k4 === 1 ? (innerWidth < innerHeight ? TELE.fovP : TELE.fov) : 50); if (Math.abs(this.cam.fov - fv) > 0.01) { this.cam.fov = fv; this.cam.updateProjectionMatrix(); } }
     C.reboteSeeThrough?.(!!W && lp[2] > COURT.REBOTE - 2, dt);
   }
   // ------------------------------------------------------------ las partes del frontón
@@ -2294,8 +2302,13 @@ export class PelotaMatch {
       lp[0] = cp[0]; lp[1] = cp[1]; lp[2] = cp[2]; ll[0] = cl[0]; ll[1] = cl[1]; ll[2] = cl[2];
     } else if (saqueRv) {
       const S = g.players[g.serverP()];
-      lp[0] = Math.min(COURT.W / 2 + 1.2, S.x + 4.2); lp[1] = 1.7; lp[2] = S.z + 1.6; ll[0] = S.x - 0.6; ll[1] = 1.2; ll[2] = S.z - 3;
-    }
+      // (el pelotari nuevo, ya en su sitio, bota la pelota y la recoge: entonces, de frente y de cerca, como el primer plano
+      // del que va a sacar en la tele; al echar a correr, el de su lado. Con un corte entre uno y otro. 6 dic 2026)
+      const pl = !g.runUp && g.listoT != null && this.nuevoDe(g.serverP()) ? 1 : 2;
+      if (pl !== this.saquePl) { this.saquePl = pl; this.camInit = false; }
+      if (pl === 1) { lp[0] = Math.min(COURT.W / 2 + 0.8, S.x + 0.9); lp[1] = 1.45; lp[2] = S.z - 2.6; ll[0] = S.x + 0.1; ll[1] = 1.0; ll[2] = S.z; }
+      else { lp[0] = Math.min(COURT.W / 2 + 1.2, S.x + 4.2); lp[1] = 1.7; lp[2] = S.z + 1.6; ll[0] = S.x - 0.6; ll[1] = 1.2; ll[2] = S.z - 3; }
+    } else this.saquePl = 0;
     // la cámara fija clásica (Más opciones): alta, por detrás, centrada y quieta, como la tele de antes; se ve la cancha
     // entera y los dos pelotaris. Mientras se juega no se mueve ni corta; tras el tanto, los planos de siempre si la
     // dinámica está puesta
