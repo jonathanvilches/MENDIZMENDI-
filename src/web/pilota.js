@@ -5,6 +5,10 @@
 // siempre (los campeonatos, el partido libre y los frontones). Al volver del menú de pelota, otra vez aquí (src/main.js).
 // En el desarrollo, con ?app=pilota.
 import fondo from '../assets/pelota/fondos/media/mano.webp';
+import imgCamps from '../assets/pelota/fondos/media/gran.webp';
+import imgFrontones from '../assets/pelota/fondos/media/frontones.webp';
+import imgLeyendas from '../assets/pelota/fondos/media/coleccion.webp';
+import imgRetos from '../assets/pelota/fondos/retos.webp';
 import { offer, openInstall } from './install.js';
 import { isEU } from '../i18n.js';
 import { paginaNueva } from './update.js';
@@ -90,6 +94,24 @@ const CSS = `
 @media (orientation:portrait){.hp-cab{top:max(48px,env(safe-area-inset-top,0px) + 32px);bottom:auto;transform:none;max-width:calc(100vw - 48px)}.hp-bola{top:calc(22% - .5em)}.hp-golpe{top:22%}.hp-bts{margin-top:clamp(12px,3vh,28px)}}
 /* (mientras la pantalla de arranque está delante, la entrada espera: si no, se veía ya acabada) */
 #hp-inicio.espera *,#hp-inicio.espera *::before,#hp-inicio.espera *::after{animation-play-state:paused!important}
+/* (LA PÁGINA DE INICIO, MÁS ÚTIL. El autor, 6 dic 2026: «hay que mejorar la página de aterrizaje del juego… añadir todas las
+   mejoras posibles». Además de «Jugar», lo nuevo en una línea y cuatro accesos con su imagen —campeonatos, frontones,
+   leyendas y retos— que entran directos a esa parte del menú. Más imagen que texto: la foto de cada uno y una palabra) */
+.hp-nuevo{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:999px;background:rgba(4,20,12,.55);border:1px solid rgba(255,209,102,.35);backdrop-filter:blur(4px);
+  color:#fff;font:600 var(--fs-sm,14px)/1.2 var(--f-body,system-ui),sans-serif;animation:hp-sube .55s cubic-bezier(.2,.8,.2,1) 1.35s both}
+.hp-nuevo b{padding:3px 8px;border-radius:999px;background:#ffd166;color:#2a1600;font:800 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.12em}
+.hp-accesos{position:absolute;right:max(24px,env(safe-area-inset-right,0px) + 16px);top:50%;transform:translateY(-50%);display:grid;grid-template-columns:1fr;gap:10px;width:clamp(150px,17vw,230px)}
+.hp-acc{position:relative;display:block;aspect-ratio:16/9;border:0;padding:0;border-radius:12px;overflow:hidden;cursor:pointer;background:#0b2a1b;box-shadow:0 8px 22px rgba(0,0,0,.45);
+  -webkit-tap-highlight-color:transparent;transition:transform .15s,box-shadow .15s;animation:hp-acc .5s cubic-bezier(.2,1.2,.4,1) both}
+.hp-acc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .3s}
+.hp-acc::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.72));border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.hp-acc span{position:absolute;left:12px;bottom:9px;z-index:1;color:#fff;font:400 clamp(18px,2.2vw,24px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;letter-spacing:.03em;text-shadow:0 2px 6px rgba(0,0,0,.7)}
+.hp-acc:hover,.hp-acc:focus-visible{transform:translateY(-2px);box-shadow:0 12px 26px rgba(0,0,0,.55),0 0 0 2px #ffd166;outline:none}.hp-acc:hover img{transform:scale(1.05)}
+.hp-acc:nth-child(1){animation-delay:1.6s}.hp-acc:nth-child(2){animation-delay:1.7s}.hp-acc:nth-child(3){animation-delay:1.8s}.hp-acc:nth-child(4){animation-delay:1.9s}
+@keyframes hp-acc{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+@media (orientation:landscape) and (max-height:460px){.hp-accesos{gap:7px;width:clamp(130px,19vw,170px)}.hp-acc span{font-size:17px;left:9px;bottom:7px}.hp-nuevo{font-size:12px;padding:4px 10px 4px 6px}}
+@media (orientation:portrait){.hp-accesos{top:auto;bottom:max(18px,env(safe-area-inset-bottom,0px) + 12px);left:16px;right:16px;transform:none;width:auto;grid-template-columns:repeat(4,1fr);gap:8px}
+  .hp-acc{aspect-ratio:1/1}.hp-acc span{font-size:11px;left:6px;right:4px;bottom:6px;letter-spacing:0}@keyframes hp-acc{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}}
 @media (prefers-reduced-motion:reduce){#hp-inicio *,#hp-inicio *::before,#hp-inicio *::after,#hp-inicio.sale{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}.hp-bola,.hp-golpe,.hp-haz,.hp-velo::before{display:none}}`;
 
 /** La portada de Herri Pilota, encima de todo. listo: una promesa que se cumple cuando el menú de pelota ya está
@@ -105,8 +127,11 @@ export function pilotaInicio({ listo = Promise.resolve(), jugar = null } = {}) {
   el.innerHTML = `<img class="hp-fondo" src="${fondo}" alt="" decoding="async"><i class="hp-velo"></i><i class="hp-haz"></i>
     <div class="hp-cab"><span class="hp-bola" aria-hidden="true"><i></i></span><span class="hp-golpe" aria-hidden="true"></span><small>${eu ? 'Esku pilota' : 'Pelota a mano'}</small><h1>Herri Pilota</h1>
       <p>${eu ? 'Txapelketak, benetako azokak eta frontoi mitikoak' : 'Campeonatos, las ferias de verdad y los frontones míticos'}</p>
+      <span class="hp-nuevo"><b>${eu ? 'BERRIA' : 'NUEVO'}</b>${eu ? 'Benetako partidetako kolpeak eta frontoi biziagoak' : 'Golpes de partidos de verdad y frontones con más vida'}</span>
       <div class="hp-bts"><button class="hp-jugar" type="button">${PLAY}${eu ? 'Jokatu' : 'Jugar'}</button>
-      ${offer() ? `<button class="hp-inst" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>${eu ? 'Instalatu' : matchMedia('(pointer: coarse)').matches ? 'Instalar en el móvil' : 'Instalar la app'}</button>` : ''}</div></div>`;
+      ${offer() ? `<button class="hp-inst" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>${eu ? 'Instalatu' : matchMedia('(pointer: coarse)').matches ? 'Instalar en el móvil' : 'Instalar la app'}</button>` : ''}</div></div>
+    <nav class="hp-accesos" aria-label="${eu ? 'Zuzenean' : 'Directo a'}">${[['camps', imgCamps, eu ? 'Txapelketak' : 'Campeonatos'], ['frontones', imgFrontones, eu ? 'Frontoiak' : 'Frontones'], ['leyendas', imgLeyendas, eu ? 'Kondairak' : 'Leyendas'], ['retos', imgRetos, eu ? 'Erronkak' : 'Retos']]
+      .map(([k, src, t]) => `<button class="hp-acc" type="button" data-ir="${k}"><img src="${src}" alt="" decoding="async" loading="lazy"><span>${t}</span></button>`).join('')}</nav>`;
   document.body.appendChild(el);
   // (la entrada espera a la pantalla de arranque y a la letra del título: sin ella, el título salía en blanco y aparecía al
   // final, sin su golpe. Como mucho, 3 s por la letra y 16 por el arranque)
@@ -114,10 +139,12 @@ export function pilotaInicio({ listo = Promise.resolve(), jugar = null } = {}) {
     let letra = false; try { Promise.race([document.fonts.load("400 80px 'MZ Display'", 'HERRI PILOTA'), new Promise(r => setTimeout(r, 3000))]).then(() => { letra = true; }, () => { letra = true; }); } catch (e) { letra = true; }
     el.classList.add('espera'); const t0 = Date.now(), iv = setInterval(() => { if ((pa() || !letra) && Date.now() - t0 < 16000) return; clearInterval(iv); el.classList.remove('espera'); }, 40); }
   const b = el.querySelector('.hp-jugar');
-  let estado = 'carga', espera = false, fuera = false;
+  let estado = 'carga', espera = false, fuera = false, ir = null;
+  // (los accesos: se entra y se abre esa pestaña del menú de pelota, que ya está montado detrás)
+  const abre = () => { if (!ir) return; const k = ir; ir = null; setTimeout(() => document.querySelector(`.pm-pant .pm-tab[data-tab="${k}"]`)?.click(), 60); };
   // (al quitarse, el menú de detrás vuelve a hacer su entrada: se montó con la portada delante y nadie la vio)
   const reanima = () => { try { for (const r of document.querySelectorAll('.pel-root, .lg-root')) for (const a of r.getAnimations({ subtree: true })) { if (a.effect?.getComputedTiming?.().iterations !== Infinity) { a.currentTime = 0; a.play(); } } } catch (e) { } };
-  const entra = () => { if (fuera) return; fuera = true; el.classList.add('sale'); setTimeout(() => el.remove(), 320); reanima(); jugar?.(); };
+  const entra = () => { if (fuera) return; fuera = true; el.classList.add('sale'); setTimeout(() => el.remove(), 320); reanima(); jugar?.(); abre(); };
   listo.then(() => { estado = 'listo'; if (espera) entra(); }, (e) => {
     console.warn('[Herri Pilota] carga', e); estado = 'fallo'; espera = false;
     b.classList.remove('espera'); b.removeAttribute('aria-busy'); b.innerHTML = `${PLAY}${eu ? 'Berriro saiatu' : 'Reintentar'}`;
@@ -129,6 +156,7 @@ export function pilotaInicio({ listo = Promise.resolve(), jugar = null } = {}) {
     if (espera) return; espera = true;
     b.classList.add('espera'); b.setAttribute('aria-busy', 'true'); b.innerHTML = `${BOLA}${eu ? 'Prestatzen…' : 'Preparando…'}`;
   });
+  for (const a of el.querySelectorAll('.hp-acc')) a.addEventListener('click', () => { ir = a.dataset.ir; b.click(); });
   // (instalar Herri Pilota en la pantalla de inicio, con su nombre y su icono: el aviso del navegador o los pasos; web/install.js)
   el.querySelector('.hp-inst')?.addEventListener('click', () => openInstall(el, { nombre: 'Herri Pilota', icono: './pilota/icon-180.png', url: './herri-pilota/', texto: 'Pelota a mano: campeonatos y frontones míticos' }));
   setTimeout(() => b.focus({ preventScroll: true }), 50);
