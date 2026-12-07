@@ -23,6 +23,10 @@ const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _Y = new THREE.Vector
 // de giro, que se sacan del brazo al final—; y los del golpe, que cerca del contacto van sueltos)
 const HUESOS_FLUIDOS = /(Hips|Spine\d?|Neck|Head|Shoulder|Arm|ForeArm|Hand|UpLeg|Leg|Foot|ToeBase)$/, DEL_GOLPE = /(Spine\d?|Shoulder|Arm|ForeArm|Hand)$/, TIRON_JUEGO = 28;
 const _sp = new THREE.Quaternion(), _sd = new THREE.Quaternion();
+// (los pies en el suelo, _pisaSuelo: los movimientos en que el pie más bajo no tiene por qué pisar en cada imagen —la carrera,
+// que vuela entre zancada y zancada: ahí pisa lo más bajo de cada zancada—; y en los que el apoyo es otro —la estirada, que
+// acaba tumbado; el salto de celebrar, y el de rodillas, que se apoya en ellas—: ahí solo se sube lo que se meta en el suelo)
+const PIES_CORRE = /^(Run|Sprint)$/, PIES_AIRE = /^(Estirada|Celebrate2|Victoria)/, _pv = new THREE.Vector3(), _pv2 = new THREE.Vector3(), _pm4 = new THREE.Matrix4();
 // nombres de variante: los del encargo nuevo y, como reserva, los antiguos
 const ALIAS = { Normal: ['Neutral', 'Normal'], Neutral: ['Neutral', 'Normal'], Happy: ['Smile', 'Happy', 'SmileOpen'], Smile: ['Smile', 'Happy'],
   SmileOpen: ['SmileOpen', 'Happy'], Talk_A: ['TalkA', 'Talk_A'], TalkA: ['TalkA', 'Talk_A'], Talk_O: ['TalkO', 'Talk_O'], TalkO: ['TalkO', 'Talk_O'] };
@@ -1421,6 +1425,9 @@ export class GlbChar {
     // huesos en la imagen anterior, se deshace antes de animar: el mixer solo escribe un hueso cuando su valor cambia de
     // una imagen a otra, así que en un hueso que el clip tiene quieto el ajuste se sumaba imagen tras imagen. Un pelotari
     // cansado, parado o celebrando, acababa con el tronco dando vueltas sobre sí mismo, más deprisa cuanto más cansado
+    this._imagen = (this._imagen || 0) + 1;
+    // (la cadera que bajó o subió _pisaSuelo, a como estaba: antes que lo de _antesPost, que si hay ajustes la deja aún más atrás)
+    if (this._pisa) { this._pisa.h.position.copy(this._pisa.p0); this._pisa = null; }
     const A = this._antesPost;
     if (A?.vale) { for (let i = 0; i < A.b.length; i++) { A.b[i].quaternion.copy(A.q[i]); A.b[i].position.copy(A.p[i]); } A.vale = false; }
     // los huesos que se tocan después del mixer vuelven a su base (un clip puede no animarlos)
@@ -1479,8 +1486,125 @@ export class GlbChar {
       this.post(this, dt);   // ajustes encima de la animación (p. ej. el brazo de golpear en la pelota)
     }
     if (this.giros && !globalThis.__sinFluido) this._sinTirones(dt);
+    // (los pies en el suelo, lo último que mueve el cuerpo: después del alisado, que también gira las piernas)
+    if (this.giros && !globalThis.__sinPisar) { this._pisaSuelo(dt); this._sinParedes(); }
     if (this.giros) mueveGiros(this.giros, true);
     this._updateSprings(dt);
+  }
+
+  // LOS PIES, FIRMES EN EL SUELO (7 dic 2026, el autor: «el jugador al sacar no toca el suelo, va como levitando»; «es muy
+  // importante que los pies apoyen en el suelo, ya que son parte del movimiento y de la generación de fuerza de golpeo… En
+  // ningún momento se puede ni levitar ni traspasar»). Medido en un saque del partido: botando la pelota, agachado, los dos
+  // pies a 4 cm del suelo; armando, de 3 a 10. Lo de antes (sinSuelo al cargar, los ajustes del partido) solo subía lo que se
+  // metía en el suelo; lo que quedaba en el aire, en el aire se quedaba. Ahora, en el cuerpo nuevo, al final de cada imagen —con
+  // todo lo de encima ya puesto: el golpe, el saque, el pie que se planta—: lo más bajo de la piel de los dos pies (la suela) y,
+  // si no está justo en el suelo, el cuerpo entero baja o sube lo que falta desde la cadera, sin tocar las piernas: la postura
+  // es la misma y el pie de apoyo pisa. Corriendo, lo más bajo de cada zancada (las últimas seis décimas): el vuelo entre una
+  // y otra se queda; en la estirada, el salto de celebrar y el de rodillas, solo se sube lo que se meta (PIES_CORRE, PIES_AIRE).
+  // Con un golpe en marcha (golpeEntero), aunque corra por debajo, el pie pisa siempre. Va lo último —después del alisado de
+  // tirones, que también gira las piernas— y se deshace al empezar la imagen siguiente, como el resto de ajustes
+  // (cuánto pesa ahora la carrera y lo que se apoya en otra cosa, de 0 a 1: lo que el golpe deja de la animación de debajo)
+  _vuela() { let c = 0, a = 0, cm = 0; const Z = this._pielPies?.zancada || {};
+    for (const [n, x] of Object.entries(this.actions)) { if (!x.isRunning()) continue; const w = x.getEffectiveWeight(); if (PIES_CORRE.test(n)) { c += w; cm += w * (Z[n] || 0); } else if (PIES_AIRE.test(n)) a += w; }
+    cm = c > 1e-4 ? cm / c : 0;
+    // (con un golpe en marcha —entrando, pegando o saliendo— el pie pisa siempre: el apoyo es parte del golpe)
+    // (y al pasar de andar a correr, mientras pese más lo de andar, pisa como andando)
+    const g = this._ge ? 0 : 1, u = Math.min(1, Math.max(0, (Math.min(1, c) - 0.5) / 0.5));
+    c = u * u * (3 - 2 * u) * g; a = Math.min(1 - c, a * g); return { c, a, cm }; }
+  // (lo más bajo de la suela de los dos pies, sobre el suelo —el de la raíz del pelotari—, en metros; las pruebas lo miden)
+  _alturaPies() {
+    const P = this._pielPies || (this._pielPies = this._preparaPies()); if (!P) return null;
+    this.root.updateMatrixWorld(true);
+    let min = Infinity;
+    for (const g of P.mallas) { _pm4.multiplyMatrices(g.m.matrixWorld, g.m.bindMatrixInverse);
+      for (let i = 0; i < g.b.length; i++) { _pv.copy(g.v[i]).applyMatrix4(g.b[i].matrixWorld).applyMatrix4(_pm4); if (_pv.y < min) min = _pv.y; } }
+    if (!isFinite(min)) return null;
+    return min - this.root.getWorldPosition(_pv2).y;
+  }
+  _pisaSuelo(dt = 1 / 30) {
+    if (globalThis.__sinPisar || this._pisado === this._imagen) return; this._pisado = this._imagen;
+    const P = this._pielPies || (this._pielPies = this._preparaPies()); if (!P) return;
+    const alto = this._alturaPies(); if (alto == null) return;
+    // (corriendo, lo que le sobra a su carrera en lo más bajo de la zancada —medido una vez, _preparaPies—: así pisa una vez en
+    // cada zancada y vuela entre una y otra, como al correr; y si en este momento el pie va aún más bajo, lo justo para que no
+    // se meta. Con una memoria de las últimas zancadas, al arrancar o al pasar de andar a correr, lo de antes dejaba el pie
+    // 4-8 cm en el aire unas décimas)
+    const { c, a, cm } = this._vuela(), n = Math.max(0, 1 - c - a), zancada = Math.min(cm, alto);
+    const d = Math.max(-0.4, Math.min(0.4, n * alto + c * zancada + a * Math.min(0, alto)));
+    this._pisaInfo = { alto, zancada, c: +c.toFixed(2), a: +a.toFixed(2), d };   // (para las pruebas)
+    const M = globalThis.__pies ||= { imagenes: 0, peorAire: 0, peorDentro: 0 }; M.imagenes++;
+    if (d > M.peorAire) M.peorAire = +d.toFixed(3); if (-d > M.peorDentro) M.peorDentro = +(-d).toFixed(3);
+    if (Math.abs(d) < 5e-4) return;
+    const h = P.h; if (!this._pisa) this._pisa = { h, p0: h.position.clone() };
+    h.getWorldPosition(_pv); _pv.y -= d; h.position.copy(h.parent.worldToLocal(_pv));
+    this.root.updateMatrixWorld(true);
+    // (si el cuerpo ha bajado, la mano que iba cerca del suelo se vuelve a mirar: armSwing, sueloManos)
+    if (d > 0.005) this._sueloManos?.();
+  }
+  // NI LA MANO NI LA CABEZA NI EL PIE DENTRO DE LAS PAREDES (7 dic 2026, el autor: «En ningún momento se puede… traspasar
+  // ninguna de las paredes ni del suelo del frontón»). Medido en partido (tools/pelotari-paredes-partido.mjs): pegado a la
+  // pared izquierda, en una sotamano de izquierda la mano entraba 10 cm en ella, y la cabeza 2 en una izquierda. Con las
+  // paredes del frontón que pasa el partido (st.paredes, match.js: la izquierda, el frontis y, en el trinquete, la derecha),
+  // lo que más se meta de manos, dedos, antebrazos, cabeza y pies aparta el cuerpo entero lo justo, desde la cadera; se
+  // deshace al empezar la imagen siguiente, como _pisaSuelo
+  _sinParedes() {
+    const W = this.paredes; if (!W || !W.g) return;
+    const B = this._bParedes || (this._bParedes = (() => { const l = []; this.root.traverse(o => { if (o.isBone && /(Hand|HandMiddle4|HandIndex4|HandPinky4|Head|HeadTop_End|ForeArm|Foot|ToeBase|Toe_End)$/.test(o.name)) l.push([o, /Head(Top_End)?$/.test(o.name) ? 0.1 : 0.03]); }); return l; })());
+    const P = this._pielPies; if (!B.length || !P) return;
+    this.root.updateMatrixWorld(true); W.g.updateMatrixWorld(true);
+    let ex = 0, ix = 0, ez = 0;
+    for (const [b, r] of B) { W.g.worldToLocal(b.getWorldPosition(_pv));
+      if (W.x0 != null) ex = Math.max(ex, W.x0 + r - _pv.x);
+      if (W.x1 != null) ix = Math.max(ix, _pv.x - (W.x1 - r));
+      if (W.z0 != null) ez = Math.max(ez, W.z0 + r - _pv.z); }
+    const dx = ex > 0 && ix > 0 ? 0 : ex - ix, dz = ez;
+    const M = globalThis.__paredes ||= { imagenes: 0, peor: 0 }; M.imagenes++; if (Math.max(Math.abs(dx), dz) > M.peor) M.peor = +Math.max(Math.abs(dx), dz).toFixed(3);   // (para las pruebas)
+    if (Math.abs(dx) < 5e-4 && dz < 5e-4) return;
+    // (el apartado, del frontón al mundo)
+    const o = W.g.localToWorld(_pv.set(0, 0, 0)).clone(), dW = W.g.localToWorld(_pv2.set(dx, 0, dz)).sub(o);
+    const h = P.h; if (!this._pisa) this._pisa = { h, p0: h.position.clone() };
+    h.getWorldPosition(_pv).add(dW); h.position.copy(h.parent.worldToLocal(_pv));
+    this.root.updateMatrixWorld(true);
+  }
+  // (la suela: de la piel de cada pie, puntos pegados a su hueso de más peso —como mucho 40 por hueso—, en el espacio de ese
+  // hueso, como sinSuelo; se miden sin calcular la piel entera)
+  _preparaPies() {
+    let h = null; const mallas = [], RE = /(Left|Right)(Foot|ToeBase|Toe_End)$/;
+    this.root.traverse(o => { if (!h && o.isBone && /Hips$/.test(o.name)) h = o; if (o.isSkinnedMesh) mallas.push(o); });
+    if (!h || !mallas.length) return null;
+    const out = { h, mallas: [] };
+    for (const m of mallas) {
+      const si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight, pos = m.geometry.attributes.position; if (!si || !sw || !pos) continue;
+      const porHueso = new Map();
+      for (let i = 0; i < pos.count; i++) { let bk = 0, bw = -1; for (let k = 0; k < 4; k++) { const v = sw.getComponent(i, k); if (v > bw) { bw = v; bk = si.getComponent(i, k); } }
+        const hb = m.skeleton.bones[bk]; if (!hb || !RE.test(hb.name)) continue; let l = porHueso.get(bk); if (!l) porHueso.set(bk, l = []); l.push(i); }
+      if (!porHueso.size) continue;
+      const g = { m, b: [], v: [] };
+      for (const [bk, l] of porHueso) {
+        const hb = m.skeleton.bones[bk], aHueso = new THREE.Matrix4().multiplyMatrices(m.skeleton.boneInverses[bk], m.bindMatrix);
+        // (los más bajos en la postura de la piel —de pie, con los pies planos—: la suela; y unos cuantos repartidos por todo el
+        // pie, por si se pone de puntillas o apoya el talón)
+        const yb = new Map(l.map(j => [j, _pv.fromBufferAttribute(pos, j).applyMatrix4(m.bindMatrix).y]));
+        const ord = l.slice().sort((a, b) => yb.get(a) - yb.get(b)), toma = ord.slice(0, 40).concat(ord.filter((_, j) => j % Math.max(1, Math.ceil(ord.length / 16)) === 0));
+        for (const j of toma) { g.b.push(hb); g.v.push(new THREE.Vector3().fromBufferAttribute(pos, j).applyMatrix4(aHueso)); }
+      }
+      out.mallas.push(g);
+    }
+    if (!out.mallas.length) return null;
+    // (y de cada carrera, lo más bajo de la suela en toda su vuelta: lo que le sobra al pisar. Con el clip solo, en 40 instantes;
+    // los huesos, como estaban)
+    out.zancada = {};
+    const guarda = []; this.root.traverse(o => { if (o.isBone) guarda.push([o, o.quaternion.clone(), o.position.clone(), o.scale.clone()]); });
+    this._pielPies = out;
+    for (const [nm, x] of Object.entries(this.actions || {})) {
+      if (!PIES_CORRE.test(nm)) continue; const clip = x.getClip(); if (!clip || clip.duration < 0.05) continue;
+      const pon = posePara(this.root, clip); let m = Infinity;
+      for (let i = 0; i < 40; i++) { pon(clip.duration * i / 40); const y = this._alturaPies(); if (y != null && y < m) m = y; }
+      if (isFinite(m)) out.zancada[nm] = m;
+    }
+    for (const [b, q, p, e] of guarda) { b.quaternion.copy(q); b.position.copy(p); b.scale.copy(e); }
+    this.root.updateMatrixWorld(true);
+    return out;
   }
 
   // SIN TIRONES EN EL PARTIDO (6 dic 2026, de madrugada; el autor: «necesito movimiento más orgánico y fluido»). Medido en
@@ -2280,7 +2404,9 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     if (ang2 > tope) _mr.copy(_mI.identity().slerp(_mr, tope / ang2));
     giraMundo(HD, _mI.identity().slerp(_mr, miraW * 0.6));
   }
-  const p0 = char.post; char.post = (c, dt) => { p0(c, dt); apartaManos(c); if (GE) { sueloManos(); if (!globalThis.__sinMirada) miraPelota(get(), dt); } };
+  // (y la mano sobre el suelo otra vez si el cuerpo baja para pisar, al final de la imagen: _pisaSuelo)
+  if (GE) char._sueloManos = sueloManos;
+  const p0 = char.post; char.post = (c, dt) => { p0(c, dt); apartaManos(c); if (GE) { c.paredes = get()?.paredes || null; sueloManos(); if (!globalThis.__sinMirada) miraPelota(get(), dt); } };
   // para el juego, la última red: si la pelota que se dibuja (centro B y radio r, en el mundo) queda dentro de una de sus
   // manos, se aparta lo justo, desde el centro de esa palma hacia fuera (si está justo en el centro, hacia donde mira la
   // palma). Mueve B y devuelve cuánto. Lo usa pelota/match.js después de mover a todos

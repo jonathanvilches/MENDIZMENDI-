@@ -75,6 +75,13 @@ Lo pulido que ya vale para el nuevo:
   pelota a la espalda vuelve a lo suyo (`miraPelota` en glbChar.js; el partido le pasa la pelota en `st.bola`, match.js).
 - **Espera viva** (6 dic): sobre las puntas, rebote corto, el peso de un pie al otro, tronco, codos, muñecas y cabeza, cada
   cosa a su ritmo en un bucle de 2,4 s (`Ready` de `MOVS_NUEVO`).
+- **Los pies, firmes en el suelo** (7 dic; el autor: «el jugador al sacar no toca el suelo, va como levitando… En ningún momento
+  se puede ni levitar ni traspasar»): en cada imagen del partido, lo más bajo de la suela de los dos pies queda justo en el
+  suelo; el cuerpo baja o sube desde la cadera lo que falte, sin tocar la postura (`_pisaSuelo` en glbChar.js). Menos en lo que
+  vuela de verdad: la carrera entre zancadas, la estirada, el salto de celebrar y el de rodillas (`PIES_AIRE`). Antes, en el
+  saque, los dos pies quedaban de 3 a 10 cm en el aire al armar y 4 cm al botar la pelota. Se mide con
+  `tools/pelotari-paredes-partido.mjs`, que mira también las paredes: ni la mano, ni la cabeza, ni el pie más allá de la pared
+  izquierda o del frontis.
 - **Pies y tobillos** (7 dic, medidos con `tools/pelotari-pies.mjs` contra el pelotari de pie con los pies planos): en ningún
   golpe se mete el pie en el suelo (0,5 cm como mucho), el tobillo se dobla como mucho 30° hacia arriba y 17° hacia abajo,
   los dedos hasta 39° sobre la punta y el pie plano no resbala más de 1,3 cm por imagen. Al recibir el modelo nuevo, pasarlo
