@@ -564,7 +564,14 @@ const DERECHA_ARMADO = { Rm: [-0.66, 1.2, -0.12], Lm: [0.6, 1.1, 0.16], inclina:
 // 0,14 s. Solo en el cuerpo nuevo: CORTES_N y PRE_N)
 const DER_A = 0.42, DER_I = 0.56;
 const GR_DERECHA = derechaAmplia(GR.SaqueG);
-const ARMA_REAL = { ...Object.fromEntries(Object.entries(GR).map(([k, R]) => [k, poseReal(R.posturas[R.arma])])), Derecha: poseReal(GR_DERECHA.posturas[GR_DERECHA.arma]) };
+// (Y EL SAQUE, CON UN SOLO PASO, como la derecha. El autor, 7 dic 2026: «sigue afinando los golpes». En el vídeo de Altuna III,
+// después de botar la pelota, el pie izquierdo iba adelante, cruzaba por detrás del derecho —40 cm a su lado— y volvía
+// levantándose hasta la rodilla: se veía como una patada, y es el detector equivocándose con la tele, lejos y de lado. Ahora el
+// pie se queda apoyado mientras arma y da un paso largo y bajo hacia el frontis que acaba justo antes de pegar)
+const pasoLimpio = (R) => { const paso = pasoDerechaReal(R.posturas, R.arma, R.imp);
+  return { ...R, posturas: R.posturas.map((Q, f) => { const Lp = paso(f); return { ...Q, Lp, c: [+(Q.c[0] + medio(Lp, Q) - medio(Q.Lp, Q)).toFixed(3), Q.c[1], Q.c[2]] }; }) }; };
+const GR_SAQUE = pasoLimpio(GR.SaqueG);
+const ARMA_REAL = { ...Object.fromEntries(Object.entries(GR).map(([k, R]) => [k, poseReal(R.posturas[R.arma])])), SaqueG: poseReal(GR_SAQUE.posturas[GR_SAQUE.arma]), Derecha: poseReal(GR_DERECHA.posturas[GR_DERECHA.arma]) };
 // (el saque del cuerpo nuevo, al ritmo del vídeo de Altuna III: el armado y el contacto, a los segundos que van en el vídeo
 // desde el primer fotograma que se usa)
 const SAQ_A = +(GOLPES_REALES.SaqueG.arma / GOLPES_REALES.SaqueG.fps).toFixed(3), SAQ_I = +(GOLPES_REALES.SaqueG.imp / GOLPES_REALES.SaqueG.fps).toFixed(3);
@@ -609,7 +616,7 @@ const MOVS_NUEVO = {
   // de golpe, sin tiempo para girar; la pelota, del bote a la mano, tarda casi un segundo)
   // (sin mezcla con la espera al empezar: el juego le pone de lado nada más botarla, mientras sube la pelota —glbChar.js,
   // avanzaGE, la colocación—; el autor, 6 dic 2026, comparando con el vídeo: «esta parte, por ejemplo, es muy diferente»)
-  SaqueGFull: golpeReal(GR.SaqueG, SAQ_A, SAQ_I, 'R', 0, SIGUE_DERECHA),
+  SaqueGFull: golpeReal(GR_SAQUE, SAQ_A, SAQ_I, 'R', 0, SIGUE_DERECHA),
   LowFull: [T(0, ESPERA), T(0.30, mec(ARMA_B2, 102, 1.25)), T(0.38, mec(BAJA_B2, 76, 1.2)), T(0.44, mec(IMP_B2, 180, 1.15)), T(0.62, mec(SIG_B2, 108, 1.25)), T(1.05, ESPERA)],
   // (el golpe alto, el de verdad desde el 6 dic 2026: el golpe por arriba de Erik Jaka en su entrenamiento, con el móvil en la
   // contracancha bien puesto —tools/golpes-reales.mjs—: espera de lado con el pecho a la contracancha, sube el brazo derecho
