@@ -80,7 +80,11 @@ function apunta(T, b, c, dir, S) {
 // (con suelo: nunca la saca hacia abajo, por debajo del suelo. El autor, 3 dic 2026, de la estirada: «sigo creyendo que traspasa
 // el suelo»: tumbado, con la mano derecha por delante junto a la cabeza, la salida más cercana era hacia abajo y la mano acababa
 // 20 cm dentro del suelo. Solo el pelotari nuevo: el de estilo explorador, como estaba)
-export function sinCabeza(T, obj, { suelo = false } = {}) {
+// (con hombro —el pelotari nuevo, glbChar.js—: el brazo entero gira un poco desde el hombro, lo justo para sacar lo que se mete,
+// sin volver a colocar el codo. Medido en la estirada, con el brazo estirado por delante junto a la cabeza: recolocar sus dos
+// huesos dobla mucho el codo por un centímetro de más o de menos —un brazo recto está en el límite—, y de una imagen a otra el
+// antebrazo saltaba 137 grados por imagen². Girando desde el hombro, lo que se aparta crece con lo que se mete, sin saltos)
+export function sinCabeza(T, obj, { suelo = false, hombro = false } = {}) {
   const B = huesos(obj); if (!B) return 0;
   const S = obj.userData.sinCabS ||= { a: new T.Vector3(), b: new T.Vector3(), q: new T.Quaternion(), q2: new T.Quaternion(), q3: new T.Quaternion(), sh: new T.Vector3(), e: new T.Vector3(), w: new T.Vector3(), t: new T.Vector3(), lo: new T.Vector3(), sale: new T.Vector3(), tmp: new T.Vector3(), q4: new T.Vector3(), hm: new T.Matrix4(), hmInv: new T.Matrix4(), dl: new T.Vector3(), pole: new T.Vector3(), dir: new T.Vector3(), el: new T.Vector3() };
   obj.updateMatrixWorld(true);
@@ -96,10 +100,19 @@ export function sinCabeza(T, obj, { suelo = false } = {}) {
       const Sh = A.getWorldPosition(S.sh), E = F.getWorldPosition(S.e), W = H.getWorldPosition(S.w), lo = S.lo.subVectors(W, E).normalize();
       const L2 = E.distanceTo(W), kM = L2 / 0.26;   // (el grosor y el largo de la mano, a la talla de su antebrazo)
       const pts = [[S.q4.copy(Sh).lerp(E, 0.7), 0.045], [E.clone(), 0.045], [E.clone().lerp(W, 0.5), 0.04], [W.clone(), 0.04], [W.clone().addScaledVector(lo, 0.05 * kM), 0.04], [W.clone().addScaledVector(lo, 0.1 * kM), 0.03]];
-      let peor = 1, dl = null;
-      for (const [q, mg] of pts) { const kk = dentro(T, cab, hm, hmInv, q, mg * kM, S.sale, S.tmp); if (kk < peor) { peor = kk; dl = S.dl.subVectors(S.sale, q); } }
+      let peor = 1, dl = null, qP = null;
+      for (const [q, mg] of pts) { const kk = dentro(T, cab, hm, hmInv, q, mg * kM, S.sale, S.tmp); if (kk < peor) { peor = kk; dl = S.dl.subVectors(S.sale, q); qP = q; } }
       if (!dl) break;
       movido = true;
+      if (hombro) {
+        // (el punto más metido, a la superficie y un poco más, girando el brazo desde el hombro; con suelo, sin bajar de él)
+        const p0 = S.dir.subVectors(qP, Sh), objetivo = S.pole.copy(p0).addScaledVector(dl, 1.15);
+        if (suelo) { const y0 = obj.getWorldPosition(S.su ||= new T.Vector3()).y + 0.06 - Sh.y; if (objetivo.y < y0) objetivo.y = y0; }
+        if (p0.lengthSq() < 1e-8 || objetivo.lengthSq() < 1e-8) break;
+        const r = S.q.setFromUnitVectors(p0.normalize(), objetivo.normalize()), wq = A.getWorldQuaternion(S.q2).premultiply(r), pqI = A.parent.getWorldQuaternion(S.q3).invert();
+        A.quaternion.copy(pqI.multiply(wq)); A.updateMatrixWorld(true);
+        continue;
+      }
       // (la muñeca, hacia fuera lo que se metía lo más metido; el brazo, con sus dos huesos, doblado hacia el mismo lado)
       const Tg = S.t.copy(W).addScaledVector(dl, 1.15), L1 = Sh.distanceTo(E);
       if (suelo) { const y0 = obj.getWorldPosition(S.su ||= new T.Vector3()).y + 0.06; if (Tg.y < y0) Tg.y = y0; }

@@ -2184,7 +2184,8 @@ export class PelotaMatch {
         try { posturaSentado(T, side.obj, D.w[who] || 0, Math.sin(yw), Math.cos(yw), { asiento: as, atento: frente, dt }); } catch (e) { console.warn('silla', e); }
       }
       // (y las manos, nunca dentro de la cabeza: al celebrar, al lamentarse, al bailar o al beber; sinCabeza.js)
-      if (!this.sinCabOff) try { sinCabeza(T, side.obj, { suelo: !!side.rig?.char?.golpes }); } catch (e) { console.warn('cabeza', e); this.sinCabOff = true; }
+      // (el pelotari nuevo lo hace él, antes de alisar sus movimientos, glbChar.js armSwing: aquí, después, daba tirones)
+      if (!this.sinCabOff && !side.rig?.char?.sinCabezaDentro) try { sinCabeza(T, side.obj, { suelo: !!side.rig?.char?.golpes }); } catch (e) { console.warn('cabeza', e); this.sinCabOff = true; }
     }
     // (acabado el descanso y vuelto cada uno a su sitio, fuera; y el consejo de tu botillero, una vez sentado tu pelotari)
     if (this.desc) {

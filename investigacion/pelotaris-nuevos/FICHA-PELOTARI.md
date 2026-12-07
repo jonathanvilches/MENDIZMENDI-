@@ -82,6 +82,17 @@ Lo pulido que ya vale para el nuevo:
   saque, los dos pies quedaban de 3 a 10 cm en el aire al armar y 4 cm al botar la pelota. Se mide con
   `tools/pelotari-paredes-partido.mjs`, que mira también las paredes: ni la mano, ni la cabeza, ni el pie más allá de la pared
   izquierda o del frontis.
+  Desde la tarde del 7 dic, el cuerpo sigue lo que le toca con un muelle de una décima y lo que falta lo pone cada pierna
+  (`_muevePie`, como el pie con cinemática inversa de los juegos): el pie que se metería en el suelo sube doblando la rodilla y
+  el de apoyo que quedaría en el aire baja estirándola (solo andando o parado); el cuerpo entero, solo si hace falta más de
+  8 cm. Así la cadera ya no da saltos al mezclar dos posturas de piernas. Con un golpe en marcha, el pie pisa del todo solo lo
+  que manden las piernas del golpe (`_gePiernas`): corriendo, las de la carrera vuelan entre zancadas.
+- **Movimiento sin tirones, medido en partido** (7 dic; el autor: «Perfecciona los movimientos al máximo. Hasta que no puedas
+  más»): `tools/pelotari-calidad-partido.mjs` (con `SEED=7` siempre el mismo peloteo, para comparar un cambio con otro) mide,
+  imagen a imagen y en los dos pelotaris, los tirones de cada hueso (grados por imagen²), los saltos de la cadera, el pie que
+  resbala, el suelo y las paredes. Al recibir el modelo nuevo, pasarlo: ningún tirón de más de 80, la cadera sin saltos de
+  más de 8 cm por imagen², nada dentro del suelo ni de las paredes. Lo que dejan ver la carrera (rodillas 20-25) y el impacto
+  (el brazo, hasta 56) es de un cuerpo de verdad.
 - **Pies y tobillos** (7 dic, medidos con `tools/pelotari-pies.mjs` contra el pelotari de pie con los pies planos): en ningún
   golpe se mete el pie en el suelo (0,5 cm como mucho), el tobillo se dobla como mucho 30° hacia arriba y 17° hacia abajo,
   los dedos hasta 39° sobre la punta y el pie plano no resbala más de 1,3 cm por imagen. Al recibir el modelo nuevo, pasarlo

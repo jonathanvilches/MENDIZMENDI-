@@ -11,6 +11,7 @@
 //    pared izquierda o del frontis, como tools/pelotari-paredes-partido.mjs.
 // Dice el resumen de cada cosa y los peores momentos, con el pelotari, la fase y el movimiento.
 // Uso: node tools/pelotari-calidad-partido.mjs [segundos] [carpeta para un json con todo]   (servidor en 5173; URL=… si no)
+//      SEED=7 (mismo peloteo en cada prueba) · SIN=__sinCabeza,__sinAparta… (apaga ajustes) · ESTIRADA=1 (se tira en cuanto puede)
 import { chromium } from 'playwright-core';
 import { writeFileSync } from 'fs';
 const SEG = +(process.argv[2] || 40), OUT = process.argv[3] || null, URL = (process.env.URL || 'http://127.0.0.1:5173').replace(/\/$/, '');
@@ -18,6 +19,10 @@ const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true })).newPage(); const errs = [];
 p.on('pageerror', e => errs.push(e.message));
 if (process.env.SINPISAR) await p.addInitScript(() => { globalThis.__sinPisar = true; });
+// (SIN=__sinAparta,__sinSueloManos…: apaga esos ajustes del juego, para buscar de dónde sale un tirón)
+// (SEED=n: el azar del partido, siempre el mismo —el mismo peloteo—, para comparar un cambio con otro)
+if (process.env.SEED) await p.addInitScript((n) => { let a = n >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, +process.env.SEED);
+if (process.env.SIN) await p.addInitScript((l) => { for (const k of l.split(',')) globalThis[k] = true; }, process.env.SIN);
 await p.addInitScript(() => { localStorage.setItem('herrizherri-lang', 'es'); localStorage.setItem('herrizherri-mando-noofrecer', '1'); localStorage.setItem('herrizherri-pelota-repe', '0'); localStorage.setItem('herrizherri-perfil-v1', JSON.stringify({ v: 1, name: 'Ane', seen: { heroBenat: true, dog: true } })); });
 await p.goto(`${URL}/?app=pilota`, { timeout: 300000 });
 await p.waitForSelector('.hp-jugar', { timeout: 300000 }); await p.waitForTimeout(1500); await p.evaluate(() => document.querySelector('.hp-jugar')?.click());
@@ -32,7 +37,9 @@ await p.waitForTimeout(4000);
 await p.evaluate(() => { const m = window.__game.pelotaMatch, g = m.game; if (g.phase === 'intro') g.start(); window.__rt && (window.__rt.active = false); g.autoplay = true; g.target = 99; g.toServe(); });
 const N = Math.round(SEG * 30), filas = [];
 for (let k = 0; k < N; k++) {
-  const r = await p.evaluate(() => { const m = window.__game.pelotaMatch, g = m.game, T = window.__THREE; if (!m.active) return null;
+  const r = await p.evaluate((EST) => { const m = window.__game.pelotaMatch, g = m.game, T = window.__THREE; if (!m.active) return null;
+    // (ESTIRADA=1: en cuanto le toca a tu pelotari en el peloteo, se tira, para medir la estirada, que en 40 s no siempre sale)
+    if (EST && !window.__tirado && g.phase === 'rally' && g.rally?.turn === g.side('you') && !g.players.you.est) { window.__tirado = true; g.tirate('you', { ux: 0.8, uz: 0.6, k: 0.6 }); }
     if (m.hud.panelEl) m.hud.closePanel?.(); if (m.replay) m.endReplay?.();
     (window.__game.pelotaTick || ((d) => m.update(d)))(1 / 30);
     const G = m.court.group, out = [], S = (window.__cal ||= {});
@@ -58,8 +65,8 @@ for (let k = 0; k < N; k++) {
       const pie = ch._alturaPies ? ch._alturaPies() : null, vu = ch._vuela ? ch._vuela() : { c: 0, a: 0 };
       let pared = 0; ch.root.traverse(o => { if (!o.isBone || !/(Hand|HandMiddle4|Head|ForeArm|Foot|ToeBase)$/.test(o.name)) return; const v = G.worldToLocal(o.getWorldPosition(new T.Vector3())), rr = /Head$/.test(o.name) ? 0.1 : 0.02; pared = Math.max(pared, -5 - (v.x - rr), -(v.z - rr)); });
       const ge = ch._ge ? ch._ge.n + ':' + ch._ge.fase : (ch.currentName || '');
-      out.push({ who, j: +peor.toFixed(1), hueso, salto: +salto.toFixed(2), resbala: +resbala.toFixed(1), pieR, pie: pie == null ? null : +(pie * 100).toFixed(1), c: +vu.c.toFixed(2), a: +vu.a.toFixed(2), pared: +(pared * 100).toFixed(1), crudo: ch._pisaInfo ? +(ch._pisaInfo.alto * 100).toFixed(1) : null, meta: ch._pisaInfo?.meta != null ? +(ch._pisaInfo.meta * 100).toFixed(1) : null, ge, v: +(m.game.players?.[who]?.speed || 0).toFixed(1) }); }
-    return { fase: g.phase, out }; });
+      out.push({ who, j: +peor.toFixed(1), hueso, salto: +salto.toFixed(2), resbala: +resbala.toFixed(1), pieR, pie: pie == null ? null : +(pie * 100).toFixed(1), c: +vu.c.toFixed(2), a: +vu.a.toFixed(2), pared: +(pared * 100).toFixed(1), crudo: ch._pisaInfo ? +(ch._pisaInfo.alto * 100).toFixed(1) : null, meta: ch._pisaInfo?.meta != null ? +(ch._pisaInfo.meta * 100).toFixed(1) : null, ik: ch._pisaInfo?.ik ? ch._pisaInfo.ik.map(x => +(x * 100).toFixed(1)) : null, ge, v: +(m.game.players?.[who]?.speed || 0).toFixed(1) }); }
+    return { fase: g.phase, out }; }, !!process.env.ESTIRADA);
   if (!r) break;
   for (const x of r.out) filas.push({ k, fase: r.fase, ...x });
 }
