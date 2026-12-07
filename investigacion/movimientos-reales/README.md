@@ -60,3 +60,11 @@ hay que corregir al pasarlo al cuerpo del juego, porque si no se aleja del víde
 falta, con las manos en su sitio— y los pies, contados desde debajo de la cadera. Se comprueba con la misma cámara que el vídeo:
 el ángulo de cada parte del cuerpo en el juego y en el vídeo, fotograma a fotograma (en la derecha, el tronco a 5°, las manos a
 5° y las piernas a 8-21°).
+
+**La izquierda, la derecha en espejo; y el cuello** (7 dic 2026, noche; el autor: «El de derecha, bueno, no está mal, pero el de
+izquierda no está bien»; «añadir movilidad al cuello… Tiene un ligero movimiento, pero no se deforma»). Ningún vídeo trae una
+izquierda entera y limpia: la de Tabar (`tabar-izquierda-2`) no convencía, y la de Altuna III en la final, de la tele y de lejos,
+salía rota (la cabeza girada 100° sobre el pecho y, al taparle Laso, las rodillas al suelo; no se guarda). La izquierda del
+juego es la derecha calcada en espejo, con el pie derecho delante. Y el cuello y la cabeza del vídeo, sumados, como mucho lo que
+gira una persona sin forzar (55° a cada lado, 35° arriba, 25° abajo, 10° de lado), un tercio el cuello y el resto la cabeza
+(`cuelloSano`, `pelotaMoves.js`); en el partido, la cabeza que sigue a la pelota no pasa de 60° sobre el pecho (`glbChar.js`).

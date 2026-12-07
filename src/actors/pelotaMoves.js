@@ -483,7 +483,15 @@ const mec = (P, grados, k = 1) => codo(gira(P, k), grados);
 // de pie). Los antebrazos, con el giro de la espera.
 const mezclaP = (A, B, u) => { const o = { ...B }; for (const k of Object.keys(B)) { const a = A[k], b = B[k]; if (Array.isArray(a) && Array.isArray(b)) o[k] = b.map((x, j) => +(a[j] + (x - a[j]) * u).toFixed(3)); else if (typeof a === 'number' && typeof b === 'number') o[k] = +(a + (b - a) * u).toFixed(2); } return o; };
 // (y después del contacto, las manos no más arriba del hombro: al seguir, la de la izquierda cruzaba por delante de la cara)
-const poseReal = (Q, despues = false) => { const o = { ...ESPERA, ...Q, c: [Q.c[0], +(Q.c[1] + ESPERA.c[1]).toFixed(3), Q.c[2]] };
+// EL CUELLO NO SE DEFORMA (7 dic 2026, noche; el autor: «añadir movilidad al cuello, porque si no se te deforma… Tiene un ligero
+// movimiento, pero no se deforma»). El cuello y la cabeza del vídeo, sumados, como mucho lo que gira una persona sin forzar
+// —55° a cada lado, 35° hacia arriba, 25° hacia abajo y 10° de lado— y repartidos como en el cuerpo: el cuello, un poco (un
+// tercio), y el resto la cabeza, que gira encima de él. La izquierda de Altuna, de la tele, giraba la cabeza 100° sobre el pecho:
+// el cuello se retorcía
+const CUELLO_MAX = [[-35, 25], [-55, 55], [-10, 10]], CUELLO_PARTE = 0.3;
+const cuelloSano = (o) => { if (!o.N || !o.Hd) return o; const t = [0, 1, 2].map(i => Math.max(CUELLO_MAX[i][0], Math.min(CUELLO_MAX[i][1], o.N[i] + o.Hd[i])));
+  return { ...o, N: t.map(v => +(v * CUELLO_PARTE).toFixed(1)), Hd: t.map(v => +(v * (1 - CUELLO_PARTE)).toFixed(1)) }; };
+const poseReal = (Q, despues = false) => { const o = cuelloSano({ ...ESPERA, ...Q, c: [Q.c[0], +(Q.c[1] + ESPERA.c[1]).toFixed(3), Q.c[2]] });
   if (despues) for (const k of ['Rm', 'Lm']) o[k] = [o[k][0], Math.min(o[k][1], 1.1), o[k][2]];
   return o; };
 // (y tras el contacto, la mano que no pega baja a su costado, a la altura de la cadera: con las dos delante del pecho, el
@@ -529,7 +537,11 @@ const GR = Object.fromEntries(Object.entries(GOLPES_REALES).map(([k, R]) => [k, 
 // lado del de verdad, desde la misma cámara: la de verdad dobla el tronco hacia la pelota y la del juego iba derecha)
 const CALCO_CADERA = -0.03;
 const ritmoReal = (R) => [+(R.arma / R.fps).toFixed(3), +(R.imp / R.fps).toFixed(3)];
-const [DER_A, DER_I] = ritmoReal(GR.Hit), [IZQ_A, IZQ_I] = ritmoReal(GR.HitL);
+// (la izquierda, la derecha calcada en espejo, con el pie derecho delante: el autor da la derecha por buena —«no está mal»— y la
+// izquierda no —«no está bien»—. La de Tabar, de espaldas, no convencía; la de Altuna III en la final, de la tele y de lejos,
+// salía rota: la cabeza girada 100° sobre el pecho y, al taparle Laso, las rodillas al suelo. Ningún vídeo trae una izquierda
+// entera y limpia; la derecha de Tabar, sí, y la izquierda de un pelotari es su derecha con la otra mano —HitLFull, de ESPEJO—)
+const [DER_A, DER_I] = ritmoReal(GR.Hit), [IZQ_A, IZQ_I] = [DER_A, DER_I];
 // (y el saque, el de Rekalde —el vídeo que pasó el autor—, calcado igual: el de Altuna III de la tele se cortaba dos fotogramas después
 // de pegar y el final era inventado; el de Rekalde sigue hasta que empieza a levantarse, y ahí se queda un momento antes de volver)
 const [SAQ_A, SAQ_I] = ritmoReal(GR.SaqueR), SIGUE_SAQUE = [[0.30, {}]];
@@ -565,7 +577,7 @@ const MOVS_NUEVO = {
   // 1.25)), T(0.74, mec(CRUZA_H, 92, 1.25)), T(1.08, ESPERA)], y la izquierda, en espejo)
   // (la derecha y la izquierda, calcadas de las de Tabar: LOS GOLPES CALCADOS, más arriba)
   HitFull: golpeReal(GR.Hit, DER_A, DER_I, 'R', 0.25, null, true),
-  HitLFull: golpeReal(GR.HitL, IZQ_A, IZQ_I, 'L', 0.25, null, true),
+  // (la izquierda, la derecha en espejo: ESPEJO, más abajo)
   // (el golpe del saque, el de verdad: el de Altuna III en la semifinal del Manomanista 2025, de la tele. Tras el bote, de
   // lado —el pecho hacia la contracancha, el hombro izquierdo al frontis—, el brazo derecho arriba y atrás con el izquierdo
   // abierto hacia el frontis; le pega de abajo arriba a la altura de la cadera girando hacia el frontis y sigue con el brazo
@@ -751,7 +763,7 @@ const BOTA = { ...REPOSO, Rm: [-0.27, 0.6, 0.3], Rc: [-0.4, -1, -0.2] };
 const LLEVA_C = { ...REPOSO, Rm: [-0.20, 0.86, 0.22], Rc: [-0.5, -1, -0.3], RtN: 45 };
 export const ARMADOS = { Hit: ARMADO, Low: ARMADO_B, High: ARMADO_A, Gancho: ARMADO_A, Volea: ARMADO_V, Lleva: LLEVA, LlevaC: LLEVA_C, Bota: BOTA, Saque: SAQUE_ARMA };
 // (los del cuerpo nuevo que son distintos: MOVS_NUEVO)
-const ARMADOS_N = { Hit: ARMA_REAL.Hit, HitL: ARMA_REAL.HitL, Saque: ARMA_REAL.SaqueG, Low: mec(ARMA_B2, 102, 1.25), High: ARMA_REAL.High, Gancho: mec(ARMA_G2, 95, 1.15), Volea: mec(ARMA_V2, 92, 1.15), Besagain: mec(ARMA_BS2, 88, 1.15) };   // (los del 3 dic: ARMA_H…)
+const ARMADOS_N = { Hit: ARMA_REAL.Hit, Saque: ARMA_REAL.SaqueG, Low: mec(ARMA_B2, 102, 1.25), High: ARMA_REAL.High, Gancho: mec(ARMA_G2, 95, 1.15), Volea: mec(ARMA_V2, 92, 1.15), Besagain: mec(ARMA_BS2, 88, 1.15) };   // (los del 3 dic: ARMA_H…)
 
 function espejo(p) {
   const o = {};
@@ -1446,6 +1458,8 @@ function hornea(M, nombre, keys, loop, id = nombre) {
   // está más abierto que sus caderas, y los pies del vídeo salían más separados —la espinilla, 20-30° hacia fuera—)
   if (F?.calco && M.cuerpo) { const dL = R.LU.P.x - R.LP.P.x, dR = R.RU.P.x - R.RP.P.x;
     for (const P of poses) { P.Lp = [P.Lp[0] + dL, P.Lp[1], P.Lp[2]]; P.Rp = [P.Rp[0] + dR, P.Rp[1], P.Rp[2]]; } }
+  // (y en el cuerpo nuevo, el cuello de todas las posturas dentro de lo que gira una persona, repartido entre cuello y cabeza: cuelloSano)
+  if (M.cuerpo) for (let i = 0; i < poses.length; i++) poses[i] = cuelloSano(poses[i]);
   if (F) piesGolpe(poses, R[ESC]?.kP || 1);
   // (en los calcados, el tronco —de la cadera al medio de los hombros— hacia donde iba el del vídeo: la herramienta da el giro
   // del pecho entero, pero aquí se reparte entre la pelvis y los tres huesos de la espalda y los de abajo giran solo una parte,

@@ -2518,7 +2518,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
   // espalda —más de 110°— o sin pelota en juego, la cabeza vuelve a lo suyo
   const HD = B.mixamorigHead || B.Head, NK = B.mixamorigNeck || B.Neck;
   const _mf = new THREE.Vector3(), _mb = new THREE.Vector3(), _mh = new THREE.Vector3(), _mq = new THREE.Quaternion(), _mr = new THREE.Quaternion(), _mp = new THREE.Quaternion(), _mI = new THREE.Quaternion();
-  let miraW = 0, miraDir = null, delanteCab = null;
+  let miraW = 0, miraDir = null, delanteCab = null, delantePecho = null; const PE = B.mixamorigSpine2 || B.Spine2, _mt = new THREE.Vector3(), _mc = new THREE.Vector3();
   const giraMundo = (b, D) => { b.parent.getWorldQuaternion(_mp); b.getWorldQuaternion(_mq); b.quaternion.copy(_mp.invert().multiply(D).multiply(_mq)); b.updateWorldMatrix(false, true); };
   function miraPelota(st, dt) {
     if (!HD || !NK || !(dt > 0)) return;
@@ -2526,7 +2526,10 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     // mirando hacia +Z—, la primera vez)
     if (!delanteCab) { let sk = null; char.root.traverse(o => { if (!sk && o.isSkinnedMesh && o.skeleton.bones.includes(HD)) sk = o.skeleton; });
       const qh = new THREE.Quaternion(); if (sk) new THREE.Matrix4().copy(sk.boneInverses[sk.bones.indexOf(HD)]).invert().decompose(new THREE.Vector3(), qh, new THREE.Vector3());
-      delanteCab = new THREE.Vector3(0, 0, 1).applyQuaternion(qh.invert()).normalize(); return; }
+      delanteCab = new THREE.Vector3(0, 0, 1).applyQuaternion(qh.invert()).normalize();
+      // (y hacia dónde mira el pecho, en el último hueso de la espalda: el cuello no gira la cara más allá de lo humano sobre él)
+      const qp = new THREE.Quaternion(); if (sk && PE && sk.bones.includes(PE)) new THREE.Matrix4().copy(sk.boneInverses[sk.bones.indexOf(PE)]).invert().decompose(new THREE.Vector3(), qp, new THREE.Vector3());
+      delantePecho = PE ? new THREE.Vector3(0, 0, 1).applyQuaternion(qp.invert()).normalize() : null; return; }
     const ob = st?.bola, hay = !!ob && ob.visible !== false && !st.entre && !st.estirada;
     HD.updateWorldMatrix(true, false); HD.getWorldPosition(_mh); HD.getWorldQuaternion(_mq); _mf.copy(delanteCab).applyQuaternion(_mq);
     let quiere = 0;
@@ -2534,12 +2537,18 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       if (d > 0.3) { _mb.divideScalar(d); miraDir = miraDir ? miraDir.lerp(_mb, 1 - Math.exp(-dt / 0.07)).normalize() : _mb.clone(); quiere = _mf.angleTo(miraDir) < 110 * Math.PI / 180 ? 0.9 : 0; } }
     miraW += (quiere - miraW) * (1 - Math.exp(-dt / 0.25));
     if (miraW < 0.01 || !miraDir) return;
-    // (el giro de la cara hasta la pelota, como mucho 70°, y de él, el peso de ahora: un tercio el cuello y el resto la cabeza)
-    _mr.setFromUnitVectors(_mf, miraDir); const ang = 2 * Math.acos(Math.min(1, Math.abs(_mr.w)));
+    // (EL CUELLO NO SE DEFORMA —7 dic 2026, noche; el autor: «el cuello no se deforma. Tiene un ligero movimiento»—: la cara mira
+    // a la pelota, pero como mucho 60° sobre el pecho, lo que gira una persona sin forzar; más allá, la cabeza se queda en el tope
+    // y la pelota la siguen los ojos. Antes, la cabeza del golpe más estos 70° llegaban a 110° y el cuello se retorcía)
+    _mt.copy(miraDir);
+    if (delantePecho) { PE.getWorldQuaternion(_mp); _mc.copy(delantePecho).applyQuaternion(_mp);
+      const ap = _mc.angleTo(_mt), TP = 60 * Math.PI / 180; if (ap > TP) { _mr.setFromUnitVectors(_mc, _mt); _mt.copy(_mc).applyQuaternion(_mI.identity().slerp(_mr, TP / ap)); } }
+    // (el giro de la cara hasta allí, como mucho 70°, y de él, el peso de ahora: un poco el cuello —el 30 %— y el resto la cabeza)
+    _mr.setFromUnitVectors(_mf, _mt); const ang = 2 * Math.acos(Math.min(1, Math.abs(_mr.w)));
     if (ang > 70 * Math.PI / 180) _mr.copy(_mI.identity().slerp(_mr, (70 * Math.PI / 180) / ang));
-    giraMundo(NK, _mI.identity().slerp(_mr, miraW * 0.35));
-    HD.getWorldQuaternion(_mq); _mf.copy(delanteCab).applyQuaternion(_mq); _mr.setFromUnitVectors(_mf, miraDir);
-    const ang2 = 2 * Math.acos(Math.min(1, Math.abs(_mr.w))), tope = 70 * Math.PI / 180 * (1 - 0.35 * miraW);
+    giraMundo(NK, _mI.identity().slerp(_mr, miraW * 0.3));
+    HD.getWorldQuaternion(_mq); _mf.copy(delanteCab).applyQuaternion(_mq); _mr.setFromUnitVectors(_mf, _mt);
+    const ang2 = 2 * Math.acos(Math.min(1, Math.abs(_mr.w))), tope = 70 * Math.PI / 180 * (1 - 0.3 * miraW);
     if (ang2 > tope) _mr.copy(_mI.identity().slerp(_mr, tope / ang2));
     giraMundo(HD, _mI.identity().slerp(_mr, miraW * 0.6));
   }
