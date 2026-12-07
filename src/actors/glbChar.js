@@ -2046,7 +2046,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
   //  · st.ge.prep: el golpe que prepara (match.js, armaPara); st.tc: cuánto falta para tocarla; st.swing ≥ 0: ha pegado o
   //    ha fallado; st.golpe: el que ha dado; st.contacto: dónde la ha tocado
   const GE = char.golpes, pistasGE = {}, _gq = new THREE.Quaternion(), _gv = new THREE.Vector3();
-  let ge = null, geFuera = null, quietoS = null;   // (el golpe que hace y, si empieza otro antes de acabar este, el de antes, que se va; y lo quieto que está, suavizado)
+  let ge = null, geFuera = null, quietoS = null, velS = null;   // (el golpe que hace y, si empieza otro antes de acabar este, el de antes, que se va; y lo quieto que está, suavizado)
   const pistas = (n) => {
     if (pistasGE[n] !== undefined) return pistasGE[n];
     const G = GE?.[n], a = G && char.actions[G.full]; if (!a) return (pistasGE[n] = null);
@@ -2141,7 +2141,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     // golpe. Ahora entra a su ritmo, el que le dé la pelota —llega entero al 60 % de lo que falta para tocarla, entre 5 y 14 por
     // segundo—, y sale en un quinto de segundo; y la mezcla, con arranque y frenada suaves —liso—, no en línea recta)
     const entra = tc != null ? Math.max(5, Math.min(14, 1 / Math.max(0.05, tc * 0.6))) : 6;
-    g.k = acaba ? g.k - dt * (fuera ? 5 : g.fase === 'deshace' ? 4.5 : 5) : g.guardia && g.fase === 'arma' ? (g.coloca ? Math.min(1, g.k + dt * 4) : Math.max(0, g.k - dt * 5)) : Math.min(1, g.k + dt * entra);
+    g.k = acaba ? g.k - dt * (fuera ? 5 : g.fase === 'deshace' ? 4.5 : 5) : g.guardia && g.fase === 'arma' ? (g.coloca ? Math.min(1, g.k + dt * 4) : Math.max(0, g.k - dt * 5)) : Math.min(1, g.k + dt * (g.rapido ? 12 : entra));
     // (SE PLANTA PARA PEGAR. El autor, 5 dic 2026: «que cada golpe… esté perfecto». Llegando corriendo, las piernas seguían su
     // zancada hasta el contacto y la cadera no bajaba: la dejada baja y la sotamano se daban de pie, con los brazos abiertos sin
     // llegar a la pelota. Como un pelotari de verdad, en el último momento se planta: las piernas y la cadera del golpe entran
@@ -2152,7 +2152,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     // alrededor del contacto —de una décima antes a una después, y deja la postura en otra décima y media—, y menos cuanto más
     // deprisa se mueve: a 3 m/s, nada)
     const lis = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }, sube = lis((g.t - (G.imp - 0.12)) / 0.12), baja = lis((g.t - (G.imp + 0.1)) / 0.15);   // (con arranque y frenada suaves)
-    const planta = g.fase === 'deshace' ? 0 : 0.85 * sube * (1 - baja) * Math.max(0, 1 - (st.speed || 0) / 3);
+    const planta = g.fase === 'deshace' ? 0 : 0.85 * sube * (1 - baja) * Math.max(0, 1 - (velS ?? st.speed ?? 0) / 3);   // (con la velocidad suavizada: al frenar, sin saltos)
     if (g.k > 0) { const kk = Math.min(1, Math.max(0, g.k)); ponGE(P2, g.t, kk * kk * (3 - 2 * kk), Math.max(quieto, planta)); }
     return g.k > 0;
   };
@@ -2166,10 +2166,11 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       // (en el saque, el golpe es el del saque aunque el partido lo pida como sotamano)
       const n = ge?.n === 'SaqueG' ? 'SaqueG' : GE[st.golpe] && pistas(st.golpe) ? st.golpe : ge?.n || prep;
       if (n) {
-        if (!ge) ge = { n, t: GE[n].imp, fase: 'sigue', k: 1 };   // (sin haber armado: al menos el golpe, desde el impacto)
+        // (y entra en un instante —ocho centésimas—, no de golpe: con k 1 de entrada, la cadera bajaba 12 cm en una imagen)
+        if (!ge) ge = { n, t: GE[n].imp, fase: 'sigue', k: 0, rapido: true };   // (sin haber armado: al menos el golpe, desde el impacto)
         else if (st.contacto) {
           // (la ha tocado: el impacto, ahora; si ha resultado otro golpe del que armaba, ese, desde su impacto)
-          if (n !== ge.n) { geFuera = ge; ge = { n, t: GE[n].imp, fase: 'sigue', k: 1 }; } else { ge.t = Math.max(ge.t, GE[n].imp); ge.fase = 'sigue'; }
+          if (n !== ge.n) { geFuera = ge; ge = { n, t: GE[n].imp, fase: 'sigue', k: 0, rapido: true }; } else { ge.t = Math.max(ge.t, GE[n].imp); ge.fase = 'sigue'; }
         } else if (ge.fase !== 'sigue') ge.fase = 'pasa';
         ge.hecho = true;
       }
@@ -2304,6 +2305,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       // ahora, siguiendo a la velocidad con una décima de retraso)
       const cual = ARB[armUlt] ? armUlt : 'Hit', quieto0 = Math.max(0, 1 - (st.speed || 0) / (cual === 'Saque' ? 3 : GE ? 0.8 : 1.5));
       quietoS = quietoS == null || !(dt > 0) || dt > 0.2 ? quieto0 : quietoS + (quieto0 - quietoS) * (1 - Math.exp(-dt / 0.1));
+      velS = velS == null || !(dt > 0) || dt > 0.2 ? (st.speed || 0) : velS + ((st.speed || 0) - velS) * (1 - Math.exp(-dt / 0.1));
       const quieto = quietoS;
       // (el cuerpo nuevo: el golpe entero, golpeEntero. También acaba el que esté haciendo aunque el partido ya no lo pida)
       if (st.estirada) { ge = null; geFuera = null; }   // (tirándose, la estirada lo hace todo)
