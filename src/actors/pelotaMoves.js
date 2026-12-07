@@ -485,11 +485,15 @@ const mezclaP = (A, B, u) => { const o = { ...B }; for (const k of Object.keys(B
 // (y después del contacto, las manos no más arriba del hombro: al seguir, la de la izquierda cruzaba por delante de la cara)
 // EL CUELLO NO SE DEFORMA (7 dic 2026, noche; el autor: «añadir movilidad al cuello, porque si no se te deforma… Tiene un ligero
 // movimiento, pero no se deforma»). El cuello y la cabeza del vídeo, sumados, como mucho lo que gira una persona sin forzar
-// —55° a cada lado, 35° hacia arriba, 25° hacia abajo y 10° de lado— y repartidos como en el cuerpo: el cuello, un poco (un
-// tercio), y el resto la cabeza, que gira encima de él. La izquierda de Altuna, de la tele, giraba la cabeza 100° sobre el pecho:
-// el cuello se retorcía
-const CUELLO_MAX = [[-35, 25], [-55, 55], [-10, 10]], CUELLO_PARTE = 0.3;
-const cuelloSano = (o) => { if (!o.N || !o.Hd) return o; const t = [0, 1, 2].map(i => Math.max(CUELLO_MAX[i][0], Math.min(CUELLO_MAX[i][1], o.N[i] + o.Hd[i])));
+// —45° a cada lado, 28° hacia arriba, 20° hacia abajo y 8° de lado— y repartidos como en el cuerpo: el cuello, algo menos de
+// la mitad, y el resto la cabeza, que gira encima de él; así ninguna de las dos juntas se dobla de más. La izquierda de Altuna,
+// de la tele, giraba la cabeza 100° sobre el pecho: el cuello se retorcía. (7 dic, noche, después: «seguir mejorando el cuello»;
+// antes, 55°, 35°, 25° y 10°, y un tercio el cuello)
+const CUELLO_MAX = [[-28, 20], [-45, 45], [-8, 8]], CUELLO_PARTE = 0.4;
+// (y sin pararse en seco al llegar al tope: hasta el 60 % del tope, tal cual; de ahí al tope, cada vez más despacio, como un
+// cuello que se va estirando. Con el tope duro, la cabeza se quedaba clavada cuatro fotogramas y arrancaba de golpe)
+const tope = (v, lo, hi) => { const L = v >= 0 ? hi : -lo, a = Math.abs(v), k = 0.6; if (a <= k * L) return v; return Math.sign(v) * L * (k + (1 - k) * Math.tanh((a / L - k) / (1 - k))); };
+const cuelloSano = (o) => { if (!o.N || !o.Hd) return o; const t = [0, 1, 2].map(i => tope(o.N[i] + o.Hd[i], CUELLO_MAX[i][0], CUELLO_MAX[i][1]));
   return { ...o, N: t.map(v => +(v * CUELLO_PARTE).toFixed(1)), Hd: t.map(v => +(v * (1 - CUELLO_PARTE)).toFixed(1)) }; };
 const poseReal = (Q, despues = false) => { const o = cuelloSano({ ...ESPERA, ...Q, c: [Q.c[0], +(Q.c[1] + ESPERA.c[1]).toFixed(3), Q.c[2]] });
   if (despues) for (const k of ['Rm', 'Lm']) o[k] = [o[k][0], Math.min(o[k][1], 1.1), o[k][2]];
@@ -508,7 +512,7 @@ function golpeReal(R, arma, imp, pega = 'R', entra = 0.12, sigue = null, calco =
   // (en los calcados, la cadera a la altura del vídeo, con las rodillas apenas dobladas: con la de la espera encima —11 cm más
   // abajo— las rodillas se doblaban todo el golpe y, con los pies abiertos, los muslos salían 30° hacia fuera)
   const real = (Q, d) => { const o = poseReal(Q, d); return calco ? { ...o, c: [Q.c[0], +(Q.c[1] + CALCO_CADERA).toFixed(3), Q.c[2]] } : o; };
-  const pose = (Q, f) => { const tf = t(f); if (tf < entra) { const u = tf / entra; return mezclaP(ESPERA, real(Q, tras(f)), u * u * (3 - 2 * u)); } const o = real(Q, tras(f));
+  const pose = (Q, f) => { const tf = t(f); if (tf < entra) { const u = tf / entra; return mezclaP(ESPERA, real(Q, tras(f)), calco ? u * u * u * (u * (6 * u - 15) + 10) : u * u * (3 - 2 * u)); } const o = real(Q, tras(f));
     return f > I && !calco ? mezclaP(o, { ...o, ...otra }, Math.min(1, (f - I) / 6)) : o; };
   const ult = pose(P[n], n + 6), extra = (sigue || []).map(([d, q]) => { const { dc, ...resto } = q, o = { ...ult, ...resto };
     if (dc) o.c = ult.c.map((v, j) => +(v + dc[j]).toFixed(3)); return T(+(imp + d).toFixed(3), o); });
@@ -525,7 +529,41 @@ function golpeReal(R, arma, imp, pega = 'R', entra = 0.12, sigue = null, calco =
 const CENTRA_CADERA = { SaqueG: true, SaqueR: true, High: true };
 const centraCadera = (R) => ({ ...R, posturas: R.posturas.map((Q) => { const mid = (Q.Lp[0] + Q.Rp[0]) / 2;
   return { ...Q, c: [+(mid + Math.max(-0.08, Math.min(0.08, 0.2 * (Q.c[0] - mid)))).toFixed(3), Q.c[1], Q.c[2]] }; }) });
-const GR = Object.fromEntries(Object.entries(GOLPES_REALES).map(([k, R]) => [k, CENTRA_CADERA[k] ? centraCadera(R) : R]));
+// EL GOLPE, FLUIDO (7 dic 2026, noche; el autor: «Tienes que seguir mejorando el cuello y que el golpe sea más fluido»). El
+// esqueleto del vídeo tiembla de un fotograma a otro —el detector no da cada punto exacto—: la cadera daba saltos de
+// aceleración y la cabeza, tirones. Se alisa en el tiempo, como un ojo que sigue el movimiento: el tronco, la cadera y el
+// giro de los pies, con dos fotogramas a cada lado; el cuello y la cabeza, con tres, que se mueven poco y despacio; las manos y
+// los codos, con uno, para no quitar el latigazo; y donde pisa cada pie, tal cual (los pasos los fija piesGolpe)
+const K_TRONCO = [1, 4, 6, 4, 1], K_CABEZA = [1, 2, 3, 4, 3, 2, 1], K_MANO = [1, 2, 1];
+const KER = { c: K_TRONCO, H: K_TRONCO, S: K_TRONCO, S1: K_TRONCO, S2: K_TRONCO, Lr: K_TRONCO, Rr: K_TRONCO, N: K_CABEZA, Hd: K_CABEZA, Lm: K_MANO, Rm: K_MANO, Lc: K_MANO, Rc: K_MANO };
+// (y después de pegar, cuando ya no hay latigazo que guardar y el pelotari recupera andando, el tronco y la cadera con tres
+// fotogramas a cada lado: los pasos de vuelta del vídeo daban tirones de cadera)
+const CANAL_TRONCO = new Set(['c', 'H', 'S', 'S1', 'S2']);
+const suavizaReal = (R) => { const P = R.posturas, n = P.length;
+  return { ...R, posturas: P.map((Q, i) => { const o = { ...Q };
+    for (const [k, K0] of Object.entries(KER)) { if (!Array.isArray(Q[k])) continue; const K = CANAL_TRONCO.has(k) && R.imp != null && i > R.imp + 3 ? K_CABEZA : K0, r = (K.length - 1) / 2, sum = K.reduce((a, b) => a + b, 0);
+      o[k] = Q[k].map((_, j) => +(K.reduce((a, w, m) => a + w * P[Math.max(0, Math.min(n - 1, i + m - r))][k][j], 0) / sum).toFixed(4)); }
+    return o; }) }; };
+// EL BRAZO LIBRE DEL SAQUE (7 dic 2026, noche; el autor: «El saque, que tenías que perfeccionarlo mucho más»). En el vídeo de
+// Rekalde, el brazo izquierdo baja suelto mientras se acerca a la pelota botada, se estira hacia el frontis mientras el derecho se
+// va atrás —el contrapeso del armado—, y al bajar el derecho de latigazo vuelve a la cadera. El detector, desde la grada, lo daba
+// pegado al hombro y con el codo cambiando de lado de un fotograma a otro: salía doblado y levantado, como un ala. Ese brazo,
+// con el codo siempre abajo y hacia fuera y la mano por donde va la de Rekalde (fotogramas del vídeo); lo demás, tal cual
+const SAQUE_SIGUE = [[51, null], [53, [-0.23, 1.03, 0.33]], [55, [-0.09, 1.13, 0.32]], [56, [-0.07, 1.14, 0.30]]], CODO_SIGUE = [-0.4, -1, -0.2];
+const SAQUE_IZQ = [[28, null], [34, [0.32, 0.80, 0.18]], [41, [0.52, 0.97, 0.30]], [46, [0.55, 0.95, 0.28]], [50, [0.30, 0.82, -0.02]], [56, [0.28, 0.86, 0.10]]], CODO_LIBRE = [0.45, -1, -0.25];
+const brazoLibreSaque = (R) => { const P = R.posturas, d = R.desde, ss = (u) => u * u * (3 - 2 * u), lerp = (a, b, u) => a.map((x, j) => +(x + (b[j] - x) * u).toFixed(3));
+  const K = SAQUE_IZQ.map(([f, v]) => [f, v || P[f - d].Lm]);
+  return { ...R, posturas: P.map((Q, i) => { const f = d + i; if (f <= K[0][0]) return Q;
+    let j = 0; while (j < K.length - 2 && f > K[j + 1][0]) j++; const [f0, a] = K[j], [f1, b] = K[j + 1], u = ss(Math.max(0, Math.min(1, (f - f0) / (f1 - f0))));
+    const entra = ss(Math.min(1, (f - K[0][0]) / 4));
+    const o = { ...Q, Lm: lerp(Q.Lm, f >= f1 ? b : lerp(a, b, u), entra), Lc: lerp(Q.Lc, CODO_LIBRE, entra) };
+    // (y el brazo que pega, después del contacto, sigue hacia delante y arriba, hacia el frontis, casi estirado, como el de
+    // Rekalde: el detector lo daba recogido, con la mano junto a la cara y el codo doblado, como quien saluda)
+    if (f > SAQUE_SIGUE[0][0]) { const S = SAQUE_SIGUE.map(([g, v]) => [g, v || P[g - d].Rm]); let k = 0; while (k < S.length - 2 && f > S[k + 1][0]) k++;
+      const [g0, A] = S[k], [g1, B] = S[k + 1], w = ss(Math.max(0, Math.min(1, (f - g0) / (g1 - g0)))), e = ss(Math.min(1, (f - S[0][0]) / 3));
+      o.Rm = lerp(Q.Rm, f >= g1 ? B : lerp(A, B, w), e); o.Rc = lerp(Q.Rc, CODO_SIGUE, e); }
+    return o; }) }; };
+const GR = Object.fromEntries(Object.entries(GOLPES_REALES).map(([k, R]) => [k, suavizaReal(CENTRA_CADERA[k] ? centraCadera(k === 'SaqueR' ? brazoLibreSaque(R) : R) : R)]));
 // LOS GOLPES CALCADOS (7 dic 2026, noche; el autor: «Imita los golpes de las referencias. Hay que calcar los golpes. Movimientos
 // de todas las partes del cuerpo»; antes, «No me gusta nada de nada»). La derecha es la de Tabar —la grabación que pasó el autor
 // el 18 nov, de espaldas y de cerca— y la izquierda, la suya de la misma grabación, de verdad y no la derecha en espejo; cada
@@ -1178,7 +1216,9 @@ function posa(M, pose) {
     // fuera. Del vídeo de la izquierda de Tabar salía el pie derecho mirando 90° a la izquierda, y la rodilla, que lo sigue,
     // cruzaba por delante de la otra pierna; cuerpo nuevo)
     let rp = pose[s + 'r'];
-    if (M.cuerpo) { const rel = ((rp[1] - fh + 540) % 360) - 180, [lo, hi] = s === 'L' ? [-30, 60] : [-60, 30], rc = Math.max(lo, Math.min(hi, rel));
+    // (7 dic, noche, el autor: «ten mucho cuidado con la posición de las piernas»: con 60° hacia fuera, la rodilla, que sigue a
+    // la punta, se abría hasta 20 cm de la línea de la pierna al recuperar. Ahora, 15° hacia dentro y 35° hacia fuera)
+    if (M.cuerpo) { const rel = ((rp[1] - fh + 540) % 360) - 180, [lo, hi] = s === 'L' ? [-15, 35] : [-35, 15], rc = Math.max(lo, Math.min(hi, rel));
       if (rc !== rel) { rp = [rp[0], fh + rc, rp[2]]; _cuerpo.pies++; } }
     const Hp = mundo(R, s + 'U', inv).P, T = P.P.clone().add(new THREE.Vector3(...pose[s + 'p']));
     // (la rodilla, hacia la punta del pie: es una bisagra y la espinilla gira poco sobre sí misma. Antes iba entre la punta del

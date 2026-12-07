@@ -68,3 +68,11 @@ salía rota (la cabeza girada 100° sobre el pecho y, al taparle Laso, las rodil
 juego es la derecha calcada en espejo, con el pie derecho delante. Y el cuello y la cabeza del vídeo, sumados, como mucho lo que
 gira una persona sin forzar (55° a cada lado, 35° arriba, 25° abajo, 10° de lado), un tercio el cuello y el resto la cabeza
 (`cuelloSano`, `pelotaMoves.js`); en el partido, la cabeza que sigue a la pelota no pasa de 60° sobre el pecho (`glbChar.js`).
+
+**Fluido, el cuello y las piernas; y el saque** (7 dic 2026, noche, más tarde; el autor: «seguir mejorando el cuello y que el golpe
+sea más fluido… mucho cuidado con la posición de las piernas»; «El saque, que tenías que perfeccionarlo mucho más»). El esqueleto
+de cada vídeo se alisa en el tiempo antes de usarlo (`suavizaReal`): el detector tiembla de un fotograma a otro y la cadera daba
+saltos. El cuello, con tope suave (45°, 28°, 20°, 8°). La punta del pie, como mucho 35° hacia fuera sobre la cadera: la rodilla
+la sigue. En el saque de Rekalde, el brazo izquierdo y el final del derecho no se toman del detector, que los daba pegados al
+cuerpo (la profundidad desde la grada no se ve): el izquierdo hace de contrapeso hacia el frontis y el derecho, después de pegar,
+sigue hacia delante y arriba, como en el vídeo (`brazoLibreSaque`).

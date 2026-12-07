@@ -538,6 +538,9 @@ export function dedosAbiertos(scene, clips, resto = 0.25) {
 // cadera se quedan donde están: la altura del cuerpo y el sitio del golpe no cambian—. Lo que se sube se reparte por las
 // imágenes de alrededor, sin tirones, y en los que dan vueltas, dando la vuelta al ciclo
 const SUELO_BUCLE = /^(Walk|Run|Sprint|Shuffle[LR]|Lateral[LR]|Ready|Idle|Still)$/;
+// (en qué punto de su ciclo, de 0 a 1, va más adelantado el pie izquierdo en andar, correr y esprintar: medido en el cuerpo nuevo,
+// con la distancia de un pie a otro a lo largo del ciclo; play, para cambiar de uno a otro sin cambiar de paso)
+const PASO_PICO = { Walk: 0.25, Run: 0.23, Sprint: 0.0 };
 export function sinSuelo(scene, clips, fit = 1) {
   const B = {}; scene.traverse(o => { if (o.isBone) B[o.name.replace(/^mixamorig:?/, '')] = o; });
   const miembros = [];
@@ -1300,6 +1303,11 @@ export class GlbChar {
     const a = this.actions[name];
     if (!a || this.current === a) return a;
     a.reset().setEffectiveWeight(1).play(); this.switches++;
+    // (de andar a correr —o a esprintar— y al revés, la zancada sigue por el mismo paso: antes el clip nuevo empezaba siempre por
+    // su principio y, en la mezcla, las dos piernas iban a la contra y se juntaban: el pelotari parecía pararse un instante al
+    // arrancar a correr —la carrerilla del saque—. PASO_PICO: en qué punto del ciclo va más adelantado el pie izquierdo)
+    const n0 = this.currentName, P0 = PASO_PICO[n0], P1 = PASO_PICO[name];
+    if (P0 != null && P1 != null && this.current) { const d0 = this.current.getClip().duration, d1 = a.getClip().duration, f = ((this.current.time / d0 - P0 + P1) % 1 + 1) % 1; a.time = f * d1; }
     if (this.vary && /^(Idle|Talk)/.test(name)) a.time = Math.random() * a.getClip().duration;
     if (this.current) this.current.crossFadeTo(a, fade, false);
     this.current = a; this.playT = 0;
@@ -2432,6 +2440,11 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       // el saque: mientras corre, el brazo derecho lleva la pelota en la mano; al botarla, baja con ella
       llevaK += ((st.lleva || 0) - llevaK) * Math.min(1, dt * 12); botaK += ((st.bota || 0) - botaK) * Math.min(1, dt * (st.bota ? 12 : 7));
       llevaCK += ((st.llevaC || 0) - llevaCK) * Math.min(1, dt * 8);
+      // (y en cuanto entra el golpe del saque —SaqueG, el de Rekalde—, los brazos son los suyos: llevar la pelota con las dos manos
+      // y botarla se iban en medio segundo y, encima del armado, salían los codos levantados de llevarla delante del pecho. El
+      // autor, 7 dic, noche: «El saque, que tenías que perfeccionarlo mucho más. La carrerilla del saque y el golpeo»)
+      const libreSaque = ge?.n === 'SaqueG' ? 1 - Math.min(1, (ge.k || 0) * 1.5) : 1;
+      if (libreSaque < 1) { llevaK *= libreSaque; llevaCK *= libreSaque; botaK *= libreSaque; }
       if (llevaK > 0.01 && ARD.Lleva) for (const [b, q] of ARD.Lleva) b.quaternion.slerp(q, llevaK);
       if (llevaCK > 0.01 && ARD.LlevaC) for (const [b, q] of ARD.LlevaC) b.quaternion.slerp(q, llevaCK * 0.85);
       if (botaK > 0.01 && ARD.Bota) for (const [b, q] of ARD.Bota) b.quaternion.slerp(q, botaK);
