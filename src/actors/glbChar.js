@@ -2222,7 +2222,9 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       if (g.t >= G.imp && (g.espera = (g.espera || 0) + dt) > 0.25) g.fase = 'pasa';   // (llegó y no pegó: sigue igual)
     } else if (g.fase === 'pasa') { g.t += dt * ritmo(2.5); if (g.t >= G.imp) g.fase = 'sigue'; }   // (al aire: el brazo pasa deprisa por el impacto)
     else if (g.fase === 'sigue') g.t += dt * ritmo((st.speed || 0) > 2.2 ? 1.2 : 1, 0.12);   // (corriendo a por la siguiente, algo más deprisa, pero entero)
-    const acaba = (g.fase === 'sigue' && g.t >= P2.dur) || g.fase === 'deshace' || fuera;
+    // (y si sale corriendo deprisa, a las dos décimas del contacto el golpe se va: el cuerpo ya se gira hacia donde corre —match.js— y el
+    // final del golpe, girado con él, salía de lado)
+    const acaba = (g.fase === 'sigue' && (g.t >= P2.dur || (g.t > G.imp + 0.2 && (velS ?? st.speed ?? 0) > 3))) || g.fase === 'deshace' || fuera;
     // (en guardia, lo suyo: la espera; y ya colocado, entra en la postura del golpe en un cuarto de segundo, sin saltos)
     // (ENTRAR Y SALIR DEL GOLPE SIN TIRÓN. El autor, 6 dic 2026: «necesito movimiento más orgánico y fluido». Medido en un
     // partido, fotograma a fotograma, los peores tirones del pelotari eran al empalmar: el golpe entraba encima de la carrera o

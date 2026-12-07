@@ -2045,7 +2045,11 @@ export class PelotaMatch {
       // vuelve hasta bajar de 2,2; antes, corriendo justo a esa velocidad, el cuerpo se giraba y se desgiraba sin parar)
       const deLado = Math.abs(P.vx) > Math.abs(P.vz) * 0.6;
       if (P.speed > 3.0 && deLado) P.corre = true; else if (P.speed < 2.2 || Math.abs(P.vx) < Math.abs(P.vz) * 0.4) P.corre = false;
-      if (P.corre) yaw = Math.atan2(P.vx, P.vz);
+      // (y pegando —del latigazo a dos décimas después del contacto—, de cara al frontis aunque ya arranque a correr de lado: antes
+      // se giraba hacia donde iba a correr con el golpe aún a medias, hasta 130°, y el final del golpe salía de lado. El autor, 7 dic
+      // 2026: «tú cuando golpeas a la pelota, mirando de frente al frontis». glbChar.js, golpeEntero)
+      const ug = side.rig?.char?.root?.userData?.ge, pegando = !!ug && ug.k > 0.15 && (ug.fase === 'baja' || ug.fase === 'pasa' || (ug.fase === 'sigue' && ug.t < ug.imp + 0.2));
+      if (P.corre && !pegando) yaw = Math.atan2(P.vx, P.vz);
       else if (S.v > 0.8) yaw = Math.atan2(-S.ox, -S.oz);   // (yendo a su sitio para el saque, mira hacia donde va)
       // (al saludar en la salida, de cara a la cámara. El que gana el tanto celebra de cara a la grada, sin más: antes se
       // giraba para mirar a la cámara, que estaba a su espalda y luego cambiaba de plano, y daba media vuelta sobre sí mismo

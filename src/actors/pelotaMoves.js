@@ -563,14 +563,29 @@ const DERECHA_ARMADO = { Rm: [-0.66, 1.2, -0.12], Lm: [0.6, 1.1, 0.16], inclina:
 // de golpear, el pelotari arma la posición de golpeo… no golpea directamente»—; la bajada, el latigazo, igual de rápida:
 // 0,14 s. Solo en el cuerpo nuevo: CORTES_N y PRE_N)
 const DER_A = 0.42, DER_I = 0.56;
-const GR_DERECHA = derechaAmplia(GR.SaqueG);
+const GR_DERECHA = deFrente(derechaAmplia(GR.SaqueG), 38);
 // (Y EL SAQUE, CON UN SOLO PASO, como la derecha. El autor, 7 dic 2026: «sigue afinando los golpes». En el vídeo de Altuna III,
 // después de botar la pelota, el pie izquierdo iba adelante, cruzaba por detrás del derecho —40 cm a su lado— y volvía
 // levantándose hasta la rodilla: se veía como una patada, y es el detector equivocándose con la tele, lejos y de lado. Ahora el
 // pie se queda apoyado mientras arma y da un paso largo y bajo hacia el frontis que acaba justo antes de pegar)
 const pasoLimpio = (R) => { const paso = pasoDerechaReal(R.posturas, R.arma, R.imp);
   return { ...R, posturas: R.posturas.map((Q, f) => { const Lp = paso(f); return { ...Q, Lp, c: [+(Q.c[0] + medio(Lp, Q) - medio(Q.Lp, Q)).toFixed(3), Q.c[1], Q.c[2]] }; }) }; };
-const GR_SAQUE = pasoLimpio(GR.SaqueG);
+const GR_SAQUE = deFrente(pasoLimpio(GR.SaqueG), 26);
+// (DE CARA AL FRONTIS AL PEGAR. El autor, 7 dic 2026: «Has imitado los golpes pero con otro ángulo»; «golpea la pelota como de
+// lateral, le debería golpear más de frente… mirando de frente al frontis. Solo en el saque quizá te gires un poco». El
+// movimiento es el del vídeo, pero el saque de Altuna III —la base de la derecha y del saque— pega con la cadera girada 30° y
+// el pecho 36° hacia su derecha, hacia la pared de la derecha; la volea y la cortada, que le gustan, pegan con el pecho de
+// cara al frontis o pasado (8° y 38°), y la derecha de verdad de la tele —la del azul a los 11:08— pega con los hombros de
+// cara al frontis. Ahora la cadera, y con ella el tronco, los brazos y la cabeza, gira hacia el frontis mientras baja el
+// brazo: un poco al armar —el armado sigue de lado, cargado—, del todo en el contacto, y se suelta algo en el seguimiento;
+// los pies, donde estaban. La derecha, 38° (el pecho, de cara al frontis); el saque, 26° (girado aún unos 12°). El intento de
+// antes, la derecha y el saque hechos a mano con el brazo subiendo recto por encima de la cabeza, salió mucho peor —el autor:
+// «Has empeorado un montón»—)
+function deFrente(R, grados) {
+  const A = R.arma, I = R.imp, n = R.posturas.length - 1, suave = (u) => u * u * (3 - 2 * u);
+  const w = (f) => f <= A ? 0.3 + 0.2 * f / A : f <= I ? 0.5 + 0.5 * suave((f - A) / (I - A)) : 1 - 0.4 * (f - I) / Math.max(1, n - I);
+  return { ...R, posturas: R.posturas.map((Q, f) => ({ ...Q, H: [Q.H[0], +(Q.H[1] + grados * w(f)).toFixed(1), Q.H[2]] })) };
+}
 const ARMA_REAL = { ...Object.fromEntries(Object.entries(GR).map(([k, R]) => [k, poseReal(R.posturas[R.arma])])), SaqueG: poseReal(GR_SAQUE.posturas[GR_SAQUE.arma]), Derecha: poseReal(GR_DERECHA.posturas[GR_DERECHA.arma]) };
 // (el saque del cuerpo nuevo, al ritmo del vídeo de Altuna III: el armado y el contacto, a los segundos que van en el vídeo
 // desde el primer fotograma que se usa)
