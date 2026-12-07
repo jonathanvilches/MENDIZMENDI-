@@ -1140,7 +1140,10 @@ export async function loadMeshy(name, lod = false, completo = false) {
     if (cuerpoNuevo && !globalThis.__sinTobillo) { const t0 = performance.now(); const nT = tobilloHumano(g.scene, animations); if (globalThis.__midoSuelo) console.log('tobilloHumano', nT, 'clips', Math.round(performance.now() - t0), 'ms'); }
     // (y los golpes enteros, sin tirones: lo que la palma, la mecánica, el suelo y el tobillo hayan dejado de golpe se reparte en
     // los fotogramas de alrededor —alisaClip, pelotaMoves.js—. El autor, 6 dic 2026: «necesito movimiento más orgánico y fluido»)
-    if (cuerpoNuevo && pel.length && !globalThis.__sinAlisar) for (const c of animations) if (/Full$/.test(c.name)) alisaClip(c);
+    // (y desde el 7 dic, todos sus movimientos, no solo los golpes enteros: la celebración con salto, la de rodillas, la estirada,
+    // recoger la pelota o el saque traían tirones de 80 a 178 grados por imagen² —tools/pelotari-tirones.mjs—. El primer y el
+    // último fotograma no se tocan: los que dan vueltas, la carrera o la espera, empalman igual)
+    if (cuerpoNuevo && pel.length && !globalThis.__sinAlisar) for (const c of animations) alisaClip(c);
     // (los dedos: huesos nuevos en cada falange, para que las manos se doblen y agarren; dedos.js. Después de las posturas de
     // armado, que no deben tocarlos. También en la versión ligera de los vecinos del pueblo, que es la que llevan siempre,
     // y en la de los cuerpos de los disfrazados (DEDOS_LIGEROS), que llevan en la mano el isipu, la escoba o la espada
@@ -1530,8 +1533,18 @@ export class GlbChar {
     // se meta. Con una memoria de las últimas zancadas, al arrancar o al pasar de andar a correr, lo de antes dejaba el pie
     // 4-8 cm en el aire unas décimas)
     const { c, a, cm } = this._vuela(), n = Math.max(0, 1 - c - a), zancada = Math.min(cm, alto);
-    const d = Math.max(-0.4, Math.min(0.4, n * alto + c * zancada + a * Math.min(0, alto)));
-    this._pisaInfo = { alto, zancada, c: +c.toFixed(2), a: +a.toFixed(2), d };   // (para las pruebas)
+    const meta = Math.max(-0.4, Math.min(0.4, n * alto + c * zancada + a * Math.min(0, alto)));
+    // (EL CUERPO NO DA TUMBOS. Medido en partido —tools/pelotari-calidad-partido.mjs—, lo que se bajaba o subía el cuerpo cambiaba de
+    // golpe al pasar de la carrera al golpe o al cambiar de pie el más bajo, y la cadera saltaba hasta 44 cm por imagen². Ahora lo
+    // sigue con un muelle que llega en unas centésimas, sin rebotar; y si el pie se fuera a meter en el suelo más de un centímetro, lo
+    // justo para que no, en el momento)
+    // (el muelle, el de siempre en los juegos —estable con cualquier paso de tiempo—, con 4 centésimas de recorrido)
+    const F = this._pisaF || (this._pisaF = { d: meta, v: 0 });
+    if (!(dt > 0) || dt > 0.1) { F.d = meta; F.v = 0; }
+    else { const om = 2 / 0.04, x = om * dt, ex = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), ch = F.d - meta, tmp = (F.v + om * ch) * dt; F.v = (F.v - om * tmp) * ex; F.d = meta + (ch + tmp) * ex; }
+    if (F.d > alto + 0.004) { F.d = alto + 0.004; if (F.v > 0) F.v = 0; }
+    const d = F.d;
+    this._pisaInfo = { alto, zancada, c: +c.toFixed(2), a: +a.toFixed(2), d, meta };   // (para las pruebas)
     const M = globalThis.__pies ||= { imagenes: 0, peorAire: 0, peorDentro: 0 }; M.imagenes++;
     if (d > M.peorAire) M.peorAire = +d.toFixed(3); if (-d > M.peorDentro) M.peorDentro = +(-d).toFixed(3);
     if (Math.abs(d) < 5e-4) return;
@@ -2033,7 +2046,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
   //  · st.ge.prep: el golpe que prepara (match.js, armaPara); st.tc: cuánto falta para tocarla; st.swing ≥ 0: ha pegado o
   //    ha fallado; st.golpe: el que ha dado; st.contacto: dónde la ha tocado
   const GE = char.golpes, pistasGE = {}, _gq = new THREE.Quaternion(), _gv = new THREE.Vector3();
-  let ge = null, geFuera = null;   // (el golpe que hace y, si empieza otro antes de acabar este, el de antes, que se va)
+  let ge = null, geFuera = null, quietoS = null;   // (el golpe que hace y, si empieza otro antes de acabar este, el de antes, que se va; y lo quieto que está, suavizado)
   const pistas = (n) => {
     if (pistasGE[n] !== undefined) return pistasGE[n];
     const G = GE?.[n], a = G && char.actions[G.full]; if (!a) return (pistasGE[n] = null);
@@ -2047,11 +2060,23 @@ export function armSwing(char, get, { windOnly = false } = {}) {
   };
   // (la postura del golpe en un instante, encima de lo que haya: el tronco y los brazos enteros; las piernas, solo parado —
   // corriendo siguen su zancada—, y la cadera gira aunque corra, de ella sale la fuerza)
+  // (LA CADERA, CORRIENDO, SOLO GIRA HACIA EL FRONTIS. Medido en partido —tools/pelotari-calidad-partido.mjs, 7 dic 2026—: rematando
+  // un golpe a 5 m/s, la cadera tomaba el 60 % del giro del golpe entero, inclinación incluida, con las piernas de la carrera
+  // colgando de ella; al inclinarse, las piernas de correr se levantaban o se hundían —el pie más bajo, de −11 a +27 cm en unas
+  // imágenes— y el cuerpo daba tumbos. Ahora, del giro de la cadera del golpe, el de alrededor de la vertical —el que lleva la
+  // fuerza hacia el frontis— entra igual; lo que inclina, como las piernas: solo cuando se planta)
+  const _gd = new THREE.Quaternion(), _gt = new THREE.Quaternion(), _gs = new THREE.Quaternion(), _gI = new THREE.Quaternion();
   const ponGE = (P, t, k, quieto) => {
     const tt = Math.min(P.dur, Math.max(0, t));
     for (const [b, it, abajo, cadera, pos] of P.L) {
       const v = it.evaluate(tt);
       if (pos) b.position.lerp(_gv.fromArray(v), k * quieto);
+      else if (cadera && quieto < 0.999) {
+        _gq.fromArray(v); _gd.copy(b.quaternion).invert().multiply(_gq); if (_gd.w < 0) _gd.set(-_gd.x, -_gd.y, -_gd.z, -_gd.w);
+        _gt.set(0, _gd.y, 0, _gd.w).normalize(); _gs.copy(_gd).multiply(_gt.clone().invert());
+        _gt.slerpQuaternions(_gI, _gt, k * Math.max(quieto, 0.6)); _gs.slerpQuaternions(_gI, _gs, k * quieto);
+        b.quaternion.multiply(_gs).multiply(_gt);
+      }
       else b.quaternion.slerp(_gq.fromArray(v), k * (cadera ? Math.max(quieto, 0.6) : abajo ? quieto : 1));
     }
   };
@@ -2064,7 +2089,13 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       // (otro golpe mientras arma —se ve que la pelota llega de otra manera—: el mismo punto de su armado)
       // (otro golpe mientras arma o baja —se ve que la pelota llega de otra manera—: el de ahora se va y el nuevo entra en el
       // mismo punto de su armado, fundiéndose, sin saltos de una postura a otra)
-      else if (prep !== g.n && g.fase === 'arma' && GE[prep] && pistas(prep) && !geFuera) { geFuera = { ...g, fase: 'arma' }; g.t = Math.min(g.t, G.arma) / G.arma * GE[prep].arma; g.n = prep; g.k = 0; }
+      // (y solo si el otro golpe se mantiene una décima y media: con la pelota justo entre las dos manos, el partido pedía uno y
+      // otro —sotamano de derecha y de izquierda— en imágenes seguidas, y el pelotari empezaba a armar cada vez el contrario, con
+      // las piernas y la cadera dando tumbos. Medido en partido, tools/pelotari-calidad-partido.mjs, 7 dic 2026)
+      else if (prep !== g.n && g.fase === 'arma' && GE[prep] && pistas(prep) && !geFuera) {
+        if (g.otro !== prep) { g.otro = prep; g.otroT = 0; }
+        if ((g.otroT += dt) >= 0.15) { geFuera = { ...g, fase: 'arma' }; g.t = Math.min(g.t, G.arma) / G.arma * GE[prep].arma; g.n = prep; g.k = 0; g.otro = null; }
+      } else g.otro = null;
     }
     G = GE[g.n]; const tc = st.tc, P2 = pistas(g.n);
     // (EL RITMO DEL GOLPE, SIN CAMBIOS DE GOLPE. El autor, 6 dic 2026: «necesito movimiento más orgánico y fluido». Medido en
@@ -2120,7 +2151,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     // recolocar mientras sus piernas seguían plantadas en la postura del golpe, hasta 4 décimas después. Ahora se planta solo
     // alrededor del contacto —de una décima antes a una después, y deja la postura en otra décima y media—, y menos cuanto más
     // deprisa se mueve: a 3 m/s, nada)
-    const sube = Math.min(1, Math.max(0, (g.t - (G.imp - 0.12)) / 0.12)), baja = Math.min(1, Math.max(0, (g.t - (G.imp + 0.1)) / 0.15));
+    const lis = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }, sube = lis((g.t - (G.imp - 0.12)) / 0.12), baja = lis((g.t - (G.imp + 0.1)) / 0.15);   // (con arranque y frenada suaves)
     const planta = g.fase === 'deshace' ? 0 : 0.85 * sube * (1 - baja) * Math.max(0, 1 - (st.speed || 0) / 3);
     if (g.k > 0) { const kk = Math.min(1, Math.max(0, g.k)); ponGE(P2, g.t, kk * kk * (3 - 2 * kk), Math.max(quieto, planta)); }
     return g.k > 0;
@@ -2269,7 +2300,11 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       // (el saque: se planta al botarla y va casi parado; las piernas del armado entran ya, aunque aún se mueva un poco)
       // (y las piernas del golpe, solo parado del todo: a 0,8 m/s ya mandan las de la carrera —antes, hasta 1,5—; el saque, que
       // se da corriendo, como estaba)
-      const cual = ARB[armUlt] ? armUlt : 'Hit', quieto = Math.max(0, 1 - (st.speed || 0) / (cual === 'Saque' ? 3 : GE ? 0.8 : 1.5));
+      // (y suave: al frenar para pegar, la velocidad baja de 5 m/s a nada en unas imágenes y las piernas del golpe entraban en tres;
+      // ahora, siguiendo a la velocidad con una décima de retraso)
+      const cual = ARB[armUlt] ? armUlt : 'Hit', quieto0 = Math.max(0, 1 - (st.speed || 0) / (cual === 'Saque' ? 3 : GE ? 0.8 : 1.5));
+      quietoS = quietoS == null || !(dt > 0) || dt > 0.2 ? quieto0 : quietoS + (quieto0 - quietoS) * (1 - Math.exp(-dt / 0.1));
+      const quieto = quietoS;
       // (el cuerpo nuevo: el golpe entero, golpeEntero. También acaba el que esté haciendo aunque el partido ya no lo pida)
       if (st.estirada) { ge = null; geFuera = null; }   // (tirándose, la estirada lo hace todo)
       // (el saque también, si el cuerpo trae su golpe entero —SaqueG—: del bote al seguimiento, sin quedarse quieto armado; el
