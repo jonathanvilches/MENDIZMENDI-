@@ -22,6 +22,11 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Peticiones entre ventanas
 
+- **Aviso de Pelota · personajes (coordina) a Pelota · juego** (7 dic, noche; el autor: «El saque no está bien»; «La carrerilla
+  del saque»). He tocado `src/pelota/game.js`: el final de la carrerilla frena hasta ir al paso en el último metro y medio antes
+  de botar (`SERVE_FRENA0`, `SERVE_FRENA`), como Rekalde, que bota andando; y después de botarla sigue a la pelota sin el frenazo
+  de antes (`SERVE_SIGUE`, 7; antes 22). El bote, el golpe y las faltas no cambian.
+
 - **Aviso de Pelota · personajes (coordina) a Pelota · juego y a Pelota · interfaz** (2 dic; el autor: «en los golpeos el
   cuerpo gira un poco desde la cadera… me falta fluidez y limpieza… tiene que ser todo orgánico y fluido y coherente con
   los golpes»; «que se pueda elegir al nuevo pelotari para ver cómo juega»; «hay que generar las nuevas portadas de los

@@ -501,7 +501,43 @@ const poseReal = (Q, despues = false) => { const o = cuelloSano({ ...ESPERA, ...
 // (y tras el contacto, la mano que no pega baja a su costado, a la altura de la cadera: con las dos delante del pecho, el
 // seguimiento parecía una guardia de boxeo; 5 dic 2026)
 const SUELTA_MANO = { L: { Lm: [0.26, 0.80, 0.06], Lc: [0.4, -1, -0.2] }, R: { Rm: [-0.26, 0.80, 0.06], Rc: [-0.4, -1, -0.2] } };
-function golpeReal(R, arma, imp, pega = 'R', entra = 0.12, sigue = null, calco = false) {
+// LAS PIERNAS DE LA DERECHA (7 dic 2026, noche; el autor: «Las piernas están muy estáticas»). Tabar, en su vídeo de técnica,
+// pega casi de pie, con las rodillas estiradas y los pies a 15 cm uno del otro, quietos casi todo el golpe; y el pie de delante,
+// en el aire 4 cm justo al pegar. En un partido, el pelotari abre la postura, carga el peso atrás al armar, da un paso con el pie
+// de delante hacia el frontis mientras baja el brazo —el pie llega al suelo justo antes de pegar— y pasa el peso adelante con las
+// rodillas dobladas: la fuerza viene de las piernas y la cadera. Encima del calco, solo las piernas y la cadera (los brazos y el
+// tronco, los de Tabar): los pies, 10 cm más abiertos cada uno; el de delante, otros 14 cm en el paso, levantado en arco, y
+// plano en el suelo el resto del golpe; el de atrás, como en el vídeo (se levanta de talón y gira al pegar). La cadera, 5 cm
+// más baja todo el golpe y 2 o 3 más al pegar; 3 cm atrás al armar y 8 adelante al pegar. En metros; hacia el frontis, +z
+const PASO_DER = { abre: 0.10, atras: 0.10, paso: 0.14, arco: 0.06, baja: 0.05, bajaImp: 0.025, carga: 0.03, pasa: 0.08 };
+let posturasZ = null; const SIN_PASOS = typeof globalThis !== 'undefined' && !!globalThis.__sinPasos;   // (SIN=__sinPasos: las piernas del vídeo tal cual, para comparar)
+const ss1 = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+const conZancada = (o, f, A, I, pega) => { const Z = PASO_DER, del = pega === 'R' ? 'L' : 'R', atr = pega === 'R' ? 'R' : 'L';
+  const e = ss1(f / 6), p0 = A - 3, p1 = I - 1, u = ss1((f - p0) / (p1 - p0)), arco = Math.sin(Math.PI * Math.max(0, Math.min(1, (f - p0) / (p1 - p0))));
+  // (después del paso, el pie de delante se queda plantado donde cae: Tabar da su paso después de pegar, 21 cm, y se sumaba
+  // al nuestro —un metro entre los pies—; hasta que vuelve, en los últimos cuatro fotogramas, hacia la espera)
+  const D = o[del + 'p'], B = o[atr + 'p'], Dr = o[del + 'r'], P = posturasZ, cae = P[p1][del + 'p'][2] + Z.abre + Z.paso;
+  const zD = f <= p1 ? D[2] + Z.abre * e + Z.paso * u : cae + (D[2] + Z.abre - cae) * ss1((f - (P.length - 5)) / 4);
+  const r = { ...o, [del + 'p']: [D[0], +(D[1] * 0.25 + Z.arco * arco).toFixed(3), +zD.toFixed(3)],
+    [del + 'r']: [+(Dr[0] * 0.25).toFixed(1), Dr[1], Dr[2]], [atr + 'p']: [B[0], B[1], +(B[2] - Z.atras * e).toFixed(3)] };
+  const lleva = ss1((f - p0) / (I - p0)), suelta = 1 - ss1((f - I - 3) / 8);
+  r.c = [o.c[0], +(o.c[1] - Z.baja * e - Z.bajaImp * lleva * (0.5 + 0.5 * suelta)).toFixed(3),
+    +(o.c[2] - Z.carga * ss1(f / A) * (1 - lleva) + Z.pasa * lleva * suelta).toFixed(3)];
+  return r; };
+// LAS PIERNAS DEL SAQUE (7 dic 2026, noche). En el vídeo de Altuna III, la profundidad —hacia el frontis— es lo que peor se mide,
+// y sus pasos salían casi en el sitio: a las dos décimas de botar, los pies juntos, uno al lado del otro, de pie (en el partido,
+// parado justo después de botar), y al pegar, el de delante solo 11 cm por delante del de atrás. Ahora, andando: mientras bota,
+// el izquierdo 12 cm por delante y el derecho 12 por detrás; el paso del derecho, más corto, y el último paso del izquierdo, el
+// del golpe, 15 cm más largo: al pegar, 46 cm entre los pies. Cada pie cambia de sitio solo mientras está en el aire (nunca
+// apoyado: no patina). Y la cadera, 3 cm más baja al botar —las rodillas, dobladas, como quien bota con fuerza—, 5 cm al pegar y
+// 6 cm adelante, cargando el pie de delante
+const PASO_SAQUE = { abre: 0.12, corto: 0.08, largo: 0.03, baja: 0.05, pasa: 0.06 };
+const conPasoSaque = (o, f, A, I) => { const Z = PASO_SAQUE, L = o.Lp, R = o.Rp;
+  const e = ss1(f / 3), dR = -Z.abre * e - Z.corto * ss1((f - 9) / 3), dL = Z.abre * e + Z.largo * ss1((f - 13) / 7);
+  const lleva = ss1((f - 13) / (I - 13)), suelta = 1 - ss1((f - I - 2) / 5);
+  return { ...o, Lp: [L[0], L[1], +(L[2] + dL).toFixed(3)], Rp: [R[0], R[1], +(R[2] + dR).toFixed(3)],
+    c: [o.c[0], +(o.c[1] - Z.baja * (0.6 * e + 0.4 * lleva) * (0.4 + 0.6 * suelta)).toFixed(3), +(o.c[2] + Z.pasa * lleva * suelta).toFixed(3)] }; };
+function golpeReal(R, arma, imp, pega = 'R', entra = 0.12, sigue = null, calco = false, zancada = false) {
   const P = R.posturas, A = R.arma, I = R.imp, n = P.length - 1, fin = imp + (n - I) / R.fps * 0.9;
   const t = (f) => f <= A ? f / A * arma : f <= I ? arma + (f - A) / (I - A) * (imp - arma) : imp + (f - I) / (n - I) * (fin - imp);
   const otra = SUELTA_MANO[pega === 'R' ? 'L' : 'R'];
@@ -512,7 +548,8 @@ function golpeReal(R, arma, imp, pega = 'R', entra = 0.12, sigue = null, calco =
   // (en los calcados, la cadera a la altura del vídeo, con las rodillas apenas dobladas: con la de la espera encima —11 cm más
   // abajo— las rodillas se doblaban todo el golpe y, con los pies abiertos, los muslos salían 30° hacia fuera)
   const real = (Q, d) => { const o = poseReal(Q, d); return calco ? { ...o, c: [Q.c[0], +(Q.c[1] + CALCO_CADERA).toFixed(3), Q.c[2]] } : o; };
-  const pose = (Q, f) => { const tf = t(f); if (tf < entra) { const u = tf / entra; return mezclaP(ESPERA, real(Q, tras(f)), calco ? u * u * u * (u * (6 * u - 15) + 10) : u * u * (3 - 2 * u)); } const o = real(Q, tras(f));
+  const real0 = real, realZ = (Q, d, f) => { const o = real0(Q, d); if (!zancada || SIN_PASOS) return o; posturasZ = P; return zancada === 'saque' ? conPasoSaque(o, Math.min(f, n), A, I) : conZancada(o, Math.min(f, n), A, I, pega); };
+  const pose = (Q, f) => { const tf = t(f); if (tf < entra) { const u = tf / entra; return mezclaP(ESPERA, realZ(Q, tras(f), f), calco ? u * u * u * (u * (6 * u - 15) + 10) : u * u * (3 - 2 * u)); } const o = realZ(Q, tras(f), f);
     return f > I && !calco ? mezclaP(o, { ...o, ...otra }, Math.min(1, (f - I) / 6)) : o; };
   const ult = pose(P[n], n + 6), extra = (sigue || []).map(([d, q]) => { const { dc, ...resto } = q, o = { ...ult, ...resto };
     if (dc) o.c = ult.c.map((v, j) => +(v + dc[j]).toFixed(3)); return T(+(imp + d).toFixed(3), o); });
@@ -614,7 +651,7 @@ const MOVS_NUEVO = {
   // 1.25)), T(0.34, mec(LATI_H, 70, 1.2)), T(0.38, mec(PASA_H, 128, 1.1)), T(0.42, mec(IMP_H, 180, 1.15)), T(0.58, mec(SIG_H, 115,
   // 1.25)), T(0.74, mec(CRUZA_H, 92, 1.25)), T(1.08, ESPERA)], y la izquierda, en espejo)
   // (la derecha y la izquierda, calcadas de las de Tabar: LOS GOLPES CALCADOS, más arriba)
-  HitFull: golpeReal(GR.Hit, DER_A, DER_I, 'R', 0.25, null, true),
+  HitFull: golpeReal(GR.Hit, DER_A, DER_I, 'R', 0.25, null, true, true),
   // (la izquierda, la derecha en espejo: ESPEJO, más abajo)
   // (el golpe del saque, el de verdad: el de Altuna III en la semifinal del Manomanista 2025, de la tele. Tras el bote, de
   // lado —el pecho hacia la contracancha, el hombro izquierdo al frontis—, el brazo derecho arriba y atrás con el izquierdo
@@ -623,7 +660,7 @@ const MOVS_NUEVO = {
   // de golpe, sin tiempo para girar; la pelota, del bote a la mano, tarda casi un segundo)
   // (sin mezcla con la espera al empezar: el juego le pone de lado nada más botarla, mientras sube la pelota —glbChar.js,
   // avanzaGE, la colocación—; el autor, 6 dic 2026, comparando con el vídeo: «esta parte, por ejemplo, es muy diferente»)
-  SaqueGFull: golpeReal(GR.SaqueR, SAQ_A, SAQ_I, 'R', 0, SIGUE_SAQUE, true),
+  SaqueGFull: golpeReal(GR.SaqueR, SAQ_A, SAQ_I, 'R', 0, SIGUE_SAQUE, true, 'saque'),
   LowFull: [T(0, ESPERA), T(0.30, mec(ARMA_B2, 102, 1.25)), T(0.38, mec(BAJA_B2, 76, 1.2)), T(0.44, mec(IMP_B2, 180, 1.15)), T(0.62, mec(SIG_B2, 108, 1.25)), T(1.05, ESPERA)],
   // (el golpe alto, el de verdad desde el 6 dic 2026: el golpe por arriba de Erik Jaka en su entrenamiento, con el móvil en la
   // contracancha bien puesto —tools/golpes-reales.mjs—: espera de lado con el pecho a la contracancha, sube el brazo derecho
@@ -1216,9 +1253,10 @@ function posa(M, pose) {
     // fuera. Del vídeo de la izquierda de Tabar salía el pie derecho mirando 90° a la izquierda, y la rodilla, que lo sigue,
     // cruzaba por delante de la otra pierna; cuerpo nuevo)
     let rp = pose[s + 'r'];
-    // (7 dic, noche, el autor: «ten mucho cuidado con la posición de las piernas»: con 60° hacia fuera, la rodilla, que sigue a
-    // la punta, se abría hasta 20 cm de la línea de la pierna al recuperar. Ahora, 15° hacia dentro y 35° hacia fuera)
-    if (M.cuerpo) { const rel = ((rp[1] - fh + 540) % 360) - 180, [lo, hi] = s === 'L' ? [-15, 35] : [-35, 15], rc = Math.max(lo, Math.min(hi, rel));
+    // (7 dic, noche, el autor: «ten mucho cuidado con la posición de las piernas»: en los calcados, con 60° hacia fuera, la rodilla,
+    // que sigue a la punta, se abría hasta 20 cm de la línea de la pierna al recuperar; en ellos, 15° hacia dentro y 35° hacia fuera.
+    // Los hechos a mano, como estaban: con el tope nuevo el gancho ya no bajaba a la rodilla —«Antes estaba bien»—)
+    if (M.cuerpo) { const rel = ((rp[1] - fh + 540) % 360) - 180, [lo, hi] = _calcoPosa ? (s === 'L' ? [-15, 35] : [-35, 15]) : (s === 'L' ? [-30, 60] : [-60, 30]), rc = Math.max(lo, Math.min(hi, rel));
       if (rc !== rel) { rp = [rp[0], fh + rc, rp[2]]; _cuerpo.pies++; } }
     const Hp = mundo(R, s + 'U', inv).P, T = P.P.clone().add(new THREE.Vector3(...pose[s + 'p']));
     // (la rodilla, hacia la punta del pie: es una bisagra y la espinilla gira poco sobre sí misma. Antes iba entre la punta del
@@ -1498,8 +1536,10 @@ function hornea(M, nombre, keys, loop, id = nombre) {
   // está más abierto que sus caderas, y los pies del vídeo salían más separados —la espinilla, 20-30° hacia fuera—)
   if (F?.calco && M.cuerpo) { const dL = R.LU.P.x - R.LP.P.x, dR = R.RU.P.x - R.RP.P.x;
     for (const P of poses) { P.Lp = [P.Lp[0] + dL, P.Lp[1], P.Lp[2]]; P.Rp = [P.Rp[0] + dR, P.Rp[1], P.Rp[2]]; } }
-  // (y en el cuerpo nuevo, el cuello de todas las posturas dentro de lo que gira una persona, repartido entre cuello y cabeza: cuelloSano)
-  if (M.cuerpo) for (let i = 0; i < poses.length; i++) poses[i] = cuelloSano(poses[i]);
+  // (y en los calcados, el cuello dentro de lo que gira una persona, repartido entre cuello y cabeza: cuelloSano. Solo en ellos:
+  // los hechos a mano ya tienen su cuello medido y, con el tope encima, el gancho miraba menos arriba —el autor, 7 dic, noche:
+  // «Ni el gancho está bien. Antes estaba bien»—)
+  if (M.cuerpo && F?.calco) for (let i = 0; i < poses.length; i++) poses[i] = cuelloSano(poses[i]);
   if (F) piesGolpe(poses, R[ESC]?.kP || 1);
   // (en los calcados, el tronco —de la cadera al medio de los hombros— hacia donde iba el del vídeo: la herramienta da el giro
   // del pecho entero, pero aquí se reparte entre la pelvis y los tres huesos de la espalda y los de abajo giran solo una parte,

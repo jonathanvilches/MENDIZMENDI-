@@ -43,6 +43,10 @@ export function riteSaque(t) {
 }
 // (la salida: andando, y a cada segundo más deprisa, hasta el trote: RUN_V0 + RUN_A × segundos)
 const RUN_V0 = 1.4, RUN_A = 1.7;
+// (el final de la carrerilla, frenando: a SERVE_FRENA0 m/s en el sitio del bote y SERVE_FRENA m/s más por cada metro antes; y
+// después de botarla, siguiéndola sin frenazo —SERVE_SIGUE: lo deprisa que su paso se pone al de la pelota; antes, 22, en una
+// décima pasaba de correr a casi quieto—)
+const SERVE_FRENA0 = 1.7, SERVE_FRENA = 1.3, SERVE_SIGUE = 7;
 // (el bote del saque: hacia abajo con fuerza, que suba hasta la cintura y se golpee al bajar; la pelota sale con poca
 // velocidad hacia delante, SERVE_K de la suya: el que saca se planta para pegarle)
 const SERVE_DOWN = 3, SERVE_UP = 4.4, SERVE_K = 0.4, SERVE_LEAD = 0.34;   // (LEAD: cuánto antes del 4 se bota, por m/s
@@ -1415,14 +1419,16 @@ export class PelotaGame {
     for (const id of this.ids) if (id !== 'you' && !(this.phase === 'serveWait' && this.serverP() === id)) this.driveAI(id, dt);
     if (this.phase === 'serveWait' || this.phase === 'servePrep') {
       const s = this.players[this.serverP()];
-      if (this.phase === 'serveWait' && this.runUp) this.moveTo(s, SERVE_X, SERVE_Z, Math.min(RUN_V, RUN_V0 + RUN_A * (this.runT || 0)), dt);
+      // (y en el último metro y medio antes de botarla, frenando hasta ir al paso, como Rekalde, que bota la pelota andando: antes
+      // llegaba a tope y frenaba en seco al botar. El autor, 7 dic 2026, noche: «El saque no está bien»; «La carrerilla del saque»)
+      if (this.phase === 'serveWait' && this.runUp) this.moveTo(s, SERVE_X, SERVE_Z, Math.min(RUN_V, RUN_V0 + RUN_A * (this.runT || 0), SERVE_FRENA0 + SERVE_FRENA * Math.max(0, s.z - SERVE_Z - 0.3)), dt);
       else if (this.phase === 'servePrep') {
         // (sigue a la pelota que ha botado, a su paso: la pelota a su derecha y un poco por delante, al alcance de la mano,
         // para golpearla en su sitio. Antes frenaba al botarla, la pelota se le iba un metro y golpeaba al aire detrás de ella)
         // (con ladoSaque, la pelota se va hacia su mano: de lado no la sigue. Y se queda medio metro detrás de ella, no 26 cm: su
         // brazo largo, con la cadera abriendo antes, llega a la pelota por delante del cuerpo; medido en el partido, 6 dic 2026)
         const b = this.ball, tope = RUN_V * 1.25, lado = this.ladoSaque?.[this.serverP()] || 0, bx = lado && this.bolaX0 != null ? this.bolaX0 : b.p.x,
-          vx = clamp((lado ? 0 : b.v.x * this.tempo) + (bx - 0.28 - s.x) * 7, -tope, tope), vz = clamp(b.v.z * this.tempo + (b.p.z + (lado ? 0.52 : 0.26) - s.z) * 7, -tope, tope), a = 1 - Math.exp(-22 * dt);
+          vx = clamp((lado ? 0 : b.v.x * this.tempo) + (bx - 0.28 - s.x) * 7, -tope, tope), vz = clamp(b.v.z * this.tempo + (b.p.z + (lado ? 0.52 : 0.26) - s.z) * 7, -tope, tope), a = 1 - Math.exp(-SERVE_SIGUE * dt);
         s.vx += (vx - s.vx) * a; s.vz += (vz - s.vz) * a;
       }
       else { s.vx = s.vz = 0; }

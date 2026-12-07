@@ -76,3 +76,16 @@ saltos. El cuello, con tope suave (45°, 28°, 20°, 8°). La punta del pie, com
 la sigue. En el saque de Rekalde, el brazo izquierdo y el final del derecho no se toman del detector, que los daba pegados al
 cuerpo (la profundidad desde la grada no se ve): el izquierdo hace de contrapeso hacia el frontis y el derecho, después de pegar,
 sigue hacia delante y arriba, como en el vídeo (`brazoLibreSaque`).
+
+**Las piernas, vivas en la derecha, la izquierda y el saque; el gancho, como estaba** (7 dic 2026, noche, ya tarde; el autor:
+«Ni el gancho está bien. Antes estaba bien»; «Los únicos golpes que había que mejorar están saque y el de derecha e izquierda»;
+«Las piernas están muy estáticas»). Los topes del cuello y de la punta del pie, solo en los golpes calcados (la derecha, la
+izquierda y el saque): en los hechos a mano —el gancho, la volea, la cortada y las dejadas— cambiaban la postura que ya estaba
+bien. Y las piernas del vídeo de técnica de Tabar son las de un pelotari que enseña el brazo: casi de pie, los pies a 15 cm y
+quietos casi todo el golpe. Encima del calco, solo piernas y cadera (`conZancada`): los pies, 10 cm más abiertos cada uno, el de
+delante da un paso de 14 cm hacia el frontis mientras baja el brazo —llega al suelo justo antes de pegar— y se queda plantado;
+la cadera, 5 cm más baja, carga atrás al armar y pasa 8 cm adelante al pegar: la rodilla de delante se dobla y el pie de atrás se
+levanta de talón. La izquierda lo hereda en espejo. En el saque de Altuna III, la profundidad es lo que peor se mide y los pasos
+salían en el sitio, con los pies juntos al botar (en el partido, parado justo después de botar) y a 11 cm al pegar: ahora andando
+al botar, con las rodillas algo dobladas, y una zancada de 46 cm al pegar (`conPasoSaque`). Cada pie cambia de sitio solo
+mientras está en el aire: apoyado, no patina.
