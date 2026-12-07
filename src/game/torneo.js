@@ -1579,12 +1579,15 @@ const CIRC_CSS = `
 .cx-rondas li+li{margin-left:12px}.cx-rondas li+li::before{content:"";position:absolute;left:-10px;top:50%;width:8px;height:2px;border-radius:1px;background:rgba(255,255,255,.2)}
 .cx-rondas li i{font-style:normal}.cx-rondas li.ya{color:#7ee0b0}.cx-rondas li.ya+li::before{background:#3fcf8e}
 .cx-rondas li.on{background:#5ad1ff;box-shadow:0 2px 14px rgba(90,209,255,.45);color:#06202e}
-.cx-vs{font:400 clamp(26px,8.6vh,60px)/1 var(--f-display,'MZ Display'),sans-serif;color:#fff;text-shadow:0 0 24px rgba(255,79,200,.75),0 3px 0 #3a0b4a;margin:clamp(0px,.6vh,6px) 0}
+/* (el VS, entre las dos cartas pero sin mandar más que el torneo ni que «Jugar»: antes era lo más grande del centro) */
+.cx-vs{font:400 clamp(22px,6.8vh,50px)/1 var(--f-display,'MZ Display'),sans-serif;color:#fff;text-shadow:0 0 24px rgba(255,79,200,.75),0 3px 0 #3a0b4a;margin:0}
+.cx-info{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:2px 0}
+.cx-info>*+*::before{content:"";align-self:center;width:4px;height:4px;margin:0 4px 0 10px;border-radius:50%;background:rgba(255,255,255,.28)}
 .cx-sede{font:500 clamp(12px,3.3vh,16px)/1.2 var(--f-body,'MZ Texto'),sans-serif;color:#b9add9}.cx-sede b{color:#fff;font-weight:700}
 .cx-premio{display:flex;align-items:baseline;gap:6px;color:#ffc94d;white-space:nowrap}
 .cx-premio small{font:700 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.12em;text-transform:uppercase}
 .cx-premio b{font:400 clamp(15px,4.2vh,22px)/1 var(--f-display,'MZ Display'),sans-serif}
-.cx-centro .lg-btn.cx-jugar{width:auto;min-width:0;margin:clamp(2px,1vh,10px) 0 0;min-height:clamp(38px,10.5vh,54px);padding:0 clamp(26px,3.4vw,52px);font-size:clamp(15px,4.4vh,22px)}
+.cx-centro .lg-btn.cx-jugar{width:auto;min-width:0;margin:clamp(8px,2.6vh,18px) 0 0;min-height:clamp(38px,10.5vh,54px);padding:0 clamp(26px,3.4vw,52px);font-size:clamp(15px,4.4vh,22px)}
 /* (acabado el torneo: lo que has sacado en medio y, enfrente de tu carta, cómo quedas en el escalafón) */
 .cx-res{font:400 clamp(22px,6.6vh,44px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;color:#ffc94d;text-wrap:balance}
 .cx-sub{font:500 clamp(12px,3.3vh,16px)/1.3 var(--f-body,'MZ Texto'),sans-serif;color:#e8e0ff;text-wrap:balance}
@@ -1689,7 +1692,10 @@ export function circuitoPanel(T) {
     if (!C) {
       const rv = m?.rival;
       der = rv ? pelotariCard({ figura: nuevos ? figuraNuevo(cRv) : undefined, name: pairs ? rv.mates[0] : rv.name, town: rv.town, side: sb, role: pairs ? 'Del' : 'Mano', w: 200, bonus: rivalBonus(rv), stats: pairs ? mateStats(rv, 0) : statsOf(rv), lang: L }) : '';
-      centro = `${cab}<b class="cx-vs">VS</b>${sede ? `<span class="cx-sede">${eu ? 'Frontoia:' : 'Se juega en'} <b>${esc(sede)}</b></span>` : ''}${premio}${boton('jugar', eu ? 'Jolastu' : 'Jugar')}`;
+      // (dónde se juega y lo que da ganarlo, en una sola línea: el autor, 7 dic, noche, con su captura del móvil, «El botón está muy
+      // apretado». En dos líneas, la columna del centro no cabía y «Jugar» tocaba el camino de abajo)
+      const info = sede || premio ? `<span class="cx-info">${sede ? `<span class="cx-sede">${eu ? 'Frontoia:' : 'Se juega en'} <b>${esc(sede)}</b></span>` : ''}${premio}</span>` : '';
+      centro = `${cab}<b class="cx-vs">VS</b>${info}${boton('jugar', eu ? 'Jolastu' : 'Jugar')}`;
     } else if (oferta) {
       centro = `${cab}<b class="cx-res">${eu ? 'Txapeldun!' : '¡Campeón!'}</b><span class="cx-sub">${eu ? 'Bi enpresak lehen mailan nahi zaituzte: aukeratu bat' : 'Dos empresas te quieren en primera: elige una'}</span>`
         + `<div class="cx-ofe">${EMPRESAS.map(x => `<button type="button" class="ci-em" data-a="ficha:${x.id}" style="--e:${x.color}"><i>${x.letra}</i><span><b>${esc(x.nombre)}</b><small>${esc(x.de)}</small></span><u>${eu ? 'Sinatu' : 'Firmar'}</u></button>`).join('')}</div>`;
