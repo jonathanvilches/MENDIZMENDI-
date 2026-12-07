@@ -489,24 +489,19 @@ const poseReal = (Q, despues = false) => { const o = { ...ESPERA, ...Q, c: [Q.c[
 // (y tras el contacto, la mano que no pega baja a su costado, a la altura de la cadera: con las dos delante del pecho, el
 // seguimiento parecía una guardia de boxeo; 5 dic 2026)
 const SUELTA_MANO = { L: { Lm: [0.26, 0.80, 0.06], Lc: [0.4, -1, -0.2] }, R: { Rm: [-0.26, 0.80, 0.06], Rc: [-0.4, -1, -0.2] } };
-// (EL FINAL DE LA DERECHA, el que no trae el vídeo: el de Altuna III se corta dos fotogramas después de pegar, y el juego
-// volvía de ahí a la espera, con el brazo a la altura del pecho y recogido enseguida: un golpe corto, de empujar. En la
-// derecha de verdad —la repetición del partido Altuna III – Laso a los 20:31— el brazo sigue hacia arriba hasta la altura de
-// la cabeza, apuntando al frontis, la cadera y el pecho acaban de cara al frontis y la pierna de atrás se suelta del suelo y
-// luego da el paso. El autor, 6 dic 2026: «un golpe más señorial, más amplio, más elegante». En segundos desde el contacto,
-// encima de la última postura del vídeo; las medidas, como las de las posturas: la mano desde el pecho, los pies desde su sitio)
-const SIGUE_DERECHA = [
-  [0.17, { H: [12, 20, -2], S: [5, 4, -2], S1: [4, 3, -1], S2: [3, 2, -1], Rm: [-0.12, 1.36, 0.30], Lm: [0.24, 0.86, 0.02], Rp: [-0.10, 0.20, -0.20], dc: [0, 0.03, 0.08] }],
-  [0.40, { H: [10, 15, 0], S: [3, 2, 0], S1: [2, 2, 0], S2: [2, 1, 0], Rm: [-0.06, 1.24, 0.26], Lm: [0.25, 0.82, 0.04], Rp: [-0.14, 0, 0.12], dc: [0, 0.01, 0.12] }]];
-function golpeReal(R, arma, imp, pega = 'R', entra = 0.12, sigue = null) {
+function golpeReal(R, arma, imp, pega = 'R', entra = 0.12, sigue = null, calco = false) {
   const P = R.posturas, A = R.arma, I = R.imp, n = P.length - 1, fin = imp + (n - I) / R.fps * 0.9;
   const t = (f) => f <= A ? f / A * arma : f <= I ? arma + (f - A) / (I - A) * (imp - arma) : imp + (f - I) / (n - I) * (fin - imp);
   const otra = SUELTA_MANO[pega === 'R' ? 'L' : 'R'];
   // (de la espera a la primera postura del vídeo, en 12 centésimas: antes, en cuatro fotogramas del vídeo —con el tiempo
   // del golpe apretado, 4 centésimas— y el pie saltaba de sitio 27 cm de una imagen a otra; 6 dic 2026. En el saque, en 22:
   // Altuna empieza de lado, girado 80° hacia su derecha, y gira mientras sube el brazo, como quien se carga)
-  const pose = (Q, f) => { const tf = t(f); if (tf < entra) { const u = tf / entra; return mezclaP(ESPERA, poseReal(Q, f > I + 2), u * u * (3 - 2 * u)); } const o = poseReal(Q, f > I + 2);
-    return f > I ? mezclaP(o, { ...o, ...otra }, Math.min(1, (f - I) / 6)) : o; };
+  const tras = (f) => !calco && f > I + 2;
+  // (en los calcados, la cadera a la altura del vídeo, con las rodillas apenas dobladas: con la de la espera encima —11 cm más
+  // abajo— las rodillas se doblaban todo el golpe y, con los pies abiertos, los muslos salían 30° hacia fuera)
+  const real = (Q, d) => { const o = poseReal(Q, d); return calco ? { ...o, c: [Q.c[0], +(Q.c[1] + CALCO_CADERA).toFixed(3), Q.c[2]] } : o; };
+  const pose = (Q, f) => { const tf = t(f); if (tf < entra) { const u = tf / entra; return mezclaP(ESPERA, real(Q, tras(f)), u * u * (3 - 2 * u)); } const o = real(Q, tras(f));
+    return f > I && !calco ? mezclaP(o, { ...o, ...otra }, Math.min(1, (f - I) / 6)) : o; };
   const ult = pose(P[n], n + 6), extra = (sigue || []).map(([d, q]) => { const { dc, ...resto } = q, o = { ...ult, ...resto };
     if (dc) o.c = ult.c.map((v, j) => +(v + dc[j]).toFixed(3)); return T(+(imp + d).toFixed(3), o); });
   const tFin = sigue ? imp + sigue[sigue.length - 1][0] + 0.36 : fin + 0.24;
@@ -519,77 +514,28 @@ function golpeReal(R, arma, imp, pega = 'R', entra = 0.12, sigue = null) {
 // frente a la pelota, es como de lateral… la fuerza del golpeo viene dada por el movimiento de cadera». Ahora la cadera,
 // de lado, en el medio de los pies, con solo una quinta parte de lo que se movía en el vídeo —como mucho 8 cm—; hacia el
 // frontis, el paso y el peso que pasa al pie de delante, se queda como en el vídeo)
-const CENTRA_CADERA = { SaqueG: true, High: true };
+const CENTRA_CADERA = { SaqueG: true, SaqueR: true, High: true };
 const centraCadera = (R) => ({ ...R, posturas: R.posturas.map((Q) => { const mid = (Q.Lp[0] + Q.Rp[0]) / 2;
   return { ...Q, c: [+(mid + Math.max(-0.08, Math.min(0.08, 0.2 * (Q.c[0] - mid)))).toFixed(3), Q.c[1], Q.c[2]] }; }) });
 const GR = Object.fromEntries(Object.entries(GOLPES_REALES).map(([k, R]) => [k, CENTRA_CADERA[k] ? centraCadera(R) : R]));
-// (LA DERECHA DE LOS PARTIDOS. Revisados los dos partidos enteros de Altuna III —el autor, 6 dic 2026: «revisa bien todos los
-// vídeos… ahí puedes ver perfectamente todos los golpeos»—, en las derechas que se ven de cerca —la del azul a los 11:08 del
-// primero, la del rojo a los 20:31— el pelotari arma con el brazo por encima de la cabeza, por detrás, y baja de latigazo
-// doblando mucho el tronco hacia delante y las rodillas, de lado al frontis, y le pega abajo; luego el brazo sigue hacia el
-// frontis y el tronco se levanta. La de Altuna III en el saque —la base de la derecha desde el 6 dic— tiene el paso largo y va
-// de lado, pero arma a la altura del hombro con el tronco derecho; la de Tabar —la de antes— armaba arriba y se doblaba, pero
-// encogida, con los pies juntos. Esta: la de Altuna, con el brazo más arriba y más atrás en el armado y el tronco doblándose
-// hacia delante de camino al contacto. Por fotogramas del vídeo alrededor del armado y del contacto)
-function derechaAmplia(R) {
-  const A = R.arma, I = R.imp, campana = (f, c, antes, despues) => { const d = f - c; return Math.exp(-((d / (d < 0 ? antes : despues)) ** 2)); };
-  const K = DERECHA_ARMADO, mezcla = (v, o, w) => v.map((x, j) => +(x + (o[j] - x) * w).toFixed(3)), add = (v, d) => v.map((x, j) => +(x + d[j]).toFixed(3)), paso = pasoDerechaReal(R.posturas, A, I);
-  return { ...R, posturas: R.posturas.map((Q, f) => {
-    const wA = campana(f, A - 1, 6, 2.6), wI = f <= I ? Math.min(1, Math.max(0, (f - (A - 3)) / (I - A + 3))) : campana(f, I, 1, 3);
-    return { ...Q, Rm: mezcla(Q.Rm, K.Rm, wA), Lm: mezcla(Q.Lm, K.Lm, wA * 0.9),
-      H: add(Q.H, [K.dobla * wI + K.doblaA * wA, 0, K.inclina[0] * wA]), S: add(Q.S, [K.dobla * 0.4 * wI, 0, K.inclina[1] * wA]), S1: add(Q.S1, [K.dobla * 0.3 * wI, 0, K.inclina[2] * wA]), S2: add(Q.S2, [0, 0, K.inclina[3] * wA]),
-      Lp: paso(f), c: add(Q.c, [+(medio(paso(f), Q) - medio(Q.Lp, Q)).toFixed(3), -0.06 * wI, 0]) }; }) };
-}
-// (EL PIE DE DELANTE DE LA DERECHA, UN SOLO PASO. El saque de Altuna III trae su carrera: el pie izquierdo va adelante, cruza
-// por detrás del derecho —a 40 cm a su lado y a un palmo del suelo— y vuelve, y en la derecha, que sale de él, se veía como
-// una patada de baile al armar. El autor, 6 dic 2026, de madrugada: «aún podemos refinar y hacer mejor los golpes y
-// movimientos mecánicos». Ahora el pie se queda apoyado mientras arma y da un paso largo y bajo hacia el frontis, que acaba
-// justo antes de pegar; luego, plantado. La cadera, en el medio de los pies como antes —centraCadera—, con el pie en su sitio)
-function pasoDerechaReal(P, A, I) {
-  const a = P[0].Lp, b = P[Math.min(P.length - 1, I - 1)].Lp, f0 = Math.max(1, A - 5), f1 = I - 1;
-  return (f) => { const u = Math.min(1, Math.max(0, (f - f0) / (f1 - f0))), e = u * u * (3 - 2 * u);
-    return [+(a[0] + (b[0] - a[0]) * e).toFixed(3), +(0.07 * Math.sin(Math.PI * u)).toFixed(3), +(a[2] + (b[2] - a[2]) * e).toFixed(3)]; };
-}
-const medio = (Lp, Q) => (Lp[0] + Q.Rp[0]) / 2;
-// (el armado de la derecha, como en los partidos: el brazo derecho, estirado hacia atrás —hacia el rebote— a la altura del
-// hombro y algo más; el izquierdo, estirado hacia el frontis, señalando la pelota; los hombros inclinados —el de delante más
-// bajo, el de atrás más alto—, de manera que los dos brazos y los hombros hacen una sola línea larga en diagonal; el pie de
-// delante da el paso sin levantar la rodilla. Las manos, contadas en el pecho; inclina, en grados, en la cadera y en los tres
-// huesos de la espalda; dobla, el tronco hacia delante de camino al contacto. El autor, 6 dic 2026, mirando el vídeo: lo que
-// está mal de la derecha y de la izquierda es «el armado»: el brazo subía recto, como quien levanta la mano, con el otro
-// doblado en la cadera y la rodilla levantada)
-const DERECHA_ARMADO = { Rm: [-0.66, 1.2, -0.12], Lm: [0.6, 1.1, 0.16], inclina: [-4, -6, -5, -3], dobla: 18, doblaA: 10, pie: 0.4 };
-// (y con tiempo para armar: el brazo sube en 0,42 s y no en 0,28, que era un visto y no visto —el autor: «unos segundos antes
-// de golpear, el pelotari arma la posición de golpeo… no golpea directamente»—; la bajada, el latigazo, igual de rápida:
-// 0,14 s. Solo en el cuerpo nuevo: CORTES_N y PRE_N)
-const DER_A = 0.42, DER_I = 0.56;
-const GR_DERECHA = deFrente(derechaAmplia(GR.SaqueG), 38);
-// (Y EL SAQUE, CON UN SOLO PASO, como la derecha. El autor, 7 dic 2026: «sigue afinando los golpes». En el vídeo de Altuna III,
-// después de botar la pelota, el pie izquierdo iba adelante, cruzaba por detrás del derecho —40 cm a su lado— y volvía
-// levantándose hasta la rodilla: se veía como una patada, y es el detector equivocándose con la tele, lejos y de lado. Ahora el
-// pie se queda apoyado mientras arma y da un paso largo y bajo hacia el frontis que acaba justo antes de pegar)
-const pasoLimpio = (R) => { const paso = pasoDerechaReal(R.posturas, R.arma, R.imp);
-  return { ...R, posturas: R.posturas.map((Q, f) => { const Lp = paso(f); return { ...Q, Lp, c: [+(Q.c[0] + medio(Lp, Q) - medio(Q.Lp, Q)).toFixed(3), Q.c[1], Q.c[2]] }; }) }; };
-const GR_SAQUE = deFrente(pasoLimpio(GR.SaqueG), 26);
-// (DE CARA AL FRONTIS AL PEGAR. El autor, 7 dic 2026: «Has imitado los golpes pero con otro ángulo»; «golpea la pelota como de
-// lateral, le debería golpear más de frente… mirando de frente al frontis. Solo en el saque quizá te gires un poco». El
-// movimiento es el del vídeo, pero el saque de Altuna III —la base de la derecha y del saque— pega con la cadera girada 30° y
-// el pecho 36° hacia su derecha, hacia la pared de la derecha; la volea y la cortada, que le gustan, pegan con el pecho de
-// cara al frontis o pasado (8° y 38°), y la derecha de verdad de la tele —la del azul a los 11:08— pega con los hombros de
-// cara al frontis. Ahora la cadera, y con ella el tronco, los brazos y la cabeza, gira hacia el frontis mientras baja el
-// brazo: un poco al armar —el armado sigue de lado, cargado—, del todo en el contacto, y se suelta algo en el seguimiento;
-// los pies, donde estaban. La derecha, 38° (el pecho, de cara al frontis); el saque, 26° (girado aún unos 12°). El intento de
-// antes, la derecha y el saque hechos a mano con el brazo subiendo recto por encima de la cabeza, salió mucho peor —el autor:
-// «Has empeorado un montón»—)
-function deFrente(R, grados) {
-  const A = R.arma, I = R.imp, n = R.posturas.length - 1, suave = (u) => u * u * (3 - 2 * u);
-  const w = (f) => f <= A ? 0.3 + 0.2 * f / A : f <= I ? 0.5 + 0.5 * suave((f - A) / (I - A)) : 1 - 0.4 * (f - I) / Math.max(1, n - I);
-  return { ...R, posturas: R.posturas.map((Q, f) => ({ ...Q, H: [Q.H[0], +(Q.H[1] + grados * w(f)).toFixed(1), Q.H[2]] })) };
-}
-const ARMA_REAL = { ...Object.fromEntries(Object.entries(GR).map(([k, R]) => [k, poseReal(R.posturas[R.arma])])), SaqueG: poseReal(GR_SAQUE.posturas[GR_SAQUE.arma]), Derecha: poseReal(GR_DERECHA.posturas[GR_DERECHA.arma]) };
+// LOS GOLPES CALCADOS (7 dic 2026, noche; el autor: «Imita los golpes de las referencias. Hay que calcar los golpes. Movimientos
+// de todas las partes del cuerpo»; antes, «No me gusta nada de nada»). La derecha es la de Tabar —la grabación que pasó el autor
+// el 18 nov, de espaldas y de cerca— y la izquierda, la suya de la misma grabación, de verdad y no la derecha en espejo; cada
+// una, el esqueleto del vídeo fotograma a fotograma —cadera, tronco, hombros, codos, muñecas, rodillas y pies— y a su ritmo, el
+// del vídeo. Lo que se les ponía encima y las alejaba del vídeo, fuera: la derecha salía del saque de Altuna III con el brazo
+// estirado hacia atrás en el armado, el tronco girado hacia el frontis a la fuerza (deFrente), un final inventado con el brazo
+// arriba señalando, los hombros retrasados en el contacto (TORSION), el tronco exagerado (vivoGolpe), el codo y la muñeca a
+// mano, la mano llevada en el contacto a un sitio fijo delante de la cadera y la otra mano soltada a su costado. Comparada al
+// lado del de verdad, desde la misma cámara: la de verdad dobla el tronco hacia la pelota y la del juego iba derecha)
+const CALCO_CADERA = -0.03;
+const ritmoReal = (R) => [+(R.arma / R.fps).toFixed(3), +(R.imp / R.fps).toFixed(3)];
+const [DER_A, DER_I] = ritmoReal(GR.Hit), [IZQ_A, IZQ_I] = ritmoReal(GR.HitL);
+// (y el saque, el de Rekalde —el vídeo que pasó el autor—, calcado igual: el de Altuna III de la tele se cortaba dos fotogramas después
+// de pegar y el final era inventado; el de Rekalde sigue hasta que empieza a levantarse, y ahí se queda un momento antes de volver)
+const [SAQ_A, SAQ_I] = ritmoReal(GR.SaqueR), SIGUE_SAQUE = [[0.30, {}]];
+const ARMA_REAL = { ...Object.fromEntries(Object.entries(GR).map(([k, R]) => [k, poseReal(R.posturas[R.arma])])), SaqueG: poseReal(GR.SaqueR.posturas[GR.SaqueR.arma]) };
 // (el saque del cuerpo nuevo, al ritmo del vídeo de Altuna III: el armado y el contacto, a los segundos que van en el vídeo
 // desde el primer fotograma que se usa)
-const SAQ_A = +(GOLPES_REALES.SaqueG.arma / GOLPES_REALES.SaqueG.fps).toFixed(3), SAQ_I = +(GOLPES_REALES.SaqueG.imp / GOLPES_REALES.SaqueG.fps).toFixed(3);
 // (en el cuerpo nuevo, con hueso de giro en el antebrazo, algunos golpes con sus propias posturas: el gancho, IMPACTO_GN)
 // LA ESPERA, VIVA (6 dic 2026, de madrugada; el autor: «aún podemos refinar y hacer mejor los golpes y movimientos mecánicos»
 // y «el movimiento de los pies también es importante. Igual que la cadera, los hombros, los codos y las muñecas»). La de siempre
@@ -617,13 +563,9 @@ const MOVS_NUEVO = {
   // (la derecha y la izquierda, las de verdad; las de antes, hechas a mano con ARMA_H…: [T(0, ESPERA), T(0.28, mec(ARMA_H, 112,
   // 1.25)), T(0.34, mec(LATI_H, 70, 1.2)), T(0.38, mec(PASA_H, 128, 1.1)), T(0.42, mec(IMP_H, 180, 1.15)), T(0.58, mec(SIG_H, 115,
   // 1.25)), T(0.74, mec(CRUZA_H, 92, 1.25)), T(1.08, ESPERA)], y la izquierda, en espejo)
-  // (y desde el 6 dic 2026, la derecha es el golpe de Altuna III —el mismo que su saque, tools/golpes-reales.mjs—, y la
-  // izquierda, su espejo —ESPEJO—. El autor: «el golpe de derecha y de izquierda no me termina de convencer. Es un golpe más
-  // señorial, más amplio, más elegante». El de Tabar, de espaldas, salía encogido: el brazo arriba detrás de la cabeza con el
-  // tronco doblado, los pies juntos y el brazo pasando pegado al cuerpo, con un final corto. El de Altuna: de lado y derecho,
-  // el brazo largo muy atrás, el barrido entero por debajo de la cadera hacia el frontis y el final arriba, con el izquierdo
-  // abierto hacia el frontis. Los de Tabar: golpeReal(GOLPES_REALES.Hit, 0.28, 0.42, 'R') y (GOLPES_REALES.HitL, …, 'L'))
-  HitFull: golpeReal(GR_DERECHA, DER_A, DER_I, 'R', 0.12, SIGUE_DERECHA),
+  // (la derecha y la izquierda, calcadas de las de Tabar: LOS GOLPES CALCADOS, más arriba)
+  HitFull: golpeReal(GR.Hit, DER_A, DER_I, 'R', 0.25, null, true),
+  HitLFull: golpeReal(GR.HitL, IZQ_A, IZQ_I, 'L', 0.25, null, true),
   // (el golpe del saque, el de verdad: el de Altuna III en la semifinal del Manomanista 2025, de la tele. Tras el bote, de
   // lado —el pecho hacia la contracancha, el hombro izquierdo al frontis—, el brazo derecho arriba y atrás con el izquierdo
   // abierto hacia el frontis; le pega de abajo arriba a la altura de la cadera girando hacia el frontis y sigue con el brazo
@@ -631,7 +573,7 @@ const MOVS_NUEVO = {
   // de golpe, sin tiempo para girar; la pelota, del bote a la mano, tarda casi un segundo)
   // (sin mezcla con la espera al empezar: el juego le pone de lado nada más botarla, mientras sube la pelota —glbChar.js,
   // avanzaGE, la colocación—; el autor, 6 dic 2026, comparando con el vídeo: «esta parte, por ejemplo, es muy diferente»)
-  SaqueGFull: golpeReal(GR_SAQUE, SAQ_A, SAQ_I, 'R', 0, SIGUE_DERECHA),
+  SaqueGFull: golpeReal(GR.SaqueR, SAQ_A, SAQ_I, 'R', 0, SIGUE_SAQUE, true),
   LowFull: [T(0, ESPERA), T(0.30, mec(ARMA_B2, 102, 1.25)), T(0.38, mec(BAJA_B2, 76, 1.2)), T(0.44, mec(IMP_B2, 180, 1.15)), T(0.62, mec(SIG_B2, 108, 1.25)), T(1.05, ESPERA)],
   // (el golpe alto, el de verdad desde el 6 dic 2026: el golpe por arriba de Erik Jaka en su entrenamiento, con el móvil en la
   // contracancha bien puesto —tools/golpes-reales.mjs—: espera de lado con el pecho a la contracancha, sube el brazo derecho
@@ -673,8 +615,8 @@ export const PRE_GOLPE = Object.fromEntries(Object.entries(PRE).map(([id, [, t0]
 // clip entero de cada golpe —de la espera al armado, el impacto, el seguimiento y la vuelta a la espera— y lo recorre a la
 // velocidad que haga falta para que el impacto caiga justo cuando la mano toca la pelota; glbChar.js, golpeEntero. Aquí,
 // cuándo llega cada uno a su armado y a su impacto. El de siempre, el estilo explorador, sigue como estaba: «ni lo tocamos»)
-const CORTES_N = { Cortada: ['CortadaFull', 0.42], SaqueG: ['SaqueGFull', SAQ_I], Hit: ['HitFull', DER_I], HitL: ['HitLFull', DER_I] };
-const PRE_N = { Hit: ['HitFull', DER_A], HitL: ['HitLFull', DER_A], Dejada: ['DejadaFull', 0.28], DejadaL: ['DejadaLFull', 0.28], DejadaBaja: ['DejadaBajaFull', 0.32], DejadaBajaL: ['DejadaBajaLFull', 0.32],
+const CORTES_N = { Cortada: ['CortadaFull', 0.42], SaqueG: ['SaqueGFull', SAQ_I], Hit: ['HitFull', DER_I], HitL: ['HitLFull', IZQ_I] };
+const PRE_N = { Hit: ['HitFull', DER_A], HitL: ['HitLFull', IZQ_A], Dejada: ['DejadaFull', 0.28], DejadaL: ['DejadaLFull', 0.28], DejadaBaja: ['DejadaBajaFull', 0.32], DejadaBajaL: ['DejadaBajaLFull', 0.32],
   BotePronto: ['BoteProntoFull', 0.26], BoteProntoL: ['BoteProntoLFull', 0.26], Besagain: ['BesagainFull', 0.30], BesagainL: ['BesagainLFull', 0.30], Cortada: ['CortadaFull', 0.28],
   SaqueG: ['SaqueGFull', SAQ_A] };   // (el saque del cuerpo nuevo, al ritmo del vídeo de Altuna III; el de siempre sigue en 0,18 y 0,32)
 // (LA COLOCACIÓN. El autor, 6 dic 2026: «cuando te posicionas para golpearle a la pelota, que se posicione con la derecha o
@@ -724,7 +666,7 @@ function piernasReales(F, t, D) {
 const FASES = {};
 for (const [id, [full, imp]] of Object.entries({ ...CORTES, ...CORTES_N })) {
   const pre = PRE_N[id] || PRE[id]; if (!pre || FASES[full]) continue;
-  FASES[full] = { arma: pre[1], imp, mano: /L$/.test(id) ? 'L' : 'R', real: /^(Hit|HitL|SaqueG|High|HighL)$/.test(id), tipo: id.replace(/L$/, '') };
+  FASES[full] = { arma: pre[1], imp, mano: /L$/.test(id) ? 'L' : 'R', real: /^(Hit|HitL|SaqueG|High|HighL)$/.test(id), calco: /^(Hit|HitL|SaqueG)$/.test(id), tipo: id.replace(/L$/, '') };
 }
 // (el codo, en grados: en el armado, en el contacto y en el seguimiento. Las dejadas y el bote pronto, más cortos y suaves)
 const CODO_GOLPE = { def: [150, 165, 125], Dejada: [130, 158, 120], DejadaBaja: [130, 155, 118], BotePronto: [140, 160, 118], Hit: [140, 160, 118], SaqueG: [140, 160, 118], High: [140, 165, 118] };
@@ -809,7 +751,7 @@ const BOTA = { ...REPOSO, Rm: [-0.27, 0.6, 0.3], Rc: [-0.4, -1, -0.2] };
 const LLEVA_C = { ...REPOSO, Rm: [-0.20, 0.86, 0.22], Rc: [-0.5, -1, -0.3], RtN: 45 };
 export const ARMADOS = { Hit: ARMADO, Low: ARMADO_B, High: ARMADO_A, Gancho: ARMADO_A, Volea: ARMADO_V, Lleva: LLEVA, LlevaC: LLEVA_C, Bota: BOTA, Saque: SAQUE_ARMA };
 // (los del cuerpo nuevo que son distintos: MOVS_NUEVO)
-const ARMADOS_N = { Hit: ARMA_REAL.Derecha, Saque: ARMA_REAL.SaqueG, Low: mec(ARMA_B2, 102, 1.25), High: ARMA_REAL.High, Gancho: mec(ARMA_G2, 95, 1.15), Volea: mec(ARMA_V2, 92, 1.15), Besagain: mec(ARMA_BS2, 88, 1.15) };   // (los del 3 dic: ARMA_H…)
+const ARMADOS_N = { Hit: ARMA_REAL.Hit, HitL: ARMA_REAL.HitL, Saque: ARMA_REAL.SaqueG, Low: mec(ARMA_B2, 102, 1.25), High: ARMA_REAL.High, Gancho: mec(ARMA_G2, 95, 1.15), Volea: mec(ARMA_V2, 92, 1.15), Besagain: mec(ARMA_BS2, 88, 1.15) };   // (los del 3 dic: ARMA_H…)
 
 function espejo(p) {
   const o = {};
@@ -1295,7 +1237,9 @@ function posa(M, pose) {
     // lado, a la misma distancia del hombro)
     if (M.cuerpo) { const fw = new THREE.Vector3(0, 0, 1).applyQuaternion(pq), d = T.clone().sub(Sh), Ld = d.length(), fc = d.dot(fw), sa = Math.sin(HUMANO.hombroAtras * G);
       if (fc < -sa * Ld) { const r = d.clone().addScaledVector(fw, -fc), rl = r.length(); if (rl > 1e-5) { T.copy(Sh).add(r.multiplyScalar(Ld * Math.cos(HUMANO.hombroAtras * G) / rl)).addScaledVector(fw, -Ld * sa); _humano.hombro++; } } }
-    const pole0 = poloHumano(an, s, Sh, T, new THREE.Vector3(...pose[s + 'c']).applyQuaternion(pq), L1, L2, pqInv), pole = M.cuerpo ? codoSeguido(s, Sh, T, pole0) : pole0;   // (el de siempre, como estaba)
+    // (en los calcados, el codo donde lo tiene el del vídeo: la regla del codo humano lo bajaba en el armado de la izquierda, con el
+    // brazo en L por encima del hombro, y el brazo y el antebrazo salían 25-50° torcidos aunque la mano estuviera en su sitio)
+    const poloV = new THREE.Vector3(...pose[s + 'c']).applyQuaternion(pq), pole0 = _calcoPosa ? poloV : poloHumano(an, s, Sh, T, poloV, L1, L2, pqInv), pole = M.cuerpo && !_calcoPosa ? codoSeguido(s, Sh, T, pole0) : pole0;   // (el de siempre, como estaba)
     let k = dosHuesos(Sh, T, pole, L1, L2);
     // (sin meterse en la cabeza: el codo, el antebrazo, la muñeca y la mano, con su grosor, fuera de su volumen; si algo
     // entra, la mano sale hacia la superficie más cercana y el brazo se vuelve a colocar, hasta que nada entre)
@@ -1444,10 +1388,12 @@ function alisaTirones(A, n) {
 /** Lo mismo en un movimiento ya hecho, al final de todo (glbChar.js, después de la palma, la mecánica, el suelo y el tobillo,
  *  que también pueden dejar algún tirón): todos sus huesos, con sus fotogramas tal cual */
 export function alisaClip(clip) { for (const t of clip.tracks) if (t.name.endsWith('.quaternion') && t.values.length >= 12) alisaTirones(t.values, t.values.length / 4); return clip; }
+let _calcoPosa = false;
 function hornea(M, nombre, keys, loop, id = nombre) {
   _cuerpo.clip = nombre;
   // (los golpes del cuerpo nuevo: la mano en arco, el codo según el momento y, en los hechos a mano, el tronco por delante)
   const F = M.R.LFT ? FASES[id] : null;
+  _calcoPosa = !!F?.calco;
   _ant.L = _ant.R = 0; _codoAnt.L = _codoAnt.R = null;
   const { R } = M, D = keys[keys.length - 1][0], n = Math.max(2, Math.round(D * FPS) + 1), ks = Object.keys(R);
   const times = new Float32Array(n), Q = Object.fromEntries(ks.map(k => [k, new Float32Array(n * 4)])), Pp = new Float32Array(n * 3);
@@ -1465,9 +1411,11 @@ function hornea(M, nombre, keys, loop, id = nombre) {
     // (las piernas y la cadera del vídeo en los hechos a mano: piernasReales)
     if (F && !F.real) { const pr = piernasReales(F, t, D), kP = R[ESC]?.kP || 1;
       if (pr) { for (const ch of ['c', 'Lp', 'Rp']) pose[ch] = pose[ch].map((x, j) => x + pr[ch][j] * kP); pose.H = pose.H.map((x, j) => x + pr.H[j]); } }
-    if (F && F.real && M.cuerpo && TORSION[F.tipo]) { const d = t - F.imp + 0.02, w = Math.exp(-((d / (d < 0 ? 0.13 : 0.07)) ** 2)), sg = F.mano === 'L' ? -1 : 1;
+    // (los calcados, tal cual el vídeo: sin la torsión, el codo, el brazo libre, el tronco exagerado, la muñeca ni la mano llevada
+    // en el contacto; LOS GOLPES CALCADOS)
+    if (F && F.real && !F.calco && M.cuerpo && TORSION[F.tipo]) { const d = t - F.imp + 0.02, w = Math.exp(-((d / (d < 0 ? 0.13 : 0.07)) ** 2)), sg = F.mano === 'L' ? -1 : 1;
       for (const [k, f] of [['S', 0.45], ['S1', 0.33], ['S2', 0.22]]) pose[k] = [pose[k][0], pose[k][1] - sg * TORSION[F.tipo] * w * f, pose[k][2]]; }
-    if (F) { pose[F.mano + 'e'] = codoGolpe(F, t, D);
+    if (F && !F.calco) { pose[F.mano + 'e'] = codoGolpe(F, t, D);
       // (y el brazo que no pega, equilibrando: brazoLibre. Su sitio, desde su hombro, a la medida de este cuerpo)
       const o = F.mano === 'R' ? 'L' : 'R', B = brazoLibre(F, t, D), e = R[ESC], kB = e?.kB || 1, sx = o === 'L' ? 1 : -1;
       if (B.w > 0.001) {
@@ -1494,8 +1442,35 @@ function hornea(M, nombre, keys, loop, id = nombre) {
     if (R.LFT && !F) { const a = arcoPie(keys, t, R); if (a) pose[a.k] = [pose[a.k][0], pose[a.k][1] + a.h, pose[a.k][2]]; }   // (solo el pelotari nuevo)
     poses.push(pose);
   }
+  // (en los calcados, los pies contados desde debajo de la cadera, como en la herramienta: el reposo de los pies de este cuerpo
+  // está más abierto que sus caderas, y los pies del vídeo salían más separados —la espinilla, 20-30° hacia fuera—)
+  if (F?.calco && M.cuerpo) { const dL = R.LU.P.x - R.LP.P.x, dR = R.RU.P.x - R.RP.P.x;
+    for (const P of poses) { P.Lp = [P.Lp[0] + dL, P.Lp[1], P.Lp[2]]; P.Rp = [P.Rp[0] + dR, P.Rp[1], P.Rp[2]]; } }
   if (F) piesGolpe(poses, R[ESC]?.kP || 1);
-  if (F && M.cuerpo) golpeContacto(M, F, poses, times);
+  // (en los calcados, el tronco —de la cadera al medio de los hombros— hacia donde iba el del vídeo: la herramienta da el giro
+  // del pecho entero, pero aquí se reparte entre la pelvis y los tres huesos de la espalda y los de abajo giran solo una parte,
+  // y el tronco salía con dos tercios de lo que se inclinaba de verdad —35° en vez de 55° al armar la derecha—. Se posa, se mide
+  // y se gira la pelvis lo que falta, que lleva todo lo de encima; hasta tres veces)
+  if (F?.calco && M.cuerpo) for (const P of poses) {
+    const qt = giro(P.H, new THREE.Quaternion()).multiply(giro(P.S, new THREE.Quaternion())).multiply(giro(P.S1, new THREE.Quaternion())).multiply(giro(P.S2, new THREE.Quaternion()));
+    const quiere = new THREE.Vector3(0, 1, 0).applyQuaternion(qt);
+    for (let it = 0; it < 3; it++) {
+      posa(M, P);
+      const h = mundo(R, 'H', M.inv).P, tiene = mundo(R, 'LA', M.inv).P.add(mundo(R, 'RA', M.inv).P).multiplyScalar(0.5).sub(h).normalize();
+      if (tiene.angleTo(quiere) < 0.01) break;
+      const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(tiene, quiere).multiply(giro(P.H, new THREE.Quaternion())), 'YXZ');
+      P.H = [+(e.x / G).toFixed(2), +(e.y / G).toFixed(2), +(e.z / G).toFixed(2)];
+    }
+    // (y las manos y los codos, donde estaban en el vídeo: van contados en el pecho, y el pecho ha girado con la pelvis lo que se
+    // ha corregido; se les quita ese giro)
+    posa(M, P);
+    const pq = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(mundo(R, 'S2', M.inv).m.multiply(new THREE.Matrix4().copy(R.S2.M).invert())));
+    const quita = pq.invert().multiply(qt);
+    for (const sd of ['L', 'R']) { const h = R[ESC] ? R[ESC][sd + 'A'] : new THREE.Vector3(...REF[sd + 'A']);
+      P[sd + 'm'] = new THREE.Vector3(...P[sd + 'm']).sub(h).applyQuaternion(quita).add(h).toArray().map(x => +x.toFixed(4));
+      P[sd + 'c'] = new THREE.Vector3(...P[sd + 'c']).applyQuaternion(quita).toArray().map(x => +x.toFixed(4)); }
+  }
+  if (F && M.cuerpo && !F.calco) golpeContacto(M, F, poses, times);
   for (let i = 0; i < n; i++) {
     posa(M, poses[i]);
     // (y lo humano, medido en los huesos ya posados —medidaHumana—; lo que se pase, se corrige y se vuelve a posar, hasta 8 veces:
@@ -1518,6 +1493,7 @@ function hornea(M, nombre, keys, loop, id = nombre) {
   if (F) for (const k of ks) alisaTirones(Q[k], n);
   const tracks = ks.map(k => new THREE.QuaternionKeyframeTrack(`${R[k].b.name}.quaternion`, times, Q[k]));
   tracks.push(new THREE.VectorKeyframeTrack(`${R.H.b.name}.position`, times, Pp));
+  _calcoPosa = false;
   return new THREE.AnimationClip(nombre, D, tracks);
 }
 function recorta(clip, nombre, t0) {

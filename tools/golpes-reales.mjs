@@ -49,6 +49,13 @@ export const GOLPES = {
   // de lado es el suyo, no una mezcla con la espera. En el 0 y el 1 cruza las piernas y el detector pierde el pie izquierdo)
   SaqueG: { f: 'altuna-saque.json', vista: 'frente', desde: 2, hasta: 21, arma: 15, imp: 19, seGira: true,
     camara: { f: 430, fugaX: [267.4, -13.7], fugaY: [120.5, 0.72], frontis: 'derecha' } },
+  // (EL SAQUE DE REKALDE, el del vídeo que pasó el autor —contra Bakaikoa—, para calcarlo (7 dic 2026, noche; el autor: «Imita los
+  // golpes de las referencias. Hay que calcar los golpes»). El móvil, en la grada, mirando a la pared izquierda —los postes amarillos
+  // con su número—, con el frontis a la derecha, siguiéndole poco en el golpe. Después de botar: la mano abajo, el brazo atrás a la
+  // altura del hombro y arriba, por detrás —el armado, 45—, y de latigazo hacia delante y abajo, delante del pie —el contacto, 51—.
+  // Hasta el 56: luego la cámara gira deprisa y el detector se va al juez)
+  SaqueR: { f: 'rekalde-saque.json', vista: 'frente', desde: 28, hasta: 56, arma: 45, imp: 51, seGira: true,
+    camara: { vista: Array(84).fill(0), frontis: 'derecha' } },
   // (el golpe de aire de Altuna III en una repetición de la final, de un salto y por detrás —final.mp4, 872,6 a 874,4 s—, no
   // vale: probado el 6 dic 2026, en el salto los dos pies dejan el suelo, la cadera se queda sin apoyo y el cuerpo salía
   // sentado; y de tan lejos, en 640×360, el brazo bailaba de un fotograma a otro. Las repeticiones de la tele, para golpes

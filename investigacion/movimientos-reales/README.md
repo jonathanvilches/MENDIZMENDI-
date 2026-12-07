@@ -39,6 +39,7 @@ Lo que se ha aprendido (17 nov):
 | `tabar-izquierda.json` | Elpelotari Tabar, técnica (de espalda, cerca; modelo grande de MediaPipe) | golpe normal de izquierda (OJO: en la preparación el jugador está medio fuera del encuadre; sólo vale el final) | 30 | 51 |
 | `tele-azul-por-arriba.json` | Partido profesional en la tele (de espalda, lejos) | derecha por arriba | 15 | 25 |
 | `altuna-saque.json` | Altuna III, semifinal del Manomanista 2025 (Frontón TV): la cámara baja **en la contracancha**, mirando a la pared izquierda (el frontis, a la derecha; los cuadros bajan hacia la derecha), girando unos 19° con él (6 dic 2026; modelo grande) | el golpe del saque, después del bote: de lado, con el pecho a la cámara; brazo derecho arriba y atrás, golpe de abajo arriba a la altura de la cadera girando hacia el frontis | 25 | 27 |
+| `rekalde-saque.json` | Rekalde, saque contra Bakaikoa (vídeo que pasó el autor; el móvil en la grada mirando a la pared izquierda, el frontis a la derecha; modelo grande, búsqueda en trozos ampliados: el color de la camiseta no vale, la pared es azul) | **el saque del juego desde el 7 dic, calcado**: brazo atrás y arriba por detrás —el armado, 45—, latigazo y golpe abajo delante del pie —51—; vale hasta el 56 (luego la cámara gira y el detector se va al juez) | 30 | 84 |
 | `tele-rojo-derecha-hombro.json` | Partido profesional en la tele (de espalda, lejos) | derecha a la altura del hombro | 15 | 25 |
 
 Los vídeos comparados (real al lado del pelotari del juego) están en `entrega/movimientos-reales/`.
@@ -50,3 +51,12 @@ pared izquierda, con el frontis a un lado de la imagen, no delante. Y si la cám
 (las rayas del suelo o los postes de los cuadros) y quitarlo: `camara` en `tools/golpes-reales.mjs`. El saque de Altuna y el
 golpe por arriba de Jaka estaban pasados como si la cámara estuviera en el frontis: el brazo salía hacia el lado, los brazos en
 cruz y el golpe de lado; y la herramienta les cambiaba izquierda y derecha al quedarse de espaldas (`seGira`).
+
+**Calcar** (7 dic 2026, noche; el autor: «Imita los golpes de las referencias. Hay que calcar los golpes. Movimientos de todas las
+partes del cuerpo»). La derecha (`tabar-derecha-3`), la izquierda (`tabar-izquierda-2`) y el saque (`rekalde-saque`) del pelotari
+nuevo son el esqueleto del vídeo tal cual, a su ritmo, sin nada encima (`pelotaMoves.js`, LOS GOLPES CALCADOS). Dos cosas que
+hay que corregir al pasarlo al cuerpo del juego, porque si no se aleja del vídeo aunque los números sean los mismos: el tronco
+—la herramienta da el giro del pecho entero y el juego lo reparte entre la pelvis y la espalda: se mide y se gira la pelvis lo que
+falta, con las manos en su sitio— y los pies, contados desde debajo de la cadera. Se comprueba con la misma cámara que el vídeo:
+el ángulo de cada parte del cuerpo en el juego y en el vídeo, fotograma a fotograma (en la derecha, el tronco a 5°, las manos a
+5° y las piernas a 8-21°).
