@@ -2072,7 +2072,7 @@ export class PelotaMatch {
       // (esprint: solo entonces el cuerpo se echa hacia delante, glbChar.js; tú, con el botón ESPRINT o Mayúsculas; los que
       // lleva la máquina, en sus arrancadas. El autor, 2 dic 2026: «solo quiero que el cuerpo se eche hacia adelante cuando es
       // sprint, sino que haga una carrera normal»)
-      const st = { speed: Math.max(P.speed || 0, S.v), back, esprint: !!(who === 'you' && !g.autoplay ? P.esprint : P.sprint), act: P.act, actT: P.actT, wind, swing: swingAge < 0.4 ? swingAge / 0.4 : -1, won: g.phase === 'point' && P.act === 'cheer',
+      const st = { bola: this.court?.ball || null, speed: Math.max(P.speed || 0, S.v), back, esprint: !!(who === 'you' && !g.autoplay ? P.esprint : P.sprint), act: P.act, actT: P.actT, wind, swing: swingAge < 0.4 ? swingAge / 0.4 : -1, won: g.phase === 'point' && P.act === 'cheer',
         // (acabado el partido, el que lo gana baila: cada pelotari, su baile; actors/glbChar.js, doDance)
         baila: g.phase === 'end' && g.mode !== 'rally' && (g.score.you > g.score.rival) === (g.side(who) === 'you'), lost: g.phase === 'point' && P.act === 'sad', saluda: !!this.entra?.ok[who],
         // (el cansancio se ve: encorvado y respirando deprisa, más entre tanto y tanto; glbChar.js, armSwing)

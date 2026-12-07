@@ -71,6 +71,8 @@ Lo pulido que ya vale para el nuevo:
   sigue con la velocidad que traía (antes se frenaba en seco en el contacto); y al final de cada imagen, en el cuerpo nuevo,
   el hueso que se sale de golpe de su movimiento solo recorre parte del salto (`_sinTirones` en glbChar.js; cerca del
   contacto, con el doble de margen). En 40 s de partido: de 24-43 momentos de más de 40° y hasta 9 de más de 80°, a 9 y 0.
+- **La cabeza sigue a la pelota** (7 dic): el cuello un tercio y la cabeza el resto, como mucho 70°, suave; entre tantos o con la
+  pelota a la espalda vuelve a lo suyo (`miraPelota` en glbChar.js; el partido le pasa la pelota en `st.bola`, match.js).
 - **Espera viva** (6 dic): sobre las puntas, rebote corto, el peso de un pie al otro, tronco, codos, muñecas y cabeza, cada
   cosa a su ritmo en un bucle de 2,4 s (`Ready` de `MOVS_NUEVO`).
 

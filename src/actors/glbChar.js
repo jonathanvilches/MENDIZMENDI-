@@ -2240,7 +2240,40 @@ export function armSwing(char, get, { windOnly = false } = {}) {
   // (y las manos, fuera de la cabeza: apartaManos, encima de todo lo demás)
   // (y después, ni la mano ni los dedos bajo el suelo: tumbado tras la estirada, apartaManos alejaba de la cabeza la mano que
   // iba por delante y la metía en el suelo; sueloManos)
-  const p0 = char.post; char.post = (c, dt) => { p0(c, dt); apartaManos(c); if (GE) sueloManos(); };
+  // LA CABEZA SIGUE A LA PELOTA (7 dic 2026, de madrugada; el autor: «necesito movimiento más orgánico y fluido»). Un
+  // pelotari de verdad no aparta los ojos de la pelota: la sigue con la cabeza cuando va al frontis, cuando vuelve y hasta que
+  // la toca. Aquí, al final de cada imagen, en el cuerpo nuevo, el cuello y la cabeza giran hacia ella —el cuello, un tercio;
+  // la cabeza, el resto—, como mucho 70° de lo que traía el movimiento, y suave: el peso entra y sale en un cuarto de segundo
+  // y la dirección sigue a la pelota con un poco de retraso, como unos ojos que la persiguen. Entre tantos, con la pelota a la
+  // espalda —más de 110°— o sin pelota en juego, la cabeza vuelve a lo suyo
+  const HD = B.mixamorigHead || B.Head, NK = B.mixamorigNeck || B.Neck;
+  const _mf = new THREE.Vector3(), _mb = new THREE.Vector3(), _mh = new THREE.Vector3(), _mq = new THREE.Quaternion(), _mr = new THREE.Quaternion(), _mp = new THREE.Quaternion(), _mI = new THREE.Quaternion();
+  let miraW = 0, miraDir = null, delanteCab = null;
+  const giraMundo = (b, D) => { b.parent.getWorldQuaternion(_mp); b.getWorldQuaternion(_mq); b.quaternion.copy(_mp.invert().multiply(D).multiply(_mq)); b.updateWorldMatrix(false, true); };
+  function miraPelota(st, dt) {
+    if (!HD || !NK || !(dt > 0)) return;
+    // (hacia dónde mira la cara, en el hueso de la cabeza: la del cuerpo en reposo —su postura al hacer la piel, con el modelo
+    // mirando hacia +Z—, la primera vez)
+    if (!delanteCab) { let sk = null; char.root.traverse(o => { if (!sk && o.isSkinnedMesh && o.skeleton.bones.includes(HD)) sk = o.skeleton; });
+      const qh = new THREE.Quaternion(); if (sk) new THREE.Matrix4().copy(sk.boneInverses[sk.bones.indexOf(HD)]).invert().decompose(new THREE.Vector3(), qh, new THREE.Vector3());
+      delanteCab = new THREE.Vector3(0, 0, 1).applyQuaternion(qh.invert()).normalize(); return; }
+    const ob = st?.bola, hay = !!ob && ob.visible !== false && !st.entre && !st.estirada;
+    HD.updateWorldMatrix(true, false); HD.getWorldPosition(_mh); HD.getWorldQuaternion(_mq); _mf.copy(delanteCab).applyQuaternion(_mq);
+    let quiere = 0;
+    if (hay) { ob.getWorldPosition(_mb); _mb.sub(_mh); const d = _mb.length();
+      if (d > 0.3) { _mb.divideScalar(d); miraDir = miraDir ? miraDir.lerp(_mb, 1 - Math.exp(-dt / 0.07)).normalize() : _mb.clone(); quiere = _mf.angleTo(miraDir) < 110 * Math.PI / 180 ? 0.9 : 0; } }
+    miraW += (quiere - miraW) * (1 - Math.exp(-dt / 0.25));
+    if (miraW < 0.01 || !miraDir) return;
+    // (el giro de la cara hasta la pelota, como mucho 70°, y de él, el peso de ahora: un tercio el cuello y el resto la cabeza)
+    _mr.setFromUnitVectors(_mf, miraDir); const ang = 2 * Math.acos(Math.min(1, Math.abs(_mr.w)));
+    if (ang > 70 * Math.PI / 180) _mr.copy(_mI.identity().slerp(_mr, (70 * Math.PI / 180) / ang));
+    giraMundo(NK, _mI.identity().slerp(_mr, miraW * 0.35));
+    HD.getWorldQuaternion(_mq); _mf.copy(delanteCab).applyQuaternion(_mq); _mr.setFromUnitVectors(_mf, miraDir);
+    const ang2 = 2 * Math.acos(Math.min(1, Math.abs(_mr.w))), tope = 70 * Math.PI / 180 * (1 - 0.35 * miraW);
+    if (ang2 > tope) _mr.copy(_mI.identity().slerp(_mr, tope / ang2));
+    giraMundo(HD, _mI.identity().slerp(_mr, miraW * 0.6));
+  }
+  const p0 = char.post; char.post = (c, dt) => { p0(c, dt); apartaManos(c); if (GE) { sueloManos(); if (!globalThis.__sinMirada) miraPelota(get(), dt); } };
   // para el juego, la última red: si la pelota que se dibuja (centro B y radio r, en el mundo) queda dentro de una de sus
   // manos, se aparta lo justo, desde el centro de esa palma hacia fuera (si está justo en el centro, hacia donde mira la
   // palma). Mueve B y devuelve cuánto. Lo usa pelota/match.js después de mover a todos
