@@ -1991,8 +1991,13 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     // zancada hasta el contacto y la cadera no bajaba: la dejada baja y la sotamano se daban de pie, con los brazos abiertos sin
     // llegar a la pelota. Como un pelotari de verdad, en el último momento se planta: las piernas y la cadera del golpe entran
     // desde una décima antes del contacto y se van un cuarto de segundo después, y vuelve a la carrera)
-    const sube = Math.min(1, Math.max(0, (g.t - (G.imp - 0.12)) / 0.12)), baja = Math.min(1, Math.max(0, (g.t - (G.imp + 0.15)) / 0.25));
-    const planta = g.fase === 'deshace' ? 0 : 0.85 * sube * (1 - baja);
+    // (LOS PIES NO PATINAN. El autor, 6 dic 2026: «el movimiento de los pies también es importante». Medido en partido, los pies
+    // apoyados resbalaban de media 9 cm por imagen y hasta 28, y lo peor, justo después de pegar: el pelotari ya se iba a
+    // recolocar mientras sus piernas seguían plantadas en la postura del golpe, hasta 4 décimas después. Ahora se planta solo
+    // alrededor del contacto —de una décima antes a una después, y deja la postura en otra décima y media—, y menos cuanto más
+    // deprisa se mueve: a 3 m/s, nada)
+    const sube = Math.min(1, Math.max(0, (g.t - (G.imp - 0.12)) / 0.12)), baja = Math.min(1, Math.max(0, (g.t - (G.imp + 0.1)) / 0.15));
+    const planta = g.fase === 'deshace' ? 0 : 0.85 * sube * (1 - baja) * Math.max(0, 1 - (st.speed || 0) / 3);
     if (g.k > 0) { const kk = Math.min(1, Math.max(0, g.k)); ponGE(P2, g.t, kk * kk * (3 - 2 * kk), Math.max(quieto, planta)); }
     return g.k > 0;
   };
@@ -2138,7 +2143,9 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       // golpe ya no se saca)
       if (!golpeando && !pre && st.swing < 0) armUlt = ARB[st.arma] ? st.arma : 'Hit';
       // (el saque: se planta al botarla y va casi parado; las piernas del armado entran ya, aunque aún se mueva un poco)
-      const cual = ARB[armUlt] ? armUlt : 'Hit', quieto = Math.max(0, 1 - (st.speed || 0) / (cual === 'Saque' ? 3 : 1.5));
+      // (y las piernas del golpe, solo parado del todo: a 0,8 m/s ya mandan las de la carrera —antes, hasta 1,5—; el saque, que
+      // se da corriendo, como estaba)
+      const cual = ARB[armUlt] ? armUlt : 'Hit', quieto = Math.max(0, 1 - (st.speed || 0) / (cual === 'Saque' ? 3 : GE ? 0.8 : 1.5));
       // (el cuerpo nuevo: el golpe entero, golpeEntero. También acaba el que esté haciendo aunque el partido ya no lo pida)
       if (st.estirada) { ge = null; geFuera = null; }   // (tirándose, la estirada lo hace todo)
       // (el saque también, si el cuerpo trae su golpe entero —SaqueG—: del bote al seguimiento, sin quedarse quieto armado; el
