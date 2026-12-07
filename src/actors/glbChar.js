@@ -19,6 +19,10 @@ import { espaldaEnV } from './espaldaCuerpo.js';   // (y sus clavículas y hueso
 const cache = new Map();
 let loader = null;
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _Y = new THREE.Vector3(0, 1, 0);
+// (los huesos que vigila _sinTirones: el tronco, la cabeza, los brazos y las piernas —no los dedos, que mueve dedos.js, ni los
+// de giro, que se sacan del brazo al final—; y los del golpe, que cerca del contacto van sueltos)
+const HUESOS_FLUIDOS = /(Hips|Spine\d?|Neck|Head|Shoulder|Arm|ForeArm|Hand|UpLeg|Leg|Foot|ToeBase)$/, DEL_GOLPE = /(Spine\d?|Shoulder|Arm|ForeArm|Hand)$/, TIRON_JUEGO = 28;
+const _sp = new THREE.Quaternion(), _sd = new THREE.Quaternion();
 // nombres de variante: los del encargo nuevo y, como reserva, los antiguos
 const ALIAS = { Normal: ['Neutral', 'Normal'], Neutral: ['Neutral', 'Normal'], Happy: ['Smile', 'Happy', 'SmileOpen'], Smile: ['Smile', 'Happy'],
   SmileOpen: ['SmileOpen', 'Happy'], Talk_A: ['TalkA', 'Talk_A'], TalkA: ['TalkA', 'Talk_A'], Talk_O: ['TalkO', 'Talk_O'], TalkO: ['TalkO', 'Talk_O'] };
@@ -1474,8 +1478,36 @@ export class GlbChar {
       A.vale = true;
       this.post(this, dt);   // ajustes encima de la animación (p. ej. el brazo de golpear en la pelota)
     }
+    if (this.giros && !globalThis.__sinFluido) this._sinTirones(dt);
     if (this.giros) mueveGiros(this.giros, true);
     this._updateSprings(dt);
+  }
+
+  // SIN TIRONES EN EL PARTIDO (6 dic 2026, de madrugada; el autor: «necesito movimiento más orgánico y fluido»). Medido en
+  // partidos jugados, fotograma a fotograma (tools/pelotari-tirones-partido.mjs), los tirones que quedaban no venían de los
+  // movimientos sino de empalmarlos y de los ajustes de encima: la mano que va a la pelota, la palma, las manos que se apartan
+  // del cuerpo, el golpe que entra o se va, el saque que se coloca. Al final de cada imagen, en el cuerpo nuevo, cada hueso
+  // grande se compara con lo que haría siguiendo su propio movimiento (el giro de la imagen anterior, otra vez): si se sale de
+  // golpe —más de TIRON_JUEGO grados, contados a 30 imágenes por segundo—, esta imagen solo recorre parte del salto y el resto
+  // en las siguientes, como un cuerpo con peso que no cambia de golpe de velocidad. Lo que no da saltos pasa tal cual. Cerca
+  // del contacto con la pelota —la bajada y la imagen en que la toca—, los brazos y el tronco tienen el doble de margen, para
+  // que la mano llegue a tiempo: solo se alisa un salto de verdad. Lo de aquí se deshace
+  // al empezar la imagen siguiente, como el resto de ajustes (_antesPost)
+  _sinTirones(dt) {
+    if (!(dt > 0) || dt > 0.1) { this._st = null; return; }
+    let S = this._st;
+    if (!S) { const bs = []; this.root.traverse(o => { if (o.isBone && HUESOS_FLUIDOS.test(o.name)) bs.push(o); });
+      this._st = { b: bs, q1: bs.map(o => o.quaternion.clone()), q2: bs.map(o => o.quaternion.clone()) }; return; }
+    const ge = this._ge, G = ge && this.golpes?.[ge.n], cerca = !!G && ge.t - G.imp > -0.1 && ge.t - G.imp < 0.03, T = TIRON_JUEGO * (dt * 30) ** 2;
+    const M = globalThis.__fluido ||= { imagenes: 0, alisados: 0, peor: 0 }; M.imagenes++;   // (para las pruebas)
+    for (let i = 0; i < S.b.length; i++) {
+      const b = S.b[i], q = b.quaternion, q1 = S.q1[i], q2 = S.q2[i];
+      // (lo que haría siguiendo su movimiento: el giro de la imagen anterior a esta, otra vez)
+      _sd.copy(q2).invert(); _sp.copy(q1).multiply(_sd.multiply(q1));   // q1 · (q2⁻¹ · q1)
+      const dot = Math.min(1, Math.abs(_sp.x * q.x + _sp.y * q.y + _sp.z * q.z + _sp.w * q.w)), ang = 2 * Math.acos(dot) * 180 / Math.PI, Tb = cerca && DEL_GOLPE.test(b.name) ? T * 2 : T;
+      if (ang > Tb) { q.copy(_sp.slerp(q, Math.max(0.22, Tb / ang))); M.alisados++; if (ang > M.peor) M.peor = +ang.toFixed(1); }
+      q2.copy(q1); q1.copy(q);
+    }
   }
 
   // ---- muelles en pelo y pañuelo (después de mixer.update) ----
@@ -1911,6 +1943,12 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       else if (prep !== g.n && g.fase === 'arma' && GE[prep] && pistas(prep) && !geFuera) { geFuera = { ...g, fase: 'arma' }; g.t = Math.min(g.t, G.arma) / G.arma * GE[prep].arma; g.n = prep; g.k = 0; }
     }
     G = GE[g.n]; const tc = st.tc, P2 = pistas(g.n);
+    // (EL RITMO DEL GOLPE, SIN CAMBIOS DE GOLPE. El autor, 6 dic 2026: «necesito movimiento más orgánico y fluido». Medido en
+    // partido, los últimos tirones eran todos del brazo justo al pegar: bajaba hasta a tres veces su ritmo para llegar a la
+    // pelota y, al tocarla, pasaba de golpe a su ritmo normal —el brazo se frenaba en seco en el contacto—. Ahora el ritmo al
+    // que se recorre el golpe va hacia el que toca sin saltos —en unas centésimas— y, después de pegar, el brazo sigue con la
+    // velocidad que traía y la suelta poco a poco, como uno de verdad que atraviesa la pelota)
+    const ritmo = (obj, tau = 0.06) => (g.vel = g.vel == null ? obj : g.vel + (obj - g.vel) * (1 - Math.exp(-dt / tau)));
     if (g.fase === 'arma') {
       // (llega al armado justo cuando tiene que empezar a bajar)
       // (y si la pelota viene de lejos, espera en guardia y arma a su ritmo, a tiempo: antes armaba enseguida y se quedaba
@@ -1931,25 +1969,31 @@ export function armSwing(char, get, { windOnly = false } = {}) {
         g.guardia = queda != null && g.t <= t0 + 1e-4 && nat < 0.85;
         g.coloca = g.guardia && queda < 1.6;
         if (g.coloca) g.t = Math.min(t0, g.t + dt * Math.max(t0, 0.01) / 0.35);
-        if (!g.guardia) g.t = Math.min(G.arma, g.t + dt * Math.min(3, Math.max(0.7, nat))); }
+        if (!g.guardia) g.t = Math.min(G.arma, g.t + dt * ritmo(Math.min(3, Math.max(0.7, nat)))); else g.vel = null; }
     }
     if (g.fase === 'baja') {
       // (y baja para llegar al impacto a la vez que la pelota: entre la mitad y tres veces su ritmo)
       const v = tc != null ? Math.min(3, Math.max(0.5, (G.imp - g.t) / Math.max(dt || 0.016, tc))) : 1.5;
-      g.t = Math.min(G.imp, g.t + dt * v);
+      g.t = Math.min(G.imp, g.t + dt * ritmo(v, 0.04));
       if (g.t >= G.imp && (g.espera = (g.espera || 0) + dt) > 0.25) g.fase = 'pasa';   // (llegó y no pegó: sigue igual)
-    } else if (g.fase === 'pasa') { g.t += dt * 2.5; if (g.t >= G.imp) g.fase = 'sigue'; }   // (al aire: el brazo pasa deprisa por el impacto)
-    else if (g.fase === 'sigue') g.t += dt * ((st.speed || 0) > 2.2 ? 1.2 : 1);   // (corriendo a por la siguiente, algo más deprisa, pero entero)
+    } else if (g.fase === 'pasa') { g.t += dt * ritmo(2.5); if (g.t >= G.imp) g.fase = 'sigue'; }   // (al aire: el brazo pasa deprisa por el impacto)
+    else if (g.fase === 'sigue') g.t += dt * ritmo((st.speed || 0) > 2.2 ? 1.2 : 1, 0.12);   // (corriendo a por la siguiente, algo más deprisa, pero entero)
     const acaba = (g.fase === 'sigue' && g.t >= P2.dur) || g.fase === 'deshace' || fuera;
     // (en guardia, lo suyo: la espera; y ya colocado, entra en la postura del golpe en un cuarto de segundo, sin saltos)
-    g.k = acaba ? g.k - dt * (fuera ? 7 : g.fase === 'deshace' ? 6 : 8) : g.guardia && g.fase === 'arma' ? (g.coloca ? Math.min(1, g.k + dt * 4) : Math.max(0, g.k - dt * 6)) : Math.min(1, g.k + dt * 14);
+    // (ENTRAR Y SALIR DEL GOLPE SIN TIRÓN. El autor, 6 dic 2026: «necesito movimiento más orgánico y fluido». Medido en un
+    // partido, fotograma a fotograma, los peores tirones del pelotari eran al empalmar: el golpe entraba encima de la carrera o
+    // de la espera a 14 por segundo —en dos fotogramas—, y en el saque, si no le daba tiempo a colocarse, se ponía de lado de
+    // golpe. Ahora entra a su ritmo, el que le dé la pelota —llega entero al 60 % de lo que falta para tocarla, entre 5 y 14 por
+    // segundo—, y sale en un quinto de segundo; y la mezcla, con arranque y frenada suaves —liso—, no en línea recta)
+    const entra = tc != null ? Math.max(5, Math.min(14, 1 / Math.max(0.05, tc * 0.6))) : 6;
+    g.k = acaba ? g.k - dt * (fuera ? 5 : g.fase === 'deshace' ? 4.5 : 5) : g.guardia && g.fase === 'arma' ? (g.coloca ? Math.min(1, g.k + dt * 4) : Math.max(0, g.k - dt * 5)) : Math.min(1, g.k + dt * entra);
     // (SE PLANTA PARA PEGAR. El autor, 5 dic 2026: «que cada golpe… esté perfecto». Llegando corriendo, las piernas seguían su
     // zancada hasta el contacto y la cadera no bajaba: la dejada baja y la sotamano se daban de pie, con los brazos abiertos sin
     // llegar a la pelota. Como un pelotari de verdad, en el último momento se planta: las piernas y la cadera del golpe entran
     // desde una décima antes del contacto y se van un cuarto de segundo después, y vuelve a la carrera)
     const sube = Math.min(1, Math.max(0, (g.t - (G.imp - 0.12)) / 0.12)), baja = Math.min(1, Math.max(0, (g.t - (G.imp + 0.15)) / 0.25));
     const planta = g.fase === 'deshace' ? 0 : 0.85 * sube * (1 - baja);
-    if (g.k > 0) ponGE(P2, g.t, g.k, Math.max(quieto, planta));
+    if (g.k > 0) { const kk = Math.min(1, Math.max(0, g.k)); ponGE(P2, g.t, kk * kk * (3 - 2 * kk), Math.max(quieto, planta)); }
     return g.k > 0;
   };
   function golpeEntero(st, dt, quieto) {
@@ -1973,6 +2017,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     if (geFuera && !avanzaGE(geFuera, st, dt, null, quieto, true)) geFuera = null;
     if (ge && !avanzaGE(ge, st, dt, prep, quieto, false)) ge = null;
     char._ge = ge;   // (para las pruebas)
+    char.root.userData.ge = ge ? { n: ge.n, t: +ge.t.toFixed(3), fase: ge.fase, imp: GE[ge.n]?.imp, k: +ge.k.toFixed(2) } : null;   // (y las de fuera: tools/pelotari-tirones-partido.mjs)
   }
   // (NADA BAJO EL SUELO, TAMPOCO LA MANO NI LOS DEDOS. El autor, 3 dic 2026, de la estirada: «sigo creyendo que traspasa el
   // suelo». Medido en partido: tumbado tras la estirada, la punta de los dedos de la derecha, 17-24 cm bajo el suelo medio

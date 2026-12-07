@@ -34,7 +34,8 @@ for (; k < N; k++) {
       if (window.__hv) v.forEach((w, i) => { const u = window.__hv[i], j = Math.hypot(w[0] - u[0], w[1] - u[1], w[2] - u[2]); suma += j; if (j > peor.j) peor = { j, hueso: B[i].name.replace(/^mixamorig:?/, '') }; });
       window.__hv = v; }
     window.__ha = q;
-    return { fase: g.phase, j: +peor.j.toFixed(1), hueso: peor.hueso || '', media: +(suma / B.length).toFixed(2) }; });
+    let ge = null; window.__game.player.obj.traverse(o => { if (o.userData?.ge !== undefined && !ge) ge = o.userData.ge; });
+    return { fase: g.phase, j: +peor.j.toFixed(1), hueso: peor.hueso || '', media: +(suma / B.length).toFixed(2), golpe: ge ? `${ge.n} ${ge.fase} t-imp ${(ge.t - ge.imp).toFixed(2)} k ${ge.k}` : '' }; });
   if (!r) break; medias.push(r.media); picos.push({ k, ...r });
   if (process.env.FOTOS && r.j > 40) await p.screenshot({ path: `${out}/pico_${String(k).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 80 });
   // (CERCA=110-120,805-822: en esas imágenes, otra foto con una cámara a 3,2 m del pelotari, de lado y algo por detrás)
@@ -44,7 +45,9 @@ for (; k < N; k++) {
     await p.screenshot({ path: `${out}/cerca_${String(k).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 80 });
   }
 }
+(await import('fs')).writeFileSync(`${out}/imagenes.json`, JSON.stringify(picos));   // (cada imagen: su tirón, su hueso, la fase y el golpe)
 const top = picos.slice().sort((a, b) => b.j - a.j).slice(0, 15);
 console.log('imágenes', k, '· media', (medias.reduce((a, b) => a + b, 0) / Math.max(1, medias.length)).toFixed(2), '· más de 40:', picos.filter(x => x.j > 40).length, '· más de 80:', picos.filter(x => x.j > 80).length, errs.length ? errs.slice(0, 3) : 'sin errores');
-for (const x of top) console.log(String(x.k).padStart(5), (x.k / 30).toFixed(2) + ' s', String(x.j).padStart(6), x.hueso.padEnd(14), x.fase);
+console.log('filtro de tirones (glbChar, _sinTirones):', JSON.stringify(await p.evaluate(() => globalThis.__fluido || null)));
+for (const x of top) console.log(String(x.k).padStart(5), (x.k / 30).toFixed(2) + ' s', String(x.j).padStart(6), x.hueso.padEnd(14), x.fase.padEnd(10), x.golpe);
 await b.close();

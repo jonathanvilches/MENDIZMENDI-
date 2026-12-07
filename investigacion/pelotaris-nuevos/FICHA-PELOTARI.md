@@ -65,6 +65,12 @@ Lo pulido que ya vale para el nuevo:
   brazo casi recto saltaba y el húmero giraba hasta 164° de golpe), y una pasada final alisa en cada hueso de los golpes lo que
   cambie de golpe la velocidad de giro (`alisaTirones`, `alisaClip` en glbChar.js). Se mide con `tools/pelotari-tirones.mjs`:
   ningún golpe pasa de 30° por fotograma² (antes, el saque 177, el gancho 152, la derecha 110).
+- **Sin tirones en el partido** (7 dic, de madrugada): medidos en partidos jugados con `tools/pelotari-tirones-partido.mjs`.
+  El golpe entra a su ritmo (al 60 % de lo que falta para tocar la pelota, entre 5 y 14 por segundo) y sale en un quinto de
+  segundo, con arranque y frenada suaves; el ritmo al que se recorre el golpe cambia sin saltos y, después de pegar, el brazo
+  sigue con la velocidad que traía (antes se frenaba en seco en el contacto); y al final de cada imagen, en el cuerpo nuevo,
+  el hueso que se sale de golpe de su movimiento solo recorre parte del salto (`_sinTirones` en glbChar.js; cerca del
+  contacto, con el doble de margen). En 40 s de partido: de 24-43 momentos de más de 40° y hasta 9 de más de 80°, a 9 y 0.
 - **Espera viva** (6 dic): sobre las puntas, rebote corto, el peso de un pie al otro, tronco, codos, muñecas y cabeza, cada
   cosa a su ritmo en un bucle de 2,4 s (`Ready` de `MOVS_NUEVO`).
 
