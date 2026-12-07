@@ -121,7 +121,7 @@ Cambia la receta para que se parezcan:
 - Salen más realistas que las once primeras. El autor, al verlas: «Rehaz las once leyendas igual, que se parezcan». Se
   rehicieron las once (Retegi II, Irujo, Atano III, Olaizola II, Titín III, Beloki, Barriola, Bengoetxea VI, Gallastegui,
   Arretxe y Eugi) con la misma receta y sus fotos de siempre: 22 créditos. Las diecisiete van ya en el mismo estilo.
-- La portada de Herri Pilota y su icono (`tools/pilota-icono.mjs`) llevan todavía las figuras de antes de cinco de ellas.
+- La portada de Herri Pilota y su icono (`tools/pilota-icono.mjs`) se rehicieron el 7 dic con las caras nuevas de las cinco (Retegi II, Irujo, Olaizola II, Titín III y Atano III), tal como están en el juego.mjs`) llevan todavía las figuras de antes de cinco de ellas.
 
 Fotos (todas de referencia, en el scratchpad de la sesión):
 

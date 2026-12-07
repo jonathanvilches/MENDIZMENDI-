@@ -22,6 +22,8 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 - 7 dic, de madrugada (Pelota · personajes; en `src/pelota/match.js`, de Pelota · juego, solo `st.bola`: la pelota que se pasa a cada pelotari): movimiento más orgánico y fluido del pelotari nuevo (el autor: «hay que afinar más los golpes para que sean más orgánicos», «el movimiento de los pies también es importante», «necesito movimiento más orgánico y fluido»). Los golpes hechos a mano con el paso, el peso y la cadera del golpe real de Erik Jaka; la derecha sin la patada al armar; el codo sin vuelcos y los golpes alisados (de 177° a menos de 30 por fotograma²); la espera viva, sobre las puntas; en el partido, el golpe entra y sale suave, el brazo no se frena en seco al pegar y cada hueso que se sale de golpe se alisa (de hasta 9 tirones de más de 80° en 40 s a ninguno); y la cabeza sigue a la pelota. Medido con `tools/pelotari-tirones.mjs` y `tools/pelotari-tirones-partido.mjs`, y visto de cerca en partidos a 844×390 y 1280×720. Hasta el commit de este apunte.
 
+- 7 dic, de madrugada (Pelota · personajes): la portada de Herri Pilota con las caras nuevas de las cinco leyendas (Retegi II, Irujo, Olaizola II, Titín III y Atano III, como en el juego) y el icono de la app sacado de ella, con los cinco enteros. Vista la entrada a 1280×720, 844×390 y 390×844.
+
 ## Peticiones entre ventanas
 
 - **Aviso de Pelota · personajes (coordina) a Pelota · juego y a Pelota · interfaz** (2 dic; el autor: «en los golpeos el
