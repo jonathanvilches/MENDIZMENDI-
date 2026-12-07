@@ -34,10 +34,12 @@ const CSS = `
 .hp-cab h1{margin:0;font:400 clamp(52px,14vh,120px)/.9 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;letter-spacing:.01em;
   background:linear-gradient(180deg,#fff 35%,#fdeaf7 70%,#f6b8e2);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #3a0b4a) drop-shadow(0 6px 18px rgba(0,0,0,.55))}
 .hp-cab p{margin:0;color:#fff;font:500 var(--fs-md,17px)/1.35 var(--f-body,system-ui),sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.7),0 2px 12px rgba(0,0,0,.6)}
-.hp-jugar{display:flex;align-items:center;gap:10px;min-height:58px;padding:0 34px;border:0;border-radius:999px;cursor:pointer;background:linear-gradient(135deg,#fff3c4,#ffd166 50%,#f5a623);color:#2a1600;
-  font:400 26px/1 var(--f-display,'MZ Display'),sans-serif;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 10px 26px rgba(245,166,35,.35),0 4px 0 #b86f0e;-webkit-tap-highlight-color:transparent;transition:transform .12s}
+/* (el botón, el de todo el juego: el degradado de rosa a morado de «Jugar» en El Circuito y en el resto de pantallas. El autor,
+   7 dic 2026: «El botón amarillo de jugar creo que no va muy acorde a la identidad visual») */
+.hp-jugar{display:flex;align-items:center;gap:10px;min-height:58px;padding:0 34px;border:0;border-radius:999px;cursor:pointer;background:linear-gradient(100deg,#d0189f 0%,#a51ee0 55%,#6a2ff0 100%);color:#fff;text-shadow:0 1px 2px rgba(60,8,90,.35);
+  font:400 26px/1 var(--f-display,'MZ Display'),sans-serif;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 10px 28px rgba(194,28,255,.42),inset 0 1px 0 rgba(255,255,255,.32),inset 0 0 0 1px rgba(255,255,255,.08);-webkit-tap-highlight-color:transparent;transition:transform .12s,filter .12s}
 .hp-jugar svg{width:22px;height:22px}
-.hp-jugar:hover{transform:translateY(-2px)}.hp-jugar:active{transform:translateY(2px);box-shadow:0 6px 16px rgba(245,166,35,.3),0 1px 0 #b86f0e}
+.hp-jugar:hover{transform:translateY(-2px);filter:brightness(1.08)}.hp-jugar:active{transform:translateY(1px) scale(.98);filter:brightness(.96)}
 .hp-jugar:focus-visible{outline:3px solid #fff;outline-offset:3px}
 /* (esperando a que acabe de cargarse el menú, detrás: la pelota girando en el botón) */
 .hp-jugar.espera{cursor:progress;filter:saturate(.85)}.hp-jugar.espera svg{animation:hp-gira .8s linear infinite}
@@ -75,7 +77,7 @@ const CSS = `
 .hp-cab p{animation:hp-sube .55s cubic-bezier(.2,.8,.2,1) 1.25s both}
 .hp-bts{animation:hp-salta .6s cubic-bezier(.2,1.6,.4,1) 1.45s both}
 .hp-jugar{position:relative}
-.hp-jugar::after{content:"";position:absolute;inset:-3px;border-radius:inherit;border:2px solid rgba(255,209,102,.8);pointer-events:none;animation:hp-late 1.8s ease-out 2.2s infinite}
+.hp-jugar::after{content:"";position:absolute;inset:-3px;border-radius:inherit;border:2px solid rgba(255,122,200,.8);pointer-events:none;animation:hp-late 1.8s ease-out 2.2s infinite}
 @keyframes hp-acerca{0%{opacity:0;transform:scale(1.38) translateX(-3%)}25%{opacity:1}100%{opacity:1;transform:none}}
 @keyframes hp-velo{0%{opacity:1}100%{opacity:0}}
 @keyframes hp-haz{to{transform:translateX(330%) skewX(-14deg)}}
