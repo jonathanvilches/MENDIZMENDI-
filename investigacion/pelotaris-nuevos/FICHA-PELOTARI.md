@@ -75,6 +75,10 @@ Lo pulido que ya vale para el nuevo:
   pelota a la espalda vuelve a lo suyo (`miraPelota` en glbChar.js; el partido le pasa la pelota en `st.bola`, match.js).
 - **Espera viva** (6 dic): sobre las puntas, rebote corto, el peso de un pie al otro, tronco, codos, muñecas y cabeza, cada
   cosa a su ritmo en un bucle de 2,4 s (`Ready` de `MOVS_NUEVO`).
+- **Pies y tobillos** (7 dic, medidos con `tools/pelotari-pies.mjs` contra el pelotari de pie con los pies planos): en ningún
+  golpe se mete el pie en el suelo (0,5 cm como mucho), el tobillo se dobla como mucho 30° hacia arriba y 17° hacia abajo,
+  los dedos hasta 39° sobre la punta y el pie plano no resbala más de 1,3 cm por imagen. Al recibir el modelo nuevo, pasarlo
+  igual: si el tobillo pasa de 35° o el pie se mete, es el esqueleto o el pesado de la piel, no los movimientos.
 
 ## 5. Qué comprobar al recibirlo (antes de meterlo en el juego)
 
@@ -82,7 +86,8 @@ Lo pulido que ya vale para el nuevo:
 2. **Cuello y mangas de cerca** (de frente, de lado y por detrás): corte recto, sin franjas claras ni motas.
 3. **Cara** con los párpados de parpadear ocultos (`Eyelid_*`): ojos abiertos, sin halos en el pelo.
 4. **Manos** en la espera y cerradas sobre la pelota en el saque.
-5. **Todos los golpes** (armado, contacto y salida) y la estirada, con las dos manos.
+5. **Todos los golpes** (armado, contacto y salida) y la estirada, con las dos manos; y sus números: `tools/pelotari-tirones.mjs`
+   (ninguno de más de 30) y `tools/pelotari-pies.mjs` (como en el apartado 4).
 6. **Partido de Herri Pilota** a 1280×720 y 844×390.
 
 ## 6. Arreglos hechos al modelo de ahora (por si el nuevo trae algo parecido)

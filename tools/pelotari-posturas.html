@@ -103,6 +103,29 @@ window.__tirones = (re = '.') => { const R = new RegExp(re), q0 = new THREE.Quat
         ant = w; } }
     todos.sort((x, y) => x - y); out.push({ clip: a.name, peor: { ...peor, j: +peor.j.toFixed(1) }, p95: +(todos[Math.floor(todos.length * 0.95)] || 0).toFixed(2), media: +(todos.reduce((s, x) => s + x, 0) / Math.max(1, todos.length)).toFixed(2) }); }
   return out; };
+// (los pies de cada movimiento, a 30 fotogramas por segundo: lo que se mete el pie en el suelo —talón y punta—, el tobillo
+// —lo que se dobla hacia arriba o hacia abajo respecto a la espera, entre la espinilla y el pie—, los dedos —cuánto se doblan
+// sobre la punta— y lo que resbala el pie plano —talón y punta en el suelo— de un fotograma al siguiente, en cm)
+window.__pies = (re = 'Full$') => { const R = new RegExp(re), out = [], V = () => new THREE.Vector3();
+  const mide = () => { mod.updateMatrixWorld(true); const r = {};
+    for (const s of ['Left', 'Right']) { const L = hueso(s + 'Leg').getWorldPosition(V()), F = hueso(s + 'Foot').getWorldPosition(V()), T = hueso(s + 'ToeBase').getWorldPosition(V()), E = (hueso(s + 'Toe_End') || hueso(s + 'ToeBase')).getWorldPosition(V());
+      r[s] = { talon: F.y, punta: Math.min(T.y, E.y), tob: Math.round(L.clone().sub(F).angleTo(T.clone().sub(F)) * 57.3), ded: Math.round(2 * Math.acos(Math.min(1, Math.abs(hueso(s + 'ToeBase').quaternion.dot(base.get(hueso(s + 'ToeBase'))[0])))) * 57.3), T: T.clone() }; }
+    return r; };
+  // (la referencia, de pie con los pies planos —la postura del modelo, sin movimiento—; los dedos, por el giro de su hueso)
+  const ref = (() => { reset(); mixer.stopAllAction(); return mide(); })();
+  const suelo0 = Math.min(ref.Left.talon, ref.Right.talon);
+  for (const a of gltf.animations) { if (!R.test(a.name)) continue; reset(); mixer.stopAllAction(); const act = mixer.clipAction(a).reset().play();
+    const peor = { dentro: [0], tobArriba: [0], tobAbajo: [0], dedos: [0], resbala: [0] }; let ant = null;
+    for (let t = 0; t <= a.duration + 1e-6; t += 1 / 30) { mixer.setTime(t); const m = mide();
+      for (const s of ['Left', 'Right']) { const x = m[s], r = ref[s], d = Math.max(0, suelo0 - 0.01 - Math.min(x.talon - (r.talon - suelo0), x.punta - (r.punta - suelo0)));
+        const ap = (k, v) => { if (v > peor[k][0]) peor[k] = [+v.toFixed(1), s[0], +t.toFixed(2)]; };
+        ap('dentro', d * 100); ap('tobArriba', r.tob - x.tob); ap('tobAbajo', x.tob - r.tob); ap('dedos', x.ded);
+        const plano = x.talon < r.talon + 0.015 && x.punta < r.punta + 0.015;
+        if (ant && plano && ant[s].plano) ap('resbala', Math.hypot(x.T.x - ant[s].T.x, x.T.z - ant[s].T.z) * 100);
+        x.plano = plano; }
+      ant = m; }
+    act.stop(); out.push({ clip: a.name, ...peor }); }
+  reset(); return { ref: { tobL: ref.Left.tob, tobR: ref.Right.tob, dedL: ref.Left.ded }, out }; };
 window.__listo = true;
 </script>
 </body></html>
