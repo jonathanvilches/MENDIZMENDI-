@@ -1549,7 +1549,10 @@ const CIRC_CSS = `
 .lg-card.c3-card.ci-card::before,.lg-card.c3-card.ci-card::after{display:none}
 /* EL CIRCUITO (6 dic 2026, noche, desde cero otra vez; el autor: «Esta no me gusta nada»): el próximo partido grande, como en el
    modo carrera del FIFA, y al lado, tu camino a primera. Nada tiene alto fijo: el héroe y la columna se estiran con la pantalla */
-.cx{min-height:0;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:clamp(10px,1.8vw,26px);padding:clamp(2px,1vh,8px) clamp(12px,2.4vw,34px) clamp(8px,2.2vh,18px);box-sizing:border-box}
+/* (7 dic 2026, el autor, con su captura del móvil: «las cards están demasiado ajustadas con el texto, todo tiene que respirar
+   más». Las cartas, algo menores para que quepan con aire —con menos de 136 px de ancho llevan las tres primeras cualidades en
+   fila, sin apretarse—; y más hueco entre el partido y tu camino, entre las rondas y las cartas y alrededor del «VS») */
+.cx{min-height:0;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:clamp(18px,3.6vw,48px);padding:clamp(2px,1vh,8px) clamp(12px,2.4vw,34px) clamp(8px,2.2vh,18px);box-sizing:border-box}
 .lg-card.c3-card.ci-card{position:relative;z-index:1}
 /* (la foto del frontón donde se juega, presente a la izquierda, detrás del partido, y fundida con el morado hacia la columna de
    la derecha y hacia abajo: sin caja ni borde, como el fondo de las pantallas de los juegos de deportes. 6 dic, noche; el autor:
@@ -1575,11 +1578,11 @@ const CIRC_CSS = `
 .cx-premio{display:flex;align-items:baseline;gap:6px;color:#ffc94d;white-space:nowrap}
 .cx-premio small{font:700 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.12em;text-transform:uppercase}
 .cx-premio b{font:400 clamp(16px,4.6vh,24px)/1 var(--f-display,'MZ Display'),sans-serif}
-.cx-duelo{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:clamp(8px,1.6vw,22px);padding-top:clamp(6px,1.6vh,14px)}
+.cx-duelo{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:clamp(14px,2.4vw,30px);padding-top:clamp(12px,3.6vh,28px)}
 .cx-lado{position:relative;min-height:0;display:flex;align-items:center;justify-content:center}
-.cx-lado>.gx-card,.cx-fin>.gx-card{--w:min(250px,calc((100vh - 180px) / 1.48))!important;flex:none;margin:0}
+.cx-lado>.gx-card,.cx-fin>.gx-card{--w:min(240px,calc((100vh - 200px) / 1.48))!important;flex:none;margin:0}
 .cx-lado.yo>.gx-card{animation:cx-izq .7s cubic-bezier(.2,.9,.25,1) .1s both}.cx-lado.rv>.gx-card{animation:cx-der .7s cubic-bezier(.2,.9,.25,1) .18s both}
-.cx-centro{align-self:center;display:flex;flex-direction:column;align-items:center;gap:clamp(4px,1.4vh,12px);text-align:center;animation:cx-vs .5s cubic-bezier(.2,1.6,.4,1) .55s both}
+.cx-centro{align-self:center;display:flex;flex-direction:column;align-items:center;gap:clamp(6px,2vh,16px);text-align:center;animation:cx-vs .5s cubic-bezier(.2,1.6,.4,1) .55s both}
 @keyframes cx-izq{from{opacity:0;transform:translateX(-40%)}to{opacity:1;transform:none}}
 @keyframes cx-der{from{opacity:0;transform:translateX(40%)}to{opacity:1;transform:none}}
 @keyframes cx-vs{0%{opacity:0;transform:scale(2.4)}60%{opacity:1}100%{opacity:1;transform:none}}
@@ -1591,7 +1594,7 @@ const CIRC_CSS = `
 .cx-centro .lg-btn.cx-jugar{width:auto;min-width:0;margin:clamp(4px,1.4vh,14px) 0 0;min-height:clamp(38px,10.5vh,54px);padding:0 clamp(24px,3.2vw,48px);font-size:clamp(15px,4.4vh,22px)}
 .cx-pie{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding-top:clamp(6px,1.4vh,10px)}
 .cx-pie .lg-btn.cx-jugar{flex:none;width:auto;min-width:0;margin:0;min-height:clamp(38px,10.5vh,54px);padding:0 clamp(22px,3vw,46px);font-size:clamp(15px,4.4vh,22px)}
-.cx-fin{min-height:0;align-self:center;display:flex;align-items:center;gap:clamp(14px,2.6vw,32px);padding-top:clamp(6px,1.6vh,14px)}.cx-fin>.gx-card{--w:min(240px,calc((100vh - 180px) / 1.48))!important}.cx-heroe:has(.cx-pie.ofe) .cx-fin>.gx-card{--w:min(200px,calc((100vh - 260px) / 1.48))!important}
+.cx-fin{min-height:0;align-self:center;display:flex;align-items:center;gap:clamp(14px,2.6vw,32px);padding-top:clamp(6px,1.6vh,14px)}.cx-fin>.gx-card{--w:min(230px,calc((100vh - 200px) / 1.48))!important}.cx-heroe:has(.cx-pie.ofe) .cx-fin>.gx-card{--w:min(200px,calc((100vh - 260px) / 1.48))!important}
 .cx-fin .lg-btn.cx-jugar{width:auto;min-width:0;margin:clamp(12px,3vh,24px) 0 0;min-height:clamp(38px,10.5vh,54px);padding:0 clamp(22px,3vw,46px);font-size:clamp(15px,4.4vh,22px)}
 .cx-fin>div>b{display:block;font:400 clamp(22px,6.4vh,42px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;color:#ffc94d}.cx-fin>div>span{display:block;margin-top:6px;font:500 clamp(12px,3.2vh,16px)/1.3 var(--f-body,'MZ Texto'),sans-serif;color:#e8e0ff}
 .cx-pie.ofe{flex-wrap:wrap;justify-content:stretch}.cx-pie.ofe .ci-em{flex:1 1 0}
