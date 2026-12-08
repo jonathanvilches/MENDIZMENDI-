@@ -100,6 +100,29 @@ for n in NOMBRES:
         if F0 is not None and F1 is not None: R = F1 @ F0.transposed()
     if n == 'Head' or 'Hand' in n or n.endswith(('Foot', 'ToeBase')): rho = k
     TRANS[n] = (h0, h1, R, a0.normalized() if L0 > 1e-5 else Vector((0, 0, 1)), k, rho)
+# (LA MANO DEL CUERPO BASE, ENTERA. MANO_BASE=1, 8 dic 2026: con tacos, la mano de Meshy es una manopla —el esparadrapo junta los
+# dedos— y Meshy solo encuentra tres dedos; ajustada a ella, la mano del cuerpo base salía con los dedos montados unos sobre otros
+# y de 26 cm. Con MANO_BASE, la mano de MakeHuman va entera, sin deformarse: girada como la de Meshy —la palma y el eje de la
+# mano—, puesta en su muñeca y a la escala del cuerpo, con sus cinco dedos separados y su tamaño de verdad (unos 19 cm); la piel
+# no la busca después y sus huesos son los suyos, movidos con ella. El autor: «revisa las manos que no están bien»)
+MANO_BASE = os.environ.get('MANO_BASE', '0') == '1'
+DEDOS = ('Thumb', 'Index', 'Middle', 'Ring', 'Pinky')
+MANO_RIG = {}
+if MANO_BASE:
+    for lado in ('Left', 'Right'):
+        nH = lado + 'Hand'; h0, h1 = J0.get(nH), J1.get(nH)
+        if h0 is None or h1 is None: continue
+        F0, F1 = base_mano(BA, pb_, lado), base_mano(MA, pm_, lado)
+        if F0 is not None and F1 is not None: Rm = F1 @ F0.transposed()
+        else: Rm = (C0[nH] - h0).normalized().rotation_difference((C1[nH] - h1).normalized()).to_matrix()
+        # (MANO_ESCALA: la mano del cuerpo base mide 19 cm; la del pelotari aprobado, 23. Con 1.12 queda en 22, la mano grande
+        # de un pelotari de 1,80, y la muñeca no se queda estrecha bajo la muñequera)
+        sm = G * float(os.environ.get('MANO_ESCALA', '1.0'))
+        MANO_RIG[lado] = (h0, h1, Rm, sm)
+        for n in NOMBRES:
+            if n == nH or (n.startswith(nH) and any(d in n for d in DEDOS)):
+                TRANS[n] = (h0, h1, Rm, Vector((0, 0, 1)), sm, sm)
+        print(f'mano {lado}: la del cuerpo base entera, escala {sm:.3f}')
 print('huesos encajados:', len(TRANS))
 for n in ('Hips', 'Spine2', 'Neck', 'Head', 'LeftArm', 'LeftHand', 'LeftHandIndex1', 'LeftUpLeg', 'LeftFoot', 'LeftToeBase'):
     t = TRANS.get(n)
@@ -141,6 +164,53 @@ E = np.array([list(e.vertices) for e in bm.data.edges]); NV = len(P)
 def peso_de(v, pat):
     return sum(g.weight for g in v.groups if any(x in bm.vertex_groups[g.group].name for x in pat))
 en_mano = np.array([peso_de(v, ('Hand',)) > 0.5 for v in bm.data.vertices])
+if MANO_BASE: es_cuerpo = es_cuerpo & ~np.array([peso_de(v, ('Hand',)) > 0.35 for v in bm.data.vertices])
+# (LA MUÑECA LIMPIA BAJO LA MUÑEQUERA. MANO_BASE, 9 dic 2026: entre la muñequera y la mano, Meshy tenía un puño de esparadrapo
+# más ancho que la muñeca, y la piel, al buscarlo, salía en un reborde abultado alrededor de la muñeca. La piel busca la
+# superficie del pelotari solo hasta el borde de abajo de la muñequera —que se mide en su pintura: donde se acaba el blanco
+# yendo del codo a la mano—; de ahí a la mano se queda la muñeca del cuerpo base, que va con la mano anatómica)
+fuerza = np.ones(NV); CONO = []
+if MANO_BASE:
+    img_m = next((n.image for m_ in mm.data.materials if m_ and m_.node_tree for n in m_.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image), None)
+    if img_m is not None:
+        Wm, Hm = img_m.size; pxm = np.empty(Wm * Hm * 4, np.float32); img_m.pixels.foreach_get(pxm); pxm = pxm.reshape(Hm, Wm, 4)
+        uvm = mm.data.uv_layers.active.data; vuv = {}
+        for l in mm.data.loops: vuv.setdefault(l.vertex_index, tuple(uvm[l.index].uv))
+        for lado in ('Left', 'Right'):
+            h1, e1_ = J1.get(lado + 'Hand'), J1.get(lado + 'ForeArm')
+            if h1 is None or e1_ is None: continue
+            d = (h1 - e1_).normalized(); filas = []
+            for v in mm.data.vertices:
+                p = mm.matrix_world @ v.co; t = (p - h1).dot(d); r = ((p - h1) - d * t).length
+                if -0.10 < t < 0.04 and r < 0.07:
+                    u, w = vuv[v.index]; filas.append((t, pxm[min(Hm - 1, int(w * Hm)), min(Wm - 1, int(u * Wm)), :3].min() > 0.75))
+            filas = np.array(filas); borde = None
+            for t0 in np.arange(0.035, -0.10, -0.005):
+                sel = filas[(filas[:, 0] >= t0) & (filas[:, 0] < t0 + 0.005)]
+                if len(sel) > 5 and sel[:, 1].mean() >= 0.5: borde = t0 + 0.005; break
+            if borde is None: continue
+            brazo = np.array([peso_de(v, (lado + 'ForeArm', lado + 'Hand')) > 0.3 for v in bm.data.vertices])
+            s = (P - np.array(h1)) @ np.array(d)
+            # (de lleno hasta 1,4 cm por encima del borde y nada justo en él: el borde de la muñequera sale redondeado, como el
+            # de una muñequera de rizo; con una franja de 8 mm la piel se plegaba en el borde)
+            f = 1 - np.clip((s - (borde - 0.014)) / 0.016, 0, 1); f = f * f * (3 - 2 * f)
+            fuerza[brazo] = np.minimum(fuerza[brazo], f[brazo])
+            # (el borde de arriba de la muñequera: yendo del codo a la mano, donde empieza el blanco)
+            arriba = borde - 0.075
+            for t0 in np.arange(-0.10, borde, 0.005):
+                sel = filas[(filas[:, 0] >= t0) & (filas[:, 0] < t0 + 0.005)]
+                if len(sel) > 5 and sel[:, 1].mean() >= 0.5: arriba = t0; break
+            # (EL ANTEBRAZO SE ESTRECHA HACIA LA MUÑECA y la muñequera se ciñe a él. El antebrazo de Meshy llega a la muñeca igual
+            # de grueso que a media altura, y la muñeca anatómica de la mano es mucho más fina: la mano colgaba de un cuello
+            # estrecho bajo una muñequera de 8 cm de ancho. Por encima de la muñequera, la forma del pelotari; a lo largo de ella,
+            # cada vez más la del cuerpo base, hasta quedar en el borde de abajo a medio centímetro de la muñeca —el grueso de una
+            # muñequera de rizo—)
+            con = 1 - (1 - 0.30) * np.clip((s - (arriba - 0.03)) / ((borde - 0.010) - (arriba - 0.03)), 0, 1) ** 1.3
+            CONO.append((brazo, con))
+            bm['muneca_' + lado] = float(borde)   # (para manos-esparadrapo.py: desde ahí hacia la mano, la mano se pinta entera)
+            bm['muneca_arriba_' + lado] = float(arriba)   # (y la muñequera, de aquí al borde, se pinta de rizo)
+            print(f'muñeca {lado}: la muñequera va de {arriba * 100:+.1f} a {borde * 100:+.1f} cm de la articulación; de ahí a la mano, la muñeca del cuerpo base')
+    es_cuerpo = es_cuerpo & (fuerza > 0)
 P0 = P.copy()
 z_tob = np.array([P0[i][2] for i in range(NV)])
 en_tobillo = (z_tob > 0.04) & (z_tob < 0.13)   # (solo el bajo del pantalón sobre la zapatilla; más arriba la piel sigue al pantalón tal cual)
@@ -177,7 +247,7 @@ for it in range(PASADAS):
             if q is None: continue
             mejor = (q, dist)
         D[i] = np.array(mejor[0]) - P[i]
-    D = alisar(D, veces)
+    D = alisar(D, veces) * fuerza[:, None]
     if en_tobillo.any(): D[en_tobillo] = alisar(D, 12)[en_tobillo]
     lim = np.linalg.norm(D, axis=1); D = D * np.minimum(1.0, 0.015 / np.maximum(lim, 1e-9))[:, None]
     P = P + D * paso
@@ -185,6 +255,8 @@ for it in range(PASADAS):
     err = np.linalg.norm(D[es_cuerpo], axis=1)
     print(f'pasada {it + 1}/{PASADAS}: alisado {veces}, distancia media {err.mean() * 1000:.1f} mm, p95 {np.percentile(err, 95) * 1000:.1f} mm')
 P = P[rep]
+for brazo, con in CONO:
+    P[brazo] = P0[brazo] + (P[brazo] - P0[brazo]) * con[brazo][:, None]
 # (los pliegues: las caras que han quedado del revés respecto a como estaban tras el paso de los huesos se alisan con su
 # entorno hasta que se enderezan)
 def caras_reves(P):
@@ -209,9 +281,43 @@ for ronda in range(6):
         n_ = bm.vertex_groups[g.group].name.replace(pb_, '') if g else '-'; n_ = 'dedos' if any(x in n_ for x in ('Thumb', 'Index', 'Middle', 'Ring', 'Pinky')) else n_
         zonas_[n_] = zonas_.get(n_, 0) + 1
     print(f'pliegues: ronda {ronda + 1}, {len(malos)} puntos en caras del revés:', dict(sorted(zonas_.items(), key=lambda e: -e[1])[:8]))
+# ---- 3. la ropa por encima de los surcos del cuerpo desnudo ----
+# (8 dic 2026; el autor: «cuidado con la raja del culo». El cuerpo base es un cuerpo desnudo: trae el surco entre los glúteos y el
+# de la columna en la cintura, y la piel, al buscar el pantalón, se queda en el surco porque lo más cercano son los lados: de
+# espaldas se veía una raya en el centro del pantalón y una muesca en el bajo de la camiseta. La tela pasa por encima, como un
+# puente: en cada altura entre la entrepierna y algo por encima de la cintura, por detrás, la recta entre lo más saliente de un
+# lado y del otro del centro; lo que queda por dentro sale hasta ella —nunca hacia dentro—, suavizado sobre la malla y a menos en
+# los extremos de la franja. SIN_PUENTE=1 lo quita)
+if os.environ.get('SIN_PUENTE') != '1' and J1.get('Hips') is not None and J1.get('LeftUpLeg') is not None and J1.get('Head') is not None:
+    cad = J1['Hips']; piz = min(J1['LeftUpLeg'].z, J1['RightUpLeg'].z if J1.get('RightUpLeg') is not None else J1['LeftUpLeg'].z)
+    fr = (MA.matrix_world @ MA.data.bones[pm_ + 'HeadFront'].head_local) if MA.data.bones.get(pm_ + 'HeadFront') else None
+    adel = (fr - J1['Head']) if fr is not None else Vector((0, -1, 0)); adel.z = 0; adel.normalize()
+    atras = np.array([-adel.x, -adel.y, 0.0]); lado = np.array([adel.y, -adel.x, 0.0])
+    rel = P - np.array([cad.x, cad.y, 0.0]); uu = rel @ lado; ww = rel @ atras; zz = P[:, 2]
+    z0, z1 = piz - 0.10, cad.z + 0.12
+    franja = (zz > z0) & (zz < z1) & (np.abs(uu) < 0.13) & (ww > 0) & es_cuerpo
+    emp = np.zeros(NV); paso_z = 0.008
+    for zb in np.arange(z0, z1, paso_z):
+        I = np.where(franja & (zz >= zb - paso_z) & (zz < zb + paso_z))[0]
+        iz = I[uu[I] < -0.015]; de = I[uu[I] > 0.015]
+        if len(iz) < 2 or len(de) < 2: continue
+        a_ = iz[np.argmax(ww[iz])]; b_ = de[np.argmax(ww[de])]
+        for i in I:
+            if not (uu[a_] < uu[i] < uu[b_]): continue
+            t = (uu[i] - uu[a_]) / (uu[b_] - uu[a_]); wbr = ww[a_] + (ww[b_] - ww[a_]) * t
+            if wbr > ww[i]: emp[i] = max(emp[i], wbr - ww[i])
+    emp *= np.clip(np.minimum((zz - z0) / 0.05, (z1 - zz) / 0.05), 0, 1)
+    for _ in range(12):
+        S_ = np.zeros(NV); np.add.at(S_, E[:, 0], emp[E[:, 1]]); np.add.at(S_, E[:, 1], emp[E[:, 0]])
+        emp = np.maximum(np.where(franja | (emp > 0), 0.5 * emp + 0.5 * S_ / np.maximum(deg, 1), emp), 0)
+    P = P + np.outer(emp, atras)
+    print(f'la tela por encima de los surcos: {int((emp > 1e-5).sum())} puntos, lo más hondo {emp.max() * 1000:.1f} mm')
 # ---- las ayudas (ojos, dientes, lengua) se quedan con la cabeza tal como las dejó el paso 1 ----
 for i, v in enumerate(bm.data.vertices): v.co = mw.inverted() @ Vector(P[i])
 bm.data.update()
+# (las articulaciones y el eje Z de los huesos de la mano del cuerpo base, en el mundo, antes de tocar el esqueleto)
+MANO_BASE_HUESOS = {b.name: (BA.matrix_world @ b.head_local, BA.matrix_world @ b.tail_local) for b in BA.data.bones}
+MANO_BASE_Z = {b.name: (BA.matrix_world.to_3x3() @ b.matrix_local.to_3x3()) @ Vector((0, 0, 1)) for b in BA.data.bones}
 # ---- el esqueleto: las articulaciones del pelotari ----
 bpy.context.view_layer.objects.active = BA; bpy.ops.object.mode_set(mode='EDIT')
 for eb in BA.data.edit_bones:
@@ -228,6 +334,16 @@ for eb in BA.data.edit_bones:
     # (el giro de cada hueso, como el del pelotari: su eje Z apunta igual)
     zm = (MA.matrix_world.to_3x3() @ mb.matrix_local.to_3x3()) @ Vector((0, 0, 1))
     eb.align_roll(inv.to_3x3() @ zm)
+if MANO_RIG:
+    Bw = BA.matrix_world
+    for eb in BA.data.edit_bones:
+        n = eb.name[len(pb_):]
+        for lado, (h0, h1, Rm, sm) in MANO_RIG.items():
+            if not (n == lado + 'Hand' or (n.startswith(lado + 'Hand') and any(d in n for d in DEDOS))): continue
+            b0 = BA.data.bones.get(eb.name)
+            hb, tb = MANO_BASE_HUESOS[eb.name]
+            eb.head = inv @ (h1 + Rm @ ((hb - h0) * sm)); eb.tail = inv @ (h1 + Rm @ ((tb - h0) * sm))
+            eb.roll = 0.0; eb.align_roll(inv.to_3x3() @ (Rm @ MANO_BASE_Z[eb.name]))
 bpy.ops.object.mode_set(mode='OBJECT')
 bpy.data.objects.remove(MA, do_unlink=True)
 for o in MM: bpy.data.objects.remove(o, do_unlink=True)

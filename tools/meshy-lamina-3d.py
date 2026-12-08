@@ -7,7 +7,8 @@
 # La clave de Meshy la pone el proxy de la sesión (Authorization: Bearer dummy); nunca se escribe ni se muestra.
 # Salen en 3d/: <nombre>.glb, <nombre>-rig.glb, -walking.glb y -running.glb. Después:
 #   node tools/meshy-rig-vecino.mjs 3d/<nombre>-unido.glb 3d/<nombre>-walking.glb:Walking 3d/<nombre>-running.glb:Running
-# Uso: DIR=<carpeta de trabajo> python3 tools/meshy-lamina-3d.py nombre:altura [nombre:altura ...]
+# Con DEDOS=1, el esqueleto con los huesos de los dedos (include_fingers; los pelotaris con tacos, para tools/blender/meshy-dedos-completos.py).
+# Uso: DIR=<carpeta de trabajo> [DEDOS=1] python3 tools/meshy-lamina-3d.py nombre:altura [nombre:altura ...]
 #   (las láminas en <carpeta>/laminas/<nombre>.png; necesita numpy, ffmpeg e identify)
 import json, subprocess, time, os, sys, base64
 import numpy as np
@@ -36,6 +37,13 @@ def vistas(n):
             if hueco > 30: grupos.append((ini, fin)); ini = None
     if ini is not None: grupos.append((ini, fin))
     grupos = [g for g in grupos if g[1] - g[0] > 80]
+    # (si dos vistas casi se tocan —las manos abiertas de una junto a la otra—, el grupo más ancho se parte por la columna con menos
+    # figura de su tramo central)
+    cs = m.sum(0)
+    while 0 < len(grupos) < 4:
+        k = max(range(len(grupos)), key=lambda i: grupos[i][1] - grupos[i][0]); x0, x1 = grupos[k]; w = x1 - x0
+        a_, b_ = x0 + int(w * 0.3), x0 + int(w * 0.7); corte = a_ + int(np.argmin(cs[a_:b_]))
+        grupos[k:k + 1] = [(x0, corte - 1), (corte + 1, x1)]; print(n, 'dos vistas juntas, partidas por la columna', corte, flush=True)
     if len(grupos) != 4: print(n, 'AVISO: grupos', grupos, flush=True)
     filas = np.where(m.sum(1) > 3)[0]; y0, y1 = max(0, filas[0] - 30), min(H, filas[-1] + 30)
     out = {}
@@ -65,7 +73,7 @@ while len(rig) < len(tareas):
         d = api('GET', 'multi-image-to-3d/' + t); st = d.get('status'); print(time.strftime('%H:%M:%S'), n, st, d.get('progress'), flush=True)
         if st == 'SUCCEEDED':
             json.dump(d, open(f'3d/{n}-estado.json', 'w')); subprocess.run(['curl', '-sS', '-o', f'3d/{n}.glb', d['model_urls']['glb']])
-            r = api('POST', 'rigging', {'input_task_id': t, 'height_meters': float(ALT[n])}); print(n, 'rig', r, flush=True)
+            r = api('POST', 'rigging', {'input_task_id': t, 'height_meters': float(ALT[n]), **({'include_fingers': True} if os.environ.get('DEDOS') == '1' else {})}); print(n, 'rig', r, flush=True)
             if r.get('result'): json.dump(r, open(f'3d/{n}-rigtask.json', 'w')); rig[n] = r['result']
             else: rig[n] = None
         elif st in ('FAILED', 'CANCELED'): print(n, 'FALLO', d.get('task_error'), flush=True); rig[n] = None
