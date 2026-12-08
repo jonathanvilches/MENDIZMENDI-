@@ -157,3 +157,7 @@ Y la mano derecha en el gancho de izquierda (el autor: «no me gusta cómo se qu
 ser posturas humanas reales, normales, lógicas»). Medida en el pecho: al pegar se abría en horizontal hacia atrás y, después,
 se quedaba con el codo doblado a 90° y metido 12 cm por detrás del pecho. Ahora se abre un poco al costado al pegar, para
 equilibrar, y cae suelta junto a la cadera: la mano 44 cm por debajo del hombro, el codo debajo de él y casi estirado (140°).
+Y el brazo izquierdo del saque (el autor, después de jugar: «el brazo izquierdo lo tiene que tener más relajado»). Iba todo el
+saque con el codo doblado en ángulo recto (88° a 107°) y la mano delante del pecho, y al pegar se iba atrás con el codo 15 cm
+por detrás del cuerpo. Ahora cuelga junto a la cadera, un poco por delante, a unos 40 cm por debajo del hombro y con el codo
+casi estirado (130° a 150°), y al pegar se abre algo con el giro de la cadera, sin subir. En la carrerilla, como al trotar.

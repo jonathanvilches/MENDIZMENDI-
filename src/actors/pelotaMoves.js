@@ -787,16 +787,20 @@ for (const k of ['LowFull', 'VoleaFull', 'GanchoFull', 'DejadaFull', 'BesagainFu
 // a la cadera y la cadera girada hacia la derecha; baja con el brazo casi estirado y pega abajo, delante del pie izquierdo, con la
 // cadera girando hacia el frontis; y sigue hacia la izquierda, hacia la pared, hasta la altura del pecho. Del armado al contacto,
 // dos décimas, como antes (SAQ_A, SAQ_I)
+// (el brazo izquierdo, suelto. El autor, 8 dic 2026, noche, después de jugar: «en el saque, el pelotari, el brazo izquierdo lo
+// tiene que tener más relajado». Iba todo el saque con el codo doblado en ángulo recto y la mano delante del pecho, y al pegar
+// se iba atrás con el codo por detrás del cuerpo. Ahora cuelga junto a la cadera, un poco por delante, con el codo debajo del
+// hombro y casi estirado, y al pegar se abre algo hacia fuera con el giro de la cadera, sin subir)
 const SAQ_BOTA = { ...ESPERA, c: [0, -0.15, 0.02], H: [12, -6, 0], S: [12, -4, 0], S1: [6, -2, 0], S2: [3, 0, 0], N: [-18, 4, 0], Hd: [-18, 4, 0],
-  Rm: [-0.16, 0.80, 0.30], Rc: [-0.3, -1, -0.2], Rw: 0, Rt: -20, Lm: [0.22, 0.90, 0.22], Lc: [0.4, -1, -0.2], Lt: 40, Lp: [0.09, 0, 0.12], Rp: [-0.09, 0, -0.10], Lr: [0, 10, 0], Rr: [0, -15, 0] };
+  Rm: [-0.16, 0.80, 0.30], Rc: [-0.3, -1, -0.2], Rw: 0, Rt: -20, Lm: [0.24, 0.72, 0.16], Lc: [0.3, -1, -0.1], Lt: 40, Lp: [0.09, 0, 0.12], Rp: [-0.09, 0, -0.10], Lr: [0, 10, 0], Rr: [0, -15, 0] };
 const SAQ_PREP = { ...SAQ_BOTA, c: [-0.02, -0.18, 0], H: [14, -18, 0], S: [14, -8, 0], S1: [7, -4, 0], S2: [3, -2, 0], N: [-18, 12, 0], Hd: [-17, 10, 0],
-  Rm: [-0.26, 0.84, 0.16], Lm: [0.22, 0.92, 0.24], Lp: [0.10, 0, 0.16], Rp: [-0.10, 0, -0.10] };
+  Rm: [-0.26, 0.84, 0.16], Lm: [0.24, 0.72, 0.16], Lp: [0.10, 0, 0.16], Rp: [-0.10, 0, -0.10] };
 const SAQ_ARMA = { ...ESPERA, ...PIERNA_ARMA, c: [-0.05, -0.20, -0.04], H: [16, -35, 0], S: [16, -12, 2], S1: [8, -6, 0], S2: [3, -4, 0], N: [-18, 22, 0], Hd: [-16, 18, 0],
-  Lp: [0.10, 0, 0.20], Rp: [-0.12, 0, -0.10], Rm: [-0.348, 0.868, 0.231], Rc: [-0.2, -1, -0.4], Rw: 20, Rt: -10, Lm: [0.22, 0.92, 0.28], Lc: [0.4, -1, -0.2], Lt: 30 };
-const SAQ_BAJA = { ...BAJA_B2, c: [-0.03, -0.20, 0.0], H: [16, -14, 0], S: [18, -14, 0], Lm: [0.24, 0.90, 0.26], Lc: [0.4, -1, -0.2] };
-const SAQ_IMP = { ...IMP_B2, c: [0, -0.21, 0.04], H: [18, 8, 0], S: [18, 6, -2], S1: [11, 4, 0], S2: [4, 2, 0], N: [-22, -6, 0], Hd: [-20, -4, 0] };
+  Lp: [0.10, 0, 0.20], Rp: [-0.12, 0, -0.10], Rm: [-0.348, 0.868, 0.231], Rc: [-0.2, -1, -0.4], Rw: 20, Rt: -10, Lm: [0.25, 0.73, 0.17], Lc: [0.3, -1, -0.1], Lt: 30 };
+const SAQ_BAJA = { ...BAJA_B2, c: [-0.03, -0.20, 0.0], H: [16, -14, 0], S: [18, -14, 0], Lm: [0.26, 0.73, 0.15], Lc: [0.3, -1, -0.1] };
+const SAQ_IMP = { ...IMP_B2, c: [0, -0.21, 0.04], H: [18, 8, 0], S: [18, 6, -2], S1: [11, 4, 0], S2: [4, 2, 0], N: [-22, -6, 0], Hd: [-20, -4, 0], Lm: [0.28, 0.73, 0.12], Lc: [0.3, -1, -0.1] };
 const SAQ_SIG = { ...ESPERA, ...SIGUE_P, c: [0.03, -0.16, 0.06], H: [10, 30, 0], S: [10, 12, -2], S1: [5, 6, 0], S2: [2, 3, 0], N: [-14, -16, 0], Hd: [-12, -12, 0],
-  Rm: [0.05, 1.20, 0.32], Rc: [-0.6, -1, -0.2], Rw: -10, Rt: 20, Lm: [0.34, 0.88, 0.06], Lc: [0.5, -1, -0.2], Lt: 40 };
+  Rm: [0.05, 1.20, 0.32], Rc: [-0.6, -1, -0.2], Rw: -10, Rt: 20, Lm: [0.28, 0.72, 0.10], Lc: [0.3, -1, -0.1], Lt: 40 };
 const SAQUE_A_MANO = !SIN_('__saqueViejo');
 if (SAQUE_A_MANO) MOVS_NUEVO.SaqueGFull = [T(0, SAQ_BOTA), T(0.25, SAQ_PREP), T(SAQ_A, mec(SAQ_ARMA, 110, 1.1)), T(+(SAQ_A + 0.12).toFixed(3), mec(SAQ_BAJA, 90, 1.1)),
   T(SAQ_I, mec(SAQ_IMP, 175, 1.05)), T(+(SAQ_I + 0.18).toFixed(3), mec(SAQ_SIG, 125, 1.1)), T(+(SAQ_I + 0.27).toFixed(3), mec(SAQ_SIG, 125, 1.1)), T(+(SAQ_I + 0.62).toFixed(3), GUARDIA)];   // (acaba el recorrido hacia la izquierda, se queda un instante y vuelve a la guardia: la posición de defensa)
