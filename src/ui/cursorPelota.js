@@ -13,6 +13,9 @@
 //  · Quieto unos segundos encima del juego (fuera de las opciones), se esconde para no tapar nada; al moverlo, vuelve. Si el
 //    ratón sale de la ventana, también se esconde.
 // Para volver a la flecha: localStorage 'herrizherri-cursor' = 'flecha'.
+// (SOLO EN HERRI PILOTA. El autor, 8 dic 2026, noche: «que el cursor sea una pelota, solo tiene que ser una pelota en el juego de
+// Herri Pilota. En el juego de Herriz Herri que sea normal… el cursor que ya estaba». Herri Pilota es su propia página —herri-pilota/,
+// con window.__PILOTA__, vite.config.js— o, en el desarrollo, ?app=pilota)
 import { bolaSVG } from '../pelota/bola.js';
 
 const OPCION = 'button, a[href], [role="button"], [role="tab"], [role="option"], [role="menuitem"], [tabindex]:not([tabindex="-1"]), label, select, summary, .pm-t, .c3-port, .ep-port';
@@ -23,6 +26,7 @@ let hecho = false;
 export function cursorPelota() {
   if (hecho || typeof window === 'undefined' || typeof matchMedia !== 'function' || !document.body) return;
   if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  if (!(window.__PILOTA__ || /[?&]app=pilota\b/.test(location.search || ''))) return;
   try { if (localStorage.getItem('herrizherri-cursor') === 'flecha') return; } catch (e) { /* sin guardado */ }
   hecho = true;
   const st = document.createElement('style'); st.id = 'cursor-pelota-css'; st.textContent = `

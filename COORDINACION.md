@@ -22,6 +22,24 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Peticiones entre ventanas
 
+- **Aviso de Pelota · personajes (coordina) a Pelota · juego** (8 dic, noche; el autor: «el gancho no funciona… no veo que el
+  pelotari se posicione de izquierda con el brazo armado»; «si yo voy a darle de volea en dirección hacia la derecha, es un gancho
+  de izquierda. El resto son voleas normales»; «tienes que lanzar todo tipo de golpeos con los movimientos que hace el joystick y
+  la posición del jugador… lo más importante del juego»; «tenemos que ver perfectamente todo el movimiento del pelotari»). Medido
+  antes en 90 s de partido: ni un gancho, ni una volea, ni una izquierda, y la pelota de la sotamano y la cortada saliendo a 60-90 cm
+  de la mano. En `src/pelota/game.js`: `pideGancho(aim, y)` —de aire, joystick a la derecha (más que arriba) y la pelota de 0,8 m
+  arriba— decide el gancho (`esGancho`, la cortada de aire hacia la derecha y el gancho de `strike`, que ya vale desde toda la
+  cancha); la alta que no va a la derecha es volea. La máquina también juega de aire: `AIRE`, `aireDe` (una decisión por
+  golpe), `interceptFor` (el sitio de aire, y para ti, si te has puesto a menos de 1 m de donde pasa por el aire, la ayuda ya no te
+  lleva al bote: `tuAire`), `contactoEn` y `mejorLuego` (espera a que la pelota llegue a la mano, a 62 cm, también de bote) y
+  `repertorio` (de gancho, el gancho; de volea, sin apuntar a la derecha). `MANO.pared` 1,5 m (antes 1,1) y algo más de juego a la
+  pared, para que salgan izquierdas. El evento `hit` lleva `req` (el botón). En `src/pelota/match.js`: `golpeQue`, una sola regla
+  para el golpe que se arma (`armaPara`) y el que se da (`swingAnim`); la máquina arma desde 1,1 s antes (antes 0,8); tú, sin
+  pulsar, te colocas para el golpe que te viene (`soloColoca`, desde `COLOCA_T`); la figura se coloca para que la pelota llegue a
+  la mano del golpe (`MANO_A`) y la pelota se dibuja saliendo de la palma (`IMAN`, `bolaDeLaMano`); el rótulo del botón dice GANCHO
+  solo si apuntas a la derecha. Y la pelota, un 12 % más despacio en todos los niveles (`TEMPO_VER`; el autor: «aunque bajes un
+  poco el ritmo del juego, es importante que se vean todas las posturas de golpeo y todos los golpeos»).
+
 - **Aviso de Pelota · personajes (coordina) a Pelota · juego** (8 dic, noche; el autor: «entre tantos, se puede levantar un
   botillero y acercarse un poco sin entrar dentro del campo de juego… darle un consejo y volverse a su sitio y sentarse»). La
   charla va en `src/game/fronton.js` (`charlaBotillero`, al llegar 'botilleroDice'). En `src/pelota/match.js`: `this.charla`

@@ -2291,15 +2291,26 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       // la posición completa»—: con más de 1,2 s hasta el golpe, se coloca antes —hasta 1,6 s antes de armar— y llega al
       // armado completo 2 décimas antes de bajar, y lo sostiene; con algo menos, 1 décima; deprisa, arma y baja seguido)
       const bajada = G.imp - G.arma, t0 = (G.coloca ?? 0) * G.arma;
+      // (SOLO COLOCARSE: tú, con la pelota viniendo y sin haber pulsado aún —match.js, soloColoca—, la postura del golpe que te toca —la
+      // cadera y los pies hacia el lado de la mano, el tronco cargado—, sin armar el brazo; al pulsar, arma desde ahí. El autor, 8 dic
+      // 2026, noche: «que el propio pelotari intuya qué posición va a adoptar para ese golpeo»)
+      // (y lo mismo si pulsas antes de que se sepa cuándo la tocarás —la pelota aún lejos, sin contacto a la vista—: colocado y esperando,
+      // no con el brazo atrás quieto un segundo entero; cuando ya se sabe, arma a su ritmo para llegar justo. Nunca hacia atrás)
+      if ((st.ge?.soloColoca || (tc == null && g.n !== 'SaqueG')) && !fuera) { if (g.t < t0) g.t = Math.min(t0, g.t + dt * Math.max(t0, 0.01) / 0.35); g.guardia = false; g.coloca = true; g.vel = null; }
+      else {
       // (en el saque, nunca: es un solo movimiento, del bote al golpe, sin pararse con el brazo atrás. El autor, 8 dic 2026: «el
       // saque no está bien»; en el partido se quedaba un cuarto de segundo con los brazos en cruz antes de pegar)
-      if (g.sostiene == null && tc != null) g.sostiene = g.n === 'SaqueG' ? 0 : tc > 1.2 ? 0.2 : tc > 0.8 ? 0.1 : 0;
+      // (8 dic, noche: algo más y desde antes —0,22 s con más de 1 s por delante, 0,12 con más de 0,6—, que se vea el brazo armado. El
+      // autor: «tenemos que ver perfectamente todo el movimiento del pelotari, cómo arma la postura, cómo ejecuta el golpeo»)
+      // (y con el ritmo algo más lento —game.js, TEMPO_VER—: 0,3 s con más de 1 s por delante, 0,15 con más de 0,6)
+      if (g.sostiene == null && tc != null) g.sostiene = g.n === 'SaqueG' ? 0 : tc > 1.0 ? 0.3 : tc > 0.6 ? 0.15 : 0;
       if (tc != null && tc <= G.imp - g.t) { g.fase = 'baja'; g.guardia = false; }
       else { const queda = tc != null ? tc - bajada : null, nat = queda != null ? (G.arma - g.t) / Math.max(0.04, queda - (g.sostiene || 0)) : 1.2;
         g.guardia = queda != null && g.t <= t0 + 1e-4 && nat < 0.85;
         g.coloca = g.guardia && queda < 1.6;
         if (g.coloca) g.t = Math.min(t0, g.t + dt * Math.max(t0, 0.01) / 0.35);
         if (!g.guardia) g.t = Math.min(G.arma, g.t + dt * ritmo(Math.min(RITMO.arma[1], Math.max(RITMO.arma[0], nat)))); else g.vel = null; }
+      }
     }
     if (g.fase === 'baja') {
       // (y baja para llegar al impacto a la vez que la pelota: entre la mitad y tres veces su ritmo)
@@ -2307,10 +2318,10 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       g.t = Math.min(G.imp, g.t + dt * ritmo(v, 0.04));
       if (g.t >= G.imp && (g.espera = (g.espera || 0) + dt) > 0.25) g.fase = 'pasa';   // (llegó y no pegó: sigue igual)
     } else if (g.fase === 'pasa') { g.t += dt * ritmo(RITMO.baja[1]); if (g.t >= G.imp) g.fase = 'sigue'; }   // (al aire: el brazo pasa por el impacto, a su ritmo)
-    else if (g.fase === 'sigue') g.t += dt * ritmo(1, 0.12);   // (a su ritmo, también corriendo a por la siguiente)
+    else if (g.fase === 'sigue') g.t += dt * ritmo(g.t < G.imp + 0.35 && g.n !== 'SaqueG' ? 0.85 : 1, 0.12);   // (a su ritmo, también corriendo a por la siguiente; las primeras décimas tras el impacto, algo más pausado —0,85—, que se vea el brazo atravesar la pelota. El autor, 8 dic, noche: «que se vean todas las posturas de golpeo y todos los golpeos»)
     // (y si sale corriendo deprisa, a las dos décimas del contacto el golpe se va: el cuerpo ya se gira hacia donde corre —match.js— y el
     // final del golpe, girado con él, salía de lado)
-    const acaba = (g.fase === 'sigue' && (g.t >= P2.dur || (g.t > G.imp + 0.32 && (velS ?? st.speed ?? 0) > 3))) || g.fase === 'deshace' || fuera;   // (el final del golpe y su instante quieto, enteros, aunque salga corriendo: antes se iba a las 2 décimas; el autor, 8 dic, noche: «que se vea en los golpes de un partido real todos los movimientos completos»)
+    const acaba = (g.fase === 'sigue' && (g.t >= P2.dur || (g.t > G.imp + 0.45 && (velS ?? st.speed ?? 0) > 3))) || g.fase === 'deshace' || fuera;   // (8 dic, noche: el final, hasta 0,45 s tras el impacto aunque arranque a correr —antes 0,32—: que se vea el golpe acabado)   // (el final del golpe y su instante quieto, enteros, aunque salga corriendo: antes se iba a las 2 décimas; el autor, 8 dic, noche: «que se vea en los golpes de un partido real todos los movimientos completos»)
     // (en guardia, lo suyo: la espera; y ya colocado, entra en la postura del golpe en un cuarto de segundo, sin saltos)
     // (ENTRAR Y SALIR DEL GOLPE SIN TIRÓN. El autor, 6 dic 2026: «necesito movimiento más orgánico y fluido». Medido en un
     // partido, fotograma a fotograma, los peores tirones del pelotari eran al empalmar: el golpe entraba encima de la carrera o
