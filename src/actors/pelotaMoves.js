@@ -267,6 +267,18 @@ const PASA_G2 = { ...ESPERA, ...PIERNA_IMP, c: [0.04, -0.07, 0.07], H: [5, 35, 0
   Rm: [0.28, 1.20, 0.20], Rc: [-0.5, 0.2, 0.8], Rw: -10, Rt: 70, RtN: -10, Lm: [0.38, 0.88, -0.08], Lc: [0.4, -1, 0.3], Lt: 40 };
 const SIG_G2 = { ...ESPERA, ...PIERNA_SIG, c: [0.08, -0.12, 0.08], H: [8, 50, 0], S: [8, 20, -2], S1: [4, 10, 0], S2: [2, 5, 0], N: [-10, -26, 0], Hd: [-8, -20, 0],
   Rm: [0.30, 1.00, 0.05], Rc: [-0.2, -0.6, 1], Rw: -10, Rt: 40, RtN: 0, Lm: [0.30, 0.85, -0.15], Lc: [0.5, -1, 0.5], Lt: 40 };
+// (DE DÓNDE SALEN Y ADÓNDE VUELVEN LOS GOLPES. El autor, 8 dic 2026, con dos capturas del vídeo de los golpes: «Estas posturas
+// están mal». Todos los golpes salían de la espera activa y volvían a ella: agachado, los pies muy abiertos y las manos abiertas
+// a los lados con las palmas arriba —o, empezando a armar, en las caderas con los codos hacia fuera—. Ahora salen y vuelven a
+// una guardia de pelotari: las rodillas algo dobladas, los pies a la anchura de la cadera, el tronco poco inclinado y las manos
+// delante, a la altura de la cintura, con los codos abajo; la cabeza, a la pelota)
+const GUARDIA = { ...ESPERA, c: [0, -0.08, -0.03], H: [6, 0, 0], S: [8, 0, 0], S1: [5, 0, 0], S2: [3, 0, 0], N: [-10, 0, 0], Hd: [-12, 0, 0],
+  Lm: [0.14, 0.90, 0.27], Lc: [0.05, -1, 0.1], Rm: [-0.14, 0.90, 0.27], Rc: [-0.05, -1, 0.1], Lp: [0.07, 0, 0.05], Rp: [-0.07, 0, -0.05] };
+// (y de dónde sale el gancho. El autor, 8 dic 2026, con una captura del vídeo: «En el gancho de izquierda no sé por qué parte de
+// esta postura. Está mal». Salía de la espera activa —agachado, los pies abiertos y las manos abiertas a los lados, a la altura
+// de la cadera—, que es para esperar la pelota, no para un golpe de aire por encima de la cabeza. Ahora sale más erguido, con
+// los pies algo menos abiertos, las manos juntas delante del pecho y la cabeza arriba, mirando a la pelota que baja)
+const SALE_G2 = { ...GUARDIA, c: [0, -0.07, -0.03], H: [4, 0, 0], S: [6, 0, 0], S1: [4, 0, 0], S2: [2, 0, 0], N: [-14, 0, 0], Hd: [-16, 0, 0], Lp: [0.06, 0, 0.06], Rp: [-0.06, 0, -0.04] };
 // (besagain del cuerpo nuevo: de defensa, la pelota alta y lejos del frontis, como el golpe por arriba pero con el cuerpo
 // echado atrás y la mano un poco más atrás al tocar. El del cuerpo de siempre subía el brazo recto; 5 dic 2026)
 const ARMA_BS2 = { ...ARMA_A2, c: [-0.05, -0.04, -0.06], S: [-12, -15, -4], S1: [-6, -8, -2], S2: [-2, -4, 0] };
@@ -532,8 +544,36 @@ const conZancada = (o, f, A, I, pega) => { const Z = PASO_DER, del = pega === 'R
 // apoyado: no patina). Y la cadera, 3 cm más baja al botar —las rodillas, dobladas, como quien bota con fuerza—, 5 cm al pegar y
 // 6 cm adelante, cargando el pie de delante
 const PASO_SAQUE = { abre: 0.12, corto: 0.08, largo: 0.03, baja: 0.05, pasa: 0.06 };
-const conPasoSaque = (o, f, A, I) => { const Z = PASO_SAQUE, L = o.Lp, R = o.Rp;
-  const e = ss1(f / 3), dR = -Z.abre * e - Z.corto * ss1((f - 9) / 3), dL = Z.abre * e + Z.largo * ss1((f - 13) / 7);
+// (Y AL BOTAR, EL CUERPO GIRA HACIA LA CONTRACANCHA Y LUEGO VUELVE PARA PEGAR. El autor, 8 dic 2026: «En el saque cuando botas la
+// pelota el cuerpo gira un poco más hacia la contracancha y luego se vuelve para golpear». En el vídeo de Rekalde, la cadera y
+// los hombros giraban hacia la contracancha, volvían de frente y volvían a girar antes de pegar: dos medios giros que no se
+// ven. Ahora uno solo y claro: desde que bota, la cadera gira hasta 30° hacia la contracancha y los hombros, 45° —cargando, el
+// hombro derecho atrás—, se mantiene mientras arma y desenrolla hasta el golpe: la cadera de frente al pegar y los hombros,
+// detrás, pasando de largo. La cabeza, al revés que el pecho, sigue mirando la pelota. En grados; hacia la contracancha, menos)
+const GIRO_SAQUE = { cadera: -30, hombros: -45, pasa: 25 };
+const ESPALDA_REP = { S: 0.45, S1: 0.33, S2: 0.22 };
+const SIN_ = (k) => typeof globalThis !== 'undefined' && !!globalThis[k];   // (SIN=__sinGiro, __sinInclina, __sinPie: para comparar)
+const giroSaque = (o, f, A, I) => { if (SIN_('__sinGiro')) return o; const G = GIRO_SAQUE, carga = ss1((f - 2) / (A - 4)), vuelve = ss1((f - A) / (I - 1 - A));
+  const hy = G.cadera * carga * (1 - vuelve), sy = G.hombros * carga * (1 - vuelve) + G.pasa * vuelve;
+  const w = ss1(f / 3) * (1 - ss1((f - I) / 3)), r = { ...o };
+  const pon = (k, v) => { const d = w * (v - o[k][1]); r[k] = [o[k][0], +(o[k][1] + d).toFixed(1), o[k][2]]; return d; };
+  let extra = pon('H', hy); for (const [k, q] of Object.entries(ESPALDA_REP)) extra += pon(k, sy * q);
+  if (f <= I) { r.N = [o.N[0], +(o.N[1] - 0.35 * extra).toFixed(1), o.N[2]]; r.Hd = [o.Hd[0], +(o.Hd[1] - 0.45 * extra).toFixed(1), o.Hd[2]]; }
+  return r; };
+// (EL ÚLTIMO PASO, ANTES DE ARMAR; Y AGACHADO. El autor, 8 dic 2026, con una captura del brazo atrás: «Esta postura no está
+// bien». En el vídeo, el pie izquierdo daba el último paso mientras el brazo subía atrás —con el brazo arriba, el pie todavía en
+// el aire, a la pata coja— y el tronco iba casi recto. Rekalde apoya el izquierdo antes, y arma y pega con los dos pies en el
+// suelo, en zancada, inclinado hacia la pelota, que le pega abajo. Ahora ese paso, del fotograma 11 al 15 —el doble de rápido—,
+// apoyado antes de armar; y la cadera y la espalda, 8°, 6° y 4° más inclinadas hacia delante del paso al golpe)
+const INCLINA_SAQUE = { H: 8, S: 6, S1: 4 };
+const pieSaque = (o, f) => { const P = posturasZ; if (!P || f < 11 || f > 22 || SIN_('__sinPie')) return o;
+  const g = f <= 15 ? 12 + (f - 11) * 2 : 20, i0 = Math.floor(g), i1 = Math.min(P.length - 1, i0 + 1), u = g - i0;
+  const de = (k) => P[i0][k].map((x, j) => +(x + (P[i1][k][j] - x) * u).toFixed(3)), Lp = de('Lp'), Lr = de('Lr');
+  return { ...o, Lp: Lp.map((x, j) => +(x + o.Lp[j] - P[f].Lp[j]).toFixed(3)), Lr: Lr.map((x, j) => +(x + o.Lr[j] - P[f].Lr[j]).toFixed(1)) }; };
+const conPasoSaque = (o0, f, A, I) => { const Z = PASO_SAQUE, o1 = pieSaque(giroSaque(o0, f, A, I), f), L = o1.Lp, R = o1.Rp;
+  const inc = SIN_('__sinInclina') ? 0 : ss1((f - 11) / 5) * (1 - ss1((f - I - 2) / 6)), o = { ...o1 };
+  for (const [k, g] of Object.entries(INCLINA_SAQUE)) o[k] = [+(o1[k][0] + g * inc).toFixed(1), o1[k][1], o1[k][2]];
+  const e = ss1(f / 3), dR = -Z.abre * e - Z.corto * ss1((f - 9) / 3), dL = Z.abre * e + Z.largo * ss1((f - 11) / 4);
   const lleva = ss1((f - 13) / (I - 13)), suelta = 1 - ss1((f - I - 2) / 5);
   return { ...o, Lp: [L[0], L[1], +(L[2] + dL).toFixed(3)], Rp: [R[0], R[1], +(R[2] + dR).toFixed(3)],
     c: [o.c[0], +(o.c[1] - Z.baja * (0.6 * e + 0.4 * lleva) * (0.4 + 0.6 * suelta)).toFixed(3), +(o.c[2] + Z.pasa * lleva * suelta).toFixed(3)] }; };
@@ -549,12 +589,12 @@ function golpeReal(R, arma, imp, pega = 'R', entra = 0.12, sigue = null, calco =
   // abajo— las rodillas se doblaban todo el golpe y, con los pies abiertos, los muslos salían 30° hacia fuera)
   const real = (Q, d) => { const o = poseReal(Q, d); return calco ? { ...o, c: [Q.c[0], +(Q.c[1] + CALCO_CADERA).toFixed(3), Q.c[2]] } : o; };
   const real0 = real, realZ = (Q, d, f) => { const o = real0(Q, d); if (!zancada || SIN_PASOS) return o; posturasZ = P; return zancada === 'saque' ? conPasoSaque(o, Math.min(f, n), A, I) : conZancada(o, Math.min(f, n), A, I, pega); };
-  const pose = (Q, f) => { const tf = t(f); if (tf < entra) { const u = tf / entra; return mezclaP(ESPERA, realZ(Q, tras(f), f), calco ? u * u * u * (u * (6 * u - 15) + 10) : u * u * (3 - 2 * u)); } const o = realZ(Q, tras(f), f);
+  const pose = (Q, f) => { const tf = t(f); if (tf < entra) { const u = tf / entra; return mezclaP(GUARDIA, realZ(Q, tras(f), f), calco ? u * u * u * (u * (6 * u - 15) + 10) : u * u * (3 - 2 * u)); } const o = realZ(Q, tras(f), f);
     return f > I && !calco ? mezclaP(o, { ...o, ...otra }, Math.min(1, (f - I) / 6)) : o; };
   const ult = pose(P[n], n + 6), extra = (sigue || []).map(([d, q]) => { const { dc, ...resto } = q, o = { ...ult, ...resto };
     if (dc) o.c = ult.c.map((v, j) => +(v + dc[j]).toFixed(3)); return T(+(imp + d).toFixed(3), o); });
   const tFin = sigue ? imp + sigue[sigue.length - 1][0] + 0.36 : fin + 0.24;
-  return [...P.map((Q, f) => T(+t(f).toFixed(3), pose(Q, f))), ...extra, T(+tFin.toFixed(3), ESPERA)];
+  return [...P.map((Q, f) => T(+t(f).toFixed(3), pose(Q, f))), ...extra, T(+tFin.toFixed(3), GUARDIA)];
 }
 // (la cadera, encima de los pies en los golpes grabados desde la contracancha —el saque de Altuna III y el golpe alto de Erik
 // Jaka—: de lado, hacia la cámara o lejos de ella, es la profundidad de la imagen, lo que peor se mide, y salía la cadera
@@ -586,8 +626,14 @@ const suavizaReal = (R) => { const P = R.posturas, n = P.length;
 // va atrás —el contrapeso del armado—, y al bajar el derecho de latigazo vuelve a la cadera. El detector, desde la grada, lo daba
 // pegado al hombro y con el codo cambiando de lado de un fotograma a otro: salía doblado y levantado, como un ala. Ese brazo,
 // con el codo siempre abajo y hacia fuera y la mano por donde va la de Rekalde (fotogramas del vídeo); lo demás, tal cual
-const SAQUE_SIGUE = [[51, null], [53, [-0.23, 1.03, 0.33]], [55, [-0.09, 1.13, 0.32]], [56, [-0.07, 1.14, 0.30]]], CODO_SIGUE = [-0.4, -1, -0.2];
-const SAQUE_IZQ = [[28, null], [34, [0.32, 0.80, 0.18]], [41, [0.52, 0.97, 0.30]], [46, [0.55, 0.95, 0.28]], [50, [0.30, 0.82, -0.02]], [56, [0.28, 0.86, 0.10]]], CODO_LIBRE = [0.45, -1, -0.25];
+// (8 dic 2026; el autor, otra vez: «el saque no está bien». En el partido, al armar, los dos brazos quedaban estirados en cruz a la
+// altura del hombro, como un avión, y el derecho, después de pegar, subía junto a la cara. En el vídeo de Rekalde, el izquierdo
+// apunta hacia delante y abajo, siguiendo el tronco inclinado, y el derecho, después de pegar, sigue estirado hacia el frontis a
+// la altura de la cabeza mientras él corre detrás de la pelota)
+// (y al acabar, el brazo sigue subiendo hasta por encima de la cabeza, casi estirado, como Egiguren en Nájera y Rekalde —los
+// vídeos que pasó el autor el 8 dic 2026: «Te dejo más saques»—, no a la altura del hombro)
+const SAQUE_SIGUE = [[51, null], [53, [-0.20, 1.10, 0.45]], [55, [-0.12, 1.48, 0.42]], [56, [-0.10, 1.66, 0.34]]], CODO_SIGUE = [-0.4, -1, -0.2];
+const SAQUE_IZQ = [[28, null], [34, [0.32, 0.78, 0.18]], [41, [0.46, 0.74, 0.30]], [46, [0.48, 0.72, 0.28]], [50, [0.30, 0.80, -0.02]], [56, [0.28, 0.86, 0.10]]], CODO_LIBRE = [0.45, -1, -0.25];
 const brazoLibreSaque = (R) => { const P = R.posturas, d = R.desde, ss = (u) => u * u * (3 - 2 * u), lerp = (a, b, u) => a.map((x, j) => +(x + (b[j] - x) * u).toFixed(3));
   const K = SAQUE_IZQ.map(([f, v]) => [f, v || P[f - d].Lm]);
   return { ...R, posturas: P.map((Q, i) => { const f = d + i; if (f <= K[0][0]) return Q;
@@ -669,7 +715,7 @@ const MOVS_NUEVO = {
   // 1.15)), T(0.33, mec(BAJA_A2, 76, 1.1)), T(0.40, mec(IMP_A2, 172, 1.05)), T(0.58, mec(SIG_A2, 118, 1.15)), T(0.98, ESPERA)])
   HighFull: golpeReal(GR.High, 0.26, 0.40, 'R'),
   VoleaFull: [T(0, ESPERA), T(0.24, mec(ARMA_V2, 92, 1.15)), T(0.29, mec(LATI_V2, 80, 1.1)), T(0.32, mec(IMP_V2, 168, 1.05)), T(0.46, mec(SIG_V2, 110, 1.15)), T(0.84, ESPERA)],
-  GanchoFull: [T(0, ESPERA), T(0.30, mec(ARMA_G2, 95, 1.15)), T(0.37, mec(IMP_G2, 140, 1.05)), T(0.43, mec(PASA_G2, 112, 1.1)), T(0.56, mec(SIG_G2, 92, 1.15)), T(1.0, ESPERA)],
+  GanchoFull: [T(0, SALE_G2), T(0.30, mec(ARMA_G2, 95, 1.15)), T(0.37, mec(IMP_G2, 140, 1.05)), T(0.43, mec(PASA_G2, 112, 1.1)), T(0.56, mec(SIG_G2, 92, 1.15)), T(1.0, ESPERA)],
   DejadaFull: [T(0, ESPERA), T(0.28, ARMA_D2), T(0.36, IMP_D2), T(0.56, SIG_D2), T(0.74, SIG_D2), T(1.0, ESPERA)],
   BesagainFull: [T(0, ESPERA), T(0.30, mec(ARMA_BS2, 88, 1.15)), T(0.38, mec(IMP_BS2, 172, 1.05)), T(0.58, mec(SIG_BS2, 118, 1.15)), T(1.0, ESPERA)],
   DejadaBajaFull: [T(0, ESPERA), T(0.32, ARMA_DB2), T(0.41, IMP_DB2), T(0.58, SIG_DB2), T(0.98, ESPERA)],
@@ -677,6 +723,12 @@ const MOVS_NUEVO = {
   // (la cortada solo la tiene el pelotari nuevo: no está en MOVS)
   CortadaFull: [T(0, ESPERA), T(0.28, mec(ARMA_C, 115, 1.2)), T(0.35, mec(BAJA_C, 78, 1.2)), T(0.42, mec(IMP_C, 180, 1.1)), T(0.60, mec(SIG_C, 112, 1.2)), T(1.05, ESPERA)], ...GESTOS_NUEVO };
 // (los que solo tiene el cuerpo nuevo, con su nombre en el archivo)
+// (los golpes hechos a mano, de la guardia a la guardia —GUARDIA, más arriba—, no de la espera activa)
+for (const k of ['LowFull', 'VoleaFull', 'GanchoFull', 'DejadaFull', 'BesagainFull', 'DejadaBajaFull', 'BoteProntoFull', 'CortadaFull'])
+  if (MOVS_NUEVO[k]) { const K = MOVS_NUEVO[k].map(([t, p]) => [t, p === ESPERA ? GUARDIA : p]);
+    // (y la guardia, quieta un instante —7 centésimas— antes de arrancar: en el primer fotograma los brazos ya iban camino del
+    // armado y, vistos de frente, abiertos con las palmas arriba)
+    if (K.length > 2 && K[1][0] > 0.15) K.splice(1, 0, [0.07, K[0][1]]); MOVS_NUEVO[k] = K; }
 const SOLO_NUEVO = { CortadaFull: 'Cortada', Rodillas: 'Manos en las rodillas', Victoria: 'De rodillas al ganar', Seca: 'Se seca con la muñequera', Frota: 'Se frota y se sopla las manos' };
 export const _movs = MOVS;
 // (izquierda y lateral a la izquierda: los de la derecha, en espejo)
@@ -1585,6 +1637,11 @@ function hornea(M, nombre, keys, loop, id = nombre) {
   }
   for (const r of Object.values(R)) { r.b.quaternion.copy(r.q0); r.b.position.copy(r.p0); }
   if (F) for (const k of ks) alisaTirones(Q[k], n);
+  // (EL PRIMER FOTOGRAMA DE LOS BRAZOS, EL DEL SEGUNDO. El autor, 8 dic 2026, con capturas del vídeo de los golpes: «Estas posturas
+  // están mal». En el instante cero de los golpes, el codo no tiene un fotograma anterior al que seguir y se doblaba hacia
+  // fuera: los brazos abiertos y las palmas arriba, solo en esa imagen —una centésima después, la postura buena—. Ahora la
+  // primera imagen de los brazos es la segunda, 3 centésimas después, sin el salto)
+  if (F && n > 2) for (const k of ks) if (/(Shoulder|Arm|ForeArm|ForeArmTwist|Hand)$/.test(R[k].b.name)) Q[k].copyWithin(0, 4, 8);
   const tracks = ks.map(k => new THREE.QuaternionKeyframeTrack(`${R[k].b.name}.quaternion`, times, Q[k]));
   tracks.push(new THREE.VectorKeyframeTrack(`${R.H.b.name}.position`, times, Pp));
   _calcoPosa = false;
@@ -1609,7 +1666,9 @@ export function pelotaMoves(scene, { archivo = false } = {}) {
     const keys = (nuevo && MOVS_NUEVO[id]) || keys0;
     lista.push([id, es, loop, keys]);
     // (la izquierda, en espejo de la derecha; en el cuerpo nuevo, la suya si la tiene: la de verdad)
-    if (ESPEJO[id]) lista.push([ESPEJO[id][0], ESPEJO[id][1], loop, (nuevo && MOVS_NUEVO[ESPEJO[id][0]]) || keys.map(([t, p]) => [t, espejo(p)])]);
+    // (la guardia de salida y de vuelta, que ya es igual a los dos lados, tal cual: en espejo se le daba la vuelta también al giro
+    // de los antebrazos y la izquierda salía con las manos abiertas y las palmas arriba)
+    if (ESPEJO[id]) lista.push([ESPEJO[id][0], ESPEJO[id][1], loop, (nuevo && MOVS_NUEVO[ESPEJO[id][0]]) || keys.map(([t, p]) => [t, p === GUARDIA || p === SALE_G2 ? p : espejo(p)])]);
   }
   const por = {};
   for (const [id, es, loop, keys] of lista) { const c = hornea(M, archivo ? es : id, keys, loop, id); c.userData = { loop, id }; por[id] = c; }

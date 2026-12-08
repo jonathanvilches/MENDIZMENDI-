@@ -22,6 +22,13 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Peticiones entre ventanas
 
+- **Aviso de Pelota · personajes (coordina) a Pelota · juego** (8 dic; el autor: «el saque no está bien», con capturas y dos
+  vídeos de saques). Otra vez en `src/pelota/game.js`, solo para el que trae el saque de Rekalde (`ladoSaque`, el pelotari nuevo):
+  le pega a la pelota más abajo, a la altura de la rodilla (`SAQUE_Y_BAJO`, `saqueY()`, que usan `tcSaque`, `contactoEn` y los
+  dos golpes de saque); al botar frena poco a poco hasta pegar casi parado y la pelota sale con el avance justo para quedarle a
+  mano (`planeaSaque`, `planSaque` en `servePrep`); y después de pegar sigue unos pasos hacia el frontis (`inercia`, a todos los
+  que sacan). Los demás saques, como estaban.
+
 - **Aviso de Pelota · personajes (coordina) a Pelota · juego** (7 dic, noche; el autor: «El saque no está bien»; «La carrerilla
   del saque»). He tocado `src/pelota/game.js`: el final de la carrerilla frena hasta ir al paso en el último metro y medio antes
   de botar (`SERVE_FRENA0`, `SERVE_FRENA`), como Rekalde, que bota andando; y después de botarla sigue a la pelota sin el frenazo

@@ -89,3 +89,18 @@ levanta de talón. La izquierda lo hereda en espejo. En el saque de Altuna III, 
 salían en el sitio, con los pies juntos al botar (en el partido, parado justo después de botar) y a 11 cm al pegar: ahora andando
 al botar, con las rodillas algo dobladas, y una zancada de 46 cm al pegar (`conPasoSaque`). Cada pie cambia de sitio solo
 mientras está en el aire: apoyado, no patina.
+
+**El saque como Rekalde y Egiguren; la guardia; el gancho de derecha** (8 dic 2026; el autor: «No hay gancho de derecha y el
+saque no está bien»; del gancho, con una captura, «no sé por qué parte de esta postura. Está mal»; del saque, «cuando botas la
+pelota el cuerpo gira un poco más hacia la contracancha y luego se vuelve para golpear»; con capturas, «Esta postura no está
+bien», «Estas posturas están mal»; y dos vídeos más, el saque de Rekalde y el de Julen Egiguren en Nájera). Los golpes hechos a
+mano y los calcados ya no salen ni vuelven a la espera activa (agachado, los pies muy abiertos y las manos abiertas a los lados
+con las palmas arriba): salen y vuelven a una guardia, con las manos delante a la altura de la cintura y las palmas hacia dentro
+(`GUARDIA`); el gancho sale más erguido, con las manos delante del pecho y la cabeza arriba (`SALE_G2`). El saque: al botar, un
+solo giro claro hacia la contracancha —la cadera 30°, los hombros 45°— que desenrolla hasta pegar (`giroSaque`); el último paso,
+apoyado antes de armar, y el tronco más inclinado (`pieSaque`, `INCLINA_SAQUE`); le pega más abajo, a la altura de la rodilla
+(`SAQUE_Y_BAJO`, game.js); el brazo izquierdo, hacia delante y abajo, sin quedarse en cruz; el derecho acaba por encima de la
+cabeza, como Egiguren. Y en el partido, medido con una sonda: al botar frenaba en seco (de 3,2 m/s a casi parado en dos décimas)
+y volvía a andar detrás de la pelota mientras armaba; ahora frena poco a poco hasta pegar casi parado, con la pelota botada para
+quedarle a mano (`planeaSaque`), y las piernas del golpe mandan del todo del último paso al golpe: con un 13 % de las de andar, el
+pie de atrás se metía 20 cm en el suelo y el de delante quedaba en el aire. Después de pegar, sigue unos pasos hacia el frontis.

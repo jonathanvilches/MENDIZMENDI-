@@ -2215,7 +2215,9 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       // la posición completa»—: con más de 1,2 s hasta el golpe, se coloca antes —hasta 1,6 s antes de armar— y llega al
       // armado completo 2 décimas antes de bajar, y lo sostiene; con algo menos, 1 décima; deprisa, arma y baja seguido)
       const bajada = G.imp - G.arma, t0 = (G.coloca ?? 0) * G.arma;
-      if (g.sostiene == null && tc != null) g.sostiene = tc > 1.2 ? 0.2 : tc > 0.8 ? 0.1 : 0;
+      // (en el saque, nunca: es un solo movimiento, del bote al golpe, sin pararse con el brazo atrás. El autor, 8 dic 2026: «el
+      // saque no está bien»; en el partido se quedaba un cuarto de segundo con los brazos en cruz antes de pegar)
+      if (g.sostiene == null && tc != null) g.sostiene = g.n === 'SaqueG' ? 0 : tc > 1.2 ? 0.2 : tc > 0.8 ? 0.1 : 0;
       if (tc != null && tc <= G.imp - g.t) { g.fase = 'baja'; g.guardia = false; }
       else { const queda = tc != null ? tc - bajada : null, nat = queda != null ? (G.arma - g.t) / Math.max(0.04, queda - (g.sostiene || 0)) : 1.2;
         g.guardia = queda != null && g.t <= t0 + 1e-4 && nat < 0.85;
@@ -2251,7 +2253,12 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     // alrededor del contacto —de una décima antes a una después, y deja la postura en otra décima y media—, y menos cuanto más
     // deprisa se mueve: a 3 m/s, nada)
     const lis = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }, sube = lis((g.t - (G.imp - 0.12)) / 0.12), baja = lis((g.t - (G.imp + 0.1)) / 0.15);   // (con arranque y frenada suaves)
-    const planta = g.fase === 'deshace' ? 0 : 0.85 * sube * (1 - baja) * Math.max(0, 1 - (velS ?? st.speed ?? 0) / 3);   // (con la velocidad suavizada: al frenar, sin saltos)
+    let planta = g.fase === 'deshace' ? 0 : 0.85 * sube * (1 - baja) * Math.max(0, 1 - (velS ?? st.speed ?? 0) / 3);   // (con la velocidad suavizada: al frenar, sin saltos)
+    // (EN EL SAQUE, LAS PIERNAS DEL GOLPE MANDAN DEL TODO del último paso al golpe. Medido en el partido, 8 dic 2026: con un 13 % de
+    // las de andar —a 0,4 m/s, frenando—, la cadera quedaba inclinada distinta y, con los pies en zancada, el de atrás se metía
+    // 20 cm en el suelo y el de delante quedaba en el aire: armaba a la pata coja. El autor, con una captura: «Esta postura no
+    // está bien». Ahora va casi parado y pisa como en el golpe)
+    if (g.n === 'SaqueG' && g.fase !== 'deshace') planta = Math.max(planta, lis((g.t - (G.arma - 0.3)) / 0.15) * (1 - lis((g.t - (G.imp + 0.12)) / 0.2)));
     // (y cuánto mandan las piernas del golpe, para los pies: _vuela)
     g.piernas = 0; if (g.k > 0) { const kk = Math.min(1, Math.max(0, g.k)), ks = kk * kk * (3 - 2 * kk); g.piernas = ks * Math.max(quieto, planta); ponGE(P2, g.t, ks, Math.max(quieto, planta)); }
     return g.k > 0;

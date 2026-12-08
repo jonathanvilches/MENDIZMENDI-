@@ -21,6 +21,9 @@ const trasGolpe = (pl) => pl.act === 'hit' && pl.actT < REHACE ? 0.15 + 0.85 * (
 // fuerza, se planta, se agacha mucho y le pega cuando la pelota ya baja, a la altura del muslo. El que resta espera junto
 // a la pared izquierda, sobre el 7. Antes salía del 7 a la carrera (5,8 m/s) y le pegaba según subía, sin pararse
 const SAQUE_Y = 0.85;   // (el golpe del saque: con la pelota bajando del bote, por debajo de esta altura)
+// (el pelotari nuevo, con el saque de Rekalde, le pega más abajo, a la altura de la rodilla, agachado y en zancada: con la pelota
+// a la cintura armaba de pie y a la pata coja. El autor, 8 dic 2026, con una captura: «Esta postura no está bien»)
+const SAQUE_Y_BAJO = 0.55;
 // (6 dic 2026, de los saques de Altuna III y Laso en la tele: tres o cuatro pasos de carrera hasta botarla, no siete. Sale
 // a 4 m del sitio del bote, entre el 5 y el 6; antes, del 6, a 6,25 m: así sigue sacando el de estilo explorador, SERVE_FROM0)
 // (y a lo ancho, más cerca de la contracancha que de la pared: medido en el plano abierto de la tele antes de dos saques de
@@ -47,6 +50,16 @@ const RUN_V0 = 1.4, RUN_A = 1.7;
 // después de botarla, siguiéndola sin frenazo —SERVE_SIGUE: lo deprisa que su paso se pone al de la pelota; antes, 22, en una
 // décima pasaba de correr a casi quieto—)
 const SERVE_FRENA0 = 1.7, SERVE_FRENA = 1.3, SERVE_SIGUE = 7;
+// (y después de pegar el saque, la carrera sigue unos pasos hacia el frontis, frenando —SAQUE_INERCIA_V m/s al pegar, hasta
+// pararse en SAQUE_INERCIA_T s, casi un metro—, como Rekalde, que corre detrás de la pelota antes de volver a su sitio. Antes se
+// quedaba plantado donde había pegado, con el brazo estirado. El autor, 8 dic 2026: «el saque no está bien»)
+const SAQUE_INERCIA_V = 1.8, SAQUE_INERCIA_T = 0.8;
+// (EL BOTE, SIN FRENAZO. Medido en el partido, 8 dic 2026: llegaba a botar a 3,2 m/s, se paraba del todo en dos décimas —0,04
+// m/s— y volvía a andar detrás de la pelota mientras armaba: el parón al botar y, andando al armar, la pierna de delante en el
+// aire. Ahora, el que trae el saque de Rekalde —ladoSaque—, desde que bota frena poco a poco, sin pararse en seco, hasta ir casi
+// parado al pegar (SAQUE_FRENO: SAQUE_PEGA_V m/s al pegar, perdiendo lo que traía en un tercio del tiempo hasta el golpe cada
+// vez), y la pelota sale de la mano con el avance justo para quedarle a mano en ese momento, medio metro por delante)
+const SAQUE_PEGA_V = 0.15, SAQUE_DELANTE = 0.52;
 // (el bote del saque: hacia abajo con fuerza, que suba hasta la cintura y se golpee al bajar; la pelota sale con poca
 // velocidad hacia delante, SERVE_K de la suya: el que saca se planta para pegarle)
 const SERVE_DOWN = 3, SERVE_UP = 4.4, SERVE_K = 0.4, SERVE_LEAD = 0.34;   // (LEAD: cuánto antes del 4 se bota, por m/s
@@ -56,7 +69,7 @@ const SERVE_DOWN = 3, SERVE_UP = 4.4, SERVE_K = 0.4, SERVE_LEAD = 0.34;   // (LE
 // SERVE_DERIVA: lo que se va de lado hasta el golpe por cada m/s, medido en el partido)
 const SERVE_DERIVA = 0.62;
 // de carrera y por el tempo de la pelota: cuanto más despacio va, antes, para que el golpe salga siempre en el 4)
-const saqueBaja = (b) => b.v.y < 0 && b.p.y < SAQUE_Y;
+const saqueBaja = (b, y = SAQUE_Y) => b.v.y < 0 && b.p.y < y;
 const RECV_X = -COURT.W / 2 + 1.3, RECV_Z = COURT.CUADRO * 7;
 // (el resto: lo que se despega de la pared el que resta mientras el otro sale a sacar, en metros, y lo que tarda en
 // reaccionar al saque respecto a un golpe cualquiera: lo está esperando)
@@ -374,7 +387,8 @@ export class PelotaGame {
     // (sale de la mano derecha, donde la lleva: a su derecha, un poco por delante, a la altura de la cintura)
     const lado = this.ladoSaque?.[this.serverP()] || 0; this.bolaX0 = s.x + 0.26;
     this.ball.set(vec(s.x + 0.26, 0.9, s.z - 0.28), vec(s.vx * k + (lado ? (lado - 0.26) / SERVE_DERIVA : 0), -SERVE_DOWN, s.vz * k)); this.ball.spin = 0;
-    this.prepBounces = 0;
+    this.prepBounces = 0; this.planSaque = null;
+    if (lado) this.planeaSaque(s);
     s.act = 'bounce'; s.actT = 0;
     this.emit({ type: 'drop', who: this.serverP() });
   }
@@ -463,13 +477,28 @@ export class PelotaGame {
   // el tiempo hasta el golpe del saque, también antes del bote: con la física de la pelota y el bote con fuerza que le da el
   // que saca (SERVE_UP), hasta que baja por debajo de SAQUE_Y. Para que el brazo del saque arme y baje a su tiempo, seguido,
   // sin quedarse quieto armado (match.js, golpe entero del saque; 6 dic 2026)
+  // (el bote del que trae el saque de Rekalde: cuánto tarda hasta el golpe, cuánto anda él frenando hasta entonces y el avance de
+  // la pelota para que llegue, en el golpe, SAQUE_DELANTE por delante de él. El avance de la pelota, en línea recta con su
+  // velocidad hacia delante —también después del bote—: se mide con una de prueba a 1 m/s)
+  planeaSaque(s) {
+    const T = this.tcSaque(this.serverP(), 2.5) || 1, v0 = Math.max(0.3, -(s.vz || 0)), vH = Math.min(SAQUE_PEGA_V, v0), tau = Math.max(0.12, T / 3);
+    const D = vH * T + (v0 - vH) * tau * (1 - Math.exp(-T / tau));
+    const b = this.ball.clone(), z0 = b.p.z, h = 1 / 240; b.v.z = -1; let bot = 0, z1 = null;
+    for (let ts = 0; ts / this.tempo <= T + 0.05; ts += h) { const ev = b.step(h, []); if (bot < 1 && ev.some(e => e.type === 'floor')) { bot = 1; b.v.y = Math.max(b.v.y, SERVE_UP); }
+      if (bot >= 1 && b.v.y < 0 && b.p.y < this.saqueY()) { z1 = b.p.z; break; } }
+    const avance1 = z1 != null ? z0 - z1 : 0, quiere = D + SAQUE_DELANTE - (s.z - z0);
+    if (avance1 > 0.05) this.ball.v.z = -Math.max(0, quiere) / avance1;
+    this.planSaque = { t: 0, v0, vH, tau };
+  }
+  // (la altura a la que pega el saque el que saca: más abajo el que trae el saque de Rekalde, ladoSaque, que lo pone match.js)
+  saqueY() { return this.ladoSaque?.[this.serverP()] ? SAQUE_Y_BAJO : SAQUE_Y; }
   tcSaque(who, hasta = 1.6) {
     if (this.phase !== 'servePrep' || who !== this.serverP()) return null;
     const b = this.ball.clone(), h = 1 / 240; let bot = this.prepBounces;
     for (let ts = 0; ts / this.tempo <= hasta; ts += h) {
       const ev = b.step(h, []);
       if (bot < 1 && ev.some(e => e.type === 'floor')) { bot = 1; b.v.y = Math.max(b.v.y, SERVE_UP); }
-      if (bot >= 1 && b.v.y < 0 && b.p.y < SAQUE_Y) return (ts + h) / this.tempo;
+      if (bot >= 1 && b.v.y < 0 && b.p.y < this.saqueY()) return (ts + h) / this.tempo;
     }
     return null;
   }
@@ -482,11 +511,11 @@ export class PelotaGame {
     // (y dónde: contactoP, para que el golpe que se prepara sea el del lado y la altura donde la va a tocar)
     // (y si será antes del bote, bn 0: de aire, para armar el gancho o la volea; match.js)
     const en = (t, x, y, z, bn = null) => { this.contactoP = { x, y, z, bn }; return t; };
-    if (this.hittable(who) && (!saque || saqueBaja(this.ball))) return en(0, this.ball.p.x, this.ball.p.y, this.ball.p.z, saque ? null : R.bounces);
+    if (this.hittable(who) && (!saque || saqueBaja(this.ball, this.saqueY()))) return en(0, this.ball.p.x, this.ball.p.y, this.ball.p.z, saque ? null : R.bounces);
     // (el saque, con su vuelo después del bote, con la física de la pelota: le pega bajando, por debajo de SAQUE_Y; la
     // carrera ya le lleva a ella)
     if (saque) { const b = this.ball.clone(), h = 1 / 240;
-      for (let ts = 0; ts / this.tempo <= hasta; ts += h) { b.step(h, []); if (b.v.y < 0 && b.p.y < SAQUE_Y) return en((ts + h) / this.tempo, b.p.x, b.p.y, b.p.z); }
+      for (let ts = 0; ts / this.tempo <= hasta; ts += h) { b.step(h, []); if (b.v.y < 0 && b.p.y < this.saqueY()) return en((ts + h) / this.tempo, b.p.x, b.p.y, b.p.z); }
       return null; }
     const reach = (who === 'you' && !this.autoplay ? this.lvl.reach : 1.25) * (1 - this.tired(who) * 0.18);
     // (el rival no coge de aire el cañonazo al fondo: lo deja botar; como en update)
@@ -782,6 +811,7 @@ export class PelotaGame {
     // (la cabeza del rival mira: tus saques y tus golpes, dónde botan; los suyos, con qué y dónde estabas tú)
     { const cab = this.cab.rival; if (cab) { const fb = firstBounce(p, v); if (this.side(who) === 'you') { if (fb) serve ? cab.tuSaque(fb.x) : cab.tuGolpe(fb.x, fb.z); } else cab.suGolpe(familia(real.kind), this.players.you, serve, fb?.x ?? 0); } }
     const pl = this.players[who], sd = this.side(who); pl.act = 'hit'; pl.actT = 0; pl.swing = 0; pl.cool = 0.3;
+    if (serve) pl.inercia = { t: 0, v: SAQUE_INERCIA_V };
     // energía: la cortada gasta, y más cuantas más seguidas (pl.racha); el peloteo normal la devuelve y enfría la racha (a
     // quien tiene fuerza, todo le cuesta menos)
     const cost = shotEnergy(shot, sub, pow, !!o.volea) * (cut ? 1 + EN.racha * (pl.racha || 0) : 1);
@@ -1178,7 +1208,7 @@ export class PelotaGame {
         tz -= manda * (2.5 + 3 * sm); tx = clamp(tx - 0.7, -3.2, 2);
       }
     } else if (this.phase === 'servePrep' && this.serverP() === who) {
-      if (this.hittable(who) && saqueBaja(this.ball)) {
+      if (this.hittable(who) && saqueBaja(this.ball, this.saqueY())) {
         const s = this.aiShot(who); return this.strike(who, 0.6 + this.rnd() * 0.35, s.aim, s.drop || false, s.pow ?? 0.5);
       }
       return;   // (la carrera del saque la lleva movePlayers: sigue a la pelota que ha botado)
@@ -1391,7 +1421,7 @@ export class PelotaGame {
       // ese momento (o llega mientras dura el gesto), la tocas; si no, al aire
       // (el saque, con la fuerza y la puntería que elegiste al salir: al bajar la pelota tras el bote, como el rival)
       if (this.phase === 'servePrep' && this.saque && this.serverP() === 'you') {
-        if (this.hittable('you') && saqueBaja(this.ball)) { const S = this.saque; this.saque = null; this.strike('you', this.quality('you', 0), S.aim, S.req || false, S.pow, false, null, { timing: 0 }); }
+        if (this.hittable('you') && saqueBaja(this.ball, this.saqueY())) { const S = this.saque; this.saque = null; this.strike('you', this.quality('you', 0), S.aim, S.req || false, S.pow, false, null, { timing: 0 }); }
       } else if ((inp.hit || inp.drop || inp.cut) && you.cool <= 0) {
         if (this.phase === 'servePrep' || this.phase === 'rally') { const cola = this.camara && this.phase === 'rally'; you.cola = cola; you.swing = cola ? CAM_COLA : this.camara ? CAM_WIN : SWING_WIN; you.swingT = 0; you.dropReq = inp.drop ? 'dejada' : inp.cut ? 'cortada' : false; you.ganchoReq = this.camara && !!inp.gancho; you.pow = inp.power ?? 0.5; you.aim = { x: inp.aimX || 0, y: inp.aimY || 0 }; if (!cola) { you.act = 'swing'; you.actT = 0; } you.cool = 0.36;
           // (con la cámara, el golpe se lee entero: espera un poco a saber hacia dónde va el brazo, camPend, sin dejar
@@ -1429,10 +1459,17 @@ export class PelotaGame {
         // brazo largo, con la cadera abriendo antes, llega a la pelota por delante del cuerpo; medido en el partido, 6 dic 2026)
         const b = this.ball, tope = RUN_V * 1.25, lado = this.ladoSaque?.[this.serverP()] || 0, bx = lado && this.bolaX0 != null ? this.bolaX0 : b.p.x,
           vx = clamp((lado ? 0 : b.v.x * this.tempo) + (bx - 0.28 - s.x) * 7, -tope, tope), vz = clamp(b.v.z * this.tempo + (b.p.z + (lado ? 0.52 : 0.26) - s.z) * 7, -tope, tope), a = 1 - Math.exp(-SERVE_SIGUE * dt);
-        s.vx += (vx - s.vx) * a; s.vz += (vz - s.vz) * a;
+        const P = this.planSaque;
+        if (P && lado) { P.t += dt; const vp = P.vH + (P.v0 - P.vH) * Math.exp(-P.t / P.tau), vz2 = -vp + clamp((b.p.z + SAQUE_DELANTE - s.z) * 1.5, -0.5, 0.5), a2 = 1 - Math.exp(-10 * dt);
+          s.vx += (vx - s.vx) * a; s.vz += (vz2 - s.vz) * a2; }
+        else { s.vx += (vx - s.vx) * a; s.vz += (vz - s.vz) * a; }
       }
       else { s.vx = s.vz = 0; }
     }
+    // (la carrera que sigue después de sacar —SAQUE_INERCIA—; si mueves tú a tu pelotari, manda tu mando)
+    for (const id of this.ids) { const p = this.players[id], S = p.inercia; if (!S) continue;
+      if (this.phase !== 'rally' || p.est || (S.t += dt) >= SAQUE_INERCIA_T || (id === 'you' && !this.autoplay && Math.hypot(inp.mx || 0, inp.mz || 0) > 0.25)) { p.inercia = null; continue; }
+      const u = S.t / SAQUE_INERCIA_T, k = (1 - u * u) * (1 - Math.exp(-8 * dt)); p.vx += (0 - p.vx) * k; p.vz += (-S.v * Math.min(1, u / 0.25) * (1 - u) - p.vz) * k; }
     this.giveWay(dt, inp);
     const all = this.ids.map(id => this.players[id]);
     for (const p of all) {
