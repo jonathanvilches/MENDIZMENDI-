@@ -270,10 +270,16 @@ const ARMA_G2 = { ...ESPERA, ...PIERNA_ARMA, c: [-0.03, -0.08, -0.03], H: [4, -2
   Rm: [-0.24, 1.26, 0.02], Rc: [-0.8, -0.4, -0.2], Rw: 10, Rt: -20, RtN: 20, Lm: [0.24, 0.98, 0.30], Lc: [0.5, -1, -0.2], Lt: 30, Rr: [0, -25, 0] };
 const IMP_G2 = { ...ESPERA, ...PIERNA_IMP, c: [0.02, -0.08, 0.05], H: [5, 8, 0], S: [6, 8, -3], S1: [3, 4, -2], S2: [1, 2, 0], N: [-10, -6, 2], Hd: [-10, -4, 0],
   Rm: [-0.12, 1.16, 0.34], Rc: [-0.8, -0.2, 0.3], Rw: -5, Rt: -30, RtN: -10, Lm: [0.30, 0.92, 0.10], Lc: [0.5, -1, 0.1], Lt: 30 };
-const PASA_G2 = { ...ESPERA, ...PIERNA_IMP, c: [0.04, -0.09, 0.07], H: [6, 28, 0], S: [6, 16, -3], S1: [3, 8, -2], S2: [2, 4, 0], N: [-8, -18, 0], Hd: [-8, -14, 0],
-  Rm: [0.10, 1.04, 0.30], Rc: [-0.5, -0.4, 0.6], Rw: -10, Rt: 40, RtN: -10, Lm: [0.32, 0.88, -0.02], Lc: [0.4, -1, 0.3], Lt: 40 };
-const SIG_G2 = { ...ESPERA, ...PIERNA_SIG, c: [0.06, -0.11, 0.08], H: [8, 42, 0], S: [8, 18, -2], S1: [4, 9, 0], S2: [2, 4, 0], N: [-6, -22, 0], Hd: [-6, -18, 0],
-  Rm: [0.24, 0.86, 0.14], Rc: [-0.2, -0.6, 1], Rw: -10, Rt: 40, RtN: 0, Lm: [0.28, 0.85, -0.12], Lc: [0.5, -1, 0.5], Lt: 40 };
+// (Y EL BRAZO ACABA TODO EL RECORRIDO, Y LUEGO VUELVE. El autor, 8 dic 2026, noche: «sueltas el brazo izquierdo y terminas el
+// recorrido casi en el lado derecho. Pero termina todo el brazo el recorrido y luego vuelve a su posición. En todas las posturas
+// tienes que hacer el movimiento técnico de jugada y luego vuelta a una posición de defensa». Después del contacto, el brazo cruza
+// estirado por delante del pecho hasta el otro lado (SIG_G2), acaba bajando junto a esa cadera (FIN_G2), se queda ahí un instante y
+// vuelve a la guardia)
+const PASA_G2 = { ...ESPERA, ...PIERNA_IMP, c: [0.04, -0.09, 0.07], H: [6, 26, 0], S: [6, 14, -3], S1: [3, 7, -2], S2: [2, 3, 0], N: [-8, -16, 0], Hd: [-8, -12, 0],
+  Rm: [0.20, 1.08, 0.34], Rc: [-0.5, -0.4, 0.6], Rw: -10, Rt: 40, RtN: -10, Lm: [0.32, 0.88, -0.02], Lc: [0.4, -1, 0.3], Lt: 40 };
+const SIG_G2 = { ...ESPERA, ...PIERNA_SIG, c: [0.06, -0.10, 0.08], H: [8, 40, 0], S: [8, 18, -2], S1: [4, 9, 0], S2: [2, 4, 0], N: [-6, -22, 0], Hd: [-6, -18, 0],
+  Rm: [0.42, 1.00, 0.18], Rc: [-0.2, -0.6, 1], Rw: -10, Rt: 40, RtN: 0, Lm: [0.28, 0.85, -0.12], Lc: [0.5, -1, 0.5], Lt: 40 };
+const FIN_G2 = { ...SIG_G2, c: [0.06, -0.11, 0.08], H: [8, 50, 0], S: [9, 20, -2], S1: [5, 10, 0], N: [-6, -26, 0], Hd: [-6, -20, 0], Rm: [0.38, 0.88, 0.00] };
 // (DE DÓNDE SALEN Y ADÓNDE VUELVEN LOS GOLPES. El autor, 8 dic 2026, con dos capturas del vídeo de los golpes: «Estas posturas
 // están mal». Todos los golpes salían de la espera activa y volvían a ella: agachado, los pies muy abiertos y las manos abiertas
 // a los lados con las palmas arriba —o, empezando a armar, en las caderas con los codos hacia fuera—. Ahora salen y vuelven a
@@ -746,7 +752,7 @@ const MOVS_NUEVO = {
   // 1.15)), T(0.33, mec(BAJA_A2, 76, 1.1)), T(0.40, mec(IMP_A2, 172, 1.05)), T(0.58, mec(SIG_A2, 118, 1.15)), T(0.98, ESPERA)])
   HighFull: golpeReal(GR.High, 0.26, 0.40, 'R'),
   VoleaFull: [T(0, ESPERA), T(0.24, mec(ARMA_V2, 92, 1.15)), T(0.29, mec(LATI_V2, 80, 1.1)), T(0.32, mec(IMP_V2, 168, 1.05)), T(0.46, mec(SIG_V2, 110, 1.15)), T(0.84, ESPERA)],
-  GanchoFull: [T(0, SALE_G2), T(0.30, mec(ARMA_G2, 75, 1.1)), T(0.37, mec(IMP_G2, 150, 1.05)), T(0.43, mec(PASA_G2, 125, 1.1)), T(0.56, mec(SIG_G2, 105, 1.1)), T(1.0, ESPERA)],
+  GanchoFull: [T(0, SALE_G2), T(0.30, mec(ARMA_G2, 75, 1.1)), T(0.37, mec(IMP_G2, 150, 1.05)), T(0.43, mec(PASA_G2, 140, 1.1)), T(0.52, mec(SIG_G2, 145, 1.1)), T(0.62, mec(FIN_G2, 130, 1.1)), T(0.72, mec(FIN_G2, 130, 1.1)), T(1.05, ESPERA)],
   DejadaFull: [T(0, ESPERA), T(0.28, ARMA_D2), T(0.36, IMP_D2), T(0.56, SIG_D2), T(0.74, SIG_D2), T(1.0, ESPERA)],
   BesagainFull: [T(0, ESPERA), T(0.30, mec(ARMA_BS2, 88, 1.15)), T(0.38, mec(IMP_BS2, 172, 1.05)), T(0.58, mec(SIG_BS2, 118, 1.15)), T(1.0, ESPERA)],
   DejadaBajaFull: [T(0, ESPERA), T(0.32, ARMA_DB2), T(0.41, IMP_DB2), T(0.58, SIG_DB2), T(0.98, ESPERA)],
@@ -759,7 +765,12 @@ for (const k of ['LowFull', 'VoleaFull', 'GanchoFull', 'DejadaFull', 'BesagainFu
   if (MOVS_NUEVO[k]) { const K = MOVS_NUEVO[k].map(([t, p]) => [t, p === ESPERA ? GUARDIA : p]);
     // (y la guardia, quieta un instante —7 centésimas— antes de arrancar: en el primer fotograma los brazos ya iban camino del
     // armado y, vistos de frente, abiertos con las palmas arriba)
-    if (K.length > 2 && K[1][0] > 0.15) K.splice(1, 0, [0.07, K[0][1]]); MOVS_NUEVO[k] = K; }
+    if (K.length > 2 && K[1][0] > 0.15) K.splice(1, 0, [0.07, K[0][1]]);
+    // (y al final del recorrido, un instante quieto antes de volver a la guardia —8 centésimas—: el gesto se acaba entero y luego
+    // vuelve a la posición de defensa; el autor, 8 dic 2026, noche: «En todas las posturas tienes que hacer el movimiento técnico de
+    // jugada y luego vuelta a una posición de defensa por si hay que volver a golpear». El gancho ya lo trae)
+    const n = K.length; if (k !== 'GanchoFull' && n > 3 && K[n - 1][1] === GUARDIA && K[n - 1][0] - K[n - 2][0] > 0.3) K.splice(n - 1, 0, [+(K[n - 2][0] + 0.08).toFixed(3), K[n - 2][1]]);
+    MOVS_NUEVO[k] = K; }
 // (EL SAQUE, SENCILLO: BOTA Y PEGA. El autor, 8 dic 2026, noche: «El saque, el brazo gira, es muy raro. Y no es tan difícil.
 // Sacas con la pelota en la mano derecha, haces la carrerilla, botas, golpeas dando un giro con la cadera, el golpeo es normal, y
 // golpeas hacia la izquierda para que la pelota vaya hacia la pared»; y «el brazo no gira tanto, no hace tanto movimiento, no hace
@@ -778,10 +789,9 @@ const SAQ_BAJA = { ...BAJA_B2, c: [-0.03, -0.20, 0.0], H: [16, -14, 0], S: [18, 
 const SAQ_IMP = { ...IMP_B2, c: [0, -0.21, 0.04], H: [18, 8, 0], S: [18, 6, -2], S1: [11, 4, 0], S2: [4, 2, 0], N: [-22, -6, 0], Hd: [-20, -4, 0] };
 const SAQ_SIG = { ...ESPERA, ...SIGUE_P, c: [0.03, -0.16, 0.06], H: [10, 30, 0], S: [10, 12, -2], S1: [5, 6, 0], S2: [2, 3, 0], N: [-14, -16, 0], Hd: [-12, -12, 0],
   Rm: [0.05, 1.20, 0.32], Rc: [-0.6, -1, -0.2], Rw: -10, Rt: 20, Lm: [0.34, 0.88, 0.06], Lc: [0.5, -1, -0.2], Lt: 40 };
-const SAQ_SUELTO = { ...ESPERA, c: [0, -0.10, 0.04], H: [8, 10, 0], S: [8, 4, 0], Lm: [0.20, 0.84, 0.12], Rm: [-0.20, 0.84, 0.12] };
 const SAQUE_A_MANO = !SIN_('__saqueViejo');
 if (SAQUE_A_MANO) MOVS_NUEVO.SaqueGFull = [T(0, SAQ_BOTA), T(0.25, SAQ_PREP), T(SAQ_A, mec(SAQ_ARMA, 110, 1.1)), T(+(SAQ_A + 0.12).toFixed(3), mec(SAQ_BAJA, 90, 1.1)),
-  T(SAQ_I, mec(SAQ_IMP, 175, 1.05)), T(+(SAQ_I + 0.18).toFixed(3), mec(SAQ_SIG, 125, 1.1)), T(+(SAQ_I + 0.45).toFixed(3), SAQ_SUELTO), T(+(SAQ_I + 0.75).toFixed(3), GUARDIA)];
+  T(SAQ_I, mec(SAQ_IMP, 175, 1.05)), T(+(SAQ_I + 0.18).toFixed(3), mec(SAQ_SIG, 125, 1.1)), T(+(SAQ_I + 0.27).toFixed(3), mec(SAQ_SIG, 125, 1.1)), T(+(SAQ_I + 0.62).toFixed(3), GUARDIA)];   // (acaba el recorrido hacia la izquierda, se queda un instante y vuelve a la guardia: la posición de defensa)
 const SOLO_NUEVO = { CortadaFull: 'Cortada', Rodillas: 'Manos en las rodillas', Victoria: 'De rodillas al ganar', Seca: 'Se seca con la muñequera', Frota: 'Se frota y se sopla las manos' };
 export const _movs = MOVS;
 // (izquierda y lateral a la izquierda: los de la derecha, en espejo)
