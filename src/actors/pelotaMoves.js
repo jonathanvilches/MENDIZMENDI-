@@ -259,19 +259,21 @@ const SIG_V2 = { ...ESPERA, ...PIERNA_IMP, c: [0.03, -0.08, 0.06], H: [5, 30, 0]
 // vídeo de referencia: arma con la mano alta a la derecha y el codo afuera; el brazo, doblado como un gancho, cruza por delante
 // de la cara con el cuerpo girando a la izquierda; toca delante del hombro izquierdo con la palma hacia la pared, y el brazo
 // sigue envolviendo por la izquierda. Antes subía el brazo recto por encima de la cabeza; 5 dic 2026)
-// (Y ALTO, POR ENCIMA DE LA CABEZA. El autor, 8 dic 2026, tarde: «El gancho fatal». Pegaba a la altura de la cara, con el brazo
-// casi horizontal hacia delante, como un puñetazo: contadas desde el hombro, la mano armaba 20 cm por encima y tocaba a 14. El
-// gancho es de aire y alto, y la pelota sale de arriba abajo hacia la contracancha —game.js, strike—. Ahora arma con la mano por
-// encima del hombro, algo atrás, y la cabeza arriba mirando la pelota; toca por encima y delante de la cabeza; baja
-// cruzando por delante de la cara y acaba a la altura de la cintura, al otro lado)
-const ARMA_G2 = { ...ESPERA, ...PIERNA_ARMA, c: [-0.03, -0.05, -0.03], H: [0, -25, 0], S: [-2, -12, -4], S1: [-1, -6, -2], S2: [0, -3, 0], N: [-9, 20, 4], Hd: [-10, 16, 0],
-  Rm: [-0.30, 1.40, -0.12], Rc: [-0.8, 0.3, -0.5], Rw: 10, Rt: -20, RtN: 20, Lm: [0.35, 1.0, 0.20], Lc: [0.6, -1, -0.1], Lt: 20, Rr: [0, -25, 0] };
-const IMP_G2 = { ...ESPERA, ...PIERNA_IMP, c: [0.02, -0.04, 0.05], H: [3, 20, 0], S: [5, 15, -6], S1: [3, 8, -3], S2: [1, 4, 0], N: [-9, -18, 4], Hd: [-9, -14, 0],
-  Rm: [0.02, 1.40, 0.15], Rc: [-0.8, 0.4, 0.4], Rw: -5, Rt: -30, RtN: -10, Lm: [0.40, 0.90, -0.05], Lc: [0.5, -1, 0.1], Lt: 30 };
-const PASA_G2 = { ...ESPERA, ...PIERNA_IMP, c: [0.04, -0.07, 0.07], H: [5, 35, 0], S: [4, 20, -4], S1: [3, 10, -2], S2: [2, 5, 0], N: [-8, -24, 0], Hd: [-8, -18, 0],
-  Rm: [0.22, 1.25, 0.25], Rc: [-0.5, 0.2, 0.8], Rw: -10, Rt: 70, RtN: -10, Lm: [0.38, 0.88, -0.08], Lc: [0.4, -1, 0.3], Lt: 40 };
-const SIG_G2 = { ...ESPERA, ...PIERNA_SIG, c: [0.08, -0.12, 0.08], H: [8, 50, 0], S: [10, 20, -2], S1: [5, 10, 0], S2: [2, 5, 0], N: [-6, -26, 0], Hd: [-6, -20, 0],
-  Rm: [0.25, 0.80, 0.12], Rc: [-0.2, -0.6, 1], Rw: -10, Rt: 40, RtN: 0, Lm: [0.30, 0.85, -0.15], Lc: [0.5, -1, 0.5], Lt: 40 };
+// (EL GANCHO, SENCILLO Y CORTO. El autor, 8 dic 2026, noche: «El gancho fatal» —el de la tarde, con la mano a la altura de la cara y
+// el brazo casi horizontal, como un puñetazo, y el de después, con el brazo estirado por encima de la cabeza—, y del saque: «no sé
+// por qué lo complicas tanto. El brazo no gira tanto, no hace tanto movimiento». El gancho de izquierda es de aire, con la mano
+// izquierda, desde la pared hacia la derecha, hacia la contracancha, y sale de arriba abajo (game.js). Ahora, sin vueltas: arma corto,
+// la mano a la altura de la cabeza a su lado y la cadera girada hacia la pared; toca delante del hombro, a su altura o algo más
+// arriba; y el brazo cruza por delante hacia el otro lado, bajando, hasta la cadera, mientras la cadera gira. En la derecha de abajo,
+// y la izquierda, en espejo —GanchoLFull—)
+const ARMA_G2 = { ...ESPERA, ...PIERNA_ARMA, c: [-0.03, -0.08, -0.03], H: [4, -25, 0], S: [4, -12, -3], S1: [2, -6, -2], S2: [1, -3, 0], N: [-10, 18, 2], Hd: [-10, 14, 0],
+  Rm: [-0.24, 1.26, 0.02], Rc: [-0.8, -0.4, -0.2], Rw: 10, Rt: -20, RtN: 20, Lm: [0.24, 0.98, 0.30], Lc: [0.5, -1, -0.2], Lt: 30, Rr: [0, -25, 0] };
+const IMP_G2 = { ...ESPERA, ...PIERNA_IMP, c: [0.02, -0.08, 0.05], H: [5, 8, 0], S: [6, 8, -3], S1: [3, 4, -2], S2: [1, 2, 0], N: [-10, -6, 2], Hd: [-10, -4, 0],
+  Rm: [-0.12, 1.16, 0.34], Rc: [-0.8, -0.2, 0.3], Rw: -5, Rt: -30, RtN: -10, Lm: [0.30, 0.92, 0.10], Lc: [0.5, -1, 0.1], Lt: 30 };
+const PASA_G2 = { ...ESPERA, ...PIERNA_IMP, c: [0.04, -0.09, 0.07], H: [6, 28, 0], S: [6, 16, -3], S1: [3, 8, -2], S2: [2, 4, 0], N: [-8, -18, 0], Hd: [-8, -14, 0],
+  Rm: [0.10, 1.04, 0.30], Rc: [-0.5, -0.4, 0.6], Rw: -10, Rt: 40, RtN: -10, Lm: [0.32, 0.88, -0.02], Lc: [0.4, -1, 0.3], Lt: 40 };
+const SIG_G2 = { ...ESPERA, ...PIERNA_SIG, c: [0.06, -0.11, 0.08], H: [8, 42, 0], S: [8, 18, -2], S1: [4, 9, 0], S2: [2, 4, 0], N: [-6, -22, 0], Hd: [-6, -18, 0],
+  Rm: [0.24, 0.86, 0.14], Rc: [-0.2, -0.6, 1], Rw: -10, Rt: 40, RtN: 0, Lm: [0.28, 0.85, -0.12], Lc: [0.5, -1, 0.5], Lt: 40 };
 // (DE DÓNDE SALEN Y ADÓNDE VUELVEN LOS GOLPES. El autor, 8 dic 2026, con dos capturas del vídeo de los golpes: «Estas posturas
 // están mal». Todos los golpes salían de la espera activa y volvían a ella: agachado, los pies muy abiertos y las manos abiertas
 // a los lados con las palmas arriba —o, empezando a armar, en las caderas con los codos hacia fuera—. Ahora salen y vuelven a
@@ -744,7 +746,7 @@ const MOVS_NUEVO = {
   // 1.15)), T(0.33, mec(BAJA_A2, 76, 1.1)), T(0.40, mec(IMP_A2, 172, 1.05)), T(0.58, mec(SIG_A2, 118, 1.15)), T(0.98, ESPERA)])
   HighFull: golpeReal(GR.High, 0.26, 0.40, 'R'),
   VoleaFull: [T(0, ESPERA), T(0.24, mec(ARMA_V2, 92, 1.15)), T(0.29, mec(LATI_V2, 80, 1.1)), T(0.32, mec(IMP_V2, 168, 1.05)), T(0.46, mec(SIG_V2, 110, 1.15)), T(0.84, ESPERA)],
-  GanchoFull: [T(0, SALE_G2), T(0.30, mec(ARMA_G2, 95, 1.15)), T(0.37, mec(IMP_G2, 140, 1.05)), T(0.43, mec(PASA_G2, 112, 1.1)), T(0.56, mec(SIG_G2, 92, 1.15)), T(1.0, ESPERA)],
+  GanchoFull: [T(0, SALE_G2), T(0.30, mec(ARMA_G2, 75, 1.1)), T(0.37, mec(IMP_G2, 150, 1.05)), T(0.43, mec(PASA_G2, 125, 1.1)), T(0.56, mec(SIG_G2, 105, 1.1)), T(1.0, ESPERA)],
   DejadaFull: [T(0, ESPERA), T(0.28, ARMA_D2), T(0.36, IMP_D2), T(0.56, SIG_D2), T(0.74, SIG_D2), T(1.0, ESPERA)],
   BesagainFull: [T(0, ESPERA), T(0.30, mec(ARMA_BS2, 88, 1.15)), T(0.38, mec(IMP_BS2, 172, 1.05)), T(0.58, mec(SIG_BS2, 118, 1.15)), T(1.0, ESPERA)],
   DejadaBajaFull: [T(0, ESPERA), T(0.32, ARMA_DB2), T(0.41, IMP_DB2), T(0.58, SIG_DB2), T(0.98, ESPERA)],
