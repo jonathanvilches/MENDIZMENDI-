@@ -2104,7 +2104,9 @@ export class PelotaMatch {
           // lado, como en swingAnim; con su armado propio, que se ve venir el golpe. El autor, 2 dic 2026: «que el gancho y la
           // volea se vean claros»)
           if (cp.bn === 0) { const iz = st.arma.endsWith('L') ? 'L' : ''; st.arma = cp.y >= 1.55 ? ganchoMano() : /^High/.test(st.arma) ? 'Volea' + iz : st.arma; }
-          this.armaDe[who] = st.arma; }
+          this.armaDe[who] = st.arma;
+          // (y ese sitio, en el mundo: el cuerpo nuevo lleva hasta él la mano del golpe mientras baja; glbChar.js, ajustaGolpe)
+          st.cpW = ((this.cpW ||= {})[who] ||= new this.T.Vector3()).set(cp.x, cp.y, cp.z); this.court.group.localToWorld(st.cpW); }
         if (tc != null && g.phase === 'rally') st.wind = Math.max(st.wind, Math.min(1, Math.max(0, 1 - (tc - 0.22) / 0.4)));
       }
       // (EL GOLPE ENTERO DEL PELOTARI NUEVO: glbChar.js, golpeEntero. st.ge.prep, el golpe que prepara. Tú, desde que pulsas el
@@ -2115,7 +2117,12 @@ export class PelotaMatch {
         let prep = null;
         if (turn) {
           const tuya = who === 'you' && !g.autoplay, tc = st.tc, b = g.ball.p;
-          const cp = g.contactoP && tc != null ? g.contactoP : tuya && this.input.charge ? { x: b.x, y: Math.max(0.8, b.y), z: b.z, bn: g.rally?.bounces ? 1 : 0 } : null;
+          // (tú, si aún no llegas a ella, el golpe del sitio donde la vas a encontrar —interceptFor—, no del de la pelota ahora. El
+          // autor, 8 dic 2026, noche: «cuando tú ya presiones el botón, el pelotari ya se arma dependiendo qué golpeo va a hacer… según
+          // la lógica del juego, la posición del pelotari, tienes que intuir qué golpe va a realizar». Con la pelota aún en el aire,
+          // armaba según su altura de ese momento y, al llegar, el golpe era otro: se cambiaba en el contacto, sin armado)
+          const ic = tc == null && tuya && this.input.charge ? g.interceptFor?.('you', 6.8, 0.1) : null;
+          const cp = g.contactoP && tc != null ? g.contactoP : ic ? { x: ic.x, y: ic.y, z: ic.z - 0.25, bn: ic.air ? 0 : 1 } : tuya && this.input.charge ? { x: b.x, y: Math.max(0.8, b.y), z: b.z, bn: g.rally?.bounces ? 1 : 0 } : null;
           const quiere = tuya ? !!this.input.charge || (P.swing || 0) > 0 : tc != null && tc < 0.8;
           if (cp && quiere) prep = this.armaPara(who, P, cp, tc ?? 0.5);
         }

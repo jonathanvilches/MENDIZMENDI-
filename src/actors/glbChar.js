@@ -277,6 +277,17 @@ function posePara(scene, clip) {
   }
   return (t) => { for (const [b, q, p, e] of huesos) { b.quaternion.copy(q); b.position.copy(p); b.scale.copy(e); } for (const [v, it] of pistas) v.fromArray(it.evaluate(Math.min(clip.duration, Math.max(0, t)))); };
 }
+// (dónde tiene la mano que pega cada golpe en su impacto, en la raíz del cuerpo —el centro de la palma—: para llevarla a la
+// pelota en el partido, ajustaGolpe)
+function manoImpacto(scene, clip, t, izq) {
+  const B = {}; scene.traverse(o => { if (o.isBone) B[o.name.replace(/^mixamorig:?/, '')] = o; });
+  const H = B[(izq ? 'Left' : 'Right') + 'Hand']; if (!H) return null;
+  const PC = (manoImpacto.pal ||= new WeakMap()), pal = PC.has(H) ? PC.get(H) : (PC.set(H, palmaDe(scene, H)), PC.get(H)), guarda = []; scene.traverse(o => { if (o.isBone) guarda.push([o, o.quaternion.clone(), o.position.clone()]); });
+  posePara(scene, clip)(t); scene.updateMatrixWorld(true);
+  const p = pal ? H.localToWorld(pal.c.clone()) : H.getWorldPosition(new THREE.Vector3()); scene.worldToLocal(p);
+  for (const [o, q, v] of guarda) { o.quaternion.copy(q); o.position.copy(v); } scene.updateMatrixWorld(true);
+  return p.toArray().map(x => +x.toFixed(4));
+}
 export function palmaFuera(scene, clip, izq, obj, desde = 0, lleno = 0.1, vuelve = false) {
   const B = {}; scene.traverse(o => { if (o.isBone) B[o.name.replace(/^mixamorig:?/, '')] = o; });
   const s = izq ? 'Left' : 'Right', F = B[s + 'ForeArm'], H = B[s + 'Hand'], conGiro = !!B[s + 'ForeArmTwist'];
@@ -1164,6 +1175,7 @@ export async function loadMeshy(name, lod = false, completo = false) {
     if (cuerpoNuevo) for (const c of animations) { const ref = { Run: 0.667, Walk: 1.05 }[c.name]; if (!ref) continue; c.userData = { ...(c.userData || {}), ritmo: Math.min(1, c.duration / ref) }; suavizaBrazos(c); }
     // (los golpes enteros del cuerpo nuevo y cuándo llega cada uno a su armado y a su impacto: golpeEntero)
     const golpes = cuerpoNuevo && pel.length ? Object.fromEntries(Object.entries(GOLPE_T).filter(([, G]) => animations.some(a => a.name === G.full))) : null;
+    if (golpes) for (const [id, G] of Object.entries(golpes)) { const c = animations.find(a => a.name === G.full); const m = c && manoImpacto(g.scene, c, G.imp, /L$/.test(id)); if (m) golpes[id] = { ...G, mano: m }; }
     return { scene: g.scene, animations, userData: { fit, meshy: true, ...(golpes && Object.keys(golpes).length ? { golpes } : {}), ...(quieta ? { sinGiroCabeza: true } : {}), ...(armados ? { armados, pre } : {}), ...(dedos ? { dedos } : {}), ...(rigida ? { rigida: true } : {}), ...(cuerpoNuevo ? { cuerpoNuevo: true } : {}) } };
   })());
   return cache.get(key);
@@ -2136,7 +2148,34 @@ export function armSwing(char, get, { windOnly = false } = {}) {
   //  · st.ge.prep: el golpe que prepara (match.js, armaPara); st.tc: cuánto falta para tocarla; st.swing ≥ 0: ha pegado o
   //    ha fallado; st.golpe: el que ha dado; st.contacto: dónde la ha tocado
   const GE = char.golpes, pistasGE = {}, _gq = new THREE.Quaternion(), _gv = new THREE.Vector3();
-  let ge = null, geFuera = null, quietoS = null, velS = null, kAlcance = null, swingAnt = -1, sinCabFallo = false;   // (el golpe que hace y, si empieza otro antes de acabar este, el de antes, que se va; y lo quieto que está, suavizado)
+  let ge = null, geFuera = null, quietoS = null, velS = null, kAlcance = null, swingAnt = -1, sinCabFallo = false;
+  // (LA MANO DEL GOLPE, A LA PELOTA. El autor, 8 dic 2026, noche: «que la pelota salga de la mano justo en el golpeo, que no haya
+  // diferencia». Medido en un partido —34 golpes, 100 s—: la derecha y el saque salían bien, con la palma a 5-20 cm del sitio del
+  // golpe; la sotamano, la cortada y las dejadas, a 50-150 cm. Esos golpes tienen la mano a unos 35 cm de su lado y 50-65 por
+  // delante de los pies, y el juego coloca al pelotari con la pelota a 30 cm de su lado y solo 25 por delante —y a veces le pega
+  // antes de llegar, hasta a 1,25 m—; la mano solo se lleva a la pelota si está a menos de 45 cm, para que el brazo no salte.
+  // Ahora, mientras baja el golpe —el último tercio de segundo antes de tocarla—, el cuerpo entero se desplaza lo que falta
+  // para que la mano de ese golpe llegue al sitio donde la va a tocar —el que calcula el juego, st.cpW—, hasta 70 cm;
+  // después del golpe vuelve a su sitio en unas décimas. SIN=__sinAjusteGolpe, como antes)
+  const AJUSTE = { max: 0.7, desde: 0.38, hasta: 0.03, vuelve: 0.16 }, ajV = new THREE.Vector3(), ajD = new THREE.Vector3(), ajP = new THREE.Vector3();
+  let ajusteHecho = false;
+  const ajustaGolpe = (st, dt) => {
+    if (globalThis.__sinAjusteGolpe || !cad) return;
+    const G = ge && GE?.[ge.n];
+    if (G?.mano && ge.n !== 'SaqueG' && (ge.fase === 'arma' || ge.fase === 'baja') && st.tc != null && st.cpW && !st.estirada) {
+      ajusteHecho = false;
+      char.root.updateMatrixWorld(true);
+      ajD.copy(st.cpW).sub(char.root.localToWorld(ajP.fromArray(G.mano))); ajD.y = 0;
+      const l = ajD.length(); if (l > AJUSTE.max) ajD.multiplyScalar(AJUSTE.max / l);
+      const u = Math.min(1, Math.max(0, (AJUSTE.desde - st.tc) / (AJUSTE.desde - AJUSTE.hasta))), w = u * u * (3 - 2 * u) * Math.min(1, ge.k * 1.5);
+      ajV.lerp(ajD.multiplyScalar(w), 1 - Math.exp(-dt / 0.04));
+    } else if (ge && ge.hecho && !ajusteHecho && st.contacto && G?.mano) { ajusteHecho = true; }   // (en el golpe, se queda donde estaba)
+    else ajV.multiplyScalar(Math.exp(-dt / AJUSTE.vuelve));
+    char._ajuste = { v: +ajV.length().toFixed(3), d: +ajD.length().toFixed(3), tc: st.tc ?? null, cp: !!st.cpW, f: ge?.fase || null, m: !!(ge && GE?.[ge.n]?.mano) };   // (para las pruebas)
+    if (ajV.lengthSq() < 1e-6) { ajV.set(0, 0, 0); return; }
+    // (el cuerpo entero, desde la cadera: su sitio en el mundo más el desplazamiento, vuelto a los ejes de su padre)
+    cad.getWorldPosition(ajP).add(ajV); cad.parent.worldToLocal(ajP); cad.position.copy(ajP);
+  };   // (el golpe que hace y, si empieza otro antes de acabar este, el de antes, que se va; y lo quieto que está, suavizado)
   const pistas = (n) => {
     if (pistasGE[n] !== undefined) return pistasGE[n];
     const G = GE?.[n], a = G && char.actions[G.full]; if (!a) return (pistasGE[n] = null);
@@ -2182,6 +2221,11 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     }
   };
   // (avanza un golpe: arma, espera armado, baja, pega o falla, sigue y vuelve; devuelve false cuando ya ha acabado)
+  // (EL RITMO DE LOS GOLPES, EL DE UN PARTIDO DE VERDAD. El autor, 8 dic 2026, noche: «los golpeos tienen que verse con el mismo
+  // ritmo y velocidad que los de un partido de pelota normal». Para llegar a la pelota, el armado iba de 0,7 a 3 veces su
+  // velocidad y la bajada de la mitad a tres veces: un brazo a cámara rápida o lenta. Ahora cada golpe va casi a la suya —el
+  // armado, de 0,85 a 1,3; la bajada, de 0,85 a 1,25— y lo que se ajusta es cuándo empieza, no lo deprisa que va)
+  const RITMO = { arma: [0.85, 1.3], baja: [0.85, 1.25] };
   const avanzaGE = (g, st, dt, prep, quieto, fuera) => {
     let G = GE[g.n]; const P = pistas(g.n); if (!P) return false;
     if (!fuera && (g.fase === 'arma' || g.fase === 'baja')) {
@@ -2196,6 +2240,16 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       else if (prep !== g.n && g.fase === 'arma' && GE[prep] && pistas(prep) && !geFuera) {
         if (g.otro !== prep) { g.otro = prep; g.otroT = 0; }
         if ((g.otroT += dt) >= 0.15) { geFuera = { ...g, fase: 'arma' }; g.t = Math.min(g.t, G.arma) / G.arma * GE[prep].arma; g.n = prep; g.k = 0; g.otro = null; }
+      }
+      // (y bajando, también: si el partido ve que la pelota llega de otra manera —más baja: sotamano en vez de derecha—, el golpe
+      // cambia en el mismo punto de su bajada, fundiéndose en unas centésimas, y no en el contacto, cuando ya no da tiempo. Medido
+      // en partido, 8 dic 2026, noche: el pelotari bajaba una derecha y la pelota, a la altura de la rodilla, salía a un metro de
+      // su mano. Si el otro se mantiene una décima —con menos, el partido lo pedía dos imágenes y volvía al de antes, y el cuerpo se
+      // agachaba y se levantaba de golpe—, y entrando en un séptimo de segundo)
+      else if (prep !== g.n && g.fase === 'baja' && GE[prep] && pistas(prep) && !geFuera && !globalThis.__sinCambiaBajando) {
+        if (g.otro !== prep) { g.otro = prep; g.otroT = 0; }
+        if ((g.otroT += dt) >= 0.08) { const N = GE[prep], f = Math.min(1, Math.max(0, (g.t - G.arma) / Math.max(0.01, G.imp - G.arma)));
+          geFuera = { ...g, fase: 'baja' }; g.t = N.arma + f * (N.imp - N.arma); g.n = prep; g.k = 0; g.rapido = false; g.cambio = true; g.otro = null; }
       } else g.otro = null;
     }
     G = GE[g.n]; const tc = st.tc, P2 = pistas(g.n);
@@ -2227,18 +2281,18 @@ export function armSwing(char, get, { windOnly = false } = {}) {
         g.guardia = queda != null && g.t <= t0 + 1e-4 && nat < 0.85;
         g.coloca = g.guardia && queda < 1.6;
         if (g.coloca) g.t = Math.min(t0, g.t + dt * Math.max(t0, 0.01) / 0.35);
-        if (!g.guardia) g.t = Math.min(G.arma, g.t + dt * ritmo(Math.min(3, Math.max(0.7, nat)))); else g.vel = null; }
+        if (!g.guardia) g.t = Math.min(G.arma, g.t + dt * ritmo(Math.min(RITMO.arma[1], Math.max(RITMO.arma[0], nat)))); else g.vel = null; }
     }
     if (g.fase === 'baja') {
       // (y baja para llegar al impacto a la vez que la pelota: entre la mitad y tres veces su ritmo)
-      const v = tc != null ? Math.min(3, Math.max(0.5, (G.imp - g.t) / Math.max(dt || 0.016, tc))) : 1.5;
+      const v = tc != null ? Math.min(RITMO.baja[1], Math.max(RITMO.baja[0], (G.imp - g.t) / Math.max(dt || 0.016, tc))) : 1;
       g.t = Math.min(G.imp, g.t + dt * ritmo(v, 0.04));
       if (g.t >= G.imp && (g.espera = (g.espera || 0) + dt) > 0.25) g.fase = 'pasa';   // (llegó y no pegó: sigue igual)
-    } else if (g.fase === 'pasa') { g.t += dt * ritmo(2.5); if (g.t >= G.imp) g.fase = 'sigue'; }   // (al aire: el brazo pasa deprisa por el impacto)
-    else if (g.fase === 'sigue') g.t += dt * ritmo((st.speed || 0) > 2.2 ? 1.2 : 1, 0.12);   // (corriendo a por la siguiente, algo más deprisa, pero entero)
+    } else if (g.fase === 'pasa') { g.t += dt * ritmo(RITMO.baja[1]); if (g.t >= G.imp) g.fase = 'sigue'; }   // (al aire: el brazo pasa por el impacto, a su ritmo)
+    else if (g.fase === 'sigue') g.t += dt * ritmo(1, 0.12);   // (a su ritmo, también corriendo a por la siguiente)
     // (y si sale corriendo deprisa, a las dos décimas del contacto el golpe se va: el cuerpo ya se gira hacia donde corre —match.js— y el
     // final del golpe, girado con él, salía de lado)
-    const acaba = (g.fase === 'sigue' && (g.t >= P2.dur || (g.t > G.imp + 0.2 && (velS ?? st.speed ?? 0) > 3))) || g.fase === 'deshace' || fuera;
+    const acaba = (g.fase === 'sigue' && (g.t >= P2.dur || (g.t > G.imp + 0.32 && (velS ?? st.speed ?? 0) > 3))) || g.fase === 'deshace' || fuera;   // (el final del golpe y su instante quieto, enteros, aunque salga corriendo: antes se iba a las 2 décimas; el autor, 8 dic, noche: «que se vea en los golpes de un partido real todos los movimientos completos»)
     // (en guardia, lo suyo: la espera; y ya colocado, entra en la postura del golpe en un cuarto de segundo, sin saltos)
     // (ENTRAR Y SALIR DEL GOLPE SIN TIRÓN. El autor, 6 dic 2026: «necesito movimiento más orgánico y fluido». Medido en un
     // partido, fotograma a fotograma, los peores tirones del pelotari eran al empalmar: el golpe entraba encima de la carrera o
@@ -2246,7 +2300,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     // golpe. Ahora entra a su ritmo, el que le dé la pelota —llega entero al 60 % de lo que falta para tocarla, entre 5 y 14 por
     // segundo—, y sale en un quinto de segundo; y la mezcla, con arranque y frenada suaves —liso—, no en línea recta)
     const entra = tc != null ? Math.max(5, Math.min(14, 1 / Math.max(0.05, tc * 0.6))) : 6;
-    g.k = acaba ? g.k - dt * (fuera ? 5 : g.fase === 'deshace' ? 4.5 : 5) : g.guardia && g.fase === 'arma' ? (g.coloca ? Math.min(1, g.k + dt * 4) : Math.max(0, g.k - dt * 5)) : Math.min(1, g.k + dt * (g.rapido ? 12 : entra));
+    g.k = acaba ? g.k - dt * (fuera ? 5 : g.fase === 'deshace' ? 4.5 : 5) : g.guardia && g.fase === 'arma' ? (g.coloca ? Math.min(1, g.k + dt * 4) : Math.max(0, g.k - dt * 5)) : Math.min(1, g.k + dt * (g.rapido ? 12 : g.cambio ? 7 : entra));
     // (SE PLANTA PARA PEGAR. El autor, 5 dic 2026: «que cada golpe… esté perfecto». Llegando corriendo, las piernas seguían su
     // zancada hasta el contacto y la cadera no bajaba: la dejada baja y la sotamano se daban de pie, con los brazos abiertos sin
     // llegar a la pelota. Como un pelotari de verdad, en el último momento se planta: las piernas y la cadera del golpe entran
@@ -2256,13 +2310,23 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     // recolocar mientras sus piernas seguían plantadas en la postura del golpe, hasta 4 décimas después. Ahora se planta solo
     // alrededor del contacto —de una décima antes a una después, y deja la postura en otra décima y media—, y menos cuanto más
     // deprisa se mueve: a 3 m/s, nada)
-    const lis = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }, sube = lis((g.t - (G.imp - 0.12)) / 0.12), baja = lis((g.t - (G.imp + 0.1)) / 0.15);   // (con arranque y frenada suaves)
-    let planta = g.fase === 'deshace' ? 0 : 0.85 * sube * (1 - baja) * Math.max(0, 1 - (velS ?? st.speed ?? 0) / 3);   // (con la velocidad suavizada: al frenar, sin saltos)
+    // (Y EN LOS GOLPES DE ABAJO SE AGACHA, AUNQUE LLEGUE CORRIENDO. Medido en partido, 8 dic 2026, noche: la sotamano se daba a la
+    // carrera con las piernas de correr y la cadera a 90 cm —la mano, a la altura de la cintura— y la pelota, a ras de suelo,
+    // salía a medio metro de ella. Un pelotari se agacha para la sotamano aunque venga corriendo: en los golpes con la mano por
+    // debajo de 75 cm en el impacto —sotamano, dejadas, bote pronto, cortada—, las piernas y la cadera del golpe entran también
+    // corriendo, y desde casi medio segundo antes del contacto —durante el armado, frenando y bajando hacia la pelota—, para que
+    // llegue agachado. SIN=__sinAgacha, como antes)
+    const bajo = !globalThis.__sinAgacha && g.n !== 'SaqueG' && (G.mano?.[1] ?? 1) < 0.75, antes = bajo ? 0.45 : 0.12;
+    const lis = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }, sube = lis((g.t - (G.imp - antes)) / antes), baja = lis((g.t - (G.imp + 0.1)) / 0.15);   // (con arranque y frenada suaves)
+    let planta = g.fase === 'deshace' ? 0 : (bajo ? 0.95 : 0.85) * sube * (1 - baja) * Math.max(bajo ? 0.95 : 0, 1 - (velS ?? st.speed ?? 0) / 3);   // (con la velocidad suavizada: al frenar, sin saltos)
     // (EN EL SAQUE, LAS PIERNAS DEL GOLPE MANDAN DEL TODO del último paso al golpe. Medido en el partido, 8 dic 2026: con un 13 % de
     // las de andar —a 0,4 m/s, frenando—, la cadera quedaba inclinada distinta y, con los pies en zancada, el de atrás se metía
     // 20 cm en el suelo y el de delante quedaba en el aire: armaba a la pata coja. El autor, con una captura: «Esta postura no
     // está bien». Ahora va casi parado y pisa como en el golpe)
     if (g.n === 'SaqueG' && g.fase !== 'deshace') planta = Math.max(planta, lis((g.t - (G.arma - 0.3)) / 0.15) * (1 - lis((g.t - (G.imp + 0.12)) / 0.2)));
+    // (y cuánto mandan las piernas, sin saltos: al cambiar de derecha a sotamano corriendo, la cadera bajaba para agacharse en dos
+    // o tres imágenes —saltos de 20 cm/img² en el partido—; ahora va hacia lo que toca en unas centésimas, y sigue al cambiar de golpe)
+    if (g.n !== 'SaqueG' && !globalThis.__sinPlantaSuave) { g.pl = g.pl == null ? planta : g.pl + (planta - g.pl) * (1 - Math.exp(-dt / 0.1)); planta = g.pl; }
     // (y cuánto mandan las piernas del golpe, para los pies: _vuela)
     g.piernas = 0; if (g.k > 0) { const kk = Math.min(1, Math.max(0, g.k)), ks = kk * kk * (3 - 2 * kk); g.piernas = ks * Math.max(quieto, planta); ponGE(P2, g.t, ks, Math.max(quieto, planta)); }
     return g.k > 0;
@@ -2270,12 +2334,19 @@ export function armSwing(char, get, { windOnly = false } = {}) {
   function golpeEntero(st, dt, quieto) {
     const prep = st.ge?.prep && GE[st.ge.prep] ? st.ge.prep : null, tocado = st.swing >= 0 && st.swing < 0.3;
     // (el golpe siguiente antes de que acabe la vuelta de este: el de antes se va mientras entra el nuevo)
-    if (ge && ge.hecho && prep && st.swing < 0 && ge.t > GE[ge.n].imp + 0.2) { geFuera = ge; ge = null; }
+    if (ge && ge.hecho && prep && st.swing < 0 && ge.t > GE[ge.n].imp + 0.3) { geFuera = ge; ge = null; }
     if (!ge && prep && st.swing < 0) ge = { n: prep, t: 0, fase: 'arma', k: 0 };
     // (al pegar o al fallar)
     if (tocado && !ge?.hecho) {
       // (en el saque, el golpe es el del saque aunque el partido lo pida como sotamano)
-      const n = ge?.n === 'SaqueG' ? 'SaqueG' : GE[st.golpe] && pistas(st.golpe) ? st.golpe : ge?.n || prep;
+      // (y si el que pide el partido es de la misma mano y de la misma familia que el que venía armando —de bote o de aire: derecha,
+      // sotamano, golpe alto, bote pronto, besagain, volea—, el armado: la mano se lleva a la pelota. Medido en un partido, 8 dic
+      // 2026, noche: el pelotari bajaba una derecha y en las últimas imágenes el partido la decidía sotamano —la pelota llegaba
+      // más baja—; en el contacto la derecha a medio bajar se iba y la sotamano entraba desde el impacto, sin peso: la mano, a un
+      // metro de la pelota y sin armado. El autor: «que se vea en los golpes de un partido real todos los movimientos completos»)
+      const MISMA = /^(Hit|Low|High|BotePronto|Besagain|Volea)$/, fam = (x) => String(x || '').replace(/L$/, ''), lado = (x) => /L$/.test(x || '') || /^Gancho/.test(x || '');
+      const sigueArmado = ge && ge.n !== 'SaqueG' && st.golpe && st.golpe !== ge.n && (ge.fase === 'arma' || ge.fase === 'baja') && lado(st.golpe) === lado(ge.n) && MISMA.test(fam(st.golpe)) && MISMA.test(fam(ge.n)) && !globalThis.__sinSigueArmado;
+      const n = ge?.n === 'SaqueG' ? 'SaqueG' : sigueArmado ? ge.n : GE[st.golpe] && pistas(st.golpe) ? st.golpe : ge?.n || prep;
       if (n) {
         // (y entra en un instante —ocho centésimas—, no de golpe: con k 1 de entrada, la cadera bajaba 12 cm en una imagen)
         if (!ge) ge = { n, t: GE[n].imp, fase: 'sigue', k: 0, rapido: true };   // (sin haber armado: al menos el golpe, desde el impacto)
@@ -2428,6 +2499,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       const saqueGE = !!GE?.SaqueG && st.ge?.prep === 'SaqueG';
       const usaGE = !!GE && (!!st.ge || !!ge || !!geFuera) && ((cual !== 'Saque' && !((char.armoSaque || 0) > 0)) || saqueGE || ge?.n === 'SaqueG');
       if (usaGE) { w = 0; pre = null; golpeEntero(st, dt, quieto); }
+      ajustaGolpe(st, dt);
       // (la bajada: empieza cuando lo que falta para el contacto cabe en ella)
       if (!usaGE && !pre && PRB && st.preOk && st.tc != null && st.swing < 0) { const n = cual === 'Saque' ? 'SaqueG' : cual, P = PRB[n]; if (P && st.tc <= P.lead) { pre = { P, n, prog: 0, k: w, golpe: false, espera: 0 }; w = 0; } }
       // (si venía armando el saque, el golpe que llega es el del saque: doAct)
@@ -2468,8 +2540,16 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       // estirada, sobre todo—, el brazo entero saltaba hasta ella: tirones de 90 a 170 grados por imagen² en el antebrazo.
       // Ahora, con la mano a menos de 15 cm de la pelota, igual; más lejos, cada vez menos, y a más de 45, nada: mejor que la
       // roce que un brazo que se teletransporta. En la estirada, ninguna: su movimiento ya lleva la mano por delante)
-      if (kC > 0.02 && (kAlcance == null || st.swing < swingAnt)) { const K0 = izq ? IKL : IKR; if (K0) { K0.h.getWorldPosition(_pw); const dl = _pw.distanceTo(st.contacto), u = Math.min(1, Math.max(0, (0.45 - dl) / 0.3)); kAlcance = u * u * (3 - 2 * u); } else kAlcance = 1; }
+      if (kC > 0.02 && (kAlcance == null || st.swing < swingAnt)) { const K0 = izq ? IKL : IKR; if (K0) { K0.h.getWorldPosition(_pw); const dl = _pw.distanceTo(st.contacto), u = Math.min(1, Math.max(0, (0.75 - dl) / 0.35)); kAlcance = u * u * (3 - 2 * u); } else kAlcance = 1; }   // (8 dic, noche: hasta 60 cm, entera a menos de 25: «lo bonito de la pelota es el contacto de la mano con la pelota, con los tacos»)
       swingAnt = st.swing ?? -1; if (kC <= 0.02) kAlcance = null;
+      // (Y ANTES DEL CONTACTO, LA MANO YA VA A LA PELOTA. El autor, 8 dic 2026, noche: «lo bonito de la pelota es el contacto de la
+      // mano con la pelota, con los tacos». En las últimas centésimas de la bajada —desde 14 centésimas antes de tocarla—, la mano
+      // del golpe va hacia el sitio donde la tocará, poco a poco, y llega a ella sin saltar; después del contacto, a la pelota de
+      // verdad, entera hasta a 40 cm y nada a más de 75)
+      const gn = char._ge?.n, preK = !kC && !st.estirada && gn && gn !== 'SaqueG' && char._ge.fase === 'baja' && st.tc != null && st.cpW && st.tc < 0.14 && !globalThis.__sinManoAntes ? Math.min(1, char._ge.k) * (1 - st.tc / 0.14) ** 2 * 0.85 : 0;
+      if (preK > 0.02) { const iz = /L$/.test(gn) || /^Gancho/.test(gn), K = iz ? IKL : IKR, pal = iz ? palmaL() : palma();
+        if (K) { K.h.getWorldPosition(_pw); const dl = _pw.distanceTo(st.cpW), u = Math.min(1, Math.max(0, (0.75 - dl) / 0.35));
+          if (u > 0.01) manoA(K, aPalma(K, pal, st.cpW, st.bolaR || 0.05), preK * u * u * (3 - 2 * u)); } }
       if (kC > 0.02 && !st.estirada && (kAlcance ?? 1) > 0.01) {
         const K = izq ? IKL : IKR, pal = izq ? palmaL() : palma(), rB = st.bolaR || 0.05, k = Math.min(1, kC * 1.6) * (kAlcance ?? 1);
         manoA(K, aPalma(K, pal, st.contacto, rB), k);

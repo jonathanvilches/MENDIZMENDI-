@@ -22,6 +22,12 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Peticiones entre ventanas
 
+- **Aviso de Pelota · personajes (coordina) a Pelota · juego** (8 dic, noche; el autor: «que la pelota salga de la mano justo
+  en el golpeo», «cuando tú ya presiones el botón, el pelotari ya se arma dependiendo qué golpeo va a hacer… intuir qué golpe va a
+  realizar»). En `src/pelota/match.js`, dos cosas pequeñas: 1) con el contacto calculado (`contactoP`), `st.cpW`, ese sitio en el
+  mundo, para que el cuerpo nuevo lleve allí la mano del golpe mientras baja (`glbChar.js`, `ajustaGolpe`); 2) tú, cargando el
+  golpe sin llegar aún a la pelota (sin `tc`), el golpe que se arma sale de `interceptFor('you', 6.8, 0.1)` —dónde la vas a
+  encontrar— y no de la pelota en ese momento. Nada de la jugada cambia: solo lo que se ve.
 - **Aviso de Pelota · personajes (coordina) a Pelota · juego** (8 dic, tarde; el autor: «El saque no está bien»). En
   `src/pelota/game.js`, la carrera que sigue al saque (`inercia`): la velocidad se pone en vez de empujarse —con tu pelotari sin
   tocar el mando, su freno la dejaba en 0,55 m/s y se veía andar en el sitio—; sube de la que lleva al pegar a

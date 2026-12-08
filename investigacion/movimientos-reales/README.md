@@ -161,3 +161,23 @@ Y el brazo izquierdo del saque (el autor, después de jugar: «el brazo izquierd
 saque con el codo doblado en ángulo recto (88° a 107°) y la mano delante del pecho, y al pegar se iba atrás con el codo 15 cm
 por detrás del cuerpo. Ahora cuelga junto a la cadera, un poco por delante, a unos 40 cm por debajo del hombro y con el codo
 casi estirado (130° a 150°), y al pegar se abre algo con el giro de la cadera, sin subir. En la carrerilla, como al trotar.
+
+**Los golpes en el partido: la pelota sale de la mano y a su ritmo** (8 dic 2026, noche). El autor: «que se vea en los golpes de
+un partido real todos los movimientos completos, que se vean claros. Y que la pelota salga de la mano justo en el golpeo»; «los
+golpeos tienen que verse con el mismo ritmo y velocidad que los de un partido de pelota normal»; «lo bonito de la pelota es el
+contacto de la mano con la pelota, con los tacos». Medido en un partido de verdad, golpe a golpe (la palma contra el sitio
+donde sale la pelota, en la imagen del golpe): la derecha y el saque, bien, a 5-20 cm; la sotamano, la cortada y las dejadas,
+a 50-150; de media, 51-58 cm; y uno de cada tres golpes sin armado. Las causas: 1) el pelotari bajaba una derecha y en las
+últimas imágenes el partido decidía sotamano —la pelota llegaba más baja—; en el contacto se cambiaba de golpe y la sotamano
+entraba desde el impacto, sin peso; 2) la sotamano se daba corriendo, con las piernas de correr y la cadera a 90 cm; 3) esos
+golpes tienen la mano 50-65 cm por delante de los pies y el juego coloca al pelotari con la pelota a 25; 4) la mano solo se
+llevaba a la pelota a menos de 45 cm. Ahora (glbChar.js): si el pedido es de la misma mano y familia que el armado, sigue el
+armado; si la pelota llega de otra manera mientras baja, el golpe cambia en el mismo punto de su bajada, fundiéndose; en los
+golpes de abajo se agacha también corriendo, desde el armado; el cuerpo se desplaza hasta 70 cm para que la mano del golpe
+llegue al sitio del golpe (`ajustaGolpe`, con el sitio que calcula el juego, st.cpW, match.js); la mano va a la pelota desde 14
+centésimas antes y, en el contacto, entera hasta 40 cm. Tú, al pulsar, armas el golpe del sitio donde vas a encontrar la pelota
+(interceptFor), no del de la pelota en ese momento. El ritmo: el armado va de 0,85 a 1,3 veces su velocidad y la bajada de 0,85
+a 1,25 —antes, de la mitad a tres veces—; y el final y su instante quieto se ven siempre enteros antes de salir corriendo.
+Medido con la misma semilla: palma-pelota al salir, 23 cm de media (antes 51-58); tirones 14,5 de media, ninguno de más de 80,
+ningún pie que resbala. SIN=__sinAjusteGolpe, __sinAgacha, __sinCambiaBajando, __sinManoAntes, __sinSigueArmado, para comparar.
+La herramienta: scratchpad, sonda-contacto.mjs (cada golpe del partido, con la palma, el punto, el armado y el final).
