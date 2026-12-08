@@ -758,6 +758,28 @@ for (const k of ['LowFull', 'VoleaFull', 'GanchoFull', 'DejadaFull', 'BesagainFu
     // (y la guardia, quieta un instante —7 centésimas— antes de arrancar: en el primer fotograma los brazos ya iban camino del
     // armado y, vistos de frente, abiertos con las palmas arriba)
     if (K.length > 2 && K[1][0] > 0.15) K.splice(1, 0, [0.07, K[0][1]]); MOVS_NUEVO[k] = K; }
+// (EL SAQUE, SENCILLO: BOTA Y PEGA. El autor, 8 dic 2026, noche: «El saque, el brazo gira, es muy raro. Y no es tan difícil.
+// Sacas con la pelota en la mano derecha, haces la carrerilla, botas, golpeas dando un giro con la cadera, el golpeo es normal, y
+// golpeas hacia la izquierda para que la pelota vaya hacia la pared»; y «el brazo no gira tanto, no hace tanto movimiento, no hace
+// falta». El calco del vídeo de Rekalde daba al brazo una vuelta entera —atrás, arriba y por debajo, como un molinete—. Ahora, a
+// mano y con pocas posturas, como la sotamano: bota con la mano delante y abajo, mirando la pelota; arma corto, la mano atrás junto
+// a la cadera y la cadera girada hacia la derecha; baja con el brazo casi estirado y pega abajo, delante del pie izquierdo, con la
+// cadera girando hacia el frontis; y sigue hacia la izquierda, hacia la pared, hasta la altura del pecho. Del armado al contacto,
+// dos décimas, como antes (SAQ_A, SAQ_I)
+const SAQ_BOTA = { ...ESPERA, c: [0, -0.15, 0.02], H: [12, -6, 0], S: [12, -4, 0], S1: [6, -2, 0], S2: [3, 0, 0], N: [-18, 4, 0], Hd: [-18, 4, 0],
+  Rm: [-0.16, 0.80, 0.30], Rc: [-0.3, -1, -0.2], Rw: 0, Rt: -20, Lm: [0.22, 0.90, 0.22], Lc: [0.4, -1, -0.2], Lt: 40, Lp: [0.09, 0, 0.12], Rp: [-0.09, 0, -0.10], Lr: [0, 10, 0], Rr: [0, -15, 0] };
+const SAQ_PREP = { ...SAQ_BOTA, c: [-0.02, -0.18, 0], H: [14, -18, 0], S: [14, -8, 0], S1: [7, -4, 0], S2: [3, -2, 0], N: [-18, 12, 0], Hd: [-17, 10, 0],
+  Rm: [-0.26, 0.84, 0.16], Lm: [0.22, 0.92, 0.24], Lp: [0.10, 0, 0.16], Rp: [-0.10, 0, -0.10] };
+const SAQ_ARMA = { ...ESPERA, ...PIERNA_ARMA, c: [-0.05, -0.20, -0.04], H: [16, -35, 0], S: [16, -12, 2], S1: [8, -6, 0], S2: [3, -4, 0], N: [-18, 22, 0], Hd: [-16, 18, 0],
+  Lp: [0.10, 0, 0.20], Rp: [-0.12, 0, -0.10], Rm: [-0.348, 0.868, 0.231], Rc: [-0.2, -1, -0.4], Rw: 20, Rt: -10, Lm: [0.22, 0.92, 0.28], Lc: [0.4, -1, -0.2], Lt: 30 };
+const SAQ_BAJA = { ...BAJA_B2, c: [-0.03, -0.20, 0.0], H: [16, -14, 0], S: [18, -14, 0], Lm: [0.24, 0.90, 0.26], Lc: [0.4, -1, -0.2] };
+const SAQ_IMP = { ...IMP_B2, c: [0, -0.21, 0.04], H: [18, 8, 0], S: [18, 6, -2], S1: [11, 4, 0], S2: [4, 2, 0], N: [-22, -6, 0], Hd: [-20, -4, 0] };
+const SAQ_SIG = { ...ESPERA, ...SIGUE_P, c: [0.03, -0.16, 0.06], H: [10, 30, 0], S: [10, 12, -2], S1: [5, 6, 0], S2: [2, 3, 0], N: [-14, -16, 0], Hd: [-12, -12, 0],
+  Rm: [0.05, 1.20, 0.32], Rc: [-0.6, -1, -0.2], Rw: -10, Rt: 20, Lm: [0.34, 0.88, 0.06], Lc: [0.5, -1, -0.2], Lt: 40 };
+const SAQ_SUELTO = { ...ESPERA, c: [0, -0.10, 0.04], H: [8, 10, 0], S: [8, 4, 0], Lm: [0.20, 0.84, 0.12], Rm: [-0.20, 0.84, 0.12] };
+const SAQUE_A_MANO = !SIN_('__saqueViejo');
+if (SAQUE_A_MANO) MOVS_NUEVO.SaqueGFull = [T(0, SAQ_BOTA), T(0.25, SAQ_PREP), T(SAQ_A, mec(SAQ_ARMA, 110, 1.1)), T(+(SAQ_A + 0.12).toFixed(3), mec(SAQ_BAJA, 90, 1.1)),
+  T(SAQ_I, mec(SAQ_IMP, 175, 1.05)), T(+(SAQ_I + 0.18).toFixed(3), mec(SAQ_SIG, 125, 1.1)), T(+(SAQ_I + 0.45).toFixed(3), SAQ_SUELTO), T(+(SAQ_I + 0.75).toFixed(3), GUARDIA)];
 const SOLO_NUEVO = { CortadaFull: 'Cortada', Rodillas: 'Manos en las rodillas', Victoria: 'De rodillas al ganar', Seca: 'Se seca con la muñequera', Frota: 'Se frota y se sopla las manos' };
 export const _movs = MOVS;
 // (izquierda y lateral a la izquierda: los de la derecha, en espejo)
@@ -834,7 +856,7 @@ function piernasReales(F, t, D) {
 const FASES = {};
 for (const [id, [full, imp]] of Object.entries({ ...CORTES, ...CORTES_N })) {
   const pre = PRE_N[id] || PRE[id]; if (!pre || FASES[full]) continue;
-  FASES[full] = { arma: pre[1], imp, mano: /L$/.test(id) ? 'L' : 'R', real: /^(Hit|HitL|SaqueG|High|HighL)$/.test(id), calco: /^(Hit|HitL|SaqueG)$/.test(id), tipo: id.replace(/L$/, '') };
+  FASES[full] = { arma: pre[1], imp, mano: /L$/.test(id) ? 'L' : 'R', real: (SAQUE_A_MANO ? /^(Hit|HitL|High|HighL)$/ : /^(Hit|HitL|SaqueG|High|HighL)$/).test(id), calco: (SAQUE_A_MANO ? /^(Hit|HitL)$/ : /^(Hit|HitL|SaqueG)$/).test(id), tipo: id.replace(/L$/, '') };
 }
 // (el codo, en grados: en el armado, en el contacto y en el seguimiento. Las dejadas y el bote pronto, más cortos y suaves)
 const CODO_GOLPE = { def: [150, 165, 125], Dejada: [130, 158, 120], DejadaBaja: [130, 155, 118], BotePronto: [140, 160, 118], Hit: [140, 160, 118], SaqueG: [140, 160, 118], High: [140, 165, 118] };
@@ -919,7 +941,7 @@ const BOTA = { ...REPOSO, Rm: [-0.27, 0.6, 0.3], Rc: [-0.4, -1, -0.2] };
 const LLEVA_C = { ...REPOSO, Rm: [-0.20, 0.86, 0.22], Rc: [-0.5, -1, -0.3], RtN: 45 };
 export const ARMADOS = { Hit: ARMADO, Low: ARMADO_B, High: ARMADO_A, Gancho: ARMADO_A, Volea: ARMADO_V, Lleva: LLEVA, LlevaC: LLEVA_C, Bota: BOTA, Saque: SAQUE_ARMA };
 // (los del cuerpo nuevo que son distintos: MOVS_NUEVO)
-const ARMADOS_N = { Hit: ARMA_REAL.Hit, Saque: ARMA_REAL.SaqueG, Low: mec(ARMA_B2, 102, 1.25), High: ARMA_REAL.High, Gancho: mec(ARMA_G2, 95, 1.15), Volea: mec(ARMA_V2, 92, 1.15), Besagain: mec(ARMA_BS2, 88, 1.15) };   // (los del 3 dic: ARMA_H…)
+const ARMADOS_N = { Hit: ARMA_REAL.Hit, Saque: SAQUE_A_MANO ? mec(SAQ_ARMA, 110, 1.1) : ARMA_REAL.SaqueG, Low: mec(ARMA_B2, 102, 1.25), High: ARMA_REAL.High, Gancho: mec(ARMA_G2, 95, 1.15), Volea: mec(ARMA_V2, 92, 1.15), Besagain: mec(ARMA_BS2, 88, 1.15) };   // (los del 3 dic: ARMA_H…)
 
 function espejo(p) {
   const o = {};

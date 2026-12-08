@@ -2494,7 +2494,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
         // y la mano se quedaba cerrada en puño, como si aún la llevara)
         if (st.bota) botaT += dt; else if (!st.manoW || st.lleva || st.llevaC) botaT = 0;
         const conBola = st.manoW && botaT < 0.13;
-        const q = { R: null, L: null }; if (conBola) q[st.manoIzq ? 'L' : 'R'] = 'pelota'; if (kC > 0.02 || (((char.armoSaque || 0) > 0 || char._ge?.n === 'SaqueG') && st.swing >= 0 && st.swing < 0.4)) q[izq ? 'L' : 'R'] = 'abierta';
+        const q = { R: null, L: null }; if (conBola) q[st.manoIzq ? 'L' : 'R'] = 'pelota'; if (!conBola && (kC > 0.02 || (((char.armoSaque || 0) > 0 || char._ge?.n === 'SaqueG') && st.swing >= 0 && st.swing < 0.4))) q[izq ? 'L' : 'R'] = 'abierta';   // (con la pelota en la mano, nunca abierta: el autor, 8 dic 2026, noche: «la pelota desde el principio siempre se lleva bien agarrada en la mano»; se abría al empezar a armar y la pelota quedaba encima del puño)
         // (y mientras el brazo baja hacia la pelota, la mano de ese lado ya abierta)
         else if (pre && !pre.golpe && !conBola) q[/L$/.test(pre.n) ? 'L' : 'R'] = 'abierta';
         else if (ge && ge.fase !== 'deshace' && !conBola) q[/L$/.test(ge.n) ? 'L' : 'R'] = 'abierta';

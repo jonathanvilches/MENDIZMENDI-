@@ -9,6 +9,7 @@ const [,, out = '/tmp/saque', W = '1280', H = '720', town = 'pamplona'] = proces
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const movil = +W < 1000;
 const p = await b.newPage({ viewport: { width: +W, height: +H }, ...(movil ? { isMobile: true, hasTouch: true } : {}) }); const errs = []; p.on('pageerror', e => errs.push(e.message));
+if (process.env.CAM === 'detras') await p.addInitScript(() => { window.__camDetras = true; });
 await p.addInitScript(() => { localStorage.setItem('herrizherri-lang', 'es'); localStorage.setItem('herrizherri-perfil-v1', JSON.stringify({ v: 1, name: 'Iñigo', seen: { heroBenat: true, dog: true } })); });
 await p.goto(`http://127.0.0.1:5173/?town=${town}&q=low&weather=clear&skipintro=1&t=12${process.env.CLASICO ? "" : "&nuevos=1"}`, { timeout: 300000 });
 await p.waitForFunction(() => window.__game && window.__game.mode === 'play', null, { timeout: 600000 });
@@ -27,8 +28,10 @@ const tanda = (n, golpe) => p.evaluate(({ n, golpe, i0 }) => {
     o.updateMatrixWorld(true); const P = new THREE.Vector3(); o.getWorldPosition(P);
     const fw = new THREE.Vector3(0, 0, 1).applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion())); fw.y = 0; fw.normalize();
     const der = new THREE.Vector3().crossVectors(fw, new THREE.Vector3(0, 1, 0)).normalize();   // (su derecha)
-    const objetivo = P.clone().add(new THREE.Vector3(0, 0.95, 0)).addScaledVector(fw, 0.3);
-    const ideal = P.clone().addScaledVector(der, 3.0).addScaledVector(fw, 1.4).add(new THREE.Vector3(0, 1.25, 0));
+    const objetivo = window.__camDetras ? P.clone().add(new THREE.Vector3(0, 0.85, -0.8)) : P.clone().add(new THREE.Vector3(0, 0.95, 0)).addScaledVector(fw, 0.3);
+    // (CAM=detras: por detrás y a su izquierda, algo alta, como el vídeo de Rekalde que pasó el autor el 8 dic 2026)
+    const ideal = window.__camDetras ? P.clone().add(new THREE.Vector3(-1.8, 1.6, 3.4))   // (el frontis, hacia z menor; la pared izquierda, hacia x menor)
+      : P.clone().addScaledVector(der, 3.0).addScaledVector(fw, 1.4).add(new THREE.Vector3(0, 1.25, 0));
     window.__camP = window.__camP ? window.__camP.lerp(ideal, 0.25) : ideal.clone(); window.__camL = window.__camL ? window.__camL.lerp(objetivo, 0.35) : objetivo.clone();
     cam.position.copy(window.__camP); cam.lookAt(window.__camL); cam.updateMatrixWorld();
     rt.renderer.shadowMap.needsUpdate = true; rt.renderer.render(rt.scene, cam);
