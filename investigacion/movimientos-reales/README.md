@@ -104,3 +104,19 @@ cabeza, como Egiguren. Y en el partido, medido con una sonda: al botar frenaba e
 y volvía a andar detrás de la pelota mientras armaba; ahora frena poco a poco hasta pegar casi parado, con la pelota botada para
 quedarle a mano (`planeaSaque`), y las piernas del golpe mandan del todo del último paso al golpe: con un 13 % de las de andar, el
 pie de atrás se metía 20 cm en el suelo y el de delante quedaba en el aire. Después de pegar, sigue unos pasos hacia el frontis.
+
+**El saque, otra vez: el tronco, la cadera del golpe y la carrera de después** (8 dic 2026, mediodía; el autor: «El saque no
+está bien»; antes, «Gancho de derecha eliminar»: el gancho sale siempre de izquierda, también en el zurdo). Comparado con Rekalde
+a 20 imágenes por segundo y medido en el partido fotograma a fotograma (la inclinación del tronco, de la cadera a los hombros; la
+cabeza, las manos y los pies): mientras botaba iba casi recto y, al plantarse para armar, el tronco caía de golpe hasta dejar la
+cabeza a la altura de la cadera; pegaba todavía muy doblado; después de pegar no pasaba de 0,55 m/s, andando en el sitio; y
+bajaba el brazo de arriba a la guardia por delante del pecho, con el otro también delante: los dos brazos estirados, como un
+sonámbulo. Lo de caer de golpe era un fallo de glbChar.js: la cadera del golpe se mezcla con la de andar en dos partes —el giro
+y la inclinación— y las dos salían siempre nada (`slerpQuaternions` con el mismo cuaternión de destino y de salida: three.js
+copia primero el de partida encima), así que no entraba hasta plantarse del todo, y entonces entera en una imagen. Arreglado,
+vale para todos los golpes en carrera; medido con la misma semilla, algo mejor que sin el arreglo (tirones 14,76 frente a
+14,82; saltos de más de 2 cm/img², 585 frente a 606; pies en el aire, 68 frente a 71). En el saque, la mayor parte de lo que se
+inclina la cadera en el vídeo la lleva la espalda (`TRONCO_SAQUE`), fuera la inclinación de más de por la mañana, una curva
+suave encima (`CURVA_SAQUE`) y la cadera 10 cm más baja al pegar: agachado con las rodillas, de 14° al botar a unos 45° al armar,
+unos 30° al pegar y recto al correr. Después de pegar, la velocidad se pone (no se empuja contra el freno de tu pelotari): sube
+a 2,6 m/s y para en 1,1 s, metro y medio (game.js). Y los brazos, de arriba, bajan sueltos a los costados y de ahí a la guardia.

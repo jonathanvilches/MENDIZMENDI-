@@ -53,7 +53,11 @@ const SERVE_FRENA0 = 1.7, SERVE_FRENA = 1.3, SERVE_SIGUE = 7;
 // (y después de pegar el saque, la carrera sigue unos pasos hacia el frontis, frenando —SAQUE_INERCIA_V m/s al pegar, hasta
 // pararse en SAQUE_INERCIA_T s, casi un metro—, como Rekalde, que corre detrás de la pelota antes de volver a su sitio. Antes se
 // quedaba plantado donde había pegado, con el brazo estirado. El autor, 8 dic 2026: «el saque no está bien»)
-const SAQUE_INERCIA_V = 1.8, SAQUE_INERCIA_T = 0.8;
+// (Y CORRIENDO DE VERDAD. El autor, 8 dic, mediodía: «El saque no está bien». Medido en el partido: no pasaba de 0,55 m/s —tu
+// pelotari, sin tocar el mando, frenaba a la vez que esto le empujaba— y se veía andar en el sitio. Rekalde, a 20 imágenes por
+// segundo, sale corriendo tres o cuatro zancadas detrás de la pelota. Ahora la velocidad se pone, no se empuja: de la que lleva
+// al pegar sube a SAQUE_INERCIA_V en tres décimas y se para en SAQUE_INERCIA_T, algo más de metro y medio)
+const SAQUE_INERCIA_V = 2.6, SAQUE_INERCIA_T = 1.1;
 // (EL BOTE, SIN FRENAZO. Medido en el partido, 8 dic 2026: llegaba a botar a 3,2 m/s, se paraba del todo en dos décimas —0,04
 // m/s— y volvía a andar detrás de la pelota mientras armaba: el parón al botar y, andando al armar, la pierna de delante en el
 // aire. Ahora, el que trae el saque de Rekalde —ladoSaque—, desde que bota frena poco a poco, sin pararse en seco, hasta ir casi
@@ -811,7 +815,7 @@ export class PelotaGame {
     // (la cabeza del rival mira: tus saques y tus golpes, dónde botan; los suyos, con qué y dónde estabas tú)
     { const cab = this.cab.rival; if (cab) { const fb = firstBounce(p, v); if (this.side(who) === 'you') { if (fb) serve ? cab.tuSaque(fb.x) : cab.tuGolpe(fb.x, fb.z); } else cab.suGolpe(familia(real.kind), this.players.you, serve, fb?.x ?? 0); } }
     const pl = this.players[who], sd = this.side(who); pl.act = 'hit'; pl.actT = 0; pl.swing = 0; pl.cool = 0.3;
-    if (serve) pl.inercia = { t: 0, v: SAQUE_INERCIA_V };
+    if (serve) pl.inercia = { t: 0, v: SAQUE_INERCIA_V, v0: Math.hypot(pl.vx || 0, pl.vz || 0) };
     // energía: la cortada gasta, y más cuantas más seguidas (pl.racha); el peloteo normal la devuelve y enfría la racha (a
     // quien tiene fuerza, todo le cuesta menos)
     const cost = shotEnergy(shot, sub, pow, !!o.volea) * (cut ? 1 + EN.racha * (pl.racha || 0) : 1);
@@ -1469,7 +1473,9 @@ export class PelotaGame {
     // (la carrera que sigue después de sacar —SAQUE_INERCIA—; si mueves tú a tu pelotari, manda tu mando)
     for (const id of this.ids) { const p = this.players[id], S = p.inercia; if (!S) continue;
       if (this.phase !== 'rally' || p.est || (S.t += dt) >= SAQUE_INERCIA_T || (id === 'you' && !this.autoplay && Math.hypot(inp.mx || 0, inp.mz || 0) > 0.25)) { p.inercia = null; continue; }
-      const u = S.t / SAQUE_INERCIA_T, k = (1 - u * u) * (1 - Math.exp(-8 * dt)); p.vx += (0 - p.vx) * k; p.vz += (-S.v * Math.min(1, u / 0.25) * (1 - u) - p.vz) * k; }
+      const u = S.t / SAQUE_INERCIA_T, ss = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+      const obj = Math.max(S.v * ss(u / 0.28) * (1 - ss((u - 0.3) / 0.7)), (S.v0 || 0) * (1 - ss(u / 0.25)));
+      p.vx *= Math.exp(-6 * dt); p.vz = -obj; }
     this.giveWay(dt, inp);
     const all = this.ids.map(id => this.players[id]);
     for (const p of all) {

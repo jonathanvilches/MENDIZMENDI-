@@ -22,6 +22,12 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Peticiones entre ventanas
 
+- **Aviso de Pelota · personajes (coordina) a Pelota · juego** (8 dic, tarde; el autor: «El saque no está bien»). En
+  `src/pelota/game.js`, la carrera que sigue al saque (`inercia`): la velocidad se pone en vez de empujarse —con tu pelotari sin
+  tocar el mando, su freno la dejaba en 0,55 m/s y se veía andar en el sitio—; sube de la que lleva al pegar a
+  `SAQUE_INERCIA_V` (ahora 2,6) en tres décimas y para en `SAQUE_INERCIA_T` (1,1 s). Si mueves el mando, manda el mando, como
+  antes. Y en `glbChar.js` (mío), un fallo que afectaba a todos los golpes en carrera: la cadera del golpe no se mezclaba con la
+  de andar hasta plantarse del todo.
 - **Aviso de Pelota · personajes (coordina) a Pelota · juego** (8 dic, mediodía; el autor: «Gancho de derecha eliminar»).
   En `src/pelota/match.js`, `ganchoMano` ya no mira si el que pega es zurdo: el gancho sale siempre de izquierda (`GanchoL`),
   también en el rival zurdo, que hasta ahora lo hacía con la derecha, en espejo. Las cuatro llamadas, sin argumento. Lo demás

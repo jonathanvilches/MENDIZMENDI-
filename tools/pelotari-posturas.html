@@ -60,7 +60,7 @@ window.__postura = (o) => {
   const fotos = {};
   for (const v of o.vistas || ['lado', 'frente', 'atras']) { const cam = new THREE.PerspectiveCamera(30, W / H, 0.05, 50); cam.position.set(...CAMS[v]); cam.lookAt(0, 0.95, 0); renderer.render(escena, cam); fotos[v] = renderer.domElement.toDataURL('image/jpeg', 0.9); }
   // (y cámaras a medida, de cerca: { nombre: { pos, mira, fov } }, en el cuerpo)
-  for (const [v, c] of Object.entries(o.camaras || {})) { const cam = new THREE.PerspectiveCamera(c.fov || 20, W / H, 0.02, 50); cam.position.set(...c.pos); cam.lookAt(...c.mira); renderer.render(escena, cam); fotos[v] = renderer.domElement.toDataURL('image/jpeg', 0.9); }
+  for (const [v, c] of Object.entries(o.camaras || {})) { const cam = new THREE.PerspectiveCamera(c.fov || 20, W / H, 0.02, 50); const sg = c.sigue ? hueso('Hips').getWorldPosition(new THREE.Vector3()).setY(0) : new THREE.Vector3(); cam.position.set(...c.pos).add(sg); cam.lookAt(new THREE.Vector3(...c.mira).add(sg)); renderer.render(escena, cam); fotos[v] = renderer.domElement.toDataURL('image/jpeg', 0.9); }
   return { medidas, fotos };
 };
 // (ajusta Rm / Lm de una postura para que cada brazo apunte, desde su hombro, en la dirección pedida —en el cuerpo: x a su

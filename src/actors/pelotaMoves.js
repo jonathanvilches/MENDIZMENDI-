@@ -541,9 +541,9 @@ const conZancada = (o, f, A, I, pega) => { const Z = PASO_DER, del = pega === 'R
 // parado justo después de botar), y al pegar, el de delante solo 11 cm por delante del de atrás. Ahora, andando: mientras bota,
 // el izquierdo 12 cm por delante y el derecho 12 por detrás; el paso del derecho, más corto, y el último paso del izquierdo, el
 // del golpe, 15 cm más largo: al pegar, 46 cm entre los pies. Cada pie cambia de sitio solo mientras está en el aire (nunca
-// apoyado: no patina). Y la cadera, 3 cm más baja al botar —las rodillas, dobladas, como quien bota con fuerza—, 5 cm al pegar y
-// 6 cm adelante, cargando el pie de delante
-const PASO_SAQUE = { abre: 0.12, corto: 0.08, largo: 0.03, baja: 0.05, pasa: 0.06 };
+// apoyado: no patina). Y la cadera, 4 cm más baja al botar —las rodillas, dobladas, como quien bota con fuerza—, 10 cm al pegar
+// (desde el 8 dic, mediodía; antes 3 y 5) y 6 cm adelante, cargando el pie de delante
+const PASO_SAQUE = { abre: 0.12, corto: 0.08, largo: 0.03, baja: 0.04, bajaPega: 0.06, pasa: 0.06 };
 // (Y AL BOTAR, EL CUERPO GIRA HACIA LA CONTRACANCHA Y LUEGO VUELVE PARA PEGAR. El autor, 8 dic 2026: «En el saque cuando botas la
 // pelota el cuerpo gira un poco más hacia la contracancha y luego se vuelve para golpear». En el vídeo de Rekalde, la cadera y
 // los hombros giraban hacia la contracancha, volvían de frente y volvían a girar antes de pegar: dos medios giros que no se
@@ -564,19 +564,31 @@ const giroSaque = (o, f, A, I) => { if (SIN_('__sinGiro')) return o; const G = G
 // bien». En el vídeo, el pie izquierdo daba el último paso mientras el brazo subía atrás —con el brazo arriba, el pie todavía en
 // el aire, a la pata coja— y el tronco iba casi recto. Rekalde apoya el izquierdo antes, y arma y pega con los dos pies en el
 // suelo, en zancada, inclinado hacia la pelota, que le pega abajo. Ahora ese paso, del fotograma 11 al 15 —el doble de rápido—,
-// apoyado antes de armar; y la cadera y la espalda, 8°, 6° y 4° más inclinadas hacia delante del paso al golpe)
-const INCLINA_SAQUE = { H: 8, S: 6, S1: 4 };
+// apoyado antes de armar)
+// (EL TRONCO, DOBLADO LO JUSTO Y DESDE QUE BOTA; Y AGACHADO CON LAS RODILLAS. El autor, 8 dic 2026, mediodía: «El saque no está
+// bien». Medido en el partido, fotograma a fotograma: mientras botaba iba casi recto —16° a 26°— y, al plantarse para armar,
+// el tronco caía de golpe hasta 81°, con la cabeza a la altura de la cadera, y pegaba todavía a 60°. Rekalde, a 20 imágenes por
+// segundo: desde que bota va agachado, a unos 35°; arma a unos 50°, con las rodillas muy dobladas, y al pegar ya se va
+// levantando. En el partido, la inclinación de la cadera del golpe solo entra cuando se planta —con la de andar, recta, hasta
+// entonces—: por eso caía de golpe. Ahora la mayor parte de lo que se inclina la cadera en el vídeo la lleva la espalda, que
+// entra siempre entera (TRONCO_SAQUE, lo que pasa), y se quita la inclinación de más de esta mañana (8°, 6° y 4°, del paso al
+// golpe); al botar y al pegar, unos grados más (CURVA_SAQUE, en grados para toda la espalda, por fotograma del vídeo); y la cadera
+// baja más, hasta 10 cm al pegar, con las rodillas dobladas, para que la mano siga llegando abajo)
+const TRONCO_SAQUE = { pasa: 0.7, hasta: 26 }, ESPALDA_INC = { S: 0.4, S1: 0.35, S2: 0.25 };
+const CURVA_SAQUE = [[0, 0], [6, 3], [12, 3], [15, 3], [18, -1], [21, 4], [23, 6], [26, 1], [28, 0]];
+const curvaSaque = (f) => { const K = CURVA_SAQUE; if (f <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (f <= K[i][0]) { const [a, x] = K[i - 1], [b, y] = K[i]; return x + (y - x) * ss1((f - a) / (b - a)); } return K[K.length - 1][1]; };
 const pieSaque = (o, f) => { const P = posturasZ; if (!P || f < 11 || f > 22 || SIN_('__sinPie')) return o;
   const g = f <= 15 ? 12 + (f - 11) * 2 : 20, i0 = Math.floor(g), i1 = Math.min(P.length - 1, i0 + 1), u = g - i0;
   const de = (k) => P[i0][k].map((x, j) => +(x + (P[i1][k][j] - x) * u).toFixed(3)), Lp = de('Lp'), Lr = de('Lr');
   return { ...o, Lp: Lp.map((x, j) => +(x + o.Lp[j] - P[f].Lp[j]).toFixed(3)), Lr: Lr.map((x, j) => +(x + o.Lr[j] - P[f].Lr[j]).toFixed(1)) }; };
-const conPasoSaque = (o0, f, A, I) => { const Z = PASO_SAQUE, o1 = pieSaque(giroSaque(o0, f, A, I), f), L = o1.Lp, R = o1.Rp;
-  const inc = SIN_('__sinInclina') ? 0 : ss1((f - 11) / 5) * (1 - ss1((f - I - 2) / 6)), o = { ...o1 };
-  for (const [k, g] of Object.entries(INCLINA_SAQUE)) o[k] = [+(o1[k][0] + g * inc).toFixed(1), o1[k][1], o1[k][2]];
+const conPasoSaque = (o0, f, A, I) => { const Z = PASO_SAQUE, o1 = pieSaque(giroSaque(o0, f, A, I), f), L = o1.Lp, R = o1.Rp, o = { ...o1 };
+  if (!SIN_('__sinTronco')) { const T = TRONCO_SAQUE, w = T.pasa * (1 - ss1((f - T.hasta) / 3)), h = o1.H[0] * w, d = h + curvaSaque(f);
+    o.H = [+(o1.H[0] - h).toFixed(1), o1.H[1], o1.H[2]];
+    for (const [k, q] of Object.entries(ESPALDA_INC)) o[k] = [+(o1[k][0] + d * q).toFixed(1), o1[k][1], o1[k][2]]; }
   const e = ss1(f / 3), dR = -Z.abre * e - Z.corto * ss1((f - 9) / 3), dL = Z.abre * e + Z.largo * ss1((f - 11) / 4);
   const lleva = ss1((f - 13) / (I - 13)), suelta = 1 - ss1((f - I - 2) / 5);
   return { ...o, Lp: [L[0], L[1], +(L[2] + dL).toFixed(3)], Rp: [R[0], R[1], +(R[2] + dR).toFixed(3)],
-    c: [o.c[0], +(o.c[1] - Z.baja * (0.6 * e + 0.4 * lleva) * (0.4 + 0.6 * suelta)).toFixed(3), +(o.c[2] + Z.pasa * lleva * suelta).toFixed(3)] }; };
+    c: [o.c[0], +(o.c[1] - (Z.baja * e + Z.bajaPega * lleva) * (0.4 + 0.6 * suelta)).toFixed(3), +(o.c[2] + Z.pasa * lleva * suelta).toFixed(3)] }; };
 function golpeReal(R, arma, imp, pega = 'R', entra = 0.12, sigue = null, calco = false, zancada = false) {
   const P = R.posturas, A = R.arma, I = R.imp, n = P.length - 1, fin = imp + (n - I) / R.fps * 0.9;
   const t = (f) => f <= A ? f / A * arma : f <= I ? arma + (f - A) / (I - A) * (imp - arma) : imp + (f - I) / (n - I) * (fin - imp);
@@ -665,7 +677,10 @@ const ritmoReal = (R) => [+(R.arma / R.fps).toFixed(3), +(R.imp / R.fps).toFixed
 const [DER_A, DER_I] = ritmoReal(GR.Hit), [IZQ_A, IZQ_I] = [DER_A, DER_I];
 // (y el saque, el de Rekalde —el vídeo que pasó el autor—, calcado igual: el de Altuna III de la tele se cortaba dos fotogramas después
 // de pegar y el final era inventado; el de Rekalde sigue hasta que empieza a levantarse, y ahí se queda un momento antes de volver)
-const [SAQ_A, SAQ_I] = ritmoReal(GR.SaqueR), SIGUE_SAQUE = [[0.30, {}]];
+// (y después de subir, los brazos bajan sueltos a los costados, como quien echa a correr, y de ahí a la guardia. El autor, 8 dic
+// 2026, mediodía: «El saque no está bien». Antes, desde arriba bajaban a la guardia en casi cuatro décimas por delante del
+// pecho, con el otro brazo también delante a esa altura: los dos brazos estirados hacia delante, como un sonámbulo)
+const [SAQ_A, SAQ_I] = ritmoReal(GR.SaqueR), SIGUE_SAQUE = [[0.18, {}], [0.46, { Rm: [-0.26, 0.80, 0.0], Rc: [-0.3, -1, -0.1], Lm: [0.24, 0.82, 0.16], Lc: [0.3, -1, -0.05] }]];
 const ARMA_REAL = { ...Object.fromEntries(Object.entries(GR).map(([k, R]) => [k, poseReal(R.posturas[R.arma])])), SaqueG: poseReal(GR.SaqueR.posturas[GR.SaqueR.arma]) };
 // (el saque del cuerpo nuevo, al ritmo del vídeo de Altuna III: el armado y el contacto, a los segundos que van en el vídeo
 // desde el primer fotograma que se usa)

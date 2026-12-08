@@ -2171,7 +2171,11 @@ export function armSwing(char, get, { windOnly = false } = {}) {
         const pr = _gd.x * _gu.x + _gd.y * _gu.y + _gd.z * _gu.z; _gt.set(_gu.x * pr, _gu.y * pr, _gu.z * pr, _gd.w);
         if (_gt.lengthSq() < 1e-10) _gt.identity(); else _gt.normalize();
         _gs.copy(_gd).multiply(_gw.copy(_gt).invert());
-        _gt.slerpQuaternions(_gI, _gt, k * Math.max(quieto, 0.6)); _gs.slerpQuaternions(_gI, _gs, k * quieto);
+        // (cada parte, de nada a entera, en otro cuaternión: con slerpQuaternions(_gI, _gt, …) sobre el propio _gt, three.js copia
+        // primero el de partida encima y salía siempre nada —la cadera del golpe no entraba hasta plantarse del todo, y entonces de
+        // golpe: en el saque, el tronco caía 25° en dos imágenes; medido en partido, 8 dic 2026, mediodía: «El saque no está bien»)
+        const vieja = globalThis.__caderaVieja ? 0 : 1;   // (SIN=__caderaVieja: como antes, para comparar)
+        _gw.identity().slerp(_gt, vieja * k * Math.max(quieto, 0.6)); _gt.copy(_gw); _gw.identity().slerp(_gs, vieja * k * quieto); _gs.copy(_gw);
         b.quaternion.multiply(_gs).multiply(_gt);
       }
       else b.quaternion.slerp(_gq.fromArray(v), k * (cadera ? Math.max(quieto, 0.6) : abajo ? quieto : 1));
