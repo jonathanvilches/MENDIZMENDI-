@@ -1511,10 +1511,13 @@ export class GlbChar {
     }
     // (los pies en el suelo —el cuerpo con su muelle y cada pie con su pierna— antes del alisado de tirones, que así suaviza
     // también lo que se dobla o estira la rodilla; y después, solo si el alisado ha dejado algún pie dentro del suelo, fuera)
+    if (this.giros && !globalThis.__sinFlexion) this._flexiona(dt);
     if (this.giros && !globalThis.__sinPisar) this._pisaSuelo(dt);
     if (this.giros && !globalThis.__sinFluido) this._sinTirones(dt);
     if (this.giros && !globalThis.__sinPisar) { this._sacaPies(); this._sinParedes(); }
     if (this.giros) mueveGiros(this.giros, true);
+    if (this._bolaSig?.vale) { const B = this._bolaSig; B.vale = false; this.root.updateMatrixWorld(true); const d = B.h.getWorldPosition(this._bolaD || (this._bolaD = new THREE.Vector3())).sub(B.h0);
+      if (d.lengthSq() > 1e-8 && B.bola?.parent) { B.w.add(d); B.bola.position.copy(B.bola.parent.worldToLocal(this._bolaD.copy(B.w))); } }
     this._updateSprings(dt);
   }
 
@@ -1561,6 +1564,21 @@ export class GlbChar {
   // (el pie de un lado, subido —o bajado— dy en vertical con la pierna: la rodilla se dobla o se estira sobre su bisagra lo justo
   // y el muslo apunta al sitio nuevo, la cadera quieta y la planta mirando adonde miraba; como sube en sinSuelo, imagen a imagen.
   // Con la pierna recta, la bisagra es la de la última vez que se vio doblada)
+  // (LAS PIERNAS CON FLEXIÓN. El autor, 8 dic 2026, noche, después de jugar: «es como si no tuviera flexibilidad en las piernas, ni en
+  // las rodillas, ni en los tobillos. Esto es muy importante porque las piernas, aparte de correr, dan potencia, apoyo». Corriendo,
+  // andando y de lado, el cuerpo nuevo iba con las piernas casi rectas, tieso. Ahora, al moverse, la cadera baja unos centímetros
+  // y cada pie se queda donde estaba, con su pierna: la rodilla y el tobillo se doblan, como un pelotari, que se mueve agachado y
+  // con apoyo. Menos mientras mandan las piernas de un golpe, que traen las suyas. SIN=__sinFlexion, como antes)
+  _flexiona(dt = 1 / 30) {
+    const FLEX = { Run: 0.075, Sprint: 0.06, Walk: 0.055 }, n = this.currentName || '', lat = /^(Lateral|Shuffle)/.test(n);
+    const obj = (FLEX[n] ?? (lat ? 0.06 : 0)) * (this._ge ? 1 - Math.min(1, Math.max(0, this._gePiernas ?? 0)) : 1);
+    this._flex = (this._flex ?? 0) + (obj - (this._flex ?? 0)) * (1 - Math.exp(-dt / 0.15));
+    const h = this._flex; if (!(h > 0.003)) return;
+    const H = this._caderaB || (this._caderaB = (() => { let r = null; this.root.traverse(o => { if (!r && o.isBone && /Hips$/.test(o.name)) r = o; }); return r; })()); if (!H?.parent) return;
+    this.root.updateMatrixWorld(true);
+    const v = H.getWorldPosition(this._flexV || (this._flexV = new THREE.Vector3())); v.y -= h; H.position.copy(H.parent.worldToLocal(v));
+    this.root.updateMatrixWorld(true); this._muevePie(0, h); this._muevePie(1, h); this.root.updateMatrixWorld(true);
+  }
   _muevePie(lado, dy) {
     const PB = this._piernasB || (this._piernasB = ['Left', 'Right'].map(s => { const B = {}; this.root.traverse(o => { if (o.isBone) for (const k of ['UpLeg', 'Leg', 'Foot']) if (!B[k] && new RegExp('(^|[^A-Za-z])' + s + k + '$').test(o.name.replace(/^mixamorig:?/, ' '))) B[k] = o; }); return B.UpLeg && B.Leg && B.Foot ? { A: B.UpLeg, F: B.Leg, H: B.Foot, nl: null } : null; }));
     const x = PB[lado]; if (!x) return;
@@ -2160,7 +2178,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
   const AJUSTE = { max: 0.7, desde: 0.38, hasta: 0.03, vuelve: 0.16 }, ajV = new THREE.Vector3(), ajD = new THREE.Vector3(), ajP = new THREE.Vector3();
   let ajusteHecho = false;
   const ajustaGolpe = (st, dt) => {
-    if (globalThis.__sinAjusteGolpe || !cad) return;
+    if (!globalThis.__conAjusteGolpe || !cad) return;   // (8 dic, noche: quitado —el cuerpo se arrastraba hacia la pelota y los pies resbalaban—; __conAjusteGolpe lo vuelve a poner)
     const G = ge && GE?.[ge.n];
     if (G?.mano && ge.n !== 'SaqueG' && (ge.fase === 'arma' || ge.fase === 'baja') && st.tc != null && st.cpW && !st.estirada) {
       ajusteHecho = false;
@@ -2316,7 +2334,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     // debajo de 75 cm en el impacto —sotamano, dejadas, bote pronto, cortada—, las piernas y la cadera del golpe entran también
     // corriendo, y desde casi medio segundo antes del contacto —durante el armado, frenando y bajando hacia la pelota—, para que
     // llegue agachado. SIN=__sinAgacha, como antes)
-    const bajo = !globalThis.__sinAgacha && g.n !== 'SaqueG' && (G.mano?.[1] ?? 1) < 0.75, antes = bajo ? 0.45 : 0.12;
+    const bajo = !!globalThis.__conAgacha && g.n !== 'SaqueG' && (G.mano?.[1] ?? 1) < 0.75, antes = bajo ? 0.45 : 0.12;   // (8 dic, noche: quitado —«siguen poniendo posturas raras en las piernas»—: con él, la sotamano acababa casi abierta de piernas; __conAgacha lo vuelve a poner)
     const lis = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }, sube = lis((g.t - (G.imp - antes)) / antes), baja = lis((g.t - (G.imp + 0.1)) / 0.15);   // (con arranque y frenada suaves)
     let planta = g.fase === 'deshace' ? 0 : (bajo ? 0.95 : 0.85) * sube * (1 - baja) * Math.max(bajo ? 0.95 : 0, 1 - (velS ?? st.speed ?? 0) / 3);   // (con la velocidad suavizada: al frenar, sin saltos)
     // (EN EL SAQUE, LAS PIERNAS DEL GOLPE MANDAN DEL TODO del último paso al golpe. Medido en el partido, 8 dic 2026: con un 13 % de
@@ -2598,6 +2616,10 @@ export function armSwing(char, get, { windOnly = false } = {}) {
         const bo = st.bolaW && st.bolaR && c.dedos?.D?.[st.manoIzq ? 'L' : 'R']?.bola;
         if (bo) { IKM.h.localToWorld(st.bolaW.fromArray(bo.c)); if (p && st.manoN) st.bolaW.addScaledVector(st.manoN, st.bolaR - bo.r * IKM.h.getWorldScale(_ps).x); }
         else if (st.bolaW && st.bolaR && p) { st.bolaW.copy(st.manoW); const L = puntos(st.manoIzq ? 'L' : 'R'); if (L) apartaDeMano(L, st.bolaW, st.bolaR + 0.003, st.manoN); else st.bolaW.addScaledVector(st.manoN, st.bolaR + p.grosor * IKM.h.getWorldScale(_ps).x); }
+        // (agarrada, la pelota se pone aquí mismo en la mano, en esta imagen: match.js, bolaSigue)
+        if (st.bolaSigue && st.bola?.parent && st.bolaW && st.bolaW.lengthSq() > 1e-6) { st.bola.position.copy(st.bola.parent.worldToLocal(_pw.copy(st.bolaW)));
+          // (y lo que aún se mueva la mano en esta imagen —la flexión de las piernas, los pies en el suelo, el alisado—, la pelota con ella)
+          const BS = c._bolaSig || (c._bolaSig = { h0: new THREE.Vector3() }); BS.bola = st.bola; BS.w = st.bolaW; BS.h = IKM.h; IKM.h.getWorldPosition(BS.h0); BS.vale = true; }
       }
       return;
     }

@@ -181,3 +181,17 @@ a 1,25 —antes, de la mitad a tres veces—; y el final y su instante quieto se
 Medido con la misma semilla: palma-pelota al salir, 23 cm de media (antes 51-58); tirones 14,5 de media, ninguno de más de 80,
 ningún pie que resbala. SIN=__sinAjusteGolpe, __sinAgacha, __sinCambiaBajando, __sinManoAntes, __sinSigueArmado, para comparar.
 La herramienta: scratchpad, sonda-contacto.mjs (cada golpe del partido, con la palma, el punto, el armado y el final).
+
+**Piernas con flexión, saque con la pelota agarrada y la vuelta a su sitio** (8 dic 2026, noche). El autor, después de jugar:
+«es como si no tuviera flexibilidad en las piernas, ni en las rodillas, ni en los tobillos… las piernas, aparte de correr, dan
+potencia, apoyo»; «cuando hace el saque no lleva la pelota agarrada en la mano, la lleva como volando»; «después de terminar un
+tanto, los pelotaris se quedan como en posición como de defensa así estáticos». 1) Quitado lo que abría las piernas en las
+posturas raras de su captura (el agachado de los golpes bajos a la carrera, el ajuste que estiraba el cuerpo hacia el sitio
+del golpe y la bajada de cadera de la estabilidad) y, al moverse —corriendo, andando o de lado—, la cadera baja de 5,5 a 7,5
+cm y cada pie sigue en su sitio con su pierna: rodilla y tobillo doblados, como un pelotari, que se mueve agachado y con apoyo
+(`glbChar.js`, `_flexiona`; SIN=__sinFlexion). 2) En el saque, la pelota va pegada a la palma todo el rato, también en la
+carrerilla (la ponía un fotograma tarde y antes de los últimos ajustes del cuerpo: medido, 6 cm de la palma a la pelota, igual
+que la mano dibujada). 3) Al acabar el tanto, como en los vídeos de Altuna III – Laso (vuelven andando a su sitio, mirando hacia
+donde van, frotándose las manos o con las manos en la cadera; no corre ninguno): el que pierde a los 0,7 s y el que gana a
+los 1,3, tras celebrarlo, echan a andar a 1,7 m/s hacia su sitio del saque siguiente, de cara adonde van; al ir a sacar, lo que
+les queda, al trote (2,6 m/s; antes, quietos en guardia y luego esprintando a 6,2). La prueba: scratchpad, vuelta-ver.mjs.

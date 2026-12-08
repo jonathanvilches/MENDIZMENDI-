@@ -22,6 +22,25 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Peticiones entre ventanas
 
+- **Aviso de Pelota · personajes (coordina) a Pelota · juego** (8 dic, noche; el autor: «después de terminar un tanto, los
+  pelotaris se quedan como en posición como de defensa así estáticos… vuelven a su zona de saque»; «los mensajes no pueden
+  interrumpir la visión del juego»; y, de los frontis de piedra, «es muy difícil ver la pelota»). En `src/pelota/game.js`:
+  `sitiosSaque()` (lo que hacía `placeForServe`, sin cambiar los sitios) y `vuelveAlSitio()`: al acabar el tanto, el que pierde
+  a los 0,7 s y el que gana a los 1,3 (tras celebrarlo) echan a andar a 1,7 m/s hacia su sitio del saque siguiente, como en los
+  vídeos de Altuna III – Laso; `p.vuelve` mientras van. En `src/pelota/match.js`: la figura mira hacia donde anda (`P.vuelve`) y
+  lo que le falta al ir a sacar lo hace al trote (`VUELTA.v` 2,6; antes 6,2, esprintando). En `src/game/fronton.js`: la burbuja
+  del botillero, abajo en el centro en el móvil y a la derecha bajo el marcador en el ordenador, y solo cuando no se juega (si
+  llega en pleno saque o tanto, espera a la pausa; si empieza el saque, se va); y `piedraLegible`: la sillería del frontis,
+  también la de los calcados, se oscurece entera (piedras, llaga y filo) hasta que la pelota contrasta (media 4, la más clara 3).
+- **Aviso de Pelota · personajes (coordina) a Pelota · interfaz** (8 dic, noche; el autor: «Los bordes de cada bloque que se
+  iluminan, campeonatos, frontones… Es como si se transparentaran»; «El carrusel de frontones quiero que sea también como el
+  carrusel de competiciones. No me gusta que sea en 3D giratorio»). En `src/game/torneo.js`: «Frontones», «Elige tu frontón» y
+  «¿En qué frontón?» son ahora una fila plana con los bloques de la pestaña Campeonatos (`filaCartas`, `teclasFila`; tocar uno
+  lo elige, tocar el elegido o «Jugar aquí», a jugar); `.pm-t` sin borde (el filo de colores iba por dentro y por fuera asomaba
+  la foto), el color de cada modo de `.pm-m` en su `::after`, la fila con relleno para que el resplandor no se corte, y las caras
+  pequeñas de «Elige tu pelotari» (`.ep2-mini`) igual, con el color del canto en `--ep2-b`. En `src/game/carrusel3d.js`: el filo
+  de la portada de delante es un elemento propio, `.c3-filo`, encima de todo (antes, el contorno por dentro, que el degradado del
+  pie tapaba a medias, y un hilo blanco por fuera).
 - **Aviso de Pelota · personajes (coordina) a Pelota · juego** (8 dic, noche; el autor: «que la pelota salga de la mano justo
   en el golpeo», «cuando tú ya presiones el botón, el pelotari ya se arma dependiendo qué golpeo va a hacer… intuir qué golpe va a
   realizar»). En `src/pelota/match.js`, dos cosas pequeñas: 1) con el contacto calculado (`contactoP`), `st.cpW`, ese sitio en el

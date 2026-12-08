@@ -77,6 +77,10 @@ const saqueBaja = (b, y = SAQUE_Y) => b.v.y < 0 && b.p.y < y;
 const RECV_X = -COURT.W / 2 + 1.3, RECV_Z = COURT.CUADRO * 7;
 // (el resto: lo que se despega de la pared el que resta mientras el otro sale a sacar, en metros, y lo que tarda en
 // reaccionar al saque respecto a un golpe cualquiera: lo está esperando)
+// (la vuelta a su sitio al acabar el tanto, vuelveAlSitio: cuándo echa a andar el que gana y el que pierde, en segundos; a qué
+// paso, en m/s —andando tranquilo, como en los vídeos de los partidos (Altuna III – Laso: vuelven andando, mirando hacia donde
+// van, frotándose las manos o con las manos en la cadera, y no corre ninguno)—; y hasta qué distancia de su sitio va de cara adonde va: luego se vuelve hacia el frontis)
+const VUELTA_TANTO = { gana: 1.3, pierde: 0.7, v: 1.7, gira: 1.2 };
 const RESTO_PASO = 1.3, RESTO_REACT = 0.7, RECV_DEL_X = -2.6, RECV_X_CUATRO = -2.3;   // (por parejas, el delantero que resta, delante y cerca de la pared)
 // por parejas: el delantero coge lo de delante (hasta el cuadro 5) y el zaguero lo de atrás; tu compañero juega como un
 // pelotari del nivel normal
@@ -329,24 +333,27 @@ export class PelotaGame {
   powTope(id) { return 1 - this.tired(id) * 0.42; }
 
   // ---------------------------------------------------------------- saque
+  // (dónde va cada uno para el saque siguiente: por parejas, el delantero que saca, en el 7 (de ahí sale corriendo); su
+  // zaguero, atrás a la derecha; los que restan: el zaguero junto a la pared en el 7 y el delantero delante, cerca de la pared
+  // (fuera de la carrera del que saca). Mano a mano, el que saca en el 7 —el pelotari nuevo, con la carrera corta de la tele;
+  // ritoDe lo pone match.js— y el que resta, atrás junto a la pared (en el Cuatro y Medio el saque cae corto: hacia el 5 y
+  // más hacia el medio). placeForServe los pone ahí y, al acabar un tanto, van andando: vuelveAlSitio)
+  sitiosSaque() {
+    const out = {}, S = this.server;
+    if (this.pairs) {
+      for (const id of this.ids) { const del = this.role[id] === 'delantero';
+        out[id] = this.side(id) === S ? { x: del ? SERVE_X : 3, z: del ? (this.ritoDe?.(id) ? SERVE_FROM : SERVE_FROM0) : 27 } : { x: del ? RECV_DEL_X : RECV_X, z: del ? 12.5 : RECV_Z }; }
+    } else {
+      const s = this.serverP(), r = this.other(this.server);
+      out[s] = { x: SERVE_X, z: this.ritoDe?.(s) ? SERVE_FROM : SERVE_FROM0 };
+      out[r] = { x: this.cuatro ? RECV_X_CUATRO : RECV_X, z: this.cuatro ? 18.5 : RECV_Z };
+    }
+    return out;
+  }
   placeForServe() {
     for (const id of this.ids || []) if (this.players?.[id]) this.players[id].est = null;   // (el que se tiró, de pie para el saque)
-    const s = this.players[this.serverP()];
-    if (this.pairs) {
-      // el delantero que saca, en el 7 (de ahí sale corriendo); su zaguero, atrás a la derecha; los que restan: el
-      // zaguero junto a la pared en el 7 y el delantero delante, cerca de la pared (fuera de la carrera del que saca)
-      const S = this.server;
-      for (const id of this.ids) {
-        const p = this.players[id], del = this.role[id] === 'delantero';
-        if (this.side(id) === S) { p.x = del ? SERVE_X : 3; p.z = del ? (this.ritoDe?.(id) ? SERVE_FROM : SERVE_FROM0) : 27; }
-        else { p.x = del ? RECV_DEL_X : RECV_X; p.z = del ? 12.5 : RECV_Z; }
-      }
-    } else {
-      const r = this.players[this.other(this.server)];
-      // (el pelotari nuevo, con la carrera corta de la tele; el de estilo explorador, como siempre. ritoDe lo pone match.js)
-      s.x = SERVE_X; s.z = this.ritoDe?.(this.serverP()) ? SERVE_FROM : SERVE_FROM0;
-      r.x = this.cuatro ? RECV_X_CUATRO : RECV_X; r.z = this.cuatro ? 18.5 : RECV_Z;   // (en el Cuatro y Medio el saque cae corto: se resta hacia el 5, y más hacia el medio)
-    }
+    const s = this.players[this.serverP()], T = this.sitiosSaque();
+    for (const id of this.ids) { const p = this.players[id], t = T[id]; if (t) { p.x = t.x; p.z = t.z; } p.vuelve = false; p.vv = null; }
     for (const id of this.ids) { const p = this.players[id]; p.vx = p.vz = 0; p.swing = 0; p.act = 'idle'; }
     this.ball.set(vec(s.x + 0.35, 1.05, s.z - 0.35), vec()); this.ball.spin = 0;
     this.rally = null; this.serveTries = 0; this.runUp = false; this.saque = null; this.saquePend = null; this.listoT = null;
@@ -1226,6 +1233,24 @@ export class PelotaGame {
     }
     pl.sprint = sprint > 1.05 ? 1 : 0; this.moveTo(pl, tx, tz, lv.speed * sprint, dt);
   }
+  // (AL ACABAR EL TANTO, CADA UNO A SU SITIO, ANDANDO. El autor, 8 dic 2026, noche: «después de terminar un tanto, los
+  // pelotaris se quedan como en posición como de defensa así estáticos… cuando se termina un tanto, los pelotaris vuelven a su
+  // zona de saque… no se quedan estáticos mirando a la nada». Antes se quedaban donde había acabado el tanto, en guardia, hasta
+  // el saque, y entonces volvían esprintando (a 6 m/s). Ahora, pasado el primer momento —el que gana lo celebra un poco más;
+  // el que pierde, su gesto de pena—, cada uno echa a andar hacia donde le toca para el saque siguiente (sitiosSaque), y frena
+  // al llegar. Tú, si mueves la palanca, vas adonde quieras. vuelve: para que la figura mire hacia donde va, match.js)
+  vuelveAlSitio(dt, inp) {
+    const T = this.sitiosSaque();
+    // (su propia velocidad, suavizada: la de cada uno —tu palanca quieta, la cabeza del rival— la frenaba a la mitad)
+    for (const id of this.ids) { const p = this.players[id], t = T[id]; p.vuelve = false; if (!t || p.est) { p.vv = null; continue; }
+      if ((id === 'you' && !this.autoplay && Math.hypot(inp.mx || 0, inp.mz || 0) > 0.2) || this.phaseT < (p.act === 'cheer' ? VUELTA_TANTO.gana : VUELTA_TANTO.pierde)) { p.vv = null; continue; }
+      if (p.act === 'cheer' || p.act === 'sad') { p.act = 'idle'; p.actT = 0; }
+      const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz), want = d > 0.08 ? Math.min(VUELTA_TANTO.v, d * 1.6) : 0, a = 1 - Math.exp(-5 * dt);
+      const V = p.vv ||= { x: p.vx || 0, z: p.vz || 0 };
+      V.x += ((d > 0 ? dx / d : 0) * want - V.x) * a; V.z += ((d > 0 ? dz / d : 0) * want - V.z) * a;
+      p.vx = V.x; p.vz = V.z; p.vuelve = d > VUELTA_TANTO.gira;
+    }
+  }
   moveTo(pl, tx, tz, speed, dt) {
     const dx = tx - pl.x, dz = tz - pl.z, d = Math.hypot(dx, dz);
     const want = d > 0.08 ? Math.min(speed, d * 4) * trasGolpe(pl) : 0;
@@ -1476,6 +1501,7 @@ export class PelotaGame {
       const u = S.t / SAQUE_INERCIA_T, ss = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
       const obj = Math.max(S.v * ss(u / 0.28) * (1 - ss((u - 0.3) / 0.7)), (S.v0 || 0) * (1 - ss(u / 0.25)));
       p.vx *= Math.exp(-6 * dt); p.vz = -obj; }
+    if (this.phase === 'point') this.vuelveAlSitio(dt, inp);
     this.giveWay(dt, inp);
     const all = this.ids.map(id => this.players[id]);
     for (const p of all) {

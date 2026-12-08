@@ -67,7 +67,10 @@ const CHARLA_FOV = 44;   // (el campo de la cámara en la charla del botillero, 
 const clamp1 = (v) => Math.max(-1, Math.min(1, v));
 // vuelta a su sitio entre tanto y tanto (la figura; la lógica ya los ha puesto allí): a paso de carrera, con su arranque y
 // su frenada, en m/s y m/s²
-const VUELTA = { v: 6.2, acel: 9, freno: 8 };
+// (v: 2,6 m/s, a trote suave, desde el 8 dic 2026: al acabar el tanto ya van andando hacia su sitio —game.js, vuelveAlSitio, como
+// en los vídeos de los partidos— y lo que les queda, cuando toca sacar, lo hacen al trote; antes, quietos en guardia hasta el
+// saque y luego a 6,2, esprintando)
+const VUELTA = { v: 2.6, acel: 5, freno: 4 };
 // (la pelota del saque, en la mano, a su tamaño de verdad —4,6 cm de radio—: la de juego se dibuja más grande, para verla de
 // lejos; en Herri Pilota, algo menos: rules.js)
 const BOLA_EN_MANO = 0.046 / COURT.BALL_R;
@@ -2052,6 +2055,7 @@ export class PelotaMatch {
       const ug = side.rig?.char?.root?.userData?.ge, pegando = !!ug && ug.k > 0.15 && (ug.fase === 'baja' || ug.fase === 'pasa' || (ug.fase === 'sigue' && ug.t < ug.imp + 0.2));
       if (P.corre && !pegando) yaw = Math.atan2(P.vx, P.vz);
       else if (S.v > 0.8) yaw = Math.atan2(-S.ox, -S.oz);   // (yendo a su sitio para el saque, mira hacia donde va)
+      else if (g.phase === 'point' && P.vuelve && (P.speed || 0) > 0.5) yaw = Math.atan2(P.vx, P.vz);   // (y andando hacia él al acabar el tanto, game.js vuelveAlSitio)
       // (al saludar en la salida, de cara a la cámara. El que gana el tanto celebra de cara a la grada, sin más: antes se
       // giraba para mirar a la cámara, que estaba a su espalda y luego cambiaba de plano, y daba media vuelta sobre sí mismo
       // en cada tanto, y en el último, con la cámara dando la vuelta, no paraba de girar)
@@ -2166,7 +2170,7 @@ export class PelotaMatch {
         // 90 cm, con la cadera que el vídeo de Altuna sacaba 30 cm de lado, fuera de los pies; pelotaMoves.js, centraCadera)
         if (saca) (g.ladoSaque ||= {})[who] = !cam && side.rig?.char?.golpes?.SaqueG ? 0.5 : 0;
         // (bolaW: dónde va el centro de la pelota que lleva, apoyada en la palma sin meterse en ella; glbChar.js, post)
-        if (saca) { st.manoW = ((this.manoW ||= {})[who] ||= new T.Vector3()); st.manoN = ((this.manoN ||= {})[who] ||= new T.Vector3()); st.bolaW = ((this.bolaW ||= {})[who] ||= new T.Vector3()); st.bolaR = this.radioBola(BOLA_EN_MANO); } }
+        if (saca) { st.bolaSigue = this.bolaSigue === who; st.manoW = ((this.manoW ||= {})[who] ||= new T.Vector3()); st.manoN = ((this.manoN ||= {})[who] ||= new T.Vector3()); st.bolaW = ((this.bolaW ||= {})[who] ||= new T.Vector3()); st.bolaR = this.radioBola(BOLA_EN_MANO); } }
       // (y la mano, a la pelota en el golpe: el sitio donde se ha golpeado, durante una décima de segundo; con la palma
       // pegada a la pelota por fuera, y para eso su radio tal como se dibuja)
       { const ce = this.golpeEn?.[who]; if (ce && this.t - ce.t < 0.12) {
@@ -2239,7 +2243,12 @@ export class PelotaMatch {
             const k = `${g.score?.you}-${g.score?.rival}-${Math.floor((g.phaseT - g.listoT) / RITO_SAQUE.ciclo)}-${rito.i}`;
             if (rito.u >= 0.5 && this.boteRito !== k) { this.boteRito = k; if (!this.callada) this.audio.floor(0.35); } }
           C.ball.position.copy(v); C.shadow.position.set(v.x, 0.012, v.z);
-        }
+          // (y si va agarrada sin más —ni botándola, ni en el pase del juez, ni soltándola—, la coloca el cuerpo en su mano en la misma
+          // imagen, después de moverse: aquí se ponía donde estaba la mano en la imagen anterior y, en la carrerilla, a 3-4 m/s, la
+          // pelota iba 10-15 cm por detrás, en el aire. El autor, 8 dic 2026, noche: «no lleva la pelota agarrada en la mano, la lleva
+          // como volando»; glbChar.js, bolaSigue)
+          this.bolaSigue = u === 0 && !rito && !(g.phase === 'serveWait' && g.pase > 0 && g.phaseT < g.pase) ? sv : null;
+        } else this.bolaSigue = null;
         // (y sin estela mientras la lleva y la bota: la estela es del pelotazo)
         for (const m of C.trail) m.visible = false; C.trailPts = [];
       }

@@ -225,21 +225,30 @@ function mueveBotillero(a, D, dt, bola) {
   a.update(dt, v, true, 0);
 }
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-// (la burbuja de tu botillero, arriba a la izquierda bajo los botones: su cara, su nombre y lo que te dice; no para el juego)
-function burbujaBotillero(B, texto) {
+// (la burbuja de tu botillero: su cara, su nombre y lo que te dice; no para el juego. En el móvil, abajo en el centro, entre el
+// mando y los botones; en el ordenador, donde abajo va la barra de las teclas, a la derecha, bajo el marcador y encima de la
+// grada. Antes, arriba a la izquierda, chocaba con la barra de arriba —la repetición, «toca para seguir»—; el autor, 8 dic,
+// noche: «entorpecen la visión de la barra superior, de los elementos de la barra superior»)
+// (Y SOLO CUANDO NO SE JUEGA. El autor, 8 dic 2026: «los mensajes no pueden interrumpir la visión del juego… que aparezcan en
+// algún momento en el que no se está jugando, alguna pausa». vivo(): si se está jugando —el saque o el tanto—. Si llega en
+// pleno juego, espera a la pausa siguiente (si en 12 s no la hay, no sale); y si estando a la vista empieza el saque, se va)
+function burbujaBotillero(B, texto, vivo = () => false) {
+  if (vivo()) { const t1 = performance.now(), esp = setInterval(() => { if (!vivo()) { clearInterval(esp); burbujaBotillero(B, texto, vivo); } else if (performance.now() - t1 > 12000) clearInterval(esp); }, 200); return; }
   if (!document.getElementById('bot-dice-css')) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'bot-dice-css', textContent: `
-.bot-dice{position:fixed;left:max(14px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 78px);z-index:30;display:flex;gap:10px;align-items:center;max-width:min(420px,58vw);
+.bot-dice{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:30;display:flex;gap:10px;align-items:center;max-width:min(440px,46vw);
   padding:8px 14px 8px 8px;border-radius:14px;background:linear-gradient(180deg,#2a1262,#170838);border:1px solid rgba(205,184,255,.28);box-shadow:0 8px 24px rgba(0,0,0,.35);
-  color:#fff;font:600 14px/1.3 inherit;pointer-events:none;opacity:0;transform:translateX(-12px);transition:opacity .25s,transform .25s}
-.bot-dice.on{opacity:1;transform:none}
+  color:#fff;font:600 14px/1.3 inherit;pointer-events:none;opacity:0;transform:translate(-50%,12px);transition:opacity .25s,transform .25s}
+.bot-dice.on{opacity:1;transform:translate(-50%,0)}
 .bot-dice img{width:46px;height:46px;border-radius:50%;object-fit:cover;object-position:50% 18%;flex:none;border:2px solid var(--bc,#fff);background:#24104f}
 .bot-dice b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#ff7ad9;margin-bottom:2px}
-@media (max-height:420px){.bot-dice{top:calc(env(safe-area-inset-top) + 62px);font-size:13px}.bot-dice img{width:38px;height:38px}}` }));
+@media (max-height:420px){.bot-dice{bottom:calc(env(safe-area-inset-bottom) + 10px);font-size:13px}.bot-dice img{width:38px;height:38px}}
+@media (hover:hover) and (pointer:fine){.bot-dice{left:auto;right:max(16px,env(safe-area-inset-right));bottom:auto;top:calc(env(safe-area-inset-top) + 136px);max-width:min(420px,34vw);transform:translateX(12px)}.bot-dice.on{transform:none}}` }));
   document.querySelector('.bot-dice')?.remove();
   const el = document.createElement('div'); el.className = 'bot-dice'; el.style.setProperty('--bc', B.camiseta);
   el.innerHTML = `<img alt="" src="${retratoBotillero(B)}"><div><b>${esc(B.nombre)} · ${isEU() ? 'botileroa' : B.girl ? 'botillera' : 'botillero'}</b>${esc(texto)}</div>`;
   document.body.appendChild(el); void el.offsetWidth; el.classList.add('on');   // (sin esperar al fotograma: con el juego cargado, el siguiente puede tardar)
-  setTimeout(() => { el.classList.remove('on'); setTimeout(() => el.remove(), 400); }, 4600);
+  const t0 = performance.now(), mira = setInterval(() => { if (!el.isConnected) return clearInterval(mira);
+    if (vivo() || performance.now() - t0 > 4600) { clearInterval(mira); el.classList.remove('on'); setTimeout(() => el.remove(), 400); } }, 150);
 }
 function senalaJuez(J, call, b) {
   if (!J?.length || !call || call === 'bote' || call === 'tanto') return;
@@ -364,6 +373,7 @@ const luminancia = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;   // (THRE
 const cociente = (a, b) => { const x = luminancia(a), y = luminancia(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 function legible(L) {
   const o = { ...L }, bola = new THREE.Color(BOLA), hsl = {};
+  piedraLegible(o, bola);
   // (los calcados con el cuentagotas de su foto, look.calibrado, se quedan con sus colores: la pelota se ve por su sombra,
   // su contorno y su estela. El autor, 29 nov 2026: «intenta igualar al máximo los colores, los contrastes»)
   if (L.calibrado) return o;
@@ -374,6 +384,27 @@ function legible(L) {
     o[k] = '#' + c.getHexString();
   }
   return o;
+}
+// La sillería del frontis, también en los calcados de su foto: el autor, 8 dic 2026: «en los frontones en los que el
+// frontis es de piedras, a veces es muy difícil ver la pelota… quizá podemos oscurecer un poco para que haya un buen
+// contraste». Con la piedra clara (el granito casi blanco de Igantzi, la caliza dorada de Marañón, el gris de Roncal) la
+// pelota, color crema, se perdía contra el frontis. Se oscurecen juntas todas las piedras de la sillería, la llaga y el filo
+// (lo mismo a todas: el frontis sigue siendo el de su foto, con sus tonos, como con menos luz) hasta que la media de las
+// piedras dé PIEDRA.media con la pelota y la más clara, PIEDRA.min
+const PIEDRA = { media: 4, min: 3 };
+function piedraLegible(o, bola) {
+  if (!o.stone) return;
+  const keys = ['stone', 'stoneLlaga', 'stoneFilo'].filter(k => typeof o[k] === 'string' && o[k][0] === '#');
+  const cols = keys.map(k => new THREE.Color(o[k])), pal = (o.stonePaleta || []).map(h => new THREE.Color(h));
+  const mide = (f) => { const qs = (pal.length ? pal : cols.slice(0, 1)).map(c => cociente(bola, c.clone().multiplyScalar(f)));
+    return { media: qs.reduce((a, b) => a + b, 0) / qs.length, min: Math.min(...qs) }; };
+  const T = globalThis.__piedra || PIEDRA;   // (para medir con otro objetivo sin tocar el código)
+  let f = 1;
+  for (let n = 0; n < 60; n++) { const m = mide(f); if (m.media >= T.media && m.min >= T.min) break; f *= 0.96; }
+  if (f === 1) return;
+  // (en lineal, multiplicar el color es como darle menos luz: no cambia el tono ni la saturación)
+  keys.forEach((k, i) => { o[k] = '#' + cols[i].multiplyScalar(f).getHexString(); });
+  if (pal.length) o.stonePaleta = pal.map(c => '#' + c.multiplyScalar(f).getHexString());
 }
 
 // Lo que rodea al frontón de la calle de cada pueblo (src/pelota/entorno.js): junto a la iglesia, en la plaza del
@@ -983,7 +1014,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         // (el consejo del botillero en el descanso, en la ventana de conversación de los vecinos, con su retrato; mientras
         // se lee, el descanso espera, y al cerrarla vuelven al saque: match.js)
         if (e.type === 'botillero' && G.ui?.dialog) { e.abre(); const B = botilleroTuyo(), img = retratoBotillero(B); G.ui.dialog(e.lineas.map(text => ({ who: `${B.nombre} · ${isEU() ? e.quien : B.girl ? 'Tu botillera' : e.quien}`, img, icon: 'talk', text }))).then(e.fin, e.fin); }
-        if (e.type === 'botilleroDice') try { burbujaBotillero(botilleroTuyo(), e.texto); } catch (er) { console.warn('botillero', er); } },
+        if (e.type === 'botilleroDice') try { burbujaBotillero(botilleroTuyo(), e.texto, () => { const g = match?.game; return !match?.active || !g || g.phase === 'rally' || g.phase === 'servePrep'; }); } catch (er) { console.warn('botillero', er); } },
     }); } catch (e) { console.warn('frontón', e); apunta('frontón', e); done({ win: false, error: true }); return; }   // (si no se monta, de vuelta al pueblo)
     // (el juez del 4 le pasa la pelota al que va a sacar, como en la tele: dónde tiene la mano y su gesto de lanzarla por
     // debajo hacia él; match.js, pelotaDelJuez. 6 dic 2026)

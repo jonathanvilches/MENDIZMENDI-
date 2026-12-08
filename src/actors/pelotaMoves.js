@@ -884,7 +884,7 @@ function piernasReales(F, t, D) {
 // delante más que en la espera, se quita una parte —repartida entre la pelvis y la espalda— y la cadera baja en proporción,
 // doblando las rodillas: la mano sigue llegando abajo y el cuerpo queda asentado. No se copia la animación: se corrige lo
 // nuestro con ella. SIN=__sinEstable, como antes)
-const ESTABLE = { tronco: 0.35, baja: 0.0022, calco: 0.06 };
+const ESTABLE = { tronco: 0.35, baja: 0, calco: 0 };   // (la cadera, como estaba: 8 dic, noche, el autor, después de jugar: «siguen poniendo posturas raras en las piernas». Bajarla doblaba las rodillas de más en los golpes; antes, baja 0,0022 por grado y 6 cm en los calcados)
 function estable(pose, F, t, D, R) {
   const liso = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }, w = liso(t / 0.15) * (1 - liso((t - (D - 0.35)) / 0.35));
   if (w < 0.001) return;

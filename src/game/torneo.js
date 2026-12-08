@@ -957,16 +957,16 @@ function cssElige() {
 .ep2-fila{position:relative;display:flex;gap:5px;min-width:0;max-width:100%;padding:3px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 .ep2-fila.desborda{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
 .ep2-fila::-webkit-scrollbar{display:none}
-.ep2-mini{position:relative;flex:none;width:clamp(52px,13.6vh,72px);aspect-ratio:1;padding:0;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:linear-gradient(180deg,#43297e,#1d1040);overflow:hidden;cursor:pointer;color:#fff;transition:transform .15s}
+.ep2-mini{position:relative;flex:none;width:clamp(52px,13.6vh,72px);aspect-ratio:1;padding:0;border-radius:8px;border:0;--ep2-b:rgba(255,255,255,.18);background:linear-gradient(180deg,#43297e,#1d1040);overflow:hidden;cursor:pointer;color:#fff;transition:transform .15s}
 .ep2-mini:hover{transform:translateY(-2px)}
 .ep2-mini>img{position:absolute;left:50%;top:4%;width:120%;max-width:none;height:auto;translate:-50% 0;pointer-events:none}
-.ep2-mini::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,5,30,.35),transparent 30%,transparent 55%,rgba(12,5,30,.45));pointer-events:none}
+.ep2-mini::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--ep2-b);background:linear-gradient(180deg,rgba(12,5,30,.35),transparent 30%,transparent 55%,rgba(12,5,30,.45));pointer-events:none}
 .ep2-mini>b{position:absolute;left:4px;top:3px;z-index:1;display:flex;font:800 12px/1 var(--f-cond,'MZ Cond'),sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.8)}
 .ep2-mini>span{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:3px 3px 4px;background:rgba(12,5,30,.86);font:800 clamp(11px,1.8vh,13px)/1.05 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.015em;text-transform:uppercase;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ep2-mini>span[data-f="1"]{font-size:calc(clamp(11px,1.8vh,13px) - 1px)}.ep2-mini>span[data-f="2"]{font-size:calc(clamp(11px,1.8vh,13px) - 2px)}.ep2-mini>span[data-f="3"]{font-size:calc(clamp(11px,1.8vh,13px) - 3px)}
 .ep2-mini.mia{background:linear-gradient(180deg,#7aa2ff,#3a5bd6)}
-.ep2-mini.premium{border-color:rgba(255,209,102,.75);background:linear-gradient(180deg,#4a3514,#140c04)}
-.ep2-mini.ley-leyenda{border-color:rgba(255,191,153,.7);background:linear-gradient(180deg,#9a1834,#24040c)}.ep2-mini.ley-icono{border-color:rgba(255,231,166,.85);background:linear-gradient(180deg,#fff8e6,#c9a35a)}
+.ep2-mini.premium{--ep2-b:rgba(255,209,102,.75);background:linear-gradient(180deg,#4a3514,#140c04)}
+.ep2-mini.ley-leyenda{--ep2-b:rgba(255,191,153,.7);background:linear-gradient(180deg,#9a1834,#24040c)}.ep2-mini.ley-icono{--ep2-b:rgba(255,231,166,.85);background:linear-gradient(180deg,#fff8e6,#c9a35a)}
 .ep2-mini.prueba{border:2px dashed #7ef0c2;background:linear-gradient(180deg,#1f6e5a,#0c2a26)}.ep2-mini.prueba>span{color:#7ef0c2}.ep2-mini.prueba>b{color:#7ef0c2;font-size:10px;letter-spacing:.06em}
 .ep2-mini.cerrada>img{filter:grayscale(1) brightness(.45)}.ep2-mini.cerrada>b{color:#ffd166}
 .ep2-mini.on::before{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;padding:3px;background:conic-gradient(from var(--ep2-a),#ff4fc8,#8a3cff 25%,#ff4fc8 50%,#ffc94d 62%,#ff4fc8 75%,#8a3cff);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:ep2-gira 3s linear infinite;pointer-events:none}
@@ -1132,37 +1132,66 @@ const EF_CSS = `
 const efCss = () => { if (!document.getElementById('ef-css')) { const st = document.createElement('style'); st.id = 'ef-css'; st.textContent = EF_CSS; document.head.appendChild(st); } };
 const idDe = (nombre) => LEVELS.find(l => l.name.split(' /')[0] === nombre)?.id || '';
 const comarcaDe = (id) => COMARCAS.find(c => c.id === levelById(id)?.comarca)?.name || '';
-// (un carrusel para elegir entre unas pocas portadas tumbadas, el mismo anillo 3D de los campeonatos a pantalla entera:
-// «Elige tu frontón» y «Otro pueblo», desde el 18 de noviembre de 2026. Antes, una fila de tarjetas dentro de una ventana,
-// con la tercera cortada por la derecha, y una rejilla que se cortaba por abajo.
+// LA FILA DE PORTADAS (8 dic 2026; el autor: «El carrusel de frontones quiero que sea también como el carrusel de
+// competiciones. No me gusta que sea en 3D giratorio»). Los frontones —«Frontones», «Elige tu frontón» y «¿En qué
+// frontón?»— se eligen ahora como los campeonatos de la pestaña Campeonatos del menú de pelota: una fila plana de bloques
+// (pm-t pm-c, cssMenuD) que se desliza de lado, con la foto de cada uno de fondo, arriba lo que es y abajo su nombre; el
+// elegido, con el filo de colores que gira. Tocar uno lo elige (y debajo sale dónde está y cómo es); tocar el elegido, el
+// botón de abajo o Intro: a jugar. En el ordenador, con pasar el ratón ya se elige y la rueda lo desliza de lado. Las fotos,
+// solo las que se van a ver: con setenta frontones no se cargan todas a la vez. Antes, desde el 17-18 nov, el anillo 3D de
+// carrusel3d.js, como el de los campeonatos de entonces.
+// fila: el contenedor .pm-fila con un bloque por opción (data-foto, la foto); alElegir(i, bloque), alJugar(i).
+// Devuelve { destroy, elige(i, ver), paso(±1), actual() }
+function filaCartas(fila, { inicio = 0, alElegir, alJugar }) {
+  const C = [...fila.children]; let cur = null;
+  const ver = (c, suave) => fila.scrollTo({ left: Math.max(0, c.offsetLeft - (fila.clientWidth - c.offsetWidth) / 2), behavior: suave ? 'smooth' : 'auto' });
+  const elige = (i, mira = false, suave = true) => { const c = C[i]; if (!c) return;
+    if (c !== cur) { if (cur) { cur.classList.remove('sel'); cur.setAttribute('aria-selected', 'false'); } c.classList.add('sel'); c.setAttribute('aria-selected', 'true'); cur = c; alElegir?.(i, c); }
+    if (mira) ver(c, suave); };
+  const pon = (c) => { if (c.dataset.foto) c.style.setProperty('--foto', `url('${c.dataset.foto}')`); };
+  const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver((es) => es.forEach(e => { if (e.isIntersecting) { pon(e.target); io.unobserve(e.target); } }), { root: fila, rootMargin: '0px 60% 0px 60%' }) : null;
+  C.forEach(c => { if (io) io.observe(c); else pon(c); });
+  const de = (e) => { const c = e.target.closest?.('.pm-t'); return c && c.parentElement === fila ? c : null; };
+  const sobre = (e) => { if (e.pointerType !== 'mouse') return; const c = de(e); if (c) elige(C.indexOf(c)); };
+  const rueda = (e) => { if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return; e.preventDefault(); fila.scrollLeft += e.deltaY; };
+  const toca = (e) => { const c = de(e); if (!c) return; e.stopPropagation(); const i = C.indexOf(c); if (c === cur) alJugar?.(i); else elige(i, true); };
+  fila.addEventListener('pointerover', sobre); fila.addEventListener('wheel', rueda, { passive: false }); fila.addEventListener('click', toca);
+  const i0 = Math.max(0, Math.min(C.length - 1, inicio)); elige(i0);
+  requestAnimationFrame(() => { if (C[i0]) ver(C[i0], false); });
+  return {
+    elige, actual: () => C.indexOf(cur),
+    paso: (d) => elige(Math.max(0, Math.min(C.length - 1, C.indexOf(cur) + d)), true),
+    destroy: () => { io?.disconnect(); fila.removeEventListener('pointerover', sobre); fila.removeEventListener('wheel', rueda); fila.removeEventListener('click', toca); },
+  };
+}
+// (las flechas e Intro de una fila, aquí y solo aquí: estas pantallas se abren encima del menú de pelota, que también las
+// oye. Escape: atrás)
+const teclasFila = (car, fin, jugar) => (e) => {
+  if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); fin(); }
+  else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.stopImmediatePropagation(); e.preventDefault(); car.paso(e.key === 'ArrowRight' ? 1 : -1); }
+  else if (e.key === 'Enter' || e.key === ' ') { e.stopImmediatePropagation(); if (e.target.closest?.('button:not(.pm-t)')) return; e.preventDefault(); jugar(); }
+};
+// (para elegir entre unas pocas portadas: «Elige tu frontón» y «Otro pueblo», a pantalla entera, con la misma fila.
 // items: [{ k, img, mosaico: [urls], real: [url, texto], small, name, linea }]; devuelve la k elegida o null)
 function carruselElige({ kicker, titulo, items, sel, ok, btn }) {
-  css(); efCss(); cssCarrusel();   // (css: el color de las portadas, el verde de cp-front; desde Torneos aún no estaba puesto)
+  css(); efCss(); cssCarrusel(); cssMenuD(); if (!document.getElementById('frg-css')) { const st = document.createElement('style'); st.id = 'frg-css'; st.textContent = FR_CSS; document.head.appendChild(st); }
   const eu = isEU();
   return new Promise(res => {
-    const flecha = (lado) => `<button type="button" class="c3-flecha ${lado}" aria-label="${lado === 'izq' ? 'Anterior' : 'Siguiente'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${lado === 'izq' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg></button>`;
-    const port = (it) => `<button type="button" class="c3-port cp-front" data-k="${it.k}" aria-label="${esc(it.name)}"${it.img ? ` style="--foto:url('${it.img}')"` : ''}>${it.mosaico?.length ? `<span class="c3-mosaico">${it.mosaico.map(u => `<img src="${u}" alt="" decoding="async">`).join('')}</span>` : it.img ? '' : `<span class="c3-figs">${iconSVG('pelota', 96)}</span>`}${it.real?.[0] ? `<i class="c3-real"><img src="${it.real[0]}" alt="" decoding="async"><small>${esc(it.real[1])}</small></i>` : ''}<span class="c3-pie"><small>${esc(it.small || '')}</small><b>${esc(it.name)}</b></span></button>`;
+    const carta = (it, i) => `<button type="button" class="pm-t pm-c frg-c" data-k="${it.k}" aria-label="${esc(it.name)}"${it.img ? ` data-foto="${it.img}"` : ''} style="--d:${Math.min(i, 8) * 0.04}s">${it.mosaico?.length ? `<span class="c3-mosaico">${it.mosaico.map(u => `<img src="${u}" alt="" decoding="async">`).join('')}</span>` : ''}${it.real?.[0] ? `<i class="c3-real"><img src="${it.real[0]}" alt="" decoding="async"><small>${esc(it.real[1])}</small></i>` : ''}<span class="pm-top"><small>${esc(it.small || '')}</small></span><span class="pm-pie"><b>${esc(it.name)}</b></span></button>`;
     const r = lgPanel(`${ptCabecera({ atras: eu ? 'Itzuli' : 'Volver', kicker: esc(kicker), titulo: esc(titulo) })}
-      <div class="c3" data-notr><div class="c3-escena" role="group" aria-roledescription="carrusel" aria-label="${esc(titulo)}">${flecha('izq')}<div class="c3-anillo">${items.map(port).join('')}</div>${flecha('der')}</div></div>
+      <div class="pt-medio frg-medio" data-notr><div class="pm-fila frg-fila" role="listbox" aria-label="${esc(titulo)}">${items.map(carta).join('')}</div></div>
       ${ptPie({ botones: `<button type="button" class="lg-btn go c3-jugar" data-a="ok">${esc(ok)}</button>` })}`);
-    r.firstElementChild.classList.add('ef-card', 'c3-card', 'c3-pant', 'c3-ancha'); btn?.setAttribute('aria-expanded', 'true');
+    r.firstElementChild.classList.add('ef-card', 'pt-pant', 'frg-pant'); btn?.setAttribute('aria-expanded', 'true');
     const info = r.querySelector('.c3-info'); let cur = items[0];
-    const car = carrusel3d(r.querySelector('.c3-escena'), { ar: 10 / 16, paso: 30, vis: 1, inicio: Math.max(0, items.findIndex(it => it.k === sel)),
-      alCambiar: (i) => { const it = items[i]; if (!it) return; cur = it;
+    const car = filaCartas(r.querySelector('.frg-fila'), { inicio: Math.max(0, items.findIndex(it => it.k === sel)),
+      alElegir: (i) => { const it = items[i]; if (!it) return; cur = it;
         info.querySelector('.c3-que b').textContent = it.linea?.[0] || ''; info.querySelector('.c3-que span').textContent = it.linea?.[1] || '';
-        reanima(info.querySelector('.c3-que')); } });
-    r.querySelectorAll('.c3-flecha').forEach((f, i) => f.addEventListener('click', (e) => { e.stopPropagation(); car.paso(i ? 1 : -1); }));
+        reanima(info.querySelector('.c3-que')); },
+      alJugar: (i) => fin(items[i]?.k ?? null) });
     const fin = (k) => { car.destroy(); removeEventListener('keydown', tecla, true); btn?.setAttribute('aria-expanded', 'false'); lgFuera(r); res(k); };
-    // (las flechas e Intro, aquí y solo aquí: esta pantalla se abre encima del menú de campeonatos, que también es un
-    // anillo y las oía: con dos flechas a la derecha pasaba por debajo del Manomanista al Cuatro y Medio sin que se viera)
-    const tecla = (e) => {
-      if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); fin(null); }
-      else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.stopImmediatePropagation(); e.preventDefault(); car.paso(e.key === 'ArrowRight' ? 1 : -1); }
-      else if (e.key === 'Enter' || e.key === ' ') { e.stopImmediatePropagation(); if (e.target.closest?.('button:not(.c3-anillo > *)')) return; e.preventDefault(); if (cur) fin(cur.k); }
-    };
+    const tecla = teclasFila(car, () => fin(null), () => { if (cur) fin(cur.k); });
     addEventListener('keydown', tecla, true);
     r.addEventListener('click', (e) => {
-      const c = e.target.closest('.c3-port[data-k]'); if (c) return fin(c.dataset.k);
       const b = e.target.closest('[data-a]'); if (!b) return;
       fin(b.dataset.a === 'ok' ? cur?.k ?? null : null);
     });
@@ -1212,7 +1241,14 @@ const FR_CSS = `
 .frg-zonas button[aria-pressed=true]{background:#fff;color:#1a0b3f;border-color:transparent}
 .frg-zonas button[data-z=mit][aria-pressed=true]{background:linear-gradient(135deg,#fff3c4,#ffd166 50%,#f5a623);color:#2a1600}
 .c3-chip.frg-mit{background:linear-gradient(135deg,#fff3c4,#ffd166 50%,#f5a623);color:#2a1600;box-shadow:0 2px 10px rgba(0,0,0,.35)}
-.c3-port.frg-m.frente{box-shadow:0 0 0 2px #ffd166,0 18px 44px rgba(0,0,0,.55),0 0 46px rgba(255,209,102,.3)}
+/* (la fila de frontones, filaCartas: los bloques de la pestaña Campeonatos, con la insignia en su fila de arriba; los
+   míticos, con el filo y el rótulo dorados) */
+.frg-medio{flex:1 1 auto;min-height:0;display:flex;position:relative;z-index:1}
+.frg-c .c3-chip{position:static;flex:none;font-size:11px;padding:4px 9px}
+.pm-t.frg-c.frg-m{--c:#ffd166}
+.frg-c.frg-m.sel{box-shadow:0 0 14px rgba(255,209,102,.45)}
+.frg-c.frg-m.sel::before{background:conic-gradient(from var(--pm-a),#ffd166,#f5a623 25%,#fff3c4 50%,#f5a623 75%,#ffd166)}
+.frg-c .c3-real{z-index:2}
 @media (orientation:landscape) and (max-height:500px){.frg-zonas button{min-height:32px;padding:5px 10px}}
 /* (de pie, los filtros en su propia fila, debajo del título: al lado lo apretaban hasta dejarlo en «FRON…») */
 @media (orientation:portrait){.frg-pant .pt-top{flex-wrap:wrap;row-gap:8px}.frg-pant .pt-der{order:3;flex:1 1 100%;min-width:0}.frg-pant .frg-zonas{max-width:100%;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}}
@@ -1238,20 +1274,21 @@ export function frontonesMenu() {
   const LISTA = [...MITICOS, ...DESTACADOS.map((F, i) => [F, i]).sort((a, b) => ORDEN(a[0]) - ORDEN(b[0]) || a[1] - b[1]).map(q => q[0]), ...TRINQ_JUEGO].filter(imgDe), eu = isEU();
   return new Promise(res => {
     let sel = null;
-    // (desde el 17 de noviembre de 2026, el mismo carrusel 3D que los campeonatos: el autor no podía elegir frontón en la
-    // rejilla de antes, que en el móvil tumbado solo enseñaba las fotos cortadas, y la barra de filtros de arriba sobraba:
-    // «no es una página web, es un videojuego». La foto grande de cada frontón; debajo, de la de delante, dónde está, cómo es
-    // y una línea de su historia. Tocar la de delante, «Jugar aquí» o Intro: a jugar)
-    // (los míticos, con su insignia dorada en vez del aviso de «La cancha del juego»: son las réplicas de los de verdad)
+    // (desde el 8 dic 2026, la fila plana de los campeonatos, filaCartas: el autor, «No me gusta que sea en 3D giratorio».
+    // Antes, desde el 17 nov, el anillo 3D, que sustituyó a una rejilla en la que en el móvil tumbado solo se veían las fotos
+    // cortadas y una barra de filtros que sobraba: «no es una página web, es un videojuego». La foto de cada frontón; debajo,
+    // del elegido, dónde está y cómo es)
+    // (los míticos, con su insignia dorada y el filo dorado en vez del aviso de «La cancha del juego»: son las réplicas de los
+    // de verdad)
     const MIT = new Set(MITICOS.map(F => F.id));
-    const portadaF = (F) => { const u = imgDe(F), T = TIPOS[F.tipo], mit = MIT.has(F.id);
-      return `<button type="button" class="c3-port cp-front${mit ? ' frg-m' : ''}" data-f="${F.id}" aria-label="${esc(F.nombre)}"${u ? ` data-foto="${u}"` : ''}>${u ? '' : `<span class="c3-figs">${iconSVG(T?.icon || 'pelota', 96)}</span>`}${mit ? `<i class="c3-chip frg-mit">${eu ? 'Mitikoa' : 'Mítico'}</i>` : fotoDe(F) ? '' : `<i class="c3-chip">${eu ? 'Jokoko kantxa' : 'La cancha del juego'}</i>`}<span class="c3-pie"><small>${esc(eu ? T?.eu || '' : T?.nombre || '')}</small><b>${esc(F.nombre)}</b></span></button>`; };
-    const flecha = (lado) => `<button type="button" class="c3-flecha ${lado}" aria-label="${lado === 'izq' ? 'Anterior' : 'Siguiente'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${lado === 'izq' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg></button>`;
-    cssCarrusel();
+    const cartaF = (F, i) => { const u = imgDe(F), T = TIPOS[F.tipo], mit = MIT.has(F.id);
+      const chip = mit ? `<i class="c3-chip frg-mit">${eu ? 'Mitikoa' : 'Mítico'}</i>` : fotoDe(F) ? '' : `<i class="c3-chip">${eu ? 'Jokoko kantxa' : 'La cancha del juego'}</i>`;
+      return `<button type="button" class="pm-t pm-c frg-c${mit ? ' frg-m' : ''}" data-f="${F.id}" aria-label="${esc(F.nombre)}"${u ? ` data-foto="${u}"` : ''} style="--d:${Math.min(i, 8) * 0.04}s"><span class="pm-top"><small>${esc(eu ? T?.eu || '' : T?.nombre || '')}</small>${chip}</span><span class="pm-pie"><b>${esc(F.nombre)}</b></span></button>`; };
+    cssCarrusel(); cssMenuD();
     const CLAVE = 'herrizherri-fronton-carta'; let f0 = ''; try { f0 = localStorage.getItem(CLAVE) || ''; } catch (e) { /* sin guardado */ }
     // (el autor, 28 nov 2026: «que sea más visual la elección de frontón… darle mucha más importancia y protagonismo al juego
-    // de pelota». Arriba, saltos a cada zona (los míticos, los de historia, la Montaña, la Zona Media, la Ribera y los del
-    // juego), encendida la del frontón de delante; detrás de todo, su imagen a pantalla entera tras un velo oscuro)
+    // de pelota». Arriba, saltos a cada tipo de cancha, encendido el del frontón elegido; detrás de todo, su imagen a pantalla
+    // entera tras un velo oscuro)
     // (y desde el 30 nov 2026, por cómo es la cancha: pared izquierda, sin ella —la plaza libre— y trinquete. Antes, por zonas)
     const DJ = new Set(TRINQ_JUEGO), ZONAS = [['mit', eu ? 'Mitikoak' : 'Míticos', F => MIT.has(F.id)], ['izq', eu ? 'Ezker pareta' : 'Pared izquierda', F => !MIT.has(F.id) && !DJ.has(F) && F.tipo !== 'plaza' && F.tipo !== 'trinquete'],
       ['plaza', eu ? 'Paretarik gabe' : 'Sin pared izquierda', F => F.tipo === 'plaza'], ['trinq', eu ? 'Trinketeak' : 'Trinquetes', F => !DJ.has(F) && F.tipo === 'trinquete'],
@@ -1259,36 +1296,34 @@ export function frontonesMenu() {
     const zonaDe = (F) => ZONAS.find(([, , f]) => f(F))?.[0];
     const zonas = `<div class="frg-zonas" role="group" aria-label="${eu ? 'Eremuak' : 'Zonas'}">${ZONAS.map(([k, n]) => `<button type="button" data-z="${k}" aria-pressed="false">${n}</button>`).join('')}</div>`;
     const r = lgPanel(`${ptCabecera({ atras: eu ? 'Itzuli' : 'Volver', kicker: eu ? 'Esku pilota' : 'Pelota a mano', titulo: eu ? 'Frontoiak' : 'Frontones', der: zonas })}
-      <div class="c3" data-notr><div class="c3-escena" role="group" aria-roledescription="carrusel" aria-label="${eu ? 'Frontoiak' : 'Frontones'}">${flecha('izq')}<div class="c3-anillo">${LISTA.map(portadaF).join('')}</div>${flecha('der')}</div></div>
+      <div class="pt-medio frg-medio" data-notr><div class="pm-fila frg-fila" role="listbox" aria-label="${eu ? 'Frontoiak' : 'Frontones'}">${LISTA.map(cartaF).join('')}</div></div>
       ${ptPie({ botones: `<button type="button" class="lg-btn go c3-jugar" data-a="ok">${eu ? 'Hemen jokatu' : 'Jugar aquí'}</button>` })}`);
-    r.firstElementChild.classList.add('ef-card', 'c3-card', 'c3-pant', 'c3-ancha', 'frg-pant');
+    r.firstElementChild.classList.add('ef-card', 'pt-pant', 'frg-pant');
     r.insertAdjacentHTML('afterbegin', '<div class="frg-fondo" aria-hidden="true"><i></i><i></i></div>');
     const info = r.querySelector('.c3-info'), capas = r.querySelectorAll('.frg-fondo i'); let capa = 0;
     // (el fondo cambia con un fundido: la imagen nueva en la otra capa y, cuando entra, se apaga la de antes)
     // (difuminada sin filtro: la imagen reducida a unos pocos píxeles y estirada, ui/fondoSuave.js. Con blur() de CSS a
-    // pantalla entera el carrusel de delante iba a tirones en el iPhone; si no se puede reducir, la de siempre)
+    // pantalla entera iba a tirones en el iPhone; si no se puede reducir, la de siempre)
     let fondoN = 0;
     const fondo = (F) => { const u = imgDe(F); if (!u) return; const n = ++fondoN;
       const pon = (img) => { if (n !== fondoN || !r.isConnected) return; capa ^= 1; capas[capa].style.backgroundImage = `url("${img}")`; capas[capa].classList.add('on'); capas[capa ^ 1].classList.remove('on'); };
       fondoSuave(u, { ancho: 40, saturacion: 1.2 }).then(pon, () => pon(u)); };
     const aforo = (F) => typeof F.aforo === 'number' ? ` · ${F.aforo.toLocaleString('es-ES')} ${eu ? 'eserleku' : 'localidades'}` : '';
     const inicio = Math.max(0, LISTA.findIndex(F => F.id === f0));
-    const car = carrusel3d(r.querySelector('.c3-escena'), { ar: 3 / 4, paso: 30, vis: 1, inicio,
-      alCambiar: (i) => { const F = LISTA[i]; if (!F) return; sel = F; fondo(F);
+    const car = filaCartas(r.querySelector('.frg-fila'), { inicio,
+      alElegir: (i) => { const F = LISTA[i]; if (!F) return; sel = F; fondo(F);
         const z = zonaDe(F); r.querySelectorAll('.frg-zonas button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.z === z)));
         info.querySelector('.c3-que b').textContent = F.inventado ? (eu ? 'Jokorako asmatua' : 'Inventado para el juego') : F.lugar;
         info.querySelector('.c3-que span').textContent = tipoTxt(F) + (MIT.has(F.id) ? aforo(F) : '');   // (la línea de su historia no cabe en la fila de abajo: se lee en su ficha del menú)
         reanima(info.querySelector('.c3-que'));
-        try { localStorage.setItem(CLAVE, F.id); } catch (e) { /* sin guardado */ } } });
-    r.querySelectorAll('.c3-flecha').forEach((f, i) => f.addEventListener('click', (e) => { e.stopPropagation(); car.paso(i ? 1 : -1); }));
-    // (una zona: al primero de los suyos)
-    r.querySelectorAll('.frg-zonas button').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); const f = ZONAS.find(([k]) => k === b.dataset.z)?.[2], i = f ? LISTA.findIndex(f) : -1; if (i >= 0) car.ir(i); }));
-    if (!capas[0].style.backgroundImage && LISTA[inicio]) fondo(LISTA[inicio]);
+        try { localStorage.setItem(CLAVE, F.id); } catch (e) { /* sin guardado */ } },
+      alJugar: (i) => fin(LISTA[i] || sel) });
+    // (un tipo de cancha: al primero de los suyos)
+    r.querySelectorAll('.frg-zonas button').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); const f = ZONAS.find(([k]) => k === b.dataset.z)?.[2], i = f ? LISTA.findIndex(f) : -1; if (i >= 0) car.elige(i, true); }));
     const fin = (F) => { car.destroy(); removeEventListener('keydown', tecla, true); lgFuera(r); res(F); };
-    const tecla = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); fin(null); } };
+    const tecla = teclasFila(car, () => fin(null), () => { if (sel) fin(sel); });
     addEventListener('keydown', tecla, true);
     r.addEventListener('click', (e) => {
-      const c = e.target.closest('.c3-port[data-f]'); if (c) return fin(LISTA.find(F => F.id === c.dataset.f) || sel);
       const b = e.target.closest('[data-a]'); if (!b) return;
       if (b.dataset.a === 'ok') { if (sel) fin(sel); } else fin(null);
     });
@@ -1951,16 +1986,23 @@ function cssMenuD() {
 .pm-mos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:8px;min-height:0}
 .pm-mos.tres{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pm-mos.tres>:last-child:nth-child(3n+2){grid-column:span 2}
-.pm-t{position:relative;display:block;min-width:0;min-height:0;padding:0;border:1px solid rgba(255,255,255,.16);border-radius:10px;overflow:hidden;background:#1a0b38 var(--foto,none) var(--fpos,50% 40%)/var(--fsz,cover) no-repeat;color:#fff;text-align:left;cursor:pointer;animation:pm-entra .4s cubic-bezier(.2,.8,.2,1) var(--d,0s) both;transition:transform .15s}
-.pm-t::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,6,35,.55) 0,rgba(15,6,35,0) 20%,rgba(15,6,35,0) 36%,rgba(15,6,35,.94));pointer-events:none}
+.pm-t{position:relative;display:block;min-width:0;min-height:0;padding:0;border:0;border-radius:10px;overflow:hidden;background:#1a0b38 var(--foto,none) var(--fpos,50% 40%)/var(--fsz,cover) no-repeat;color:#fff;text-align:left;cursor:pointer;animation:pm-entra .4s cubic-bezier(.2,.8,.2,1) var(--d,0s) both;transition:transform .15s}
+.pm-t::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(15,6,35,.55) 0,rgba(15,6,35,0) 20%,rgba(15,6,35,0) 36%,rgba(15,6,35,.94));pointer-events:none}
 .pm-t:hover{transform:translateY(-2px)}
-.pm-t.sel{border-color:transparent;box-shadow:0 0 22px rgba(255,79,200,.35)}
+/* (EL FILO, SIN QUE SE TRANSPARENTE. El autor, 8 dic 2026: «Los bordes de cada bloque que se iluminan, campeonatos, frontones,
+   no terminan de estar del todo bien. Es como si se transparentaran». Cada bloque llevaba un borde de 1 o 2 px y la foto de
+   fondo pasaba por debajo de él: el borde blanco a medias salía teñido de la foto —dorado en el Manomanista, azul en el 4½—,
+   y al elegirlo el borde se volvía transparente y el filo de colores iba por dentro, con una raya de foto asomando por fuera.
+   Ahora sin borde: el filo de colores llega justo al canto del bloque, y el de color de cada modo se pinta encima de todo) */
+/* (y el resplandor, corto: la fila se desliza de lado y lo cortaba en un rectángulo; ahora le deja sitio —su relleno— y no
+   pasa de él) */
+.pm-t.sel{box-shadow:0 0 14px rgba(255,79,200,.4)}
 .pm-t.sel::before{content:"";position:absolute;inset:0;z-index:3;border-radius:inherit;padding:3px;background:conic-gradient(from var(--pm-a),#ff4fc8,#8a3cff 25%,#ff4fc8 50%,#ffc94d 62%,#ff4fc8 75%,#8a3cff);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:pm-gira 3.2s linear infinite;pointer-events:none}
 .pm-pie{position:absolute;left:12px;right:12px;bottom:10px;z-index:1;display:flex;flex-direction:column;gap:6px}
 .pm-pie small,.pm-top small{font:700 12px/1.2 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:clamp(.03em,.55cqi,.14em);text-transform:uppercase;color:color-mix(in srgb,var(--c,#ff4fc8) 60%,#fff)}
 .pm-t{container-type:inline-size}
 .pm-pie b{font:400 clamp(14px,min(5.2vh,12.5cqi),26px)/1.14 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;text-wrap:balance}
-.pm-m{border:2px solid var(--c)}
+.pm-m::after{box-shadow:inset 0 0 0 2px var(--c)}
 .pm-dest .pm-pie{gap:6px;right:120px;bottom:14px}
 .pm-dest .pm-pie b{font-size:clamp(24px,min(8.4vh,11cqi),44px)}
 .pm-fase{font:600 14px/1.25 var(--f-body,system-ui),sans-serif;color:#e8e0ff}.pm-fase em{font-style:normal;color:#ff8a96;font-weight:700}
@@ -1972,7 +2014,7 @@ function cssMenuD() {
 .pm-ir{position:absolute;right:14px;bottom:14px;z-index:2;height:44px;padding:0 16px;border-radius:8px;display:flex;align-items:center;gap:6px;background:linear-gradient(90deg,#ff2bd6,#8a3cff);font:800 20px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 6px 18px rgba(255,43,214,.35)}
 .pm-ir svg{width:16px;height:16px}
 .pm-camps{display:flex;min-height:0}
-.pm-fila{flex:1;display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 4px;scroll-snap-type:x proximity;scrollbar-width:none}
+.pm-fila{flex:1;display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:10px 12px 12px;margin:-8px -12px -8px;scroll-padding-inline:12px;scroll-snap-type:x proximity;scrollbar-width:none}
 .pm-fila::-webkit-scrollbar{display:none}
 .pm-c{flex:none;height:100%;aspect-ratio:${(1 / AR_PORT).toFixed(3)};scroll-snap-align:start;--c:#ff4fc8}
 .pm-c .pm-top{position:absolute;left:10px;right:10px;top:10px;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:6px}

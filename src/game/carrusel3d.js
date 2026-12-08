@@ -31,7 +31,11 @@ export function carrusel3d(escena, o = {}) {
   // (el velo que apaga cada portada según lo lejos que está de la de delante: siempre el último hijo, para que tape lo de
   // dentro como lo tapaba el ::after; si la portada ya lo trae de otra vez que se abrió el anillo, el mismo)
   const velo = (t) => { let v = t._velo; if (!v) { v = t.querySelector(':scope>.c3-velo'); if (!v) { v = document.createElement('i'); v.className = 'c3-velo'; v.setAttribute('aria-hidden', 'true'); } t._velo = v; }
-    if (t.lastElementChild !== v) t.append(v); return v; };
+    // (y detrás del velo, el filo de la de delante: un aro pintado encima de todo, que llega justo al canto. Antes era el contorno
+    // de la portada, por dentro, y el degradado del pie lo tapaba a medias: abajo salía gris, como transparente; y por fuera, un
+    // hilo blanco a medias. El autor, 8 dic 2026: «Los bordes de cada bloque que se iluminan… Es como si se transparentaran»)
+    let f = t._filo; if (!f) { f = t.querySelector(':scope>.c3-filo') || document.createElement('i'); f.className = 'c3-filo'; f.setAttribute('aria-hidden', 'true'); t._filo = f; }
+    if (t.lastElementChild !== f || f.previousElementSibling !== v) { t.append(v); t.append(f); } return v; };
 
   function mide() {
     const W = escena.clientWidth, H = escena.clientHeight; if (!W || !H) return;
@@ -244,7 +248,10 @@ export const CSS_CARRUSEL3D = `
   box-shadow:none;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:outline-color .25s;outline:2px solid transparent;outline-offset:-2px}
 .c3-anillo>*::after{display:none}
 .c3-anillo>*>.c3-velo{position:absolute;inset:0;border-radius:inherit;background:#07020f;opacity:0;pointer-events:none;transition:opacity .2s;will-change:opacity}
-.c3-anillo>.frente{outline-color:var(--ac,#ff4fd8);box-shadow:0 0 0 1px rgba(255,255,255,.12),0 0 26px color-mix(in srgb,var(--ac,#ff4fd8) 45%,transparent),0 18px 40px rgba(4,1,12,.55)}
+.c3-anillo>.frente{box-shadow:0 0 26px color-mix(in srgb,var(--ac,#ff4fd8) 45%,transparent),0 18px 40px rgba(4,1,12,.55)}
+.c3-anillo>*>.c3-filo{position:absolute;inset:0;z-index:4;border-radius:inherit;box-shadow:inset 0 0 0 2px var(--ac,#ff4fd8);opacity:0;transition:opacity .25s;pointer-events:none}
+.c3-anillo>.frente>.c3-filo{opacity:1}
+.c3-anillo>.ep-port>.c3-filo{display:none}
 .c3-anillo>* .c3-figs{position:absolute;left:0;right:0;top:12%;bottom:24%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
 .c3-anillo>* .c3-figs img{height:100%;width:auto;max-width:none;filter:drop-shadow(0 8px 10px rgba(4,1,12,.6))}
 .c3-pie{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:2px;padding:28px 12px 11px;background:linear-gradient(180deg,rgba(9,4,20,0),rgba(9,4,20,.55) 42%,rgba(9,4,20,.55))}
@@ -306,7 +313,8 @@ export const CSS_CARRUSEL3D = `
 .c3-anillo{z-index:1}
 .c3-anillo>:is(.c3-port,.ep-port){transition:outline-color .25s,scale .4s cubic-bezier(.2,1.25,.35,1)}
 .c3-anillo>.ep-port.frente{scale:1.05}
-.c3-anillo>.c3-port:not(.ep-port).frente{scale:1.06;outline-width:3px;outline-offset:-3px;box-shadow:0 0 0 1px rgba(255,255,255,.28),0 0 22px color-mix(in srgb,var(--ac,#ff4fd8) 60%,transparent),0 16px 30px rgba(4,1,12,.55)}
+.c3-anillo>.c3-port:not(.ep-port).frente{scale:1.06;box-shadow:0 0 22px color-mix(in srgb,var(--ac,#ff4fd8) 60%,transparent),0 16px 30px rgba(4,1,12,.55)}
+.c3-anillo>.c3-port:not(.ep-port).frente>.c3-filo{box-shadow:inset 0 0 0 3px var(--ac,#ff4fd8)}
 .c3-anillo>.c3-port.frente .c3-pie b{text-shadow:0 2px 4px rgba(0,0,0,.6),0 0 18px color-mix(in srgb,var(--ac,#ff4fd8) 55%,transparent)}
 .c3-anillo>.c3-port.frente .c3-pie small{background:var(--ac,#ff4fd8);align-self:flex-start;padding:3px 7px;border-radius:4px;text-shadow:none;color:#12061f}
 .c3-pant .c3-escena::before{content:'';position:absolute;left:50%;top:50%;z-index:0;width:calc(var(--c3w,200px) * 2.4);height:calc(var(--c3w,200px) * 2);translate:-50% -52%;border-radius:50%;pointer-events:none;
