@@ -349,6 +349,7 @@ export function palmaFuera(scene, clip, izq, obj, desde = 0, lleno = 0.1, vuelve
 // cadera, no el tobillo); (3) ni la mano ni el antebrazo ni el codo dentro del tronco: si entran, el brazo se aparta desde
 // el hombro lo justo, y suave en el tiempo
 const MECA = { muneca: 35, arriba: 20, abajo: 50, lado: 12, canto: 15 };
+const _PL = { r: new THREE.Vector3(), a: new THREE.Vector3(), e: new THREE.Vector3(), v: new THREE.Vector3(), k: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), q3: new THREE.Quaternion() };   // (la planta en el suelo: _piePlano)
 const _TOB = { y: new THREE.Vector3(0, 1, 0), D: new THREE.Quaternion(), i: new THREE.Quaternion(), tw: new THREE.Quaternion(), sw: new THREE.Quaternion(), f: new THREE.Vector3(), lat: new THREE.Vector3(), fs: new THREE.Vector3(), c: new THREE.Vector3(), fN: new THREE.Vector3(), swN: new THREE.Quaternion(), twN: new THREE.Quaternion() };   // (el tobillo en el juego: _tobillos)
 // (el tronco, por trozos: para cada hueso de la espalda, la elipse de los puntos de la malla que más mueve, en su espacio)
 export function troncoDe(scene) {
@@ -1517,6 +1518,7 @@ export class GlbChar {
     if (this.giros && !globalThis.__sinFluido) this._sinTirones(dt);
     // (el tobillo a su tope antes de sacar los pies del suelo: girar el pie puede meter la punta, y así la pierna la saca)
     if (this.giros && !globalThis.__sinTobilloJuego) this._tobillos();
+    if (this.giros && !globalThis.__sinPiePlano) this._piePlano();
     if (this.giros && !globalThis.__sinPisar) { this._sacaPies(); this._sinParedes(); }
     if (this.giros) mueveGiros(this.giros, true);
     if (this._bolaSig?.vale) { const B = this._bolaSig; B.vale = false; this.root.updateMatrixWorld(true); const d = B.h.getWorldPosition(this._bolaD || (this._bolaD = new THREE.Vector3())).sub(B.h0);
@@ -1632,6 +1634,34 @@ export class GlbChar {
         x.P.quaternion.copy(swN.multiply(twN).multiply(x.q0)); x.P.updateMatrixWorld(true);
         this._tobFix = (this._tobFix || 0) + 1; this._tobMax = Math.max(this._tobMax || 0, Math.abs(ld - ldC) / G, Math.abs(ca - caC) / G);   // (para las pruebas)
       }
+    }
+  }
+  // (DE PIE, LA PLANTA EN EL SUELO. El autor, 8 dic 2026, noche: «En la postura de reposo le sigue pasando al jugador lo de la pierna, que
+  // se le queda levantada la puntera del pie». Parado —ni andando ni corriendo ni en medio de un golpe—, con el pie en el suelo, la
+  // punta baja hasta tocarlo: si queda más de 2,5 cm por encima, el pie gira sobre el tobillo hacia abajo, del todo a partir de 5,5,
+  // poco a poco entre medias para que no salte. SIN=__sinPiePlano)
+  _piePlano() {
+    const n = this.currentName || ''; if (/^(Run|Sprint|Walk|Lateral|Shuffle|Estirada|Back|Jog)/.test(n)) return;
+    if (this._ge && (this._ge.k || 0) > 0.3) return;
+    // (cada pie: el tobillo y la punta, y cómo están en la postura de partida del esqueleto —de pie y con la planta en el suelo—: lo
+    // inclinada que va la línea del tobillo a la punta y a qué altura queda el tobillo)
+    const P = this._planoB || (this._planoB = (() => { const out = []; let sk = null; this.root.traverse(o => { if (!sk && o.isSkinnedMesh && o.skeleton?.bones?.some(b => /Toe_End$/.test(b.name))) sk = o.skeleton; }); if (!sk) return out;
+      const bone = (nm) => sk.bones.find(b => b.name.replace(/^mixamorig:?/, '') === nm), pos = (b) => new THREE.Vector3().setFromMatrixPosition(sk.boneInverses[sk.bones.indexOf(b)].clone().invert());
+      let suelo = Infinity; for (const s of ['Left', 'Right']) { const E = bone(s + 'Toe_End'); if (E) suelo = Math.min(suelo, pos(E).y); }
+      for (const s of ['Left', 'Right']) { const F = bone(s + 'Foot'), E = bone(s + 'Toe_End'); if (!F || !E) continue; const a = pos(F), e = pos(E), r = e.clone().sub(a);
+        out.push({ F, E, inc0: Math.asin(Math.max(-1, Math.min(1, r.y / r.length()))), alto0: a.y - suelo }); }
+      return out; })());
+    if (!P.length) return;
+    this.root.updateMatrixWorld(true); const y0 = this.root.getWorldPosition(_PL.r).y, sc = this.root.getWorldScale(_PL.e).y || 1, G = Math.PI / 180;
+    for (const x of P) {
+      const a = x.F.getWorldPosition(_PL.a), e = x.E.getWorldPosition(_PL.e); if (a.y - y0 > x.alto0 * sc + 0.07) continue;   // (el pie en el aire: nada)
+      const v = _PL.v.subVectors(e, a), L = v.length(); if (L < 1e-4) continue;
+      // (la puntera, más levantada que con la planta en el suelo: baja hasta 2° de esa, sin saltos —lo que se pase, eso—)
+      const inc = Math.asin(Math.max(-1, Math.min(1, v.y / L))), d = inc - x.inc0 - 2 * G; if (d < 1e-3) continue;
+      const k = _PL.k.crossVectors(v, _PL.up); if (k.lengthSq() < 1e-10) continue; k.normalize();
+      const qW = x.F.getWorldQuaternion(_PL.q), q = _PL.q2.setFromAxisAngle(k, -d).multiply(qW);
+      x.F.quaternion.copy(x.F.parent.getWorldQuaternion(_PL.q3).invert().multiply(q)); x.F.updateMatrixWorld(true);
+      this._planoFix = (this._planoFix || 0) + 1; this._planoMax = Math.max(this._planoMax || 0, d / G);   // (para las pruebas)
     }
   }
   // (el pie que haya quedado dentro del suelo después del alisado, fuera con su pierna, en el momento)

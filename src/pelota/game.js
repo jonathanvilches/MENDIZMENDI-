@@ -166,7 +166,9 @@ const CAM_COLA = 1.8;
 // (EL RITMO, PARA VER LOS GOLPES. El autor, 8 dic 2026, noche: «aunque bajes un poco el ritmo del juego, es importante que se vean
 // todas las posturas de golpeo y todos los golpeos». La pelota, un 12 % más despacio en todos los niveles: cada pelotari tiene algo
 // más de tiempo para colocarse, armar el brazo, sostenerlo y pegar, y se ve entero)
-const TEMPO_VER = 0.88;
+// (y después: «aunque el ritmo del juego baje para ver todas las posturas… eso no quiere decir que no se le aplique velocidad y fuerza a la
+// pelota». La pelota, otra vez a su velocidad y con su fuerza; lo que se ve más tiempo es el armado y el final del golpe, glbChar.js)
+const TEMPO_VER = 1;
 const CAM_TEMPO = 0.92, CAM_CORTADA = 0.88;
 // con la cámara, tu pelotari va solo a por la pelota, a su carrera de siempre; trotando en el sitio (camaraCuerpo.js,
 // trote, de 0 a 1), algo más deprisa (CAM_TROTE). Antes, sin trotar, iba al paso y no llegaba a nada
