@@ -153,3 +153,7 @@ baja además 6 cm: sotamano 53° → 39° y la cabeza 7 cm más arriba; cortada 
 baja y las rodillas dobladas. El gancho y la volea, que ya iban derechos, igual. En el partido (semilla 7) sale como antes:
 tirones 14,57 de media (antes 14,76), ninguno de más de 80, ningún pie que resbala; saltos del cuerpo de más de 2 cm/img², 612
 frente a 585.
+Y la mano derecha en el gancho de izquierda (el autor: «no me gusta cómo se queda la mano derecha. Recuerda que todo tienen que
+ser posturas humanas reales, normales, lógicas»). Medida en el pecho: al pegar se abría en horizontal hacia atrás y, después,
+se quedaba con el codo doblado a 90° y metido 12 cm por detrás del pecho. Ahora se abre un poco al costado al pegar, para
+equilibrar, y cae suelta junto a la cadera: la mano 44 cm por debajo del hombro, el codo debajo de él y casi estirado (140°).

@@ -270,17 +270,23 @@ const SIG_V2 = { ...ESPERA, ...PIERNA_IMP, c: [0.03, -0.08, 0.06], H: [5, 30, 0]
 // En la derecha de abajo, y la izquierda, en espejo —GanchoLFull—)
 const ARMA_G2 = { ...ESPERA, ...PIERNA_ARMA, c: [-0.03, -0.08, -0.03], H: [4, -25, 0], S: [4, -12, -3], S1: [2, -6, -2], S2: [1, -3, 0], N: [-10, 18, 2], Hd: [-10, 14, 0],
   Rm: [-0.24, 1.26, 0.02], Rc: [-0.8, -0.4, -0.2], Rw: 10, Rt: -20, RtN: 20, Lm: [0.20, 0.92, 0.28], Lc: [0.5, -1, -0.2], Lt: 30, Rr: [0, -25, 0] };
+// (y el otro brazo —en el gancho de izquierda, el derecho—. El autor, 8 dic 2026, noche: «En el gancho de izquierda no me gusta
+// cómo se queda la mano derecha. Recuerda que todo tienen que ser posturas humanas reales, normales, lógicas». Al pegar se abría
+// en horizontal hacia atrás, como un ala, y después se quedaba arriba con el codo echado atrás. Como en la animación: se abre
+// un poco al costado para equilibrar, con el codo doblado y la mano a la altura del pecho, y enseguida baja suelto junto a la
+// cadera, un poco por delante, con el codo debajo del hombro y casi estirado —no doblado a 90° y metido por detrás del pecho,
+// como estaba—; de ahí, a la guardia)
 const IMP_G2 = { ...ESPERA, ...PIERNA_IMP, c: [0.02, -0.08, 0.05], H: [5, 8, 0], S: [6, 8, -3], S1: [3, 4, -2], S2: [1, 2, 0], N: [-10, -6, 2], Hd: [-10, -4, 0],
-  Rm: [-0.10, 1.12, 0.38], Rc: [-0.3, -1, 0.2], Rw: -5, Rt: -30, RtN: -10, Lm: [0.50, 1.10, 0.05], Lc: [0.6, -1, 0], Lt: 30 };
+  Rm: [-0.10, 1.12, 0.38], Rc: [-0.3, -1, 0.2], Rw: -5, Rt: -30, RtN: -10, Lm: [0.40, 0.94, 0.16], Lc: [0.5, -1, -0.2], Lt: 30 };
 // (Y EL BRAZO ACABA TODO EL RECORRIDO, Y LUEGO VUELVE. El autor, 8 dic 2026, noche: «sueltas el brazo izquierdo y terminas el
 // recorrido casi en el lado derecho. Pero termina todo el brazo el recorrido y luego vuelve a su posición. En todas las posturas
 // tienes que hacer el movimiento técnico de jugada y luego vuelta a una posición de defensa». Después del contacto, el brazo cruza
 // estirado por delante del pecho hasta el otro lado (SIG_G2), acaba bajando junto a esa cadera (FIN_G2), se queda ahí un instante y
 // vuelve a la guardia)
 const PASA_G2 = { ...ESPERA, ...PIERNA_IMP, c: [0.04, -0.09, 0.07], H: [6, 26, 0], S: [6, 14, -3], S1: [3, 7, -2], S2: [2, 3, 0], N: [-8, -16, 0], Hd: [-8, -12, 0],
-  Rm: [0.16, 1.12, 0.38], Rc: [0, -1, 0.3], Rw: -10, Rt: 40, RtN: -10, Lm: [0.50, 1.08, 0.0], Lc: [0.6, -1, 0], Lt: 40 };
+  Rm: [0.16, 1.12, 0.38], Rc: [0, -1, 0.3], Rw: -10, Rt: 40, RtN: -10, Lm: [0.30, 0.78, 0.14], Lc: [0.4, -1, -0.1], Lt: 40 };
 const SIG_G2 = { ...ESPERA, ...PIERNA_SIG, c: [0.06, -0.10, 0.08], H: [8, 40, 0], S: [8, 18, -2], S1: [4, 9, 0], S2: [2, 4, 0], N: [-6, -22, 0], Hd: [-6, -18, 0],
-  Rm: [0.24, 1.10, 0.40], Rc: [0.3, -1, 0.3], Rw: -10, Rt: 40, RtN: 0, Lm: [0.30, 0.90, -0.08], Lc: [0.5, -1, 0.5], Lt: 40 };
+  Rm: [0.24, 1.10, 0.40], Rc: [0.3, -1, 0.3], Rw: -10, Rt: 40, RtN: 0, Lm: [0.24, 0.70, 0.12], Lc: [0.3, -1, -0.1], Lt: 40 };
 const FIN_G2 = { ...SIG_G2, c: [0.06, -0.11, 0.08], H: [8, 52, 0], S: [9, 24, -2], S1: [5, 12, 0], N: [-6, -30, 0], Hd: [-6, -24, 0], Rm: [0.26, 1.06, 0.40] };
 // (DE DÓNDE SALEN Y ADÓNDE VUELVEN LOS GOLPES. El autor, 8 dic 2026, con dos capturas del vídeo de los golpes: «Estas posturas
 // están mal». Todos los golpes salían de la espera activa y volvían a ella: agachado, los pies muy abiertos y las manos abiertas
