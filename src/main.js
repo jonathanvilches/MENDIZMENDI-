@@ -2,6 +2,7 @@
 // Arranque: centro de mando (hub) + motor 3D que carga cada localidad con sus misiones.
 import './util/migra.js';   // (lo primero: lo guardado con el nombre de antes pasa al de ahora)
 import './util/tactil.js';   // (<html class="tactil"> en el móvil y la tableta: los controles de pantalla)
+import './ui/cursorPelota.js';   // (en el ordenador, con ratón, el cursor es una pelota que gira al cambiar de opción)
 import './util/tele.js';   // (en una pantalla grande, la interfaz crece con ella)
 import './util/giro.js';   // (al girar el móvil, se vuelve a medir la pantalla hasta que da la medida nueva)
 import './util/fantasma.js';   // (los clics fantasma del móvil: el clic de un toque no cae en lo que aparece al levantar el dedo)
