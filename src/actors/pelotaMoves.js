@@ -259,14 +259,19 @@ const SIG_V2 = { ...ESPERA, ...PIERNA_IMP, c: [0.03, -0.08, 0.06], H: [5, 30, 0]
 // vídeo de referencia: arma con la mano alta a la derecha y el codo afuera; el brazo, doblado como un gancho, cruza por delante
 // de la cara con el cuerpo girando a la izquierda; toca delante del hombro izquierdo con la palma hacia la pared, y el brazo
 // sigue envolviendo por la izquierda. Antes subía el brazo recto por encima de la cabeza; 5 dic 2026)
-const ARMA_G2 = { ...ESPERA, ...PIERNA_ARMA, c: [-0.03, -0.05, -0.03], H: [2, -25, 0], S: [0, -12, -4], S1: [0, -6, -2], S2: [0, -3, 0], N: [-8, 20, 4], Hd: [-10, 16, 0],
-  Rm: [-0.42, 1.30, -0.10], Rc: [-0.8, 0.3, -0.5], Rw: 10, Rt: -20, RtN: 20, Lm: [0.35, 1.0, 0.20], Lc: [0.6, -1, -0.1], Lt: 20, Rr: [0, -25, 0] };
-const IMP_G2 = { ...ESPERA, ...PIERNA_IMP, c: [0.02, -0.04, 0.05], H: [3, 20, 0], S: [2, 15, -6], S1: [2, 8, -3], S2: [1, 4, 0], N: [-10, -18, 4], Hd: [-12, -14, 0],
-  Rm: [0.12, 1.22, 0.32], Rc: [-0.8, 0.4, 0.4], Rw: -5, Rt: -30, RtN: -10, Lm: [0.40, 0.90, -0.05], Lc: [0.5, -1, 0.1], Lt: 30 };
+// (Y ALTO, POR ENCIMA DE LA CABEZA. El autor, 8 dic 2026, tarde: «El gancho fatal». Pegaba a la altura de la cara, con el brazo
+// casi horizontal hacia delante, como un puñetazo: contadas desde el hombro, la mano armaba 20 cm por encima y tocaba a 14. El
+// gancho es de aire y alto, y la pelota sale de arriba abajo hacia la contracancha —game.js, strike—. Ahora arma con la mano por
+// encima del hombro, algo atrás, y la cabeza arriba mirando la pelota; toca por encima y delante de la cabeza; baja
+// cruzando por delante de la cara y acaba a la altura de la cintura, al otro lado)
+const ARMA_G2 = { ...ESPERA, ...PIERNA_ARMA, c: [-0.03, -0.05, -0.03], H: [0, -25, 0], S: [-2, -12, -4], S1: [-1, -6, -2], S2: [0, -3, 0], N: [-9, 20, 4], Hd: [-10, 16, 0],
+  Rm: [-0.30, 1.40, -0.12], Rc: [-0.8, 0.3, -0.5], Rw: 10, Rt: -20, RtN: 20, Lm: [0.35, 1.0, 0.20], Lc: [0.6, -1, -0.1], Lt: 20, Rr: [0, -25, 0] };
+const IMP_G2 = { ...ESPERA, ...PIERNA_IMP, c: [0.02, -0.04, 0.05], H: [3, 20, 0], S: [5, 15, -6], S1: [3, 8, -3], S2: [1, 4, 0], N: [-9, -18, 4], Hd: [-9, -14, 0],
+  Rm: [0.02, 1.40, 0.15], Rc: [-0.8, 0.4, 0.4], Rw: -5, Rt: -30, RtN: -10, Lm: [0.40, 0.90, -0.05], Lc: [0.5, -1, 0.1], Lt: 30 };
 const PASA_G2 = { ...ESPERA, ...PIERNA_IMP, c: [0.04, -0.07, 0.07], H: [5, 35, 0], S: [4, 20, -4], S1: [3, 10, -2], S2: [2, 5, 0], N: [-8, -24, 0], Hd: [-8, -18, 0],
-  Rm: [0.28, 1.20, 0.20], Rc: [-0.5, 0.2, 0.8], Rw: -10, Rt: 70, RtN: -10, Lm: [0.38, 0.88, -0.08], Lc: [0.4, -1, 0.3], Lt: 40 };
-const SIG_G2 = { ...ESPERA, ...PIERNA_SIG, c: [0.08, -0.12, 0.08], H: [8, 50, 0], S: [8, 20, -2], S1: [4, 10, 0], S2: [2, 5, 0], N: [-10, -26, 0], Hd: [-8, -20, 0],
-  Rm: [0.30, 1.00, 0.05], Rc: [-0.2, -0.6, 1], Rw: -10, Rt: 40, RtN: 0, Lm: [0.30, 0.85, -0.15], Lc: [0.5, -1, 0.5], Lt: 40 };
+  Rm: [0.22, 1.25, 0.25], Rc: [-0.5, 0.2, 0.8], Rw: -10, Rt: 70, RtN: -10, Lm: [0.38, 0.88, -0.08], Lc: [0.4, -1, 0.3], Lt: 40 };
+const SIG_G2 = { ...ESPERA, ...PIERNA_SIG, c: [0.08, -0.12, 0.08], H: [8, 50, 0], S: [10, 20, -2], S1: [5, 10, 0], S2: [2, 5, 0], N: [-6, -26, 0], Hd: [-6, -20, 0],
+  Rm: [0.25, 0.80, 0.12], Rc: [-0.2, -0.6, 1], Rw: -10, Rt: 40, RtN: 0, Lm: [0.30, 0.85, -0.15], Lc: [0.5, -1, 0.5], Lt: 40 };
 // (DE DÓNDE SALEN Y ADÓNDE VUELVEN LOS GOLPES. El autor, 8 dic 2026, con dos capturas del vídeo de los golpes: «Estas posturas
 // están mal». Todos los golpes salían de la espera activa y volvían a ella: agachado, los pies muy abiertos y las manos abiertas
 // a los lados con las palmas arriba —o, empezando a armar, en las caderas con los codos hacia fuera—. Ahora salen y vuelven a
@@ -575,7 +580,7 @@ const giroSaque = (o, f, A, I) => { if (SIN_('__sinGiro')) return o; const G = G
 // golpe); al botar y al pegar, unos grados más (CURVA_SAQUE, en grados para toda la espalda, por fotograma del vídeo); y la cadera
 // baja más, hasta 10 cm al pegar, con las rodillas dobladas, para que la mano siga llegando abajo)
 const TRONCO_SAQUE = { pasa: 0.7, hasta: 26 }, ESPALDA_INC = { S: 0.4, S1: 0.35, S2: 0.25 };
-const CURVA_SAQUE = [[0, 0], [6, 3], [12, 3], [15, 3], [18, -1], [21, 4], [23, 6], [26, 1], [28, 0]];
+const CURVA_SAQUE = [[0, 0], [6, 3], [12, 3], [15, 3], [18, 0], [21, 8], [23, 10], [26, 2], [28, 0]];
 const curvaSaque = (f) => { const K = CURVA_SAQUE; if (f <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (f <= K[i][0]) { const [a, x] = K[i - 1], [b, y] = K[i]; return x + (y - x) * ss1((f - a) / (b - a)); } return K[K.length - 1][1]; };
 const pieSaque = (o, f) => { const P = posturasZ; if (!P || f < 11 || f > 22 || SIN_('__sinPie')) return o;
   const g = f <= 15 ? 12 + (f - 11) * 2 : 20, i0 = Math.floor(g), i1 = Math.min(P.length - 1, i0 + 1), u = g - i0;
@@ -644,7 +649,13 @@ const suavizaReal = (R) => { const P = R.posturas, n = P.length;
 // la altura de la cabeza mientras él corre detrás de la pelota)
 // (y al acabar, el brazo sigue subiendo hasta por encima de la cabeza, casi estirado, como Egiguren en Nájera y Rekalde —los
 // vídeos que pasó el autor el 8 dic 2026: «Te dejo más saques»—, no a la altura del hombro)
-const SAQUE_SIGUE = [[51, null], [53, [-0.20, 1.10, 0.45]], [55, [-0.12, 1.48, 0.42]], [56, [-0.10, 1.66, 0.34]]], CODO_SIGUE = [-0.4, -1, -0.2];
+// (Y AL PEGAR, EL BRAZO ESTIRADO BARRIENDO DESDE ATRÁS. El autor, 8 dic 2026, tarde: «El saque muy mal». Visto de lado y de
+// frente en el contacto, el brazo iba encogido, con la mano delante del muslo y el codo atrás, o abierto al costado: el detector
+// daba la mano al lado de la cadera. Rekalde y Egiguren pegan con el brazo casi recto, que baja de arriba atrás por el costado y
+// pasa por delante del pie de delante a la altura de la rodilla. Ahora la mano, del armado al contacto, por ese camino —contada en
+// el pecho, que va inclinado— y el codo apuntando abajo y atrás)
+const SAQUE_BAJA = [[45, null], [47, [-0.22, 0.95, -0.75]], [49, [-0.16, 0.42, -0.55]], [50, [-0.12, 0.25, -0.30]], [51, [-0.08, 0.25, 0.05]]], CODO_BAJA = [-0.35, -1, -0.25];
+const SAQUE_SIGUE = [[51, [-0.08, 0.25, 0.05]], [53, [-0.20, 1.10, 0.45]], [55, [-0.12, 1.48, 0.42]], [56, [-0.10, 1.66, 0.34]]], CODO_SIGUE = [-0.4, -1, -0.2];
 const SAQUE_IZQ = [[28, null], [34, [0.32, 0.78, 0.18]], [41, [0.46, 0.74, 0.30]], [46, [0.48, 0.72, 0.28]], [50, [0.30, 0.80, -0.02]], [56, [0.28, 0.86, 0.10]]], CODO_LIBRE = [0.45, -1, -0.25];
 const brazoLibreSaque = (R) => { const P = R.posturas, d = R.desde, ss = (u) => u * u * (3 - 2 * u), lerp = (a, b, u) => a.map((x, j) => +(x + (b[j] - x) * u).toFixed(3));
   const K = SAQUE_IZQ.map(([f, v]) => [f, v || P[f - d].Lm]);
@@ -654,9 +665,12 @@ const brazoLibreSaque = (R) => { const P = R.posturas, d = R.desde, ss = (u) => 
     const o = { ...Q, Lm: lerp(Q.Lm, f >= f1 ? b : lerp(a, b, u), entra), Lc: lerp(Q.Lc, CODO_LIBRE, entra) };
     // (y el brazo que pega, después del contacto, sigue hacia delante y arriba, hacia el frontis, casi estirado, como el de
     // Rekalde: el detector lo daba recogido, con la mano junto a la cara y el codo doblado, como quien saluda)
+    if (f > SAQUE_BAJA[0][0] && f <= SAQUE_SIGUE[0][0] && !SIN_('__sinBaja')) { const S = SAQUE_BAJA.map(([g, v]) => [g, v || P[g - d].Rm]); let k = 0; while (k < S.length - 2 && f > S[k + 1][0]) k++;
+      const [g0, A] = S[k], [g1, B] = S[k + 1], w = ss(Math.max(0, Math.min(1, (f - g0) / (g1 - g0)))), e = ss(Math.min(1, (f - S[0][0]) / 2));
+      o.Rm = lerp(Q.Rm, f >= g1 ? B : lerp(A, B, w), e); o.Rc = lerp(Q.Rc, CODO_BAJA, e); }
     if (f > SAQUE_SIGUE[0][0]) { const S = SAQUE_SIGUE.map(([g, v]) => [g, v || P[g - d].Rm]); let k = 0; while (k < S.length - 2 && f > S[k + 1][0]) k++;
-      const [g0, A] = S[k], [g1, B] = S[k + 1], w = ss(Math.max(0, Math.min(1, (f - g0) / (g1 - g0)))), e = ss(Math.min(1, (f - S[0][0]) / 3));
-      o.Rm = lerp(Q.Rm, f >= g1 ? B : lerp(A, B, w), e); o.Rc = lerp(Q.Rc, CODO_SIGUE, e); }
+      const [g0, A] = S[k], [g1, B] = S[k + 1], w = ss(Math.max(0, Math.min(1, (f - g0) / (g1 - g0)))), e = SIN_('__sinBaja') ? ss(Math.min(1, (f - S[0][0]) / 3)) : 1;
+      o.Rm = lerp(Q.Rm, f >= g1 ? B : lerp(A, B, w), e); o.Rc = lerp(SIN_('__sinBaja') ? Q.Rc : CODO_BAJA, CODO_SIGUE, ss(Math.min(1, (f - S[0][0]) / 3))); }
     return o; }) }; };
 const GR = Object.fromEntries(Object.entries(GOLPES_REALES).map(([k, R]) => [k, suavizaReal(CENTRA_CADERA[k] ? centraCadera(k === 'SaqueR' ? brazoLibreSaque(R) : R) : R)]));
 // LOS GOLPES CALCADOS (7 dic 2026, noche; el autor: «Imita los golpes de las referencias. Hay que calcar los golpes. Movimientos

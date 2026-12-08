@@ -120,3 +120,16 @@ inclina la cadera en el vídeo la lleva la espalda (`TRONCO_SAQUE`), fuera la in
 suave encima (`CURVA_SAQUE`) y la cadera 10 cm más baja al pegar: agachado con las rodillas, de 14° al botar a unos 45° al armar,
 unos 30° al pegar y recto al correr. Después de pegar, la velocidad se pone (no se empuja contra el freno de tu pelotari): sube
 a 2,6 m/s y para en 1,1 s, metro y medio (game.js). Y los brazos, de arriba, bajan sueltos a los costados y de ahí a la guardia.
+
+**El brazo del saque y el gancho, alto** (8 dic 2026, noche; el autor: «No ha cambiado nada», «El gancho fatal», «El saque muy
+mal»). Puesto el saque de la mañana al lado del de ahora, en el contacto apenas se diferenciaban: los dos pegaban con el brazo
+encogido, la mano delante del muslo y el codo atrás, o abierto al costado. El detector daba la mano del saque de Rekalde al lado de
+la cadera; ahora, del armado al contacto, la mano va por su camino —arriba y atrás, abajo por el costado, estirado, y por delante
+del pie de delante— (`SAQUE_BAJA`, contada en el pecho, que va inclinado; un poco más allá de donde llega, para que el brazo vaya
+recto), y el tronco algo más doblado al pegar. Visto desde cuatro lados en la página de posturas, con cámaras que lo siguen, y en el
+partido: pega con el brazo estirado barriendo desde atrás. El gancho pegaba a la altura de la cara, con el brazo casi horizontal
+hacia delante: contadas desde el hombro, la mano armaba 20 cm por encima y tocaba a 14 (en el cuerpo nuevo, el hombro está a
+1,04 y el brazo mide 0,39; `codo` pone la mano a la distancia del codo doblado en la dirección que se le da). El gancho es de aire y
+alto, y la pelota sale de arriba abajo hacia la contracancha: ahora arma con la mano por encima del hombro, toca por encima y
+delante de la cabeza y baja cruzando hasta la cintura del otro lado. En el partido, la mano la lleva a la pelota el ajuste de
+encima (`post`), así que en los ganchos más bajos baja a buscarla.
