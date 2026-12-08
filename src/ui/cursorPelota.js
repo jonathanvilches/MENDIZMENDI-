@@ -5,6 +5,9 @@
 // deja animar un cursor de verdad, así que es un dibujo que sigue al ratón y no recibe clics (pointer-events: none).
 //  · Gira una vuelta —se ve por la costura— cada vez que el ratón pasa a otra opción (un botón, un enlace, una tarjeta, una
 //    pestaña) y cuando se navega con el teclado; hacia donde va el ratón: a la derecha, como las agujas del reloj.
+//  · Y rueda mientras se mueve el ratón, como una pelota de verdad que va por el suelo: una vuelta por cada palmo que avanza
+//    (su contorno, unos 80 px), hacia la derecha como las agujas del reloj y hacia la izquierda al revés (el autor: «y que
+//    cuando muevas el ratón la pelota gire»).
 //  · Mientras se pulsa, se encoge un poco.
 //  · En los campos de texto, el cursor de escribir de siempre.
 //  · Quieto unos segundos encima del juego (fuera de las opciones), se esconde para no tapar nada; al moverlo, vuelve. Si el
@@ -29,6 +32,7 @@ html.cursor-pelota :is(${TEXTO}) { cursor: text !important }
   will-change: transform; opacity: 0; transition: opacity .18s; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45)) }
 .cursor-pelota-bola.on { opacity: 1 }
 .cursor-pelota-bola > i { display: block; width: 100%; height: 100%; transition: scale .12s ease-out }
+@media (prefers-reduced-motion: reduce) { .cursor-pelota-bola > i { rotate: none !important } }
 .cursor-pelota-bola > i > svg { display: block; width: 100%; height: 100% }
 .cursor-pelota-bola.pulsa > i { scale: .8 }
 .cursor-pelota-bola.gira > i > svg { animation: cursor-gira .55s cubic-bezier(.2, .8, .3, 1) }
@@ -42,8 +46,9 @@ html.cursor-pelota :is(${TEXTO}) { cursor: text !important }
   document.body.appendChild(bola);
   document.documentElement.classList.add('cursor-pelota');
 
-  let x = -100, y = -100, px = 0, raf = 0, opcion = null, vuelta = 0, quietoT = 0, enTexto = false, dentro = false;
-  const pinta = () => { raf = 0; bola.style.transform = `translate3d(${x}px, ${y}px, 0)`; };
+  let x = -100, y = -100, px = 0, raf = 0, opcion = null, vuelta = 0, quietoT = 0, enTexto = false, dentro = false, giro = 0;
+  const rueda = bola.firstElementChild, PASO = 360 / (Math.PI * 26);   // (grados por píxel: una vuelta por su contorno)
+  const pinta = () => { raf = 0; bola.style.transform = `translate3d(${x}px, ${y}px, 0)`; rueda.style.rotate = `${giro.toFixed(1)}deg`; };
   const visible = () => bola.classList.toggle('on', dentro && !enTexto);
   // (una vuelta: alterna entre dos animaciones iguales para que vuelva a empezar aunque la de antes no haya acabado)
   const gira = (dir) => { bola.style.setProperty('--dir', String(dir || 1)); vuelta ^= 1; bola.classList.remove(vuelta ? 'gira' : 'gira2'); void bola.offsetWidth; bola.classList.add(vuelta ? 'gira2' : 'gira'); };
@@ -51,7 +56,10 @@ html.cursor-pelota :is(${TEXTO}) { cursor: text !important }
 
   addEventListener('pointermove', (e) => {
     if (e.pointerType && e.pointerType !== 'mouse') return;
-    px = x; x = e.clientX; y = e.clientY; if (!raf) raf = requestAnimationFrame(pinta);
+    const dx = e.clientX - x, dy = e.clientY - y; px = x; x = e.clientX; y = e.clientY;
+    // (rueda: a lo que más avance, de lado o de arriba abajo; el primer movimiento, al aparecer, no cuenta)
+    if (dentro && Math.abs(dx) + Math.abs(dy) < 200) giro = (giro + (Math.abs(dx) >= Math.abs(dy) ? dx : dy) * PASO) % 360;
+    if (!raf) raf = requestAnimationFrame(pinta);
     if (!dentro) { dentro = true; visible(); }
     esconde();
   }, { passive: true, capture: true });
