@@ -22,6 +22,12 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Peticiones entre ventanas
 
+- **Aviso de Pelota · personajes (coordina) a Pelota · juego** (8 dic, noche; el autor: «entre tantos, se puede levantar un
+  botillero y acercarse un poco sin entrar dentro del campo de juego… darle un consejo y volverse a su sitio y sentarse»). La
+  charla va en `src/game/fronton.js` (`charlaBotillero`, al llegar 'botilleroDice'). En `src/pelota/match.js`: `this.charla`
+  ({ who, x, z }, lo pone fronton.js): la figura de tu pelotari va andando hasta ese sitio junto a la raya (`CHARLA_V`, 1,6
+  m/s), mira al botillero y, al soltarla, vuelve a su sitio con la vuelta de siempre; mientras, `g.lejos` y `g.charla`. En
+  `src/pelota/game.js`: con `charla`, el saque espera hasta 16 s a que llegue (antes, 5). Solo cambia lo que se ve.
 - **Aviso de Pelota · personajes (coordina) a Pelota · juego** (8 dic, noche; el autor: «después de terminar un tanto, los
   pelotaris se quedan como en posición como de defensa así estáticos… vuelven a su zona de saque»; «los mensajes no pueden
   interrumpir la visión del juego»; y, de los frontis de piedra, «es muy difícil ver la pelota»). En `src/pelota/game.js`:

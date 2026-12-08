@@ -195,3 +195,15 @@ que la mano dibujada). 3) Al acabar el tanto, como en los vídeos de Altuna III 
 donde van, frotándose las manos o con las manos en la cadera; no corre ninguno): el que pierde a los 0,7 s y el que gana a
 los 1,3, tras celebrarlo, echan a andar a 1,7 m/s hacia su sitio del saque siguiente, de cara adonde van; al ir a sacar, lo que
 les queda, al trote (2,6 m/s; antes, quietos en guardia y luego esprintando a 6,2). La prueba: scratchpad, vuelta-ver.mjs.
+
+**La charla con el botillero entre tantos** (8 dic 2026, noche). El autor: «para dar más dinamismo al juego… entre tantos, se
+puede levantar un botillero y acercarse un poco sin entrar dentro del campo de juego… darle un consejo y volverse a su sitio
+y sentarse»; «aunque los apliques al personaje de ahora no pasa nada porque te servirán para aplicarlos a los futuros
+personajes nuevos». Cuando tu botillero tiene algo que decirte (lo que el rival te ha leído o la racha de tantos perdidos) y
+hay contracancha: se levanta de su silla, anda hasta la raya por fuera de la cancha, espera a tu pelotari —que se desvía
+andando hacia él— y le habla, con su gesto de hablar y su burbuja; luego vuelve a su silla y se sienta, y tu pelotari sigue a
+su sitio para el saque, que le espera. Como mucho una vez cada tres tantos; si no se puede (por parejas, sin contracancha, en
+el descanso, en pleno juego), su burbuja sola. Sin animación de levantarse ni de sentarse en la figura (la sentada es su
+postura de la grada y la de pie, otra): se funden en casi medio segundo mientras la de pie sube o baja un palmo. Todo en
+`game/fronton.js` (charlaBotillero) y `pelota/match.js` (charla), con la figura que tenga cada botillero: sirve igual para los
+nuevos. La prueba: scratchpad, charla-ver.mjs.

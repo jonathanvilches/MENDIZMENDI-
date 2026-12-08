@@ -178,8 +178,14 @@ async function makeBotilleros(G, C, pairs) {
     const sale = { x: b.x - (pairs ? 0.75 : 0.45), z: Math.max(0.8, Math.min(COURT.L - 0.6, b.z + s * 0.75)) };
     r.sale = g.localToWorld(new THREE.Vector3(sale.x, 0, sale.z)); r.pie = g.localToWorld(new THREE.Vector3(p.x, 0, p.z));
     r.yawMira = yaw + Math.atan2(pel.x - p.x, pel.z - p.z);
+    // (para la charla entre tantos, charlaBotillero: dónde se levanta —delante de su silla, de cara a la cancha— y si hay
+    // contracancha donde esperar a su pelotari junto a la raya sin pisar la cancha; por parejas, no)
+    r.bz = b.z; r.conRaya = !pairs && (C.contra ?? 2.6) >= 1.2; r.yawSilla = yaw + MIRA_SENTADO;
+    r.silla = g.localToWorld(new THREE.Vector3(b.x - 0.32, 0, b.z));
     r.obj.name = 'botillero-' + lado; r.obj.userData.modelo = B.persona; r.modelo = B.persona; r.datos = B; r.lado = lado;
     r.obj.position.copy(r.sale); r.obj.visible = false; r.viene = false;
+    // (sus materiales, solo suyos: al levantarse y al sentarse se funde con su figura sentada, y la de la grada no debe notarlo)
+    r.obj.traverse(o => { if (o.isMesh && o.material) o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone(); });
     G.scene.add(r.obj);
     // (y sentado en su silla, de cara a la cancha: el respaldo queda a 0,19 detrás del centro del asiento)
     try { const m = await sentadoBotillero(B.persona);
@@ -207,8 +213,45 @@ function sigueBola(m, bola, dt) {
 // (un botillero, en cada fotograma. Mientras se juega, sentado. En el descanso, con su pelotari ya sentado, de pie: espera
 // al lado de su silla lo que dura el negro y va andando hasta delante de él, mirando adonde va; al llegar se para y se
 // vuelve hacia él, sin saltos. Solo andar y estar quieto, las animaciones de la figura: nada encima)
-function mueveBotillero(a, D, dt, bola) {
+// LA CHARLA ENTRE TANTOS (8 dic 2026; el autor: «para dar más dinamismo al juego… entre tantos, se puede levantar un botillero
+// y acercarse un poco sin entrar dentro del campo de juego… darle un consejo y volverse a su sitio y sentarse»; «aunque los
+// apliques al personaje de ahora no pasa nada porque te servirán para aplicarlos a los futuros personajes nuevos»). Cuando tu
+// botillero tiene algo que decirte ('botilleroDice') y hay contracancha, en vez de la burbuja sola: se levanta de su silla,
+// anda hasta la raya —por fuera, sin pisar la cancha—, espera a que llegue tu pelotari (match.js, charla: se desvía hacia él),
+// le habla (su gesto de hablar y su burbuja, ya en la pausa) y vuelve a su silla a sentarse; tu pelotari sigue a su sitio y el
+// saque espera a que llegue (game.js). Sin animación de levantarse ni de sentarse —la figura sentada es su postura de la grada,
+// la de pie, otra—: al levantarse, la de pie aparece subiendo un palmo mientras la sentada se apaga, y al sentarse, al revés;
+// casi medio segundo. En la repetición, quieto. Como mucho una vez cada tres tantos
+const CHARLA = { levanta: 0.45, sienta: 0.45, baja: 0.22, espera: 8, habla: 2.8, cada: 3 };
+const opacidad = (obj, k) => obj.traverse(o => { if (!o.isMesh || !o.material) return; for (const m of [].concat(o.material)) { m.transparent = k < 0.999; m.opacity = k; m.depthWrite = k > 0.5; } });
+function finCharla(a) { const s = a.sentado; a.charla = null; a.obj.visible = false; opacidad(a.obj, 1); if (s) { s.visible = true; opacidad(s, 1); } }
+function charlaBotillero(a, dt, bola, M) {
+  const C = a.charla, o = a.obj, s = a.sentado;
+  if (M?.replay) { a.update(0, 0, true, 0); return; }
+  const sig = (f) => { C.fase = f; C.t = 0; };
+  // (andando hasta dest, mirando adonde va; al llegar se vuelve hacia yawFin. true cuando ya está y mira donde toca)
+  const anda = (dest, yawFin) => { const dx = dest.x - o.position.x, dz = dest.z - o.position.z, d = Math.hypot(dx, dz);
+    let v = 0, hacia = yawFin;
+    if (d > 0.02) { v = Math.min(PASO_BOT, Math.max(0.45, d * 2.4)); const k = Math.min(1, v * dt / d); o.position.x += dx * k; o.position.z += dz * k; hacia = Math.atan2(dx, dz); }
+    else { o.position.x = dest.x; o.position.z = dest.z; }
+    const g = giroCorto(hacia - o.rotation.y), paso = GIRO_BOT * dt; o.rotation.y += Math.abs(g) <= paso ? g : Math.sign(g) * paso;
+    a.update(dt, v, true, 0); return v === 0 && Math.abs(giroCorto(yawFin - o.rotation.y)) < 0.05; };
+  C.t += dt;
+  if (C.fase === 'levanta' || C.fase === 'sienta') {
+    const sube = C.fase === 'levanta', k = Math.min(1, C.t / (sube ? CHARLA.levanta : CHARLA.sienta)), e = k * k * (3 - 2 * k), w = sube ? e : 1 - e;
+    if (sube && C.t <= dt * 1.01) { o.position.copy(a.silla); o.rotation.y = a.yawSilla; o.visible = true; }
+    o.position.y = a.silla.y - CHARLA.baja * (1 - w); opacidad(o, w); if (s) { s.visible = true; opacidad(s, 1 - w); sigueBola(s, null, dt); }
+    a.update(dt, 0, true, 0);
+    if (k >= 1) { if (sube) { if (s) s.visible = false; opacidad(o, 1); o.position.y = a.silla.y; sig('va'); } else finCharla(a); }
+  } else if (C.fase === 'va') { if (anda(a.raya, a.yawSilla)) sig('espera'); }
+  else if (C.fase === 'espera') { a.update(dt, 0, true, 0); if (M?.charla?.llego || C.t > CHARLA.espera) sig('habla'); }
+  else if (C.fase === 'habla') { if (C.t <= dt * 1.01) C.dice?.(); a.talking = 0.25; a.update(dt, 0, true, 0);
+    if (C.t > CHARLA.habla) { if (M?.charla) M.charla.suelta = true; sig('vuelve'); } }
+  else if (C.fase === 'vuelve') { if (anda(a.silla, a.yawSilla)) sig('sienta'); }
+}
+function mueveBotillero(a, D, dt, bola, M) {
   const o = a.obj, u = o.userData, aqui = !!(D && D.dentro && !D.fuera);
+  if (a.charla) { if (D) { if (M?.charla) M.charla.suelta = true; finCharla(a); } else return charlaBotillero(a, dt, bola, M); }
   if (a.sentado) { a.sentado.visible = !aqui; if (!aqui) sigueBola(a.sentado, bola, dt); }
   if (!aqui) { a.viene = false; u.llegado = false; o.visible = false; return; }
   if (!a.viene) { a.viene = true; a.espera = DESC.fundido.negro; u.llegado = false; o.position.copy(a.sale); o.rotation.y = Math.atan2(a.pie.x - a.sale.x, a.pie.z - a.sale.z); o.visible = true; }
@@ -1014,7 +1057,15 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         // (el consejo del botillero en el descanso, en la ventana de conversación de los vecinos, con su retrato; mientras
         // se lee, el descanso espera, y al cerrarla vuelven al saque: match.js)
         if (e.type === 'botillero' && G.ui?.dialog) { e.abre(); const B = botilleroTuyo(), img = retratoBotillero(B); G.ui.dialog(e.lineas.map(text => ({ who: `${B.nombre} · ${isEU() ? e.quien : B.girl ? 'Tu botillera' : e.quien}`, img, icon: 'talk', text }))).then(e.fin, e.fin); }
-        if (e.type === 'botilleroDice') try { burbujaBotillero(botilleroTuyo(), e.texto, () => { const g = match?.game; return !match?.active || !g || g.phase === 'rally' || g.phase === 'servePrep'; }); } catch (er) { console.warn('botillero', er); } },
+        if (e.type === 'botilleroDice') try { const vivo = () => { const g = match?.game; return !match?.active || !g || g.phase === 'rally' || g.phase === 'servePrep'; }, dice = () => burbujaBotillero(botilleroTuyo(), e.texto, vivo);
+          // (la charla con tu botillero junto a la raya, charlaBotillero; si no se puede —por parejas, sin contracancha, en el
+          // descanso, en pleno juego o si ya habló hace poco—, su burbuja sola, como antes)
+          const a = botis.find(b => b.lado === 'you'), g = match?.game, tantos = (g?.score?.you || 0) + (g?.score?.rival || 0);
+          if (a?.conRaya && a.silla && !a.charla && !match.charla && !match.desc && g && !g.pairs && (g.phase === 'point' || g.phase === 'serveWait') && tantos - (a.ultimaCharla ?? -9) >= CHARLA.cada) {
+            const z = Math.max(a.bz - 2.5, Math.min(a.bz + 2.5, g.players.you.z));
+            a.raya = fronton.court.group.localToWorld(new THREE.Vector3(COURT.W / 2 + 0.42, 0, z)); a.ultimaCharla = tantos;
+            match.charla = { who: 'you', x: COURT.W / 2 - 0.72, z, bx: COURT.W / 2 + 0.42 }; a.charla = { fase: 'levanta', t: 0, dice };
+          } else dice(); } catch (er) { console.warn('botillero', er); } },
     }); } catch (e) { console.warn('frontón', e); apunta('frontón', e); done({ win: false, error: true }); return; }   // (si no se monta, de vuelta al pueblo)
     // (el juez del 4 le pasa la pelota al que va a sacar, como en la tele: dónde tiene la mano y su gesto de lanzarla por
     // debajo hacia él; match.js, pelotaDelJuez. 6 dic 2026)
@@ -1033,7 +1084,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       try { if (seated) { seated.visible = !seated.userData.espera && !(fronton.court.labrit && G.sky && !G.sky.indoor); if (seated.visible) seated.tick(match.t || 0, cheerT > 0 ? 1 : 0.15, seatedZ, G.camera); if (cheerT > 0 && (cheerT -= dt) <= 0) seated.cheer(false); } } catch (e) { console.warn('público', e); apunta('público', e); seated = null; }
       // (los jueces siguen la pelota con la mirada)
       // (los botilleros: sentados en su silla; en el descanso, con su pelotari ya sentado, llegan andando hasta delante de él)
-      try { if (botis.length) { const D = match.desc, b = fronton.court?.ball, bola = b && b.visible !== false ? b.getWorldPosition(_bolaW) : null; for (const a of botis) mueveBotillero(a, D, dt, bola); } } catch (e) { console.warn('botilleros', e); botis = []; }
+      try { if (botis.length) { const D = match.desc, b = fronton.court?.ball, bola = b && b.visible !== false ? b.getWorldPosition(_bolaW) : null; for (const a of botis) mueveBotillero(a, D, dt, bola, match); } } catch (e) { console.warn('botilleros', e); botis = []; }
       try { if (jueces.length) { const b = match.game.ball.p, w = fronton.court.group.localToWorld(_jv.set(b.x, 0, b.z)); for (const j of jueces) { j.mira = j.lanza > 0 && j.lanzaA ? j.lanzaA : w; j.update(dt, null); brazoJuez(j, dt); lanzaJuez(j, dt); } } } catch (e) { console.warn('jueces', e); apunta('jueces', e); jueces = []; }
     };
     })().catch(fail);

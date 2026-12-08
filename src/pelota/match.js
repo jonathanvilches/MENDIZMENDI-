@@ -71,6 +71,7 @@ const clamp1 = (v) => Math.max(-1, Math.min(1, v));
 // en los vídeos de los partidos— y lo que les queda, cuando toca sacar, lo hacen al trote; antes, quietos en guardia hasta el
 // saque y luego a 6,2, esprintando)
 const VUELTA = { v: 2.6, acel: 5, freno: 4 };
+const CHARLA_V = 1.6;   // (a qué paso va hacia su botillero en la charla de entre tantos, m/s: andando)
 // (la pelota del saque, en la mano, a su tamaño de verdad —4,6 cm de radio—: la de juego se dibuja más grande, para verla de
 // lejos; en Herri Pilota, algo menos: rules.js)
 const BOLA_EN_MANO = 0.046 / COURT.BALL_R;
@@ -2019,9 +2020,29 @@ export class PelotaMatch {
         if (Math.hypot(S.ox, S.oz) < 0.03) { S.ox = S.oz = 0; S.vel = 0; }
         px += S.ox; pz += S.oz;
       } else S.vel = 0;
+      // (LA CHARLA CON SU BOTILLERO ENTRE TANTOS, game/fronton.js charlaBotillero: la figura se desvía andando hasta la raya, donde
+      // la espera él, y allí se queda mientras le habla; al acabar —suelta—, vuelve a su sitio como siempre, con la vuelta de
+      // arriba, y el saque la espera. En la repetición, quieta. El juego sigue con su sitio: solo cambia lo que se ve)
+      const CH = this.charla?.who === who ? this.charla : null;
+      if (CH && !this.replay) {
+        if (CH.fx == null) { CH.fx = S.x; CH.fz = S.z; }
+        if (!CH.suelta) {
+          const dx = CH.x - CH.fx, dz = CH.z - CH.fz, d = Math.hypot(dx, dz), v = d > 0.03 ? Math.min(CHARLA_V, Math.max(0.5, d * 2)) : 0, st = Math.min(d, v * dt);
+          if (d > 1e-4) { CH.fx += dx / d * st; CH.fz += dz / d * st; }
+          CH.v = dt > 0 ? st / dt : 0; CH.llego = d < 0.06; S.ox = S.oz = 0; S.vel = 0; S.v = Math.max(S.v, CH.v);
+        } else { S.ox = CH.fx - P.x; S.oz = CH.fz - P.z; S.vel = 0; this.charla = null; this.charlaT = this.t; }
+        px = CH.fx; pz = CH.fz;
+      }
+      g.charla = !!this.charla || (this.charlaT != null && this.t - this.charlaT < 8);
+      // (y mientras le habla, de pie y suelto —la postura de reposo, 'Idle'—, no agachado en guardia mirando a la nada: el autor,
+      // 8 dic, de los pelotaris entre tantos, «se quedan como en posición como de defensa así estáticos»; al acabar, la de antes)
+      { const R = side.rig, quiere = !!(CH && CH.llego && !CH.suelta);
+        if (R?.setStance && R.char) { const SA = this.stanceAntes ||= {};
+          if (quiere && !(who in SA)) { SA[who] = R.char.idleName ?? null; R.setStance('Idle'); }
+          else if (!quiere && who in SA) { R.setStance(SA[who]); delete SA[who]; } } }
       if (D) { D.w[who] = ch ? 1 : 0; if (ch) D.sit[who] ??= D.tDentro; }
       // (aún volviendo: el saque espera, game.js; y hasta que se acaba el fundido de la vuelta del descanso)
-      (g.lejos ||= {})[who] = Math.hypot(S.ox, S.oz) > 0.5 || !!(D && D.fin != null && !(D.fuera && this.t - D.tFuera > DESC.fundido.negro));
+      (g.lejos ||= {})[who] = Math.hypot(S.ox, S.oz) > 0.5 || !!CH || !!(D && D.fin != null && !(D.fuera && this.t - D.tFuera > DESC.fundido.negro));
       S.x = px; S.z = pz;
       // (la pelota, al alcance de la mano: el que va a golpear se estira hacia ella en sus últimas décimas, lo justo para que
       // su mano llegue, y vuelve a su sitio después del golpe. Solo en la imagen: el juego sigue con su sitio. Medido en
@@ -2056,6 +2077,8 @@ export class PelotaMatch {
       if (P.corre && !pegando) yaw = Math.atan2(P.vx, P.vz);
       else if (S.v > 0.8) yaw = Math.atan2(-S.ox, -S.oz);   // (yendo a su sitio para el saque, mira hacia donde va)
       else if (g.phase === 'point' && P.vuelve && (P.speed || 0) > 0.5) yaw = Math.atan2(P.vx, P.vz);   // (y andando hacia él al acabar el tanto, game.js vuelveAlSitio)
+      // (yendo hacia su botillero, de cara adonde va; ya con él, mirándole: está a su derecha, fuera de la cancha)
+      { const C2 = this.charla?.who === who ? this.charla : null; if (C2 && C2.fx != null) yaw = C2.llego ? Math.PI / 2 : Math.atan2(C2.x - C2.fx, C2.z - C2.fz); }
       // (al saludar en la salida, de cara a la cámara. El que gana el tanto celebra de cara a la grada, sin más: antes se
       // giraba para mirar a la cámara, que estaba a su espalda y luego cambiaba de plano, y daba media vuelta sobre sí mismo
       // en cada tanto, y en el último, con la cámara dando la vuelta, no paraba de girar)
@@ -2437,11 +2460,22 @@ export class PelotaMatch {
     // (la salida de los pelotaris: sus dos planos, con un corte entre uno y otro)
     { const pl = this.entra?.go ? (this.entra.salu ? 2 : 1) : 0; if (pl !== (this.entraPl || 0)) { this.entraPl = pl; this.camInit = false; }
       if (pl) { const [p, l] = this.camEntrada(); lp[0] = p[0]; lp[1] = p[1]; lp[2] = p[2]; ll[0] = l[0]; ll[1] = l[1]; ll[2] = l[2]; } }
+    // (LA CHARLA ENTRE TANTOS con tu botillero junto a la raya —game/fronton.js, charlaBotillero—: mientras te habla, el plano de
+    // los dos, desde dentro de la cancha y algo hacia el fondo, como el de la charla del descanso; con un corte al entrar y otro
+    // al salir. Antes y después, la cámara de siempre, que en el saque enfoca al que saca y la charla se quedaba fuera)
+    { const C = this.charla, on = !!(C && C.who === 'you' && C.llego && !C.suelta && !this.replay && !this.desc);
+      if (on !== !!this.charlaTOn) { this.charlaTOn = on; this.camInit = false; }
+      // (el botillero, en su sitio junto a la raya, el que le dio fronton.js —bx—, con la cabeza a 1,6 m: la cabeza de su figura,
+      // cabezaBot, a veces salía a casi 200 m —un hueso que no era el suyo— y la cámara se iba contra una pared)
+      if (on) { const T = this.T, b = new T.Vector3(C.bx ?? COURT.W / 2 + 0.42, 1.6, C.z);
+        const top = Math.max(1.75, b.y) + 0.4, mx = (C.fx + b.x) / 2, mz = (C.fz + b.z) / 2, an = 0.62, dx = -Math.cos(an), dz = Math.sin(an);
+        const t = Math.tan(CHARLA_FOV * Math.PI / 360), asp = Math.max(1, this.cam.aspect || 1.78), H = Math.max(2.5, Math.min(2.9, 5.2 / asp)), D = H / (2 * t), ly = top + 0.12 * H - H / 2;
+        lp[0] = mx + dx * D; lp[1] = ly + 0.08; lp[2] = mz + dz * D; ll[0] = mx; ll[1] = ly; ll[2] = mz; this.charlaFov = CHARLA_FOV; } }
     if (this.tour) { const [cp, cl] = this.tourCams[this.tour.i]; lp[0] = cp[0]; lp[1] = cp[1]; lp[2] = cp[2]; ll[0] = cl[0]; ll[1] = cl[1]; ll[2] = cl[2]; this.tourMat.opacity = 0.45 + 0.3 * Math.sin(this.t * 4); }   // (parpadea: se ve que está resaltada)
     // cámara dinámica (se puede quitar en Más opciones): sigue un poco la pelota de lado, se acerca con cada golpe fuerte
     // y se inclina apenas hacia donde va. Todo suave y pequeño, para dar vida sin perder de vista la cancha ni la pelota
     let dyn = 0;
-    if (this.camDyn && !this.camFija && !this.detrasOn && !this.tour && (g.phase === 'rally' || g.phase === 'serveWait' || g.phase === 'servePrep')) {
+    if (this.camDyn && !this.camFija && !this.detrasOn && !this.tour && !this.charlaTOn && (g.phase === 'rally' || g.phase === 'serveWait' || g.phase === 'servePrep')) {
       const B = g.ball, bx = Math.max(-COURT.W * 0.5, Math.min(COURT.W * 0.5, B.p.x)), kk = this.kick || 0;
       ll[0] += (bx - ll[0]) * CALMA.ladoMira; lp[0] += (bx - lp[0]) * CALMA.ladoCam;
       ll[1] += Math.max(0, Math.min(2, B.p.y - 1.5)) * 0.15;
@@ -2452,7 +2486,7 @@ export class PelotaMatch {
     this.cabe(lp, ll);
     // (los planos de juego: tu pelotari, o el que va a golpear si está más al fondo, siempre en cuadro: encuadra)
     // (zP: a qué fondo está el que hay que ver; en el plano de detrás, siempre tú)
-    const juego = !enPlano && !this.fijaOn && !this.tour && !this.tossCam && !this.entraPl && ['rally', 'serveWait', 'servePrep', 'point'].includes(g.phase);
+    const juego = !enPlano && !this.fijaOn && !this.tour && !this.tossCam && !this.entraPl && !this.charlaTOn && ['rally', 'serveWait', 'servePrep', 'point'].includes(g.phase);
     // (borde: en el plano general, 0,8: justo por debajo de donde ya caen sus pies en el plano de siempre, que así no cambia)
     const borde = this.detrasOn ? 0.9 : 0.8, zP = this.detrasOn ? you.z : cz; let cerca = 0, dT = 0;
     if (juego) { dT = this.encuadra(lp, ll, zP, this.cam.fov, borde); cerca = this.detrasOn ? Math.max(0, Math.min(1, (3.6 - dT) / 1.2)) : Math.max(0, Math.min(1, (6.8 - dT) / 3.4)); }
