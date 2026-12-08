@@ -349,6 +349,7 @@ export function palmaFuera(scene, clip, izq, obj, desde = 0, lleno = 0.1, vuelve
 // cadera, no el tobillo); (3) ni la mano ni el antebrazo ni el codo dentro del tronco: si entran, el brazo se aparta desde
 // el hombro lo justo, y suave en el tiempo
 const MECA = { muneca: 35, arriba: 20, abajo: 50, lado: 12, canto: 15 };
+const _TOB = { y: new THREE.Vector3(0, 1, 0), D: new THREE.Quaternion(), i: new THREE.Quaternion(), tw: new THREE.Quaternion(), sw: new THREE.Quaternion(), f: new THREE.Vector3(), lat: new THREE.Vector3(), fs: new THREE.Vector3(), c: new THREE.Vector3(), fN: new THREE.Vector3(), swN: new THREE.Quaternion(), twN: new THREE.Quaternion() };   // (el tobillo en el juego: _tobillos)
 // (el tronco, por trozos: para cada hueso de la espalda, la elipse de los puntos de la malla que más mueve, en su espacio)
 export function troncoDe(scene) {
   // (de todas las mallas con huesos —el cuerpo, la camiseta, la cabeza—: la mayor no siempre es la del tronco)
@@ -1514,6 +1515,8 @@ export class GlbChar {
     if (this.giros && !globalThis.__sinFlexion) this._flexiona(dt);
     if (this.giros && !globalThis.__sinPisar) this._pisaSuelo(dt);
     if (this.giros && !globalThis.__sinFluido) this._sinTirones(dt);
+    // (el tobillo a su tope antes de sacar los pies del suelo: girar el pie puede meter la punta, y así la pierna la saca)
+    if (this.giros && !globalThis.__sinTobilloJuego) this._tobillos();
     if (this.giros && !globalThis.__sinPisar) { this._sacaPies(); this._sinParedes(); }
     if (this.giros) mueveGiros(this.giros, true);
     if (this._bolaSig?.vale) { const B = this._bolaSig; B.vale = false; this.root.updateMatrixWorld(true); const d = B.h.getWorldPosition(this._bolaD || (this._bolaD = new THREE.Vector3())).sub(B.h0);
@@ -1595,6 +1598,41 @@ export class GlbChar {
     const H2 = x.H.getWorldPosition(T0.a).sub(S), Tl = T0.b.subVectors(T, S);
     if (H2.lengthSq() > 1e-10 && Tl.lengthSq() > 1e-10) ponMundo(x.A, new THREE.Quaternion().setFromUnitVectors(H2.normalize(), Tl.normalize()).multiply(x.A.getWorldQuaternion(new THREE.Quaternion())));
     ponMundo(x.H, qH.clone());
+  }
+  // (EL PIE NUNCA SE TUERCE. El autor, 8 dic 2026, noche, con un vídeo de la repetición: «al final se le acaba torciendo el pie… esto
+  // no puede ocurrir, que los pies se le tuerzan». Los movimientos ya traen el tobillo dentro de lo humano —mecanicaReal, al
+  // cargarlos—, pero lo que se pone encima en el juego —la mezcla de dos movimientos, la pierna que se dobla o se estira para pisar,
+  // el alisado— podía dejar el pie girado de lado respecto a la pierna. Ahora, en cada imagen y lo último en las piernas, el tobillo
+  // con sus topes de siempre —MECA: la punta 20° arriba y 50° abajo, 12° a los lados y 15° de canto—; el pie que se pase, a su tope.
+  // SIN=__sinTobilloJuego)
+  _tobillos() {
+    const L = this._tob || (this._tob = (() => {
+      const out = []; let sk = null; this.root.traverse(o => { if (!sk && o.isSkinnedMesh && o.skeleton?.bones?.some(b => /Foot$/.test(b.name))) sk = o.skeleton; }); if (!sk) return out;
+      const bone = (n) => sk.bones.find(b => b.name.replace(/^mixamorig:?/, '') === n);
+      for (const s of ['Left', 'Right']) { const Lg = bone(s + 'Leg'), P = bone(s + 'Foot'), D = bone(s + 'ToeBase'); if (!Lg || !P || !D || P.parent !== Lg) continue;
+        // (el pie en reposo, en el espacio de la pierna: de las matrices del esqueleto en su postura de partida)
+        const iL = sk.bones.indexOf(Lg), iP = sk.bones.indexOf(P), wL = sk.boneInverses[iL].clone().invert(), wP = sk.boneInverses[iP].clone().invert();
+        const q0 = new THREE.Quaternion(); wL.invert().multiply(wP).decompose(new THREE.Vector3(), q0, new THREE.Vector3());
+        out.push({ P, q0, f0: D.position.clone().applyQuaternion(q0).normalize() }); }
+      return out; })());
+    if (!L.length) return;
+    const G = Math.PI / 180, yL = _TOB.y, M = MECA;
+    for (const x of L) {
+      const f0 = x.f0, D = _TOB.D.copy(x.P.quaternion).multiply(_TOB.i.copy(x.q0).invert());
+      const dt = D.x * f0.x + D.y * f0.y + D.z * f0.z; _TOB.tw.set(f0.x * dt, f0.y * dt, f0.z * dt, D.w); if (_TOB.tw.lengthSq() < 1e-12) _TOB.tw.identity(); _TOB.tw.normalize();
+      const sw = _TOB.sw.copy(D).multiply(_TOB.i.copy(_TOB.tw).invert()), f = _TOB.f.copy(f0).applyQuaternion(sw);
+      let ca = 2 * Math.atan2(_TOB.tw.x * f0.x + _TOB.tw.y * f0.y + _TOB.tw.z * f0.z, _TOB.tw.w); if (ca > Math.PI) ca -= 2 * Math.PI; if (ca < -Math.PI) ca += 2 * Math.PI;
+      const lat = _TOB.lat.crossVectors(f0, yL).normalize(), ld = Math.asin(Math.max(-1, Math.min(1, f.dot(lat))));
+      const fs = _TOB.fs.copy(f).addScaledVector(lat, -f.dot(lat)).normalize(), ab = Math.atan2(_TOB.c.crossVectors(f0, fs).dot(lat), f0.dot(fs));
+      const sAb = _TOB.c.crossVectors(f0, yL).dot(lat) > 0 ? 1 : -1;
+      const abC = Math.max(-M.arriba * G, Math.min(M.abajo * G, ab * sAb)) * sAb, ldC = Math.max(-M.lado * G, Math.min(M.lado * G, ld)), caC = Math.max(-M.canto * G, Math.min(M.canto * G, ca));
+      if (Math.abs(abC - ab) > 1e-3 || Math.abs(ldC - ld) > 1e-3 || Math.abs(caC - ca) > 1e-3) {
+        const fN = _TOB.fN.copy(f0).applyAxisAngle(lat, abC), ej = _TOB.c.crossVectors(lat, fN).normalize(); fN.applyAxisAngle(ej, -ldC);
+        const swN = _TOB.swN.setFromUnitVectors(f0, fN.normalize()), twN = _TOB.twN.setFromAxisAngle(f0, caC);
+        x.P.quaternion.copy(swN.multiply(twN).multiply(x.q0)); x.P.updateMatrixWorld(true);
+        this._tobFix = (this._tobFix || 0) + 1; this._tobMax = Math.max(this._tobMax || 0, Math.abs(ld - ldC) / G, Math.abs(ca - caC) / G);   // (para las pruebas)
+      }
+    }
   }
   // (el pie que haya quedado dentro del suelo después del alisado, fuera con su pierna, en el momento)
   _sacaPies() {

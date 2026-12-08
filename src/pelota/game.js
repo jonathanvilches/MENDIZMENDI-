@@ -44,6 +44,23 @@ export function riteSaque(t) {
   for (let i = 0; i < RITO_SAQUE.botes.length; i++) { const u = (tt - RITO_SAQUE.botes[i]) / RITO_SAQUE.dura; if (u >= 0 && u <= 1) return { i, u }; }
   return null;
 }
+// (EL RITUAL DEL SAQUE, COMO EN EL FRONTÓN. El autor, 8 dic 2026, noche: «Cuando van a sacar, la pelota la coge el que ha perdido el
+// tanto y pelotea varias veces contra el suelo. Luego se la pasa a la persona que va a hacer el saque y ya se inicia el saque. Ese es
+// el ritual que se hace antes de cada saque». Contado desde que los dos están en su sitio —listoT—: el que ha perdido la bota dos
+// veces —botes, cada una «dura» s—; a los «pasa» s se la pasa al que saca con un lanzamiento suave por abajo —como Laso a Altuna III
+// en el vídeo de la semifinal— y le llega a la mano derecha en «vuelo» s; la máquina saca «saca» s después. Cuándo hay ritual lo dice match.js —ritoPierde: mano a mano y con los pelotaris
+// nuevos—; si no, el pase del juez y los dos botes del que saca, como antes. match.js dibuja la pelota y los brazos: ritoPierdeEn)
+// (y el autor, después: «no tienes que replicar lo mismo… El que va a restar el saque mira la pelota y hace un par de peloteos y se la
+// pasa al que va a sacar»: la mira un momento —hasta el primer bote—, dos botes y el pase)
+export const RITO_PIERDE = { botes: [0.6, 1.15], dura: 0.45, pasa: 1.75, vuelo: 1.0, saca: 0.6 };
+/** En qué va el ritual del que ha perdido, t segundos después de que estén los dos en su sitio: { fase: 'lleva' | 'bota' | 'pasa' |
+ *  'recibido', i (el bote), u (por dónde va el bote, de 0 a 1), q (por dónde va el pase, de 0 a 1) } */
+export function ritoPierdeEn(t) {
+  const R = RITO_PIERDE; if (t == null || t < 0) return { fase: 'lleva' };
+  for (let i = 0; i < R.botes.length; i++) { const u = (t - R.botes[i]) / R.dura; if (u >= 0 && u <= 1) return { fase: 'bota', i, u }; }
+  if (t < R.pasa) return { fase: 'lleva' };
+  const q = (t - R.pasa) / R.vuelo; return q < 1 ? { fase: 'pasa', q } : { fase: 'recibido', q: 1 };
+}
 // (la salida: andando, y a cada segundo más deprisa, hasta el trote: RUN_V0 + RUN_A × segundos)
 const RUN_V0 = 1.4, RUN_A = 1.7;
 // (el final de la carrerilla, frenando: a SERVE_FRENA0 m/s en el sitio del bote y SERVE_FRENA m/s más por cada metro antes; y
@@ -343,6 +360,8 @@ export class PelotaGame {
   team(sd) { return this.pairs ? [sd, sd + 'Mate'] : [sd]; }
   // quién saca: en el mano a mano, el del lado que saca; por parejas, su delantero
   serverP() { return this.pairs ? this.team(this.server).find(id => this.role[id] === 'delantero') : this.server; }
+  // (el que ha perdido el tanto y hace el ritual del saque, mano a mano: el que resta; RITO_PIERDE)
+  quienBota() { return this.pairs ? null : this.other(this.server); }
   // cansancio: 0 con media energía o más; 1, sin energía
   tired(id) { const p = this.players[id]; return p ? clamp((EN.low - p.en) / EN.low, 0, 1) : 0; }
   // (¿te queda energía para el esprint a mano? El botón se apaga si no)
@@ -1387,11 +1406,13 @@ export class PelotaGame {
       // (con la charla del botillero —match.js, charla— se espera más: hasta 16 s)
       const listos = (!Object.values(this.lejos || {}).some(Boolean) || this.phaseT > (this.charla ? 16 : 5)) && this.phaseT >= (this.pase || 0);
       if (listos) this.listoT ??= this.phaseT; else this.listoT = null;
+      // (con el ritual del que ha perdido —RITO_PIERDE—, el que saca no tiene la pelota hasta que se la pasa: hasta entonces, nada)
+      const rp = !!this.ritoPierde?.(), tR = rp ? RITO_PIERDE.pasa + RITO_PIERDE.vuelo : 0, enMano = listos && this.phaseT - this.listoT >= tR;
       const pide = humanServes && (inp.hit || inp.cut) ? { pow: inp.power ?? 0.5, aim: { x: inp.aimX || 0, y: inp.aimY || 0 }, req: inp.cut ? 'cortada' : false } : null;
-      if (pide && !listos) this.saquePend = pide;
+      if (pide && !enMano) this.saquePend = pide;
       // (la máquina, después de botarla dos veces: RITO_SAQUE. Solo el pelotari nuevo bota antes de sacar, ritoDe, que lo pone
       // match.js: el de estilo explorador saca como siempre)
-      if (!this.runUp && listos && (humanServes ? (pide || this.saquePend || this.phaseT > 9) : this.phaseT > 0.8 && this.phaseT - this.listoT > (this.ritoDe?.(this.serverP()) ? RITO_SAQUE.saca : 0.5))) {
+      if (!this.runUp && enMano && (humanServes ? (pide || this.saquePend || this.phaseT > 9 + tR) : this.phaseT > 0.8 && this.phaseT - this.listoT > (rp ? tR + RITO_PIERDE.saca : this.ritoDe?.(this.serverP()) ? RITO_SAQUE.saca : 0.5))) {
         this.runUp = true; this.runT = 0; this.lee = this.rnd(); this.emit({ type: 'serveRun', who: this.serverP() });   // (lee: lo bien que lo lee el que resta)
         // (con GOLPE, el saque de siempre; con CORTADA, el saque cortado)
         if (humanServes) this.saque = pide || this.saquePend || { pow: 0.5, aim: { x: 0, y: 0 }, req: false };
