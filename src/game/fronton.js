@@ -222,7 +222,7 @@ function sigueBola(m, bola, dt) {
 // saque espera a que llegue (game.js). Sin animación de levantarse ni de sentarse —la figura sentada es su postura de la grada,
 // la de pie, otra—: al levantarse, la de pie aparece subiendo un palmo mientras la sentada se apaga, y al sentarse, al revés;
 // casi medio segundo. En la repetición, quieto. Como mucho una vez cada tres tantos
-const CHARLA = { levanta: 0.45, sienta: 0.45, baja: 0.22, espera: 8, habla: 2.8, cada: 3 };
+const CHARLA = { levanta: 0.3, sienta: 0.3, baja: 0.22, espera: 8, habla: 2.8, cada: 3 };
 const opacidad = (obj, k) => obj.traverse(o => { if (!o.isMesh || !o.material) return; for (const m of [].concat(o.material)) { m.transparent = k < 0.999; m.opacity = k; m.depthWrite = k > 0.5; } });
 function finCharla(a) { const s = a.sentado; a.charla = null; a.obj.visible = false; opacidad(a.obj, 1); if (s) { s.visible = true; opacidad(s, 1); } }
 function charlaBotillero(a, dt, bola, M) {
@@ -240,7 +240,10 @@ function charlaBotillero(a, dt, bola, M) {
   if (C.fase === 'levanta' || C.fase === 'sienta') {
     const sube = C.fase === 'levanta', k = Math.min(1, C.t / (sube ? CHARLA.levanta : CHARLA.sienta)), e = k * k * (3 - 2 * k), w = sube ? e : 1 - e;
     if (sube && C.t <= dt * 1.01) { o.position.copy(a.silla); o.rotation.y = a.yawSilla; o.visible = true; }
-    o.position.y = a.silla.y - CHARLA.baja * (1 - w); opacidad(o, w); if (s) { s.visible = true; opacidad(s, 1 - w); sigueBola(s, null, dt); }
+    // (uno u otro, sin fundido: con los dos a la vez y medio transparentes se veía al botillero doble. El autor, 8 dic 2026, noche: «el
+    // botillero cuando se sienta se duplica, hace algo raro». La de pie baja o sube su palmo y, a mitad, cambia por la sentada)
+    const dePie = w >= 0.5; o.visible = dePie; opacidad(o, 1); o.position.y = a.silla.y - CHARLA.baja * (1 - w);
+    if (s) { s.visible = !dePie; opacidad(s, 1); if (!dePie) sigueBola(s, null, dt); }
     a.update(dt, 0, true, 0);
     if (k >= 1) { if (sube) { if (s) s.visible = false; opacidad(o, 1); o.position.y = a.silla.y; sig('va'); } else finCharla(a); }
   } else if (C.fase === 'va') { if (anda(a.raya, a.yawSilla)) sig('espera'); }

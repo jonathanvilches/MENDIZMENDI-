@@ -113,7 +113,11 @@ const ESTIRA = { cerca: 0.45, tope: 0.9, empieza: 2.4, llega: 1.1, queda: 0.08, 
 const MANO_A = { max: 0.6, desde: 0.6, llega: 0.15 };
 // (Y LA PELOTA SALE DE LA PALMA: en el instante del golpe se dibuja donde está la palma de la mano que pega y, en «dura» segundos,
 // se junta con su camino de verdad; solo en la imagen, el juego sigue con la suya. Si la mano quedó a más de «max» m, nada)
-const IMAN = { dura: 0.16, max: 0.9 };
+// (8 dic, noche: «da la sensación de que no toca la mano… va un poco lenta». Medido a 60 img/s: el arrastre se alargaba 0,16 s
+// con el reloj de fuera —en la parada del pelotazo a tope la pelota se despegaba de la palma flotando, sin velocidad— y, si la
+// palma quedaba por delante en el camino de la pelota, al juntarse la frenaba: salía al 70 % de su velocidad. Ahora va con el
+// reloj del juego, dura «dura» s y solo corre de lado o hacia atrás —nunca frena la pelota—)
+const IMAN = { dura: 0.09, max: 0.9 };
 // (el pelotari que va a tocarla sin haber pulsado aún: se coloca para el golpe que le viene —postura, sin armar— desde COLOCA s antes)
 const COLOCA_T = 1.1;
 const clamp01 = (x) => x < 0 ? 0 : x > 1 ? 1 : x;
@@ -1539,7 +1543,10 @@ export class PelotaMatch {
     if (this.entra?.go && !this.flying) this.pasoEntrada(dt);
     const g = this.game, inp = this.paused || this.hud.panelEl ? {} : this.readInput();
     // (la parada del pelotazo a tope: el juego va al 12 % unos instantes; la cámara y la interfaz, normales)
-    if (this.parada > 0) { this.parada -= dt; dt *= 0.12; }
+    // (8 dic, noche: la parada es ahora un instante quieto con la mano en la pelota —antes, al 12 %, la pelota se iba arrastrando
+    // de la mano—; luego sale a toda su velocidad)
+    if (this.parada > 0) { this.parada -= dt; dt = 0; }
+    this.tj = (this.tj || 0) + dt;   // (el reloj del juego: no corre en la parada)
     const ev = this.paused ? [] : g.update(dt, inp);
     // (con la cámara, la fuerza del golpe sigue subiendo mientras la mano acelera, justo después de salir: lo más deprisa que va)
     if (this.camGolpe?.abierto && g.players.you.camPend && g.players.you.swing > 0 && this.cuerpo?.picoPow > (g.players.you.pow ?? 0)) g.players.you.pow = this.cuerpo.picoPow;
@@ -1586,7 +1593,7 @@ export class PelotaMatch {
         // (17 nov: desde el 70 % ya tiembla, y más cuanto más; al 100 %, el instante del golpe se para un pelín, como en
         // los juegos de deporte, y la estela se enciende; un toque, sin estela y sin temblor)
         if (e.who === 'you' && pw > 0.7 && e.shot !== 'dejada') this.shake = Math.max(this.shake || 0, 0.1 + (pw - 0.7) * 1.1);
-        if (e.shot !== 'dejada' && pw >= 0.97 && e.q > 0.35) this.parada = e.who === 'you' ? 0.085 : 0.05;
+        if (e.shot !== 'dejada' && pw >= 0.97 && e.q > 0.35) this.parada = e.who === 'you' ? 0.06 : 0.04;
         C.estela?.(e.shot === 'dejada' ? 0 : clamp01((( e.vel ?? 20) - 14) / 24));
         // (cámara dinámica: un empujón hacia la cancha, mayor cuanto más fuerte y mejor le das)
         if (e.who === 'you' && e.shot !== 'dejada') this.kick = Math.max(this.kick || 0, Math.min(1, pw * 0.7 + (e.label === 'perfect' ? 0.35 : 0)));
@@ -1928,7 +1935,7 @@ export class PelotaMatch {
       (this.golpeDe ||= {})[who] = g;
       if (this.forma) { this.forma.lado[who] = /L$/.test(g) ? 'L' : 'R'; if (e.shot === 'cortada') this.forma.cort[who] = (this.forma.cort[who] || 0) + 1; } }
     // (dónde se golpea la pelota, en el mundo: la mano del pelotari va justo ahí; glbChar.js, armSwing)
-    if (e && Number.isFinite(e.x)) (this.golpeEn ||= {})[who] = { w: this.court.group.localToWorld(new this.T.Vector3(e.x, e.y, e.z)), l: { x: e.x, z: e.z }, t: this.t };
+    if (e && Number.isFinite(e.x)) (this.golpeEn ||= {})[who] = { w: this.court.group.localToWorld(new this.T.Vector3(e.x, e.y, e.z)), l: { x: e.x, z: e.z }, t: this.t, tj: this.tj || 0 };
     if (who === 'you' && this.camGolpe && this.t - this.camGolpe.t < 0.8) this.golpeDe.you = this.camGolpe.golpe; }   // (con la cámara, el golpe que das tú: tu mano y tu altura)
 
   // (LA PELOTA SALE DE LA MANO: IMAN. En la primera imagen tras el golpe, con el cuerpo ya puesto, mide de la pelota a la palma de la
@@ -1948,11 +1955,16 @@ export class PelotaMatch {
   bolaDeLaMano(C, grp) {
     const g = this.game; if (this.replay || g.phase !== 'rally' || !C.ball.visible) return;
     let ce = null, quien = null; for (const w in this.golpeEn || {}) { const c = this.golpeEn[w]; if (c && (!ce || c.t > ce.t)) { ce = c; quien = w; } }
-    if (!ce || this.t - ce.t > IMAN.dura || (g.rally?.serve && g.rally.hits === 1)) return;
+    const edad = (this.tj || 0) - (ce?.tj ?? 0);
+    if (!ce || edad > IMAN.dura || (g.rally?.serve && g.rally.hits === 1)) return;
     if (ce.iman === undefined) { ce.iman = null; const gk = this.golpeDe?.[quien] || '', izq = /L$/.test(gk) || /^Gancho/.test(gk), pw = this.palmaDe(quien, izq);
-      if (pw) { const pl = grp.worldToLocal(pw.clone()), cl = grp.worldToLocal(ce.w.clone()), d = pl.sub(cl); if (d.length() < IMAN.max) ce.iman = d; } }
+      if (pw) { const pl = grp.worldToLocal(pw.clone()), cl = grp.worldToLocal(ce.w.clone()), d = pl.sub(cl);
+        // (lo que la palma quede por delante en el camino de la pelota no se arrastra: al juntarse la frenaría)
+        const v = g.ball?.v, vn = v ? Math.hypot(v.x, v.y, v.z) : 0;
+        if (vn > 1) { const a = (d.x * v.x + d.y * v.y + d.z * v.z) / vn; if (a > 0) d.set(d.x - v.x / vn * a, d.y - v.y / vn * a, d.z - v.z / vn * a); }
+        if (d.length() < IMAN.max) ce.iman = d; } }
     if (!ce.iman) return;
-    const k = 1 - suave((this.t - ce.t) / IMAN.dura); C.ball.position.addScaledVector(ce.iman, k); C.shadow.position.set(C.ball.position.x, 0.012, C.ball.position.z);
+    const u = clamp01(edad / IMAN.dura), k = (1 - u) * (1 - u); C.ball.position.addScaledVector(ce.iman, k); C.shadow.position.set(C.ball.position.x, 0.012, C.ball.position.z);
   }
   // ------------------------------------------------------------ dibujo
   draw(dt) {

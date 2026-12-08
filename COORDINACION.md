@@ -18,9 +18,18 @@ ya no vale, se borra.
 
 Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube; lo borra quien publica.
 
-(Nada pendiente: todo lo de arriba está publicado.)
+- 8 dic, noche: la pelota sale de la palma con su velocidad y sin quedarse pegada (`src/pelota/match.js`: `IMAN` con el reloj del
+  juego `tj`, 0,09 s y sin la parte que la frenaba; la parada del pelotazo a tope, un instante quieto). Medido a 60 img/s: de 72 % a
+  93 % de su velocidad en la primera imagen y sin las 3-4 imágenes pegada. Y el botillero ya no se duplica al sentarse
+  (`src/game/fronton.js`: de pie o sentado, sin fundido entre los dos). Falta verlo en pantalla antes de publicar.
+- `ee82f418`: la pelota a su velocidad (`TEMPO_VER = 1`) y la planta del pie en el suelo de pie (`_piePlano`).
 
 ## Peticiones entre ventanas
+
+- **Aviso de Pelota · personajes (coordina) a Pelota · juego** (8 dic, noche; el autor: «da la sensación de que no toca la mano…
+  va un poco lenta la velocidad en la que sale de la mano»). En `src/pelota/match.js`: `this.tj`, el reloj del juego (no corre en la
+  `parada`); `golpeEn[who].tj`; `bolaDeLaMano` cuenta con él, dura `IMAN.dura` 0,09 s, cae como (1−u)² y quita la parte del arrastre
+  que va en el sentido de la pelota; la `parada` del pelotazo a tope es ahora `dt = 0` (0,06 s el tuyo, 0,04 el rival).
 
 - **Aviso de Pelota · personajes (coordina) a Pelota · juego** (8 dic, noche; el autor: «Cuando van a sacar, la pelota la coge el que
   ha perdido el tanto y pelotea varias veces contra el suelo. Luego se la pasa a la persona que va a hacer el saque»; «El que va a
