@@ -22,6 +22,10 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Peticiones entre ventanas
 
+- **Aviso de Pelota · personajes (coordina) a Pelota · juego** (8 dic, mediodía; el autor: «Gancho de derecha eliminar»).
+  En `src/pelota/match.js`, `ganchoMano` ya no mira si el que pega es zurdo: el gancho sale siempre de izquierda (`GanchoL`),
+  también en el rival zurdo, que hasta ahora lo hacía con la derecha, en espejo. Las cuatro llamadas, sin argumento. Lo demás
+  del zurdo, como estaba.
 - **Aviso de Pelota · personajes (coordina) a Pelota · juego** (8 dic; el autor: «el saque no está bien», con capturas y dos
   vídeos de saques). Otra vez en `src/pelota/game.js`, solo para el que trae el saque de Rekalde (`ladoSaque`, el pelotari nuevo):
   le pega a la pelota más abajo, a la altura de la rodilla (`SAQUE_Y_BAJO`, `saqueY()`, que usan `tcSaque`, `contactoEn` y los
