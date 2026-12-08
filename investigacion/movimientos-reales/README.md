@@ -133,3 +133,23 @@ hacia delante: contadas desde el hombro, la mano armaba 20 cm por encima y tocab
 alto, y la pelota sale de arriba abajo hacia la contracancha: ahora arma con la mano por encima del hombro, toca por encima y
 delante de la cabeza y baja cruzando hasta la cintura del otro lado. En el partido, la mano la lleva a la pelota el ajuste de
 encima (`post`), así que en los ganchos más bajos baja a buscarla.
+
+**El saque sencillo, el gancho de la animación y la estabilidad** (8 dic 2026, noche). El autor: «Sacas con la pelota en la
+mano derecha, haces la carrerilla, botas, golpeas dando un giro con la cadera, el golpeo es normal, y golpeas hacia la izquierda»;
+«el brazo no gira tanto… la pelota desde el principio siempre se lleva bien agarrada en la mano». El saque ya no sale del vídeo
+de Altuna III: está hecho a mano (`SAQ_BOTA`, `SAQ_PREP`, `SAQ_ARMA`, `SAQ_BAJA`, `SAQ_IMP`, `SAQ_SIG`; el de antes, con
+SIN=__saqueViejo): bota agachado con la pelota agarrada, arma sin girar el brazo y pega normal, girando la cadera hacia la
+izquierda. El gancho, de izquierda, como en la animación 3D de Unai Laso que pasó el autor: ve venir la pelota, arma la mano
+alta y doblada, la suelta y barre de izquierda a derecha hasta acabar casi en el otro lado, con el brazo que sigue todo el
+recorrido; y después de cada golpe, un instante en el final y vuelta a la guardia, por si hay que volver a pegar.
+Y la estabilidad. El autor: «nuestros movimientos están genial, pero hay que perfeccionarlos un poco. Hay que perfeccionar el
+movimiento de las piernas, la estabilidad… hay que hacer un híbrido». Medido en la página de posturas: la espera ya tenía la
+base ancha (los pies a 1,38 veces la anchura de los hombros, como en la animación) y las rodillas no se cerraban. Lo que se
+apartaba de la animación estaba en los golpes: allí el tronco va casi derecho y baja la cadera; aquí se doblaba el tronco —53°
+en el sotamano, 51° al acabar la derecha— y la cabeza bajaba hasta 74 cm del suelo; en la derecha, además, las piernas iban casi
+rectas y la cadera, 4 cm más alta que en la espera. Ahora (`estable`, al cocer cada golpe; SIN=__sinEstable, como antes), de lo
+que el tronco se dobla hacia delante más que en la espera se quita un 35 % y la cadera baja en proporción, y en los calcados
+baja además 6 cm: sotamano 53° → 39° y la cabeza 7 cm más arriba; cortada 44° → 32°; derecha 51° → 44° con la cadera 9 cm más
+baja y las rodillas dobladas. El gancho y la volea, que ya iban derechos, igual. En el partido (semilla 7) sale como antes:
+tirones 14,57 de media (antes 14,76), ninguno de más de 80, ningún pie que resbala; saltos del cuerpo de más de 2 cm/img², 612
+frente a 585.

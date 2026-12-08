@@ -262,24 +262,26 @@ const SIG_V2 = { ...ESPERA, ...PIERNA_IMP, c: [0.03, -0.08, 0.06], H: [5, 30, 0]
 // (EL GANCHO, SENCILLO Y CORTO. El autor, 8 dic 2026, noche: «El gancho fatal» —el de la tarde, con la mano a la altura de la cara y
 // el brazo casi horizontal, como un puñetazo, y el de después, con el brazo estirado por encima de la cabeza—, y del saque: «no sé
 // por qué lo complicas tanto. El brazo no gira tanto, no hace tanto movimiento». El gancho de izquierda es de aire, con la mano
-// izquierda, desde la pared hacia la derecha, hacia la contracancha, y sale de arriba abajo (game.js). Ahora, sin vueltas: arma corto,
-// la mano a la altura de la cabeza a su lado y la cadera girada hacia la pared; toca delante del hombro, a su altura o algo más
-// arriba; y el brazo cruza por delante hacia el otro lado, bajando, hasta la cadera, mientras la cadera gira. En la derecha de abajo,
-// y la izquierda, en espejo —GanchoLFull—)
+// izquierda, desde la pared hacia la derecha, hacia la contracancha, y sale de arriba abajo (game.js). Ahora, sin vueltas, y el brazo
+// barriendo de izquierda a derecha (el autor: «El brazo izquierdo sigue todo el movimiento. Barre de izquierda a derecha»), como en la
+// animación 3D de Unai Laso que pasó el autor (1 dic 2026): arma con el codo doblado y la mano abierta junto a la cabeza y la cadera
+// girada hacia la pared; el brazo se estira mientras barre en horizontal, a la altura del hombro, toca delante del hombro y sigue
+// hasta el otro lado, donde acaba estirado a esa altura, mientras el otro brazo se abre hacia su lado para equilibrar y luego baja.
+// En la derecha de abajo, y la izquierda, en espejo —GanchoLFull—)
 const ARMA_G2 = { ...ESPERA, ...PIERNA_ARMA, c: [-0.03, -0.08, -0.03], H: [4, -25, 0], S: [4, -12, -3], S1: [2, -6, -2], S2: [1, -3, 0], N: [-10, 18, 2], Hd: [-10, 14, 0],
-  Rm: [-0.24, 1.26, 0.02], Rc: [-0.8, -0.4, -0.2], Rw: 10, Rt: -20, RtN: 20, Lm: [0.24, 0.98, 0.30], Lc: [0.5, -1, -0.2], Lt: 30, Rr: [0, -25, 0] };
+  Rm: [-0.24, 1.26, 0.02], Rc: [-0.8, -0.4, -0.2], Rw: 10, Rt: -20, RtN: 20, Lm: [0.20, 0.92, 0.28], Lc: [0.5, -1, -0.2], Lt: 30, Rr: [0, -25, 0] };
 const IMP_G2 = { ...ESPERA, ...PIERNA_IMP, c: [0.02, -0.08, 0.05], H: [5, 8, 0], S: [6, 8, -3], S1: [3, 4, -2], S2: [1, 2, 0], N: [-10, -6, 2], Hd: [-10, -4, 0],
-  Rm: [-0.12, 1.16, 0.34], Rc: [-0.8, -0.2, 0.3], Rw: -5, Rt: -30, RtN: -10, Lm: [0.30, 0.92, 0.10], Lc: [0.5, -1, 0.1], Lt: 30 };
+  Rm: [-0.10, 1.12, 0.38], Rc: [-0.3, -1, 0.2], Rw: -5, Rt: -30, RtN: -10, Lm: [0.50, 1.10, 0.05], Lc: [0.6, -1, 0], Lt: 30 };
 // (Y EL BRAZO ACABA TODO EL RECORRIDO, Y LUEGO VUELVE. El autor, 8 dic 2026, noche: «sueltas el brazo izquierdo y terminas el
 // recorrido casi en el lado derecho. Pero termina todo el brazo el recorrido y luego vuelve a su posición. En todas las posturas
 // tienes que hacer el movimiento técnico de jugada y luego vuelta a una posición de defensa». Después del contacto, el brazo cruza
 // estirado por delante del pecho hasta el otro lado (SIG_G2), acaba bajando junto a esa cadera (FIN_G2), se queda ahí un instante y
 // vuelve a la guardia)
 const PASA_G2 = { ...ESPERA, ...PIERNA_IMP, c: [0.04, -0.09, 0.07], H: [6, 26, 0], S: [6, 14, -3], S1: [3, 7, -2], S2: [2, 3, 0], N: [-8, -16, 0], Hd: [-8, -12, 0],
-  Rm: [0.20, 1.08, 0.34], Rc: [-0.5, -0.4, 0.6], Rw: -10, Rt: 40, RtN: -10, Lm: [0.32, 0.88, -0.02], Lc: [0.4, -1, 0.3], Lt: 40 };
+  Rm: [0.16, 1.12, 0.38], Rc: [0, -1, 0.3], Rw: -10, Rt: 40, RtN: -10, Lm: [0.50, 1.08, 0.0], Lc: [0.6, -1, 0], Lt: 40 };
 const SIG_G2 = { ...ESPERA, ...PIERNA_SIG, c: [0.06, -0.10, 0.08], H: [8, 40, 0], S: [8, 18, -2], S1: [4, 9, 0], S2: [2, 4, 0], N: [-6, -22, 0], Hd: [-6, -18, 0],
-  Rm: [0.42, 1.00, 0.18], Rc: [-0.2, -0.6, 1], Rw: -10, Rt: 40, RtN: 0, Lm: [0.28, 0.85, -0.12], Lc: [0.5, -1, 0.5], Lt: 40 };
-const FIN_G2 = { ...SIG_G2, c: [0.06, -0.11, 0.08], H: [8, 50, 0], S: [9, 20, -2], S1: [5, 10, 0], N: [-6, -26, 0], Hd: [-6, -20, 0], Rm: [0.38, 0.88, 0.00] };
+  Rm: [0.24, 1.10, 0.40], Rc: [0.3, -1, 0.3], Rw: -10, Rt: 40, RtN: 0, Lm: [0.30, 0.90, -0.08], Lc: [0.5, -1, 0.5], Lt: 40 };
+const FIN_G2 = { ...SIG_G2, c: [0.06, -0.11, 0.08], H: [8, 52, 0], S: [9, 24, -2], S1: [5, 12, 0], N: [-6, -30, 0], Hd: [-6, -24, 0], Rm: [0.26, 1.06, 0.40] };
 // (DE DÓNDE SALEN Y ADÓNDE VUELVEN LOS GOLPES. El autor, 8 dic 2026, con dos capturas del vídeo de los golpes: «Estas posturas
 // están mal». Todos los golpes salían de la espera activa y volvían a ella: agachado, los pies muy abiertos y las manos abiertas
 // a los lados con las palmas arriba —o, empezando a armar, en las caderas con los codos hacia fuera—. Ahora salen y vuelven a
@@ -752,7 +754,7 @@ const MOVS_NUEVO = {
   // 1.15)), T(0.33, mec(BAJA_A2, 76, 1.1)), T(0.40, mec(IMP_A2, 172, 1.05)), T(0.58, mec(SIG_A2, 118, 1.15)), T(0.98, ESPERA)])
   HighFull: golpeReal(GR.High, 0.26, 0.40, 'R'),
   VoleaFull: [T(0, ESPERA), T(0.24, mec(ARMA_V2, 92, 1.15)), T(0.29, mec(LATI_V2, 80, 1.1)), T(0.32, mec(IMP_V2, 168, 1.05)), T(0.46, mec(SIG_V2, 110, 1.15)), T(0.84, ESPERA)],
-  GanchoFull: [T(0, SALE_G2), T(0.30, mec(ARMA_G2, 75, 1.1)), T(0.37, mec(IMP_G2, 150, 1.05)), T(0.43, mec(PASA_G2, 140, 1.1)), T(0.52, mec(SIG_G2, 145, 1.1)), T(0.62, mec(FIN_G2, 130, 1.1)), T(0.72, mec(FIN_G2, 130, 1.1)), T(1.05, ESPERA)],
+  GanchoFull: [T(0, SALE_G2), T(0.30, mec(ARMA_G2, 75, 1.1)), T(0.37, mec(IMP_G2, 160, 1.05)), T(0.43, mec(PASA_G2, 165, 1.1)), T(0.52, mec(SIG_G2, 165, 1.1)), T(0.62, mec(FIN_G2, 160, 1.1)), T(0.72, mec(FIN_G2, 160, 1.1)), T(1.05, ESPERA)],
   DejadaFull: [T(0, ESPERA), T(0.28, ARMA_D2), T(0.36, IMP_D2), T(0.56, SIG_D2), T(0.74, SIG_D2), T(1.0, ESPERA)],
   BesagainFull: [T(0, ESPERA), T(0.30, mec(ARMA_BS2, 88, 1.15)), T(0.38, mec(IMP_BS2, 172, 1.05)), T(0.58, mec(SIG_BS2, 118, 1.15)), T(1.0, ESPERA)],
   DejadaBajaFull: [T(0, ESPERA), T(0.32, ARMA_DB2), T(0.41, IMP_DB2), T(0.58, SIG_DB2), T(0.98, ESPERA)],
@@ -864,6 +866,25 @@ function piernasReales(F, t, D) {
   const c = d('c'), h = d('H'); c[1] *= PIERNAS_BAJAS[F.tipo] ? 0.2 : 0.5;
   return { c, Lp: d('Lp'), Rp: d('Rp'), H: [h[0] * 0.6, 0, h[2] * 0.6] };
 }
+// (LA ESTABILIDAD: el tronco más erguido y las piernas más dobladas. El autor, 8 dic 2026, con el vídeo de la animación 3D
+// de Unai Laso: «nuestros movimientos están genial, pero hay que perfeccionarlos un poco. Hay que perfeccionar el movimiento
+// de las piernas, la estabilidad… un híbrido». En la animación, en todos los golpes, el tronco va casi derecho y lo que baja
+// es la cadera, con las rodillas dobladas y la base ancha; aquí el tronco se doblaba hacia delante —45° a 55° al pegar el
+// sotamano y la derecha— y la cabeza bajaba hasta la cintura. Ahora, en cada golpe, de lo que el tronco se dobla hacia
+// delante más que en la espera, se quita una parte —repartida entre la pelvis y la espalda— y la cadera baja en proporción,
+// doblando las rodillas: la mano sigue llegando abajo y el cuerpo queda asentado. No se copia la animación: se corrige lo
+// nuestro con ella. SIN=__sinEstable, como antes)
+const ESTABLE = { tronco: 0.35, baja: 0.0022, calco: 0.06 };
+function estable(pose, F, t, D, R) {
+  const liso = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }, w = liso(t / 0.15) * (1 - liso((t - (D - 0.35)) / 0.35));
+  if (w < 0.001) return;
+  let quita = 0;
+  for (const k of ['H', 'S', 'S1', 'S2']) { const ex = pose[k][0] - valor(ESPERA, k, R)[0];
+    if (ex > 0) { const d = ex * ESTABLE.tronco * w; pose[k] = [pose[k][0] - d, pose[k][1], pose[k][2]]; quita += d; } }
+  // (y en los calcados —la derecha y la izquierda del vídeo—, que pegaban con las piernas casi rectas y la cadera 4 cm más alta
+  // que en la espera, la cadera baja además 6 cm: las rodillas se doblan, como en la animación)
+  pose.c = [pose.c[0], pose.c[1] - (quita * ESTABLE.baja + (F.calco ? ESTABLE.calco * w : 0)) * (R[ESC]?.kP || 1), pose.c[2]];
+}
 // (cada golpe entero: su armado, su contacto, la mano que pega y si sale de un vídeo)
 const FASES = {};
 for (const [id, [full, imp]] of Object.entries({ ...CORTES, ...CORTES_N })) {
@@ -916,7 +937,8 @@ const LIBRE = { arma: [0.07, -0.10, 0.34], imp: [0.10, -0.35, -0.09], sig: [0.12
 function brazoLibre(F, t, D) {
   const liso = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
   const t3 = Math.max(F.imp + 0.32, D - 0.1);
-  const w = (/^(SaqueG|Hit)$/.test(F.tipo) ? 0 : F.real ? 0.75 : 1) * (t <= F.arma ? liso((t - F.arma * 0.25) / (F.arma * 0.75)) : t <= F.imp + 0.26 ? 1 : 1 - liso((t - F.imp - 0.26) / (t3 - F.imp - 0.26)));
+  const w = (/^(SaqueG|Hit|Gancho)$/.test(F.tipo) ? 0 : F.real ? 0.75 : 1) *   // (en el gancho, el brazo libre de su postura: abierto hacia su lado mientras barre el otro, como en la animación de Unai Laso)
+    (t <= F.arma ? liso((t - F.arma * 0.25) / (F.arma * 0.75)) : t <= F.imp + 0.26 ? 1 : 1 - liso((t - F.imp - 0.26) / (t3 - F.imp - 0.26)));
   // (de una postura a otra en arco alrededor del hombro, como la mano que pega: dirección y distancia por separado)
   const arco = (a, b, u) => { const ra = Math.hypot(...a), rb = Math.hypot(...b), r = ra + (rb - ra) * u, d = a.map((x, j) => x / ra * (1 - u) + b[j] / rb * u), l = Math.hypot(...d) || 1; return d.map(x => x / l * r); };
   const v = t <= F.imp ? arco(LIBRE.arma, LIBRE.imp, liso((t - F.arma) / Math.max(0.01, F.imp - F.arma))) : arco(LIBRE.imp, LIBRE.sig, liso((t - F.imp) / 0.26));
@@ -1645,6 +1667,7 @@ function hornea(M, nombre, keys, loop, id = nombre) {
     // 25 cm al volver a la espera tras cada golpe. Solo el que más se mueve, para no dar un saltito con los dos)
     // (en los golpes, los pasos los da piesGolpe, con todas las posturas a la vista)
     if (R.LFT && !F) { const a = arcoPie(keys, t, R); if (a) pose[a.k] = [pose[a.k][0], pose[a.k][1] + a.h, pose[a.k][2]]; }   // (solo el pelotari nuevo)
+    if (F && M.cuerpo && !SIN_('__sinEstable')) estable(pose, F, t, D, R);
     poses.push(pose);
   }
   // (en los calcados, los pies contados desde debajo de la cadera, como en la herramienta: el reposo de los pies de este cuerpo
