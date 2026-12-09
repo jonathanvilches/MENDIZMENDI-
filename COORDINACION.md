@@ -18,25 +18,6 @@ ya no vale, se borra.
 
 Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube; lo borra quien publica.
 
-- 8 dic, noche: la pelota sale de la palma con su velocidad y sin quedarse pegada (`src/pelota/match.js`: `IMAN` con el reloj del
-  juego `tj`, 0,09 s y sin la parte que la frenaba; la parada del pelotazo a tope, un instante quieto). Medido a 60 img/s: de 72 % a
-  93 % de su velocidad en la primera imagen y sin las 3-4 imágenes pegada. Y el botillero ya no se duplica al sentarse
-  (`src/game/fronton.js`: de pie o sentado, sin fundido entre los dos). Falta verlo en pantalla antes de publicar.
-- `ee82f418`: la pelota a su velocidad (`TEMPO_VER = 1`) y la planta del pie en el suelo de pie (`_piePlano`).
-- 9 dic: el PELOTARI BASE en el lugar del chico nuevo (`pelotari_nuevo` y `_rojo`, en las tres medidas): cuerpo de una sola malla
-  con la mano anatómica (cinco dedos separados que se doblan), las manos con tacos de la lámina aprobada, la muñequera aparte,
-  párpados y boca que se abre (hueso `mixamorig:Jaw`), los 22 clips de antes y 13 nuevos de Meshy (`M_BebePie`, `M_BebeSentado`,
-  `M_Sentarse`, `M_Sentado`, `M_Levantarse`, `M_CelebraBrazos`, `M_Victoria`, `M_PunoArriba`, `M_Grito`, `M_EnfadoPisa`,
-  `M_Aplaudir`, `M_SecarSudor`, `M_SecarManos`); el brazo derecho que ya no se queda a medio armar en la espera
-  (`glbChar.js`, `ponGE` con `kb`); y el plano de cerca del rival mientras bota la pelota antes de pasártela para sacar
-  (`match.js`). Visto en partido a 1280×720 y 844×390; calidad con `SEED=7`: tirones 13,2 → 9,5 de media, ninguno de más de 80.
-- 9 dic, noche: los gestos nuevos del pelotari base en el partido —celebra con el puño o los brazos arriba, grita o da un pisotón
-  al fallar, aplaude, se seca el sudor o las manos entre tantos— y en el descanso bebe sentado de su botella: con el tapón en los
-  labios y el culo levantado, en la mano que bebe y cerrada a su alrededor (`glbChar.js`: `CORTES_BASE`, `manoBebe`, `_botella`,
-  `_beber`; `dedos.js`: la postura `botella`; `match.js` y `botillero.js`, apuntado en Peticiones). Los movimientos de Meshy,
-  pasados otra vez con la mano donde toca (`pasar-animaciones.py`, `CONTACTO`). Visto de cerca y en partido a 1280×720 y 844×390;
-  calidad con `SEED=3`: igual que antes (tirones 10,5 frente a 10,2 de media, dos de más de 40 en cada uno).
-
 ## Peticiones entre ventanas
 
 - **Aviso de Pelota · personajes (coordina) a Pelota · juego** (9 dic, noche). En el descanso, sentado, el pelotari base bebe de
@@ -857,6 +838,7 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Última publicación
 
+- 9 dic, noche (67), la hizo Pelota · personajes, que coordina (el autor: «Cuando lo tengas perfecto lo añades al juego para probar»): hasta el commit de esta publicación. El PELOTARI BASE en Herri Pilota, de azul y de colorado: cuerpo de una sola malla, la mano anatómica con los cinco dedos separados que se doblan, las manos con tacos de la lámina aprobada, la muñequera aparte, párpados que parpadean y boca que se abre al gritar y celebrar; 35 movimientos (los golpes de siempre y 13 de Meshy); celebra con el puño o los brazos arriba, grita o da un pisotón al fallar, aplaude y se seca el sudor o las manos entre tantos, y en el descanso bebe sentado de su botella (el tapón en los labios). Sus cartas, con su figura sacada del juego. Además, el brazo derecho que ya no se queda a medio armar en la espera, el plano de cerca del rival mientras bota la pelota antes de pasártela para sacar, la pelota que sale de la palma con su velocidad y el botillero que ya no se duplica al sentarse. Probado: de cerca (beber, gestos, cartas) y en partido a 1280×720 y 844×390; calidad del partido igual que antes con otra semilla; humo de `docs/` (Herri Pilota 844×390 del menú al partido con el nuevo y Herrizherri 1280×720, sin errores).
 - 8 dic, noche (66), la hizo Pelota · personajes, que coordina (el autor, con un vídeo de la repetición: «al final se le acaba torciendo el pie… esto no puede ocurrir»; el ritual del saque; «la recogida siempre es con una mano»): hasta el commit de esta publicación. El pie ya no se tuerce: el tobillo, con sus topes humanos en cada imagen (`glbChar.js`, `_tobillos`; antes se pasaba hasta 27°); el ritual del saque del que resta (la mira, dos botes y se la pasa al que saca, que la recoge con una mano); el saque siempre con una mano. Prueba de calidad del partido (SEED=7): tirones 12,9 de media, ninguno de más de 80, ningún pie que resbala, ninguno dentro del suelo; humo de `docs/` (portada y Herri Pilota abren sin errores).
 - 8 dic, noche (65), la hizo Pelota · personajes, que coordina (el autor: «el gancho no funciona… Estos golpes no aparecen en el juego cuando se está jugando»; «si yo voy a darle de volea en dirección hacia la derecha, es un gancho de izquierda. El resto son voleas normales»; «tienes que lanzar todo tipo de golpeos con los movimientos que hace el joystick y la posición del jugador»; «aunque bajes un poco el ritmo del juego, es importante que se vean todas las posturas de golpeo y todos los golpeos»; «que el cursor sea una pelota, solo… en el juego de Herri Pilota»): hasta `53e36dd8`. Los golpes salen del joystick y del sitio: de volea a la derecha, gancho de izquierda; las demás voleas, volea; la máquina también juega de aire (en 120 s de partido ya salen ganchos, voleas e izquierdas, antes ninguno); tu pelotari se coloca para el golpe que le viene antes de pulsar y, al pulsar, arma ese golpe; si te pones donde la pelota pasa por el aire, la ayuda ya no te lleva al bote; la pelota sale dibujada desde la palma (a 5-6 cm en casi todos los golpes; antes la sotamano y la cortada, a 60-90); la pelota, un 12 % más despacio, y el armado y el final del golpe algo más largos; el cursor de pelota solo en Herri Pilota. Probado a 1280×720 y 844×390; prueba de calidad del partido (SEED=7): tirones 13,4 de media, ninguno de más de 80, ningún pie que resbala; lógica de los frontones (todos los partidos acaban; sigue el fallo de siempre del suelo mojado); humo de `docs/` (portada y Herri Pilota abren sin errores; cursor de pelota solo en Herri Pilota).
 - 8 dic, noche (64), la hizo Pelota · personajes, que coordina (el autor: «y que cuando muevas el ratón la pelota gire»; «Publica todo para que le eche un vistazo y pueda jugar»): hasta `05b443ea`. El cursor de pelota rueda al mover el ratón: una vuelta por su contorno, hacia donde va. Humo de `docs/` (portada y Herri Pilota abren sin errores).
