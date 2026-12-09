@@ -446,12 +446,14 @@ export class PelotaMatch {
     this.game = new PelotaGame({ mode: o.mode || 'match', target: o.target, level: this.level, seed: o.seed, autoplay: o.autoplay, rivalStats: o.rivalStats, youStats: o.youStats,
       pairs: !!M, youRole: this.role, youMateStats: M?.youMate.stats, rivalMateStats: M?.rivalMate.stats, cuatro: this.cuatro && !M, camara: !!o.camara, reto: o.reto, herr: this.herrDe(),
       rivalZurdo: (() => { try { const rn = splitName(this.names.rival); return !!pelotariArq(o.rivalStats || {}, rn.name, rn.town || o.town || '', false).zurdo; } catch (e) { return false; } })() });
-    // (el pelotari nuevo saca como en la tele —bota dos veces y corre tres o cuatro pasos—; el de estilo explorador, como
-    // siempre: game.js, RITO_SAQUE y SERVE_FROM)
-    this.game.ritoDe = (id) => this.nuevoDe(id);
-    // (el ritual del saque del que ha perdido el tanto —game.js, RITO_PIERDE—: mano a mano, sin herramienta y con los dos pelotaris
-    // nuevos; si no, el pase del juez y los botes del que saca, como antes)
-    this.game.ritoPierde = () => { const g = this.game; return g.mode === 'match' && !g.pairs && !ALCANCE[this.herrK] && this.nuevoDe(g.serverP()) && this.nuevoDe(g.quienBota()); };
+    // (el pelotari saca como en la tele —bota dos veces y corre tres o cuatro pasos—: game.js, RITO_SAQUE y SERVE_FROM. Desde el 9 dic
+    // 2026, todos, también los de estilo explorador de Herrizherri; el autor: «aplica todas las modificaciones… al otro juego…
+    // quitando todas las modificaciones que hemos hecho en el personaje». Los brazos y la pelota del ritual los mueve el cuerpo con
+    // sus cuentas —glbChar.js, lleva y bota—, no con animaciones del cuerpo nuevo: conRito)
+    this.game.ritoDe = (id) => this.conRito(id);
+    // (el ritual del saque del que ha perdido el tanto —game.js, RITO_PIERDE—: mano a mano, sin herramienta; si no, el pase del juez y
+    // los botes del que saca)
+    this.game.ritoPierde = () => { const g = this.game; return g.mode === 'match' && !g.pairs && !ALCANCE[this.herrK] && this.conRito(g.serverP()) && this.conRito(g.quienBota()); };
     this.herrK = this.herrDe();   // (la herramienta en la mano de cada pelotari: se pone en el bucle, cuando su figura está cargada)
     this.court.setCuatro?.(!!this.game.cuatro);   // (la raya del 4 y medio, solo en el Cuatro y Medio)
     this.rec = null; this.repAt = 0;
@@ -2381,11 +2383,11 @@ export class PelotaMatch {
         // RITO_SAQUE; y después la recoge con las dos manos delante, como Altuna III y Laso en la tele)
         // (solo el pelotari nuevo: el de estilo explorador, como estaba; game.js, ritoDe)
         // (con el ritual del que ha perdido —ritoInfo, game.js RITO_PIERDE—, el que saca no bota: espera a que se la pasen)
-        const RP = this.ritoInfo(), espera = saca && g.phase === 'serveWait' && !g.runUp, tr = espera && !RP && this.nuevoDe(who) && g.listoT != null ? g.phaseT - g.listoT : null, rito = riteSaque(tr);
+        const RP = this.ritoInfo(), espera = saca && g.phase === 'serveWait' && !g.runUp, tr = espera && !RP && this.conRito(who) && g.listoT != null ? g.phaseT - g.listoT : null, rito = riteSaque(tr);
         const recogida = RP ? RP.r.fase === 'recibido' : tr != null && tr > RITO_SAQUE.botes.at(-1) + RITO_SAQUE.dura;
         // (el pase del juez: mientras la pelota va por el aire, el que va a sacar no la lleva; la recibe con las dos manos.
         // game.js espera a que llegue para darle por listo: pase. Con el ritual, sin juez)
-        if (saca) g.pase = !RP && this.juezMano && g.mode === 'match' && this.nuevoDe(who) ? PASE.suelta + PASE.vuelo : 0;
+        if (saca) g.pase = !RP && this.juezMano && g.mode === 'match' && this.conRito(who) ? PASE.suelta + PASE.vuelo : 0;
         const enPase = espera && (RP ? RP.r.fase === 'pasa' && RP.r.q > 0.45 : g.pase > 0 && g.phaseT < g.pase);
         // (SIEMPRE CON UNA MANO, la derecha: al recibir el pase, esperando y en la carrerilla. El autor, 8 dic 2026, noche: «la recogida
         // siempre es con una mano, no con las dos manos»; y en el vídeo de Altuna III – Laso corre con la pelota en la derecha. Antes la
@@ -2501,7 +2503,7 @@ export class PelotaMatch {
               else { const a = this.paseDe ||= jm.clone(), q = Math.min(1, (g.phaseT - PASE.suelta) / PASE.vuelo);
                 v.set(a.x + (v.x - a.x) * q, a.y + (v.y - a.y) * q + 4 * PASE.arco * q * (1 - q), a.z + (v.z - a.z) * q); } } }
           // (los dos botes de antes del saque: de la mano al suelo, deprisa, y de vuelta a la mano; suena el bote, flojito)
-          const rito = g.phase === 'serveWait' && !g.runUp && this.nuevoDe(sv) && g.listoT != null ? riteSaque(g.phaseT - g.listoT) : null;
+          const rito = g.phase === 'serveWait' && !g.runUp && this.conRito(sv) && g.listoT != null ? riteSaque(g.phaseT - g.listoT) : null;
           if (rito) { const r = this.radioBola(esc); v.y = r + (v.y - r) * Math.pow(Math.abs(1 - 2 * rito.u), 0.8);
             const k = `${g.score?.you}-${g.score?.rival}-${Math.floor((g.phaseT - g.listoT) / RITO_SAQUE.ciclo)}-${rito.i}`;
             if (rito.u >= 0.5 && this.boteRito !== k) { this.boteRito = k; if (!this.callada) this.audio.floor(0.35); } }
@@ -2638,7 +2640,7 @@ export class PelotaMatch {
       const S = g.players[g.serverP()];
       // (el pelotari nuevo, ya en su sitio, bota la pelota y la recoge: entonces, de frente y de cerca, como el primer plano
       // del que va a sacar en la tele; al echar a correr, el de su lado. Con un corte entre uno y otro. 6 dic 2026)
-      const pl = !g.runUp && g.listoT != null && this.nuevoDe(g.serverP()) ? 1 : 2;
+      const pl = !g.runUp && g.listoT != null && this.conRito(g.serverP()) ? 1 : 2;
       if (pl !== this.saquePl) { this.saquePl = pl; this.camInit = false; }
       if (pl === 1) { lp[0] = Math.min(COURT.W / 2 + 0.8, S.x + 0.9); lp[1] = 1.45; lp[2] = S.z - 2.6; ll[0] = S.x + 0.1; ll[1] = 1.0; ll[2] = S.z; }
       else { lp[0] = Math.min(COURT.W / 2 + 1.2, S.x + 4.2); lp[1] = 1.7; lp[2] = S.z + 1.6; ll[0] = S.x - 0.6; ll[1] = 1.2; ll[2] = S.z - 3; }
@@ -2846,6 +2848,9 @@ export class PelotaMatch {
   // el radio de la pelota tal como se dibuja, en el mundo, a la escala esc (con sus costuras, que sobresalen un poco)
   // (¿lleva el cuerpo nuevo, el de 1,80 m con sus golpes y su estirada? glbChar.js)
   nuevoDe(who) { return !!(this.o?.[who] || this.mateObjs?.[who])?.rig?.char?.actions?.EstiradaR; }
+  // (el saque como en la tele —los dos botes, la carrerilla, el pase del juez y el ritual del que ha perdido el tanto—: con cualquier
+  // pelotari de cuerpo GLB, el nuevo de Herri Pilota y los de estilo explorador de Herrizherri; window.__ritoSoloNuevo, como antes)
+  conRito(who) { const ch = (this.o?.[who] || this.mateObjs?.[who])?.rig?.char; return !!ch && (!window.__ritoSoloNuevo || !!ch.actions?.EstiradaR); }
   radioBola(esc = 1) { return COURT.BALL_R * 1.03 * esc * (this.escG ??= this.court.group.getWorldScale(new this.T.Vector3()).x); }
   // ninguna mano atraviesa la pelota: después de mover a todos, si la pelota que se dibuja queda dentro de la mano de algún
   // pelotari (o de los brazos de la vista en primera persona), se aparta lo justo hacia fuera. Solo lo que se ve: el juego

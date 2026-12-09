@@ -20,6 +20,15 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Peticiones entre ventanas
 
+- **Aviso de Pelota · personajes (coordina) a Pelota · juego** (9 dic, noche; el autor: «aplica todos los cambios… que el botillero
+  se acerque a hablar, que pelotee y le pase la pelota al jugador antes del saque… al otro juego, al Erris… quitando todas las
+  modificaciones que hemos hecho en el personaje»). En `match.js`, el saque como en la tele ya no depende del cuerpo nuevo: los dos
+  botes y la carrerilla (`ritoDe`), el ritual del que ha perdido el tanto (`ritoPierde`: bota la pelota y se la pasa al que saca,
+  con su plano de cerca) y el pase del juez (`g.pase`) van con cualquier pelotari GLB, también los de estilo explorador de
+  Herrizherri: `conRito(who)` en vez de `nuevoDe(who)` en esos sitios (`window.__ritoSoloNuevo` lo deja como antes). Lo del cuerpo
+  sigue con `nuevoDe` (alturas de los golpes en `golpeDe`, `CAM_NUEVO`). Los botilleros, su charla y la presentación ya eran de los
+  dos juegos. Si tocáis el saque, avisad.
+
 - **Aviso de Pelota · personajes (coordina) a Pelota · juego y a quien lleve torneo.js, web/ y mando/** (9 dic, noche; el autor:
   «no tenemos puesto una sección de ajustes… el móvil como mando… Y la de pelota en casa»; «no me gusta nada la pantalla de jugar…
   se quedan libres como cuadrículas… las imágenes no están bien centradas»; «intenta que cuadren los módulos… Se monta el texto, que
