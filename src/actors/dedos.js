@@ -318,6 +318,12 @@ function posturas(digs, { d, N, pc, grosor, metro }) {
   const rel = dedos.map((g, k) => [g.eje, [(10 + 3 * k) * GR, (18 + 4 * k) * GR, (10 + 2 * k) * GR]]);
   if (pulgar) rel.push([ejePulgar(pc.clone().addScaledVector(N, grosor * 2)), [6 * GR, 8 * GR, 10 * GR]]);
   poses.relajada = quats(rel);
+  // (la cuna, para golpear: el autor, 9 dic 2026, noche: «la mano cuando se golpea siempre se pone con forma de un poco de cuna,
+  // porque se golpea con la parte superior de la palma y la parte un poco de los dedos». Los dedos juntos, doblados sobre todo en el
+  // nudillo y apenas en las otras dos falanges; el pulgar pegado al índice, algo recogido)
+  const cu = dedos.map(g => [g.eje, [22 * GR, 16 * GR, 8 * GR]]);
+  if (pulgar) cu.push([ejePulgar(pc.clone().addScaledVector(N, grosor * 2)), [10 * GR, 12 * GR, 6 * GR]]);
+  poses.cuna = quats(cu);
   // (el mango, como se coge una pala de verdad (la foto del autor, 16 de noviembre de 2026): en diagonal por la mano, de la
   // primera falange del índice al talón de la mano por el lado del meñique, no recto como un martillo. Cada dedo lo rodea
   // por donde le cruza: la primera falange, tangente al mango, y las otras dos, tangentes por su mitad. El pulgar se
@@ -514,6 +520,8 @@ function dedosConHuesos(root, hand, lado, metro) {
   // (abierta, para dar con la palma: los dedos casi rectos y juntos, apenas recogidos)
   const poses = { abierta: quats(fija([4, 5, 3], [0, 0, 0])), relajada: quats(fija([14, 20, 10], [6, 8, 5])), puno: quats(fija([75, 95, 60], [25, 40, 30])) };
   poses.carrera = mezcla(poses.relajada, poses.puno, 0.55); poses.mango = poses.puno; poses.baston = poses.puno;
+  // (la cuna, para golpear: con la parte de arriba de la palma y la base de los dedos —el autor, 9 dic 2026, noche—; ver arriba)
+  poses.cuna = quats(fija([34, 8, 4], [-30, -10, 0]));
   // (la pelota: cada dedo se cierra hasta que su punta queda apoyada en ella, sin que ningún nudillo se meta dentro)
   const cierra = (c, C, rr = r) => {
     const base = c.pulgar ? [25, 35, 30] : [45, 60, 40]; let mejor = [0, 0, 0], bd = Infinity;
@@ -572,7 +580,7 @@ export class Dedos {
     }
     this.listo = true;
   }
-  /** Pone una mano en una postura ('abierta', 'relajada', 'carrera', 'puno', 'mango', 'baston', 'pelota'); null: la de siempre. */
+  /** Pone una mano en una postura ('abierta', 'cuna', 'relajada', 'carrera', 'puno', 'mango', 'baston', 'pelota'); null: la de siempre. */
   pon(lado, modo) { this.pedidos[lado] = modo; const L = this.lados[lado]; if (L && L.modo !== modo) { L.modo = modo; L.hecho = null; } }
   update(dt, corre) {
     const k = 1 - Math.exp(-Math.min(dt, 0.1) * 16);

@@ -15,6 +15,7 @@ import { ponDedos, Dedos } from './dedos.js';
 import { centrosHombro, pielCentros } from './pielCentros.js';   // (el cuerpo nuevo: la piel del hombro)
 import { preparaGiros, mueveGiros } from './girosCuerpo.js';
 import { espaldaEnV } from './espaldaCuerpo.js';   // (y sus clavículas y huesos de giro)
+import { arrugasAxila, pielArrugas } from './arrugasAxila.js';   // (y las arrugas de la camiseta en las axilas)
 import { sinCabeza } from '../pelota/sinCabeza.js';   // (el cuerpo nuevo: las manos fuera de la cabeza, dentro de su ajuste; armSwing)
 
 const cache = new Map();
@@ -1132,6 +1133,11 @@ export async function loadMeshy(name, lod = false, completo = false) {
       // luz de relleno propia: la cámara va detrás y el sol suele darle de frente, así que se le veía siempre en sombra.
       // Un poco de su propio color como luz propia lo aclara desde cualquier lado sin tocar el resto de la escena
       if (m.map && m.emissive) { m.emissiveMap = m.map; fillMaterial(m, MESHY_FILL); m.needsUpdate = true; } } } });
+    // (las arrugas de la camiseta en las axilas, según la postura del brazo: arrugasAxila.js; el autor, 10 dic 2026: «Ponte con
+    // las arrugas de las axilas»)
+    // (EN OBRAS: de momento solo con globalThis.__arrugas, para probarlas; tools/pelotari-arrugas-ver.mjs)
+    if (cuerpoNuevo && globalThis.__arrugas) g.scene.traverse(o => { if (!o.isSkinnedMesh) return; const m = [].concat(o.material).find(x => x.name === 'cuerpo'); if (!m) return;
+      try { if (arrugasAxila(o)) pielArrugas(m); } catch (e) { console.warn('arrugas de las axilas', e); } });
     const src = Object.fromEntries(g.animations.map(a => [a.name, a]));
     // andar y correr dan vueltas: su último fotograma es el mismo que el primero y, al repetirse, esa postura salía dos
     // veces seguidas (un tirón en cada paso). Se quita ese fotograma repetido
@@ -2320,6 +2326,14 @@ export function palmaDe(root, hand) {
   const Pm = hand.userData?.palma; if (Pm) return { c: new THREE.Vector3().fromArray(Pm.c), n: new THREE.Vector3().fromArray(Pm.n), d: new THREE.Vector3().fromArray(Pm.d), largo: Pm.largo, grosor: Pm.grosor };
   let mesh = null; root.traverse(o => { if (!mesh && o.isSkinnedMesh && o.skeleton?.bones.includes(hand)) mesh = o; });
   if (!mesh) return null;
+  // (CON HUESOS EN LOS DEDOS —el pelotari nuevo—, la palma sale de ellos. Medida en la malla —lo que mueve la mano: la palma con la
+  // muñequera y el arranque del pulgar—, en el pelotari nuevo salía torcida unos 45° —el centro de la palma con la muñequera, el
+  // pulgar como si fuera la palma— y con 7 cm de grosor; y la palma que el juego ponía de cara a la pelota no era la palma: la
+  // pelota tocaba el canto de la mano o el pulgar. El autor, 9 dic 2026, noche: «La pelota siempre se golpea con la palma de la mano
+  // y parte de los dedos». Hacia los dedos, de la muñeca al nudillo del corazón; hacia dónde mira, la perpendicular a la línea de
+  // los nudillos, del lado de la punta del pulgar —como en dedos.js—; el centro, a medio camino de la muñeca a los nudillos, y el
+  // grosor, lo que sobresale la piel de la palma en su mitad de arriba)
+  const pb = palmaHuesos(mesh, hand); if (pb) return pb;
   const ih = mesh.skeleton.bones.indexOf(hand), g = mesh.geometry, P = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
   const inv = mesh.skeleton.boneInverses[ih], bm = mesh.bindMatrix, v = new THREE.Vector3(), c = new THREE.Vector3(), pts = [];
   for (let i = 0; i < P.count; i++) {
@@ -2347,6 +2361,29 @@ export function palmaDe(root, hand) {
   else if (n.dot(v.set(0, -1, 0).transformDirection(inv)) < 0) n.negate();
   let largo = 0, grosor = 0; for (const p of pts) { largo = Math.max(largo, p.dot(d)); grosor = Math.max(grosor, v.copy(p).sub(c).dot(n)); }
   return { c, n, d, largo, grosor };
+}
+function palmaHuesos(mesh, hand) {
+  const pref = hand.name.replace(/Hand$/, ''), hijo = (n) => { let b = null; hand.traverse(o => { if (!b && o.isBone && o.name === pref + 'Hand' + n) b = o; }); return b; };
+  const I = hijo('Index1'), M = hijo('Middle1'), R = hijo('Ring1'), P = hijo('Pinky1') || R, T = hijo('Thumb3') || hijo('Thumb2');
+  if (!I || !M || !P || I === P) return null;
+  hand.updateWorldMatrix(true, true);
+  const loc = (o) => hand.worldToLocal(o.getWorldPosition(new THREE.Vector3()));
+  const i = loc(I), m = loc(M), p = loc(P), r = R ? loc(R) : m.clone().lerp(p, 0.5);
+  const d = m.clone().normalize(), n = new THREE.Vector3().crossVectors(i.clone().sub(p), m).normalize();
+  if (T && loc(T).sub(m).dot(n) < 0) n.negate();
+  n.addScaledVector(d, -n.dot(d)).normalize();
+  const nud = i.clone().add(m).add(r).add(p).multiplyScalar(0.25), L = nud.dot(d), c = nud.clone().multiplyScalar(0.5), w = new THREE.Vector3().crossVectors(n, d);
+  const wa = Math.min(i.dot(w), p.dot(w)), wb = Math.max(i.dot(w), p.dot(w));
+  const ih = mesh.skeleton.bones.indexOf(hand), g = mesh.geometry, Pa = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+  const inv = mesh.skeleton.boneInverses[ih], bm = mesh.bindMatrix, v = new THREE.Vector3(); let grosor = 0;
+  if (Pa && si && sw) for (let k = 0; k < Pa.count; k++) {
+    let wh = 0; for (let j = 0; j < 4; j++) if (si.getComponent(k, j) === ih) wh += sw.getComponent(k, j);
+    if (wh < 0.6) continue;
+    v.fromBufferAttribute(Pa, k).applyMatrix4(bm).applyMatrix4(inv); const t = v.dot(d), ww = v.dot(w);
+    if (t > 0.45 * L && t < 0.98 * L && ww > wa && ww < wb) grosor = Math.max(grosor, v.sub(c).dot(n));
+  }
+  if (!(grosor > 0.004 * L / 0.1 && grosor < 0.5 * L)) grosor = 0.15 * L;
+  return { c, n, d, largo: L, grosor };
 }
 /** Los puntos de la malla que mueve una mano (ella y sus dedos, y los tacos que lleve), cada uno pegado al hueso que más
  *  lo mueve: así se sabe dónde está la mano de verdad en cada imagen con un solo producto por punto, sin deformar la malla
@@ -2704,7 +2741,9 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     // colocándose, las piernas, la cadera y el tronco van al golpe y los brazos siguen con la carrera o la espera; al empezar a armar
     // de verdad, el brazo entra en una décima. SIN=__colocaBrazo, como antes)
     const kbObj = g.fase === 'arma' && g.coloca && !globalThis.__colocaBrazo ? 0 : 1;
-    g.kb = g.kb == null ? kbObj : g.kb + (kbObj - g.kb) * (1 - Math.exp(-dt / (kbObj > g.kb ? 0.08 : 0.15)));
+    // (y entra en algo más de una décima —antes 0,08 s de constante, casi de golpe—: el autor, 9 dic 2026, noche, con un vídeo, «de repente
+    // el rival se le pone el brazo extendido»)
+    g.kb = g.kb == null ? kbObj : g.kb + (kbObj - g.kb) * (1 - Math.exp(-dt / (kbObj > g.kb ? 0.12 : 0.15)));
     g.piernas = 0; if (g.k > 0) { const kk = Math.min(1, Math.max(0, g.k)), ks = kk * kk * (3 - 2 * kk); g.piernas = ks * Math.max(quieto, planta); ponGE(P2, g.t, ks, Math.max(quieto, planta), g.kb); }
     return g.k > 0;
   };
@@ -2786,25 +2825,207 @@ export function armSwing(char, get, { windOnly = false } = {}) {
   // en el golpe, dónde tiene que ir la muñeca para que la palma quede pegada a la pelota por fuera (centro bola, radio r):
   // la palma mirando a la pelota, a su radio más el grosor de la mano. Antes la muñeca iba al centro de la pelota y la
   // pelota quedaba dentro de la mano
+  // (EL TACO: dónde se le da a la pelota. El autor, 9 dic 2026, noche: «La pelota siempre se golpea con la palma de la mano y parte de los
+  // dedos… se golpea con la parte superior de la palma y la parte un poco de los dedos». En el espacio del hueso de la mano y en el plano de
+  // la palma: a la altura de los nudillos —la media de donde arrancan los dedos, sin el pulgar, que arranca mucho más cerca de la muñeca—,
+  // un poco hacia la palma. Antes era el centro de la palma, y la pelota quedaba en el hueco de la mano o, yendo hacia ella, en la punta
+  // de un dedo)
+  const TACO = new Map();
+  const tacoLoc = (K, pal) => {
+    let T = TACO.get(K.h); if (T) return T;
+    const c0 = pal.c.dot(pal.d), raiz = K.h.children.filter(b => b.isBone).map(b => b.position.clone()), mx = Math.max(0, ...raiz.map(p => p.dot(pal.d)));
+    const nud = raiz.filter(p => p.dot(pal.d) > 0.6 * mx && p.dot(pal.d) > c0);
+    if (nud.length >= 2) {
+      T = nud.reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(nud.length);
+      const t1 = T.dot(pal.d); T.addScaledVector(pal.d, -0.08 * (t1 - c0));   // (con la pelota del juego y la mano en cuna, así la toca a la vez el taco de la palma y la base de los dedos —medido: a 1 mm—)
+    } else T = pal.c.clone().addScaledVector(pal.d, 0.75 * Math.max(0, pal.largo - c0));
+    T.addScaledVector(pal.n, pal.c.clone().sub(T).dot(pal.n));   // (en el plano de la palma)
+    TACO.set(K.h, T); return T;
+  };
   const aPalma = (K, pal, bola, r) => {
     if (!pal) return bola;
-    K.h.localToWorld(_pc.copy(pal.c)); _pn.copy(pal.n).transformDirection(K.h.matrixWorld); K.h.getWorldPosition(_pw);
+    K.h.localToWorld(_pc.copy(tacoLoc(K, pal))); _pn.copy(pal.n).transformDirection(K.h.matrixWorld); K.h.getWorldPosition(_pw);
     // (el grosor viene en las medidas del hueso, que en Mixamo van cien veces más grandes: al mundo, con su escala)
-    return _pt.copy(bola).addScaledVector(_pn, -(r + pal.grosor * K.h.getWorldScale(_ps).x + 0.004)).sub(_pc).add(_pw);
+    return _pt.copy(bola).addScaledVector(_pn, -(r + pal.grosor * K.h.getWorldScale(_ps).x + 0.0005)).sub(_pc).add(_pw);
   };
   const _S = new THREE.Vector3(), _E = new THREE.Vector3(), _H = new THREE.Vector3(), _n = new THREE.Vector3(), _u = new THREE.Vector3(), _d1 = new THREE.Vector3(), _d2 = new THREE.Vector3(), _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _q0 = new THREE.Quaternion(), _q1 = new THREE.Quaternion();
   // gira un hueso (en el mundo) para que la dirección de → a pase a ser la nueva, y lo deja en su giro local
   const gira = (b, de, a) => { _qa.setFromUnitVectors(de, a); b.getWorldQuaternion(_qb); _qa.multiply(_qb); b.parent.getWorldQuaternion(_qb); b.quaternion.copy(_qb.invert().multiply(_qa)); b.updateMatrixWorld(true); };
+  // (¿llega la mano a ese punto desde el hombro? 1 si sí —con el brazo algo doblado—, 0 si le faltan más de 15 cm, y entre medias)
+  function alcanza(K, obj) {
+    if (!K) return 0; K.a.getWorldPosition(_S); K.f.getWorldPosition(_E); K.h.getWorldPosition(_H);
+    const L = _S.distanceTo(_E) + _E.distanceTo(_H), d = _S.distanceTo(obj), u = Math.min(1, Math.max(0, (L * 1.08 + 0.15 - d) / 0.15));
+    return u * u * (3 - 2 * u);
+  }
+  // (LA MANO Y LA MUÑECA EN EL GOLPE. El autor, 9 dic 2026, noche: «Importante cómo se coloca la mano y la muñeca a la hora del golpeo,
+  // porque en cada golpeo la mano se coloca de diferentes maneras», con tres fotos de pelotaris pegando de abajo: el brazo junto al
+  // costado, la palma de cara al frontis y algo hacia arriba, los dedos hacia abajo y la mano en cuna, con la pelota en el taco y la
+  // base de los dedos. Medido en partido —tools/pelota-golpe-mano.mjs, con la palma ya bien medida, palmaHuesos—: la palma llegaba a
+  // la pelota mirando 40-60° al suelo, y en la sotamano de lado o hacia atrás. Ahora, en las últimas décimas antes de tocarla y en el
+  // golpe, la mano gira lo justo para que la palma mire hacia donde sale la pelota —el frontis—, más o menos hacia arriba según el
+  // golpe (MANO_GOLPE: grados hacia arriba y hacia la derecha del frontón); los dedos, hacia donde los lleve el antebrazo. La muñeca,
+  // dentro de lo que dobla una de verdad (MUNECA: hacia atrás, hacia la palma, de lado y girando sobre el antebrazo); si no llega, se
+  // queda en el tope. Sin esto: __sinMuneca)
+  // (la palma que pide cada golpe: grados hacia arriba y hacia la derecha del frontón)
+  // (y en los golpes de abajo y de media altura, como en todas las fotos de golpes de verdad que ha pasado el autor —la derecha baja de
+  // Kutxabank, la izquierda baja de Baiko, las tres del 9 dic—: el brazo hacia abajo y delante, casi recto, con la flexura del codo hacia el
+  // frontis —la punta del codo atrás— y el antebrazo girado hacia fuera, con su cara de dentro hacia delante; la palma de cara a la pelota,
+  // algo hacia arriba, en cuna y los dedos hacia abajo. «abajo»: el codo atrás —polo de manoA— y el antebrazo puede girar hasta 70°)
+  const MANO_GOLPE = {
+    Low: { arr: 30, abajo: true }, BotePronto: { arr: 30, abajo: true }, SaqueG: { arr: 25, abajo: true }, Saque: { arr: 25, abajo: true },   // (la sotamano y el saque: de abajo arriba, la mano debajo de la pelota)
+    Hit: { arr: 20, abajo: true },                                                         // (la derecha y la izquierda, a media altura: de cara al frontis, algo hacia arriba —la pelota sale subiendo—)
+    High: { arr: -5 }, Besagain: { arr: 0 }, Volea: { arr: 5 },                            // (por encima del hombro y de aire: de frente)
+    Gancho: { arr: -20, der: 35 },                                                         // (el gancho de izquierda: por encima de la pelota, cruzando hacia la derecha)
+    Dejada: { arr: 40, abajo: true }, DejadaBaja: { arr: 45, abajo: true },                // (la dejada: blanda, la mano debajo)
+    Cortada: { arr: -15 },
+  };
+  // (la muñeca de un pelotari al pegar: firme y poco doblada —hacia atrás, hacia la palma y de lado—; y el antebrazo, girando sobre su eje
+  // como mucho «giro» grados sobre como lo traía el movimiento. El autor, 9 dic 2026, noche: «recuerda no modificar ni deformar los
+  // brazos… el húmero, el cúbito y el radio no se deforman. El antebrazo sí que puede girar, igual que el codo y la muñeca, pero no
+  // deformarse». Con la mano girada sobre el antebrazo hasta 90°, la piel del antebrazo del cuerpo nuevo se retorcía y se estrechaba
+  // junto a la muñequera; aguanta unos 35° —palmaFuera—. Y girando el brazo entero desde el hombro se retorcía la del bíceps —los huesos de
+  // giro, girosCuerpo.js—: no se hace. Y con la muñeca doblada 35-46° el antebrazo parecía torcido —el autor: «tengo la sensación de que el
+  // antebrazo está torcido o modificado»—: la piel de la muñeca se dobla con el antebrazo. Así que muy poco: la mano se coloca sobre todo
+  // con el brazo tal como viene. Al llevar luego la muñeca a la pelota el antebrazo se mueve un poco y la muñeca acaba algo más doblada.
+  // Medido en un partido entero —tools/pelota-golpe-mano.mjs, RETORCIDO y «dobla»—)
+  const MUNECA = { atras: 10, palma: 12, lado: 6, giro: 15 };
+  const _oF = new THREE.Vector3(), _oR = new THREE.Vector3(), _oA = new THREE.Vector3(), _oB = new THREE.Vector3(), _oW = new THREE.Vector3(), _oE = new THREE.Vector3(), _oH = new THREE.Vector3(), _oFa = new THREE.Vector3(), _oP = new THREE.Vector3();
+  const _oN = new THREE.Vector3(), _oD = new THREE.Vector3(), _oQ = new THREE.Quaternion(), _oQt = new THREE.Quaternion(), _oH0 = new THREE.Quaternion(), _oQp = new THREE.Quaternion(), _oQd = new THREE.Quaternion();
+  const _mW = new THREE.Matrix4(), _mL = new THREE.Matrix4(), _oLd = new THREE.Vector3(), _oLc = new THREE.Vector3();
+  // (la palma —N— y los dedos —D— para el golpe gk con la mano K, en el mundo: los dedos siguen el antebrazo tal como está, con la muñeca
+  // doblada lo justo —hasta sus topes— para acercar la palma a la que pide el golpe; y girada sobre el antebrazo hacia ella)
+  const manoGolpe = (gk) => { const fam = String(gk || '').replace(/L$/, ''); return MANO_GOLPE[fam] || MANO_GOLPE[fam.replace(/[A-Z][a-z]*$/, '')] || MANO_GOLPE.Hit; };
+  // (dónde va el codo en los golpes de abajo: detrás —lejos del frontis—, algo hacia fuera y abajo; así la flexura mira al frontis)
+  const _oPolo = new THREE.Vector3(), _oPF = new THREE.Vector3(), _oPS = new THREE.Vector3(), _oPA = new THREE.Vector3(), _oPB = new THREE.Vector3();
+  const poloCodo = (K, iz, st) => {
+    const g = st.paredes?.g; if (g) { g.updateWorldMatrix(true, false); _oPF.set(0, 0, -1).transformDirection(g.matrixWorld); } else { char.root.getWorldQuaternion(_oQ); _oPF.set(0, 0, 1).applyQuaternion(_oQ); }
+    _oPF.y = 0; _oPF.normalize(); const O = iz ? IKR : IKL; if (O) { K.a.getWorldPosition(_oPA); O.a.getWorldPosition(_oPB); _oPS.copy(_oPA).sub(_oPB).setY(0); } else _oPS.set(0, 0, 0);
+    if (_oPS.lengthSq() > 1e-6) _oPS.normalize();
+    return _oPolo.copy(_oPF).negate().addScaledVector(_oPS, 0.5).add(_oPA.set(0, -0.4, 0)).normalize();
+  };
+  const manoObj = (gk, st, K, N, D) => {
+    const M = manoGolpe(gk), g = st.paredes?.g;
+    if (g) { g.updateWorldMatrix(true, false); _oF.set(0, 0, -1).transformDirection(g.matrixWorld); _oR.set(1, 0, 0).transformDirection(g.matrixWorld); }
+    else { char.root.getWorldQuaternion(_oQ); _oF.set(0, 0, 1).applyQuaternion(_oQ); _oR.set(-1, 0, 0).applyQuaternion(_oQ); }   // (sin frontón, hacia donde mira; en Mixamo, +Z y su derecha −X)
+    _oF.y = 0; _oF.normalize(); _oR.y = 0; _oR.normalize();
+    let a = (M.arr || 0) * Math.PI / 180; const b = (M.der || 0) * Math.PI / 180;
+    N.copy(_oF).multiplyScalar(Math.cos(b)).addScaledVector(_oR, Math.sin(b));
+    // (ya golpeada, hacia donde sale de verdad: a la pared, al ancho, alta o baja —match.js, st.sale—; poco a poco en las primeras centésimas,
+    // desde la que se esperaba; la altura, entre la del golpe y la de la salida)
+    const S = st.sale, sk = S ? Math.min(1, Math.max(0, st.saleK ?? 1)) : 0;
+    if (sk > 0) { _oA.set(S.x, 0, S.z); if (_oA.lengthSq() > 1e-6) { _oA.normalize(); N.lerp(_oA, sk); } a += sk * 0.5 * (Math.asin(Math.max(-1, Math.min(1, S.y))) - a); }
+    N.y = 0; if (N.lengthSq() < 1e-6) N.copy(_oF); N.normalize().multiplyScalar(Math.cos(a)).setY(Math.sin(a)).normalize();
+    char.root.updateMatrixWorld(true); K.f.getWorldPosition(_oE); K.h.getWorldPosition(_oH); _oFa.copy(_oH).sub(_oE).normalize();
+    // (la parte de la palma que se puede conseguir girando el antebrazo —de canto a él— y lo que falta, con la muñeca)
+    const s0 = N.dot(_oFa); _oP.copy(N).addScaledVector(_oFa, -s0); if (_oP.lengthSq() < 1e-6) return false; _oP.normalize();
+    const e = Math.max(-MUNECA.palma, Math.min(MUNECA.atras, Math.asin(Math.max(-1, Math.min(1, s0))) * 180 / Math.PI)) * Math.PI / 180;
+    N.copy(_oP).multiplyScalar(Math.cos(e)).addScaledVector(_oFa, Math.sin(e));
+    D.copy(_oFa).multiplyScalar(Math.cos(e)).addScaledVector(_oP, -Math.sin(e));
+    return true;
+  };
+  // (cuánto se pasa la muñeca de sus topes con la mano en Q —en el mundo— respecto al antebrazo —_oFa—, y lo que gira sobre él respecto a
+  // como venía —_oH0—; en grados, 0 si no se pasa)
+  let giroLim = MUNECA.giro;
+  const gradoS = (x) => Math.asin(Math.max(-1, Math.min(1, x))) * 180 / Math.PI;
+  const pasaMuneca = (pal, Q, info) => {
+    _oA.copy(pal.n).applyQuaternion(Q); _oB.copy(_oLd).applyQuaternion(Q); _oW.crossVectors(_oA, _oB);
+    const ext = gradoS(_oA.dot(_oFa)), lado = gradoS(_oW.dot(_oFa));
+    _oQd.copy(_oH0).invert().premultiply(Q); const tw = Math.abs(2 * Math.atan2(_oQd.x * _oFa.x + _oQd.y * _oFa.y + _oQd.z * _oFa.z, _oQd.w)) * 180 / Math.PI, giro = Math.min(tw, 360 - tw);
+    if (info) Object.assign(info, { ext: Math.round(ext), lado: Math.round(lado), giro: Math.round(giro) });
+    return Math.max(0, ext - MUNECA.atras) + Math.max(0, -ext - MUNECA.palma) + Math.max(0, Math.abs(lado) - MUNECA.lado) + Math.max(0, giro - giroLim - 1);
+  };
+  // (gira la mano hacia la palma N y los dedos D —en el mundo—, k de 0 a 1, lo más que se pueda sin pasarse de los topes de la muñeca —o
+  // sin pasarse más de lo que ya venía—)
+  function orientaMano(K, pal, N, D, k, giroMax = MUNECA.giro) {
+    if (!K || !pal || !(k > 0.01) || globalThis.__sinMuneca) return; giroLim = giroMax;
+    char.root.updateMatrixWorld(true); K.h.getWorldQuaternion(_oH0);
+    K.f.getWorldPosition(_oE); K.h.getWorldPosition(_oH); _oFa.copy(_oH).sub(_oE); if (_oFa.lengthSq() < 1e-8) return; _oFa.normalize();
+    _oLd.copy(pal.d).addScaledVector(pal.n, -pal.d.dot(pal.n)).normalize(); _oLc.crossVectors(_oLd, pal.n);
+    _oW.crossVectors(D, N); _mW.makeBasis(D, N, _oW); _mL.makeBasis(_oLd, pal.n, _oLc).transpose(); _mW.multiply(_mL); _oQt.setFromRotationMatrix(_mW);
+    // (lo que pide girar el antebrazo sobre su eje, como mucho MUNECA.giro; lo que dobla la muñeca, entero, y luego sus topes)
+    _oQd.copy(_oH0).invert().premultiply(_oQt); if (_oQd.w < 0) _oQd.set(-_oQd.x, -_oQd.y, -_oQd.z, -_oQd.w);
+    { const p = _oQd.x * _oFa.x + _oQd.y * _oFa.y + _oQd.z * _oFa.z; _oQp.set(_oFa.x * p, _oFa.y * p, _oFa.z * p, _oQd.w);
+      if (_oQp.lengthSq() > 1e-12) { _oQp.normalize(); const tw = 2 * Math.atan2(p >= 0 ? Math.hypot(_oQp.x, _oQp.y, _oQp.z) : -Math.hypot(_oQp.x, _oQp.y, _oQp.z), _oQp.w), lim = giroMax * Math.PI / 180;
+        _oQd.multiply(_oQp.invert()); if (Math.abs(tw) > 1e-4) _oQd.multiply(_oQp.setFromAxisAngle(_oFa, Math.max(-lim, Math.min(lim, tw)))); } }
+    _oQt.copy(_oQd).multiply(_oH0);
+    const v0 = pasaMuneca(pal, _oH0); let lo = 0, hi = Math.min(1, k), tf = hi;
+    _oQ.slerpQuaternions(_oH0, _oQt, hi);
+    if (pasaMuneca(pal, _oQ) > v0 + 0.5) { for (let i = 0; i < 8; i++) { const m = (lo + hi) / 2; _oQ.slerpQuaternions(_oH0, _oQt, m); if (pasaMuneca(pal, _oQ) > v0 + 0.5) hi = m; else lo = m; } tf = lo; _oQ.slerpQuaternions(_oH0, _oQt, lo); }
+    if (globalThis.__munDbg) { const iF = {}, iT = {}; pasaMuneca(pal, _oQt, iT); pasaMuneca(pal, _oQ, iF); char._munDbg = { k: +k.toFixed(2), t: +tf.toFixed(2), ang: Math.round(2 * Math.acos(Math.min(1, Math.abs(_oQd.copy(_oH0).invert().premultiply(_oQt).w))) * 180 / Math.PI), pide: iT, queda: iF }; }
+    K.h.parent.getWorldQuaternion(_oQp); K.h.quaternion.copy(_oQp.invert().multiply(_oQ)); K.h.updateMatrixWorld(true);
+  }
+  // (EL CODO DEL BRAZO QUE ARMA, DOBLADO. El autor, 9 dic 2026, noche, con un vídeo del partido: «de repente el rival se le pone el brazo
+  // extendido y no se le dobla ni nada». Medido —tools/pelota-golpe-mano.mjs—: en cada derecha, el brazo armado iba recto —el codo a más
+  // de 160°— casi medio segundo. Como un pelotari de verdad, el brazo arma con el codo doblado y se estira al bajar, como un látigo, hasta
+  // llegar recto a la pelota; y mientras espera armado, no se queda de palo: se mueve un poco. Con la mano a su sitio por el hombro, solo
+  // acortando el brazo —el codo, hacia donde ya iba—; después del golpe, el del movimiento. SIN=__sinCodoArmado, como antes)
+  const CODO = { flex: 38, vive: 4, tau: 0.07 }; let codoK = 0, codoLado = null;
+  function codoArmado(st, dt) {
+    const g = char._ge, G = g && GE?.[g.n];
+    let obj = 0, lado = codoLado;
+    if (G && g.n !== 'SaqueG' && !st.estirada && !globalThis.__sinCodoArmado && (g.fase === 'arma' || g.fase === 'baja' || g.fase === 'pasa')) {
+      const lis = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }, ta = Math.max(0.01, G.arma), ti = Math.max(ta + 0.01, G.imp);
+      const f = g.fase === 'arma' ? lis(g.t / ta) : 1 - lis((g.t - ta) / (ti - ta));
+      const vive = g.fase === 'arma' && g.t >= ta * 0.98 ? CODO.vive * Math.sin((char._codoT = (char._codoT || 0) + dt) * 2 * Math.PI * 1.3) : 0;
+      obj = Math.max(0, (CODO.flex + vive) * f) * Math.min(1, g.k) * (g.kb ?? 1);
+      lado = /L$/.test(g.n) || /^Gancho/.test(g.n) ? 'L' : 'R';
+    }
+    codoK = dt > 0 ? codoK + (obj - codoK) * (1 - Math.exp(-dt / CODO.tau)) : codoK;
+    if (lado !== codoLado && obj > 0) { codoLado = lado; codoK = Math.min(codoK, obj); }
+    if (codoK < 0.5 || !codoLado) return;
+    const K = codoLado === 'L' ? IKL : IKR; if (!K) return;
+    char.root.updateMatrixWorld(true); K.a.getWorldPosition(_S); K.f.getWorldPosition(_E); K.h.getWorldPosition(_H);
+    const L1 = _S.distanceTo(_E), L2 = _E.distanceTo(_H); if (L1 < 1e-4 || L2 < 1e-4) return;
+    const ang = (_d1.copy(_S).sub(_E).normalize()).angleTo(_d2.copy(_H).sub(_E).normalize()) * 180 / Math.PI;   // (el codo ahora: 180, recto)
+    const quiere = 180 - codoK; if (ang <= quiere + 0.5) return;
+    const th = quiere * Math.PI / 180, r = Math.sqrt(Math.max(1e-6, L1 * L1 + L2 * L2 - 2 * L1 * L2 * Math.cos(th)));
+    _n.copy(_H).sub(_S); const l0 = _n.length(); if (l0 < 1e-4) return;
+    manoA(K, _n.multiplyScalar(r / l0).add(_S), 1);
+  }
   // la mano de un brazo, a un punto del mundo (con peso k): dos huesos, el codo hacia donde ya iba; si no llega, estirado hacia él
-  function manoA(K, obj, k) {
+  // (LA BISAGRA DEL CODO. El autor, 9 dic 2026, noche: «tienes que tener muy claro cómo está toda la musculatura, la parte interior del
+  // codo, la parte exterior del codo, cómo está todo orientado para que todo tenga un sentido biomecánico real». El codo es una bisagra:
+  // el antebrazo solo se dobla hacia la flexura, alrededor de un eje fijo en el húmero. Medido en un partido entero
+  // (tools/pelota-golpe-mano.mjs, ANATOMÍA): el brazo libre, que no toca esto, se doblaba de lado como mucho 12°; el que pega, al llevar la
+  // mano a la pelota, más de 15° en un tercio de las imágenes y hasta 83°: la mano llegaba a su sitio, pero el codo se doblaba de lado,
+  // como no se dobla ninguno, y el brazo parecía torcido. Ahora, después de llevar la mano, el húmero gira sobre sí mismo —en el hombro—
+  // lo justo para que su bisagra quede de canto al plano del brazo, y el antebrazo vuelve a apuntar a la muñeca: el codo, solo doblado
+  // hacia su flexura. El eje, sacado del reposo del esqueleto —en cruz, con la flexura hacia delante—. Sin esto: __sinBisagra)
+  const BIS = new Map(), _bS = new THREE.Vector3(), _bE = new THREE.Vector3(), _bW = new THREE.Vector3(), _bU = new THREE.Vector3(), _bF = new THREE.Vector3(), _bP = new THREE.Vector3(), _bH = new THREE.Vector3(), _bQ = new THREE.Quaternion(), _bQ2 = new THREE.Quaternion();
+  const ejeCodo = (K) => {
+    if (BIS.has(K.a)) return BIS.get(K.a); let e = null, sk = null;
+    char.root.traverse(o => { if (!sk && o.isSkinnedMesh && o.skeleton.bones.includes(K.a) && o.skeleton.bones.includes(K.f)) sk = o.skeleton; });
+    if (sk) { const M = (b) => sk.boneInverses[sk.bones.indexOf(b)].clone().invert(), pa = new THREE.Vector3().setFromMatrixPosition(M(K.a)), u = new THREE.Vector3().setFromMatrixPosition(M(K.f)).sub(pa).normalize(), qa = new THREE.Quaternion();
+      M(K.a).decompose(new THREE.Vector3(), qa, new THREE.Vector3());
+      const c = new THREE.Vector3(0, 0, 1).addScaledVector(u, -u.z); if (c.lengthSq() > 1e-6) e = u.clone().cross(c.normalize()).normalize().applyQuaternion(qa.invert()); }
+    BIS.set(K.a, e); return e;
+  };
+  function bisagra(K, k = 1) {
+    if (!K || globalThis.__sinBisagra || !(k > 0.01)) return; const hL = ejeCodo(K); if (!hL) return;
+    char.root.updateMatrixWorld(true); K.a.getWorldPosition(_bS); K.f.getWorldPosition(_bE); K.h.getWorldPosition(_bW);
+    _bU.copy(_bE).sub(_bS).normalize(); _bF.copy(_bW).sub(_bE).normalize(); _bP.crossVectors(_bU, _bF); const sn = _bP.length();
+    if (sn < 0.14) return;   // (casi recto —menos de 8°—: no hay plano del brazo; y hasta 20°, poco a poco)
+    _bP.divideScalar(sn); K.a.getWorldQuaternion(_bQ); _bH.copy(hL).applyQuaternion(_bQ); _bH.addScaledVector(_bU, -_bH.dot(_bU)); if (_bH.lengthSq() < 1e-6) return; _bH.normalize();
+    const lim = 75 * Math.PI / 180, b = Math.max(-lim, Math.min(lim, Math.atan2(_bW.copy(_bH).cross(_bP).dot(_bU), _bH.dot(_bP)))) * Math.min(1, (sn - 0.14) / 0.2) * Math.min(1, k);
+    if (Math.abs(b) < 1e-3) return;
+    _bQ2.setFromAxisAngle(_bU, b).multiply(_bQ); K.a.parent.getWorldQuaternion(_bQ); K.a.quaternion.copy(_bQ.invert().multiply(_bQ2)); K.a.updateMatrixWorld(true);
+    // (el codo no se ha movido —está en el eje del giro—: el antebrazo, otra vez hacia donde apuntaba)
+    K.f.getWorldPosition(_bE); K.h.getWorldPosition(_bW); gira(K.f, _bW.sub(_bE).normalize(), _bF.clone());
+  }
+  const _maQ = new THREE.Quaternion(), _maP = new THREE.Quaternion();
+  // (polo: hacia dónde se quiere el codo —una dirección en el mundo, desde el hombro— y cuánto, kp; sin él, donde lo trae el movimiento)
+  const _maU = new THREE.Vector3();
+  function manoA(K, obj, k, fijaMano = false, polo = null, kp = 0) {
     if (!K) return;
     char.root.updateMatrixWorld(true);
+    if (fijaMano) { K.h.getWorldQuaternion(_maQ); manoA(K, obj, k, false, polo, kp); K.h.parent.updateWorldMatrix(true, false); K.h.parent.getWorldQuaternion(_maP); K.h.quaternion.copy(_maP.invert().multiply(_maQ)); K.h.updateMatrixWorld(true); return; }
     _q0.copy(K.a.quaternion); _q1.copy(K.f.quaternion);
     K.a.getWorldPosition(_S); K.f.getWorldPosition(_E); K.h.getWorldPosition(_H);
     const L1 = _S.distanceTo(_E), L2 = _E.distanceTo(_H); if (L1 < 1e-4 || L2 < 1e-4) return;
     _n.copy(obj).sub(_S); const dist = _n.length(); if (dist < 1e-4) return; _n.divideScalar(dist);
     const d = Math.min(L1 + L2 - 1e-3, Math.max(Math.abs(L1 - L2) + 1e-3, dist)), a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
     _u.copy(_E).sub(_S); _u.addScaledVector(_n, -_u.dot(_n)); if (_u.lengthSq() < 1e-6) _u.set(0, -1, 0).addScaledVector(_n, _n.y); _u.normalize();
+    if (polo && kp > 0.01) { _maU.copy(polo).addScaledVector(_n, -polo.dot(_n)); if (_maU.lengthSq() > 1e-6) { _u.lerp(_maU.normalize(), Math.min(1, kp)); if (_u.lengthSq() > 1e-6) _u.normalize(); } }
     // el codo nuevo y la mano nueva
     _d1.copy(_E).sub(_S).normalize(); _d2.copy(_n).multiplyScalar(a).addScaledVector(_u, h).normalize();
     gira(K.a, _d1, _d2);
@@ -2812,6 +3033,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     _d1.copy(_H).sub(_E).normalize(); _d2.copy(_S).addScaledVector(_n, d).sub(_E).normalize();
     gira(K.f, _d1, _d2);
     if (k < 1) { K.a.quaternion.slerpQuaternions(_q0, K.a.quaternion.clone(), k); K.f.quaternion.slerpQuaternions(_q1, K.f.quaternion.clone(), k); }
+    bisagra(K, k);
   }
   // tus brazos (la pelota en casa, con la cámara: st.cuerpo, de camaraCuerpo.js, brazos): cada hueso del brazo de tu
   // pelotari apunta hacia donde apunta el tuyo, en su cuerpo (x a su derecha, y arriba, z hacia delante; en Mixamo mira a +Z
@@ -2832,6 +3054,10 @@ export function armSwing(char, get, { windOnly = false } = {}) {
   }
   char.post = (c, dt) => {
     const st = get(); if (!st) return;
+    // (el sitio donde tocará la pelota, guardado en el estado de esta imagen: el partido lo da en un vector que reutiliza y la repetición
+    // copia el estado de cada imagen sin copiar el vector, así que en la repetición todas las imágenes llevaban el sitio del último golpe y
+    // la mano iba hacia otra parte; con su copia, cada imagen lleva el suyo. 9 dic 2026, noche)
+    if (st.cpW && !st._cpW) st._cpW = st.cpW.clone();
     // el cansancio se ve: el pelotari se encorva (más parado y entre tanto y tanto, como quien apoya las manos en las
     // rodillas) y respira deprisa, el pecho subiendo y bajando; la cabeza se levanta un poco para seguir mirando al frente
     fat += (Math.max(0, Math.min(1, st.tired || 0)) - fat) * Math.min(1, dt * 2.5);
@@ -2916,30 +3142,46 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       if (botaK > 0.01 && ARD.Bota) for (const [b, q] of ARD.Bota) b.quaternion.slerp(q, botaK);
       // la mano, a la pelota: en el golpe, el brazo que golpea llega justo al sitio donde está la pelota (st.contacto, en el
       // mundo) y lo suelta enseguida; llevándola o botándola, donde diga el juego (st.manoA)
+      codoArmado(st, dt);   // (el codo del brazo que arma, doblado; antes de llevar la mano a la pelota)
       brazosCuerpo(st.cuerpo, dt);   // (con la cámara, tus brazos; antes del contacto con la pelota, que manda en el golpe)
-      const izq = /L$/.test(st.golpe || ''), kC = st.contacto && st.swing >= 0 && st.swing < 0.22 && !((char.armoSaque || 0) > 0) && char._ge?.n !== 'SaqueG' ? 1 - st.swing / 0.22 : 0;   // (en el saque, no: la mano iba de un salto al sitio de la pelota)
+      // (la mano que pega: la del golpe que se está viendo —char._ge—, que puede no ser la que pidió el partido si ya bajaba otro brazo;
+      // antes se llevaba a la pelota la del golpe pedido y, si era la otra, la pelota salía a un metro de la mano que pegaba)
+      const gkV = char._ge?.n && char._ge.n !== 'SaqueG' && char._ge.hecho ? char._ge.n : st.golpe || '';
+      char.golpeVivo = gkV;
+      const izq = /L$/.test(gkV) || /^Gancho/.test(gkV), kC = st.contacto && st.swing >= 0 && st.swing < 0.22 && !((char.armoSaque || 0) > 0) && char._ge?.n !== 'SaqueG' ? 1 - st.swing / 0.22 : 0;   // (en el saque, no: la mano iba de un salto al sitio de la pelota)
       // (LA MANO A LA PELOTA, SIN QUE EL BRAZO SALTE. Medido en partido —tools/pelotari-calidad-partido.mjs, 7 dic 2026—: al pegar,
       // la mano iba a la pelota con todo su peso en la misma imagen del contacto; si la mano del golpe estaba lejos —en la
       // estirada, sobre todo—, el brazo entero saltaba hasta ella: tirones de 90 a 170 grados por imagen² en el antebrazo.
       // Ahora, con la mano a menos de 15 cm de la pelota, igual; más lejos, cada vez menos, y a más de 45, nada: mejor que la
       // roce que un brazo que se teletransporta. En la estirada, ninguna: su movimiento ya lleva la mano por delante)
-      if (kC > 0.02 && (kAlcance == null || st.swing < swingAnt)) { const K0 = izq ? IKL : IKR; if (K0) { K0.h.getWorldPosition(_pw); const dl = _pw.distanceTo(st.contacto), u = Math.min(1, Math.max(0, (0.75 - dl) / 0.35)); kAlcance = u * u * (3 - 2 * u); } else kAlcance = 1; }   // (8 dic, noche: hasta 60 cm, entera a menos de 25: «lo bonito de la pelota es el contacto de la mano con la pelota, con los tacos»)
+      if (kC > 0.02 && (kAlcance == null || st.swing < swingAnt)) { const K0 = izq ? IKL : IKR; if (K0) { K0.h.getWorldPosition(_pw); const dl = _pw.distanceTo(st.contacto), u = Math.max(alcanza(K0, st.contacto) * (dl < 1.3 ? 1 : 0), Math.min(1, Math.max(0, (0.75 - dl) / 0.35))); kAlcance = u * u * (3 - 2 * u); } else kAlcance = 1; }   // (8 dic, noche: hasta 60 cm, entera a menos de 25: «lo bonito de la pelota es el contacto de la mano con la pelota, con los tacos»)
       swingAnt = st.swing ?? -1; if (kC <= 0.02) kAlcance = null;
       // (Y ANTES DEL CONTACTO, LA MANO YA VA A LA PELOTA. El autor, 8 dic 2026, noche: «lo bonito de la pelota es el contacto de la
       // mano con la pelota, con los tacos». En las últimas centésimas de la bajada —desde 14 centésimas antes de tocarla—, la mano
       // del golpe va hacia el sitio donde la tocará, poco a poco, y llega a ella sin saltar; después del contacto, a la pelota de
       // verdad, entera hasta a 40 cm y nada a más de 75)
-      const gn = char._ge?.n, preK = !kC && !st.estirada && gn && gn !== 'SaqueG' && char._ge.fase === 'baja' && st.tc != null && st.cpW && st.tc < 0.14 && !globalThis.__sinManoAntes ? Math.min(1, char._ge.k) * (1 - st.tc / 0.14) ** 2 * 0.85 : 0;
-      if (preK > 0.02) { const iz = /L$/.test(gn) || /^Gancho/.test(gn), K = iz ? IKL : IKR, pal = iz ? palmaL() : palma();
-        if (K) { K.h.getWorldPosition(_pw); const dl = _pw.distanceTo(st.cpW), u = Math.min(1, Math.max(0, (0.75 - dl) / 0.35));
-          if (u > 0.01) manoA(K, aPalma(K, pal, st.cpW, st.bolaR || 0.05), preK * u * u * (3 - 2 * u)); } }
+      // (9 dic 2026, noche: desde 2 décimas antes —antes 14 centésimas— y entera al tocarla, no al 85 %; y aunque la mano esté a más de
+      // 75 cm, si desde el hombro se llega: la sotamano de izquierda salía con la pelota a más de un metro de la mano. El autor, con un
+      // vídeo: «se tiene que ver en todo momento como la pelota golpea la mano durante el partido»)
+      const gn = char._ge?.n, PRE_MANO = 0.2, cpW = st._cpW || st.cpW, preK = !kC && !st.estirada && gn && gn !== 'SaqueG' && (char._ge.fase === 'baja' || char._ge.fase === 'arma') && st.tc != null && cpW && st.tc < PRE_MANO && !globalThis.__sinManoAntes ? Math.min(1, char._ge.k) * (1 - st.tc / PRE_MANO) ** 2 : 0;
+      // (la mano y la muñeca, colocadas para el golpe que viene: desde 3 décimas antes de tocarla, poco a poco, y entera en el golpe;
+      // orientaMano, MANO_GOLPE)
+      const gO = gn || st.golpe || '', PRE_MUN = 0.3, preO = !kC && !st.estirada && gn && (char._ge.fase === 'baja' || char._ge.fase === 'arma') && st.tc != null && st.tc < PRE_MUN ? Math.min(1, char._ge.k) * (1 - st.tc / PRE_MUN) ** 2 : 0;
+      if (preO > 0.02 || preK > 0.02) { const iz = /L$/.test(gn) || /^Gancho/.test(gn), K = iz ? IKL : IKR, pal = iz ? palmaL() : palma(), MG = manoGolpe(gO), polo = K && MG.abajo && !globalThis.__sinMuneca ? poloCodo(K, iz, st) : null;
+        if (K) { let kk = 0; if (preK > 0.02) { K.h.getWorldPosition(_pw); const dl = _pw.distanceTo(cpW), u = Math.max(alcanza(K, cpW) * (dl < 1.3 ? 1 : 0), Math.min(1, Math.max(0, (0.75 - dl) / 0.35)));
+            if (u > 0.01) { kk = preK * u * u * (3 - 2 * u); manoA(K, aPalma(K, pal, cpW, st.bolaR || 0.05), kk, false, polo, preO); } }
+          // (y la mano, colocada para el golpe: con el antebrazo ya hacia la pelota; luego la muñeca otra vez a su sitio, con la mano como queda)
+          if (pal && preO > 0.02 && manoObj(gO, st, K, _oN, _oD)) { orientaMano(K, pal, _oN, _oD, preO, MG.abajo ? 70 : MUNECA.giro); if (kk > 0) manoA(K, aPalma(K, pal, cpW, st.bolaR || 0.05), kk, true, polo, preO); } } }
       if (kC > 0.02 && !st.estirada && (kAlcance ?? 1) > 0.01) {
         const K = izq ? IKL : IKR, pal = izq ? palmaL() : palma(), rB = st.bolaR || 0.05, k = Math.min(1, kC * 1.6) * (kAlcance ?? 1);
-        manoA(K, aPalma(K, pal, st.contacto, rB), k);
+        const MG = manoGolpe(gkV || gO), kO = Math.min(1, kC * 1.6), polo = K && MG.abajo && !globalThis.__sinMuneca ? poloCodo(K, izq, st) : null;
+        manoA(K, aPalma(K, pal, st.contacto, rB), k, false, polo, kO);
+        const orienta = !!(pal && K) && !globalThis.__sinMuneca && manoObj(gkV || gO, st, K, _oN, _oD);
+        if (orienta) { orientaMano(K, pal, _oN, _oD, kO, MG.abajo ? 70 : MUNECA.giro); manoA(K, aPalma(K, pal, st.contacto, rB), k, true, polo, kO); }
         if (k > 0.999 && K && pal) {
           // (al mover el brazo, la mano gira con él y la palma ya no mira a donde miraba: una segunda pasada con la palma
-          // de ahora)
-          c.root.updateMatrixWorld(true); manoA(K, aPalma(K, pal, st.contacto, rB), 1);
+          // de ahora; con la mano ya colocada para el golpe, la mano se queda como está)
+          c.root.updateMatrixWorld(true); manoA(K, aPalma(K, pal, st.contacto, rB), 1, orienta, polo, kO);
           // (y si aun así algún dedo queda dentro de la pelota, la mano se retira lo justo, desde la pelota hacia la palma)
           const L = puntos(izq ? 'L' : 'R');
           if (L) { c.root.updateMatrixWorld(true); K.h.localToWorld(_pc.copy(pal.c)); _pn.copy(st.contacto).sub(_pc); const dl = _pn.length();
@@ -2957,12 +3199,12 @@ export function armSwing(char, get, { windOnly = false } = {}) {
         // y la mano se quedaba cerrada en puño, como si aún la llevara)
         if (st.bota) botaT += dt; else if (!st.manoW || st.lleva || st.llevaC) botaT = 0;
         const conBola = st.manoW && botaT < 0.13;
-        const q = { R: null, L: null }; if (conBola) q[st.manoIzq ? 'L' : 'R'] = 'pelota'; if (!conBola && (kC > 0.02 || (((char.armoSaque || 0) > 0 || char._ge?.n === 'SaqueG') && st.swing >= 0 && st.swing < 0.4))) q[izq ? 'L' : 'R'] = 'abierta';   // (con la pelota en la mano, nunca abierta: el autor, 8 dic 2026, noche: «la pelota desde el principio siempre se lleva bien agarrada en la mano»; se abría al empezar a armar y la pelota quedaba encima del puño)
-        // (y mientras el brazo baja hacia la pelota, la mano de ese lado ya abierta)
-        else if (pre && !pre.golpe && !conBola) q[/L$/.test(pre.n) ? 'L' : 'R'] = 'abierta';
-        else if (ge && ge.fase !== 'deshace' && !conBola) q[/L$/.test(ge.n) ? 'L' : 'R'] = 'abierta';
+        const q = { R: null, L: null }; if (conBola) q[st.manoIzq ? 'L' : 'R'] = 'pelota'; if (!conBola && (kC > 0.02 || (((char.armoSaque || 0) > 0 || char._ge?.n === 'SaqueG') && st.swing >= 0 && st.swing < 0.4))) q[izq ? 'L' : 'R'] = 'cuna';   // (con la pelota en la mano, nunca abierta: el autor, 8 dic 2026, noche: «la pelota desde el principio siempre se lleva bien agarrada en la mano»; se abría al empezar a armar y la pelota quedaba encima del puño)
+        // (y mientras el brazo baja hacia la pelota, la mano de ese lado ya en cuna: el autor, 9 dic 2026, noche: «se golpea con la parte superior de la palma y la parte un poco de los dedos», con la mano «un poco de cuna»; dedos.js)
+        else if (pre && !pre.golpe && !conBola) q[/L$/.test(pre.n) ? 'L' : 'R'] = 'cuna';
+        else if (ge && ge.fase !== 'deshace' && !conBola) q[/L$/.test(ge.n) ? 'L' : 'R'] = 'cuna';
         // (armando el golpe, la mano que va a pegar se abre: a la pelota se le da con la palma; con la pelota aún en la mano, no)
-        else if (w > 0.25 && !conBola) q[/L$/.test(st.arma || '') ? 'L' : 'R'] = 'abierta';
+        else if (w > 0.25 && !conBola) q[/L$/.test(st.arma || '') ? 'L' : 'R'] = 'cuna';
         // (el pelotari nuevo, celebrando, con los puños cerrados)
         if (GE && /^(Celebrate|Victoria)/.test(c.oneShot?.name || '')) { q.R ||= 'puno'; q.L ||= 'puno'; }
         { const lb = GE && c.manoBebe(); if (lb) q[lb] = c.dedos.lados?.[lb]?.poses?.botella ? 'botella' : 'mango'; }   // (bebiendo, la mano alrededor de la botella)
@@ -3118,5 +3360,70 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       s += apartaDeMano(L, Bc, r, _fd);
     }
     return s;
+  };
+  // (LA PELOTA PEGADA AL TACO. El autor, 9 dic 2026, noche: «la pelota tiene que golpear directamente en el taco. No puede haber ningún
+  // milímetro de distancia en el golpeo». pegaAMano: mueve la esfera —centro Bc y radio r, en el mundo— hacia la palma de esa mano hasta
+  // tocar el primer punto de la mano, los tacos incluidos; si por ese camino no toca ninguno, a la palma por fuera. Si ya la toca o está
+  // dentro, nada —de dentro la saca fueraDeManos—. Devuelve lo que la ha movido. huecoMano: cuánto le falta para tocarla —negativo si está
+  // dentro—, para las pruebas)
+  const _pgA = new THREE.Vector3(), _pgD = new THREE.Vector3(), _pgN = new THREE.Vector3(), _pgS = new THREE.Vector3();
+  // (la esfera de radio r que sale de S hacia D —unitario—: cuánto avanza hasta tocar el primer punto de la mano; 0 si ya toca al salir,
+  // Infinity si por ahí no hay mano)
+  const rayoMano = (L, S, D, r) => {
+    let t = Infinity; const R2 = r * r;
+    for (const { b, p } of L) {
+      const e = b.matrixWorld.elements;
+      for (let i = 0; i < p.length; i += 3) {
+        const x = p[i], y = p[i + 1], z = p[i + 2];
+        const wx = e[0] * x + e[4] * y + e[8] * z + e[12] - S.x, wy = e[1] * x + e[5] * y + e[9] * z + e[13] - S.y, wz = e[2] * x + e[6] * y + e[10] * z + e[14] - S.z;
+        const w2 = wx * wx + wy * wy + wz * wz; if (w2 < R2) return 0;
+        const a = wx * D.x + wy * D.y + wz * D.z, q = w2 - a * a;
+        if (a > 0 && q < R2) { const tt = a - Math.sqrt(R2 - q); if (tt < t) t = tt; }
+      }
+    }
+    return t;
+  };
+  char.pegaAMano = (Bc, r, lado) => {
+    const K = lado === 'L' ? IKL : IKR, L = puntos(lado), pal = lado === 'L' ? palmaL() : palma(); if (!K || !L) return -1;   // (-1: no se puede; 0: ya la toca)
+    char.root.updateMatrixWorld(true);
+    // (en el TACO —la parte de arriba de la palma y la base de los dedos, tacoLoc—: la pelota sale de delante de él, a 3 cm de la mano, y va
+    // hacia la palma hasta tocar el primer punto de la mano, tacos incluidos; así queda pegada, sin un milímetro de hueco, también con la
+    // mano en cuna. Antes iba de donde estuviera la pelota hacia el centro de la palma y en la sotamano tocaba primero la punta de un dedo;
+    // y delante del centro de la palma a su grosor, que es lo que más sobresale de ella, quedaba a 7 mm)
+    if (pal && !globalThis.__tacoRayo) {
+      const sc = K.h.getWorldScale(_pgD).x;
+      K.h.localToWorld(_pgA.copy(tacoLoc(K, pal))); _pgN.copy(pal.n).transformDirection(K.h.matrixWorld);
+      _pgS.copy(_pgA).addScaledVector(_pgN, pal.grosor * sc + r + 0.03); _pgD.copy(_pgN).negate();
+      const t = rayoMano(L, _pgS, _pgD, r);
+      if (t < Infinity) _pgS.addScaledVector(_pgD, t); else _pgS.copy(_pgA).addScaledVector(_pgN, pal.grosor * sc + r);
+      const d = Bc.distanceTo(_pgS); Bc.copy(_pgS); return d < 5e-4 ? 0 : d;
+    }
+    if (pal) K.h.localToWorld(_pgA.copy(pal.c)); else K.h.getWorldPosition(_pgA);
+    _pgD.copy(_pgA).sub(Bc); const dl = _pgD.length(); if (dl < 1e-5) return 0; _pgD.divideScalar(dl);
+    const t = rayoMano(L, Bc, _pgD, r); if (t === 0) return 0;
+    if (t === Infinity) {   // (por ese camino no hay mano: a la palma, por fuera, a su grosor)
+      if (!pal) return 0; _pgN.copy(pal.n).transformDirection(K.h.matrixWorld);
+      const s0 = Bc.clone(); Bc.copy(_pgA).addScaledVector(_pgN, pal.grosor * K.h.getWorldScale(_pgS).x + r); return Bc.distanceTo(s0);
+    }
+    Bc.addScaledVector(_pgD, t); return t;
+  };
+  // (para las pruebas: con qué parte de la mano toca la pelota —el punto de la mano más cerca de ella—: el hueso y cuánto queda del taco
+  // a lo largo de la mano, en cm —positivo hacia las puntas de los dedos, negativo hacia la muñeca—)
+  char.dondeToca = (Bc, r, lado) => {
+    const K = lado === 'L' ? IKL : IKR, L = puntos(lado), pal = lado === 'L' ? palmaL() : palma(); if (!K || !L || !pal) return null;
+    char.root.updateMatrixWorld(true); let m = Infinity, hb = null; const P = new THREE.Vector3(), Q = new THREE.Vector3();
+    for (const { b, p } of L) { const e = b.matrixWorld.elements; for (let i = 0; i < p.length; i += 3) { const x = p[i], y = p[i + 1], z = p[i + 2];
+      Q.set(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]); const d = Q.distanceTo(Bc); if (d < m) { m = d; hb = b; P.copy(Q); } } }
+    const T = K.h.localToWorld(tacoLoc(K, pal).clone()), D = pal.d.clone().transformDirection(K.h.matrixWorld);
+    return { hueco: m - r, cm: 100 * P.sub(T).dot(D), hueso: hb?.name || '' };
+  };
+  // (el centro de la palma y hacia dónde mira, en el mundo, para las pruebas: la cámara de frente a la palma)
+  char.palmaMundo = (lado) => { const K = lado === 'L' ? IKL : IKR, pal = lado === 'L' ? palmaL() : palma(); if (!K || !pal) return null; char.root.updateMatrixWorld(true);
+    return { c: K.h.localToWorld(pal.c.clone()), n: pal.n.clone().transformDirection(K.h.matrixWorld), d: pal.d.clone().transformDirection(K.h.matrixWorld), t: K.h.localToWorld(tacoLoc(K, pal).clone()) }; };
+  char.huecoMano = (Bc, r, lado) => {
+    const L = puntos(lado); if (!L) return null; char.root.updateMatrixWorld(true); let m = Infinity;
+    for (const { b, p } of L) { const e = b.matrixWorld.elements; for (let i = 0; i < p.length; i += 3) { const x = p[i], y = p[i + 1], z = p[i + 2];
+      const d = Math.hypot(e[0] * x + e[4] * y + e[8] * z + e[12] - Bc.x, e[1] * x + e[5] * y + e[9] * z + e[13] - Bc.y, e[2] * x + e[6] * y + e[10] * z + e[14] - Bc.z); if (d < m) m = d; } }
+    return m - r;
   };
 }

@@ -20,6 +20,21 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Peticiones entre ventanas
 
+- **Aviso de Pelota · personajes (coordina) a Pelota · juego** (9 dic, noche; el autor: «la pelota tiene que golpear directamente en el
+  taco. No puede haber ningún milímetro de distancia»; «la posición del golpeo y la posición de la palma de la mano con respecto al frontón
+  es diferente en cada golpeo»). He tocado `match.js`, solo lo de la pelota en la mano: `IMAN`, `aTaco`, `bolaALaMano`, `bolaRepe` (en la
+  repetición, la pelota pegada al taco en cada imagen del golpe y entera mientras dura esa imagen), `record` (marca del golpe `g`, y la
+  pelota del saque `bd`/`es`), `golpeEn[who].s` (hacia dónde sale la pelota, en el mundo) y `st.sale`/`st.saleK` para el cuerpo
+  (glbChar.js, `manoObj`: la palma mira hacia donde sale). Y, del juego, la MANO (el autor: «si yo redirijo el joystick hacia la derecha y
+  voy de volea… se tiene que armar el brazo izquierdo… todas las pelotas que van hacia la derecha normalmente van a ser con la izquierda…
+  Y todas las pelotas que están en la pared izquierda se golpean con el brazo izquierdo»): `game.js` `pideIzquierda(aim)` (joystick o
+  plan hacia la derecha), `aimDe(who)` y `this.aimVivo` (lo que apuntas mientras mantienes el botón), y en `interceptFor` el pelotari se
+  coloca con la pelota a su izquierda cuando apunta a la derecha; en `match.js`, `golpeQue` (con la izquierda si `pideIzquierda`; la
+  cortada, con la derecha), `swingAnim` (le pasa la puntería) y `st.arma`. El autor matizó: «Sí que puedes hacer golpes con la derecha que
+  vayan al ancho, pero bueno, la mayoría de veces utilizarás la izquierda»: `game.js` `IZQ_ANCHO` (0,8) e `izquierdaAncho(who, aim)` (tú,
+  siempre que apuntas a la derecha; la máquina, 8 de cada 10), y en `golpeQue` si la pelota queda a más de 45 cm a tu derecha pega la
+  derecha igualmente. Si tocáis esas funciones, avisad.
+
 - **Aviso de Pelota · personajes (coordina)** (9 dic, noche): el SEGUNDO CHICO (`pelotari_nuevo2`) ya NO está (el autor: «No me gusta el nuevo
   pelotari… Prefiero el que teníamos antes»). Lo que se añadió para él se queda, porque servirá para los pelotaris nuevos que vengan con el
   cuerpo del de rizos: `modeloNuevo(color, chica, nombre, tuyo)` y `figuraNuevo(color, nombre, tuyo)` en `pelota/estiloPelotari.js`, y los

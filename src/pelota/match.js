@@ -12,7 +12,7 @@ import { HERRAMIENTAS, HERR_ORDEN, herrValida, ponHerramienta, ALCANCE } from '.
 import { openFicha, splitName } from './ficha.js';
 import { pelotariCard } from '../ui/sportCard.js';
 import { estiloElegido, figuraNuevo } from './estiloPelotari.js';
-import { PelotaGame, cutHeight, dropHeight, aimSide, DESCANSO, GANCHO, manoDe, pideGancho, RITO_SAQUE, riteSaque, RITO_PIERDE, ritoPierdeEn } from './game.js';
+import { PelotaGame, cutHeight, dropHeight, aimSide, DESCANSO, GANCHO, manoDe, pideGancho, pideIzquierda, RITO_SAQUE, riteSaque, RITO_PIERDE, ritoPierdeEn } from './game.js';
 import { PrimeraPersona } from './primeraPersona.js';
 import { bolaSVG } from './bola.js';
 // (quién va cansado, para las frases de los comentaristas con su género: comenta.js, deQuien)
@@ -119,7 +119,11 @@ const MANO_A = { max: 0.6, desde: 0.6, llega: 0.15 };
 // con el reloj de fuera —en la parada del pelotazo a tope la pelota se despegaba de la palma flotando, sin velocidad— y, si la
 // palma quedaba por delante en el camino de la pelota, al juntarse la frenaba: salía al 70 % de su velocidad. Ahora va con el
 // reloj del juego, dura «dura» s y solo corre de lado o hacia atrás —nunca frena la pelota—)
-const IMAN = { dura: 0.09, max: 0.9 };
+// (9 dic 2026, noche: sin el tope de 90 cm —la sotamano de izquierda salía con la pelota a más de un metro de la mano y entonces no se
+// arrastraba: salía de la nada—; la palma, la de la mano que se ve pegar —palmaGolpe—; también ANTES del golpe, las últimas 12
+// centésimas, la pelota entra en la palma —bolaALaMano—; y en la repetición, igual. El autor, con un vídeo: «se tiene que ver en todo
+// momento como la pelota golpea la mano durante el partido»; «la pelota es básicamente el taco contra la pelota, es lo bonito»)
+const IMAN = { dura: 0.09, max: 2.0, antes: 0.12 };
 // (el pelotari que va a tocarla sin haber pulsado aún: se coloca para el golpe que le viene —postura, sin armar— desde COLOCA s antes)
 const COLOCA_T = 1.1;
 const clamp01 = (x) => x < 0 ? 0 : x > 1 ? 1 : x;
@@ -723,12 +727,18 @@ export class PelotaMatch {
   // otro plano (alternando la contracancha en alto y el frontis), con cámara lenta en el final; tocando se salta
   record(dt) {
     const g = this.game, ph = g.phase;
-    if (ph === 'servePrep' && this.recPh !== 'servePrep') { this.rec = []; this.recT = 0; }   // (un saque nuevo: empieza otra grabación)
+    // (un saque nuevo: empieza otra grabación; y lo pegado hasta ahora no cuenta como golpe de esta)
+    if (ph === 'servePrep' && this.recPh !== 'servePrep') { this.rec = []; this.recT = 0; this.recGT = Object.fromEntries(Object.entries(this.golpeEn || {}).map(([w, c]) => [w, c?.t])); }
     this.recPh = ph;
     if (!this.rec || !(ph === 'servePrep' || ph === 'rally' || (ph === 'point' && g.phaseT < 1.1))) return;
     while (this.recT > 8 && this.rec.length > 1) this.recT -= this.rec.shift().dt;   // (los 8 últimos segundos, sea cual sea la pantalla: se repiten 5 y un poco)
     const P = {}; for (const id of g.ids) { const sd = this.o[id] || this.mateObjs?.[id]; if (sd?.obj && sd.obj.visible !== false) P[id] = [sd.obj.position.x, sd.obj.position.y, sd.obj.position.z, sd.obj.rotation.y, { ...(this.recSt?.[id] || {}) }]; }
-    const b = g.ball.p; this.recT = (this.recT || 0) + dt; this.rec.push({ dt, b: [b.x, b.y, b.z], P, call: !!this.recCall }); this.recCall = false;
+    // (quién ha pegado en esta imagen —un golpeEn nuevo, sin el saque—: en la repetición la pelota sale de su palma, como jugando; stepReplay)
+    let gp = null; for (const w in this.golpeEn || {}) { const c = this.golpeEn[w]; if (c && c.t !== (this.recGT ||= {})[w]) { this.recGT[w] = c.t; gp = w; } }
+    // (y mientras la pelota va en la mano del que saca —llevándola, botándola, soltándola—, la pelota tal como se ha dibujado, con su
+    // tamaño: en la repetición se ponía donde la tenía el juego, lejos de la mano —medido, a tres metros en el saque—)
+    const C = this.court, enMano = !!C?.ball && (ph === 'servePrep' || (ph === 'rally' && g.rally?.serve && g.rally.hits === 1 && g.phaseT < 0.3));
+    const b = g.ball.p; this.recT = (this.recT || 0) + dt; this.rec.push({ dt, b: [b.x, b.y, b.z], P, call: !!this.recCall, g: gp, ph, bd: enMano ? [C.ball.position.x, C.ball.position.y, C.ball.position.z] : null, es: enMano ? C.ball.scale.x : 1 }); this.recCall = false;
   }
   startReplay(F = this.rec || [], hl = null) {
     if (F.length < 30) { if (hl) this.sigHl(); return; }
@@ -736,7 +746,7 @@ export class PelotaMatch {
     const call = F.find(f => f.call)?.ts ?? ts, t0 = Math.max(0, call - 5);   // (los 5 últimos segundos del tanto y lo de después)
     const RP = this.txt.replay || TEXT.es.replay, H = hl?.h, ganador = H ? H.winner : this.lastWin;
     const n = (this.repN = (this.repN || 0) + 1), w = (H ? hl.n === 1 : n % 5 === 4) && F.some(f => f.P[ganador]) ? ganador : null;   // (una de cada cinco, desde el que gana; en los highlights, el mejor)
-    this.replay = { F, t: t0, end: ts, d0: ts - t0, call, i: Math.max(0, F.findIndex(f => f.ts >= t0)), n, w, hl: !!H };
+    this.replay = { F, t: t0, end: ts, d0: ts - t0, call, i: Math.max(0, F.findIndex(f => f.ts >= t0)), n, w, hl: !!H }; this.preBola = null;
     const el = this.repEl = document.createElement('div'); el.className = 'pel-rep' + (H ? ' hl' : '');
     const pv = H ? `<span class="pv">${esc((RP.hlN || TEXT.es.replay.hlN)(hl.n))}</span>` : w ? `<span class="pv">${esc((RP.desde || TEXT.es.replay.desde)(this.nomLimpio(w)))}</span>` : '';
     const que = H ? [H.nm, H.quien, H.marcador].filter(Boolean).join(' · ') : '';
@@ -798,7 +808,8 @@ export class PelotaMatch {
   }
   endReplay() {
     if (!this.replay) return;
-    this.replay = null; clearTimeout(this.repArm);
+    this.replay = null; clearTimeout(this.repArm); this.preBola = null;
+    if (this.court?.ball && !this.escSaque) this.court.ball.scale.setScalar(1);   // (la pelota, a su tamaño: la repetición la pone pequeña en la mano del saque)
     removeEventListener('pointerdown', this.repSkip, true); removeEventListener('keydown', this.repSkip, true);
     this.repEl?.remove(); this.repEl = null; this.hud.root.classList.remove('repe'); this.camInit = false;
     if (this.hlCola) this.sigHl();   // (en los highlights, el siguiente; tras el último, el panel del final)
@@ -934,6 +945,31 @@ export class PelotaMatch {
     if (!h) { const e = this.hlFin; this.hlCola = null; this.hlFin = null; this.hlEl?.remove(); this.hlEl = null; if (e) this.endPanel(e); return; }
     this.startReplay(h.F, { n: this.hlCola.length + 1, h });
   }
+  // (LA PELOTA EN LA PALMA, TAMBIÉN EN LA REPETICIÓN: como jugando —bolaDeLaMano—, con los pelotaris tal como se mueven en la repetición.
+  // En la imagen grabada de un golpe —f.g, quién ha pegado— y durante IMAN.dura s de la repetición, la pelota sale de la palma de quien
+  // pega; y antes, con lo que le faltaba para tocarla —st.tc, menos lo que va de la imagen grabada—, entra en ella)
+  bolaRepe(R, f, C, grp, dt) {
+    // (la edad del golpe se cuenta desde que se pasa a la imagen siguiente: mientras dura la del golpe —a cámara lenta, varias—, la pelota se
+    // queda entera en el taco; antes ya se iba soltando y, al sacarla de la mano, acababa en la punta de los dedos)
+    if (f.g && R.golpe?.i !== R.i) R.golpe = { who: f.g, t: R.F[R.i + 1]?.ts ?? f.ts, i: R.i, iman: undefined };
+    const G = R.golpe, edad = G ? Math.max(0, R.t - G.t) : Infinity;
+    if (G && edad >= 0 && edad <= IMAN.dura) {
+      this.preBola = null;
+      // (en cada imagen, con la mano de esa imagen: a cámara lenta la imagen del golpe dura varias y la mano sigue moviéndose —la muñeca y
+      // el brazo se colocan para el golpe, glbChar.js, orientaMano—; pegada solo en la primera, la pelota se quedaba atrás y acababa en la
+      // punta de los dedos)
+      const ta = this.aTaco(G.who, C, grp, C.ball.position);
+      if (ta) G.iman = ta;
+      else if (G.iman === undefined) { const a = R.F[G.i], n = R.F[G.i + 1], v = n && n.dt > 0 ? { x: (n.b[0] - a.b[0]) / n.dt, y: (n.b[1] - a.b[1]) / n.dt, z: (n.b[2] - a.b[2]) / n.dt } : null;
+        G.iman = this.imanDe(this.palmaGolpe(G.who), C.ball.position.clone(), v, grp); }
+      if (G.iman) { const u = clamp01(edad / IMAN.dura), k = (1 - u) * (1 - u); C.ball.position.addScaledVector(G.iman, k); C.shadow.position.set(C.ball.position.x, 0.012, C.ball.position.z); }
+      return;
+    }
+    let qa = null, ta = Infinity;
+    if (f.ph === 'rally' && !f.bd) for (const w in f.P) { const st = f.P[w][4], ch = (this.o[w] || this.mateObjs?.[w])?.rig?.char;
+      if (st && st.tc != null && st.preOk && !st.estirada && (!ch?.golpes || ch._ge?.fase === 'baja')) { const tc = st.tc - Math.max(0, R.t - f.ts); if (tc < ta) { qa = w; ta = tc; } } }
+    this.bolaALaMano(C, grp, qa, qa ? Math.max(0, ta) : null, dt);
+  }
   stepReplay(dt) {
     const R = this.replay, C = this.court, T = this.T, grp = C.group;
     if (this.paused) return;
@@ -941,9 +977,18 @@ export class PelotaMatch {
     R.t += dt * sp; this.repEl?.classList.toggle('slow', slow);
     if (R.t >= R.end) { this.endReplay(); return; }
     while (R.i < R.F.length - 1 && R.F[R.i + 1].ts <= R.t) R.i++;   // (sin sonido: tras el tanto, solo los aplausos)
-    const f = R.F[R.i];
-    C.showBall({ x: f.b[0], y: f.b[1], z: f.b[2] }, 0);
-    for (const id in f.P) { const sd = this.o[id] || this.mateObjs?.[id]; if (!sd?.obj) continue; const [x, y, z, ry, st] = f.P[id]; sd.obj.position.set(x, y, z); sd.obj.rotation.y = ry; if (sd.animate) sd.animate(sd.obj, st, dt * sp); }
+    const f = R.F[R.i], f2 = R.F[R.i + 1];
+    // (entre dos imágenes grabadas, lo de en medio: a cámara lenta cada imagen grabada se veía tres veces seguidas y la pelota y los
+    // pelotaris iban a saltos. Nunca a través de un golpe: ahí la pelota cambia de camino de golpe)
+    // (ni en la imagen del golpe: ahí la pelota se queda en el taco mientras dura, que a cámara lenta se vea el contacto)
+    const al = f2 && !f2.g && !f.g && f2.ts > f.ts ? clamp01((R.t - f.ts) / (f2.ts - f.ts)) : 0, mz = (a, b) => a + (b - a) * al;
+    const bb = f.bd || f.b, b2 = al ? (f.bd ? f2.bd : f2.bd ? null : f2.b) : null;   // (en la mano del que saca, donde se dibujó)
+    C.showBall(b2 ? { x: mz(bb[0], b2[0]), y: mz(bb[1], b2[1]), z: mz(bb[2], b2[2]) } : { x: bb[0], y: bb[1], z: bb[2] }, 0);
+    { const es = f.es ?? 1; if (C.ball.scale.x !== es) C.ball.scale.setScalar(es); }
+    for (const id in f.P) { const sd = this.o[id] || this.mateObjs?.[id]; if (!sd?.obj) continue; const [x, y, z, ry, st] = f.P[id], q = al ? f2.P?.[id] : null;
+      if (q) { const dr = Math.atan2(Math.sin(q[3] - ry), Math.cos(q[3] - ry)); sd.obj.position.set(mz(x, q[0]), mz(y, q[1]), mz(z, q[2])); sd.obj.rotation.y = ry + dr * al; } else { sd.obj.position.set(x, y, z); sd.obj.rotation.y = ry; }
+      if (sd.animate) sd.animate(sd.obj, st, dt * sp); }
+    this.bolaRepe(R, f, C, grp, dt * sp);   // (la pelota entra en la palma y sale de ella, como jugando)
     this.fueraDeManos(C);   // (en la repetición, igual: la pelota nunca dentro de una mano)
     // dos planos que se turnan: desde la contracancha, en alto, siguiendo la pelota; y desde el frontis, de cara a los pelotaris
     // (cuatro planos que se turnan: además, uno bajo junto a la pared izquierda, a ras de la jugada, y otro desde lo alto;
@@ -1892,7 +1937,14 @@ export class PelotaMatch {
   //  · LA MANO: la buena, salvo lo arrimado a la pared —el metro y medio de la izquierda, game.js manoDe— o la pelota muy a su lado
   //    malo. El gancho, siempre de izquierda)
   golpeQue(who, P, c, { aim = null, req = false, gancho = false, recien = false } = {}) {
-    const base = golpeDe(P, c.x, c.y, c.z, this.game?.zurdo?.[who], this.nuevoDe(who)), iz = base.endsWith('L') ? 'L' : '';
+    let base = golpeDe(P, c.x, c.y, c.z, this.game?.zurdo?.[who], this.nuevoDe(who));
+    // (lo que va a la derecha, con la izquierda —pideIzquierda, game.js; el autor, 9 dic 2026, noche—; la cortada, con la derecha)
+    // (salvo que la pelota se le quede bien a la derecha del cuerpo —más de 45 cm—: entonces, con la derecha aunque vaya al ancho)
+    if (req !== 'cortada' && (this.game?.izquierdaAncho ? this.game.izquierdaAncho(who, aim) : pideIzquierda(aim))) {
+      const yaw = P.yaw ?? Math.PI, lat = (c.x - P.x) * Math.cos(yaw) - (c.z - P.z) * Math.sin(yaw);
+      if (lat > -0.45) base = base.replace(/L$/, '') + 'L';
+    }
+    const iz = base.endsWith('L') ? 'L' : '';
     const aDcha = gancho || (c.aire && pideGancho(aim, c.y));
     if (req === 'cortada') return c.aire && aDcha ? ganchoMano() : 'Cortada';
     if (req === 'dejada') return (c.y < 0.45 ? 'DejadaBaja' : 'Dejada') + iz;
@@ -1923,7 +1975,7 @@ export class PelotaMatch {
     // (las jugadas de defensa que pasó el autor: el besagain, con la pelota alta y lejos del frontis, por encima del hombro; y el bote
     // pronto, nada más botar, muy agachado y corto. Noviembre de 2026)
     if (e && P) { const req = e.shot === 'cortada' || e.req === 'cortada' ? 'cortada' : e.shot === 'dejada' ? 'dejada' : false;
-      let g = e.shot === 'gancho' ? ganchoMano() : this.golpeQue(who, P, { x: e.x, y: e.y, z: e.z, aire: !!e.volea }, { req, recien: !e.volea && e.y < 0.4 && this.t - (this.botaT ?? -9) < 0.1 });
+      let g = e.shot === 'gancho' ? ganchoMano() : this.golpeQue(who, P, { x: e.x, y: e.y, z: e.z, aire: !!e.volea }, { req, aim: this.game.aimDe?.(who) || (who === 'you' ? P.aim : null), recien: !e.volea && e.y < 0.4 && this.t - (this.botaT ?? -9) < 0.1 });
       // (el pelotari nuevo: si preparó uno de la misma familia, ese —el armado y el golpe, el mismo—. De bote —derecha, izquierda,
       // sotamano, golpe alto—, el que preparó aunque la pelota le llegue un poco más alta, más baja o más al otro lado de lo que
       // parecía: la mano llega igual a ella y el golpe no cambia en el último instante; de aire, igual entre la volea y la sotamano de
@@ -1937,7 +1989,10 @@ export class PelotaMatch {
       (this.golpeDe ||= {})[who] = g;
       if (this.forma) { this.forma.lado[who] = /L$/.test(g) ? 'L' : 'R'; if (e.shot === 'cortada') this.forma.cort[who] = (this.forma.cort[who] || 0) + 1; } }
     // (dónde se golpea la pelota, en el mundo: la mano del pelotari va justo ahí; glbChar.js, armSwing)
-    if (e && Number.isFinite(e.x)) (this.golpeEn ||= {})[who] = { w: this.court.group.localToWorld(new this.T.Vector3(e.x, e.y, e.z)), l: { x: e.x, z: e.z }, t: this.t, tj: this.tj || 0 };
+    // (y hacia dónde sale, en el mundo: la palma mira hacia ahí en el golpe —glbChar.js, manoObj—; el autor, 9 dic 2026, noche: «la posición
+    // del golpeo y la posición de la palma de la mano con respecto al frontón es diferente en cada golpeo»)
+    const bv = this.game?.ball?.v, sale = bv && Number.isFinite(bv.x) && (bv.x || bv.y || bv.z) ? new this.T.Vector3(bv.x, bv.y, bv.z).transformDirection(this.court.group.matrixWorld) : null;
+    if (e && Number.isFinite(e.x)) (this.golpeEn ||= {})[who] = { w: this.court.group.localToWorld(new this.T.Vector3(e.x, e.y, e.z)), l: { x: e.x, z: e.z }, t: this.t, tj: this.tj || 0, s: sale };
     if (who === 'you' && this.camGolpe && this.t - this.camGolpe.t < 0.8) this.golpeDe.you = this.camGolpe.golpe; }   // (con la cámara, el golpe que das tú: tu mano y tu altura)
 
   // (LA PELOTA SALE DE LA MANO: IMAN. En la primera imagen tras el golpe, con el cuerpo ya puesto, mide de la pelota a la palma de la
@@ -1954,19 +2009,62 @@ export class PelotaMatch {
     const B = (this.huesosMano ||= {})[who + (izq ? 'L' : 'R')] ||= (() => { const s = izq ? 'Left' : 'Right'; let h = null, m = null; root.traverse(o => { if (!o.isBone) return; const n = o.name.replace(/^mixamorig:?/, ''); if (!h && n === s + 'Hand') h = o; if (!m && n === s + 'HandMiddle1') m = o; }); return h ? { h, m } : null; })();
     if (!B) return null; const T = this.T, a = B.h.getWorldPosition(new T.Vector3()); if (B.m) a.lerp(B.m.getWorldPosition(new T.Vector3()), 0.6); return a;
   }
+  // (la palma de la mano que pega: la del golpe que se ve en el cuerpo —glbChar.js, el golpe en marcha o golpeVivo—, que puede no ser la
+  // del golpe que pidió el partido si ya bajaba otro brazo; si no, la del pedido o la del armado)
+  palmaGolpe(who) {
+    const ch = (this.o[who] || this.mateObjs?.[who])?.rig?.char, ge = ch?._ge;
+    const gk = (ge && ge.n !== 'SaqueG' ? ge.n : null) || ch?.golpeVivo || this.golpeDe?.[who] || this.armaDe?.[who] || '';
+    return this.palmaDe(who, /L$/.test(gk) || /^Gancho/.test(gk));
+  }
+  // (lo que se corre la pelota en el golpe, de su sitio a la palma, sin lo que la palma quede por delante en el camino de la pelota: al
+  // juntarse la frenaría)
+  imanDe(pw, cl, v, grp) {
+    if (!pw) return null; const d = grp.worldToLocal(pw.clone()).sub(cl), vn = v ? Math.hypot(v.x, v.y, v.z) : 0;
+    if (vn > 1) { const a = (d.x * v.x + d.y * v.y + d.z * v.z) / vn; if (a > 0) d.set(d.x - v.x / vn * a, d.y - v.y / vn * a, d.z - v.z / vn * a); }
+    return d.length() < IMAN.max ? d : null;
+  }
+  // (LA PELOTA PEGADA AL TACO, SIN UN MILÍMETRO DE HUECO. El autor, 9 dic 2026, noche: «la pelota tiene que golpear directamente en el
+  // taco. No puede haber ningún milímetro de distancia en el golpeo». Lo que hay que correr la pelota —desde p, en la cancha— hacia la
+  // palma de la mano que pega hasta que toca la mano, tacos incluidos: glbChar.js, pegaAMano. null si no se puede o ya la toca)
+  aTaco(who, C, grp, p) {
+    const ch = (this.o[who] || this.mateObjs?.[who])?.rig?.char; if (!ch?.pegaAMano) return null;
+    const ge = ch._ge, gk = ge?.n || ch.golpeVivo || this.golpeDe?.[who] || this.armaDe?.[who] || '';   // (el saque, SaqueG: la derecha)
+    const w = grp.localToWorld(p.clone()), s = ch.pegaAMano(w, this.radioBola(C.ball.scale.x), /L$/.test(gk) || /^Gancho/.test(gk) ? 'L' : 'R');
+    // (si ya la toca, no se mueve —y no se arrastra con el arrastre de antes, que la podía apartar de la mano—; si está dentro, la saca
+    // fueraDeManos)
+    return s === 0 ? new this.T.Vector3() : s > 0 && s < IMAN.max ? grp.worldToLocal(w).sub(p) : null;
+  }
+  // (ANTES DEL GOLPE, LA PELOTA ENTRA EN EL TACO: con lo que falta para tocarla —tc— de quien ya baja el brazo para pegar, las últimas
+  // IMAN.antes s se dibuja corrida hacia la mano, cada vez más, hasta tocar el taco al tocarla; si al final no la toca, vuelve a su camino
+  // en unas centésimas)
+  bolaALaMano(C, grp, quien, tc, dt) {
+    let off = null;
+    if (quien && tc != null && tc < IMAN.antes) { const d = this.aTaco(quien, C, grp, C.ball.position);
+      if (d) { const u = clamp01(1 - tc / IMAN.antes); off = d.multiplyScalar(u * u * (3 - 2 * u)); } }
+    if (off) this.preBola = off.clone();
+    else if (this.preBola) { off = this.preBola.multiplyScalar(Math.exp(-Math.max(0, dt || 0) / 0.035)); if (off.length() < 0.004) { this.preBola = null; off = null; } }
+    if (off) { C.ball.position.add(off); C.shadow.position.set(C.ball.position.x, 0.012, C.ball.position.z); }
+  }
   bolaDeLaMano(C, grp) {
-    const g = this.game; if (this.replay || g.phase !== 'rally' || !C.ball.visible) return;
+    // (también en el saque: con la pelota ya suelta del bote —0,21 s desde que empieza a botarla, servePrep—, entra en el taco; y en la
+    // imagen del saque, pegada a él. Medido, 9 dic 2026, noche: el saque se daba con la pelota a 10-25 cm de la mano)
+    const g = this.game, suelta = g.phase === 'servePrep' && g.phaseT > 0.21;
+    if (this.replay || !(g.phase === 'rally' || suelta) || !C.ball.visible) { this.preBola = null; return; }
     let ce = null, quien = null; for (const w in this.golpeEn || {}) { const c = this.golpeEn[w]; if (c && (!ce || c.t > ce.t)) { ce = c; quien = w; } }
-    const edad = (this.tj || 0) - (ce?.tj ?? 0);
-    if (!ce || edad > IMAN.dura || (g.rally?.serve && g.rally.hits === 1)) return;
-    if (ce.iman === undefined) { ce.iman = null; const gk = this.golpeDe?.[quien] || '', izq = /L$/.test(gk) || /^Gancho/.test(gk), pw = this.palmaDe(quien, izq);
-      if (pw) { const pl = grp.worldToLocal(pw.clone()), cl = grp.worldToLocal(ce.w.clone()), d = pl.sub(cl);
-        // (lo que la palma quede por delante en el camino de la pelota no se arrastra: al juntarse la frenaría)
-        const v = g.ball?.v, vn = v ? Math.hypot(v.x, v.y, v.z) : 0;
-        if (vn > 1) { const a = (d.x * v.x + d.y * v.y + d.z * v.z) / vn; if (a > 0) d.set(d.x - v.x / vn * a, d.y - v.y / vn * a, d.z - v.z / vn * a); }
-        if (d.length() < IMAN.max) ce.iman = d; } }
-    if (!ce.iman) return;
-    const u = clamp01(edad / IMAN.dura), k = (1 - u) * (1 - u); C.ball.position.addScaledVector(ce.iman, k); C.shadow.position.set(C.ball.position.x, 0.012, C.ball.position.z);
+    const edad = (this.tj || 0) - (ce?.tj ?? 0), dtj = (this.tj || 0) - (this._tjB ?? (this.tj || 0)); this._tjB = this.tj || 0;
+    if (ce && edad <= IMAN.dura && g.phase === 'rally') {
+      this.preBola = null;
+      // (en la imagen del golpe, la pelota tocando el taco —desde donde está ahora, que ya ha salido—; y de ahí, a su camino)
+      if (ce.iman === undefined) ce.iman = this.aTaco(quien, C, grp, C.ball.position) || this.imanDe(this.palmaGolpe(quien), grp.worldToLocal(ce.w.clone()), g.ball?.v, grp);
+      if (!ce.iman) return;
+      const u = clamp01(edad / IMAN.dura), k = (1 - u) * (1 - u); C.ball.position.addScaledVector(ce.iman, k); C.shadow.position.set(C.ball.position.x, 0.012, C.ball.position.z);
+      return;
+    }
+    // (antes del golpe: quien va a tocarla antes, si de verdad va a pegar —la máquina o tú con el botón pulsado— y ya baja el brazo)
+    let qa = null, ta = Infinity;
+    for (const w of g.ids || []) { const st = this.recSt?.[w], ch = (this.o[w] || this.mateObjs?.[w])?.rig?.char;
+      if (st && st.tc != null && st.tc < ta && st.preOk && !st.estirada && (!ch?.golpes || ch._ge?.fase === 'baja')) { qa = w; ta = st.tc; } }
+    this.bolaALaMano(C, grp, qa, qa ? ta : null, dtj);
   }
   // ------------------------------------------------------------ dibujo
   draw(dt) {
@@ -2230,6 +2328,7 @@ export class PelotaMatch {
         // Antes se miraba dónde estaba la pelota en ese momento y a veces armaba con una mano y pegaba con la otra)
         const cp = tc != null && g.phase === 'rally' && g.contactoP;
         if (cp) { st.arma = golpeDe({ x: P.x + (P.vx || 0) * tc, z: P.z + (P.vz || 0) * tc, yaw: P.yaw }, cp.x, cp.y, cp.z, g.zurdo?.[who], this.nuevoDe(who));
+          if (g.izquierdaAncho?.(who)) st.arma = st.arma.replace(/L$/, '') + 'L';   // (apuntando a la derecha, arma la izquierda: pideIzquierda)
           // (de aire, antes del bote: por encima de la cabeza, el gancho, y a la altura del hombro, la volea, con la mano de su
           // lado, como en swingAnim; con su armado propio, que se ve venir el golpe. El autor, 2 dic 2026: «que el gancho y la
           // volea se vean claros»)
@@ -2322,7 +2421,8 @@ export class PelotaMatch {
         const A = ALCANCE[this.herrK] || 0;
         if (A) { const pe = side.obj.getWorldPosition(this.herrP ||= new T.Vector3()); pe.y += 1.35; const d = (this.herrD ||= new T.Vector3()).copy(ce.w).sub(pe), n = d.length() || 1;
           st.contacto = (this.herrC ||= new T.Vector3()).copy(ce.w).addScaledVector(d, -Math.min(A, n * 0.6) / n); st.bolaR = 0.01; }
-        else { st.contacto = ce.w; st.bolaR = this.radioBola(C.ball.scale.x); } } }
+        else { st.contacto = ce.w; st.bolaR = this.radioBola(C.ball.scale.x); }
+        st.sale = ce.s || null; st.saleK = Math.min(1, 0.6 + (this.t - ce.t) / 0.05); } }
       this.suda(who, this.game.mode === 'match' ? this.game.tired(who) : 0, side.obj, dt);   // (el sudor y el aviso, con el cansancio de verdad: no con la postura del descanso)
       // (el golpe se ve cuando sale la pelota, no al pulsar: el autor, 2 dic 2026, «el golpe sale tarde de la mano. Hay un
       // retardo». Antes el gesto arrancaba al pulsar, desde el impacto, y la pelota salía cuando de verdad llegaba a la mano,
@@ -2752,7 +2852,8 @@ export class PelotaMatch {
   // sigue con la pelota donde estaba, y la imagen siguiente se vuelve a poner en su sitio. glbChar.js, fueraDeManos
   fueraDeManos(C) {
     if (!C.ball.visible) return 0;
-    const T = this.T, bw = C.ball.getWorldPosition(this._fb ||= new T.Vector3()), r = this.radioBola(C.ball.scale.x) + 0.003;
+    // (con medio milímetro de margen —antes tres—: la pelota, pegada al taco; el autor: «no puede haber ningún milímetro de distancia»)
+    const T = this.T, bw = C.ball.getWorldPosition(this._fb ||= new T.Vector3()), r = this.radioBola(C.ball.scale.x) + 0.0005;
     let s = 0;
     for (const w of this.game?.ids || []) {
       const ob = (this.o[w] || this.mateObjs?.[w])?.obj; if (!ob || !ob.visible) continue;
