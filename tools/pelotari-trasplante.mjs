@@ -25,6 +25,7 @@ import { statSync } from 'fs';
 import { limpia } from './pelotari-limpieza.mjs';
 import { culoPesos } from './pelotari-culo.mjs';
 import { camiseta } from './pelotari-camiseta.mjs';
+import { rellenaBordes } from './pelotari-bordes.mjs';
 
 const [,, FA, FB, SAL] = process.argv;
 if (!FA || !FB || !SAL) { console.log('Uso: node tools/pelotari-trasplante.mjs <siempre.glb> <base.glb> <salida.glb>'); process.exit(1); }
@@ -146,6 +147,8 @@ if (process.env.LIMPIA !== '0') await limpia(B);
 if (process.env.CULO === '1') culoPesos(B);
 // (y la camiseta nueva, la del pelotari base ya trasplantado, pintada en la textura del de rizos —tools/pelotari-camiseta.mjs—; CAMISETA=<glb>)
 if (process.env.CAMISETA) { const F = await io.read(process.env.CAMISETA); await F.transform(dequantize()); await camiseta(B, F); }
+// (y las costuras de la textura sin rayas claras —el nacimiento del pelo, las patillas, el cuello de la camiseta—: tools/pelotari-bordes.mjs; BORDES=1)
+if (process.env.BORDES === '1') await rellenaBordes(B);
 
 // ---- los movimientos: los del de siempre, tal cual (sin los dedos —los mueve dedos.js— ni los sitios y tamaños de hueso, que no cambian)
 for (const an of RB.listAnimations()) an.dispose();

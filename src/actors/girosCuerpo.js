@@ -56,7 +56,11 @@ const _qa = new THREE.Quaternion(), _qs = new THREE.Quaternion(), _e2 = new THRE
 // brazo por delante la clavícula se adelanta (hasta 15°) y con el brazo atrás se retrasa (hasta 10°). Es lo de
 // visor/giros-rotula.js. Antes, aquí, la clavícula giraba alrededor del eje entre el brazo de reposo y el de ahora: con el
 // brazo recto hacia arriba (el saque) ese eje se daba la vuelta de una imagen a otra y el brazo saltaba medio metro
-const TH = [0, 20, 42, 83, 122, 155, 180], SU = [0, 0.5, 8, 14.5, 16.5, 21.5, 24];
+// (y con el brazo por encima de la cabeza, el hombro sube bastante más: el autor, 9 dic 2026, «cuando levanta los brazos en la
+// celebración… es como si se quedara sin hombros». Con la tabla de antes, de 16,5° a 122° y 24° a 180°, el arranque del brazo subía solo
+// 5 cm y los brazos parecían salir del pecho; en una persona, con los brazos arriba, el hombro entero sube 9-10 cm —la clavícula se eleva
+// y el omóplato gira hacia arriba— y el hombro redondo queda junto a la cabeza. Ahora, 26° a 122°, 37° a 155° y 46° a 180°: sube unos 10 cm)
+const TH = [0, 20, 42, 83, 122, 155, 180], SU = [0, 0.5, 8, 14.5, 26, 37, 46];
 function subida(th) { for (let i = 1; i < TH.length; i++) if (th <= TH[i]) { const u = (th - TH[i - 1]) / (TH[i] - TH[i - 1]); return SU[i - 1] + (SU[i] - SU[i - 1]) * u; } return SU[SU.length - 1]; }
 export function mueveGiros(L, soloGiros = false) {
   for (const c of soloGiros ? [] : L.clav || []) {

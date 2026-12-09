@@ -3000,11 +3000,28 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       const qp = new THREE.Quaternion(); if (sk && PE && sk.bones.includes(PE)) new THREE.Matrix4().copy(sk.boneInverses[sk.bones.indexOf(PE)]).invert().decompose(new THREE.Vector3(), qp, new THREE.Vector3());
       qp.invert(); delantePecho = PE ? new THREE.Vector3(0, 0, 1).applyQuaternion(qp).normalize() : null; arribaPecho = PE ? new THREE.Vector3(0, 1, 0).applyQuaternion(qp).normalize() : null; return; }
     // (bebiendo, la cabeza va con la animación, echada atrás, con la botella en los labios: glbChar._beber)
-    const ob = st?.bola, hay = !!ob && ob.visible !== false && !st.entre && !st.estirada && !/^Bebe/.test(char.oneShot?.name || '') && !char.trago;
+    // (LAS MIRADAS DE ENTRE TANTOS —9 dic 2026, el autor: «me gustaría que el personaje pudiera girar el cuello hacia la derecha, hacia
+    // la izquierda, hacia arriba y hacia abajo. Y hacia atrás»—: sin pelota en juego, de pie y sin gesto, la cabeza no se queda quieta:
+    // cada 1,5-4 s mira a otro sitio —a un lado o al otro, arriba con la cabeza echada atrás, abajo, o al frente—, despacio, como quien
+    // espera; sentado en el descanso, igual pero más tranquilo. Con un gesto —celebrar, la pena, beber— la cabeza va con el gesto)
+    const gesto = !!char.oneShot && !/^(Idle|Ready|Still)$/.test(char.oneShot.name || ''), bebe = /^Bebe/.test(char.oneShot?.name || '') || !!char.trago;
+    const ob = st?.bola, hay = !!ob && ob.visible !== false && !st.entre && !st.estirada && !bebe;
     HD.updateWorldMatrix(true, false); HD.getWorldPosition(_mh); HD.getWorldQuaternion(_mq); _mf.copy(delanteCab).applyQuaternion(_mq);
-    let quiere = 0;
+    let quiere = 0, lento = 0.07;
     if (hay) { ob.getWorldPosition(_mb); _mb.sub(_mh); const d = _mb.length();
-      if (d > 0.3) { _mb.divideScalar(d); miraDir = miraDir ? miraDir.lerp(_mb, 1 - Math.exp(-dt / 0.07)).normalize() : _mb.clone(); quiere = _mf.angleTo(miraDir) < 110 * Math.PI / 180 ? 0.9 : 0; } }
+      // (y con la pelota a la espalda —el rebote—, la cabeza la busca hasta su tope, como quien se gira a mirarla)
+      if (d > 0.3) { _mb.divideScalar(d); miraDir = miraDir ? miraDir.lerp(_mb, 1 - Math.exp(-dt / 0.07)).normalize() : _mb.clone(); quiere = _mf.angleTo(miraDir) < 170 * Math.PI / 180 ? 1 : 0; } }
+    else if (!gesto && !bebe && !st?.estirada && delantePecho && arribaPecho) {
+      const sent = !!char.sentado || !!st?.sentado;
+      if (!(char._ojeo > 0) || !char._ojeoD) { const r = Math.random(), G = Math.PI / 180;
+        // (a dónde: al frente un tercio de las veces; a un lado, hasta 70°; arriba, hasta 45° —la cabeza atrás—; abajo, hasta 35°)
+        const yaw = r < 0.33 ? (Math.random() - 0.5) * 20 * G : (Math.random() < 0.5 ? -1 : 1) * (25 + Math.random() * 45) * G;
+        const pit = Math.random() < 0.25 ? (20 + Math.random() * 25) * G : Math.random() < 0.3 ? -(15 + Math.random() * 20) * G : (Math.random() - 0.5) * 16 * G;
+        char._ojeoD = [sent ? yaw * 0.6 : yaw, sent ? pit * 0.6 : pit]; char._ojeo = (sent ? 2.5 : 1.5) + Math.random() * 2.5; }
+      char._ojeo -= dt;
+      PE.getWorldQuaternion(_mp); _mc.copy(delantePecho).applyQuaternion(_mp); _mu.copy(arribaPecho).applyQuaternion(_mp); _mr2.crossVectors(_mc, _mu).normalize();
+      const [yw, pt] = char._ojeoD; _mb.copy(_mc).multiplyScalar(Math.cos(pt) * Math.cos(yw)).addScaledVector(_mr2, Math.cos(pt) * Math.sin(yw)).addScaledVector(_mu, Math.sin(pt)).normalize();
+      lento = 0.3; miraDir = miraDir ? miraDir.lerp(_mb, 1 - Math.exp(-dt / lento)).normalize() : _mb.clone(); quiere = 0.85; }
     miraW += (quiere - miraW) * (1 - Math.exp(-dt / 0.25));
     if (miraW < 0.01 || !miraDir) return;
     // (EL CUELLO NO SE DEFORMA —7 dic 2026, noche; el autor: «el cuello no se deforma. Tiene un ligero movimiento»—: la cara mira
@@ -3015,16 +3032,19 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     _mt.copy(miraDir);
     if (delantePecho && arribaPecho) { PE.getWorldQuaternion(_mp); _mc.copy(delantePecho).applyQuaternion(_mp); _mu.copy(arribaPecho).applyQuaternion(_mp); _mr2.crossVectors(_mc, _mu).normalize();
       const G = Math.PI / 180, yaw = Math.atan2(_mt.dot(_mr2), _mt.dot(_mc)), pit = Math.asin(Math.max(-1, Math.min(1, _mt.dot(_mu))));
-      const y2 = Math.max(-60 * G, Math.min(60 * G, yaw)), p2 = Math.max(-45 * G, Math.min(70 * G, pit));
+      // (9 dic 2026: a los lados, 75°, y hacia abajo, 50° —lo que gira un cuello sano sin forzar; antes, 60° y 45°—; arriba, 70°)
+      const y2 = Math.max(-75 * G, Math.min(75 * G, yaw)), p2 = Math.max(-50 * G, Math.min(70 * G, pit));
       if (y2 !== yaw || p2 !== pit) _mt.copy(_mc).multiplyScalar(Math.cos(p2) * Math.cos(y2)).addScaledVector(_mr2, Math.cos(p2) * Math.sin(y2)).addScaledVector(_mu, Math.sin(p2)).normalize(); }
     // (el giro de la cara hasta allí, como mucho 70°, y de él, el peso de ahora: un poco el cuello —el 30 %— y el resto la cabeza)
+    // (el cuello lleva el 40 % y la cabeza el resto: así se ve girar el cuello y no solo la cabeza sobre él —9 dic 2026—; antes, 30 % y 60 %
+    // de un 90 %, y la cara se quedaba a un tercio de la pelota)
     _mr.setFromUnitVectors(_mf, _mt); const ang = 2 * Math.acos(Math.min(1, Math.abs(_mr.w)));
-    if (ang > 70 * Math.PI / 180) _mr.copy(_mI.identity().slerp(_mr, (70 * Math.PI / 180) / ang));
-    giraMundo(NK, _mI.identity().slerp(_mr, miraW * 0.3));
+    if (ang > 80 * Math.PI / 180) _mr.copy(_mI.identity().slerp(_mr, (80 * Math.PI / 180) / ang));
+    giraMundo(NK, _mI.identity().slerp(_mr, miraW * 0.4));
     HD.getWorldQuaternion(_mq); _mf.copy(delanteCab).applyQuaternion(_mq); _mr.setFromUnitVectors(_mf, _mt);
-    const ang2 = 2 * Math.acos(Math.min(1, Math.abs(_mr.w))), tope = 70 * Math.PI / 180 * (1 - 0.3 * miraW);
+    const ang2 = 2 * Math.acos(Math.min(1, Math.abs(_mr.w))), tope = 80 * Math.PI / 180 * (1 - 0.4 * miraW);
     if (ang2 > tope) _mr.copy(_mI.identity().slerp(_mr, tope / ang2));
-    giraMundo(HD, _mI.identity().slerp(_mr, miraW * 0.6));
+    giraMundo(HD, _mI.identity().slerp(_mr, miraW * 0.9));
   }
   // (y la mano sobre el suelo otra vez si el cuerpo baja para pisar, al final de la imagen: _pisaSuelo)
   if (GE) char._sueloManos = sueloManos;
