@@ -398,7 +398,7 @@ export class PuebloDeportes {
     // monta el frontón el móvil va justo (sin data-an, la animada)
     // (con el pelotari nuevo, su figura en las dos cartas, como en El Circuito y en el cuadro: la tuya con tu camiseta y la del
     // rival con la otra; con una leyenda o un pelotari de la plantilla, la suya)
-    const nv = hayNuevos() && estiloElegido() === 'nuevo', cYo = colorNuevo(), figN = (p) => (nv && !p.fig ? figuraNuevo(p.yo ? cYo : cYo === 'rojo' ? 'azul' : 'rojo') : undefined);
+    const nv = hayNuevos() && estiloElegido() === 'nuevo', cYo = colorNuevo(), figN = (p) => (nv && !p.fig ? figuraNuevo(p.yo ? cYo : cYo === 'rojo' ? 'azul' : 'rojo', p.name, !!p.yo) : undefined);
     const carta = (p, side) => (p ? pelotariCard({ figura: (p.yo || p === cara?.rival) ? figN(p) : undefined, name: p.name, town: p.town, stats: p.stats, side, w: 160, bonus: p.bonus || 0, tag: 'span', lang: eu ? 'eu' : 'es', premium: !!p.fig, fig: p.fig, yo: !!p.yo })
       : pelotariCard({ name: '?', lock: true, side, w: 160, tag: 'span' })).replace(/ data-an="[^"]*"/g, '');
     m.innerHTML = `<div class="sb-cara"><div class="sb-lado azul" data-notr>${carta(cara?.yo, 'azul')}<em>${eu ? 'Zu' : 'Tú'}</em></div>

@@ -17,9 +17,16 @@ import { PILOTA } from '../web/pilota.js';
 // acabado de las cartas de siempre; el autor, 2 dic 2026: «que salga con los brazos cruzados»)
 import FIGURA from '../assets/pelotaris-nuevos/figura-pelotari-nuevo.webp?url';
 import FIGURA_ROJO from '../assets/pelotaris-nuevos/figura-pelotari-nuevo-rojo.webp?url';
-export const figuraNuevo = (color) => (color === 'rojo' ? FIGURA_ROJO : FIGURA);
+// (el segundo chico —9 dic 2026, el autor: «intentaríamos modificar para tener diferentes pelotaris, para que no sean todos iguales»—:
+// el de la camiseta de Baiko, moreno, con el cuerpo y los movimientos del primero —tools/pelotari-trasplante.mjs—; su figura, la de su
+// modelo, como la del primero)
+import FIGURA2 from '../assets/pelotaris-nuevos/figura-pelotari-nuevo2.webp?url';
+import FIGURA2_ROJO from '../assets/pelotaris-nuevos/figura-pelotari-nuevo2-rojo.webp?url';
+const FIGURAS = { pelotari_nuevo: FIGURA, pelotari_nuevo_rojo: FIGURA_ROJO, pelotari_nuevo2: FIGURA2, pelotari_nuevo2_rojo: FIGURA2_ROJO };
+/** La figura de la carta de un pelotari nuevo: la del modelo que le toca —el tuyo, siempre el primero; los demás, por su nombre— */
+export const figuraNuevo = (color, nombre = '', tuyo = true) => FIGURAS[eligeNuevo(color, false, nombre, tuyo)] || (color === 'rojo' ? FIGURA_ROJO : FIGURA);
 const K = 'pelotaris-estilo';
-export const NUEVOS = { chico: [{ azul: 'pelotari_nuevo', rojo: 'pelotari_nuevo_rojo' }],
+export const NUEVOS = { chico: [{ azul: 'pelotari_nuevo', rojo: 'pelotari_nuevo_rojo' }, { azul: 'pelotari_nuevo2', rojo: 'pelotari_nuevo2_rojo' }],
   // (la de rizos y coleta; la de la trenza pegada; la de la melena corta)
   chica: [{ azul: 'pelotari_nueva_azul', rojo: 'pelotari_nueva' }, { azul: 'pelotari_nueva2_azul', rojo: 'pelotari_nueva2' }, { azul: 'pelotari_nueva3_azul', rojo: 'pelotari_nueva3' }] };
 // (los que hay en la carpeta de los personajes de Meshy; solo los nombres: no se carga nada hasta el partido)
@@ -55,14 +62,22 @@ export const ponColorNuevo = (c) => { try { localStorage.setItem(KC, c === 'rojo
 export const ponEstilo = (v) => { try { localStorage.setItem(K, v === 'nuevo' ? 'nuevo' : 'clasico'); } catch (e) { /* sin almacenamiento */ } };
 /** El modelo nuevo de un pelotari con esa camiseta ('azul' o 'rojo'), chico o chica, y su nombre (cada uno, siempre el
  *  mismo de los que haya); null si toca el de siempre */
-export function modeloNuevo(color, chica = false, nombre = '') {
+export function modeloNuevo(color, chica = false, nombre = '', tuyo = false) {
   if (estiloElegido() !== 'nuevo') return null;
+  return eligeNuevo(color, chica, nombre, tuyo);
+}
+// (cuál de los nuevos: el tuyo, siempre el primero —el de tu carta, el que conoces—; los demás, entre los otros, cada uno siempre el
+// mismo, por su nombre —sin la coma ni la inicial que se le añade si se llama como tú—, para que su modelo y su carta coincidan)
+const clave = (n) => String(n || '').split(',')[0].trim().toLowerCase().replace(/\s+[a-zñ]\.$/, '');
+function eligeNuevo(color, chica = false, nombre = '', tuyo = false) {
   // (las chicas nuevas siguen paradas: con «En prueba», si te toca una chica o el rival es chica, sale también el chico nuevo,
   // para que el partido sea entero entre los dos pelotaris nuevos, de azul y de colorado. El autor, 2 dic 2026: «añades dos
   // jugadores en rojo y en azul para jugar un partido completo con dos jugadores nuevos»)
   if (chica && PARADOS && !PRUEBA) chica = false;
   const c = color === 'rojo' ? 'rojo' : 'azul', hay = NUEVOS[chica ? 'chica' : 'chico'].filter(v => HAY.has(v[c]));
   if (!hay.length) return null;
-  const h = [...String(nombre || '')].reduce((a, ch) => (Math.imul(a, 31) + ch.charCodeAt(0)) >>> 0, 7);
-  return hay[h % hay.length][c];
+  if (tuyo || hay.length === 1) return hay[0][c];
+  // (los demás, entre los que no son el tuyo, para que el rival no sea tu gemelo con otra camiseta)
+  const h = [...clave(nombre)].reduce((a, ch) => (Math.imul(a, 31) + ch.charCodeAt(0)) >>> 0, 7);
+  return hay[1 + h % (hay.length - 1)][c];
 }

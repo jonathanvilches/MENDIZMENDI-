@@ -120,7 +120,7 @@ for (const m of ['pelotari_nuevo', 'pelotari_nuevo_rojo', 'pelotari_nueva', 'pel
 const CORTES_BASE = { Bebe: ['M_BebePie', 2.2, 7.0], BebeSentado: ['M_BebeSentado', 1.6, 9.6], Aplaude: ['M_Aplaudir', 0.4, 3.6],
   SecaSudor: ['M_SecarSudor', 0.6, 3.2], SecaManos: ['M_SecarManos', 0.6, 4.4], Grito: ['M_Grito', 0.3, 4.8], Pisoton: ['M_EnfadoPisa', 0.3, 3.2],
   CelebratePuno: ['M_PunoArriba', 0, 1.5], CelebrateBrazos: ['M_CelebraBrazos', 0, 1.9], VictoriaGrande: ['M_Victoria', 0.2, 6.0] };
-for (const m of ['pelotari_nuevo', 'pelotari_nuevo_rojo']) MESHY_BY[m] = { ...MESHY_BY.pelotari, ...CORTES_BASE };
+for (const m of ['pelotari_nuevo', 'pelotari_nuevo_rojo', 'pelotari_nuevo2', 'pelotari_nuevo2_rojo']) MESHY_BY[m] = { ...MESHY_BY.pelotari, ...CORTES_BASE };
 // los pelotaris de siempre, uno por cada nombre de la plantilla (pelota/aspectos.js: 11 chicos y 11 chicas, el pelotari
 // de siempre con el pelo y la cara de cada uno, hechos en Meshy y atados a su mismo esqueleto: tools/pelotaris10.mjs):
 // se mueven exactamente como él. (El nombre de la lista viene de cuando eran 10)
@@ -855,7 +855,10 @@ const MESHY_H = { explorador: 1.45, exploradora: 1.43, sanfermin: 1.6, pastor: 1
   // (los jueces y el público de su mismo estilo: adultos, algo más altos que los pelotaris, que son chavales)
   juez_hombre: 1.76, juez_mujer: 1.7, aficion_hombre: 1.74, aficion_mujer: 1.66, aficion_abuelo: 1.68, aficion_abuela: 1.6,
   aficion_joven: 1.74, aficion_chica: 1.66, aficion_gafas: 1.72, aficion_rubia: 1.65, aficion_nino: 1.32,
-  pelotari_nuevo: 1.80, pelotari_nuevo_rojo: 1.80, pelotari_nueva: 1.74, pelotari_nueva_azul: 1.74, pelotari_nueva2: 1.72, pelotari_nueva2_azul: 1.72, pelotari_nueva3: 1.7, pelotari_nueva3_azul: 1.7,
+  // (los dos chicos nuevos, sobre el mismo esqueleto y a la misma escala —el cuerpo, de 1,80—; desde el 9 dic, con 1,2 cm más de
+  // cuello —el autor: «es como si le faltara cuello»; con 3,5 cm, «demasiado cuello, no tiene sentido»—; la altura cuenta el pelo:
+  // los rizos del primero suben 3 cm más que el pelo corto del segundo)
+  pelotari_nuevo: 1.812, pelotari_nuevo_rojo: 1.812, pelotari_nuevo2: 1.781, pelotari_nuevo2_rojo: 1.781, pelotari_nueva: 1.74, pelotari_nueva_azul: 1.74, pelotari_nueva2: 1.72, pelotari_nueva2_azul: 1.72, pelotari_nueva3: 1.7, pelotari_nueva3_azul: 1.7,
   // los vecinos (noviembre de 2026; actors/npcGlb.js, VECINOS), en metros. Regla: el explorador (1,45) y la exploradora
   // (1,43) tienen un tamaño intermedio, los adultos son claramente más grandes y los niños del pueblo, más pequeños. El
   // explorador tiene la cabeza muy grande y, con un 13 % más de alto, las mujeres parecían de su misma altura y más
@@ -2267,7 +2270,10 @@ export class GlbRig {
       // raros; el autor, 9 dic: «cuando bebe agua hace movimientos muy raros, cuando se sienta hace movimientos muy raros».
       // Siguen en el modelo para rehacerlos bien)
       const m = 3;
-      const n = nuevo ? (c.actions.Rodillas && k % m === 0 ? 'Rodillas' : k % m === 1 ? 'Sad2' : 'Sad') : c.actions.Sad2 && k % 2 ? 'Sad2' : 'Sad'; c.playOnce(n); c.holdFace('Tired', 'Worried', 1.8); }
+      // (y sin el de los brazos estirados en cruz —Sad—: parecía un avión más que un pelotari que ha perdido el tanto. El autor, 9 dic:
+      // «si ves que hay gestos… que están comprometidos porque no conseguimos algo que sea más real, más creíble, lo eliminamos». Quedan
+      // la cabeza baja —Sad2— y las manos en las rodillas, cogiendo aire —Rodillas—)
+      const n = nuevo ? (c.actions.Rodillas && k % m === 0 ? 'Rodillas' : c.actions.Sad2 ? 'Sad2' : 'Sad') : c.actions.Sad2 ? 'Sad2' : 'Sad'; c.playOnce(n); c.holdFace('Tired', 'Worried', 1.8); }
     // (los gestos de entre tanto y tanto: soplarse la mano, soltar el brazo. Solo si el pelotari los tiene)
     // (y en el cuerpo nuevo, secarse la frente con la muñequera y frotarse y soplarse las manos)
     // (sentado en el descanso, ninguno: son gestos de pie y de cuerpo entero —soplarse o frotarse las manos, secarse con la muñequera,

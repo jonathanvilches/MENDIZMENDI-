@@ -1413,7 +1413,7 @@ export function torneoPanel(T, here = null, o = null) {
     else if (m) {
       const rv = m.rival, rvStats = pairs ? mateStats(rv, 0) : statsOf(rv);
       etiqueta = m.liga ? `Jornada ${planOf(T)[T.round].liga + 1} de ${planOf(T).filter(R => R.liga != null).length}` : m.round;
-      left = `<div class="tq-duel">${youCard(120)}<div class="tq-mid"><b>VS</b>${durHtml(m.target)}</div>${pelotariCard({ figura: nvC ? figuraNuevo(cRv) : undefined, name: pairs ? rv.mates[0] : rv.name, town: rv.town, side: nvC ? cRv : col.rival, role: pairs ? 'Del' : 'Mano', w: 120, bonus: rivalBonus(rv), stats: rvStats, tag: 'button', attr: 'data-f="rival" aria-label="Ficha del rival"', d: 0.08, pop: true, lang })}</div>
+      left = `<div class="tq-duel">${youCard(120)}<div class="tq-mid"><b>VS</b>${durHtml(m.target)}</div>${pelotariCard({ figura: nvC ? figuraNuevo(cRv, pairs ? rv.mates[0] : rv.name, false) : undefined, name: pairs ? rv.mates[0] : rv.name, town: rv.town, side: nvC ? cRv : col.rival, role: pairs ? 'Del' : 'Mano', w: 120, bonus: rivalBonus(rv), stats: rvStats, tag: 'button', attr: 'data-f="rival" aria-label="Ficha del rival"', d: 0.08, pop: true, lang })}</div>
 `;
       sede = tq ? (tq.inventado ? `<span class="tq-where">Trinquete <b>${esc(tq.nombre.replace(/^Trinquete /, ''))}</b></span>` : `<span class="tq-where">${esc(tq.nombre.replace(/ de .*/, ''))} de <b>${esc(tq.lugar.split(',')[0])}</b></span>`) : o?.sedes?.length ? sedeHtml(o, here) : fijo ? `<span class="tq-where">${esc(fijo.nombre.replace(/ de .*/, '').replace(/^Frontón$/i, 'Frontón'))}${/ de /.test(fijo.nombre) ? ` de <b>${esc(fijo.nombre.replace(/^.*? de /, ''))}</b>` : ''}</span>` : here ? `<span class="tq-where">Frontón de <b>${esc(here)}</b></span>` : '';
     } else left = `<div class="tq-banner"><div class="tq-bt"><small>Eliminado</small><b>El torneo sigue</b><p>Mira quién se lleva la txapela.</p></div></div>`;
@@ -1726,7 +1726,7 @@ export function circuitoPanel(T) {
     let centro, der = '';
     if (!C) {
       const rv = m?.rival;
-      der = rv ? pelotariCard({ figura: nuevos ? figuraNuevo(cRv) : undefined, name: pairs ? rv.mates[0] : rv.name, town: rv.town, side: sb, role: pairs ? 'Del' : 'Mano', w: 200, bonus: rivalBonus(rv), stats: pairs ? mateStats(rv, 0) : statsOf(rv), lang: L }) : '';
+      der = rv ? pelotariCard({ figura: nuevos ? figuraNuevo(cRv, pairs ? rv.mates[0] : rv.name, false) : undefined, name: pairs ? rv.mates[0] : rv.name, town: rv.town, side: sb, role: pairs ? 'Del' : 'Mano', w: 200, bonus: rivalBonus(rv), stats: pairs ? mateStats(rv, 0) : statsOf(rv), lang: L }) : '';
       // (dónde se juega y lo que da ganarlo, en una sola línea: el autor, 7 dic, noche, con su captura del móvil, «El botón está muy
       // apretado». En dos líneas, la columna del centro no cabía y «Jugar» tocaba el camino de abajo)
       const info = sede || premio ? `<span class="cx-info">${sede ? `<span class="cx-sede">${eu ? 'Frontoia:' : 'Se juega en'} <b>${esc(sede)}</b></span>` : ''}${premio}</span>` : '';

@@ -62,10 +62,10 @@ let enCancha = new Set();
 // grada queda mucho más cerca de la cámara que la cancha y en el móvil salía el doble de grande que él; el autor, 18 de
 // noviembre de 2026: «mira bien si los personajes del público tienen el mismo tamaño que el pelotari»)
 const ALTO_AFICION = 1.24;
-async function rigPelotari(model, name, girl = pelotariGirl(name), hair = pelotariHair(name), aspecto = null) {
+async function rigPelotari(model, name, girl = pelotariGirl(name), hair = pelotariHair(name), aspecto = null, tuyo = false) {
   // (con los pelotaris nuevos elegidos en Ajustes, el nuevo de su camiseta: chico o chica, con su cara y su pelo;
   // pelota/estiloPelotari.js. Si falla o aún no está, el de siempre)
-  const nuevo = modeloNuevo(model === 'pelotari_rojo' ? 'rojo' : 'azul', girl, name);
+  const nuevo = modeloNuevo(model === 'pelotari_rojo' ? 'rojo' : 'azul', girl, name, tuyo);   // (el tuyo, siempre el primero de los nuevos; los demás, por su nombre)
   if (nuevo) try { nitido(nuevo); return corre(new GlbRig(await loadMeshy(nuevo), nuevo)); } catch (e) { console.warn('pelotari nuevo', e); }
   // (los 10 de siempre: cada pelotari, el suyo —por su nombre, o el que has elegido para ti—, con su camiseta azul o,
   // de colorado, teñida. Si su archivo falta o falla, el pelotari de antes, con el pelo de su color)
@@ -822,9 +822,9 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     // (con un pelotari del juego elegido para el campeonato, su figura: chico o chica y su pelo, por su nombre)
     const ella = !yo && avatarIsGirl(profile().avatar);
     enCancha = new Set();   // (los aspectos de este partido: ninguno repetido)
-    if (yo && hasMeshy(youModel)) try { pel = await rigPelotari(youModel, yo.name); } catch (e) { console.warn('pelotari elegido', e); apunta('pelotari elegido', e); }
+    if (yo && hasMeshy(youModel)) try { pel = await rigPelotari(youModel, yo.name, undefined, undefined, null, true); } catch (e) { console.warn('pelotari elegido', e); apunta('pelotari elegido', e); }
     // (el tuyo: el aspecto que has elegido en Ajustes, de los 10; sin elegir, el primero de tu género)
-    else if (hasMeshy(youModel)) try { pel = await rigPelotari(youModel, '', ella, null, aspectoTuyo(ella)); } catch (e) { console.warn('pelotari', e); apunta('pelotari', e); }
+    else if (hasMeshy(youModel)) try { pel = await rigPelotari(youModel, '', ella, null, aspectoTuyo(ella), true); } catch (e) { console.warn('pelotari', e); apunta('pelotari', e); }
     // (el cuerpo de siempre se aparta del todo mientras dura el partido: así nada lo vuelve a mostrar)
     if (pel) { hidden.push(...P.obj.children); for (const c of hidden) P.obj.remove(c); P.obj.add(pel.char.root); rig = pel; }
     // (tu pelotari también trota desde 1,85 m/s; si es tu figura de siempre, al acabar vuelve a su paso del pueblo)

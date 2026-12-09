@@ -32,7 +32,8 @@ import { sillasDe, montaSillas, posturaSentado, consejo, animoRacha, porQuePierd
 import { sinCabeza } from './sinCabeza.js';
 import { tap } from '../util/tap.js';
 import { TACTIL } from '../util/tactil.js';
-const BEBE_DESCANSO = true;   // (el trago sentado en el descanso, con su botella: ver más abajo; false lo quita)
+const BEBE_DESCANSO = false;   // (el trago sentado en el descanso, con su botella: ver más abajo. Quitado el 9 dic —el autor: «si ves que hay gestos
+// como el de beber agua que están comprometidos porque no conseguimos algo que sea más real, más creíble, lo eliminamos»—; true lo vuelve a poner)
 // la cámara de juego (el plano general, detrás y por encima): su apertura (fov, en grados de alto), a cuánto va por detrás
 // del pelotari y a qué altura, y cuánto se aparta hacia la contracancha; P, en el móvil de pie. El 17 nov 2026 (el autor veía
 // al pelotari pequeño) quedó a 7,6 m y 5,2 de alto con 54°
@@ -1054,7 +1055,7 @@ export class PelotaMatch {
     return pelotariCard({ name: splitName(p.name).name, town: p.town || '', stats: p.stats || {}, side: p.color === 'rojo' ? 'rojo' : 'azul', role: ROL[p.role] || ROL.mano, yo: !!p.you, lang: this.lang,
       bonus: p.you ? (this.o.youBonus ?? 2) : p.id === 'rival' ? (this.o.rivalBonus ?? 0) : 0,
       // (con los pelotaris nuevos, en Herri Pilota, su figura: para distinguirlos de los de siempre; estiloPelotari.js)
-      ...(estiloElegido() === 'nuevo' ? { figura: figuraNuevo(p.color === 'rojo' ? 'rojo' : 'azul') } : {}), ...extra });
+      ...(estiloElegido() === 'nuevo' ? { figura: figuraNuevo(p.color === 'rojo' ? 'rojo' : 'azul', p.name, !!p.you) } : {}), ...extra });
   }
   // los pelotaris del partido, para sus fichas (por parejas, el rival es el delantero y su compañero, el zaguero)
   fichaList() {
