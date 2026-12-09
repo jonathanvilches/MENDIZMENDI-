@@ -37,8 +37,14 @@ export function culoPesos(doc, { log = console.log, vueltas = +(process.env.CULO
   for (let t = 0; t < I.length; t += 3) { const a = grupo[I[t]], b = grupo[I[t + 1]], c = grupo[I[t + 2]]; vec[a].add(b).add(c); vec[b].add(a).add(c); vec[c].add(a).add(b); }
   // (la zona: detrás de la pelvis, de 24 cm bajo la cadera a 4 cm por encima, a menos de 14 cm del centro; con los bordes fundidos)
   const zona = new Float32Array(ng), BAJO = +(process.env.CULO_BAJO || 0.24), ANCHO = +(process.env.CULO_ANCHO || 0.14);
+  // (y la ENTREPIERNA, por abajo y por delante —9 dic 2026, noche: medido con tools/pelotari-deformacion.mjs, en el centro de la entrepierna
+  // unos puntos iban solo con la pierna derecha y sus vecinos mitad y mitad, y al abrir las piernas en una zancada esa costura se estiraba
+  // hasta 78 veces—: a menos de 6 cm del centro, de 22 cm bajo la cadera a 3 cm bajo ella; ENTRE=0, sin ella)
+  const ENTRE = process.env.ENTRE !== '0', zEnt = new Float32Array(ng);
   for (let g = 0; g < ng; g++) { const x = Math.abs(GP[g * 3] - xc), y = GP[g * 3 + 1] - yC, z = GP[g * 3 + 2] - zC;
-    zona[g] = sm((y + BAJO) / 0.04) * sm((0.04 - y) / 0.03) * sm((ANCHO - x) / 0.04) * sm((-z + 0.0) / 0.04); }
+    const atras = sm((y + BAJO) / 0.04) * sm((0.04 - y) / 0.03) * sm((ANCHO - x) / 0.04) * sm((-z + 0.0) / 0.04);
+    const entre = ENTRE ? sm((y + 0.22) / 0.04) * sm((-0.03 - y) / 0.03) * sm((0.06 - x) / 0.03) * sm((z + 0.04) / 0.04) : 0;
+    zona[g] = Math.max(atras, entre); zEnt[g] = entre; }
   // (los pesos de cada grupo, enteros: hueso → peso)
   const peso = Array.from({ length: ng }, (_, g) => { const i = rep[g], m = new Map(); for (let c = 0; c < 4; c++) { const w = we[i * 4 + c]; if (w > 0) m.set(jo[i * 4 + c], (m.get(jo[i * 4 + c]) || 0) + w); } return m; });
   const mezcla = (a, b, f) => { const m = new Map(); for (const [j, w] of a) m.set(j, w * (1 - f)); for (const [j, w] of b) m.set(j, (m.get(j) || 0) + w * f); return m; };
@@ -57,6 +63,14 @@ export function culoPesos(doc, { log = console.log, vueltas = +(process.env.CULO
   for (let it = 0; it < vueltas; it++) { const Q = P.slice();
     for (let g = 0; g < ng; g++) { if (!zona[g] || !vec[g].size) continue; const m = new Map(); for (const h of vec[g]) for (const [j, w] of P[h]) m.set(j, (m.get(j) || 0) + w / vec[g].size); Q[g] = mezcla(P[g], m, 0.5 * zona[g]); }
     P = Q; }
+  // 3. y en la entrepierna, el reparto entre las dos piernas a lo ancho: medido, en el centro se pasaba de una pierna a la otra en 7 mm
+  // —un punto, casi entero con la izquierda; el de al lado, con la derecha— y esos triángulos se estiraban decenas de veces al abrir las
+  // piernas; y lo mismo al final de la raja del culo. Lo que va con las piernas, repartido entre las dos de 3,5 cm a un lado a 3,5 cm al
+  // otro, como la piel de verdad, en toda la línea del centro —delante, abajo y detrás—; más allá de 7 cm del centro, como estaba
+  { const iL = NJ.indexOf('LeftUpLeg'), iR = NJ.indexOf('RightUpLeg'), sg = Math.sign(JP.LeftUpLeg.x - xc) || 1, ANCHO_E = +(process.env.ENTRE_ANCHO || 0.035);
+    for (let g = 0; g < ng; g++) { const dx = Math.abs(GP[g * 3] - xc), z = Math.max(zEnt[g], zona[g]) * (1 - sm((dx - 0.04) / 0.03)); if (!(z > 0) || iL < 0 || iR < 0) continue; const m = P[g], L0 = m.get(iL) || 0, R0 = m.get(iR) || 0, T = L0 + R0; if (T < 1e-4) continue;
+      const u = Math.min(1, Math.max(0, ((GP[g * 3] - xc) * sg + ANCHO_E) / (2 * ANCHO_E))), sL = u * u * (3 - 2 * u), L1 = L0 + (T * sL - L0) * z, R1 = T - L1;
+      const q = new Map(m); q.set(iL, L1); q.set(iR, R1); P[g] = q; } }
   // (de vuelta a cuatro huesos por punto, los que más pesan, sumando uno)
   let cambia = 0, maxd = 0;
   for (let i = 0; i < n; i++) { const g = grupo[i]; if (!zona[g]) continue;

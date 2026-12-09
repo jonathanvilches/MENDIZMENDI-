@@ -28,6 +28,7 @@ import { camiseta } from './pelotari-camiseta.mjs';
 import { rellenaBordes } from './pelotari-bordes.mjs';
 import { deltoides } from './pelotari-deltoides.mjs';
 import { cuelloPivotes } from './pelotari-cuello.mjs';
+import { axilas } from './pelotari-axilas.mjs';
 
 const [,, FA, FB, SAL] = process.argv;
 if (!FA || !FB || !SAL) { console.log('Uso: node tools/pelotari-trasplante.mjs <siempre.glb> <base.glb> <salida.glb>'); process.exit(1); }
@@ -155,6 +156,9 @@ if (process.env.CULO === '1') culoPesos(B);
 // (y el deltoides: un hueso nuevo en cada hombro que gira la mitad que el brazo y lleva la piel de la articulación —tools/pelotari-deltoides.mjs—;
 // DELTOIDES=1)
 if (process.env.DELTOIDES === '1') deltoides(B);
+// (y las axilas: el paso del tronco al brazo repartido por toda la bóveda de la axila, con más deltoides cerca del fondo —tools/pelotari-axilas.mjs—;
+// AXILAS=1, después del deltoides)
+if (process.env.AXILAS === '1') axilas(B);
 // (y la camiseta nueva, la del pelotari base ya trasplantado, pintada en la textura del de rizos —tools/pelotari-camiseta.mjs—; CAMISETA=<glb>)
 if (process.env.CAMISETA) { const F = await io.read(process.env.CAMISETA); await F.transform(dequantize()); await camiseta(B, F); }
 // (y el cuello con sus articulaciones en su sitio —sobre la columna y no delante de la garganta— y su piel repartida de abajo arriba:
