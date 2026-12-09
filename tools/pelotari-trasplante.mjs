@@ -23,6 +23,8 @@ import sharp from 'sharp';
 import * as THREE from 'three';
 import { statSync } from 'fs';
 import { limpia } from './pelotari-limpieza.mjs';
+import { culoPesos } from './pelotari-culo.mjs';
+import { camiseta } from './pelotari-camiseta.mjs';
 
 const [,, FA, FB, SAL] = process.argv;
 if (!FA || !FB || !SAL) { console.log('Uso: node tools/pelotari-trasplante.mjs <siempre.glb> <base.glb> <salida.glb>'); process.exit(1); }
@@ -140,6 +142,10 @@ console.log('malla llevada al esqueleto de siempre:', puntos, 'puntos en', malla
 
 // ---- la limpieza del cuerpo: la espalda baja lisa, las normales del revés y la textura de las axilas y las mangas (LIMPIA=0, sin ella)
 if (process.env.LIMPIA !== '0') await limpia(B);
+// (y el culo del de rizos: los pesos de la piel simétricos y suaves detrás de la pelvis —tools/pelotari-culo.mjs—; CULO=1)
+if (process.env.CULO === '1') culoPesos(B);
+// (y la camiseta nueva, la del pelotari base ya trasplantado, pintada en la textura del de rizos —tools/pelotari-camiseta.mjs—; CAMISETA=<glb>)
+if (process.env.CAMISETA) { const F = await io.read(process.env.CAMISETA); await F.transform(dequantize()); await camiseta(B, F); }
 
 // ---- los movimientos: los del de siempre, tal cual (sin los dedos —los mueve dedos.js— ni los sitios y tamaños de hueso, que no cambian)
 for (const an of RB.listAnimations()) an.dispose();

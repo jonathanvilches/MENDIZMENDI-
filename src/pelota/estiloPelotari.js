@@ -17,16 +17,14 @@ import { PILOTA } from '../web/pilota.js';
 // acabado de las cartas de siempre; el autor, 2 dic 2026: «que salga con los brazos cruzados»)
 import FIGURA from '../assets/pelotaris-nuevos/figura-pelotari-nuevo.webp?url';
 import FIGURA_ROJO from '../assets/pelotaris-nuevos/figura-pelotari-nuevo-rojo.webp?url';
-// (el segundo chico —9 dic 2026, el autor: «intentaríamos modificar para tener diferentes pelotaris, para que no sean todos iguales»—:
-// el de la camiseta de Baiko, moreno, con el cuerpo y los movimientos del primero —tools/pelotari-trasplante.mjs—; su figura, la de su
-// modelo, como la del primero)
-import FIGURA2 from '../assets/pelotaris-nuevos/figura-pelotari-nuevo2.webp?url';
-import FIGURA2_ROJO from '../assets/pelotaris-nuevos/figura-pelotari-nuevo2-rojo.webp?url';
-const FIGURAS = { pelotari_nuevo: FIGURA, pelotari_nuevo_rojo: FIGURA_ROJO, pelotari_nuevo2: FIGURA2, pelotari_nuevo2_rojo: FIGURA2_ROJO };
+// (cada chico nuevo, con la figura de su modelo. El 9 dic hubo un segundo —el pelotari base de la camiseta de Baiko sobre el esqueleto
+// del primero—, pero el autor lo quitó: «No me gusta el nuevo pelotari… no tiene movimiento en el cuello… Prefiero el que teníamos
+// antes». Las variantes que vengan, con el cuerpo de este: se añaden aquí y en NUEVOS)
+const FIGURAS = { pelotari_nuevo: FIGURA, pelotari_nuevo_rojo: FIGURA_ROJO };
 /** La figura de la carta de un pelotari nuevo: la del modelo que le toca —el tuyo, siempre el primero; los demás, por su nombre— */
 export const figuraNuevo = (color, nombre = '', tuyo = true) => FIGURAS[eligeNuevo(color, false, nombre, tuyo)] || (color === 'rojo' ? FIGURA_ROJO : FIGURA);
 const K = 'pelotaris-estilo';
-export const NUEVOS = { chico: [{ azul: 'pelotari_nuevo', rojo: 'pelotari_nuevo_rojo' }, { azul: 'pelotari_nuevo2', rojo: 'pelotari_nuevo2_rojo' }],
+export const NUEVOS = { chico: [{ azul: 'pelotari_nuevo', rojo: 'pelotari_nuevo_rojo' }],
   // (la de rizos y coleta; la de la trenza pegada; la de la melena corta)
   chica: [{ azul: 'pelotari_nueva_azul', rojo: 'pelotari_nueva' }, { azul: 'pelotari_nueva2_azul', rojo: 'pelotari_nueva2' }, { azul: 'pelotari_nueva3_azul', rojo: 'pelotari_nueva3' }] };
 // (los que hay en la carpeta de los personajes de Meshy; solo los nombres: no se carga nada hasta el partido)

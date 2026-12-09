@@ -95,8 +95,8 @@ export async function limpia(doc, { log = console.log } = {}) {
   PO.setArray(po); NO.setArray(no);
   log(`normales: ${rehechas} rehechas en la espalda, ${vueltas} del revés puestas del derecho`);
 
-  // ---- 3. la textura: el punto del cuerpo de cada píxel
-  const tex = p.getMaterial().getBaseColorTexture(); if (!tex) return;
+  // ---- 3. la textura: el punto del cuerpo de cada píxel (TEXTURA=0, sin tocarla: el pelotari de rizos la trae limpia)
+  const tex = p.getMaterial().getBaseColorTexture(); if (!tex || process.env.TEXTURA === '0') return;
   const { data, info } = await sharp(Buffer.from(tex.getImage())).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const TW = info.width, TH = info.height, px = new Float32Array(TW * TH * 3), hb = new Int16Array(TW * TH).fill(-1);
   for (let t = 0; t < I.length; t += 3) {
