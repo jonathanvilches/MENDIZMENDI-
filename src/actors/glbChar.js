@@ -845,6 +845,8 @@ function shrinkMap(m, max = MESHY_TEX) {
 }
 // altura de cada personaje (m): una sola para todo el juego, así el mismo modelo se carga una vez aunque salga como
 // jugador, como vecino o en un partido
+// (lo que se le quita de cuello a cada uno, en metros: loadMeshy)
+const CUELLO_MENOS = { pelotari_nuevo: 0.006, pelotari_nuevo_rojo: 0.006 };
 const MESHY_H = { explorador: 1.45, exploradora: 1.43, sanfermin: 1.6, pastor: 1.6, osasuna: 1.6, osasuna_fuera: 1.6, pelotari: 1.62, pelotari_rojo: 1.62,
   // (los pelotaris nuevos, de 19-20 años: adultos, a la altura de los vecinos jóvenes; pelota/estiloPelotari.js. Con la
   // talla de los pelotaris de verdad, que suelen pasar del 1,80: el autor, 17 de noviembre de 2026, los veía pequeños
@@ -1073,6 +1075,13 @@ export async function loadMeshy(name, lod = false, completo = false) {
     const kCab = PROPORCION ? CABEZA[name] || 1 : 1;
     if (kCab !== 1) { let head = null; g.scene.traverse(o => { if (!head && o.isBone && /Head$/.test(o.name)) head = o; });
       if (head) { head.scale.setScalar(kCab); head.userData.cabK = kCab; for (const a of g.animations) a.tracks = a.tracks.filter(t => !/Head\.scale$/.test(t.name)); } }
+    // (EL CUELLO, NO TAN LARGO —9 dic 2026, noche; el autor: «quizá el cuello sea demasiado largo para un prototipo de ser humano»—. Por
+    // la tarde se le alargó 1,2 cm —tools/pelotari-trasplante.mjs, CUELLO; antes, «es como si le faltara cuello»—; aquí se le quita parte:
+    // la cabeza baja a lo largo del cuello, sin tocar la malla, y la piel de arriba del cuello baja con ella)
+    const menos = CUELLO_MENOS[name] || 0;
+    if (menos) { let head = null; g.scene.traverse(o => { if (!head && o.isBone && /Head$/.test(o.name)) head = o; });
+      if (head?.parent) { head.parent.updateWorldMatrix(true, false); const s = new THREE.Vector3().setFromMatrixScale(head.parent.matrixWorld).y || 1, l = head.position.length(), m = menos / s;
+        if (l > m * 3) { head.position.multiplyScalar((l - m) / l); for (const a of g.animations) a.tracks = a.tracks.filter(t => !/Head\.position$/.test(t.name)); } } }
     // (el Zarratrako, con la cabeza quieta respecto al cuerpo: su cara va dentro de las cintas del gorro, que cuelgan del
     // cuerpo, y al girar la cabeza la cara se salía de ellas; lo vio el autor el 17 de noviembre de 2026. Sin el giro de la
     // cabeza de sus animaciones ni el de mirar a quien le habla, GlbChar con sinGiroCabeza)
@@ -3209,6 +3218,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
         if (GE && /^(Celebrate|Victoria)/.test(c.oneShot?.name || '')) { q.R ||= 'puno'; q.L ||= 'puno'; }
         { const lb = GE && c.manoBebe(); if (lb) q[lb] = c.dedos.lados?.[lb]?.poses?.botella ? 'botella' : 'mango'; }   // (bebiendo, la mano alrededor de la botella)
         if (c.dedos.pedidos.R === 'mango') q.R = 'mango';
+        if (st.apreton) q.R = c.dedos.lados?.R?.poses?.apreton ? 'apreton' : 'mango';   // (dándose la mano al acabar: match.js, manosFin)
         c.mano('R', q.R); c.mano('L', q.L);
       }
       if (GE) sueloManos();   // (el cuerpo nuevo: ni la mano ni los dedos bajo el suelo)
@@ -3280,22 +3290,27 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       // (SIN LATIGAZOS —9 dic 2026, tarde: medido en partido, cuando el rival pegaba, la pelota cambiaba de dirección de golpe y el cuello
       // daba tirones de 40 grados por imagen²—: la dirección sigue a la pelota en dos tiempos de 4 centésimas, no en uno de 7: tarda lo
       // mismo, pero arranca y frena suave, como unos ojos que la persiguen)
-      if (d > 0.3) { _mb.divideScalar(d); const k = 1 - Math.exp(-dt / 0.04); miraDir1 = miraDir1 ? miraDir1.lerp(_mb, k).normalize() : _mb.clone(); miraDir = miraDir ? miraDir.lerp(miraDir1, k).normalize() : miraDir1.clone(); quiere = _mf.angleTo(miraDir) < 170 * Math.PI / 180 ? 1 : 0; } }
+      // (y la cabeza va un poco por detrás de los ojos: 6 centésimas cada tiempo, no 4 —9 dic, noche: con 4, al pasar la pelota cerca y
+      // deprisa, la cabeza daba un giro brusco que no hace nadie—)
+      if (d > 0.3) { _mb.divideScalar(d); const k = 1 - Math.exp(-dt / 0.06); miraDir1 = miraDir1 ? miraDir1.lerp(_mb, k).normalize() : _mb.clone(); miraDir = miraDir ? miraDir.lerp(miraDir1, k).normalize() : miraDir1.clone(); quiere = _mf.angleTo(miraDir) < 170 * Math.PI / 180 ? 1 : 0; } }
     else if (!gesto && !bebe && !st?.estirada && delantePecho && arribaPecho) {
       const sent = !!char.sentado || !!st?.sentado;
       if (!(char._ojeo > 0) || !char._ojeoD) { const r = Math.random(), G = Math.PI / 180;
         // (a dónde: al frente un tercio de las veces; a un lado, hasta 70°; arriba, de 15 a 35° sobre el horizonte —la cabeza atrás—; abajo,
         // de 15 a 35° —al suelo—; si no, a la altura de los ojos, con un poco de más o de menos)
-        const yaw = r < 0.33 ? (Math.random() - 0.5) * 20 * G : (Math.random() < 0.5 ? -1 : 1) * (25 + Math.random() * 45) * G;
-        const pit = Math.random() < 0.25 ? (15 + Math.random() * 20) * G : Math.random() < 0.3 ? -(15 + Math.random() * 20) * G : (Math.random() - 0.5) * 16 * G;
-        char._ojeoD = [sent ? yaw * 0.6 : yaw, sent ? pit * 0.6 : pit]; char._ojeo = (sent ? 2.5 : 1.5) + Math.random() * 2.5; }
+        // (9 dic 2026, noche; el autor: «con el cuello a veces hace movimientos un poco extraños… que no haya movimientos que no
+        // correspondan a un ser humano»: más calma —cada 2,5-5,5 s, no cada 1,5-4—, la mitad de las veces al frente, a los lados de
+        // 20 a 50° —no hasta 70°—, y arriba o abajo de 8 a 20° —no hasta 35°, que era echar la cabeza atrás sin motivo—)
+        const yaw = r < 0.5 ? (Math.random() - 0.5) * 16 * G : (Math.random() < 0.5 ? -1 : 1) * (20 + Math.random() * 30) * G;
+        const pit = Math.random() < 0.15 ? (8 + Math.random() * 12) * G : Math.random() < 0.25 ? -(8 + Math.random() * 12) * G : (Math.random() - 0.5) * 10 * G;
+        char._ojeoD = [sent ? yaw * 0.6 : yaw, sent ? pit * 0.6 : pit]; char._ojeo = (sent ? 3.5 : 2.5) + Math.random() * 3; }
       char._ojeo -= dt;
       // (el giro, sobre el pecho; la altura, sobre el horizonte —9 dic 2026, el autor: «en otros es como si mirara hacia arriba y se quedara
       // sin nuca»—: agachado en la espera, el pecho va inclinado 30-40° y «al frente» del pecho era mirar al suelo; una persona que espera
       // mira a la altura de los ojos, al frontis o a la grada)
       PE.getWorldQuaternion(_mp); _mc.copy(delantePecho).applyQuaternion(_mp); _mc.y = 0; if (_mc.lengthSq() < 1e-6) _mc.set(0, 0, 1); _mc.normalize(); _mu.set(0, 1, 0); _mr2.crossVectors(_mc, _mu).normalize();
       const [yw, pt] = char._ojeoD; _mb.copy(_mc).multiplyScalar(Math.cos(pt) * Math.cos(yw)).addScaledVector(_mr2, Math.cos(pt) * Math.sin(yw)).addScaledVector(_mu, Math.sin(pt)).normalize();
-      lento = 0.3; { const k = 1 - Math.exp(-dt / (lento / 2)); miraDir1 = miraDir1 ? miraDir1.lerp(_mb, k).normalize() : _mb.clone(); miraDir = miraDir ? miraDir.lerp(miraDir1, k).normalize() : miraDir1.clone(); } quiere = 0.85; }
+      lento = 0.45; { const k = 1 - Math.exp(-dt / (lento / 2)); miraDir1 = miraDir1 ? miraDir1.lerp(_mb, k).normalize() : _mb.clone(); miraDir = miraDir ? miraDir.lerp(miraDir1, k).normalize() : miraDir1.clone(); } quiere = 0.85; }
     // (y el peso, también en dos tiempos: al empezar o dejar de seguir la pelota, el cuello no arranca de golpe)
     { const k = 1 - Math.exp(-dt / 0.125); miraW1 += (quiere - miraW1) * k; miraW += (miraW1 - miraW) * k; }
     if (miraW < 0.01 || !miraDir) return;
@@ -3316,7 +3331,8 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       // (9 dic 2026: a los lados, 75°, y hacia abajo, 50° —lo que gira un cuello sano sin forzar; antes, 60° y 45°—; arriba, 70°)
       // (y por la tarde, con las articulaciones del cuello en su sitio —tools/pelotari-cuello.mjs—: arriba, 60°, y abajo, 45°: lo que
       // dobla una columna cervical sin forzar; más allá, la pelota la siguen los ojos)
-      const y2 = Math.max(-75 * G, Math.min(75 * G, yaw)), p2 = Math.max(-45 * G, Math.min(60 * G, pit));
+      // (9 dic, noche: 70° a los lados, 50° arriba y 40° abajo —con lo de antes, en los topes el cuello se veía forzado y largo—)
+      const y2 = Math.max(-70 * G, Math.min(70 * G, yaw)), p2 = Math.max(-40 * G, Math.min(50 * G, pit));
       if (y2 !== yaw || p2 !== pit) _mt.copy(_mc).multiplyScalar(Math.cos(p2) * Math.cos(y2)).addScaledVector(_mr2, Math.cos(p2) * Math.sin(y2)).addScaledVector(_mu, Math.sin(p2)).normalize(); }
     // (el giro de la cara hasta allí, como mucho 70°, y de él, el peso de ahora: un poco el cuello —el 30 %— y el resto la cabeza)
     // (el cuello lleva el 40 % y la cabeza el resto: así se ve girar el cuello y no solo la cabeza sobre él —9 dic 2026—; antes, 30 % y 60 %
@@ -3324,7 +3340,8 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     _mr.setFromUnitVectors(_mf, _mt); const ang = 2 * Math.acos(Math.min(1, Math.abs(_mr.w)));
     if (ang > 80 * Math.PI / 180) _mr.copy(_mI.identity().slerp(_mr, (80 * Math.PI / 180) / ang));
     // (y por la tarde, la mitad cada uno: el cuello gira sobre la séptima vértebra y la cabeza sobre la primera, como en una persona)
-    giraMundo(NK, _mI.identity().slerp(_mr, miraW * 0.5));
+    // (9 dic, noche: el cuello, el 40 % y la cabeza el resto —con la mitad, al mirar arriba el cuello se estiraba y parecía más largo—)
+    giraMundo(NK, _mI.identity().slerp(_mr, miraW * 0.4));
     HD.getWorldQuaternion(_mq); _mf.copy(delanteCab).applyQuaternion(_mq); _mr.setFromUnitVectors(_mf, _mt);
     const ang2 = 2 * Math.acos(Math.min(1, Math.abs(_mr.w))), tope = 80 * Math.PI / 180 * (1 - 0.5 * miraW);
     if (ang2 > tope) _mr.copy(_mI.identity().slerp(_mr, tope / ang2));

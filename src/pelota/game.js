@@ -36,7 +36,8 @@ const SERVE_Z = COURT.FALTA + 0.75, SERVE_FROM = SERVE_Z + 4, SERVE_FROM0 = COUR
 // los dos en la semifinal del Manomanista 2025. En qué momento empieza cada bote, contado desde que están listos, lo que
 // dura cada uno, y cuándo saca la máquina: después de los dos. Si tú tardas en sacar, vuelves a botarla cada CICLO s.
 // match.js dibuja la pelota y el brazo: riteSaque)
-export const RITO_SAQUE = { botes: [0.2, 0.85], dura: 0.5, saca: 1.75, ciclo: 5 };
+// (9 dic, noche: más ágil —«tiene que ir un poco más rápido»—: antes, botes a 0,2 y 0,85 s de medio segundo y el saque a los 1,75 s)
+export const RITO_SAQUE = { botes: [0.15, 0.62], dura: 0.42, saca: 1.25, ciclo: 5 };
 /** El momento del rito del saque: en qué bote va (0 o 1) y por dónde (u de 0 a 1), o null si no está botando */
 export function riteSaque(t) {
   if (t == null || t < 0) return null;
@@ -52,7 +53,10 @@ export function riteSaque(t) {
 // nuevos—; si no, el pase del juez y los dos botes del que saca, como antes. match.js dibuja la pelota y los brazos: ritoPierdeEn)
 // (y el autor, después: «no tienes que replicar lo mismo… El que va a restar el saque mira la pelota y hace un par de peloteos y se la
 // pasa al que va a sacar»: la mira un momento —hasta el primer bote—, dos botes y el pase)
-export const RITO_PIERDE = { botes: [0.6, 1.15], dura: 0.45, pasa: 1.75, vuelo: 1.0, saca: 0.6 };
+// (9 dic 2026, noche; el autor: «tarda mucho entre tanto y tanto que los jugadores lleguen a su posición inicial, bote y le pase. Esto
+// tiene que ir un poco más rápido»: la mira menos, bota antes y el pase vuela algo más deprisa; antes, botes a 0,6 y 1,15 s, pase a
+// 1,75 s y 1 s de vuelo: la pelota llegaba a los 2,75 s; ahora, a los 1,95)
+export const RITO_PIERDE = { botes: [0.25, 0.7], dura: 0.4, pasa: 1.2, vuelo: 0.75, saca: 0.5 };
 /** En qué va el ritual del que ha perdido, t segundos después de que estén los dos en su sitio: { fase: 'lleva' | 'bota' | 'pasa' |
  *  'recibido', i (el bote), u (por dónde va el bote, de 0 a 1), q (por dónde va el pase, de 0 a 1) } */
 export function ritoPierdeEn(t) {
@@ -97,7 +101,9 @@ const RECV_X = -COURT.W / 2 + 1.3, RECV_Z = COURT.CUADRO * 7;
 // (la vuelta a su sitio al acabar el tanto, vuelveAlSitio: cuándo echa a andar el que gana y el que pierde, en segundos; a qué
 // paso, en m/s —andando tranquilo, como en los vídeos de los partidos (Altuna III – Laso: vuelven andando, mirando hacia donde
 // van, frotándose las manos o con las manos en la cadera, y no corre ninguno)—; y hasta qué distancia de su sitio va de cara adonde va: luego se vuelve hacia el frontis)
-const VUELTA_TANTO = { gana: 1.3, pierde: 0.7, v: 1.7, gira: 1.2 };
+// (9 dic, noche: echan a andar antes —el que gana a los 0,8 s y el que pierde a los 0,4; antes, 1,3 y 0,7— y a paso vivo, 2,3 m/s —antes,
+// 1,7—: el autor, «tarda mucho entre tanto y tanto que los jugadores lleguen a su posición inicial»)
+const VUELTA_TANTO = { gana: 0.8, pierde: 0.4, v: 2.3, gira: 1.2 };
 const RESTO_PASO = 1.3, RESTO_REACT = 0.7, RECV_DEL_X = -2.6, RECV_X_CUATRO = -2.3;   // (por parejas, el delantero que resta, delante y cerca de la pared)
 // por parejas: el delantero coge lo de delante (hasta el cuadro 5) y el zaguero lo de atrás; tu compañero juega como un
 // pelotari del nivel normal
@@ -127,13 +133,23 @@ const EN = { cortada: 0.05, cortPow: 0.025, racha: 0.75, rachaT: 9, dos: 0.035, 
 // cuesta mucho ver los golpeos tanto de derecha como de izquierda… es muy importante que aparezcan todos los golpeos». Sigue siendo
 // lo arrimado a la pared: de los 10 m de ancho, el metro y medio de la izquierda)
 export const MANO = { pared: 1.5, ancho: 0.25, aparta: 0.3 };
-export function manoDe(x, zurdo = false) { const r = zurdo ? COURT.W / 2 - MANO.pared : -COURT.W / 2 + MANO.pared; return Math.max(-1, Math.min(1, (r - x) / MANO.ancho)); }
+// (Y DESDE EL 9 DIC, NOCHE, LA MITAD IZQUIERDA OTRA VEZ CON LA IZQUIERDA. El autor: «Le cuesta mucho golpear con el brazo izquierdo
+// cuando las pelotas están de la mitad hacia la izquierda del frontis». El diestro, de la mitad del frontis —la raya del medio— hacia
+// la izquierda, con la izquierda; el zurdo, como estaba: con la derecha solo lo pegado a la raya del ancho)
+export const MANO_MITAD = 0;
+export function manoDe(x, zurdo = false) { const r = zurdo ? COURT.W / 2 - MANO.pared : MANO_MITAD; return Math.max(-1, Math.min(1, (r - x) / MANO.ancho)); }
 export const GANCHO = { aim: 0.35, y: 0.8 };   // (de aire y apuntando a la derecha: gancho; pideGancho)
 // (EL GANCHO LO PIDE EL JOYSTICK. El autor, 8 dic 2026, noche: «Si yo voy a darle de volea en dirección hacia la derecha, es un
 // gancho de izquierda. El resto son voleas normales». De aire, con el joystick hacia la derecha —más a la derecha que arriba— y la
 // pelota de la cintura para arriba, gancho; si no, volea. Hasta ahora toda pelota de aire por encima de 1,55 m era gancho aunque
 // se apuntara a la pared, y la de media altura, solo con el joystick bien a la derecha y por encima de 1,1)
 export function pideGancho(aim, y) { const ax = aim?.x ?? 0, ay = aim?.y ?? 0; return ax > GANCHO.aim && ax >= ay && y >= GANCHO.y; }
+// (Y LA DE LA PARED IZQUIERDA, DE AIRE, TAMBIÉN. El autor, 9 dic 2026, noche, con un vídeo de una volea junto a la pared: «debería haber
+// entrado el gancho de izquierda y no ha entrado… esto no puede ser así»; ya lo había dicho: «todas las pelotas que están en la pared
+// izquierda se golpean con el brazo izquierdo… al aire es un gancho de izquierda». De aire, de la cintura para arriba y a menos de
+// «pared» metros de la pared izquierda: gancho, apunte adonde apunte el joystick. Si no, el joystick, como antes: pideGancho)
+export const GANCHO_PARED = 2.0;
+export function quiereGancho(aim, y, x) { return pideGancho(aim, y) || (y >= GANCHO.y && x != null && x < -COURT.W / 2 + GANCHO_PARED); }
 // (LO QUE VA A LA DERECHA, CON LA IZQUIERDA. El autor, 9 dic 2026, noche: «todas las pelotas que van hacia la derecha normalmente van a ser
 // con la izquierda, más o menos que el jugador lea el juego. Y todas las pelotas que están en la pared izquierda se golpean con el brazo
 // izquierdo». Con el joystick —o el plan de la máquina— hacia la derecha, más a la derecha que arriba: con la izquierda, y el pelotari se
@@ -405,7 +421,7 @@ export class PelotaGame {
     for (const id of this.ids) { const p = this.players[id], t = T[id]; if (t) { p.x = t.x; p.z = t.z; } p.vuelve = false; p.vv = null; }
     for (const id of this.ids) { const p = this.players[id]; p.vx = p.vz = 0; p.swing = 0; p.act = 'idle'; }
     this.ball.set(vec(s.x + 0.35, 1.05, s.z - 0.35), vec()); this.ball.spin = 0;
-    this.rally = null; this.serveTries = 0; this.runUp = false; this.saque = null; this.saquePend = null; this.listoT = null;
+    this.rally = null; this.serveTries = 0; this.runUp = false; this.saque = null; this.saquePend = null; this.listoT = null; this.enManoT = null;
   }
   start() { if (this.phase === 'intro') this.toServe(); }
   toServe() {
@@ -513,7 +529,7 @@ export class PelotaGame {
   // dirección hacia la derecha, va a ser un gancho». De aire, apuntando hacia la derecha y con la pelota del pecho para arriba;
   // o, como antes, por encima de la cabeza. El mismo para ti y para la máquina, y el que prepara el pelotari: match.js, armaPara)
   // (desde el 8 dic, noche: solo el joystick —o el plan de la máquina— lo pide; la alta que no va a la derecha es volea. pideGancho)
-  esGancho(aim, s) { return this.volley() && (!!s?.gancho || pideGancho(aim, this.ball.p.y)); }
+  esGancho(aim, s) { return this.volley() && (!!s?.gancho || quiereGancho(aim, this.ball.p.y, this.ball.p.x)); }
   // (y nunca con la pelota baja: la máquina hacía ganchos a 26 cm del suelo, 3 dic 2026)
   // (LA ALTURA DEL GOLPE. El autor, 3 dic 2026: «no consigo ver el golpe normal, tanto de derecha como de izquierda». Medido en
   // partido: casi todos los golpes se daban con la pelota a 11-38 cm del suelo, recién botada, porque la máquina pegaba en cuanto
@@ -696,7 +712,8 @@ export class PelotaGame {
     // (y desde la izquierda o el centro: pegado a la raya del ancho ya no va de izquierda a derecha, es una volea)
     // (desde el 8 dic, noche, lo pide el joystick —pideGancho, en quien llama— y vale desde toda la cancha, también pegado a la raya del
     // ancho: «de volea en dirección hacia la derecha, es un gancho de izquierda»)
-    const gancho = !serve && !!o.gancho && !req && rawX >= -0.6;
+    // (y la de la pared izquierda, de aire, gancho aunque el joystick vaya a la izquierda: sale igual hacia el ancho; quiereGancho)
+    const gancho = !serve && !!o.gancho && !req && (rawX >= -0.6 || p.x < -COURT.W / 2 + GANCHO_PARED);
     if (!serve) aim = { x: aimSide(rawX), y: (aim.y || 0) - (tm > 0 ? tk * 0.25 : 0) };
     const arriba = serve || who !== 'you' ? 0 : clamp(((aim.y || 0) - 0.8) / 0.2, 0, 1);   // (tu joystick arriba del todo; los demás no apuntan a la raya)
     // (a tope cuesta más afinar; menos a quien tiene fuerza, más a quien no. Y con precisión, todo un poco más fino: a 5,
@@ -1409,7 +1426,7 @@ export class PelotaGame {
     }
     if (this.phase === 'point') {
       // (pausaTanto: la pausa más larga tras un buen tanto, mientras la cámara muestra la grada; match.js, dronGrada)
-      if (this.phaseT > (this.finalPoint ? 4.6 : (this.pausaTanto || 2.1))) {
+      if (this.phaseT > (this.finalPoint ? 4.6 : (this.pausaTanto || 1.7))) {   // (1,7 s; antes 2,1: entre tantos, más ágil)
         this.pausaTanto = 0;
         if (this.mode === 'match' && (this.score.you >= this.target || this.score.rival >= this.target)) this.finish();
         else if (this.reto && this.retoAcabado()) this.finish();
@@ -1437,10 +1454,17 @@ export class PelotaGame {
       // (con el ritual del que ha perdido —RITO_PIERDE—, el que saca no tiene la pelota hasta que se la pasa: hasta entonces, nada)
       const rp = !!this.ritoPierde?.(), tR = rp ? RITO_PIERDE.pasa + RITO_PIERDE.vuelo : 0, enMano = listos && this.phaseT - this.listoT >= tR;
       const pide = humanServes && (inp.hit || inp.cut) ? { pow: inp.power ?? 0.5, aim: { x: inp.aimX || 0, y: inp.aimY || 0 }, req: inp.cut ? 'cortada' : false } : null;
-      if (pide && !enMano) this.saquePend = pide;
+      // (SIN SAQUES QUE SALEN SOLOS —9 dic 2026, noche; el autor: «a veces cuando nuestro rival nos da la pelota para sacar, saca
+      // directamente y no puedo dirigir el saque»—: si la pelota te la pasa el rival o el juez, lo que pulses antes de tenerla no se
+      // guarda —era un toque de antes, con otra dirección—; el saque lo das tú, con la pelota ya en la mano)
+      const conPase = rp || (this.pase || 0) > 0;
+      if (pide && !enMano && !conPase) this.saquePend = pide;
+      if (enMano) this.enManoT ??= this.phaseT; else this.enManoT = null;
       // (la máquina, después de botarla dos veces: RITO_SAQUE. Solo el pelotari nuevo bota antes de sacar, ritoDe, que lo pone
       // match.js: el de estilo explorador saca como siempre)
-      if (!this.runUp && enMano && (humanServes ? (pide || this.saquePend || this.phaseT > 9 + tR) : this.phaseT > 0.8 && this.phaseT - this.listoT > (rp ? tR + RITO_PIERDE.saca : this.ritoDe?.(this.serverP()) ? RITO_SAQUE.saca : 0.5))) {
+      // (y si no sacas, sale solo a los 10 s de tener la pelota —antes, a los 9 de empezar a esperar, con la vuelta y el pase dentro: te
+      // quedaban uno o dos segundos con ella—)
+      if (!this.runUp && enMano && (humanServes ? (pide || this.saquePend || this.phaseT - this.enManoT > 10) : this.phaseT > 0.8 && this.phaseT - this.listoT > (rp ? tR + RITO_PIERDE.saca : this.ritoDe?.(this.serverP()) ? RITO_SAQUE.saca : 0.5))) {
         this.runUp = true; this.runT = 0; this.lee = this.rnd(); this.emit({ type: 'serveRun', who: this.serverP() });   // (lee: lo bien que lo lee el que resta)
         // (con GOLPE, el saque de siempre; con CORTADA, el saque cortado)
         if (humanServes) this.saque = pide || this.saquePend || { pow: 0.5, aim: { x: 0, y: 0 }, req: false };

@@ -522,6 +522,9 @@ function dedosConHuesos(root, hand, lado, metro) {
   poses.carrera = mezcla(poses.relajada, poses.puno, 0.55); poses.mango = poses.puno; poses.baston = poses.puno;
   // (la cuna, para golpear: con la parte de arriba de la palma y la base de los dedos —el autor, 9 dic 2026, noche—; ver arriba)
   poses.cuna = quats(fija([34, 8, 4], [-30, -10, 0]));
+  // (el apretón de manos, al acabar el partido —el autor, 9 dic 2026, noche, con una foto: «así es un apretón de manos»—: los dedos
+  // rodean la mano del otro, doblados a medias en sus tres nudillos, y el pulgar, algo cerrado, cae sobre el dorso de la otra mano)
+  poses.apreton = quats(fija([40, 52, 32], [14, 22, 12]));
   // (la pelota: cada dedo se cierra hasta que su punta queda apoyada en ella, sin que ningún nudillo se meta dentro)
   const cierra = (c, C, rr = r) => {
     const base = c.pulgar ? [25, 35, 30] : [45, 60, 40]; let mejor = [0, 0, 0], bd = Infinity;

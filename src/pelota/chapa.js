@@ -75,9 +75,16 @@ export class Chapa3D {
     const m = this.mesh, T_AIRE = 1.5, TOPE = 2.5, SUELO = H / 2 + 0.012;
     this.t += dt;
     if (this.estado === 'espera') {
-      // (de canto en la mano del juez, girando despacio: se ven las dos caras, con el texto derecho)
-      this.giroY += dt * 1.6;
-      m.position.set(this.x, this.y0 + Math.sin(this.t * 2.2) * 0.03, this.z); m.rotation.set(0, this.giroY, Math.PI / 2, 'YXZ');
+      // (de canto en la mano del juez, girando despacio: se ven las dos caras, con el texto derecho. Con el juez en la cancha
+      // —enMano, la salida del partido de match.js—, como lo haría una persona: la enseña de una cara a la cámara, gira la muñeca
+      // y la enseña de la otra, sin prisa, y quieta en su mano —quieta— mientras saluda; nada de girar sola ni de flotar)
+      if (this.enMano) {
+        const c = (this.t * 0.42) % 2, s = (a) => { const k = Math.min(1, Math.max(0, a)); return k * k * (3 - 2 * k); };
+        if (!this.quieta) this.giroY = this.giroLee + Math.PI * (c < 1 ? s((c - 0.55) / 0.45) : 1 - s((c - 1.55) / 0.45));
+        else this.giroY = this.giroLee;
+        m.position.set(this.x, this.y0, this.z);
+      } else { this.giroY += dt * 1.6; m.position.set(this.x, this.y0 + Math.sin(this.t * 2.2) * 0.03, this.z); }
+      m.rotation.set(0, this.giroY, Math.PI / 2, 'YXZ');
     } else if (this.estado === 'aire') {
       // (sube y baja en parábola: del 1,35 de la mano al suelo, con el punto más alto en TOPE; da sus vueltas y frena al
       // final, para caer tumbada con la cara que toca hacia arriba y el texto derecho para la cámara)

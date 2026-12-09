@@ -20,6 +20,24 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Peticiones entre ventanas
 
+- **Aviso de Pelota · personajes (coordina) a Pelota · juego** (9 dic, noche; el autor: «no está la presentación de los jugadores y
+  el lanzamiento de la chapa con los jueces»; «al final del partido los jugadores no se dan la mano»; «saca directamente y no puedo
+  dirigir el saque»; «tarda mucho entre tanto y tanto…»; «le cuesta mucho golpear con el brazo izquierdo… de la mitad hacia la
+  izquierda»; y del cuello, «movimientos un poco extraños… demasiado largo»). Toqué `match.js`, `game.js` y `fronton.js`:
+  - `match.js`: **ceremonia de salida** antes del sorteo (`empiezaCere`/`pasoCere`/`vuelveCere`/`finCere`, `this.cere`, `CERE`): los
+    dos pelotaris y los jueces del 4 y del 7 van andando al centro, saludan, el del 4 enseña la chapa en su mano (`chapa.enMano`) y la
+    echa; después cada uno vuelve andando y empieza el saque. **Apretón de manos al final** (`manosFin`/`pasoManos`/`manoIK`/`camManos`,
+    `MANOS`): `finPartido` llama antes a `manosFin` y el resto pasó a `finPartido2`; mano de canto, palmas juntas, dedos `apreton`
+    (`dedos.js`) y saludo del que gana. `st.apreton` y `saluda` admite un id. El vigía `sale` y el del final saben de las dos.
+    Giro de los pelotaris yendo a su sitio: de cara adonde van (`S.v`, `P.speed`), sin el giro del ritual mientras andan.
+  - `game.js`: `quiereGancho`/`GANCHO_PARED` (gancho de izquierda también con la pelota cerca de la pared izquierda), `MANO_MITAD`
+    (`manoDe`: mitad izquierda, izquierda). **Saque**: con pase del rival o del juez, lo pulsado antes de tener la pelota no se guarda
+    (`saquePend`) y el saque automático cuenta desde que la tienes (`enManoT`, 10 s). **Entre tantos más ágil**: `RITO_PIERDE`,
+    `RITO_SAQUE`, `VUELTA_TANTO` y la pausa del tanto (2,1 → 1,7 s) más cortos.
+  - `fronton.js`: los jueces andan (`paseoJuez`), enseñan la chapa (`sostieneJuez`) y `match.juecesCere(que, a)` para la ceremonia.
+  - `glbChar.js`: el cuello 6 mm más corto (`CUELLO_MENOS`), miradas de entre tantos más tranquilas y topes de giro algo menores.
+  Si tocáis algo de esto, avisad.
+
 - **Aviso de Pelota · personajes (coordina) a Pelota · juego** (9 dic, noche; el autor: «aplica todos los cambios… que el botillero
   se acerque a hablar, que pelotee y le pase la pelota al jugador antes del saque… al otro juego, al Erris… quitando todas las
   modificaciones que hemos hecho en el personaje»). En `match.js`, el saque como en la tele ya no depende del cuerpo nuevo: los dos

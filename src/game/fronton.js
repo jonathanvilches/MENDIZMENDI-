@@ -351,6 +351,53 @@ function lanzaJuez(j, dt) {
     b.parent.getWorldQuaternion(_jq); b.quaternion.copy(_jq.invert().multiply(_jq3)); b.updateMatrixWorld(true);
   }
 }
+// LA SALIDA DEL PARTIDO, antes del sorteo (el autor, 9 dic 2026: «2 jueces y 2 pelotaris andan al centro, saludan al público y el
+// juez echa la chapa»; match.js, ceremonia): el juez va andando, a paso normal, desde su sitio hasta el suyo de la ceremonia y,
+// al llegar, se para y mira hacia donde toca; al acabar, vuelve andando al suyo. Sin pasos raros: anda de cara adonde va, a
+// 1,4 m/s, y frena al llegar (la animación de andar de siempre, la de los vecinos)
+const PASEO_V = 1.4;
+function paseoJuez(j, dt) {
+  const P = j.paseo; if (!P) return;
+  const dx = P.to.x - j.pos.x, dz = P.to.z - j.pos.z, d = Math.hypot(dx, dz);
+  if (d > 0.06) {
+    const want = Math.atan2(dx, dz), giro = Math.atan2(Math.sin(want - j.heading), Math.cos(want - j.heading));
+    j.heading += giro * (1 - Math.exp(-6 * dt));
+    // (primero se gira hacia donde va y luego anda: si tiene que darse la vuelta, no echa a andar de lado; y frena al llegar)
+    const v = Math.min(PASEO_V, 0.45 + d * 1.4) * Math.max(0, Math.cos(giro));
+    j.speed = v * Math.exp(8 * dt);   // (Actor.update la frena a cero sin su ruta; así queda en v en este fotograma)
+    j.mira = null; P.llega = false;
+  } else {
+    if (!P.llega) { j.pos.x = P.to.x; j.pos.z = P.to.z; }
+    P.llega = true; j.speed = 0; j.mira = P.mira || null;
+    if (P.casa) j.paseo = null;
+  }
+}
+// (y el juez de la chapa la enseña: el antebrazo derecho hacia delante, a la altura de la cintura, con la chapa en la mano; el
+// brazo se dobla como el de una persona —el de arriba, algo hacia abajo y delante; el antebrazo, hasta la mano—. Al echarla,
+// la mano sube un palmo y se suelta: el brazo vuelve a su postura)
+const _jc = new THREE.Vector3(), _je = new THREE.Vector3();
+function sostieneJuez(j, dt) {
+  const quiere = j.sostiene ? 1 : 0; j.sosW = (j.sosW || 0) + (quiere - (j.sosW || 0)) * (1 - Math.exp(-(quiere ? 5 : 4) * dt));
+  if (j.sostiene) (j.sosT ||= new THREE.Vector3()).copy(j.sostiene);
+  if (j.sosW < 0.01 || !j.sosT || !j.glb?.root) return;
+  if (!j.brazo) { const B = {}; j.glb.root.traverse(o => { if (o.isBone) for (const k of ['RightArm', 'RightForeArm', 'RightHand', 'Spine1']) if (!B[k] && new RegExp(k + '$').test(o.name)) B[k] = o; }); j.brazo = B; }
+  const { RightArm: arm, RightForeArm: fore, RightHand: hand } = j.brazo; if (!arm || !fore || !hand) return;
+  const w = THREE.MathUtils.smoothstep(j.sosW, 0, 1);
+  j.glb.root.updateMatrixWorld(true);
+  arm.getWorldPosition(_ja); _jc.copy(j.sosT);
+  // (el brazo de arriba: hacia la mano, pero bajando —el codo queda junto al cuerpo, un poco por delante—)
+  _jd.subVectors(_jc, _ja).normalize(); _je.copy(_jd).lerp(_jb.set(0, -1, 0), 0.55).normalize();
+  const gira = (b, c, dir) => {
+    b.getWorldPosition(_ja); c.getWorldPosition(_jb); const d = _jb.sub(_ja).normalize();
+    _jq.setFromUnitVectors(d, dir); _jq2.copy(_jI).slerp(_jq, w);
+    b.getWorldQuaternion(_jq3); _jq3.premultiply(_jq2);
+    b.parent.getWorldQuaternion(_jq); b.quaternion.copy(_jq.invert().multiply(_jq3)); b.updateMatrixWorld(true);
+  };
+  gira(arm, fore, _je);
+  // (el antebrazo, del codo a la chapa)
+  fore.getWorldPosition(_ja); _jd.subVectors(_jc, _ja); if (_jd.lengthSq() < 1e-6) return; _jd.normalize();
+  gira(fore, hand, _jd);
+}
 // Cómo es el frontón de cada sitio. Se parte de la comarca y de lo que cuentan las fuentes (legal/estado-legal.md): los
 // frontones viejos de los pueblos, junto a la iglesia y con el frontis de sillería (arenisca rojiza en Baztan y Bidasoa,
 // piedra oscura en el Pirineo, caliza dorada en la Navarra media); en las villas grandes, frontón cubierto con cerchas
@@ -1075,6 +1122,22 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     if (match && jueces[1]) { const j = jueces[1];
       match.juezMano = (v) => { const h = manoJuez(j); return h ? v.copy(h) : j.obj ? v.copy(j.obj.position).setY(j.obj.position.y + 0.95) : null; };
       match.juezLanza = (w) => { j.lanza = LANZA; j.lanzaA = w.clone(); }; }
+    // (la salida del partido, match.js ceremonia: el juez del 4 —el de la chapa— y el del 7 van al centro con los pelotaris,
+    // saludan a la grada, el del 4 enseña la chapa y la echa, y vuelven cada uno a su sitio. Los puntos, en la cancha)
+    if (match && jueces[1] && jueces[2]) {
+      const JC = [jueces[1], jueces[2]], gC = fronton.court.group, aW = (p, y = 0) => gC.localToWorld(new THREE.Vector3(p.x, y, p.z));
+      match.juecesCere = (que, a) => {
+        if (que === 'va') JC.forEach((j, i) => { const p = a[i]; if (!p) return; j.casa0 ||= { x: j.pos.x, z: j.pos.z }; j.paseo = { to: aW(p), mira: aW({ x: p.x + Math.sin(p.yaw) * 4, z: p.z + Math.cos(p.yaw) * 4 }) }; });
+        else if (que === 'listos') return JC.every(j => !j.paseo || j.paseo.llega);
+        else if (que === 'saluda') JC.forEach((j, i) => { if (i && j.paseo) j.wave = 2.4; });   // (el de la chapa la tiene en la mano: la enseña)
+        else if (que === 'llega') JC.forEach(j => { const P = j.paseo; if (P && !P.casa) { j.pos.x = P.to.x; j.pos.z = P.to.z; j.speed = 0; } });
+        else if (que === 'mano') { const h = manoJuez(JC[0]); return h ? a.copy(h) : null; }
+        else if (que === 'sostiene') JC[0].sostiene = a ? aW(a, a.y) : null;
+        else if (que === 'vuelve' || que === 'casa') JC.forEach(j => { if (!j.casa0) return; j.sostiene = null;
+          if (que === 'casa') { j.pos.x = j.casa0.x; j.pos.z = j.casa0.z; j.paseo = null; j.speed = 0; } else j.paseo = { to: new THREE.Vector3(j.casa0.x, 0, j.casa0.z), mira: null, casa: true }; });
+        return true;
+      };
+    }
     if (mode === 'match') makeBotilleros(G, fronton.court, !!match.game?.pairs).then(b => { if (ended) { for (const r of b) quitaBotillero(r); return; } botis = b; for (const r of b) { G.rt?.warm?.(r.obj); if (r.sentado) G.rt?.warm?.(r.sentado); } }, e => { console.warn('botilleros', e); apunta('botilleros', e); });
     // (si el partido falla una y otra vez, se acaba y se vuelve al pueblo: nunca el marcador puesto en mitad de la calle)
     let bad = 0;
@@ -1088,7 +1151,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       // (los jueces siguen la pelota con la mirada)
       // (los botilleros: sentados en su silla; en el descanso, con su pelotari ya sentado, llegan andando hasta delante de él)
       try { if (botis.length) { const D = match.desc, b = fronton.court?.ball, bola = b && b.visible !== false ? b.getWorldPosition(_bolaW) : null; for (const a of botis) mueveBotillero(a, D, dt, bola, match); } } catch (e) { console.warn('botilleros', e); botis = []; }
-      try { if (jueces.length) { const b = match.game.ball.p, w = fronton.court.group.localToWorld(_jv.set(b.x, 0, b.z)); for (const j of jueces) { j.mira = j.lanza > 0 && j.lanzaA ? j.lanzaA : w; j.update(dt, null); brazoJuez(j, dt); lanzaJuez(j, dt); } } } catch (e) { console.warn('jueces', e); apunta('jueces', e); jueces = []; }
+      try { if (jueces.length) { const b = match.game.ball.p, w = fronton.court.group.localToWorld(_jv.set(b.x, 0, b.z)); for (const j of jueces) { j.mira = j.lanza > 0 && j.lanzaA ? j.lanzaA : w; paseoJuez(j, dt); j.update(dt, null); brazoJuez(j, dt); lanzaJuez(j, dt); sostieneJuez(j, dt); } } } catch (e) { console.warn('jueces', e); apunta('jueces', e); jueces = []; }
     };
     })().catch(fail);
     function done(r) {
