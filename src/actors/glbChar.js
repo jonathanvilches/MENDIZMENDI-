@@ -238,6 +238,27 @@ function sinDeriva(clip) {
 }
 // el braceo de un clip que da vueltas, suavizado: cada fotograma de los brazos, la media de los de alrededor (cinco, con más
 // peso el del centro), dando la vuelta al ciclo; sin tirones ni paradas en seco
+// (LO QUE AVANZA UN PASO SIN PATINAR: en un clip de andar o correr en el sitio, lo que va hacia atrás por segundo de clip la punta
+// del pie apoyado —la de cada pie en sus imágenes más bajas—, en las medidas del modelo. Con eso, el ritmo del clip a una
+// velocidad v es v / v0 y el pie apoyado se queda quieto en el suelo. El autor, 9 dic 2026: «Ajusta como corre». Medido en el
+// partido, el cuerpo nuevo corría a 5 m/s dando casi seis pasos por segundo —una persona da unos tres— con el pie de apoyo
+// yéndose hacia atrás, como en una cinta: el ritmo salía de una cuenta hecha para el clip de los pelotaris de siempre)
+function velocidadPaso(scene, clip) {
+  const toes = []; scene.traverse(o => { if (o.isBone && /(Left|Right)ToeBase$/.test(o.name)) toes.push(o); });
+  if (toes.length !== 2 || !(clip.duration > 0)) return 0;
+  const huesos = []; scene.traverse(o => { if (o.isBone) huesos.push([o, o.quaternion.clone(), o.position.clone()]); });
+  const mixer = new THREE.AnimationMixer(scene), act = mixer.clipAction(clip); act.play();
+  scene.updateMatrixWorld(true); const inv = scene.matrixWorld.clone().invert(), N = 60, d = clip.duration, P = [[], []];
+  for (let i = 0; i < N; i++) { mixer.setTime(d * i / N); scene.updateMatrixWorld(true); toes.forEach((t, k) => P[k].push(t.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv))); }
+  act.stop(); mixer.uncacheRoot(scene); for (const [o, q, p] of huesos) { o.quaternion.copy(q); o.position.copy(p); } scene.updateMatrixWorld(true);
+  // (la media de lo que va hacia atrás mientras el pie va bajo —en el tercio de abajo de lo que sube y baja—: la carrera de Meshy no
+  // tiene apoyo quieto, la punta pasa rozando el suelo a 12 m/s y la mediana de esos instantes daba un ritmo de 2,5 pasos por
+  // segundo con zancadas de dos metros)
+  const vs = [];
+  for (const p of P) { const ys = p.map(v => v.y), lo = Math.min(...ys), y0 = lo + 0.3 * (Math.max(...ys) - lo);
+    for (let i = 0; i < N; i++) { const a = p[i], b = p[(i + 1) % N]; if (a.y < y0 && b.y < y0 && a.z > b.z) vs.push((a.z - b.z) / (d / N)); } }
+  return vs.length >= 4 ? vs.reduce((s, x) => s + x, 0) / vs.length : 0;
+}
 function suavizaBrazos(clip, r = 2) {
   for (const t of clip.tracks) {
     if (!/(Left|Right)(Shoulder|Arm|ForeArm|Hand)\.quaternion$/.test(t.name)) continue;
@@ -1185,6 +1206,8 @@ export async function loadMeshy(name, lod = false, completo = false) {
     // pillaba el brazo en otra fase y parecía que parpadeaba. «ritmo»: lo que se frena para dar los mismos pasos que los
     // demás. Y su braceo va a tirones —sale de golpe y se para tres imágenes—: se suaviza; suavizaBrazos)
     if (cuerpoNuevo) for (const c of animations) { const ref = { Run: 0.667, Walk: 1.05 }[c.name]; if (!ref) continue; c.userData = { ...(c.userData || {}), ritmo: Math.min(1, c.duration / ref) }; suavizaBrazos(c); }
+    // (y lo que avanza su paso sin patinar, en metros del juego por segundo de clip: velocidadPaso; GlbChar.update pone el ritmo con eso)
+    if (cuerpoNuevo && !globalThis.__ritmoViejo) for (const c of animations) if (c.name === 'Run' || c.name === 'Walk') { const v0 = velocidadPaso(g.scene, c) * fit; if (v0 > 0.5) c.userData = { ...(c.userData || {}), v0 }; }
     // (los golpes enteros del cuerpo nuevo y cuándo llega cada uno a su armado y a su impacto: golpeEntero)
     const golpes = cuerpoNuevo && pel.length ? Object.fromEntries(Object.entries(GOLPE_T).filter(([, G]) => animations.some(a => a.name === G.full))) : null;
     if (golpes) for (const [id, G] of Object.entries(golpes)) { const c = animations.find(a => a.name === G.full); const m = c && manoImpacto(g.scene, c, G.imp, /L$/.test(id)); if (m) golpes[id] = { ...G, mano: m }; }
@@ -1316,6 +1339,12 @@ export class GlbChar {
       const qi = this.jaw.parent.getWorldQuaternion(new THREE.Quaternion()).invert(), qr = this.root.getWorldQuaternion(new THREE.Quaternion());
       const en = (x, y, z) => new THREE.Vector3(x, y, z).applyQuaternion(qr).applyQuaternion(qi).normalize();
       this.cabezaEjes = { F: en(0, 0, 1), U: en(0, 1, 0), L: en(1, 0, 0) }; }
+    // (sin mandíbula —el pelotari nuevo de antes—, la cabeza es su hueso y la boca se busca en su malla la primera vez que bebe: _boca)
+    this.cabezaB = this.jaw?.parent || this.headBone;
+    if (!this.jaw && this.headBone) { this.root.updateMatrixWorld(true);
+      const qi = this.headBone.getWorldQuaternion(new THREE.Quaternion()).invert(), qr = this.root.getWorldQuaternion(new THREE.Quaternion());
+      const en = (x, y, z) => new THREE.Vector3(x, y, z).applyQuaternion(qr).applyQuaternion(qi).normalize();
+      this.cabezaEjes = { F: en(0, 0, 1), U: en(0, 1, 0), L: en(1, 0, 0) }; }
     if (opt.outline) this._addOutline(opt.outline);
     this.play('Idle', 0);
   }
@@ -1442,7 +1471,10 @@ export class GlbChar {
       // cambiaba de andar a correr (o de quieta a andar) varias veces por segundo y daba tirones
       // (arrancar es inmediato; lo que espera es frenar a un paso más lento)
       const g0 = this.gaitName || 'Idle', R = { Idle: 0, Walk: 1, Run: 2 };
-      const runAt = this.opt.runAt * (g0 === 'Run' ? 0.92 : 1.08), walkAt = this.opt.walkAt * (g0 === 'Idle' ? 2 : 1);
+      // (con el paso medido —velocidadPaso, el cuerpo nuevo—, de andar a correr a 2,3 m/s, como una persona: a 3,6 iba andando a
+      // más de 3 m/s con las piernas a toda prisa)
+      const v0R = this.actions.Run?.getClip().userData?.v0, v0W = this.actions.Walk?.getClip().userData?.v0;
+      const runAt = (v0R ? 2.3 : this.opt.runAt) * (g0 === 'Run' ? 0.92 : 1.08), walkAt = this.opt.walkAt * (g0 === 'Idle' ? 2 : 1);
       let gn = v > runAt ? 'Run' : v > walkAt ? 'Walk' : 'Idle';
       this.gaitT = (this.gaitT || 0) + dt;
       if (R[gn] < R[g0] && this.gaitT < 0.3 && v > 0.02) gn = g0;
@@ -1462,8 +1494,11 @@ export class GlbChar {
       // (en el partido, solo con esprint —el botón, o las arrancadas de la máquina—, match.js; si no, corre normal, recto, por
       // deprisa que vaya. El autor, 2 dic 2026: «solo quiero que el cuerpo se eche hacia adelante cuando es sprint»)
       else if (gn === 'Run' && this.actions.Sprint && (this.esprint != null ? this.esprint : v > (this.opt.sprintAt || 5.6))) { want = 'Sprint'; scale = ts * Math.max(0.7, v / 8.0); }
-      else if (gn === 'Run' && this.actions.Run) { want = 'Run'; scale = ts * (gait ? gait(v, 'Run') : Math.max(0.6, v / RUN_REF)) / (this.actions.Run.getClip().userData?.zancada || 1) * (this.actions.Run.getClip().userData?.ritmo || 1); }   // (con la zancada alargada, menos pasos: carreraNatural)
-      else if (gn !== 'Idle' && this.actions.Walk) { want = 'Walk'; scale = ts * (gait ? gait(v, 'Walk') : Math.max(0.35, v / WALK_REF)) * (this.actions.Walk.getClip().userData?.ritmo || 1); }
+      // (con el paso medido, el ritmo que deja quieto el pie de apoyo: v / v0. Corriendo, entre 0,42 —unos 2,5 pasos por segundo al
+      // trote— y 0,9; andando, entre 0,24 y 0,95: muy despacio o muy deprisa, algo de más o de menos en vez de pasos a cámara lenta
+      // o frenéticos)
+      else if (gn === 'Run' && this.actions.Run) { want = 'Run'; scale = v0R ? ts * Math.min(0.9, Math.max(0.42, v / v0R)) : ts * (gait ? gait(v, 'Run') : Math.max(0.6, v / RUN_REF)) / (this.actions.Run.getClip().userData?.zancada || 1) * (this.actions.Run.getClip().userData?.ritmo || 1); }   // (con la zancada alargada, menos pasos: carreraNatural)
+      else if (gn !== 'Idle' && this.actions.Walk) { want = 'Walk'; scale = v0W ? ts * Math.min(0.95, Math.max(0.24, v / v0W)) : ts * (gait ? gait(v, 'Walk') : Math.max(0.35, v / WALK_REF)) * (this.actions.Walk.getClip().userData?.ritmo || 1); }
       else if (this.talking && this.actions.Talk) want = 'Talk';
       if (want !== 'Walk' && want !== 'Run' && want !== 'Sprint' && !lat) scale *= (this.clipExtras[want]?.rate || 1) * this.idleRate;
       else if (this.back) scale = -scale;   // hacia atrás sin darse la vuelta (el pelotari, mirando al frontis): el paso al revés
@@ -1490,9 +1525,10 @@ export class GlbChar {
       if (this.bocaA > 0.003) this.jaw.quaternion.multiply(_qBoca.setFromAxisAngle(_ejeBoca, this.bocaA));
     }
     // (la botella de agua, mientras bebe, en la mano con que bebe: de pie, la izquierda; sentado, la derecha)
+    if (this.trago && (this.trago.t += dt) >= this.trago.d) this.trago = null;
     { const lado = this.manoBebe(); if (lado && !this.botellas?.[lado]) this._botella(lado);
       if (this.botellas) for (const k in this.botellas) this.botellas[k].visible = k === lado;
-      if (lado) this._beber(this.botellas[lado], lado); }
+      if (lado && /^Bebe/.test(this.oneShot?.name || '')) this._beber(this.botellas[lado], lado); }
     // (cuerpo firme: el giro de cada clavícula, al brazo, antes de los ajustes de después, que ya trabajan con el hombro quieto)
     if (this.clav) for (const c of this.clav) { _q.copy(c.qi).multiply(c.s.quaternion); c.a.quaternion.premultiply(_q); c.s.quaternion.copy(c.q0); }
     // (los dedos, hacia la postura que toque: relajados, a medio cerrar corriendo o la que haya pedido el juego)
@@ -1902,7 +1938,53 @@ export class GlbChar {
    *  null: la de siempre (relajada, o a medio cerrar corriendo). */
   /** La mano con que bebe ahora ('R' o 'L'), o null si no está bebiendo (los dos clips de Meshy: de pie bebe con la
    *  izquierda; sentado, con la derecha) */
-  manoBebe() { const n = this.oneShot?.name || ''; return n === 'BebeSentado' ? 'R' : /^Bebe/.test(n) ? 'L' : null; }
+  manoBebe() { if (this.trago || this.conBotella) return 'R'; const n = this.oneShot?.name || ''; return n === 'BebeSentado' ? 'R' : /^Bebe/.test(n) ? 'L' : null; }
+  /** EL TRAGO, HECHO AQUÍ (el autor, 9 dic 2026: «Ajusta… como bebe agua»). Para el cuerpo sin animación de beber: sentado en el
+   *  descanso, con la botella en la derecha —conBotella, match.js—, la lleva a la boca, echa la cabeza un poco atrás y bebe, y la
+   *  vuelve a bajar al muslo. Lo hace beberPost, después de la postura sentada (botillero.js), que deja la mano en el muslo. */
+  bebe(d = 3.6) { this.trago = { t: 0, d: Math.max(2.2, d) }; }
+  /** La boca, en el espacio de la cabeza: de los vértices de la cabeza —los que mueve sobre todo su hueso, sin los párpados—, el
+   *  perfil de delante por el medio de la cara, de abajo arriba: la nariz es lo que más sale entre el 15 y el 65 % de la altura;
+   *  los labios, el primer bulto por debajo. Una vez, la primera vez que hace falta; vale en cualquier postura. */
+  _boca() {
+    if (this.labios !== undefined) return this.labios;
+    this.labios = null; const head = this.cabezaB, E = this.cabezaEjes; if (!head || !E) return null;
+    this.root.updateMatrixWorld(true);
+    const inv = head.matrixWorld.clone().invert(), v = new THREE.Vector3(), P = [];
+    this.root.traverse(m => {
+      if (!m.isSkinnedMesh || !m.skeleton || /lid/i.test(m.name)) return; const hi = m.skeleton.bones.indexOf(head); if (hi < 0) return;
+      const g = m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, pos = g.attributes.position; if (!si || !sw || !pos) return;
+      for (let i = 0; i < pos.count; i++) { let w = 0; for (let c = 0; c < 4; c++) if (si.getComponent(i, c) === hi) w += sw.getComponent(i, c); if (w < 0.8) continue;
+        v.fromBufferAttribute(pos, i); m.applyBoneTransform(i, v); v.applyMatrix4(m.matrixWorld).applyMatrix4(inv); P.push([v.dot(E.L), v.dot(E.U), v.dot(E.F)]); }
+    });
+    if (P.length < 80) return null;
+    let y0 = Infinity, y1 = -Infinity; for (const p of P) { if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
+    const Hh = y1 - y0, xs = P.map(p => p[0]).sort((a, b) => a - b), cx = xs[xs.length >> 1], nb = 60, bin = Hh / nb, zm = new Array(nb).fill(-Infinity);
+    for (const [x, y, z] of P) if (Math.abs(x - cx) < Hh * 0.05) { const k = Math.min(nb - 1, Math.floor((y - y0) / bin)); if (z > zm[k]) zm[k] = z; }
+    let kn = -1; for (let k = Math.floor(nb * 0.15); k < Math.floor(nb * 0.65); k++) if (zm[k] > -Infinity && (kn < 0 || zm[k] > zm[kn])) kn = k;
+    if (kn < 0) return null;
+    let kl = -1; for (let k = kn - 3; k > Math.max(1, kn - Math.floor(nb * 0.25)); k--) if (zm[k] > -Infinity && zm[k] >= zm[k - 1] && zm[k] >= zm[k + 1]) { kl = k - 1; break; }
+    if (kl < 0) kl = Math.max(0, kn - Math.round(nb * 0.12));
+    const y = y0 + (kl + 0.5) * bin, z = (zm[kl] > -Infinity ? zm[kl] : zm[kn] - Hh * 0.04) - Hh * 0.01;
+    this.labios = E.L.clone().multiplyScalar(cx).addScaledVector(E.U, y).addScaledVector(E.F, z);
+    return this.labios;
+  }
+  /** Lo que mueve el trago (bebe), encima de todo lo demás: la cabeza, un poco atrás —entre el cuello y la cabeza, que el cuello
+   *  no se doble él solo—, y la mano de la botella, hasta la boca. Entra en 0,9 s, bebe y sale en otros 0,9. */
+  beberPost() {
+    const tr = this.trago; if (!tr) return;
+    const B = this.botellas?.R, cab = this.cabezaB, E = this.cabezaEjes; if (!B || !cab || !E) return;
+    const sube = 0.9, t = tr.t, d = tr.d, s = (u) => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u); };
+    const w = t < sube ? s(t / sube) : t > d - sube ? s((d - t) / sube) : 1, bebe = Math.min(1, Math.max(0, (t - sube) / Math.max(0.1, d - 2 * sube)));
+    if (w <= 0.001) return;
+    // (la cabeza atrás: de 12 a 24 grados mientras bebe, como quien vacía la botella; dos quintos en el cuello y el resto en la cabeza)
+    const ang = w * (12 + 12 * bebe) * Math.PI / 180, neck = cab.parent?.isBone ? cab.parent : null;
+    const giraM = (b, q) => { const pq = b.parent.getWorldQuaternion(new THREE.Quaternion()); b.quaternion.premultiply(pq.clone().invert().multiply(q).multiply(pq)); b.updateMatrixWorld(true); };
+    const eje = () => E.L.clone().applyQuaternion(cab.getWorldQuaternion(new THREE.Quaternion())).negate();
+    if (neck) giraM(neck, new THREE.Quaternion().setFromAxisAngle(eje(), ang * 0.4));
+    giraM(cab, new THREE.Quaternion().setFromAxisAngle(eje(), neck ? ang * 0.6 : ang));
+    this._beber(B, 'R', w);
+  }
   /** La botella de agua del pelotari, en el hueco de su mano cerrada (dedos.js: el agarre de la botella, o el del mango
    *  de la pala); de plástico blanco, con el tapón azul, de 21 cm. Se crea la primera vez que bebe con esa mano. */
   _botella(lado = 'R') {
@@ -1926,15 +2008,16 @@ export class GlbChar {
    *  justo, con el codo hacia donde ya iba) y la muñeca la sujeta en esa postura. La animación de Meshy lleva la mano a la
    *  cara, pero su muñeco tiene otro brazo y otra mano: la botella quedaba vertical junto a la oreja, o con el culo más
    *  bajo que el tapón. Entra y sale poco a poco según lo cerca que lleva la animación la mano de ese sitio */
-  _beber(B, lado) {
+  _beber(B, lado, wFijo = null) {
     const H = B?.parent, P0 = B?.userData.p0, E = this.cabezaEjes, S = lado === 'L' ? 'Left' : 'Right';
     const A = this.bones['mixamorig' + S + 'Arm'] || this.bones[S + 'Arm'], Fa = this.bones['mixamorig' + S + 'ForeArm'] || this.bones[S + 'ForeArm'];
-    if (!H || !P0 || !E || !A || !Fa || !this.labios) return;
+    if (!H || !P0 || !E || !A || !Fa || !this.cabezaB || !this._boca()) return;
     B.position.copy(P0); this.root.updateMatrixWorld(true);
-    const cab = this.jaw.parent, qh = cab.getWorldQuaternion(new THREE.Quaternion());
+    const cab = this.cabezaB, qh = cab.getWorldQuaternion(new THREE.Quaternion());
     const F = E.F.clone().applyQuaternion(qh), U = E.U.clone().applyQuaternion(qh), Ld = E.L.clone().applyQuaternion(qh).multiplyScalar(lado === 'L' ? 1 : -1);
     const labios = cab.localToWorld(this.labios.clone());
-    const culo = F.multiplyScalar(0.75).addScaledVector(U, 0.45).addScaledVector(Ld, 0.35).normalize();   // (del tapón al culo)
+    // (algo más hacia el lado de la mano que la bebe: con la botella de frente, el puño le tapaba la cara)
+    const culo = F.multiplyScalar(0.72).addScaledVector(U, 0.4).addScaledVector(Ld, 0.55).normalize();   // (del tapón al culo)
     // (la botella donde debe ir: su eje, el que tiene ahora girado lo mínimo hasta ahí; su tapón —12,5 cm—, en los labios)
     const qB = B.getWorldQuaternion(new THREE.Quaternion()), eje = new THREE.Vector3(0, 1, 0).applyQuaternion(qB);
     const qB2 = new THREE.Quaternion().setFromUnitVectors(eje, culo.clone().negate()).multiply(qB);
@@ -1942,7 +2025,8 @@ export class GlbChar {
     // (y la mano que la lleva así: la botella cuelga de la mano con su giro y su sitio de siempre)
     const ws = H.getWorldScale(new THREE.Vector3()).x || 1;
     const qH2 = qB2.clone().multiply(B.quaternion.clone().invert()), pH2 = pB2.sub(P0.clone().multiplyScalar(ws).applyQuaternion(qH2));
-    const pH = H.getWorldPosition(new THREE.Vector3()), u = Math.min(1, Math.max(0, (0.32 - pH.distanceTo(pH2)) / 0.16)), w = u * u * (3 - 2 * u);
+    // (con wFijo —el trago hecho aquí—, lo que diga él; con la animación de Meshy, según lo cerca que lleve la mano de ese sitio)
+    const pH = H.getWorldPosition(new THREE.Vector3()), u = Math.min(1, Math.max(0, (0.32 - pH.distanceTo(pH2)) / 0.16)), w = wFijo != null ? wFijo : u * u * (3 - 2 * u);
     if (w <= 0) return;
     const T = pH.clone().lerp(pH2, w), qT = H.getWorldQuaternion(new THREE.Quaternion()).slerp(qH2, w);
     // (el brazo, de dos huesos: el codo, en el plano del hombro, la mano y el codo de ahora)
@@ -2110,6 +2194,11 @@ export class GlbRig {
   setExpr(name, dur = 2) { const e = EXPR[name] || EXPR.neutral; this.char.holdFace(e[0], e[1], dur); }
   /** Postura en parado (p. ej. 'Ready' en el frontón); null vuelve a Idle. */
   setStance(name) { this.char.idleName = name || null; }
+  /** Sentado (en la silla del descanso: match.js) o no. Al sentarse se corta el gesto de pie que estuviera haciendo. */
+  sienta(on) {
+    on = !!on; if (on && !this.sentado && GESTO.test(this.char.oneShot?.name || '') && !/^Bebe/.test(this.char.oneShot?.name || '')) this.char._endOneShot();
+    this.sentado = on; this.char.sentado = on;
+  }
   doAct(kind, t = 0.5, golpe = null) {
     const c = this.char;
     // (el pelotari: el golpe que toca, derecha o izquierda, sotamano o de aire, entero desde el armado)
@@ -2143,7 +2232,10 @@ export class GlbRig {
       const n = nuevo ? (c.actions.Rodillas && k % m === 0 ? 'Rodillas' : k % m === 1 ? 'Sad2' : 'Sad') : c.actions.Sad2 && k % 2 ? 'Sad2' : 'Sad'; c.playOnce(n); c.holdFace('Tired', 'Worried', 1.8); }
     // (los gestos de entre tanto y tanto: soplarse la mano, soltar el brazo. Solo si el pelotari los tiene)
     // (y en el cuerpo nuevo, secarse la frente con la muñequera y frotarse y soplarse las manos)
-    else if (kind === 'tic') { const v = ['Sopla', 'Seca', 'Frota', 'Suelta'].filter(n => c.actions[n]); if (v.length && !c.oneShot) c.playOnce(v[(this.ticN = (this.ticN || 0) + 1) % v.length]); }
+    // (sentado en el descanso, ninguno: son gestos de pie y de cuerpo entero —soplarse o frotarse las manos, secarse con la muñequera,
+    // soltar el brazo— y, debajo de la postura sentada, el cuerpo se retorcía en la silla cada pocos segundos; el autor, 9 dic:
+    // «cuando se sienta hace movimientos raros». sienta())
+    else if (kind === 'tic') { const v = ['Sopla', 'Seca', 'Frota', 'Suelta'].filter(n => c.actions[n]); if (v.length && !c.oneShot && !this.sentado) c.playOnce(v[(this.ticN = (this.ticN || 0) + 1) % v.length]); }
     // (beber agua —de pie o sentado en el descanso, con su botella en la mano— y aplaudir: el pelotari base)
     else if (kind === 'bebe' || kind === 'bebeSentado' || kind === 'aplaude') { const n = { bebe: 'Bebe', bebeSentado: 'BebeSentado', aplaude: 'Aplaude' }[kind]; if (c.actions[n]) c.playOnce(n); }
     else if (kind === 'pick') c.playOnce('Land', t);
@@ -2663,7 +2755,9 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     // rodillas) y respira deprisa, el pecho subiendo y bajando; la cabeza se levanta un poco para seguir mirando al frente
     fat += (Math.max(0, Math.min(1, st.tired || 0)) - fat) * Math.min(1, dt * 2.5);
     if (fat > 0.02) {
-      resp += dt * (1.2 + fat * 1.3) * Math.PI * 2;
+      // (la respiración, a su ritmo: de 0,55 a 1 por segundo, como quien recupera el aire —antes de 1,2 a 2,5 por segundo, un jadeo que
+      // movía pecho y cabeza a sacudidas, y sentado en el descanso se veía como un tic—)
+      resp += dt * (0.55 + fat * 0.45) * Math.PI * 2;
       const quieto = Math.max(0, 1 - (st.speed || 0) / 2.5), doblado = fat * (0.2 + 0.3 * quieto + (st.entre ? 0.4 : 0)), aire = Math.sin(resp) * 0.09 * fat;
       if (sp) turn(sp, X, doblado * 0.5);
       if (ch) turn(ch, X, doblado * 0.5 + aire);
@@ -2846,7 +2940,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       const qp = new THREE.Quaternion(); if (sk && PE && sk.bones.includes(PE)) new THREE.Matrix4().copy(sk.boneInverses[sk.bones.indexOf(PE)]).invert().decompose(new THREE.Vector3(), qp, new THREE.Vector3());
       qp.invert(); delantePecho = PE ? new THREE.Vector3(0, 0, 1).applyQuaternion(qp).normalize() : null; arribaPecho = PE ? new THREE.Vector3(0, 1, 0).applyQuaternion(qp).normalize() : null; return; }
     // (bebiendo, la cabeza va con la animación, echada atrás, con la botella en los labios: glbChar._beber)
-    const ob = st?.bola, hay = !!ob && ob.visible !== false && !st.entre && !st.estirada && !/^Bebe/.test(char.oneShot?.name || '');
+    const ob = st?.bola, hay = !!ob && ob.visible !== false && !st.entre && !st.estirada && !/^Bebe/.test(char.oneShot?.name || '') && !char.trago;
     HD.updateWorldMatrix(true, false); HD.getWorldPosition(_mh); HD.getWorldQuaternion(_mq); _mf.copy(delanteCab).applyQuaternion(_mq);
     let quiere = 0;
     if (hay) { ob.getWorldPosition(_mb); _mb.sub(_mh); const d = _mb.length();

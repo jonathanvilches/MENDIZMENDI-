@@ -32,7 +32,7 @@ import { sillasDe, montaSillas, posturaSentado, consejo, animoRacha, porQuePierd
 import { sinCabeza } from './sinCabeza.js';
 import { tap } from '../util/tap.js';
 import { TACTIL } from '../util/tactil.js';
-const BEBE_DESCANSO = false;   // (el pelotari base bebiendo sentado en el descanso: parado, ver más abajo)
+const BEBE_DESCANSO = true;   // (el trago sentado en el descanso, con su botella: ver más abajo; false lo quita)
 // la cámara de juego (el plano general, detrás y por encima): su apertura (fov, en grados de alto), a cuánto va por detrás
 // del pelotari y a qué altura, y cuánto se aparta hacia la contracancha; P, en el móvil de pie. El 17 nov 2026 (el autor veía
 // al pelotari pequeño) quedó a 7,6 m y 5,2 de alto con 54°
@@ -1974,7 +1974,8 @@ export class PelotaMatch {
     // (las sillas del descanso, con su mesa, el agua y los vasos, en la contracancha: solo en los partidos; botillero.js)
     if (g.mode === 'match' && !this.sillasG && grp) { try { this.sillas = sillasDe(C.contra ?? 2.6, !!g.pairs); this.sillasG = montaSillas(T, this.sillas); grp.add(this.sillasG); } catch (e) { console.warn('sillas', e); this.sillasG = true; } }
     // pelota
-    if (g.phase === 'intro' || g.phase === 'end') C.hideBall();
+    // (y en el descanso, mientras están sentados: se quedaba flotando en el aire donde acabó el tanto, a la altura de las cabezas)
+    if (g.phase === 'intro' || g.phase === 'end' || (this.desc?.dentro && !this.desc?.fuera)) C.hideBall();
     // (la del saque, mientras va en la mano —esperando, yendo al saque y hasta que la suelta al botarla—, quieta)
     else C.showBall(g.ball.p, h && h.hittable ? 0.6 + 0.4 * Math.sin(this.t * 14) : 0, !this.replay && (g.phase === 'serveWait' || (g.phase === 'servePrep' && g.phaseT < 0.13)));
     // aros de ayuda
@@ -2112,9 +2113,12 @@ export class PelotaMatch {
           if (quiere && !(who in SA)) { SA[who] = R.char.idleName ?? null; R.setStance('Idle'); }
           else if (!quiere && who in SA) { R.setStance(SA[who]); delete SA[who]; } } }
       if (D) { D.w[who] = ch ? 1 : 0; if (ch) D.sit[who] ??= D.tDentro; }
-      // (beber de la botella sentado en el descanso —glbChar.js 'bebeSentado'— queda parado hasta rehacerlo: el autor, 9 dic,
-      // «cuando bebe agua hace movimientos muy raros, cuando se sienta hace movimientos muy raros». BEBE_DESCANSO lo enciende)
-      if (BEBE_DESCANSO && D && ch && side.rig?.char?.actions?.BebeSentado && !(D.bebe ||= {})[who] && this.t - D.tDentro > (who === 'you' ? 1.0 : 2.2)) { D.bebe[who] = true; side.rig.doAct?.('bebeSentado'); }
+      // (sentado en su silla: sin los gestos de pie de entre tantos —glbChar.js, sienta—, con su botella en la derecha y, una vez por
+      // descanso, un trago —glbChar.js, bebe y beberPost—: tú al segundo y pico, el rival un poco después. El autor, 9 dic: «cuando
+      // bebe agua hace movimientos muy raros, cuando se sienta hace movimientos muy raros»; y luego, «Ajusta… como bebe agua»)
+      side.rig?.sienta?.(!!ch);
+      { const C2 = side.rig?.char; if (C2) C2.conBotella = !!(BEBE_DESCANSO && ch && C2.bebe);
+        if (BEBE_DESCANSO && D && ch && C2?.bebe && !(D.bebe ||= {})[who] && this.t - D.tDentro > (who === 'you' ? 1.3 : 2.8)) { D.bebe[who] = true; C2.bebe(); } }
       // (aún volviendo: el saque espera, game.js; y hasta que se acaba el fundido de la vuelta del descanso)
       (g.lejos ||= {})[who] = Math.hypot(S.ox, S.oz) > 0.5 || !!CH || !!(D && D.fin != null && !(D.fuera && this.t - D.tFuera > DESC.fundido.negro));
       S.x = px; S.z = pz;
@@ -2156,11 +2160,15 @@ export class PelotaMatch {
       // vuelve hasta bajar de 2,2; antes, corriendo justo a esa velocidad, el cuerpo se giraba y se desgiraba sin parar)
       const deLado = Math.abs(P.vx) > Math.abs(P.vz) * 0.6;
       if (P.speed > 3.0 && deLado) P.corre = true; else if (P.speed < 2.2 || Math.abs(P.vx) < Math.abs(P.vz) * 0.4) P.corre = false;
+      // (y hacia el fondo deprisa —a por una pelota que va atrás—, se da la vuelta y corre de cara, como un pelotari; al frenar, otra
+      // vez al frontis. Antes corría de espaldas a más de 5 m/s con el clip de correr al revés, más de 3 s de cada 30 en el partido:
+      // el autor, 9 dic 2026, «Ajusta como corre»)
+      if (P.speed > 3.0 && P.vz > Math.abs(P.vx) * 0.6) P.atras = true; else if (P.speed < 2.2 || P.vz < Math.abs(P.vx) * 0.3) P.atras = false;
       // (y pegando —del latigazo a dos décimas después del contacto—, de cara al frontis aunque ya arranque a correr de lado: antes
       // se giraba hacia donde iba a correr con el golpe aún a medias, hasta 130°, y el final del golpe salía de lado. El autor, 7 dic
       // 2026: «tú cuando golpeas a la pelota, mirando de frente al frontis». glbChar.js, golpeEntero)
       const ug = side.rig?.char?.root?.userData?.ge, pegando = !!ug && ug.k > 0.15 && (ug.fase === 'baja' || ug.fase === 'pasa' || (ug.fase === 'sigue' && ug.t < ug.imp + 0.2));
-      if (P.corre && !pegando) yaw = Math.atan2(P.vx, P.vz);
+      if ((P.corre || P.atras) && !pegando) yaw = Math.atan2(P.vx, P.vz);
       else if (S.v > 0.8) yaw = Math.atan2(-S.ox, -S.oz);   // (yendo a su sitio para el saque, mira hacia donde va)
       else if (g.phase === 'point' && P.vuelve && (P.speed || 0) > 0.5) yaw = Math.atan2(P.vx, P.vz);   // (y andando hacia él al acabar el tanto, game.js vuelveAlSitio)
       // (yendo hacia su botillero, de cara adonde va; ya con él, mirándole: está a su derecha, fuera de la cancha)
@@ -2335,6 +2343,8 @@ export class PelotaMatch {
         const BR = D.brazos ||= {}, bebe = /^Bebe/.test(side.rig?.char?.oneShot?.name || '');
         BR[who] = (BR[who] ?? 1) + ((bebe ? 0 : 1) - (BR[who] ?? 1)) * Math.min(1, dt * 5);
         try { posturaSentado(T, side.obj, D.w[who] || 0, Math.sin(yw), Math.cos(yw), { asiento: as, atento: frente, dt, brazos: BR[who] }); } catch (e) { console.warn('silla', e); }
+        // (el trago, encima de la postura sentada: la mano de la botella, del muslo a la boca)
+        try { side.rig?.char?.beberPost?.(); } catch (e) { console.warn('trago', e); }
       }
       // (y las manos, nunca dentro de la cabeza: al celebrar, al lamentarse, al bailar o al beber; sinCabeza.js)
       // (el pelotari nuevo lo hace él, antes de alisar sus movimientos, glbChar.js armSwing: aquí, después, daba tirones)
@@ -2694,7 +2704,10 @@ export class PelotaMatch {
     const T = this.T, hb = this.cabezaBot('you'); let hd = null;
     this.o.you?.obj?.traverse(x => { if (!hd && x.isBone && /(^|[^A-Za-z]|mixamorig)Head$/.test(x.name)) hd = x; });
     const a = hd ? grp.worldToLocal(hd.getWorldPosition(new T.Vector3())) : new T.Vector3(S.you.x - 0.1, 0.94, S.you.z);
-    const b = hb ? grp.worldToLocal(hb.clone()) : new T.Vector3(S.pie.you.x + 0.05, 1.13, S.pie.you.z + 0.05);
+    // (si su cabeza no está donde debe —a más de 3 m de su sitio de pie: la figura aún sin colocar, en el origen del mundo—, su
+    // sitio: con ella, el plano se quedaba a medio camino, a 20 m, mirando al campo vacío)
+    let b = hb ? grp.worldToLocal(hb.clone()) : null;
+    if (!b || Math.hypot(b.x - S.pie.you.x, b.z - S.pie.you.z) > 3 || Math.abs(b.y - 1.1) > 1.5) b = new T.Vector3(S.pie.you.x + 0.05, 1.13, S.pie.you.z + 0.05);
     let ux = a.x - b.x, uz = a.z - b.z; const ul = Math.hypot(ux, uz) || 1; ux /= ul; uz /= ul;
     // (de perfil a los dos, desde el lado contrario a la nevera: el botillero está delante de su pelotari, frente a
     // frente; girada un poco hacia la cara del botillero, que es el que habla. La otra pareja, que se sienta igual al otro

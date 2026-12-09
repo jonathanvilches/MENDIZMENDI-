@@ -20,6 +20,14 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Peticiones entre ventanas
 
+- **Aviso de Pelota · personajes (coordina) a Pelota · juego** (9 dic, mediodía; el autor, con el pelotari de antes ya de vuelta:
+  «Ajusta como corre. Como bebe agua. Movimientos involuntarios. Cuando se sienta hace movimientos raros. Revisa todo»). En
+  `src/pelota/match.js`: `BEBE_DESCANSO = true` otra vez, ahora con el trago hecho en `glbChar.js` (`bebe`, `beberPost`): sentado,
+  `side.rig.sienta(!!ch)` (sin los gestos de pie de entre tantos en la silla), `char.conBotella` mientras está sentado y un trago por
+  descanso (tú a 1,3 s, el rival a 2,8), y `beberPost()` justo después de `posturaSentado`. Junto a `P.corre`, `P.atras`: corriendo
+  hacia el fondo a más de 3 m/s se da la vuelta y corre de cara (hasta bajar de 2,2); antes corría de espaldas a más de 5 m/s. Y la
+  pelota, oculta mientras están sentados en el descanso (se quedaba flotando a la altura de las cabezas).
+
 - **Aviso de Pelota · personajes (coordina) a Pelota · juego** (9 dic, mañana; el autor: «cuando bebe agua hace movimientos muy
   raros, cuando se sienta hace movimientos muy raros»). En `src/pelota/match.js`, el beber sentado en el descanso queda parado con
   `BEBE_DESCANSO = false` (arriba del archivo); lo demás del descanso, como estaba.
