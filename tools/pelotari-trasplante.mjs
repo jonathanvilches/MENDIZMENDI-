@@ -26,6 +26,7 @@ import { limpia } from './pelotari-limpieza.mjs';
 import { culoPesos } from './pelotari-culo.mjs';
 import { camiseta } from './pelotari-camiseta.mjs';
 import { rellenaBordes } from './pelotari-bordes.mjs';
+import { deltoides } from './pelotari-deltoides.mjs';
 
 const [,, FA, FB, SAL] = process.argv;
 if (!FA || !FB || !SAL) { console.log('Uso: node tools/pelotari-trasplante.mjs <siempre.glb> <base.glb> <salida.glb>'); process.exit(1); }
@@ -119,12 +120,17 @@ for (const n of orden) {
 }
 // (y su malla: cada punto, con lo que le toca de cada hueso; en cada piel, en su espacio)
 let puntos = 0, mallas = 0;
+// (cada lista de puntos, una sola vez: los párpados medio cerrados y los cerrados comparten la malla —cambia solo la textura— y se movían dos
+// veces: con el cuello más largo, la cabeza subía 1,2 cm y los párpados 2,4, y al parpadear el párpado no tapaba el ojo; 9 dic 2026, el autor:
+// «No sé si al final funcionan el movimiento de las pestañas, apertura y cerrar ojos»)
+const yaMovidos = new Set();
 for (const S of RB.listSkins()) {
   const J = S.listJoints().map(nom), K = KB.get(S), Ki = K.clone().invert();
   const ME = J.map((k) => Ki.clone().multiply(mapa.get(k)).multiply(K).elements), MR = J.map((k) => new THREE.Matrix3().setFromMatrix4(mapa.get(k)).elements);
   const pieles = new Set(); for (const n of RB.listNodes()) if (n.getMesh() && n.getSkin() === S) pieles.add(n.getMesh());
   for (const m of pieles) { mallas++; for (const p of m.listPrimitives()) {
     const PO = p.getAttribute('POSITION'), NO = p.getAttribute('NORMAL'), JO = p.getAttribute('JOINTS_0'), WE = p.getAttribute('WEIGHTS_0');
+    if (yaMovidos.has(PO)) continue; yaMovidos.add(PO);
     const po = PO.getArray(), no = NO?.getArray(), jo = JO.getArray(), we = WE.getArray(), n = PO.getCount(), np = new Float32Array(n * 3), nn = no ? new Float32Array(n * 3) : null;
     for (let i = 0; i < n; i++) {
       const x = po[i * 3], y = po[i * 3 + 1], z = po[i * 3 + 2]; let X = 0, Y = 0, Z = 0, nx = 0, ny = 0, nz = 0, ws = 0;
@@ -145,6 +151,9 @@ console.log('malla llevada al esqueleto de siempre:', puntos, 'puntos en', malla
 if (process.env.LIMPIA !== '0') await limpia(B);
 // (y el culo del de rizos: los pesos de la piel simétricos y suaves detrás de la pelvis —tools/pelotari-culo.mjs—; CULO=1)
 if (process.env.CULO === '1') culoPesos(B);
+// (y el deltoides: un hueso nuevo en cada hombro que gira la mitad que el brazo y lleva la piel de la articulación —tools/pelotari-deltoides.mjs—;
+// DELTOIDES=1)
+if (process.env.DELTOIDES === '1') deltoides(B);
 // (y la camiseta nueva, la del pelotari base ya trasplantado, pintada en la textura del de rizos —tools/pelotari-camiseta.mjs—; CAMISETA=<glb>)
 if (process.env.CAMISETA) { const F = await io.read(process.env.CAMISETA); await F.transform(dequantize()); await camiseta(B, F); }
 // (y las costuras de la textura sin rayas claras —el nacimiento del pelo, las patillas, el cuello de la camiseta—: tools/pelotari-bordes.mjs; BORDES=1)

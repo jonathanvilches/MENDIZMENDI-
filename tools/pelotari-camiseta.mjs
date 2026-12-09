@@ -78,7 +78,7 @@ export async function camiseta(doc, fuente, { log = console.log } = {}) {
   const T = cuerpo(doc), NJ = T.node.getSkin().listJoints().map(nom), TRONCO = new Set(['Hips', 'Spine', 'Spine1', 'Spine2']), zEje = T.JP.Spine1.z;
   // (solo donde puede haber camiseta: el tronco, el cuello de la camiseta, los hombros y los brazos; nunca la cabeza —va en la misma malla,
   // y en la colorada el rojo se parece a la piel—, los antebrazos, las manos ni las piernas)
-  const CAMI = new Set(['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'LeftShoulder', 'RightShoulder', 'LeftArm', 'RightArm', 'LeftArmTwist', 'RightArmTwist']);
+  const CAMI = new Set(['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'LeftShoulder', 'RightShoulder', 'LeftArm', 'RightArm', 'LeftArmTwist', 'RightArmTwist', 'LeftDeltoid', 'RightDeltoid']);   // (y el deltoides, tools/pelotari-deltoides.mjs)
   let pintados = 0, bordes = 0, rayaP = 0;
   for (const prim of T.node.getMesh().listPrimitives()) {
     const tex = prim.getMaterial()?.getBaseColorTexture(); if (!tex || !prim.getAttribute('TEXCOORD_0') || !prim.getAttribute('JOINTS_0')) continue;
