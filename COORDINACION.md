@@ -20,6 +20,10 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Peticiones entre ventanas
 
+- **Aviso de Pelota · personajes (coordina) a Pelota · juego** (9 dic, mañana; el autor: «cuando bebe agua hace movimientos muy
+  raros, cuando se sienta hace movimientos muy raros»). En `src/pelota/match.js`, el beber sentado en el descanso queda parado con
+  `BEBE_DESCANSO = false` (arriba del archivo); lo demás del descanso, como estaba.
+
 - **Aviso de Pelota · personajes (coordina) a Pelota · juego** (9 dic, noche). En el descanso, sentado, el pelotari base bebe de
   su botella: `src/pelota/match.js`, junto a `D.w[who]`, `doAct('bebeSentado')` una vez por descanso (tú al segundo, el rival a
   los 2,2 s), y en el bloque de sentados `D.brazos[who]`, que baja a 0 mientras bebe y vuelve a 1 al acabar; se lo pasa a

@@ -2095,8 +2095,7 @@ export class GlbRig {
   }
   doWave() { this.wave = 1.4; this.char.oneShot = null; }
   // (el pelotari celebra de varias maneras, una cada vez: el puño, el salto con los brazos arriba o el aplauso a la grada)
-  // (y el pelotari base, también el puño arriba y los brazos arriba de Meshy: CelebratePuno, CelebrateBrazos)
-  doCheer() { this.celebra = null; const A = this.char.actions, v = ['Celebrate', 'CelebratePuno', 'Celebrate2', 'CelebrateBrazos', 'Celebrate3'].filter(n => A[n]); this.cheerClip = v.length > 1 ? v[(this.cheerN = (this.cheerN || 0) + 1) % v.length] : 'Celebrate';
+  doCheer() { this.celebra = null; const A = this.char.actions, v = ['Celebrate', 'Celebrate2', 'Celebrate3'].filter(n => A[n]); this.cheerClip = v.length > 1 ? v[(this.cheerN = (this.cheerN || 0) + 1) % v.length] : 'Celebrate';
     this.cheer = A[this.cheerClip] ? Math.max(1.6, A[this.cheerClip].getClip().duration) : 2; this.char.oneShot = null; this.char.holdFace('Happy', 'Normal', 2.6, 'Fist'); }
   /** El baile del pelotari (al ganar el partido): su clip «Baile», entero y contento; sin él, celebra como en un tanto. */
   // (el pelotari nuevo no tiene baile: al ganar celebraba un momento y se quedaba quieto en la espera el resto del plano del
@@ -2105,7 +2104,7 @@ export class GlbRig {
   doDance() { const A = this.char.actions;
     // (y empieza de rodillas, como Altuna III al ganar la final del Manomanista 2025: Victoria)
     // (el pelotari base: después de rodillas, la gran celebración de Meshy con los brazos arriba y el aplauso a la grada)
-    if (!A.Baile && this.char.golpes) { const v = ['Victoria', 'VictoriaGrande', 'Aplaude', 'Celebrate2', 'Celebrate'].filter(n => A[n]); if (!v.length) return this.doCheer();
+    if (!A.Baile && this.char.golpes) { const v = ['Victoria', 'Celebrate2', 'Celebrate'].filter(n => A[n]); if (!v.length) return this.doCheer();
       this.cheerClip = v[0]; this.celebra = v.slice(1); this.cheer = A[v[0]].getClip().duration; this.char.oneShot = null; this.char.holdFace('Happy', 'Normal', 8, 'Fist'); return; }
     if (!A.Baile) return this.doCheer(); this.cheerClip = 'Baile'; this.cheer = A.Baile.getClip().duration; this.char.oneShot = null; this.char.holdFace('Happy', 'Normal', this.cheer, 'Fist'); }
   setExpr(name, dur = 2) { const e = EXPR[name] || EXPR.neutral; this.char.holdFace(e[0], e[1], dur); }
@@ -2136,13 +2135,15 @@ export class GlbRig {
     // imagen siguiente; medido en partido, el brazo daba un tirón de 48 grados por imagen² en ese medio paso de gesto)
     else if (kind === 'sad' && c.actions.Sad && (this.legSpeed || 0) > 0.8) this.sadPend = 1.5;
     else if (kind === 'sad' && c.actions.Sad) { const nuevo = !!c.actions.EstiradaR, k = this.sadN = (this.sadN || 0) + 1; this.sadPend = 0;
-      // (el pelotari base, además, el enfado de Meshy: el grito con los brazos abiertos y el pisotón; uno de cada cinco)
-      const enf = ['Grito', 'Pisoton'].filter(x => c.actions[x]), m = enf.length ? 5 : 3;
-      const n = nuevo ? (k % m === 3 && enf[0] ? enf[0] : k % m === 4 && enf[1] ? enf[1] : c.actions.Rodillas && k % m === 0 ? 'Rodillas' : k % m === 1 ? 'Sad2' : 'Sad') : c.actions.Sad2 && k % 2 ? 'Sad2' : 'Sad'; c.playOnce(n); c.holdFace('Tired', 'Worried', 1.8); }
+      // (los gestos de Meshy —el grito, el pisotón, el puño y los brazos arriba, secarse el sudor y las manos, beber— no salen
+      // en el partido: son de cuerpo entero, grabados de pie, y entre tantos y sentados en el descanso hacían movimientos muy
+      // raros; el autor, 9 dic: «cuando bebe agua hace movimientos muy raros, cuando se sienta hace movimientos muy raros».
+      // Siguen en el modelo para rehacerlos bien)
+      const m = 3;
+      const n = nuevo ? (c.actions.Rodillas && k % m === 0 ? 'Rodillas' : k % m === 1 ? 'Sad2' : 'Sad') : c.actions.Sad2 && k % 2 ? 'Sad2' : 'Sad'; c.playOnce(n); c.holdFace('Tired', 'Worried', 1.8); }
     // (los gestos de entre tanto y tanto: soplarse la mano, soltar el brazo. Solo si el pelotari los tiene)
     // (y en el cuerpo nuevo, secarse la frente con la muñequera y frotarse y soplarse las manos)
-    // (y en el pelotari base, secarse el sudor de la frente con el antebrazo y las manos en el pantalón, de Meshy)
-    else if (kind === 'tic') { const v = ['Sopla', 'Seca', 'SecaSudor', 'Frota', 'SecaManos', 'Suelta'].filter(n => c.actions[n]); if (v.length && !c.oneShot) c.playOnce(v[(this.ticN = (this.ticN || 0) + 1) % v.length]); }
+    else if (kind === 'tic') { const v = ['Sopla', 'Seca', 'Frota', 'Suelta'].filter(n => c.actions[n]); if (v.length && !c.oneShot) c.playOnce(v[(this.ticN = (this.ticN || 0) + 1) % v.length]); }
     // (beber agua —de pie o sentado en el descanso, con su botella en la mano— y aplaudir: el pelotari base)
     else if (kind === 'bebe' || kind === 'bebeSentado' || kind === 'aplaude') { const n = { bebe: 'Bebe', bebeSentado: 'BebeSentado', aplaude: 'Aplaude' }[kind]; if (c.actions[n]) c.playOnce(n); }
     else if (kind === 'pick') c.playOnce('Land', t);

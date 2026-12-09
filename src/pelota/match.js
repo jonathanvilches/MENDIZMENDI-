@@ -32,6 +32,7 @@ import { sillasDe, montaSillas, posturaSentado, consejo, animoRacha, porQuePierd
 import { sinCabeza } from './sinCabeza.js';
 import { tap } from '../util/tap.js';
 import { TACTIL } from '../util/tactil.js';
+const BEBE_DESCANSO = false;   // (el pelotari base bebiendo sentado en el descanso: parado, ver más abajo)
 // la cámara de juego (el plano general, detrás y por encima): su apertura (fov, en grados de alto), a cuánto va por detrás
 // del pelotari y a qué altura, y cuánto se aparta hacia la contracancha; P, en el móvil de pie. El 17 nov 2026 (el autor veía
 // al pelotari pequeño) quedó a 7,6 m y 5,2 de alto con 54°
@@ -2111,9 +2112,9 @@ export class PelotaMatch {
           if (quiere && !(who in SA)) { SA[who] = R.char.idleName ?? null; R.setStance('Idle'); }
           else if (!quiere && who in SA) { R.setStance(SA[who]); delete SA[who]; } } }
       if (D) { D.w[who] = ch ? 1 : 0; if (ch) D.sit[who] ??= D.tDentro; }
-      // (sentado en el descanso, bebe agua de su botella: el pelotari base, glbChar.js 'bebeSentado'; el rival, un poco después.
-      // El autor, 8 dic 2026: «añadir las animaciones de beber agua… de sentarse»)
-      if (D && ch && side.rig?.char?.actions?.BebeSentado && !(D.bebe ||= {})[who] && this.t - D.tDentro > (who === 'you' ? 1.0 : 2.2)) { D.bebe[who] = true; side.rig.doAct?.('bebeSentado'); }
+      // (beber de la botella sentado en el descanso —glbChar.js 'bebeSentado'— queda parado hasta rehacerlo: el autor, 9 dic,
+      // «cuando bebe agua hace movimientos muy raros, cuando se sienta hace movimientos muy raros». BEBE_DESCANSO lo enciende)
+      if (BEBE_DESCANSO && D && ch && side.rig?.char?.actions?.BebeSentado && !(D.bebe ||= {})[who] && this.t - D.tDentro > (who === 'you' ? 1.0 : 2.2)) { D.bebe[who] = true; side.rig.doAct?.('bebeSentado'); }
       // (aún volviendo: el saque espera, game.js; y hasta que se acaba el fundido de la vuelta del descanso)
       (g.lejos ||= {})[who] = Math.hypot(S.ox, S.oz) > 0.5 || !!CH || !!(D && D.fin != null && !(D.fuera && this.t - D.tFuera > DESC.fundido.negro));
       S.x = px; S.z = pz;
