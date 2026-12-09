@@ -20,6 +20,21 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Peticiones entre ventanas
 
+- **Aviso de Pelota · personajes (coordina) a Pelota · juego y a quien lleve torneo.js, web/ y mando/** (9 dic, noche; el autor:
+  «no tenemos puesto una sección de ajustes… el móvil como mando… Y la de pelota en casa»; «no me gusta nada la pantalla de jugar…
+  se quedan libres como cuadrículas… las imágenes no están bien centradas»; «intenta que cuadren los módulos… Se monta el texto, que
+  es algo que odio»; «si abrimos la aplicación desde el móvil no hace falta que aparezca el mando móvil»). He tocado:
+  `torneo.js`, el menú de pelota (estilo D): el mosaico de «Jugar» con bloques iguales (seis en 3×2; de pie, 2 columnas; el de
+  «Campeonatos» solo si hace falta para llenar la rejilla; ocho, en 4 columnas), el texto de cada bloque en una línea, y el encuadre
+  del pelotari medido en cada bloque con su tamaño de verdad (`encuadra`, con `ResizeObserver`: los pies, justo encima del texto); el
+  bloque de entrenamiento se llama «Entreno» y pone «Quedan N hoy»; y, solo en Herri Pilota (`HP_APP`), la rueda de Ajustes y, en el
+  ordenador (`HP_MANDO`), el botón del móvil como mando, arriba a la derecha. NUEVO `web/pilotaAjustes.js`: los Ajustes de Herri
+  Pilota (el mando, solo en el ordenador; sonido y comentaristas; idioma, repeticiones e instalar; calidad, textos grandes y
+  contraste), guardados donde los de Herrizherri. `web/pilota.js`: la rueda en la portada, «Móvil como mando» junto a «Jugar» en el
+  ordenador, el móvil de siempre que se conecta solo y la pregunta «¿Juegas con el móvil de mando?» una vez. `mando/mando.js`: el QR
+  usa `document.baseURI` (desde herri-pilota/ llevaba a herri-pilota/mando/, que no existe) y `.mnd-ov` sube a z-index 30200
+  (salía debajo de los menús de pelota, a 30000).
+
 - **Aviso de Pelota · personajes (coordina) a Pelota · juego** (9 dic, noche; el autor: «la pelota tiene que golpear directamente en el
   taco. No puede haber ningún milímetro de distancia»; «la posición del golpeo y la posición de la palma de la mano con respecto al frontón
   es diferente en cada golpeo»). He tocado `match.js`, solo lo de la pelota en la mano: `IMAN`, `aTaco`, `bolaALaMano`, `bolaRepe` (en la

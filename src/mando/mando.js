@@ -25,7 +25,7 @@ const guardar = (o) => { try { if (o) localStorage.setItem(GUARDA, JSON.stringif
 const S = { code: '', secreto: '', of: '', respuesta: null, sig: null, pc: null, dc: null, relevo: false, vivo: 0, estado: 'nada', ctx: '', t: 0, movil: '', fuerte: false, pide: null, dejados: new Set(), vetados: new Set(), ui: null, pill: null, vias: {}, otra: 0 };
 
 const CSS = `
-.mnd-ov{position:fixed;inset:0;z-index:9500;display:grid;place-items:center;padding:16px;background:rgba(7,2,15,.72);font-family:'MZ Texto',system-ui,sans-serif;color:#f6f3fc}
+.mnd-ov{position:fixed;inset:0;z-index:30200;display:grid;place-items:center;padding:16px;background:rgba(7,2,15,.72);font-family:'MZ Texto',system-ui,sans-serif;color:#f6f3fc}
 .mnd-card{position:relative;width:min(760px,100%);max-height:calc(calc(100dvh / var(--z, 1)) - 32px);overflow:auto;display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 24px;align-items:center;padding:24px;border-radius:4px;background:linear-gradient(180deg,#31106b,#0c041e);border:1px solid rgba(255,255,255,.08);box-shadow:0 30px 80px rgba(0,0,0,.6)}
 .mnd-card::before{content:'';position:absolute;left:16px;right:0;top:0;height:3px;background:linear-gradient(90deg,#ff2bd6,#7b2ff7)}
 .mnd-card h2{grid-column:1/-1;margin:0;font:400 var(--fs-2xl,32px)/1 'MZ Display','MZ Texto',sans-serif;text-transform:uppercase}
@@ -70,7 +70,7 @@ const css = () => { if (cssOn) return; cssOn = true; const s = document.createEl
  *  la web publicada. */
 function urlMando() {
   const q = new URLSearchParams(location.search);
-  const base = q.get('mandoweb') || (/^https?:$/.test(location.protocol) && !/claude|usercontent/.test(location.hostname) ? new URL('./', location.href).href : WEB);
+  const base = q.get('mandoweb') || (/^https?:$/.test(location.protocol) && !/claude|usercontent/.test(location.hostname) ? new URL('./', document.baseURI).href : WEB);   // (con baseURI: Herri Pilota, en herri-pilota/, lleva <base href="../"> y el mando está en mando/, al lado del juego; con location.href el QR llevaba a herri-pilota/mando/, que no existe)
   return `${base}mando/index.html${SENAL_PRUEBA ? '?' + SENAL_PRUEBA : ''}#${S.code}.${S.secreto}`;   // (con index.html: el servidor de pruebas, sin él, da la portada del juego; detrás del «#», que no va a ningún servidor, el secreto)
 }
 
