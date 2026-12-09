@@ -55,7 +55,7 @@ const CSS = `
 .hp-bts{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:clamp(14px,5.5vh,40px)}   /* (el botón, despegado del texto: el autor, 30 nov 2026, «muy junto al texto») */
 .hp-inst{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(24,8,40,.5);color:#fff;cursor:pointer;
   font:800 var(--fs-sm,15px)/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.08em;text-transform:uppercase;-webkit-tap-highlight-color:transparent;backdrop-filter:blur(4px)}
-.hp-inst svg{width:18px;height:18px}
+.hp-inst{white-space:nowrap}.hp-inst svg{width:18px;height:18px}
 /* (LOS AJUSTES Y EL MANDO, desde la portada. El autor, 9 dic 2026: «no tenemos puesto una sección de ajustes… y que no puedes
    poner el móvil como mando». La rueda, arriba a la derecha, abre los Ajustes de Herri Pilota (web/pilotaAjustes.js); y en el
    ordenador, junto a «Jugar», «Móvil como mando» abre el código QR del mando, mando/mando.js) */

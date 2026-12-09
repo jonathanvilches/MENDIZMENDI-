@@ -50,9 +50,11 @@ const CSS = `
 .ajh-bt.go{background:linear-gradient(100deg,#d0189f 0%,#a51ee0 55%,#6a2ff0 100%);box-shadow:0 8px 22px rgba(194,28,255,.35)}
 .ajh-bt:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .ajh-nota{margin:0;color:#b9a9e6;font:400 13px/1.35 var(--f-body,system-ui),sans-serif}
-.ajh-fila{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px}
-.ajh-fila>span{min-width:0;font:700 15px/1.2 var(--f-body,system-ui),sans-serif;color:#fff}
-.ajh-fila select{flex:none;max-width:58%;min-height:38px;padding:0 30px 0 12px;border-radius:9px;border:1px solid rgba(255,255,255,.2);color:#fff;font:600 14px/1 var(--f-body,system-ui),sans-serif;
+/* (si el nombre y el desplegable no caben en una línea —un bloque estrecho, el móvil tumbado—, el desplegable baja entero a la
+   siguiente: nunca cortado) */
+.ajh-fila{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;min-height:40px}
+.ajh-fila>span{flex:1 1 96px;min-width:0;font:700 15px/1.2 var(--f-body,system-ui),sans-serif;color:#fff}
+.ajh-fila select{flex:0 1 auto;max-width:100%;min-height:38px;padding:0 30px 0 12px;border-radius:9px;border:1px solid rgba(255,255,255,.2);color:#fff;font:600 14px/1 var(--f-body,system-ui),sans-serif;
   background:rgba(12,6,30,.7) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center/14px;-webkit-appearance:none;appearance:none}
 .ajh-fila select option{background:#1a0b38;color:#fff}
 .ajh-fila input[type=range]{flex:0 1 58%;min-width:0;accent-color:#ff4fc8}
