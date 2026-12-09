@@ -2475,6 +2475,20 @@ export class PelotaMatch {
     // (el plano de dron de la grada se acabó, o el tanto ya no está en pausa: fuera su marca, vuelven los mandos)
     if (this.dronOn && !(corte && this.dron && this.t < this.dron.t0 + this.dron.dur)) { this.dronOn = false; this.camInit = false; this.hud.root.classList.remove('dron'); }
     const saqueRv = this.camDyn && !this.tour && g.phase === 'serveWait' && g.side(g.serverP()) === 'rival' && g.phaseT > 0.15 && g.mode === 'match';
+    // (EL RITUAL, DE CERCA. El autor, 8 dic 2026: «ampliar la cámara cuando el rival está peloteando la pelota antes de dárnosla a
+    // nosotros para el saque, que se vea ese movimiento. Y luego ya iniciamos el saque». Cuando sacas tú y el rival, que ha perdido
+    // el tanto, bota la pelota y te la pasa —ritoInfo, game.js RITO_PIERDE—: un plano a su lado, de tres cuartos y por delante, a
+    // la altura de la cintura, mientras la lleva y la bota; en el pase, la cámara la sigue hasta ti; y al recogerla, con un corte,
+    // la cámara de juego para sacar)
+    const RPc = !saqueRv && this.camDyn && !this.tour && g.mode === 'match' ? this.ritoInfo() : null;
+    const ritoRv = !!RPc && g.side(RPc.sv) === 'you' && g.side(RPc.quien) === 'rival' && RPc.r.fase !== 'recibido' && !!g.players[RPc.quien];
+    if (ritoRv) {
+      const Q = g.players[RPc.quien], Y = g.players[RPc.sv] || Q, q = RPc.r.fase === 'pasa' ? Math.min(1, RPc.r.q) : 0, e = q * q * (3 - 2 * q);
+      const fx = Q.x + (Y.x - Q.x) * e * 0.55, fz = Q.z + (Y.z - Q.z) * e * 0.55;
+      lp[0] = Math.min(COURT.W / 2 + 1.0, fx + 2.3 + e * 0.8); lp[1] = 1.4 + e * 0.35; lp[2] = fz - 2.5 + e * 1.6;
+      ll[0] = fx; ll[1] = 0.85 + e * 0.25; ll[2] = fz;
+    }
+    if (ritoRv !== !!this.ritoCamOn) { this.ritoCamOn = ritoRv; this.camInit = false; }
     if (corte) {
       const rv0 = g.players.rival || you, mid = Math.max(4, Math.min(COURT.L, (you.z + rv0.z) / 2)), co = COURT.W / 2 + (C.contra || 2.6);
       const Wn = g.players[this.lastWin] || you, cw = [[Wn.x + 1.4, 1.65, Wn.z - 3.4], [Wn.x, 1.35, Wn.z]];
@@ -2516,17 +2530,17 @@ export class PelotaMatch {
     // dinámica está puesta
     // detrás de ti: a la altura del hombro de tu pelotari y algo a su derecha (para que no tape el frontis), mirando al
     // frontis y un poco hacia la pelota. Si la pelota se va al fondo, retrocede y sube un poco para verla llegar
-    if (this.plano === 'detras' && !this.tour && !corte && !saqueRv && ['rally', 'serveWait', 'servePrep', 'point'].includes(g.phase)) {
+    if (this.plano === 'detras' && !this.tour && !corte && !saqueRv && !ritoRv && ['rally', 'serveWait', 'servePrep', 'point'].includes(g.phase)) {
       const B = g.ball, bx = Number.isFinite(B.p.x) ? Math.max(-COURT.W * 0.5, Math.min(COURT.W * 0.5, B.p.x)) : you.x, L2 = this.largoK || 0;
       lp[0] = you.x * 0.85 + (portrait ? 0.5 : 0.9); lp[1] = (portrait ? 3 : 2.35) + L2 * 1.6 + huye * 0.05; lp[2] = you.z + (portrait ? 5.2 : 4) + L2 * 4 + huye * 0.3;   // (y se adelanta a ti si corres hacia el fondo, como el plano general)
       ll[0] = you.x * 0.45 + bx * 0.35; ll[1] = 1.7 + Math.max(0, Math.min(2.5, (B.p.y || 0) - 1.5)) * 0.2; ll[2] = you.z - 11 + L2 * 6 + huye * 0.2;
       this.detrasOn = true;
     } else this.detrasOn = false;
-    if (this.camFija && !this.tour && !corte && !saqueRv && ['rally', 'serveWait', 'servePrep', 'point'].includes(g.phase)) {
+    if (this.camFija && !this.tour && !corte && !saqueRv && !ritoRv && ['rally', 'serveWait', 'servePrep', 'point'].includes(g.phase)) {
       const zf = Math.min(COURT.L + (portrait ? 2.6 : 1.4), COURT.REBOTE - 0.6);
       lp[0] = 1.2; lp[1] = portrait ? 13 : 10.5; lp[2] = zf; ll[0] = 0; ll[1] = 0.4; ll[2] = COURT.L * (portrait ? 0.42 : 0.5); this.fijaOn = true;
     } else this.fijaOn = false;
-    const enPlano = !!(corte || saqueRv);   // (siempre verdadero o falso: con un null, la cámara se recolocaba en cada fotograma)
+    const enPlano = !!(corte || saqueRv || ritoRv);   // (siempre verdadero o falso: con un null, la cámara se recolocaba en cada fotograma)
     if (enPlano !== !!this.enCorte) { this.enCorte = enPlano; this.camInit = false; }
     if (this.lastCorte && !corte) this.corteN = (this.corteN || 0) + 1;   // (el plano siguiente, en el tanto siguiente)
     this.lastCorte = corte;

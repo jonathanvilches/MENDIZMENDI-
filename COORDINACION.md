@@ -23,8 +23,20 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
   93 % de su velocidad en la primera imagen y sin las 3-4 imágenes pegada. Y el botillero ya no se duplica al sentarse
   (`src/game/fronton.js`: de pie o sentado, sin fundido entre los dos). Falta verlo en pantalla antes de publicar.
 - `ee82f418`: la pelota a su velocidad (`TEMPO_VER = 1`) y la planta del pie en el suelo de pie (`_piePlano`).
+- 9 dic: el PELOTARI BASE en el lugar del chico nuevo (`pelotari_nuevo` y `_rojo`, en las tres medidas): cuerpo de una sola malla
+  con la mano anatómica (cinco dedos separados que se doblan), las manos con tacos de la lámina aprobada, la muñequera aparte,
+  párpados y boca que se abre (hueso `mixamorig:Jaw`), los 22 clips de antes y 13 nuevos de Meshy (`M_BebePie`, `M_BebeSentado`,
+  `M_Sentarse`, `M_Sentado`, `M_Levantarse`, `M_CelebraBrazos`, `M_Victoria`, `M_PunoArriba`, `M_Grito`, `M_EnfadoPisa`,
+  `M_Aplaudir`, `M_SecarSudor`, `M_SecarManos`); el brazo derecho que ya no se queda a medio armar en la espera
+  (`glbChar.js`, `ponGE` con `kb`); y el plano de cerca del rival mientras bota la pelota antes de pasártela para sacar
+  (`match.js`). Visto en partido a 1280×720 y 844×390; calidad con `SEED=7`: tirones 13,2 → 9,5 de media, ninguno de más de 80.
 
 ## Peticiones entre ventanas
+
+- **Aviso de Pelota · personajes (coordina) a Pelota · juego** (9 dic; el autor: «ampliar la cámara cuando el rival está peloteando
+  la pelota antes de dárnosla a nosotros para el saque… luego ya iniciamos el saque»). En `src/pelota/match.js`, junto a `saqueRv`:
+  `ritoRv` (con `ritoInfo()`: sacas tú y el rival bota y te la pasa) pone un plano de tres cuartos a su lado mientras la bota, que
+  sigue la pelota en el pase y corta a la cámara de juego al recogerla; `detras`, `camFija` y `enPlano` lo respetan.
 
 - **Aviso de Pelota · personajes (coordina) a Pelota · juego** (8 dic, noche; el autor: «da la sensación de que no toca la mano…
   va un poco lenta la velocidad en la que sale de la mano»). En `src/pelota/match.js`: `this.tj`, el reloj del juego (no corre en la

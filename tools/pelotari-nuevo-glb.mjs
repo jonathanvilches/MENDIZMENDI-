@@ -12,7 +12,7 @@
 // Uso: node tools/pelotari-nuevo-glb.mjs <unido.glb> <salida.glb>   [COLOR=rojo|azul] [PX=2048] [RATIO=1] [REALES=golpes.glb]
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { weld, simplify, textureCompress, prune, dedup, reorder, meshopt } from '@gltf-transform/functions';
+import { weld, simplify, textureCompress, prune, dedup, reorder, meshopt, resample } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import { statSync } from 'fs';
@@ -46,6 +46,8 @@ const huesosT = new Set(R.listSkins().flatMap(s => s.listJoints()));
 
 // ---- el golpe y el puño del pelotari de siempre, pasados al esqueleto nuevo
 for (const clip of ['Slash', 'Fist']) {
+  // (el pelotari base, 9 dic 2026, ya trae todos sus clips pasados en Blender: tools/blender/pasar-animaciones.py)
+  if (R.listAnimations().some(x => x.getName() === clip)) continue;
   const a = RS.listAnimations().find(x => x.getName() === clip); if (!a) { console.log('  sin', clip); continue; }
   const rot = new Map(), tra = new Map();
   for (const c of a.listChannels()) { const s = c.getSampler(), e = { t: s.getInput().getArray(), v: s.getOutput().getArray() };
@@ -94,16 +96,25 @@ if (process.env.REALES) {
     console.log(`  ${a.getName()}: ${n} canales`);
   }
 }
+// ---- fuera lo que sobra de Meshy (una esfera de ayuda que viene con su esqueleto)
+for (const n of R.listNodes()) if (/^Icosphere/.test(n.getName())) { const m = n.getMesh(); n.dispose(); if (m) m.dispose(); }
 // ---- los nombres de los clips del de siempre
 for (const a of R.listAnimations()) { if (a.getName() === 'Walking') a.setName('Walk'); if (a.getName() === 'Running') a.setName('Run'); }
 
 // ---- la camiseta del otro color (solo fuera de la cabeza)
 if (COLOR) {
-  const tex = R.listTextures().find(t => R.listMaterials().some(m => m.getBaseColorTexture() === t)) || R.listTextures()[0];
+  // (la textura del cuerpo: la del material «cuerpo» si lo hay —el pelotari base lleva además la de la cabeza y la de la boca por
+  // dentro—; si no, la primera)
+  const matC = R.listMaterials().find(m => /^cuerpo(\.\d+)?$/.test(m.getName()) && m.getBaseColorTexture());
+  const tex = matC ? matC.getBaseColorTexture() : (R.listTextures().find(t => R.listMaterials().some(m => m.getBaseColorTexture() === t)) || R.listTextures()[0]);
   const { data, info } = await sharp(Buffer.from(tex.getImage())).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const W = info.width, H = info.height, cabeza = new Uint8Array(W * H);
   // (lo que en la textura es de la cabeza: los triángulos con los tres vértices por encima del cuello)
   for (const mesh of R.listMeshes()) for (const p of mesh.listPrimitives()) {
+    // (con la cabeza en su propio material —el pelotari base—, la textura del cuerpo no tiene cara que proteger: con la regla de
+    // la altura, los triángulos del cuello con la textura partida tapaban media pechera y salía azul en el colorado)
+    if (matC) continue;
+    if (p.getMaterial() && p.getMaterial().getBaseColorTexture() !== tex) continue;   // (solo las partes pintadas con esta textura)
     const pos = p.getAttribute('POSITION'), uv = p.getAttribute('TEXCOORD_0'), idx = p.getIndices(); if (!pos || !uv || !idx) continue;
     let ymin = Infinity, ymax = -Infinity; for (let i = 0; i < pos.getCount(); i++) { const y = pos.getElement(i, [])[1]; ymin = Math.min(ymin, y); ymax = Math.max(ymax, y); }
     const corte = ymin + (ymax - ymin) * 0.84;   // (en una persona, el cuello está hacia el 84 % de la altura)
@@ -122,7 +133,9 @@ if (COLOR) {
     const r = data[i * 4] / 255, g = data[i * 4 + 1] / 255, b = data[i * 4 + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
     if (d < 0.18 || mx < 0.12) continue;   // (grises, blancos y negros: el pantalón, las zapatillas, las costuras)
     let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360;
-    const s = d / mx, esAzul = h > 205 && h < 255 && s > 0.35, esRojo = (h > 340 || h < 12) && s > 0.5;
+    // (el azul: también el cian de la camiseta de Baiko del pelotari base, 9 dic 2026 —con el azul de antes, de 205 a 255, solo
+    // cambiaba de color el 0,6 % de la textura—)
+    const s = d / mx, esAzul = h > 180 && h < 255 && s > 0.3, esRojo = (h > 340 || h < 12) && s > 0.5;
     if (!(COLOR === 'rojo' ? esAzul : esRojo)) continue;
     // (mismo brillo y saturación, otro tono; el colorado, un poco más claro, como la camiseta de la otra pareja)
     const v = COLOR === 'rojo' ? Math.min(1, mx * 1.08) : mx * 0.9, c = v * s, hh = destino / 60, x = c * (1 - Math.abs(hh % 2 - 1)), m0 = v - c;
@@ -131,13 +144,31 @@ if (COLOR) {
   }
   tex.setImage(new Uint8Array(await sharp(data, { raw: { width: W, height: H, channels: 4 } }).png().toBuffer())).setMimeType('image/png');
   console.log(`  camiseta a ${COLOR}: ${(100 * n / (W * H)).toFixed(1)} % de la textura`);
+  // (el cuello de la camiseta del pelotari base va con la cabeza, en la textura de Meshy: ahí, solo el color fuerte de la
+  // camiseta —saturado—; la cara, los ojos y el pelo no lo tienen)
+  if (matC) for (const m of R.listMaterials()) {
+    const t2 = m.getBaseColorTexture(); if (!t2 || t2 === tex || /boca|Eyelid/i.test(m.getName())) continue;
+    const r2 = await sharp(Buffer.from(t2.getImage())).ensureAlpha().raw().toBuffer({ resolveWithObject: true }), D = r2.data; let k = 0;
+    for (let i = 0; i < r2.info.width * r2.info.height; i++) {
+      const r = D[i * 4] / 255, g = D[i * 4 + 1] / 255, b = D[i * 4 + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+      if (d < 0.25 || mx < 0.3) continue;
+      let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; const s = d / mx;
+      if (!(COLOR === 'rojo' ? (h > 180 && h < 255 && s > 0.55) : ((h > 340 || h < 12) && s > 0.6))) continue;
+      const v = COLOR === 'rojo' ? Math.min(1, mx * 1.08) : mx * 0.9, c = v * s, hh = destino / 60, x = c * (1 - Math.abs(hh % 2 - 1)), m0 = v - c;
+      const [r1, g1, b1] = hh < 1 ? [c, x, 0] : hh < 2 ? [x, c, 0] : hh < 3 ? [0, c, x] : hh < 4 ? [0, x, c] : hh < 5 ? [x, 0, c] : [c, 0, x];
+      D[i * 4] = (r1 + m0) * 255; D[i * 4 + 1] = (g1 + m0) * 255; D[i * 4 + 2] = (b1 + m0) * 255; k++;
+    }
+    if (k) { t2.setImage(new Uint8Array(await sharp(D, { raw: { width: r2.info.width, height: r2.info.height, channels: 4 } }).png().toBuffer())).setMimeType('image/png'); console.log(`  y en ${m.getName()} (el cuello): ${(100 * k / (r2.info.width * r2.info.height)).toFixed(1)} %`); }
+  }
 }
 const tris = () => R.listMeshes().reduce((a, m) => a + m.listPrimitives().reduce((b, p) => b + (p.getIndices()?.getCount() || 0) / 3, 0), 0);
 const t0 = tris();
 await doc.transform(
   ...(RATIO < 1 ? [weld(), simplify({ simplifier: MeshoptSimplifier, ratio: RATIO, error: 0.004, lockBorder: false })] : []),
   textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [PX, PX], quality: 90 }),
-  dedup(), prune({ keepLeaves: true }), reorder({ encoder: MeshoptEncoder }), meshopt({ encoder: MeshoptEncoder, level: 'medium' }),
+  // (resample: fuera los fotogramas que no cambian nada —los huesos quietos y los tramos rectos—; los clips de Meshy van
+  // fotograma a fotograma y pesaban más que el cuerpo)
+  resample({ tolerance: 1e-4 }), dedup(), prune({ keepLeaves: true }), reorder({ encoder: MeshoptEncoder }), meshopt({ encoder: MeshoptEncoder, level: 'medium' }),
 );
 await io.write(SAL, doc);
 console.log(SAL, R.listAnimations().map(a => a.getName()).join(', '), `${t0 | 0} → ${tris() | 0} triángulos, ${(statSync(SAL).size / 1024) | 0} KB`);

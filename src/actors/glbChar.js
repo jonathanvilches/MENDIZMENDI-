@@ -2268,7 +2268,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     const clip = a.getClip(), L = [];
     for (const tr of clip.tracks) {
       const { nodeName, propertyName } = THREE.PropertyBinding.parseTrackName(tr.name), b = B[nodeName]; if (!b) continue;
-      if (propertyName === 'quaternion') L.push([b, tr.createInterpolant(), ABAJO.test(b.name), /Hips$/.test(b.name), false]);
+      if (propertyName === 'quaternion') L.push([b, tr.createInterpolant(), ABAJO.test(b.name), /Hips$/.test(b.name), false, /(Shoulder|Arm|Hand)/.test(b.name)]);
       else if (propertyName === 'position' && /Hips$/.test(b.name)) L.push([b, tr.createInterpolant(), true, true, true]);
     }
     return (pistasGE[n] = { G, L, dur: clip.duration });
@@ -2281,9 +2281,10 @@ export function armSwing(char, get, { windOnly = false } = {}) {
   // imágenes— y el cuerpo daba tumbos. Ahora, del giro de la cadera del golpe, el de alrededor de la vertical —el que lleva la
   // fuerza hacia el frontis— entra igual; lo que inclina, como las piernas: solo cuando se planta)
   const _gd = new THREE.Quaternion(), _gt = new THREE.Quaternion(), _gs = new THREE.Quaternion(), _gI = new THREE.Quaternion(), _gu = new THREE.Vector3(), _gw = new THREE.Quaternion();
-  const ponGE = (P, t, k, quieto) => {
+  // (kb: cuánto del golpe toman los brazos —hombro, brazo, antebrazo, mano y dedos—; 1, todo)
+  const ponGE = (P, t, k, quieto, kb = 1) => {
     const tt = Math.min(P.dur, Math.max(0, t));
-    for (const [b, it, abajo, cadera, pos] of P.L) {
+    for (const [b, it, abajo, cadera, pos, brazo] of P.L) {
       const v = it.evaluate(tt);
       if (pos) b.position.lerp(_gv.fromArray(v), k * quieto);
       else if (cadera && quieto < 0.999) {
@@ -2303,7 +2304,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
         _gw.identity().slerp(_gt, vieja * k * Math.max(quieto, 0.6)); _gt.copy(_gw); _gw.identity().slerp(_gs, vieja * k * quieto); _gs.copy(_gw);
         b.quaternion.multiply(_gs).multiply(_gt);
       }
-      else b.quaternion.slerp(_gq.fromArray(v), k * (cadera ? Math.max(quieto, 0.6) : abajo ? quieto : 1));
+      else b.quaternion.slerp(_gq.fromArray(v), k * (cadera ? Math.max(quieto, 0.6) : abajo ? quieto : brazo ? kb : 1));
     }
   };
   // (avanza un golpe: arma, espera armado, baja, pega o falla, sigue y vuelve; devuelve false cuando ya ha acabado)
@@ -2425,7 +2426,15 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     // o tres imágenes —saltos de 20 cm/img² en el partido—; ahora va hacia lo que toca en unas centésimas, y sigue al cambiar de golpe)
     if (g.n !== 'SaqueG' && !globalThis.__sinPlantaSuave) { g.pl = g.pl == null ? planta : g.pl + (planta - g.pl) * (1 - Math.exp(-dt / 0.1)); planta = g.pl; }
     // (y cuánto mandan las piernas del golpe, para los pies: _vuela)
-    g.piernas = 0; if (g.k > 0) { const kk = Math.min(1, Math.max(0, g.k)), ks = kk * kk * (3 - 2 * kk); g.piernas = ks * Math.max(quieto, planta); ponGE(P2, g.t, ks, Math.max(quieto, planta)); }
+    // (COLOCARSE NO ES ARMAR. El autor, 8 dic 2026, con un vídeo del partido: «antes de golpear y durante todo el partido, el brazo
+    // derecho se queda como en una posición que no es la suya». Al colocarse para el golpe que viene —soloColoca, o con el botón
+    // pulsado antes de saber cuándo la tocará—, el cuerpo tomaba el golpe hasta su punto de colocación, brazos incluidos: a un 40 %
+    // del armado, el brazo que pega iba abierto y doblado hacia fuera mientras corría y esperaba, a veces más de un segundo. Ahora,
+    // colocándose, las piernas, la cadera y el tronco van al golpe y los brazos siguen con la carrera o la espera; al empezar a armar
+    // de verdad, el brazo entra en una décima. SIN=__colocaBrazo, como antes)
+    const kbObj = g.fase === 'arma' && g.coloca && !globalThis.__colocaBrazo ? 0 : 1;
+    g.kb = g.kb == null ? kbObj : g.kb + (kbObj - g.kb) * (1 - Math.exp(-dt / (kbObj > g.kb ? 0.08 : 0.15)));
+    g.piernas = 0; if (g.k > 0) { const kk = Math.min(1, Math.max(0, g.k)), ks = kk * kk * (3 - 2 * kk); g.piernas = ks * Math.max(quieto, planta); ponGE(P2, g.t, ks, Math.max(quieto, planta), g.kb); }
     return g.k > 0;
   };
   function golpeEntero(st, dt, quieto) {
