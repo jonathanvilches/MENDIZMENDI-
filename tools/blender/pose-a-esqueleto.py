@@ -120,6 +120,32 @@ else:
                 if fw >= -0.015: mejor = (fw, k_, t_); break
             mov = mejor[2] - pos[to]; pos[ro], pos[to] = mejor[1], mejor[2]
             for pk in pies: pos[pk] = pos[pk] + mov
+        # el brazo levantado no pasa por delante de la cara (9 dic; la animación 3D de Unai Laso): con la mano por encima del
+        # hombro, de las cuatro combinaciones de hacia dónde van brazo y antebrazo (hacia la cámara o hacia el fondo) la primera
+        # en que la mano no queda delante de la cabeza —con la que da el detector primero—. Antes, en el armado del golpe por
+        # arriba, el antebrazo cruzaba por delante de la cara en vez de subir por detrás de la cabeza
+        cab_ = pos.get('mo', pos['mh'])
+        for hom, cod, mun_, dedos in ((11, 13, 15, (17, 19, 21)), (12, 14, 16, (18, 20, 22))):
+            if gi(i, mun_)[1] >= gi(i, hom)[1]: continue   # (la mano por debajo del hombro: como estaba)
+            def tramo_(a, b, sg):
+                dX = (gi(i, b)[0] - gi(i, a)[0]) * s; dZ = -(gi(i, b)[1] - gi(i, a)[1]) * ASP * s
+                return Vector((dX, math.sqrt(max(L[(a, b)] ** 2 - dX * dX - dZ * dZ, 0)) * sg, dZ))
+            sa = 1 if gw(i, cod)[2] >= gw(i, hom)[2] else -1; sb = 1 if gw(i, mun_)[2] >= gw(i, cod)[2] else -1
+            # (hacia dónde mira el cuerpo: lo de delante del pecho, no de la cámara)
+            fw_ = (pos[11] - pos[12]).cross(pos['mh'] - pos['mc']); fw_ = fw_.normalized() if fw_.length > 1e-6 else Vector((0, -1, 0))
+            elegido = None; mejor_ = -9
+            for a1, a2 in ((sa, sb), (sa, -sb), (-sa, sb), (-sa, -sb)):
+                c_ = pos[hom] + tramo_(hom, cod, a1); w_ = c_ + tramo_(cod, mun_, a2)
+                rel = w_ - cab_; lat = (rel - fw_ * rel.dot(fw_)); lat.z = 0
+                delante = rel.dot(fw_) > 0.05 and lat.length < 0.30 and w_.z < cab_.z + 0.35
+                if delante: continue
+                # (con la mano por encima de la cabeza, el brazo lo más estirado: así sube en la animación)
+                recto = (c_ - pos[hom]).normalized().dot((w_ - c_).normalized())
+                puntos = recto + (0.15 if (a1, a2) == (sa, sb) else 0)
+                if puntos > mejor_: mejor_ = puntos; elegido = (c_, w_)
+            if elegido:
+                mov = elegido[1] - pos[mun_]; pos[cod], pos[mun_] = elegido
+                for dk in dedos: pos[dk] = pos[dk] + mov
         W.append([pos[k] if k in pos else Vector((mun[i][k][0], mun[i][k][2], -mun[i][k][1])) for k in range(33)])
 # suavizado en el tiempo (gaussiano, sigma ~1 fotograma): quita el temblor sin comerse el golpe
 def suaviza(W, s=1.0):
@@ -209,7 +235,9 @@ def lim(n, a, f, fl, bl, tl):
     f = f.normalized(); LIM[n] = (a, f, a.cross(f).normalized(), fl, bl, tl)
 for s_, lat in (('Left', Vector((1, 0, 0))), ('Right', Vector((-1, 0, 0)))):
     a = dir0(mx(s_ + 'UpLeg'), mx(s_ + 'Leg')); lim(mx(s_ + 'UpLeg'), a, a.cross(FWD), (-25, 125), (-30, 50), (-40, 40))
-    a = dir0(mx(s_ + 'Leg'), mx(s_ + 'Foot')); lim(mx(s_ + 'Leg'), a, a.cross(BACK), (-3, 150), (-6, 6), (-12, 12))
+    # (la rodilla, hasta RODILLA grados —115 por omisión—: con 150, en la zancada baja de la animación 3D de Laso el detector
+    # da la pierna de atrás más doblada de lo que va y el pelotari acababa con la rodilla en el suelo, de rodillas)
+    a = dir0(mx(s_ + 'Leg'), mx(s_ + 'Foot')); lim(mx(s_ + 'Leg'), a, a.cross(BACK), (-3, float(os.environ.get('RODILLA', '115'))), (-6, 6), (-12, 12))
     a = dir0(mx(s_ + 'Foot'), mx(s_ + 'ToeBase')); lim(mx(s_ + 'Foot'), a, a.cross(ARRIBA), (-40, 22), (-10, 10), (-6, 6))  # (el tobillo casi no se tuerce de lado)
     a = dir0(mx(s_ + 'Foot'), mx(s_ + 'ToeBase')); a = Vector((a.x, a.y, 0)); lim(mx(s_ + 'ToeBase'), a, a.cross(ARRIBA), (-20, 60), (-8, 8), (-5, 5))
     a = dir0(mx(s_ + 'Shoulder'), mx(s_ + 'Arm')); lim(mx(s_ + 'Shoulder'), a, a.cross(ARRIBA), (-10, 30), (-20, 20), (-10, 10))
@@ -358,7 +386,10 @@ if REN:
     # la cámara, como la del vídeo: delante (en -Y del esqueleto) mirando hacia +Y, un poco por encima de la cadera
     Mw = arm.matrix_world; alto = H0[mx('Head')].z
     dist = float(os.environ.get('DIST', '5.2'))
-    obj = Mw @ Vector((0, 0, alto * 0.55)); camp = obj + Vector((0, -dist, 0.25))
+    # (CAM_ANG: la cámara girada esos grados alrededor del jugador, para ver un lado —p. ej. la axila del brazo que sube—;
+    # CAM_ALTO: a qué altura del cuerpo mira, de 0 a 1)
+    ca = math.radians(float(os.environ.get('CAM_ANG', '0')))
+    obj = Mw @ Vector((0, 0, alto * float(os.environ.get('CAM_ALTO', '0.55')))); camp = obj + Vector((dist * math.sin(ca), -dist * math.cos(ca), 0.25))
     bpy.ops.object.camera_add(location=camp); cam = bpy.context.object; sc.camera = cam; cam.data.lens = 50
     cam.rotation_euler = (obj - camp).to_track_quat('-Z', 'Y').to_euler()
     frs = [int(x) for x in os.environ['FR'].split(',')] if os.environ.get('FR') else range(1, len(W) + 1)
