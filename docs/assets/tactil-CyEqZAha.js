@@ -1,0 +1,1 @@
+var e=typeof matchMedia==`function`&&matchMedia(`(pointer: coarse)`).matches;typeof document<`u`&&document.documentElement.classList.toggle(`tactil`,e);export{e as t};
