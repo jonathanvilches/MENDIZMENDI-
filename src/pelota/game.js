@@ -56,14 +56,22 @@ export function riteSaque(t) {
 // (9 dic 2026, noche; el autor: «tarda mucho entre tanto y tanto que los jugadores lleguen a su posición inicial, bote y le pase. Esto
 // tiene que ir un poco más rápido»: la mira menos, bota antes y el pase vuela algo más deprisa; antes, botes a 0,6 y 1,15 s, pase a
 // 1,75 s y 1 s de vuelo: la pelota llegaba a los 2,75 s; ahora, a los 1,95)
-export const RITO_PIERDE = { botes: [0.25, 0.7], dura: 0.4, pasa: 1.2, vuelo: 0.75, saca: 0.5 };
-/** En qué va el ritual del que ha perdido, t segundos después de que estén los dos en su sitio: { fase: 'lleva' | 'bota' | 'pasa' |
- *  'recibido', i (el bote), u (por dónde va el bote, de 0 a 1), q (por dónde va el pase, de 0 a 1) } */
+// (y EL PASE, CON SU BALANCEO —9 dic 2026, noche; el autor: «nos la pasa de una manera un tanto extraña. Es como si la pelota saliera
+// disparada de la mano… que haga un balanceo con el brazo como que te pasa la pelota, que sea más orgánico»—: recogida la pelota del
+// segundo bote, el brazo baja y va un poco atrás con ella en la mano y la balancea hacia delante, por debajo; la suelta a la altura de
+// la cintura —al acabar el balanceo— y vuela en arco suave. Antes salía de la mano quieta, sin gesto. balanceo: lo que dura el gesto
+// hasta soltarla; llega: cuándo la tiene el que saca)
+export const RITO_PIERDE = { botes: [0.25, 0.7], dura: 0.4, pasa: 1.12, balanceo: 0.5, vuelo: 0.72, saca: 0.5 };
+RITO_PIERDE.llega = RITO_PIERDE.pasa + RITO_PIERDE.balanceo + RITO_PIERDE.vuelo;
+/** En qué va el ritual del que ha perdido, t segundos después de que estén los dos en su sitio: { fase: 'lleva' | 'bota' | 'balancea' |
+ *  'pasa' | 'recibido', i (el bote), u (por dónde va el bote, de 0 a 1), s (por dónde va el balanceo, de 0 a 1), q (por dónde va el
+ *  vuelo del pase, de 0 a 1) } */
 export function ritoPierdeEn(t) {
   const R = RITO_PIERDE; if (t == null || t < 0) return { fase: 'lleva' };
   for (let i = 0; i < R.botes.length; i++) { const u = (t - R.botes[i]) / R.dura; if (u >= 0 && u <= 1) return { fase: 'bota', i, u }; }
   if (t < R.pasa) return { fase: 'lleva' };
-  const q = (t - R.pasa) / R.vuelo; return q < 1 ? { fase: 'pasa', q } : { fase: 'recibido', q: 1 };
+  if (t < R.pasa + R.balanceo) return { fase: 'balancea', s: (t - R.pasa) / R.balanceo };
+  const q = (t - R.pasa - R.balanceo) / R.vuelo; return q < 1 ? { fase: 'pasa', q } : { fase: 'recibido', q: 1 };
 }
 // (la salida: andando, y a cada segundo más deprisa, hasta el trote: RUN_V0 + RUN_A × segundos)
 const RUN_V0 = 1.4, RUN_A = 1.7;
@@ -1452,7 +1460,7 @@ export class PelotaGame {
       const listos = (!Object.values(this.lejos || {}).some(Boolean) || this.phaseT > (this.charla ? 16 : 5)) && this.phaseT >= (this.pase || 0);
       if (listos) this.listoT ??= this.phaseT; else this.listoT = null;
       // (con el ritual del que ha perdido —RITO_PIERDE—, el que saca no tiene la pelota hasta que se la pasa: hasta entonces, nada)
-      const rp = !!this.ritoPierde?.(), tR = rp ? RITO_PIERDE.pasa + RITO_PIERDE.vuelo : 0, enMano = listos && this.phaseT - this.listoT >= tR;
+      const rp = !!this.ritoPierde?.(), tR = rp ? RITO_PIERDE.llega : 0, enMano = listos && this.phaseT - this.listoT >= tR;
       const pide = humanServes && (inp.hit || inp.cut) ? { pow: inp.power ?? 0.5, aim: { x: inp.aimX || 0, y: inp.aimY || 0 }, req: inp.cut ? 'cortada' : false } : null;
       // (SIN SAQUES QUE SALEN SOLOS —9 dic 2026, noche; el autor: «a veces cuando nuestro rival nos da la pelota para sacar, saca
       // directamente y no puedo dirigir el saque»—: si la pelota te la pasa el rival o el juez, lo que pulses antes de tenerla no se

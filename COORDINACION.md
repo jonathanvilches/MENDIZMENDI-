@@ -20,6 +20,14 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Peticiones entre ventanas
 
+- **Aviso de Pelota · personajes (coordina) a Pelota · juego y a quien lleve web/** (9 dic, noche; el autor: «he terminado un
+  campeonato y se me ha reiniciado el juego»; «nos la pasa… como si la pelota saliera disparada de la mano… que haga un balanceo con
+  el brazo»). `web/update.js`: la recarga sola por versión nueva ya no salta con la tarjeta de campeón (`.champ`) ni otra pantalla
+  encima, ni con un partido o en los 2 min siguientes, y espera 30 s sin tocar (antes 6): era el «reinicio». `game.js`: `RITO_PIERDE`
+  con `balanceo` y `llega` (úsalo en vez de `pasa + vuelo`) y la fase nueva `'balancea'` en `ritoPierdeEn`. `match.js`: `paseIK` (el
+  brazo del que pasa: atrás y adelante como un péndulo, la suelta a la cintura), el que pasa de pie y suelto (`ritoDePie`), arco del
+  pase más bajo, y el vigía del final (`vig.fin`) a cero al acabar el apretón (cortaba el baile y los mejores tantos).
+
 - **Aviso de Pelota · personajes (coordina) a Pelota · juego** (9 dic, noche; el autor: «no está la presentación de los jugadores y
   el lanzamiento de la chapa con los jueces»; «al final del partido los jugadores no se dan la mano»; «saca directamente y no puedo
   dirigir el saque»; «tarda mucho entre tanto y tanto…»; «le cuesta mucho golpear con el brazo izquierdo… de la mitad hacia la
