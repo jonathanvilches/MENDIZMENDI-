@@ -351,6 +351,14 @@ function lanzaJuez(j, dt) {
     b.parent.getWorldQuaternion(_jq); b.quaternion.copy(_jq.invert().multiply(_jq3)); b.updateMatrixWorld(true);
   }
 }
+// NUNCA LA CÁMARA DENTRO DE UNA PERSONA (9 dic 2026, noche: en el saque, la cámara de detrás de ti pasaba por dentro del botillero que
+// volvía de la charla y su boina negra tapaba media pantalla; el autor: «que no se traspasen los cuerpos»): quien queda a menos de
+// 55 cm de la cámara, a su altura, no se dibuja mientras tanto (sin tocar si se ve o no: solo la capa de la cámara)
+const _cd = new THREE.Vector3();
+function fueraDeCamara(f, cam) {
+  if (!f || !cam) return; const p = f.getWorldPosition(_cd), dentro = Math.hypot(p.x - cam.x, p.z - cam.z) < 0.55 && cam.y > p.y - 0.2 && cam.y < p.y + 2.1;
+  if (dentro !== !!f.userData.camDentro) { f.userData.camDentro = dentro; f.traverse(o => { if (dentro) o.layers.disable(0); else o.layers.enable(0); }); }
+}
 // LA SALIDA DEL PARTIDO, antes del sorteo (el autor, 9 dic 2026: «2 jueces y 2 pelotaris andan al centro, saludan al público y el
 // juez echa la chapa»; match.js, ceremonia): el juez va andando, a paso normal, desde su sitio hasta el suyo de la ceremonia y,
 // al llegar, se para y mira hacia donde toca; al acabar, vuelve andando al suyo. Sin pasos raros: anda de cara adonde va, a
@@ -1150,8 +1158,8 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       try { if (seated) { seated.visible = !seated.userData.espera && !(fronton.court.labrit && G.sky && !G.sky.indoor); if (seated.visible) seated.tick(match.t || 0, cheerT > 0 ? 1 : 0.15, seatedZ, G.camera); if (cheerT > 0 && (cheerT -= dt) <= 0) seated.cheer(false); } } catch (e) { console.warn('público', e); apunta('público', e); seated = null; }
       // (los jueces siguen la pelota con la mirada)
       // (los botilleros: sentados en su silla; en el descanso, con su pelotari ya sentado, llegan andando hasta delante de él)
-      try { if (botis.length) { const D = match.desc, b = fronton.court?.ball, bola = b && b.visible !== false ? b.getWorldPosition(_bolaW) : null; for (const a of botis) mueveBotillero(a, D, dt, bola, match); } } catch (e) { console.warn('botilleros', e); botis = []; }
-      try { if (jueces.length) { const b = match.game.ball.p, w = fronton.court.group.localToWorld(_jv.set(b.x, 0, b.z)); for (const j of jueces) { j.mira = j.lanza > 0 && j.lanzaA ? j.lanzaA : w; paseoJuez(j, dt); j.update(dt, null); brazoJuez(j, dt); lanzaJuez(j, dt); sostieneJuez(j, dt); } } } catch (e) { console.warn('jueces', e); apunta('jueces', e); jueces = []; }
+      try { if (botis.length) { const D = match.desc, b = fronton.court?.ball, bola = b && b.visible !== false ? b.getWorldPosition(_bolaW) : null; for (const a of botis) { mueveBotillero(a, D, dt, bola, match); fueraDeCamara(a.obj, G.camera?.position); fueraDeCamara(a.sentado, G.camera?.position); } } } catch (e) { console.warn('botilleros', e); botis = []; }
+      try { if (jueces.length) { const b = match.game.ball.p, w = fronton.court.group.localToWorld(_jv.set(b.x, 0, b.z)); for (const j of jueces) { j.mira = j.lanza > 0 && j.lanzaA ? j.lanzaA : w; paseoJuez(j, dt); j.update(dt, null); brazoJuez(j, dt); lanzaJuez(j, dt); sostieneJuez(j, dt); fueraDeCamara(j.obj, G.camera?.position); } } } catch (e) { console.warn('jueces', e); apunta('jueces', e); jueces = []; }
     };
     })().catch(fail);
     function done(r) {
