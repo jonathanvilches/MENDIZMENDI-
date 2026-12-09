@@ -1779,11 +1779,29 @@ export class GlbChar {
     // suelo sube doblando la rodilla, y el de apoyo que quedaría en el aire baja estirándola. Solo si hace falta más de lo que
     // puede la pierna —8 cm—, el cuerpo, en el momento)
     const F = this._pisaF || (this._pisaF = { d: meta, v: 0 });
-    if (!(dt > 0) || dt > 0.1) { F.d = meta; F.v = 0; }
-    else { const om = 2 / (meta > F.d ? 0.07 : 0.1), x = om * dt, ex = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), ch = F.d - meta, tmp = (F.v + om * ch) * dt; F.v = (F.v - om * tmp) * ex; F.d = meta + (ch + tmp) * ex; }
+    const muelle = (S, meta, tau) => { const om = 2 / tau, x = om * dt, ex = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), ch = S.y - meta, tmp = (S.v + om * ch) * dt; S.v = (S.v - om * tmp) * ex; S.y = meta + (ch + tmp) * ex; };
+    // (y en la parada del pelotazo —dt 0—, quietos: como estaban, no a lo de ese instante)
+    if (!(dt >= 0) || dt > 0.1) { F.d = meta; F.v = 0; }
+    else if (dt > 0) { const om = 2 / (meta > F.d ? 0.07 : 0.1), x = om * dt, ex = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), ch = F.d - meta, tmp = (F.v + om * ch) * dt; F.v = (F.v - om * tmp) * ex; F.d = meta + (ch + tmp) * ex; }
+    // (EL CUERPO BAJA Y SUBE CON PESO. Medido en partido —9 dic 2026, tarde, el autor: «hay que intentar pulir los movimientos de
+    // pelota»—: parado, andando y en los golpes, la cadera aún saltaba hasta 7-9 cm por imagen² —al agacharse para armar una sotamano,
+    // al empalmar el golpe con la espera—, porque el muelle de arriba suaviza solo lo que se corrige para pisar, y la altura que trae
+    // la mezcla de posturas cambiaba de una imagen a otra. Ahora, fuera de la carrera y del aire, lo que se suaviza es la altura entera
+    // de la cadera —la de la animación menos lo de pisar— con un muelle de 8 centésimas, y lo que le falta o le sobra lo ponen las
+    // rodillas —la pierna con cinemática inversa, abajo—: el cuerpo tiene inercia y los pies siguen en el suelo. Corriendo, el rebote
+    // de la zancada, como estaba. SIN=__sinCaderaSuave, como antes)
+    if (!globalThis.__sinCaderaSuave) {
+      const hr = P.h.getWorldPosition(_pv).y - this.root.getWorldPosition(_pv2).y, T = this._pisaT || (this._pisaT = { y: hr - F.d, v: 0 });
+      if (!(dt >= 0) || dt > 0.1) { T.y = hr - F.d; T.v = 0; } else if (dt > 0) muelle(T, hr - meta, 0.08);
+      // (cuánto manda: lo que no es carrera ni aire, suavizado, para que al arrancar a correr no cambie de golpe de un muelle a otro)
+      this._pisaN = this._pisaN == null || !(dt >= 0) || dt > 0.1 ? n : this._pisaN + (n - this._pisaN) * (1 - Math.exp(-dt / 0.08));
+      const w = this._pisaN * this._pisaN * (3 - 2 * this._pisaN); F.d += (hr - T.y - F.d) * w;
+      this._pisaHr = hr; }
     const PIE_IK = globalThis.__sinPieIK ? 0.004 : 0.08;
     if (F.d > alto + PIE_IK) { F.d = alto + PIE_IK; if (F.v > 0) F.v = 0; }
     if (n > 0.5 && F.d < alto - PIE_IK) { F.d = alto - PIE_IK; if (F.v < 0) F.v = 0; }
+    // (y si la pierna no llega —más de 8 cm—, el muelle de la cadera entera parte de donde ha quedado: sin acumular lo que no pudo hacer)
+    if (this._pisaT && this._pisaHr != null) { const yy = this._pisaHr - F.d; if (Math.abs(yy - this._pisaT.y) > 1e-5) { this._pisaT.v *= 0.5; this._pisaT.y = yy; } }
     // (y si baja, nunca tanto que meta en el suelo una mano que va cerca de él —la sotamano, la dejada baja—: antes se volvía a
     // colocar la mano después del alisado de tirones, y en la estirada el antebrazo daba tirones de 137 grados por imagen²)
     let d = F.d;
@@ -1809,7 +1827,7 @@ export class GlbChar {
     // (estirar para pisar, solo andando o parado: corriendo, el pie más bajo es a menudo el que se levanta para la zancada, y se lo
     // bajaba al suelo para soltarlo después —tirones de 60 a 85 en la rodilla al arrancar—; desde 1,5 m/s, menos, y a 3, nada)
     const rMin = Math.min(LD[0], LD[1]), pis = (n > 0.3 ? Math.min(1, (n - 0.3) / 0.4) : 0) * Math.min(1, Math.max(0, (3 - (this.speed || 0)) / 1.5));
-    this._pisaW = this._pisaW == null || !(dt > 0) || dt > 0.1 ? pis : this._pisaW + (pis - this._pisaW) * (1 - Math.exp(-dt / 0.05));
+    this._pisaW = this._pisaW == null || !(dt >= 0) || dt > 0.1 ? pis : this._pisaW + (pis - this._pisaW) * (1 - Math.exp(-dt / 0.05));
     const baja = rMin > 0 ? Math.min(rMin, PIE_IK) * this._pisaW : 0;
     const ik = this._pisaInfo.ik = [0, 0];   // (para las pruebas)
     for (const k of [0, 1]) {
@@ -1897,6 +1915,9 @@ export class GlbChar {
   // que la mano llegue a tiempo: solo se alisa un salto de verdad. Lo de aquí se deshace
   // al empezar la imagen siguiente, como el resto de ajustes (_antesPost)
   _sinTirones(dt) {
+    // (en la parada del pelotazo —dt 0—, lo que se ve es el instante del golpe, quieto: se guarda como punto de partida, sin velocidad,
+    // y al seguir el tiempo sigue desde ahí. Antes se olvidaba todo y la primera imagen después de la parada no se alisaba)
+    if (dt === 0 && this._st) { const S = this._st; for (let i = 0; i < S.b.length; i++) { S.q1[i].copy(S.b[i].quaternion); S.q2[i].copy(S.b[i].quaternion); } return; }
     if (!(dt > 0) || dt > 0.1) { this._st = null; return; }
     let S = this._st;
     if (!S) { const bs = []; this.root.traverse(o => { if (o.isBone && HUESOS_FLUIDOS.test(o.name)) bs.push(o); });
@@ -2847,8 +2868,10 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       // (y suave: al frenar para pegar, la velocidad baja de 5 m/s a nada en unas imágenes y las piernas del golpe entraban en tres;
       // ahora, siguiendo a la velocidad con una décima de retraso)
       const cual = ARB[armUlt] ? armUlt : 'Hit', quieto0 = Math.max(0, 1 - (st.speed || 0) / (cual === 'Saque' ? 3 : GE ? 0.8 : 1.5));
-      quietoS = quietoS == null || !(dt > 0) || dt > 0.2 ? quieto0 : quietoS + (quieto0 - quietoS) * (1 - Math.exp(-dt / 0.1));
-      velS = velS == null || !(dt > 0) || dt > 0.2 ? (st.speed || 0) : velS + ((st.speed || 0) - velS) * (1 - Math.exp(-dt / 0.1));
+      // (en la parada del pelotazo —match.js: el tiempo quieto unas imágenes, dt 0—, lo que había: antes se ponía de golpe lo de ese
+      // instante —parado del todo— y las piernas del golpe entraban del 44 al 90 % en una imagen, la cadera bajaba 10 cm; 9 dic, tarde)
+      quietoS = quietoS == null || !(dt >= 0) || dt > 0.2 ? quieto0 : quietoS + (quieto0 - quietoS) * (1 - Math.exp(-dt / 0.1));
+      velS = velS == null || !(dt >= 0) || dt > 0.2 ? (st.speed || 0) : velS + ((st.speed || 0) - velS) * (1 - Math.exp(-dt / 0.1));
       const quieto = quietoS;
       // (el cuerpo nuevo: el golpe entero, golpeEntero. También acaba el que esté haciendo aunque el partido ya no lo pida)
       // (tirándose, la estirada lo hace todo: ni golpe entero, ni bajada, ni armado. El armado seguía mezclándose encima y, con el
@@ -2987,10 +3010,12 @@ export function armSwing(char, get, { windOnly = false } = {}) {
   // espalda —más de 110°— o sin pelota en juego, la cabeza vuelve a lo suyo
   const HD = B.mixamorigHead || B.Head, NK = B.mixamorigNeck || B.Neck;
   const _mf = new THREE.Vector3(), _mb = new THREE.Vector3(), _mh = new THREE.Vector3(), _mq = new THREE.Quaternion(), _mr = new THREE.Quaternion(), _mp = new THREE.Quaternion(), _mI = new THREE.Quaternion();
-  let miraW = 0, miraDir = null, delanteCab = null, delantePecho = null, arribaPecho = null; const _mu = new THREE.Vector3(), _mr2 = new THREE.Vector3(); const PE = B.mixamorigSpine2 || B.Spine2, _mt = new THREE.Vector3(), _mc = new THREE.Vector3();
+  let miraW = 0, miraW1 = 0, miraDir = null, miraDir1 = null, delanteCab = null, delantePecho = null, arribaPecho = null; const _mu = new THREE.Vector3(), _mr2 = new THREE.Vector3(); const PE = B.mixamorigSpine2 || B.Spine2, _mt = new THREE.Vector3(), _mc = new THREE.Vector3();
   const giraMundo = (b, D) => { b.parent.getWorldQuaternion(_mp); b.getWorldQuaternion(_mq); b.quaternion.copy(_mp.invert().multiply(D).multiply(_mq)); b.updateWorldMatrix(false, true); };
   function miraPelota(st, dt) {
-    if (!HD || !NK || !(dt > 0)) return;
+    // (también en la parada del pelotazo —dt 0—: la cabeza sigue mirando donde miraba. Antes se saltaba y, en esas imágenes, la cabeza
+    // volvía a la de la animación y luego otra vez a la pelota: tirones de 40 grados por imagen² en el cuello; 9 dic, tarde)
+    if (!HD || !NK || !(dt >= 0)) return;
     // (hacia dónde mira la cara, en el hueso de la cabeza: la del cuerpo en reposo —su postura al hacer la piel, con el modelo
     // mirando hacia +Z—, la primera vez)
     if (!delanteCab) { let sk = null; char.root.traverse(o => { if (!sk && o.isSkinnedMesh && o.skeleton.bones.includes(HD)) sk = o.skeleton; });
@@ -3010,19 +3035,27 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     let quiere = 0, lento = 0.07;
     if (hay) { ob.getWorldPosition(_mb); _mb.sub(_mh); const d = _mb.length();
       // (y con la pelota a la espalda —el rebote—, la cabeza la busca hasta su tope, como quien se gira a mirarla)
-      if (d > 0.3) { _mb.divideScalar(d); miraDir = miraDir ? miraDir.lerp(_mb, 1 - Math.exp(-dt / 0.07)).normalize() : _mb.clone(); quiere = _mf.angleTo(miraDir) < 170 * Math.PI / 180 ? 1 : 0; } }
+      // (SIN LATIGAZOS —9 dic 2026, tarde: medido en partido, cuando el rival pegaba, la pelota cambiaba de dirección de golpe y el cuello
+      // daba tirones de 40 grados por imagen²—: la dirección sigue a la pelota en dos tiempos de 4 centésimas, no en uno de 7: tarda lo
+      // mismo, pero arranca y frena suave, como unos ojos que la persiguen)
+      if (d > 0.3) { _mb.divideScalar(d); const k = 1 - Math.exp(-dt / 0.04); miraDir1 = miraDir1 ? miraDir1.lerp(_mb, k).normalize() : _mb.clone(); miraDir = miraDir ? miraDir.lerp(miraDir1, k).normalize() : miraDir1.clone(); quiere = _mf.angleTo(miraDir) < 170 * Math.PI / 180 ? 1 : 0; } }
     else if (!gesto && !bebe && !st?.estirada && delantePecho && arribaPecho) {
       const sent = !!char.sentado || !!st?.sentado;
       if (!(char._ojeo > 0) || !char._ojeoD) { const r = Math.random(), G = Math.PI / 180;
-        // (a dónde: al frente un tercio de las veces; a un lado, hasta 70°; arriba, hasta 45° —la cabeza atrás—; abajo, hasta 35°)
+        // (a dónde: al frente un tercio de las veces; a un lado, hasta 70°; arriba, de 15 a 35° sobre el horizonte —la cabeza atrás—; abajo,
+        // de 15 a 35° —al suelo—; si no, a la altura de los ojos, con un poco de más o de menos)
         const yaw = r < 0.33 ? (Math.random() - 0.5) * 20 * G : (Math.random() < 0.5 ? -1 : 1) * (25 + Math.random() * 45) * G;
-        const pit = Math.random() < 0.25 ? (20 + Math.random() * 25) * G : Math.random() < 0.3 ? -(15 + Math.random() * 20) * G : (Math.random() - 0.5) * 16 * G;
+        const pit = Math.random() < 0.25 ? (15 + Math.random() * 20) * G : Math.random() < 0.3 ? -(15 + Math.random() * 20) * G : (Math.random() - 0.5) * 16 * G;
         char._ojeoD = [sent ? yaw * 0.6 : yaw, sent ? pit * 0.6 : pit]; char._ojeo = (sent ? 2.5 : 1.5) + Math.random() * 2.5; }
       char._ojeo -= dt;
-      PE.getWorldQuaternion(_mp); _mc.copy(delantePecho).applyQuaternion(_mp); _mu.copy(arribaPecho).applyQuaternion(_mp); _mr2.crossVectors(_mc, _mu).normalize();
+      // (el giro, sobre el pecho; la altura, sobre el horizonte —9 dic 2026, el autor: «en otros es como si mirara hacia arriba y se quedara
+      // sin nuca»—: agachado en la espera, el pecho va inclinado 30-40° y «al frente» del pecho era mirar al suelo; una persona que espera
+      // mira a la altura de los ojos, al frontis o a la grada)
+      PE.getWorldQuaternion(_mp); _mc.copy(delantePecho).applyQuaternion(_mp); _mc.y = 0; if (_mc.lengthSq() < 1e-6) _mc.set(0, 0, 1); _mc.normalize(); _mu.set(0, 1, 0); _mr2.crossVectors(_mc, _mu).normalize();
       const [yw, pt] = char._ojeoD; _mb.copy(_mc).multiplyScalar(Math.cos(pt) * Math.cos(yw)).addScaledVector(_mr2, Math.cos(pt) * Math.sin(yw)).addScaledVector(_mu, Math.sin(pt)).normalize();
-      lento = 0.3; miraDir = miraDir ? miraDir.lerp(_mb, 1 - Math.exp(-dt / lento)).normalize() : _mb.clone(); quiere = 0.85; }
-    miraW += (quiere - miraW) * (1 - Math.exp(-dt / 0.25));
+      lento = 0.3; { const k = 1 - Math.exp(-dt / (lento / 2)); miraDir1 = miraDir1 ? miraDir1.lerp(_mb, k).normalize() : _mb.clone(); miraDir = miraDir ? miraDir.lerp(miraDir1, k).normalize() : miraDir1.clone(); } quiere = 0.85; }
+    // (y el peso, también en dos tiempos: al empezar o dejar de seguir la pelota, el cuello no arranca de golpe)
+    { const k = 1 - Math.exp(-dt / 0.125); miraW1 += (quiere - miraW1) * k; miraW += (miraW1 - miraW) * k; }
     if (miraW < 0.01 || !miraDir) return;
     // (EL CUELLO NO SE DEFORMA —7 dic 2026, noche; el autor: «el cuello no se deforma. Tiene un ligero movimiento»—: la cara mira
     // a la pelota, pero como mucho 60° sobre el pecho, lo que gira una persona sin forzar; más allá, la cabeza se queda en el tope
@@ -3031,18 +3064,27 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     // abajo, 45°. Antes, 60° hacia todos lados: el gancho no llegaba a mirar arriba —el autor: «Ni el gancho está bien»—)
     _mt.copy(miraDir);
     if (delantePecho && arribaPecho) { PE.getWorldQuaternion(_mp); _mc.copy(delantePecho).applyQuaternion(_mp); _mu.copy(arribaPecho).applyQuaternion(_mp); _mr2.crossVectors(_mc, _mu).normalize();
-      const G = Math.PI / 180, yaw = Math.atan2(_mt.dot(_mr2), _mt.dot(_mc)), pit = Math.asin(Math.max(-1, Math.min(1, _mt.dot(_mu))));
+      const G = Math.PI / 180, pit = Math.asin(Math.max(-1, Math.min(1, _mt.dot(_mu)))); let yaw = Math.atan2(_mt.dot(_mr2), _mt.dot(_mc));
+      // (CON LA PELOTA A LA ESPALDA, HACIA EL LADO POR EL QUE IBA —9 dic 2026, tarde: medido en partido, cuando el rival pegaba desde
+      // detrás, la pelota pasaba justo por la espalda y el giro saltaba de +75° a -75° de una imagen a otra: la cabeza oscilaba de un
+      // hombro al otro, tirones de 40 grados por imagen² en el cuello—: más allá de 120° a un lado, el lado no cambia hasta que la
+      // pelota vuelve por delante)
+      if (Math.abs(yaw) < 120 * G) char._miraLado = Math.sign(yaw) || 1;
+      else if (char._miraLado && Math.sign(yaw) !== char._miraLado) yaw = char._miraLado * (2 * Math.PI - Math.abs(yaw));
       // (9 dic 2026: a los lados, 75°, y hacia abajo, 50° —lo que gira un cuello sano sin forzar; antes, 60° y 45°—; arriba, 70°)
-      const y2 = Math.max(-75 * G, Math.min(75 * G, yaw)), p2 = Math.max(-50 * G, Math.min(70 * G, pit));
+      // (y por la tarde, con las articulaciones del cuello en su sitio —tools/pelotari-cuello.mjs—: arriba, 60°, y abajo, 45°: lo que
+      // dobla una columna cervical sin forzar; más allá, la pelota la siguen los ojos)
+      const y2 = Math.max(-75 * G, Math.min(75 * G, yaw)), p2 = Math.max(-45 * G, Math.min(60 * G, pit));
       if (y2 !== yaw || p2 !== pit) _mt.copy(_mc).multiplyScalar(Math.cos(p2) * Math.cos(y2)).addScaledVector(_mr2, Math.cos(p2) * Math.sin(y2)).addScaledVector(_mu, Math.sin(p2)).normalize(); }
     // (el giro de la cara hasta allí, como mucho 70°, y de él, el peso de ahora: un poco el cuello —el 30 %— y el resto la cabeza)
     // (el cuello lleva el 40 % y la cabeza el resto: así se ve girar el cuello y no solo la cabeza sobre él —9 dic 2026—; antes, 30 % y 60 %
     // de un 90 %, y la cara se quedaba a un tercio de la pelota)
     _mr.setFromUnitVectors(_mf, _mt); const ang = 2 * Math.acos(Math.min(1, Math.abs(_mr.w)));
     if (ang > 80 * Math.PI / 180) _mr.copy(_mI.identity().slerp(_mr, (80 * Math.PI / 180) / ang));
-    giraMundo(NK, _mI.identity().slerp(_mr, miraW * 0.4));
+    // (y por la tarde, la mitad cada uno: el cuello gira sobre la séptima vértebra y la cabeza sobre la primera, como en una persona)
+    giraMundo(NK, _mI.identity().slerp(_mr, miraW * 0.5));
     HD.getWorldQuaternion(_mq); _mf.copy(delanteCab).applyQuaternion(_mq); _mr.setFromUnitVectors(_mf, _mt);
-    const ang2 = 2 * Math.acos(Math.min(1, Math.abs(_mr.w))), tope = 80 * Math.PI / 180 * (1 - 0.4 * miraW);
+    const ang2 = 2 * Math.acos(Math.min(1, Math.abs(_mr.w))), tope = 80 * Math.PI / 180 * (1 - 0.5 * miraW);
     if (ang2 > tope) _mr.copy(_mI.identity().slerp(_mr, tope / ang2));
     giraMundo(HD, _mI.identity().slerp(_mr, miraW * 0.9));
   }

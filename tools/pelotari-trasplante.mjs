@@ -27,6 +27,7 @@ import { culoPesos } from './pelotari-culo.mjs';
 import { camiseta } from './pelotari-camiseta.mjs';
 import { rellenaBordes } from './pelotari-bordes.mjs';
 import { deltoides } from './pelotari-deltoides.mjs';
+import { cuelloPivotes } from './pelotari-cuello.mjs';
 
 const [,, FA, FB, SAL] = process.argv;
 if (!FA || !FB || !SAL) { console.log('Uso: node tools/pelotari-trasplante.mjs <siempre.glb> <base.glb> <salida.glb>'); process.exit(1); }
@@ -156,6 +157,9 @@ if (process.env.CULO === '1') culoPesos(B);
 if (process.env.DELTOIDES === '1') deltoides(B);
 // (y la camiseta nueva, la del pelotari base ya trasplantado, pintada en la textura del de rizos —tools/pelotari-camiseta.mjs—; CAMISETA=<glb>)
 if (process.env.CAMISETA) { const F = await io.read(process.env.CAMISETA); await F.transform(dequantize()); await camiseta(B, F); }
+// (y el cuello con sus articulaciones en su sitio —sobre la columna y no delante de la garganta— y su piel repartida de abajo arriba:
+// tools/pelotari-cuello.mjs; NUCA=1)
+if (process.env.NUCA === '1') cuelloPivotes(B);
 // (y las costuras de la textura sin rayas claras —el nacimiento del pelo, las patillas, el cuello de la camiseta—: tools/pelotari-bordes.mjs; BORDES=1)
 if (process.env.BORDES === '1') await rellenaBordes(B);
 
