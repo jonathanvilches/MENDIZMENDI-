@@ -6,7 +6,7 @@
 # viejo; y la cadera se mueve lo mismo, escalado a la altura de la cadera del nuevo. Los huesos que el viejo no tiene se
 # quedan en reposo, salvo los dedos: el viejo no tenía y en reposo están estirados, rígidos; van algo doblados, como una
 # mano relajada (el autor: «el movimiento de la mano»).
-# Uso: python tools/blender/pasar-animaciones.py -- origen.glb (con animaciones, sin meshopt) destino.glb salida.glb [clips]
+# Uso: [NOMBRES=viejo=nuevo,...] [CONSERVAR=1] python tools/blender/pasar-animaciones.py -- origen.glb (con animaciones, sin meshopt) destino.glb salida.glb [clips]
 import bpy, sys, os, math
 from mathutils import Matrix, Quaternion, Vector
 a = sys.argv[sys.argv.index('--') + 1:]
@@ -19,10 +19,24 @@ acciones = [ac for ac in bpy.data.actions if SOLO is None or ac.name in SOLO]
 for ac in acciones: ac.name = 'orig_' + ac.name
 antes = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=DEST)
 T = next(o for o in bpy.data.objects if o not in antes and o.type == 'ARMATURE')
+CONSERVAR = os.environ.get('CONSERVAR') == '1'
 for ac in list(bpy.data.actions):
-    if not ac.name.startswith('orig_'): bpy.data.actions.remove(ac)
+    if not ac.name.startswith('orig_') and not CONSERVAR: bpy.data.actions.remove(ac)
+if CONSERVAR:
+    T.animation_data_create()
+    for tr in list(T.animation_data.nla_tracks): T.animation_data.nla_tracks.remove(tr)
+    guardar = [ac for ac in bpy.data.actions if not ac.name.startswith('orig_')]
+    print('clips que ya tenía:', len(guardar))
 nombre = lambda n: n.split(':')[-1]
-SB = {nombre(b.name): b for b in S.pose.bones}
+# (el esqueleto de Meshy sin pasar a Mixamo: su espalda Spine02 > Spine01 > Spine es la Spine > Spine1 > Spine2 de Mixamo,
+# y neck es Neck. Así se pasan tal cual las animaciones que hace Meshy —beber, sentarse, celebrar...—)
+MESHY = {'Spine02': 'Spine', 'Spine01': 'Spine1', 'Spine': 'Spine2', 'neck': 'Neck', 'head_end': 'HeadTop_End', 'headfront': 'HeadFront'}
+es_meshy = any(nombre(b.name) == 'Spine02' for b in S.pose.bones)
+SB = {(MESHY.get(nombre(b.name), nombre(b.name)) if es_meshy else nombre(b.name)): b for b in S.pose.bones}
+if es_meshy: print('origen con el esqueleto de Meshy: nombres pasados a los de Mixamo')
+# (NOMBRES=viejo=nuevo,...: el nombre que lleva cada clip en el juego. CONSERVAR=1: los clips que ya tiene el destino se
+# quedan, para ir añadiendo clips de varios archivos)
+REN = dict(x.split('=') for x in os.environ.get('NOMBRES', '').split(',') if '=' in x)
 for pb in T.pose.bones: pb.rotation_mode = 'QUATERNION'
 for pb in S.pose.bones: pb.rotation_mode = 'QUATERNION'
 Sw = S.matrix_world.to_quaternion(); Tw = T.matrix_world.to_quaternion()
@@ -79,7 +93,7 @@ for tr in list(T.animation_data.nla_tracks): T.animation_data.nla_tracks.remove(
 for ac in acciones:
     S.animation_data.action = ac
     f0, f1 = [int(round(x)) for x in ac.frame_range]
-    nuevo = bpy.data.actions.new(ac.name[5:]); T.animation_data.action = nuevo
+    nuevo = bpy.data.actions.new(REN.get(ac.name[5:], ac.name[5:])); T.animation_data.action = nuevo
     pistas = {}
     for f in range(f0, f1 + 1):
         sc.frame_set(f)
@@ -154,6 +168,9 @@ for ac in acciones:
     # (en una pista de NLA, para que el exportador la guarde como animación aparte)
     tr = T.animation_data.nla_tracks.new(); tr.name = nuevo.name; tr.strips.new(nuevo.name, 1, nuevo); tr.mute = True
     print(f'{nuevo.name}: {f1 - f0 + 1} fotogramas')
+if CONSERVAR:
+    for ac in guardar:
+        tr = T.animation_data.nla_tracks.new(); tr.name = ac.name; st = tr.strips.new(ac.name, int(ac.frame_range[0]), ac); tr.mute = True
 bpy.data.objects.remove(S, do_unlink=True)
 for ac in [ac for ac in bpy.data.actions if ac.name.startswith('orig_')]: bpy.data.actions.remove(ac)
 for pb in T.pose.bones: pb.rotation_quaternion = Quaternion(); pb.location = Vector()

@@ -33,6 +33,7 @@ for poly in me.polygons:
         ids = (li[0], li[k], li[k + 1]); tris.append(tuple(me.loops[i].vertex_index for i in ids)); tuv.append([tuple(uvl[i].uv) for i in ids])
         tnor.append([(rot_ @ Vector(cn_[i].vector)).normalized() for i in ids])
 bvh = BVHTree.FromPolygons(vs, tris)
+Z_TOP = max(vs[i].z for t in tris for i in t)
 def mirar(x, z):
     # (desde delante, el punto de la cabeza en (x, z): posición, normal y color)
     hit = bvh.ray_cast(Vector((x, -0.5, z)), Vector((0, 1, 0)), 1.0)
@@ -48,7 +49,9 @@ cabeza = next(b.name for b in arm.data.bones if b.name.endswith('Head'))
 nuevos = []
 for lado, s in (('L', 1), ('R', -1)):
     # (la ventana: alrededor del ojo, buscado como lo blanco más grande de la cara a ese lado)
-    xs = np.arange(0.005, 0.085, PASO) * s; zs = np.arange(1.59, 1.67, PASO)
+    # (la altura de la ventana, desde lo más alto de la cabeza: los ojos están entre 9 y 21 cm por debajo; con la ventana
+    # fija de 1,59 a 1,67 m, el pelotari base, de 1,80, los tenía justo en el borde)
+    xs = np.arange(0.005, 0.085, PASO) * s; zs = np.arange(Z_TOP - 0.21, Z_TOP - 0.09, PASO)
     C = np.zeros((len(zs), len(xs), 3)); Pp = np.full((len(zs), len(xs), 3), np.nan); Nn = np.zeros((len(zs), len(xs), 3))
     for i, z in enumerate(zs):
         for j, x in enumerate(xs):
@@ -60,15 +63,27 @@ for lado, s in (('L', 1), ('R', -1)):
     # la abertura: todo lo que no es piel alrededor del blanco del ojo —el blanco, el iris, la pupila y las pestañas—; la
     # ceja queda aparte, separada por piel. (El blanco del lado de la nariz está pintado más sombreado y rosado: por color
     # de blanco solo salía la mitad)
-    blanco = (mx > 0.6) & (sat < 0.25)
-    piel_ref = np.median(C[~np.isnan(Pp[..., 0])], axis=0)
-    no_piel = np.linalg.norm(C - piel_ref, axis=2) > 0.16
-    lab, n = ndi.label(no_piel)
+    # (9 dic 2026, pelotari base: su cara tiene más sombra alrededor del ojo y lo que «no es piel» se juntaba con la ceja y
+    # con la sombra de la cuenca —salía un ojo de 55 × 46 mm—. Ahora: el blanco del ojo —los dos lados del iris— y, en su
+    # caja, lo oscuro del iris y la pupila; la ceja queda fuera de la caja)
+    blanco = (mx > 0.55) & (sat < 0.30)
     lb, nb = ndi.label(blanco)
-    if nb == 0 or n == 0: print('sin ojo', lado); continue
-    kb = int(np.argmax(ndi.sum(blanco, lb, range(1, nb + 1)))) + 1
-    cands = np.bincount(lab[lb == kb].ravel(), minlength=n + 1); cands[0] = 0
-    ojo = ndi.binary_fill_holes(ndi.binary_closing(lab == int(np.argmax(cands)), iterations=3))
+    if nb == 0: print('sin ojo', lado); continue
+    tam = ndi.sum(blanco, lb, range(1, nb + 1)); kb = int(np.argmax(tam)) + 1
+    cz, cx = ndi.center_of_mass(lb == kb)
+    blancos = lb == kb
+    for q in range(1, nb + 1):
+        if q == kb or tam[q - 1] < 0.08 * tam[kb - 1]: continue
+        qz, qx = ndi.center_of_mass(lb == q)
+        if abs(qz - cz) * PASO < 0.003 and abs(qx - cx) * PASO < 0.022: blancos |= lb == q
+    fz = np.nonzero(blancos.any(1))[0]; fx = np.nonzero(blancos.any(0))[0]
+    caja = np.zeros_like(blancos)
+    caja[max(0, fz.min() - int(0.0012 / PASO)):fz.max() + int(0.0012 / PASO) + 1, max(0, fx.min() - int(0.001 / PASO)):fx.max() + int(0.001 / PASO) + 1] = True
+    oscuro = (mx < 0.5) & caja
+    ojo = ndi.binary_fill_holes(ndi.binary_closing(blancos | oscuro, iterations=4)) & caja
+    lab_, n_ = ndi.label(ojo)
+    if n_ > 1:
+        cuenta = np.bincount(lab_[blancos].ravel(), minlength=n_ + 1); cuenta[0] = 0; ojo = lab_ == int(np.argmax(cuenta))
     S_ = ojo
     lab2, n2 = ndi.label(ojo)
     if n2 > 1: ojo = lab2 == (int(np.argmax(ndi.sum(ojo, lab2, range(1, n2 + 1)))) + 1)
