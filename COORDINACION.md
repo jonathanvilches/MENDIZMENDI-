@@ -30,8 +30,19 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
   `M_Aplaudir`, `M_SecarSudor`, `M_SecarManos`); el brazo derecho que ya no se queda a medio armar en la espera
   (`glbChar.js`, `ponGE` con `kb`); y el plano de cerca del rival mientras bota la pelota antes de pasártela para sacar
   (`match.js`). Visto en partido a 1280×720 y 844×390; calidad con `SEED=7`: tirones 13,2 → 9,5 de media, ninguno de más de 80.
+- 9 dic, noche: los gestos nuevos del pelotari base en el partido —celebra con el puño o los brazos arriba, grita o da un pisotón
+  al fallar, aplaude, se seca el sudor o las manos entre tantos— y en el descanso bebe sentado de su botella: con el tapón en los
+  labios y el culo levantado, en la mano que bebe y cerrada a su alrededor (`glbChar.js`: `CORTES_BASE`, `manoBebe`, `_botella`,
+  `_beber`; `dedos.js`: la postura `botella`; `match.js` y `botillero.js`, apuntado en Peticiones). Los movimientos de Meshy,
+  pasados otra vez con la mano donde toca (`pasar-animaciones.py`, `CONTACTO`). Visto de cerca y en partido a 1280×720 y 844×390;
+  calidad con `SEED=3`: igual que antes (tirones 10,5 frente a 10,2 de media, dos de más de 40 en cada uno).
 
 ## Peticiones entre ventanas
+
+- **Aviso de Pelota · personajes (coordina) a Pelota · juego** (9 dic, noche). En el descanso, sentado, el pelotari base bebe de
+  su botella: `src/pelota/match.js`, junto a `D.w[who]`, `doAct('bebeSentado')` una vez por descanso (tú al segundo, el rival a
+  los 2,2 s), y en el bloque de sentados `D.brazos[who]`, que baja a 0 mientras bebe y vuelve a 1 al acabar; se lo pasa a
+  `posturaSentado` (`src/pelota/botillero.js`) como `brazos`, que suelta los antebrazos de los muslos en esa medida.
 
 - **Aviso de Pelota · personajes (coordina) a Pelota · juego** (9 dic; el autor: «ampliar la cámara cuando el rival está peloteando
   la pelota antes de dárnosla a nosotros para el saque… luego ya iniciamos el saque»). En `src/pelota/match.js`, junto a `saqueRv`:

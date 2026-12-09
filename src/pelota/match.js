@@ -2111,6 +2111,9 @@ export class PelotaMatch {
           if (quiere && !(who in SA)) { SA[who] = R.char.idleName ?? null; R.setStance('Idle'); }
           else if (!quiere && who in SA) { R.setStance(SA[who]); delete SA[who]; } } }
       if (D) { D.w[who] = ch ? 1 : 0; if (ch) D.sit[who] ??= D.tDentro; }
+      // (sentado en el descanso, bebe agua de su botella: el pelotari base, glbChar.js 'bebeSentado'; el rival, un poco después.
+      // El autor, 8 dic 2026: «añadir las animaciones de beber agua… de sentarse»)
+      if (D && ch && side.rig?.char?.actions?.BebeSentado && !(D.bebe ||= {})[who] && this.t - D.tDentro > (who === 'you' ? 1.0 : 2.2)) { D.bebe[who] = true; side.rig.doAct?.('bebeSentado'); }
       // (aún volviendo: el saque espera, game.js; y hasta que se acaba el fundido de la vuelta del descanso)
       (g.lejos ||= {})[who] = Math.hypot(S.ox, S.oz) > 0.5 || !!CH || !!(D && D.fin != null && !(D.fuera && this.t - D.tFuera > DESC.fundido.negro));
       S.x = px; S.z = pz;
@@ -2327,7 +2330,10 @@ export class PelotaMatch {
         // (sentado derecho, de cara a su botillero, que le habla de pie; la cabeza, como la lleve su animación: sin girarla
         // hacia nadie. El autor, 26 nov: «no hagas movimientos raros de cabeza… movimientos humanos, coherentes y lógicos»)
         const frente = sc && !g.pairs && (who === 'you' || who === 'rival');
-        try { posturaSentado(T, side.obj, D.w[who] || 0, Math.sin(yw), Math.cos(yw), { asiento: as, atento: frente, dt }); } catch (e) { console.warn('silla', e); }
+        // (bebiendo de su botella, los brazos sueltos, con su animación: entran y salen en unas décimas)
+        const BR = D.brazos ||= {}, bebe = /^Bebe/.test(side.rig?.char?.oneShot?.name || '');
+        BR[who] = (BR[who] ?? 1) + ((bebe ? 0 : 1) - (BR[who] ?? 1)) * Math.min(1, dt * 5);
+        try { posturaSentado(T, side.obj, D.w[who] || 0, Math.sin(yw), Math.cos(yw), { asiento: as, atento: frente, dt, brazos: BR[who] }); } catch (e) { console.warn('silla', e); }
       }
       // (y las manos, nunca dentro de la cabeza: al celebrar, al lamentarse, al bailar o al beber; sinCabeza.js)
       // (el pelotari nuevo lo hace él, antes de alisar sus movimientos, glbChar.js armSwing: aquí, después, daba tirones)

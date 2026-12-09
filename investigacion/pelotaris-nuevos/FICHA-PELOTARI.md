@@ -107,6 +107,9 @@ Lo pulido que ya vale para el nuevo:
 5. **Todos los golpes** (armado, contacto y salida) y la estirada, con las dos manos; y sus números: `tools/pelotari-tirones.mjs`
    (ninguno de más de 30) y `tools/pelotari-pies.mjs` (como en el apartado 4).
 6. **Partido de Herri Pilota** a 1280×720 y 844×390.
+7. **Beber, aplaudir y secarse** de cerca: la botella en la mano que bebe (de pie, la izquierda; sentado en el descanso, la
+   derecha), con el tapón en los labios y el culo levantado; las manos que se juntan al aplaudir y al secarse sin meterse una
+   en otra (pasadas con `CONTACTO`: `investigacion/pelotaris-nuevos/LEEME.md`, paso 9).
 
 ## 6. Arreglos hechos al modelo de ahora (por si el nuevo trae algo parecido)
 

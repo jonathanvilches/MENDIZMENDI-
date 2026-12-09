@@ -73,6 +73,12 @@ pesos de verdad) con la forma del aprobado, y la cabeza y las zapatillas del apr
    fotograma en el gancho; idas y vueltas en la dejada y el golpe de izquierda) se quitan, y cada pose se mezcla con sus
    vecinas (¼, ½, ¼, dos veces) sin tocar la primera ni la última. Medido en brazo, antebrazo y mano: el giro más rápido
    pasa de 177° a 57° por fotograma y el mayor cambio de velocidad, de 167° a 23°.
+   Los movimientos de Meshy (9 dic) llevan además dos cosas, porque su muñeco tiene el codo doblado en reposo y el brazo 7 cm
+   más corto: el brazo y el antebrazo apuntan adonde apuntan en el origen, y con `CONTACTO` (`1`: todos los clips del archivo;
+   `clip1,clip2`: solo esos) la mano que en el origen toca la cara o la otra mano va a ese mismo sitio, doblando el codo. Se
+   pasan así: los diez de la biblioteca con `CONTACTO=Sit_and_Drink,Stand_and_Drink`, y aplaudir, secarse el sudor y secarse
+   las manos con `CONTACTO=1`. Medido: al beber, la mano de 32 a 17 cm de la cabeza, como en Meshy; al aplaudir, las manos a
+   6,9 cm, como en Meshy; al secarse las manos, de 2,2 cm (se metían una en otra) a 5,7, como en Meshy.
 
 **En el juego, este cuerpo va con la mezcla de siempre, no con la de cuaterniones duales** (comprobado de cerca: con la
 de volumen conservado se hinchan el hombro, el codo y las rodillas; los pesos están ajustados para la de siempre). Y los

@@ -217,13 +217,14 @@ export function posturaSentado(T, obj, w, fx, fz, o = {}) {
   }
   // (el cuerpo: algo echado hacia delante, cansado; atento al partido, más derecho)
   if (B.Spine && B.Neck) apunta(T, B.Spine, B.Neck, new T.Vector3().copy(up).addScaledVector(f, o.atento ? 0.2 : 0.38).normalize(), w);
-  // (los brazos: los antebrazos apoyados en los muslos)
-  const sp = (B.Spine || H).getWorldPosition(new T.Vector3());
+  // (los brazos: los antebrazos apoyados en los muslos. o.brazos, de 1 a 0: los suelta —el pelotari base bebiendo agua de su
+  // botella, glbChar.js 'BebeSentado'—; los brazos van entonces con su animación)
+  const sp = (B.Spine || H).getWorldPosition(new T.Vector3()), wb = w * (o.brazos ?? 1);
   for (const [A, Fa, Hd] of [[B.LeftArm, B.LeftForeArm, B.LeftHand], [B.RightArm, B.RightForeArm, B.RightHand]]) {
-    if (!A || !Fa || !Hd) continue;
+    if (!A || !Fa || !Hd || wb <= 0.001) continue;
     const fuera = A.getWorldPosition(new T.Vector3()).sub(sp).setY(0); if (fuera.lengthSq() > 1e-6) fuera.normalize();
-    apunta(T, A, Fa, new T.Vector3().addScaledVector(up, -0.78).addScaledVector(f, 0.5).addScaledVector(fuera, 0.06).normalize(), w);
-    apunta(T, Fa, Hd, new T.Vector3().copy(f).multiplyScalar(0.85).addScaledVector(up, -0.42).addScaledVector(fuera, -0.28).normalize(), w);
+    apunta(T, A, Fa, new T.Vector3().addScaledVector(up, -0.78).addScaledVector(f, 0.5).addScaledVector(fuera, 0.06).normalize(), wb);
+    apunta(T, Fa, Hd, new T.Vector3().copy(f).multiplyScalar(0.85).addScaledVector(up, -0.42).addScaledVector(fuera, -0.28).normalize(), wb);
   }
   u.silla.ult = H.position.clone();
 }

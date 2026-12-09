@@ -20,6 +20,7 @@ import { sinCabeza } from '../pelota/sinCabeza.js';   // (el cuerpo nuevo: las m
 const cache = new Map();
 let loader = null;
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _Y = new THREE.Vector3(0, 1, 0);
+const _qBoca = new THREE.Quaternion(), _ejeBoca = new THREE.Vector3(1, 0, 0);   // (la mandíbula del pelotari base abre girando sobre su X)
 // (los huesos que vigila _sinTirones: el tronco, la cabeza, los brazos y las piernas —no los dedos, que mueve dedos.js, ni los
 // de giro, que se sacan del brazo al final—; y los del golpe, que cerca del contacto van sueltos)
 const HUESOS_FLUIDOS = /(Hips|Spine\d?|Neck|Head|Shoulder|Arm|ForeArm|Hand|UpLeg|Leg|Foot|ToeBase)$/, DEL_GOLPE = /(Spine\d?|Shoulder|Arm|ForeArm|Hand)$/, TIRON_JUEGO = 28;
@@ -111,6 +112,15 @@ const MESHY_BY = {
 MESHY_BY.pelotari_rojo = MESHY_BY.pelotari;   // el colorado se mueve igual que el azul
 // los pelotaris nuevos (pelota/estiloPelotari.js): sus archivos traen los clips con los mismos nombres que el de siempre
 for (const m of ['pelotari_nuevo', 'pelotari_nuevo_rojo', 'pelotari_nueva', 'pelotari_nueva_azul', 'pelotari_nueva2', 'pelotari_nueva2_azul', 'pelotari_nueva3', 'pelotari_nueva3_azul']) MESHY_BY[m] = MESHY_BY.pelotari;
+// (el pelotari base, 9 dic 2026, trae además las animaciones de Meshy —M_…, tools/blender/pasar-animaciones.py—, recortadas en
+// lo que importa: los clips enteros llevan segundos quieto antes y después. Beber de pie y sentado, aplaudir, secarse el sudor
+// y las manos, gritar y patear de enfado, el puño arriba, los brazos arriba y la gran celebración. Con los nombres que el juego
+// ya entiende: Celebrate… y Victoria… celebran con los puños cerrados y Seca… es un gesto de entre tantos. El autor, 8 dic:
+// «añadir las animaciones de beber agua, de secarse el sudor, de aplaudir, de celebrar, de enfado, de sentarse»)
+const CORTES_BASE = { Bebe: ['M_BebePie', 2.2, 7.0], BebeSentado: ['M_BebeSentado', 1.6, 9.6], Aplaude: ['M_Aplaudir', 0.4, 3.6],
+  SecaSudor: ['M_SecarSudor', 0.6, 3.2], SecaManos: ['M_SecarManos', 0.6, 4.4], Grito: ['M_Grito', 0.3, 4.8], Pisoton: ['M_EnfadoPisa', 0.3, 3.2],
+  CelebratePuno: ['M_PunoArriba', 0, 1.5], CelebrateBrazos: ['M_CelebraBrazos', 0, 1.9], VictoriaGrande: ['M_Victoria', 0.2, 6.0] };
+for (const m of ['pelotari_nuevo', 'pelotari_nuevo_rojo']) MESHY_BY[m] = { ...MESHY_BY.pelotari, ...CORTES_BASE };
 // los pelotaris de siempre, uno por cada nombre de la plantilla (pelota/aspectos.js: 11 chicos y 11 chicas, el pelotari
 // de siempre con el pelo y la cara de cada uno, hechos en Meshy y atados a su mismo esqueleto: tools/pelotaris10.mjs):
 // se mueven exactamente como él. (El nombre de la lista viene de cuando eran 10)
@@ -1210,6 +1220,7 @@ export class GlbChar {
     // (los dedos de cada mano y, en la derecha, dónde queda el hueco del puño con el mango; dedos.js)
     this.dedos = gltf.userData?.dedos ? new Dedos(gltf.userData.dedos, null) : null;
     this.agarre = gltf.userData?.dedos?.R?.agarre || null;
+    this.agarreL = gltf.userData?.dedos?.L?.agarre || null;
     this.root.name = 'GlbChar'; this.root.userData.glbChar = this;   // (el vigía de las pruebas lo encuentra así)
     this.switches = 0;
     this.opt = { timeScale: 1, walkAt: 0.15, runAt: 3.2, ...opt };
@@ -1293,6 +1304,18 @@ export class GlbChar {
     this.headBone = gltf.userData?.sinGiroCabeza ? null : this.bones.Head || this.bones.mixamorigHead || null; this.headYaw = 0;
     this.postBones = [...this.eyeBones, ...this.springs.map(s => s.b), ...(this.headBone ? [this.headBone] : [])];
     for (const b of this.postBones) b.userData.q0 = b.quaternion.clone();
+    // (LA BOCA del pelotari base: la mandíbula, tools/blender/boca.py, que abre girando sobre su eje X. Se abre al gritar —el
+    // enfado, las celebraciones— y un poco y a golpes al hablar. El autor, 8 dic: «me gustaría que también pudiera mover la boca»)
+    this.jaw = this.bones.mixamorigJaw || this.bones.Jaw || null; this.bocaA = 0; this.bocaT = 0;
+    if (this.jaw) { this.jaw.userData.q0 = this.jaw.quaternion.clone(); this.postBones.push(this.jaw);
+      // (los labios, en el espacio de la cabeza: la mandíbula gira 8,5 cm por detrás de ellos y 3 cm por encima de su línea —boca.py—, y el tapón va casi un centímetro más abajo, al labio de abajo;
+      // al beber, la botella va ahí)
+      this.root.updateMatrixWorld(true); const J = this.root.worldToLocal(this.jaw.getWorldPosition(new THREE.Vector3()));
+      this.labios = this.jaw.parent.worldToLocal(this.root.localToWorld(J.add(new THREE.Vector3(0, -0.038, 0.085))));
+      // (y hacia dónde quedan, en la cabeza, delante, arriba y la izquierda del cuerpo: mira hacia +Z, con +X a su izquierda)
+      const qi = this.jaw.parent.getWorldQuaternion(new THREE.Quaternion()).invert(), qr = this.root.getWorldQuaternion(new THREE.Quaternion());
+      const en = (x, y, z) => new THREE.Vector3(x, y, z).applyQuaternion(qr).applyQuaternion(qi).normalize();
+      this.cabezaEjes = { F: en(0, 0, 1), U: en(0, 1, 0), L: en(1, 0, 0) }; }
     if (opt.outline) this._addOutline(opt.outline);
     this.play('Idle', 0);
   }
@@ -1459,6 +1482,17 @@ export class GlbChar {
     // los huesos que se tocan después del mixer vuelven a su base (un clip puede no animarlos)
     for (const b of this.postBones) b.quaternion.copy(b.userData.q0);
     this.mixer.update(dt);
+    if (this.jaw) {
+      const n = this.oneShot?.name || '', grita = /^(Grito|Pisoton|Celebrate|Victoria)/.test(n), habla = !grita && (this.currentName === 'Talk' || this.talking);
+      this.bocaT += dt;
+      const obj = grita ? 0.20 + 0.04 * Math.sin(this.bocaT * 7) : habla ? 0.03 + 0.07 * Math.max(0, Math.sin(this.bocaT * 12.5)) : 0;
+      this.bocaA += (obj - this.bocaA) * Math.min(1, dt * (obj > this.bocaA ? 14 : 8));
+      if (this.bocaA > 0.003) this.jaw.quaternion.multiply(_qBoca.setFromAxisAngle(_ejeBoca, this.bocaA));
+    }
+    // (la botella de agua, mientras bebe, en la mano con que bebe: de pie, la izquierda; sentado, la derecha)
+    { const lado = this.manoBebe(); if (lado && !this.botellas?.[lado]) this._botella(lado);
+      if (this.botellas) for (const k in this.botellas) this.botellas[k].visible = k === lado;
+      if (lado) this._beber(this.botellas[lado], lado); }
     // (cuerpo firme: el giro de cada clavícula, al brazo, antes de los ajustes de después, que ya trabajan con el hombro quieto)
     if (this.clav) for (const c of this.clav) { _q.copy(c.qi).multiply(c.s.quaternion); c.a.quaternion.premultiply(_q); c.s.quaternion.copy(c.q0); }
     // (los dedos, hacia la postura que toque: relajados, a medio cerrar corriendo o la que haya pedido el juego)
@@ -1866,6 +1900,64 @@ export class GlbChar {
 
   /** Pone una mano ('R' o 'L') en una postura de dedos.js ('abierta', 'relajada', 'carrera', 'puno', 'mango', 'pelota');
    *  null: la de siempre (relajada, o a medio cerrar corriendo). */
+  /** La mano con que bebe ahora ('R' o 'L'), o null si no está bebiendo (los dos clips de Meshy: de pie bebe con la
+   *  izquierda; sentado, con la derecha) */
+  manoBebe() { const n = this.oneShot?.name || ''; return n === 'BebeSentado' ? 'R' : /^Bebe/.test(n) ? 'L' : null; }
+  /** La botella de agua del pelotari, en el hueco de su mano cerrada (dedos.js: el agarre de la botella, o el del mango
+   *  de la pala); de plástico blanco, con el tapón azul, de 21 cm. Se crea la primera vez que bebe con esa mano. */
+  _botella(lado = 'R') {
+    this.botellas ||= {};
+    const h = lado === 'L' ? this.bones.mixamorigLeftHand || this.bones.LeftHand : this.bones.mixamorigRightHand || this.bones.RightHand;
+    const G = lado === 'L' ? this.agarreL : this.agarre; if (!h || !G) { this.botellas[lado] = new THREE.Group(); return; }
+    const B = new THREE.Group(), cuerpo = new THREE.Mesh(new THREE.CylinderGeometry(0.029, 0.029, 0.17, 18), new THREE.MeshStandardMaterial({ color: 0xf2f4f6, roughness: 0.35, transparent: true, opacity: 0.88 }));
+    const tapon = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.022, 0.04, 14), new THREE.MeshStandardMaterial({ color: 0x2a6fd6, roughness: 0.5 }));
+    tapon.position.y = 0.105; B.add(cuerpo, tapon);
+    h.add(B); h.updateMatrixWorld(true); const ws = h.getWorldScale(new THREE.Vector3()).x || 1; B.scale.setScalar(1 / ws);
+    const Y = new THREE.Vector3().fromArray(G.eje), Z = new THREE.Vector3().fromArray(G.n), X = new THREE.Vector3();
+    Z.addScaledVector(Y, -Z.dot(Y)).normalize(); X.crossVectors(Y, Z);
+    B.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z));
+    // (agarrada por la mitad de abajo: el tapón sale por el lado del pulgar, hacia la boca al beber)
+    B.position.fromArray(G.centro).addScaledVector(Y, 0.03 / ws); B.userData.p0 = B.position.clone(); B.userData.eje = Y.clone();
+    B.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    this.botellas[lado] = B;
+  }
+  /** Bebiendo, como se bebe de una botella: con el tapón en los labios y el culo levantado —hacia delante, hacia arriba y
+   *  algo hacia el lado de la mano, respecto a la cara—. La mano va adonde queda así la botella (el brazo se dobla lo
+   *  justo, con el codo hacia donde ya iba) y la muñeca la sujeta en esa postura. La animación de Meshy lleva la mano a la
+   *  cara, pero su muñeco tiene otro brazo y otra mano: la botella quedaba vertical junto a la oreja, o con el culo más
+   *  bajo que el tapón. Entra y sale poco a poco según lo cerca que lleva la animación la mano de ese sitio */
+  _beber(B, lado) {
+    const H = B?.parent, P0 = B?.userData.p0, E = this.cabezaEjes, S = lado === 'L' ? 'Left' : 'Right';
+    const A = this.bones['mixamorig' + S + 'Arm'] || this.bones[S + 'Arm'], Fa = this.bones['mixamorig' + S + 'ForeArm'] || this.bones[S + 'ForeArm'];
+    if (!H || !P0 || !E || !A || !Fa || !this.labios) return;
+    B.position.copy(P0); this.root.updateMatrixWorld(true);
+    const cab = this.jaw.parent, qh = cab.getWorldQuaternion(new THREE.Quaternion());
+    const F = E.F.clone().applyQuaternion(qh), U = E.U.clone().applyQuaternion(qh), Ld = E.L.clone().applyQuaternion(qh).multiplyScalar(lado === 'L' ? 1 : -1);
+    const labios = cab.localToWorld(this.labios.clone());
+    const culo = F.multiplyScalar(0.75).addScaledVector(U, 0.45).addScaledVector(Ld, 0.35).normalize();   // (del tapón al culo)
+    // (la botella donde debe ir: su eje, el que tiene ahora girado lo mínimo hasta ahí; su tapón —12,5 cm—, en los labios)
+    const qB = B.getWorldQuaternion(new THREE.Quaternion()), eje = new THREE.Vector3(0, 1, 0).applyQuaternion(qB);
+    const qB2 = new THREE.Quaternion().setFromUnitVectors(eje, culo.clone().negate()).multiply(qB);
+    const pB2 = labios.clone().sub(new THREE.Vector3(0, 0.125, 0).applyQuaternion(qB2));
+    // (y la mano que la lleva así: la botella cuelga de la mano con su giro y su sitio de siempre)
+    const ws = H.getWorldScale(new THREE.Vector3()).x || 1;
+    const qH2 = qB2.clone().multiply(B.quaternion.clone().invert()), pH2 = pB2.sub(P0.clone().multiplyScalar(ws).applyQuaternion(qH2));
+    const pH = H.getWorldPosition(new THREE.Vector3()), u = Math.min(1, Math.max(0, (0.32 - pH.distanceTo(pH2)) / 0.16)), w = u * u * (3 - 2 * u);
+    if (w <= 0) return;
+    const T = pH.clone().lerp(pH2, w), qT = H.getWorldQuaternion(new THREE.Quaternion()).slerp(qH2, w);
+    // (el brazo, de dos huesos: el codo, en el plano del hombro, la mano y el codo de ahora)
+    const gira = (b, q) => { const pq = b.parent.getWorldQuaternion(new THREE.Quaternion()); b.quaternion.premultiply(pq.clone().invert().multiply(q).multiply(pq)); b.updateMatrixWorld(true); };
+    const pA = A.getWorldPosition(new THREE.Vector3()), pE = Fa.getWorldPosition(new THREE.Vector3());
+    const l1 = pE.distanceTo(pA), l2 = pH.distanceTo(pE), v = T.clone().sub(pA), d = Math.min(l1 + l2 - 1e-4, Math.max(Math.abs(l1 - l2) + 1e-4, v.length()));
+    v.normalize(); const x = (l1 * l1 + d * d - l2 * l2) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
+    const pol = pE.clone().sub(pA); pol.addScaledVector(v, -pol.dot(v)); if (pol.lengthSq() < 1e-10) pol.copy(U).negate(); pol.normalize();
+    const pE2 = pA.clone().addScaledVector(v, x).addScaledVector(pol, h);
+    gira(A, new THREE.Quaternion().setFromUnitVectors(pE.clone().sub(pA).normalize(), pE2.clone().sub(pA).normalize()));
+    const pE3 = Fa.getWorldPosition(new THREE.Vector3()), pH3 = H.getWorldPosition(new THREE.Vector3());
+    gira(Fa, new THREE.Quaternion().setFromUnitVectors(pH3.sub(pE3).normalize(), pA.clone().addScaledVector(v, d).sub(pE3).normalize()));
+    // (la muñeca, con la botella en su sitio)
+    const pq = H.parent.getWorldQuaternion(new THREE.Quaternion()); H.quaternion.copy(pq.invert().multiply(qT)); H.updateMatrixWorld(true);
+  }
   mano(lado, modo) { this.dedos?.pon(lado, modo); }
   /** Cierra (1) la mano derecha alrededor del mango de la herramienta, o la deja (0) como siempre */
   cierraMano(v) { this.mano('R', v ? 'mango' : null); }
@@ -1918,7 +2010,7 @@ const EXPR = {
 const LEGS = 1.3;
 // los gestos que se hacen parado (celebrar, la pena, saludar, soplarse la mano, soltar el brazo, hablar): se cortan en
 // cuanto echa a andar (GlbRig.update)
-const GESTO = /^(Celebrate|Sad|Wave|Sopla|Suelta|Talk|Rodillas|Victoria|Seca|Frota)/;
+const GESTO = /^(Celebrate|Sad|Wave|Sopla|Suelta|Talk|Rodillas|Victoria|Seca|Frota|Bebe|Grito|Pisoton|Aplaude)/;
 export class GlbRig {
   constructor(gltf, id = 'sanfermin') {
     const def = GLB_AVATARS[id] || {};
@@ -2003,7 +2095,8 @@ export class GlbRig {
   }
   doWave() { this.wave = 1.4; this.char.oneShot = null; }
   // (el pelotari celebra de varias maneras, una cada vez: el puño, el salto con los brazos arriba o el aplauso a la grada)
-  doCheer() { this.celebra = null; const A = this.char.actions, v = ['Celebrate', 'Celebrate2', 'Celebrate3'].filter(n => A[n]); this.cheerClip = v.length > 1 ? v[(this.cheerN = (this.cheerN || 0) + 1) % v.length] : 'Celebrate';
+  // (y el pelotari base, también el puño arriba y los brazos arriba de Meshy: CelebratePuno, CelebrateBrazos)
+  doCheer() { this.celebra = null; const A = this.char.actions, v = ['Celebrate', 'CelebratePuno', 'Celebrate2', 'CelebrateBrazos', 'Celebrate3'].filter(n => A[n]); this.cheerClip = v.length > 1 ? v[(this.cheerN = (this.cheerN || 0) + 1) % v.length] : 'Celebrate';
     this.cheer = A[this.cheerClip] ? Math.max(1.6, A[this.cheerClip].getClip().duration) : 2; this.char.oneShot = null; this.char.holdFace('Happy', 'Normal', 2.6, 'Fist'); }
   /** El baile del pelotari (al ganar el partido): su clip «Baile», entero y contento; sin él, celebra como en un tanto. */
   // (el pelotari nuevo no tiene baile: al ganar celebraba un momento y se quedaba quieto en la espera el resto del plano del
@@ -2011,7 +2104,8 @@ export class GlbRig {
   // salto con los puños arriba y el puño, «¡vamos!»— hasta acabar el plano)
   doDance() { const A = this.char.actions;
     // (y empieza de rodillas, como Altuna III al ganar la final del Manomanista 2025: Victoria)
-    if (!A.Baile && this.char.golpes) { const v = ['Victoria', 'Celebrate2', 'Celebrate'].filter(n => A[n]); if (!v.length) return this.doCheer();
+    // (el pelotari base: después de rodillas, la gran celebración de Meshy con los brazos arriba y el aplauso a la grada)
+    if (!A.Baile && this.char.golpes) { const v = ['Victoria', 'VictoriaGrande', 'Aplaude', 'Celebrate2', 'Celebrate'].filter(n => A[n]); if (!v.length) return this.doCheer();
       this.cheerClip = v[0]; this.celebra = v.slice(1); this.cheer = A[v[0]].getClip().duration; this.char.oneShot = null; this.char.holdFace('Happy', 'Normal', 8, 'Fist'); return; }
     if (!A.Baile) return this.doCheer(); this.cheerClip = 'Baile'; this.cheer = A.Baile.getClip().duration; this.char.oneShot = null; this.char.holdFace('Happy', 'Normal', this.cheer, 'Fist'); }
   setExpr(name, dur = 2) { const e = EXPR[name] || EXPR.neutral; this.char.holdFace(e[0], e[1], dur); }
@@ -2042,10 +2136,15 @@ export class GlbRig {
     // imagen siguiente; medido en partido, el brazo daba un tirón de 48 grados por imagen² en ese medio paso de gesto)
     else if (kind === 'sad' && c.actions.Sad && (this.legSpeed || 0) > 0.8) this.sadPend = 1.5;
     else if (kind === 'sad' && c.actions.Sad) { const nuevo = !!c.actions.EstiradaR, k = this.sadN = (this.sadN || 0) + 1; this.sadPend = 0;
-      const n = nuevo ? (c.actions.Rodillas && k % 3 === 0 ? 'Rodillas' : k % 3 === 1 ? 'Sad2' : 'Sad') : c.actions.Sad2 && k % 2 ? 'Sad2' : 'Sad'; c.playOnce(n); c.holdFace('Tired', 'Worried', 1.8); }
+      // (el pelotari base, además, el enfado de Meshy: el grito con los brazos abiertos y el pisotón; uno de cada cinco)
+      const enf = ['Grito', 'Pisoton'].filter(x => c.actions[x]), m = enf.length ? 5 : 3;
+      const n = nuevo ? (k % m === 3 && enf[0] ? enf[0] : k % m === 4 && enf[1] ? enf[1] : c.actions.Rodillas && k % m === 0 ? 'Rodillas' : k % m === 1 ? 'Sad2' : 'Sad') : c.actions.Sad2 && k % 2 ? 'Sad2' : 'Sad'; c.playOnce(n); c.holdFace('Tired', 'Worried', 1.8); }
     // (los gestos de entre tanto y tanto: soplarse la mano, soltar el brazo. Solo si el pelotari los tiene)
     // (y en el cuerpo nuevo, secarse la frente con la muñequera y frotarse y soplarse las manos)
-    else if (kind === 'tic') { const v = ['Sopla', 'Seca', 'Frota', 'Suelta'].filter(n => c.actions[n]); if (v.length && !c.oneShot) c.playOnce(v[(this.ticN = (this.ticN || 0) + 1) % v.length]); }
+    // (y en el pelotari base, secarse el sudor de la frente con el antebrazo y las manos en el pantalón, de Meshy)
+    else if (kind === 'tic') { const v = ['Sopla', 'Seca', 'SecaSudor', 'Frota', 'SecaManos', 'Suelta'].filter(n => c.actions[n]); if (v.length && !c.oneShot) c.playOnce(v[(this.ticN = (this.ticN || 0) + 1) % v.length]); }
+    // (beber agua —de pie o sentado en el descanso, con su botella en la mano— y aplaudir: el pelotari base)
+    else if (kind === 'bebe' || kind === 'bebeSentado' || kind === 'aplaude') { const n = { bebe: 'Bebe', bebeSentado: 'BebeSentado', aplaude: 'Aplaude' }[kind]; if (c.actions[n]) c.playOnce(n); }
     else if (kind === 'pick') c.playOnce('Land', t);
     else if (kind === 'point') { c.playOnce('Talk', t); c.holdFace('Happy', 'Normal', t, 'Point'); }
     else { c.playOnce('Wave', t); c.holdFace('Happy', 'Normal', t, 'Fist'); }
@@ -2688,6 +2787,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
         else if (w > 0.25 && !conBola) q[/L$/.test(st.arma || '') ? 'L' : 'R'] = 'abierta';
         // (el pelotari nuevo, celebrando, con los puños cerrados)
         if (GE && /^(Celebrate|Victoria)/.test(c.oneShot?.name || '')) { q.R ||= 'puno'; q.L ||= 'puno'; }
+        { const lb = GE && c.manoBebe(); if (lb) q[lb] = c.dedos.lados?.[lb]?.poses?.botella ? 'botella' : 'mango'; }   // (bebiendo, la mano alrededor de la botella)
         if (c.dedos.pedidos.R === 'mango') q.R = 'mango';
         c.mano('R', q.R); c.mano('L', q.L);
       }
@@ -2744,7 +2844,8 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       // (y hacia dónde mira el pecho, en el último hueso de la espalda: el cuello no gira la cara más allá de lo humano sobre él)
       const qp = new THREE.Quaternion(); if (sk && PE && sk.bones.includes(PE)) new THREE.Matrix4().copy(sk.boneInverses[sk.bones.indexOf(PE)]).invert().decompose(new THREE.Vector3(), qp, new THREE.Vector3());
       qp.invert(); delantePecho = PE ? new THREE.Vector3(0, 0, 1).applyQuaternion(qp).normalize() : null; arribaPecho = PE ? new THREE.Vector3(0, 1, 0).applyQuaternion(qp).normalize() : null; return; }
-    const ob = st?.bola, hay = !!ob && ob.visible !== false && !st.entre && !st.estirada;
+    // (bebiendo, la cabeza va con la animación, echada atrás, con la botella en los labios: glbChar._beber)
+    const ob = st?.bola, hay = !!ob && ob.visible !== false && !st.entre && !st.estirada && !/^Bebe/.test(char.oneShot?.name || '');
     HD.updateWorldMatrix(true, false); HD.getWorldPosition(_mh); HD.getWorldQuaternion(_mq); _mf.copy(delanteCab).applyQuaternion(_mq);
     let quiere = 0;
     if (hay) { ob.getWorldPosition(_mb); _mb.sub(_mh); const d = _mb.length();

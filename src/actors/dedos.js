@@ -515,11 +515,11 @@ function dedosConHuesos(root, hand, lado, metro) {
   const poses = { abierta: quats(fija([4, 5, 3], [0, 0, 0])), relajada: quats(fija([14, 20, 10], [6, 8, 5])), puno: quats(fija([75, 95, 60], [25, 40, 30])) };
   poses.carrera = mezcla(poses.relajada, poses.puno, 0.55); poses.mango = poses.puno; poses.baston = poses.puno;
   // (la pelota: cada dedo se cierra hasta que su punta queda apoyada en ella, sin que ningún nudillo se meta dentro)
-  const cierra = (c, C) => {
+  const cierra = (c, C, rr = r) => {
     const base = c.pulgar ? [25, 35, 30] : [45, 60, 40]; let mejor = [0, 0, 0], bd = Infinity;
     for (let i = 0; i <= 64; i++) {
-      const ang = base.map(v => v * GR * i / 40), P = dobla(c, ang), dt = Math.abs(P[3].distanceTo(C) - (r + radioDedo));
-      const dentro = P.slice(1).some(p => p.distanceTo(C) < r + 0.5 * radioDedo) ? 1 : 0;
+      const ang = base.map(v => v * GR * i / 40), P = dobla(c, ang), dt = Math.abs(P[3].distanceTo(C) - (rr + radioDedo));
+      const dentro = P.slice(1).some(p => p.distanceTo(C) < rr + 0.5 * radioDedo) ? 1 : 0;
       const coste = dt + dentro * 0.05; if (coste < bd) { bd = coste; mejor = ang; }
     }
     return { ang: mejor, err: bd };
@@ -535,8 +535,25 @@ function dedosConHuesos(root, hand, lado, metro) {
   const lb = cadenas.map(c => [c, cierra(c, C).ang]);
   try { if (typeof window !== 'undefined' && /[?&]dedosdebug/.test(location.search + (window.__dedosDebug ? '?dedosdebug' : ''))) console.log('dedos', lado, 'pelota', JSON.stringify(cadenas.map(c => { const q = cierra(c, C); return [c.n, q.ang.map(v => Math.round(v / GR)), +q.err.toFixed(4), +c.J[0].distanceTo(C).toFixed(3)]; })), 'C-H', +C.distanceTo(H).toFixed(3), 'r', +r.toFixed(4), 'grosor', +grosor.toFixed(4)); } catch (e) { /* */ }
   poses.pelota = quats(lb);
+  // (la botella de agua, 6 cm de ancho: cruzada en la palma, del meñique al índice, con el tapón por el lado del pulgar.
+  // Cada dedo se cierra hasta tocarla en su propio plano —contra el eje del cilindro, no contra un punto—, sin meterse
+  // dentro; se prueban sitios como con la pelota. Sale su agarre: centro, eje y hacia dónde mira la palma, en la mano)
+  let agarre = null;
+  try {
+    const rb = 0.030 / metro * hand.getWorldScale(new THREE.Vector3()).x, Y = lado_.clone();
+    const cierraB = (c, Cc) => { const Cp = Cc.clone().addScaledVector(Y, c.J[0].clone().sub(Cc).dot(Y)); return cierra(c, Cp, rb); };
+    let Cb = null, mejorB = Infinity;
+    for (let it = 0; it <= 10; it++) for (let io = 0; io <= 3; io++) {
+      const Cc = H.clone().lerp(M1, 0.62 + 0.03 * it).addScaledVector(N, rb + grosor + io * 0.003);
+      let e = io * 0.002; for (const c of cadenas) e += cierraB(c, Cc).err * (c.pulgar ? 0.6 : 1);
+      if (e < mejorB) { mejorB = e; Cb = Cc; }
+    }
+    poses.botella = quats(cadenas.map(c => [c, cierraB(c, Cb).ang]));
+    const qi = hand.getWorldQuaternion(new THREE.Quaternion()).invert();
+    agarre = { centro: hand.worldToLocal(Cb.clone()).toArray(), eje: Y.clone().applyQuaternion(qi).normalize().toArray(), n: N.clone().applyQuaternion(qi).normalize().toArray() };
+  } catch (e) { /* (sin botella: se queda la mano en puño) */ }
   const huesos = cadenas.flatMap(c => c.bs.map(b => b.name));
-  return { huesos, poses, agarre: null, bola: { c: hand.worldToLocal(C.clone()).toArray(), r: r / hand.getWorldScale(new THREE.Vector3()).x } };
+  return { huesos, poses, agarre, bola: { c: hand.worldToLocal(C.clone()).toArray(), r: r / hand.getWorldScale(new THREE.Vector3()).x } };
 }
 function mezcla(a, b, k) {
   const out = [], qa = new THREE.Quaternion(), qb = new THREE.Quaternion();

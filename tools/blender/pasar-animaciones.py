@@ -34,6 +34,9 @@ MESHY = {'Spine02': 'Spine', 'Spine01': 'Spine1', 'Spine': 'Spine2', 'neck': 'Ne
 es_meshy = any(nombre(b.name) == 'Spine02' for b in S.pose.bones)
 SB = {(MESHY.get(nombre(b.name), nombre(b.name)) if es_meshy else nombre(b.name)): b for b in S.pose.bones}
 if es_meshy: print('origen con el esqueleto de Meshy: nombres pasados a los de Mixamo')
+# (los movimientos de Meshy —beber, aplaudir, secarse el sudor...— llevan la mano a un sitio concreto del cuerpo: ahí el
+# brazo y el antebrazo apuntan además adonde apuntan en el origen. DIRECCION=0 lo quita)
+DIRECCION = set() if os.environ.get('DIRECCION') == '0' or not es_meshy else {l + p for l in ('Left', 'Right') for p in ('Arm', 'ForeArm')}
 # (NOMBRES=viejo=nuevo,...: el nombre que lleva cada clip en el juego. CONSERVAR=1: los clips que ya tiene el destino se
 # quedan, para ir añadiendo clips de varios archivos)
 REN = dict(x.split('=') for x in os.environ.get('NOMBRES', '').split(',') if '=' in x)
@@ -86,6 +89,47 @@ for lado in ('Left', 'Right'):
         f = (b.tail_local - b.head_local).normalized(); sg = 1 if eje.cross(f).dot(nP) > 0 else -1
         if ang: dedo_rot[b.name] = Quaternion(b.matrix_local.to_quaternion().inverted() @ eje, math.radians(ang * sg))
 print('dedos relajados:', len(dedo_rot))
+# LA MANO DONDE TOCA (9 dic). Los brazos de cada esqueleto miden distinto —el nuestro, 7 cm más—, y aun apuntando igual la
+# mano no acaba donde en el origen: al beber, la botella se queda junto a la oreja y no en la boca. En los fotogramas en
+# que, en el origen, la mano está junto a la cabeza (beber, secarse el sudor) o junto a la otra mano (aplaudir, secarse
+# las manos), se lleva la mano del nuevo a ese mismo sitio —respecto a su cabeza, o entre sus dos manos— doblando el codo
+# lo justo (con el codo hacia donde ya iba), y la mano conserva su giro. Entra y sale poco a poco según la distancia.
+# CONTACTO=1: en todos los clips de este archivo; CONTACTO=clip1,clip2: solo en esos; sin poner: en ninguno
+TB = {nombre(b.name): b for b in T.data.bones}
+_c = os.environ.get('CONTACTO', '')
+CONTACTO = set() if not _c or not all(k in SB for k in ('Head', 'LeftHand', 'RightHand')) else ({ac.name[5:] for ac in acciones} if _c == '1' else set(_c.split(',')))
+Tq = Tw.inverted()
+def suave(a, b, x):
+    u = min(1.0, max(0.0, (x - a) / (b - a))); return u * u * (3 - 2 * u)
+def ik(l, G, M):
+    bA, bB, bC = TB[l + 'Arm'], TB[l + 'ForeArm'], TB[l + 'Hand']
+    A = M[bA.name].to_translation(); B = M[bB.name].to_translation(); C = M[bC.name].to_translation()
+    l1 = (B - A).length; l2 = (C - B).length; v = G - A
+    d = min(max(v.length, abs(l1 - l2) + 1e-3), l1 + l2 - 1e-3); u = v.normalized()
+    x = (l1 * l1 + d * d - l2 * l2) / (2 * d); h = math.sqrt(max(0.0, l1 * l1 - x * x))
+    p = (B - A) - u * (B - A).dot(u)
+    if p.length < 1e-6: p = u.orthogonal()
+    p.normalize()
+    B2 = A + u * x + p * h; G2 = A + u * d
+    qA = (B - A).rotation_difference(B2 - A)
+    C1 = B2 + qA @ (C - B); qB = (C1 - B2).rotation_difference(G2 - B2)
+    return {bA.name: qA @ M[bA.name].to_quaternion(), bB.name: qB @ qA @ M[bB.name].to_quaternion(), bC.name: M[bC.name].to_quaternion()}
+def contacto(M):
+    pS = lambda n: S.matrix_world @ SB[n].head
+    pT = lambda n: M[TB[n].name].to_translation()
+    hS = pS('Head'); mS = {l: pS(l + 'Hand') for l in ('Left', 'Right')}; hT = pT('Head')
+    meta = {l: pT(l + 'Hand') for l in mS}; ini = dict(meta)
+    for l in meta:
+        w = suave(0.34, 0.24, (mS[l] - hS).length)
+        if w > 0: meta[l] = meta[l].lerp(hT + Tq @ (mS[l] - hS), w)
+    w = suave(0.26, 0.14, (mS['Right'] - mS['Left']).length)
+    if w > 0:
+        mid = (meta['Left'] + meta['Right']) / 2; med = Tq @ (mS['Right'] - mS['Left']) / 2
+        meta['Right'] = meta['Right'].lerp(mid + med, w); meta['Left'] = meta['Left'].lerp(mid - med, w)
+    giros = {}
+    for l, G in meta.items():
+        if (G - ini[l]).length > 1e-4: giros.update(ik(l, G, M))
+    return giros
 sc = bpy.context.scene
 T.animation_data_create(); S.animation_data_create()
 for tr in list(S.animation_data.nla_tracks): S.animation_data.nla_tracks.remove(tr)
@@ -107,6 +151,13 @@ for ac in acciones:
                 # (el giro del hueso viejo en el mundo, respecto a su reposo)
                 D = (Sw @ sp.matrix.to_quaternion()) @ (Sw @ sp.bone.matrix_local.to_quaternion()).inverted()
                 Rw = D @ (Tw @ b.matrix_local.to_quaternion())
+                if DIRECCION and n in DIRECCION:
+                    # (y además apunta adonde apunta el viejo: el brazo y el antebrazo de cada uno están en reposo
+                    # distinto —el de Meshy, con el codo doblado hacia delante; el nuestro, casi estirado—, y con solo
+                    # el mismo giro el codo del nuevo se queda corto: al beber, la mano a 32 cm de la cabeza en vez de
+                    # 17 y la botella no llega a la boca. El giro sobre su propio eje sigue siendo el del viejo)
+                    dS_ = (Sw @ sp.matrix.to_quaternion()) @ Vector((0, 1, 0)); dT_ = Rw @ Vector((0, 1, 0))
+                    Rw = dT_.rotation_difference(dS_) @ Rw
                 Ra = Tw.inverted() @ Rw
                 base_rot = ((Mp @ L).to_quaternion()).inverted() @ Ra
             else:
@@ -119,6 +170,16 @@ for ac in acciones:
                 loc = b.matrix_local.to_quaternion().inverted() @ (destino_ - b.matrix_local.to_translation())
             M[b.name] = Mp @ L @ (Matrix.Translation(loc) @ base_rot.to_matrix().to_4x4())
             pistas.setdefault(b.name, []).append([base_rot.copy(), loc.copy()])
+        giros = contacto(M) if ac.name[5:] in CONTACTO else None
+        if giros:
+            # (con el brazo ya doblado, cada hueso se vuelve a colocar desde la cadera: los giros nuevos, respecto a su padre)
+            for b in orden:
+                L = (b.parent.matrix_local.inverted() @ b.matrix_local) if b.parent else b.matrix_local
+                Mp = M[b.parent.name] if b.parent else Matrix.Identity(4)
+                q, loc = pistas[b.name][-1]
+                if b.name in giros:
+                    q = ((Mp @ L).to_quaternion()).inverted() @ giros[b.name]; pistas[b.name][-1][0] = q.copy()
+                M[b.name] = Mp @ L @ (Matrix.Translation(loc) @ q.to_matrix().to_4x4())
     # SIN SALTOS (el autor, 1 dic: «que todos los movimientos de golpeo sean fluidos, que no haya parones ni nada»). En
     # algunos golpes sacados de vídeo, un hueso del brazo da de golpe media vuelta sobre su propio eje —en el gancho, el brazo
     # entero, con el antebrazo y la mano, gira 177° en un solo fotograma sin apenas cambiar de dirección—: con el codo casi
