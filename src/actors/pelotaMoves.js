@@ -1878,3 +1878,59 @@ export function carreraNatural(scene, clip, { k = 0.45, rodilla = 0.3, brazo = 0
   const c = new THREE.AnimationClip(clip.name, clip.duration, tracks); c.userData = { ...(clip.userData || {}), zancada };
   return c;
 }
+
+/**
+ * DESPUÉS DE PEGAR, EL BRAZO SIGUE SUELTO (9 dic 2026; el autor: «revisa los golpes, que hacen movimientos raros»). Medido en
+ * el cuerpo nuevo, en la derecha, la izquierda, el saque y el golpe alto, de dos décimas a siete después del contacto la mano
+ * del golpe se quedaba a 20-30 cm delante de la cara, a su mismo lado —el puño en alto y el codo doblado, como un boxeador en
+ * guardia— o, en el saque, tapándola: en el vídeo calcado el brazo cruza hacia el otro hombro y el detector confunde la
+ * profundidad. Ahora, desde unas centésimas después del contacto —el latigazo y la pelota, como estaban—, la mano sigue hacia
+ * donde iba el golpe y vuelve a la guardia por delante del cuerpo: la derecha y la izquierda, de lado y bajas, cruzando por
+ * delante a la altura de la tripa; el saque, de abajo arriba, por delante hasta el pecho; el golpe alto, de arriba abajo,
+ * cruzando hacia la otra cadera. El brazo, con cinemática inversa de dos huesos y el codo hacia abajo y afuera; la muñeca, como
+ * venía. Solo si la mano llega a acercarse a la cabeza después del golpe. Se hace una vez al cargar el modelo.
+ * @param {'baja'|'saque'|'alto'} tipo
+ */
+const SIGUE_DIR = { baja: [0.42, -0.38, 0.82, 0.86], saque: [0.14, -0.3, 0.95, 0.88], alto: [0.45, -0.72, 0.52, 0.88] };
+export function sigueSuelto(scene, clip, izq, imp, tipo = 'baja') {
+  const M = clip && montaje(scene); if (!M) return false;
+  const { R, L, inv } = M, s = izq ? 'L' : 'R', nom = (k) => `${R[k].b.name}.quaternion`;
+  const trA = clip.tracks.find(t => t.name === nom(s + 'A')), trF = clip.tracks.find(t => t.name === nom(s + 'F'));
+  if (!trA || !trF || trA.times.length !== trF.times.length) return false;
+  const times = trA.times, n = times.length, dur = clip.duration, [A1, A2] = L[s + 'A'], larg = A1 + A2;
+  const mixer = new THREE.AnimationMixer(scene), act = mixer.clipAction(clip); act.play();
+  const W = (o) => { const q = new THREE.Quaternion(); new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld).decompose(_v.clone(), q, _v.clone()); return q; };
+  const P = (o) => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+  const W0 = R.S2.W.clone().invert();   // (el pecho en reposo: sus ejes, los del cuerpo —x a su izquierda, y arriba, z delante—)
+  const cuerpo = (v) => v.clone().applyQuaternion(W0).applyQuaternion(W(R.S2.b));   // (un vector del cuerpo, con el pecho de ahora)
+  const fin = () => { act.stop(); mixer.uncacheRoot(scene); for (const r of Object.values(R)) { r.b.quaternion.copy(r.q0); r.b.position.copy(r.p0); } scene.updateMatrixWorld(true); };
+  // (¿se acerca la mano a la cabeza después del golpe? Si no, nada)
+  let cerca = Infinity;
+  for (let i = 0; i < n; i++) { if (times[i] < imp + 0.08) continue; mixer.setTime(times[i]); scene.updateMatrixWorld(true); cerca = Math.min(cerca, P(R[s + 'H'].b).distanceTo(P(R.Hd.b))); }
+  if (!(cerca < larg * 0.62)) { fin(); return false; }
+  // (la guardia del final, la mano en los ejes del pecho: el último fotograma del clip)
+  mixer.setTime(times[n - 1]); scene.updateMatrixWorld(true);
+  const mP = new THREE.Matrix4().multiplyMatrices(inv, R.S2.b.matrixWorld), guardia = P(R[s + 'H'].b).applyMatrix4(mP.clone().invert());
+  const D = SIGUE_DIR[tipo] || SIGUE_DIR.baja, dir = new THREE.Vector3(izq ? -D[0] : D[0], D[1], D[2]).normalize(), polo = new THREE.Vector3(izq ? 0.55 : -0.55, -1, -0.25).normalize();
+  const sm = (u) => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u); };
+  const QA = new Float32Array(n * 4), QF = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const t = times[i]; mixer.setTime(t); scene.updateMatrixWorld(true);
+    const w = sm((t - imp - 0.03) / 0.12) * sm((dur - t) / 0.12);
+    if (w > 1e-3) {
+      const Am = P(R[s + 'A'].b), Hm = P(R[s + 'H'].b), Em = P(R[s + 'F'].b);
+      const sigue = Am.clone().addScaledVector(cuerpo(dir), larg * D[3]), vuelta = guardia.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, R.S2.b.matrixWorld));
+      const obj = sigue.lerp(vuelta, sm((t - imp - 0.3) / 0.42)), T = Hm.clone().lerp(obj, w);
+      const sol = dosHuesos(Am, T, cuerpo(polo), A1, A2);
+      const wA = new THREE.Quaternion().setFromUnitVectors(Em.clone().sub(Am).normalize(), sol.up).multiply(W(R[s + 'A'].b));
+      R[s + 'A'].b.quaternion.copy(W(R[s + 'A'].b.parent).invert().multiply(wA)); scene.updateMatrixWorld(true);
+      const E2 = P(R[s + 'F'].b), H2 = P(R[s + 'H'].b);
+      const wF = new THREE.Quaternion().setFromUnitVectors(H2.clone().sub(E2).normalize(), sol.lo).multiply(W(R[s + 'F'].b));
+      R[s + 'F'].b.quaternion.copy(wA.clone().invert().multiply(wF));
+    }
+    for (const [k, a] of [[s + 'A', QA], [s + 'F', QF]]) { const q = R[k].b.quaternion; if (i && a[i * 4 - 4] * q.x + a[i * 4 - 3] * q.y + a[i * 4 - 2] * q.z + a[i * 4 - 1] * q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w); a.set([q.x, q.y, q.z, q.w], i * 4); }
+  }
+  fin();
+  trA.values = QA; trF.values = QF;
+  return true;
+}

@@ -10,7 +10,7 @@ import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { hdTable } from '../web/hd.js';
 import { loadChica } from './chicas.js';   // (solo se usa al cargar un avatar: chicas.js importa de aquí, y al arrancar no se llama)
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';   // modelos de Meshy comprimidos
-import { pelotaMoves, poseArmado, carreraNatural, PRE_GOLPE, GOLPE_T, alisaClip } from './pelotaMoves.js';
+import { pelotaMoves, poseArmado, carreraNatural, PRE_GOLPE, GOLPE_T, alisaClip, sigueSuelto } from './pelotaMoves.js';
 import { ponDedos, Dedos } from './dedos.js';
 import { centrosHombro, pielCentros } from './pielCentros.js';   // (el cuerpo nuevo: la piel del hombro)
 import { preparaGiros, mueveGiros } from './girosCuerpo.js';
@@ -1162,6 +1162,10 @@ export async function loadMeshy(name, lod = false, completo = false) {
         // (y en los golpes enteros del cuerpo nuevo, desde su impacto: golpeEntero)
         else { const m = /^(Hit|Low|High|Volea|BotePronto|Besagain)(L)?Full$/.exec(c.name), G = m && GOLPE_T[m[1] + (m[2] || '')]; if (G) palmaFuera(g.scene, c, !!m[2], PALMA_GOLPE, G.imp + 0.02, G.imp + 0.12, true); }
       }
+      // (y después de pegar, el brazo sigue suelto hacia donde iba y vuelve a la guardia por delante, sin plantarse delante de la
+      // cara como un boxeador: sigueSuelto, pelotaMoves.js. El autor, 9 dic 2026: «revisa los golpes, que hacen movimientos raros»)
+      if (!globalThis.__sinSigueSuelto) for (const c of animations) { const m = /^(Hit|High|SaqueG)(L)?Full$/.exec(c.name), G = m && GOLPE_T[m[1] + (m[2] || '')];
+        if (G) try { sigueSuelto(g.scene, c, !!m[2], G.imp, m[1] === 'High' ? 'alto' : m[1] === 'SaqueG' ? 'saque' : 'baja'); } catch (e) { console.warn('sigueSuelto', c.name, e); } }
       // (y la mecánica de un cuerpo de verdad en todos menos los que dan vueltas —andar, correr, los pasos de lado—, que ya
       // van limpios y no deben perder la vuelta: mecanicaReal)
       if (!globalThis.__sinMecanica) for (const c of animations) if (!/^(Walk|Run|Sprint|Shuffle[LR]|Lateral[LR])$/.test(c.name)) mecanicaReal(g.scene, c);
@@ -1368,6 +1372,11 @@ export class GlbChar {
   play(name, fade = FADE) {
     const a = this.actions[name];
     if (!a || this.current === a) return a;
+    // (FUNDIDOS QUE SE CORTAN A MEDIAS, SIN SALTOS. Si el clip de antes aún no había entrado del todo —de andar a quieto y, a las dos
+    // imágenes, otra vez a andar—, three.js empezaba el fundido nuevo con el de antes entero y el nuevo a cero: medido en partido, 9 dic
+    // 2026, de 0,17 a 0,83 en una imagen y la cadera 8 cm abajo de golpe. Ahora cada uno parte del peso que llevaba, y el que vuelve
+    // sigue por donde iba. SIN=__fundidoViejo, como antes)
+    const nuevo = !globalThis.__fundidoViejo, cur = this.current, wa = nuevo && a.isRunning() && a.enabled ? a.getEffectiveWeight() : 0, ta = a.time, wc = cur ? cur.getEffectiveWeight() : 0;
     a.reset().setEffectiveWeight(1).play(); this.switches++;
     // (de andar a correr —o a esprintar— y al revés, la zancada sigue por el mismo paso: antes el clip nuevo empezaba siempre por
     // su principio y, en la mezcla, las dos piernas iban a la contra y se juntaban: el pelotari parecía pararse un instante al
@@ -1375,7 +1384,9 @@ export class GlbChar {
     const n0 = this.currentName, P0 = PASO_PICO[n0], P1 = PASO_PICO[name];
     if (P0 != null && P1 != null && this.current) { const d0 = this.current.getClip().duration, d1 = a.getClip().duration, f = ((this.current.time / d0 - P0 + P1) % 1 + 1) % 1; a.time = f * d1; }
     if (this.vary && /^(Idle|Talk)/.test(name)) a.time = Math.random() * a.getClip().duration;
-    if (this.current) this.current.crossFadeTo(a, fade, false);
+    if (wa > 0.01) a.time = ta;   // (aún se veía: sigue por donde iba)
+    if (cur && nuevo) { a._scheduleFading(fade, wa, 1); cur._scheduleFading(fade, wc, 0); }
+    else if (cur) cur.crossFadeTo(a, fade, false);
     this.current = a; this.playT = 0;
     this.currentName = name;
     if (!this.faceLock) this._clipFace(name);
@@ -1974,16 +1985,37 @@ export class GlbChar {
   beberPost() {
     const tr = this.trago; if (!tr) return;
     const B = this.botellas?.R, cab = this.cabezaB, E = this.cabezaEjes; if (!B || !cab || !E) return;
-    const sube = 0.9, t = tr.t, d = tr.d, s = (u) => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u); };
-    const w = t < sube ? s(t / sube) : t > d - sube ? s((d - t) / sube) : 1, bebe = Math.min(1, Math.max(0, (t - sube) / Math.max(0.1, d - 2 * sube)));
+    // (CÓMO BEBE UNA PERSONA SENTADA, DE UNA BOTELLA. El autor, 9 dic 2026: «no tienes en claro cómo una persona humana bebe agua». Antes,
+    // la mano iba a la boca por el camino más corto con el codo donde estuviera —sentado, abajo—: el brazo quedaba vertical, el puño por
+    // encima de la cabeza y la botella de pie, echando el agua desde arriba. Una persona: se incorpora un poco del respaldo de los
+    // muslos; sube la botella con el codo hacia fuera y por debajo del hombro; el tapón en el labio de abajo y la botella por delante
+    // de la cara, inclinada —el culo, de unos 15° sobre la horizontal al empezar a unos 45° al acabar, según se vacía—, y a la vez la
+    // cabeza se echa atrás —de 8° a 22°—, más que nada el cuello de arriba; el codo sube con la botella hasta casi la altura del hombro;
+    // traga dos o tres veces —la cabeza se mece un poco— y la baja al muslo. SIN=__beberViejo, como antes)
+    const viejo = !!globalThis.__beberViejo, sube = viejo ? 0.9 : 0.75, baja = viejo ? 0.9 : 0.7, t = tr.t, d = tr.d, s = (u) => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u); };
+    const w = t < sube ? s(t / sube) : t > d - baja ? s((d - t) / baja) : 1, bebe = Math.min(1, Math.max(0, (t - sube) / Math.max(0.1, d - sube - baja)));
     if (w <= 0.001) return;
-    // (la cabeza atrás: de 12 a 24 grados mientras bebe, como quien vacía la botella; dos quintos en el cuello y el resto en la cabeza)
-    const ang = w * (12 + 12 * bebe) * Math.PI / 180, neck = cab.parent?.isBone ? cab.parent : null;
     const giraM = (b, q) => { const pq = b.parent.getWorldQuaternion(new THREE.Quaternion()); b.quaternion.premultiply(pq.clone().invert().multiply(q).multiply(pq)); b.updateMatrixWorld(true); };
+    const qr = this.root.getWorldQuaternion(new THREE.Quaternion()), UP = new THREE.Vector3(0, 1, 0);
+    const Fb = new THREE.Vector3(0, 0, 1).applyQuaternion(qr).setY(0).normalize(), Lb = new THREE.Vector3().crossVectors(UP, Fb).normalize();   // (delante y a su izquierda, en horizontal)
+    // (se incorpora: el tronco, unos grados hacia atrás, repartidos en la espalda)
+    if (!viejo) { const atras = new THREE.Vector3().crossVectors(UP, Fb.clone().negate()).normalize(), a = w * 9 * Math.PI / 180;
+      for (const n of ['Spine', 'Spine1', 'Spine2']) { const b = this.bones['mixamorig' + n] || this.bones[n]; if (b) giraM(b, new THREE.Quaternion().setFromAxisAngle(atras, a / 3)); } }
+    // (la cabeza atrás; al tragar, se mece un poco —tres veces en lo que dura—)
+    const trago = viejo ? 0 : Math.sin(bebe * Math.PI * 6) * 1.5 * Math.min(1, bebe * 8, (1 - bebe) * 8);
+    const ang = w * (viejo ? 12 + 12 * bebe : 8 + 14 * s(bebe) + trago) * Math.PI / 180, neck = cab.parent?.isBone ? cab.parent : null;
     const eje = () => E.L.clone().applyQuaternion(cab.getWorldQuaternion(new THREE.Quaternion())).negate();
     if (neck) giraM(neck, new THREE.Quaternion().setFromAxisAngle(eje(), ang * 0.4));
     giraM(cab, new THREE.Quaternion().setFromAxisAngle(eje(), neck ? ang * 0.6 : ang));
-    this._beber(B, 'R', w);
+    if (viejo) { this._beber(B, 'R', w); return; }
+    // (la botella: por delante de la cara y algo hacia el lado de la mano —la derecha—, con el culo subiendo según bebe)
+    const el = (15 + 30 * s(bebe)) * Math.PI / 180, haz = Fb.clone().multiplyScalar(0.94).addScaledVector(Lb, -0.34).normalize();
+    const culo = haz.multiplyScalar(Math.cos(el)).addScaledVector(UP, Math.sin(el)).normalize();
+    // (el codo: hacia fuera y hacia abajo al subirla, y más arriba —casi a la altura del hombro— cuando la botella se levanta)
+    const polo = Lb.clone().negate().multiplyScalar(0.8).addScaledVector(UP, -(0.75 - 0.45 * s(bebe))).addScaledVector(Fb, 0.15).normalize();
+    // (la muñeca, por debajo de la botella, algo hacia fuera y hacia el cuerpo)
+    const muneca = UP.clone().negate().multiplyScalar(0.8).addScaledVector(Lb, -0.45).addScaledVector(Fb, -0.15).normalize();
+    this._beber(B, 'R', w, { culo, polo, muneca });
   }
   /** La botella de agua del pelotari, en el hueco de su mano cerrada (dedos.js: el agarre de la botella, o el del mango
    *  de la pala); de plástico blanco, con el tapón azul, de 21 cm. Se crea la primera vez que bebe con esa mano. */
@@ -1998,8 +2030,8 @@ export class GlbChar {
     const Y = new THREE.Vector3().fromArray(G.eje), Z = new THREE.Vector3().fromArray(G.n), X = new THREE.Vector3();
     Z.addScaledVector(Y, -Z.dot(Y)).normalize(); X.crossVectors(Y, Z);
     B.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z));
-    // (agarrada por la mitad de abajo: el tapón sale por el lado del pulgar, hacia la boca al beber)
-    B.position.fromArray(G.centro).addScaledVector(Y, 0.03 / ws); B.userData.p0 = B.position.clone(); B.userData.eje = Y.clone();
+    // (el tapón sale por el lado del pulgar, hacia la boca al beber)
+    B.position.fromArray(G.centro).addScaledVector(Y, (globalThis.__beberViejo ? 0.03 : -0.02) / ws); B.userData.p0 = B.position.clone(); B.userData.eje = Y.clone();   // (9 dic: por la mitad de arriba, a 10 cm del tapón, como se coge para beber; antes, por la de abajo, y bebiendo el puño subía por encima de la frente)
     B.traverse(o => { if (o.isMesh) o.castShadow = true; });
     this.botellas[lado] = B;
   }
@@ -2008,7 +2040,7 @@ export class GlbChar {
    *  justo, con el codo hacia donde ya iba) y la muñeca la sujeta en esa postura. La animación de Meshy lleva la mano a la
    *  cara, pero su muñeco tiene otro brazo y otra mano: la botella quedaba vertical junto a la oreja, o con el culo más
    *  bajo que el tapón. Entra y sale poco a poco según lo cerca que lleva la animación la mano de ese sitio */
-  _beber(B, lado, wFijo = null) {
+  _beber(B, lado, wFijo = null, o = null) {
     const H = B?.parent, P0 = B?.userData.p0, E = this.cabezaEjes, S = lado === 'L' ? 'Left' : 'Right';
     const A = this.bones['mixamorig' + S + 'Arm'] || this.bones[S + 'Arm'], Fa = this.bones['mixamorig' + S + 'ForeArm'] || this.bones[S + 'ForeArm'];
     if (!H || !P0 || !E || !A || !Fa || !this.cabezaB || !this._boca()) return;
@@ -2017,10 +2049,16 @@ export class GlbChar {
     const F = E.F.clone().applyQuaternion(qh), U = E.U.clone().applyQuaternion(qh), Ld = E.L.clone().applyQuaternion(qh).multiplyScalar(lado === 'L' ? 1 : -1);
     const labios = cab.localToWorld(this.labios.clone());
     // (algo más hacia el lado de la mano que la bebe: con la botella de frente, el puño le tapaba la cara)
-    const culo = F.multiplyScalar(0.72).addScaledVector(U, 0.4).addScaledVector(Ld, 0.55).normalize();   // (del tapón al culo)
+    const culo = o?.culo ? o.culo.clone() : F.multiplyScalar(0.72).addScaledVector(U, 0.4).addScaledVector(Ld, 0.55).normalize();   // (del tapón al culo; el trago hecho aquí —beberPost— trae el suyo, en el mundo)
     // (la botella donde debe ir: su eje, el que tiene ahora girado lo mínimo hasta ahí; su tapón —12,5 cm—, en los labios)
     const qB = B.getWorldQuaternion(new THREE.Quaternion()), eje = new THREE.Vector3(0, 1, 0).applyQuaternion(qB);
     const qB2 = new THREE.Quaternion().setFromUnitVectors(eje, culo.clone().negate()).multiply(qB);
+    // (y girada sobre su eje para que la muñeca quede donde diga beberPost —por debajo de la botella y algo hacia fuera—: la botella se
+    // coge como un vaso o un martillo, de través en el puño, y el antebrazo sube a ella desde abajo. Sin esto, el giro de la mano sobre
+    // la botella era el que traía del muslo, la muñeca quedaba encima y el brazo subía vertical por encima de la cabeza)
+    if (o?.muneca) { const ax = culo.clone().normalize(), wv = P0.clone().negate().applyQuaternion(B.quaternion.clone().invert()).applyQuaternion(qB2), tv = o.muneca.clone();
+      wv.addScaledVector(ax, -wv.dot(ax)); tv.addScaledVector(ax, -tv.dot(ax));
+      if (wv.lengthSq() > 1e-10 && tv.lengthSq() > 1e-10) { wv.normalize(); tv.normalize(); const ang = Math.atan2(new THREE.Vector3().crossVectors(wv, tv).dot(ax), wv.dot(tv)); qB2.premultiply(new THREE.Quaternion().setFromAxisAngle(ax, ang)); } }
     const pB2 = labios.clone().sub(new THREE.Vector3(0, 0.125, 0).applyQuaternion(qB2));
     // (y la mano que la lleva así: la botella cuelga de la mano con su giro y su sitio de siempre)
     const ws = H.getWorldScale(new THREE.Vector3()).x || 1;
@@ -2034,7 +2072,7 @@ export class GlbChar {
     const pA = A.getWorldPosition(new THREE.Vector3()), pE = Fa.getWorldPosition(new THREE.Vector3());
     const l1 = pE.distanceTo(pA), l2 = pH.distanceTo(pE), v = T.clone().sub(pA), d = Math.min(l1 + l2 - 1e-4, Math.max(Math.abs(l1 - l2) + 1e-4, v.length()));
     v.normalize(); const x = (l1 * l1 + d * d - l2 * l2) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
-    const pol = pE.clone().sub(pA); pol.addScaledVector(v, -pol.dot(v)); if (pol.lengthSq() < 1e-10) pol.copy(U).negate(); pol.normalize();
+    const pol = o?.polo ? o.polo.clone() : pE.clone().sub(pA); pol.addScaledVector(v, -pol.dot(v)); if (pol.lengthSq() < 1e-10) pol.copy(U).negate(); pol.normalize();   // (el codo: donde ya estaba, o hacia donde diga beberPost)
     const pE2 = pA.clone().addScaledVector(v, x).addScaledVector(pol, h);
     gira(A, new THREE.Quaternion().setFromUnitVectors(pE.clone().sub(pA).normalize(), pE2.clone().sub(pA).normalize()));
     const pE3 = Fa.getWorldPosition(new THREE.Vector3()), pH3 = H.getWorldPosition(new THREE.Vector3());
@@ -2505,6 +2543,12 @@ export function armSwing(char, get, { windOnly = false } = {}) {
   // velocidad y la bajada de la mitad a tres veces: un brazo a cámara rápida o lenta. Ahora cada golpe va casi a la suya —el
   // armado, de 0,85 a 1,3; la bajada, de 0,85 a 1,25— y lo que se ajusta es cuándo empieza, no lo deprisa que va)
   const RITMO = { arma: [0.85, 1.3], baja: [0.85, 1.25] };
+  const manoDe = (n) => /L$/.test(n || '') ? 'L' : 'R';   // (la mano de un golpe: los de la izquierda acaban en L)
+  // (EL QUE SE VA, YA EN ESTA IMAGEN. Al cambiar de golpe armando o bajando, el de antes se apartaba a geFuera después de su turno —golpeEntero
+  // lo pinta antes que el nuevo—, y en esa imagen no se pintaba ninguno de los dos: el cuerpo volvía de golpe a andar y a la siguiente
+  // otra vez al golpe. Medido en partido, 9 dic 2026, con la sotamano de derecha a la de izquierda: la cadera subía 8 cm y bajaba 11 en
+  // dos imágenes —19 cm/img²—. Ahora el que se va se pinta en la misma imagen del cambio, antes que el nuevo, como en las siguientes)
+  const yaFuera = (st, dt, quieto) => { if (geFuera && !avanzaGE(geFuera, st, dt, null, quieto, true)) geFuera = null; };
   const avanzaGE = (g, st, dt, prep, quieto, fuera) => {
     let G = GE[g.n]; const P = pistas(g.n); if (!P) return false;
     if (!fuera && (g.fase === 'arma' || g.fase === 'baja')) {
@@ -2516,19 +2560,27 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       // (y solo si el otro golpe se mantiene una décima y media: con la pelota justo entre las dos manos, el partido pedía uno y
       // otro —sotamano de derecha y de izquierda— en imágenes seguidas, y el pelotari empezaba a armar cada vez el contrario, con
       // las piernas y la cadera dando tumbos. Medido en partido, tools/pelotari-calidad-partido.mjs, 7 dic 2026)
-      else if (prep !== g.n && g.fase === 'arma' && GE[prep] && pistas(prep) && !geFuera) {
+      // (Y DE UNA MANO A LA OTRA, SOLO AL PRINCIPIO Y SI SE PIDE DE VERDAD. El autor, 9 dic 2026: «revisa los golpes, que hacen movimientos
+      // raros». Con la pelota llegándole por el medio del cuerpo, el partido pedía la izquierda y la derecha casi imagen a imagen —medido:
+      // sotamano, izquierda y derecha en algo más de un segundo— y a media armada se pasaba de un brazo al otro, con los dos abiertos en
+      // cruz. Ahora, cambiar de mano, solo en la primera mitad del armado y si se pide 0,4 s seguidos; bajando el brazo, nunca: el golpe
+      // preparado es el que sale —match.js, swingAnim—. De la misma mano, cambiar de altura, como antes)
+      else if (prep !== g.n && g.fase === 'arma' && GE[prep] && pistas(prep) && !geFuera && !(manoDe(prep) !== manoDe(g.n) && g.t > G.arma * 0.5)) {
         if (g.otro !== prep) { g.otro = prep; g.otroT = 0; }
-        if ((g.otroT += dt) >= 0.15) { geFuera = { ...g, fase: 'arma' }; g.t = Math.min(g.t, G.arma) / G.arma * GE[prep].arma; g.n = prep; g.k = 0; g.otro = null; }
+        // (y al pasar de una mano a otra, más despacio —un cuarto de segundo, los dos golpes fundiéndose—: medido, la cadera saltaba 19 cm/img²)
+        if ((g.otroT += dt) >= (manoDe(prep) !== manoDe(g.n) ? 0.4 : 0.15)) { const lento = manoDe(prep) !== manoDe(g.n); geFuera = { ...g, fase: 'arma', lento }; g.t = Math.min(g.t, G.arma) / G.arma * GE[prep].arma; g.n = prep; g.k = 0; g.otro = null; g.lento = lento; yaFuera(st, dt, quieto); }
       }
       // (y bajando, también: si el partido ve que la pelota llega de otra manera —más baja: sotamano en vez de derecha—, el golpe
       // cambia en el mismo punto de su bajada, fundiéndose en unas centésimas, y no en el contacto, cuando ya no da tiempo. Medido
       // en partido, 8 dic 2026, noche: el pelotari bajaba una derecha y la pelota, a la altura de la rodilla, salía a un metro de
       // su mano. Si el otro se mantiene una décima —con menos, el partido lo pedía dos imágenes y volvía al de antes, y el cuerpo se
       // agachaba y se levantaba de golpe—, y entrando en un séptimo de segundo)
-      else if (prep !== g.n && g.fase === 'baja' && GE[prep] && pistas(prep) && !geFuera && !globalThis.__sinCambiaBajando) {
+      // (y solo en la primera mitad de la bajada: medido en partido, la derecha pasaba a sotamano una imagen antes de tocar la pelota y el
+      // brazo saltaba 56° de golpe y luego iba a remolque; más tarde, sale el que bajaba y la pelota sale igual de su palma —IMAN—)
+      else if (prep !== g.n && g.fase === 'baja' && GE[prep] && pistas(prep) && !geFuera && !globalThis.__sinCambiaBajando && manoDe(prep) === manoDe(g.n) && g.t - G.arma < 0.5 * (G.imp - G.arma)) {
         if (g.otro !== prep) { g.otro = prep; g.otroT = 0; }
         if ((g.otroT += dt) >= 0.08) { const N = GE[prep], f = Math.min(1, Math.max(0, (g.t - G.arma) / Math.max(0.01, G.imp - G.arma)));
-          geFuera = { ...g, fase: 'baja' }; g.t = N.arma + f * (N.imp - N.arma); g.n = prep; g.k = 0; g.rapido = false; g.cambio = true; g.otro = null; }
+          geFuera = { ...g, fase: 'baja' }; g.t = N.arma + f * (N.imp - N.arma); g.n = prep; g.k = 0; g.rapido = false; g.cambio = true; g.otro = null; yaFuera(st, dt, quieto); }
       } else g.otro = null;
     }
     G = GE[g.n]; const tc = st.tc, P2 = pistas(g.n);
@@ -2590,7 +2642,8 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     // golpe. Ahora entra a su ritmo, el que le dé la pelota —llega entero al 60 % de lo que falta para tocarla, entre 5 y 14 por
     // segundo—, y sale en un quinto de segundo; y la mezcla, con arranque y frenada suaves —liso—, no en línea recta)
     const entra = tc != null ? Math.max(5, Math.min(14, 1 / Math.max(0.05, tc * 0.6))) : 6;
-    g.k = acaba ? g.k - dt * (fuera ? 5 : g.fase === 'deshace' ? 4.5 : 5) : g.guardia && g.fase === 'arma' ? (g.coloca ? Math.min(1, g.k + dt * 4) : Math.max(0, g.k - dt * 5)) : Math.min(1, g.k + dt * (g.rapido ? 12 : g.cambio ? 7 : entra));
+    g.k = acaba ? g.k - dt * (fuera ? (g.lento ? 4 : 5) : g.fase === 'deshace' ? 4.5 : 5) : g.guardia && g.fase === 'arma' ? (g.coloca ? Math.min(1, g.k + dt * 4) : Math.max(0, g.k - dt * 5)) : Math.min(1, g.k + dt * (g.rapido ? 12 : g.lento ? 4 : g.cambio ? 7 : entra));
+    if (g.lento && g.k >= 1) g.lento = false;
     // (SE PLANTA PARA PEGAR. El autor, 5 dic 2026: «que cada golpe… esté perfecto». Llegando corriendo, las piernas seguían su
     // zancada hasta el contacto y la cadera no bajaba: la dejada baja y la sotamano se daban de pie, con los brazos abiertos sin
     // llegar a la pelota. Como un pelotari de verdad, en el último momento se planta: las piernas y la cadera del golpe entran
@@ -2643,7 +2696,9 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       // más baja—; en el contacto la derecha a medio bajar se iba y la sotamano entraba desde el impacto, sin peso: la mano, a un
       // metro de la pelota y sin armado. El autor: «que se vea en los golpes de un partido real todos los movimientos completos»)
       const MISMA = /^(Hit|Low|High|BotePronto|Besagain|Volea)$/, fam = (x) => String(x || '').replace(/L$/, ''), lado = (x) => /L$/.test(x || '') || /^Gancho/.test(x || '');
-      const sigueArmado = ge && ge.n !== 'SaqueG' && st.golpe && st.golpe !== ge.n && (ge.fase === 'arma' || ge.fase === 'baja') && lado(st.golpe) === lado(ge.n) && MISMA.test(fam(st.golpe)) && MISMA.test(fam(ge.n)) && !globalThis.__sinSigueArmado;
+      // (y de la otra mano, también, si ya bajaba el brazo o llevaba medio armado: sale el golpe que se le veía hacer, no el otro brazo
+      // de golpe desde el impacto; 9 dic 2026, «revisa los golpes, que hacen movimientos raros». La pelota sale de su palma igual: IMAN)
+      const sigueArmado = ge && ge.n !== 'SaqueG' && st.golpe && st.golpe !== ge.n && (ge.fase === 'arma' || ge.fase === 'baja') && (lado(st.golpe) === lado(ge.n) || ge.fase === 'baja' || ge.t > GE[ge.n].arma * 0.5) && MISMA.test(fam(st.golpe)) && MISMA.test(fam(ge.n)) && !globalThis.__sinSigueArmado;
       const n = ge?.n === 'SaqueG' ? 'SaqueG' : sigueArmado ? ge.n : GE[st.golpe] && pistas(st.golpe) ? st.golpe : ge?.n || prep;
       if (n) {
         // (y entra en un instante —ocho centésimas—, no de golpe: con k 1 de entrada, la cadera bajaba 12 cm en una imagen)
@@ -2657,7 +2712,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     }
     if (geFuera && !avanzaGE(geFuera, st, dt, null, quieto, true)) geFuera = null;
     if (ge && !avanzaGE(ge, st, dt, prep, quieto, false)) ge = null;
-    char._ge = ge;   // (para las pruebas)
+    char._ge = ge; char._geF = geFuera;   // (para las pruebas)
     char._gePiernas = Math.max(ge?.piernas || 0, geFuera?.piernas || 0);
     char.root.userData.ge = ge ? { n: ge.n, t: +ge.t.toFixed(3), fase: ge.fase, imp: GE[ge.n]?.imp, k: +ge.k.toFixed(2) } : null;   // (y las de fuera: tools/pelotari-tirones-partido.mjs)
   }
