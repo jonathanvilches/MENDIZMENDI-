@@ -107,7 +107,9 @@ function cortaPorCampo(doc, prim, campo) {
 // La cabeza nueva empieza ahí mismo: la costura es el borde de la tela)
 // (MARGEN: el corte va CUELLO_MARGEN —6 mm— por encima del borde de la tela, en la piel del cuello justo sobre el ribete. Justo en el borde, la
 // cabeza se unía a lo de más fuera del ribete y su cuello se abría hasta allí, tapándolo como una gorguera de piel)
-const MARGEN = +(process.env.CUELLO_MARGEN || 0.006) * 10;   // (en decímetros, como _CAMISETA)
+// (desde el 10 dic, más noche: 0 —justo en el borde de la tela—. Con la cabeza cortada PUENTE más arriba y la franja, ya no hay gorguera, y la
+// tira de piel del cuerpo que dejaba el margen salía de otro tono: una línea clara sobre el ribete)
+const MARGEN = +(process.env.CUELLO_MARGEN ?? 0) * 10;   // (en decímetros, como _CAMISETA)
 const bordesB = new Map();
 for (const p of MB.node.getMesh().listPrimitives()) bordesB.set(p, cortaPorCampo(B, p, (D, i) => { const w = new THREE.Vector3(...D.POSITION[i]).applyMatrix4(MB.K);
   if (Math.hypot(w.x - CC.x, w.z - CC.y) > 0.16 || w.y < perfil.y0 - 0.16) return -1; return D._CAMISETA ? -(D._CAMISETA[i][0] + MARGEN) : 1; }));
@@ -465,11 +467,14 @@ if (process.env.PIEL !== '0' && (pielCara || pielCuelloH)) { pielCara ||= pielCu
     const esPiel = (r, g, b) => { const [h, s, v] = hsv(r, g, b); return h > 8 && h < 28 && s > 0.22 && s < 0.65 && v > 0.3; };
     for (let o = 0; o < data.length; o += 4 * 13) { const r = data[o] / 255, g = data[o + 1] / 255, b = data[o + 2] / 255; if (esPiel(r, g, b)) L.push([r, g, b]); }
     if (L.length < 200) continue; let pielB = [0, 1, 2].map((e) => { const s = L.map((c) => c[e]).sort((a, b) => a - b); return s[s.length >> 1]; }), meta = pielCara || pielCuelloH;   // (con la costura en el borde de la camiseta, el cuerpo va con la cara: brazos y manos del mismo tono que ella)
-    const G = pielB.map((x, e) => meta[e] / x);
+    // (EL COLOR DE LA CARA, CON LA LUZ DEL CUERPO: cada píxel de piel pasa a ser el tono de la cara por lo que ese píxel es más claro u oscuro
+    // que la piel media del de rizos. Multiplicar canal a canal —como antes— pasaba los claros del cuello a naranja en las pieles oscuras:
+    // un aro de otro color sobre la camiseta)
+    const lum = (c) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2], LB = lum(pielB);
     for (let o = 0; o < data.length; o += 4) { const r = data[o] / 255, g = data[o + 1] / 255, b = data[o + 2] / 255, [h, s, v] = hsv(r, g, b); if (!(v > 0.2)) continue;
       // (borde suave: a 4° del límite del tono y a 0,06 del de la saturación, a medias)
       const k = Math.min(1, Math.max(0, (h - 8) / 4), Math.max(0, (28 - h) / 4), Math.max(0, (s - 0.22) / 0.06), Math.max(0, (0.65 - s) / 0.06)); if (k <= 0) continue;
-      for (let e = 0; e < 3; e++) data[o + e] = Math.round(Math.min(255, data[o + e] * (1 + k * (G[e] - 1)))); }
+      const f = lum([r, g, b]) / LB; for (let e = 0; e < 3; e++) { const nuevo = Math.min(1, meta[e] * f); data[o + e] = Math.round(255 * (([r, g, b][e]) * (1 - k) + nuevo * k)); } }
     tex.setImage(await sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } }).png().toBuffer()).setMimeType('image/png');
     console.log(`piel de ${mat.getName()}: ${pielB.map((x) => Math.round(x * 255)).join(',')} → ${meta === pielCuelloH ? 'la del cuello de la cabeza junto a la costura' : 'la de la cara'} ${meta.map((x) => Math.round(x * 255)).join(',')}`); }
 }
@@ -481,7 +486,9 @@ if (franja?.prim && franja.mat) { const cache = new Map(), F = franja.prim;
     const x0 = Math.floor(B0.uv[0] * info.width), y0 = Math.floor(B0.uv[1] * info.height);
     for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const x = x0 + dx, y = y0 + dy; if (x < 0 || y < 0 || x >= info.width || y >= info.height) continue; const o = (y * info.width + x) * 4, c = [data[o] / 255, data[o + 1] / 255, data[o + 2] / 255], [hh, ss, vv] = hsv(...c); if (hh > 4 && hh < 36 && ss > 0.12 && ss < 0.75 && vv > 0.25) L.push(c); }
     bot.push(L.length >= 4 ? [0, 1, 2].map((e) => { const s2 = L.map((c) => c[e]).sort((a, b) => a - b); return s2[s2.length >> 1]; }) : null); }
-  F.bot = rellenaSuaviza(bot, pielCara || F.top[0]); const tex = franja.mat.getBaseColorTexture();
+  F.bot = rellenaSuaviza(bot, pielCara || F.top[0]);
+  // (abajo, casi del todo el de la cabeza: el cuello del cuerpo, más claro por su luz, dejaba una línea clara sobre el ribete)
+  F.bot = F.bot.map((c, i) => c.map((x, e) => x * 0.15 + F.top[i][e] * 0.85)); const tex = franja.mat.getBaseColorTexture();
   const { data, info } = await sharp(Buffer.from(tex.getImage())).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); const NI = new Uint8Array(data.buffer, data.byteOffset, data.length); pintaTira(NI, F);
   tex.setImage(await sharp(Buffer.from(NI), { raw: { width: info.width, height: info.height, channels: 4 } }).png().toBuffer());
   const m3 = (L) => L.slice(0, -1).reduce((a, c) => a.map((x, e) => x + c[e] / (L.length - 1)), [0, 0, 0]).map((x) => Math.round(x * 255)).join(',');

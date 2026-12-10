@@ -128,7 +128,7 @@ const CORTES_BASE = { Bebe: ['M_BebePie', 2.2, 7.0], BebeSentado: ['M_BebeSentad
 // (10 dic 2026, más noche: la chica vuelve, hecha así —el cuerpo, la camiseta y el esqueleto del de rizos tal cual, y solo su cabeza, cosida
 // por el cuello de la camiseta con el cuello alisado y a su largo—; el autor: «Pues ya lo tienes… añade esta chica… al juego». Con el mismo
 // esqueleto, sus movimientos son los del de rizos ya hechos, montados sobre ella: comoElDeRizos)
-export const NUEVOS_COMO_RIZOS = ['pelotari_nuevo_chica1', 'pelotari_nuevo_chica1_rojo'];
+export const NUEVOS_COMO_RIZOS = ['pelotari_nuevo_chica1', 'pelotari_nuevo_chica1_rojo', 'pelotari_nuevo_chico1', 'pelotari_nuevo_chico1_rojo'];
 for (const m of ['pelotari_nuevo', 'pelotari_nuevo_rojo', ...NUEVOS_COMO_RIZOS]) MESHY_BY[m] = { ...MESHY_BY.pelotari, ...CORTES_BASE };
 // los pelotaris de siempre, uno por cada nombre de la plantilla (pelota/aspectos.js: 11 chicos y 11 chicas, el pelotari
 // de siempre con el pelo y la cara de cada uno, hechos en Meshy y atados a su mismo esqueleto: tools/pelotaris10.mjs):
@@ -919,7 +919,7 @@ function shrinkMap(m, max = MESHY_TEX) {
 // jugador, como vecino o en un partido
 // (lo que se le quita de cuello a cada uno, en metros: loadMeshy)
 // (la chica, con el cuerpo del de rizos y su cabeza puesta a su mismo largo de cuello —tools/pelotari-cabeza.mjs—: lo mismo que él)
-const CUELLO_MENOS = { pelotari_nuevo: 0.006, pelotari_nuevo_rojo: 0.006, pelotari_nuevo_chica1: 0.006, pelotari_nuevo_chica1_rojo: 0.006 };
+const CUELLO_MENOS = { pelotari_nuevo: 0.006, pelotari_nuevo_rojo: 0.006, pelotari_nuevo_chica1: 0.006, pelotari_nuevo_chica1_rojo: 0.006, pelotari_nuevo_chico1: 0.006, pelotari_nuevo_chico1_rojo: 0.006 };
 const MESHY_H = { explorador: 1.45, exploradora: 1.43, sanfermin: 1.6, pastor: 1.6, osasuna: 1.6, osasuna_fuera: 1.6, pelotari: 1.62, pelotari_rojo: 1.62,
   // (los pelotaris nuevos, de 19-20 años: adultos, a la altura de los vecinos jóvenes; pelota/estiloPelotari.js. Con la
   // talla de los pelotaris de verdad, que suelen pasar del 1,80: el autor, 17 de noviembre de 2026, los veía pequeños
@@ -933,7 +933,7 @@ const MESHY_H = { explorador: 1.45, exploradora: 1.43, sanfermin: 1.6, pastor: 1
   aficion_joven: 1.74, aficion_chica: 1.66, aficion_gafas: 1.72, aficion_rubia: 1.65, aficion_nino: 1.32,
   // (el chico nuevo: el cuerpo, de 1,80; desde el 9 dic, con 1,2 cm más de cuello —el autor: «es como si le faltara cuello»; con 3,5 cm,
   // «demasiado cuello, no tiene sentido»—; la altura cuenta los rizos)
-  pelotari_nuevo: 1.812, pelotari_nuevo_rojo: 1.812, pelotari_nuevo_chica1: 1.813, pelotari_nuevo_chica1_rojo: 1.813, pelotari_nuevo_chico1: 1.81, pelotari_nuevo_chico1_rojo: 1.81, pelotari_nueva: 1.74, pelotari_nueva_azul: 1.74, pelotari_nueva2: 1.72, pelotari_nueva2_azul: 1.72, pelotari_nueva3: 1.7, pelotari_nueva3_azul: 1.7,
+  pelotari_nuevo: 1.812, pelotari_nuevo_rojo: 1.812, pelotari_nuevo_chica1: 1.813, pelotari_nuevo_chica1_rojo: 1.813, pelotari_nuevo_chico1: 1.799, pelotari_nuevo_chico1_rojo: 1.799, pelotari_nueva: 1.74, pelotari_nueva_azul: 1.74, pelotari_nueva2: 1.72, pelotari_nueva2_azul: 1.72, pelotari_nueva3: 1.7, pelotari_nueva3_azul: 1.7,
   // los vecinos (noviembre de 2026; actors/npcGlb.js, VECINOS), en metros. Regla: el explorador (1,45) y la exploradora
   // (1,43) tienen un tamaño intermedio, los adultos son claramente más grandes y los niños del pueblo, más pequeños. El
   // explorador tiene la cabeza muy grande y, con un 13 % más de alto, las mujeres parecían de su misma altura y más
