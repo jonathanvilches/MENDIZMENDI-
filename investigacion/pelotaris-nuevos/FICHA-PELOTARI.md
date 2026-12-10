@@ -64,8 +64,61 @@ pelotaris». Lo único que cambia de uno a otro es si es chica o chico y la etni
 - **Cómo se hizo**: con Higgsfield (gpt_image_2_6, 4K, 16:9), editando la lámina anterior. Se le pasa de referencia la figura de la carta
   del de rizos (`src/assets/pelotaris-nuevos/figura-pelotari-nuevo.webp`, pasada a PNG) y se pide cambiar solo la cara y el cuello, manteniendo todo lo
   demás. Nada pasa a Meshy sin el visto bueno de la lámina.
-- **Después**: la lámina pasa a Meshy con `DEDOS=1 tools/meshy-lamina-3d.py`; luego van `tools/blender/meshy-dedos-completos.py`, los
-  párpados y la boca, y `tools/pelotari-genera.sh`. Este último le pone el esqueleto y todos los movimientos y golpes del de rizos.
+- **Después**: lo de 3c, paso a paso.
+
+## 3c. Lo aprendido con la primera chica de Meshy: reglas para que salga bien a la primera (10 dic 2026)
+
+El autor: «a partir de ahora genera todo con toda la información que tienes, para no volver a repetir y a repetir y gastar créditos en
+balde». Con la primera chica (`pelotari_chica2`, de la lámina aprobada) salió bien la cara, pero el cuerpo dio tres problemas:
+
+1. al cruzar el brazo por delante (en la derecha, el gancho, el saque y el besagain) **el húmero se metía en el pecho**;
+2. Meshy le puso **los huesos de la columna y los pesos del tronco a su manera**;
+3. el pelo y la piel de dentro del brazo **se pegaban al tronco**.
+
+Ni pegarle el cuerpo del de rizos ni pegarle la cabeza en él vale. El trasplante (`tools/pelotari-genera.sh`) dio hombros de culturista y
+la cabeza aplastada. Lo de pegar la cabeza lo rechazó el autor: «no quiero que le pegues la cabeza, quiero que lo generes de nuevo».
+Cada pelotari se genera entero y luego pasa por las herramientas de abajo.
+
+**La lámina** (se edita la aprobada; de referencia, la figura del de rizos):
+
+- **El cuerpo es el del de rizos**: la misma estatura, las mismas proporciones, la misma postura y la misma ropa.
+  - **En los chicos**, también la misma corpulencia.
+  - **En las chicas**, lo único que cambia es menos musculatura y menos corpulencia (el autor: «a las mujeres no darles tanta
+    musculatura, tanta corpulencia y ya está»). Brazos y hombros más finos y la cintura más estrecha.
+  - El **pecho, pequeño y plano**, como con una camiseta de compresión deportiva: no puede salir más que el del de rizos. Con 2 cm
+    más, el brazo lo atravesaba.
+- **Brazos en A, a 30-45° del tronco y sin tocar el costado en ninguna vista**: que se vea aire en la axila. Si no, Meshy pega la
+  piel de dentro del brazo al tronco.
+- **Pelo recogido o corto**: que no baje del cuello de la camiseta ni tape el cuello.
+- **Cuello a la vista**, con el cuello redondo de la camiseta en su base.
+- **La camiseta, siempre la azul.** La colorada no se genera: el juego dibuja las dos con el mismo patrón para todos (el autor: «todos
+  tienen que tener la misma camiseta azul y roja, con el mismo patrón»).
+- **Los tacos**, como en 3b.
+
+**El 3D y las herramientas, en este orden** (cada una explica en su cabecera qué hace y por qué):
+
+1. `DEDOS=1 tools/meshy-lamina-3d.py`: el 3D y los huesos con dedos, unos 41 créditos. Solo con el visto bueno de la lámina.
+2. `tools/blender/meshy-dedos-completos.py`, `tools/blender/parpados.py`, renombrar las mallas a `cuerpo`, y `tools/blender/boca.py`.
+3. `tools/pelotari-pecho.mjs`, solo si el pecho sale más que el del de rizos. Hay que medirlo.
+4. La camiseta que dibuja el juego: `camiseta()` de `tools/pelotari-camiseta.mjs`, medida en la textura azul de Meshy. Ya trae el
+   arreglo de la axila: la cara de dentro del brazo se mide con la manga.
+5. `tools/pelotari-huesos.mjs`: los huesos de giro del brazo y el deltoides, como el de rizos. Con ellos el juego aparta los
+   brazos del cuerpo.
+6. `tools/pelotari-pesos-tronco.mjs`: corrige dos cosas de Meshy y las deja como el de rizos.
+   - La columna. Meshy la pone más arriba: el pecho al 95 % de la cadera al hombro, cuando en el de rizos está al 85.
+   - Los pesos del tronco. Meshy colgaba el pecho de las clavículas: 9 puntos en el hueso del pecho, frente a 3241 en el de rizos. Así
+     el juego no podía medir el tronco y no apartaba los brazos.
+7. `tools/pelotari-tacos.mjs`: los tacos en su textura.
+8. `tools/pelotari-colorada.mjs`: la colorada, que es la misma camiseta con los colores de la colorada del de rizos.
+9. `tools/pelotari-clips.mjs`: todos los movimientos y golpes del de rizos en su esqueleto, el completo (2048) y el ligero (1024).
+
+**Comprobar en el juego** (cambiando sus archivos un momento por los del de rizos y devolviéndolos con `git checkout`):
+
+- Que los brazos no se metan en el tronco en ningún golpe. `tools/pelotari-penetra.mjs` lo mide imagen a imagen en la malla y saca la
+  foto del peor momento de cada golpe.
+- Que la camiseta azul y la colorada sean iguales a las del de rizos, vistas una al lado de la otra.
+- Que todo se vea bien a 1280×720 y a 844×390.
+- Vídeos de los golpes para el autor.
 
 ## 4. Movimientos que tiene que llevar
 

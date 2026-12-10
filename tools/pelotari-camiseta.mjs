@@ -288,7 +288,15 @@ export async function camiseta(doc, fuente, { log = console.log } = {}) {
     // 3. en cada punto del cuerpo: la distancia al borde (s), a la raya (d) y cuánta raya (r), en decímetros para que quepan en ±1
     // (y de qué borde es cada punto —ZONA: 1 el cuello, 2 la manga, 3 el bajo—, para la tira del cuello y los dobladillos)
     let ZONA = 0;
+    // (LA AXILA: LA PIEL DE DENTRO DEL BRAZO ES BRAZO. En la chica de Meshy, junto a la axila, la cara de dentro del brazo va menos de la
+    // mitad con el brazo —el resto, con el pecho y la clavícula—: contada como tronco, era camiseta, y bajo la manga salían jirones de
+    // camiseta y un trozo de la raya en el brazo (10 dic 2026). Lo que va algo con el brazo y mira hacia el cuerpo —su normal, hacia dentro—
+    // es la cara de dentro del brazo: se mide con la manga. El costado del tronco mira hacia fuera y el pecho hacia delante: no cambian)
+    const NOa = prim.getAttribute('NORMAL')?.getArray(), NM = new THREE.Matrix3().getNormalMatrix(T.K), nv3 = new THREE.Vector3();
+    const haciaDentro = (i, L) => { if (!NOa) return false; nv3.set(NOa[i * 3], NOa[i * 3 + 1], NOa[i * 3 + 2]).applyMatrix3(NM).normalize(); const lado = Math.sign(JP[(L ? 'Right' : 'Left') + 'Arm'].x - xc); return nv3.x * lado < -(+(process.env.AXILA_N || 0.35)); };
+    let nAxila = 0;
     const sDe = (i, p) => { ZONA = 0; if (!vale(dom[i], p)) return -1; const br = enBrazo(vL[i], vR[i], p); if (br) { ZONA = 2; return enCurva(curva['m' + br.L], br.a) - br.t; }
+      { const L = vL[i] > 0.15 ? 0 : vR[i] > 0.15 ? 1 : -1; if (L >= 0 && haciaDentro(i, L)) { const b = enBrazo(L ? 0 : 1, L ? 1 : 0, p); if (b.t > 0) { const s = enCurva(curva['m' + L], b.a) - b.t; if (s < 0) { nAxila++; ZONA = 2; return s; } } } }
       if (p[1] < yCad + 0.25) { ZONA = 3; return p[1] - enCurva(curva.bajo, Math.atan2(p[0] - xc, p[2] - zEje)); }
       // (cerca del cuello, la distancia de verdad, por el cuerpo, a la línea del borde: así la tira del cuello mide lo mismo en la pendiente
       // del trapecio que en el pecho —medida desde el eje, por delante salía el doble de ancha y en pico—; fuera, si es camiseta o no)
@@ -304,6 +312,7 @@ export async function camiseta(doc, fuente, { log = console.log } = {}) {
         // con el camuflaje; antes, solo en los puntos que iban con los huesos del tronco, se acababa antes de la axila)
         AT[i * 4 + 2] = 1; }
       if (SV[i] > 0) nCon++; }
+    if (nAxila) log(`axila: ${nAxila} puntos de la cara de dentro del brazo, medidos con la manga y no con el tronco`);
     const MV = new Float32Array(nv).fill(-0.1), MUA = new Float32Array(nv * 4);
     for (let i = 0; i < nv; i++) { MUA[i * 4] = -1; const L = fL[i] >= fR[i] ? 0 : 1, M = curva.mu[L]; if ((L ? fR : fL)[i] < 0.5 || !M) continue; const m = enMuneca(L, [WT[i * 3], WT[i * 3 + 1], WT[i * 3 + 2]]);
       if (m.r > 0.06 || m.t < M[0] - 0.03 || m.t > M[1] + 0.03) continue; MV[i] = Math.min(m.t - M[0], M[1] - m.t); MUA[i * 4] = dm(MV[i]); MUA[i * 4 + 1] = dm(m.t); MUA[i * 4 + 2] = dm(m.a * ARCO); }
