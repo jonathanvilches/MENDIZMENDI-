@@ -20,7 +20,7 @@ import { openFicha } from '../pelota/ficha.js';
 import { tusCualidades, tuPelotari, entrenosHoy } from './pelotariProgreso.js';
 import { pelotariCard, CARTA_ALTO, escudoDe } from '../ui/sportCard.js';
 import { BOTILLEROS, botilleroDe, retratoBotillero, figuraBotillero } from '../pelota/botilleroRetrato.js';
-import { hayNuevos, estiloElegido, ponEstilo, figuraNuevo, colorNuevo, ponColorNuevo } from '../pelota/estiloPelotari.js';
+import { hayNuevos, estiloElegido, ponEstilo, figuraNuevo, colorNuevo, ponColorNuevo, tieneModeloNuevo } from '../pelota/estiloPelotari.js';
 // los pelotaris del autor (src/ui/pelotariFig.js): sus nombres y sus figuras, también en las portadas del menú de pelota
 // (las ilustraciones de antes de esas portadas siguen en src/assets/pelota, sin cargarse)
 import { pelotariFig, pelotariSrc, RIVALES } from '../ui/pelotariFig.js';
@@ -848,7 +848,7 @@ function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' })
   // con los nuevos, tú con esa camiseta y el rival con la otra; con otra carta, con los de siempre. pelota/estiloPelotari.js)
   const prueba = hayNuevos() ? ['azul', 'rojo'].map(c => ({ k: EP_PRUEBA + c, name: eu ? 'Berria' : 'Nuevo', corto: c === 'rojo' ? (eu ? 'Gorria' : 'Rojo') : (eu ? 'Urdina' : 'Azul'), town: eu ? `Proban · ${c === 'rojo' ? 'gorriz' : 'urdinez'}` : `En prueba · de ${c === 'rojo' ? 'colorado' : 'azul'}`, stats: tusCualidades(), bonus, prueba: true, side: c, img: figuraNuevo(c) })) : [];
   const items = [...prueba, { k: '', name: yo.name, town: yo.town, stats: tusCualidades(), bonus, mia: true }, ...EST.filter(it => it.tiene),
-    ...L.map(q => ({ k: q.name, name: q.name, town: q.town, stats: pelotariStats(`${q.name} ${q.town}`, q.lv), bonus: (q.lv - 2) * 3 })), ...EST.filter(it => !it.tiene)];
+    ...L.map(q => ({ k: q.name, name: q.name, town: q.town, stats: pelotariStats(`${q.name} ${q.town}`, q.lv), bonus: (q.lv - 2) * 3, img: hayNuevos() && tieneModeloNuevo(q.name) ? figuraNuevo(colorNuevo(), q.name, true) : undefined })), ...EST.filter(it => !it.tiene)];   // (los de la plantilla que ya tienen su modelo nuevo, con su figura nueva: con ellos se juega con el nuevo; pelota/estiloPelotari.js, DE_PLANTILLA)
   const cerrada = (it) => !!it?.premium && !it.tiene;
   const rat = (it) => pelotariRating(it.stats, `${it.name} ${it.town || ''}`, it.bonus || 0);
   const tu = eu ? 'Zu' : 'Tú';
@@ -895,7 +895,7 @@ function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' })
     pon(Math.max(0, prueba.length && estiloElegido() === 'nuevo' && !sel ? items.findIndex(it => it.k === EP_PRUEBA + colorNuevo()) : items.findIndex(it => it.k === sel)), true);
     // (la carta de prueba juega con tu nombre y tus cualidades y el cuerpo nuevo; las demás, en Herri Pilota, con los de siempre)
     const fin = (k) => { ro?.disconnect(); dejaNombres(); removeEventListener('keydown', tecla, true); lgFuera(r);
-      if (prueba.length && k != null) { const n = k.startsWith(EP_PRUEBA); ponEstilo(n ? 'nuevo' : 'clasico'); if (n) { ponColorNuevo(k.slice(EP_PRUEBA.length)); k = ''; } }
+      if (prueba.length && k != null) { const n = k.startsWith(EP_PRUEBA); ponEstilo(n || tieneModeloNuevo(k) ? 'nuevo' : 'clasico'); if (n) { ponColorNuevo(k.slice(EP_PRUEBA.length)); k = ''; } }
       res(k); };
     // (las teclas, aquí y solo aquí: debajo puede estar el anillo de los campeonatos, que también las oye)
     const tecla = (e) => {
@@ -1401,8 +1401,8 @@ export function torneoPanel(T, here = null, o = null) {
     const col = m ? coloresPartido(`${pairs ? m.rival.mates[0] : m.rival.name} (${m.rival.town})`, m.level, m.mate?.name, m.partner?.name).colors : { you: 'azul', rival: 'rojo' };
     // (con el pelotari nuevo, las cartas del duelo con su figura, como en El Circuito: la tuya con tu camiseta y la del rival con
     // la otra; el autor, 6 dic, noche: «que sea todo la misma identidad»)
-    const nvC = hayNuevos() && estiloElegido() === 'nuevo' && !T.yo, cYo = colorNuevo(), cRv = cYo === 'rojo' ? 'azul' : 'rojo';
-    const youCard = (w) => pelotariCard({ figura: nvC ? figuraNuevo(cYo) : undefined, premium: !!T.yo?.estrella, fig: T.yo?.estrella ? (E => (E?.rareza ? E.name : E?.base))(estrellaDe(T.yo.name)) : undefined, name: pairs ? yp.mates[0] : yp.name, town: yp.town, side: nvC ? cYo : col.you, role: pairs ? 'Del' : 'Mano', w, bonus: youBonus(T), stats: tusStats(T), pop: true, lang, yo: !T.yo });
+    const nvC = hayNuevos() && estiloElegido() === 'nuevo' && (!T.yo || tieneModeloNuevo(T.yo.name)), cYo = colorNuevo(), cRv = cYo === 'rojo' ? 'azul' : 'rojo';
+    const youCard = (w) => pelotariCard({ figura: nvC ? figuraNuevo(cYo, yp.name || '', true) : undefined, premium: !!T.yo?.estrella, fig: T.yo?.estrella ? (E => (E?.rareza ? E.name : E?.base))(estrellaDe(T.yo.name)) : undefined, name: pairs ? yp.mates[0] : yp.name, town: yp.town, side: nvC ? cYo : col.you, role: pairs ? 'Del' : 'Mano', w, bonus: youBonus(T), stats: tusStats(T), pop: true, lang, yo: !T.yo });
     // (tres franjas, como en los juegos de deportes: la cabecera; dos paneles con su rótulo, el partido y la clasificación;
     // y abajo, de lado a lado, la barra de acciones con Salir, el frontón y ¡A jugar!. Antes los botones y el frontón iban
     // apilados debajo de las cartas)
@@ -1704,7 +1704,7 @@ export function circuitoPanel(T) {
     // (las figuras, las de los pelotaris con los que se juega el partido: en Herri Pilota, el pelotari nuevo de azul y de colorado
     // —el tuyo con la camiseta que elegiste y el rival con la otra—, las mismas de «Elige tu pelotari»; con los de siempre, las
     // suyas. El autor, 6 dic, noche: «utiliza otras imágenes para lo de próximo partido»)
-    const nuevos = hayNuevos() && estiloElegido() === 'nuevo' && !T.yo, cYo = colorNuevo(), cRv = cYo === 'rojo' ? 'azul' : 'rojo';
+    const nuevos = hayNuevos() && estiloElegido() === 'nuevo' && (!T.yo || tieneModeloNuevo(T.yo.name)), cYo = colorNuevo(), cRv = cYo === 'rojo' ? 'azul' : 'rojo';
     const boton = (a, t) => `<button type="button" class="lg-btn go c3-jugar cx-jugar" data-a="${a}">${t}</button>`;
     // (las rondas hasta la txapela, en fila y unidas: las jugadas con su visto y la que toca encendida; la ronda sale una sola
     // vez, aquí; y debajo, lo que da ganarlo)
@@ -1718,7 +1718,7 @@ export function circuitoPanel(T) {
     const col = m ? coloresPartido(`${pairs ? m.rival.mates[0] : m.rival.name} (${m.rival.town})`, m.level, m.mate?.name, m.partner?.name).colors : { you: 'azul', rival: 'rojo' };
     const sa = nuevos ? cYo : col.you, sb = sa === 'rojo' ? 'azul' : 'rojo', COLS = { azul: ['#7cc4ff', 'rgba(90,160,255,.30)'], rojo: ['#ff7a8a', 'rgba(255,80,110,.28)'] };
     const colores = `--ca:${COLS[sa][0]};--cb:${COLS[sb][0]};--ca2:${COLS[sa][1]};--cb2:${COLS[sb][1]}`, sede = pueblo(sedeAhora);
-    const cartaYo = pelotariCard({ figura: nuevos ? figuraNuevo(cYo) : undefined, premium: !!T.yo?.estrella, fig: T.yo?.estrella ? (Y => (Y?.rareza ? Y.name : Y?.base))(estrellaDe(T.yo.name)) : undefined, name: pairs && yp.mates ? yp.mates[0] : yp.name || yoN, town: yp.town, side: sa, role: pairs ? 'Del' : 'Mano', w: 200, bonus: youBonus(T), stats: tusStats(T), lang: L, yo: !T.yo });
+    const cartaYo = pelotariCard({ figura: nuevos ? figuraNuevo(cYo, yp.name || '', true) : undefined, premium: !!T.yo?.estrella, fig: T.yo?.estrella ? (Y => (Y?.rareza ? Y.name : Y?.base))(estrellaDe(T.yo.name)) : undefined, name: pairs && yp.mates ? yp.mates[0] : yp.name || yoN, town: yp.town, side: sa, role: pairs ? 'Del' : 'Mano', w: 200, bonus: youBonus(T), stats: tusStats(T), lang: L, yo: !T.yo });
     // (en medio, centrado, el torneo: qué es, cómo se llama y sus rondas; y debajo, según toque, el partido o lo que has sacado)
     const cab = `<small class="cx-k">${C ? (eu ? 'Amaitutako txapelketa' : 'Torneo terminado') : (eu ? 'Hurrengo partida' : 'Próximo partido')}</small><b class="cx-t">${esc(T.nombre?.[L] || T.nombre?.es || '')}</b>${rondas}`;
     // (acabado, enfrente de tu carta: cómo quedas en el escalafón, en grande)

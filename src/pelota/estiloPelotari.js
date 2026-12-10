@@ -13,6 +13,7 @@
 // ajuste ni se ve.
 import { PILOTA } from '../web/pilota.js';
 import { pelotariGirl } from '../ui/pelotariFig.js';
+import { fold } from '../util/text.js';
 // (la figura del chico nuevo para su carta, de cuerpo entero como las de los de siempre, de azul y de colorado, con los brazos
 // cruzados como en los retratos de los pelotaris profesionales: ilustradas con Higgsfield a partir de su modelo 3D, con el
 // acabado de las cartas de siempre; el autor, 2 dic 2026: «que salga con los brazos cruzados»)
@@ -22,7 +23,8 @@ import FIGURA_ROJO from '../assets/pelotaris-nuevos/figura-pelotari-nuevo-rojo.w
 // del primero—, pero el autor lo quitó: «No me gusta el nuevo pelotari… no tiene movimiento en el cuello… Prefiero el que teníamos
 // antes». Las variantes que vengan, con el cuerpo de este: se añaden aquí y en NUEVOS)
 // (10 dic 2026, noche: la de la chica nueva, sacada de su modelo 3D, de azul y de colorado —tools: scratch figura.mjs—; el autor: «Añadimos
-// también su tarjeta, su card, con su nombre y todo». Provisional, hasta tener la ilustrada con los brazos cruzados como la del de rizos)
+// también su tarjeta, su card, con su nombre y todo». Desde la misma noche, las ilustradas con los brazos cruzados, como la del de rizos —Higgsfield,
+// gpt_image_2_6, con la figura del de rizos y la cara del modelo de referencia—: la chica es Ane y el chico, Iñaki —DE_PLANTILLA—)
 import FIGURA_CHICA1 from '../assets/pelotaris-nuevos/figura-pelotari-chica1.webp?url';
 import FIGURA_CHICA1_ROJO from '../assets/pelotaris-nuevos/figura-pelotari-chica1-rojo.webp?url';
 import FIGURA_CHICO1 from '../assets/pelotaris-nuevos/figura-pelotari-chico1.webp?url';
@@ -30,7 +32,7 @@ import FIGURA_CHICO1_ROJO from '../assets/pelotaris-nuevos/figura-pelotari-chico
 const FIGURAS = { pelotari_nuevo: FIGURA, pelotari_nuevo_rojo: FIGURA_ROJO, pelotari_nuevo_chica1: FIGURA_CHICA1, pelotari_nuevo_chica1_rojo: FIGURA_CHICA1_ROJO, pelotari_nuevo_chico1: FIGURA_CHICO1, pelotari_nuevo_chico1_rojo: FIGURA_CHICO1_ROJO };
 /** La figura de la carta de un pelotari nuevo: la del modelo que le toca —el tuyo, siempre el primero; los demás, por su nombre— */
 // (si es chica, la de la chica —con su nombre se sabe, como en el partido: game/fronton.js, pelotariGirl—; el tuyo, siempre el de tu carta)
-export const figuraNuevo = (color, nombre = '', tuyo = true) => FIGURAS[eligeNuevo(color, !tuyo && !!nombre && pelotariGirl(nombre), nombre, tuyo)] || (color === 'rojo' ? FIGURA_ROJO : FIGURA);
+export const figuraNuevo = (color, nombre = '', tuyo = true) => FIGURAS[eligeNuevo(color, !tuyo && !!nombre && pelotariGirl(nombre), tuyo && !tieneModeloNuevo(nombre) ? '' : nombre, tuyo)] || (color === 'rojo' ? FIGURA_ROJO : FIGURA);
 const K = 'pelotaris-estilo';
 // (10 dic 2026, noche: la chica nueva, hecha con el cuerpo, la camiseta y los movimientos del de rizos y solo su cabeza —tools/pelotari-cabeza.mjs—.
 // El autor: «Pues ya lo tienes… añade esta chica… al juego». La única chica nueva: las de noviembre siguen en la carpeta, pero no salen)
@@ -76,7 +78,17 @@ export function modeloNuevo(color, chica = false, nombre = '', tuyo = false) {
 // (cuál de los nuevos: el tuyo, siempre el primero —el de tu carta, el que conoces—; los demás, entre los otros, cada uno siempre el
 // mismo, por su nombre —sin la coma ni la inicial que se le añade si se llama como tú—, para que su modelo y su carta coincidan)
 const clave = (n) => String(n || '').split(',')[0].trim().toLowerCase().replace(/\s+[a-zñ]\.$/, '');
+// (CADA PELOTARI DE LA PLANTILLA, CON SU MODELO NUEVO EN CUANTO LO TIENE —el autor, 10 dic 2026: «para Herri Pilota serán todos los jugadores
+// nuevos… hay que crear imágenes nuevas para ellas, para ellos»; «súbelos a pelotaris para que se puedan elegir»—. Hechos con el cuerpo
+// del de rizos y su propia cabeza, tools/pelotari-cabeza.mjs. Por el nombre tal cual de la plantilla —no el que se le parece—: con ese
+// nombre, de rival o elegido en «Elige tu pelotari», sale con el suyo y su carta lleva su figura)
+export const DE_PLANTILLA = { ane: 'pelotari_nuevo_chica1', inaki: 'pelotari_nuevo_chico1' };
+const idPlantilla = (n) => fold(String(n || '').split(/[,·(]/)[0]).split(/\s+/)[0] || '';
+const modeloDe = (nombre, c) => { const m = DE_PLANTILLA[idPlantilla(nombre)]; if (!m) return null; const k = c === 'rojo' ? m + '_rojo' : m; return HAY.has(k) ? k : null; };
+/** ¿Tiene ya ese pelotari de la plantilla su modelo nuevo? */
+export const tieneModeloNuevo = (nombre) => !!modeloDe(nombre, 'azul');
 function eligeNuevo(color, chica = false, nombre = '', tuyo = false) {
+  { const m = nombre && modeloDe(nombre, color); if (m) return m; }
   // (las chicas nuevas siguen paradas: con «En prueba», si te toca una chica o el rival es chica, sale también el chico nuevo,
   // para que el partido sea entero entre los dos pelotaris nuevos, de azul y de colorado. El autor, 2 dic 2026: «añades dos
   // jugadores en rojo y en azul para jugar un partido completo con dos jugadores nuevos»)
