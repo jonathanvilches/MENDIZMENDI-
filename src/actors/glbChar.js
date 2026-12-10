@@ -3386,20 +3386,22 @@ export function armSwing(char, get, { windOnly = false } = {}) {
   const _pgA = new THREE.Vector3(), _pgD = new THREE.Vector3(), _pgN = new THREE.Vector3(), _pgS = new THREE.Vector3();
   // (la esfera de radio r que sale de S hacia D —unitario—: cuánto avanza hasta tocar el primer punto de la mano; 0 si ya toca al salir,
   // Infinity si por ahí no hay mano)
-  const rayoMano = (L, S, D, r) => {
+  // (y en hit, si se pasa, el punto de la mano que toca primero)
+  const rayoMano = (L, S, D, r, hit = null) => {
     let t = Infinity; const R2 = r * r;
     for (const { b, p } of L) {
       const e = b.matrixWorld.elements;
       for (let i = 0; i < p.length; i += 3) {
         const x = p[i], y = p[i + 1], z = p[i + 2];
         const wx = e[0] * x + e[4] * y + e[8] * z + e[12] - S.x, wy = e[1] * x + e[5] * y + e[9] * z + e[13] - S.y, wz = e[2] * x + e[6] * y + e[10] * z + e[14] - S.z;
-        const w2 = wx * wx + wy * wy + wz * wz; if (w2 < R2) return 0;
+        const w2 = wx * wx + wy * wy + wz * wz; if (w2 < R2) { if (hit) hit.set(wx + S.x, wy + S.y, wz + S.z); return 0; }
         const a = wx * D.x + wy * D.y + wz * D.z, q = w2 - a * a;
-        if (a > 0 && q < R2) { const tt = a - Math.sqrt(R2 - q); if (tt < t) t = tt; }
+        if (a > 0 && q < R2) { const tt = a - Math.sqrt(R2 - q); if (tt < t) { t = tt; if (hit) hit.set(wx + S.x, wy + S.y, wz + S.z); } }
       }
     }
     return t;
   };
+  const _pgH = new THREE.Vector3(), _pgT = new THREE.Vector3(), _pgF = new THREE.Vector3();
   char.pegaAMano = (Bc, r, lado) => {
     const K = lado === 'L' ? IKL : IKR, L = puntos(lado), pal = lado === 'L' ? palmaL() : palma(); if (!K || !L) return -1;   // (-1: no se puede; 0: ya la toca)
     char.root.updateMatrixWorld(true);
@@ -3409,10 +3411,19 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     // y delante del centro de la palma a su grosor, que es lo que más sobresale de ella, quedaba a 7 mm)
     if (pal && !globalThis.__tacoRayo) {
       const sc = K.h.getWorldScale(_pgD).x;
-      K.h.localToWorld(_pgA.copy(tacoLoc(K, pal))); _pgN.copy(pal.n).transformDirection(K.h.matrixWorld);
-      _pgS.copy(_pgA).addScaledVector(_pgN, pal.grosor * sc + r + 0.03); _pgD.copy(_pgN).negate();
-      const t = rayoMano(L, _pgS, _pgD, r);
-      if (t < Infinity) _pgS.addScaledVector(_pgD, t); else _pgS.copy(_pgA).addScaledVector(_pgN, pal.grosor * sc + r);
+      K.h.localToWorld(_pgA.copy(tacoLoc(K, pal))); _pgN.copy(pal.n).transformDirection(K.h.matrixWorld); _pgF.copy(pal.d).transformDirection(K.h.matrixWorld);
+      // (EN LOS TACOS, NO EN UN DEDO —10 dic 2026; el autor: «que la pelota toque la mano al golpear. Toque los tacos»—: con la mano en cuna, en
+      // la derecha el anular asomaba por delante del taco y la pelota lo tocaba a él primero, 2,6 cm hacia las puntas. Si lo primero que toca
+      // queda más de 1,2 cm hacia los dedos, la pelota se corre ese tanto hacia la muñeca, como mucho 3 cm, y se vuelve a acercar: queda en el
+      // taco, con la base de los dedos alrededor)
+      let off = 0, t = Infinity;
+      for (let it = 0; it < 3; it++) {
+        _pgT.copy(_pgA).addScaledVector(_pgF, -off); _pgS.copy(_pgT).addScaledVector(_pgN, pal.grosor * sc + r + 0.03); _pgD.copy(_pgN).negate();
+        t = rayoMano(L, _pgS, _pgD, r, _pgH); if (t === Infinity) break;
+        const haciaDedos = _pgH.sub(_pgA).dot(_pgF); if (haciaDedos < 0.012 || off >= 0.03) break;
+        off = Math.min(0.03, off + haciaDedos - 0.004);
+      }
+      if (t < Infinity) _pgS.addScaledVector(_pgD, t); else _pgS.copy(_pgT).addScaledVector(_pgN, pal.grosor * sc + r);
       const d = Bc.distanceTo(_pgS); Bc.copy(_pgS); return d < 5e-4 ? 0 : d;
     }
     if (pal) K.h.localToWorld(_pgA.copy(pal.c)); else K.h.getWorldPosition(_pgA);

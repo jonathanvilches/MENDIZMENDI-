@@ -140,7 +140,7 @@ const EN = { cortada: 0.05, cortPow: 0.025, racha: 0.75, rachaT: 9, dos: 0.035, 
 // (desde el 8 dic, noche, la franja de la pared, 1,5 m —antes 1,1—: en 90 s de partido no salió ni una izquierda, y el autor: «me
 // cuesta mucho ver los golpeos tanto de derecha como de izquierda… es muy importante que aparezcan todos los golpeos». Sigue siendo
 // lo arrimado a la pared: de los 10 m de ancho, el metro y medio de la izquierda)
-export const MANO = { pared: 1.5, ancho: 0.25, aparta: 0.3 };
+export const MANO = { pared: 1.5, ancho: 0.25, aparta: 0.3, lado: 0.35 };   // (lado: a cuánto de la pelota se pone el que ya ha preparado el golpe con una mano)
 // (Y DESDE EL 9 DIC, NOCHE, LA MITAD IZQUIERDA OTRA VEZ CON LA IZQUIERDA. El autor: «Le cuesta mucho golpear con el brazo izquierdo
 // cuando las pelotas están de la mitad hacia la izquierda del frontis». El diestro, de la mitad del frontis —la raya del medio— hacia
 // la izquierda, con la izquierda; el zurdo, como estaba: con la derecha solo lo pegado a la raya del ancho)
@@ -188,6 +188,7 @@ function shotEnergy(shot, sub, pow, volea) {
 // justo es cuando la pelota llega a tu mano (la distancia más corta a ti, a buena altura): antes, sale «pronto» (se va a
 // la izquierda y más alta); después, «tarde» (a la derecha y más baja). TOL: lo que se perdona, según el nivel
 const SWEET = 0.05, SWING_WIN = 0.34, CAM_WIN = 0.55, CAM_LAT = 0.1, CAM_HOLD = 0.4;
+const AYUDA_GIRO = 0;   // (la ayuda que torcía tu carrera hacia la pelota: fuera, el joystick manda del todo; movePlayers)
 // (EL GOLPE QUE ESPERA A LA PELOTA, 30 nov 2026; el autor, tras jugar en casa: «va muy despacio… no coge ninguno de los
 // movimientos del brazo… esto hay que hacerlo de otra manera». Con la cámara, el gesto llega tarde y a destiempo: había que
 // acertar el instante con el brazo entero, y casi todo se iba al aire. Ahora el gesto que haces mientras la pelota viene
@@ -1078,7 +1079,7 @@ export class PelotaGame {
     return this.pred;
   }
   // Dónde conviene estar para golpear: la primera muestra golpeable a la que se llega a tiempo
-  interceptFor(who, speed, react) {
+  interceptFor(who, speed, react, lado = null) {   // (lado: 1, con la pelota a su derecha —la derecha—; −1, a su izquierda; null, como siempre)
     const R = this.rally; if (!R || R.turn !== this.side(who)) return null;
     const pl = this.players[who], pr = this.prediction();
     // ¿va al fondo? (el primer bote en el último cuadro: un cañonazo que se deja botar y, si llega, se juega del rebote)
@@ -1112,7 +1113,7 @@ export class PelotaGame {
       // (y a su lado, no encima: en la mitad de la izquierda, al exterior, con la pelota a su izquierda para darle con la
       // izquierda; en la de la derecha, al interior, con la pelota a su derecha; MANO)
       // (y apuntando a la derecha, con la pelota a su izquierda, para darle con la izquierda: pideIzquierda)
-      const c = { x: clamp(s.x + MANO.aparta * (izqAim ? 1 : manoDe(s.x, this.zurdo?.[who])), -COURT.W / 2 + 0.45, COURT.W / 2 + 2.5), z: s.z + 0.25, t: have, air: bounces < 1, llega: need <= have, y: s.y };
+      const c = { x: clamp(s.x + (lado ? -lado * MANO.lado : MANO.aparta * (izqAim ? 1 : manoDe(s.x, this.zurdo?.[who]))), -COURT.W / 2 + 0.45, COURT.W / 2 + 2.5), z: s.z + 0.25, t: have, air: bounces < 1, llega: need <= have, y: s.y };
       // (de bote, entre los sitios a los que llega, el de la pelota a mejor altura, de la rodilla a la cintura: mejorLuego)
       if (need <= have) { if (bounces >= 1) { if (!bote || Math.abs(s.y - yObj) < Math.abs(bote.y - yObj)) bote = c; continue; } if (alto && s.y >= 1.2 && !gancho) gancho = c;
         if (ai?.quiere && need + AIRE.holgura <= have && s.y >= AIRE.y0 && s.z < 22 && s.z > 4 && (!deAire || Math.abs(s.y - yA) < Math.abs(deAire.y - yA))) deAire = c;
@@ -1568,8 +1569,11 @@ export class PelotaGame {
       // ayuda: solo mientras mueves el joystick, y solo endereza un poco la carrera hacia donde llegará la pelota si ya
       // vas más o menos hacia allí. Sin tocar el joystick, el pelotari no se mueve. (Antes se acercaba solo a la pelota y,
       // con el botón mantenido, iba solo del todo: se veía moverse sin haberlo pedido)
+      // (DESDE EL 10 DIC 2026, SIN ESA AYUDA: el pelotari va exactamente hacia donde apunta el joystick. El autor: «si sigue el joystick
+      // exactamente». La ayuda torcía la carrera hasta 7° en normal y 17° en iniciación hacia donde llegaría la pelota; lo que se anticipa
+      // ahora es el cuerpo, que se coloca para el golpe al final —match.js, ESTIRA y MANO_A— sin cambiar adónde vas. AYUDA_GIRO > 0 la vuelve)
       const im = Math.hypot(mx, mz);
-      if (this.lvl.assist > 0 && im > 0.2 && this.phase === 'rally' && this.rally.turn === 'you' && this.takerOf('you') === 'you') {   // (por parejas, solo si es tuya)
+      if (AYUDA_GIRO > 0 && this.lvl.assist > 0 && im > 0.2 && this.phase === 'rally' && this.rally.turn === 'you' && this.takerOf('you') === 'you') {   // (por parejas, solo si es tuya)
         const c = this.interceptFor('you', YOU_RUN, 0.1);
         if (c) {
           const dx = c.x - you.x, dz = c.z - you.z, d = Math.hypot(dx, dz), cos = d > 0.3 ? (dx * mx + dz * mz) / (d * im) : 0;
@@ -1583,7 +1587,10 @@ export class PelotaGame {
       // por la pelota, como antes del control total: si no, apuntar te dejaba quieto, o te llevaba hacia donde apuntabas, y
       // la pelota pasaba de largo. Sin el botón, solo te mueves tú. (Con la cámara no hay mando: el golpe lo das con el brazo)
       if (inp.aiming && this.phase === 'rally' && this.rally.turn === 'you' && this.takerOf('you') === 'you') {
-        const c = this.interceptFor('you', YOU_RUN, 0.1);
+        // (Y SE PONE CON LA PELOTA DEL LADO DE LA MANO QUE PREPARA —10 dic 2026; el autor: «que el pelotari intuya el movimiento para colocarse y
+        // preparar el golpe»—: con el botón, iba debajo de la pelota y, en medio de la cancha, la mano salía a suertes: preparaba una y pegaba con
+        // la otra. inp.ladoGolpe, match.js readInput: el golpe que ya prepara. Con la cámara, como antes, más abajo)
+        const c = this.interceptFor('you', YOU_RUN, 0.1, !this.camara && inp.ladoGolpe ? inp.ladoGolpe : null);
         // (con la cámara, más deprisa y sin frenar tanto al llegar: no hay mando con el que ayudarle, y antes llegaba tarde
         // y la pelota le pasaba por delante)
         if (c) { const help = Math.max(this.lvl.assist, this.camara ? YOU_RUN * 1.05 : 5.4) * (1 - this.tired('you') * 0.3) * (this.camara || you.esprint ? Math.max(1, you.ritmo || 1) : 1) * paso, dx = c.x - (this.camara ? (inp.ladoGolpe ?? 1) * 0.45 : 0) - you.x, dz = c.z - you.z, d = Math.hypot(dx, dz); if (d > 0.25) { const k = Math.min(help, this.camara ? d * 4.5 + 0.6 : d * 2.5); vx += dx / d * k; vz += dz / d * k; } }

@@ -1674,7 +1674,9 @@ export class PelotaMatch {
     if (aiming) I.lastAim = A;
     const aim = rel && I.lastAim ? I.lastAim : A; if (rel) I.lastAim = null;
     const out = { mx: aiming ? 0 : x, mz: aiming ? 0 : -y, aiming, hit: !!I.hitQ, drop: !!I.dropQ, cut: !!I.cutQ, power: I.power, aimX: aim.x, aimY: aim.y, descansoFin: !!this.finDesc,
-      sprint: !!(k.shift || I.sprintOn || this.t < (I.sprintT || 0)) };   // (el esprint: Mayúsculas o el botón, mantenidos; o la arrancada de un toque)
+      sprint: !!(k.shift || I.sprintOn || this.t < (I.sprintT || 0)),   // (el esprint: Mayúsculas o el botón, mantenidos; o la arrancada de un toque)
+      // (con qué mano prepara el golpe —1 la derecha, −1 la izquierda—: con el botón, game.js lo coloca con la pelota de ese lado)
+      ladoGolpe: this.prepDe?.you ? (/L$/.test(this.prepDe.you) ? -1 : 1) : null };
     this.finDesc = false;
     I.hitQ = I.dropQ = I.cutQ = false;
     return out;
@@ -2201,7 +2203,12 @@ export class PelotaMatch {
   // (el golpe que prepara: tú, con el botón que mantienes —o el que soltaste y aún espera la pelota— y hacia donde apuntas; la
   // máquina, con el golpe que ya ha decidido, game.js planDe. Desde donde estará al tocarla)
   armaPara(who, P, cp, tc) {
-    const g = this.game, Pf = { x: P.x + (P.vx || 0) * tc, z: P.z + (P.vz || 0) * tc, yaw: P.yaw };
+    // (de cara al frontis, como pegará —se planta antes del golpe—, y no hacia donde corre ahora: corriendo de lado o hacia el fondo, la
+    // pelota le quedaba «a la izquierda» o «a la derecha» según la carrera y el golpe que preparaba cambiaba de mano a medio armar —medido
+    // con un jugador de joystick, 10 dic 2026—)
+    // (y dónde estará, con su carrera de ahora pero solo unas décimas: al llegar frena junto a la pelota, y con toda la carrera se le daba
+    // pasado de largo y la pelota «al otro lado»)
+    const g = this.game, th = Math.min(tc, 0.35), Pf = { x: P.x + (P.vx || 0) * th, z: P.z + (P.vz || 0) * th, yaw: Math.PI };
     let req = false, aim = null, gancho = false;
     if (who === 'you' && !g.autoplay) { const I = this.input, k = I.charge?.kind; const suelto = (P.swing || 0) > 0; req = I.charge ? (k === 'drop' ? 'dejada' : k === 'cut' ? 'cortada' : false) : suelto ? P.dropReq || false : false; aim = I.charge ? I.lastAim : suelto ? P.aim : null; }   // (sin pulsar ni golpe soltado —solo colocándose—, ni el botón ni la puntería del golpe de antes)
     else { const s = g.planDe?.(who); if (s) { req = s.drop === 'cortada' ? 'cortada' : s.drop ? 'dejada' : false; aim = s.aim; gancho = !!s.gancho; } }   // (la dejada de la máquina es drop: true)
@@ -2220,7 +2227,9 @@ export class PelotaMatch {
     // (las jugadas de defensa que pasó el autor: el besagain, con la pelota alta y lejos del frontis, por encima del hombro; y el bote
     // pronto, nada más botar, muy agachado y corto. Noviembre de 2026)
     if (e && P) { const req = e.shot === 'cortada' || e.req === 'cortada' ? 'cortada' : e.shot === 'dejada' ? 'dejada' : false;
-      let g = e.shot === 'gancho' ? ganchoMano() : this.golpeQue(who, P, { x: e.x, y: e.y, z: e.z, aire: !!e.volea }, { req, aim: this.game.aimDe?.(who) || (who === 'you' ? P.aim : null), recien: !e.volea && e.y < 0.4 && this.t - (this.botaT ?? -9) < 0.1 });
+      // (de qué lado le queda, de cara al frontis, como pega y como lo preparó: armaPara. 10 dic 2026)
+      const Pc = { x: P.x, z: P.z, yaw: Math.PI };
+      let g = e.shot === 'gancho' ? ganchoMano() : this.golpeQue(who, Pc, { x: e.x, y: e.y, z: e.z, aire: !!e.volea }, { req, aim: this.game.aimDe?.(who) || (who === 'you' ? P.aim : null), recien: !e.volea && e.y < 0.4 && this.t - (this.botaT ?? -9) < 0.1 });
       // (el pelotari nuevo: si preparó uno de la misma familia, ese —el armado y el golpe, el mismo—. De bote —derecha, izquierda,
       // sotamano, golpe alto—, el que preparó aunque la pelota le llegue un poco más alta, más baja o más al otro lado de lo que
       // parecía: la mano llega igual a ella y el golpe no cambia en el último instante; de aire, igual entre la volea y la sotamano de
@@ -2230,8 +2239,10 @@ export class PelotaMatch {
         // (SALVO QUE LA PELOTA LE QUEDE CLARAMENTE AL OTRO LADO —9 dic 2026, noche, medido con tools/pelota-golpe-mano.mjs: una volea del rival,
         // preparada con la derecha, se dio con la derecha a una pelota que le pasaba 2 m por la izquierda—: si la pelota está a más de 25 cm del
         // lado de la otra mano, pega con esa mano, aunque cambie en el último momento)
-        const yaw = P.yaw ?? Math.PI, lat = (e.x - P.x) * Math.cos(yaw) - (e.z - P.z) * Math.sin(yaw), izP = /L$/.test(pr || ''), izG = /L$/.test(g || '');
-        const otroLado = pr && izP !== izG && (izP ? lat < -0.25 : lat > 0.25);
+        const yaw = Math.PI, lat = (e.x - P.x) * Math.cos(yaw) - (e.z - P.z) * Math.sin(yaw), izP = /L$/.test(pr || ''), izG = /L$/.test(g || '');
+        // (40 cm desde el 10 dic: con 25, una pelota que pasaba a 30 cm del otro lado cambiaba de mano en el último instante, la otra mano llegaba
+        // sin armar y la pelota tocaba el pulgar; a 40 cm la mano preparada aún llega cruzando un poco por delante del cuerpo)
+        const otroLado = pr && izP !== izG && (izP ? lat < -0.4 : lat > 0.4);
         if (pr && !otroLado && (fam(pr) === fam(g) || (!e.volea && BOTE.test(fam(pr)) && BOTE.test(fam(g))) || (e.volea && DEAIRE.test(fam(pr)) && DEAIRE.test(fam(g))))) g = pr;
         if (this.prepDe) delete this.prepDe[who];   // (cada preparado sirve para un golpe)
       }
@@ -2603,7 +2614,7 @@ export class PelotaMatch {
         // (el golpe que se prepara, el del sitio donde la va a tocar: de qué lado y a qué altura le llegará, con él ya allí.
         // Antes se miraba dónde estaba la pelota en ese momento y a veces armaba con una mano y pegaba con la otra)
         const cp = tc != null && g.phase === 'rally' && g.contactoP;
-        if (cp) { st.arma = golpeDe({ x: P.x + (P.vx || 0) * tc, z: P.z + (P.vz || 0) * tc, yaw: P.yaw }, cp.x, cp.y, cp.z, g.zurdo?.[who], this.nuevoDe(who));
+        if (cp) { st.arma = golpeDe({ x: P.x + (P.vx || 0) * tc, z: P.z + (P.vz || 0) * tc, yaw: Math.PI }, cp.x, cp.y, cp.z, g.zurdo?.[who], this.nuevoDe(who));   // (de cara al frontis, como en armaPara)
           if (g.izquierdaAncho?.(who)) st.arma = st.arma.replace(/L$/, '') + 'L';   // (apuntando a la derecha, arma la izquierda: pideIzquierda)
           // (de aire, antes del bote: por encima de la cabeza, el gancho, y a la altura del hombro, la volea, con la mano de su
           // lado, como en swingAnim; con su armado propio, que se ve venir el golpe. El autor, 2 dic 2026: «que el gancho y la
@@ -2627,7 +2638,9 @@ export class PelotaMatch {
           // autor, 8 dic 2026, noche: «cuando tú ya presiones el botón, el pelotari ya se arma dependiendo qué golpeo va a hacer… según
           // la lógica del juego, la posición del pelotari, tienes que intuir qué golpe va a realizar». Con la pelota aún en el aire,
           // armaba según su altura de ese momento y, al llegar, el golpe era otro: se cambiaba en el contacto, sin armado)
-          const ic = tc == null && tuya && this.input.charge ? g.interceptFor?.('you', 6.8, 0.1) : null;
+          // (Y SIN PULSAR TAMPOCO —10 dic 2026; el autor: «que el pelotari intuya el movimiento para colocarse y preparar el golpe»—: si aún
+          // no la tiene a tiro con su carrera de ahora —contactoEn—, el sitio donde se va a encontrar con ella, para colocarse ya mientras va)
+          const ic = tc == null && tuya ? g.interceptFor?.('you', 6.8, 0.1) : null;
           const cp = g.contactoP && tc != null ? g.contactoP : ic ? { x: ic.x, y: ic.y, z: ic.z - 0.25, bn: ic.air ? 0 : 1 } : tuya && this.input.charge ? { x: b.x, y: Math.max(0.8, b.y), z: b.z, bn: g.rally?.bounces ? 1 : 0 } : null;
           // (la máquina, desde 1,1 s antes de tocarla —antes 0,8—: le da tiempo a colocarse, armar entero y sostenerlo un instante, que se
           // vea. El autor, 8 dic 2026, noche: «tenemos que ver perfectamente todo el movimiento del pelotari, cómo arma la postura, cómo
@@ -2636,9 +2649,23 @@ export class PelotaMatch {
           // (y tú, sin haber pulsado, cuando la pelota ya viene a ti: tu pelotari se coloca para el golpe que le toca —de qué lado y a qué
           // altura—, sin armar el brazo; al pulsar, arma desde ahí. El autor: «que el propio pelotari intuya qué posición va a adoptar
           // para ese golpeo, más o menos por la posición en la cancha»)
-          coloca = tuya && !quiere && tc != null && tc < COLOCA_T && !g.camara;
-          if (cp && (quiere || coloca)) prep = this.armaPara(who, P, cp, tc ?? 0.5);
+          const tcC = tc ?? ic?.t ?? null;
+          coloca = tuya && !quiere && tcC != null && tcC < COLOCA_T && !g.camara;
+          if (cp && (quiere || coloca)) prep = this.armaPara(who, P, cp, tcC ?? 0.5);
+          // (Y LO PREPARADO, FIRME: el que ya prepara se queda mientras la jugada siga siendo la misma —del mismo tipo, o de bote los dos, o
+          // de aire los dos, como al pegar en swingAnim— y la pelota no se le vaya claramente al otro lado (más de 30 cm). Medido con un
+          // jugador de joystick, 10 dic 2026: 2 de cada 11 golpes cambiaban de golpe o de mano a medio armar, y el brazo se iba de uno a otro)
+          const A = (this.prepAnt ||= {})[who];
+          if (prep && A && A.g !== prep && this.t - A.t < 0.25 && cp && !/^(Saque|Gancho|Cortada|Dejada)/.test(A.g) && !/^(Saque|Gancho|Cortada|Dejada)/.test(prep)) {
+            const fam = (k) => String(k || '').replace(/L$/, ''), BOTE = /^(Hit|Low|High|BotePronto|Besagain)$/, DEAIRE = /^(Volea|Low)$/, aire = cp.bn === 0;
+            const misma = fam(A.g) === fam(prep) || (!aire && BOTE.test(fam(A.g)) && BOTE.test(fam(prep))) || (aire && DEAIRE.test(fam(A.g)) && DEAIRE.test(fam(prep)));
+            const tq = tcC ?? 0.5, fx = P.x + (P.vx || 0) * Math.min(tq, 0.35), lat = -(cp.x - fx), izA = /L$/.test(A.g), izN = /L$/.test(prep);   // (de cara al frontis: + a su izquierda)
+            const lim = 0.4 + 0.3 * Math.max(0, Math.min(1, (tq - 0.35) / 0.5));   // (lejos aún del golpe, más margen: aún se está colocando; al final, lo de swingAnim)
+            const otroLado = izA !== izN && (izA ? lat < -lim : lat > lim);
+            if (misma && !otroLado) prep = A.g;
+          }
         }
+        if (prep) (this.prepAnt ||= {})[who] = { g: prep, t: this.t };
         st.ge = { prep, soloColoca: !!prep && coloca }; if (prep) (this.prepDe ||= {})[who] = prep;
       }
       // (con herramienta, todos los golpes con la derecha, que es la que la lleva: el de la izquierda, de revés)

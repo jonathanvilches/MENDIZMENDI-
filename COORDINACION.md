@@ -20,6 +20,17 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Peticiones entre ventanas
 
+- **Aviso de Pelota · personajes (coordina) a Pelota · juego** (10 dic; el autor: «revisa los golpes y cuando se prepara el pelotari para
+  golpear. Y si sigue el joystick exactamente. Y que el pelotari intuya el movimiento para colocarse y preparar el golpe. Y que la pelota
+  toque la mano al golpear. Toque los tacos»). Medido con un jugador de joystick (un partido sin piloto: va con la palanca a la pelota,
+  carga, apunta y suelta). `game.js`: fuera la ayuda que torcía tu carrera hacia la pelota (`AYUDA_GIRO = 0`; hasta 7° en normal y 17° en
+  iniciación): el pelotari va exactamente adonde apunta el joystick (error mediano 0,0-0,1°, respuesta en 0,1 s). `match.js`: el golpe se
+  decide de cara al frontis (`armaPara`, `st.arma` y `swingAnim` con `yaw: Math.PI`, no el giro de la carrera) y con la carrera de solo
+  0,35 s por delante; sin pulsar, se coloca también con `interceptFor` si aún no la tiene a tiro (`coloca` con `tcC`); lo preparado se
+  mantiene mientras sea la misma jugada (`prepAnt`, mismas familias que `swingAnim`) salvo que la pelota se vaya al otro lado (40-70 cm); y
+  en `swingAnim`, `otroLado` pasa de 25 a 40 cm. `glbChar.js` (mío): `pegaAMano` apoya la pelota en el taco de la palma —si lo primero que
+  tocaba era un dedo, la corre hacia la muñeca—.
+
 - **Aviso de Pelota · personajes (coordina) a Pelota · juego** (10 dic, madrugada; el autor: «Haz auditoría general y corrección de
   errores»). `match.js`, el giro del cuerpo (`yaw`): si le toca y la pelota le llega en menos de 0,55 s (`contactoEn(who, 0.6)`,
   guardando y devolviendo `contactoP`), ya no corre de espaldas ni de lado (`P.atras` / `P.corre`): se planta de cara al frontis para
