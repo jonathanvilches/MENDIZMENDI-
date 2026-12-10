@@ -629,7 +629,10 @@ export class PelotaGame {
     // (la máquina que la tiene a mano pero espera a que llegue mejor —mejorLuego—: el contacto, el de cuando la va a tocar, no ahora;
     // si no, el golpe que prepara cambiaba en el último instante, de sotamano a derecha o de volea a otra cosa)
     const espera = !saque && (who !== 'you' || this.autoplay) && this.mejorLuego(who);
-    if (this.hittable(who) && !espera && (!saque || saqueBaja(this.ball, this.saqueY()))) return en(0, this.ball.p.x, this.ball.p.y, this.ball.p.z, saque ? null : R.bounces);
+    // (tú, de aire, aunque ya la tengas a mano: donde pasará más cerca —más abajo, si viene cayendo—, que es cuando le vas a dar; con la de
+    // ahora, el golpe que se preparaba cambiaba imagen a imagen mientras la pelota caía, de volea a sotamano en el último instante)
+    const tuAire = !saque && who === 'you' && !this.autoplay && R.bounces < 1;
+    if (this.hittable(who) && !espera && !tuAire && (!saque || saqueBaja(this.ball, this.saqueY()))) return en(0, this.ball.p.x, this.ball.p.y, this.ball.p.z, saque ? null : R.bounces);
     // (el saque, con su vuelo después del bote, con la física de la pelota: le pega bajando, por debajo de SAQUE_Y; la
     // carrera ya le lleva a ella)
     if (saque) { const b = this.ball.clone(), h = 1 / 240;
@@ -642,7 +645,7 @@ export class PelotaGame {
     const maquina = who !== 'you' || this.autoplay, yObj = 0.65 + (((R.hits || 0) * 0.618 + (who === 'you' ? 0.3 : 0)) % 1) * 0.6; let mejor = null;
     // (de aire, si la máquina ha decidido cogerla de aire —aireDe—: donde la pelota pasa más cerca de ella sin echársele encima, como
     // en mejorLuego: ahí la va a tocar)
-    const ai = maquina && R.bounces < 1 ? this._aire?.[who] : null; let aireM = null;
+    const ai = maquina && R.bounces < 1 ? this._aire?.[who] : null; let aireM = null, aireT = null;
     for (const s of pr.samples) {
       const t = s.t / this.tempo - el;
       if (t > hasta) { if (mejor) break; break; }
@@ -653,6 +656,11 @@ export class PelotaGame {
       const dS = Math.hypot(s.x - pl.x - (pl.vx || 0) * t, s.z - pl.z - (pl.vz || 0) * t), llega = dS < reach;
       if (ai?.quiere && bn < 1 && llega && s.y > AIRE.y0 - 0.1) { if (!aireM || (dS < aireM.d && dS > 0.62)) { aireM = { t, x: s.x, y: s.y, z: s.z, bn, d: dS }; continue; } if (dS > aireM.d + 0.02) break; continue; }
       if (aireM) break;
+      // (Y TÚ, DE AIRE, DONDE LA VAS A TOCAR: donde la pelota pasa más cerca de ti —como el momento justo, idealIn v—, no donde entra en tu
+      // alcance. Medido con un jugador de joystick, 10 dic 2026 (el autor: «la postura de volea… a veces le cuesta entrar»): en una pelota que
+      // cae, el primer punto a tu alcance estaba a 2,3 m de altura y el golpe se daba a 1,2; el golpe que se preparaba no era el que salía)
+      if (!maquina && bn < 1 && llega) { if (!aireT || dS < aireT.d) { aireT = { t, x: s.x, y: s.y, z: s.z, bn, d: dS }; continue; } if (dS > aireT.d + 0.02) break; continue; }
+      if (aireT) break;
       // (la máquina, de bote, deja subir la pelota hasta su altura —mejorLuego—: el contacto, el de esa altura, para que el
       // golpe que prepara sea el que de verdad da. Antes armaba una sotamano, esperaba a que subiera y pegaba de derecha)
       if (llega && maquina && bn >= 1) { if (!mejor || Math.abs(s.y - yObj) < Math.abs(mejor.y - yObj)) mejor = { t, x: s.x, y: s.y, z: s.z, bn }; continue; }
@@ -660,6 +668,8 @@ export class PelotaGame {
       if (llega) return en(t, s.x, s.y, s.z, bn);
     }
     if (aireM) return en(aireM.t, aireM.x, aireM.y, aireM.z, 0);
+    if (aireT) return en(aireT.t, aireT.x, aireT.y, aireT.z, 0);
+    if (tuAire && this.hittable(who)) return en(0, this.ball.p.x, this.ball.p.y, this.ball.p.z, R.bounces);
     return mejor ? en(mejor.t, mejor.x, mejor.y, mejor.z, mejor.bn) : null;
   }
   // el momento justo para golpear: cuándo pasa la pelota más cerca de ti, en segundos de reloj desde ahora, de bote (b:

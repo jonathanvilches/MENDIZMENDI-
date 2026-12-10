@@ -2260,7 +2260,9 @@ export class PelotaMatch {
         const otroLado = pr && izP !== izG && (izP ? lat < -0.4 : lat > 0.4);
         // (y junto a la pared, nunca lo preparado con la derecha: allí, con la izquierda sí o sí —enPared—)
         const paredDcha = enPared(e.x) && !izP;
-        if (pr && !otroLado && !paredDcha && (fam(pr) === fam(g) || (!e.volea && BOTE.test(fam(pr)) && BOTE.test(fam(g))) || (e.volea && DEAIRE.test(fam(pr)) && DEAIRE.test(fam(g))))) g = pr;
+        // (de aire, la volea preparada vale para la sotamano y al revés solo cerca de la altura que las separa —de 0,75 a 1,25 m—: una volea
+        // a la altura de la rodilla o una sotamano a la del hombro dejaban la pelota a medio metro de la mano. 10 dic 2026)
+        if (pr && !otroLado && !paredDcha && (fam(pr) === fam(g) || (!e.volea && BOTE.test(fam(pr)) && BOTE.test(fam(g))) || (e.volea && DEAIRE.test(fam(pr)) && DEAIRE.test(fam(g)) && Math.abs(e.y - 1.0) < 0.25))) g = pr;
         if (this.prepDe) delete this.prepDe[who];   // (cada preparado sirve para un golpe)
       }
       if (this.game.rally?.serve && this.game.rally.hits === 1) g = 'Low';   // (el saque, de sotamano y con la derecha: de abajo arriba)
@@ -2675,7 +2677,10 @@ export class PelotaMatch {
           const A = (this.prepAnt ||= {})[who];
           if (prep && A && A.g !== prep && this.t - A.t < 0.25 && cp && !/^(Saque|Gancho|Cortada|Dejada)/.test(A.g) && !/^(Saque|Gancho|Cortada|Dejada)/.test(prep)) {
             const fam = (k) => String(k || '').replace(/L$/, ''), BOTE = /^(Hit|Low|High|BotePronto|Besagain)$/, DEAIRE = /^(Volea|Low)$/, aire = cp.bn === 0;
-            const misma = fam(A.g) === fam(prep) || (!aire && BOTE.test(fam(A.g)) && BOTE.test(fam(prep))) || (aire && DEAIRE.test(fam(A.g)) && DEAIRE.test(fam(prep)));
+            // (de aire, la volea y la sotamano solo valen la una por la otra cerca de la altura que las separa —1 m, golpeQue—: con la pelota
+            // claramente a la altura del hombro, la volea entra aunque antes se preparase la sotamano. Medido con un jugador de joystick, 10 dic
+            // 2026 —el autor: «la postura de volea… a veces le cuesta entrar»—: se pegaban sotamanos a 1,2 m porque la sotamano se quedaba)
+            const misma = fam(A.g) === fam(prep) || (!aire && BOTE.test(fam(A.g)) && BOTE.test(fam(prep))) || (aire && DEAIRE.test(fam(A.g)) && DEAIRE.test(fam(prep)) && Math.abs(cp.y - 1.0) < 0.15);
             const tq = tcC ?? 0.5, fx = P.x + (P.vx || 0) * Math.min(tq, 0.35), lat = -(cp.x - fx), izA = /L$/.test(A.g), izN = /L$/.test(prep);   // (de cara al frontis: + a su izquierda)
             const lim = 0.4 + 0.3 * Math.max(0, Math.min(1, (tq - 0.35) / 0.5));   // (lejos aún del golpe, más margen: aún se está colocando; al final, lo de swingAnim)
             const otroLado = izA !== izN && (izA ? lat < -lim : lat > lim);

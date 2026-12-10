@@ -56,13 +56,24 @@ export async function camiseta(doc, fuente, { log = console.log } = {}) {
   for (let t = 0; t < IF.length; t += 3) { const c = [0, 1, 2].map((e) => (WF[IF[t] * 3 + e] + WF[IF[t + 1] * 3 + e] + WF[IF[t + 2] * 3 + e]) / 3); if (c[1] < yCad + 0.1 || c[1] > cuello - 0.06 || Math.abs(c[0]) > 0.15) continue;
     const u = (UF[IF[t] * 2] + UF[IF[t + 1] * 2] + UF[IF[t + 2] * 2]) / 3, v = (UF[IF[t] * 2 + 1] + UF[IF[t + 1] * 2 + 1] + UF[IF[t + 2] * 2 + 1]) / 3; cols.push(muestra(u, v)); }
   const hs = cols.map((c) => hsv(...c)).filter(([, s2]) => s2 > 0.25).sort((a, b) => a[0] - b[0]); const hCam = hs.length ? hs[hs.length >> 1][0] : 205, rojo = hueD(hCam, 0) < 30;
-  const esCamF = (c) => { const [h, s2, v] = hsv(...c); return rojo ? hueD(h, hCam) < 25 && s2 > 0.45 && v > 0.12 : hueD(h, hCam) < 30 && s2 > 0.25 && v > 0.12; };
+  // (solo los colores vivos de su camiseta: los pálidos son brillos pintados en su textura —en las axilas, junto a la raya— y, copiados,
+  // salían en el de rizos como trozos blancos al levantar el brazo y como un borde deshilachado en la raya; 10 dic 2026, el autor:
+  // «la arruga de la axila, cómo se estira la camiseta». Medido: su azul y sus manchas de camuflaje pasan de 0,8 de saturación; los
+  // brillos se quedan por debajo de 0,5)
+  // (y relativo a lo viva que es la propia camiseta: un brillo es algo menos saturado que el fondo —en la colorada, los brillos rosados
+  // pasan de 0,6—. Se mide el fondo con la regla suelta y luego se exige poco menos que él: CAMISETA_SAT, lo que se le quita)
+  const suelta = (c) => { const [h, s2, v] = hsv(...c); return hueD(h, hCam) < (rojo ? 25 : 30) && s2 > (rojo ? 0.45 : 0.25) && v > 0.12; };
+  const satF = (() => { const L = cols.filter(suelta).map((c) => hsv(...c)[1]).sort((x, y) => x - y); return L.length ? L[L.length >> 1] : 0.8; })();
+  const SAT = Math.max(rojo ? 0.45 : 0.25, satF - +(process.env.CAMISETA_SAT || 0.2));
+  const esCamF = (c) => suelta(c) && hsv(...c)[1] > SAT;
   const esBlanco = (c) => Math.min(...c) > 0.75 && Math.max(...c) - Math.min(...c) < 0.12;
   const esPielF = (c) => { const [h, s2, v] = hsv(...c); return c[0] > c[1] && c[1] >= c[2] * 0.9 && h > 8 && h < 48 && s2 > 0.15 && s2 < 0.75 && v > 0.3; };
   let media = [0, 0, 0], nm = 0; for (const c of cols) if (esCamF(c)) { for (let e = 0; e < 3; e++) media[e] += c[e]; nm++; }
   media = media.map((x) => x / Math.max(1, nm));
+  // (y donde no hay un color suyo que valga, el fondo de su camiseta —el color más repetido, sin las manchas del camuflaje—, no la media)
+  const vivos = cols.filter(esCamF), fondo = vivos.length ? [0, 1, 2].map((e) => { const L = vivos.map((c) => c[e]).sort((x, y) => x - y); return L[L.length >> 1]; }) : media;
   if (!nm) throw new Error('camiseta: no encuentro la camiseta del base');
-  log(`camiseta del base: tono ${hCam.toFixed(0)}°${rojo ? ' (colorada)' : ''}, color medio ${media.map((x) => Math.round(x * 255)).join(',')} (${nm} muestras)`);
+  log(`camiseta del base: tono ${hCam.toFixed(0)}°${rojo ? ' (colorada)' : ''}, saturación ${satF.toFixed(2)} (vale desde ${SAT.toFixed(2)}), color medio ${media.map((x) => Math.round(x * 255)).join(',')} (${nm} muestras)`);
 
   // (la raya blanca del base: a qué altura va por delante y por detrás. Se dibuja limpia, recta y de borde suave alrededor del tronco
   // —en el base salía dentada al pasarla píxel a píxel—, a esa altura, de RAYA_ANCHO de ancho)
@@ -72,6 +83,8 @@ export async function camiseta(doc, fuente, { log = console.log } = {}) {
   const med = (a) => { a.sort((x, y) => x - y); return a.length ? a[a.length >> 1] : null; };
   const yF = med(yb.f), yD = med(yb.d) ?? yF, ANCHO = +(process.env.RAYA_ANCHO || 0.011);
   if (yF == null) log('camiseta: el base no lleva raya'); else log(`raya blanca: por delante a ${((yF - yCad) * 100).toFixed(1)} cm sobre la cadera, por detrás a ${((yD - yCad) * 100).toFixed(1)}; ${(ANCHO * 100).toFixed(1)} cm de ancho`);
+  const RAYA_LADO = (process.env.RAYA_LADO || '0.9,0.98').split(',').map(Number), RAYA_BRAZO = (process.env.RAYA_BRAZO || '0.04,0.2').split(',').map(Number);
+  const BRAZO = new Set(['LeftArm', 'RightArm', 'LeftArmTwist', 'RightArmTwist', 'LeftDeltoid', 'RightDeltoid']);
   const BLANCO = [0.96, 0.96, 0.96], sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
   // ---- el de rizos: cada píxel de camiseta de cada trozo de su cuerpo, y los de su borde (mezcla de camiseta y piel o pantalón)
@@ -79,17 +92,20 @@ export async function camiseta(doc, fuente, { log = console.log } = {}) {
   // (solo donde puede haber camiseta: el tronco, el cuello de la camiseta, los hombros y los brazos; nunca la cabeza —va en la misma malla,
   // y en la colorada el rojo se parece a la piel—, los antebrazos, las manos ni las piernas)
   const CAMI = new Set(['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'LeftShoulder', 'RightShoulder', 'LeftArm', 'RightArm', 'LeftArmTwist', 'RightArmTwist', 'LeftDeltoid', 'RightDeltoid']);   // (y el deltoides, tools/pelotari-deltoides.mjs)
-  let pintados = 0, bordes = 0, rayaP = 0;
+  // (CAMI_DEP="x,y;x,y": para depurar, qué le pasa a esos píxeles de la textura —hueso, color de antes, del base y el final—)
+  let pintados = 0, bordes = 0, rayaP = 0; const DEP = process.env.CAMI_DEP ? process.env.CAMI_DEP.split(';').map((q) => q.split(',').map(Number)) : null;
   for (const prim of T.node.getMesh().listPrimitives()) {
     const tex = prim.getMaterial()?.getBaseColorTexture(); if (!tex || !prim.getAttribute('TEXCOORD_0') || !prim.getAttribute('JOINTS_0')) continue;
     const img = await imagen(tex), WT = mundo(prim, T.K), IT = prim.getIndices().getArray(), UT = prim.getAttribute('TEXCOORD_0').getArray(), JO = prim.getAttribute('JOINTS_0').getArray(), WE = prim.getAttribute('WEIGHTS_0').getArray();
     const dom = new Int16Array(WT.length / 3); for (let i = 0; i < dom.length; i++) { let b = 0, bw = -1; for (let c = 0; c < 4; c++) if (WE[i * 4 + c] > bw) { bw = WE[i * 4 + c]; b = JO[i * 4 + c]; } dom[i] = b; }
+    // (cuánto va cada punto con el brazo —el brazo, su giro y el deltoides; la clavícula no, que sube poco—: donde la piel ya sigue al brazo, la raya se acaba)
+    const conBrazo = new Float32Array(dom.length); for (let i = 0; i < dom.length; i++) for (let c = 0; c < 4; c++) if (BRAZO.has(NJ[JO[i * 4 + c]])) conBrazo[i] += WE[i * 4 + c];
     const N = img.W * img.H, rgb = (k) => [img.D[k * img.C] / 255, img.D[k * img.C + 1] / 255, img.D[k * img.C + 2] / 255];
     // (la camiseta del de rizos: azul vivo, o roja viva —la piel no pasa de 0,6 de saturación—)
     const esCamT = (c) => { const [h, s2, v] = hsv(...c); return rojo ? (hueD(h, 0) < 18 && s2 > 0.62 && v > 0.15) : (hueD(h, 220) < 28 && s2 > 0.35 && v > 0.12); };
     const esPielT = (c) => { const [h, s2, v] = hsv(...c); return c[0] > c[1] && c[1] >= c[2] * 0.9 && h > 8 && h < 48 && s2 > 0.15 && s2 < 0.6 && v > 0.3; };
     // 1. el punto del cuerpo y el hueso de cada píxel
-    const PX = new Float32Array(N * 3), HB = new Int16Array(N).fill(-1);
+    const PX = new Float32Array(N * 3), HB = new Int16Array(N).fill(-1), PB = new Float32Array(N);
     for (let t = 0; t < IT.length; t += 3) {
       const ids = [IT[t], IT[t + 1], IT[t + 2]], X = ids.map((i) => UT[i * 2] * img.W - 0.5), Y = ids.map((i) => UT[i * 2 + 1] * img.H - 0.5);
       const den = (Y[1] - Y[2]) * (X[0] - X[2]) + (X[2] - X[1]) * (Y[0] - Y[2]); if (Math.abs(den) < 1e-12) continue;
@@ -98,7 +114,7 @@ export async function camiseta(doc, fuente, { log = console.log } = {}) {
         const k = yy * img.W + xx; if (HB[k] >= 0) continue;
         const l0 = ((Y[1] - Y[2]) * (xx - X[2]) + (X[2] - X[1]) * (yy - Y[2])) / den, l1 = ((Y[2] - Y[0]) * (xx - X[2]) + (X[0] - X[2]) * (yy - Y[2])) / den, l2 = 1 - l0 - l1;
         if (l0 < -0.02 || l1 < -0.02 || l2 < -0.02) continue; const L = [l0, l1, l2]; let bi = 0; for (let c = 1; c < 3; c++) if (L[c] > L[bi]) bi = c;
-        HB[k] = dom[ids[bi]]; for (let e = 0; e < 3; e++) PX[k * 3 + e] = l0 * WT[ids[0] * 3 + e] + l1 * WT[ids[1] * 3 + e] + l2 * WT[ids[2] * 3 + e];
+        HB[k] = dom[ids[bi]]; PB[k] = l0 * conBrazo[ids[0]] + l1 * conBrazo[ids[1]] + l2 * conBrazo[ids[2]]; for (let e = 0; e < 3; e++) PX[k * 3 + e] = l0 * WT[ids[0] * 3 + e] + l1 * WT[ids[1] * 3 + e] + l2 * WT[ids[2] * 3 + e];
       }
     }
     // 2. el azul (o rojo) de su camiseta y el tono de su piel, los más repetidos
@@ -112,14 +128,21 @@ export async function camiseta(doc, fuente, { log = console.log } = {}) {
     // 3. cada píxel: el color nuevo (del base en ese punto, sin su blanco), la raya y el borde
     for (let k = 0; k < N; k++) {
       if (HB[k] < 0 || !CAMI.has(NJ[HB[k]])) continue; const c = rgb(k); let a = 1, X = null;
+      // (la mezcla con blanco, solo en el bajo, contra el pantalón; en las mangas y el cuello, el borde es con la piel: tomado por blanco, salía
+      // un filo blanco deshilachado al final de la manga)
+      const bajo = PX[k * 3 + 1] < T.JP.Hips.y + 0.12;
       if (!esCamT(c)) { const [tw, rw] = mezcla(c, W0), [ts, rs] = mezcla(c, S0);
-        if (rw < rs && rw < 0.07 && tw > 0.06 && tw < 0.97) { a = tw; X = c.map((x, e) => (x - tw * B0[e]) / (1 - tw)); }
+        if (bajo && rw < rs && rw < 0.07 && tw > 0.06 && tw < 0.97) { a = tw; X = c.map((x, e) => (x - tw * B0[e]) / (1 - tw)); }
         else if (rs < 0.07 && ts > 0.06 && ts < 0.97) { a = ts; X = c.map((x, e) => (x - ts * B0[e]) / (1 - ts)); }
         else continue; X = X.map((x) => Math.min(1, Math.max(0, x))); bordes++; }
       const p = [PX[k * 3], PX[k * 3 + 1], PX[k * 3 + 2]];
-      let col = busca(p); if (!col || !esCamF(col)) col = media;
+      let col = busca(p); if (!col || !esCamF(col)) col = fondo;
+      // (la raya, por delante y por detrás, y no por los costados: bajo la axila la piel sube con el brazo y la raya se torcía hacia arriba,
+      // estirada; ahora se acaba antes, como en las camisetas de dos piezas, con la costura del costado)
       if (yF != null && TRONCO.has(NJ[HB[k]])) { const th = Math.atan2(p[0], p[2] - zEje), w = (1 - Math.cos(th)) / 2, yS = yF * (1 - w) + yD * w, dd = Math.abs(p[1] - yS);
-        const r = 1 - sm(ANCHO / 2 - 0.0012, ANCHO / 2 + 0.0012, dd); if (r > 0) { col = col.map((x, e) => x + (BLANCO[e] - x) * r); rayaP++; } }
+        const costado = Math.max(sm(RAYA_LADO[0], RAYA_LADO[1], Math.abs(Math.sin(th))), sm(RAYA_BRAZO[0], RAYA_BRAZO[1], PB[k]));
+        const r = (1 - sm(ANCHO / 2 - 0.002, ANCHO / 2 + 0.002, dd)) * (1 - costado); if (r > 0) { col = col.map((x, e) => x + (BLANCO[e] - x) * r); rayaP++; } }
+      if (DEP && DEP.some(([dx, dy]) => Math.abs(k % img.W - dx) < 1 && Math.abs(((k / img.W) | 0) - dy) < 1)) log(`DEP ${k % img.W},${(k / img.W) | 0} hueso ${NJ[HB[k]]} brazo ${PB[k].toFixed(2)} orig ${c.map((x) => Math.round(x * 255))} esCamT ${esCamT(c)} a ${a.toFixed(2)} X ${X && X.map((x) => Math.round(x * 255))} base ${busca(p)?.map((x) => Math.round(x * 255))} col ${col.map((x) => Math.round(x * 255))} p ${p.map((x) => x.toFixed(3))}`);
       const fin = X ? X.map((x, e) => x + (col[e] - x) * a) : col;
       for (let e = 0; e < 3; e++) img.D[k * img.C + e] = Math.round(fin[e] * 255); pintados++;
     }

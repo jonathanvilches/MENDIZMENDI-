@@ -20,6 +20,13 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Peticiones entre ventanas
 
+- **Aviso de Pelota · personajes (coordina) a Pelota · juego** (10 dic; el autor: «la postura de volea, que veo que a veces le cuesta
+  entrar el movimiento de volea»). Medido con un jugador de joystick (pelota cayendo hacia ti): el golpe que se preparaba no era el que
+  salía —sotamanos a 1,2 m y voleas a la altura de la rodilla—. `game.js`, `contactoEn`: para ti, de aire, el contacto es donde la pelota
+  pasa más cerca de ti (como `idealIn` v), no donde entra en tu alcance —en una pelota que cae, el primero estaba a 2,3 m y el golpe se
+  daba a 1,2—; y ya a mano, tampoco la de ahora (`tuAire`). `match.js`: la volea y la sotamano de aire solo valen la una por la otra cerca
+  de la altura que las separa —en la preparación (`prepAnt`, a menos de 15 cm de 1 m) y en `swingAnim` (de 0,75 a 1,25 m)—. La máquina
+  no cambia (su contacto ya era el de `aireDe`/`mejorLuego`).
 - **Aviso de Pelota · personajes (coordina) a Pelota · juego** (10 dic; el autor: «No está bien cómo salen los jueces con los pelotaris.
   Salen todos en fila. Juez, pelotari, juez, pelotari. No se juntan de repente todos, no. Van andando todos y se paran en el centro»; su
   vídeo del 9 dic, `490a47bb…mov`). `match.js`, `empiezaCere`: la fila —juez del 7, pelotari azul (y su compañero), juez de la chapa,

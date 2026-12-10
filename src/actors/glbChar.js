@@ -14,7 +14,7 @@ import { pelotaMoves, poseArmado, carreraNatural, PRE_GOLPE, GOLPE_T, alisaClip,
 import { ponDedos, Dedos } from './dedos.js';
 import { centrosHombro, pielCentros } from './pielCentros.js';   // (el cuerpo nuevo: la piel del hombro)
 import { preparaGiros, mueveGiros } from './girosCuerpo.js';
-import { espaldaEnV } from './espaldaCuerpo.js';   // (y sus clavículas y huesos de giro)
+import { espaldaEnV, espaldaMusculos } from './espaldaCuerpo.js';   // (y sus clavículas y huesos de giro)
 import { arrugasAxila, pielArrugas } from './arrugasAxila.js';   // (y las arrugas de la camiseta en las axilas)
 import { sinCabeza } from '../pelota/sinCabeza.js';   // (el cuerpo nuevo: las manos fuera de la cabeza, dentro de su ajuste; armSwing)
 
@@ -1125,7 +1125,8 @@ export async function loadMeshy(name, lod = false, completo = false) {
     // (sus dedos los mueve dedos.js —abierta, relajada, el puño, la pelota del saque—: sin los de los clips, que los dejaban quietos)
     if (cuerpoNuevo) for (const a of g.animations) a.tracks = a.tracks.filter(t => !/Hand(Index|Middle|Ring|Pinky|Thumb)\d\.quaternion$/.test(t.name));
     // (la espalda en V y no los riñones abultados, en las dos partes de su malla —cuerpo_1 y cuerpo_2—: espaldaCuerpo.js)
-    if (cuerpoNuevo) g.scene.traverse(o => { if (o.isSkinnedMesh && /^cuerpo(_\d+)?$/.test(o.name)) try { espaldaEnV(o); } catch (e) { console.warn('espalda', e); } });
+    // (y sus músculos bajo la camiseta: el surco de la columna, los lomos y los omóplatos; espaldaMusculos)
+    if (cuerpoNuevo) g.scene.traverse(o => { if (o.isSkinnedMesh && /^cuerpo(_\d+)?$/.test(o.name)) try { espaldaEnV(o); espaldaMusculos(o); } catch (e) { console.warn('espalda', e); } });
     if (cuerpoNuevo) g.scene.traverse(o => { if (o.isSkinnedMesh && o.name === 'cuerpo' && !o.geometry.attributes.corCentro) {
       try { centrosHombro(o, THREE, 0.26, 0.1); for (const m of [].concat(o.material)) { pielCentros(m, THREE); m.side = THREE.DoubleSide; } } catch (e) { console.warn('centros del hombro', e); } } });
     if (rigida) {
