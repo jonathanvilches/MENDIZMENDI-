@@ -89,6 +89,10 @@ Cada pelotari se genera entero y luego pasa por las herramientas de abajo.
     tampoco tan poca, que sea casi como el chico, pero un pelín menos».
   - El **pecho, pequeño y plano**, como con una camiseta de compresión deportiva: no puede salir más que el del de rizos. Con 2 cm
     más, el brazo lo atravesaba.
+  - **Las piernas, nada de culturista**: muslos y gemelos de deportista delgado, como los del de rizos o más finos, sin músculos
+    marcados por el pantalón. En las chicas, más finas aún. La primera chica (`pelotari_nuevo_chica1`) salió con las piernas
+    demasiado musculadas y el autor dijo: «tiene las piernas como extremadamente musculadas. No me termina de convencer… para los
+    próximos, ten mucho cuidado con las piernas». En la lámina se pide así y se mira de frente y de lado antes de dar el OK.
 - **Brazos en A, a 30-45° del tronco y sin tocar el costado en ninguna vista**: que se vea aire en la axila. Si no, Meshy pega la
   piel de dentro del brazo al tronco.
 - **Pelo recogido o corto**: que no baje del cuello de la camiseta ni tape el cuello.
