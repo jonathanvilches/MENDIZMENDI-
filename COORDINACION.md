@@ -21,7 +21,8 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 - 10 dic, Pelota · personajes: jueces. (1) La jueza, con su propio cuerpo y solo con movimientos de juez (andar, correr, de pie y saludar;
   `tools/juez-clips.mjs`): ya no lleva los del pelotari, y en reposo tiene los brazos sueltos y pegados al cuerpo. (2) En cada tanto,
   el juez más cercano al frontis se vuelve hacia el marcador y lo señala hacia la fila del color que gana (`src/game/fronton.js`).
-  Visto en 1280×720 y 844×390.
+  Visto en 1280×720 y 844×390. (3) El polo de la jueza, del mismo verde que el de los otros jueces (antes, verde lima; el autor: «La
+  camiseta de los jueces es más verde. Es como el verde actualmente»). `tools/juez-verde.mjs`. Visto en 1280×720 y 844×390.
 - 10 dic, Pelota · personajes: los rizos de la nuca del de rizos, del color del pelo (antes, del color de la piel: un collar claro entre el
   pelo y el cuello visto de espaldas). `tools/pelotari-pelo-nuca.mjs` (PELO_NUCA=1 en `tools/pelotari-genera.sh`) y los cuatro
   `pelotari_nuevo*.glb` rehechos. Visto en 1280×720 y 844×390.
