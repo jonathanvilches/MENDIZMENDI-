@@ -123,7 +123,9 @@ const CORTES_BASE = { Bebe: ['M_BebePie', 2.2, 7.0], BebeSentado: ['M_BebeSentad
   SecaSudor: ['M_SecarSudor', 0.6, 3.2], SecaManos: ['M_SecarManos', 0.6, 4.4], Grito: ['M_Grito', 0.3, 4.8], Pisoton: ['M_EnfadoPisa', 0.3, 3.2],
   CelebratePuno: ['M_PunoArriba', 0, 1.5], CelebrateBrazos: ['M_CelebraBrazos', 0, 1.9], VictoriaGrande: ['M_Victoria', 0.2, 6.0] };
 // (y los pelotaris nuevos hechos con su cuerpo, su camiseta y sus movimientos —tools/pelotari-nuevo.sh, 10 dic 2026—: la chica y el chico)
-export const NUEVOS_COMO_RIZOS = ['pelotari_nuevo_chica1', 'pelotari_nuevo_chica1_rojo', 'pelotari_nuevo_chico1', 'pelotari_nuevo_chico1_rojo'];
+// (10 dic 2026, noche: la chica y el segundo chico, fuera del juego —el autor: «Hay muchísimos errores… No podemos meter estos personajes en
+// el juego»—. Los que vengan, con el cuerpo del de rizos y solo su cabeza: tools/pelotari-cabeza.mjs)
+export const NUEVOS_COMO_RIZOS = [];
 for (const m of ['pelotari_nuevo', 'pelotari_nuevo_rojo', ...NUEVOS_COMO_RIZOS]) MESHY_BY[m] = { ...MESHY_BY.pelotari, ...CORTES_BASE };
 // los pelotaris de siempre, uno por cada nombre de la plantilla (pelota/aspectos.js: 11 chicos y 11 chicas, el pelotari
 // de siempre con el pelo y la cara de cada uno, hechos en Meshy y atados a su mismo esqueleto: tools/pelotaris10.mjs):
@@ -311,6 +313,70 @@ function posePara(scene, clip) {
     if (o && o[propertyName]?.fromArray && (propertyName === 'quaternion' || propertyName === 'position' || propertyName === 'scale')) pistas.push([o[propertyName], tr.createInterpolant()]);
   }
   return (t) => { for (const [b, q, p, e] of huesos) { b.quaternion.copy(q); b.position.copy(p); b.scale.copy(e); } for (const [v, it] of pistas) v.fromArray(it.evaluate(Math.min(clip.duration, Math.max(0, t)))); };
+}
+// LOS PELOTARIS NUEVOS SE MUEVEN EXACTAMENTE COMO EL DE RIZOS (10 dic 2026). El autor: «comprueba que son exactamente igual, tanto en las
+// piernas como en todos los gestos y movimientos… Si conseguimos que sean perfectamente iguales, ya tendremos las dos bases para el resto
+// de pelotaris». Los golpes del juego se montan sobre el esqueleto de cada uno (pelotaMoves.js): la mano al punto de contacto contado
+// desde su cadera, los brazos que se apartan de su cuerpo y de su cabeza, el codo según su reposo… Con otro cuerpo —la chica, con los
+// hombros más estrechos— salían otros golpes: hasta 78° en el brazo de la izquierda (tools/pelotari-compara.mjs). Ahora se montan una
+// sola vez, sobre el de rizos, y a cada pelotari nuevo se le pasan tal cual, hueso a hueso: en cada fotograma, cada hueso gira en el
+// mundo lo mismo que el suyo desde el reposo (con el reposo ya como el suyo: tools/pelotari-reposo.mjs) y la cadera se mueve lo mismo, a
+// la escala de su altura de cadera. Los movimientos, las posturas de armado y las bajadas de cada golpe.
+function comoElDeRizos(base, scene) {
+  const limpio = (n) => n.replace(/^mixamorig:?/, ''), m = new THREE.Matrix4();
+  const datos = (sc) => {
+    sc.updateMatrixWorld(true); const B = new Map(), orden = []; sc.traverse(o => { if (o.isBone) { B.set(limpio(o.name), o); orden.push(o); } });
+    const qW = new Map(), q0 = new Map(), p0 = new Map();
+    for (const [n, b] of B) { qW.set(n, new THREE.Quaternion().setFromRotationMatrix(m.extractRotation(b.matrixWorld))); q0.set(n, b.quaternion.clone()); p0.set(n, b.position.clone()); }
+    const H = B.get('Hips');
+    return { B, orden, qW, q0, p0, H, hW: H ? H.getWorldPosition(new THREE.Vector3()) : null, padreInv: H?.parent ? H.parent.matrixWorld.clone().invert() : new THREE.Matrix4() };
+  };
+  const S = datos(base.scene), D = datos(scene), kH = S.hW && D.hW && S.hW.y > 1e-4 ? D.hW.y / S.hW.y : 1;
+  const qInvS = new Map([...S.qW].map(([n, q]) => [n, q.clone().invert()]));
+  const reponS = () => { for (const [n, b] of S.B) { b.quaternion.copy(S.q0.get(n)); b.position.copy(S.p0.get(n)); } base.scene.updateMatrixWorld(true); };
+  // (con el de rizos ya colocado: el giro local de cada hueso del nuevo y el sitio de su cadera)
+  const qs = new THREE.Quaternion(), qw = new Map();
+  const lee = (conQ) => {
+    base.scene.updateMatrixWorld(true); qw.clear(); const out = new Map();
+    for (const b of D.orden) {
+      const n = limpio(b.name), sb = S.B.get(n), pn = b.parent?.isBone ? limpio(b.parent.name) : null;
+      const padre = pn && qw.has(pn) ? qw.get(pn) : (b.parent ? new THREE.Quaternion().setFromRotationMatrix(m.extractRotation(b.parent.matrixWorld)) : new THREE.Quaternion());
+      let w;
+      if (sb) { qs.setFromRotationMatrix(m.extractRotation(sb.matrixWorld)); w = qs.clone().multiply(qInvS.get(n)).multiply(D.qW.get(n)); }
+      else w = padre.clone().multiply(D.q0.get(n));
+      qw.set(n, w); if (sb && conQ(n)) out.set(b, padre.clone().invert().multiply(w).normalize());
+    }
+    const dP = S.H.getWorldPosition(new THREE.Vector3()).sub(S.hW).multiplyScalar(kH), hips = D.hW.clone().add(dP).applyMatrix4(D.padreInv);
+    return { q: out, hips };
+  };
+  const clips = base.animations.map((c) => {
+    const pistasQ = new Set(), conP = c.tracks.some(t => /Hips\.position$/.test(t.name));
+    for (const t of c.tracks) { const r = /^(.*)\.quaternion$/.exec(t.name); if (r) pistasQ.add(limpio(THREE.PropertyBinding.parseTrackName(t.name).nodeName)); }
+    const ts = [...new Set(c.tracks.flatMap(t => Array.from(t.times, x => Math.round(x * 1e5) / 1e5)))].sort((a, b) => a - b);
+    const pon = posePara(base.scene, c), qs2 = new Map(), ps = new Float32Array(ts.length * 3);
+    ts.forEach((t, i) => {
+      pon(t); const { q, hips } = lee((n) => pistasQ.has(n));
+      for (const [b, qq] of q) { let a = qs2.get(b); if (!a) qs2.set(b, a = new Float32Array(ts.length * 4)); qq.toArray(a, i * 4); }
+      hips.toArray(ps, i * 3);
+    });
+    reponS();
+    const tracks = [...qs2].map(([b, a]) => new THREE.QuaternionKeyframeTrack(b.name + '.quaternion', ts, a));
+    if (conP && D.H) tracks.push(new THREE.VectorKeyframeTrack(D.H.name + '.position', ts, ps));
+    const k = new THREE.AnimationClip(c.name, c.duration, tracks); k.userData = { ...(c.userData || {}) }; return k;
+  });
+  // (las posturas: { q: { hueso: giro local }, pos: sitio de la cadera })
+  const postura = (P) => {
+    if (!P?.q) return P;
+    for (const [nm, q] of Object.entries(P.q)) { const b = S.B.get(limpio(nm)); if (b) b.quaternion.copy(q); }
+    if (P.pos && S.H) S.H.position.copy(P.pos);
+    const tiene = new Set(Object.keys(P.q).map(limpio)), { q, hips } = lee((n) => tiene.has(n)); reponS();
+    const out = { ...P, q: {}, pos: hips }; for (const [b, qq] of q) out.q[b.name] = qq; return out;
+  };
+  const A = base.userData?.armados, Pr = base.userData?.pre;
+  const armados = A ? Object.fromEntries(Object.entries(A).map(([k, P]) => [k, postura(P)])) : null;
+  const pre = Pr ? Object.fromEntries(Object.entries(Pr).map(([k, v]) => [k, { ...v, fr: v.fr.map(postura) }])) : null;
+  for (const [n, b] of D.B) { b.quaternion.copy(D.q0.get(n)); b.position.copy(D.p0.get(n)); } scene.updateMatrixWorld(true);
+  return { animations: clips, armados, pre };
 }
 // (dónde tiene la mano que pega cada golpe en su impacto, en la raíz del cuerpo —el centro de la palma—: para llevarla a la
 // pelota en el partido, ajustaGolpe)
@@ -1073,6 +1139,9 @@ export async function loadMeshy(name, lod = false, completo = false) {
     // (los vecinos, actors/npcGlb.js: sus originales, en src/assets/meshy/vecinos, no se publican; el juego lleva su versión
     // ligera y solo el servidor de desarrollo sirve el original, para sus retratos: tools/meshy-retratos.mjs)
     const g = await loadChar(lod ? MESHY_LOD[name] : completo ? VEC_FULL[name] : MESHY[name] || (import.meta.env.DEV ? `/src/assets/meshy/vecinos/${name}.glb` : MESHY_LOD[name]));
+    // (los pelotaris nuevos hechos con el cuerpo del de rizos: sus movimientos, los del de rizos tal cual, montados sobre él; comoElDeRizos.
+    // Con globalThis.__sinComoRizos, los suyos, montados sobre su propio esqueleto, como antes, para comparar)
+    const comoRizos = NUEVOS_COMO_RIZOS.includes(name) && !globalThis.__sinComoRizos, base = comoRizos ? await loadMeshy('pelotari_nuevo', lod) : null;
     // (las proporciones de todos, CABEZA: la cabeza a su tamaño; sin la escala de la cabeza que traen algunos clips, que
     // la devolvería a 1 en cada fotograma)
     const kCab = PROPORCION ? CABEZA[name] || 1 : 1;
@@ -1092,7 +1161,7 @@ export async function loadMeshy(name, lod = false, completo = false) {
     if (quieta) for (const a of g.animations) a.tracks = a.tracks.filter(t => !/(Head|Neck)\.quaternion$/.test(t.name));
     // (el pelotari: sus movimientos de pelota, hechos sobre su esqueleto en reposo antes de que nada lo mueva, y la postura
     // de armado de cada golpe, que se mezcla mientras llega la pelota; pelotaMoves.js)
-    const pel = /^pelotari/.test(name) ? pelotaMoves(g.scene) : [];
+    const pel = /^pelotari/.test(name) && !comoRizos ? pelotaMoves(g.scene) : [];
     // (y su carrera, con los pies por debajo del cuerpo y no abiertos en V: carreraNatural, pelotaMoves.js; 20 nov 2026)
     if (pel.length) { const i = g.animations.findIndex(c => c.name === 'Run'); if (i >= 0) g.animations[i] = carreraNatural(g.scene, g.animations[i]); }
     const armados = pel.length ? Object.fromEntries([['Hit', 'Hit', false], ['HitL', 'Hit', true], ['Low', 'Low', false], ['LowL', 'Low', true], ['High', 'High', false], ['HighL', 'High', true], ['Gancho', 'Gancho', false], ['GanchoL', 'Gancho', true], ['Volea', 'Volea', false], ['VoleaL', 'Volea', true], ['Lleva', 'Lleva', false], ['LlevaC', 'LlevaC', false], ['Bota', 'Bota', false], ['Saque', 'Saque', false]].map(([k, c, iz]) => [k, poseArmado(g.scene, c, iz)])) : null;
@@ -1197,7 +1266,7 @@ export async function loadMeshy(name, lod = false, completo = false) {
     }
     // (el cuerpo nuevo: sus movimientos nuevos. Sprint y los pasos de lado dan vueltas; las estiradas, sin el avance de la
     // cadera por el suelo —el sitio del pelotari lo lleva el juego—, solo su altura)
-    if (cuerpoNuevo) for (const n of ['Sprint', 'LateralR', 'LateralL', 'EstiradaR', 'EstiradaL']) {
+    if (cuerpoNuevo && !comoRizos) for (const n of ['Sprint', 'LateralR', 'LateralL', 'EstiradaR', 'EstiradaL']) {
       if (!src[n]) continue; const k = /^Estirada/.test(n) ? suavizaSaltos(enSuSitio(src[n], caderaReposo(g.scene))) : /^Lateral/.test(n) ? sinDeriva(seamless(src[n])) : cicloSuave(seamless(cierraBucle(src[n].clone()))); k.name = n; k.userData = {}; animations.push(k);
     }
     // (su baile: hay diez, repartidos entre los pelotaris de siempre por su orden, y el de antes, el primero. Son bailes de Meshy
@@ -1210,9 +1279,9 @@ export async function loadMeshy(name, lod = false, completo = false) {
     if (kCab !== 1) g.scene.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(g.scene, kCab !== 1), fit = height / Math.max(0.1, box.max.y - box.min.y);
     // (y nada por debajo del suelo en el cuerpo nuevo: sinSuelo)
-    if (cuerpoNuevo && !globalThis.__sinSuelo) { const t0 = performance.now(); sinSuelo(g.scene, animations, fit); if (globalThis.__midoSuelo) console.log('sinSuelo', Math.round(performance.now() - t0), 'ms'); }
+    if (cuerpoNuevo && !comoRizos && !globalThis.__sinSuelo) { const t0 = performance.now(); sinSuelo(g.scene, animations, fit); if (globalThis.__midoSuelo) console.log('sinSuelo', Math.round(performance.now() - t0), 'ms'); }
     // (y el tobillo, dentro de lo humano: tobilloHumano)
-    if (cuerpoNuevo && !globalThis.__sinTobillo) { const t0 = performance.now(); const nT = tobilloHumano(g.scene, animations); if (globalThis.__midoSuelo) console.log('tobilloHumano', nT, 'clips', Math.round(performance.now() - t0), 'ms'); }
+    if (cuerpoNuevo && !comoRizos && !globalThis.__sinTobillo) { const t0 = performance.now(); const nT = tobilloHumano(g.scene, animations); if (globalThis.__midoSuelo) console.log('tobilloHumano', nT, 'clips', Math.round(performance.now() - t0), 'ms'); }
     // (y los golpes enteros, sin tirones: lo que la palma, la mecánica, el suelo y el tobillo hayan dejado de golpe se reparte en
     // los fotogramas de alrededor —alisaClip, pelotaMoves.js—. El autor, 6 dic 2026: «necesito movimiento más orgánico y fluido»)
     // (y desde el 7 dic, todos sus movimientos, no solo los golpes enteros: la celebración con salto, la de rodillas, la estirada,
@@ -1236,9 +1305,15 @@ export async function loadMeshy(name, lod = false, completo = false) {
     // (y lo que avanza su paso sin patinar, en metros del juego por segundo de clip: velocidadPaso; GlbChar.update pone el ritmo con eso)
     if (cuerpoNuevo && !globalThis.__ritmoViejo) for (const c of animations) if (c.name === 'Run' || c.name === 'Walk') { const v0 = velocidadPaso(g.scene, c) * fit; if (v0 > 0.5) c.userData = { ...(c.userData || {}), v0 }; }
     // (los golpes enteros del cuerpo nuevo y cuándo llega cada uno a su armado y a su impacto: golpeEntero)
-    const golpes = cuerpoNuevo && pel.length ? Object.fromEntries(Object.entries(GOLPE_T).filter(([, G]) => animations.some(a => a.name === G.full))) : null;
+    // (el pelotari nuevo: todo lo del de rizos, pasado a su esqueleto; su paso, a la medida de sus piernas —para que no patine—)
+    let armadosF = armados, preF = pre;
+    if (comoRizos) {
+      const r = comoElDeRizos(base, g.scene); animations.length = 0; animations.push(...r.animations); armadosF = r.armados; preF = r.pre;
+      for (const c of animations) if ((c.name === 'Run' || c.name === 'Walk') && c.userData?.v0) { const v0 = velocidadPaso(g.scene, c) * fit; if (v0 > 0.5) c.userData = { ...c.userData, v0 }; }
+    }
+    const golpes = cuerpoNuevo && (pel.length || comoRizos) ? Object.fromEntries(Object.entries(GOLPE_T).filter(([, G]) => animations.some(a => a.name === G.full))) : null;
     if (golpes) for (const [id, G] of Object.entries(golpes)) { const c = animations.find(a => a.name === G.full); const m = c && manoImpacto(g.scene, c, G.imp, /L$/.test(id)); if (m) golpes[id] = { ...G, mano: m }; }
-    return { scene: g.scene, animations, userData: { fit, meshy: true, ...(golpes && Object.keys(golpes).length ? { golpes } : {}), ...(quieta ? { sinGiroCabeza: true } : {}), ...(armados ? { armados, pre } : {}), ...(dedos ? { dedos } : {}), ...(rigida ? { rigida: true } : {}), ...(cuerpoNuevo ? { cuerpoNuevo: true } : {}) } };
+    return { scene: g.scene, animations, userData: { fit, meshy: true, ...(golpes && Object.keys(golpes).length ? { golpes } : {}), ...(quieta ? { sinGiroCabeza: true } : {}), ...(armadosF ? { armados: armadosF, pre: preF } : {}), ...(dedos ? { dedos } : {}), ...(rigida ? { rigida: true } : {}), ...(cuerpoNuevo ? { cuerpoNuevo: true } : {}) } };
   })());
   return cache.get(key);
 }

@@ -24,18 +24,16 @@ const FIGURAS = { pelotari_nuevo: FIGURA, pelotari_nuevo_rojo: FIGURA_ROJO };
 /** La figura de la carta de un pelotari nuevo: la del modelo que le toca —el tuyo, siempre el primero; los demás, por su nombre— */
 export const figuraNuevo = (color, nombre = '', tuyo = true) => FIGURAS[eligeNuevo(color, false, nombre, tuyo)] || (color === 'rojo' ? FIGURA_ROJO : FIGURA);
 const K = 'pelotaris-estilo';
-// (10 dic 2026: los pelotaris nuevos hechos con el cuerpo, la camiseta y todos los movimientos del de rizos —tools/pelotari-nuevo.sh—. El
-// autor: «quiero también un vídeo de la chica jugando en pleno partido. O súbelo también a la web para que yo pueda jugar». La chica, la
-// única chica nueva: las de noviembre siguen en la carpeta, pero no salen)
-export const NUEVOS = { chico: [{ azul: 'pelotari_nuevo', rojo: 'pelotari_nuevo_rojo' }, { azul: 'pelotari_nuevo_chico1', rojo: 'pelotari_nuevo_chico1_rojo' }],
-  chica: [{ azul: 'pelotari_nuevo_chica1', rojo: 'pelotari_nuevo_chica1_rojo' }] };
+export const NUEVOS = { chico: [{ azul: 'pelotari_nuevo', rojo: 'pelotari_nuevo_rojo' }],
+  // (la de rizos y coleta; la de la trenza pegada; la de la melena corta)
+  chica: [{ azul: 'pelotari_nueva_azul', rojo: 'pelotari_nueva' }, { azul: 'pelotari_nueva2_azul', rojo: 'pelotari_nueva2' }, { azul: 'pelotari_nueva3_azul', rojo: 'pelotari_nueva3' }] };
 // (los que hay en la carpeta de los personajes de Meshy; solo los nombres: no se carga nada hasta el partido)
 const HAY = new Set(Object.keys(import.meta.glob('@meshy-full/pelotari_nuev*.glb')).map(p => p.split('/').pop().replace('.glb', '')));
 /** ¿Está ya alguno de los pelotaris nuevos en el juego? */
 // (18 de noviembre de 2026, el autor: «los otros pelotaris del otro chat están parados»; mandan los de siempre, uno por
 // nombre: pelota/aspectos.js. El ajuste no se ofrece y nadie sale con los nuevos; sus archivos siguen ahí. PARADOS a
 // false los vuelve a ofrecer)
-const PARADOS = false;   // (10 dic 2026: la chica nueva ya juega, con el cuerpo y los movimientos del de rizos)
+const PARADOS = true;
 // (para verlo antes de encenderlo: con «?nuevos=1» en la dirección salen los nuevos, sin tocar el ajuste de nadie)
 const PRUEBA = (() => { try { return /[?&]nuevos=1\b/.test(location.search); } catch (e) { return false; } })();
 // (2 dic 2026: el chico nuevo vuelve, a prueba, con su cuerpo y sus golpes nuevos; el autor: «que se pueda elegir al nuevo
