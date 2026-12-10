@@ -15,7 +15,9 @@ import("@gltf-transform/core").then(async ({NodeIO})=>{const {ALL_EXTENSIONS}=aw
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS);const d=await io.read(process.argv[1]);
 for(const n of d.getRoot().listNodes()){const m=n.getMesh(); if(!m) continue; if(!/Eyelid/.test(n.getName())){n.setName("cuerpo");m.setName("cuerpo");}}
 await io.write(process.argv[2],d); console.log("mallas: cuerpo y párpados")})' $T/parpados.glb $T/parpados2.glb
-echo "== boca";     $PY tools/blender/boca.py -- $T/parpados2.glb $T/boca.glb $T/ver 2>&1 | f 2
+# (la boca, para abrirla al gritar: si no encuentra bien la línea de los labios —con la piel oscura casi no se distingue—, se sigue sin
+# ella, como el de rizos, que tampoco la abre)
+echo "== boca";     if ! $PY tools/blender/boca.py -- $T/parpados2.glb $T/boca.glb $T/ver > $T/boca.log 2>&1; then cp $T/parpados2.glb $T/boca.glb; echo "sin boca: no encuentra la línea de los labios (sigue sin abrirla, como el de rizos)"; else f 2 < $T/boca.log; fi
 # (el de rizos, de la última versión guardada —no del archivo de la carpeta, que en una prueba puede estar cambiado por otro—)
 for v in pelotari_nuevo pelotari_nuevo_rojo lod/pelotari_nuevo lod/pelotari_nuevo_rojo; do mkdir -p $T/rizos/lod; git show HEAD:src/assets/meshy/$v.glb > $T/rizos/$v.glb; done
 echo "== camiseta"; git show 32b4520a:src/assets/meshy/pelotari_nuevo2.glb > $T/base-camiseta.glb
