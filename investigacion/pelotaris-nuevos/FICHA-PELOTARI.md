@@ -102,7 +102,7 @@ Cada pelotari se genera entero y luego pasa por las herramientas de abajo.
 - **Los tacos**, como en 3b.
 
 **El 3D y las herramientas, en este orden** (cada una explica en su cabecera qué hace y por qué). **De un solo paso:**
-`bash tools/pelotari-nuevo.sh <nombre>-rig.glb <nombre> <carpeta>`, después del paso 1, hace del 2 al 9 y saca los cuatro archivos del juego:
+`bash tools/pelotari-nuevo.sh <nombre>-rig.glb <nombre> <carpeta>`, después del paso 1, hace del 2 al 10 y saca los cuatro archivos del juego:
 
 1. `DEDOS=1 tools/meshy-lamina-3d.py`: el 3D y los huesos con dedos, unos 41 créditos. Solo con el visto bueno de la lámina.
 2. `tools/blender/meshy-dedos-completos.py`, `tools/blender/parpados.py`, renombrar las mallas a `cuerpo`, y `tools/blender/boca.py`.
@@ -116,8 +116,22 @@ Cada pelotari se genera entero y luego pasa por las herramientas de abajo.
    - Los pesos del tronco. Meshy colgaba el pecho de las clavículas: 9 puntos en el hueso del pecho, frente a 3241 en el de rizos. Así
      el juego no podía medir el tronco y no apartaba los brazos.
 7. `tools/pelotari-tacos.mjs`: los tacos en su textura.
-8. `tools/pelotari-colorada.mjs`: la colorada, que es la misma camiseta con los colores de la colorada del de rizos.
-9. `tools/pelotari-clips.mjs`: todos los movimientos y golpes del de rizos en su esqueleto, el completo (2048) y el ligero (1024).
+8. `tools/pelotari-reposo.mjs`: de pie exactamente como el de rizos. Brazos, antebrazos, muslos y espinillas, girados lo justo para que
+   apunten adonde los suyos en reposo, y la malla llevada con sus pesos. Meshy dejó a la primera chica con los muslos 7° más abiertos,
+   las espinillas 5° más cerradas y los brazos 7° más pegados, y esa diferencia salía en cada fotograma de cada movimiento.
+9. `tools/pelotari-colorada.mjs`: la colorada, que es la misma camiseta con los colores de la colorada del de rizos.
+10. `tools/pelotari-clips.mjs`: todos los movimientos del de rizos en su esqueleto, el completo (2048) y el ligero (1024). Con los mismos
+   instantes que los suyos (empiezan en 1/30 s: con un fotograma de más, andar y correr salían desfasados) y sin abrir los brazos
+   (`CHOQUES=1` lo vuelve a hacer): el movimiento, idéntico.
+
+**En el juego, sus movimientos son los del de rizos tal cual** (`comoElDeRizos` en `src/actors/glbChar.js`, 10 dic 2026). Los golpes que
+monta el juego (pelotaMoves.js) se ajustan a cada esqueleto: la mano al punto de contacto desde su cadera, los brazos que se apartan de su
+cuerpo y de su cabeza… Con la chica, de hombros más estrechos, salían otros golpes, hasta 78° en el brazo de la izquierda. Ahora se montan
+una sola vez sobre el de rizos y a cada nuevo se le pasan hueso a hueso: movimientos, posturas de armado y bajadas de cada golpe. Para eso,
+su nombre va en `NUEVOS_COMO_RIZOS`. **Comprobación: `node tools/pelotari-compara.mjs <nombre>`** compara los 67 movimientos del juego,
+fotograma a fotograma: con la chica y el chico, todos los tramos de brazos y piernas y los giros de pies, manos, cabeza, pecho y cadera a
+0,0°. Lo que queda es el sitio de las juntas de la columna y del cuello, que Meshy pone a su manera, y los centímetros de su talla. Y el
+vídeo de los tres a la vez: `tools/pelotari-video-iguales.mjs`.
 
 **Comprobar en el juego** (cambiando sus archivos un momento por los del de rizos y devolviéndolos con `git checkout`):
 

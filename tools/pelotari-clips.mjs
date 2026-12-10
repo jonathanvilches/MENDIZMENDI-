@@ -67,7 +67,11 @@ function muestra(c, t) {
 // puntos a lo largo del brazo, el antebrazo y la mano, con su grosor: si alguno entra en una rodaja, el brazo entero se abre desde el
 // hombro —girando hacia fuera de donde choca— lo justo para salir, con HOLGURA de aire. Ese giro se reparte en el tiempo (sin tirones) y
 // se pone en el hueso del brazo.
-const HOLGURA = +(process.env.HOLGURA ?? 0.006), CHOQUES = process.env.CHOQUES !== '0';
+// (desde la noche del 10 dic, APAGADO: el autor, «comprueba que son exactamente igual, tanto en las piernas como en todos los gestos y
+// movimientos». Abrir el brazo cambiaba el golpe respecto al del de rizos; con el reposo como el suyo —tools/pelotari-reposo.mjs— los
+// brazos van exactamente igual, y lo de no atravesar el cuerpo lo hace el juego, igual para todos —pelotaMoves.js, volumenCuerpo—.
+// CHOQUES=1 lo vuelve a encender)
+const HOLGURA = +(process.env.HOLGURA ?? 0.006), CHOQUES = process.env.CHOQUES === '1';
 const rodajas = (() => {
   const node = RD.listNodes().find((n) => n.getSkin() && n.getMesh()?.getName() === 'cuerpo') || RD.listNodes().find((n) => n.getSkin() && n.getMesh());
   const Sk = node.getSkin(), Jk = Sk.listJoints(), ibm = Sk.getInverseBindMatrices().getArray();
@@ -147,8 +151,11 @@ function corrigeChoques(nombre, N, rotO, hipO) {
 
 for (const a of RD.listAnimations()) a.dispose();
 for (const aS of RS.listAnimations()) {
-  const canales = aS.listChannels(); let fin = 0; for (const c of canales) { const t = c.getSampler().getInput().getArray(); fin = Math.max(fin, t[t.length - 1]); }
-  const N = Math.max(2, Math.round(fin * FPS) + 1), tiempos = Float32Array.from({ length: N }, (_, i) => Math.min(fin, i / FPS)); tiempos[N - 1] = fin;
+  // (los mismos instantes que el de rizos, desde su primer fotograma: sus clips empiezan en 1/30 s, no en 0. Con un fotograma de más al
+  // principio, el juego —que quita el último de andar y correr para que den vueltas sin tirón (glbChar.js, seamless)— los dejaba un
+  // fotograma desfasados: en la carrera, la décima parte de la zancada; tools/pelotari-compara.mjs)
+  const canales = aS.listChannels(); let fin = 0, ini = Infinity; for (const c of canales) { const t = c.getSampler().getInput().getArray(); fin = Math.max(fin, t[t.length - 1]); ini = Math.min(ini, t[0]); }
+  const N = Math.max(2, Math.round((fin - ini) * FPS) + 1), tiempos = Float32Array.from({ length: N }, (_, i) => Math.min(fin, ini + i / FPS)); tiempos[N - 1] = fin;
   const rotO = new Map(parejas.map(([nd]) => [nd, new Float32Array(N * 4)])), hipO = new Float32Array(N * 3);
   for (let i = 0; i < N; i++) {
     const t = tiempos[i], local = new Map();

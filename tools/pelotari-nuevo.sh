@@ -25,10 +25,15 @@ node tools/pelotari-camiseta-pon.mjs $T/boca.glb $T/base-camiseta.glb $T/camiset
 echo "== huesos";   node tools/pelotari-huesos.mjs $T/camiseta.glb $T/huesos.glb 2>&1 | tail -1
 echo "== tronco";   node tools/pelotari-pesos-tronco.mjs $T/huesos.glb $T/rizos/pelotari_nuevo.glb $T/tronco.glb 2>&1 | grep -E "columna|tronco como"
 echo "== tacos";    node tools/pelotari-tacos.mjs $T/tronco.glb $T/tacos.glb 2>&1 | tail -1
-echo "== colorada"; node tools/pelotari-colorada.mjs $T/tacos.glb $T/tacos-roja.glb
+# (de pie exactamente como el de rizos —brazos y piernas apuntando adonde los suyos en reposo—: si no, la diferencia sale en cada fotograma
+# de cada movimiento. El autor: «comprueba que son exactamente igual»)
+echo "== reposo";   node tools/pelotari-reposo.mjs $T/tacos.glb $T/rizos/pelotari_nuevo.glb $T/reposo.glb 2>&1 | grep -E "reposo como|hecho"
+echo "== colorada"; node tools/pelotari-colorada.mjs $T/reposo.glb $T/reposo-roja.glb
 echo "== movimientos del de rizos"
-node tools/pelotari-clips.mjs $T/tacos.glb $T/rizos/pelotari_nuevo.glb $O/$N.glb 2>&1 | grep hecho
-node tools/pelotari-clips.mjs $T/tacos-roja.glb $T/rizos/pelotari_nuevo_rojo.glb $O/${N}_rojo.glb 2>&1 | grep hecho
-PX=1024 node tools/pelotari-clips.mjs $T/tacos.glb $T/rizos/lod/pelotari_nuevo.glb $O/lod/$N.glb 2>&1 | grep hecho
-PX=1024 node tools/pelotari-clips.mjs $T/tacos-roja.glb $T/rizos/lod/pelotari_nuevo_rojo.glb $O/lod/${N}_rojo.glb 2>&1 | grep hecho
+node tools/pelotari-clips.mjs $T/reposo.glb $T/rizos/pelotari_nuevo.glb $O/$N.glb 2>&1 | grep hecho
+node tools/pelotari-clips.mjs $T/reposo-roja.glb $T/rizos/pelotari_nuevo_rojo.glb $O/${N}_rojo.glb 2>&1 | grep hecho
+PX=1024 node tools/pelotari-clips.mjs $T/reposo.glb $T/rizos/lod/pelotari_nuevo.glb $O/lod/$N.glb 2>&1 | grep hecho
+PX=1024 node tools/pelotari-clips.mjs $T/reposo-roja.glb $T/rizos/lod/pelotari_nuevo_rojo.glb $O/lod/${N}_rojo.glb 2>&1 | grep hecho
 echo "== listo: $O/$N.glb, ${N}_rojo.glb y lod/"
+echo "   En el juego: su nombre en NUEVOS_COMO_RIZOS (src/actors/glbChar.js) —el juego le pasa todos los movimientos del de rizos, ya montados—,"
+echo "   su altura en MESHY_H y su sitio en NUEVOS (src/pelota/estiloPelotari.js). Comprobación: node tools/pelotari-compara.mjs $N (todo a 0,0°)"
