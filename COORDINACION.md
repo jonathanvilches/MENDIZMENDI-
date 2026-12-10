@@ -18,6 +18,10 @@ ya no vale, se borra.
 
 Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube; lo borra quien publica.
 
+- 10 dic, Pelota · personajes: los rizos de la nuca del de rizos, del color del pelo (antes, del color de la piel: un collar claro entre el
+  pelo y el cuello visto de espaldas). `tools/pelotari-pelo-nuca.mjs` (PELO_NUCA=1 en `tools/pelotari-genera.sh`) y los cuatro
+  `pelotari_nuevo*.glb` rehechos. Visto en 1280×720 y 844×390.
+
 ## Peticiones entre ventanas
 
 - **Aviso de Pelota · personajes (coordina) a Pelota · interfaz** (10 dic; el autor, con dos capturas del iPhone: «Las imágenes salen

@@ -29,6 +29,7 @@ import { rellenaBordes } from './pelotari-bordes.mjs';
 import { deltoides } from './pelotari-deltoides.mjs';
 import { cuelloPivotes } from './pelotari-cuello.mjs';
 import { axilas } from './pelotari-axilas.mjs';
+import { peloNuca } from './pelotari-pelo-nuca.mjs';
 
 const [,, FA, FB, SAL] = process.argv;
 if (!FA || !FB || !SAL) { console.log('Uso: node tools/pelotari-trasplante.mjs <siempre.glb> <base.glb> <salida.glb>'); process.exit(1); }
@@ -164,6 +165,8 @@ if (process.env.CAMISETA) { const F = await io.read(process.env.CAMISETA); await
 // (y el cuello con sus articulaciones en su sitio —sobre la columna y no delante de la garganta— y su piel repartida de abajo arriba:
 // tools/pelotari-cuello.mjs; NUCA=1)
 if (process.env.NUCA === '1') cuelloPivotes(B);
+// (y los rizos de la nuca del color del pelo —Meshy los pintó del color de la piel—: tools/pelotari-pelo-nuca.mjs; PELO_NUCA=1)
+if (process.env.PELO_NUCA === '1') await peloNuca(B);
 // (y las costuras de la textura sin rayas claras —el nacimiento del pelo, las patillas, el cuello de la camiseta—: tools/pelotari-bordes.mjs; BORDES=1)
 if (process.env.BORDES === '1') await rellenaBordes(B);
 
