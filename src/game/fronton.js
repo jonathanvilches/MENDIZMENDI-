@@ -371,7 +371,7 @@ function paseoJuez(j, dt) {
     const want = Math.atan2(dx, dz), giro = Math.atan2(Math.sin(want - j.heading), Math.cos(want - j.heading));
     j.heading += giro * (1 - Math.exp(-6 * dt));
     // (primero se gira hacia donde va y luego anda: si tiene que darse la vuelta, no echa a andar de lado; y frena al llegar)
-    const v = Math.min(PASEO_V, 0.45 + d * 1.4) * Math.max(0, Math.cos(giro));
+    const v = Math.min(P.v || PASEO_V, 0.45 + d * 1.4) * Math.max(0, Math.cos(giro));
     j.speed = v * Math.exp(8 * dt);   // (Actor.update la frena a cero sin su ruta; así queda en v en este fotograma)
     j.mira = null; P.llega = false;
   } else {
@@ -1135,7 +1135,11 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     if (match && jueces[1] && jueces[2]) {
       const JC = [jueces[1], jueces[2]], gC = fronton.court.group, aW = (p, y = 0) => gC.localToWorld(new THREE.Vector3(p.x, y, p.z));
       match.juecesCere = (que, a) => {
-        if (que === 'va') JC.forEach((j, i) => { const p = a[i]; if (!p) return; j.casa0 ||= { x: j.pos.x, z: j.pos.z }; j.paseo = { to: aW(p), mira: aW({ x: p.x + Math.sin(p.yaw) * 4, z: p.z + Math.cos(p.yaw) * 4 }) }; });
+        // (y si traen «desde» —la salida en fila, 10 dic 2026: «Salen todos en fila. Juez, pelotari, juez, pelotari»—, de ahí, ya de cara adonde
+        // van, al paso de los pelotaris —v—: la vuelta, a su silla de siempre, casa0)
+        if (que === 'va') JC.forEach((j, i) => { const p = a[i]; if (!p) return; j.casa0 ||= { x: j.pos.x, z: j.pos.z };
+          const to = aW(p); if (p.desde) { const d0 = aW(p.desde); j.pos.x = d0.x; j.pos.z = d0.z; j.heading = Math.atan2(to.x - d0.x, to.z - d0.z); j.speed = 0; }
+          j.paseo = { to, v: p.v, mira: aW({ x: p.x + Math.sin(p.yaw) * 4, z: p.z + Math.cos(p.yaw) * 4 }) }; });
         else if (que === 'listos') return JC.every(j => !j.paseo || j.paseo.llega);
         else if (que === 'saluda') JC.forEach((j, i) => { if (i && j.paseo) j.wave = 2.4; });   // (el de la chapa la tiene en la mano: la enseña)
         else if (que === 'llega') JC.forEach(j => { const P = j.paseo; if (P && !P.casa) { j.pos.x = P.to.x; j.pos.z = P.to.z; j.speed = 0; } });

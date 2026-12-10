@@ -77,7 +77,7 @@ const CHARLA_V = 1.6;   // (a qué paso va hacia su botillero en la charla de en
 const CERE_V = 1.5;   // (y a qué paso van al centro y vuelven en la salida del partido, antes de la chapa: andando)
 // (la salida: dónde echa el juez la chapa, en el centro de la cancha y algo hacia la contracancha, donde llegan antes los cuatro;
 // hacia dónde miran todos allí, la grada —d, en la cancha—; y cuánto dura el saludo, s)
-const CERE = { x: 2.6, z: COURT.CUADRO * 5.7, d: [0.958, 0.287], salu: 2.8 };
+const CERE = { x: 2.6, z: COURT.CUADRO * 5.7, d: [0.958, 0.287], salu: 2.8, sep: 1.1, fila: 8 };   // (sep: entre uno y otro en la fila; fila: cuánto andan desde el fondo)
 // (y el final, manosFin: a qué distancia se ponen el uno del otro para darse la mano —un metro, de pecho a pecho—, cuánto esperan
 // tras el último tanto, cuánto dura el apretón y cuánto el saludo del que gana)
 const MANOS = { sep: 0.9, espera: 1.4, mano: 2.4, salu: 2.4 };
@@ -748,12 +748,21 @@ export class PelotaMatch {
   empiezaCere(chapa) {
     const g = this.game, [dx, dz] = CERE.d, rx = -dz, rz = dx, cx = chapa.x, cz = chapa.z, yaw = Math.atan2(dx, dz);
     const at = (a, b) => ({ x: cx + dx * a + rx * b, z: cz + dz * a + rz * b }), azul = this.cols.you === 'azul' ? 'you' : 'rival';
+    // (EN FILA, JUEZ, PELOTARI, JUEZ, PELOTARI. El autor, 10 dic 2026: «Salen todos en fila. Juez, pelotari, juez, pelotari. No se juntan de
+    // repente todos, no. Van andando todos y se paran en el centro»; y su vídeo del 9 dic, la fila parada de cara al público con los jueces de
+    // verde entre los pelotaris. Antes cada uno salía de su sitio —los jueces de sus sillas— y se juntaban en el centro. Ahora salen los
+    // cuatro del fondo de la cancha, uno detrás de otro y a un metro largo, andan juntos al mismo paso y cada uno se para en su sitio de la
+    // fila —que es la misma línea por la que vienen—; ya parados, se vuelven al público. Delante, el juez del 7; luego el pelotari azul (y su
+    // compañero, por parejas); en medio, el juez de la chapa; detrás, el colorado)
+    const sitio = {}, ids = g.ids.filter(id => g.players[id] && (this.o[id] || this.mateObjs?.[id])?.obj), deAzul = (id) => g.side(id) === g.side(azul);
+    const fila = ['J7', ...ids.filter(deAzul).sort((a, b) => /Mate$/.test(a) - /Mate$/.test(b)), 'J4', ...ids.filter(id => !deAzul(id)).sort((a, b) => /Mate$/.test(a) - /Mate$/.test(b))];
+    fila.forEach((k, i) => { sitio[k] = (i - (fila.length - 1) / 2) * CERE.sep; });
     const pts = {};
-    for (const id of g.ids) { if (!g.players[id] || !(this.o[id] || this.mateObjs?.[id])?.obj) continue;
-      const s = g.side(id) === g.side(azul) ? 1 : -1; pts[id] = /Mate$/.test(id) ? at(-0.45, s * 1.85) : at(0.15, s * 1.05); }
+    for (const id of ids) { const b = sitio[id], p = at(0, b), d0 = at(0, b + CERE.fila); pts[id] = { ...p, fx: d0.x, fz: d0.z }; }
     if (!Object.keys(pts).length) return false;
-    try { if (!this.juecesCere('va', [{ ...at(-0.5, -0.2), yaw }, { ...at(-1.2, -0.7), yaw }])) return false; } catch (e) { console.warn('ceremonia', e); return false; }
-    this.cere = { t: 0, fase: 'va', pts, cx, cz, yaw, mira: 'grada', chapa, salu: false, at };
+    const juez = (k) => ({ ...at(0, sitio[k]), yaw, desde: at(0, sitio[k] + CERE.fila), v: CERE_V });
+    try { if (!this.juecesCere('va', [juez('J4'), juez('J7')])) return false; } catch (e) { console.warn('ceremonia', e); return false; }
+    this.cere = { t: 0, fase: 'va', pts, cx, cz, yaw, mira: 'grada', chapa, salu: false, at, sitio };
     chapa.quieta = true; chapa.enMano = true; this.chapa = chapa; this.tossCam = () => this.camCere(); this.camInit = false; this.hud.controls(false);
     this.hud.root.classList.add('sale');   // (sin marcador ni botones mientras andan y saludan: solo la cancha, como en la salida)
     const salta = (e) => { const C = this.cere; if (!C || C.fase === 'chapa') return; if (e.type === 'keydown' && ['shift', 'control', 'alt', 'meta'].includes(e.key.toLowerCase())) return; this.saltaCere(); };
@@ -770,7 +779,7 @@ export class PelotaMatch {
       ch.grupo.visible = C.fase !== 'va';
       if (h) { this.court.group.worldToLocal(h); const [dx, dz] = CERE.d; ch.x = h.x + dx * 0.12; ch.z = h.z + dz * 0.12; ch.y0 = Math.max(0.4, h.y + 0.03); ch.sombra.position.set(ch.x, 0.012, ch.z); } }
     if (C.fase === 'va') {
-      if ((Object.values(C.pts).every(p => p.llego) && this.juecesCere('listos')) || C.t > 9) this.saludaCere();
+      if ((Object.values(C.pts).every(p => p.llego) && this.juecesCere('listos')) || C.t > 9 + CERE.fila / CERE_V) this.saludaCere();
     } else if (C.fase === 'saluda') {
       if (C.t - C.t0 > 1) C.salu = false;
       if (C.t - C.t0 > CERE.salu) this.chapaCere();
@@ -784,7 +793,7 @@ export class PelotaMatch {
     const C = this.cere; C.fase = 'saluda'; C.t0 = C.t; C.salu = true;
     for (const p of Object.values(C.pts)) if (!p.llego && p.fx != null) { p.fx = p.x; p.fz = p.z; p.llego = true; }
     this.juecesCere('llega'); this.juecesCere('saluda');
-    const m = C.at(-0.08, -0.1); this.juecesCere('sostiene', { x: m.x, y: 1.12, z: m.z });
+    const m = this.manoChapa(); this.juecesCere('sostiene', { x: m.x, y: 1.12, z: m.z });
     this.audio.aplauso(0.6, 2.6); this.o.onEvent?.({ type: 'entrada' });
   }
   // (y a la chapa: todos la miran, y sale el sorteo con sus cartas; la chapa gira de canto en la mano del juez)
@@ -796,7 +805,7 @@ export class PelotaMatch {
     const C = this.cere; if (!C) return;
     if (C.fase === 'vuelve') { this.finCere(true); return; }
     for (const p of Object.values(C.pts)) { p.fx = p.x; p.fz = p.z; p.llego = true; }
-    if (C.fase === 'va') { this.juecesCere('llega'); const m = C.at(-0.08, -0.1); this.juecesCere('sostiene', { x: m.x, y: 1.12, z: m.z }); }
+    if (C.fase === 'va') { this.juecesCere('llega'); const m = this.manoChapa(); this.juecesCere('sostiene', { x: m.x, y: 1.12, z: m.z }); }
     this.chapaCere();
   }
   // (echada la chapa: cada uno vuelve andando a su sitio —el juego ya los ha puesto en el del saque, placeForServe— y, cuando
@@ -817,9 +826,13 @@ export class PelotaMatch {
   }
   // (la cámara de la salida: un plano abierto desde la contracancha mientras llegan; al saludar, se acerca despacio hasta la chapa
   // en la mano del juez —el plano del sorteo, chapa.camara—; y, al volver, otra vez abierto)
+  // (dónde sostiene la chapa el juez de en medio, el del 4: a un palmo por delante de él y en su derecha)
+  manoChapa() { const C = this.cere; return C.sitio ? C.at(0.32, C.sitio.J4 + 0.12) : C.at(-0.08, -0.1); }
   camCere() {
     const C = this.cere, ch = C.chapa;
-    const ancha = [[COURT.W / 2 + (this.court.contra || 2.6) * 0.85, 2.6, C.cz + 0.8], [C.cx - 0.6, 1.05, C.cz - 0.2]];
+    // (mientras vienen en fila, de lado y siguiéndolos —lo que le falta a la fila por andar—; al pararse, el plano abierto de siempre)
+    let ox = 0, oz = 0; if (C.fase === 'va') { const P = Object.values(C.pts).filter(p => p.fx != null); if (P.length) { for (const p of P) { ox += p.fx - p.x; oz += p.fz - p.z; } ox /= P.length; oz /= P.length; } }
+    const ancha = [[COURT.W / 2 + (this.court.contra || 2.6) * 0.85, 2.6, C.cz + 0.8 + oz], [C.cx - 0.6 + ox, 1.05, C.cz - 0.2 + oz]];
     const mezcla = (a, b, k) => { const e = k * k * (3 - 2 * k); return [0, 1].map(i => a[i].map((v, j) => v + (b[i][j] - v) * e)); };
     let r = ancha;
     if (C.fase === 'saluda' && ch) { const k = Math.max(0, Math.min(1, (C.t - C.t0 - 1.2) / (CERE.salu - 1.2))); if (k > 0) r = mezcla(ancha, ch.camara(), k); }

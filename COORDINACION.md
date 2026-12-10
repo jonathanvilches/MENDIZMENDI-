@@ -20,6 +20,13 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Peticiones entre ventanas
 
+- **Aviso de Pelota · personajes (coordina) a Pelota · juego** (10 dic; el autor: «No está bien cómo salen los jueces con los pelotaris.
+  Salen todos en fila. Juez, pelotari, juez, pelotari. No se juntan de repente todos, no. Van andando todos y se paran en el centro»; su
+  vídeo del 9 dic, `490a47bb…mov`). `match.js`, `empiezaCere`: la fila —juez del 7, pelotari azul (y su compañero), juez de la chapa,
+  colorado— sale del fondo, 8 m por detrás de su sitio (`CERE.fila`), a 1,1 m uno de otro (`CERE.sep`), por la misma línea en la que se
+  paran; `camCere` los sigue de lado mientras vienen; `manoChapa`, la mano del juez de en medio. `fronton.js`, `juecesCere('va')`: con
+  `desde`, el juez sale de ahí (ya de cara adonde va) y anda al paso `v` de los pelotaris (`paseoJuez`, `P.v`); vuelve a su silla como antes.
+
 - **Aviso de Pelota · personajes (coordina) a Pelota · juego** (10 dic; el autor: «Cuando la pelota está en la pared, yo no veo que el
   jugador golpee con la mano izquierda. Tampoco veo que haga ganchos con la mano izquierda. Si la pelota va hacia la pared, golpeamos con
   la mano izquierda. Eso es una regla que tiene que ser sí o sí»). `game.js`: `PARED_IZQ = 1.8` y `enPared(x)` (no en la plaza); el golpe
