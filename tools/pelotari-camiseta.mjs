@@ -315,7 +315,10 @@ export async function camiseta(doc, fuente, { log = console.log } = {}) {
     // (EL DISEÑO DE LA CAMISETA DE JUEGO DE BAIKO, LA DE 2025, SIN SUS MARCAS: el autor, 10 dic 2026, «mira cómo está la camiseta… y aplica el
     // diseño… tiene que quedar igual». Sus colores, medidos en las fotos de su tienda: el azul y el rojo; el camuflaje digital de puntos, del
     // mismo color más oscuro —en la colorada, rojo sobre rojo, apenas—; y la raya dorada. El juego dibuja el resto, camisetaReal.js)
-    const DIS = rojo ? { color: [208, 48, 44], puntos: [178, 34, 33], raya: [198, 130, 54] } : { color: [0, 135, 234], puntos: [4, 78, 182], raya: [198, 130, 54] };
+    // (CAMISETA_PINTA=rojo o azul: el color con que se pinta, aunque el modelo traiga la otra —así, de un solo modelo de Meshy salen el
+    // pelotari azul y el colorado: los bordes se miden con su color de verdad y el juego dibuja la camiseta del otro—)
+    const rojoP = process.env.CAMISETA_PINTA ? process.env.CAMISETA_PINTA === 'rojo' : rojo;
+    const DIS = rojoP ? { color: [208, 48, 44], puntos: [178, 34, 33], raya: [198, 130, 54] } : { color: [0, 135, 234], puntos: [4, 78, 182], raya: [198, 130, 54] };
     const mat = prim.getMaterial(); mat.setExtras({ ...(mat.getExtras() || {}), camiseta: { color: DIS.color.map((x) => +(x / 255).toFixed(4)), puntos: DIS.puntos.map((x) => +(x / 255).toFixed(4)), raya: DIS.raya.map((x) => +(x / 255).toFixed(4)), ancho: 0.01 } });
 
     // 4. en la textura: lo que es de fuera y está lejos del borde se queda; lo demás (la camiseta, su borde, lo que quedaba del color de la
@@ -368,22 +371,49 @@ export async function camiseta(doc, fuente, { log = console.log } = {}) {
         nuevo.push([k, sr / n, sg / n, sb / n]); }
       for (const [k, r, g, b] of nuevo) { img.D[k * img.C] = Math.round(r); img.D[k * img.C + 1] = Math.round(g); img.D[k * img.C + 2] = Math.round(b); conoce[k] = 1; } }
     nRell += rellena(img, conoce);
+    // (LA PIEL DEL CUELLO, SIN COSTURA: la garganta va en dos trozos de la textura —la costura, 2 cm a un lado del centro— y el color de
+    // cada lado no casaba del todo: una rayita clara de arriba abajo (el autor, 10 dic 2026: «en el cuello no puedes dejar esa línea
+    // blanca»). Cada píxel de la piel del cuello por delante y por los lados toma la media de lo que hay a menos de 5 mm de su punto EN EL
+    // CUERPO, de los dos trozos a la vez: a cada lado de la costura, el mismo color)
+    { const CEL = 0.004, R2 = 0.005 * 0.005, rej = new Map(), sel = [], ck = (x, y, z) => `${Math.floor(x / CEL)},${Math.floor(y / CEL)},${Math.floor(z / CEL)}`;
+      for (let k = 0; k < N; k++) { if (!ok[k] || !(SP[k] < 0)) continue; const c3 = cuel([P3[k * 3], P3[k * 3 + 1], P3[k * 3 + 2]]); if (c3.t < -0.08 || c3.t > 0.07 || c3.r > 0.1 || Math.abs(c3.a) > 2.0) continue;
+        sel.push(k); const c0 = ck(P3[k * 3], P3[k * 3 + 1], P3[k * 3 + 2]); (rej.get(c0) || rej.set(c0, []).get(c0)).push(k); }
+      const nuevo = new Float32Array(sel.length * 3);
+      sel.forEach((k, j) => { const x = P3[k * 3], y = P3[k * 3 + 1], z = P3[k * 3 + 2], cx = Math.floor(x / CEL), cy = Math.floor(y / CEL), cz = Math.floor(z / CEL); let r = 0, g = 0, b = 0, n = 0;
+        for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) { const L = rej.get(`${cx + dx},${cy + dy},${cz + dz}`); if (!L) continue;
+          for (const q of L) { if ((P3[q * 3] - x) ** 2 + (P3[q * 3 + 1] - y) ** 2 + (P3[q * 3 + 2] - z) ** 2 > R2) continue; r += img.D[q * img.C]; g += img.D[q * img.C + 1]; b += img.D[q * img.C + 2]; n++; } }
+        nuevo[j * 3] = r / n; nuevo[j * 3 + 1] = g / n; nuevo[j * 3 + 2] = b / n; });
+      sel.forEach((k, j) => { for (let e = 0; e < 3; e++) img.D[k * img.C + e] = Math.round(nuevo[j * 3 + e]); });
+      if (sel.length) log(`piel del cuello sin costura: ${sel.length} píxeles con la media de su alrededor en el cuerpo`); }
     // (LA TELA, POR ENCIMA DE LA PIEL: la malla se levanta, por su normal, en la muñequera —MUNECA_ALTO, entera, con el canto vivo— y en los
     // últimos centímetros de la camiseta —el bajo, BAJO_ALTO, y las mangas, MANGA_ALTO—, más en el borde y a nada 8 cm más arriba (5 en las
     // mangas): la camiseta cae suelta sobre el pantalón y sobre el brazo, con su escalón, y no como una raya pintada en el cuerpo (el autor,
     // 10 dic 2026: «el final de la camiseta, el corte de la camiseta con el pantalón, eso hay que mejorarlo»). Después de la textura, que se
     // mide con la malla de antes)
     { const HM = +(process.env.MUNECA_ALTO ?? 0.0025), HB = +(process.env.BAJO_ALTO ?? 0.004), HS = +(process.env.MANGA_ALTO ?? 0.0025), PA = prim.getAttribute('POSITION'), NO = prim.getAttribute('NORMAL');
-      if (NO) { const pos = PA.getArray().slice(), nor = NO.getArray(), Ki = T.K.clone().invert(), M3 = new THREE.Matrix3().setFromMatrix4(T.K), v = new THREE.Vector3(), n = new THREE.Vector3(); let nm = 0, nb = 0;
+      if (NO) { const pos = PA.getArray().slice(), nor = NO.getArray().slice(), Ki = T.K.clone().invert(), M3 = new THREE.Matrix3().setFromMatrix4(T.K), Mi = new THREE.Matrix3().setFromMatrix4(Ki), v = new THREE.Vector3(), n = new THREE.Vector3(); let nm = 0, nb = 0;
+        // (la tira del cuello, sin filo claro: dentro de ella queda el escalón del reborde de Meshy —medio centímetro— y la luz le daba por
+        // arriba como un filo claro y deshilachado sobre el azul (el autor, 10 dic 2026: «en el cuello no puedes dejar esa línea blanca»).
+        // Los puntos no se mueven —movidos, el borde salía en dientes y el estampado se estiraba—: se alisa solo hacia dónde mira la tela, de
+        // su borde a 2,5 cm, media con sus vecinos CUELLO_LISO veces; la luz cae sobre ella como sobre una tira lisa)
+        const WN = WT, suelda = new Int32Array(nv), ids = new Map(); for (let i = 0; i < nv; i++) { const k0 = `${Math.round(WT[i * 3] * 2e4)},${Math.round(WT[i * 3 + 1] * 2e4)},${Math.round(WT[i * 3 + 2] * 2e4)}`; if (!ids.has(k0)) ids.set(k0, ids.size); suelda[i] = ids.get(k0); }
+        const nU = ids.size, mueve = new Uint8Array(nU), vec = Array.from({ length: nU }, () => new Set());
+        let NN = new Float64Array(nU * 3); for (let i = 0; i < nv; i++) { const u = suelda[i], s = SV[i] / 10; if (AZ[i * 4 + 1] && s > -0.001 && s < 0.025) mueve[u] = 1; n.set(nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]).applyMatrix3(M3).normalize(); NN[u * 3] += n.x; NN[u * 3 + 1] += n.y; NN[u * 3 + 2] += n.z; }
+        for (let u = 0; u < nU; u++) { const l = Math.hypot(NN[u * 3], NN[u * 3 + 1], NN[u * 3 + 2]) || 1; for (let e = 0; e < 3; e++) NN[u * 3 + e] /= l; }
+        for (let t = 0; t < IT.length; t += 3) for (let e = 0; e < 3; e++) { const a = suelda[IT[t + e]], b = suelda[IT[t + (e + 1) % 3]]; if (a !== b) { vec[a].add(b); vec[b].add(a); } }
+        for (let it = 0; it < +(process.env.CUELLO_LISO ?? 12); it++) { const Q = NN.slice(); for (let u = 0; u < nU; u++) { if (!mueve[u] || !vec[u].size) continue; let x = 0, y = 0, z = 0; for (const w of vec[u]) { x += NN[w * 3]; y += NN[w * 3 + 1]; z += NN[w * 3 + 2]; }
+          x = 0.5 * NN[u * 3] + 0.5 * x / vec[u].size; y = 0.5 * NN[u * 3 + 1] + 0.5 * y / vec[u].size; z = 0.5 * NN[u * 3 + 2] + 0.5 * z / vec[u].size; const l = Math.hypot(x, y, z) || 1; Q[u * 3] = x / l; Q[u * 3 + 1] = y / l; Q[u * 3 + 2] = z / l; } NN = Q; }
+        let nl = 0; for (let i = 0; i < nv; i++) { const u = suelda[i]; if (!mueve[u]) continue; n.set(NN[u * 3], NN[u * 3 + 1], NN[u * 3 + 2]).applyMatrix3(Mi).normalize(); nor[i * 3] = n.x; nor[i * 3 + 1] = n.y; nor[i * 3 + 2] = n.z; nl++; }
+        if (nl) { NO.setArray(nor); log(`tira del cuello alisada: ${nl} puntos (su luz)`); }
         for (let i = 0; i < nv; i++) { const s = SV[i] / 10, borde = sm(-0.001, 0.003, s);
           const lev = HM * sm(-0.002, 0.002, MV[i]) + (AZ[i * 4 + 3] ? HB * borde * (1 - sm(0.025, 0.08, s)) : 0) + (AZ[i * 4 + 2] ? HS * borde * (1 - sm(0.015, 0.05, s)) : 0);
           if (lev <= 1e-6) continue; if (MV[i] > -0.002) nm++; else nb++;
-          n.set(nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]).applyMatrix3(M3).normalize(); v.set(WT[i * 3], WT[i * 3 + 1], WT[i * 3 + 2]).addScaledVector(n, lev).applyMatrix4(Ki); pos[i * 3] = v.x; pos[i * 3 + 1] = v.y; pos[i * 3 + 2] = v.z; }
+          n.set(nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]).applyMatrix3(M3).normalize(); v.set(WN[i * 3], WN[i * 3 + 1], WN[i * 3 + 2]).addScaledVector(n, lev).applyMatrix4(Ki); pos[i * 3] = v.x; pos[i * 3 + 1] = v.y; pos[i * 3 + 2] = v.z; }
         PA.setArray(pos); if (nm + nb) log(`tela levantada: ${nm} puntos de las muñequeras (${(HM * 1000).toFixed(1)} mm) y ${nb} del bajo y las mangas (${(HB * 1000).toFixed(1)} y ${(HS * 1000).toFixed(1)} mm)`); } }
     const png = await sharp(Buffer.from(img.D.buffer, img.D.byteOffset, img.D.length), { raw: { width: img.W, height: img.H, channels: img.C } }).png().toBuffer();
     tex.setImage(new Uint8Array(png)).setMimeType('image/png');
   }
-  log(`camiseta nueva, dibujada por el juego: ${nV} puntos del cuerpo con su distancia al borde (${nCon} dentro), diseño de Baiko ${rojo ? 'colorado' : 'azul'}; ${nRell} píxeles de la textura rellenados con lo de alrededor`);
+  log(`camiseta nueva, dibujada por el juego: ${nV} puntos del cuerpo con su distancia al borde (${nCon} dentro), diseño de Baiko ${(process.env.CAMISETA_PINTA ? process.env.CAMISETA_PINTA === 'rojo' : rojo) ? 'colorado' : 'azul'}; ${nRell} píxeles de la textura rellenados con lo de alrededor`);
 }
 
 // (empujar y tirar: rellena los píxeles que no se conocen con la media de los conocidos de alrededor, escala a escala; los conocidos no se tocan)

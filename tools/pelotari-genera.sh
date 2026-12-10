@@ -16,9 +16,10 @@
 #                                                    UN PELOTARI NUEVO: otro modelo de Meshy con huesos de Mixamo (tools/meshy-lamina-3d.py,
 #                                                    unos 41 créditos de Meshy cada uno, siempre con el visto bueno del autor). Su cuerpo se
 #                                                    lleva al esqueleto del de rizos, hueso a hueso (tools/pelotari-trasplante.mjs), y sale
-#                                                    con sus movimientos, sus golpes y todos los arreglos. Su camiseta tiene que ser azul (y
-#                                                    la del colorado, roja) para que se le pinte la de juego encima; sin BASE_ROJO, solo el
-#                                                    azul. Después, en src/pelota/estiloPelotari.js, NUEVOS y FIGURAS (y su figura de carta).
+#                                                    con sus movimientos, sus golpes y todos los arreglos. Su camiseta tiene que ser azul
+#                                                    para que se midan sus bordes; sin BASE_ROJO, el colorado sale del mismo modelo, con la
+#                                                    camiseta pintada de rojo (un solo modelo de Meshy por pelotari). Después, en
+#                                                    src/pelota/estiloPelotari.js, NUEVOS y FIGURAS (y su figura de carta).
 # Cada archivo tarda alrededor de un minuto; de dos en dos.
 set -e
 cd "$(dirname "$0")/.."
@@ -33,9 +34,9 @@ done
 git show 32b4520a:src/assets/meshy/pelotari_nuevo2.glb > "$TMP/camiseta.glb"
 git show 32b4520a:src/assets/meshy/pelotari_nuevo2_rojo.glb > "$TMP/camiseta_rojo.glb"
 
-# (uno: <archivo del de rizos que da el esqueleto y los clips> <cuerpo> <salida> <px> <camiseta> <limpia>)
+# (uno: <archivo del de rizos que da el esqueleto y los clips> <cuerpo> <salida> <px> <camiseta> <limpia> [<color con que se pinta>])
 uno() {
-  CUELLO=0.012 LIMPIA=$6 CULO=1 DELTOIDES=1 AXILAS=1 CAMISETA=$5 NUCA=1 BORDES=1 PX=$4 \
+  CAMISETA_PINTA=$7 CUELLO=0.012 LIMPIA=$6 CULO=1 DELTOIDES=1 AXILAS=1 CAMISETA=$5 NUCA=1 BORDES=1 PX=$4 \
     node tools/pelotari-trasplante.mjs "$1" "$2" "$3" 2>&1 | grep -E "camiseta nueva|KB|rror|at file" | sed "s|^|$(basename "$3"): |"
 }
 if [ -z "$BASE" ]; then
@@ -51,7 +52,9 @@ else
   for px in 2048 1024; do
     d=meshy; [ $px = 1024 ] && d=meshy/lod
     uno "$TMP/meshy/pelotari_nuevo.glb" "$BASE" "$OUT/$d/$NOMBRE.glb" $px "$TMP/camiseta.glb" 1 &
-    [ -n "$BASE_ROJO" ] && uno "$TMP/meshy/pelotari_nuevo_rojo.glb" "$BASE_ROJO" "$OUT/$d/${NOMBRE}_rojo.glb" $px "$TMP/camiseta_rojo.glb" 1 &
+    # (el colorado: de su propio modelo, si lo hay; si no, del azul, con la camiseta pintada de rojo —un solo modelo de Meshy por pelotari—)
+    if [ -n "$BASE_ROJO" ]; then uno "$TMP/meshy/pelotari_nuevo_rojo.glb" "$BASE_ROJO" "$OUT/$d/${NOMBRE}_rojo.glb" $px "$TMP/camiseta_rojo.glb" 1 &
+    else uno "$TMP/meshy/pelotari_nuevo_rojo.glb" "$BASE" "$OUT/$d/${NOMBRE}_rojo.glb" $px "$TMP/camiseta.glb" 1 rojo & fi
     wait
   done
 fi
