@@ -18,6 +18,10 @@ ya no vale, se borra.
 
 Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube; lo borra quien publica.
 
+- 10 dic, Pelota · personajes: los pelotaris nuevos de Meshy hechos con el cuerpo, la camiseta y todos los movimientos del de rizos
+  (`tools/pelotari-nuevo.sh`, de un paso): la chica (`pelotari_nuevo_chica1`, de azul y de colorado) y un segundo chico
+  (`pelotari_nuevo_chico1`). En Herri Pilota, con los nuevos, cada pelotari chica sale con ella y los chicos que no son el tuyo, con el
+  chico nuevo. Y el juez nuevo (`juez_hombre`, polo verde, andar, correr y señalar) en lugar del de antes. Visto en 1280×720 y 844×390.
 - 10 dic, Pelota · personajes: jueces. (1) La jueza, con su propio cuerpo y solo con movimientos de juez (andar, correr, de pie y saludar;
   `tools/juez-clips.mjs`): ya no lleva los del pelotari, y en reposo tiene los brazos sueltos y pegados al cuerpo. (2) En cada tanto,
   el juez más cercano al frontis se vuelve hacia el marcador y lo señala hacia la fila del color que gana (`src/game/fronton.js`).
@@ -29,6 +33,11 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Peticiones entre ventanas
 
+- **Aviso de Pelota · personajes (coordina) a Pelota · interfaz** (10 dic; el autor: «quiero también un vídeo de la chica jugando en
+  pleno partido. O súbelo también a la web para que yo pueda jugar»). `src/pelota/estiloPelotari.js`: `NUEVOS` lleva ahora la chica nueva
+  (`pelotari_nuevo_chica1`, la única chica: las de noviembre ya no salen) y un segundo chico (`pelotari_nuevo_chico1`), y `PARADOS` pasa a
+  `false`: con los nuevos, las pelotaris chicas salen con la chica nueva. Las cartas siguen con la figura del de rizos: faltan las figuras
+  de la chica y del segundo chico (`FIGURAS`).
 - **Aviso de Pelota · personajes (coordina) a quien lleve `src/game/fronton.js`** (10 dic; el autor: «uno de los jueces se gira hasta el
   marcador e indica hacia qué color va el tanto, si es hacia el rojo o hacia el azul»). `senalaJuez` recibe ahora el color del que gana
   el tanto y la cancha (`colors[e.winner]`, `fronton.court`). El juez más cercano al frontis, cuando acaba la señal de falta, se vuelve
