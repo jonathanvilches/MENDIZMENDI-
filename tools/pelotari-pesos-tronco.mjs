@@ -14,8 +14,10 @@ const [,, ENT, RIZOS, SAL] = process.argv;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 const nom = (j) => j.getName().replace(/^mixamorig:?/, '');
 const TB = ['Hips', 'Spine', 'Spine1', 'Spine2', 'LeftShoulder', 'RightShoulder'];
+const matK = (k) => { const J = k.listJoints(), ib = k.getInverseBindMatrices().getArray(); return new THREE.Matrix4().fromArray(J[0].getWorldMatrix()).multiply(new THREE.Matrix4().fromArray(Array.from(ib.slice(0, 16)))); };
 function cuerpo(doc) {
-  const node = doc.getRoot().listNodes().find((n) => n.getSkin() && n.getMesh()), S = node.getSkin(), J = S.listJoints(), NJ = J.map(nom), ibm = S.getInverseBindMatrices().getArray();
+  // (la malla del cuerpo por su nombre: en el chico de Meshy la primera con huesos era la de los párpados, y el tronco se quedaba sin repartir)
+  const L = doc.getRoot().listNodes().filter((n) => n.getSkin() && n.getMesh()), node = L.find((n) => n.getMesh().getName() === 'cuerpo' || n.getName() === 'cuerpo') || L[0], S = node.getSkin(), J = S.listJoints(), NJ = J.map(nom), ibm = S.getInverseBindMatrices().getArray();
   const K = new THREE.Matrix4().fromArray(J[0].getWorldMatrix()).multiply(new THREE.Matrix4().fromArray(Array.from(ibm.slice(0, 16))));
   const JP = {}; J.forEach((j, i) => { JP[NJ[i]] = new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().fromArray(j.getWorldMatrix())); });
   return { node, NJ, K, JP };
@@ -40,7 +42,9 @@ function mapa(A, B) {
 // ellas así, el pecho de la chica quedaba entre dos articulaciones y doblaba por donde no dobla el de rizos. Se bajan a la misma
 // proporción que en el de rizos, por la línea de su propia columna; los hijos se quedan donde estaban (TRONCO_JUNTAS=0: no se mueven)
 function columna(doc, C, B) {
-  const S = doc.getRoot().listSkins()[0], J = S.listJoints(), ibm = S.getInverseBindMatrices(), IB = ibm.getArray().slice();
+  const S = C.node.getSkin(), J = S.listJoints(), ibm = S.getInverseBindMatrices(), IB = ibm.getArray().slice();
+  // (las otras pieles que usen estas articulaciones —los párpados, si llevan la suya—, con su enlace de antes, para rehacer también sus inversas)
+  const otras = doc.getRoot().listSkins().filter((k) => k !== S).map((k) => ({ k, K: matK(k) }));
   const W = J.map((j) => new THREE.Matrix4().fromArray(j.getWorldMatrix())), K = C.K;
   const hA = (X) => (X.JP.LeftArm.y + X.JP.RightArm.y) / 2, linea = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck'].map((k) => C.JP[k]);
   const enLinea = (y) => { for (let k = 0; k < linea.length - 1; k++) { const a = linea[k], b = linea[k + 1]; if (y >= a.y && y <= b.y) return a.clone().lerp(b, (y - a.y) / (b.y - a.y)); } return null; };
@@ -53,6 +57,7 @@ function columna(doc, C, B) {
     const L = Wp.clone().invert().multiply(W[i]); L.decompose(pos, q, sc); j.setTranslation(pos.toArray()); j.setRotation(q.toArray()); j.setScale(sc.toArray());
     const ib = W[i].clone().invert().multiply(K); IB.set(ib.elements, i * 16); });
   ibm.setArray(IB);
+  for (const { k, K: Kk } of otras) { const Jk = k.listJoints(), A = k.getInverseBindMatrices().getArray().slice(); Jk.forEach((j, i) => { const ii = J.indexOf(j); const Wj = ii >= 0 ? W[ii] : new THREE.Matrix4().fromArray(j.getWorldMatrix()); A.set(Wj.clone().invert().multiply(Kk).elements, i * 16); }); k.getInverseBindMatrices().setArray(A); }
   console.log('columna en su sitio (de la cadera al hombro): ' + movidos.join(', '));
 }
 const A = await io.read(ENT), Bd = await io.read(RIZOS); await Bd.transform(dequantize());
