@@ -3,7 +3,7 @@
 # tener más pelotaris»). La receta entera del pelotari de rizos, desde sus fuentes hasta los cuatro archivos del juego —azul y colorado,
 # el completo (2048 px) y el ligero (1024 px; el que llevan los rivales y, en Herri Pilota, también tu pelotari)—, con todos los arreglos
 # en orden: el cuello (CUELLO, NUCA), el culo y la entrepierna (CULO), el deltoides (DELTOIDES), las axilas (AXILAS), la camiseta de juego
-# (CAMISETA: celeste con camuflaje y la raya blanca, o la colorada igual) y las costuras de la textura (BORDES). Lo que el juego hace al
+# (CAMISETA: la de juego de Baiko de 2025, azul o colorada, y las muñequeras de tela, que dibuja el juego) y las costuras de la textura (BORDES). Lo que el juego hace al
 # cargarlo —la espalda en V y sus músculos, src/actors/espaldaCuerpo.js; la piel de los hombros, pielCentros.js— no está aquí.
 #
 # Las fuentes salen del historial de git, para no depender de ninguna carpeta de trabajo:
@@ -35,7 +35,7 @@ git show 32b4520a:src/assets/meshy/pelotari_nuevo2_rojo.glb > "$TMP/camiseta_roj
 
 # (uno: <archivo del de rizos que da el esqueleto y los clips> <cuerpo> <salida> <px> <camiseta> <limpia>)
 uno() {
-  CUELLO=0.012 LIMPIA=$6 CULO=1 DELTOIDES=1 AXILAS=1 CAMISETA=$5 NUCA=1 BORDES=1 PX=$4 RAYA_BRAZO=0.1,0.3 \
+  CUELLO=0.012 LIMPIA=$6 CULO=1 DELTOIDES=1 AXILAS=1 CAMISETA=$5 NUCA=1 BORDES=1 PX=$4 \
     node tools/pelotari-trasplante.mjs "$1" "$2" "$3" 2>&1 | grep -E "camiseta nueva|KB|rror|at file" | sed "s|^|$(basename "$3"): |"
 }
 if [ -z "$BASE" ]; then

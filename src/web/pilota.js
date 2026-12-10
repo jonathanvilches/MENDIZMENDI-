@@ -7,10 +7,6 @@
 // (la portada: las leyendas posando juntas, como en las portadas del FIFA; el autor, 6 dic 2026, noche. Antes, la del
 // Manomanista con Iñigo, ampliada desde la de 1280 px: en el móvil se veía borrosa)
 import fondo from '../assets/pelota/fondos/hp/leyendas.webp';
-import imgCamps from '../assets/pelota/fondos/media/gran.webp';
-import imgFrontones from '../assets/pelota/fondos/media/frontones.webp';
-import imgLeyendas from '../assets/pelota/fondos/media/coleccion.webp';
-import imgRetos from '../assets/pelota/fondos/retos.webp';
 import { offer, openInstall } from './install.js';
 import { isEU } from '../i18n.js';
 import { paginaNueva } from './update.js';
@@ -108,31 +104,20 @@ const CSS = `
 @keyframes hp-late{0%,100%{box-shadow:0 10px 28px rgba(194,28,255,.42)}50%{box-shadow:0 12px 42px rgba(214,40,255,.78)}}
 @keyframes hp-sale{0%{opacity:1;transform:none}100%{opacity:0;transform:scale(1.12)}}
 @media (orientation:landscape) and (max-height:460px){.hp-cab{--hp-gap:10px}.hp-bts{margin-top:18px}.hp-cab h1{font-size:clamp(44px,16vh,70px)}.hp-cab p{display:none}.hp-jugar{min-height:48px;font-size:22px;padding:0 26px}}
-/* (de pie, las caras arriba y el texto abajo, sobre las camisetas, encima de los accesos; un velo de abajo arriba para que se
-   lea. Y la pelota de la entrada revienta allí, donde está el título) */
-@media (orientation:portrait){.hp-cab{top:auto;bottom:calc(max(18px,env(safe-area-inset-bottom,0px) + 12px) + (100vw - 56px) / 4 + 22px);transform:none;max-width:calc(100vw - 48px)}.hp-bola{top:calc(22% - .5em)}.hp-golpe{top:22%}.hp-bts{margin-top:clamp(10px,2.4vh,22px)}
+/* (de pie, las caras arriba y el texto abajo, sobre las camisetas; un velo de abajo arriba para que se lea. Y la pelota de la
+   entrada revienta allí, donde está el título) */
+@media (orientation:portrait){.hp-cab{top:auto;bottom:max(32px,env(safe-area-inset-bottom,0px) + 24px);transform:none;max-width:calc(100vw - 48px)}.hp-bola{top:calc(22% - .5em)}.hp-golpe{top:22%}.hp-bts{margin-top:clamp(10px,2.4vh,22px)}
   .hp-velo{background:linear-gradient(0deg,rgba(14,4,26,.92) 0,rgba(14,4,26,.7) 34%,rgba(14,4,26,0) 62%)}.hp-fondo{object-position:68% 0}.hp-cab h1{font-size:clamp(52px,17vw,96px)}}
 /* (mientras la pantalla de arranque está delante, la entrada espera: si no, se veía ya acabada) */
 #hp-inicio.espera *,#hp-inicio.espera *::before,#hp-inicio.espera *::after{animation-play-state:paused!important}
 /* (LA PÁGINA DE INICIO, MÁS ÚTIL. El autor, 6 dic 2026: «hay que mejorar la página de aterrizaje del juego… añadir todas las
-   mejoras posibles». Además de «Jugar», lo nuevo en una línea y cuatro accesos con su imagen —campeonatos, frontones,
-   leyendas y retos— que entran directos a esa parte del menú. Más imagen que texto: la foto de cada uno y una palabra.
-   Con la portada de las leyendas, en fila abajo a la derecha, a la altura de las piernas, para no tapar ninguna cara) */
+   mejoras posibles». Además de «Jugar», lo nuevo en una línea. Los cuatro accesos con su imagen —campeonatos, frontones,
+   leyendas y retos— que había abajo, fuera desde el 10 dic; el autor: «en la pantalla principal quiero eliminar esos bloques
+   de leyendas y demás». Se entra por «Jugar», y en el menú de pelota están las cuatro) */
 .hp-nuevo{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:999px;background:rgba(24,8,40,.55);border:1px solid rgba(255,209,102,.35);backdrop-filter:blur(4px);
   color:#fff;font:600 var(--fs-sm,14px)/1.2 var(--f-body,system-ui),sans-serif;animation:hp-sube .55s cubic-bezier(.2,.8,.2,1) 1.35s both}
 .hp-nuevo b{padding:3px 8px;border-radius:999px;background:#ffd166;color:#2a1600;font:800 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.12em}
-.hp-accesos{position:absolute;right:max(24px,env(safe-area-inset-right,0px) + 16px);bottom:max(20px,env(safe-area-inset-bottom,0px) + 14px);display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:min(54vw,720px)}
-.hp-acc{position:relative;display:block;aspect-ratio:16/9;border:0;padding:0;border-radius:12px;overflow:hidden;cursor:pointer;background:#1c0a2e;box-shadow:0 8px 22px rgba(0,0,0,.45);
-  -webkit-tap-highlight-color:transparent;transition:transform .15s,box-shadow .15s;animation:hp-acc .5s cubic-bezier(.2,1.2,.4,1) both}
-.hp-acc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .3s}
-.hp-acc::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.72));border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
-.hp-acc span{position:absolute;left:12px;bottom:9px;z-index:1;color:#fff;font:400 clamp(18px,2.2vw,24px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;letter-spacing:.03em;text-shadow:0 2px 6px rgba(0,0,0,.7)}
-.hp-acc:hover,.hp-acc:focus-visible{transform:translateY(-2px);box-shadow:0 12px 26px rgba(0,0,0,.55),0 0 0 2px #ffd166;outline:none}.hp-acc:hover img{transform:scale(1.05)}
-.hp-acc:nth-child(1){animation-delay:1.6s}.hp-acc:nth-child(2){animation-delay:1.7s}.hp-acc:nth-child(3){animation-delay:1.8s}.hp-acc:nth-child(4){animation-delay:1.9s}
-@keyframes hp-acc{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
-@media (orientation:landscape) and (max-height:460px){.hp-accesos{gap:7px;width:min(52vw,460px)}.hp-acc span{font-size:15px;left:8px;bottom:7px;letter-spacing:.01em}.hp-nuevo{font-size:12px;padding:4px 10px 4px 6px}}
-@media (orientation:portrait){.hp-accesos{top:auto;bottom:max(18px,env(safe-area-inset-bottom,0px) + 12px);left:16px;right:16px;transform:none;width:auto;grid-template-columns:repeat(4,1fr);gap:8px}
-  .hp-acc{aspect-ratio:1/1}.hp-acc span{font-size:11px;left:6px;right:4px;bottom:6px;letter-spacing:0}@keyframes hp-acc{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}}
+@media (orientation:landscape) and (max-height:460px){.hp-nuevo{font-size:12px;padding:4px 10px 4px 6px}}
 @media (prefers-reduced-motion:reduce){#hp-inicio *,#hp-inicio *::before,#hp-inicio *::after,#hp-inicio.sale{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}.hp-bola,.hp-golpe,.hp-haz,.hp-velo::before{display:none}}`;
 
 /** La portada de Herri Pilota, encima de todo. listo: una promesa que se cumple cuando el menú de pelota ya está
@@ -151,9 +136,7 @@ export function pilotaInicio({ listo = Promise.resolve(), jugar = null } = {}) {
       <span class="hp-nuevo"><b>${eu ? 'BERRIA' : 'NUEVO'}</b>${eu ? '17 kondairak, beren aurpegiarekin' : 'Las 17 leyendas, con su cara'}</span>
       <div class="hp-bts"><button class="hp-jugar" type="button">${PLAY}${eu ? 'Jokatu' : 'Jugar'}</button>
       ${offer() ? `<button class="hp-inst" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>${eu ? 'Instalatu' : matchMedia('(pointer: coarse)').matches ? 'Instalar en el móvil' : 'Instalar la app'}</button>` : ''}${MANDO_PC ? `<button class="hp-inst hp-mando" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="3.5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="15.5" cy="11.5" r="1"/><circle cx="18" cy="14" r="1"/></svg>${eu ? 'Mugikorra aginte' : 'Móvil como mando'}</button>` : ''}</div></div>
-    <button class="hp-aj" type="button" aria-label="${eu ? 'Ezarpenak' : 'Ajustes'}" title="${eu ? 'Ezarpenak' : 'Ajustes'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
-    <nav class="hp-accesos" aria-label="${eu ? 'Zuzenean' : 'Directo a'}">${[['camps', imgCamps, eu ? 'Txapelketak' : 'Campeonatos'], ['frontones', imgFrontones, eu ? 'Frontoiak' : 'Frontones'], ['leyendas', imgLeyendas, eu ? 'Kondairak' : 'Leyendas'], ['retos', imgRetos, eu ? 'Erronkak' : 'Retos']]
-      .map(([k, src, t]) => `<button class="hp-acc" type="button" data-ir="${k}"><img src="${src}" alt="" decoding="async" loading="lazy"><span>${t}</span></button>`).join('')}</nav>`;
+    <button class="hp-aj" type="button" aria-label="${eu ? 'Ezarpenak' : 'Ajustes'}" title="${eu ? 'Ezarpenak' : 'Ajustes'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>`;
   document.body.appendChild(el);
   // (la entrada espera a la pantalla de arranque y a la letra del título: sin ella, el título salía en blanco y aparecía al
   // final, sin su golpe. Como mucho, 3 s por la letra y 16 por el arranque)
@@ -161,12 +144,10 @@ export function pilotaInicio({ listo = Promise.resolve(), jugar = null } = {}) {
     let letra = false; try { Promise.race([document.fonts.load("400 80px 'MZ Display'", 'HERRI PILOTA'), new Promise(r => setTimeout(r, 3000))]).then(() => { letra = true; }, () => { letra = true; }); } catch (e) { letra = true; }
     el.classList.add('espera'); const t0 = Date.now(), iv = setInterval(() => { if ((pa() || !letra) && Date.now() - t0 < 16000) return; clearInterval(iv); el.classList.remove('espera'); }, 40); }
   const b = el.querySelector('.hp-jugar');
-  let estado = 'carga', espera = false, fuera = false, ir = null;
-  // (los accesos: se entra y se abre esa pestaña del menú de pelota, que ya está montado detrás)
-  const abre = () => { if (!ir) return; const k = ir; ir = null; setTimeout(() => document.querySelector(`.pm-pant .pm-tab[data-tab="${k}"]`)?.click(), 60); };
+  let estado = 'carga', espera = false, fuera = false;
   // (al quitarse, el menú de detrás vuelve a hacer su entrada: se montó con la portada delante y nadie la vio)
   const reanima = () => { try { for (const r of document.querySelectorAll('.pel-root, .lg-root')) for (const a of r.getAnimations({ subtree: true })) { if (a.effect?.getComputedTiming?.().iterations !== Infinity) { a.currentTime = 0; a.play(); } } } catch (e) { } };
-  const entra = () => { if (fuera) return; fuera = true; el.classList.add('sale'); setTimeout(() => el.remove(), 320); reanima(); jugar?.(); abre(); };
+  const entra = () => { if (fuera) return; fuera = true; el.classList.add('sale'); setTimeout(() => el.remove(), 320); reanima(); jugar?.(); };
   listo.then(() => { estado = 'listo'; if (espera) entra(); }, (e) => {
     console.warn('[Herri Pilota] carga', e); estado = 'fallo'; espera = false;
     b.classList.remove('espera'); b.removeAttribute('aria-busy'); b.innerHTML = `${PLAY}${eu ? 'Berriro saiatu' : 'Reintentar'}`;
@@ -178,7 +159,6 @@ export function pilotaInicio({ listo = Promise.resolve(), jugar = null } = {}) {
     if (espera) return; espera = true;
     b.classList.add('espera'); b.setAttribute('aria-busy', 'true'); b.innerHTML = `${BOLA}${eu ? 'Prestatzen…' : 'Preparando…'}`;
   });
-  for (const a of el.querySelectorAll('.hp-acc')) a.addEventListener('click', () => { ir = a.dataset.ir; b.click(); });
   // (instalar Herri Pilota en la pantalla de inicio, con su nombre y su icono: el aviso del navegador o los pasos; web/install.js)
   el.querySelector('.hp-inst')?.addEventListener('click', () => openInstall(el, { nombre: 'Herri Pilota', icono: './pilota/icon-180.png', url: './herri-pilota/', texto: 'Pelota a mano: campeonatos y frontones míticos' }));
   // (los Ajustes, encima de la portada; y el mando del móvil, su código QR: web/pilotaAjustes.js y mando/mando.js)

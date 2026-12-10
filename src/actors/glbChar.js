@@ -14,8 +14,9 @@ import { pelotaMoves, poseArmado, carreraNatural, PRE_GOLPE, GOLPE_T, alisaClip,
 import { ponDedos, Dedos } from './dedos.js';
 import { centrosHombro, pielCentros } from './pielCentros.js';   // (el cuerpo nuevo: la piel del hombro)
 import { preparaGiros, mueveGiros } from './girosCuerpo.js';
-import { espaldaEnV, espaldaMusculos } from './espaldaCuerpo.js';   // (y sus clavículas y huesos de giro)
+import { espaldaEnV, espaldaMusculos, pantalonLiso } from './espaldaCuerpo.js';   // (y sus clavículas y huesos de giro)
 import { arrugasAxila, pielArrugas } from './arrugasAxila.js';   // (y las arrugas de la camiseta en las axilas)
+import { camisetaReal } from './camisetaReal.js';   // (y su camiseta, dibujada píxel a píxel)
 import { sinCabeza } from '../pelota/sinCabeza.js';   // (el cuerpo nuevo: las manos fuera de la cabeza, dentro de su ajuste; armSwing)
 
 const cache = new Map();
@@ -1125,8 +1126,9 @@ export async function loadMeshy(name, lod = false, completo = false) {
     // (sus dedos los mueve dedos.js —abierta, relajada, el puño, la pelota del saque—: sin los de los clips, que los dejaban quietos)
     if (cuerpoNuevo) for (const a of g.animations) a.tracks = a.tracks.filter(t => !/Hand(Index|Middle|Ring|Pinky|Thumb)\d\.quaternion$/.test(t.name));
     // (la espalda en V y no los riñones abultados, en las dos partes de su malla —cuerpo_1 y cuerpo_2—: espaldaCuerpo.js)
-    // (y sus músculos bajo la camiseta: el surco de la columna, los lomos y los omóplatos; espaldaMusculos)
-    if (cuerpoNuevo) g.scene.traverse(o => { if (o.isSkinnedMesh && /^cuerpo(_\d+)?$/.test(o.name)) try { espaldaEnV(o); espaldaMusculos(o); } catch (e) { console.warn('espalda', e); } });
+    // (y sus músculos bajo la camiseta: el surco de la columna, los lomos y los omóplatos; espaldaMusculos. Antes, el pantalón de tela,
+    // tenso por encima de la raja y del pliegue de los glúteos: pantalonLiso)
+    if (cuerpoNuevo) g.scene.traverse(o => { if (o.isSkinnedMesh && /^cuerpo(_\d+)?$/.test(o.name)) try { espaldaEnV(o); pantalonLiso(o); espaldaMusculos(o); } catch (e) { console.warn('espalda', e); } });
     if (cuerpoNuevo) g.scene.traverse(o => { if (o.isSkinnedMesh && o.name === 'cuerpo' && !o.geometry.attributes.corCentro) {
       try { centrosHombro(o, THREE, 0.26, 0.1); for (const m of [].concat(o.material)) { pielCentros(m, THREE); m.side = THREE.DoubleSide; } } catch (e) { console.warn('centros del hombro', e); } } });
     if (rigida) {
@@ -1139,7 +1141,8 @@ export async function loadMeshy(name, lod = false, completo = false) {
       g.scene.traverse(o => { if (o.isSkinnedMesh) for (const m of [].concat(o.material)) { pielDQS(m); m.side = THREE.DoubleSide; } });
     }
     // textura nítida también vista de lado (anisotropía); en el móvil se reduce salvo la del personaje del jugador
-    g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; for (const m of [].concat(o.material)) { shrinkMap(m, FULL_TEX.has(name) ? 2048 : MESHY_TEX); sharpMap(m); if (m.map) { m.map.anisotropy = 8; m.map.needsUpdate = true; }
+    // (la camiseta del pelotari nuevo, dibujada píxel a píxel y no en la textura: camisetaReal.js; antes que lo demás, que la usa)
+    g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; for (const m of [].concat(o.material)) { if (o.geometry?.attributes?._camiseta) camisetaReal(m, THREE); shrinkMap(m, FULL_TEX.has(name) ? 2048 : MESHY_TEX); sharpMap(m); if (m.map) { m.map.anisotropy = 8; m.map.needsUpdate = true; }
       // luz de relleno propia: la cámara va detrás y el sol suele darle de frente, así que se le veía siempre en sombra.
       // Un poco de su propio color como luz propia lo aclara desde cualquier lado sin tocar el resto de la escena
       if (m.map && m.emissive) { m.emissiveMap = m.map; fillMaterial(m, MESHY_FILL); m.needsUpdate = true; } } } });

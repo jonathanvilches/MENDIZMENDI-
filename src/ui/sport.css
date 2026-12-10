@@ -121,7 +121,10 @@ button.gx-card { border: 0; padding: 0; background: none; font-family: var(--f-c
    esas cartas: la imagen, de cuerpo entero y de 2 por 3, se agranda hasta que su mitad de arriba, de la cabeza a la
    cintura, llena la caja, y la caja recorta el resto) */
 .gx-card .gx-fig { position: absolute; z-index: 0; right: 2%; top: calc(var(--w) * .07); width: 66%; height: calc(var(--w) * .73); overflow: hidden; -webkit-mask-image: linear-gradient(180deg, #000 68%, rgba(0, 0, 0, .5) 86%, transparent); mask-image: linear-gradient(180deg, #000 68%, rgba(0, 0, 0, .5) 86%, transparent); }
-.gx-card .gx-fig > img.pf { position: absolute; left: 50%; top: 0; height: calc(var(--w) * 1.4); width: auto; max-width: none; transform: translateX(-50%); }
+/* (de ancho fijo —todas las figuras son de 2 por 3— y centrada sin translateX(-50%): en el iPhone, la figura que «respira» empezaba su
+   animación antes de cargarse la imagen, con ancho 0, y Safari se quedaba con ese medio ancho, 0: la figura salía corrida media carta a
+   la derecha, con solo el pelo y un hombro asomando. El autor, 10 dic 2026: «las imágenes salen descuadradas en las tarjetas») */
+.gx-card .gx-fig > img.pf { position: absolute; left: calc(50% - var(--w) * 1.4 / 3); top: 0; height: calc(var(--w) * 1.4); width: calc(var(--w) * 1.4 * 2 / 3); max-width: none; object-fit: contain; object-position: 50% 0; }
 /* (la figura fija respira: se estira un pelo desde los pies y vuelve, despacio. Para las cartas cuya figura aún no tiene la
    animada, pf-an, que ya se mueve sola; con scale, que no repinta la carta. El autor, 18 de noviembre de 2026: «las cards
    deben estar animadas») */

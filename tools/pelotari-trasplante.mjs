@@ -194,7 +194,9 @@ const t0 = tris();
 await B.transform(
   ...(RATIO < 1 ? [weld(), simplify({ simplifier: MeshoptSimplifier, ratio: RATIO, error: 0.004, lockBorder: false })] : []),
   textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [PX, PX], quality: 90 }),
-  resample({ tolerance: 1e-4 }), dedup(), prune({ keepLeaves: true }), reorder({ encoder: MeshoptEncoder }), meshopt({ encoder: MeshoptEncoder, level: 'medium' }),
+  // (los datos de la camiseta —_CAMISETA, _CAMISETA2, _ESTAMPA— con 16 bits y no con los 12 de siempre: el estampado va en metros y con 12
+  // bits cada punto del cuerpo se movía hasta 0,15 mm, y las filas de puntos del camuflaje, de 2,8 mm, salían onduladas)
+  resample({ tolerance: 1e-4 }), dedup(), prune({ keepLeaves: true }), reorder({ encoder: MeshoptEncoder }), meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizeGeneric: 16 }),
 );
 await io.write(SAL, B);
 console.log(SAL, `${t0 | 0} → ${tris() | 0} triángulos, ${(statSync(SAL).size / 1024) | 0} KB`);
