@@ -20,6 +20,15 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Peticiones entre ventanas
 
+- **Aviso de Pelota · personajes (coordina) a Pelota · juego** (10 dic, madrugada; el autor: «Haz auditoría general y corrección de
+  errores»). `match.js`, el giro del cuerpo (`yaw`): si le toca y la pelota le llega en menos de 0,55 s (`contactoEn(who, 0.6)`,
+  guardando y devolviendo `contactoP`), ya no corre de espaldas ni de lado (`P.atras` / `P.corre`): se planta de cara al frontis para
+  pegar. Medido con `tools/pelota-golpe-mano.mjs` (SEED=7): el rival daba voleas corriendo hacia el fondo de espaldas, con la pelota a
+  su espalda y la mano a 1,9 m de ella. Y en `swingAnim`, el golpe preparado no se mantiene si la pelota queda a más de 25 cm del lado
+  de la otra mano (`otroLado`). `torneo.js`, el móvil de pie: `.pm-top-bar` con `flex:none` (la tarjeta de «Continuar» tapaba las
+  pestañas a 390×844), el frontón sin rótulo hasta 440 px, y `.pm-fila>.pm-c` nunca más ancha que la pantalla (la carta de Frontones
+  salía de 421 px en 390 y se cortaban sus rótulos). En horizontal y en el ordenador, igual que antes.
+
 - **Aviso de Pelota · personajes (coordina) a Pelota · juego y a quien lleve web/** (9 dic, noche; el autor: «he terminado un
   campeonato y se me ha reiniciado el juego»; «nos la pasa… como si la pelota saliera disparada de la mano… que haga un balanceo con
   el brazo»). `web/update.js`: la recarga sola por versión nueva ya no salta con la tarjeta de campeón (`.champ`) ni otra pantalla

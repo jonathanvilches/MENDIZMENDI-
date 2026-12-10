@@ -2227,7 +2227,12 @@ export class PelotaMatch {
       // aire. Solo cambia si es otra jugada: una dejada, una cortada, un gancho, o de aire en vez de bote)
       if ((this.o[who] || this.mateObjs?.[who])?.rig?.char?.golpes) {
         const pr = this.prepDe?.[who], fam = (k) => String(k || '').replace(/L$/, ''), BOTE = /^(Hit|Low|High|BotePronto|Besagain)$/, DEAIRE = /^(Volea|Low)$/;
-        if (pr && (fam(pr) === fam(g) || (!e.volea && BOTE.test(fam(pr)) && BOTE.test(fam(g))) || (e.volea && DEAIRE.test(fam(pr)) && DEAIRE.test(fam(g))))) g = pr;
+        // (SALVO QUE LA PELOTA LE QUEDE CLARAMENTE AL OTRO LADO —9 dic 2026, noche, medido con tools/pelota-golpe-mano.mjs: una volea del rival,
+        // preparada con la derecha, se dio con la derecha a una pelota que le pasaba 2 m por la izquierda—: si la pelota está a más de 25 cm del
+        // lado de la otra mano, pega con esa mano, aunque cambie en el último momento)
+        const yaw = P.yaw ?? Math.PI, lat = (e.x - P.x) * Math.cos(yaw) - (e.z - P.z) * Math.sin(yaw), izP = /L$/.test(pr || ''), izG = /L$/.test(g || '');
+        const otroLado = pr && izP !== izG && (izP ? lat < -0.25 : lat > 0.25);
+        if (pr && !otroLado && (fam(pr) === fam(g) || (!e.volea && BOTE.test(fam(pr)) && BOTE.test(fam(g))) || (e.volea && DEAIRE.test(fam(pr)) && DEAIRE.test(fam(g))))) g = pr;
         if (this.prepDe) delete this.prepDe[who];   // (cada preparado sirve para un golpe)
       }
       if (this.game.rally?.serve && this.game.rally.hits === 1) g = 'Low';   // (el saque, de sotamano y con la derecha: de abajo arriba)
@@ -2526,7 +2531,12 @@ export class PelotaMatch {
       // se giraba hacia donde iba a correr con el golpe aún a medias, hasta 130°, y el final del golpe salía de lado. El autor, 7 dic
       // 2026: «tú cuando golpeas a la pelota, mirando de frente al frontis». glbChar.js, golpeEntero)
       const ug = side.rig?.char?.root?.userData?.ge, pegando = !!ug && ug.k > 0.15 && (ug.fase === 'baja' || ug.fase === 'pasa' || (ug.fase === 'sigue' && ug.t < ug.imp + 0.2));
-      if ((P.corre || P.atras) && !pegando) yaw = Math.atan2(P.vx, P.vz);
+      // (Y SI LE LLEGA LA PELOTA EN MEDIO SEGUNDO, YA DE CARA AL FRONTIS —10 dic 2026, medido con tools/pelota-golpe-mano.mjs: el rival,
+      // corriendo hacia el fondo de espaldas al frontis, daba la volea con la pelota a su espalda y la mano a casi 2 m de ella—: se da la
+      // vuelta antes del golpe, a su ritmo de giro, como el pelotari que frena y se planta para pegar)
+      const R0 = g.rally, sd0 = g.side(who), mio = g.phase === 'rally' && R0?.turn === sd0 && R0.front && (!g.pairs || g.takerOf(sd0) === who);
+      let llegaYa = false; if (mio && g.contactoEn) { const cpS = g.contactoP, tcY = g.contactoEn(who, 0.6); g.contactoP = cpS; llegaYa = tcY != null && tcY < 0.55; }
+      if ((P.corre || P.atras) && !pegando && !llegaYa) yaw = Math.atan2(P.vx, P.vz);
       else if (S.v > 0.6) yaw = Math.atan2(-S.ox, -S.oz);   // (yendo a su sitio para el saque, mira hacia donde va)
       else if (((g.phase === 'point' && P.vuelve) || (g.phase === 'serveWait' && !g.runUp)) && (P.speed || 0) > 0.6) yaw = Math.atan2(P.vx, P.vz);   // (y andando hacia él al acabar el tanto, game.js vuelveAlSitio, y aún yendo a su sitio para el saque: de cara adonde va, nunca de espaldas)
       // (yendo hacia su botillero, de cara adonde va; ya con él, mirándole: está a su derecha, fuera de la cancha)

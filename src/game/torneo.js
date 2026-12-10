@@ -1981,7 +1981,7 @@ function cssMenuD() {
 @keyframes pm-entra{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes pm-cinta{to{transform:translateX(-50%)}}
 .lg-card.pm-pant{gap:clamp(8px,2.2vh,16px);padding:clamp(6px,1.6vh,14px) clamp(12px,2.4vw,28px) clamp(8px,2vh,16px);max-width:1400px;margin:0 auto}
-.pm-top-bar{display:flex;align-items:center;gap:clamp(6px,1.2vw,14px);min-height:44px}
+.pm-top-bar{display:flex;align-items:center;gap:clamp(6px,1.2vw,14px);min-height:44px;flex:none}
 .pm-top-bar .pt-atras{flex:none}
 .pm-tabs{display:flex;align-items:center;isolation:isolate;min-width:0;flex:0 1 auto;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}
 .pm-tabs::-webkit-scrollbar{display:none}
@@ -1994,7 +1994,9 @@ function cssMenuD() {
 .pm-der{margin-left:auto;flex:none;display:flex;align-items:center;gap:8px;min-width:0}
 /* (en una pantalla estrecha las pestañas no pisan el frontón ni tu ficha: más prietas, el frontón sin su rótulo y, si aun así
    no caben, se deslizan con el dedo. Con la pestaña de las leyendas, a 667 px, «Leyendas» montaba sobre «Frontón Lesaka») */
-@media (orientation:portrait) and (max-width:380px){.pm-der .tq-sede>span{display:none}.pm-der .tq-sede{padding:6px 10px}}
+/* (y en vertical la barra de arriba no encoge: con dos filas, la tarjeta de «Continuar» tapaba las pestañas —auditoría, 10 dic 2026,
+   a 390×844—; hasta 440 px de ancho, el frontón sin rótulo, para que quepa junto a la flecha de volver) */
+@media (orientation:portrait) and (max-width:440px){.pm-der .tq-sede>span{display:none}.pm-der .tq-sede{padding:6px 10px}}
 @media (max-width:760px) and (orientation:landscape){.pm-tab{padding:0 7px;font-size:clamp(13px,3.6vh,15px)}.pm-der .tq-sede>span{display:none}.pm-der .tq-sede{padding:6px 10px}.pm-niv{min-width:74px}}
 .pm-der .tq-sede{min-height:40px;padding:6px 12px}
 .pm-aj{flex:none;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#fff;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s}.pm-aj:hover{background:rgba(255,255,255,.18)}.pm-aj:focus-visible{outline:3px solid #fff;outline-offset:2px}@media (pointer:coarse){.pm-mnd{display:none!important}}.pm-mnd{position:relative;border-color:rgba(255,79,200,.6)}.pm-mnd i{position:absolute;top:4px;right:4px;width:9px;height:9px;border-radius:50%;background:#3ce08a;box-shadow:0 0 6px #3ce08a;display:none}.con-mando .pm-mnd i{display:block}
@@ -2048,6 +2050,9 @@ function cssMenuD() {
 .pm-fila{flex:1;display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:10px 12px 12px;margin:-8px -12px -8px;scroll-padding-inline:12px;scroll-snap-type:x proximity;scrollbar-width:none}
 .pm-fila::-webkit-scrollbar{display:none}
 .pm-c{flex:none;height:100%;aspect-ratio:${(1 / AR_PORT).toFixed(3)};scroll-snap-align:start;--c:#ff4fc8}
+/* (nunca más ancha que la pantalla: en el móvil de pie, la fila de frontones es tan alta que la carta, a su proporción, salía de 421 px
+   en 390 y se le cortaban los rótulos por los dos lados —auditoría, 10 dic 2026—; entonces, más baja y centrada en su fila) */
+.pm-fila>.pm-c{height:min(100%,calc((100vw - 48px) * ${AR_PORT.toFixed(3)}));align-self:center}
 .pm-c .pm-top{position:absolute;left:10px;right:10px;top:10px;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:6px}
 .pm-c .pm-top .pm-tx{position:static}
 .pm-c .pm-pie b{font-size:clamp(18px,5vh,24px)}
