@@ -296,11 +296,21 @@ function burbujaBotillero(B, texto, vivo = () => false) {
   const t0 = performance.now(), mira = setInterval(() => { if (!el.isConnected) return clearInterval(mira);
     if (vivo() || performance.now() - t0 > 4600) { clearInterval(mira); el.classList.remove('on'); setTimeout(() => el.remove(), 400); } }, 150);
 }
-function senalaJuez(J, call, b) {
-  if (!J?.length || !call || call === 'bote' || call === 'tanto') return;
-  const z = ['chapa', 'alta', 'lado', 'corta'].includes(call) ? 0 : b?.z ?? COURT.FALTA;
-  let best = J[0]; for (const j of J) if (Math.abs(j.zl - z) < Math.abs(best.zl - z)) best = j;
-  best.alza = ALZA;
+function senalaJuez(J, call, b, col, court) {
+  if (!J?.length || !call) return;
+  if (call !== 'bote' && call !== 'tanto') {
+    const z = ['chapa', 'alta', 'lado', 'corta'].includes(call) ? 0 : b?.z ?? COURT.FALTA;
+    let best = J[0]; for (const j of J) if (Math.abs(j.zl - z) < Math.abs(best.zl - z)) best = j;
+    best.alza = ALZA;
+  }
+  // EL COLOR DEL TANTO (el autor, 10 dic 2026: «uno de los jueces se gira hasta el marcador e indica hacia qué color va el tanto,
+  // si es hacia el rojo o hacia el azul»): el juez más cerca del frontis, acabada su señal si la hace él, se vuelve hacia el
+  // marcador y lo señala con el brazo derecho estirado, hacia la fila de ese color (los azules arriba y los colorados abajo)
+  const B = court?.bigBoard; if (!B || (col !== 'azul' && col !== 'rojo')) return;
+  let jm = J[0]; for (const j of J) if (j.zl < jm.zl) jm = j;
+  const pl = B.children.find(o => o.isMesh && o.geometry?.parameters?.height), h = pl?.geometry.parameters.height || 2;
+  B.updateMatrixWorld(true); jm.indicaA = B.localToWorld(new THREE.Vector3(0, (pl?.position.y ?? 4.9) + (col === 'azul' ? 0.25 : -0.25) * h, 0.15));
+  jm.indicaEspera = jm.alza > 0 ? ALZA - 0.5 : 0.1; jm.indica = INDICA;
 }
 // la señal del juez: el brazo derecho bien alto, recto y apuntando al cielo, algo abierto, unos 2 s (antes saludaba con
 // la mano, el gesto de los vecinos, y no se entendía que era tanto). Se pone encima de la animación: cada hueso del brazo
@@ -316,6 +326,29 @@ function brazoJuez(j, dt) {
   // (hacia arriba y un poco hacia fuera, del lado del brazo)
   arm.getWorldPosition(_ja); (sp || arm.parent).getWorldPosition(_jb); _jd.subVectors(_ja, _jb).setY(0); if (_jd.lengthSq() > 1e-6) _jd.normalize();
   const dir = _jd.multiplyScalar(0.28).add(_ja.set(0, 1, 0)).normalize();
+  for (const [b, c] of [[arm, fore], [fore, hand]]) {
+    b.getWorldPosition(_ja); c.getWorldPosition(_jb); const d = _jb.sub(_ja).normalize();
+    _jq.setFromUnitVectors(d, dir); _jq2.copy(_jI).slerp(_jq, w);
+    b.getWorldQuaternion(_jq3); _jq3.premultiply(_jq2);
+    b.parent.getWorldQuaternion(_jq); b.quaternion.copy(_jq.invert().multiply(_jq3)); b.updateMatrixWorld(true);
+  }
+}
+// (y el color del tanto: vuelto hacia el marcador, el brazo derecho entero —brazo y antebrazo en línea— apunta a la fila del
+// color, unos 2 s; mientras espera a que acabe la señal de falta, nada. El cuerpo se gira solo: la mirada va al marcador)
+const INDICA = 2.1;
+function indicaJuez(j, dt) {
+  if (!(j.indica > 0) || !j.indicaA || !j.glb?.root) return;
+  if (j.indicaEspera > 0) { j.indicaEspera -= dt; return; }
+  j.indica = Math.max(0, j.indica - dt);
+  if (!j.brazo) { const B = {}; j.glb.root.traverse(o => { if (o.isBone) for (const k of ['RightArm', 'RightForeArm', 'RightHand', 'Spine1']) if (!B[k] && new RegExp(k + '$').test(o.name)) B[k] = o; }); j.brazo = B; }
+  const { RightArm: arm, RightForeArm: fore, RightHand: hand } = j.brazo; if (!arm || !fore || !hand) return;
+  const u = INDICA - j.indica, w = THREE.MathUtils.smoothstep(Math.min((u - 0.45) / 0.35, j.indica / 0.35), 0, 1); if (w <= 0) return;
+  j.glb.root.updateMatrixWorld(true); arm.getWorldPosition(_ja);
+  // (el brazo, hacia el marcador pero sin empinarse —entre 12° y 36° sobre la horizontal: con el marcador alto y cerca, el brazo
+  // casi vertical le tapaba la cara— y un poco abierto hacia su lado derecho, para que no le cruce por delante)
+  const dir = _jd.subVectors(j.indicaA, _ja); dir.y = 0; const dh = dir.length(); if (dh < 1e-4) return; dir.divideScalar(dh);
+  const lado = _je.crossVectors(dir, _jb.set(0, 1, 0)); dir.addScaledVector(lado, 0.22).normalize();
+  const el = THREE.MathUtils.clamp(Math.atan2(j.indicaA.y - _ja.y, dh), 0.21, 0.63); dir.multiplyScalar(Math.cos(el)).setY(Math.sin(el));
   for (const [b, c] of [[arm, fore], [fore, hand]]) {
     b.getWorldPosition(_ja); c.getWorldPosition(_jb); const d = _jb.sub(_ja).normalize();
     _jq.setFromUnitVectors(d, dir); _jq2.copy(_jI).slerp(_jq, w);
@@ -1111,7 +1144,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         if (e.type === 'aplausoSaque' && seated) { seated.cheer(true, null, 2.4); cheerT = Math.max(cheerT, 2.6); }   // (el saque del tanto de partido: la grada aplaude hasta que se saca; match.js lo repite cada 1,8 s)   // (la grada, al salir los pelotaris)
         if (e.type === 'grada' && seated) { seated.cheer(true, null, e.dur || 3, true); cheerT = (e.dur || 3) + 1.5; }   // (un buen tanto: casi todos en pie, y la cámara los enseña desde las de la retransmisión; match.js, dronGrada)
         if (e.type === 'call' && e.score) { const [a, b] = match?.labels?.() || [youName, rivName]; marca(a, b, e.score.you, e.score.rival); } if (e.type === 'call' && seated) { cheerT = e.final ? 4.6 : 1.6; seated.cheer(true, colors[e.winner] || null, cheerT); }
-        if (e.type === 'call') senalaJuez(jueces, e.call, match?.game?.ball?.p);
+        if (e.type === 'call') senalaJuez(jueces, e.call, match?.game?.ball?.p, colors[e.winner], fronton.court);
         // (el consejo del botillero en el descanso, en la ventana de conversación de los vecinos, con su retrato; mientras
         // se lee, el descanso espera, y al cerrarla vuelven al saque: match.js)
         if (e.type === 'botillero' && G.ui?.dialog) { e.abre(); const B = botilleroTuyo(), img = retratoBotillero(B); G.ui.dialog(e.lineas.map(text => ({ who: `${B.nombre} · ${isEU() ? e.quien : B.girl ? 'Tu botillera' : e.quien}`, img, icon: 'talk', text }))).then(e.fin, e.fin); }
@@ -1163,7 +1196,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       // (los jueces siguen la pelota con la mirada)
       // (los botilleros: sentados en su silla; en el descanso, con su pelotari ya sentado, llegan andando hasta delante de él)
       try { if (botis.length) { const D = match.desc, b = fronton.court?.ball, bola = b && b.visible !== false ? b.getWorldPosition(_bolaW) : null; for (const a of botis) { mueveBotillero(a, D, dt, bola, match); fueraDeCamara(a.obj, G.camera?.position); fueraDeCamara(a.sentado, G.camera?.position); } } } catch (e) { console.warn('botilleros', e); botis = []; }
-      try { if (jueces.length) { const b = match.game.ball.p, w = fronton.court.group.localToWorld(_jv.set(b.x, 0, b.z)); for (const j of jueces) { j.mira = j.lanza > 0 && j.lanzaA ? j.lanzaA : w; paseoJuez(j, dt); j.update(dt, null); brazoJuez(j, dt); lanzaJuez(j, dt); sostieneJuez(j, dt); fueraDeCamara(j.obj, G.camera?.position); } } } catch (e) { console.warn('jueces', e); apunta('jueces', e); jueces = []; }
+      try { if (jueces.length) { const b = match.game.ball.p, w = fronton.court.group.localToWorld(_jv.set(b.x, 0, b.z)); for (const j of jueces) { j.mira = j.indica > 0 && j.indicaA && !(j.indicaEspera > 0.3) ? j.indicaA : j.lanza > 0 && j.lanzaA ? j.lanzaA : w; paseoJuez(j, dt); j.update(dt, null); brazoJuez(j, dt); indicaJuez(j, dt); lanzaJuez(j, dt); sostieneJuez(j, dt); fueraDeCamara(j.obj, G.camera?.position); } } } catch (e) { console.warn('jueces', e); apunta('jueces', e); jueces = []; }
     };
     })().catch(fail);
     function done(r) {
