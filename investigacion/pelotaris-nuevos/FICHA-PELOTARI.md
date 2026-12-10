@@ -97,7 +97,8 @@ Cada pelotari se genera entero y luego pasa por las herramientas de abajo.
   tienen que tener la misma camiseta azul y roja, con el mismo patrón»).
 - **Los tacos**, como en 3b.
 
-**El 3D y las herramientas, en este orden** (cada una explica en su cabecera qué hace y por qué):
+**El 3D y las herramientas, en este orden** (cada una explica en su cabecera qué hace y por qué). **De un solo paso:**
+`bash tools/pelotari-nuevo.sh <nombre>-rig.glb <nombre> <carpeta>`, después del paso 1, hace del 2 al 9 y saca los cuatro archivos del juego:
 
 1. `DEDOS=1 tools/meshy-lamina-3d.py`: el 3D y los huesos con dedos, unos 41 créditos. Solo con el visto bueno de la lámina.
 2. `tools/blender/meshy-dedos-completos.py`, `tools/blender/parpados.py`, renombrar las mallas a `cuerpo`, y `tools/blender/boca.py`.
