@@ -141,6 +141,35 @@ vídeo de los tres a la vez: `tools/pelotari-video-iguales.mjs`.
 - Que todo se vea bien a 1280×720 y a 844×390.
 - Vídeos de los golpes para el autor.
 
+## 3d. LA REGLA DESDE EL 10 DIC 2026, NOCHE: el cuerpo del de rizos y solo cambia la cabeza
+
+El autor: «Para que simplemente lo único que tengas que cambiar sea la cabeza»; «La línea del cuello tiene que quedar perfecta. Da igual
+el ángulo»; «que tenga la distancia que tendría un ser humano normal»; «Todos tienen que tener el mismo tamaño, la misma perspectiva y la
+misma escala». Así salió la chica (`pelotari_nuevo_chica1`), la primera aprobada con este método.
+
+- **De Meshy solo se usa la cabeza.** Cuerpo, camiseta, esqueleto, pesos y movimientos son los del de rizos tal cual (`NUEVOS_COMO_RIZOS`
+  en `glbChar.js`: sus movimientos ya hechos, montados sobre él). Nada de retocar cuerpos ni camisetas de Meshy.
+- **Un paso:** `node tools/pelotari-cabeza.mjs <de-rizos.glb> <meshy-con-boca.glb> <salida.glb> [PX]`, una vez con el azul
+  (`src/assets/meshy/pelotari_nuevo.glb`) y otra con el colorado (`pelotari_nuevo_rojo.glb`), a 2048 para `meshy/` y a 1024 para
+  `meshy/lod` y `meshy-1024`. Hace solo:
+  1. la cabeza puesta por los ojos (escala 1,04) y **bajada lo que haga falta para que de la camiseta a la barbilla, delante, haya lo
+     mismo que en el de rizos (6,7 cm)**: lo mide en el perfil de las dos mallas y lo dice («se baja la cabeza X cm»);
+  2. el cuerpo cortado por el borde del cuello de la camiseta (6 mm por encima), y la cabeza 2,5 cm más arriba;
+  3. entre los dos, una franja nueva cosida punto por punto a los dos bordes (sin rendijas), con su propia tira de piel en la textura
+     (del tono del cuello del cuerpo abajo al de la cabeza arriba: sin rayas);
+  4. **el cuello entero alisado**: del ribete hasta donde se abren la mandíbula, la nuca o la oreja, a cada ángulo una sola curva suave
+     (sin escalones ni el ribete de la camiseta de Meshy), con normales sacadas de la propia curva (sin raya de luz);
+  5. los párpados del nuevo, la piel del cuerpo del tono de la cara y la boca.
+- **Comprobar SIEMPRE antes de meterlo** (en el laboratorio, `tools/pelotari-posturas.html`, y con los objetos sin recorte de cámara,
+  `frustumCulled = false`, como en el juego): el cuello de cerca desde delante, los dos lados, la nuca y en diagonal, de pie y en gancho,
+  golpe, carrera, pena, victoria y saludo (cámaras que siguen al hueso del cuello). Ni escalón, ni raya, ni rendija, ni color distinto.
+  Y en un partido de verdad, a 1280×720 y 844×390.
+- **La altura** (`MESHY_H`): la de su caja, medida igual que el de rizos (1,812 con sus rizos): con el mismo cuerpo, la misma escala. Y el
+  mismo `CUELLO_MENOS` que él (0,006).
+- **Jueces y pelotaris, a la misma escala** (`ALTO_JUEZ` en `fronton.js`, 1,812).
+- **La carta**: su figura en `src/assets/pelotaris-nuevos/` y en `FIGURAS` (`estiloPelotari.js`); las chicas la sacan por el nombre.
+- **Lo que pide a Meshy**: solo una buena cabeza (pelo por encima de media nuca; cara con párpados y boca). El cuerpo da igual.
+
 ## 4. Movimientos que tiene que llevar
 
 El modelo de ahora trae estos clips: `Walk`, `Run`, `Sprint`, `LateralR`, `LateralL`, `EstiradaR`, `EstiradaL`, `Fist`, los

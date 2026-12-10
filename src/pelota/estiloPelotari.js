@@ -12,6 +12,7 @@
 // sale siempre con la misma, según su nombre. Mientras falte el archivo, sale el de siempre; sin ninguno nuevo, el
 // ajuste ni se ve.
 import { PILOTA } from '../web/pilota.js';
+import { pelotariGirl } from '../ui/pelotariFig.js';
 // (la figura del chico nuevo para su carta, de cuerpo entero como las de los de siempre, de azul y de colorado, con los brazos
 // cruzados como en los retratos de los pelotaris profesionales: ilustradas con Higgsfield a partir de su modelo 3D, con el
 // acabado de las cartas de siempre; el autor, 2 dic 2026: «que salga con los brazos cruzados»)
@@ -20,20 +21,26 @@ import FIGURA_ROJO from '../assets/pelotaris-nuevos/figura-pelotari-nuevo-rojo.w
 // (cada chico nuevo, con la figura de su modelo. El 9 dic hubo un segundo —el pelotari base de la camiseta de Baiko sobre el esqueleto
 // del primero—, pero el autor lo quitó: «No me gusta el nuevo pelotari… no tiene movimiento en el cuello… Prefiero el que teníamos
 // antes». Las variantes que vengan, con el cuerpo de este: se añaden aquí y en NUEVOS)
-const FIGURAS = { pelotari_nuevo: FIGURA, pelotari_nuevo_rojo: FIGURA_ROJO };
+// (10 dic 2026, noche: la de la chica nueva, sacada de su modelo 3D, de azul y de colorado —tools: scratch figura.mjs—; el autor: «Añadimos
+// también su tarjeta, su card, con su nombre y todo». Provisional, hasta tener la ilustrada con los brazos cruzados como la del de rizos)
+import FIGURA_CHICA1 from '../assets/pelotaris-nuevos/figura-pelotari-chica1.webp?url';
+import FIGURA_CHICA1_ROJO from '../assets/pelotaris-nuevos/figura-pelotari-chica1-rojo.webp?url';
+const FIGURAS = { pelotari_nuevo: FIGURA, pelotari_nuevo_rojo: FIGURA_ROJO, pelotari_nuevo_chica1: FIGURA_CHICA1, pelotari_nuevo_chica1_rojo: FIGURA_CHICA1_ROJO };
 /** La figura de la carta de un pelotari nuevo: la del modelo que le toca —el tuyo, siempre el primero; los demás, por su nombre— */
-export const figuraNuevo = (color, nombre = '', tuyo = true) => FIGURAS[eligeNuevo(color, false, nombre, tuyo)] || (color === 'rojo' ? FIGURA_ROJO : FIGURA);
+// (si es chica, la de la chica —con su nombre se sabe, como en el partido: game/fronton.js, pelotariGirl—; el tuyo, siempre el de tu carta)
+export const figuraNuevo = (color, nombre = '', tuyo = true) => FIGURAS[eligeNuevo(color, !tuyo && !!nombre && pelotariGirl(nombre), nombre, tuyo)] || (color === 'rojo' ? FIGURA_ROJO : FIGURA);
 const K = 'pelotaris-estilo';
+// (10 dic 2026, noche: la chica nueva, hecha con el cuerpo, la camiseta y los movimientos del de rizos y solo su cabeza —tools/pelotari-cabeza.mjs—.
+// El autor: «Pues ya lo tienes… añade esta chica… al juego». La única chica nueva: las de noviembre siguen en la carpeta, pero no salen)
 export const NUEVOS = { chico: [{ azul: 'pelotari_nuevo', rojo: 'pelotari_nuevo_rojo' }],
-  // (la de rizos y coleta; la de la trenza pegada; la de la melena corta)
-  chica: [{ azul: 'pelotari_nueva_azul', rojo: 'pelotari_nueva' }, { azul: 'pelotari_nueva2_azul', rojo: 'pelotari_nueva2' }, { azul: 'pelotari_nueva3_azul', rojo: 'pelotari_nueva3' }] };
+  chica: [{ azul: 'pelotari_nuevo_chica1', rojo: 'pelotari_nuevo_chica1_rojo' }] };
 // (los que hay en la carpeta de los personajes de Meshy; solo los nombres: no se carga nada hasta el partido)
 const HAY = new Set(Object.keys(import.meta.glob('@meshy-full/pelotari_nuev*.glb')).map(p => p.split('/').pop().replace('.glb', '')));
 /** ¿Está ya alguno de los pelotaris nuevos en el juego? */
 // (18 de noviembre de 2026, el autor: «los otros pelotaris del otro chat están parados»; mandan los de siempre, uno por
 // nombre: pelota/aspectos.js. El ajuste no se ofrece y nadie sale con los nuevos; sus archivos siguen ahí. PARADOS a
 // false los vuelve a ofrecer)
-const PARADOS = true;
+const PARADOS = false;   // (10 dic 2026, noche: la chica nueva ya juega, con el cuerpo y los movimientos del de rizos)
 // (para verlo antes de encenderlo: con «?nuevos=1» en la dirección salen los nuevos, sin tocar el ajuste de nadie)
 const PRUEBA = (() => { try { return /[?&]nuevos=1\b/.test(location.search); } catch (e) { return false; } })();
 // (2 dic 2026: el chico nuevo vuelve, a prueba, con su cuerpo y sus golpes nuevos; el autor: «que se pueda elegir al nuevo

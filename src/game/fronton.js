@@ -86,6 +86,7 @@ async function rigPelotari(model, name, girl = pelotariGirl(name), hair = pelota
 // 7, de cara a la cancha. En cada
 // falta (chapa, fuera, alta, pasa…) levanta la mano el que la ve: el de la chapa lo del frontis; si no, el más cercano
 const _jv = new THREE.Vector3(), _bolaW = new THREE.Vector3();
+const ALTO_JUEZ = 1.812;
 function makeJueces(G, C) {
   const g = C.group; g.updateMatrixWorld(true);
   const yaw = new THREE.Euler().setFromQuaternion(g.getWorldQuaternion(new THREE.Quaternion()), 'YXZ').y, x = COURT.W / 2 + (C.contra || 2.6) * 0.62;
@@ -96,7 +97,10 @@ function makeJueces(G, C) {
       // como los jueces de los frontones de verdad, por una foto que mandó el autor el 18 de noviembre de 2026; antes iban
       // de negro. Si aún no están cargados,
       // el juez de antes: actors/npcGlb.js, meshyFor)
-      look: { juez: true, meshy: ['juez_hombre', 'juez_mujer', 'juez_hombre'][i], height: [1.76, 1.7, 1.76][i], shirt: '#16151b', pants: '#1b1a20', shoes: '#16161c', hair: ['#2b1d14', '#5a3a22', '#8a8278'][i] } }, G.scene);
+      // (A LA ESCALA DE LOS PELOTARIS —el autor, 10 dic 2026: «los pelotaris son más grandes que los jueces… Todos tienen que tener el mismo
+      // tamaño, la misma perspectiva y la misma escala»—: los tres, de la altura del pelotari nuevo, meshyHeight('pelotari_nuevo'), 1,812 con
+      // el pelo; antes, 1,76 y 1,70, y en la cancha se veían un palmo más bajos)
+      look: { juez: true, meshy: ['juez_hombre', 'juez_mujer', 'juez_hombre'][i], height: ALTO_JUEZ, shirt: '#16151b', pants: '#1b1a20', shoes: '#16161c', hair: ['#2b1d14', '#5a3a22', '#8a8278'][i] } }, G.scene);
     a.frozen = true; a.zl = z; return a;
   });
 }
