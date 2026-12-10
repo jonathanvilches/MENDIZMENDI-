@@ -83,8 +83,10 @@ Cada pelotari se genera entero y luego pasa por las herramientas de abajo.
 
 - **El cuerpo es el del de rizos**: la misma estatura, las mismas proporciones, la misma postura y la misma ropa.
   - **En los chicos**, también la misma corpulencia.
-  - **En las chicas**, lo único que cambia es menos musculatura y menos corpulencia (el autor: «a las mujeres no darles tanta
-    musculatura, tanta corpulencia y ya está»). Brazos y hombros más finos y la cintura más estrecha.
+  - **En las chicas**, lo único que cambia es un poco menos de musculatura y corpulencia (el autor: «a las mujeres no darles tanta
+    musculatura, tanta corpulencia y ya está»). Pero solo un poco: deportista profesional fuerte, con hombros, brazos y espalda
+    casi como los del chico. La primera lámina salió con brazos de chica delgada y el autor dijo: «tiene muy poca musculación,
+    tampoco tan poca, que sea casi como el chico, pero un pelín menos».
   - El **pecho, pequeño y plano**, como con una camiseta de compresión deportiva: no puede salir más que el del de rizos. Con 2 cm
     más, el brazo lo atravesaba.
 - **Brazos en A, a 30-45° del tronco y sin tocar el costado en ninguna vista**: que se vea aire en la axila. Si no, Meshy pega la

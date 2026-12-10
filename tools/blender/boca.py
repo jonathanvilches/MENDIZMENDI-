@@ -82,7 +82,9 @@ Z0 = float(np.polyval(pc, 0.0))
 curva = abs(np.polyval(pc, X_DE) - Z0) + abs(np.polyval(pc, X_IZ) - Z0)
 fila0 = int(np.argmin(np.abs(zs - Z0))); Y0 = float(np.nanmin(Y[fila0, cen - 8:cen + 8]))
 print(f'labios: línea a {Z0:.4f} m, de comisura a comisura {(X_DE - X_IZ) * 100:.1f} cm, se curva {curva * 500:.1f} mm a cada lado; labios a y={Y0:.4f}')
-if not (0.04 < X_DE - X_IZ < 0.075) or curva > 0.006: sys.exit('la línea de los labios no se ha encontrado bien: no se corta')
+# (BOCA_CURVA: lo más que puede curvarse la línea, sumando los dos lados. 6 mm por defecto; las caras que sonríen se curvan algo más:
+# la chica 4, 3,2 mm a cada lado)
+if not (0.04 < X_DE - X_IZ < 0.075) or curva > float(os.environ.get('BOCA_CURVA', '0.006')): sys.exit('la línea de los labios no se ha encontrado bien: no se corta')
 if VER:
     os.makedirs(VER, exist_ok=True); vis = C.copy()
     for j in jx: vis[int(np.argmin(np.abs(zs - np.polyval(pc, xs[j])))), j] = (0, 1, 0)

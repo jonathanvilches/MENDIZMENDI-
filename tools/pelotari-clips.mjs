@@ -9,7 +9,7 @@
 // de giro del antebrazo y los deltoides, que el nuevo no tiene) y se le da al hueso del mismo nombre del nuevo, corregido por la
 // diferencia entre los dos reposos (Qd = Qs · Qs0⁻¹ · Qd0); de ahí, a su espacio local con el padre ya girado. Así da igual que las
 // cadenas no sean iguales. La cadera se mueve lo mismo, a la escala de su altura de cadera.
-// Uso: node tools/pelotari-clips.mjs <nuevo.glb (dedos, párpados, boca)> <de-rizos.glb (con los clips)> <salida.glb> [PX=2048] [FPS=30]
+// Uso: [PX=1024] [FPS=30] node tools/pelotari-clips.mjs <nuevo.glb (dedos, párpados, boca)> <de-rizos.glb (con los clips)> <salida.glb>  (por defecto, PX=2048)
 import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { resample, dedup, prune, reorder, meshopt, textureCompress } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer'; import sharp from 'sharp'; import * as THREE from 'three';
