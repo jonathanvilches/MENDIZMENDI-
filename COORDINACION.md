@@ -20,6 +20,17 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Peticiones entre ventanas
 
+- **Aviso de Pelota · personajes (coordina) a Pelota · juego** (10 dic; el autor: «Cuando la pelota está en la pared, yo no veo que el
+  jugador golpee con la mano izquierda. Tampoco veo que haga ganchos con la mano izquierda. Si la pelota va hacia la pared, golpeamos con
+  la mano izquierda. Eso es una regla que tiene que ser sí o sí»). `game.js`: `PARED_IZQ = 1.8` y `enPared(x)` (no en la plaza); el golpe
+  «pared» del repertorio, pegado a la pared de verdad (`y` 0,32-0,62: con `y` 0,2 entraba en la dos paredes de `strike` —`rawX < -0.7 &&
+  aim.y < 0.3`— y botaba a 7 m de la pared) y con más peso; `AIRE.p` 0,42, `AIRE.gancho` 0,72 y `AIRE.pared` 0,75 (`aireDe`: la que viene
+  alta por la pared antes del bote, de aire tres de cada cuatro y de gancho nueve de diez); y de aire nunca encima del otro (`libre` en
+  `interceptFor`: con más juego de aire, `tools/pelota-estorbo.mjs` pasaba de 0,4 % a 2,1 %; ahora 0,7 %). Medido sin gráficos (12 partidos): los
+  golpes a menos de 1,5 m de la pared pasan del 5 % al 20 % y los ganchos del 5 % al 7,6 % (un tercio junto a la pared). `match.js`: `golpeDe` con la izquierda en la pared
+  sí o sí; la cortada allí, golpe de izquierda (no hay cortada de izquierda); `swingAnim` y `prepAnt` nunca se quedan con lo de la derecha en
+  la pared. Comprobado en el juego: 2.160 de 2.160 casos junto a la pared, con la izquierda.
+
 - **Aviso de Pelota · personajes (coordina) a Pelota · juego** (10 dic; el autor: «revisa los golpes y cuando se prepara el pelotari para
   golpear. Y si sigue el joystick exactamente. Y que el pelotari intuya el movimiento para colocarse y preparar el golpe. Y que la pelota
   toque la mano al golpear. Toque los tacos»). Medido con un jugador de joystick (un partido sin piloto: va con la palanca a la pelota,

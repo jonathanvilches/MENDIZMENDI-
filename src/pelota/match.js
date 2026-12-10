@@ -12,7 +12,7 @@ import { HERRAMIENTAS, HERR_ORDEN, herrValida, ponHerramienta, ALCANCE } from '.
 import { openFicha, splitName } from './ficha.js';
 import { pelotariCard } from '../ui/sportCard.js';
 import { estiloElegido, figuraNuevo } from './estiloPelotari.js';
-import { PelotaGame, cutHeight, dropHeight, aimSide, DESCANSO, GANCHO, manoDe, pideGancho, quiereGancho, pideIzquierda, RITO_SAQUE, riteSaque, RITO_PIERDE, ritoPierdeEn } from './game.js';
+import { PelotaGame, cutHeight, dropHeight, aimSide, DESCANSO, GANCHO, manoDe, pideGancho, quiereGancho, pideIzquierda, RITO_SAQUE, riteSaque, RITO_PIERDE, ritoPierdeEn, enPared } from './game.js';
 import { PrimeraPersona } from './primeraPersona.js';
 import { bolaSVG } from './bola.js';
 // (quién va cansado, para las frases de los comentaristas con su género: comenta.js, deQuien)
@@ -104,7 +104,8 @@ const GANCHO_Y_ARMA = 1.55;   // (de aire y por encima de la cabeza: gancho, com
 // metro largo al lado de la mala; el gancho, ganchoMano)
 function golpeDe(P, x, y, z, zurdo = false, nuevo = false) {
   const yaw = P.yaw ?? Math.PI, lat = (x - P.x) * Math.cos(yaw) - (z - P.z) * Math.sin(yaw), [alto, bajo] = nuevo ? [1.5, 0.48] : [1.35, 0.42];
-  return (y > alto ? 'High' : y < bajo ? 'Low' : 'Hit') + (lat > (zurdo ? -0.12 : 0.12) - 0.4 * manoDe(x, zurdo) ? 'L' : '');
+  // (y junto a la pared izquierda, con la izquierda SÍ O SÍ, le quede como le quede: game.js, enPared. El autor, 10 dic 2026)
+  return (y > alto ? 'High' : y < bajo ? 'Low' : 'Hit') + (enPared(x) || lat > (zurdo ? -0.12 : 0.12) - 0.4 * manoDe(x, zurdo) ? 'L' : '');
 }
 // (el gancho, de aire, de la pared hacia el ancho, siempre con la izquierda, también el zurdo. El autor, 6 dic 2026: «… o el
 // gancho de izquierda»; game.js, strike: el gancho es de izquierda a derecha. Hasta el 8 dic el zurdo lo hacía con la
@@ -2193,7 +2194,8 @@ export class PelotaMatch {
     }
     const iz = base.endsWith('L') ? 'L' : '';
     const aDcha = gancho || (c.aire && quiereGancho(aim, c.y, c.x));   // (y la de la pared izquierda, de aire: game.js, quiereGancho)
-    if (req === 'cortada') return c.aire && aDcha ? ganchoMano() : 'Cortada';
+    // (la cortada es de derecha; junto a la pared, de izquierda —golpe normal de izquierda, que de cortada de izquierda no hay gesto—: enPared)
+    if (req === 'cortada') return c.aire && aDcha ? ganchoMano() : enPared(c.x) ? base : 'Cortada';
     if (req === 'dejada') return (c.y < 0.45 ? 'DejadaBaja' : 'Dejada') + iz;
     if (c.aire) return aDcha ? ganchoMano() : (c.y >= 1.0 ? 'Volea' : 'Low') + iz;
     if (/^High/.test(base) && Math.abs(P.z) > 22) return 'Besagain' + iz;
@@ -2243,7 +2245,9 @@ export class PelotaMatch {
         // (40 cm desde el 10 dic: con 25, una pelota que pasaba a 30 cm del otro lado cambiaba de mano en el último instante, la otra mano llegaba
         // sin armar y la pelota tocaba el pulgar; a 40 cm la mano preparada aún llega cruzando un poco por delante del cuerpo)
         const otroLado = pr && izP !== izG && (izP ? lat < -0.4 : lat > 0.4);
-        if (pr && !otroLado && (fam(pr) === fam(g) || (!e.volea && BOTE.test(fam(pr)) && BOTE.test(fam(g))) || (e.volea && DEAIRE.test(fam(pr)) && DEAIRE.test(fam(g))))) g = pr;
+        // (y junto a la pared, nunca lo preparado con la derecha: allí, con la izquierda sí o sí —enPared—)
+        const paredDcha = enPared(e.x) && !izP;
+        if (pr && !otroLado && !paredDcha && (fam(pr) === fam(g) || (!e.volea && BOTE.test(fam(pr)) && BOTE.test(fam(g))) || (e.volea && DEAIRE.test(fam(pr)) && DEAIRE.test(fam(g))))) g = pr;
         if (this.prepDe) delete this.prepDe[who];   // (cada preparado sirve para un golpe)
       }
       if (this.game.rally?.serve && this.game.rally.hits === 1) g = 'Low';   // (el saque, de sotamano y con la derecha: de abajo arriba)
@@ -2662,7 +2666,7 @@ export class PelotaMatch {
             const tq = tcC ?? 0.5, fx = P.x + (P.vx || 0) * Math.min(tq, 0.35), lat = -(cp.x - fx), izA = /L$/.test(A.g), izN = /L$/.test(prep);   // (de cara al frontis: + a su izquierda)
             const lim = 0.4 + 0.3 * Math.max(0, Math.min(1, (tq - 0.35) / 0.5));   // (lejos aún del golpe, más margen: aún se está colocando; al final, lo de swingAnim)
             const otroLado = izA !== izN && (izA ? lat < -lim : lat > lim);
-            if (misma && !otroLado) prep = A.g;
+            if (misma && !otroLado && !(enPared(cp.x) && !izA)) prep = A.g;   // (junto a la pared, nunca se queda lo de la derecha)
           }
         }
         if (prep) (this.prepAnt ||= {})[who] = { g: prep, t: this.t };

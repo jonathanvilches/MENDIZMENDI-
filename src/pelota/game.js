@@ -145,6 +145,12 @@ export const MANO = { pared: 1.5, ancho: 0.25, aparta: 0.3, lado: 0.35 };   // (
 // cuando las pelotas están de la mitad hacia la izquierda del frontis». El diestro, de la mitad del frontis —la raya del medio— hacia
 // la izquierda, con la izquierda; el zurdo, como estaba: con la derecha solo lo pegado a la raya del ancho)
 export const MANO_MITAD = 0;
+// (LA PARED, CON LA IZQUIERDA, SÍ O SÍ. El autor, 10 dic 2026: «Cuando la pelota está en la pared, yo no veo que el jugador golpee con la mano
+// izquierda… Si la pelota va hacia la pared, golpeamos con la mano izquierda. Eso es una regla que tiene que ser sí o sí». A menos de PARED_IZQ
+// metros de la pared izquierda, todos los golpes con la izquierda —también el zurdo, y la cortada, que allí se da de izquierda—; de aire y
+// por encima de la cintura, el gancho de izquierda. Donde no hay pared izquierda —la plaza—, nada)
+export const PARED_IZQ = 1.8;
+export function enPared(x) { return FEEL.tipo !== 'plaza' && x != null && Number.isFinite(x) && x < -COURT.W / 2 + PARED_IZQ; }
 export function manoDe(x, zurdo = false) { const r = zurdo ? COURT.W / 2 - MANO.pared : MANO_MITAD; return Math.max(-1, Math.min(1, (r - x) / MANO.ancho)); }
 export const GANCHO = { aim: 0.35, y: 0.8 };   // (de aire y apuntando a la derecha: gancho; pideGancho)
 // (EL GANCHO LO PIDE EL JOYSTICK. El autor, 8 dic 2026, noche: «Si yo voy a darle de volea en dirección hacia la derecha, es un
@@ -173,7 +179,7 @@ export const IZQ_ANCHO = 0.8;
 // iba siempre a por la pelota de bote. Ahora, en cada golpe, unas veces —p, y algo más cuanto más listo— decide cogerla de aire si le
 // pasa a buena altura y llega con holgura, y entonces la espera donde le queda a mano; de gancho —hacia la derecha, de la pared a la
 // contracancha— si le viene por la izquierda o el centro, de volea si no. aireDe, interceptFor, mejorLuego y repertorio)
-export const AIRE = { p: 0.3, listo: 0.15, gancho: 0.55, y0: 0.95, y1: 1.9, yG: 1.35, yV: 1.2, holgura: 0.1, xG: 2.4 };
+export const AIRE = { p: 0.42, listo: 0.15, gancho: 0.72, pared: 0.75, y0: 0.95, y1: 1.9, yG: 1.35, yV: 1.2, holgura: 0.1, xG: 2.4 };
 export const DESCANSO = { porTanto: 5 / 22, t: 11, gana: 0.42, ganaOtro: 0.12 };
 export const descansosDe = (target) => Math.max(1, Math.round((target || 7) * DESCANSO.porTanto));
 /** Lo que cuesta (o, si es negativo, lo que devuelve) un golpe en energía: shot y sub del golpe, su fuerza (0 a 1) y si fue de volea. */
@@ -1100,6 +1106,8 @@ export class PelotaGame {
     // del jugador»)
     let gancho = null, deAire = null, tuAire = null;
     const izqAim = this.izquierdaAncho(who, maquina ? plan?.aim : this.aimDe(who));
+    // (de aire, nunca encima del otro: desde el 10 dic se coge más de aire y alguna vez la buscaba a un metro del que acababa de pegar)
+    const otros = maquina ? this.ids.filter(i => i !== who).map(i => this.players[i]) : [], libre = (c) => otros.every(q => Math.hypot(q.x - c.x, q.z - c.z) > 1.45);
     for (const s of pr.samples) {
       if (!s.front && !R.front) continue;
       const bounces = R.front ? R.bounces + s.bounces : s.bounces;
@@ -1115,8 +1123,8 @@ export class PelotaGame {
       // (y apuntando a la derecha, con la pelota a su izquierda, para darle con la izquierda: pideIzquierda)
       const c = { x: clamp(s.x + (lado ? -lado * MANO.lado : MANO.aparta * (izqAim ? 1 : manoDe(s.x, this.zurdo?.[who]))), -COURT.W / 2 + 0.45, COURT.W / 2 + 2.5), z: s.z + 0.25, t: have, air: bounces < 1, llega: need <= have, y: s.y };
       // (de bote, entre los sitios a los que llega, el de la pelota a mejor altura, de la rodilla a la cintura: mejorLuego)
-      if (need <= have) { if (bounces >= 1) { if (!bote || Math.abs(s.y - yObj) < Math.abs(bote.y - yObj)) bote = c; continue; } if (alto && s.y >= 1.2 && !gancho) gancho = c;
-        if (ai?.quiere && need + AIRE.holgura <= have && s.y >= AIRE.y0 && s.z < 22 && s.z > 4 && (!deAire || Math.abs(s.y - yA) < Math.abs(deAire.y - yA))) deAire = c;
+      if (need <= have) { if (bounces >= 1) { if (!bote || Math.abs(s.y - yObj) < Math.abs(bote.y - yObj)) bote = c; continue; } if (alto && s.y >= 1.2 && !gancho && libre(c)) gancho = c;
+        if (ai?.quiere && need + AIRE.holgura <= have && s.y >= AIRE.y0 && s.z < 22 && s.z > 4 && libre(c) && (!deAire || Math.abs(s.y - yA) < Math.abs(deAire.y - yA))) deAire = c;
         if (!maquina && !tuAire && s.y >= GANCHO.y && s.y <= AIRE.y1 && Math.hypot(c.x - pl.x, c.z - pl.z) < 1.0) tuAire = c;
         air = air || c; continue; }
       if (bote) break;
@@ -1129,8 +1137,12 @@ export class PelotaGame {
     const R = this.rally, k = who + ':' + (R?.hits || 0), A = (this._aire ||= {});
     if (A[who]?.k !== k) {
       const no = !R || R.serve || this.pairs || (this.reto && this.reto !== 'peloteo') || (this.mode === 'rally' && who === 'rival');
-      const smart = this.side(who) === 'rival' ? this.lvl.rival.smart ?? 0.5 : 0.5, p = (AIRE.p + smart * AIRE.listo) * (1 - this.tired(who) * 0.6);
-      A[who] = { k, quiere: !no && this.rnd() < p, gancho: this.rnd() < AIRE.gancho };
+      const smart = this.side(who) === 'rival' ? this.lvl.rival.smart ?? 0.5 : 0.5; let p = (AIRE.p + smart * AIRE.listo) * (1 - this.tired(who) * 0.6), pg = AIRE.gancho;
+      // (Y LA QUE VIENE ALTA POR LA PARED IZQUIERDA, DE GANCHO casi siempre —10 dic 2026; el autor: «Tampoco veo que haga ganchos con la mano
+      // izquierda»—: si antes del bote pasa junto a la pared a la altura del gancho, la coge de aire tres de cada cuatro veces y, de ellas, nueve
+      // de cada diez de gancho)
+      if (!no && R) { const pr = this.prediction(); if (pr.samples.some(q => (q.front || R.front) && (R.front ? R.bounces + q.bounces : q.bounces) < 1 && q.y >= AIRE.yG - 0.15 && q.y <= AIRE.y1 && enPared(q.x) && q.z > 4 && q.z < 22)) { p = Math.max(p, AIRE.pared); pg = 0.9; } }
+      A[who] = { k, quiere: !no && this.rnd() < p, gancho: this.rnd() < pg };
     }
     return A[who];
   }
@@ -1201,7 +1213,7 @@ export class PelotaGame {
       [(op.x < 0 ? 1.2 : 0.45) * ataque * (lejos ? 0.5 : 1), { aim: { x: 0.85, y: g * 0.2 }, drop: 'cortada', pow: 0.25 + rnd() * 0.45 }, 'cortada'], // cortada al ancho
       [(dcha && me.x > -3 ? 1.1 : 0.35) * ataque * (lejos ? 0.4 : 1), { aim: { x: -0.95, y: 0 }, drop: 'cortada', pow: 0.3 + rnd() * 0.4 }, 'cortada'], // cortada a dos paredes
       [(me.x > -3.6 && op.x > -0.5 ? 1.3 : 0) * ataque, { aim: { x: -0.88 - rnd() * 0.12, y: -0.3 - rnd() * 0.5 }, pow: 0.4 + rnd() * 0.5 }, 'dosparedes'], // dos paredes
-      [dcha ? 1.3 : 0.7, { aim: { x: -0.8 - rnd() * 0.12, y: 0.2 } }, 'pared'],                                                         // a la pared (8 dic: algo más, que se juegue también junto a la pared izquierda)
+      [dcha ? 1.9 : 1.2, { aim: { x: -0.86 - rnd() * 0.14, y: 0.32 + rnd() * 0.3 } }, 'pared'],                                         // a la pared, pegada a ella (10 dic: antes, con y 0,2, salía a dos paredes —strike, rawX < -0,7 y y < 0,3— y casi nunca se jugaba junto a la pared: el 5 % de los golpes)
       [(izda ? 1.2 : 0.5) * ataque, { aim: { x: 0.78 + rnd() * 0.16, y: 0.15 + rnd() * 0.3 }, pow: 0.7 + rnd() * 0.3 }, 'ancho'],       // al ancho, a la contracancha (sin ir a la raya)
     ];
     // (alta y de volea, por encima del hombro: el gancho de izquierda, siempre a la contracancha; y alguna vez, de aire,
