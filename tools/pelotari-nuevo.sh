@@ -16,15 +16,17 @@ const io=new NodeIO().registerExtensions(ALL_EXTENSIONS);const d=await io.read(p
 for(const n of d.getRoot().listNodes()){const m=n.getMesh(); if(!m) continue; if(!/Eyelid/.test(n.getName())){n.setName("cuerpo");m.setName("cuerpo");}}
 await io.write(process.argv[2],d); console.log("mallas: cuerpo y párpados")})' $T/parpados.glb $T/parpados2.glb
 echo "== boca";     $PY tools/blender/boca.py -- $T/parpados2.glb $T/boca.glb $T/ver 2>&1 | f 2
+# (el de rizos, de la última versión guardada —no del archivo de la carpeta, que en una prueba puede estar cambiado por otro—)
+for v in pelotari_nuevo pelotari_nuevo_rojo lod/pelotari_nuevo lod/pelotari_nuevo_rojo; do mkdir -p $T/rizos/lod; git show HEAD:src/assets/meshy/$v.glb > $T/rizos/$v.glb; done
 echo "== camiseta"; git show 32b4520a:src/assets/meshy/pelotari_nuevo2.glb > $T/base-camiseta.glb
 node tools/pelotari-camiseta-pon.mjs $T/boca.glb $T/base-camiseta.glb $T/camiseta.glb 2>&1 | grep -E "axila|camiseta nueva|hecho"
 echo "== huesos";   node tools/pelotari-huesos.mjs $T/camiseta.glb $T/huesos.glb 2>&1 | tail -1
-echo "== tronco";   node tools/pelotari-pesos-tronco.mjs $T/huesos.glb src/assets/meshy/pelotari_nuevo.glb $T/tronco.glb 2>&1 | grep -E "columna|tronco como"
+echo "== tronco";   node tools/pelotari-pesos-tronco.mjs $T/huesos.glb $T/rizos/pelotari_nuevo.glb $T/tronco.glb 2>&1 | grep -E "columna|tronco como"
 echo "== tacos";    node tools/pelotari-tacos.mjs $T/tronco.glb $T/tacos.glb 2>&1 | tail -1
 echo "== colorada"; node tools/pelotari-colorada.mjs $T/tacos.glb $T/tacos-roja.glb
 echo "== movimientos del de rizos"
-node tools/pelotari-clips.mjs $T/tacos.glb src/assets/meshy/pelotari_nuevo.glb $O/$N.glb 2>&1 | grep hecho
-node tools/pelotari-clips.mjs $T/tacos-roja.glb src/assets/meshy/pelotari_nuevo_rojo.glb $O/${N}_rojo.glb 2>&1 | grep hecho
-PX=1024 node tools/pelotari-clips.mjs $T/tacos.glb src/assets/meshy/lod/pelotari_nuevo.glb $O/lod/$N.glb 2>&1 | grep hecho
-PX=1024 node tools/pelotari-clips.mjs $T/tacos-roja.glb src/assets/meshy/lod/pelotari_nuevo_rojo.glb $O/lod/${N}_rojo.glb 2>&1 | grep hecho
+node tools/pelotari-clips.mjs $T/tacos.glb $T/rizos/pelotari_nuevo.glb $O/$N.glb 2>&1 | grep hecho
+node tools/pelotari-clips.mjs $T/tacos-roja.glb $T/rizos/pelotari_nuevo_rojo.glb $O/${N}_rojo.glb 2>&1 | grep hecho
+PX=1024 node tools/pelotari-clips.mjs $T/tacos.glb $T/rizos/lod/pelotari_nuevo.glb $O/lod/$N.glb 2>&1 | grep hecho
+PX=1024 node tools/pelotari-clips.mjs $T/tacos-roja.glb $T/rizos/lod/pelotari_nuevo_rojo.glb $O/lod/${N}_rojo.glb 2>&1 | grep hecho
 echo "== listo: $O/$N.glb, ${N}_rojo.glb y lod/"
