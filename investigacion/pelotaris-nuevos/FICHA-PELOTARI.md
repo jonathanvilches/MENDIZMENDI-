@@ -44,6 +44,29 @@ nuevo el personaje entero». Esta ficha recoge cómo tiene que ser el pelotari n
   falanges**): así sirven tal cual todos los movimientos y los dedos (`src/actors/dedos.js`).
 - Textura de 2048 px (y la versión ligera de 1024 en `src/assets/meshy/lod/`).
 
+## 3b. Pelotaris nuevos (chicas y chicos): la línea aprobada (10 dic 2026)
+
+El autor, con la lámina `laminas/chica-aprobada.jpg`: «Muchísimo mejor. Esa es la línea que tenemos que seguir para el resto de
+pelotaris». Lo único que cambia de uno a otro es si es chica o chico y la etnia; todo lo demás, igual que el de rizos:
+
+- **Gente joven, unos 20 años**, en el mismo estilo 3D que el de rizos (`pelotari_nuevo`). La piel es lisa: sin arrugas, sin surcos
+  junto a la nariz, sin pecas y sin tendones en el cuello. Las mejillas son llenas, con la mandíbula y la barbilla suaves. Los ojos son
+  grandes y castaños, de la misma forma que los del de rizos, con cejas naturales, la nariz pequeña y una sonrisa suave con la boca
+  cerrada. El rubor es muy leve y el cuello normal, ni largo ni fino. Las primeras láminas de la chica salieron con cara de mayor, y el
+  autor dijo: «La cara no me gusta nada… Son personas jóvenes».
+- **Ropa del partido**: la camiseta Baiko 2025 azul de camuflaje con la raya dorada, el pantalón blanco, las zapatillas blancas con suela
+  celeste y las muñequeras blancas.
+- **Tacos**:
+  - El acolchado va solo en la palma y en la cara de dentro de los dedos, por paneles, y sin salirse de la forma de la mano.
+  - El dorso de la mano va sin nada, con la piel a la vista.
+  - El dorso de los dedos lleva esparadrapo fino, sin acolchar, hasta la última falange.
+  - No son manoplas. El autor mandó la foto de unos tacos de verdad.
+- **Cómo se hizo**: con Higgsfield (gpt_image_2_6, 4K, 16:9), editando la lámina anterior. Se le pasa de referencia la figura de la carta
+  del de rizos (`src/assets/pelotaris-nuevos/figura-pelotari-nuevo.webp`, pasada a PNG) y se pide cambiar solo la cara y el cuello, manteniendo todo lo
+  demás. Nada pasa a Meshy sin el visto bueno de la lámina.
+- **Después**: la lámina pasa a Meshy con `DEDOS=1 tools/meshy-lamina-3d.py`; luego van `tools/blender/meshy-dedos-completos.py`, los
+  párpados y la boca, y `tools/pelotari-genera.sh`. Este último le pone el esqueleto y todos los movimientos y golpes del de rizos.
+
 ## 4. Movimientos que tiene que llevar
 
 El modelo de ahora trae estos clips: `Walk`, `Run`, `Sprint`, `LateralR`, `LateralL`, `EstiradaR`, `EstiradaL`, `Fist`, los
