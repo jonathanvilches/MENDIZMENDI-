@@ -14,6 +14,7 @@ import { fold } from '../util/text.js';
 import { byId } from '../util/glob.js';
 import { figuraAnimada } from './videos.js';
 import { profile } from '../game/profile.js';
+import { hayNuevos, estiloElegido, tieneModeloNuevo, figuraNuevo } from '../pelota/estiloPelotari.js';   // (se usan solo dentro de las funciones: los dos archivos se importan el uno al otro)
 
 const ROJO = byId(import.meta.glob('@pelotaris/rojo/*.webp', { eager: true, query: '?url', import: 'default' }));
 const AZUL = byId(import.meta.glob('@pelotaris/azul/*.webp', { eager: true, query: '?url', import: 'default' }));
@@ -93,13 +94,20 @@ function figId(name) {
   } catch (e) { /* sin perfil todavía: por su nombre */ }
   return pelotariId(name);
 }
+// EN HERRI PILOTA, EL PELOTARI QUE YA TIENE SU MODELO NUEVO SALE CON SU FIGURA NUEVA EN TODAS PARTES (12 dic 2026; el autor: «generas el
+// nuevo pelotari… lo añades al videojuego y cambias donde salga toda su imagen, en la card, en diferentes paneles, animaciones»). Aquí,
+// en un solo sitio: la carta, el menú, la liguilla, la colección, la gran final… todo lo que pinta a un pelotari pasa por pelotariSrc o
+// pelotariFig. Basta con registrar su modelo y su figura en pelota/estiloPelotari.js (DE_PLANTILLA y FIGURAS). Los que aún no lo
+// tienen, con su figura de siempre; las leyendas, con la suya.
+const nuevaDe = (name, side) => { try { return hayNuevos() && estiloElegido() === 'nuevo' && tieneModeloNuevo(name) ? figuraNuevo(side === 'azul' ? 'azul' : 'rojo', name, false) : null; } catch (e) { return null; } };
 /** La imagen (la de color entera; la roja, si el azul se monta encima) */
-export const pelotariSrc = (name, side = 'rojo') => { const u = leyFig(name, side); if (u) return u; const id = figId(name); return (side === 'azul' && AZUL[id]) || ROJO[id]; };
+export const pelotariSrc = (name, side = 'rojo') => { const u = leyFig(name, side) || nuevaDe(name, side); if (u) return u; const id = figId(name); return (side === 'azul' && AZUL[id]) || ROJO[id]; };
 /** HTML de la figura, siempre una sola imagen (class: «pf» y la que se pida; pf-az si lleva el rojo de fondo; big: la
  *  grande de la pantalla VS, si esta versión la tiene) */
 export function pelotariFig(name, side = 'rojo', cls = '', big = false) {
   const id = figId(name), c = `pf${cls ? ' ' + cls : ''}`, ley = leyFig(name, side);
   if (ley) return `<img class="${c}" src="${ley}" alt="" draggable="false">`;   // (una leyenda con su cara)
+  { const nv = nuevaDe(name, side); if (nv) return `<img class="${c} pf-nuevo" src="${nv}" alt="" draggable="false">`; }   // (el que ya tiene su modelo nuevo, con su figura nueva)
   // (la animada, si la tiene, en las cartas y también en la pantalla VS, donde se enfrentan: desde noviembre de 2026 las
   // tienen todos. Va primero la fija, y la animada, data-an, solo la sustituye donde su resolución basta para lo que ocupa
   // en la pantalla; si no, se queda la fija, de más resolución, que sube a la de 1024 si hace falta. ui/videos.js, figura;
