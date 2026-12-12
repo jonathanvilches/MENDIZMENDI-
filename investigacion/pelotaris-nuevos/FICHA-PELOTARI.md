@@ -193,7 +193,8 @@ misma escala». Así salió la chica (`pelotari_nuevo_chica1`), la primera aprob
   llames como te llames. `src/pelota/estiloPelotari.js`: `modoTuyo()` ('rizos' o 'aspecto'), `tuAspectoNuevo()`; el aspecto, el de
   siempre (`tuAspectoId()` en `src/ui/pelotariFig.js`: el elegido en Ajustes; sin elegir, Iñigo, o Garazi si el avatar es chica).
 - **Los modelos de la plantilla** (`DE_PLANTILLA`): Ane chica1, Iñaki chico1, Maialen chica2, Iñigo chico2, Unai chico3, Oihana chica3,
-  Garazi chica4, Ander chico4, Mikel chico5, Aitor chico6, Xabier chico7, Amaia chica5 e Irati chica6. `chica7` y `chica8` quedan para
+  Garazi chica4, Ander chico4, Mikel chico5, Aitor chico6, Xabier chico7, Jokin chico8, Amaia chica5, Irati chica6, Nahia chica9 y
+  Miren chica10. `chica7` y `chica8` quedan para
   Leire y Uxue, **por repetir**: sus modelos de Meshy (12 dic 2026) salieron con manchas claras en la cara —rebordes pálidos en los ojos,
   rayas en la frente y las mejillas—, que vienen de Meshy, no del montaje (se ven igual en su modelo sin tocar). Las dos llevan el pelo
   rizado, con rizos sobre la frente: a Meshy se le da mal. **Para las láminas: la frente despejada, el pelo liso o recogido y sin

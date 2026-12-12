@@ -20,3 +20,8 @@ Para volver a bajar sus modelos de Meshy si se pierde la copia de trabajo (`tool
 | aitor | `01a26a59-7c4d-720b-8969-dcf0abd4cdc6` | `01a26a5b-2644-7737-9816-0b153c5b1e03` |
 | xabier | `01a26a59-9406-77c6-abc3-1821ee215ea2` | `01a26a5b-3ae6-7677-8527-f449ff6ee607` |
 | uxue | `01a26a59-aa43-76c2-8168-c5ce30a254c1` | `01a26a5b-9ecd-72c5-ba51-437a037cf63f` |
+| jokin | `01a26a73-8dd8-751d-a924-67ae44f1765f` | `01a26a75-596d-770b-8a06-ed91f858bd6e` |
+| nahia | `01a26a73-a3c2-73c9-936c-82d43fbace2b` | `01a26a75-6c4e-7694-bb70-ea9364b0278b` |
+| miren | `01a26a73-ba9d-70c2-a599-1f1046184fdf` | `01a26a75-8078-727d-86e3-7a0d8839f096` |
+
+Leire y Uxue (las de la tabla): modelos descartados, con manchas en la cara. Sus láminas nuevas (`laminas/leire.jpg`, `laminas/uxue.jpg`, con la frente despejada) están por pasar a Meshy, igual que las de Julen, Ekaitz, Asier y Nerea.

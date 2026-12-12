@@ -130,8 +130,9 @@ const CORTES_BASE = { Bebe: ['M_BebePie', 2.2, 7.0], BebeSentado: ['M_BebeSentad
 // esqueleto, sus movimientos son los del de rizos ya hechos, montados sobre ella: comoElDeRizos)
 // (12 dic 2026: también Maialen —chica2—, hecha igual: el cuerpo, el esqueleto y los movimientos del de rizos y solo su cabeza)
 // (y los que vayan entrando, con tools/pelotari-de-plantilla.sh: Iñigo —chico2—, Unai —chico3—, Oihana —chica3—, Garazi —chica4—, Ander —chico4—,
-// Mikel —chico5—, Aitor —chico6—, Xabier —chico7—, Amaia —chica5—, Irati —chica6—; chica7 y chica8 quedan para Leire y Uxue, por repetir)
-export const NUEVOS_COMO_RIZOS = ['chica1', 'chico1', 'chica2', 'chico2', 'chico3', 'chica3', 'chica4', 'chico4', 'chica5', 'chica6', 'chico5', 'chico6', 'chico7'].flatMap(k => ['pelotari_nuevo_' + k, 'pelotari_nuevo_' + k + '_rojo']);
+// Mikel —chico5—, Aitor —chico6—, Xabier —chico7—, Jokin —chico8—, Amaia —chica5—, Irati —chica6—, Nahia —chica9—, Miren —chica10—; chica7 y chica8
+// quedan para Leire y Uxue, por repetir)
+export const NUEVOS_COMO_RIZOS = ['chica1', 'chico1', 'chica2', 'chico2', 'chico3', 'chica3', 'chica4', 'chico4', 'chica5', 'chica6', 'chico5', 'chico6', 'chico7', 'chico8', 'chica9', 'chica10'].flatMap(k => ['pelotari_nuevo_' + k, 'pelotari_nuevo_' + k + '_rojo']);
 for (const m of ['pelotari_nuevo', 'pelotari_nuevo_rojo', ...NUEVOS_COMO_RIZOS]) MESHY_BY[m] = { ...MESHY_BY.pelotari, ...CORTES_BASE };
 // los pelotaris de siempre, uno por cada nombre de la plantilla (pelota/aspectos.js: 11 chicos y 11 chicas, el pelotari
 // de siempre con el pelo y la cara de cada uno, hechos en Meshy y atados a su mismo esqueleto: tools/pelotaris10.mjs):
@@ -938,7 +939,8 @@ const MESHY_H = { explorador: 1.45, exploradora: 1.43, sanfermin: 1.6, pastor: 1
   // «demasiado cuello, no tiene sentido»—; la altura cuenta los rizos)
   pelotari_nuevo: 1.812, pelotari_nuevo_rojo: 1.812, pelotari_nuevo_chica1: 1.839, pelotari_nuevo_chica1_rojo: 1.839, pelotari_nuevo_chico1: 1.799, pelotari_nuevo_chico1_rojo: 1.799, pelotari_nuevo_chica2: 1.794, pelotari_nuevo_chica2_rojo: 1.794, pelotari_nuevo_chico2: 1.803, pelotari_nuevo_chico2_rojo: 1.803, pelotari_nuevo_chico3: 1.800, pelotari_nuevo_chico3_rojo: 1.800, pelotari_nuevo_chica3: 1.791, pelotari_nuevo_chica3_rojo: 1.791, pelotari_nuevo_chica4: 1.808, pelotari_nuevo_chica4_rojo: 1.808,
   pelotari_nuevo_chico4: 1.822, pelotari_nuevo_chico4_rojo: 1.822, pelotari_nuevo_chica5: 1.851, pelotari_nuevo_chica5_rojo: 1.851, pelotari_nuevo_chica6: 1.832, pelotari_nuevo_chica6_rojo: 1.832,
-  pelotari_nuevo_chico5: 1.812, pelotari_nuevo_chico5_rojo: 1.812, pelotari_nuevo_chico6: 1.775, pelotari_nuevo_chico6_rojo: 1.775, pelotari_nuevo_chico7: 1.805, pelotari_nuevo_chico7_rojo: 1.805, pelotari_nueva: 1.74, pelotari_nueva_azul: 1.74, pelotari_nueva2: 1.72, pelotari_nueva2_azul: 1.72, pelotari_nueva3: 1.7, pelotari_nueva3_azul: 1.7,
+  pelotari_nuevo_chico5: 1.812, pelotari_nuevo_chico5_rojo: 1.812, pelotari_nuevo_chico6: 1.775, pelotari_nuevo_chico6_rojo: 1.775, pelotari_nuevo_chico7: 1.805, pelotari_nuevo_chico7_rojo: 1.805,
+  pelotari_nuevo_chico8: 1.800, pelotari_nuevo_chico8_rojo: 1.800, pelotari_nuevo_chica9: 1.776, pelotari_nuevo_chica9_rojo: 1.776, pelotari_nuevo_chica10: 1.787, pelotari_nuevo_chica10_rojo: 1.787, pelotari_nueva: 1.74, pelotari_nueva_azul: 1.74, pelotari_nueva2: 1.72, pelotari_nueva2_azul: 1.72, pelotari_nueva3: 1.7, pelotari_nueva3_azul: 1.7,
   // los vecinos (noviembre de 2026; actors/npcGlb.js, VECINOS), en metros. Regla: el explorador (1,45) y la exploradora
   // (1,43) tienen un tamaño intermedio, los adultos son claramente más grandes y los niños del pueblo, más pequeños. El
   // explorador tiene la cabeza muy grande y, con un 13 % más de alto, las mujeres parecían de su misma altura y más
