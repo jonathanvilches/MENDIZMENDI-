@@ -124,8 +124,13 @@ const SPLIT = 17.5, MATE_AI = { speed: 5.5, react: 0.25, error: 0.065, smart: 0.
 // (cansado, a una cortada rápida no se llega). Así hay estrategia: con dejadas y cortadas que le hagan correr, el rival se
 // va cansando; y si te cansan a ti, pides un descanso (DESCANSO). Antes, cualquier carrera a tope gastaba como un esprint
 // y con el joystick a fondo la barra se quedaba casi vacía todo el partido (octubre de 2026)
+// (13 DIC 2026, EL AUTOR: «Las barras de cansancio no funcionan bien». Medido en partidos enteros —tools/pelota-cansancio.mjs—: pelotando
+// normal, la energía no bajaba del 86 % y cada tanto empezaba al 100 %, porque el golpe normal la devolvía, durante el tanto se recuperaba
+// y en cada parón volvía hasta un 15 %: la barra parecía quieta. Ahora todo golpe cuesta algo —más cuanto más fuerte: normal y normalPow—,
+// correr cuesta desde el trote, durante el tanto no se recupera y entre tantos poco —pausa—: la barra baja a lo largo del partido, y
+// mucho más a quien le hacen correr con dejadas y cortadas; los descansos son los que la devuelven de verdad)
 const EN = { cortada: 0.05, cortPow: 0.025, racha: 0.75, rachaT: 9, dos: 0.035, cortDos: 0.065, gancho: 0.03, volea: 0.01, dejada: 0.01, rebote: 0.02,
-  normal: 0.035, trote: 0.01, run: 0.04, caza: 0.16, rally: 0.006, rest: 0.06, pausa: 0.15, low: 0.5, esprint: 0.03, esprintMin: 0.08 };
+  normal: 0.003, normalPow: 0.008, trote: 0.006, run: 0.028, caza: 0.13, rally: 0, rest: 0.06, pausa: 0.06, low: 0.5, esprint: 0.03, esprintMin: 0.08 };
 // los descansos: el reglamento de juego de la Federación Navarra de Pelota da a cada equipo hasta cinco descansos de un
 // minuto en el partido; aquí, en proporción a los tantos (5 a 22 tantos: en uno a 5, uno; a 7 o a 9, dos). Se piden entre
 // tanto y tanto. El que descansa recupera mucho; el otro, que también para, algo. Ese minuto pasa en unos segundos:
@@ -186,7 +191,7 @@ export const descansosDe = (target) => Math.max(1, Math.round((target || 7) * DE
 function shotEnergy(shot, sub, pow, volea) {
   let c = shot === 'cortada' ? (sub === 'cortDos' ? EN.cortDos : EN.cortada) + EN.cortPow * pow
     : shot === 'dosparedes' ? EN.dos : shot === 'gancho' ? EN.gancho : shot === 'dejada' ? EN.dejada : shot === 'rebote' ? EN.rebote
-    : shot === 'saque' ? (sub === 'saqueCortado' ? EN.cortada + EN.cortPow * pow : 0) : -EN.normal * (1 - pow * 0.7);   // (el saque cortado, como una cortada)   // (el golpe normal, más cuanto más suave: el peloteo descansa)
+    : shot === 'saque' ? (sub === 'saqueCortado' ? EN.cortada + EN.cortPow * pow : 0) : EN.normal + EN.normalPow * Math.pow(Math.max(0, pow), 1.5);   // (el saque cortado, como una cortada)   // (el golpe normal: poco si es suave y más cuanto más fuerte; antes devolvía energía)
   if (volea) c += EN.volea;
   return c;
 }
@@ -835,8 +840,9 @@ export class PelotaGame {
       // (18 nov: un toque sin cargar ya no es un regalo: sale como un golpe a un tercio, que bota hacia el cuadro 3-4 y a
       // unos 17 m/s; a tope, igual que antes. Tocando sin mantener, que es como se juega en el móvil, la pelota se quedaba en
       // el 2 y el rival remataba: de ahí que «hacen tanto enseguida»)
-      const fz = who === 'you' && !this.autoplay ? 0.3 + pow01(pow) * 0.7 : pow01(pow), vMin = 9 + clamp(p.z, 6, 30) * 0.32;
-      let tx, landZ, speed = Math.max(vMin, (9 + q * 3 + Math.pow(fz, 1.25) * 19 + (S - 3) * 1.3) * (0.8 + clamp(p.z, 8, 30) / 62)) * (o.volea ? 1.1 : 1) + (gancho ? 4 : 0);
+      // (13 dic 2026, «los golpes no se notan según si presionas más o menos»: un toque, más suave —0,18, antes 0,3— y a tope, más fuerte —21, antes 19—)
+      const fz = who === 'you' && !this.autoplay ? 0.18 + pow01(pow) * 0.82 : pow01(pow), vMin = 9 + clamp(p.z, 6, 30) * 0.32;
+      let tx, landZ, speed = Math.max(vMin, (9 + q * 3 + Math.pow(fz, 1.25) * 21 + (S - 3) * 1.3) * (0.8 + clamp(p.z, 8, 30) / 62)) * (o.volea ? 1.1 : 1) + (gancho ? 4 : 0);
       // (el gancho, siempre hacia el ancho, pero desde media cancha a la raya según el joystick, y de corto (abajo) a medio
       // (arriba); antes se forzaba casi a la raya y no se podía colocar. El autor, 26 nov: «mejorar el control del gancho de
       // izquierda»)
@@ -1453,7 +1459,7 @@ export class PelotaGame {
       // (el esprint de los cambios de ritmo no cuenta como correr más: se mira la velocidad sin él, y se suma su propio
       // gasto, pequeño; si no, con el esprint automático la barra se vaciaba en medio partido)
       if (live) { const rt = Math.max(1, p.ritmo || 1), v = (p.speed || 0) / rt, k = caza === this.side(id) && (!this.pairs || !R.taker || R.taker === id) ? EN.caza : EN.run, ex = (p.sprint ? EN.run * 0.8 * clamp((rt - 1) / 0.42, 0, 1) : 0) + (p.esprint ? EN.esprint : 0);   // (y el esprint a mano, el del botón, algo más: es un recurso, no se puede ir siempre a tope)
-        p.rec = 0; p.en = clamp(p.en + (EN.rally - EN.trote * clamp((v - 3.5) / 1.5, 0, 1) - k * clamp((v - 5) / 2.6, 0, 1) - ex) * dt, 0, 1); }
+        p.rec = 0; p.en = clamp(p.en + (EN.rally - EN.trote * clamp((v - 2) / 2.5, 0, 1) - k * clamp((v - 4.5) / 3.1, 0, 1) - ex) * dt, 0, 1); }   // (13 dic: correr cuesta desde el trote, 2 m/s)
       else if (this.phase === 'descanso') p.en = clamp(p.en + (this.side(id) === this.descanso?.side ? DESCANSO.gana : DESCANSO.ganaOtro) / DESCANSO.t * dt, 0, 1);
       else { const g = Math.min(EN.rest * dt, Math.max(0, EN.pausa - (p.rec || 0))); p.rec = (p.rec || 0) + g; p.en = clamp(p.en + g, 0, 1); }
     }

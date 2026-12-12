@@ -68,7 +68,10 @@ console.log('3. volea y gancho');
 console.log('4. energía');
 { const C = run({ off: 0, req: 'cortada', n: 4000 }); show('solo cortadas', C);
   ok(C.enMin < 0.75, 'las cortadas seguidas gastan energía');
-  ok(A.en >= 0.9, 'peloteando normal la energía se mantiene o se recupera'); }
+  // (desde el 13 dic 2026 —«las barras de cansancio no funcionan bien»—, todo golpe y toda carrera cuestan algo: pelotando normal la energía
+  // baja, pero despacio; las cortadas, mucho más)
+  console.log(`   peloteando normal, la energía al final: ${A.en.toFixed(2)}; solo cortadas, la más baja: ${C.enMin.toFixed(2)}`);
+  ok(A.en >= 0.55 && A.en > C.enMin + 0.1, 'peloteando normal la energía baja despacio, mucho menos que con cortadas'); }
 
 console.log('5. las pelotas (el material: lote de 10, de 102 a 107 g y de 61,5 a 63 mm)');
 { const base = courtFeel({}), lot = lote(1234), out = {};

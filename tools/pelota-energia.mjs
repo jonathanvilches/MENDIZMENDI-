@@ -42,7 +42,8 @@ console.log('1. mano a mano: los golpes caros y esprintar cansan; pelotear norma
   // (desde octubre de 2026 lo que más cansa es esprintar, y entre tantos se recupera poco: hay estrategia en cansar al
   // rival y en pedir los descansos; la comparación de jugar a cansarle, en tools/pelota-cansancio.mjs)
   ok(N.rival > C.rival, 'el rival de golpes caros llega a cada tanto más cansado que el que pelotea');
-  ok(N.rec > 0.1 && N.rec <= 0.2, 'entre tanto y tanto se recupera algo, pero poco (esperar no es descansar)');
+  // (13 dic 2026: entre tantos, como mucho un 6 % —EN.pausa—: la barra baja a lo largo del partido y los descansos son los que la devuelven)
+  ok(N.rec > 0.03 && N.rec <= 0.1, 'entre tanto y tanto se recupera algo, pero poco (esperar no es descansar)');
 }
 
 console.log('2. cansado se falla más');

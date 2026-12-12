@@ -1690,7 +1690,10 @@ export class PelotaMatch {
   // porque su botón no llegó a soltarse, GOLPE no respondía y la palanca no movía al pelotari: el partido, bloqueado)
   chargeStart(kind) { const c = this.input.charge; if (!c || c.kind !== kind) this.input.charge = { kind, t0: this.t }; }
   // (cansado, la carga se queda en su tope: el aro no pasa de ahí, chargeTope)
-  chargeLevel() { const c = this.input.charge; return c ? Math.min(this.chargeTope(), Math.pow(Math.min(1, (this.t - c.t0) / (c.kind === 'drop' ? 1.3 : 1)), 1.15)) : 0; }
+  // (13 dic 2026, el autor: «Los golpes no se notan según si presionas más o menos». La carga tardaba 1 s en llenarse y arrancaba muy
+  // despacio —a 0,3 s, un cuarto—: un toque y una pulsación corta salían casi iguales. Ahora se llena en 0,75 s —la dejada, 1,1— y sube
+  // deprisa desde el principio: a 0,3 s, casi la mitad)
+  chargeLevel() { const c = this.input.charge; return c ? Math.min(this.chargeTope(), Math.pow(Math.min(1, (this.t - c.t0) / (c.kind === 'drop' ? 1.1 : 0.75)), 0.85)) : 0; }
   chargeTope() { const g = this.game; return g?.powTope ? Math.max(0, (g.powTope('you') - 0.15) / 0.85) : 1; }
   chargeEnd(kind) {
     const I = this.input, c = I.charge; if (!c || c.kind !== kind) return;
@@ -1711,7 +1714,10 @@ export class PelotaMatch {
     if (d && Math.hypot(d.x, d.y) > 0.18) return { x: d.x, y: d.y };
     const saca = g && (g.phase === 'serveWait' || g.phase === 'servePrep') && g.serverP() === 'you';
     if (I.charge || golpe || saca) {
-      let x = (k.d || k.arrowright ? 1 : 0) - (k.a || k.arrowleft ? 1 : 0) + I.stick.x, y = (k.w || k.arrowup ? 1 : 0) - (k.s || k.arrowdown ? 1 : 0) + I.stick.y;
+      // (con las teclas, la puntería va abriéndose mientras se mantienen —kAim, readInput—: antes solo había tres sitios por lado,
+      // recto, medio o del todo, y el autor, 13 dic 2026: «hay que poder tener más control de la dirección de la pelota»)
+      const kx = (k.d || k.arrowright ? 1 : 0) - (k.a || k.arrowleft ? 1 : 0), ky = (k.w || k.arrowup ? 1 : 0) - (k.s || k.arrowdown ? 1 : 0), KA = I.kAim;
+      let x = (KA && (kx || ky) ? KA.x : kx) + I.stick.x, y = (KA && (kx || ky) ? KA.y : ky) + I.stick.y;
       const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
       if (Math.hypot(x, y) > 0.12) return { x, y };
     }
@@ -1719,6 +1725,11 @@ export class PelotaMatch {
   }
   readInput() {
     const I = this.input, k = I.keys;
+    // (la puntería con teclas, abriéndose: mientras se carga el golpe, va hacia donde apuntan las flechas a 1,7 por segundo —del centro al
+    // tope en unos 0,6 s— y vuelve si se sueltan; sin cargar, al centro. Con el camino a trazos se ve adónde va)
+    { const kx = (k.d || k.arrowright ? 1 : 0) - (k.a || k.arrowleft ? 1 : 0), ky = (k.w || k.arrowup ? 1 : 0) - (k.s || k.arrowdown ? 1 : 0), dtk = Math.min(0.1, Math.max(0, this.t - (I.kT ?? this.t))); I.kT = this.t;
+      const KA = I.kAim ||= { x: 0, y: 0 }, saca = this.game && (this.game.phase === 'serveWait' || this.game.phase === 'servePrep');
+      if (I.charge || saca) { const st = 1.7 * dtk; for (const [q, t] of [['x', kx], ['y', ky]]) { const d = t - KA[q]; KA[q] += Math.sign(d) * Math.min(Math.abs(d), st); } } else { KA.x = 0; KA.y = 0; } }
     if (this.cuerpo?.visto && !k.a && !k.d && !k.w && !k.s && !k.arrowleft && !k.arrowright && !k.arrowup && !k.arrowdown && I.stick.id == null) return this.leeCuerpo();
     let x = (k.d || k.arrowright ? 1 : 0) - (k.a || k.arrowleft ? 1 : 0) + I.stick.x;
     let y = (k.w || k.arrowup ? 1 : 0) - (k.s || k.arrowdown ? 1 : 0) + I.stick.y;
