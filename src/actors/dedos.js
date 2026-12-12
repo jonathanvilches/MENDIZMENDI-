@@ -421,6 +421,8 @@ function posturas(digs, { d, N, pc, grosor, metro }) {
   poses.puno = quats(agarra(g => 0.8 * g.r, g => 0.15 * g.Lf, MAXD).lista);
   // (corriendo: a medio cerrar)
   poses.carrera = mezcla(poses.relajada, poses.puno, 0.55);
+  // (suelta: la mano de quien está de pie sin hacer nada —los jueces—, algo más recogida que la relajada; 13 dic 2026)
+  poses.suelta = mezcla(poses.relajada, poses.puno, 0.3);
   // (la pelota del saque, cogida como la coge un pelotari (la foto del autor, 16 de noviembre de 2026): metida en el hueco
   // de la mano, contra la base de los dedos; los cuatro la rodean por debajo y el pulgar la aprieta por encima. Antes
   // quedaba apoyada en el centro de la palma, por fuera, y los dedos apenas la tocaban. Se prueban sitios para la pelota
@@ -519,7 +521,7 @@ function dedosConHuesos(root, hand, lado, metro) {
   const fija = (dedo, pulgar) => cadenas.map(c => [c, (c.pulgar ? pulgar : dedo).map((v, j) => v * GR - c.r[j])]);
   // (abierta, para dar con la palma: los dedos casi rectos y juntos, apenas recogidos)
   const poses = { abierta: quats(fija([4, 5, 3], [0, 0, 0])), relajada: quats(fija([14, 20, 10], [6, 8, 5])), puno: quats(fija([75, 95, 60], [25, 40, 30])) };
-  poses.carrera = mezcla(poses.relajada, poses.puno, 0.55); poses.mango = poses.puno; poses.baston = poses.puno;
+  poses.carrera = mezcla(poses.relajada, poses.puno, 0.55); poses.mango = poses.puno; poses.baston = poses.puno; poses.suelta = mezcla(poses.relajada, poses.puno, 0.3);
   // (la cuna, para golpear: con la parte de arriba de la palma y la base de los dedos —el autor, 9 dic 2026, noche—; ver arriba)
   poses.cuna = quats(fija([34, 8, 4], [-30, -10, 0]));
   // (el apretón de manos, al acabar el partido —el autor, 9 dic 2026, noche, con una foto: «así es un apretón de manos»—: los dedos
@@ -583,7 +585,7 @@ export class Dedos {
     }
     this.listo = true;
   }
-  /** Pone una mano en una postura ('abierta', 'cuna', 'relajada', 'carrera', 'puno', 'mango', 'baston', 'pelota'); null: la de siempre. */
+  /** Pone una mano en una postura ('abierta', 'cuna', 'relajada', 'suelta', 'carrera', 'puno', 'mango', 'baston', 'pelota'); null: la de siempre. */
   pon(lado, modo) { this.pedidos[lado] = modo; const L = this.lados[lado]; if (L && L.modo !== modo) { L.modo = modo; L.hecho = null; } }
   update(dt, corre) {
     const k = 1 - Math.exp(-Math.min(dt, 0.1) * 16);

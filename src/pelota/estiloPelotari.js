@@ -67,7 +67,11 @@ export const hayNuevos = () => PILOTA && HAY.has('pelotari_nuevo');
 /** El estilo de los partidos: 'nuevo' o 'clasico' (el de siempre; también si los nuevos aún no están) */
 export const estiloElegido = () => {
   if (!HAY.has('pelotari_nuevo')) return 'clasico'; if (PRUEBA) return 'nuevo'; if (!PILOTA) return 'clasico';
-  try { return localStorage.getItem(K) === 'clasico' ? 'clasico' : 'nuevo'; } catch (e) { return 'nuevo'; }
+  // (13 dic 2026: en Herri Pilota, siempre los nuevos. Antes valía lo guardado, y «Elige tu pelotari» guardaba «clásico» al jugar
+  // con una carta sin modelo nuevo —una leyenda, una estrella—: desde entonces, la colección, la ficha y los partidos volvían a las
+  // ilustraciones de antes —el autor, con la ficha de Uxue de Etxalar, que salía con la antigua—. Ya tienen modelo nuevo los 22 de
+  // la plantilla, y los demás toman el suyo por su nombre)
+  return 'nuevo';
 };
 // (y con qué camiseta sales con él: en «Elige tu pelotari» hay dos cartas, el nuevo de azul y el de colorado; el autor, 2 dic
 // 2026: «Deja el resto de pelotaris. Solo añade los nuevos azul y rojo». El rival, con la otra; game/fronton.js)

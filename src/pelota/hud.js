@@ -534,7 +534,9 @@ html.tactil .pel-teclas,.con-mando .pel-teclas{display:none}
 .pa-in{display:flex;align-items:stretch;background:rgba(10,4,26,.94);box-shadow:inset 0 -3px 0 var(--tc);opacity:0;transform:translateX(48px);transition:transform .2s cubic-bezier(.7,0,.84,0),opacity .2s}
 .pel-autor.on .pa-in{opacity:1;transform:none;transition:transform .36s .2s cubic-bezier(.16,1,.3,1),opacity .2s .2s}
 .pa-carta{position:relative;flex:none;width:58px;height:68px;overflow:hidden;background:var(--tc)}.pa-carta:empty{display:none}
-.pa-carta img{position:absolute;left:50%;top:5px;height:215%;width:auto;max-width:none;transform:translateX(-50%)}
+/* (13 dic 2026: con las figuras encuadradas —tools/encuadra-figuras.py: los ojos de todas en el mismo punto y sitio arriba para el moño
+   más alto—, la cara algo más grande: el moño de Amaia llega justo al borde y nadie se corta) */
+.pa-carta img{position:absolute;left:50%;top:2px;height:250%;width:auto;max-width:none;transform:translateX(-50%)}
 .pa-tx{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:9px 12px;min-height:50px}
 .pa-tx small{font:800 var(--fs-xs)/1 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#ffd36a}
 .pa-tx b{font:italic 400 var(--fs-xl)/1 var(--pel-display,'MZ Display','MZ Texto',sans-serif);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:3px}

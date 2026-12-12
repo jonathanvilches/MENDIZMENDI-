@@ -6,7 +6,8 @@
 //  · la camiseta, la de los pelotaris dibujada en el juego (actors/camisetaReal.js), pero lisa y verde: sin camuflaje ni raya dorada;
 //  · sin muñequeras (el dato _MUNECA, apagado);
 //  · el pantalón y las zapatillas, de blanco a negro, conservando su luz y sus arrugas (lo que mueven las piernas y los pies y no es piel);
-//  · sin tacos: lo amarillo de las manos (lo que mueven la mano y los dedos), del color de su piel, también con su luz.
+//  · sin tacos: lo amarillo de las manos (lo que mueven la mano y los dedos), del color de su piel, con algo de su luz.
+//  Después, tools/manos-finas.mjs les quita a los dedos el grosor de la cinta (13 dic 2026).
 //
 //   node tools/juez-de-pelotari.mjs entrada.glb salida.glb [--polo=r,g,b] [--pantalon=r,g,b]   (colores de 0 a 1)
 import { NodeIO } from '@gltf-transform/core';
@@ -66,7 +67,7 @@ for (const [tex, T] of hechas) {
   for (let it = 0; it < 8; it++) { const c0 = cls.slice(); for (let y = 1; y < Hh - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (c0[i]) continue; const v = c0[i - 1] || c0[i + 1] || c0[i - W] || c0[i + W]; if (v) cls[i] = v; } }
   // (la luz de cada punto, suavizada: las manos se pintan con ella, sin los cantos de las cintas de los tacos)
   const L = Buffer.alloc(N); for (let i = 0; i < N; i++) L[i] = Math.max(data[i * 3], data[i * 3 + 1], data[i * 3 + 2]);
-  const Ls = await sharp(L, { raw: { width: W, height: Hh, channels: 1 } }).blur(Math.max(2, W / 256)).raw().toBuffer();
+  const Ls = await sharp(L, { raw: { width: W, height: Hh, channels: 1 } }).blur(Math.max(4, W / 80)).raw().toBuffer();   // (más suave: con W/256 seguían las rayas de la cinta —13 dic, «las manos y los dedos de los jueces los veo raros»—)
   // (la piel de referencia para las manos: la del antebrazo y el brazo —clase tronco— que es piel; su luz media)
   // (la de la muñeca, junto a la mano —a menos de un 0,6 % de la textura—: con la del brazo entero, la mano salía más clara que el antebrazo y
   // con un escalón en la muñeca)
@@ -84,7 +85,7 @@ for (const [tex, T] of hechas) {
   for (let i = 0; i < N; i++) {
     if (!cls[i]) continue; const r = data[i * 3], g = data[i * 3 + 1], b = data[i * 3 + 2], v = Math.max(r, g, b) / 255;
     if (esTela(i)) { const k = Math.min(1.6, v / vT); for (let q = 0; q < 3; q++) data[i * 3 + q] = Math.min(255, PANT[q] * 255 * k); if (cls[i] === 4) nPie++; else nPant++; }
-    else if (esMano(i) || esMuneca(i)) { const k = Math.max(0.62, Math.min(1.12, (Ls[i] / 255 / vH) * 0.97)); for (let q = 0; q < 3; q++) data[i * 3 + q] = Math.min(255, SK[q] * k); nTaco++; }
+    else if (esMano(i) || esMuneca(i)) { const k = Math.max(0.84, Math.min(1.06, 1 + (Ls[i] / 255 / vH - 1) * 0.35));   /* (solo un poco de su sombra: la piel lisa, como la del brazo) */ for (let q = 0; q < 3; q++) data[i * 3 + q] = Math.min(255, SK[q] * k); nTaco++; }
   }
   const mime = tex.getMimeType(), img = sharp(data, { raw: { width: W, height: Hh, channels: 3 } });
   tex.setImage(new Uint8Array(await (mime === 'image/webp' ? img.webp({ quality: 92 }) : mime === 'image/png' ? img.png() : img.jpeg({ quality: 94, chromaSubsampling: '4:4:4' })).toBuffer()));

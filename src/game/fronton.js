@@ -347,11 +347,15 @@ function burbujaBotillero(B, texto, vivo = () => false) {
 }
 function senalaJuez(J, call, b, col, court) {
   if (!J?.length || !call) return;
-  if (call !== 'bote' && call !== 'tanto') {
+  // (13 dic 2026, el autor: «Los jueces solo tienen que levantar la mano cuando es falta o tanto y quizá caminar un poco, pero poco
+  // más». En Herri Pilota, también el tanto limpio —el bote, el tanto— lo marca con la mano el juez más cerca de donde acaba la pelota;
+  // y ya no señalan el marcador con el color ni le pasan la pelota al que saca —abajo—)
+  if (PILOTA_APP || (call !== 'bote' && call !== 'tanto')) {
     const z = ['chapa', 'alta', 'lado', 'corta'].includes(call) ? 0 : b?.z ?? COURT.FALTA;
     let best = J[0]; for (const j of J) if (Math.abs(j.zl - z) < Math.abs(best.zl - z)) best = j;
     best.alza = ALZA;
   }
+  if (PILOTA_APP) return;
   // EL COLOR DEL TANTO (el autor, 10 dic 2026: «uno de los jueces se gira hasta el marcador e indica hacia qué color va el tanto,
   // si es hacia el rojo o hacia el azul»): el juez más cerca del frontis, acabada su señal si la hace él, se vuelve hacia el
   // marcador y lo señala con el brazo derecho estirado, hacia la fila de ese color (los azules arriba y los colorados abajo)
@@ -425,6 +429,10 @@ function indicaJuez(j, dt) {
     b.parent.getWorldQuaternion(_jq); b.quaternion.copy(_jq.invert().multiply(_jq3)); b.updateMatrixWorld(true);
   }
 }
+// (las manos del juez, 13 dic 2026 —el autor: «Las manos y los dedos de los jueces los veo raros»—: de pie, algo recogidas, como las de
+// quien espera sin hacer nada; la derecha, abierta mientras la levanta para marcar la falta o el tanto. Los dedos, más finos que los de
+// los pelotaris —tools/manos-finas.mjs—, que los de su cuerpo eran los de los tacos)
+function manosJuez(j) { const D = j.glb?.dedos; if (!D?.pon) return; D.pon('L', 'suelta'); D.pon('R', j.alza > 0 ? 'abierta' : 'suelta'); }
 // (la mano derecha del juez, en el mundo, para la pelota que le pasa al que va a sacar)
 function manoJuez(j) {
   if (!j.glb?.root) return null;
@@ -1230,7 +1238,8 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     }); } catch (e) { console.warn('frontón', e); apunta('frontón', e); done({ win: false, error: true }); return; }   // (si no se monta, de vuelta al pueblo)
     // (el juez del 4 le pasa la pelota al que va a sacar, como en la tele: dónde tiene la mano y su gesto de lanzarla por
     // debajo hacia él; match.js, pelotaDelJuez. 6 dic 2026)
-    if (match && jueces[1]) { const j = jueces[1];
+    // (en Herri Pilota, no: el juez solo levanta la mano —13 dic 2026—; el que saca ya tiene la pelota, o se la pasa el rival en su rito)
+    if (match && jueces[1] && !PILOTA_APP) { const j = jueces[1];
       match.juezMano = (v) => { const h = manoJuez(j); return h ? v.copy(h) : j.obj ? v.copy(j.obj.position).setY(j.obj.position.y + 0.95) : null; };
       match.juezLanza = (w) => { j.lanza = LANZA; j.lanzaA = w.clone(); }; }
     // (la salida del partido, match.js ceremonia: el juez del 4 —el de la chapa— y el del 7 van al centro con los pelotaris,
@@ -1268,7 +1277,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       // (los jueces siguen la pelota con la mirada)
       // (los botilleros: sentados en su silla; en el descanso, con su pelotari ya sentado, llegan andando hasta delante de él)
       try { if (botis.length) { const D = match.desc, b = fronton.court?.ball, bola = b && b.visible !== false ? b.getWorldPosition(_bolaW) : null; for (const a of botis) { mueveBotillero(a, D, dt, bola, match); fueraDeCamara(a.obj, G.camera?.position); fueraDeCamara(a.sentado, G.camera?.position); } } } catch (e) { console.warn('botilleros', e); botis = []; }
-      try { if (jueces.length) { const b = match.game.ball.p, w = fronton.court.group.localToWorld(_jv.set(b.x, 0, b.z)); for (const j of jueces) { j.mira = j.indica > 0 && j.indicaA && !(j.indicaEspera > 0.3) ? j.indicaA : j.lanza > 0 && j.lanzaA ? j.lanzaA : w; paseoJuez(j, dt); j.update(dt, null); reposaBrazo(j); brazoJuez(j, dt); indicaJuez(j, dt); lanzaJuez(j, dt); sostieneJuez(j, dt); anotaBrazo(j); fueraDeCamara(j.obj, G.camera?.position); } } } catch (e) { console.warn('jueces', e); apunta('jueces', e); jueces = []; }
+      try { if (jueces.length) { const b = match.game.ball.p, w = fronton.court.group.localToWorld(_jv.set(b.x, 0, b.z)); for (const j of jueces) { j.mira = j.indica > 0 && j.indicaA && !(j.indicaEspera > 0.3) ? j.indicaA : j.lanza > 0 && j.lanzaA ? j.lanzaA : w; if (PILOTA_APP) manosJuez(j); paseoJuez(j, dt); j.update(dt, null); reposaBrazo(j); brazoJuez(j, dt); indicaJuez(j, dt); lanzaJuez(j, dt); sostieneJuez(j, dt); anotaBrazo(j); fueraDeCamara(j.obj, G.camera?.position); } } } catch (e) { console.warn('jueces', e); apunta('jueces', e); jueces = []; }
     };
     })().catch(fail);
     function done(r) {
