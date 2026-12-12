@@ -23,6 +23,12 @@ Higgsfield (gpt_image_2_6, con cada imagen aprobada de referencia) se pintó el 
 va la imagen de siempre, tal cual, píxel a píxel: ahora miden 2048 × 2560 (y 1280 × 1600 y 896 × 1120). Las cuadradas
 de antes están en el historial del repositorio.
 
+El 12 de diciembre de 2026, al pasar la plantilla a sus modelos nuevos (adultos, con la camiseta de camuflaje), se empezó a
+cambiar al pelotari de dentro por el nuevo del mismo nombre, y solo a él: el frontón queda píxel a píxel como estaba
+(`tools/portada-pelotari.py`; el método, el encargo a Higgsfield y cuáles están hechas, en
+`investigacion/pelotaris-nuevos/PORTADAS.md`). Las de antes están en el historial del repositorio (commit `cc2b90bd` y
+anteriores).
+
 El autor pidió el 17 de noviembre que fueran «frontones reales», calcados «centímetro a centímetro» de fotografías, y
 que para las portadas hubiera «frontones grandes, frontones cubiertos»; dijo «me valen el Ogueta y el Beotibar». El
 Ogueta está en Vitoria y el Beotibar en Tolosa. Las dos fotos del Navarra Arena que mandó no tienen licencia libre y no

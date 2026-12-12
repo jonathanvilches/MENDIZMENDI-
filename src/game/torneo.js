@@ -70,9 +70,11 @@ const nitida = (k) => { const l = [FONDOS_M[k] && `${FONDOS_M[k]} 1280`, FONDOS_
 // portada de arriba abajo, centrada de lado y con los pies justo por encima del nombre. El autor, 17 de noviembre de
 // 2026: «que se vea más al pelotari o a la pelotari, no tanto fondo; y cuadra los pelotaris en la imagen». Antes se veía
 // la ilustración entera, con la figura pequeña en medio del frontón
-const FIGURA = { camara: [0.498, 0.533, 0.931], coleccion: [0.52, 0.555, 0.925], comarcas: [0.527, 0.655, 0.935], cuatro: [0.525, 0.447, 0.776],
-  fiestas: [0.496, 0.66, 0.982], frontones: [0.544, 0.645, 0.98], gran: [0.497, 0.684, 0.912], invierno: [0.653, 0.572, 0.75], libre: [0.703, 0.51, 0.731],
-  mano: [0.486, 0.611, 0.812], parejas: [0.511, 0.607, 0.931], promesas: [0.502, 0.6166, 0.9826], retos: [0.472, 0.625, 0.915], trinquete: [0.518, 0.517, 0.93], valles: [0.545, 0.639, 0.943],
+// (12 dic 2026: en las portadas que ya llevan al pelotari nuevo —un adulto, un 20 % más alto que el chico de antes, con los pies en el
+// mismo sitio— la cabeza queda más arriba: medidas de nuevo con tools/portada-pelotari.py. investigacion/pelotaris-nuevos/PORTADAS.md)
+const FIGURA = { camara: [0.498, 0.472, 0.931], coleccion: [0.513, 0.443, 0.937], comarcas: [0.527, 0.655, 0.935], cuatro: [0.525, 0.447, 0.776],
+  fiestas: [0.496, 0.66, 0.982], frontones: [0.537, 0.542, 0.983], gran: [0.497, 0.684, 0.912], invierno: [0.653, 0.572, 0.75], libre: [0.704, 0.451, 0.735],
+  mano: [0.484, 0.559, 0.812], parejas: [0.511, 0.607, 0.931], promesas: [0.497, 0.512, 0.9826], retos: [0.468, 0.549, 0.917], trinquete: [0.518, 0.517, 0.93], valles: [0.545, 0.583, 0.945],
   // (las cinco ferias de verdad y la de Pelota en casa, rehechas el 2 dic 2026 con el pelotari en el estilo de las demás —el
   // autor: «los estilos y tamaños de personajes y de morfología no es igual en todos los carteles. Me gustan más estilos más
   // realistas como en comarcas o retos… todas deben ser iguales»—; las ferias, 2 dic 2026, hechas ya en vertical, 2 × 3, con suelo de sobra bajo los pies, y medidas así: el
