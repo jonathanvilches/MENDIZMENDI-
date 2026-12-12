@@ -708,7 +708,9 @@ html:root body:not(#sc#sc) .pfx-bar[data-q] b { color: var(--qc); }
 html:root body:not(#sc#sc) .pfx-data dt { font-size: 12px; color: #a99bd6; }
 /* (las cartas de jugador: la cifra manda y su rótulo, más pequeño y suave, la acompaña) */
 .gx-card .gx-st small { font-weight: 600; opacity: .78; }
-@container (min-width: 136px) { .gx-card .gx-st.s6 b { font-size: max(13px, calc(100cqw * .105)); } .gx-card .gx-st.s6 small { font-size: max(11px, calc(100cqw * .07)); } }
+/* (12 dic 2026: la cifra, de .105 a .088 del ancho de la carta: con .105 las tres filas no cabían en el pie y la última caía sobre
+   la punta del escudo, sobre todo en las cartas grandes del ordenador y la tele; el autor: «es como si se salieran de las cards») */
+@container (min-width: 136px) { .gx-card .gx-st.s6 b { font-size: max(12px, calc(100cqw * .088)); } .gx-card .gx-st.s6 small { font-size: max(11px, calc(100cqw * .07)); } }
 /* (la ficha se abre encima de la presentación: con su fondo al 94 % se leían detrás, en fantasma, los nombres y las cifras
    de las cartas; opaca, del mismo morado) */
 html:root body:not(#sc#sc) .pfx .pfx-card:not(.sin-fondo) { background: linear-gradient(165deg, #2c1659 0%, #1c0d3b 100%) !important; }

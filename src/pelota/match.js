@@ -1985,7 +1985,11 @@ export class PelotaMatch {
           // (el tanto, en el marcador, que se convierte en lo que canta el juez, y debajo quién lo ha hecho con su carta:
           // hud.tanto. Encima del nombre: para ti, «Tanto para ti»; para el rival, su pueblo, que su nombre ya va debajo.
           // Antes, el rótulo grande en medio, que sigue para el final del partido y los avisos)
-          const w = e.winner, m = g.pairs && this.mateObjs?.[w + 'Mate'], fig = (n) => this.o.vsImg?.fig?.(splitName(n).name, this.cols[w]) || '';
+          // (con los pelotaris nuevos, su ilustración nueva —la de su carta y la de su modelo en la cancha—, no la del pelotari de
+          // siempre; el autor, 12 dic 2026: «la ilustración cuando hacemos un tanto… no están las animaciones actualizadas con
+          // las nuevas ilustraciones»)
+          const w = e.winner, m = g.pairs && this.mateObjs?.[w + 'Mate'];
+          const fig = (n) => estiloElegido() === 'nuevo' ? `<img class="pf pf-nuevo" src="${figuraNuevo(this.cols[w] === 'rojo' ? 'rojo' : 'azul', splitName(n).name, w === 'you')}" alt="" draggable="false">` : this.o.vsImg?.fig?.(splitName(n).name, this.cols[w]) || '';
           this.hud.tanto(title, { lado: w, col: this.cols[w], nombre: this.nomLimpio(w), sobre: kant ? `«${kant}»` : w === 'you' ? who : (splitName(this.names.rival).town || this.o.town || ''), carta: m ? '' : fig(this.names[w]), racha: ex?.racha, secs: ex?.racha ? 3.4 : 2.8 });
           this.hud.setScore(e.score.you, e.score.rival, e.winner);
         }

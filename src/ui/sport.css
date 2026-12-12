@@ -124,11 +124,15 @@ button.gx-card { border: 0; padding: 0; background: none; font-family: var(--f-c
 /* (de ancho fijo —todas las figuras son de 2 por 3— y centrada sin translateX(-50%): en el iPhone, la figura que «respira» empezaba su
    animación antes de cargarse la imagen, con ancho 0, y Safari se quedaba con ese medio ancho, 0: la figura salía corrida media carta a
    la derecha, con solo el pelo y un hombro asomando. El autor, 10 dic 2026: «las imágenes salen descuadradas en las tarjetas») */
-.gx-card .gx-fig > img.pf { position: absolute; left: calc(50% - var(--w) * 1.4 / 3); top: 0; height: calc(var(--w) * 1.4); width: calc(var(--w) * 1.4 * 2 / 3); max-width: none; object-fit: contain; object-position: 50% 0; }
-/* (la figura fija respira: se estira un pelo desde los pies y vuelve, despacio. Para las cartas cuya figura aún no tiene la
+.gx-card .gx-fig > img.pf { position: absolute; left: calc(50% - var(--w) * 1.4 / 3); top: calc(var(--w) * .02); height: calc(var(--w) * 1.4); width: calc(var(--w) * 1.4 * 2 / 3); max-width: none; object-fit: contain; object-position: 50% 0; }
+/* (la figura fija respira: se estira un pelo y vuelve, despacio. Para las cartas cuya figura aún no tiene la
    animada, pf-an, que ya se mueve sola; con scale, que no repinta la carta. El autor, 18 de noviembre de 2026: «las cards
    deben estar animadas») */
-.gx-card .gx-fig > img.pf:not(.pf-an) { transform-origin: 50% 100%; animation: gx-respira 4.4s ease-in-out var(--d, 0s) infinite; }
+/* (desde la cabeza, no desde los pies: al estirarse desde abajo, la cabeza subía y el borde de la caja le cortaba el pelo —el
+   moño, la coleta—. El autor, 12 dic 2026: «cuando hacen un poco de float… el final de la cabeza se corta». Ahora la cabeza se
+   queda quieta, con un poco de aire encima —el «top» de arriba—, y lo que se mueve es el cuerpo, hacia abajo, donde la caja ya
+   se desvanece) */
+.gx-card .gx-fig > img.pf:not(.pf-an) { transform-origin: 50% 0; animation: gx-respira 4.4s ease-in-out var(--d, 0s) infinite; }
 @keyframes gx-respira { 0%, 100% { scale: 1; } 50% { scale: 1 1.018; } }
 @media (prefers-reduced-motion: reduce) { .gx-card .gx-fig > img.pf:not(.pf-an) { animation: none; } }
 .gx-card .gx-fig > img:not(.pf) { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 4%; }
@@ -217,8 +221,12 @@ img.pf-az { background-repeat: no-repeat; background-size: 100% 100%; background
   .gx-card .gx-st.s6 { position: relative; grid-auto-flow: column; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); align-items: center; align-content: stretch; }
   .gx-card .gx-st.s6::after { content: ''; position: absolute; left: 50%; top: max(4px, calc(var(--w) * .035)); bottom: 2px; width: 1px; background: color-mix(in srgb, var(--ac) 45%, transparent); }
   .gx-card .gx-st.s6 span, .gx-card .gx-st.s6 span:nth-child(n + 4) { display: flex; flex-direction: row; justify-content: center; align-items: baseline; gap: calc(var(--w) * .03); }
-  .gx-card .gx-st.s6 b { font-size: max(12px, calc(100cqw * .095)); }
-  .gx-card .gx-st.s6 small { font-size: max(11px, calc(100cqw * .085)); color: var(--ac); }
+  /* (un punto menores y con el pie algo más arriba —12 dic 2026—: en las cartas grandes del ordenador y la tele, la última fila
+     de cualidades caía sobre el filo de dentro de la punta del escudo; el autor: «las características de cada jugador dentro de
+     la card es como si se salieran de las cards») */
+  .gx-card .gx-st.s6 b { font-size: max(12px, calc(100cqw * .086)); }
+  .gx-card .gx-st.s6 small { font-size: max(11px, calc(100cqw * .07)); color: var(--ac); }
+  .gx-card:not(.mini):not(.lock) .gx-pie { bottom: calc(var(--w) * .2); }
 }
 /* (en una de menos de 110 px el escudo no se distingue: la columna se queda con la media, el puesto y el arquetipo; y en una
    de menos de 100, la letra baja a lo justo para que el nombre y las tres cifras quepan antes de la punta) */
