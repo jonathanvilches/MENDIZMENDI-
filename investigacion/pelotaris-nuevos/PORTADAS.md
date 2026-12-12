@@ -43,6 +43,10 @@ también los trozos de encima y de debajo—. Y el tono: la pared generada sale 
 rectángulo —ahora el fondo generado se iguala al tono del original antes de pegar—. Para `FIGURA`: la cabeza, la que mide el montaje; los pies, los de antes (el nuevo pisa
 donde pisaba el chico; con suelo mojado, lo medido baja hasta el reflejo y no vale).
 
+**Mirar también los pies** (revisión del 12 dic 2026): a Xabier, en la de El Circuito (`valles`), la imagen generada le puso suela
+azul y rayas azules en las zapatillas; las de los pelotaris son blancas. Se quitó el azul a mano en los cuatro tamaños (los puntos
+azulados de la caja de las zapatillas, llevados a gris claro). En el encargo ya va «white trainers»; si vuelve a pasar, se arregla igual.
+
 Los recortes se suben a Higgsfield con `media_upload`; las direcciones de subida son larguísimas: mejor leerlas del historial de la
 sesión con un guion que copiarlas a mano.
 

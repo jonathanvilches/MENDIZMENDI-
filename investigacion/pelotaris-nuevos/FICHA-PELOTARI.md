@@ -188,6 +188,16 @@ misma escala». Así salió la chica (`pelotari_nuevo_chica1`), la primera aprob
   peso en el hueso de la cabeza (la coleta gira con ella). **Qué mirar en la salida del guion**: «1 lazo(s) de borde» en la cabeza y
   pocos pasos de «cremallera» (unos 10; más de 30 es señal de borde mal cogido). Aun así, mejor láminas con el pelo recogido y la
   coleta corta, sin tocar el cuello ni la espalda.
+- **Mechones y puntas de otro color** (12 dic 2026, con Garazi e Iñigo; revisión de caras de cerca). A Garazi, Meshy le pintó de verde
+  oliva el rizo suelto de la frente; a Iñigo, de color carne tres puntas del pelo de pincho. De lejos no se ve; en el primer plano del
+  saque, sí. Se pasó por alto al publicarlos porque entonces solo se miró el cuello. `tools/pelotari-retoque-pelo.mjs` los repinta del
+  color del pelo en la textura de la cabeza, conservando luz y sombra, antes de montarla: por tono (`30 75 0.3`, el oliva de Garazi) o por
+  altura (`--piel-sobre=0.70`: lo que tenga color de piel por encima de donde nace el pelo; `--alturas` enseña dónde nace; solo vale
+  con pelo oscuro, que el rubio se confunde con la piel). Los nombres y sus valores van en `RETOQUE_PELO` de
+  `tools/pelotari-de-plantilla.sh` (paso 2b), así que salen solos al volver a montar. **En el paso 7 hay que mirar la CARA de cerca
+  —frente y tres cuartos, de azul y de colorado—, no solo el cuello.** Lo que no arregla: mechones claros a la altura de la frente
+  (Unai tiene alguno bajo el flequillo; se confunden con la frente que asoma entre el pelo) y las caras serias (Ane, Amaia), que son de
+  Meshy y se arreglan repitiendo el modelo.
 - **Iñigo es «Tu pelotari»** (12 dic 2026). En la plantilla es el protagonista y no sale de rival: su modelo nuevo (`pelotari_nuevo_chico2`)
   sale con la carta «Tu pelotari» de «Elige tu pelotari», que lleva su figura nueva. Las dos cartas «Nuevo» siguen siendo el de rizos, te
   llames como te llames. `src/pelota/estiloPelotari.js`: `modoTuyo()` ('rizos' o 'aspecto'), `tuAspectoNuevo()`; el aspecto, el de

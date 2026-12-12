@@ -40,8 +40,16 @@ await io.write(process.argv[2],d); console.log("mallas: cuerpo y párpados")})' 
 # (la boca, para abrirla al gritar: si no encuentra la línea de los labios, se sigue sin ella, como el de rizos)
 if ! $PY tools/blender/boca.py -- "$T/parpados2.glb" "$T/boca.glb" "$T/ver" > "$T/boca.log" 2>&1; then cp "$T/parpados2.glb" "$T/boca.glb"; echo "sin boca"; else f 2 < "$T/boca.log"; fi
 fi
+# (2b: MECHONES DE OTRO COLOR. A alguno Meshy le pinta un rizo suelto de un color que no es el de su pelo —a Garazi, de verde oliva el
+# de la frente—. Para los apuntados aquí, tools/pelotari-retoque-pelo.mjs los repinta antes de montar la cabeza: tono mínimo y máximo
+# del color raro, en grados, y saturación mínima. Se ve en la revisión de caras de cerca, paso 7.
+# A Iñigo, en cambio, le salieron de color carne tres puntas del pelo de pincho: --piel-sobre=0.70 repinta de pelo lo que tenga color
+# de piel por encima de donde nace el pelo (la altura se saca con --alturas; solo vale para pelo oscuro, que el rubio se confunde con la piel))
+declare -A RETOQUE_PELO=( [garazi]="30 75 0.3" [inigo]="--piel-sobre=0.70" )
+ENT="$T/boca.glb"
+if [ -n "${RETOQUE_PELO[$N]:-}" ]; then echo "== 2b. mechones de otro color"; node tools/pelotari-retoque-pelo.mjs "$T/boca.glb" "$T/retocada.glb" ${RETOQUE_PELO[$N]} 2>&1 | grep -E "^cabeza|no encuentro" | sed "s#$W/##"; ENT="$T/retocada.glb"; fi
 echo "== 3. su cabeza sobre el cuerpo del de rizos"
-cab() { CABEZA_ESC=1 node tools/pelotari-cabeza.mjs "$1" "$T/boca.glb" "$2" $3 2>&1 | grep -E "^hecho|Error|cuelga de ella|^cabeza: [0-9]+ lazo|cremallera" | sed "s#$W/##"; }
+cab() { CABEZA_ESC=1 node tools/pelotari-cabeza.mjs "$1" "$ENT" "$2" $3 2>&1 | grep -E "^hecho|Error|cuelga de ella|^cabeza: [0-9]+ lazo|cremallera" | sed "s#$W/##"; }
 cab $M/meshy/pelotari_nuevo.glb "$T/juego/$MOD.glb"; cab $M/meshy/pelotari_nuevo_rojo.glb "$T/juego/${MOD}_rojo.glb"
 cab $M/meshy/pelotari_nuevo.glb "$T/juego/${MOD}_1024.glb" 1024; cab $M/meshy/pelotari_nuevo_rojo.glb "$T/juego/${MOD}_rojo_1024.glb" 1024
 echo "== 4. a su sitio en el juego"
