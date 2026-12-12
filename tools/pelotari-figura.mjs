@@ -22,6 +22,19 @@ if (ROJO) for (let i = 0; i < n; i++) { const r = data[i * 4], g = data[i * 4 + 
   data[i * 4] = Math.round(r + (R - r) * w); data[i * 4 + 1] = Math.round(g + (G - g) * w); data[i * 4 + 2] = Math.round(b + (B - b) * w); }
 // 2. fuera el verde: la transparencia sale de cuánto verde le sobra al píxel, y al borde se le quita el reflejo verde
 const a = new Float32Array(n);
+// (YA RECORTADA: a veces Higgsfield devuelve el fondo transparente en vez de verde —la de Mikel, 12 dic 2026—, con motas sueltas alrededor.
+// Entonces vale su propia transparencia, y de lo opaco solo se queda la figura —el pedazo grande—: sin esto, recortando un verde que no
+// hay, salía con un halo)
+let transp = 0; for (let i = 0; i < n; i++) if (data[i * 4 + 3] < 16) transp++;
+if (transp > n * 0.15) { const lab = new Int32Array(n).fill(-1), tam = []; 
+  for (let i0 = 0; i0 < n; i0++) { if (lab[i0] >= 0 || data[i0 * 4 + 3] < 128) continue; const k = tam.length, pila = [i0]; lab[i0] = k; let c = 0;
+    while (pila.length) { const i = pila.pop(), x = i % W, y = (i / W) | 0; c++; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const j = Y * W + X; if (lab[j] < 0 && data[j * 4 + 3] >= 128) { lab[j] = k; pila.push(j); } } } tam.push(c); }
+  const mayor = Math.max(...tam); let motas = 0;
+  for (let i = 0; i < n; i++) { const k = lab[i]; if (k >= 0 && tam[k] >= mayor * 0.02) a[i] = data[i * 4 + 3] / 255; else { if (k >= 0) motas++; a[i] = 0; } }
+  // (el borde, que no venía en ninguna mancha —medio transparente—: el de la figura, sí; el de las motas, no)
+  for (let i = 0; i < n; i++) { if (lab[i] >= 0 || data[i * 4 + 3] < 16) continue; const x = i % W, y = (i / W) | 0; let junto = false; for (let dy = -2; dy <= 2 && !junto; dy++) for (let dx = -2; dx <= 2; dx++) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const k = lab[Y * W + X]; if (k >= 0 && tam[k] >= mayor * 0.02) { junto = true; break; } } if (junto) a[i] = data[i * 4 + 3] / 255; }
+  console.log(`ya venía recortada: se usa su transparencia (${motas} píxeles de motas sueltas, fuera)`);
+} else
 for (let i = 0; i < n; i++) { const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2], verde = g - Math.max(r, b);
   a[i] = 1 - Math.min(1, Math.max(0, (verde - 18) / 52)); if (verde > 0) data[i * 4 + 1] = Math.max(r, b) + Math.min(verde, 6) * a[i]; }
 // 3. medio píxel de borde menos, para que no quede halo

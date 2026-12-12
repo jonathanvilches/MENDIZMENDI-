@@ -146,7 +146,10 @@ function lazoDeFuera(I, esBorde, pos, C) {
   for (const v0 of vec.keys()) { if (visto.has(v0)) continue; const L = [], pila = [v0]; visto.add(v0); while (pila.length) { const v = pila.pop(); L.push(v); for (const w of vec.get(v) || []) if (!visto.has(w)) { visto.add(w); pila.push(w); } } lazos.push(new Set(L)); }
   const deClave = new Map(); for (const [i, k] of clave) (deClave.get(k) || deClave.set(k, []).get(k)).push(i);
   const radio = (L) => { let s2 = 0, n = 0; for (const k of L) { const q = pos(deClave.get(k)[0]); s2 += Math.hypot(q.x - C.x, q.z - C.y); n++; } return s2 / n; };
-  lazos.sort((a, b) => radio(b) * Math.sqrt(b.size) - radio(a) * Math.sqrt(a.size));
+  // (el del cuello da la vuelta entera al centro: un lazo que solo ocupa un lado —el de una coleta o una barbilla cortadas— no lo es)
+  const vuelta = (L) => { const B = new Set(); for (const k of L) { const q = pos(deClave.get(k)[0]); B.add(Math.floor((Math.atan2(q.x - C.x, q.z - C.y) + Math.PI) / (2 * Math.PI) * 24) % 24); } return B.size >= 20 ? 1 : 0; };
+  lazos.sort((a, b) => (vuelta(b) - vuelta(a)) || (radio(b) * Math.sqrt(b.size) - radio(a) * Math.sqrt(a.size)));
+  if (process.env.DIAG) for (const L of lazos) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y0 = 1e9, y1 = -1e9; for (const k of L) { const q = pos(deClave.get(k)[0]); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); z0 = Math.min(z0, q.z); z1 = Math.max(z1, q.z); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); } console.log(`  lazo de ${L.size} puntos: radio medio ${(radio(L) * 100).toFixed(1)} cm; x ${(x0 * 100).toFixed(1)}..${(x1 * 100).toFixed(1)}, z ${(z0 * 100).toFixed(1)}..${(z1 * 100).toFixed(1)}, y ${(y0 * 100).toFixed(1)}..${(y1 * 100).toFixed(1)}; centro del corte ${(C.x * 100).toFixed(1)}, ${(C.y * 100).toFixed(1)}`); }
   const fuera = new Set(); for (const k of lazos[0] || []) for (const i of deClave.get(k)) fuera.add(i);
   // (y sus puntos en el orden en que van por el borde, si es un lazo limpio —cada punto con dos vecinos—)
   let ciclo = null; const L0 = lazos[0]; if (L0 && [...L0].every((k) => (vec.get(k) || []).filter((w) => L0.has(w)).length === 2)) {
@@ -203,6 +206,9 @@ for (let i = 0; i < MH.J.length; i++) { const n = MH.NJ[i]; if (idx.has(n)) cont
   MB.skin.addJoint(node); IB = IB.concat(Wn.clone().invert().multiply(MB.K).elements); idx.set(n, MB.J.length + nuevos.length); nuevos.push({ n, node }); }
 IBM.setArray(new Float32Array(IB)); console.log(`huesos nuevos en la cabeza: ${nuevos.map((x) => x.n).join(', ') || 'ninguno'}`);
 const mapaJ = (jj) => MH.NJ[jj] && idx.has(MH.NJ[jj]) ? idx.get(MH.NJ[jj]) : idx.get('Head');
+// (los huesos que son la cabeza o cuelgan de ella, por su número en el de rizos)
+const J_CAB = idx.get('Head'), _deCab = new Map(), deCabeza = (J2) => { if (!_deCab.has(J2)) { let n = J2 < MB.J.length ? MB.J[J2] : nuevos[J2 - MB.J.length]?.node, ok = false; while (n) { if (nom(n) === 'Head') { ok = true; break; } n = n.getParentNode(); } _deCab.set(J2, ok); } return _deCab.get(J2); };
+let pesoACab = 0, nACab = 0;
 
 // (la textura de la cabeza: la de Meshy recortada a lo que usa la cabeza)
 async function texturaRecortada(mat, U, uvs) { const img = Buffer.from(mat.getBaseColorTexture().getImage()), meta = await sharp(img).metadata();
@@ -237,7 +243,20 @@ const yCorteH = (yCorte - EB.y) / ESC + EH.y;
 // Meshy que no sea cuello, sin escalones ni pestañas)
 const PUENTE = +(process.env.CUELLO_PUENTE || 0.025), FILAS = 8;   // (el plano del corte, en el sitio de la cabeza antes de ponerla en el cuerpo)
 for (const p of MH.node.getMesh().listPrimitives()) {
-  const bordeCorte = /boca/i.test(p.getMaterial()?.getName() || '') ? new Set() : cortaPorCampo(H, p, (D, i) => { const q = T(new THREE.Vector3(...D.POSITION[i]).applyMatrix4(MH.K));
+  // (LO QUE CUELGA DE LA CABEZA SE QUEDA —12 dic 2026: a Garazi el corte le dejaba la coleta cortada a ras del cuello, y a Iñigo le quitaba la
+  // punta de la barbilla; además, el borde de ese trozo se tomaba por el del cuello y la cabeza se cosía a él: un escalón alrededor del
+  // cuello—. De lo que el corte quitaría, el pedazo grande es el cuerpo; los demás —el final de una coleta que baja por detrás del cuello, una
+  // barbilla más baja que lo más estrecho del cuello— no tocan el cuerpo, cuelgan de la cabeza: se conservan enteros)
+  const cuelga = new Set();
+  if (!/boca/i.test(p.getMaterial()?.getName() || '')) { const P0 = p.getAttribute('POSITION'), I0 = p.getIndices().getArray(), v0 = [], Q0 = []; for (let i = 0; i < P0.getCount(); i++) { leer(P0, i, v0); Q0.push(T(new THREE.Vector3(...v0).applyMatrix4(MH.K))); }
+    const campo0 = (q) => (Math.hypot(q.x - CB.x, q.z - CB.y) > 0.14 && q.y < perfil.y0) ? 1 : hEn(ang(q, CB)) + PUENTE - q.y, fuera0 = Q0.map((q) => campo0(q) > 0);
+    const kq = Q0.map((q) => `${Math.round(q.x * 1e5)},${Math.round(q.y * 1e5)},${Math.round(q.z * 1e5)}`), rep = new Map(), id = kq.map((k, i) => { if (!rep.has(k)) rep.set(k, i); return rep.get(k); });
+    const pad = id.slice(), raiz = (x) => { while (pad[x] !== x) { pad[x] = pad[pad[x]]; x = pad[x]; } return x; };
+    for (let t = 0; t < I0.length; t += 3) for (let k = 0; k < 3; k++) { const a = I0[t + k], b = I0[t + (k + 1) % 3]; if (fuera0[a] && fuera0[b]) { const ra = raiz(id[a]), rb = raiz(id[b]); if (ra !== rb) pad[rb] = ra; } }
+    const G = new Map(); for (let i = 0; i < Q0.length; i++) { if (!fuera0[i]) continue; const r = raiz(id[i]), g = G.get(r) || { n: 0, y0: 9, y1: -9, L: [] }; g.n++; g.y0 = Math.min(g.y0, Q0[i].y); g.y1 = Math.max(g.y1, Q0[i].y); g.L.push(i); G.set(r, g); }
+    const ps = [...G.values()].sort((a, b) => b.n - a.n);
+    for (const g of ps.slice(1)) { for (const i of g.L) cuelga.add(i); console.log(`cabeza: un pedazo que cuelga de ella (${g.n} puntos, de ${(g.y0 * 100).toFixed(1)} a ${(g.y1 * 100).toFixed(1)} cm del suelo) se conserva entero`); } }
+  const bordeCorte = /boca/i.test(p.getMaterial()?.getName() || '') ? new Set() : cortaPorCampo(H, p, (D, i) => { if (cuelga.has(i)) return -1; const q = T(new THREE.Vector3(...D.POSITION[i]).applyMatrix4(MH.K));
     if (Math.hypot(q.x - CB.x, q.z - CB.y) > 0.14 && q.y < perfil.y0) return 1; return hEn(ang(q, CB)) + PUENTE - q.y; });
   const esBoca = /boca/i.test(p.getMaterial()?.getName() || ''); const P = p.getAttribute('POSITION'), N = p.getAttribute('NORMAL'), UV = p.getAttribute('TEXCOORD_0'), JO = p.getAttribute('JOINTS_0'), WE = p.getAttribute('WEIGHTS_0'), I = p.getIndices().getArray(), nv = P.getCount();
   const Q = [], v = []; for (let i = 0; i < nv; i++) { leer(P, i, v); Q.push(T(new THREE.Vector3(...v).applyMatrix4(MH.K))); }
@@ -264,7 +283,11 @@ for (const p of MH.node.getMesh().listPrimitives()) {
     const C = Array.from({ length: NB * NY }, () => []), mete = (q) => { const a = ang(q, CB), r = Math.hypot(q.x - CB.x, q.z - CB.y); if (r > 0.11) return; const k = Math.floor((q.y - yb(a)) / DY); if (k < 0 || k >= NY) return; C[bin(a) * NY + k].push(r); };
     for (let t = 0; t < keep.length; t += 3) { const A = Q[keep[t]], B1 = Q[keep[t + 1]], C1 = Q[keep[t + 2]], h0 = yb(ang(A, CB)); if (Math.max(A.y, B1.y, C1.y) < h0 - 0.005 || Math.min(A.y, B1.y, C1.y) > h0 + NY * DY + 0.005) continue;
       for (let i = 0; i <= 6; i++) for (let j = 0; i + j <= 6; j++) mete(new THREE.Vector3().addScaledVector(A, i / 6).addScaledVector(B1, j / 6).addScaledVector(C1, (6 - i - j) / 6)); }
-    const rC = (b, k) => { const L = [...C[((b - 1 + NB) % NB) * NY + k], ...C[b * NY + k], ...C[((b + 1) % NB) * NY + k]].sort((x, y) => x - y); return L.length >= 6 ? L[Math.floor(L.length * 0.3)] : NaN; };
+    // (una coleta que cuelga por detrás del cuello, a unos centímetros de la nuca, tiene muchos más puntos que la nuca y se llevaba la medida:
+    // si entre los de dentro y los de fuera hay un hueco de más de 1,5 cm, solo cuentan los de dentro —la piel—)
+    const rC = (b, k) => { let L = [...C[((b - 1 + NB) % NB) * NY + k], ...C[b * NY + k], ...C[((b + 1) % NB) * NY + k]].sort((x, y) => x - y);
+      for (let i = 5; i < L.length - 1; i++) if (L[i + 1] - L[i] > 0.015) { L = L.slice(0, i + 1); break; }
+      return L.length >= 6 ? L[Math.floor(L.length * 0.3)] : NaN; };
     // (HASTA DÓNDE ES CUELLO: a cada ángulo, subiendo desde el corte, hasta donde el grosor empieza a abrirse —la mandíbula, la nuca con el
     // pelo, la oreja—, 2,5 mm antes; entre 1,5 y 5 cm por encima del corte)
     const Y1 = new Array(NB).fill(NaN), R1 = new Array(NB).fill(NaN), SL = new Array(NB).fill(NaN);
@@ -311,8 +334,15 @@ for (const p of MH.node.getMesh().listPrimitives()) {
   usados.forEach((i, k) => { const f = 0; const q = Q[i]; const m = q.clone().applyMatrix4(KBi); pos.set(m.toArray(), k * 3);
     const n = new THREE.Vector3(...leer(N, i)).transformDirection(MH.K).transformDirection(KBi); nor.set(n.toArray(), k * 3); uv.set(leer(UV, i), k * 2);
     const j = leer(JO, i), w = leer(WE, i), acc = new Map(); for (let c = 0; c < 4; c++) if (w[c] > 0) { const J2 = mapaJ(j[c]); acc.set(J2, (acc.get(J2) || 0) + w[c] * (1 - f)); }
+    // (EL PELO Y LA CARA, CON LA CABEZA —12 dic 2026—. El final de una coleta que cuelga junto a la espalda traía de Meshy parte del peso en
+    // el cuello y la columna: al girar la cabeza se quedaba atrás y la coleta se retorcía. Lo que cuelga por debajo del corte, y por detrás
+    // —de 100° a cada lado hacia la nuca— lo que no es piel del cuello —más de 1,5 cm fuera de su curva—, pasa ese peso al hueso de la
+    // cabeza, poco a poco entre 1,5 y 3,5 cm. La cara y los lados se quedan como venían)
+    if (!esBoca) { const a = ang(q, CB), r = Math.hypot(q.x - CB.x, q.z - CB.y), bajo = q.y < hEn(a) + PUENTE - 0.002, g = bajo ? 1 : perfilCuelloT ? sm((r - perfilCuelloT(a, q.y) - 0.015) / 0.02) * sm((Math.abs(a) * 180 / Math.PI - 100) / 20) : 0;
+      if (g > 0) { let s0 = 0; for (const [J2, ww] of [...acc]) if (!deCabeza(J2)) { s0 += ww * g; acc.set(J2, ww * (1 - g)); } if (s0 > 0) { acc.set(J_CAB, (acc.get(J_CAB) || 0) + s0); pesoACab += s0; if (s0 > 0.02) nACab++; } } }
     if (f > 0) { const b = cercanoB(q); for (let c = 0; c < 4; c++) if (b.w[c] > 0) acc.set(b.j[c], (acc.get(b.j[c]) || 0) + b.w[c] * f); }
     const L = [...acc.entries()].sort((x, y) => y[1] - x[1]).slice(0, 4), s = L.reduce((x, y) => x + y[1], 0); L.forEach(([jj, ww], c) => { jo[k * 4 + c] = jj; we[k * 4 + c] = ww / s; }); });
+  if (!esBoca && nACab) console.log(`cabeza: ${nACab} puntos de pelo o de cara con peso en el cuello o la espalda, pasados al hueso de la cabeza`);
   let idxs = keep.map((i) => nuevo.get(i)); const idxsCab = idxs;
   // (la costura: los puntos del borde del de rizos, repetidos aquí, y una tira de triángulos entre los dos bordes, por ángulos)
   // (con el corte por el plano, los dos bordes ya van uno encima del otro: la tira de costura sobra —sus triángulos, finísimos, cogían textura
@@ -430,7 +460,11 @@ for (const p of MH.node.getMesh().listPrimitives()) {
     const esPielT = (c) => { const [hh, ss, vv] = hsv(...c); return hh > 4 && hh < 36 && ss > 0.12 && ss < 0.75 && vv > 0.25; };
     // (arriba: la piel de la cabeza entre 2 mm y 2 cm por encima de su borde, a ese ángulo)
     let top = franja.cols.map((B0) => { const L = []; for (let k = 0; k < usados.length; k++) { const q = Q[usados[k]]; let da = Math.abs(ang(q, CB) - B0.a); if (da > Math.PI) da = 2 * Math.PI - da; if (da > 0.09) continue;
-        if (q.y < h0(B0.a) + 0.002 || q.y > h0(B0.a) + 0.02) continue; const x = Math.min(W - 1, Math.floor(UVS[k * 2] * W)), y = Math.min(H - 1, Math.floor(UVS[k * 2 + 1] * H)), o = (y * W + x) * 4, c = [data[o] / 255, data[o + 1] / 255, data[o + 2] / 255]; if (esPielT(c)) L.push(c); }
+        if (q.y < h0(B0.a) + 0.002 || q.y > h0(B0.a) + 0.02) continue;
+        // (solo la piel del cuello: una coleta castaña que cuelga por detrás, a ese mismo ángulo y altura, pasaba por piel —su tono cae en el
+        // de la piel— y la franja salía con un parche del color del pelo en la nuca; 12 dic 2026, Garazi)
+        if (perfilCuelloT && Math.hypot(q.x - CB.x, q.z - CB.y) > perfilCuelloT(ang(q, CB), q.y) + 0.012) continue;
+        const x = Math.min(W - 1, Math.floor(UVS[k * 2] * W)), y = Math.min(H - 1, Math.floor(UVS[k * 2 + 1] * H)), o = (y * W + x) * 4, c = [data[o] / 255, data[o + 1] / 255, data[o + 2] / 255]; if (esPielT(c)) L.push(c); }
       return L.length >= 3 ? mediana(L) : null; });
     top = rellenaSuaviza(top, pielCuelloH || pielCara);
     const NI = new Uint8Array(W * (H + HS) * 4); NI.set(data);

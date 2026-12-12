@@ -20,7 +20,7 @@ import { openFicha } from '../pelota/ficha.js';
 import { tusCualidades, tuPelotari, entrenosHoy } from './pelotariProgreso.js';
 import { pelotariCard, CARTA_ALTO, escudoDe } from '../ui/sportCard.js';
 import { BOTILLEROS, botilleroDe, retratoBotillero, figuraBotillero } from '../pelota/botilleroRetrato.js';
-import { hayNuevos, estiloElegido, ponEstilo, figuraNuevo, colorNuevo, ponColorNuevo, tieneModeloNuevo } from '../pelota/estiloPelotari.js';
+import { hayNuevos, estiloElegido, ponEstilo, figuraNuevo, colorNuevo, ponColorNuevo, tieneModeloNuevo, modoTuyo, ponModoTuyo, tuAspectoNuevo } from '../pelota/estiloPelotari.js';
 // los pelotaris del autor (src/ui/pelotariFig.js): sus nombres y sus figuras, también en las portadas del menú de pelota
 // (las ilustraciones de antes de esas portadas siguen en src/assets/pelota, sin cargarse)
 import { pelotariFig, pelotariSrc, RIVALES } from '../ui/pelotariFig.js';
@@ -846,8 +846,11 @@ function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' })
   const EST = [...LEYENDAS, ...ESTRELLAS].map(E => ({ k: E.name, name: E.name, town: E.town, stats: statsEstrella(E), bonus: E.bonus, premium: true, ley: E.rareza || '', fig: E.rareza ? E.name : E.base, tiene: estrellaConseguida(E), logro: logroTxt(E, eu), apodo: E.apodo }));
   // (en Herri Pilota, el pelotari nuevo, a prueba, en sus propias cartas y las primeras, de azul y de colorado: con una juegas
   // con los nuevos, tú con esa camiseta y el rival con la otra; con otra carta, con los de siempre. pelota/estiloPelotari.js)
-  const prueba = hayNuevos() ? ['azul', 'rojo'].map(c => ({ k: EP_PRUEBA + c, name: eu ? 'Berria' : 'Nuevo', corto: c === 'rojo' ? (eu ? 'Gorria' : 'Rojo') : (eu ? 'Urdina' : 'Azul'), town: eu ? `Proban · ${c === 'rojo' ? 'gorriz' : 'urdinez'}` : `En prueba · de ${c === 'rojo' ? 'colorado' : 'azul'}`, stats: tusCualidades(), bonus, prueba: true, side: c, img: figuraNuevo(c) })) : [];
-  const items = [...prueba, { k: '', name: yo.name, town: yo.town, stats: tusCualidades(), bonus, mia: true }, ...EST.filter(it => it.tiene),
+  const prueba = hayNuevos() ? ['azul', 'rojo'].map(c => ({ k: EP_PRUEBA + c, name: eu ? 'Berria' : 'Nuevo', corto: c === 'rojo' ? (eu ? 'Gorria' : 'Rojo') : (eu ? 'Urdina' : 'Azul'), town: eu ? `Proban · ${c === 'rojo' ? 'gorriz' : 'urdinez'}` : `En prueba · de ${c === 'rojo' ? 'colorado' : 'azul'}`, stats: tusCualidades(), bonus, prueba: true, side: c, img: figuraNuevo(c, '', true, 'rizos') })) : [];
+  // («Tu pelotari»: el de la plantilla que es tu aspecto —Iñigo, el protagonista, sin elegir otro—; en cuanto tiene su modelo nuevo, su
+  // carta lleva su figura nueva y con ella se juega con él; 12 dic 2026)
+  const miaNueva = prueba.length > 0 && tuAspectoNuevo();
+  const items = [...prueba, { k: '', name: yo.name, town: yo.town, stats: tusCualidades(), bonus, mia: true, img: miaNueva ? figuraNuevo(colorNuevo(), '', true, 'aspecto') : undefined }, ...EST.filter(it => it.tiene),
     ...L.map(q => ({ k: q.name, name: q.name, town: q.town, stats: pelotariStats(`${q.name} ${q.town}`, q.lv), bonus: (q.lv - 2) * 3, img: hayNuevos() && tieneModeloNuevo(q.name) ? figuraNuevo(colorNuevo(), q.name, true) : undefined })), ...EST.filter(it => !it.tiene)];   // (los de la plantilla que ya tienen su modelo nuevo, con su figura nueva: con ellos se juega con el nuevo; pelota/estiloPelotari.js, DE_PLANTILLA)
   const cerrada = (it) => !!it?.premium && !it.tiene;
   const rat = (it) => pelotariRating(it.stats, `${it.name} ${it.town || ''}`, it.bonus || 0);
@@ -892,10 +895,10 @@ function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' })
       // (la marcada, siempre a la vista en la fila: al centro si se puede)
       fila.scrollTo({ left: b.offsetLeft - fila.clientWidth / 2 + b.offsetWidth / 2, behavior: primera ? 'auto' : 'smooth' });
     };
-    pon(Math.max(0, prueba.length && estiloElegido() === 'nuevo' && !sel ? items.findIndex(it => it.k === EP_PRUEBA + colorNuevo()) : items.findIndex(it => it.k === sel)), true);
+    pon(Math.max(0, prueba.length && estiloElegido() === 'nuevo' && !sel ? items.findIndex(it => (miaNueva && modoTuyo() === 'aspecto' ? it.mia : it.k === EP_PRUEBA + colorNuevo())) : items.findIndex(it => it.k === sel)), true);
     // (la carta de prueba juega con tu nombre y tus cualidades y el cuerpo nuevo; las demás, en Herri Pilota, con los de siempre)
     const fin = (k) => { ro?.disconnect(); dejaNombres(); removeEventListener('keydown', tecla, true); lgFuera(r);
-      if (prueba.length && k != null) { const n = k.startsWith(EP_PRUEBA); ponEstilo(n || tieneModeloNuevo(k) ? 'nuevo' : 'clasico'); if (n) { ponColorNuevo(k.slice(EP_PRUEBA.length)); k = ''; } }
+      if (prueba.length && k != null) { const n = k.startsWith(EP_PRUEBA), mia = k === '' && miaNueva; ponEstilo(n || mia || tieneModeloNuevo(k) ? 'nuevo' : 'clasico'); if (n || mia) ponModoTuyo(mia ? 'aspecto' : 'rizos'); if (n) { ponColorNuevo(k.slice(EP_PRUEBA.length)); k = ''; } }
       res(k); };
     // (las teclas, aquí y solo aquí: debajo puede estar el anillo de los campeonatos, que también las oye)
     const tecla = (e) => {

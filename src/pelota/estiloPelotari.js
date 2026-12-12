@@ -12,7 +12,7 @@
 // sale siempre con la misma, según su nombre. Mientras falte el archivo, sale el de siempre; sin ninguno nuevo, el
 // ajuste ni se ve.
 import { PILOTA } from '../web/pilota.js';
-import { pelotariGirl } from '../ui/pelotariFig.js';
+import { pelotariGirl, tuAspectoId, esTuNombre } from '../ui/pelotariFig.js';
 import { fold } from '../util/text.js';
 // (la figura del chico nuevo para su carta, de cuerpo entero como las de los de siempre, de azul y de colorado, con los brazos
 // cruzados como en los retratos de los pelotaris profesionales: ilustradas con Higgsfield a partir de su modelo 3D, con el
@@ -25,24 +25,24 @@ import FIGURA_ROJO from '../assets/pelotaris-nuevos/figura-pelotari-nuevo-rojo.w
 // (10 dic 2026, noche: la de la chica nueva, sacada de su modelo 3D, de azul y de colorado —tools: scratch figura.mjs—; el autor: «Añadimos
 // también su tarjeta, su card, con su nombre y todo». Desde la misma noche, las ilustradas con los brazos cruzados, como la del de rizos —Higgsfield,
 // gpt_image_2_6, con la figura del de rizos y la cara del modelo de referencia—: la chica es Ane y el chico, Iñaki —DE_PLANTILLA—)
-import FIGURA_CHICA1 from '../assets/pelotaris-nuevos/figura-pelotari-chica1.webp?url';
-import FIGURA_CHICA1_ROJO from '../assets/pelotaris-nuevos/figura-pelotari-chica1-rojo.webp?url';
-import FIGURA_CHICO1 from '../assets/pelotaris-nuevos/figura-pelotari-chico1.webp?url';
-import FIGURA_CHICO1_ROJO from '../assets/pelotaris-nuevos/figura-pelotari-chico1-rojo.webp?url';
 // (12 dic 2026: Maialen —`pelotari_nuevo_chica2`—, la segunda chica de la plantilla con su cabeza sobre el cuerpo del de rizos. Su figura
 // azul, de Higgsfield con la de Ane y su lámina de referencia; la colorada, la misma con la camiseta pasada a rojo)
-import FIGURA_CHICA2 from '../assets/pelotaris-nuevos/figura-pelotari-chica2.webp?url';
-import FIGURA_CHICA2_ROJO from '../assets/pelotaris-nuevos/figura-pelotari-chica2-rojo.webp?url';
-const FIGURAS = { pelotari_nuevo: FIGURA, pelotari_nuevo_rojo: FIGURA_ROJO, pelotari_nuevo_chica1: FIGURA_CHICA1, pelotari_nuevo_chica1_rojo: FIGURA_CHICA1_ROJO, pelotari_nuevo_chico1: FIGURA_CHICO1, pelotari_nuevo_chico1_rojo: FIGURA_CHICO1_ROJO,
-  pelotari_nuevo_chica2: FIGURA_CHICA2, pelotari_nuevo_chica2_rojo: FIGURA_CHICA2_ROJO };
+// (12 dic 2026: todas las figuras de la carpeta, por su nombre de archivo —figura-pelotari-<modelo>[-rojo].webp → pelotari_nuevo_<modelo>[_rojo]—:
+// para añadir la de un pelotari nuevo basta con dejar sus dos archivos; tools/pelotari-figura.mjs)
+const FIGURAS = Object.fromEntries(Object.entries(import.meta.glob('../assets/pelotaris-nuevos/figura-pelotari-*.webp', { eager: true, query: '?url', import: 'default' })).map(([ruta, u]) => {
+  const k = ruta.split('/').pop().replace('.webp', '').replace('figura-pelotari-', ''), rojo = /-rojo$/.test(k), b = k.replace(/-rojo$/, '');
+  return ['pelotari_' + (b === 'nuevo' ? 'nuevo' : 'nuevo_' + b) + (rojo ? '_rojo' : ''), u]; }));
 /** La figura de la carta de un pelotari nuevo: la del modelo que le toca —el tuyo, siempre el primero; los demás, por su nombre— */
 // (si es chica, la de la chica —con su nombre se sabe, como en el partido: game/fronton.js, pelotariGirl—; el tuyo, siempre el de tu carta)
-export const figuraNuevo = (color, nombre = '', tuyo = true) => FIGURAS[eligeNuevo(color, !tuyo && !!nombre && pelotariGirl(nombre), tuyo && !tieneModeloNuevo(nombre) ? '' : nombre, tuyo)] || (color === 'rojo' ? FIGURA_ROJO : FIGURA);
+// (modo: 'rizos' o 'aspecto' para pedir la tuya de una de las dos maneras sin mirar lo elegido —las cartas de «Elige tu pelotari»—)
+export const figuraNuevo = (color, nombre = '', tuyo = true, modo = '') => FIGURAS[eligeNuevo(color, !tuyo && !!nombre && pelotariGirl(nombre), tuyo && !modo && !esTuNombre(nombre) && !tieneModeloNuevo(nombre) ? '' : nombre, tuyo, modo)] || (color === 'rojo' ? FIGURA_ROJO : FIGURA);
 const K = 'pelotaris-estilo';
 // (10 dic 2026, noche: la chica nueva, hecha con el cuerpo, la camiseta y los movimientos del de rizos y solo su cabeza —tools/pelotari-cabeza.mjs—.
 // El autor: «Pues ya lo tienes… añade esta chica… al juego». La única chica nueva: las de noviembre siguen en la carpeta, pero no salen)
-export const NUEVOS = { chico: [{ azul: 'pelotari_nuevo', rojo: 'pelotari_nuevo_rojo' }, { azul: 'pelotari_nuevo_chico1', rojo: 'pelotari_nuevo_chico1_rojo' }],   // (y el segundo chico, hecho igual que la chica)
-  chica: [{ azul: 'pelotari_nuevo_chica1', rojo: 'pelotari_nuevo_chica1_rojo' }, { azul: 'pelotari_nuevo_chica2', rojo: 'pelotari_nuevo_chica2_rojo' }] };
+// (12 dic 2026: los que van entrando, uno por uno —tools/pelotari-de-plantilla.sh—; el primero de los chicos, el de rizos, es el tuyo
+// cuando tu pelotari aún no tiene su modelo)
+const par = (k) => ({ azul: 'pelotari_nuevo' + (k ? '_' + k : ''), rojo: 'pelotari_nuevo' + (k ? '_' + k : '') + '_rojo' });
+export const NUEVOS = { chico: ['', 'chico1', 'chico2', 'chico3'].map(par), chica: ['chica1', 'chica2', 'chica3', 'chica4'].map(par) };
 // (los que hay en la carpeta de los personajes de Meshy; solo los nombres: no se carga nada hasta el partido)
 const HAY = new Set(Object.keys(import.meta.glob('@meshy-full/pelotari_nuev*.glb')).map(p => p.split('/').pop().replace('.glb', '')));
 /** ¿Está ya alguno de los pelotaris nuevos en el juego? */
@@ -87,13 +87,25 @@ const clave = (n) => String(n || '').split(',')[0].trim().toLowerCase().replace(
 // nuevos… hay que crear imágenes nuevas para ellas, para ellos»; «súbelos a pelotaris para que se puedan elegir»—. Hechos con el cuerpo
 // del de rizos y su propia cabeza, tools/pelotari-cabeza.mjs. Por el nombre tal cual de la plantilla —no el que se le parece—: con ese
 // nombre, de rival o elegido en «Elige tu pelotari», sale con el suyo y su carta lleva su figura)
-export const DE_PLANTILLA = { ane: 'pelotari_nuevo_chica1', inaki: 'pelotari_nuevo_chico1', maialen: 'pelotari_nuevo_chica2' };
+export const DE_PLANTILLA = { ane: 'pelotari_nuevo_chica1', inaki: 'pelotari_nuevo_chico1', maialen: 'pelotari_nuevo_chica2', inigo: 'pelotari_nuevo_chico2', unai: 'pelotari_nuevo_chico3', oihana: 'pelotari_nuevo_chica3', garazi: 'pelotari_nuevo_chica4' };
 const idPlantilla = (n) => fold(String(n || '').split(/[,·(]/)[0]).split(/\s+/)[0] || '';
-const modeloDe = (nombre, c) => { const m = DE_PLANTILLA[idPlantilla(nombre)]; if (!m) return null; const k = c === 'rojo' ? m + '_rojo' : m; return HAY.has(k) ? k : null; };
+const modeloDeId = (id, c) => { const m = DE_PLANTILLA[id]; if (!m) return null; const k = c === 'rojo' ? m + '_rojo' : m; return HAY.has(k) ? k : null; };
+const modeloDe = (nombre, c) => modeloDeId(idPlantilla(nombre), c);
 /** ¿Tiene ya ese pelotari de la plantilla su modelo nuevo? */
 export const tieneModeloNuevo = (nombre) => !!modeloDe(nombre, 'azul');
-function eligeNuevo(color, chica = false, nombre = '', tuyo = false) {
-  { const m = nombre && modeloDe(nombre, color); if (m) return m; }
+// (TÚ, CON LOS NUEVOS, DE DOS MANERAS —12 dic 2026, al entrar Iñigo, el protagonista: en la plantilla no sale de rival, es «Tu pelotari»—:
+//  · 'rizos': las cartas «Nuevo» de «Elige tu pelotari», el de rizos, te llames como te llames;
+//  · 'aspecto': la carta «Tu pelotari», el de la plantilla que es tu aspecto —Iñigo; Garazi si tu avatar es chica; o el elegido en
+//    Ajustes—, en cuanto tiene su modelo nuevo: sales con el suyo y tu figura es la suya nueva.
+// Lo guarda «Elige tu pelotari» (game/torneo.js). Jugando con uno de la plantilla —su nombre, no el tuyo—, el suyo, por su nombre)
+const KT = 'pelotaris-nuevo-tuyo';
+export const modoTuyo = () => { try { return localStorage.getItem(KT) === 'aspecto' ? 'aspecto' : 'rizos'; } catch (e) { return 'rizos'; } };
+export const ponModoTuyo = (m) => { try { localStorage.setItem(KT, m === 'aspecto' ? 'aspecto' : 'rizos'); } catch (e) { /* sin almacenamiento */ } };
+/** ¿Tiene ya su modelo nuevo el pelotari de tu aspecto? */
+export const tuAspectoNuevo = () => !!modeloDeId(tuAspectoId(), 'azul');
+function eligeNuevo(color, chica = false, nombre = '', tuyo = false, modo = '') {
+  if (tuyo && (modo || !nombre || esTuNombre(nombre))) { if ((modo || modoTuyo()) === 'aspecto') { const m = modeloDeId(tuAspectoId(), color); if (m) return m; } }
+  else { const m = nombre && modeloDe(nombre, color); if (m) return m; }
   // (las chicas nuevas siguen paradas: con «En prueba», si te toca una chica o el rival es chica, sale también el chico nuevo,
   // para que el partido sea entero entre los dos pelotaris nuevos, de azul y de colorado. El autor, 2 dic 2026: «añades dos
   // jugadores en rojo y en azul para jugar un partido completo con dos jugadores nuevos»)

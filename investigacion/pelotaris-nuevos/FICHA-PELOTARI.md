@@ -173,6 +173,28 @@ misma escala». Así salió la chica (`pelotari_nuevo_chica1`), la primera aprob
   el verde y la deja en webp de 512×768 con transparencia. La colorada sale de la azul con `--rojo` (sin generar otra). La imagen de
   partida se guarda en `figuras/`.
 - **Lo que pide a Meshy**: solo una buena cabeza (pelo por encima de media nuca; cara con párpados y boca). El cuerpo da igual.
+- **De principio a fin, un pelotari cada vez** (12 dic 2026; el autor: «generas el nuevo pelotari… lo añades al videojuego y cambias
+  donde salga toda su imagen, en la card, en diferentes paneles, animaciones, y cuando termines pasas al siguiente»):
+  `bash tools/pelotari-de-plantilla.sh <nombre> <modelo> <trabajo>` hace los dedos, párpados y boca, monta la cabeza de azul y de
+  colorado a 2048 y a 1024, deja los cuatro archivos en su sitio y da su altura; su cabecera lleva los nueve pasos (lámina, Meshy,
+  montaje, registrarlo, figura de carta, verlo, subirlo y publicarlo). `DESDE=3` vuelve a montar solo la cabeza.
+- **Coletas, barbillas y lo que cuelga de la cabeza** (12 dic 2026, con Iñigo y Garazi). El corte del cuello quitaba todo lo que quedaba
+  por debajo y lejos del cuello: a Garazi le cortaba la coleta a ras de la nuca y a Iñigo, la punta de la barbilla; y el borde de ese
+  trozo se tomaba por el del cuello, de modo que la cabeza se cosía a él y salía un escalón alrededor del cuello. Ahora
+  `tools/pelotari-cabeza.mjs`: (1) de lo que el corte quitaría, solo se va el cuerpo; los pedazos que cuelgan de la cabeza se conservan
+  enteros (lo dice: «un pedazo que cuelga de ella… se conserva entero»); (2) el borde que se cose es el que da la vuelta entera al
+  cuello; (3) el grosor del cuello se mide sin la coleta que cuelga por detrás; (4) la franja de piel coge su color solo de la piel del
+  cuello (con la coleta castaña salía un parche del color del pelo en la nuca); (5) el pelo de la nuca y lo que cuelga llevan todo su
+  peso en el hueso de la cabeza (la coleta gira con ella). **Qué mirar en la salida del guion**: «1 lazo(s) de borde» en la cabeza y
+  pocos pasos de «cremallera» (unos 10; más de 30 es señal de borde mal cogido). Aun así, mejor láminas con el pelo recogido y la
+  coleta corta, sin tocar el cuello ni la espalda.
+- **Iñigo es «Tu pelotari»** (12 dic 2026). En la plantilla es el protagonista y no sale de rival: su modelo nuevo (`pelotari_nuevo_chico2`)
+  sale con la carta «Tu pelotari» de «Elige tu pelotari», que lleva su figura nueva. Las dos cartas «Nuevo» siguen siendo el de rizos, te
+  llames como te llames. `src/pelota/estiloPelotari.js`: `modoTuyo()` ('rizos' o 'aspecto'), `tuAspectoNuevo()`; el aspecto, el de
+  siempre (`tuAspectoId()` en `src/ui/pelotariFig.js`: el elegido en Ajustes; sin elegir, Iñigo, o Garazi si el avatar es chica).
+- **Los modelos de la plantilla** (`DE_PLANTILLA`): Ane chica1, Iñaki chico1, Maialen chica2, Iñigo chico2, Unai chico3, Oihana chica3,
+  Garazi chica4; y los siguientes, en orden: Ander chico4, Mikel chico5, Aitor chico6, Xabier chico7; Amaia chica5, Irati chica6, Leire
+  chica7, Uxue chica8.
 
 ## 4. Movimientos que tiene que llevar
 

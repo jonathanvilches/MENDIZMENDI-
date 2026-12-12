@@ -14,7 +14,7 @@ import { fold } from '../util/text.js';
 import { byId } from '../util/glob.js';
 import { figuraAnimada } from './videos.js';
 import { profile } from '../game/profile.js';
-import { hayNuevos, estiloElegido, tieneModeloNuevo, figuraNuevo } from '../pelota/estiloPelotari.js';   // (se usan solo dentro de las funciones: los dos archivos se importan el uno al otro)
+import { hayNuevos, estiloElegido, tieneModeloNuevo, figuraNuevo, modoTuyo, tuAspectoNuevo } from '../pelota/estiloPelotari.js';   // (se usan solo dentro de las funciones: los dos archivos se importan el uno al otro)
 
 const ROJO = byId(import.meta.glob('@pelotaris/rojo/*.webp', { eager: true, query: '?url', import: 'default' }));
 const AZUL = byId(import.meta.glob('@pelotaris/azul/*.webp', { eager: true, query: '?url', import: 'default' }));
@@ -87,11 +87,12 @@ export function vecinoSrc(name, female = false) {
 // tal cual; un rival que se llame como tú sale con su inicial detrás. (DE_ASPECTO: lo elegido cuando eran 10)
 const DE_ASPECTO = { chico1: 'inigo', chico2: 'unai', chico3: 'ander', chico4: 'aitor', chico5: 'mikel', chica1: 'garazi', chica2: 'maialen', chica3: 'irati', chica4: 'oihana', chica5: 'amaia' };
 const AV_CHICA = new Set(['exploradora', 'leire', 'nahia', 'nerea']);
+/** El pelotari de la plantilla que es TU aspecto: el elegido en Ajustes o, sin elegir, Iñigo (Garazi si tu avatar es chica) */
+export const tuAspectoId = () => { try { const P = profile(), e = P.settings?.pelotari10; return (BY.has(e) && e) || DE_ASPECTO[e] || (AV_CHICA.has(P.avatar) ? 'garazi' : 'inigo'); } catch (e) { return 'inigo'; } };
+/** ¿Es ese nombre el tuyo, tal cual? (un rival que se llame como tú sale con su inicial detrás) */
+export const esTuNombre = (name) => { try { const mio = fold(String(profile().name || '').trim()); return !!mio && fold(String(name || '').split(/[,·(]/)[0].trim()) === mio; } catch (e) { return false; } };
 function figId(name) {
-  try {
-    const P = profile(), mio = fold(String(P.name || '').trim()), n = fold(String(name || '').split(/[,·(]/)[0].trim());
-    if (mio && n === mio) { const e = P.settings?.pelotari10; return (BY.has(e) && e) || DE_ASPECTO[e] || (AV_CHICA.has(P.avatar) ? 'garazi' : 'inigo'); }
-  } catch (e) { /* sin perfil todavía: por su nombre */ }
+  if (esTuNombre(name)) return tuAspectoId();
   return pelotariId(name);
 }
 // EN HERRI PILOTA, EL PELOTARI QUE YA TIENE SU MODELO NUEVO SALE CON SU FIGURA NUEVA EN TODAS PARTES (12 dic 2026; el autor: «generas el
@@ -99,7 +100,11 @@ function figId(name) {
 // en un solo sitio: la carta, el menú, la liguilla, la colección, la gran final… todo lo que pinta a un pelotari pasa por pelotariSrc o
 // pelotariFig. Basta con registrar su modelo y su figura en pelota/estiloPelotari.js (DE_PLANTILLA y FIGURAS). Los que aún no lo
 // tienen, con su figura de siempre; las leyendas, con la suya.
-const nuevaDe = (name, side) => { try { return hayNuevos() && estiloElegido() === 'nuevo' && tieneModeloNuevo(name) ? figuraNuevo(side === 'azul' ? 'azul' : 'rojo', name, false) : null; } catch (e) { return null; } };
+// (TU NOMBRE: con la carta «Tu pelotari» sales con el pelotari de tu aspecto —Iñigo, sin elegir otro—, y tu figura es la suya nueva; con
+// las cartas «Nuevo», el de rizos, cada pantalla pone su figura: aquí, la de siempre, aunque te llames como uno de la plantilla)
+const nuevaDe = (name, side) => { try { if (!hayNuevos() || estiloElegido() !== 'nuevo') return null; const c = side === 'azul' ? 'azul' : 'rojo';
+  if (esTuNombre(name)) return modoTuyo() === 'aspecto' && tuAspectoNuevo() ? figuraNuevo(c, '', true, 'aspecto') : null;
+  return tieneModeloNuevo(name) ? figuraNuevo(c, name, false) : null; } catch (e) { return null; } };
 /** La imagen (la de color entera; la roja, si el azul se monta encima) */
 export const pelotariSrc = (name, side = 'rojo') => { const u = leyFig(name, side) || nuevaDe(name, side); if (u) return u; const id = figId(name); return (side === 'azul' && AZUL[id]) || ROJO[id]; };
 /** HTML de la figura, siempre una sola imagen (class: «pf» y la que se pida; pf-az si lleva el rojo de fondo; big: la
