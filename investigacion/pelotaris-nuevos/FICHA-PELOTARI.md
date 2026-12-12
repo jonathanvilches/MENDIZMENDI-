@@ -168,6 +168,10 @@ misma escala». Así salió la chica (`pelotari_nuevo_chica1`), la primera aprob
   mismo `CUELLO_MENOS` que él (0,006).
 - **Jueces y pelotaris, a la misma escala** (`ALTO_JUEZ` en `fronton.js`, 1,812).
 - **La carta**: su figura en `src/assets/pelotaris-nuevos/` y en `FIGURAS` (`estiloPelotari.js`); las chicas la sacan por el nombre.
+  Cómo se hace (12 dic, la de Maialen): se pide a Higgsfield (gpt_image_2_6, 2:3, 1k, calidad alta, 1,25 créditos) con dos referencias —la
+  figura de otro pelotari nuevo sobre fondo liso y la lámina del pelotari— y fondo verde croma liso; `tools/pelotari-figura.mjs` recorta
+  el verde y la deja en webp de 512×768 con transparencia. La colorada sale de la azul con `--rojo` (sin generar otra). La imagen de
+  partida se guarda en `figuras/`.
 - **Lo que pide a Meshy**: solo una buena cabeza (pelo por encima de media nuca; cara con párpados y boca). El cuerpo da igual.
 
 ## 4. Movimientos que tiene que llevar

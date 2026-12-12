@@ -29,7 +29,12 @@ import FIGURA_CHICA1 from '../assets/pelotaris-nuevos/figura-pelotari-chica1.web
 import FIGURA_CHICA1_ROJO from '../assets/pelotaris-nuevos/figura-pelotari-chica1-rojo.webp?url';
 import FIGURA_CHICO1 from '../assets/pelotaris-nuevos/figura-pelotari-chico1.webp?url';
 import FIGURA_CHICO1_ROJO from '../assets/pelotaris-nuevos/figura-pelotari-chico1-rojo.webp?url';
-const FIGURAS = { pelotari_nuevo: FIGURA, pelotari_nuevo_rojo: FIGURA_ROJO, pelotari_nuevo_chica1: FIGURA_CHICA1, pelotari_nuevo_chica1_rojo: FIGURA_CHICA1_ROJO, pelotari_nuevo_chico1: FIGURA_CHICO1, pelotari_nuevo_chico1_rojo: FIGURA_CHICO1_ROJO };
+// (12 dic 2026: Maialen —`pelotari_nuevo_chica2`—, la segunda chica de la plantilla con su cabeza sobre el cuerpo del de rizos. Su figura
+// azul, de Higgsfield con la de Ane y su lámina de referencia; la colorada, la misma con la camiseta pasada a rojo)
+import FIGURA_CHICA2 from '../assets/pelotaris-nuevos/figura-pelotari-chica2.webp?url';
+import FIGURA_CHICA2_ROJO from '../assets/pelotaris-nuevos/figura-pelotari-chica2-rojo.webp?url';
+const FIGURAS = { pelotari_nuevo: FIGURA, pelotari_nuevo_rojo: FIGURA_ROJO, pelotari_nuevo_chica1: FIGURA_CHICA1, pelotari_nuevo_chica1_rojo: FIGURA_CHICA1_ROJO, pelotari_nuevo_chico1: FIGURA_CHICO1, pelotari_nuevo_chico1_rojo: FIGURA_CHICO1_ROJO,
+  pelotari_nuevo_chica2: FIGURA_CHICA2, pelotari_nuevo_chica2_rojo: FIGURA_CHICA2_ROJO };
 /** La figura de la carta de un pelotari nuevo: la del modelo que le toca —el tuyo, siempre el primero; los demás, por su nombre— */
 // (si es chica, la de la chica —con su nombre se sabe, como en el partido: game/fronton.js, pelotariGirl—; el tuyo, siempre el de tu carta)
 export const figuraNuevo = (color, nombre = '', tuyo = true) => FIGURAS[eligeNuevo(color, !tuyo && !!nombre && pelotariGirl(nombre), tuyo && !tieneModeloNuevo(nombre) ? '' : nombre, tuyo)] || (color === 'rojo' ? FIGURA_ROJO : FIGURA);
@@ -37,7 +42,7 @@ const K = 'pelotaris-estilo';
 // (10 dic 2026, noche: la chica nueva, hecha con el cuerpo, la camiseta y los movimientos del de rizos y solo su cabeza —tools/pelotari-cabeza.mjs—.
 // El autor: «Pues ya lo tienes… añade esta chica… al juego». La única chica nueva: las de noviembre siguen en la carpeta, pero no salen)
 export const NUEVOS = { chico: [{ azul: 'pelotari_nuevo', rojo: 'pelotari_nuevo_rojo' }, { azul: 'pelotari_nuevo_chico1', rojo: 'pelotari_nuevo_chico1_rojo' }],   // (y el segundo chico, hecho igual que la chica)
-  chica: [{ azul: 'pelotari_nuevo_chica1', rojo: 'pelotari_nuevo_chica1_rojo' }] };
+  chica: [{ azul: 'pelotari_nuevo_chica1', rojo: 'pelotari_nuevo_chica1_rojo' }, { azul: 'pelotari_nuevo_chica2', rojo: 'pelotari_nuevo_chica2_rojo' }] };
 // (los que hay en la carpeta de los personajes de Meshy; solo los nombres: no se carga nada hasta el partido)
 const HAY = new Set(Object.keys(import.meta.glob('@meshy-full/pelotari_nuev*.glb')).map(p => p.split('/').pop().replace('.glb', '')));
 /** ¿Está ya alguno de los pelotaris nuevos en el juego? */
@@ -82,7 +87,7 @@ const clave = (n) => String(n || '').split(',')[0].trim().toLowerCase().replace(
 // nuevos… hay que crear imágenes nuevas para ellas, para ellos»; «súbelos a pelotaris para que se puedan elegir»—. Hechos con el cuerpo
 // del de rizos y su propia cabeza, tools/pelotari-cabeza.mjs. Por el nombre tal cual de la plantilla —no el que se le parece—: con ese
 // nombre, de rival o elegido en «Elige tu pelotari», sale con el suyo y su carta lleva su figura)
-export const DE_PLANTILLA = { ane: 'pelotari_nuevo_chica1', inaki: 'pelotari_nuevo_chico1' };
+export const DE_PLANTILLA = { ane: 'pelotari_nuevo_chica1', inaki: 'pelotari_nuevo_chico1', maialen: 'pelotari_nuevo_chica2' };
 const idPlantilla = (n) => fold(String(n || '').split(/[,·(]/)[0]).split(/\s+/)[0] || '';
 const modeloDe = (nombre, c) => { const m = DE_PLANTILLA[idPlantilla(nombre)]; if (!m) return null; const k = c === 'rojo' ? m + '_rojo' : m; return HAY.has(k) ? k : null; };
 /** ¿Tiene ya ese pelotari de la plantilla su modelo nuevo? */
