@@ -198,6 +198,12 @@ misma escala». Así salió la chica (`pelotari_nuevo_chica1`), la primera aprob
   —frente y tres cuartos, de azul y de colorado—, no solo el cuello.** Lo que no arregla: mechones claros a la altura de la frente
   (Unai tiene alguno bajo el flequillo; se confunden con la frente que asoma entre el pelo) y las caras serias (Ane, Amaia), que son de
   Meshy y se arreglan repitiendo el modelo.
+- **La camiseta de la figura de carta, del mismo azul en todas** (12 dic 2026, revisión). La de Iñaki, la primera que se hizo, salió
+  con la camiseta más oscura (tono 207°, luz 0,79; las de los demás chicos, 204° y 0,91) y el dibujo de camuflaje menos marcado. Se
+  igualó a mano sobre la propia figura, sin generar otra: en lo que es azul de camiseta, tono −3,3°, la luz general de 0,79 a 0,905 y
+  el dibujo (lo que se aparta de la luz general) reforzado ×1,7 y algo más azul marino; la colorada se sacó de ahí con la misma cuenta
+  que `tools/pelotari-figura.mjs --rojo`. Para comprobarlo en una figura nueva: la mediana del azul de la camiseta debe andar por
+  204°–207° de tono y 0,85–0,91 de luz.
 - **Iñigo es «Tu pelotari»** (12 dic 2026). En la plantilla es el protagonista y no sale de rival: su modelo nuevo (`pelotari_nuevo_chico2`)
   sale con la carta «Tu pelotari» de «Elige tu pelotari», que lleva su figura nueva. Las dos cartas «Nuevo» siguen siendo el de rizos, te
   llames como te llames. `src/pelota/estiloPelotari.js`: `modoTuyo()` ('rizos' o 'aspecto'), `tuAspectoNuevo()`; el aspecto, el de
