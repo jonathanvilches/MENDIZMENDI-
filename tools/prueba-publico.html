@@ -24,6 +24,18 @@ try {
     const banco = new THREE.Mesh(new THREE.BoxGeometry(ks.length * sep, 0.04, 0.4), new THREE.MeshStandardMaterial({ color: 0x8a6a40 })); banco.position.set(0, +(P.get('banco') || 0.36), 0); if (P.get('banco') !== '0') S.add(banco);
     const ancho = ks.length * sep; cam.position.set(0, 1.0, ancho / (2 * Math.tan(15 * Math.PI / 180) * (W / H)) + 0.6); cam.lookAt(0, 0.75, 0);
     R.render(S, cam);
+  } else if (modo === 'vest') {
+    // el vestuario: cada figura (o solo la «f»), repetida con vestuarios distintos; la primera de cada fila, con el suyo
+    const { vestuarioDe } = await import('/src/actors/vestuario.js');
+    const cuales = P.get('f') != null ? [+P.get('f')] : F.map((_, k) => k), por = +(P.get('n') || 8), lejos = P.get('lejos') === '1', sep = +(P.get('sep') || 0.62), alto = +(P.get('alto') || 1.75), m4 = new THREE.Matrix4();
+    cuales.forEach((f, fila) => { const im = mallaPublico(F[f], por, !lejos), C = F[f].clips.aplaudePie || F[f].clips.salta;
+      for (let j = 0; j < por; j++) { m4.makeRotationY(+(P.get('ry') || 0.25)); m4.setPosition((j - (por - 1) / 2) * sep, -fila * alto, 0); im.setMatrixAt(j, m4); const a = im.userData.anim.array; a[j * 3] = C.f0; a[j * 3 + 1] = C.f0; a[j * 3 + 2] = 0;
+        if (j) im.userData.vest.array.set(vestuarioDe(F[f].nombre, P.get('bando') && j % 3 === 0 ? P.get('bando') : null, f === 1), j * 3); }
+      im.count = por; im.visible = true; im.instanceMatrix.needsUpdate = true; im.userData.anim.needsUpdate = true; im.userData.vest.needsUpdate = true; S.add(im); });
+    window.__zonas = F.map(f => ({ n: f.nombre, luz: f.vest.luz.map(x => +x.toFixed(3)), hay: f.vest.hay }));
+    const filas = cuales.length, ancho = por * sep, altoT = filas * alto, d = Math.max(ancho / (W / H), altoT) / (2 * Math.tan(15 * Math.PI / 180)) + 0.5;
+    cam.position.set(0, 0.8 - (filas - 1) * alto / 2, d); cam.lookAt(0, 0.8 - (filas - 1) * alto / 2, 0); suelo.visible = false;
+    R.render(S, cam);
   } else {
     // una grada pequeña con el público entero, para ver la celebración en marcha
     const spots = []; for (let r = 0; r < 4; r++) for (let k = 0; k < 9; k++) spots.push([(k - 4) * 1.1 + (r % 2) * 0.55, r * 0.45, -r * 0.85, 0]);

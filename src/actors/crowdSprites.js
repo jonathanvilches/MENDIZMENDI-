@@ -29,7 +29,9 @@ const SETS = {
   // abuelo y la abuela—, con su ropa de calle. tools/pelotaris10.mjs)
   // (y cinco más el mismo día, para que la grada no sea toda txapelas: el chico de la sudadera, la chica de la coleta,
   // el de las gafas, la rubia y un niño)
-  aficion: [{ meshy: 'aficion_hombre' }, { meshy: 'aficion_mujer' }, { meshy: 'aficion_abuelo' }, { meshy: 'aficion_abuela' },
+  // (gorro: lleva txapela; para el vestuario, su pelo es el que asoma —actors/vestuario.js—. conArriba: el pañuelo rojo de la
+  // mujer toma el color de su jersey y deja de verse; el autor, 12 dic 2026: «No es necesario que lleven pañuelicos rojos»)
+  aficion: [{ meshy: 'aficion_hombre', gorro: true }, { meshy: 'aficion_mujer', conArriba: ['#d22a1c'] }, { meshy: 'aficion_abuelo', gorro: true }, { meshy: 'aficion_abuela' },
     { meshy: 'aficion_joven' }, { meshy: 'aficion_chica' }, { meshy: 'aficion_gafas' }, { meshy: 'aficion_rubia' }, { meshy: 'aficion_nino' }],
 };
 const cache = new Map();
