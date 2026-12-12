@@ -90,8 +90,8 @@ modelo, sin coste.
 | Salir andando al centro y volver a su sitio | su andar de Meshy |
 | Saludar al público en la salida | Wave One Hand (290) |
 | Hablar con el pelotari | Stand and Chat (56) |
-| Cantar falta o pasa | levantar el brazo un momento, menos de un segundo, y bajarlo. Hoy lo deja 2,2 s recto hacia el cielo: el autor, «se quedan con el brazo derecho hacia arriba. Y no funcionan así» |
-| Señalar en el marcador el color del tanto | girarse y señalar, breve (lo de hoy, más corto) |
+| Cantar falta o pasa | levantar el brazo un momento y bajarlo. **Hecho el 12 dic (publicación 99)**: un segundo, con el codo algo doblado. El fallo de verdad era que el brazo no volvía a bajar («se quedan con el brazo derecho hacia arriba»): el reposo del modelo no mueve esos huesos y el giro del gesto se quedaba puesto. Vale también para los jueces nuevos (`reposaBrazo` y `anotaBrazo`, `src/game/fronton.js`) |
+| Señalar en el marcador el color del tanto | girarse y señalar, breve: 1,5 s (hecho el 12 dic) |
 | Echar la chapa y pasar la pelota al que saca por debajo | lo de hoy (la mano la lleva el juego) |
 
 ### Botilleros (entrenadores)

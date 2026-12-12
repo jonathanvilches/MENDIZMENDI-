@@ -314,23 +314,42 @@ function senalaJuez(J, call, b, col, court) {
   let jm = J[0]; for (const j of J) if (j.zl < jm.zl) jm = j;
   const pl = B.children.find(o => o.isMesh && o.geometry?.parameters?.height), h = pl?.geometry.parameters.height || 2;
   B.updateMatrixWorld(true); jm.indicaA = B.localToWorld(new THREE.Vector3(0, (pl?.position.y ?? 4.9) + (col === 'azul' ? 0.25 : -0.25) * h, 0.15));
-  jm.indicaEspera = jm.alza > 0 ? ALZA - 0.5 : 0.1; jm.indica = INDICA;
+  jm.indicaEspera = jm.alza > 0 ? ALZA - 0.3 : 0.1; jm.indica = INDICA;
 }
-// la señal del juez: el brazo derecho bien alto, recto y apuntando al cielo, algo abierto, unos 2 s (antes saludaba con
-// la mano, el gesto de los vecinos, y no se entendía que era tanto). Se pone encima de la animación: cada hueso del brazo
-// se gira lo justo para que apunte arriba, sea cual sea su postura, y se mezcla con la de reposo al subir y al bajar
-const ALZA = 2.2, _ja = new THREE.Vector3(), _jb = new THREE.Vector3(), _jd = new THREE.Vector3(), _jq = new THREE.Quaternion(), _jq2 = new THREE.Quaternion(), _jq3 = new THREE.Quaternion(), _jI = new THREE.Quaternion();
+// la señal del juez: levanta el brazo derecho un momento y lo baja (antes saludaba con la mano, el gesto de los vecinos, y no se
+// entendía que era tanto). Se pone encima de la animación: cada hueso del brazo se gira lo justo para que apunte arriba, sea cual
+// sea su postura, y se mezcla con la de reposo al subir y al bajar.
+// (12 dic 2026; el autor: «los movimientos de los brazos de los jueces actuales se quedan con el brazo derecho hacia arriba. Y no
+// funcionan así»: lo tenía 2,2 s tieso apuntando al cielo. Ahora es un gesto de un segundo —sube en 0,2 s, aguanta 0,4 y baja— y
+// con el brazo de una persona: algo abierto y adelantado, y el codo un poco doblado, con el antebrazo más vertical que el brazo)
+const ALZA = 1.0, _ja = new THREE.Vector3(), _jb = new THREE.Vector3(), _jd = new THREE.Vector3(), _jq = new THREE.Quaternion(), _jq2 = new THREE.Quaternion(), _jq3 = new THREE.Quaternion(), _jI = new THREE.Quaternion(), _jf = new THREE.Vector3(), _jg = new THREE.Vector3(), _jh = new THREE.Vector3();
+// EL BRAZO VUELVE A SU SITIO (12 dic 2026; el autor: «los jueces actuales se quedan con el brazo derecho hacia arriba»). Los gestos
+// del juez giran el brazo y el antebrazo encima de lo que deja la animación. Pero el reposo de estos modelos no mueve esos huesos
+// en cada fotograma, así que lo girado en el fotograma anterior seguía puesto y, al acabar el gesto, el brazo se quedaba arriba (o
+// señalando el marcador) el resto del partido. Antes de los gestos se devuelve cada hueso a como lo dejó la animación —si es que
+// nadie lo ha movido desde nuestro último giro— y después se apunta cómo queda, para saberlo en el fotograma siguiente
+function reposaBrazo(j) {
+  if (!j.glb?.root) return;
+  if (!j.brazo) { const B = {}; j.glb.root.traverse(o => { if (o.isBone) for (const k of ['RightArm', 'RightForeArm', 'RightHand', 'Spine1']) if (!B[k] && new RegExp(k + '$').test(o.name)) B[k] = o; }); j.brazo = B; }
+  const M = j.brazoBase || (j.brazoBase = new Map());
+  for (const b of [j.brazo.RightArm, j.brazo.RightForeArm]) { if (!b) continue;
+    let m = M.get(b); if (!m) M.set(b, m = { base: b.quaternion.clone(), puesto: b.quaternion.clone() });
+    if (m.puesto.angleTo(b.quaternion) < 1e-4) b.quaternion.copy(m.base); else m.base.copy(b.quaternion); }
+}
+function anotaBrazo(j) { if (j.brazoBase) for (const [b, m] of j.brazoBase) m.puesto.copy(b.quaternion); }
 function brazoJuez(j, dt) {
   if (!(j.alza > 0) || !j.glb?.root) return;
   j.alza = Math.max(0, j.alza - dt);
   if (!j.brazo) { const B = {}; j.glb.root.traverse(o => { if (o.isBone) for (const k of ['RightArm', 'RightForeArm', 'RightHand', 'Spine1']) if (!B[k] && new RegExp(k + '$').test(o.name)) B[k] = o; }); j.brazo = B; }
   const { RightArm: arm, RightForeArm: fore, RightHand: hand, Spine1: sp } = j.brazo; if (!arm || !fore || !hand) return;
-  const w = THREE.MathUtils.smoothstep(Math.min((ALZA - j.alza) / 0.22, j.alza / 0.3), 0, 1); if (w <= 0) return;
+  const w = THREE.MathUtils.smoothstep(Math.min((ALZA - j.alza) / 0.2, j.alza / 0.4), 0, 1); if (w <= 0) return;
   j.glb.root.updateMatrixWorld(true);
-  // (hacia arriba y un poco hacia fuera, del lado del brazo)
+  // (hacia arriba, un poco hacia fuera —del lado del brazo— y un poco adelante; el antebrazo, casi a plomo: el codo, algo doblado)
   arm.getWorldPosition(_ja); (sp || arm.parent).getWorldPosition(_jb); _jd.subVectors(_ja, _jb).setY(0); if (_jd.lengthSq() > 1e-6) _jd.normalize();
-  const dir = _jd.multiplyScalar(0.28).add(_ja.set(0, 1, 0)).normalize();
-  for (const [b, c] of [[arm, fore], [fore, hand]]) {
+  const fuera = _jf.copy(_jd), alante = _jg.crossVectors(_ja.set(0, 1, 0), fuera);
+  const dirBrazo = _jd.set(0, 1, 0).addScaledVector(fuera, 0.42).addScaledVector(alante, 0.22).normalize();
+  const dirAnte = _jh.set(0, 1, 0).addScaledVector(fuera, 0.06).addScaledVector(alante, 0.12).normalize();
+  for (const [b, c, dir] of [[arm, fore, dirBrazo], [fore, hand, dirAnte]]) {
     b.getWorldPosition(_ja); c.getWorldPosition(_jb); const d = _jb.sub(_ja).normalize();
     _jq.setFromUnitVectors(d, dir); _jq2.copy(_jI).slerp(_jq, w);
     b.getWorldQuaternion(_jq3); _jq3.premultiply(_jq2);
@@ -338,8 +357,9 @@ function brazoJuez(j, dt) {
   }
 }
 // (y el color del tanto: vuelto hacia el marcador, el brazo derecho entero —brazo y antebrazo en línea— apunta a la fila del
-// color, unos 2 s; mientras espera a que acabe la señal de falta, nada. El cuerpo se gira solo: la mirada va al marcador)
-const INDICA = 2.1;
+// color, un momento —1,5 s con el giro; antes, 2,1—; mientras espera a que acabe la señal de falta, nada. El cuerpo se gira solo: la
+// mirada va al marcador)
+const INDICA = 1.5;
 function indicaJuez(j, dt) {
   if (!(j.indica > 0) || !j.indicaA || !j.glb?.root) return;
   if (j.indicaEspera > 0) { j.indicaEspera -= dt; return; }
@@ -1200,7 +1220,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       // (los jueces siguen la pelota con la mirada)
       // (los botilleros: sentados en su silla; en el descanso, con su pelotari ya sentado, llegan andando hasta delante de él)
       try { if (botis.length) { const D = match.desc, b = fronton.court?.ball, bola = b && b.visible !== false ? b.getWorldPosition(_bolaW) : null; for (const a of botis) { mueveBotillero(a, D, dt, bola, match); fueraDeCamara(a.obj, G.camera?.position); fueraDeCamara(a.sentado, G.camera?.position); } } } catch (e) { console.warn('botilleros', e); botis = []; }
-      try { if (jueces.length) { const b = match.game.ball.p, w = fronton.court.group.localToWorld(_jv.set(b.x, 0, b.z)); for (const j of jueces) { j.mira = j.indica > 0 && j.indicaA && !(j.indicaEspera > 0.3) ? j.indicaA : j.lanza > 0 && j.lanzaA ? j.lanzaA : w; paseoJuez(j, dt); j.update(dt, null); brazoJuez(j, dt); indicaJuez(j, dt); lanzaJuez(j, dt); sostieneJuez(j, dt); fueraDeCamara(j.obj, G.camera?.position); } } } catch (e) { console.warn('jueces', e); apunta('jueces', e); jueces = []; }
+      try { if (jueces.length) { const b = match.game.ball.p, w = fronton.court.group.localToWorld(_jv.set(b.x, 0, b.z)); for (const j of jueces) { j.mira = j.indica > 0 && j.indicaA && !(j.indicaEspera > 0.3) ? j.indicaA : j.lanza > 0 && j.lanzaA ? j.lanzaA : w; paseoJuez(j, dt); j.update(dt, null); reposaBrazo(j); brazoJuez(j, dt); indicaJuez(j, dt); lanzaJuez(j, dt); sostieneJuez(j, dt); anotaBrazo(j); fueraDeCamara(j.obj, G.camera?.position); } } } catch (e) { console.warn('jueces', e); apunta('jueces', e); jueces = []; }
     };
     })().catch(fail);
     function done(r) {
