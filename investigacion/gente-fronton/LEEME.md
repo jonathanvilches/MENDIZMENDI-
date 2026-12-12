@@ -142,7 +142,12 @@ del pelo y del pantalón, y sale gente distinta sin generar más modelos.
 
 - Lámina: 3,25 créditos de Higgsfield.
 - Modelo de Meshy con huesos: unos 41 créditos.
-- Animación de Meshy: unos 3 créditos cada una (por confirmar con la primera).
+- Animación de Meshy: **3 créditos cada una** (confirmado el 12 dic 2026 con «Idle 3» sobre el juez de prueba). Se pide con
+  `POST /openapi/v1/animations {rig_task_id, action_id}` (la tarea de huesos del personaje y el número del movimiento) y se recoge en
+  `GET /openapi/v1/animations/<id>`: da `animation_glb_url` (el personaje entero con sus 65 huesos —dedos incluidos— y un solo clip,
+  «Armature|<nombre>|baselayer»; Idle 3 dura 10 s) y `animation_fbx_url`. Cada clip se pasa al modelo del personaje con
+  `tools/meshy-rig-vecino.mjs`, como andar y correr. Va ligada a la tarea de huesos: si el personaje se repite, sus animaciones también.
+- Un personaje entero de Meshy (modelo, textura y huesos): **40 créditos** (medido el 12 dic 2026 con quince pelotaris).
 
 ## Lo que se descartó
 

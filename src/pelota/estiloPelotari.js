@@ -42,7 +42,7 @@ const K = 'pelotaris-estilo';
 // (12 dic 2026: los que van entrando, uno por uno —tools/pelotari-de-plantilla.sh—; el primero de los chicos, el de rizos, es el tuyo
 // cuando tu pelotari aún no tiene su modelo)
 const par = (k) => ({ azul: 'pelotari_nuevo' + (k ? '_' + k : ''), rojo: 'pelotari_nuevo' + (k ? '_' + k : '') + '_rojo' });
-export const NUEVOS = { chico: ['', 'chico1', 'chico2', 'chico3'].map(par), chica: ['chica1', 'chica2', 'chica3', 'chica4'].map(par) };
+export const NUEVOS = { chico: ['', 'chico1', 'chico2', 'chico3', 'chico4', 'chico5', 'chico6', 'chico7'].map(par), chica: ['chica1', 'chica2', 'chica3', 'chica4', 'chica5', 'chica6'].map(par) };
 // (los que hay en la carpeta de los personajes de Meshy; solo los nombres: no se carga nada hasta el partido)
 const HAY = new Set(Object.keys(import.meta.glob('@meshy-full/pelotari_nuev*.glb')).map(p => p.split('/').pop().replace('.glb', '')));
 /** ¿Está ya alguno de los pelotaris nuevos en el juego? */
@@ -87,7 +87,8 @@ const clave = (n) => String(n || '').split(',')[0].trim().toLowerCase().replace(
 // nuevos… hay que crear imágenes nuevas para ellas, para ellos»; «súbelos a pelotaris para que se puedan elegir»—. Hechos con el cuerpo
 // del de rizos y su propia cabeza, tools/pelotari-cabeza.mjs. Por el nombre tal cual de la plantilla —no el que se le parece—: con ese
 // nombre, de rival o elegido en «Elige tu pelotari», sale con el suyo y su carta lleva su figura)
-export const DE_PLANTILLA = { ane: 'pelotari_nuevo_chica1', inaki: 'pelotari_nuevo_chico1', maialen: 'pelotari_nuevo_chica2', inigo: 'pelotari_nuevo_chico2', unai: 'pelotari_nuevo_chico3', oihana: 'pelotari_nuevo_chica3', garazi: 'pelotari_nuevo_chica4' };
+export const DE_PLANTILLA = { ane: 'pelotari_nuevo_chica1', inaki: 'pelotari_nuevo_chico1', maialen: 'pelotari_nuevo_chica2', inigo: 'pelotari_nuevo_chico2', unai: 'pelotari_nuevo_chico3', oihana: 'pelotari_nuevo_chica3', garazi: 'pelotari_nuevo_chica4',
+  ander: 'pelotari_nuevo_chico4', mikel: 'pelotari_nuevo_chico5', aitor: 'pelotari_nuevo_chico6', xabier: 'pelotari_nuevo_chico7', amaia: 'pelotari_nuevo_chica5', irati: 'pelotari_nuevo_chica6' };
 const idPlantilla = (n) => fold(String(n || '').split(/[,·(]/)[0]).split(/\s+/)[0] || '';
 const modeloDeId = (id, c) => { const m = DE_PLANTILLA[id]; if (!m) return null; const k = c === 'rojo' ? m + '_rojo' : m; return HAY.has(k) ? k : null; };
 const modeloDe = (nombre, c) => modeloDeId(idPlantilla(nombre), c);
