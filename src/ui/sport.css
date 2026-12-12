@@ -119,12 +119,13 @@ button.gx-card { border: 0; padding: 0; background: none; font-family: var(--f-c
 .gx-card.lock .gx-lin { background: rgba(190, 160, 255, .18); }
 /* (la figura, a la derecha, de la corona hasta el nombre, que cae sobre su parte desvanecida, y de busto, como la foto de
    esas cartas: la imagen, de cuerpo entero y de 2 por 3, se agranda hasta que su mitad de arriba, de la cabeza a la
-   cintura, llena la caja, y la caja recorta el resto) */
-.gx-card .gx-fig { position: absolute; z-index: 0; right: 2%; top: calc(var(--w) * .07); width: 66%; height: calc(var(--w) * .73); overflow: hidden; -webkit-mask-image: linear-gradient(180deg, #000 68%, rgba(0, 0, 0, .5) 86%, transparent); mask-image: linear-gradient(180deg, #000 68%, rgba(0, 0, 0, .5) 86%, transparent); }
+   cintura, llena la caja, y la caja recorta el resto. Desde el 13 dic, más grande y más arriba —la cabeza, justo bajo la línea
+   de la corona—: con las figuras igualadas, el autor las veía «pequeñas y bajas») */
+.gx-card .gx-fig { position: absolute; z-index: 0; right: 0; top: calc(var(--w) * .045); width: 76%; height: calc(var(--w) * .77); overflow: hidden; -webkit-mask-image: linear-gradient(180deg, #000 68%, rgba(0, 0, 0, .5) 86%, transparent); mask-image: linear-gradient(180deg, #000 68%, rgba(0, 0, 0, .5) 86%, transparent); }
 /* (de ancho fijo —todas las figuras son de 2 por 3— y centrada sin translateX(-50%): en el iPhone, la figura que «respira» empezaba su
    animación antes de cargarse la imagen, con ancho 0, y Safari se quedaba con ese medio ancho, 0: la figura salía corrida media carta a
    la derecha, con solo el pelo y un hombro asomando. El autor, 10 dic 2026: «las imágenes salen descuadradas en las tarjetas») */
-.gx-card .gx-fig > img.pf { position: absolute; left: calc(50% - var(--w) * 1.4 / 3); top: calc(var(--w) * .02); height: calc(var(--w) * 1.4); width: calc(var(--w) * 1.4 * 2 / 3); max-width: none; object-fit: contain; object-position: 50% 0; }
+.gx-card .gx-fig > img.pf { position: absolute; left: calc(50% - var(--w) * 1.72 / 3); top: calc(var(--w) * -.028); height: calc(var(--w) * 1.72); width: calc(var(--w) * 1.72 * 2 / 3); max-width: none; object-fit: contain; object-position: 50% 0; }
 /* (la figura fija respira: se estira un pelo y vuelve, despacio. Para las cartas cuya figura aún no tiene la
    animada, pf-an, que ya se mueve sola; con scale, que no repinta la carta. El autor, 18 de noviembre de 2026: «las cards
    deben estar animadas») */
