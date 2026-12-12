@@ -239,7 +239,9 @@ export function posturaSentado(T, obj, w, fx, fz, o = {}) {
 // qué le hace daño), y solo si aún no ha pasado nada, lo que sabe del rival por su ficha, y todo lo que dice el juego lo
 // cumple: la mano mala (game.js, calidad: al diestro le cuesta la pared; al zurdo, el ancho), el cansancio (corre menos y
 // llega tarde a las dejadas), su golpe estrella (el que más busca), la fuerza y las piernas. {o} {lo} {el}: chico o chica)
-const gen = (s, chica) => s.replace(/\{o\}/g, chica ? 'a' : 'o').replace(/\{lo\}/g, chica ? 'la' : 'lo').replace(/\{el\}/g, chica ? 'ella' : 'él').replace(/\{e\}/g, chica ? 'a' : 'e');
+// ({yo-o}: el de tu pelotari, que también puede ser chica —13 dic 2026, el autor: «que los comentarios… al jugador tengan sentido»—: antes, a
+// todas se les decía «Tranquilo» o «Estás cansado»)
+const gen = (s, chica, yoChica = false) => s.replace(/\{yo-o\}/g, yoChica ? 'a' : 'o').replace(/\{o\}/g, chica ? 'a' : 'o').replace(/\{lo\}/g, chica ? 'la' : 'lo').replace(/\{el\}/g, chica ? 'ella' : 'él').replace(/\{e\}/g, chica ? 'a' : 'e');
 const NUM = { es: ['cero', 'un', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'] };
 const num = (n, lang) => (NUM[lang] || [])[n] || String(n);
 
@@ -259,12 +261,12 @@ const recuerda = (id) => {
   try { localStorage.setItem(MEM_K, JSON.stringify(m)); } catch (e) { /* sin guardado: solo en este partido */ }
 };
 // (una frase de la lista: de las que no ha dicho hace poco, una cualquiera; si no, la más antigua)
-function elige(clave, arr, chica, dichos) {
+function eligeF(clave, arr, chica, dichos, yoChica = false) {
   const m = memoria(), ids = arr.map((_, i) => `${clave}:${i}`);
   const nuevas = ids.map((id, i) => [id, i]).filter(([id]) => !m.includes(id) && !dichos.has(id));
   const [id, i] = nuevas.length ? nuevas[Math.floor(Math.random() * nuevas.length)] : ids.map((id, i) => [id, i]).sort((a, b) => m.indexOf(a[0]) - m.indexOf(b[0]))[0];
   dichos.add(id); recuerda(id);
-  return gen(arr[i], chica);
+  return gen(arr[i], chica, yoChica);
 }
 // (cuánto de lo de una lista ha dicho ya hace poco: 0, nada; 1, todo)
 const gastado = (clave, arr) => { const m = memoria(); return arr.filter((_, i) => m.includes(`${clave}:${i}`)).length / Math.max(1, arr.length); };
@@ -274,8 +276,8 @@ const gastado = (clave, arr) => { const m = memoria(); return arr.filter((_, i) 
  *  este partido (para no repetir); final: si es la final del campeonato (y entonces, al acabar, ánimo para la final: el
  *  autor, 25 de noviembre de 2026: «y que den ánimos, mucho ánimo para la final. Venga, que tú puedes, aguanta,
  *  resiste. Intenta meter la pelota en la mano»). Devuelve { quien, lineas: [dos o tres frases], bien }. */
-export function consejo(g, arq = {}, lang = 'es', chica = false, dichos = new Set(), final = false) {
-  const L = FR[lang] || FR.es;
+export function consejo(g, arq = {}, lang = 'es', chica = false, dichos = new Set(), final = false, yoChica = false) {
+  const L = FR[lang] || FR.es, elige = (c, a, ch, d) => eligeF(c, a, ch, d, yoChica);
   const rv = g.players?.rival, yo = g.players?.you, por = g.stats?.por || {}, mio = por.you || {}, suyo = por.rival || {}, F = mio.faltas || {};
   const enR = rv?.en ?? 1, enY = yo?.en ?? 1, dif = (g.score?.you ?? 0) - (g.score?.rival ?? 0);
   const ag = g.qual?.rival?.agilidad ?? 3;   // (cuanta más agilidad, menos le cuesta su mano mala: game.js, calidad)
@@ -349,18 +351,18 @@ export function porQuePierdes(call, R) {
 }
 /** Lo que te dice tu botillero tras n tantos perdidos seguidos (vez: cuántas veces lo ha dicho ya en este partido;
  *  causas: por qué se han perdido, porQuePierdes, del más antiguo al último). */
-export function animoRacha(lang = 'es', vez = 0, chica = false, causas = []) {
+export function animoRacha(lang = 'es', vez = 0, chica = false, causas = [], yoChica = false) {
   const P = RACHA_POR[lang] || RACHA_POR.es, ult = causas.slice(-3).filter(Boolean), cuenta = {};
   for (const c of ult) cuenta[c] = (cuenta[c] || 0) + 1;
   const [mas] = Object.entries(cuenta).sort((a, b) => b[1] - a[1]);
   // (cada frase, de las que no ha dicho hace poco: elige, como el consejo del descanso)
-  if (mas && mas[1] >= 2 && P[mas[0]]) return elige('racha-' + mas[0], P[mas[0]], chica, new Set());
-  return elige('racha', RACHA[lang] || RACHA.es, chica, new Set());
+  if (mas && mas[1] >= 2 && P[mas[0]]) return eligeF('racha-' + mas[0], P[mas[0]], chica, new Set(), yoChica);
+  return eligeF('racha', RACHA[lang] || RACHA.es, chica, new Set(), yoChica);
 }
 /** Lo que el rival te ha leído (pelota/cabeza.js, lecturas: { que: 'saque'|'busca'|'plan', dato }), dicho por tu botillero
  *  en su bocadillo. null si no hay frase para eso */
-export function leeTe(l, lang = 'es', chica = false) {
+export function leeTe(l, lang = 'es', chica = false, yoChica = false) {
   const P = LEE[lang] || LEE.es, G = GOLPE_LEE[lang] || GOLPE_LEE.es;
   const arr = l?.que === 'plan' ? P.plan.map(t => t.replace('{golpe}', G[l.dato] || G.normal)) : P[l?.que]?.[l?.dato];
-  return arr?.length ? elige(`lee-${l.que}-${l.dato}`, arr, chica, new Set()) : null;
+  return arr?.length ? eligeF(`lee-${l.que}-${l.dato}`, arr, chica, new Set(), yoChica) : null;
 }

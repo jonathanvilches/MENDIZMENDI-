@@ -14,6 +14,7 @@
 import { PILOTA } from '../web/pilota.js';
 import { pelotariGirl, tuAspectoId, esTuNombre } from '../ui/pelotariFig.js';
 import { fold } from '../util/text.js';
+import { ESTRELLAS } from '../data/estrellas.js';
 // (la figura del chico nuevo para su carta, de cuerpo entero como las de los de siempre, de azul y de colorado, con los brazos
 // cruzados como en los retratos de los pelotaris profesionales: ilustradas con Higgsfield a partir de su modelo 3D, con el
 // acabado de las cartas de siempre; el autor, 2 dic 2026: «que salga con los brazos cruzados»)
@@ -92,7 +93,11 @@ export const DE_PLANTILLA = { ane: 'pelotari_nuevo_chica1', inaki: 'pelotari_nue
   jokin: 'pelotari_nuevo_chico8', nahia: 'pelotari_nuevo_chica9', miren: 'pelotari_nuevo_chica10',
   // (12 dic 2026, noche: los seis que faltaban; con ellos, los 22 de la plantilla tienen ya su modelo nuevo)
   julen: 'pelotari_nuevo_chico9', ekaitz: 'pelotari_nuevo_chico10', asier: 'pelotari_nuevo_chico11', nerea: 'pelotari_nuevo_chica11', leire: 'pelotari_nuevo_chica7', uxue: 'pelotari_nuevo_chica8' };
-const idPlantilla = (n) => fold(String(n || '').split(/[,·(]/)[0]).split(/\s+/)[0] || '';
+// (LOS PELOTARIS ESTRELLA —data/estrellas.js—, CON EL MODELO Y LA FIGURA DE SU BASE, 13 dic 2026; el autor: «Asegúrate que corresponde cada
+// imagen con cada pelotari». Su carta llevaba la ilustración antigua de su base y en la cancha jugaban con un modelo nuevo cualquiera.
+// Ahora los dos, el de su base de la plantilla —«Iker Garaioa», el de Unai—, como ya hacía pelotariId con las figuras de siempre)
+const idPlantilla = (n) => { const s = String(n || '').split(/[,·(]/)[0].trim().toLowerCase(); const E = s && ESTRELLAS.find(e => e.name.toLowerCase() === s || e.name.split(' ')[0].toLowerCase() === s);
+  return fold(E ? E.base : s).split(/\s+/)[0] || ''; };
 const modeloDeId = (id, c) => { const m = DE_PLANTILLA[id]; if (!m) return null; const k = c === 'rojo' ? m + '_rojo' : m; return HAY.has(k) ? k : null; };
 const modeloDe = (nombre, c) => modeloDeId(idPlantilla(nombre), c);
 /** ¿Tiene ya ese pelotari de la plantilla su modelo nuevo? */

@@ -14,7 +14,7 @@ import { fold } from '../util/text.js';
 import { byId } from '../util/glob.js';
 import { figuraAnimada } from './videos.js';
 import { profile } from '../game/profile.js';
-import { hayNuevos, estiloElegido, tieneModeloNuevo, figuraNuevo, modoTuyo, tuAspectoNuevo } from '../pelota/estiloPelotari.js';   // (se usan solo dentro de las funciones: los dos archivos se importan el uno al otro)
+import { hayNuevos, estiloElegido, figuraNuevo, modoTuyo, tuAspectoNuevo } from '../pelota/estiloPelotari.js';   // (se usan solo dentro de las funciones: los dos archivos se importan el uno al otro)
 
 const ROJO = byId(import.meta.glob('@pelotaris/rojo/*.webp', { eager: true, query: '?url', import: 'default' }));
 const AZUL = byId(import.meta.glob('@pelotaris/azul/*.webp', { eager: true, query: '?url', import: 'default' }));
@@ -102,9 +102,13 @@ function figId(name) {
 // tienen, con su figura de siempre; las leyendas, con la suya.
 // (TU NOMBRE: con la carta «Tu pelotari» sales con el pelotari de tu aspecto —Iñigo, sin elegir otro—, y tu figura es la suya nueva; con
 // las cartas «Nuevo», el de rizos, cada pantalla pone su figura: aquí, la de siempre, aunque te llames como uno de la plantilla)
+// (13 dic 2026, el autor: «Asegúrate que corresponde cada imagen con cada pelotari». Con los nuevos, la figura sale SIEMPRE del mismo modelo
+// con el que juega en la cancha —estiloPelotari.js, eligeNuevo, la misma cuenta que game/fronton.js—: tú, el de rizos o el de tu aspecto, según
+// la carta con que juegas —antes, con la del de rizos, aquí salía la ilustración antigua de Iñigo—; los demás, el suyo, y el que no es de la
+// plantilla —el pelotari de un pueblo con otro nombre—, el mismo modelo nuevo que le toca por su nombre —antes, la ilustración antigua de otro—)
 const nuevaDe = (name, side) => { try { if (!hayNuevos() || estiloElegido() !== 'nuevo') return null; const c = side === 'azul' ? 'azul' : 'rojo';
-  if (esTuNombre(name)) return modoTuyo() === 'aspecto' && tuAspectoNuevo() ? figuraNuevo(c, '', true, 'aspecto') : null;
-  return tieneModeloNuevo(name) ? figuraNuevo(c, name, false) : null; } catch (e) { return null; } };
+  if (esTuNombre(name)) return figuraNuevo(c, '', true, modoTuyo() === 'aspecto' && tuAspectoNuevo() ? 'aspecto' : 'rizos');
+  return figuraNuevo(c, name, false); } catch (e) { return null; } };
 /** La imagen (la de color entera; la roja, si el azul se monta encima) */
 export const pelotariSrc = (name, side = 'rojo') => { const u = leyFig(name, side) || nuevaDe(name, side); if (u) return u; const id = figId(name); return (side === 'azul' && AZUL[id]) || ROJO[id]; };
 /** HTML de la figura, siempre una sola imagen (class: «pf» y la que se pida; pf-az si lleva el rojo de fondo; big: la

@@ -90,10 +90,12 @@ const ALTO_JUEZ = 1.812;
 // (12 dic 2026: los jueces nuevos, diseñados enteros en Meshy con cuerpo de adulto de verdad, cada uno a su altura: el juez, 1,80, como
 // los pelotaris —1,81 con el pelo—, y la jueza, 1,68. El autor: «Las composiciones corporales de los seres humanos deben ser iguales
 // entre unos y otros. La única diferencia que hay es si es hombre o mujer…»; investigacion/gente-fronton/LEEME.md)
-const ALTO_JUECES = { juez_nuevo: 1.8, jueza_nueva: 1.68 };
+const ALTO_JUECES = { pelotari_nuevo_juez: 1.799, pelotari_nuevo_jueza: 1.787 };
 // (solo en Herri Pilota, con los pelotaris nuevos; en Herriz Herri, con los de estilo explorador, los jueces de siempre)
 const PILOTA_APP = typeof window !== 'undefined' && (!!window.__PILOTA__ || new URLSearchParams(location.search).get('app') === 'pilota');
-const JUECES = PILOTA_APP ? ['juez_nuevo', 'jueza_nueva', 'juez_nuevo'] : ['juez_hombre', 'juez_mujer', 'juez_hombre'];
+// (13 dic 2026: en Herri Pilota, el juez y la jueza con el cuerpo de los pelotaris —glbChar.js, NUEVOS_COMO_RIZOS—: andan y miden como ellos.
+// El autor, de los de Meshy: «andan como a trompicones. No me gustan, no los quiero». Aquellos, juez_nuevo y jueza_nueva, ya no están)
+const JUECES = PILOTA_APP ? ['pelotari_nuevo_juez', 'pelotari_nuevo_jueza', 'pelotari_nuevo_juez'] : ['juez_hombre', 'juez_mujer', 'juez_hombre'];
 function makeJueces(G, C) {
   const g = C.group; g.updateMatrixWorld(true);
   const yaw = new THREE.Euler().setFromQuaternion(g.getWorldQuaternion(new THREE.Quaternion()), 'YXZ').y, x = COURT.W / 2 + (C.contra || 2.6) * 0.62;
@@ -236,8 +238,10 @@ const vivoSentado = (a, dt) => { if (a.sentadoRig && a.sentado?.visible) a.senta
 // manos a la cabeza. Luego vuelve a estar sentado: playOnce encadena «Sienta»)
 function reaccionaBotilleros(botis, e) {
   for (const a of botis) { const c = a.sentadoRig?.char; if (!c || !a.sentado?.visible || /^(Aplaude|Lamenta)$/.test(c.oneShot?.name || '')) continue;
-    if (a.lado === e.winner) c.playOnce('Aplaude', 3.3, false, 'Sienta');
-    else if (e.final || Math.random() < 0.34) c.playOnce('Lamenta', 4.8, false, 'Sienta'); }
+    // (13 dic 2026: al ritmo de su pelotari —pelota/game.js, celebra y lamenta—: aplaude cuando él celebra y se lamenta cuando él se lamenta;
+    // antes aplaudía en todos los tantos. Sin esos datos, como antes)
+    if (a.lado === e.winner) { if (e.celebra ?? true) c.playOnce('Aplaude', 3.3, false, 'Sienta'); }
+    else if (e.lamenta ?? (e.final || Math.random() < 0.34)) c.playOnce('Lamenta', 4.8, false, 'Sienta'); }
 }
 const giroCorto = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 // (sentado, la cabeza tras la pelota, como quien sigue el partido: de lado, hasta unos 60°, y de arriba abajo, poco, que el
@@ -1240,7 +1244,9 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
           const to = aW(p); if (p.desde) { const d0 = aW(p.desde); j.pos.x = d0.x; j.pos.z = d0.z; j.heading = Math.atan2(to.x - d0.x, to.z - d0.z); j.speed = 0; }
           j.paseo = { to, v: p.v, mira: aW({ x: p.x + Math.sin(p.yaw) * 4, z: p.z + Math.cos(p.yaw) * 4 }) }; });
         else if (que === 'listos') return JC.every(j => !j.paseo || j.paseo.llega);
-        else if (que === 'saluda') JC.forEach((j, i) => { if (i && j.paseo) j.wave = 2.4; });   // (el de la chapa la tiene en la mano: la enseña)
+        // (en Herri Pilota, los jueces con el cuerpo de los pelotaris no saludan a la grada: su «saludo» es el puño del pelotari, y un juez no
+        // celebra nada —13 dic 2026, revisión de qué movimientos tienen sentido—; saludan los pelotaris y el juez de la chapa la enseña)
+        else if (que === 'saluda') JC.forEach((j, i) => { if (i && j.paseo && !PILOTA_APP) j.wave = 2.4; });   // (el de la chapa la tiene en la mano: la enseña)
         else if (que === 'llega') JC.forEach(j => { const P = j.paseo; if (P && !P.casa) { j.pos.x = P.to.x; j.pos.z = P.to.z; j.speed = 0; } });
         else if (que === 'mano') { const h = manoJuez(JC[0]); return h ? a.copy(h) : null; }
         else if (que === 'sostiene') JC[0].sostiene = a ? aW(a, a.y) : null;

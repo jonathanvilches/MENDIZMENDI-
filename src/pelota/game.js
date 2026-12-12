@@ -1002,10 +1002,20 @@ export class PelotaGame {
     this.stats.log?.push({ w: winner, call, hits: R?.hits || 0, kind: R?.serve ? 'saque' : R?.volea && /^(normal|pared|ancho|largo)$/.test(R?.real || R?.kind || 'normal') ? 'volea' : R?.real || R?.kind || '', sub: R?.real ? R.realSub || '' : R?.sub || '', you: this.score.you, rival: this.score.rival });   // (sub: hacia dónde, para los comentarios: dejada al txoko o al ancho…)
     // el último tanto: el partido se decide y el frontón entero aplaude (se deja más tiempo antes del final)
     this.finalPoint = this.score[winner] >= this.target;
-    this.emit({ type: 'call', call, winner, score: { ...this.score }, kantari: kantari(this.score.rival, this.score.you), final: this.finalPoint });
+    // (QUIÉN CELEBRA Y QUIÉN SE LAMENTA, Y CUÁNDO —13 dic 2026; el autor: «haz una revisión a fondo para ver qué acciones o movimientos tienen
+    // sentido y cuáles no»—. Antes, en cada tanto, el que ganaba celebraba con el puño y el otro se llevaba las manos a la cabeza, siempre: en
+    // un partido de verdad no es así. Ahora el que gana celebra un buen tanto suyo —de saque, dejada, cortada, dos paredes o gancho, o tras un
+    // peloteo largo—, una racha de tres, un tanto apretado del final o el del partido; y el que pierde se lamenta de un fallo suyo —chapa, pasa,
+    // falta, fuera— cuando aprieta el marcador, a veces otras, y en el último. El resto, los dos se vuelven a su sitio sin más: gana y pierde)
+    const log = this.stats.log || []; let racha = 0; for (let i = log.length - 1; i >= 0 && log[i].w === winner; i--) racha++;
+    const apurado = Math.max(this.score.you, this.score.rival) >= this.target - 2, hecho = call === 'bote', K = R?.real || R?.kind || '';
+    const bueno = hecho && (!!R?.serve || /^(dejada|cortada|dosparedes|gancho)$/.test(K) || (R?.hits || 0) >= 10);
+    const celebra = this.finalPoint || racha >= 3 || (apurado && hecho) || (bueno && this.rnd() < 0.7);
+    const lamenta = !hecho && (this.finalPoint || apurado || this.rnd() < 0.3);
+    this.emit({ type: 'call', call, winner, score: { ...this.score }, kantari: kantari(this.score.rival, this.score.you), final: this.finalPoint, celebra, lamenta });
     if (!this.finalPoint) for (const l of this.cab.rival?.lecturas() || []) this.emit({ type: 'lectura', ...l });   // (lo que te ha leído: tu botillero te lo dice)
-    for (const id of this.team(winner)) { const P = this.players[id]; P.act = 'cheer'; P.actT = 0; }
-    for (const id of this.team(this.other(winner))) { const L = this.players[id]; L.act = 'sad'; L.actT = 0; }
+    for (const id of this.team(winner)) { const P = this.players[id]; P.act = celebra ? 'cheer' : 'gana'; P.actT = 0; }
+    for (const id of this.team(this.other(winner))) { const L = this.players[id]; L.act = lamenta ? 'sad' : 'pierde'; L.actT = 0; }
   }
   onBallEvent(e) {
     const R = this.rally; if (!R || this.phase !== 'rally') return;
@@ -1405,7 +1415,7 @@ export class PelotaGame {
     // (su propia velocidad, suavizada: la de cada uno —tu palanca quieta, la cabeza del rival— la frenaba a la mitad)
     for (const id of this.ids) { const p = this.players[id], t = T[id]; p.vuelve = false; if (!t || p.est) { p.vv = null; continue; }
       if ((id === 'you' && !this.autoplay && Math.hypot(inp.mx || 0, inp.mz || 0) > 0.2) || this.phaseT < (p.act === 'cheer' ? VUELTA_TANTO.gana : VUELTA_TANTO.pierde)) { p.vv = null; continue; }
-      if (p.act === 'cheer' || p.act === 'sad') { p.act = 'idle'; p.actT = 0; }
+      if (p.act === 'cheer' || p.act === 'sad' || p.act === 'gana' || p.act === 'pierde') { p.act = 'idle'; p.actT = 0; }
       const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz), want = d > 0.08 ? Math.min(VUELTA_TANTO.v, d * 1.6) : 0, a = 1 - Math.exp(-5 * dt);
       const V = p.vv ||= { x: p.vx || 0, z: p.vz || 0 };
       V.x += ((d > 0 ? dx / d : 0) * want - V.x) * a; V.z += ((d > 0 ? dz / d : 0) * want - V.z) * a;

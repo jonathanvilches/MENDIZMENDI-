@@ -132,7 +132,11 @@ const CORTES_BASE = { Bebe: ['M_BebePie', 2.2, 7.0], BebeSentado: ['M_BebeSentad
 // (y los que vayan entrando, con tools/pelotari-de-plantilla.sh: Iñigo —chico2—, Unai —chico3—, Oihana —chica3—, Garazi —chica4—, Ander —chico4—,
 // Mikel —chico5—, Aitor —chico6—, Xabier —chico7—, Jokin —chico8—, Amaia —chica5—, Irati —chica6—, Nahia —chica9—, Miren —chica10—; y el 12 dic
 // por la noche, los seis que faltaban: Julen —chico9—, Ekaitz —chico10—, Asier —chico11—, Leire —chica7—, Uxue —chica8— y Nerea —chica11—)
-export const NUEVOS_COMO_RIZOS = ['chica1', 'chico1', 'chica2', 'chico2', 'chico3', 'chica3', 'chica4', 'chico4', 'chica5', 'chica6', 'chico5', 'chico6', 'chico7', 'chico8', 'chica9', 'chica10', 'chico9', 'chico10', 'chico11', 'chica7', 'chica8', 'chica11'].flatMap(k => ['pelotari_nuevo_' + k, 'pelotari_nuevo_' + k + '_rojo']);
+export const NUEVOS_COMO_RIZOS = ['chica1', 'chico1', 'chica2', 'chico2', 'chico3', 'chica3', 'chica4', 'chico4', 'chica5', 'chica6', 'chico5', 'chico6', 'chico7', 'chico8', 'chica9', 'chica10', 'chico9', 'chico10', 'chico11', 'chica7', 'chica8', 'chica11'].flatMap(k => ['pelotari_nuevo_' + k, 'pelotari_nuevo_' + k + '_rojo'])
+  // (13 dic 2026: y EL JUEZ Y LA JUEZA, con el cuerpo de los pelotaris, su altura y sus movimientos; el autor: «los jueces no tienen ni la forma de
+  // andar ni la proporción de los pelotaris… No me gustan, no los quiero». Su cabeza, la de su modelo de Meshy; vestidos de juez, tools/juez-de-pelotari.mjs.
+  // Solo en la versión ligera, src/assets/meshy/lod, como los de antes)
+  .concat(['pelotari_nuevo_juez', 'pelotari_nuevo_jueza']);
 for (const m of ['pelotari_nuevo', 'pelotari_nuevo_rojo', ...NUEVOS_COMO_RIZOS]) MESHY_BY[m] = { ...MESHY_BY.pelotari, ...CORTES_BASE };
 // los pelotaris de siempre, uno por cada nombre de la plantilla (pelota/aspectos.js: 11 chicos y 11 chicas, el pelotari
 // de siempre con el pelo y la cara de cada uno, hechos en Meshy y atados a su mismo esqueleto: tools/pelotaris10.mjs):
@@ -152,8 +156,8 @@ for (const m of GENTE_PELOTA) MESHY_BY[m] = MESHY_BY.pelotari;
 // echar la chapa y pasar la pelota los sigue haciendo el juego encima (game/fronton.js)
 // (solo en Herri Pilota, con los pelotaris nuevos, de adulto de verdad; en Herriz Herri siguen los del estilo de los pelotaris de siempre,
 // juez_hombre y juez_mujer: game/fronton.js, makeJueces)
-MESHY_BY.juez_nuevo = MESHY_BY.jueza_nueva = { Idle: ['Idle3', 0, 9.9], Still: ['Idle3', 0, 0.1, true, false, 0.12], Talk: ['Chat', 0, 5.1],
-  Wave: ['Wave1', 0.1, 2.5], Celebrate: ['Wave1', 0.1, 2.5] };
+// (el juez y la jueza diseñados enteros en Meshy, juez_nuevo y jueza_nueva, fuera desde el 13 dic: el autor, «andan como a trompicones. No me
+// gustan, no los quiero». Ahora, con el cuerpo de los pelotaris: pelotari_nuevo_juez y pelotari_nuevo_jueza, NUEVOS_COMO_RIZOS)
 // LOS BOTILLEROS NUEVOS (12 dic 2026), diseñados enteros en Meshy como los jueces —Patxi, Koldo, Arantxa, Nekane y Ainhoa, con su aspecto de
 // siempre (pelota/botilleroRetrato.js)—, con sus movimientos de la biblioteca de Meshy: sentado en su silla («Chair Sit Idle», de hombre o
 // de mujer), de pie («Idle 3»), hablando con las manos («Talk with Right Hand Open» y «Talk with Hands Open»), aplaudir sentado («Sitting
@@ -950,7 +954,8 @@ const MESHY_H = { explorador: 1.45, exploradora: 1.43, sanfermin: 1.6, pastor: 1
   // tools/blender/pelotaris10/esqueleto.py)
   pelotari_inigo: 1.64, pelotari_unai: 1.605, pelotari_mikel: 1.595, pelotari_aitor: 1.587, pelotari_inaki: 1.671, pelotari_ander: 1.628, pelotari_xabier: 1.638, pelotari_jokin: 1.574, pelotari_ekaitz: 1.578, pelotari_julen: 1.595, pelotari_asier: 1.628, pelotari_oihana: 1.549, pelotari_garazi: 1.804, pelotari_maialen: 1.624, pelotari_amaia: 1.955, pelotari_irati: 1.793, pelotari_nahia: 1.615, pelotari_nerea: 1.781, pelotari_leire: 1.611, pelotari_ane: 1.716, pelotari_miren: 1.646, pelotari_uxue: 1.649,
   // (los jueces y el público de su mismo estilo: adultos, algo más altos que los pelotaris, que son chavales)
-  juez_hombre: 1.76, juez_mujer: 1.7, juez_nuevo: 1.8, jueza_nueva: 1.68,   // (los nuevos, de Meshy: un hombre y una mujer de verdad)
+  juez_hombre: 1.76, juez_mujer: 1.7,
+  pelotari_nuevo_juez: 1.799, pelotari_nuevo_jueza: 1.787,   // (y desde el 13 dic, los de Herri Pilota: el cuerpo de los pelotaris con su cabeza)
   botillero_patxi: 1.77, botillero_koldo: 1.72, botillero_arantxa: 1.66, botillero_nekane: 1.68, botillero_ainhoa: 1.68, aficion_hombre: 1.74, aficion_mujer: 1.66, aficion_abuelo: 1.68, aficion_abuela: 1.6,
   aficion_joven: 1.74, aficion_chica: 1.66, aficion_gafas: 1.72, aficion_rubia: 1.65, aficion_nino: 1.32,
   // (el chico nuevo: el cuerpo, de 1,80; desde el 9 dic, con 1,2 cm más de cuello —el autor: «es como si le faltara cuello»; con 3,5 cm,

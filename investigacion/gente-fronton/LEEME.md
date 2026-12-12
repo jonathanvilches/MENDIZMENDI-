@@ -98,6 +98,20 @@ El juez, la jueza y los cinco botilleros, en Meshy (40 créditos cada uno) con s
   antes, un adulto quedaba con las rodillas por las orejas. La postura sentada de los pelotaris se apoya sola en el asiento que haya.
 - No se pidieron los movimientos de levantarse y sentarse: «que no se vea cómo se sienta o cómo se levanta» (el autor, 25 nov).
 
+## Cambio (13 dic 2026): los jueces, con el cuerpo de los pelotaris
+
+El autor, de los jueces de Meshy: «no tienen ni la forma de andar ni la proporción de los pelotaris… Y andan como a trompicones. No me
+gustan, no los quiero. Hay que poner otro tipo de jueces». Fuera `juez_nuevo` y `jueza_nueva`. Ahora, en Herri Pilota:
+
+- **El cuerpo del de rizos** —el de los 22 pelotaris, con su esqueleto, su altura (1,80 y 1,79) y sus movimientos— con **su cabeza**, la de
+  su modelo de Meshy (`bash tools/pelotari-de-plantilla.sh juez|jueza …`), y **vestidos de juez** con `tools/juez-de-pelotari.mjs`: la camiseta
+  del juego lisa y verde (sin camuflaje ni raya), sin muñequeras, pantalón y zapatos negros y las manos sin tacos (lo amarillo de la mano, de
+  su piel, con su luz y sin los cantos de las cintas).
+- Archivos: `src/assets/meshy/lod/pelotari_nuevo_juez.glb` y `pelotari_nuevo_jueza.glb` (solo la versión ligera); `glbChar.js`,
+  `NUEVOS_COMO_RIZOS` y `MESHY_H`; `npcGlb.js`, sin el tinte del pelo (copiaba los materiales y la copia perdía la camiseta); `fronton.js`,
+  `JUECES` y `ALTO_JUECES`. En la salida ya no saludan a la grada (su saludo era el puño del pelotari).
+- En Herriz Herri siguen `juez_hombre` y `juez_mujer`.
+
 ## Movimientos de cada uno
 
 Decididos mirando lo que hace hoy cada uno en el partido (`src/game/fronton.js`) y la biblioteca de animaciones de Meshy
