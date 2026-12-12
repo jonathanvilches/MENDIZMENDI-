@@ -51,7 +51,9 @@ for lado, s in (('L', 1), ('R', -1)):
     # (la ventana: alrededor del ojo, buscado como lo blanco más grande de la cara a ese lado)
     # (la altura de la ventana, desde lo más alto de la cabeza: los ojos están entre 9 y 21 cm por debajo; con la ventana
     # fija de 1,59 a 1,67 m, el pelotari base, de 1,80, los tenía justo en el borde)
-    xs = np.arange(0.005, 0.085, PASO) * s; zs = np.arange(Z_TOP - 0.21, Z_TOP - 0.09, PASO)
+    # (12 dic 2026: hasta 25 cm. Con el moño de Ane lo más alto de la cabeza sube y sus ojos quedaban a 20 cm, cortados por abajo: salían
+    # unos párpados partidos y fuera de sitio)
+    xs = np.arange(0.005, 0.085, PASO) * s; zs = np.arange(Z_TOP - 0.25, Z_TOP - 0.09, PASO)
     C = np.zeros((len(zs), len(xs), 3)); Pp = np.full((len(zs), len(xs), 3), np.nan); Nn = np.zeros((len(zs), len(xs), 3))
     for i, z in enumerate(zs):
         for j, x in enumerate(xs):

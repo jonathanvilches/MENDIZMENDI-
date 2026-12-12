@@ -394,6 +394,9 @@ for (const p of MH.node.getMesh().listPrimitives()) {
   const tx = await texturaRecortada(p.getMaterial(), null, UVS);
   if (!esBoca && !pielCara) { const { data, info } = await sharp(tx.png).raw().toBuffer({ resolveWithObject: true }); const L = [];
     for (let k = 0; k < usados.length; k += 7) { const x = Math.min(info.width - 1, Math.floor(UVS[k * 2] * info.width)), y = Math.min(info.height - 1, Math.floor(UVS[k * 2 + 1] * info.height)), o = (y * info.width + x) * info.channels, c = [data[o] / 255, data[o + 1] / 255, data[o + 2] / 255], [hh, ss, vv] = hsv(...c);
+      // (solo la cara de delante, de los ojos a la barbilla: 12 dic 2026, el pelo castaño claro de Maialen tiene el tono de la piel y oscurecía
+      // la media —salió con los brazos marrones—)
+      const q = Q[usados[k]]; if (q && !(q.y < EB.y - 0.005 && q.y > EB.y - 0.11 && q.z - CB.y > 0.04)) continue;
       if (POS[k * 3 + 1] !== undefined && hh > 8 && hh < 30 && ss > 0.22 && ss < 0.65 && vv > 0.35) L.push(c); }
     if (L.length > 50) pielCara = [0, 1, 2].map((e) => { const s = L.map((c) => c[e]).sort((a, b) => a - b); return s[s.length >> 1]; }); }
   // (LO BAJO DEL CUELLO, DE PIEL. Meshy pinta su camiseta en el cuello de la chica más arriba de donde ahora va el cuello de la camiseta del
