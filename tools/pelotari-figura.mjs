@@ -5,7 +5,8 @@
 // pelotari nuevo sobre fondo liso (misma postura, brazos cruzados, y misma camiseta) y la lámina del pelotari (su cabeza), y fondo
 // «flat solid chroma-key green (#00B140)». Aquí se recorta el verde, se le quita el reflejo verde al borde y se deja como las demás:
 // webp de 512×768 con transparencia. Con --rojo, la camiseta azul pasa a colorada (el mismo dibujo; así no hace falta generar otra).
-// Se registra en FIGURAS de src/pelota/estiloPelotari.js.
+// Se registra en FIGURAS de src/pelota/estiloPelotari.js. Y al final, el encuadre, para que su cara mida y caiga donde la de todas
+// (13 dic 2026): /usr/local/bin/python3.13 tools/encuadra-figuras.py <la figura azul> <la roja>.
 import sharp from 'sharp';
 const [, , ent, sal, ...resto] = process.argv, ROJO = resto.includes('--rojo');
 if (!ent || !sal) { console.error('uso: node tools/pelotari-figura.mjs entrada.png salida.webp [--rojo]'); process.exit(1); }
