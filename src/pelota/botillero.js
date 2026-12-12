@@ -23,7 +23,11 @@ export const MIRA_SENTADO = -Math.PI / 2;
 // (lo alto del tablero del asiento de las sillas: a la medida de las piernas de las figuras del juego, que sentadas tienen
 // la rodilla a unos 40 cm del suelo y el muslo, por debajo, a unos 31-34 (más con el pantalón ancho); con el asiento a 48, como una silla de adulto, o
 // se hundían en él o se quedaban con los pies colgando. El autor, 26 de noviembre de 2026: «los pelotaris traspasan las sillas… mucho cuidado»)
-export const ASIENTO_Y = 0.31;
+// (12 dic 2026: en Herri Pilota, donde ya son todos adultos de verdad —los pelotaris nuevos, de 1,81, y los botilleros diseñados en Meshy,
+// de 1,66 a 1,77—, a 44 cm, lo de una silla plegable de verdad: a 31, un adulto quedaba con las rodillas por las orejas y el «Chair Sit
+// Idle» de Meshy de los botilleros se sienta a 43-44. La postura de los pelotaris, posturaSentado, se apoya en el asiento que haya)
+const PILOTA_APP = typeof window !== 'undefined' && (!!window.__PILOTA__ || new URLSearchParams(window.location?.search || '').get('app') === 'pilota');
+export const ASIENTO_Y = PILOTA_APP ? 0.44 : 0.31;
 export const DESC = { consejo: 1.2, fundido: { baja: 0.3, negro: 0.2, sube: 0.4 } };
 
 export { BOTILLEROS, botilleroDe } from './botilleroRetrato.js';   // (los datos, con sus retratos: el menú los lee sin cargar nada del partido)

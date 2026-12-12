@@ -12,6 +12,12 @@ import { HERRAMIENTAS, HERR_ORDEN, herrValida, ponHerramienta, ALCANCE } from '.
 import { openFicha, splitName } from './ficha.js';
 import { pelotariCard } from '../ui/sportCard.js';
 import { estiloElegido, figuraNuevo } from './estiloPelotari.js';
+import { pelotariSrc } from '../ui/pelotariFig.js';
+// (la figura de cada uno en las cartas del partido —presentación, sorteo— y en el rótulo del tanto: la tuya, la de tu pelotari nuevo; la de
+// los demás, la misma que en el panel de antes del partido y en todas las cartas —ui/pelotariFig.js, pelotariSrc—: su figura nueva si ya
+// tiene su modelo, la suya si es una leyenda y, si no, su ilustración. Antes, a una leyenda o a un pelotari aún sin modelo se le ponía
+// la figura de otro pelotari nuevo, de recambio, y cambiaba de cara de una pantalla a otra; el autor, 12 dic 2026, con dos capturas de Uxue)
+const figuraDe = (c, nombre, yo) => (yo ? figuraNuevo(c, nombre, true) : pelotariSrc(nombre, c));
 import { PelotaGame, cutHeight, dropHeight, aimSide, DESCANSO, GANCHO, manoDe, pideGancho, quiereGancho, pideIzquierda, RITO_SAQUE, riteSaque, RITO_PIERDE, ritoPierdeEn, enPared } from './game.js';
 import { PrimeraPersona } from './primeraPersona.js';
 import { bolaSVG } from './bola.js';
@@ -1358,7 +1364,7 @@ export class PelotaMatch {
     return pelotariCard({ name: splitName(p.name).name, town: p.town || '', stats: p.stats || {}, side: p.color === 'rojo' ? 'rojo' : 'azul', role: ROL[p.role] || ROL.mano, yo: !!p.you, lang: this.lang,
       bonus: p.you ? (this.o.youBonus ?? 2) : p.id === 'rival' ? (this.o.rivalBonus ?? 0) : 0,
       // (con los pelotaris nuevos, en Herri Pilota, su figura: para distinguirlos de los de siempre; estiloPelotari.js)
-      ...(estiloElegido() === 'nuevo' ? { figura: figuraNuevo(p.color === 'rojo' ? 'rojo' : 'azul', p.name, !!p.you) } : {}), ...extra });
+      ...(estiloElegido() === 'nuevo' ? { figura: figuraDe(p.color === 'rojo' ? 'rojo' : 'azul', splitName(p.name).name, !!p.you) } : {}), ...extra });
   }
   // los pelotaris del partido, para sus fichas (por parejas, el rival es el delantero y su compañero, el zaguero)
   fichaList() {
@@ -1989,7 +1995,7 @@ export class PelotaMatch {
           // siempre; el autor, 12 dic 2026: «la ilustración cuando hacemos un tanto… no están las animaciones actualizadas con
           // las nuevas ilustraciones»)
           const w = e.winner, m = g.pairs && this.mateObjs?.[w + 'Mate'];
-          const fig = (n) => estiloElegido() === 'nuevo' ? `<img class="pf pf-nuevo" src="${figuraNuevo(this.cols[w] === 'rojo' ? 'rojo' : 'azul', splitName(n).name, w === 'you')}" alt="" draggable="false">` : this.o.vsImg?.fig?.(splitName(n).name, this.cols[w]) || '';
+          const fig = (n) => estiloElegido() === 'nuevo' ? `<img class="pf pf-nuevo" src="${figuraDe(this.cols[w] === 'rojo' ? 'rojo' : 'azul', splitName(n).name, w === 'you')}" alt="" draggable="false">` : this.o.vsImg?.fig?.(splitName(n).name, this.cols[w]) || '';
           this.hud.tanto(title, { lado: w, col: this.cols[w], nombre: this.nomLimpio(w), sobre: kant ? `«${kant}»` : w === 'you' ? who : (splitName(this.names.rival).town || this.o.town || ''), carta: m ? '' : fig(this.names[w]), racha: ex?.racha, secs: ex?.racha ? 3.4 : 2.8 });
           this.hud.setScore(e.score.you, e.score.rival, e.winner);
         }

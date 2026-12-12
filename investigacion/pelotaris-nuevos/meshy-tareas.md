@@ -24,4 +24,30 @@ Para volver a bajar sus modelos de Meshy si se pierde la copia de trabajo (`tool
 | nahia | `01a26a73-a3c2-73c9-936c-82d43fbace2b` | `01a26a75-6c4e-7694-bb70-ea9364b0278b` |
 | miren | `01a26a73-ba9d-70c2-a599-1f1046184fdf` | `01a26a75-8078-727d-86e3-7a0d8839f096` |
 
-Leire y Uxue (las de la tabla): modelos descartados, con manchas en la cara. Sus láminas nuevas (`laminas/leire.jpg`, `laminas/uxue.jpg`, con la frente despejada) están por pasar a Meshy, igual que las de Julen, Ekaitz, Asier y Nerea.
+Leire y Uxue (las de la tabla de arriba): modelos descartados, con manchas en la cara. Sus láminas nuevas (`laminas/leire.jpg`, `laminas/uxue.jpg`, con la frente despejada) están por pasar a Meshy, igual que las de Julen, Ekaitz, Asier y Nerea.
+
+
+## 12 dic 2026, noche: los seis que faltaban (láminas nuevas; Leire y Uxue, con la frente despejada)
+
+| Personaje | Modelo | Huesos |
+|---|---|---|
+| julen | `01a26bdb-f720-72ba-8443-a4ae3e5097f7` | `01a26bdd-c06b-7338-ab9c-537fe808d4be` |
+| ekaitz | `01a26bdc-0f2f-7674-bcf7-c2bbc5629192` | `01a26bdf-3f42-7238-b68d-a49f21baa9d8` |
+| asier | `01a26bdc-2b25-7593-8eb0-52e515cdc793` | `01a26bde-246e-704b-b6e7-c696156e74f7` |
+| nerea | `01a26bdc-48ad-769a-a388-87dc5ff300d1` | `01a26bde-8924-71d4-85f1-81e51b18ffd0` |
+| leire | `01a26bdc-61f3-765e-826e-66db199aa280` | `01a26bde-a380-70fc-b339-4aff2dd9c9e3` |
+| uxue | `01a26bdc-7e02-717e-a97e-56e25ebd2b18` | `01a26bde-c267-705b-804a-cf58d1d14f7c` |
+
+## Jueces y botilleros diseñados enteros en Meshy (12 dic 2026, noche; investigacion/gente-fronton/LEEME.md)
+
+Con sus animaciones de la biblioteca de Meshy pedidas a la vez (`tools/meshy-animaciones.py`, una tarea por personaje).
+
+| Personaje | Modelo | Huesos | Animaciones |
+|---|---|---|---|
+| juez | `01a26bdc-0269-71a6-9b54-64e546ec3b0b` | `01a26bde-ace6-73d2-af96-b9c432928c15` | `01a26be1-986e-7592-a069-d3b643af347a` |
+| jueza | `01a26bdc-17e8-734f-af8a-af21f03fa4ec` | `01a26bdd-cc85-72e4-8c2f-104854ac5759` | `01a26be1-9a09-7737-8ce7-669ea810a379` |
+| patxi | `01a26bdc-3530-7445-8f7b-ec7503209c07` | `01a26bde-32d4-7527-b7ee-a7acfd822f3a` | `01a26be1-fc8b-772c-96be-f956ade6326d` |
+| koldo | `01a26bdc-4da6-74e0-9090-16f741e57bf3` | `01a26bde-48b9-76aa-8881-5ef7b1324059` | `01a26be1-fe49-7776-a5a7-4f2c7bdb7f43` |
+| arantxa | `01a26bdc-6afc-71ff-aaaa-2a68bc699fa3` | `01a26bde-c16d-767d-8d58-0c769c3819c2` | `01a26be1-ffc7-74c7-bae7-cbb25738247a` |
+| nekane | `01a26bdc-8416-7779-b589-f0029291f7a0` | `01a26bdf-5921-7706-99db-da064ecc53c9` | `01a26be2-016c-74ac-bfcf-f62c75da5396` |
+| ainhoa | `01a26bdc-9c36-7586-a106-579d003ee2ad` | `01a26bde-d680-7746-a4d6-e694e96e81a0` | `01a26be2-03b3-709b-986f-5121accd3bb2` |

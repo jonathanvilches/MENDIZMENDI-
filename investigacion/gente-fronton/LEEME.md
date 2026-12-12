@@ -76,6 +76,28 @@ Las de los pelotaris Iñigo, Unai, Oihana y Garazi (el cuerpo del de rizos y sol
 `../pelotaris-nuevos/laminas/`: `6c292abe-9b46-419b-baa5-446f2ebf908e`, `861df40b-4f03-46fa-a5c7-565b6ad529c5`,
 `813842a4-58a2-459a-9d9a-3a47d31f823b` y `a27f2500-28b8-468d-9410-c2e72e956298`.
 
+## Hecho (12 dic 2026, noche)
+
+El juez, la jueza y los cinco botilleros, en Meshy (40 créditos cada uno) con sus movimientos de la biblioteca (3 cada uno), y en el juego,
+**solo en Herri Pilota** (en Herriz Herri, con los muñecos de estilo explorador, siguen los de siempre):
+
+- Cómo se hacen: `DIR=<trabajo> DEDOS=1 python tools/meshy-lamina-3d.py juez:1.80 …` (modelo y huesos), `DIR=<trabajo> python3
+  tools/meshy-animaciones.py juez:243,290,56 …` (sus animaciones, todas en un archivo) y `bash tools/gente-de-meshy.sh <nombre> <trabajo>
+  <salida.glb> <nombres de los clips>` (dedos, párpados y su andar, su correr y sus animaciones en un solo GLB con la textura a 1024;
+  `tools/juez-clips.mjs` con CLIPS, que pasa también los dedos y con «*k» acelera un clip). Los identificadores de Meshy, en
+  `../pelotaris-nuevos/meshy-tareas.md`.
+- **Jueces**: `src/assets/meshy/lod/juez_nuevo.glb` y `jueza_nueva.glb` (clips Idle3, Wave1 —1,36 veces más deprisa, para caber en los 2,4 s
+  que el juego da a cada saludo—, Chat, Walk, Run). `src/actors/glbChar.js`, `MESHY_BY.juez_nuevo`; `src/game/fronton.js`, `JUECES` y
+  `ALTO_JUECES`: el juez a 1,80 y la jueza a 1,68. Levantar el brazo en la falta, señalar el marcador, echar la chapa y pasar la pelota
+  siguen siendo del juego, encima.
+- **Botilleros**: `src/assets/meshy/lod/botillero_<nombre>.glb` (clips Sentado, Idle3, Habla, Habla2, Aplaude, Lamenta, Walk, Run);
+  `src/pelota/botilleroRetrato.js`, `meshy`; `src/game/fronton.js`: sentado en su silla, otra copia del modelo con su «Chair Sit Idle»
+  (`sentadoNuevo`: se coloca por sus huesos, las caderas sobre el asiento), aplaude cuando su pelotari gana el tanto y a veces se
+  lamenta cuando lo pierde (`reaccionaBotilleros`); en el descanso llega andando y le habla con las manos unos segundos.
+- **Las sillas del descanso**, en Herri Pilota a 44 cm (`ASIENTO_Y`, `src/pelota/botillero.js`): a 31, la medida de los muñecos de
+  antes, un adulto quedaba con las rodillas por las orejas. La postura sentada de los pelotaris se apoya sola en el asiento que haya.
+- No se pidieron los movimientos de levantarse y sentarse: «que no se vea cómo se sienta o cómo se levanta» (el autor, 25 nov).
+
 ## Movimientos de cada uno
 
 Decididos mirando lo que hace hoy cada uno en el partido (`src/game/fronton.js`) y la biblioteca de animaciones de Meshy

@@ -8,7 +8,11 @@
 //    con la derecha (de 0,15 a 1,4 s, el «Wave» del juego en la salida y al final del partido).
 // Levantar el brazo en la falta, pasar la pelota y echar la chapa los hace el juego encima de esto (game/fronton.js, brazoJuez,
 // lanzaJuez y sostieneJuez), girando los huesos del brazo derecho.
-// Uso: node tools/juez-clips.mjs <juez.glb (con dedos, párpados y boca)> <anda.glb> <corre.glb> <salida.glb> [PX=1024]
+// (12 dic 2026: Y SUS MOVIMIENTOS DE MESHY. Los jueces y botilleros diseñados enteros en Meshy traen, además, las animaciones de la
+// biblioteca de Meshy que pide tools/meshy-animaciones.py, todas en un archivo (una por animación, en el orden pedido). Con
+// CLIPS=<archivo>:<nombre>,<nombre>,... cada una entra con el nombre que se le dé, pasada hueso a hueso como andar y correr:
+//   CLIPS=3d/juez-anims.glb:Idle3,Wave1*1.36,Chat   → src/actors/glbChar.js, MESHY_BY.juez, las usa para estar de pie, saludar y charlar)
+// Uso: [CLIPS=…] node tools/juez-clips.mjs <juez.glb (con dedos, párpados y boca)> <anda.glb> <corre.glb> <salida.glb> [PX=1024]
 import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { resample, dedup, prune, reorder, meshopt, textureCompress } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer'; import sharp from 'sharp'; import * as THREE from 'three';
@@ -20,6 +24,9 @@ const limpio = (n) => n.replace(/^mixamorig:/, '');
 // (los nombres del esqueleto de la API de Meshy, en los de Mixamo: la espalda va de abajo arriba Spine02 > Spine01 > Spine)
 const HUESO = { Hips: 'Hips', Spine02: 'Spine', Spine01: 'Spine1', Spine: 'Spine2', neck: 'Neck', Head: 'Head' };
 for (const l of ['Left', 'Right']) for (const p of ['Shoulder', 'Arm', 'ForeArm', 'Hand', 'UpLeg', 'Leg', 'Foot', 'ToeBase']) HUESO[l + p] = l + p;
+// (y los dedos, que las animaciones de la biblioteca de Meshy también mueven: sin ellos, al charlar o saludar las manos se quedaban
+// tiesas, con los dedos estirados como en la lámina)
+for (const l of ['Left', 'Right']) for (const d of ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky']) for (const k of [1, 2, 3, 4]) HUESO[l + 'Hand' + d + k] = l + 'Hand' + d + k;
 const nodosD = new Map(RD.listNodes().map((n) => [limpio(n.getName()), n]));
 const M4 = (a) => new THREE.Matrix4().fromArray(a), Q = (a) => new THREE.Quaternion().fromArray(a);
 const qMundo = (n) => { const q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(); M4(n.getWorldMatrix()).decompose(p, q, s); return q; };
@@ -27,9 +34,9 @@ const pMundo = (n) => new THREE.Vector3().setFromMatrixPosition(M4(n.getWorldMat
 // (el reposo de cada hueso del juez, para volver a él)
 const reposoD = new Map([...nodosD].map(([k, n]) => [k, Q(n.getRotation())]));
 
-function pasa(F, nombre) {
+function pasa(F, nombre, idx = 0) {
   return io.read(F).then((S) => {
-    const RS = S.getRoot(), a = RS.listAnimations()[0]; if (!a) throw new Error('sin animación: ' + F);
+    const RS = S.getRoot(), a = RS.listAnimations()[idx]; if (!a) throw new Error('sin animación ' + idx + ': ' + F);
     const A = D.createAnimation(nombre); let n = 0;
     const hipsS = RS.listNodes().find((x) => x.getName() === 'Hips'), hipsD = nodosD.get('Hips');
     const k = pMundo(hipsD).y / pMundo(hipsS).y;   // (la escala entre los dos, por la altura de la cadera)
@@ -49,11 +56,18 @@ function pasa(F, nombre) {
       const S2 = D.createAnimationSampler().setInterpolation(s0.getInterpolation()).setInput(D.createAccessor().setType('SCALAR').setArray(tIn.slice()).setBuffer(buf)).setOutput(D.createAccessor().setType(ruta === 'rotation' ? 'VEC4' : 'VEC3').setArray(out).setBuffer(buf));
       A.addSampler(S2); A.addChannel(D.createAnimationChannel().setTargetNode(nd).setTargetPath(ruta).setSampler(S2)); n++;
     }
-    console.log(`${nombre}: ${n} canales de ${F.split('/').pop()} (escala ${k.toFixed(3)})`);
+    console.log(`${nombre}: ${n} canales de ${F.split('/').pop()}${idx ? ' [' + idx + ']' : ''} «${a.getName()}» (escala ${k.toFixed(3)})`);
   });
 }
 for (const a of RD.listAnimations()) a.dispose();
 await pasa(FANDA, 'Walk'); await pasa(FCORRE, 'Run');
+if (process.env.CLIPS) { const [f, ns] = [process.env.CLIPS.slice(0, process.env.CLIPS.lastIndexOf(':')), process.env.CLIPS.slice(process.env.CLIPS.lastIndexOf(':') + 1)];
+  // (con «*k» detrás del nombre, el clip va k veces más deprisa: el saludo de Meshy dura 3,2 s de mano arriba y el juego da 2,4 s a cada
+  // saludo —actors/npcGlb.js, playOnce('Wave')—; con Wave1*1.36 cabe entero, subir, saludar y bajar)
+  const nombres = ns.split(','); for (let i = 0; i < nombres.length; i++) { const [nm, k] = nombres[i].split('*'); await pasa(f, nm, i);
+    if (k) { const A = RD.listAnimations().find((a) => a.getName() === nm), hechos = new Set();
+      for (const sm of A.listSamplers()) { const acc = sm.getInput(); if (hechos.has(acc)) continue; hechos.add(acc); acc.setArray(acc.getArray().map((t) => t / +k)); }
+      console.log(`  ${nm}, ${k} veces más deprisa`); } } }
 
 // ---- de pie y el saludo (Fist): giros de mundo llevados al espacio local de cada hueso
 const giroA = (k, dir, padreQ) => {   // el hueso k apuntando a «dir» en el mundo (su hijo marca hacia dónde apunta), con el padre girado padreQ

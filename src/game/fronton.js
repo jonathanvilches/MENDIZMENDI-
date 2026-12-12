@@ -4,7 +4,7 @@ import { arqDe, ARQ_LOOK, MODELOS } from '../data/frontonArq.js';
 import { LUGAR, CAMPO } from '../data/frontonLugar.js';
 import { ENTORNO } from '../data/frontonEntorno.js';
 import * as THREE from 'three';
-import { armSwing, GlbRig, loadMeshy, hasMeshy, loadedMeshy, fullTexFor, avatarIsGirl, meshyBust } from '../actors/glbChar.js';
+import { armSwing, GlbRig, loadMeshy, hasMeshy, loadedMeshy, fullTexFor, avatarIsGirl, meshyBust, BOTILLEROS_NUEVOS } from '../actors/glbChar.js';
 import { sillasDe, MIRA_SENTADO, ASIENTO_Y, DESC, BOTILLEROS, botilleroDe } from '../pelota/botillero.js';
 import { figure, nFigs } from '../actors/crowdSprites.js';
 import { sharpMap } from '../engine/charLight.js';
@@ -87,6 +87,13 @@ async function rigPelotari(model, name, girl = pelotariGirl(name), hair = pelota
 // falta (chapa, fuera, alta, pasa…) levanta la mano el que la ve: el de la chapa lo del frontis; si no, el más cercano
 const _jv = new THREE.Vector3(), _bolaW = new THREE.Vector3();
 const ALTO_JUEZ = 1.812;
+// (12 dic 2026: los jueces nuevos, diseñados enteros en Meshy con cuerpo de adulto de verdad, cada uno a su altura: el juez, 1,80, como
+// los pelotaris —1,81 con el pelo—, y la jueza, 1,68. El autor: «Las composiciones corporales de los seres humanos deben ser iguales
+// entre unos y otros. La única diferencia que hay es si es hombre o mujer…»; investigacion/gente-fronton/LEEME.md)
+const ALTO_JUECES = { juez_nuevo: 1.8, jueza_nueva: 1.68 };
+// (solo en Herri Pilota, con los pelotaris nuevos; en Herriz Herri, con los de estilo explorador, los jueces de siempre)
+const PILOTA_APP = typeof window !== 'undefined' && (!!window.__PILOTA__ || new URLSearchParams(location.search).get('app') === 'pilota');
+const JUECES = PILOTA_APP ? ['juez_nuevo', 'jueza_nueva', 'juez_nuevo'] : ['juez_hombre', 'juez_mujer', 'juez_hombre'];
 function makeJueces(G, C) {
   const g = C.group; g.updateMatrixWorld(true);
   const yaw = new THREE.Euler().setFromQuaternion(g.getWorldQuaternion(new THREE.Quaternion()), 'YXZ').y, x = COURT.W / 2 + (C.contra || 2.6) * 0.62;
@@ -100,7 +107,7 @@ function makeJueces(G, C) {
       // (A LA ESCALA DE LOS PELOTARIS —el autor, 10 dic 2026: «los pelotaris son más grandes que los jueces… Todos tienen que tener el mismo
       // tamaño, la misma perspectiva y la misma escala»—: los tres, de la altura del pelotari nuevo, meshyHeight('pelotari_nuevo'), 1,812 con
       // el pelo; antes, 1,76 y 1,70, y en la cancha se veían un palmo más bajos)
-      look: { juez: true, meshy: ['juez_hombre', 'juez_mujer', 'juez_hombre'][i], height: ALTO_JUEZ, shirt: '#16151b', pants: '#1b1a20', shoes: '#16161c', hair: ['#2b1d14', '#5a3a22', '#8a8278'][i] } }, G.scene);
+      look: { juez: true, meshy: JUECES[i], height: ALTO_JUECES[JUECES[i]] || ALTO_JUEZ, shirt: '#16151b', pants: '#1b1a20', shoes: '#16161c', hair: ['#2b1d14', '#5a3a22', '#8a8278'][i] } }, G.scene);
     a.frozen = true; a.zl = z; return a;
   });
 }
@@ -167,6 +174,27 @@ mat3 cabRot(vec2 g) { float cy = cos(g.x), sy = sin(g.x), cp = cos(g.y), sp = si
   const clave = mat.customProgramCacheKey?.bind(mat); mat.customProgramCacheKey = () => (clave ? clave() : '') + '|cabeza';
   m.userData.cabeza = { U, cuello, yaw: 0, pitch: 0 };
 }
+// LOS BOTILLEROS NUEVOS, SENTADOS DE VERDAD (12 dic 2026; el autor: «quiero que diseñes… los botilleros en Meshy y que tengan sus propias
+// animaciones»; «aprovechar las animaciones de Meshy para rehacer aplausos»). En Herri Pilota, cada botillero es su modelo de Meshy
+// (pelota/botilleroRetrato.js, meshy) y, sentado, no una postura fija: otra copia del mismo modelo con su «Chair Sit Idle» de Meshy (Sienta),
+// que respira y se mueve en la silla; aplaude sentado cuando su pelotari gana el tanto y, alguna vez, se lleva las manos a la cabeza cuando
+// lo pierde (reaccionaBotilleros). Se coloca en su silla con sus huesos: las caderas, a 6 cm por delante del centro del asiento —el respaldo
+// queda a un palmo—, y lo de debajo de los muslos, encima del tablero (ASIENTO_Y, que en Herri Pilota es de 44 cm, como una silla de verdad)
+const _sb = new THREE.Vector3(), _sc = new THREE.Vector3();
+async function sentadoNuevo(nombre, g, b, yaw) {
+  const rig = new GlbRig(await loadMeshy(nombre, true), nombre), o = rig.obj;
+  o.traverse(x => { if (x.isMesh && x.material) x.material = Array.isArray(x.material) ? x.material.map(m => m.clone()) : x.material.clone(); });
+  o.position.copy(g.localToWorld(new THREE.Vector3(b.x, 0, b.z))); o.rotation.y = yaw + MIRA_SENTADO;
+  // (la postura se mide ya sentado del todo: el clip entra con un fundido y, en el primer instante, las caderas aún estaban de pie)
+  rig.char.hold('Sienta'); for (let i = 0; i < 24; i++) rig.update(0.05, 0, true, 0); o.updateMatrixWorld(true);
+  const H = {}; o.traverse(x => { if (x.isBone) for (const k of ['LeftUpLeg', 'RightUpLeg']) if (!H[k] && new RegExp(k + '$').test(x.name)) H[k] = x; });
+  if (!H.LeftUpLeg || !H.RightUpLeg) return null;
+  const cad = H.LeftUpLeg.getWorldPosition(_sb).add(H.RightUpLeg.getWorldPosition(_sc)).multiplyScalar(0.5);
+  // (medio muslo de grueso por debajo de la articulación de la cadera, a la escala de cada uno)
+  const grueso = 0.08 * (o.userData.H || 1.75) / 1.75, meta = g.localToWorld(new THREE.Vector3(b.x + 0.06, ASIENTO_Y + grueso + 0.005, b.z));
+  o.position.add(meta.sub(cad)); o.updateMatrixWorld(true);
+  o.name = 'botillero-sentado'; o.userData.rig = rig; return o;
+}
 async function makeBotilleros(G, C, pairs) {
   const g = C.group; g.updateMatrixWorld(true);
   const S = sillasDe(C.contra ?? 2.6, pairs), yaw = new THREE.Euler().setFromQuaternion(g.getWorldQuaternion(new THREE.Quaternion()), 'YXZ').y;
@@ -175,7 +203,8 @@ async function makeBotilleros(G, C, pairs) {
   const suyo = otros.length ? otros[(Date.now() / 86400000 | 0) % otros.length] : tuyo;
   const out = [];
   for (const [lado, B, s] of [['you', tuyo, -1], ['rival', suyo, 1]]) {
-    const r = new GlbRig(await loadMeshy(B.persona, true), B.persona);
+    const nombre = PILOTA_APP && B.meshy && BOTILLEROS_NUEVOS.includes(B.meshy) ? B.meshy : B.persona, nuevo = nombre !== B.persona;
+    const r = new GlbRig(await loadMeshy(nombre, true), nombre);
     // (de pie, en negro: al lado de su silla, por fuera y un paso por delante; de ahí va derecho hasta delante de su
     // pelotari, a más de medio metro de la esquina de su silla y sin cruzarse con nadie)
     const p = S.pie[lado], pel = S[lado], b = S.bot[lado];
@@ -186,20 +215,30 @@ async function makeBotilleros(G, C, pairs) {
     // contracancha donde esperar a su pelotari junto a la raya sin pisar la cancha; por parejas, no)
     r.bz = b.z; r.conRaya = !pairs && (C.contra ?? 2.6) >= 1.2; r.yawSilla = yaw + MIRA_SENTADO;
     r.silla = g.localToWorld(new THREE.Vector3(b.x - 0.32, 0, b.z));
-    r.obj.name = 'botillero-' + lado; r.obj.userData.modelo = B.persona; r.modelo = B.persona; r.datos = B; r.lado = lado;
+    r.obj.name = 'botillero-' + lado; r.obj.userData.modelo = nombre; r.modelo = nombre; r.datos = B; r.lado = lado;
     r.obj.position.copy(r.sale); r.obj.visible = false; r.viene = false;
     // (sus materiales, solo suyos: al levantarse y al sentarse se funde con su figura sentada, y la de la grada no debe notarlo)
     r.obj.traverse(o => { if (o.isMesh && o.material) o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone(); });
     G.scene.add(r.obj);
     // (y sentado en su silla, de cara a la cancha: el respaldo queda a 0,19 detrás del centro del asiento)
-    try { const m = await sentadoBotillero(B.persona);
+    if (nuevo) try { const m = await sentadoNuevo(nombre, g, b, yaw); if (m) { m.name = 'botillero-sentado-' + lado; G.scene.add(m); r.sentado = m; r.sentadoRig = m.userData.rig; } else console.warn('botillero nuevo: sin huesos de las piernas', nombre); } catch (e) { console.warn('botillero sentado', e); }
+    else try { const m = await sentadoBotillero(B.persona);
       if (m) { m.name = 'botillero-sentado-' + lado; m.position.copy(g.localToWorld(new THREE.Vector3(b.x + 0.1775 + m.userData.espalda, -m.userData.suelo, b.z))); m.rotation.y = yaw + MIRA_SENTADO; G.scene.add(m); r.sentado = m; }
       else console.warn('botillero: sin postura de sentado para', B.persona); } catch (e) { console.warn('botillero sentado', e); }
     out.push(r);
   }
   return out;
 }
-const quitaBotillero = (r) => { r.obj.parent?.remove(r.obj); r.dispose?.(); const m = r.sentado; if (m) { m.parent?.remove(m); m.geometry.dispose(); m.material.dispose(); } };
+const quitaBotillero = (r) => { r.obj.parent?.remove(r.obj); r.dispose?.(); const m = r.sentado; if (m) { m.parent?.remove(m); if (r.sentadoRig) r.sentadoRig.dispose?.(); else { m.geometry.dispose(); m.material.dispose(); } } };
+// (el botillero nuevo sentado: su animación de Meshy en cada fotograma, mientras se le ve)
+const vivoSentado = (a, dt) => { if (a.sentadoRig && a.sentado?.visible) a.sentadoRig.update(dt, 0, true, 0); };
+// (y su reacción al tanto, sentado: el de quien lo gana aplaude; el del que lo pierde, uno de cada tres —y siempre el último—, se lleva las
+// manos a la cabeza. Luego vuelve a estar sentado: playOnce encadena «Sienta»)
+function reaccionaBotilleros(botis, e) {
+  for (const a of botis) { const c = a.sentadoRig?.char; if (!c || !a.sentado?.visible || /^(Aplaude|Lamenta)$/.test(c.oneShot?.name || '')) continue;
+    if (a.lado === e.winner) c.playOnce('Aplaude', 3.3, false, 'Sienta');
+    else if (e.final || Math.random() < 0.34) c.playOnce('Lamenta', 4.8, false, 'Sienta'); }
+}
 const giroCorto = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 // (sentado, la cabeza tras la pelota, como quien sigue el partido: de lado, hasta unos 60°, y de arriba abajo, poco, que el
 // resto lo hacen los ojos; con un poco de retraso y nunca más deprisa que una cabeza de verdad, sin tirones. Sin pelota,
@@ -247,7 +286,7 @@ function charlaBotillero(a, dt, bola, M) {
     // (uno u otro, sin fundido: con los dos a la vez y medio transparentes se veía al botillero doble. El autor, 8 dic 2026, noche: «el
     // botillero cuando se sienta se duplica, hace algo raro». La de pie baja o sube su palmo y, a mitad, cambia por la sentada)
     const dePie = w >= 0.5; o.visible = dePie; opacidad(o, 1); o.position.y = a.silla.y - CHARLA.baja * (1 - w);
-    if (s) { s.visible = !dePie; opacidad(s, 1); if (!dePie) sigueBola(s, null, dt); }
+    if (s) { s.visible = !dePie; opacidad(s, 1); if (!dePie) { sigueBola(s, null, dt); vivoSentado(a, dt); } }
     a.update(dt, 0, true, 0);
     if (k >= 1) { if (sube) { if (s) s.visible = false; opacidad(o, 1); o.position.y = a.silla.y; sig('va'); } else finCharla(a); }
   } else if (C.fase === 'va') { if (anda(a.raya, a.yawSilla)) sig('espera'); }
@@ -259,7 +298,7 @@ function charlaBotillero(a, dt, bola, M) {
 function mueveBotillero(a, D, dt, bola, M) {
   const o = a.obj, u = o.userData, aqui = !!(D && D.dentro && !D.fuera);
   if (a.charla) { if (D) { if (M?.charla) M.charla.suelta = true; finCharla(a); } else return charlaBotillero(a, dt, bola, M); }
-  if (a.sentado) { a.sentado.visible = !aqui; if (!aqui) sigueBola(a.sentado, bola, dt); }
+  if (a.sentado) { a.sentado.visible = !aqui; if (!aqui) { sigueBola(a.sentado, bola, dt); vivoSentado(a, dt); } }
   if (!aqui) { a.viene = false; u.llegado = false; o.visible = false; return; }
   if (!a.viene) { a.viene = true; a.espera = DESC.fundido.negro; u.llegado = false; o.position.copy(a.sale); o.rotation.y = Math.atan2(a.pie.x - a.sale.x, a.pie.z - a.sale.z); o.visible = true; }
   if (a.espera > 0) { a.espera -= dt; a.update(dt, 0, true, 0); return; }
@@ -271,7 +310,9 @@ function mueveBotillero(a, D, dt, bola, M) {
   } else if (!u.llegado) { o.position.x = a.pie.x; o.position.z = a.pie.z; }
   const g = giroCorto(hacia - o.rotation.y), paso = GIRO_BOT * dt;
   o.rotation.y += Math.abs(g) <= paso ? g : Math.sign(g) * paso;
-  if (!u.llegado && v === 0 && Math.abs(giroCorto(a.yawMira - o.rotation.y)) < 0.05) u.llegado = true;
+  if (!u.llegado && v === 0 && Math.abs(giroCorto(a.yawMira - o.rotation.y)) < 0.05) { u.llegado = true; a.hablaHasta = 6; }
+  // (el botillero nuevo, al llegar, le habla con las manos unos segundos —su «Talk with Right Hand Open» de Meshy— y luego se queda escuchando)
+  if (u.llegado && a.sentadoRig && a.hablaHasta > 0) { a.hablaHasta -= dt; a.talking = 0.25; }
   a.update(dt, v, true, 0);
 }
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -1169,6 +1210,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         if (e.type === 'grada' && seated) { seated.cheer(true, null, e.dur || 3, true); cheerT = (e.dur || 3) + 1.5; }   // (un buen tanto: casi todos en pie, y la cámara los enseña desde las de la retransmisión; match.js, dronGrada)
         if (e.type === 'call' && e.score) { const [a, b] = match?.labels?.() || [youName, rivName]; marca(a, b, e.score.you, e.score.rival); } if (e.type === 'call' && seated) { cheerT = e.final ? 4.6 : 1.6; seated.cheer(true, colors[e.winner] || null, cheerT); }
         if (e.type === 'call') senalaJuez(jueces, e.call, match?.game?.ball?.p, colors[e.winner], fronton.court);
+        if (e.type === 'call' && botis.length) try { reaccionaBotilleros(botis, e); } catch (er) { console.warn('botillero reacción', er); }
         // (el consejo del botillero en el descanso, en la ventana de conversación de los vecinos, con su retrato; mientras
         // se lee, el descanso espera, y al cerrarla vuelven al saque: match.js)
         if (e.type === 'botillero' && G.ui?.dialog) { e.abre(); const B = botilleroTuyo(), img = retratoBotillero(B); G.ui.dialog(e.lineas.map(text => ({ who: `${B.nombre} · ${isEU() ? e.quien : B.girl ? 'Tu botillera' : e.quien}`, img, icon: 'talk', text }))).then(e.fin, e.fin); }

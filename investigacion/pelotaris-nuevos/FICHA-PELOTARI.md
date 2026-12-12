@@ -210,12 +210,9 @@ misma escala». Así salió la chica (`pelotari_nuevo_chica1`), la primera aprob
   siempre (`tuAspectoId()` en `src/ui/pelotariFig.js`: el elegido en Ajustes; sin elegir, Iñigo, o Garazi si el avatar es chica).
 - **Los modelos de la plantilla** (`DE_PLANTILLA`): Ane chica1, Iñaki chico1, Maialen chica2, Iñigo chico2, Unai chico3, Oihana chica3,
   Garazi chica4, Ander chico4, Mikel chico5, Aitor chico6, Xabier chico7, Jokin chico8, Amaia chica5, Irati chica6, Nahia chica9 y
-  Miren chica10. `chica7` y `chica8` quedan para
-  Leire y Uxue, **por repetir**: sus modelos de Meshy (12 dic 2026) salieron con manchas claras en la cara —rebordes pálidos en los ojos,
-  rayas en la frente y las mejillas—, que vienen de Meshy, no del montaje (se ven igual en su modelo sin tocar). Las dos llevan el pelo
-  rizado, con rizos sobre la frente: a Meshy se le da mal. **Para las láminas: la frente despejada, el pelo liso o recogido y sin
-  mechones sobre la cara**; y pedir la sonrisa bien clara («a clearly visible closed-mouth smile with the corners of the mouth turned
-  up»): Amaia salió seria.
+  Miren chica10; y desde el 12 dic por la noche, los seis que faltaban: Julen chico9, Ekaitz chico10, Asier chico11, Leire chica7, Uxue chica8
+  (las dos con la lámina nueva, la frente despejada: salieron sin manchas) y Nerea chica11. Con ellos, los 22 de la plantilla tienen modelo.
+  Nerea sale seria en 3D, como Ane y Amaia; Ekaitz, con alguna mancha clara suave en las mejillas.
 - **Mirar la cara de cerca antes de darlo por bueno**: de frente y en tres cuartos, a pantalla casi completa (ni manchas ni rebordes
   claros en los ojos ni rayas). Si la mancha ya está en el modelo de Meshy sin tocar, no se arregla en el montaje: se repite.
 

@@ -130,9 +130,9 @@ const CORTES_BASE = { Bebe: ['M_BebePie', 2.2, 7.0], BebeSentado: ['M_BebeSentad
 // esqueleto, sus movimientos son los del de rizos ya hechos, montados sobre ella: comoElDeRizos)
 // (12 dic 2026: también Maialen —chica2—, hecha igual: el cuerpo, el esqueleto y los movimientos del de rizos y solo su cabeza)
 // (y los que vayan entrando, con tools/pelotari-de-plantilla.sh: Iñigo —chico2—, Unai —chico3—, Oihana —chica3—, Garazi —chica4—, Ander —chico4—,
-// Mikel —chico5—, Aitor —chico6—, Xabier —chico7—, Jokin —chico8—, Amaia —chica5—, Irati —chica6—, Nahia —chica9—, Miren —chica10—; chica7 y chica8
-// quedan para Leire y Uxue, por repetir)
-export const NUEVOS_COMO_RIZOS = ['chica1', 'chico1', 'chica2', 'chico2', 'chico3', 'chica3', 'chica4', 'chico4', 'chica5', 'chica6', 'chico5', 'chico6', 'chico7', 'chico8', 'chica9', 'chica10'].flatMap(k => ['pelotari_nuevo_' + k, 'pelotari_nuevo_' + k + '_rojo']);
+// Mikel —chico5—, Aitor —chico6—, Xabier —chico7—, Jokin —chico8—, Amaia —chica5—, Irati —chica6—, Nahia —chica9—, Miren —chica10—; y el 12 dic
+// por la noche, los seis que faltaban: Julen —chico9—, Ekaitz —chico10—, Asier —chico11—, Leire —chica7—, Uxue —chica8— y Nerea —chica11—)
+export const NUEVOS_COMO_RIZOS = ['chica1', 'chico1', 'chica2', 'chico2', 'chico3', 'chica3', 'chica4', 'chico4', 'chica5', 'chica6', 'chico5', 'chico6', 'chico7', 'chico8', 'chica9', 'chica10', 'chico9', 'chico10', 'chico11', 'chica7', 'chica8', 'chica11'].flatMap(k => ['pelotari_nuevo_' + k, 'pelotari_nuevo_' + k + '_rojo']);
 for (const m of ['pelotari_nuevo', 'pelotari_nuevo_rojo', ...NUEVOS_COMO_RIZOS]) MESHY_BY[m] = { ...MESHY_BY.pelotari, ...CORTES_BASE };
 // los pelotaris de siempre, uno por cada nombre de la plantilla (pelota/aspectos.js: 11 chicos y 11 chicas, el pelotari
 // de siempre con el pelo y la cara de cada uno, hechos en Meshy y atados a su mismo esqueleto: tools/pelotaris10.mjs):
@@ -144,6 +144,23 @@ for (const m of PELOTARIS10) MESHY_BY[m] = MESHY_BY.pelotari;
 export const GENTE_PELOTA = ['juez_hombre', 'juez_mujer', 'aficion_hombre', 'aficion_mujer', 'aficion_abuelo', 'aficion_abuela',
   'aficion_joven', 'aficion_chica', 'aficion_gafas', 'aficion_rubia', 'aficion_nino'];
 for (const m of GENTE_PELOTA) MESHY_BY[m] = MESHY_BY.pelotari;
+// LOS JUECES NUEVOS (12 dic 2026; el autor: «Per los jueces no quiero estos» y «quiero que diseñes tanto los jueces como los vecinos y
+// los botilleros en Meshy y que tengan sus propias animaciones»): el juez y la jueza diseñados enteros en Meshy, de cuerpo de adulto de
+// verdad (investigacion/gente-fronton/LEEME.md), con su esqueleto y sus movimientos de la biblioteca de Meshy (tools/gente-de-meshy.sh):
+// de pie, «Idle 3», con los brazos sueltos y respirando; saludar, «Wave One Hand», subir la mano, saludar y bajarla en los 2,4 s que da el
+// juego (va 1,36 veces más deprisa); charlar, «Stand and Chat»; y su andar y su correr. Levantar el brazo en la falta, señalar el marcador,
+// echar la chapa y pasar la pelota los sigue haciendo el juego encima (game/fronton.js)
+// (solo en Herri Pilota, con los pelotaris nuevos, de adulto de verdad; en Herriz Herri siguen los del estilo de los pelotaris de siempre,
+// juez_hombre y juez_mujer: game/fronton.js, makeJueces)
+MESHY_BY.juez_nuevo = MESHY_BY.jueza_nueva = { Idle: ['Idle3', 0, 9.9], Still: ['Idle3', 0, 0.1, true, false, 0.12], Talk: ['Chat', 0, 5.1],
+  Wave: ['Wave1', 0.1, 2.5], Celebrate: ['Wave1', 0.1, 2.5] };
+// LOS BOTILLEROS NUEVOS (12 dic 2026), diseñados enteros en Meshy como los jueces —Patxi, Koldo, Arantxa, Nekane y Ainhoa, con su aspecto de
+// siempre (pelota/botilleroRetrato.js)—, con sus movimientos de la biblioteca de Meshy: sentado en su silla («Chair Sit Idle», de hombre o
+// de mujer), de pie («Idle 3»), hablando con las manos («Talk with Right Hand Open» y «Talk with Hands Open»), aplaudir sentado («Sitting
+// Clap») y lamentarse sentado («Sit Hands on Head Lean Back»). Solo en Herri Pilota (game/fronton.js, makeBotilleros)
+export const BOTILLEROS_NUEVOS = ['botillero_patxi', 'botillero_koldo', 'botillero_arantxa', 'botillero_nekane', 'botillero_ainhoa'];
+for (const m of BOTILLEROS_NUEVOS) MESHY_BY[m] = { Idle: ['Idle3', 0, 9.9], Still: ['Idle3', 0, 0.1, true, false, 0.12], Talk: ['Habla', 0, 3.7], Habla2: ['Habla2', 0, 3.9],
+  Sienta: ['Sentado', 0, 10.6], Aplaude: ['Aplaude', 0, 3.3], Lamenta: ['Lamenta', 0, 4.8] };
 // los vecinos (tools/vecinos-glb.mjs: todos traen estar de pie mirando alrededor, Alert, y charlar, Chat): quietos, mirando
 // alrededor (el clip entero, que empieza y acaba igual); hablando, su charla entera; saludar, el gesto del principio de
 // la charla; asustarse, el respingo de mirar alrededor; y golpear, el golpe con los dos brazos de los que lo traen
@@ -933,14 +950,17 @@ const MESHY_H = { explorador: 1.45, exploradora: 1.43, sanfermin: 1.6, pastor: 1
   // tools/blender/pelotaris10/esqueleto.py)
   pelotari_inigo: 1.64, pelotari_unai: 1.605, pelotari_mikel: 1.595, pelotari_aitor: 1.587, pelotari_inaki: 1.671, pelotari_ander: 1.628, pelotari_xabier: 1.638, pelotari_jokin: 1.574, pelotari_ekaitz: 1.578, pelotari_julen: 1.595, pelotari_asier: 1.628, pelotari_oihana: 1.549, pelotari_garazi: 1.804, pelotari_maialen: 1.624, pelotari_amaia: 1.955, pelotari_irati: 1.793, pelotari_nahia: 1.615, pelotari_nerea: 1.781, pelotari_leire: 1.611, pelotari_ane: 1.716, pelotari_miren: 1.646, pelotari_uxue: 1.649,
   // (los jueces y el público de su mismo estilo: adultos, algo más altos que los pelotaris, que son chavales)
-  juez_hombre: 1.76, juez_mujer: 1.7, aficion_hombre: 1.74, aficion_mujer: 1.66, aficion_abuelo: 1.68, aficion_abuela: 1.6,
+  juez_hombre: 1.76, juez_mujer: 1.7, juez_nuevo: 1.8, jueza_nueva: 1.68,   // (los nuevos, de Meshy: un hombre y una mujer de verdad)
+  botillero_patxi: 1.77, botillero_koldo: 1.72, botillero_arantxa: 1.66, botillero_nekane: 1.68, botillero_ainhoa: 1.68, aficion_hombre: 1.74, aficion_mujer: 1.66, aficion_abuelo: 1.68, aficion_abuela: 1.6,
   aficion_joven: 1.74, aficion_chica: 1.66, aficion_gafas: 1.72, aficion_rubia: 1.65, aficion_nino: 1.32,
   // (el chico nuevo: el cuerpo, de 1,80; desde el 9 dic, con 1,2 cm más de cuello —el autor: «es como si le faltara cuello»; con 3,5 cm,
   // «demasiado cuello, no tiene sentido»—; la altura cuenta los rizos)
   pelotari_nuevo: 1.812, pelotari_nuevo_rojo: 1.812, pelotari_nuevo_chica1: 1.839, pelotari_nuevo_chica1_rojo: 1.839, pelotari_nuevo_chico1: 1.799, pelotari_nuevo_chico1_rojo: 1.799, pelotari_nuevo_chica2: 1.794, pelotari_nuevo_chica2_rojo: 1.794, pelotari_nuevo_chico2: 1.803, pelotari_nuevo_chico2_rojo: 1.803, pelotari_nuevo_chico3: 1.800, pelotari_nuevo_chico3_rojo: 1.800, pelotari_nuevo_chica3: 1.791, pelotari_nuevo_chica3_rojo: 1.791, pelotari_nuevo_chica4: 1.808, pelotari_nuevo_chica4_rojo: 1.808,
   pelotari_nuevo_chico4: 1.822, pelotari_nuevo_chico4_rojo: 1.822, pelotari_nuevo_chica5: 1.851, pelotari_nuevo_chica5_rojo: 1.851, pelotari_nuevo_chica6: 1.832, pelotari_nuevo_chica6_rojo: 1.832,
   pelotari_nuevo_chico5: 1.812, pelotari_nuevo_chico5_rojo: 1.812, pelotari_nuevo_chico6: 1.775, pelotari_nuevo_chico6_rojo: 1.775, pelotari_nuevo_chico7: 1.805, pelotari_nuevo_chico7_rojo: 1.805,
-  pelotari_nuevo_chico8: 1.800, pelotari_nuevo_chico8_rojo: 1.800, pelotari_nuevo_chica9: 1.776, pelotari_nuevo_chica9_rojo: 1.776, pelotari_nuevo_chica10: 1.787, pelotari_nuevo_chica10_rojo: 1.787, pelotari_nueva: 1.74, pelotari_nueva_azul: 1.74, pelotari_nueva2: 1.72, pelotari_nueva2_azul: 1.72, pelotari_nueva3: 1.7, pelotari_nueva3_azul: 1.7,
+  pelotari_nuevo_chico8: 1.800, pelotari_nuevo_chico8_rojo: 1.800,
+  pelotari_nuevo_chico9: 1.798, pelotari_nuevo_chico9_rojo: 1.798, pelotari_nuevo_chico10: 1.818, pelotari_nuevo_chico10_rojo: 1.818, pelotari_nuevo_chico11: 1.793, pelotari_nuevo_chico11_rojo: 1.793, pelotari_nuevo_chica11: 1.820, pelotari_nuevo_chica11_rojo: 1.820, pelotari_nuevo_chica7: 1.806, pelotari_nuevo_chica7_rojo: 1.806, pelotari_nuevo_chica8: 1.809, pelotari_nuevo_chica8_rojo: 1.809,
+  pelotari_nuevo_chica9: 1.776, pelotari_nuevo_chica9_rojo: 1.776, pelotari_nuevo_chica10: 1.787, pelotari_nuevo_chica10_rojo: 1.787, pelotari_nueva: 1.74, pelotari_nueva_azul: 1.74, pelotari_nueva2: 1.72, pelotari_nueva2_azul: 1.72, pelotari_nueva3: 1.7, pelotari_nueva3_azul: 1.7,
   // los vecinos (noviembre de 2026; actors/npcGlb.js, VECINOS), en metros. Regla: el explorador (1,45) y la exploradora
   // (1,43) tienen un tamaño intermedio, los adultos son claramente más grandes y los niños del pueblo, más pequeños. El
   // explorador tiene la cabeza muy grande y, con un 13 % más de alto, las mujeres parecían de su misma altura y más
