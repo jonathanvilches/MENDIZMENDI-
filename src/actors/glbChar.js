@@ -133,11 +133,13 @@ const CORTES_BASE = { Bebe: ['M_BebePie', 2.2, 7.0], BebeSentado: ['M_BebeSentad
 // Mikel —chico5—, Aitor —chico6—, Xabier —chico7—, Jokin —chico8—, Amaia —chica5—, Irati —chica6—, Nahia —chica9—, Miren —chica10—; y el 12 dic
 // por la noche, los seis que faltaban: Julen —chico9—, Ekaitz —chico10—, Asier —chico11—, Leire —chica7—, Uxue —chica8— y Nerea —chica11—)
 export const NUEVOS_COMO_RIZOS = ['chica1', 'chico1', 'chica2', 'chico2', 'chico3', 'chica3', 'chica4', 'chico4', 'chica5', 'chica6', 'chico5', 'chico6', 'chico7', 'chico8', 'chica9', 'chica10', 'chico9', 'chico10', 'chico11', 'chica7', 'chica8', 'chica11'].flatMap(k => ['pelotari_nuevo_' + k, 'pelotari_nuevo_' + k + '_rojo'])
-  // (13 dic 2026: y EL JUEZ Y LA JUEZA, con el cuerpo de los pelotaris, su altura y sus movimientos; el autor: «los jueces no tienen ni la forma de
-  // andar ni la proporción de los pelotaris… No me gustan, no los quiero». Su cabeza, la de su modelo de Meshy; vestidos de juez, tools/juez-de-pelotari.mjs.
-  // Solo en la versión ligera, src/assets/meshy/lod, como los de antes)
-  .concat(['pelotari_nuevo_juez', 'pelotari_nuevo_jueza']);
+  ;
 for (const m of ['pelotari_nuevo', 'pelotari_nuevo_rojo', ...NUEVOS_COMO_RIZOS]) MESHY_BY[m] = { ...MESHY_BY.pelotari, ...CORTES_BASE };
+// (13 dic 2026, por la noche: EL JUEZ Y LA JUEZA DE HERRI PILOTA, los diseñados enteros en Meshy —sus manos, su polo, su proporción—, con los
+// movimientos de los pelotaris pasados a su esqueleto (tools/juez-de-meshy.mjs): andan, están de pie y saludan como ellos. El autor, del juez con
+// el cuerpo de los pelotaris: «Las manos que sean diseñadas de cero… ya habías generado jueces nuevos», y eligió estos. No son «cuerpo nuevo»
+// ni «como el de rizos»: sus clips son los suyos y su malla no lleva los retoques de la espalda del pelotari)
+for (const m of ['juez_pilota', 'jueza_pilota']) MESHY_BY[m] = { ...MESHY_BY.pelotari, ...CORTES_BASE };
 // los pelotaris de siempre, uno por cada nombre de la plantilla (pelota/aspectos.js: 11 chicos y 11 chicas, el pelotari
 // de siempre con el pelo y la cara de cada uno, hechos en Meshy y atados a su mismo esqueleto: tools/pelotaris10.mjs):
 // se mueven exactamente como él. (El nombre de la lista viene de cuando eran 10)
@@ -157,7 +159,7 @@ for (const m of GENTE_PELOTA) MESHY_BY[m] = MESHY_BY.pelotari;
 // (solo en Herri Pilota, con los pelotaris nuevos, de adulto de verdad; en Herriz Herri siguen los del estilo de los pelotaris de siempre,
 // juez_hombre y juez_mujer: game/fronton.js, makeJueces)
 // (el juez y la jueza diseñados enteros en Meshy, juez_nuevo y jueza_nueva, fuera desde el 13 dic: el autor, «andan como a trompicones. No me
-// gustan, no los quiero». Ahora, con el cuerpo de los pelotaris: pelotari_nuevo_juez y pelotari_nuevo_jueza, NUEVOS_COMO_RIZOS)
+// gustan, no los quiero». Ahora, con el cuerpo de los pelotaris: pelotari_nuevo_juez y pelotari_nuevo_jueza, NUEVOS_COMO_RIZOS; y desde la noche del 13 dic, otra vez los de Meshy: juez_pilota y jueza_pilota)
 // LOS BOTILLEROS NUEVOS (12 dic 2026), diseñados enteros en Meshy como los jueces —Patxi, Koldo, Arantxa, Nekane y Ainhoa, con su aspecto de
 // siempre (pelota/botilleroRetrato.js)—, con sus movimientos de la biblioteca de Meshy: sentado en su silla («Chair Sit Idle», de hombre o
 // de mujer), de pie («Idle 3»), hablando con las manos («Talk with Right Hand Open» y «Talk with Hands Open»), aplaudir sentado («Sitting
@@ -955,7 +957,7 @@ const MESHY_H = { explorador: 1.45, exploradora: 1.43, sanfermin: 1.6, pastor: 1
   pelotari_inigo: 1.64, pelotari_unai: 1.605, pelotari_mikel: 1.595, pelotari_aitor: 1.587, pelotari_inaki: 1.671, pelotari_ander: 1.628, pelotari_xabier: 1.638, pelotari_jokin: 1.574, pelotari_ekaitz: 1.578, pelotari_julen: 1.595, pelotari_asier: 1.628, pelotari_oihana: 1.549, pelotari_garazi: 1.804, pelotari_maialen: 1.624, pelotari_amaia: 1.955, pelotari_irati: 1.793, pelotari_nahia: 1.615, pelotari_nerea: 1.781, pelotari_leire: 1.611, pelotari_ane: 1.716, pelotari_miren: 1.646, pelotari_uxue: 1.649,
   // (los jueces y el público de su mismo estilo: adultos, algo más altos que los pelotaris, que son chavales)
   juez_hombre: 1.76, juez_mujer: 1.7,
-  pelotari_nuevo_juez: 1.799, pelotari_nuevo_jueza: 1.787,   // (y desde el 13 dic, los de Herri Pilota: el cuerpo de los pelotaris con su cabeza)
+  juez_pilota: 1.799, jueza_pilota: 1.787,   // (y desde el 13 dic, los de Herri Pilota, enteros de Meshy con los movimientos de los pelotaris)
   botillero_patxi: 1.77, botillero_koldo: 1.72, botillero_arantxa: 1.66, botillero_nekane: 1.68, botillero_ainhoa: 1.68, aficion_hombre: 1.74, aficion_mujer: 1.66, aficion_abuelo: 1.68, aficion_abuela: 1.6,
   aficion_joven: 1.74, aficion_chica: 1.66, aficion_gafas: 1.72, aficion_rubia: 1.65, aficion_nino: 1.32,
   // (el chico nuevo: el cuerpo, de 1,80; desde el 9 dic, con 1,2 cm más de cuello —el autor: «es como si le faltara cuello»; con 3,5 cm,
@@ -1264,7 +1266,7 @@ export async function loadMeshy(name, lod = false, completo = false) {
     const animations = ['Walk', 'Run'].filter(n => src[n]).map(n => seamless(src[n]));
     // (y en el cuerpo nuevo, su carrera suavizada como un bucle: el pie derecho se quedaba quieto dos imágenes y luego giraba
     // 84° de golpe, un chasquido en cada zancada; cicloSuave)
-    if (CUERPO_NUEVO.test(name)) { const r = animations.find(c => c.name === 'Run'); if (r) cicloSuave(r, 1); }
+    if (CUERPO_NUEVO.test(name) || /^juez(a)?_pilota$/.test(name)) { const r = animations.find(c => c.name === 'Run'); if (r) cicloSuave(r, 1); }
     // el futbolista trae su chut: es su golpe (pase y tiro), desde que echa la pierna atrás
     const cuts = { ...MESHY_CUTS, ...(src.Kick ? { Hit: ['Kick', 0.46, 1.15] } : {}), ...(src.Alert && !MESHY_BY[name] ? cortesVecino(src, name) : {}), ...(MESHY_BY[name] || {}) };
     for (const [want, [from, t0, t1, pp, flat, rate]] of Object.entries(cuts)) {
@@ -1331,15 +1333,20 @@ export async function loadMeshy(name, lod = false, completo = false) {
     let dedos = null;
     // (el cuerpo nuevo, sí: trae huesos de verdad en cada falange y pesos para ellos; el autor, 1 dic 2026: «además puede mover
     // los dedos para agarrar la pelota en el saque»)
-    if ((CON_DEDOS || cuerpoNuevo) && (!lod || !MESHY[name] || DEDOS_LIGEROS.has(name) || cuerpoNuevo)) { let h = null; g.scene.traverse(o => { if (!h && o.isBone && /RightHand$/.test(o.name)) h = o; });
+    // (y los jueces de Herri Pilota, enteros de Meshy: sus dedos también se doblan —de pie, relajados; abierta la mano al marcar—)
+    const juezPilota = /^juez(a)?_pilota$/.test(name);
+    if ((CON_DEDOS || cuerpoNuevo || juezPilota) && (!lod || !MESHY[name] || DEDOS_LIGEROS.has(name) || cuerpoNuevo || juezPilota)) { let h = null; g.scene.traverse(o => { if (!h && o.isBone && /RightHand$/.test(o.name)) h = o; });
       if (h) { g.scene.updateMatrixWorld(true); try { dedos = ponDedos(g.scene, h.getWorldScale(new THREE.Vector3()).x * fit); } catch (e) { console.warn('dedos', name, e); } } }
     // (el cuerpo nuevo: su correr y su andar duran la mitad que los de los pelotaris de siempre —0,33 y 0,57 s por ciclo,
     // frente a 0,67 y 1,05—: con el mismo ritmo daba nueve pasos por segundo al trote y, a 30 imágenes por segundo, cada una
     // pillaba el brazo en otra fase y parecía que parpadeaba. «ritmo»: lo que se frena para dar los mismos pasos que los
     // demás. Y su braceo va a tirones —sale de golpe y se para tres imágenes—: se suaviza; suavizaBrazos)
-    if (cuerpoNuevo) for (const c of animations) { const ref = { Run: 0.667, Walk: 1.05 }[c.name]; if (!ref) continue; c.userData = { ...(c.userData || {}), ritmo: Math.min(1, c.duration / ref) }; suavizaBrazos(c); }
+    // (y el juez y la jueza de Herri Pilota, enteros de Meshy con los clips de los pelotaris: el mismo ritmo, el mismo braceo y el mismo paso sin
+    // patinar que ellos. En la publicación 105 no lo tenían y daban el doble de pasos —el autor: «no andan igual»—)
+    const pasoPelotari = cuerpoNuevo || juezPilota;
+    if (pasoPelotari) for (const c of animations) { const ref = { Run: 0.667, Walk: 1.05 }[c.name]; if (!ref) continue; c.userData = { ...(c.userData || {}), ritmo: Math.min(1, c.duration / ref) }; suavizaBrazos(c); }
     // (y lo que avanza su paso sin patinar, en metros del juego por segundo de clip: velocidadPaso; GlbChar.update pone el ritmo con eso)
-    if (cuerpoNuevo && !globalThis.__ritmoViejo) for (const c of animations) if (c.name === 'Run' || c.name === 'Walk') { const v0 = velocidadPaso(g.scene, c) * fit; if (v0 > 0.5) c.userData = { ...(c.userData || {}), v0 }; }
+    if (pasoPelotari && !globalThis.__ritmoViejo) for (const c of animations) if (c.name === 'Run' || c.name === 'Walk') { const v0 = velocidadPaso(g.scene, c) * fit; if (v0 > 0.5) c.userData = { ...(c.userData || {}), v0 }; }
     // (los golpes enteros del cuerpo nuevo y cuándo llega cada uno a su armado y a su impacto: golpeEntero)
     // (el pelotari nuevo: todo lo del de rizos, pasado a su esqueleto; su paso, a la medida de sus piernas —para que no patine—)
     let armadosF = armados, preF = pre;
