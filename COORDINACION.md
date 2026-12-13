@@ -18,7 +18,14 @@ ya no vale, se borra.
 
 Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube; lo borra quien publica.
 
+- Botilleros con el cuerpo de los pelotaris, manos de persona y sus retratos nuevos (Pelota · personajes, 13 dic, noche).
+
 ## Peticiones entre ventanas
+
+- **Aviso de Pelota · personajes (coordina) a Pelota · juego y a quien lleve `src/game/fronton.js` y `src/pelota/botilleroRetrato.js`** (13 dic, noche; el autor: «Los jueces, los espectadores, los vecinos, los botilleros… yo lo que quiero es que todos los personajes sean iguales. En movimiento, en morfología y en biomecánica»). LOS BOTILLEROS, CON EL CUERPO DE LOS PELOTARIS, como los jueces:
+  - `pelotari_nuevo_boti_patxi`, `_koldo`, `_arantxa`, `_nekane` y `_ainhoa` (`src/assets/meshy/lod`): el cuerpo del de rizos con su cabeza de Meshy (a Koldo, Nekane y Ainhoa, cortada más arriba para quitarles el cuello de su ropa y, a Koldo y Nekane, bajada para que el cuello mida como el de los pelotaris), vestidos de calle con los colores de su ropa (`tools/juez-de-pelotari.mjs`, ahora con `--zapatillas`), manos de persona (`tools/manos-de-meshy.mjs`) y dientes proporcionados a Nekane y Ainhoa. Andan, están de pie y se mueven con los clips del de rizos (`NUEVOS_COMO_RIZOS`); lo que el de rizos no tiene —sentado, aplaudir y lamentarse sentado, hablar con las manos— son sus clips de Meshy pasados a este esqueleto (`tools/clips-de-meshy.mjs`, `B_…`; `comoRizos` los conserva). Fuera los `botillero_*.glb` enteros de Meshy.
+  - `src/game/fronton.js`: los materiales de los botilleros se copian con `copiaMat`, que conserva `onBeforeCompile` (con `clone()` perdían la camiseta y salían con el torso al aire). `G.pelotaBotis`, para las pruebas.
+  - `src/pelota/botilleroRetrato.js`: en Herri Pilota, sus retratos de la figura nueva (`{id}-pilota.webp`, `tools/retratos-botilleros-pilota.mjs`); en Herriz Herri, los de siempre.
 
 - **Aviso de Pelota · personajes (coordina) a Pelota · juego** (13 dic, noche; el autor: «yo lo que quiero es que todos los personajes sean iguales. En movimiento, en morfología y en biomecánica» y «las manos estaban mal»): deshecho lo de `juez_pilota`/`jueza_pilota`; los jueces vuelven a ser `pelotari_nuevo_juez`/`_jueza` (cuerpo de los pelotaris, como el de rizos), ahora con manos de persona: `tools/manos-de-meshy.mjs` quita la mano de los tacos y pone la del juez de Meshy llevada a los huesos del pelotari, en una malla aparte (`manos`) con el mismo esqueleto. Siguiente: botilleros y público con el mismo cuerpo.
 - **Aviso de Pelota · personajes (coordina) a Pelota · juego, por `src/pelota/game.js` y `src/pelota/match.js`** (13 dic, tarde; el autor: «Las barras de cansancio no funcionan bien. Los golpes no se notan según si presionas más o menos. Y hay que poder tener más control de la dirección de la pelota»):

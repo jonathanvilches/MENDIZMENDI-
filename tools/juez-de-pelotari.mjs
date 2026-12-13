@@ -9,7 +9,9 @@
 //  · sin tacos: lo amarillo de las manos (lo que mueven la mano y los dedos), del color de su piel, con algo de su luz.
 //  Después, tools/manos-finas.mjs les quita a los dedos el grosor de la cinta (13 dic 2026).
 //
-//   node tools/juez-de-pelotari.mjs entrada.glb salida.glb [--polo=r,g,b] [--pantalon=r,g,b]   (colores de 0 a 1)
+//   node tools/juez-de-pelotari.mjs entrada.glb salida.glb [--polo=r,g,b] [--pantalon=r,g,b] [--zapatillas=r,g,b|blancas]   (colores de 0 a 1)
+// (13 dic 2026: --zapatillas, para los botilleros, vestidos de calle con estos mismos pasos: sin él, del color del pantalón, como los jueces;
+// «blancas», las del pelotari tal cual)
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
@@ -19,7 +21,7 @@ const [ent, sal] = arg.filter(a => !a.startsWith('--'));
 if (!ent || !sal) { console.log('uso: node tools/juez-de-pelotari.mjs entrada.glb salida.glb [--polo=r,g,b] [--pantalon=r,g,b]'); process.exit(1); }
 const col = (s, d) => (s ? s.split(',').map(Number) : d);
 // (el verde del polo de los jueces de la lámina —el que medía su modelo de Meshy, algo menos chillón— y el negro del pantalón)
-const POLO = col(op.polo, [0.22, 0.58, 0.2]), PANT = col(op.pantalon, [0.075, 0.075, 0.085]);
+const POLO = col(op.polo, [0.22, 0.58, 0.2]), PANT = col(op.pantalon, [0.075, 0.075, 0.085]), ZAP = op.zapatillas === 'blancas' ? null : col(op.zapatillas, PANT);
 await MeshoptDecoder.ready; await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 const doc = await io.read(ent), root = doc.getRoot();
@@ -84,7 +86,7 @@ for (const [tex, T] of hechas) {
   const vT = vm(esTela), vH = (() => { const a = []; for (let i = 0; i < N; i += 2) if (esMano(i)) a.push(Ls[i] / 255); return med(a) || 0.8; })();
   for (let i = 0; i < N; i++) {
     if (!cls[i]) continue; const r = data[i * 3], g = data[i * 3 + 1], b = data[i * 3 + 2], v = Math.max(r, g, b) / 255;
-    if (esTela(i)) { const k = Math.min(1.6, v / vT); for (let q = 0; q < 3; q++) data[i * 3 + q] = Math.min(255, PANT[q] * 255 * k); if (cls[i] === 4) nPie++; else nPant++; }
+    if (esTela(i)) { const k = Math.min(1.6, v / vT), C = cls[i] === 4 ? ZAP : PANT; if (!C) continue; for (let q = 0; q < 3; q++) data[i * 3 + q] = Math.min(255, C[q] * 255 * k); if (cls[i] === 4) nPie++; else nPant++; }
     else if (esMano(i) || esMuneca(i)) { const k = Math.max(0.84, Math.min(1.06, 1 + (Ls[i] / 255 / vH - 1) * 0.35));   /* (solo un poco de su sombra: la piel lisa, como la del brazo) */ for (let q = 0; q < 3; q++) data[i * 3 + q] = Math.min(255, SK[q] * k); nTaco++; }
   }
   const mime = tex.getMimeType(), img = sharp(data, { raw: { width: W, height: Hh, channels: 3 } });

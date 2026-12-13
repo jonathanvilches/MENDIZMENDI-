@@ -14,13 +14,16 @@
 // (meshy: el botillero nuevo, diseñado entero en Meshy con sus propios movimientos, en Herri Pilota —game/fronton.js, makeBotilleros—; persona:
 // la figura del público que hace de botillero en Herriz Herri)
 export const BOTILLEROS = [
-  { id: 'patxi', meshy: 'botillero_patxi', nombre: 'Patxi', pueblo: 'Leitza', persona: 'aficion_hombre', camiseta: '#2f8f5b', txapelas: 21, finales: 34, desde: 1998, estilo: { es: 'Ataque', eu: 'Erasoa' } },
-  { id: 'koldo', meshy: 'botillero_koldo', nombre: 'Koldo', pueblo: 'Lekunberri', persona: 'aficion_abuelo', camiseta: '#d8c29a', txapelas: 14, finales: 25, desde: 1984, estilo: { es: 'Defensa', eu: 'Defentsa' } },
-  { id: 'arantxa', meshy: 'botillero_arantxa', nombre: 'Arantxa', girl: true, pueblo: 'Etxalar', persona: 'aficion_mujer', camiseta: '#e8b828', txapelas: 16, finales: 26, desde: 2003, estilo: { es: 'Velocidad', eu: 'Abiadura' } },
-  { id: 'nekane', meshy: 'botillero_nekane', nombre: 'Nekane', girl: true, pueblo: 'Otsagabia', persona: 'aficion_rubia', camiseta: '#e8762a', txapelas: 7, finales: 13, desde: 2015, estilo: { es: 'Volea', eu: 'Bolea' } },
-  { id: 'ainhoa', meshy: 'botillero_ainhoa', nombre: 'Ainhoa', girl: true, pueblo: 'Altsasu', persona: 'aficion_chica', camiseta: '#6f9bd1', txapelas: 9, finales: 18, desde: 2009, estilo: { es: 'Cabeza', eu: 'Burua' } },
+  { id: 'patxi', meshy: 'pelotari_nuevo_boti_patxi', nombre: 'Patxi', pueblo: 'Leitza', persona: 'aficion_hombre', camiseta: '#2f8f5b', txapelas: 21, finales: 34, desde: 1998, estilo: { es: 'Ataque', eu: 'Erasoa' } },
+  { id: 'koldo', meshy: 'pelotari_nuevo_boti_koldo', nombre: 'Koldo', pueblo: 'Lekunberri', persona: 'aficion_abuelo', camiseta: '#d8c29a', txapelas: 14, finales: 25, desde: 1984, estilo: { es: 'Defensa', eu: 'Defentsa' } },
+  { id: 'arantxa', meshy: 'pelotari_nuevo_boti_arantxa', nombre: 'Arantxa', girl: true, pueblo: 'Etxalar', persona: 'aficion_mujer', camiseta: '#e8b828', txapelas: 16, finales: 26, desde: 2003, estilo: { es: 'Velocidad', eu: 'Abiadura' } },
+  { id: 'nekane', meshy: 'pelotari_nuevo_boti_nekane', nombre: 'Nekane', girl: true, pueblo: 'Otsagabia', persona: 'aficion_rubia', camiseta: '#e8762a', txapelas: 7, finales: 13, desde: 2015, estilo: { es: 'Volea', eu: 'Bolea' } },
+  { id: 'ainhoa', meshy: 'pelotari_nuevo_boti_ainhoa', nombre: 'Ainhoa', girl: true, pueblo: 'Altsasu', persona: 'aficion_chica', camiseta: '#6f9bd1', txapelas: 9, finales: 18, desde: 2009, estilo: { es: 'Cabeza', eu: 'Burua' } },
 ];
 export const botilleroDe = (id) => BOTILLEROS.find(b => b.id === id) || BOTILLEROS[0];
 const R = import.meta.glob('../assets/pelota/botilleros/*.webp', { eager: true, query: '?url', import: 'default' });
-export const retratoBotillero = (B) => R[`../assets/pelota/botilleros/${B?.id}.webp`] || '';
-export const figuraBotillero = (B) => R[`../assets/pelota/botilleros/${B?.id}-full.webp`] || retratoBotillero(B);
+// (en Herri Pilota, desde el 13 dic 2026, los de su figura de allí —el cuerpo de los pelotaris con su cabeza, B.meshy—: tools/retratos-botilleros-pilota.mjs)
+const PILOTA_APP = typeof window !== 'undefined' && (!!window.__PILOTA__ || new URLSearchParams(location.search).get('app') === 'pilota');
+const suyo = (B, s) => (PILOTA_APP && R[`../assets/pelota/botilleros/${B?.id}-pilota${s}.webp`]) || R[`../assets/pelota/botilleros/${B?.id}${s}.webp`];
+export const retratoBotillero = (B) => suyo(B, '') || '';
+export const figuraBotillero = (B) => suyo(B, '-full') || retratoBotillero(B);
