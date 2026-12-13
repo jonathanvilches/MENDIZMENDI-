@@ -1,10 +1,11 @@
 <!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#20242c;overflow:hidden}</style></head><body>
 <script type="module">
 import * as THREE from 'three';
-import { cocinaPublico, mallaPublico, crowdAnim } from '/src/actors/crowdAnim.js';
+import { cocinaPublico, mallaPublico, crowdAnim, posturasRetrato } from '/src/actors/crowdAnim.js';
+import { crowd3d } from '/src/actors/crowd3d.js';
 const P = new URLSearchParams(location.search), W = innerWidth, H = innerHeight;
 const R = new THREE.WebGLRenderer({ antialias: true }); R.setSize(W, H); R.setPixelRatio(1); document.body.appendChild(R.domElement);
-R.outputColorSpace = THREE.SRGBColorSpace;
+R.outputColorSpace = THREE.SRGBColorSpace; window.__renderer = R;   // (los retratos del resto de la grada se dibujan con él)
 const S = new THREE.Scene(); S.background = new THREE.Color(0x2a3040);
 S.add(new THREE.HemisphereLight(0xffffff, 0x556070, 1.6)); const d = new THREE.DirectionalLight(0xffffff, 1.6); d.position.set(2, 5, 4); S.add(d);
 const suelo = new THREE.Mesh(new THREE.PlaneGeometry(40, 8), new THREE.MeshStandardMaterial({ color: 0x556070 })); suelo.rotation.x = -Math.PI / 2; S.add(suelo);
@@ -36,7 +37,11 @@ try {
       const bn = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.05, 0.32), mBan); bn.position.set(0.25, r * 0.45 + 0.27, -r * 0.85 - 0.1); S.add(bn);
     }
     const tras = new THREE.Mesh(new THREE.BoxGeometry(11.5, 3.4, 0.2), new THREE.MeshStandardMaterial({ color: 0x4a5a48 })); tras.position.set(0.25, 1.7, -3.5); S.add(tras);
-    const g = crowdAnim(spots, SET, ALTO, { kc: +(P.get('kc') || 100) }); S.add(g); await g.listo; window.__g = g;
+    // (&calle=1: de pie, como en los frontones de calle —crowd3d con figuras—; &resto=1: sentados, con los retratos del resto de la grada)
+    const g = P.get('calle') === '1' ? crowd3d(spots, SET, ALTO, { sit: false, all3d: true, figuras: true, kc: +(P.get('kc') || 100) })
+      : P.get('resto') === '1' ? crowd3d(spots, SET, ALTO, { sit: true, all3d: true, kc: 1, sentados: true, cuadrillas: true, posturas: posturasRetrato(SET, null) })
+      : crowdAnim(spots, SET, ALTO, { kc: +(P.get('kc') || 100) });
+    S.add(g); await g.listo; window.__g = g;
     cam.position.set(+(P.get('cx') || -3.6), +(P.get('cy') || 2.5), +(P.get('cz') || 6.2)); cam.lookAt(0.2, 1.05, -1.1);
     cam.updateMatrixWorld(true);
     let t = 0; window.__t = (x) => { t = x; g.tick(t, 1, 0, cam); R.render(S, cam); }; window.__cheer = (len) => g.cheer(true, null, len);

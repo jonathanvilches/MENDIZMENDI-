@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GlbChar, loadMeshy, MESHY_GAIT, sharpMap } from './glbChar.js';
-import { figure, nFigs, cuadrillaDe, eligeFigura, jovenes, nuevasCuadrillas, CAMI_GLSL, CAMI_COL, camiUniforms, CUADRILLA_PILOTA } from './crowdSprites.js';
+import { figure, nFigs, cuadrillaDe, eligeFigura, jovenes, nuevasCuadrillas, CAMI_GLSL, CAMI_COL, camiUniforms, CUADRILLA_PILOTA, tinteDe, TINTE_GLSL, TINTE_VERT, TINTE_VERT_MAIN, tinteUniforms, cargaTinte } from './crowdSprites.js';
 import { crowd3d, pixels, conPiel, LUZ_PROPIA } from './crowd3d.js';
 import { QUALITY } from '../util/quality.js';
 
@@ -79,23 +79,28 @@ const EQ_FRAG2 = `{ float kEq = smoothstep(0.35, 0.75, vRopa);
 const EQ_LUZ2 = `{ float kEq = smoothstep(0.35, 0.75, vRopa);
   if (kEq > 0.0) totalEmissiveRadiance = mix(totalEmissiveRadiance, camisetaAf(vEquipo, dot(totalEmissiveRadiance, vec3(0.2126, 0.7152, 0.0722)) / ${LUZ_PROPIA.toFixed(3)}) * ${LUZ_PROPIA.toFixed(3)}, kEq); }
   #include <lights_fragment_begin>`;
+// (cada vecino de Herri Pilota con su pelo, su prenda de arriba y su pantalón: crowdSprites.js TINTE_GLSL. Antes de la camiseta de
+// las cuadrillas, que va encima: de la prenda de los jóvenes de una cuadrilla, solo se ven teñidas las mangas largas de debajo)
+const TINTE_FRAG = `diffuseColor.rgb = tinteAf(diffuseColor.rgb, vMapUv, 1.0);\n`;
+const TINTE_LUZ = `totalEmissiveRadiance = tinteAf(totalEmissiveRadiance, vEmissiveMapUv, ${LUZ_PROPIA.toFixed(3)});\n`;
 const SKIN_POS = `#include <begin_vertex>
   transformed = (skM * vec4(transformed, 1.0)).xyz;`;
-function conEsqueleto(m, tex, quieto, clave, color = false, ropa = null) {
+function conEsqueleto(m, tex, quieto, clave, color = false, ropa = null, tinte = null) {
   conPiel(m); const prev = m.onBeforeCompile;
   m.onBeforeCompile = function (sh, r) {
     prev?.call(this, sh, r);
     sh.uniforms.uHuesos = { value: tex }; sh.uniforms.uT = uT; sh.uniforms.uQuieto = { value: quieto };
     if (ropa) Object.assign(sh.uniforms, camiUniforms(ropa));
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + SKIN_DECL + (ropa ? '\nvarying vec3 vRest;' : '')).replace('#include <beginnormal_vertex>', SKIN_NORMAL).replace('#include <begin_vertex>', (ropa ? '\nvRest = position;\n' : '') + SKIN_POS);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRopa; varying vec3 vEquipo;' + (ropa ? '\n' + CAMI_DECL : '')).replace('#include <roughnessmap_fragment>', ropa ? EQ_FRAG2 : EQ_FRAG);
+    if (tinte) Object.assign(sh.uniforms, tinteUniforms(tinte));
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + SKIN_DECL + (ropa ? '\nvarying vec3 vRest;' : '') + (tinte ? '\n' + TINTE_VERT : '')).replace('#include <beginnormal_vertex>', SKIN_NORMAL).replace('#include <begin_vertex>', (ropa ? '\nvRest = position;\n' : '') + (tinte ? TINTE_VERT_MAIN + '\n' : '') + SKIN_POS);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRopa; varying vec3 vEquipo;' + (ropa ? '\n' + CAMI_DECL : '') + (tinte ? '\n' + TINTE_GLSL : '')).replace('#include <roughnessmap_fragment>', (tinte ? TINTE_FRAG : '') + (ropa ? EQ_FRAG2 : EQ_FRAG));
     // (los de lejos, sin textura: su color, también como luz propia, como en crowd3d)
     if (color) sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * ' + LUZ_PROPIA.toFixed(2) + ';');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', ropa ? EQ_LUZ2 : EQ_LUZ);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', (tinte ? TINTE_LUZ : '') + (ropa ? EQ_LUZ2 : EQ_LUZ));
   };
-  m.customProgramCacheKey = () => clave + (ropa ? '|camiAf' : '|eq');
+  m.customProgramCacheKey = () => clave + (ropa ? '|camiAf' : '|eq') + (tinte ? '|tinte' : '');
   // (para que runtime.subePoco y upload encuentren la textura de los huesos y la suban con las demás)
-  m.uniforms = { uHuesos: { value: tex } };
+  m.uniforms = { uHuesos: { value: tex } }; if (tinte) m.uniforms.uTinte = { value: tinte.tex };
   return m;
 }
 
@@ -169,7 +174,7 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
   const reposo = () => { for (const r of R) { r.b.position.copy(r.p); r.b.quaternion.copy(r.q); r.b.scale.copy(r.s); } };
   // las mallas, con sus huesos numerados seguidos (una sola en los personajes de hoy)
   const ms = []; root.traverse(o => { if (o.isMesh && !o.userData.outline && !/Pestanas/.test(o.name) && seVe(o)) ms.push(o); });
-  const vb = [], vbNombre = [], partes = [], mapas = []; let ropa = null;
+  const vb = [], vbNombre = [], partes = [], mapas = []; let ropa = null, tinteL = null;
   for (const o of ms) {
     const g0 = o.geometry, n = g0.attributes.position.count, base = vb.length, hu = new Float32Array(n * 4), pe = new Float32Array(n * 4);
     if (o.isSkinnedMesh) {
@@ -190,10 +195,13 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
     g.setAttribute('aHueso', new THREE.BufferAttribute(hu, 4)); g.setAttribute('aPeso', new THREE.BufferAttribute(pe, 4));
     // (la prenda de arriba, si la trae: tools/ropa-publico.mjs; y la claridad media de la prenda)
     if (g0.attributes._ropa) { g.setAttribute('aRopaM', flota(g0.attributes._ropa, 1)); const u = o.userData; ropa = { ref: u.ropaLum || 0.3, y0: u.ropaY0 ?? 0, h: u.ropaH || 1, raya: u.ropaRaya ?? 0.72, x: u.ropaX || 0.15 }; }
+    if (o.userData.tinteL && mapDe(o)) tinteL = o.userData.tinteL;
     g.setIndex(g0.index ? g0.index.clone() : [...Array(n).keys()]);
     partes.push(g); mapas.push(mapDe(o));
   }
   if (!partes.length) throw new Error('figura sin malla: ' + fig.meshy);
+  // (dónde está el pelo, la prenda de arriba y el pantalón de cada vecino de Herri Pilota: tools/tinte-publico.mjs; crowdSprites.js tinteDe)
+  const txT = tinteL && partes.length === 1 ? await cargaTinte(fig.meshy) : null, tinte = txT ? { tex: txT, L: tinteL } : null;
   const geo = partes.length > 1 ? mergeGeometries(partes, true) : partes[0];
   if (partes.length > 1) partes.forEach(p => p.dispose());
 
@@ -420,11 +428,11 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
     if (gg.attributes.aRopaM) { ro.set(gg.attributes.aRopaM.array); gg.deleteAttribute('aRopaM'); }   // (la prenda entera, ya calculada)
     else for (let i = 0; i < nr; i++) { let t = 0; for (let k = 0; k < 4; k++) t += Wr[i * 4 + k] * (torso[Hr[i * 4 + k]] || 0); ro[i] = Math.min(1, t); }
     gg.setAttribute('aRopa', new THREE.BufferAttribute(ro, 1)); }
-  const mats = mapas.map(map => { const m = new THREE.MeshStandardMaterial(map ? { map, roughness: 0.82, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: LUZ_PROPIA } : { vertexColors: true, roughness: 0.82 }); if (map) sharpMap(m); return conEsqueleto(m, tex, quieto, map ? 'publico-anim-tex' : 'publico-anim-col', !map, ropa); });
+  const mats = mapas.map(map => { const m = new THREE.MeshStandardMaterial(map ? { map, roughness: 0.82, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: LUZ_PROPIA } : { vertexColors: true, roughness: 0.82 }); if (map) sharpMap(m); return conEsqueleto(m, tex, quieto, map ? 'publico-anim-tex' : 'publico-anim-col', !map, ropa, map ? tinte : null); });
   // (la de lejos, con la misma textura que la entera si la figura es de una pieza: la cara la pinta la textura y no se
   // queda en una mancha, que es lo que pasaba con el color por vértice; no gasta más memoria, es la misma imagen)
   const matLejos = mapas.length === 1 && mapas[0] ? mats[0] : conEsqueleto(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }), tex, quieto, 'publico-anim-col', true, ropa);
-  return { nombre: fig.meshy, geo, lejos, mat: mats.length > 1 ? mats : mats[0], matLejos, tex, clips, huesos: vb.length, cuadros: Hf, ropa };
+  return { nombre: fig.meshy, geo, lejos, mat: mats.length > 1 ? mats : mats[0], matLejos, tex, clips, huesos: vb.length, cuadros: Hf, ropa, tinte };
 }
 
 const cocinados = new Map();
@@ -445,8 +453,9 @@ export function mallaPublico(F, cap, cerca = true) {
   g.setIndex(g0.index); for (const gr of g0.groups) g.addGroup(gr.start, gr.count, gr.materialIndex);
   const anim = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); anim.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aAnim', anim);
   const eq = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); eq.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aEquipo', eq);
+  const tin = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(-1), 3); tin.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aTinte', tin);   // (el pelo, la prenda y el pantalón de cada uno)
   const im = new THREE.InstancedMesh(g, cerca ? F.mat : F.matLejos, cap);
-  im.setColorAt(0, new THREE.Color(1, 1, 1)); im.count = 0; im.visible = false; im.frustumCulled = false; im.userData.anim = anim; im.userData.eq = eq;
+  im.setColorAt(0, new THREE.Color(1, 1, 1)); im.count = 0; im.visible = false; im.frustumCulled = false; im.userData.anim = anim; im.userData.eq = eq; im.userData.tin = tin;
   return im;
 }
 
@@ -463,7 +472,7 @@ export function mallaPublico(F, cap, cerca = true) {
 export function posturasRetrato(set = 'aficion', culoObj = null) {
   return cocinaPublico(set, culoObj).then(F => {
     if (F.some(f => f.geo.groups.length || Array.isArray(f.mat) || !f.tex?.image?.data)) return null;
-    return F.map(f => { const C = f.clips; return [C.quieto, C.aplaudePie || C.salta].map(c => ({ geometry: posada(f, c.f0), map: f.mat.map || null, ropa: f.ropa })); });
+    return F.map(f => { const C = f.clips; return [C.quieto, C.aplaudePie || C.salta].map(c => ({ geometry: posada(f, c.f0), map: f.mat.map || null, ropa: f.ropa, tinte: f.tinte })); });
   });
 }
 // la malla de una figura en el cuadro «fila»: lo que hace el sombreador (pielM), aquí en números, una vez
@@ -510,6 +519,8 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
   // y en los demás, gente suelta con su ropa; sin ellos, como hasta ahora: casi dos tercios de cada bando, con la prenda teñida)
   nuevasCuadrillas(); const conJ = jovenes(set).length > 0;
   for (let i = 0; i < n; i++) { const c = conJ ? cuadrillaDe(spots[i], ...CUADRILLA_PILOTA) : cuadrillaDe(spots[i], 0.8); equipo[i] = c && Math.random() < (conJ ? 0.85 : 0.86) ? c : 0; figs[i] = eligeFigura(set, equipo[i]); }
+  // (y cada uno, su pelo, su prenda de arriba y su pantalón, sin que se repitan: crowdSprites.js tinteDe; solo con los vecinos de Herri Pilota)
+  const tin = new Float32Array(n * 3).fill(-1); if (conJ) for (let i = 0; i < n; i++) tin.set(tinteDe(figure(set, figs[i]).meshy), i * 3);
   { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s3 = new THREE.Vector3();
     for (let i = 0; i < n; i++) {
       fase[i] = Math.random() * 20; dur[i] = 0.75 + Math.random() * 0.5; luz[i] = 0.9 + 0.1 * Math.abs(Math.sin(i * 12.9898));
@@ -684,6 +695,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
       if (pz[i]) { paseo(i, t); if (out[2] === -2) continue; } else cuadro(i, t);
       const a = im.userData.anim.array, j = im.count * 3; a[j] = out[0]; a[j + 1] = out[1]; a[j + 2] = out[2];
       const qe = im.userData.eq.array, je = im.count * 4, ce = (F[figs[i]].ropa ? EQC_PILOTA : EQC)[equipo[i]]; if (ce) { qe[je] = ce.r; qe[je + 1] = ce.g; qe[je + 2] = ce.b; qe[je + 3] = 1; } else qe[je + 3] = 0;
+      im.userData.tin.array.set(tin.subarray(i * 3, i * 3 + 3), im.count * 3);
       tc.setRGB(luz[i], luz[i], luz[i]); im.setColorAt(im.count, tc);
       if (pz[i] && (donde[0] || donde[1] || donde[2])) { const y0 = yawI[i], fx = Math.sin(y0), fz = Math.cos(y0), rx = Math.cos(y0), rz = -Math.sin(y0), s = spots[i];
         pv.set(s[0] + rx * donde[0] + fx * donde[1], yI[i], s[2] + rz * donde[0] + fz * donde[1]);
@@ -691,7 +703,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
       else m4.fromArray(mats, i * 16);
       im.setMatrixAt(im.count++, m4);
     }
-    for (const capa of [cerca, lejos]) for (const im of capa) { im.visible = im.count > 0; if (im.count) { im.instanceMatrix.needsUpdate = true; im.userData.anim.needsUpdate = true; im.userData.eq.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; } }
+    for (const capa of [cerca, lejos]) for (const im of capa) { im.visible = im.count > 0; if (im.count) { im.instanceMatrix.needsUpdate = true; im.userData.anim.needsUpdate = true; im.userData.eq.needsUpdate = true; im.userData.tin.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; } }
   };
   // (lado: la camiseta del que gana el tanto, 'rojo' o 'azul': los de su bando se levantan; len: cuánto dura, en segundos)
   // (todos: casi toda la grada en pie, en un buen tanto)

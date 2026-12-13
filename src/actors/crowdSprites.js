@@ -78,7 +78,62 @@ export const FIGS = 8;
 // el mismo para el público animado (crowdAnim.js) y para los retratos del resto de la grada (crowd3d.js), que así siguen la misma
 // cuadrilla de una parte a otra. Cada partido, otras (nuevasCuadrillas)
 let semillaC = Math.random();
-export const nuevasCuadrillas = () => { semillaC = Math.random(); };
+export const nuevasCuadrillas = () => { semillaC = Math.random(); barajas = new Map(); };
+// QUE NO HAYA DOS VECINOS IGUALES (el autor, 13 dic 2026: «Y que no haya dos vecinos iguales. Puedes cambiarles el color el pelo la
+// chaqueta o los pantalones»). Cada espectador del público de Herri Pilota lleva su color de pelo, de prenda de arriba y de pantalón,
+// de estas paletas: ropa de calle, sin colorado ni azul («si se lleva algo rojo o azul, que sea simplemente las camisetas»); el pelo,
+// de negro a rubio y cobrizo, con canas desde los cincuenta y blanco o gris en los abuelos. Dónde está cada cosa en cada vecino, la
+// imagen *-tinte.webp de tools/tinte-publico.mjs. Las combinaciones de cada vecino se barajan cada partido y se reparten sin repetir
+// (tinteDe), entre el público animado (crowdAnim.js) y los retratos del resto de la grada (crowd3d.js)
+const PAL_PELO = ['#1b1512', '#33231a', '#4e3424', '#6e4a2f', '#8e6a42', '#b48c55', '#7a3a1e'], PAL_CANAS = ['#5a524b', '#8a847c'], PAL_BLANCO = ['#e2ded6', '#c4bfb6', '#9d978e', '#77716a'];
+const PAL_ARRIBA = ['#222224', '#424449', '#7b7c7f', '#b9b7b0', '#e6e1d3', '#cbb68f', '#a87c4e', '#5f4434', '#5c6236', '#2f4b37', '#c99d2e', '#8a6f5a', '#523a52', '#8ea88f'];
+const PAL_ABAJO = ['#1d1d1f', '#3b3c40', '#6f7073', '#c3ae87', '#8b8056', '#5b4131', '#3c2c23', '#4f5535', '#d9d0bc'];
+const PAL = [...PAL_PELO, ...PAL_CANAS, ...PAL_BLANCO, ...PAL_ARRIBA, ...PAL_ABAJO];
+const rango = (a, n) => Array.from({ length: n }, (_, i) => a + i);
+const I_PELO = rango(0, PAL_PELO.length), I_CANAS = rango(PAL_PELO.length, PAL_CANAS.length), I_BLANCO = rango(I_CANAS.at(-1) + 1, PAL_BLANCO.length);
+const I_ARRIBA = rango(I_BLANCO.at(-1) + 1, PAL_ARRIBA.length), I_ABAJO = rango(I_ARRIBA.at(-1) + 1, PAL_ABAJO.length);
+/** Las paletas, en una lista de colores en el espacio de trabajo (lineal), para el sombreador: uPal. */
+export const TINTE_PAL = (() => { const f = new Float32Array(PAL.length * 3), c = new THREE.Color(); PAL.forEach((h, i) => { c.set(h); f[i * 3] = c.r; f[i * 3 + 1] = c.g; f[i * 3 + 2] = c.b; }); return f; })();
+let barajas = new Map();
+/** El pelo, la prenda de arriba y el pantalón del siguiente espectador con el vecino «meshy» (números de TINTE_PAL), sin repetir. */
+export function tinteDe(meshy) {
+  let b = barajas.get(meshy);
+  if (!b?.length) {
+    const pelo = /abuel/.test(meshy) ? I_BLANCO : /50/.test(meshy) ? [...I_PELO, ...I_CANAS] : I_PELO;
+    b = []; for (const p of pelo) for (const a of I_ARRIBA) for (const c of I_ABAJO) b.push([p, a, c]);
+    for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; }
+    barajas.set(meshy, b);
+  }
+  return b.pop();
+}
+// (en la tarjeta gráfica: cada parte, del color nuevo por la claridad de cada punto con respecto a la media de esa parte —uTinteL—, así
+// quedan las arrugas, las sombras y los mechones; uTinte, la imagen de las partes; vTP, vTA, vTB, los tres colores del espectador.
+// k: 1 para el color; LUZ_PROPIA para la luz propia, que es el mismo color multiplicado)
+// (TINTE_GLSL_M, con las partes ya sabidas —m—: la figura de lejos de la grada de calle, que las lleva en cada vértice)
+export const TINTE_GLSL_M = `uniform vec3 uTinteL; varying vec3 vTP; varying vec3 vTA; varying vec3 vTB;
+vec3 tinteM(vec3 c, vec3 m, float k) {
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722)) / k;
+  if (vTP.r >= 0.0 && m.r > 0.004) c = mix(c, vTP * clamp(pow(l / uTinteL.x, 0.8), 0.3, 1.9) * k, m.r);
+  if (vTA.r >= 0.0 && m.g > 0.004) c = mix(c, vTA * clamp(pow(l / uTinteL.y, 0.8), 0.3, 1.9) * k, m.g);
+  if (vTB.r >= 0.0 && m.b > 0.004) c = mix(c, vTB * clamp(pow(l / uTinteL.z, 0.8), 0.3, 1.9) * k, m.b);
+  return c;
+}`;
+export const TINTE_GLSL = TINTE_GLSL_M + `
+uniform sampler2D uTinte;
+vec3 tinteAf(vec3 c, vec2 uv, float k) { return tinteM(c, texture2D(uTinte, uv).rgb, k); }`;
+// (las imágenes de las partes de cada vecino, como la textura de Meshy: sin darles la vuelta y sin pasarlas a lineal, que son
+// cantidades y no colores; una vez por vecino)
+const TINTE_URL = {}; for (const [p, u] of Object.entries(import.meta.glob('../assets/meshy/lod/*-tinte.webp', { eager: true, query: '?url', import: 'default' }))) TINTE_URL[p.split('/').pop().replace('-tinte.webp', '')] = u;
+const tintes = new Map();
+export function cargaTinte(meshy) {
+  if (!TINTE_URL[meshy]) return Promise.resolve(null);
+  if (!tintes.has(meshy)) tintes.set(meshy, new THREE.TextureLoader().loadAsync(TINTE_URL[meshy]).then(tx => { tx.flipY = false; tx.colorSpace = THREE.NoColorSpace; tx.userData.shared = true; return tx; }).catch(e => { console.warn('tinte del público', meshy, e); tintes.delete(meshy); return null; }));
+  return tintes.get(meshy);
+}
+// (en el de vértices: de los números del espectador, aTinte, a sus colores; −1, sin teñir)
+export const TINTE_VERT = `attribute vec3 aTinte; uniform vec3 uPal[${PAL.length}]; varying vec3 vTP; varying vec3 vTA; varying vec3 vTB;`;
+export const TINTE_VERT_MAIN = `vTP = aTinte.x >= 0.0 ? uPal[int(aTinte.x + 0.5)] : vec3(-1.0); vTA = aTinte.y >= 0.0 ? uPal[int(aTinte.y + 0.5)] : vec3(-1.0); vTB = aTinte.z >= 0.0 ? uPal[int(aTinte.z + 0.5)] : vec3(-1.0);`;
+export const tinteUniforms = (t) => ({ uTinte: { value: t.tex }, uTinteL: { value: new THREE.Vector3(...t.L) }, uPal: { value: TINTE_PAL } });
 export const CAMI_COL = [null, '#d0302c', '#0087ea'];   // (la camiseta de juego de los pelotaris: tools/pelotari-camiseta.mjs)
 const hashC = (a, b, c) => { const x = Math.sin(a * 127.1 + b * 311.7 + c * 74.7 + semillaC * 1000) * 43758.5453; return x - Math.floor(x); };
 /** De qué cuadrilla es el sitio [x, y, z]: 0 ninguna, 1 colorada, 2 azul (parte: cuántos trozos son de cuadrilla). */

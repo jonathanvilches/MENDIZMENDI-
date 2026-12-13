@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GlbChar, loadMeshy, MESHY_GAIT, sharpMap } from './glbChar.js';
-import { crowdMesh, figure, nFigs, sitPose, cuadrillaDe, eligeFigura, jovenes, indiceCamiseta, CAMI_GLSL, CAMI_COL, camiUniforms, CUADRILLA_PILOTA } from './crowdSprites.js';
+import { crowdMesh, figure, nFigs, sitPose, cuadrillaDe, eligeFigura, jovenes, indiceCamiseta, CAMI_GLSL, CAMI_COL, camiUniforms, CUADRILLA_PILOTA, tinteDe, TINTE_GLSL, TINTE_GLSL_M, TINTE_VERT, TINTE_VERT_MAIN, tinteUniforms, cargaTinte } from './crowdSprites.js';
 import { loadChica, hasChica } from './chicas.js';
 import { QUALITY } from '../util/quality.js';
 import { crowdProps } from './crowdProps.js';
@@ -46,9 +46,9 @@ const _c = new THREE.Color(), _v = new THREE.Vector3(), _n = new THREE.Vector3()
 
 // una malla (con piel o rígida) ya posada → geometría con posición, normal y color, en el espacio del personaje
 // (otra: la textura que se usa en vez de la suya, la del polo azul)
-function bakeMesh(o, otra = null) {
+function bakeMesh(o, otra = null, masc = null) {
   const geo = o.geometry, P = geo.attributes.position, N = geo.attributes.normal, UV = geo.attributes.uv, COL = geo.attributes.color;
-  const n = P.count, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  const n = P.count, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), mas = masc && UV ? new Float32Array(n * 3) : null;
   const mat = [].concat(o.material)[0], tx = otra || mat.map, map = tx?.image ? pixels(tx) : null, mc = mat.color || new THREE.Color(1, 1, 1);
   const skin = o.isSkinnedMesh, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight;
   if (skin) o.skeleton.update();
@@ -80,10 +80,14 @@ function bakeMesh(o, otra = null) {
     } else _c.setRGB(1, 1, 1);
     _c.multiply(mc);
     col[i * 3] = _c.r; col[i * 3 + 1] = _c.g; col[i * 3 + 2] = _c.b;
+    // (y, con los vecinos de Herri Pilota, cuánto es pelo, prenda de arriba y pantalón: para la figura de lejos, que va sin textura)
+    if (mas) { const u = UV.getX(i), v = UV.getY(i), x = Math.min(masc.w - 1, Math.max(0, Math.floor((u - Math.floor(u)) * masc.w))), yy = masc.flipY ? 1 - (v - Math.floor(v)) : v - Math.floor(v), y = Math.min(masc.h - 1, Math.max(0, Math.floor(yy * masc.h))), q = (y * masc.w + x) * 4;
+      mas[i * 3] = masc.d[q] / 255; mas[i * 3 + 1] = masc.d[q + 1] / 255; mas[i * 3 + 2] = masc.d[q + 2] / 255; }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   if (UV) g.setAttribute('uv', UV.clone());
+  if (mas) g.setAttribute('aMasc', new THREE.BufferAttribute(mas, 3));
   g.setIndex(geo.index ? geo.index.clone() : [...Array(n).keys()]);
   return g;
 }
@@ -131,6 +135,26 @@ function texMat(map) {
   if (!texMats.has(map)) { const m = conPiel(new THREE.MeshStandardMaterial({ map, roughness: 0.82, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: LUZ_PROPIA })); m.customProgramCacheKey = () => 'crowd3d-piel'; sharpMap(m); texMats.set(map, m); }
   return texMats.get(map);
 }
+// (los mismos, con el pelo, la prenda de arriba y el pantalón de cada espectador —crowdSprites.js tinteDe—: el de la figura entera, con
+// la imagen de las partes; el de la de lejos, con las partes en cada vértice, aMasc)
+const texMatsT = new Map(), lejosMatsT = new Map();
+const conTinteV = (sh, tinte) => { Object.assign(sh.uniforms, tinteUniforms(tinte)); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + TINTE_VERT).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + TINTE_VERT_MAIN); };
+function texMatT(map, tinte) {
+  if (!texMatsT.has(map)) { const m = conPiel(new THREE.MeshStandardMaterial({ map, roughness: 0.82, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: LUZ_PROPIA })); sharpMap(m);
+    const prev = m.onBeforeCompile; m.onBeforeCompile = function (sh, r) { prev?.call(this, sh, r); conTinteV(sh, tinte);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + TINTE_GLSL).replace('#include <roughnessmap_fragment>', 'diffuseColor.rgb = tinteAf(diffuseColor.rgb, vMapUv, 1.0);\n#include <roughnessmap_fragment>')
+        .replace('#include <lights_physical_fragment>', 'totalEmissiveRadiance = tinteAf(totalEmissiveRadiance, vEmissiveMapUv, ' + LUZ_PROPIA.toFixed(3) + ');\n#include <lights_physical_fragment>'); };
+    m.customProgramCacheKey = () => 'crowd3d-piel-tinte'; m.uniforms = { uTinte: { value: tinte.tex } }; texMatsT.set(map, m); }
+  return texMatsT.get(map);
+}
+function lejosMatT(tinte) {
+  if (!lejosMatsT.has(tinte)) { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
+    m.onBeforeCompile = (sh) => { conTinteV(sh, tinte); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aMasc; varying vec3 vMasc;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMasc = aMasc;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMasc;\n' + TINTE_GLSL_M).replace('#include <roughnessmap_fragment>', 'diffuseColor.rgb = tinteM(diffuseColor.rgb, vMasc, 1.0);\n#include <roughnessmap_fragment>')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += tinteM(vColor.rgb, vMasc, 1.0) * ' + LUZ_PROPIA.toFixed(2) + ';'); };
+    m.customProgramCacheKey = () => 'crowd3d-fill-tinte'; lejosMatsT.set(tinte, m); }
+  return lejosMatsT.get(tinte);
+}
 const shown = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
 
 // la misma figura para lejos (el Labrit lleno): los vértices que caen en la misma celda de una rejilla de «cell» metros se
@@ -138,15 +162,16 @@ const shown = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return f
 // emborrona en las costuras), y se van los triángulos que se quedan sin área. Con «corte», también los que quedan del todo
 // por debajo de esa altura: sentados en una grada llena, las espinillas y los pies los tapa la fila de delante
 function lejos(g, cell, corte = -1) {
-  const P = g.attributes.position.array, N = g.attributes.normal.array, C = g.attributes.color.array, I = g.index.array, n = P.length / 3;
+  const P = g.attributes.position.array, N = g.attributes.normal.array, C = g.attributes.color.array, MA = g.attributes.aMasc?.array, I = g.index.array, n = P.length / 3;
   const id = new Uint32Array(n), celdas = new Map(); let m = 0;
   for (let i = 0; i < n; i++) {
     const k = `${Math.floor(P[i * 3] / cell)},${Math.floor(P[i * 3 + 1] / cell)},${Math.floor(P[i * 3 + 2] / cell)}`;
     let r = celdas.get(k); if (r === undefined) celdas.set(k, r = m++); id[i] = r;
   }
   const pos = new Float32Array(m * 3), nor = new Float32Array(m * 3), col = new Float32Array(m * 3), cnt = new Float32Array(m);
-  for (let i = 0; i < n; i++) { const r = id[i]; cnt[r]++; for (let a = 0; a < 3; a++) { pos[r * 3 + a] += P[i * 3 + a]; nor[r * 3 + a] += N[i * 3 + a]; col[r * 3 + a] += C[i * 3 + a]; } }
-  for (let r = 0; r < m; r++) { const k = 1 / cnt[r], l = Math.hypot(nor[r * 3], nor[r * 3 + 1], nor[r * 3 + 2]) || 1; for (let a = 0; a < 3; a++) { pos[r * 3 + a] *= k; col[r * 3 + a] *= k; nor[r * 3 + a] /= l; } }
+  const mas = MA ? new Float32Array(m * 3) : null;
+  for (let i = 0; i < n; i++) { const r = id[i]; cnt[r]++; for (let a = 0; a < 3; a++) { pos[r * 3 + a] += P[i * 3 + a]; nor[r * 3 + a] += N[i * 3 + a]; col[r * 3 + a] += C[i * 3 + a]; if (mas) mas[r * 3 + a] += MA[i * 3 + a]; } }
+  for (let r = 0; r < m; r++) { const k = 1 / cnt[r], l = Math.hypot(nor[r * 3], nor[r * 3 + 1], nor[r * 3 + 2]) || 1; for (let a = 0; a < 3; a++) { pos[r * 3 + a] *= k; col[r * 3 + a] *= k; nor[r * 3 + a] /= l; if (mas) mas[r * 3 + a] *= k; } }
   const out = [];
   for (let t = 0; t < I.length; t += 3) {
     const a = id[I[t]], b = id[I[t + 1]], c = id[I[t + 2]];
@@ -154,7 +179,9 @@ function lejos(g, cell, corte = -1) {
   }
   const h = new THREE.BufferGeometry();
   h.setAttribute('position', new THREE.BufferAttribute(pos, 3)); h.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); h.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  if (mas) h.setAttribute('aMasc', new THREE.BufferAttribute(mas, 3));
   h.setIndex(m < 65536 ? new THREE.Uint16BufferAttribute(out, 1) : new THREE.Uint32BufferAttribute(out, 1)); h.computeBoundingSphere();
+  h.userData.tinte = g.userData.tinte || null;
   return h;
 }
 
@@ -180,6 +207,17 @@ function retratos(G, key, ch) {
     const atlas = new THREE.WebGLRenderTarget(cw * VISTAS, ch * filas, { colorSpace: THREE.SRGBColorSpace, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
     // (cada retrato, primero en una pequeña con suavizado de bordes, y de ahí a su sitio)
     const celda = new THREE.WebGLRenderTarget(cw, ch, { colorSpace: THREE.SRGBColorSpace, samples: 4 });
+    // (y, con los vecinos de Herri Pilota, otra imagen igual, a la mitad, con el pelo, la prenda de arriba y el pantalón de cada retrato
+    // —crowdSprites.js tinteDe—: cada espectador del resto de la grada, con sus colores, como los de cerca)
+    const conTinte = G.some(p => p.tinte), cwM = Math.max(4, cw >> 1), chM = Math.max(4, ch >> 1);
+    const masc = conTinte ? new THREE.WebGLRenderTarget(cwM * VISTAS, chM * filas, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }) : null;
+    const celdaM = conTinte ? new THREE.WebGLRenderTarget(cw, ch, { samples: 4 }) : null;
+    const pintaM = (tinte, cami) => new THREE.ShaderMaterial({ blending: THREE.NoBlending, uniforms: { uTinte: { value: tinte?.tex || null }, conT: { value: tinte ? 1 : 0 }, conCami: { value: cami ? 1 : 0 } },
+      vertexShader: 'attribute float aRopa; varying vec2 vUv; varying float vRopa; void main() { vUv = uv; vRopa = aRopa; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      // (en los de una cuadrilla, la camiseta de los pelotaris va pintada en el retrato: ahí la prenda de arriba no se tiñe)
+      fragmentShader: 'uniform sampler2D uTinte; uniform float conT, conCami; varying vec2 vUv; varying float vRopa; void main() { vec3 m = conT > 0.5 ? texture2D(uTinte, vUv).rgb : vec3(0.0); if (conCami > 0.5) m.g *= 1.0 - smoothstep(0.35, 0.75, vRopa); gl_FragColor = vec4(m, 1.0); }' });
+    const copiaM = conTinte ? new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: celdaM.texture, blending: THREE.NoBlending, depthTest: false, depthWrite: false })) : null;
+    const escenaCopiaM = new THREE.Scene(); if (copiaM) escenaCopiaM.add(copiaM);
     // (su color, con un poco de volumen: más claro de frente y arriba, algo más oscuro en los costados; la luz del sitio
     // la pone luego el material del retrato, igual que a los de cerca)
     const pinta0 = (map) => new THREE.ShaderMaterial({ vertexColors: true, blending: THREE.NoBlending, uniforms: { map: { value: map }, conMapa: { value: map ? 1 : 0 } },
@@ -200,10 +238,11 @@ function retratos(G, key, ch) {
       try { R3.setClearColor(0x000000, 0); fn(); } finally { atlas.scissorTest = false; R3.setRenderTarget(antes.rt); R3.autoClear = antes.auto; R3.setClearColor(antes.color, antes.alpha); } };
     const espera = () => new Promise(r => setTimeout(r, 30));
     try {
-      paso(() => { R3.setRenderTarget(atlas); R3.clear(); });
+      paso(() => { R3.setRenderTarget(atlas); R3.clear(); if (masc) { R3.setRenderTarget(masc); R3.clear(); } });
       for (let f = 0; f < G.length; f++) for (let p = 0; p < G[f].length; p++) {
         await espera();
-        const g = G[f][p], mt = pinta(g.userData.map || null, G[f].cami), mc = pinta(null);
+        const g = G[f][p], mt = pinta(g.userData.map || null, G[f].cami), mc = pinta(null), mm = masc ? pintaM(G[f].tinte, G[f].cami && g.attributes.aRopa) : null;
+        if (mm && !g.attributes.aRopa) mm.vertexShader = mm.vertexShader.replace('attribute float aRopa;', 'const float aRopa = 0.0;');
         // (el color de los vértices de la parte con textura viene de la textura: ahí solo cuenta la textura)
         if (g.userData.map) mt.vertexShader = mt.vertexShader.replace('vC = color;', 'vC = vec3(1.0);');
         const malla = new THREE.Mesh(g, g.groups.length ? [mt, mc] : mt); malla.frustumCulled = false; escena.add(malla);
@@ -214,16 +253,20 @@ function retratos(G, key, ch) {
             R3.autoClear = true; R3.setRenderTarget(celda); R3.render(escena, cam);
             R3.autoClear = false; atlas.viewport.set(j * cw, (f * 2 + p) * ch, cw, ch); atlas.scissor.copy(atlas.viewport); atlas.scissorTest = true;
             R3.setRenderTarget(atlas); R3.render(escenaCopia, camCopia);
+            if (mm) { malla.material = mm; R3.autoClear = true; R3.setRenderTarget(celdaM); R3.render(escena, cam);
+              R3.autoClear = false; masc.viewport.set(j * cwM, (f * 2 + p) * chM, cwM, chM); masc.scissor.copy(masc.viewport); masc.scissorTest = true;
+              R3.setRenderTarget(masc); R3.render(escenaCopiaM, camCopia); masc.scissorTest = false; malla.material = g.groups.length ? [mt, mc] : mt; }
           } });
-        } finally { escena.remove(malla); mt.dispose(); mc.dispose(); }
+        } finally { escena.remove(malla); mt.dispose(); mc.dispose(); mm?.dispose(); }
       }
     } finally {
       atlas.viewport.set(0, 0, atlas.width, atlas.height); atlas.scissor.copy(atlas.viewport);
       celda.dispose(); copia.geometry.dispose(); copia.material.dispose();
+      if (masc) { masc.viewport.set(0, 0, masc.width, masc.height); masc.scissor.copy(masc.viewport); celdaM.dispose(); copiaM.geometry.dispose(); copiaM.material.dispose(); }
     }
     // (se guarda para los partidos siguientes: al salir del pueblo no se borra con lo demás, runtime.unload)
-    atlas.texture.userData.shared = true;
-    return { tex: atlas.texture, R, H, filas, rt: atlas };
+    atlas.texture.userData.shared = true; if (masc) masc.texture.userData.shared = true;
+    return { tex: atlas.texture, R, H, filas, rt: atlas, masc: masc?.texture || null, tinte: G.map(p => p.tinte || null) };
   })();
   // (si falla, se vuelve a intentar en el partido siguiente)
   retratosHechos.set(key, pr); pr.catch(() => retratosHechos.delete(key));
@@ -231,18 +274,20 @@ function retratos(G, key, ch) {
 }
 // el material del retrato: el de los de cerca (su textura, su luz propia, la luz del sitio), en un rectángulo que gira para
 // mirar a la cámara, con el retrato del ángulo desde el que se ve al espectador. Uno por figura y pose (la fila)
-function retratoMat(A, fila) {
+function retratoMat(A, fila, tinte = null) {
   const m = new THREE.MeshStandardMaterial({ map: A.tex, roughness: 0.82, emissive: 0xffffff, emissiveMap: A.tex, emissiveIntensity: LUZ_PROPIA, alphaTest: 0.4, side: THREE.DoubleSide });
+  const T = tinte && A.masc ? { tex: A.masc, L: tinte.L } : null;   // (el pelo, la prenda y el pantalón de cada espectador: la imagen de las partes de los retratos)
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uFila = { value: fila }; sh.uniforms.uFilas = { value: A.filas };
-    sh.vertexShader = 'uniform float uFila, uFilas;\n' + sh.vertexShader
+    if (T) Object.assign(sh.uniforms, tinteUniforms(T));
+    sh.vertexShader = 'uniform float uFila, uFilas;\n' + (T ? TINTE_VERT + '\n' : '') + sh.vertexShader
       .replace('#include <uv_vertex>', `#include <uv_vertex>
   vec3 bbP = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz;
   vec3 bbF = normalize(mat3(modelMatrix) * instanceMatrix[2].xyz), bbX = normalize(mat3(modelMatrix) * instanceMatrix[0].xyz);
   float bbS = length(instanceMatrix[0].xyz) * length(modelMatrix[0].xyz);
   vec3 bbD = cameraPosition - bbP; bbD.y = 0.0; bbD = length(bbD) > 1e-4 ? normalize(bbD) : bbF;
   float bbT = atan(dot(bbD, bbX), dot(bbD, bbF));
-  float bbJ = clamp(floor(bbT / ${PASO.toFixed(6)} + ${((VISTAS - 1) / 2).toFixed(1)} + 0.5), 0.0, ${(VISTAS - 1).toFixed(1)});
+  float bbJ = clamp(floor(bbT / ${PASO.toFixed(6)} + ${((VISTAS - 1) / 2).toFixed(1)} + 0.5), 0.0, ${(VISTAS - 1).toFixed(1)});${T ? '\n  ' + TINTE_VERT_MAIN : ''}
   vec2 bbUv = vec2((uv.x + bbJ) / ${VISTAS.toFixed(1)}, (uv.y + uFila) / uFilas);
   vec3 bbW = bbP + vec3(bbD.z, 0.0, -bbD.x) * position.x * bbS + vec3(0.0, position.y * bbS, 0.0);
   #ifdef USE_MAP
@@ -260,8 +305,11 @@ function retratoMat(A, fila) {
       .replace('#include <map_fragment>', '#ifdef USE_MAP\n  vec4 sampledDiffuseColor = texture2D(map, vMapUv, -0.7); sampledDiffuseColor.rgb /= max(sampledDiffuseColor.a, 0.004); diffuseColor *= sampledDiffuseColor;\n#endif')
       .replace('#include <emissivemap_fragment>', '#ifdef USE_EMISSIVEMAP\n  vec4 emissiveColor = texture2D(emissiveMap, vEmissiveMapUv, -0.7); totalEmissiveRadiance *= emissiveColor.rgb / max(emissiveColor.a, 0.004);\n#endif')
       .replace('#include <lights_physical_fragment>', PIEL);
+    if (T) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + TINTE_GLSL)
+      .replace('#include <roughnessmap_fragment>', 'diffuseColor.rgb = tinteAf(diffuseColor.rgb, vMapUv, 1.0);\n#include <roughnessmap_fragment>')
+      .replace('#include <lights_physical_fragment>', 'totalEmissiveRadiance = tinteAf(totalEmissiveRadiance, vEmissiveMapUv, ' + LUZ_PROPIA.toFixed(3) + ');\n#include <lights_physical_fragment>');
   };
-  m.customProgramCacheKey = () => 'crowd3d-retrato';
+  m.customProgramCacheKey = () => 'crowd3d-retrato' + (T ? '-tinte' : '');
   return m;
 }
 
@@ -277,10 +325,10 @@ function bakeSet(set, sit, arriba = false, posturas = null) {
     if (P) {
       const out = P.map(par => { const poses = par.map(({ geometry, map }) => { const o = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map })); o.updateMatrixWorld(true);
         const g = bakeMesh(o); for (const k of ['aRopa', 'aRest']) if (geometry.attributes[k]) g.setAttribute(k, geometry.attributes[k]);
-        geometry.dispose(); o.material.dispose(); g.computeBoundingSphere(); g.userData.map = map; g.userData.pelo = false; return g; }); poses.camiseta = null; poses.anim = true; return poses; });
+        geometry.dispose(); o.material.dispose(); g.computeBoundingSphere(); g.userData.map = map; g.userData.pelo = false; return g; }); poses.camiseta = null; poses.anim = true; poses.tinte = par[0].tinte || null; return poses; });
       // (y detrás, cada joven con la camiseta colorada y con la azul de los pelotaris: las cuadrillas del resto de la grada,
       // crowdSprites.js indiceCamiseta. La misma malla; el retrato, con la camiseta pintada encima)
-      for (const f of jovenes(set)) for (const eq of [1, 2]) { const v = out[f].slice(); v.camiseta = eq === 1 ? 'rojo' : 'azul'; v.anim = true; v.cami = P[f][0].ropa && out[f][0].attributes.aRopa ? { col: new THREE.Color(CAMI_COL[eq]), ropa: P[f][0].ropa } : null; out.push(v); }
+      for (const f of jovenes(set)) for (const eq of [1, 2]) { const v = out[f].slice(); v.camiseta = eq === 1 ? 'rojo' : 'azul'; v.anim = true; v.tinte = out[f].tinte; v.cami = P[f][0].ropa && out[f][0].attributes.aRopa ? { col: new THREE.Color(CAMI_COL[eq]), ropa: P[f][0].ropa } : null; out.push(v); }
       return out;
     }
     if (posturas) { baked.delete(key); return bakeSet(set, sit, arriba); }   // (sin ellas, las de siempre)
@@ -288,7 +336,7 @@ function bakeSet(set, sit, arriba = false, posturas = null) {
     for (let f = 0; f < nFigs(set); f++) {
       const fig = figure(set, f), poses = [];
       const gl = fig.chica && hasChica(fig.meshy, 'coleta', true) ? await loadChica(fig.meshy, 'coleta', true) : await loadMeshy(fig.meshy, true);
-      let azul = null;
+      let azul = null; const txT = await cargaTinte(fig.meshy), mascT = txT?.image ? pixels(txT) : null; let tinte = null;
       for (let r = 0; r < 2; r++) {
         const c = new GlbChar(gl, MESHY_GAIT);
         c.root.scale.setScalar(gl.userData.fit || 1);
@@ -302,16 +350,17 @@ function bakeSet(set, sit, arriba = false, posturas = null) {
         let body = null; for (const o of ms) if (mapDe(o) && (!body || o.geometry.attributes.position.count > body.geometry.attributes.position.count)) body = o;
         const map = body ? mapDe(body) : null;
         if (fig.camiseta === 'azul' && map && !azul) azul = camisetaAzul(body, map, c.root);
+        if (mascT && body?.userData.tinteL && ms.length === 1) tinte = { tex: txT, L: body.userData.tinteL };   // (los vecinos de Herri Pilota: una sola malla)
         const tex = [], col = [];
-        for (const o of ms) (mapDe(o) === map ? tex : col).push(bakeMesh(o, mapDe(o) === map ? azul : null));
+        for (const o of ms) (mapDe(o) === map ? tex : col).push(bakeMesh(o, mapDe(o) === map ? azul : null, tinte && mapDe(o) === map ? mascT : null));
         for (const p of [...tex, ...col]) if (!p.attributes.uv) p.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(p.attributes.position.count * 2), 2));
         const gt = tex.length ? mergeGeometries(tex) : null, gc = col.length ? mergeGeometries(col) : null;
         const g = (gt && gc && mergeGeometries([gt, gc], true)) || gt || gc;
         [...tex, ...col].forEach(p => p.dispose()); if (g !== gt) gt?.dispose(); if (g !== gc) gc?.dispose();
-        g.computeBoundingSphere(); g.userData.map = azul || map; g.userData.pelo = !!(gt && gc && g !== gt && g !== gc);
+        g.computeBoundingSphere(); g.userData.map = azul || map; g.userData.pelo = !!(gt && gc && g !== gt && g !== gc); g.userData.tinte = tinte;
         poses.push(g); c.dispose();
       }
-      poses.camiseta = fig.camiseta || null;
+      poses.camiseta = fig.camiseta || null; poses.tinte = tinte;
       out.push(poses);
       await new Promise(r => setTimeout(r));   // sin bloquear la pantalla mientras se cocinan
     }
@@ -337,8 +386,10 @@ export function crowd3d(spots, set = 'futbol', height = 1.45, { sit = false, all
   const n = spots.length, figs = new Uint8Array(n);
   // (cuadrillas: el resto de la grada de Herri Pilota, con las mismas cuadrillas que el público animado —crowdSprites.js—: los
   // jóvenes, con la camiseta de los pelotaris, en las figuras de detrás, indiceCamiseta. Solo con los retratos de las posturas)
-  const conC = cuadrillas && posturas && jovenes(set).length > 0;
-  for (let i = 0; i < n; i++) { if (conC) { const c = cuadrillaDe(spots[i], ...CUADRILLA_PILOTA), eq = c && Math.random() < 0.85 ? c : 0; figs[i] = indiceCamiseta(set, eligeFigura(set, eq), eq); } else figs[i] = Math.floor(Math.random() * nFigs(set)); }
+  const conC = cuadrillas && posturas && jovenes(set).length > 0, conT = jovenes(set).length > 0;
+  // (y cada uno, su pelo, su prenda de arriba y su pantalón, sin repetir con nadie de la grada: crowdSprites.js tinteDe)
+  const tinR = new Float32Array(n * 3).fill(-1);
+  for (let i = 0; i < n; i++) { if (conC) { const c = cuadrillaDe(spots[i], ...CUADRILLA_PILOTA), eq = c && Math.random() < 0.85 ? c : 0, f = eligeFigura(set, eq); figs[i] = indiceCamiseta(set, f, eq); tinR.set(tinteDe(figure(set, f).meshy), i * 3); } else { figs[i] = Math.floor(Math.random() * nFigs(set)); if (conT) tinR.set(tinteDe(figure(set, figs[i]).meshy), i * 3); } }
   const group = new THREE.Group(), sprites = crowdMesh(spots, set, height, figs, sit, { lamina: !all3d });
   group.add(sprites);
   // banderas, bufandas y pañuelos de la afición
@@ -371,8 +422,14 @@ export function crowd3d(spots, set = 'futbol', height = 1.45, { sit = false, all
   const lev = sit && !arriba && !quietos, dly = new Float32Array(n), dur = new Float32Array(n), rnd = new Float32Array(n);
   for (let i = 0; i < n; i++) { dly[i] = 0.08 + Math.random() * 0.7; dur[i] = 0.75 + Math.random() * 0.5; rnd[i] = Math.random(); }
   let cheerAt = null, cheerPend = false, cheerLado = null, cheerLen = 1.6, camis = [], quietoAntes = false;
-  const inst = (g, k, tex = all3d) => { const im = new THREE.InstancedMesh(g, !tex ? MAT : g.userData.pelo ? [texMat(g.userData.map), MAT] : texMat(g.userData.map), k); im.setColorAt(0, new THREE.Color(1, 1, 1)); im.count = 0; im.visible = false; im.frustumCulled = false; group.add(im); return im; };
-  let mid = null, far = null, capas = [], retrato = false;
+  const inst = (g, k, tex = all3d) => {
+    // (con los colores de cada espectador: la misma malla, con los suyos aparte —aTinte—, y el material que los pinta)
+    const T = conT && g.userData.tinte && !g.userData.pelo && (tex ? g.userData.map : g.attributes.aMasc) ? g.userData.tinte : null; let gi = g;
+    if (T) { gi = new THREE.BufferGeometry(); for (const a in g.attributes) gi.setAttribute(a, g.attributes[a]); gi.setIndex(g.index); gi.boundingSphere = g.boundingSphere;
+      gi.setAttribute('aTinte', new THREE.InstancedBufferAttribute(new Float32Array(k * 3).fill(-1), 3).setUsage(THREE.DynamicDrawUsage)); gi.userData.envoltorio = true; }
+    const mat = T ? (tex ? texMatT(g.userData.map, T) : lejosMatT(T)) : !tex ? MAT : g.userData.pelo ? [texMat(g.userData.map), MAT] : texMat(g.userData.map);
+    const im = new THREE.InstancedMesh(gi, mat, k); im.setColorAt(0, new THREE.Color(1, 1, 1)); im.count = 0; im.visible = false; im.frustumCulled = false; group.add(im); return im; };
+  let mid = null, far = null, capas = [], retrato = false, sinCerca = false;
   // (listo: cuando ya están las figuras en 3D; el partido espera a subir sus texturas antes de enseñar al público)
   let deAnim = false;   // (con las posturas de crowdAnim: de pie, ya delante del asiento, con los pies donde los tenía sentado)
   group.listo = bakeSet(set, sit, arriba, sit && !arriba ? posturas : null).then(async G => {
@@ -382,8 +439,13 @@ export function crowd3d(spots, set = 'futbol', height = 1.45, { sit = false, all
     let A = null; if (all3d && K > KC && !figuras) try { A = await retratos(G, set + (sit ? ':sit' : '') + (arriba ? ':arriba' : '') + (deAnim ? ':anim' : ''), Q === 'low' ? 160 : Q === 'mid' ? 192 : 224); } catch (e) { console.warn('retratos', e); }
     if (A) {
       const geo = new THREE.PlaneGeometry(2 * A.R, A.H); geo.translate(0, A.H / 2, 0);
-      mid = G.map((poses, f) => poses.map((g, p) => { const im = new THREE.InstancedMesh(geo, retratoMat(A, f * 2 + p), K - KC); im.setColorAt(0, new THREE.Color(1, 1, 1)); im.count = 0; im.visible = false; im.frustumCulled = false; group.add(im); return im; }));
-      KM = K - KC; retrato = true;
+      // (con los colores de cada uno, todos con su retrato, también el más cercano: la figura entera no lleva los colores)
+      sinCerca = conC && !!A.masc; const KR = sinCerca ? K : K - KC;
+      mid = G.map((poses, f) => poses.map((g, p) => { const T = sinCerca ? A.tinte[f] : null; let gi = geo;
+        if (T) { gi = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) gi.setAttribute(k, geo.attributes[k]); gi.setIndex(geo.index);
+          gi.setAttribute('aTinte', new THREE.InstancedBufferAttribute(new Float32Array(KR * 3).fill(-1), 3).setUsage(THREE.DynamicDrawUsage)); }
+        const im = new THREE.InstancedMesh(gi, retratoMat(A, f * 2 + p, T), KR); im.setColorAt(0, new THREE.Color(1, 1, 1)); im.count = 0; im.visible = false; im.frustumCulled = false; group.add(im); return im; }));
+      KM = KR; retrato = true;
     } else {
       if (K > KC) mid = G.map(poses => poses.map(g => inst(g.userData.lejos1 ||= lejos(g, C1), Math.min(K - KC, KM), false)));
       // (con tope: con la grada llena eran 2.800 figuras de 800 triángulos)
@@ -444,8 +506,9 @@ export function crowd3d(spots, set = 'futbol', height = 1.45, { sit = false, all
       if (lev) { if (cheerAt != null) { const dt = t - cheerAt, mio = camis[figs[i] % camis.length], va = cheerLado && mio ? (mio === cheerLado ? rnd[i] < 0.9 : rnd[i] < 0.1) : rnd[i] < 0.65, on = va && dt > dly[i] && dt < dly[i] + cheerLen * dur[i];
         if (sentados) brinco = on ? Math.min(1, (dt - dly[i]) / 0.3, (dly[i] + cheerLen * dur[i] - dt) / 0.3) : 0; else pose = on ? 1 : 0; } }
       else if (!quietos) pose = Math.max((C[i * 2 + 1] + cheer) % 2, wave);
-      const im = (k < KC || !mid ? meshes : k < KC + KM || !far ? mid : far)[figs[i] % meshes.length][pose];
+      const im = ((k < KC && !sinCerca) || !mid ? meshes : k < KC + KM || !far ? mid : far)[figs[i] % meshes.length][pose];
       if (im.count >= im.instanceMatrix.count) continue;   // (sin retratos, la figura de lejos tiene tope: los que pasan, sin dibujar)
+      const aT = im.geometry.attributes.aTinte; if (aT) aT.array.set(tinR.subarray(i * 3, i * 3 + 3), im.count * 3);
       const jump = quietos || (sit && arriba) ? 0 : lev ? (pose ? A[i * 3] * 0.5 * ex * Math.abs(Math.sin(t * 5.5 + A[i * 3 + 1])) : brinco ? brinco * 0.07 * Math.abs(Math.sin(t * 6.5 + A[i * 3 + 1])) : 0) : A[i * 3] * ex * Math.abs(Math.sin(t * 5.5 + A[i * 3 + 1])) + ola * 0.5;   // (los que celebran sentados, un brinco pequeño)
       // (el que se levanta a celebrar, de pie delante de su asiento: en el sitio del sentado quedaba dentro de él)
       // (con las posturas de crowdAnim, no: ya está de pie donde tenía los pies, delante del asiento)
@@ -456,10 +519,10 @@ export function crowd3d(spots, set = 'futbol', height = 1.45, { sit = false, all
     }
     // (las vacías, escondidas: si no, three.js prepara igual su material y sube a la tarjeta la textura de cada figura,
     // aunque no se dibuje nadie con ella)
-    for (const c of capas) for (const fig of c) for (const im of fig) { im.visible = im.count > 0; if (im.count) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; } }
+    for (const c of capas) for (const fig of c) for (const im of fig) { im.visible = im.count > 0; if (im.count) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; if (im.geometry.attributes.aTinte) im.geometry.attributes.aTinte.needsUpdate = true; } }
   };
   // (lado: la camiseta del que gana el tanto, 'azul' o 'rojo'; len: cuánto dura, en segundos)
   group.cheer = (on, lado = null, len = 1.6) => { cheer = on ? 1 : 0; if (on) { cheerPend = true; cheerLado = lado; cheerLen = len; } if (!sentados) sprites.cheer(on); props?.cheer(on); };   // (sentados: las láminas tampoco cambian de figura)
-  group.dispose = () => { sprites.geometry.dispose(); sprites.material.dispose(); props?.dispose(); for (const c of capas) for (const fig of c) for (const im of fig) { im.dispose(); if (c === mid && retrato) { im.material.dispose(); im.geometry.dispose(); } } };
+  group.dispose = () => { sprites.geometry.dispose(); sprites.material.dispose(); props?.dispose(); for (const c of capas) for (const fig of c) for (const im of fig) { im.dispose(); if (c === mid && retrato) { im.material.dispose(); im.geometry.dispose(); } else if (im.geometry.userData.envoltorio) im.geometry.dispose(); } };
   return group;
 }
