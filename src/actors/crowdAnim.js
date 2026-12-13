@@ -398,11 +398,15 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
   // hacia la celebración de cada uno, para que el paso de una a otra no dé un salto
   const sube = (nombre, P) => graba(nombre, 10, (k) => { const x = k / 9, u = x * x * (3 - 2 * x), l = Math.sin(Math.PI * Math.pow(u, 0.65)); postura({ u, inclina: 0.05 * (1 - u) + 0.5 * l, brazos: mezcla(SENT, P, suave(0.2, 1, u)) }); });
   // 3. el puño al aire: el brazo derecho arriba, que se encoge y se estira; el otro, colgando (0,53 s, en bucle)
-  const puno = (c) => par(mCuelga(), mGiros({ bx: -2.0 - 0.75 * c, fx: -0.5 + 1.2 * c, bz: 0.15 }));
+  // (los niños, con la cabeza más grande para su cuerpo, levantaban la mano por delante de la cara: el brazo, más abierto
+  // hacia fuera y algo menos doblado, que la mano quede encima y a un lado de la cabeza. El autor, 13 dic 2026: «Revisa todos
+  // los movimientos de todos los espectadores»)
+  const crio = /^publico_ni[nñ]/.test(fig.meshy || '');
+  const puno = (c) => par(mCuelga(), mGiros({ bx: -2.0 - 0.75 * c, fx: -0.5 + (crio ? 0.8 : 1.2) * c, bz: crio ? 0.55 : 0.15 }));
   sube('subeA', puno(0));
   graba('puno', 8, (k) => { const c = 0.5 - 0.5 * Math.cos(k / 8 * Math.PI * 2); postura({ u: 1, agacha: 0.02 * (1 - c) + 1e-4, giro: 0.08 * (c - 0.5), brazos: puno(c) }); });
   // 4. saltando con los brazos en alto, en uve y casi estirados (0,8 s, en bucle)
-  const ARR = -2.7, COD = 0.75, ABRE = 0.3, alto = (s) => par(mGiros({ bx: ARR + 0.2 * s, fx: COD - 0.3 * Math.max(0, -s), bz: ABRE }));
+  const ARR = -2.7, COD = crio ? 0.55 : 0.75, ABRE = crio ? 0.6 : 0.3, alto = (s) => par(mGiros({ bx: ARR + 0.2 * s, fx: COD - 0.3 * Math.max(0, -s), bz: ABRE }));
   sube('subeB', alto(0));
   graba('salta', 12, (k) => { const s = Math.sin(k / 12 * Math.PI * 2); postura({ u: 1, salto: Math.max(0, s) * 0.12, agacha: Math.max(0, -s) * 0.06 + 1e-4, ladeo: 0.05 * s, brazos: alto(s) }); });
   // 5. aplaudir: las manos delante del pecho, que se abren y chocan palma contra palma (0,4 s cada palmada, en bucle; se
