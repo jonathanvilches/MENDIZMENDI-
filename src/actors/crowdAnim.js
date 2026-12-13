@@ -200,6 +200,13 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
   const B = {}, todos = []; root.traverse(o => { if (o.isBone) { B[o.name.replace(/[.:]/g, '').replace(/^mixamorig/, '')] = o; todos.push(o); } });
   const R = todos.map(b => ({ b, p: b.position.clone(), q: b.quaternion.clone(), s: b.scale.clone() }));
   const reposo = () => { for (const r of R) { r.b.position.copy(r.p); r.b.quaternion.copy(r.q); r.b.scale.copy(r.s); } };
+  // (la palma que cuelga de otra rama: la chica de quince años trae, al lado de la mano y también hijos del antebrazo, Bone_020 y Bone_019, que
+  // llevan la palma; la mano solo lleva los dedos. Al girar la mano, la palma se quedaba quieta, plana, y los dedos se doblaban solos: al
+  // aplaudir parecían cruzarse. Esa rama sigue a la mano: el mismo giro, alrededor de la muñeca)
+  const _sq = new THREE.Quaternion(), _sp = new THREE.Vector3();
+  const SIGUE = ['Left', 'Right'].flatMap(sd => { const an = B[sd + 'ForeArm'], ha = B[sd + 'Hand']; if (!an || !ha) return [];
+    return an.children.filter(x => x.isBone && x !== ha).map(b => ({ b, ha, q0h: ha.quaternion.clone(), p0h: ha.position.clone(), q0b: b.quaternion.clone(), p0b: b.position.clone() })); });
+  const sigueMano = () => { for (const S of SIGUE) { _sq.copy(S.q0h).invert().premultiply(S.ha.quaternion); S.b.quaternion.copy(S.q0b).premultiply(_sq); S.b.position.copy(S.ha.position).add(_sp.copy(S.p0b).sub(S.p0h).applyQuaternion(_sq)); } };
   // las mallas, con sus huesos numerados seguidos (una sola en los personajes de hoy)
   const ms = []; root.traverse(o => { if (o.isMesh && !o.userData.outline && !/Pestanas/.test(o.name) && seVe(o)) ms.push(o); });
   const vb = [], vbNombre = [], partes = [], mapas = []; let ropa = null, tinteL = null;
@@ -237,7 +244,9 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
 
   // ── los cuadros ──
   const filas = [], clips = {};
-  const toma = () => { root.updateMatrixWorld(true); const f = new Float32Array(vb.length * 12); vb.forEach((fn, k) => { const e = fn().elements; f[k * 12] = e[0]; f[k * 12 + 1] = e[4]; f[k * 12 + 2] = e[8]; f[k * 12 + 3] = e[12]; f[k * 12 + 4] = e[1]; f[k * 12 + 5] = e[5]; f[k * 12 + 6] = e[9]; f[k * 12 + 7] = e[13]; f[k * 12 + 8] = e[2]; f[k * 12 + 9] = e[6]; f[k * 12 + 10] = e[10]; f[k * 12 + 11] = e[14]; }); filas.push(f); };
+  // (para las pruebas —tools/_tmp-ver, la auditoría de posturas—, con globalThis.__auditaPublico: dónde está cada hueso en cada cuadro)
+  const audita = globalThis.__auditaPublico ? { nombres: Object.keys(B), pos: [] } : null;
+  const toma = () => { sigueMano(); root.updateMatrixWorld(true); if (audita) { const v = new THREE.Vector3(); audita.pos.push(Object.values(B).flatMap(b => b.getWorldPosition(v).toArray().map(x => +x.toFixed(4)))); } const f = new Float32Array(vb.length * 12); vb.forEach((fn, k) => { const e = fn().elements; f[k * 12] = e[0]; f[k * 12 + 1] = e[4]; f[k * 12 + 2] = e[8]; f[k * 12 + 3] = e[12]; f[k * 12 + 4] = e[1]; f[k * 12 + 5] = e[5]; f[k * 12 + 6] = e[9]; f[k * 12 + 7] = e[13]; f[k * 12 + 8] = e[2]; f[k * 12 + 9] = e[6]; f[k * 12 + 10] = e[10]; f[k * 12 + 11] = e[14]; }); filas.push(f); };
   const graba = (nombre, n, fn, fps = FPS) => { clips[nombre] = { f0: filas.length, n, fps }; for (let k = 0; k < n; k++) { fn(k); toma(); } };
   // las medidas de las piernas, de pie y en reposo
   const wp = (b) => b.getWorldPosition(new THREE.Vector3());
@@ -273,7 +282,9 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
     // (con los dedos: los vecinos de Herri Pilota tienen un hueso por falange y en el de la mano solo queda la palma; con ella
     // sola, la comprobación de la almohadilla del pulgar se equivocaba de lado y dejaban las manos en el aire, palma arriba)
     const dedosK = vbNombre.map((x, j) => new RegExp('^' + s + 'Hand(Thumb|Index|Middle|Ring|Pinky)\\d$').test(sinPrefijo(x)) ? j : -1).filter(j => j >= 0);
-    const eje0 = mu.clone().sub(co).normalize(), pts = [k, ...dedosK].flatMap(j => deHueso(j)).map(i => new THREE.Vector3(Pg[i * 3], Pg[i * 3 + 1], Pg[i * 3 + 2])).filter(q => _v.copy(q).sub(mu).dot(eje0) > 0.01); if (pts.length < 8) return null;
+    // (y la palma de la otra rama, la de la chica de quince años —sigueMano—)
+    const ramaK = SIGUE.filter(S => S.ha === B[s + 'Hand']).flatMap(S => [S.b, ...S.b.children.filter(x => x.isBone)]).map(b => kH(sinPrefijo(b.name))).filter(j => j >= 0);
+    const eje0 = mu.clone().sub(co).normalize(), pts = [k, ...dedosK, ...ramaK].flatMap(j => deHueso(j)).map(i => new THREE.Vector3(Pg[i * 3], Pg[i * 3 + 1], Pg[i * 3 + 2])).filter(q => _v.copy(q).sub(mu).dot(eje0) > 0.01); if (pts.length < 8) return null;
     const c = new THREE.Vector3(); for (const q of pts) c.add(q); c.divideScalar(pts.length);
     const f = c.clone().sub(mu).normalize();
     // la palma: de las direcciones perpendiculares a los dedos, aquella en la que la mano es más delgada…
@@ -286,6 +297,15 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
     pts.forEach((q, j) => { if (lo[j] > largo * 0.7) { punta.add(q); np++; } else if (lo[j] < largo * 0.4) { base.add(q); nb++; } });
     const cur = np && nb ? punta.divideScalar(np).sub(base.divideScalar(nb)).dot(n) : 0;
     if (Math.abs(cur) > largo * 0.02 ? cur > 0 : n.z < 0) n.negate();
+    // (si tiene pulgar, manda el pulgar: con la mano en garra en su reposo —el chico de quince años, el abuelo— las puntas de los dedos
+    // van hacia la palma, la comprobación de arriba se equivocaba de lado y sentados enseñaban las palmas hacia arriba. En la mano
+    // izquierda, con los dedos al frente y el pulgar hacia dentro, la palma es dedos × pulgar; en la derecha, al revés)
+    const pul = vbNombre.map((x, j) => new RegExp('^' + s + 'HandThumb\\d$').test(sinPrefijo(x)) ? j : -1).filter(j => j >= 0).flatMap(j => deHueso(j, 0.5));
+    if (pul.length > 4) {
+      const t = new THREE.Vector3(); for (const i of pul) t.add(_v.set(Pg[i * 3], Pg[i * 3 + 1], Pg[i * 3 + 2])); t.divideScalar(pul.length).sub(c);
+      t.addScaledVector(f, -t.dot(f)); const pc = new THREE.Vector3().crossVectors(f, t).multiplyScalar(s === 'Left' ? 1 : -1);
+      if (t.lengthSq() > 1e-8 && pc.dot(n) < 0) n.negate();
+    }
     return { k, f, n, largo: largo * vb[k]().getMaxScaleOnAxis() };
   });
   // (lo que abulta el muslo por encima de su hueso: ahí se apoya la mano)
@@ -303,6 +323,8 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
     return ds.length ? ds[Math.floor(ds.length * 0.5)] * vb[k]().getMaxScaleOnAxis() : piernas[i].L1 * 0.2;
   });
   const HB = ['LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand'].map(nm => B[nm]).filter(Boolean);
+  // (y los huesos que haya entre el antebrazo y la mano —la muñeca de la chica de quince años—, que también se mueven y se mezclan)
+  for (const s of ['Left', 'Right']) { const an = B[s + 'ForeArm']; for (let x = B[s + 'Hand']?.parent; x?.isBone && an && x !== an; x = x.parent) if (!HB.includes(x)) HB.push(x); }
   const Q0 = new Map(R.filter(r => HB.includes(r.b)).map(r => [r.b, r.q])), brazosReposo = () => { for (const b of HB) b.quaternion.copy(Q0.get(b)); };
   const _c = new THREE.Vector3(), V = (x, y, z) => new THREE.Vector3(x, y, z);
   // gira un hueso para que lo que apunta a «de» apunte a «a», por el camino más corto (como mucho «max»)
@@ -320,16 +342,19 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
     apunta(br, E.sub(S).normalize(), dB); root.updateMatrixWorld(true);
     const E2 = wp(an); apunta(an, wp(ma).sub(E2).normalize(), S.clone().addScaledVector(d, D).sub(E2).normalize()); root.updateMatrixWorld(true);
     if (!H) return;
+    // (la muñeca: el primer hueso después del antebrazo. La chica de quince años trae dos más entre el antebrazo y la mano —Bone_020 y
+    // Bone_019, con la palma—: girando el de la mano solo se doblaban los dedos, la palma se quedaba plana y al aplaudir las manos se cruzaban)
+    let mu = ma; while (mu.parent?.isBone && mu.parent !== an) mu = mu.parent;
     // la palma: el antebrazo y la mano giran sobre el eje del antebrazo, mitad cada uno (todo en el antebrazo lo retorcía por el codo)
     const eje = wp(ma).sub(wp(an)).normalize(), n = H.n.clone().transformDirection(vb[H.k]()), q = palma.clone();
     n.addScaledVector(eje, -n.dot(eje)); q.addScaledVector(eje, -q.dot(eje));
-    if (n.lengthSq() > 1e-6 && q.lengthSq() > 1e-6) { n.normalize(); q.normalize(); const ang = Math.atan2(_c.crossVectors(n, q).dot(eje), n.dot(q)); gira(root, an, eje, ang * 0.5); gira(root, ma, eje, ang * 0.5); root.updateMatrixWorld(true); }
+    if (n.lengthSq() > 1e-6 && q.lengthSq() > 1e-6) { n.normalize(); q.normalize(); const ang = Math.atan2(_c.crossVectors(n, q).dot(eje), n.dot(q)); gira(root, an, eje, ang * 0.5); gira(root, mu, eje, ang * 0.5); root.updateMatrixWorld(true); }
     // y la muñeca: la mano entera, a la orientación pedida (los dedos hacia «dedos» y la palma hacia «palma»). Solo con
     // llevar los dedos por el camino más corto, la palma se iba detrás y acababa mirando arriba o al frente
     if (dedos) {
       const M = vb[H.k](), eje3 = (f, nn) => { const ff = f.clone().normalize(), n2 = nn.clone().addScaledVector(ff, -nn.dot(ff)).normalize(); return new THREE.Matrix4().makeBasis(ff, n2, new THREE.Vector3().crossVectors(ff, n2)); };
       const q4 = new THREE.Quaternion().setFromRotationMatrix(eje3(dedos, palma).multiply(eje3(H.f.clone().transformDirection(M), H.n.clone().transformDirection(M)).transpose()));
-      const sn = Math.sqrt(Math.max(0, 1 - q4.w * q4.w)); if (sn > 1e-5) gira(root, ma, _c.set(q4.x, q4.y, q4.z).multiplyScalar((q4.w < 0 ? -1 : 1) / sn), Math.min(1.25, 2 * Math.acos(Math.min(1, Math.abs(q4.w)))));
+      const sn = Math.sqrt(Math.max(0, 1 - q4.w * q4.w)); if (sn > 1e-5) gira(root, mu, _c.set(q4.x, q4.y, q4.z).multiplyScalar((q4.w < 0 ? -1 : 1) / sn), Math.min(1.25, 2 * Math.acos(Math.min(1, Math.abs(q4.w)))));
     }
   }
   // Los brazos de una postura, uno a uno (sg: +1 el izquierdo, −1 el derecho):
@@ -338,21 +363,27 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
   //   acaben en la rodilla; «a» la adelanta o la atrasa, y «dentro» la mete hacia el regazo)
   const mMuslo = (a = 0, dentro = 0) => (i) => {
     const sg = i ? -1 : 1, L = piernas[i], H = MANOS[i], J = wp(L.up), K = wp(L.lo), T = J.clone().lerp(K, Math.min(0.42, Math.max(0.06, (L.L1 - (H ? H.largo : L.L1 * 0.6) * 0.95 - 0.02) / L.L1 + a)));
-    T.y += GORDO[i] * 0.8 + 0.012; T.x -= sg * dentro;
-    manoA(i, T, V(sg * 0.7, -0.1, -1), V(sg * 0.1, -1, 0.05), K.sub(J).normalize().add(V(-sg * (0.12 + dentro * 4), -0.04, 0)));
+    // (encima del muslo, no hundida en él —medido, se metían hasta un 40 % de su grosor—; y «encima» según el muslo: al levantarse, con el muslo
+    // inclinado, subirla en vertical la dejaba dentro)
+    const dM = K.clone().sub(J).normalize(), arribaM = V(0, 1, 0).addScaledVector(dM, -dM.y).normalize();
+    T.addScaledVector(arribaM, GORDO[i] * 0.95 + 0.018); T.x -= sg * dentro;
+    manoA(i, T, V(sg * 0.7, -0.1, -1), arribaM.clone().negate().add(V(sg * 0.1, 0, 0.05)), K.sub(J).normalize().add(V(-sg * (0.12 + dentro * 4), -0.04, 0)));
   };
   // · colgando junto al cuerpo, con la palma hacia el muslo
-  const mCuelga = () => (i) => { const sg = i ? -1 : 1, S = wp(B[(i ? 'Right' : 'Left') + 'Arm']), L = S.distanceTo(wp(B[(i ? 'Right' : 'Left') + 'ForeArm'])) + wp(B[(i ? 'Right' : 'Left') + 'ForeArm']).distanceTo(wp(B[(i ? 'Right' : 'Left') + 'Hand'])); manoA(i, V(S.x + sg * 0.035, S.y - L * 0.965, S.z + L * 0.1), V(sg * 0.5, 0, -1), V(-sg, 0, 0.1), V(0, -1, 0.15)); };
+  const mCuelga = () => (i) => { const sg = i ? -1 : 1, S = wp(B[(i ? 'Right' : 'Left') + 'Arm']), L = S.distanceTo(wp(B[(i ? 'Right' : 'Left') + 'ForeArm'])) + wp(B[(i ? 'Right' : 'Left') + 'ForeArm']).distanceTo(wp(B[(i ? 'Right' : 'Left') + 'Hand'])); const fuera = wp(piernas[i].up).x + sg * (GORDO[i] * 1.35 + 0.03), x = sg > 0 ? Math.max(S.x + 0.035, fuera) : Math.min(S.x - 0.035, fuera);   // (por fuera del muslo: en las de cadera ancha, la mano se metía en él)
+    manoA(i, V(x, S.y - L * 0.965, S.z + L * 0.1), V(sg * 0.5, 0, -1), V(-sg, 0, 0.1), V(0, -1, 0.15)); };
   // · con giros sobre el reposo del personaje: bx hacia delante y arriba (negativo), by hacia dentro, bz hacia fuera, fx el
   //   codo (positivo lo estira), fy el antebrazo hacia dentro
   const mGiros = ({ bx = 0, by = 0, bz = 0, fx = 0, fy = 0 }) => (i) => { const s = i ? 'Right' : 'Left', sg = i ? 1 : -1, br = B[s + 'Arm'], an = B[s + 'ForeArm']; gira(root, br, Z, -sg * bz); gira(root, br, X, bx); gira(root, br, Y, sg * by); gira(root, an, X, fx); gira(root, an, Y, sg * fy); };
   // · aplaudiendo: las manos delante del pecho, palma contra palma, que se abren (ab = 1) y chocan (0); alto: más arriba
   const mPalma = (ab, alto = 0) => (i) => {
     const sg = i ? -1 : 1, S0 = wp(B.LeftArm), S1 = wp(B.RightArm), w = S0.distanceTo(S1) / 2, T = S0.add(S1).multiplyScalar(0.5);
-    T.x += sg * w * (0.17 + 0.95 * ab); T.y += w * (-1.3 + 0.45 * alto + sg * 0.04); T.z += w * (1.35 - 0.1 * ab);
+    // (cerradas, palma con palma y sin cruzarse: con la muñeca más adentro y los dedos hacia dentro, en las más estrechas de hombros se cruzaban en aspa)
+    // (y algo más altas y cerca del pecho, que los antebrazos suban hacia las manos y la muñeca no tenga que doblarse más de lo que se dobla)
+    T.x += sg * w * (0.27 + 0.88 * ab); T.y += w * (-1.12 + 0.4 * alto + sg * 0.04); T.z += w * (1.2 - 0.1 * ab);
     // (los codos, abajo y algo abiertos: los antebrazos suben hacia las manos y los dedos apuntan arriba y adelante, como
     // al aplaudir; con los codos hacia fuera las manos se cruzaban en aspa y no se veía la palmada)
-    manoA(i, T, V(sg * 0.55, -1, -0.15), V(-sg, 0.05, 0.25 * ab), V(sg * 0.3 * ab - sg * 0.12, 0.85, 0.5));
+    manoA(i, T, V(sg * 0.55, -1, -0.15), V(-sg, 0.05, 0.25 * ab), V(sg * 0.3 * ab - sg * 0.03, 0.85, 0.5));
   };
   const par = (f0, f1 = f0) => () => { f0(0); f1(1); };
   // (de una postura de brazos a otra, hueso a hueso: sin saltos aunque una se calcule con el punto de la mano y otra con giros)
@@ -405,18 +436,34 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
   graba('quieto', 20, (k) => { const p = k / 20 * Math.PI * 2; postura({ u: 0, inclina: 0.05 + 0.02 * Math.sin(p * 2), giro: 0.07 * Math.sin(p), cabeza: 0.3 * Math.sin(p), brazos: SENT }); }, FPS_QUIETO);
   // 2. levantarse (0,6 s): el cuerpo se echa hacia delante, la cadera avanza sobre los pies y sube; los brazos van ya
   // hacia la celebración de cada uno, para que el paso de una a otra no dé un salto
-  const sube = (nombre, P) => graba(nombre, 10, (k) => { const x = k / 9, u = x * x * (3 - 2 * x), l = Math.sin(Math.PI * Math.pow(u, 0.65)); postura({ u, inclina: 0.05 * (1 - u) + 0.5 * l, brazos: mezcla(SENT, P, suave(0.2, 1, u)) }); });
+  // (a los brazos en alto, en dos tiempos: primero sueltan los muslos y caen junto al cuerpo, y luego suben por los lados. De una vez, hueso a
+  // hueso, pasaban por delante en horizontal y uno cruzaba la cara)
+  const sube = (nombre, P, porAbajo = false) => graba(nombre, 10, (k) => { const x = k / 9, u = x * x * (3 - 2 * x), l = Math.sin(Math.PI * Math.pow(u, 0.65));
+    // (y las manos, apoyadas en los muslos mientras se levanta, como quien se empuja, hasta que las piernas casi se estiran: soltándolas antes,
+    // con el cuerpo aún echado y las rodillas arriba, los brazos caían rectos y las manos se metían en los muslos)
+    postura({ u, inclina: 0.05 * (1 - u) + 0.5 * l, brazos: porAbajo ? (u < 0.8 ? mezcla(SENT, par(mCuelga()), suave(0.6, 0.8, u)) : mezcla(par(mCuelga()), P, suave(0.8, 1, u))) : mezcla(SENT, P, suave(0.55, 1, u)) }); });
   // 3. el puño al aire: el brazo derecho arriba, que se encoge y se estira; el otro, colgando (0,53 s, en bucle)
   // (los niños, con la cabeza más grande para su cuerpo, levantaban la mano por delante de la cara: el brazo, más abierto
   // hacia fuera y algo menos doblado, que la mano quede encima y a un lado de la cabeza. El autor, 13 dic 2026: «Revisa todos
   // los movimientos de todos los espectadores»)
   const crio = /^publico_ni[nñ]/.test(fig.meshy || '');
-  const puno = (c) => par(mCuelga(), mGiros({ bx: -2.0 - 0.75 * c, fx: -0.5 + (crio ? 0.8 : 1.2) * c, bz: crio ? 0.55 : 0.15 }));
-  sube('subeA', puno(0));
+  // (y lo mismo en los mayores: el brazo subía por delante de la cara, a un palmo, y la tapaba desde casi cualquier sitio. Ahora sube por
+  // fuera, el puño encima y a un lado de la cabeza, como se levanta de verdad. El autor, 13 dic 2026: «No puedes coger ángulos de
+  // extremidades… que no sean lógicos, ni tampoco atravesar partes del cuerpo»)
+  const puno = (c) => par(mCuelga(), mGiros({ bx: -1.85 - 0.6 * c, fx: -0.5 + 0.85 * c, bz: 0.62 }));
+  sube('subeA', puno(0), true);
   graba('puno', 8, (k) => { const c = 0.5 - 0.5 * Math.cos(k / 8 * Math.PI * 2); postura({ u: 1, agacha: 0.02 * (1 - c) + 1e-4, giro: 0.08 * (c - 0.5), brazos: puno(c) }); });
   // 4. saltando con los brazos en alto, en uve y casi estirados (0,8 s, en bucle)
-  const ARR = -2.7, COD = crio ? 0.55 : 0.75, ABRE = crio ? 0.6 : 0.3, alto = (s) => par(mGiros({ bx: ARR + 0.2 * s, fx: COD - 0.3 * Math.max(0, -s), bz: ABRE }));
-  sube('subeB', alto(0));
+  // (la uve, abierta y hacia arriba: con poca apertura las manos se juntaban y se cruzaban encima de la cabeza y los brazos iban hacia delante)
+  // (y sin subirlos del todo: con los brazos encima de la cabeza, la rebeca de la abuela y las chaquetas se estiraban por las axilas como alas.
+  // Por el punto de la mano, como el aplauso: con giros sueltos del hombro, la uve salía cerrada encima de la cabeza o con los brazos en
+  // horizontal, uno cruzando por delante de la cara. Cada mano, arriba y abierta hacia su lado —unos 45° de la vertical—, un poco por
+  // delante; el codo, hacia fuera y algo atrás; la palma, al frente. Con el salto, los brazos suben y bajan un poco)
+  const mUve = (s) => (i) => { const sg = i ? -1 : 1, lado = i ? 'Right' : 'Left', S = wp(B[lado + 'Arm']), E = wp(B[lado + 'ForeArm']), L = S.distanceTo(E) + E.distanceTo(wp(B[lado + 'Hand']));
+    const dir = V(sg * (crio ? 0.58 : 0.64), 0.72 + 0.1 * s, 0.2).normalize();
+    manoA(i, S.clone().addScaledVector(dir, L * (0.93 + 0.03 * s)), V(sg * 0.65, -0.35, -0.55), V(-sg * 0.25, 0.1, 1), dir); };
+  const alto = (s) => par(mUve(s));
+  sube('subeB', alto(0), true);
   graba('salta', 12, (k) => { const s = Math.sin(k / 12 * Math.PI * 2); postura({ u: 1, salto: Math.max(0, s) * 0.12, agacha: Math.max(0, -s) * 0.06 + 1e-4, ladeo: 0.05 * s, brazos: alto(s) }); });
   // 5. aplaudir: las manos delante del pecho, que se abren y chocan palma contra palma (0,4 s cada palmada, en bucle; se
   // abren despacio y se cierran de golpe, como una palmada de verdad)
@@ -431,7 +478,7 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
   // 6. LA VIDA DE LA GRADA (30 nov 2026; el autor: «que durante el partido hubiera gente del público que se levantara y se
   // fuera o se moviera para darle un poco más de vida y realismo»): levantarse sin celebrar, con los brazos colgando; de
   // pie un rato, mirando a un lado y a otro; y andar, con el paso del propio personaje (su clip de andar, si lo tiene)
-  sube('subeN', par(mCuelga()));
+  sube('subeN', par(mCuelga()), true);
   graba('dePie', 16, (k) => { const p = k / 16 * Math.PI * 2; postura({ u: 1, agacha: 1e-4, giro: 0.06 * Math.sin(p), cabeza: 0.35 * Math.sin(p), brazos: par(mCuelga()) }); }, FPS_QUIETO);
   { const AW = c.actions?.Walk;
     if (AW) { c.mixer.stopAllAction(); reposo(); AW.reset(); AW.setEffectiveWeight(1); AW.setEffectiveTimeScale(1); AW.play(); const D = AW.getClip().duration || 1, NW = 16;
@@ -472,7 +519,7 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
   // (la de lejos, con la misma textura que la entera si la figura es de una pieza: la cara la pinta la textura y no se
   // queda en una mancha, que es lo que pasaba con el color por vértice; no gasta más memoria, es la misma imagen)
   const matLejos = mapas.length === 1 && mapas[0] ? mats[0] : conEsqueleto(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }), tex, quieto, 'publico-anim-col', true, ropa, null, cab);
-  return { nombre: fig.meshy, geo, lejos, mat: mats.length > 1 ? mats : mats[0], matLejos, tex, clips, huesos: vb.length, cuadros: Hf, ropa, tinte, cab };
+  return { nombre: fig.meshy, geo, lejos, mat: mats.length > 1 ? mats : mats[0], matLejos, tex, clips, huesos: vb.length, cuadros: Hf, ropa, tinte, cab, audita };
 }
 
 const cocinados = new Map();
@@ -562,7 +609,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
   // (con jóvenes —el público de Herri Pilota—: algo más de un tercio de los trozos, cuadrillas de chicos y chicas con la camiseta de los pelotaris,
   // y en los demás, gente suelta con su ropa; sin ellos, como hasta ahora: casi dos tercios de cada bando, con la prenda teñida)
   nuevasCuadrillas(); const conJ = jovenes(set).length > 0;
-  for (let i = 0; i < n; i++) { const c = conJ ? cuadrillaDe(spots[i], ...CUADRILLA_PILOTA) : cuadrillaDe(spots[i], 0.8); equipo[i] = c && Math.random() < (conJ ? 0.92 : 0.86) ? c : 0; figs[i] = eligeFigura(set, equipo[i]); }
+  for (let i = 0; i < n; i++) { const c = conJ ? cuadrillaDe(spots[i], ...CUADRILLA_PILOTA) : cuadrillaDe(spots[i], 0.8); equipo[i] = c && Math.random() < (conJ ? 0.95 : 0.86) ? c : 0; figs[i] = eligeFigura(set, equipo[i]); }
   // (y cada uno, su pelo, su prenda de arriba y su pantalón, sin que se repitan: crowdSprites.js tinteDe; solo con los vecinos de Herri Pilota)
   const tin = new Float32Array(n * 3).fill(-1); if (conJ) for (let i = 0; i < n; i++) tin.set(tinteDe(figure(set, figs[i]).meshy), i * 3);
   // (y cómo sigue la pelota: casi todos, unos con más retraso que otros; uno de cada ocho, a lo suyo —hablando, mirando el móvil—)
@@ -673,7 +720,8 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
   const donde = [0, 0, 0];
   function paseo(i, t) {
     const C = F[figs[i]].clips, Sb = C.subeN, Dp = C.dePie, Cm = C.camina, Qc = C.quieto, eS = (Sb.n - 1) / FPS, sc = kI[i] * height / 1.5, W = plar[i] / (VEL * sc);
-    const quieto = Qc.f0 + Math.floor((t * FPS_QUIETO + fase[i]) % Qc.n), pie = Dp.f0 + Math.floor((t * FPS_QUIETO + fase[i]) % Dp.n);
+    // (de pie esperando: entre un cuadro y el siguiente, mezclados —antes, de cinco en cinco por segundo, a saltos—)
+    const quieto = Qc.f0 + Math.floor((t * FPS_QUIETO + fase[i]) % Qc.n), fP = (t * FPS_QUIETO + fase[i]) % Dp.n, kP = Math.floor(fP), pie = Dp.f0 + kP, pie2 = Dp.f0 + (kP + 1) % Dp.n, kpie = fP - kP;
     const sube = (x) => { const f = Math.max(0, Math.min(Sb.n - 1, x * FPS)), kk = Math.min(Sb.n - 2, Math.floor(f)); out[0] = Sb.f0 + kk; out[1] = Sb.f0 + kk + 1; out[2] = f - kk; };
     const anda = (x) => { const f = (x * Cm.fps) % Cm.n, kk = Math.floor(f); out[0] = Cm.f0 + kk; out[1] = Cm.f0 + (kk + 1) % Cm.n; out[2] = f - kk; };
     const mezcla = (a, b, k) => { out[0] = a; out[1] = b; out[2] = Math.max(0, Math.min(1, k)); };
@@ -684,11 +732,11 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
       if (x < MZ) return mezcla(quieto, Sb.f0, x / MZ); x -= MZ;
       if (x < eS) return sube(x); x -= eS;
       if (pz[i] === 1) {
-        if (x < pdur[i]) return mezcla(pie, pie, 0); x -= pdur[i];
+        if (x < pdur[i]) return mezcla(pie, pie2, kpie); x -= pdur[i];
         if (x < eS / BAJA_V) return sube(eS - x * BAJA_V); x -= eS / BAJA_V;
         if (x < MZ) return mezcla(Sb.f0, quieto, x / MZ); return fin();
       }
-      if (x < GIRO) { const u = lento(x / GIRO); donde[1] = DELANTE * u; donde[2] = pdir[i] * u; return mezcla(pie, pie, 0); } x -= GIRO;
+      if (x < GIRO) { const u = lento(x / GIRO); donde[1] = DELANTE * u; donde[2] = pdir[i] * u; return mezcla(pie, pie2, kpie); } x -= GIRO;
       donde[1] = DELANTE; donde[2] = pdir[i];
       if (x < FUNDE) return mezcla(pie, Cm.f0, x / FUNDE); x -= FUNDE;
       if (x < W) { donde[0] = pdir[i] * plar[i] * (x / W); return anda(x); }
@@ -699,7 +747,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
     donde[1] = DELANTE; donde[2] = -pdir[i];
     if (x < W) { donde[0] = pdir[i] * plar[i] * (1 - x / W); return anda(x); } x -= W;
     if (x < FUNDE) return mezcla(Cm.f0, pie, x / FUNDE); x -= FUNDE;
-    if (x < GIRO) { const u = 1 - lento(x / GIRO); donde[1] = DELANTE * u; donde[2] = -pdir[i] * u; return mezcla(pie, pie, 0); } x -= GIRO;
+    if (x < GIRO) { const u = 1 - lento(x / GIRO); donde[1] = DELANTE * u; donde[2] = -pdir[i] * u; return mezcla(pie, pie2, kpie); } x -= GIRO;
     donde[1] = 0; donde[2] = 0;
     if (x < eS / BAJA_V) return sube(eS - x * BAJA_V); x -= eS / BAJA_V;
     if (x < MZ) return mezcla(Sb.f0, quieto, x / MZ); return fin();

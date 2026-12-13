@@ -37,8 +37,8 @@ const SETS = {
   // chico de quince años, una mujer y un hombre de unos cincuenta, una abuela y un abuelo. Sentarse, levantarse, celebrar y aplaudir los
   // calcula crowdAnim.js sobre su esqueleto, como con los de antes; el andar, el suyo de Meshy
   // (joven: los que van en las cuadrillas con la camiseta de los pelotaris —peso, cuánto salen en ellas—; calle: cuánto salen entre
-  // la gente suelta, con su ropa de siempre: más mayores que jóvenes, que los jóvenes van casi todos con su cuadrilla)
-  aficionPilota: [['nina', 0.5, 0.6], ['nino', 0.5, 0.6], ['chica15', 2.5, 0.7], ['chico15', 2.5, 0.7], ['mujer50', 0, 1.3], ['hombre50', 0, 1.3], ['abuela', 0, 1.1], ['abuelo', 0, 1.3]]
+  // la gente suelta, con su ropa de siempre: también muchos jóvenes, que el autor quiere una grada de gente joven animando)
+  aficionPilota: [['nina', 0.6, 0.6], ['nino', 0.6, 0.6], ['chica15', 3, 1.3], ['chico15', 3, 1.3], ['mujer50', 0, 1.0], ['hombre50', 0, 1.0], ['abuela', 0, 0.8], ['abuelo', 0, 0.9]]
     .map(([k, joven, calle]) => ({ meshy: 'publico_' + k, joven, calle })),
 };
 const cache = new Map();
@@ -139,9 +139,10 @@ const hashC = (a, b, c) => { const x = Math.sin(a * 127.1 + b * 311.7 + c * 74.7
 /** De qué cuadrilla es el sitio [x, y, z]: 0 ninguna, 1 colorada, 2 azul (parte: cuántos trozos son de cuadrilla). */
 // (ancho: el lado del trozo en metros; alto: cuántos metros de grada sube —unas tres filas—. Las de Herri Pilota, grupos grandes de
 // quince o veinte, que se vean de lejos: trozos de 3,6 m y tres filas. El autor, 13 dic: «Y más grupos de gente jóvenes, chicos y
-// chicas, pero grupos. Con camisetas azules y camisetas rojas»: algo más de la mitad de la grada, en trozos de 3,2 m)
+// chicas, pero grupos. Con camisetas azules y camisetas rojas»: algo más de la mitad de la grada, en trozos de 3,2 m; y luego: «En vecinos
+// necesito muchos más jóvenes, mucho más cuadrillas de jóvenes animando al pelotari»: tres cuartos de la grada)
 export const cuadrillaDe = (s, parte = 0.34, ancho = 2.4, alto = 0.95) => { const r = hashC(Math.floor(s[0] / ancho), Math.floor(s[2] / ancho), Math.floor(s[1] / alto)); return r < parte / 2 ? 1 : r < parte ? 2 : 0; };
-export const CUADRILLA_PILOTA = [0.56, 3.2, 1.4];
+export const CUADRILLA_PILOTA = [0.75, 3.2, 1.4];
 /** Los jóvenes de un conjunto (los que llevan la camiseta en las cuadrillas), por su número. */
 export const jovenes = (set) => (SETS[set] || []).map((f, i) => (typeof f === 'object' && f.joven ? i : -1)).filter(i => i >= 0);
 const sorteo = (L, peso) => { let t = 0; for (const i of L) t += peso(i); let r = Math.random() * t; for (const i of L) { r -= peso(i); if (r <= 0) return i; } return L[L.length - 1]; };

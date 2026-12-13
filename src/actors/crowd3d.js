@@ -393,7 +393,7 @@ export function crowd3d(spots, set = 'futbol', height = 1.45, { sit = false, all
   const conC = cuadrillas && posturas && jovenes(set).length > 0, conT = jovenes(set).length > 0;
   // (y cada uno, su pelo, su prenda de arriba y su pantalón, sin repetir con nadie de la grada: crowdSprites.js tinteDe)
   const tinR = new Float32Array(n * 3).fill(-1);
-  for (let i = 0; i < n; i++) { if (conC) { const c = cuadrillaDe(spots[i], ...CUADRILLA_PILOTA), eq = c && Math.random() < 0.92 ? c : 0, f = eligeFigura(set, eq); figs[i] = indiceCamiseta(set, f, eq); tinR.set(tinteDe(figure(set, f).meshy), i * 3); } else { figs[i] = Math.floor(Math.random() * nFigs(set)); if (conT) tinR.set(tinteDe(figure(set, figs[i]).meshy), i * 3); } }
+  for (let i = 0; i < n; i++) { if (conC) { const c = cuadrillaDe(spots[i], ...CUADRILLA_PILOTA), eq = c && Math.random() < 0.95 ? c : 0, f = eligeFigura(set, eq); figs[i] = indiceCamiseta(set, f, eq); tinR.set(tinteDe(figure(set, f).meshy), i * 3); } else { figs[i] = Math.floor(Math.random() * nFigs(set)); if (conT) tinR.set(tinteDe(figure(set, figs[i]).meshy), i * 3); } }
   const group = new THREE.Group(), sprites = crowdMesh(spots, set, height, figs, sit, { lamina: !all3d });
   group.add(sprites);
   // banderas, bufandas y pañuelos de la afición
@@ -510,8 +510,10 @@ export function crowd3d(spots, set = 'futbol', height = 1.45, { sit = false, all
       // que se levantan de verdad son los de crowdAnim, con su movimiento entero)
       let brinco = 0;
       if (lev) { if (cheerAt != null) { const dt = t - cheerAt, mio = camis[figs[i] % camis.length], va = cheerLado && mio ? (mio === cheerLado ? rnd[i] < 0.9 : rnd[i] < 0.1) : rnd[i] < (sentados ? 0.8 : 0.65), on = va && dt > dly[i] && dt < dly[i] + cheerLen * dur[i];
-        // (y aplauden, con las manos abiertas y juntas, una y otra vez: unas tres palmadas por segundo, cada uno a su ritmo)
-        if (sentados) { brinco = on ? Math.min(1, (dt - dly[i]) / 0.3, (dly[i] + cheerLen * dur[i] - dt) / 0.3) : 0; if (on && meshes[0].length > 2) pose = 1 + (Math.floor(t * 7 + rnd[i] * 2) & 1); } else pose = on ? 1 : 0; } }
+        // (y aplauden: cada uno con su postura de aplauso, las manos abiertas o juntas, y el brinco en el asiento. Antes cambiaban de una a otra
+        // siete veces por segundo, como dibujos pasados a mano, a saltos al lado de los de cerca, que se mueven de verdad; el autor, 13 dic
+        // 2026: «vas a otro tipo de fps»)
+        if (sentados) { brinco = on ? Math.min(1, (dt - dly[i]) / 0.3, (dly[i] + cheerLen * dur[i] - dt) / 0.3) : 0; if (on && meshes[0].length > 2) pose = rnd[i] < 0.5 ? 1 : 2; } else pose = on ? 1 : 0; } }
       else if (!quietos) pose = Math.max((C[i * 2 + 1] + cheer) % 2, wave);
       const L = ((k < KC && !sinCerca) || !mid ? meshes : k < KC + KM || !far ? mid : far)[figs[i] % meshes.length], im = L[Math.min(pose, L.length - 1)];
       if (im.count >= im.instanceMatrix.count) continue;

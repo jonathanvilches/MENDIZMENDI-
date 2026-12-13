@@ -149,7 +149,9 @@ export class Actor {
     this.collider.x = this.pos.x; this.collider.z = this.pos.z;
     // animación por distancia: fuera de cámara o lejos se anima a saltos (se acumula el tiempo), cerca en cada fotograma
     this.animAcc = (this.animAcc || 0) + dt;
-    const every = this.onScreen === false ? 0.3 : dP > 60 ? 0.066 : dP > 40 ? 0.033 : 0;   // a la vista, fluidos hasta 40 m
+    // (animaSiempre: en cada fotograma, esté donde esté el jugador —los jueces del partido de pelota, que no tienen jugador cerca y se
+    // animaban a 15 imágenes por segundo, a tirones al lado de los pelotaris; el autor, 13 dic 2026: «vas a otro tipo de fps»—)
+    const every = this.animaSiempre ? 0 : this.onScreen === false ? 0.3 : dP > 60 ? 0.066 : dP > 40 ? 0.033 : 0;   // a la vista, fluidos hasta 40 m
     if (this.animAcc >= every) { this.animate(this.animAcc); this.animAcc = 0; }
     this.sync();
   }

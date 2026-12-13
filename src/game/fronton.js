@@ -114,7 +114,7 @@ function makeJueces(G, C) {
       // tamaño, la misma perspectiva y la misma escala»—: los tres, de la altura del pelotari nuevo, meshyHeight('pelotari_nuevo'), 1,812 con
       // el pelo; antes, 1,76 y 1,70, y en la cancha se veían un palmo más bajos)
       look: { juez: true, meshy: JUECES[i], height: ALTO_JUECES[JUECES[i]] || ALTO_JUEZ, shirt: '#16151b', pants: '#1b1a20', shoes: '#16161c', hair: ['#2b1d14', '#5a3a22', '#8a8278'][i] } }, G.scene);
-    a.frozen = true; a.zl = z; return a;
+    a.frozen = true; a.animaSiempre = true; a.zl = z; return a;
   });
 }
 // Los botilleros (el autor, 25 de noviembre de 2026: «que cuando elijas pelotari también puedas elegir entrenador»; «que no
