@@ -500,7 +500,10 @@ export function mallaPublico(F, cap, cerca = true) {
 export function posturasRetrato(set = 'aficion', culoObj = null) {
   return cocinaPublico(set, culoObj).then(F => {
     if (F.some(f => f.geo.groups.length || Array.isArray(f.mat) || !f.tex?.image?.data)) return null;
-    return F.map(f => { const C = f.clips; return [C.quieto, C.aplaudePie || C.salta].map(c => ({ geometry: posada(f, c.f0), map: f.mat.map || null, ropa: f.ropa, tinte: f.tinte })); });
+    // (quieto y, para celebrar los tantos, sentado aplaudiendo: con las manos abiertas y con las manos juntas, que crowd3d
+    // alterna. El autor, 13 dic 2026: «que aplaudan, que celebren tantos». El cuadro 5 del aplauso es el más abierto, el 0 el de la palmada)
+    const ap = F.every(f => f.clips.aplaude);
+    return F.map(f => { const C = f.clips; return (ap ? [C.quieto, { f0: C.aplaude.f0 + 5 }, { f0: C.aplaude.f0 }] : [C.quieto, C.aplaudePie || C.salta]).map(c => ({ geometry: posada(f, c.f0), map: f.mat.map || null, ropa: f.ropa, tinte: f.tinte })); });
   });
 }
 // la malla de una figura en el cuadro «fila»: lo que hace el sombreador (pielM), aquí en números, una vez
@@ -556,7 +559,8 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
       fase[i] = Math.random() * 20; dur[i] = 0.75 + Math.random() * 0.5; luz[i] = 0.9 + 0.1 * Math.abs(Math.sin(i * 12.9898));
       // (cada uno, de un tamaño algo distinto; sentado sobre un asiento, se sube o se baja lo que haga falta para que el culo
       // quede justo encima: las figuras se sientan para el tamaño de en medio)
-      const s = spots[i], k = 0.92 + Math.random() * 0.16; kI[i] = k; yawI[i] = s[3] + (Math.random() - 0.5) * 0.3; yI[i] = s[1] + (asiento != null ? asiento * (1 - k) : 0);
+      // (en Herri Pilota, de poco a nada —±2,5 %—: con ±8 % un niño grande quedaba como una abuela pequeña y no se distinguían las edades)
+      const s = spots[i], k = conJ ? 0.975 + Math.random() * 0.05 : 0.92 + Math.random() * 0.16; kI[i] = k; yawI[i] = s[3] + (Math.random() - 0.5) * 0.3; yI[i] = s[1] + (asiento != null ? asiento * (1 - k) : 0);
       m4.compose(v.set(s[0], yI[i], s[2]), q.setFromEuler(e.set(0, yawI[i], 0)), s3.setScalar(k * height / 1.5));
       m4.toArray(mats, i * 16);
     } }

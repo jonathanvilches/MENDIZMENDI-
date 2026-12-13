@@ -24,7 +24,14 @@ Orden de trabajo que pidió: **pelotaris, jueces y entrenadores; después, vecin
   camiseta, el color del pelo, para que con pocos vecinos hagamos un montón de espectadores» (ver «Vestuario de los vecinos»).
 - «Y que no haya dos vecinos iguales. Puedes cambiarles el color el pelo la chaqueta o los pantalones» (13 dic): hecho con
   `tools/tinte-publico.mjs` y `crowdSprites.js` `tinteDe`. Y después: «Ojo con los tamaños. No cambies los tamaños»: para que no
-  se repitan, solo los colores; los tamaños de la gente se dejan como están.
+  se repitan, solo los colores. Lo aclaró luego: «que se note bien quiénes son personas adultas, personas mayores, niños,
+  adolescentes… esa jerarquía, esa escala». Las alturas de cada vecino (`glbChar.js` MESHY_H) van ahora bien separadas por
+  edades: niña 1,18 y niño 1,22; chica y chico de 15, 1,60 y 1,68; mujer y hombre de 50, 1,65 y 1,77; abuela y abuelo, 1,55
+  y 1,67. Y de un espectador a otro de la misma figura, solo ±2,5 % (antes ±8 %), para que un niño grande no pase por un
+  adolescente ni un adulto bajo por un abuelo.
+- «Que aplaudan, que celebren tantos» (13 dic): los de cerca, con sus clips; los del fondo (retratos), con dos posturas más,
+  sentados aplaudiendo con las manos abiertas y juntas, que se alternan unas tres veces por segundo durante el tanto
+  (`crowdAnim.js` posturasRetrato y `crowd3d.js`). La celebración dura 2,6 s (4,6 en el último tanto).
 - Aprovechar las animaciones de Meshy para rehacer aplausos, levantarse a celebrar y los gestos que hubo que forzar.
 - Meshy, solo con el visto bueno del autor a cada lámina.
 

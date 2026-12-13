@@ -202,15 +202,18 @@ function retratos(G, key, ch) {
     R += 0.03; H += 0.03;
     // (con muchas figuras —el público de Herri Pilota, con los jóvenes de las cuadrillas también de colorado y de azul—, cada retrato
     // algo más pequeño: la imagen de todos, como mucho como la de los nueve de antes, y nunca más alta de lo que admite el aparato)
-    const filas = G.length * 2; ch = Math.max(96, Math.min(Math.round(ch * Math.min(1, 18 / filas)), Math.floor((R3.capabilities?.maxTextureSize || 4096) / filas)));
+    // (una fila por figura y, en cada fila, sus poses una detrás de otra, cada una con sus VISTAS: con tres poses —las del
+    // aplauso de los sentados— cada retrato algo más pequeño, para que la imagen no crezca)
+    const filas = G.length, NP = Math.max(...G.map(p => p.length)), maxT = R3.capabilities?.maxTextureSize || 4096;
+    ch = Math.min(Math.max(96, Math.round(ch * Math.min(1, 18 / (filas * 2)) * Math.sqrt(Math.min(1, 2 / NP)))), Math.floor(maxT / filas), Math.floor(maxT / (VISTAS * NP * 2 * R / H)) - 1);
     const cw = Math.max(8, Math.round(ch * 2 * R / H));
-    const atlas = new THREE.WebGLRenderTarget(cw * VISTAS, ch * filas, { colorSpace: THREE.SRGBColorSpace, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+    const atlas = new THREE.WebGLRenderTarget(cw * VISTAS * NP, ch * filas, { colorSpace: THREE.SRGBColorSpace, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
     // (cada retrato, primero en una pequeña con suavizado de bordes, y de ahí a su sitio)
     const celda = new THREE.WebGLRenderTarget(cw, ch, { colorSpace: THREE.SRGBColorSpace, samples: 4 });
     // (y, con los vecinos de Herri Pilota, otra imagen igual, a la mitad, con el pelo, la prenda de arriba y el pantalón de cada retrato
     // —crowdSprites.js tinteDe—: cada espectador del resto de la grada, con sus colores, como los de cerca)
     const conTinte = G.some(p => p.tinte), cwM = Math.max(4, cw >> 1), chM = Math.max(4, ch >> 1);
-    const masc = conTinte ? new THREE.WebGLRenderTarget(cwM * VISTAS, chM * filas, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }) : null;
+    const masc = conTinte ? new THREE.WebGLRenderTarget(cwM * VISTAS * NP, chM * filas, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }) : null;
     const celdaM = conTinte ? new THREE.WebGLRenderTarget(cw, ch, { samples: 4 }) : null;
     const pintaM = (tinte, cami) => new THREE.ShaderMaterial({ blending: THREE.NoBlending, uniforms: { uTinte: { value: tinte?.tex || null }, conT: { value: tinte ? 1 : 0 }, conCami: { value: cami ? 1 : 0 } },
       vertexShader: 'attribute float aRopa; varying vec2 vUv; varying float vRopa; void main() { vUv = uv; vRopa = aRopa; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -251,10 +254,10 @@ function retratos(G, key, ch) {
             const th = (j - (VISTAS - 1) / 2) * PASO;
             cam.position.set(Math.sin(th) * 20, H / 2, Math.cos(th) * 20); cam.lookAt(0, H / 2, 0); cam.updateMatrixWorld();
             R3.autoClear = true; R3.setRenderTarget(celda); R3.render(escena, cam);
-            R3.autoClear = false; atlas.viewport.set(j * cw, (f * 2 + p) * ch, cw, ch); atlas.scissor.copy(atlas.viewport); atlas.scissorTest = true;
+            R3.autoClear = false; atlas.viewport.set((p * VISTAS + j) * cw, f * ch, cw, ch); atlas.scissor.copy(atlas.viewport); atlas.scissorTest = true;
             R3.setRenderTarget(atlas); R3.render(escenaCopia, camCopia);
             if (mm) { malla.material = mm; R3.autoClear = true; R3.setRenderTarget(celdaM); R3.render(escena, cam);
-              R3.autoClear = false; masc.viewport.set(j * cwM, (f * 2 + p) * chM, cwM, chM); masc.scissor.copy(masc.viewport); masc.scissorTest = true;
+              R3.autoClear = false; masc.viewport.set((p * VISTAS + j) * cwM, f * chM, cwM, chM); masc.scissor.copy(masc.viewport); masc.scissorTest = true;
               R3.setRenderTarget(masc); R3.render(escenaCopiaM, camCopia); masc.scissorTest = false; malla.material = g.groups.length ? [mt, mc] : mt; }
           } });
         } finally { escena.remove(malla); mt.dispose(); mc.dispose(); mm?.dispose(); }
@@ -266,21 +269,22 @@ function retratos(G, key, ch) {
     }
     // (se guarda para los partidos siguientes: al salir del pueblo no se borra con lo demás, runtime.unload)
     atlas.texture.userData.shared = true; if (masc) masc.texture.userData.shared = true;
-    return { tex: atlas.texture, R, H, filas, rt: atlas, masc: masc?.texture || null, tinte: G.map(p => p.tinte || null) };
+    return { tex: atlas.texture, R, H, filas, np: NP, rt: atlas, masc: masc?.texture || null, tinte: G.map(p => p.tinte || null) };
   })();
   // (si falla, se vuelve a intentar en el partido siguiente)
   retratosHechos.set(key, pr); pr.catch(() => retratosHechos.delete(key));
   return pr;
 }
 // el material del retrato: el de los de cerca (su textura, su luz propia, la luz del sitio), en un rectángulo que gira para
-// mirar a la cámara, con el retrato del ángulo desde el que se ve al espectador. Uno por figura y pose (la fila)
+// mirar a la cámara, con el retrato del ángulo desde el que se ve al espectador. Uno por figura (la fila); la pose, la de
+// cada espectador (aPose)
 function retratoMat(A, fila, tinte = null) {
   const m = new THREE.MeshStandardMaterial({ map: A.tex, roughness: 0.82, emissive: 0xffffff, emissiveMap: A.tex, emissiveIntensity: LUZ_PROPIA, alphaTest: 0.4, side: THREE.DoubleSide });
   const T = tinte && A.masc ? { tex: A.masc, L: tinte.L } : null;   // (el pelo, la prenda y el pantalón de cada espectador: la imagen de las partes de los retratos)
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uFila = { value: fila }; sh.uniforms.uFilas = { value: A.filas };
     if (T) Object.assign(sh.uniforms, tinteUniforms(T));
-    sh.vertexShader = 'uniform float uFila, uFilas;\n' + (T ? TINTE_VERT + '\n' : '') + sh.vertexShader
+    sh.vertexShader = 'uniform float uFila, uFilas; attribute float aPose;\n' + (T ? TINTE_VERT + '\n' : '') + sh.vertexShader
       .replace('#include <uv_vertex>', `#include <uv_vertex>
   vec3 bbP = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz;
   vec3 bbF = normalize(mat3(modelMatrix) * instanceMatrix[2].xyz), bbX = normalize(mat3(modelMatrix) * instanceMatrix[0].xyz);
@@ -288,7 +292,7 @@ function retratoMat(A, fila, tinte = null) {
   vec3 bbD = cameraPosition - bbP; bbD.y = 0.0; bbD = length(bbD) > 1e-4 ? normalize(bbD) : bbF;
   float bbT = atan(dot(bbD, bbX), dot(bbD, bbF));
   float bbJ = clamp(floor(bbT / ${PASO.toFixed(6)} + ${((VISTAS - 1) / 2).toFixed(1)} + 0.5), 0.0, ${(VISTAS - 1).toFixed(1)});${T ? '\n  ' + TINTE_VERT_MAIN : ''}
-  vec2 bbUv = vec2((uv.x + bbJ) / ${VISTAS.toFixed(1)}, (uv.y + uFila) / uFilas);
+  vec2 bbUv = vec2((uv.x + bbJ + aPose * ${VISTAS.toFixed(1)}) / ${(VISTAS * A.np).toFixed(1)}, (uv.y + uFila) / uFilas);
   vec3 bbW = bbP + vec3(bbD.z, 0.0, -bbD.x) * position.x * bbS + vec3(0.0, position.y * bbS, 0.0);
   #ifdef USE_MAP
   vMapUv = bbUv;
@@ -309,7 +313,7 @@ function retratoMat(A, fila, tinte = null) {
       .replace('#include <roughnessmap_fragment>', 'diffuseColor.rgb = tinteAf(diffuseColor.rgb, vMapUv, 1.0);\n#include <roughnessmap_fragment>')
       .replace('#include <lights_physical_fragment>', 'totalEmissiveRadiance = tinteAf(totalEmissiveRadiance, vEmissiveMapUv, ' + LUZ_PROPIA.toFixed(3) + ');\n#include <lights_physical_fragment>');
   };
-  m.customProgramCacheKey = () => 'crowd3d-retrato' + (T ? '-tinte' : '');
+  m.customProgramCacheKey = () => 'crowd3d-retrato' + A.np + (T ? '-tinte' : '');
   return m;
 }
 
@@ -416,7 +420,7 @@ export function crowd3d(spots, set = 'futbol', height = 1.45, { sit = false, all
   const near = new Int32Array(K); let nNear = 0, meshes = null, cheer = 0, pick = 0;
   const hide = new Uint8Array(n), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s3 = new THREE.Vector3();
   const rot = new Float32Array(n), sc = new Float32Array(n);
-  for (let i = 0; i < n; i++) { rot[i] = spots[i][3] + (Math.random() - 0.5) * 0.3; sc[i] = (0.92 + Math.random() * 0.16) * height / 1.5; }
+  for (let i = 0; i < n; i++) { rot[i] = spots[i][3] + (Math.random() - 0.5) * 0.3; sc[i] = (conT ? 0.975 + Math.random() * 0.05 : 0.92 + Math.random() * 0.16) * height / 1.5; }   // (las edades, bien distintas: crowdAnim.js)
   // (sentados que se levantan a celebrar y se vuelven a sentar, cada uno a su tiempo: en cada tanto, casi todos los de la
   // camiseta del que lo gana y alguno del otro; al salir los pelotaris, muchos de los dos)
   const lev = sit && !arriba && !quietos, dly = new Float32Array(n), dur = new Float32Array(n), rnd = new Float32Array(n);
@@ -441,10 +445,12 @@ export function crowd3d(spots, set = 'futbol', height = 1.45, { sit = false, all
       const geo = new THREE.PlaneGeometry(2 * A.R, A.H); geo.translate(0, A.H / 2, 0);
       // (con los colores de cada uno, todos con su retrato, también el más cercano: la figura entera no lleva los colores)
       sinCerca = conC && !!A.masc; const KR = sinCerca ? K : K - KC;
-      mid = G.map((poses, f) => poses.map((g, p) => { const T = sinCerca ? A.tinte[f] : null; let gi = geo;
-        if (T) { gi = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) gi.setAttribute(k, geo.attributes[k]); gi.setIndex(geo.index);
-          gi.setAttribute('aTinte', new THREE.InstancedBufferAttribute(new Float32Array(KR * 3).fill(-1), 3).setUsage(THREE.DynamicDrawUsage)); }
-        const im = new THREE.InstancedMesh(gi, retratoMat(A, f * 2 + p, T), KR); im.setColorAt(0, new THREE.Color(1, 1, 1)); im.count = 0; im.visible = false; im.frustumCulled = false; group.add(im); return im; }));
+      // (uno por figura, con la pose de cada espectador aparte —aPose—: los que aplauden pasan de una a otra en cada palmada)
+      mid = G.map((poses, f) => { const T = sinCerca ? A.tinte[f] : null, gi = new THREE.BufferGeometry();
+        for (const k of ['position', 'normal', 'uv']) gi.setAttribute(k, geo.attributes[k]); gi.setIndex(geo.index);
+        gi.setAttribute('aPose', new THREE.InstancedBufferAttribute(new Float32Array(KR), 1).setUsage(THREE.DynamicDrawUsage));
+        if (T) gi.setAttribute('aTinte', new THREE.InstancedBufferAttribute(new Float32Array(KR * 3).fill(-1), 3).setUsage(THREE.DynamicDrawUsage));
+        const im = new THREE.InstancedMesh(gi, retratoMat(A, f, T), KR); im.setColorAt(0, new THREE.Color(1, 1, 1)); im.count = 0; im.visible = false; im.frustumCulled = false; group.add(im); return poses.map(() => im); });
       KM = KR; retrato = true;
     } else {
       if (K > KC) mid = G.map(poses => poses.map(g => inst(g.userData.lejos1 ||= lejos(g, C1), Math.min(K - KC, KM), false)));
@@ -503,13 +509,15 @@ export function crowd3d(spots, set = 'futbol', height = 1.45, { sit = false, all
       // como un parpadeo; el autor, 29 nov 2026: «parpadean cuando se levantan». Celebran con un brinco en su asiento y los
       // que se levantan de verdad son los de crowdAnim, con su movimiento entero)
       let brinco = 0;
-      if (lev) { if (cheerAt != null) { const dt = t - cheerAt, mio = camis[figs[i] % camis.length], va = cheerLado && mio ? (mio === cheerLado ? rnd[i] < 0.9 : rnd[i] < 0.1) : rnd[i] < 0.65, on = va && dt > dly[i] && dt < dly[i] + cheerLen * dur[i];
-        if (sentados) brinco = on ? Math.min(1, (dt - dly[i]) / 0.3, (dly[i] + cheerLen * dur[i] - dt) / 0.3) : 0; else pose = on ? 1 : 0; } }
+      if (lev) { if (cheerAt != null) { const dt = t - cheerAt, mio = camis[figs[i] % camis.length], va = cheerLado && mio ? (mio === cheerLado ? rnd[i] < 0.9 : rnd[i] < 0.1) : rnd[i] < (sentados ? 0.8 : 0.65), on = va && dt > dly[i] && dt < dly[i] + cheerLen * dur[i];
+        // (y aplauden, con las manos abiertas y juntas, una y otra vez: unas tres palmadas por segundo, cada uno a su ritmo)
+        if (sentados) { brinco = on ? Math.min(1, (dt - dly[i]) / 0.3, (dly[i] + cheerLen * dur[i] - dt) / 0.3) : 0; if (on && meshes[0].length > 2) pose = 1 + (Math.floor(t * 7 + rnd[i] * 2) & 1); } else pose = on ? 1 : 0; } }
       else if (!quietos) pose = Math.max((C[i * 2 + 1] + cheer) % 2, wave);
-      const im = ((k < KC && !sinCerca) || !mid ? meshes : k < KC + KM || !far ? mid : far)[figs[i] % meshes.length][pose];
-      if (im.count >= im.instanceMatrix.count) continue;   // (sin retratos, la figura de lejos tiene tope: los que pasan, sin dibujar)
+      const L = ((k < KC && !sinCerca) || !mid ? meshes : k < KC + KM || !far ? mid : far)[figs[i] % meshes.length], im = L[Math.min(pose, L.length - 1)];
+      if (im.count >= im.instanceMatrix.count) continue;
+      const aP = im.geometry.attributes.aPose; if (aP) aP.array[im.count] = pose;   // (sin retratos, la figura de lejos tiene tope: los que pasan, sin dibujar)
       const aT = im.geometry.attributes.aTinte; if (aT) aT.array.set(tinR.subarray(i * 3, i * 3 + 3), im.count * 3);
-      const jump = quietos || (sit && arriba) ? 0 : lev ? (pose ? A[i * 3] * 0.5 * ex * Math.abs(Math.sin(t * 5.5 + A[i * 3 + 1])) : brinco ? brinco * 0.07 * Math.abs(Math.sin(t * 6.5 + A[i * 3 + 1])) : 0) : A[i * 3] * ex * Math.abs(Math.sin(t * 5.5 + A[i * 3 + 1])) + ola * 0.5;   // (los que celebran sentados, un brinco pequeño)
+      const jump = quietos || (sit && arriba) ? 0 : lev ? (pose && !sentados ? A[i * 3] * 0.5 * ex * Math.abs(Math.sin(t * 5.5 + A[i * 3 + 1])) : brinco ? brinco * (pose ? 0.035 : 0.07) * Math.abs(Math.sin(t * 6.5 + A[i * 3 + 1])) : 0) : A[i * 3] * ex * Math.abs(Math.sin(t * 5.5 + A[i * 3 + 1])) + ola * 0.5;   // (los que celebran sentados, un brinco pequeño)
       // (el que se levanta a celebrar, de pie delante de su asiento: en el sitio del sentado quedaba dentro de él)
       // (con las posturas de crowdAnim, no: ya está de pie donde tenía los pies, delante del asiento)
       const sube = sit && !arriba && pose === 1 && !deAnim ? 0.3 : 0;
@@ -519,10 +527,10 @@ export function crowd3d(spots, set = 'futbol', height = 1.45, { sit = false, all
     }
     // (las vacías, escondidas: si no, three.js prepara igual su material y sube a la tarjeta la textura de cada figura,
     // aunque no se dibuje nadie con ella)
-    for (const c of capas) for (const fig of c) for (const im of fig) { im.visible = im.count > 0; if (im.count) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; if (im.geometry.attributes.aTinte) im.geometry.attributes.aTinte.needsUpdate = true; } }
+    for (const c of capas) for (const fig of c) for (const im of fig) { im.visible = im.count > 0; if (im.count) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; if (im.geometry.attributes.aTinte) im.geometry.attributes.aTinte.needsUpdate = true; if (im.geometry.attributes.aPose) im.geometry.attributes.aPose.needsUpdate = true; } }
   };
   // (lado: la camiseta del que gana el tanto, 'azul' o 'rojo'; len: cuánto dura, en segundos)
   group.cheer = (on, lado = null, len = 1.6) => { cheer = on ? 1 : 0; if (on) { cheerPend = true; cheerLado = lado; cheerLen = len; } if (!sentados) sprites.cheer(on); props?.cheer(on); };   // (sentados: las láminas tampoco cambian de figura)
-  group.dispose = () => { sprites.geometry.dispose(); sprites.material.dispose(); props?.dispose(); for (const c of capas) for (const fig of c) for (const im of fig) { im.dispose(); if (c === mid && retrato) { im.material.dispose(); im.geometry.dispose(); } else if (im.geometry.userData.envoltorio) im.geometry.dispose(); } };
+  group.dispose = () => { sprites.geometry.dispose(); sprites.material.dispose(); props?.dispose(); for (const c of capas) for (const fig of c) for (const im of new Set(fig)) { im.dispose(); if (c === mid && retrato) { im.material.dispose(); im.geometry.dispose(); } else if (im.geometry.userData.envoltorio) im.geometry.dispose(); } };
   return group;
 }

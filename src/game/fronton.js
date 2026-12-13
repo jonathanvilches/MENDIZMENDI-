@@ -237,7 +237,64 @@ async function makeBotilleros(G, C, pairs) {
 }
 const quitaBotillero = (r) => { r.obj.parent?.remove(r.obj); r.dispose?.(); const m = r.sentado; if (m) { m.parent?.remove(m); if (r.sentadoRig) r.sentadoRig.dispose?.(); else { m.geometry.dispose(); m.material.dispose(); } } };
 // (el botillero nuevo sentado: su animación de Meshy en cada fotograma, mientras se le ve)
-const vivoSentado = (a, dt) => { if (a.sentadoRig && a.sentado?.visible) a.sentadoRig.update(dt, 0, true, 0); };
+const vivoSentado = (a, dt, bola = null) => { if (a.sentadoRig && a.sentado?.visible) { a.sentadoRig.update(dt, 0, true, 0); enderezaSentado(a, bola, dt); } };
+// LOS BOTILLEROS, SENTADOS NORMAL (13 dic 2026; el autor: «No entiendo muy bien la postura de los botilleros así como medio agachada… quiero que se
+// sienten normal, no que se sienten agachados»). El «Chair Sit Idle» de Meshy los dejaba echados hacia delante, con los codos casi en las rodillas.
+// Encima de la animación, en cada fotograma: el tronco, a plomo y un poco hacia atrás, contra el respaldo (los tres huesos de la espalda, a partes
+// iguales); la cabeza, como la tenía; y los brazos, con su misma caída, hasta los muslos. Y la cabeza sigue la pelota, como la de los botilleros de
+// antes (sigueBola): hasta 60° a los lados y un poco arriba o abajo, con retraso y sin saltos; mientras aplaude o se lamenta, no
+const _eA = new THREE.Vector3(), _eB = new THREE.Vector3(), _eF = new THREE.Vector3(), _eR = new THREE.Vector3(), _eD = new THREE.Vector3(), _eQ = new THREE.Quaternion(), _eQ2 = new THREE.Quaternion(), _eU = new THREE.Vector3(0, 1, 0);
+function giraMundo(b, eje, ang) { if (!b || !ang) return; b.parent.getWorldQuaternion(_eQ).invert(); _eD.copy(eje).applyQuaternion(_eQ).normalize(); b.quaternion.premultiply(_eQ2.setFromAxisAngle(_eD, ang)); b.updateMatrixWorld(true); }
+const ESPALDA_ATRAS = 0.06;   // (el tronco, 3,5° hacia atrás de la vertical)
+function enderezaSentado(a, bola, dt) {
+  const o = a.sentado; if (!o) return;
+  let E = o.userData.endereza;
+  if (!E) { E = o.userData.endereza = { yaw: 0, pitch: 0, w: 1 }; o.traverse(x => { if (x.isBone) for (const k of ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg']) if (!E[k] && new RegExp(k + '$').test(x.name)) E[k] = x; }); }
+  if (!E.Hips || !E.Spine || !E.Neck || !E.Head) return;
+  // (lo que no mueve la animación en este fotograma se queda como estaba antes de enderezarlo: si no, el giro se sumaría una y otra vez)
+  const H = [E.Spine, E.Spine1, E.Spine2, E.Neck, E.Head, E.LeftArm, E.RightArm, E.LeftForeArm, E.RightForeArm].filter(Boolean), BS = E.base || (E.base = new Map());
+  for (const b of H) { const m = BS.get(b); if (m && b.quaternion.angleTo(m.puesto) < 1e-5) b.quaternion.copy(m.base); else if (m) m.base.copy(b.quaternion); else BS.set(b, { base: b.quaternion.clone(), puesto: new THREE.Quaternion(2, 0, 0, 0) }); }
+  o.updateMatrixWorld(true);
+  // (hacia dónde mira el cuerpo: hacia donde apuntan los muslos, de la cadera a las rodillas; el objeto no mira siempre hacia su +z)
+  if (E.LeftLeg && E.RightLeg) { E.LeftLeg.getWorldPosition(_eA).add(E.RightLeg.getWorldPosition(_eB)).multiplyScalar(0.5); _eF.copy(_eA).sub(E.Hips.getWorldPosition(_eB)).setY(0).normalize(); }
+  else _eF.set(0, 0, 1).applyQuaternion(o.getWorldQuaternion(_eQ)).setY(0).normalize();
+  _eR.crossVectors(_eU, _eF).normalize();
+  // (cuánto se echa: de la cadera al cuello, el «Chair Sit Idle», unos 47° hacia delante y algo de lado. Se lleva a plomo girando alrededor
+  // del eje que lo tumba —el perpendicular a hacia donde se echa—, y luego un poco hacia atrás, contra el respaldo)
+  E.Neck.getWorldPosition(_eA).sub(E.Hips.getWorldPosition(_eB));
+  const hor = Math.hypot(_eA.x, _eA.z), inc = Math.atan2(hor, _eA.y);
+  const ejeT = hor > 1e-5 ? _eD.set(_eA.z, 0, -_eA.x).multiplyScalar(1 / hor).clone() : _eR.clone();   // (up × horizontal: girar en positivo lo tumba más)
+  const uno = -Math.min(inc, 1.0) / 3, todo = uno * 3, atras = -ESPALDA_ATRAS / 3;
+  for (const k of ['Spine', 'Spine1', 'Spine2']) { giraMundo(E[k] || E.Spine, ejeT, uno); giraMundo(E[k] || E.Spine, _eR, atras); }
+  for (const b of [E.Neck, E.LeftArm, E.RightArm]) { giraMundo(b, _eR, -atras * 3); giraMundo(b, ejeT, -todo); }
+  // (las manos, sobre los muslos: con la espalda recta, las de la animación se quedaban en el aire delante de la tripa. Brazo y antebrazo, por
+  // trigonometría, hasta medio muslo, un dedo por encima de la tela, con el codo hacia fuera y algo atrás; mientras aplaude o se lamenta, las suyas)
+  const gesto = /^(Aplaude|Lamenta)$/.test(a.sentadoRig?.char?.oneShot?.name || ''); E.wB = (E.wB ?? 1) + ((gesto ? 0 : 1) - (E.wB ?? 1)) * Math.min(1, dt * 5);
+  if (E.wB > 0.01) for (const [s, lado] of [['Left', 1], ['Right', -1]]) {
+    const ar = E[s + 'Arm'], fo = E[s + 'ForeArm'], ha = E[s + 'Hand'], ul = E[s + 'UpLeg'], le = E[s + 'Leg']; if (!ar || !fo || !ha || !ul || !le) continue;
+    const S = ar.getWorldPosition(new THREE.Vector3()), El = fo.getWorldPosition(new THREE.Vector3()), W = ha.getWorldPosition(new THREE.Vector3());
+    const L1 = S.distanceTo(El), L2 = El.distanceTo(W), esc = (o.userData.H || 1.75) / 1.75;
+    const T = ul.getWorldPosition(new THREE.Vector3()).lerp(le.getWorldPosition(_eA), 0.5).addScaledVector(_eU, 0.085 * esc).addScaledVector(_eR, -0.015 * lado);
+    const dv = T.clone().sub(S), D = Math.min(L1 + L2 - 0.005, Math.max(Math.abs(L1 - L2) + 0.005, dv.length())); dv.normalize();
+    const ca = Math.acos(THREE.MathUtils.clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1));
+    const polo = _eR.clone().multiplyScalar(lado).addScaledVector(_eF, -0.35), per = polo.addScaledVector(dv, -polo.dot(dv)).normalize();
+    const dBr = dv.clone().multiplyScalar(Math.cos(ca)).addScaledVector(per, Math.sin(ca)), Ec = S.clone().addScaledVector(dBr, L1);
+    for (const [b, c, dir] of [[ar, fo, dBr], [fo, ha, T.clone().sub(Ec).normalize()]]) {
+      b.getWorldPosition(_ja); c.getWorldPosition(_jb); const d = _jb.sub(_ja).normalize();
+      _jq.setFromUnitVectors(d, dir); _jq2.copy(_jI).slerp(_jq, E.wB);
+      b.getWorldQuaternion(_jq3); _jq3.premultiply(_jq2); b.parent.getWorldQuaternion(_jq); b.quaternion.copy(_jq.invert().multiply(_jq3)); b.updateMatrixWorld(true);
+    }
+  }
+  // (la cabeza, hacia la pelota)
+  E.w += ((gesto || !bola ? 0 : 1) - E.w) * Math.min(1, dt * 4);
+  let yaw = 0, pitch = 0;
+  if (bola) { E.Head.getWorldPosition(_eA); _eB.copy(bola).sub(_eA); const h = Math.hypot(_eB.dot(_eF), _eB.dot(_eR));
+    if (h > 0.3) { yaw = THREE.MathUtils.clamp(Math.atan2(_eB.dot(_eR), _eB.dot(_eF)), -1.05, 1.05); pitch = THREE.MathUtils.clamp(Math.atan2(_eB.y, h) * 0.5, -0.18, 0.12); } }
+  const k = 1 - Math.exp(-dt * (bola ? 3.2 : 1.2)), max = 2.4 * dt;
+  E.yaw += THREE.MathUtils.clamp((yaw - E.yaw) * k, -max, max); E.pitch += THREE.MathUtils.clamp((pitch - E.pitch) * k, -max, max);
+  giraMundo(E.Neck, _eU, 0.4 * E.yaw * E.w); giraMundo(E.Head, _eU, 0.6 * E.yaw * E.w); giraMundo(E.Head, _eR, -E.pitch * E.w);
+  for (const b of H) BS.get(b).puesto.copy(b.quaternion);
+}
 // (y su reacción al tanto, sentado: el de quien lo gana aplaude; el del que lo pierde, uno de cada tres —y siempre el último—, se lleva las
 // manos a la cabeza. Luego vuelve a estar sentado: playOnce encadena «Sienta»)
 function reaccionaBotilleros(botis, e) {
@@ -306,7 +363,7 @@ function charlaBotillero(a, dt, bola, M) {
 function mueveBotillero(a, D, dt, bola, M) {
   const o = a.obj, u = o.userData, aqui = !!(D && D.dentro && !D.fuera);
   if (a.charla) { if (D) { if (M?.charla) M.charla.suelta = true; finCharla(a); } else return charlaBotillero(a, dt, bola, M); }
-  if (a.sentado) { a.sentado.visible = !aqui; if (!aqui) { sigueBola(a.sentado, bola, dt); vivoSentado(a, dt); } }
+  if (a.sentado) { a.sentado.visible = !aqui; if (!aqui) { sigueBola(a.sentado, bola, dt); vivoSentado(a, dt, bola); } }
   if (!aqui) { a.viene = false; u.llegado = false; o.visible = false; return; }
   if (!a.viene) { a.viene = true; a.espera = DESC.fundido.negro; u.llegado = false; o.position.copy(a.sale); o.rotation.y = Math.atan2(a.pie.x - a.sale.x, a.pie.z - a.sale.z); o.visible = true; }
   if (a.espera > 0) { a.espera -= dt; a.update(dt, 0, true, 0); return; }
@@ -390,6 +447,29 @@ function reposaBrazo(j) {
     if (m.puesto.angleTo(b.quaternion) < 1e-4) b.quaternion.copy(m.base); else m.base.copy(b.quaternion); }
 }
 function anotaBrazo(j) { if (j.brazoBase) for (const [b, m] of j.brazoBase) m.puesto.copy(b.quaternion); }
+// LOS JUECES, RELAJADOS (13 dic 2026; el autor: «que los jueces tengan una postura más relajada cuando están siguiendo el partido, con la mirada
+// también. Que estén con los brazos relajados»). Su quieto es el de los pelotaris, de espera: los brazos algo adelantados y los codos doblados, en
+// tensión. Parado, encima de la animación: los dos brazos caen junto al cuerpo, apenas separados, con el codo un poco doblado y la mano junto al
+// muslo; andando, los de la animación, que se balancean. Las señales —la falta, el tanto, pasar la pelota— salen de aquí (brazoJuez y los demás,
+// después). La mirada, la de siempre: sigue la pelota (people.js, mira)
+const _rF = new THREE.Vector3(), _rR = new THREE.Vector3(), _rT = new THREE.Vector3(), _rQ = new THREE.Quaternion(), _rY = new THREE.Vector3(0, 1, 0);
+function relajaBrazos(j, dt) {
+  const R = j.glb?.root; if (!R) return;
+  let B = j.relaja; if (!B) { B = j.relaja = { w: 0 }; R.traverse(o => { if (o.isBone) for (const k of ['LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand']) if (!B[k] && new RegExp(k + '$').test(o.name)) B[k] = o; }); }
+  B.w += (((j.speed || 0) < 0.25 ? 1 : 0) - B.w) * Math.min(1, dt * 3); if (B.w < 0.01) return;
+  R.updateMatrixWorld(true);
+  _rF.set(0, 0, 1).applyQuaternion(R.getWorldQuaternion(_rQ)).setY(0).normalize(); _rR.crossVectors(_rY, _rF).normalize();   // (delante y su izquierda)
+  for (const [s, lado] of [['Left', 1], ['Right', -1]]) {
+    const arm = B[s + 'Arm'], fore = B[s + 'ForeArm'], hand = B[s + 'Hand']; if (!arm || !fore || !hand) continue;
+    for (const [b, c, dx, df] of [[arm, fore, 0.13, -0.03], [fore, hand, 0.04, 0.2]]) {
+      const dir = _rT.set(0, -1, 0).addScaledVector(_rR, dx * lado).addScaledVector(_rF, df).normalize();
+      b.getWorldPosition(_ja); c.getWorldPosition(_jb); const d = _jb.sub(_ja).normalize();
+      _jq.setFromUnitVectors(d, dir); _jq2.copy(_jI).slerp(_jq, B.w);
+      b.getWorldQuaternion(_jq3); _jq3.premultiply(_jq2);
+      b.parent.getWorldQuaternion(_jq); b.quaternion.copy(_jq.invert().multiply(_jq3)); b.updateMatrixWorld(true);
+    }
+  }
+}
 function brazoJuez(j, dt) {
   if (!(j.alza > 0) || !j.glb?.root) return;
   j.alza = Math.max(0, j.alza - dt);
@@ -1231,7 +1311,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       onEvent: (e) => { if (e.type === 'entrada' && seated) { seated.cheer(true, null, 3.2); cheerT = 3.2; }
         if (e.type === 'aplausoSaque' && seated) { seated.cheer(true, null, 2.4); cheerT = Math.max(cheerT, 2.6); }   // (el saque del tanto de partido: la grada aplaude hasta que se saca; match.js lo repite cada 1,8 s)   // (la grada, al salir los pelotaris)
         if (e.type === 'grada' && seated) { seated.cheer(true, null, e.dur || 3, true); cheerT = (e.dur || 3) + 1.5; }   // (un buen tanto: casi todos en pie, y la cámara los enseña desde las de la retransmisión; match.js, dronGrada)
-        if (e.type === 'call' && e.score) { const [a, b] = match?.labels?.() || [youName, rivName]; marca(a, b, e.score.you, e.score.rival); } if (e.type === 'call' && seated) { cheerT = e.final ? 4.6 : 1.6; seated.cheer(true, colors[e.winner] || null, cheerT); }
+        if (e.type === 'call' && e.score) { const [a, b] = match?.labels?.() || [youName, rivName]; marca(a, b, e.score.you, e.score.rival); } if (e.type === 'call' && seated) { cheerT = e.final ? 4.6 : 2.6; seated.cheer(true, colors[e.winner] || null, cheerT); }   // (el autor, 13 dic: «que aplaudan, que celebren tantos»: el aplauso de cada tanto, algo más largo)
         if (e.type === 'call') senalaJuez(jueces, e.call, match?.game?.ball?.p, colors[e.winner], fronton.court);
         if (e.type === 'call' && botis.length) try { reaccionaBotilleros(botis, e); } catch (er) { console.warn('botillero reacción', er); }
         // (el consejo del botillero en el descanso, en la ventana de conversación de los vecinos, con su retrato; mientras
@@ -1288,7 +1368,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       // (los jueces siguen la pelota con la mirada)
       // (los botilleros: sentados en su silla; en el descanso, con su pelotari ya sentado, llegan andando hasta delante de él)
       try { if (botis.length) { const D = match.desc, b = fronton.court?.ball, bola = b && b.visible !== false ? b.getWorldPosition(_bolaW) : null; for (const a of botis) { mueveBotillero(a, D, dt, bola, match); fueraDeCamara(a.obj, G.camera?.position); fueraDeCamara(a.sentado, G.camera?.position); } } } catch (e) { console.warn('botilleros', e); botis = []; }
-      try { if (jueces.length) { const b = match.game.ball.p, w = fronton.court.group.localToWorld(_jv.set(b.x, 0, b.z)); for (const j of jueces) { j.mira = j.indica > 0 && j.indicaA && !(j.indicaEspera > 0.3) ? j.indicaA : j.lanza > 0 && j.lanzaA ? j.lanzaA : w; if (PILOTA_APP) manosJuez(j); paseoJuez(j, dt); j.update(dt, null); reposaBrazo(j); brazoJuez(j, dt); indicaJuez(j, dt); lanzaJuez(j, dt); sostieneJuez(j, dt); anotaBrazo(j); fueraDeCamara(j.obj, G.camera?.position); } } } catch (e) { console.warn('jueces', e); apunta('jueces', e); jueces = []; }
+      try { if (jueces.length) { const b = match.game.ball.p, w = fronton.court.group.localToWorld(_jv.set(b.x, 0, b.z)); for (const j of jueces) { j.mira = j.indica > 0 && j.indicaA && !(j.indicaEspera > 0.3) ? j.indicaA : j.lanza > 0 && j.lanzaA ? j.lanzaA : w; if (PILOTA_APP) manosJuez(j); paseoJuez(j, dt); j.update(dt, null); reposaBrazo(j); if (PILOTA_APP) relajaBrazos(j, dt); brazoJuez(j, dt); indicaJuez(j, dt); lanzaJuez(j, dt); sostieneJuez(j, dt); anotaBrazo(j); fueraDeCamara(j.obj, G.camera?.position); } } } catch (e) { console.warn('jueces', e); apunta('jueces', e); jueces = []; }
     };
     })().catch(fail);
     function done(r) {
