@@ -22,6 +22,9 @@ Orden de trabajo que pidió: **pelotaris, jueces y entrenadores; después, vecin
   sin pañuelicos rojos: «No es necesario que lleven pañuelicos rojos» (a Arantxa se le quitó de la lámina).
 - Pocos vecinos y muchos espectadores: «puedes crear un sistema para que luego sea muy sencillo cambiarles el color de la
   camiseta, el color del pelo, para que con pocos vecinos hagamos un montón de espectadores» (ver «Vestuario de los vecinos»).
+- «Y que no haya dos vecinos iguales. Puedes cambiarles el color el pelo la chaqueta o los pantalones» (13 dic): hecho con
+  `tools/tinte-publico.mjs` y `crowdSprites.js` `tinteDe`. Y después: «Ojo con los tamaños. No cambies los tamaños»: para que no
+  se repitan, solo los colores; los tamaños de la gente se dejan como están.
 - Aprovechar las animaciones de Meshy para rehacer aplausos, levantarse a celebrar y los gestos que hubo que forzar.
 - Meshy, solo con el visto bueno del autor a cada lámina.
 
