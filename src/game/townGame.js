@@ -655,7 +655,10 @@ export class TownGame {
     // con el marcador puesto y la cámara en la calle)
     if (this.mode === 'pelota') {
       if (this.pelotaTick) { this.pelotaStuck = 0; try { this.pelotaTick(dt); } catch (e) { console.warn('partido', e); } }
-      else if ((this.pelotaStuck = (this.pelotaStuck || 0) + dt) > 3) { this.pelotaStuck = 0; this.mode = 'play'; P.frozen = false; this.ui.hudVisible?.(true); document.querySelectorAll('.pel-root').forEach(el => el.remove()); console.warn('[vigilante] partido sin partido: de vuelta al pueblo'); }
+      // (mientras se prepara —pelotaLoading: los pelotaris y el público, que se sienta antes de la presentación, hasta 6 s;
+      // fronton.js—, el vigilante espera mucho más. Con 3 s saltaba en el móvil antes de la presentación: el partido se quedaba
+      // parado en el sorteo del saque, con los mandos del paseo encima y la cámara en el campo; el autor, 13 dic 2026, con captura)
+      else if ((this.pelotaStuck = (this.pelotaStuck || 0) + dt) > (this.pelotaLoading ? 40 : 3)) { this.pelotaStuck = 0; this.mode = 'play'; P.frozen = false; this.ui.hudVisible?.(true); document.querySelectorAll('.pel-root').forEach(el => el.remove()); console.warn('[vigilante] partido sin partido: de vuelta al pueblo'); }
     } else if ((this.pelHudT = (this.pelHudT || 0) + dt) > 1) { this.pelHudT = 0; if (!this.pelotaMatch) document.querySelectorAll('.pel-root').forEach(el => el.remove()); }
     // al pasar por la plaza se avisa del escudo del pueblo
     if (this.townArms && !this.armsHint && !this.P.cards.includes(this.townArms.id) && Math.hypot(this.townArms.read.x - P.pos.x, this.townArms.read.z - P.pos.z) < 12) {

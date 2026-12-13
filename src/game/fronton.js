@@ -1278,6 +1278,9 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       while (!(hecho && !seated.userData.espera) && performance.now() - t0 < 6000 && !ended && !G.disposed) await new Promise(r => setTimeout(r, 100));
       if (G.disposed) { fail(new Error('el pueblo se ha rehecho mientras se sentaba el público')); return; }
     }
+    // (si mientras tanto el vigilante del pueblo ha dado el partido por perdido —townGame.js, pelotaStuck—, se cierra limpio:
+    // antes seguía preparándose detrás, con los mandos del paseo encima, y se quedaba parado en el sorteo del saque)
+    if (G.mode !== 'pelota') { fail(new Error('el vigilante devolvió el juego al pueblo mientras se preparaba el partido')); return; }
     marca(youName, rivName, 0, 0);
     // los jueces, en la contracancha (a la altura de la chapa, del 4 y del 7): levantan la mano en cada falta
     try { jueces = G.pelotaJueces = makeJueces(G, fronton.court); } catch (e) { console.warn('jueces', e); apunta('jueces', e); }
