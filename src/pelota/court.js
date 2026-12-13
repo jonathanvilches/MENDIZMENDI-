@@ -554,6 +554,9 @@ ${th.rayaArriba === false ? '' : `
     // nombre y escudo del pueblo pintados en lo alto de la pared izquierda
     if (opts.wallName || opts.shield || th.letrero?.piezas) {
       // (centrado a lo largo de la pared, y el escudo con el nombre centrados en su cartel)
+      // (siempre en el centro de la pared, de frontis a rebote: el autor, 13 dic 2026, «Revisa los escudos de los frontones
+      // también. Que estén centrados en la pared izquierda». Antes, en los calcados de su foto, iba a los metros del frontis
+      // que medía en ella —LT.zm, LT.z, las piezas— y en algunos quedaba muy a un lado; de esas medidas queda la composición)
       // (como en su foto, th.letrero: arriba, el escudo encima y el nombre debajo, como en Isaba y Ziordia; fuente, la letra de
       // la pared: 'serif' (con remates, «ZIORDIKO UDALA»), 'slab' (de rotular con remate cuadrado, «FRONTON ERMINEA»), 'cond'
       // (recta y condensada, la del Navarra Arena) o la del juego; hueco, los espacios entre palabra y palabra; sello, el
@@ -573,7 +576,7 @@ ${th.rayaArriba === false ? '' : `
       if (PZ) { let za = -1e9, zb = 1e9, ya = 1e9, yb = -1e9; for (const q of PZ) { const tx = q.texto != null, hw = (q.ancho ?? q.alto) / 2, hh = q.alto * (tx ? 1.15 : 0.5);
         za = Math.max(za, tx ? Math.max(q.z0, q.z1) : q.z + hw); zb = Math.min(zb, tx ? Math.min(q.z0, q.z1) : q.z - hw); ya = Math.min(ya, q.y - hh); yb = Math.max(yb, q.y + hh); }
         CJ = { z0: za + 0.15, z1: zb - 0.15, y0: ya - 0.08, y1: yb + 0.08 }; }
-      const ESC = LT.escala || 1, DW = CJ ? CJ.z0 - CJ.z1 : LT.ancho || (ARR ? 8 : 11) * ESC, DH = CJ ? CJ.y1 - CJ.y0 : LT.alto || (ARR ? 4.4 : 2.75) * ESC, dz = CJ ? (CJ.z0 + CJ.z1) / 2 : opts.signAt?.z ?? (LT.zm != null ? LT.zm : LT.z != null ? EXT * LT.z : EXT / 2), dy = CJ ? (CJ.y0 + CJ.y1) / 2 : opts.signAt?.y ?? LT.y ?? C.LEFT_H - (ARR ? 0.45 : 0.85) - DH / 2;
+      const ESC = LT.escala || 1, DW = CJ ? CJ.z0 - CJ.z1 : LT.ancho || (ARR ? 8 : 11) * ESC, DH = CJ ? CJ.y1 - CJ.y0 : LT.alto || (ARR ? 4.4 : 2.75) * ESC, dz = EXT / 2, dy = CJ ? (CJ.y0 + CJ.y1) / 2 : opts.signAt?.y ?? LT.y ?? C.LEFT_H - (ARR ? 0.45 : 0.85) - DH / 2;
       const SH = (LT.dibujo && ESCUDOS_FOTO[LT.dibujo]) || opts.shield || null;
       const LF = LETRAS[LT.fuente] || null, SX = LF ? LF[2] : 1;
       const FAM = LF ? LF[0] : LT.fuente === 'serif' ? '"Times New Roman", Times, Georgia, serif' : LT.fuente === 'slab' ? 'Rockwell, "Roboto Slab", "Courier New", Georgia, serif' : LT.fuente === 'cond' ? '"PL Rotulo", "MZ Cond", "Arial Narrow", Arial, sans-serif' : '"Lilita One", Nunito, "Arial Black", sans-serif';
@@ -819,7 +822,7 @@ ${th.rayaArriba === false ? '' : `
     // butacas y el acero, también. El suelo que brilla, más pulido: sala.suelo.brillo o th.brillo)
     // (lo que lleva escrito cada frontón de verdad fuera de la pared izquierda, como en su foto, look.rotulos: «TOKI-EDER-1947-57»
     // encima del frontis de Ziordia…; con el mismo rotulador que los míticos)
-    if (!MIT && !TRQ && th.rotulos) for (const Rt of th.rotulos) this.rotulo(T, M, Rt, { W, za: -0.8 });
+    if (!MIT && !TRQ && th.rotulos) for (const Rt of th.rotulos) this.rotulo(T, M, Rt, { W, za: -0.8, zc: EXT / 2 });
     // (el sol que entra, si su foto lo enseña: salas.js solSala)
     if (th.sol) solSala(this, T, th.sol, { W, L, EXT, fw: W + CONTRA, fl: EXT, C, canvasTex });
     if (HALL && !TRQ) { const A0 = { ...(ARQ[opts.arq] || ARQ.pabellon), ...(opts.arqX || {}) }, claro = A0.techo !== 'oscuro';
@@ -1502,7 +1505,7 @@ ${th.rayaArriba === false ? '' : `
     // lo que lleva pintado o colgado cada uno, como en sus fotos (S.rotulos): el nombre del pueblo en la pared izquierda (el
     // escudo con «Eibarko Udala» de Astelena, el «Vitoria-Gasteiz» blanco de Ogueta), los carteles de abajo, el mural del
     // pelotari y la pantalla. en: 'izq' (la pared izquierda, z a lo largo) o 'frente' (la pared del frontis a su derecha, x)
-    for (const Rt of S.rotulos || []) this.rotulo(T, M, Rt, { W, za });
+    for (const Rt of S.rotulos || []) this.rotulo(T, M, Rt, { W, za, zc: EXT / 2 });
     if (S.gradaFondo) this.gradaFondo(T, M, S, { W, H, xr, EXT });
     // (y lo que solo tiene él, como en sus fotos: salas.js)
     if (S.maqueta === 'navarra-arena') maquetaNavarraArena(this, T, M, { W, H, XL, xr, za, zb, EXT, canvasTex, boxesGeo, ponRelieve, C });
@@ -1593,7 +1596,7 @@ ${th.rayaArriba === false ? '' : `
   }
   /** Un rótulo de un mítico: texto en una o varias líneas (con su escudo si lo lleva), un cartel con su fondo, el mural de un
    *  pelotari o una pantalla; en un plano pegado a la pared, del tamaño que mide de verdad (en metros) */
-  rotulo(T, M, Rt, { W, za }) {
+  rotulo(T, M, Rt, { W, za, zc = null }) {
     const K = Rt.tipo === 'gobierno' ? 190 : 96, lineas = Rt.lineas || [], tipo = Rt.tipo || 'texto';
     const FU = { serif: 'Georgia, "Times New Roman", serif', cond: '"MZ Cond", "Arial Narrow", Impact, sans-serif', sans: '"Arial Black", "Helvetica Neue", Arial, sans-serif' };
     // (y las de los rótulos de verdad, LETRAS: con su peso y lo que se estrechan)
@@ -1655,7 +1658,8 @@ ${th.rayaArriba === false ? '' : `
     });
     // (Rt.luz: algo de luz propia, para el letrero blanco que en la foto se lee nítido aunque la nave esté a media luz)
     const m = new T.Mesh(new T.PlaneGeometry(w, h), M({ map: tex, transparent: true, alphaTest: 0.05, roughness: 0.85, depthWrite: !!Rt.fondo || tipo === 'pantalla', ...(Rt.luz ? { emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: Rt.luz } : {}) }));
-    if (Rt.en === 'izq') { m.position.set(-W / 2 + 0.016, Rt.y, Rt.z); m.rotation.y = Math.PI / 2; }
+    // (en la pared izquierda, el escudo y el nombre, en su centro, como el letrero de los demás; la pantalla, donde está)
+    if (Rt.en === 'izq') { m.position.set(-W / 2 + 0.016, Rt.y, zc != null && tipo !== 'pantalla' ? zc + (Rt.dz || 0) : Rt.z); m.rotation.y = Math.PI / 2; }
     else if (Rt.en === 'frontis') { m.position.set(Rt.x, Rt.y, 0.02); }   // (sobre el frontis: lo de su chapa de abajo)
     else { m.position.set(Rt.x, Rt.y, za + 0.34); }
     m.name = 'rotulo'; m.renderOrder = 2; this.group.add(m);
