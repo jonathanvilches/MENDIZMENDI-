@@ -245,11 +245,34 @@ const vivoSentado = (a, dt, bola = null) => { if (a.sentadoRig && a.sentado?.vis
 // antes (sigueBola): hasta 60° a los lados y un poco arriba o abajo, con retraso y sin saltos; mientras aplaude o se lamenta, no
 const _eA = new THREE.Vector3(), _eB = new THREE.Vector3(), _eF = new THREE.Vector3(), _eR = new THREE.Vector3(), _eD = new THREE.Vector3(), _eQ = new THREE.Quaternion(), _eQ2 = new THREE.Quaternion(), _eU = new THREE.Vector3(0, 1, 0);
 function giraMundo(b, eje, ang) { if (!b || !ang) return; b.parent.getWorldQuaternion(_eQ).invert(); _eD.copy(eje).applyQuaternion(_eQ).normalize(); b.quaternion.premultiply(_eQ2.setFromAxisAngle(_eD, ang)); b.updateMatrixWorld(true); }
-const ESPALDA_ATRAS = 0.06;   // (el tronco, 3,5° hacia atrás de la vertical)
+// (hacia dónde apuntan los dedos —de la muñeca a los nudillos del corazón— y hacia dónde mira la palma de una mano, en el mundo)
+const _pA = new THREE.Vector3(), _pB = new THREE.Vector3(), _pC = new THREE.Vector3(), _pM = new THREE.Matrix4(), _pQ = new THREE.Quaternion(), _pQ2 = new THREE.Quaternion();
+function manoEjes(M, dedos, palma) {
+  M.ha.getWorldPosition(_pA); M.mid.getWorldPosition(dedos).sub(_pA).normalize();
+  M.idx.getWorldPosition(_pB); M.pin.getWorldPosition(_pC); _pB.sub(_pC);
+  palma.crossVectors(dedos, _pB).normalize(); if (M.der) palma.negate();
+}
+const base3 = (x, y, q) => { const X = x.clone().normalize(), Y = y.clone().addScaledVector(X, -y.dot(X)).normalize(), Z = new THREE.Vector3().crossVectors(X, Y); return q.setFromRotationMatrix(_pM.makeBasis(X, Y, Z)); };
+// LA MANO, ADONDE TOCA (13 dic 2026, noche; el autor: «posiciones humanas normales y biomecánicas también normales»): la palma hacia palmaT y,
+// si se da, los dedos hacia dedosT. Lo que es girar alrededor del antebrazo lo hace el antebrazo —la pronación y la supinación: una muñeca de
+// verdad no gira sobre sí misma— y el resto, doblar la muñeca, poco. M: { fo, ha, idx, mid, pin, der }; w: cuánto
+function ponMano(M, palmaT, dedosT, w) {
+  if (!(w > 0.001) || !M.fo || !M.ha || !M.idx || !M.mid || !M.pin) return;
+  const D = new THREE.Vector3(), P = new THREE.Vector3();
+  M.fo.getWorldPosition(_pA); M.ha.getWorldPosition(_pB); const ax = _pB.clone().sub(_pA).normalize();
+  manoEjes(M, D, P);
+  const pc = P.clone().addScaledVector(ax, -P.dot(ax)), pt = palmaT.clone().addScaledVector(ax, -palmaT.dot(ax));
+  if (pc.lengthSq() > 1e-6 && pt.lengthSq() > 1e-6) { pc.normalize(); pt.normalize(); const ang = Math.atan2(ax.dot(_pC.crossVectors(pc, pt)), pc.dot(pt)); giraMundo(M.fo, ax, THREE.MathUtils.clamp(ang, -1.7, 1.7) * w); }
+  if (!dedosT) return;
+  manoEjes(M, D, P); base3(D, P, _pQ); base3(dedosT, palmaT, _pQ2); _pQ2.multiply(_pQ.invert());
+  const k = Math.min(1, 1.1 / Math.max(1e-4, 2 * Math.acos(Math.min(1, Math.abs(_pQ2.w))))) * w;   // (la muñeca, como mucho unos 63°)
+  _pQ.identity().slerp(_pQ2, k); M.ha.getWorldQuaternion(_pQ2); _pQ2.premultiply(_pQ); M.ha.parent.getWorldQuaternion(_pQ).invert(); M.ha.quaternion.copy(_pQ.multiply(_pQ2)); M.ha.updateMatrixWorld(true);
+}
+const ESPALDA_ATRAS = 0.06, ESPALDA_LAMENTA = 0.14;   // (el tronco, 3,5° hacia atrás de la vertical; al lamentarse, 8°)
 function enderezaSentado(a, bola, dt) {
   const o = a.sentado; if (!o) return;
   let E = o.userData.endereza;
-  if (!E) { E = o.userData.endereza = { yaw: 0, pitch: 0, w: 1 }; o.traverse(x => { if (x.isBone) for (const k of ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg']) if (!E[k] && new RegExp(k + '$').test(x.name)) E[k] = x; }); }
+  if (!E) { E = o.userData.endereza = { yaw: 0, pitch: 0, w: 1 }; o.traverse(x => { if (x.isBone) for (const k of ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot', 'HeadFront', 'HeadTop_End', 'LeftHandIndex1', 'LeftHandMiddle1', 'LeftHandPinky1', 'RightHandIndex1', 'RightHandMiddle1', 'RightHandPinky1']) if (!E[k] && new RegExp(k + '$').test(x.name)) E[k] = x; }); }
   if (!E.Hips || !E.Spine || !E.Neck || !E.Head) return;
   // (lo que no mueve la animación en este fotograma se queda como estaba antes de enderezarlo: si no, el giro se sumaría una y otra vez)
   const H = [E.Spine, E.Spine1, E.Spine2, E.Neck, E.Head, E.LeftArm, E.RightArm, E.LeftForeArm, E.RightForeArm].filter(Boolean), BS = E.base || (E.base = new Map());
@@ -259,14 +282,42 @@ function enderezaSentado(a, bola, dt) {
   if (E.LeftLeg && E.RightLeg) { E.LeftLeg.getWorldPosition(_eA).add(E.RightLeg.getWorldPosition(_eB)).multiplyScalar(0.5); _eF.copy(_eA).sub(E.Hips.getWorldPosition(_eB)).setY(0).normalize(); }
   else _eF.set(0, 0, 1).applyQuaternion(o.getWorldQuaternion(_eQ)).setY(0).normalize();
   _eR.crossVectors(_eU, _eF).normalize();
-  // (cuánto se echa: de la cadera al cuello, el «Chair Sit Idle», unos 47° hacia delante y algo de lado. Se lleva a plomo girando alrededor
-  // del eje que lo tumba —el perpendicular a hacia donde se echa—, y luego un poco hacia atrás, contra el respaldo)
-  E.Neck.getWorldPosition(_eA).sub(E.Hips.getWorldPosition(_eB));
-  const hor = Math.hypot(_eA.x, _eA.z), inc = Math.atan2(hor, _eA.y);
-  const ejeT = hor > 1e-5 ? _eD.set(_eA.z, 0, -_eA.x).multiplyScalar(1 / hor).clone() : _eR.clone();   // (up × horizontal: girar en positivo lo tumba más)
-  const uno = -Math.min(inc, 1.0) / 3, todo = uno * 3, atras = -ESPALDA_ATRAS / 3;
-  for (const k of ['Spine', 'Spine1', 'Spine2']) { giraMundo(E[k] || E.Spine, ejeT, uno); giraMundo(E[k] || E.Spine, _eR, atras); }
-  for (const b of [E.Neck, E.LeftArm, E.RightArm]) { giraMundo(b, _eR, -atras * 3); giraMundo(b, ejeT, -todo); }
+  // (cuánto se echa: de la cadera al cuello, el «Chair Sit Idle», unos 46° hacia delante y algo de lado; el lamento, «Sit Hands on Head Lean
+  // Back», unos 30° hacia atrás, casi tumbado en la silla. El tronco se lleva hasta su sitio —a plomo y 3,5° hacia atrás, contra el respaldo;
+  // al lamentarse, 8°— girando los tres huesos de la espalda a partes iguales; en varias pasadas —hasta seis—, que con una sola se quedaba en la mitad —el
+  // giro de abajo mueve menos el cuello que el de arriba— y los botilleros seguían echados 22° hacia delante (13 dic 2026, noche; el autor:
+  // «que sean posiciones humanas normales y biomecánicas también normales»). El cuello y los brazos, como los tenía en el mundo)
+  const lamenta = a.sentadoRig?.char?.oneShot?.name === 'Lamenta', libre = !a.sentadoRig?.char?.oneShot;
+  E.atras = (E.atras ?? ESPALDA_ATRAS) + ((lamenta ? ESPALDA_LAMENTA : ESPALDA_ATRAS) - (E.atras ?? ESPALDA_ATRAS)) * Math.min(1, dt * 3);
+  E.wL = (E.wL ?? 0) + ((lamenta ? 1 : 0) - (E.wL ?? 0)) * Math.min(1, dt * 6);
+  // (y, al lamentarse, las piernas y la cadera como sentado tranquilo: en el clip resbala hacia delante, con los muslos cuesta abajo y los pies
+  // lejos, como quien se escurre de la silla. Se guardan en cada fotograma sin gesto y se vuelven a poner mientras dura el lamento)
+  const PIERNA = E.pierna || (E.pierna = ['Hips', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'RightUpLeg', 'RightLeg', 'RightFoot'].map(k => E[k]).filter(Boolean).map(b => ({ b, q: b.quaternion.clone(), p: b.position.clone() })));
+  if (libre && E.wL < 0.01) for (const P of PIERNA) { P.q.copy(P.b.quaternion); P.p.copy(P.b.position); }
+  else if (E.wL > 0.001) { for (const P of PIERNA) { P.b.quaternion.slerp(P.q, E.wL); if (P.b === E.Hips) P.b.position.lerp(P.p, E.wL); } E.Hips.updateMatrixWorld(true);
+    if (E.LeftLeg && E.RightLeg) { E.LeftLeg.getWorldPosition(_eA).add(E.RightLeg.getWorldPosition(_eB)).multiplyScalar(0.5); _eF.copy(_eA).sub(E.Hips.getWorldPosition(_eB)).setY(0).normalize(); _eR.crossVectors(_eU, _eF).normalize(); } }
+  // (el cuello y los brazos, como los tenía en el mundo —la cabeza mira al frente, los brazos caen igual—; al lamentarse, no: todo lo de arriba
+  // se endereza de una pieza, con la cabeza y las manos en la cabeza como en el clip, que si no la cabeza quedaba mirando al techo)
+  const QM = [E.Neck, E.LeftArm, E.RightArm].filter(Boolean).map(b => [b, b.getWorldQuaternion(new THREE.Quaternion())]);
+  const meta = new THREE.Vector3().copy(_eU).multiplyScalar(Math.cos(E.atras)).addScaledVector(_eF, -Math.sin(E.atras));
+  for (let pasada = 0; pasada < 6; pasada++) {
+    E.Neck.getWorldPosition(_eA).sub(E.Hips.getWorldPosition(_eB)).normalize();
+    const eje = new THREE.Vector3().crossVectors(_eA, meta), sn = eje.length();   // (no _eD: giraMundo lo usa por dentro) if (sn < 1e-4) break; eje.multiplyScalar(1 / sn);
+    const ang = Math.min(1.0, Math.atan2(sn, _eA.dot(meta))) / 3; if (ang < 0.002) break;
+    for (const k of ['Spine', 'Spine1', 'Spine2']) giraMundo(E[k] || E.Spine, eje, ang);
+  }
+  if (E.wL < 0.999) for (const [b, q] of QM) { const antes = b.quaternion.clone(); b.parent.getWorldQuaternion(_eQ).invert(); b.quaternion.copy(_eQ.multiply(q)).slerp(antes, E.wL); b.updateMatrixWorld(true); }
+  // (la cabeza, derecha y mirando al frente, un poco hacia abajo, hacia la cancha: la del clip, echado hacia delante y de lado, quedaba ladeada
+  // hacia un hombro al enderezar la espalda. La mitad del giro en el cuello y la otra mitad en la cabeza; luego sigue la pelota, abajo)
+  if (E.HeadFront && E.wL < 0.999) {
+    const arriba = () => (E.HeadTop_End ? E.HeadTop_End.getWorldPosition(_eA).sub(E.Head.getWorldPosition(_eB)) : E.Head.getWorldPosition(_eA).sub(E.Neck.getWorldPosition(_eB))).normalize().clone();
+    const delante = () => E.HeadFront.getWorldPosition(_eA).sub(E.Head.getWorldPosition(_eB)).normalize().clone();
+    const fT = _eF.clone().multiplyScalar(Math.cos(0.12)).addScaledVector(_eU, -Math.sin(0.12));
+    for (const [b, k] of [[E.Neck, 0.5], [E.Head, 1]]) {
+      base3(delante(), arriba(), _pQ); base3(fT, _eU, _pQ2); _pQ2.multiply(_pQ.invert()); _pQ.identity().slerp(_pQ2, k * (1 - E.wL));
+      b.getWorldQuaternion(_pQ2); _pQ2.premultiply(_pQ); b.parent.getWorldQuaternion(_pQ).invert(); b.quaternion.copy(_pQ.multiply(_pQ2)); b.updateMatrixWorld(true);
+    }
+  }
   // (las manos, sobre los muslos: con la espalda recta, las de la animación se quedaban en el aire delante de la tripa. Brazo y antebrazo, por
   // trigonometría, hasta medio muslo, un dedo por encima de la tela, con el codo hacia fuera y algo atrás; mientras aplaude o se lamenta, las suyas)
   const gesto = /^(Aplaude|Lamenta)$/.test(a.sentadoRig?.char?.oneShot?.name || ''); E.wB = (E.wB ?? 1) + ((gesto ? 0 : 1) - (E.wB ?? 1)) * Math.min(1, dt * 5);
@@ -274,7 +325,12 @@ function enderezaSentado(a, bola, dt) {
     const ar = E[s + 'Arm'], fo = E[s + 'ForeArm'], ha = E[s + 'Hand'], ul = E[s + 'UpLeg'], le = E[s + 'Leg']; if (!ar || !fo || !ha || !ul || !le) continue;
     const S = ar.getWorldPosition(new THREE.Vector3()), El = fo.getWorldPosition(new THREE.Vector3()), W = ha.getWorldPosition(new THREE.Vector3());
     const L1 = S.distanceTo(El), L2 = El.distanceTo(W), esc = (o.userData.H || 1.75) / 1.75;
-    const T = ul.getWorldPosition(new THREE.Vector3()).lerp(le.getWorldPosition(_eA), 0.5).addScaledVector(_eU, 0.085 * esc).addScaledVector(_eR, -0.015 * lado);
+    // (la muñeca, sobre el muslo, lo más adelante que llega su brazo con el codo algo doblado —el 88 % de su largo—, entre un cuarto y tres
+    // quintos del muslo desde la cadera; y la mano, hacia la rodilla. Con la espalda recta, los brazos más cortos no llegan a la mitad del muslo
+    // y la mano se quedaba escondida junto a la ingle o debajo del jersey)
+    const U0 = ul.getWorldPosition(new THREE.Vector3()), K0 = le.getWorldPosition(new THREE.Vector3()), alcance = 0.88 * (L1 + L2);
+    let tM = 0.25; for (let t = 0.6; t > 0.25; t -= 0.05) { if (U0.clone().lerp(K0, t).addScaledVector(_eU, 0.1 * esc).distanceTo(S) <= alcance) { tM = t; break; } }
+    const T = U0.lerp(K0, tM).addScaledVector(_eU, 0.1 * esc).addScaledVector(_eR, 0.012 * lado);
     const dv = T.clone().sub(S), D = Math.min(L1 + L2 - 0.005, Math.max(Math.abs(L1 - L2) + 0.005, dv.length())); dv.normalize();
     const ca = Math.acos(THREE.MathUtils.clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1));
     const polo = _eR.clone().multiplyScalar(lado).addScaledVector(_eF, -0.35), per = polo.addScaledVector(dv, -polo.dot(dv)).normalize();
@@ -284,6 +340,10 @@ function enderezaSentado(a, bola, dt) {
       _jq.setFromUnitVectors(d, dir); _jq2.copy(_jI).slerp(_jq, E.wB);
       b.getWorldQuaternion(_jq3); _jq3.premultiply(_jq2); b.parent.getWorldQuaternion(_jq); b.quaternion.copy(_jq.invert().multiply(_jq3)); b.updateMatrixWorld(true);
     }
+    // (y la mano, apoyada: la palma sobre el muslo y los dedos hacia la rodilla. Antes la de la animación, girada con el brazo: de canto, o
+    // escondida detrás de la cadera)
+    const muslo = le.getWorldPosition(new THREE.Vector3()).sub(ul.getWorldPosition(_eA)).normalize();
+    ponMano({ fo, ha, idx: E[s + 'HandIndex1'], mid: E[s + 'HandMiddle1'], pin: E[s + 'HandPinky1'], der: s === 'Right' }, new THREE.Vector3(0, -1, 0), muslo.addScaledVector(_eU, -0.25).normalize(), E.wB);
   }
   // (la cabeza, hacia la pelota)
   E.w += ((gesto || !bola ? 0 : 1) - E.w) * Math.min(1, dt * 4);
@@ -600,6 +660,9 @@ function sostieneJuez(j, dt) {
   // (el antebrazo, del codo a la chapa)
   fore.getWorldPosition(_ja); _jd.subVectors(_jc, _ja); if (_jd.lengthSq() < 1e-6) return; _jd.normalize();
   gira(fore, hand, _jd);
+  // (y la palma hacia arriba, con la chapa en ella, los dedos hacia delante: antes, la de la animación, boca abajo, como quien no enseña nada)
+  if (!j.dedosChapa) { const B = {}; j.glb.root.traverse(o => { if (o.isBone) for (const k of ['RightHandIndex1', 'RightHandMiddle1', 'RightHandPinky1']) if (!B[k] && new RegExp(k + '$').test(o.name)) B[k] = o; }); j.dedosChapa = B; }
+  const D = j.dedosChapa; ponMano({ fo: fore, ha: hand, idx: D.RightHandIndex1, mid: D.RightHandMiddle1, pin: D.RightHandPinky1, der: true }, new THREE.Vector3(0, 1, 0), _jd.clone().setY(0).normalize(), w);
 }
 // Cómo es el frontón de cada sitio. Se parte de la comarca y de lo que cuentan las fuentes (legal/estado-legal.md): los
 // frontones viejos de los pueblos, junto a la iglesia y con el frontis de sillería (arenisca rojiza en Baztan y Bidasoa,
