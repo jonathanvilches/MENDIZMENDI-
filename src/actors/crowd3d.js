@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GlbChar, loadMeshy, MESHY_GAIT, sharpMap } from './glbChar.js';
-import { crowdMesh, figure, nFigs, sitPose } from './crowdSprites.js';
+import { crowdMesh, figure, nFigs, sitPose, cuadrillaDe, eligeFigura, jovenes, indiceCamiseta, CAMI_GLSL, CAMI_COL, camiUniforms, CUADRILLA_PILOTA } from './crowdSprites.js';
 import { loadChica, hasChica } from './chicas.js';
 import { QUALITY } from '../util/quality.js';
 import { crowdProps } from './crowdProps.js';
@@ -173,15 +173,24 @@ function retratos(G, key, ch) {
     let R = 0, H = 0;
     for (const poses of G) for (const g of poses) { const P = g.attributes.position.array; for (let i = 0; i < P.length; i += 3) { R = Math.max(R, Math.hypot(P[i], P[i + 2])); H = Math.max(H, P[i + 1]); } }
     R += 0.03; H += 0.03;
-    const cw = Math.max(8, Math.round(ch * 2 * R / H)), filas = G.length * 2;
+    // (con muchas figuras —el público de Herri Pilota, con los jóvenes de las cuadrillas también de colorado y de azul—, cada retrato
+    // algo más pequeño: la imagen de todos, como mucho como la de los nueve de antes, y nunca más alta de lo que admite el aparato)
+    const filas = G.length * 2; ch = Math.max(96, Math.min(Math.round(ch * Math.min(1, 18 / filas)), Math.floor((R3.capabilities?.maxTextureSize || 4096) / filas)));
+    const cw = Math.max(8, Math.round(ch * 2 * R / H));
     const atlas = new THREE.WebGLRenderTarget(cw * VISTAS, ch * filas, { colorSpace: THREE.SRGBColorSpace, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
     // (cada retrato, primero en una pequeña con suavizado de bordes, y de ahí a su sitio)
     const celda = new THREE.WebGLRenderTarget(cw, ch, { colorSpace: THREE.SRGBColorSpace, samples: 4 });
     // (su color, con un poco de volumen: más claro de frente y arriba, algo más oscuro en los costados; la luz del sitio
     // la pone luego el material del retrato, igual que a los de cerca)
-    const pinta = (map) => new THREE.ShaderMaterial({ vertexColors: true, blending: THREE.NoBlending, uniforms: { map: { value: map }, conMapa: { value: map ? 1 : 0 } },
+    const pinta0 = (map) => new THREE.ShaderMaterial({ vertexColors: true, blending: THREE.NoBlending, uniforms: { map: { value: map }, conMapa: { value: map ? 1 : 0 } },
       vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vC; void main() { vUv = uv; vN = normalize(normalMatrix * normal); vC = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: 'uniform sampler2D map; uniform float conMapa; varying vec2 vUv; varying vec3 vN; varying vec3 vC; void main() { vec3 a = conMapa > 0.5 ? texture2D(map, vUv).rgb * vC : vC; float s = 0.78 + 0.3 * max(dot(normalize(vN), normalize(vec3(0.25, 0.55, 1.0))), 0.0); gl_FragColor = vec4(a * s, 1.0); }' });
+    // (la camiseta de los pelotaris de las cuadrillas, pintada encima como en el público animado: crowdSprites.js CAMI_GLSL)
+    const pinta = (map, cami = null) => { const m = pinta0(map); if (!cami) return m;
+      Object.assign(m.uniforms, camiUniforms(cami.ropa), { uCamiCol: { value: cami.col } });
+      m.vertexShader = 'attribute float aRopa; attribute vec3 aRest; varying float vRopa; varying vec3 vRest;\n' + m.vertexShader.replace('void main() {', 'void main() { vRopa = aRopa; vRest = aRest;');
+      m.fragmentShader = 'varying float vRopa; uniform vec3 uCamiCol;\n' + CAMI_GLSL + '\n' + m.fragmentShader.replace(/vec3 a = ([^;]*);/, 'vec3 a = $1; { float kEq = smoothstep(0.35, 0.75, vRopa); if (kEq > 0.0) a = mix(a, camisetaAf(uCamiCol, dot(a, vec3(0.2126, 0.7152, 0.0722))), kEq); }');
+      return m; };
     const escena = new THREE.Scene(), cam = new THREE.OrthographicCamera(-R, R, H / 2, -H / 2, 0.1, 60);
     const copia = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: celda.texture, transparent: true, blending: THREE.NoBlending, depthTest: false, depthWrite: false }));
     const escenaCopia = new THREE.Scene(), camCopia = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); escenaCopia.add(copia);
@@ -194,7 +203,7 @@ function retratos(G, key, ch) {
       paso(() => { R3.setRenderTarget(atlas); R3.clear(); });
       for (let f = 0; f < G.length; f++) for (let p = 0; p < G[f].length; p++) {
         await espera();
-        const g = G[f][p], mt = pinta(g.userData.map || null), mc = pinta(null);
+        const g = G[f][p], mt = pinta(g.userData.map || null, G[f].cami), mc = pinta(null);
         // (el color de los vértices de la parte con textura viene de la textura: ahí solo cuenta la textura)
         if (g.userData.map) mt.vertexShader = mt.vertexShader.replace('vC = color;', 'vC = vec3(1.0);');
         const malla = new THREE.Mesh(g, g.groups.length ? [mt, mc] : mt); malla.frustumCulled = false; escena.add(malla);
@@ -265,8 +274,15 @@ function bakeSet(set, sit, arriba = false, posturas = null) {
   if (baked.has(key)) return baked.get(key);
   const pr = (async () => {
     const P = posturas ? await posturas.catch(e => { console.warn('posturas del público', e); return null; }) : null;
-    if (P) return P.map(par => { const poses = par.map(({ geometry, map }) => { const o = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map })); o.updateMatrixWorld(true);
-      const g = bakeMesh(o); geometry.dispose(); o.material.dispose(); g.computeBoundingSphere(); g.userData.map = map; g.userData.pelo = false; return g; }); poses.camiseta = null; poses.anim = true; return poses; });
+    if (P) {
+      const out = P.map(par => { const poses = par.map(({ geometry, map }) => { const o = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map })); o.updateMatrixWorld(true);
+        const g = bakeMesh(o); for (const k of ['aRopa', 'aRest']) if (geometry.attributes[k]) g.setAttribute(k, geometry.attributes[k]);
+        geometry.dispose(); o.material.dispose(); g.computeBoundingSphere(); g.userData.map = map; g.userData.pelo = false; return g; }); poses.camiseta = null; poses.anim = true; return poses; });
+      // (y detrás, cada joven con la camiseta colorada y con la azul de los pelotaris: las cuadrillas del resto de la grada,
+      // crowdSprites.js indiceCamiseta. La misma malla; el retrato, con la camiseta pintada encima)
+      for (const f of jovenes(set)) for (const eq of [1, 2]) { const v = out[f].slice(); v.camiseta = eq === 1 ? 'rojo' : 'azul'; v.anim = true; v.cami = P[f][0].ropa && out[f][0].attributes.aRopa ? { col: new THREE.Color(CAMI_COL[eq]), ropa: P[f][0].ropa } : null; out.push(v); }
+      return out;
+    }
     if (posturas) { baked.delete(key); return bakeSet(set, sit, arriba); }   // (sin ellas, las de siempre)
     const out = [];
     for (let f = 0; f < nFigs(set); f++) {
@@ -317,15 +333,18 @@ export function preparaPublico(set = 'aficion', sit = false, posturas = null) {
  */
 // (figuras: los que no van con la figura entera, con la figura simplificada en 3D y nunca con el retrato plano: para
 // gradas con poca gente, donde cada espectador se ve suelto)
-export function crowd3d(spots, set = 'futbol', height = 1.45, { sit = false, all3d = false, arriba = false, quietos = false, kc = null, figuras = false, posturas = null, sentados = false } = {}) {
+export function crowd3d(spots, set = 'futbol', height = 1.45, { sit = false, all3d = false, arriba = false, quietos = false, kc = null, figuras = false, posturas = null, sentados = false, cuadrillas = false } = {}) {
   const n = spots.length, figs = new Uint8Array(n);
-  for (let i = 0; i < n; i++) figs[i] = Math.floor(Math.random() * nFigs(set));
+  // (cuadrillas: el resto de la grada de Herri Pilota, con las mismas cuadrillas que el público animado —crowdSprites.js—: los
+  // jóvenes, con la camiseta de los pelotaris, en las figuras de detrás, indiceCamiseta. Solo con los retratos de las posturas)
+  const conC = cuadrillas && posturas && jovenes(set).length > 0;
+  for (let i = 0; i < n; i++) { if (conC) { const c = cuadrillaDe(spots[i], ...CUADRILLA_PILOTA), eq = c && Math.random() < 0.85 ? c : 0; figs[i] = indiceCamiseta(set, eligeFigura(set, eq), eq); } else figs[i] = Math.floor(Math.random() * nFigs(set)); }
   const group = new THREE.Group(), sprites = crowdMesh(spots, set, height, figs, sit, { lamina: !all3d });
   group.add(sprites);
   // banderas, bufandas y pañuelos de la afición
   // (la afición de pelota, sin pañuelos: van a la altura del sentado y, con la gente levantándose y sentándose, quedaban
   // en el aire delante del que se ponía de pie)
-  let props = null; if (set !== 'aficion') try { props = crowdProps(spots, set, height, { sit }); group.add(props); } catch (e) { console.warn('afición', e); }
+  let props = null; if (!/^aficion/.test(set)) try { props = crowdProps(spots, set, height, { sit }); group.add(props); } catch (e) { console.warn('afición', e); }
   // la ola (en el estadio): cada cierto rato da la vuelta a la grada; quien está en la cresta se levanta y alza los brazos
   const olaOn = set === 'futbol'; let olaA = -99;
   // (los personajes nuevos tienen más detalle: en el móvil, menos en 3D a la vez)

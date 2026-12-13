@@ -31,6 +31,15 @@ const SETS = {
   // el de las gafas, la rubia y un niño)
   aficion: [{ meshy: 'aficion_hombre' }, { meshy: 'aficion_mujer' }, { meshy: 'aficion_abuelo' }, { meshy: 'aficion_abuela' },
     { meshy: 'aficion_joven' }, { meshy: 'aficion_chica' }, { meshy: 'aficion_gafas' }, { meshy: 'aficion_rubia' }, { meshy: 'aficion_nino' }],
+  // EL PÚBLICO DE HERRI PILOTA (13 dic 2026; el autor: «Los cuerpos de los pelotaris solo los tienen los pelotaris, nadie más» y «Sí, adelante
+  // con el público nuevo»): ocho vecinos diseñados enteros en Meshy, cada uno con su cuerpo, su ropa de calle y su altura de verdad
+  // (investigacion/gente-fronton/LEEME.md, «Los diez tipos de cuerpo»; las mujeres, con cuerpo de mujer): una niña y un niño, una chica y un
+  // chico de quince años, una mujer y un hombre de unos cincuenta, una abuela y un abuelo. Sentarse, levantarse, celebrar y aplaudir los
+  // calcula crowdAnim.js sobre su esqueleto, como con los de antes; el andar, el suyo de Meshy
+  // (joven: los que van en las cuadrillas con la camiseta de los pelotaris —peso, cuánto salen en ellas—; calle: cuánto salen entre
+  // la gente suelta, con su ropa de siempre: más mayores que jóvenes, que los jóvenes van casi todos con su cuadrilla)
+  aficionPilota: [['nina', 0.7, 0.6], ['nino', 0.7, 0.6], ['chica15', 2, 0.7], ['chico15', 2, 0.7], ['mujer50', 0, 1.3], ['hombre50', 0, 1.3], ['abuela', 0, 1.1], ['abuelo', 0, 1.3]]
+    .map(([k, joven, calle]) => ({ meshy: 'publico_' + k, joven, calle })),
 };
 const cache = new Map();
 // sentado en la grada: los muslos hacia delante y las espinillas hacia abajo, con la cadera bajada lo que mide el muslo
@@ -62,6 +71,55 @@ export function sitPose(root, { brazosArriba = false } = {}) {
   root.updateMatrixWorld(true);
 }
 export const FIGS = 8;
+// LAS CUADRILLAS (13 dic 2026; el autor: «en los partidos de pelota suele haber aficionados, grupos de gente, chicos y chicas con
+// camisetas azules y grupos de chicas y chicos con camisetas rojas, apoyando a sus respectivos pelotaris, distribuidos en diferentes
+// partes del frontón» y «quiero que simplemente haya grupos de jóvenes… con camisetas rojas y camisetas azules. La gente mayor… con
+// prendas normales»). La grada, en trozos (de 3,6 m de ancho y tres filas en Herri Pilota); cada trozo, una cuadrilla colorada, una azul o gente suelta,
+// el mismo para el público animado (crowdAnim.js) y para los retratos del resto de la grada (crowd3d.js), que así siguen la misma
+// cuadrilla de una parte a otra. Cada partido, otras (nuevasCuadrillas)
+let semillaC = Math.random();
+export const nuevasCuadrillas = () => { semillaC = Math.random(); };
+export const CAMI_COL = [null, '#d0302c', '#0087ea'];   // (la camiseta de juego de los pelotaris: tools/pelotari-camiseta.mjs)
+const hashC = (a, b, c) => { const x = Math.sin(a * 127.1 + b * 311.7 + c * 74.7 + semillaC * 1000) * 43758.5453; return x - Math.floor(x); };
+/** De qué cuadrilla es el sitio [x, y, z]: 0 ninguna, 1 colorada, 2 azul (parte: cuántos trozos son de cuadrilla). */
+// (ancho: el lado del trozo en metros; alto: cuántos metros de grada sube —unas tres filas—. Las de Herri Pilota, grupos grandes de
+// quince o veinte, que se vean de lejos: trozos de 3,6 m y tres filas)
+export const cuadrillaDe = (s, parte = 0.34, ancho = 2.4, alto = 0.95) => { const r = hashC(Math.floor(s[0] / ancho), Math.floor(s[2] / ancho), Math.floor(s[1] / alto)); return r < parte / 2 ? 1 : r < parte ? 2 : 0; };
+export const CUADRILLA_PILOTA = [0.36, 3.6, 1.4];
+/** Los jóvenes de un conjunto (los que llevan la camiseta en las cuadrillas), por su número. */
+export const jovenes = (set) => (SETS[set] || []).map((f, i) => (typeof f === 'object' && f.joven ? i : -1)).filter(i => i >= 0);
+const sorteo = (L, peso) => { let t = 0; for (const i of L) t += peso(i); let r = Math.random() * t; for (const i of L) { r -= peso(i); if (r <= 0) return i; } return L[L.length - 1]; };
+/** Quién se sienta: con camiseta (eq 1 o 2), uno de los jóvenes; si no, cualquiera, más los mayores (en los conjuntos sin jóvenes, al azar). */
+export function eligeFigura(set, eq = 0) {
+  const L = SETS[set] || SETS.futbol, J = jovenes(set);
+  if (!J.length) return Math.floor(Math.random() * L.length);
+  return eq ? sorteo(J, i => L[i].joven) : sorteo(L.map((_, i) => i), i => L[i].calle ?? 1);
+}
+/** El número de la figura en los retratos (crowd3d.js, bakeSet): tras las del conjunto, cada joven con la colorada y con la azul. */
+export const indiceCamiseta = (set, f, eq) => { const J = jovenes(set), k = J.indexOf(f); return eq && k >= 0 ? nFigs(set) + k * 2 + eq - 1 : f; };
+// (la camiseta de juego en la tarjeta gráfica, la misma para el público animado y para sus retratos: la base del color de su bando,
+// el camuflaje del mismo color más oscuro del pecho a la raya, la raya dorada a la altura de las axilas y las mangas lisas; la tela,
+// con las arrugas y las sombras de la prenda de debajo. vRest: el punto en la malla de reposo; uRopa*: de tools/ropa-publico.mjs)
+export const CAMI_GLSL = `varying vec3 vRest; uniform float uRopaRef, uRopaY0, uRopaH, uRopaRaya, uRopaX;
+float afHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float afRuido(vec2 x) { vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(afHash(i), afHash(i + vec2(1.0, 0.0)), f.x), mix(afHash(i + vec2(0.0, 1.0)), afHash(i + vec2(1.0, 1.0)), f.x), f.y); }
+vec3 camisetaAf(vec3 eq, float sombra) {
+  float m = 1.6 / uRopaH, yN = (vRest.y - uRopaY0) / uRopaH;   // (en metros, para una persona de 1,6 m)
+  vec2 p = vec2(vRest.x, vRest.y) * m; float atras = step(vRest.z, 0.0);
+  vec2 q = p * vec2(14.0, 62.0) + vec2(0.0, 7.31 * atras);
+  float camo = 0.6 * afRuido(q) + 0.28 * afRuido(q * 2.1 + 7.1) + 0.12 * afRuido(q * 4.3 + 3.7);
+  float tronco = 1.0 - smoothstep(0.85, 0.95, abs(vRest.x) / uRopaX);
+  float d = (yN - uRopaRaya) * 1.6, fw = max(fwidth(d), 1e-5);
+  float raya = (1.0 - smoothstep(0.0075 - 0.7 * fw, 0.0075 + 0.7 * fw, abs(d))) * tronco;
+  float sobre = smoothstep(0.0095, 0.0125, d) * tronco;
+  bool rojo = eq.r > eq.b;
+  vec3 pts = eq * (rojo ? vec3(0.706, 0.54, 0.6) : vec3(1.0, 0.315, 0.57));
+  vec3 c = mix(eq, pts, smoothstep(0.43, 0.51, camo) * 0.29 * sobre);
+  c = mix(c, vec3(0.565, 0.223, 0.0368), raya);
+  return c * clamp(sombra / uRopaRef, 0.55, 1.35) * 0.9;
+}`;
+export const camiUniforms = (ropa) => ({ uRopaRef: { value: ropa.ref }, uRopaY0: { value: ropa.y0 }, uRopaH: { value: ropa.h }, uRopaRaya: { value: ropa.raya }, uRopaX: { value: ropa.x } });
 /** Cuántas figuras distintas tiene un conjunto de público. */
 export const nFigs = (set) => (SETS[set] || SETS.futbol).length;
 /** Personaje (Meshy) de la figura i de un conjunto de público: { meshy, chica?, camiseta? }. */

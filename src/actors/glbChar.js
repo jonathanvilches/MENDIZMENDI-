@@ -150,6 +150,9 @@ for (const m of PELOTARIS10) MESHY_BY[m] = MESHY_BY.pelotari;
 export const GENTE_PELOTA = ['juez_hombre', 'juez_mujer', 'aficion_hombre', 'aficion_mujer', 'aficion_abuelo', 'aficion_abuela',
   'aficion_joven', 'aficion_chica', 'aficion_gafas', 'aficion_rubia', 'aficion_nino'];
 for (const m of GENTE_PELOTA) MESHY_BY[m] = MESHY_BY.pelotari;
+// (y el público de Herri Pilota, enteros de Meshy: de pie con los brazos caídos, el principio de su «Fist» —tools/juez-clips.mjs—; lo demás
+// lo calcula crowdAnim.js sobre su esqueleto)
+for (const k of ['nina', 'nino', 'chica15', 'chico15', 'mujer50', 'hombre50', 'abuela', 'abuelo']) MESHY_BY['publico_' + k] = MESHY_BY.pelotari;
 // LOS JUECES NUEVOS (12 dic 2026; el autor: «Per los jueces no quiero estos» y «quiero que diseñes tanto los jueces como los vecinos y
 // los botilleros en Meshy y que tengan sus propias animaciones»): el juez y la jueza diseñados enteros en Meshy, de cuerpo de adulto de
 // verdad (investigacion/gente-fronton/LEEME.md), con su esqueleto y sus movimientos de la biblioteca de Meshy (tools/gente-de-meshy.sh):
@@ -960,6 +963,8 @@ const MESHY_H = { explorador: 1.45, exploradora: 1.43, sanfermin: 1.6, pastor: 1
   juez_pilota: 1.799, jueza_pilota: 1.787,   // (y desde el 13 dic, los de Herri Pilota, enteros de Meshy con los movimientos de los pelotaris)
   botillero_patxi: 1.77, botillero_koldo: 1.72, botillero_arantxa: 1.66, botillero_nekane: 1.68, botillero_ainhoa: 1.68, aficion_hombre: 1.74, aficion_mujer: 1.66, aficion_abuelo: 1.68, aficion_abuela: 1.6,
   aficion_joven: 1.74, aficion_chica: 1.66, aficion_gafas: 1.72, aficion_rubia: 1.65, aficion_nino: 1.32,
+  // (el público de Herri Pilota, a la altura de su tipo de cuerpo: crowdSprites.js, aficionPilota)
+  publico_nina: 1.30, publico_nino: 1.36, publico_chica15: 1.62, publico_chico15: 1.70, publico_mujer50: 1.66, publico_hombre50: 1.77, publico_abuela: 1.60, publico_abuelo: 1.72,
   // (el chico nuevo: el cuerpo, de 1,80; desde el 9 dic, con 1,2 cm más de cuello —el autor: «es como si le faltara cuello»; con 3,5 cm,
   // «demasiado cuello, no tiene sentido»—; la altura cuenta los rizos)
   pelotari_nuevo: 1.812, pelotari_nuevo_rojo: 1.812, pelotari_nuevo_chica1: 1.839, pelotari_nuevo_chica1_rojo: 1.839, pelotari_nuevo_chico1: 1.799, pelotari_nuevo_chico1_rojo: 1.799, pelotari_nuevo_chica2: 1.794, pelotari_nuevo_chica2_rojo: 1.794, pelotari_nuevo_chico2: 1.803, pelotari_nuevo_chico2_rojo: 1.803, pelotari_nuevo_chico3: 1.800, pelotari_nuevo_chico3_rojo: 1.800, pelotari_nuevo_chica3: 1.791, pelotari_nuevo_chica3_rojo: 1.791, pelotari_nuevo_chica4: 1.808, pelotari_nuevo_chica4_rojo: 1.808,

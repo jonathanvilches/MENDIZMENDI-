@@ -93,6 +93,9 @@ const ALTO_JUEZ = 1.812;
 const ALTO_JUECES = { juez_pilota: 1.799, jueza_pilota: 1.787 };
 // (solo en Herri Pilota, con los pelotaris nuevos; en Herriz Herri, con los de estilo explorador, los jueces de siempre)
 const PILOTA_APP = typeof window !== 'undefined' && (!!window.__PILOTA__ || new URLSearchParams(location.search).get('app') === 'pilota');
+// (en Herri Pilota, el público nuevo —ocho vecinos enteros de Meshy, crowdSprites.js, aficionPilota— a su altura de verdad: 1,5 es la escala 1;
+// cada uno, a la de su tipo de cuerpo, glbChar.js MESHY_H)
+const SET_PUBLICO = PILOTA_APP ? 'aficionPilota' : 'aficion', ALTO_PUBLICO = PILOTA_APP ? 1.5 : ALTO_AFICION;
 // (13 dic 2026: en Herri Pilota, el juez y la jueza con el cuerpo de los pelotaris —glbChar.js, NUEVOS_COMO_RIZOS—: andan y miden como ellos.
 // El autor, de los de Meshy: «andan como a trompicones. No me gustan, no los quiero». Aquellos, juez_nuevo y jueza_nueva, ya no están.
 // Desde la noche del 13 dic vuelven, como juez_pilota y jueza_pilota, con los movimientos de los pelotaris: glbChar.js)
@@ -982,7 +985,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     // (y las figuras del público y sus retratos: si no, la grada salía vacía los primeros segundos de la presentación)
     // (sentado, el público animado de crowdAnim.js; de pie en las plazas, el de antes)
     // (con la altura de su asiento, la misma que luego pide crowdAnim: si no, se cocinaban dos veces)
-    if (fronton.court?.seated) { const a = fronton.court.asiento, culo = a != null ? (a - 0.02) / (ALTO_AFICION / 1.5) : null; cocinaPublico('aficion', culo).catch(() => {}); preparaPublico('aficion', true, posturasRetrato('aficion', culo)); } else preparaPublico('aficion', false);   // (sentados: también los retratos del resto de la grada)
+    if (fronton.court?.seated) { const a = fronton.court.asiento, culo = a != null ? (a - 0.02) / (ALTO_PUBLICO / 1.5) : null; cocinaPublico(SET_PUBLICO, culo).catch(() => {}); preparaPublico(SET_PUBLICO, true, posturasRetrato(SET_PUBLICO, culo)); } else preparaPublico(SET_PUBLICO, false);   // (sentados: también los retratos del resto de la grada)
     const wait = !loadedMeshy('pelotari') || !loadedMeshy('pelotari_rojo');
     if (wait) G.ui.toast?.(isEU() ? 'Pilotariak prestatzen…' : 'Preparando a los pelotaris…', 'pelota', 1800);
     // (la jugadora, con su cuerpo de chica de pelotari y su pelo: chicas.js)
@@ -1067,13 +1070,19 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       const fase = final ? 1 : camp?.fase != null ? Math.min(1, Math.max(0, camp.fase)) : 0.4;
       // (en los míticos, las réplicas de los de verdad, siempre llenos: el autor, 28 nov 2026, «quiero que en estos frontones
       // siempre haya mucha gente»)
-      const parte = final || fase >= 1 || C.mitico ? 1 : 0.5 + 0.5 * fase, N = Math.min(Math.round(all.length * parte), muyLigero ? 600 : Infinity);   // (en el aparato que ya perdió la imagen, como mucho 600)
+      // (en Herri Pilota, casi lleno siempre: el autor, 13 dic 2026, «quiero que haya muchísimo más público, que no haya tantos
+      // espacios»; nueve de cada diez asientos en la primera ronda y todos en la final)
+      const parte = final || fase >= 1 || C.mitico ? 1 : PILOTA_APP ? 0.9 + 0.1 * fase : 0.5 + 0.5 * fase, N = Math.min(Math.round(all.length * parte), muyLigero ? 600 : Infinity);   // (en el aparato que ya perdió la imagen, como mucho 600)
       let base = all;
       if (N <= all.length / 2) {
         const filas = new Map(); for (const q of all) { const k = Math.round(q[1] * 10); if (!filas.has(k)) filas.set(k, []); filas.get(k).push(q); }
         let nf = 0; base = []; for (const k of [...filas.keys()].sort((a, b) => a - b)) { filas.get(k).sort((a, b) => (a[2] - b[2]) || (a[0] - b[0])).forEach((q, i) => { if ((i + nf) % 2 === 0) base.push(q); }); nf++; }
       }
-      const sp = base.length <= N ? base.slice() : base.map(q => [q, (q[1] - y0) * 0.6 + Math.random() * 4]).sort((a, b) => a[1] - b[1]).slice(0, N).map(r => r[0]);
+      let sp = base.length <= N ? base.slice() : base.map(q => [q, (q[1] - y0) * 0.6 + Math.random() * 4]).sort((a, b) => a[1] - b[1]).slice(0, N).map(r => r[0]);
+      // (y no tan ordenado —el autor: «que no sea tan ordenado todo, porque no se asemeja a la realidad»—: cada uno, algo corrido a un
+      // lado o a otro de su asiento, unos más adelante y otros más atrás, y mirando cada uno un poco a su aire; sin pasar al de al
+      // lado, que van a medio metro)
+      if (PILOTA_APP) sp = sp.map(([x, y, z, ry]) => { const l = (Math.random() - 0.5) * 0.12, f = (Math.random() - 0.5) * 0.06; return [x + Math.cos(ry) * l + Math.sin(ry) * f, y, z - Math.sin(ry) * l + Math.cos(ry) * f, ry + (Math.random() - 0.5) * 0.35]; });
       // DOS PÚBLICOS EN UNO: los de las mejores filas, junto a donde mira la cámara (las de abajo y el centro de la cancha),
       // con su esqueleto y sus movimientos (crowdAnim: se levantan, celebran y aplauden; los kc más cercanos a la cámara,
       // con la figura entera, y los demás con la de lejos); el resto de la grada, con su retrato (crowd3d: dos triángulos
@@ -1110,9 +1119,9 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       // con los pies en el suelo, celebra a su manera y se vuelve a sentar. Con la figura entera, los más cercanos a la
       // cámara: 60, 36 en calidad media, 16 en el móvil y 8 en el más justo; los demás, con la de lejos, que conserva
       // la cara y se mueve igual)
-      if (wsp.length && G.scene) { seated = sit ? crowdAnim(wsp2, 'aficion', ALTO_AFICION, { kc, asiento: C.asiento != null ? C.asiento - 0.02 : null, vecinos: wspF2 }) : crowd3d(wsp2, 'aficion', ALTO_AFICION, { sit, all3d: true, figuras: true, kc }); G.scene.add(seated); window.__grada = seated;
+      if (wsp.length && G.scene) { seated = sit ? crowdAnim(wsp2, SET_PUBLICO, ALTO_PUBLICO, { kc, asiento: C.asiento != null ? C.asiento - 0.02 : null, vecinos: wspF2 }) : crowd3d(wsp2, SET_PUBLICO, ALTO_PUBLICO, { sit, all3d: true, figuras: true, kc }); G.scene.add(seated); window.__grada = seated;
         // (y el resto de la grada, con su retrato: en el mismo grupo, con el mismo reloj y las mismas celebraciones)
-        if (wspF2.length) { const resto = crowd3d(wspF2, 'aficion', ALTO_AFICION, { sit, all3d: true, kc: 1, sentados: sit, posturas: sit ? posturasRetrato('aficion', C.asiento != null ? (C.asiento - 0.02) / (ALTO_AFICION / 1.5) : null) : null }); seated.add(resto);
+        if (wspF2.length) { const resto = crowd3d(wspF2, SET_PUBLICO, ALTO_PUBLICO, { sit, all3d: true, kc: 1, sentados: sit, cuadrillas: true, posturas: sit ? posturasRetrato(SET_PUBLICO, C.asiento != null ? (C.asiento - 0.02) / (ALTO_PUBLICO / 1.5) : null) : null }); seated.add(resto);
           const t0 = seated.tick, c0 = seated.cheer, d0 = seated.dispose, l0 = seated.listo;
           seated.tick = (t, ex, f, cam) => { t0(t, ex, f, cam); resto.tick(t, ex, f, cam); };
           seated.cheer = (on, lado, len, todos) => { c0(on, lado, len, todos); resto.cheer(on, lado, len); };
