@@ -18,6 +18,9 @@ Orden de trabajo que pidió: **pelotaris, jueces y entrenadores; después, vecin
 - Sin tacos: «Ni los jueces, ni los botilleros, ni los vecinos espectadores».
 - También niñas, adolescentes (chico y chica) y vecinos de mediana edad (hombre y mujer).
 - En el público, cuadrillas con camiseta azul o roja apoyando a su pelotari.
+  - **Solo la camiseta** (13 dic): los de las cuadrillas llevan únicamente la camiseta de manga corta de los pelotaris, con los brazos
+    desnudos (lo que asomaba de la manga larga de debajo va de piel, el color de sus manos). Y **más grupos de chicos y chicas**:
+    algo más de la mitad de la grada es de cuadrilla, casi todos de quince años.
 - La ropa, a criterio propio: «No tienes que seguir la misma vestimenta que llevan los que hay actualmente… lo que quieras». Y
   sin pañuelicos rojos: «No es necesario que lleven pañuelicos rojos» (a Arantxa se le quitó de la lámina).
 - Pocos vecinos y muchos espectadores: «puedes crear un sistema para que luego sea muy sencillo cambiarles el color de la

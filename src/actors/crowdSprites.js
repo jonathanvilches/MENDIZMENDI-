@@ -38,7 +38,7 @@ const SETS = {
   // calcula crowdAnim.js sobre su esqueleto, como con los de antes; el andar, el suyo de Meshy
   // (joven: los que van en las cuadrillas con la camiseta de los pelotaris —peso, cuánto salen en ellas—; calle: cuánto salen entre
   // la gente suelta, con su ropa de siempre: más mayores que jóvenes, que los jóvenes van casi todos con su cuadrilla)
-  aficionPilota: [['nina', 0.7, 0.6], ['nino', 0.7, 0.6], ['chica15', 2, 0.7], ['chico15', 2, 0.7], ['mujer50', 0, 1.3], ['hombre50', 0, 1.3], ['abuela', 0, 1.1], ['abuelo', 0, 1.3]]
+  aficionPilota: [['nina', 0.5, 0.6], ['nino', 0.5, 0.6], ['chica15', 2.5, 0.7], ['chico15', 2.5, 0.7], ['mujer50', 0, 1.3], ['hombre50', 0, 1.3], ['abuela', 0, 1.1], ['abuelo', 0, 1.3]]
     .map(([k, joven, calle]) => ({ meshy: 'publico_' + k, joven, calle })),
 };
 const cache = new Map();
@@ -138,9 +138,10 @@ export const CAMI_COL = [null, '#d0302c', '#0087ea'];   // (la camiseta de juego
 const hashC = (a, b, c) => { const x = Math.sin(a * 127.1 + b * 311.7 + c * 74.7 + semillaC * 1000) * 43758.5453; return x - Math.floor(x); };
 /** De qué cuadrilla es el sitio [x, y, z]: 0 ninguna, 1 colorada, 2 azul (parte: cuántos trozos son de cuadrilla). */
 // (ancho: el lado del trozo en metros; alto: cuántos metros de grada sube —unas tres filas—. Las de Herri Pilota, grupos grandes de
-// quince o veinte, que se vean de lejos: trozos de 3,6 m y tres filas)
+// quince o veinte, que se vean de lejos: trozos de 3,6 m y tres filas. El autor, 13 dic: «Y más grupos de gente jóvenes, chicos y
+// chicas, pero grupos. Con camisetas azules y camisetas rojas»: algo más de la mitad de la grada, en trozos de 3,2 m)
 export const cuadrillaDe = (s, parte = 0.34, ancho = 2.4, alto = 0.95) => { const r = hashC(Math.floor(s[0] / ancho), Math.floor(s[2] / ancho), Math.floor(s[1] / alto)); return r < parte / 2 ? 1 : r < parte ? 2 : 0; };
-export const CUADRILLA_PILOTA = [0.36, 3.6, 1.4];
+export const CUADRILLA_PILOTA = [0.56, 3.2, 1.4];
 /** Los jóvenes de un conjunto (los que llevan la camiseta en las cuadrillas), por su número. */
 export const jovenes = (set) => (SETS[set] || []).map((f, i) => (typeof f === 'object' && f.joven ? i : -1)).filter(i => i >= 0);
 const sorteo = (L, peso) => { let t = 0; for (const i of L) t += peso(i); let r = Math.random() * t; for (const i of L) { r -= peso(i); if (r <= 0) return i; } return L[L.length - 1]; };
@@ -155,7 +156,12 @@ export const indiceCamiseta = (set, f, eq) => { const J = jovenes(set), k = J.in
 // (la camiseta de juego en la tarjeta gráfica, la misma para el público animado y para sus retratos: la base del color de su bando,
 // el camuflaje del mismo color más oscuro del pecho a la raya, la raya dorada a la altura de las axilas y las mangas lisas; la tela,
 // con las arrugas y las sombras de la prenda de debajo. vRest: el punto en la malla de reposo; uRopa*: de tools/ropa-publico.mjs)
-export const CAMI_GLSL = `varying vec3 vRest; uniform float uRopaRef, uRopaY0, uRopaH, uRopaRaya, uRopaX;
+export const CAMI_GLSL = `varying vec3 vRest; uniform float uRopaRef, uRopaY0, uRopaH, uRopaRaya, uRopaX, uBrazoRef; uniform vec3 uPiel, uHomL, uCodL, uHomR, uCodR;
+// (el brazo desnudo bajo la manga corta: la piel de sus manos, con la luz y el volumen de lo que había debajo. El borde de la manga,
+// recto, en cada punto: a qué altura del brazo está, del hombro —0— al codo —1—, en la malla de reposo; la manga, hasta 0,46)
+vec3 pielAf(float sombra) { return uPiel * clamp(0.6 + 0.4 * sombra / uBrazoRef, 0.72, 1.12) * 0.95; }
+float pielK(float y) { if (y < 0.02) return 0.0; bool izq = vRest.x * uHomL.x > 0.0; vec3 A = izq ? uHomL : uHomR, d = (izq ? uCodL : uCodR) - A;
+  float t = dot(vRest - A, d) / dot(d, d), w = max(fwidth(t), 1e-4); return smoothstep(0.02, 0.15, y) * smoothstep(0.46 - w, 0.46 + w, t); }
 float afHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float afRuido(vec2 x) { vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(afHash(i), afHash(i + vec2(1.0, 0.0)), f.x), mix(afHash(i + vec2(0.0, 1.0)), afHash(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -174,7 +180,8 @@ vec3 camisetaAf(vec3 eq, float sombra) {
   c = mix(c, vec3(0.565, 0.223, 0.0368), raya);
   return c * clamp(sombra / uRopaRef, 0.55, 1.35) * 0.9;
 }`;
-export const camiUniforms = (ropa) => ({ uRopaRef: { value: ropa.ref }, uRopaY0: { value: ropa.y0 }, uRopaH: { value: ropa.h }, uRopaRaya: { value: ropa.raya }, uRopaX: { value: ropa.x } });
+export const camiUniforms = (ropa) => ({ uRopaRef: { value: ropa.ref }, uRopaY0: { value: ropa.y0 }, uRopaH: { value: ropa.h }, uRopaRaya: { value: ropa.raya }, uRopaX: { value: ropa.x }, uPiel: { value: ropa.piel || [0.85, 0.42, 0.27] }, uBrazoRef: { value: ropa.bRef || 0.15 },
+  ...Object.fromEntries(['uHomL', 'uCodL', 'uHomR', 'uCodR'].map((k, i) => [k, { value: new THREE.Vector3(...(ropa.brazos?.slice(i * 3, i * 3 + 3) || [i < 2 ? 1 : -1, 9, 0])) }])) });
 /** Cuántas figuras distintas tiene un conjunto de público. */
 export const nFigs = (set) => (SETS[set] || SETS.futbol).length;
 /** Personaje (Meshy) de la figura i de un conjunto de público: { meshy, chica?, camiseta? }. */

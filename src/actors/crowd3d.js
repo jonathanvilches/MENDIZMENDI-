@@ -216,9 +216,9 @@ function retratos(G, key, ch) {
     const masc = conTinte ? new THREE.WebGLRenderTarget(cwM * VISTAS * NP, chM * filas, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }) : null;
     const celdaM = conTinte ? new THREE.WebGLRenderTarget(cw, ch, { samples: 4 }) : null;
     const pintaM = (tinte, cami) => new THREE.ShaderMaterial({ blending: THREE.NoBlending, uniforms: { uTinte: { value: tinte?.tex || null }, conT: { value: tinte ? 1 : 0 }, conCami: { value: cami ? 1 : 0 } },
-      vertexShader: 'attribute float aRopa; varying vec2 vUv; varying float vRopa; void main() { vUv = uv; vRopa = aRopa; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      vertexShader: 'attribute vec2 aRopa; varying vec2 vUv; varying vec2 vRopa; void main() { vUv = uv; vRopa = aRopa; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       // (en los de una cuadrilla, la camiseta de los pelotaris va pintada en el retrato: ahí la prenda de arriba no se tiñe)
-      fragmentShader: 'uniform sampler2D uTinte; uniform float conT, conCami; varying vec2 vUv; varying float vRopa; void main() { vec3 m = conT > 0.5 ? texture2D(uTinte, vUv).rgb : vec3(0.0); if (conCami > 0.5) m.g *= 1.0 - smoothstep(0.35, 0.75, vRopa); gl_FragColor = vec4(m, 1.0); }' });
+      fragmentShader: 'uniform sampler2D uTinte; uniform float conT, conCami; varying vec2 vUv; varying vec2 vRopa; void main() { vec3 m = conT > 0.5 ? texture2D(uTinte, vUv).rgb : vec3(0.0); if (conCami > 0.5) m.g *= 1.0 - max(smoothstep(0.35, 0.75, vRopa.x), smoothstep(0.35, 0.75, vRopa.y)); gl_FragColor = vec4(m, 1.0); }' });
     const copiaM = conTinte ? new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: celdaM.texture, blending: THREE.NoBlending, depthTest: false, depthWrite: false })) : null;
     const escenaCopiaM = new THREE.Scene(); if (copiaM) escenaCopiaM.add(copiaM);
     // (su color, con un poco de volumen: más claro de frente y arriba, algo más oscuro en los costados; la luz del sitio
@@ -229,8 +229,8 @@ function retratos(G, key, ch) {
     // (la camiseta de los pelotaris de las cuadrillas, pintada encima como en el público animado: crowdSprites.js CAMI_GLSL)
     const pinta = (map, cami = null) => { const m = pinta0(map); if (!cami) return m;
       Object.assign(m.uniforms, camiUniforms(cami.ropa), { uCamiCol: { value: cami.col } });
-      m.vertexShader = 'attribute float aRopa; attribute vec3 aRest; varying float vRopa; varying vec3 vRest;\n' + m.vertexShader.replace('void main() {', 'void main() { vRopa = aRopa; vRest = aRest;');
-      m.fragmentShader = 'varying float vRopa; uniform vec3 uCamiCol;\n' + CAMI_GLSL + '\n' + m.fragmentShader.replace(/vec3 a = ([^;]*);/, 'vec3 a = $1; { float kEq = smoothstep(0.35, 0.75, vRopa); if (kEq > 0.0) a = mix(a, camisetaAf(uCamiCol, dot(a, vec3(0.2126, 0.7152, 0.0722))), kEq); }');
+      m.vertexShader = 'attribute vec2 aRopa; attribute vec3 aRest; varying vec2 vRopa; varying vec3 vRest;\n' + m.vertexShader.replace('void main() {', 'void main() { vRopa = aRopa; vRest = aRest;');
+      m.fragmentShader = 'varying vec2 vRopa; uniform vec3 uCamiCol;\n' + CAMI_GLSL + '\n' + m.fragmentShader.replace(/vec3 a = ([^;]*);/, 'vec3 a = $1; { float lT = dot(a, vec3(0.2126, 0.7152, 0.0722)), kPi = pielK(vRopa.y); if (kPi > 0.0) a = mix(a, pielAf(lT), kPi); float kEq = smoothstep(0.35, 0.75, vRopa.x) * (1.0 - kPi); if (kEq > 0.0) a = mix(a, camisetaAf(uCamiCol, lT), kEq); }');
       return m; };
     const escena = new THREE.Scene(), cam = new THREE.OrthographicCamera(-R, R, H / 2, -H / 2, 0.1, 60);
     const copia = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: celda.texture, transparent: true, blending: THREE.NoBlending, depthTest: false, depthWrite: false }));
@@ -245,7 +245,7 @@ function retratos(G, key, ch) {
       for (let f = 0; f < G.length; f++) for (let p = 0; p < G[f].length; p++) {
         await espera();
         const g = G[f][p], mt = pinta(g.userData.map || null, G[f].cami), mc = pinta(null), mm = masc ? pintaM(G[f].tinte, G[f].cami && g.attributes.aRopa) : null;
-        if (mm && !g.attributes.aRopa) mm.vertexShader = mm.vertexShader.replace('attribute float aRopa;', 'const float aRopa = 0.0;');
+        if (mm && !g.attributes.aRopa) mm.vertexShader = mm.vertexShader.replace('attribute vec2 aRopa;', 'const vec2 aRopa = vec2(0.0);');
         // (el color de los vértices de la parte con textura viene de la textura: ahí solo cuenta la textura)
         if (g.userData.map) mt.vertexShader = mt.vertexShader.replace('vC = color;', 'vC = vec3(1.0);');
         const malla = new THREE.Mesh(g, g.groups.length ? [mt, mc] : mt); malla.frustumCulled = false; escena.add(malla);
@@ -393,7 +393,7 @@ export function crowd3d(spots, set = 'futbol', height = 1.45, { sit = false, all
   const conC = cuadrillas && posturas && jovenes(set).length > 0, conT = jovenes(set).length > 0;
   // (y cada uno, su pelo, su prenda de arriba y su pantalón, sin repetir con nadie de la grada: crowdSprites.js tinteDe)
   const tinR = new Float32Array(n * 3).fill(-1);
-  for (let i = 0; i < n; i++) { if (conC) { const c = cuadrillaDe(spots[i], ...CUADRILLA_PILOTA), eq = c && Math.random() < 0.85 ? c : 0, f = eligeFigura(set, eq); figs[i] = indiceCamiseta(set, f, eq); tinR.set(tinteDe(figure(set, f).meshy), i * 3); } else { figs[i] = Math.floor(Math.random() * nFigs(set)); if (conT) tinR.set(tinteDe(figure(set, figs[i]).meshy), i * 3); } }
+  for (let i = 0; i < n; i++) { if (conC) { const c = cuadrillaDe(spots[i], ...CUADRILLA_PILOTA), eq = c && Math.random() < 0.92 ? c : 0, f = eligeFigura(set, eq); figs[i] = indiceCamiseta(set, f, eq); tinR.set(tinteDe(figure(set, f).meshy), i * 3); } else { figs[i] = Math.floor(Math.random() * nFigs(set)); if (conT) tinR.set(tinteDe(figure(set, figs[i]).meshy), i * 3); } }
   const group = new THREE.Group(), sprites = crowdMesh(spots, set, height, figs, sit, { lamina: !all3d });
   group.add(sprites);
   // banderas, bufandas y pañuelos de la afición
