@@ -22,6 +22,8 @@ const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new TH
 const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _ax = new THREE.Vector3(), _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4();
 const suave = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const uT = { value: 0 };   // el reloj del público, el mismo para todos sus materiales
+// (adónde mira el público: la pelota, seguida con algo de retraso —uMiraA— y con más —uMiraB—; cada espectador, entre las dos. group.mira)
+const uMiraA = { value: new THREE.Vector3(0, 1, 20) }, uMiraB = { value: new THREE.Vector3(0, 1, 20) };
 
 // gira un hueso alrededor de un eje del personaje (no del hueso), sobre la postura que tenga en ese momento
 function gira(root, bone, eje, ang) {
@@ -48,6 +50,13 @@ mat4 huesoM(float k, float f) {
   return mat4(a.x, b.x, c.x, 0.0, a.y, b.y, c.y, 0.0, a.z, b.z, c.z, 0.0, a.w, b.w, c.w, 1.0);
 }
 mat4 pielM(float f) { return aPeso.x * huesoM(aHueso.x, f) + aPeso.y * huesoM(aHueso.y, f) + aPeso.z * huesoM(aHueso.z, f) + aPeso.w * huesoM(aHueso.w, f); }
+attribute vec2 aMira; uniform vec3 uMiraA; uniform vec3 uMiraB; uniform vec3 uCuello; uniform vec3 uCabL; uniform vec4 uCabH;
+float cabW() { float w = 0.0;
+  for (int k = 0; k < 4; k++) { float h = aHueso[k], p = aPeso[k];
+    if (abs(h - uCabH.x) < 0.5 || abs(h - uCabH.y) < 0.5 || abs(h - uCabH.z) < 0.5) w += p; else if (abs(h - uCabH.w) < 0.5) w += 0.5 * p; }
+  return w; }
+mat3 cabRot(vec2 g) { float cy = cos(g.x), sy = sin(g.x), cp = cos(g.y), sp = sin(g.y);
+  return mat3(cy, 0., -sy, 0., 1., 0., sy, 0., cy) * mat3(1., 0., 0., 0., cp, -sp, 0., sp, cp); }
 `;
 // (aAnim: cuadro de antes, cuadro de después y cuánto de cada uno; con el tercero negativo, sentado y tranquilo: el
 // cuadro lo pone el reloj, con el desfase de cada uno en el primero, y no hay que mandar nada a la tarjeta)
@@ -55,7 +64,18 @@ const SKIN_NORMAL = `#include <beginnormal_vertex>
   float cA = aAnim.x, cB = aAnim.y, cT = aAnim.z;
   if (cT < 0.0) { float cu = mod(uT * uQuieto.z + aAnim.x, uQuieto.y); cA = uQuieto.x + floor(cu); cB = uQuieto.x + mod(floor(cu) + 1.0, uQuieto.y); cT = fract(cu); }
   mat4 skM = pielM(cA) * (1.0 - cT) + pielM(cB) * cT;
-  objectNormal = normalize(mat3(skM) * objectNormal);
+  // (LA CABEZA, QUE SIGUE LA PELOTA, como los botilleros —fronton.js sigueBola—: sobre el cuello y en la malla sin mover, antes de la
+  // postura; hacia los lados hasta 60° y un poco arriba o abajo. aMira: cuánto mira —0, distraído o andando— y con cuánto retraso)
+  mat3 cabR = mat3(1.0);
+  #ifdef USE_INSTANCING
+  if (aMira.x > 0.001) {
+    mat3 iR = transpose(mat3(instanceMatrix)); float s2 = dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz);
+    vec3 dM = iR * (mix(uMiraA, uMiraB, aMira.y) - instanceMatrix[3].xyz) / s2 - uCabL; float hM = length(dM.xz);
+    vec2 gM = vec2(clamp(atan(dM.x, dM.z), -1.05, 1.05), clamp(atan(dM.y, hM) * 0.5, -0.18, 0.12)) * aMira.x * smoothstep(0.2, 0.5, hM);
+    float wM = cabW(); if (wM > 0.001) cabR = cabRot(gM * wM);
+  }
+  #endif
+  objectNormal = normalize(mat3(skM) * (cabR * objectNormal));
   vRopa = aEquipo.a * aRopa; vEquipo = aEquipo.rgb;`;
 // (la camiseta colorada o azul de los de un bando: lo que va pegado a los huesos del tronco, con la luz y las arrugas de
 // la tela de su figura; la cara, los brazos y las piernas, como son. El autor, 29 nov 2026: «gente de rojo y de azul
@@ -84,12 +104,13 @@ const EQ_LUZ2 = `{ float kEq = smoothstep(0.35, 0.75, vRopa);
 const TINTE_FRAG = `diffuseColor.rgb = tinteAf(diffuseColor.rgb, vMapUv, 1.0);\n`;
 const TINTE_LUZ = `totalEmissiveRadiance = tinteAf(totalEmissiveRadiance, vEmissiveMapUv, ${LUZ_PROPIA.toFixed(3)});\n`;
 const SKIN_POS = `#include <begin_vertex>
-  transformed = (skM * vec4(transformed, 1.0)).xyz;`;
-function conEsqueleto(m, tex, quieto, clave, color = false, ropa = null, tinte = null) {
+  transformed = (skM * vec4(uCuello + cabR * (transformed - uCuello), 1.0)).xyz;`;
+function conEsqueleto(m, tex, quieto, clave, color = false, ropa = null, tinte = null, cab = null) {
   conPiel(m); const prev = m.onBeforeCompile;
   m.onBeforeCompile = function (sh, r) {
     prev?.call(this, sh, r);
     sh.uniforms.uHuesos = { value: tex }; sh.uniforms.uT = uT; sh.uniforms.uQuieto = { value: quieto };
+    Object.assign(sh.uniforms, { uMiraA, uMiraB, uCuello: { value: cab?.cuello || new THREE.Vector3() }, uCabL: { value: cab?.L || new THREE.Vector3() }, uCabH: { value: cab?.H || new THREE.Vector4(-9, -9, -9, -9) } });
     if (ropa) Object.assign(sh.uniforms, camiUniforms(ropa));
     if (tinte) Object.assign(sh.uniforms, tinteUniforms(tinte));
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + SKIN_DECL + (ropa ? '\nvarying vec3 vRest;' : '') + (tinte ? '\n' + TINTE_VERT : '')).replace('#include <beginnormal_vertex>', SKIN_NORMAL).replace('#include <begin_vertex>', (ropa ? '\nvRest = position;\n' : '') + (tinte ? TINTE_VERT_MAIN + '\n' : '') + SKIN_POS);
@@ -421,6 +442,12 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
   const tex = new THREE.DataTexture(data, W, Hf, THREE.RGBAFormat, THREE.FloatType);
   tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
   const quieto = new THREE.Vector3(clips.quieto.f0, clips.quieto.n, FPS_QUIETO);
+  // (la cabeza que mira: el cuello en la malla sin mover, dónde queda sentado y tranquilo, y los huesos que giran; solo las figuras
+  // de una pieza, que en las de varias el pelo va aparte y se quedaría quieto; y con la malla de pie, que el giro es alrededor de su vertical)
+  let cab = null; { const kN = kH('Neck'), kC = kH('Head'), cu = aMalla('Neck') || aMalla('Head');
+    if (cu && kC >= 0 && partes.length === 1 && arribaG.y > 0.95) { const k = kN >= 0 ? kN : kC, f = filas[clips.quieto.f0], o = k * 12;
+      const L = new THREE.Vector3(f[o] * cu.x + f[o + 1] * cu.y + f[o + 2] * cu.z + f[o + 3], f[o + 4] * cu.x + f[o + 5] * cu.y + f[o + 6] * cu.z + f[o + 7], f[o + 8] * cu.x + f[o + 9] * cu.y + f[o + 10] * cu.z + f[o + 11]);
+      cab = { cuello: cu, L, H: new THREE.Vector4(kC, kH('HeadTop_End'), kH('HeadFront'), kN) }; } }
   // (los huesos de la camiseta: la espalda, el pecho y los hombros; la cadera no, que es el pantalón)
   // (en cada vértice, cuánto es camiseta: lo que pesan en él los huesos del tronco; también en la figura de lejos)
   const torso = new Float32Array(vb.length); vbNombre.forEach((nm, k) => { if (/^(Spine\d?|Chest|UpperChest)$/.test(sinPrefijo(nm))) torso[k] = 1; else if (/^(Left|Right)Shoulder$/.test(sinPrefijo(nm))) torso[k] = 0.85; });
@@ -428,11 +455,11 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
     if (gg.attributes.aRopaM) { ro.set(gg.attributes.aRopaM.array); gg.deleteAttribute('aRopaM'); }   // (la prenda entera, ya calculada)
     else for (let i = 0; i < nr; i++) { let t = 0; for (let k = 0; k < 4; k++) t += Wr[i * 4 + k] * (torso[Hr[i * 4 + k]] || 0); ro[i] = Math.min(1, t); }
     gg.setAttribute('aRopa', new THREE.BufferAttribute(ro, 1)); }
-  const mats = mapas.map(map => { const m = new THREE.MeshStandardMaterial(map ? { map, roughness: 0.82, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: LUZ_PROPIA } : { vertexColors: true, roughness: 0.82 }); if (map) sharpMap(m); return conEsqueleto(m, tex, quieto, map ? 'publico-anim-tex' : 'publico-anim-col', !map, ropa, map ? tinte : null); });
+  const mats = mapas.map(map => { const m = new THREE.MeshStandardMaterial(map ? { map, roughness: 0.82, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: LUZ_PROPIA } : { vertexColors: true, roughness: 0.82 }); if (map) sharpMap(m); return conEsqueleto(m, tex, quieto, map ? 'publico-anim-tex' : 'publico-anim-col', !map, ropa, map ? tinte : null, cab); });
   // (la de lejos, con la misma textura que la entera si la figura es de una pieza: la cara la pinta la textura y no se
   // queda en una mancha, que es lo que pasaba con el color por vértice; no gasta más memoria, es la misma imagen)
-  const matLejos = mapas.length === 1 && mapas[0] ? mats[0] : conEsqueleto(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }), tex, quieto, 'publico-anim-col', true, ropa);
-  return { nombre: fig.meshy, geo, lejos, mat: mats.length > 1 ? mats : mats[0], matLejos, tex, clips, huesos: vb.length, cuadros: Hf, ropa, tinte };
+  const matLejos = mapas.length === 1 && mapas[0] ? mats[0] : conEsqueleto(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }), tex, quieto, 'publico-anim-col', true, ropa, null, cab);
+  return { nombre: fig.meshy, geo, lejos, mat: mats.length > 1 ? mats : mats[0], matLejos, tex, clips, huesos: vb.length, cuadros: Hf, ropa, tinte, cab };
 }
 
 const cocinados = new Map();
@@ -454,8 +481,9 @@ export function mallaPublico(F, cap, cerca = true) {
   const anim = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); anim.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aAnim', anim);
   const eq = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); eq.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aEquipo', eq);
   const tin = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(-1), 3); tin.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aTinte', tin);   // (el pelo, la prenda y el pantalón de cada uno)
+  const mir = new THREE.InstancedBufferAttribute(new Float32Array(cap * 2), 2); mir.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aMira', mir);   // (cuánto sigue la pelota y con cuánto retraso)
   const im = new THREE.InstancedMesh(g, cerca ? F.mat : F.matLejos, cap);
-  im.setColorAt(0, new THREE.Color(1, 1, 1)); im.count = 0; im.visible = false; im.frustumCulled = false; im.userData.anim = anim; im.userData.eq = eq; im.userData.tin = tin;
+  im.setColorAt(0, new THREE.Color(1, 1, 1)); im.count = 0; im.visible = false; im.frustumCulled = false; im.userData.anim = anim; im.userData.eq = eq; im.userData.tin = tin; im.userData.mir = mir;
   return im;
 }
 
@@ -521,6 +549,8 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
   for (let i = 0; i < n; i++) { const c = conJ ? cuadrillaDe(spots[i], ...CUADRILLA_PILOTA) : cuadrillaDe(spots[i], 0.8); equipo[i] = c && Math.random() < (conJ ? 0.85 : 0.86) ? c : 0; figs[i] = eligeFigura(set, equipo[i]); }
   // (y cada uno, su pelo, su prenda de arriba y su pantalón, sin que se repitan: crowdSprites.js tinteDe; solo con los vecinos de Herri Pilota)
   const tin = new Float32Array(n * 3).fill(-1); if (conJ) for (let i = 0; i < n; i++) tin.set(tinteDe(figure(set, figs[i]).meshy), i * 3);
+  // (y cómo sigue la pelota: casi todos, unos con más retraso que otros; uno de cada ocho, a lo suyo —hablando, mirando el móvil—)
+  const atn = new Float32Array(n * 2); for (let i = 0; i < n; i++) { atn[i * 2] = Math.random() < 0.12 ? 0 : 0.75 + 0.25 * Math.random(); atn[i * 2 + 1] = Math.random(); }
   { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s3 = new THREE.Vector3();
     for (let i = 0; i < n; i++) {
       fase[i] = Math.random() * 20; dur[i] = 0.75 + Math.random() * 0.5; luz[i] = 0.9 + 0.1 * Math.abs(Math.sin(i * 12.9898));
@@ -536,6 +566,10 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
     F = G; const cuenta = new Array(NF).fill(0); for (let i = 0; i < n; i++) cuenta[figs[i]]++;
     cerca = F.map((f, k) => { const im = mallaPublico(f, Math.max(1, Math.min(cuenta[k], KC)), true); group.add(im); return im; });
     lejos = F.map((f, k) => { const im = mallaPublico(f, Math.max(1, cuenta[k]), false); group.add(im); return im; });
+    // (LOS QUE LLEGAN TARDE: el autor, 13 dic, «alguno que llegue y se siente». Al empezar, unos pocos de las puntas de las filas aún no han
+    // llegado: su asiento, vacío; a lo largo del primer rato del partido llegan por su fila, se vuelven hacia el frontón y se sientan)
+    const tarde = []; for (let i = 0; i < n; i++) { const C = F[figs[i]].clips; if (C.camina && C.subeN && C.dePie) { const d = libre(i); if (d) tarde.push([i, d]); } }
+    tarde.sort(() => Math.random() - 0.5).slice(0, Math.min(6, Math.ceil(n * 0.03))).forEach(([i, d]) => { pz[i] = 3; pt0[i] = 0; pdir[i] = d; plar[i] = 3 + Math.random() * 2.5; pdur[i] = 8 + Math.random() * 80; lista.push(i); });
   }).catch(err => {
     // (si no se puede, el público de antes, con sus dos posturas)
     console.warn('público animado', err);
@@ -681,7 +715,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
     if (pick > 1 && (camera.getWorldPosition(camV).distanceToSquared(camU) > 2.25 || camera.getWorldDirection(dirV).dot(dirU) < 0.94)) pick = 0;
     let otros = false; if ((pick -= 1) <= 0) { pick = 12; otros = elige(camera); }
     // (todos sentados y tranquilos: su cuadro lo pone el reloj en la tarjeta; no se manda nada)
-    if (t >= proximo) { if (t >= hasta + 0.5 && lista.length < 3) paseaUno(t); proximo = t + (forzado ? 0.2 : 6 + Math.random() * 10) / Math.max(1, Math.sqrt(nNear / 40)); }
+    if (t >= proximo) { if (t >= hasta + 0.5 && lista.filter(j => pz[j] !== 3).length < 3) paseaUno(t); proximo = t + (forzado ? 0.2 : 6 + Math.random() * 10) / Math.max(1, Math.sqrt(nNear / 40)); }
     // (el que tiene el asiento vacío vuelve cuando le toca, aunque no se esté redibujando nadie; y mientras nadie anda ni
     // celebra, no se manda nada a la tarjeta)
     let mueve = false; for (const i of lista) { if (pz[i] === 3 && t - pt0[i] >= pdur[i]) { pz[i] = 4; pt0[i] = t; } if (pz[i] !== 3) mueve = true; }
@@ -696,6 +730,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
       const a = im.userData.anim.array, j = im.count * 3; a[j] = out[0]; a[j + 1] = out[1]; a[j + 2] = out[2];
       const qe = im.userData.eq.array, je = im.count * 4, ce = (F[figs[i]].ropa ? EQC_PILOTA : EQC)[equipo[i]]; if (ce) { qe[je] = ce.r; qe[je + 1] = ce.g; qe[je + 2] = ce.b; qe[je + 3] = 1; } else qe[je + 3] = 0;
       im.userData.tin.array.set(tin.subarray(i * 3, i * 3 + 3), im.count * 3);
+      { const am = im.userData.mir.array, jm = im.count * 2; am[jm] = pz[i] ? 0 : atn[i * 2]; am[jm + 1] = atn[i * 2 + 1]; }   // (el que anda mira por dónde va)
       tc.setRGB(luz[i], luz[i], luz[i]); im.setColorAt(im.count, tc);
       if (pz[i] && (donde[0] || donde[1] || donde[2])) { const y0 = yawI[i], fx = Math.sin(y0), fz = Math.cos(y0), rx = Math.cos(y0), rz = -Math.sin(y0), s = spots[i];
         pv.set(s[0] + rx * donde[0] + fx * donde[1], yI[i], s[2] + rz * donde[0] + fz * donde[1]);
@@ -703,12 +738,17 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
       else m4.fromArray(mats, i * 16);
       im.setMatrixAt(im.count++, m4);
     }
-    for (const capa of [cerca, lejos]) for (const im of capa) { im.visible = im.count > 0; if (im.count) { im.instanceMatrix.needsUpdate = true; im.userData.anim.needsUpdate = true; im.userData.eq.needsUpdate = true; im.userData.tin.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; } }
+    for (const capa of [cerca, lejos]) for (const im of capa) { im.visible = im.count > 0; if (im.count) { im.instanceMatrix.needsUpdate = true; im.userData.anim.needsUpdate = true; im.userData.eq.needsUpdate = true; im.userData.tin.needsUpdate = true; im.userData.mir.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; } }
   };
   // (lado: la camiseta del que gana el tanto, 'rojo' o 'azul': los de su bando se levantan; len: cuánto dura, en segundos)
   // (todos: casi toda la grada en pie, en un buen tanto)
   group.cheer = (on, lado = null, len = 1.6, todos = false) => { if (resp) { resp.cheer(on, lado, len); return; } if (on) { pend = Math.max(pend || 0, len); pendTodos ||= todos; if (lado === 'rojo' || lado === 'azul') pendLado = lado; } };
   group.pasea = (tipo = 'va') => { forzado = tipo; proximo = 0; };
+  // (adónde mira: la pelota —en el mundo—, cada fotograma; las cabezas la siguen con algo de retraso y sin saltos, como los botilleros)
+  const _mw = new THREE.Vector3(); let miraIni = false;
+  group.mira = (p, dt = 1 / 60) => { if (!p) return; group.updateMatrixWorld(); const q = group.worldToLocal(_mw.copy(p));
+    if (!miraIni) { uMiraA.value.copy(q); uMiraB.value.copy(q); miraIni = true; return; }
+    for (const [U, k, v] of [[uMiraA, 3.2, 14], [uMiraB, 1.6, 9]]) { const d = q.clone().sub(U.value).multiplyScalar(1 - Math.exp(-dt * k)), l = d.length(), max = v * dt; if (l > max) d.multiplyScalar(max / l); U.value.add(d); } };
   group.paseos = () => lista.map(i => ({ i, pz: pz[i], dir: pdir[i], sitio: spots[i].slice(0, 3).map(v => +v.toFixed(2)) }));   // (para las pruebas: window.__grada.pasea('va' | 'rato'))
   group.dispose = () => { resp?.dispose(); for (const capa of [cerca, lejos]) if (capa) for (const im of capa) { im.geometry.dispose(); im.dispose(); } };
   return group;

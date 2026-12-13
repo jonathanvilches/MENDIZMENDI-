@@ -85,7 +85,7 @@ async function rigPelotari(model, name, girl = pelotariGirl(name), hair = pelota
 // manos (el autor los quiere así; antes iban de blanco con boina, moño y pañuelo), a la altura de la chapa, del 4 y del
 // 7, de cara a la cancha. En cada
 // falta (chapa, fuera, alta, pasa…) levanta la mano el que la ve: el de la chapa lo del frontis; si no, el más cercano
-const _jv = new THREE.Vector3(), _bolaW = new THREE.Vector3();
+const _jv = new THREE.Vector3(), _bolaW = new THREE.Vector3(), _miraP = new THREE.Vector3();
 const ALTO_JUEZ = 1.812;
 // (12 dic 2026: los jueces nuevos, diseñados enteros en Meshy con cuerpo de adulto de verdad, cada uno a su altura: el juez, 1,80, como
 // los pelotaris —1,81 con el pelo—, y la jueza, 1,68. El autor: «Las composiciones corporales de los seres humanos deben ser iguales
@@ -1284,7 +1284,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     G.pelotaTick = (dt) => {
       try { match.update(dt); bad = 0; } catch (e) { console.warn('partido', e); if (!bad) apunta('partido', e); if (++bad > 20) { done({ win: false, quit: true, error: true }); return; } }
       // (en la llegada al Labrit, mientras la cámara va por la calle, el público de dentro no se ve: ni se mueve ni se dibuja)
-      try { if (seated) { seated.visible = !seated.userData.espera && !(fronton.court.labrit && G.sky && !G.sky.indoor); if (seated.visible) seated.tick(match.t || 0, cheerT > 0 ? 1 : 0.15, seatedZ, G.camera); if (cheerT > 0 && (cheerT -= dt) <= 0) seated.cheer(false); } } catch (e) { console.warn('público', e); apunta('público', e); seated = null; }
+      try { if (seated) { seated.visible = !seated.userData.espera && !(fronton.court.labrit && G.sky && !G.sky.indoor); if (seated.visible) { seated.tick(match.t || 0, cheerT > 0 ? 1 : 0.15, seatedZ, G.camera); const bp = match.game?.ball?.p; if (bp && seated.mira) seated.mira(fronton.court.group.localToWorld(_miraP.set(bp.x, bp.y ?? 1, bp.z)), dt); } if (cheerT > 0 && (cheerT -= dt) <= 0) seated.cheer(false); } } catch (e) { console.warn('público', e); apunta('público', e); seated = null; }   // (el público sigue la pelota con la cabeza, como los botilleros: crowdAnim.js group.mira)
       // (los jueces siguen la pelota con la mirada)
       // (los botilleros: sentados en su silla; en el descanso, con su pelotari ya sentado, llegan andando hasta delante de él)
       try { if (botis.length) { const D = match.desc, b = fronton.court?.ball, bola = b && b.visible !== false ? b.getWorldPosition(_bolaW) : null; for (const a of botis) { mueveBotillero(a, D, dt, bola, match); fueraDeCamara(a.obj, G.camera?.position); fueraDeCamara(a.sentado, G.camera?.position); } } } catch (e) { console.warn('botilleros', e); botis = []; }

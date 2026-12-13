@@ -44,7 +44,8 @@ try {
     S.add(g); await g.listo; window.__g = g;
     cam.position.set(+(P.get('cx') || -3.6), +(P.get('cy') || 2.5), +(P.get('cz') || 6.2)); cam.lookAt(0.2, 1.05, -1.1);
     cam.updateMatrixWorld(true);
-    let t = 0; window.__t = (x) => { t = x; g.tick(t, 1, 0, cam); R.render(S, cam); }; window.__cheer = (len) => g.cheer(true, null, len);
+    let t = 0; window.__t = (x, sinPintar = false) => { t = x; g.tick(t, 1, 0, cam); if (!sinPintar) R.render(S, cam); };   // (sinPintar: para avanzar el reloj deprisa) window.__cheer = (len) => g.cheer(true, null, len);
+    window.__mira = (x, y, z) => { for (let k = 0; k < 30; k++) g.mira?.(new THREE.Vector3(x, y, z), 0.2); };   // (adónde mira el público: la pelota)
     window.__t(0); window.__t(0.01);
   }
   window.__listo = true;
