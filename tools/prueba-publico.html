@@ -31,6 +31,8 @@ try {
       const ancho = ks.length * sep; cam.position.set(0, 1.0, ancho / (2 * Math.tan(15 * Math.PI / 180) * (W / H)) + 0.6); cam.lookAt(0, 0.75, 0);
       R.render(S, cam); return ks.length; };
     window.__tira = tira;
+    // (y la cámara a mano, para ver de cerca una mano o una cara: window.__mira3(posición, adónde))
+    window.__mira3 = (p, a) => { cam.position.set(...p); cam.lookAt(...a); R.render(S, cam); };
     tira(+(P.get('f') || 0), P.get('clip') || 'subeA', +(P.get('paso') || 1), +(P.get('ry') || 0.9), +(P.get('sep') || 1.05), P.get('banco') === '0' ? 0 : +(P.get('banco') || 0.36), P.get('lejos') === '1');
   } else {
     // una grada pequeña con el público entero, para ver la celebración en marcha
