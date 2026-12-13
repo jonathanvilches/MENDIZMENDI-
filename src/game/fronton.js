@@ -90,13 +90,12 @@ const ALTO_JUEZ = 1.812;
 // (12 dic 2026: los jueces nuevos, diseñados enteros en Meshy con cuerpo de adulto de verdad, cada uno a su altura: el juez, 1,80, como
 // los pelotaris —1,81 con el pelo—, y la jueza, 1,68. El autor: «Las composiciones corporales de los seres humanos deben ser iguales
 // entre unos y otros. La única diferencia que hay es si es hombre o mujer…»; investigacion/gente-fronton/LEEME.md)
-const ALTO_JUECES = { juez_pilota: 1.799, jueza_pilota: 1.787 };
+const ALTO_JUECES = { pelotari_nuevo_juez: 1.799, pelotari_nuevo_jueza: 1.787 };
 // (solo en Herri Pilota, con los pelotaris nuevos; en Herriz Herri, con los de estilo explorador, los jueces de siempre)
 const PILOTA_APP = typeof window !== 'undefined' && (!!window.__PILOTA__ || new URLSearchParams(location.search).get('app') === 'pilota');
 // (13 dic 2026: en Herri Pilota, el juez y la jueza con el cuerpo de los pelotaris —glbChar.js, NUEVOS_COMO_RIZOS—: andan y miden como ellos.
-// El autor, de los de Meshy: «andan como a trompicones. No me gustan, no los quiero». Aquellos, juez_nuevo y jueza_nueva, ya no están.
-// Desde la noche del 13 dic vuelven, como juez_pilota y jueza_pilota, con los movimientos de los pelotaris: glbChar.js)
-const JUECES = PILOTA_APP ? ['juez_pilota', 'jueza_pilota', 'juez_pilota'] : ['juez_hombre', 'juez_mujer', 'juez_hombre'];
+// El autor, de los de Meshy: «andan como a trompicones. No me gustan, no los quiero». Aquellos, juez_nuevo y jueza_nueva, ya no están)
+const JUECES = PILOTA_APP ? ['pelotari_nuevo_juez', 'pelotari_nuevo_jueza', 'pelotari_nuevo_juez'] : ['juez_hombre', 'juez_mujer', 'juez_hombre'];
 function makeJueces(G, C) {
   const g = C.group; g.updateMatrixWorld(true);
   const yaw = new THREE.Euler().setFromQuaternion(g.getWorldQuaternion(new THREE.Quaternion()), 'YXZ').y, x = COURT.W / 2 + (C.contra || 2.6) * 0.62;
@@ -431,10 +430,9 @@ function indicaJuez(j, dt) {
   }
 }
 // (las manos del juez, 13 dic 2026 —el autor: «Las manos y los dedos de los jueces los veo raros»—: de pie, algo recogidas, como las de
-// quien espera sin hacer nada; la derecha, abierta mientras la levanta para marcar la falta o el tanto. Desde la noche del 13 dic, sus manos
-// son las de su modelo de Meshy —juez_pilota y jueza_pilota, glbChar.js—, ya no las de los tacos de los pelotaris)
-// (13 dic: los jueces de Meshy traen el pulgar ya recogido hacia el índice; con «suelta» se tocaban y parecía el gesto de «perfecto»)
-function manosJuez(j) { const D = j.glb?.dedos; if (!D?.pon) return; D.pon('L', 'relajada'); D.pon('R', j.alza > 0 ? 'abierta' : 'relajada'); }
+// quien espera sin hacer nada; la derecha, abierta mientras la levanta para marcar la falta o el tanto. Los dedos, más finos que los de
+// los pelotaris —tools/manos-finas.mjs—, que los de su cuerpo eran los de los tacos)
+function manosJuez(j) { const D = j.glb?.dedos; if (!D?.pon) return; D.pon('L', 'suelta'); D.pon('R', j.alza > 0 ? 'abierta' : 'suelta'); }
 // (la mano derecha del juez, en el mundo, para la pelota que le pasa al que va a sacar)
 function manoJuez(j) {
   if (!j.glb?.root) return null;

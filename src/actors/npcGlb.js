@@ -48,8 +48,8 @@ export async function preloadNpcs(d = null) {
   // Meshy, solo los del pueblo)
   // (y el juez del frontón, solo su versión ligera: no está entre los de archivo completo)
   // (y los jueces del estilo de los pelotaris de siempre, un hombre y una mujer: game/fronton.js los pide por su nombre)
-  // (en Herri Pilota, el juez y la jueza enteros de Meshy con los movimientos de los pelotaris: juez_pilota y jueza_pilota, glbChar.js; en Herriz Herri, los de siempre)
-  const juezP = Promise.all((PILOTA_APP ? ['juez_pilota', 'jueza_pilota'] : ['juez_hombre', 'juez_mujer']).filter(n => hasMeshyLod(n) && !MESHY_LOD_NPC[n]).map(n => loadMeshy(n, true).then(g => { MESHY_LOD_NPC[n] = g; }).catch(e => console.warn('juez', n, e))));
+  // (en Herri Pilota, el juez y la jueza con el cuerpo de los pelotaris: pelotari_nuevo_juez y pelotari_nuevo_jueza, glbChar.js; en Herriz Herri, los de siempre)
+  const juezP = Promise.all((PILOTA_APP ? ['pelotari_nuevo_juez', 'pelotari_nuevo_jueza'] : ['juez_hombre', 'juez_mujer']).filter(n => hasMeshyLod(n) && !MESHY_LOD_NPC[n]).map(n => loadMeshy(n, true).then(g => { MESHY_LOD_NPC[n] = g; }).catch(e => console.warn('juez', n, e))));
   // (ni los pelotaris nuevos de Herri Pilota, chicos y chicas, de azul y de colorado: nunca salen de vecinos y su versión
   // ligera pesa casi como la entera, unos 10 MB entre todos que se bajaban al entrar en cada pueblo; el partido carga los
   // suyos, enteros, game/fronton.js)
@@ -239,7 +239,7 @@ function buildNpcMeshy(L, costume = false, ropa = null, ella = isFemale(L), pein
   if (ropa) outfitTint(char.root, name, { ...ropa, hair });   // (los trajes de trajes.js: su ropa pintada, de sus colores)
   // (el juez y la jueza de Herri Pilota, con el cuerpo de los pelotaris, tal cual: el tinte del pelo copia los materiales y la copia perdía
   // su camiseta dibujada en el juego —actors/camisetaReal.js—; salían sin polo. Su pelo ya es el suyo)
-  else if (/^juez(a)?_pilota$/.test(name)) { /* tal cual */ }
+  else if (/^pelotari_nuevo_juez/.test(name)) { /* tal cual */ }
   else if (costume || L.meshy) hairTint(char.root, name, hair);
   else if (/juez/.test(name)) { /* (el juez nuevo ya va vestido de juez: ni se tiñe su ropa ni su pelo; también los de Herri Pilota, pelotari_nuevo_juez y _jueza) */ }
   else outfitTint(char.root, L.juez && name === 'osasuna' ? 'osasuna_juez' : name, { shirt: L.shirt, pants: L.pants || L.skirt, vest: L.vest, acc: L.scarf || L.sash || L.vest || L.pants || L.skirt, hair });
