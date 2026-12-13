@@ -1,6 +1,6 @@
 // Retratos de los botilleros de Herri Pilota (13 dic 2026): los mismos que tools/auditoria-retratos-botilleros.mjs, pero de su figura de
-// Herri Pilota —el cuerpo de los pelotaris con su cabeza, vestidos de calle (B.meshy, pelotari_nuevo_boti_…)—, para que su carta y su
-// burbuja sean el mismo que se ve en el partido. Salen en src/assets/pelota/botilleros como {id}-pilota.webp y {id}-pilota-full.webp
+// Herri Pilota —los diseñados enteros en Meshy, con su ropa (B.meshy, botillero_…)—, para que su carta y su burbuja sean el mismo que se
+// ve en el partido (antes, la figura del público que hace de botillero en Herriz Herri). Salen en src/assets/pelota/botilleros como {id}-pilota.webp y {id}-pilota-full.webp
 // (pelota/botilleroRetrato.js los usa en Herri Pilota; en Herriz Herri, los de siempre).
 // Uso, con el servidor de desarrollo en marcha: node tools/retratos-botilleros-pilota.mjs   (URL=http://127.0.0.1:5177)
 import { chromium } from 'playwright-core';

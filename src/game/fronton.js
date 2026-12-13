@@ -183,13 +183,9 @@ mat3 cabRot(vec2 g) { float cy = cos(g.x), sy = sin(g.x), cp = cos(g.y), sp = si
 // lo pierde (reaccionaBotilleros). Se coloca en su silla con sus huesos: las caderas, a 6 cm por delante del centro del asiento —el respaldo
 // queda a un palmo—, y lo de debajo de los muslos, encima del tablero (ASIENTO_Y, que en Herri Pilota es de 44 cm, como una silla de verdad)
 const _sb = new THREE.Vector3(), _sc = new THREE.Vector3();
-// (una copia del material que conserva lo que el juego le añade al dibujarlo —la camiseta, camisetaReal.js, y los retoques del cuerpo de los
-// pelotaris—: clone() no copia onBeforeCompile y, con el cuerpo de los pelotaris, los botilleros salían sin camiseta, con el torso al aire)
-const copiaMat = (m) => { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; return c; };
-const copiaMats = (o) => o.traverse(x => { if (x.isMesh && x.material) x.material = Array.isArray(x.material) ? x.material.map(copiaMat) : copiaMat(x.material); });
 async function sentadoNuevo(nombre, g, b, yaw) {
   const rig = new GlbRig(await loadMeshy(nombre, true), nombre), o = rig.obj;
-  copiaMats(o);
+  o.traverse(x => { if (x.isMesh && x.material) x.material = Array.isArray(x.material) ? x.material.map(m => m.clone()) : x.material.clone(); });
   o.position.copy(g.localToWorld(new THREE.Vector3(b.x, 0, b.z))); o.rotation.y = yaw + MIRA_SENTADO;
   // (la postura se mide ya sentado del todo: el clip entra con un fundido y, en el primer instante, las caderas aún estaban de pie)
   rig.char.hold('Sienta'); for (let i = 0; i < 24; i++) rig.update(0.05, 0, true, 0); o.updateMatrixWorld(true);
@@ -224,7 +220,7 @@ async function makeBotilleros(G, C, pairs) {
     r.obj.name = 'botillero-' + lado; r.obj.userData.modelo = nombre; r.modelo = nombre; r.datos = B; r.lado = lado;
     r.obj.position.copy(r.sale); r.obj.visible = false; r.viene = false;
     // (sus materiales, solo suyos: al levantarse y al sentarse se funde con su figura sentada, y la de la grada no debe notarlo)
-    copiaMats(r.obj);
+    r.obj.traverse(o => { if (o.isMesh && o.material) o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone(); });
     G.scene.add(r.obj);
     // (y sentado en su silla, de cara a la cancha: el respaldo queda a 0,19 detrás del centro del asiento)
     if (nuevo) try { const m = await sentadoNuevo(nombre, g, b, yaw); if (m) { m.name = 'botillero-sentado-' + lado; G.scene.add(m); r.sentado = m; r.sentadoRig = m.userData.rig; } else console.warn('botillero nuevo: sin huesos de las piernas', nombre); } catch (e) { console.warn('botillero sentado', e); }

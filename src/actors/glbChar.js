@@ -136,12 +136,7 @@ export const NUEVOS_COMO_RIZOS = ['chica1', 'chico1', 'chica2', 'chico2', 'chico
   // (13 dic 2026: y EL JUEZ Y LA JUEZA, con el cuerpo de los pelotaris, su altura y sus movimientos; el autor: «los jueces no tienen ni la forma de
   // andar ni la proporción de los pelotaris… No me gustan, no los quiero». Su cabeza, la de su modelo de Meshy; vestidos de juez, tools/juez-de-pelotari.mjs.
   // Solo en la versión ligera, src/assets/meshy/lod, como los de antes)
-  .concat(['pelotari_nuevo_juez', 'pelotari_nuevo_jueza'])
-  // (13 dic 2026, noche: y LOS BOTILLEROS, igual —el autor: «yo lo que quiero es que todos los personajes sean iguales. En movimiento, en morfología y
-  // en biomecánica»—: el cuerpo de los pelotaris con su cabeza, vestidos de calle con los colores de su ropa (tools/juez-de-pelotari.mjs), manos de
-  // persona (tools/manos-de-meshy.mjs) y, además de los del de rizos, sus clips de Meshy pasados a este esqueleto: sentado, aplaudir y lamentarse
-  // sentado, hablar con las manos (tools/clips-de-meshy.mjs, B_…; comoRizos los conserva). BOTILLEROS_NUEVOS)
-  .concat(['patxi', 'koldo', 'arantxa', 'nekane', 'ainhoa'].map(k => 'pelotari_nuevo_boti_' + k));
+  .concat(['pelotari_nuevo_juez', 'pelotari_nuevo_jueza']);
 for (const m of ['pelotari_nuevo', 'pelotari_nuevo_rojo', ...NUEVOS_COMO_RIZOS]) MESHY_BY[m] = { ...MESHY_BY.pelotari, ...CORTES_BASE };
 // los pelotaris de siempre, uno por cada nombre de la plantilla (pelota/aspectos.js: 11 chicos y 11 chicas, el pelotari
 // de siempre con el pelo y la cara de cada uno, hechos en Meshy y atados a su mismo esqueleto: tools/pelotaris10.mjs):
@@ -167,12 +162,9 @@ for (const m of GENTE_PELOTA) MESHY_BY[m] = MESHY_BY.pelotari;
 // siempre (pelota/botilleroRetrato.js)—, con sus movimientos de la biblioteca de Meshy: sentado en su silla («Chair Sit Idle», de hombre o
 // de mujer), de pie («Idle 3»), hablando con las manos («Talk with Right Hand Open» y «Talk with Hands Open»), aplaudir sentado («Sitting
 // Clap») y lamentarse sentado («Sit Hands on Head Lean Back»). Solo en Herri Pilota (game/fronton.js, makeBotilleros)
-// (desde el 13 dic por la noche, con el cuerpo de los pelotaris —pelotari_nuevo_boti_…, NUEVOS_COMO_RIZOS—: andan, están de pie y se mueven como
-// ellos y como los jueces, y de lo suyo de Meshy les queda lo que el de rizos no tiene, pasado a su esqueleto: sentado, aplaudir y lamentarse
-// sentado y hablar con las manos)
-export const BOTILLEROS_NUEVOS = ['patxi', 'koldo', 'arantxa', 'nekane', 'ainhoa'].map(k => 'pelotari_nuevo_boti_' + k);
-for (const m of BOTILLEROS_NUEVOS) MESHY_BY[m] = { ...MESHY_BY.pelotari, ...CORTES_BASE, Talk: ['B_Habla', 0, 3.7], Habla2: ['B_Habla2', 0, 3.9],
-  Sienta: ['B_Sentado', 0, 10.6], Aplaude: ['B_Aplaude', 0, 3.3], Lamenta: ['B_Lamenta', 0, 4.8] };
+export const BOTILLEROS_NUEVOS = ['botillero_patxi', 'botillero_koldo', 'botillero_arantxa', 'botillero_nekane', 'botillero_ainhoa'];
+for (const m of BOTILLEROS_NUEVOS) MESHY_BY[m] = { Idle: ['Idle3', 0, 9.9], Still: ['Idle3', 0, 0.1, true, false, 0.12], Talk: ['Habla', 0, 3.7], Habla2: ['Habla2', 0, 3.9],
+  Sienta: ['Sentado', 0, 10.6], Aplaude: ['Aplaude', 0, 3.3], Lamenta: ['Lamenta', 0, 4.8] };
 // los vecinos (tools/vecinos-glb.mjs: todos traen estar de pie mirando alrededor, Alert, y charlar, Chat): quietos, mirando
 // alrededor (el clip entero, que empieza y acaba igual); hablando, su charla entera; saludar, el gesto del principio de
 // la charla; asustarse, el respingo de mirar alrededor; y golpear, el golpe con los dos brazos de los que lo traen
@@ -964,8 +956,7 @@ const MESHY_H = { explorador: 1.45, exploradora: 1.43, sanfermin: 1.6, pastor: 1
   // (los jueces y el público de su mismo estilo: adultos, algo más altos que los pelotaris, que son chavales)
   juez_hombre: 1.76, juez_mujer: 1.7,
   pelotari_nuevo_juez: 1.799, pelotari_nuevo_jueza: 1.787,   // (y desde el 13 dic, los de Herri Pilota: el cuerpo de los pelotaris con su cabeza)
-  botillero_patxi: 1.77, botillero_koldo: 1.72, botillero_arantxa: 1.66, botillero_nekane: 1.68, botillero_ainhoa: 1.68,
-  pelotari_nuevo_boti_patxi: 1.77, pelotari_nuevo_boti_koldo: 1.72, pelotari_nuevo_boti_arantxa: 1.66, pelotari_nuevo_boti_nekane: 1.68, pelotari_nuevo_boti_ainhoa: 1.68, aficion_hombre: 1.74, aficion_mujer: 1.66, aficion_abuelo: 1.68, aficion_abuela: 1.6,
+  botillero_patxi: 1.77, botillero_koldo: 1.72, botillero_arantxa: 1.66, botillero_nekane: 1.68, botillero_ainhoa: 1.68, aficion_hombre: 1.74, aficion_mujer: 1.66, aficion_abuelo: 1.68, aficion_abuela: 1.6,
   aficion_joven: 1.74, aficion_chica: 1.66, aficion_gafas: 1.72, aficion_rubia: 1.65, aficion_nino: 1.32,
   // (el chico nuevo: el cuerpo, de 1,80; desde el 9 dic, con 1,2 cm más de cuello —el autor: «es como si le faltara cuello»; con 3,5 cm,
   // «demasiado cuello, no tiene sentido»—; la altura cuenta los rizos)
@@ -1353,11 +1344,7 @@ export async function loadMeshy(name, lod = false, completo = false) {
     // (el pelotari nuevo: todo lo del de rizos, pasado a su esqueleto; su paso, a la medida de sus piernas —para que no patine—)
     let armadosF = armados, preF = pre;
     if (comoRizos) {
-      // (y los gestos suyos, recortados de sus propios clips ya hechos sobre este mismo esqueleto —los de los botilleros, B_…: sentado,
-      // aplaudir y lamentarse sentado, hablar—, en lugar de los del de rizos que se llamen igual)
-      const r = comoElDeRizos(base, g.scene), propios = new Set(Object.entries(cuts).filter(([, c]) => /^B_/.test(c[0]) && src[c[0]]).map(([w]) => w));
-      const suyos = animations.filter(c => propios.has(c.name));
-      animations.length = 0; animations.push(...r.animations.filter(c => !propios.has(c.name)), ...suyos); armadosF = r.armados; preF = r.pre;
+      const r = comoElDeRizos(base, g.scene); animations.length = 0; animations.push(...r.animations); armadosF = r.armados; preF = r.pre;
       for (const c of animations) if ((c.name === 'Run' || c.name === 'Walk') && c.userData?.v0) { const v0 = velocidadPaso(g.scene, c) * fit; if (v0 > 0.5) c.userData = { ...c.userData, v0 }; }
     }
     const golpes = cuerpoNuevo && (pel.length || comoRizos) ? Object.fromEntries(Object.entries(GOLPE_T).filter(([, G]) => animations.some(a => a.name === G.full))) : null;
