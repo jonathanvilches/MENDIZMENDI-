@@ -56,7 +56,14 @@ html.cursor-pelota :is(${TEXTO}) { cursor: text !important }
   const visible = () => bola.classList.toggle('on', dentro && !enTexto);
   // (una vuelta: alterna entre dos animaciones iguales para que vuelva a empezar aunque la de antes no haya acabado)
   const gira = (dir) => { bola.style.setProperty('--dir', String(dir || 1)); vuelta ^= 1; bola.classList.remove(vuelta ? 'gira' : 'gira2'); void bola.offsetWidth; bola.classList.add(vuelta ? 'gira2' : 'gira'); };
-  const esconde = () => { clearTimeout(quietoT); quietoT = setTimeout(() => { if (!opcion && !enTexto) { dentro = false; visible(); } }, QUIETO * 1000); };
+  // (al cumplirse el tiempo, lo que hay de verdad debajo del ratón: la opción de debajo pudo irse sin que el ratón se moviera —el botón
+  // que se pulsó y cuya pantalla se cerró—, y sin pointerover nadie se enteraba: la pelota se quedaba minutos encima del juego, en la
+  // despedida del partido delante de la cara del pelotari. Mientras siga encima de una opción, se vuelve a mirar al rato. 14 dic 2026)
+  const esconde = () => { clearTimeout(quietoT); quietoT = setTimeout(function mira() {
+    const bajo = document.elementFromPoint(x, y); if (opcion && (!opcion.isConnected || !opcion.contains(bajo))) opcion = bajo?.closest?.(OPCION) || null;
+    enTexto = !!bajo?.closest?.(TEXTO);
+    if (!opcion && !enTexto) { dentro = false; visible(); } else quietoT = setTimeout(mira, QUIETO * 1000);
+  }, QUIETO * 1000); };
 
   addEventListener('pointermove', (e) => {
     if (e.pointerType && e.pointerType !== 'mouse') return;
