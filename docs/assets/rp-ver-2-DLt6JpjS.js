@@ -1,0 +1,1 @@
+var e=new URL(`rp-ver-2-BCw_R8gr.mp3`,import.meta.url).href;export{e as default};

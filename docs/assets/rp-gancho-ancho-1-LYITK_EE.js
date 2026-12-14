@@ -1,0 +1,1 @@
+var e=new URL(`rp-gancho-ancho-1-C4xcatAi.mp3`,import.meta.url).href;export{e as default};

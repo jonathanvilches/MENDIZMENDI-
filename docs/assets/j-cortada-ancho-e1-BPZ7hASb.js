@@ -1,0 +1,1 @@
+var e=new URL(`j-cortada-ancho-e1-C4r99bsy.mp3`,import.meta.url).href;export{e as default};
