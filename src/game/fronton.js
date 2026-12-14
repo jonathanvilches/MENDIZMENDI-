@@ -466,7 +466,6 @@ function manosEnCabeza(o, E, w) {
     for (let pasada = 0; pasada < 4; pasada++) { let peor = 0; const sal = _hS.set(0, 0, 0);
       for (const [b, m] of puntos) { const pen = enCabeza(mapa, E.Head, b.getWorldPosition(_hP), m, _hT); if (pen > 0) { sal.addScaledVector(_hT, pen); if (pen > peor) peor = pen; } }
       if (peor < 0.002) break; sal.normalize(); brazoA(ar, fo, ha, ha.getWorldPosition(_hP).addScaledVector(sal, peor + 0.003), w); }
-     if (globalThis.__dbgCab) { const P = new THREE.Vector3(), D = new THREE.Vector3(); manoEjes(MN, D, P); ha.getWorldPosition(_hP).lerp(mid.getWorldPosition(_hS), 0.55); const dd = _hP.clone().sub(centro); globalThis.__dbgCab.push({ s, r0: +r.toFixed(3), Rd: +Rd.toFixed(3), cerca: +cerca.toFixed(2), r1: +dd.length().toFixed(3), Rd1: +radio(dd.clone().normalize()).toFixed(3), palmaHacia: +P.dot(dd.normalize()).toFixed(2), nV: mapa.R.length }); }
   }
 }
 const ESPALDA_ATRAS = 0.06, ESPALDA_LAMENTA = 0.14;   // (el tronco, 3,5° hacia atrás de la vertical; al lamentarse, 8°)
