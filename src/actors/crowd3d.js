@@ -386,14 +386,15 @@ export function preparaPublico(set = 'aficion', sit = false, posturas = null) {
  */
 // (figuras: los que no van con la figura entera, con la figura simplificada en 3D y nunca con el retrato plano: para
 // gradas con poca gente, donde cada espectador se ve suelto)
-export function crowd3d(spots, set = 'futbol', height = 1.45, { sit = false, all3d = false, arriba = false, quietos = false, kc = null, figuras = false, posturas = null, sentados = false, cuadrillas = false } = {}) {
+export function crowd3d(spots, set = 'futbol', height = 1.45, { sit = false, all3d = false, arriba = false, quietos = false, kc = null, figuras = false, posturas = null, sentados = false, cuadrillas = false, solo = null } = {}) {
+  // (solo: las figuras que pueden salir, por su número en el conjunto; los cámaras de la tele, solo adultos)
   const n = spots.length, figs = new Uint8Array(n);
   // (cuadrillas: el resto de la grada de Herri Pilota, con las mismas cuadrillas que el público animado —crowdSprites.js—: los
   // jóvenes, con la camiseta de los pelotaris, en las figuras de detrás, indiceCamiseta. Solo con los retratos de las posturas)
   const conC = cuadrillas && posturas && jovenes(set).length > 0, conT = jovenes(set).length > 0;
   // (y cada uno, su pelo, su prenda de arriba y su pantalón, sin repetir con nadie de la grada: crowdSprites.js tinteDe)
   const tinR = new Float32Array(n * 3).fill(-1);
-  for (let i = 0; i < n; i++) { if (conC) { const c = cuadrillaDe(spots[i], ...CUADRILLA_PILOTA), eq = c && Math.random() < 0.95 ? c : 0, f = eligeFigura(set, eq); figs[i] = indiceCamiseta(set, f, eq); tinR.set(tinteDe(figure(set, f).meshy), i * 3); } else { figs[i] = Math.floor(Math.random() * nFigs(set)); if (conT) tinR.set(tinteDe(figure(set, figs[i]).meshy), i * 3); } }
+  for (let i = 0; i < n; i++) { if (conC) { const c = cuadrillaDe(spots[i], ...CUADRILLA_PILOTA), eq = c && Math.random() < 0.95 ? c : 0, f = eligeFigura(set, eq); figs[i] = indiceCamiseta(set, f, eq); tinR.set(tinteDe(figure(set, f).meshy), i * 3); } else { figs[i] = solo?.length ? solo[Math.floor(Math.random() * solo.length)] : Math.floor(Math.random() * nFigs(set)); if (conT) tinR.set(tinteDe(figure(set, figs[i]).meshy), i * 3); } }
   const group = new THREE.Group(), sprites = crowdMesh(spots, set, height, figs, sit, { lamina: !all3d });
   group.add(sprites);
   // banderas, bufandas y pañuelos de la afición

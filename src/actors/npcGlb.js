@@ -57,6 +57,9 @@ export async function preloadNpcs(d = null) {
   return meshyReady;
 }
 const PILOTA_APP = typeof window !== 'undefined' && (!!window.__PILOTA__ || new URLSearchParams(location.search).get('app') === 'pilota');
+/** Los jueces del partido, ya cargados (game/fronton.js, antes de ponerlos): si no habían llegado, meshyFor ponía al juez de antes, el
+ *  futbolista del polo colorado. El autor, 14 dic 2026: «Se te han colado antiguos personajes». */
+export const juecesListos = () => Promise.all((PILOTA_APP ? ['juez_pilota', 'jueza_pilota'] : ['juez_hombre', 'juez_mujer']).filter(n => hasMeshyLod(n) && !MESHY_LOD_NPC[n]).map(n => loadMeshy(n, true).then(g => { MESHY_LOD_NPC[n] = g; }).catch(e => console.warn('juez', n, e))));
 const MESHY_LOD_NPC = {}, CHICA_LOD_NPC = {}; let meshyReady = false;
 // los cuerpos de las vecinas: la sanferminera, con la coleta y sin peinado (para los trajes); cada una con su ropa y su
 // pelo de su color (la futbolista ligera no: simplificada, se le cruzaban triángulos de la camiseta por la frente)
@@ -210,6 +213,8 @@ export function meshyFor(L = {}, nombre = '') {
   // (los jueces del frontón: un chico normal, el del polo y el pantalón corto, con los dos negros de su «look»; no el
   // pelotari, que lleva tacos en los dedos)
   // (desde el rediseño, el juez propio: polo negro, pantalón blanco y zapatillas blancas, glbChar.js REDISENO)
+  // (en Herri Pilota, nunca el de antes: si el suyo no ha llegado, el otro juez de allí)
+  if (L.juez && PILOTA_APP) { const otro = ['juez_pilota', 'jueza_pilota'].find(n => MESHY_LOD_NPC[n]); if (otro) return otro; }
   if (L.juez && MESHY_NAMES.includes('osasuna')) return 'osasuna';
   const white = /^#(f|e[89a-f])/i.test(L.shirt || '');
   // ellas, con su cuerpo de chica (chicas.js: la sanferminera, con su coleta, vestida con su ropa); ellos con boina o
@@ -515,10 +520,11 @@ export function buildNpc(look = {}, nombre = '') {
   // (los seres de leyenda con su modelo de Meshy, si este pueblo lo ha cargado; si no, con el traje de siempre)
   const ser = serDe(L);
   if (ser && VEC_LOD[ser]) try { return buildVecino(L, ser); } catch (e) { console.warn('ser de leyenda', e); }
-  if (meshyReady && !COSTUME(L)) try { return buildNpcMeshy(L, false, null, isFemale(L), 'coleta', nombre); } catch (e) { console.warn('vecino Meshy', e); }
+  // (el juez con su modelo ya cargado, aunque los vecinos de Meshy no hayan acabado de llegar: si no, salía la figura de antes)
+  if ((meshyReady || (L.juez && MESHY_LOD_NPC[L.meshy])) && !COSTUME(L)) try { return buildNpcMeshy(L, false, null, isFemale(L), 'coleta', nombre); } catch (e) { console.warn('vecino Meshy', e); }
   if (meshyReady && COSTUME(L)) try { return buildNpcMeshyCostume(L); } catch (e) { console.warn('vecino Meshy con traje', e); }
   if (L.meshy && MESHY_NPC[L.meshy]) try { return buildNpcMeshy(L); } catch (e) { console.warn('vecino Meshy', e); }
-  if (!GLTF.boy) return null;   // sin cuerpo: la figura de reserva
+  if (!GLTF.boy || (PILOTA_APP && L.juez)) return null;   // sin cuerpo: la figura de reserva (en Herri Pilota, nunca la antigua para un juez)
   const sex = L.female || L.skirt || L.ponytail || L.bun || L.braids || L.longHair || L.lashes ? 'girl' : 'boy';
   const gltf = GLTF[sex] || GLTF.boy;
   const char = new GlbChar(gltf, { vary: true, outline: 0.006, walkAt: 0.2, runAt: 4.6, gait: (v, n) => n === 'Run' ? Math.pow(Math.max(0.3, v) / 3.2, 0.85) : Math.pow(Math.max(0.2, v) / 1.5, 0.8) });

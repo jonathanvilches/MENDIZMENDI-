@@ -841,7 +841,10 @@ export class PelotaMatch {
     const C = this.cere, ch = C.chapa;
     // (mientras vienen en fila, de lado y siguiéndolos —lo que le falta a la fila por andar—; al pararse, el plano abierto de siempre)
     let ox = 0, oz = 0; if (C.fase === 'va') { const P = Object.values(C.pts).filter(p => p.fx != null); if (P.length) { for (const p of P) { ox += p.fx - p.x; oz += p.fz - p.z; } ox /= P.length; oz /= P.length; } }
-    const ancha = [[COURT.W / 2 + (this.court.contra || 2.6) * 0.85, 2.6, C.cz + 0.8 + oz], [C.cx - 0.6 + ox, 1.05, C.cz - 0.2 + oz]];
+    // (a 3,6 m mirando a 1,5 —antes, a 2,6 mirando a 1,05—: más baja, quedaba justo detrás de la cabeza del botillero sentado en su silla, que
+    // tapaba media imagen por abajo, y en el móvil tumbado aún asomaba su txapela por la esquina; el autor, 14 dic 2026: «Los botilleros hacen
+    // movimientos extraños», con su captura de la salida)
+    const ancha = [[COURT.W / 2 + (this.court.contra || 2.6) * 0.85, 3.6, C.cz + 0.8 + oz], [C.cx - 0.6 + ox, 1.5, C.cz - 0.2 + oz]];
     const mezcla = (a, b, k) => { const e = k * k * (3 - 2 * k); return [0, 1].map(i => a[i].map((v, j) => v + (b[i][j] - v) * e)); };
     let r = ancha;
     if (C.fase === 'saluda' && ch) { const k = Math.max(0, Math.min(1, (C.t - C.t0 - 1.2) / (CERE.salu - 1.2))); if (k > 0) r = mezcla(ancha, ch.camara(), k); }

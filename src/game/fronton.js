@@ -28,6 +28,7 @@ import { tusCualidades, tuPelotari, sumaPartido } from './pelotariProgreso.js';
 import { QUALITY } from '../util/quality.js';
 import { crowd3d, preparaPublico, conPiel, LUZ_PROPIA } from '../actors/crowd3d.js';
 import { crowdAnim, cocinaPublico, posturasRetrato } from '../actors/crowdAnim.js';
+import { juecesListos } from '../actors/npcGlb.js';
 import { officialHeight } from '../world/armas.js';
 import { drawTownArms } from '../ui/escudoImg.js';
 import { armsOfTown } from '../data/armas-navarra.js';
@@ -621,6 +622,8 @@ function fueraDeCamara(f, cam) {
 const PASEO_V = 1.4;
 function paseoJuez(j, dt) {
   const P = j.paseo; if (!P) return;
+  // (espera: deja pasar al otro juez, que se le cruzaría por delante; mientras, quieto, mirando adonde va a ir)
+  if (P.espera > 0) { P.espera -= dt; j.speed = 0; P.llega = false; j.mira = P.to; return; }
   const dx = P.to.x - j.pos.x, dz = P.to.z - j.pos.z, d = Math.hypot(dx, dz);
   if (d > 0.06) {
     const want = Math.atan2(dx, dz), giro = Math.atan2(Math.sin(want - j.heading), Math.cos(want - j.heading));
@@ -1274,7 +1277,10 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       if (seated && ligero && G.rt?.subePoco) { const pub = seated; pub.userData.espera = true; pub.listo?.then(() => { const s = G.rt.subePoco(pub, true); const mira = () => { if (s.listo()) pub.userData.espera = false; else setTimeout(mira, 120); }; mira(); }).catch(() => { pub.userData.espera = false; }); }
       // los operadores de las cámaras de la tele (en el Labrit), de pie detrás de ellas: con el público, en el mismo grupo
       if (seated && C.tvCrew?.length) {
-        const crew = crowd3d(C.tvCrew.map(([x, y, z, ry]) => { const v = C.group.localToWorld(new THREE.Vector3(x, y, z)); return [v.x, v.y, v.z, ry + yaw]; }), 'pelota', 1.36, { all3d: true, quietos: true });
+        // (en Herri Pilota, gente del público nuevo, un hombre o una mujer de unos cincuenta —crowdSprites.js, aficionPilota, 4 y 5—: con el
+        // conjunto de antes salían el futbolista del polo colorado, el pastor y el sanferminero. El autor, 14 dic 2026: «Se te han colado
+        // antiguos personajes»)
+        const crew = crowd3d(C.tvCrew.map(([x, y, z, ry]) => { const v = C.group.localToWorld(new THREE.Vector3(x, y, z)); return [v.x, v.y, v.z, ry + yaw]; }), PILOTA_APP ? SET_PUBLICO : 'pelota', PILOTA_APP ? ALTO_PUBLICO : 1.36, { all3d: true, quietos: true, solo: PILOTA_APP ? [4, 5] : null });
         seated.add(crew); const tick0 = seated.tick, dispose0 = seated.dispose;
         seated.tick = (t, ex, f, cam) => { tick0(t, ex, f, cam); crew.tick(t, 0, f, cam); }; seated.dispose = () => { dispose0(); crew.dispose(); };
       } } catch (e) { console.warn('público del frontón', e); apunta('público del frontón', e); }
@@ -1346,6 +1352,8 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     if (G.mode !== 'pelota') { fail(new Error('el vigilante devolvió el juego al pueblo mientras se preparaba el partido')); return; }
     marca(youName, rivName, 0, 0);
     // los jueces, en la contracancha (a la altura de la chapa, del 4 y del 7): levantan la mano en cada falta
+    try { await juecesListos(); } catch (e) { console.warn('jueces', e); }
+    if (G.disposed) { fail(new Error('el pueblo se ha rehecho mientras llegaban los jueces')); return; }
     try { jueces = G.pelotaJueces = makeJueces(G, fronton.court); } catch (e) { console.warn('jueces', e); apunta('jueces', e); }
     const rStats = rivalStats || pelotariStats(rivName, levelTier(level)); rStatsKeep = rStats;
     try { match = G.pelotaMatch = new PelotaMatch({
@@ -1418,6 +1426,13 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         else if (que === 'sostiene') JC[0].sostiene = a ? aW(a, a.y) : null;
         else if (que === 'vuelve' || que === 'casa') JC.forEach(j => { if (!j.casa0) return; j.sostiene = null;
           if (que === 'casa') { j.pos.x = j.casa0.x; j.pos.z = j.casa0.z; j.paseo = null; j.speed = 0; } else j.paseo = { to: new THREE.Vector3(j.casa0.x, 0, j.casa0.z), mira: null, casa: true }; });
+        // (de vuelta a sus sillas, sin cruzarse: el del 7 sale el primero de la fila y su silla está al otro lado, la del 4 —el autor, 14 dic
+        // 2026: «hacen movimientos extraños»—. Si sus caminos se cortan, el que llega más tarde al cruce espera a que pase el otro)
+        if (que === 'vuelve') { const [A, B] = JC, PA = A.paseo, PB = B.paseo;
+          if (PA && PB) { const ax = A.pos.x, az = A.pos.z, ux = PA.to.x - ax, uz = PA.to.z - az, bx = B.pos.x, bz = B.pos.z, vx = PB.to.x - bx, vz = PB.to.z - bz, den = ux * vz - uz * vx;
+            if (Math.abs(den) > 1e-6) { const s0 = ((bx - ax) * vz - (bz - az) * vx) / den, t0 = ((bx - ax) * uz - (bz - az) * ux) / den;
+              if (s0 > -0.1 && s0 < 1.1 && t0 > -0.1 && t0 < 1.1) { const dA = s0 * Math.hypot(ux, uz), dB = t0 * Math.hypot(vx, vz);
+                (dA > dB ? PA : PB).espera = 1.1 + Math.abs(dA - dB) * 0.2; } } } }
         return true;
       };
     }
