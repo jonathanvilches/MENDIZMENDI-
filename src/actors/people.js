@@ -143,7 +143,12 @@ export class Actor {
     }
     // las piernas siguen a lo que avanza de verdad (si algo le frena, no anda en el sitio ni patina)
     this.vSpeed = damp(this.vSpeed || 0, dt > 0 ? this.moved / dt : 0, 10, dt);
-    if (this.lookAt && this.speed < 0.3) this.heading = dampAngle(this.heading, Math.atan2(this.lookAt.x - this.pos.x, this.lookAt.z - this.pos.z), 5, dt);
+    // (mirando algo —el juez, la pelota—: primero la cabeza, que gira hasta unos 50° —animate, lookYaw—; el cuerpo solo se vuelve cuando la
+    // cabeza ya no llega, y entonces del todo, dando pasos —glbChar.js, _anclaPies—. Antes el cuerpo seguía la pelota sin parar, a
+    // pequeños giros, y los pies giraban sobre el suelo; el autor, 14 dic 2026, noche: «No quiero que nadie resbale o se gire resbalando»)
+    if (this.lookAt && this.speed < 0.3) { const want = Math.atan2(this.lookAt.x - this.pos.x, this.lookAt.z - this.pos.z), dif = Math.abs(Math.atan2(Math.sin(want - this.heading), Math.cos(want - this.heading)));
+      if (dif > 0.8) this._vuelve = true; else if (dif < 0.12) this._vuelve = false;
+      if (this._vuelve) this.heading = dampAngle(this.heading, want, 4, dt); } else this._vuelve = false;
     // la altura sube y baja con el suelo poco a poco (un escalón se sube, no se salta de golpe)
     const g = this.alto ?? groundHeight(this.pos.x, this.pos.z);
     this.pos.y = this.moved > 0 ? damp(this.pos.y, g, 16, dt) : g;
@@ -153,7 +158,9 @@ export class Actor {
     // (animaSiempre: en cada fotograma, esté donde esté el jugador —los jueces del partido de pelota, que no tienen jugador cerca y se
     // animaban a 15 imágenes por segundo, a tirones al lado de los pelotaris; el autor, 13 dic 2026: «vas a otro tipo de fps»—)
     const every = this.animaSiempre ? 0 : this.onScreen === false ? 0.3 : dP > 60 ? 0.066 : dP > 40 ? 0.033 : 0;   // a la vista, fluidos hasta 40 m
-    if (this.animAcc >= every) { this.animate(this.animAcc); this.animAcc = 0; }
+    // (antes de animar, el cuerpo ya donde está y mirando adonde mira en este fotograma: los pies que se quedan quietos en el suelo al girar
+    // —glbChar.js, _anclaPies— se calculan en el mundo; con el giro puesto después, el pie iba siempre un fotograma por detrás y resbalaba)
+    if (this.animAcc >= every) { this.sync(); this.animate(this.animAcc); this.animAcc = 0; }
     this.sync();
   }
   /** Ir a un sitio por las calles (camino de nav.js, que se busca en unos fotogramas: mientras, espera donde está). Sin

@@ -221,11 +221,12 @@ function retratos(G, key, ch) {
       fragmentShader: 'uniform sampler2D uTinte; uniform float conT, conCami; varying vec2 vUv; varying vec2 vRopa; void main() { vec3 m = conT > 0.5 ? texture2D(uTinte, vUv).rgb : vec3(0.0); if (conCami > 0.5) m.g *= 1.0 - max(smoothstep(0.35, 0.75, vRopa.x), smoothstep(0.35, 0.75, vRopa.y)); gl_FragColor = vec4(m, 1.0); }' });
     const copiaM = conTinte ? new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: celdaM.texture, blending: THREE.NoBlending, depthTest: false, depthWrite: false })) : null;
     const escenaCopiaM = new THREE.Scene(); if (copiaM) escenaCopiaM.add(copiaM);
-    // (su color, con un poco de volumen: más claro de frente y arriba, algo más oscuro en los costados; la luz del sitio
-    // la pone luego el material del retrato, igual que a los de cerca)
+    // (su color, con volumen: el mismo de los de cerca —crowdAnim.js, VOLUMEN—, la luz de arriba y de un lado, los bordes algo más oscuros
+    // y las piernas, en la sombra del banco de delante; 14 dic 2026, el autor: «parecen en 2D». La luz del sitio la pone luego el material
+    // del retrato, igual que a los de cerca)
     const pinta0 = (map) => new THREE.ShaderMaterial({ vertexColors: true, blending: THREE.NoBlending, uniforms: { map: { value: map }, conMapa: { value: map ? 1 : 0 } },
-      vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vC; void main() { vUv = uv; vN = normalize(normalMatrix * normal); vC = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'uniform sampler2D map; uniform float conMapa; varying vec2 vUv; varying vec3 vN; varying vec3 vC; void main() { vec3 a = conMapa > 0.5 ? texture2D(map, vUv).rgb * vC : vC; float s = 0.78 + 0.3 * max(dot(normalize(vN), normalize(vec3(0.25, 0.55, 1.0))), 0.0); gl_FragColor = vec4(a * s, 1.0); }' });
+      vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vC; varying float vY; void main() { vUv = uv; vN = normalize(normalMatrix * normal); vC = color; vY = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform sampler2D map; uniform float conMapa; varying vec2 vUv; varying vec3 vN; varying vec3 vC; varying float vY; void main() { vec3 a = conMapa > 0.5 ? texture2D(map, vUv).rgb * vC : vC; vec3 n = normalize(vN); float s = mix(0.66, 1.12, smoothstep(-0.4, 0.9, dot(n, normalize(vec3(-0.45, 0.78, 0.45))))) * mix(0.78, 1.0, smoothstep(0.04, 0.5, abs(n.z))) * mix(0.6, 1.0, smoothstep(0.08, 0.62, vY)); gl_FragColor = vec4(a * s, 1.0); }' });
     // (la camiseta de los pelotaris de las cuadrillas, pintada encima como en el público animado: crowdSprites.js CAMI_GLSL)
     const pinta = (map, cami = null) => { const m = pinta0(map); if (!cami) return m;
       Object.assign(m.uniforms, camiUniforms(cami.ropa), { uCamiCol: { value: cami.col } });

@@ -2167,6 +2167,14 @@ export class PelotaMatch {
         // (y si aun así quedan a menos de 0,75 m, se separa)
         const d = Math.hypot(rx, rz); if (d < 0.75 && d > 1e-4) { const e = (0.75 - d) * 0.5; a.ox -= rx / d * e; a.oz -= rz / d * e; }
       }
+      // (Y A LOS JUECES, igual: al volver de la chapa, el colorado atravesaba a la jueza, que vuelve a su silla desde su lado de la fila —14 dic
+      // 2026, noche; el autor: «Que no se traspasen cuerpos»—. Sus sitios, en las medidas de la cancha: los pone game/fronton.js cada fotograma)
+      for (const J of this.obstaculos || []) {
+        const rx = J.x - a.x, rz = J.z - a.z, wx = -va[0], wz = -va[1], w2 = wx * wx + wz * wz;
+        const t = w2 > 1e-6 ? Math.max(0, Math.min(1.2, -(rx * wx + rz * wz) / w2)) : 0, cx = rx + wx * t, cz = rz + wz * t, dc = Math.hypot(cx, cz);
+        if (dc < 0.95) { const lado = dx * cz - dz * cx, sg = Math.abs(lado) < 0.05 ? 1 : lado > 0 ? 1 : -1, k = (0.95 - dc) * 6 * dt; a.ox += dz * sg * k; a.oz += -dx * sg * k; }
+        const d = Math.hypot(rx, rz); if (d < 0.75 && d > 1e-4) { const e = (0.75 - d) * 0.5; a.ox -= rx / d * e; a.oz -= rz / d * e; }
+      }
     }
   }
   // (si el comentarista está hablando, la frase del golpe se pierde, también la del gancho: llegaría tarde y nombraría un
@@ -2604,7 +2612,11 @@ export class PelotaMatch {
             if (elMio && viene) hacia(b.x, b.z, Math.max(0, Math.min(1, (ESTIRA.empieza - Math.hypot(d, b.y - 1)) / (ESTIRA.empieza - ESTIRA.llega))));
           }
         }
-        const kL = 1 - Math.exp(-30 * dt); Lg.x += (tx - Lg.x) * kL; Lg.z += (tz - Lg.z) * kL;
+        // (y como mucho a 3,5 m/s, un paso rápido: al cambiar de cuenta —de ir a la pelota a cuadrar la mano con ella— la figura saltaba
+        // hasta 27 cm en un fotograma, a 8 m/s, y los pies se iban por el suelo sin dar el paso. El autor, 14 dic 2026, noche: «No quiero
+        // que nadie resbale»)
+        const kL = 1 - Math.exp(-30 * dt); let sx = (tx - Lg.x) * kL, sz = (tz - Lg.z) * kL; const sl = Math.hypot(sx, sz), smax = 3.5 * dt;
+        if (sl > smax) { sx *= smax / sl; sz *= smax / sl; } Lg.x += sx; Lg.z += sz;
         // (lo que se mueve la figura por colocarse, para que las piernas lo anden: st.speed, back y lado)
         if (dt > 0) { const kv = 1 - Math.exp(-dt / 0.08); Lg.vx += ((Lg.x - x0) / dt - Lg.vx) * kv; Lg.vz += ((Lg.z - z0) / dt - Lg.vz) * kv; }
         px += Lg.x; pz += Lg.z; }

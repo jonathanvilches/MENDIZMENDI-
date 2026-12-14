@@ -62,7 +62,7 @@ mat3 cabRot(vec2 g) { float cy = cos(g.x), sy = sin(g.x), cp = cos(g.y), sp = si
 // cuadro lo pone el reloj, con el desfase de cada uno en el primero, y no hay que mandar nada a la tarjeta)
 const SKIN_NORMAL = `#include <beginnormal_vertex>
   float cA = aAnim.x, cB = aAnim.y, cT = aAnim.z;
-  if (cT < 0.0) { float cu = mod(uT * uQuieto.z + aAnim.x, uQuieto.y); cA = uQuieto.x + floor(cu); cB = uQuieto.x + mod(floor(cu) + 1.0, uQuieto.y); cT = fract(cu); }
+  if (cT < 0.0) { float cu = mod(uT * uQuieto.z + aAnim.x, uQuieto.y), q0 = uQuieto.x + aAnim.y * uQuieto.y; cA = q0 + floor(cu); cB = q0 + mod(floor(cu) + 1.0, uQuieto.y); cT = fract(cu); }   // (aAnim.y: su manera de estar sentado, 1b)
   mat4 skM = pielM(cA) * (1.0 - cT) + pielM(cB) * cT;
   // (LA CABEZA, QUE SIGUE LA PELOTA, como los botilleros —fronton.js sigueBola—: sobre el cuello y en la malla sin mover, antes de la
   // postura; hacia los lados hasta 60° y un poco arriba o abajo. aMira: cuánto mira —0, distraído o andando— y con cuánto retraso)
@@ -111,7 +111,18 @@ const EQ_LUZ2 = `{ float lT = dot(totalEmissiveRadiance, vec3(0.2126, 0.7152, 0.
 const TINTE_FRAG = `diffuseColor.rgb = tinteAf(diffuseColor.rgb, vMapUv, 1.0);\n`;
 const TINTE_LUZ = `totalEmissiveRadiance = tinteAf(totalEmissiveRadiance, vEmissiveMapUv, ${LUZ_PROPIA.toFixed(3)});\n`;
 const SKIN_POS = `#include <begin_vertex>
-  transformed = (skM * vec4(uCuello + cabR * (transformed - uCuello), 1.0)).xyz;`;
+  transformed = (skM * vec4(uCuello + cabR * (transformed - uCuello), 1.0)).xyz;
+  vOclu = mix(0.6, 1.0, smoothstep(0.08, 0.62, transformed.y));`;
+// EL VOLUMEN DEL PÚBLICO (14 dic 2026, noche; el autor: «el público hace movimientos muy básicos y parecen en 2D»). Con su luz propia y el
+// cielo, de frente salían del mismo color por todas partes, como recortables. Ahora, encima de la luz del sitio: una luz principal desde
+// arriba y un lado, fija respecto a la cámara, que aclara lo que mira hacia ella y oscurece los costados; los bordes, algo más oscuros,
+// que recortan la figura; y de las rodillas para abajo, la sombra del banco de delante y del propio cuerpo (vOclu, por la altura de cada
+// punto de la figura ya movida: sentado o de pie)
+const VOLUMEN = `{ vec3 nV = normalize(normal), vV = normalize(vViewPosition);
+  float kF = dot(nV, normalize(vec3(-0.45, 0.78, 0.45)));
+  float forma = mix(0.64, 1.12, smoothstep(-0.4, 0.9, kF)), borde = mix(0.78, 1.0, smoothstep(0.04, 0.5, abs(dot(nV, vV))));
+  outgoingLight *= forma * borde * vOclu; }
+  #include <opaque_fragment>`;
 function conEsqueleto(m, tex, quieto, clave, color = false, ropa = null, tinte = null, cab = null) {
   conPiel(m); const prev = m.onBeforeCompile;
   m.onBeforeCompile = function (sh, r) {
@@ -120,13 +131,14 @@ function conEsqueleto(m, tex, quieto, clave, color = false, ropa = null, tinte =
     Object.assign(sh.uniforms, { uMiraA, uMiraB, uCuello: { value: cab?.cuello || new THREE.Vector3() }, uCabL: { value: cab?.L || new THREE.Vector3() }, uCabH: { value: cab?.H || new THREE.Vector4(-9, -9, -9, -9) } });
     if (ropa) Object.assign(sh.uniforms, camiUniforms(ropa));
     if (tinte) Object.assign(sh.uniforms, tinteUniforms(tinte));
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + SKIN_DECL + (ropa ? '\nvarying vec3 vRest;' : '') + (tinte ? '\n' + TINTE_VERT : '')).replace('#include <beginnormal_vertex>', SKIN_NORMAL).replace('#include <begin_vertex>', (ropa ? '\nvRest = position;\n' : '') + (tinte ? TINTE_VERT_MAIN + '\n' : '') + SKIN_POS);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vOclu;\n' + SKIN_DECL + (ropa ? '\nvarying vec3 vRest;' : '') + (tinte ? '\n' + TINTE_VERT : '')).replace('#include <beginnormal_vertex>', SKIN_NORMAL).replace('#include <begin_vertex>', (ropa ? '\nvRest = position;\n' : '') + (tinte ? TINTE_VERT_MAIN + '\n' : '') + SKIN_POS);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRopa; varying vec3 vEquipo;' + (ropa ? '\n' + CAMI_DECL : '') + (tinte ? '\n' + TINTE_GLSL : '')).replace('#include <roughnessmap_fragment>', (ropa ? 'vec3 cPre = diffuseColor.rgb;\n' : '') + (tinte ? TINTE_FRAG : '') + (ropa ? EQ_FRAG2 : EQ_FRAG));
     // (los de lejos, sin textura: su color, también como luz propia, como en crowd3d)
     if (color) sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * ' + LUZ_PROPIA.toFixed(2) + ';');
     sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', (ropa ? 'vec3 ePre = totalEmissiveRadiance;\n' : '') + (tinte ? TINTE_LUZ : '') + (ropa ? EQ_LUZ2 : EQ_LUZ));
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vOclu;').replace('#include <opaque_fragment>', VOLUMEN);
   };
-  m.customProgramCacheKey = () => clave + (ropa ? '|camiAf' : '|eq') + (tinte ? '|tinte' : '');
+  m.customProgramCacheKey = () => clave + (ropa ? '|camiAf' : '|eq') + (tinte ? '|tinte' : '') + '|vol';
   // (para que runtime.subePoco y upload encuentren la textura de los huesos y la suban con las demás)
   m.uniforms = { uHuesos: { value: tex } }; if (tinte) m.uniforms.uTinte = { value: tinte.tex };
   return m;
@@ -624,7 +636,8 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
   // el puño abajo, y en la grada parecía una reverencia; además no acababa como empezaba y el bucle daba un salto)
   // cómo se sienta cada figura, para que no estén todos igual: las manos en los muslos, más cerca de la rodilla o recogidas
   // hacia dentro, casi juntas en el regazo
-  const SENT = [par(mMuslo()), par(mMuslo(-0.04, 0.03), mMuslo(0.05)), par(mMuslo(0.06, 0.05)), par(mMuslo(0.05), mMuslo(-0.04, 0.035))][num % 4];
+  // (la mano que va hacia la cadera y hacia dentro, no tanto: en el abuelo se metía en la tripa —medido, audita-publico.mjs—)
+  const SENT = [par(mMuslo()), par(mMuslo(-0.04, 0.03), mMuslo(0.05)), par(mMuslo(0.06, 0.05)), par(mMuslo(0.05), mMuslo(0, 0.02))][num % 4];
   // (sentado encima del asiento, no metido en él. El autor, 19 de noviembre de 2026: «los aficionados no están sentados
   // encima de las butacas… es como si estuvieran traspasando la butaca». culoObj es la altura del asiento sobre los pies,
   // en las medidas de la figura: ya sentado, se mide lo más bajo del culo y de detrás de los muslos (lo que mueven la
@@ -650,6 +663,30 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
   }
   // 1. sentado, mirando el juego: la cabeza sigue la pelota de un lado a otro y el cuerpo respira (4 s, en bucle)
   graba('quieto', 20, (k) => { const p = k / 20 * Math.PI * 2; postura({ u: 0, inclina: 0.05 + 0.02 * Math.sin(p * 2), giro: 0.07 * Math.sin(p), cabeza: 0.3 * Math.sin(p), brazos: SENT }); }, FPS_QUIETO);
+  // 1b. OTRAS MANERAS DE ESTAR SENTADO (14 dic 2026, noche; el autor: «el público hace movimientos muy básicos»). Todos estaban igual, con
+  // las manos en los muslos. Ahora cada uno tiene la suya, y de vez en cuando la cambia: echado hacia delante, con
+  // los codos sobre los muslos y las manos juntas, como quien sufre el tanto; echado hacia atrás, apoyado en las manos; y vuelto
+  // hacia el de al lado, hablándole y acompañando con la mano. Del mismo largo que «quieto» y justo detrás de él en la tarjeta: el
+  // sombreador pone la de cada uno con el reloj, sin mandar nada (aAnim.y, cuál). Todo con las manos donde tocan, sin meterse en el cuerpo
+  const MANERAS = ['quietoCodos', 'quietoAtras', 'quietoHablaI', 'quietoHablaD'];
+  {
+    // · los brazos cruzados: cada mano sobre el brazo del otro lado, la izquierda por encima y un poco más adelante
+    // · los codos en los muslos, junto a las rodillas, y las manos juntas delante, colgando entre las rodillas
+    const mCodos = (i) => { const sg = i ? -1 : 1, K0 = wp(piernas[0].lo), K1 = wp(piernas[1].lo), w = K0.distanceTo(K1) / 2, C = K0.clone().add(K1).multiplyScalar(0.5);
+      manoA(i, C.add(V(sg * Math.min(0.03, w * 0.3), 0.02, 0.1)), V(sg * 0.35, -1, -0.6), V(-sg, -0.25, 0.1), V(-sg * 0.3, -0.45, 1)); cierra(i, 0.45); };
+    // · echado hacia atrás, apoyado en las manos, con las palmas en el banco por detrás y por fuera de la cadera y los brazos casi estirados
+    // (antes, la barbilla en la mano: de frente, la mano tapaba la cara)
+    const mAtras = (i) => { const sg = i ? -1 : 1, J = wp(piernas[i].up);
+      manoA(i, J.clone().add(V(sg * (GORDO[i] + 0.09), -GORDO[i] * 0.6, -0.15)), V(sg * 0.35, 0.1, -1), V(0, -1, 0), V(sg * 0.35, 0, -1)); cierra(i, 0.15); };
+    // · hablando: la mano del lado del otro sube un poco y acompaña lo que dice, con la palma hacia arriba; la otra, en su muslo
+    const mHabla = (lado, g) => (i) => { if (i !== lado) return mMuslo()(i);
+      const sg = i ? -1 : 1, S = wp(B[(i ? 'Right' : 'Left') + 'Arm']), L = S.distanceTo(wp(B[(i ? 'Right' : 'Left') + 'ForeArm'])) + wp(B[(i ? 'Right' : 'Left') + 'ForeArm']).distanceTo(wp(B[(i ? 'Right' : 'Left') + 'Hand']));
+      manoA(i, S.clone().add(V(sg * L * 0.12, -L * (0.62 - 0.12 * g), L * (0.55 + 0.08 * g))), V(sg * 0.6, -1, -0.3), V(-sg * 0.3, 1, -0.1), V(sg * 0.25, 0.15, 1)); cierra(i, 0.25 + 0.1 * (1 - g)); };
+    graba('quietoCodos', 20, (k) => { const p = k / 20 * Math.PI * 2; postura({ u: 0, inclina: 0.5 + 0.02 * Math.sin(p * 2), cabeceo: -0.35, giro: 0.04 * Math.sin(p), cabeza: 0.2 * Math.sin(p), brazos: () => { mCodos(0); mCodos(1); } }); }, FPS_QUIETO);
+    graba('quietoAtras', 20, (k) => { const p = k / 20 * Math.PI * 2; postura({ u: 0, inclina: -0.17 + 0.012 * Math.sin(p * 2), cabeceo: 0.1, giro: 0.05 * Math.sin(p), cabeza: 0.3 * Math.sin(p), brazos: () => { mAtras(0); mAtras(1); } }); }, FPS_QUIETO);
+    for (const [nombre, lado, sg] of [['quietoHablaI', 0, 1], ['quietoHablaD', 1, -1]])
+      graba(nombre, 20, (k) => { const p = k / 20 * Math.PI * 2, g = Math.max(0, Math.sin(p * 2)) * (k < 16 ? 1 : 0); postura({ u: 0, inclina: 0.06, giro: sg * 0.26, cabeza: sg * (0.62 + 0.05 * Math.sin(p * 3)), cabeceo: 0.03 * g, brazos: par(mHabla(lado, g), mHabla(lado, g)) }); }, FPS_QUIETO);
+  }
   // 2. levantarse (0,6 s): el cuerpo se echa hacia delante, la cadera avanza sobre los pies y sube; los brazos van ya
   // hacia la celebración de cada uno, para que el paso de una a otra no dé un salto
   // (a los brazos en alto, en dos tiempos: primero sueltan los muslos y caen junto al cuerpo, y luego suben por los lados. De una vez, hueso a
@@ -724,6 +761,7 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
   const tex = new THREE.DataTexture(data, W, Hf, THREE.RGBAFormat, THREE.FloatType);
   tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
   const quieto = new THREE.Vector3(clips.quieto.f0, clips.quieto.n, FPS_QUIETO);
+  clips.maneras = MANERAS.filter(nm => clips[nm] && clips[nm].f0 === clips.quieto.f0 + clips.quieto.n * (MANERAS.indexOf(nm) + 1)).length;
   // (la cabeza que mira: el cuello en la malla sin mover, dónde queda sentado y tranquilo, y los huesos que giran; solo las figuras
   // de una pieza, que en las de varias el pelo va aparte y se quedaría quieto; y con la malla de pie, que el giro es alrededor de su vertical)
   let cab = null; { const kN = kH('Neck'), kC = kH('Head'), cu = aMalla('Neck') || aMalla('Head');
@@ -841,6 +879,14 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
   // sin carácter. Ahora: su ánimo —unos se levantan casi siempre, otros casi nunca—, su gesto de siempre —el que más le sale, con alguna
   // variación— y su reflejo —el que salta al instante y el que se entera tarde, siempre igual—. Los de las cuadrillas, más animados)
   const animo = new Float32Array(n), reflejo = new Float32Array(n), favorito = new Int8Array(n).fill(-1);
+  // (su manera de estar sentado —cocinaFigura, 1b—: la de ahora, la de antes y cuándo empezó a cambiar; TV, lo que tarda en cambiar)
+  const vari = new Int8Array(n), variA = new Int8Array(n), variT = new Float32Array(n).fill(-99), TV = 1.1;
+  // (cuál le sale a cada uno: algo menos de la mitad, con las manos en los muslos; los demás, echados hacia delante o hacia atrás, o hablando)
+  // (los brazos cruzados se probaron y no: las manos asomaban por los lados y un antebrazo rozaba el otro)
+  const PESO_MANERA = [0.42, 0.15, 0.13, 0.15, 0.15];
+  const sorteaManera = (i, salvo = -1) => { const M = F?.[figs[i]]?.clips?.maneras || 0; if (!M) return 0; let tot = 0; for (let k = 0; k <= M; k++) if (k !== salvo) tot += PESO_MANERA[k];
+    let r = Math.random() * tot; for (let k = 0; k <= M; k++) { if (k === salvo) continue; if ((r -= PESO_MANERA[k]) <= 0) return k; } return 0; };
+  let proxManera = 4, cambiaHasta = -1;
   for (let i = 0; i < n; i++) { const a = Math.random(); animo[i] = equipo[i] ? 0.35 + 0.65 * a : a; reflejo[i] = 0.05 + Math.pow(Math.random(), 1.6) * 0.85; }
   { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s3 = new THREE.Vector3();
     for (let i = 0; i < n; i++) {
@@ -856,6 +902,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
   const near = new Int32Array(n);
   group.listo = cocinaPublico(set, asiento != null ? asiento / (height / 1.5) : null).then(G => {
     F = G; const cuenta = new Array(NF).fill(0); for (let i = 0; i < n; i++) cuenta[figs[i]]++;
+    for (let i = 0; i < n; i++) vari[i] = variA[i] = sorteaManera(i);
     cerca = F.map((f, k) => { const im = mallaPublico(f, Math.max(1, Math.min(cuenta[k], KC)), true); group.add(im); return im; });
     lejos = F.map((f, k) => { const im = mallaPublico(f, Math.max(1, cuenta[k]), false); group.add(im); return im; });
     // (LOS QUE LLEGAN TARDE: el autor, 13 dic, «alguno que llegue y se siente». Al empezar, unos pocos de las puntas de las filas aún no han
@@ -883,6 +930,9 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
   }
   // qué hace cada uno al celebrar: 0 el puño, 1 salta con los brazos arriba, 2 aplaude de pie, 3 aplaude sentado
   const TIPOS = [['subeA', 'puno'], ['subeB', 'salta'], ['subeC', 'aplaudePie'], ['entraAp', 'aplaude']], MZ = 0.15, BAJA_V = 0.8;
+  // (de su manera de estar sentado a la de celebrar, y vuelta: desde las manos en los muslos, en un momento; desde echado hacia atrás o hablando,
+  // con algo más de calma —0,4 s—, que de una a otra va el brazo de un sitio a otro)
+  const mzDe = (i) => vari[i] ? 0.4 : MZ;
   const partes = (i) => { const C = F[figs[i]].clips, [e, l] = TIPOS[tipo[i]]; return [C[e], C[l] || C.salta]; };
   function programa(t, len, todos = false, lado = null) {
     // (cuántos se levantan: en un tanto cualquiera, uno de cada cuatro, y los demás aplauden sentados; en un buen tanto o
@@ -894,7 +944,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
       const nombre = F[figs[i]].nombre, mayor = /abuel/.test(nombre), peque = /ni[nñ][oa]/.test(nombre);
       if (ini[i] >= 0 && t < fin[i]) {
         // (ya está celebrando: si aún no ha empezado a sentarse, sigue un poco más)
-        const [E, L] = partes(i), t2 = t - ini[i] - MZ - (E.n - 1) / FPS;
+        const [E, L] = partes(i), t2 = t - ini[i] - mzDe(i) - (E.n - 1) / FPS;
         if (t2 < sost[i]) { const lp = L.n / L.fps, mas = Math.max(0, Math.ceil((t2 + len * dur[i] * 0.8 - sost[i]) / lp)) * lp; sost[i] += mas; fin[i] += mas; hasta = Math.max(hasta, fin[i]); }
         continue;
       }
@@ -911,7 +961,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
       if (!F[figs[i]].clips[TIPOS[tipo[i]][1]]) tipo[i] = 1;   // (un personaje sin clip de celebrar)
       const [E, L] = partes(i), lp = L.n / L.fps, e = (E.n - 1) / FPS;
       ini[i] = t + reflejo[i] * (0.8 + 0.4 * Math.random()); sost[i] = Math.max(1, Math.round(len * dur[i] * (0.8 + 0.4 * animo[i]) / lp)) * lp;
-      fin[i] = ini[i] + MZ + e + sost[i] + e / BAJA_V + MZ; hasta = Math.max(hasta, fin[i]);
+      fin[i] = ini[i] + mzDe(i) + e + sost[i] + e / BAJA_V + mzDe(i); hasta = Math.max(hasta, fin[i]);
     }
   }
   // LOS QUE SE LEVANTAN Y SE VAN (30 nov 2026). De vez en cuando, uno de los que se ven se levanta: o se queda de pie un
@@ -920,8 +970,9 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
   // en el que no tiene a nadie: por su propia fila hacia fuera, sin pasar por delante de nadie (el autor: «ten cuidado
   // porque no sé yo si hay mucho espacio para movimiento»); y desaparece cuando ya no se le ve
   const pz = new Int8Array(n), pt0 = new Float64Array(n), pdir = new Int8Array(n), plar = new Float32Array(n), pdur = new Float32Array(n);
+  const pvis = new Float64Array(n).fill(-99);   // (cuándo se le dibujó andando por última vez)
   let proximo = 5 + Math.random() * 6, forzado = null; const lista = [];
-  const GIRO = 0.55, FUNDE = 0.25, DELANTE = 0.1, VEL = 0.85, LARGO = 14;
+  const GIRO = 0.7, DELANTE = 0.1, VEL = 0.85, LARGO = 14, PG = 0.6;   // (PG: el ritmo de los pasos al girarse)
   // ¿hacia qué lado de su fila no tiene a nadie? (+1, -1 o 0: por ninguno). Los de su fila: a la misma altura, en la misma
   // línea de asientos (a menos de 35 cm hacia delante o hacia atrás)
   function libre(i) {
@@ -953,13 +1004,13 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
   function paseo(i, t) {
     const C = F[figs[i]].clips, Sb = C.subeN, Dp = C.dePie, Cm = C.camina, Qc = C.quieto, eS = (Sb.n - 1) / FPS, sc = kI[i] * height / 1.5, W = plar[i] / (VEL * sc);
     // (de pie esperando: entre un cuadro y el siguiente, mezclados —antes, de cinco en cinco por segundo, a saltos—)
-    const quieto = Qc.f0 + Math.floor((t * FPS_QUIETO + fase[i]) % Qc.n), fP = (t * FPS_QUIETO + fase[i]) % Dp.n, kP = Math.floor(fP), pie = Dp.f0 + kP, pie2 = Dp.f0 + (kP + 1) % Dp.n, kpie = fP - kP;
+    const quieto = Qc.f0 + vari[i] * Qc.n + Math.floor((t * FPS_QUIETO + fase[i]) % Qc.n), fP = (t * FPS_QUIETO + fase[i]) % Dp.n, kP = Math.floor(fP), pie = Dp.f0 + kP, pie2 = Dp.f0 + (kP + 1) % Dp.n, kpie = fP - kP;
     const sube = (x) => { const f = Math.max(0, Math.min(Sb.n - 1, x * FPS)), kk = Math.min(Sb.n - 2, Math.floor(f)); out[0] = Sb.f0 + kk; out[1] = Sb.f0 + kk + 1; out[2] = f - kk; };
     const anda = (x) => { const f = (x * Cm.fps) % Cm.n, kk = Math.floor(f); out[0] = Cm.f0 + kk; out[1] = Cm.f0 + (kk + 1) % Cm.n; out[2] = f - kk; };
     const mezcla = (a, b, k) => { out[0] = a; out[1] = b; out[2] = Math.max(0, Math.min(1, k)); };
     const lento = (x) => x * x * (3 - 2 * x);
-    let x = t - pt0[i]; donde[0] = donde[1] = donde[2] = 0;
-    const fin = () => { pz[i] = 0; const j = lista.indexOf(i); if (j >= 0) lista.splice(j, 1); out[0] = fase[i]; out[1] = 0; out[2] = -1; };
+    pvis[i] = t; let x = t - pt0[i]; donde[0] = donde[1] = donde[2] = 0;
+    const fin = () => { pz[i] = 0; const j = lista.indexOf(i); if (j >= 0) lista.splice(j, 1); out[0] = fase[i]; out[1] = vari[i]; out[2] = -1; };
     if (pz[i] === 1 || pz[i] === 2) {
       if (x < MZ) return mezcla(quieto, Sb.f0, x / MZ); x -= MZ;
       if (x < eS) return sube(x); x -= eS;
@@ -968,18 +1019,20 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
         if (x < eS / BAJA_V) return sube(eS - x * BAJA_V); x -= eS / BAJA_V;
         if (x < MZ) return mezcla(Sb.f0, quieto, x / MZ); return fin();
       }
-      if (x < GIRO) { const u = lento(x / GIRO); donde[1] = DELANTE * u; donde[2] = pdir[i] * u; return mezcla(pie, pie2, kpie); } x -= GIRO;
+      // (SE GIRA DANDO PASOS. El autor, 14 dic 2026, noche: «No quiero que nadie resbale o se gire resbalando». Se volvía hacia el pasillo
+      // —un cuarto de vuelta en medio segundo— con los pies quietos de estar de pie, girando sobre ellos; ahora, ya con los pasos de andar,
+      // algo más despacio, que siguen sin cortes al echar a andar)
+      if (x < GIRO) { const u = lento(x / GIRO); donde[1] = DELANTE * u; donde[2] = pdir[i] * u; anda(x * PG); if (x < 0.15) mezcla(pie, out[0], x / 0.15); return; } x -= GIRO;
       donde[1] = DELANTE; donde[2] = pdir[i];
-      if (x < FUNDE) return mezcla(pie, Cm.f0, x / FUNDE); x -= FUNDE;
-      if (x < W) { donde[0] = pdir[i] * plar[i] * (x / W); return anda(x); }
+      if (x < W) { donde[0] = pdir[i] * plar[i] * (x / W); return anda(x + GIRO * PG); }
       return seVa(i, t, plar[i]);
     }
     if (pz[i] === 3) { out[2] = -2; return; }
     // (vuelve: de donde se fue, andando hacia su asiento; se vuelve hacia el frontón y se sienta)
     donde[1] = DELANTE; donde[2] = -pdir[i];
     if (x < W) { donde[0] = pdir[i] * plar[i] * (1 - x / W); return anda(x); } x -= W;
-    if (x < FUNDE) return mezcla(Cm.f0, pie, x / FUNDE); x -= FUNDE;
-    if (x < GIRO) { const u = 1 - lento(x / GIRO); donde[1] = DELANTE * u; donde[2] = -pdir[i] * u; return mezcla(pie, pie2, kpie); } x -= GIRO;
+    // (y al volver, se gira hacia el frontón también dando pasos, y al final se queda de pie para sentarse)
+    if (x < GIRO) { const u = 1 - lento(x / GIRO); donde[1] = DELANTE * u; donde[2] = -pdir[i] * u; anda(W + x * PG); if (x > GIRO - 0.15) mezcla(out[0], pie, (x - (GIRO - 0.15)) / 0.15); return; } x -= GIRO;
     donde[1] = 0; donde[2] = 0;
     if (x < eS / BAJA_V) return sube(eS - x * BAJA_V); x -= eS / BAJA_V;
     if (x < MZ) return mezcla(Sb.f0, quieto, x / MZ); return fin();
@@ -988,18 +1041,22 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
   const out = [0, 0, -1];
   function cuadro(i, t) {
     const C = F[figs[i]].clips, Qc = C.quieto;
-    if (ini[i] < 0 || t < ini[i] || t >= fin[i]) { if (ini[i] >= 0 && t >= fin[i]) ini[i] = -1; out[0] = fase[i]; out[1] = 0; out[2] = -1; return; }
-    const quieto = Qc.f0 + Math.floor((t * FPS_QUIETO + fase[i]) % Qc.n), [E, L] = partes(i), e = (E.n - 1) / FPS;
+    if (ini[i] < 0 || t < ini[i] || t >= fin[i]) { if (ini[i] >= 0 && t >= fin[i]) ini[i] = -1;
+      // (cambiando de manera de estar sentado: de una a otra, cuadro a cuadro)
+      const xv = t - variT[i]; if (xv >= 0 && xv < TV) { const kq = Math.floor((t * FPS_QUIETO + fase[i]) % Qc.n); out[0] = Qc.f0 + variA[i] * Qc.n + kq; out[1] = Qc.f0 + vari[i] * Qc.n + kq; out[2] = suave(0, 1, xv / TV); return; }
+      out[0] = fase[i]; out[1] = vari[i]; out[2] = -1; return; }
+    const quieto = Qc.f0 + vari[i] * Qc.n + Math.floor((t * FPS_QUIETO + fase[i]) % Qc.n), [E, L] = partes(i), e = (E.n - 1) / FPS;
     let x = t - ini[i];
-    if (x < MZ) { out[0] = quieto; out[1] = E.f0; out[2] = x / MZ; return; }
-    x -= MZ;
+    const mz = mzDe(i);
+    if (x < mz) { out[0] = quieto; out[1] = E.f0; out[2] = suave(0, 1, x / mz); return; }
+    x -= mz;
     if (x < e) { const f = x * FPS, k = Math.floor(f); out[0] = E.f0 + k; out[1] = E.f0 + Math.min(E.n - 1, k + 1); out[2] = f - k; return; }
     x -= e;
     if (x < sost[i]) { const f = (x * L.fps) % L.n, k = Math.floor(f); out[0] = L.f0 + k; out[1] = L.f0 + (k + 1) % L.n; out[2] = f - k; return; }
     x -= sost[i];
     if (x < e / BAJA_V) { const f = (1 - x / (e / BAJA_V)) * (E.n - 1), k = Math.min(E.n - 2, Math.floor(f)); out[0] = E.f0 + k; out[1] = E.f0 + k + 1; out[2] = f - k; return; }
     x -= e / BAJA_V;
-    out[0] = E.f0; out[1] = quieto; out[2] = Math.min(1, x / MZ);
+    out[0] = E.f0; out[1] = quieto; out[2] = suave(0, 1, x / mz);
   }
   const m4 = new THREE.Matrix4(), tc = new THREE.Color(), pv = new THREE.Vector3(), pq = new THREE.Quaternion(), pe = new THREE.Euler(), ps = new THREE.Vector3();
   group.tick = (t, excite = 1, focus = 0, camera = null) => {
@@ -1015,8 +1072,16 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
     if (t >= proximo) { if (t >= hasta + 0.5 && lista.filter(j => pz[j] !== 3).length < 3) paseaUno(t); proximo = t + (forzado ? 0.2 : 6 + Math.random() * 10) / Math.max(1, Math.sqrt(nNear / 40)); }
     // (el que tiene el asiento vacío vuelve cuando le toca, aunque no se esté redibujando nadie; y mientras nadie anda ni
     // celebra, no se manda nada a la tarjeta)
+    // (el que anda y ya no se ve —otro plano, o vuelve a un asiento que no sale en cámara—: se acaba su paseo sin verle. Antes se quedaba
+    // «andando» para siempre: ocupaba el sitio de los que se levantan y la grada se recalculaba en cada cuadro)
+    for (let k = lista.length - 1; k >= 0; k--) { const i = lista[k]; if (pz[i] === 3 || t - Math.max(pvis[i], pt0[i]) < 0.6) continue;
+      if (pz[i] === 2) seVa(i, t, plar[i]); else { pz[i] = 0; lista.splice(k, 1); } }
     let mueve = false; for (const i of lista) { if (pz[i] === 3 && t - pt0[i] >= pdur[i]) { pz[i] = 4; pt0[i] = t; } if (pz[i] !== 3) mueve = true; }
-    const activo = t < hasta + 0.2 || mueve;
+    // (de vez en cuando, uno de los que se ven cambia de manera de estar sentado: se echa hacia delante o hacia atrás, se vuelve a hablar…)
+    if (t >= proxManera && nNear) { proxManera = t + (1.5 + Math.random() * 3) / Math.max(1, Math.sqrt(nNear / 40));
+      for (let intento = 0; intento < 6; intento++) { const i = near[Math.floor(Math.random() * nNear)]; if (pz[i] || (ini[i] >= 0 && t < fin[i]) || t - variT[i] < 7) continue;
+        variA[i] = vari[i]; vari[i] = sorteaManera(i, vari[i]); variT[i] = t; cambiaHasta = Math.max(cambiaHasta, t + TV); break; } }
+    const activo = t < hasta + 0.2 || mueve || t < cambiaHasta + 0.05;
     if (!activo && !otros && !sucio) return;
     sucio = activo;
     for (const im of cerca) im.count = 0; for (const im of lejos) im.count = 0;
@@ -1027,7 +1092,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
       const a = im.userData.anim.array, j = im.count * 3; a[j] = out[0]; a[j + 1] = out[1]; a[j + 2] = out[2];
       const qe = im.userData.eq.array, je = im.count * 4, ce = (F[figs[i]].ropa ? EQC_PILOTA : EQC)[equipo[i]]; if (ce) { qe[je] = ce.r; qe[je + 1] = ce.g; qe[je + 2] = ce.b; qe[je + 3] = 1; } else qe[je + 3] = 0;
       im.userData.tin.array.set(tin.subarray(i * 3, i * 3 + 3), im.count * 3);
-      { const am = im.userData.mir.array, jm = im.count * 2; am[jm] = pz[i] ? 0 : atn[i * 2]; am[jm + 1] = atn[i * 2 + 1]; }   // (el que anda mira por dónde va)
+      { const am = im.userData.mir.array, jm = im.count * 2; am[jm] = pz[i] ? 0 : vari[i] >= 3 ? 0.12 : atn[i * 2]; am[jm + 1] = atn[i * 2 + 1]; }   // (el que anda mira por dónde va; el que habla, al de al lado)
       tc.setRGB(luz[i], luz[i], luz[i]); im.setColorAt(im.count, tc);
       if (pz[i] && (donde[0] || donde[1] || donde[2])) { const y0 = yawI[i], fx = Math.sin(y0), fz = Math.cos(y0), rx = Math.cos(y0), rz = -Math.sin(y0), s = spots[i];
         pv.set(s[0] + rx * donde[0] + fx * donde[1], yI[i], s[2] + rz * donde[0] + fz * donde[1]);

@@ -1774,6 +1774,7 @@ export class GlbChar {
     if (this.giros && !globalThis.__sinFlexion) this._flexiona(dt);
     if (this.giros && !globalThis.__sinPisar) this._pisaSuelo(dt);
     if (this.giros && !globalThis.__sinFluido) this._sinTirones(dt);
+    if (!globalThis.__sinAncla) this._anclaPies(dt);
     // (el tobillo a su tope antes de sacar los pies del suelo: girar el pie puede meter la punta, y así la pierna la saca)
     if (this.giros && !globalThis.__sinTobilloJuego) this._tobillos();
     if (this.giros && !globalThis.__sinPiePlano) this._piePlano();
@@ -1858,6 +1859,66 @@ export class GlbChar {
     const H2 = x.H.getWorldPosition(T0.a).sub(S), Tl = T0.b.subVectors(T, S);
     if (H2.lengthSq() > 1e-10 && Tl.lengthSq() > 1e-10) ponMundo(x.A, new THREE.Quaternion().setFromUnitVectors(H2.normalize(), Tl.normalize()).multiply(x.A.getWorldQuaternion(new THREE.Quaternion())));
     ponMundo(x.H, qH.clone());
+  }
+  // (NADIE RESBALA AL GIRARSE. El autor, 14 dic 2026, noche: «Que todos los personajes del juego hagan movimientos humanos reales. Desde
+  // pasarle la pelota, girarse, levantarse, aplaudir, andar, correr… No quiero que nadie resbale o se gire resbalando». Parados, los cuerpos
+  // giraban con los pies pegados a la animación de quieto: medido en un partido entero, las puntas de los pies de jueces y pelotaris se
+  // deslizaban por el suelo —el juez, siguiendo la pelota con el cuerpo; el pelotari, colocándose o volviéndose al frontis—. Ahora, de pie
+  // y sin andar, cada pie se queda donde pisó —sitio y hacia dónde apunta— con la pierna doblándose lo justo, y cuando el cuerpo se ha
+  // girado o movido tanto que la pierna se tuerce —un palmo de sitio o 25° de giro—, da un paso: se levanta, va a donde lo pone la
+  // animación y vuelve a apoyarse; nunca los dos pies a la vez. Andando, corriendo, en un golpe, saltando o sentado, nada de esto: esos
+  // movimientos ya traen sus pasos. SIN=__sinAncla)
+  _anclaPies(dt = 1 / 30) {
+    const n = this.currentName || '', os = this.oneShot?.name || '';
+    const mueve = this.sentado || /^(Run|Sprint|Walk|Lateral|Shuffle|Back|Jog|Estirada|Jump|Land|Sienta|Levanta|Victoria|Baile)/.test(n)
+      || !!this.oneShot?.golpe || /^(Jump|Land|Estirada|Victoria|Celebrate2|Celebrate3|Baile|Sad2|Sienta|Levanta|Hit|Saque|Gancho|Volea|Derecha|Izquierda|Golpe)/.test(os);
+    const v = this.speed || 0, wq = mueve ? 0 : Math.max(0, Math.min(1, 1 - (v - 0.45) / 0.35)) * (1 - Math.min(1, Math.max(0, this._gePiernas ?? 0) * 3));
+    const A = this._anc || (this._anc = { w: 0, pies: null, P: [new THREE.Vector3(), new THREE.Vector3()], Q: [new THREE.Quaternion(), new THREE.Quaternion()], paso: [null, null], hay: false,
+      a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), d: new THREE.Vector3(), e: new THREE.Vector3(), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), q3: new THREE.Quaternion(), r0: new THREE.Vector3(), Y: new THREE.Vector3(0, 1, 0) });
+    A.w += (wq - A.w) * (1 - Math.exp(-dt / (wq > A.w ? 0.12 : 0.06)));
+    if (!A.pies) A.pies = ['Left', 'Right'].map(s => { const B = {}; this.root.traverse(o => { if (o.isBone) for (const k of ['UpLeg', 'Leg', 'Foot']) if (!B[k] && new RegExp('(^|[^A-Za-z])' + s + k + '$').test(o.name.replace(/^mixamorig:?/, ' '))) B[k] = o; }); return B.UpLeg && B.Leg && B.Foot && B.Leg.parent === B.UpLeg && B.Foot.parent === B.Leg ? B : null; });
+    if (!A.pies[0] || !A.pies[1]) return;
+    this.root.updateMatrixWorld(true);
+    const raiz = this.root.getWorldPosition(A.a), salto = A.hay && raiz.distanceTo(A.r0) > 0.5; A.r0.copy(raiz);
+    // (donde los pone la animación y hacia dónde apunta cada pie, solo el giro alrededor de la vertical)
+    const yawDe = (q) => { const f = A.e.set(0, 0, 1).applyQuaternion(q); return Math.atan2(f.x, f.z); };
+    const anim = A.pies.map(B => ({ P: B.Foot.getWorldPosition(new THREE.Vector3()), Q: B.Foot.getWorldQuaternion(new THREE.Quaternion()) }));
+    if (A.w < 0.01 || salto || !A.hay) { for (let i = 0; i < 2; i++) { A.P[i].copy(anim[i].P); A.Q[i].copy(anim[i].Q); A.paso[i] = null; } A.hay = true; if (A.w < 0.01) return; }
+    // (¿hace falta un paso? el pie que más se ha torcido, si el otro está apoyado)
+    const err = [0, 1].map(i => { const dx = anim[i].P.x - A.P[i].x, dz = anim[i].P.z - A.P[i].z, dy = Math.atan2(Math.sin(yawDe(anim[i].Q) - yawDe(A.Q[i])), Math.cos(yawDe(anim[i].Q) - yawDe(A.Q[i])));
+      return { d: Math.hypot(dx, dz), g: Math.abs(dy) }; });
+    if (!A.paso[0] && !A.paso[1]) {
+      const malo = [0, 1].filter(i => err[i].d > 0.11 || err[i].g > 0.44).sort((i, j) => (err[j].d + err[j].g * 0.25) - (err[i].d + err[i].g * 0.25))[0];
+      if (malo != null) A.paso[malo] = { t: 0, dur: 0.26 + Math.min(0.12, err[malo].d * 0.4), P0: A.P[malo].clone(), Q0: A.Q[malo].clone() };
+    }
+    for (let i = 0; i < 2; i++) {
+      const B = A.pies[i], an = anim[i]; let alto = 0;
+      const T = A.b, QT = A.q;
+      if (A.paso[i]) { const p = A.paso[i]; p.t += dt; const u = Math.min(1, p.t / p.dur), s = u * u * (3 - 2 * u);
+        T.copy(p.P0).lerp(an.P, s); QT.copy(p.Q0).slerp(an.Q, s); alto = Math.sin(Math.PI * u) * 0.065;
+        if (u >= 1) { A.P[i].copy(an.P); A.Q[i].copy(an.Q); A.paso[i] = null; } else { A.P[i].copy(T); A.Q[i].copy(QT); } }
+      else { T.copy(A.P[i]); QT.copy(A.Q[i]); }
+      // (la altura, la de la animación —talón que sube, rodilla que baja— más lo que sube el pie al dar el paso; y el pie, con su
+      // inclinación de la animación y apuntando adonde quedó apoyado)
+      T.y = an.P.y + alto; T.lerp(an.P, 1 - A.w);
+      const dYaw = Math.atan2(Math.sin(yawDe(QT) - yawDe(an.Q)), Math.cos(yawDe(QT) - yawDe(an.Q))) * A.w;
+      const qPie = A.q2.setFromAxisAngle(A.Y, dYaw).multiply(an.Q);
+      // (la pierna, con dos huesos: la cadera quieta, la rodilla en el plano en que ya se doblaba)
+      const S = B.UpLeg.getWorldPosition(A.c), K = B.Leg.getWorldPosition(A.d), H = an.P;
+      const l1 = S.distanceTo(K), l2 = K.distanceTo(H); if (l1 < 1e-4 || l2 < 1e-4) continue;
+      const dv = A.e.subVectors(T, S), D = Math.min(l1 + l2 - 1e-3, Math.max(Math.abs(l1 - l2) + 1e-3, dv.length())); dv.normalize();
+      const polo = new THREE.Vector3().subVectors(K, S); const hs = new THREE.Vector3().subVectors(H, S).normalize(); polo.addScaledVector(hs, -polo.dot(hs));
+      if (polo.lengthSq() < 1e-8) polo.set(0, 0, 1).applyQuaternion(this.root.getWorldQuaternion(A.q3));
+      polo.addScaledVector(dv, -polo.dot(dv)).normalize();
+      const ca = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + D * D - l2 * l2) / (2 * l1 * D)))), K2 = S.clone().addScaledVector(dv, l1 * Math.cos(ca)).addScaledVector(polo, l1 * Math.sin(ca));
+      const T2 = S.clone().addScaledVector(dv, D);
+      for (const [b, c, quiere] of [[B.UpLeg, B.Leg, K2.clone().sub(S)], [B.Leg, B.Foot, T2.clone().sub(K2)]]) {
+        const desde = c.getWorldPosition(new THREE.Vector3()).sub(b.getWorldPosition(new THREE.Vector3())); if (desde.lengthSq() < 1e-10 || quiere.lengthSq() < 1e-10) continue;
+        A.q3.setFromUnitVectors(desde.normalize(), quiere.normalize()); const qw = b.getWorldQuaternion(new THREE.Quaternion()).premultiply(A.q3);
+        b.quaternion.copy(b.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(qw)); b.updateMatrixWorld(true);
+      }
+      B.Foot.quaternion.copy(B.Leg.getWorldQuaternion(A.q3).invert().multiply(qPie)); B.Foot.updateMatrixWorld(true);
+    }
   }
   // (EL PIE NUNCA SE TUERCE. El autor, 8 dic 2026, noche, con un vídeo de la repetición: «al final se le acaba torciendo el pie… esto
   // no puede ocurrir, que los pies se le tuerzan». Los movimientos ya traen el tobillo dentro de lo humano —mecanicaReal, al
