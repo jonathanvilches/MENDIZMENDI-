@@ -1566,7 +1566,10 @@ export class GlbChar {
   /** Un clip que se mantiene (el vuelo de un salto) hasta que se quite oneShot: sin volver a la locomoción entre medias. */
   hold(name) {
     const a = this.actions[name]; if (!a) return;
-    a.timeScale = 1; this.oneShot = { name, t: Infinity, then: null }; this.play(name);
+    // (ritmo y desfase: cada botillero sentado con su compás y en su punto del clip, para que dos con la misma animación no vayan a la par;
+    // el autor, 14 dic 2026: «que no vayan a la par. Que cada uno tenga su propia personalidad». Sin ellos, como siempre)
+    a.timeScale = this.ritmo || 1; this.oneShot = { name, t: Infinity, then: null }; const ya = this.current === a; this.play(name);
+    if (this.desfase && !ya) a.time = Math.random() * a.getClip().duration;
   }
   // fin del gesto: sigue con el encadenado (el impulso del salto pasa al vuelo) o vuelve a la locomoción
   _endOneShot() { const n = this.oneShot?.then; this.oneShot = null; if (n) this.hold(n); }

@@ -187,12 +187,27 @@ mat3 cabRot(vec2 g) { float cy = cos(g.x), sy = sin(g.x), cp = cos(g.y), sp = si
 // que respira y se mueve en la silla; aplaude sentado cuando su pelotari gana el tanto y, alguna vez, se lleva las manos a la cabeza cuando
 // lo pierde (reaccionaBotilleros). Se coloca en su silla con sus huesos: las caderas, a 6 cm por delante del centro del asiento —el respaldo
 // queda a un palmo—, y lo de debajo de los muslos, encima del tablero (ASIENTO_Y, que en Herri Pilota es de 44 cm, como una silla de verdad)
+// CADA BOTILLERO, SU CARÁCTER (el autor, 14 dic 2026: «que no vayan a la par. Que cada uno tenga su propia personalidad»). Antes los dos se
+// sentaban con su «Sentado» empezando en el mismo instante y hacían lo mismo a la vez, como en espejo; y aplaudían o se lamentaban en el mismo
+// fotograma. Ahora cada uno: ritmo, el compás de su animación sentado (cada uno, además, en su punto del clip); cabeza, lo deprisa que sigue la
+// pelota; tarda, cuánto tarda en reaccionar a un tanto (s); aplaude, cuánto dura su aplauso (s); y lamenta, las ganas de lamentarse cuando su
+// pelotari no lo hace él mismo. Patxi, de ataque, enérgico; Koldo, el veterano, tranquilo y de pocos gestos; Arantxa, la rápida, viva; Nekane,
+// atenta y de reacción justa; Ainhoa, la que piensa, pausada
+const CARACTER = {
+  botillero_patxi: { ritmo: 1.08, cabeza: 4.2, tarda: 0.12, aplaude: 3.3, lamenta: 0.45 },
+  botillero_koldo: { ritmo: 0.84, cabeza: 2.0, tarda: 0.55, aplaude: 2.2, lamenta: 0.2 },
+  botillero_arantxa: { ritmo: 1.13, cabeza: 4.6, tarda: 0.05, aplaude: 3.3, lamenta: 0.4 },
+  botillero_nekane: { ritmo: 0.97, cabeza: 3.2, tarda: 0.3, aplaude: 2.9, lamenta: 0.33 },
+  botillero_ainhoa: { ritmo: 0.9, cabeza: 2.6, tarda: 0.42, aplaude: 2.6, lamenta: 0.28 },
+};
+const caracterDe = (nombre) => CARACTER[nombre] || { ritmo: 0.9 + Math.random() * 0.2, cabeza: 2.4 + Math.random() * 2, tarda: Math.random() * 0.5, aplaude: 3, lamenta: 0.34 };
 const _sb = new THREE.Vector3(), _sc = new THREE.Vector3();
 async function sentadoNuevo(nombre, g, b, yaw) {
   const rig = new GlbRig(await loadMeshy(nombre, true), nombre), o = rig.obj;
   o.traverse(x => { if (x.isMesh && x.material) x.material = Array.isArray(x.material) ? x.material.map(m => m.clone()) : x.material.clone(); });
   o.position.copy(g.localToWorld(new THREE.Vector3(b.x, 0, b.z))); o.rotation.y = yaw + MIRA_SENTADO;
   // (la postura se mide ya sentado del todo: el clip entra con un fundido y, en el primer instante, las caderas aún estaban de pie)
+  const K = caracterDe(nombre); rig.char.ritmo = K.ritmo; rig.char.desfase = true; o.userData.caracter = K;
   rig.char.hold('Sienta'); for (let i = 0; i < 24; i++) rig.update(0.05, 0, true, 0); o.updateMatrixWorld(true);
   const H = {}; o.traverse(x => { if (x.isBone) for (const k of ['LeftUpLeg', 'RightUpLeg']) if (!H[k] && new RegExp(k + '$').test(x.name)) H[k] = x; });
   if (!H.LeftUpLeg || !H.RightUpLeg) return null;
@@ -211,7 +226,7 @@ async function makeBotilleros(G, C, pairs) {
   const out = [];
   for (const [lado, B, s] of [['you', tuyo, -1], ['rival', suyo, 1]]) {
     const nombre = PILOTA_APP && B.meshy && BOTILLEROS_NUEVOS.includes(B.meshy) ? B.meshy : B.persona, nuevo = nombre !== B.persona;
-    const r = new GlbRig(await loadMeshy(nombre, true), nombre);
+    const r = new GlbRig(await loadMeshy(nombre, true), nombre); r.char.vary = true;   // (de pie, su quieto y su hablar, cada uno desde su punto)
     // (de pie, en negro: al lado de su silla, por fuera y un paso por delante; de ahí va derecho hasta delante de su
     // pelotari, a más de medio metro de la esquina de su silla y sin cruzarse con nadie)
     const p = S.pie[lado], pel = S[lado], b = S.bot[lado];
@@ -238,7 +253,10 @@ async function makeBotilleros(G, C, pairs) {
 }
 const quitaBotillero = (r) => { r.obj.parent?.remove(r.obj); r.dispose?.(); const m = r.sentado; if (m) { m.parent?.remove(m); if (r.sentadoRig) r.sentadoRig.dispose?.(); else { m.geometry.dispose(); m.material.dispose(); } } };
 // (el botillero nuevo sentado: su animación de Meshy en cada fotograma, mientras se le ve)
-const vivoSentado = (a, dt, bola = null) => { if (a.sentadoRig && a.sentado?.visible) { a.sentadoRig.update(dt, 0, true, 0); enderezaSentado(a, bola, dt); } };
+const vivoSentado = (a, dt, bola = null) => { if (a.sentadoRig && a.sentado?.visible) {
+  // (la reacción que espera su momento: reaccionaBotilleros)
+  const P = a.pendiente; if (P && (P.t -= dt) <= 0) { a.pendiente = null; const c = a.sentadoRig.char; if (!/^(Aplaude|Lamenta)$/.test(c.oneShot?.name || '')) c.playOnce(P.g, P.d, false, 'Sienta'); }
+  a.sentadoRig.update(dt, 0, true, 0); enderezaSentado(a, bola, dt); } };
 // LOS BOTILLEROS, SENTADOS NORMAL (13 dic 2026; el autor: «No entiendo muy bien la postura de los botilleros así como medio agachada… quiero que se
 // sienten normal, no que se sienten agachados»). El «Chair Sit Idle» de Meshy los dejaba echados hacia delante, con los codos casi en las rodillas.
 // Encima de la animación, en cada fotograma: el tronco, a plomo y un poco hacia atrás, contra el respaldo (los tres huesos de la espalda, a partes
@@ -351,7 +369,9 @@ function enderezaSentado(a, bola, dt) {
   let yaw = 0, pitch = 0;
   if (bola) { E.Head.getWorldPosition(_eA); _eB.copy(bola).sub(_eA); const h = Math.hypot(_eB.dot(_eF), _eB.dot(_eR));
     if (h > 0.3) { yaw = THREE.MathUtils.clamp(Math.atan2(_eB.dot(_eR), _eB.dot(_eF)), -1.05, 1.05); pitch = THREE.MathUtils.clamp(Math.atan2(_eB.y, h) * 0.5, -0.18, 0.12); } }
-  const k = 1 - Math.exp(-dt * (bola ? 3.2 : 1.2)), max = 2.4 * dt;
+  // (cada uno a su velocidad y hasta donde gira él: CARACTER; el tranquilo, despacio y sin girar del todo; el vivo, enseguida)
+  const K = o.userData.caracter, vel = K?.cabeza ?? 3.2, k = 1 - Math.exp(-dt * (bola ? vel : 1.2)), max = (K ? 1.6 + vel * 0.25 : 2.4) * dt, giro = K ? Math.min(1, 0.75 + vel * 0.06) : 1;
+  yaw *= giro;
   E.yaw += THREE.MathUtils.clamp((yaw - E.yaw) * k, -max, max); E.pitch += THREE.MathUtils.clamp((pitch - E.pitch) * k, -max, max);
   giraMundo(E.Neck, _eU, 0.4 * E.yaw * E.w); giraMundo(E.Head, _eU, 0.6 * E.yaw * E.w); giraMundo(E.Head, _eR, -E.pitch * E.w);
   for (const b of H) BS.get(b).puesto.copy(b.quaternion);
@@ -362,8 +382,10 @@ function reaccionaBotilleros(botis, e) {
   for (const a of botis) { const c = a.sentadoRig?.char; if (!c || !a.sentado?.visible || /^(Aplaude|Lamenta)$/.test(c.oneShot?.name || '')) continue;
     // (13 dic 2026: al ritmo de su pelotari —pelota/game.js, celebra y lamenta—: aplaude cuando él celebra y se lamenta cuando él se lamenta;
     // antes aplaudía en todos los tantos. Sin esos datos, como antes)
-    if (a.lado === e.winner) { if (e.celebra ?? true) c.playOnce('Aplaude', 3.3, false, 'Sienta'); }
-    else if (e.lamenta ?? (e.final || Math.random() < 0.34)) c.playOnce('Lamenta', 4.8, false, 'Sienta'); }
+    // (cada uno a su tiempo y a su manera: CARACTER)
+    const K = a.sentado.userData.caracter || caracterDe(a.modelo), luego = (g, d) => { a.pendiente = { g, d, t: K.tarda * (0.7 + Math.random() * 0.6) }; };
+    if (a.lado === e.winner) { if (e.celebra ?? true) luego('Aplaude', K.aplaude); }
+    else if (e.lamenta ?? (e.final || Math.random() < K.lamenta)) luego('Lamenta', 4.8); }
 }
 const giroCorto = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 // (sentado, la cabeza tras la pelota, como quien sigue el partido: de lado, hasta unos 60°, y de arriba abajo, poco, que el
@@ -375,7 +397,8 @@ function sigueBola(m, bola, dt) {
   let yaw = 0, pitch = 0;
   if (bola) { m.updateMatrixWorld(); const d = m.worldToLocal(_bl.copy(bola)).sub(C.cuello), h = Math.hypot(d.x, d.z);
     if (h > 0.3) { yaw = THREE.MathUtils.clamp(Math.atan2(d.x, d.z), -1.05, 1.05); pitch = THREE.MathUtils.clamp(Math.atan2(d.y, h) * 0.5, -0.18, 0.12); } }
-  const k = 1 - Math.exp(-dt * (bola ? 3.2 : 1.2)), max = 2.4 * dt;
+  // (cada uno a su velocidad: CARACTER; el de la grada antigua, sin carácter, como siempre)
+  const vel = m.userData.caracter?.cabeza ?? 3.2, k = 1 - Math.exp(-dt * (bola ? vel : 1.2)), max = (vel === 3.2 ? 2.4 : 1.6 + vel * 0.25) * dt;
   C.yaw += THREE.MathUtils.clamp((yaw - C.yaw) * k, -max, max); C.pitch += THREE.MathUtils.clamp((pitch - C.pitch) * k, -max, max);
   C.U.uCabG.value.set(C.yaw, C.pitch);
 }
@@ -619,6 +642,13 @@ function fueraDeCamara(f, cam) {
 // juez echa la chapa»; match.js, ceremonia): el juez va andando, a paso normal, desde su sitio hasta el suyo de la ceremonia y,
 // al llegar, se para y mira hacia donde toca; al acabar, vuelve andando al suyo. Sin pasos raros: anda de cara adonde va, a
 // 1,4 m/s, y frena al llegar (la animación de andar de siempre, la de los vecinos)
+// (la pelota, cada juez con sus ojos: uno la sigue enseguida, otro con calma, a su ritmo —el autor, 14 dic 2026: «que no vayan a la par»—.
+// Antes los tres giraban la cabeza a la vez y al mismo compás, detrás del mismo punto)
+const PRISA_JUEZ = [2.2, 3.8, 2.9];
+function miraJuez(j, w, dt) {
+  if (!j.ojo) { j.ojo = w.clone(); j.prisa = PRISA_JUEZ[(+String(j.id).slice(-1) || 0) % 3] * (0.85 + Math.random() * 0.3); }
+  return j.ojo.lerp(w, 1 - Math.exp(-dt * j.prisa));
+}
 const PASEO_V = 1.4;
 function paseoJuez(j, dt) {
   const P = j.paseo; if (!P) return;
@@ -1449,7 +1479,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       // (los jueces siguen la pelota con la mirada)
       // (los botilleros: sentados en su silla; en el descanso, con su pelotari ya sentado, llegan andando hasta delante de él)
       try { if (botis.length) { const D = match.desc, b = fronton.court?.ball, bola = b && b.visible !== false ? b.getWorldPosition(_bolaW) : null; for (const a of botis) { mueveBotillero(a, D, dt, bola, match); fueraDeCamara(a.obj, G.camera?.position); fueraDeCamara(a.sentado, G.camera?.position); } } } catch (e) { console.warn('botilleros', e); botis = []; }
-      try { if (jueces.length) { const b = match.game.ball.p, w = fronton.court.group.localToWorld(_jv.set(b.x, 0, b.z)); for (const j of jueces) { j.mira = j.indica > 0 && j.indicaA && !(j.indicaEspera > 0.3) ? j.indicaA : j.lanza > 0 && j.lanzaA ? j.lanzaA : w; if (PILOTA_APP) manosJuez(j); paseoJuez(j, dt); j.update(dt, null); reposaBrazo(j); if (PILOTA_APP) relajaBrazos(j, dt); brazoJuez(j, dt); indicaJuez(j, dt); lanzaJuez(j, dt); sostieneJuez(j, dt); anotaBrazo(j); fueraDeCamara(j.obj, G.camera?.position); } } } catch (e) { console.warn('jueces', e); apunta('jueces', e); jueces = []; }
+      try { if (jueces.length) { const b = match.game.ball.p, w = fronton.court.group.localToWorld(_jv.set(b.x, 0, b.z)); for (const j of jueces) { j.mira = j.indica > 0 && j.indicaA && !(j.indicaEspera > 0.3) ? j.indicaA : j.lanza > 0 && j.lanzaA ? j.lanzaA : miraJuez(j, w, dt); if (PILOTA_APP) manosJuez(j); paseoJuez(j, dt); j.update(dt, null); reposaBrazo(j); if (PILOTA_APP) relajaBrazos(j, dt); brazoJuez(j, dt); indicaJuez(j, dt); lanzaJuez(j, dt); sostieneJuez(j, dt); anotaBrazo(j); fueraDeCamara(j.obj, G.camera?.position); } } } catch (e) { console.warn('jueces', e); apunta('jueces', e); jueces = []; }
     };
     })().catch(fail);
     function done(r) {
