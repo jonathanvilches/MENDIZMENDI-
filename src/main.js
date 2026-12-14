@@ -411,7 +411,7 @@ async function boot() {
     // (desde el menú de pelota de Campeonatos, a jugar en el frontón de otro pueblo: se carga ese pueblo)
     // (y desde un pueblo, apuntado al campeonato por el pelotari: el campeonato, con su cuadro; al acabarlo, de vuelta al
     // pueblo, a la puerta del frontón)
-    if (luego?.pelota && levelById(luego.pelota)) setTimeout(() => play(levelById(luego.pelota), { sport: 'pelota', torneo: luego.torneo, vuelta: luego.vuelta }), 60);
+    if (luego?.pelota && levelById(luego.pelota)) setTimeout(() => { const d = levelById(luego.pelota), o = { sport: 'pelota', torneo: luego.torneo, vuelta: luego.vuelta }; if (PILOTA) aPilota(d, o, true); else play(d, o); }, 60);
     else if (luego?.vuelta && levelById(luego.vuelta.id)) setTimeout(() => play(levelById(luego.vuelta.id), { resumeAt: luego.vuelta, volver: true }), 60);
   }
   window.__exit = exit;
@@ -421,16 +421,19 @@ async function boot() {
   // web/pilota.js). El frontón: el último elegido en el menú de pelota («Frontón ▾») o, sin él, el de la comarca, como en
   // Torneos de Herrizherri (antes, el Labrit de Iruña, el más pesado de montar: en el iPhone se quedaba atascado)
   let pilotaCarga = null;
-  function aPilota() {
+  // (d, opt, carga: a jugar en el frontón de otro pueblo elegido en el menú —«Frontón ▾»—. Antes se cargaba con la pantalla de carga de
+  // Herriz Herri, con la comarca, el «¿Sabías que…?» y el avatar: el autor, 14 dic 2026, «aún se cuela una imagen de carga del otro juego».
+  // Ahora, la portada de Herri Pilota con su botón en «Preparando…», que se va sola cuando el frontón está listo: web/pilota.js, carga)
+  function aPilota(d0 = null, opt = { sport: 'pelota' }, carga = false) {
     let k = null; try { k = localStorage.getItem('herri-pilota-pueblo'); } catch (e) { }
-    const d = levelById(k) || levelById(hub.frontonId());
+    const d = d0 || levelById(k) || levelById(hub.frontonId());
     let iv = 0; const listo = new Promise((ok, ko) => {
       pilotaCarga = { ko: (e) => { clearInterval(iv); pilotaCarga = null; ko(e); } };
       // (listo: el menú ya montado y la pantalla de carga, que estaba debajo de la portada, ya desvanecida del todo)
       iv = setInterval(() => { const L = document.getElementById('loading'); if (document.querySelector('.pel-root, .lg-root') && (!L || L.classList.contains('hidden'))) { clearInterval(iv); pilotaCarga = null; ok(); } }, 150);
     });
-    pilotaInicio({ listo });
-    play(d, { sport: 'pelota' });
+    pilotaInicio({ listo, carga });
+    play(d, opt);
   }
   // («Volver» en el menú de pelota: la portada otra vez, con el juego detrás tal cual, y con «Jugar», de nuevo el menú;
   // game/townDeportes.js. Antes se soltaba el frontón y al volver a jugar se cargaba entero otra vez)

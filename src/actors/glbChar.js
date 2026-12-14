@@ -1351,6 +1351,22 @@ export async function loadMeshy(name, lod = false, completo = false) {
     // demás. Y su braceo va a tirones —sale de golpe y se para tres imágenes—: se suaviza; suavizaBrazos)
     // (y el juez y la jueza de Herri Pilota, enteros de Meshy con los clips de los pelotaris: el mismo ritmo, el mismo braceo y el mismo paso sin
     // patinar que ellos. En la publicación 105 no lo tenían y daban el doble de pasos —el autor: «no andan igual»—)
+    // (EL ANDAR DE LOS JUECES —14 dic 2026; el autor: «El chico juez anda raro»—: con el andar de los pelotaris, que es un andar deprisa,
+    // a 2,7 m/s, con las rodillas muy dobladas y el pie de atrás muy alto, a paso de paseo —1,4 m/s— parecía un andar de atleta a
+    // cámara lenta, agachado y con los brazos colgando. Ahora, el de los botilleros —de Meshy, el de una persona que pasea: erguido, con
+    // el talón por delante y braceando—, el de Patxi para el juez y el de Arantxa para la jueza. Del movimiento de la cadera, solo lo
+    // que sube y baja, a la medida de sus piernas; el resto, igual que antes —el mismo ritmo sin patinar, velocidadPaso—)
+    if (juezPilota && !globalThis.__andarViejo) try {
+      const b = await loadChar(MESHY_LOD[name === 'jueza_pilota' ? 'botillero_arantxa' : 'botillero_patxi']), w = b.animations.find(c => c.name === 'Walk'), i = animations.findIndex(c => c.name === 'Walk');
+      const cad = (sc) => { let h = null; sc.traverse(o => { if (!h && o.isBone && /Hips$/.test(o.name)) h = o; }); return h; }, hJ = cad(g.scene), hB = cad(b.scene);
+      if (w && i >= 0 && hJ && hB) {
+        const c = w.clone(); c.name = 'Walk';
+        c.tracks = c.tracks.filter(t => !/\.scale$/.test(t.name) && (!/\.position$/.test(t.name) || /Hips\.position$/.test(t.name)));
+        for (const t of c.tracks) if (/Hips\.position$/.test(t.name)) { const v = t.values, k = hJ.position.y / (hB.position.y || 1);
+          for (let j = 0; j < v.length; j += 3) { v[j] = hJ.position.x; v[j + 1] *= k; v[j + 2] = hJ.position.z; } }
+        animations[i] = c;
+      }
+    } catch (e) { console.warn('andar del juez', e); }
     const pasoPelotari = cuerpoNuevo || juezPilota;
     if (pasoPelotari) for (const c of animations) { const ref = { Run: 0.667, Walk: 1.05 }[c.name]; if (!ref) continue; c.userData = { ...(c.userData || {}), ritmo: Math.min(1, c.duration / ref) }; suavizaBrazos(c); }
     // (y lo que avanza su paso sin patinar, en metros del juego por segundo de clip: velocidadPaso; GlbChar.update pone el ritmo con eso)

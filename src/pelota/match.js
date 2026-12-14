@@ -3199,11 +3199,17 @@ export class PelotaMatch {
   planoCharla(S, grp) {
     const T = this.T, hb = this.cabezaBot('you'); let hd = null;
     this.o.you?.obj?.traverse(x => { if (!hd && x.isBone && /(^|[^A-Za-z]|mixamorig)Head$/.test(x.name)) hd = x; });
-    const a = hd ? grp.worldToLocal(hd.getWorldPosition(new T.Vector3())) : new T.Vector3(S.you.x - 0.1, 0.94, S.you.z);
+    let a = hd ? grp.worldToLocal(hd.getWorldPosition(new T.Vector3())) : null;
+    // (y lo mismo con la de tu pelotari: si la charla empieza en el mismo fotograma en que salta a su silla, su cabeza aún estaba
+    // donde jugaba —medido, a metro y medio de la silla— y la cámara se iba al otro lado, detrás de la primera fila de la grada,
+    // con dos espaldas de vecinos tapando a los dos; 14 dic 2026)
+    if (!a || Math.hypot(a.x - S.you.x, a.z - S.you.z) > 0.8 || Math.abs(a.y - 1.2) > 0.7) a = new T.Vector3(S.you.x - 0.1, 1.24, S.you.z);
     // (si su cabeza no está donde debe —a más de 3 m de su sitio de pie: la figura aún sin colocar, en el origen del mundo—, su
     // sitio: con ella, el plano se quedaba a medio camino, a 20 m, mirando al campo vacío)
     let b = hb ? grp.worldToLocal(hb.clone()) : null;
-    if (!b || Math.hypot(b.x - S.pie.you.x, b.z - S.pie.you.z) > 3 || Math.abs(b.y - 1.1) > 1.5) b = new T.Vector3(S.pie.you.x + 0.05, 1.13, S.pie.you.z + 0.05);
+    // (y si aún viene andando —la charla se abre antes de que llegue—, también su sitio: con su cabeza a metro y pico, de camino, la
+    // cámara se ponía de cara a la grada, detrás de la primera fila; 14 dic 2026. Antes valía cualquier sitio a menos de 3 m)
+    if (!b || Math.hypot(b.x - S.pie.you.x, b.z - S.pie.you.z) > 0.6 || Math.abs(b.y - 1.1) > 1.5) b = new T.Vector3(S.pie.you.x + 0.05, 1.13, S.pie.you.z + 0.05);
     let ux = a.x - b.x, uz = a.z - b.z; const ul = Math.hypot(ux, uz) || 1; ux /= ul; uz /= ul;
     // (de perfil a los dos, desde el lado contrario a la nevera: el botillero está delante de su pelotari, frente a
     // frente; girada un poco hacia la cara del botillero, que es el que habla. La otra pareja, que se sienta igual al otro

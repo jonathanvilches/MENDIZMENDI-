@@ -226,7 +226,7 @@ async function makeBotilleros(G, C, pairs) {
   const out = [];
   for (const [lado, B, s] of [['you', tuyo, -1], ['rival', suyo, 1]]) {
     const nombre = PILOTA_APP && B.meshy && BOTILLEROS_NUEVOS.includes(B.meshy) ? B.meshy : B.persona, nuevo = nombre !== B.persona;
-    const r = new GlbRig(await loadMeshy(nombre, true), nombre); r.char.vary = true;   // (de pie, su quieto y su hablar, cada uno desde su punto)
+    const r = new GlbRig(await loadMeshy(nombre, true), nombre); r.char.vary = true; r.caracter = caracterDe(nombre);   // (de pie, su quieto y su hablar, cada uno desde su punto)
     // (de pie, en negro: al lado de su silla, por fuera y un paso por delante; de ahí va derecho hasta delante de su
     // pelotari, a más de medio metro de la esquina de su silla y sin cruzarse con nadie)
     const p = S.pie[lado], pel = S[lado], b = S.bot[lado];
@@ -444,6 +444,20 @@ function charlaBotillero(a, dt, bola, M) {
     if (C.t > CHARLA.habla) { if (M?.charla) M.charla.suelta = true; sig('vuelve'); } }
   else if (C.fase === 'vuelve') { if (anda(a.silla, a.yawSilla)) sig('sienta'); }
 }
+// (HABLANDO COMO UNA PERSONA, NO EN BUCLE: el autor, 14 dic 2026, con su vídeo del descanso: «aún veo movimientos de los botilleros raros».
+// Mientras se leía su consejo, el botillero repetía sin parar el mismo gesto de su «Habla», el mismo brazo y la misma mano. Ahora habla
+// a frases: una con su «Habla», otra con su «Habla2», y entre medias se calla un momento, quieto, escuchando; cada uno a su manera
+// —CARACTER: el vivo, con pausas cortas; el tranquilo, con más silencio—, y sigue mientras está abierto el consejo: a.consejo)
+function hablaBotillero(a, dt) {
+  const H = a.hab ||= { t: 0, d: 0.2, fase: 'calla', n: Math.random() < 0.5 ? 0 : 1 }, K = a.caracter || {}, prisa = (K.cabeza ?? 3.2) / 3.2;
+  H.t += dt; if (H.fase === 'habla' && !a.char.oneShot) a.talking = 0.25;
+  if (H.t < H.d) return;
+  H.t = 0;
+  if (H.fase === 'habla') { H.fase = 'calla'; H.d = (0.7 + Math.random() * 1.1) / prisa; a.talking = 0; return; }
+  H.fase = 'habla'; H.n++;
+  if (H.n % 2 === 0 && a.char.actions.Habla2) { H.d = 2.6 + Math.random() * 1.2; a.char.playOnce('Habla2', H.d); }
+  else { H.d = 2 + Math.random() * 1.6; a.talking = 0.25; }
+}
 function mueveBotillero(a, D, dt, bola, M) {
   const o = a.obj, u = o.userData, aqui = !!(D && D.dentro && !D.fuera);
   if (a.charla) { if (D) { if (M?.charla) M.charla.suelta = true; finCharla(a); } else return charlaBotillero(a, dt, bola, M); }
@@ -461,7 +475,7 @@ function mueveBotillero(a, D, dt, bola, M) {
   o.rotation.y += Math.abs(g) <= paso ? g : Math.sign(g) * paso;
   if (!u.llegado && v === 0 && Math.abs(giroCorto(a.yawMira - o.rotation.y)) < 0.05) { u.llegado = true; a.hablaHasta = 6; }
   // (el botillero nuevo, al llegar, le habla con las manos unos segundos —su «Talk with Right Hand Open» de Meshy— y luego se queda escuchando)
-  if (u.llegado && a.sentadoRig && a.hablaHasta > 0) { a.hablaHasta -= dt; a.talking = 0.25; }
+  if (u.llegado && a.sentadoRig && (a.hablaHasta > 0 || a.consejo)) { a.hablaHasta -= dt; hablaBotillero(a, dt); }
   a.update(dt, v, true, 0);
 }
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -1420,7 +1434,8 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         if (e.type === 'call' && botis.length) try { reaccionaBotilleros(botis, e); } catch (er) { console.warn('botillero reacción', er); }
         // (el consejo del botillero en el descanso, en la ventana de conversación de los vecinos, con su retrato; mientras
         // se lee, el descanso espera, y al cerrarla vuelven al saque: match.js)
-        if (e.type === 'botillero' && G.ui?.dialog) { e.abre(); const B = botilleroTuyo(), img = retratoBotillero(B); G.ui.dialog(e.lineas.map(text => ({ who: `${B.nombre} · ${isEU() ? e.quien : B.girl ? 'Tu botillera' : e.quien}`, img, icon: 'talk', text }))).then(e.fin, e.fin); }
+        if (e.type === 'botillero' && G.ui?.dialog) { e.abre(); const B = botilleroTuyo(), img = retratoBotillero(B), yo = botis.find(b => b.lado === 'you'), fin = () => { if (yo) yo.consejo = false; e.fin(); }; if (yo) yo.consejo = true;   // (mientras se lee, él habla: hablaBotillero)
+          G.ui.dialog(e.lineas.map(text => ({ who: `${B.nombre} · ${isEU() ? e.quien : B.girl ? 'Tu botillera' : e.quien}`, img, icon: 'talk', text }))).then(fin, fin); }
         if (e.type === 'botilleroDice') try { const vivo = () => { const g = match?.game; return !match?.active || !g || g.phase === 'rally' || g.phase === 'servePrep'; }, dice = () => burbujaBotillero(botilleroTuyo(), e.texto, vivo);
           // (la charla con tu botillero junto a la raya, charlaBotillero; si no se puede —por parejas, sin contracancha, en el
           // descanso, en pleno juego o si ya habló hace poco—, su burbuja sola, como antes)
@@ -1473,6 +1488,11 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     // (los pelotaris, sus parejas y el público, compilados antes del primer saque: si no, la imagen se paraba al empezar)
     for (const o of [pel?.char.root, red?.char.root, seated]) if (o) G.rt?.warm?.(o);
     G.pelotaTick = (dt) => {
+      // (el hueco del jugador en el suelo —su colisionador— se quedaba donde estaba al entrar, porque en el partido lo mueve el
+      // partido y no él: la jueza de la chapa salía pegada a ese hueco invisible y no podía andar en la fila de la presentación
+      // —el autor, 14 dic 2026: «Jueces al principio no andan bien»—. Mientras dura el partido, no estorba; al salir, P.place
+      // lo vuelve a poner en su sitio. Cada fotograma, porque Player.sync lo vuelve a activar)
+      if (P.collider) P.collider.ghost = true;
       try { match.update(dt); bad = 0; } catch (e) { console.warn('partido', e); if (!bad) apunta('partido', e); if (++bad > 20) { done({ win: false, quit: true, error: true }); return; } }
       // (en la llegada al Labrit, mientras la cámara va por la calle, el público de dentro no se ve: ni se mueve ni se dibuja)
       try { if (seated) { seated.visible = !seated.userData.espera && !(fronton.court.labrit && G.sky && !G.sky.indoor); if (seated.visible) { seated.tick(match.t || 0, cheerT > 0 ? 1 : 0.15, seatedZ, G.camera); const bp = match.game?.ball?.p; if (bp && seated.mira) seated.mira(fronton.court.group.localToWorld(_miraP.set(bp.x, bp.y ?? 1, bp.z)), dt); } if (cheerT > 0 && (cheerT -= dt) <= 0) seated.cheer(false); } } catch (e) { console.warn('público', e); apunta('público', e); seated = null; }   // (el público sigue la pelota con la cabeza, como los botilleros: crowdAnim.js group.mira)

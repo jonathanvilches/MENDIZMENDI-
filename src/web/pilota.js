@@ -118,12 +118,16 @@ const CSS = `
   color:#fff;font:600 var(--fs-sm,14px)/1.2 var(--f-body,system-ui),sans-serif;animation:hp-sube .55s cubic-bezier(.2,.8,.2,1) 1.35s both}
 .hp-nuevo b{padding:3px 8px;border-radius:999px;background:#ffd166;color:#2a1600;font:800 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.12em}
 @media (orientation:landscape) and (max-height:460px){.hp-nuevo{font-size:12px;padding:4px 10px 4px 6px}}
-@media (prefers-reduced-motion:reduce){#hp-inicio *,#hp-inicio *::before,#hp-inicio *::after,#hp-inicio.sale{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}.hp-bola,.hp-golpe,.hp-haz,.hp-velo::before{display:none}}`;
+@media (prefers-reduced-motion:reduce){#hp-inicio *,#hp-inicio *::before,#hp-inicio *::after,#hp-inicio.sale{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}.hp-bola,.hp-golpe,.hp-haz,.hp-velo::before{display:none}}
+/* (de carga, al ir a otro frontón: solo el título y «Preparando…»; main.js, aPilota) */
+#hp-inicio.hp-carga :is(.hp-nuevo,.hp-inst,.hp-aj,.hp-mando,.hp-aviso){display:none!important}#hp-inicio.hp-carga .hp-jugar{pointer-events:none}`;
 
 /** La portada de Herri Pilota, encima de todo. listo: una promesa que se cumple cuando el menú de pelota ya está
  *  montado detrás (src/main.js lo carga mientras se ve la portada; si falla, se rechaza y «Jugar» pasa a «Reintentar», que
  *  recarga la página). jugar: lo que se hace al quitarse la portada (al volver del menú, enseñarlo otra vez) */
-export function pilotaInicio({ listo = Promise.resolve(), jugar = null } = {}) {
+// (carga: la portada como pantalla de carga, al ir a jugar a otro frontón: sin la novedad ni los botones de instalar o de ajustes,
+// con el botón ya en «Preparando…» y yéndose sola en cuanto el frontón está listo; src/main.js, aPilota)
+export function pilotaInicio({ listo = Promise.resolve(), jugar = null, carga = false } = {}) {
   document.title = 'Herri Pilota';
   document.getElementById('hp-inicio')?.remove();
   if (!document.getElementById('hp-css')) { const st = document.createElement('style'); st.id = 'hp-css'; st.textContent = CSS; document.head.appendChild(st); }
@@ -149,10 +153,11 @@ export function pilotaInicio({ listo = Promise.resolve(), jugar = null } = {}) {
   const reanima = () => { try { for (const r of document.querySelectorAll('.pel-root, .lg-root')) for (const a of r.getAnimations({ subtree: true })) { if (a.effect?.getComputedTiming?.().iterations !== Infinity) { a.currentTime = 0; a.play(); } } } catch (e) { } };
   const entra = () => { if (fuera) return; fuera = true; el.classList.add('sale'); setTimeout(() => el.remove(), 320); reanima(); jugar?.(); };
   listo.then(() => { estado = 'listo'; if (espera) entra(); }, (e) => {
-    console.warn('[Herri Pilota] carga', e); estado = 'fallo'; espera = false;
+    console.warn('[Herri Pilota] carga', e); estado = 'fallo'; espera = false; el.classList.remove('hp-carga');
     b.classList.remove('espera'); b.removeAttribute('aria-busy'); b.innerHTML = `${PLAY}${eu ? 'Berriro saiatu' : 'Reintentar'}`;
     if (!el.querySelector('.hp-aviso')) b.closest('.hp-bts').insertAdjacentHTML('beforebegin', `<p class="hp-aviso">${eu ? 'Frontoia ez da kargatu.' : 'El frontón no ha cargado.'}</p>`);
   });
+  if (carga) { el.classList.add('hp-carga'); espera = true; b.classList.add('espera'); b.setAttribute('aria-busy', 'true'); b.innerHTML = `${BOLA}${eu ? 'Prestatzen…' : 'Preparando…'}`; }
   b.addEventListener('click', () => {
     if (estado === 'fallo') { location.replace(paginaNueva()); return; }
     if (estado === 'listo') { entra(); return; }

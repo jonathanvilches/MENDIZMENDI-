@@ -111,7 +111,7 @@ function v(T, k) { return _a[k] ||= new T.Vector3(); }
 function q(T, k) { return _a[k] ||= new T.Quaternion(); }
 function huesos(obj) {
   const u = obj.userData; if (u.huesosSilla) return u.huesosSilla;
-  const B = {}, want = ['Hips', 'Spine', 'Neck', 'Head', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand'];
+  const B = {}, want = ['Hips', 'Spine', 'Neck', 'Head', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand', 'LeftHandMiddle1', 'RightHandMiddle1', 'LeftHandIndex1', 'RightHandIndex1', 'LeftHandPinky1', 'RightHandPinky1'];
   obj.traverse(o => { if (!o.isBone) return; for (const k of want) if (!B[k] && new RegExp('(^|[^A-Za-z]|mixamorig)' + k + '$').test(o.name)) B[k] = o; });
   return (u.huesosSilla = B.Hips && B.LeftUpLeg && B.RightUpLeg && B.LeftLeg && B.RightLeg ? B : null);
 }
@@ -224,11 +224,28 @@ export function posturaSentado(T, obj, w, fx, fz, o = {}) {
   // (los brazos: los antebrazos apoyados en los muslos. o.brazos, de 1 a 0: los suelta —el pelotari base bebiendo agua de su
   // botella, glbChar.js 'BebeSentado'—; los brazos van entonces con su animación)
   const sp = (B.Spine || H).getWorldPosition(new T.Vector3()), wb = w * (o.brazos ?? 1);
-  for (const [A, Fa, Hd] of [[B.LeftArm, B.LeftForeArm, B.LeftHand], [B.RightArm, B.RightForeArm, B.RightHand]]) {
+  for (const [A, Fa, Hd, Md, Ix, Pk] of [[B.LeftArm, B.LeftForeArm, B.LeftHand, B.LeftHandMiddle1, B.LeftHandIndex1, B.LeftHandPinky1], [B.RightArm, B.RightForeArm, B.RightHand, B.RightHandMiddle1, B.RightHandIndex1, B.RightHandPinky1]]) {
     if (!A || !Fa || !Hd || wb <= 0.001) continue;
     const fuera = A.getWorldPosition(new T.Vector3()).sub(sp).setY(0); if (fuera.lengthSq() > 1e-6) fuera.normalize();
     apunta(T, A, Fa, new T.Vector3().addScaledVector(up, -0.78).addScaledVector(f, 0.5).addScaledVector(fuera, 0.06).normalize(), wb);
     apunta(T, Fa, Hd, new T.Vector3().copy(f).multiplyScalar(0.85).addScaledVector(up, -0.42).addScaledVector(fuera, -0.28).normalize(), wb);
+    // (LA MANO, APOYADA EN EL MUSLO: siguiendo al antebrazo y algo caída hacia la rodilla, la palma hacia abajo y el índice hacia dentro.
+    // Antes la muñeca se quedaba como la llevaba su animación de pie —la espera, con las manos abiertas y levantadas— y, sentado, la mano
+    // salía doblada hacia arriba, como una garra, y se movía con ella; el autor, 14 dic 2026: «movimientos raros cuando el rival se sienta
+    // en el descanso»)
+    if (Md) {
+      const fa = Hd.getWorldPosition(new T.Vector3()).sub(Fa.getWorldPosition(new T.Vector3())).normalize();
+      apunta(T, Hd, Md, fa.clone().addScaledVector(up, -0.5).normalize(), wb);
+      if (Ix && Pk) {
+        const ph = Hd.getWorldPosition(new T.Vector3()), eje = Md.getWorldPosition(new T.Vector3()).sub(ph).normalize();
+        const ya = Ix.getWorldPosition(new T.Vector3()).sub(Pk.getWorldPosition(new T.Vector3())), quiere = fuera.clone().negate();
+        ya.addScaledVector(eje, -ya.dot(eje)); quiere.addScaledVector(eje, -quiere.dot(eje));
+        if (ya.lengthSq() > 1e-8 && quiere.lengthSq() > 1e-8) { ya.normalize(); quiere.normalize();
+          const ang = Math.atan2(new T.Vector3().crossVectors(ya, quiere).dot(eje), ya.dot(quiere)) * wb;
+          const wq = Hd.getWorldQuaternion(new T.Quaternion()).premultiply(new T.Quaternion().setFromAxisAngle(eje, ang));
+          Hd.quaternion.copy(Hd.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(wq)); Hd.updateMatrixWorld(true); }
+      }
+    }
   }
   u.silla.ult = H.position.clone();
 }
