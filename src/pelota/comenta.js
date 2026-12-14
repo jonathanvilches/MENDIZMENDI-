@@ -192,7 +192,20 @@ export class Comentarios {
     return this.seguidas(s);
   }
   /** Al sacar: el primer saque del partido o, a veces, quién saca (id) */
-  saque(primero, id) { return primero ? this.frase('saque') : this.nombre('saque', id); }
+  /** El saque. c: { recupera (saca el que acaba de ganar el tanto sin tener el saque), iguala (saca uno abajo), delante (saca empatados) }.
+   *  Como en la tele —los dos partidos de Vamos al Frontón que mandó el autor, 14 dic 2026—: «recupera el saque», «nuevo saque, buscando
+   *  el empate», «saca para ponerse por delante». Si esas frases aún no están grabadas, lo de siempre */
+  saque(primero, id, c = {}) {
+    if (primero) return this.frase('saque');
+    const f = (c.iguala && this.frase('sq-iguala')) || (c.recupera && this.frase('sq-recupera')) || (c.delante && this.frase('sq-delante'));
+    return f || (this.azar(0.5) && this.frase('sq-nuevo')) || this.nombre('saque', id);
+  }
+  /** La repetición: «aquí la repetición» y lo que explica Edurne del golpe que la ha ganado (rp-…, si están grabadas) */
+  repeticion(x = {}) {
+    if (!this.voz || !this.hay('rp-ver')) return null;
+    const g = x.call === 'bote' ? GANA(x.kind, x.sub).replace(/^t-/, 'rp-') : null;
+    return this.seguidas(this.frase('rp-ver'), (g && this.hay(g) && this.frase(g)) || (this.azar(0.5) && this.frase('rp-mira')));
+  }
 
   /** Lo que se dice al acabar un tanto (no el último: final). x: el tanto del registro (game.js, stats.log: w, call, kind,
    *  sub, hits); o: { yo, rival (pelotariVoz), racha ('seguidos', 'iguala', 'remonta' o ''), n (seguidos), corta (corta la
@@ -215,16 +228,21 @@ export class Comentarios {
     if (o.mitad) return this.seguidas(this.frase('m-mitad'), this.azar(0.5) && this.frase('m-mitad-e'));
     // (tras un peloteo largo: «¡por fin se acaba!» y lo que explica Edurne; a veces lo hablan entre ellos)
     // (más charla entre los dos: el autor, 17 de noviembre de 2026, «me hace falta más dinamismo entre los locutores»)
-    if (x.hits >= 10) return (duo && this.azar(0.5) && (this.dialogo('peloteo') || this.dialogo('tanto'))) || this.seguidas(this.azar(0.5) && this.frase('t-peloteo'), this.explica('t-peloteo-e'));
-    if (x.hits >= 6 && duo && this.azar(0.4)) { const d = this.dialogo('tanto'); if (d) return d; }
+    // (las charlas que alaban el tanto —«¿has visto cómo lo ha preparado?», «espectacular»—, solo si se ha ganado con un golpe, no con un
+    // error: el 14 de diciembre, en un partido de prueba, salían tras una dejada a la chapa o una pelota que se iba alta)
+    const ganador = x.call === 'bote';
+    if (x.hits >= 10) return (duo && this.azar(0.5) && (this.dialogo('peloteo') || (ganador && this.dialogo('tanto')))) || this.seguidas(this.azar(0.5) && this.frase('t-peloteo'), this.explica('t-peloteo-e'));
+    if (x.hits >= 6 && ganador && duo && this.azar(0.4)) { const d = this.dialogo('tanto'); if (d) return d; }
     // (si en el peloteo ya se comentó la jugada, no se repite: quién gana el tanto, algo de relleno o nada)
     if (o.yaDicho) return this.azar(0.4) ? this.nombre('tanto', quien) : this.azar(0.4) ? this.relleno(o) : null;
     // (de los demás, alguno con relleno en vez de la jugada y alguno sin nada, para que no se haga pesado)
-    const r = Math.random();
+    const r = Math.random(), jugadon = ganador && (x.hits === 2 || VISTOSO.has(GANA(x.kind, x.sub)));
     // (desde la noche del 14 de noviembre de 2026, Edurne habla más: «solo habla Miquel y se me queda muy soso el partido»;
     // más relleno, que es casi todo suyo, y su explicación detrás de la jugada dos de cada tres veces en vez de dos de cinco)
-    if (r < 0.28) return this.relleno(o);
-    if (r < 0.34) return null;
+    // (pero tras un tantazo —un resto ganador, un gancho, una cortada a dos paredes—, la jugada; y tras un tanto ganado con un golpe, nada de
+    // «hoy no le sale nada» del que lo ha perdido, que no ha fallado: o.falla solo cuando el tanto acaba en error)
+    if (r < 0.28 && !jugadon) return this.relleno(ganador ? { ...o, falla: null } : o);
+    if (r < 0.34 && !jugadon) return null;
     if (x.call === 'bote') {
       // («¡vaya resto de saque!»: el tanto lo gana el resto, el segundo golpe del peloteo; «le ha pasado la pelota por
       // encima»: lo gana una pelota larga que pasa por encima del otro)
@@ -247,7 +265,12 @@ export class Comentarios {
     return this.seguidas((this.azar(0.5) && this.nombre('partido', id)) || this.frase('m-tantopartido'), this.azar(0.35) && this.frase('m-tantopartido-e'));
   }
   /** El descanso de un minuto */
-  descanso() { return (this.azar(0.5) && this.dialogo('descanso')) || this.frase('m-descanso'); }
+  descanso(c = {}) {
+    // (el tiempo muerto, como en la tele: «pide tiempo para parar esto» si el otro venía de una racha; si no, lo de siempre)
+    if (c.racha && this.hay('m-tiempo-racha')) return this.seguidas(this.frase('m-tiempo-racha'), this.azar(0.6) && this.frase('m-tiempo-e'));
+    if (this.hay('m-tiempo') && this.azar(0.5)) return this.seguidas(this.frase('m-tiempo'), this.azar(0.4) && this.frase('m-tiempo-e'));
+    return (this.azar(0.5) && this.dialogo('descanso')) || this.frase('m-descanso');
+  }
   /** Al acabar el partido. o: { gano (has ganado tú), ganador (pelotariVoz), txapela (gana la final del campeonato),
    *  pasa (pasas de ronda), fuera (quedas fuera), justo, claro, vuelta (cómo ha sido: ajustado, sin historia, remontado) } */
   final(o = {}) {
@@ -294,7 +317,11 @@ export class Comentarios {
     else if (n === 8) g = 'j-peloteo';
     else if (kind === 'pared' && e.q > 0.6) g = 'j-pared';
     else if (kind === 'ancho' && e.q > 0.6) g = 'j-ancho';
-    if (!g || (!gancho && g !== 'j-saque-cortado' && !this.azar(g === 'j-peloteo' ? 0.8 : g === 'j-pared' || g === 'j-ancho' ? 0.2 : 0.38))) return null;
+    // (la misma clase de exclamación, no antes de 25 s —en un partido a 12 salía «¡atrás!» cinco veces—; y las de la pelota que va al fondo,
+    // que pasa en casi todos los peloteos, menos a menudo)
+    this.jG ||= {}; if (g && t - (this.jG[g.replace(/-e$/, '')] ?? -99) < 25) return null;
+    if (!g || (!gancho && g !== 'j-saque-cortado' && !this.azar(g === 'j-peloteo' ? 0.8 : g === 'j-pared' || g === 'j-ancho' ? 0.2 : /^j-(atras|largo|rebote)$/.test(g) ? 0.2 : 0.38))) return null;
+    this.jG[g] = t;
     // (y en el peloteo, a veces la reacción es de Edurne y no de Mikel: sus frases cortas de jugada, «j-…-e»; con «Solo
     // Edurne», siempre las suyas. Desde el 17 de noviembre se turnan: si la última fue de Mikel, casi siempre contesta ella)
     const ge = /^j-gancho/.test(g) ? 'j-gancho-e' : `${g}-e`, deElla = this.hay(ge) && (this.voz === 'mujer' || (this.voz === 'duo' && this.azar(this.jQ === 'M' ? 0.7 : 0.25)));

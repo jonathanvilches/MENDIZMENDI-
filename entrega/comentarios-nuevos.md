@@ -217,3 +217,54 @@ M: Mikel, el que narra. E: Edurne, la que explica.
 | m-mitad-2 | M | Ya estamos a mitad de partido. |
 | m-mitad-e2 | E | Mitad del partido: ahora se ve quién tiene más piernas. |
 | m-descanso-4 | E | Descanso. Un respiro para los dos. |
+
+## 7. Como en la tele (sacado de los dos partidos que mandó el autor)
+
+Escuchados enteros los dos partidos de Vamos al Frontón (Altuna III – Laso, semifinal del Manomanista 2025, y Altuna III – Artola,
+la final; 110 minutos transcritos), lo que dicen los comentaristas y el juego aún no decía:
+
+- **Antes de cada saque** cuentan qué está en juego: «Nuevo saque, buscando el empate», «Recupera el saque, importante», «Saca para
+  ponerse por delante».
+- **En el tiempo muerto**: «Va a pedir tiempo para parar esto», «Segundo tiempo que pide»; y escuchan al botillero.
+- **En la repetición**: «Aquí vemos la repetición», y explican el golpe: «Fíjate cómo le mueve de un lado a otro», «Mira la altura
+  que le da a esa pelota».
+- **Mientras se juega**, frases cortísimas: «¡La tiene, la tiene!», «¡No llega, no llega!», «¡Ojo, ojo!», «¡Se le va!».
+
+Ya está en el juego lo que decide cuándo decir cada una (`comenta.js`: `saque`, `descanso`, `repeticion`); en cuanto se graben,
+suenan solas. Mientras, se dice lo de siempre.
+
+| Clave | Voz | Frase | Cuándo |
+|---|---|---|---|
+| sq-nuevo-1 | M | Nuevo saque. | antes de un saque cualquiera |
+| sq-nuevo-2 | M | Ahí está el saque. | |
+| sq-nuevo-3 | M | Vamos con el saque. | |
+| sq-recupera-1 | M | Recupera el saque. | saca el que acaba de ganar el tanto sin tenerlo |
+| sq-recupera-2 | M | Y recupera el saque, que es importante. | |
+| sq-recupera-3 | M | Le quita el saque. | |
+| sq-iguala-1 | M | Nuevo saque, buscando el empate. | saca el que va un tanto abajo |
+| sq-iguala-2 | M | Saca para igualar. | |
+| sq-delante-1 | M | Saca para ponerse por delante. | saca con empate |
+| sq-delante-2 | M | Con el saque, para adelantarse. | |
+| m-tiempo-1 | M | Pide tiempo. | tiempo muerto |
+| m-tiempo-2 | M | Tiempo muerto. | |
+| m-tiempo-racha-1 | M | Pide tiempo para cortar la racha. | tiempo muerto tras encajar tres o más seguidos |
+| m-tiempo-racha-2 | M | Hay que parar esto como sea: tiempo muerto. | |
+| m-tiempo-e1 | E | Un momento para respirar y escuchar al botillero. | detrás de los dos anteriores |
+| m-tiempo-e2 | E | Ahora el botillero tiene mucho que decir. | |
+| m-tiempo-e3 | E | Toca pensar: cambiar algo o seguir igual. | |
+| rp-ver-1 | M | Aquí la repetición. | al empezar la repetición |
+| rp-ver-2 | M | Vamos a verlo otra vez. | |
+| rp-ver-3 | M | Otra vez, a cámara lenta. | |
+| rp-mira-1 | E | Fíjate cómo le mueve de un lado a otro. | detrás, si el golpe no tiene la suya |
+| rp-mira-2 | E | Mira la altura que le da a esa pelota. | |
+| rp-mira-3 | E | Atento al golpe: ahí está la clave. | |
+| rp-saque-1 | E | Saque largo, pegado a la raya. | repetición de un tanto de saque |
+| rp-dejada-txoko-1 | E | Mira cómo la deja muerta en el txoko. | de una dejada al rincón |
+| rp-dejada-ancho-1 | E | Fíjate: dejada al ancho, lejos de todo. | de una dejada al ancho |
+| rp-gancho-ancho-1 | E | El gancho, cruzado a la contracancha. | de un gancho |
+| rp-dosparedes-1 | E | A dos paredes: la pelota sale cruzada. | de una dos paredes |
+| rp-volea-1 | E | De aire, sin dejarla botar. | de una volea |
+| rp-largo-1 | E | Por encima, al fondo: imposible. | de una pelota larga |
+| rp-hueco-1 | E | Ahí está el hueco, justo donde no llega. | de un tanto al hueco |
+
+Son 31 frases más (unos 900 caracteres): con las de arriba, 207 en total.

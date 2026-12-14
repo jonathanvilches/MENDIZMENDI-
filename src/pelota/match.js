@@ -1047,6 +1047,9 @@ export class PelotaMatch {
     const RP = this.txt.replay || TEXT.es.replay, H = hl?.h, ganador = H ? H.winner : this.lastWin;
     const n = (this.repN = (this.repN || 0) + 1), w = (H ? hl.n === 1 : n % 5 === 4) && F.some(f => f.P[ganador]) ? ganador : null;   // (una de cada cinco, desde el que gana; en los highlights, el mejor)
     this.replay = { F, t: t0, end: ts, d0: ts - t0, call, i: Math.max(0, F.findIndex(f => f.ts >= t0)), n, w, hl: !!H }; this.preBola = null;
+    // (la repetición, comentada como en la tele: «aquí la repetición» y lo que explica Edurne del golpe que ganó el tanto —comenta.js, repeticion—;
+    // solo si esas frases están grabadas, y no en los resúmenes del final)
+    if (!H && this.com?.on && this.game?.mode === 'match') { const x = this.game.stats?.log?.at?.(-1); const f = this.com.repeticion(x || {}); if (f) this.decir(f, 500, true); }
     const el = this.repEl = document.createElement('div'); el.className = 'pel-rep' + (H ? ' hl' : '');
     const pv = H ? `<span class="pv">${esc((RP.hlN || TEXT.es.replay.hlN)(hl.n))}</span>` : w ? `<span class="pv">${esc((RP.desde || TEXT.es.replay.desde)(this.nomLimpio(w)))}</span>` : '';
     const que = H ? [H.nm, H.quien, H.marcador].filter(Boolean).join(' · ') : '';
@@ -1949,7 +1952,10 @@ export class PelotaMatch {
         if (e.matchPoint) { const T1 = g.target - 1, ambos = g.score.you === T1 && g.score.rival === T1, lider = g.score.you === T1 ? 'you' : 'rival';
           this.hud.call(ambos ? (t.lastPoint || TEXT.es.lastPoint) : t.matchPoint, ambos ? '' : (t.matchPointSub || TEXT.es.matchPointSub)(this.label(lider)), '', 2.6); A.mood(0.45, 0.3); this.paraAplausoSaque?.(0.3); this.paraAplausoSaque = A.aplausoSostenido(0.72); if (!this.paraAplausoSaque) A.aplauso(0.8, 4.2); this.apsT = -9; /* (en el tanto que puede acabar el partido, la grada aplaude desde que se va a sacar hasta el golpe del saque, todo el rato, como en los frontones; el autor, noviembre de 2026 y 25 nov: «se le aplaude todo el rato hasta que termina de sacar») */ this.mpLider = ambos ? null : lider; this.decir(this.com?.tantoPartido(ambos, this.vocesC?.[lider]), 200); }   // (la grada se mete: sin el «¡oooh!» sintetizado, que zumbaba)
         // (el primer saque del partido, si ya ha acabado la presentación; después, a veces, quién saca, si nadie habla)
-        else if (g.mode === 'match' && this.com?.on) { const n = g.score.you + g.score.rival; if (n === 0 ? !this.voz?.habla_ : Math.random() < 0.18) this.decir(this.com.saque(n === 0, this.vocesC?.[g.server]), 300, true); }
+        else if (g.mode === 'match' && this.com?.on) { const n = g.score.you + g.score.rival; const yo = g.score[g.server] ?? 0, otro = g.score[g.server === 'you' ? 'rival' : 'you'] ?? 0;
+          // (lo que está en juego en este saque: recupera el saque, saca para empatar o para ponerse por delante; entonces se dice más a menudo)
+          const c = { recupera: n > 0 && this.sacoAntes && this.sacoAntes !== g.server, iguala: otro - yo === 1, delante: n > 0 && yo === otro }; this.sacoAntes = g.server;
+          if (n === 0 ? !this.voz?.habla_ : Math.random() < ((c.recupera || c.iguala || c.delante) && this.com.hay('sq-recupera') ? 0.4 : 0.18)) this.decir(this.com.saque(n === 0, this.vocesC?.[g.server], c), 300, true); }
         break;
       case 'hit': {
         if (this.paraAplausoSaque) { this.paraAplausoSaque(1.6); this.paraAplausoSaque = null; }   // (el saque del tanto de partido: con el golpe se apaga el aplauso)
@@ -1988,7 +1994,7 @@ export class PelotaMatch {
       case 'descanso': {   // (un minuto de descanso: tuyo o del rival; la grada se calma)
         const D = t.desc || TEXT.es.desc, mio = e.side === 'you';
         this.hud.call(mio ? D.tuyo : D.suyo(g.pairs && this.mateObjs ? `${this.names.rival} · ${this.mateObjs.rivalMate.name}` : this.names.rival), `${D.sub}${mio ? ' ' + D.quedan(e.left) : ''}`, '', g.mode === 'match' ? 2.2 : 3.6);   // (en el partido, más corto: al volver del fundido no tapa a los del descanso)
-        A.mood(0.12, 0.6); this.decir(this.com?.descanso(), 600);
+        A.mood(0.12, 0.6); this.decir(this.com?.descanso({ mio, racha: !!this.rachas?.lado && this.rachas.lado !== e.side && this.rachas.n >= 3 }), 600);   // (racha: el que pide tiempo viene de encajar tres o más seguidos)
         // (un fundido corto a negro y, al volver, los dos ya sentados en su silla de la contracancha, con su botillero de pie
         // delante; al acabar, otro fundido y ya están en su sitio. Sin verlos andar, sentarse ni levantarse, que es lo que
         // peor queda: el autor, 25 de noviembre de 2026. Tu botillero te da un consejo: botillero.js)

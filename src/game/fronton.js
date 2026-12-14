@@ -296,7 +296,7 @@ const _dA = new THREE.Vector3(), _dB = new THREE.Vector3(), _dC = new THREE.Vect
 // Cailliet, «Anatomía funcional, biomecánica», fig. 5.47, que mandó el autor el 14 dic 2026, noche)
 const CASCADA = { Index: 0, Middle: 0.03, Ring: 0.06, Pinky: 0.1 };
 const CURVA_DEDO = [0.1, 0.3, 0.44], CURVA_PULGAR = [0.32, 0.2, 0.26], _dQP = new THREE.Vector3();
-function dedosSueltos(M, w) {
+function dedosSueltos(M, w, kc = 1) {
   if (!(w > 0.001) || !M.ha || !M.mid || !M.idx || !M.pin) return;
   manoEjes(M, _dA, _dP);   // (_dP: hacia donde mira la palma)
   // (y el pulgar, junto al índice y abierto unos 40°, casi en el plano de la palma: colgaba 40° por debajo, se metía en el costado del
@@ -306,7 +306,7 @@ function dedosSueltos(M, w) {
   for (const b1 of M.ha.children) {
     if (!b1.isBone) continue;
     if (/Thumb/.test(b1.name)) { let b = b1; for (let k = 0; k < 3 && b; k++) { const c = b.children.find(x => x.isBone); if (!c) break;
-      b.getWorldPosition(_dB); c.getWorldPosition(_dC); const d = _dC.sub(_dB).normalize(), quiere = _dB.copy(dirP).multiplyScalar(Math.cos(CURVA_PULGAR[k])).addScaledVector(_dP, Math.sin(CURVA_PULGAR[k]));
+      b.getWorldPosition(_dB); c.getWorldPosition(_dC); const d = _dC.sub(_dB).normalize(), kp = typeof kc === 'object' ? (kc.Thumb ?? 1) : kc, quiere = _dB.copy(dirP).multiplyScalar(Math.cos(CURVA_PULGAR[k] * kp)).addScaledVector(_dP, Math.sin(CURVA_PULGAR[k] * kp));
       _dQ.setFromUnitVectors(d, quiere); _dQ2.identity().slerp(_dQ, w);
       b.getWorldQuaternion(_dQ); _dQ.premultiply(_dQ2); b.parent.getWorldQuaternion(_dQ2).invert(); b.quaternion.copy(_dQ2.multiply(_dQ)); b.updateMatrixWorld(true); b = c; }
       continue; }
@@ -315,7 +315,7 @@ function dedosSueltos(M, w) {
       const c = b.children.find(x => x.isBone); if (!c) break;
       b.getWorldPosition(_dB); c.getWorldPosition(_dC); const d = _dC.sub(_dB).normalize();
       if (k === 0) { _dA.copy(d).addScaledVector(_dP, -d.dot(_dP)); if (_dA.lengthSq() < 1e-6) break; _dA.normalize(); }   // (el dedo, en el plano de la palma)
-      const cu = CURVA_DEDO[k] + (k + 1) * (CASCADA[/(Index|Middle|Ring|Pinky)/.exec(b1.name)?.[1]] || 0);
+      const cu = (CURVA_DEDO[k] + (k + 1) * (CASCADA[/(Index|Middle|Ring|Pinky)/.exec(b1.name)?.[1]] || 0)) * (typeof kc === 'object' ? (kc[DEDO(b1.name)] ?? 1) : kc);
       const quiere = _dB.copy(_dA).multiplyScalar(Math.cos(cu)).addScaledVector(_dP, Math.sin(cu));
       _dQ.setFromUnitVectors(d, quiere); _dQ2.identity().slerp(_dQ, w);
       b.getWorldQuaternion(_dQ); _dQ.premultiply(_dQ2); b.parent.getWorldQuaternion(_dQ2).invert(); b.quaternion.copy(_dQ2.multiply(_dQ)); b.updateMatrixWorld(true);
@@ -327,28 +327,147 @@ function dedosSueltos(M, w) {
 // cualquiera de los dos. La tela del muslo, trozo a trozo —16 franjas a lo largo y 32 ángulos alrededor—, a la distancia del eje que tiene
 // la mitad de sus vértices: sin lo que sobresale —el chaleco de Koldo que cae sobre el regazo— y sin tomar los costados por la parte de
 // arriba —los vaqueros anchos de Patxi, más anchos que altos—; con cualquiera de las dos cosas, la mano se quedaba en el aire)
-const _mV = new THREE.Vector3(), _mU = new THREE.Vector3(), _mK = new THREE.Vector3(), _mR = { Left: new Float32Array(512), Right: new Float32Array(512) }, _mL = Array.from({ length: 512 }, () => []);
-const _mEj = { Left: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), 1], Right: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), 1] };
-function manoEnMuslo(o, E) {
-  const C = o.userData._manoMuslo ||= (() => { const r = []; o.traverse(m => {
-    if (!m.isSkinnedMesh || !m.skeleton) return; const sk = m.skeleton, g = m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight; if (!si || !sw) return;
-    const L = { m, Left: { mano: [], muslo: [] }, Right: { mano: [], muslo: [] } };
-    for (let i = 0; i < g.attributes.position.count; i++) { let bj = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > bw) { bw = w; bj = si.getComponent(i, k); } }
-      const n = sk.bones[bj]?.name || '', lado = /Left/.test(n) ? 'Left' : /Right/.test(n) ? 'Right' : null; if (!lado) continue;
-      if (/Hand/.test(n)) L[lado].mano.push(i); else if (/UpLeg$/.test(n)) L[lado].muslo.push(i); }
-    if (L.Left.mano.length + L.Right.mano.length) r.push(L); }); return r; })();
-  const out = { Left: 0, Right: 0 };
-  // (los ejes de cada muslo: X[0] la cadera, X[1] hacia la rodilla, X[2] hacia arriba, X[3] de lado)
-  for (const s of ['Left', 'Right']) { const X = _mEj[s]; E[s + 'UpLeg'].getWorldPosition(X[0]); E[s + 'Leg'].getWorldPosition(_mK); X[1].subVectors(_mK, X[0]); X[4] = X[1].length(); if (X[4] < 1e-3) return out; X[1].normalize();
-    X[2].set(0, 1, 0).addScaledVector(X[1], -X[1].y).normalize(); X[3].crossVectors(X[1], X[2]); }
-  let t = 0, r = 0, k = 0;
-  const bin = (v, X) => { _mU.copy(v).sub(X[0]); t = _mU.dot(X[1]) / X[4]; _mU.addScaledVector(X[1], -t * X[4]); r = _mU.length(); k = Math.min(15, Math.floor(t * 16)) * 32 + Math.floor((((Math.atan2(_mU.dot(X[3]), _mU.dot(X[2])) / (2 * Math.PI)) + 1) % 1) * 32) % 32; };
-  for (const s of ['Left', 'Right']) { for (const l of _mL) l.length = 0;
-    for (const L of C) for (const i of L[s].muslo) { L.m.getVertexPosition(i, _mV).applyMatrix4(L.m.matrixWorld); bin(_mV, _mEj[s]); if (t > 0 && t < 1) _mL[k].push(r); }
-    for (let j = 0; j < 512; j++) { const l = _mL[j]; if (l.length < 3) { _mR[s][j] = 0; continue; } l.sort((a, b) => a - b); _mR[s][j] = l[l.length >> 1]; } }
-  for (const L of C) for (const s of ['Left', 'Right']) for (const i of L[s].mano) { L.m.getVertexPosition(i, _mV).applyMatrix4(L.m.matrixWorld);
-    for (const m of ['Left', 'Right']) { bin(_mV, _mEj[m]); if (t > 0.1 && t < 0.97) { const rr = _mR[m][k]; if (rr > 0 && rr - r > out[s]) out[s] = rr - r; } } }
+// LA PIEL, PARA QUE LAS MANOS NO SE METAN EN EL CUERPO (14 dic 2026, noche; el autor: «las manos de la botillera atraviesan las piernas.
+// Esto no puede ocurrir… Las manos deben estar perfectas»). La de antes medía el muslo como un tubo —el radio medio de cada rebanada— y con los
+// vaqueros anchos se quedaba corta: a la botillera del rival le entraban el anular y el meñique 5 cm en la pierna, y a los jueces el pulgar en
+// el muslo al dejar caer los brazos. Ahora, como en la cabeza: los puntos de la piel —cadera, muslos y tronco— con hacia dónde mira cada uno, y
+// cada punto de la mano por detrás de la piel más cercana está dentro. Cada punto, pegado a su hueso (el que más lo mueve): así, al medir,
+// basta con llevarlo con su hueso, sin volver a deformar la malla
+const _kV = new THREE.Vector3(), _kN = new THREE.Vector3(), _kM = new THREE.Matrix4(), _kQ = new THREE.Quaternion(), PIEL_C = 0.03;
+const DEDO = (n) => /Thumb/.test(n) ? 'Thumb' : /Index/.test(n) ? 'Index' : /Middle/.test(n) ? 'Middle' : /Ring/.test(n) ? 'Ring' : /Pinky/.test(n) ? 'Pinky' : 'palma';
+// (la normal de un punto de la malla ya deformada, con sus huesos: la de la malla, no la de sus triángulos —en las de Meshy algunos están del revés y
+// la piel parecía mirar hacia dentro—)
+const _kM2 = new THREE.Matrix4(), _kN2 = new THREE.Vector3(), _kN3 = new THREE.Vector3();
+function normalPiel(m, i, out) {
+  const g = m.geometry, sk = m.skeleton, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, na = g.attributes.normal; if (!na) return null;
+  _kN2.fromBufferAttribute(na, i).transformDirection(m.bindMatrix); out.set(0, 0, 0);
+  for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (!w) continue; const bi = si.getComponent(i, k); _kM2.multiplyMatrices(sk.bones[bi].matrixWorld, sk.boneInverses[bi]); out.addScaledVector(_kN3.copy(_kN2).transformDirection(_kM2), w); }
+  return out.transformDirection(m.bindMatrixInverse).transformDirection(m.matrixWorld);
+}
+function pielCuerpo(o) {
+  if (o.userData._piel !== undefined) return o.userData._piel;
+  o.updateMatrixWorld(true); const cuerpo = [], mano = { Left: [], Right: [] };
+  o.traverse(m => { if (!m.isSkinnedMesh || !m.skeleton) return; const sk = m.skeleton, g = m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight; if (!si || !sw || !g.attributes.normal) return;
+    const N = g.attributes.position.count;
+    for (let i = 0; i < N; i++) { let bj = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > bw) { bw = w; bj = si.getComponent(i, k); } } const b = sk.bones[bj]; if (!b) continue; const n = b.name;
+      const es = /Hand/.test(n) ? 2 : /Hips|UpLeg|Leg$|Spine/.test(n) && !/Arm|Shoulder|Head|Neck/.test(n) ? 1 : 0; if (!es) continue;
+      m.getVertexPosition(i, _kV).applyMatrix4(m.matrixWorld); _kM.copy(b.matrixWorld).invert(); const p = _kV.clone().applyMatrix4(_kM);
+      if (es === 2) { mano[/Left/.test(n) ? 'Left' : 'Right'].push({ b, p, f: DEDO(n) }); continue; }
+      if (!normalPiel(m, i, _kN)) continue; b.getWorldQuaternion(_kQ).invert(); cuerpo.push({ b, p, n: _kN.clone().applyQuaternion(_kQ).normalize() }); } });
+  if (cuerpo.length < 100 || !mano.Left.length) return (o.userData._piel = null);
+  return (o.userData._piel = { cuerpo, mano, P: new Float32Array(cuerpo.length * 3), N: new Float32Array(cuerpo.length * 3), grid: new Map() });
+}
+// (cuánto se mete cada parte de cada mano —la palma y cada dedo, en metros— y hacia dónde sacarla: out[lado] = { palma, Thumb, Index…, dir })
+function manosDentro(o) {
+  const S = pielCuerpo(o); if (!S) return null; o.updateMatrixWorld(true);
+  const { cuerpo, P, N, grid } = S; grid.clear(); const key = (x, y, z) => (x + 512) * 1048576 + (y + 512) * 1024 + (z + 512);
+  for (let k = 0; k < cuerpo.length; k++) { const c = cuerpo[k]; _kV.copy(c.p).applyMatrix4(c.b.matrixWorld); c.b.getWorldQuaternion(_kQ); _kN.copy(c.n).applyQuaternion(_kQ);
+    P[k * 3] = _kV.x; P[k * 3 + 1] = _kV.y; P[k * 3 + 2] = _kV.z; N[k * 3] = _kN.x; N[k * 3 + 1] = _kN.y; N[k * 3 + 2] = _kN.z;
+    const g = key(Math.floor(_kV.x / PIEL_C), Math.floor(_kV.y / PIEL_C), Math.floor(_kV.z / PIEL_C)); let L = grid.get(g); if (!L) grid.set(g, L = []); L.push(k); }
+  const out = {};
+  for (const lado of ['Left', 'Right']) { const r = out[lado] = { palma: 0, Thumb: 0, Index: 0, Middle: 0, Ring: 0, Pinky: 0, dir: new THREE.Vector3() };
+    for (const h of S.mano[lado]) { _kV.copy(h.p).applyMatrix4(h.b.matrixWorld); const gx = Math.floor(_kV.x / PIEL_C), gy = Math.floor(_kV.y / PIEL_C), gz = Math.floor(_kV.z / PIEL_C); let mj = -1, dm = 0.0036;
+      for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let c = -2; c <= 2; c++) { const L = grid.get(key(gx + a, gy + b, gz + c)); if (!L) continue; for (const j of L) { const d = (P[j * 3] - _kV.x) ** 2 + (P[j * 3 + 1] - _kV.y) ** 2 + (P[j * 3 + 2] - _kV.z) ** 2; if (d < dm) { dm = d; mj = j; } } }
+      if (mj < 0) continue; const sd = (_kV.x - P[mj * 3]) * N[mj * 3] + (_kV.y - P[mj * 3 + 1]) * N[mj * 3 + 1] + (_kV.z - P[mj * 3 + 2]) * N[mj * 3 + 2];
+      if (sd < -0.002) { const pen = -sd; if (pen > r[h.f]) r[h.f] = pen; r.dir.x += N[mj * 3] * pen; r.dir.y += N[mj * 3 + 1] * pen; r.dir.z += N[mj * 3 + 2] * pen; } }
+    if (r.dir.lengthSq() > 1e-12) r.dir.normalize(); }
   return out;
+}
+// LA CABEZA POR FUERA, PARA LAS MANOS QUE SE APOYAN EN ELLA (14 dic 2026, noche; el autor: «Las manos deben estar perfectas. Todo debe quedar
+// perfecto»). Al lamentarse, el «Sit Hands on Head» de Meshy, hecho para otra cabeza, metía los dedos de Koldo dentro de la boina y de la
+// frente, y Arantxa se hundía los puños en los ojos y en las mejillas (medido con rayos sobre su propia malla: hasta 9 cm dentro). Aquí, una vez
+// por personaje, la superficie de su cabeza —con el pelo, la boina o lo que lleve—: cuánto mide desde su centro en cada dirección (24 × 48
+// sectores de 7,5°, en los ejes del hueso de la cabeza, el más alejado de cada sector, para quedarse siempre por fuera)
+const _cV = new THREE.Vector3(), _cW = new THREE.Vector3(), _cM = new THREE.Matrix4(), CAB_NE = 24, CAB_NA = 48;
+const cabBin = (d) => { const e = Math.min(CAB_NE - 1, Math.max(0, Math.floor((Math.asin(THREE.MathUtils.clamp(d.y, -1, 1)) / Math.PI + 0.5) * CAB_NE))), a = Math.floor((((Math.atan2(d.z, d.x) / (2 * Math.PI)) + 1) % 1) * CAB_NA) % CAB_NA; return e * CAB_NA + a; };
+function mapaCabeza(o, cab) {
+  if (o.userData._mapaCab !== undefined) return o.userData._mapaCab;
+  cab.updateMatrixWorld(true); _cM.copy(cab.matrixWorld).invert(); const P = [], NN = [];
+  o.traverse(m => { if (!m.isSkinnedMesh || !m.skeleton) return; const sk = m.skeleton, g = m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight; if (!si || !sw) return;
+    const N = g.attributes.position.count; cab.getWorldQuaternion(_eQ).invert();
+    // (cada punto, con hacia dónde mira —la piel, el pelo o la boina—: la normal de la malla deformada, normalPiel)
+    for (let i = 0; i < N; i++) { let wc = 0; for (let k = 0; k < 4; k++) { const b = sk.bones[si.getComponent(i, k)]; if (b && /Head/.test(b.name) && !/Hand/.test(b.name)) wc += sw.getComponent(i, k); }
+      if (wc < 0.5) continue; m.getVertexPosition(i, _cV).applyMatrix4(m.matrixWorld).applyMatrix4(_cM); P.push(_cV.clone()); NN.push(normalPiel(m, i, new THREE.Vector3())?.applyQuaternion(_eQ) || new THREE.Vector3()); } });   // (con la boina y el pelo, aunque no vayan del todo pegados a la cabeza)
+  if (P.length < 50) return (o.userData._mapaCab = null);
+  const c = new THREE.Vector3(); for (const v of P) c.add(v); c.multiplyScalar(1 / P.length);
+  for (let k = 0; k < NN.length; k++) { if (NN[k].lengthSq() < 1e-12) NN[k].copy(P[k]).sub(c); NN[k].normalize(); }
+  const R0 = new Float32Array(CAB_NE * CAB_NA);
+  for (const v of P) { _cW.copy(v).sub(c); const r = _cW.length(); if (r < 1e-4) continue; const k = cabBin(_cW.multiplyScalar(1 / r)); if (r > R0[k]) R0[k] = r; }
+  // (los sectores sin vértices —hacia el cuello—, con lo de al lado)
+  for (let pasa = 0; pasa < 4; pasa++) for (let e = 0; e < CAB_NE; e++) for (let a = 0; a < CAB_NA; a++) { const k = e * CAB_NA + a; if (R0[k]) continue; let mx = 0;
+    for (let de = -1; de <= 1; de++) for (let da = -1; da <= 1; da++) { const ee = e + de; if (ee < 0 || ee >= CAB_NE) continue; mx = Math.max(mx, R0[ee * CAB_NA + (a + da + CAB_NA) % CAB_NA]); } R0[k] = mx; }
+  // (y una rejilla de 3 cm para encontrar deprisa el punto de la superficie más cercano)
+  const grid = new Map(), key = (x, y, z) => (x + 512) * 1048576 + (y + 512) * 1024 + (z + 512);
+  P.forEach((v, k) => { const g = key(Math.floor(v.x / CAB_C), Math.floor(v.y / CAB_C), Math.floor(v.z / CAB_C)); let L = grid.get(g); if (!L) grid.set(g, L = []); L.push(k); });
+  return (o.userData._mapaCab = { c, R: R0, P, N: NN, grid, key });
+}
+const CAB_C = 0.03;
+// (el punto de su superficie más cercano a pl —en los ejes de la cabeza—, a menos de 6 cm: su número, o -1)
+function supCerca(mapa, pl) {
+  const gx = Math.floor(pl.x / CAB_C), gy = Math.floor(pl.y / CAB_C), gz = Math.floor(pl.z / CAB_C); let mej = -1, dm = 0.0036;
+  for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let c = -2; c <= 2; c++) { const L = mapa.grid.get(mapa.key(gx + a, gy + b, gz + c)); if (!L) continue;
+    for (const k of L) { const d = mapa.P[k].distanceToSquared(pl); if (d < dm) { dm = d; mej = k; } } }
+  return mej;
+}
+// (cuánto se mete un punto del mundo en la cabeza —metros; 0 si queda fuera— con un margen —lo que mide de grueso el dedo o la muñeca alrededor
+// de su hueso—, y hacia dónde sacarlo: dir, en el mundo. Con la superficie más cercana y hacia dónde mira: así, debajo del ala de la boina o
+// entre el pelo y la nuca se está fuera; y si no hay superficie cerca pero queda muy dentro de la cabeza, hacia fuera desde su centro)
+function enCabeza(mapa, cab, p, margen, dir) {
+  _cM.copy(cab.matrixWorld).invert(); _cV.copy(p).applyMatrix4(_cM); const k = supCerca(mapa, _cV);
+  let pen = 0;
+  if (k >= 0) { pen = margen - _cW.copy(_cV).sub(mapa.P[k]).dot(mapa.N[k]); if (pen > 0 && dir) dir.copy(mapa.N[k]); }
+  else { _cW.copy(_cV).sub(mapa.c); const r = _cW.length(); if (r > 1e-5) { _cW.multiplyScalar(1 / r); const R = mapa.R[cabBin(_cW)]; if (r < R - 0.05) { pen = R + margen - r; if (dir) dir.copy(_cW); } } }
+  if (pen <= 0) return 0;
+  if (dir) { cab.getWorldQuaternion(_eQ); dir.applyQuaternion(_eQ).normalize(); } return pen;
+}
+// (el brazo, por trigonometría, para que la muñeca llegue a T con el codo hacia donde ya lo tenía —el del gesto—; w, cuánto)
+const _bS = new THREE.Vector3(), _bE = new THREE.Vector3(), _bW = new THREE.Vector3(), _bD = new THREE.Vector3(), _bP = new THREE.Vector3(), _bQ = new THREE.Quaternion(), _bQ2 = new THREE.Quaternion(), _bI = new THREE.Quaternion();
+function brazoA(ar, fo, ha, T, w, polo = null) {
+  if (!(w > 0.001)) return; ar.getWorldPosition(_bS); fo.getWorldPosition(_bE); ha.getWorldPosition(_bW);
+  const L1 = _bS.distanceTo(_bE), L2 = _bE.distanceTo(_bW); _bD.copy(T).sub(_bS); const D = THREE.MathUtils.clamp(_bD.length(), Math.abs(L1 - L2) + 0.005, L1 + L2 - 0.005); _bD.normalize();
+  if (polo) _bP.copy(polo); else _bP.copy(_bE).sub(_bS); _bP.addScaledVector(_bD, -_bP.dot(_bD)); if (_bP.lengthSq() < 1e-8) return; _bP.normalize();
+  const ca = Math.acos(THREE.MathUtils.clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1));
+  const dBr = _bD.clone().multiplyScalar(Math.cos(ca)).addScaledVector(_bP, Math.sin(ca)), Ec = _bS.clone().addScaledVector(dBr, L1), dAn = T.clone().sub(Ec).normalize();
+  for (const [b, c, dir] of [[ar, fo, dBr], [fo, ha, dAn]]) { b.getWorldPosition(_bW); c.getWorldPosition(_bE); _bE.sub(_bW).normalize();
+    _bQ.setFromUnitVectors(_bE, dir); _bQ2.copy(_bI).slerp(_bQ, w); b.getWorldQuaternion(_bQ); _bQ.premultiply(_bQ2); b.parent.getWorldQuaternion(_bQ2).invert(); b.quaternion.copy(_bQ2.multiply(_bQ)); b.updateMatrixWorld(true); }
+}
+// LAS MANOS EN LA CABEZA, SIN METERSE EN ELLA: el gesto de cada uno —Koldo, las manos a la nuca; Arantxa, tapándose la cara—, con los codos
+// donde los pone su animación —con los brazos más altos se le rasgaba la sudadera por los costados—, pero la palma contra la cabeza y apoyada
+// en su superficie —el pelo, la boina o la cara, medidos en su propia malla: mapaCabeza—, los dedos sueltos a lo largo, y nada dentro: si algo
+// se mete —la muñeca, un nudillo, una yema—, el brazo saca la mano lo justo, en la dirección por la que entró
+const _hP = new THREE.Vector3(), _hD = new THREE.Vector3(), _hS = new THREE.Vector3(), _hT = new THREE.Vector3(), _hF = new THREE.Vector3();
+function manosEnCabeza(o, E, w) {
+  if (!(w > 0.001) || !E.Head) return; const mapa = mapaCabeza(o, E.Head); if (!mapa) return;
+  const centro = E.Head.localToWorld(mapa.c.clone());
+  const radio = (d) => { E.Head.getWorldQuaternion(_eQ); _hT.copy(d).applyQuaternion(_eQ.invert()); return mapa.R[cabBin(_hT)]; };
+  for (const s of ['Left', 'Right']) {
+    const ar = E[s + 'Arm'], fo = E[s + 'ForeArm'], ha = E[s + 'Hand'], mid = E[s + 'HandMiddle1']; if (!ar || !fo || !ha || !mid) continue;
+    const MN = { fo, ha, idx: E[s + 'HandIndex1'], mid, pin: E[s + 'HandPinky1'], der: s === 'Right' };
+    // (donde la pone su gesto, y si está cerca de la cabeza —a menos de un palmo—, apoyada en ella por ese lado)
+    ha.getWorldPosition(_hP).lerp(mid.getWorldPosition(_hS), 0.55); _hD.copy(_hP).sub(centro); const r = _hD.length(); if (r < 1e-4) continue; _hD.multiplyScalar(1 / r);
+    const Rd = radio(_hD); let cerca = THREE.MathUtils.smoothstep(Rd + 0.18 - r, 0, 0.12) * w;
+    // (el punto de su superficie más cercano a la palma y hacia dónde mira; si no hay ninguno cerca, el de fuera en esa dirección)
+    const pl = E.Head.worldToLocal(_hP.clone()), k = supCerca(mapa, pl), sup = new THREE.Vector3(), nor = new THREE.Vector3();
+    if (k >= 0) { E.Head.getWorldQuaternion(_eQ); sup.copy(mapa.P[k]); E.Head.localToWorld(sup); nor.copy(mapa.N[k]).applyQuaternion(_eQ).normalize(); }
+    else { sup.copy(centro).addScaledVector(_hD, Rd); nor.copy(_hD); }
+    if (cerca > 0.001) {
+      const largo = ha.getWorldPosition(_hS).distanceTo(mid.getWorldPosition(_hT));
+      mid.getWorldPosition(_hF).sub(_hS); _hF.addScaledVector(nor, -_hF.dot(nor)); if (_hF.lengthSq() < 1e-8) continue; _hF.normalize(); _hD.copy(nor);
+      const T = sup.clone().addScaledVector(nor, 0.014).addScaledVector(_hF, -0.55 * largo);
+      brazoA(ar, fo, ha, T, cerca);
+      ponMano(MN, _hD.clone().negate(), _hF.clone(), cerca, 1.6);
+      // (los dedos, casi rectos, siguiendo la curva de la cabeza: curvados como sobre el muslo, las yemas se clavaban en el pelo y en la
+      // boina, y para sacarlas la mano entera acababa a un palmo)
+      dedosSueltos(MN, cerca, 0.3);
+    }
+    // (y nada dentro: la muñeca —2,2 cm de grueso hasta su hueso— y los nudillos —1,2— sacan la mano entera; los dedos que aún se metan, rectos)
+    const puntos = [[ha, 0.022]]; ha.traverse(b => { if (b !== ha && b.isBone && /1$/.test(b.name)) puntos.push([b, 0.012]); });
+    { let mete = false; ha.traverse(b => { if (!mete && b !== ha && b.isBone && !/1$/.test(b.name) && enCabeza(mapa, E.Head, b.getWorldPosition(_hP), 0.008, null) > 0.002) mete = true; }); if (mete) dedosSueltos(MN, w, 0); }
+    for (let pasada = 0; pasada < 4; pasada++) { let peor = 0; const sal = _hS.set(0, 0, 0);
+      for (const [b, m] of puntos) { const pen = enCabeza(mapa, E.Head, b.getWorldPosition(_hP), m, _hT); if (pen > 0) { sal.addScaledVector(_hT, pen); if (pen > peor) peor = pen; } }
+      if (peor < 0.002) break; sal.normalize(); brazoA(ar, fo, ha, ha.getWorldPosition(_hP).addScaledVector(sal, peor + 0.003), w); }
+     if (globalThis.__dbgCab) { const P = new THREE.Vector3(), D = new THREE.Vector3(); manoEjes(MN, D, P); ha.getWorldPosition(_hP).lerp(mid.getWorldPosition(_hS), 0.55); const dd = _hP.clone().sub(centro); globalThis.__dbgCab.push({ s, r0: +r.toFixed(3), Rd: +Rd.toFixed(3), cerca: +cerca.toFixed(2), r1: +dd.length().toFixed(3), Rd1: +radio(dd.clone().normalize()).toFixed(3), palmaHacia: +P.dot(dd.normalize()).toFixed(2), nV: mapa.R.length }); }
+  }
 }
 const ESPALDA_ATRAS = 0.06, ESPALDA_LAMENTA = 0.14;   // (el tronco, 3,5° hacia atrás de la vertical; al lamentarse, 8°)
 function enderezaSentado(a, bola, dt) {
@@ -406,7 +525,14 @@ function enderezaSentado(a, bola, dt) {
   // (las manos, sobre los muslos: con la espalda recta, las de la animación se quedaban en el aire delante de la tripa. Brazo y antebrazo, por
   // trigonometría, hasta medio muslo, un dedo por encima de la tela, con el codo hacia fuera y algo atrás; mientras aplaude o se lamenta, las suyas)
   const gesto = /^(Aplaude|Lamenta)$/.test(a.sentadoRig?.char?.oneShot?.name || ''), lamentaB = a.sentadoRig?.char?.oneShot?.name === 'Lamenta';
-  E.wB = (E.wB ?? 1) + ((lamentaB ? 0 : 1) - (E.wB ?? 1)) * Math.min(1, dt * 5);
+  // (EL CAMINO DE LAS MANOS, AL EMPEZAR Y AL ACABAR EL LAMENTO: el clip las lleva por el regazo, dentro de los muslos, y al mezclarlo con las
+  // manos en el muslo atravesaban la pierna —medido: hasta 6 cm—. Al empezar, se quedan en el muslo hasta que el gesto ya las ha subido —un
+  // tercio de segundo— y luego van a la cabeza; al acabar, vuelven de donde están a su sitio en el muslo en línea recta, en medio segundo y con
+  // un poco de arco, sin pasar por el clip)
+  E.tLam = lamentaB ? (E.tLam ?? 0) + dt : 0;
+  if (E.lamAntes && !lamentaB) { E.vuelve = 1e-4; E.desde = { Left: E.ultW?.Left?.clone(), Right: E.ultW?.Right?.clone() }; } E.lamAntes = lamentaB;
+  if (E.vuelve > 0) { E.vuelve = Math.min(1, E.vuelve + dt / 0.5); if (E.vuelve >= 1) E.vuelve = 0; }
+  E.wB = E.vuelve > 0 ? 1 : (E.wB ?? 1) + ((lamentaB && E.tLam > 0.35 ? 0 : 1) - (E.wB ?? 1)) * Math.min(1, dt * 7);
   // EL APLAUSO, DE VERDAD (14 dic 2026, noche; el autor: «Los botilleros siguen estando mal… Movimientos antinaturales»): el «Sitting Clap» de
   // Meshy no le sirve a todos —a Patxi le abría los brazos con las palmas hacia arriba, como quien dice «¿y ahora qué?», y otros aplaudían por
   // encima de la cabeza—. Ahora, el mismo para todos, a su ritmo: las manos suben de los muslos al pecho, palma contra palma, se abren despacio
@@ -428,8 +554,9 @@ function enderezaSentado(a, bola, dt) {
     const manoL = E[s + 'HandMiddle1'] ? 1.7 * ha.getWorldPosition(_eA).distanceTo(E[s + 'HandMiddle1'].getWorldPosition(_eB)) : 0.18 * esc;
     const tTope = Math.max(0.25, Math.min(0.6, 1.0 - manoL / Math.max(0.1, ul.getWorldPosition(_eA).distanceTo(le.getWorldPosition(_eB)))));
     let tM = 0.25; for (let t = tTope; t > 0.25 - 1e-6; t -= 0.05) { if (U0.clone().lerp(K0, t).addScaledVector(_eU, 0.1 * esc).distanceTo(S) <= alcance) { tM = t; break; } }
-    // (y encima, lo que haga falta para que la mano no se meta en el muslo: E.alza, medido en su propia malla —manoEnMuslo, más abajo—)
+    // (y encima, lo que haga falta para que la mano no se meta en el muslo: E.alza, medido en su propia malla —manosDentro, más abajo—)
     const T = U0.lerp(K0, tM).addScaledVector(_eU, 0.08 * esc + (E.alzaV?.[s] || 0)).addScaledVector(_eR, 0.012 * lado);
+    if (E.vuelve > 0 && E.desde?.[s]) { const k = E.vuelve * E.vuelve * (3 - 2 * E.vuelve); T.lerp(E.desde[s], 1 - k).addScaledVector(_eU, 0.06 * Math.sin(Math.PI * k)); }   // (de vuelta del lamento)
     // (aplaudiendo: delante del esternón, a un palmo y medio del pecho, cada mano a su lado según lo abiertas que estén)
     let Hc = null;
     if (E.wA > 0.001 && E.LeftArm && E.RightArm) {
@@ -459,13 +586,16 @@ function enderezaSentado(a, bola, dt) {
     // (y la palma, contra la tela, con la inclinación del muslo —que baja hacia la rodilla—: plana en horizontal, apoyaba el talón de la
     // mano y la punta de los dedos quedaba en el aire)
     const contra = _eU.clone().addScaledVector(muslo, -muslo.dot(_eU)).normalize().negate();
-    ponMano(MN, contra, muslo, E.wB * (1 - E.wA), 1.4);
+    ponMano(MN, contra, muslo, E.wB * (1 - E.wA) * (E.vuelve > 0 ? E.vuelve : 1), 1.4);   // (de vuelta del lamento, la palma se va girando hacia el muslo por el camino)
     // (los dedos, sueltos: un poco curvados sobre la tela, como una mano que descansa. Los de la animación iban cerrados como garras y,
     // con la mano encima del muslo, las puntas se clavaban en la pierna)
-    dedosSueltos(MN, Math.max(E.wB * (1 - E.wA), E.wA));   // (y aplaudiendo, igual: la palma abierta, no la garra del clip)
+    dedosSueltos(MN, Math.max(E.wB * (1 - E.wA), E.wA), E.wA > 0.5 ? 1 : (E.dedoKV?.[s] || 1));   // (y aplaudiendo, igual: la palma abierta, no la garra del clip; cada dedo, lo curvado que le deja su muslo)
     // (y aplaudiendo, la palma hacia la otra mano y los dedos hacia delante y arriba)
     if (E.wA > 0.001) ponMano(MN, _eR.clone().multiplyScalar(-lado), _eF.clone().multiplyScalar(0.55).addScaledVector(_eU, 0.8).addScaledVector(_eR, -0.12 * lado).normalize(), E.wA);
   }
+  // (al lamentarse, las manos en la cabeza, pero por fuera: manosEnCabeza)
+  manosEnCabeza(o, E, E.vuelve > 0 ? 0 : 1 - E.wB);
+  { E.ultW ||= { Left: new THREE.Vector3(), Right: new THREE.Vector3() }; for (const s of ['Left', 'Right']) E[s + 'Hand']?.getWorldPosition(E.ultW[s]); }   // (dónde acaban las manos en cada fotograma: de ahí parten al volver del lamento)
   // (LAS MANOS, ENCIMA DEL MUSLO Y NUNCA DENTRO. El autor, 14 dic 2026, noche: «Las manos se ven mal. Y las manos de la botillera
   // atraviesan las piernas. Esto no puede ocurrir». Medido en la malla de Arantxa: sus brazos no llegan a medio muslo con la espalda recta y
   // las manos se quedaban junto a la ingle, metidas 14 cm en los vaqueros —no se le veían—; a Koldo, las puntas de los dedos, 10 cm dentro
@@ -475,10 +605,15 @@ function enderezaSentado(a, bola, dt) {
   // poco hasta rozar: así no se queda flotando por una medida de cuando se estaba sentando. Y lo que sube o baja, suave)
   E.tMM = (E.tMM ?? 0) - dt; E.tSen = (E.tSen ?? 0) + dt; E.alza ||= { Left: 0, Right: 0 }; E.alzaV ||= { Left: 0, Right: 0 };
   if (E.tSen > 1.2 && E.wB > 0.97 && E.wA < 0.02 && E.tMM <= 0 && E.LeftUpLeg && E.LeftLeg && E.RightUpLeg && E.RightLeg) {
-    E.tMM = 0.25; const d = manoEnMuslo(o, E);
-    for (const s of ['Left', 'Right']) E.alza[s] = d[s] > 0.006 ? Math.min(0.07, E.alza[s] + d[s] - 0.003) : d[s] < 0.003 ? Math.max(0, E.alza[s] - 0.003) : E.alza[s];   // (las yemas que rozan la tela, sí; meterse, no)
+    // (con la piel de verdad —manosDentro—: si se mete la palma, la mano sube; si se mete un dedo, ese dedo se estira —hasta un poco hacia
+    // arriba—, que subir la mano entera por un meñique la dejaba flotando; y si ya no se mete, vuelve poco a poco a su curva)
+    E.tMM = 0.25; const d = manosDentro(o);
+    if (d) for (const s of ['Left', 'Right']) { const r = d[s], K = (E.dedoK ||= {})[s] ||= { Thumb: 1, Index: 1, Middle: 1, Ring: 1, Pinky: 1 };
+      E.alza[s] = r.palma > 0.004 ? Math.min(0.07, E.alza[s] + r.palma - 0.002) : r.palma < 0.001 ? Math.max(0, E.alza[s] - 0.002) : E.alza[s];
+      let resto = 0; for (const f in K) { const pen = r[f]; K[f] = pen > 0.003 ? Math.max(-0.3, K[f] - 0.25 - pen * 8) : pen < 0.001 ? Math.min(1, K[f] + 0.04) : K[f]; if ((K[f] <= -0.3 || pen > 0.01) && pen > resto) resto = pen; }   // (más de un dedo dentro —la base del pulgar no sale estirándolo—: también sube la mano)
+      if (resto > 0.004) E.alza[s] = Math.min(0.07, E.alza[s] + resto - 0.002); }   // (y si ni recto deja de meterse, la mano sube lo que falta)
   }
-  for (const s of ['Left', 'Right']) E.alzaV[s] += (E.alza[s] - E.alzaV[s]) * (1 - Math.exp(-dt * 5));
+  for (const s of ['Left', 'Right']) { E.alzaV[s] += (E.alza[s] - E.alzaV[s]) * (1 - Math.exp(-dt * 5)); const K = E.dedoK?.[s]; if (K) { const KV = (E.dedoKV ||= {})[s] ||= { ...K }; for (const f in K) KV[f] += (K[f] - KV[f]) * (1 - Math.exp(-dt * 6)); } }
   // (la cabeza, hacia la pelota)
   E.w += ((gesto || !bola ? 0 : 1) - E.w) * Math.min(1, dt * 4);
   let yaw = 0, pitch = 0;
@@ -758,6 +893,18 @@ function relajaBrazos(j, dt) {
       b.parent.getWorldQuaternion(_jq); b.quaternion.copy(_jq.invert().multiply(_jq3)); b.updateMatrixWorld(true);
     }
   }
+}
+// (Y SIN METER LA MANO EN EL MUSLO —14 dic 2026, noche; el autor: «Las manos deben estar perfectas»—: con los brazos caídos, el pulgar de los
+// jueces entraba 2 cm en el pantalón, y al que lleva la pelota, al sostenerla, la mano entera 6 cm en la pernera. Al final de todo —con la
+// mano ya como queda: relajada, con la pelota o haciendo la señal—, de vez en cuando se mide en su malla —manosDentro— y el brazo se separa del
+// cuerpo, desde el hombro, lo justo para que no entre; si ya no roza, vuelve poco a poco)
+function separaBrazos(j, dt) {
+  const R = j.glb?.root, B = j.relaja; if (!R || !B || !B.LeftArm || !B.RightArm) return;
+  B.abre ||= { Left: 0, Right: 0 }; B.abreV ||= { Left: 0, Right: 0 }; B.t = (B.t ?? 0) - dt;
+  if (B.t <= 0) { B.t = 0.3; const d = manosDentro(R);
+    if (d) for (const s of ['Left', 'Right']) { const r = d[s], pen = Math.max(r.palma, r.Thumb, r.Index, r.Middle, r.Ring, r.Pinky); B.abre[s] = pen > 0.003 ? Math.min(0.5, B.abre[s] + pen * 4 + 0.015) : pen < 0.001 ? Math.max(0, B.abre[s] - 0.006) : B.abre[s]; } }
+  R.getWorldQuaternion(_rQ); _rF.set(0, 0, 1).applyQuaternion(_rQ).setY(0).normalize();
+  for (const [s, lado] of [['Left', 1], ['Right', -1]]) { B.abreV[s] += (B.abre[s] - B.abreV[s]) * (1 - Math.exp(-dt * 5)); if (B.abreV[s] > 1e-3) giraMundo(B[s + 'Arm'], _rF, lado * B.abreV[s]); }
 }
 function brazoJuez(j, dt) {
   if (!(j.alza > 0) || !j.glb?.root) return;
@@ -1702,7 +1849,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       // (los jueces siguen la pelota con la mirada)
       // (los botilleros: sentados en su silla; en el descanso, con su pelotari ya sentado, llegan andando hasta delante de él)
       try { if (botis.length) { const D = match.desc, b = fronton.court?.ball, bola = b && b.visible !== false ? b.getWorldPosition(_bolaW) : null; for (const a of botis) { mueveBotillero(a, D, dt, bola, match); fueraDeCamara(a.obj, G.camera?.position); fueraDeCamara(a.sentado, G.camera?.position); } } } catch (e) { console.warn('botilleros', e); botis = []; }
-      try { if (jueces.length) { const b = match.game.ball.p, w = fronton.court.group.localToWorld(_jv.set(b.x, 0, b.z)); for (const j of jueces) { j.mira = j.indica > 0 && j.indicaA && !(j.indicaEspera > 0.3) ? j.indicaA : j.lanza > 0 && j.lanzaA ? j.lanzaA : miraJuez(j, w, dt); if (PILOTA_APP) manosJuez(j); paseoJuez(j, dt, match); j.update(dt, null); reposaBrazo(j); if (PILOTA_APP) relajaBrazos(j, dt); brazoJuez(j, dt); indicaJuez(j, dt); lanzaJuez(j, dt); sostieneJuez(j, dt); anotaBrazo(j); fueraDeCamara(j.obj, G.camera?.position); } } } catch (e) { console.warn('jueces', e); apunta('jueces', e); jueces = []; }
+      try { if (jueces.length) { const b = match.game.ball.p, w = fronton.court.group.localToWorld(_jv.set(b.x, 0, b.z)); for (const j of jueces) { j.mira = j.indica > 0 && j.indicaA && !(j.indicaEspera > 0.3) ? j.indicaA : j.lanza > 0 && j.lanzaA ? j.lanzaA : miraJuez(j, w, dt); if (PILOTA_APP) manosJuez(j); paseoJuez(j, dt, match); j.update(dt, null); reposaBrazo(j); if (PILOTA_APP) relajaBrazos(j, dt); brazoJuez(j, dt); indicaJuez(j, dt); lanzaJuez(j, dt); sostieneJuez(j, dt); if (PILOTA_APP) separaBrazos(j, dt); anotaBrazo(j); fueraDeCamara(j.obj, G.camera?.position); } } } catch (e) { console.warn('jueces', e); apunta('jueces', e); jueces = []; }
     };
     })().catch(fail);
     function done(r) {
