@@ -333,7 +333,7 @@ function dedosSueltos(M, w, kc = 1) {
 // el muslo al dejar caer los brazos. Ahora, como en la cabeza: los puntos de la piel —cadera, muslos y tronco— con hacia dónde mira cada uno, y
 // cada punto de la mano por detrás de la piel más cercana está dentro. Cada punto, pegado a su hueso (el que más lo mueve): así, al medir,
 // basta con llevarlo con su hueso, sin volver a deformar la malla
-const _kV = new THREE.Vector3(), _kN = new THREE.Vector3(), _kM = new THREE.Matrix4(), _kQ = new THREE.Quaternion(), PIEL_C = 0.03;
+const _kV = new THREE.Vector3(), _kN = new THREE.Vector3(), _kM = new THREE.Matrix4(), _kQ = new THREE.Quaternion(), PIEL_C = 0.06;   // (casillas de 6 cm: con las de al lado, todo lo que queda a menos de 6 cm —antes, de 3 cm y dos a cada lado: 125 casillas por punto en vez de 27—)
 const DEDO = (n) => /Thumb/.test(n) ? 'Thumb' : /Index/.test(n) ? 'Index' : /Middle/.test(n) ? 'Middle' : /Ring/.test(n) ? 'Ring' : /Pinky/.test(n) ? 'Pinky' : 'palma';
 // (la normal de un punto de la malla ya deformada, con sus huesos: la de la malla, no la de sus triángulos —en las de Meshy algunos están del revés y
 // la piel parecía mirar hacia dentro—)
@@ -355,19 +355,37 @@ function pielCuerpo(o) {
       if (es === 2) { mano[/Left/.test(n) ? 'Left' : 'Right'].push({ b, p, f: DEDO(n) }); continue; }
       if (!normalPiel(m, i, _kN)) continue; b.getWorldQuaternion(_kQ).invert(); cuerpo.push({ b, p, n: _kN.clone().applyQuaternion(_kQ).normalize() }); } });
   if (cuerpo.length < 100 || !mano.Left.length) return (o.userData._piel = null);
-  return (o.userData._piel = { cuerpo, mano, P: new Float32Array(cuerpo.length * 3), N: new Float32Array(cuerpo.length * 3), grid: new Map() });
+  // (MÁS LIGERO. El autor, 15 dic 2026: «actualmente el juego va muy lento»; medido con el perfil de la CPU —tools/_tmp-ver/perf.mjs—, esta
+  // medida se comía el 58 % del tiempo del partido: cada vez llevaba todos los puntos de la piel —miles— con su hueso y, por cada uno, volvía a
+  // calcular el giro del hueso. Ahora, al prepararla, un punto por cada centímetro de piel —los de las mallas de Meshy están mucho más juntos—;
+  // los puntos, por huesos, con su centro y lo que abarcan, para saltarse los que quedan lejos de las manos; y el giro, una vez por hueso)
+  // (paso en metros; los puntos van en los ejes de su hueso, que puede tener escala —los de Meshy, a 0,01—)
+  const escB = new Map(), escDe = (b) => { let e = escB.get(b); if (e == null) escB.set(b, e = b.matrixWorld.getMaxScaleOnAxis() || 1); return e; };
+  const ralo = (L, paso) => { const vistos = new Set(); return L.filter(x => { const q = paso / escDe(x.b), k = x.b.id + ':' + Math.round(x.p.x / q) + ',' + Math.round(x.p.y / q) + ',' + Math.round(x.p.z / q); if (vistos.has(k)) return false; vistos.add(k); return true; }); };
+  const cu = ralo(cuerpo, 0.01), mn = { Left: ralo(mano.Left, 0.008), Right: ralo(mano.Right, 0.008) };
+  const grupos = new Map(); cu.forEach((c, k) => { let G = grupos.get(c.b); if (!G) grupos.set(c.b, G = { b: c.b, k: [], c: new THREE.Vector3(), r: 0 }); G.k.push(k); G.c.add(c.p); });
+  for (const G of grupos.values()) { G.c.multiplyScalar(1 / G.k.length); for (const k of G.k) G.r = Math.max(G.r, cu[k].p.distanceTo(G.c)); }
+  return (o.userData._piel = { cuerpo: cu, mano: mn, grupos: [...grupos.values()], P: new Float32Array(cu.length * 3), N: new Float32Array(cu.length * 3), grid: new Map() });
 }
+const _kP = new THREE.Vector3(), _kS = new THREE.Vector3(), _kMin = new THREE.Vector3(), _kMax = new THREE.Vector3(), _kH = new THREE.Vector3();
 // (cuánto se mete cada parte de cada mano —la palma y cada dedo, en metros— y hacia dónde sacarla: out[lado] = { palma, Thumb, Index…, dir })
 function manosDentro(o) {
   const S = pielCuerpo(o); if (!S) return null; o.updateMatrixWorld(true);
   const { cuerpo, P, N, grid } = S; grid.clear(); const key = (x, y, z) => (x + 512) * 1048576 + (y + 512) * 1024 + (z + 512);
-  for (let k = 0; k < cuerpo.length; k++) { const c = cuerpo[k]; _kV.copy(c.p).applyMatrix4(c.b.matrixWorld); c.b.getWorldQuaternion(_kQ); _kN.copy(c.n).applyQuaternion(_kQ);
-    P[k * 3] = _kV.x; P[k * 3 + 1] = _kV.y; P[k * 3 + 2] = _kV.z; N[k * 3] = _kN.x; N[k * 3 + 1] = _kN.y; N[k * 3 + 2] = _kN.z;
-    const g = key(Math.floor(_kV.x / PIEL_C), Math.floor(_kV.y / PIEL_C), Math.floor(_kV.z / PIEL_C)); let L = grid.get(g); if (!L) grid.set(g, L = []); L.push(k); }
+  // (la caja de las dos manos, con 8 cm de margen: los trozos de piel más lejos ni se miran)
+  _kMin.set(Infinity, Infinity, Infinity); _kMax.set(-Infinity, -Infinity, -Infinity);
+  for (const lado of ['Left', 'Right']) for (const h of S.mano[lado]) { _kH.copy(h.p).applyMatrix4(h.b.matrixWorld); _kMin.min(_kH); _kMax.max(_kH); }
+  _kMin.subScalar(0.08); _kMax.addScalar(0.08);
+  for (const G of S.grupos) { const M = G.b.matrixWorld; M.decompose(_kP, _kQ, _kS); const esc = Math.max(_kS.x, _kS.y, _kS.z);
+    _kV.copy(G.c).applyMatrix4(M); const r = G.r * esc;
+    if (_kV.x + r < _kMin.x || _kV.x - r > _kMax.x || _kV.y + r < _kMin.y || _kV.y - r > _kMax.y || _kV.z + r < _kMin.z || _kV.z - r > _kMax.z) continue;
+    for (const k of G.k) { const c = cuerpo[k]; _kV.copy(c.p).applyMatrix4(M); _kN.copy(c.n).applyQuaternion(_kQ);
+      P[k * 3] = _kV.x; P[k * 3 + 1] = _kV.y; P[k * 3 + 2] = _kV.z; N[k * 3] = _kN.x; N[k * 3 + 1] = _kN.y; N[k * 3 + 2] = _kN.z;
+      const g = key(Math.floor(_kV.x / PIEL_C), Math.floor(_kV.y / PIEL_C), Math.floor(_kV.z / PIEL_C)); let L = grid.get(g); if (!L) grid.set(g, L = []); L.push(k); } }
   const out = {};
   for (const lado of ['Left', 'Right']) { const r = out[lado] = { palma: 0, Thumb: 0, Index: 0, Middle: 0, Ring: 0, Pinky: 0, dir: new THREE.Vector3() };
     for (const h of S.mano[lado]) { _kV.copy(h.p).applyMatrix4(h.b.matrixWorld); const gx = Math.floor(_kV.x / PIEL_C), gy = Math.floor(_kV.y / PIEL_C), gz = Math.floor(_kV.z / PIEL_C); let mj = -1, dm = 0.0036;
-      for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let c = -2; c <= 2; c++) { const L = grid.get(key(gx + a, gy + b, gz + c)); if (!L) continue; for (const j of L) { const d = (P[j * 3] - _kV.x) ** 2 + (P[j * 3 + 1] - _kV.y) ** 2 + (P[j * 3 + 2] - _kV.z) ** 2; if (d < dm) { dm = d; mj = j; } } }
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const L = grid.get(key(gx + a, gy + b, gz + c)); if (!L) continue; for (const j of L) { const d = (P[j * 3] - _kV.x) ** 2 + (P[j * 3 + 1] - _kV.y) ** 2 + (P[j * 3 + 2] - _kV.z) ** 2; if (d < dm) { dm = d; mj = j; } } }
       if (mj < 0) continue; const sd = (_kV.x - P[mj * 3]) * N[mj * 3] + (_kV.y - P[mj * 3 + 1]) * N[mj * 3 + 1] + (_kV.z - P[mj * 3 + 2]) * N[mj * 3 + 2];
       if (sd < -0.002) { const pen = -sd; if (pen > r[h.f]) r[h.f] = pen; r.dir.x += N[mj * 3] * pen; r.dir.y += N[mj * 3 + 1] * pen; r.dir.z += N[mj * 3 + 2] * pen; } }
     if (r.dir.lengthSq() > 1e-12) r.dir.normalize(); }
@@ -469,6 +487,14 @@ function manosEnCabeza(o, E, w) {
   }
 }
 const ESPALDA_ATRAS = 0.06, ESPALDA_LAMENTA = 0.14;   // (el tronco, 3,5° hacia atrás de la vertical; al lamentarse, 8°)
+// (LOS GESTOS DEL BOTILLERO SENTADO, QUE ENTRAN Y SALEN SIN TIRÓN. Antes, cada peso se acercaba a su meta un tanto por ciento de lo que le
+// faltaba en cada imagen: lo más rápido, justo al empezar —de 0 a 0,23 en la primera imagen del aplauso— y los antebrazos de Nekane giraban
+// 40-46° de golpe; el autor, 15 dic 2026: «uno de los botilleros hace movimientos extraños mientras está sentada». Ahora va en línea recta en
+// «dur» segundos y se reparte con una curva que arranca y acaba despacio)
+function rampaSuave(E, k, meta, dt, dur, ini = 0) {
+  const l = E[k + '_l'] ?? ini, n = meta > l ? Math.min(meta, l + dt / dur) : Math.max(meta, l - dt / dur); E[k + '_l'] = n;
+  return n * n * (3 - 2 * n);
+}
 function enderezaSentado(a, bola, dt) {
   const o = a.sentado; if (!o) return;
   let E = o.userData.endereza;
@@ -489,7 +515,7 @@ function enderezaSentado(a, bola, dt) {
   // «que sean posiciones humanas normales y biomecánicas también normales»). El cuello y los brazos, como los tenía en el mundo)
   const lamenta = a.sentadoRig?.char?.oneShot?.name === 'Lamenta', libre = !a.sentadoRig?.char?.oneShot;
   E.atras = (E.atras ?? ESPALDA_ATRAS) + ((lamenta ? ESPALDA_LAMENTA : ESPALDA_ATRAS) - (E.atras ?? ESPALDA_ATRAS)) * Math.min(1, dt * 3);
-  E.wL = (E.wL ?? 0) + ((lamenta ? 1 : 0) - (E.wL ?? 0)) * Math.min(1, dt * 6);
+  E.wL = rampaSuave(E, 'wL', lamenta ? 1 : 0, dt, 0.4);
   // (y, al lamentarse, las piernas y la cadera como sentado tranquilo: en el clip resbala hacia delante, con los muslos cuesta abajo y los pies
   // lejos, como quien se escurre de la silla. Se guardan en cada fotograma sin gesto y se vuelven a poner mientras dura el lamento)
   const PIERNA = E.pierna || (E.pierna = ['Hips', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'RightUpLeg', 'RightLeg', 'RightFoot'].map(k => E[k]).filter(Boolean).map(b => ({ b, q: b.quaternion.clone(), p: b.position.clone() })));
@@ -531,13 +557,13 @@ function enderezaSentado(a, bola, dt) {
   E.tLam = lamentaB ? (E.tLam ?? 0) + dt : 0;
   if (E.lamAntes && !lamentaB) { E.vuelve = 1e-4; E.desde = { Left: E.ultW?.Left?.clone(), Right: E.ultW?.Right?.clone() }; } E.lamAntes = lamentaB;
   if (E.vuelve > 0) { E.vuelve = Math.min(1, E.vuelve + dt / 0.5); if (E.vuelve >= 1) E.vuelve = 0; }
-  E.wB = E.vuelve > 0 ? 1 : (E.wB ?? 1) + ((lamentaB && E.tLam > 0.35 ? 0 : 1) - (E.wB ?? 1)) * Math.min(1, dt * 7);
+  E.wB = E.vuelve > 0 ? (E.wB_l = 1) : rampaSuave(E, 'wB', lamentaB && E.tLam > 0.35 ? 0 : 1, dt, 0.35, 1);
   // EL APLAUSO, DE VERDAD (14 dic 2026, noche; el autor: «Los botilleros siguen estando mal… Movimientos antinaturales»): el «Sitting Clap» de
   // Meshy no le sirve a todos —a Patxi le abría los brazos con las palmas hacia arriba, como quien dice «¿y ahora qué?», y otros aplaudían por
   // encima de la cabeza—. Ahora, el mismo para todos, a su ritmo: las manos suben de los muslos al pecho, palma contra palma, se abren despacio
   // y se cierran de golpe, con los codos abajo; y al acabar vuelven a los muslos
   const aplaude = a.sentadoRig?.char?.oneShot?.name === 'Aplaude';
-  E.wA = (E.wA ?? 0) + ((aplaude ? 1 : 0) - (E.wA ?? 0)) * Math.min(1, dt * (aplaude ? 7 : 4));
+  E.wA = rampaSuave(E, 'wA', aplaude ? 1 : 0, dt, aplaude ? 0.4 : 0.55);
   E.apT = aplaude ? (E.apT ?? 0) + dt * (o.userData.caracter?.ritmo || 1) : 0;
   const ab = (() => { const x = (E.apT * 2.4) % 1; return x < 0.68 ? Math.sin(x / 0.68 * Math.PI / 2) : Math.cos((x - 0.68) / 0.32 * Math.PI / 2); })();   // (0 juntas … 1 abiertas)
   if (E.wB > 0.01) for (const [s, lado] of [['Left', 1], ['Right', -1]]) {
@@ -602,7 +628,7 @@ function enderezaSentado(a, bola, dt) {
   // cuánto entra la mano en el muslo y se sube eso y un poco más —una vez subida, ya no entra y no sube más—)
   // (solo ya sentado del todo —al principio la animación aún entra y las manos pasan por cualquier sitio—; si ya no entra, baja poco a
   // poco hasta rozar: así no se queda flotando por una medida de cuando se estaba sentando. Y lo que sube o baja, suave)
-  E.tMM = (E.tMM ?? 0) - dt; E.tSen = (E.tSen ?? 0) + dt; E.alza ||= { Left: 0, Right: 0 }; E.alzaV ||= { Left: 0, Right: 0 };
+  E.tMM = (E.tMM ?? Math.random() * 0.25) - dt; E.tSen = (E.tSen ?? 0) + dt; E.alza ||= { Left: 0, Right: 0 }; E.alzaV ||= { Left: 0, Right: 0 };
   if (E.tSen > 1.2 && E.wB > 0.97 && E.wA < 0.02 && E.tMM <= 0 && E.LeftUpLeg && E.LeftLeg && E.RightUpLeg && E.RightLeg) {
     // (con la piel de verdad —manosDentro—: si se mete la palma, la mano sube; si se mete un dedo, ese dedo se estira —hasta un poco hacia
     // arriba—, que subir la mano entera por un meñique la dejaba flotando; y si ya no se mete, vuelve poco a poco a su curva)
@@ -623,7 +649,22 @@ function enderezaSentado(a, bola, dt) {
   yaw *= giro;
   E.yaw += THREE.MathUtils.clamp((yaw - E.yaw) * k, -max, max); E.pitch += THREE.MathUtils.clamp((pitch - E.pitch) * k, -max, max);
   giraMundo(E.Neck, _eU, 0.4 * E.yaw * E.w); giraMundo(E.Head, _eU, 0.6 * E.yaw * E.w); giraMundo(E.Head, _eR, -E.pitch * E.w);
+  limitaGiros(E, dt);
   for (const b of H) BS.get(b).puesto.copy(b.quaternion);
+}
+// (NINGÚN HUESO GIRA MÁS DEPRISA QUE EL DE UNA PERSONA. El autor, 15 dic 2026: «uno de los botilleros hace movimientos extraños mientras está
+// sentada y mientras comienza el juego». Medido en Nekane —tools/_tmp-ver/boti-raro.mjs—: al lamentarse, el antebrazo daba media vuelta en una
+// sola imagen —169°— al apoyar las manos en la cabeza, y al acabar el tronco, el cuello y los brazos se recolocaban 35-50° de golpe. Cada hueso
+// del tronco, del cuello y de los brazos, como mucho a VEL_HUESO por segundo desde donde estaba en la imagen anterior; lo que pide de más, lo
+// alcanza en las imágenes siguientes. Si no se le ha visto en un rato —se levantó a hablar con su pelotari—, se empieza de nuevo)
+const VEL_HUESO = { Spine: 2.6, Spine1: 2.6, Spine2: 2.6, Neck: 3.2, Head: 3.6, LeftShoulder: 3, RightShoulder: 3, LeftArm: 4.5, RightArm: 4.5, LeftForeArm: 5.5, RightForeArm: 5.5, LeftHand: 7, RightHand: 7 };
+function limitaGiros(E, dt) {
+  const ahora = performance.now(), nuevo = !E.limQ || ahora - (E.limT || 0) > 400; E.limT = ahora; E.limQ ||= {};
+  for (const k in VEL_HUESO) { const b = E[k]; if (!b) continue; const q = E.limQ[k];
+    if (nuevo || !q) { E.limQ[k] = b.quaternion.clone(); continue; }
+    const ang = q.angleTo(b.quaternion), max = VEL_HUESO[k] * Math.max(dt, 1 / 120);
+    if (ang > max) b.quaternion.copy(q.slerp(b.quaternion, max / ang)); else q.copy(b.quaternion);
+    b.updateMatrixWorld(true); }
 }
 // (y su reacción al tanto, sentado: el de quien lo gana aplaude; el del que lo pierde, uno de cada tres —y siempre el último—, se lleva las
 // manos a la cabeza. Luego vuelve a estar sentado: playOnce encadena «Sienta»)
@@ -899,7 +940,7 @@ function relajaBrazos(j, dt) {
 // cuerpo, desde el hombro, lo justo para que no entre; si ya no roza, vuelve poco a poco)
 function separaBrazos(j, dt) {
   const R = j.glb?.root, B = j.relaja; if (!R || !B || !B.LeftArm || !B.RightArm) return;
-  B.abre ||= { Left: 0, Right: 0 }; B.abreV ||= { Left: 0, Right: 0 }; B.t = (B.t ?? 0) - dt;
+  B.abre ||= { Left: 0, Right: 0 }; B.abreV ||= { Left: 0, Right: 0 }; B.t = (B.t ?? Math.random() * 0.3) - dt;   // (cada uno en su momento: si coinciden todos en la misma imagen, esa imagen tarda)
   if (B.t <= 0) { B.t = 0.3; const d = manosDentro(R);
     if (d) for (const s of ['Left', 'Right']) { const r = d[s], pen = Math.max(r.palma, r.Thumb, r.Index, r.Middle, r.Ring, r.Pinky); B.abre[s] = pen > 0.003 ? Math.min(0.5, B.abre[s] + pen * 4 + 0.015) : pen < 0.001 ? Math.max(0, B.abre[s] - 0.006) : B.abre[s]; } }
   R.getWorldQuaternion(_rQ); _rF.set(0, 0, 1).applyQuaternion(_rQ).setY(0).normalize();
@@ -911,13 +952,13 @@ function separaBrazos(j, dt) {
 // con la separación ya puesta: si aún roza, un poco más; si sobra, vuelve poco a poco; y al usar los brazos para otra cosa, fuera)
 function separaPelotari(ch, libre, dt) {
   const R = ch?.root; if (!R) return;
-  const B = ch._sepa ||= (() => { const o = { abre: { Left: 0, Right: 0 }, abreV: { Left: 0, Right: 0 }, t: 0 }; R.traverse(b => { if (b.isBone) for (const k of ['LeftArm', 'RightArm']) if (!o[k] && new RegExp(k + '$').test(b.name)) o[k] = b; }); return o; })();
+  const B = ch._sepa ||= (() => { const o = { abre: { Left: 0, Right: 0 }, abreV: { Left: 0, Right: 0 }, t: Math.random() * 0.15 }; R.traverse(b => { if (b.isBone) for (const k of ['LeftArm', 'RightArm']) if (!o[k] && new RegExp(k + '$').test(b.name)) o[k] = b; }); return o; })();
   if (!B.LeftArm || !B.RightArm) return;
-  if (!libre) { B.abre.Left = B.abre.Right = 0; B.t = 0; }
+  if (!libre) { B.abre.Left = B.abre.Right = 0; B.t = Math.random() * 0.15; }
   R.getWorldQuaternion(_rQ); _rF.set(0, 0, 1).applyQuaternion(_rQ).setY(0).normalize();
   for (const [s, lado] of [['Left', 1], ['Right', -1]]) { B.abreV[s] += (B.abre[s] - B.abreV[s]) * (1 - Math.exp(-dt * 10)); if (B.abreV[s] > 1e-3) giraMundo(B[s + 'Arm'], _rF, lado * B.abreV[s]); }
   // (de entrada, un poco —3°, los brazos de una persona de pie no cuelgan pegados—; y se mide cada décima)
-  if (libre && (B.t -= dt) <= 0) { B.t = 0.1; const d = manosDentro(R);
+  if (libre && (B.t -= dt) <= 0) { B.t = 0.15; const d = manosDentro(R);
     if (d) for (const s of ['Left', 'Right']) { const r = d[s], pen = Math.max(r.palma, r.Thumb, r.Index, r.Middle, r.Ring, r.Pinky);
       B.abre[s] = Math.max(0.05, pen > 0.002 ? Math.min(0.3, B.abre[s] + pen * 5 + 0.015) : pen < 0.0005 ? B.abre[s] - 0.004 : B.abre[s]); } }
 }

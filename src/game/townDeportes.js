@@ -24,7 +24,7 @@ import { showChampion } from '../ui/champion.js';
 import { llegaFronton } from './llegadas.js';
 import { miticoDe } from '../data/frontonesMiticos.js';
 import { CLUBS } from '../futbol/clubs.js';
-import { COURT } from '../pelota/rules.js';
+import { COURT, rondaGrande } from '../pelota/rules.js';
 import { pelotariCard } from '../ui/sportCard.js';
 import { tusCualidades, ENTRENOS, entrena } from './pelotariProgreso.js';
 import { entrenoPanel, entrenoHecho } from './entrenamiento.js';
@@ -386,6 +386,11 @@ export class PuebloDeportes {
   // frontón…», con su nombre si lo tiene. Lo quita la llegada (llegadas.js) o, si el partido no llega a empezar, quien
   // vuelve al menú (preparando(false))
   async preparando(nombre = '', cara = null) {
+    // (LA RONDA, EN GRANDE: cuartos, semifinal y final. El autor, 15 dic 2026: «Quiero que se vea en grande si son cuartos de final o semifinales
+    // o la final. Aumenta más esa tipografía porque es importante, si es un partido importante». Antes, «MANOMANISTA · FINAL» en una línea
+    // pequeña encima del VS; ahora, el campeonato pequeño y, debajo, la ronda en letras grandes y doradas, pelota/rules.js rondaGrande)
+    const compRonda = (c) => { const L = String(c || '').replace(/[<>&"]/g, '').split(/\s+·\s+/).filter(Boolean), r = rondaGrande(L[L.length - 1], isEU());
+      return r ? `<small>${L.slice(0, -1).join(' · ')}</small><strong class="sb-ronda">${r}</strong>` : L.length ? `<small>${L.join(' · ')}</small>` : ''; };
     if (nombre === false) { document.querySelector('.sport-bg')?.classList.remove('prep'); return; }
     this.sportBackdrop(true, true);
     const el = document.querySelector('.sport-bg'); if (!el) return;
@@ -405,7 +410,7 @@ export class PuebloDeportes {
     const carta = (p, side) => (p ? pelotariCard({ figura: (p.yo || p === cara?.rival) ? figN(p) : undefined, name: p.name, town: p.town, stats: p.stats, side, w: 160, bonus: p.bonus || 0, tag: 'span', lang: eu ? 'eu' : 'es', premium: !!p.fig, fig: p.fig, yo: !!p.yo })
       : pelotariCard({ name: '?', lock: true, side, w: 160, tag: 'span' })).replace(/ data-an="[^"]*"/g, '');
     m.innerHTML = `<div class="sb-cara"><div class="sb-lado azul" data-notr>${carta(cara?.yo, 'azul')}<em>${eu ? 'Zu' : 'Tú'}</em></div>
-      <div class="sb-vs">${cara?.comp ? `<small>${limpio(cara.comp)}</small>` : ''}<b>VS</b>${n ? `<span class="sb-fr"><i>${eu ? 'Frontoia' : 'Frontón'}</i><span data-notr>${n}</span></span>` : ''}</div>
+      <div class="sb-vs">${compRonda(cara?.comp)}<b>VS</b>${n ? `<span class="sb-fr"><i>${eu ? 'Frontoia' : 'Frontón'}</i><span data-notr>${n}</span></span>` : ''}</div>
       <div class="sb-lado rojo" data-notr>${carta(cara?.rival, 'rojo')}<em>${eu ? 'Aurkaria' : 'Rival'}</em></div></div>
       <div class="sb-carga"><span>${eu ? 'Frontoia prestatzen…' : 'Preparando el frontón…'}</span><i><em></em></i></div>`;
     el.classList.add('prep');

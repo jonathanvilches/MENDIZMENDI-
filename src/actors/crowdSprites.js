@@ -38,8 +38,12 @@ const SETS = {
   // calcula crowdAnim.js sobre su esqueleto, como con los de antes; el andar, el suyo de Meshy
   // (joven: los que van en las cuadrillas con la camiseta de los pelotaris —peso, cuánto salen en ellas—; calle: cuánto salen entre
   // la gente suelta, con su ropa de siempre: también muchos jóvenes, que el autor quiere una grada de gente joven animando)
-  aficionPilota: [['nina', 0.6, 0.6], ['nino', 0.6, 0.6], ['chica15', 3, 1.3], ['chico15', 3, 1.3], ['mujer50', 0, 1.0], ['hombre50', 0, 1.0], ['abuela', 0, 0.8], ['abuelo', 0, 0.9]]
-    .map(([k, joven, calle]) => ({ meshy: 'publico_' + k, joven, calle })),
+  // (y las cuadrillas, con la camiseta de su pelotari puesta —15 dic 2026; el autor: «la gente joven, las cuadrillas, van a animar a sus
+  // jugadores favoritos. Por lo tanto, hay cuadrillas de chicos y de chicas con camisetas rojas y azules»—: seis jóvenes de Meshy con la camiseta
+  // de juego de verdad, cami 1 la colorada y 2 la azul, que solo se sientan en las cuadrillas de su color; los de quince, con su ropa, alguno)
+  aficionPilota: [['nina', 0.6, 0.6], ['nino', 0.6, 0.6], ['chica15', 0.8, 1.3], ['chico15', 0.8, 1.3], ['mujer50', 0, 1.0], ['hombre50', 0, 1.0], ['abuela', 0, 0.8], ['abuelo', 0, 0.9],
+    ['joven_chico_rojo', 3.4, 0, 1], ['joven_chica_roja', 3, 0, 1], ['joven_rubia_roja', 3, 0, 1], ['joven_chico_azul', 3.4, 0, 2], ['joven_morena_azul', 3, 0, 2], ['joven_chica_azul', 3, 0, 2]]
+    .map(([k, joven, calle, cami]) => ({ meshy: 'publico_' + k, joven, calle, cami })),
 };
 // (EN HERRI PILOTA NO SE PINTA NINGUNA CAMISETA. El autor, 15 dic 2026: «no quiero que pintes jerseys o sudaderas con el color de la camiseta.
 // Que lleven la camiseta tal cual o que no lleven nada», y de los jóvenes hechos con el cuerpo de los pelotaris y la cabeza de un vecino: «eso
@@ -157,7 +161,7 @@ const sorteo = (L, peso) => { let t = 0; for (const i of L) t += peso(i); let r 
 export function eligeFigura(set, eq = 0) {
   const L = SETS[set] || SETS.futbol, J = jovenes(set);
   if (!J.length) return Math.floor(Math.random() * L.length);
-  return eq ? sorteo(J, i => L[i].joven) : sorteo(L.map((_, i) => i), i => L[i].calle ?? 1);
+  return eq ? sorteo(J, i => (L[i].cami && L[i].cami !== eq ? 0 : L[i].joven)) : sorteo(L.map((_, i) => i), i => L[i].calle ?? 1);   // (cami: solo en las cuadrillas de su color)
 }
 /** El número de la figura en los retratos (crowd3d.js, bakeSet): tras las del conjunto, cada joven con la colorada y con la azul. */
 export const indiceCamiseta = (set, f, eq) => { if (!pintaCamiseta(set)) return f; const J = jovenes(set), k = J.indexOf(f); return eq && k >= 0 ? nFigs(set) + k * 2 + eq - 1 : f; };

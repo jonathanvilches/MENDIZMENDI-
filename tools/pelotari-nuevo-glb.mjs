@@ -109,6 +109,11 @@ if (COLOR) {
   const tex = matC ? matC.getBaseColorTexture() : (R.listTextures().find(t => R.listMaterials().some(m => m.getBaseColorTexture() === t)) || R.listTextures()[0]);
   const { data, info } = await sharp(Buffer.from(tex.getImage())).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const W = info.width, H = info.height, cabeza = new Uint8Array(W * H);
+  // (CAMI=1, los jóvenes del público con la camiseta de los pelotaris —15 dic 2026—: llevan vaqueros, también azules, así que
+  // solo cambia de color lo que queda por encima de la entrepierna —los triángulos con algún vértice por debajo del 45 % de la
+  // altura, fuera— y con el color fuerte de la camiseta, no el apagado del vaquero; y con el tono y la claridad de las camisetas
+  // de los otros jóvenes —DESTINO, VMUL—, no los del pelotari)
+  const CAMI = process.env.CAMI === '1';
   // (lo que en la textura es de la cabeza: los triángulos con los tres vértices por encima del cuello)
   for (const mesh of R.listMeshes()) for (const p of mesh.listPrimitives()) {
     // (con la cabeza en su propio material —el pelotari base—, la textura del cuerpo no tiene cara que proteger: con la regla de
@@ -117,7 +122,7 @@ if (COLOR) {
     if (p.getMaterial() && p.getMaterial().getBaseColorTexture() !== tex) continue;   // (solo las partes pintadas con esta textura)
     const pos = p.getAttribute('POSITION'), uv = p.getAttribute('TEXCOORD_0'), idx = p.getIndices(); if (!pos || !uv || !idx) continue;
     let ymin = Infinity, ymax = -Infinity; for (let i = 0; i < pos.getCount(); i++) { const y = pos.getElement(i, [])[1]; ymin = Math.min(ymin, y); ymax = Math.max(ymax, y); }
-    const corte = ymin + (ymax - ymin) * 0.84;   // (en una persona, el cuello está hacia el 84 % de la altura)
+    const corte = ymin + (ymax - ymin) * (CAMI ? 0.89 : 0.84);   // (en una persona, el cuello está hacia el 84 % de la altura; con CAMI, la barbilla: el cuello de la camiseta del chico, más alto, se quedaba azul)
     const ia = idx.getArray(), P3 = [], U = [];
     for (let i = 0; i < ia.length; i += 3) {
       const v = [ia[i], ia[i + 1], ia[i + 2]]; if (!v.every(j => pos.getElement(j, P3)[1] > corte)) continue;
@@ -126,8 +131,16 @@ if (COLOR) {
       const y0 = Math.max(0, Math.floor(Math.min(...q.map(a => a[1]))) - 2), y1 = Math.min(H - 1, Math.ceil(Math.max(...q.map(a => a[1]))) + 2);
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) cabeza[y * W + x] = 1;
     }
+    if (CAMI) { const cintura = ymin + (ymax - ymin) * 0.45;
+      for (let i = 0; i < ia.length; i += 3) {
+        const v = [ia[i], ia[i + 1], ia[i + 2]]; if (!v.some(j => pos.getElement(j, P3)[1] < cintura)) continue;
+        const q = v.map(j => uv.getElement(j, [])).map(([u, w]) => [u * W, w * H]);
+        const x0 = Math.max(0, Math.floor(Math.min(...q.map(a => a[0]))) - 1), x1 = Math.min(W - 1, Math.ceil(Math.max(...q.map(a => a[0]))) + 1);
+        const y0 = Math.max(0, Math.floor(Math.min(...q.map(a => a[1]))) - 1), y1 = Math.min(H - 1, Math.ceil(Math.max(...q.map(a => a[1]))) + 1);
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) cabeza[y * W + x] = 1;
+      } }
   }
-  const destino = COLOR === 'rojo' ? 356 : 226; let n = 0;
+  const destino = +(process.env.DESTINO || (COLOR === 'rojo' ? 356 : 226)), VMUL = +(process.env.VMUL || (COLOR === 'rojo' ? 1.08 : 0.9)); let n = 0;
   for (let i = 0; i < W * H; i++) {
     if (cabeza[i]) continue;
     const r = data[i * 4] / 255, g = data[i * 4 + 1] / 255, b = data[i * 4 + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
@@ -135,10 +148,10 @@ if (COLOR) {
     let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360;
     // (el azul: también el cian de la camiseta de Baiko del pelotari base, 9 dic 2026 —con el azul de antes, de 205 a 255, solo
     // cambiaba de color el 0,6 % de la textura—)
-    const s = d / mx, esAzul = h > 180 && h < 255 && s > 0.3, esRojo = (h > 340 || h < 12) && s > 0.5;
+    const s = d / mx, esAzul = h > 180 && h < 255 && s > (CAMI ? 0.5 : 0.3), esRojo = (h > 340 || h < 12) && s > 0.5;
     if (!(COLOR === 'rojo' ? esAzul : esRojo)) continue;
     // (mismo brillo y saturación, otro tono; el colorado, un poco más claro, como la camiseta de la otra pareja)
-    const v = COLOR === 'rojo' ? Math.min(1, mx * 1.08) : mx * 0.9, c = v * s, hh = destino / 60, x = c * (1 - Math.abs(hh % 2 - 1)), m0 = v - c;
+    const v = Math.min(1, mx * VMUL), c = v * s, hh = destino / 60, x = c * (1 - Math.abs(hh % 2 - 1)), m0 = v - c;
     const [r1, g1, b1] = hh < 1 ? [c, x, 0] : hh < 2 ? [x, c, 0] : hh < 3 ? [0, c, x] : hh < 4 ? [0, x, c] : hh < 5 ? [x, 0, c] : [c, 0, x];
     data[i * 4] = (r1 + m0) * 255; data[i * 4 + 1] = (g1 + m0) * 255; data[i * 4 + 2] = (b1 + m0) * 255; n++;
   }

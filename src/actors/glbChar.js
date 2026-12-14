@@ -153,7 +153,11 @@ export const GENTE_PELOTA = ['juez_hombre', 'juez_mujer', 'aficion_hombre', 'afi
 for (const m of GENTE_PELOTA) MESHY_BY[m] = MESHY_BY.pelotari;
 // (y el público de Herri Pilota, enteros de Meshy: de pie con los brazos caídos, el principio de su «Fist» —tools/juez-clips.mjs—; lo demás
 // lo calcula crowdAnim.js sobre su esqueleto)
-for (const k of ['nina', 'nino', 'chica15', 'chico15', 'mujer50', 'hombre50', 'abuela', 'abuelo']) MESHY_BY['publico_' + k] = MESHY_BY.pelotari;
+// (los jóvenes de las cuadrillas con la camiseta de los pelotaris puesta —15 dic 2026; el autor: «Quiero jóvenes con las camisetas de los
+// pelotaris. Pero que generes aficionados nuevos»—: tres jóvenes enteros de Meshy —un chico, una chica morena y una rubia— con su camiseta,
+// y cada uno también con la del otro color: actors/crowdSprites.js, aficionPilota)
+const JOVENES_CAMI = ['joven_chico_azul', 'joven_chico_rojo', 'joven_chica_roja', 'joven_morena_azul', 'joven_chica_azul', 'joven_rubia_roja'];
+for (const k of ['nina', 'nino', 'chica15', 'chico15', 'mujer50', 'hombre50', 'abuela', 'abuelo', ...JOVENES_CAMI]) MESHY_BY['publico_' + k] = MESHY_BY.pelotari;
 // LOS JUECES NUEVOS (12 dic 2026; el autor: «Per los jueces no quiero estos» y «quiero que diseñes tanto los jueces como los vecinos y
 // los botilleros en Meshy y que tengan sus propias animaciones»): el juez y la jueza diseñados enteros en Meshy, de cuerpo de adulto de
 // verdad (investigacion/gente-fronton/LEEME.md), con su esqueleto y sus movimientos de la biblioteca de Meshy (tools/gente-de-meshy.sh):
@@ -170,7 +174,9 @@ for (const k of ['nina', 'nino', 'chica15', 'chico15', 'mujer50', 'hombre50', 'a
 // Clap») y lamentarse sentado («Sit Hands on Head Lean Back»). Solo en Herri Pilota (game/fronton.js, makeBotilleros)
 export const BOTILLEROS_NUEVOS = ['botillero_patxi', 'botillero_koldo', 'botillero_arantxa', 'botillero_nekane', 'botillero_ainhoa'];
 for (const m of BOTILLEROS_NUEVOS) MESHY_BY[m] = { Idle: ['Idle3', 0, 9.9], Still: ['Idle3', 0, 0.1, true, false, 0.12], Talk: ['Habla', 0, 3.7], Habla2: ['Habla2', 0, 3.9],
-  Sienta: ['Sentado', 0, 10.6], Aplaude: ['Aplaude', 0, 3.3], Lamenta: ['Lamenta', 0, 4.8] };
+  // (sentado, de ida y vuelta —pingpong—: el «Chair Sit Idle» no acaba como empieza y cada 10,6 s los brazos y el cuello se recolocaban de golpe
+  // —a Nekane, hasta 10° en una sola imagen—; el autor, 15 dic 2026: «uno de los botilleros hace movimientos extraños mientras está sentada»)
+  Sienta: ['Sentado', 0, 10.6, true], Aplaude: ['Aplaude', 0, 3.3], Lamenta: ['Lamenta', 0, 4.8] };
 // los vecinos (tools/vecinos-glb.mjs: todos traen estar de pie mirando alrededor, Alert, y charlar, Chat): quietos, mirando
 // alrededor (el clip entero, que empieza y acaba igual); hablando, su charla entera; saludar, el gesto del principio de
 // la charla; asustarse, el respingo de mirar alrededor; y golpear, el golpe con los dos brazos de los que lo traen
@@ -982,7 +988,8 @@ const MESHY_H = { explorador: 1.45, exploradora: 1.43, sanfermin: 1.6, pastor: 1
   // (el público de Herri Pilota, a la altura de su tipo de cuerpo: crowdSprites.js, aficionPilota. El autor, 13 dic: «que se note bien quiénes son
   // personas adultas, personas mayores, niños, adolescentes… esa jerarquía, esa escala»: los niños, de seis o siete años, claramente pequeños; los de
   // quince, casi como los mayores; los de cincuenta, los más altos; y los abuelos, algo más bajos, como con la edad)
-  publico_nina: 1.18, publico_nino: 1.22, publico_chica15: 1.60, publico_chico15: 1.68, publico_mujer50: 1.65, publico_hombre50: 1.77, publico_abuela: 1.55, publico_abuelo: 1.67,
+  publico_nina: 1.18, publico_nino: 1.22, publico_chica15: 1.60, publico_chico15: 1.68, publico_joven_chico_azul: 1.74, publico_joven_chico_rojo: 1.74,
+  publico_joven_chica_roja: 1.63, publico_joven_morena_azul: 1.63, publico_joven_chica_azul: 1.65, publico_joven_rubia_roja: 1.65, publico_mujer50: 1.65, publico_hombre50: 1.77, publico_abuela: 1.55, publico_abuelo: 1.67,
   // (el chico nuevo: el cuerpo, de 1,80; desde el 9 dic, con 1,2 cm más de cuello —el autor: «es como si le faltara cuello»; con 3,5 cm,
   // «demasiado cuello, no tiene sentido»—; la altura cuenta los rizos)
   pelotari_nuevo: 1.812, pelotari_nuevo_rojo: 1.812, pelotari_nuevo_chica1: 1.839, pelotari_nuevo_chica1_rojo: 1.839, pelotari_nuevo_chico1: 1.799, pelotari_nuevo_chico1_rojo: 1.799, pelotari_nuevo_chica2: 1.794, pelotari_nuevo_chica2_rojo: 1.794, pelotari_nuevo_chico2: 1.803, pelotari_nuevo_chico2_rojo: 1.803, pelotari_nuevo_chico3: 1.800, pelotari_nuevo_chico3_rojo: 1.800, pelotari_nuevo_chica3: 1.791, pelotari_nuevo_chica3_rojo: 1.791, pelotari_nuevo_chica4: 1.808, pelotari_nuevo_chica4_rojo: 1.808,
@@ -1295,6 +1302,9 @@ export async function loadMeshy(name, lod = false, completo = false) {
     for (const [want, [from, t0, t1, pp, flat, rate]] of Object.entries(cuts)) {
       if (!src[from]) continue;
       const k = cutClip(src[from], want, t0, Math.min(t1, src[from].duration), flat);  k.userData = { ...(pp ? { pingpong: true } : {}), ...(rate ? { rate } : {}) }; animations.push(k);
+      // (el de estar sentado de los botilleros, suavizado imagen a imagen: la captura de Meshy trae tirones sueltos de 4-5° en una sola imagen en
+      // brazos y cuello —medido en Nekane, tools/_tmp-ver/boti-raro.mjs—, que con el botillero quieto en su silla se ven como un temblor)
+      if (want === 'Sienta' && BOTILLEROS_NUEVOS.includes(name)) cicloSuave(k, 3);
     }
     if (!pel.length) {
       const A = (n) => animations.find(c => c.name === n), centro = centroCharla(A('Still') || A('Idle'), g.scene);

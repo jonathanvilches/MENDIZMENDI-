@@ -566,7 +566,7 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
     const n = H.n.clone().transformDirection(vb[H.k]()).normalize();
     // (cada dedo, como una bisagra: los tres nudillos sobre el mismo eje, el de la primera falange y la palma. Con el eje de cada falange
     // ya doblada, pasados los 90° el eje se daba la vuelta y la última falange se doblaba hacia atrás)
-    DEDOS[i].forEach((cad, d) => { const A = [1.45, 1.6, 1.05], hijo = cad[1] || cad[0].children.find(x => x.isBone); if (!hijo) return;
+    DEDOS[i].forEach((cad, d) => { if (!cad.length) return; const A = [1.45, 1.6, 1.05], hijo = cad[1] || cad[0].children.find(x => x.isBone); if (!hijo) return;
       const eje = wp(hijo).sub(wp(cad[0])).normalize().cross(n); if (eje.lengthSq() < 1e-6) return; eje.normalize();
       if (d === 4) return pulgar(i, cad, k, n);
       cad.forEach((b, j) => { if (j > 2) return; gira(root, b, eje, A[j] * k); root.updateMatrixWorld(true); }); });

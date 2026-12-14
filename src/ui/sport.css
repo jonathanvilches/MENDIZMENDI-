@@ -61,6 +61,8 @@
 .sb-prep .sb-lado.rojo em { background: #ff5a6a; color: #2a0509; }
 .sb-prep .sb-vs { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .sb-prep .sb-vs small { max-width: 22ch; font: 700 12px/1.25 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #ff8fdc; }
+.sb-prep .sb-vs .sb-ronda { display: block; max-width: 9ch; text-align: center; font: 400 clamp(32px, 11vh, 64px)/.95 var(--f-display, 'MZ Display'), sans-serif; text-transform: uppercase; letter-spacing: .02em; color: #ffd36a; text-shadow: 0 3px 18px rgba(255, 190, 60, .35); margin-top: -4px; }
+.sb-prep .sb-vs .sb-ronda + b { font-size: clamp(30px, 9vh, 56px); }
 .sb-prep .sb-vs b { font: 400 clamp(40px, 13vh, 76px)/1 var(--f-display, 'MZ Display'), sans-serif; background: linear-gradient(180deg, #fff, #ff8fdc); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .sb-prep .sb-fr { display: flex; align-items: stretch; border: 1px solid rgba(63, 211, 154, .6); border-radius: 6px; overflow: hidden; background: rgba(11, 4, 28, .72); font: 800 14px/1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
 .sb-prep .sb-fr i { padding: 7px 8px; background: #3fd39a; color: #062316; font-size: 12px; font-style: normal; letter-spacing: .12em; }

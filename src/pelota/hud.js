@@ -3,6 +3,8 @@
 import { fitCircle, fitCircles } from '../ui/fitlabel.js';
 import { icon3DReady } from '../ui/icon3d.js';
 import { esc } from '../util/html.js';
+import { rondaGrande } from './rules.js';
+export { rondaGrande };
 import { tap } from '../util/tap.js';
 import { bolaSVG } from './bola.js';
 import { pzCabecera, pzFila, PZ_ICO } from '../ui/pausa.js';
@@ -513,6 +515,11 @@ html.tactil .pel-teclas,.con-mando .pel-teclas{display:none}
 .pel-root .pel-mid{display:grid;position:absolute;right:calc(100% + 6px);top:0;height:32px;max-width:none;padding:0 10px;background:rgba(10,4,26,.92);box-shadow:inset 3px 0 0 #ffd36a;color:#ffd36a;white-space:nowrap}
 .pel-root .pel-mid:empty{display:none}
 @media (max-width:560px){.pel-root .pel-mid{display:none}}
+/* (la ronda importante, en grande: cuartos, semifinal o final. El autor, 15 dic 2026: «Quiero que se vea en grande… si es un partido importante») */
+.pel-root .pel-mid.grande{display:flex;align-items:center;gap:10px;height:46px;padding:0 14px;box-shadow:inset 4px 0 0 #ffd36a}
+.pel-root .pel-mid.grande>b{font:400 30px/1 var(--f-display,'MZ Display'),sans-serif;letter-spacing:.02em;text-transform:uppercase;color:#ffd36a}
+.pel-root .pel-mid.grande>span{font-size:var(--fs-sm);color:#e9dcff;opacity:.85}
+@media (max-width:560px){.pel-root .pel-mid.grande{display:flex;height:38px}.pel-root .pel-mid.grande>b{font-size:24px}.pel-root .pel-mid.grande>span{display:none}}
 .pel-side.gana .ps-cab{animation:none}
 .pel-side b.sube{animation:pel-cifra .36s cubic-bezier(.16,1,.3,1) both}
 .pel-top.tantea .pel-side b.sube{animation-delay:1.42s}
@@ -971,8 +978,12 @@ export class PelotaHud {
       if (Number.isFinite(+v) && v !== '' && +v > antes) { el.classList.remove('sube'); side.classList.remove('gana'); void el.offsetWidth; el.classList.add('sube'); side.classList.add('gana'); }
     }
     for (const el of this.root.querySelectorAll('.pel-serve')) el.classList.toggle('on', el.dataset.pelS === server);
-    if (mid != null) this.$('[data-pel-mid]').textContent = mid;
+    if (mid != null) { this.midTxt = mid; this.pintaMid(); }
   }
+  /** La ronda importante —cuartos, semifinal o final—, grande y dorada en el marcador, delante de «a cuántos tantos» (rondaGrande) */
+  setRonda(r) { this.ronda = r || ''; this.pintaMid(); }
+  pintaMid() { const m = this.$('[data-pel-mid]'); if (!m) return; const t = this.midTxt ?? m.textContent; m.classList.toggle('grande', !!this.ronda);
+    if (this.ronda) m.innerHTML = `<b>${esc(this.ronda)}</b>${t ? `<span>${esc(t)}</span>` : ''}`; else m.textContent = t; }
   /** El aviso grande del juez. extra: { col ('azul' o 'rojo': la raya de quien gana el tanto), racha (el rótulo de racha),
    *  vs: [[nombre, pueblo, color], [nombre, pueblo, color]] (los dos que salen a la cancha, cada uno en su bloque de color) } */
   call(title, sub, kant, secs = 2, extra = null) {

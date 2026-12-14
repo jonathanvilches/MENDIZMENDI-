@@ -32,7 +32,7 @@ const CERRAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11
 // (un aro de progreso: p de 100, lo de dentro y su rótulo debajo; se llena al abrirse, ui/sinCajas.css)
 const aro = (p, dentro, rotulo, cls = '', i = 0) => `<figure class="pz-aro ${cls}" style="--d:${(0.1 + i * 0.12).toFixed(2)}s"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="f" cx="22" cy="22" r="19" pathLength="100"/><circle class="v" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${(100 - Math.max(0, Math.min(100, p))).toFixed(1)}"/></svg><b>${dentro}</b><figcaption>${esc(rotulo)}</figcaption></figure>`;
 const ESTRELLA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.3l-5.8 3.1 1.2-6.5L2.6 9.4l6.5-.8z" stroke-linejoin="round"/></svg>';
-import { PelotaHud, esc } from './hud.js';
+import { PelotaHud, esc, rondaGrande } from './hud.js';
 import { PelotaAudio } from './audio.js';
 import { granFinal } from './granFinal.js';
 import { Chapa3D } from './chapa.js';
@@ -478,6 +478,7 @@ export class PelotaMatch {
     this.hud.setNames?.(this.label('you'), this.label('rival'));
     this.hud.fichas(o.mode !== 'rally');
     this.hud.setScore(0, 0, this.game.server, o.mode === 'rally' ? this.txt.rally(this.game.target) : this.txt.to(this.game.target));
+    this.hud.setRonda?.(rondaGrande(o.camp?.ronda, this.lang === 'eu'));   // (cuartos, semifinal o final, en grande: hud.js)
     if (o.mode === 'rally') this.hud.setScore(0, '', this.game.server, this.txt.rally(this.game.target));
     if (this.game.reto) this.retoMarcador();
     this.dianaPon();
@@ -625,7 +626,7 @@ export class PelotaMatch {
     const titulo = ronda || herr || t.title;
     const dur = g.mode === 'match' ? `<button class="pv-d pv-dur" data-pel-durc aria-label="${esc(DU[0])}"><small>${eu ? 'Tantoak' : 'Tantos'}</small><b>${g.target}</b><em>${esc(DU[1][duracionElegida()])}</em></button>`
       : `<div class="pv-d"><small>${eu ? 'Tantoak' : 'Tantos'}</small><b>${g.target}</b></div>`;
-    return `<div class="pv-cab">${kick ? `<small class="pv-k">${esc(kick)}</small>` : ''}<h2>${esc(titulo)}</h2></div><div class="pv-datos">${dur}${this.courtDato()}</div>`;
+    return `<div class="pv-cab">${kick ? `<small class="pv-k">${esc(kick)}</small>` : ''}<h2${rondaGrande(ronda) ? ' class="pv-gran"' : ''}>${esc(titulo)}</h2></div><div class="pv-datos">${dur}${this.courtDato()}</div>`;
   }
   // el frontón, como dato del panel: rótulo («Frontón», «Frontón cubierto»), el pueblo o su nombre en grande y lo que se nota
   courtDato() {

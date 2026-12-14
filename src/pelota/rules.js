@@ -559,3 +559,11 @@ export const TEXT = {
     ],
   },
 };
+/** (pelota/hud.js y game/townDeportes.js) La ronda de un campeonato, si es de las importantes (cuartos, semifinal o final), escrita para el rótulo grande; si no, '' */
+export function rondaGrande(r, eu = false) {
+  const t = String(r || '').trim();
+  if (/^(la\s+)?final$|^finala$/i.test(t)) return eu ? 'Finala' : 'Final';
+  if (/semifinal|finalerdi/i.test(t)) return eu ? 'Finalerdia' : 'Semifinal';
+  if (/cuartos|laurden/i.test(t)) return eu ? 'Final-laurdenak' : 'Cuartos de final';
+  return '';
+}

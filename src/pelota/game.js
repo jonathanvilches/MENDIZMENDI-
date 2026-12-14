@@ -32,6 +32,10 @@ const SAQUE_Y_BAJO = 0.55;
 // Antes, a 0,6 m del centro. El autor, 6 dic 2026: «el saque se hace más cerca de la contracancha que de la mitad del
 // frontón… más hacia la derecha»)
 const SERVE_Z = COURT.FALTA + 0.75, SERVE_FROM = SERVE_Z + 4, SERVE_FROM0 = COURT.CUADRO * 6, SERVE_X = -COURT.W / 2 + 0.71 * COURT.W, RUN_V = 3.6;
+// (SALE DEL 7, A LA ALTURA DE SU RIVAL, Y CON MÁS CARRERA. El autor, 15 dic 2026: «el pelotari que saca de más atrás. Suele sacar también sobre
+// el 7, a la misma altura que su rival. Y hace una carrera más larga hasta el saque». En el mano a mano y por parejas, de 4 m de carrerilla a casi
+// 10 —del 7 al sitio del bote, antes del 4—; en el Cuatro y Medio, que es más corto y el que resta espera hacia el 5, como antes)
+const SERVE_FROM7 = COURT.CUADRO * 7;
 // (y antes de echar a correr, ya en su sitio, bota la pelota dos veces contra el suelo y la recoge con las dos manos, como
 // los dos en la semifinal del Manomanista 2025. En qué momento empieza cada bote, contado desde que están listos, lo que
 // dura cada uno, y cuándo saca la máquina: después de los dos. Si tú tardas en sacar, vuelves a botarla cada CICLO s.
@@ -427,10 +431,10 @@ export class PelotaGame {
     const out = {}, S = this.server;
     if (this.pairs) {
       for (const id of this.ids) { const del = this.role[id] === 'delantero';
-        out[id] = this.side(id) === S ? { x: del ? SERVE_X : 3, z: del ? (this.ritoDe?.(id) ? SERVE_FROM : SERVE_FROM0) : 27 } : { x: del ? RECV_DEL_X : RECV_X, z: del ? 12.5 : RECV_Z }; }
+        out[id] = this.side(id) === S ? { x: del ? SERVE_X : 3, z: del ? (this.ritoDe?.(id) ? (this.cuatro ? SERVE_FROM : SERVE_FROM7) : SERVE_FROM0) : 27 } : { x: del ? RECV_DEL_X : RECV_X, z: del ? 12.5 : RECV_Z }; }
     } else {
       const s = this.serverP(), r = this.other(this.server);
-      out[s] = { x: SERVE_X, z: this.ritoDe?.(s) ? SERVE_FROM : SERVE_FROM0 };
+      out[s] = { x: SERVE_X, z: this.ritoDe?.(s) ? (this.cuatro ? SERVE_FROM : SERVE_FROM7) : SERVE_FROM0 };
       out[r] = { x: this.cuatro ? RECV_X_CUATRO : RECV_X, z: this.cuatro ? 18.5 : RECV_Z };
     }
     return out;

@@ -34,6 +34,7 @@ const GRUPOS = [['tr', /^(Spine\d*|Chest|UpperChest)$/], ['sh', /^(Left|Right)Sh
 const NG = GRUPOS.length, G = Object.fromEntries(GRUPOS.map(([k], i) => [k, i]));
 
 for (const nombre of nombres) {
+  const SIN_ARRIBA = /^publico_joven_/.test(nombre), SIN_PELO = /^publico_joven_chico/.test(nombre);   // (al chico no se le encuentra el pelo, corto y oscuro: tomaba la piel por pelo; se queda con el suyo)
   const doc = await io.read(`${DIR}/${nombre}.glb`), root = doc.getRoot();
   const nodo = root.listNodes().find(n => n.getMesh() && n.getSkin()), mesh = nodo.getMesh(), skin = nodo.getSkin();
   const huesos = skin.listJoints().map(j => j.getName().replace(/^mixamorig:?/, ''));
@@ -98,7 +99,8 @@ for (const nombre of nombres) {
     const arriba = w(q, 'tr') + w(q, 'sh') + w(q, 'ar') + w(q, 'nk') + (detras && py(q) < cab.y ? w(q, 'hd') : 0) + w(q, 'hp') + w(q, 'hn');   // (la capucha, detrás del cuello; el bajo, con la cadera; los puños, con la mano)
     const abajo = w(q, 'hp') + w(q, 'ul') + w(q, 'lg') + (py(q) > yTobillo + 0.012 * H ? w(q, 'ft') : 0);   // (el bajo del pantalón sobre el tobillo, que mueve el pie; el zapato, no)
     const pelo = enCara(q) ? 0 : w(q, 'hd') + (detras ? w(q, 'nk') : 0) + (detras && py(q) > yHombro - 0.25 * H ? w(q, 'tr') + w(q, 'sh') : 0);   // (la nuca y la coleta, por detrás; por delante, el cuello blanco de la camisa de los abuelos se parecía a su pelo)
-    return [Math.min(1, pelo), Math.min(1, arriba), Math.min(1, abajo)];
+    // (los jóvenes con la camiseta de los pelotaris —publico_joven_*, 15 dic 2026—: la camiseta no se tiñe nunca; el pelo y el pantalón, sí)
+    return [SIN_PELO ? 0 : Math.min(1, pelo), SIN_ARRIBA ? 0 : Math.min(1, arriba), Math.min(1, abajo)];
   };
   // ── el color de cada parte: el más repetido (casillas de Lab de 8 en 8) donde seguro que es esa parte, y la mediana de esa casilla y las de al lado ──
   const refDe = (sel) => {
