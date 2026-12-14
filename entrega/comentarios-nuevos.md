@@ -6,9 +6,7 @@ ajustar los comentarios con lo que sucede en el partido».
 Por qué se repiten: muchas jugadas tienen grabadas una o dos frases (el gancho, la cortada a dos paredes, el saque cortado,
 cada cortada y cada dejada ganadora, casi todas las reacciones de Edurne). En un partido a 22 salen varias veces cada una.
 Aquí van 176 frases nuevas, para que cada jugada tenga al menos cuatro o cinco. Todas sirven igual para un chico que para una
-chica (sin «cansado», «el rival» ni nada que cambie). No se ha grabado nada: **el autor dijo «no generes voces sin consultarme
-primero»**. Con su visto bueno, se graban con las mismas voces de noviembre (ElevenLabs, una toma cada una, unos 5.400
-caracteres) y entran solas en el juego: cada frase es un mp3 con su clave y una línea en `src/pelota/guionVoz.js`.
+chica (sin «cansado», «el rival» ni nada que cambie). **Grabadas el 15 de diciembre de 2026** (el autor: «no te olvides de las locuciones de los comentaristas, que también hay que generar y añadir al juego»): las 207, con las mismas voces de noviembre (ElevenLabs, eleven_v4; Mikel con la voz «Koldo» y su filtro de siempre, Edurne con la limpia), cortadas por los silencios, al nivel medio de las demás y ya en el juego (`src/pelota/guionVoz.js`, `src/assets/voz/`). Unos 3.350 créditos.
 
 M: Mikel, el que narra. E: Edurne, la que explica.
 

@@ -868,6 +868,15 @@ cuando cambie la estructura. Las copias de seguridad son ramas de git `copia-AAA
   cada diez reacciones son suyas («¡Qué tacto tiene!», «Le quita el tiempo», «Esto es un pulso»…) y con «Solo Edurne»,
   todas; tras el tanto, su explicación sale dos de cada tres veces (antes dos de cinco) y hay algo más de relleno, que es
   casi todo suyo. «Solo habla Miquel y se me queda muy soso el partido».
+- **207 frases más de Mikel y Edurne** (15 de diciembre de 2026; el autor: «no te olvides de las locuciones de los comentaristas,
+  que también hay que generar y añadir al juego»). Las de `entrega/comentarios-nuevos.md`: 129 de Mikel y 78 de Edurne, para que
+  cada jugada tenga cuatro o cinco y no se repitan, y las nuevas de antes del saque, del tiempo muerto y de la repetición. Mismas
+  voces de ElevenLabs (Mikel, «Koldo, comentarista de pelota»; Edurne, la limpia), eleven_v4, en seis bloques de unos 1.100
+  caracteres con una línea en blanco entre frase y frase; cortadas eligiendo los silencios que mejor reparten las frases según
+  sus sílabas (todas dentro de lo esperado); 50 ms de silencio en los bordes, el nivel medio de las que ya había (-17,2 y -16,6 dB)
+  y picos por debajo de -1,2 dBFS, mp3 mono de 80 y 64 kbps. El filtro de Mikel (graves +3,5 dB a 190 Hz, -6 a 2,3 kHz, -3,5 a
+  4,2 kHz, reducción de ruido, quita-eses y corte a 10,5 kHz) y uno suave para Edurne (-4,5 dB a 8,5 kHz), medidos para que el
+  espectro medio quede a ±1,5 dB del de sus frases de noviembre. Entran solas: cada clave en `guionVoz.js` y su mp3. 3.350 créditos.
 - **La voz de Mikel, tan limpia como la de Edurne** (misma noche): medidas las dos, la de Mikel tenía mucho más brillo duro
   entre 1 y 3 kHz y poco cuerpo (centro espectral de 2.570 Hz frente a 1.810), y era más áspera (periodicidad 0,74 frente
   a 0,86). Sus 429 frases, pasadas por un filtro: algo de cuerpo en los graves (+5,5 dB a 160 Hz), menos dureza (-6 dB a
