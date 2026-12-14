@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GlbChar, loadMeshy, MESHY_GAIT, sharpMap } from './glbChar.js';
-import { crowdMesh, figure, nFigs, sitPose, cuadrillaDe, eligeFigura, jovenes, indiceCamiseta, CAMI_GLSL, CAMI_COL, camiUniforms, CUADRILLA_PILOTA, tinteDe, TINTE_GLSL, TINTE_GLSL_M, TINTE_VERT, TINTE_VERT_MAIN, tinteUniforms, cargaTinte } from './crowdSprites.js';
+import { crowdMesh, figure, nFigs, sitPose, cuadrillaDe, eligeFigura, jovenes, indiceCamiseta, pintaCamiseta, CAMI_GLSL, CAMI_COL, camiUniforms, CUADRILLA_PILOTA, tinteDe, TINTE_GLSL, TINTE_GLSL_M, TINTE_VERT, TINTE_VERT_MAIN, tinteUniforms, cargaTinte } from './crowdSprites.js';
 import { loadChica, hasChica } from './chicas.js';
 import { QUALITY } from '../util/quality.js';
 import { crowdProps } from './crowdProps.js';
@@ -333,7 +333,7 @@ function bakeSet(set, sit, arriba = false, posturas = null) {
         geometry.dispose(); o.material.dispose(); g.computeBoundingSphere(); g.userData.map = map; g.userData.pelo = false; return g; }); poses.camiseta = null; poses.anim = true; poses.tinte = par[0].tinte || null; return poses; });
       // (y detrás, cada joven con la camiseta colorada y con la azul de los pelotaris: las cuadrillas del resto de la grada,
       // crowdSprites.js indiceCamiseta. La misma malla; el retrato, con la camiseta pintada encima)
-      for (const f of jovenes(set)) for (const eq of [1, 2]) { const v = out[f].slice(); v.camiseta = eq === 1 ? 'rojo' : 'azul'; v.anim = true; v.tinte = out[f].tinte; v.cami = P[f][0].ropa && out[f][0].attributes.aRopa ? { col: new THREE.Color(CAMI_COL[eq]), ropa: P[f][0].ropa } : null; out.push(v); }
+      if (pintaCamiseta(set)) for (const f of jovenes(set)) for (const eq of [1, 2]) { const v = out[f].slice(); v.camiseta = eq === 1 ? 'rojo' : 'azul'; v.anim = true; v.tinte = out[f].tinte; v.cami = P[f][0].ropa && out[f][0].attributes.aRopa ? { col: new THREE.Color(CAMI_COL[eq]), ropa: P[f][0].ropa } : null; out.push(v); }
       return out;
     }
     if (posturas) { baked.delete(key); return bakeSet(set, sit, arriba); }   // (sin ellas, las de siempre)

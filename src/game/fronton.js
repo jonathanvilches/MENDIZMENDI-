@@ -905,6 +905,22 @@ function separaBrazos(j, dt) {
   R.getWorldQuaternion(_rQ); _rF.set(0, 0, 1).applyQuaternion(_rQ).setY(0).normalize();
   for (const [s, lado] of [['Left', 1], ['Right', -1]]) { B.abreV[s] += (B.abre[s] - B.abreV[s]) * (1 - Math.exp(-dt * 5)); if (B.abreV[s] > 1e-3) giraMundo(B[s + 'Arm'], _rF, lado * B.abreV[s]); }
 }
+// (Y LOS PELOTARIS, IGUAL —15 dic 2026; el autor: «cuando balancea la mano para pasar la pelota, se atraviesa parte del muslo»—: de pie entre
+// tanto y tanto, con los brazos caídos, el pulgar se metía 3 cm en la pernera, medido en su malla. Mientras tiene los brazos libres —ni pegando,
+// ni armando, ni con la pelota, ni celebrando—, el brazo se separa del cuerpo desde el hombro lo justo para que la mano no entre. Aquí se mide
+// con la separación ya puesta: si aún roza, un poco más; si sobra, vuelve poco a poco; y al usar los brazos para otra cosa, fuera)
+function separaPelotari(ch, libre, dt) {
+  const R = ch?.root; if (!R) return;
+  const B = ch._sepa ||= (() => { const o = { abre: { Left: 0, Right: 0 }, abreV: { Left: 0, Right: 0 }, t: 0 }; R.traverse(b => { if (b.isBone) for (const k of ['LeftArm', 'RightArm']) if (!o[k] && new RegExp(k + '$').test(b.name)) o[k] = b; }); return o; })();
+  if (!B.LeftArm || !B.RightArm) return;
+  if (!libre) { B.abre.Left = B.abre.Right = 0; B.t = 0; }
+  R.getWorldQuaternion(_rQ); _rF.set(0, 0, 1).applyQuaternion(_rQ).setY(0).normalize();
+  for (const [s, lado] of [['Left', 1], ['Right', -1]]) { B.abreV[s] += (B.abre[s] - B.abreV[s]) * (1 - Math.exp(-dt * 10)); if (B.abreV[s] > 1e-3) giraMundo(B[s + 'Arm'], _rF, lado * B.abreV[s]); }
+  // (de entrada, un poco —3°, los brazos de una persona de pie no cuelgan pegados—; y se mide cada décima)
+  if (libre && (B.t -= dt) <= 0) { B.t = 0.1; const d = manosDentro(R);
+    if (d) for (const s of ['Left', 'Right']) { const r = d[s], pen = Math.max(r.palma, r.Thumb, r.Index, r.Middle, r.Ring, r.Pinky);
+      B.abre[s] = Math.max(0.05, pen > 0.002 ? Math.min(0.3, B.abre[s] + pen * 5 + 0.015) : pen < 0.0005 ? B.abre[s] - 0.004 : B.abre[s]); } }
+}
 function brazoJuez(j, dt) {
   if (!(j.alza > 0) || !j.glb?.root) return;
   j.alza = Math.max(0, j.alza - dt);
@@ -1681,12 +1697,14 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     const ticEn = { you: 3 + Math.random() * 4, rival: 5 + Math.random() * 4 };
     const tic = (who, st, dt, r) => { if (!st.entre || st.won || st.lost || st.saluda || st.swing >= 0 || (st.speed || 0) > 0.3 || (st.wind || 0) > 0.05) { ticEn[who] = Math.max(ticEn[who], 1.5); return; }
       if ((ticEn[who] -= dt) <= 0) { ticEn[who] = 4 + Math.random() * 5; r?.doAct?.('tic'); } };
+    // (los brazos libres: entre tanto y tanto, sin pegar, armar, llevar ni botar la pelota, celebrar, saludar ni dar la mano; separaPelotari)
+    const brazosLibres = (st) => !!(st.entre && !(st.swing >= 0) && !(st.wind > 0.05) && !st.won && !st.baila && !st.saluda && !st.apreton && !st.lleva && !st.bota && !st.lost);
     const stYou = { v: null }, stRival = { v: null };
     armSwing(rig.char, () => stYou.v, { windOnly: !!pel }); armSwing(red ? red.char : rival.glb, () => stRival.v, { windOnly: !!red });
     const animYou = (obj, st, dt) => {
       stYou.v = st;
       P.pos.copy(obj.position); P.heading = obj.rotation.y;
-      if (rig.char) { rig.char.back = st.back; rig.char.lado = st.lado; rig.char.esprint = !!st.esprint; rig.char.paseo = !!st.paseo; } rig.update(dt, st.speed, true, 0);
+      if (rig.char) { rig.char.back = st.back; rig.char.lado = st.lado; rig.char.esprint = !!st.esprint; rig.char.paseo = !!st.paseo; } rig.update(dt, st.speed, true, 0); if (PILOTA_APP) separaPelotari(rig.char, brazosLibres(st), dt);
       once('you', 'swing', st.swing >= 0, () => rig.doAct?.('hit', 0.5, st.golpe));
       once('you', 'estirada', st.estirada, () => rig.doAct?.('estirada', 0, st.estiradaN));   // (se tira a por la pelota: game.js, estiradaPara)
       once('you', 'won', st.won, () => rig.doCheer?.());
@@ -1698,7 +1716,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     const animRival = (obj, st, dt = 1 / 60) => {
       stRival.v = st;
       rival.pos.copy(obj.position); rival.heading = obj.rotation.y; rival.speed = st.speed;
-      if (red) { red.char.back = st.back; red.char.lado = st.lado; red.char.esprint = !!st.esprint; red.char.paseo = !!st.paseo; red.update(dt, st.speed, true, 0); }
+      if (red) { red.char.back = st.back; red.char.lado = st.lado; red.char.esprint = !!st.esprint; red.char.paseo = !!st.paseo; red.update(dt, st.speed, true, 0); if (PILOTA_APP) separaPelotari(red.char, brazosLibres(st), dt); }
       once('rival', 'swing', st.swing >= 0, () => red ? red.doAct('hit', 0.5, st.golpe) : rival.anim?.doAct?.('throw', 0.35));
       once('rival', 'estirada', st.estirada, () => red?.doAct('estirada', 0, st.estiradaN));
       once('rival', 'won', st.won, () => red?.doCheer());

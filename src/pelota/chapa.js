@@ -1,10 +1,14 @@
-// La chapa del sorteo del saque, en 3D, dentro del frontón (match.js tossChapa): una moneda grande con una cara azul y
+// La chapa del sorteo del saque, en 3D, dentro del frontón (match.js tossChapa): una chapa de un palmo con una cara azul y
 // otra colorada, el canto dorado y estriado y, en cada cara, la pelota y su color en castellano y en euskera. Mientras se
 // espera, gira de canto en la mano del juez enseñando las dos caras; al lanzarla sube dando vueltas, cae al suelo de la
 // cancha, rebota un poco y se asienta con la cara que saca hacia arriba. La cámara la sigue de cerca (camara()).
 // Todo en coordenadas de la cancha (el grupo del frontón): x a lo ancho, y arriba, z del frontis hacia el rebote.
 
-const R = 0.17, H = 0.032;   // (la chapa, grande para que se lea: 34 cm; de verdad es una moneda)
+// (LA CHAPA, DE SU TAMAÑO: un palmo, 10 cm. El autor, 15 dic 2026: «cuando sacan o tiran la chapa, no tira la chapa que vemos en primer plano,
+// tira una pequeña chapa, pero nosotros vemos en primer plano la grande». Era de 34 cm, para que se leyera desde lejos: en la mano del juez
+// parecía un escudo y, echada, desde la cámara del sorteo se veía pequeña; ya en el suelo, de cerca, otra vez enorme. Ahora es una sola, de
+// su tamaño, y la cámara se le acerca —camara()— lo que haga falta para verla bien en la mano, en el aire y en el suelo)
+const R = 0.05, H = 0.008;
 
 // una cara: el color con su brillo, dos aros, la pelota en medio y el nombre del color arriba (castellano) y abajo (euskera)
 function cara(T, col, es, eu) {
@@ -57,7 +61,7 @@ export class Chapa3D {
     const geo = new T.CylinderGeometry(R, R, H, 64, 1);
     this.mesh = new T.Mesh(geo, this.mats); this.mesh.name = 'chapa-sorteo'; this.mesh.castShadow = true;
     this.sombra = new T.Mesh(new T.CircleGeometry(R * 1.05, 32), new T.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.35, depthWrite: false }));
-    this.sombra.rotation.x = -Math.PI / 2; this.sombra.position.set(x, 0.012, z);
+    this.sombra.rotation.x = -Math.PI / 2; this.sombra.position.set(x, 0.004, z);
     this.grupo = new T.Group(); this.grupo.add(this.mesh, this.sombra); padre.add(this.grupo);
     this.estado = 'espera'; this.t = 0; this.y0 = 1.35; this.giroY = 0;
     // (hacia dónde mira la cámara al final, en el suelo: la chapa se asienta con el texto derecho para ella)
@@ -72,7 +76,7 @@ export class Chapa3D {
     return new Promise(res => { this.listo = res; });
   }
   update(dt) {
-    const m = this.mesh, T_AIRE = 1.5, TOPE = 2.5, SUELO = H / 2 + 0.012;
+    const m = this.mesh, T_AIRE = 1.5, TOPE = 2.5, SUELO = H / 2 + 0.006;
     this.t += dt;
     if (this.estado === 'espera') {
       // (de canto en la mano del juez, girando despacio: se ven las dos caras, con el texto derecho. Con el juez en la cancha
@@ -95,7 +99,7 @@ export class Chapa3D {
       if (k >= 1) { this.estado = 'suelo'; this.t = 0; this.alSuelo?.(); }
     } else if (this.estado === 'suelo' || this.estado === 'quieta') {
       // (rebota un poco y se asienta bailando sobre su canto, cada vez menos)
-      const s = this.t, bote = s < 0.28 ? Math.sin(s / 0.28 * Math.PI) * 0.07 : 0, baile = Math.exp(-s * 4.5) * 0.22;
+      const s = this.t, bote = s < 0.28 ? Math.sin(s / 0.28 * Math.PI) * 0.035 : 0, baile = Math.exp(-s * 4.5) * 0.22;
       const fin = this.win === 'azul' ? 0 : Math.PI;
       m.position.set(this.x, SUELO + bote, this.z); m.rotation.set(fin + Math.sin(s * 22) * baile, this.giroFin, Math.cos(s * 22) * baile, 'YXZ');
       if (this.estado === 'suelo' && s > 0.9) { this.estado = 'quieta'; this.listo?.(); }
@@ -106,12 +110,14 @@ export class Chapa3D {
   }
   /** La cámara: [posición, mira], en coordenadas de la cancha. Cerca de la chapa, desde la contracancha, con la pared
    *  izquierda detrás; en el aire la sigue; en el suelo baja a verla de arriba, con la cara que ha salido */
+  // (con la chapa de su tamaño, más cerca que antes: en la mano, a un metro, que se vean la chapa y el pecho y el brazo del juez; en el aire,
+  // a un metro, subiendo y bajando con ella; y en el suelo, baja hasta medio metro de ella, mirándola desde arriba con la cara que ha salido)
   camara() {
     const p = this.mesh.position, x = this.x, z = this.z;
-    if (this.estado === 'espera') return [[x + 1.35, 1.6, z + 1.3], [x, p.y, z]];
-    if (this.estado === 'aire') { const k = Math.min(1, this.t / 1.5); return [[x + 1.6 + k * 0.1, 1.45 + 0.2 * Math.sin(k * Math.PI), z + 1.55 - k * 0.2], [x, Math.max(0.3, p.y * 0.85), z]]; }
+    if (this.estado === 'espera') return [[x + 0.72, p.y + 0.16, z + 0.7], [x, p.y - 0.04, z]];
+    if (this.estado === 'aire') { const k = Math.min(1, this.t / 1.5); return [[x + 0.8 - k * 0.1, Math.max(0.5, p.y + 0.12 - k * 0.1), z + 0.75 - k * 0.1], [x, p.y, z]]; }
     const s = Math.min(1, this.t / 0.8), e = 1 - (1 - s) ** 3;   // (en el suelo, se acerca y la mira desde arriba)
-    return [[x + 1.7 - e * 0.85, 1.4 - e * 0.35, z + 1.35 - e * 0.55], [x, 0.03 + (1 - e) * 0.2, z]];
+    return [[x + 0.7 - e * 0.48, 0.55 - e * 0.23, z + 0.65 - e * 0.45], [x, 0.01 + (1 - e) * 0.05, z]];
   }
   dispose() {
     this.padre.remove(this.grupo); this.mesh.geometry.dispose(); this.sombra.geometry.dispose(); this.sombra.material.dispose();

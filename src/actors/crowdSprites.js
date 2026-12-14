@@ -41,6 +41,13 @@ const SETS = {
   aficionPilota: [['nina', 0.6, 0.6], ['nino', 0.6, 0.6], ['chica15', 3, 1.3], ['chico15', 3, 1.3], ['mujer50', 0, 1.0], ['hombre50', 0, 1.0], ['abuela', 0, 0.8], ['abuelo', 0, 0.9]]
     .map(([k, joven, calle]) => ({ meshy: 'publico_' + k, joven, calle })),
 };
+// (EN HERRI PILOTA NO SE PINTA NINGUNA CAMISETA. El autor, 15 dic 2026: «no quiero que pintes jerseys o sudaderas con el color de la camiseta.
+// Que lleven la camiseta tal cual o que no lleven nada», y de los jóvenes hechos con el cuerpo de los pelotaris y la cabeza de un vecino: «eso
+// elimínalo. Si tienes que generar más vecinos, genera más vecinos o duplicar». Las cuadrillas siguen juntas y animando a su pelotari, cada uno
+// con su ropa —sin colorado ni azul, PAL_ARRIBA—, hasta que haya vecinos de Meshy que lleven de verdad la camiseta puesta)
+const SIN_CAMISETA = new Set(['aficionPilota']);
+/** ¿Se pinta la camiseta de su bando a los de las cuadrillas de este conjunto? (crowdAnim.js, aEquipo; crowd3d.js, retratos con camiseta) */
+export const pintaCamiseta = (set) => !SIN_CAMISETA.has(set);
 const cache = new Map();
 // sentado en la grada: los muslos hacia delante y las espinillas hacia abajo, con la cadera bajada lo que mide el muslo
 // (los ejes son los del personaje: se pasan al espacio de cada hueso con la pose del momento)
@@ -153,7 +160,7 @@ export function eligeFigura(set, eq = 0) {
   return eq ? sorteo(J, i => L[i].joven) : sorteo(L.map((_, i) => i), i => L[i].calle ?? 1);
 }
 /** El número de la figura en los retratos (crowd3d.js, bakeSet): tras las del conjunto, cada joven con la colorada y con la azul. */
-export const indiceCamiseta = (set, f, eq) => { const J = jovenes(set), k = J.indexOf(f); return eq && k >= 0 ? nFigs(set) + k * 2 + eq - 1 : f; };
+export const indiceCamiseta = (set, f, eq) => { if (!pintaCamiseta(set)) return f; const J = jovenes(set), k = J.indexOf(f); return eq && k >= 0 ? nFigs(set) + k * 2 + eq - 1 : f; };
 // (la camiseta de juego en la tarjeta gráfica, la misma para el público animado y para sus retratos: la base del color de su bando,
 // el camuflaje del mismo color más oscuro del pecho a la raya, la raya dorada a la altura de las axilas y las mangas lisas; la tela,
 // con las arrugas y las sombras de la prenda de debajo. vRest: el punto en la malla de reposo; uRopa*: de tools/ropa-publico.mjs)

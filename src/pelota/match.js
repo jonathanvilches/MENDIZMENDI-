@@ -786,7 +786,8 @@ export class PelotaMatch {
     // guardada —no se ve— y sale al enseñarla, con el brazo)
     if (C.chapa?.estado === 'espera') { const h = this.juecesCere?.('mano', this.cereV ||= new this.T.Vector3()), ch = C.chapa;
       ch.grupo.visible = C.fase !== 'va';
-      if (h) { this.court.group.worldToLocal(h); const [dx, dz] = CERE.d; ch.x = h.x + dx * 0.12; ch.z = h.z + dz * 0.12; ch.y0 = Math.max(0.4, h.y + 0.03); ch.sombra.position.set(ch.x, 0.012, ch.z); } }
+      // (la chapa, de un palmo —chapa.js—, de canto sobre la palma, por delante de la muñeca: donde caen los dedos)
+      if (h) { this.court.group.worldToLocal(h); const [dx, dz] = CERE.d; ch.x = h.x + dx * 0.07; ch.z = h.z + dz * 0.07; ch.y0 = Math.max(0.4, h.y + 0.055); ch.sombra.position.set(ch.x, 0.004, ch.z); } }
     if (C.fase === 'va') {
       if ((Object.values(C.pts).every(p => p.llego) && this.juecesCere('listos')) || C.t > 9 + CERE.fila / CERE_V) this.saludaCere();
     } else if (C.fase === 'saluda') {
@@ -973,7 +974,7 @@ export class PelotaMatch {
   // justo hacia donde toca, encima de su animación. La pelota va en la mano mientras tanto (su sitio en la palma se mueve con ella)
   paseIK(who, side, RP) {
     const T = this.T, g = this.game, R = side.rig?.char?.root; if (!R || !this.court?.group) return;
-    const B = (this.paseB ||= {})[who] ||= (() => { const o = {}; R.traverse(b => { if (b.isBone) for (const n of ['RightArm', 'RightForeArm', 'RightHand']) if (!o[n] && new RegExp(n + '$').test(b.name)) o[n] = b; }); return o; })();
+    const B = (this.paseB ||= {})[who] ||= (() => { const o = {}; R.traverse(b => { if (b.isBone) for (const n of ['RightArm', 'RightForeArm', 'RightHand', 'LeftArm']) if (!o[n] && new RegExp(n + '$').test(b.name)) o[n] = b; }); return o; })();
     const { RightArm: arm, RightForeArm: fore, RightHand: hand } = B; if (!arm || !fore || !hand) return;
     const F = RP.r, G = Math.PI / 180, ease = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
     // (el ángulo del brazo, sobre la horizontal hacia el que saca —negativo, hacia abajo—, y cuánto manda sobre la animación)
@@ -989,7 +990,14 @@ export class PelotaMatch {
     // (hacia el que saca, en horizontal y en el mundo)
     const P = g.players[who], S = g.players[RP.sv]; if (!P || !S) return;
     const gq = this.court.group.getWorldQuaternion(V.q3); V.h.set(S.x - P.x, 0, S.z - P.z); if (V.h.lengthSq() < 1e-6) return; V.h.normalize().applyQuaternion(gq); V.h.y = 0; V.h.normalize();
-    V.d.copy(V.h).multiplyScalar(Math.cos(ang)).setY(Math.sin(ang)).normalize();
+    // (Y POR FUERA DEL MUSLO —el autor, 15 dic 2026: «cuando balancea la mano para pasar la pelota, se atraviesa parte del muslo. Esto no puede
+    // ser»; medido en su malla, hasta 6 cm dentro de la pernera—: el brazo, en el plano hacia el que saca, pasaba con la mano justo por donde
+    // está el muslo. Como al lanzar algo por debajo, se abre un poco hacia fuera, más cuanto más abajo va la mano —unos 20° colgando—, y la mano
+    // pasa por el lado de la pierna)
+    const fuera = (V.f ||= new T.Vector3()).set(0, 0, 0); if (B.LeftArm) { R.updateMatrixWorld(true); arm.getWorldPosition(V.a); B.LeftArm.getWorldPosition(V.b); fuera.subVectors(V.a, V.b).setY(0); if (fuera.lengthSq() > 1e-8) fuera.normalize(); }
+    const abre = (a) => 0.36 * Math.max(0, Math.cos(a + Math.PI / 2)) ** 1.5;
+    V.d.copy(V.h).multiplyScalar(Math.cos(ang)).setY(Math.sin(ang)).addScaledVector(fuera, abre(ang)).normalize();
+    const fueraX = fuera.x, fueraZ = fuera.z;
     // (la pelota, en la palma: dónde está respecto a la mano antes de mover el brazo, para llevarla con ella)
     const bw = F.fase === 'balancea' ? this.bolaW?.[who] : null, conBola = !!bw && bw.lengthSq() > 1e-6;
     R.updateMatrixWorld(true); if (conBola) V.l.copy(bw).applyMatrix4((this.paseInv ||= new T.Matrix4()).copy(hand.matrixWorld).invert());
@@ -999,7 +1007,7 @@ export class PelotaMatch {
       b.parent.getWorldQuaternion(V.q); b.quaternion.copy(V.q.invert().multiply(V.q3)); b.updateMatrixWorld(true); };
     gira(arm, fore, V.d);
     // (el antebrazo, apenas doblado: unos 12° más hacia arriba que el brazo, como un brazo suelto que balancea)
-    const a2 = ang + 12 * G, d2 = (V.e ||= new T.Vector3()).copy(V.h).multiplyScalar(Math.cos(a2)).setY(Math.sin(a2)).normalize(); gira(fore, hand, d2);
+    const a2 = ang + 12 * G, d2 = (V.e ||= new T.Vector3()).copy(V.h).multiplyScalar(Math.cos(a2)).setY(Math.sin(a2)); d2.x += fueraX * abre(a2) * 0.8; d2.z += fueraZ * abre(a2) * 0.8; d2.normalize(); gira(fore, hand, d2);
     if (conBola) { hand.updateMatrixWorld(true); bw.copy(V.l).applyMatrix4(hand.matrixWorld); }
   }
   // (su cámara: mientras se acercan, abierta desde el fondo; ya juntos, de lado y a la altura del pecho, con los dos de perfil)
