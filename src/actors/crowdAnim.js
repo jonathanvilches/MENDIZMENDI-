@@ -209,13 +209,14 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
   const sigueMano = () => { for (const S of SIGUE) { _sq.copy(S.q0h).invert().premultiply(S.ha.quaternion); S.b.quaternion.copy(S.q0b).premultiply(_sq); S.b.position.copy(S.ha.position).add(_sp.copy(S.p0b).sub(S.p0h).applyQuaternion(_sq)); } };
   // las mallas, con sus huesos numerados seguidos (una sola en los personajes de hoy)
   const ms = []; root.traverse(o => { if (o.isMesh && !o.userData.outline && !/Pestanas/.test(o.name) && seVe(o)) ms.push(o); });
-  const vb = [], vbNombre = [], partes = [], mapas = []; let ropa = null, tinteL = null;
+  const vb = [], vbNombre = [], vbSk = [], partes = [], mapas = []; let ropa = null, tinteL = null;
   for (const o of ms) {
     const g0 = o.geometry, n = g0.attributes.position.count, base = vb.length, hu = new Float32Array(n * 4), pe = new Float32Array(n * 4);
     if (o.isSkinnedMesh) {
       const sk = o.skeleton, SI = g0.attributes.skinIndex, SW = g0.attributes.skinWeight;
       // (como el sombreador de three.js: la malla · bindMatrixInverse · hueso · su inversa de reposo · bindMatrix)
-      sk.bones.forEach((b, j) => { vbNombre.push(b.name); vb.push(() => _m.copy(o.matrixWorld).multiply(o.bindMatrixInverse).multiply(_m2.multiplyMatrices(b.matrixWorld, sk.boneInverses[j])).multiply(o.bindMatrix)); });
+      sk.boneInverses = sk.boneInverses.map(m => m.clone());   // (propias de esta figura: los nudillos de los dedos se mueven más abajo)
+      sk.bones.forEach((b, j) => { vbNombre.push(b.name); vbSk.push([sk, j]); vb.push(() => _m.copy(o.matrixWorld).multiply(o.bindMatrixInverse).multiply(_m2.multiplyMatrices(b.matrixWorld, sk.boneInverses[j])).multiply(o.bindMatrix)); });
       for (let i = 0; i < n; i++) { let s = 0; for (let k = 0; k < 4; k++) s += SW.getComponent(i, k); s = s || 1; for (let k = 0; k < 4; k++) { hu[i * 4 + k] = base + SI.getComponent(i, k); pe[i * 4 + k] = SW.getComponent(i, k) / s; } }
     } else { vbNombre.push(o.name || ''); vb.push(() => _m.copy(o.matrixWorld)); for (let i = 0; i < n; i++) { hu[i * 4] = base; pe[i * 4] = 1; } }
     const g = new THREE.BufferGeometry();
@@ -337,39 +338,123 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
       if (cambia) { geo.attributes.aHueso.needsUpdate = true; geo.attributes.aPeso.needsUpdate = true; }
     }
   }
-  // LOS DEDOS, DESDE CERO, EN LAS MANOS QUE NO LOS MUEVEN: la chica de quince años y la abuela traen los huesos de los dedos, pero Meshy
-  // dejó toda la mano en el hueso de la mano (o en la palma de al lado): no podían cerrar el puño ni soltar los dedos. Cada punto de la mano
+  // LOS NUDILLOS, EN SU SITIO. Meshy pone las tres articulaciones de cada dedo seguidas y a la misma distancia, en el primer tercio del dedo:
+  // la última falange se llevaba más de medio dedo (medido: su piel, de media, una falange y media más allá de su hueso) y al cerrar el puño el
+  // dedo se doblaba por la base y seguía recto, como un pico (la mujer de cincuenta) o en garra (el chico de quince años). Cada nudillo va a su
+  // sitio en el dedo de la malla —el centro del dedo, a las medidas de una mano de verdad: de la base a la punta, la primera falange casi la
+  // mitad, la segunda algo más de un cuarto y la última el resto—, con su hueso y su inversa de reposo movidos a la vez, que en reposo nada
+  // cambie. (El autor, 14 dic 2026: «Revisa todo al detalle. No quiero ni un error»)
+  const PULGAR = {};
+  for (const s of ['Left', 'Right']) {
+    for (const d of ['Index', 'Middle', 'Ring', 'Pinky', 'Thumb']) {
+      const bs = [1, 2, 3, 4].map(k => B[s + 'Hand' + d + k]), ks = [1, 2, 3, 4].map(k => kH(s + 'Hand' + d + k));
+      if (bs.slice(0, 3).some(b => !b) || ks.slice(0, 3).some(k => k < 0)) continue;
+      const H0 = aMalla(s + 'Hand' + d + '1'), H1 = aMalla(s + 'Hand' + d + '2'); if (!H0 || !H1) continue;
+      // (su piel: lo que va con sus huesos; sin piel propia —la chica de quince años, la abuela— sus huesos ya van a su medida)
+      const P = []; for (let i = 0; i < Pg.length / 3; i++) { let w = 0; for (let j = 0; j < 4; j++) if (ks.includes(Hg[i * 4 + j])) w += Wg[i * 4 + j]; if (w > 0.5) P.push(new THREE.Vector3(Pg[i * 3], Pg[i * 3 + 1], Pg[i * 3 + 2])); }
+      // (el pulgar de la chica de quince años y de la abuela: sin piel propia, y Meshy le puso los huesos en espejo, del lado del meñique y fuera
+      // de la mano; al cerrarla, el pulgar de verdad se quedaba tieso y, con él mal puesto, la palma de esas dos miraba al revés. Su piel, por la
+      // forma —lejos de la muñeca, que no tire del puño de la manga—, y sus cuatro huesos, en ella)
+      let base = null;
+      if (P.length < 20 && d === 'Thumb') {
+        const Hm = aMalla(s + 'Hand'), Em = aMalla(s + 'ForeArm'), I1 = aMalla(s + 'HandIndex1'), K1 = aMalla(s + 'HandPinky1'), M1 = aMalla(s + 'HandMiddle1');
+        if (Hm && Em && I1 && K1 && M1) {
+          const ax = Hm.clone().sub(Em).normalize(), u = I1.clone().sub(K1); u.addScaledVector(ax, -u.dot(ax)); const sp = u.length() / 3; u.normalize();
+          const hI = M1.clone().sub(Hm).dot(ax), lI = I1.clone().sub(Hm).dot(u), lK = K1.clone().sub(Hm).dot(u), mano = new Set([kH(s + 'Hand'), ...ks]);
+          for (const b0 of B[s + 'ForeArm'] ? B[s + 'ForeArm'].children : []) if (b0.isBone) b0.traverse(b => { if (b.isBone) { const k = kH(sinPrefijo(b.name)); if (k >= 0) mano.add(k); } });
+          // (los huesos del pulgar, ¿dentro de la mano? Si su punta queda lejos de la piel —fuera de la mano—, Meshy los puso en espejo: se reflejan
+          // al otro lado del eje de la mano y su piel es la que queda alrededor de ese pulgar reflejado, hasta su punta)
+          const cad = [1, 2, 3, 4].map(k => aMalla(s + 'Hand' + d + k)).filter(Boolean), ptsM = [];
+          for (let i = 0; i < Pg.length / 3; i++) { let w = 0; for (let j = 0; j < 4; j++) if (mano.has(Hg[i * 4 + j])) w += Wg[i * 4 + j]; if (w >= 0.5) ptsM.push(i); }
+          const cerca = (q, r) => ptsM.filter(i => _v.set(Pg[i * 3], Pg[i * 3 + 1], Pg[i * 3 + 2]).distanceTo(q) < r).length;
+          const espejo = (q) => { const r = q.clone().sub(Hm), l = r.dot(u); return Hm.clone().add(r.addScaledVector(u, -2 * l)); };
+          const fuera = cad.length > 2 && cerca(cad[cad.length - 1], sp * 0.5) < 2, eje = fuera ? cad.map(espejo) : cad;
+          // (de ese lado, lo que queda más allá del dedo de fuera: por debajo de sus nudillos, todo; a su altura, solo lo que se aparta de él)
+          const lado = Math.sign(eje[eje.length - 1].clone().sub(Hm).dot(u)) || 1, lE = Math.abs(lado > 0 ? lI : lK), hK = (lado > 0 ? I1 : K1).clone().sub(Hm).dot(ax);
+          const sel = ptsM.filter(i => { _v.set(Pg[i * 3], Pg[i * 3 + 1], Pg[i * 3 + 2]).sub(Hm); const h = _v.dot(ax), l = _v.dot(u) * lado; if (h < hI * 0.3 || h > hI * 1.25) return false; return l > lE + (h > hK * 0.9 ? sp * 0.4 : 0); });
+          if (sel.length >= 10) { PULGAR[s] = new Set(sel); for (const i of sel) P.push(new THREE.Vector3(Pg[i * 3], Pg[i * 3 + 1], Pg[i * 3 + 2]));
+            // (su eje, de la base a lo más alejado de la muñeca; la base, donde arranca de la palma)
+            const c = new THREE.Vector3(); for (const q of P) c.add(q); c.divideScalar(P.length);
+            let far = P[0]; for (const q of P) if (q.distanceTo(Hm) > far.distanceTo(Hm)) far = q;
+            const e = far.clone().sub(c).normalize(), pr = P.map(q => _v.copy(q).sub(c).dot(e)).sort((x, y) => x - y);
+            base = c.clone().addScaledVector(e, pr[Math.floor(pr.length * 0.03)]); }
+        }
+      }
+      if (P.length < 20) continue;
+      if (base) { H0.copy(base); H1.copy(P.reduce((m, q) => q.distanceTo(base) > m.distanceTo(base) ? q : m, P[0])); }
+      // (hacia dónde va el dedo: de la base al centro de lo que queda más allá, dos veces)
+      let a = H1.clone().sub(H0).normalize();
+      for (let it = 0; it < 2; it++) { const c = new THREE.Vector3(); let n = 0; for (const q of P) if (_v.copy(q).sub(H0).dot(a) > 0) { c.add(q); n++; } if (!n) break; a = c.divideScalar(n).sub(H0).normalize(); }
+      const ts = P.map(q => _v.copy(q).sub(H0).dot(a)).sort((x, y) => x - y), Lf = ts[Math.floor(ts.length * 0.98)];
+      if (!base && !(Lf > H1.distanceTo(H0) * 2.4)) continue;   // (ya a su medida)
+      const centro = (f) => { const c = new THREE.Vector3(); let n = 0; for (const q of P) if (Math.abs(_v.copy(q).sub(H0).dot(a) - f * Lf) < Lf * 0.07) { c.add(q); n++; } return n > 2 ? c.divideScalar(n) : H0.clone().addScaledVector(a, f * Lf); };
+      // (el pulgar: del arranque en la muñeca, el metacarpiano casi la mitad; los dedos, la primera falange algo menos de la mitad)
+      const FR = d === 'Thumb' ? [0.43, 0.73, 0.96] : [0.47, 0.75, 0.96];
+      root.updateMatrixWorld(true);
+      // (cada nudillo nuevo, en el mundo, con su falange de antes; y cómo estaban los huesos)
+      // (el pulgar sin hueso: todo con la mano, que es la que lo lleva ahora)
+      const kMa = kH(s + 'Hand'), W = FR.map((f, j) => centro(f).applyMatrix4(vb[base ? kMa : ks[j]]())), antes = bs.map(b => b && b.matrixWorld.clone()), j0 = base ? 0 : 1;
+      if (base) W.unshift(centro(0.04).applyMatrix4(vb[kMa]())); else W.unshift(null);
+      for (let j = j0; j < 4; j++) { const b = bs[j]; if (!b) continue; b.position.copy(b.parent.worldToLocal(W[j].clone())); b.updateMatrixWorld(true); }
+      for (let j = j0; j < 4; j++) { const b = bs[j]; if (!b) continue; const r = R.find(x => x.b === b); if (r) r.p.copy(b.position);
+        if (ks[j] >= 0) { const [sk, jj] = vbSk[ks[j]];
+          // (en reposo, el pulgar recolocado se mueve como la mano, que es la que llevaba su piel; los demás, como antes de mover el nudillo)
+          if (base) { const [skM, jM] = vbSk[kMa]; sk.boneInverses[jj] = new THREE.Matrix4().copy(b.matrixWorld).invert().multiply(B[s + 'Hand'].matrixWorld).multiply(skM.boneInverses[jM]); }
+          else sk.boneInverses[jj] = new THREE.Matrix4().copy(b.matrixWorld).invert().multiply(antes[j]).multiply(sk.boneInverses[jj]); } }
+    }
+  }
+  // LOS DEDOS, DESDE CERO, EN TODAS LAS MANOS: la chica de quince años y la abuela traen los huesos de los dedos, pero Meshy dejó toda la mano
+  // en el hueso de la mano (o en la palma de al lado), y en los demás la piel de cada dedo no iba con sus falanges (arriba). Cada punto de la mano
   // va con la falange más cercana —su tramo, de un nudillo al siguiente—, mezclado con la de antes en cada nudillo y con la palma en el
   // primero; lo que queda más cerca de la palma sigue como estaba. (El autor, 14 dic 2026: «Y si no lo creas desde cero»)
   for (const s of ['Left', 'Right']) {
     const ma = B[s + 'Hand'], an = B[s + 'ForeArm']; if (!ma || !an) continue;
     const dedosK = new Set(vbNombre.map((x, j) => new RegExp('^' + s + 'Hand(Thumb|Index|Middle|Ring|Pinky)\\d$').test(sinPrefijo(x)) ? j : -1).filter(j => j >= 0));
-    let conDedos = 0; for (let i = 0; i < Pg.length / 3; i++) for (let j = 0; j < 4; j++) if (dedosK.has(Hg[i * 4 + j]) && Wg[i * 4 + j] > 0.3) conDedos++;
-    if (conDedos > 30) continue;
     const manoK = new Set(); for (const b0 of an.children) if (b0.isBone) b0.traverse(b => { if (b.isBone && !/Hand(Thumb|Index|Middle|Ring|Pinky)/.test(b.name)) { const k = kH(sinPrefijo(b.name)); if (k >= 0) manoK.add(k); } });
     const Hm = aMalla(s + 'Hand'), Em = aMalla(s + 'ForeArm'); if (!Hm || !Em) continue; const ejeM = Hm.clone().sub(Em).normalize();
-    const tramos = [], palma = [];
+    const tramos = [], palma = [], deDedo = new Map();
     for (const d of ['Index', 'Middle', 'Ring', 'Pinky', 'Thumb']) {
+      for (let k = 1; k <= 4; k++) { const kk = kH(s + 'Hand' + d + k); if (kk >= 0) deDedo.set(kk, d); }
       const pts = [1, 2, 3, 4].map(k => ({ k: kH(s + 'Hand' + d + k), p: aMalla(s + 'Hand' + d + k) })).filter(x => x.p);
       if (pts.length < 3 || pts.some((x, j) => j < 3 && x.k < 0)) continue;
       if (pts.length === 3) pts.push({ k: -1, p: pts[2].p.clone().sub(pts[1].p).add(pts[2].p) });
       palma.push({ a: Hm, b: pts[0].p });
-      for (let j = 0; j < 3; j++) { const a = pts[j].p, b = pts[j + 1].p, e = b.clone().sub(a), L = e.length(); tramos.push({ a, e: e.normalize(), L, k: pts[j].k, prev: j ? pts[j - 1].k : -1, j }); }
+      for (let j = 0; j < 3; j++) { const a = pts[j].p, b = pts[j + 1].p, e = b.clone().sub(a), L = e.length(); tramos.push({ a, e: e.normalize(), L, k: pts[j].k, prev: j ? pts[j - 1].k : -1, next: j < 2 ? pts[j + 1].k : -1, j, d }); }
     }
     if (tramos.length < 9) continue;
     const dSeg = (q, a, e, L) => { const v = q.clone().sub(a), t = Math.min(L, Math.max(0, v.dot(e))); return [v.addScaledVector(e, -t).length(), t / L]; };
     let pone = 0;
     for (let i = 0; i < Pg.length / 3; i++) {
-      let wm = 0; for (let j = 0; j < 4; j++) if (manoK.has(Hg[i * 4 + j])) wm += Wg[i * 4 + j]; if (wm < 0.5) continue;
+      // (la mano y, en los que Meshy dio piel a los dedos, también los dedos: con sus nudillos ya en su sitio —arriba—, cada falange se queda
+      // con lo suyo; si el punto era de un dedo, solo entre las falanges de ese dedo, que donde se tocan dos dedos no se lleve piel del otro)
+      let wm = 0, wd = 0; const porDedo = {}; for (let j = 0; j < 4; j++) { const h = Hg[i * 4 + j], w = Wg[i * 4 + j]; if (manoK.has(h)) wm += w; else if (dedosK.has(h)) { wd += w; porDedo[deDedo.get(h)] = (porDedo[deDedo.get(h)] || 0) + w; } }
+      if (wm + wd < 0.5) continue;
       _v.set(Pg[i * 3], Pg[i * 3 + 1], Pg[i * 3 + 2]); if (_v.clone().sub(Hm).dot(ejeM) < 0) continue;   // (de la muñeca para atrás, nada)
+      const suyo = wd > 0.5 ? Object.entries(porDedo).sort((x, y) => y[1] - x[1])[0][0] : PULGAR[s]?.has(i) ? 'Thumb' : null;
       let dp = Infinity; for (const P of palma) { const e = P.b.clone().sub(P.a), L = e.length(); dp = Math.min(dp, dSeg(_v, P.a, e.normalize(), L)[0]); }
-      let best = null, db = Infinity, tb = 0; for (const T of tramos) { const [d, t] = dSeg(_v, T.a, T.e, T.L); if (d < db) { db = d; best = T; tb = t; } }
-      if (!best || db >= dp) continue;
-      // (en el nudillo, a medias con la falange de antes —o con la palma, en el primero—, que el dedo se doble sin pliegue)
-      const z = tb < 0.25 ? 0.5 + 2 * tb : 1, M = new Map();
-      for (let j = 0; j < 4; j++) M.set(Hg[i * 4 + j], (M.get(Hg[i * 4 + j]) || 0) + Wg[i * 4 + j] * (1 - z) * (best.prev >= 0 ? 0 : 1));
+      // (la última falange, hasta la punta del dedo de la malla aunque su hueso acabe antes: en la chica de quince años y la abuela el hueso del
+      // pulgar se queda a media uña, la punta quedaba más cerca de la palma, se quedaba con ella y al cerrar la mano el pulgar seguía tieso)
+      let best = null, db = Infinity, tb = 0; for (const T of tramos) { if (suyo && T.d !== suyo) continue; const [d, t] = dSeg(_v, T.a, T.e, T.j === 2 ? T.L * 3 : T.L); if (d < db) { db = d; best = T; tb = T.j === 2 ? Math.min(1, t * 3) : t; } }
+      if (!best) continue;
+      // (lo de la palma, justo antes del nudillo de la base: a medias, poco a poco, con su dedo —de nada a la mitad—, que al cerrar la mano
+      // la piel de la palma acompañe al dedo; sin ello, en la chica de quince años y en la abuela se abría un agujero junto al nudillo)
+      if (!suyo && db >= dp) {
+        let T0 = null, d0 = Infinity; for (const T of tramos) if (T.j === 0) { const d = _v.distanceTo(T.a); if (d < d0) { d0 = d; T0 = T; } }
+        const t0 = T0 ? _v.clone().sub(T0.a).dot(T0.e) / T0.L : -1; if (!(t0 > -0.3 && t0 <= 0) || d0 > T0.L * 0.6) continue;
+        const w0 = 0.5 * (1 + t0 / 0.3), M0 = new Map(); for (let j = 0; j < 4; j++) M0.set(Hg[i * 4 + j], (M0.get(Hg[i * 4 + j]) || 0) + Wg[i * 4 + j] * (1 - w0));
+        M0.set(T0.k, (M0.get(T0.k) || 0) + w0);
+        const top0 = [...M0].filter(x => x[1] > 1e-4).sort((x, y) => y[1] - x[1]).slice(0, 4), s0 = top0.reduce((x, y) => x + y[1], 0) || 1;
+        for (let j = 0; j < 4; j++) { Hg[i * 4 + j] = top0[j] ? top0[j][0] : top0[0][0]; Wg[i * 4 + j] = top0[j] ? top0[j][1] / s0 : 0; }
+        pone++; continue;
+      }
+      // (en el nudillo, a medias con la falange de antes —o con la palma, en el primero— y con la de después, a los dos lados por igual,
+      // que el dedo se doble sin pliegue: solo del lado de después, la piel saltaba de golpe de una falange a otra y se rajaba al doblar)
+      const z = tb < 0.25 ? 0.5 + 2 * tb : 1, zs = best.next >= 0 && tb > 0.75 ? (tb - 0.75) * 2 : 0, M = new Map();
+      if (zs) M.set(best.next, zs);
+      if (best.prev < 0 && wm < 0.05) M.set(kH(s + 'Hand'), 1 - z);   // (lo que era del dedo, en el primer nudillo, a medias con la mano)
+      else for (let j = 0; j < 4; j++) if (manoK.has(Hg[i * 4 + j])) M.set(Hg[i * 4 + j], (M.get(Hg[i * 4 + j]) || 0) + Wg[i * 4 + j] / (wm || 1) * (1 - z) * (best.prev >= 0 ? 0 : 1));
       if (best.prev >= 0) M.set(best.prev, (M.get(best.prev) || 0) + (1 - z));
-      M.set(best.k, (M.get(best.k) || 0) + z);
+      M.set(best.k, (M.get(best.k) || 0) + z - zs);
       const top = [...M].filter(x => x[1] > 1e-4).sort((a, b) => b[1] - a[1]).slice(0, 4), sum = top.reduce((a, x) => a + x[1], 0) || 1;
       for (let j = 0; j < 4; j++) { Hg[i * 4 + j] = top[j] ? top[j][0] : top[0][0]; Wg[i * 4 + j] = top[j] ? top[j][1] / sum : 0; }
       pone++;
@@ -467,10 +552,26 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
   function cierra(i, k) {
     const H = MANOS[i]; if (!H || !k) return; root.updateMatrixWorld(true);
     const n = H.n.clone().transformDirection(vb[H.k]()).normalize();
-    DEDOS[i].forEach((cad, d) => { const A = d === 4 ? [0.3, 0.65, 0.55] : [1.45, 1.6, 1.05];
-      cad.forEach((b, j) => { if (j > 2) return; const hijo = cad[j + 1] || b.children.find(x => x.isBone); if (!hijo) return;
-        const dir = wp(hijo).sub(wp(b)).normalize(), eje = dir.clone().cross(n); if (eje.lengthSq() < 1e-6) return;
-        gira(root, b, eje.normalize(), A[j] * k); root.updateMatrixWorld(true); }); });
+    // (cada dedo, como una bisagra: los tres nudillos sobre el mismo eje, el de la primera falange y la palma. Con el eje de cada falange
+    // ya doblada, pasados los 90° el eje se daba la vuelta y la última falange se doblaba hacia atrás)
+    DEDOS[i].forEach((cad, d) => { const A = [1.45, 1.6, 1.05], hijo = cad[1] || cad[0].children.find(x => x.isBone); if (!hijo) return;
+      const eje = wp(hijo).sub(wp(cad[0])).normalize().cross(n); if (eje.lengthSq() < 1e-6) return; eje.normalize();
+      if (d === 4) return pulgar(i, cad, k, n);
+      cad.forEach((b, j) => { if (j > 2) return; gira(root, b, eje, A[j] * k); root.updateMatrixWorld(true); }); });
+  }
+  // (el pulgar, por fuera del puño: cruzado sobre las segundas falanges del índice y del corazón, como se cierra una mano. Doblándolo solo
+  // hacia la palma, se quedaba de lado, tieso, como haciendo «ok»)
+  function pulgar(i, cad, k, n) {
+    const I = DEDOS[i][0], Mi = DEDOS[i][1]; if (I.length < 3 || Mi.length < 3 || cad.length < 3) return;
+    const punta = () => cad[3] ? wp(cad[3]) : wp(cad[2]).multiplyScalar(2).sub(wp(cad[1]));
+    // primero, algo doblado por sus dos nudillos, hacia la palma…
+    const ej = wp(cad[2]).sub(wp(cad[1])).normalize().cross(n); if (ej.lengthSq() > 1e-6) { ej.normalize(); gira(root, cad[1], ej, 0.3 * k); root.updateMatrixWorld(true); gira(root, cad[2], ej, 0.45 * k); root.updateMatrixWorld(true); }
+    // …y desde su base, la punta hacia su sitio: entre las segundas falanges del índice y del corazón, por fuera del puño
+    const mid = (c) => wp(c[1]).add(wp(c[2])).multiplyScalar(0.5), a = mid(I), m = mid(Mi), T = a.clone().lerp(m, 0.55);
+    const C = new THREE.Vector3(); let nC = 0; for (const c of DEDOS[i].slice(0, 4)) for (const b of c) { C.add(wp(b)); nC++; } C.divideScalar(nC);
+    T.addScaledVector(T.clone().sub(C).normalize(), a.distanceTo(m) * 0.55);
+    const B0 = wp(cad[0]), de = punta().sub(B0).normalize(), al = T.sub(B0).normalize(), ax = de.clone().cross(al); if (ax.lengthSq() < 1e-8) return;
+    gira(root, cad[0], ax.normalize(), Math.atan2(de.clone().cross(al).length(), de.dot(al)) * k); root.updateMatrixWorld(true);
   }
   // Los brazos de una postura, uno a uno (sg: +1 el izquierdo, −1 el derecho):
   // · sobre el muslo, con la palma hacia abajo y los dedos hacia la rodilla (a: cuánto del muslo, desde la cadera)
@@ -795,9 +896,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
       // de los que se quedan sentados, casi todos aplauden. El autor: «casi lo más importante son los aplausos»)
       const deEl = suyo && equipo[i] === suyo, delOtro = suyo && equipo[i] && equipo[i] !== suyo, p = deEl ? 0.94 : delOtro ? 0.04 : suyo && conJ ? p0 * 0.4 : p0;   // (en Herri Pilota, en el tanto de un pelotari se levanta sobre todo su cuadrilla; la gente suelta, menos)
       const r = Math.random(), va = Math.random() < p;
-      // (la mujer de cincuenta, de pie, solo aplaude: su jersey, en la malla, viene pegado del brazo al costado y al subir los brazos del todo se
-      // rasgaba en picos; y es lo que hace casi siempre una mujer de su edad en la grada)
-      if (va) tipo[i] = /mujer50/.test(nombre) ? 2 : mayor ? (r < 0.85 ? 2 : 0) : peque ? (r < 0.5 ? 1 : r < 0.8 ? 2 : 0) : r < 0.55 ? 2 : r < 0.8 ? 0 : 1;
+      if (va) tipo[i] = mayor ? (r < 0.85 ? 2 : 0) : peque ? (r < 0.5 ? 1 : r < 0.8 ? 2 : 0) : r < 0.55 ? 2 : r < 0.8 ? 0 : 1;
       else if (Math.random() < (delOtro ? 0.3 : 0.92)) tipo[i] = 3; else continue;
       if (!F[figs[i]].clips[TIPOS[tipo[i]][1]]) tipo[i] = 1;   // (un personaje sin clip de celebrar)
       const [E, L] = partes(i), lp = L.n / L.fps, e = (E.n - 1) / FPS;

@@ -7,6 +7,8 @@
 # La clave de Meshy la pone el proxy de la sesión (Authorization: Bearer dummy); nunca se escribe ni se muestra.
 # Salen en 3d/: <nombre>.glb, <nombre>-rig.glb, -walking.glb y -running.glb. Después:
 #   node tools/meshy-rig-vecino.mjs 3d/<nombre>-unido.glb 3d/<nombre>-walking.glb:Walking 3d/<nombre>-running.glb:Running
+# Con POSE=t-pose, el modelo con los brazos en cruz (por defecto, a-pose): para quien en la lámina tiene las manos pegadas a la cadera, que
+# Meshy no le funda el brazo con el costado (la mujer de cincuenta del público, 14 dic 2026).
 # Con DEDOS=1, el esqueleto con los huesos de los dedos (include_fingers; los pelotaris con tacos, para tools/blender/meshy-dedos-completos.py).
 # Uso: DIR=<carpeta de trabajo> [DEDOS=1] python3 tools/meshy-lamina-3d.py nombre:altura [nombre:altura ...]
 #   (las láminas en <carpeta>/laminas/<nombre>.png; necesita numpy, ffmpeg e identify)
@@ -62,7 +64,7 @@ for n, alt in pedidos:
     if not all(k in v for k in ('frente', 'perfil', 'espalda')): print(n, 'sin vistas', flush=True); continue
     urls = ['data:image/jpeg;base64,' + base64.b64encode(open(v[k], 'rb').read()).decode() for k in ('frente', 'perfil', 'espalda')]
     body = {'image_urls': urls, 'ai_model': 'latest', 'geometry_resolution': '2k', 'topology': 'triangle', 'target_polycount': 100000, 'symmetry_mode': 'auto',
-            'should_remesh': True, 'should_texture': True, 'enable_pbr': False, 'pose_mode': 'a-pose', 'texture_resolution': '4k'}
+            'should_remesh': True, 'should_texture': True, 'enable_pbr': False, 'pose_mode': os.environ.get('POSE', 'a-pose'), 'texture_resolution': '4k'}
     r = api('POST', 'multi-image-to-3d', body); print(time.strftime('%H:%M:%S'), n, 'pedido', r, flush=True)
     if r.get('result'): json.dump(r, open(tf, 'w')); tareas[n] = r['result']
 ALT = dict(pedidos); rig = {}
