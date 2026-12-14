@@ -284,6 +284,10 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
     const iz = aMalla('LeftArm'), de = aMalla('RightArm');
     if (espina.length && iz && de) {
       const q = new THREE.Vector3(), nV = Pg.length / 3, F = new Float32Array(nV), LADO = new Int8Array(nV).fill(-1), ESP = new Int32Array(nV), CAD = [], MAN = [], SH = [], RA = []; let cambia = 0;
+      const clave = new Map(), rep = new Int32Array(nV);
+      for (let i = 0; i < nV; i++) { const kk = Math.round(Pg[i * 3] * 2e4) + ',' + Math.round(Pg[i * 3 + 1] * 2e4) + ',' + Math.round(Pg[i * 3 + 2] * 2e4); const r0 = clave.get(kk); if (r0 === undefined) { clave.set(kk, i); rep[i] = i; } else rep[i] = r0; }
+      const vec = new Map(), une = (x, y) => { if (x === y) return; let A = vec.get(x); if (!A) vec.set(x, A = new Set()); A.add(y); };
+      const ix = geo.index.array; for (let t = 0; t < ix.length; t += 3) { const a0 = rep[ix[t]], b0 = rep[ix[t + 1]], c0 = rep[ix[t + 2]]; une(a0, b0); une(b0, a0); une(b0, c0); une(c0, b0); une(a0, c0); une(c0, a0); }
       ['Left', 'Right'].forEach((s, lado) => {
         const Sh = aMalla(s + 'Arm'), E = aMalla(s + 'ForeArm'), Hm = aMalla(s + 'Hand'); if (!Sh || !E || !Hm || !B[s + 'Arm']) return;
         // (todo lo del brazo: el hombro, el brazo, el antebrazo, la mano, los dedos y lo que cuelgue del antebrazo)
@@ -297,24 +301,20 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
           ds.sort((x, y) => x - y); return { a, ej, L, r: ds.length >= 8 ? ds[Math.floor(ds.length / 2)] : 0 };
         }).filter(T => T.r > 0);
         if (tramos.length < 2) return; const rA = tramos[0].r; CAD[lado] = cadena; MAN[lado] = mano; SH[lado] = Sh; RA[lado] = rA;
+        const cerca = (qq) => { let a = Infinity; for (const T of tramos) { const v = qq.clone().sub(T.a), t = Math.min(T.L, Math.max(0, v.dot(T.ej))); a = Math.min(a, v.addScaledVector(T.ej, -t).length() / T.r); } return a; };
         // (lo que está por debajo de la axila y lejos del brazo —más de dos veces el grueso de su tramo— es del tronco: los costados y el bajo de
         // la prenda. Con los brazos en reposo hacia abajo, el bajo del jersey queda a un palmo del antebrazo y de la mano, y Meshy se lo daba a ellos)
         for (let i = 0; i < Pg.length / 3; i++) {
           let w = 0, wm = 0; for (let j = 0; j < 4; j++) { if (cadena.has(Hg[i * 4 + j])) w += Wg[i * 4 + j]; if (mano.has(Hg[i * 4 + j])) wm += Wg[i * 4 + j]; } if (w <= 0 || wm > 0.3) continue;
           q.set(Pg[i * 3], Pg[i * 3 + 1], Pg[i * 3 + 2]); const u = q.clone().sub(Sh).dot(arribaG); if (u > -1.0 * rA) continue;
           { const T = tramos[1]; if (q.clone().sub(T.a).dot(T.ej) > T.L * 0.9) continue; }   // (más allá de la muñeca, es la mano)
-          let a = Infinity; for (const T of tramos) { const v = q.clone().sub(T.a), t = Math.min(T.L, Math.max(0, v.dot(T.ej))); a = Math.min(a, v.addScaledVector(T.ej, -t).length() / T.r); }
-          const f = Math.min(1, Math.max(0, (-u - 1.0 * rA) / (0.6 * rA))) * Math.min(1, Math.max(0, (a - 1.3) / 0.45));
+          const a = cerca(q), f = Math.min(1, Math.max(0, (-u - 1.0 * rA) / (0.6 * rA))) * Math.min(1, Math.max(0, (a - 1.3) / 0.45));
           if (f <= 0) continue;
           if (f > F[i]) { F[i] = f; LADO[i] = lado; let e = 0; espina.forEach((x, k) => { if (Math.abs(q.clone().sub(x.p).dot(arribaG)) < Math.abs(q.clone().sub(espina[e].p).dot(arribaG))) e = k; }); ESP[i] = e; }
         }
       });
       // (y la decisión, suavizada sobre la malla: cada vértice, como la mediana de los que le rodean. Un vértice suelto que se queda con el brazo
       // entre los del costado hacía un pico al levantarlo, y uno de la manga que pasaba al tronco, un hilo colgando del brazo)
-      const clave = new Map(), rep = new Int32Array(nV);
-      for (let i = 0; i < nV; i++) { const kk = Math.round(Pg[i * 3] * 2e4) + ',' + Math.round(Pg[i * 3 + 1] * 2e4) + ',' + Math.round(Pg[i * 3 + 2] * 2e4); const r0 = clave.get(kk); if (r0 === undefined) { clave.set(kk, i); rep[i] = i; } else rep[i] = r0; }
-      const vec = new Map(), une = (x, y) => { if (x === y) return; let A = vec.get(x); if (!A) vec.set(x, A = new Set()); A.add(y); };
-      const ix = geo.index.array; for (let t = 0; t < ix.length; t += 3) { const a0 = rep[ix[t]], b0 = rep[ix[t + 1]], c0 = rep[ix[t + 2]]; une(a0, b0); une(b0, a0); une(b0, c0); une(c0, b0); une(a0, c0); une(c0, a0); }
       // (lo que no tiene nada del brazo cuenta como tronco si está por debajo de la axila: un vértice del costado rodeado de costado, al tronco)
       const brazoDe = (i) => { let w = 0; for (let j = 0; j < 4; j++) { const kk = Hg[i * 4 + j]; if (CAD.some(C => C && C.has(kk))) w += Wg[i * 4 + j]; } return w; };
       const Fr = new Float32Array(nV), enJuego = [];
@@ -336,6 +336,45 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
       }
       if (cambia) { geo.attributes.aHueso.needsUpdate = true; geo.attributes.aPeso.needsUpdate = true; }
     }
+  }
+  // LOS DEDOS, DESDE CERO, EN LAS MANOS QUE NO LOS MUEVEN: la chica de quince años y la abuela traen los huesos de los dedos, pero Meshy
+  // dejó toda la mano en el hueso de la mano (o en la palma de al lado): no podían cerrar el puño ni soltar los dedos. Cada punto de la mano
+  // va con la falange más cercana —su tramo, de un nudillo al siguiente—, mezclado con la de antes en cada nudillo y con la palma en el
+  // primero; lo que queda más cerca de la palma sigue como estaba. (El autor, 14 dic 2026: «Y si no lo creas desde cero»)
+  for (const s of ['Left', 'Right']) {
+    const ma = B[s + 'Hand'], an = B[s + 'ForeArm']; if (!ma || !an) continue;
+    const dedosK = new Set(vbNombre.map((x, j) => new RegExp('^' + s + 'Hand(Thumb|Index|Middle|Ring|Pinky)\\d$').test(sinPrefijo(x)) ? j : -1).filter(j => j >= 0));
+    let conDedos = 0; for (let i = 0; i < Pg.length / 3; i++) for (let j = 0; j < 4; j++) if (dedosK.has(Hg[i * 4 + j]) && Wg[i * 4 + j] > 0.3) conDedos++;
+    if (conDedos > 30) continue;
+    const manoK = new Set(); for (const b0 of an.children) if (b0.isBone) b0.traverse(b => { if (b.isBone && !/Hand(Thumb|Index|Middle|Ring|Pinky)/.test(b.name)) { const k = kH(sinPrefijo(b.name)); if (k >= 0) manoK.add(k); } });
+    const Hm = aMalla(s + 'Hand'), Em = aMalla(s + 'ForeArm'); if (!Hm || !Em) continue; const ejeM = Hm.clone().sub(Em).normalize();
+    const tramos = [], palma = [];
+    for (const d of ['Index', 'Middle', 'Ring', 'Pinky', 'Thumb']) {
+      const pts = [1, 2, 3, 4].map(k => ({ k: kH(s + 'Hand' + d + k), p: aMalla(s + 'Hand' + d + k) })).filter(x => x.p);
+      if (pts.length < 3 || pts.some((x, j) => j < 3 && x.k < 0)) continue;
+      if (pts.length === 3) pts.push({ k: -1, p: pts[2].p.clone().sub(pts[1].p).add(pts[2].p) });
+      palma.push({ a: Hm, b: pts[0].p });
+      for (let j = 0; j < 3; j++) { const a = pts[j].p, b = pts[j + 1].p, e = b.clone().sub(a), L = e.length(); tramos.push({ a, e: e.normalize(), L, k: pts[j].k, prev: j ? pts[j - 1].k : -1, j }); }
+    }
+    if (tramos.length < 9) continue;
+    const dSeg = (q, a, e, L) => { const v = q.clone().sub(a), t = Math.min(L, Math.max(0, v.dot(e))); return [v.addScaledVector(e, -t).length(), t / L]; };
+    let pone = 0;
+    for (let i = 0; i < Pg.length / 3; i++) {
+      let wm = 0; for (let j = 0; j < 4; j++) if (manoK.has(Hg[i * 4 + j])) wm += Wg[i * 4 + j]; if (wm < 0.5) continue;
+      _v.set(Pg[i * 3], Pg[i * 3 + 1], Pg[i * 3 + 2]); if (_v.clone().sub(Hm).dot(ejeM) < 0) continue;   // (de la muñeca para atrás, nada)
+      let dp = Infinity; for (const P of palma) { const e = P.b.clone().sub(P.a), L = e.length(); dp = Math.min(dp, dSeg(_v, P.a, e.normalize(), L)[0]); }
+      let best = null, db = Infinity, tb = 0; for (const T of tramos) { const [d, t] = dSeg(_v, T.a, T.e, T.L); if (d < db) { db = d; best = T; tb = t; } }
+      if (!best || db >= dp) continue;
+      // (en el nudillo, a medias con la falange de antes —o con la palma, en el primero—, que el dedo se doble sin pliegue)
+      const z = tb < 0.25 ? 0.5 + 2 * tb : 1, M = new Map();
+      for (let j = 0; j < 4; j++) M.set(Hg[i * 4 + j], (M.get(Hg[i * 4 + j]) || 0) + Wg[i * 4 + j] * (1 - z) * (best.prev >= 0 ? 0 : 1));
+      if (best.prev >= 0) M.set(best.prev, (M.get(best.prev) || 0) + (1 - z));
+      M.set(best.k, (M.get(best.k) || 0) + z);
+      const top = [...M].filter(x => x[1] > 1e-4).sort((a, b) => b[1] - a[1]).slice(0, 4), sum = top.reduce((a, x) => a + x[1], 0) || 1;
+      for (let j = 0; j < 4; j++) { Hg[i * 4 + j] = top[j] ? top[j][0] : top[0][0]; Wg[i * 4 + j] = top[j] ? top[j][1] / sum : 0; }
+      pone++;
+    }
+    if (pone) { geo.attributes.aHueso.needsUpdate = true; geo.attributes.aPeso.needsUpdate = true; }
   }
   const MANOS = ['Left', 'Right'].map((s) => {
     const k = kH(s + 'Hand'), mu = aMalla(s + 'Hand'), co = aMalla(s + 'ForeArm'); if (k < 0 || !mu || !co) return null;
