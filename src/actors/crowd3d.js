@@ -199,13 +199,19 @@ function retratos(G, key, ch) {
     // (el mismo rectángulo para todas: lo que ocupa la más ancha y la más alta, con los brazos en alto)
     let R = 0, H = 0;
     for (const poses of G) for (const g of poses) { const P = g.attributes.position.array; for (let i = 0; i < P.length; i += 3) { R = Math.max(R, Math.hypot(P[i], P[i + 2])); H = Math.max(H, P[i + 1]); } }
-    R += 0.03; H += 0.03;
+    // (con un margen vacío alrededor de cada figura: al leer el retrato de lejos —con la imagen reducida— se colaba un poco del retrato de al
+    // lado, los zapatos del de la fila de encima, y con el color «des-mezclado» con el transparente salía una raya oscura en el borde de
+    // arriba del rectángulo, que tapaba la cara del de detrás; 15 dic 2026, el autor: «Los espectadores deben verse perfectos». Y el
+    // material del retrato no pinta esa franja del borde: BORDE)
+    R += 0.07; H += 0.12;
     // (con muchas figuras —el público de Herri Pilota, con los jóvenes de las cuadrillas también de colorado y de azul—, cada retrato
     // algo más pequeño: la imagen de todos, como mucho como la de los nueve de antes, y nunca más alta de lo que admite el aparato)
     // (una fila por figura y, en cada fila, sus poses una detrás de otra, cada una con sus VISTAS: con tres poses —las del
     // aplauso de los sentados— cada retrato algo más pequeño, para que la imagen no crezca)
     const filas = G.length, NP = Math.max(...G.map(p => p.length)), maxT = R3.capabilities?.maxTextureSize || 4096;
-    ch = Math.min(Math.max(96, Math.round(ch * Math.min(1, 18 / (filas * 2)) * Math.sqrt(Math.min(1, 2 / NP)))), Math.floor(maxT / filas), Math.floor(maxT / (VISTAS * NP * 2 * R / H)) - 1);
+    // (15 dic 2026: hasta catorce figuras —los ocho vecinos y los seis jóvenes de las cuadrillas— sin encoger cada retrato; con 18 los
+    // retratos habían bajado de 183 a 118 px de alto al llegar los jóvenes y las caras de la grada salían borrosas)
+    ch = Math.min(Math.max(96, Math.round(ch * Math.min(1, 28 / (filas * 2)) * Math.sqrt(Math.min(1, 2 / NP)))), Math.floor(maxT / filas), Math.floor(maxT / (VISTAS * NP * 2 * R / H)) - 1);
     const cw = Math.max(8, Math.round(ch * 2 * R / H));
     const atlas = new THREE.WebGLRenderTarget(cw * VISTAS * NP, ch * filas, { colorSpace: THREE.SRGBColorSpace, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
     // (cada retrato, primero en una pequeña con suavizado de bordes, y de ahí a su sitio)
@@ -279,14 +285,17 @@ function retratos(G, key, ch) {
 // el material del retrato: el de los de cerca (su textura, su luz propia, la luz del sitio), en un rectángulo que gira para
 // mirar a la cámara, con el retrato del ángulo desde el que se ve al espectador. Uno por figura (la fila); la pose, la de
 // cada espectador (aPose)
+// (la franja del borde de cada retrato que no se pinta, en metros: menos que el margen vacío de retratos(), así nunca corta a nadie)
+const BORDE_X = 0.05, BORDE_Y = 0.09;
 function retratoMat(A, fila, tinte = null) {
   const m = new THREE.MeshStandardMaterial({ map: A.tex, roughness: 0.82, emissive: 0xffffff, emissiveMap: A.tex, emissiveIntensity: LUZ_PROPIA, alphaTest: 0.4, side: THREE.DoubleSide });
   const T = tinte && A.masc ? { tex: A.masc, L: tinte.L } : null;   // (el pelo, la prenda y el pantalón de cada espectador: la imagen de las partes de los retratos)
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uFila = { value: fila }; sh.uniforms.uFilas = { value: A.filas };
+    sh.uniforms.uFila = { value: fila }; sh.uniforms.uFilas = { value: A.filas }; sh.uniforms.uBorde = { value: new THREE.Vector2(BORDE_X / (2 * A.R), BORDE_Y / A.H) };
     if (T) Object.assign(sh.uniforms, tinteUniforms(T));
-    sh.vertexShader = 'uniform float uFila, uFilas; attribute float aPose;\n' + (T ? TINTE_VERT + '\n' : '') + sh.vertexShader
+    sh.vertexShader = 'uniform float uFila, uFilas; attribute float aPose; varying vec2 vRetLoc;\n' + (T ? TINTE_VERT + '\n' : '') + sh.vertexShader
       .replace('#include <uv_vertex>', `#include <uv_vertex>
+  vRetLoc = uv;
   vec3 bbP = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz;
   vec3 bbF = normalize(mat3(modelMatrix) * instanceMatrix[2].xyz), bbX = normalize(mat3(modelMatrix) * instanceMatrix[0].xyz);
   float bbS = length(instanceMatrix[0].xyz) * length(modelMatrix[0].xyz);
@@ -306,7 +315,8 @@ function retratoMat(A, fila, tinte = null) {
       .replace('#include <worldpos_vertex>', 'vec4 worldPosition = vec4(bbW, 1.0);');
     // (los bordes del retrato se mezclan con el fondo transparente al alejarse: se recupera su color. Y se lee con algo más de
     // detalle del que tocaría, -0,7: de lejos los ojos y la boca se fundían con la piel y la cara salía como una mancha)
-    sh.fragmentShader = sh.fragmentShader
+    sh.fragmentShader = 'uniform vec2 uBorde; varying vec2 vRetLoc;\n' + sh.fragmentShader
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (vRetLoc.y > 1.0 - uBorde.y || vRetLoc.x < uBorde.x || vRetLoc.x > 1.0 - uBorde.x) discard;')
       .replace('#include <map_fragment>', '#ifdef USE_MAP\n  vec4 sampledDiffuseColor = texture2D(map, vMapUv, -0.7); sampledDiffuseColor.rgb /= max(sampledDiffuseColor.a, 0.004); diffuseColor *= sampledDiffuseColor;\n#endif')
       .replace('#include <emissivemap_fragment>', '#ifdef USE_EMISSIVEMAP\n  vec4 emissiveColor = texture2D(emissiveMap, vEmissiveMapUv, -0.7); totalEmissiveRadiance *= emissiveColor.rgb / max(emissiveColor.a, 0.004);\n#endif')
       .replace('#include <lights_physical_fragment>', PIEL);
@@ -314,7 +324,7 @@ function retratoMat(A, fila, tinte = null) {
       .replace('#include <roughnessmap_fragment>', 'diffuseColor.rgb = tinteAf(diffuseColor.rgb, vMapUv, 1.0);\n#include <roughnessmap_fragment>')
       .replace('#include <lights_physical_fragment>', 'totalEmissiveRadiance = tinteAf(totalEmissiveRadiance, vEmissiveMapUv, ' + LUZ_PROPIA.toFixed(3) + ');\n#include <lights_physical_fragment>');
   };
-  m.customProgramCacheKey = () => 'crowd3d-retrato' + A.np + (T ? '-tinte' : '');
+  m.customProgramCacheKey = () => 'crowd3d-retrato2' + A.np + (T ? '-tinte' : '');
   return m;
 }
 

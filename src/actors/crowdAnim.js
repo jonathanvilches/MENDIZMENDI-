@@ -188,10 +188,15 @@ function simplifica(g, posada, cell, fino = null) {
     if (d < dC[c]) { dC[c] = d; repC[c] = i; } if (d < dG[r]) { dG[r] = d; repG[r] = i; }
     cg[r]++; if (C) for (let a = 0; a < 3; a++) col[r * 3 + a] += C[i * 3 + a];
   }
+  // (la normal de cada punto, la media de todas las de su celda —de todas sus islas—, no la de un vértice suelto: con la de uno solo, cada
+  // triángulo grande tomaba la luz de un trozo distinto y la figura salía a facetas, como de papel; 15 dic 2026, el autor: «Los espectadores
+  // deben verse perfectos»)
+  const nCel = new Float32Array(nc * 3); for (let i = 0; i < n; i++) { const c = cid[i]; for (let a = 0; a < 3; a++) nCel[c * 3 + a] += N[i * 3 + a]; }
+  for (let c = 0; c < nc; c++) { const l = Math.hypot(nCel[c * 3], nCel[c * 3 + 1], nCel[c * 3 + 2]) || 1; for (let a = 0; a < 3; a++) nCel[c * 3 + a] /= l; }
   const pos = new Float32Array(m * 3), nor = new Float32Array(m * 3), uv = new Float32Array(m * 2), hu = new Float32Array(m * 4), pe = new Float32Array(m * 4), rm = RM ? new Float32Array(m * 2) : null;
   for (let r = 0; r < m; r++) {
     const i = repC[deCelda[r]], j = repG[r]; if (rm) { rm[r * 2] = RM[j * 2]; rm[r * 2 + 1] = RM[j * 2 + 1]; }
-    pos.set(P.subarray(i * 3, i * 3 + 3), r * 3); nor.set(N.subarray(j * 3, j * 3 + 3), r * 3); hu.set(H.subarray(i * 4, i * 4 + 4), r * 4); pe.set(W.subarray(i * 4, i * 4 + 4), r * 4);
+    pos.set(P.subarray(i * 3, i * 3 + 3), r * 3); nor.set(nCel.subarray(deCelda[r] * 3, deCelda[r] * 3 + 3), r * 3); hu.set(H.subarray(i * 4, i * 4 + 4), r * 4); pe.set(W.subarray(i * 4, i * 4 + 4), r * 4);
     uv.set(U.subarray(j * 2, j * 2 + 2), r * 2); for (let a = 0; a < 3; a++) col[r * 3 + a] /= cg[r];
   }
   const out = [];
@@ -753,7 +758,7 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
   // (la cabeza: los vértices que mueve sobre todo el hueso de la cabeza o el del cuello)
   const deCabeza = new Set(); vbNombre.forEach((nm, k) => { if (/Head|Neck|head/.test(nm)) deCabeza.add(k); });
   const fino = new Uint8Array(P.length / 3); for (let i = 0; i < fino.length; i++) { let mk = 0; for (let k = 1; k < 4; k++) if (Ww[i * 4 + k] > Ww[i * 4 + mk]) mk = k; fino[i] = deCabeza.has(Hh[i * 4 + mk]) ? 1 : 0; }
-  const lejos = simplifica(geo, posada, QUALITY === 'low' ? 0.075 : QUALITY === 'mid' ? 0.065 : 0.055, fino);
+  const lejos = simplifica(geo, posada, QUALITY === 'low' ? 0.06 : QUALITY === 'mid' ? 0.05 : 0.042, fino);   // (15 dic 2026: celdas más finas, sin facetas)
   c.dispose?.();
 
   const W = vb.length * 3, Hf = filas.length, data = new Float32Array(W * Hf * 4);
