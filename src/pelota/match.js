@@ -2694,7 +2694,9 @@ export class PelotaMatch {
       // (paredes: las del frontón, para que el cuerpo nuevo no meta en ellas la mano ni la cabeza; glbChar.js, _sinParedes. Lo
       // añadió Pelota · personajes el 7 dic 2026: el autor, «ni traspasar ninguna de las paredes ni del suelo del frontón»)
       const paredes = this.court?.group ? (this._paredes ||= { g: this.court.group, x0: -COURT.W / 2, x1: this.court?.tipo === 'trinquete' ? COURT.W / 2 : null, z0: 0 }) : null;
-      const st = { bola: this.court?.ball || null, paredes, speed: CE && this.cere?.manos ? (CE.v || 0) : Math.max(PV.speed || 0, S.v), back, esprint: !!(who === 'you' && !g.autoplay ? P.esprint : P.sprint), act: P.act, actT: P.actT, wind, swing: swingAge < 0.4 ? swingAge / 0.4 : -1,
+      // (paseo: andando fuera del juego —la fila de la salida y la vuelta de la chapa, ir a dar la mano, ir hasta su botillero—, el andar de
+      // paseo; glbChar.js, Paseo)
+      const st = { bola: this.court?.ball || null, paredes, speed: CE && this.cere?.manos ? (CE.v || 0) : Math.max(PV.speed || 0, S.v), back, paseo: !!(CE || CH || S.anda), esprint: !!(who === 'you' && !g.autoplay ? P.esprint : P.sprint), act: P.act, actT: P.actT, wind, swing: swingAge < 0.4 ? swingAge / 0.4 : -1,
         // (y al acabar el partido, el que gana celebra donde está antes de darse la mano: manosFin, espera)
         won: (g.phase === 'point' && P.act === 'cheer') || !!(this.cere?.manos && this.cere.fase === 'espera' && this.cere.gana === who),
         // (acabado el partido, el que lo gana baila: cada pelotari, su baile; actors/glbChar.js, doDance. Con el apretón de manos, cuando se

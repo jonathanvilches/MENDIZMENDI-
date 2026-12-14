@@ -412,6 +412,21 @@ function comoElDeRizos(base, scene) {
   for (const [n, b] of D.B) { b.quaternion.copy(D.q0.get(n)); b.position.copy(D.p0.get(n)); } scene.updateMatrixWorld(true);
   return { animations: clips, armados, pre };
 }
+// EL ANDAR DE PASEO (15 dic 2026): el andar de un botillero —de Meshy, el de una persona que pasea: erguido, con el talón por delante y
+// braceando— pasado a otro esqueleto hueso a hueso en el mundo (comoElDeRizos), y de la cadera solo lo que sube y baja, a la medida de sus
+// piernas. Antes se copiaban los giros locales tal cual, y el pie de Arantxa está girado casi media vuelta respecto al de la jueza y el de
+// Patxi 30° respecto al del juez: la jueza pisaba con el pie doblado en una bola y el juez iba de puntillas —el autor, con su captura de la
+// salida en fila: «Los pies están mal»—. Lo llevan los jueces de Herri Pilota y, fuera del juego, los pelotaris (Paseo)
+function andarDePaseo(src, scene, nombre) {
+  const w = src?.animations?.find(c => c.name === 'Walk'); let h = null, hS = null;
+  scene.traverse(o => { if (!h && o.isBone && /Hips$/.test(o.name)) h = o; }); src?.scene?.traverse(o => { if (!hS && o.isBone && /Hips$/.test(o.name)) hS = o; });
+  if (!w || !h?.parent || !hS) return null;
+  const w2 = w.clone(); w2.tracks = w2.tracks.filter(t => !/\.scale$/.test(t.name) && (!/\.position$/.test(t.name) || /Hips\.position$/.test(t.name)));
+  const c = comoElDeRizos({ scene: src.scene, animations: [w2] }, scene).animations[0]; c.name = nombre;
+  scene.updateMatrixWorld(true); const PW = h.parent.matrixWorld, PI = PW.clone().invert(), r0 = h.getWorldPosition(new THREE.Vector3()), v3 = new THREE.Vector3();
+  for (const t of c.tracks) if (/Hips\.position$/.test(t.name)) { const v = t.values; for (let j = 0; j < v.length; j += 3) { v3.fromArray(v, j).applyMatrix4(PW); v3.x = r0.x; v3.z = r0.z; v3.applyMatrix4(PI).toArray(v, j); } }
+  return c;
+}
 // (dónde tiene la mano que pega cada golpe en su impacto, en la raíz del cuerpo —el centro de la palma—: para llevarla a la
 // pelota en el partido, ajustaGolpe)
 function manoImpacto(scene, clip, t, izq) {
@@ -1359,13 +1374,8 @@ export async function loadMeshy(name, lod = false, completo = false) {
     if (juezPilota && !globalThis.__andarViejo) try {
       const b = await loadChar(MESHY_LOD[name === 'jueza_pilota' ? 'botillero_arantxa' : 'botillero_patxi']), w = b.animations.find(c => c.name === 'Walk'), i = animations.findIndex(c => c.name === 'Walk');
       const cad = (sc) => { let h = null; sc.traverse(o => { if (!h && o.isBone && /Hips$/.test(o.name)) h = o; }); return h; }, hJ = cad(g.scene), hB = cad(b.scene);
-      if (w && i >= 0 && hJ && hB) {
-        const c = w.clone(); c.name = 'Walk';
-        c.tracks = c.tracks.filter(t => !/\.scale$/.test(t.name) && (!/\.position$/.test(t.name) || /Hips\.position$/.test(t.name)));
-        for (const t of c.tracks) if (/Hips\.position$/.test(t.name)) { const v = t.values, k = hJ.position.y / (hB.position.y || 1);
-          for (let j = 0; j < v.length; j += 3) { v[j] = hJ.position.x; v[j + 1] *= k; v[j + 2] = hJ.position.z; } }
-        animations[i] = c;
-      }
+      // (pasado hueso a hueso en el mundo: andarDePaseo)
+      if (w && i >= 0 && hJ && hB) { const c = andarDePaseo(b, g.scene, 'Walk'); if (c) animations[i] = c; }
     } catch (e) { console.warn('andar del juez', e); }
     const pasoPelotari = cuerpoNuevo || juezPilota;
     if (pasoPelotari) for (const c of animations) { const ref = { Run: 0.667, Walk: 1.05 }[c.name]; if (!ref) continue; c.userData = { ...(c.userData || {}), ritmo: Math.min(1, c.duration / ref) }; suavizaBrazos(c); }
@@ -1378,6 +1388,15 @@ export async function loadMeshy(name, lod = false, completo = false) {
       const r = comoElDeRizos(base, g.scene); animations.length = 0; animations.push(...r.animations); armadosF = r.armados; preF = r.pre;
       for (const c of animations) if ((c.name === 'Run' || c.name === 'Walk') && c.userData?.v0) { const v0 = velocidadPaso(g.scene, c) * fit; if (v0 > 0.5) c.userData = { ...c.userData, v0 }; }
     }
+    // (EL PASEO DE LOS PELOTARIS: andando fuera del juego —la salida en fila, la vuelta a su sitio después de la chapa, ir a dar la mano, ir
+    // hasta su botillero—, el andar de los jueces, el de Patxi o, si es una pelotari, el de Arantxa. Con su andar de partido, que es de atleta,
+    // a 2,7 m/s, a paso de paseo parecía a cámara lenta: las rodillas dobladas, una patada al aire con el pie de delante y las piernas que se
+    // cruzaban —el autor, 15 dic 2026, con su captura de la salida: «Los pies están mal»—. GlbChar.update, paseo)
+    if (cuerpoNuevo && !globalThis.__sinPaseo) try {
+      const c = andarDePaseo(await loadChar(MESHY_LOD[/chica|jueza|mujer/.test(name) ? 'botillero_arantxa' : 'botillero_patxi']), g.scene, 'Paseo');
+      if (c) { suavizaBrazos(c); const v0 = velocidadPaso(g.scene, c) * fit; c.userData = { ...(c.userData || {}), ...(v0 > 0.4 ? { v0 } : {}) };
+        const k = animations.findIndex(a => a.name === 'Paseo'); if (k >= 0) animations[k] = c; else animations.push(c); }
+    } catch (e) { console.warn('paseo', name, e); }
     const golpes = cuerpoNuevo && (pel.length || comoRizos) ? Object.fromEntries(Object.entries(GOLPE_T).filter(([, G]) => animations.some(a => a.name === G.full))) : null;
     if (golpes) for (const [id, G] of Object.entries(golpes)) { const c = animations.find(a => a.name === G.full); const m = c && manoImpacto(g.scene, c, G.imp, /L$/.test(id)); if (m) golpes[id] = { ...G, mano: m }; }
     return { scene: g.scene, animations, userData: { fit, meshy: true, ...(golpes && Object.keys(golpes).length ? { golpes } : {}), ...(quieta ? { sinGiroCabeza: true } : {}), ...(armadosF ? { armados: armadosF, pre: preF } : {}), ...(dedos ? { dedos } : {}), ...(rigida ? { rigida: true } : {}), ...(cuerpoNuevo ? { cuerpoNuevo: true } : {}) } };
@@ -1681,6 +1700,8 @@ export class GlbChar {
       // (el cuerpo nuevo: muy deprisa, su sprint, que va a unos 8 m/s)
       // (en el partido, solo con esprint —el botón, o las arrancadas de la máquina—, match.js; si no, corre normal, recto, por
       // deprisa que vaya. El autor, 2 dic 2026: «solo quiero que el cuerpo se eche hacia adelante cuando es sprint»)
+      // (andando fuera del juego, el paseo: el ritmo que deja quieto el pie de apoyo, v / v0)
+      else if (gn === 'Walk' && this.paseo && this.actions.Paseo) { want = 'Paseo'; const v0P = this.actions.Paseo.getClip().userData?.v0; scale = v0P ? ts * Math.min(1.35, Math.max(0.4, v / v0P)) : ts; }
       else if (gn === 'Run' && this.actions.Sprint && (this.esprint != null ? this.esprint : v > (this.opt.sprintAt || 5.6))) { want = 'Sprint'; scale = ts * Math.max(0.7, v / 8.0); }
       // (con el paso medido, el ritmo que deja quieto el pie de apoyo: v / v0. Corriendo, entre 0,42 —unos 2,5 pasos por segundo al
       // trote— y 0,9; andando, entre 0,24 y 0,95: muy despacio o muy deprisa, algo de más o de menos en vez de pasos a cámara lenta
@@ -1688,7 +1709,7 @@ export class GlbChar {
       else if (gn === 'Run' && this.actions.Run) { want = 'Run'; scale = v0R ? ts * Math.min(0.9, Math.max(0.42, v / v0R)) : ts * (gait ? gait(v, 'Run') : Math.max(0.6, v / RUN_REF)) / (this.actions.Run.getClip().userData?.zancada || 1) * (this.actions.Run.getClip().userData?.ritmo || 1); }   // (con la zancada alargada, menos pasos: carreraNatural)
       else if (gn !== 'Idle' && this.actions.Walk) { want = 'Walk'; scale = v0W ? ts * Math.min(0.95, Math.max(0.24, v / v0W)) : ts * (gait ? gait(v, 'Walk') : Math.max(0.35, v / WALK_REF)) * (this.actions.Walk.getClip().userData?.ritmo || 1); }
       else if (this.talking && this.actions.Talk) want = 'Talk';
-      if (want !== 'Walk' && want !== 'Run' && want !== 'Sprint' && !lat) scale *= (this.clipExtras[want]?.rate || 1) * this.idleRate;
+      if (want !== 'Walk' && want !== 'Paseo' && want !== 'Run' && want !== 'Sprint' && !lat) scale *= (this.clipExtras[want]?.rate || 1) * this.idleRate;
       else if (this.back) scale = -scale;   // hacia atrás sin darse la vuelta (el pelotari, mirando al frontis): el paso al revés
       this.play(want);
       if (this.current) this.current.timeScale = scale;
@@ -1870,7 +1891,7 @@ export class GlbChar {
   // movimientos ya traen sus pasos. SIN=__sinAncla)
   _anclaPies(dt = 1 / 30) {
     const n = this.currentName || '', os = this.oneShot?.name || '';
-    const mueve = this.sentado || /^(Run|Sprint|Walk|Lateral|Shuffle|Back|Jog|Estirada|Jump|Land|Sienta|Levanta|Victoria|Baile)/.test(n)
+    const mueve = this.sentado || /^(Run|Sprint|Walk|Paseo|Lateral|Shuffle|Back|Jog|Estirada|Jump|Land|Sienta|Levanta|Victoria|Baile)/.test(n)
       || !!this.oneShot?.golpe || /^(Jump|Land|Estirada|Victoria|Celebrate2|Celebrate3|Baile|Sad2|Sienta|Levanta|Hit|Saque|Gancho|Volea|Derecha|Izquierda|Golpe)/.test(os);
     const v = this.speed || 0, wq = mueve ? 0 : Math.max(0, Math.min(1, 1 - (v - 0.45) / 0.35)) * (1 - Math.min(1, Math.max(0, this._gePiernas ?? 0) * 3));
     const A = this._anc || (this._anc = { w: 0, pies: null, P: [new THREE.Vector3(), new THREE.Vector3()], Q: [new THREE.Quaternion(), new THREE.Quaternion()], paso: [null, null], hay: false,
@@ -1960,7 +1981,7 @@ export class GlbChar {
   // punta baja hasta tocarlo: si queda más de 2,5 cm por encima, el pie gira sobre el tobillo hacia abajo, del todo a partir de 5,5,
   // poco a poco entre medias para que no salte. SIN=__sinPiePlano)
   _piePlano() {
-    const n = this.currentName || ''; if (/^(Run|Sprint|Walk|Lateral|Shuffle|Estirada|Back|Jog)/.test(n)) return;
+    const n = this.currentName || ''; if (/^(Run|Sprint|Walk|Paseo|Lateral|Shuffle|Estirada|Back|Jog)/.test(n)) return;
     if (this._ge && (this._ge.k || 0) > 0.3) return;
     // (cada pie: el tobillo y la punta, y cómo están en la postura de partida del esqueleto —de pie y con la planta en el suelo—: lo
     // inclinada que va la línea del tobillo a la punta y a qué altura queda el tobillo)

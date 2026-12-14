@@ -1686,7 +1686,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     const animYou = (obj, st, dt) => {
       stYou.v = st;
       P.pos.copy(obj.position); P.heading = obj.rotation.y;
-      if (rig.char) { rig.char.back = st.back; rig.char.lado = st.lado; rig.char.esprint = !!st.esprint; } rig.update(dt, st.speed, true, 0);
+      if (rig.char) { rig.char.back = st.back; rig.char.lado = st.lado; rig.char.esprint = !!st.esprint; rig.char.paseo = !!st.paseo; } rig.update(dt, st.speed, true, 0);
       once('you', 'swing', st.swing >= 0, () => rig.doAct?.('hit', 0.5, st.golpe));
       once('you', 'estirada', st.estirada, () => rig.doAct?.('estirada', 0, st.estiradaN));   // (se tira a por la pelota: game.js, estiradaPara)
       once('you', 'won', st.won, () => rig.doCheer?.());
@@ -1698,7 +1698,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     const animRival = (obj, st, dt = 1 / 60) => {
       stRival.v = st;
       rival.pos.copy(obj.position); rival.heading = obj.rotation.y; rival.speed = st.speed;
-      if (red) { red.char.back = st.back; red.char.lado = st.lado; red.char.esprint = !!st.esprint; red.update(dt, st.speed, true, 0); }
+      if (red) { red.char.back = st.back; red.char.lado = st.lado; red.char.esprint = !!st.esprint; red.char.paseo = !!st.paseo; red.update(dt, st.speed, true, 0); }
       once('rival', 'swing', st.swing >= 0, () => red ? red.doAct('hit', 0.5, st.golpe) : rival.anim?.doAct?.('throw', 0.35));
       once('rival', 'estirada', st.estirada, () => red?.doAct('estirada', 0, st.estiradaN));
       once('rival', 'won', st.won, () => red?.doCheer());
@@ -1835,6 +1835,11 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     // (los pelotaris, sus parejas y el público, compilados antes del primer saque: si no, la imagen se paraba al empezar)
     for (const o of [pel?.char.root, red?.char.root, seated]) if (o) G.rt?.warm?.(o);
     G.pelotaTick = (dt) => {
+      // (UN SOLO RELOJ PARA TODOS: el partido no da más de 0,05 s por imagen —match.update—, y los jueces, los botilleros y la grada iban con el
+      // tiempo de verdad. En el móvil, a 15 imágenes por segundo, los jueces andaban un tercio más deprisa que los pelotaris y, en la fila de la
+      // salida, la jueza alcanzaba al pelotari de delante y lo atravesaba —medido, a 2 cm—; el autor, 15 dic 2026: «se cruzan por medio la
+      // jueza y el pelotari». Ahora todos, con el paso del partido)
+      dt = Math.min(dt, 0.05);
       // (el hueco del jugador en el suelo —su colisionador— se quedaba donde estaba al entrar, porque en el partido lo mueve el
       // partido y no él: la jueza de la chapa salía pegada a ese hueco invisible y no podía andar en la fila de la presentación
       // —el autor, 14 dic 2026: «Jueces al principio no andan bien»—. Mientras dura el partido, no estorba; al salir, P.place
