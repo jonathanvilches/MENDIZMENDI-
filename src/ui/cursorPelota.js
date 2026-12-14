@@ -21,6 +21,10 @@ import { bolaSVG } from '../pelota/bola.js';
 const OPCION = 'button, a[href], [role="button"], [role="tab"], [role="option"], [role="menuitem"], [tabindex]:not([tabindex="-1"]), label, select, summary, .pm-t, .c3-port, .ep-port';
 const TEXTO = 'input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea, [contenteditable=""], [contenteditable="true"]';
 const QUIETO = 2.5;   // (segundos quieto encima del juego hasta que se esconde)
+// (una opción de verdad: no el lienzo del juego —lleva tabindex para el teclado y contaba como un botón del tamaño de la pantalla: en el
+// partido la pelota no se escondía nunca y se quedaba delante de los pelotaris; 14 dic 2026— ni nada que ocupe media pantalla)
+const opcionDe = (t) => { const o = t?.closest?.(OPCION) || null; if (!o || o.tagName === 'CANVAS') return null;
+  const r = o.getBoundingClientRect(); return r.width * r.height > innerWidth * innerHeight * 0.5 ? null : o; };
 
 let hecho = false;
 export function cursorPelota() {
@@ -60,7 +64,7 @@ html.cursor-pelota :is(${TEXTO}) { cursor: text !important }
   // que se pulsó y cuya pantalla se cerró—, y sin pointerover nadie se enteraba: la pelota se quedaba minutos encima del juego, en la
   // despedida del partido delante de la cara del pelotari. Mientras siga encima de una opción, se vuelve a mirar al rato. 14 dic 2026)
   const esconde = () => { clearTimeout(quietoT); quietoT = setTimeout(function mira() {
-    const bajo = document.elementFromPoint(x, y); if (opcion && (!opcion.isConnected || !opcion.contains(bajo))) opcion = bajo?.closest?.(OPCION) || null;
+    const bajo = document.elementFromPoint(x, y); if (!opcion || !opcion.isConnected || !opcion.contains(bajo) || !opcionDe(opcion)) opcion = opcionDe(bajo);
     enTexto = !!bajo?.closest?.(TEXTO);
     if (!opcion && !enTexto) { dentro = false; visible(); } else quietoT = setTimeout(mira, QUIETO * 1000);
   }, QUIETO * 1000); };
@@ -78,7 +82,7 @@ html.cursor-pelota :is(${TEXTO}) { cursor: text !important }
     if (e.pointerType && e.pointerType !== 'mouse') return;
     const t = e.target instanceof Element ? e.target : null;
     enTexto = !!t?.closest(TEXTO); visible();
-    const o = t?.closest(OPCION) || null;
+    const o = opcionDe(t);
     if (o !== opcion) { opcion = o; if (o) gira(x >= px ? 1 : -1); }
   }, { passive: true, capture: true });
   addEventListener('pointerdown', (e) => { if (!e.pointerType || e.pointerType === 'mouse') bola.classList.add('pulsa'); }, { passive: true, capture: true });

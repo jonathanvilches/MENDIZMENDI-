@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { loadGLB } from '../util/glb.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { parpadosLuego } from './parpados.js';
 import { hdTable } from '../web/hd.js';
 import { loadChica } from './chicas.js';   // (solo se usa al cargar un avatar: chicas.js importa de aquí, y al arrancar no se llama)
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';   // modelos de Meshy comprimidos
@@ -1421,6 +1422,9 @@ export class GlbChar {
     // (los párpados del pelotari nuevo —Eyelid_Closed y Eyelid_Half, cada uno un grupo con sus dos mallas— llegan sin la marca de
     // grupo: así nunca se ocultaban y se veían siempre, cerrados y entornados encima de los ojos. El autor, 2 dic 2026: «salen
     // en muchas ocasiones con los ojos cerrados». Se reconocen por su nombre y quedan ocultos salvo al parpadear: _lid)
+    // (14 dic 2026: los de Meshy, en muchos personajes, caían fuera de los ojos —en la boca de Nekane, en el bigote de Koldo, medio ojo
+    // tapado con un corte en varios pelotaris—: se ocultan y cada personaje lleva los suyos, hechos sobre sus propios ojos; parpados.js)
+    parpadosLuego(gltf, this);
     if (!this.groups.lid) { const L = []; this.root.traverse(o => { if (/^Eyelid_(Closed|Half|Open)$/.test(o.name)) L.push(o); }); if (L.length) { this.groups.lid = L; for (const o of L) o.visible = o.name === 'Eyelid_Open'; } }
     if (!Object.values(this.meshes).some(m => m.isMesh && m.castShadow)) this.root.traverse(o => { if (o.isMesh) { o.castShadow = true; delete o.userData.noShadow; } });
     // (cuerpo firme, loadMeshy PIEL_RIGIDA: la sombra con la misma piel y las clavículas, con su reposo, para pasar su giro
@@ -1608,6 +1612,12 @@ export class GlbChar {
   setFaceVisible(on) {
     if (this.faceOn === on) return; this.faceOn = on;
     for (const m of this.faceMeshes) m.visible = on && m.userData.want !== false;
+  }
+
+  /** Los párpados propios (parpados.js), en cuanto están hechos: [cerrado, entornado]. */
+  ponParpados(L) {
+    this.groups.lid = L;
+    for (const m of L) { m.userData.want = false; m.visible = false; if (this.faceMeshes && !this.faceMeshes.includes(m)) this.faceMeshes.push(m); }
   }
 
   _lid(name) {
