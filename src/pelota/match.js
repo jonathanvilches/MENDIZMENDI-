@@ -2789,13 +2789,20 @@ export class PelotaMatch {
         else if (who === RP.sv && (RP.r.fase === 'pasa' || RP.r.fase === 'balancea' || (RP.r.fase === 'recibido' && RP.t - RP.tR < 0.35))) yaw = hacia(RP.quien); } }
       if (ch) yaw = MIRA_SENTADO;   // (en la silla, de cara a la cancha)
       // (tirándose, de cara hacia donde se lanza, sin girar poco a poco: el clip de la estirada va hacia delante)
-      if (P.est) P.yaw = yaw = Math.atan2(P.est.ux, P.est.uz);
-      if (D?.salto) P.yaw = yaw;   // (y en el fundido, ya mirando hacia donde toca: sin darse la vuelta a la vista)
+      if (P.est) { P.yaw = yaw = Math.atan2(P.est.ux, P.est.uz); P.yawV = 0; }
+      if (D?.salto) { P.yaw = yaw; P.yawV = 0; }   // (y en el fundido, ya mirando hacia donde toca: sin darse la vuelta a la vista)
       // (y el giro, sin latigazos: como mucho 7 rad/s, que es lo que gira alguien al arrancar a correr)
       // (fuera del juego —la salida, la chapa, entre tantos, el final—, el giro es lento y seguido: como mucho 2 rad/s parado. El autor, 16 dic
       // 2026, con su vídeo de la fila antes de la chapa: «no quiero movimientos rápidos y robóticos… movimientos lentos, continuados, fluidos»)
       { const enJuego = g.phase === 'rally' || g.phase === 'servePrep' || (P.speed || 0) > 2.5 || S.v > 2.5, quieto = (P.speed || 0) < 0.6 && S.v < 0.6;
-        const dYaw = Math.atan2(Math.sin(yaw - (P.yaw ?? yaw)), Math.cos(yaw - (P.yaw ?? yaw))) * (1 - Math.exp(-(enJuego ? 12 : 4.5) * dt)); const tope = (enJuego ? 7 : quieto ? 2 : 3.5) * dt; P.yaw = P.yaw == null ? yaw : P.yaw + Math.max(-tope, Math.min(tope, dYaw)); }   // (entre tanto y tanto, con calma)
+        // (y fuera del juego, como un muelle: arranca poco a poco, gira y frena poco a poco, sin velocidad fija ni parones —una velocidad fija
+        // con tope se veía de robot—. El autor, 15 dic 2026: «No quiero… movimientos robóticos. Prefiero que haya simplemente sencillos balanceos»)
+        const err = Math.atan2(Math.sin(yaw - (P.yaw ?? yaw)), Math.cos(yaw - (P.yaw ?? yaw)));
+        if (P.yaw == null) { P.yaw = yaw; P.yawV = 0; }
+        else if (enJuego) { const dYaw = err * (1 - Math.exp(-12 * dt)), tope = 7 * dt; P.yaw += Math.max(-tope, Math.min(tope, dYaw)); P.yawV = 0; }
+        else { const w0 = quieto ? 3.4 : 4.6, h = Math.min(dt, 0.05), vMax = quieto ? 2.2 : 3.5; let v = P.yawV || 0;
+          for (let r = dt; r > 1e-6; r -= h) { const k = Math.min(h, r); v += (w0 * w0 * Math.atan2(Math.sin(yaw - P.yaw), Math.cos(yaw - P.yaw)) - 2 * w0 * v) * k; v = Math.max(-vMax, Math.min(vMax, v)); P.yaw += v * k; }
+          P.yawV = v; } }   // (entre tanto y tanto, con calma)
       side.obj.rotation.y = grp.rotation.y + P.yaw + (this.o.yawOffset || 0);
       const swingAge = this.t - (this.lastSwing[who] || -9);
       // preparación del golpe: cuando la pelota viene hacia quien le toca, echa el brazo atrás (más cuanto más cerca)

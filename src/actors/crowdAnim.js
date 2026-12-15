@@ -1155,7 +1155,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
   const _mw = new THREE.Vector3(); let miraIni = false;
   group.mira = (p, dt = 1 / 60) => { if (!p) return; group.updateMatrixWorld(); const q = group.worldToLocal(_mw.copy(p));
     if (!miraIni) { uMiraA.value.copy(q); uMiraB.value.copy(q); miraIni = true; return; }
-    for (const [U, k, v] of [[uMiraA, 3.2, 14], [uMiraB, 1.6, 9]]) { const d = q.clone().sub(U.value).multiplyScalar(1 - Math.exp(-dt * k)), l = d.length(), max = v * dt; if (l > max) d.multiplyScalar(max / l); U.value.add(d); } };
+    for (const [U, k, v] of [[uMiraA, 2.0, 7], [uMiraB, 1.0, 4.5]])   /* (más despacio: sin cabezas que saltan a la vez tras la pelota; el autor, 15 dic 2026, «sencillos balanceos») */ { const d = q.clone().sub(U.value).multiplyScalar(1 - Math.exp(-dt * k)), l = d.length(), max = v * dt; if (l > max) d.multiplyScalar(max / l); U.value.add(d); } };
   group.paseos = () => lista.map(i => ({ i, pz: pz[i], dir: pdir[i], sitio: spots[i].slice(0, 3).map(v => +v.toFixed(2)) }));   // (para las pruebas: window.__grada.pasea('va' | 'rato'))
   group.dispose = () => { resp?.dispose(); for (const capa of [cerca, medio, lejos]) if (capa) for (const im of capa) { im.geometry.dispose(); im.dispose(); } };
   return group;

@@ -1016,9 +1016,11 @@ function cabezaJuez(j, mira, dt) {
   R.getWorldQuaternion(_cQ); _cF.set(0, 0, 1).applyQuaternion(_cQ).setY(0).normalize(); _cL.crossVectors(_rY, _cF).normalize();
   if (anda) { _cB.copy(_cF).multiplyScalar(0.995).addScaledVector(_rY, -0.1).normalize(); H.dir = H.dir ? H.dir.lerp(_cB, 1 - Math.exp(-dt * 5)).normalize() : _cB.clone(); }
   else if (mira) { _cB.copy(mira).sub(_cA); const d = _cB.length(); if (d < 0.25) { anota(); return; } _cB.divideScalar(d);
-    const yaw = Math.max(-1.05, Math.min(1.05, Math.atan2(_cB.dot(_cL), _cB.dot(_cF)))), pit = Math.max(-0.21, Math.min(0.7, Math.asin(Math.max(-1, Math.min(1, _cB.y)))));
+    // (con calma: menos recorrido y más despacio —una cabeza que salta de un lado a otro tras la pelota se veía de robot; el autor, 15 dic
+    // 2026: «Prefiero que haya simplemente sencillos balanceos»—. Antes, hasta 60° a cada lado y a 5/s)
+    const yaw = Math.max(-0.75, Math.min(0.75, Math.atan2(_cB.dot(_cL), _cB.dot(_cF)))), pit = Math.max(-0.18, Math.min(0.45, Math.asin(Math.max(-1, Math.min(1, _cB.y)))));
     _cB.copy(_cF).multiplyScalar(Math.cos(pit) * Math.cos(yaw)).addScaledVector(_cL, Math.cos(pit) * Math.sin(yaw)).addScaledVector(_rY, Math.sin(pit)).normalize();
-    H.dir = H.dir ? H.dir.lerp(_cB, 1 - Math.exp(-dt * 5)).normalize() : _cB.clone(); }
+    H.dir = H.dir ? H.dir.lerp(_cB, 1 - Math.exp(-dt * 2.4)).normalize() : _cB.clone(); }
   if (!H.dir) { anota(); return; }
   for (const [b, k] of [[H.neck, 0.4], [H.head, 0.9]]) { H.head.getWorldQuaternion(_cQ); _cS.copy(H.del).applyQuaternion(_cQ); _cQ.setFromUnitVectors(_cS, H.dir);
     const ang = 2 * Math.acos(Math.min(1, Math.abs(_cQ.w))), tope = 1.4; if (ang > tope) _cQ.copy(_cI.identity().slerp(_cQ, tope / ang));
@@ -1808,9 +1810,11 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     const once = (who, key, on, fn) => { if (on && !flags[who][key]) { flags[who][key] = true; fn(); } else if (!on) flags[who][key] = false; };
     // (entre tanto y tanto, parado y sin nada que hacer, de vez en cuando un gesto de pelotari: se sopla la mano o suelta
     // el brazo. Cada uno a su aire, cada 4 a 9 segundos)
-    const ticEn = { you: 3 + Math.random() * 4, rival: 5 + Math.random() * 4 };
+    // (15 dic 2026: menos a menudo, cada 8 a 16 s —el autor: «Prefiero que haya simplemente sencillos balanceos… un juego fluido, sencillo y
+    // claro»—; entre medias, quieto con su respiración)
+    const ticEn = { you: 6 + Math.random() * 6, rival: 8 + Math.random() * 6 };
     const tic = (who, st, dt, r) => { if (!st.entre || st.won || st.lost || st.saluda || st.swing >= 0 || (st.speed || 0) > 0.3 || (st.wind || 0) > 0.05) { ticEn[who] = Math.max(ticEn[who], 1.5); return; }
-      if ((ticEn[who] -= dt) <= 0) { ticEn[who] = 4 + Math.random() * 5; r?.doAct?.('tic'); } };
+      if ((ticEn[who] -= dt) <= 0) { ticEn[who] = 8 + Math.random() * 8; r?.doAct?.('tic'); } };
     // (los brazos libres: entre tanto y tanto, sin pegar, armar, llevar ni botar la pelota, celebrar, saludar ni dar la mano; separaPelotari)
     const brazosLibres = (st) => !!(st.entre && !(st.swing >= 0) && !(st.wind > 0.05) && !st.won && !st.baila && !st.saluda && !st.apreton && !st.lleva && !st.bota && !st.lost);
     const stYou = { v: null }, stRival = { v: null };
