@@ -34,7 +34,7 @@ const GRUPOS = [['tr', /^(Spine\d*|Chest|UpperChest)$/], ['sh', /^(Left|Right)Sh
 const NG = GRUPOS.length, G = Object.fromEntries(GRUPOS.map(([k], i) => [k, i]));
 
 for (const nombre of nombres) {
-  const SIN_ARRIBA = /^publico_joven_/.test(nombre), SIN_PELO = /^publico_joven_chico/.test(nombre);   // (al chico no se le encuentra el pelo, corto y oscuro: tomaba la piel por pelo; se queda con el suyo)
+  const SIN_ARRIBA = /^publico_joven_/.test(nombre), SIN_PELO = /^publico_joven_/.test(nombre);   // (al chico no se le encuentra el pelo, corto y oscuro: tomaba la piel por pelo; se queda con el suyo. Y desde el 16 dic, todos los jóvenes: a las chicas el pelo se les metía en la cara —a la rubia, la piel entera; a la morena, las cejas y las pestañas— y en la grada salían con un antifaz oscuro)
   const doc = await io.read(`${DIR}/${nombre}.glb`), root = doc.getRoot();
   const nodo = root.listNodes().find(n => n.getMesh() && n.getSkin()), mesh = nodo.getMesh(), skin = nodo.getSkin();
   const huesos = skin.listJoints().map(j => j.getName().replace(/^mixamorig:?/, ''));

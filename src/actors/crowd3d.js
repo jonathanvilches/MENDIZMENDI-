@@ -287,8 +287,12 @@ function retratos(G, key, ch) {
 // cada espectador (aPose)
 // (la franja del borde de cada retrato que no se pinta, en metros: menos que el margen vacío de retratos(), así nunca corta a nadie)
 const BORDE_X = 0.05, BORDE_Y = 0.09;
+// (el alto de cada retrato, el mismo en todos los aparatos: 16 dic 2026, el autor: «Calidad absoluta. Se ven fatal»; en el móvil
+// eran 131 px y salían borrosos; ahora 157 en el móvil y 183 en el ordenador —en el móvil algo menos: la imagen de todos los retratos
+// ocupa 40 MB y no 55, por la memoria del iPhone—. Y con el borde suavizado —alphaToCoverage—: con el corte seco salían en sierra)
+const chRetrato = () => QUALITY === 'low' ? 192 : 224;
 function retratoMat(A, fila, tinte = null) {
-  const m = new THREE.MeshStandardMaterial({ map: A.tex, roughness: 0.82, emissive: 0xffffff, emissiveMap: A.tex, emissiveIntensity: LUZ_PROPIA, alphaTest: 0.4, side: THREE.DoubleSide });
+  const m = new THREE.MeshStandardMaterial({ map: A.tex, roughness: 0.82, emissive: 0xffffff, emissiveMap: A.tex, emissiveIntensity: LUZ_PROPIA, alphaTest: 0.4, alphaToCoverage: true, side: THREE.DoubleSide });
   const T = tinte && A.masc ? { tex: A.masc, L: tinte.L } : null;   // (el pelo, la prenda y el pantalón de cada espectador: la imagen de las partes de los retratos)
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uFila = { value: fila }; sh.uniforms.uFilas = { value: A.filas }; sh.uniforms.uBorde = { value: new THREE.Vector2(BORDE_X / (2 * A.R), BORDE_Y / A.H) };
@@ -389,7 +393,7 @@ function bakeSet(set, sit, arriba = false, posturas = null) {
  *  (noviembre de 2026). Es lo mismo que hace crowd3d al empezar, y se guarda: crowd3d lo encuentra hecho. */
 export function preparaPublico(set = 'aficion', sit = false, posturas = null) {
   const Q = QUALITY;
-  return bakeSet(set, sit, false, posturas).then(G => retratos(G, set + (sit ? ':sit' : '') + (G[0]?.anim ? ':anim' : ''), Q === 'low' ? 160 : Q === 'mid' ? 192 : 224)).catch(e => console.warn('público', e));
+  return bakeSet(set, sit, false, posturas).then(G => retratos(G, set + (sit ? ':sit' : '') + (G[0]?.anim ? ':anim' : ''), chRetrato())).catch(e => console.warn('público', e));
 }
 /**
  * Público: spots = [[x, y, z, ry], …] (y = pies). Devuelve un grupo con .tick(t, ánimo, zFoco, cámara) y .cheer(on),
@@ -452,7 +456,7 @@ export function crowd3d(spots, set = 'futbol', height = 1.45, { sit = false, all
     deAnim = !!G[0]?.anim;
     meshes = G.map(poses => poses.map(g => inst(g, Math.min(K, KC))));
     // (todos en 3D: los de en medio y los del fondo, con su retrato; si no se puede, como antes, con la figura simplificada)
-    let A = null; if (all3d && K > KC && !figuras) try { A = await retratos(G, set + (sit ? ':sit' : '') + (arriba ? ':arriba' : '') + (deAnim ? ':anim' : ''), Q === 'low' ? 160 : Q === 'mid' ? 192 : 224); } catch (e) { console.warn('retratos', e); }
+    let A = null; if (all3d && K > KC && !figuras) try { A = await retratos(G, set + (sit ? ':sit' : '') + (arriba ? ':arriba' : '') + (deAnim ? ':anim' : ''), chRetrato()); } catch (e) { console.warn('retratos', e); }
     if (A) {
       const geo = new THREE.PlaneGeometry(2 * A.R, A.H); geo.translate(0, A.H / 2, 0);
       // (con los colores de cada uno, todos con su retrato, también el más cercano: la figura entera no lleva los colores)

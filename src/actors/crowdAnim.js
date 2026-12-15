@@ -167,6 +167,9 @@ function colores(o) {
 // centro de la celda, con sus huesos y sus pesos (así se mueve igual que la entera). La textura se conserva: en cada
 // celda queda un vértice por isla de la textura (los trozos unidos por triángulos; en las costuras el mismo punto está
 // repetido), todos en el mismo sitio, así no se abren grietas, y cada uno con su punto de la textura
+// (CALIDAD ABSOLUTA, 16 dic 2026 —el autor: «Calidad absoluta. Se ven fatal»—: la figura de lejos, igual de fina en el móvil que en
+// el ordenador; antes, en el móvil, celdas de 6 cm y caras sin ojos. Es una malla por figura, compartida por todos: no gasta memoria)
+const CELDA_LEJOS = 0.042;
 function simplifica(g, posada, cell, fino = null) {
   const P = g.attributes.position.array, N = g.attributes.normal.array, C = g.attributes.color?.array, RM = g.attributes.aRopaM?.array, U = g.attributes.uv.array, H = g.attributes.aHueso.array, W = g.attributes.aPeso.array, I = g.index.array, n = P.length / 3;
   const isla = new Uint32Array(n); for (let i = 0; i < n; i++) isla[i] = i;
@@ -758,7 +761,7 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
   // (la cabeza: los vértices que mueve sobre todo el hueso de la cabeza o el del cuello)
   const deCabeza = new Set(); vbNombre.forEach((nm, k) => { if (/Head|Neck|head/.test(nm)) deCabeza.add(k); });
   const fino = new Uint8Array(P.length / 3); for (let i = 0; i < fino.length; i++) { let mk = 0; for (let k = 1; k < 4; k++) if (Ww[i * 4 + k] > Ww[i * 4 + mk]) mk = k; fino[i] = deCabeza.has(Hh[i * 4 + mk]) ? 1 : 0; }
-  const lejos = simplifica(geo, posada, QUALITY === 'low' ? 0.06 : QUALITY === 'mid' ? 0.05 : 0.042, fino);   // (15 dic 2026: celdas más finas, sin facetas)
+  const lejos = simplifica(geo, posada, CELDA_LEJOS, fino);   // (15 dic 2026: celdas más finas, sin facetas; 16 dic: las mismas en todos los aparatos)
   c.dispose?.();
 
   const W = vb.length * 3, Hf = filas.length, data = new Float32Array(W * Hf * 4);

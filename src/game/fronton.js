@@ -1664,7 +1664,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       // siempre haya mucha gente»)
       // (en Herri Pilota, casi lleno siempre: el autor, 13 dic 2026, «quiero que haya muchísimo más público, que no haya tantos
       // espacios»; nueve de cada diez asientos en la primera ronda y todos en la final)
-      const parte = final || fase >= 1 || C.mitico ? 1 : PILOTA_APP ? 0.9 + 0.1 * fase : 0.5 + 0.5 * fase, N = Math.min(Math.round(all.length * parte), muyLigero ? 600 : Infinity);   // (en el aparato que ya perdió la imagen, como mucho 600)
+      const parte = final || fase >= 1 || C.mitico ? 1 : PILOTA_APP ? 0.9 + 0.1 * fase : 0.5 + 0.5 * fase, N = Math.min(Math.round(all.length * parte), muyLigero ? 900 : Infinity);   // (en el aparato que ya perdió la imagen, como mucho 900; antes 600 y la grada salía medio vacía)
       let base = all;
       if (N <= all.length / 2) {
         const filas = new Map(); for (const q of all) { const k = Math.round(q[1] * 10); if (!filas.has(k)) filas.set(k, []); filas.get(k).push(q); }
@@ -1687,7 +1687,10 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       // de una figura de una vez: 36 más son unos 36.000 triángulos)
       // (MÁS GENTE DE VERDAD —14 dic 2026, noche; el autor: «el público… parecen en 2D»—: los que van en 3D con su esqueleto, casi el doble;
       // los demás, al fondo, con su retrato. En el móvil, de 64 a 110: en Lesaka, casi toda la grada; con la figura ligera, unos 1.000 triángulos cada uno)
-      const kc = muyLigero ? 8 : ligero ? 16 : QUALITY === 'mid' ? 36 : 60, NA = Math.min(sp.length, muyLigero ? 40 : ligero ? 110 : QUALITY === 'mid' ? 160 : 230);
+      // (CALIDAD ABSOLUTA —16 dic 2026, el autor: «Calidad absoluta. Se ven fatal»—: con la figura entera, con su cara y su textura, tres
+      // veces más: 48 en el móvil —24 en el que ya perdió la imagen— y 120 en el ordenador. Comparten la malla: no gastan memoria,
+      // solo triángulos)
+      const kc = muyLigero ? 24 : ligero ? 48 : QUALITY === 'mid' ? 80 : 120, NA = Math.min(sp.length, muyLigero ? 80 : ligero ? 140 : QUALITY === 'mid' ? 180 : 240);
       const orden = sp.map(q => [q, Math.abs(q[2] - zc) * 0.6 + (q[1] - y0) * 1.2 + Math.random() * 3]).sort((a, b) => a[1] - b[1]).map(r => r[0]);
       const spA = orden.slice(0, NA), spF = orden.slice(NA);
       // (en coordenadas del mundo: el público 3D elige a los que tiene cerca de la cámara)

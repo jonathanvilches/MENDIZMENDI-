@@ -10,8 +10,12 @@ const lee = (k) => { try { return localStorage.getItem(k); } catch (e) { return 
 export function apuntaPerdida(donde) { try { const n = +(lee('herrizherri-perdidas') || '0|').split('|')[0] + 1; localStorage.setItem('herrizherri-perdidas', `${n}|${new Date().toLocaleString()} · ${donde}`); if (/pelota/.test(donde)) localStorage.setItem(KP, '1'); } catch (e) { /* sin almacenamiento */ } }
 // si en este aparato ya se ha perdido la imagen en un partido de pelota (o al prepararlo), los partidos van desde
 // entonces aún más ligeros (src/game/fronton.js). Vale también lo apuntado antes de existir esta marca
-const KP = 'herrizherri-pelota-ligera';
-export const pelotaLigera = () => !!lee(KP) || /pelota/.test(lee('herrizherri-perdidas') || '');
+// (16 dic 2026: marca nueva, sin contar las pérdidas apuntadas antes. Era para siempre y desde una pérdida de hace semanas
+// —con el pueblo entero en la memoria y partidos mucho más pesados— el móvil seguía dibujando el partido a 1,2 y el
+// público salía como manchas; el autor: «Calidad absoluta. Se ven fatal». Si vuelve a perderse la imagen en un partido, se
+// apunta otra vez)
+const KP = 'herrizherri-pelota-ligera2';
+export const pelotaLigera = () => !!lee(KP);
 const version = () => (document.querySelector('script[type="module"][src*="assets/index-"]')?.getAttribute('src') || '').match(/index-([\w-]+)\.js/)?.[1] || 'desarrollo';
 const instalada = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
 // (lo último que apuntó el informe de la partida anterior, util/informe.js: dónde estaba y si se cerró bien o de golpe)

@@ -550,8 +550,11 @@ export class Runtime {
   // la imagen en un partido, partidoLigero, 1,2: fronton.js)
   boostRatio() {
     const tactil = matchMedia('(pointer: coarse)').matches, q = this.quality;
-    if (this.partidoLigero) return Math.min(this.ratioFor(q), 1.2);
-    const tope = q === 'low' ? (this.def?.id === 'pamplona' ? 1.35 : tactil ? 1.4 : 1.8) : tactil ? 1.7 : 2;   // (en Pamplona, la ciudad entera ya llena la memoria del móvil)
+    // (16 dic 2026, el autor: «Calidad absoluta. Se ven fatal»: en el iPhone el partido se dibujaba a 1,4 —y a 1,2 en el que ya
+    // había perdido la imagen— en una pantalla de 3, y el público y los pelotaris salían borrosos. Ahora 1,75 y 1,5: la imagen del
+    // partido, un millón de píxeles, y el partido ya es mucho más ligero que entonces —sin el pueblo detrás y 5 ms por imagen—)
+    if (this.partidoLigero) return Math.max(this.ratioFor(q), Math.min(devicePixelRatio, 1.5));
+    const tope = q === 'low' ? (this.def?.id === 'pamplona' ? 1.35 : tactil ? 1.75 : 1.8) : tactil ? 1.85 : 2;   // (en Pamplona, la ciudad entera ya llena la memoria del móvil)
     return Math.max(this.ratioFor(q), Math.min(devicePixelRatio, tope));
   }
   // Qué se recoloca en esta imagen (soloMarcados). Lo escondido, una de cada 8: los vecinos lejanos, con todos sus huesos,
