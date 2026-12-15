@@ -308,14 +308,16 @@ const SIG_BS2 = { ...SIG_A2, c: [0.03, -0.07, 0.04] };
 // (dejada: arma como una derecha corta —la mano atrás junto a la cadera, el codo doblado y la izquierda delante—, baja más el
 // cuerpo, toca delante del pie derecho, abajo, con el codo casi estirado, y la mano se queda ahí, acompañando la pelota sin
 // seguir el golpe: la amortigua. Antes casi no armaba y desde detrás apenas se veía moverse; 5 dic 2026)
+// (16 dic 2026: la mano que pega, más adelante y más abajo, a la pelota —delante del pie, el codo casi estirado, como dice arriba—, y la otra
+// más recogida: antes las dos manos quedaban abiertas a los lados a la altura de la cadera, como un portero, y no se veía la caricia)
 const ARMA_D2 = { ...ESPERA, c: [-0.04, -0.15, -0.03], H: [10, -35, 0], S: [13, -12, 2], S1: [7, -6, 0], S2: [3, -3, 0], N: [-12, 22, 0], Hd: [-13, 18, 0],
-  Rm: [-0.36, 0.90, -0.18], Rc: [-0.3, -1, -0.4], Rw: 15, Rt: -10, RtN: 20, Lm: [0.32, 0.95, 0.25], Lc: [0.4, -1, -0.1], Lt: 30,
+  Rm: [-0.34, 0.90, -0.16], Rc: [-0.3, -1, -0.4], Rw: 15, Rt: -10, RtN: 20, Lm: [0.24, 0.95, 0.27], Lc: [0.35, -1, -0.2], Lt: 30,
   Lp: [0.08, 0, 0.10], Rp: [-0.09, 0, -0.06], Lr: [0, 10, 0], Rr: [0, -22, 0] };
 const IMP_D2 = { ...ESPERA, c: [0, -0.22, 0.04], H: [16, -10, 0], S: [18, -2, -2], S1: [9, -1, 0], S2: [3, 0, 0], N: [-18, 6, 0], Hd: [-16, 5, 0],
-  Rm: [-0.30, 0.86, 0.26], Rc: [-0.4, -1, -0.1], Rw: -15, Rt: 40, RtN: 0, Lm: [0.34, 0.90, 0.10], Lc: [0.4, -1, 0.2], Lt: 40,
+  Rm: [-0.21, 0.66, 0.42], Rc: [-0.35, -1, -0.2], Rw: -15, Rt: 40, RtN: 0, Lm: [0.25, 0.92, 0.16], Lc: [0.35, -1, -0.1], Lt: 40,
   Lp: [0.09, 0, 0.20], Rp: [-0.09, 0, -0.06], Lr: [0, 10, 0], Rr: [6, -18, 0] };
 const SIG_D2 = { ...IMP_D2, c: [0.01, -0.20, 0.05], H: [14, -4, 0], S: [16, 0, -2], S1: [8, 0, 0], N: [-16, 2, 0], Hd: [-15, 2, 0],
-  Rm: [-0.28, 0.92, 0.32], Rc: [-0.5, -1, -0.1], Rw: -20, Rt: 50, Lm: [0.32, 0.88, 0.08], Rp: [-0.09, 0.02, -0.04], Rr: [10, -14, 0] };
+  Rm: [-0.19, 0.70, 0.46], Rc: [-0.4, -1, -0.2], Rw: -20, Rt: 50, Lm: [0.24, 0.90, 0.13], Rp: [-0.09, 0.02, -0.04], Rr: [10, -14, 0] };
 // (la dejada de abajo: arma como la sotamano pero con el brazo más recogido, y la acaricia hacia arriba)
 const ARMA_DB2 = { ...ARMA_B2, Rm: [-0.32, 0.86, 0.16], Rw: 15 };
 const IMP_DB2 = { ...IMP_B2, Rm: [-0.255, 0.95, 0.31], Rw: -15 };
@@ -689,6 +691,15 @@ const brazoLibreSaque = (R) => { const P = R.posturas, d = R.desde, ss = (u) => 
       o.Rm = lerp(Q.Rm, f >= g1 ? B : lerp(A, B, w), e); o.Rc = lerp(SIN_('__sinBaja') ? Q.Rc : CODO_BAJA, CODO_SIGUE, ss(Math.min(1, (f - S[0][0]) / 3))); }
     return o; }) }; };
 const GR = Object.fromEntries(Object.entries(GOLPES_REALES).map(([k, R]) => [k, suavizaReal(CENTRA_CADERA[k] ? centraCadera(k === 'SaqueR' ? brazoLibreSaque(R) : R) : R)]));
+// EL FINAL DE LA DERECHA, SIN LA MANO EN LA CARA (16 dic 2026; el autor: «Con todo lo que sabemos hay que refinar mucho más movimientos y
+// golpeos de los pelotaris»). En el vídeo de Tabar, grabado de espaldas, lo hondo se mide mal: después de pegar, la mano del juego subía
+// hasta 1,24 m a 15 cm del centro y 30 cm por delante —justo delante de la cara, como quien se la tapa— y se quedaba ahí medio segundo. Desde
+// dos fotogramas después del contacto, la mano sigue hacia el frontis por su lado (como mucho a 30 cm del centro) y a la altura del
+// pecho y el hombro (1,10 m), en cinco fotogramas sin tirón; el armado y el golpe, tal cual. La izquierda es su espejo (ESPEJO)
+const finDerecha = (R) => ({ ...R, posturas: R.posturas.map((Q, f) => { if (f <= R.imp + 2) return Q;
+  const s = Math.min(1, (f - R.imp - 2) / 5), u = s * s * (3 - 2 * s), [x, y, z] = Q.Rm;
+  return { ...Q, Rm: [+Math.min(x, x + (-0.30 - x) * u).toFixed(3), +Math.min(y, y + (1.10 - y) * u).toFixed(3), z] }; }) });
+GR.Hit = finDerecha(GR.Hit);
 // LOS GOLPES CALCADOS (7 dic 2026, noche; el autor: «Imita los golpes de las referencias. Hay que calcar los golpes. Movimientos
 // de todas las partes del cuerpo»; antes, «No me gusta nada de nada»). La derecha es la de Tabar —la grabación que pasó el autor
 // el 18 nov, de espaldas y de cerca— y la izquierda, la suya de la misma grabación, de verdad y no la derecha en espejo; cada

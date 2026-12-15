@@ -271,6 +271,23 @@ function cicloSuave(clip, pasadas = 2) {
   }
   return clip;
 }
+// LA ESTIRADA, RASA (16 dic 2026; el autor: «Con todo lo que sabemos hay que refinar mucho más movimientos y golpeos de los pelotaris»).
+// Medida en el juego (tools/_tmp-ver/mide-estirada.mjs): la de captura saltaba antes de lanzarse —la cadera subía de 0,80 a 0,99 m a los
+// 0,15 s— y volaba horizontal a 0,6 m del suelo hasta caer a los 0,54 s: en el partido parecía Superman. Un pelotari que se tira va
+// rasante, hacia delante y abajo. Aquí la cadera baja hasta 20 cm en el vuelo (de 0,05 a 0,5 s, con un seno: ni al salir ni al caer cambia
+// nada) —el pico queda en 0,86 m y el cuerpo, ya tumbado, a 0,45 m—; los pies y las manos siguen por encima del suelo. Con lo que se
+// desliza al caer, en game.js (EST_AV). La altura de la cadera en el clip es la de su esqueleto: se pasa a metros con la del primer
+// fotograma, que en el juego son 0,80 m
+const RASA = { baja: 0.2, de: 0.05, a: 0.5, cadera0: 0.8 };
+function rasa(clip) {
+  const k = clip.clone();
+  for (const t of k.tracks) {
+    if (!/Hips\.position$/.test(t.name)) continue;
+    const v = t.values, T = t.times, y0 = v[1], u = y0 * RASA.baja / RASA.cadera0;
+    for (let i = 0; i < T.length; i++) { const tt = T[i] - T[0]; if (tt <= RASA.de || tt >= RASA.a) continue; v[i * 3 + 1] -= u * Math.sin(Math.PI * (tt - RASA.de) / (RASA.a - RASA.de)); }
+  }
+  return k;
+}
 const caderaReposo = (scene) => { let h = null; scene.traverse(o => { if (!h && o.isBone && /Hips$/.test(o.name)) h = o; }); return h ? h.position.clone() : null; };
 function sinDeriva(clip) {
   const k = clip.clone();
@@ -1111,7 +1128,8 @@ export const PIEL_RIGIDA = /^pelotari_nuev/;
 export const CUERPO_NUEVO = /^pelotari_nuevo/;
 // La estirada, para quien la llama (doAct('estirada', 0, 'EstiradaR' o 'EstiradaL')): el clip va en su sitio y el cuerpo lo
 // mueve el juego, hacia donde mira, con avance(t) metros a los t segundos del arranque (medido en la cadera del clip: sale
-// corriendo a 8 m/s, vuela, cae a los 0,54 s, se desliza y se para a los 1,1 s; al levantarse recula medio metro). La mano
+// corriendo a 8 m/s, vuela, cae a los 0,54 s, se desliza y se para a los 1,1 s; al levantarse recula medio metro). Desde el 16 dic, en
+// game.js, se desliza la mitad (EST_AV): 1,1 m en vez de 2,3. La mano
 // llega a la pelota a los 0,40 s; se queda en el suelo hasta los 1,49 s y está de pie del todo a los 4,38 s.
 const AVANCE = [0, 0.81, 1.59, 2.36, 3.11, 3.83, 4.65, 5.26, 5.75, 6.12, 6.35, 6.47, 6.48, 6.48, 6.48, 6.48, 6.48, 6.48, 6.48, 6.48,
   6.47, 6.47, 6.47, 6.45, 6.39, 6.31, 6.24, 6.16, 6.11, 6.08, 6.06, 6.04, 6.01, 5.98, 5.95, 5.92];
@@ -1338,7 +1356,7 @@ export async function loadMeshy(name, lod = false, completo = false) {
     // (el cuerpo nuevo: sus movimientos nuevos. Sprint y los pasos de lado dan vueltas; las estiradas, sin el avance de la
     // cadera por el suelo —el sitio del pelotari lo lleva el juego—, solo su altura)
     if (cuerpoNuevo && !comoRizos) for (const n of ['Sprint', 'LateralR', 'LateralL', 'EstiradaR', 'EstiradaL']) {
-      if (!src[n]) continue; const k = /^Estirada/.test(n) ? suavizaSaltos(enSuSitio(src[n], caderaReposo(g.scene))) : /^Lateral/.test(n) ? sinDeriva(seamless(src[n])) : cicloSuave(seamless(cierraBucle(src[n].clone()))); k.name = n; k.userData = {}; animations.push(k);
+      if (!src[n]) continue; const k = /^Estirada/.test(n) ? suavizaSaltos(rasa(enSuSitio(src[n], caderaReposo(g.scene)))) : /^Lateral/.test(n) ? sinDeriva(seamless(src[n])) : cicloSuave(seamless(cierraBucle(src[n].clone()))); k.name = n; k.userData = {}; animations.push(k);
     }
     // (su baile: hay diez, repartidos entre los pelotaris de siempre por su orden, y el de antes, el primero. Son bailes de Meshy
     // pasados a su esqueleto, en un archivo aparte que comparten todos: tools/pelotaris10-bailes.mjs)

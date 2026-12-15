@@ -239,7 +239,10 @@ const GANCHO_Y = 1.55;
 // entre 0,3 y 0,42 a medio metro del suelo. El golpe, a los 0,37 s; la ventana para tocarla acaba a los 0,47, aún en el
 // aire; y solo pelotas bajas, hasta «alta», a las que llega esa mano)
 const EST = { golpe: 0.37, mano: 0.8, kMin: 0.55, kMax: 1.05, desde: 0.33, hasta: 0.42, alta: 0.95, libre: 2.5, ventana: [0.27, 0.47] };
-const EST_AV = [0, 0.81, 1.59, 2.36, 3.11, 3.83, 4.65, 5.26, 5.75, 6.12, 6.35, 6.47, 6.48];
+// (lo que avanza, en metros a los 0, 0,1, 0,2… s del arranque. Hasta caer, a los 0,54 s, el de la captura; desde ahí, tumbado, frena en
+// medio segundo y se desliza 1,1 m. Antes seguía a 8 m/s y se iba 2,3 m por el suelo —«parece Superman»—: el 16 dic 2026, el autor pidió
+// refinar mucho más los movimientos. glbChar.js, rasa)
+const EST_AV = [0, 0.81, 1.59, 2.36, 3.11, 3.83, 4.45, 4.85, 5.08, 5.2, 5.25, 5.27, 5.27];
 const estAv = (t) => { const f = clamp(t, 0, 1.2) * 10, i = Math.min(EST_AV.length - 2, Math.floor(f)); return EST_AV[i] + (EST_AV[i + 1] - EST_AV[i]) * Math.min(1, f - i); };
 
 // altura a la que pega en el frontis la cortada y la dejada según la fuerza (0 a 1, la carga del botón) y el joystick
