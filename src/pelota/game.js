@@ -1472,6 +1472,10 @@ export class PelotaGame {
     }
     for (const id of this.ids) { const p = this.players[id]; p.actT += dt; if (p.cool > 0) p.cool -= dt; if ((p.act === 'hit' || p.act === 'swing') && p.actT > 0.45) p.act = 'idle'; }   // (un golpe al aire también acaba: antes se quedaba en «swing» y el gesto se repetía sin parar)
 
+    // (ACABADO EL PARTIDO, QUIETOS —16 dic 2026; el autor: «cuando terminamos la celebración… se queda nuestro personaje como andando sin ir a
+    // ningún sitio»—: aquí ya no se mueve nadie, pero su velocidad se quedaba en la del último tanto, y la figura, que elige el paso con ella
+    // —match.js, speed—, seguía andando o trotando en el sitio en cuanto acababa el apretón de manos)
+    if (this.phase === 'end') for (const id of this.ids) { const p = this.players[id]; p.vx = p.vz = 0; p.speed = 0; p.sprint = false; }
     if (this.phase === 'intro' || this.phase === 'end') return this.events;
     // el descanso: un minuto (unos segundos de juego) y, al acabar, al saque
     if (this.phase === 'descanso') {
@@ -1525,7 +1529,7 @@ export class PelotaGame {
         this.saquePend = null;
       }
       if (this.runUp) this.runT = (this.runT || 0) + dt;
-      this.movePlayers(dt, { ...inp, hit: false, drop: false });
+      this.movePlayers(dt, humanServes ? { ...inp, hit: false, drop: false, cut: false } : inp);   // (el que resta, si pulsa, hace el gesto: movePlayers)
       this.ball.set(vec(s.x + 0.35, 1.05, s.z - 0.35), vec()); this.ball.spin = 0;
       if (this.runUp && s.z < SERVE_Z + 0.3 + Math.hypot(s.vx, s.vz) * SERVE_LEAD / this.tempo) this.dropForServe();   // (antes del 4, sin frenar: el golpe sale ya en el 4)
       return this.events;
@@ -1657,7 +1661,17 @@ export class PelotaGame {
         if (this.phase === 'servePrep' || this.phase === 'rally') { const cola = this.camara && this.phase === 'rally'; you.cola = cola; you.swing = cola ? CAM_COLA : this.camara ? CAM_WIN : SWING_WIN; you.swingT = 0; you.dropReq = inp.drop ? 'dejada' : inp.cut ? 'cortada' : false; you.ganchoReq = this.camara && !!inp.gancho; you.pow = inp.power ?? 0.5; you.aim = { x: inp.aimX || 0, y: inp.aimY || 0 }; if (!cola) { you.act = 'swing'; you.actT = 0; } you.cool = 0.36;
           // (con la cámara, el golpe se lee entero: espera un poco a saber hacia dónde va el brazo, camPend, sin dejar
           // escapar la pelota; y el momento es el de cuando empezaste el gesto)
-          you.camPend = this.camara && !!inp.camPend; you.swingAt = this.clock; }
+          you.camPend = this.camara && !!inp.camPend; you.swingAt = this.clock;
+          // (EL GOLPE, AL MOMENTO: si la pelota no está a punto de llegarte —no es tu turno, o aún le falta—, el pelotari golpea ya, al aire, y
+          // no al acabarse la espera. El autor, 16 dic 2026: «cada vez que pulsemos el botón el personaje golpee… independientemente de si
+          // viene la pelota o no». Antes el gesto esperaba la pelota y, si no llegaba, salía 0,34 s tarde. Con la pelota encima, como siempre:
+          // el golpe sale cuando la toca. El saque propio no: lo da al bajar la pelota)
+          if (!cola && !this.camara && !(this.phase === 'servePrep' && this.serverP() === 'you') && !this.hittable('you')) {
+            const ti = this.idealIn('you'), W = SWING_WIN + 0.06, pronto = ti && ((ti.b != null && ti.b < W) || (ti.v != null && ti.v < W));
+            if (!pronto) { you.swing = 0; you.act = 'swing'; you.actT = 0; this.stats.alAire++; this.emit({ type: 'whiff', early: !!ti }); }
+          } }
+        // (esperando el saque del otro, también: el gesto, sin pelota)
+        else if (this.phase === 'serveWait' && this.serverP() !== 'you') { you.act = 'swing'; you.actT = 0; you.cool = 0.36; this.emit({ type: 'whiff', early: true, libre: true }); }
       }
       if (you.swing > 0) {
         you.swingT += dt; you.swing -= dt;

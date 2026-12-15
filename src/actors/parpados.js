@@ -104,7 +104,10 @@ function intenta(body, AL, hp, inv) {
       for (let t = 0.002 * AL; t < 0.032 * AL; t += 0.0007 * AL) { const i = cerca2(O.cx + cs * t, O.cy + sn * t); if (i < 0) continue;
         if (esPiel(i)) { if (++piel >= 2) break; } else { piel = 0; rr = t; } }
       if (!rr) rr = 0.004 * AL; const x = O.cx + cs * rr, y = O.cy + sn * rr; xmn = Math.min(xmn, x); xmx = Math.max(xmx, x); ymn = Math.min(ymn, y); ymx = Math.max(ymx, y); }
-    const a = (xmx - xmn) / 2 * 1.12 + 0.0015 * AL, b = (ymx - ymn) / 2 * 1.15 + 0.0015 * AL;
+    // (16 dic 2026, el autor: «la rival parpadea todo el rato»: cerrado, el párpado era un óvalo de piel bastante más grande que el ojo —de la
+    // ceja a la mejilla— y más claro que la cara, con pestañas pintadas asomando por agujeros; cada 2–5 s destellaba en la cara. Ahora, del
+    // tamaño del ojo, sin agujeros, con el borde fundido y del tono de alrededor del ojo)
+    const a = (xmx - xmn) / 2 * 1.03 + 0.001 * AL, b = (ymx - ymn) / 2 * 1.06 + 0.001 * AL;
     if (a < 0.006 * AL || a > 0.03 * AL || b > a * 1.3) return (motivo = 'ojo de tamaño raro ' + (a / AL * 100).toFixed(1) + 'x' + (b / AL * 100).toFixed(1), null);
     ojos.push({ cx: (xmn + xmx) / 2, cy: (ymn + ymx) / 2, z: O.z, a, b });
   }
@@ -119,10 +122,10 @@ function intenta(body, AL, hp, inv) {
     const a0 = idx[t], a1 = idx[t + 1], a2 = idx[t + 2];
     const x = (P[a0 * 3] + P[a1 * 3] + P[a2 * 3]) / 3, y = (P[a0 * 3 + 1] + P[a1 * 3 + 1] + P[a2 * 3 + 1]) / 3, z = (P[a0 * 3 + 2] + P[a1 * 3 + 2] + P[a2 * 3 + 2]) / 3;
     for (let o = 0; o < 2; o++) { const E = ojos[o], u = (x - E.cx) / E.a, w = (y - E.cy) / E.b;
-      if (!(u * u + w * w <= 1.25 && z >= E.z - 0.9 * E.a && z <= E.z + 0.6 * E.a)) continue;   // (así, los puntos sin sitio —NaN— no entran)
+      if (!(u * u + w * w <= 1.15 && z >= E.z - 0.9 * E.a && z <= E.z + 0.6 * E.a)) continue;   // (así, los puntos sin sitio —NaN— no entran)
       // (de cara: la normal del triángulo, hacia delante)
       const e1 = new THREE.Vector3(P[a1 * 3] - P[a0 * 3], P[a1 * 3 + 1] - P[a0 * 3 + 1], P[a1 * 3 + 2] - P[a0 * 3 + 2]), e2 = new THREE.Vector3(P[a2 * 3] - P[a0 * 3], P[a2 * 3 + 1] - P[a0 * 3 + 1], P[a2 * 3 + 2] - P[a0 * 3 + 2]);
-      const nn = e1.cross(e2); if (nn.z < -0.3 * nn.length()) continue;
+      const nn = e1.cross(e2); if (nn.z < -0.85 * nn.length()) continue;
       tris.push(a0, a1, a2); for (const q of [a0, a1, a2]) { usa[q] = 0; ojoDe[q] = o; } break; }
   }
   if (tris.length < 30) return (motivo = 'pocos triángulos', null);
@@ -172,9 +175,9 @@ function intenta(body, AL, hp, inv) {
           float yl = ${modo === 'Closed' ? '-0.12 - 0.2 * q' : '0.18 - 0.08 * q'};
           ${modo === 'Closed' ? '' : 'if (w < yl - 0.05) discard;'}
           float d = abs(w - yl), pest = (1.0 - smoothstep(0.03, 0.1, d)) * (1.0 - smoothstep(0.7, 1.0, abs(u + 0.12)));
-          vec3 c = diffuseColor.rgb * (0.9 + 0.1 * smoothstep(yl, yl + 0.7, w));
+          vec3 c = diffuseColor.rgb * (0.86 + 0.08 * smoothstep(yl, yl + 0.7, w));
           diffuseColor.rgb = mix(c, vec3(0.09, 0.06, 0.05), pest * 0.92);
-          diffuseColor.a *= 1.0 - smoothstep(0.93, 1.0, r); }`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          diffuseColor.a *= 1.0 - smoothstep(0.78, 1.0, r); }`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   totalEmissiveRadiance *= vColor.rgb * (1.0 - 0.9 * (1.0 - smoothstep(0.03, 0.1, abs(vOjo.y - (${modo === 'Closed' ? '-0.12 - 0.2 * (1.0 - vOjo.x * vOjo.x)' : '0.18 - 0.08 * (1.0 - vOjo.x * vOjo.x)'})))));`);
     };
     M.customProgramCacheKey = () => 'parpado-' + modo;

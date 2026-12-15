@@ -975,6 +975,8 @@ export class PelotaHud {
     for (const el of this.root.querySelectorAll('.pel-serve')) el.classList.toggle('on', el.dataset.pelS === server);
     if (mid != null) this.$('[data-pel-mid]').textContent = mid;
   }
+  /** El punto de quién saca, solo (al caer la chapa) */
+  saque(server) { for (const el of this.root.querySelectorAll('.pel-serve')) el.classList.toggle('on', el.dataset.pelS === server); }
   /** El aviso grande del juez. extra: { col ('azul' o 'rojo': la raya de quien gana el tanto), racha (el rótulo de racha),
    *  vs: [[nombre, pueblo, color], [nombre, pueblo, color]] (los dos que salen a la cancha, cada uno en su bloque de color) } */
   call(title, sub, kant, secs = 2, extra = null) {

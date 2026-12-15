@@ -24,7 +24,7 @@ const inMenu = () => { if (enJuego() || document.querySelector('.champ, .pel-roo
 // (la página de esta app: en Herri Pilota, herri-pilota/ —su carpeta propia desde el 2 dic 2026; antes pilota.html—; antes se recargaba siempre la de Herrizherri, y la app de la
 // pelota se convertía en la de los pueblos al ponerse al día o al atascarse una carga)
 /** La dirección de la página de inicio de esta app, pedida de nuevo (con ?v=…, sin copias guardadas) */
-export const paginaNueva = () => { const v = `v=${Date.now()}`; if (window.__PILOTA__) return `./herri-pilota/?${v}`;  return /[?&]app=pilota\b/.test(location.search) ? `./?app=pilota&${v}` : `./?${v}`; };
+export const paginaNueva = () => { const v = `v=${Date.now()}`; if (window.__PILOTA__) return `./herri-pilota/?${v}`; if (/\/herriz-herri\//.test(location.pathname)) return `./herriz-herri/?${v}`;  return /[?&]app=pilota\b/.test(location.search) ? `./?app=pilota&${v}` : `./?${v}`; };
 const reload = () => location.replace(paginaNueva());
 function tried() { try { return sessionStorage.getItem('herrizherri-version') === pub; } catch (e) { return false; } }
 function remember() { try { sessionStorage.setItem('herrizherri-version', pub); } catch (e) { /* sin almacenamiento */ } }

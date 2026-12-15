@@ -169,6 +169,15 @@ ${splashLinks()}
     const mus = (n) => Object.keys(bundle || {}).find(k => new RegExp(`^assets/${n}-[^/]+\\.mp3$`).test(k));
     const mi = mus('musica-inicio'), mp = mus('musica-pelota');
     let h = readFileSync(f, 'utf8');
+    // (HERRIZ HERRI, TAMBIÉN EN SU CARPETA: docs/herriz-herri/, con su manifiesto y su zona propios, como Herri Pilota. El autor, 16 dic 2026:
+    // «tenía instalado en el ordenador Herriz Herri y ahora apunta a Herri Pilota… que separes muy bien los dos juegos». En la raíz, la zona
+    // de Herriz Herri (./) tenía dentro la de Herri Pilota (./herri-pilota/) y el navegador podía abrir la una en la app de la otra; ahora
+    // son dos carpetas hermanas que no se tocan. La raíz sigue siendo Herriz Herri, para las apps ya instaladas desde ella)
+    mkdirSync(`${dir}/herriz-herri`, { recursive: true });
+    writeFileSync(`${dir}/herriz-herri/index.html`, h.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="../">').replace('href="./manifest.webmanifest"', 'href="./herriz-herri/manifest.webmanifest"'));
+    { const mh = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8')), arriba = (x) => ({ ...x, src: '../' + x.src });
+      writeFileSync(`${dir}/herriz-herri/manifest.webmanifest`, JSON.stringify({ ...mh, id: './', start_url: './', scope: './', icons: mh.icons.map(arriba),
+        screenshots: (mh.screenshots || []).map(arriba), shortcuts: (mh.shortcuts || []).map(x => ({ ...x, icons: (x.icons || []).map(arriba) })) }, null, 2) + '\n'); }
     if (mi && mp) h = h.replace(`src="./${mi}"`, `src="./${mp}"`).replace("S.musica = { n: 'musica-inicio'", "S.musica = { n: 'musica-pelota'").replace('g.gain.value = 0.35 * 0.32', 'g.gain.value = 0.5 * 0.32');
     else console.warn('pilota.html: sin la música de deportes', { mi, mp });
     h = h

@@ -240,10 +240,14 @@ export class Comentarios {
     s.push(this.azar(0.75) ? (this.azar(0.5) ? this.frase(`rival-${o.arq}`) : this.frase(`estrella-${o.estrella}`)) : this.frase('cc'));
     return this.seguidas(s);
   }
+  /** Lo primero, nada más llegar al frontón (match.js, comLlegada): la bienvenida y dónde se juega. El autor, 16 dic 2026: «que empiecen a
+   *  hablar desde el principio, desde que empieza el partido. Se habla muy tarde» (antes, todo esto esperaba a que salieran en fila) */
+  llegada(o = {}) { if (!this.voz) return null; return this.seguidas(this.bienvenida(), this.lugar(o)); }
   /** Lo que se dice mientras salen en fila y saludan, hasta que el juez enseña la chapa */
   salida(o = {}) {
     if (!this.voz) return null;
-    const s = [this.bienvenida(), this.lugar(o)];
+    // (sinInicio: la bienvenida y el frontón ya sonaron en la llegada —llegada—)
+    const s = o.sinInicio ? [] : [this.bienvenida(), this.lugar(o)];
     if (o.camp) { const r = ronda(o.camp.ronda); if (r) s.push(this.frase(`ronda-${r}`)); }
     else if (this.azar(0.5)) s.push(this.frase(this.azar(0.5) ? 'pb' : 'sal-e'));
     s.push(this.quienes(o));

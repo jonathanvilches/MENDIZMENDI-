@@ -4,7 +4,7 @@ import { arqDe, ARQ_LOOK, MODELOS } from '../data/frontonArq.js';
 import { LUGAR, CAMPO } from '../data/frontonLugar.js';
 import { ENTORNO } from '../data/frontonEntorno.js';
 import * as THREE from 'three';
-import { armSwing, GlbRig, loadMeshy, hasMeshy, loadedMeshy, fullTexFor, avatarIsGirl, meshyBust, BOTILLEROS_NUEVOS, sueltaModelos } from '../actors/glbChar.js';
+import { armSwing, GlbRig, loadMeshy, hasMeshy, loadedMeshy, fullTexFor, avatarIsGirl, meshyBust, BOTILLEROS_NUEVOS, sueltaModelos, sombrasPies } from '../actors/glbChar.js';
 import { sillasDe, MIRA_SENTADO, ASIENTO_Y, DESC, BOTILLEROS, botilleroDe } from '../pelota/botillero.js';
 import { figure, nFigs } from '../actors/crowdSprites.js';
 import { sharpMap } from '../engine/charLight.js';
@@ -247,6 +247,9 @@ async function makeBotilleros(G, C, pairs) {
     else try { const m = await sentadoBotillero(B.persona);
       if (m) { m.name = 'botillero-sentado-' + lado; m.position.copy(g.localToWorld(new THREE.Vector3(b.x + 0.1775 + m.userData.espalda, -m.userData.suelo, b.z))); m.rotation.y = yaw + MIRA_SENTADO; G.scene.add(m); r.sentado = m; }
       else console.warn('botillero: sin postura de sentado para', B.persona); } catch (e) { console.warn('botillero sentado', e); }
+    // (y sus gestos, despacio y seguidos: al hablar, el clip a un 70 % y los cambios de uno a otro en medio segundo. El autor, 16 dic 2026, con
+    // su vídeo del botillero explicándole la jugada: «no quiero movimientos rápidos y robóticos… lentos, continuados, fluidos»)
+    for (const c of [r.char, r.sentadoRig?.char]) if (c) { c.fadeK = 2.5; c.clipExtras.Talk = { ...(c.clipExtras.Talk || {}), rate: 0.7 }; }
     out.push(r);
   }
   return out;
@@ -827,7 +830,7 @@ function hablaBotillero(a, dt) {
   H.t = 0;
   if (H.fase === 'habla') { H.fase = 'calla'; H.d = (0.7 + Math.random() * 1.1) / prisa; a.talking = 0; return; }
   H.fase = 'habla'; H.n++;
-  if (H.n % 2 === 0 && a.char.actions.Habla2) { H.d = 2.6 + Math.random() * 1.2; a.char.playOnce('Habla2', H.d); }
+  if (H.n % 2 === 0 && a.char.actions.Habla2) { H.d = 4.2 + Math.random() * 1.4; a.char.playOnce('Habla2', H.d, true); }   // (a su ritmo, más despacio: fit)
   else { H.d = 2 + Math.random() * 1.6; a.talking = 0.25; }
 }
 function mueveBotillero(a, D, dt, bola, M) {
@@ -1679,6 +1682,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     bf = G.fauna?.bfMesh; bfWas = bf?.visible; if (bf) bf.visible = false;   // sin mariposas sobre la cancha
     rig.setStance?.('Ready');                     // en la cancha, postura de pelotari
     G.pelotaRig = rig;
+    sombrasPies(true);   // (en el móvil, una sombra pequeña bajo cada pie de pelotaris y jueces: sin ella parecían flotar; glbChar.js)
     rival.frozen = true; rival.talking = 0;
     const flags = { you: {}, rival: {} };
     // (el público es uno solo, el de la grada en 3D: antes llegaban además vecinos de otro estilo y se mezclaban dos diseños)
@@ -1873,7 +1877,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     // los jueces, en la contracancha (a la altura del 4 y del 7): levantan la mano en cada falta
     try { await juecesListos(); } catch (e) { console.warn('jueces', e); }
     if (G.disposed) { fail(new Error('el pueblo se ha rehecho mientras llegaban los jueces')); return; }
-    try { jueces = G.pelotaJueces = makeJueces(G, fronton.court); } catch (e) { console.warn('jueces', e); apunta('jueces', e); }
+    try { jueces = G.pelotaJueces = makeJueces(G, fronton.court); for (const j of jueces) if (j.glb) j.glb.fadeK = 2.2; } catch (e) { console.warn('jueces', e); apunta('jueces', e); }   // (fadeK: sus cambios de gesto, sin brusquedad)
     const rStats = rivalStats || pelotariStats(rivName, levelTier(level)); rStatsKeep = rStats;
     try { match = G.pelotaMatch = new PelotaMatch({
       THREE, court: fronton.court, camera: G.camera, lang: isEU() ? 'eu' : 'es', mode, target, tBase, level, fixedLevel, rivalStats: rStats,
@@ -2022,6 +2026,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         safe(() => quitaDorsal(rig));   // (si tu pelotari es tu figura de siempre, sin el nombre en la espalda al volver)
         safe(() => { if (seated) { seated.parent?.remove(seated); seated.dispose(); seated = null; } });
         safe(() => { for (const j of jueces) { j.obj.parent?.remove(j.obj); removeMover(j.collider); j.glb?.dispose(); } jueces = []; G.pelotaJueces = null; });
+        safe(() => sombrasPies(false));   // (la sombra de cada pie, solo en el partido: glbChar.js)
         safe(() => { for (const r of botis) quitaBotillero(r); botis = []; });
         safe(() => { if (mates) for (const m of Object.values(mates)) m.dispose(); mates = null; });
         safe(() => { if (rig.char) rig.char.post = null; if (rival.glb) rival.glb.post = null; rig.setStance?.(null); });

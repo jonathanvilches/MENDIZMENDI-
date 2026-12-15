@@ -80,7 +80,10 @@ const clamp1 = (v) => Math.max(-1, Math.min(1, v));
 // (v: 2,6 m/s, a trote suave, desde el 8 dic 2026: al acabar el tanto ya van andando hacia su sitio —game.js, vuelveAlSitio, como
 // en los vídeos de los partidos— y lo que les queda, cuando toca sacar, lo hacen al trote; antes, quietos en guardia hasta el
 // saque y luego a 6,2, esprintando)
-const VUELTA = { v: 2.6, acel: 5, freno: 4 };
+// (v: 2,4 m/s, andando ligero, desde el 16 dic 2026 —el autor: «cuando corremos hacia el saque, la rival va corriendo como en el aire»—: a
+// 2,6 ya pasaba a correr, y la carrera del pelotari es la de esprintar —a 7,7 m/s—, así que iba a cámara lenta, al 42 %, con los dos pies
+// hasta 20 cm en el aire. A 2,4 va con su paso de andar casi a su ritmo, con el pie de apoyo quieto en el suelo, medido)
+const VUELTA = { v: 2.4, acel: 5, freno: 4 };
 const CHARLA_V = 1.6;   // (a qué paso va hacia su botillero en la charla de entre tantos, m/s: andando)
 const CERE_V = 1.5;   // (y a qué paso van al centro y vuelven en la salida del partido, antes de la chapa: andando)
 // (la salida: dónde echa el juez la chapa, en el centro de la cancha y algo hacia la contracancha, donde llegan antes los cuatro;
@@ -230,7 +233,7 @@ export class PelotaMatch {
     // (el panel, una sola vez: si algo termina la llegada antes de tiempo y luego acaba, no sale dos veces)
     let conPanel = false;
     const panel = () => { if (conPanel || !this.active) return; conPanel = true; this.intro(); if (o.forcePairs) this.chooseMode('delantero'); };   // (torneo por parejas: ya por parejas)
-    if (o.autostart) { this.hud.controls(true); this.game.start(); }
+    if (o.autostart) { this.hud.controls(true); this.game.start(); this.saqueSabido(); }
     else if (o.fly) {
       // la llegada (o.fly(partido), una promesa; game/llegadas.js): quita el velo con los pelotaris ya en su sitio y el
       // público en la grada; mientras, nada del marcador ni de los botones. Al acabar, el panel del partido. (Antes era un
@@ -239,11 +242,11 @@ export class PelotaMatch {
       // (en el torneo por parejas, los otros dos pelotaris antes del vuelo: así llegan los cuatro ya en su sitio)
       const prep = o.forcePairs && o.mates ? Promise.resolve().then(() => o.mates()).then((M) => { if (this.active && M) { this.mateObjs = M; this.pairs = true; this.role = 'delantero'; this.newGame(); } }, e => console.warn('parejas', e)) : Promise.resolve();
       // (los pelotaris esperan en la contracancha y, al quitarse el velo, salen corriendo: preparaEntrada)
-      prep.then(() => { if (!this.active) return; this.preparaEntrada(); return o.fly(this); }).catch(e => console.warn('llegada', e)).finally(() => {
+      prep.then(() => { if (!this.active) return; this.preparaEntrada(); this.comLlegada(); return o.fly(this); }).catch(e => console.warn('llegada', e)).finally(() => {
         this.flying = false; this.camInit = false; this.t0 = this.t; this.hud.root.classList.remove('vuelo');
         if (this.active) this.saleEntrada(panel);
       });
-    } else { this.preparaEntrada(); this.saleEntrada(panel); }
+    } else { this.preparaEntrada(); this.comLlegada(); this.saleEntrada(panel); }
   }
   // el plano del panel del partido: un paseo lento por lo alto, en las medidas de la cancha (t, segundos desde que empieza)
   introCam(t) {
@@ -456,7 +459,7 @@ export class PelotaMatch {
   newGame() {
     this.bailePl = null; this.finE = null; this.alAcabarHecho = false;
     this.hud?.root?.classList.remove('final'); this.callada = false; this.rachas = null; this.hl = []; this.hlN = 0; this.hlCola = null; this.hlTodos = null; this.hud?.setRacha?.('', '');   // (las rachas, de cero)
-    this.com = new Comentarios(this.lang); this.com.sinMano = this.herrDe() !== 'mano'; this.com.tiene = tiene; this.forma = { mano: { you: [], rival: [] }, fallo: { you: [], rival: [] }, err: { you: 0, rival: 0 }, cort: { you: 0, rival: 0 }, ados: {}, perf: {}, lado: { you: '', rival: '' } }; this.comIni = false; this.finO = null; if (this.voz) this.voz.oidas = null; this.comP = null; this.comPre = false; this.comBienv = false; this.vocesC = null; this.mpLider = null; this.escapo = false; this.mitadDicha = false; this.voz?.calla(); this.hud?.comenta?.(null);   // (los comentarios del partido: comenta.js)
+    this.com = new Comentarios(this.lang); this.com.sinMano = this.herrDe() !== 'mano'; this.com.tiene = tiene; this.forma = { mano: { you: [], rival: [] }, fallo: { you: [], rival: [] }, err: { you: 0, rival: 0 }, cort: { you: 0, rival: 0 }, ados: {}, perf: {}, lado: { you: '', rival: '' } }; this.comIni = false; this.finO = null; if (this.voz) this.voz.oidas = null; this.comP = null; this.comPre = false; this.comBienv = false; this.comLleg = false; this.vocesC = null; this.mpLider = null; this.escapo = false; this.mitadDicha = false; this.voz?.calla(); this.hud?.comenta?.(null);   // (los comentarios del partido: comenta.js)
     const o = this.o;
     this.cestaPorDefecto();
     const M = this.pairs ? this.mateObjs : null;
@@ -477,10 +480,13 @@ export class PelotaMatch {
     for (const m of Object.values(this.mateObjs || {})) if (m.obj) m.obj.visible = !!M;
     this.hud.setNames?.(this.label('you'), this.label('rival'));
     this.hud.fichas(o.mode !== 'rally');
-    this.hud.setScore(0, 0, this.game.server, o.mode === 'rally' ? this.txt.rally(this.game.target) : this.txt.to(this.game.target));
+    // (el punto de quién saca, apagado hasta que se sabe: en el partido, cuando cae la chapa; en el peloteo, al empezar. El autor,
+    // 16 dic 2026: «cuando entramos en el juego, el punto que indica quién saca está desde el principio»)
+    this.saqueVisto = false;
+    this.hud.setScore(0, 0, this.srv(), o.mode === 'rally' ? this.txt.rally(this.game.target) : this.txt.to(this.game.target));
     // (cuartos, semifinal o final, en grande solo antes del partido —«Preparando el frontón» y la presentación—, no en el marcador: el
     // autor, 16 dic 2026, «Que salga en grande solo en las fichas anteriores no en esta»)
-    if (o.mode === 'rally') this.hud.setScore(0, '', this.game.server, this.txt.rally(this.game.target));
+    if (o.mode === 'rally') this.hud.setScore(0, '', this.srv(), this.txt.rally(this.game.target));
     if (this.game.reto) this.retoMarcador();
     this.dianaPon();
     this.lastSwing = { you: 0, rival: 0, youMate: 0, rivalMate: 0 };
@@ -503,7 +509,9 @@ export class PelotaMatch {
   /** El lado derecho del marcador en el reto (donde va el rival en un partido): las vidas o la pelota que va, «3/10» */
   retoLado() { const g = this.game, L = this.retoTxt().lado; return g.reto === 'peloteo' ? [L.peloteo, g.retoN.vidas] : [L.otro, `${Math.min(g.retoN.tiros + (g.phase === 'end' ? 0 : 1), g.target)}/${g.target}`]; }
   /** El marcador del reto: lo que llevas a la izquierda, las vidas o la pelota a la derecha y el reto en medio */
-  retoMarcador() { const g = this.game, [n, v] = this.retoLado(); this.hud.setNames?.(this.label('you'), n); this.hud.setScore(g.retoValor(), v, g.server, this.retoLabel()); }
+  retoMarcador() { const g = this.game, [n, v] = this.retoLado(); this.hud.setNames?.(this.label('you'), n); this.hud.setScore(g.retoValor(), v, this.srv(), this.retoLabel()); }
+  srv() { return this.saqueVisto ? this.game.server : null; }
+  saqueSabido() { this.saqueVisto = true; this.hud.saque?.(this.game.server); }
   /** Las metas de las estrellas, en una línea: «★ 3 · ★★ 5 · ★★★ 7 dianas» */
   retoMetas(k) { const E = RETOS[k].estrellas, u = this.retoTxt().unidad[k]; return `${E.map((n, i) => `${'★'.repeat(i + 1)} ${n}`).join(' · ')} ${u}`; }
   /** El aro de la diana en el frontis: un anillo amarillo con el centro rosa, que se pone donde diga el juego */
@@ -648,10 +656,10 @@ export class PelotaMatch {
   // «¡A jugar!»: antes, la pantalla VS (azules contra colorados, el frontón y cómo juega el rival); después, el saque.
   // (sin ella en el partido que empieza solo y en las pruebas automáticas, salvo que la pidan con window.__vs)
   vsThenPlay() {
-    const go = () => { if (!this.active) return; this.vsOpen = false; this.hud.controls(true); this.game.start(); this.audio.mood(0.22, 0.6); this.comInicio();
+    const go = () => { if (!this.active) return; this.vsOpen = false; this.hud.controls(true); this.game.start(); this.saqueSabido(); this.audio.mood(0.22, 0.6); this.comInicio();
       if (!this.contado) { this.contado = true; try { localStorage.setItem('herrizherri-pelota-consejos', this.consejosN + 1); } catch (e) { /* sin almacenamiento */ } } };   // (sin silbato: en la pelota no hay; la grada se calla para el saque)
     // (después de la presentación, el sorteo del saque con la chapa: saca el del color que sale)
-    const sorteo = (directo = true) => { if (!this.active) return; this.tossChapa(directo).then((sd) => { if (!this.active) return; this.game.server = sd; this.game.placeForServe(); this.vuelveCere(go); }); };
+    const sorteo = (directo = true) => { if (!this.active) return; this.tossChapa(directo).then((sd) => { if (!this.active) return; this.game.server = sd; this.saqueSabido(); this.game.placeForServe(); this.vuelveCere(go); }); };
     const V = this.o.vsImg, g0 = this.game;
     if (!V || this.o.autostart || window.__autoWin || (navigator.webdriver && !window.__vs)) return go();
     // (en la final de un campeonato, la entrada de «Gran final» (granFinal.js): ya enfrenta a los dos con sus cartas, así
@@ -1505,7 +1513,7 @@ export class PelotaMatch {
       <div class="rsm-cu"><section class="rsm-b rsm-res">${izq}</section><div class="rsm-col">${est}${gano ? this.xpB(gano) : ''}<div class="pel-row rsm-bts">${bts}</div></div></div></div>`);
     tap(p, (b) => {
       if (b.hasAttribute('data-pel-again')) {   // (la revancha, también con su elección de material)
-        this.newGame(); const va = () => { if (!this.active) return; this.hud.controls(true); this.game.start(); this.audio.mood(0.22, 0.6); };
+        this.newGame(); const va = () => { if (!this.active) return; this.hud.controls(true); this.game.start(); this.saqueSabido(); this.audio.mood(0.22, 0.6); };
         if (this.game.mode === 'match' && !window.__autoWin && !(navigator.webdriver && !window.__material)) this.eleccion().then(va); else { this.hud.closePanel(); va(); }
       }
       if (b.hasAttribute('data-pel-cont')) this.finish(e);
@@ -1979,7 +1987,7 @@ export class PelotaMatch {
       case 'serveReady': C.marcasFuera?.();   // (las marcas de los pelotazos del tanto de antes, fuera: court.js marca)
    // (cansado y con descansos, ya no hay aviso escrito: brilla el botón de la pelota y el descanso)
         this.callada = false;
-        if (g.reto) this.retoMarcador(); else this.hud.setScore(g.mode === 'rally' ? g.streak : g.score.you, g.mode === 'rally' ? '' : g.score.rival, g.server);
+        if (g.reto) this.retoMarcador(); else this.hud.setScore(g.mode === 'rally' ? g.streak : g.score.you, g.mode === 'rally' ? '' : g.score.rival, this.srv());
         this.bolaDelSaque();   // (quien saca elige la pelota del cestaño)
         // (la grada se calla para el saque; en el tanto de partido, contiene el aliento)
         this.rallyN = 0; this.golpazo = false; A.mood(0.2, 0.5);
@@ -2040,7 +2048,7 @@ export class PelotaMatch {
         break;
       }
       case 'descansoFin': if (this.desc) this.desc.fin = this.t; break;
-      case 'whiff': if (this.t - (this.lastSwing.you || -9) > 0.4) this.lastSwing.you = this.t; if (g.mode === 'rally') this.hud.quality(e.early ? (t.quality.early || TEXT.es.quality.early) : t.quality.whiff, '', 'whiff'); break;   // (pronto o tarde: solo entrenando)
+      case 'whiff': if (this.t - (this.lastSwing.you || -9) > 0.4) this.lastSwing.you = this.t; if (g.mode === 'rally' && !e.libre) this.hud.quality(e.early ? (t.quality.early || TEXT.es.quality.early) : t.quality.whiff, '', 'whiff'); break;   // (pronto o tarde: solo entrenando)
       case 'claim': this.hud.quality((t.pairs || TEXT.es.pairs).claim); break;   // (pides la pelota de tu compañero)
       // (la chapa: su destello, sin sacudir la cámara ni sonar: el «¡clonc!» del fallo no gustaba; el fallo se oye en los
       // aplausos)
@@ -2048,7 +2056,7 @@ export class PelotaMatch {
       case 'wall': if (!this.callada) { if (e.alta) A.chapa(0.8); else A.wall(); } break;
       case 'back': if (e.live) this.jugadaVa('back'); if (!this.callada) A.wall(); if (e.live) this.hud.golpe((t.shots || TEXT.es.shots).rebote, this.cols[g.side(g.rally?.by || 'you')]); break;   // el rebote: la pared de atrás, en el rótulo de quien la mandó
       case 'floor': this.botaT = this.t; if (!this.callada) A.floor(e.soft ? 0.5 : 0.8); break;   // (botaT: para el bote pronto, swingAnim)
-      case 'streak': if (g.reto) this.retoMarcador(); else this.hud.setScore(e.n, '', g.server); break;
+      case 'streak': if (g.reto) this.retoMarcador(); else this.hud.setScore(e.n, '', this.srv()); break;
       case 'reto': {   // (una pelota del reto: se rotula, se mueve la diana y el marcador dice cuántas llevas y lo que queda)
         const R = this.retoTxt();
         this.retoMarcador();
@@ -2148,7 +2156,8 @@ export class PelotaMatch {
   // (c también puede ser un diálogo entre los dos, comenta.js: una lista de turnos que se dicen seguidos; si falta la
   // grabación de alguno, su frase suelta de repuesto, .solo)
   // (hecho: lo que se hace si de verdad se dice; las frases del peloteo, para no repetir la jugada al cantar el tanto)
-  decir(c, ms = 0, siCalla = false, hecho = null) { if (!c) return; setTimeout(() => { if (!this.active) return; this.voz ||= new Voz(); if (siCalla && this.voz.habla_) return;
+  decir(c, ms = 0, siCalla = false, hecho = null) { if (!c) return; const tk = this.voz?.tok || 0; setTimeout(() => { if (!this.active) return; this.voz ||= new Voz(); if (siCalla && this.voz.habla_) return;
+    if ((this.voz.tok || 0) !== tk) return;   // (si entre medias se mandó callar —la chapa ya en el aire—, lo que estaba por decir ya no vale: no sale después, fuera de su momento)
     if (Array.isArray(c)) { if (!tiene(c)) { if (c.solo) this.decir(c.solo, 0, siCalla); return; } c.forEach((q, i) => { q.sigue = c[i + 1] || null; }); }
     const f = Array.isArray(c) ? c[0] : c;
     if (this.voz.habla(f)) { this.comT = this.t; hecho?.(); } if (subtitulos() && !this.hud.panelEl) this.hud.comenta(f); }, ms); }
@@ -2271,10 +2280,17 @@ export class PelotaMatch {
   // espera a que acaben (pasoCere: vozLista, y como mucho CERE.espera); saltando la salida, se cortan y lo que faltaba sale al empezar
   comSalida() {
     const c = this.com, C = this.cere; if (!C || !c?.on || this.game.mode !== 'match' || this.comIni) return;
-    const f = c.salida(this.prepCom()); if (!f || !tiene(f)) return;
+    const f = c.salida({ ...this.prepCom(), sinInicio: !!this.comLleg }); if (!f || !tiene(f)) return;
     this.comIni = true; this.comPre = true; this.comBienv = true; C.vozLista = false; C.vozT = C.t;
     const L = Array.isArray(f) ? f : [f]; L[L.length - 1].alFin = () => { if (this.cere === C) C.vozLista = true; };
-    this.voz?.calla(); this.decir(f, 250);
+    // (si aún suena lo de la llegada, detrás, sin cortarlo: encola; si no, como siempre)
+    if (this.comLleg && !this.vozParada()) { L[0].encola = true; this.decir(f, 0); } else { this.voz?.calla(); this.decir(f, 250); }
+  }
+  // LA LLEGADA, HABLADA: en cuanto se ve el frontón, la bienvenida y dónde se juega (comenta.js, llegada); la salida sigue con lo demás
+  comLlegada() {
+    const c = this.com; if (!c?.on || this.game.mode !== 'match' || this.comBienv || this.comIni) return;
+    const f = c.llegada(this.prepCom()); if (!f || !tiene(f)) return;
+    this.comBienv = true; this.comLleg = true; this.decir(f, 600);
   }
   // (¿la voz está parada? Sin sonido de verdad —el contexto del audio parado, en las pruebas—, la frase no avisa de su final: se da por acabada
   // pasado su tiempo; voz.js, fin)
@@ -2776,7 +2792,10 @@ export class PelotaMatch {
       if (P.est) P.yaw = yaw = Math.atan2(P.est.ux, P.est.uz);
       if (D?.salto) P.yaw = yaw;   // (y en el fundido, ya mirando hacia donde toca: sin darse la vuelta a la vista)
       // (y el giro, sin latigazos: como mucho 7 rad/s, que es lo que gira alguien al arrancar a correr)
-      { const dYaw = Math.atan2(Math.sin(yaw - (P.yaw ?? yaw)), Math.cos(yaw - (P.yaw ?? yaw))) * (1 - Math.exp(-12 * dt)); const tope = (g.phase === 'point' && (P.speed || 0) < 0.6 && S.v < 0.6 ? 3 : 7) * dt; P.yaw = P.yaw == null ? yaw : P.yaw + Math.max(-tope, Math.min(tope, dYaw)); }   // (entre tanto y tanto, con calma)
+      // (fuera del juego —la salida, la chapa, entre tantos, el final—, el giro es lento y seguido: como mucho 2 rad/s parado. El autor, 16 dic
+      // 2026, con su vídeo de la fila antes de la chapa: «no quiero movimientos rápidos y robóticos… movimientos lentos, continuados, fluidos»)
+      { const enJuego = g.phase === 'rally' || g.phase === 'servePrep' || (P.speed || 0) > 2.5 || S.v > 2.5, quieto = (P.speed || 0) < 0.6 && S.v < 0.6;
+        const dYaw = Math.atan2(Math.sin(yaw - (P.yaw ?? yaw)), Math.cos(yaw - (P.yaw ?? yaw))) * (1 - Math.exp(-(enJuego ? 12 : 4.5) * dt)); const tope = (enJuego ? 7 : quieto ? 2 : 3.5) * dt; P.yaw = P.yaw == null ? yaw : P.yaw + Math.max(-tope, Math.min(tope, dYaw)); }   // (entre tanto y tanto, con calma)
       side.obj.rotation.y = grp.rotation.y + P.yaw + (this.o.yawOffset || 0);
       const swingAge = this.t - (this.lastSwing[who] || -9);
       // preparación del golpe: cuando la pelota viene hacia quien le toca, echa el brazo atrás (más cuanto más cerca)

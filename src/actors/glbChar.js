@@ -19,8 +19,22 @@ import { espaldaEnV, espaldaMusculos, pantalonLiso } from './espaldaCuerpo.js'; 
 import { arrugasAxila, pielArrugas } from './arrugasAxila.js';   // (y las arrugas de la camiseta en las axilas)
 import { camisetaReal } from './camisetaReal.js';   // (y su camiseta, dibujada píxel a píxel)
 import { sinCabeza } from '../pelota/sinCabeza.js';   // (el cuerpo nuevo: las manos fuera de la cabeza, dentro de su ajuste; armSwing)
+import { QUALITY } from '../util/quality.js';
 
 const cache = new Map();
+globalThis.__cacheGlb = cache;
+// LA SOMBRA DE CADA PIE (16 dic 2026; el autor: «me sigue pareciendo que los jugadores levitan… un pequeño margen de levitación con respecto al
+// suelo»). Medido en el partido: la suela, en el suelo —a ±1 cm—. Lo que faltaba en el móvil, sin sombras de verdad (calidad baja), es lo que
+// pega un pie al suelo a la vista: solo había un disco difuso de casi un metro bajo el cuerpo, y nada debajo de los pies. Ahora, en el partido
+// —sombrasPies, game/fronton.js—, cada pie lleva la suya: pequeña, alargada como el pie, oscura donde apoya y que se aclara al levantarlo
+let SOMBRA_PIES = false, SP_TEX = null, SP_GEO = null;
+export const sombrasPies = (on) => { SOMBRA_PIES = !!on; };
+const _spA = new THREE.Vector3(), _spB = new THREE.Vector3(), _spR = new THREE.Vector3();
+function texPie() {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const r = g.createRadialGradient(32, 32, 1, 32, 32, 31); r.addColorStop(0, 'rgba(0,0,0,0.95)'); r.addColorStop(0.5, 'rgba(0,0,0,0.82)'); r.addColorStop(0.72, 'rgba(0,0,0,0.45)'); r.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}   // (para medir desde las herramientas cuánto ocupa lo guardado: tools/_tmp-ver)
 let loader = null;
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _Y = new THREE.Vector3(0, 1, 0);
 const _qBoca = new THREE.Quaternion(), _ejeBoca = new THREE.Vector3(1, 0, 0);   // (la mandíbula del pelotari base abre girando sobre su X)
@@ -1654,7 +1668,9 @@ export class GlbChar {
   get clips() { return Object.keys(this.actions); }
 
   /** Cambia al clip indicado con fundido. */
-  play(name, fade = FADE) {
+  // (fadeK: los que no juegan —botilleros, jueces— funden un clip con otro más despacio, sin cambios bruscos: el autor, 16 dic 2026, «no
+  // quiero movimientos rápidos y robóticos»; game/fronton.js)
+  play(name, fade = FADE * (this.fadeK || 1)) {
     const a = this.actions[name];
     if (!a || this.current === a) return a;
     // (FUNDIDOS QUE SE CORTAN A MEDIAS, SIN SALTOS. Si el clip de antes aún no había entrado del todo —de andar a quieto y, a las dos
@@ -1902,6 +1918,34 @@ export class GlbChar {
     if (this._bolaSig?.vale) { const B = this._bolaSig; B.vale = false; this.root.updateMatrixWorld(true); const d = B.h.getWorldPosition(this._bolaD || (this._bolaD = new THREE.Vector3())).sub(B.h0);
       if (d.lengthSq() > 1e-8 && B.bola?.parent) { B.w.add(d); B.bola.position.copy(B.bola.parent.worldToLocal(this._bolaD.copy(B.w))); } }
     this._updateSprings(dt);
+    if (SOMBRA_PIES || this._sp) this._sombraPies(dt);
+  }
+  // (la sombra de cada pie: ver sombrasPies, arriba)
+  _sombraPies(dt) {
+    let S = this._sp;
+    if (!SOMBRA_PIES || QUALITY !== 'low') { if (S) for (const m of S.m) m.visible = false; return; }
+    let top = this.root; while (top.parent) top = top.parent;
+    if (!top.isScene) { if (S) for (const m of S.m) m.visible = false; return; }
+    if (!S) {
+      const B = {}; this.root.traverse(o => { if (o.isBone) for (const k of ['LeftFoot', 'LeftToeBase', 'RightFoot', 'RightToeBase']) if (!B[k] && o.name.endsWith(k)) B[k] = o; });
+      if (!B.LeftFoot || !B.RightFoot) { this._sp = { m: [] }; return; }
+      SP_TEX ||= texPie(); SP_GEO ||= new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+      const m = ['Left', 'Right'].map(() => { const x = new THREE.Mesh(SP_GEO, new THREE.MeshBasicMaterial({ map: SP_TEX, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+        x.renderOrder = 1; x.frustumCulled = false; x.userData.noShadow = true; x.name = 'sombra-pie'; return x; });
+      S = this._sp = { B, m, base: null };
+    }
+    if (!S.m.length) return;
+    let vis = true; for (let o = this.root; o; o = o.parent) if (!o.visible) { vis = false; break; }
+    for (const m of S.m) { if (m.parent !== top) top.add(m); m.visible = vis; }
+    if (!vis) return;
+    const y0 = this.root.getWorldPosition(_spR).y, h = [], P = [];
+    for (const s of ['Left', 'Right']) { const F = S.B[s + 'Foot'], T = S.B[s + 'ToeBase'] || F; F.getWorldPosition(_spA); T.getWorldPosition(_spB);
+      h.push(Math.min(_spA.y, _spB.y) - y0); P.push([_spA.x, _spA.z, _spB.x, _spB.z]); }
+    // (a qué altura queda el hueso del pie cuando apoya: baja al momento con el pie más bajo y sube muy despacio)
+    const lo = Math.min(h[0], h[1]); S.base = S.base == null ? lo : Math.min(S.base + (dt || 0) * 0.02, lo);
+    for (let i = 0; i < 2; i++) { const m = S.m[i], [ax, az, bx, bz] = P[i], dx = bx - ax, dz = bz - az, L = Math.max(0.06, Math.hypot(dx, dz));
+      const k = THREE.MathUtils.clamp(1 - (h[i] - S.base) / 0.16, 0, 1); m.visible = k > 0.03; m.material.opacity = 0.78 * k;
+      m.position.set(ax + dx * 0.55, y0 + 0.018, az + dz * 0.55);   /* (a 2 cm: a 6 mm la tapaba el suelo del frontón y no se veía) */ m.rotation.set(0, Math.atan2(dx, dz), 0); m.scale.set(0.22, 1, Math.max(0.36, L * 1.2 + 0.24)); }   // (más grande que la zapatilla —11 por 28 cm—: si no, quedaba escondida debajo y no se veía)
   }
 
   // LOS PIES, FIRMES EN EL SUELO (7 dic 2026, el autor: «el jugador al sacar no toca el suelo, va como levitando»; «es muy
@@ -2463,6 +2507,7 @@ export class GlbChar {
   cierraMano(v) { this.mano('R', v ? 'mango' : null); }
 
   dispose() {
+    if (this._sp) { for (const m of this._sp.m) { m.parent?.remove(m); m.material.dispose(); } this._sp = null; }
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.root);
     if (this.eyeMat) { this.eyeMat.map && this.eyeMat.map.dispose(); this.eyeMat.dispose(); }
