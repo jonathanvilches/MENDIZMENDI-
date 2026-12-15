@@ -1,0 +1,1 @@
+var e=new URL(`fin-clave-cortada-CLgS2A40.mp3`,import.meta.url).href;export{e as default};

@@ -1,0 +1,1 @@
+var e=new URL(`fin-clave-dosparedes-BP04-Wi-.mp3`,import.meta.url).href;export{e as default};
