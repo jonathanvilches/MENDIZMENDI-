@@ -1822,7 +1822,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     const animYou = (obj, st, dt) => {
       stYou.v = st;
       P.pos.copy(obj.position); P.heading = obj.rotation.y;
-      if (rig.char) { rig.char.back = st.back; rig.char.lado = st.lado; rig.char.esprint = !!st.esprint; rig.char.paseo = !!st.paseo; } rig.update(dt, st.speed, true, 0); if (PILOTA_APP) separaPelotari(rig.char, brazosLibres(st), dt);
+      if (rig.char) { rig.char.back = st.back; rig.char.lado = st.lado; rig.char.esprint = !!st.esprint; rig.char.paseo = !!st.paseo; } rig.update(dt, st.speed, true, st.giro || 0); if (PILOTA_APP) separaPelotari(rig.char, brazosLibres(st), dt);   /* (st.giro: al girarse, la cabeza va por delante; glbChar.js) */
       once('you', 'swing', st.swing >= 0, () => rig.doAct?.('hit', 0.5, st.golpe));
       once('you', 'estirada', st.estirada, () => rig.doAct?.('estirada', 0, st.estiradaN));   // (se tira a por la pelota: game.js, estiradaPara)
       once('you', 'won', st.won, () => rig.doCheer?.());
@@ -1834,7 +1834,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     const animRival = (obj, st, dt = 1 / 60) => {
       stRival.v = st;
       rival.pos.copy(obj.position); rival.heading = obj.rotation.y; rival.speed = st.speed;
-      if (red) { red.char.back = st.back; red.char.lado = st.lado; red.char.esprint = !!st.esprint; red.char.paseo = !!st.paseo; red.update(dt, st.speed, true, 0); if (PILOTA_APP) separaPelotari(red.char, brazosLibres(st), dt); }
+      if (red) { red.char.back = st.back; red.char.lado = st.lado; red.char.esprint = !!st.esprint; red.char.paseo = !!st.paseo; red.update(dt, st.speed, true, st.giro || 0); if (PILOTA_APP) separaPelotari(red.char, brazosLibres(st), dt); }
       once('rival', 'swing', st.swing >= 0, () => red ? red.doAct('hit', 0.5, st.golpe) : rival.anim?.doAct?.('throw', 0.35));
       once('rival', 'estirada', st.estirada, () => red?.doAct('estirada', 0, st.estiradaN));
       once('rival', 'won', st.won, () => red?.doCheer());

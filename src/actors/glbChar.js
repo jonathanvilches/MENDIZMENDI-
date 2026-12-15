@@ -36,10 +36,11 @@ function texPie() {
   g.fillStyle = r; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }   // (para medir desde las herramientas cuánto ocupa lo guardado: tools/_tmp-ver)
 let loader = null;
-const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _Y = new THREE.Vector3(0, 1, 0);
+const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _Y = new THREE.Vector3(0, 1, 0), _GV = new THREE.Vector3();
 const _qBoca = new THREE.Quaternion(), _ejeBoca = new THREE.Vector3(1, 0, 0);   // (la mandíbula del pelotari base abre girando sobre su X)
 // (los huesos que vigila _sinTirones: el tronco, la cabeza, los brazos y las piernas —no los dedos, que mueve dedos.js, ni los
 // de giro, que se sacan del brazo al final—; y los del golpe, que cerca del contacto van sueltos)
+const LOCO = ['Walk', 'Paseo', 'Run', 'Sprint', 'LateralL', 'LateralR', 'ShuffleL', 'ShuffleR'];   // (los clips de andar y correr)
 const PIERNA = /(UpLeg|Leg|Foot|ToeBase)$/, HUESOS_FLUIDOS = /(Hips|Spine\d?|Neck|Head|Shoulder|Arm|ForeArm|Hand|UpLeg|Leg|Foot|ToeBase)$/, DEL_GOLPE = /(Spine\d?|Shoulder|Arm|ForeArm|Hand)$/, TIRON_JUEGO = 28;
 const _sp = new THREE.Quaternion(), _sd = new THREE.Quaternion();
 // (los pies en el suelo, _pisaSuelo: los movimientos en que el pie más bajo no tiene por qué pisar en cada imagen —la carrera,
@@ -1838,6 +1839,12 @@ export class GlbChar {
       else if (this.back) scale = -scale;   // hacia atrás sin darse la vuelta (el pelotari, mirando al frontis): el paso al revés
       this.play(want);
       if (this.current) this.current.timeScale = scale;
+      // (AL PARARSE, EL ÚLTIMO PASO SE APAGA —15 dic 2026; el autor: «Todos los movimientos tienen que ser orgánicos y que tengan una
+      // lógica»—. El clip de andar que se va fundiendo seguía dando pasos a su ritmo durante el fundido, con el cuerpo ya parado: los
+      // pies patinaban en el sitio, 3 cm en una imagen al llegar a la fila de la salida. Ahora su ritmo baja a cero en una décima, el
+      // pie que pisaba se queda y el otro acaba de posarse; el anclaje —_anclaPies— da el paso que falte. SIN=__sinFrenoPaso)
+      if (gn === 'Idle' && !globalThis.__sinFrenoPaso) for (const k of LOCO) {
+        const a = this.actions[k]; if (a && a !== this.current && a.isRunning() && a.getEffectiveWeight() > 0) a.timeScale *= Math.exp(-dt / 0.1); }
     }
     // lo que el ajuste de después (post: el armado del brazo, el encorvado del cansancio, la postura al volante) dejó en los
     // huesos en la imagen anterior, se deshace antes de animar: el mixer solo escribe un hueso cuando su valor cambia de
@@ -1848,6 +1855,9 @@ export class GlbChar {
     if (this._pisa) { this._pisa.h.position.copy(this._pisa.p0); this._pisa = null; }
     const A = this._antesPost;
     if (A?.vale) { for (let i = 0; i < A.b.length; i++) { A.b[i].quaternion.copy(A.q[i]); A.b[i].position.copy(A.p[i]); } A.vale = false; }
+    // (y el giro de mirada de la imagen anterior —pecho, cuello y cabeza que se adelantan al girar—, deshecho: en un hueso que el clip
+    // tiene quieto se sumaba imagen tras imagen y la cabeza acababa dando la vuelta entera)
+    if (this._giroHecho) { for (const [b, eje, a] of this._giroHecho) b.quaternion.premultiply(_q.setFromAxisAngle(eje, -a)); this._giroHecho = null; }
     // los huesos que se tocan después del mixer vuelven a su base (un clip puede no animarlos)
     for (const b of this.postBones) b.quaternion.copy(b.userData.q0);
     this.mixer.update(dt);
@@ -1902,7 +1912,18 @@ export class GlbChar {
     this.look.lerp(this.lookTarget, Math.min(1, dt * 14));
     if (this.eyeMat && this.eyeMat.map) this.eyeMat.map.offset.set(-this.look.x * 0.035, -this.look.y * 0.025);
     // la cabeza se adelanta a los giros (mira hacia donde va a torcer)
-    if (this.headBone && Math.abs(this.headYaw) > 1e-3) { _q.setFromAxisAngle(_Y, this.headYaw); this.headBone.quaternion.multiply(_q); }
+    // (EL GIRO EMPIEZA POR LA MIRADA —15 dic 2026; el autor: «Aprovecha que los pelotaris tienen muchísimos puntos de movimiento y de giro»—:
+    // al girarse, la cabeza va por delante, el cuello y el tronco la siguen y la cadera y los pies llegan los últimos. headYaw, repartido de
+    // arriba abajo: el pecho una cuarta parte, el cuello otra y la cabeza el resto)
+    if (this.headBone && Math.abs(this.headYaw) > 1e-3) {
+      const sp = this._giroSp ??= (this.bones.Spine2 || this.bones.mixamorigSpine2 || null), nk = this._giroNk ??= (this.bones.Neck || this.bones.mixamorigNeck || null);
+      const kS = sp ? 0.25 : 0, kN = nk ? 0.25 : 0;
+      // (alrededor de la vertical del mundo, pasada al espacio de cada hueso: el eje propio de la cabeza no apunta justo arriba y girada
+      // sobre él se iba hacia el lado contrario al giro)
+      const H = this._giroHecho = [];
+      for (const [b, a] of [[sp, this.headYaw * kS], [nk, this.headYaw * kN], [this.headBone, this.headYaw * (1 - kS - kN)]]) if (b?.parent) {
+        const eje = _GV.set(0, 1, 0).applyQuaternion(b.parent.getWorldQuaternion(_q).invert()).clone();
+        b.quaternion.premultiply(_q.setFromAxisAngle(eje, a)); H.push([b, eje, a]); } }
     for (const b of this.eyeBones) { _q.setFromEuler(_e.set(-this.look.y * 0.18, 0, this.look.x * 0.22)); b.quaternion.multiply(_q); }
     // (cuerpo nuevo: las clavículas a su sitio antes de los ajustes —la mano que va a la pelota y la pelota en la mano se
     // colocan ya con el hombro donde queda—; los huesos de giro, otra vez al final)
@@ -2049,7 +2070,14 @@ export class GlbChar {
     const v = this.speed || 0, wq = mueve ? 0 : Math.max(0, Math.min(1, 1 - (v - 0.45) / 0.35)) * (1 - Math.min(1, Math.max(0, this._gePiernas ?? 0) * 3));
     const A = this._anc || (this._anc = { w: 0, pies: null, P: [new THREE.Vector3(), new THREE.Vector3()], Q: [new THREE.Quaternion(), new THREE.Quaternion()], paso: [null, null], hay: false,
       a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), d: new THREE.Vector3(), e: new THREE.Vector3(), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), q3: new THREE.Quaternion(), r0: new THREE.Vector3(), Y: new THREE.Vector3(0, 1, 0) });
-    A.w += (wq - A.w) * (1 - Math.exp(-dt / (wq > A.w ? 0.12 : 0.06)));
+    // (AL PARARSE DESPUÉS DE ANDAR O CORRER, LOS PIES SE PLANTAN AL MOMENTO donde pisaban —15 dic 2026; el autor: «Todos los movimientos
+    // tienen que ser orgánicos y que tengan una lógica»—. El anclaje entraba poco a poco —una décima larga— y, mientras, el fundido de andar a
+    // quieto llevaba los pies de la zancada a la postura de parado: medido paso a paso, 3 cm por imagen, 40 cm en dos décimas, los dos
+    // pies patinando. Ahora se quedan donde estaban y el que ha quedado lejos de su sitio da un paso —el paso de asentarse que da
+    // cualquiera al pararse—. SIN=__sinFrenoPaso)
+    const loco = /^(Run|Sprint|Walk|Paseo|Lateral|Shuffle|Back|Jog)/.test(n), deAndar = A.loco && !loco && !mueve && !globalThis.__sinFrenoPaso; A.loco = loco;
+    if (deAndar && A.hay && wq > 0.5) A.w = wq;
+    else A.w += (wq - A.w) * (1 - Math.exp(-dt / (wq > A.w ? 0.12 : 0.06)));
     if (!A.pies) A.pies = ['Left', 'Right'].map(s => { const B = {}; this.root.traverse(o => { if (o.isBone) for (const k of ['UpLeg', 'Leg', 'Foot']) if (!B[k] && new RegExp('(^|[^A-Za-z])' + s + k + '$').test(o.name.replace(/^mixamorig:?/, ' '))) B[k] = o; }); return B.UpLeg && B.Leg && B.Foot && B.Leg.parent === B.UpLeg && B.Foot.parent === B.Leg ? B : null; });
     if (!A.pies[0] || !A.pies[1]) return;
     this.root.updateMatrixWorld(true);
@@ -2337,7 +2365,10 @@ export class GlbChar {
     // vibrando»—. Al apoyar el pie, el ajuste que lo pega al suelo —_pisaSuelo— dobla la pierna de golpe; el alisado, que sigue la inercia de
     // cada hueso, se pasaba y volvía: el pie iba 20 cm adelante y atrás en un cuarto de segundo, en cada paso. Medido paso a paso a 60
     // imágenes por segundo, tools/_tmp-ver/pie-paseo2.mjs. Las piernas de andar, el paseo y la carrera ya vienen suaves de su movimiento)
-    const anda = !this.oneShot && /^(Walk|Paseo|Run|Sprint|Lateral|Shuffle)/.test(this.currentName || '');
+    // (y mientras se apaga el paso al pararse —el fundido de andar a quieto—: alisadas, las piernas seguían la inercia del paso y el pie
+    // avanzaba 3 cm más de golpe al pararse. SIN=__sinFrenoPaso)
+    let anda = !this.oneShot && /^(Walk|Paseo|Run|Sprint|Lateral|Shuffle)/.test(this.currentName || '');
+    if (!anda && !this.oneShot && !globalThis.__sinFrenoPaso) for (const k of LOCO) { const a = this.actions[k]; if (a && a.isRunning() && a.getEffectiveWeight() > 0.02) { anda = true; break; } }
     const M = globalThis.__fluido ||= { imagenes: 0, alisados: 0, peor: 0 }; M.imagenes++;   // (para las pruebas)
     for (let i = 0; i < S.b.length; i++) {
       const b = S.b[i], q = b.quaternion, q1 = S.q1[i], q2 = S.q2[i];
@@ -2635,7 +2666,8 @@ export class GlbRig {
     // la velocidad que mueve las piernas se suaviza: medida fotograma a fotograma salta un poco (choques, cuestas,
     // fotogramas desiguales) y el ritmo de los pasos cambiaba de golpe
     this.legSpeed = this.legSpeed == null ? speed : this.legSpeed + (speed - this.legSpeed) * Math.min(1, dt * 10);
-    if (speed < 0.05 && this.legSpeed < 0.3) this.legSpeed = speed;
+    // (parado ya, andando despacio: se para de una vez —con 0,3 las piernas daban aún dos pasos en el sitio con el cuerpo quieto—)
+    if (speed < 0.05 && this.legSpeed < 0.6) this.legSpeed = speed;
     c.setSpeed(this.legSpeed);
     // cuerpo vivo: se inclina hacia dentro en las curvas (más cuanto más corre), hacia delante al arrancar
     // y al correr, y la cabeza se adelanta al giro
@@ -2649,7 +2681,7 @@ export class GlbRig {
       const wantPitch = recto ? 0 : cl(acc * 0.01, -0.05, 0.09) + (speed > 4.6 ? 0.07 : speed > 0.4 ? 0.02 : 0);
       this.roll += (wantRoll - this.roll) * Math.min(1, dt * 7);
       this.pitch += (wantPitch - this.pitch) * Math.min(1, dt * 5);
-      this.headYaw += (cl(tr * 0.16, -0.45, 0.45) - this.headYaw) * Math.min(1, dt * 9);
+      this.headYaw += (cl(tr * 0.24, -0.45, 0.45) - this.headYaw) * Math.min(1, dt * 6);
       c.root.rotation.set(this.pitch, 0, this.roll);
       c.headYaw = this.headYaw;
     }

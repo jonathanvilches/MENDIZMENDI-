@@ -810,7 +810,8 @@ export class PelotaMatch {
     if (C.fase === 'va') {
       if ((Object.values(C.pts).every(p => p.llego) && this.juecesCere('listos')) || C.t > 9 + CERE.fila / CERE_V) this.saludaCere();
     } else if (C.fase === 'saluda') {
-      if (C.t - C.t0 > 1) C.salu = false;
+      // (cada uno saluda cuando ya se ha dado la vuelta hacia la grada —primero se para, luego se gira, luego saluda—: hasta 2,4 s)
+      if (C.t - C.t0 > 2.4) C.salu = false;
       // (la cámara se acerca a la chapa —1,6 s— cuando los comentaristas acaban de presentar el partido —comSalida—, y como mucho a los
       // CERE.espera; sin ellos, como antes, a los 1,2 s del saludo. Mientras, todos quietos en la fila, de cara a la grada)
       const lista = C.vozLista !== false || (C.t - (C.vozT ?? 0) > 2 && this.vozParada()) || C.t - C.t0 > CERE.espera;
@@ -2800,9 +2801,18 @@ export class PelotaMatch {
         const err = Math.atan2(Math.sin(yaw - (P.yaw ?? yaw)), Math.cos(yaw - (P.yaw ?? yaw)));
         if (P.yaw == null) { P.yaw = yaw; P.yawV = 0; }
         else if (enJuego) { const dYaw = err * (1 - Math.exp(-12 * dt)), tope = 7 * dt; P.yaw += Math.max(-tope, Math.min(tope, dYaw)); P.yawV = 0; }
-        else { const w0 = quieto ? 3.4 : 4.6, h = Math.min(dt, 0.05), vMax = quieto ? 2.2 : 3.5; let v = P.yawV || 0;
-          for (let r = dt; r > 1e-6; r -= h) { const k = Math.min(h, r); v += (w0 * w0 * Math.atan2(Math.sin(yaw - P.yaw), Math.cos(yaw - P.yaw)) - 2 * w0 * v) * k; v = Math.max(-vMax, Math.min(vMax, v)); P.yaw += v * k; }
-          P.yawV = v; } }   // (entre tanto y tanto, con calma)
+        else {
+          // (PRIMERO SE PARA, LUEGO SE GIRA —15 dic 2026; el autor: «Todos los movimientos tienen que ser orgánicos y que tengan una lógica. No
+          // giros que resbalen o movimientos rápidos»—. Al llegar a su sitio andando, durante un tercio de segundo sigue mirando adonde iba y
+          // solo después se da la vuelta, ya con los pies apoyados, dando pasos (glbChar.js, _anclaPies): antes empezaba a girarse con el paso
+          // de andar aún acabándose y los dos pies resbalaban por el suelo. Y gira más despacio, como una persona tranquila)
+          // (parado de verdad, no solo andando despacio al llegar: con paso lento ya cuenta como «quieto» y la espera se gastaba andando)
+          const parado = (P.speed || 0) < 0.1 && S.v < 0.1; S.paradoT = parado ? (S.paradoT || 0) + dt : 0;
+          const espera = quieto && S.paradoT < 0.35 && Math.abs(err) > 0.3, meta = espera ? P.yaw : yaw;
+          const w0 = quieto ? 2.8 : 4.2, h = Math.min(dt, 0.05), vMax = quieto ? 2.1 : 3.2; let v = P.yawV || 0;   // (el tope, por encima de lo que pide el muelle en un cuarto de vuelta: si lo toca, gira a velocidad fija, de robot)
+          for (let r = dt; r > 1e-6; r -= h) { const k = Math.min(h, r); v += (w0 * w0 * Math.atan2(Math.sin(meta - P.yaw), Math.cos(meta - P.yaw)) - 2 * w0 * v) * k; v = Math.max(-vMax, Math.min(vMax, v)); P.yaw += v * k; }
+          P.yawV = v; }
+        P.yawErr = Math.atan2(Math.sin(yaw - P.yaw), Math.cos(yaw - P.yaw)); }   // (entre tanto y tanto, con calma)
       side.obj.rotation.y = grp.rotation.y + P.yaw + (this.o.yawOffset || 0);
       const swingAge = this.t - (this.lastSwing[who] || -9);
       // preparación del golpe: cuando la pelota viene hacia quien le toca, echa el brazo atrás (más cuanto más cerca)
@@ -2825,12 +2835,12 @@ export class PelotaMatch {
       const paredes = this.court?.group ? (this._paredes ||= { g: this.court.group, x0: -COURT.W / 2, x1: this.court?.tipo === 'trinquete' ? COURT.W / 2 : null, z0: 0 }) : null;
       // (paseo: andando fuera del juego —la fila de la salida y la vuelta de la chapa, ir a dar la mano, ir hasta su botillero—, el andar de
       // paseo; glbChar.js, Paseo)
-      const st = { bola: this.court?.ball || null, paredes, speed: CE && this.cere?.manos ? (CE.v || 0) : Math.max(PV.speed || 0, S.v), back, paseo: !!(CE || CH || S.anda), esprint: !!(who === 'you' && !g.autoplay ? P.esprint : P.sprint), act: P.act, actT: P.actT, wind, swing: swingAge < 0.4 ? swingAge / 0.4 : -1,
+      const st = { giro: P.yawV || 0, bola: this.court?.ball || null, paredes, speed: CE && this.cere?.manos ? (CE.v || 0) : Math.max(PV.speed || 0, S.v), back, paseo: !!(CE || CH || S.anda), esprint: !!(who === 'you' && !g.autoplay ? P.esprint : P.sprint), act: P.act, actT: P.actT, wind, swing: swingAge < 0.4 ? swingAge / 0.4 : -1,
         // (y al acabar el partido, el que gana celebra donde está antes de darse la mano: manosFin, espera)
         won: (g.phase === 'point' && P.act === 'cheer') || !!(this.cere?.manos && this.cere.fase === 'espera' && this.cere.gana === who),
         // (acabado el partido, el que lo gana baila: cada pelotari, su baile; actors/glbChar.js, doDance. Con el apretón de manos, cuando se
         // va el otro: manosFin, despide)
-        baila: g.phase === 'end' && g.mode !== 'rally' && (!this.cere?.manos || (this.cere.fase === 'despide' && this.cere.gana === who)) && (g.score.you > g.score.rival) === (g.side(who) === 'you'), lost: g.phase === 'point' && P.act === 'sad', saluda: !!this.entra?.ok[who] || this.cere?.salu === true || this.cere?.salu === who,
+        baila: g.phase === 'end' && g.mode !== 'rally' && (!this.cere?.manos || (this.cere.fase === 'despide' && this.cere.gana === who)) && (g.score.you > g.score.rival) === (g.side(who) === 'you'), lost: g.phase === 'point' && P.act === 'sad', saluda: !!this.entra?.ok[who] || (this.cere?.salu === true && Math.abs(P.yawErr || 0) < 0.4) || this.cere?.salu === who,
         apreton: !!(this.cere?.manos && this.cere.fase === 'mano' && this.cere.t - this.cere.t0 > 0.2 && this.cere.t - this.cere.t0 < MANOS.mano - 0.35),
         // (el cansancio se ve: encorvado y respirando deprisa, más entre tanto y tanto; glbChar.js, armSwing)
         // (y en su descanso, encorvado recuperando el aire aunque aún le quede energía: se ve que descansa)
