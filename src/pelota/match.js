@@ -478,7 +478,8 @@ export class PelotaMatch {
     this.hud.setNames?.(this.label('you'), this.label('rival'));
     this.hud.fichas(o.mode !== 'rally');
     this.hud.setScore(0, 0, this.game.server, o.mode === 'rally' ? this.txt.rally(this.game.target) : this.txt.to(this.game.target));
-    this.hud.setRonda?.(rondaGrande(o.camp?.ronda, this.lang === 'eu'));   // (cuartos, semifinal o final, en grande: hud.js)
+    // (cuartos, semifinal o final, en grande solo antes del partido —«Preparando el frontón» y la presentación—, no en el marcador: el
+    // autor, 16 dic 2026, «Que salga en grande solo en las fichas anteriores no en esta»)
     if (o.mode === 'rally') this.hud.setScore(0, '', this.game.server, this.txt.rally(this.game.target));
     if (this.game.reto) this.retoMarcador();
     this.dianaPon();
