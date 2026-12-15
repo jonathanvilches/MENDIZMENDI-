@@ -21,6 +21,8 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Peticiones entre ventanas
 
+- **Aviso de Pelota · personajes (coordina) a Pelota · juego y a quien lleve `src/pelota/hud.js` o `src/pelota/match.js`** (16 dic, publicación 136; el autor, con una captura de la repetición: «Que salga en grande solo en las fichas anteriores no en esta»): cuartos, semifinal y final ya no salen en grande en el marcador del partido (fuera `setRonda`, `pintaMid` y el CSS `.pel-mid.grande`); siguen en grande en «Preparando el frontón» (townDeportes) y en la presentación (`pv-gran`).
+
 - **Aviso de Pelota · personajes (coordina) a quien lleve `src/actors/crowdAnim.js` o `src/game/fronton.js`** (16 dic, publicación 135; el autor: «Los espectadores deben verse perfecto de calidad»):
   - `crowdAnim.js`, `lejosFino`: la figura de lejos ya no junta vértices por celdas; es la entera simplificada con meshoptimizer (`meshoptimizer/simplifier`, `simplifyWithAttributes`, cargado aparte): 3.500 triángulos (`TRIS_LEJOS`), los mismos vértices con su textura, huesos y pesos —comparte la malla con la entera, no gasta memoria—. La cara y las manos salen igual que en la entera; `simplifica` queda solo de reserva.
   - `fronton.js`: en 3D con esqueleto, 300 en el móvil (160 en el ligero), 400 en media y 600 en alta (antes 140/80/180/240); los retratos, solo al fondo. Rendimiento medido: 6 ms de lógica y 3 ms de dibujo por imagen en el ordenador.
@@ -1107,6 +1109,8 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
   Los vecinos y su calidad son vuestros (el autor, 18 nov: «los vecinos los están haciendo en otro chat»).
 
 ## Última publicación
+
+- 16 dic (136), la hizo Pelota · personajes, que coordina (el autor: «Que salga en grande solo en las fichas anteriores no en esta»): la ronda en grande solo antes del partido, no en el marcador. Código 5affec7a; llega hasta ese commit.
 
 - 16 dic (135), la hizo Pelota · personajes, que coordina (el autor: «Los espectadores deben verse perfecto de calidad»): figura de lejos del público simplificada de verdad (misma cara y manos que la entera) y el doble de espectadores en 3D. Código 921da0ce; llega hasta ese commit.
 
