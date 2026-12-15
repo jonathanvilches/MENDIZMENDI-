@@ -1,0 +1,1 @@
+var e=new URL(`zona-sanguesa-D46yfUDF.mp3`,import.meta.url).href;export{e as default};

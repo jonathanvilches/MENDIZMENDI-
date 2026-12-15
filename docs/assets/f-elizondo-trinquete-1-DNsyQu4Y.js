@@ -1,0 +1,1 @@
+var e=new URL(`f-elizondo-trinquete-1-D6HTHuet.mp3`,import.meta.url).href;export{e as default};

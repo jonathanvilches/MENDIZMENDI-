@@ -1,0 +1,1 @@
+var e=new URL(`f-euskal-jai-berri-2-CM3ciRef.mp3`,import.meta.url).href;export{e as default};

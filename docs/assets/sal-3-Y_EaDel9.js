@@ -1,0 +1,1 @@
+var e=new URL(`sal-3-BnDTCsab.mp3`,import.meta.url).href;export{e as default};

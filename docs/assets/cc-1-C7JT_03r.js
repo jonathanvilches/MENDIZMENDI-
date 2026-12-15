@@ -1,0 +1,1 @@
+var e=new URL(`cc-1-CpisOjoS.mp3`,import.meta.url).href;export{e as default};

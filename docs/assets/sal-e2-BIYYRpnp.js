@@ -1,0 +1,1 @@
+var e=new URL(`sal-e2-DZ_Tsfik.mp3`,import.meta.url).href;export{e as default};

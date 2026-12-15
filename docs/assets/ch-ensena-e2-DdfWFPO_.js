@@ -1,0 +1,1 @@
+var e=new URL(`ch-ensena-e2-Buum_Des.mp3`,import.meta.url).href;export{e as default};

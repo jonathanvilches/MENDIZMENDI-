@@ -1,0 +1,1 @@
+var e=new URL(`vu-1-BtxImGN8.mp3`,import.meta.url).href;export{e as default};

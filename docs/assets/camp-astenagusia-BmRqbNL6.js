@@ -1,0 +1,1 @@
+var e=new URL(`camp-astenagusia-B6-Y5f97.mp3`,import.meta.url).href;export{e as default};
