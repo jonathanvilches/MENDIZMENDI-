@@ -1,1 +1,0 @@
-var e=new URL(`ch-rojo-xabier-X5ml5DLs.mp3`,import.meta.url).href;export{e as default};

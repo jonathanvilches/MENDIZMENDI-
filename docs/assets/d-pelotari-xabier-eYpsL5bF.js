@@ -1,0 +1,1 @@
+var e=new URL(`d-pelotari-xabier-Z5dEC8Et.mp3`,import.meta.url).href;export{e as default};

@@ -1,0 +1,1 @@
+var e=new URL(`n-txapela-amaia-C5TlNyj3.mp3`,import.meta.url).href;export{e as default};

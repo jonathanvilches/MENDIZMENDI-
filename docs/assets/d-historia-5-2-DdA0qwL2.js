@@ -1,0 +1,1 @@
+var e=new URL(`d-historia-5-2-C2fnj9Oh.mp3`,import.meta.url).href;export{e as default};

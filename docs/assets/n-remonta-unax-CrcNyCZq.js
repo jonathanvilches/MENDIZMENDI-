@@ -1,0 +1,1 @@
+var e=new URL(`n-remonta-unax-TjXEL1OJ.mp3`,import.meta.url).href;export{e as default};

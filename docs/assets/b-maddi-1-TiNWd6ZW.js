@@ -1,0 +1,1 @@
+var e=new URL(`b-maddi-1-D_dgmt-o.mp3`,import.meta.url).href;export{e as default};

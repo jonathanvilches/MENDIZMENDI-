@@ -1,0 +1,1 @@
+var e=new URL(`f-lakuntza-k-BddT7z11.mp3`,import.meta.url).href;export{e as default};

@@ -1,0 +1,1 @@
+var e=new URL(`n-presenta-a-benat-Dla7JgU2.mp3`,import.meta.url).href;export{e as default};

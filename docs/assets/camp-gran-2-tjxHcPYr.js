@@ -1,0 +1,1 @@
+var e=new URL(`camp-gran-2-D1-sRLB9.mp3`,import.meta.url).href;export{e as default};
