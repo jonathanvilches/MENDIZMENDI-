@@ -4,7 +4,7 @@ Auditoría del 28 de noviembre de 2026 (el autor: «hacer una auditoría para ve
 
 **Cómo entran en el juego:** cada frase es un mp3 con el nombre de su clave en `src/assets/voz/hombre/es/` (Mikel) o `src/assets/voz/mujer/es/` (Edurne) y su línea en `guionVoz.js`. En cuanto estén, el juego las dice solo: las de los frontones ya están conectadas (`comenta.js` `sedeReal`), y mientras no estén, el comentarista no nombra el frontón y dice todo lo demás igual.
 
-**No se ha generado ninguna voz** (créditos de ElevenLabs agotados hasta mediados de diciembre y, sobre todo, el autor: «no generes voces sin consultarme primero»).
+**Grabadas el 16 de diciembre de 2026** (el autor: «Me falta más locución, sobre todo al principio entre los comentaristas… que se hable más sobre el frontón, sobre los pelotaris que van a jugar, sobre el público, sobre el pueblo… sobre la chapa»): todas las de esta lista, con las voces de Mikel y Edurne y los mismos filtros que las demás, y ya están en `guionVoz.js` (algunos textos retocados para que se lean bien: «tres mil», «Atano Tercero», sin comillas). Con ellas, además, la salida del partido hablada —bienvenida, el frontón o el pueblo y su comarca, la grada, quién juega, la chapa con el nombre de quién saca con cada color, el color que sale y la vuelta a su sitio—: `comenta.js` (salida, chapa, chapaSale, vuelta) y `match.js` (comSalida, comChapa).
 
 ## Resumen
 

@@ -2,7 +2,7 @@
 // El juego anfitrión pone el frontón en su escena, llama a update(dt) en cada fotograma y renderiza con su cámara.
 import { pzResultado } from '../ui/pausa.js';
 import { COURT, TEXT, courtFeel, LEVEL_ORDER, rivalQuote, pelotariRating, arqChips, pelotariArq, DURACIONES, duracionElegida, ponDuracion, tantosDe, RETOS, temporadas, levelTier } from './rules.js';
-import { Comentarios, sedeVoz, sedeReal, pelotariVoz } from './comenta.js';
+import { Comentarios, sedeVoz, sedeReal, pelotariVoz, pelotariNombre } from './comenta.js';
 import { Voz, tiene } from './voz.js';
 import { subtitulos } from '../util/comentarios.js';
 import { lote, elige, perfil, saqueRival, siente, clase, POR_LADO, pesoTxt } from './material.js';
@@ -85,7 +85,7 @@ const CHARLA_V = 1.6;   // (a qué paso va hacia su botillero en la charla de en
 const CERE_V = 1.5;   // (y a qué paso van al centro y vuelven en la salida del partido, antes de la chapa: andando)
 // (la salida: dónde echa el juez la chapa, en el centro de la cancha y algo hacia la contracancha, donde llegan antes los cuatro;
 // hacia dónde miran todos allí, la grada —d, en la cancha—; y cuánto dura el saludo, s)
-const CERE = { x: 2.6, z: COURT.CUADRO * 5.7, d: [0.958, 0.287], salu: 2.8, sep: 1.1, fila: 8 };   // (sep: entre uno y otro en la fila; fila: cuánto andan desde el fondo)
+const CERE = { x: 2.6, z: COURT.CUADRO * 5.7, d: [0.958, 0.287], salu: 2.8, sep: 1.1, fila: 8, espera: 24 };   // (sep: entre uno y otro en la fila; fila: cuánto andan desde el fondo; espera: lo más que se espera a los comentaristas antes de la chapa)
 // (y el final, manosFin: a qué distancia se ponen el uno del otro para darse la mano —un metro, de pecho a pecho—, cuánto esperan
 // tras el último tanto, cuánto dura el apretón y cuánto el saludo del que gana)
 // (13 dic 2026: espera es lo que celebra el que gana antes de darse la mano, y despide, lo que se queda celebrando mientras el otro se va)
@@ -456,7 +456,7 @@ export class PelotaMatch {
   newGame() {
     this.bailePl = null; this.finE = null;
     this.hud?.root?.classList.remove('final'); this.callada = false; this.rachas = null; this.hl = []; this.hlN = 0; this.hlCola = null; this.hlTodos = null; this.hud?.setRacha?.('', '');   // (las rachas, de cero)
-    this.com = new Comentarios(this.lang); this.com.sinMano = this.herrDe() !== 'mano'; this.com.tiene = tiene; this.forma = { mano: { you: [], rival: [] }, fallo: { you: [], rival: [] }, err: { you: 0, rival: 0 }, cort: { you: 0, rival: 0 }, ados: {}, perf: {}, lado: { you: '', rival: '' } }; this.comIni = false; this.vocesC = null; this.mpLider = null; this.escapo = false; this.mitadDicha = false; this.voz?.calla(); this.hud?.comenta?.(null);   // (los comentarios del partido: comenta.js)
+    this.com = new Comentarios(this.lang); this.com.sinMano = this.herrDe() !== 'mano'; this.com.tiene = tiene; this.forma = { mano: { you: [], rival: [] }, fallo: { you: [], rival: [] }, err: { you: 0, rival: 0 }, cort: { you: 0, rival: 0 }, ados: {}, perf: {}, lado: { you: '', rival: '' } }; this.comIni = false; this.comP = null; this.comPre = false; this.comBienv = false; this.vocesC = null; this.mpLider = null; this.escapo = false; this.mitadDicha = false; this.voz?.calla(); this.hud?.comenta?.(null);   // (los comentarios del partido: comenta.js)
     const o = this.o;
     this.cestaPorDefecto();
     const M = this.pairs ? this.mateObjs : null;
@@ -730,11 +730,14 @@ export class PelotaMatch {
       let tirada = false; const tms = [];
       // (con la ceremonia, la chapa se queda en el suelo y la cámara, con ella, hasta que todos vuelven a su sitio: finCere)
       const fin = (fuerza) => { if (this.cere && !fuerza) return; this.tossCam = null; this.camInit = false; if (chapa && this.chapa === chapa) { chapa.dispose(); this.chapa = null; } };
-      const resultado = () => { el.classList.add('cae'); el.querySelector(`.pel-toss-p.${win}`)?.classList.add('gana'); el.querySelector(`.pel-toss-p.${win === 'azul' ? 'rojo' : 'azul'}`)?.classList.add('pierde');
+      const resultado = () => { el.classList.add('cae');
+        // (los comentaristas: el color que ha salido y quién saca; y, si presentaron el partido en la salida, lo de mientras vuelven a su sitio)
+        if (fc) { const P = this.prepCom(), sd = de(win); this.decir(this.com.chapaSale(win, { id: this.chIds?.[sd], pares: P.pares, vuelta: !!this.comPre && !!this.cere, camp: P.camp, est: P.est }), 150); } el.querySelector(`.pel-toss-p.${win}`)?.classList.add('gana'); el.querySelector(`.pel-toss-p.${win === 'azul' ? 'rojo' : 'azul'}`)?.classList.add('pierde');
         const r = el.querySelector('.pel-toss-res'); r.textContent = TS.serves(nom(de(win))); r.className = `pel-toss-res ${win}`; };
       const sale = (espera) => tms.push(setTimeout(() => { el.classList.add('out'); tms.push(setTimeout(() => { el.remove(); fin(); res(de(win)); }, 320)); }, espera));
       const tirar = () => {
         if (tirada || !this.active) return; tirada = true; clearTimeout(auto); removeEventListener('keydown', tecla, true);
+        if (fc) { this.voz?.calla(); this.decir(this.com.chapaAire(), 0); }   // (¡y la chapa, al aire!)
         el.classList.add('aire'); this.audio.ensure(); if (this.cere) this.juecesCere?.('sostiene', null);   // (el juez la suelta: su brazo vuelve a su postura)
         if (chapa) chapa.lanza(win, () => this.audio.moneda?.()).then(() => { if (!this.active) return; resultado(); sale(1700); });
         else { coin.style.setProperty('--fin', win === 'azul' ? '0deg' : '180deg'); tms.push(setTimeout(resultado, 1450)); sale(3100); }
@@ -743,7 +746,12 @@ export class PelotaMatch {
       // (con el teclado o el mando, las teclas de golpear o Intro también la lanzan)
       const tecla = (e) => { if ([' ', 'enter', 'j', 'e'].includes(e.key.toLowerCase())) { e.preventDefault(); e.stopPropagation(); tirar(); } };
       addEventListener('keydown', tecla, true);
-      const auto = setTimeout(tirar, 4200);   // (si no se toca, la lanza el juez)
+      // (si no se toca, la lanza el juez: a los 4,2 s o, con los comentaristas —comChapa: quién saca con cada color—, cuando acaban)
+      const fc = this.comChapa(), t0 = performance.now();
+      let auto = setTimeout(tirar, 4200);
+      if (fc) { clearTimeout(auto); const L = Array.isArray(fc) ? fc : [fc]; let fin = false; L[L.length - 1].alFin = () => { fin = true; };
+        const mira = () => { if (tirada) return; const t = performance.now() - t0; auto = (fin || (t > 2500 && this.vozParada()) || t > 15000) ? setTimeout(tirar, 900) : setTimeout(mira, 250); };
+        auto = setTimeout(mira, 600); }
       this.tossEl = el; this.tossOff = () => { clearTimeout(auto); tms.forEach(clearTimeout); removeEventListener('keydown', tecla, true); el.remove(); fin(true); };
      };
       if (chapa && cere && this.empiezaCere(chapa)) this.cere.listo = abre; else abre();
@@ -776,6 +784,7 @@ export class PelotaMatch {
     this.cere = { t: 0, fase: 'va', pts, cx, cz, yaw, mira: 'grada', chapa, salu: false, at, sitio };
     chapa.quieta = true; chapa.enMano = true; this.chapa = chapa; this.tossCam = () => this.camCere(); this.camInit = false; this.hud.controls(false);
     this.hud.root.classList.add('sale');   // (sin marcador ni botones mientras andan y saludan: solo la cancha, como en la salida)
+    this.comSalida();   // (y los comentaristas: la bienvenida, dónde y quién juega)
     const salta = (e) => { const C = this.cere; if (!C || C.fase === 'chapa') return; if (e.type === 'keydown' && ['shift', 'control', 'alt', 'meta'].includes(e.key.toLowerCase())) return; this.saltaCere(); };
     addEventListener('pointerdown', salta, true); addEventListener('keydown', salta, true);
     this.cereOff = () => { removeEventListener('pointerdown', salta, true); removeEventListener('keydown', salta, true); this.cereOff = null; };
@@ -794,7 +803,11 @@ export class PelotaMatch {
       if ((Object.values(C.pts).every(p => p.llego) && this.juecesCere('listos')) || C.t > 9 + CERE.fila / CERE_V) this.saludaCere();
     } else if (C.fase === 'saluda') {
       if (C.t - C.t0 > 1) C.salu = false;
-      if (C.t - C.t0 > CERE.salu) this.chapaCere();
+      // (la cámara se acerca a la chapa —1,6 s— cuando los comentaristas acaban de presentar el partido —comSalida—, y como mucho a los
+      // CERE.espera; sin ellos, como antes, a los 1,2 s del saludo. Mientras, todos quietos en la fila, de cara a la grada)
+      const lista = C.vozLista !== false || (C.t - (C.vozT ?? 0) > 2 && this.vozParada()) || C.t - C.t0 > CERE.espera;
+      if (C.tB == null && C.t - C.t0 > CERE.salu - 1.6 && lista) C.tB = C.t;
+      if (C.tB != null && C.t - C.tB > 1.6) this.chapaCere();
     } else if (C.fase === 'vuelve') {
       const S = this.slide || {}, quietos = !Object.keys(C.pts).length && Object.values(S).every(s => Math.hypot(s.ox, s.oz) < 0.05);
       if ((quietos && this.juecesCere('listos')) || C.t - C.t0 > 9) this.finCere(false);
@@ -816,6 +829,8 @@ export class PelotaMatch {
   saltaCere() {
     const C = this.cere; if (!C) return;
     if (C.fase === 'vuelve') { this.finCere(true); return; }
+    // (saltada mientras hablaban: se callan, y lo que faltaba de la presentación sale al empezar —comInicio, sin el saludo—)
+    if (C.vozLista === false) { C.vozLista = true; this.voz?.calla(); this.comIni = false; this.comPre = false; }
     for (const p of Object.values(C.pts)) { p.fx = p.x; p.fz = p.z; p.llego = true; }
     if (C.fase === 'va') { this.juecesCere('llega'); const m = this.manoChapa(); this.juecesCere('sostiene', { x: m.x, y: 1.12, z: m.z }); }
     this.chapaCere();
@@ -850,7 +865,11 @@ export class PelotaMatch {
     const ancha = [[COURT.W / 2 + (this.court.contra || 2.6) * 0.85, 3.6, C.cz + 0.8 + oz], [C.cx - 0.6 + ox, 1.5, C.cz - 0.2 + oz]];
     const mezcla = (a, b, k) => { const e = k * k * (3 - 2 * k); return [0, 1].map(i => a[i].map((v, j) => v + (b[i][j] - v) * e)); };
     let r = ancha;
-    if (C.fase === 'saluda' && ch) { const k = Math.max(0, Math.min(1, (C.t - C.t0 - 1.2) / (CERE.salu - 1.2))); if (k > 0) r = mezcla(ancha, ch.camara(), k); }
+    // (mientras los presentan, de pie en la fila, la cámara se acerca despacio —en 14 s, a un 62 % de la distancia—: si no, con la charla de la
+    // salida, el plano se quedaba quieto mucho rato. Al acabar la charla, de ahí a la chapa)
+    if (C.fase === 'saluda') { const u = Math.max(0, Math.min(1, ((C.tB ?? C.t) - C.t0 - 1.2) / 14)), e = u * u * (3 - 2 * u);
+      r = [ancha[0].map((v, j) => v + (ancha[1][j] - v) * 0.38 * e), ancha[1]];
+      const k = ch && C.tB != null ? Math.max(0, Math.min(1, (C.t - C.tB) / 1.6)) : 0; if (k > 0) r = mezcla(r, ch.camara(), k); }
     else if (C.fase === 'chapa' && ch) r = ch.camara();
     else if (C.fase === 'vuelve') r = C.camDe ? mezcla(C.camDe, ancha, Math.min(1, (C.t - C.t0) / 1.4)) : ancha;
     this.cabe(r[0], r[1]); return r;
@@ -2208,22 +2227,56 @@ export class PelotaMatch {
   // La presentación, seguida (cada frase al acabar la anterior, voz.js): el saludo o la charla de bienvenida, el frontón,
   // la ronda y el campeonato, los dos pelotaris por su nombre y su pueblo, y el estilo o el golpe estrella del rival. Lo
   // demás (la historia del frontón, la vida de los pelotaris, cómo llega cada uno) sale entre tanto y tanto (relleno)
-  comInicio() {
-    const c = this.com; if (!c?.on || this.game.mode !== 'match' || this.comIni) return; this.comIni = true;
+  prepCom() {
+    if (this.comP) return this.comP;
+    const c = this.com;
     const rn = splitName(this.names.rival), A = pelotariArq(this.o.rivalStats || {}, rn.name, rn.town || this.o.town || '', false), C = this.o.camp;
     // (los pelotaris de la plantilla con frases propias, sin parejas: las frases con nombre son de uno; comenta.js, pelotariVoz)
     const yo = this.pairs ? null : pelotariVoz(splitName(this.names.you).name, splitName(this.names.you).town || this.o.town || ''), riv = this.pairs ? null : pelotariVoz(rn.name, rn.town || this.o.town || '');
     // (cómo llega al partido: lo que se sabe del campeonato, townDeportes.js; y si alguno es claro favorito o van parejos)
     const fy = pelotariRating(this.o.youStats || {}, '', this.o.youBonus ?? 2).ovr, fr = pelotariRating(this.o.rivalStats || {}, '', this.o.rivalBonus ?? 0).ovr;
     const est = C?.est || (C ? (fr - fy >= 5 ? 'favorito' : Math.abs(fr - fy) <= 2 ? 'igualados' : null) : null);
-    // (en un frontón de verdad, o.real, solo con la frase grabada de su nombre, comenta.js sedeReal: hoy, ninguno; el Labrit
-    // va aparte. Sin ella,
-    // el comentarista no dice dónde se juega, y todo lo demás igual. El autor, 28 nov 2026: «en los partidos en los que todavía
+    // (en un frontón de verdad, o.real, solo con la frase grabada de su nombre, comenta.js sedeReal: desde el 16 dic 2026, los 51 del menú
+    // «Frontones» y los míticos; el Labrit va aparte. Sin ella, el comentarista no dice dónde se juega, y todo lo demás igual. El autor, 28 nov 2026: «en los partidos en los que todavía
     // no tenemos el nombre del frontón locutado, que no diga el nombre del frontón»)
     this.vocesC = { you: yo, rival: riv, sede: this.o.real ? sedeReal(this.o.realId) : sedeVoz(this.o.venue, this.o.town, !!C?.fuera), est, zurdo: A.arq === 'zurdo' };
     // (si tú o tu rival sois chicas: fuera las frases grabadas en masculino que hablan de vosotras; comenta.js, deChica)
     c.chica = { you: !!this.o.you?.girl, rival: !!this.o.rival?.girl };
-    this.decir(c.presenta({ sede: this.vocesC.sede, camp: C, yo, rival: riv, arq: A.arq, estrella: A.estrella }), 400);
+    // (el color de cada uno, para «Empieza sacando la azul»)
+    c.azul = this.cols?.you === 'azul' ? 'you' : 'rival';
+    // (zona: la comarca del pueblo, para lo que cuenta Edurne si el frontón no tiene frase con su nombre; plaza: al aire libre)
+    return (this.comP = { sede: this.vocesC.sede, camp: C, est, yo, rival: riv, arq: A.arq, estrella: A.estrella, zona: this.o.real ? null : this.o.comarca || null,
+      plaza: this.court?.tipo === 'plaza', pares: !!this.pairs });
+  }
+  // La presentación al empezar a jugar, si no la hubo en la salida (sin jueces en la cancha, o saltada): sin el saludo, si ya saludaron al echar
+  // la chapa (comChapa)
+  comInicio() {
+    const c = this.com; if (!c?.on || this.game.mode !== 'match' || this.comIni) return; this.comIni = true;
+    this.decir(c.presenta({ ...this.prepCom(), sinSaludo: !!this.comBienv }), 400);
+  }
+  // LA SALIDA, HABLADA (el autor, 16 dic 2026: «Me falta más locución, sobre todo al principio entre los comentaristas»; comenta.js, salida):
+  // mientras jueces y pelotaris salen en fila y saludan, la bienvenida, el frontón o el pueblo, la grada o la ronda y quién juega. La chapa
+  // espera a que acaben (pasoCere: vozLista, y como mucho CERE.espera); saltando la salida, se cortan y lo que faltaba sale al empezar
+  comSalida() {
+    const c = this.com, C = this.cere; if (!C || !c?.on || this.game.mode !== 'match' || this.comIni) return;
+    const f = c.salida(this.prepCom()); if (!f || !tiene(f)) return;
+    this.comIni = true; this.comPre = true; this.comBienv = true; C.vozLista = false; C.vozT = C.t;
+    const L = Array.isArray(f) ? f : [f]; L[L.length - 1].alFin = () => { if (this.cere === C) C.vozLista = true; };
+    this.voz?.calla(); this.decir(f, 250);
+  }
+  // (¿la voz está parada? Sin sonido de verdad —el contexto del audio parado, en las pruebas—, la frase no avisa de su final: se da por acabada
+  // pasado su tiempo; voz.js, fin)
+  vozParada() { const v = this.voz; return !v?.habla_ || performance.now() > (v.fin || 0) + 1500; }
+  // Con la chapa en la mano del juez: quién saca con cada color (comenta.js, chapa); sin salida hablada, antes, la bienvenida. null si no hay
+  comChapa() {
+    const c = this.com; if (!c?.on || this.game.mode !== 'match') return null;
+    // (por su nombre, aunque su pueblo no sea el de su grabación: estas frases no lo dicen; por parejas, sin nombres)
+    const P = this.prepCom(), azul = c.azul, nom = (sd) => (this.pairs ? null : pelotariNombre(splitName(this.names[sd]).name)), ids = { you: nom('you'), rival: nom('rival') };
+    this.chIds = ids;
+    let f = c.chapa({ azul: ids[azul], rojo: ids[azul === 'you' ? 'rival' : 'you'] });
+    if (!this.comBienv) f = c.seguidas(c.bienvenida(), f);
+    if (!f || !tiene(f)) return null;
+    this.comBienv = true; this.voz?.calla(); this.decir(f, 200); return f;
   }
   // Al acabar cada tanto: lo que toque según el marcador (la racha, la igualada, la remontada, el tanto de partido salvado,
   // la mitad del partido, el que se escapa) o según cómo ha acabado (el golpe ganador o el fallo, con el nombre de quien lo

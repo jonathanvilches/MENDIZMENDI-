@@ -30,6 +30,8 @@ export class Voz {
   }
   // (al acabar una, la que esperaba, si no es de hace más de 5 s; si no hay otra, la música vuelve)
   sigue() {
+    // (alFin: quien la dijo quiere saber cuándo acaba —la salida del partido espera a que acaben de presentarlo antes de la chapa, match.js—)
+    const a = this.actual; if (a?.alFin) { const f = a.alFin; a.alFin = null; try { f(); } catch (e) { /* que no pare la voz */ } }
     this.habla_ = false; const nx = this.actual?.sigue; this.actual = null;
     // (el turno siguiente de un diálogo va antes que lo que esperaba y entra en cuanto acaba el otro: la grabación ya está
     // descodificada y cada frase trae 50 ms de silencio en cada borde, que hacen de respiro. Antes, 250 ms y luego 110 de

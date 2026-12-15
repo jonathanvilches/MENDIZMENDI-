@@ -48,6 +48,11 @@ export const sedeReal = (id) => (id && G.has(`f-${id}-k`) ? id : null);
 const PUEBLO_VOZ = {};
 for (const k of Object.keys(GUION)) { const m = /^n-presenta-b-(.+)$/.exec(k), t = m && /, de ([^.]+)\.?\s*$/.exec(GUION[k][1]); if (t) PUEBLO_VOZ[m[1]] = fold(t[1]); }
 const mismoPueblo = (a, b) => { const x = fold(a).split(/[\s/-]+/)[0], y = fold(b).split(/[\s/-]+/)[0]; return !!x && !!y && (x === y || fold(a).includes(fold(b)) || fold(b).includes(fold(a))); };
+/** El pelotari con frases propias por su nombre, sin mirar el pueblo: para las que no lo dicen («Si sale azul, saca Unai», «Saca Unai») */
+export function pelotariNombre(name) {
+  const t = fold(String(name || '').split(/[,·(]/)[0]).split(/\s+/), id = t[0];
+  return id && G.has(`n-saque-${id}`) ? id : null;
+}
 /** El pelotari de la plantilla con frases propias para un nombre («Unai», «Unai (Tafalla)») y el pueblo con el que sale en
  *  el partido, o null si no es él (otro pueblo, o sin pueblo cuando su grabación dice uno) */
 export function pelotariVoz(name, town = '') {
@@ -89,7 +94,9 @@ const ELLA = {
   'camp-comarcas': 'ambos', 'est-igualados': 'ambos', 'j-peloteo-e2': 'ambos', 't-peloteo-e3': 'ambos', 'm-iguala-e': 'ambos',
   'r-material-1': 'ambos', 'd-peloteo-1-2': 'ambos', 't-largo-2': 'pierde', 't-encima-e1': 'pierde', 'f-fuera-k': 'rival',
   'd-zurdo-1-1': 'rival', 'estrella-dosparedes': 'yo', 'j-botepronto-2': 'golpea', 'm-txapela-1': 'gana', 'm-final-claro-e': 'gana',
-  'b-inaki-1': 'contra', 'b-xabier-1': 'contra', 'b-leire-2': 'contra' };
+  'b-inaki-1': 'contra', 'b-xabier-1': 'contra', 'b-leire-2': 'contra',
+  // (la chapa, 16 dic 2026: «Empieza sacando la azul», si la de azul es una chica)
+  'ch-saca-azul-1': 'azul', 'ch-saca-rojo-1': 'rojo' };
 /** ¿De quién habla la frase, de un chico o de una chica? 'chico', 'chica' o null (no se sabe). c.chica: { you, rival }
  *  (match.js); c.w: quien ha ganado el tanto ('you' o 'rival'); c.manoQuien y c.cansadoQuien ('you', 'rival' o 'ambos') */
 function deQuien(k, c) {
@@ -105,6 +112,8 @@ function deQuien(k, c) {
   if (q === 'ambos') return ch.you && ch.rival ? 'chica' : 'chico';
   if (q === 'golpea') return de(c.golpea);
   if (q === 'contra') return de(c.contra);
+  if (q === 'azul') return de(c.azul);
+  if (q === 'rojo') return de(otro(c.azul));
   return null;
 }
 
@@ -145,7 +154,7 @@ export class Comentarios {
   // valen tras un tanto de los que levantan al público o en un final apretado, no en mitad de cualquier cosa: tanto() y
   // tantoPartido() las piden con ctx.grada)
   // (de quién habla la frase en este momento: el contexto del tanto o del relleno, con las chicas del partido)
-  quien(k) { const c = this.ctx || {}; return deQuien(k, { ...c, chica: c.chica || this.chica, w: c.w ?? this.w, golpea: this.golpea, contra: this.contra }); }
+  quien(k) { const c = this.ctx || {}; return deQuien(k, { ...c, chica: c.chica || this.chica, w: c.w ?? this.w, golpea: this.golpea, contra: this.contra, azul: this.azul }); }
   // (la clave que suena: su versión en femenino si habla de una chica y está grabada)
   fem(k) { return ELLA[k] && GUION[k + '-f'] && this.quien(k) === 'chica' ? k + '-f' : k; }
   fuera(k) {
@@ -183,12 +192,79 @@ export class Comentarios {
    *  arq, estrella (los del rival: rules.js, pelotariArq) } */
   presenta(o = {}) {
     if (!this.voz) return null;
-    const s = [(this.azar(0.6) && this.dialogo('inicio')) || this.frase('inicio')];
+    // (sinSaludo: ya se saludó al echar la chapa, o en la salida, que se saltó a medias; ver salida)
+    const s = [o.sinSaludo ? null : (this.azar(0.6) && this.dialogo('inicio')) || this.frase('inicio')];
     if (o.sede) s.push(this.frase(`f-${o.sede}-k`));
     if (o.camp) { const r = ronda(o.camp.ronda); if (r) s.push(this.frase(`ronda-${r}`)); s.push(this.frase(`camp-${o.camp.kind}`)); }
     if (o.yo && o.rival) s.push(this.frase(`n-presenta-a-${o.yo}`), this.frase(`n-presenta-b-${o.rival}`));
     else if (o.rival) s.push(this.frase(`n-presenta-b-${o.rival}`));
     s.push(this.azar(0.5) ? this.frase(`rival-${o.arq}`) : this.frase(`estrella-${o.estrella}`));
+    return this.seguidas(s);
+  }
+  // LA SALIDA DEL PARTIDO, HABLADA (16 dic 2026; el autor: «Me falta más locución, sobre todo al principio entre los comentaristas. Pues
+  // bienvenidos a una tarde más de pelota, que se hable más sobre el frontón, sobre los pelotaris que van a jugar, sobre el público, sobre el
+  // pueblo… sobre la chapa, sacará, según lo que salga, si sale rojo o azul, sacará esta persona o sacará esta otra, un poco más vida,
+  // sobre todo al principio del juego»). Mientras jueces y pelotaris salen en fila y saludan a la grada (match.js, empiezaCere): la
+  // bienvenida, dónde se juega —el frontón por su nombre, o el pueblo y su comarca—, la grada o la ronda, y quién juega. Con la chapa en la
+  // mano del juez, quién saca con cada color (chapa); al caer, el color y quién saca (chapaSale); y mientras vuelven a su sitio, el
+  // campeonato y cómo llega cada uno (vuelta). Antes, todo empezaba con el primer saque y la salida y la chapa iban en silencio.
+  // o: { sede (sedeVoz o sedeReal), zona (la comarca del pueblo), plaza (al aire libre), camp, est, yo, rival, arq, estrella, pares }
+  bienvenida() { return (this.azar(0.5) && this.dialogo('bienvenida')) || (this.azar(0.2) && this.dialogo('inicio')) || this.frase('bv'); }
+  // (una frase por su clave, si es de quien puede hablar; con su versión en femenino si toca)
+  una(k) { return GUION[k] && this.puede(GUION[k][0]) ? this.item(this.fem(k), base(k)) : null; }
+  lugar(o = {}) {
+    // (el frontón por su nombre y, a veces, su historia)
+    const k = o.sede ? this.frase(`f-${o.sede}-k`) : null;
+    if (k) return this.seguidas(k, this.azar(0.4) && this.frase(`f-${o.sede}`, true));   // (la grada, si toca, después: salida)
+    // (el frontón de un pueblo sin frase con su nombre: el pueblo y, a veces, su comarca)
+    const m = o.plaza ? this.frase('pu-plaza') : this.frase('pu');
+    return this.seguidas(m, (o.zona && this.azar(0.6) && this.frase(`zona-${o.zona}`, true)) || (o.plaza && this.azar(0.5) && this.frase('pu-plaza-e', true)) || this.frase('pu-e', true));
+  }
+  quienes(o = {}) {
+    const s = [];
+    if (o.yo && o.rival) s.push(this.frase(`n-presenta-a-${o.yo}`), this.frase(`n-presenta-b-${o.rival}`));
+    else if (o.rival) s.push(this.frase(`n-presenta-b-${o.rival}`));
+    else s.push(this.una(o.pares ? 'pr-gen-2' : 'pr-gen-1'));
+    // (y Edurne, del rival: su estilo o su golpe estrella; o, a veces, Mikel los pone cara a cara)
+    s.push(this.azar(0.75) ? (this.azar(0.5) ? this.frase(`rival-${o.arq}`) : this.frase(`estrella-${o.estrella}`)) : this.frase('cc'));
+    return this.seguidas(s);
+  }
+  /** Lo que se dice mientras salen en fila y saludan, hasta que el juez enseña la chapa */
+  salida(o = {}) {
+    if (!this.voz) return null;
+    const s = [this.bienvenida(), this.lugar(o)];
+    if (o.camp) { const r = ronda(o.camp.ronda); if (r) s.push(this.frase(`ronda-${r}`)); }
+    else if (this.azar(0.5)) s.push(this.frase(this.azar(0.5) ? 'pb' : 'sal-e'));
+    s.push(this.quienes(o));
+    return this.seguidas(s);
+  }
+  /** Con la chapa en la mano del juez: quién saca si sale azul y quién si sale colorado. o: { azul, rojo } (pelotariVoz de cada color) */
+  chapa(o = {}) {
+    if (!this.voz) return null;
+    const s = [this.frase('ch-ensena')];
+    this.chE = this.azar(0.35); if (this.chE) s.push(this.frase('ch-ensena-e'));
+    // (con el nombre de los que lo tienen grabado; si no se sabe de ninguno, «el color que salga, ese saca primero»)
+    const a = o.azul && this.una(`ch-azul-${o.azul}`), r = o.rojo && this.una(`ch-rojo-${o.rojo}`);
+    s.push(...(a || r ? [a, r] : [this.frase('ch-si')]));
+    return this.seguidas(s);
+  }
+  chapaAire() { return this.frase('ch-aire'); }
+  /** La chapa, en el suelo: el color, quién saca (id: pelotariVoz del que saca) y, a veces, Edurne. Con vuelta, lo de mientras vuelven */
+  chapaSale(win, o = {}) {
+    if (!this.voz) return null;
+    const c = win === 'azul' ? 'azul' : 'rojo';
+    const s = [this.frase(`ch-sale-${c}`), (o.id && this.nombre('saque', o.id)) || this.una(o.pares ? `ch-saca-${c}-p` : `ch-saca-${c}-1`)];
+    if (!this.chE && this.azar(0.45)) s.push(this.frase('ch-e'));   // (Edurne, si no habló ya del primer saque con la chapa en la mano)
+    if (o.vuelta) s.push(this.vuelta(o));
+    return this.seguidas(s);
+  }
+  /** Mientras vuelven a su sitio: «cada uno a su sitio», el campeonato y cómo llega cada uno */
+  vuelta(o = {}) {
+    if (!this.voz) return null;
+    const s = [this.azar(0.6) && this.frase('vu')];
+    if (o.camp) s.push(this.frase(`camp-${o.camp.kind}`));
+    if (o.est && this.azar(0.6)) s.push(this.frase(`est-${o.est}`, true));
+    else if (!o.camp && this.azar(0.6)) s.push(this.frase(this.azar(0.5) ? 'cc-e' : 'vu-e'));
     return this.seguidas(s);
   }
   /** Al sacar: el primer saque del partido o, a veces, quién saca (id) */

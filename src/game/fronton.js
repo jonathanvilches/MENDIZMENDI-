@@ -83,10 +83,9 @@ async function rigPelotari(model, name, girl = pelotariGirl(name), hair = pelota
   nitido(model); const r = new GlbRig(await loadMeshy(model), model); hairTint(r.char.root, model, hair); return corre(r);
 }
 
-// Los jueces de la contracancha: tres personas normales con camiseta y pantalón corto negros, sin más ni tacos en las
-// manos (el autor los quiere así; antes iban de blanco con boina, moño y pañuelo), a la altura de la chapa, del 4 y del
-// 7, de cara a la cancha. En cada
-// falta (chapa, fuera, alta, pasa…) levanta la mano el que la ve: el de la chapa lo del frontis; si no, el más cercano
+// Los jueces de la contracancha: DOS (el autor, 16 dic 2026: «hay 3 jueces. Yo creo que con 2 jueces es más que suficiente»; antes había
+// otro a la altura de la chapa), a la altura del 4 y del 7, de cara a la cancha: la jueza del 4, la que echa la chapa en la salida, y el juez
+// del 7. En cada falta (chapa, fuera, alta, pasa…) levanta la mano el más cercano: lo del frontis, la del 4
 const _jv = new THREE.Vector3(), _bolaW = new THREE.Vector3(), _miraP = new THREE.Vector3();
 const ALTO_JUEZ = 1.812;
 // (12 dic 2026: los jueces nuevos, diseñados enteros en Meshy con cuerpo de adulto de verdad, cada uno a su altura: el juez, 1,80, como
@@ -101,11 +100,11 @@ const SET_PUBLICO = PILOTA_APP ? 'aficionPilota' : 'aficion', ALTO_PUBLICO = PIL
 // (13 dic 2026: en Herri Pilota, el juez y la jueza con el cuerpo de los pelotaris —glbChar.js, NUEVOS_COMO_RIZOS—: andan y miden como ellos.
 // El autor, de los de Meshy: «andan como a trompicones. No me gustan, no los quiero». Aquellos, juez_nuevo y jueza_nueva, ya no están.
 // Desde la noche del 13 dic vuelven, como juez_pilota y jueza_pilota, con los movimientos de los pelotaris: glbChar.js)
-const JUECES = PILOTA_APP ? ['juez_pilota', 'jueza_pilota', 'juez_pilota'] : ['juez_hombre', 'juez_mujer', 'juez_hombre'];
+const JUECES = PILOTA_APP ? ['jueza_pilota', 'juez_pilota'] : ['juez_mujer', 'juez_hombre'];
 function makeJueces(G, C) {
   const g = C.group; g.updateMatrixWorld(true);
   const yaw = new THREE.Euler().setFromQuaternion(g.getWorldQuaternion(new THREE.Quaternion()), 'YXZ').y, x = COURT.W / 2 + (C.contra || 2.6) * 0.62;
-  return [3.2, COURT.FALTA, COURT.PASA].map((z, i) => {
+  return [COURT.FALTA, COURT.PASA].map((z, i) => {
     const w = g.localToWorld(new THREE.Vector3(x, 0, z));
     const a = new Actor({ id: 'juez' + i, name: 'Juez', x: w.x, z: w.z, y: w.y, heading: Math.atan2(-Math.cos(yaw), Math.sin(yaw)), ghost: true, wander: 0,
       // (meshy: el juez o la jueza del estilo de los pelotaris de siempre, ya con su uniforme: polo verde y pantalón oscuro,
@@ -115,7 +114,7 @@ function makeJueces(G, C) {
       // (A LA ESCALA DE LOS PELOTARIS —el autor, 10 dic 2026: «los pelotaris son más grandes que los jueces… Todos tienen que tener el mismo
       // tamaño, la misma perspectiva y la misma escala»—: los tres, de la altura del pelotari nuevo, meshyHeight('pelotari_nuevo'), 1,812 con
       // el pelo; antes, 1,76 y 1,70, y en la cancha se veían un palmo más bajos)
-      look: { juez: true, meshy: JUECES[i], height: ALTO_JUECES[JUECES[i]] || ALTO_JUEZ, shirt: '#16151b', pants: '#1b1a20', shoes: '#16161c', hair: ['#2b1d14', '#5a3a22', '#8a8278'][i] } }, G.scene);
+      look: { juez: true, meshy: JUECES[i], height: ALTO_JUECES[JUECES[i]] || ALTO_JUEZ, shirt: '#16151b', pants: '#1b1a20', shoes: '#16161c', hair: ['#5a3a22', '#8a8278'][i] } }, G.scene);
     a.frozen = true; a.animaSiempre = true; a.zl = z; return a;
   });
 }
@@ -927,9 +926,19 @@ const _rF = new THREE.Vector3(), _rR = new THREE.Vector3(), _rT = new THREE.Vect
 function relajaBrazos(j, dt) {
   const R = j.glb?.root; if (!R) return;
   let B = j.relaja; if (!B) { B = j.relaja = { w: 0 }; R.traverse(o => { if (o.isBone) for (const k of ['LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand']) if (!B[k] && new RegExp(k + '$').test(o.name)) B[k] = o; }); }
-  B.w += (((j.speed || 0) < 0.25 ? 1 : 0) - B.w) * Math.min(1, dt * 3); if (B.w < 0.01) return;
+  B.w += (((j.speed || 0) < 0.25 ? 1 : 0) - B.w) * Math.min(1, dt * 3);
   R.updateMatrixWorld(true);
   _rF.set(0, 0, 1).applyQuaternion(R.getWorldQuaternion(_rQ)).setY(0).normalize(); _rR.crossVectors(_rY, _rF).normalize();   // (delante y su izquierda)
+  // (ANDANDO, LOS BRAZOS UN POCO SEPARADOS —16 dic 2026; el autor: «revisa las posturas de los jueces… hacen cosas raras»—: con el andar de
+  // Patxi y de Arantxa, el brazo se iba hacia dentro al balancearse y la jueza llevaba la mano por delante de la entrepierna; cada brazo, 10°
+  // hacia fuera desde el hombro, y su balanceo, el de la animación)
+  // (medido: la mano, a menos de 16 cm del centro de la cadera hacia su lado, se aparta lo que falta abriendo el brazo desde el hombro)
+  if (B.w < 0.99) { if (B.Hips === undefined) { B.Hips = null; R.traverse(o => { if (!B.Hips && o.isBone && /Hips$/.test(o.name)) B.Hips = o; }); }
+    if (B.Hips) { B.Hips.getWorldPosition(_rT);
+      for (const [s, lado] of [['Left', 1], ['Right', -1]]) { const arm = B[s + 'Arm'], hand = B[s + 'Hand']; if (!arm || !hand) continue;
+        const fuera = hand.getWorldPosition(_ja).sub(_rT).dot(_rR) * lado, falta = 0.16 - fuera;
+        if (falta > 0) giraMundo(arm, _rF, lado * Math.min(0.5, falta / 0.6) * (1 - B.w)); } } }
+  if (B.w < 0.01) return;
   for (const [s, lado] of [['Left', 1], ['Right', -1]]) {
     const arm = B[s + 'Arm'], fore = B[s + 'ForeArm'], hand = B[s + 'Hand']; if (!arm || !fore || !hand) continue;
     for (const [b, c, dx, df] of [[arm, fore, 0.13, -0.03], [fore, hand, 0.04, 0.2]]) {
@@ -968,6 +977,42 @@ function separaPelotari(ch, libre, dt) {
   if (libre && (B.t -= dt) <= 0) { B.t = 0.3; const d = manosDentro(R);
     if (d) for (const s of ['Left', 'Right']) { const r = d[s], pen = Math.max(r.palma, r.Thumb, r.Index, r.Middle, r.Ring, r.Pinky);
       B.abre[s] = Math.max(0.05, pen > 0.002 ? Math.min(0.3, B.abre[s] + pen * 5 + 0.015) : pen < 0.0005 ? B.abre[s] - 0.004 : B.abre[s]); } }
+}
+// LA CABEZA DE LOS JUECES (16 dic 2026; el autor: «revisa las posturas de los jueces porque no me gusta, hacen cosas raras»). Seguían la
+// pelota girando el cuerpo hacia el punto del suelo bajo ella, y la cabeza se quedaba como la dejaba su animación de quietos: el juez, con la
+// barbilla en el pecho, mirando al suelo. Ahora, de pie, la cara va a la pelota de verdad —a su altura— o, sin pelota en juego, a los
+// pelotaris; como mucho 60° a los lados, 12° abajo y 40° arriba sobre su cuerpo, el cuello un 40 % y la cabeza el resto, y suave, como
+// unos ojos que la siguen. Andando, la de la animación
+const _cA = new THREE.Vector3(), _cB = new THREE.Vector3(), _cF = new THREE.Vector3(), _cL = new THREE.Vector3(), _cQ = new THREE.Quaternion(), _cQ2 = new THREE.Quaternion(), _cP = new THREE.Quaternion(), _cI = new THREE.Quaternion(), _cS = new THREE.Vector3();
+const giraQ = (b, D) => { b.parent.getWorldQuaternion(_cP); b.getWorldQuaternion(_cQ2); b.quaternion.copy(_cP.invert().multiply(D).multiply(_cQ2)); b.updateWorldMatrix(false, true); };
+function cabezaJuez(j, mira, dt) {
+  const R = j.glb?.root; if (!R) return;
+  let H = j.cab; if (!H) { H = j.cab = { w: 0, dir: null }; R.traverse(o => { if (o.isBone) { if (!H.head && /Head$/.test(o.name)) H.head = o; if (!H.neck && /Neck$/.test(o.name)) H.neck = o; } });
+    // (hacia dónde mira la cara en el hueso de la cabeza: el modelo, en la postura de la piel, mira a +Z)
+    let sk = null; R.traverse(o => { if (!sk && o.isSkinnedMesh && H.head && o.skeleton.bones.includes(H.head)) sk = o.skeleton; });
+    const q = new THREE.Quaternion(); if (sk) new THREE.Matrix4().copy(sk.boneInverses[sk.bones.indexOf(H.head)]).invert().decompose(_cA, q, _cS);
+    H.del = new THREE.Vector3(0, 0, 1).applyQuaternion(q.invert()).normalize(); }
+  if (!H.head || !H.neck) return;
+  // (como en reposaBrazo: si la animación no ha vuelto a poner el cuello y la cabeza desde nuestro último giro, se devuelven a como los dejó
+  // ella; si no, se sumaría un giro encima de otro, imagen tras imagen)
+  H.base ||= new Map(); for (const b of [H.neck, H.head]) { let m = H.base.get(b); if (!m) H.base.set(b, m = { base: b.quaternion.clone(), puesto: b.quaternion.clone() });
+    if (m.puesto.angleTo(b.quaternion) < 1e-4) b.quaternion.copy(m.base); else m.base.copy(b.quaternion); }
+  const anota = () => { for (const [b, m] of H.base) m.puesto.copy(b.quaternion); };
+  // (andando, adonde va, a la altura de los ojos: con su andar, el juez iba con la cabeza gacha)
+  const anda = (j.speed || 0) >= 0.3;
+  H.w += ((mira || anda ? 1 : 0) - H.w) * (1 - Math.exp(-dt * 4)); if (H.w < 0.01) { H.dir = null; anota(); return; }
+  R.updateMatrixWorld(true); H.head.getWorldPosition(_cA);
+  R.getWorldQuaternion(_cQ); _cF.set(0, 0, 1).applyQuaternion(_cQ).setY(0).normalize(); _cL.crossVectors(_rY, _cF).normalize();
+  if (anda) { _cB.copy(_cF).multiplyScalar(0.995).addScaledVector(_rY, -0.1).normalize(); H.dir = H.dir ? H.dir.lerp(_cB, 1 - Math.exp(-dt * 5)).normalize() : _cB.clone(); }
+  else if (mira) { _cB.copy(mira).sub(_cA); const d = _cB.length(); if (d < 0.25) { anota(); return; } _cB.divideScalar(d);
+    const yaw = Math.max(-1.05, Math.min(1.05, Math.atan2(_cB.dot(_cL), _cB.dot(_cF)))), pit = Math.max(-0.21, Math.min(0.7, Math.asin(Math.max(-1, Math.min(1, _cB.y)))));
+    _cB.copy(_cF).multiplyScalar(Math.cos(pit) * Math.cos(yaw)).addScaledVector(_cL, Math.cos(pit) * Math.sin(yaw)).addScaledVector(_rY, Math.sin(pit)).normalize();
+    H.dir = H.dir ? H.dir.lerp(_cB, 1 - Math.exp(-dt * 5)).normalize() : _cB.clone(); }
+  if (!H.dir) { anota(); return; }
+  for (const [b, k] of [[H.neck, 0.4], [H.head, 0.9]]) { H.head.getWorldQuaternion(_cQ); _cS.copy(H.del).applyQuaternion(_cQ); _cQ.setFromUnitVectors(_cS, H.dir);
+    const ang = 2 * Math.acos(Math.min(1, Math.abs(_cQ.w))), tope = 1.4; if (ang > tope) _cQ.copy(_cI.identity().slerp(_cQ, tope / ang));
+    giraQ(b, _cI.identity().slerp(_cQ, H.w * k)); }
+  anota();
 }
 function brazoJuez(j, dt) {
   if (!(j.alza > 0) || !j.glb?.root) return;
@@ -1065,7 +1110,7 @@ function miraJuez(j, w, dt) {
   return j.ojo.lerp(w, 1 - Math.exp(-dt * j.prisa));
 }
 const PASEO_V = 1.4;
-const _pjA = new THREE.Vector3(), _obJ = new THREE.Vector3();
+const _pjA = new THREE.Vector3(), _obJ = new THREE.Vector3(), _ojJ = new THREE.Vector3();
 function paseoJuez(j, dt, M = null) {
   const P = j.paseo; if (!P) return;
   // (espera: deja pasar al otro juez, que se le cruzaría por delante; mientras, quieto, mirando adonde va a ir)
@@ -1817,7 +1862,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     // antes seguía preparándose detrás, con los mandos del paseo encima, y se quedaba parado en el sorteo del saque)
     if (G.mode !== 'pelota') { fail(new Error('el vigilante devolvió el juego al pueblo mientras se preparaba el partido')); return; }
     marca(youName, rivName, 0, 0);
-    // los jueces, en la contracancha (a la altura de la chapa, del 4 y del 7): levantan la mano en cada falta
+    // los jueces, en la contracancha (a la altura del 4 y del 7): levantan la mano en cada falta
     try { await juecesListos(); } catch (e) { console.warn('jueces', e); }
     if (G.disposed) { fail(new Error('el pueblo se ha rehecho mientras llegaban los jueces')); return; }
     try { jueces = G.pelotaJueces = makeJueces(G, fronton.court); } catch (e) { console.warn('jueces', e); apunta('jueces', e); }
@@ -1840,6 +1885,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       // nombra el frontón; match.js, vocesC. Antes salía la del pueblo cargado: en el Ogueta, «el cubierto de Iruña»)
       real: !!fronton.realId, realId: fronton.realId || null,
       town: (G.def?.name || '').split(' /')[0], youRecord: myRecord(),   // (para las fichas: el pueblo del frontón y lo que has ganado)
+      comarca: G.def?.comarca || null,   // (la comarca del pueblo: lo que cuentan los comentaristas de su tierra en la salida; pelota/comenta.js, zona-*)
       // (tus cualidades, las que vas ganando; y cada partido acabado suma experiencia: lo enseña el panel del final)
       youStats: yo?.stats || tusCualidades(), progreso: (e, st, modo) => sumaPartido(e, st, modo),
       cond: frontonCond(G, fronton),   // (cómo es el frontón: a cubierto o al aire libre, de piedra, mojado o el Labrit)
@@ -1871,13 +1917,13 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     // (el juez del 4 le pasa la pelota al que va a sacar, como en la tele: dónde tiene la mano y su gesto de lanzarla por
     // debajo hacia él; match.js, pelotaDelJuez. 6 dic 2026)
     // (en Herri Pilota, no: el juez solo levanta la mano —13 dic 2026—; el que saca ya tiene la pelota, o se la pasa el rival en su rito)
-    if (match && jueces[1] && !PILOTA_APP) { const j = jueces[1];
+    if (match && jueces[0] && !PILOTA_APP) { const j = jueces[0];
       match.juezMano = (v) => { const h = manoJuez(j); return h ? v.copy(h) : j.obj ? v.copy(j.obj.position).setY(j.obj.position.y + 0.95) : null; };
       match.juezLanza = (w) => { j.lanza = LANZA; j.lanzaA = w.clone(); }; }
     // (la salida del partido, match.js ceremonia: el juez del 4 —el de la chapa— y el del 7 van al centro con los pelotaris,
     // saludan a la grada, el del 4 enseña la chapa y la echa, y vuelven cada uno a su sitio. Los puntos, en la cancha)
-    if (match && jueces[1] && jueces[2]) {
-      const JC = [jueces[1], jueces[2]], gC = fronton.court.group, aW = (p, y = 0) => gC.localToWorld(new THREE.Vector3(p.x, y, p.z));
+    if (match && jueces[0] && jueces[1]) {
+      const JC = [jueces[0], jueces[1]], gC = fronton.court.group, aW = (p, y = 0) => gC.localToWorld(new THREE.Vector3(p.x, y, p.z));
       match.juecesCere = (que, a) => {
         // (y si traen «desde» —la salida en fila, 10 dic 2026: «Salen todos en fila. Juez, pelotari, juez, pelotari»—, de ahí, ya de cara adonde
         // van, al paso de los pelotaris —v—: la vuelta, a su silla de siempre, casa0)
@@ -1931,7 +1977,10 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       // (los jueces siguen la pelota con la mirada)
       // (los botilleros: sentados en su silla; en el descanso, con su pelotari ya sentado, llegan andando hasta delante de él)
       try { if (botis.length) { const D = match.desc, b = fronton.court?.ball, bola = b && b.visible !== false ? b.getWorldPosition(_bolaW) : null; for (const a of botis) { mueveBotillero(a, D, dt, bola, match); fueraDeCamara(a.obj, G.camera?.position); fueraDeCamara(a.sentado, G.camera?.position); } } } catch (e) { console.warn('botilleros', e); botis = []; }
-      try { if (jueces.length) { const b = match.game.ball.p, w = fronton.court.group.localToWorld(_jv.set(b.x, 0, b.z)); for (const j of jueces) { j.mira = j.indica > 0 && j.indicaA && !(j.indicaEspera > 0.3) ? j.indicaA : j.lanza > 0 && j.lanzaA ? j.lanzaA : miraJuez(j, w, dt); if (PILOTA_APP) manosJuez(j); paseoJuez(j, dt, match); j.update(dt, null); reposaBrazo(j); if (PILOTA_APP) relajaBrazos(j, dt); brazoJuez(j, dt); indicaJuez(j, dt); lanzaJuez(j, dt); sostieneJuez(j, dt); if (PILOTA_APP) separaBrazos(j, dt); anotaBrazo(j); fueraDeCamara(j.obj, G.camera?.position); } } } catch (e) { console.warn('jueces', e); apunta('jueces', e); jueces = []; }
+      try { if (jueces.length) { const b = match.game.ball.p, w = fronton.court.group.localToWorld(_jv.set(b.x, 0, b.z)), cb = fronton.court?.ball;
+        // (adonde mira la cara del juez: la pelota en juego, a su altura; si no, el medio de los pelotaris a la altura de los ojos —cabezaJuez—)
+        const enJuego = cb && cb.visible !== false && /^(rally|serve)/.test(match.game.phase || ''), Pp = match.game.players || {};
+        const ojoJuez = enJuego ? cb.getWorldPosition(_ojJ) : Pp.you && Pp.rival ? fronton.court.group.localToWorld(_ojJ.set((Pp.you.x + Pp.rival.x) / 2, 1.5, (Pp.you.z + Pp.rival.z) / 2)) : null; for (const j of jueces) { j.mira = j.indica > 0 && j.indicaA && !(j.indicaEspera > 0.3) ? j.indicaA : j.lanza > 0 && j.lanzaA ? j.lanzaA : miraJuez(j, w, dt); if (PILOTA_APP) manosJuez(j); paseoJuez(j, dt, match); j.update(dt, null); if (PILOTA_APP) cabezaJuez(j, j.sostiene || ojoJuez, dt); reposaBrazo(j); if (PILOTA_APP) relajaBrazos(j, dt); brazoJuez(j, dt); indicaJuez(j, dt); lanzaJuez(j, dt); sostieneJuez(j, dt); if (PILOTA_APP) separaBrazos(j, dt); anotaBrazo(j); fueraDeCamara(j.obj, G.camera?.position); } } } catch (e) { console.warn('jueces', e); apunta('jueces', e); jueces = []; }
     };
     })().catch(fail);
     function done(r) {
