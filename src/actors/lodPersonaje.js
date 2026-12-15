@@ -37,7 +37,10 @@ export function lodPersonajes(scene, camera, altoPx, t) {
     const e = m.userData._lod; m.getWorldPosition(_v); const px = 1.8 / Math.max(0.2, _v.distanceTo(camera.position)) * k;
     const pequeño = m.geometry === e.entera ? px < PX_LOD : px < PX_ENTERA, lod = hechas.get(e.entera);
     if (pequeño && !lod) { if (!cola) cola = setTimeout(() => { cola = null; if (!hechas.has(e.entera)) { let h = e.entera; try { h = simplificada(e.entera); } catch (err) { /* se queda con la entera */ } hechas.set(e.entera, h); } }, 30); continue; }
-    const g = pequeño ? lod : e.entera; if (g && m.geometry !== g) m.geometry = g;
+    // (y nunca dos cambios seguidos: entre uno y otro, al menos un segundo y medio. El autor, 15 dic 2026: «cuando hacemos un descanso el
+    // rival sigue vibrando y parpadeando»; con la cámara justo en el límite —el plano del descanso, la cámara que se acerca—, la figura podía
+    // ir y volver de la malla entera a la simplificada y se veía saltar)
+    const g = pequeño ? lod : e.entera; if (g && m.geometry !== g && !(t - (e.t ?? -9) < 1.5 && t >= (e.t ?? -9))) { m.geometry = g; e.t = t; }
   }
 }
 export const lodListo = listo;

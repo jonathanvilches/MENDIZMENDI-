@@ -23,7 +23,10 @@ const FIJOS = {
   dialogo: { tit: 'Hablando', b: { 0: ['Seguir', 'e', 'play'] } },
   // (la dejada, con su tecla K: Mayúsculas es el esprint desde el 19 de noviembre de 2026, en el gatillo derecho, y en el
   // móvil encima de GOLPE, como en la pantalla del partido)
-  pelota: { tit: 'Pelota a mano', pal: 'flechas', estilo: 'pelota', b: { 0: ['Golpe', ' ', 'pelota'], 1: ['Dejada', 'k', 'hand'], 2: ['Cortada', 'l', 'slide'], 7: ['Esprint', 'Shift', 'sprint'], 9: ['Salir', 'Escape', 'close'] }, der: [7] },
+  // (arriba, como en la pantalla del partido —pelota/hud.js, .pel-rapidos—: la pausa, el descanso y la pelota. El autor, 15 dic 2026: «en el
+  // mando móvil, todavía falta por cambiar el diseño de la X y añadir los descansos, las pelotas». La X de salir era la de antes del
+  // 12 de noviembre; el descanso y la pelota salen solo cuando se ven en la pantalla: pelotaViva)
+  pelota: { tit: 'Pelota a mano', pal: 'flechas', estilo: 'pelota', b: { 0: ['Golpe', ' ', 'pelota'], 1: ['Dejada', 'k', 'hand'], 2: ['Cortada', 'l', 'slide'], 7: ['Esprint', 'Shift', 'sprint'], 9: ['Pausa', 'Escape', 'pause'] }, der: [7], arriba: [9, 3, 5] },
   pasaka: { tit: 'Pasaka', pal: 'flechas', estilo: 'pelota', b: { 0: ['Golpe', ' ', 'pelota'], 1: ['Dejada', 'Shift', 'hand'], 2: ['Globo', 'l', 'globo'], 9: ['Salir', 'Escape', 'close'] } },
   futbol: { tit: 'Fútbol', pal: 'pad', nativo: true, estilo: 'futbol', b: { 0: ['Pase', null, 'pass'], 1: ['Tiro', null, 'shoot'], 4: ['Cambiar', null, 'swap'], 7: ['Sprint', null, 'sprint'], 9: ['Pausa', null, 'pause'] }, der: [7, 4] },
   // (minijuegos 3D que se juegan con teclas: el esquileo con las flechas, la costura con un botón)
@@ -47,7 +50,7 @@ const FIJOS = {
   gAmasar: { tit: 'Amasar', pal: 'flechas', b: { 9: ['Salir', 'Escape', 'close'] } },
 };
 // las ventanas que, abiertas, mandan sobre el juego (la última en la página es la de encima)
-const VENTANAS = '.mnd-ov, .mg-overlay, .mg3d, .screen, #reward, .champ, .lg-root, .tn-root, .pfx, .pel-panel, .fb-panel, .shop, .bagpanel, .sheet, .hub-sheet, [role=dialog]';
+const VENTANAS = '.mnd-ov, .mg-overlay, .mg3d, .screen, #reward, .champ, .lg-root, .tn-root, .pfx, .pel-panel, .pel-menu.on > .pm-hoja, .fb-panel, .shop, .bagpanel, .sheet, .hub-sheet, [role=dialog]';
 const vis = (e) => !!e && e.offsetWidth > 0 && e.offsetHeight > 0 && getComputedStyle(e).visibility !== 'hidden';
 // (sin el número de delante de las respuestas, que va en su propia etiqueta: «1Sí, vamos» es «Sí, vamos»)
 const nombre = (b) => { const n = b.firstElementChild && /^\d+$/.test(b.firstElementChild.textContent.trim()) ? b.firstElementChild.textContent.length : 0; const t = (b.textContent || '').slice(n).replace(/\s+/g, ' ').trim(), al = b.getAttribute('aria-label') || b.title || ''; return (t.length < 2 && al) || t || al; };   // (un ✕ suelto se llama por su etiqueta: «Salir»)
@@ -111,13 +114,23 @@ function futbolVivo(c) {
   const ic = modo === 'def' || modo === 'gk' ? ['tackle', 'slide'] : modo === 'pen' && /parar/i.test(tiro) ? ['dive', 'dive'] : ['pass', 'shoot'];
   return { ...c, modo, b: { ...c.b, 0: [pase, null, ic[0]], 1: [tiro, null, ic[1]] } };
 }
+// (en el partido, el descanso y la pelota, si se ven en su pantalla: el descanso con los que te quedan —o en rosa, si ya está
+// pedido— y la pelota mientras se puede cambiar, antes de sacar; cada toque, la siguiente del cestaño)
+function pelotaViva(c) {
+  const d = document.querySelector('.pel-root .pr-desc'), bo = document.querySelector('.pel-root .pr-bola'), b = { ...c.b }, n = {}, on = {};
+  if (d && !d.hidden && !d.disabled) { b[3] = ['Descanso', 'r', 'descanso']; n[3] = d.querySelector('.pr-n')?.textContent.trim() || ''; on[3] = d.classList.contains('pedido'); }
+  if (bo && !bo.hidden && bo.querySelector('.pr-op:not(:disabled)')) b[5] = ['Pelota', 'b', 'pelota'];
+  return { ...c, b, n, on };
+}
 function calcula() {
   const fb = document.querySelector('.fb-root'), pel = document.querySelector('.pel-root');
   // la ventana de encima (sin contar la del propio fútbol o la pelota, que son el juego)
   const tops = [...document.querySelectorAll(VENTANAS)].filter(vis);
   const top = tops[tops.length - 1];
   if (fb && !(top && (top.matches('.fb-panel, .lg-root, .tn-root') || top.closest('.fb-panel')))) return futbolVivo(fijo('futbol'));
-  if (pel && !(top && (top.matches('.pel-panel, .pfx') || top.closest('.pel-panel')))) return fijo(pel.classList.contains('pk-hud') ? 'pasaka' : 'pelota');
+  if (pel && !(top && (top.matches('.pel-panel, .pfx, .pm-hoja') || top.closest('.pel-panel')))) return pel.classList.contains('pk-hud') ? fijo('pasaka') : pelotaViva(fijo('pelota'));
+  // (la ventana de pausa del partido, con sus filas copiadas: Continuar, la cámara, las fichas y salir)
+  if (top?.matches('.pm-hoja')) return espejo('ventana', top.querySelector('.pz-panel') || top, 'Pausa');
   const d = document.getElementById('dialog');
   if (vis(d)) { const ch = d.querySelectorAll('.choices button'); return ch.length ? espejo('elegir', d, 'Pregunta') : fijo('dialogo'); }
   if (top) {
@@ -136,7 +149,7 @@ let C = null, t = 0;
 export function ctxActual() { const n = performance.now(); if (!C || n - t > 200) { C = calcula(); t = n; } return C; }
 /** Lo que se le cuenta al móvil: los nombres de los botones, sin las teclas ni los elementos de la página. */
 export function ctxMovil(c = ctxActual()) {
-  return { t: 'ctx', m: c.m, tit: c.tit, pal: c.pal, mira: c.mira, tac: c.tac, fijo: c.fijo, der: c.der || [], arriba: c.arriba || [], estilo: c.estilo || '', modo: c.modo || '', jugar: !!c.jugar, b: Object.fromEntries(Object.entries(c.b).map(([i, [n]]) => [i, n])), ic: Object.fromEntries(Object.entries(c.b).filter(([, x]) => x[2]).map(([i, x]) => [i, x[2]])), esp: c.esp.map(x => ({ t: x.r || x.t, on: !!x.on, p: x === c.prim })) };
+  return { t: 'ctx', m: c.m, tit: c.tit, pal: c.pal, mira: c.mira, tac: c.tac, fijo: c.fijo, der: c.der || [], arriba: c.arriba || [], estilo: c.estilo || '', modo: c.modo || '', jugar: !!c.jugar, b: Object.fromEntries(Object.entries(c.b).map(([i, [n]]) => [i, n])), ic: Object.fromEntries(Object.entries(c.b).filter(([, x]) => x[2]).map(([i, x]) => [i, x[2]])), esp: c.esp.map(x => ({ t: x.r || x.t, on: !!x.on, p: x === c.prim })), n: c.n || {}, on: c.on || {} };
 }
 /** Las misiones del pueblo, para el móvil (como el cuaderno del juego): cuántas van, la que sigues con todos sus pasos y
  *  las demás con el siguiente; null fuera de un pueblo. Los textos, ya en el idioma del juego. */

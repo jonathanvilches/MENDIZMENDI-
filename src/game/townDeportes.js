@@ -236,6 +236,7 @@ export class PuebloDeportes {
       if (this.disposed) return;
       const r = await v.play(this, a, { ...(v === this.fronton && !this.sportMode ? {} : { returnTo: this.fronton }), stay: this.sportMode, comp: 'Reto del frontón', intro: (m) => llegaFronton(this, v, m),
         mode: 'rally', reto: k, retoMejor: retosMios()[k]?.n || 0 });
+      this.trasPartido();   // (en el móvil, el frontón del partido fuera de la memoria en cuanto acaba: fronton.js freeVenues)
       if (this.disposed) return;
       this.sportBackdrop(true);
       if (r.reto) { apuntaReto(r.reto); saveProfile(); }
@@ -256,6 +257,7 @@ export class PuebloDeportes {
         if (this.disposed) return;
         const r = await v.play(this, a, { ...(v === this.fronton && !this.sportMode ? {} : { returnTo: this.fronton }), stay: this.sportMode, comp: isEU() ? 'Entrenamendua' : 'Entrenamiento', intro: (m) => llegaFronton(this, v, m),
           mode: 'rally', reto, retoMejor: retosMios()[reto]?.n || 0 });
+        this.trasPartido();   // (en el móvil, el frontón del partido fuera de la memoria en cuanto acaba: fronton.js freeVenues)
         if (this.disposed) return;
         this.sportBackdrop(true);
         if (r.quit || r.error || !r.reto) continue;
@@ -354,6 +356,7 @@ export class PuebloDeportes {
         if (this.disposed) return;
         // (al acabar, de vuelta al menú de pelota sin pasar por el pueblo: el resultado ya se ha visto en la cancha)
         const r = await hv.play(this, a, { returnTo: this.fronton, comp: pick === 'camara' ? 'Pelota en casa' : 'Partido de exhibición', stay: true, intro: (m) => llegaFronton(this, hv, m), camara: pick === 'camara', yo: yoP });   // (con la cámara: la pelota en casa)
+        this.trasPartido();   // (en el móvil, el frontón del partido fuera de la memoria en cuanto acaba: fronton.js freeVenues)
         if (this.disposed) return;   // (si el pueblo se rehízo durante el partido, el fondo ya es del nuevo: no se toca)
         this.preparando(false); this.sportBackdrop(true);
         if (r.quit || r.error) continue;
@@ -493,6 +496,7 @@ export class PuebloDeportes {
           yo: T.yo ? { name: T.yo.name, town: T.yo.town, stats: tusStats(T) } : null,   // (el pelotari con el que juegas el campeonato, si no es el tuyo)
           camp: { kind, ronda: m.round, fase: m.ri / Math.max(1, planOf(T).length - 1), fuera: sedeK === 'fuera', est: estDe(T, m), otros: otrosDe(T, m),
             titulo: (KINDS[kind] || KINDS.mano).full, donde: KINDS[kind]?.donde || (KINDS[kind]?.global ? 'Navarra' : ctx.comarcaName) } });   // (titulo y donde: el rótulo de la entrega de la txapela, pelota/ceremonia.js)   // (el campeonato y la ronda, si se juega en el frontón del rival y cómo llegas, para los comentarios: comenta.js)
+        this.trasPartido();   // (en el móvil, el frontón del partido fuera de la memoria en cuanto acaba: fronton.js freeVenues)
         if (this.disposed) return;   // (si el pueblo se rehízo durante el partido, el fondo ya es del nuevo: no se toca)
         this.preparando(false); this.sportBackdrop(true);
         played = true;
@@ -557,6 +561,11 @@ export class PuebloDeportes {
     this.sky.flood = 1; this.sky.indoor = true; this.sky.floodCur = 1; this.ui.hudVisible?.(false); this.perro?.away?.();
     this.player.place(v.entry.x, v.entry.z, 0); this.player.frozen = true;
   }
+  // AL ACABAR UN PARTIDO DE LOS CAMPEONATOS (15 dic 2026; el autor, con un iPhone 12: «cuando acaba el partido se reinicia el juego»). En el
+  // móvil, el frontón del partido —sus texturas, su grada y su público, unos 190 MB entre la gráfica y la memoria— se quedaba montado
+  // detrás del menú hasta el partido siguiente, y el menú cargaba encima sus portadas: el iPhone se quedaba sin memoria y Safari recargaba
+  // la página. Ahora se suelta en cuanto se vuelve al menú (el siguiente partido lo monta otra vez, con «Preparando el frontón…»)
+  trasPartido() { if (this.rt?.quality === 'low' && !this.disposed) freeVenues(); }
   // el frontón Labrit: muy por encima del pueblo y fuera de sus límites (solo se ve por dentro y en la llegada)
   labritVenue() { return labrit(this.scene, { x: PLACES.plaza.x + 2600, z: PLACES.plaza.z }); }
   // «Frontones» (pelota a mano): eliges un frontón de verdad (torneo.js frontonesMenu) y juegas en él un partido libre; al
@@ -575,6 +584,7 @@ export class PuebloDeportes {
       await this.venuePrep(v);
       if (this.disposed) return;
       const r = await v.play(this, a, { returnTo: this.fronton, comp: F.nombre, stay: true, intro: (m) => llegaFronton(this, v, m), yo: yoP });
+      this.trasPartido();   // (en el móvil, el frontón del partido fuera de la memoria en cuanto acaba: fronton.js freeVenues)
       if (this.disposed) return;
       this.preparando(false); this.sportBackdrop(true, true);
       if (r.error) this.ui.toast?.(isEU() ? 'Partidak ezin izan du jarraitu. Saiatu berriro.' : 'El partido no ha podido seguir. Vuelve a intentarlo.', 'pelota', 3200);

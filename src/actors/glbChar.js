@@ -40,7 +40,7 @@ const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _Y = new THREE.Vector
 const _qBoca = new THREE.Quaternion(), _ejeBoca = new THREE.Vector3(1, 0, 0);   // (la mandíbula del pelotari base abre girando sobre su X)
 // (los huesos que vigila _sinTirones: el tronco, la cabeza, los brazos y las piernas —no los dedos, que mueve dedos.js, ni los
 // de giro, que se sacan del brazo al final—; y los del golpe, que cerca del contacto van sueltos)
-const HUESOS_FLUIDOS = /(Hips|Spine\d?|Neck|Head|Shoulder|Arm|ForeArm|Hand|UpLeg|Leg|Foot|ToeBase)$/, DEL_GOLPE = /(Spine\d?|Shoulder|Arm|ForeArm|Hand)$/, TIRON_JUEGO = 28;
+const PIERNA = /(UpLeg|Leg|Foot|ToeBase)$/, HUESOS_FLUIDOS = /(Hips|Spine\d?|Neck|Head|Shoulder|Arm|ForeArm|Hand|UpLeg|Leg|Foot|ToeBase)$/, DEL_GOLPE = /(Spine\d?|Shoulder|Arm|ForeArm|Hand)$/, TIRON_JUEGO = 28;
 const _sp = new THREE.Quaternion(), _sd = new THREE.Quaternion();
 // (los pies en el suelo, _pisaSuelo: los movimientos en que el pie más bajo no tiene por qué pisar en cada imagen —la carrera,
 // que vuela entre zancada y zancada: ahí pisa lo más bajo de cada zancada—; y en los que el apoyo es otro —la estirada, que
@@ -158,6 +158,8 @@ for (const m of ['juez_pilota', 'jueza_pilota']) MESHY_BY[m] = { ...MESHY_BY.pel
 // los pelotaris de siempre, uno por cada nombre de la plantilla (pelota/aspectos.js: 11 chicos y 11 chicas, el pelotari
 // de siempre con el pelo y la cara de cada uno, hechos en Meshy y atados a su mismo esqueleto: tools/pelotaris10.mjs):
 // se mueven exactamente como él. (El nombre de la lista viene de cuando eran 10)
+// (el baile de cada pelotari nuevo, de los diez —bailes.glb—: el de rizos, el 1; los demás, por su orden en NUEVOS_COMO_RIZOS)
+const bailePara = (name) => { const b = name.replace(/_rojo$/, ''), L = [...new Set(NUEVOS_COMO_RIZOS.map(n => n.replace(/_rojo$/, '')))], i = L.indexOf(b); return i < 0 ? 1 : (i + 1) % 10 + 1; };
 export const PELOTARIS10 = ['pelotari_inigo', 'pelotari_unai', 'pelotari_mikel', 'pelotari_aitor', 'pelotari_inaki', 'pelotari_ander', 'pelotari_xabier', 'pelotari_jokin', 'pelotari_ekaitz', 'pelotari_julen', 'pelotari_asier', 'pelotari_oihana', 'pelotari_garazi', 'pelotari_maialen', 'pelotari_amaia', 'pelotari_irati', 'pelotari_nahia', 'pelotari_nerea', 'pelotari_leire', 'pelotari_ane', 'pelotari_miren', 'pelotari_uxue'];
 for (const m of PELOTARIS10) MESHY_BY[m] = MESHY_BY.pelotari;
 // (y los jueces y el público hechos como ellos, con su mismo esqueleto y sus mismos clips: quietos, saludan y celebran
@@ -1472,9 +1474,18 @@ export async function loadMeshy(name, lod = false, completo = false) {
     // (el pelotari nuevo: todo lo del de rizos, pasado a su esqueleto; su paso, a la medida de sus piernas —para que no patine—)
     let armadosF = armados, preF = pre;
     if (comoRizos) {
-      const r = comoElDeRizos(base, g.scene); animations.length = 0; animations.push(...r.animations); armadosF = r.armados; preF = r.pre;
+      const r = comoElDeRizos({ ...base, animations: base.animations.filter(a => a.name !== 'Baile') }, g.scene); animations.length = 0;   /* (sin el baile del de rizos: el suyo, más abajo) */ animations.push(...r.animations); armadosF = r.armados; preF = r.pre;
       for (const c of animations) if ((c.name === 'Run' || c.name === 'Walk') && c.userData?.v0) { const v0 = velocidadPaso(g.scene, c) * fit; if (v0 > 0.5) c.userData = { ...c.userData, v0 }; }
     }
+    // (SU BAILE AL GANAR, TAMBIÉN EN LOS PELOTARIS NUEVOS —el autor, 15 dic 2026: «Recuerda también que cada jugador de pelota tenía un baile que
+    // realizaba cada vez que ganaba un partido»—. Los diez bailes de los pelotaris de siempre, uno para cada uno por su nombre —el de rizos, el
+    // primero—, el mismo de azul y de colorado; a los hechos con su cuerpo, pasado hueso a hueso como el resto de sus movimientos: comoElDeRizos)
+    if (/^pelotari_nuev/.test(name) && BAILES && !globalThis.__sinBaile) try {
+      const b = await loadChar(BAILES), c = b.animations.find(a => a.name === 'Baile' + bailePara(name));
+      if (c) { let d = c.clone(); d.tracks = d.tracks.filter(t => /^mixamorig/.test(t.name) && (/\.quaternion$/.test(t.name) || /Hips\.position$/.test(t.name)));
+        if (comoRizos) d = comoElDeRizos({ scene: base.scene, animations: [d] }, g.scene).animations[0];
+        d.name = 'Baile'; d.userData = {}; const i = animations.findIndex(a => a.name === 'Baile'); if (i >= 0) animations[i] = d; else animations.push(d); }
+    } catch (e) { console.warn('baile', name, e); }
     // (EL PASEO DE LOS PELOTARIS: andando fuera del juego —la salida en fila, la vuelta a su sitio después de la chapa, ir a dar la mano, ir
     // hasta su botillero—, el andar de los jueces, el de Patxi o, si es una pelotari, el de Arantxa. Con su andar de partido, que es de atleta,
     // a 2,7 m/s, a paso de paseo parecía a cámara lenta: las rodillas dobladas, una patada al aire con el pie de delante y las piernas que se
@@ -2322,9 +2333,15 @@ export class GlbChar {
     if (!S) { const bs = []; this.root.traverse(o => { if (o.isBone && HUESOS_FLUIDOS.test(o.name)) bs.push(o); });
       this._st = { b: bs, q1: bs.map(o => o.quaternion.clone()), q2: bs.map(o => o.quaternion.clone()) }; return; }
     const ge = this._ge, G = ge && this.golpes?.[ge.n], cerca = !!G && ge.t - G.imp > -0.1 && ge.t - G.imp < 0.03, T = TIRON_JUEGO * (dt * 30) ** 2;
+    // (ANDANDO Y CORRIENDO, LAS PIERNAS SIN ALISAR —15 dic 2026; el autor: «cuando entran los pelotaris al campo… andan raro y siguen
+    // vibrando»—. Al apoyar el pie, el ajuste que lo pega al suelo —_pisaSuelo— dobla la pierna de golpe; el alisado, que sigue la inercia de
+    // cada hueso, se pasaba y volvía: el pie iba 20 cm adelante y atrás en un cuarto de segundo, en cada paso. Medido paso a paso a 60
+    // imágenes por segundo, tools/_tmp-ver/pie-paseo2.mjs. Las piernas de andar, el paseo y la carrera ya vienen suaves de su movimiento)
+    const anda = !this.oneShot && /^(Walk|Paseo|Run|Sprint|Lateral|Shuffle)/.test(this.currentName || '');
     const M = globalThis.__fluido ||= { imagenes: 0, alisados: 0, peor: 0 }; M.imagenes++;   // (para las pruebas)
     for (let i = 0; i < S.b.length; i++) {
       const b = S.b[i], q = b.quaternion, q1 = S.q1[i], q2 = S.q2[i];
+      if (anda && PIERNA.test(b.name)) { q2.copy(q1); q1.copy(q); continue; }
       // (lo que haría siguiendo su movimiento: el giro de la imagen anterior a esta, otra vez)
       _sd.copy(q2).invert(); _sp.copy(q1).multiply(_sd.multiply(q1));   // q1 · (q2⁻¹ · q1)
       const dot = Math.min(1, Math.abs(_sp.x * q.x + _sp.y * q.y + _sp.z * q.z + _sp.w * q.w)), ang = 2 * Math.acos(dot) * 180 / Math.PI, Tb = cerca && DEL_GOLPE.test(b.name) ? T * 2 : T;

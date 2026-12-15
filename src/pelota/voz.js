@@ -14,6 +14,9 @@ const busca = (c) => { const quien = c.estricta ? [c.voz] : [c.voz, otra(c.voz)]
 /** ¿Está grabada la frase (o todos los turnos de un diálogo)? */
 export const tiene = (c) => Array.isArray(c) ? c.length > 0 && c.every(tiene) : !!(c && c.voz && busca(c));
 
+// (cuántas frases ya descodificadas se guardan: en el móvil, 12 —cada una, de 0,5 a 1 MB en la memoria—; antes, 40 y luego se
+// tiraban todas de golpe. Se van las más antiguas. El autor, 15 dic 2026, iPhone 12: «cuando acaba el partido se reinicia el juego»)
+const TOPE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 12 : 40;
 export class Voz {
   constructor() { this.cola = null; this.habla_ = false; this.buf = new Map(); }
   /** Dice la frase c ({ id, texto, r, voz, lang }) con la grabación. true si se va a oír */
@@ -48,7 +51,7 @@ export class Voz {
   // frase de Miren y la de Iñaki quedaba un hueco)
   carga(L, ctx) {
     let p = this.buf.get(L);
-    if (!p) { p = L().then(url => fetch(url)).then(r => r.arrayBuffer()).then(a => new Promise((res, rej) => { const q = ctx.decodeAudioData(a, res, rej); if (q?.then) q.then(res, rej); })); if (this.buf.size > 40) this.buf.clear(); this.buf.set(L, p); p.catch(() => this.buf.delete(L)); }
+    if (!p) { p = L().then(url => fetch(url)).then(r => r.arrayBuffer()).then(a => new Promise((res, rej) => { const q = ctx.decodeAudioData(a, res, rej); if (q?.then) q.then(res, rej); })); if (this.buf.size >= TOPE) this.buf.delete(this.buf.keys().next().value); this.buf.set(L, p); p.catch(() => this.buf.delete(L)); }
     return p;
   }
   async grabada(L, c) {

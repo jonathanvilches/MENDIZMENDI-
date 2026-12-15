@@ -14,7 +14,7 @@ export const PAD = { x: 0, y: 0, lx: 0, ly: 0, mx: 0, my: 0 };
 /** El móvil, con la forma de un mando estándar: 4 ejes y 17 botones. */
 export const VPAD = { id: 'Herrizherri: mando del móvil', index: 7, connected: false, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
 
-const CODE = { e: 'KeyE', ' ': 'Space', f: 'KeyF', b: 'KeyB', c: 'KeyC', m: 'KeyM', h: 'KeyH', l: 'KeyL', p: 'KeyP', Shift: 'ShiftLeft', Escape: 'Escape', Enter: 'Enter' };
+const CODE = { e: 'KeyE', ' ': 'Space', f: 'KeyF', b: 'KeyB', c: 'KeyC', m: 'KeyM', h: 'KeyH', k: 'KeyK', l: 'KeyL', p: 'KeyP', r: 'KeyR', Shift: 'ShiftLeft', Escape: 'Escape', Enter: 'Enter' };
 /** Pulsa o suelta una tecla del juego como si viniera del teclado. */
 export function tecla(type, key, repeat = false) {
   const code = CODE[key] || (/^Arrow/.test(key) ? key : /^\d$/.test(key) ? 'Digit' + key : '');

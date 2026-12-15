@@ -16,7 +16,7 @@ const EU = {
   'Mover': 'Mugitu',
   '¡A jugar!': 'Jolastera!',
   'Acción': 'Ekintza', 'Saltar': 'Jauzi', 'Prismáticos': 'Prismatikoak', 'Mochila': 'Motxila', 'Correr': 'Korrika', 'Mapa': 'Mapa', 'Cuaderno': 'Koadernoa', 'Menú': 'Menua', 'Perro': 'Txakurra',
-  'Seguir': 'Jarraitu', 'Anotar': 'Idatzi', 'Salir': 'Irten', 'Atrás': 'Atzera', 'Golpe': 'Kolpea', 'Cortada': 'Moztua', 'Dejada': 'Utzia', 'Esprint': 'Esprinta', 'Globo': 'Globoa', 'Pausa': 'Pausa',
+  'Seguir': 'Jarraitu', 'Anotar': 'Idatzi', 'Salir': 'Irten', 'Atrás': 'Atzera', 'Golpe': 'Kolpea', 'Cortada': 'Moztua', 'Dejada': 'Utzia', 'Esprint': 'Esprinta', 'Globo': 'Globoa', 'Pausa': 'Pausa', 'Descanso': 'Atsedena', 'Pelota': 'Pilota',
   'Pase': 'Pasea', 'Tiro': 'Jaurtiketa', 'Cambiar': 'Aldatu', 'Sprint': 'Korrika', 'Robar': 'Kendu', 'Entrada': 'Sarrera', 'Saque largo': 'Sake luzea', 'Cámara': 'Kamera', 'Coser': 'Josi',
   'En el pueblo': 'Herrian', 'El encierro': 'Entzierroa', 'Hablando': 'Hizketan', 'Pregunta': 'Galdera', 'Pelota a mano': 'Esku pilota', 'Pasaka': 'Pasaka',
   'Fútbol': 'Futbola', 'El esquileo': 'Ardi-mozketa', 'La costura': 'Josketa', 'En el menú': 'Menuan',
@@ -268,13 +268,18 @@ const FBI = {
   sprint: IC('<path d="M6 6.5l5.5 5.5L6 17.5M12.5 6.5l5.5 5.5-5.5 5.5"/>'), swap: IC('<path d="M4.5 9h14l-3.5-3.5M19.5 15h-14l3.5 3.5"/>'),
   tackle: IC('<circle cx="16.5" cy="12" r="3.5"/><path d="M11 12H3.5M6.5 9l-3 3 3 3"/>'), slide: IC('<path d="M2.5 17.5h11M10.5 14.5l3 3-3 3"/><circle cx="19" cy="17.5" r="2.3"/>'),
   dive: IC('<path d="M4 18c3.5-6.5 8.5-9.5 14-9.5"/><circle cx="19" cy="8.5" r="2"/>'), pause: IC('<path d="M8 5v14M16 5v14"/>'),
+  // (el del descanso, el reloj de su botón en la pantalla del partido: src/ui/pausa.js)
+  descanso: IC('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
 };
 const FUT = { 0: 'fb-pass', 1: 'fb-shoot', 4: 'fb-swap', 7: 'fb-sprint' }, PEL = { 0: 'pel-hit', 1: 'pel-drop', 2: 'pel-drop pel-cut', 7: 'pel-drop pel-sprint' };
 // (arriba, redondos y con su icono; si no tuviera, su nombre)
+// (en la pelota, como los de su pantalla: la pausa, el descanso con los que te quedan —en rosa si ya está pedido— y la pelota)
 function sis(i) {
   const x = document.createElement('button'), n = T(C.b[i]); x.className = 'sis'; x.dataset.b = i; x.setAttribute('aria-label', n);
-  x.innerHTML = (C.estilo === 'futbol' && i === 9 ? FBI.pause : ico(i)) || '<span class="txt"></span>'; const t = x.querySelector('.txt'); if (t) t.textContent = n; return x;
+  x.innerHTML = (C.estilo === 'futbol' && i === 9 ? FBI.pause : C.ic?.[i] === 'descanso' ? FBI.descanso : ico(i)) || '<span class="txt"></span>'; const t = x.querySelector('.txt'); if (t) t.textContent = n;
+  x.insertAdjacentHTML('beforeend', '<i class="n"></i>'); marca(x, i); return x;
 }
+function marca(x, i) { const k = x.querySelector('.n'); if (k) k.textContent = C.n?.[i] || ''; x.classList.toggle('pedido', !!C.on?.[i]); }
 // (los de acción, en su estilo; los de la pelota, sin icono, como en su pantalla: el icono sale solo si el nombre no cabe;
 // los del pueblo, solo con su icono, que ya se entiende: Acción, Saltar, Correr, Mochila, Anotar, Seguir…)
 function accion(i, prim) {
@@ -328,6 +333,7 @@ function retoca() {
     if (C.estilo === 'futbol' && FBI[C.ic?.[i]]) { x.querySelector('svg')?.remove(); x.insertAdjacentHTML('afterbegin', FBI[C.ic[i]]); }
   }
   const E = [...$('#esp').children]; (C.esp || []).forEach((o, n) => E[n]?.classList.toggle('on', !!boton(o).on));
+  for (const x of document.querySelectorAll('#sup .sis')) marca(x, +x.dataset.b);
   estado(); encaja();
 }
 // dónde va cada cosa, a la medida de cada mitad: la palanca abajo a la izquierda; a la derecha, en el fútbol y en la
