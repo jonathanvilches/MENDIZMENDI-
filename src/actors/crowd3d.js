@@ -525,7 +525,7 @@ export function crowd3d(spots, set = 'futbol', height = 1.45, { sit = false, all
       // como un parpadeo; el autor, 29 nov 2026: «parpadean cuando se levantan». Celebran con un brinco en su asiento y los
       // que se levantan de verdad son los de crowdAnim, con su movimiento entero)
       let brinco = 0;
-      if (lev) { if (cheerAt != null) { const dt = t - cheerAt, mio = camis[figs[i] % camis.length], va = cheerLado && mio ? (mio === cheerLado ? rnd[i] < 0.9 : rnd[i] < 0.1) : rnd[i] < (sentados ? 0.8 : 0.65), on = va && dt > dly[i] && dt < dly[i] + cheerLen * dur[i];
+      if (lev) { if (cheerAt != null) { const dt = t - cheerAt, mio = camis[figs[i] % camis.length], va = cheerLado && mio ? (mio === cheerLado ? rnd[i] < 0.9 : false) : rnd[i] < (sentados ? 0.8 : 0.65), on = va && dt > dly[i] && dt < dly[i] + cheerLen * dur[i];
         // (y aplauden: cada uno con su postura de aplauso, las manos abiertas o juntas, y el brinco en el asiento. Antes cambiaban de una a otra
         // siete veces por segundo, como dibujos pasados a mano, a saltos al lado de los de cerca, que se mueven de verdad; el autor, 13 dic
         // 2026: «vas a otro tipo de fps»)

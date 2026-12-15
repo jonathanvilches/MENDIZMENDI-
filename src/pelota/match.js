@@ -2,7 +2,7 @@
 // El juego anfitrión pone el frontón en su escena, llama a update(dt) en cada fotograma y renderiza con su cámara.
 import { pzResultado } from '../ui/pausa.js';
 import { COURT, TEXT, courtFeel, LEVEL_ORDER, rivalQuote, pelotariRating, arqChips, pelotariArq, DURACIONES, duracionElegida, ponDuracion, tantosDe, RETOS, temporadas, levelTier } from './rules.js';
-import { Comentarios, sedeVoz, sedeReal, pelotariVoz, pelotariNombre } from './comenta.js';
+import { Comentarios, sedeVoz, sedeReal, pelotariVoz, pelotariNombre, pelotariId } from './comenta.js';
 import { Voz, tiene } from './voz.js';
 import { subtitulos } from '../util/comentarios.js';
 import { lote, elige, perfil, saqueRival, siente, clase, POR_LADO, pesoTxt } from './material.js';
@@ -454,7 +454,7 @@ export class PelotaMatch {
     this.hud.bolas(mio ? this.cesta.you : [this.bola], this.bola, mio, (b) => [t.kinds[clase(b)], pesoTxt(b)], mio ? (this.touch ? t.changeTouch : t.change) : t.cesta);
   }
   newGame() {
-    this.bailePl = null; this.finE = null;
+    this.bailePl = null; this.finE = null; this.alAcabarHecho = false;
     this.hud?.root?.classList.remove('final'); this.callada = false; this.rachas = null; this.hl = []; this.hlN = 0; this.hlCola = null; this.hlTodos = null; this.hud?.setRacha?.('', '');   // (las rachas, de cero)
     this.com = new Comentarios(this.lang); this.com.sinMano = this.herrDe() !== 'mano'; this.com.tiene = tiene; this.forma = { mano: { you: [], rival: [] }, fallo: { you: [], rival: [] }, err: { you: 0, rival: 0 }, cort: { you: 0, rival: 0 }, ados: {}, perf: {}, lado: { you: '', rival: '' } }; this.comIni = false; this.finO = null; if (this.voz) this.voz.oidas = null; this.comP = null; this.comPre = false; this.comBienv = false; this.vocesC = null; this.mpLider = null; this.escapo = false; this.mitadDicha = false; this.voz?.calla(); this.hud?.comenta?.(null);   // (los comentarios del partido: comenta.js)
     const o = this.o;
@@ -922,7 +922,7 @@ export class PelotaMatch {
         pp.x = Math.max(-W + 0.8, Math.min(W - 0.8, (pp.fx ?? pp.x) + (Math.sign((pp.fx ?? pp.x) - (pg.fx ?? pg.x)) || 1) * 1.4)); pp.z = Math.min(COURT.L - 1, (pg.fz ?? pg.z) + 10); pp.llego = false; delete pp.yaw;
         const cam = this.camGanaPos(); pg.yaw = Math.atan2(cam[0][0] - (pg.fx ?? pg.x), cam[0][2] - (pg.fz ?? pg.z));
         C.fase = 'despide'; C.t0 = C.t; this.yaCelebra = true; this.comFin('despide'); this.tossCam = () => this.camGana(); this.camInit = false;
-        this.audio.aplauso?.(0.8, 2.6); this.o.onEvent?.({ type: 'entrada' });
+        this.audio.aplauso?.(0.8, 2.6); this.o.onEvent?.({ type: 'entrada', lado: this.cols?.[C.gana] || null });   // (el que gana saluda: en pie, los de su color)
       }
     } else if (C.fase === 'despide') {
       if (C.t - C.t0 > MANOS.despide) {
@@ -1183,7 +1183,9 @@ export class PelotaMatch {
     const D = this.dron = { t0: this.t + 0.5, dur: 3.4, dir: (this.dronDir = -(this.dronDir || 1)) };
     this.dronN = 0; g.pausaTanto = 0.5 + D.dur + 0.25;
     if (this.repAt) this.repAt = D.t0 + D.dur;   // (la repetición, después)
-    this.o.onEvent?.({ type: 'grada', dur: 3 });
+    // (con el color del que ha hecho el tanto: en pie, solo su cuadrilla. El autor, 16 dic 2026: «hace un tanto el de rojo y se levantan los de rojo
+    // y los de azul. Y esto no puede ocurrir»)
+    this.o.onEvent?.({ type: 'grada', dur: 3, lado: e?.winner ? this.cols[e.winner] : null });
   }
   // la grada con gente, en las medidas de la cancha: su centro, hacia dónde mira (f), a lo largo (s) y lo que ocupa
   cajaGrada() {
@@ -1224,6 +1226,10 @@ export class PelotaMatch {
   }
   finPartido(e) {
     this.finE = e;   // (para el vigía: si lo de después se queda a medias, el panel del final igual, vigia)
+    // (el resultado, al que lo guarde ya —el torneo, game/townDeportes.js—: antes solo se apuntaba al pulsar «Continuar» en el panel, y si el
+    // juego se cerraba en el apretón de manos, el baile o las repeticiones, el partido se perdía)
+    if (!this.alAcabarHecho && this.game.mode === 'match' && !e.reto) { this.alAcabarHecho = true;
+      try { this.o.alAcabar?.({ win: !!e.win, you: e.score?.you ?? 0, cpu: e.score?.rival ?? 0, remonta: !!e.win && (this.rachas?.peor?.you ?? 0) <= -3 }); } catch (er) { console.warn('alAcabar', er); } }
     // (antes de nada, los dos se dan la mano en el centro y el que gana saluda a la grada: manosFin; luego, lo de siempre)
     if (!this.manosHecho && this.manosFin(e, () => this.finPartido2(e))) return;
     this.finPartido2(e);
@@ -2149,7 +2155,7 @@ export class PelotaMatch {
   // (lo que los comentarios necesitan saber del partido: los dos pelotaris con frases propias, el frontón, la pelota en
   // juego, si a alguien le entra bien la mano, si va igualado, si alguno va cansado, el campeonato)
   comCtx() { const g = this.game, sc = g.score || { you: 0, rival: 0 }, R = this.rachas || {}, V = this.vocesC || {}, P = g.players || {};
-    return { yo: V.you, rival: V.rival, sede: V.sede, est: V.est, zurdo: V.zurdo, bola: clase(this.bola), mano: R.n || 0, igualado: Math.abs(sc.you - sc.rival) <= 1 && sc.you + sc.rival >= 6, tantos: sc.you + sc.rival,
+    return { yo: V.you, rival: V.rival, yoP: V.youP, rivalP: V.rivalP, sede: V.sede, est: V.est, zurdo: V.zurdo, bola: clase(this.bola), mano: R.n || 0, igualado: Math.abs(sc.you - sc.rival) <= 1 && sc.you + sc.rival >= 6, tantos: sc.you + sc.rival,
       cansado: ['you', 'rival'].some(w => (P[w]?.en ?? 1) < 0.3), cansadoQuien: cansadoDe(P), cuatro: !!this.o.cuatro, parejas: !!this.pairs, campeonato: !!this.o.camp, laFinal: !!this.o.final && !!this.o.camp,
       ...this.formaCtx(), otros: this.o.camp?.otros || [], cancha: this.court?.tipo || '' }; }
   // Cómo está jugando cada uno, para los comentarios nuevos del 16 de noviembre de 2026 (comenta.js): el que hace un partido
@@ -2242,7 +2248,10 @@ export class PelotaMatch {
     // (en un frontón de verdad, o.real, solo con la frase grabada de su nombre, comenta.js sedeReal: desde el 16 dic 2026, los 51 del menú
     // «Frontones» y los míticos; el Labrit va aparte. Sin ella, el comentarista no dice dónde se juega, y todo lo demás igual. El autor, 28 nov 2026: «en los partidos en los que todavía
     // no tenemos el nombre del frontón locutado, que no diga el nombre del frontón»)
-    this.vocesC = { you: yo, rival: riv, sede: this.o.real ? sedeReal(this.o.realId) : sedeVoz(this.o.venue, this.o.town, !!C?.fuera), est, zurdo: A.arq === 'zurdo' };
+    // (en el partido —tantos, saques, el final—, por su nombre aunque el pueblo no sea el de la grabación: pelotariId. En la presentación
+    // y la vida del pelotari, que dicen el pueblo o hablan de él, solo si es él: yo, riv)
+    const yoN = this.pairs ? null : pelotariId(splitName(this.names.you).name), rivN = this.pairs ? null : pelotariId(rn.name);
+    this.vocesC = { you: yoN, rival: rivN, youP: yo, rivalP: riv, sede: this.o.real ? sedeReal(this.o.realId) : sedeVoz(this.o.venue, this.o.town, !!C?.fuera), est, zurdo: A.arq === 'zurdo' };
     // (si tú o tu rival sois chicas: fuera las frases grabadas en masculino que hablan de vosotras; comenta.js, deChica)
     c.chica = { you: !!this.o.you?.girl, rival: !!this.o.rival?.girl };
     // (el color de cada uno, para «Empieza sacando la azul»)
@@ -2672,7 +2681,7 @@ export class PelotaMatch {
       // 8 dic, de los pelotaris entre tantos, «se quedan como en posición como de defensa así estáticos»; al acabar, la de antes)
       // (y el que ha perdido el tanto, mientras bota la pelota y la pasa con su balanceo, también de pie y suelto: no agachado para restar)
       { const R0 = g.phase === 'serveWait' && !g.runUp ? this.ritoInfo() : null, ritoDePie = !!R0 && who === R0.quien && R0.listo && R0.r.fase !== 'recibido';
-        const R = side.rig, quiere = !!(CH && CH.llego && !CH.suelta) || !!(CE && CE.llego && !this.cere?.suelta) || ritoDePie;
+        const R = side.rig, quiere = !!(CH && CH.llego && !CH.suelta) || !!(CE && CE.llego && !this.cere?.suelta) || ritoDePie || !!ch;   // (y sentado en el descanso: debajo de la postura sentada iba la guardia, 'Ready', y el tronco y los dedos se movían como esperando la pelota; el autor, 16 dic 2026: «el contrincante, cuando se sienta… hace movimientos raros»)
         if (R?.setStance && R.char) { const SA = this.stanceAntes ||= {};
           if (quiere && !(who in SA)) { SA[who] = R.char.idleName ?? null; R.setStance('Idle'); }
           else if (!quiere && who in SA) { R.setStance(SA[who]); delete SA[who]; } } }

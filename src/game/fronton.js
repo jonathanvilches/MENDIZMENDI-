@@ -4,7 +4,7 @@ import { arqDe, ARQ_LOOK, MODELOS } from '../data/frontonArq.js';
 import { LUGAR, CAMPO } from '../data/frontonLugar.js';
 import { ENTORNO } from '../data/frontonEntorno.js';
 import * as THREE from 'three';
-import { armSwing, GlbRig, loadMeshy, hasMeshy, loadedMeshy, fullTexFor, avatarIsGirl, meshyBust, BOTILLEROS_NUEVOS } from '../actors/glbChar.js';
+import { armSwing, GlbRig, loadMeshy, hasMeshy, loadedMeshy, fullTexFor, avatarIsGirl, meshyBust, BOTILLEROS_NUEVOS, sueltaModelos } from '../actors/glbChar.js';
 import { sillasDe, MIRA_SENTADO, ASIENTO_Y, DESC, BOTILLEROS, botilleroDe } from '../pelota/botillero.js';
 import { figure, nFigs } from '../actors/crowdSprites.js';
 import { sharpMap } from '../engine/charLight.js';
@@ -1594,7 +1594,7 @@ export function labritInTown(scene, near) {
 // (los fallos que el partido recoge para no quedarse colgado, también al informe, util/informe.js: si no, en el móvil el
 // partido «se sale solo» sin que se sepa por qué)
 const apunta = (donde, e) => { const l = String(e?.stack || '').split('\n').find(x => /\.js/.test(x))?.trim().slice(0, 140) || ''; (window.__errors ||= []).push(`${donde}: ${e?.message || e}${l ? ' @ ' + l : ''}`.slice(0, 300)); };
-export function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, rivalName, fixedLevel = false, returnTo = null, rivalStats = null, pairs = null, rivalTown = null, comp = null, final = false, youBonus = 2, rivalBonus = 0, stay = false, intro = null, cuatro = false, camara = false, reto = null, retoMejor = 0, yo = null, camp = null } = {}) {
+export function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, rivalName, fixedLevel = false, returnTo = null, rivalStats = null, pairs = null, rivalTown = null, comp = null, final = false, youBonus = 2, rivalBonus = 0, stay = false, intro = null, cuatro = false, camara = false, reto = null, retoMejor = 0, yo = null, camp = null, alAcabar = null } = {}) {
   const tBase = target; if (mode === 'match') target = tantosDe(tBase);   // (la duración elegida: rules.js)
   if (window.__autoWin) return Promise.resolve({ win: true, you: target, cpu: 0 });
   return new Promise(res => {
@@ -1872,6 +1872,10 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       you: { obj: P.obj, sombra: P.blob, name: tuNombre, town: yo?.town || '', animate: animYou, rig, girl: yo ? pelotariGirl(yo.name) : ella },   // (rig: su esqueleto, para el dorsal y la elección de material; pelota/dorsal.js, cestano3d.js)   // (sombra: la redonda de los móviles, que en primera persona se esconde)
       rival: { obj: rival.obj, name: rivName, animate: animRival, rig: red, girl: pelotariGirl(rivName) },
       onEnd: (r) => done(r), onExit: (r) => done(r),
+      // (el resultado, apuntado en cuanto se acaba el partido, antes de la ceremonia, las repeticiones y el panel: si el móvil se queda sin
+      // memoria o se cierra ahí, el partido ya cuenta; townDeportes.js. El autor, 16 dic 2026: «cuando acabo de jugar un partido se reinicia…
+      // no me va… a seguir el torneo»)
+      alAcabar: alAcabar ? (x) => { try { alAcabar({ ...x, color: colors.you }); } catch (e) { console.warn('frontón', e); apunta('frontón', e); } } : null,
       // (el sonido del juego, ya desbloqueado con el primer toque: en el iPhone, uno nuevo creado sin tocar la pantalla
       // empezaba callado y no se oían la chapa del sorteo ni los aplausos de la presentación hasta tocar)
       audio: G.sound?.ctx || null,
@@ -1894,9 +1898,9 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       venue: fronton.realNombre || (fronton.court.labrit ? (isEU() ? 'Labrit frontoia · Iruña' : 'Frontón Labrit · Iruña') : fronton.court.hall ? (isEU() ? `${fronton.townName || (G.def?.name || '').split(' /')[0]} · frontoi estalia` : `Frontón cubierto de ${fronton.townName || (G.def?.name || '').split(' /')[0]}`) : null), vsImg: { fig: (name, side) => pelotariFig(name, side, '', true) }, comp,
       youBonus, rivalBonus,   // (la presentación: qué se juega y la media de cada uno)
       caras: { you: avatarPortrait(profile().avatar), fig: (name, side) => pelotariFig(name, side, 'pfx-fig') },   // (las caras del panel: tu retrato y la figura de cada pelotari)
-      onEvent: (e) => { if (e.type === 'entrada' && seated) { seated.cheer(true, null, 3.2); cheerT = 3.2; }
+      onEvent: (e) => { if (e.type === 'entrada' && seated) { seated.cheer(true, e.lado || null, 3.2); cheerT = 3.2; }
         if (e.type === 'aplausoSaque' && seated) { seated.cheer(true, null, 2.4); cheerT = Math.max(cheerT, 2.6); }   // (el saque del tanto de partido: la grada aplaude hasta que se saca; match.js lo repite cada 1,8 s)   // (la grada, al salir los pelotaris)
-        if (e.type === 'grada' && seated) { seated.cheer(true, null, e.dur || 3, true); cheerT = (e.dur || 3) + 1.5; }   // (un buen tanto: casi todos en pie, y la cámara los enseña desde las de la retransmisión; match.js, dronGrada)
+        if (e.type === 'grada' && seated) { seated.cheer(true, e.lado || null, e.dur || 3, true); cheerT = (e.dur || 3) + 1.5; }   // (un buen tanto: casi todos en pie, y la cámara los enseña desde las de la retransmisión; match.js, dronGrada)
         if (e.type === 'call' && e.score) { const [a, b] = match?.labels?.() || [youName, rivName]; marca(a, b, e.score.you, e.score.rival); } if (e.type === 'call' && seated) { cheerT = e.final ? 4.6 : 2.6; seated.cheer(true, colors[e.winner] || null, cheerT); }   // (el autor, 13 dic: «que aplaudan, que celebren tantos»: el aplauso de cada tanto, algo más largo)
         if (e.type === 'call') senalaJuez(jueces, e.call, match?.game?.ball?.p, colors[e.winner], fronton.court);
         if (e.type === 'call' && botis.length) try { reaccionaBotilleros(botis, e); } catch (er) { console.warn('botillero reacción', er); }
@@ -2003,6 +2007,9 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       }
       else vuelve();
       function vuelve() {
+        // (los modelos del rival y de las parejas, para soltarlos de la memoria al acabar: sueltaModelos, más abajo. Nunca el tuyo ni el cuerpo
+        // base de los pelotaris nuevos, del que salen todos)
+        const mios = new Set([pel?.id, rig?.id, rig0?.id, 'pelotari_nuevo']), sueltos = [red?.id, mates?.youMate?.rig?.id, mates?.rivalMate?.rig?.id].filter(n => n && !mios.has(n));
         safe(() => fronton.plaza?.(false));   // (la plaza de pueblo de los partidos, fuera: al andar por el pueblo no está)
         safe(() => quitaDorsal(rig));   // (si tu pelotari es tu figura de siempre, sin el nombre en la espalda al volver)
         safe(() => { if (seated) { seated.parent?.remove(seated); seated.dispose(); seated = null; } });
@@ -2015,6 +2022,9 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         safe(() => { if (bf) bf.visible = bfWas; if (G.beacon) G.beacon.off = false; if (G.sky) { G.sky.flood = 0; G.sky.indoor = false; G.sky.floodDir = null; G.sky.luzSala = null; } });
         safe(() => { if (red) { red.char.post = null; rival.obj.remove(red.char.root); red.dispose(); } });
         safe(() => { for (const c of hiddenR) if (!c.parent) rival.obj.add(c); });
+        // (y fuera de la memoria lo del rival: en un campeonato, cada partido traía uno nuevo y no se soltaba ninguno; en el iPhone, la página
+        // acababa sin memoria al terminar un partido —el autor, 16 dic 2026: «cuando acabo de jugar un partido se reinicia»—. glbChar.js)
+        if (sueltos.length) sueltaModelos(sueltos, G.scene).catch(e => { console.warn('soltar modelos', e); apunta('soltar modelos', e); });
         safe(() => { G.rt?.nature?.partido(false); if (G.rt) G.rt.partidoLigero = false; });
         safe(() => { if (!temporal) return; G.soloCancha = null; if (natu && !natu.fijo) { natu.group.visible = true; if (natu.flowers?.mesh) natu.flowers.mesh.visible = flo0; } if (G.rt?.fauna && vd0 != null) G.rt.fauna.visDist = vd0; });
         safe(() => G.rt?.boost?.(false));

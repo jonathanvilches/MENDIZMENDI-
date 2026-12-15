@@ -482,7 +482,11 @@ export class PuebloDeportes {
         if (this.disposed) return;
         // (por parejas: juegas con tu compañero contra el delantero y el zaguero rivales)
         // (stay: del partido, al cuadro del torneo, sin volver al pueblo entre ronda y ronda)
-        const r = await venue.play(this, a, { target: m.target, level: m.level, rivalName: `${pairs ? m.rival.mates[0] : m.rival.name} (${m.rival.town})`, fixedLevel: true, returnTo: this.fronton, rivalStats: m.stats, stay: true,
+        // (tu resultado, apuntado en cuanto se acaba el partido —alAcabar, pelota/match.js finPartido—: si el juego se cierra después, en la
+        // despedida, las repeticiones o el panel del final, ya cuenta. Y una sola vez)
+        let apuntado = false;
+        const apunta = (x) => { if (apuntado || this.disposed) return; apuntado = true; if (x.color) T.tuColor = x.color; T.remonta = !!(x.win && x.remonta); playTorneoRound(T, x.you, x.cpu); };
+        const r = await venue.play(this, a, { alAcabar: apunta, target: m.target, level: m.level, rivalName: `${pairs ? m.rival.mates[0] : m.rival.name} (${m.rival.town})`, fixedLevel: true, returnTo: this.fronton, rivalStats: m.stats, stay: true,
           pairs: pairs ? { partner: m.partner, rivalMate: m.mate } : null, rivalTown: m.rival.townId ? { id: m.rival.townId, name: m.rival.town } : null,
           comp: `${(KINDS[kind] || KINDS.mano).name} · ${m.round}`, final: m.round === 'Final', youBonus: youBonus(T),
           rivalBonus: ((m.rival.lv || 2) - 2) * 3, intro: (pm) => llegaFronton(this, venue, pm), cuatro: reglaDe(kind) === 'cuatro',
@@ -497,9 +501,9 @@ export class PuebloDeportes {
         // 0 a 0 perdido o te sacaba del torneo al pueblo, «se me sale solo de la partida»)
         if (r.error) { this.ui.toast?.(isEU() ? 'Partidak ezin izan du jarraitu. Saiatu berriro.' : 'El partido no ha podido seguir. Vuelve a intentarlo.', 'pelota', 3200); continue; }
         if (r.quit) return;   // (salir del partido es salir: de vuelta al pueblo, no al panel del torneo otra vez)
-        if (r.color) T.tuColor = r.color;   // (el color con que jugaste: el de tu carta de campeón)
-        T.remonta = !!(r.win && r.remonta);   // (si lo ganaste remontando: lo cuenta Edurne en el partido siguiente, torneo.js estDe)
-        playTorneoRound(T, r.you, r.cpu);
+        // (el color con que jugaste —el de tu carta de campeón—, si lo ganaste remontando —lo cuenta Edurne en el partido siguiente, torneo.js
+        // estDe— y el resultado: si no se apuntó ya al acabar el partido)
+        apunta({ color: r.color, win: r.win, remonta: r.remonta, you: r.you, cpu: r.cpu });
         if (T.done && T.players[T.champion].you) {
           P.txapelas = (P.txapelas || 0) + 1; addXP(150); saveProfile();
           this.player.rig.doCheer?.(); this.particles.confetti?.(this.player.pos, 120);

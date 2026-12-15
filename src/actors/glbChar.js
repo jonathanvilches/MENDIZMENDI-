@@ -1431,6 +1431,31 @@ export async function loadMeshy(name, lod = false, completo = false) {
   })());
   return cache.get(key);
 }
+/** SOLTAR DE LA MEMORIA EL MODELO DE UN PERSONAJE QUE YA NO SALE (el autor, 16 dic 2026: «cuando acabo de jugar un partido se reinicia… se
+ *  bloquea… esto me pasa continuamente»). Cada modelo se carga una vez y se guarda para siempre (cache): en un campeonato, cada partido trae
+ *  un rival nuevo, con su cabeza, sus texturas y sus movimientos pasados a su cuerpo, y nada de eso se soltaba; medido en tres partidos
+ *  seguidos (tools/_tmp-ver/fin-real.mjs), cada uno dejaba texturas y mallas en la tarjeta gráfica, y en el iPhone, al acabar uno de ellos,
+ *  la página se quedaba sin memoria y se recargaba. Aquí: fuera de la caché lo de esos nombres y, en la tarjeta gráfica, sus mallas y sus
+ *  texturas, salvo las que sigan usando otros modelos guardados o lo que hay en escena (escena). Si vuelve a salir, se carga otra vez */
+export async function sueltaModelos(names, escena = null) {
+  const quitar = new Set(names.filter(Boolean).map(n => 'meshy:' + n)), escenas = new Set();
+  for (const k of [...cache.keys()]) { const base = k.replace(/:(lod|full)$/, ''); if (!quitar.has(base) && !quitar.has(k)) continue;
+    const v = await cache.get(k)?.catch?.(() => null); cache.delete(k); if (v?.scene) escenas.add(v.scene); }
+  if (!escenas.size) return 0;
+  // (y la entrada del archivo de esos modelos: la misma escena guardada por su dirección)
+  for (const [k, p] of [...cache]) { const v = await p?.catch?.(() => null); if (v?.scene && escenas.has(v.scene)) cache.delete(k); }
+  // (lo que sigue en uso: lo de los demás modelos guardados y lo que hay en escena)
+  const usado = new Set(), mira = (root) => root?.traverse?.(o => { if (o.geometry) usado.add(o.geometry); for (const m of [].concat(o.material || [])) { usado.add(m); for (const x in m) if (m[x]?.isTexture) usado.add(m[x]); } });
+  for (const p of cache.values()) { const v = await p?.catch?.(() => null); if (v?.scene && !escenas.has(v.scene)) mira(v.scene); }
+  mira(escena);
+  let n = 0;
+  for (const S of escenas) S.traverse(o => {
+    if (o.geometry && !usado.has(o.geometry)) { o.geometry.dispose(); n++; }
+    for (const m of [].concat(o.material || [])) { if (usado.has(m)) continue; for (const x in m) if (m[x]?.isTexture && !usado.has(m[x])) { m[x].dispose(); n++; } m.dispose(); }
+    if (o.isSkinnedMesh) o.skeleton?.dispose();
+  });
+  return n;
+}
 /** Carga (una sola vez por url) el GLB de un personaje. */
 export function loadChar(url) {
   if (!cache.has(url)) {
@@ -3489,6 +3514,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
         { const lb = GE && c.manoBebe(); if (lb) q[lb] = c.dedos.lados?.[lb]?.poses?.botella ? 'botella' : 'mango'; }   // (bebiendo, la mano alrededor de la botella)
         if (c.dedos.pedidos.R === 'mango') q.R = 'mango';
         if (st.apreton) q.R = c.dedos.lados?.R?.poses?.apreton ? 'apreton' : 'mango';   // (dándose la mano al acabar: match.js, manosFin)
+        if (c.sentado) { const k = c.dedos.lados?.R?.poses?.carrera ? 'carrera' : 'relajada'; q.R ||= k; q.L ||= k; }   // (sentado en el descanso, las manos sueltas, a medio cerrar: no con los dedos abiertos de la espera)
         c.mano('R', q.R); c.mano('L', q.L);
       }
       if (GE) sueloManos();   // (el cuerpo nuevo: ni la mano ni los dedos bajo el suelo)

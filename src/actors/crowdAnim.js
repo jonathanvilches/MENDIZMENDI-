@@ -983,14 +983,16 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
       }
       // (el aplauso, lo primero: de los que se levantan, más de la mitad aplauden de pie y el resto salta o levanta el puño;
       // de los que se quedan sentados, casi todos aplauden. El autor: «casi lo más importante son los aplausos»)
-      const deEl = suyo && equipo[i] === suyo, delOtro = suyo && equipo[i] && equipo[i] !== suyo, p1 = deEl ? 0.94 : delOtro ? 0.04 : suyo && conJ ? p0 * 0.4 : p0;
+      // (los del otro color, nunca en pie: como mucho aplauden sentados. El autor, 16 dic 2026: «Que se levanten los aficionados correspondientes a la
+      // persona que ha realizado el tanto»; antes se levantaba alguno, y en los buenos tantos —grada en pie— casi todos, sin mirar el color)
+      const deEl = suyo && equipo[i] === suyo, delOtro = suyo && equipo[i] && equipo[i] !== suyo, p1 = deEl ? 0.94 : delOtro ? 0 : suyo && conJ ? p0 * 0.4 : p0;
       // (lo que se levante, según su ánimo: el tranquilo, la mitad; el que vive el partido, casi siempre)
       const p = Math.min(0.98, p1 * (0.5 + animo[i]));   // (en Herri Pilota, en el tanto de un pelotari se levanta sobre todo su cuadrilla; la gente suelta, menos)
       const r = Math.random(), va = Math.random() < p;
       // (su gesto de siempre, según su edad y su ánimo: el niño animado salta; el joven animado, el puño; el mayor, aplaude de pie)
       if (favorito[i] < 0) { const a = animo[i]; favorito[i] = mayor ? (a > 0.85 ? 0 : 2) : peque ? (a > 0.45 ? 1 : a > 0.25 ? 2 : 0) : /15/.test(nombre) ? (a > 0.7 ? 1 : a > 0.4 ? 0 : 2) : (a > 0.75 ? 0 : 2); }
       if (va) tipo[i] = Math.random() < 0.75 ? favorito[i] : mayor ? (r < 0.85 ? 2 : 0) : peque ? (r < 0.5 ? 1 : r < 0.8 ? 2 : 0) : r < 0.55 ? 2 : r < 0.8 ? 0 : 1;
-      else if (Math.random() < (delOtro ? 0.3 : 0.92)) tipo[i] = 3; else continue;
+      else if (Math.random() < (delOtro ? 0.12 : 0.92)) tipo[i] = 3; else continue;
       if (!F[figs[i]].clips[TIPOS[tipo[i]][1]]) tipo[i] = 1;   // (un personaje sin clip de celebrar)
       const [E, L] = partes(i), lp = L.n / L.fps, e = (E.n - 1) / FPS;
       ini[i] = t + reflejo[i] * (0.8 + 0.4 * Math.random()); sost[i] = Math.max(1, Math.round(len * dur[i] * (0.8 + 0.4 * animo[i]) / lp)) * lp;

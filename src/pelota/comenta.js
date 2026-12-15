@@ -53,6 +53,13 @@ export function pelotariNombre(name) {
   const t = fold(String(name || '').split(/[,·(]/)[0]).split(/\s+/), id = t[0];
   return id && G.has(`n-saque-${id}`) ? id : null;
 }
+/** El pelotari con frases propias de tanto por su nombre, sin mirar el pueblo: para las que solo dicen el nombre («¡Tanto para Unai!»,
+ *  «Saca Unai», «¡Partido para Unai!»). Así tu pelotari sale por su nombre aunque su pueblo no sea el de la grabación (el autor, 16 dic
+ *  2026: «revisar las locuciones para ver si ahora se habla exactamente de nosotros como pelotari») */
+export function pelotariId(name) {
+  const id = fold(String(name || '').split(/[,·(]/)[0]).split(/\s+/)[0];
+  return id && G.has(`n-tanto-${id}`) ? id : null;
+}
 /** El pelotari de la plantilla con frases propias para un nombre («Unai», «Unai (Tafalla)») y el pueblo con el que sale en
  *  el partido, o null si no es él (otro pueblo, o sin pueblo cuando su grabación dice uno) */
 export function pelotariVoz(name, town = '') {
@@ -456,8 +463,9 @@ export class Comentarios {
     if ((o.mano || 0) >= 3) add(1, 'entrena', () => this.frase('r-entrena', true));
     if (o.otros?.length) add(3, 'otros', () => { for (const k of [...o.otros].sort(() => Math.random() - 0.5)) { const f = this.frase(`o-${k}`, true); if (f) return f; } return null; });
     if (o.sede) add(3, 'sede', () => this.frase(`f-${o.sede}`, true));
-    add(3, 'bio', () => this.bio(o.rival, 'rival'));
-    add(1, 'bioYo', () => this.bio(o.yo, 'you'));
+    // (la vida de cada uno, solo si es él de verdad, con el pueblo de su grabación: yoP, rivalP; match.js, prepCom)
+    add(3, 'bio', () => this.bio(o.rivalP, 'rival'));
+    add(1, 'bioYo', () => this.bio(o.yoP, 'you'));
     if (o.est) add(2, 'est', () => this.frase(`est-${o.est}`, true));
     add(3, 'historia', () => (this.azar(0.65) && this.dialogo('historia')) || this.frase('h', true));
     add(1, 'grada', () => (this.azar(0.6) && this.dialogo('grada')) || this.frase('r-grada'));
