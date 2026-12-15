@@ -25,7 +25,9 @@ export class Voz {
     // (si la anterior no avisó de su final —el iPhone para el sonido al ir la app de fondo—, se da por acabada a su tiempo:
     // si no, se quedaba «hablando» para siempre y ya no se oía ninguna frase más)
     if (this.habla_ && performance.now() > (this.fin || 0) + 1500) this.sigue();
-    if (this.habla_) { this.cola = { c, t: performance.now() }; return true; }
+    // (encola: va detrás de lo que esté diciendo y de lo que ya esperaba, en orden —el final del partido: el ganador, el apretón de manos y
+    // la despedida, cada cosa en su momento—; lo demás, solo la última)
+    if (this.habla_) { if (c.encola) { (this.colaL ||= []).push({ c, t: performance.now() }); if (this.colaL.length > 4) this.colaL.shift(); } else this.cola = { c, t: performance.now() }; return true; }
     this.grabada(L, c); return true;
   }
   // (al acabar una, la que esperaba, si no es de hace más de 5 s; si no hay otra, la música vuelve)
@@ -37,6 +39,7 @@ export class Voz {
     // descodificada y cada frase trae 50 ms de silencio en cada borde, que hacen de respiro. Antes, 250 ms y luego 110 de
     // espera, más lo que tardaba en bajarse)
     if (nx) { this.habla_ = false; this.habla(nx); if (!this.habla_) this.musica(false); return; }
+    const q2 = this.colaL?.shift(); if (q2 && performance.now() - q2.t < 25000) { this.habla(q2.c); if (!this.habla_) this.musica(false); return; }
     const q = this.cola; this.cola = null; if (q && performance.now() - q.t < 5000) this.habla(q.c); if (!this.habla_) this.musica(false);
   }
   musica(on) { try { window.__sound?.voz?.(on); } catch (e) { /* sin audio */ } }
@@ -50,6 +53,8 @@ export class Voz {
   }
   async grabada(L, c) {
     const S = window.__sound, ctx = S?.ctx; this.habla_ = true; this.actual = c;
+    // (lo ya oído en este partido, por frase y por grupo: al saltar la salida, la presentación no repite lo que ya sonó; match.js, comInicio)
+    (this.oidas ||= new Set()).add(c.id); if (c.g) this.oidas.add(c.g);
     // (mientras se baja, un plazo provisional: con el de la frase anterior, una que llegaba entonces la daba por acabada y
     // sonaban las dos a la vez)
     this.fin = performance.now() + 6000;
@@ -65,7 +70,7 @@ export class Voz {
   }
   /** Calla al momento (al salir del partido o en la pausa) */
   calla() {
-    this.cola = null; this.habla_ = false; this.actual = null; this.tok = (this.tok || 0) + 1; this.musica(false);
+    this.cola = null; this.colaL = null; this.habla_ = false; this.actual = null; this.tok = (this.tok || 0) + 1; this.musica(false);
     try { this.src?.stop(); } catch (e) { /* ya había acabado */ } this.src = null;
   }
 }

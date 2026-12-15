@@ -38,7 +38,7 @@ import { Actor } from '../actors/people.js';
 import { avatarPortrait } from '../ui/portraits.js';
 import { meetPelotari } from './pelotaris.js';
 // las figuras de la pantalla VS (nuestros pelotaris en 3D, en pleno golpe: tools/meshy-retratos.mjs con CLIP=Hit T=0.2)
-import { pelotariFig, RIVALES, pelotariHair, pelotariGirl } from '../ui/pelotariFig.js';   // (las mismas figuras que las cartas: así no van dos veces en el archivo único)
+import { pelotariFig, RIVALES, pelotariHair, pelotariGirl, nombreTuyo } from '../ui/pelotariFig.js';   // (las mismas figuras que las cartas: así no van dos veces en el archivo único)
 import { crowdBuffers, PUBLICO } from '../crowdAudio.js';
 import { pelotaLigera } from '../util/diag.js';
 import { lodPersonajes } from '../actors/lodPersonaje.js';
@@ -1604,7 +1604,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     let temporal = false, natu = null, vd0 = null, flo0 = false;   // (el pueblo sin vecinos ni bosque mientras dura el partido, y cómo estaba)
     let runAt0 = null, rig = rig0, pel = null, red = null, bf = null, bfWas = false, ended = false, match = null, mates = null, rivName = rivalName || String(rival.name).split(',')[0], rStatsKeep = null, jueces = [], botis = []; const hidden = [], hiddenR = [];
     // (tu nombre en el partido: el tuyo o, en un campeonato, el del pelotari con el que lo juegas; yo: { name, town, stats })
-    const tuNombre = yo?.name || profile().name || (isEU() ? 'Zu' : 'Tú');
+    const tuNombre = yo?.name || nombreTuyo();   // (nunca «Tú»: ui/pelotariFig.js, nombreTuyo)
     // (si el rival se llama como tú, con la inicial de su pueblo detrás, «Ane I.»: si no, en el marcador salían dos «Ane»)
     { const mio = String(tuNombre || '').trim().toLowerCase(), tw = String(rivalTown?.name || G.def?.name || '').trim(); if (mio && rivName.trim().toLowerCase() === mio) rivName = `${rivName.trim()} ${(tw[0] || 'B').toUpperCase()}.`; }
     // los colores, como en los frontones: viste de colorado quien debutó antes y el otro de azul. Tú empiezas de
@@ -1869,7 +1869,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     const rStats = rivalStats || pelotariStats(rivName, levelTier(level)); rStatsKeep = rStats;
     try { match = G.pelotaMatch = new PelotaMatch({
       THREE, court: fronton.court, camera: G.camera, lang: isEU() ? 'eu' : 'es', mode, target, tBase, level, fixedLevel, rivalStats: rStats,
-      you: { obj: P.obj, sombra: P.blob, name: tuNombre, animate: animYou, rig, girl: yo ? pelotariGirl(yo.name) : ella },   // (rig: su esqueleto, para el dorsal y la elección de material; pelota/dorsal.js, cestano3d.js)   // (sombra: la redonda de los móviles, que en primera persona se esconde)
+      you: { obj: P.obj, sombra: P.blob, name: tuNombre, town: yo?.town || '', animate: animYou, rig, girl: yo ? pelotariGirl(yo.name) : ella },   // (rig: su esqueleto, para el dorsal y la elección de material; pelota/dorsal.js, cestano3d.js)   // (sombra: la redonda de los móviles, que en primera persona se esconde)
       rival: { obj: rival.obj, name: rivName, animate: animRival, rig: red, girl: pelotariGirl(rivName) },
       onEnd: (r) => done(r), onExit: (r) => done(r),
       // (el sonido del juego, ya desbloqueado con el primer toque: en el iPhone, uno nuevo creado sin tocar la pantalla

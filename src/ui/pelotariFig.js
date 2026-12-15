@@ -89,8 +89,12 @@ const DE_ASPECTO = { chico1: 'inigo', chico2: 'unai', chico3: 'ander', chico4: '
 const AV_CHICA = new Set(['exploradora', 'leire', 'nahia', 'nerea']);
 /** El pelotari de la plantilla que es TU aspecto: el elegido en Ajustes o, sin elegir, Iñigo (Garazi si tu avatar es chica) */
 export const tuAspectoId = () => { try { const P = profile(), e = P.settings?.pelotari10; return (BY.has(e) && e) || DE_ASPECTO[e] || (AV_CHICA.has(P.avatar) ? 'garazi' : 'inigo'); } catch (e) { return 'inigo'; } };
+/** TU PELOTARI, POR SU NOMBRE, NUNCA «TÚ» (el autor, 16 dic 2026: «El jugador de pelota no se llamará tú, se llamará como el jugador de pelota que
+ *  nosotros elijamos… se llamará X, como se llame el jugador»): el nombre que hayas puesto o, sin él, el del pelotari de la plantilla que es tu
+ *  aspecto —Iñigo, sin elegir otro—. Lo usan todas las pantallas de pelota en vez de «Tú» (con otro pelotari elegido, el suyo: torneo.js, yo) */
+export const nombreTuyo = () => { try { const n = String(profile().name || '').trim(); if (n && !/^(tú|tu|zu)$/i.test(n)) return n; } catch (e) { /* sin perfil */ } return BY.get(tuAspectoId())?.name || 'Iñigo'; };
 /** ¿Es ese nombre el tuyo, tal cual? (un rival que se llame como tú sale con su inicial detrás) */
-export const esTuNombre = (name) => { try { const mio = fold(String(profile().name || '').trim()); return !!mio && fold(String(name || '').split(/[,·(]/)[0].trim()) === mio; } catch (e) { return false; } };
+export const esTuNombre = (name) => { try { const mio = fold(nombreTuyo()); return !!mio && fold(String(name || '').split(/[,·(]/)[0].trim()) === mio; } catch (e) { return false; } };
 function figId(name) {
   if (esTuNombre(name)) return tuAspectoId();
   return pelotariId(name);

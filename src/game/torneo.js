@@ -23,7 +23,7 @@ import { BOTILLEROS, botilleroDe, retratoBotillero, figuraBotillero } from '../p
 import { hayNuevos, estiloElegido, ponEstilo, figuraNuevo, colorNuevo, ponColorNuevo, tieneModeloNuevo, modoTuyo, ponModoTuyo, tuAspectoNuevo } from '../pelota/estiloPelotari.js';
 // los pelotaris del autor (src/ui/pelotariFig.js): sus nombres y sus figuras, también en las portadas del menú de pelota
 // (las ilustraciones de antes de esas portadas siguen en src/assets/pelota, sin cargarse)
-import { pelotariFig, pelotariSrc, RIVALES } from '../ui/pelotariFig.js';
+import { pelotariFig, pelotariSrc, RIVALES, nombreTuyo } from '../ui/pelotariFig.js';
 import { figuraViva } from '../ui/videos.js';
 import { camaraDisponible } from '../ui/camaraAR.js';
 import { profile, saveProfile } from './profile.js';
@@ -129,7 +129,11 @@ export const reglaDe = (kind) => KINDS[kind]?.base || kind;
 export const planOf = (T) => FORMATS[T.fmt] || FORMATS.ko8;
 const NAMES = RIVALES;   // (21 chicos y chicas, cada uno con su figura)
 const TOWNS = ['Leitza', 'Lesaka', 'Elizondo', 'Altsasu', 'Lekunberri', 'Aoiz', 'Sangüesa', 'Estella-Lizarra', 'Tafalla', 'Olite', 'Tudela', 'Puente la Reina', 'Viana', 'Lumbier', 'Doneztebe', 'Irurtzun'];
-const loadAll = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } };
+// (los campeonatos guardados de antes llevaban tu sitio con «Tú» de nombre: al leerlos, el de tu pelotari. El autor, 16 dic 2026: «No se
+// llamará tú, se llamará X, como se llame el jugador»; ui/pelotariFig.js, nombreTuyo)
+const sinTu = (A) => { try { const re = /^(tú|tu|zu)$/i, n = nombreTuyo(); for (const T of Object.values(A || {})) for (const q of T?.players || []) if (q?.you) {
+  if (re.test(String(q.name || '').trim())) q.name = n; if (Array.isArray(q.mates)) { q.mates = q.mates.map(m => re.test(String(m || '').trim()) ? n : m); if (q.mates.length) q.name = q.mates.join(' · '); } } } catch (e) { /* tal cual */ } return A; };
+const loadAll = () => { try { return sinTu(JSON.parse(localStorage.getItem(KEY) || '{}') || {}); } catch (e) { return {}; } };
 const keyOf = (comarca, kind) => kind === 'mano' || !kind ? comarca : comarca + ':' + kind;
 /** Los cuatro campeonatos de pelota de cada comarca, como los de los profesionales: el Manomanista (mano a mano, en toda la
  *  cancha), el de Parejas (delantero y zaguero), el del Cuatro y Medio (mano a mano hasta la raya del 4 y medio) y el de
@@ -856,10 +860,9 @@ function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' })
     ...L.map(q => ({ k: q.name, name: q.name, town: q.town, stats: pelotariStats(`${q.name} ${q.town}`, q.lv), bonus: (q.lv - 2) * 3, img: hayNuevos() && tieneModeloNuevo(q.name) ? figuraNuevo(colorNuevo(), q.name, true) : undefined })), ...EST.filter(it => !it.tiene)];   // (los de la plantilla que ya tienen su modelo nuevo, con su figura nueva: con ellos se juega con el nuevo; pelota/estiloPelotari.js, DE_PLANTILLA)
   const cerrada = (it) => !!it?.premium && !it.tiene;
   const rat = (it) => pelotariRating(it.stats, `${it.name} ${it.town || ''}`, it.bonus || 0);
-  const tu = eu ? 'Zu' : 'Tú';
   // (las de la fila, con la figura fija: sin data-an, que la animada de treinta a la vez pesa en el móvil)
   const mini = (it, i) => { const c = cerrada(it), r = rat(it);
-    return `<button type="button" class="ep2-mini${it.mia ? ' mia' : ''}${it.prueba ? ' prueba' : ''}${it.premium ? ' premium' : ''}${it.ley ? ' ley-' + it.ley : ''}${c ? ' cerrada' : ''}" data-i="${i}" role="option" aria-selected="false" aria-label="${esc(it.mia ? (eu ? 'Zure pilotaria' : 'Tu pelotari') : it.name)}${c ? (eu ? ', itxita' : ', bloqueado') : `, ${r.ovr}`}">${it.img ? `<img class="pf" src="${it.img}" alt="" draggable="false" decoding="async">` : pelotariFig(it.fig || it.name, 'azul').replace(/ data-an="[^"]*"/, '').replace('<img ', '<img loading="lazy" decoding="async" ')}<b>${it.prueba ? (eu ? 'PROBA' : 'PRUEBA') : c ? EP_CANDADO : r.ovr}</b><span>${esc(it.mia ? tu : it.corto || String(it.name).split(' ')[0])}</span></button>`; };
+    return `<button type="button" class="ep2-mini${it.mia ? ' mia' : ''}${it.prueba ? ' prueba' : ''}${it.premium ? ' premium' : ''}${it.ley ? ' ley-' + it.ley : ''}${c ? ' cerrada' : ''}" data-i="${i}" role="option" aria-selected="false" aria-label="${esc(it.mia ? (eu ? 'Zure pilotaria' : 'Tu pelotari') : it.name)}${c ? (eu ? ', itxita' : ', bloqueado') : `, ${r.ovr}`}">${it.img ? `<img class="pf" src="${it.img}" alt="" draggable="false" decoding="async">` : pelotariFig(it.fig || it.name, 'azul').replace(/ data-an="[^"]*"/, '').replace('<img ', '<img loading="lazy" decoding="async" ')}<b>${it.prueba ? (eu ? 'PROBA' : 'PRUEBA') : c ? EP_CANDADO : r.ovr}</b><span>${esc(it.mia ? String(it.name || nombreTuyo()).split(' ')[0] : it.corto || String(it.name).split(' ')[0])}</span></button>`; };
   return new Promise(res => {
     const r = lgPanel(`${ptCabecera({ atras: eu ? 'Itzuli' : 'Volver', kicker: esc(kicker), titulo: eu ? 'Aukeratu zure pilotaria' : 'Elige tu pelotari' })}
       <div class="pt-medio ep2" data-notr><div class="ep2-carta"></div>
@@ -884,13 +887,13 @@ function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' })
       ancho();
       ficha.classList.toggle('premium', !!it.premium); ficha.classList.toggle('cerrada', c); ficha.classList.toggle('mia', !!it.mia);
       nom.firstElementChild.textContent = it.prueba ? it.town : it.mia ? (eu ? 'Zure pilotaria' : 'Tu pelotari') : it.ley ? `${it.ley === 'icono' ? (eu ? 'Ikonoa' : 'Icono') : (eu ? 'Kondaira' : 'Leyenda')} · ${it.town}` : it.premium ? `«${it.apodo}» · ${it.town}` : it.town;
-      nom.lastElementChild.textContent = it.mia && (!it.name || it.name === 'Tú') ? tu : it.name;
+      nom.lastElementChild.textContent = it.mia && (!it.name || /^(tú|zu)$/i.test(it.name)) ? nombreTuyo() : it.name;
       // (su arquetipo y lo que hace; las estrellas que aún no son tuyas, cómo se consiguen. Arriba, su mano y su golpe estrella)
       const [A, ...M] = arqChips(it.stats || {}, it.name, it.town || '', lang, !!it.mia);
       ficha.querySelector('.ep2-chips').innerHTML = M.map(x => `<span class="ep2-chip${x.k === 'estrella' ? ' oro' : ''}">${esc(x.t)}</span>`).join('');
       arq.innerHTML = c ? `<b class="ep2-logro">${EP_CANDADO}${eu ? 'Lortzeko' : 'Para tenerla'}</b> · ${esc(it.logro)}` : `<b>${esc(A.t)}</b> · ${esc(A.what)}`;
       [R.vel, R.pot, R.man, R.rem, R.def, R.fon].forEach((v, k) => { qs[k][0].textContent = v; qs[k][1].style.width = `${v}%`; });
-      ok.textContent = c ? it.logro : it.prueba ? (eu ? `Berriarekin jokatu (${it.corto.toLowerCase()})` : `Jugar con el nuevo ${it.corto.toLowerCase()}`) : it.mia ? (eu ? 'Zure pilotariarekin jokatu' : 'Jugar con tu pelotari') : eu ? `Jokatu: ${it.name}` : `Jugar con ${it.name}`;   // (el tuyo: «Jugar con Tú» no se dice)
+      ok.textContent = c ? it.logro : it.prueba ? (eu ? `Berriarekin jokatu (${it.corto.toLowerCase()})` : `Jugar con el nuevo ${it.corto.toLowerCase()}`) : eu ? `Jokatu: ${it.name}` : `Jugar con ${it.name}`;   // (el tuyo, también por su nombre: nunca «Tú»; ui/pelotariFig.js, nombreTuyo)
       ok.disabled = c;
       if (ant) { ant.classList.remove('on'); ant.setAttribute('aria-selected', 'false'); }
       const b = minis[i]; b.classList.add('on'); b.setAttribute('aria-selected', 'true');
@@ -1693,7 +1696,7 @@ const cssCirc = () => { if (!document.getElementById('tq-css-circ')) { const st 
 export function circuitoPanel(T) {
   css(); cssPantalla(); cssMenu(); cssCirc();
   return new Promise(res => {
-    const eu = isEU(), L = eu ? 'eu' : 'es', yo = profile().name || 'Tú', ord = (n) => (eu ? `${n}.` : `${n}.º`), num = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const eu = isEU(), L = eu ? 'eu' : 'es', yo = nombreTuyo(), ord = (n) => (eu ? `${n}.` : `${n}.º`), num = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
     const C = cierre(T, yo), E = estadoCircuito(yo), m = !C ? yourMatch(T) : null, ES = ESCALONES.find(e => e.id === T.cat) || ESCALONES[0];
     const pueblo = (id) => { const f = DESTACADOS.find(x => x.id === id); return f ? String(f.lugar || f.nombre).split(/[,/]/)[0].trim() : ''; }, RC = { 'Octavos de final': eu ? 'Zortzirenak' : 'Octavos', 'Cuartos de final': eu ? 'Laurdenak' : 'Cuartos', 'Semifinales': eu ? 'Finalerdiak' : 'Semis', 'Final': eu ? 'Finala' : 'Final' };
     const RON = { campeon: eu ? 'Txapeldun' : 'Campeón', 'Final': eu ? 'Finalista' : 'Finalista', 'Semifinales': eu ? 'Finalerdietan kanpo' : 'Semifinalista', 'Cuartos de final': eu ? 'Final-laurdenetan kanpo' : 'Hasta cuartos', 'Octavos de final': eu ? 'Final-zortzirenetan kanpo' : 'Hasta octavos' };
@@ -1849,8 +1852,8 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     // debajo del anillo y solo de la de delante: el autor, 17 de noviembre de 2026, «solo las portadas de cada campeonato»)
     // (EL CIRCUITO, 30 nov 2026: los grandes campeonatos piden un puesto en el escalafón, circuito.js PUERTAS. El que aún no
     // se puede jugar lleva su candado con el puesto que pide, y al tocarlo se va al Circuito; el que ya tienes empezado, no)
-    const EC = estadoCircuito(profile().name || 'Tú'), ord = (n) => (isEU() ? `${n}.` : `${n}.º`);
-    const torneoItem = (X, a, cls, pairs = false) => { const K = KINDS[X.kind] || KINDS.mano, P = puerta(X.kind, !!(X.past?.length || X.txapelas), profile().name || 'Tú');
+    const EC = estadoCircuito(nombreTuyo()), ord = (n) => (isEU() ? `${n}.` : `${n}.º`);
+    const torneoItem = (X, a, cls, pairs = false) => { const K = KINDS[X.kind] || KINDS.mano, P = puerta(X.kind, !!(X.past?.length || X.txapelas), nombreTuyo());
       return { a, cls, fondo: X.kind, figs: figOf(X, pairs), tag: esc(K.k), tx: X.txapelas || 0, name: esc(K.name), ...estado(X),
         ...(P.abierto ? {} : P.primera ? { lock: 'primera', fase: isEU() ? 'Lehen mailakoentzat' : 'Para los de primera', contra: EC.oferta ? (isEU() ? 'Aukeratu enpresa Zirkuituan' : 'Elige tu empresa en el Circuito') : EC.tope.id === 'segunda' ? (isEU() ? 'Irabazi Bigarren mailako Buruz Burukoa' : 'Gana el Manomanista de Segunda') : isEU() ? `${ord(P.pos)} zaude · igo Zirkuituan` : `Vas el ${ord(P.pos)} · sube en el Circuito`, ronda: '' }
           : { lock: P.puesto, fase: isEU() ? `Lehen ${P.puesto}en artean egon behar duzu` : `Para los ${P.puesto} primeros del escalafón`, contra: isEU() ? `${ord(P.pos)} zaude · igo Zirkuituan` : `Vas el ${ord(P.pos)} · sube en el Circuito`, ronda: '' }) }; };

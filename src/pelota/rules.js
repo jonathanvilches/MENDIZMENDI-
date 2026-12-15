@@ -388,6 +388,7 @@ export const TEXT = {
     racha: { seguidos: (n) => `${n} tantos seguidos`, iguala: '¡Iguala el partido!', remonta: '¡Remontada!', marcador: (n) => `${n} seguidos` },
     serveYou: 'Sacas tú', serveRival: (n) => `Saca ${n}`,
     streak: (n, g) => `${n} de ${g} seguidas`,
+    ganaN: (n) => `¡Gana ${n}!`,   // (el final, con el nombre de tu pelotari: el autor no quiere que se le llame «tú»)
     win: '¡Has ganado!', lose: '¡Casi! Otra vez será', rallyWin: '¡Lo has conseguido!',
     reto: { titulo: 'Retos', name: { peloteo: 'Peloteo', diana: 'Diana', dejada: 'Dejadas' },
       como: { peloteo: 'Devuelve seguidas todas las que puedas. Tienes 3 vidas.', diana: 'Da en el aro amarillo del frontis. Tienes 10 pelotas.', dejada: 'Que bote antes de la raya del 2. Tienes 10 pelotas.' },
@@ -406,7 +407,7 @@ export const TEXT = {
       clave: 'Momento clave', mapa: 'Dónde golpeó cada uno', frontis: 'Frontis', rebote2: 'Rebote',
       // (los rótulos cortos de las barras y de los aros del final: match.js, estBloque y aros)
       bar: { hechos: 'Tantos hechos', fallos: 'Fallos', saque: 'Saque', dejada: 'Dejada', aire: 'Al aire', volea: 'Volea', rebote: 'Rebote', pelotazos: 'Pelotazos' },
-      aros: ['Tantos tuyos', 'Acierto', 'Más largo'],
+      aros: Object.assign(['Tantos tuyos', 'Acierto', 'Más largo'], { tantosDe: (n) => `Tantos de ${n}` }),
       remate: { dejada: 'de dejada', cortada: 'de cortada', dosparedes: 'a dos paredes', volea: 'de volea', gancho: 'de gancho' },
       // (de: 'golpe', 'saque' o 'fallo'; otro, el que falla)
       desempate: (q, n, h, de, remate, otro) => de === 'fallo' ? `Con ${n}-${n}, un fallo de ${otro} dejó por delante a ${q}, que ya no soltó el partido.`
@@ -525,6 +526,7 @@ export const TEXT = {
     racha: { seguidos: (n) => `${n} tanto jarraian`, iguala: 'Partida berdindu du!', remonta: 'Buelta eman dio!', marcador: (n) => `${n} jarraian` },
     serveYou: 'Zuk ateratzen duzu', serveRival: (n) => `${n}k ateratzen du`,
     streak: (n, g) => `${n}/${g} jarraian`,
+    ganaN: (n) => `${n} irabazle!`,
     win: 'Irabazi duzu!', lose: 'Ia-ia! Hurrengoan', rallyWin: 'Lortu duzu!',
     reto: { titulo: 'Erronkak', name: { peloteo: 'Pilotakada', diana: 'Itua', dejada: 'Dejadak' },
       como: { peloteo: 'Itzuli jarraian ahal dituzun guztiak. 3 bizitza dituzu.', diana: 'Jo frontiseko uztai horia. 10 pilota dituzu.', dejada: 'Bote egin dezala 2ko marra baino lehen. 10 pilota dituzu.' },
@@ -540,7 +542,7 @@ export const TEXT = {
       largo: (n) => `Tantorik luzeena: ${n} pilotakada`, media: (m) => `Batez beste: ${m} tantoko`, vacio: (n) => `Hutsean jotakoak: ${n}`,
       clave: 'Une erabakigarria', mapa: 'Non jo zuen bakoitzak', frontis: 'Frontisa', rebote2: 'Errebotea',
       bar: { hechos: 'Egindako tantoak', fallos: 'Hutsak', saque: 'Sakea', dejada: 'Dejada', aire: 'Airean', volea: 'Bolea', rebote: 'Errebotea', pelotazos: 'Pilotakadak' },
-      aros: ['Zure tantoak', 'Zehaztasuna', 'Luzeena'],
+      aros: Object.assign(['Zure tantoak', 'Zehaztasuna', 'Luzeena'], { tantosDe: (n) => `${n}ren tantoak` }),
       remate: { dejada: 'utziz amaitua', cortada: 'cortadaz amaitua', dosparedes: 'bi paretara amaitua', volea: 'boleaz amaitua', gancho: 'ganchoz amaitua' },
       desempate: (q, n, h, de, remate, otro) => de === 'fallo' ? `${n}-${n} zihoazela, tanto erabakigarria ${q}rentzat izan zen, huts baten ondoren. Hortik aurrera ez zuen partida askatu.`
         : de === 'saque' ? `${n}-${n} zihoazela, tanto erabakigarria ${q}rentzat izan zen, sake zuzen batez. Hortik aurrera ez zuen partida askatu.`

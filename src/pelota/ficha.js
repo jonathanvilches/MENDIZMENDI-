@@ -154,7 +154,7 @@ export function openFicha(list, i = 0, lang = 'es', host = document.body) {
     const draw = () => {
       const p = list[cur], nm = splitName(p.name).name;
       o.setAttribute('aria-label', `${T.title}: ${nm}`);
-      o.innerHTML = `<div class="pfx-card"><div class="pfx-top">${list.length > 1 ? `<div class="pfx-tabs" role="tablist">${list.map((q, k) => `<button role="tab" aria-selected="${k === cur}" data-k="${k}"><i class="${rojoDe(q) ? 'red' : ''}"></i>${esc(q.you ? T.you : splitName(q.name).name)}</button>`).join('')}</div>` : `<small>${T.title}</small>`}
+      o.innerHTML = `<div class="pfx-card"><div class="pfx-top">${list.length > 1 ? `<div class="pfx-tabs" role="tablist">${list.map((q, k) => `<button role="tab" aria-selected="${k === cur}" data-k="${k}"><i class="${rojoDe(q) ? 'red' : ''}"></i>${esc(splitName(q.name).name || T.you)}</button>`).join('')}</div>` : `<small>${T.title}</small>`}
         <button class="pfx-x" aria-label="${T.close}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></button></div>
         <div class="pfx-body">${card(p, lang)}</div></div>`;
       // (la carta, del alto que deja la pantalla tumbada; de pie o estrecha, encima y más pequeña)

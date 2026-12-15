@@ -4,6 +4,7 @@
 import { ESTRELLAS } from '../data/estrellas.js';
 import { profile, levelOf } from './profile.js';
 import { rankingPelota } from './rankingPelota.js';
+import { nombreTuyo } from '../ui/pelotariFig.js';
 const lee = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || {}; } catch (e) { return {}; } };
 const NOMBRE_KIND = { mano: 'el Manomanista', cuatro: 'el Cuatro y Medio', parejas: 'el de Parejas', gran: 'la Gran Txapela', trinquete: 'el de Trinquete' };
 /** ¿Has ganado alguna vez la txapela de ese campeonato? (los guardados de torneo.js: la clave lleva la modalidad, salvo el de mano) */
@@ -23,7 +24,7 @@ export function estrellaConseguida(E) {
   if (L.tipo === 'nivel') return levelOf(P.xp || 0).lv >= L.n;
   if (L.tipo === 'txapelas') return (P.txapelas || 0) >= L.n;
   if (L.tipo === 'campeon') return campeonDe(L.kind);
-  const R = L.tipo === 'ranking' || L.tipo === 'campeonatos' ? rankingPelota(P.name || 'Tú') : null;
+  const R = L.tipo === 'ranking' || L.tipo === 'campeonatos' ? rankingPelota(nombreTuyo()) : null;
   if (L.tipo === 'ranking') return R.pos > 0 && R.pos <= L.n && R.lista.length >= 8;
   if (L.tipo === 'campeonatos') return R.campeonatos >= L.n;
   return false;

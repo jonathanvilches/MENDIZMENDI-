@@ -26,6 +26,8 @@ import { miticoDe } from '../data/frontonesMiticos.js';
 import { CLUBS } from '../futbol/clubs.js';
 import { COURT, rondaGrande } from '../pelota/rules.js';
 import { pelotariCard } from '../ui/sportCard.js';
+import { nombreTuyo } from '../ui/pelotariFig.js';
+import { esc } from '../util/html.js';
 import { tusCualidades, ENTRENOS, entrena } from './pelotariProgreso.js';
 import { entrenoPanel, entrenoHecho } from './entrenamiento.js';
 import { hayNuevos, estiloElegido, figuraNuevo, colorNuevo, tieneModeloNuevo } from '../pelota/estiloPelotari.js';
@@ -199,7 +201,7 @@ export class PuebloDeportes {
       // partido libre o el torneo de mano de la comarca (la txapela, parte de la misión de la comarca)
       const P = profile(), town = this.def.name.split(' /')[0], cm = this.comarca?.name || 'la comarca';
       const ctx = { comarca: this.def.comarca, comarcaName: cm, towns: this.comarcaVenues() };
-      const you = { name: P.name || 'Tú', town };
+      const you = { name: nombreTuyo(), town };
       this.ui.hudVisible(false);
       // (el partido libre, en el frontón que elijas: de primeras, el de la plaza, que es donde estás)
       const S0 = this.sedes(), sel = { sedes: S0, sede: this.fronton.court.labrit ? 'labrit' : S0.libre ? 'cubierto' : 'plaza' };   // (sin pared izquierda en la plaza, de entrada el cubierto)
@@ -244,7 +246,7 @@ export class PuebloDeportes {
   // en el gimnasio, sin partido. Al acabar, lo que ha subido, y otra vez al entrenamiento; con «Volver», al menú de pelota.
   // Si dejas el ejercicio a medias, no cuenta ni gasta el entrenamiento del día
   async pelotaEntreno(a, sel) {
-    const P = profile(), yo = { nombre: P.name || (isEU() ? 'Zu' : 'Tú'), town: this.def.name.split(' /')[0] };
+    const P = profile(), yo = { nombre: nombreTuyo(), town: this.def.name.split(' /')[0] };
     for (;;) {
       const q = await entrenoPanel(yo); if (!q || this.disposed) return;
       let estrellas = 0;
@@ -327,7 +329,7 @@ export class PuebloDeportes {
         // (entre partido y partido, el jugador quieto en la puerta del frontón y sin el perro, que vuelve al acabar
         // cada partido; delante, el fondo de los campeonatos: el pueblo no se ve ni se dibuja)
         this.ui.hudVisible(false); this.player.frozen = true; this.perro?.away?.(); this.sportBackdrop(true);
-        const you = { name: P.name || 'Tú', town };
+        const you = { name: nombreTuyo(), town };
         // (el frontón del partido libre, a elegir: el de la plaza, el cubierto, el Labrit u otro pueblo; se recuerda)
         const S = this.sedes(), sel = { sedes: S, sede: S.includes(P.pelotaSede) ? P.pelotaSede : this.fronton.court.labrit ? 'labrit' : S.libre ? 'cubierto' : S[0], otro: true, onSede: (k) => { P.pelotaSede = k; saveProfile(); } };
         const pick = await pelotaMenu(torneo(you, ctx), town, torneo(you, ctx, false, 'parejas'), sel, torneo(you, ctx, false, 'cuatro'), EXTRA.map(k => torneo(you, ctx, false, k)), torneo(you, ctx, false, 'trinquete'));
@@ -409,7 +411,7 @@ export class PuebloDeportes {
     const nv = hayNuevos() && estiloElegido() === 'nuevo', cYo = colorNuevo(), figN = (p) => (nv && !p.fig && (p.yo || tieneModeloNuevo(p.name)) ? figuraNuevo(p.yo ? cYo : cYo === 'rojo' ? 'azul' : 'rojo', p.name, !!p.yo) : undefined);
     const carta = (p, side) => (p ? pelotariCard({ figura: (p.yo || p === cara?.rival) ? figN(p) : undefined, name: p.name, town: p.town, stats: p.stats, side, w: 160, bonus: p.bonus || 0, tag: 'span', lang: eu ? 'eu' : 'es', premium: !!p.fig, fig: p.fig, yo: !!p.yo })
       : pelotariCard({ name: '?', lock: true, side, w: 160, tag: 'span' })).replace(/ data-an="[^"]*"/g, '');
-    m.innerHTML = `<div class="sb-cara"><div class="sb-lado azul" data-notr>${carta(cara?.yo, 'azul')}<em>${eu ? 'Zu' : 'Tú'}</em></div>
+    m.innerHTML = `<div class="sb-cara"><div class="sb-lado azul" data-notr>${carta(cara?.yo, 'azul')}<em>${esc(String(cara?.yo?.name || nombreTuyo()).split(/[,·]/)[0].trim())}</em></div>
       <div class="sb-vs">${compRonda(cara?.comp)}<b>VS</b>${n ? `<span class="sb-fr"><i>${eu ? 'Frontoia' : 'Frontón'}</i><span data-notr>${n}</span></span>` : ''}</div>
       <div class="sb-lado rojo" data-notr>${carta(cara?.rival, 'rojo')}<em>${eu ? 'Aurkaria' : 'Rival'}</em></div></div>
       <div class="sb-carga"><span>${eu ? 'Frontoia prestatzen…' : 'Preparando el frontón…'}</span><i><em></em></i></div>`;
@@ -422,7 +424,7 @@ export class PuebloDeportes {
    *  pelotari») o el tuyo */
   cartaYo(yo = null, bonus = 0) {
     if (yo) { const E = estrellaPorId(yo.estrella); return { name: yo.name, town: yo.town, stats: yo.stats, fig: E?.rareza ? E.name : E?.base, bonus: E?.bonus || 0 }; }
-    return { name: profile().name || 'Tú', town: this.def.name.split(' /')[0], stats: tusCualidades(), yo: true, bonus };
+    return { name: nombreTuyo(), town: this.def.name.split(' /')[0], stats: tusCualidades(), yo: true, bonus };
   }
   /** El nombre del frontón de cada sede, para el cara a cara */
   nombreSede(k) {
@@ -432,7 +434,7 @@ export class PuebloDeportes {
   /** EL CIRCUITO (game/circuito.js): su pantalla, con la escalera, el torneo que te ha tocado y el escalafón; «Jugar» abre
    *  el cuadro de ese torneo y sus partidos, en su frontón; al acabarlo (o caer), cuenta lo que has sacado y sortea otro */
   async pelotaCircuito(a, ctx) {
-    const P = profile(), town = this.def.name.split(' /')[0], yo = { name: P.name || 'Tú', town };
+    const P = profile(), town = this.def.name.split(' /')[0], yo = { name: nombreTuyo(), town };
     for (;;) {
       this.ui.hudVisible(false); this.player.frozen = true; this.sportBackdrop(true);
       let T = torneo(yo, ctx, false, 'circuito');
@@ -449,7 +451,7 @@ export class PuebloDeportes {
   // del pueblo en el que estás
   async pelotaTorneo(a, ctx, kind = 'mano') {
     const P = profile(), town = this.def.name.split(' /')[0], pairs = kind === 'parejas';
-    const yo = { name: P.name || 'Tú', town };
+    const yo = { name: nombreTuyo(), town };
     let T = torneo(yo, ctx, false, kind), played = false;
     try {
       for (;;) {
@@ -562,7 +564,7 @@ export class PuebloDeportes {
       const F = await frontonesMenu();
       if (this.disposed || !F) { if (!this.disposed && !this.sportMode) this.sportBackdrop(false); return; }
       // (y con qué pelotari: «Elige tu pelotari»; con «Volver», otra vez a los frontones)
-      const yoP = await eligePelotariLibre({ name: profile().name || 'Tú', town: this.def.name.split(' /')[0] }, F.nombre);
+      const yoP = await eligePelotariLibre({ name: nombreTuyo(), town: this.def.name.split(' /')[0] }, F.nombre);
       if (this.disposed) return; if (yoP === undefined) continue;
       await this.preparando(F.nombre, { yo: this.cartaYo(yoP), comp: isEU() ? 'Partida librea' : 'Partido libre' });
       const v = F.id === 'labrit' ? this.labritVenue() : this.realVenue(F);

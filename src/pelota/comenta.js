@@ -96,7 +96,9 @@ const ELLA = {
   'd-zurdo-1-1': 'rival', 'estrella-dosparedes': 'yo', 'j-botepronto-2': 'golpea', 'm-txapela-1': 'gana', 'm-final-claro-e': 'gana',
   'b-inaki-1': 'contra', 'b-xabier-1': 'contra', 'b-leire-2': 'contra',
   // (la chapa, 16 dic 2026: «Empieza sacando la azul», si la de azul es una chica)
-  'ch-saca-azul-1': 'azul', 'ch-saca-rojo-1': 'rojo' };
+  'ch-saca-azul-1': 'azul', 'ch-saca-rojo-1': 'rojo',
+  // (el descanso y el final, 16 dic 2026)
+  'desc-manda-azul-1': 'azul', 'desc-manda-rojo-1': 'rojo', 'desc-cansado-e1': 'cansado', 'd-descanso-4-2': 'rival', 'fin-clave-dosparedes': 'pierde' };
 /** ¿De quién habla la frase, de un chico o de una chica? 'chico', 'chica' o null (no se sabe). c.chica: { you, rival }
  *  (match.js); c.w: quien ha ganado el tanto ('you' o 'rival'); c.manoQuien y c.cansadoQuien ('you', 'rival' o 'ambos') */
 function deQuien(k, c) {
@@ -199,7 +201,9 @@ export class Comentarios {
     if (o.yo && o.rival) s.push(this.frase(`n-presenta-a-${o.yo}`), this.frase(`n-presenta-b-${o.rival}`));
     else if (o.rival) s.push(this.frase(`n-presenta-b-${o.rival}`));
     s.push(this.azar(0.5) ? this.frase(`rival-${o.arq}`) : this.frase(`estrella-${o.estrella}`));
-    return this.seguidas(s);
+    // (oido: lo que ya sonó en la salida, que se saltó a medias —el frontón, la ronda, quién juega—, no se repite; match.js, comInicio)
+    const oido = o.oido || (() => false);
+    return this.seguidas(s.flat(Infinity).filter(x => x && !oido(x.id) && !(x.g && oido(x.g))));
   }
   // LA SALIDA DEL PARTIDO, HABLADA (16 dic 2026; el autor: «Me falta más locución, sobre todo al principio entre los comentaristas. Pues
   // bienvenidos a una tarde más de pelota, que se hable más sobre el frontón, sobre los pelotaris que van a jugar, sobre el público, sobre el
@@ -340,22 +344,51 @@ export class Comentarios {
     if (ambos) { if (this.azar(0.35)) { this.ctx = { ...(this.ctx || {}), grada: 'r-grada-6' }; const f = this.seguidas(this.frase('m-ultimo'), this.frase('r-grada')); this.ctx = { ...this.ctx, grada: null }; if (f) return f; } return this.frase('m-ultimo'); }
     return this.seguidas((this.azar(0.5) && this.nombre('partido', id)) || this.frase('m-tantopartido'), this.azar(0.35) && this.frase('m-tantopartido-e'));
   }
-  /** El descanso de un minuto */
+  /** El descanso de un minuto. c: { mio, racha, marcador ('igual', 'azul' o 'rojo': quién manda), lejos (4 o más de diferencia), pares,
+   *  errores, saque, peloteo (lo que está pasando), cansadoQuien }. EN EL DESCANSO, MÁS CHARLA (el autor, 16 dic 2026: «Que también hablen en
+   *  el descanso y al final del partido»): el tiempo muerto, cómo va el marcador y lo que explica Edurne de lo que está pasando —los errores,
+   *  el saque, los peloteos largos, el cansancio—, o una charla entre los dos */
   descanso(c = {}) {
+    if (!this.voz) return null;
+    this.ctx = { cansadoQuien: c.cansadoQuien }; this.w = null;
     // (el tiempo muerto, como en la tele: «pide tiempo para parar esto» si el otro venía de una racha; si no, lo de siempre)
-    if (c.racha && this.hay('m-tiempo-racha')) return this.seguidas(this.frase('m-tiempo-racha'), this.azar(0.6) && this.frase('m-tiempo-e'));
-    if (this.hay('m-tiempo') && this.azar(0.5)) return this.seguidas(this.frase('m-tiempo'), this.azar(0.4) && this.frase('m-tiempo-e'));
-    return (this.azar(0.5) && this.dialogo('descanso')) || this.frase('m-descanso');
+    const s = [];
+    if (c.racha && this.hay('m-tiempo-racha')) s.push(this.frase('m-tiempo-racha'), this.azar(0.5) && this.frase('m-tiempo-e'));
+    else s.push(this.azar(0.4) ? this.frase('m-tiempo') : this.frase('m-descanso'));
+    // (el marcador)
+    if (c.marcador === 'igual') s.push(this.frase('desc-igual'));
+    else if (c.marcador) s.push(c.lejos && this.azar(0.5) ? this.frase('desc-lejos') : this.una(c.pares ? `desc-manda-${c.marcador}-p` : `desc-manda-${c.marcador}-1`));
+    // (y lo que está pasando: una charla, o Edurne)
+    const d = this.azar(0.4) && this.dialogo('descanso');
+    if (d) s.push(d);
+    else s.push((c.cansadoQuien && this.frase('desc-cansado-e', true)) || (c.errores && this.frase('desc-errores-e', true)) || (c.saque && this.frase('desc-saque-e', true))
+      || (c.peloteo && this.frase('desc-peloteo-e', true)) || this.frase('desc-e'));
+    return this.seguidas(s);
   }
-  /** Al acabar el partido. o: { gano (has ganado tú), ganador (pelotariVoz), txapela (gana la final del campeonato),
-   *  pasa (pasas de ronda), fuera (quedas fuera), justo, claro, vuelta (cómo ha sido: ajustado, sin historia, remontado) } */
+  /** Al volver a la cancha tras el descanso */
+  finDescanso() { return this.voz ? this.frase('desc-vuelve') : null; }
+  /** Al acabar el partido: quién gana y cómo ha sido. o: { gano (has ganado tú), ganador (pelotariVoz), txapela (gana la final del
+   *  campeonato), justo, claro, vuelta (cómo ha sido: ajustado, sin historia, remontado) }. Lo demás va después, cada cosa en su momento
+   *  (match.js, comFin): el apretón de manos (finalMano) y, mientras el que gana celebra, la clave del partido, la ronda siguiente y la
+   *  despedida (finalDespide). El autor, 16 dic 2026: «Que también hablen… al final del partido» */
   final(o = {}) {
     if (!this.voz) return null;
     this.w = o.gano ? 'you' : 'rival';   // (quien gana el partido, para «La txapela ya tiene dueña» y «una dominadora clara»)
-    const s = [this.nombre(o.txapela ? 'txapela' : 'gana', o.ganador) || this.frase(o.txapela ? 'm-txapela' : o.gano ? 'm-final-yo' : 'm-final-rival')];
-    s.push(this.frase(o.txapela ? 'm-txapela-e' : o.vuelta ? 'm-final-vuelta-e' : o.justo ? 'm-final-justo-e' : o.claro ? 'm-final-claro-e' : o.gano ? 'm-final-yo-e' : 'm-final-rival-e'));
-    if (o.pasa) s.push(this.frase('m-pasa'), this.azar(0.5) && this.frase('m-pasa-e')); else if (o.fuera) s.push(this.frase('m-fuera-e'));
-    s.push(o.txapela ? this.dialogo('txapela') : this.dialogo('final'));
+    return this.seguidas(this.nombre(o.txapela ? 'txapela' : 'gana', o.ganador) || this.frase(o.txapela ? 'm-txapela' : o.gano ? 'm-final-yo' : 'm-final-rival'),
+      this.frase(o.txapela ? 'm-txapela-e' : o.vuelta ? 'm-final-vuelta-e' : o.justo ? 'm-final-justo-e' : o.claro ? 'm-final-claro-e' : o.gano ? null : 'm-final-rival-e'));   // (sin «has jugado…»: a tu pelotari no se le habla de tú —el autor, 16 dic 2026—; la clave del partido llega después, finalDespide)
+  }
+  /** Mientras se dan la mano: la deportividad y, a veces, la grada */
+  finalMano() { return this.voz ? this.seguidas(this.frase('fin-mano'), this.azar(0.45) && this.frase('fin-grada')) : null; }
+  /** Mientras el que gana celebra: la clave del partido (clave: 'saque', 'dejada', 'errores'…, match.js claveFinal), si pasa de ronda —a
+   *  cuál— o se queda fuera, la charla de la txapela y la despedida. o: { gano, clave, pasa, fuera, txapela, ronda } */
+  finalDespide(o = {}) {
+    if (!this.voz) return null;
+    this.w = o.gano ? 'you' : 'rival';
+    const s = [o.clave && this.frase(`fin-clave-${o.clave}`)];
+    if (o.pasa) { const sig = { octavos: 'cuartos', cuartos: 'semis', semis: 'final' }[ronda(o.ronda)]; s.push((sig && this.frase(`fin-a-${sig}`)) || this.frase('m-pasa'), this.azar(0.5) && this.frase('m-pasa-e')); }
+    else if (o.fuera) s.push(this.frase('m-fuera-e'));
+    if (o.txapela) s.push(this.dialogo('txapela'));
+    s.push((this.azar(0.6) && this.dialogo('despedida')) || this.dialogo('final'));
     return this.seguidas(s);
   }
   /** Durante el peloteo, una frase corta del golpe que se acaba de dar (e, el evento 'hit' de game.js, con anim: la figura

@@ -17,6 +17,7 @@ import { profile, levelOf, rankOf, comarcaProgress, comarcaTowns, navarraProgres
 import { tuPelotari, tusCualidades, CUALIDADES } from '../game/pelotariProgreso.js';
 import { esc } from '../util/html.js';
 import { rankingPelota } from '../game/rankingPelota.js';
+import { nombreTuyo } from '../ui/pelotariFig.js';
 import { reducido } from '../ui/motion.js';
 
 const I = (n, s = 24) => iconSVG(n, s);
@@ -69,7 +70,7 @@ export function progresoHTML(cabeza) {
   checkBadges();
   const P = tuPelotari(), Q = tusCualidades(), qm = CUALIDADES.reduce((a, k) => a + Q[k], 0) / CUALIDADES.length;
   const F = (() => { try { return { played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, ...(lee('herrizherri-futbol-v1', {}) || {}) }; } catch (e) { return { played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0 }; } })();
-  const LG = tuLiga(), RK = rankingPelota(profile().name || 'Tú');
+  const LG = tuLiga(), RK = rankingPelota(nombreTuyo());
   const navPct = Math.round(pc(N.stamps, N.towns) * 100);
   const col = (s, id) => s.replace('{id}', id);
 
