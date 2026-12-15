@@ -450,6 +450,24 @@ function andarDePaseo(src, scene, nombre) {
   for (const t of c.tracks) if (/Hips\.position$/.test(t.name)) { const v = t.values; for (let j = 0; j < v.length; j += 3) { v3.fromArray(v, j).applyMatrix4(PW); v3.x = r0.x; v3.z = r0.z; v3.applyMatrix4(PI).toArray(v, j); } }
   return c;
 }
+// (los dos brazos, ang radianes más cerca del cuerpo en todo el clip: cada brazo gira en el hombro alrededor del eje que va de la espalda
+// al pecho, con el tronco como en reposo; el sentido, el que acerca el codo al costado. Con hueso 'Shoulder', las clavículas, hacia abajo)
+function brazosAlCuerpo(scene, clip, ang, hueso = 'Arm') {
+  const B = {}; scene.traverse(o => { if (o.isBone) B[o.name.replace(/^mixamorig:?/, '')] = o; });
+  if (!B.LeftArm || !B.RightArm || !B.LeftForeArm || !B.RightForeArm) return;
+  scene.updateMatrixWorld(true);
+  const P = (b) => b.getWorldPosition(new THREE.Vector3()), lado = P(B.LeftArm).sub(P(B.RightArm)).normalize(), frente = new THREE.Vector3().crossVectors(lado, new THREE.Vector3(0, 1, 0)).normalize();
+  const hijo = { Arm: 'ForeArm', Shoulder: 'Arm' }[hueso];
+  for (const [s, k] of [['Left', 1], ['Right', -1]]) {
+    const a = B[s + hueso], t = a && clip.tracks.find(x => x.name === a.name + '.quaternion'); if (!t || !a.parent || !B[s + hijo]) continue;
+    const dir = P(B[s + hijo]).sub(P(a)), out = hueso === 'Shoulder' ? new THREE.Vector3(0, 1, 0) : lado.clone().multiplyScalar(k);
+    // (el sentido que mete el codo hacia dentro; en la clavícula, el que baja el hombro)
+    const giro = (sg) => dir.clone().applyAxisAngle(frente, sg * ang).dot(out), sg = giro(1) < giro(-1) ? 1 : -1;
+    const qP = a.parent.getWorldQuaternion(new THREE.Quaternion()), eje = frente.clone().applyQuaternion(qP.clone().invert()).normalize();
+    const qA = new THREE.Quaternion().setFromAxisAngle(eje, sg * ang), q = new THREE.Quaternion(), v = t.values;
+    for (let i = 0; i < v.length; i += 4) q.fromArray(v, i).premultiply(qA).toArray(v, i);
+  }
+}
 // (dónde tiene la mano que pega cada golpe en su impacto, en la raíz del cuerpo —el centro de la palma—: para llevarla a la
 // pelota en el partido, ajustaGolpe)
 function manoImpacto(scene, clip, t, izq) {
@@ -1062,6 +1080,11 @@ export const CABEZA = {
   sanfermin: 0.58, pastor: 0.61, osasuna: 0.59, osasuna_fuera: 0.59,
   // (la lamia, el Bobo y el Basajaun, al revés: cabeza más grande; el Basajaun, gigante, se queda en unas 5,5)
   lamia: 1.52, bobo: 1.27, basajaun: 1.25,
+  // (LOS CHICOS DE LAS CUADRILLAS, CON SU CABEZA —15 dic 2026; el autor: «los aficionados de rojo… tienen la cabeza como muy pequeña con
+  // respecto al cuerpo y no siguen la misma identidad visual que el resto»—: medidos con los huesos —de la coronilla a los pies, en cabezas
+  // de la base del cráneo a la coronilla—, el chico de rojo y el de azul, 8,0, y el resto del público y los botilleros, de 6,0 a 6,6. A unas
+  // 6,6, como los demás; la chica de rojo y la morena de azul, de 6,65 a 6,4)
+  publico_joven_chico_rojo: 1.25, publico_joven_chico_azul: 1.25, publico_joven_chica_roja: 1.05, publico_joven_morena_azul: 1.05,
 };
 /** Ritmo de las piernas de los personajes de Meshy según su zancada real (tools/zancada.mjs: andar ~0,92 m/s y correr
  *  ~1,62 m/s a ritmo 1). Andando, su clip de andar (hasta ×2,1); corriendo (desde 3,6 m/s), el de correr (hasta ×2,8). */
@@ -1309,6 +1332,28 @@ export async function loadMeshy(name, lod = false, completo = false) {
     if (cuerpoNuevo && globalThis.__arrugas) g.scene.traverse(o => { if (!o.isSkinnedMesh) return; const m = [].concat(o.material).find(x => x.name === 'cuerpo'); if (!m) return;
       try { if (arrugasAxila(o)) pielArrugas(m); } catch (e) { console.warn('arrugas de las axilas', e); } });
     const src = Object.fromEntries(g.animations.map(a => [a.name, a]));
+    // (ARANTXA, CON LOS MOVIMIENTOS DE NEKANE —15 dic 2026; el autor: «hay algunos botilleros que no tienen una forma humana, no tienen
+    // hombros… Está como deformado»—: su esqueleto de Meshy tiene otro reposo —la espalda de arriba doblada 37° al revés que los demás y las
+    // clavículas giradas— y los clips de la biblioteca, hechos para el reposo de siempre, la dejaban sentada con los hombros en las orejas y
+    // de pie con los brazos tiesos y abiertos. Ahora lleva los de Nekane, pasados hueso a hueso en el mundo, comoElDeRizos; y su andar, el
+    // de Nekane también, andarDePaseo. Con globalThis.__arantxaSuya, los suyos, para comparar)
+    if (name === 'botillero_arantxa' && !globalThis.__arantxaSuya) try {
+      // (su palma cuelga de unos huesos que Meshy le puso aparte —Bone_016 y Bone_021, hijos del antebrazo y a la altura de la muñeca—, no del
+      // hueso de la mano: al doblar la muñeca —la mano en el muslo— los dedos iban y la palma se quedaba en la línea del antebrazo. Ahora cuelgan
+      // de la mano, en el mismo sitio)
+      const H = {}; g.scene.traverse(o => { if (o.isBone) H[o.name.replace(/^mixamorig:?/, '')] = o; }); g.scene.updateMatrixWorld(true);
+      for (const s of ['Left', 'Right']) { const fo = H[s + 'ForeArm'], ha = H[s + 'Hand']; if (fo && ha) for (const c of [...fo.children]) if (c.isBone && c !== ha && /^Bone_/.test(c.name)) ha.attach(c); }
+      const b = await loadChar(MESHY_LOD.botillero_nekane), limpia = (c) => { const k = c.clone(); k.tracks = k.tracks.filter(t => !/\.scale$/.test(t.name) && (!/\.position$/.test(t.name) || /Hips\.position$/.test(t.name))); return k; };
+      const de = ['Idle3', 'Sentado', 'Habla', 'Habla2', 'Aplaude', 'Lamenta'].map(n => b.animations.find(c => c.name === n)).filter(Boolean).map(limpia);
+      for (const c of comoElDeRizos({ scene: b.scene, animations: de }, g.scene).animations) src[c.name] = c;
+      const w = andarDePaseo(b, g.scene, 'Walk'); if (w) src.Walk = w;
+      // (y de pie, los brazos 9° más cerca del cuerpo: la articulación del hombro de su esqueleto está 2,5 cm más afuera que la de Nekane
+      // —30 cm de hombro a hombro y 25 en ella— y con los brazos caídos le quedaban separados del cuerpo, las manos a 56 cm una de otra)
+      for (const n of ['Idle3', 'Habla', 'Habla2', 'Walk']) if (src[n]) brazosAlCuerpo(g.scene, src[n], 0.16);
+      // (y sentada, las clavículas 17° más abajo: con los hombros tan abiertos, al llevar las manos a los muslos se le subían hasta la barbilla
+      // —medido sentada: el hombro, 5 % de su altura por encima del cuello; en Nekane, a su altura—)
+      if (src.Sentado) brazosAlCuerpo(g.scene, src.Sentado, 0.3, 'Shoulder');
+    } catch (e) { console.warn('Arantxa con los movimientos de Nekane', e); }
     // andar y correr dan vueltas: su último fotograma es el mismo que el primero y, al repetirse, esa postura salía dos
     // veces seguidas (un tirón en cada paso). Se quita ese fotograma repetido
     const animations = ['Walk', 'Run'].filter(n => src[n]).map(n => seamless(src[n]));
