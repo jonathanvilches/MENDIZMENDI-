@@ -175,13 +175,17 @@ const CELDA_LEJOS = 0.042;
 // mancha. Ahora, el simplificador de meshoptimizer: quita los triángulos que menos cambian la forma y la textura, y cada vértice que
 // queda es uno de la figura entera, con su punto de la textura, sus huesos y sus pesos tal cual. Es la misma malla con menos
 // triángulos —comparte todo con la entera, no gasta memoria—. TRIS_LEJOS, los triángulos que quedan (de unos 12.000)
-const TRIS_LEJOS = 3500;   // (con 2.000 ya se notaba en la cara; con 3.500, casi igual que la entera)
-async function lejosFino(geo, posada) {
+const TRIS_LEJOS = 3500;   // (con 2.000 ya se notaba en la cara de cerca; con 3.500, casi igual que la entera)
+// (TRES FIGURAS POR ESPECTADOR —16 dic 2026, el autor: «revisa la optimización para que vaya más rápido ahora va muy lento»—: la entera
+// para los más cercanos, la media de 3.500 para los siguientes y, para los demás, la lejana —unos 2.300—: a esa distancia, en el móvil, una
+// figura ocupa menos de 80 puntos de alto y no se distingue de la media. Con dos figuras, el público solo pasaba de 1,4 millones de triángulos)
+const TRIS_LEJANA = 1200;   // (con 2.000 ya se notaba en la cara; con 3.500, casi igual que la entera)
+async function lejosFino(geo, posada, tris = TRIS_LEJOS, err = 0.05, flags = []) {
   const { MeshoptSimplifier: MS } = await import('meshoptimizer/simplifier'); await MS.ready;
   const I0 = geo.index.array, I = I0 instanceof Uint32Array ? I0 : new Uint32Array(I0), U = geo.attributes.uv.array, N = geo.attributes.normal.array, n = U.length / 2;
   // (lo que no debe cambiar al quitar triángulos: el punto de la textura —la cara, los ojos, la boca— y algo la normal —la luz—)
   const at = new Float32Array(n * 5); for (let i = 0; i < n; i++) { at[i * 5] = U[i * 2]; at[i * 5 + 1] = U[i * 2 + 1]; at[i * 5 + 2] = N[i * 3]; at[i * 5 + 3] = N[i * 3 + 1]; at[i * 5 + 4] = N[i * 3 + 2]; }
-  const [out] = MS.simplifyWithAttributes(I, posada, 3, at, 5, [1.5, 1.5, 0.4, 0.4, 0.4], null, Math.min(I.length, TRIS_LEJOS * 3), 0.05, []);
+  const [out] = MS.simplifyWithAttributes(I, posada, 3, at, 5, [1.5, 1.5, 0.4, 0.4, 0.4], null, Math.min(I.length, tris * 3), err, flags);
   const h = new THREE.BufferGeometry(); for (const k in geo.attributes) h.setAttribute(k, geo.attributes[k]);
   h.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(out) : out, 1));
   return h;
@@ -777,8 +781,10 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
   // (la cabeza: los vértices que mueve sobre todo el hueso de la cabeza o el del cuello)
   const deCabeza = new Set(); vbNombre.forEach((nm, k) => { if (/Head|Neck|head/.test(nm)) deCabeza.add(k); });
   const fino = new Uint8Array(P.length / 3); for (let i = 0; i < fino.length; i++) { let mk = 0; for (let k = 1; k < 4; k++) if (Ww[i * 4 + k] > Ww[i * 4 + mk]) mk = k; fino[i] = deCabeza.has(Hh[i * 4 + mk]) ? 1 : 0; }
-  let lejos = null; if (TRIS_LEJOS && !geo.groups.length && geo.attributes.uv) try { lejos = await lejosFino(geo, posada); } catch (e) { console.warn('figura de lejos', e); }
-  lejos ||= simplifica(geo, posada, CELDA_LEJOS, fino);   // (si no se puede, la de antes: celdas de 4,2 cm)
+  // (la lejana, con más error permitido; se queda en unos 2.300 triángulos —1.600 a 2.900—, lo que dejan las costuras de la textura: cerrándolas
+  // —Permissive— bajaba a 1.200 pero la cara y la ropa salían rotas incluso a 12 metros)
+  let medio = null, lejos = null; if (!geo.groups.length && geo.attributes.uv) try { medio = await lejosFino(geo, posada, TRIS_LEJOS); lejos = await lejosFino(geo, posada, TRIS_LEJANA, 0.3); } catch (e) { console.warn('figura de lejos', e); }
+  lejos ||= simplifica(geo, posada, CELDA_LEJOS, fino); medio ||= lejos;   // (si no se puede, la de antes: celdas de 4,2 cm)
   c.dispose?.();
 
   const W = vb.length * 3, Hf = filas.length, data = new Float32Array(W * Hf * 4);
@@ -796,7 +802,7 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
   // (los huesos de la camiseta: la espalda, el pecho y los hombros; la cadera no, que es el pantalón)
   // (en cada vértice, cuánto es camiseta: lo que pesan en él los huesos del tronco; también en la figura de lejos)
   const torso = new Float32Array(vb.length); vbNombre.forEach((nm, k) => { if (/^(Spine\d?|Chest|UpperChest)$/.test(sinPrefijo(nm))) torso[k] = 1; else if (/^(Left|Right)Shoulder$/.test(sinPrefijo(nm))) torso[k] = 0.85; });
-  for (const gg of [geo, lejos]) { const Hr = gg.attributes.aHueso.array, Wr = gg.attributes.aPeso.array, nr = Hr.length / 4, ro = new Float32Array(nr * 2);
+  for (const gg of new Set([geo, medio, lejos])) { const Hr = gg.attributes.aHueso.array, Wr = gg.attributes.aPeso.array, nr = Hr.length / 4, ro = new Float32Array(nr * 2);
     if (gg.attributes.aRopaM) { ro.set(gg.attributes.aRopaM.array); gg.deleteAttribute('aRopaM'); }   // (la prenda entera, ya calculada)
     else for (let i = 0; i < nr; i++) { let t = 0; for (let k = 0; k < 4; k++) t += Wr[i * 4 + k] * (torso[Hr[i * 4 + k]] || 0); ro[i * 2] = Math.min(1, t); }
     gg.setAttribute('aRopa', new THREE.BufferAttribute(ro, 2)); }
@@ -804,7 +810,7 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
   // (la de lejos, con la misma textura que la entera si la figura es de una pieza: la cara la pinta la textura y no se
   // queda en una mancha, que es lo que pasaba con el color por vértice; no gasta más memoria, es la misma imagen)
   const matLejos = mapas.length === 1 && mapas[0] ? mats[0] : conEsqueleto(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }), tex, quieto, 'publico-anim-col', true, ropa, null, cab);
-  return { nombre: fig.meshy, geo, lejos, mat: mats.length > 1 ? mats : mats[0], matLejos, tex, clips, huesos: vb.length, cuadros: Hf, ropa, tinte, cab, audita, avanza: AVANZA };
+  return { nombre: fig.meshy, geo, medio, lejos, mat: mats.length > 1 ? mats : mats[0], matLejos, tex, clips, huesos: vb.length, cuadros: Hf, ropa, tinte, cab, audita, avanza: AVANZA };
 }
 
 const cocinados = new Map();
@@ -820,14 +826,14 @@ export function cocinaPublico(set = 'aficion', culoObj = null) {
 }
 /** Una malla de «cap» espectadores de la figura F (la entera o la de lejos), cada uno con su cuadro (aAnim). */
 export function mallaPublico(F, cap, cerca = true) {
-  const g0 = cerca ? F.geo : F.lejos, g = new THREE.BufferGeometry();
+  const g0 = cerca === 'medio' ? F.medio || F.lejos : cerca ? F.geo : F.lejos, g = new THREE.BufferGeometry();
   for (const k in g0.attributes) g.setAttribute(k, g0.attributes[k]);
   g.setIndex(g0.index); for (const gr of g0.groups) g.addGroup(gr.start, gr.count, gr.materialIndex);
   const anim = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); anim.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aAnim', anim);
   const eq = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); eq.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aEquipo', eq);
   const tin = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(-1), 3); tin.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aTinte', tin);   // (el pelo, la prenda y el pantalón de cada uno)
   const mir = new THREE.InstancedBufferAttribute(new Float32Array(cap * 2), 2); mir.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aMira', mir);   // (cuánto sigue la pelota y con cuánto retraso)
-  const im = new THREE.InstancedMesh(g, cerca ? F.mat : F.matLejos, cap);
+  const im = new THREE.InstancedMesh(g, cerca === true ? F.mat : F.matLejos, cap);
   im.setColorAt(0, new THREE.Color(1, 1, 1)); im.count = 0; im.visible = false; im.frustumCulled = false; im.userData.anim = anim; im.userData.eq = eq; im.userData.tin = tin; im.userData.mir = mir;
   return im;
 }
@@ -880,9 +886,10 @@ function posada(f, fila) {
  * con .tick(t, ánimo, zFoco, cámara), .cheer(on, lado, segundos), .listo y .dispose, como crowd3d.
  * kc: cuántos van con la figura entera (los más cercanos a la cámara); el resto, con la de lejos, que se mueve igual.
  */
-export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, asiento = null, vecinos = [] } = {}) {
+export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km = null, asiento = null, vecinos = [] } = {}) {
   const n = spots.length, Q = QUALITY, group = new THREE.Group(), NF = nFigs(set);
   const KC = Math.max(1, kc ?? (Q === 'low' ? 16 : Q === 'mid' ? 40 : 100));
+  const KM = Math.max(0, km ?? KC * 2);   // (los siguientes, con la figura media; los demás, con la lejana)
   const figs = new Uint8Array(n), mats = new Float32Array(n * 16), fase = new Float32Array(n), dur = new Float32Array(n), luz = new Float32Array(n);
   const ini = new Float64Array(n).fill(-1), fin = new Float64Array(n).fill(-1), sost = new Float32Array(n), tipo = new Int8Array(n);
   // (cada uno, de un bando o de ninguno. POR CUADRILLAS (13 dic 2026; el autor: «Recuerda poner aficionados con las camisetas
@@ -923,12 +930,13 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
       m4.compose(v.set(s[0], yI[i], s[2]), q.setFromEuler(e.set(0, yawI[i], 0)), s3.setScalar(k * height / 1.5));
       m4.toArray(mats, i * 16);
     } }
-  let F = null, cerca = null, lejos = null, resp = null, hasta = -1, pend = null, pendTodos = false, pendLado = null, sucio = true, pick = 0, nNear = 0;
+  let F = null, cerca = null, medio = null, lejos = null, resp = null, hasta = -1, pend = null, pendTodos = false, pendLado = null, sucio = true, pick = 0, nNear = 0;
   const near = new Int32Array(n);
   group.listo = cocinaPublico(set, asiento != null ? asiento / (height / 1.5) : null).then(G => {
     F = G; const cuenta = new Array(NF).fill(0); for (let i = 0; i < n; i++) cuenta[figs[i]]++;
     for (let i = 0; i < n; i++) vari[i] = variA[i] = sorteaManera(i);
     cerca = F.map((f, k) => { const im = mallaPublico(f, Math.max(1, Math.min(cuenta[k], KC)), true); group.add(im); return im; });
+    medio = F.map((f, k) => { const im = mallaPublico(f, Math.max(1, Math.min(cuenta[k], KM)), 'medio'); group.add(im); return im; });
     lejos = F.map((f, k) => { const im = mallaPublico(f, Math.max(1, cuenta[k]), false); group.add(im); return im; });
     // (LOS QUE LLEGAN TARDE: el autor, 13 dic, «alguno que llegue y se siente». Al empezar, unos pocos de las puntas de las filas aún no han
     // llegado: su asiento, vacío; a lo largo del primer rato del partido llegan por su fila, se vuelven hacia el frontón y se sientan)
@@ -1118,10 +1126,11 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
     const activo = t < hasta + 0.2 || mueve || t < cambiaHasta + 0.05;
     if (!activo && !otros && !sucio) return;
     sucio = activo;
-    for (const im of cerca) im.count = 0; for (const im of lejos) im.count = 0;
+    for (const im of cerca) im.count = 0; for (const im of medio) im.count = 0; for (const im of lejos) im.count = 0;
     for (let k = 0; k < nNear; k++) {
-      const i = near[k], f = figs[i]; let im = k < KC ? cerca[f] : lejos[f];
-      if (im.count >= im.instanceMatrix.count) { im = lejos[f]; if (im.count >= im.instanceMatrix.count) continue; }
+      const i = near[k], f = figs[i]; let im = k < KC ? cerca[f] : k < KC + KM ? medio[f] : lejos[f];
+      if (im.count >= im.instanceMatrix.count && im !== lejos[f]) im = medio[f].count < medio[f].instanceMatrix.count ? medio[f] : lejos[f];
+      if (im.count >= im.instanceMatrix.count) continue;
       if (pz[i]) { paseo(i, t); if (out[2] === -2) continue; } else cuadro(i, t);
       const a = im.userData.anim.array, j = im.count * 3; a[j] = out[0]; a[j + 1] = out[1]; a[j + 2] = out[2];
       const qe = im.userData.eq.array, je = im.count * 4, ce = pinta ? (F[figs[i]].ropa ? EQC_PILOTA : EQC)[equipo[i]] : null; if (ce) { qe[je] = ce.r; qe[je + 1] = ce.g; qe[je + 2] = ce.b; qe[je + 3] = 1; } else qe[je + 3] = 0;
@@ -1134,7 +1143,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
       else m4.fromArray(mats, i * 16);
       im.setMatrixAt(im.count++, m4);
     }
-    for (const capa of [cerca, lejos]) for (const im of capa) { im.visible = im.count > 0; if (im.count) { im.instanceMatrix.needsUpdate = true; im.userData.anim.needsUpdate = true; im.userData.eq.needsUpdate = true; im.userData.tin.needsUpdate = true; im.userData.mir.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; } }
+    for (const capa of [cerca, medio, lejos]) for (const im of capa) { im.visible = im.count > 0; if (im.count) { im.instanceMatrix.needsUpdate = true; im.userData.anim.needsUpdate = true; im.userData.eq.needsUpdate = true; im.userData.tin.needsUpdate = true; im.userData.mir.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; } }
   };
   // (lado: la camiseta del que gana el tanto, 'rojo' o 'azul': los de su bando se levantan; len: cuánto dura, en segundos)
   // (todos: casi toda la grada en pie, en un buen tanto)
@@ -1146,6 +1155,6 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, as
     if (!miraIni) { uMiraA.value.copy(q); uMiraB.value.copy(q); miraIni = true; return; }
     for (const [U, k, v] of [[uMiraA, 3.2, 14], [uMiraB, 1.6, 9]]) { const d = q.clone().sub(U.value).multiplyScalar(1 - Math.exp(-dt * k)), l = d.length(), max = v * dt; if (l > max) d.multiplyScalar(max / l); U.value.add(d); } };
   group.paseos = () => lista.map(i => ({ i, pz: pz[i], dir: pdir[i], sitio: spots[i].slice(0, 3).map(v => +v.toFixed(2)) }));   // (para las pruebas: window.__grada.pasea('va' | 'rato'))
-  group.dispose = () => { resp?.dispose(); for (const capa of [cerca, lejos]) if (capa) for (const im of capa) { im.geometry.dispose(); im.dispose(); } };
+  group.dispose = () => { resp?.dispose(); for (const capa of [cerca, medio, lejos]) if (capa) for (const im of capa) { im.geometry.dispose(); im.dispose(); } };
   return group;
 }

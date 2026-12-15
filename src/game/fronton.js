@@ -41,6 +41,7 @@ import { meetPelotari } from './pelotaris.js';
 import { pelotariFig, RIVALES, pelotariHair, pelotariGirl } from '../ui/pelotariFig.js';   // (las mismas figuras que las cartas: así no van dos veces en el archivo único)
 import { crowdBuffers, PUBLICO } from '../crowdAudio.js';
 import { pelotaLigera } from '../util/diag.js';
+import { lodPersonajes } from '../actors/lodPersonaje.js';
 import { COLOR_BOLA } from '../pelota/bola.js';
 import { quitaDorsal } from '../pelota/dorsal.js';
 import { modeloNuevo, estiloElegido, colorNuevo } from '../pelota/estiloPelotari.js';
@@ -367,10 +368,16 @@ function pielCuerpo(o) {
   for (const G of grupos.values()) { G.c.multiplyScalar(1 / G.k.length); for (const k of G.k) G.r = Math.max(G.r, cu[k].p.distanceTo(G.c)); }
   return (o.userData._piel = { cuerpo: cu, mano: mn, grupos: [...grupos.values()], P: new Float32Array(cu.length * 3), N: new Float32Array(cu.length * 3), grid: new Map() });
 }
-const _kP = new THREE.Vector3(), _kS = new THREE.Vector3(), _kMin = new THREE.Vector3(), _kMax = new THREE.Vector3(), _kH = new THREE.Vector3();
+const _kW8 = new THREE.Vector3(), _kP = new THREE.Vector3(), _kS = new THREE.Vector3(), _kMin = new THREE.Vector3(), _kMax = new THREE.Vector3(), _kH = new THREE.Vector3();
 // (cuánto se mete cada parte de cada mano —la palma y cada dedo, en metros— y hacia dónde sacarla: out[lado] = { palma, Thumb, Index…, dir })
+// (16 dic 2026, «ahora va muy lento»: era el 38 % del tiempo de cálculo del partido. Ya no se fuerza a recalcular todo el esqueleto
+// —valen las posiciones de la imagen anterior, que la corrección es lenta— y se mide la mitad de veces)
+// (y solo si está cerca de la cámara —a menos de 8 m—: más lejos, dos centímetros de mano dentro del muslo no llegan a un punto de la imagen;
+// se queda con la corrección que tenía. camManos: la cámara del partido, pelotaTick)
+let camManos = null;
 function manosDentro(o) {
-  const S = pielCuerpo(o); if (!S) return null; o.updateMatrixWorld(true);
+  if (camManos && o.getWorldPosition(_kW8).distanceToSquared(camManos.position) > 64) return null;
+  const S = pielCuerpo(o); if (!S) return null;
   const { cuerpo, P, N, grid } = S; grid.clear(); const key = (x, y, z) => (x + 512) * 1048576 + (y + 512) * 1024 + (z + 512);
   // (la caja de las dos manos, con 8 cm de margen: los trozos de piel más lejos ni se miran)
   _kMin.set(Infinity, Infinity, Infinity); _kMax.set(-Infinity, -Infinity, -Infinity);
@@ -628,11 +635,11 @@ function enderezaSentado(a, bola, dt) {
   // cuánto entra la mano en el muslo y se sube eso y un poco más —una vez subida, ya no entra y no sube más—)
   // (solo ya sentado del todo —al principio la animación aún entra y las manos pasan por cualquier sitio—; si ya no entra, baja poco a
   // poco hasta rozar: así no se queda flotando por una medida de cuando se estaba sentando. Y lo que sube o baja, suave)
-  E.tMM = (E.tMM ?? Math.random() * 0.25) - dt; E.tSen = (E.tSen ?? 0) + dt; E.alza ||= { Left: 0, Right: 0 }; E.alzaV ||= { Left: 0, Right: 0 };
+  E.tMM = (E.tMM ?? Math.random() * 0.5) - dt; E.tSen = (E.tSen ?? 0) + dt; E.alza ||= { Left: 0, Right: 0 }; E.alzaV ||= { Left: 0, Right: 0 };
   if (E.tSen > 1.2 && E.wB > 0.97 && E.wA < 0.02 && E.tMM <= 0 && E.LeftUpLeg && E.LeftLeg && E.RightUpLeg && E.RightLeg) {
     // (con la piel de verdad —manosDentro—: si se mete la palma, la mano sube; si se mete un dedo, ese dedo se estira —hasta un poco hacia
     // arriba—, que subir la mano entera por un meñique la dejaba flotando; y si ya no se mete, vuelve poco a poco a su curva)
-    E.tMM = 0.25; const d = manosDentro(o);
+    E.tMM = 0.5; const d = manosDentro(o);
     if (d) for (const s of ['Left', 'Right']) { const r = d[s], K = (E.dedoK ||= {})[s] ||= { Thumb: 1, Index: 1, Middle: 1, Ring: 1, Pinky: 1 };
       E.alza[s] = r.palma > 0.004 ? Math.min(0.07, E.alza[s] + r.palma - 0.002) : r.palma < 0.001 ? Math.max(0, E.alza[s] - 0.002) : E.alza[s];
       let resto = 0; for (const f in K) { const pen = r[f]; K[f] = pen > 0.003 ? Math.max(-0.3, K[f] - 0.25 - pen * 8) : pen < 0.001 ? Math.min(1, K[f] + 0.04) : K[f]; if ((K[f] <= -0.3 || pen > 0.01) && pen > resto) resto = pen; }   // (más de un dedo dentro —la base del pulgar no sale estirándolo—: también sube la mano)
@@ -940,8 +947,8 @@ function relajaBrazos(j, dt) {
 // cuerpo, desde el hombro, lo justo para que no entre; si ya no roza, vuelve poco a poco)
 function separaBrazos(j, dt) {
   const R = j.glb?.root, B = j.relaja; if (!R || !B || !B.LeftArm || !B.RightArm) return;
-  B.abre ||= { Left: 0, Right: 0 }; B.abreV ||= { Left: 0, Right: 0 }; B.t = (B.t ?? Math.random() * 0.3) - dt;   // (cada uno en su momento: si coinciden todos en la misma imagen, esa imagen tarda)
-  if (B.t <= 0) { B.t = 0.3; const d = manosDentro(R);
+  B.abre ||= { Left: 0, Right: 0 }; B.abreV ||= { Left: 0, Right: 0 }; B.t = (B.t ?? Math.random() * 0.6) - dt;   // (cada uno en su momento: si coinciden todos en la misma imagen, esa imagen tarda)
+  if (B.t <= 0) { B.t = 0.6; const d = manosDentro(R);
     if (d) for (const s of ['Left', 'Right']) { const r = d[s], pen = Math.max(r.palma, r.Thumb, r.Index, r.Middle, r.Ring, r.Pinky); B.abre[s] = pen > 0.003 ? Math.min(0.5, B.abre[s] + pen * 4 + 0.015) : pen < 0.001 ? Math.max(0, B.abre[s] - 0.006) : B.abre[s]; } }
   R.getWorldQuaternion(_rQ); _rF.set(0, 0, 1).applyQuaternion(_rQ).setY(0).normalize();
   for (const [s, lado] of [['Left', 1], ['Right', -1]]) { B.abreV[s] += (B.abre[s] - B.abreV[s]) * (1 - Math.exp(-dt * 5)); if (B.abreV[s] > 1e-3) giraMundo(B[s + 'Arm'], _rF, lado * B.abreV[s]); }
@@ -952,13 +959,13 @@ function separaBrazos(j, dt) {
 // con la separación ya puesta: si aún roza, un poco más; si sobra, vuelve poco a poco; y al usar los brazos para otra cosa, fuera)
 function separaPelotari(ch, libre, dt) {
   const R = ch?.root; if (!R) return;
-  const B = ch._sepa ||= (() => { const o = { abre: { Left: 0, Right: 0 }, abreV: { Left: 0, Right: 0 }, t: Math.random() * 0.15 }; R.traverse(b => { if (b.isBone) for (const k of ['LeftArm', 'RightArm']) if (!o[k] && new RegExp(k + '$').test(b.name)) o[k] = b; }); return o; })();
+  const B = ch._sepa ||= (() => { const o = { abre: { Left: 0, Right: 0 }, abreV: { Left: 0, Right: 0 }, t: Math.random() * 0.3 }; R.traverse(b => { if (b.isBone) for (const k of ['LeftArm', 'RightArm']) if (!o[k] && new RegExp(k + '$').test(b.name)) o[k] = b; }); return o; })();
   if (!B.LeftArm || !B.RightArm) return;
-  if (!libre) { B.abre.Left = B.abre.Right = 0; B.t = Math.random() * 0.15; }
+  if (!libre) { B.abre.Left = B.abre.Right = 0; B.t = Math.random() * 0.3; }
   R.getWorldQuaternion(_rQ); _rF.set(0, 0, 1).applyQuaternion(_rQ).setY(0).normalize();
   for (const [s, lado] of [['Left', 1], ['Right', -1]]) { B.abreV[s] += (B.abre[s] - B.abreV[s]) * (1 - Math.exp(-dt * 10)); if (B.abreV[s] > 1e-3) giraMundo(B[s + 'Arm'], _rF, lado * B.abreV[s]); }
   // (de entrada, un poco —3°, los brazos de una persona de pie no cuelgan pegados—; y se mide cada décima)
-  if (libre && (B.t -= dt) <= 0) { B.t = 0.15; const d = manosDentro(R);
+  if (libre && (B.t -= dt) <= 0) { B.t = 0.3; const d = manosDentro(R);
     if (d) for (const s of ['Left', 'Right']) { const r = d[s], pen = Math.max(r.palma, r.Thumb, r.Index, r.Middle, r.Ring, r.Pinky);
       B.abre[s] = Math.max(0.05, pen > 0.002 ? Math.min(0.3, B.abre[s] + pen * 5 + 0.015) : pen < 0.0005 ? B.abre[s] - 0.004 : B.abre[s]); } }
 }
@@ -1693,7 +1700,10 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       // (Y LOS DEMÁS, TAMBIÉN EN 3D —16 dic 2026, el autor: «Los espectadores deben verse perfecto de calidad»—: la figura de lejos ya es la
       // entera simplificada de verdad —crowdAnim.js, lejosFino: misma cara, mismas manos—, así que van en 3D con su esqueleto el doble o más:
       // 300 en el móvil —160 en el que ya perdió la imagen—, 400 en calidad media y 600 en alta; los retratos, solo al fondo)
-      const kc = muyLigero ? 24 : ligero ? 48 : QUALITY === 'mid' ? 80 : 120, NA = Math.min(sp.length, muyLigero ? 160 : ligero ? 300 : QUALITY === 'mid' ? 400 : 600);
+      // (y más ligero —16 dic 2026, el autor: «ahora va muy lento»—: con la figura entera, los más cercanos —16 en el móvil, como antes, y 60
+      // en alta—; con la media de 3.500 triángulos, los siguientes —km—; con la lejana, unos 2.300, los demás; y al fondo, los retratos, que de
+      // lejos se ven igual y casi no cuestan. En el móvil, el público vuelve a unos 600.000 triángulos; con lo de la mañana pasaba de 1,4 millones)
+      const kc = muyLigero ? 8 : ligero ? 16 : QUALITY === 'mid' ? 36 : 60, km = Math.round(kc * 2.5), NA = Math.min(sp.length, muyLigero ? 100 : ligero ? 180 : QUALITY === 'mid' ? 300 : 500);
       const orden = sp.map(q => [q, Math.abs(q[2] - zc) * 0.6 + (q[1] - y0) * 1.2 + Math.random() * 3]).sort((a, b) => a[1] - b[1]).map(r => r[0]);
       const spA = orden.slice(0, NA), spF = orden.slice(NA);
       // (en coordenadas del mundo: el público 3D elige a los que tiene cerca de la cámara)
@@ -1719,7 +1729,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       // con los pies en el suelo, celebra a su manera y se vuelve a sentar. Con la figura entera, los más cercanos a la
       // cámara: 60, 36 en calidad media, 16 en el móvil y 8 en el más justo; los demás, con la de lejos, que conserva
       // la cara y se mueve igual)
-      if (wsp.length && G.scene) { seated = sit ? crowdAnim(wsp2, SET_PUBLICO, ALTO_PUBLICO, { kc, asiento: C.asiento != null ? C.asiento - 0.02 : null, vecinos: wspF2 }) : crowd3d(wsp2, SET_PUBLICO, ALTO_PUBLICO, { sit, all3d: true, figuras: true, kc }); G.scene.add(seated); window.__grada = seated;
+      if (wsp.length && G.scene) { seated = sit ? crowdAnim(wsp2, SET_PUBLICO, ALTO_PUBLICO, { kc, km, asiento: C.asiento != null ? C.asiento - 0.02 : null, vecinos: wspF2 }) : crowd3d(wsp2, SET_PUBLICO, ALTO_PUBLICO, { sit, all3d: true, figuras: true, kc }); G.scene.add(seated); window.__grada = seated;
         // (y el resto de la grada, con su retrato: en el mismo grupo, con el mismo reloj y las mismas celebraciones)
         if (wspF2.length) { const resto = crowd3d(wspF2, SET_PUBLICO, ALTO_PUBLICO, { sit, all3d: true, kc: 1, sentados: sit, cuadrillas: true, posturas: sit ? posturasRetrato(SET_PUBLICO, C.asiento != null ? (C.asiento - 0.02) / (ALTO_PUBLICO / 1.5) : null) : null }); seated.add(resto);
           const t0 = seated.tick, c0 = seated.cheer, d0 = seated.dispose, l0 = seated.listo;
@@ -1905,6 +1915,9 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       // salida, la jueza alcanzaba al pelotari de delante y lo atravesaba —medido, a 2 cm—; el autor, 15 dic 2026: «se cruzan por medio la
       // jueza y el pelotari». Ahora todos, con el paso del partido)
       dt = Math.min(dt, 0.05);
+      // (los personajes de lejos, con menos triángulos: lodPersonaje.js)
+      camManos = G.camera;
+      try { lodPersonajes(G.scene, G.camera, G.rt?.renderer?.domElement?.height || 720, performance.now() / 1000); } catch (e) { /* sin ello, todos con la malla entera */ }
       // (el hueco del jugador en el suelo —su colisionador— se quedaba donde estaba al entrar, porque en el partido lo mueve el
       // partido y no él: la jueza de la chapa salía pegada a ese hueco invisible y no podía andar en la fila de la presentación
       // —el autor, 14 dic 2026: «Jueces al principio no andan bien»—. Mientras dura el partido, no estorba; al salir, P.place
