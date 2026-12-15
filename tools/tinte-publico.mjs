@@ -34,7 +34,9 @@ const GRUPOS = [['tr', /^(Spine\d*|Chest|UpperChest)$/], ['sh', /^(Left|Right)Sh
 const NG = GRUPOS.length, G = Object.fromEntries(GRUPOS.map(([k], i) => [k, i]));
 
 for (const nombre of nombres) {
-  const SIN_ARRIBA = /^publico_joven_/.test(nombre), SIN_PELO = /^publico_joven_/.test(nombre);   // (al chico no se le encuentra el pelo, corto y oscuro: tomaba la piel por pelo; se queda con el suyo. Y desde el 16 dic, todos los jóvenes: a las chicas el pelo se les metía en la cara —a la rubia, la piel entera; a la morena, las cejas y las pestañas— y en la grada salían con un antifaz oscuro)
+  const JOVEN = /^publico_joven_/.test(nombre), SIN_ARRIBA = JOVEN, SIN_PELO = /^publico_joven_chico/.test(nombre);   // (al chico no se le encuentra el pelo, corto y oscuro: tomaba la piel por pelo; se queda con el suyo)
+  // (las chicas jóvenes, con el pelo teñido pero la cara nunca —JOVEN, caraJoven—: el 16 dic el pelo se les metía en la cara —a la rubia, la piel
+  // entera; a la morena, las cejas y las pestañas— y salían con un antifaz oscuro; sin teñir, la misma rubia salía cinco veces seguidas)
   const doc = await io.read(`${DIR}/${nombre}.glb`), root = doc.getRoot();
   const nodo = root.listNodes().find(n => n.getMesh() && n.getSkin()), mesh = nodo.getMesh(), skin = nodo.getSkin();
   const huesos = skin.listJoints().map(j => j.getName().replace(/^mixamorig:?/, ''));
@@ -93,12 +95,15 @@ for (const nombre of nombres) {
     if (Math.abs(px(q)) < 0.055 * H && py(q) < ojoY - 0.022 * H && py(q) > cab.y - 0.06 * H) return true;   // (la nariz, la boca, el bigote y la barba)
     return py(q) < cab.y - 0.015 * H && Math.abs(px(q)) < 0.055 * H;   // (y por debajo de la barbilla)
   };
+  // (la cara de las chicas jóvenes, entera fuera del pelo: por delante, de la barbilla a justo encima de las cejas y entre las orejas; el
+  // flequillo, por encima, y los mechones de los lados, sí se tiñen)
+  const caraJoven = (q) => JOVEN && delante(q) && py(q) < ojoY + 0.02 * H && py(q) > cab.y - 0.08 * H && Math.abs(px(q)) < 0.055 * H;
   // ── las tres partes, por la posición y los huesos ──
   const zona = (q) => {
     const detras = pz(q) < cue.z;
     const arriba = w(q, 'tr') + w(q, 'sh') + w(q, 'ar') + w(q, 'nk') + (detras && py(q) < cab.y ? w(q, 'hd') : 0) + w(q, 'hp') + w(q, 'hn');   // (la capucha, detrás del cuello; el bajo, con la cadera; los puños, con la mano)
     const abajo = w(q, 'hp') + w(q, 'ul') + w(q, 'lg') + (py(q) > yTobillo + 0.012 * H ? w(q, 'ft') : 0);   // (el bajo del pantalón sobre el tobillo, que mueve el pie; el zapato, no)
-    const pelo = enCara(q) ? 0 : w(q, 'hd') + (detras ? w(q, 'nk') : 0) + (detras && py(q) > yHombro - 0.25 * H ? w(q, 'tr') + w(q, 'sh') : 0);   // (la nuca y la coleta, por detrás; por delante, el cuello blanco de la camisa de los abuelos se parecía a su pelo)
+    const pelo = enCara(q) || caraJoven(q) ? 0 : w(q, 'hd') + (detras ? w(q, 'nk') : 0) + (detras && py(q) > yHombro - 0.25 * H ? w(q, 'tr') + w(q, 'sh') : 0);   // (la nuca y la coleta, por detrás; por delante, el cuello blanco de la camisa de los abuelos se parecía a su pelo)
     // (los jóvenes con la camiseta de los pelotaris —publico_joven_*, 15 dic 2026—: la camiseta no se tiñe nunca; el pelo y el pantalón, sí)
     return [SIN_PELO ? 0 : Math.min(1, pelo), SIN_ARRIBA ? 0 : Math.min(1, arriba), Math.min(1, abajo)];
   };
