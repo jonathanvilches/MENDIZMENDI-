@@ -957,8 +957,14 @@ function relajaBrazos(j, dt) {
 function separaBrazos(j, dt) {
   const R = j.glb?.root, B = j.relaja; if (!R || !B || !B.LeftArm || !B.RightArm) return;
   B.abre ||= { Left: 0, Right: 0 }; B.abreV ||= { Left: 0, Right: 0 }; B.t = (B.t ?? Math.random() * 0.6) - dt;   // (cada uno en su momento: si coinciden todos en la misma imagen, esa imagen tarda)
+  // (LO JUSTO, Y VUELVE —16 dic 2026; el autor: «sigo viendo posiciones y movimientos que no son muy normales»—: los dos jueces se quedaban el
+  // partido entero con los brazos abiertos 30°, como en la postura de la piel. Al sostener la pelota la mano se mete mucho en la pernera y el
+  // brazo se abría hasta el tope, medio radián; después volvía a 0,6° por segundo y, con la cámara lejos —más de 8 m, sin medir—, no volvía
+  // nunca. Medido en la jueza, con los brazos caídos le bastan 9° para no rozar. Ahora abre a pasos más cortos, hasta 17° como mucho, y vuelve
+  // a 1° por segundo; lejos de la cámara, sin medir, también vuelve)
   if (B.t <= 0) { B.t = 0.6; const d = manosDentro(R);
-    if (d) for (const s of ['Left', 'Right']) { const r = d[s], pen = Math.max(r.palma, r.Thumb, r.Index, r.Middle, r.Ring, r.Pinky); B.abre[s] = pen > 0.003 ? Math.min(0.5, B.abre[s] + pen * 4 + 0.015) : pen < 0.001 ? Math.max(0, B.abre[s] - 0.006) : B.abre[s]; } }
+    for (const s of ['Left', 'Right']) { const r = d?.[s], pen = r ? Math.max(r.palma, r.Thumb, r.Index, r.Middle, r.Ring, r.Pinky) : -1;
+      B.abre[s] = pen > 0.003 ? Math.min(0.3, B.abre[s] + Math.min(0.1, pen * 2.5) + 0.01) : pen < 0.001 ? Math.max(0, B.abre[s] - (d ? 0.01 : 0.02)) : B.abre[s]; } }
   R.getWorldQuaternion(_rQ); _rF.set(0, 0, 1).applyQuaternion(_rQ).setY(0).normalize();
   for (const [s, lado] of [['Left', 1], ['Right', -1]]) { B.abreV[s] += (B.abre[s] - B.abreV[s]) * (1 - Math.exp(-dt * 5)); if (B.abreV[s] > 1e-3) giraMundo(B[s + 'Arm'], _rF, lado * B.abreV[s]); }
 }
@@ -976,7 +982,9 @@ function separaPelotari(ch, libre, dt) {
   // (de entrada, un poco —3°, los brazos de una persona de pie no cuelgan pegados—; y se mide cada décima)
   if (libre && (B.t -= dt) <= 0) { B.t = 0.3; const d = manosDentro(R);
     if (d) for (const s of ['Left', 'Right']) { const r = d[s], pen = Math.max(r.palma, r.Thumb, r.Index, r.Middle, r.Ring, r.Pinky);
-      B.abre[s] = Math.max(0.05, pen > 0.002 ? Math.min(0.3, B.abre[s] + pen * 5 + 0.015) : pen < 0.0005 ? B.abre[s] - 0.004 : B.abre[s]); } }
+      B.abre[s] = Math.max(0.05, pen > 0.002 ? Math.min(0.3, B.abre[s] + pen * 5 + 0.015) : pen < 0.0005 ? B.abre[s] - 0.004 : B.abre[s]); }
+    // (lejos de la cámara no se mide: vuelve poco a poco, que si no se quedaba abierto todo el partido, como les pasaba a los jueces)
+    else for (const s of ['Left', 'Right']) B.abre[s] = Math.max(0.05, B.abre[s] - 0.01); }
 }
 // LA CABEZA DE LOS JUECES (16 dic 2026; el autor: «revisa las posturas de los jueces porque no me gusta, hacen cosas raras»). Seguían la
 // pelota girando el cuerpo hacia el punto del suelo bajo ella, y la cabeza se quedaba como la dejaba su animación de quietos: el juez, con la
