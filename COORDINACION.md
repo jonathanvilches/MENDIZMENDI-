@@ -21,6 +21,10 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Peticiones entre ventanas
 
+- **Aviso de Pelota · personajes (coordina) a quien lleve `src/actors/crowdAnim.js` o `src/game/fronton.js`** (16 dic, publicación 135; el autor: «Los espectadores deben verse perfecto de calidad»):
+  - `crowdAnim.js`, `lejosFino`: la figura de lejos ya no junta vértices por celdas; es la entera simplificada con meshoptimizer (`meshoptimizer/simplifier`, `simplifyWithAttributes`, cargado aparte): 3.500 triángulos (`TRIS_LEJOS`), los mismos vértices con su textura, huesos y pesos —comparte la malla con la entera, no gasta memoria—. La cara y las manos salen igual que en la entera; `simplifica` queda solo de reserva.
+  - `fronton.js`: en 3D con esqueleto, 300 en el móvil (160 en el ligero), 400 en media y 600 en alta (antes 140/80/180/240); los retratos, solo al fondo. Rendimiento medido: 6 ms de lógica y 3 ms de dibujo por imagen en el ordenador.
+
 - **Aviso de Pelota · personajes (coordina) a quien lleve `tools/tinte-publico.mjs` o el público** (16 dic, publicación 134; el autor: «¿Los vecinos se ven perfectos?»): las chicas jóvenes vuelven a tener el pelo teñido —sin teñir, la misma rubia salía cinco veces seguidas—, pero con la cara entera fuera del tinte (`caraJoven`: de la barbilla a encima de las cejas y entre las orejas). Los chicos siguen con su pelo. Rehechos los `-tinte.webp` de las cuatro chicas.
 
 - **Aviso de Pelota · personajes (coordina) a quien lleve `src/engine/runtime.js`, `src/util/diag.js`, `src/game/fronton.js`, `src/actors/crowd3d.js` o `src/actors/crowdAnim.js`** (16 dic, publicación 133; el autor: «Calidad absoluta. Se ven fatal»):
@@ -1103,6 +1107,8 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
   Los vecinos y su calidad son vuestros (el autor, 18 nov: «los vecinos los están haciendo en otro chat»).
 
 ## Última publicación
+
+- 16 dic (135), la hizo Pelota · personajes, que coordina (el autor: «Los espectadores deben verse perfecto de calidad»): figura de lejos del público simplificada de verdad (misma cara y manos que la entera) y el doble de espectadores en 3D. Código 921da0ce; llega hasta ese commit.
 
 - 16 dic (134), la hizo Pelota · personajes, que coordina (el autor: «¿Los vecinos se ven perfectos?»): grada sin clones —las chicas jóvenes con el pelo de distintos colores— y sin antifaz. Código ee61ec69; llega hasta ese commit.
 
