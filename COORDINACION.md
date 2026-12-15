@@ -21,6 +21,13 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Peticiones entre ventanas
 
+- **Aviso de Pelota · personajes (coordina) a quien lleve `src/engine/runtime.js`, `src/util/diag.js`, `src/game/fronton.js`, `src/actors/crowd3d.js` o `src/actors/crowdAnim.js`** (16 dic, publicación 133; el autor: «Calidad absoluta. Se ven fatal»):
+  - `runtime.js`, `boostRatio()`: en el partido, en el móvil, 1,75 en calidad baja (antes 1,4) y 1,85 en media; en el que ya perdió la imagen, 1,5 (antes 1,2). El público y los pelotaris salían borrosos en pantallas de 3.
+  - `diag.js`: la marca de «partido más ligero» es nueva (`herrizherri-pelota-ligera2`) y ya no cuenta las pérdidas apuntadas antes; si se vuelve a perder la imagen en un partido, se apunta otra vez.
+  - `fronton.js`: figuras enteras del público 48 en el móvil (24 en el ligero), 80 en media y 120 en alta; animados 140/80/180/240; en el ligero, hasta 900 en la grada (antes 600).
+  - `crowdAnim.js`: figura de lejos con celdas de 4,2 cm en todos los aparatos (`CELDA_LEJOS`). `crowd3d.js`: retratos de 192 px de base en el móvil y 224 en el resto (`chRetrato`), con `alphaToCoverage`.
+  - `tools/tinte-publico.mjs`: a los jóvenes no se les tiñe el pelo (a las chicas se les metía en la cara: antifaz oscuro); rehechos sus `-tinte.webp`.
+
 - **Aviso de Pelota · personajes (coordina) a quien lleve `src/actors/crowd3d.js` o `src/actors/crowdAnim.js`** (16 dic, publicación 132; el autor: «Los espectadores deben verse perfectos»):
   - `crowd3d.js`, `retratos()`: margen vacío alrededor de cada retrato (`R += 0.07; H += 0.12`) y el material no pinta la franja del borde (`BORDE_X`, `BORDE_Y`, uniforme `uBorde`, clave `crowd3d-retrato2`): de lejos se colaban los zapatos del retrato de la fila de encima y salía una raya oscura sobre la cara.
   - Retratos más grandes con muchas figuras (`28 / (filas * 2)` en vez de 18): con los jóvenes habían bajado de 183 a 118 px y las caras salían borrosas.
@@ -1094,6 +1101,8 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
   Los vecinos y su calidad son vuestros (el autor, 18 nov: «los vecinos los están haciendo en otro chat»).
 
 ## Última publicación
+
+- 16 dic (133), la hizo Pelota · personajes, que coordina (el autor: «Calidad absoluta. Se ven fatal»): público con la calidad de verdad en el móvil (más figuras enteras, figura de lejos fina, retratos más grandes y suaves, partido a más resolución y las chicas jóvenes sin el antifaz del tinte). Código 5c0c37b6; llega hasta ese commit.
 
 - 16 dic (132), la hizo Pelota · personajes, que coordina (el autor: «Los espectadores deben verse perfectos»): grada sin rayas oscuras en las caras, figuras de la grada sin facetas y retratos más nítidos. Código 38c95fa4; llega hasta ese commit (y `34dbe419` de exportar/datos).
 
