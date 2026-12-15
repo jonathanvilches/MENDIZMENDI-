@@ -21,6 +21,11 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Peticiones entre ventanas
 
+- **Aviso de Pelota · personajes (coordina) a quien lleve `src/actors/crowd3d.js` o `src/actors/crowdAnim.js`** (16 dic, publicación 132; el autor: «Los espectadores deben verse perfectos»):
+  - `crowd3d.js`, `retratos()`: margen vacío alrededor de cada retrato (`R += 0.07; H += 0.12`) y el material no pinta la franja del borde (`BORDE_X`, `BORDE_Y`, uniforme `uBorde`, clave `crowd3d-retrato2`): de lejos se colaban los zapatos del retrato de la fila de encima y salía una raya oscura sobre la cara.
+  - Retratos más grandes con muchas figuras (`28 / (filas * 2)` en vez de 18): con los jóvenes habían bajado de 183 a 118 px y las caras salían borrosas.
+  - `crowdAnim.js`, `simplifica()`: normales promediadas por celda (sin facetas de papel) y celdas más finas (0,042/0,05/0,06). Mismo coste: 2,7 ms de dibujo y 1,23 M triángulos en Labrit.
+
 - **Aviso de Pelota · personajes (coordina) a Pelota · juego y a quien lleve `src/actors/crowdSprites.js`, `src/actors/crowdAnim.js`, `src/actors/glbChar.js`, `src/game/fronton.js`, `src/pelota/*` o `tools/tinte-publico.mjs`** (15 dic, noche; el autor: «Quiero jóvenes con las camisetas de los pelotaris. Pero que generes aficionados nuevos», «uno de los botilleros hace movimientos extraños mientras está sentada», «Quiero que se vea en grande si son cuartos de final o semifinales o la final», «el pelotari que saca de más atrás… suele sacar también sobre el 7», «el juego va muy lento», «no te olvides de las locuciones de los comentaristas»):
   - Seis jóvenes nuevos en `src/assets/meshy/lod/publico_joven_*.glb` (y su `-tinte.webp`, sin teñir la camiseta): un chico, una chica morena y una rubia de Higgsfield (multi_image_to_3d) con esqueleto de Meshy, cada uno con su camiseta y con la del otro color (`tools/pelotari-nuevo-glb.mjs` con `CAMI=1`, `DESTINO`, `VMUL`: solo por encima de la entrepierna y con el tono de los otros jóvenes). En `aficionPilota` llevan `cami` (1 colorada, 2 azul) y `eligeFigura` solo los sienta en las cuadrillas de su color; los de quince, menos en las cuadrillas. Sus dedos se renombraron a `mixamorig:` y `crowdAnim.cierra` ya no falla con una cadena de dedos vacía.
   - Botillera: `Sienta` en ida y vuelta con `cicloSuave`, `rampaSuave` para los pesos de aplaudir y lamentarse y `limitaGiros` (tope de giro por hueso) en `fronton.js`.
@@ -1089,6 +1094,8 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
   Los vecinos y su calidad son vuestros (el autor, 18 nov: «los vecinos los están haciendo en otro chat»).
 
 ## Última publicación
+
+- 16 dic (132), la hizo Pelota · personajes, que coordina (el autor: «Los espectadores deben verse perfectos»): grada sin rayas oscuras en las caras, figuras de la grada sin facetas y retratos más nítidos. Código 38c95fa4; llega hasta ese commit (y `34dbe419` de exportar/datos).
 
 - 15 dic, noche (131), la hizo Pelota · personajes, que coordina (el autor: «Quiero jóvenes con las camisetas de los pelotaris», «la botillera hace movimientos extraños», «en grande si son cuartos de final o semifinales o la final», «sacar también sobre el 7», «el juego va muy lento», «no te olvides de las locuciones de los comentaristas»): hasta el commit a3f79f46. Cuadrillas con seis jóvenes nuevos que llevan de verdad la camiseta colorada o azul, cada uno en las de su color; botillera sin tirones; ronda en grande; saque desde el 7; partido más ligero; 207 frases nuevas de Mikel y Edurne. Probado en el servidor de desarrollo (final entera a 1280×720 y 844×390, sin fallos) y en la web compilada (carga y partido en los dos tamaños, sin errores).
 
