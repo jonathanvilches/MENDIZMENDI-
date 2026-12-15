@@ -1690,7 +1690,10 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       // (CALIDAD ABSOLUTA —16 dic 2026, el autor: «Calidad absoluta. Se ven fatal»—: con la figura entera, con su cara y su textura, tres
       // veces más: 48 en el móvil —24 en el que ya perdió la imagen— y 120 en el ordenador. Comparten la malla: no gastan memoria,
       // solo triángulos)
-      const kc = muyLigero ? 24 : ligero ? 48 : QUALITY === 'mid' ? 80 : 120, NA = Math.min(sp.length, muyLigero ? 80 : ligero ? 140 : QUALITY === 'mid' ? 180 : 240);
+      // (Y LOS DEMÁS, TAMBIÉN EN 3D —16 dic 2026, el autor: «Los espectadores deben verse perfecto de calidad»—: la figura de lejos ya es la
+      // entera simplificada de verdad —crowdAnim.js, lejosFino: misma cara, mismas manos—, así que van en 3D con su esqueleto el doble o más:
+      // 300 en el móvil —160 en el que ya perdió la imagen—, 400 en calidad media y 600 en alta; los retratos, solo al fondo)
+      const kc = muyLigero ? 24 : ligero ? 48 : QUALITY === 'mid' ? 80 : 120, NA = Math.min(sp.length, muyLigero ? 160 : ligero ? 300 : QUALITY === 'mid' ? 400 : 600);
       const orden = sp.map(q => [q, Math.abs(q[2] - zc) * 0.6 + (q[1] - y0) * 1.2 + Math.random() * 3]).sort((a, b) => a[1] - b[1]).map(r => r[0]);
       const spA = orden.slice(0, NA), spF = orden.slice(NA);
       // (en coordenadas del mundo: el público 3D elige a los que tiene cerca de la cámara)

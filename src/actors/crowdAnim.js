@@ -170,6 +170,22 @@ function colores(o) {
 // (CALIDAD ABSOLUTA, 16 dic 2026 —el autor: «Calidad absoluta. Se ven fatal»—: la figura de lejos, igual de fina en el móvil que en
 // el ordenador; antes, en el móvil, celdas de 6 cm y caras sin ojos. Es una malla por figura, compartida por todos: no gasta memoria)
 const CELDA_LEJOS = 0.042;
+// LA FIGURA DE LEJOS, SIMPLIFICADA DE VERDAD (16 dic 2026; el autor: «Los espectadores deben verse perfecto de calidad»). Antes se
+// juntaban los vértices que caían en la misma celda: el pelo se comía la frente, los ojos se corrían y la cara salía como una
+// mancha. Ahora, el simplificador de meshoptimizer: quita los triángulos que menos cambian la forma y la textura, y cada vértice que
+// queda es uno de la figura entera, con su punto de la textura, sus huesos y sus pesos tal cual. Es la misma malla con menos
+// triángulos —comparte todo con la entera, no gasta memoria—. TRIS_LEJOS, los triángulos que quedan (de unos 12.000)
+const TRIS_LEJOS = 3500;   // (con 2.000 ya se notaba en la cara; con 3.500, casi igual que la entera)
+async function lejosFino(geo, posada) {
+  const { MeshoptSimplifier: MS } = await import('meshoptimizer/simplifier'); await MS.ready;
+  const I0 = geo.index.array, I = I0 instanceof Uint32Array ? I0 : new Uint32Array(I0), U = geo.attributes.uv.array, N = geo.attributes.normal.array, n = U.length / 2;
+  // (lo que no debe cambiar al quitar triángulos: el punto de la textura —la cara, los ojos, la boca— y algo la normal —la luz—)
+  const at = new Float32Array(n * 5); for (let i = 0; i < n; i++) { at[i * 5] = U[i * 2]; at[i * 5 + 1] = U[i * 2 + 1]; at[i * 5 + 2] = N[i * 3]; at[i * 5 + 3] = N[i * 3 + 1]; at[i * 5 + 4] = N[i * 3 + 2]; }
+  const [out] = MS.simplifyWithAttributes(I, posada, 3, at, 5, [1.5, 1.5, 0.4, 0.4, 0.4], null, Math.min(I.length, TRIS_LEJOS * 3), 0.05, []);
+  const h = new THREE.BufferGeometry(); for (const k in geo.attributes) h.setAttribute(k, geo.attributes[k]);
+  h.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(out) : out, 1));
+  return h;
+}
 function simplifica(g, posada, cell, fino = null) {
   const P = g.attributes.position.array, N = g.attributes.normal.array, C = g.attributes.color?.array, RM = g.attributes.aRopaM?.array, U = g.attributes.uv.array, H = g.attributes.aHueso.array, W = g.attributes.aPeso.array, I = g.index.array, n = P.length / 3;
   const isla = new Uint32Array(n); for (let i = 0; i < n; i++) isla[i] = i;
@@ -761,7 +777,8 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
   // (la cabeza: los vértices que mueve sobre todo el hueso de la cabeza o el del cuello)
   const deCabeza = new Set(); vbNombre.forEach((nm, k) => { if (/Head|Neck|head/.test(nm)) deCabeza.add(k); });
   const fino = new Uint8Array(P.length / 3); for (let i = 0; i < fino.length; i++) { let mk = 0; for (let k = 1; k < 4; k++) if (Ww[i * 4 + k] > Ww[i * 4 + mk]) mk = k; fino[i] = deCabeza.has(Hh[i * 4 + mk]) ? 1 : 0; }
-  const lejos = simplifica(geo, posada, CELDA_LEJOS, fino);   // (15 dic 2026: celdas más finas, sin facetas; 16 dic: las mismas en todos los aparatos)
+  let lejos = null; if (TRIS_LEJOS && !geo.groups.length && geo.attributes.uv) try { lejos = await lejosFino(geo, posada); } catch (e) { console.warn('figura de lejos', e); }
+  lejos ||= simplifica(geo, posada, CELDA_LEJOS, fino);   // (si no se puede, la de antes: celdas de 4,2 cm)
   c.dispose?.();
 
   const W = vb.length * 3, Hf = filas.length, data = new Float32Array(W * Hf * 4);
