@@ -21,6 +21,8 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Peticiones entre ventanas
 
+- **Aviso de Pelota · personajes (coordina) a quien lleve `src/actors/crowdAnim.js`, `src/game/fronton.js`, `src/engine/runtime.js` o el nuevo `src/actors/lodPersonaje.js`** (16 dic, publicación 137; el autor: «Y revisa la optimización para que vaya más rápido ahora va muy lento»): con lo de 133 y 135 el partido en el móvil movía 2,27 millones de triángulos y el peor fotograma tardaba 30 ms. Ahora: (1) el público en tres figuras (`crowdAnim.js`): entera para los `kc` más cercanos, `medio` (meshopt, 3500 triángulos) para los `km` siguientes y `lejos` (meshopt con error 0,3, unos 2300) para el resto; `crowdAnim(…, { kc, km })`. El modo `Permissive` de meshopt NO: rompe caras y ropa. (2) `fronton.js`: `kc` 8/16/36/60, `km = kc·2,5`, `NA` 100/180/300/500. (3) `lodPersonaje.js`: pelotaris, jueces y botilleros con más de 20 000 triángulos pasan a una malla simplificada (25 %) cuando miden menos de 330 px en pantalla y vuelven a la entera por encima de 400; se calcula una por una al empezar, con `setTimeout`. Se llama desde `G.pelotaTick`. (4) `manosDentro` sin `updateMatrixWorld(true)`, la mitad de veces y solo a menos de 8 m de la cámara. (5) `runtime.js` `boostRatio`: en el móvil 1,55 (antes 1,75) y 1,35 en el modo ligero. Medido en el móvil (844×390): peor fotograma de 30 a 5 ms y de 2,27 a 0,96 millones de triángulos.
+
 - **Aviso de Pelota · personajes (coordina) a Pelota · juego y a quien lleve `src/pelota/hud.js` o `src/pelota/match.js`** (16 dic, publicación 136; el autor, con una captura de la repetición: «Que salga en grande solo en las fichas anteriores no en esta»): cuartos, semifinal y final ya no salen en grande en el marcador del partido (fuera `setRonda`, `pintaMid` y el CSS `.pel-mid.grande`); siguen en grande en «Preparando el frontón» (townDeportes) y en la presentación (`pv-gran`).
 
 - **Aviso de Pelota · personajes (coordina) a quien lleve `src/actors/crowdAnim.js` o `src/game/fronton.js`** (16 dic, publicación 135; el autor: «Los espectadores deben verse perfecto de calidad»):
@@ -1109,6 +1111,8 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
   Los vecinos y su calidad son vuestros (el autor, 18 nov: «los vecinos los están haciendo en otro chat»).
 
 ## Última publicación
+
+- 16 dic (137), la hizo Pelota · personajes, que coordina (el autor: «Y revisa la optimización para que vaya más rápido ahora va muy lento»): el partido vuelve a ir rápido (público en tres figuras, personajes lejanos simplificados, menos comprobaciones de manos y resolución del móvil a 1,55). Código 1e631ad5; llega hasta ese commit.
 
 - 16 dic (136), la hizo Pelota · personajes, que coordina (el autor: «Que salga en grande solo en las fichas anteriores no en esta»): la ronda en grande solo antes del partido, no en el marcador. Código 5affec7a; llega hasta ese commit.
 
