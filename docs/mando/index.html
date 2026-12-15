@@ -116,9 +116,15 @@ img { pointer-events: none; }
 #misL ol .now { color: #fff; font-weight: 800; }
 #misL small { grid-column: 1 / -1; color: var(--lila); font-size: 12px; font-weight: 700; opacity: .85; }
 #sup { display: flex; gap: 8px; flex: none; }
-.sis { position: relative; width: 44px; height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(14, 10, 24, .66); border: 2px solid rgba(255, 255, 255, .82); box-shadow: 0 3px 12px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .15); touch-action: none; transition: transform .12s; }
+/* (los de arriba, como los del juego desde el 12 de noviembre: redondos, oscuros, con un filo fino y sin sombra —la X blanca gruesa
+   era el diseño de antes—; el autor, 15 dic 2026: «falta por cambiar el diseño de la X») */
+.sis { position: relative; width: 48px; height: 48px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(7, 2, 15, .78); border: 1px solid rgba(255, 255, 255, .16); box-shadow: none; touch-action: none; transition: transform .12s, background .18s; }
+.sis .n { position: absolute; right: -5px; top: -5px; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: #c21cff; box-shadow: 0 0 0 2px rgba(7, 2, 15, .9); font: 900 11px/1 'MZ Cond', Nunito, sans-serif; font-style: normal; color: #fff; pointer-events: none; }
+.sis .n:empty { display: none; }
+.sis.pedido { background: #ff7ac8; border-color: #ff7ac8; }
+.sis.pedido svg { stroke: #2a0a40; filter: none; }
 .sis :is(img, svg) { width: 26px; height: 26px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .6)); }
-.sis svg { width: 20px; height: 20px; }
+.sis svg { width: 24px; height: 24px; }
 .sis.down { transform: scale(.92); border-color: var(--rosa); }
 .sis .txt { font-size: 11px; }
 
