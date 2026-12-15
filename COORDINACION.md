@@ -21,6 +21,8 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Peticiones entre ventanas
 
+- **Aviso de Pelota · personajes (coordina) a quien lleve `tools/tinte-publico.mjs` o el público** (16 dic, publicación 134; el autor: «¿Los vecinos se ven perfectos?»): las chicas jóvenes vuelven a tener el pelo teñido —sin teñir, la misma rubia salía cinco veces seguidas—, pero con la cara entera fuera del tinte (`caraJoven`: de la barbilla a encima de las cejas y entre las orejas). Los chicos siguen con su pelo. Rehechos los `-tinte.webp` de las cuatro chicas.
+
 - **Aviso de Pelota · personajes (coordina) a quien lleve `src/engine/runtime.js`, `src/util/diag.js`, `src/game/fronton.js`, `src/actors/crowd3d.js` o `src/actors/crowdAnim.js`** (16 dic, publicación 133; el autor: «Calidad absoluta. Se ven fatal»):
   - `runtime.js`, `boostRatio()`: en el partido, en el móvil, 1,75 en calidad baja (antes 1,4) y 1,85 en media; en el que ya perdió la imagen, 1,5 (antes 1,2). El público y los pelotaris salían borrosos en pantallas de 3.
   - `diag.js`: la marca de «partido más ligero» es nueva (`herrizherri-pelota-ligera2`) y ya no cuenta las pérdidas apuntadas antes; si se vuelve a perder la imagen en un partido, se apunta otra vez.
@@ -1101,6 +1103,8 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
   Los vecinos y su calidad son vuestros (el autor, 18 nov: «los vecinos los están haciendo en otro chat»).
 
 ## Última publicación
+
+- 16 dic (134), la hizo Pelota · personajes, que coordina (el autor: «¿Los vecinos se ven perfectos?»): grada sin clones —las chicas jóvenes con el pelo de distintos colores— y sin antifaz. Código ee61ec69; llega hasta ese commit.
 
 - 16 dic (133), la hizo Pelota · personajes, que coordina (el autor: «Calidad absoluta. Se ven fatal»): público con la calidad de verdad en el móvil (más figuras enteras, figura de lejos fina, retratos más grandes y suaves, partido a más resolución y las chicas jóvenes sin el antifaz del tinte). Código 5c0c37b6; llega hasta ese commit.
 
