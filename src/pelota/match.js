@@ -270,7 +270,7 @@ export class PelotaMatch {
         this.flying = false; this.camInit = false; this.t0 = this.t; this.hud.root.classList.remove('vuelo');
         if (this.active) this.saleEntrada(panel);
       });
-    } else { this.preparaEntrada(); this.comLlegada(); this.saleEntrada(panel); }
+    } else Promise.resolve().then(() => { if (!this.active) return; this.preparaEntrada(); this.comLlegada(); this.saleEntrada(panel); });   // (un momento después: fronton.js pone los jueces —juecesCere— justo al crear el partido, y preparaEntrada mira si los hay)
   }
   // el plano del panel del partido: un paseo lento por lo alto, en las medidas de la cancha (t, segundos desde que empieza)
   introCam(t) {
@@ -315,8 +315,14 @@ export class PelotaMatch {
   // (primero los colorados del rival y al final tú); allí se vuelven hacia la cámara y la grada y saludan con el puño en
   // alto mientras el público aplaude. La cámara, baja: primero los ve venir desde delante y luego los coge de frente al
   // saludar. Después, el panel del partido. Se salta tocando la pantalla o con cualquier tecla
+  // (CON JUECES, SIN ESTA CARRERA: la salida es la de la ceremonia, en fila con ellos —empiezaCere—, y antes salían dos veces: primero
+  // corriendo a su sitio a saludar y, tras el panel, otra vez andando con los jueces al centro. El autor, 16 dic 2026: «no hace falta
+  // que primero salgan los dos pelotaris hasta el centro de la cancha y saluden. Que el partido comience directamente con los pelotaris
+  // saliendo con los jueces». Ahora esperan al fondo, cada uno donde empieza su sitio en la fila y ya de cara a ella —esperaFila—, y
+  // de ahí arrancan con los jueces; sin «¡Salen los pelotaris!»: el panel va justo después de la llegada)
   preparaEntrada() {
     this.entra = null;
+    if (this.habraFila()) { this.esperaFila(); return; }
     if (navigator.webdriver && !window.__entrada) return;   // (en las pruebas automáticas, directamente al panel)
     const g = this.game, co = COURT.W / 2 + Math.min(1.6, (this.court.contra || 2.6) * 0.55), fondo = COURT.REBOTE - 2;
     const orden = (id) => (g.side(id) === 'rival' ? 0 : 2) + (/Mate$/.test(id) ? 1 : 0);
@@ -328,6 +334,25 @@ export class PelotaMatch {
       P.x = ini.x; P.z = ini.z; P.speed = 0; P.vx = 0; P.vz = 0;
       return { id, ini, fin, sale: 0.2 + i * 0.55 }; }) };
     this.slide = {};   // (la figura aparece en la salida, sin deslizarse desde donde estaba)
+  }
+  // (¿habrá salida en fila con los jueces? La misma cuenta que vsThenPlay —presentación y sorteo— y tossChapa —la chapa en la cancha—)
+  habraFila() { const o = this.o; return this.game.mode === 'match' && !!this.juecesCere && !!o.vsImg && !o.autostart && !window.__autoWin && (!navigator.webdriver || !!window.__vs); }
+  // (la fila de la salida: juez del 7, pelotari azul —y su compañero—, juez de la chapa, colorado; at(a, b): un punto a «a» metros hacia la
+  // grada y «b» a lo largo de la fila, desde la chapa en cx, cz)
+  filaCere(cx, cz) {
+    const g = this.game, [dx, dz] = CERE.d, rx = -dz, rz = dx;
+    const at = (a, b) => ({ x: cx + dx * a + rx * b, z: cz + dz * a + rz * b }), azul = this.cols.you === 'azul' ? 'you' : 'rival';
+    const sitio = {}, ids = g.ids.filter(id => g.players[id] && (this.o[id] || this.mateObjs?.[id])?.obj), deAzul = (id) => g.side(id) === g.side(azul);
+    const fila = ['J7', ...ids.filter(deAzul).sort((a, b) => /Mate$/.test(a) - /Mate$/.test(b)), 'J4', ...ids.filter(id => !deAzul(id)).sort((a, b) => /Mate$/.test(a) - /Mate$/.test(b))];
+    fila.forEach((k, i) => { sitio[k] = (i - (fila.length - 1) / 2) * CERE.sep; });
+    return { at, sitio, ids };
+  }
+  // (los pelotaris, esperando donde arranca la fila —a CERE.fila metros de su sitio, hacia el fondo—, quietos y de cara a su camino)
+  esperaFila() {
+    const g = this.game, { at, sitio, ids } = this.filaCere(CERE.x, CERE.z);
+    for (const id of ids) { const P = g.players[id], p = at(0, sitio[id]), d0 = at(0, sitio[id] + CERE.fila); if (!P) continue;
+      P.x = d0.x; P.z = d0.z; P.speed = 0; P.vx = 0; P.vz = 0; P.yaw = Math.atan2(p.x - d0.x, p.z - d0.z); P.yawV = 0; }
+    this.slide = {};   // (la figura aparece ahí, sin deslizarse desde donde estaba)
   }
   saleEntrada(despues) {
     const E = this.entra; if (!E) { despues(); return; }
@@ -771,6 +796,7 @@ export class PelotaMatch {
         if (tirada || !this.active) return; tirada = true; clearTimeout(auto); removeEventListener('keydown', tecla, true);
         if (fc) { this.voz?.calla(); this.decir(this.com.chapaAire(), 0); }   // (¡y la chapa, al aire!)
         el.classList.add('aire'); this.audio.ensure(); if (this.cere) this.juecesCere?.('sostiene', null);   // (el juez la suelta: su brazo vuelve a su postura)
+        if (chapa) chapa.grupo.visible = true;   // (aunque no llegara a verse en la mano)
         if (chapa) chapa.lanza(win, () => this.audio.moneda?.()).then(() => { if (!this.active) return; resultado(); sale(1700); });
         else { coin.style.setProperty('--fin', win === 'azul' ? '0deg' : '180deg'); tms.push(setTimeout(resultado, 1450)); sale(3100); }
       };
@@ -797,18 +823,14 @@ export class PelotaMatch {
   // uno vuelve andando a su sitio, de cara adonde va, y empieza el partido. Se salta tocando la pantalla o con una tecla.
   // Los sitios, en la cancha, a partir de la chapa (CERE) y de hacia dónde miran (CERE.d, la grada); los jueces, fronton.js
   empiezaCere(chapa) {
-    const g = this.game, [dx, dz] = CERE.d, rx = -dz, rz = dx, cx = chapa.x, cz = chapa.z, yaw = Math.atan2(dx, dz);
-    const at = (a, b) => ({ x: cx + dx * a + rx * b, z: cz + dz * a + rz * b }), azul = this.cols.you === 'azul' ? 'you' : 'rival';
+    const g = this.game, [dx, dz] = CERE.d, cx = chapa.x, cz = chapa.z, yaw = Math.atan2(dx, dz);
     // (EN FILA, JUEZ, PELOTARI, JUEZ, PELOTARI. El autor, 10 dic 2026: «Salen todos en fila. Juez, pelotari, juez, pelotari. No se juntan de
     // repente todos, no. Van andando todos y se paran en el centro»; y su vídeo del 9 dic, la fila parada de cara al público con los jueces de
     // verde entre los pelotaris. Antes cada uno salía de su sitio —los jueces de sus sillas— y se juntaban en el centro. Ahora salen los
     // cuatro del fondo de la cancha, uno detrás de otro y a un metro largo, andan juntos al mismo paso y cada uno se para en su sitio de la
     // fila —que es la misma línea por la que vienen—; ya parados, se vuelven al público. Delante, el juez del 7; luego el pelotari azul (y su
     // compañero, por parejas); en medio, el juez de la chapa; detrás, el colorado)
-    const sitio = {}, ids = g.ids.filter(id => g.players[id] && (this.o[id] || this.mateObjs?.[id])?.obj), deAzul = (id) => g.side(id) === g.side(azul);
-    const fila = ['J7', ...ids.filter(deAzul).sort((a, b) => /Mate$/.test(a) - /Mate$/.test(b)), 'J4', ...ids.filter(id => !deAzul(id)).sort((a, b) => /Mate$/.test(a) - /Mate$/.test(b))];
-    fila.forEach((k, i) => { sitio[k] = (i - (fila.length - 1) / 2) * CERE.sep; });
-    const pts = {};
+    const { at, sitio, ids } = this.filaCere(cx, cz), pts = {};
     // (y, como los jueces, ya de cara a su camino: aparecían mirando a otro lado, se giraban antes de arrancar y el juez de detrás les alcanzaba)
     for (const id of ids) { const b = sitio[id], p = at(0, b), d0 = at(0, b + CERE.fila); pts[id] = { ...p, fx: d0.x, fz: d0.z };
       const P = g.players[id]; if (P) { P.yaw = Math.atan2(p.x - d0.x, p.z - d0.z); P.yawV = 0; } }
@@ -829,10 +851,12 @@ export class PelotaMatch {
     const C = this.cere; C.t += dt;
     // (la chapa, en la mano derecha del juez mientras no la echa, un poco por delante de los dedos; mientras anda la lleva
     // guardada —no se ve— y sale al enseñarla, con el brazo)
-    if (C.chapa?.estado === 'espera') { const h = this.juecesCere?.('mano', this.cereV ||= new this.T.Vector3()), ch = C.chapa;
-      ch.grupo.visible = C.fase !== 'va';
-      // (la chapa, de un palmo —chapa.js—, de canto sobre la palma, por delante de la muñeca: donde caen los dedos)
-      if (h) { this.court.group.worldToLocal(h); const [dx, dz] = CERE.d; ch.x = h.x + dx * 0.07; ch.z = h.z + dz * 0.07; ch.y0 = Math.max(0.4, h.y + 0.055); ch.sombra.position.set(ch.x, 0.004, ch.z); } }
+    // (y tumbada en el centro de la palma, apoyada en su piel —fronton.js, asientoChapa—; no se ve hasta que tiene la mano arriba. Antes, de
+    // canto y a 7 cm de la muñeca, se le metía entre los dedos —el autor, 16 dic 2026: «la chapa le atraviesa la mano»—)
+    if (C.chapa?.estado === 'espera') { const ch = C.chapa, A = this.cereA ||= { p: new this.T.Vector3(), n: new this.T.Vector3() }, ok = C.fase !== 'va' && !!this.juecesCere?.('asiento', A);
+      ch.grupo.visible = ok;
+      if (ok) { const g = this.court.group; g.worldToLocal(A.p); A.n.applyQuaternion(g.getWorldQuaternion(this.cereQ ||= new this.T.Quaternion()).invert()).normalize();
+        ch.x = A.p.x; ch.z = A.p.z; ch.y0 = A.p.y; (ch.nMano ||= new this.T.Vector3()).copy(A.n); ch.sombra.position.set(ch.x, 0.004, ch.z); } }
     if (C.fase === 'va') {
       if ((Object.values(C.pts).every(p => p.llego) && this.juecesCere('listos')) || C.t > 9 + CERE.fila / CERE_V) this.saludaCere();
     } else if (C.fase === 'saluda') {

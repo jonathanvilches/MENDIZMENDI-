@@ -68,7 +68,7 @@ export class Voz {
       // (si el contexto está parado —el iPhone lo deja «interrupted» tras una llamada o al volver de fondo—, se despierta
       // antes: una frase que empieza con él parado no suena ni avisa de su final)
       if (ctx.state !== 'running') { try { await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 400))]); } catch (e) { /* sin permiso aún */ } if (tk !== this.tok) return; }
-      const s = this.src = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = 1.1; s.buffer = b; s.connect(g); g.connect(S.master); s.onended = () => { if (this.src !== s) return; this.src = null; this.sigue(); };   // (cortada con calla —o ya sustituida— no sigue: su aviso de final llegaba tarde, con la frase nueva sonando, y arrancaba la siguiente encima: se pisaban —el autor, 16 dic 2026, al tirar la chapa—) this.fin = performance.now() + b.duration * 1000; this.musica(true); s.start();
+      const s = this.src = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = 1.1; s.buffer = b; s.connect(g); g.connect(S.master); s.onended = () => { if (this.src !== s) return; this.src = null; this.sigue(); }; this.fin = performance.now() + b.duration * 1000; this.musica(true); s.start();   // (onended: cortada con calla —o ya sustituida— no sigue: su aviso de final llegaba tarde, con la frase nueva sonando, y arrancaba la siguiente encima: se pisaban —el autor, 16 dic 2026, al tirar la chapa—. El arranque, delante del comentario: detrás, quedaba dentro y no sonaba ninguna frase —el autor, 16 dic—)
     } catch (e) { this.habla_ = false; this.musica(false); }
   }
   /** Calla al momento (al salir del partido o en la pausa) */

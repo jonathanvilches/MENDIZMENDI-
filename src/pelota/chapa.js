@@ -70,7 +70,7 @@ export class Chapa3D {
   }
   /** La lanza: win, 'azul' o 'rojo' (la cara que queda arriba). Se cumple al quedarse quieta en el suelo; alSuelo, al tocarlo. */
   lanza(win, alSuelo) {
-    this.win = win; this.estado = 'aire'; this.t = 0; this.alSuelo = alSuelo;
+    this.win = win; this.estado = 'aire'; this.t = 0; this.alSuelo = alSuelo; this.tumbada = !!this.nMano;   // (de la palma, ya tumbada: sale así, sin ponerse de canto)
     this.vueltas = 6 + Math.floor(Math.random() * 2); this.giro0 = this.giroY;
     const P = Math.PI * 2; this.giroFin = this.giro0 + (((this.giroLee - this.giro0) % P) + P) % P;
     return new Promise(res => { this.listo = res; });
@@ -84,18 +84,22 @@ export class Chapa3D {
       // y la enseña de la otra, sin prisa, y quieta en su mano —quieta— mientras saluda; nada de girar sola ni de flotar)
       if (this.enMano) {
         const c = (this.t * 0.42) % 2, s = (a) => { const k = Math.min(1, Math.max(0, a)); return k * k * (3 - 2 * k); };
-        if (!this.quieta) this.giroY = this.giroLee + Math.PI * (c < 1 ? s((c - 0.55) / 0.45) : 1 - s((c - 1.55) / 0.45));
+        if (!this.quieta && !this.nMano) this.giroY = this.giroLee + Math.PI * (c < 1 ? s((c - 0.55) / 0.45) : 1 - s((c - 1.55) / 0.45));
         else this.giroY = this.giroLee;
         m.position.set(this.x, this.y0, this.z);
       } else { this.giroY += dt * 1.6; m.position.set(this.x, this.y0 + Math.sin(this.t * 2.2) * 0.03, this.z); }
-      m.rotation.set(0, this.giroY, Math.PI / 2, 'YXZ');
+      // (TUMBADA EN LA PALMA —nMano, hacia donde mira la palma de la jueza; match.js—: antes iba de canto y se le metía entre los dedos. El
+      // autor, 16 dic 2026: «la jueza, la chapa le atraviesa la mano». Con el texto derecho para la cámara del sorteo, que la mira desde arriba)
+      if (this.enMano && this.nMano) { this._q ||= new this.T.Quaternion(); this._q2 ||= new this.T.Quaternion(); this._up ||= new this.T.Vector3(0, 1, 0);
+        m.quaternion.copy(this._q.setFromUnitVectors(this._up, this.nMano)).multiply(this._q2.setFromAxisAngle(this._up, this.giroY)); }
+      else m.rotation.set(0, this.giroY, Math.PI / 2, 'YXZ');
     } else if (this.estado === 'aire') {
       // (sube y baja en parábola: del 1,35 de la mano al suelo, con el punto más alto en TOPE; da sus vueltas y frena al
       // final, para caer tumbada con la cara que toca hacia arriba y el texto derecho para la cámara)
       const k = Math.min(1, this.t / T_AIRE), sube = 0.42, y = k < sube ? this.y0 + (TOPE - this.y0) * (1 - (1 - k / sube) ** 2) : TOPE - (TOPE - SUELO) * ((k - sube) / (1 - sube)) ** 2;
       const fin = this.win === 'azul' ? 0 : Math.PI, gira = 1 - (1 - k) ** 3;
       m.position.set(this.x, y, this.z);
-      m.rotation.set((Math.PI * 2 * this.vueltas + fin) * gira, this.giro0 + (this.giroFin - this.giro0) * gira, Math.PI / 2 * (1 - gira), 'YXZ');
+      m.rotation.set((Math.PI * 2 * this.vueltas + fin) * gira, this.giro0 + (this.giroFin - this.giro0) * gira, this.tumbada ? 0 : Math.PI / 2 * (1 - gira), 'YXZ');
       if (k >= 1) { this.estado = 'suelo'; this.t = 0; this.alSuelo?.(); }
     } else if (this.estado === 'suelo' || this.estado === 'quieta') {
       // (rebota un poco y se asienta bailando sobre su canto, cada vez menos)
@@ -114,7 +118,8 @@ export class Chapa3D {
   // a un metro, subiendo y bajando con ella; y en el suelo, baja hasta medio metro de ella, mirándola desde arriba con la cara que ha salido)
   camara() {
     const p = this.mesh.position, x = this.x, z = this.z;
-    if (this.estado === 'espera') return [[x + 0.72, p.y + 0.16, z + 0.7], [x, p.y - 0.04, z]];
+    // (en la mano: tumbada en la palma, desde algo más arriba, para ver su cara)
+    if (this.estado === 'espera') return this.nMano ? [[x + 0.6, p.y + 0.42, z + 0.58], [x, p.y - 0.02, z]] : [[x + 0.72, p.y + 0.16, z + 0.7], [x, p.y - 0.04, z]];
     if (this.estado === 'aire') { const k = Math.min(1, this.t / 1.5); return [[x + 0.8 - k * 0.1, Math.max(0.5, p.y + 0.12 - k * 0.1), z + 0.75 - k * 0.1], [x, p.y, z]]; }
     const s = Math.min(1, this.t / 0.8), e = 1 - (1 - s) ** 3;   // (en el suelo, se acerca y la mira desde arriba)
     return [[x + 0.7 - e * 0.48, 0.55 - e * 0.23, z + 0.65 - e * 0.45], [x, 0.01 + (1 - e) * 0.05, z]];

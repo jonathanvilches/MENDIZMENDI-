@@ -555,7 +555,7 @@ function enderezaSentado(a, bola, dt) {
   const meta = new THREE.Vector3().copy(_eU).multiplyScalar(Math.cos(E.atras)).addScaledVector(_eF, -Math.sin(E.atras));
   for (let pasada = 0; pasada < 6; pasada++) {
     E.Neck.getWorldPosition(_eA).sub(E.Hips.getWorldPosition(_eB)).normalize();
-    const eje = new THREE.Vector3().crossVectors(_eA, meta), sn = eje.length();   // (no _eD: giraMundo lo usa por dentro) if (sn < 1e-4) break; eje.multiplyScalar(1 / sn);
+    const eje = new THREE.Vector3().crossVectors(_eA, meta), sn = eje.length(); if (sn < 1e-4) break; eje.multiplyScalar(1 / sn);   // (no _eD: giraMundo lo usa por dentro)
     const ang = Math.min(1.0, Math.atan2(sn, _eA.dot(meta))) / 3; if (ang < 0.002) break;
     for (const k of ['Spine', 'Spine1', 'Spine2']) giraMundo(E[k] || E.Spine, eje, ang);
   }
@@ -1017,7 +1017,8 @@ function separaBrazos(j, dt) {
     for (const s of ['Left', 'Right']) { const r = d?.[s], pen = r ? Math.max(r.palma, r.Thumb, r.Index, r.Middle, r.Ring, r.Pinky) : -1;
       B.abre[s] = pen > 0.003 ? Math.min(0.3, B.abre[s] + Math.min(0.1, pen * 2.5) + 0.01) : pen < 0.001 ? Math.max(0, B.abre[s] - (d ? 0.01 : 0.02)) : B.abre[s]; } }
   R.getWorldQuaternion(_rQ); _rF.set(0, 0, 1).applyQuaternion(_rQ).setY(0).normalize();
-  for (const [s, lado] of [['Left', 1], ['Right', -1]]) { B.abreV[s] += (B.abre[s] - B.abreV[s]) * (1 - Math.exp(-dt * 5)); if (B.abreV[s] > 1e-3) giraMundo(B[s + 'Arm'], _rF, lado * B.abreV[s]); }
+  // (con la chapa en la mano, el derecho no: la apartaba unos centímetros de donde la deja sostieneJuez)
+  for (const [s, lado] of [['Left', 1], ['Right', -1]]) { B.abreV[s] += (B.abre[s] - B.abreV[s]) * (1 - Math.exp(-dt * 5)); const k = s === 'Right' ? 1 - Math.min(1, j.sosW || 0) : 1; if (B.abreV[s] * k > 1e-3) giraMundo(B[s + 'Arm'], _rF, lado * B.abreV[s] * k); }
 }
 // LOS APLAUSOS DE LOS PELOTARIS, SIN ENTRECRUZAR LAS MANOS (16 dic 2026; el autor: «Revisa que los jugadores aplaudan bien también, que no
 // entrecrucen las manos»). En su celebración con aplauso a la grada —Celebrate2, por encima de la cabeza— las manos de Meshy, con sus tacos, se
@@ -1157,7 +1158,8 @@ function indicaJuez(j, dt) {
 // quien espera sin hacer nada; la derecha, abierta mientras la levanta para marcar la falta o el tanto. Desde la noche del 13 dic, sus manos
 // son las de su modelo de Meshy —juez_pilota y jueza_pilota, glbChar.js—, ya no las de los tacos de los pelotaris)
 // (13 dic: los jueces de Meshy traen el pulgar ya recogido hacia el índice; con «suelta» se tocaban y parecía el gesto de «perfecto»)
-function manosJuez(j) { const D = j.glb?.dedos; if (!D?.pon) return; D.pon('L', 'relajada'); D.pon('R', j.alza > 0 ? 'abierta' : 'relajada'); }
+// (y con la chapa, el puño de quien va a echar una moneda: la chapa, tumbada encima —sostieneJuez—)
+function manosJuez(j) { const D = j.glb?.dedos; if (!D?.pon) return; D.pon('L', 'relajada'); D.pon('R', j.sosW > 0.05 ? 'puno' : j.alza > 0 ? 'abierta' : 'relajada'); }
 // (la mano derecha del juez, en el mundo, para la pelota que le pasa al que va a sacar)
 function manoJuez(j) {
   if (!j.glb?.root) return null;
@@ -1244,7 +1246,12 @@ function paseoJuez(j, dt, M = null) {
 }
 // (y el juez de la chapa la enseña: el antebrazo derecho hacia delante, a la altura de la cintura, con la chapa en la mano; el
 // brazo se dobla como el de una persona —el de arriba, algo hacia abajo y delante; el antebrazo, hasta la mano—. Al echarla,
-// la mano sube un palmo y se suelta: el brazo vuelve a su postura)
+// la mano sube un palmo y se suelta: el brazo vuelve a su postura.
+// LA CHAPA, COMO SE ECHA UNA MONEDA (16 dic 2026; el autor: «la jueza, la chapa le atraviesa la mano y encima hace un giro de muñeca un poco
+// raro»): antes iba de canto sobre la palma vuelta hacia arriba y se le metía entre los dedos; y, para poner la palma arriba, el antebrazo
+// —que al subir queda con la palma hacia abajo— giraba media vuelta, casi lo más que gira uno de verdad, y por el camino más corto, que a mitad
+// cambiaba de lado: la mano daba un salto de 80° en una décima. Ahora, el puño con el pulgar arriba —un cuarto de vuelta, el giro de siempre—
+// y la chapa tumbada encima, sobre el índice doblado, como quien la va a echar con el pulgar —asientoChapa—)
 const _jc = new THREE.Vector3(), _je = new THREE.Vector3();
 function sostieneJuez(j, dt) {
   const quiere = j.sostiene ? 1 : 0; j.sosW = (j.sosW || 0) + (quiere - (j.sosW || 0)) * (1 - Math.exp(-(quiere ? 5 : 4) * dt));
@@ -1264,12 +1271,37 @@ function sostieneJuez(j, dt) {
     b.parent.getWorldQuaternion(_jq); b.quaternion.copy(_jq.invert().multiply(_jq3)); b.updateMatrixWorld(true);
   };
   gira(arm, fore, _je);
-  // (el antebrazo, del codo a la chapa)
+  // (el antebrazo, del codo a la chapa; y él y la mano, puestos del todo: el puño con el pulgar arriba —la palma hacia su izquierda— y la
+  // muñeca recta. Se cuentan desde su postura de origen —la de la malla, en cruz con las palmas abajo—, no desde la de la animación, así la
+  // postura es siempre la misma y no depende de por dónde venga el brazo: girado poco a poco desde lo que hacía, el giro necesario pasaba
+  // por media vuelta mientras ella se volvía hacia la grada y la muñeca se iba al otro lado)
   fore.getWorldPosition(_ja); _jd.subVectors(_jc, _ja); if (_jd.lengthSq() < 1e-6) return; _jd.normalize();
-  gira(fore, hand, _jd);
-  // (y la palma hacia arriba, con la chapa en ella, los dedos hacia delante: antes, la de la animación, boca abajo, como quien no enseña nada)
   if (!j.dedosChapa) { const B = {}; j.glb.root.traverse(o => { if (o.isBone) for (const k of ['RightHandIndex1', 'RightHandMiddle1', 'RightHandPinky1']) if (!B[k] && new RegExp(k + '$').test(o.name)) B[k] = o; }); j.dedosChapa = B; }
-  const D = j.dedosChapa; ponMano({ fo: fore, ha: hand, idx: D.RightHandIndex1, mid: D.RightHandMiddle1, pin: D.RightHandPinky1, der: true }, new THREE.Vector3(0, 1, 0), _jd.clone().setY(0).normalize(), w);
+  const D = j.dedosChapa, O = j.origenBrazo ||= origenBrazo(j.glb.root, fore, hand, D.RightHandIndex1, D.RightHandMiddle1, D.RightHandPinky1) || 'no';
+  const fH = _jd.clone().setY(0), dentro = new THREE.Vector3(0, 1, 0).cross(fH.normalize());
+  if (O === 'no' || dentro.lengthSq() < 0.5) { gira(fore, hand, _jd); return; }
+  const R = base3(_jd, dentro.addScaledVector(_jd, -dentro.dot(_jd)), _jq).multiply(O.inv);   // (de los ejes de origen a los de ahora)
+  for (const [b, q] of [[fore, O.qF], [hand, O.qH]]) { b.parent.getWorldQuaternion(_jq2).invert(); _jq3.copy(R).multiply(q); b.quaternion.slerp(_jq2.multiply(_jq3), w); b.updateMatrixWorld(true); }
+}
+// (el brazo derecho en la postura de la malla: hacia dónde va el antebrazo y hacia dónde mira la palma, y cómo están girados el antebrazo y la
+// mano, todo en los ejes de la malla —sus matrices de origen, skeleton.boneInverses—)
+function origenBrazo(R, fore, hand, idx, mid, pin) {
+  if (!idx || !mid || !pin) return null; let sk = null; R.traverse(o => { if (!sk && o.isSkinnedMesh && o.skeleton?.bones.includes(fore)) sk = o; }); const S = sk?.skeleton; if (!S) return null;
+  const M = (b) => { const i = S.bones.indexOf(b); if (i < 0) return null; const m = new THREE.Matrix4().copy(S.boneInverses[i]).invert(), p = new THREE.Vector3(), q = new THREE.Quaternion(); m.decompose(p, q, new THREE.Vector3()); return { p, q }; };
+  const F = M(fore), H = M(hand), I = M(idx), Mi = M(mid), P = M(pin); if (!F || !H || !I || !Mi || !P) return null;
+  const a0 = H.p.clone().sub(F.p).normalize(), p0 = Mi.p.clone().sub(H.p).cross(I.p.clone().sub(P.p)).normalize().negate();   // (la derecha: como manoEjes)
+  return { qF: F.q, qH: H.q, inv: base3(a0, p0, new THREE.Quaternion()).invert() };
+}
+// (dónde va la chapa: tumbada encima del puño, sobre el índice doblado y el pulgar —lo más alto del puño con el pulgar arriba—, en medio de
+// sus nudillos y apoyada, sin tocarlos: lo que abulta un dedo por encima de su hueso. A: { p, n }, en el mundo; false mientras no tiene la mano
+// arriba: la chapa no se ve hasta entonces)
+const CHAPA_GROSOR = 0.008, DEDO_R = 0.012, _jk = new THREE.Vector3();
+function asientoChapa(j, A) {
+  if (!(j.sosW > 0.7) || !j.glb?.root) return false;
+  const F = j.dedosPuno ||= (() => { const B = []; for (const k of ['RightHandIndex1', 'RightHandIndex2', 'RightHandThumb2', 'RightHandThumb3']) { let b = null; j.glb.root.traverse(o => { if (!b && o.isBone && new RegExp(k + '$').test(o.name)) b = o; }); if (b) B.push(b); } return B; })();
+  if (F.length < 4) return false;
+  let top = -Infinity; A.p.set(0, 0, 0); for (const b of F) { b.getWorldPosition(_jk); A.p.add(_jk); top = Math.max(top, _jk.y); }
+  A.p.multiplyScalar(1 / F.length); A.p.y = top + DEDO_R + CHAPA_GROSOR / 2 + 0.001; A.n.set(0, 1, 0); return true;
 }
 // Cómo es el frontón de cada sitio. Se parte de la comarca y de lo que cuentan las fuentes (legal/estado-legal.md): los
 // frontones viejos de los pueblos, junto a la iglesia y con el frontis de sillería (arenisca rojiza en Baztan y Bidasoa,
@@ -2051,6 +2083,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         else if (que === 'saluda') JC.forEach((j, i) => { if (i && j.paseo && !PILOTA_APP) j.wave = 2.4; });   // (el de la chapa la tiene en la mano: la enseña)
         else if (que === 'llega') JC.forEach(j => { const P = j.paseo; if (P && !P.casa) { j.pos.x = P.to.x; j.pos.z = P.to.z; j.speed = 0; } });
         else if (que === 'mano') { const h = manoJuez(JC[0]); return h ? a.copy(h) : null; }
+        else if (que === 'asiento') return asientoChapa(JC[0], a);
         else if (que === 'sostiene') JC[0].sostiene = a ? aW(a, a.y) : null;
         else if (que === 'vuelve' || que === 'casa') JC.forEach(j => { if (!j.casa0) return; j.sostiene = null;
           if (que === 'casa') { j.pos.x = j.casa0.x; j.pos.z = j.casa0.z; j.paseo = null; j.speed = 0; } else j.paseo = { to: new THREE.Vector3(j.casa0.x, 0, j.casa0.z), mira: null, casa: true }; });
