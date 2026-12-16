@@ -960,11 +960,14 @@ export class PelotaMatch {
     const V = this.manoV ||= { a: new T.Vector3(), b: new T.Vector3(), d: new T.Vector3(), e: new T.Vector3(), t: new T.Vector3(), q: new T.Quaternion(), q2: new T.Quaternion(), q3: new T.Quaternion(), I: new T.Quaternion() };
     // (el punto: en el medio de los dos, a la altura de la cintura —un poco más alto en el de más talla—, y la sacudida)
     const u = C.t - C.t0, sac = u > 0.45 && u < 1.55 ? Math.sin((u - 0.45) * Math.PI * 2 * 2.7) * 0.035 : 0;
-    // (cada muñeca, a 4,8 cm de su lado del medio: las dos manos quedan una junto a la otra a lo largo, palma con palma, y los dedos de
+    // (cada muñeca, a 6 cm de su lado del medio: las dos manos quedan una junto a la otra a lo largo, palma con palma, y los dedos de
     // cada uno rodean la mano del otro, como en la foto del autor; con 7,5 cm se tocaban nudillo con nudillo, como chocando los puños)
-    const p = C.pts[who], dl = p ? Math.sign(C.cx - p.x) || 1 : 0;
-    // (y 1,8 cm hacia su derecha: las dos palmas, de canto, quedan juntas sin meterse la una en la otra)
-    this.court.group.updateMatrixWorld(); V.t.set(C.cx - dl * 0.048, 1.0 + sac, C.cz + dl * 0.02); this.court.group.localToWorld(V.t);
+    // (y 3,5 cm hacia su derecha: las dos palmas, de canto, quedan juntas sin meterse la una en la otra. El autor: «dar la mano con dedos
+    // ágiles y contacto mínimo»; medido en la malla —16 dic 2026—: con 4,8 y 2 cm y los dedos casi rectos hacia el otro, 281 puntos de
+    // una mano dentro de la otra, hasta 15 mm; así, con los dedos algo más hacia abajo —baja—, 23, de 5 a 10 mm, y miles tocándose a
+    // menos de 5 mm. globalThis.__apreton { sep, lado, baja }, para probar otros)
+    const p = C.pts[who], dl = p ? Math.sign(C.cx - p.x) || 1 : 0, AJ = globalThis.__apreton || {};
+    this.court.group.updateMatrixWorld(); V.t.set(C.cx - dl * (AJ.sep ?? 0.06), 1.0 + sac, C.cz + dl * (AJ.lado ?? 0.035)); this.court.group.localToWorld(V.t);
     const w = k[who] * k[who] * (3 - 2 * k[who]);
     R.updateMatrixWorld(true);
     const gira = (b, c, dir) => { b.getWorldPosition(V.a); c.getWorldPosition(V.b); const d = V.b.sub(V.a).normalize();
@@ -990,9 +993,10 @@ export class PelotaMatch {
       const W = V.W ||= { f: new T.Vector3(), a: new T.Vector3(), c: new T.Vector3(), f2: new T.Vector3(), a2: new T.Vector3(), c2: new T.Vector3(), m: new T.Matrix4(), m2: new T.Matrix4(), q: new T.Quaternion() };
       hand.getWorldPosition(V.a); M1.getWorldPosition(W.f); W.f.sub(V.a).normalize(); I1.getWorldPosition(W.a); P1.getWorldPosition(V.b); W.a.sub(V.b);
       W.a.addScaledVector(W.f, -W.a.dot(W.f)).normalize(); W.c.crossVectors(W.f, W.a);
-      // (lo que se quiere: hacia el otro, en horizontal y bajando un poco; el pulgar, arriba)
+      // (lo que se quiere: hacia el otro, bajando unos 24° —las dos manos se cruzan así en un apretón de verdad: con 10°, los dedos de
+      // uno iban de frente contra los del otro—; el pulgar, arriba)
       const gq = this.court.group.getWorldQuaternion(W.q);
-      W.f2.set(dl, -0.18, 0).applyQuaternion(gq).normalize(); W.a2.set(0, 1, 0); W.a2.addScaledVector(W.f2, -W.a2.dot(W.f2)).normalize(); W.c2.crossVectors(W.f2, W.a2);
+      W.f2.set(dl, -(AJ.baja ?? 0.45), 0).applyQuaternion(gq).normalize(); W.a2.set(0, 1, 0); W.a2.addScaledVector(W.f2, -W.a2.dot(W.f2)).normalize(); W.c2.crossVectors(W.f2, W.a2);
       W.m.makeBasis(W.f, W.a, W.c); W.m2.makeBasis(W.f2, W.a2, W.c2);
       const qa = new T.Quaternion().setFromRotationMatrix(W.m), qb = new T.Quaternion().setFromRotationMatrix(W.m2), d = qb.multiply(qa.invert());
       V.q2.copy(V.I).slerp(d, w); hand.getWorldQuaternion(V.q3); V.q3.premultiply(V.q2);
