@@ -510,6 +510,7 @@ function manosEnCabeza(o, E, w) {
 }
 const ESPALDA_ATRAS = -0.17, ESPALDA_LAMENTA = 0.14;   // (el tronco, 10° hacia delante de la vertical —atento al partido, con las manos a medio muslo—; al lamentarse, 8° hacia atrás)
 const HOMBRO_REPOSO = 0.9;   // (y las clavículas, cuánto vuelven a su reposo: enderezaSentado)
+const AP_SEP = 0.017, AP_CURVA = 0.3;   // (el aplauso sentado: cada muñeca, a cuánto del medio con las manos juntas; y lo curvados que van los dedos)
 // (LOS GESTOS DEL BOTILLERO SENTADO, QUE ENTRAN Y SALEN SIN TIRÓN. Antes, cada peso se acercaba a su meta un tanto por ciento de lo que le
 // faltaba en cada imagen: lo más rápido, justo al empezar —de 0 a 0,23 en la primera imagen del aplauso— y los antebrazos de Nekane giraban
 // 40-46° de golpe; el autor, 15 dic 2026: «uno de los botilleros hace movimientos extraños mientras está sentada». Ahora va en línea recta en
@@ -619,7 +620,9 @@ function enderezaSentado(a, bola, dt) {
     let Hc = null;
     if (E.wA > 0.001 && E.LeftArm && E.RightArm) {
       const hombros = E.LeftArm.getWorldPosition(_eA).add(E.RightArm.getWorldPosition(_eB)).multiplyScalar(0.5);
-      Hc = hombros.clone().addScaledVector(_eF, 0.3 * esc).addScaledVector(_eU, -0.2 * esc).addScaledVector(_eR, lado * (0.012 + 0.085 * ab) * esc);
+      // (las muñecas, a AP_SEP de la línea del medio: con 1,2 cm las palmas se metían medio centímetro la una en la otra)
+      // (y E.apSep, lo que abultan sus manos hacia la otra, medido en su malla: grosorManos)
+      Hc = hombros.clone().addScaledVector(_eF, 0.3 * esc).addScaledVector(_eU, -0.2 * esc).addScaledVector(_eR, lado * ((E.apSep ?? AP_SEP * esc) + 0.085 * ab * esc));
       T.lerp(Hc, E.wA);
     }
     const dv = T.clone().sub(S), D = Math.min(L1 + L2 - 0.005, Math.max(Math.abs(L1 - L2) + 0.005, dv.length())); dv.normalize();
@@ -647,10 +650,18 @@ function enderezaSentado(a, bola, dt) {
     ponMano(MN, contra, muslo, E.wB * (1 - E.wA) * (E.vuelve > 0 ? E.vuelve : 1), 1.4);   // (de vuelta del lamento, la palma se va girando hacia el muslo por el camino)
     // (los dedos, sueltos: un poco curvados sobre la tela, como una mano que descansa. Los de la animación iban cerrados como garras y,
     // con la mano encima del muslo, las puntas se clavaban en la pierna)
-    dedosSueltos(MN, Math.max(E.wB * (1 - E.wA), E.wA), E.wA > 0.5 ? 1 : (E.dedoKV?.[s] || 1));   // (y aplaudiendo, igual: la palma abierta, no la garra del clip; cada dedo, lo curvado que le deja su muslo)
+    // (y aplaudiendo, los dedos casi rectos —AP_CURVA—: curvados como en reposo, las puntas iban hacia la otra mano y se metían entre sus dedos)
+    dedosSueltos(MN, Math.max(E.wB * (1 - E.wA), E.wA), E.wA > 0.5 ? AP_CURVA : (E.dedoKV?.[s] || 1));   // (la palma abierta, no la garra del clip; cada dedo, lo curvado que le deja su muslo)
     // (y aplaudiendo, la palma hacia la otra mano y los dedos hacia delante y arriba)
-    if (E.wA > 0.001) ponMano(MN, _eR.clone().multiplyScalar(-lado), _eF.clone().multiplyScalar(0.55).addScaledVector(_eU, 0.8).addScaledVector(_eR, -0.12 * lado).normalize(), E.wA);
+    // (SIN ENTRECRUZAR LAS MANOS —16 dic 2026; el autor: «Revisa que… aplaudan bien también, que no entrecrucen las manos»—: los dedos de cada
+    // mano iban un poco hacia el lado de la otra —−0,12— y, con las muñecas juntas, las puntas se cruzaban. Ahora, paralelos, palma contra palma)
+    // (y la muñeca, con margen —1,6 rad, unos 90°—: con el de 63°, al acabar el aplauso de Nekane las manos se abrían en V y se rozaban las puntas)
+    if (E.wA > 0.001) ponMano(MN, _eR.clone().multiplyScalar(-lado), _eF.clone().multiplyScalar(0.55).addScaledVector(_eU, 0.8).normalize(), E.wA, 1.6);
   }
+  // (ya aplaudiendo, con las palmas una frente a otra, se mide una vez cuánto abulta cada mano hacia la otra: grosorManos)
+  // (durante el primer segundo y medio de su primer aplauso, una imagen sí y otra no, quedándose con lo más que abultan: la primera medida, con la
+  // mano aún girándose hacia la otra, se quedaba corta y al cerrar aún se metían 1,4 cm)
+  if (E.wA > 0.95 && E.LeftHand && E.RightHand && (E.apMed ?? 0) < 1.5 && (E.apN = (E.apN || 0) + 1) % 2) { E.apMed = (E.apMed ?? 0) + 2 * dt; E.apSep = Math.max(E.apSep ?? 0, grosorManos(o, E)); }
   // (al lamentarse, las manos en la cabeza, pero por fuera: manosEnCabeza)
   manosEnCabeza(o, E, E.vuelve > 0 ? 0 : 1 - E.wB);
   { E.ultW ||= { Left: new THREE.Vector3(), Right: new THREE.Vector3() }; for (const s of ['Left', 'Right']) E[s + 'Hand']?.getWorldPosition(E.ultW[s]); }   // (dónde acaban las manos en cada fotograma: de ahí parten al volver del lamento)
@@ -684,6 +695,20 @@ function enderezaSentado(a, bola, dt) {
   giraMundo(E.Neck, _eU, 0.4 * E.yaw * E.w); giraMundo(E.Head, _eU, 0.6 * E.yaw * E.w); giraMundo(E.Head, _eR, -E.pitch * E.w);
   limitaGiros(E, dt);
   for (const b of H) BS.get(b).puesto.copy(b.quaternion);
+}
+// (LAS MANOS DEL APLAUSO, JUSTO TOCÁNDOSE —16 dic 2026; el autor: «Revisa que… aplaudan bien también, que no entrecrucen las manos»—: medido
+// en la malla de Patxi, con las muñecas a 6-7 cm las manos aún se metían 1,8 cm la una en la otra —las de Meshy son más gruesas que las de una
+// persona—. Cada mano, lo que sobresale de su muñeca hacia la otra —por la palma, con los dedos y el pulgar como van al aplaudir—; las muñecas,
+// a la mitad de la suma de las dos, más 3 mm. Se mide en su piel, con los huesos de cada momento)
+const _gV = new THREE.Vector3();
+function grosorManos(o, E) {
+  const H = E.manosV ||= (() => { const L = { Left: [], Right: [] }; o.traverse(m => { if (!m.isSkinnedMesh) return; const nb = m.skeleton.bones.map(b => b.name), si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight; if (!si) return;
+    for (let i = 0; i < si.count; i++) { let best = -1, bw = 0; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > bw) { bw = w; best = si.getComponent(i, k); } } const n = nb[best] || '';
+      if (/LeftHand/.test(n)) L.Left.push([m, i]); else if (/RightHand/.test(n)) L.Right.push([m, i]); } }); return L; })();
+  if (!H.Left.length || !H.Right.length) return AP_SEP;
+  let g = 0; for (const [s, lado] of [['Left', 1], ['Right', -1]]) { const w = E[s + 'Hand'].getWorldPosition(new THREE.Vector3()), n = _eR.clone().multiplyScalar(-lado); let mx = 0;
+    for (const [m, i] of H[s]) mx = Math.max(mx, m.getVertexPosition(i, _gV).applyMatrix4(m.matrixWorld).sub(w).dot(n)); g += mx; }
+  return THREE.MathUtils.clamp(g / 2 + 0.003, AP_SEP, 0.075);
 }
 // (NINGÚN HUESO GIRA MÁS DEPRISA QUE EL DE UNA PERSONA. El autor, 15 dic 2026: «uno de los botilleros hace movimientos extraños mientras está
 // sentada y mientras comienza el juego». Medido en Nekane —tools/_tmp-ver/boti-raro.mjs—: al lamentarse, el antebrazo daba media vuelta en una
@@ -993,6 +1018,41 @@ function separaBrazos(j, dt) {
       B.abre[s] = pen > 0.003 ? Math.min(0.3, B.abre[s] + Math.min(0.1, pen * 2.5) + 0.01) : pen < 0.001 ? Math.max(0, B.abre[s] - (d ? 0.01 : 0.02)) : B.abre[s]; } }
   R.getWorldQuaternion(_rQ); _rF.set(0, 0, 1).applyQuaternion(_rQ).setY(0).normalize();
   for (const [s, lado] of [['Left', 1], ['Right', -1]]) { B.abreV[s] += (B.abre[s] - B.abreV[s]) * (1 - Math.exp(-dt * 5)); if (B.abreV[s] > 1e-3) giraMundo(B[s + 'Arm'], _rF, lado * B.abreV[s]); }
+}
+// LOS APLAUSOS DE LOS PELOTARIS, SIN ENTRECRUZAR LAS MANOS (16 dic 2026; el autor: «Revisa que los jugadores aplaudan bien también, que no
+// entrecrucen las manos»). En su celebración con aplauso a la grada —Celebrate2, por encima de la cabeza— las manos de Meshy, con sus tacos, se
+// metían hasta 3 cm la una en la otra, con los dedos cruzados a 64-75° y las palmas sin mirarse —medido en su malla, tools/_tmp-ver/_sonda-celebra.mjs—.
+// Cuando las manos se juntan —a menos de 30 cm—, cada brazo lleva su mano a su sitio, palma contra palma en la línea de una muñeca a la otra,
+// los dedos paralelos y a la distancia de lo que abultan las dos: lo que sobresale cada mano por la palma, medido en su piel (grosorPalma)
+const AP_CLIP = /^(Celebrate2|Aplaude)/, _aL = new THREE.Vector3(), _aR = new THREE.Vector3(), _aA = new THREE.Vector3(), _aM = new THREE.Vector3(), _aF = new THREE.Vector3(), _aG = new THREE.Vector3(), _aN = new THREE.Vector3(), _aD = new THREE.Vector3();
+function grosorPalma(R, A, s) {
+  const V = A.verts ||= (() => { const L = { Left: [], Right: [] }; R.traverse(m => { if (!m.isSkinnedMesh) return; const nb = m.skeleton.bones.map(b => b.name), si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight; if (!si) return;
+    for (let i = 0; i < si.count; i++) { let best = -1, bw = 0; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > bw) { bw = w; best = si.getComponent(i, k); } } const n = nb[best] || '';
+      if (/LeftHand/.test(n)) L.Left.push([m, i]); else if (/RightHand/.test(n)) L.Right.push([m, i]); } }); return L; })();
+  const M = A['M' + s]; manoEjes(M, _aD, _aN); const w = M.ha.getWorldPosition(_aG); let mx = 0;
+  for (const [m, i] of V[s]) mx = Math.max(mx, m.getVertexPosition(i, _aF).applyMatrix4(m.matrixWorld).sub(w).dot(_aN)); return mx;
+}
+function aplausoLimpio(ch, dt) {
+  const R = ch?.root; if (!R) return;
+  const A = ch._aplauso ||= (() => { const o = { k: 0 }; R.traverse(b => { if (b.isBone) for (const n of ['LeftArm', 'LeftForeArm', 'LeftHand', 'LeftHandIndex1', 'LeftHandMiddle1', 'LeftHandPinky1', 'RightArm', 'RightForeArm', 'RightHand', 'RightHandIndex1', 'RightHandMiddle1', 'RightHandPinky1']) if (!o[n] && new RegExp('(^|:|rig)' + n + '$').test(b.name)) o[n] = b; });
+    for (const s of ['Left', 'Right']) o['M' + s] = { fo: o[s + 'ForeArm'], ha: o[s + 'Hand'], idx: o[s + 'HandIndex1'], mid: o[s + 'HandMiddle1'], pin: o[s + 'HandPinky1'], der: s === 'Right' }; return o; })();
+  if (!A.LeftHand || !A.RightHand || !A.LeftHandMiddle1 || !A.RightHandMiddle1) return;
+  // (cuánto: según lo cerca que estén las manos —de nada a 30 cm a del todo a 20—, que ya cambia sin saltos con el gesto; lo único que se suaviza
+  // es empezar y acabar la celebración. Suavizando también la cercanía, en un aplauso tan rápido llegaba tarde y las manos se metían igual)
+  const clip = AP_CLIP.test(ch.oneShot?.name || ch.currentName || ''); A.kc = (A.kc || 0) + ((clip ? 1 : 0) - (A.kc || 0)) * (1 - Math.exp(-dt * 8));
+  if (A.kc < 0.01) { A.kc = 0; A.k = 0; return; }
+  R.updateMatrixWorld(true); A.LeftHand.getWorldPosition(_aL); A.RightHand.getWorldPosition(_aR); const d = _aL.distanceTo(_aR);
+  A.k = A.kc * THREE.MathUtils.smoothstep(0.3 - d, 0, 0.1); if (A.k < 0.01) return;
+  _aA.copy(_aR).sub(_aL); if (_aA.lengthSq() < 1e-8) return; _aA.normalize(); _aM.copy(_aL).add(_aR).multiplyScalar(0.5);
+  // (lo que abulta cada mano, medido en las primeras imágenes del aplauso con las palmas ya una frente a otra; se queda con lo más)
+  const g = (A.gL ?? 0.045) + (A.gR ?? 0.045) + 0.004, sep = Math.max(d, g);
+  _aF.copy(_aM).addScaledVector(_aA, -sep / 2); brazoA(A.LeftArm, A.LeftForeArm, A.LeftHand, _aF, A.k);
+  _aF.copy(_aM).addScaledVector(_aA, sep / 2); brazoA(A.RightArm, A.RightForeArm, A.RightHand, _aF, A.k);
+  // (los dedos, paralelos: hacia donde apuntan los dos de media, sin la componente de una mano a otra)
+  manoEjes(A.MLeft, _aD, _aN); _aF.copy(_aD); manoEjes(A.MRight, _aD, _aN); _aF.add(_aD).addScaledVector(_aA, -_aF.dot(_aA)); if (_aF.lengthSq() < 1e-6) return; _aF.normalize();
+  ponMano(A.MLeft, _aA, _aF, A.k, 1.6); ponMano(A.MRight, _aA.clone().negate(), _aF, A.k, 1.6);
+  dedosSueltos(A.MLeft, A.k, 0.25); dedosSueltos(A.MRight, A.k, 0.25);
+  if (A.k > 0.95 && (A.med ?? 0) < 1.5) { A.med = (A.med ?? 0) + dt; R.updateMatrixWorld(true); A.gL = Math.max(A.gL ?? 0, grosorPalma(R, A, 'Left')); A.gR = Math.max(A.gR ?? 0, grosorPalma(R, A, 'Right')); }
 }
 // (Y LOS PELOTARIS, IGUAL —15 dic 2026; el autor: «cuando balancea la mano para pasar la pelota, se atraviesa parte del muslo»—: de pie entre
 // tanto y tanto, con los brazos caídos, el pulgar se metía 3 cm en la pernera, medido en su malla. Mientras tiene los brazos libres —ni pegando,
@@ -1857,7 +1917,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     const animYou = (obj, st, dt) => {
       stYou.v = st;
       P.pos.copy(obj.position); P.heading = obj.rotation.y;
-      if (rig.char) { rig.char.back = st.back; rig.char.lado = st.lado; rig.char.esprint = !!st.esprint; rig.char.paseo = !!st.paseo; } rig.update(dt, st.speed, true, st.giro || 0); if (PILOTA_APP) separaPelotari(rig.char, brazosLibres(st), dt);   /* (st.giro: al girarse, la cabeza va por delante; glbChar.js) */
+      if (rig.char) { rig.char.back = st.back; rig.char.lado = st.lado; rig.char.esprint = !!st.esprint; rig.char.paseo = !!st.paseo; } rig.update(dt, st.speed, true, st.giro || 0); if (PILOTA_APP) { separaPelotari(rig.char, brazosLibres(st), dt); aplausoLimpio(rig.char, dt); }   /* (st.giro: al girarse, la cabeza va por delante; glbChar.js) */
       once('you', 'swing', st.swing >= 0, () => rig.doAct?.('hit', 0.5, st.golpe));
       once('you', 'estirada', st.estirada, () => rig.doAct?.('estirada', 0, st.estiradaN));   // (se tira a por la pelota: game.js, estiradaPara)
       once('you', 'won', st.won, () => rig.doCheer?.());
@@ -1869,7 +1929,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     const animRival = (obj, st, dt = 1 / 60) => {
       stRival.v = st;
       rival.pos.copy(obj.position); rival.heading = obj.rotation.y; rival.speed = st.speed;
-      if (red) { red.char.back = st.back; red.char.lado = st.lado; red.char.esprint = !!st.esprint; red.char.paseo = !!st.paseo; red.update(dt, st.speed, true, st.giro || 0); if (PILOTA_APP) separaPelotari(red.char, brazosLibres(st), dt); }
+      if (red) { red.char.back = st.back; red.char.lado = st.lado; red.char.esprint = !!st.esprint; red.char.paseo = !!st.paseo; red.update(dt, st.speed, true, st.giro || 0); if (PILOTA_APP) { separaPelotari(red.char, brazosLibres(st), dt); aplausoLimpio(red.char, dt); } }
       once('rival', 'swing', st.swing >= 0, () => red ? red.doAct('hit', 0.5, st.golpe) : rival.anim?.doAct?.('throw', 0.35));
       once('rival', 'estirada', st.estirada, () => red?.doAct('estirada', 0, st.estiradaN));
       once('rival', 'won', st.won, () => red?.doCheer());
