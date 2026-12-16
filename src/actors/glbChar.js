@@ -3396,6 +3396,26 @@ export function armSwing(char, get, { windOnly = false } = {}) {
   // con el brazo tal como viene. Al llevar luego la muñeca a la pelota el antebrazo se mueve un poco y la muñeca acaba algo más doblada.
   // Medido en un partido entero —tools/pelota-golpe-mano.mjs, RETORCIDO y «dobla»—)
   const MUNECA = { atras: 10, palma: 12, lado: 6, giro: 15 };
+  // LA MUÑECA, DENTRO DE LO QUE DOBLA UNA MUÑECA (16 dic 2026, noche; el autor, con una captura del rival de cerca, con la pelota en la mano y la
+  // mano doblada más de 100° sobre el antebrazo: «ese movimiento de muñecas imposible en un ser humano»; y antes: «que todos los movimientos
+  // estén bajo control, que en ningún momento… hagan cosas que no son de cuerpo humano»). Cada cosa que mueve el brazo —llevar la pelota,
+  // botarla, pasarla, llevar la mano al golpe— deja la mano como venía en el mundo o la gira a su manera, y la muñeca se quedaba con lo que
+  // sobrara, sin tope. Al final de todo, ya con los dos brazos puestos y antes de decir dónde va la pelota que lleva, cada muñeca se mide
+  // contra su antebrazo —hacia la palma, hacia atrás y de lado— y, si pasa de lo que dobla una persona, la mano vuelve hasta el tope: 75°
+  // hacia la palma, 65° hacia atrás, 28° de lado. Dentro de eso no se toca nada. Sin esto: __sinMunecaMax
+  const MUNECA_MAX = { palma: 75 * Math.PI / 180, atras: 65 * Math.PI / 180, lado: 28 * Math.PI / 180 };
+  const _wA = new THREE.Vector3(), _wB = new THREE.Vector3(), _wD = new THREE.Vector3(), _wN = new THREE.Vector3(), _wS = new THREE.Vector3(), _wT = new THREE.Vector3(), _wQ = new THREE.Quaternion(), _wQ2 = new THREE.Quaternion(), _wQ3 = new THREE.Quaternion();
+  function munecaHumana(K, pal) {
+    if (!K || !pal?.d || !pal?.n || globalThis.__sinMunecaMax) return;
+    K.f.getWorldPosition(_wA); K.h.getWorldPosition(_wB); _wB.sub(_wA); if (_wB.lengthSq() < 1e-8) return; _wB.normalize();   // (el antebrazo, del codo a la muñeca)
+    K.h.getWorldQuaternion(_wQ); _wD.copy(pal.d).applyQuaternion(_wQ).normalize(); _wN.copy(pal.n).applyQuaternion(_wQ); _wN.addScaledVector(_wD, -_wN.dot(_wD)); if (_wN.lengthSq() < 1e-8) return; _wN.normalize(); _wS.crossVectors(_wN, _wD);
+    // (el antebrazo visto desde la mano: recta, va por los dedos; doblada hacia la palma, se va hacia el dorso; de lado, hacia el canto)
+    const aD = _wB.dot(_wD), aN = _wB.dot(_wN), aS = THREE.MathUtils.clamp(_wB.dot(_wS), -1, 1), dev = Math.asin(aS), flex = Math.atan2(-aN, aD);
+    const fl = THREE.MathUtils.clamp(flex, -MUNECA_MAX.atras, MUNECA_MAX.palma), dv = THREE.MathUtils.clamp(dev, -MUNECA_MAX.lado, MUNECA_MAX.lado);
+    if (fl === flex && dv === dev) return;
+    _wT.copy(_wD).multiplyScalar(Math.cos(dv) * Math.cos(fl)).addScaledVector(_wN, -Math.cos(dv) * Math.sin(fl)).addScaledVector(_wS, Math.sin(dv)).normalize();
+    _wQ2.setFromUnitVectors(_wT, _wB); _wQ.premultiply(_wQ2); K.h.parent.getWorldQuaternion(_wQ3).invert(); K.h.quaternion.copy(_wQ3.multiply(_wQ)); K.h.updateMatrixWorld(true);
+  }
   const _oF = new THREE.Vector3(), _oR = new THREE.Vector3(), _oA = new THREE.Vector3(), _oB = new THREE.Vector3(), _oW = new THREE.Vector3(), _oE = new THREE.Vector3(), _oH = new THREE.Vector3(), _oFa = new THREE.Vector3(), _oP = new THREE.Vector3();
   const _oN = new THREE.Vector3(), _oD = new THREE.Vector3(), _oQ = new THREE.Quaternion(), _oQt = new THREE.Quaternion(), _oH0 = new THREE.Quaternion(), _oQp = new THREE.Quaternion(), _oQd = new THREE.Quaternion();
   const _mW = new THREE.Matrix4(), _mL = new THREE.Matrix4(), _oLd = new THREE.Vector3(), _oLc = new THREE.Vector3();
@@ -3530,7 +3550,14 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     K.a.getWorldPosition(_S); K.f.getWorldPosition(_E); K.h.getWorldPosition(_H);
     const L1 = _S.distanceTo(_E), L2 = _E.distanceTo(_H); if (L1 < 1e-4 || L2 < 1e-4) return;
     _n.copy(obj).sub(_S); const dist = _n.length(); if (dist < 1e-4) return; _n.divideScalar(dist);
-    const d = Math.min(L1 + L2 - 1e-3, Math.max(Math.abs(L1 - L2) + 1e-3, dist)), a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+    // (EL CODO NO SE CIERRA MÁS QUE EL DE UNA PERSONA —16 dic 2026, noche; el autor: «que todos los movimientos estén bajo control, que en ningún
+    // momento se descontrolen o hagan cosas que no son de cuerpo humano»—. Medido en un peloteo de 14 golpes (tools/pelota-golpe-mano.mjs,
+    // ANATOMÍA): al llevar la mano a una pelota que pasaba pegada al hombro, el antebrazo se plegaba entero sobre el brazo —el codo, a 172-179°;
+    // una persona lo cierra unos 145°— y al soltarla saltaba 109° en una imagen. Aquí no había tope: la mano iba hasta el mismo hombro. Ahora,
+    // como en los movimientos horneados (pelotaMoves.js, codoMax): 140° en el cuerpo nuevo, 150° en el de siempre; si la pelota queda más
+    // cerca, la mano se queda a esa distancia del hombro, en su misma dirección)
+    const dMin = Math.sqrt(L1 * L1 + L2 * L2 - 2 * L1 * L2 * Math.cos((GE ? 40 : 30) * Math.PI / 180));
+    const d = Math.min(L1 + L2 - 1e-3, Math.max(globalThis.__sinCodoMax ? Math.abs(L1 - L2) + 1e-3 : dMin, dist)), a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
     _u.copy(_E).sub(_S); _u.addScaledVector(_n, -_u.dot(_n)); if (_u.lengthSq() < 1e-6) _u.set(0, -1, 0).addScaledVector(_n, _n.y); _u.normalize();
     if (polo && kp > 0.01) { _maU.copy(polo).addScaledVector(_n, -polo.dot(_n)); if (_maU.lengthSq() > 1e-6) { _u.lerp(_maU.normalize(), Math.min(1, kp)); if (_u.lengthSq() > 1e-6) _u.normalize(); } }
     // el codo nuevo y la mano nueva
@@ -3722,6 +3749,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
         if (c.sentado) { const k = c.dedos.lados?.R?.poses?.carrera ? 'carrera' : 'relajada'; q.R ||= k; q.L ||= k; }   // (sentado en el descanso, las manos sueltas, a medio cerrar: no con los dedos abiertos de la espera)
         c.mano('R', q.R); c.mano('L', q.L);
       }
+      c.root.updateMatrixWorld(true); munecaHumana(IKR, palma()); munecaHumana(IKL, palmaL());   // (las dos muñecas, dentro de lo humano)
       if (GE) sueloManos();   // (el cuerpo nuevo: ni la mano ni los dedos bajo el suelo)
       if (st.manoW && IKM) {
         c.root.updateMatrixWorld(true); const p = st.manoIzq ? palmaL() : palma();

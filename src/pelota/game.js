@@ -785,7 +785,10 @@ export class PelotaGame {
         v = aimWide(p, lx, (tx) => aimVelocity(p, tx, ty, T), 1);
       } else {
         // (la fuerza se nota: un saque flojo bota nada más pasar la falta y uno a tope, cerca del pasa)
-        const f = pow01(pow), landZ = this.cuatro ? clamp(12.6 + f * 3.4 + ay * 1.2, 11.2, 16.6) + gauss(rnd) * err * 4.5 : clamp(16.8 + f * 5.4 + ay * 3, 15.4, 23.4) + gauss(rnd) * err * 7.5, speed = 17.5 + q * 3 + f * 8;
+        const f = pow01(pow), lim = this.cuatro ? [11.2, 16.6] : [15.4, 23.4], bz = this.cuatro ? 12.6 + f * 3.4 : 16.8 + f * 5.4;
+        // (y en tu saque, el joystick arriba o abajo recorre de la falta al pasa, con la fuerza que sea: antes afinaba 3 m)
+        const lz0 = tuyo && !globalThis.__dianaVieja ? (ay < 0 ? bz + ay * (bz - lim[0]) : bz + ay * (lim[1] - bz)) : bz + ay * (this.cuatro ? 1.2 : 3);
+        const landZ = clamp(lz0, lim[0], lim[1]) + gauss(rnd) * err * (this.cuatro ? 4.5 : 7.5), speed = 17.5 + q * 3 + f * 8;
         v = aimWide(p, lx, (tx) => solveShot(p, tx, landZ, speed).v);
         // (hacia dónde, para los comentarios: pegado a la pared izquierda o abierto, junto a la raya del ancho)
         sub = lx < -2.6 ? 'saquePared' : lx > 2.6 ? 'saqueAncho' : '';
@@ -853,7 +856,12 @@ export class PelotaGame {
       // el 2 y el rival remataba: de ahí que «hacen tanto enseguida»)
       // (13 dic 2026, «los golpes no se notan según si presionas más o menos»: un toque, más suave —0,18, antes 0,3— y a tope, más fuerte —21, antes 19—)
       const fz = who === 'you' && !this.autoplay ? 0.18 + pow01(pow) * 0.82 : pow01(pow), vMin = 9 + clamp(p.z, 6, 30) * 0.32;
-      let tx, landZ, speed = Math.max(vMin, (9 + q * 3 + Math.pow(fz, 1.25) * 21 + (S - 3) * 1.3) * (0.8 + clamp(p.z, 8, 30) / 62)) * (o.volea ? 1.1 : 1) + (gancho ? 4 : 0);
+      // (y con tu joystick arriba, la fuerza que haga falta para llegar: con poca carga, arriba no cambiaba nada —un toque botaba a 10,3 m con
+      // el joystick en medio y con él arriba del todo, porque a esa velocidad la pelota ya daba en lo más alto del frontis—. Ahora, arriba
+      // del todo, sale como un golpe cargado al 80 %: la diana llega atrás aunque no cargues; la carga sigue diciendo el golpe con el
+      // joystick quieto y es la única que da el pelotazo al rebote)
+      const dianaN = tuyo && !globalThis.__dianaVieja, yUp = dianaN ? Math.max(0, aim.y || 0) : 0, fzV = fz + yUp * Math.max(0, 0.8 - fz), powL = pow + yUp * Math.max(0, 0.78 - pow);
+      let tx, landZ, speed = Math.max(vMin, (9 + q * 3 + Math.pow(fzV, 1.25) * 21 + (S - 3) * 1.3) * (0.8 + clamp(p.z, 8, 30) / 62)) * (o.volea ? 1.1 : 1) + (gancho ? 4 : 0);
       // (el gancho, siempre hacia el ancho, pero desde media cancha a la raya según el joystick, y de corto (abajo) a medio
       // (arriba); antes se forzaba casi a la raya y no se podía colocar. El autor, 26 nov: «mejorar el control del gancho de
       // izquierda»)
@@ -892,18 +900,25 @@ export class PelotaGame {
         // arriba o abajo afina 4,5 m. Antes, de 13 a 21 m: entre poco y mucho apenas había diferencia, 13 nov 2026)
         // (17 nov: aún más: un toque bota hacia el cuadro 2 o 3, a medias hacia el 5 y a tope hacia el 8; el joystick afina 4 m)
         // (28 nov: el joystick arriba o abajo, 6 m; antes 4)
-        const depth = clamp(7.5 + aim.y * 6 + Math.pow(fz, 1.05) * 19.5, 6.5, 27.5);
-        let lx = aim.x * (aim.x < 0 ? 4.4 : RAYA);   // (a la izquierda, del todo, a 60 cm de la pared, y la pasada por encima se evita abajo; a la derecha, a la raya)
+        // (LA DIANA, CON TODO EL JOYSTICK —16 dic 2026, noche; el autor: «la diana que sale cada vez que golpeamos para dirigir la pelota tiene
+        // que ser mucho más flexible y dejarnos tener muchísimo más control y dirección sobre la pelota»—: lo largo lo decía casi todo la carga
+        // —19,5 m— y el joystick solo afinaba 6; mientras cargabas, la diana se te iba sola hacia atrás. En tus golpes, ahora, la carga dice
+        // dónde bota con el joystick quieto y hasta dónde llegas como mucho —y lo deprisa que va—; el joystick, abajo, la acorta hasta junto al
+        // frontis y, arriba, la alarga hasta todo lo que da esa fuerza: con él solo se pone la diana en cualquier sitio de la cancha)
+        const base = 7.5 + Math.pow(fz, 1.05) * 19.5, llega = Math.min(13 + q * 2 + powL * 12.5 + clamp(p.z - COURT.FALTA, -4, 8) * 0.18 + (S - 3) * 1.3, COURT.L - 2.5);
+        const depth = dianaN ? clamp(aim.y < 0 ? base + aim.y * (base - 6.5) : base + aim.y * Math.max(6, llega - base), 6.5, 27.5) : clamp(base + aim.y * 6, 6.5, 27.5);
+        // (la tuya, a la izquierda, hasta 35 cm de la pared —antes 60—: más ancho de cancha para apuntar; 16 dic 2026, noche)
+        let lx = aim.x * (aim.x < 0 ? (dianaN ? 4.65 : 4.4) : RAYA);   // (a la izquierda, del todo, a 60 cm de la pared, y la pasada por encima se evita abajo; a la derecha, a la raya)
         // a tope y largo, un pelotari con fuerza la manda al fondo: bota en el último cuadro y llega al rebote (la pared de
         // atrás), que la devuelve; uno flojo no llega
         // (a tope basta: no hace falta además el joystick arriba, solo no tirarlo hacia abajo)
-        const rebote = !this.cuatro && pow > 0.9 && aim.y > -0.3 && q > 0.5 && S >= 2;
+        const rebote = !this.cuatro && pow > 0.9 && aim.y > (dianaN ? -0.12 : -0.3) && q > 0.5 && S >= 2;   // (la tuya: con el joystick un poco abajo ya no va al rebote, y el salto de la diana es de 4 m y no de 13)
         if (rebote) { shot = 'rebote'; landZ = clamp(28.8 + (S - 3) * 0.9 + (pow - 0.88) * 6, 26.5, 30.8); speed += 5 + (S - 3) * 2; }
         // (con el joystick arriba, más arriba en el frontis: un globo que pasa por encima del rival, para cuando está delante
         // tras una dejada o para que no la coja de aire; cuanto más arriba, más alto y más largo)
         // (28 nov: sin frenarla: antes, cuanto más arriba, más despacio, y como en lo alto del frontis ya no cabe más, botaba más
         // corta que con la palanca en medio; ahora arriba es siempre igual de larga o más)
-        else if (aim.y > 0.6) { shot = 'largo'; landZ = Math.max(depth, 19 + pow * 4 + (aim.y - 0.6) * 4); }
+        else if (aim.y > 0.6) { shot = 'largo'; landZ = dianaN ? depth : Math.max(depth, 19 + pow * 4 + (aim.y - 0.6) * 4); }   // (la tuya, seguida: sin el salto que daba al pasar de 0,6)
         // (abajo, además, más rápida y más rasa en el frontis; la tuya, el doble: con el joystick abajo del todo da a unos 2,5 m en vez de a 4 —el
         // autor, 16 dic: control «a izquierda como a la derecha, como la altura, todo»—)
         else { landZ = depth; if (aim.y < 0 && (!gancho || tuyo)) speed += -aim.y * (tuyo ? 7 : 3); }
@@ -913,7 +928,7 @@ export class PelotaGame {
         landZ += gauss(rnd) * err * 2.5;
         // alcance de un golpe: un pelotari con mucha fuerza, desde el cuadro 4, la manda de vuelta hasta el cuadro 7;
         // desde más atrás llega algo más lejos (le da más alto en el frontis) y un golpe flojo se queda antes
-        if (!rebote) landZ = Math.min(landZ, 13 + q * 2 + pow * 12.5 + clamp(p.z - COURT.FALTA, -4, 8) * 0.18 + (S - 3) * 1.3, COURT.L - 2.5);
+        if (!rebote) landZ = Math.min(landZ, 13 + q * 2 + powL * 12.5 + clamp(p.z - COURT.FALTA, -4, 8) * 0.18 + (S - 3) * 1.3, COURT.L - 2.5);
         // (en el Cuatro y Medio, lo largo se queda antes de la raya del 4 y medio; un golpe malo se puede pasar)
         // (con el joystick arriba del todo, lo largo a tope: a 15 cm de la raya, con su error propio: a veces se pasa)
         if (this.cuatro) landZ = Math.min(landZ, CUATRO.LIMITE - 1.2 + q * 0.6 + arriba * (1.05 - q * 0.6)) + Math.max(0, gauss(rnd)) * err * 1.6 + gauss(rnd) * (0.4 + err) * arriba;
@@ -1203,7 +1218,7 @@ export class PelotaGame {
     else if (this.phase === 'serveWait' && this.serverP() === 'you' && !this.runUp) { at = { x: SERVE_X + 0.35, y: 1.0, z: SERVE_Z - 0.35 }; saque = true; }
     else if (this.phase === 'rally' && this.rally?.turn === 'you') { const c = this.interceptFor('you', YOU_RUN, 0.1); if (c) at = { x: c.x, y: 1.0, z: c.z - 0.25 }; }
     if (!at) return null;
-    const key = [Math.round(aim.x * 12), Math.round(aim.y * 12), req || '', Math.round(pow * 10), Math.round(at.x * 3), Math.round(at.z * 3)].join();
+    const key = [Math.round(aim.x * 48), Math.round(aim.y * 48), req || '', Math.round(pow * 40), Math.round(at.x * 4), Math.round(at.z * 4)].join();   // (la diana, fina: a pasos de 12 la puntería y de 10 la fuerza se movía a saltos de 37 cm)
     if (this._pv?.key === key) return this._pv;
     const r = this.strike('you', 1, aim, req, pow, true, at, { saque }); if (!r?.v) return null;
     const b = new Ball(); b.set(r.p, r.v); b.spin = r.spin;

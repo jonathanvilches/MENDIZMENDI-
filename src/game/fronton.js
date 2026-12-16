@@ -116,7 +116,7 @@ function makeJueces(G, C) {
       // tamaño, la misma perspectiva y la misma escala»—: los tres, de la altura del pelotari nuevo, meshyHeight('pelotari_nuevo'), 1,812 con
       // el pelo; antes, 1,76 y 1,70, y en la cancha se veían un palmo más bajos)
       look: { juez: true, meshy: JUECES[i], height: ALTO_JUECES[JUECES[i]] || ALTO_JUEZ, shirt: '#16151b', pants: '#1b1a20', shoes: '#16161c', hair: ['#5a3a22', '#8a8278'][i] } }, G.scene);
-    a.frozen = true; a.animaSiempre = true; a.zl = z; return a;
+    a.frozen = true; a.animaSiempre = true; a.zl = z; a.caraH = a.heading; return a;   // (caraH: de cara a la cancha, desde su silla)
   });
 }
 // Los botilleros (el autor, 25 de noviembre de 2026: «que cuando elijas pelotari también puedas elegir entrenador»; «que no
@@ -1319,9 +1319,17 @@ function paseoJuez(j, dt, M = null) {
     j.speed = v * Math.exp(8 * dt);   // (Actor.update la frena a cero sin su ruta; así queda en v en este fotograma)
     j.mira = null; P.llega = false;
   } else {
-    if (!P.llega) { j.pos.x = P.to.x; j.pos.z = P.to.z; }
-    P.llega = true; j.speed = 0; P.vv = 0; j.mira = P.mira || null;
-    if (P.casa) j.paseo = null;
+    if (!P.llega && !P.gira) { j.pos.x = P.to.x; j.pos.z = P.to.z; }
+    j.speed = 0; P.vv = 0; j.mira = P.mira || null;
+    // (Y EN SU SILLA, SE VUELVE HACIA LA CANCHA —16 dic 2026, noche; el autor: «solo había un juez y encima estaba mirando cara al público»—:
+    // la silla está fuera de la cancha y el juez llega a ella andando hacia fuera, de espaldas al juego; el paseo se daba por acabado ahí, y se
+    // quedaba de cara a la grada hasta que la pelota —que sigue con el cuerpo solo si se le va más de 45°— lo iba girando, ya con los
+    // pelotaris puestos para sacar. Medido: en el primer saque, el juez del 4 aún de cara al público. Ahora, al llegar, se gira hacia la cancha
+    // con el mismo muelle con el que se gira al seguir la pelota, y hasta que no está casi de cara no cuenta como «listo»)
+    if (P.casa) { const dif = P.cara != null ? Math.atan2(Math.sin(P.cara - j.heading), Math.cos(P.cara - j.heading)) : 0;
+      if (Math.abs(dif) > 0.08) { if (!P.gira) { P.gira = true; P.yawV = 0; } j.heading = giraMuelle(P, j.heading, P.cara, dt, 3.2, 1.5); j.mira = null; P.llega = Math.abs(dif) < 0.45; }
+      else { j._vuelve = false; if (j._giroMira) j._giroMira.yawV = 0; j.paseo = null; } }
+    else P.llega = true;
   }
 }
 // (y el juez de la chapa la enseña: el antebrazo derecho hacia delante, a la altura de la cintura, con la chapa en la mano; el
@@ -2171,7 +2179,10 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         else if (que === 'asiento') return asientoChapa(JC[0], a);
         else if (que === 'sostiene') JC[0].sostiene = a ? aW(a, a.y) : null;
         else if (que === 'vuelve' || que === 'casa') JC.forEach(j => { if (!j.casa0) return; j.sostiene = null;
-          if (que === 'casa') { j.pos.x = j.casa0.x; j.pos.z = j.casa0.z; j.paseo = null; j.speed = 0; } else j.paseo = { to: new THREE.Vector3(j.casa0.x, 0, j.casa0.z), mira: null, casa: true }; });
+          // (casa —la salida saltada con un toque—: en su silla y ya de cara a la cancha; antes se quedaba mirando adonde miraba en la fila,
+          // a la grada. vuelve: andando, y al llegar se gira —paseoJuez, cara—)
+          if (que === 'casa') { j.pos.x = j.casa0.x; j.pos.z = j.casa0.z; j.paseo = null; j.speed = 0; if (j.caraH != null) { j.heading = j.caraH; j._vuelve = false; if (j._giroMira) j._giroMira.yawV = 0; } }
+          else j.paseo = { to: new THREE.Vector3(j.casa0.x, 0, j.casa0.z), mira: null, casa: true, cara: j.caraH }; });
         // (de vuelta a sus sillas, sin cruzarse: el del 7 sale el primero de la fila y su silla está al otro lado, la del 4 —el autor, 14 dic
         // 2026: «hacen movimientos extraños»—. Si sus caminos se cortan, el que llega más tarde al cruce espera a que pase el otro)
         if (que === 'vuelve') { const [A, B] = JC, PA = A.paseo, PB = B.paseo;
@@ -2210,7 +2221,9 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       // (los jueces siguen la pelota con la mirada)
       // (los botilleros: sentados en su silla; en el descanso, con su pelotari ya sentado, llegan andando hasta delante de él)
       try { if (botis.length) { const D = match.desc, b = fronton.court?.ball, bola = b && b.visible !== false ? b.getWorldPosition(_bolaW) : null; for (const a of botis) { mueveBotillero(a, D, dt, bola, match); fueraDeCamara(a.obj, G.camera?.position); fueraDeCamara(a.sentado, G.camera?.position); } } } catch (e) { console.warn('botilleros', e); botis = []; }
-      try { if (jueces.length) { const b = match.game.ball.p, w = fronton.court.group.localToWorld(_jv.set(b.x, 0, b.z)), cb = fronton.court?.ball;
+      try { if (jueces.length) { // (EL CUERPO, SIEMPRE HACIA LA CANCHA: sigue la pelota, pero como si no saliera de la cancha. Una pelota que se iba al ancho y se quedaba
+        // muerta en la contracancha o en la grada, por detrás del juez, lo dejaba de espaldas al juego hasta el saque siguiente)
+        const b = match.game.ball.p, w = fronton.court.group.localToWorld(_jv.set(Math.max(-COURT.W / 2, Math.min(COURT.W / 2 - 2, b.x)), 0, Math.max(0, Math.min(COURT.L, b.z)))), cb = fronton.court?.ball;
         // (adonde mira la cara del juez: la pelota en juego, a su altura; si no, el medio de los pelotaris a la altura de los ojos —cabezaJuez—)
         const enJuego = cb && cb.visible !== false && /^(rally|serve)/.test(match.game.phase || ''), Pp = match.game.players || {};
         const ojoJuez = enJuego ? cb.getWorldPosition(_ojJ) : Pp.you && Pp.rival ? fronton.court.group.localToWorld(_ojJ.set((Pp.you.x + Pp.rival.x) / 2, 1.5, (Pp.you.z + Pp.rival.z) / 2)) : null; for (const j of jueces) { j.mira = j.indica > 0 && j.indicaA && !(j.indicaEspera > 0.3) ? j.indicaA : j.lanza > 0 && j.lanzaA ? j.lanzaA : miraJuez(j, w, dt); if (PILOTA_APP) manosJuez(j); paseoJuez(j, dt, match); j.update(dt, null); if (PILOTA_APP) cabezaJuez(j, j.sostiene || (j.paseo ? delanteJuez(j) : ojoJuez), dt); reposaBrazo(j); if (PILOTA_APP) relajaBrazos(j, dt); brazoJuez(j, dt); indicaJuez(j, dt); lanzaJuez(j, dt); sostieneJuez(j, dt); if (PILOTA_APP) separaBrazos(j, dt); anotaBrazo(j); fueraDeCamara(j.obj, G.camera?.position); } } } catch (e) { console.warn('jueces', e); apunta('jueces', e); jueces = []; }

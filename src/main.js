@@ -430,7 +430,11 @@ async function boot() {
     let iv = 0; const listo = new Promise((ok, ko) => {
       pilotaCarga = { ko: (e) => { clearInterval(iv); pilotaCarga = null; ko(e); } };
       // (listo: el menú ya montado y la pantalla de carga, que estaba debajo de la portada, ya desvanecida del todo)
-      iv = setInterval(() => { const L = document.getElementById('loading'); if (document.querySelector('.pel-root, .lg-root') && (!L || L.classList.contains('hidden'))) { clearInterval(iv); pilotaCarga = null; ok(); } }, 150);
+      // (y si la carga ya se ha ido y en 8 segundos no hay menú ni partido —una reanudación que no abre el de pelota—, la portada se quita
+      // igual: nunca se queda puesta para siempre encima del juego)
+      let sinMenu = 0;
+      iv = setInterval(() => { const L = document.getElementById('loading'), fuera = !L || L.classList.contains('hidden'); sinMenu = fuera && !loading ? sinMenu + 1 : 0;
+        if (fuera && (document.querySelector('.pel-root, .lg-root') || sinMenu > 53)) { clearInterval(iv); pilotaCarga = null; ok(); } }, 150);
     });
     pilotaInicio({ listo, carga });
     play(d, opt);
@@ -457,7 +461,11 @@ async function boot() {
     ui.destroyHUD(); ui.setCinematic(false);
     try { rt.unload(); } catch (e) { }
     game = null;
-    play(d, { resumeAt, sport, resumed: true, pelota: pelotaOtra });   // (donde estabas, y no en la llegada del pueblo)
+    // (en Herri Pilota, con su portada en «Preparando…» por delante, como al ir a otro frontón —aPilota—: aquí se rehacía el frontón con la
+    // pantalla de carga de Herriz Herri —la comarca, el «¿Sabías que…?», el avatar— a la vista. El autor, 16 dic 2026, noche, con su captura
+    // de «Pelota a mano · Lesaka · Calentando a los pelotaris… 95 %»: «me ha vuelto a salir entremedias esta pantalla»)
+    const o = { resumeAt, sport, resumed: true, pelota: pelotaOtra };
+    if (PILOTA) aPilota(d, o, true); else play(d, o);   // (donde estabas, y no en la llegada del pueblo)
   };
   rt.onReload = () => {
     try { game?.save?.(); } catch (e) { }
@@ -473,7 +481,10 @@ async function boot() {
   let back = null; try { back = sessionStorage.getItem('herrizherri-volver'); sessionStorage.removeItem('herrizherri-volver'); } catch (e) { }
   const [volver, volverA] = (back || '').split('|'), t = q.get('town') || volver;
   if (t && levelById(t) && isDidactico()) hub.show('pueblo', t);   // (en el modo didáctico, su página)
-  else if (t && levelById(t)) { if (!P.name) { P.name = 'Iñigo'; saveProfile(); } play(levelById(t), volverA === 'pelota' && !q.get('town') ? { sport: 'pelota' } : undefined); }
+  // (y al recargar la página en mitad de la pelota —la imagen perdida que no vuelve, o una carga atascada—, en Herri Pilota igual: su portada
+  // por delante, nunca la pantalla de carga del otro juego)
+  else if (t && levelById(t)) { if (!P.name) { P.name = 'Iñigo'; saveProfile(); } const o = volverA === 'pelota' && !q.get('town') ? { sport: 'pelota' } : undefined;
+    if (PILOTA && !q.get('town')) aPilota(levelById(t), o || { sport: 'pelota' }, true); else play(levelById(t), o); }
   else {
     // (Herri Pilota, el juego de pelota aparte: su portada y, de ella, el menú de pelota; web/pilota.js)
     if (PILOTA) aPilota();

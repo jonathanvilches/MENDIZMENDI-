@@ -164,7 +164,7 @@ const MANO_A = { max: 0.6, desde: 0.6, llega: 0.15 };
 // arrastraba: salía de la nada—; la palma, la de la mano que se ve pegar —palmaGolpe—; también ANTES del golpe, las últimas 12
 // centésimas, la pelota entra en la palma —bolaALaMano—; y en la repetición, igual. El autor, con un vídeo: «se tiene que ver en todo
 // momento como la pelota golpea la mano durante el partido»; «la pelota es básicamente el taco contra la pelota, es lo bonito»)
-const IMAN = { dura: 0.09, max: 2.0, antes: 0.12 };
+const IMAN = { dura: 0.09, max: 2.0, antes: 0.085 };   // (antes: 0,12 hasta el 16 dic; la pelota llegaba a la mano con 3 centésimas de adelanto y se quedaba esperando el golpe: ahora entra más tarde, y el instante del golpe se ve en la parada)
 // (el pelotari que va a tocarla sin haber pulsado aún: se coloca para el golpe que le viene —postura, sin armar— desde COLOCA s antes)
 const COLOCA_T = 1.1;
 const clamp01 = (x) => x < 0 ? 0 : x > 1 ? 1 : x;
@@ -1166,7 +1166,13 @@ export class PelotaMatch {
   startReplay(F = this.rec || [], hl = null) {
     if (F.length < 30) { if (hl) this.sigHl(); return; }
     let ts = 0; for (const f of F) { f.ts = ts; ts += f.dt; }
-    const call = F.find(f => f.call)?.ts ?? ts, t0 = Math.max(0, call - 5);   // (los 5 últimos segundos del tanto y lo de después)
+    const call = F.find(f => f.call)?.ts ?? ts; let t0 = Math.max(0, call - 5);   // (los 5 últimos segundos del tanto y lo de después)
+    // (SIN EL SAQUE A MEDIAS —16 dic 2026, noche; el autor: «que en las repeticiones también se vea perfectamente cómo la pelota toca la mano»—:
+    // si los 5 segundos empiezan con el saque ya en marcha, el movimiento del que saca arranca a destiempo y la pelota, que va donde se dibujó
+    // jugando, queda lejos de su mano —medido: a 92 cm una imagen antes del golpe—. Entonces la repetición empieza con la pelota ya en juego,
+    // si aún queda peloteo que ver)
+    { const iS = F.findIndex(f => f.ts >= t0), fS = F[iS];
+      if (fS && (fS.ph === 'servePrep' || fS.bd)) { const j = F.findIndex((f, k) => k > iS && f.ph === 'rally' && !f.bd); if (j > 0 && call - F[j].ts > 0.8) t0 = F[j].ts; } }
     const RP = this.txt.replay || TEXT.es.replay, H = hl?.h, ganador = H ? H.winner : this.lastWin;
     const n = (this.repN = (this.repN || 0) + 1), w = (H ? hl.n === 1 : n % 5 === 4) && F.some(f => f.P[ganador]) ? ganador : null;   // (una de cada cinco, desde el que gana; en los highlights, el mejor)
     this.replay = { F, t: t0, end: ts, d0: ts - t0, call, i: Math.max(0, F.findIndex(f => f.ts >= t0)), n, w, hl: !!H }; this.preBola = null;
@@ -1405,14 +1411,22 @@ export class PelotaMatch {
       return;
     }
     let qa = null, ta = Infinity;
-    if (f.ph === 'rally' && !f.bd) for (const w in f.P) { const st = f.P[w][4], ch = (this.o[w] || this.mateObjs?.[w])?.rig?.char;
+    // (en la repetición ya se sabe quién va a pegar y cuándo —la imagen grabada de su golpe—: las últimas IMAN.antes s la pelota entra en su
+    // taco pase lo que pase. Antes dependía de cómo fuera su brazo en ese momento y, si no cuadraba, la pelota llegaba a la mano de un salto)
+    if (!f.bd) for (let j = R.i + 1; j < R.F.length && R.F[j].ts - R.t < IMAN.antes; j++) if (R.F[j].g) { qa = R.F[j].g; ta = R.F[j].ts - R.t; break; }
+    if (!qa && f.ph === 'rally' && !f.bd) for (const w in f.P) { const st = f.P[w][4], ch = (this.o[w] || this.mateObjs?.[w])?.rig?.char;
       if (st && st.tc != null && st.preOk && !st.estirada && (!ch?.golpes || ch._ge?.fase === 'baja')) { const tc = st.tc - Math.max(0, R.t - f.ts); if (tc < ta) { qa = w; ta = tc; } } }
     this.bolaALaMano(C, grp, qa, qa ? Math.max(0, ta) : null, dt);
   }
   stepReplay(dt) {
     const R = this.replay, C = this.court, T = this.T, grp = C.group;
     if (this.paused) return;
-    const slow = R.t > R.call - 1.3 && R.t < R.call + 0.3, sp = slow ? 0.38 : 0.85;
+    const slow = R.t > R.call - 1.3 && R.t < R.call + 0.3;
+    // (Y EN CADA GOLPE, MÁS DESPACIO: al acercarse la pelota a la mano la repetición frena poco a poco —hasta menos de la mitad—, se ve la
+    // pelota en el taco y vuelve a su ritmo al salir. El autor, 16 dic 2026, noche: «que los golpeos tengan mucho tacto y que en las
+    // repeticiones también se vea perfectamente cómo la pelota toca la mano»)
+    let toque = 0; for (let j = Math.max(0, R.i - 8); j < R.F.length && j < R.i + 14; j++) if (R.F[j].g) { const d = R.t - R.F[j].ts, a = d < 0 ? 0.11 : 0.09; if (Math.abs(d) < a) toque = Math.max(toque, 0.5 + 0.5 * Math.cos(Math.PI * d / a)); }
+    const sp = (slow ? 0.38 : 0.85) * (1 - 0.6 * toque);
     R.t += dt * sp; this.repEl?.classList.toggle('slow', slow);
     if (R.t >= R.end) { this.endReplay(); return; }
     while (R.i < R.F.length - 1 && R.F[R.i + 1].ts <= R.t) R.i++;   // (sin sonido: tras el tanto, solo los aplausos)
@@ -1849,14 +1863,23 @@ export class PelotaMatch {
   // mientras se carga el golpe, al soltarlo y al sacar
   aimNow(golpe = false) {
     const I = this.input, k = I.keys, d = I.drag, g = this.game;
-    if (d && Math.hypot(d.x, d.y) > 0.18) return { x: d.x, y: d.y };
+    // (EL CÍRCULO DEL JOYSTICK, ABIERTO A UN CUADRADO —16 dic 2026, noche; el autor: «direccionar la pelota con muchísimo más ángulo, arriba,
+    // abajo, izquierda, derecha. En todos los ángulos, tener muchísima mayor amplitud y control»—: el joystick se mueve dentro de un círculo, y
+    // en diagonal no pasaba de 0,71 a lo ancho y 0,71 a lo largo: las cuatro esquinas de la cancha —larga y a la pared, corta y al ancho— no
+    // se podían apuntar; medido, la diana se quedaba a 1,3 m de la pared y 4 m más corta. Ahora cada dirección se estira hasta el borde del
+    // cuadrado —en diagonal, del todo a lo ancho y del todo a lo largo a la vez—, y el tope llega un 10 % antes del borde del joystick, sin
+    // tener que apurar el dedo. __dianaVieja: como antes)
+    const aCuadro = (x, y) => { if (globalThis.__dianaVieja) return { x, y }; const m = Math.hypot(x, y), M = Math.max(Math.abs(x), Math.abs(y)); if (M < 1e-4) return { x: 0, y: 0 }; const q = Math.min(1, m * 1.1) / M; return { x: x * q, y: y * q }; };
+    if (d && Math.hypot(d.x, d.y) > 0.18) return aCuadro(d.x, d.y);
     const saca = g && (g.phase === 'serveWait' || g.phase === 'servePrep') && g.serverP() === 'you';
     if (I.charge || golpe || saca) {
       // (con las teclas, la puntería va abriéndose mientras se mantienen —kAim, readInput—: antes solo había tres sitios por lado,
       // recto, medio o del todo, y el autor, 13 dic 2026: «hay que poder tener más control de la dirección de la pelota»)
       const kx = (k.d || k.arrowright ? 1 : 0) - (k.a || k.arrowleft ? 1 : 0), ky = (k.w || k.arrowup ? 1 : 0) - (k.s || k.arrowdown ? 1 : 0), KA = I.kAim;
       let x = (KA && (kx || ky) ? KA.x : kx) + I.stick.x, y = (KA && (kx || ky) ? KA.y : ky) + I.stick.y;
-      const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
+      // (las teclas ya dan un cuadrado —arriba y a la derecha a la vez—: cada eje, hasta su tope, sin recortarlo al círculo)
+      if (globalThis.__dianaVieja) { const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } }
+      else { const s = aCuadro(I.stick.x, I.stick.y); x = Math.max(-1, Math.min(1, (KA && (kx || ky) ? KA.x : kx) + s.x)); y = Math.max(-1, Math.min(1, (KA && (kx || ky) ? KA.y : ky) + s.y)); }
       if (Math.hypot(x, y) > 0.12) return { x, y };
     }
     return { x: 0, y: 0 };
@@ -2098,7 +2121,14 @@ export class PelotaMatch {
         // (17 nov: desde el 70 % ya tiembla, y más cuanto más; al 100 %, el instante del golpe se para un pelín, como en
         // los juegos de deporte, y la estela se enciende; un toque, sin estela y sin temblor)
         if (e.who === 'you' && pw > 0.7 && e.shot !== 'dejada') this.shake = Math.max(this.shake || 0, 0.1 + (pw - 0.7) * 1.1);
-        if (e.shot !== 'dejada' && pw >= 0.97 && e.q > 0.35) this.parada = e.who === 'you' ? 0.06 : 0.04;
+        // (EL TACTO DE CADA GOLPE —16 dic 2026, noche; el autor: «que los golpeos tengan mucho tacto… se golpea la pelota. En todos los golpeos
+        // debe haber una perfección de golpeo»—: ese instante quieto con la mano en la pelota era solo para el pelotazo a tope. Ahora lo tiene
+        // cada golpe, más corto cuanto más flojo —de 3 a 7 centésimas los tuyos, de 2 a 4,5 los del rival; la dejada, casi nada—: la pelota
+        // se ve en el taco y sale. Y en el móvil que lo permite, un toque de vibración en los tuyos)
+        if (!globalThis.__sinTacto) { const dj = e.shot === 'dejada';
+          this.parada = Math.max(this.parada || 0, e.who === 'you' ? (dj ? 0.022 : 0.03 + 0.04 * pw) : (dj ? 0.014 : 0.02 + 0.025 * pw));
+          if (e.who === 'you' && !this.game.autoplay) { try { navigator.vibrate?.(Math.round(8 + 14 * pw)); } catch (er) { /* sin vibración */ } } }
+        else if (e.shot !== 'dejada' && pw >= 0.97 && e.q > 0.35) this.parada = e.who === 'you' ? 0.06 : 0.04;
         C.estela?.(e.shot === 'dejada' ? 0 : clamp01((( e.vel ?? 20) - 14) / 24));
         // (cámara dinámica: un empujón hacia la cancha, mayor cuanto más fuerte y mejor le das)
         if (e.who === 'you' && e.shot !== 'dejada') this.kick = Math.max(this.kick || 0, Math.min(1, pw * 0.7 + (e.label === 'perfect' ? 0.35 : 0)));
@@ -2629,7 +2659,7 @@ export class PelotaMatch {
     this.bolaALaMano(C, grp, qa, qa ? ta : null, dtj);
   }
   // ------------------------------------------------------------ dibujo
-  draw(dt) {
+  draw(dt) { this.dtDib = dt;
     const g = this.game, C = this.court, T = this.T, grp = C.group;
     const h = g.hints();
     // (las sillas del descanso, con su mesa, el agua y los vasos, en la contracancha: solo en los partidos; botillero.js)
@@ -2658,24 +2688,32 @@ export class PelotaMatch {
     // marca de puntería en el frontis mientras se carga la cortada o la dejada: sube con la fuerza (poca carga, rozando
     // la chapa; a tope, a media altura) y se mueve a lo ancho con el joystick, justo donde va a dar
     if (C.aimMark) {
-      const on = !!ch && (ch.kind === 'cut' || ch.kind === 'drop') && apunta;
+      // (y en el golpe normal también, donde va a dar en el frontis: así se ve la altura que le das con el joystick —el autor, 16 dic 2026: «la
+      // diana… tiene que ser mucho más flexible y dejarnos tener muchísimo más control y dirección»—)
+      const on = !!ch && apunta && (ch.kind === 'cut' || ch.kind === 'drop' || !!pv?.front);
       C.aimMark.visible = on;
       if (on) { const pow = 0.15 + this.chargeLevel() * 0.85, you = g.players.you;
         // (en la cortada a dos paredes, el frontis llega después de la pared: la marca va donde da de verdad)
         const x = pv?.front ? pv.front.x : ch.kind === 'cut' ? aimSide(ax) * 2.8 : you.x * 0.4 + aimSide(ax) * 2.2, y = pv?.front ? pv.front.y : ch.kind === 'cut' ? cutHeight(pow, ay) : dropHeight(pow, ay);
-        C.aimMark.position.set(Math.max(-4.6, Math.min(4.8, x)), y, 0.06); C.aimMark.scale.setScalar(1 + 0.08 * Math.sin(this.t * 12)); }
+        // (deslizándose, como la del bote)
+        const M = C.aimMark, k = this.marcaOn ? 1 - Math.exp(-Math.min(0.05, this.dtDib || 0.016) / 0.04) : 1, mx = Math.max(-4.6, Math.min(4.8, x));
+        M.position.set(M.position.x + (mx - M.position.x) * k, M.position.y + (y - M.position.y) * k, 0.06); M.scale.setScalar(1 + 0.08 * Math.sin(this.t * 12)); }
+      this.marcaOn = on;
     }
     // camino previsto del golpe apuntado: a trazos hasta el primer bote, con el bote y (a dos paredes) la pared marcados
     if (C.aimPath) {
       C.aimPath.visible = !!pv; C.aimLand.visible = !!pv?.land; C.aimWall.visible = !!pv?.wall;
+      const dianaYa = !!pv?.land;
       if (pv) {
         const pos = C.aimPath.geometry.attributes.position, n = Math.min(pv.pts.length, pos.count);
         for (let i = 0; i < n; i++) pos.setXYZ(i, pv.pts[i].x, Math.max(0.03, pv.pts[i].y), pv.pts[i].z);
         pos.needsUpdate = true; C.aimPath.geometry.setDrawRange(0, n); C.aimPath.computeLineDistances();
-        if (pv.land) { C.aimLand.position.set(pv.land.x, 0.03, pv.land.z); C.aimLand.scale.setScalar(1 + 0.1 * Math.sin(this.t * 10)); }
+        // (la diana del bote va detrás de donde apuntas con un retraso de 4 centésimas: se desliza, no salta; al aparecer, ya en su sitio)
+        if (pv.land) { const A = C.aimLand, k = this.dianaOn ? 1 - Math.exp(-Math.min(0.05, this.dtDib || 0.016) / 0.04) : 1; A.position.set(A.position.x + (pv.land.x - A.position.x) * k, 0.03, A.position.z + (pv.land.z - A.position.z) * k); A.scale.setScalar(1 + 0.1 * Math.sin(this.t * 10)); }
         if (pv.wall) C.aimWall.position.set(-COURT.W / 2 + 0.05, pv.wall.y, pv.wall.z);
         C.aimLand.material.color.set(pv.shot === 'dosparedes' ? '#c9b2ff' : '#ff7ac8'); C.aimPath.material.color.copy(C.aimLand.material.color);
       }
+      this.dianaOn = dianaYa;
     }
     C.serveZone.visible = g.phase === 'serveWait' || g.phase === 'servePrep' || (g.phase === 'rally' && g.rally?.serve && !g.rally.front);
     this.hud.ready(h && h.hittable || (g.phase === 'servePrep' && g.serverP() === 'you' && g.hittable('you')));
