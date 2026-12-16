@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GlbChar, loadMeshy, MESHY_GAIT, sharpMap } from './glbChar.js';
-import { crowdMesh, figure, nFigs, sitPose, cuadrillaDe, eligeFigura, jovenes, indiceCamiseta, pintaCamiseta, CAMI_GLSL, CAMI_COL, camiUniforms, CUADRILLA_PILOTA, tinteDe, TINTE_GLSL, TINTE_GLSL_M, TINTE_VERT, TINTE_VERT_MAIN, tinteUniforms, cargaTinte } from './crowdSprites.js';
+import { crowdMesh, figure, nFigs, cabezaPublico, sitPose, cuadrillaDe, eligeFigura, reparte, jovenes, indiceCamiseta, pintaCamiseta, CAMI_GLSL, CAMI_COL, camiUniforms, CUADRILLA_PILOTA, tinteDe, TINTE_GLSL, TINTE_GLSL_M, TINTE_VERT, TINTE_VERT_MAIN, tinteUniforms, cargaTinte } from './crowdSprites.js';
 import { loadChica, hasChica } from './chicas.js';
 import { QUALITY } from '../util/quality.js';
 import { crowdProps } from './crowdProps.js';
@@ -357,7 +357,7 @@ function bakeSet(set, sit, arriba = false, posturas = null) {
       const gl = fig.chica && hasChica(fig.meshy, 'coleta', true) ? await loadChica(fig.meshy, 'coleta', true) : await loadMeshy(fig.meshy, true);
       let azul = null; const txT = await cargaTinte(fig.meshy), mascT = txT?.image ? pixels(txT) : null; let tinte = null;
       for (let r = 0; r < 2; r++) {
-        const c = new GlbChar(gl, MESHY_GAIT);
+        const c = new GlbChar(gl, MESHY_GAIT); cabezaPublico(fig.meshy, c.root);
         c.root.scale.setScalar(gl.userData.fit || 1);
         const sentada = sit && arriba;   // (celebra sentada: la misma postura de quieta, con los brazos arriba)
         if (r === 1 && !sentada) c.playOnce?.('Celebrate', 1); c.update(r === 1 && !sentada ? 0.45 : 0.3);
@@ -409,7 +409,10 @@ export function crowd3d(spots, set = 'futbol', height = 1.45, { sit = false, all
   const conC = cuadrillas && posturas && jovenes(set).length > 0, conT = jovenes(set).length > 0;
   // (y cada uno, su pelo, su prenda de arriba y su pantalón, sin repetir con nadie de la grada: crowdSprites.js tinteDe)
   const tinR = new Float32Array(n * 3).fill(-1);
-  for (let i = 0; i < n; i++) { if (conC) { const c = cuadrillaDe(spots[i], ...CUADRILLA_PILOTA), eq = c && Math.random() < 0.95 ? c : 0, f = eligeFigura(set, eq); figs[i] = indiceCamiseta(set, f, eq); tinR.set(tinteDe(figure(set, f).meshy), i * 3); } else { figs[i] = solo?.length ? solo[Math.floor(Math.random() * solo.length)] : Math.floor(Math.random() * nFigs(set)); if (conT) tinR.set(tinteDe(figure(set, figs[i]).meshy), i * 3); } }
+  // (con cuadrillas, sin dos iguales juntos: crowdSprites.js reparte)
+  const Rc = conC ? reparte(spots, set, (i) => { const c = cuadrillaDe(spots[i], ...CUADRILLA_PILOTA); return c && Math.random() < 0.95 ? c : 0; }) : null;
+  if (Rc) tinR.set(Rc.tin);
+  for (let i = 0; i < n; i++) { if (conC) { figs[i] = indiceCamiseta(set, Rc.figs[i], Rc.eqs[i]); } else { figs[i] = solo?.length ? solo[Math.floor(Math.random() * solo.length)] : Math.floor(Math.random() * nFigs(set)); if (conT) tinR.set(tinteDe(figure(set, figs[i]).meshy), i * 3); } }
   const group = new THREE.Group(), sprites = crowdMesh(spots, set, height, figs, sit, { lamina: !all3d });
   group.add(sprites);
   // banderas, bufandas y pañuelos de la afición

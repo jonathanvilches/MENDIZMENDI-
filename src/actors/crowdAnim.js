@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GlbChar, loadMeshy, MESHY_GAIT, sharpMap } from './glbChar.js';
-import { figure, nFigs, cuadrillaDe, eligeFigura, jovenes, nuevasCuadrillas, pintaCamiseta, CAMI_GLSL, CAMI_COL, camiUniforms, CUADRILLA_PILOTA, tinteDe, TINTE_GLSL, TINTE_VERT, TINTE_VERT_MAIN, tinteUniforms, cargaTinte } from './crowdSprites.js';
+import { figure, nFigs, cabezaPublico, cuadrillaDe, reparte, jovenes, nuevasCuadrillas, pintaCamiseta, CAMI_GLSL, CAMI_COL, camiUniforms, CUADRILLA_PILOTA, TINTE_GLSL, TINTE_VERT, TINTE_VERT_MAIN, tinteUniforms, cargaTinte } from './crowdSprites.js';
 import { crowd3d, pixels, conPiel, LUZ_PROPIA } from './crowd3d.js';
 import { QUALITY } from '../util/quality.js';
 
@@ -234,7 +234,7 @@ function simplifica(g, posada, cell, fino = null) {
 // una figura: su malla con huesos y pesos, la de lejos, la textura con todos sus cuadros y dónde empieza cada movimiento
 async function cocinaFigura(fig, num = 0, culoObj = null) {
   const gl = await loadMeshy(fig.meshy, true);
-  const c = new GlbChar(gl, MESHY_GAIT), root = c.root;
+  const c = new GlbChar(gl, MESHY_GAIT), root = c.root; cabezaPublico(fig.meshy, root);
   root.scale.setScalar(gl.userData.fit || 1);
   c.update(0.3); root.updateMatrixWorld(true);
   const B = {}, todos = []; root.traverse(o => { if (o.isBone) { B[o.name.replace(/[.:]/g, '').replace(/^mixamorig/, '')] = o; todos.push(o); } });
@@ -901,9 +901,11 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
   // (con jóvenes —el público de Herri Pilota—: algo más de un tercio de los trozos, cuadrillas de chicos y chicas con la camiseta de los pelotaris,
   // y en los demás, gente suelta con su ropa; sin ellos, como hasta ahora: casi dos tercios de cada bando, con la prenda teñida)
   nuevasCuadrillas(); const conJ = jovenes(set).length > 0, pinta = pintaCamiseta(set);   // (pinta: crowdSprites.js SIN_CAMISETA)
-  for (let i = 0; i < n; i++) { const c = conJ ? cuadrillaDe(spots[i], ...CUADRILLA_PILOTA) : cuadrillaDe(spots[i], 0.8); equipo[i] = c && Math.random() < (conJ ? 0.95 : 0.86) ? c : 0; figs[i] = eligeFigura(set, equipo[i]); }
-  // (y cada uno, su pelo, su prenda de arriba y su pantalón, sin que se repitan: crowdSprites.js tinteDe; solo con los vecinos de Herri Pilota)
-  const tin = new Float32Array(n * 3).fill(-1); if (conJ) for (let i = 0; i < n; i++) tin.set(tinteDe(figure(set, figs[i]).meshy), i * 3);
+  // (quién se sienta en cada sitio, sin dos iguales juntos y cada uno con su pelo, su prenda de arriba y su pantalón: crowdSprites.js reparte;
+  // los colores, solo con los vecinos de Herri Pilota)
+  const Rp = reparte(spots, set, (i) => { const c = conJ ? cuadrillaDe(spots[i], ...CUADRILLA_PILOTA) : cuadrillaDe(spots[i], 0.8); return c && Math.random() < (conJ ? 0.95 : 0.86) ? c : 0; }, conJ);
+  figs.set(Rp.figs);
+  equipo.set(Rp.eqs); const tin = Rp.tin;
   // (y cómo sigue la pelota: casi todos, unos con más retraso que otros; uno de cada ocho, a lo suyo —hablando, mirando el móvil—)
   const atn = new Float32Array(n * 2); for (let i = 0; i < n; i++) { atn[i * 2] = Math.random() < 0.12 ? 0 : 0.75 + 0.25 * Math.random(); atn[i * 2 + 1] = Math.random(); }
   // (CADA UNO, SU FORMA DE SER, para todo el partido. El autor, 14 dic 2026: «Cada personaje debe tener la calidad máxima e independencia y

@@ -50,6 +50,13 @@ const SETS = {
 // elimínalo. Si tienes que generar más vecinos, genera más vecinos o duplicar». Las cuadrillas siguen juntas y animando a su pelotari, cada uno
 // con su ropa —sin colorado ni azul, PAL_ARRIBA—, hasta que haya vecinos de Meshy que lleven de verdad la camiseta puesta)
 const SIN_CAMISETA = new Set(['aficionPilota']);
+// (LA CABEZA DE LOS JÓVENES DE LAS CUADRILLAS, a la proporción del resto de la grada —16 dic 2026; el autor: «los aficionados de rojo tienen la
+// cabeza muy pequeña y no siguen la identidad visual del resto»—. Medidos de la coronilla a la barbilla, el chico de las cuadrillas mide 6,5
+// cabezas y las chicas 5,7-5,8; los demás adultos de la grada, de 5,3 a 6. Se agranda su hueso de la cabeza, con el pelo, lo justo; sus
+// movimientos no tocan la escala de ningún hueso)
+const CABEZA = { publico_joven_chico_rojo: 1.15, publico_joven_chico_azul: 1.15, publico_joven_chica_roja: 1.07, publico_joven_morena_azul: 1.07, publico_joven_rubia_roja: 1.07, publico_joven_chica_azul: 1.07 };
+/** La cabeza de un espectador a su proporción (root: la figura ya clonada, GlbChar.root) */
+export function cabezaPublico(meshy, root) { const k = CABEZA[meshy]; if (!k || !root) return; let h = null; root.traverse(o => { if (!h && o.isBone && /Head$/.test(o.name)) h = o; }); if (h) h.scale.multiplyScalar(k); }
 /** ¿Se pinta la camiseta de su bando a los de las cuadrillas de este conjunto? (crowdAnim.js, aEquipo; crowd3d.js, retratos con camiseta) */
 export const pintaCamiseta = (set) => !SIN_CAMISETA.has(set);
 const cache = new Map();
@@ -107,7 +114,8 @@ const I_ARRIBA = rango(I_BLANCO.at(-1) + 1, PAL_ARRIBA.length), I_ABAJO = rango(
 export const TINTE_PAL = (() => { const f = new Float32Array(PAL.length * 3), c = new THREE.Color(); PAL.forEach((h, i) => { c.set(h); f[i * 3] = c.r; f[i * 3 + 1] = c.g; f[i * 3 + 2] = c.b; }); return f; })();
 let barajas = new Map();
 /** El pelo, la prenda de arriba y el pantalón del siguiente espectador con el vecino «meshy» (números de TINTE_PAL), sin repetir. */
-export function tinteDe(meshy) {
+// (evita: los tonos de pelo —grupoPelo— que ya llevan los iguales de al lado; se busca en las próximas cartas de la baraja uno que no lo sea)
+export function tinteDe(meshy, evita = null) {
   let b = barajas.get(meshy);
   if (!b?.length) {
     const pelo = /abuel/.test(meshy) ? I_BLANCO : /50/.test(meshy) ? [...I_PELO, ...I_CANAS] : I_PELO;
@@ -115,7 +123,34 @@ export function tinteDe(meshy) {
     for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; }
     barajas.set(meshy, b);
   }
+  if (evita?.size) for (let k = b.length - 1; k >= Math.max(0, b.length - 24); k--) if (!evita.has(grupoPelo(b[k][0]))) return b.splice(k, 1)[0];
   return b.pop();
+}
+// (los tonos de pelo que se distinguen de un vistazo: negro, castaño oscuro, castaño claro, rubio, cobrizo; las canas y el blanco, aparte)
+const GRUPO_PELO = [0, 0, 1, 1, 2, 3, 4];
+const grupoPelo = (p) => (p >= 0 && p < GRUPO_PELO.length ? GRUPO_PELO[p] : 5 + (p >= PAL_PELO.length + PAL_CANAS.length));
+// (los jóvenes de las dos camisetas son tres cuerpos: el chico colorado y el azul, la chica colorada y la morena azul, la rubia colorada y la chica azul)
+const CUERPO = { publico_joven_chico_azul: 'publico_joven_chico_rojo', publico_joven_morena_azul: 'publico_joven_chica_roja', publico_joven_chica_azul: 'publico_joven_rubia_roja' };
+/**
+ * Quién se sienta en cada sitio y con qué colores, SIN DOS IGUALES JUNTOS (16 dic 2026; el autor: «que no parezcan todos iguales»).
+ * Una cuadrilla de un color elige entre tres jóvenes, y dos o tres iguales acababan uno al lado del otro: de varias figuras posibles se
+ * queda la que tiene a su igual más lejos (así, en una cuadrilla, se alternan), y si aun así hay uno igual a menos de R, con otro tono
+ * de pelo. eqDe(i): de qué bando es el sitio i (0, 1 o 2). Devuelve las figuras, los bandos y los colores (tinteDe) de cada sitio.
+ */
+export function reparte(spots, set, eqDe, conTinte = true) {
+  const n = spots.length, figs = new Int16Array(n), eqs = new Uint8Array(n), tin = new Float32Array(n * 3).fill(-1), cu = new Array(n), R = 2.6, C = new Map();
+  const cuerpo = (f) => { const m = figure(set, f)?.meshy || f; return CUERPO[m] || m; };
+  const iguales = (i, k, fn) => { const [x, y, z] = spots[i], cx = Math.floor(x / R), cz = Math.floor(z / R);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const j of C.get(cx + a + ',' + (cz + b)) || []) if (cu[j] === k) fn(j, Math.hypot(x - spots[j][0], y - spots[j][1], z - spots[j][2])); };
+  const lejos = (i, k) => { let m = 9; iguales(i, k, (j, d) => { if (d < m) m = d; }); return m; };
+  for (let i = 0; i < n; i++) {
+    const eq = eqs[i] = eqDe(i); let f = eligeFigura(set, eq), d = lejos(i, cuerpo(f));
+    for (let t = 0; t < 6 && d < R; t++) { const g = eligeFigura(set, eq), e = lejos(i, cuerpo(g)); if (e > d) { f = g; d = e; } }
+    figs[i] = f; cu[i] = cuerpo(f);
+    if (conTinte) { const ev = new Set(); iguales(i, cu[i], (j, dd) => { if (dd < R && tin[j * 3] >= 0) ev.add(grupoPelo(tin[j * 3])); }); tin.set(tinteDe(figure(set, f).meshy, ev), i * 3); }
+    const key = Math.floor(spots[i][0] / R) + ',' + Math.floor(spots[i][2] / R); (C.get(key) || C.set(key, []).get(key)).push(i);
+  }
+  return { figs, eqs, tin };
 }
 // (en la tarjeta gráfica: cada parte, del color nuevo por la claridad de cada punto con respecto a la media de esa parte —uTinteL—, así
 // quedan las arrugas, las sombras y los mechones; uTinte, la imagen de las partes; vTP, vTA, vTB, los tres colores del espectador.
@@ -214,7 +249,7 @@ function crowdAtlas(set = 'futbol', sit = false) {
     for (let i = 0; i < N; i++) {
       const gl = await loadMeshy(figure(set, i).meshy, true);
       for (let r = 0; r < rows; r++) {
-        const c = new GlbChar(gl, MESHY_GAIT), cheer = r % 2 === 1;
+        const c = new GlbChar(gl, MESHY_GAIT), cheer = r % 2 === 1; cabezaPublico(figure(set, i).meshy, c.root);
         c.root.scale.setScalar(gl.userData.fit || 1);
         // filas 0 y 2: quieto (sentado en la grada) mirando al campo; filas 1 y 3: celebrando (brazos arriba); las dos
         // de abajo, de espaldas (las que se ven desde detrás de la grada)
