@@ -4,6 +4,7 @@ import { arqDe, ARQ_LOOK, MODELOS } from '../data/frontonArq.js';
 import { LUGAR, CAMPO } from '../data/frontonLugar.js';
 import { ENTORNO } from '../data/frontonEntorno.js';
 import * as THREE from 'three';
+import { giraMuelle } from '../util/math.js';
 import { armSwing, GlbRig, loadMeshy, hasMeshy, loadedMeshy, fullTexFor, avatarIsGirl, meshyBust, BOTILLEROS_NUEVOS, sueltaModelos, sombrasPies } from '../actors/glbChar.js';
 import { sillasDe, MIRA_SENTADO, ASIENTO_Y, DESC, BOTILLEROS, botilleroDe } from '../pelota/botillero.js';
 import { figure, nFigs } from '../actors/crowdSprites.js';
@@ -137,7 +138,13 @@ function makeJueces(G, C) {
 // Lo que te dice sale en la ventana de charla de los vecinos (onEvent 'botillero', que se abre cuando ya ha llegado:
 // userData.llegado) y, si pierdes varios tantos seguidos, en su burbuja ('botilleroDice')
 export const botilleroTuyo = () => botilleroDe(profile().botillero);
-const PASO_BOT = 1.2, GIRO_BOT = 3.6;   // (a qué paso anda, m/s, y cuánto gira como mucho, rad/s)
+const PASO_BOT = 1.2, GIRO_BOT = 2.0, GIRO_BOT_QUIETO = 1.5;   // (a qué paso anda, m/s, y cuánto gira como mucho, rad/s: andando y en el sitio)
+// (ANDAR Y GIRAR CON LÓGICA —16 dic 2026; el autor: «Todos los movimientos tienen que ser orgánicos y que tengan una lógica. No giros que
+// resbalen»—: el botillero giraba a 3,6 rad/s fijos, 206° por segundo, de golpe, y echaba a andar hacia su sitio aunque mirara a otro lado,
+// deslizándose de lado o de espaldas mientras se giraba. Ahora primero se vuelve —un muelle, giraMuelle, que arranca y frena; quieto,
+// con sus pies dando los pasos del giro, glbChar.js _anclaPies— y anda solo hacia donde mira: lo que no mira, no avanza. Y llega frenando,
+// hasta 0,3 m/s en el último palmo, no a 0,45 de golpe)
+const pasoBot = (d, err) => Math.min(PASO_BOT, Math.max(0.3, d * 1.8)) * Math.max(0, Math.cos(err)) ** 2;
 // (sentado: la malla de su figura de la grada en su postura de reposo, a su tamaño de verdad, cocinada para un asiento de
 // la altura de estas sillas. Los pies, en el suelo; la espalda, centímetro y medio delante del respaldo, medida en su malla)
 async function sentadoBotillero(persona) {
@@ -794,10 +801,10 @@ function charlaBotillero(a, dt, bola, M) {
   // (andando hasta dest, mirando adonde va; al llegar se vuelve hacia yawFin. true cuando ya está y mira donde toca)
   const anda = (dest, yawFin) => { const dx = dest.x - o.position.x, dz = dest.z - o.position.z, d = Math.hypot(dx, dz);
     let v = 0, hacia = yawFin;
-    if (d > 0.02) { v = Math.min(PASO_BOT, Math.max(0.45, d * 2.4)); const k = Math.min(1, v * dt / d); o.position.x += dx * k; o.position.z += dz * k; hacia = Math.atan2(dx, dz); }
+    if (d > 0.02) { hacia = Math.atan2(dx, dz); v = pasoBot(d, giroCorto(hacia - o.rotation.y)); const k = Math.min(1, v * dt / d); o.position.x += dx * k; o.position.z += dz * k; }
     else { o.position.x = dest.x; o.position.z = dest.z; }
-    const g = giroCorto(hacia - o.rotation.y), paso = GIRO_BOT * dt; o.rotation.y += Math.abs(g) <= paso ? g : Math.sign(g) * paso;
-    a.update(dt, v, true, 0); return v === 0 && Math.abs(giroCorto(yawFin - o.rotation.y)) < 0.05; };
+    o.rotation.y = giraMuelle(a, o.rotation.y, hacia, dt, v > 0.2 ? 4 : 3.2, v > 0.2 ? GIRO_BOT : GIRO_BOT_QUIETO);
+    a.update(dt, v, true, a.yawV || 0); return d <= 0.02 && Math.abs(giroCorto(yawFin - o.rotation.y)) < 0.05 && Math.abs(a.yawV || 0) < 0.2; };
   C.t += dt;
   if (C.fase === 'levanta' || C.fase === 'sienta') {
     const sube = C.fase === 'levanta', k = Math.min(1, C.t / (sube ? CHARLA.levanta : CHARLA.sienta)), u = sube ? k : 1 - k;
@@ -843,15 +850,14 @@ function mueveBotillero(a, D, dt, bola, M) {
   const dx = a.pie.x - o.position.x, dz = a.pie.z - o.position.z, d = Math.hypot(dx, dz);
   let v = 0, hacia = a.yawMira;
   if (!u.llegado && d > 0.02) {   // (los dos últimos palmos, más despacio, como quien llega)
-    v = Math.min(PASO_BOT, Math.max(0.45, d * 2.4)); const k = Math.min(1, v * dt / d);
-    o.position.x += dx * k; o.position.z += dz * k; hacia = Math.atan2(dx, dz);
+    hacia = Math.atan2(dx, dz); v = pasoBot(d, giroCorto(hacia - o.rotation.y)); const k = Math.min(1, v * dt / d);
+    o.position.x += dx * k; o.position.z += dz * k;
   } else if (!u.llegado) { o.position.x = a.pie.x; o.position.z = a.pie.z; }
-  const g = giroCorto(hacia - o.rotation.y), paso = GIRO_BOT * dt;
-  o.rotation.y += Math.abs(g) <= paso ? g : Math.sign(g) * paso;
-  if (!u.llegado && v === 0 && Math.abs(giroCorto(a.yawMira - o.rotation.y)) < 0.05) { u.llegado = true; a.hablaHasta = 6; }
+  o.rotation.y = giraMuelle(a, o.rotation.y, hacia, dt, v > 0.2 ? 4 : 3.2, v > 0.2 ? GIRO_BOT : GIRO_BOT_QUIETO);
+  if (!u.llegado && d <= 0.02 && Math.abs(giroCorto(a.yawMira - o.rotation.y)) < 0.05 && Math.abs(a.yawV || 0) < 0.2) { u.llegado = true; a.hablaHasta = 6; }
   // (el botillero nuevo, al llegar, le habla con las manos unos segundos —su «Talk with Right Hand Open» de Meshy— y luego se queda escuchando)
   if (u.llegado && a.sentadoRig && (a.hablaHasta > 0 || a.consejo)) { a.hablaHasta -= dt; hablaBotillero(a, dt); }
-  a.update(dt, v, true, 0);
+  a.update(dt, v, true, a.yawV || 0);
 }
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // (la burbuja de tu botillero: su cara, su nombre y lo que te dice; no para el juego. En el móvil, abajo en el centro, entre el
@@ -1138,9 +1144,11 @@ function paseoJuez(j, dt, M = null) {
       if (dist < 0.9 && delante > -0.1) { j.speed = 0; P.llega = false; j.mira = P.to; return; } } }
   if (d > 0.06) {
     const want = Math.atan2(dx, dz), giro = Math.atan2(Math.sin(want - j.heading), Math.cos(want - j.heading));
-    j.heading += giro * (1 - Math.exp(-6 * dt));
+    // (con un muelle, como los botilleros —giraMuelle—: antes se acercaba a su rumbo un 10 % por imagen, y al empezar a darse la vuelta
+    // giraba a más de 1.000° por segundo)
+    j.heading = giraMuelle(P, j.heading, want, dt, 4, 2.0);
     // (primero se gira hacia donde va y luego anda: si tiene que darse la vuelta, no echa a andar de lado; y frena al llegar)
-    const v = Math.min(P.v || PASEO_V, 0.45 + d * 1.4) * Math.max(0, Math.cos(giro));
+    const v = Math.min(P.v || PASEO_V, 0.3 + d * 1.4) * Math.max(0, Math.cos(giro)) ** 2;
     j.speed = v * Math.exp(8 * dt);   // (Actor.update la frena a cero sin su ruta; así queda en v en este fotograma)
     j.mira = null; P.llega = false;
   } else {

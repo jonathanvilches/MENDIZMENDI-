@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { groundHeight } from '../world/heightfield.js';
 import { resolve, addMover, MOVERS } from '../world/colliders.js';
 import { requestPath, walkable, segClear } from '../world/nav.js';
-import { damp, dampAngle } from '../util/math.js';
+import { damp, dampAngle, giraMuelle } from '../util/math.js';
 import { setOutlines } from './minifig.js';
 import { buildNpc, npcsReady } from './npcGlb.js';
 import { makeBlob } from '../util/blob.js';
@@ -154,7 +154,9 @@ export class Actor {
     // pequeños giros, y los pies giraban sobre el suelo; el autor, 14 dic 2026, noche: «No quiero que nadie resbale o se gire resbalando»)
     if (this.lookAt && this.speed < 0.3) { const want = Math.atan2(this.lookAt.x - this.pos.x, this.lookAt.z - this.pos.z), dif = Math.abs(Math.atan2(Math.sin(want - this.heading), Math.cos(want - this.heading)));
       if (dif > 0.8) this._vuelve = true; else if (dif < 0.12) this._vuelve = false;
-      if (this._vuelve) this.heading = dampAngle(this.heading, want, 4, dt); } else this._vuelve = false;
+      // (y el cuerpo, con un muelle —giraMuelle—: dampAngle empezaba a toda velocidad, 180° por segundo, y frenaba al final; ahora arranca,
+      // gira como mucho a 85° por segundo y frena. 16 dic 2026)
+      const G = this._giroMira ||= {}; if (this._vuelve) this.heading = giraMuelle(G, this.heading, want, dt, 3.2, 1.5); else G.yawV = 0; } else { this._vuelve = false; if (this._giroMira) this._giroMira.yawV = 0; }
     // la altura sube y baja con el suelo poco a poco (un escalón se sube, no se salta de golpe)
     const g = this.alto ?? groundHeight(this.pos.x, this.pos.z);
     this.pos.y = this.moved > 0 ? damp(this.pos.y, g, 16, dt) : g;

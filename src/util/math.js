@@ -5,6 +5,14 @@ export const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1
 export const damp = (a, b, lambda, dt) => lerp(a, b, 1 - Math.exp(-lambda * dt));
 export const angleDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 export const dampAngle = (a, b, lambda, dt) => a + angleDiff(a, b) * (1 - Math.exp(-lambda * dt));
+// (GIRAR COMO UNA PERSONA: un muelle con velocidad —arranca poco a poco, gira y frena al llegar— y un tope, sin el salto del principio
+// de dampAngle —que empieza a toda velocidad— ni el giro a velocidad fija, de robot. El autor, 15 dic 2026: «No giros que resbalen o
+// movimientos rápidos». s guarda la velocidad de giro, s.yawV; w0, lo vivo del muelle; vMax, rad/s. Devuelve el ángulo nuevo)
+export const giraMuelle = (s, a, b, dt, w0 = 3.4, vMax = 1.8) => {
+  const err = angleDiff(a, b); let v = s.yawV || 0;
+  if (Math.abs(err) < 0.004 && Math.abs(v) < 0.03) { s.yawV = 0; return b; }
+  v += (w0 * w0 * err - 2 * w0 * v) * Math.min(dt, 0.1); v = clamp(v, -vMax, vMax); s.yawV = v; return a + v * dt;
+};
 
 // Números al azar repetibles: la misma semilla da siempre la misma serie
 export function mulberry32(seed) {
