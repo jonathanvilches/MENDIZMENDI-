@@ -322,7 +322,7 @@ export class PelotaMatch {
   // de ahí arrancan con los jueces; sin «¡Salen los pelotaris!»: el panel va justo después de la llegada)
   preparaEntrada() {
     this.entra = null;
-    if (this.habraFila()) { this.esperaFila(); return; }
+    if (this.habraFila()) { this.filaPend = true; this.esperaFila(); return; }
     if (navigator.webdriver && !window.__entrada) return;   // (en las pruebas automáticas, directamente al panel)
     const g = this.game, co = COURT.W / 2 + Math.min(1.6, (this.court.contra || 2.6) * 0.55), fondo = COURT.REBOTE - 2;
     const orden = (id) => (g.side(id) === 'rival' ? 0 : 2) + (/Mate$/.test(id) ? 1 : 0);
@@ -347,12 +347,17 @@ export class PelotaMatch {
     fila.forEach((k, i) => { sitio[k] = (i - (fila.length - 1) / 2) * CERE.sep; });
     return { at, sitio, ids };
   }
-  // (los pelotaris, esperando donde arranca la fila —a CERE.fila metros de su sitio, hacia el fondo—, quietos y de cara a su camino)
+  // (los pelotaris, esperando donde arranca la fila —a CERE.fila metros de su sitio, hacia el fondo—, quietos y de cara a su camino; y los
+  // dos jueces con ellos, cada uno en su sitio de la fila. Hasta la salida: filaPend, que también la vuelve a poner si el panel rehace el
+  // partido —newGame, al cambiar el nivel o los tantos—: el autor, 16 dic 2026, con su captura de la elección de material, «están los
+  // pelotaris como en el frontón y luego lo que hacen es salir otra vez con los jueces»)
   esperaFila() {
-    const g = this.game, { at, sitio, ids } = this.filaCere(CERE.x, CERE.z);
+    const g = this.game, { at, sitio, ids } = this.filaCere(CERE.x, CERE.z), [dx, dz] = CERE.d, yaw = Math.atan2(dx, dz);
     for (const id of ids) { const P = g.players[id], p = at(0, sitio[id]), d0 = at(0, sitio[id] + CERE.fila); if (!P) continue;
       P.x = d0.x; P.z = d0.z; P.speed = 0; P.vx = 0; P.vz = 0; P.yaw = Math.atan2(p.x - d0.x, p.z - d0.z); P.yawV = 0; }
     this.slide = {};   // (la figura aparece ahí, sin deslizarse desde donde estaba)
+    const juez = (k) => ({ ...at(0, sitio[k]), yaw, desde: at(0, sitio[k] + CERE.fila) });
+    try { this.juecesCere?.('espera', [juez('J4'), juez('J7')]); } catch (e) { /* sin jueces que colocar */ }
   }
   saleEntrada(despues) {
     const E = this.entra; if (!E) { despues(); return; }
@@ -539,6 +544,7 @@ export class PelotaMatch {
     if (this.game.reto) this.retoMarcador();
     this.dianaPon();
     this.lastSwing = { you: 0, rival: 0, youMate: 0, rivalMate: 0 };
+    if (this.filaPend) this.esperaFila();   // (el panel rehace el partido: siguen esperando al fondo la salida en fila)
   }
   // el nombre de cada lado: el pelotari o, por parejas, los dos
   // (por parejas, siempre primero el delantero y luego el zaguero; el autor, 30 nov 2026: «el de adelante es el delantero y el
@@ -765,6 +771,7 @@ export class PelotaMatch {
   // una moneda plana dibujada sobre un fondo oscuro y la pantalla quedaba sosa (octubre de 2026); luego, una tarjeta con su
   // figura de cuerpo entero, que el autor pidió cambiar por las cartas (noviembre de 2026)
   tossChapa(directo = false) {
+    this.filaPend = false;   // (empieza la salida —o el sorteo sin ella—: el partido ya no la espera)
     const t = this.txt, TS = t.toss || TEXT.es.toss, C = this.cols, de = (col) => (C.you === col ? 'you' : 'rival');
     const nom = (sd) => this.nomLimpio(sd), temp = (sd) => this.tempDe(sd);
     const L = this.fichaList(), quien = (col) => L.find(p => p.id === de(col));
@@ -2788,7 +2795,10 @@ export class PelotaMatch {
       { const C2 = side.rig?.char; if (C2) C2.conBotella = !!(BEBE_DESCANSO && ch && C2.bebe);
         if (BEBE_DESCANSO && D && ch && C2?.bebe && !(D.bebe ||= {})[who] && this.t - D.tDentro > (who === 'you' ? 1.3 : 2.8)) { D.bebe[who] = true; C2.bebe(); } }
       // (aún volviendo: el saque espera, game.js; y hasta que se acaba el fundido de la vuelta del descanso)
-      (g.lejos ||= {})[who] = Math.hypot(S.ox, S.oz) > 0.5 || !!CH || !!(D && D.fin != null && !(D.fuera && this.t - D.tFuera > DESC.fundido.negro));
+      // (y EL QUE TE PASA LA PELOTA, mientras siga andando —16 dic 2026; el autor, con su vídeo: «pasa la pelota por detrás del cuerpo de una
+      // manera muy extraña»—: a medio metro de su sitio ya contaba como llegado y botaba y pasaba andando, de espaldas a ti, con la pelota
+      // saliendo por detrás de la cadera. Ahora, hasta que se para —y entonces se vuelve hacia ti—, no empieza)
+      (g.lejos ||= {})[who] = Math.hypot(S.ox, S.oz) > 0.5 || (g.phase === 'serveWait' && who === g.quienBota?.() && (S.v || 0) > 0.45) || !!CH || !!(D && D.fin != null && !(D.fuera && this.t - D.tFuera > DESC.fundido.negro));
       S.x = px; S.z = pz;
       // (la pelota, al alcance de la mano: el que va a golpear se estira hacia ella en sus últimas décimas, lo justo para que
       // su mano llegue, y vuelve a su sitio después del golpe. Solo en la imagen: el juego sigue con su sitio. Medido en
@@ -3237,7 +3247,9 @@ export class PelotaMatch {
     // la altura de la cintura, mientras la lleva y la bota; en el pase, la cámara la sigue hasta ti; y al recogerla, con un corte,
     // la cámara de juego para sacar)
     const RPc = !saqueRv && this.camDyn && !this.tour && g.mode === 'match' ? this.ritoInfo() : null;
-    const ritoRv = !!RPc && g.side(RPc.sv) === 'you' && g.side(RPc.quien) === 'rival' && RPc.r.fase !== 'recibido' && !!g.players[RPc.quien];
+    // (solo cuando ya está en su sitio y empieza: antes la cámara se iba a su sitio mientras él aún volvía andando, y unos segundos se veía la
+    // pared vacía hasta que entraba por un lado)
+    const ritoRv = !!RPc && RPc.listo && g.side(RPc.sv) === 'you' && g.side(RPc.quien) === 'rival' && RPc.r.fase !== 'recibido' && !!g.players[RPc.quien];
     if (ritoRv) {
       const Q = g.players[RPc.quien], Y = g.players[RPc.sv] || Q, q = RPc.r.fase === 'pasa' ? Math.min(1, RPc.r.q) : 0, e = q * q * (3 - 2 * q);
       const fx = Q.x + (Y.x - Q.x) * e * 0.55, fz = Q.z + (Y.z - Q.z) * e * 0.55;

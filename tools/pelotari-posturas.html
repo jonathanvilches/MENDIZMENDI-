@@ -25,7 +25,7 @@ const base = new Map(Object.values(huesos).map(b => [b, [b.quaternion.clone(), b
 const reset = () => { for (const [b, [q, p]] of base) { b.quaternion.copy(q); b.position.copy(p); } };
 const giros = preparaGiros(mod), mixer = new THREE.AnimationMixer(mod), orig = JSON.parse(JSON.stringify(ARMADOS));
 // (para los laboratorios de la piel —tools/hombro-*.mjs—: la escena, el modelo y el renderizador)
-window.__lab = { THREE, mod, escena, renderer, caja, huesos };
+window.__lab = { THREE, mod, escena, renderer, caja, huesos, gltf };
 const hueso = (n) => Object.values(huesos).find(b => b.name.replace(/^mixamorig:?/, '') === n);
 const CAMS = { lado: [-4.4, 1.2, 0.2], frente: [-2.9, 1.35, 3.6], atras: [-2.2, 1.6, -3.9], frontal: [0, 1.25, 4.4] };
 // (una postura: { pose: 'Saque', cambios: {...} } con lo que se cambia de ARMADOS; o un instante de un clip: { clip, t })

@@ -455,13 +455,14 @@ const G_RODILLA_ARRIBA = { ...REPOSO_N, ...PIERNAS_RODILLAS, c: [0, -0.33, 0], H
 // llegaba y se quedaba estirado hacia delante, como señalando; 5 dic 2026)
 const G_SECA = { ...REPOSO_N, S: [6, 0, 0], S1: [3, 0, 0], N: [12, 0, 0], Hd: [18, -8, 0], Rm: [0.05, 1.22, 0.16], Rc: [-1, 0.2, 0.3], RtN: 0 };
 const G_SECA2 = { ...G_SECA, Hd: [18, 5, 0], Rm: [-0.01, 1.23, 0.16] };
-// (se frota las manos y se las sopla, entre tanto y tanto y antes de restar, como en los dos partidos de Altuna III: las palmas
-// juntas delante del pecho, que suben y bajan una contra otra, y luego juntas delante de la boca, con la cabeza bajando a
-// ellas. Las muñecas, a 11 cm una de otra: más juntas, las manos se cruzaban; 5 dic 2026)
-const G_FROTA = { ...REPOSO_N, S: [6, 0, 0], S1: [3, 0, 0], N: [10, 0, 0], Hd: [12, 0, 0],
-  Rm: [-0.055, 0.97, 0.25], Rc: [-0.3, -1, -0.4], RtN: 10, Lm: [0.055, 0.93, 0.24], Lc: [0.3, -1, -0.4], LtN: -10 };
-const G_FROTA2 = { ...G_FROTA, Rm: [-0.055, 0.93, 0.24], Lm: [0.055, 0.97, 0.25] };
-const G_SOPLA2 = { ...G_FROTA, N: [12, 0, 0], Hd: [16, 0, 0], Rm: [-0.065, 1.13, 0.17], Rc: [-0.5, -1, -0.2], Lm: [0.065, 1.13, 0.17], Lc: [0.5, -1, -0.2] };
+// (SE APRIETA LOS TACOS —16 dic 2026; el autor: «los pelotaris sí que hacen un movimiento como de tocarse los tacos con una mano…
+// como si se apretaran los tacos para pegárselo a la mano, pero nuestros pelotaris a veces hacen un movimiento como que entrecruzan las
+// manos»—. Antes se frotaba las palmas y se las soplaba: las manos se metían 3 cm una en otra con los dedos cruzados a 60-80°, medido en su
+// malla. Ahora las dos manos suben delante de la tripa, la cabeza baja a mirarlas, y una aprieta tres veces los tacos de la otra, palma
+// contra palma. Aquí solo el cuerpo y las manos cerca una de otra, sin tocarse; el contacto exacto —una palma encima de la otra, nada
+// dentro— lo pone el partido, imagen a imagen: tacosLimpio, fronton.js)
+const G_TACOS = { ...REPOSO_N, S: [6, 0, 0], S1: [3, 0, 0], N: [12, 0, 0], Hd: [18, 0, 0],
+  Rm: [-0.08, 0.95, 0.24], Rc: [-0.4, -1, -0.4], RtN: 10, Lm: [0.08, 0.93, 0.24], Lc: [0.4, -1, -0.4], LtN: -10 };
 // (se sopla la mano: la palma hacia arriba junto a la boca y la cabeza bajando a ella; luego la sacude)
 const G_SOPLA = { ...REPOSO, c: [0, -0.01, 0], S: [6, 0, 0], S1: [3, 0, 0], N: [10, 0, 0], Hd: [14, -10, 0],
   Rm: [-0.06, 1.12, 0.12], Rc: [-0.6, -1, 0], Rt: 60, Rw: -10 };
@@ -476,8 +477,7 @@ const GESTOS_NUEVO = {
   Sad: [T(0, REPOSO_N), T(0.35, G_PROTESTA), T(0.8, { ...G_PROTESTA, Hd: [-18, 4, 0], Rm: [-0.43, 0.93, 0.25], Lm: [0.43, 0.93, 0.25] }), T(1.25, G_PROTESTA), T(1.85, REPOSO_N)],
   Victoria: [T(0, REPOSO_N), T(0.35, G_AGACHA), T(0.8, G_RODILLA_PUNOS), T(1.3, { ...G_RODILLA_PUNOS, Hd: [18, -6, 0] }), T(1.85, G_RODILLA_ARRIBA),
     T(2.7, { ...G_RODILLA_ARRIBA, Hd: [-24, 4, 0], S: [-8, 0, 0] }), T(3.25, G_AGACHA), T(3.75, G_V), T(4.3, REPOSO_N)],
-  Frota: [T(0, REPOSO_N), T(0.3, G_FROTA), T(0.45, G_FROTA2), T(0.6, G_FROTA), T(0.75, G_FROTA2), T(0.9, G_FROTA), T(1.2, G_SOPLA2),
-    T(1.6, { ...G_SOPLA2, Hd: [18, 0, 0] }), T(2.0, REPOSO_N)],
+  Tacos: [T(0, REPOSO_N), T(0.4, G_TACOS), T(0.8, { ...G_TACOS, Hd: [20, -3, 0] }), T(1.2, { ...G_TACOS, Hd: [19, 2, 0] }), T(1.55, G_TACOS), T(2.0, REPOSO_N)],
   Seca: [T(0, REPOSO_N), T(0.4, G_SECA), T(0.65, G_SECA2), T(0.9, G_SECA), T(1.15, G_SECA2), T(1.6, REPOSO_N)],
   // (las manos en las rodillas, resoplando: el pecho sube y baja)
   Rodillas: [T(0, REPOSO_N), T(0.45, G_RODILLAS), T(0.85, { ...G_RODILLAS, S: [17, 0, 0], N: [-26, 0, 0] }), T(1.25, G_RODILLAS), T(1.65, { ...G_RODILLAS, S: [17, 0, 0], N: [-26, 0, 0] }), T(2.05, G_RODILLAS), T(2.6, REPOSO_N)],
@@ -815,8 +815,11 @@ const SAQ_SIG = { ...ESPERA, ...SIGUE_P, c: [0.03, -0.16, 0.06], H: [10, 30, 0],
 const SAQUE_A_MANO = !SIN_('__saqueViejo');
 if (SAQUE_A_MANO) MOVS_NUEVO.SaqueGFull = [T(0, SAQ_BOTA), T(0.25, SAQ_PREP), T(SAQ_A, mec(SAQ_ARMA, 110, 1.1)), T(+(SAQ_A + 0.12).toFixed(3), mec(SAQ_BAJA, 90, 1.1)),
   T(SAQ_I, mec(SAQ_IMP, 175, 1.05)), T(+(SAQ_I + 0.18).toFixed(3), mec(SAQ_SIG, 125, 1.1)), T(+(SAQ_I + 0.27).toFixed(3), mec(SAQ_SIG, 125, 1.1)), T(+(SAQ_I + 0.62).toFixed(3), GUARDIA)];   // (acaba el recorrido hacia la izquierda, se queda un instante y vuelve a la guardia: la posición de defensa)
-const SOLO_NUEVO = { CortadaFull: 'Cortada', Rodillas: 'Manos en las rodillas', Victoria: 'De rodillas al ganar', Seca: 'Se seca con la muñequera', Frota: 'Se frota y se sopla las manos' };
+const SOLO_NUEVO = { CortadaFull: 'Cortada', Rodillas: 'Manos en las rodillas', Victoria: 'De rodillas al ganar', Seca: 'Se seca con la muñequera', Tacos: 'Se aprieta los tacos' };
 export const _movs = MOVS;
+// (para los laboratorios de gestos —tools/_tmp-ver—: hornear unas poses clave sueltas, con las poses de base a mano)
+export const _horneaPrueba = (scene, keys) => { const M = montaje(scene); return M ? hornea(M, 'Prueba', keys, false) : null; };
+export const _posesBase = () => ({ REPOSO, REPOSO_N, G_TACOS, G_SOPLA, G_SACUDE, ESPERA });
 // (izquierda y lateral a la izquierda: los de la derecha, en espejo)
 const ESPEJO = { DejadaBajaFull: ['DejadaBajaLFull', 'Dejada de abajo de izquierda'], BoteProntoFull: ['BoteProntoLFull', 'Bote pronto de izquierda'], BesagainFull: ['BesagainLFull', 'Besagain de izquierda'], GanchoFull: ['GanchoLFull', 'Gancho de izquierda'], VoleaFull: ['VoleaLFull', 'Volea de izquierda'], DejadaFull: ['DejadaLFull', 'Dejada de izquierda'], HitFull: ['HitLFull', 'Izquierda'], LowFull: ['LowLFull', 'Sotamano de izquierda'], HighFull: ['HighLFull', 'Golpe alto de izquierda'], ShuffleR: ['ShuffleL', 'Lateral a la izquierda'] };
 // (los cortes del juego: desde el armado, que la postura ya puso mientras llegaba la pelota)

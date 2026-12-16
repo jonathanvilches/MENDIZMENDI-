@@ -1055,6 +1055,63 @@ function aplausoLimpio(ch, dt) {
   dedosSueltos(A.MLeft, A.k, 0.25); dedosSueltos(A.MRight, A.k, 0.25);
   if (A.k > 0.95 && (A.med ?? 0) < 1.5) { A.med = (A.med ?? 0) + dt; R.updateMatrixWorld(true); A.gL = Math.max(A.gL ?? 0, grosorPalma(R, A, 'Left')); A.gR = Math.max(A.gR ?? 0, grosorPalma(R, A, 'Right')); }
 }
+// SE APRIETA LOS TACOS, PALMA CONTRA PALMA (16 dic 2026; el autor: «los pelotaris sí que hacen un movimiento como de tocarse los tacos con una
+// mano… como si se apretaran los tacos para pegárselo a la mano, pero nuestros pelotaris a veces hacen un movimiento como que entrecruzan las
+// manos… que los movimientos sean orgánicos, naturales y lógicos»). En el gesto Tacos (pelotaMoves.js) una mano —una vez la izquierda, la
+// siguiente la derecha— se queda delante de la tripa con la palma arriba, algo vuelta hacia la otra, y la otra baja encima, palma contra palma:
+// aprieta tres veces, y en cada una se desliza 2 cm hacia los dedos, como quien pega una cinta. Entre las dos, lo que abultan sus palmas, medido
+// en su piel (grosorSoloPalma): ninguna se mete en la otra ni los dedos se cruzan entre sí. Al llegar y al irse, la de encima, desde más arriba
+const TACOS_CLIP = /^Tacos/, _tkF = new THREE.Vector3(), _tkI = new THREE.Vector3(), _tkN = new THREE.Vector3(), _tkD = new THREE.Vector3(), _tkNp = new THREE.Vector3(), _tkDp = new THREE.Vector3(),
+  _tkC = new THREE.Vector3(), _tkW = new THREE.Vector3(), _tkH = new THREE.Vector3(), _tkP = new THREE.Vector3(), _tkQ = new THREE.Quaternion();
+const _tkSs = (a, b, x) => THREE.MathUtils.smoothstep(x, a, b);
+// (lo que abulta la palma —sin los dedos— desde el hueso de la mano hacia donde mira: los puntos de su piel que mueve sobre todo ese hueso)
+function grosorSoloPalma(R, T, s) {
+  const V = T.vp ||= (() => { const L = { Left: [], Right: [] }; R.traverse(m => { if (!m.isSkinnedMesh) return; const nb = m.skeleton.bones.map(b => b.name), si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight; if (!si) return;
+    for (let i = 0; i < si.count; i++) { let best = -1, bw = 0; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > bw) { bw = w; best = si.getComponent(i, k); } } const n = nb[best] || '';
+      if (/(^|:|rig)LeftHand$/.test(n)) L.Left.push([m, i]); else if (/(^|:|rig)RightHand$/.test(n)) L.Right.push([m, i]); } }); return L; })();
+  if (!V[s].length) return null;
+  const M = T['M' + s]; manoEjes(M, _tkD, _tkN); const w = M.ha.getWorldPosition(_tkH); let mx = 0;
+  for (const [m, i] of V[s]) mx = Math.max(mx, m.getVertexPosition(i, _tkP).applyMatrix4(m.matrixWorld).sub(w).dot(_tkN)); return mx;
+}
+function centroPalma(M, h, out) { M.ha.getWorldPosition(_tkH); return out.copy(M.mid.getWorldPosition(out)).sub(_tkH).normalize().multiplyScalar(h).add(_tkH); }
+function tacosLimpio(ch, dt) {
+  const R = ch?.root; if (!R) return; const os = ch.oneShot;
+  const T = ch._tacos ||= (() => { const o = { lado: null, n: 0, g: {} }; R.traverse(b => { if (b.isBone) for (const n of ['LeftArm', 'LeftForeArm', 'LeftHand', 'LeftHandIndex1', 'LeftHandMiddle1', 'LeftHandPinky1', 'RightArm', 'RightForeArm', 'RightHand', 'RightHandIndex1', 'RightHandMiddle1', 'RightHandPinky1']) if (!o[n] && new RegExp('(^|:|rig)' + n + '$').test(b.name)) o[n] = b; });
+    for (const s of ['Left', 'Right']) o['M' + s] = { fo: o[s + 'ForeArm'], ha: o[s + 'Hand'], idx: o[s + 'HandIndex1'], mid: o[s + 'HandMiddle1'], pin: o[s + 'HandPinky1'], der: s === 'Right' }; return o; })();
+  if (!TACOS_CLIP.test(os?.name || '') || !T.LeftHand || !T.RightHand || !T.LeftHandMiddle1 || !T.RightHandMiddle1 || !T.LeftArm || !T.RightArm || !T.LeftHandIndex1 || !T.RightHandIndex1) { T.lado = null; return; }
+  if (!T.lado) { T.n++; T.lado = T.n % 2 ? 'Left' : 'Right'; T.med = 0; }   // (cada vez, la otra mano)
+  // (lo que abulta cada palma, desde la primera imagen: la palma va con el hueso de la mano, y se mide igual en cualquier postura)
+  if (T.g.Left == null) { R.updateMatrixWorld(true); for (const s of ['Left', 'Right']) T.g[s] = grosorSoloPalma(R, T, s) ?? 0.03; }
+  const t = (os.d || 0) - (os.t || 0), k = _tkSs(0.12, 0.42, t) * (1 - _tkSs(1.5, 1.8, t)); if (k < 0.01) return;   // (el clip dura 2 s)
+  const re = T.lado, ap = re === 'Left' ? 'Right' : 'Left', sg = re === 'Left' ? 1 : -1, Mr = T['M' + re], Mp = T['M' + ap];
+  R.updateMatrixWorld(true);
+  // (los ejes del cuerpo: adelante, en horizontal, y su izquierda; y el largo del brazo, para los de otra talla)
+  R.getWorldQuaternion(_tkQ); _tkF.set(0, 0, 1).applyQuaternion(_tkQ).setY(0).normalize(); _tkI.set(_tkF.z, 0, -_tkF.x);
+  const brazo = T.brazo ||= T.LeftArm.getWorldPosition(_tkC).distanceTo(T.LeftForeArm.getWorldPosition(_tkW)) + _tkW.distanceTo(T.LeftHand.getWorldPosition(_tkH)), e = brazo / 0.53;
+  const hr = T['h' + re] ||= Mr.mid.getWorldPosition(_tkC).distanceTo(Mr.ha.getWorldPosition(_tkW)) * 0.75, hp = T['h' + ap] ||= Mp.mid.getWorldPosition(_tkC).distanceTo(Mp.ha.getWorldPosition(_tkW)) * 0.75;
+  // (la que recibe: delante de la tripa, un poco hacia su lado; la palma arriba y algo vuelta hacia la otra mano; los dedos adelante)
+  T.LeftArm.getWorldPosition(_tkC); T.RightArm.getWorldPosition(_tkW); _tkC.add(_tkW).multiplyScalar(0.5).addScaledVector(_tkF, 0.3 * e).addScaledVector(_tkI, sg * 0.04 * e); _tkC.y -= 0.31 * e;
+  _tkN.set(0, 0.82, 0).addScaledVector(_tkI, -sg * 0.57).normalize();
+  _tkD.copy(_tkF).addScaledVector(_tkI, -sg * 0.3); _tkD.addScaledVector(_tkN, -_tkD.dot(_tkN)).normalize();
+  _tkW.copy(_tkC).addScaledVector(_tkD, -hr); brazoA(T[re + 'Arm'], T[re + 'ForeArm'], T[re + 'Hand'], _tkW, k); ponMano(Mr, _tkN, _tkD, k, 1.3);
+  // (la que aprieta: encima, palma contra palma, los dedos adelante y algo hacia el otro lado, que viene del suyo. Cada apretón, un tercio de
+  // segundo: baja hasta tocar, se desliza hacia los dedos de la otra y vuelve a subir)
+  const ss = (x) => x * x * (3 - 2 * x), ph = (t - 0.45) * 3, f = ph - Math.floor(ph), dentro = ph >= 0 && ph < 3;
+  const lev = (dentro ? (f < 0.35 ? 0.016 * (1 - ss(f / 0.35)) : f < 0.7 ? 0 : 0.016 * ss((f - 0.7) / 0.3)) : 0.016) + 0.07 * (1 - k);
+  const desl = dentro ? (f < 0.35 ? 0 : f < 0.7 ? 0.02 * ss((f - 0.35) / 0.35) : 0.02 * (1 - ss((f - 0.7) / 0.3))) : 0;
+  const g = (T.g[re] ?? 0.026) + (T.g[ap] ?? 0.026) + 0.002;
+  _tkNp.copy(_tkN).negate(); _tkDp.copy(_tkF).addScaledVector(_tkI, sg * 0.35); _tkDp.addScaledVector(_tkNp, -_tkDp.dot(_tkNp)).normalize();
+  for (let it = 0; it < 2; it++) {
+    centroPalma(Mr, hr, _tkC).addScaledVector(_tkN, g + lev * e).addScaledVector(_tkD, desl * e);   // (donde va el centro de su palma)
+    if (it === 0) _tkW.copy(_tkC).addScaledVector(_tkDp, -hp); else _tkW.copy(T.Wp).add(_tkC.sub(centroPalma(Mp, hp, _tkP)));
+    T.Wp = (T.Wp || new THREE.Vector3()).copy(_tkW);
+    brazoA(T[ap + 'Arm'], T[ap + 'ForeArm'], T[ap + 'Hand'], _tkW, it === 0 ? k : 1); ponMano(Mp, _tkNp, _tkDp, it === 0 ? k : 1, 1.3);
+  }
+  // (los dedos de las dos, casi estirados a lo largo de la mano: la de abajo con los dedos encogidos hacia arriba se metía en la de encima)
+  dedosSueltos(Mr, k, 0.12); dedosSueltos(Mp, k, 0.3);
+  // (lo que abulta cada palma, sin los dedos, medido en las primeras imágenes con las manos ya juntas; se queda con lo más)
+  if (k > 0.95 && T.med < 0.4) { T.med += dt; R.updateMatrixWorld(true); for (const s of ['Left', 'Right']) { const v = grosorSoloPalma(R, T, s); if (v != null) T.g[s] = Math.max(T.g[s], v); } }
+}
 // (Y LOS PELOTARIS, IGUAL —15 dic 2026; el autor: «cuando balancea la mano para pasar la pelota, se atraviesa parte del muslo»—: de pie entre
 // tanto y tanto, con los brazos caídos, el pulgar se metía 3 cm en la pernera, medido en su malla. Mientras tiene los brazos libres —ni pegando,
 // ni armando, ni con la pelota, ni celebrando—, el brazo se separa del cuerpo desde el hombro lo justo para que la mano no entre. Aquí se mide
@@ -1080,6 +1137,29 @@ function separaPelotari(ch, libre, dt) {
 // unos ojos que la siguen. Andando, la de la animación
 const _cA = new THREE.Vector3(), _cB = new THREE.Vector3(), _cF = new THREE.Vector3(), _cL = new THREE.Vector3(), _cQ = new THREE.Quaternion(), _cQ2 = new THREE.Quaternion(), _cP = new THREE.Quaternion(), _cI = new THREE.Quaternion(), _cS = new THREE.Vector3();
 const giraQ = (b, D) => { b.parent.getWorldQuaternion(_cP); b.getWorldQuaternion(_cQ2); b.quaternion.copy(_cP.invert().multiply(D).multiply(_cQ2)); b.updateWorldMatrix(false, true); };
+// (adonde mira el juez mientras anda en la fila de la salida o espera en ella: al frente, a la altura de los ojos. Antes miraba al medio de los
+// pelotaris, que en la fila tiene uno delante y otro detrás, y la cabeza se le iba hacia un lado; el autor, 16 dic 2026: «cuando salen con los
+// jueces, las cabezas giran de una manera un poco extraña»)
+const _dJz = new THREE.Vector3();
+function delanteJuez(j) { const y = (j.obj ? j.obj.getWorldPosition(_dJz).y : 0) + 1.55, h = j.heading || 0; return _dJz.set(j.pos.x + Math.sin(h) * 4, y, j.pos.z + Math.cos(h) * 4); }
+// EL CUELLO Y LA CABEZA, SIN TIRONES (16 dic 2026; el autor: «hay momentos en los que giran las cabezas de una manera rara… que giren de una manera
+// más orgánica, no que vayan como a poco»). Medido en la salida (tools/_tmp-ver/_sonda-giros.mjs): la cabeza de los cuatro iba a saltos —quieta
+// varias imágenes y luego 10° de golpe, a más de 300°/s en una sola imagen—: las animaciones de reposo traen la cabeza a pasos, y al pararse la
+// jueza la mirada entraba de una vez. Ahora, al final de cada imagen, el giro del cuello y de la cabeza respecto a su hueso de arriba va detrás
+// del que piden, con dos filtros seguidos de 45 ms —sin arranques secos—. Si en una imagen nadie lo ha vuelto a poner, se toma el de antes:
+// no se suma nada imagen tras imagen
+const SUAVE_CABEZA = 0.045;
+function suavizaCabeza(root, dt) {
+  if (!(dt > 0)) return;
+  const S = root.userData._suaveCab ||= (() => { const B = []; root.traverse(o => { if (o.isBone && /(Neck|Head)$/.test(o.name) && !/Top|End/.test(o.name)) B.push(o); });
+    B.sort((a, b) => (/Neck$/.test(a.name) ? 0 : 1) - (/Neck$/.test(b.name) ? 0 : 1)); return { B: B.slice(0, 2), m: new Map() }; })();
+  const k = 1 - Math.exp(-Math.min(dt, 0.1) / SUAVE_CABEZA);
+  for (const b of S.B) {
+    let m = S.m.get(b); const crudo = m && m.sale.angleTo(b.quaternion) < 1e-5 ? m.crudo : b.quaternion;   // (nadie lo tocó: el de antes)
+    if (!m || dt > 0.3) { S.m.set(b, m = { a: b.quaternion.clone(), sale: b.quaternion.clone(), crudo: b.quaternion.clone() }); continue; }
+    m.crudo.copy(crudo); m.a.slerp(crudo, k); m.sale.slerp(m.a, k); b.quaternion.copy(m.sale); b.updateMatrixWorld(true);
+  }
+}
 function cabezaJuez(j, mira, dt) {
   const R = j.glb?.root; if (!R) return;
   let H = j.cab; if (!H) { H = j.cab = { w: 0, dir: null }; R.traverse(o => { if (o.isBone) { if (!H.head && /Head$/.test(o.name)) H.head = o; if (!H.neck && /Neck$/.test(o.name)) H.neck = o; } });
@@ -1949,7 +2029,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     const animYou = (obj, st, dt) => {
       stYou.v = st;
       P.pos.copy(obj.position); P.heading = obj.rotation.y;
-      if (rig.char) { rig.char.back = st.back; rig.char.lado = st.lado; rig.char.esprint = !!st.esprint; rig.char.paseo = !!st.paseo; } rig.update(dt, st.speed, true, st.giro || 0); if (PILOTA_APP) { separaPelotari(rig.char, brazosLibres(st), dt); aplausoLimpio(rig.char, dt); }   /* (st.giro: al girarse, la cabeza va por delante; glbChar.js) */
+      if (rig.char) { rig.char.back = st.back; rig.char.lado = st.lado; rig.char.esprint = !!st.esprint; rig.char.paseo = !!st.paseo; } rig.update(dt, st.speed, true, st.giro || 0); if (PILOTA_APP) { separaPelotari(rig.char, brazosLibres(st), dt); aplausoLimpio(rig.char, dt); tacosLimpio(rig.char, dt); }   /* (st.giro: al girarse, la cabeza va por delante; glbChar.js) */
       once('you', 'swing', st.swing >= 0, () => rig.doAct?.('hit', 0.5, st.golpe));
       once('you', 'estirada', st.estirada, () => rig.doAct?.('estirada', 0, st.estiradaN));   // (se tira a por la pelota: game.js, estiradaPara)
       once('you', 'won', st.won, () => rig.doCheer?.());
@@ -1961,7 +2041,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     const animRival = (obj, st, dt = 1 / 60) => {
       stRival.v = st;
       rival.pos.copy(obj.position); rival.heading = obj.rotation.y; rival.speed = st.speed;
-      if (red) { red.char.back = st.back; red.char.lado = st.lado; red.char.esprint = !!st.esprint; red.char.paseo = !!st.paseo; red.update(dt, st.speed, true, st.giro || 0); if (PILOTA_APP) { separaPelotari(red.char, brazosLibres(st), dt); aplausoLimpio(red.char, dt); } }
+      if (red) { red.char.back = st.back; red.char.lado = st.lado; red.char.esprint = !!st.esprint; red.char.paseo = !!st.paseo; red.update(dt, st.speed, true, st.giro || 0); if (PILOTA_APP) { separaPelotari(red.char, brazosLibres(st), dt); aplausoLimpio(red.char, dt); tacosLimpio(red.char, dt); } }
       once('rival', 'swing', st.swing >= 0, () => red ? red.doAct('hit', 0.5, st.golpe) : rival.anim?.doAct?.('throw', 0.35));
       once('rival', 'estirada', st.estirada, () => red?.doAct('estirada', 0, st.estiradaN));
       once('rival', 'won', st.won, () => red?.doCheer());
@@ -2074,6 +2154,11 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       match.juecesCere = (que, a) => {
         // (y si traen «desde» —la salida en fila, 10 dic 2026: «Salen todos en fila. Juez, pelotari, juez, pelotari»—, de ahí, ya de cara adonde
         // van, al paso de los pelotaris —v—: la vuelta, a su silla de siempre, casa0)
+        // (espera: ya en su sitio de la fila, al fondo, quietos y de cara a su camino, hasta que salen —match.js, esperaFila—; su silla, la
+        // de antes)
+        if (que === 'espera') JC.forEach((j, i) => { const p = a[i]; if (!p) return; j.casa0 ||= { x: j.pos.x, z: j.pos.z };
+          const to = aW(p), d0 = aW(p.desde); j.pos.x = d0.x; j.pos.z = d0.z; j.heading = Math.atan2(to.x - d0.x, to.z - d0.z); j.speed = 0;
+          j.paseo = { to: d0, v: 0, mira: to, llega: true }; });
         if (que === 'va') JC.forEach((j, i) => { const p = a[i]; if (!p) return; j.casa0 ||= { x: j.pos.x, z: j.pos.z };
           const to = aW(p); if (p.desde) { const d0 = aW(p.desde); j.pos.x = d0.x; j.pos.z = d0.z; j.heading = Math.atan2(to.x - d0.x, to.z - d0.z); j.speed = 0; }
           j.paseo = { to, v: p.v, mira: aW({ x: p.x + Math.sin(p.yaw) * 4, z: p.z + Math.cos(p.yaw) * 4 }) }; });
@@ -2128,7 +2213,9 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       try { if (jueces.length) { const b = match.game.ball.p, w = fronton.court.group.localToWorld(_jv.set(b.x, 0, b.z)), cb = fronton.court?.ball;
         // (adonde mira la cara del juez: la pelota en juego, a su altura; si no, el medio de los pelotaris a la altura de los ojos —cabezaJuez—)
         const enJuego = cb && cb.visible !== false && /^(rally|serve)/.test(match.game.phase || ''), Pp = match.game.players || {};
-        const ojoJuez = enJuego ? cb.getWorldPosition(_ojJ) : Pp.you && Pp.rival ? fronton.court.group.localToWorld(_ojJ.set((Pp.you.x + Pp.rival.x) / 2, 1.5, (Pp.you.z + Pp.rival.z) / 2)) : null; for (const j of jueces) { j.mira = j.indica > 0 && j.indicaA && !(j.indicaEspera > 0.3) ? j.indicaA : j.lanza > 0 && j.lanzaA ? j.lanzaA : miraJuez(j, w, dt); if (PILOTA_APP) manosJuez(j); paseoJuez(j, dt, match); j.update(dt, null); if (PILOTA_APP) cabezaJuez(j, j.sostiene || ojoJuez, dt); reposaBrazo(j); if (PILOTA_APP) relajaBrazos(j, dt); brazoJuez(j, dt); indicaJuez(j, dt); lanzaJuez(j, dt); sostieneJuez(j, dt); if (PILOTA_APP) separaBrazos(j, dt); anotaBrazo(j); fueraDeCamara(j.obj, G.camera?.position); } } } catch (e) { console.warn('jueces', e); apunta('jueces', e); jueces = []; }
+        const ojoJuez = enJuego ? cb.getWorldPosition(_ojJ) : Pp.you && Pp.rival ? fronton.court.group.localToWorld(_ojJ.set((Pp.you.x + Pp.rival.x) / 2, 1.5, (Pp.you.z + Pp.rival.z) / 2)) : null; for (const j of jueces) { j.mira = j.indica > 0 && j.indicaA && !(j.indicaEspera > 0.3) ? j.indicaA : j.lanza > 0 && j.lanzaA ? j.lanzaA : miraJuez(j, w, dt); if (PILOTA_APP) manosJuez(j); paseoJuez(j, dt, match); j.update(dt, null); if (PILOTA_APP) cabezaJuez(j, j.sostiene || (j.paseo ? delanteJuez(j) : ojoJuez), dt); reposaBrazo(j); if (PILOTA_APP) relajaBrazos(j, dt); brazoJuez(j, dt); indicaJuez(j, dt); lanzaJuez(j, dt); sostieneJuez(j, dt); if (PILOTA_APP) separaBrazos(j, dt); anotaBrazo(j); fueraDeCamara(j.obj, G.camera?.position); } } } catch (e) { console.warn('jueces', e); apunta('jueces', e); jueces = []; }
+      // (y al final, el cuello y la cabeza de los pelotaris y los jueces, sin tirones: suavizaCabeza)
+      try { if (!match.replay) { for (const k of ['you', 'rival', 'youMate', 'rivalMate']) { const o = match.o?.[k]?.obj || match.mateObjs?.[k]?.obj; if (o?.visible) suavizaCabeza(o, dt); } for (const jz of jueces) if (jz.obj?.visible !== false && jz.glb?.root) suavizaCabeza(jz.glb.root, dt); } } catch (e) { /* sin suavizar */ }
     };
     })().catch(fail);
     function done(r) {

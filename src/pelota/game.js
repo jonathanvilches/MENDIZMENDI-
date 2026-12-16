@@ -743,7 +743,9 @@ export class PelotaGame {
     const tm = o.timing || 0, tk = clamp(Math.abs(tm) / Math.max(0.05, this.tol), 0, 1.4);
     // (poco: lo que manda es el joystick; antes, tarde, una pelota del todo a la izquierda se quedaba a media cancha)
     // (28 nov: a ti, la mitad, 0,08: manda el joystick)
-    if (!serve && tm) { rawX = clamp(rawX + Math.sign(tm) * tk * (who === 'you' && !this.autoplay ? 0.08 : 0.16), -1, 1); }
+    // (16 dic 2026, el autor: «muchísimo más control hacia dónde va la pelota en todos los golpeos»: a ti, 0,03, casi nada)
+    const tuyo = who === 'you' && !this.autoplay;
+    if (!serve && tm) { rawX = clamp(rawX + Math.sign(tm) * tk * (tuyo ? 0.03 : 0.16), -1, 1); }
     // gancho: de volea y alta, con la izquierda, girando hacia la derecha: sale de arriba abajo hacia la contracancha. Con la
     // palanca arriba, en cambio, la alta se manda larga: decides tú. Y con la palanca a fondo a la izquierda ya no es gancho
     // (antes acababa en la pared izquierda y se llamaba «gancho a la pared»): es una volea pegada a la pared. El autor, 17 de
@@ -753,7 +755,7 @@ export class PelotaGame {
     // ancho: «de volea en dirección hacia la derecha, es un gancho de izquierda»)
     // (y la de la pared izquierda, de aire, gancho aunque el joystick vaya a la izquierda: sale igual hacia el ancho; quiereGancho)
     const gancho = !serve && !!o.gancho && !req && (rawX >= -0.6 || p.x < -COURT.W / 2 + GANCHO_PARED);
-    if (!serve) aim = { x: aimSide(rawX), y: (aim.y || 0) - (tm > 0 ? tk * 0.25 : 0) };
+    if (!serve) aim = { x: aimSide(rawX), y: (aim.y || 0) - (tm > 0 ? tk * (tuyo ? 0.08 : 0.25) : 0) };
     const arriba = serve || who !== 'you' ? 0 : clamp(((aim.y || 0) - 0.8) / 0.2, 0, 1);   // (tu joystick arriba del todo; los demás no apuntan a la raya)
     // (a tope cuesta más afinar; menos a quien tiene fuerza, más a quien no. Y con precisión, todo un poco más fino: a 5,
     // un décimo menos de error que a 3)
@@ -855,7 +857,10 @@ export class PelotaGame {
       // (el gancho, siempre hacia el ancho, pero desde media cancha a la raya según el joystick, y de corto (abajo) a medio
       // (arriba); antes se forzaba casi a la raya y no se podía colocar. El autor, 26 nov: «mejorar el control del gancho de
       // izquierda»)
-      if (gancho) aim = { x: Math.max(aim.x, 0.3), y: clamp(aim.y, -1, 0.4) };
+      // (16 dic 2026, el autor: «no me sigue gustando cómo hace los ganchos de izquierda… muy poco control»: medido, con el joystick en
+      // toda su mitad izquierda botaba siempre en el mismo sitio, y arriba y en medio daban el mismo golpe —se recortaba a 0,3 y a 0,4—. El
+      // tuyo, ahora, con todo el joystick: de la pared a la raya y de corto a largo; el de la máquina, como antes)
+      if (gancho && !tuyo) aim = { x: Math.max(aim.x, 0.3), y: clamp(aim.y, -1, 0.4) };
       // dos paredes: joystick en diagonal abajo-izquierda: pared izquierda, frontis y sale cruzada. El ángulo dice dónde
       // pega en la pared (cuanto más a la izquierda, antes la toca y más cruzada sale) y la fuerza, lo larga
       // (antes había que ir a la diagonal exacta abajo-izquierda y casi nunca salía: ahora basta con el joystick bien a la
@@ -899,9 +904,11 @@ export class PelotaGame {
         // (28 nov: sin frenarla: antes, cuanto más arriba, más despacio, y como en lo alto del frontis ya no cabe más, botaba más
         // corta que con la palanca en medio; ahora arriba es siempre igual de larga o más)
         else if (aim.y > 0.6) { shot = 'largo'; landZ = Math.max(depth, 19 + pow * 4 + (aim.y - 0.6) * 4); }
-        else { landZ = depth; if (aim.y < 0 && !gancho) speed += -aim.y * 3; }   // (abajo, además, más rápida y más rasa en el frontis)
+        // (abajo, además, más rápida y más rasa en el frontis; la tuya, el doble: con el joystick abajo del todo da a unos 2,5 m en vez de a 4 —el
+        // autor, 16 dic: control «a izquierda como a la derecha, como la altura, todo»—)
+        else { landZ = depth; if (aim.y < 0 && (!gancho || tuyo)) speed += -aim.y * (tuyo ? 7 : 3); }
         if (aim.x < -0.6) shot = 'pared'; else if (aim.x > 0.6) { shot = 'ancho'; landZ -= 1; }
-        if (gancho) { shot = 'gancho'; sub = ''; landZ = clamp(landZ, 9, 16.5); }
+        if (gancho) { shot = 'gancho'; sub = ''; landZ = tuyo ? clamp(landZ, 8, 22) : clamp(landZ, 9, 16.5); }
         lx = clamp(lx + gauss(rnd) * err * 1.2 + errRaya(gauss(rnd), aim.x, err), -4.8, COURT.W / 2 + 0.9);   // (al ancho a tope, o un golpe malo, se puede ir fuera)
         landZ += gauss(rnd) * err * 2.5;
         // alcance de un golpe: un pelotari con mucha fuerza, desde el cuadro 4, la manda de vuelta hasta el cuadro 7;
@@ -1514,7 +1521,8 @@ export class PelotaGame {
       // al saque mientras vuelves, sale en cuanto llegas)
       // (y, si el juez le pasa la pelota, hasta que le llega: pase, que lo pone match.js)
       // (con la charla del botillero —match.js, charla— se espera más: hasta 16 s)
-      const listos = (!Object.values(this.lejos || {}).some(Boolean) || this.phaseT > (this.charla ? 16 : 5)) && this.phaseT >= (this.pase || 0);
+      // (con el pase del que ha perdido, hasta 12 s: si volvía de lejos, a los 5 s empezaba a botar y a pasar aún andando —match.js, lejos—)
+      const listos = (!Object.values(this.lejos || {}).some(Boolean) || this.phaseT > (this.charla ? 16 : this.ritoPierde?.() ? 12 : 5)) && this.phaseT >= (this.pase || 0);
       if (listos) this.listoT ??= this.phaseT; else this.listoT = null;
       // (con el ritual del que ha perdido —RITO_PIERDE—, el que saca no tiene la pelota hasta que se la pasa: hasta entonces, nada)
       const rp = !!this.ritoPierde?.(), tR = rp ? RITO_PIERDE.llega : 0, enMano = listos && this.phaseT - this.listoT >= tR;

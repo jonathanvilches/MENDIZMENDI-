@@ -43,7 +43,7 @@ const golpes = [['Derecha', 'HitFull'], ['Izquierda', 'HitLFull'], ['Sotamano de
 for (const [t, c] of golpes) if (dur[c]) { L.push(['Golpes', t, c, dur[c], 1, false, 'velocidad real']); L.push(['Golpes', t, c, dur[c] * 2, 0.5, false, 'a cámara lenta (½)']); }
 if (dur.EstiradaR) L.push(['Golpes', 'Estirada (se lanza a por la pelota)', 'EstiradaR', dur.EstiradaR, 1, false]);
 for (const [t, c] of [['Celebra el tanto', 'Celebrate'], ['Celebra con salto', 'Celebrate2'], ['Gana el partido', 'Victoria'], ['Pierde el tanto', 'Sad'], ['Pierde el tanto (otra)', 'Sad2'], ['Saluda', 'Wave'],
-  ['Se sopla las manos', 'Sopla'], ['Se seca el sudor', 'Seca'], ['Se frota las manos', 'Frota'], ['Recoge la pelota', 'Pick'], ['Habla', 'Talk']]) if (dur[c]) L.push(['Gestos', t, c, dur[c], 1, false]);
+  ['Se sopla las manos', 'Sopla'], ['Se seca el sudor', 'Seca'], ['Se aprieta los tacos', 'Tacos'], ['Recoge la pelota', 'Pick'], ['Habla', 'Talk']]) if (dur[c]) L.push(['Gestos', t, c, dur[c], 1, false]);
 let k = 0;
 for (const [sec, tit, clip, seg, vel, bucle, sub] of L) {
   if (SOLO && !SOLO.test(tit)) continue;

@@ -2667,7 +2667,7 @@ const EXPR = {
 const LEGS = 1.3;
 // los gestos que se hacen parado (celebrar, la pena, saludar, soplarse la mano, soltar el brazo, hablar): se cortan en
 // cuanto echa a andar (GlbRig.update)
-const GESTO = /^(Celebrate|Sad|Wave|Sopla|Suelta|Talk|Rodillas|Victoria|Seca|Frota|Bebe|Grito|Pisoton|Aplaude)/;
+const GESTO = /^(Celebrate|Sad|Wave|Sopla|Suelta|Talk|Rodillas|Victoria|Seca|Tacos|Bebe|Grito|Pisoton|Aplaude)/;
 export class GlbRig {
   constructor(gltf, id = 'sanfermin') {
     const def = GLB_AVATARS[id] || {};
@@ -2808,11 +2808,11 @@ export class GlbRig {
       // la cabeza baja —Sad2— y las manos en las rodillas, cogiendo aire —Rodillas—)
       const n = nuevo ? (c.actions.Rodillas && k % m === 0 ? 'Rodillas' : c.actions.Sad2 ? 'Sad2' : 'Sad') : c.actions.Sad2 ? 'Sad2' : 'Sad'; c.playOnce(n); c.holdFace('Tired', 'Worried', 1.8); }
     // (los gestos de entre tanto y tanto: soplarse la mano, soltar el brazo. Solo si el pelotari los tiene)
-    // (y en el cuerpo nuevo, secarse la frente con la muñequera y frotarse y soplarse las manos)
+    // (y en el cuerpo nuevo, secarse la frente con la muñequera y apretarse los tacos —antes, frotarse y soplarse las manos—)
     // (sentado en el descanso, ninguno: son gestos de pie y de cuerpo entero —soplarse o frotarse las manos, secarse con la muñequera,
     // soltar el brazo— y, debajo de la postura sentada, el cuerpo se retorcía en la silla cada pocos segundos; el autor, 9 dic:
     // «cuando se sienta hace movimientos raros». sienta())
-    else if (kind === 'tic') { const v = ['Sopla', 'Seca', 'Frota', 'Suelta'].filter(n => c.actions[n]); if (v.length && !c.oneShot && !this.sentado) c.playOnce(v[(this.ticN = (this.ticN || 0) + 1) % v.length]); }
+    else if (kind === 'tic') { const v = ['Sopla', 'Seca', 'Tacos', 'Suelta'].filter(n => c.actions[n]); if (v.length && !c.oneShot && !this.sentado) c.playOnce(v[(this.ticN = (this.ticN || 0) + 1) % v.length]); }
     // (beber agua —de pie o sentado en el descanso, con su botella en la mano— y aplaudir: el pelotari base)
     else if (kind === 'bebe' || kind === 'bebeSentado' || kind === 'aplaude') { const n = { bebe: 'Bebe', bebeSentado: 'BebeSentado', aplaude: 'Aplaude' }[kind]; if (c.actions[n]) c.playOnce(n); }
     else if (kind === 'pick') c.playOnce('Land', t);
@@ -3714,6 +3714,8 @@ export function armSwing(char, get, { windOnly = false } = {}) {
         else if (w > 0.25 && !conBola) q[/L$/.test(st.arma || '') ? 'L' : 'R'] = 'cuna';
         // (el pelotari nuevo, celebrando, con los puños cerrados)
         if (GE && /^(Celebrate|Victoria)/.test(c.oneShot?.name || '')) { q.R ||= 'puno'; q.L ||= 'puno'; }
+        // (apretándose los tacos, las dos manos abiertas: palma contra palma; fronton.js, tacosLimpio)
+        if (GE && /^Tacos/.test(c.oneShot?.name || '')) { q.R ||= 'abierta'; q.L ||= 'abierta'; }
         { const lb = GE && c.manoBebe(); if (lb) q[lb] = c.dedos.lados?.[lb]?.poses?.botella ? 'botella' : 'mango'; }   // (bebiendo, la mano alrededor de la botella)
         if (c.dedos.pedidos.R === 'mango') q.R = 'mango';
         if (st.apreton) q.R = c.dedos.lados?.R?.poses?.apreton ? 'apreton' : 'mango';   // (dándose la mano al acabar: match.js, manosFin)
@@ -3794,15 +3796,10 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       if (d > 0.3) { _mb.divideScalar(d); const k = 1 - Math.exp(-dt / 0.06); miraDir1 = miraDir1 ? miraDir1.lerp(_mb, k).normalize() : _mb.clone(); miraDir = miraDir ? miraDir.lerp(miraDir1, k).normalize() : miraDir1.clone(); quiere = _mf.angleTo(miraDir) < 170 * Math.PI / 180 ? 1 : 0; } }
     else if (!gesto && !bebe && !st?.estirada && delantePecho && arribaPecho) {
       const sent = !!char.sentado || !!st?.sentado;
-      if (!(char._ojeo > 0) || !char._ojeoD) { const r = Math.random(), G = Math.PI / 180;
-        // (a dónde: al frente un tercio de las veces; a un lado, hasta 70°; arriba, de 15 a 35° sobre el horizonte —la cabeza atrás—; abajo,
-        // de 15 a 35° —al suelo—; si no, a la altura de los ojos, con un poco de más o de menos)
-        // (9 dic 2026, noche; el autor: «con el cuello a veces hace movimientos un poco extraños… que no haya movimientos que no
-        // correspondan a un ser humano»: más calma —cada 2,5-5,5 s, no cada 1,5-4—, la mitad de las veces al frente, a los lados de
-        // 20 a 50° —no hasta 70°—, y arriba o abajo de 8 a 20° —no hasta 35°, que era echar la cabeza atrás sin motivo—)
-        const yaw = r < 0.5 ? (Math.random() - 0.5) * 16 * G : (Math.random() < 0.5 ? -1 : 1) * (20 + Math.random() * 30) * G;
-        const pit = Math.random() < 0.15 ? (8 + Math.random() * 12) * G : Math.random() < 0.25 ? -(8 + Math.random() * 12) * G : (Math.random() - 0.5) * 10 * G;
-        char._ojeoD = [sent ? yaw * 0.6 : yaw, sent ? pit * 0.6 : pit]; char._ojeo = (sent ? 3.5 : 2.5) + Math.random() * 3; }
+      // (SIN MIRADAS AL AZAR —16 dic 2026; el autor: «que siempre hicieran los mismos movimientos… ningún movimiento fuera por libre, que estuviera
+      // todo controlado»—: cada 2,5-5,5 s miraba a un sitio sorteado —a un lado hasta 50°, arriba o abajo—, y en la salida en fila las cabezas se
+      // iban a los lados sin motivo. Ahora, sin pelota, al frente, a la altura de los ojos: lo que se mueva la cabeza, lo trae su animación)
+      if (!char._ojeoD) { char._ojeoD = [0, 0]; char._ojeo = 1; }
       char._ojeo -= dt;
       // (el giro, sobre el pecho; la altura, sobre el horizonte —9 dic 2026, el autor: «en otros es como si mirara hacia arriba y se quedara
       // sin nuca»—: agachado en la espera, el pecho va inclinado 30-40° y «al frente» del pecho era mirar al suelo; una persona que espera
