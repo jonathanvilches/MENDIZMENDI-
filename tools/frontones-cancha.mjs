@@ -31,8 +31,9 @@ for (const id of ids) {
     if (sede) {   // (el botón «Frontón» del menú, la cancha de ese pueblo y «Partido libre»)
       await p.waitForFunction(() => document.querySelector('.pm-pant .tq-sede'), null, { timeout: 60000 }); await p.evaluate(() => document.querySelector('.pm-pant .tq-sede').click());
       await p.waitForFunction((k) => document.querySelector(`.frg-pant .frg-c[data-k="${k}"]`), sede[2], { timeout: 60000 }); await p.waitForTimeout(400);
-      await p.evaluate((k) => document.querySelector(`.frg-pant .frg-c[data-k="${k}"]`).click(), sede[2]); await p.waitForTimeout(300);
-      await p.evaluate(() => [...document.querySelectorAll('.frg-pant')].pop().querySelector('[data-a="ok"]').click()); await p.waitForTimeout(1200);
+      // (la carta ya elegida, al tocarla, confirma y cierra la pantalla: solo se toca si no lo está, y «Elegir» si sigue abierta)
+      await p.evaluate((k) => { const c = document.querySelector(`.frg-pant .frg-c[data-k="${k}"]`); if (!c.classList.contains('sel')) c.click(); }, sede[2]); await p.waitForTimeout(300);
+      await p.evaluate(() => [...document.querySelectorAll('.frg-pant')].pop()?.querySelector('[data-a="ok"]')?.click()); await p.waitForTimeout(1200);
       await p.evaluate(() => document.querySelector('[data-a="libre"]').click());
     } else {
       await p.evaluate(() => document.querySelector('[data-a="frontones"]').click());
