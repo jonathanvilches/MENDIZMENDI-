@@ -141,7 +141,9 @@ export function efecto(ctx, n, dest, vol = 1, entra = 0) {
 export class Grada {
   constructor(ctx, dest) {
     this.ctx = ctx; this.g = ctx.createGain(); this.g.gain.value = 0; this.g.connect(dest); this.v = 0.3;
-    carga(ctx, 'publico-grada').then(b => { if (!b || this.fin) return; const s = this.s = ctx.createBufferSource(); s.buffer = bucle(ctx, b, 40, 3); s.loop = true; s.connect(this.g); s.start(); this.nivel(this.v, 1.2); });
+    // (y la copia entera descomprimida, fuera en cuanto está hecho su bucle: se quedaba en la memoria todo el partido, unos 25 MB, que en el
+    // iPhone cuentan para el tope de la página; 16 dic 2026)
+    carga(ctx, 'publico-grada').then(b => { suelta(ctx, 'publico-grada'); if (!b || this.fin) return; const s = this.s = ctx.createBufferSource(); s.buffer = bucle(ctx, b, 40, 3); s.loop = true; s.connect(this.g); s.start(); this.nivel(this.v, 1.2); });
   }
   /** v de 0 a 1: la emoción del partido (tc, lo que tarda en llegar) */
   nivel(v, tc = 0.3) { this.v = v; if (this.s) this.g.gain.setTargetAtTime(0.75 * v, this.ctx.currentTime, tc); }

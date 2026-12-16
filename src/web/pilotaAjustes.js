@@ -19,6 +19,12 @@ import { duoElegido, ponDuo, subtitulos, ponSubtitulos } from '../util/comentari
 import { offer, openInstall, instalada } from './install.js';
 
 const AF = typeof __AF__ !== 'undefined' && __AF__;
+// (EL ÚLTIMO CIERRE INESPERADO —16 dic 2026; el autor: «El iPhone se reinicia, nada más acabar el partido»—: si la última vez el juego se
+// cortó de golpe, en qué paso estaba —util/informe.js, apuntaCorte—, para que el autor pueda mandar una captura de esta pantalla. Sin
+// cortes, no sale nada)
+const corte = () => { let c = null; try { c = JSON.parse(localStorage.getItem('herrizherri-cortes') || '[]').at(-1); } catch (e) { /* sin almacenamiento */ }
+  if (!c?.lugar) return ''; const eu = isEU(), cu = c.cuando ? new Date(c.cuando).toLocaleString(eu ? 'eu' : 'es', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  return `<p class="ajh-nota">${eu ? 'Azken itxiera ustekabekoa' : 'Último cierre inesperado'}: ${esc(c.lugar)}${c.t != null ? ` · ${Math.round(c.t)} s` : ''}${c.memoria ? ` · ${c.memoria} MB` : ''}${cu ? ` · ${esc(cu)}` : ''}</p>`; };
 const SVG = (d, w = 2.6) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICO = {
   mando: SVG('<rect x="2" y="7" width="20" height="11" rx="3.5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="15.5" cy="11.5" r="1"/><circle cx="18" cy="14" r="1"/>'),
@@ -106,7 +112,7 @@ export function abrirAjustesPilota() {
         ${sel('ajQ', T('Calidad gráfica', 'Kalitate grafikoa'), [['auto', T('Automática', 'Automatikoa')], ['low', T('Baja (más fluida)', 'Baxua (arinagoa)')], ['mid', T('Media', 'Ertaina')], ['high', T('Alta', 'Altua')]])}
         ${sw('ajGr', !!A.grandes, T('Textos grandes', 'Testu handiak'))}
         ${sw('ajCo', !!A.contraste, T('Alto contraste', 'Kontraste handia'))}
-        <p class="ajh-nota">${T('La calidad gráfica cambia al volver a abrir el juego.', 'Kalitate grafikoa jokoa berriro irekitzean aldatuko da.')}</p></section>
+        <p class="ajh-nota">${T('La calidad gráfica cambia al volver a abrir el juego.', 'Kalitate grafikoa jokoa berriro irekitzean aldatuko da.')}</p>${corte()}</section>
     </div>`);
   r.firstElementChild.classList.add('pt-pant', 'aj-hp');
   r.style.zIndex = '30100';   // (también encima de la portada de Herri Pilota, #hp-inicio, a 30 050)

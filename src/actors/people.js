@@ -29,6 +29,12 @@ export function frameFrustum(camera) { camera.updateMatrixWorld(); _pm.multiplyM
 let DIST_SOMBRA = 28;
 export function sombraPersonas(q) { DIST_SOMBRA = q === 'high' ? 28 : 20; }
 export function cullActor(a, d, max, dt, player, fr = _frustum) {
+  // (EL QUE MUEVE OTRO, SE DEJA EN PAZ —16 dic 2026; el autor: «cuando es el plano en el que el botillero está hablando conmigo, yo veo al
+  // rival que tiembla y vibra y está en una posición rara»—. El pelotari rival de un partido es también un vecino del pueblo, y aquí, después
+  // del partido en cada imagen, se le volvía a poner visible —el partido lo esconde mientras tu botillero te habla, match.js ocultaRival— y
+  // se le giraba hacia ti, que estabas a metro y medio: sentado en su silla, el cuerpo se le iba hacia un lado y volvía en cada imagen.
+  // Mientras el partido lo lleva —fronton.js, controlado—, ni se le anima, ni se le gira, ni se le enseña o esconde desde aquí)
+  if (a.controlado) return;
   const sh = d < DIST_SOMBRA;
   if (a.shadowOn !== sh) { a.shadowOn = sh; a.obj.traverse(o => { if (o.isMesh && !o.userData.outline) o.castShadow = sh && !o.userData.noShadow; }); }
   _sph.center.set(a.pos.x, a.pos.y + 0.9, a.pos.z); _sph.radius = 2.2;

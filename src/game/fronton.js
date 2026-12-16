@@ -1661,7 +1661,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     // (si mientras se preparaban los pelotaris el pueblo se ha rehecho —en el iPhone, al quedarse sin memoria gráfica—,
     // este partido ya no se juega: antes salían sus controles sobre el pueblo nuevo, en la llegada)
     if (G.disposed) { pel?.dispose(); red?.dispose(); G.pelotaLoading = false; res({ win: false, you: 0, cpu: 0, best: 0, quit: true }); return; }
-    if (red) { hiddenR.push(...rival.obj.children); for (const c of hiddenR) rival.obj.remove(c); rival.obj.add(red.char.root); red.setStance('Ready'); }
+    if (red) { hiddenR.push(...rival.obj.children); for (const c of hiddenR) rival.obj.remove(c); rival.obj.add(red.char.root); red.setStance('Ready'); rival.controlado = true; }   // (controlado: el pueblo no lo toca mientras dura el partido; actors/people.js, cullActor)
     // (sin el nombre en la espalda de la camiseta: el autor, 2 dic 2026, «No quiero nombres a la espalda»; pelota/dorsal.js
     // sigue ahí por si vuelve)
     // el partido anima al jugador y coloca a los dos: el rig del jugador pasa a nuestras manos
@@ -2049,7 +2049,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         // botones ni el perro; el jugador sigue quieto en la puerta del frontón, de fondo)
         P.rig = rig0; P.frozen = !!stay; G.mode = 'play';
         if (!stay) { safe(() => G.ui.hudVisible?.(true)); safe(() => G.perro?.release?.()); }
-        safe(() => { rival.frozen = false; rival.speed = 0; rival.setPos(home.x, home.z, home.h); });
+        safe(() => { rival.frozen = false; rival.controlado = false; rival.speed = 0; rival.setPos(home.x, home.z, home.h); });
         safe(() => { const back = returnTo || fronton, e = back.entry, c = back.out || back.toWorld(0, 12); P.place(e.x, e.z, Math.atan2(c.x - e.x, c.z - e.z)); });
         safe(() => { G.follow.cinematic = null; G.follow.snap(P); });
         // (la colección de pelotaris: el rival queda en su pueblo en cuanto se juega contra él; el resultado, si se acabó)
