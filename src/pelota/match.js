@@ -73,6 +73,9 @@ const ESCENA_CESTANO = false;
 // (el pase del juez al que va a sacar, 6 dic 2026, como en la tele: la suelta a los SUELTA s del gesto —fronton.js, lanzaJuez—
 // y la pelota vuela VUELO s hasta sus manos, con un arco de ARCO m. Solo con el pelotari nuevo y en los partidos)
 const PASE = { suelta: 0.34, vuelo: 0.55, arco: 0.9 };
+// (el pie, para que la pelota no bote encima de él: lo que sale la punta por delante del hueso ToeBase, el talón por detrás del tobillo y
+// media anchura de la zapatilla, en metros; boteSitio)
+const PIE = { punta: 0.17, talon: 0.09, ancho: 0.08 };   // (medido en la malla: la punta sale 16 cm, el talón 7,5-9 y la zapatilla, con el tobillo, 7-8 de medio ancho)
 const CHARLA_FOV = 44;   // (el campo de la cámara en la charla del botillero, planoCharla: algo abierto, para encuadrar a los dos de más lejos sin que la cámara se aleje hasta la grada; con 26, a 5 m, se metía entre el público y salía una mano enorme)   // (la escena 3D de la caja de pelotas en la elección de material: retirada)
 const clamp1 = (v) => Math.max(-1, Math.min(1, v));
 // vuelta a su sitio entre tanto y tanto (la figura; la lógica ya los ha puesto allí): a paso de carrera, con su arranque y
@@ -1002,6 +1005,30 @@ export class PelotaMatch {
   // delante por debajo, hacia el que saca, cada vez más deprisa; la suelta delante de la cadera, un poco por debajo de la horizontal, y
   // el brazo sigue un palmo más y vuelve a su postura. Como el juez al pasarla (fronton.js, lanzaJuez): cada hueso del brazo se gira lo
   // justo hacia donde toca, encima de su animación. La pelota va en la mano mientras tanto (su sitio en la palma se mueve con ella)
+  // (DÓNDE TOCA EL SUELO LA PELOTA AL BOTARLA: debajo de la mano, pero nunca encima del pie. El autor, 10 dic 2026: «cuando vamos a sacar
+  // y el rival pelotea la pelota y nos la pasa, que no se atraviese la pierna»; medido en el partido: la mano, al botar, queda encima de
+  // la punta de la zapatilla derecha, y la pelota caía en ella y se metía 3,6 cm. Si la mano está encima del pie, el bote se aparta hacia
+  // fuera —de la cadera hacia la mano, en horizontal— lo justo para caer al lado del pie: así la pelota baja casi derecha y por fuera de
+  // la pierna (hacia delante, cruzaba por la rodilla al subir). Se calcula una vez por bote, para que la pelota no se mueva en el suelo si
+  // se mueven los pies. v: la mano, en la cancha; devuelve el sitio del bote, en la cancha)
+  boteSitio(who, v, r, k) {
+    const T = this.T, grp = this.court?.group, C = (this.boteS ||= { p: new T.Vector3() });
+    if (C.k === who + k) return C.p; C.k = who + k; C.p.copy(v);
+    const side = this.o[who] || this.mateObjs?.[who], root = side?.rig?.char?.root; if (!root || !grp) return C.p;
+    const B = (this.piesB ||= {})[who] ||= (() => { const o = {}; root.traverse(b => { if (!b.isBone) return; const n = b.name.replace(/^mixamorig:?/, ''); if (/^((Left|Right)(Foot|ToeBase)|Hips)$/.test(n) && !o[n]) o[n] = b; }); return o; })();
+    root.updateMatrixWorld(true);
+    const w = grp.localToWorld(new T.Vector3().copy(v)), f = new T.Vector3(), segs = [];
+    for (const s of ['Left', 'Right']) { const a = B[s + 'Foot'], t = B[s + 'ToeBase']; if (!a || !t) continue;
+      const A = a.getWorldPosition(new T.Vector3()), P = t.getWorldPosition(new T.Vector3()), d = P.clone().sub(A).setY(0), L = d.length(); if (L < 1e-4) continue; d.divideScalar(L); f.add(d);
+      segs.push([A.addScaledVector(d, -PIE.talon), P.addScaledVector(d, PIE.punta)]); }
+    if (!segs.length || f.lengthSq() < 1e-6) return C.p; f.normalize();
+    // (hacia fuera: de la cadera a la mano; si la mano queda justo encima de la cadera, hacia delante)
+    if (B.Hips) { const h = B.Hips.getWorldPosition(new T.Vector3()), o = w.clone().sub(h).setY(0); if (o.length() > 0.05) f.copy(o.normalize()); }
+    const ab = new T.Vector3(), aq = new T.Vector3(), hace = PIE.ancho + r + 0.02;
+    const cerca = (q) => { let m = Infinity; for (const [a, b] of segs) { ab.subVectors(b, a).setY(0); aq.subVectors(q, a).setY(0); const t = Math.max(0, Math.min(1, aq.dot(ab) / ab.lengthSq())); m = Math.min(m, aq.addScaledVector(ab, -t).length()); } return m; };
+    for (let i = 0; i < 50 && cerca(w) < hace; i++) w.addScaledVector(f, 0.01);
+    return C.p.copy(grp.worldToLocal(w));
+  }
   paseIK(who, side, RP) {
     const T = this.T, g = this.game, R = side.rig?.char?.root; if (!R || !this.court?.group) return;
     const B = (this.paseB ||= {})[who] ||= (() => { const o = {}; R.traverse(b => { if (b.isBone) for (const n of ['RightArm', 'RightForeArm', 'RightHand', 'LeftArm']) if (!o[n] && new RegExp(n + '$').test(b.name)) o[n] = b; }); return o; })();
@@ -3040,7 +3067,7 @@ export class PelotaMatch {
             // (más alto cuanto más lejos: a 8 m, a unos 2,4 m del suelo en lo más alto —un pase suave por debajo, desde la cintura—)
             const q = F.q, arco = 0.75 + Math.hypot(b.x - a.x, b.z - a.z) * 0.06;
             v.set(a.x + (b.x - a.x) * q, a.y + (b.y - a.y) * q + 4 * arco * q * (1 - q), a.z + (b.z - a.z) * q);
-          } else { enMano(); if (F.fase === 'bota') { v.y = r + (v.y - r) * Math.pow(Math.abs(1 - 2 * F.u), 0.8); if (F.u >= 0.5) suena(kk + '-' + F.i); } }
+          } else { enMano(); if (F.fase === 'bota') { const h = Math.pow(Math.abs(1 - 2 * F.u), 0.8), sb = this.boteSitio(qn, v, r, kk + '-' + F.i); v.x = sb.x + (v.x - sb.x) * h; v.z = sb.z + (v.z - sb.z) * h; v.y = r + (v.y - r) * h; if (F.u >= 0.5) suena(kk + '-' + F.i); } }   // (de la mano al suelo, delante del pie —boteSitio—, y de vuelta)
           C.ball.position.copy(v); C.shadow.position.set(v.x, 0.012, v.z);
           this.bolaSigue = F.fase === 'lleva' ? qn : null;
         } else
@@ -3058,8 +3085,9 @@ export class PelotaMatch {
                 v.set(a.x + (v.x - a.x) * q, a.y + (v.y - a.y) * q + 4 * PASE.arco * q * (1 - q), a.z + (v.z - a.z) * q); } } }
           // (los dos botes de antes del saque: de la mano al suelo, deprisa, y de vuelta a la mano; suena el bote, flojito)
           const rito = g.phase === 'serveWait' && !g.runUp && this.conRito(sv) && g.listoT != null ? riteSaque(g.phaseT - g.listoT) : null;
-          if (rito) { const r = this.radioBola(esc); v.y = r + (v.y - r) * Math.pow(Math.abs(1 - 2 * rito.u), 0.8);
-            const k = `${g.score?.you}-${g.score?.rival}-${Math.floor((g.phaseT - g.listoT) / RITO_SAQUE.ciclo)}-${rito.i}`;
+          if (rito) { const r = this.radioBola(esc), h = Math.pow(Math.abs(1 - 2 * rito.u), 0.8);
+            const k = `${g.score?.you}-${g.score?.rival}-${Math.floor((g.phaseT - g.listoT) / RITO_SAQUE.ciclo)}-${rito.i}`, sb = this.boteSitio(sv, v, r, k);
+            v.x = sb.x + (v.x - sb.x) * h; v.z = sb.z + (v.z - sb.z) * h; v.y = r + (v.y - r) * h;   // (delante del pie, como en el ritual: boteSitio)
             if (rito.u >= 0.5 && this.boteRito !== k) { this.boteRito = k; if (!this.callada) this.audio.floor(0.35); } }
           C.ball.position.copy(v); C.shadow.position.set(v.x, 0.012, v.z);
           // (y si va agarrada sin más —ni botándola, ni en el pase del juez, ni soltándola—, la coloca el cuerpo en su mano en la misma
