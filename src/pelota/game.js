@@ -1,7 +1,7 @@
 // Lógica del partido de pelota a mano (sin gráficos): saque, peloteo, árbitro, tanteo y rival.
 // La vista (match.js) le pasa la entrada del jugador y recibe eventos para dibujar, sonar y rotular.
 import { COURT, LEVELS, SHOTS, kantari, CUATRO, PHYS, RETOS, estrellasReto } from './rules.js';
-import { Ball, predict, solveShot, twoWallsTo, aimVelocity, landingOf, vec, FEEL, TRINQ } from './physics.js';
+import { Ball, predict, solveShot, twoWallsTo, aimVelocity, aimVelocityTo, landingOf, vec, FEEL, TRINQ } from './physics.js';
 import { clamp } from '../util/math.js';
 // (cuánto anda según lo que le falta por girarse: el mismo que en match.js)
 const deCara = (e) => { const c = Math.cos(Math.atan2(Math.sin(e), Math.cos(e))), u = Math.max(0, Math.min(1, (c - 0.6) / 0.4)); return u * u; };
@@ -325,6 +325,82 @@ function overLeft(p, v) {
 // la izquierda no pasaba del centro y la cortada a la derecha, desde la izquierda, se iba fuera)
 // (a la derecha, el punto del frontis puede pasar un poco de la raya: un golpe al ancho mal dado da fuera, en la contracancha
 // del frontis. Antes se paraba a 15 cm de la raya y, por mucho que se fallara, la pelota nunca salía. En el trinquete, la pared)
+// LA DIANA EN LA PARED (16 dic 2026, noche; el autor: «Control absoluto, definición absoluta y tacto absoluto. Que el marcador del
+// golpeo pueda estar en cualquier parte del frontón. Con una lógica, claro. Pero que pueda golpear en cualquier parte de la pared
+// izquierda y en cualquier parte del frontis»). Hasta ahora el joystick decía dónde botaba la pelota y el punto del frontis salía de ahí:
+// a la izquierda no pasaba de 60 cm de la pared, arriba y abajo dependía de la carga, y a la pared izquierda solo se iba con la dos
+// paredes, buscada por la máquina. Ahora, en tus golpes, el joystick pone el punto donde pega la pelota: de lado, por todo el frontis,
+// de la raya del ancho a la esquina, y pasada la esquina sigue por la pared izquierda, del frontis hacia ti; de arriba abajo, la altura,
+// de un palmo por encima de la chapa a 30 cm de la raya de arriba (en la pared, hasta casi su remate). Con el joystick en medio, el
+// golpe de siempre de esa carga y ese botón —la dejada, baja; la cortada, rasa; el golpe, a media altura—; la carga dice lo deprisa que
+// va y, con la altura, lo largo que sale; y lo bien o mal que se pega, cuánto se aparta del punto. La pelota hace después lo que haría
+// de verdad: el bote, la diana del suelo, sale de la física. Solo la pared izquierda de un frontón de pared izquierda: en la plaza
+// libre y en el trinquete, el frontis. __dianaBote: como antes (el joystick, al bote)
+const DP = { bajo: COURT.CHAPA + 0.15, alto: COURT.FRONT_TOP - 0.3, paredAlto: COURT.LEFT_H - 0.9, paredBajo: 1.0, raya: COURT.W / 2 - 0.12 };
+// (la primera pared que toca la pelota —el frontis o la pared izquierda— y cuándo; o el suelo, si bota antes)
+function primeraPared(p, v, spin = 0) {
+  const b = new Ball(); b.set({ ...p }, { ...v }); b.spin = spin; const out = [];
+  for (let t = 0; t < 4; t += 1 / 120) { out.length = 0; b.step(1 / 120, out); for (const e of out) { if (e.type === 'front' || e.type === 'left' || e.type === 'floor') return { tipo: e.type, x: e.x, y: e.y, z: e.z, t }; } }
+  return null;
+}
+// (lo que hace la pelota después de la pared izquierda: a qué altura llega al frontis; −1 si bota antes)
+function trasPared(p, v, spin = 0) {
+  const b = new Ball(); b.set({ ...p }, { ...v }); b.spin = spin; const out = [];
+  for (let t = 0; t < 4; t += 1 / 120) { out.length = 0; b.step(1 / 120, out); for (const e of out) { if (e.type === 'front') return e.y; if (e.type === 'floor') return -1; } }
+  return -1;
+}
+// (la velocidad para que la pelota dé en el punto meta en el tiempo T: se corrige el punto al que se apunta hasta que la pelota, con su
+// rozamiento y su efecto, da en el que se pide —pasadas—)
+function apuntaA(p, meta, T, spin, pasadas = 4) {
+  const ap = { x: meta.x, y: meta.y, z: meta.z }; let v = aimVelocityTo(p, ap, T), mejor = null;
+  for (let k = 0; k < pasadas; k++) {
+    const h = primeraPared(p, v, spin); if (!h) break;
+    const ex = h.tipo === meta.tipo ? (meta.tipo === 'left' ? h.z - meta.z : h.x - meta.x) : 0, ey = h.tipo === meta.tipo ? h.y - meta.y : 0, e = Math.hypot(ex, ey);
+    if (h.tipo === meta.tipo && (!mejor || e < mejor.e)) mejor = { e, v };
+    if (h.tipo !== meta.tipo || e < 0.03) break;
+    if (meta.tipo === 'left') ap.z -= ex; else ap.x -= ex; ap.y -= ey;
+    v = aimVelocityTo(p, ap, T);
+  }
+  return mejor ? mejor.v : v;
+}
+// (de la pared izquierda, la franja de alturas que deja la pelota buena en el frontis —ni bajo la chapa ni por encima de la raya—: muy
+// baja y lejos del frontis, la pelota cae a la chapa; muy alta, se va por encima. Se guardan las últimas, que la vista previa pregunta
+// cada fotograma)
+const franjas = new Map();
+function franjaPared(p, mz, T, spin, lo, hi) {
+  const key = [Math.round(p.x * 2), Math.round(p.y * 4), Math.round(p.z * 2), Math.round(mz * 2), Math.round(T * 30), spin].join();
+  const ya = franjas.get(key); if (ya) return ya;
+  const W2 = COURT.W / 2, R = COURT.BALL_R, fy = (y) => trasPared(p, apuntaA(p, { x: -W2 + R, y, z: mz, tipo: 'left' }, T, spin, 2), spin);
+  const okB = DP.bajo + 0.1, okA = DP.alto - 0.15; let yLo = lo, yHi = hi;
+  if (fy(lo) < okB) { let a = lo, b = hi; if (fy(hi) < okB) yLo = yHi = hi; else { for (let i = 0; i < 6; i++) { const m = (a + b) / 2; if (fy(m) < okB) a = m; else b = m; } yLo = b; } }
+  if (yHi > yLo && fy(hi) > okA) { let a = yLo, b = hi; for (let i = 0; i < 6; i++) { const m = (a + b) / 2; if (fy(m) > okA) b = m; else a = m; } yHi = Math.max(yLo, a); }
+  const r = { lo: yLo, hi: yHi }; if (franjas.size > 80) franjas.clear(); franjas.set(key, r); return r;
+}
+// el punto de la pared que pide el joystick (a: el joystick; nat: dónde pega el golpe de siempre, con el joystick en medio) y la
+// velocidad para darle ahí, en el tiempo del golpe de siempre a esa distancia
+function dianaPared(p, a, nat, spin, ruido) {
+  const W2 = COURT.W / 2, R = COURT.BALL_R, conPared = FEEL.tipo === 'izquierda';
+  // (lo largo que se puede ir por la pared izquierda: hasta unos dos quintos de lo que hay del frontis a ti, nunca a tu altura)
+  const zW = conPared ? clamp(Math.min(p.z * 0.42, p.z - 2), 0, 9) : 0;
+  const u0 = nat.tipo === 'left' ? -W2 - clamp(nat.z, 0, zW) : clamp(nat.x, -W2 + 0.3, DP.raya - 0.3), y0 = clamp(nat.y, DP.bajo, DP.alto);
+  // (a la derecha, del punto de siempre a la raya; a la izquierda, dos tercios del recorrido para el frontis, hasta la esquina, y el
+  // último tercio para la pared, de la esquina hacia ti: donde más se juega, más fino)
+  const esq = -W2 + 0.2, uR = DP.raya, ax = clamp(a.x || 0, -1, 1), ay = clamp(a.y || 0, -1, 1), kF = zW > 0.5 ? 0.66 : 1;
+  let u = ax >= 0 ? u0 + ax * (uR - u0) : -ax <= kF ? u0 + (-ax / kF) * (Math.min(u0, esq) - u0) : esq - ((-ax - kF) / (1 - kF)) * zW;
+  const enPared = conPared && u < esq - 0.02, mz = Math.max(0.3, -W2 - u + 0.2);
+  const d0 = Math.hypot(nat.x - p.x, nat.y - p.y, nat.z - p.z) || 1, tiempo = (m) => Math.max(0.12, nat.t * Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z) / d0);
+  // (y la altura, más fina cerca del golpe de siempre y más rápida hacia los extremos: la curva, de exponente 1,35. En la pared, entre
+  // lo más bajo y lo más alto que aún deja la pelota buena en el frontis)
+  let lo = enPared ? DP.paredBajo : DP.bajo, hi = enPared ? DP.paredAlto : DP.alto;
+  if (enPared) { const T0 = tiempo({ x: -W2 + R, y: y0, z: mz }), f = franjaPared(p, mz, T0, spin, lo, hi); lo = f.lo; hi = f.hi; }
+  const yc = hi - lo > 0.4 ? clamp(y0, lo + 0.2, hi - 0.2) : (lo + hi) / 2, ky = Math.pow(Math.abs(ay), 1.35);
+  let y = ay >= 0 ? yc + ky * (hi - yc) : yc - ky * (yc - lo);
+  // (lo bien o mal que se pega: se aparta del punto, más de lado que de alto)
+  u += ruido.x; y = clamp(y + ruido.y, enPared ? 0.5 : COURT.CHAPA - 0.2, (enPared ? COURT.LEFT_H : COURT.FRONT_TOP) + 0.6);
+  const meta = enPared ? { x: -W2 + R, y, z: Math.max(0.3, -W2 - u + 0.2), tipo: 'left' } : { x: Math.max(-W2 + R + 0.05, u), y, z: 0, tipo: 'front' };
+  // (el tiempo: el del golpe de siempre, a escala de la distancia)
+  return { v: apuntaA(p, meta, tiempo(meta), spin), meta };
+}
 const TX_MIN = -COURT.W / 2 + 0.25;
 let TX_MAX = COURT.W / 2 - 0.15;
 const ponTope = () => { TX_MAX = FEEL.tipo === 'trinquete' ? COURT.W / 2 - 0.15 : COURT.W / 2 + 0.45; };
@@ -732,7 +808,7 @@ export class PelotaGame {
   // (con la cámara, la cortada del rival, más despacio: CAM_CORTADA. La tuya y la de tu compañero, como siempre)
   cortaCam(who) { return this.camara && who !== 'you' && who !== 'youMate' ? CAM_CORTADA : 1; }
   strike(who, q, aim = { x: 0, y: 0 }, req = false, pow = 0.5, dry = false, at = null, o = {}) {
-    const b = this.ball, p = { ...(at || b.p) }, rnd = dry ? () => 0.5 : this.rnd, serve = this.phase === 'servePrep' || !!o.saque;   // (o.saque: la vista previa del saque, antes de echar a correr)
+    const b = this.ball, p = { ...(at || b.p) }, rnd = dry ? () => 0.5 : this.rnd, serve = this.phase === 'servePrep' || !!o.saque, aimRaw = { x: aim?.x || 0, y: aim?.y || 0 };   // (aimRaw: el joystick tal cual, para la diana en la pared)   // (o.saque: la vista previa del saque, antes de echar a correr)
     let shot = 'normal', sub = '', v;
     ponTope();
     // (cansado ya no se pega tan fuerte: la carga no pasa de su tope, powTope; el aro del botón lo enseña)
@@ -973,6 +1049,12 @@ export class PelotaGame {
     // (con efecto toda la que se pegó con el botón de cortada, también la que va al ancho y se llama gancho o al ancho: antes
     // se apuntaba con el efecto de la cortada y salía sin él, y se quedaba a medio metro de donde se apuntaba)
     const cut = shot === 'cortada' || sub === 'saqueCortado' || (req === 'cortada' && !serve && !forceDrop);
+    // (tus golpes, a la pared que pide el joystick: dianaPared. El golpe de siempre de este botón y esta carga, con el joystick en medio,
+    // dice el tiempo y el punto de partida)
+    if (tuyo && !serve && v && !o._nat && !globalThis.__dianaBote) {
+      const n0 = this.strike(who, q, { x: 0, y: 0 }, req, pow, true, p, { ...o, _nat: true }), nat = n0?.v ? primeraPared(p, n0.v, cut ? 1 : 0) : null;
+      if (nat && nat.tipo !== 'floor') { const r = dianaPared(p, aimRaw, nat, cut ? 1 : 0, { x: gauss(rnd) * err * 0.45, y: gauss(rnd) * err * 0.3 }); if (r?.v) { v = r.v; this.dianaMeta = r.meta; } }
+    }
     if (dry) return { p, v, shot, sub, spin: cut ? 1 : 0 };
     // golpe muy malo: a veces a la chapa o demasiado alto
     if (!serve && q < 0.3 && rnd() < 0.45) {

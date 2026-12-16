@@ -900,7 +900,7 @@ ${th.rayaArriba === false ? '' : `
     this.aimPath = new T.Line(pg, pathMat); this.aimPath.visible = false; this.aimPath.frustumCulled = false; this.aimPath.renderOrder = 3; g.add(this.aimPath);
     this.aimLand = ring(0.3, 0.46, '#ff7ac8', 0.95); this.aimLand.renderOrder = 3;
     this.aimLand.add(new T.Mesh(new T.CircleGeometry(0.1, 14), this.aimLand.material));
-    const wd = this.aimWall = new T.Mesh(new T.RingGeometry(0.16, 0.26, 24), aim.material); wd.rotation.y = Math.PI / 2; wd.visible = false; wd.renderOrder = 3; g.add(wd);
+    const wd = this.aimWall = new T.Mesh(new T.RingGeometry(0.17, 0.31, 28), aim.material); wd.rotation.y = Math.PI / 2; wd.visible = false; wd.renderOrder = 3; g.add(wd);
     this.materials?.push(pathMat, aim.material, this.aimLand.material);
     // (las piezas quietas, juntas por material: caja a caja, el frontón eran más de cien llamadas de dibujo por imagen)
     juntaQuietas(g, guardadas(this, g), new Set([...(this.rebMats || []), this.chapaMat, this.ballMat, this.floodFace].filter(Boolean)));

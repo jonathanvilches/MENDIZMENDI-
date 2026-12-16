@@ -1166,10 +1166,19 @@ function filaCartas(fila, { inicio = 0, alElegir, alJugar }) {
   fila.addEventListener('pointerover', sobre); fila.addEventListener('wheel', rueda, { passive: false }); fila.addEventListener('click', toca);
   const i0 = Math.max(0, Math.min(C.length - 1, inicio)); elige(i0);
   requestAnimationFrame(() => { if (C[i0]) ver(C[i0], false); });
+  // (LAS FLECHAS —16 dic 2026, noche; el autor: «no puedo navegar por esa página de frontones. No veo los botones de navegación»—: a los
+  // dos lados de la fila, una para cada lado; cada toque pasa una página —las cartas que se ven menos una— y elige la del medio. Se apagan
+  // en los extremos. En el ordenador siguen las flechas del teclado y la rueda; en el móvil, también se puede deslizar)
+  const caja = fila.parentElement, F = (d) => `<button type="button" class="fc-flecha ${d < 0 ? 'izq' : 'der'}" aria-label="${isEU() ? (d < 0 ? 'Aurrekoak' : 'Hurrengoak') : (d < 0 ? 'Anteriores' : 'Siguientes')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg></button>`;
+  caja?.insertAdjacentHTML('beforeend', F(-1) + F(1)); const [fi, fd] = caja ? caja.querySelectorAll(':scope > .fc-flecha') : [];
+  const extremos = () => { if (!fi) return; const max = fila.scrollWidth - fila.clientWidth; fi.hidden = fila.scrollLeft < 6; fd.hidden = fila.scrollLeft > max - 6 || max < 6; };
+  const pagina = (d) => { const w = C[0]?.offsetWidth || 200, n = Math.max(1, Math.floor(fila.clientWidth / (w + 8)) - 1); elige(Math.max(0, Math.min(C.length - 1, C.indexOf(cur) + d * n)), true); };
+  const flecha = (e) => { const b = e.target.closest('.fc-flecha'); if (!b) return; e.stopPropagation(); pagina(b.classList.contains('izq') ? -1 : 1); };
+  caja?.addEventListener('click', flecha); fila.addEventListener('scroll', extremos, { passive: true }); requestAnimationFrame(() => requestAnimationFrame(extremos));
   return {
     elige, actual: () => C.indexOf(cur),
     paso: (d) => elige(Math.max(0, Math.min(C.length - 1, C.indexOf(cur) + d)), true),
-    destroy: () => { io?.disconnect(); fila.removeEventListener('pointerover', sobre); fila.removeEventListener('wheel', rueda); fila.removeEventListener('click', toca); },
+    destroy: () => { io?.disconnect(); fila.removeEventListener('pointerover', sobre); fila.removeEventListener('wheel', rueda); fila.removeEventListener('click', toca); fila.removeEventListener('scroll', extremos); caja?.removeEventListener('click', flecha); fi?.remove(); fd?.remove(); },
   };
 }
 // (las flechas e Intro de una fila, aquí y solo aquí: estas pantallas se abren encima del menú de pelota, que también las
@@ -1252,6 +1261,17 @@ const FR_CSS = `
 /* (la fila de frontones, filaCartas: los bloques de la pestaña Campeonatos, con la insignia en su fila de arriba; los
    míticos, con el filo y el rótulo dorados) */
 .frg-medio{flex:1 1 auto;min-height:0;display:flex;position:relative;z-index:1}
+/* (LA CABECERA Y EL PIE, POR ENCIMA DEL FONDO —16 dic 2026, noche; el autor, con sus capturas: «no puedo navegar por esa página de frontones. No
+   veo los botones de navegación»—: el fondo difuminado, .frg-fondo, va posicionado, y la cabecera no: se pintaba encima de ella y la flecha de
+   volver, el título y las pestañas —Míticos, Pared izquierda…— quedaban detrás de la imagen, borrosos y casi invisibles) */
+.frg-pant .pt-top,.frg-pant .pt-pie{position:relative;z-index:2}
+/* (y las flechas a los lados de la fila, para pasar de frontones sin tener que deslizar: filaCartas, flechas) */
+.fc-flecha{position:absolute;top:50%;z-index:3;width:46px;height:46px;margin-top:-23px;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(10,4,26,.62);color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 4px 14px rgba(0,0,0,.35);transition:opacity .2s ease,transform .15s ease}
+.fc-flecha svg{width:22px;height:22px}
+.fc-flecha.izq{left:max(4px,env(safe-area-inset-left,0px))}.fc-flecha.der{right:max(4px,env(safe-area-inset-right,0px))}
+.fc-flecha:active{transform:scale(.92)}
+.fc-flecha[hidden]{display:grid!important;opacity:0;pointer-events:none}
+@media (hover:hover){.fc-flecha:hover{background:rgba(40,18,90,.85)}}
 .frg-c .c3-chip{position:static;flex:none;font-size:11px;padding:4px 9px}
 .pm-t.frg-c.frg-m{--c:#ffd166}
 .frg-c.frg-m.sel{box-shadow:0 0 14px rgba(255,209,102,.45)}

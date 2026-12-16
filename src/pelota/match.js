@@ -292,6 +292,39 @@ export class PelotaMatch {
     const C = this.court, over = p[2] - Math.min(COURT.L + 11, C.camZMax ?? Infinity);
     if (over > 0) { p[2] -= over; p[1] += over * 0.32; if (l) l[2] -= over * 0.4; }
     p[1] = Math.min(p[1], C.camTecho ?? Infinity);
+    // (Y A LO ANCHO, DENTRO DE LO QUE HAY —16 dic 2026, noche; el autor, con su vídeo: «había planos raros… revisar los planos de los
+    // frontones para ver si tienen coherencia y… que la cámara no impida jugar»—: el plano de la tele, en la repetición y entre tantos, se
+    // pone en la grada, 3,2 m más allá de la contracancha; en los frontones con una casa o una pared ahí, la cámara quedaba dentro y solo se
+    // veía un muro gris. Cada frontón mide al empezar hasta dónde hay sitio a cada lado —limCam— y ninguna cámara pasa de ahí)
+    const L = this.limCam(); if (L) { const [x0, x1] = L.en(p[2], p[1]); if (p[0] > x1) p[0] = x1; else if (p[0] < x0) p[0] = x0; }
+  }
+  // (hasta dónde hay sitio para la cámara a cada lado de la cancha, cada 3 m a lo largo y a cuatro alturas: rayos desde el medio de la
+  // cancha hacia la derecha y hacia la izquierda contra lo que es sólido del frontón y de su entorno —paredes, gradas, casas, la cubierta—,
+  // no contra la gente, las redes ni lo transparente. Unos pocos rayos por imagen, para no dar un tirón al empezar; mientras no se ha
+  // medido un tramo, sin límite, como antes)
+  limCam() {
+    const T = this.T, grp = this.court?.group; if (!T || !grp) return null;
+    let L = this.camLim;
+    if (!L) {
+      const sol = []; grp.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || o.isSprite) return; const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m || (m.transparent && (m.opacity ?? 1) < 0.95) || m.wireframe) return;
+        let q = o; while (q && q !== grp) { if (!q.visible) return; q = q.parent; } if (/aim|ring|marca|sombra|shadow|estela|trail|bola|ball|^red$|net/i.test(o.name || '')) return; sol.push(o); });
+      const ALT = [1.6, 3.4, 5.6, 8], Z = []; for (let z = 0; z <= COURT.L + 12; z += 3) Z.push(z);
+      const der = Z.map(() => ALT.map(() => Infinity)), izq = Z.map(() => ALT.map(() => -Infinity)), cola = [];
+      Z.forEach((z, i) => ALT.forEach((y, j) => { cola.push([i, j, 1], [i, j, -1]); }));
+      const en = (z, y) => { const i = Math.max(0, Math.min(Z.length - 1, Math.round(z / 3))); let j = 0; for (let k = 1; k < ALT.length; k++) if (Math.abs(ALT[k] - y) < Math.abs(ALT[j] - y)) j = k;
+        // (a esa altura y en los tramos de al lado: la cámara se mueve)
+        let a = -Infinity, b = Infinity; for (const ii of [i - 1, i, i + 1]) { if (ii < 0 || ii >= Z.length) continue; a = Math.max(a, izq[ii][j]); b = Math.min(b, der[ii][j]); } return [a, Math.max(a + 0.5, b)]; };
+      L = this.camLim = { en, sol, cola, der, izq, Z, ALT, rc: new T.Raycaster(), o: new T.Vector3(), d: new T.Vector3(), q: new T.Quaternion() };
+    }
+    if (L.cola.length) {
+      grp.updateMatrixWorld(); grp.getWorldQuaternion(L.q);
+      for (let n = 0; n < 6 && L.cola.length; n++) { const [i, j, s] = L.cola.shift(); grp.localToWorld(L.o.set(0, L.ALT[j], Math.max(0.5, L.Z[i]))); L.d.set(s, 0, 0).applyQuaternion(L.q); L.rc.set(L.o, L.d); L.rc.far = 40;
+        // (lo pequeño —una silla, una mesa, un poste— no cuenta: la cámara pasa por encima o al lado; solo lo grande, una pared o una casa)
+        const h = L.rc.intersectObjects(L.sol, false).find(x => { const g = x.object.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); return g.boundingSphere.radius * x.object.matrixWorld.getMaxScaleOnAxis() > 1.6; }); if (!h) continue;
+        if (s > 0) L.der[i][j] = h.distance - 0.7; else L.izq[i][j] = -h.distance + 0.45; }
+      if (!L.cola.length) L.sol = null;
+    }
+    return L;
   }
   // tu pelotari, siempre en cuadro (los planos de juego: el general y el de detrás). Donde la cámara no cabe detrás de él
   // (el cubierto y el trinquete: no pasa del rebote; el Labrit: no entra en la grada del fondo), `cabe` la subía, y con
@@ -1468,8 +1501,16 @@ export class PelotaMatch {
     let sigue = null;
     if (front) { let dm = Infinity; for (const id in f.P) { const q = grp.worldToLocal(this.v3.set(f.P[id][0], f.P[id][1], f.P[id][2])), d = Math.hypot(q.x - f.b[0], q.z - f.b[2]); if (d < dm) { dm = d; sigue = [q.x, q.z]; } } }
     const bajo = [COURT.W / 2 + Math.min(0.6, (C.contra ?? 2.6) * 0.3), 0.85, 1.4];
-    let lp = front ? (sigue ? bajo : [2.6, 2.3, 1.4]) : k4 === 2 ? [-COURT.W / 2 + 0.9, 1.25, Math.min(COURT.L, bz + 3.5)] : k4 === 3 ? [0.6, 13.5, bz + 1.5] : [xt, Math.min(TELE.alto, (C.camTecho ?? Infinity) - 0.4), zt + TELE.adelanta];
-    let ll = front ? (sigue ? [sigue[0], 1.05, sigue[1]] : [f.b[0] * 0.6, Math.max(0.8, Math.min(3, f.b[1])), Math.max(5, bz)]) : k4 === 2 ? [f.b[0], Math.max(0.6, Math.min(2.5, f.b[1])), bz - 4] : k4 === 3 ? [f.b[0] * 0.5, 0, bz - 0.6] : [-COURT.W * 0.14, 0.5, zt - 0.6];
+    // (el que iba pegado a la pared izquierda, a 90 cm de ella y a ras de suelo, ya no: «las cámaras no se ponen ahí», y el autor, 16 dic
+    // 2026, noche, con su vídeo: «había planos raros». En su lugar, el de la tele desde detrás del rebote, en alto y centrado, siguiendo
+    // la pelota: la cancha entera de fondo, con los dos pelotaris)
+    const zA = Math.min(COURT.L + 4, (C.camZMax ?? Infinity) - 0.3, Math.max(bz + 9, 22));
+    // (y el de lo alto, que miraba al suelo desde 13,5 m, tampoco: desde ahí solo se veía el suelo gris de la cancha, como una pared lisa —el
+    // vídeo del autor, 16 dic 2026—, y en la tele de la pelota no hay ese plano. En su lugar, el alto del frontis: encima de la chapa de arriba,
+    // en el centro, mirando a lo largo de la cancha hacia los pelotaris, como la cámara que se pone sobre el frontis)
+    const frontisAlto = [1.2, Math.min(9.6, (C.camTecho ?? Infinity) - 0.4), 0.7];
+    let lp = front ? (sigue ? bajo : [2.6, 2.3, 1.4]) : k4 === 2 ? [0.9, Math.min(7.6, (C.camTecho ?? Infinity) - 0.4), zA] : k4 === 3 ? frontisAlto : [xt, Math.min(TELE.alto, (C.camTecho ?? Infinity) - 0.4), zt + TELE.adelanta];
+    let ll = front ? (sigue ? [sigue[0], 1.05, sigue[1]] : [f.b[0] * 0.6, Math.max(0.8, Math.min(3, f.b[1])), Math.max(5, bz)]) : k4 === 2 ? [f.b[0] * 0.5, 1.4, Math.max(4, bz - 6)] : k4 === 3 ? [f.b[0] * 0.6, 1.0, Math.max(9, bz + 1)] : [-COURT.W * 0.14, 0.5, zt - 0.6];
     if (W) { const q = grp.worldToLocal(this.v3.set(W[0], W[1], W[2])), wx = q.x, wz = q.z;   // (lo grabado va en el mundo; la cámara, en el frontón)
       const pt = innerWidth < innerHeight; lp = pt ? [wx + 0.8, 2.7, wz + 3.8] : [wx + 0.7, 2.1, wz + 2.4];   // (en vertical, más atrás y más alto: si no, tapa media pantalla)
       ll = [(f.b[0] + wx) / 2, Math.max(0.9, Math.min(3.2, f.b[1])), Math.min(wz - 1.5, f.b[2])]; }
@@ -2707,7 +2748,7 @@ export class PelotaMatch {
         // (en la cortada a dos paredes, el frontis llega después de la pared: la marca va donde da de verdad)
         const x = pv?.front ? pv.front.x : ch.kind === 'cut' ? aimSide(ax) * 2.8 : you.x * 0.4 + aimSide(ax) * 2.2, y = pv?.front ? pv.front.y : ch.kind === 'cut' ? cutHeight(pow, ay) : dropHeight(pow, ay);
         // (deslizándose, como la del bote)
-        const M = C.aimMark, k = this.marcaOn ? 1 - Math.exp(-Math.min(0.05, this.dtDib || 0.016) / 0.04) : 1, mx = Math.max(-4.6, Math.min(4.8, x));
+        const M = C.aimMark, k = this.marcaOn ? 1 - Math.exp(-Math.min(0.05, this.dtDib || 0.016) / 0.04) : 1, mx = Math.max(-COURT.W / 2 + 0.06, Math.min(COURT.W / 2 + 0.4, x));   // (hasta la esquina misma: la diana en la pared, game.js dianaPared)
         M.position.set(M.position.x + (mx - M.position.x) * k, M.position.y + (y - M.position.y) * k, 0.06); M.scale.setScalar(1 + 0.08 * Math.sin(this.t * 12)); }
       this.marcaOn = on;
     }
@@ -2721,7 +2762,14 @@ export class PelotaMatch {
         pos.needsUpdate = true; C.aimPath.geometry.setDrawRange(0, n); C.aimPath.computeLineDistances();
         // (la diana del bote va detrás de donde apuntas con un retraso de 4 centésimas: se desliza, no salta; al aparecer, ya en su sitio)
         if (pv.land) { const A = C.aimLand, k = this.dianaOn ? 1 - Math.exp(-Math.min(0.05, this.dtDib || 0.016) / 0.04) : 1; A.position.set(A.position.x + (pv.land.x - A.position.x) * k, 0.03, A.position.z + (pv.land.z - A.position.z) * k); A.scale.setScalar(1 + 0.1 * Math.sin(this.t * 10)); }
-        if (pv.wall) C.aimWall.position.set(-COURT.W / 2 + 0.05, pv.wall.y, pv.wall.z);
+        // (y la de la pared izquierda, cuando el joystick la lleva allí —dianaPared—: del mismo tamaño que la del frontis y deslizándose
+        // como ella; al aparecer, ya en su sitio)
+        if (pv.wall) { const Wm = C.aimWall, k = this.paredOn ? 1 - Math.exp(-Math.min(0.05, this.dtDib || 0.016) / 0.04) : 1; Wm.position.set(-COURT.W / 2 + 0.05, Wm.position.y + (pv.wall.y - Wm.position.y) * k, Wm.position.z + (pv.wall.z - Wm.position.z) * k); // (la pared se ve de canto desde la cámara: el aro se estira a lo largo de la pared lo que la perspectiva lo encoge, hasta 3 veces, y se
+          // ve redondo, como el del frontis)
+          const cl = (this._clW ||= new this.T.Vector3()).copy(this.cam.position); C.group.worldToLocal(cl);
+          const dx = cl.x - Wm.position.x, dd = Math.hypot(dx, cl.y - Wm.position.y, cl.z - Wm.position.z) || 1, cs = Math.max(0.33, Math.abs(dx) / dd), s = 1.25 + 0.1 * Math.sin(this.t * 12);
+          Wm.scale.set(s / cs, s, 1); }
+        this.paredOn = !!pv.wall;
         C.aimLand.material.color.set(pv.shot === 'dosparedes' ? '#c9b2ff' : '#ff7ac8'); C.aimPath.material.color.copy(C.aimLand.material.color);
       }
       this.dianaOn = dianaYa;
@@ -3316,7 +3364,8 @@ export class PelotaMatch {
       // (sin el de la grada que aplaude desde la contracancha: de cerca, el público se ve mal; noche del 20 de noviembre)
       // (y el de la tele, de lado y alto desde la grada, con la cancha a lo largo: TELE)
       const tele = [[co + TELE.lado, Math.min(TELE.alto, (C.camTecho ?? Infinity) - 0.4), Math.max(8.5, Math.min(COURT.L - 5, mid)) + TELE.adelanta], [-COURT.W * 0.14, 0.5, Math.max(8.5, Math.min(COURT.L - 5, mid)) - 0.6]];
-      const planos = [tele, [[co - 0.4, 3.4, mid + 4], [-1.5, 1.3, mid - 1]], cw, [[1.2, 1.5, 3.2], [(you.x + rv0.x) / 2, 1.4, mid + 1]], cl2, bajo, [[-1.5, 16, mid + 8], [0, 0, mid - 2]]];
+      // (el último, desde lo alto mirando al suelo, ya no —16 dic 2026: solo se veía el suelo gris, como una pared lisa—: el alto del frontis)
+      const planos = [tele, [[co - 0.4, 3.4, mid + 4], [-1.5, 1.3, mid - 1]], cw, [[1.2, 1.5, 3.2], [(you.x + rv0.x) / 2, 1.4, mid + 1]], cl2, bajo, [[1.2, Math.min(9.6, (C.camTecho ?? Infinity) - 0.4), 0.7], [(you.x + rv0.x) * 0.3, 1.0, Math.max(9, mid + 1)]]];
       // (corteN: por qué plano de corte se va. Antes se llevaba en this.plano, que desde que la cámara se elige es su nombre
       // («general», «fija», «detras»): la cuenta daba NaN, no había plano y el partido se cerraba al acabar el primer tanto)
       const nPl = (this.corteN || 0) % planos.length;
