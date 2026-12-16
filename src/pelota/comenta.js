@@ -126,10 +126,15 @@ function deQuien(k, c) {
   return null;
 }
 
+// (Y ENTRE PARTIDOS: las últimas que se han oído, guardadas en el navegador. Cada partido empezaba sin memoria y en el siguiente volvían
+// las mismas bienvenidas, los mismos «¡qué tanto!»; el autor: «Comentaristas que no se repitan». Ahora, de las que valen, primero las
+// que aún no ha oído y, si las ha oído todas, las que hace más que no suenan. 16 dic 2026)
+const OIDAS = 'herrizherri-comenta-oidas', N_OIDAS = 240;
+const leeOidas = () => { try { const a = JSON.parse(localStorage.getItem(OIDAS) || '[]'); return Array.isArray(a) ? a.filter(k => typeof k === 'string').slice(-N_OIDAS) : []; } catch { return []; } };
 export class Comentarios {
   /** lang: 'es' o 'eu'; voz: 'duo' (los dos), 'hombre' (solo Mikel), 'mujer' (solo Edurne) o 'no' (por defecto, lo de Ajustes) */
   constructor(lang = 'es', voz = duoElegido()) {
-    this.lang = lang === 'eu' ? 'eu' : 'es'; this.voz = voz === 'no' ? null : voz; this.ult = {}; this.dichas = new Set(); this.n = 0; this.rec = []; this.gUso = {};
+    this.lang = lang === 'eu' ? 'eu' : 'es'; this.voz = voz === 'no' ? null : voz; this.ult = {}; this.dichas = new Set(); this.n = 0; this.rec = []; this.gUso = {}; this.oidas = leeOidas();
   }
   get on() { return !!this.voz; }
   // (con un solo comentarista, solo sus frases; los diálogos, solo con los dos)
@@ -152,10 +157,15 @@ export class Comentarios {
     const enGrupo = L.length;
     if (L.length > 1) L = L.filter(k => k !== this.ult[g]);
     if (L.length > 1) { const N = L.filter(k => !this.rec.includes(k)); if (N.length) L = N; }
+    // (de partidos anteriores: las no oídas; si no queda ninguna, el tercio que hace más que no suena)
+    if (L.length > 1) { const pos = (k) => this.oidas.lastIndexOf(k), nuevas = L.filter(k => pos(k) < 0);
+      L = nuevas.length ? nuevas : [...L].sort((a, b) => pos(a) - pos(b)).slice(0, Math.max(1, Math.ceil(L.length / 3))); }
     if (!L.length) return null;
     if (/^(j|t|e|r|o)-|^m-(racha|corta|iguala|igualado|escapa|remonta|empieza|mitad|ados|atres|cansado)/.test(g) && enGrupo <= 2 && this.n - (this.gUso[g] ?? -99) < (enGrupo === 1 ? 8 : 6)) return null;
     const k = L[Math.floor(Math.random() * L.length)]; this.ult[g] = k; this.dichas.add(k); this.gUso[g] = this.n;
     this.rec.push(k); if (this.rec.length > 40) this.rec.shift();
+    { const i = this.oidas.indexOf(k); if (i >= 0) this.oidas.splice(i, 1); this.oidas.push(k); if (this.oidas.length > N_OIDAS) this.oidas.splice(0, this.oidas.length - N_OIDAS);
+      try { localStorage.setItem(OIDAS, JSON.stringify(this.oidas)); } catch { /* sin memoria: como antes */ } }
     return this.item(this.fem(k), g);
   }
   // (las que no vienen a cuento en este partido: el consejo contra un zurdo si el rival no lo es, el de la pared izquierda en
