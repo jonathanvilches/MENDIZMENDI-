@@ -113,7 +113,10 @@ const CERE = { x: 2.6, z: COURT.CUADRO * 5.7, d: [0.958, 0.287], salu: 2.8, sep:
 // (y el final, manosFin: a qué distancia se ponen el uno del otro para darse la mano —un metro, de pecho a pecho—, cuánto esperan
 // tras el último tanto, cuánto dura el apretón y cuánto el saludo del que gana)
 // (13 dic 2026: espera es lo que celebra el que gana antes de darse la mano, y despide, lo que se queda celebrando mientras el otro se va)
-const MANOS = { sep: 0.9, espera: 2.8, mano: 2.4, despide: 4.6 };
+// (sep, 68 cm de cuerpo a cuerpo —16 dic 2026, noche; el autor: «ese apretón de manos no era muy real»—: a 90 cm el brazo no llegaba —medido:
+// del hombro a la muñeca, el 99,6 % de su largo, el codo a 170°, recto como un palo— y las manos se quedaban a 27 cm, tocándose solo con la
+// punta de los dedos. A 68 cm, los dos codos a 139°, como el de quien da la mano, y las dos manos, una en la otra; a 72, uno aún a 155°)
+const MANOS = { sep: 0.68, espera: 2.8, mano: 2.4, despide: 4.6, alto: 1.05 };
 // (la pelota del saque, en la mano, a su tamaño de verdad —4,6 cm de radio—: la de juego se dibuja más grande, para verla de
 // lejos; en Herri Pilota, algo menos: rules.js)
 const BOLA_EN_MANO = 0.046 / COURT.BALL_R;
@@ -1013,15 +1016,19 @@ export class PelotaMatch {
     const { RightArm: arm, RightForeArm: fore, RightHand: hand } = B; if (!arm || !fore || !hand) return;
     const V = this.manoV ||= { a: new T.Vector3(), b: new T.Vector3(), d: new T.Vector3(), e: new T.Vector3(), t: new T.Vector3(), q: new T.Quaternion(), q2: new T.Quaternion(), q3: new T.Quaternion(), I: new T.Quaternion() };
     // (el punto: en el medio de los dos, a la altura de la cintura —un poco más alto en el de más talla—, y la sacudida)
-    const u = C.t - C.t0, sac = u > 0.45 && u < 1.55 ? Math.sin((u - 0.45) * Math.PI * 2 * 2.7) * 0.035 : 0;
+    // (la sacudida: dos veces y media en un segundo, primero hacia abajo, y empieza y acaba suave —la envolvente—: antes salía de golpe a toda
+    // velocidad y se cortaba en seco)
+    const u = C.t - C.t0, xs = (u - 0.5) / 1.0, sac = xs > 0 && xs < 1 ? -Math.sin(xs * Math.PI * 2 * 2.5) * 0.035 * Math.pow(Math.sin(xs * Math.PI), 0.7) : 0;
     // (cada muñeca, a 6 cm de su lado del medio: las dos manos quedan una junto a la otra a lo largo, palma con palma, y los dedos de
     // cada uno rodean la mano del otro, como en la foto del autor; con 7,5 cm se tocaban nudillo con nudillo, como chocando los puños)
     // (y 3,5 cm hacia su derecha: las dos palmas, de canto, quedan juntas sin meterse la una en la otra. El autor: «dar la mano con dedos
     // ágiles y contacto mínimo»; medido en la malla —16 dic 2026—: con 4,8 y 2 cm y los dedos casi rectos hacia el otro, 281 puntos de
     // una mano dentro de la otra, hasta 15 mm; así, con los dedos algo más hacia abajo —baja—, 23, de 5 a 10 mm, y miles tocándose a
-    // menos de 5 mm. globalThis.__apreton { sep, lado, baja }, para probar otros)
+    // menos de 5 mm. globalThis.__apreton { sep, lado, baja, alto }, para probar otros)
+    // (16 dic 2026, noche, ya a 72 cm —MANOS.sep— y con las manos llegando de verdad: con 6 y 3,5 cm se metían 3 cm la una en la otra —más de
+    // 400 puntos—; medidas once colocaciones, con 5 cm y 6,5 cm, ninguno dentro y cientos tocándose a menos de 5 mm: palma con palma)
     const p = C.pts[who], dl = p ? Math.sign(C.cx - p.x) || 1 : 0, AJ = globalThis.__apreton || {};
-    this.court.group.updateMatrixWorld(); V.t.set(C.cx - dl * (AJ.sep ?? 0.06), 1.0 + sac, C.cz + dl * (AJ.lado ?? 0.035)); this.court.group.localToWorld(V.t);
+    this.court.group.updateMatrixWorld(); V.t.set(C.cx - dl * (AJ.sep ?? 0.05), (AJ.alto ?? MANOS.alto) + sac, C.cz + dl * (AJ.lado ?? 0.065)); this.court.group.localToWorld(V.t);
     const w = k[who] * k[who] * (3 - 2 * k[who]);
     R.updateMatrixWorld(true);
     const gira = (b, c, dir) => { b.getWorldPosition(V.a); c.getWorldPosition(V.b); const d = V.b.sub(V.a).normalize();
@@ -1211,10 +1218,14 @@ export class PelotaMatch {
       this.sudorMat = new T.SpriteMaterial({ map: t2, transparent: true, depthWrite: false, depthTest: false });
     }
     if (!D.aviso) { D.aviso = new T.Sprite(this.sudorMat.clone()); D.aviso.renderOrder = 4; D.aviso.visible = false; grp.add(D.aviso); }
-    { const k = Math.max(0, Math.min(1, (tired - 0.3) / 0.3)), A = D.aviso; A.visible = k > 0 && this.game.phase !== 'intro' && !this.replay;
+    // (SOLO MIENTRAS SE JUEGA —16 dic 2026, noche; el autor: «cuando ha acabado el partido todavía salían los símbolos del sudor en los
+    // jugadores»—: con el partido acabado —el apretón de manos, la celebración, la despedida—, en la salida con los jueces, en la presentación y
+    // en las repeticiones, ni el aviso ni las gotas: el cansancio es cosa del juego, no de la ceremonia)
+    const ph = this.game.phase, vivo = ph !== 'intro' && ph !== 'end' && !this.cere && !this.replay;
+    { const k = Math.max(0, Math.min(1, (tired - 0.3) / 0.3)), A = D.aviso; A.visible = k > 0 && vivo;
       if (A.visible) { D.ph += dt * (2 + tired * 3); grp.worldToLocal(this.v3.copy(obj.position)); const s = 0.42 * (1 + Math.sin(D.ph) * 0.08);
         A.position.set(this.v3.x + 0.28, 2.15 + Math.sin(D.ph * 0.5) * 0.05, this.v3.z); A.scale.set(s, s, 1); A.material.opacity = 0.35 + k * 0.65; } }
-    if (tired > 0.25 && this.game.phase !== 'intro' && (D.t -= dt) <= 0) {
+    if (tired > 0.25 && vivo && (D.t -= dt) <= 0) {
       D.t = (1.1 - tired * 0.75) * (0.7 + Math.random() * 0.6);
       let g = D.p.find(q => !q.vida);
       if (!g && D.p.length < 6) { const s = new T.Sprite(this.gotaMat.clone()); s.scale.set(0.11, 0.165, 1); s.renderOrder = 2; grp.add(s); g = { s, v: new T.Vector3(), vida: 0 }; D.p.push(g); }
