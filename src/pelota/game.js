@@ -3,6 +3,8 @@
 import { COURT, LEVELS, SHOTS, kantari, CUATRO, PHYS, RETOS, estrellasReto } from './rules.js';
 import { Ball, predict, solveShot, twoWallsTo, aimVelocity, landingOf, vec, FEEL, TRINQ } from './physics.js';
 import { clamp } from '../util/math.js';
+// (cuánto anda según lo que le falta por girarse: el mismo que en match.js)
+const deCara = (e) => { const c = Math.cos(Math.atan2(Math.sin(e), Math.cos(e))), u = Math.max(0, Math.min(1, (c - 0.6) / 0.4)); return u * u; };
 import { HERRAMIENTAS } from './herramientas.js';
 import { Cabeza, familia } from './cabeza.js';
 
@@ -1429,7 +1431,12 @@ export class PelotaGame {
     for (const id of this.ids) { const p = this.players[id], t = T[id]; p.vuelve = false; if (!t || p.est) { p.vv = null; continue; }
       if ((id === 'you' && !this.autoplay && Math.hypot(inp.mx || 0, inp.mz || 0) > 0.2) || this.phaseT < (p.act === 'cheer' ? VUELTA_TANTO.gana : VUELTA_TANTO.pierde)) { p.vv = null; continue; }
       if (p.act === 'cheer' || p.act === 'sad' || p.act === 'gana' || p.act === 'pierde') { p.act = 'idle'; p.actT = 0; }
-      const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz), want = d > 0.08 ? Math.min(VUELTA_TANTO.v, d * 1.6) : 0, a = 1 - Math.exp(-5 * dt);
+      // (PRIMERO SE GIRA, LUEGO ANDA —16 dic 2026; el autor: «Cuidado con estos errores»—: al acabar de celebrar, la rival echaba a andar a 2,3 m/s
+      // mientras daba media vuelta, de frente con el cuerpo aún de lado, y los pies resbalaban más de lo que avanzaba. Ahora, de cara adonde va
+      // —vuelveDir, match.js— y el paso, según lo que ya se ha girado: de espaldas, se gira en el sitio; de frente, anda)
+      const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz), a = 1 - Math.exp(-5 * dt);
+      p.vuelveDir = Math.atan2(dx, dz); const e = p.yaw == null ? 0 : Math.atan2(Math.sin(p.vuelveDir - p.yaw), Math.cos(p.vuelveDir - p.yaw));
+      const want = d > 0.08 ? Math.min(VUELTA_TANTO.v, d * 1.6) * (d > VUELTA_TANTO.gira ? deCara(e) : 1) : 0;
       const V = p.vv ||= { x: p.vx || 0, z: p.vz || 0 };
       V.x += ((d > 0 ? dx / d : 0) * want - V.x) * a; V.z += ((d > 0 ? dz / d : 0) * want - V.z) * a;
       p.vx = V.x; p.vz = V.z; p.vuelve = d > VUELTA_TANTO.gira;

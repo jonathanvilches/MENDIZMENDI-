@@ -1133,7 +1133,7 @@ const _pjA = new THREE.Vector3(), _obJ = new THREE.Vector3(), _ojJ = new THREE.V
 function paseoJuez(j, dt, M = null) {
   const P = j.paseo; if (!P) return;
   // (espera: deja pasar al otro juez, que se le cruzaría por delante; mientras, quieto, mirando adonde va a ir)
-  if (P.espera > 0) { P.espera -= dt; j.speed = 0; P.llega = false; j.mira = P.to; return; }
+  if (P.espera > 0) { P.espera -= dt; j.speed = 0; P.vv = 0; P.llega = false; j.mira = P.to; return; }
   const dx = P.to.x - j.pos.x, dz = P.to.z - j.pos.z, d = Math.hypot(dx, dz);
   // (Y DEJA PASAR A LOS PELOTARIS: si uno le va a cruzar por delante, a menos de un paso, se para hasta que pasa. Al volver de echar la chapa,
   // el colorado atravesaba a la jueza de punta a punta —medido, a 5 cm—; el autor, 14 dic 2026, noche: «Que no se traspasen cuerpos»)
@@ -1141,19 +1141,27 @@ function paseoJuez(j, dt, M = null) {
   if (P.casa && M?.o && d > 0.06) { const ux = dx / d, uz = dz / d;
     for (const l of ['you', 'rival']) { const o = M.o[l]?.obj; if (!o?.visible) continue; o.getWorldPosition(_pjA);
       const rx = _pjA.x - j.pos.x, rz = _pjA.z - j.pos.z, dist = Math.hypot(rx, rz), delante = rx * ux + rz * uz;
-      if (dist < 0.9 && delante > -0.1) { j.speed = 0; P.llega = false; j.mira = P.to; return; } } }
+      if (dist < 0.9 && delante > -0.1) { j.speed = 0; P.vv = 0; P.llega = false; j.mira = P.to; return; } } }
   if (d > 0.06) {
     const want = Math.atan2(dx, dz), giro = Math.atan2(Math.sin(want - j.heading), Math.cos(want - j.heading));
     // (con un muelle, como los botilleros —giraMuelle—: antes se acercaba a su rumbo un 10 % por imagen, y al empezar a darse la vuelta
     // giraba a más de 1.000° por segundo)
     j.heading = giraMuelle(P, j.heading, want, dt, 4, 2.0);
     // (primero se gira hacia donde va y luego anda: si tiene que darse la vuelta, no echa a andar de lado; y frena al llegar)
-    const v = Math.min(P.v || PASEO_V, 0.3 + d * 1.4) * Math.max(0, Math.cos(giro)) ** 2;
+    let v = Math.min(P.v || PASEO_V, 0.3 + d * 1.4) * Math.max(0, Math.cos(giro)) ** 2;
+    // (Y ARRANCA POCO A POCO, Y SIN ECHARSE ENCIMA DEL DE DELANTE —16 dic 2026—: los pelotaris ya arrancan como una persona, a paso normal en
+    // menos de un segundo (match.js andaHacia), y en la fila de la salida el juez de detrás, que salía de golpe a su paso, alcanzaba a tu
+    // pelotari a 16 cm. Ahora acelera igual, y si lleva a un pelotari delante a menos de un metro, afloja hasta guardar la distancia)
+    if (M?.o) { const ux = dx / d, uz = dz / d;
+      for (const l of ['you', 'rival']) { const o = M.o[l]?.obj; if (!o?.visible) continue; o.getWorldPosition(_pjA);
+        const rx = _pjA.x - j.pos.x, rz = _pjA.z - j.pos.z, delante = rx * ux + rz * uz, lado = Math.abs(rx * uz - rz * ux);
+        if (delante > 0.1 && lado < 0.7) v *= Math.max(0, Math.min(1, (delante - 0.8) / 0.4)); } }
+    P.vv = v > (P.vv || 0) ? Math.min(v, (P.vv || 0) + 2.0 * dt) : v; v = P.vv;
     j.speed = v * Math.exp(8 * dt);   // (Actor.update la frena a cero sin su ruta; así queda en v en este fotograma)
     j.mira = null; P.llega = false;
   } else {
     if (!P.llega) { j.pos.x = P.to.x; j.pos.z = P.to.z; }
-    P.llega = true; j.speed = 0; j.mira = P.mira || null;
+    P.llega = true; j.speed = 0; P.vv = 0; j.mira = P.mira || null;
     if (P.casa) j.paseo = null;
   }
 }

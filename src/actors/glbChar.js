@@ -1733,7 +1733,9 @@ export class GlbChar {
     if (this.desfase && !ya) a.time = Math.random() * a.getClip().duration;
   }
   // fin del gesto: sigue con el encadenado (el impulso del salto pasa al vuelo) o vuelve a la locomoción
-  _endOneShot() { const n = this.oneShot?.then; this.oneShot = null; if (n) this.hold(n); }
+  // (y al acabar un gesto, sin el paso de lado que llevaba antes de empezarlo: la rival celebraba el último tanto, echaba a andar de frente
+  // y durante un cuarto de segundo seguía con los pasos laterales de antes del gesto, con los pies resbalando)
+  _endOneShot() { const n = this.oneShot?.then; this.oneShot = null; this.latName = null; this.latT = 0; if (n) this.hold(n); }
 
   _onFinished(action) {
     if (this.oneShot && this.actions[this.oneShot.name] === action) this._endOneShot();
@@ -1821,12 +1823,18 @@ export class GlbChar {
       // pasos laterales patinaban. Y con margen en el tiempo: entrar de lado es inmediato, pero salir o cambiar de lado
       // espera a llevar 0,25 s en el que está; la marca de lado del partido cambiaba de un fotograma a otro y la figura
       // daba tirones de un clip a otro)
-      const quiereLat = this.lado && gn !== 'Idle' && v < (this.latName ? 2.0 : 1.6) ? (this.lado > 0 ? (this.actions.LateralL ? 'LateralL' : 'ShuffleL') : (this.actions.LateralR ? 'LateralR' : 'ShuffleR')) : null;
+      // (FRENANDO DE LADO, ACABA DE LADO —16 dic 2026; el autor: «Cuidado con estos errores»—: por debajo de 0,4 m/s el partido ya no marca
+      // el lado, y en el último medio metro el pelotari cambiaba a andar de frente mientras el cuerpo seguía yendo de lado: piernas que
+      // andan hacia delante sin moverse hacia allí. Ya de lado y despacio, sigue de lado hasta pararse)
+      const sigueLat = this.latName && !this.lado && v < 0.6;
+      const quiereLat = sigueLat ? this.latName : this.lado && gn !== 'Idle' && v < (this.latName ? 2.0 : 1.6) ? (this.lado > 0 ? (this.actions.LateralL ? 'LateralL' : 'ShuffleL') : (this.actions.LateralR ? 'LateralR' : 'ShuffleR')) : null;
       this.latT = (this.latT || 0) + dt;
       if (gn === 'Idle' || (this.latName && v >= 2.0)) { this.latName = null; this.latT = 0; }   // (pararse o arrancar a correr, al momento)
       else if (quiereLat !== (this.latName || null) && (!this.latName || this.latT > 0.25)) { this.latName = quiereLat; this.latT = 0; }
       const lat = this.latName ? this.actions[this.latName] : null;
-      if (lat) { want = this.latName; scale = ts * Math.min(1.6, Math.max(0.7, v / (/^Lateral/.test(want) ? 1.0 : 1.3))); }
+      // (los pasos de lado, al ritmo del cuerpo: su paso mide 1 m/s; antes, como poco a 0,7 de ritmo, y frenando a 0,2 m/s los pies iban
+      // tres veces más deprisa que el cuerpo. Ahora hasta 0,3)
+      if (lat) { const lv = /^Lateral/.test(want = this.latName); scale = ts * Math.min(1.6, Math.max(lv ? 0.3 : 0.7, v / (lv ? 1.0 : 1.3))); }
       // (el cuerpo nuevo: muy deprisa, su sprint, que va a unos 8 m/s)
       // (en el partido, solo con esprint —el botón, o las arrancadas de la máquina—, match.js; si no, corre normal, recto, por
       // deprisa que vaya. El autor, 2 dic 2026: «solo quiero que el cuerpo se eche hacia adelante cuando es sprint»)

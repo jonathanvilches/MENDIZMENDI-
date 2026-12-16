@@ -89,6 +89,24 @@ const clamp1 = (v) => Math.max(-1, Math.min(1, v));
 const VUELTA = { v: 2.4, acel: 5, freno: 4 };
 const CHARLA_V = 1.6;   // (a qué paso va hacia su botillero en la charla de entre tantos, m/s: andando)
 const CERE_V = 1.5;   // (y a qué paso van al centro y vuelven en la salida del partido, antes de la chapa: andando)
+// (SIN ARRANCAR NI PARARSE EN SECO —16 dic 2026; el autor: «Cuidado con estos errores»—: yendo a su botillero, al centro en la salida o a
+// darse la mano al final, el cuerpo salía de parado a 1,8 m/s de una imagen a otra y las piernas tardaban dos décimas en coger el ritmo:
+// los pies resbalaban casi tanto como avanzaba. Y llegaban a 0,5 m/s y se paraban de golpe. Ahora acelera como una persona —a paso
+// normal en menos de un segundo— y frena en los últimos pasos, poco a poco. o.vv: la velocidad que lleva; d: lo que le falta)
+const ANDA_ACEL = 2.0, ANDA_FRENA = 1.1;
+// (yaw: hacia dónde mira ahora y dx, dz, adónde va: PRIMERO SE GIRA, LUEGO ANDA —como los botilleros, fronton.js pasoBot—; echaba a andar
+// de frente mirando aún 80° a un lado, girándose mientras andaba, y los pies resbalaban)
+// (cuánto puede andar según lo que le falta por girarse, e: de cara, todo; a 30°, algo menos de la mitad; a más de 53°, nada —se gira en el sitio—. Con
+// cos² aún echaba a andar torcido 54° y se iba girando mientras andaba)
+const deCara = (e) => { const c = Math.cos(Math.atan2(Math.sin(e), Math.cos(e))), u = Math.max(0, Math.min(1, (c - 0.6) / 0.4)); return u * u; };
+const andaHacia = (o, d, vMax, dt, yaw = null, dx = 0, dz = 0) => {
+  if (yaw != null && d > 0.05) vMax *= deCara(Math.atan2(dx, dz) - yaw);
+  const meta = d > 0.004 ? Math.min(vMax, Math.max(0.14, Math.sqrt(2 * ANDA_FRENA * d))) : 0, vv = o.vv || 0;
+  o.vv = meta > vv ? Math.min(meta, vv + ANDA_ACEL * dt) : Math.max(meta, vv - 2 * ANDA_FRENA * dt);
+  return Math.min(d, o.vv * dt);
+};
+// (y ha llegado cuando le faltan menos de 2,5 cm: con 6, al darse la mano se le ponía de golpe en su sitio y saltaba esos centímetros)
+const LLEGA = 0.025;
 // (la salida: dónde echa el juez la chapa, en el centro de la cancha y algo hacia la contracancha, donde llegan antes los cuatro;
 // hacia dónde miran todos allí, la grada —d, en la cancha—; y cuánto dura el saludo, s)
 const CERE = { x: 2.6, z: COURT.CUADRO * 5.7, d: [0.958, 0.287], salu: 2.8, sep: 1.1, fila: 8, espera: 24 };   // (sep: entre uno y otro en la fila; fila: cuánto andan desde el fondo; espera: lo más que se espera a los comentaristas antes de la chapa)
@@ -152,9 +170,12 @@ const COLOCA_T = 1.1;
 const clamp01 = (x) => x < 0 ? 0 : x > 1 ? 1 : x;
 const suave = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 // (pasos laterales: se mueve de lado sin dejar de mirar al frontis; 1 hacia su izquierda, -1 hacia su derecha, 0 si no)
+// (con el giro que QUIERE —yawMeta—, no con el que lleva: andando hacia su sitio al acabar el tanto, el cuerpo se gira con calma y durante
+// la vuelta la marcha le quedaba de lado; salían pasos laterales a medio giro y los pies resbalaban al cambiar de un paso a otro. De
+// lado solo cuando de verdad quiere seguir mirando al frontis)
 function lateral(P) {
   const sp = P.speed || 0; if (sp < 0.4 || sp > 3.0) return 0;
-  const yaw = P.yaw ?? Math.PI, l = P.vx * Math.cos(yaw) - P.vz * Math.sin(yaw), f = P.vx * Math.sin(yaw) + P.vz * Math.cos(yaw);
+  const yaw = P.yawMeta ?? P.yaw ?? Math.PI, l = P.vx * Math.cos(yaw) - P.vz * Math.sin(yaw), f = P.vx * Math.sin(yaw) + P.vz * Math.cos(yaw);
   return Math.abs(l) > Math.abs(f) * 1.2 ? Math.sign(l) : 0;
 }
 
@@ -788,7 +809,9 @@ export class PelotaMatch {
     const fila = ['J7', ...ids.filter(deAzul).sort((a, b) => /Mate$/.test(a) - /Mate$/.test(b)), 'J4', ...ids.filter(id => !deAzul(id)).sort((a, b) => /Mate$/.test(a) - /Mate$/.test(b))];
     fila.forEach((k, i) => { sitio[k] = (i - (fila.length - 1) / 2) * CERE.sep; });
     const pts = {};
-    for (const id of ids) { const b = sitio[id], p = at(0, b), d0 = at(0, b + CERE.fila); pts[id] = { ...p, fx: d0.x, fz: d0.z }; }
+    // (y, como los jueces, ya de cara a su camino: aparecían mirando a otro lado, se giraban antes de arrancar y el juez de detrás les alcanzaba)
+    for (const id of ids) { const b = sitio[id], p = at(0, b), d0 = at(0, b + CERE.fila); pts[id] = { ...p, fx: d0.x, fz: d0.z };
+      const P = g.players[id]; if (P) { P.yaw = Math.atan2(p.x - d0.x, p.z - d0.z); P.yawV = 0; } }
     if (!Object.keys(pts).length) return false;
     const juez = (k) => ({ ...at(0, sitio[k]), yaw, desde: at(0, sitio[k] + CERE.fila), v: CERE_V });
     try { if (!this.juecesCere('va', [juez('J4'), juez('J7')])) return false; } catch (e) { console.warn('ceremonia', e); return false; }
@@ -2673,7 +2696,7 @@ export class PelotaMatch {
       // (la herramienta de la modalidad, en su mano derecha, en cuanto su figura está cargada; herramientas.js)
       { const k = this.herrK || 'mano', u = side.obj.userData; if ((u.herrK || 'mano') !== k && (ponHerramienta(this.T, side.obj, k) || k === 'mano')) u.herrK = k; }
       // vigía de saltos: al colocarse para el saque la lógica los pone en su sitio de golpe; la figura llega andando
-      const S = (this.slide ||= {})[who] ||= { x: P.x, z: P.z, ox: 0, oz: 0, v: 0, vel: 0, px: P.x, pz: P.z };
+      const S = (this.slide ||= {})[who] ||= { x: P.x, z: P.z, ox: 0, oz: 0, v: 0, vel: 0, px: P.x, pz: P.z }; S.parte = false;   // (parte: va hacia un sitio aún lejos —más de 40 cm—; la charla y la ceremonia lo ponen)
       let px = P.x, pz = P.z; if (!Number.isFinite(px) || !Number.isFinite(pz)) { px = S.x; pz = S.z; }
       // (en el descanso, tras el fundido, su sitio es su silla, ya sentado: la silla mira a la cancha y la figura se queda un
       // poco detrás del centro del asiento, botillero.js, sillasDe. En el fundido de la vuelta, otra vez en su sitio de juego)
@@ -2706,9 +2729,9 @@ export class PelotaMatch {
       if (CH && !this.replay) {
         if (CH.fx == null) { CH.fx = S.x; CH.fz = S.z; }
         if (!CH.suelta) {
-          const dx = CH.x - CH.fx, dz = CH.z - CH.fz, d = Math.hypot(dx, dz), v = d > 0.03 ? Math.min(CHARLA_V, Math.max(0.5, d * 2)) : 0, st = Math.min(d, v * dt);
+          const dx = CH.x - CH.fx, dz = CH.z - CH.fz, d = Math.hypot(dx, dz), st = andaHacia(CH, d, CHARLA_V, dt, P.yaw, dx, dz); S.parte = d > 0.4;
           if (d > 1e-4) { CH.fx += dx / d * st; CH.fz += dz / d * st; }
-          CH.v = dt > 0 ? st / dt : 0; CH.llego = d < 0.06; S.ox = S.oz = 0; S.vel = 0; S.v = Math.max(S.v, CH.v);
+          CH.v = dt > 0 ? st / dt : 0; CH.llego = d < LLEGA; S.ox = S.oz = 0; S.vel = 0; S.v = Math.max(S.v, CH.v);
         } else { S.ox = CH.fx - P.x; S.oz = CH.fz - P.z; S.vel = 0; this.charla = null; this.charlaT = this.t; }
         px = CH.fx; pz = CH.fz;
       }
@@ -2718,9 +2741,9 @@ export class PelotaMatch {
       if (CE) {
         if (CE.fx == null) { CE.fx = S.x; CE.fz = S.z; }
         if (!this.cere.suelta) {
-          const dx = CE.x - CE.fx, dz = CE.z - CE.fz, d = Math.hypot(dx, dz), v = d > 0.03 ? Math.min(this.cere.v || CERE_V, Math.max(0.5, d * 2)) : 0, st = Math.min(d, v * dt);
+          const dx = CE.x - CE.fx, dz = CE.z - CE.fz, d = Math.hypot(dx, dz), st = andaHacia(CE, d, this.cere.v || CERE_V, dt, P.yaw, dx, dz); S.parte = d > 0.4;
           if (d > 1e-4) { CE.fx += dx / d * st; CE.fz += dz / d * st; }
-          CE.v = dt > 0 ? st / dt : 0; CE.llego = d < 0.06; S.ox = S.oz = 0; S.vel = 0; S.v = this.cere.manos ? CE.v : Math.max(S.v, CE.v);
+          CE.v = dt > 0 ? st / dt : 0; CE.llego = d < LLEGA; S.ox = S.oz = 0; S.vel = 0; S.v = this.cere.manos ? CE.v : Math.max(S.v, CE.v);
           px = CE.fx; pz = CE.fz;
         } else { S.ox = CE.fx - P.x; S.oz = CE.fz - P.z; S.vel = 0; S.anda = true; delete this.cere.pts[who]; px = CE.fx; pz = CE.fz; }
       }
@@ -2800,6 +2823,7 @@ export class PelotaMatch {
       let llegaYa = false; if (mio && g.contactoEn) { const cpS = g.contactoP, tcY = g.contactoEn(who, 0.6); g.contactoP = cpS; llegaYa = tcY != null && tcY < 0.55; }
       if ((P.corre || P.atras) && !pegando && !llegaYa) yaw = Math.atan2(P.vx, P.vz);
       else if (S.v > 0.6) yaw = Math.atan2(-S.ox, -S.oz);   // (yendo a su sitio para el saque, mira hacia donde va)
+      else if (g.phase === 'point' && P.vuelve && P.vuelveDir != null) yaw = P.vuelveDir;   // (volviendo a su sitio al acabar el tanto: de cara adonde va desde que decide ir, para girarse antes de andar; game.js vuelveAlSitio)
       else if (((g.phase === 'point' && P.vuelve) || (g.phase === 'serveWait' && !g.runUp)) && (P.speed || 0) > 0.6) yaw = Math.atan2(P.vx, P.vz);   // (y andando hacia él al acabar el tanto, game.js vuelveAlSitio, y aún yendo a su sitio para el saque: de cara adonde va, nunca de espaldas)
       // (yendo hacia su botillero, de cara adonde va; ya con él, mirándole: está a su derecha, fuera de la cancha)
       { const C2 = this.charla?.who === who ? this.charla : null; if (C2 && C2.fx != null) yaw = C2.llego ? Math.PI / 2 : Math.atan2(C2.x - C2.fx, C2.z - C2.fz); }
@@ -2809,7 +2833,7 @@ export class PelotaMatch {
       // giraba para mirar a la cámara, que estaba a su espalda y luego cambiaba de plano, y daba media vuelta sobre sí mismo
       // en cada tanto, y en el último, con la cámara dando la vuelta, no paraba de girar)
       if (this.entra?.ok[who]) yaw = Math.atan2(this.camPos.x - side.obj.position.x, this.camPos.z - side.obj.position.z) - grp.rotation.y;
-      else if (g.phase === 'point' && P.act === 'cheer') yaw = Math.atan2(1, -0.4);
+      else if (g.phase === 'point' && P.act === 'cheer' && (P.speed || 0) < 0.6) yaw = Math.atan2(1, -0.4);   // (celebrando parado; si ya anda, de cara adonde va)
       // (el ritual del saque: el que bota, de cara al que va a sacar; el que saca se vuelve hacia él para recibir el pase, y luego al
       // frontis)
       // (solo ya parado en su sitio: mientras aún anda hacia él, de cara adonde va. El autor, 9 dic 2026, noche: «cuando vamos a sacar, el
@@ -2839,11 +2863,13 @@ export class PelotaMatch {
           // de andar aún acabándose y los dos pies resbalaban por el suelo. Y gira más despacio, como una persona tranquila)
           // (parado de verdad, no solo andando despacio al llegar: con paso lento ya cuenta como «quieto» y la espera se gastaba andando)
           const parado = (P.speed || 0) < 0.1 && S.v < 0.1; S.paradoT = parado ? (S.paradoT || 0) + dt : 0;
-          const espera = quieto && S.paradoT < 0.35 && Math.abs(err) > 0.3, meta = espera ? P.yaw : yaw;
+          // (la espera, solo al llegar: al salir hacia un sitio lejos —S.parte, o volviendo al suyo al acabar el tanto— se gira ya. Saliendo
+          // despacio porque aún no mira adonde va —andaHacia—, la espera le congelaba el giro y se iba andando torcido, con los pies resbalando)
+          const espera = quieto && S.paradoT < 0.35 && Math.abs(err) > 0.3 && !S.parte && !(g.phase === 'point' && P.vuelve), meta = espera ? P.yaw : yaw;
           const w0 = quieto ? 2.8 : 4.2, h = Math.min(dt, 0.05), vMax = quieto ? 2.1 : 3.2; let v = P.yawV || 0;   // (el tope, por encima de lo que pide el muelle en un cuarto de vuelta: si lo toca, gira a velocidad fija, de robot)
           for (let r = dt; r > 1e-6; r -= h) { const k = Math.min(h, r); v += (w0 * w0 * Math.atan2(Math.sin(meta - P.yaw), Math.cos(meta - P.yaw)) - 2 * w0 * v) * k; v = Math.max(-vMax, Math.min(vMax, v)); P.yaw += v * k; }
           P.yawV = v; }
-        P.yawErr = Math.atan2(Math.sin(yaw - P.yaw), Math.cos(yaw - P.yaw)); }   // (entre tanto y tanto, con calma)
+        P.yawErr = Math.atan2(Math.sin(yaw - P.yaw), Math.cos(yaw - P.yaw)); P.yawMeta = yaw; }   // (entre tanto y tanto, con calma)
       side.obj.rotation.y = grp.rotation.y + P.yaw + (this.o.yawOffset || 0);
       const swingAge = this.t - (this.lastSwing[who] || -9);
       // preparación del golpe: cuando la pelota viene hacia quien le toca, echa el brazo atrás (más cuanto más cerca)
@@ -2856,7 +2882,7 @@ export class PelotaMatch {
       // ¿va hacia atrás? (de espaldas a donde corre: las piernas, al revés, en vez de correr hacia delante sin moverse así)
       // (con lo que se mueve la figura al colocarse para el golpe —MANO_A—: si se echa atrás para que la pelota le quede delante, las
       // piernas andan hacia atrás, no hacia delante sin moverse del sitio)
-      const LgV = this.estira?.[who], PV = LgV && Math.hypot(LgV.vx, LgV.vz) > 0.25 ? (() => { const vx = (P.vx || 0) + LgV.vx, vz = (P.vz || 0) + LgV.vz; return { vx, vz, yaw: P.yaw, speed: Math.hypot(vx, vz) }; })() : P;
+      const LgV = this.estira?.[who], PV = LgV && Math.hypot(LgV.vx, LgV.vz) > 0.25 ? (() => { const vx = (P.vx || 0) + LgV.vx, vz = (P.vz || 0) + LgV.vz; return { vx, vz, yaw: P.yaw, yawMeta: P.yawMeta, speed: Math.hypot(vx, vz) }; })() : P;
       const back = (PV.speed || 0) > 0.4 && (PV.vx * Math.sin(PV.yaw) + PV.vz * Math.cos(PV.yaw)) < -0.35 * PV.speed;
       // (esprint: solo entonces el cuerpo se echa hacia delante, glbChar.js; tú, con el botón ESPRINT o Mayúsculas; los que
       // lleva la máquina, en sus arrancadas. El autor, 2 dic 2026: «solo quiero que el cuerpo se eche hacia adelante cuando es
