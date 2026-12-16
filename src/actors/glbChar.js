@@ -1807,7 +1807,11 @@ export class GlbChar {
       // (con el paso medido —velocidadPaso, el cuerpo nuevo—, de andar a correr a 2,3 m/s, como una persona: a 3,6 iba andando a
       // más de 3 m/s con las piernas a toda prisa)
       const v0R = this.actions.Run?.getClip().userData?.v0, v0W = this.actions.Walk?.getClip().userData?.v0;
-      const runAt = (v0R ? 2.3 : this.opt.runAt) * (g0 === 'Run' ? 0.92 : 1.08), walkAt = this.opt.walkAt * (g0 === 'Idle' ? 2 : 1);
+      // (Y SIN CORRER EN EL AIRE —16 dic 2026; el autor: «al correr hacia el saque la rival parece correr en el aire»—: la carrera del cuerpo
+      // nuevo tiene la zancada de un esprint, 7,7 m/s a su ritmo; trotando a 2,5 m/s, con su ritmo más lento, 0,42, el pie de apoyo iba hacia
+      // atrás a 3,2 m/s: resbalaba un 30 %, piernas corriendo y cuerpo que no avanza. Ahora anda deprisa hasta 2,9 m/s —su andar, de 2,6 m/s,
+      // aguanta hasta un 12 % más de ritmo— y corre desde ahí, a ritmo 0,38 como poco, lo justo para que el pie se quede quieto)
+      const runAt = (v0R ? 2.9 : this.opt.runAt) * (g0 === 'Run' ? 0.92 : 1.08), walkAt = this.opt.walkAt * (g0 === 'Idle' ? 2 : 1);
       let gn = v > runAt ? 'Run' : v > walkAt ? 'Walk' : 'Idle';
       this.gaitT = (this.gaitT || 0) + dt;
       if (R[gn] < R[g0] && this.gaitT < 0.3 && v > 0.02) gn = g0;
@@ -1827,13 +1831,15 @@ export class GlbChar {
       // (en el partido, solo con esprint —el botón, o las arrancadas de la máquina—, match.js; si no, corre normal, recto, por
       // deprisa que vaya. El autor, 2 dic 2026: «solo quiero que el cuerpo se eche hacia adelante cuando es sprint»)
       // (andando fuera del juego, el paseo: el ritmo que deja quieto el pie de apoyo, v / v0)
-      else if (gn === 'Walk' && this.paseo && this.actions.Paseo) { want = 'Paseo'; const v0P = this.actions.Paseo.getClip().userData?.v0; scale = v0P ? ts * Math.min(1.35, Math.max(0.4, v / v0P)) : ts; }
+      // (el paseo, hasta lo que da de sí sin resbalar —1,35 veces su paso—; más deprisa, el andar: antes, volviendo al saque a 2,3 m/s, el paseo
+      // a su ritmo más alto dejaba el pie de apoyo resbalando un 14 %. Con margen, para no cambiar de uno a otro en cada imagen)
+      else if (gn === 'Walk' && this.paseo && this.actions.Paseo && v < (this.actions.Paseo.getClip().userData?.v0 || 1.46) * (this.current === this.actions.Paseo ? 1.35 : 1.25)) { want = 'Paseo'; const v0P = this.actions.Paseo.getClip().userData?.v0; scale = v0P ? ts * Math.min(1.35, Math.max(0.4, v / v0P)) : ts; }
       else if (gn === 'Run' && this.actions.Sprint && (this.esprint != null ? this.esprint : v > (this.opt.sprintAt || 5.6))) { want = 'Sprint'; scale = ts * Math.max(0.7, v / 8.0); }
       // (con el paso medido, el ritmo que deja quieto el pie de apoyo: v / v0. Corriendo, entre 0,42 —unos 2,5 pasos por segundo al
       // trote— y 0,9; andando, entre 0,24 y 0,95: muy despacio o muy deprisa, algo de más o de menos en vez de pasos a cámara lenta
       // o frenéticos)
-      else if (gn === 'Run' && this.actions.Run) { want = 'Run'; scale = v0R ? ts * Math.min(0.9, Math.max(0.42, v / v0R)) : ts * (gait ? gait(v, 'Run') : Math.max(0.6, v / RUN_REF)) / (this.actions.Run.getClip().userData?.zancada || 1) * (this.actions.Run.getClip().userData?.ritmo || 1); }   // (con la zancada alargada, menos pasos: carreraNatural)
-      else if (gn !== 'Idle' && this.actions.Walk) { want = 'Walk'; scale = v0W ? ts * Math.min(0.95, Math.max(0.24, v / v0W)) : ts * (gait ? gait(v, 'Walk') : Math.max(0.35, v / WALK_REF)) * (this.actions.Walk.getClip().userData?.ritmo || 1); }
+      else if (gn === 'Run' && this.actions.Run) { want = 'Run'; scale = v0R ? ts * Math.min(0.9, Math.max(0.38, v / v0R)) : ts * (gait ? gait(v, 'Run') : Math.max(0.6, v / RUN_REF)) / (this.actions.Run.getClip().userData?.zancada || 1) * (this.actions.Run.getClip().userData?.ritmo || 1); }   // (con la zancada alargada, menos pasos: carreraNatural)
+      else if (gn !== 'Idle' && this.actions.Walk) { want = 'Walk'; scale = v0W ? ts * Math.min(1.12, Math.max(0.24, v / v0W)) : ts * (gait ? gait(v, 'Walk') : Math.max(0.35, v / WALK_REF)) * (this.actions.Walk.getClip().userData?.ritmo || 1); }
       else if (this.talking && this.actions.Talk) want = 'Talk';
       if (want !== 'Walk' && want !== 'Paseo' && want !== 'Run' && want !== 'Sprint' && !lat) scale *= (this.clipExtras[want]?.rate || 1) * this.idleRate;
       else if (this.back) scale = -scale;   // hacia atrás sin darse la vuelta (el pelotari, mirando al frontis): el paso al revés

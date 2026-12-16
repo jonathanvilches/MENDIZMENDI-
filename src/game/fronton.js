@@ -1669,7 +1669,9 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     // (si mientras se preparaban los pelotaris el pueblo se ha rehecho —en el iPhone, al quedarse sin memoria gráfica—,
     // este partido ya no se juega: antes salían sus controles sobre el pueblo nuevo, en la llegada)
     if (G.disposed) { pel?.dispose(); red?.dispose(); G.pelotaLoading = false; res({ win: false, you: 0, cpu: 0, best: 0, quit: true }); return; }
-    if (red) { hiddenR.push(...rival.obj.children); for (const c of hiddenR) rival.obj.remove(c); rival.obj.add(red.char.root); red.setStance('Ready'); rival.controlado = true; }   // (controlado: el pueblo no lo toca mientras dura el partido; actors/people.js, cullActor)
+    if (red) { hiddenR.push(...rival.obj.children); for (const c of hiddenR) rival.obj.remove(c); rival.obj.add(red.char.root); red.setStance('Ready'); rival.controlado = true; rival.obj.visible = true; }   // (controlado: el pueblo no lo toca mientras dura el partido; actors/people.js, cullActor)
+    // (Y A LA VISTA: el pueblo, desde lejos, lo había podido esconder —en el iPhone, con menos distancia de vista, al estar al fondo del
+    // frontón— y, ya controlado, nadie lo volvía a enseñar: el autor, 16 dic 2026, con su captura de la salida en fila: «No aparece el rival»)
     // (sin el nombre en la espalda de la camiseta: el autor, 2 dic 2026, «No quiero nombres a la espalda»; pelota/dorsal.js
     // sigue ahí por si vuelve)
     // el partido anima al jugador y coloca a los dos: el rig del jugador pasa a nuestras manos
