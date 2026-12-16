@@ -376,6 +376,19 @@ function franjaPared(p, mz, T, spin, lo, hi) {
   if (yHi > yLo && fy(hi) > okA) { let a = yLo, b = hi; for (let i = 0; i < 6; i++) { const m = (a + b) / 2; if (fy(m) > okA) b = m; else a = m; } yHi = Math.max(yLo, a); }
   const r = { lo: yLo, hi: yHi }; if (franjas.size > 80) franjas.clear(); franjas.set(key, r); return r;
 }
+// (¿es buena la jugada que sale? Tras el frontis, que bote dentro: ni al rebote sin botar ni pasado el último cuadro, ni fuera por la
+// derecha; y el frontis, entre la chapa y la raya de arriba, y la pared izquierda, por debajo de su raya. '' si es buena; si no, por qué)
+function mala(p, v, spin = 0) {
+  const b = new Ball(); b.set({ ...p }, { ...v }); b.spin = spin; const out = []; let front = false;
+  for (let t = 0; t < 6; t += 1 / 120) { out.length = 0; b.step(1 / 120, out);
+    for (const e of out) {
+      if (e.type === 'front') { if (e.y < COURT.CHAPA + 0.05) return 'baja'; if (e.y > COURT.FRONT_TOP - 0.05) return 'alta'; front = true; }
+      else if (e.type === 'left') { if (e.over || e.y > COURT.LEFT_LINE - 0.05) return 'alta'; }
+      else if (e.type === 'back') { if (!front) return 'larga'; }   // (tras el frontis, el rebote es cancha: sigue)
+      else if (e.type === 'floor') { if (!front) return 'corta'; if (e.z > (FEEL.tipo === 'plaza' ? COURT.L - 0.4 : COURT.REBOTE)) return 'larga'; if (FEEL.tipo !== 'trinquete' && e.x > COURT.W / 2 - 0.05) return 'derecha'; if (FEEL.tipo === 'plaza' && e.x < -COURT.W / 2 + 0.05) return 'izquierda'; return ''; }
+    } }
+  return 'larga';
+}
 // el punto de la pared que pide el joystick (a: el joystick; nat: dónde pega el golpe de siempre, con el joystick en medio) y la
 // velocidad para darle ahí, en el tiempo del golpe de siempre a esa distancia
 function dianaPared(p, a, nat, spin, ruido) {
@@ -399,7 +412,26 @@ function dianaPared(p, a, nat, spin, ruido) {
   u += ruido.x; y = clamp(y + ruido.y, enPared ? 0.5 : COURT.CHAPA - 0.2, (enPared ? COURT.LEFT_H : COURT.FRONT_TOP) + 0.6);
   const meta = enPared ? { x: -W2 + R, y, z: Math.max(0.3, -W2 - u + 0.2), tipo: 'left' } : { x: Math.max(-W2 + R + 0.05, u), y, z: 0, tipo: 'front' };
   // (el tiempo: el del golpe de siempre, a escala de la distancia)
-  return { v: apuntaA(p, meta, tiempo(meta), spin), meta };
+  const T0 = tiempo(meta); let v = apuntaA(p, meta, T0, spin);
+  // (Y QUE LA JUGADA SEA BUENA —16 dic 2026, noche; el autor: «estoy jugando y golpeando hasta el rebote y me marca como mala»—: con la diana
+  // en lo alto del frontis y la carga a tope, el golpe salía a la velocidad del de siempre pero más alto, y volaba hasta el rebote sin botar
+  // —medido: 78 de 750 golpes, todos a tope y hacia arriba; con la diana de antes, ninguno—. Ahora, si la pelota no va a botar dentro, sale
+  // más bombeada y despacio, al mismo punto, como haría un pelotari que pega arriba; y, si ni así, un poco más abajo. Lo que se aparte el
+  // golpe —el ruido— puede seguir mandándola fuera: eso es fallar)
+  // (según por qué sería mala: larga, más bombeada y despacio —hasta el doble de tiempo— y luego un poco más abajo; por el ancho, un poco
+  // más adentro; alta o baja, hacia el medio. Pocas vueltas: la vista previa lo pregunta mientras se apunta)
+  let why = mala(p, v, spin);
+  if (why) { const m = { ...meta }; let Tm = 1;
+    for (let k = 0; k < 14 && why; k++) {
+      if (why === 'larga') { if (Tm < 1.95) Tm *= 1.16; else m.y -= 0.7; }
+      else if (why === 'derecha') { if (m.tipo === 'front') m.x += m.x < -COURT.W / 2 + 1.6 ? 0.45 : -0.45; else m.z = Math.max(0.3, m.z - 0.8); Tm *= 1.05; }   // (junto a la esquina, la pelota sale de la pared izquierda cruzada: más afuera de la esquina)
+      else if (why === 'izquierda') { if (m.tipo === 'front') m.x += 0.45; }
+      else if (why === 'alta') m.y -= 0.5;
+      else if (why === 'baja' || why === 'corta') { m.y += 0.4; if (Tm > 1) Tm /= 1.1; }
+      m.y = clamp(m.y, m.tipo === 'front' ? DP.bajo : DP.paredBajo, m.tipo === 'front' ? DP.alto : DP.paredAlto); if (m.tipo === 'front') m.x = clamp(m.x, -COURT.W / 2 + COURT.BALL_R + 0.05, DP.raya);
+      const w = apuntaA(p, m, T0 * Tm, spin, 3); why = mala(p, w, spin); if (!why) { v = w; Object.assign(meta, m); }
+    } }
+  return { v, meta };
 }
 const TX_MIN = -COURT.W / 2 + 0.25;
 let TX_MAX = COURT.W / 2 - 0.15;
@@ -531,13 +563,25 @@ export class PelotaGame {
   start() { if (this.phase === 'intro') this.toServe(); }
   toServe() {
     // (antes del saque, el descanso que se haya pedido: el tuyo, con el botón; el del rival, si va muy cansado)
-    if (this.mode === 'match' && !this.descanso) {
-      const quiere = (sd) => this.descansos[sd] > 0 && (this.pedido[sd] || (sd === 'rival' && this.aiDescanso()));
+    // (DESCANSOS COMO EN EL REGLAMENTO —16 dic 2026, noche; el autor: «revisa todo el reglamento y aplícalo al juego. Es la biblia del juego»;
+    // reglamento de juego de la Federación Navarra, artículo 36—: «terminado un tanto, únicamente el equipo que lo haya ganado… podrá
+    // solicitar un periodo de descanso», cinco como mucho por equipo y, «a partir del momento en que a uno de los dos equipos le faltan cinco
+    // tantos para finalizar el partido, no más de dos». Antes lo tomaba cualquiera en cualquier parón. Ahora el pedido espera al primer
+    // tanto que gane quien lo pide —el que gana, saca: this.server—; y tras una pasa que se repite no hay parón: no se ha acabado el tanto)
+    this.topeDescansos();
+    if (this.mode === 'match' && !this.descanso && !this.repite) {
+      const quiere = (sd) => sd === this.server && this.descansos[sd] > 0 && (this.pedido[sd] || (sd === 'rival' && this.aiDescanso()));
       const sd = quiere('you') ? 'you' : quiere('rival') ? 'rival' : null;
       if (sd) return this.startDescanso(sd);
     }
     this.phase = 'serveWait'; this.phaseT = 0; this.placeForServe();
     this.emit({ type: 'serveReady', who: this.server, matchPoint: this.mode === 'match' && Math.max(this.score.you, this.score.rival) === this.target - 1 });
+  }
+  // (cinco por lado como mucho y, en cuanto a uno le faltan cinco tantos o menos, dos como mucho a cada uno: artículo 36)
+  topeDescansos() {
+    if (this.mode !== 'match' || !this.descansos) return;
+    const tope = Math.min(this.target - this.score.you, this.target - this.score.rival) <= 5 ? 2 : 5;
+    for (const sd of ['you', 'rival']) if (this.descansos[sd] > tope) this.descansos[sd] = tope;
   }
   /** Pides un descanso: va en el próximo parón entre tantos (si te quedan). Devuelve si queda pedido. */
   pideDescanso(sd = 'you') {
@@ -853,7 +897,7 @@ export class PelotaGame {
       if (req === 'cortada') {
         sub = 'saqueCortado';
         const f = pow01(pow), speed = (29 + q * 4 + f * 12) * this.cortaCam(who), T = Math.max(0.2, p.z / speed);
-        const lzT = (this.cuatro ? clamp(11.1 + f * 2.8 + ay * 1.2, 10.9, 14.5) : clamp(14.9 + f * 3.8 + ay * 1.6, 14.6, 19.5)) + gauss(rnd) * err * 2.2;
+        const lzT = (this.cuatro ? clamp(11.1 + f * 2.8 + ay * 1.2, 10.9, 14.5) : FEEL.tipo === 'trinquete' ? clamp(18.3 + f * 3.8 + ay * 1.6, 18.0, 22.5) : clamp(14.9 + f * 3.8 + ay * 1.6, 14.6, 19.5)) + gauss(rnd) * err * 2.2;   // (en el trinquete, pasados los 17,5)
         // (la altura del frontis con la que bota ahí: cuanto más alta, más lejos; mal dado, puede ir a la chapa o a falta)
         let lo = COURT.CHAPA + 0.28, hi = 3.4, ty = lo;
         for (let i = 0; i < 10; i++) { ty = (lo + hi) / 2; const r = landingOf(p, aimVelocity(p, lx * 0.4, ty, T), 1); if ((r.land?.z ?? 99) < lzT) lo = ty; else hi = ty; }
@@ -861,7 +905,8 @@ export class PelotaGame {
         v = aimWide(p, lx, (tx) => aimVelocity(p, tx, ty, T), 1);
       } else {
         // (la fuerza se nota: un saque flojo bota nada más pasar la falta y uno a tope, cerca del pasa)
-        const f = pow01(pow), lim = this.cuatro ? [11.2, 16.6] : [15.4, 23.4], bz = this.cuatro ? 12.6 + f * 3.4 : 16.8 + f * 5.4;
+        const trq = FEEL.tipo === 'trinquete' && !this.cuatro;   // (en el trinquete, el saque a pasar los 17,5 m, sin pasa)
+        const f = pow01(pow), lim = this.cuatro ? [11.2, 16.6] : trq ? [18.6, 25.5] : [15.4, 23.4], bz = this.cuatro ? 12.6 + f * 3.4 : trq ? 19.8 + f * 4.6 : 16.8 + f * 5.4;
         // (y en tu saque, el joystick arriba o abajo recorre de la falta al pasa, con la fuerza que sea: antes afinaba 3 m)
         const lz0 = tuyo && !globalThis.__dianaVieja ? (ay < 0 ? bz + ay * (bz - lim[0]) : bz + ay * (lim[1] - bz)) : bz + ay * (this.cuatro ? 1.2 : 3);
         const landZ = clamp(lz0, lim[0], lim[1]) + gauss(rnd) * err * (this.cuatro ? 4.5 : 7.5), speed = 17.5 + q * 3 + f * 8;
@@ -1088,9 +1133,9 @@ export class PelotaGame {
   }
 
   // ---------------------------------------------------------------- árbitro
-  point(winner, call) {
+  point(winner, call, canto = null) {   // (canto: lo que canta el juez si no es lo de call —un tanto que no es de dos botes—)
     if (this.phase === 'point' || this.phase === 'end') return;
-    const R = this.rally;
+    const R = this.rally; this.pasas = 0; this.repite = false;   // (el tanto se acaba: la próxima pasa vuelve a ser la primera)
     this.stats.rallies++; this.stats.longest = Math.max(this.stats.longest, R?.hits || 0);
     this.stats.faults[call] = (this.stats.faults[call] || 0) + 1;
     // (el resumen: de quién es el tanto y cómo. Con dos botes, lo hace quien golpeó; si no, lo pierde quien golpeó)
@@ -1131,10 +1176,23 @@ export class PelotaGame {
     const bueno = hecho && (!!R?.serve || /^(dejada|cortada|dosparedes|gancho)$/.test(K) || (R?.hits || 0) >= 10);
     const celebra = this.finalPoint || racha >= 3 || (apurado && hecho) || (bueno && this.rnd() < 0.7);
     const lamenta = !hecho && (this.finalPoint || apurado || this.rnd() < 0.3);
-    this.emit({ type: 'call', call, winner, score: { ...this.score }, kantari: kantari(this.score.rival, this.score.you), final: this.finalPoint, celebra, lamenta });
+    this.emit({ type: 'call', call, canto, winner, score: { ...this.score }, kantari: kantari(this.score.rival, this.score.you), final: this.finalPoint, celebra, lamenta });
     if (!this.finalPoint) for (const l of this.cab.rival?.lecturas() || []) this.emit({ type: 'lectura', ...l });   // (lo que te ha leído: tu botillero te lo dice)
     for (const id of this.team(winner)) { const P = this.players[id]; P.act = celebra ? 'cheer' : 'gana'; P.actT = 0; }
     for (const id of this.team(this.other(winner))) { const L = this.players[id]; L.act = lamenta ? 'sad' : 'pierde'; L.actT = 0; }
+  }
+  // (LA PASA, CON SEGUNDO SAQUE —16 dic 2026, noche; reglamento de juego de la Federación Navarra, artículos 16 y 32: «se podrá repetir el
+  // saque una vez más, si el primer saque fue pasa… el segundo saque deberá realizarlo el mismo jugador», y la segunda pasa es falta—: antes,
+  // la primera pasa ya daba el tanto al que resta. Ahora, en el partido, la primera se canta y se repite el saque, el mismo que sacaba y sin
+  // tocar el marcador; la segunda pasa del mismo tanto sí lo da. En el peloteo y en los retos, como antes)
+  pasaSaque(receiver, call) {
+    if (this.mode !== 'match' || this.reto || this.pasas >= 1) return this.point(receiver, call);
+    if (this.phase === 'point' || this.phase === 'end') return;
+    this.pasas = 1; this.repite = true; this.phase = 'point'; this.phaseT = 0; this.pausaTanto = 1.5;
+    this.stats.faults[call + '1'] = (this.stats.faults[call + '1'] || 0) + 1;
+    this.emit({ type: 'pasaRepite', call, server: this.server });
+    // (nadie celebra ni se lamenta: los dos se vuelven a su sitio para el segundo saque, como tras un tanto sin más)
+    for (const id of this.ids) { const P = this.players[id]; P.act = this.side(id) === this.server ? 'pierde' : 'gana'; P.actT = 0; }
   }
   onBallEvent(e) {
     const R = this.rally; if (!R || this.phase !== 'rally') return;
@@ -1143,7 +1201,14 @@ export class PelotaGame {
     if (e.type !== 'floor') { R.taker = null; this.predT = 0; } else if (R.bounces < 1) { R.takerAt = -9; this.predT = 0; }
     const striker = R.striker, receiver = R.turn;
     if (e.type === 'front') {
-      if (R.front) return;                                    // ya había dado
+      // ya había dado. (Y SI VUELVE AL FRONTIS —reglamento de la Federación Navarra, artículo 68—: botada, si toca otra vez el frontis el
+      // juego se para y el tanto es del que la golpeó; de frontis a rebote y otra vez al frontis sin botar, sigue si da por encima de la
+      // chapa y es falta si da debajo. Antes, el segundo toque del frontis no contaba y la pelota seguía viva)
+      if (R.front) {
+        if (R.bounces >= 1) { this.emit({ type: 'front', ...e }); return this.point(striker, 'bote', 'tanto'); }
+        if (R.rebote && e.y < COURT.CHAPA) { this.emit({ type: 'front', ...e, chapa: true }); return this.point(receiver, 'chapa'); }
+        return;
+      }
       if (e.y < COURT.CHAPA) { this.emit({ type: 'front', ...e, chapa: true }); return this.point(receiver, 'chapa'); }
       if (e.y > COURT.FRONT_TOP) { this.emit({ type: 'front', ...e, alta: true }); return this.point(receiver, 'alta'); }   // (en la chapa de arriba)
       if (e.x > COURT.W / 2 && FEEL.tipo !== 'trinquete') { this.emit({ type: 'front', ...e }); return this.point(receiver, 'lado'); }   // fuera de la raya lateral del frontis
@@ -1160,14 +1225,25 @@ export class PelotaGame {
     } else if (e.type === 'red') {
       // (el trinquete: a la red de la galería es falta, antes o después del frontis; si ya había botado bien, la pierde
       // el que tenía que devolverla)
-      this.emit({ type: 'wall', ...e }); return R.front && R.bounces >= 1 ? this.point(striker, 'red') : this.point(receiver, 'red');
+      // (reglamento, artículos 61 y 67: botada y a la red, tanto del que la golpeó —antes se cantaba «¡Falta!» aunque el tanto fuera
+      // suyo—; y el saque que va del frontis derecho a la red, tanto del que saca si ha pasado los 17,5 m y falta si no)
+      this.emit({ type: 'wall', ...e });
+      if (R.serve && R.front && R.bounces < 1) return e.z > TRINQ.SAQUE ? this.point(striker, 'bote', 'tanto') : this.point(receiver, 'falta', 'faltaTrinq');
+      return R.front && R.bounces >= 1 ? this.point(striker, 'bote', 'tanto') : this.point(receiver, 'red');
     } else if (e.type === 'right' || e.type === 'teja') {
       this.emit({ type: 'wall', ...e, alta: e.type === 'right' && e.y > TRINQ.LINEA });   // (la pared derecha y el tejadillo del trinquete: valen, y la pelota sigue)
       // (en la pared derecha, como en la izquierda, por encima de su línea amarilla es mala: ahí empieza el balcón)
       if (e.type === 'right' && e.y > TRINQ.LINEA) return this.point(receiver, 'pared');
     } else if (e.type === 'back') {
-      // en el rebote sin haber botado: larga (fuera); tras un bote, vuelve y se sigue jugando
-      if (!R.front || R.bounces < 1) { this.emit({ type: 'back', ...e }); return this.point(receiver, 'largo'); }
+      // (EL REBOTE ES CANCHA —16 dic 2026, noche; el autor: «estoy jugando y golpeando hasta el rebote y me marca como mala», con el reglamento
+      // de juego de la Federación Navarra: «la cancha comprende… el frontis, la pared izquierda y el que se ofrece a su espalda, rebote», y su
+      // artículo 42, «toda pelota que vuelva del rebote debe ser lanzada directamente hacia el frontis, pudiendo ser golpeada… de aire o al
+      // primer bote»—. Antes, la que llegaba al rebote sin botar se cantaba larga. Ahora, si ya dio en el frontis, sigue viva, haya botado o
+      // no; mala, solo la que va al rebote sin pasar por el frontis —artículo 22: dirigida hacia el rebote, falta— y la que pasa por encima
+      // de su chapa, que se va fuera y bota más allá)
+      if (!R.front) { this.emit({ type: 'back', ...e }); return this.point(receiver, 'largo'); }
+      // (el saque, que tiene que botar entre la falta y la pasa: al rebote sin botar, pasa)
+      if (R.serve && R.bounces < 1 && !this.cuatro && FEEL.tipo !== 'trinquete') { this.emit({ type: 'back', ...e }); return this.pasaSaque(receiver, 'pasa'); }   // (en el trinquete no hay pasa)
       R.rebote = true;   // (ha dado en el rebote y sigue viva: si no se devuelve, el tanto es de rebote)
       this.emit({ type: 'back', ...e, live: true });
     } else if (e.type === 'floor') {
@@ -1177,15 +1253,19 @@ export class PelotaGame {
       if (R.bounces === 1) {
         if (e.x > COURT.W / 2 && FEEL.tipo !== 'trinquete') return this.point(receiver, 'fuera');
         if (e.x < -COURT.W / 2 && FEEL.tipo === 'plaza') return this.point(receiver, 'fuera');   // (en la plaza libre, fuera de la raya de la izquierda)
-        if (e.z > COURT.L) return this.point(receiver, 'largo');
+        // (con rebote, la cancha llega hasta él: el bote entre la última raya y el rebote es bueno; más allá solo cae la que pasó por encima.
+        // En la plaza libre, que no tiene, pasada la última raya es larga)
+        if (e.z > (FEEL.tipo === 'plaza' ? COURT.L : COURT.REBOTE)) return this.point(receiver, 'largo');
         if (this.reto === 'dejada' && striker === 'you' && !R.serve) return this.retoTiro(e.z <= RETOS.dejada.z, { z: e.z });
         if (this.cuatro) {   // (el saque, entre el 3 y el 5; el tanto, nunca más allá de la raya del 4 y medio)
           if (R.serve && e.z < CUATRO.FALTA) return this.point(receiver, 'falta45');
-          if (R.serve && e.z > CUATRO.PASA) return this.point(receiver, 'pasa45');
+          if (R.serve && e.z > CUATRO.PASA) return this.pasaSaque(receiver, 'pasa45');
           if (!R.serve && e.z > CUATRO.LIMITE) return this.point(receiver, 'cuatro');
+        } else if (FEEL.tipo === 'trinquete') {   // (el saque del trinquete, libre: en cualquier lado, pasados los 17,5 m y sin pasa; artículos 17 y 61)
+          if (R.serve && e.z < TRINQ.SAQUE) return this.point(receiver, 'falta', 'faltaTrinq');
         } else {
           if (R.serve && e.z < COURT.FALTA) return this.point(receiver, 'falta');
-          if (R.serve && e.z > COURT.PASA) return this.point(receiver, 'pasa');
+          if (R.serve && e.z > COURT.PASA) return this.pasaSaque(receiver, 'pasa');
         }
       } else if (R.bounces >= 2) return this.point(striker, 'bote');
     }
@@ -1610,7 +1690,7 @@ export class PelotaGame {
     // sales corriendo; el golpe del saque sale solo, con esa fuerza y esa puntería
     if (this.phase === 'serveWait') {
       // (pedido antes de que el que saca eche a correr: el descanso, ya)
-      if (!this.runUp && this.mode === 'match') { const sd = ['you', 'rival'].find(x => this.pedido[x] && this.descansos[x] > 0); if (sd) { this.startDescanso(sd); return this.events; } }
+      if (!this.runUp && this.mode === 'match' && !this.repite) { const sd = ['you', 'rival'].find(x => x === this.server && this.pedido[x] && this.descansos[x] > 0); if (sd) { this.startDescanso(sd); return this.events; } }   // (solo el que ganó el tanto: artículo 36)
       const s = this.players[this.serverP()];
       const humanServes = this.serverP() === 'you' && !this.autoplay;
       // (nadie saca hasta que los dos han vuelto corriendo a su sitio, lejos: lo marcan las figuras, match.js; y medio

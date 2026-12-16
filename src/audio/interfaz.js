@@ -30,7 +30,12 @@ const decir = (k) => {
   const n = VOZ_INTERFAZ[k].es.length, lang = isEU() ? 'eu' : 'es';
   const i = 1 + Math.floor(Math.random() * n);
   const quien = v === 'duo' ? (i === 2 && Math.random() < MUJER ? 'mujer' : 'hombre') : v;
-  try { (voz ||= new Voz()).habla({ id: `${k}-${i}`, texto: VOZ_INTERFAZ[k][lang][i - 1], r: 'n', voz: quien, lang }); } catch (e) { /* sin audio */ }
+  // (EN UN PARTIDO DE PELOTA, CON SU VOZ —16 dic 2026, noche; el autor: «siguen chocándose las locuciones de lanzar la chapa para elegir el
+  // saque»—: esta voz iba por su cuenta y, al salir el sorteo, su «Vamos con el sorteo» sonaba a la vez que los comentaristas presentaban la
+  // chapa y quién saca con cada color. El sorteo ya lo cuentan ellos: aquí, nada; lo demás, en la misma voz del partido, que lo pone a la cola)
+  const M = window.__game?.pelotaMatch; if (k === 'sorteo' && M?.com?.on) return;
+  const V = M?.active && M.voz ? M.voz : (voz ||= new Voz());
+  try { V.habla({ id: `${k}-${i}`, texto: VOZ_INTERFAZ[k][lang][i - 1], r: 'n', voz: quien, lang }); } catch (e) { /* sin audio */ }
 };
 
 export function sonidosInterfaz(sound) {

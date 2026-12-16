@@ -17,7 +17,7 @@ export const FEEL = { front: 1, floor: 1, run: 1, backH: 0, leftH: 0, tipo: 'izq
 // frontis y desvía la pelota hacia la izquierda)
 // LINEA: la línea amarilla del borde de arriba de las paredes de los lados, donde empiezan los balcones (las fotos del de
 // Elizondo): por encima, la pelota es mala, a la izquierda y a la derecha
-export const TRINQ = { Y0: 1.9, FONDO: 1.3, PEND: 0.27, PETO: 0.95, TAMBOR: 0.46, LINEA: 8.4 };
+export const TRINQ = { Y0: 1.9, FONDO: 1.3, PEND: 0.27, PETO: 0.95, TAMBOR: 0.46, LINEA: 8.4, SAQUE: 17.5 };   // (SAQUE: el saque, a pasar los 17,5 m; reglamento FNPV, art. 17 y 61)
 const TAMBOR_A = TRINQ.TAMBOR / Math.SQRT2;   // (lo que se come del frontis y de la pared derecha)
 // (backH y leftH: alto del rebote y de la pared izquierda; en el frontón cubierto llegan hasta el techo y la pelota no
 // se sale: por encima de la raya sigue siendo mala, pero rebota en la pared)

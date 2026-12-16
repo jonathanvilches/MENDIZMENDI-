@@ -2134,6 +2134,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         if (e.type === 'grada' && seated) { seated.cheer(true, e.lado || null, e.dur || 3, true); cheerT = (e.dur || 3) + 1.5; }   // (un buen tanto: casi todos en pie, y la cámara los enseña desde las de la retransmisión; match.js, dronGrada)
         if (e.type === 'call' && e.score) { const [a, b] = match?.labels?.() || [youName, rivName]; marca(a, b, e.score.you, e.score.rival); } if (e.type === 'call' && seated) { cheerT = e.final ? 4.6 : 2.6; seated.cheer(true, colors[e.winner] || null, cheerT); }   // (el autor, 13 dic: «que aplaudan, que celebren tantos»: el aplauso de cada tanto, algo más largo)
         if (e.type === 'call') senalaJuez(jueces, e.call, match?.game?.ball?.p, colors[e.winner], fronton.court);
+        if (e.type === 'pasaRepite') senalaJuez(jueces, e.call, match?.game?.ball?.p, null, fronton.court);   // (la primera pasa: el juez la marca y se repite el saque)
         if (e.type === 'call' && botis.length) try { reaccionaBotilleros(botis, e); } catch (er) { console.warn('botillero reacción', er); }
         // (el consejo del botillero en el descanso, en la ventana de conversación de los vecinos, con su retrato; mientras
         // se lee, el descanso espera, y al cerrarla vuelven al saque: match.js)

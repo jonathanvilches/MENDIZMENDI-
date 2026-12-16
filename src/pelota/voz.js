@@ -25,6 +25,14 @@ export class Voz {
     // (primero el idioma, luego la voz elegida y, si falta, la otra; en los diálogos, solo la suya)
     const L = busca(c);
     if (!L) return false;
+    // (EDURNE NO SE CONTESTA A SÍ MISMA —16 dic 2026, noche; el autor: «a veces habla Edurne y se contesta Edurne mismo»—: las frases se
+    // piden por tandas —la chapa, la vuelta a su sitio, el campeonato, cómo llega cada uno— y varias de Edurne caían seguidas, y casi todas
+    // las suyas son respuestas o explicaciones. Ahora, si la última que sonó fue suya y acabó hace menos de 3,5 s, esta no se dice —salvo
+    // un diálogo, que ya va alternando— y pasa a la siguiente de la tanda; con Mikel entre medias, sí)
+    if (c.r === 'e' && !this.habla_ && this.ultR === 'e' && !(c.g && c.g === this.ultG && /^d-/.test(c.g)) && performance.now() - (this.ultFin || 0) < 3500) {
+      const f = c.alFin; if (f) { c.alFin = null; try { f(); } catch (e) { /* que no pare la voz */ } }
+      return c.sigue ? this.habla(c.sigue) : false;
+    }
     // (si la anterior no avisó de su final —el iPhone para el sonido al ir la app de fondo—, se da por acabada a su tiempo:
     // si no, se quedaba «hablando» para siempre y ya no se oía ninguna frase más)
     if (this.habla_ && performance.now() > (this.fin || 0) + 1500) this.sigue();
@@ -37,12 +45,13 @@ export class Voz {
   sigue() {
     // (alFin: quien la dijo quiere saber cuándo acaba —la salida del partido espera a que acaben de presentarlo antes de la chapa, match.js—)
     const a = this.actual; if (a?.alFin) { const f = a.alFin; a.alFin = null; try { f(); } catch (e) { /* que no pare la voz */ } }
-    this.habla_ = false; const nx = this.actual?.sigue; this.actual = null;
+    if (a) { this.ultR = a.r; this.ultG = a.g; this.ultFin = performance.now(); }   // (quién habló el último y cuándo acabó: habla)
+    this.habla_ = false; const nx = a?.sigue; this.actual = null;
     // (el turno siguiente de un diálogo va antes que lo que esperaba y entra en cuanto acaba el otro: la grabación ya está
     // descodificada y cada frase trae 50 ms de silencio en cada borde, que hacen de respiro. Antes, 250 ms y luego 110 de
-    // espera, más lo que tardaba en bajarse)
-    if (nx) { this.habla_ = false; this.habla(nx); if (!this.habla_) this.musica(false); return; }
-    const q2 = this.colaL?.shift(); if (q2 && performance.now() - q2.t < 25000) { this.habla(q2.c); if (!this.habla_) this.musica(false); return; }
+    // espera, más lo que tardaba en bajarse. Si no se dice —Edurne detrás de Edurne—, lo que esperaba)
+    if (nx) { this.habla(nx); if (this.habla_) return; }
+    while (this.colaL?.length) { const q2 = this.colaL.shift(); if (performance.now() - q2.t < 25000) { this.habla(q2.c); if (this.habla_) return; } }
     const q = this.cola; this.cola = null; if (q && performance.now() - q.t < 5000) this.habla(q.c); if (!this.habla_) this.musica(false);
   }
   musica(on) { try { window.__sound?.voz?.(on); } catch (e) { /* sin audio */ } }
@@ -73,6 +82,7 @@ export class Voz {
   }
   /** Calla al momento (al salir del partido o en la pausa) */
   calla() {
+    if (this.actual) { this.ultR = this.actual.r; this.ultG = this.actual.g; this.ultFin = performance.now(); }
     this.cola = null; this.colaL = null; this.habla_ = false; this.actual = null; this.tok = (this.tok || 0) + 1; this.musica(false);
     try { this.src?.stop(); } catch (e) { /* ya había acabado */ } this.src = null;
   }

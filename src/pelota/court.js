@@ -877,6 +877,7 @@ ${th.rayaArriba === false ? '' : `
     const zt = canvasTex(T, 64, 256, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.07, 'rgba(255,255,255,.35)'); gr.addColorStop(0.2, 'rgba(255,255,255,.12)'); gr.addColorStop(0.8, 'rgba(255,255,255,.12)'); gr.addColorStop(0.93, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,1)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
     const zone = this.serveZone = new T.Mesh(new T.PlaneGeometry(W, C.PASA - C.FALTA), new T.MeshBasicMaterial({ color: '#ffe9a8', alphaMap: zt, transparent: true, opacity: 0.28, depthWrite: false }));
     zone.rotation.x = -Math.PI / 2; zone.position.set(0, 0.015, (C.FALTA + C.PASA) / 2); zone.visible = false; g.add(zone);
+    if (this.tipo === 'trinquete') { zone.scale.y = (L - TRINQ.SAQUE) / (C.PASA - C.FALTA); zone.position.z = (TRINQ.SAQUE + L) / 2; }   // (en el trinquete, del 17,5 al fondo)
     const flash = this.flash = new T.Mesh(new T.RingGeometry(0.1, 0.35, 28), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide }));
     flash.visible = false; g.add(flash);
     // las marcas de los pelotazos en el frontis (el autor, 28 nov 2026: «los pelotazos, los puntos en el frontón, como en
@@ -931,7 +932,7 @@ ${th.rayaArriba === false ? '' : `
     if (this.cuatroMark) { this.cuatroPin.visible = !!on; this.cuatroMark.visible = !!on && !this.rayas; }
     if (this.rayas) this.rayas.uCuatro.value = on ? 1 : 0;
     // (la zona del saque que se ilumina al sacar: entre el 3 y el 5 en el Cuatro y Medio; entre el 4 y el 7, si no)
-    const z0 = on ? CUATRO.FALTA : C.FALTA, z1 = on ? CUATRO.PASA : C.PASA;
+    const trq = this.tipo === 'trinquete', z0 = on ? CUATRO.FALTA : trq ? TRINQ.SAQUE : C.FALTA, z1 = on ? CUATRO.PASA : trq ? C.L : C.PASA;   // (en el trinquete, del 17,5 al fondo)
     if (this.serveZone) { this.serveZone.scale.y = (z1 - z0) / (C.PASA - C.FALTA); this.serveZone.position.z = (z0 + z1) / 2; }
     // (y los nombres FALTA y PASA de la pared, encima de las rayas que valen)
     const rf = this.group.getObjectByName('raya-falta'), rp = this.group.getObjectByName('raya-pasa');
@@ -2296,7 +2297,7 @@ float raya(float d, float media, float w) { float m = max(media, w * 1.2); retur
   a = max(a, raya(z - ${f(o.L)}, ${f(0.07 * (o.k || 1))}, wz) * dentro);
   a = max(a, raya(x - ${f(o.W / 2)}, ${f(0.07 * (o.k || 1))}, wx) * step(z, ${f(o.L + 0.07)}));
   a = max(a, uCuatro * raya(z - ${f(CUATRO.LIMITE)}, 0.075, wz) * dentro);
-  float r = max(raya(z - ${f(C.FALTA)}, ${f(0.08 * (o.k || 1))}, wz), raya(z - ${f(C.PASA)}, ${f(0.08 * (o.k || 1))}, wz)) * dentro;
+  float r = ${o.TRQ ? `raya(z - ${f(TRINQ.SAQUE)}, ${f(0.08 * (o.k || 1))}, wz)` : `max(raya(z - ${f(C.FALTA)}, ${f(0.08 * (o.k || 1))}, wz), raya(z - ${f(C.PASA)}, ${f(0.08 * (o.k || 1))}, wz))`} * dentro;   // (en el trinquete, una sola raya de saque, la de los 17,5 m: no hay pasa; reglamento, art. 61)
   diffuseColor.rgb = mix(diffuseColor.rgb, uLine, a);
   diffuseColor.rgb = mix(diffuseColor.rgb, uMark, r); }`);
   };

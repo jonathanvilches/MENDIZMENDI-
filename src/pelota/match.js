@@ -7,7 +7,7 @@ import { Voz, tiene } from './voz.js';
 import { subtitulos } from '../util/comentarios.js';
 import { lote, elige, perfil, saqueRival, siente, clase, POR_LADO, pesoTxt } from './material.js';
 import { showVs, courtIcon } from './vs.js';
-import { setFeel } from './physics.js';
+import { setFeel, FEEL, TRINQ } from './physics.js';
 import { HERRAMIENTAS, HERR_ORDEN, herrValida, ponHerramienta, ALCANCE } from './herramientas.js';
 import { openFicha, splitName } from './ficha.js';
 import { pelotariCard } from '../ui/sportCard.js';
@@ -1755,7 +1755,7 @@ export class PelotaMatch {
     const puntos = (L, c) => L.map(([x, z]) => `<circle cx="${X(Math.min(Z, Math.max(0, z)))}" cy="${Y(Math.min(W / 2, Math.max(-W / 2, x)))}" r="3.2" fill="${c}" fill-opacity=".72"/>`).join('');
     return `<div class="pel-mapa"><div class="pel-est-top"><b>${esc(E.mapa)}</b><span><i class="${this.cols.you === 'rojo' ? 'rojo' : 'azul'}">${esc(this.names.you)}</i><i class="${this.cols.you === 'rojo' ? 'azul' : 'rojo'}">${esc(this.names.rival)}</i></span></div>
       <svg viewBox="-26 -5 ${Z * k + 52} ${W * k + 10}" role="img" aria-label="${esc(E.mapa)}"><rect x="0" y="0" width="${X(COURT.L)}" height="${W * k}" fill="rgba(255,255,255,.07)" rx="2"/><rect x="${X(COURT.L)}" y="0" width="${X(Z - COURT.L)}" height="${W * k}" fill="rgba(255,255,255,.03)"/>
-      ${rayas}${roja(COURT.FALTA)}${roja(COURT.PASA)}<line x1="0" y1="-2" x2="0" y2="${W * k + 2}" stroke="#fff" stroke-width="3"/><line x1="0" y1="0" x2="${X(Z)}" y2="0" stroke="rgba(255,255,255,.6)" stroke-width="2"/><line x1="${X(Z)}" y1="0" x2="${X(Z)}" y2="${W * k}" stroke="rgba(255,255,255,.45)" stroke-width="2"/><line x1="0" y1="${W * k}" x2="${X(Z)}" y2="${W * k}" stroke="rgba(255,255,255,.22)" stroke-width="1"/>
+      ${rayas}${FEEL.tipo === 'trinquete' ? roja(TRINQ.SAQUE) : roja(COURT.FALTA) + roja(COURT.PASA)}<line x1="0" y1="-2" x2="0" y2="${W * k + 2}" stroke="#fff" stroke-width="3"/><line x1="0" y1="0" x2="${X(Z)}" y2="0" stroke="rgba(255,255,255,.6)" stroke-width="2"/><line x1="${X(Z)}" y1="0" x2="${X(Z)}" y2="${W * k}" stroke="rgba(255,255,255,.45)" stroke-width="2"/><line x1="0" y1="${W * k}" x2="${X(Z)}" y2="${W * k}" stroke="rgba(255,255,255,.22)" stroke-width="1"/>
       ${puntos(G.rival, cr)}${puntos(G.you, cy)}<text x="-10" y="${W * k / 2}" transform="rotate(-90 -10 ${W * k / 2})" text-anchor="middle">${esc(E.frontis)}</text><text x="${X(Z) * 1 + 10}" y="${W * k / 2}" transform="rotate(90 ${X(Z) * 1 + 10} ${W * k / 2})" text-anchor="middle">${esc(E.rebote2)}</text></svg></div>`;
   }
   /** La experiencia en el panel del final: un aro con tu nivel dentro, lleno hasta lo que llevas de él, lo ganado y una
@@ -2130,7 +2130,7 @@ export class PelotaMatch {
     // (fallo o acierto, al cantarse el tanto solo se oyen los aplausos: la pelota se calla, también en el golpe que lo
     // decide, hasta el saque siguiente)
     // (y el golpe que se estuviera cargando se suelta sin golpear: no pasa de un tanto al siguiente)
-    if (ev.some(e => e.type === 'call')) { this.callada = true; this.input.charge = null; }
+    if (ev.some(e => e.type === 'call' || e.type === 'pasaRepite')) { this.callada = true; this.input.charge = null; }
     for (const e of ev) { this.onEvent(e); this.o.onEvent?.(e); }
     this.draw(dt); if (!this.paused) this.record(dt);   // (en pausa no se graba: la repetición sería una imagen quieta)
     this.sobreTi(dt); this.hud.tick(dt); this.court.tick(dt);
@@ -2250,7 +2250,7 @@ export class PelotaMatch {
         // (el rótulo: lo que canta el juez, «¡Dos botes!», «¡Falta!», y para quién es el tanto, sin la explicación de la regla
         // ni, en castellano, el tanteo cantado en euskera: el autor lo quiere todo en el idioma del juego y sin repetir la
         // explicación en cada tanto; noviembre de 2026. La explicación sigue en las reglas, TEXT.calls[1])
-        const [title] = t.calls[e.call] || t.calls.tanto, kant = this.lang === 'eu' ? e.kantari : '';
+        const [title] = t.calls[e.canto] || t.calls[e.call] || t.calls.tanto, kant = this.lang === 'eu' ? e.kantari : '';
         const who = e.winner === 'you' ? (g.pairs ? (t.pairs || TEXT.es.pairs).pointUs : t.pointYou) : (g.pairs && this.mateObjs ? (t.pairs || TEXT.es.pairs).pointThem(this.names.rival, this.mateObjs.rivalMate.name) : t.pointRival(this.names.rival));
         if (g.mode === 'rally') this.hud.call(title, '', '', 2.6, ex);
         else if (e.final) {
@@ -2278,6 +2278,12 @@ export class PelotaMatch {
         const limpio = e.call === 'bote' || e.call === 'tanto' || !t.calls[e.call];
         A.point(limpio, e.winner === 'you', e.final, Math.min(1, Math.max(0, ((this.rallyN || 0) - 3) / 8) + (this.golpazo ? 0.35 : 0)), g.mode === 'match' && !limpio && e.winner !== 'you');
         if (g.mode === 'match') { this.comTanto(e); this.guardaHl(e, limpio); this.dronGrada(e, limpio); }
+        break;
+      }
+      case 'pasaRepite': {
+        // (la primera pasa: el juez la canta y se repite el saque, sin tanto para nadie; artículos 16 y 32 del reglamento, game.js pasaSaque)
+        const T = t.calls[e.call] || t.calls.pasa;
+        this.hud.call(T[0], t.segundoSaque || TEXT.es.segundoSaque, '', 2.2, { col: this.cols[e.server] });
         break;
       }
       case 'end': this.finPartido(e); break;
