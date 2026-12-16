@@ -1853,6 +1853,8 @@ export class GlbChar {
     this._imagen = (this._imagen || 0) + 1;
     // (la cadera que bajó o subió _pisaSuelo, a como estaba: antes que lo de _antesPost, que si hay ajustes la deja aún más atrás)
     if (this._pisa) { this._pisa.h.position.copy(this._pisa.p0); this._pisa = null; }
+    // (la postura de paseo de la imagen anterior —_erguido—, deshecha: antes que lo de _antesPost, que deja los huesos como antes del ajuste)
+    { const E = this._erg; if (E?.antes.length) { for (const [b, q, ps] of E.antes) { b.quaternion.copy(q); b.position.copy(ps); } E.antes.length = 0; } }
     const A = this._antesPost;
     if (A?.vale) { for (let i = 0; i < A.b.length; i++) { A.b[i].quaternion.copy(A.q[i]); A.b[i].position.copy(A.p[i]); } A.vale = false; }
     // (y el giro de mirada de la imagen anterior —pecho, cuello y cabeza que se adelantan al girar—, deshecho: en un hueso que el clip
@@ -1938,6 +1940,7 @@ export class GlbChar {
     }
     // (los pies en el suelo —el cuerpo con su muelle y cada pie con su pierna— antes del alisado de tirones, que así suaviza
     // también lo que se dobla o estira la rodilla; y después, solo si el alisado ha dejado algún pie dentro del suelo, fuera)
+    if (!globalThis.__sinErguido) this._erguido(dt);
     if (this.giros && !globalThis.__sinFlexion) this._flexiona(dt);
     if (this.giros && !globalThis.__sinPisar) this._pisaSuelo(dt);
     if (this.giros && !globalThis.__sinFluido) this._sinTirones(dt);
@@ -2063,6 +2066,53 @@ export class GlbChar {
   // girado o movido tanto que la pierna se tuerce —un palmo de sitio o 25° de giro—, da un paso: se levanta, va a donde lo pone la
   // animación y vuelve a apoyarse; nunca los dos pies a la vez. Andando, corriendo, en un golpe, saltando o sentado, nada de esto: esos
   // movimientos ya traen sus pasos. SIN=__sinAncla)
+  // ANDAR ERGUIDO (16 dic 2026; el autor: «andar más erguido, con las rodillas menos dobladas»). El paso de andar y el paseo traían la pierna
+  // de apoyo doblada unos 30° —andando de verdad, unos 15°— y el tronco de algunos cuerpos echado 10° hacia atrás. Mientras anda, con el peso
+  // del paso —entra y sale con él, sin saltos—: la cadera sube lo que dejan las piernas (hasta 4 cm) y cada pierna se vuelve a doblar para
+  // que el pie siga exactamente donde lo ponía el paso —así no resbala nada nuevo—; y el tronco, a 4° hacia delante, repartido en los tres
+  // huesos de la espalda, con la cabeza mirando adonde miraba. Todo se deshace al empezar la imagen siguiente. SIN=__sinErguido
+  _erguido(dt) {
+    const E = this._erg ||= { s: 0, dh: 0, antes: [], B: null };
+    let w = 0; if (!this.oneShot && !this.sentado) for (const k of ['Walk', 'Paseo']) { const a = this.actions[k]; if (a && a.isRunning()) w += a.getEffectiveWeight(); }
+    E.s += (Math.min(1, w) - E.s) * (1 - Math.exp(-Math.max(0, dt) / 0.15));
+    if (E.s < 0.02 || !(dt > 0)) { E.dh = 0; return; }
+    if (!E.B) { const B = {}; this.root.traverse(o => { if (!o.isBone) return; const n = o.name.replace(/^mixamorig:?/, ''); for (const k of ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'RightUpLeg', 'RightLeg', 'RightFoot']) if (!B[k] && new RegExp('(^|[^A-Za-z])' + k + '$').test(' ' + n)) B[k] = o; }); E.B = B; }
+    const B = E.B; if (!B.Hips || !B.Spine || !B.Neck || !B.LeftUpLeg || !B.LeftLeg || !B.LeftFoot || !B.RightUpLeg || !B.RightLeg || !B.RightFoot) return;
+    const guarda = (b) => { if (!E.antes.some(x => x[0] === b)) E.antes.push([b, b.quaternion.clone(), b.position.clone()]); };
+    const V = THREE.Vector3, Q = THREE.Quaternion, gp = (b) => b.getWorldPosition(new V()), gq = (b) => b.getWorldQuaternion(new Q());
+    const giraMundo = (b, eje, a) => { guarda(b); const P = b.parent.getWorldQuaternion(new Q()), l = eje.clone().applyQuaternion(P.clone().invert()); b.quaternion.premultiply(new Q().setFromAxisAngle(l, a)); b.updateMatrixWorld(true); };
+    this.root.updateMatrixWorld(true);
+    const Y = new V(0, 1, 0), F = new V(0, 0, 1).applyQuaternion(gq(this.root)).setY(0);
+    if (F.lengthSq() < 1e-6) return; F.normalize(); const Rl = new V().crossVectors(Y, F).normalize();
+    // (1) el tronco: de la cadera al cuello, a 4° hacia delante; lo de los lados, como venía
+    // (en dos pasadas: la espalda gira desde encima de la cadera y una sola se quedaba corta)
+    for (let pasada = 0; pasada < 2; pasada++) { const T = gp(B.Neck).sub(gp(B.Hips)), tf = T.dot(F), ty = T.dot(Y), tl = T.dot(Rl), r = Math.hypot(tf, ty), fi = Math.atan2(tf, ty);
+      const quiere = fi + Math.max(-0.25, Math.min(0.25, (0.07 - fi))) * E.s;
+      const D = new V().addScaledVector(Rl, tl).addScaledVector(F, r * Math.sin(quiere)).addScaledVector(Y, r * Math.cos(quiere));
+      const eje = new V().crossVectors(T, D), sn = eje.length(), a = Math.atan2(sn, T.dot(D));
+      if (sn > 1e-6 && a > 0.002) { eje.multiplyScalar(1 / sn); const Hs = [B.Spine, B.Spine1, B.Spine2].filter(Boolean), qn = gq(B.Neck);
+        for (const b of Hs) giraMundo(b, eje, a / Hs.length);
+        // (la cabeza, como estaba en el mundo: el cuello deshace lo que ha girado la espalda)
+        guarda(B.Neck); B.Neck.quaternion.copy(B.Neck.parent.getWorldQuaternion(new Q()).invert().multiply(qn)); B.Neck.updateMatrixWorld(true); } }
+    // (2) la cadera arriba, lo que dejen las dos piernas sin estirarse del todo, y los pies donde estaban
+    const piernas = [['LeftUpLeg', 'LeftLeg', 'LeftFoot'], ['RightUpLeg', 'RightLeg', 'RightFoot']].map(([u, l, f]) => {
+      const S = gp(B[u]), K = gp(B[l]), H = gp(B[f]); return { U: B[u], L: B[l], Fo: B[f], S, K, H, qf: gq(B[f]), l1: S.distanceTo(K), l2: K.distanceTo(H) }; });
+    let dmax = 0.04; for (const p of piernas) { const r = p.H.clone().sub(p.S), h2 = r.x * r.x + r.z * r.z, Lm = (p.l1 + p.l2) * 0.993; dmax = Math.min(dmax, Lm * Lm > h2 ? r.y + Math.sqrt(Lm * Lm - h2) : 0); }
+    E.dh += (Math.max(0, dmax) * E.s - E.dh) * (1 - Math.exp(-dt / 0.08));
+    if (E.dh < 0.001) return;
+    { guarda(B.Hips); const H0 = gp(B.Hips).addScaledVector(Y, E.dh); B.Hips.position.copy(B.Hips.parent.worldToLocal(H0)); B.Hips.updateMatrixWorld(true); }
+    for (const p of piernas) {
+      const S = gp(p.U), K = gp(p.L), T = p.H, l1 = p.l1, l2 = p.l2;
+      const dv = new V().subVectors(T, S), D = Math.min(l1 + l2 - 1e-3, Math.max(Math.abs(l1 - l2) + 1e-3, dv.length())); dv.normalize();
+      const polo = new V().subVectors(K, S); polo.addScaledVector(dv, -polo.dot(dv)); if (polo.lengthSq() < 1e-8) polo.copy(F); polo.normalize();
+      const ca = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + D * D - l2 * l2) / (2 * l1 * D)))), K2 = S.clone().addScaledVector(dv, l1 * Math.cos(ca)).addScaledVector(polo, l1 * Math.sin(ca)), T2 = S.clone().addScaledVector(dv, D);
+      for (const [b, c, quiere] of [[p.U, p.L, K2.clone().sub(S)], [p.L, p.Fo, T2.clone().sub(K2)]]) {
+        const desde = gp(c).sub(gp(b)); if (desde.lengthSq() < 1e-10 || quiere.lengthSq() < 1e-10) continue;
+        guarda(b); const qw = gq(b).premultiply(new Q().setFromUnitVectors(desde.normalize(), quiere.normalize()));
+        b.quaternion.copy(b.parent.getWorldQuaternion(new Q()).invert().multiply(qw)); b.updateMatrixWorld(true); }
+      guarda(p.Fo); p.Fo.quaternion.copy(p.L.getWorldQuaternion(new Q()).invert().multiply(p.qf)); p.Fo.updateMatrixWorld(true);
+    }
+  }
   _anclaPies(dt = 1 / 30) {
     const n = this.currentName || '', os = this.oneShot?.name || '';
     const mueve = this.sentado || /^(Run|Sprint|Walk|Paseo|Lateral|Shuffle|Back|Jog|Estirada|Jump|Land|Sienta|Levanta|Victoria|Baile)/.test(n)
