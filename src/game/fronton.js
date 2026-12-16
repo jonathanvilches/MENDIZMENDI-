@@ -306,6 +306,7 @@ const _dA = new THREE.Vector3(), _dB = new THREE.Vector3(), _dC = new THREE.Vect
 // Cailliet, «Anatomía funcional, biomecánica», fig. 5.47, que mandó el autor el 14 dic 2026, noche)
 const CASCADA = { Index: 0, Middle: 0.03, Ring: 0.06, Pinky: 0.1 };
 const CURVA_DEDO = [0.1, 0.3, 0.44], CURVA_PULGAR = [0.32, 0.2, 0.26], _dQP = new THREE.Vector3();
+const ABANICO = { Index: 0.06, Middle: 0, Ring: -0.04, Pinky: -0.09 }, JUNTA_DEDOS = 1, _dJ = new THREE.Vector3();   // (rad, hacia el índice +; y cuánto se juntan)
 function dedosSueltos(M, w, kc = 1) {
   if (!(w > 0.001) || !M.ha || !M.mid || !M.idx || !M.pin) return;
   manoEjes(M, _dA, _dP);   // (_dP: hacia donde mira la palma)
@@ -313,6 +314,10 @@ function dedosSueltos(M, w, kc = 1) {
   // muslo y la mano entera subía para no meterlo —medido en la malla de Patxi: la yema, a 10 cm por debajo de la muñeca—)
   const ladoP = M.idx.getWorldPosition(_dB).sub(M.pin.getWorldPosition(_dC)), dirP = _dQP.copy(_dA).addScaledVector(_dP, -_dA.dot(_dP)).normalize();
   ladoP.addScaledVector(_dP, -ladoP.dot(_dP)).normalize(); dirP.multiplyScalar(0.77).addScaledVector(ladoP, 0.64).normalize();
+  // (Y LOS DEDOS, JUNTOS —16 dic 2026; el autor, con su captura de Patxi sentado: «la postura corporal no es muy real ni muy normal»—: cada dedo
+  // seguía hacia donde lo abría la animación, en abanico, y las manos parecían garras. Ahora van casi juntos, hacia donde apunta la mano, con el
+  // poco abanico de una mano que descansa —ABANICO, hacia el índice o hacia el meñique—)
+  const ejeM = new THREE.Vector3().copy(_dA).addScaledVector(_dP, -_dA.dot(_dP)).normalize(), ladoJ = ladoP.clone();   // (ladoP es _dB, que el bucle reutiliza: su copia)
   for (const b1 of M.ha.children) {
     if (!b1.isBone) continue;
     if (/Thumb/.test(b1.name)) { let b = b1; for (let k = 0; k < 3 && b; k++) { const c = b.children.find(x => x.isBone); if (!c) break;
@@ -324,7 +329,8 @@ function dedosSueltos(M, w, kc = 1) {
     for (let k = 0; k < 3 && b; k++) {
       const c = b.children.find(x => x.isBone); if (!c) break;
       b.getWorldPosition(_dB); c.getWorldPosition(_dC); const d = _dC.sub(_dB).normalize();
-      if (k === 0) { _dA.copy(d).addScaledVector(_dP, -d.dot(_dP)); if (_dA.lengthSq() < 1e-6) break; _dA.normalize(); }   // (el dedo, en el plano de la palma)
+      if (k === 0) { _dA.copy(d).addScaledVector(_dP, -d.dot(_dP)); if (_dA.lengthSq() < 1e-6) break; _dA.normalize();   // (el dedo, en el plano de la palma)
+        const ab = ABANICO[DEDO(b1.name)]; if (ab != null) _dA.lerp(_dJ.copy(ejeM).multiplyScalar(Math.cos(ab)).addScaledVector(ladoJ, Math.sin(ab)), JUNTA_DEDOS).normalize(); }
       const cu = (CURVA_DEDO[k] + (k + 1) * (CASCADA[/(Index|Middle|Ring|Pinky)/.exec(b1.name)?.[1]] || 0)) * (typeof kc === 'object' ? (kc[DEDO(b1.name)] ?? 1) : kc);
       const quiere = _dB.copy(_dA).multiplyScalar(Math.cos(cu)).addScaledVector(_dP, Math.sin(cu));
       _dQ.setFromUnitVectors(d, quiere); _dQ2.identity().slerp(_dQ, w);
@@ -502,7 +508,8 @@ function manosEnCabeza(o, E, w) {
       if (peor < 0.002) break; sal.normalize(); brazoA(ar, fo, ha, ha.getWorldPosition(_hP).addScaledVector(sal, peor + 0.003), w); }
   }
 }
-const ESPALDA_ATRAS = 0.06, ESPALDA_LAMENTA = 0.14;   // (el tronco, 3,5° hacia atrás de la vertical; al lamentarse, 8°)
+const ESPALDA_ATRAS = -0.17, ESPALDA_LAMENTA = 0.14;   // (el tronco, 10° hacia delante de la vertical —atento al partido, con las manos a medio muslo—; al lamentarse, 8° hacia atrás)
+const HOMBRO_REPOSO = 0.9;   // (y las clavículas, cuánto vuelven a su reposo: enderezaSentado)
 // (LOS GESTOS DEL BOTILLERO SENTADO, QUE ENTRAN Y SALEN SIN TIRÓN. Antes, cada peso se acercaba a su meta un tanto por ciento de lo que le
 // faltaba en cada imagen: lo más rápido, justo al empezar —de 0 a 0,23 en la primera imagen del aplauso— y los antebrazos de Nekane giraban
 // 40-46° de golpe; el autor, 15 dic 2026: «uno de los botilleros hace movimientos extraños mientras está sentada». Ahora va en línea recta en
@@ -514,10 +521,10 @@ function rampaSuave(E, k, meta, dt, dur, ini = 0) {
 function enderezaSentado(a, bola, dt) {
   const o = a.sentado; if (!o) return;
   let E = o.userData.endereza;
-  if (!E) { E = o.userData.endereza = { yaw: 0, pitch: 0, w: 1 }; o.traverse(x => { if (x.isBone) for (const k of ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot', 'HeadFront', 'HeadTop_End', 'LeftHandIndex1', 'LeftHandMiddle1', 'LeftHandPinky1', 'RightHandIndex1', 'RightHandMiddle1', 'RightHandPinky1']) if (!E[k] && new RegExp(k + '$').test(x.name)) E[k] = x; }); }
+  if (!E) { E = o.userData.endereza = { yaw: 0, pitch: 0, w: 1 }; o.traverse(x => { if (x.isBone) for (const k of ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftShoulder', 'RightShoulder', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot', 'HeadFront', 'HeadTop_End', 'LeftHandIndex1', 'LeftHandMiddle1', 'LeftHandPinky1', 'RightHandIndex1', 'RightHandMiddle1', 'RightHandPinky1']) if (!E[k] && new RegExp(k + '$').test(x.name)) E[k] = x; }); }
   if (!E.Hips || !E.Spine || !E.Neck || !E.Head) return;
   // (lo que no mueve la animación en este fotograma se queda como estaba antes de enderezarlo: si no, el giro se sumaría una y otra vez)
-  const H = [E.Spine, E.Spine1, E.Spine2, E.Neck, E.Head, E.LeftArm, E.RightArm, E.LeftForeArm, E.RightForeArm].filter(Boolean), BS = E.base || (E.base = new Map());
+  const H = [E.Spine, E.Spine1, E.Spine2, E.Neck, E.Head, E.LeftShoulder, E.RightShoulder, E.LeftArm, E.RightArm, E.LeftForeArm, E.RightForeArm].filter(Boolean), BS = E.base || (E.base = new Map());
   for (const b of H) { const m = BS.get(b); if (m && b.quaternion.angleTo(m.puesto) < 1e-5) b.quaternion.copy(m.base); else if (m) m.base.copy(b.quaternion); else BS.set(b, { base: b.quaternion.clone(), puesto: new THREE.Quaternion(2, 0, 0, 0) }); }
   o.updateMatrixWorld(true);
   // (hacia dónde mira el cuerpo: hacia donde apuntan los muslos, de la cadera a las rodillas; el objeto no mira siempre hacia su +z)
@@ -552,6 +559,16 @@ function enderezaSentado(a, bola, dt) {
     for (const k of ['Spine', 'Spine1', 'Spine2']) giraMundo(E[k] || E.Spine, eje, ang);
   }
   if (E.wL < 0.999) for (const [b, q] of QM) { const antes = b.quaternion.clone(); b.parent.getWorldQuaternion(_eQ).invert(); b.quaternion.copy(_eQ.multiply(q)).slerp(antes, E.wL); b.updateMatrixWorld(true); }
+  // (LOS HOMBROS, ABAJO Y SUELTOS —16 dic 2026; el autor, con su captura de Patxi sentado: «la postura corporal no es muy real ni muy normal»—:
+  // el «Chair Sit Idle» encoge las clavículas —medido: 33-39° fuera de su reposo en Patxi, 54-68° en Nekane, con los hombros por encima de la
+  // base del cuello— y, con la espalda enderezada y las manos en los muslos, se quedaba sin cuello y con los hombros a las orejas. Ahora cada
+  // clavícula vuelve casi a su reposo, la del esqueleto —hombros caídos de alguien sentado tranquilo—; al lamentarse, con las manos en la
+  // cabeza, las del clip)
+  if (!E.restC) { E.restC = new Map(); let sk = null; o.traverse(x => { if (!sk && x.isSkinnedMesh) sk = x; });
+    const S = sk?.skeleton; if (S) { const bind = (bo) => { const i = S.bones.indexOf(bo); return i < 0 ? null : new THREE.Matrix4().copy(S.boneInverses[i]).invert(); };
+      for (const bo of [E.LeftShoulder, E.RightShoulder]) { if (!bo) continue; const m = bind(bo), pm = bind(bo.parent); if (!m || !pm) continue;
+        const q = new THREE.Quaternion(); pm.invert().multiply(m).decompose(_eA.clone(), q, _eB.clone()); E.restC.set(bo, q); } } }
+  { const wC = HOMBRO_REPOSO * (1 - E.wL); if (wC > 0.001) for (const [bo, q] of E.restC) { bo.quaternion.slerp(q, wC); bo.updateMatrixWorld(true); } }
   // (la cabeza, derecha y mirando al frente, un poco hacia abajo, hacia la cancha: la del clip, echado hacia delante y de lado, quedaba ladeada
   // hacia un hombro al enderezar la espalda. La mitad del giro en el cuello y la otra mitad en la cabeza; luego sigue la pelota, abajo)
   if (E.HeadFront && E.wL < 0.999) {
