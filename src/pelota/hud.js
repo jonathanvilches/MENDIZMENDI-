@@ -11,9 +11,11 @@ import { pzCabecera, pzFila, PZ_ICO } from '../ui/pausa.js';
 export { esc };
 const CSS = `
 .pel-root{position:fixed;inset:0;z-index:900;pointer-events:none;font-family:var(--pel-font,'MZ Texto',sans-serif);color:#fff;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-.pel-root.vuelo>*{visibility:hidden!important}
+.pel-root.vuelo>*,.pel-root.vuelo>* *{visibility:hidden!important}
 /* (en la salida de los pelotaris a la cancha, solo su rótulo: match.js saleEntrada) */
-.pel-root.sale>*:not(.pel-call){visibility:hidden!important}
+/* (y también lo de dentro que se enciende con «visibility: visible» —el punto de quién saca, .pel-serve.on—: se veía solo, sin el marcador,
+   en la vuelta de la chapa. El autor, 17 dic 2026, con su captura: «Aún vemos el punto en pantalla») */
+.pel-root.sale>*:not(.pel-call),.pel-root.sale>*:not(.pel-call) *{visibility:hidden!important}
 /* (el aviso del tanto sigue a la vista durante la repetición, su tiempo entero: la repetición empieza a los 1,15 s y antes
    lo escondía, por eso desaparecía tan deprisa) */
 .pel-root.repe :is(.pel-stick,.pel-btns,.pel-stickhint,.pel-tip,.pel-q,.pel-exit){visibility:hidden}
@@ -607,20 +609,36 @@ body.alto-contraste .pel-side,body.alto-contraste .pa-in,body.alto-contraste .pe
 .pel-root .pel-btns .pel-dejada{right:calc(var(--G) / 2 + var(--R) - var(--S) / 2);bottom:calc(var(--G) / 2 - var(--S) / 2)}
 .pel-root .pel-btns .pel-hit .pel-pw{bottom:calc(100% + var(--R) + var(--S) / 2 - var(--G) / 2 + 12px)}
 @media (max-height:520px){.pel-root .pel-btns{--G:82px;--S:62px;--R:94px}}
-.pel-root .pel-hit.ready{animation:pel-pulse .5s infinite alternate}
-.pel-root .pel-sprint.on{background:color-mix(in srgb,var(--anillo) 62%,rgba(8,8,16,.42));animation:pel-pulse-oro .45s infinite alternate}
+.pel-root .pel-sprint.on{background:color-mix(in srgb,var(--anillo) 62%,rgba(8,8,16,.42))}
+/* (EL PULSO, SIN REPINTAR. 17 dic 2026, el autor: «justo antes de los golpeos se nota un poco de latencia y lentitud, no va fluido del todo».
+   El pulso de GOLPE cuando llega la pelota —y el del ESPRINT al correr— era una sombra que crecía: el iPhone repintaba el botón en cada imagen
+   justo en ese momento. Ahora es un aro aparte, pintado una vez, que crece y se apaga —transform y opacidad—: lo mueve la tarjeta gráfica sola.
+   Se ve igual: el aro sale del borde del botón hacia fuera y se desvanece) */
+.pel-root .pel-btn>.pel-pulso{position:absolute;inset:0;border-radius:50%;pointer-events:none;opacity:0;box-shadow:0 0 0 7px rgba(255,220,80,.7);will-change:transform,opacity}
+.pel-root .pel-sprint>.pel-pulso{box-shadow:0 0 0 5px rgba(255,198,61,.75)}
+.pel-root .pel-hit.ready>.pel-pulso{animation:pel-pulso .5s infinite alternate}
+.pel-root .pel-sprint.on>.pel-pulso{animation:pel-pulso .45s infinite alternate}
+@keyframes pel-pulso{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(1.2)}}
 .pel-root .pel-sprint.no{opacity:.4}
 @keyframes pel-pulse{from{box-shadow:0 0 0 0 rgba(255,220,80,.7)}to{box-shadow:0 0 0 14px rgba(255,220,80,0)}}
 @keyframes pel-pulse-oro{from{box-shadow:0 0 0 0 rgba(255,198,61,.75)}to{box-shadow:0 0 0 10px rgba(255,198,61,0)}}
-@media (prefers-reduced-motion:reduce){.pel-root .pel-hit.ready,.pel-root .pel-sprint.on{animation:none}}
+@media (prefers-reduced-motion:reduce){.pel-root .pel-hit.ready>.pel-pulso,.pel-root .pel-sprint.on>.pel-pulso{animation:none}}
 /* LA CARGA, EN EL PROPIO BOTÓN (30 nov 2026; el autor: «no me refería a que hicieras un aro fuera del botón que se
    rellenara, sino que el propio botón fuera el que cogiera color y que cambiara el nombre del golpe por Max y ya está»).
    Sin aro por fuera y sin rótulo flotante: el botón se llena de su color de abajo arriba según la fuerza (--cp); a tope,
    entero de su color, con su resplandor, y su nombre pasa a «MAX» (charge()). Cansado, con el tope más bajo, en naranja */
 .pel-root .pel-btn.charging::after,.pel-root .pel-btn.full::after,.pel-root .pel-btn.tope::after{display:none}
 .pel-root .pel-btn .pel-pw{display:none!important}
-.pel-root .pel-btn.charging{background:linear-gradient(to top,var(--anillo) calc(var(--cp) - 2%),color-mix(in srgb,var(--anillo) 30%,rgba(8,8,16,.5)) calc(var(--cp) + 2%))}
-.pel-root .pel-btn.charging.tope{background:linear-gradient(to top,#ff9d3b calc(var(--cp) - 2%),color-mix(in srgb,#ff9d3b 30%,rgba(8,8,16,.5)) calc(var(--cp) + 2%))}
+/* (y sin repintar el botón en cada imagen —17 dic 2026, la misma queja—: el relleno es una pieza de su color que sube desde abajo —transform,
+   la mueve la tarjeta gráfica—; antes era el fondo del botón con --cp, que el iPhone recalculaba y repintaba entero en cada imagen mientras
+   se mantenía pulsado, justo antes de golpear. El mismo aspecto: abajo su color, arriba el fondo, con el borde suave) */
+.pel-root .pel-btn{isolation:isolate}
+.pel-root .pel-btn>.pel-llena{position:absolute;inset:0;z-index:-1;border-radius:50%;overflow:hidden;pointer-events:none;opacity:0}
+.pel-root .pel-btn>.pel-llena>i{position:absolute;left:0;right:0;bottom:0;height:104%;background:linear-gradient(to top,var(--anillo) 96%,transparent);transform:translateY(96%);will-change:transform}
+.pel-root .pel-btn.charging>.pel-llena{opacity:1}
+.pel-root .pel-btn.charging.tope>.pel-llena>i{background:linear-gradient(to top,#ff9d3b 96%,transparent)}
+.pel-root .pel-btn.charging{background:color-mix(in srgb,var(--anillo) 30%,rgba(8,8,16,.5))}
+.pel-root .pel-btn.charging.tope{background:color-mix(in srgb,#ff9d3b 30%,rgba(8,8,16,.5))}
 .pel-root .pel-btn.charging.full{background:var(--anillo);box-shadow:0 0 0 2px #fff,0 0 20px var(--anillo);animation:pel-full .25s infinite alternate}
 .pel-root .pel-btn.full>span{letter-spacing:.06em}
 @media (prefers-reduced-motion:reduce){.pel-root .pel-btn.charging.full{animation:none}}
@@ -874,6 +892,9 @@ export class PelotaHud {
       <div class="pel-stick"><div class="pel-knob"><i></i></div></div>
       ${touch ? '<div class="pel-stickhint"><svg viewBox="0 0 48 48" width="46" height="46"><path d="M24 6l6 7h-4v8h8v-4l7 7-7 7v-4h-8v8h4l-6 7-6-7h4v-8h-8v4l-7-7 7-7v4h8v-8h-4z" fill="#fff" opacity=".9"/></svg></div>' : ''}
       <div class="pel-btns"><div class="pel-bcol"><button class="pel-btn pel-drop pel-cut" data-k="cut" aria-label="${txt.cut}"><span>${txt.cut}</span><b class="pel-pw" aria-hidden="true"></b>${touch ? '' : `<small class="pel-hk">${txt.cutKey || ''}</small>`}</button><button class="pel-btn pel-drop pel-dejada" data-k="drop" aria-label="${txt.drop}"><span>${txt.drop}</span><b class="pel-pw" aria-hidden="true"></b>${touch ? '' : `<small class="pel-hk">${txt.dropKey || ''}</small>`}</button></div><div class="pel-gcol"><button class="pel-btn pel-sprint" data-k="sprint" aria-label="${txt.sprint || 'ESPRINT'}"><span>${txt.sprint || 'ESPRINT'}</span>${touch ? '' : `<small class="pel-hk">${txt.sprintKey || ''}</small>`}</button><button class="pel-btn pel-hit" aria-label="${txt.hit}"><span class="pel-hl">${txt.hit}</span><b class="pel-pw" aria-hidden="true"></b>${touch ? '' : `<small class="pel-hk">${txt.hitKey || ''}</small>`}<i class="pel-tring" aria-hidden="true"></i></button></div></div>`;
+    // (en cada botón, el aro del pulso y la pieza del relleno: ver el estilo, «EL PULSO, SIN REPINTAR»)
+    for (const b of r.querySelectorAll('.pel-btn')) { const ll = document.createElement('i'); ll.className = 'pel-llena'; ll.setAttribute('aria-hidden', 'true'); ll.innerHTML = '<i></i>';
+      const pu = document.createElement('i'); pu.className = 'pel-pulso'; pu.setAttribute('aria-hidden', 'true'); b.prepend(pu, ll); }
     container.appendChild(r);
     this.$ = (s) => r.querySelector(s);
     // (los dos nombres del marcador, enteros y a la misma letra: si uno no cabe, los dos bajan a la vez, nunca de 11 px.
@@ -1076,8 +1097,10 @@ export class PelotaHud {
   charge(p, kind, tope = 1) {
     for (const [k, sel] of [['hit', '.pel-hit'], ['cut', '.pel-cut'], ['drop', '.pel-dejada']]) {
       const b = this.$(sel); if (!b) continue;
-      const v = kind === k ? p : 0, key = v + ':' + tope.toFixed(2); if (b._cp === key) continue; b._cp = key;
-      b.style.setProperty('--cp', (v * 100).toFixed(0) + '%'); b.style.setProperty('--tope', (tope * 100).toFixed(0) + '%');
+      const v = kind === k ? Math.round(p * 100) / 100 : 0, key = v + ':' + tope.toFixed(2); if (b._cp === key) continue; b._cp = key;
+      // (la pieza que sube —pel-llena, ver el estilo—: solo su transform; el --tope, solo si cambia)
+      const ll = b._ll ||= b.querySelector('.pel-llena>i'); if (ll) ll.style.transform = `translateY(${((1 - v) / 1.04 * 100).toFixed(1)}%)`;
+      const tp = (tope * 100).toFixed(0) + '%'; if (b._tp !== tp) { b._tp = tp; b.style.setProperty('--tope', tp); }
       const full = v >= 0.995, top = v > 0 && tope < 0.99 && v >= tope - 0.01, eraMax = b.classList.contains('full') || b.classList.contains('tope');
       b.classList.toggle('charging', v > 0); b.classList.toggle('full', full); b.classList.toggle('tope', top);
       // (junto al botón, cuánto lleva cargado y, a tope, «MÁX» con un golpe de luz; cansado, su tope en naranja: encima del
@@ -1089,8 +1112,9 @@ export class PelotaHud {
       { const lab = b.querySelector('.pel-hl') || b.querySelector('span');
         if (lab && full && !b._max) { b._max = true; b._lab = lab.textContent; lab.textContent = this.txt.potMax || 'MAX'; fitCircle(b); try { navigator.vibrate?.(18); } catch (e) { /* sin vibración */ } }
         else if (lab && !full && b._max) { b._max = false; lab.textContent = lab._t ?? b._lab; fitCircle(b); } }
-      const w = b.querySelector('.pel-pw');
-      if (w) {
+      // (el rótulo de la fuerza va oculto en el partido —.pel-root .pel-btn .pel-pw, display:none—: no se reescribe en cada imagen)
+      const w = b._pw === undefined ? (b._pw = b.querySelector('.pel-pw')) : b._pw, wVis = w && (w._vis ??= getComputedStyle(w).display !== 'none');
+      if (w && wVis) {
         const t = full ? (this.txt.potMax || 'MÁX') : top ? `${Math.round(v * 100)} %` : v > 0 ? `${Math.round(v * 100)} %` : '';
         if (w._t !== t) { w._t = t; w.textContent = t; }
         if (top && !full && !eraMax) { try { navigator.vibrate?.(8); } catch (e) { /* sin vibración */ } }

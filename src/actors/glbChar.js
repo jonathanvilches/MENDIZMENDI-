@@ -2010,7 +2010,7 @@ export class GlbChar {
   // tirones, que también gira las piernas— y se deshace al empezar la imagen siguiente, como el resto de ajustes
   // (cuánto pesa ahora la carrera y lo que se apoya en otra cosa, de 0 a 1: lo que el golpe deja de la animación de debajo)
   _vuela() { let c = 0, a = 0, cm = 0; const Z = this._pielPies?.zancada || {};
-    for (const [n, x] of Object.entries(this.actions)) { if (!x.isRunning()) continue; const w = x.getEffectiveWeight(); if (PIES_CORRE.test(n)) { c += w; cm += w * (Z[n] || 0); } else if (PIES_AIRE.test(n)) a += w; }
+    for (const n in this.actions) { const x = this.actions[n]; if (!x.isRunning()) continue; const w = x.getEffectiveWeight(); if (PIES_CORRE.test(n)) { c += w; cm += w * (Z[n] || 0); } else if (PIES_AIRE.test(n)) a += w; }   // (sin Object.entries: en cada imagen y por cada personaje, una lista nueva que recoger)
     cm = c > 1e-4 ? cm / c : 0;
     // (con un golpe en marcha —entrando, pegando o saliendo— el pie pisa siempre: el apoyo es parte del golpe)
     // (pero solo lo que manden las piernas del golpe —armSwing, _gePiernas—: corriendo a 4 o 5 m/s, con el brazo aún acabando el
