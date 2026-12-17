@@ -60,6 +60,25 @@ trabajos de abajo, que da `jobs_wait`). El encargo, el de arriba; en `parejas`, 
 in the second and third images; in place of the girl on the right… the woman in the fourth and fifth». Salieron todas a la primera.
 En las de suelo brillante el reflejo del adulto llega al borde de abajo del recorte: el montaje lo apaga poco a poco en el último 8 %.
 
+## Todos iguales en todas las pantallas (17 dic 2026)
+
+El autor: «Vigila las escalas. Que sean todos iguales. Y centrados en todos los dispositivos». Medido con
+`tools/_tmp-ver/_sonda-escalas.mjs` (7 pantallas, de 667×375 a 1920×1080, pestañas Jugar y Campeonatos): en el móvil, los títulos de
+dos líneas tapaban las piernas y a cuatro portadas (`frontones`, `promesas`, `coleccion`, `camara`) les faltaba suelo bajo los pies, y
+su pelotari salía más abajo. Ahora:
+
+- **Más suelo** a esas cuatro, con `tools/portada-suelo.py` (lienzo 4:5 con una franja gris abajo → ElevenLabs
+  `gpt-image-2.6-sunburst`, 4:5, 4K, unos 480 créditos: «The bottom part of this image is a flat grey placeholder band. Replace ONLY
+  that grey band by continuing the photo downward toward the camera: the same floor… Keep everything above the grey band EXACTLY as it
+  is…» → se pega solo la franja nueva, al tono de la original). Miden ya 1 × 1,5 (`ALTO` en `src/game/torneo.js`).
+- **En cada fila, los pies a la misma altura** (`encuadra()` en el menú y `pieMinimo()` junto a `encuadre()`): encima del texto que
+  empieza más arriba y nunca tan arriba que a alguna foto le falte suelo, o ancho para dejar al pelotari en el centro.
+- **Títulos de Campeonatos en una línea** (si no cabe, la letra un punto más pequeña), «Para los 18 primeros» y, en el móvil tumbado,
+  sin la barrita de la ronda.
+
+Resultado: en cada pantalla, todas las figuras de una fila del mismo tamaño (±0,1 %), la cabeza al 7 % del borde, centradas (±0,5 %)
+y con los pies por encima del texto.
+
 ## Identificadores de Higgsfield (figura de carta y lámina de cada pelotari)
 
 | Pelotari | Figura (trabajo) | Lámina |

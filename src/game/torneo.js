@@ -90,7 +90,9 @@ const FIGURA = { camara: [0.498, 0.472, 0.931], coleccion: [0.513, 0.443, 0.937]
 const AMPLIADA = new Set(['camara', 'coleccion', 'comarcas', 'fiestas', 'frontones', 'gran', 'parejas', 'retos', 'trinquete', 'valles']);
 // (y la de Promesas, ampliada por arriba y por abajo el 19 de noviembre de 2026, por la noche, para que su pelotari quepa
 // del mismo tamaño y en el mismo sitio que los demás: mide 2048 × 2542; su figura, ya medida en la imagen nueva)
-const ALTO = { camara: 1.25, promesas: 2542 / 2048, sanfermin: 1.5, blanca: 1.5, semanagrande: 1.5, astenagusia: 1.5, sanmateo: 1.5 };
+// (y cuatro con más suelo bajo los pies —17 dic 2026, tools/portada-suelo.py—: la de Pelota en casa, la de Entreno, la de Frontones y
+// la de Pelotaris, para que en las cartas anchas del móvil su pelotari salga igual que los demás y no más abajo)
+const ALTO = { camara: 1.5, promesas: 1.5, frontones: 1.5, coleccion: 1.5, sanfermin: 1.5, blanca: 1.5, semanagrande: 1.5, astenagusia: 1.5, sanmateo: 1.5 };
 // TODOS DEL MISMO TAMAÑO Y EN EL MISMO SITIO (19 de noviembre de 2026; el autor: «todos los jugadores deben tener el mismo
 // tamaño y estar en la misma posición, centrado en la tarjeta»). Antes, las tres con la figura más pequeña en su imagen
 // (el Invierno, el Manomanista y la de Pelota en casa) no se acercaban más de un límite y su pelotari salía menor que los
@@ -107,6 +109,16 @@ export function encuadre(k, ar = 4 / 3, pie = PIE_PORTADA) {
   const hc = Math.min(0.98, hf / (pie - 0.07)), wc = hc * ia / ar;
   const L = Math.min(Math.max(cx - wc / 2, 0), 1 - wc), T = Math.min(Math.max(y1 - hc * pie, 0), 1 - hc);
   return { size: `${(100 / wc).toFixed(1)}% auto`, pos: `${(wc < 1 ? L / (1 - wc) * 100 : 50).toFixed(1)}% ${(hc < 1 ? T / (1 - hc) * 100 : 50).toFixed(1)}%` };
+}
+/** Lo más arriba que pueden ir los pies en una carta de proporción ar sin que a la portada k le falte foto: por debajo (el suelo
+ * que queda bajo los pies) o por los lados (al acercarla, que siga cubriendo el ancho de la carta). Para poner a todos los de una
+ * fila con los pies a la misma altura: la de la carta que lo pida más abajo (el autor, 17 dic 2026: «Vigila las escalas. Que sean
+ * todos iguales. Y centrados en todos los dispositivos»). */
+export function pieMinimo(k, ar) {
+  const f = FIGURA[k]; if (!f) return 0;
+  const ia = ALTO[k] || (AMPLIADA.has(k) ? 1.25 : 1), y1 = f[2] / ia, hf = (f[2] - f[1]) / ia, r = (1 - y1) / hf;
+  // (por los lados, con sitio para poner al pelotari justo en el centro aunque no esté en el centro de su foto)
+  return Math.max((1 + 0.07 * r) / (1 + r), 0.07 + hf * ia / (ar * 2 * Math.min(f[0], 1 - f[0])));
 }
 // (el idioma, el que marca la página: en euskera, «eu»)
 const isEU = () => typeof document !== 'undefined' && document.documentElement?.lang === 'eu';
@@ -1877,7 +1889,7 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     const torneoItem = (X, a, cls, pairs = false) => { const K = KINDS[X.kind] || KINDS.mano, P = puerta(X.kind, !!(X.past?.length || X.txapelas), nombreTuyo());
       return { a, cls, fondo: X.kind, figs: figOf(X, pairs), tag: esc(K.k), tx: X.txapelas || 0, name: esc(K.name), ...estado(X),
         ...(P.abierto ? {} : P.primera ? { lock: 'primera', fase: isEU() ? 'Lehen mailakoentzat' : 'Para los de primera', contra: EC.oferta ? (isEU() ? 'Aukeratu enpresa Zirkuituan' : 'Elige tu empresa en el Circuito') : EC.tope.id === 'segunda' ? (isEU() ? 'Irabazi Bigarren mailako Buruz Burukoa' : 'Gana el Manomanista de Segunda') : isEU() ? `${ord(P.pos)} zaude · igo Zirkuituan` : `Vas el ${ord(P.pos)} · sube en el Circuito`, ronda: '' }
-          : { lock: P.puesto, fase: isEU() ? `Lehen ${P.puesto}en artean egon behar duzu` : `Para los ${P.puesto} primeros del escalafón`, contra: isEU() ? `${ord(P.pos)} zaude · igo Zirkuituan` : `Vas el ${ord(P.pos)} · sube en el Circuito`, ronda: '' }) }; };
+          : { lock: P.puesto, fase: isEU() ? `Lehen ${P.puesto}entzat` : `Para los ${P.puesto} primeros`, contra: isEU() ? `${ord(P.pos)} zaude · igo Zirkuituan` : `Vas el ${ord(P.pos)} · sube en el Circuito`, ronda: '' }) }; };
     const TC = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}')['navarra:circuito'] || null; } catch (e) { return null; } })(), mC = TC && !TC.done ? yourMatch(TC) : null;
     const items = [
       { a: 'circuito', cls: 'cp-circ', fondo: 'valles', figs: pelotariFig(youName, 'azul', 'fig'), tag: isEU() ? `${EC.primera ? 'Lehen maila' : 'Bigarren maila'} · ${ord(EC.pos)}` : `${EC.primera ? 'Primera' : 'Segunda'} · ${ord(EC.pos)} del escalafón`, name: isEU() ? 'Zirkuitua' : 'El Circuito',
@@ -1929,7 +1941,7 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     const tile = (it, i) => `<button type="button" class="pm-t pm-m" data-a="${it.a}" data-f="${it.fondo || ''}" style="--c:${COLOR[it.a] || '#ff4fc8'};--d:${0.04 * (i + 1)}s;${fondo(it.fondo, 1.1)}"><span class="pm-pie"><small>${it.tag}</small><b>${it.name}</b></span></button>`;
     const tCamps = { a: 'tab:camps', tag: `${camps.length} ${eu ? 'txapelketa' : 'en juego'}`, name: eu ? 'Txapelketak' : 'Campeonatos', fondo: camps.find(c => c !== sigue)?.fondo || 'parejas' };
     const mosaico = modos.length % 2 === 0 && modos.length % 3 === 0 ? [...modos] : [...modos, tCamps], COLS = mosaico.length > 6 ? 4 : 3;
-    const camp = (it, i) => `<button type="button" class="pm-t pm-c" data-a="${it.a}" style="--d:${0.04 * i}s;${fondo(it.fondo, AR_PORT)}"><span class="pm-top"><small>${it.tag}</small>${txa2(it.tx)}</span><span class="pm-pie"><b>${it.name}</b><span class="pm-fase">${it.fase}</span>${it.contra ? `<span class="pm-contra">${it.contra}</span>` : ''}${it.ronda}</span></button>`;
+    const camp = (it, i) => `<button type="button" class="pm-t pm-c" data-a="${it.a}" data-f="${it.fondo || ''}" style="--d:${0.04 * i}s;${fondo(it.fondo, AR_PORT)}"><span class="pm-top"><small>${it.tag}</small>${txa2(it.tx)}</span><span class="pm-pie"><b>${it.name}</b><span class="pm-fase">${it.fase}</span>${it.contra ? `<span class="pm-contra">${it.contra}</span>` : ''}${it.ronda}</span></button>`;
     // (última hora: solo cosas de verdad, sacadas de tus campeonatos, de tu pelotari, de tus retos y de tu colección)
     const tu = tuPelotari(), media = pelotariRating(tusCualidades(), `${youName || ''} ${here || ''}`, 0).ovr;
     const noticias = [`${eu ? 'Zirkuitua' : 'El Circuito'}: ${(eu ? EC.escalon.eu : EC.escalon.es) || ''} · ${ord(EC.pos)} ${eu ? 'sailkapenean' : 'del escalafón'}`, ...camps.map(it => it.lock ? '' : /Nueva/.test(it.fase) ? `${it.name}: ${it.contra}` : /Fuera/.test(it.fase) ? '' : `${it.name}: ${it.fase.toLowerCase()} ${it.contra}`),
@@ -1951,11 +1963,24 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     // ventana—: la figura de la cabeza a los pies, en el centro, con los pies por encima del nombre)
     const enc = (k, ar, pie) => { const e = encuadre(k, ar, pie); if (!e) return null; return parseFloat(e.size) < 100 ? { size: 'cover', pos: e.pos.replace(/^[\d.]+%/, '50%') } : e; };
     // (los pies, justo por encima de donde empieza el texto de ese bloque en esa pantalla: el texto no tapa las piernas)
-    const encuadra = () => { for (const t of r.querySelectorAll('.pm-t[data-f]')) { const w = t.clientWidth, h = t.clientHeight; if (!w || !h) continue;
-      const pt = t.querySelector('.pm-pie')?.offsetTop, pie = pt > 0 ? Math.min(0.8, Math.max(0.3, (pt - 6) / h)) : PIE_PORTADA;
-      const e = enc(t.dataset.f, h / w, pie); if (e) { t.style.setProperty('--fsz', e.size); t.style.setProperty('--fpos', e.pos); } } };
+    // (TODOS IGUALES. El autor, 17 dic 2026: «Vigila las escalas. Que sean todos iguales. Y centrados en todos los dispositivos».
+    // Cada bloque ponía los pies justo encima de su propio texto, y en el móvil un título de dos líneas —«Gran Txapela de
+    // Navarra»— dejaba a ese pelotari más pequeño o con las piernas tapadas, y a las portadas con poco suelo bajo los pies la foto
+    // se les acababa y su pelotari se quedaba más abajo. Ahora, en cada fila —el mosaico de Jugar, la fila de Campeonatos—, todos con
+    // los pies a la misma altura: encima del texto que empieza más arriba y nunca tan arriba que a alguna foto le falte suelo o
+    // ancho (pieMinimo). Mismo tamaño, misma altura y en el centro, en cualquier pantalla)
+    const titulo = (t) => { const b = t.querySelector('.pm-pie b'); if (!b) return; b.style.fontSize = ''; const w = b.clientWidth, sw = b.scrollWidth;
+      if (sw > w + 1) b.style.fontSize = `${Math.max(13, parseFloat(getComputedStyle(b).fontSize) * w / sw).toFixed(1)}px`; };
+    const encuadra = () => { const filas = new Map();
+      for (const t of r.querySelectorAll('.pm-t[data-f]')) { const w = t.clientWidth, h = t.clientHeight; if (!w || !h) continue;
+        if (t.classList.contains('pm-c')) titulo(t);
+        const pt = t.querySelector('.pm-pie')?.offsetTop, f = filas.get(t.parentElement) || [];
+        f.push({ t, ar: h / w, pie: pt > 0 ? (pt - 6) / h : PIE_PORTADA }); filas.set(t.parentElement, f); }
+      for (const f of filas.values()) {
+        const pie = Math.min(0.8, Math.max(0.3, Math.min(...f.map(c => c.pie)), ...f.map(c => pieMinimo(c.t.dataset.f, c.ar))));
+        for (const c of f) { const e = enc(c.t.dataset.f, c.ar, pie); if (e) { c.t.style.setProperty('--fsz', e.size); c.t.style.setProperty('--fpos', e.pos); } } } };
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => encuadra()) : null;
-    if (ro) for (const t of r.querySelectorAll('.pm-t[data-f]')) ro.observe(t); else requestAnimationFrame(encuadra);
+    if (ro) for (const t of r.querySelectorAll('.pm-t[data-f]')) { ro.observe(t); const p = t.querySelector('.pm-pie'); if (p) ro.observe(p); } else requestAnimationFrame(encuadra);
     document.fonts?.ready?.then(() => requestAnimationFrame(encuadra));   // (con la letra ya cargada, el texto mide lo suyo)
     let pausa = false;
     const panes = [...r.querySelectorAll('.pm-pane')], tabs = [...r.querySelectorAll('.pm-tab')];
@@ -2084,7 +2109,11 @@ function cssMenuD() {
 .pm-fila>.pm-c{height:min(100%,calc((100vw - 48px) * ${AR_PORT.toFixed(3)}));align-self:center}
 .pm-c .pm-top{position:absolute;left:10px;right:10px;top:10px;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:6px}
 .pm-c .pm-top .pm-tx{position:static}
-.pm-c .pm-pie b{font-size:clamp(18px,5vh,24px)}
+.pm-c .pm-pie b{font-size:clamp(18px,5vh,24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* (en Campeonatos, cada línea en una sola —el título, si no cabe, un punto más pequeño: titulo()—, para que el texto ocupe lo mismo
+   en todas las cartas y los pelotaris salgan iguales; y en el móvil tumbado sin la barrita de la ronda, que ya dice «Cuartos de final») */
+.pm-c .pm-fase,.pm-c .pm-contra{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (orientation:landscape) and (max-height:500px){.pm-c .cp-ronda{display:none}}
 .pm-hora{display:flex;align-items:stretch;height:28px;flex:none;border-radius:6px;overflow:hidden;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05)}
 .pm-hora>b{flex:none;padding:0 12px;display:grid;place-items:center;background:#ff4fc8;color:#1a0526;font:800 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.14em;text-transform:uppercase}
 .pm-cinta{flex:1;min-width:0;overflow:hidden;display:flex;align-items:center;-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
