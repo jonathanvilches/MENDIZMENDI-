@@ -148,8 +148,8 @@ const pasoBot = (d, err) => Math.min(PASO_BOT, Math.max(0.3, d * 1.8)) * Math.ma
 // (sentado: la malla de su figura de la grada en su postura de reposo, a su tamaño de verdad, cocinada para un asiento de
 // la altura de estas sillas. Los pies, en el suelo; la espalda, centímetro y medio delante del respaldo, medida en su malla)
 async function sentadoBotillero(persona) {
-  const P = await posturasRetrato('aficion', ASIENTO_Y);
   let f = -1; for (let i = 0; i < nFigs('aficion'); i++) if (figure('aficion', i).meshy === persona) { f = i; break; }
+  if (f < 0) return null; const P = await posturasRetrato('aficion', ASIENTO_Y, f);   // (solo la suya)
   const q = P?.[f]?.[0]; if (!q?.geometry || !q.map) return null;
   const geo = q.geometry, A = geo.attributes.position; let suelo = Infinity, espalda = Infinity;
   for (let i = 0; i < A.count; i++) { const y = A.getY(i); if (y < suelo) suelo = y; }
@@ -1855,7 +1855,11 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     // (y las figuras del público y sus retratos: si no, la grada salía vacía los primeros segundos de la presentación)
     // (sentado, el público animado de crowdAnim.js; de pie en las plazas, el de antes)
     // (con la altura de su asiento, la misma que luego pide crowdAnim: si no, se cocinaban dos veces)
-    if (fronton.court?.seated) { const a = fronton.court.asiento, culo = a != null ? (a - 0.02) / (ALTO_PUBLICO / 1.5) : null; cocinaPublico(SET_PUBLICO, culo).catch(() => {}); preparaPublico(SET_PUBLICO, true, posturasRetrato(SET_PUBLICO, culo)); } else preparaPublico(SET_PUBLICO, false);   // (sentados: también los retratos del resto de la grada)
+    if (fronton.court?.seated) { const a = fronton.court.asiento, culo = a != null ? (a - 0.02) / (ALTO_PUBLICO / 1.5) : null; cocinaPublico(SET_PUBLICO, culo).catch(() => {});
+      // (los retratos, solo si va a haber resto de la grada: con menos asientos que los del público animado —NA, más abajo—, todos van
+      // animados y los retratos no se usaban; eran figuras y una imagen grande en la memoria para nada. 17 dic 2026, iPhone)
+      const NAlim = QUALITY === 'low' ? (pelotaLigera() ? 100 : 180) : QUALITY === 'mid' ? 300 : 500;
+      if ((fronton.court.standSpots?.length || 0) > NAlim) preparaPublico(SET_PUBLICO, true, () => posturasRetrato(SET_PUBLICO, culo)); } else preparaPublico(SET_PUBLICO, false);   // (sentados: también los retratos del resto de la grada)
     const wait = !loadedMeshy('pelotari') || !loadedMeshy('pelotari_rojo');
     if (wait) G.ui.toast?.(isEU() ? 'Pilotariak prestatzen…' : 'Preparando a los pelotaris…', 'pelota', 1800);
     // (la jugadora, con su cuerpo de chica de pelotari y su pelo: chicas.js)
@@ -2005,7 +2009,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       // la cara y se mueve igual)
       if (wsp.length && G.scene) { seated = sit ? crowdAnim(wsp2, SET_PUBLICO, ALTO_PUBLICO, { kc, km, asiento: C.asiento != null ? C.asiento - 0.02 : null, vecinos: wspF2 }) : crowd3d(wsp2, SET_PUBLICO, ALTO_PUBLICO, { sit, all3d: true, figuras: true, kc }); G.scene.add(seated); window.__grada = seated;
         // (y el resto de la grada, con su retrato: en el mismo grupo, con el mismo reloj y las mismas celebraciones)
-        if (wspF2.length) { const resto = crowd3d(wspF2, SET_PUBLICO, ALTO_PUBLICO, { sit, all3d: true, kc: 1, sentados: sit, cuadrillas: true, posturas: sit ? posturasRetrato(SET_PUBLICO, C.asiento != null ? (C.asiento - 0.02) / (ALTO_PUBLICO / 1.5) : null) : null }); seated.add(resto);
+        if (wspF2.length) { const resto = crowd3d(wspF2, SET_PUBLICO, ALTO_PUBLICO, { sit, all3d: true, kc: 1, sentados: sit, cuadrillas: true, posturas: sit ? () => posturasRetrato(SET_PUBLICO, C.asiento != null ? (C.asiento - 0.02) / (ALTO_PUBLICO / 1.5) : null) : null }); seated.add(resto);
           const t0 = seated.tick, c0 = seated.cheer, d0 = seated.dispose, l0 = seated.listo;
           seated.tick = (t, ex, f, cam) => { t0(t, ex, f, cam); resto.tick(t, ex, f, cam); };
           seated.cheer = (on, lado, len, todos) => { c0(on, lado, len, todos); resto.cheer(on, lado, len); };

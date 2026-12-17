@@ -180,8 +180,15 @@ const TRIS_LEJOS = 3500;   // (con 2.000 ya se notaba en la cara de cerca; con 3
 // para los más cercanos, la media de 3.500 para los siguientes y, para los demás, la lejana —unos 2.300—: a esa distancia, en el móvil, una
 // figura ocupa menos de 80 puntos de alto y no se distingue de la media. Con dos figuras, el público solo pasaba de 1,4 millones de triángulos)
 const TRIS_LEJANA = 1200;   // (con 2.000 ya se notaba en la cara; con 3.500, casi igual que la entera)
+// (el simplificador, uno para todas las figuras que se cocinan seguidas y fuera al acabar: su memoria no encoge nunca; util/simplificador.js)
+let simp = null, simpUsos = 0;
+const tomaSimp = () => { simpUsos++; return (simp ||= import('../util/simplificador.js').then(({ nuevoSimplificador }) => { const m = nuevoSimplificador(); return m.ready.then(() => m); })); };
+const dejaSimp = () => { if (--simpUsos <= 0) { simpUsos = 0; simp = null; } };
 async function lejosFino(geo, posada, tris = TRIS_LEJOS, err = 0.05, flags = []) {
-  const { MeshoptSimplifier: MS } = await import('meshoptimizer/simplifier'); await MS.ready;
+  const pm = tomaSimp();
+  try { return lejosFinoCon(await pm, geo, posada, tris, err, flags); } finally { dejaSimp(); }
+}
+function lejosFinoCon(MS, geo, posada, tris, err, flags) {
   const I0 = geo.index.array, I = I0 instanceof Uint32Array ? I0 : new Uint32Array(I0), U = geo.attributes.uv.array, N = geo.attributes.normal.array, n = U.length / 2;
   // (lo que no debe cambiar al quitar triángulos: el punto de la textura —la cara, los ojos, la boca— y algo la normal —la luz—)
   const at = new Float32Array(n * 5); for (let i = 0; i < n; i++) { at[i * 5] = U[i * 2]; at[i * 5 + 1] = U[i * 2 + 1]; at[i * 5 + 2] = N[i * 3]; at[i * 5 + 3] = N[i * 3 + 1]; at[i * 5 + 4] = N[i * 3 + 2]; }
@@ -818,8 +825,9 @@ const cocinados = new Map();
 export function cocinaPublico(set = 'aficion', culoObj = null) {
   const clave = culoObj == null ? set : set + '|' + culoObj.toFixed(3);   // (sentados a una altura de asiento: culoObj, en cocinaFigura)
   if (!cocinados.has(clave)) cocinados.set(clave, (async () => {
-    const out = [];
-    for (let f = 0; f < nFigs(set); f++) { out.push(await cocinaFigura(figure(set, f), f, culoObj)); await new Promise(r => setTimeout(r)); }   // (sin bloquear la pantalla)
+    const out = []; tomaSimp();
+    try { for (let f = 0; f < nFigs(set); f++) { out.push(await cocinaFigura(figure(set, f), f, culoObj)); await new Promise(r => setTimeout(r)); } }   // (sin bloquear la pantalla)
+    finally { dejaSimp(); }
     return out;
   })().catch(e => { cocinados.delete(clave); throw e; }));
   return cocinados.get(clave);
@@ -848,13 +856,15 @@ export function mallaPublico(F, cap, cerca = true) {
  * tenía sentado. Por figura, [{ geometry, map }, { geometry, map }], la malla ya en esa postura; null si alguna figura no
  * se puede (de varias piezas o varios materiales): entonces van las de antes.
  */
-export function posturasRetrato(set = 'aficion', culoObj = null) {
+// (solo: el número de una figura, para quien necesita una sola —el botillero sentado—: las demás, sin hacer, null. Cada postura es una
+// copia entera de la figura; hacerlas todas para usar una dejaba en el iPhone decenas de MB por recoger al empezar el partido)
+export function posturasRetrato(set = 'aficion', culoObj = null, solo = null) {
   return cocinaPublico(set, culoObj).then(F => {
     if (F.some(f => f.geo.groups.length || Array.isArray(f.mat) || !f.tex?.image?.data)) return null;
     // (quieto y, para celebrar los tantos, sentado aplaudiendo: con las manos abiertas y con las manos juntas, que crowd3d
     // alterna. El autor, 13 dic 2026: «que aplaudan, que celebren tantos». El cuadro 5 del aplauso es el más abierto, el 0 el de la palmada)
     const ap = F.every(f => f.clips.aplaude);
-    return F.map(f => { const C = f.clips; return (ap ? [C.quieto, { f0: C.aplaude.f0 + 5 }, { f0: C.aplaude.f0 }] : [C.quieto, C.aplaudePie || C.salta]).map(c => ({ geometry: posada(f, c.f0), map: f.mat.map || null, ropa: f.ropa, tinte: f.tinte })); });
+    return F.map((f, k) => { if (solo != null && k !== solo) return null; const C = f.clips; return (ap ? [C.quieto, { f0: C.aplaude.f0 + 5 }, { f0: C.aplaude.f0 }] : [C.quieto, C.aplaudePie || C.salta]).map(c => ({ geometry: posada(f, c.f0), map: f.mat.map || null, ropa: f.ropa, tinte: f.tinte })); });
   });
 }
 // la malla de una figura en el cuadro «fila»: lo que hace el sombreador (pielM), aquí en números, una vez

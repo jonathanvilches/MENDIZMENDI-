@@ -200,7 +200,7 @@ function pon(pp, root) {
 
 /** Pone a este personaje (root, clon del modelo gltf) sus párpados propios en vez de los de Meshy, ya. Devuelve si lo hizo. */
 export function montaParpados(gltf, root) {
-  const viejos = deMeshy(root); if (!viejos.length) return false;
+  const viejos = deMeshy(root); if (!viejos.length && !gltf.userData?.parpadosMeshy) return false;
   for (const o of viejos) { o.name = o.name.replace('Eyelid_', 'EyelidMeshy_'); o.visible = false; }
   const pp = calculaYa(gltf); if (!pp) return false;
   return !!pon(pp, root);
@@ -216,10 +216,17 @@ function sigue() {
     try { const pp = calculaYa(gltf), L = pp && pon(pp, ch.root); if (L) ch.ponParpados(L); } catch (e) { console.warn('párpados propios:', e.message); }
     sigue(); });
 }
-/** Para GlbChar: oculta los párpados de Meshy y le pone los propios en cuanto haya un rato. Devuelve si tenía de Meshy. */
+// (FUERA DE LA MEMORIA los de Meshy: ya no se enseñan nunca y cada uno es una copia entera de la cara —de 30.000 a 45.000 puntos, dos
+// mallas por párpado—; en el iPhone, unos 25 MB en el partido que solo ocupaban sitio. 17 dic 2026, el autor: «He empezado a jugar un
+// partido y se me ha reiniciado el juego». Se quitan del modelo guardado —gltf.scene, para los personajes que vengan— y de este; el
+// modelo recuerda que los tenía —userData.parpadosMeshy—, para seguir poniendo los propios)
+const quitaMeshy = (root, L, ch = null) => { for (const o of L) { o.parent?.remove(o); o.traverse(m => { if (ch?.meshes?.[m.name] === m) delete ch.meshes[m.name]; }); } };
+/** Para GlbChar: quita los párpados de Meshy y le pone los propios en cuanto haya un rato. Devuelve si tenía de Meshy. */
 export function parpadosLuego(gltf, ch) {
-  const viejos = deMeshy(ch.root); if (!viejos.length) return false;
-  for (const o of viejos) { o.name = o.name.replace('Eyelid_', 'EyelidMeshy_'); o.visible = false; }
+  const viejos = deMeshy(ch.root), ud = gltf.userData || (gltf.userData = {});
+  if (!viejos.length && !ud.parpadosMeshy) return false;
+  if (!ud.parpadosMeshy) { const enModelo = deMeshy(gltf.scene); if (enModelo.length) { quitaMeshy(gltf.scene, enModelo); ud.parpadosMeshy = true; } }
+  quitaMeshy(ch.root, viejos, ch);
   ch.groups.lid = [];
   const pp = cache.get(gltf);
   if (pp !== undefined) { const L = pp && pon(pp, ch.root); if (L) ch.ponParpados(L); return true; }

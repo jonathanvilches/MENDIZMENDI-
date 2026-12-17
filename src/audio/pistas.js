@@ -138,6 +138,9 @@ export function efecto(ctx, n, dest, vol = 1, entra = 0) {
 
 /** El público de la grada (pelota y fútbol): un rumor de estadio lleno en bucle, que sube y baja con el partido. Se
  *  queda con 40 s en un canal (unos 8 MB en vez de 25) y funde su final con su principio para que el bucle no se note */
+// (el archivo, ya en un canal y con los 41 s que se usan: 17 dic 2026. Descomprimido entero, el de antes —65 s en dos canales— ocupaba unos
+// 25 MB de golpe al empezar el partido, justo cuando más memoria pide todo lo demás; el autor: «He empezado a jugar un partido y se me ha
+// reiniciado el juego». Ahora, unos 8 MB y el mismo sonido)
 export class Grada {
   constructor(ctx, dest) {
     this.ctx = ctx; this.g = ctx.createGain(); this.g.gain.value = 0; this.g.connect(dest); this.v = 0.3;

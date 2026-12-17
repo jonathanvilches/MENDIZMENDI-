@@ -16,6 +16,10 @@ export function apuntaPerdida(donde) { try { const n = +(lee('herrizherri-perdid
 // apunta otra vez)
 const KP = 'herrizherri-pelota-ligera2';
 export const pelotaLigera = () => !!lee(KP);
+// (y si el juego se cortó de golpe en un partido —el iPhone, cuando se queda sin memoria, cierra la página sin avisar y la vuelve a abrir;
+// 17 dic 2026, el autor: «he empezado a jugar un partido y se me ha reiniciado el juego»—: util/informe.js, apuntaCorte, lo marca aquí y
+// el partido siguiente va también aligerado)
+export function marcaPelotaLigera() { try { localStorage.setItem(KP, '1'); } catch (e) { /* sin almacenamiento */ } }
 const version = () => (document.querySelector('script[type="module"][src*="assets/index-"]')?.getAttribute('src') || '').match(/index-([\w-]+)\.js/)?.[1] || 'desarrollo';
 const instalada = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
 // (lo último que apuntó el informe de la partida anterior, util/informe.js: dónde estaba y si se cerró bien o de golpe)

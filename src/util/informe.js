@@ -9,7 +9,7 @@
 // En la web (GitHub Pages) solo si el que juega lo enciende (Ajustes › Diagnóstico, «Mandar el informe técnico», o abriendo
 // el juego con ?informe=1; ?informe=0 lo apaga): el juego es para chavales y no manda nada de su aparato sin permiso. Nunca
 // lleva el nombre ni la partida: solo el aparato (pantalla, navegador, gráfica), la fluidez, los errores y por dónde se pasa.
-import { datos } from './diag.js';
+import { datos, marcaPelotaLigera } from './diag.js';
 
 const CLAVE = 'herrizherri-informe';
 try { const q = new URLSearchParams(location.search).get('informe'); if (q === '1' || q === '0') localStorage.setItem(CLAVE, q); } catch (e) { /* sin almacenamiento */ }
@@ -123,6 +123,7 @@ function apuntaCorte() {
     if (L.some(c => c.id === r.id)) return;
     L.push({ id: r.id, lugar: r.lugar, t: r.t, cuando: r.cuando, perdida: !!r.perdida, memoria: r.memoria, triangulos: r.triangulos, texturas: r.texturas, geometrias: r.geometrias, fps: r.fps, resolucion: r.resolucion });
     localStorage.setItem('herrizherri-cortes', JSON.stringify(L.slice(-8)));
+    if (/pelota/.test(r.lugar)) marcaPelotaLigera();   // (cortado en un partido: los siguientes, aligerados; util/diag.js)
   } catch (e) { /* sin almacenamiento */ }
 }
 function empieza(db) {

@@ -5,8 +5,12 @@
 // primeros planos, la saque o la repetición de cerca, con la entera. Se prepara poco a poco, uno cada vez, sin parar la imagen.
 import * as THREE from 'three';
 
-let MS = null;
-const listo = import('meshoptimizer/simplifier').then(m => m.MeshoptSimplifier.ready.then(() => { MS = m.MeshoptSimplifier; })).catch(() => {});
+// (el simplificador, solo mientras hay mallas que simplificar: al acabar la última, fuera —su memoria no encoge nunca y con los pelotaris
+// llegaba a unos 21 MB, todo el partido; 17 dic 2026, iPhone—. util/simplificador.js)
+let MS = null, msListo = null, suelta = null;
+const conMS = () => { clearTimeout(suelta); if (!msListo) msListo = import('../util/simplificador.js').then(({ nuevoSimplificador }) => { const m = nuevoSimplificador(); return m.ready.then(() => (MS = m)); }); return msListo; };
+const sueltaLuego = () => { clearTimeout(suelta); suelta = setTimeout(() => { if (!cola) { MS = null; msListo = null; } }, 4000); };
+const listo = Promise.resolve();
 const MIN_TRIS = 20000, PARTE = 0.25, PX_LOD = 330, PX_ENTERA = 400;   // (con una franja entre las dos: sin saltos de ida y vuelta)
 const _v = new THREE.Vector3();
 let mallas = [], tBusca = -1, cola = null;
@@ -26,7 +30,7 @@ function simplificada(g) {
 
 /** Cada imagen: a cada personaje grande de la escena, la malla que le toca por lo grande que se ve. */
 export function lodPersonajes(scene, camera, altoPx, t) {
-  if (!MS || !scene || !camera) return;
+  if (!scene || !camera) return;
   // (cada dos segundos, qué mallas grandes hay: entran y salen personajes)
   if (t - tBusca > 2 || t < tBusca) { tBusca = t; const L = [];
     scene.traverse(o => { if (o.isSkinnedMesh && o.geometry?.index && !o.geometry.groups.length) { const e = o.userData._lod || (o.geometry.index.count / 3 > MIN_TRIS ? (o.userData._lod = { entera: o.geometry }) : null); if (e) L.push(o); } });
@@ -36,7 +40,7 @@ export function lodPersonajes(scene, camera, altoPx, t) {
     if (!m.visible) continue;   // (los párpados de recambio, escondidos casi siempre)
     const e = m.userData._lod; m.getWorldPosition(_v); const px = 1.8 / Math.max(0.2, _v.distanceTo(camera.position)) * k;
     const pequeño = m.geometry === e.entera ? px < PX_LOD : px < PX_ENTERA, lod = hechas.get(e.entera);
-    if (pequeño && !lod) { if (!cola) cola = setTimeout(() => { cola = null; if (!hechas.has(e.entera)) { let h = e.entera; try { h = simplificada(e.entera); } catch (err) { /* se queda con la entera */ } hechas.set(e.entera, h); } }, 30); continue; }
+    if (pequeño && !lod) { if (!cola) cola = setTimeout(() => conMS().then(() => { cola = null; if (!hechas.has(e.entera)) { let h = e.entera; try { h = simplificada(e.entera); } catch (err) { /* se queda con la entera */ } hechas.set(e.entera, h); } sueltaLuego(); }, () => { cola = null; }), 30); continue; }
     // (y nunca dos cambios seguidos: entre uno y otro, al menos un segundo y medio. El autor, 15 dic 2026: «cuando hacemos un descanso el
     // rival sigue vibrando y parpadeando»; con la cámara justo en el límite —el plano del descanso, la cámara que se acerca—, la figura podía
     // ir y volver de la malla entera a la simplificada y se veía saltar)

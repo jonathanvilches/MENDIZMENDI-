@@ -336,11 +336,16 @@ function retratoMat(A, fila, tinte = null) {
 // arriba = true, celebran sin levantarse, con los brazos en alto (en las gradas de escalones, de pie se metían en el de detrás)
 // (posturas: las de crowdAnim.js, posturasRetrato, para los retratos del resto de la grada sentada; si llegan, las figuras
 // van con ellas y no con las de aquí: sentados con las manos sobre los muslos y, al celebrar, de pie aplaudiendo)
-function bakeSet(set, sit, arriba = false, posturas = null) {
-  const key = set + (sit ? ':sit' : '') + (sit && arriba ? ':arriba' : '') + (posturas ? ':anim' : '');
+// (solo: las figuras que van a salir —los cámaras de la tele: dos—; las demás, sin cocinar, vacías. Antes se hacían todas, catorce figuras
+// con dos poses cada una, para enseñar a dos operadores)
+function bakeSet(set, sit, arriba = false, posturas = null, solo = null) {
+  solo = !posturas && solo?.length ? [...solo].sort((a, b) => a - b) : null;
+  const key = set + (sit ? ':sit' : '') + (sit && arriba ? ':arriba' : '') + (posturas ? ':anim' : '') + (solo ? ':solo' + solo.join(',') : '');
   if (baked.has(key)) return baked.get(key);
   const pr = (async () => {
-    const P = posturas ? await posturas.catch(e => { console.warn('posturas del público', e); return null; }) : null;
+    // (posturas: la promesa o, mejor, una función que la da —fronton.js—: así solo se hacen si no están ya aquí; cada vez eran todas
+    // las figuras copiadas tres veces, decenas de MB por recoger al empezar cada partido en el iPhone)
+    const P = posturas ? await Promise.resolve().then(() => typeof posturas === 'function' ? posturas() : posturas).catch(e => { console.warn('posturas del público', e); return null; }) : null;
     if (P) {
       const out = P.map(par => { const poses = par.map(({ geometry, map }) => { const o = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map })); o.updateMatrixWorld(true);
         const g = bakeMesh(o); for (const k of ['aRopa', 'aRest']) if (geometry.attributes[k]) g.setAttribute(k, geometry.attributes[k]);
@@ -353,6 +358,7 @@ function bakeSet(set, sit, arriba = false, posturas = null) {
     if (posturas) { baked.delete(key); return bakeSet(set, sit, arriba); }   // (sin ellas, las de siempre)
     const out = [];
     for (let f = 0; f < nFigs(set); f++) {
+      if (solo && !solo.includes(f)) { out.push(Object.assign([new THREE.BufferGeometry(), new THREE.BufferGeometry()], { camiseta: figure(set, f).camiseta || null, tinte: null })); continue; }
       const fig = figure(set, f), poses = [];
       const gl = fig.chica && hasChica(fig.meshy, 'coleta', true) ? await loadChica(fig.meshy, 'coleta', true) : await loadMeshy(fig.meshy, true);
       let azul = null; const txT = await cargaTinte(fig.meshy), mascT = txT?.image ? pixels(txT) : null; let tinte = null;
@@ -388,12 +394,27 @@ function bakeSet(set, sit, arriba = false, posturas = null) {
   baked.set(key, pr); return pr;
 }
 
+// (CON TODOS LOS DE LA GRADA EN RETRATO —Herri Pilota, crowd3d sinCerca—, las figuras enteras ya no se dibujan: solo hacían falta para los
+// retratos, que se guardan —retratosHechos—. 17 dic 2026, el autor: «He empezado a jugar un partido y se me ha reiniciado el juego»: en el
+// iPhone eran unos 20 MB en la memoria de la página y otros tantos en la de la tarjeta gráfica, para nada. Fuera, y en la caché, su
+// esqueleto: lo que crowd3d lee de ellas —cuántas poses, la camiseta, el tinte, la textura—)
+const VACIA = new THREE.BufferGeometry();
+function aligera(key, G) {
+  if (G.ligero) return;
+  for (const poses of G) for (const g of poses) g.dispose();
+  const L = G.map(poses => Object.assign(poses.map(g => { const h = new THREE.BufferGeometry(); h.userData = { map: g.userData.map, pelo: g.userData.pelo }; return h; }),
+    { camiseta: poses.camiseta, anim: poses.anim, tinte: poses.tinte, cami: poses.cami }));
+  L.ligero = true; baked.set(key, Promise.resolve(L));
+}
+
 /** Prepara antes de tiempo las figuras del público y sus retratos (fronton.js, mientras se cargan los pelotaris): el
  *  público esperaba a tenerlos para salir y, en el móvil, la presentación del partido recorría unos 5 s la grada vacía
  *  (noviembre de 2026). Es lo mismo que hace crowd3d al empezar, y se guarda: crowd3d lo encuentra hecho. */
 export function preparaPublico(set = 'aficion', sit = false, posturas = null) {
   const Q = QUALITY;
-  return bakeSet(set, sit, false, posturas).then(G => retratos(G, set + (sit ? ':sit' : '') + (G[0]?.anim ? ':anim' : ''), chRetrato())).catch(e => console.warn('público', e));
+  // (y hechos los retratos, las figuras enteras fuera, si el resto de la grada va todo en retrato: aligera)
+  return bakeSet(set, sit, false, posturas).then(G => retratos(G, set + (sit ? ':sit' : '') + (G[0]?.anim ? ':anim' : ''), chRetrato())?.then(A => {
+    if (A?.masc && G[0]?.anim && posturas && jovenes(set).length) aligera(set + (sit ? ':sit' : '') + ':anim', G); return A; })).catch(e => console.warn('público', e));
 }
 /**
  * Público: spots = [[x, y, z, ry], …] (y = pies). Devuelve un grupo con .tick(t, ánimo, zFoco, cámara) y .cheer(on),
@@ -455,7 +476,7 @@ export function crowd3d(spots, set = 'futbol', height = 1.45, { sit = false, all
   let mid = null, far = null, capas = [], retrato = false, sinCerca = false;
   // (listo: cuando ya están las figuras en 3D; el partido espera a subir sus texturas antes de enseñar al público)
   let deAnim = false;   // (con las posturas de crowdAnim: de pie, ya delante del asiento, con los pies donde los tenía sentado)
-  group.listo = bakeSet(set, sit, arriba, sit && !arriba ? posturas : null).then(async G => {
+  group.listo = bakeSet(set, sit, arriba, sit && !arriba ? posturas : null, conC ? null : solo).then(async G => {
     deAnim = !!G[0]?.anim;
     meshes = G.map(poses => poses.map(g => inst(g, Math.min(K, KC))));
     // (todos en 3D: los de en medio y los del fondo, con su retrato; si no se puede, como antes, con la figura simplificada)
@@ -471,6 +492,8 @@ export function crowd3d(spots, set = 'futbol', height = 1.45, { sit = false, all
         if (T) gi.setAttribute('aTinte', new THREE.InstancedBufferAttribute(new Float32Array(KR * 3).fill(-1), 3).setUsage(THREE.DynamicDrawUsage));
         const im = new THREE.InstancedMesh(gi, retratoMat(A, f, T), KR); im.setColorAt(0, new THREE.Color(1, 1, 1)); im.count = 0; im.visible = false; im.frustumCulled = false; group.add(im); return poses.map(() => im); });
       KM = KR; retrato = true;
+      if (sinCerca && deAnim) { for (const L of meshes) for (const im of L) { if (im.geometry.userData.envoltorio) im.geometry.dispose(); im.geometry = VACIA; }
+        aligera(set + (sit ? ':sit' : '') + ':anim', G); }
     } else {
       if (K > KC) mid = G.map(poses => poses.map(g => inst(g.userData.lejos1 ||= lejos(g, C1), Math.min(K - KC, KM), false)));
       // (con tope: con la grada llena eran 2.800 figuras de 800 triángulos)
