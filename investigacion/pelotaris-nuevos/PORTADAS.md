@@ -50,6 +50,16 @@ azulados de la caja de las zapatillas, llevados a gris claro). En el encargo ya 
 Los recortes se suben a Higgsfield con `media_upload`; las direcciones de subida son larguísimas: mejor leerlas del historial de la
 sesión con un guion que copiarlas a mano.
 
+## Sin créditos de Higgsfield: la edición de imágenes de ElevenLabs (17 dic 2026)
+
+Las doce últimas (de `parejas` a `sanmateo`) se hicieron igual, pero con ElevenLabs (`creative_edit_image`, modelo
+`gpt-image-2.6-sunburst`, 1:1, 2K, calidad alta: unos 445 créditos cada una, 520 la de dos pelotaris), porque a Higgsfield le
+quedaba 1 crédito. ElevenLabs no sube archivos del ordenador: el recorte se sube a Higgsfield (`media_upload`, gratis) y su dirección
+pública se engancha en ElevenLabs con `creative_attach_reference_file`, igual que la figura y la lámina (las direcciones de los
+trabajos de abajo, que da `jobs_wait`). El encargo, el de arriba; en `parejas`, con los dos: «in place of the boy on the left… the man
+in the second and third images; in place of the girl on the right… the woman in the fourth and fifth». Salieron todas a la primera.
+En las de suelo brillante el reflejo del adulto llega al borde de abajo del recorte: el montaje lo apaga poco a poco en el último 8 %.
+
 ## Identificadores de Higgsfield (figura de carta y lámina de cada pelotari)
 
 | Pelotari | Figura (trabajo) | Lámina |
@@ -88,15 +98,15 @@ sesión con un guion que copiarlas a mano.
 | `camara` | Pelota en casa | Oihana | 368 769 1813 (su uhd mide 2560) | sí (12 dic) |
 | `coleccion` | Pelotaris | Amaia | 781 1388 2697 | sí (12 dic) |
 | `mano` | Manomanista | Iñigo | 1240 1990 1500 | sí (12 dic) |
-| `parejas` | Parejas | Mikel y Amaia | | |
-| `cuatro` | Cuatro y medio | Nahia | | |
-| `trinquete` | Trinquete | Unai | | |
-| `gran` | Gran Txapela | Garazi | | |
-| `comarcas` | Comarcas | Ander | | |
-| `fiestas` | Fiestas | Irati | | |
-| `invierno` | Invierno | Leire | | |
-| `sanfermin` | San Fermín | Aitor | | |
-| `blanca` | La Blanca | Nerea | | |
-| `semanagrande` | Semana Grande | Julen | | |
-| `astenagusia` | Aste Nagusia | Miren | | |
-| `sanmateo` | San Mateo | Asier | | |
+| `parejas` | Parejas | Mikel y Amaia | 898 1687 2389 | sí (17 dic, ElevenLabs) |
+| `cuatro` | Cuatro y medio | Nahia | 938 1020 2425 | sí (17 dic, ElevenLabs) |
+| `trinquete` | Trinquete | Unai | 600 1100 3044 | sí (17 dic, ElevenLabs) |
+| `gran` | Gran Txapela | Garazi | 1196 2240 1680 | sí (17 dic, ElevenLabs) |
+| `comarcas` | Comarcas | Ander | 1126 1992 2065 | sí (17 dic, ElevenLabs) |
+| `fiestas` | Fiestas | Irati | 845 1909 2374 | sí (17 dic, ElevenLabs) |
+| `invierno` | Invierno | Leire | 2019 1904 1312 | sí (17 dic, ElevenLabs) |
+| `sanfermin` | San Fermín | Aitor | 0 19 2336 (su uhd mide 2336 de ancho) | sí (17 dic, ElevenLabs) |
+| `blanca` | La Blanca | Nerea | 0 0 2336 | sí (17 dic, ElevenLabs) |
+| `semanagrande` | Semana Grande | Julen | 0 0 2336 | sí (17 dic, ElevenLabs) |
+| `astenagusia` | Aste Nagusia | Miren | 0 108 2336 | sí (17 dic, ElevenLabs) |
+| `sanmateo` | San Mateo | Asier | 0 0 2336 | sí (17 dic, ElevenLabs) |

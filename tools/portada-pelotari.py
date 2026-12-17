@@ -82,6 +82,12 @@ alfa = np.clip((alfa - 0.08) / 0.84, 0, 1)
 # (el borde del recorte, siempre el original: que no se vea el corte)
 orla = 12
 alfa[:orla, :] = 0; alfa[-orla:, :] = 0; alfa[:, :orla] = 0; alfa[:, -orla:] = 0
+# (y si lo que cambia llega al borde —el reflejo del adulto en un suelo brillante baja más que el del chico—, se apaga poco a poco
+# en el último 8 % del recorte en vez de cortarse de golpe: sin la rampa quedaba una raya en el suelo, 17 dic 2026)
+rampa = max(orla + 1, int(0.08 * lado))
+r = np.clip((np.arange(lado) - orla) / (rampa - orla), 0, 1)
+r = np.minimum(r, r[::-1])
+alfa *= np.minimum.outer(r, r)
 mezcla = np.asarray(orig, dtype=np.float32) * (1 - alfa[..., None]) + np.asarray(gen, dtype=np.float32) * alfa[..., None]
 nueva = uhd.copy()
 nueva.paste(Image.fromarray(np.clip(mezcla + 0.5, 0, 255).astype(np.uint8)), (x, y))
@@ -96,7 +102,7 @@ if borde < 30:
 
 if '--prueba' in sys.argv:
     sal = sys.argv[sys.argv.index('--prueba') + 1]
-    nueva.crop(caja).save(sal, quality=92)
+    nueva.crop((x, y, x + lado, min(H, y + lado + lado // 6))).save(sal, quality=92)   # (con un poco de lo de debajo, para ver el borde)
     Image.fromarray((alfa * 255).astype(np.uint8)).save(sal.replace('.jpg', '-mascara.jpg'), quality=80)
     sys.exit(0)
 

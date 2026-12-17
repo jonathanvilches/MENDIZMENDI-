@@ -27,7 +27,9 @@ El 12 de diciembre de 2026, al pasar la plantilla a sus modelos nuevos (adultos,
 cambiar al pelotari de dentro por el nuevo del mismo nombre, y solo a él: el frontón queda píxel a píxel como estaba
 (`tools/portada-pelotari.py`; el método, el encargo a Higgsfield y cuáles están hechas, en
 `investigacion/pelotaris-nuevos/PORTADAS.md`). Las de antes están en el historial del repositorio (commit `cc2b90bd` y
-anteriores).
+anteriores). El 17 de diciembre de 2026 se hicieron las doce que faltaban (los campeonatos y las ferias), con el mismo
+método pero con la edición de imágenes de ElevenLabs (gpt-image-2.6, 2K) en vez de Higgsfield, que se había quedado sin
+créditos; ya no queda ninguna con el pelotari de antes.
 
 El autor pidió el 17 de noviembre que fueran «frontones reales», calcados «centímetro a centímetro» de fotografías, y
 que para las portadas hubiera «frontones grandes, frontones cubiertos»; dijo «me valen el Ogueta y el Beotibar». El

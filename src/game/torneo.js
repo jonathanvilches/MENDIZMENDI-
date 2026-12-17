@@ -71,16 +71,17 @@ const nitida = (k) => { const l = [FONDOS_M[k] && `${FONDOS_M[k]} 1280`, FONDOS_
 // 2026: «que se vea más al pelotari o a la pelotari, no tanto fondo; y cuadra los pelotaris en la imagen». Antes se veía
 // la ilustración entera, con la figura pequeña en medio del frontón
 // (12 dic 2026: en las portadas que ya llevan al pelotari nuevo —un adulto, un 20 % más alto que el chico de antes, con los pies en el
-// mismo sitio— la cabeza queda más arriba: medidas de nuevo con tools/portada-pelotari.py. investigacion/pelotaris-nuevos/PORTADAS.md)
-const FIGURA = { camara: [0.498, 0.472, 0.931], coleccion: [0.513, 0.443, 0.937], comarcas: [0.527, 0.655, 0.935], cuatro: [0.525, 0.447, 0.776],
-  fiestas: [0.496, 0.66, 0.982], frontones: [0.537, 0.542, 0.983], gran: [0.497, 0.684, 0.912], invierno: [0.653, 0.572, 0.75], libre: [0.704, 0.451, 0.735],
-  mano: [0.484, 0.559, 0.812], parejas: [0.511, 0.607, 0.931], promesas: [0.497, 0.512, 0.9826], retos: [0.468, 0.549, 0.917], trinquete: [0.518, 0.517, 0.93], valles: [0.545, 0.583, 0.945],
+// mismo sitio— la cabeza queda más arriba: medidas de nuevo con tools/portada-pelotari.py. investigacion/pelotaris-nuevos/PORTADAS.md;
+// 17 dic 2026, las doce que faltaban —los campeonatos y las ferias—, el autor: «En campeonatos se mantienen imágenes antiguas»)
+const FIGURA = { camara: [0.498, 0.472, 0.931], coleccion: [0.513, 0.443, 0.937], comarcas: [0.522, 0.595, 0.935], cuatro: [0.523, 0.367, 0.776],
+  fiestas: [0.493, 0.581, 0.982], frontones: [0.537, 0.542, 0.983], gran: [0.49, 0.609, 0.912], invierno: [0.652, 0.523, 0.75], libre: [0.704, 0.451, 0.735],
+  mano: [0.484, 0.559, 0.812], parejas: [0.498, 0.51, 0.931], promesas: [0.497, 0.512, 0.9826], retos: [0.468, 0.549, 0.917], trinquete: [0.512, 0.413, 0.93], valles: [0.545, 0.583, 0.945],
   // (las cinco ferias de verdad y la de Pelota en casa, rehechas el 2 dic 2026 con el pelotari en el estilo de las demás —el
   // autor: «los estilos y tamaños de personajes y de morfología no es igual en todos los carteles. Me gustan más estilos más
   // realistas como en comarcas o retos… todas deben ser iguales»—; las ferias, 2 dic 2026, hechas ya en vertical, 2 × 3, con suelo de sobra bajo los pies, y medidas así: el
   // autor, «hay que generar las nuevas portadas de los nuevos torneos… frontones vacíos… máxima calidad y definición para
   // pantallas grandes» y «todas las imágenes del juego deben ir en 4k»)
-  sanfermin: [0.468, 0.319, 0.898], blanca: [0.485, 0.289, 0.875], semanagrande: [0.495, 0.221, 0.867], astenagusia: [0.496, 0.288, 0.936], sanmateo: [0.498, 0.264, 0.882] };
+  sanfermin: [0.458, 0.241, 0.898], blanca: [0.478, 0.176, 0.875], semanagrande: [0.488, 0.132, 0.867], astenagusia: [0.484, 0.218, 0.936], sanmateo: [0.485, 0.184, 0.882] };
 // LAS PORTADAS AMPLIADAS POR ABAJO (19 de noviembre de 2026; el autor, con el carrusel en el iPhone: «los personajes no
 // están cerrados en las cards»). En diez de las quince la figura tenía los pies pegados al borde de abajo de la imagen:
 // no quedaba suelo debajo para subirla y los pies acababan tapados por el nombre. A esas se les pintó con Higgsfield
