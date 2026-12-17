@@ -4,7 +4,9 @@
 // cambia un texto, hay que volver a grabar su archivo: el texto es lo que se oye.
 // (CÓMO SE DICEN LOS NOMBRES AL GRABAR: el texto que se le da a ElevenLabs no es el de aquí, sino el de cómo suena. Euskera: txapela «chapela»,
 // Xabier «Shabier», Uxue «Usue», Otxoa «Ochoa», txoko «choko» (15 dic 2026). Y el autor, 17 dic 2026: «Mikel dice lakuncha. Y es Lacunza.
-// Las pronunciaciones son importantes»; «Ekaich y Ichiar se pronunciarían así»: Lakuntza «Lacunza», Ekaitz «Ekaich», Itziar «Ichiar»)
+// Las pronunciaciones son importantes»; «Ekaich y Ichiar se pronunciarían así»: Lakuntza «Lacunza», Ekaitz «Ekaich», Itziar «Ichiar». Y luego:
+// «En castellano todo es más fácil. Ya haremos la versión en euskera»: los pueblos, en castellano —Irurtzun «Irurzun», Leitza «Leiza»,
+// Leitzaldea «Leizaldea», Igantzi «Iganzi», Altsasu «Alsasua», Bortziriak «las Cinco Villas» (esta, también escrita así)—)
 export const GUION = {
   "inicio-1": ["M", "Muy buenas tardes, amigos de la pelota. Bienvenidos a un nuevo partido."],
   "inicio-2": ["M", "Buenas tardes y bienvenidos. Hoy tenemos pelota de la buena."],
@@ -220,7 +222,7 @@ export const GUION = {
   "f-lesaka-plaza-k": ["M", "Hoy, pelota en la plaza de Lesaka, al aire libre, como se ha jugado toda la vida."],
   "f-lesaka-plaza-1": ["E", "Lesaka es una de las Cinco Villas del Bidasoa. En muchos pueblos, el primer frontis fue la pared de la iglesia."],
   "f-lesaka-plaza-2": ["E", "Al aire libre también juegan el viento y el sol: hay que medir cada pelotazo."],
-  "f-lesaka-k": ["M", "Estamos en el cubierto de Lesaka, en Bortziriak. La grada, a reventar."],
+  "f-lesaka-k": ["M", "Estamos en el cubierto de Lesaka, en las Cinco Villas. La grada, a reventar."],
   "f-lesaka-1": ["E", "Esta cancha se parece a la de Igantzi, otra de las Cinco Villas: frontis de piedra gris y pared izquierda verde."],
   "f-lesaka-2": ["E", "En Navarra hay más de seiscientos cincuenta frontones, y solo en la comarca del Bidasoa, más de sesenta."],
   "f-leitza-plaza-k": ["M", "Hoy, pelota al aire libre, en la plaza de Leitza."],
@@ -413,7 +415,7 @@ export const GUION = {
   "b-ane-2": ["E", "Ane llegó a la final del Desafío de los Valles la temporada pasada. Este año viene a por la txapela."],
   "b-miren-1": ["E", "Miren es de Puente la Reina, como Julen. Rematadora: cuando pilla la pelota alta, la manda al fondo."],
   "b-miren-2": ["E", "Miren y Julen entrenan juntos en Puente la Reina. Cuando se enfrentan, en el pueblo no se habla de otra cosa."],
-  "b-uxue-1": ["E", "Uxue, de Etxalar, en Bortziriak, aguanta atrás y saca pelotazos largos que te mandan al rebote."],
+  "b-uxue-1": ["E", "Uxue, de Etxalar, en las Cinco Villas, aguanta atrás y saca pelotazos largos que te mandan al rebote."],
   "b-uxue-2": ["E", "Uxue es de las que no se cansan nunca. Cuanto más largo el partido, mejor juega."],
   "n-presenta-a-inigo": ["M", "Por un lado, Iñigo."],
   "n-presenta-a-unai": ["M", "Por un lado, Unai, de Tafalla."],
