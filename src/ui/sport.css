@@ -174,6 +174,17 @@ img.pf-az { background-repeat: no-repeat; background-size: 100% 100%; background
 .gx-card.t-especial::before { background: linear-gradient(160deg, #fff, #ff2bd6 28%, #7b2ff7 62%, #ff8ae6); }
 .gx-card.t-oro::before { background: linear-gradient(160deg, #fff6d6, #ffd166 30%, #5e22c4 70%, #ffd166); }
 .gx-card.azul { --eq: var(--azul); } .gx-card.rojo { --eq: var(--rojo); }
+/* (EN EL CARA A CARA, CADA CARTA DEL COLOR DE SU CAMISETA —17 dic 2026; el autor, con la captura de la Gran final: «Igual estaría bien
+   que las cards fueran azules y rojas según la camiseta que vistan»—: antes las dos eran moradas, cada una de su categoría, y solo la
+   cinta de arriba decía el equipo. En el panel del partido, «Preparando el partido», el cuadro del torneo y El Circuito, el cuerpo de
+   la carta va azul o colorado —también en la Gran final—; la categoría sigue en el filo, las siglas y las cifras —el oro, dorado—. Las estrellas y las leyendas, como
+   siempre: no son de ningún lado) */
+:is(.pel-vs, .sb-prep, .tq-duel, .cx-lado, .gf-esc) .gx-card.azul:not(.premium):not(.ley):not(.lock) { --c1: #2f74ff; --c2: #0b1f66; --eq: #3d7dff; }
+:is(.pel-vs, .sb-prep, .tq-duel, .cx-lado, .gf-esc) .gx-card.rojo:not(.premium):not(.ley):not(.lock) { --c1: #ee2b48; --c2: #5c0716; --eq: #ff3350; }
+:is(.pel-vs, .sb-prep, .tq-duel, .cx-lado, .gf-esc) .gx-card.azul.t-oro:not(.premium):not(.ley):not(.lock)::before { background: linear-gradient(160deg, #fff6d6, #ffd166 30%, #12308f 70%, #ffd166); }
+:is(.pel-vs, .sb-prep, .tq-duel, .cx-lado, .gf-esc) .gx-card.rojo.t-oro:not(.premium):not(.ley):not(.lock)::before { background: linear-gradient(160deg, #fff6d6, #ffd166 30%, #8f1228 70%, #ffd166); }
+:is(.pel-vs, .sb-prep, .tq-duel, .cx-lado, .gf-esc) .gx-card.azul:is(.t-bronce, .t-plata):not(.premium):not(.ley):not(.lock) { --ac: #bcd4ff; }
+:is(.pel-vs, .sb-prep, .tq-duel, .cx-lado, .gf-esc) .gx-card.rojo:is(.t-bronce, .t-plata):not(.premium):not(.ley):not(.lock) { --ac: #ffc2cf; }
 .gx-card.t-oro .gx-st b, .gx-card.t-oro .gx-ovr b { color: #ffe39a; }
 .gx-card.lock { --eq: transparent; }
 /* las estrellas (data/estrellas.js): la carta premium, negra y dorada, con el borde de oro que brilla pasando de lado a lado,
