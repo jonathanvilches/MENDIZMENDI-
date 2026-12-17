@@ -2962,7 +2962,9 @@ export class PelotaMatch {
       const R0 = g.rally, sd0 = g.side(who), mio = g.phase === 'rally' && R0?.turn === sd0 && R0.front && (!g.pairs || g.takerOf(sd0) === who);
       let llegaYa = false; if (mio && g.contactoEn) { const cpS = g.contactoP, tcY = g.contactoEn(who, 0.6); g.contactoP = cpS; llegaYa = tcY != null && tcY < 0.55; }
       if ((P.corre || P.atras) && !pegando && !llegaYa) yaw = Math.atan2(P.vx, P.vz);
-      else if (S.v > 0.6) yaw = Math.atan2(-S.ox, -S.oz);   // (yendo a su sitio para el saque, mira hacia donde va)
+      // (yendo a su sitio para el saque, mira hacia donde va. Y desde que sale, no desde que ya va deprisa: en las tres primeras imágenes,
+      // aún arrancando, quería mirar al frontis y, con el giro vivo del 17 dic, se le iba la cabeza hacia allí y volvía)
+      else if (S.v > 0.6 || (!this.cere && !globalThis.__giroLento && g.phase !== 'rally' && Math.hypot(S.ox, S.oz) > 0.4)) yaw = Math.atan2(-S.ox, -S.oz);
       else if (g.phase === 'point' && P.vuelve && P.vuelveDir != null) yaw = P.vuelveDir;   // (volviendo a su sitio al acabar el tanto: de cara adonde va desde que decide ir, para girarse antes de andar; game.js vuelveAlSitio)
       else if (((g.phase === 'point' && P.vuelve) || (g.phase === 'serveWait' && !g.runUp)) && (P.speed || 0) > 0.6) yaw = Math.atan2(P.vx, P.vz);   // (y andando hacia él al acabar el tanto, game.js vuelveAlSitio, y aún yendo a su sitio para el saque: de cara adonde va, nunca de espaldas)
       // (yendo hacia su botillero, de cara adonde va; ya con él, mirándole: está a su derecha, fuera de la cancha)
@@ -3003,13 +3005,22 @@ export class PelotaMatch {
           // de andar aún acabándose y los dos pies resbalaban por el suelo. Y gira más despacio, como una persona tranquila)
           // (parado de verdad, no solo andando despacio al llegar: con paso lento ya cuenta como «quieto» y la espera se gastaba andando)
           const parado = (P.speed || 0) < 0.1 && S.v < 0.1; S.paradoT = parado ? (S.paradoT || 0) + dt : 0;
+          // (EN EL SAQUE Y ENTRE TANTO Y TANTO, GIRO DE PELOTARI, VIVO —17 dic 2026; el autor: «Hay que mejorar los movimientos de giro de
+          // los pelotaris en el saque… Giran muy lentos, que sea más rápido y orgánico»—. Medido en el partido (tools/_tmp-ver/
+          // _sonda-giros.mjs): darse la vuelta al llegar a su sitio, 150°, le llevaba 1,7 s más un tercio de segundo de espera; y en el
+          // pase del saque, el que saca aún se estaba girando hacia el que bota cuando la pelota ya le llegaba. Ahora, con el mismo muelle
+          // —arranca suave, frena suave, sin velocidad fija—, como alguien que se da la vuelta para jugar: unas siete décimas para media
+          // vuelta y una décima de espera al pararse. La salida, la chapa, el descanso y el final, tranquilos como antes —el autor, 16
+          // dic: «movimientos lentos, continuados, fluidos»—. SIN=__giroLento)
+          const vivo = !globalThis.__giroLento && !this.cere && (g.phase === 'serveWait' || g.phase === 'servePrep' || g.phase === 'point');
           // (la espera, solo al llegar: al salir hacia un sitio lejos —S.parte, o volviendo al suyo al acabar el tanto— se gira ya. Saliendo
           // despacio porque aún no mira adonde va —andaHacia—, la espera le congelaba el giro y se iba andando torcido, con los pies resbalando)
-          const espera = quieto && S.paradoT < 0.35 && Math.abs(err) > 0.3 && !S.parte && !(g.phase === 'point' && P.vuelve), meta = espera ? P.yaw : yaw;
-          const w0 = quieto ? 2.8 : 4.2, h = Math.min(dt, 0.05), vMax = quieto ? 2.1 : 3.2; let v = P.yawV || 0;   // (el tope, por encima de lo que pide el muelle en un cuarto de vuelta: si lo toca, gira a velocidad fija, de robot)
+          const espera = quieto && S.paradoT < (vivo ? 0.1 : 0.35) && Math.abs(err) > 0.3 && !S.parte && !(g.phase === 'point' && P.vuelve), meta = espera ? P.yaw : yaw;
+          const w0 = vivo ? (quieto ? 7 : 8) : quieto ? 2.8 : 4.2, h = Math.min(dt, 0.05), vMax = vivo ? (quieto ? 6 : 7) : quieto ? 2.1 : 3.2; let v = P.yawV || 0;   // (el tope, por encima de lo que pide el muelle en un cuarto de vuelta: si lo toca, gira a velocidad fija, de robot)
           for (let r = dt; r > 1e-6; r -= h) { const k = Math.min(h, r); v += (w0 * w0 * Math.atan2(Math.sin(meta - P.yaw), Math.cos(meta - P.yaw)) - 2 * w0 * v) * k; v = Math.max(-vMax, Math.min(vMax, v)); P.yaw += v * k; }
-          P.yawV = v; }
-        P.yawErr = Math.atan2(Math.sin(yaw - P.yaw), Math.cos(yaw - P.yaw)); P.yawMeta = yaw; }   // (entre tanto y tanto, con calma)
+          P.yawV = v; P.giraVivo = vivo; }
+        if (enJuego) P.giraVivo = false;
+        P.yawErr = Math.atan2(Math.sin(yaw - P.yaw), Math.cos(yaw - P.yaw)); P.yawMeta = yaw; }   // (entre tanto y tanto: vivo en el saque, con calma en la salida y el final)
       side.obj.rotation.y = grp.rotation.y + P.yaw + (this.o.yawOffset || 0);
       const swingAge = this.t - (this.lastSwing[who] || -9);
       // preparación del golpe: cuando la pelota viene hacia quien le toca, echa el brazo atrás (más cuanto más cerca)
@@ -3032,7 +3043,9 @@ export class PelotaMatch {
       const paredes = this.court?.group ? (this._paredes ||= { g: this.court.group, x0: -COURT.W / 2, x1: this.court?.tipo === 'trinquete' ? COURT.W / 2 : null, z0: 0 }) : null;
       // (paseo: andando fuera del juego —la fila de la salida y la vuelta de la chapa, ir a dar la mano, ir hasta su botillero—, el andar de
       // paseo; glbChar.js, Paseo)
-      const st = { giro: P.yawV || 0, bola: this.court?.ball || null, paredes, speed: CE && this.cere?.manos ? (CE.v || 0) : Math.max(PV.speed || 0, S.v), back, paseo: !!(CE || CH || S.anda), esprint: !!(who === 'you' && !g.autoplay ? P.esprint : P.sprint), act: P.act, actT: P.actT, wind, swing: swingAge < 0.4 ? swingAge / 0.4 : -1,
+      // (giro: con él la cabeza va por delante del cuerpo —glbChar.js, headYaw—. En el saque y entre tantos, también lo que le falta por
+      // girar: primero mira adonde va y luego se vuelve el cuerpo, como cualquiera —17 dic 2026, «más rápido y orgánico»—)
+      const st = { giro: (P.yawV || 0) + (P.giraVivo ? (P.yawErr || 0) * 1.5 : 0), bola: this.court?.ball || null, paredes, speed: CE && this.cere?.manos ? (CE.v || 0) : Math.max(PV.speed || 0, S.v), back, paseo: !!(CE || CH || S.anda), esprint: !!(who === 'you' && !g.autoplay ? P.esprint : P.sprint), act: P.act, actT: P.actT, wind, swing: swingAge < 0.4 ? swingAge / 0.4 : -1,
         // (y al acabar el partido, el que gana celebra donde está antes de darse la mano: manosFin, espera)
         won: (g.phase === 'point' && P.act === 'cheer') || !!(this.cere?.manos && this.cere.fase === 'espera' && this.cere.gana === who),
         // (acabado el partido, el que lo gana baila: cada pelotari, su baile; actors/glbChar.js, doDance. Con el apretón de manos, cuando se
