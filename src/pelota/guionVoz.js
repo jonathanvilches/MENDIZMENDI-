@@ -2,6 +2,9 @@
 // (src/assets/voz/hombre/es/<clave>.mp3 las de Mikel y src/assets/voz/mujer/es/<clave>.mp3 las de Edurne). Generadas con
 // ElevenLabs en noviembre de 2026 a partir del guion completo (comenta.js decide cuál se dice en cada momento). Si se
 // cambia un texto, hay que volver a grabar su archivo: el texto es lo que se oye.
+// (CÓMO SE DICEN LOS NOMBRES AL GRABAR: el texto que se le da a ElevenLabs no es el de aquí, sino el de cómo suena. Euskera: txapela «chapela»,
+// Xabier «Shabier», Uxue «Usue», Otxoa «Ochoa», txoko «choko» (15 dic 2026). Y el autor, 17 dic 2026: «Mikel dice lakuncha. Y es Lacunza.
+// Las pronunciaciones son importantes»; «Ekaich y Ichiar se pronunciarían así»: Lakuntza «Lacunza», Ekaitz «Ekaich», Itziar «Ichiar»)
 export const GUION = {
   "inicio-1": ["M", "Muy buenas tardes, amigos de la pelota. Bienvenidos a un nuevo partido."],
   "inicio-2": ["M", "Buenas tardes y bienvenidos. Hoy tenemos pelota de la buena."],
