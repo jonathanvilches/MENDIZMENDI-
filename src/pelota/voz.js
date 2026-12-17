@@ -17,6 +17,10 @@ export const tiene = (c) => Array.isArray(c) ? c.length > 0 && c.every(tiene) : 
 // (cuántas frases ya descodificadas se guardan: en el móvil, 12 —cada una, de 0,5 a 1 MB en la memoria—; antes, 40 y luego se
 // tiraban todas de golpe. Se van las más antiguas. El autor, 15 dic 2026, iPhone 12: «cuando acaba el partido se reinicia el juego»)
 const TOPE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 12 : 40;
+// (UNA SOLA VOZ PARA TODO —17 dic 2026; el autor: «Se oye mejor pero se pisan los comentarios»—: los comentaristas del partido y las frases de
+// las pantallas —«¡Gran final!», «¡Txapeldun!», audio/interfaz.js— iban por dos reproductores distintos y, entrando un partido o acabándolo,
+// podían sonar a la vez. Ahora los dos usan este, que dice una frase cada vez)
+export const vozComun = () => (globalThis.__vozComun ||= new Voz());
 export class Voz {
   constructor() { this.cola = null; this.habla_ = false; this.buf = new Map(); }
   /** Dice la frase c ({ id, texto, r, voz, lang }) con la grabación. true si se va a oír */
@@ -35,7 +39,7 @@ export class Voz {
     }
     // (si la anterior no avisó de su final —el iPhone para el sonido al ir la app de fondo—, se da por acabada a su tiempo:
     // si no, se quedaba «hablando» para siempre y ya no se oía ninguna frase más)
-    if (this.habla_ && performance.now() > (this.fin || 0) + 1500) this.sigue();
+    if (this.habla_ && performance.now() > (this.fin || 0) + 1500) { try { this.src?.stop(); } catch (e) { /* ya había acabado */ } this.src = null; this.sigue(); }   // (y si aún sonaba —el iPhone para el audio un momento y luego lo suelta con retraso—, se corta: si no, sonaba encima de la siguiente)
     // (encola: va detrás de lo que esté diciendo y de lo que ya esperaba, en orden —el final del partido: el ganador, el apretón de manos y
     // la despedida, cada cosa en su momento—; lo demás, solo la última)
     if (this.habla_) { if (c.encola) { (this.colaL ||= []).push({ c, t: performance.now() }); if (this.colaL.length > 4) this.colaL.shift(); } else this.cola = { c, t: performance.now() }; return true; }
@@ -73,10 +77,11 @@ export class Voz {
     try {
       if (!ctx) throw new Error('sin audio');
       const nx = c.sigue && busca(c.sigue); if (nx) this.carga(nx, ctx).catch(() => {});   // (el turno siguiente, ya pedido)
-      const tk = this.tok, b = await this.carga(L, ctx); if (tk !== this.tok) return;   // (si mientras se bajaba se calló, nada)
+      const tk = this.tok, b = await this.carga(L, ctx); if (tk !== this.tok || this.actual !== c) return;   // (si mientras se bajaba se calló, nada; y si tardó tanto que ya habla otra —el plazo de habla—, tampoco: sonaba luego encima de ella)
       // (si el contexto está parado —el iPhone lo deja «interrupted» tras una llamada o al volver de fondo—, se despierta
       // antes: una frase que empieza con él parado no suena ni avisa de su final)
-      if (ctx.state !== 'running') { try { await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 400))]); } catch (e) { /* sin permiso aún */ } if (tk !== this.tok) return; }
+      if (ctx.state !== 'running') { try { await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 400))]); } catch (e) { /* sin permiso aún */ } if (tk !== this.tok || this.actual !== c) return; }
+      try { this.src?.stop(); } catch (e) { /* ya había acabado */ }   // (nunca dos a la vez: si quedaba otra sonando, fuera)
       const s = this.src = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = 1.1; s.buffer = b; s.connect(g); g.connect(S.master); s.onended = () => { if (this.src !== s) return; this.src = null; this.sigue(); }; this.fin = performance.now() + b.duration * 1000; this.musica(true); s.start();   // (onended: cortada con calla —o ya sustituida— no sigue: su aviso de final llegaba tarde, con la frase nueva sonando, y arrancaba la siguiente encima: se pisaban —el autor, 16 dic 2026, al tirar la chapa—. El arranque, delante del comentario: detrás, quedaba dentro y no sonaba ninguna frase —el autor, 16 dic—)
     } catch (e) { this.habla_ = false; this.musica(false); }
   }

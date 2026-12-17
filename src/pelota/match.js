@@ -3,7 +3,7 @@
 import { pzResultado } from '../ui/pausa.js';
 import { COURT, TEXT, courtFeel, LEVEL_ORDER, rivalQuote, pelotariRating, arqChips, pelotariArq, DURACIONES, duracionElegida, ponDuracion, tantosDe, RETOS, temporadas, levelTier } from './rules.js';
 import { Comentarios, sedeVoz, sedeReal, pelotariVoz, pelotariNombre, pelotariId } from './comenta.js';
-import { Voz, tiene } from './voz.js';
+import { vozComun, tiene } from './voz.js';
 import { subtitulos } from '../util/comentarios.js';
 import { lote, elige, perfil, saqueRival, siente, clase, POR_LADO, pesoTxt } from './material.js';
 import { showVs, courtIcon } from './vs.js';
@@ -2333,7 +2333,7 @@ export class PelotaMatch {
   // (c también puede ser un diálogo entre los dos, comenta.js: una lista de turnos que se dicen seguidos; si falta la
   // grabación de alguno, su frase suelta de repuesto, .solo)
   // (hecho: lo que se hace si de verdad se dice; las frases del peloteo, para no repetir la jugada al cantar el tanto)
-  decir(c, ms = 0, siCalla = false, hecho = null) { if (!c) return; const tk = this.voz?.tok || 0; setTimeout(() => { if (!this.active) return; this.voz ||= new Voz(); if (siCalla && this.voz.habla_) return;
+  decir(c, ms = 0, siCalla = false, hecho = null) { if (!c) return; const tk = this.voz?.tok || 0; setTimeout(() => { if (!this.active) return; this.voz ||= vozComun(); if (siCalla && this.voz.habla_) return;
     if ((this.voz.tok || 0) !== tk) return;   // (si entre medias se mandó callar —la chapa ya en el aire—, lo que estaba por decir ya no vale: no sale después, fuera de su momento)
     if (Array.isArray(c)) { if (!tiene(c)) { if (c.solo) this.decir(c.solo, 0, siCalla); return; } c.forEach((q, i) => { q.sigue = c[i + 1] || null; }); }
     const f = Array.isArray(c) ? c[0] : c;
@@ -2889,7 +2889,11 @@ export class PelotaMatch {
       // 8 dic, de los pelotaris entre tantos, «se quedan como en posición como de defensa así estáticos»; al acabar, la de antes)
       // (y el que ha perdido el tanto, mientras bota la pelota y la pasa con su balanceo, también de pie y suelto: no agachado para restar)
       { const R0 = g.phase === 'serveWait' && !g.runUp ? this.ritoInfo() : null, ritoDePie = !!R0 && who === R0.quien && R0.listo && R0.r.fase !== 'recibido';
-        const R = side.rig, quiere = !!(CH && CH.llego && !CH.suelta) || !!(CE && CE.llego && !this.cere?.suelta) || ritoDePie || !!ch;   // (y sentado en el descanso: debajo de la postura sentada iba la guardia, 'Ready', y el tronco y los dedos se movían como esperando la pelota; el autor, 16 dic 2026: «el contrincante, cuando se sienta… hace movimientos raros»)
+        // (Y EN TODA LA SALIDA, DESDE LA ESPERA AL FONDO —17 dic 2026; el autor, con un vídeo: «Los pelotaris empiezan agachados. Que empiecen
+        // andando normal»—: antes, de pie solo al llegar a su sitio; mientras esperaban al fondo y al echar a andar en la fila iban en guardia y,
+        // el primer medio segundo, el paso salía agachado, fundiéndose desde ella. Al soltarlos para ir a sacar, otra vez la guardia)
+        const enCere = (!!this.cere && !this.cere.suelta && !!this.cere.pts?.[who]) || (!!this.filaPend && !this.cere);   // (filaPend: esperando al fondo la salida en fila, preparaEntrada)
+        const R = side.rig, quiere = !!(CH && CH.llego && !CH.suelta) || !!(CE && CE.llego && !this.cere?.suelta) || enCere || ritoDePie || !!ch;   // (y sentado en el descanso: debajo de la postura sentada iba la guardia, 'Ready', y el tronco y los dedos se movían como esperando la pelota; el autor, 16 dic 2026: «el contrincante, cuando se sienta… hace movimientos raros»)
         if (R?.setStance && R.char) { const SA = this.stanceAntes ||= {};
           if (quiere && !(who in SA)) { SA[who] = R.char.idleName ?? null; R.setStance('Idle'); }
           else if (!quiere && who in SA) { R.setStance(SA[who]); delete SA[who]; } } }

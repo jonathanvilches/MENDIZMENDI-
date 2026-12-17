@@ -5,7 +5,7 @@
 // Mikel tiene todas y Edurne, la segunda de cada pareja (ElevenLabs, noviembre de 2026); sin grabación, no se dice nada.
 // Se escucha en el documento (un toque y lo que aparece), así cada pantalla no tiene que acordarse de sonar.
 //   sonidosInterfaz(sound)   (una vez, al arrancar: main.js)
-import { Voz } from '../pelota/voz.js';
+import { vozComun } from '../pelota/voz.js';
 import { duoElegido, MUJER } from '../util/comentarios.js';
 // (con los dos comentaristas, cualquiera de las dos frases, casi siempre Mikel, que las tiene todas; la segunda de
 // cada pareja la tiene también Edurne, y de vez en cuando la dice ella)
@@ -24,7 +24,6 @@ export const VOZ_INTERFAZ = {
   txapela: { cuando: 'Al ganar un campeonato (la txapela)', es: ['¡Txapeldun! ¡La txapela es tuya!', '¡Campeón! ¡Qué campeonato!'], eu: ['Txapeldun! Txapela zurea da!', 'Txapeldun! Hau txapelketa!'] },
   reto: { cuando: 'Al acabar un reto con las tres estrellas', es: ['¡Tres estrellas! ¡Perfecto!', '¡Reto superado, de diez!'], eu: ['Hiru izar! Primeran!', 'Erronka gaindituta, hamarreko!'] },
 };
-let voz = null;
 const decir = (k) => {
   const v = duoElegido(); if (v === 'no' || !VOZ_INTERFAZ[k]) return;
   const n = VOZ_INTERFAZ[k].es.length, lang = isEU() ? 'eu' : 'es';
@@ -34,7 +33,7 @@ const decir = (k) => {
   // saque»—: esta voz iba por su cuenta y, al salir el sorteo, su «Vamos con el sorteo» sonaba a la vez que los comentaristas presentaban la
   // chapa y quién saca con cada color. El sorteo ya lo cuentan ellos: aquí, nada; lo demás, en la misma voz del partido, que lo pone a la cola)
   const M = window.__game?.pelotaMatch; if (k === 'sorteo' && M?.com?.on) return;
-  const V = M?.active && M.voz ? M.voz : (voz ||= new Voz());
+  const V = vozComun();   // (la misma voz que los comentaristas del partido: una frase cada vez, sin pisarse; pelota/voz.js, vozComun)
   try { V.habla({ id: `${k}-${i}`, texto: VOZ_INTERFAZ[k][lang][i - 1], r: 'n', voz: quien, lang }); } catch (e) { /* sin audio */ }
 };
 
