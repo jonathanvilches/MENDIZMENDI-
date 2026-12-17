@@ -2177,10 +2177,13 @@ export class PelotaMatch {
         // debe haber una perfección de golpeo»—: ese instante quieto con la mano en la pelota era solo para el pelotazo a tope. Ahora lo tiene
         // cada golpe, más corto cuanto más flojo —de 3 a 7 centésimas los tuyos, de 2 a 4,5 los del rival; la dejada, casi nada—: la pelota
         // se ve en el taco y sale. Y en el móvil que lo permite, un toque de vibración en los tuyos)
-        if (!globalThis.__sinTacto) { const dj = e.shot === 'dejada';
-          this.parada = Math.max(this.parada || 0, e.who === 'you' ? (dj ? 0.022 : 0.03 + 0.04 * pw) : (dj ? 0.014 : 0.02 + 0.025 * pw));
-          if (e.who === 'you' && !this.game.autoplay) { try { navigator.vibrate?.(Math.round(8 + 14 * pw)); } catch (er) { /* sin vibración */ } } }
-        else if (e.shot !== 'dejada' && pw >= 0.97 && e.q > 0.35) this.parada = e.who === 'you' ? 0.06 : 0.04;
+        // (17 dic 2026: SIN PARADA. El autor, al día siguiente: «justo antes de los golpeos se nota un poco de latencia y lentitud, no va fluido
+        // del todo»; «me interesa más la fluidez de los golpes que los efectos». Esa parada congelaba el partido entero —pelotaris, pelota,
+        // público— de 2 a 7 centésimas en cada golpe: en el móvil, una o dos imágenes quietas justo al pegar. Queda la vibración; la pelota
+        // sigue saliendo de la palma —IMAN—. __conTacto la vuelve a poner)
+        if (globalThis.__conTacto) { const dj = e.shot === 'dejada';
+          this.parada = Math.max(this.parada || 0, e.who === 'you' ? (dj ? 0.022 : 0.03 + 0.04 * pw) : (dj ? 0.014 : 0.02 + 0.025 * pw)); }
+        if (e.who === 'you' && !this.game.autoplay) { try { navigator.vibrate?.(Math.round(8 + 14 * pw)); } catch (er) { /* sin vibración */ } }
         C.estela?.(e.shot === 'dejada' ? 0 : clamp01((( e.vel ?? 20) - 14) / 24));
         // (cámara dinámica: un empujón hacia la cancha, mayor cuanto más fuerte y mejor le das)
         if (e.who === 'you' && e.shot !== 'dejada') this.kick = Math.max(this.kick || 0, Math.min(1, pw * 0.7 + (e.label === 'perfect' ? 0.35 : 0)));
@@ -3068,8 +3071,18 @@ export class PelotaMatch {
       // botón hasta que pegas o fallas: el autor, 3 dic 2026, «si le doy al botón de golpear, que se prepare para golpear, que
       // haga todo el movimiento»; sin el botón, no arma. La máquina, cuando le falta menos de 0,8 s para tocarla. Y cuál, según
       // la jugada: armaPara. El saque y su primer golpe siguen con lo suyo)
-      if (side.rig?.char?.golpes && !this.replay && g.phase === 'rally' && !cam && !P.est && !(g.rally?.serve && (g.rally.hits || 0) <= 1 && g.serverP?.() === who)) {
-        let prep = null, coloca = false;
+      // (y tú, esperando el saque del otro, también: al pulsar, el golpe entero al aire. El autor, 17 dic 2026: «que cuando pulsemos el botón
+      // de cualquier golpeo el pelotari golpee. Haga el movimiento del golpeo»)
+      const tuyoLibre = who === 'you' && !g.autoplay && g.phase === 'serveWait' && g.serverP?.() !== 'you';
+      // (y recién sacado tú, con la pelota yendo al rival: si pulsas, también —antes esos instantes eran solo del saque y el botón no hacía nada—)
+      const pulsaTu = who === 'you' && !g.autoplay && (!!this.input.charge || (st.swing ?? -1) >= 0);
+      if (side.rig?.char?.golpes && !this.replay && (g.phase === 'rally' || tuyoLibre) && !cam && !P.est && !(g.rally?.serve && (g.rally.hits || 0) <= 1 && g.serverP?.() === who && !pulsaTu)) {
+        let prep = null, coloca = false, carga = false, tcCarga = null;
+        // (TÚ, PULSANDO SIN QUE LA PELOTA SEA TUYA —el rival la tiene o aún no ha sacado—: el golpe del botón, al aire, a tu derecha y a la altura
+        // de la cintura —armaPara: la cortada, la dejada o el golpe según el botón y el joystick—; arma mientras mantienes y pega al soltar.
+        // Antes no armaba nada y al soltar el golpe salía desde el impacto, a medias)
+        if (!turn && who === 'you' && !g.autoplay && this.input.charge && !g.camara) {
+          prep = this.armaPara(who, P, { x: P.x + 0.35, y: 0.95, z: P.z - 0.35, bn: 1 }, 0.4); carga = true; }
         if (turn) {
           const tuya = who === 'you' && !g.autoplay, tc = st.tc, b = g.ball.p;
           // (tú, si aún no llegas a ella, el golpe del sitio donde la vas a encontrar —interceptFor—, no del de la pelota ahora. El
@@ -3089,6 +3102,14 @@ export class PelotaMatch {
           // para ese golpeo, más o menos por la posición en la cancha»)
           const tcC = tc ?? ic?.t ?? null;
           coloca = tuya && !quiere && tcC != null && tcC < COLOCA_T && !g.camara;
+          // (Y MIENTRAS MANTIENES EL BOTÓN, CARGADO: tu pelotari arma y espera con el brazo atrás; el golpe baja al soltar —glbChar.js,
+          // avanzaGE—. El autor, 17 dic 2026: «justo antes de los golpeos se nota un poco de latencia y lentitud»; «me interesa más la
+          // fluidez de los golpes». Medido con un jugador que suelta en el momento justo: el brazo bajaba al primer instante a su alcance
+          // —contactoEn— y se quedaba quieto en el impacto una o dos décimas esperando a que soltaras; soltando una décima tarde, pegaba al
+          // aire y la pelota salía después)
+          carga = tuya && !!this.input.charge && !((P.swing || 0) > 0);
+          // (y para cuándo armar: el momento justo —idealAt, el de bote o el de aire según dónde la vaya a tocar—, que es cuando sueltas si vas bien)
+          if (carga) { const ia = g.players.you?.idealAt, id = cp?.bn === 0 ? ia?.v ?? ia?.b : ia?.b ?? ia?.v; tcCarga = id != null && id - g.clock > 0 ? id - g.clock : null; }
           if (cp && (quiere || coloca)) prep = this.armaPara(who, P, cp, tcC ?? 0.5);
           // (Y LO PREPARADO, FIRME: el que ya prepara se queda mientras la jugada siga siendo la misma —del mismo tipo, o de bote los dos, o
           // de aire los dos, como al pegar en swingAnim— y la pelota no se le vaya claramente al otro lado (más de 30 cm). Medido con un
@@ -3107,7 +3128,7 @@ export class PelotaMatch {
           }
         }
         if (prep) (this.prepAnt ||= {})[who] = { g: prep, t: this.t };
-        st.ge = { prep, soloColoca: !!prep && coloca }; if (prep) (this.prepDe ||= {})[who] = prep;
+        st.ge = { prep, soloColoca: !!prep && coloca, carga: !!prep && carga, tcCarga }; if (prep) (this.prepDe ||= {})[who] = prep;
       }
       // (con herramienta, todos los golpes con la derecha, que es la que la lleva: el de la izquierda, de revés)
       // (la estirada: la tiene quien la trae en su cuerpo, el pelotari nuevo; game.js, estiradaPara. Tirándose, ni armado ni
