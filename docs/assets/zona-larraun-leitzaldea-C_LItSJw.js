@@ -1,1 +1,0 @@
-var e=new URL(`zona-larraun-leitzaldea-Bu3D3enn.mp3`,import.meta.url).href;export{e as default};
