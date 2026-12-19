@@ -15,6 +15,9 @@ Varias ventanas de Claude trabajan a la vez sobre este repositorio, todas en `ma
    `COORDINACION.md`. Si el autor te pide a ti que publiques, hazlo, pero justo antes trae lo de todas con
    `git pull --rebase --autostash origin master` y apunta en `COORDINACION.md` hasta qué commit llega lo publicado.
 5. Nada entra en el juego sin haberlo visto en pantalla (ordenador 1280×720 y móvil tumbado 844×390).
+   Y nada se publica sin pasar `node tools/prueba-botones.mjs` con la web compilada servida en el puerto 5190: prueba con el dedo y con
+   el ratón cada botón del partido de pelota (el descanso, la pausa y sus filas, la pelota, los golpes) y un rato de partido tocando al
+   azar. Tiene que acabar con `mal []` (el autor, 19 dic 2026: «Que no vuelva a fallar nada»).
 6. **Menos es más** (el autor, 20 nov 2026: «Quédate con esta frase, menos es más»). En cada pantalla, tarjeta o panel,
    solo lo que hace falta: nada de cajas dentro de cajas ni de dos cosas que digan lo mismo, y las fotos de fondo detrás
    de un velo oscuro, que se intuyan sin competir. Más imágenes que texto, sin quitar información clave.

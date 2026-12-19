@@ -1,0 +1,142 @@
+// Prueba de todos los botones del partido de pelota, con el dedo (844×390, el móvil tumbado) y con el ratón (1280×720): que cada
+// botón se vea, que el dedo llegue a él y que haga lo que dice. El descanso en todos sus casos (saca el rival, sacas tú, con la pausa
+// abierta, con el consejo del botillero), la pausa y cada una de sus filas, la pelota, los golpes y el esprint; y al final, un rato de
+// partido tocando botones al azar, vigilando que nunca se quede parado sin nada que tocar ni con un menú abierto que no se ve.
+// (El autor, 19 dic 2026: «el botón de los descansos no funcionaba y algún botón tampoco»; «que no vuelva a fallar nada». Se pasa
+// antes de cada publicación, junto a carga-otro y juez-cerca-web.)
+// Uso: node tools/prueba-botones.mjs [carpeta de fotos]   URL=http://127.0.0.1:5190 (la web compilada, por defecto); SOLO=dedo|raton;
+//      AZAR=segundos de partido con toques al azar (60). Acaba con «mal [...]» (lo que no ha ido) y «errores [...]» (de la página).
+import { chromium } from 'playwright-core'; import { mkdirSync } from 'fs';
+const OUT = process.argv[2] || '/tmp/prueba-botones', BASE = process.env.URL || 'http://127.0.0.1:5190', AZAR = +(process.env.AZAR || 60);
+mkdirSync(OUT, { recursive: true });
+const CONFIGS = [{ n: 'dedo', W: 844, H: 390, touch: true }, { n: 'raton', W: 1280, H: 720, touch: false }].filter(c => !process.env.SOLO || c.n === process.env.SOLO);
+const mal = [], errores = [];
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+
+for (const C of CONFIGS) {
+  const ctx = await b.newContext({ viewport: { width: C.W, height: C.H }, hasTouch: C.touch, isMobile: C.touch });
+  const p = await ctx.newPage(); p.on('pageerror', e => errores.push(`${C.n}: ${e.message.slice(0, 200)}`));
+  const M = (que) => mal.push(`${C.n}: ${que}`);
+  await p.addInitScript(() => { localStorage.setItem('herrizherri-lang', 'es'); localStorage.setItem('herrizherri-mando-noofrecer', '1'); localStorage.setItem('herrizherri-pelota-repe', '0');
+    window.__introDron = window.__entrada = window.__vs = window.__manos = true; });
+  // (un partido libre, como lo empieza el autor: Jugar → Partido libre → al frontón)
+  await p.goto(BASE + '/?app=pilota', { timeout: 300000 }); await p.waitForSelector('.hp-jugar', { timeout: 300000 }); await p.waitForTimeout(1500);
+  await p.evaluate(() => document.querySelector('.hp-jugar')?.click());
+  await p.waitForSelector('.pm-pant', { timeout: 300000 }); await p.waitForTimeout(2000);
+  await p.evaluate(() => document.querySelector('.pm-pant [data-tab=jugar]')?.click()); await p.waitForTimeout(300); await p.evaluate(() => document.querySelector('[data-a=libre]')?.click());
+  for (let i = 0; i < 400; i++) { const e = await p.evaluate(() => { const q = (s) => document.querySelector(s); if (window.__game?.pelotaMatch?.game) return 'J'; if (q('[data-pel-go]')) q('[data-pel-go]').click(); else if (q('.lg-root:not(.out) .c3-jugar')) q('.lg-root:not(.out) .c3-jugar').click(); else if (q('[data-a=ok]')) q('[data-a=ok]').click(); return ''; }); if (e === 'J') break; await p.waitForTimeout(500); }
+  if (!(await p.evaluate(() => !!window.__game?.pelotaMatch?.game))) { M('el partido no ha empezado'); await ctx.close(); continue; }
+
+  // ---- ayudas ----
+  const est = () => p.evaluate(() => { const Ma = window.__game.pelotaMatch, g = Ma?.game, h = Ma?.hud, hoja = h?.menuEl.querySelector('.pm-hoja'), cs = hoja && getComputedStyle(hoja);
+    return { fase: g?.phase, saca: g?.server, quedan: g?.descansos?.you, pedido: !!g?.pedido?.you, menu: !!h?.menuEl.classList.contains('on'), menuVe: !!cs && cs.display !== 'none' && cs.visibility === 'visible',
+      pausa: !!Ma?.paused, panel: !!h?.panelEl, ficha: !!Ma?.fichaOpen || !!document.querySelector('.pfx-x'), dialogo: !!document.getElementById('dialog'), repe: !!Ma?.replay,
+      aviso: h?.root.querySelector('.pr-aviso.on')?.textContent || '', bola: !!h?.bolaEl.classList.contains('on'), vigia: (window.__errors || []).filter(x => /^pelota parada/.test(x)) }; });
+  // (el partido en tiempo de juego, sin esperar al reloj: el ordenador de pruebas dibuja despacio)
+  const corre = (seg) => p.evaluate((seg) => { const rt = window.__rt, G = rt.game; rt.active = false; const go = document.querySelector('[data-pel-go]'); if (go) go.click();
+    const toss = document.querySelector('.pel-toss-go'); if (toss && getComputedStyle(toss).opacity !== '0') toss.click(); for (let i = 0; i < seg * 30; i++) rt.step(1 / 30, G, rt.input); rt.active = true; }, seg);
+  const punto = (sel) => p.evaluate((sel) => { const e = [...document.querySelectorAll(sel)].find(x => x.getClientRects().length && getComputedStyle(x).visibility === 'visible'); if (!e) return null;
+    const q = e.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2, t = document.elementFromPoint(x, y);
+    return { x, y, llega: !!t && (t === e || e.contains(t)), encima: t && !(t === e || e.contains(t)) ? `${t.tagName}.${String(t.className?.baseVal ?? t.className).slice(0, 40)}` : '' }; }, sel);
+  const toca = async (x, y) => { if (C.touch) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); await p.waitForTimeout(300); };
+  // (toca un botón como lo haría el dedo, en su centro; si no se ve o algo lo tapa, va a la lista de lo que falla)
+  const tapa = async (sel, que = sel) => { const r = await punto(sel); if (!r) { M(`${que}: no se ve`); return false; } if (!r.llega) { M(`${que}: el dedo no llega (encima: ${r.encima})`); return false; } await toca(r.x, r.y); return true; };
+  const mantiene = async (sel, ms) => { const r = await punto(sel); if (!r?.llega) { M(`${sel}: no se puede mantener (${r ? r.encima : 'no se ve'})`); return null; }
+    if (C.touch) { const cdp = await ctx.newCDPSession(p); await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: r.x, y: r.y, id: 7 }] }); await p.waitForTimeout(ms);
+      const mid = await p.evaluate(() => { const I = window.__game.pelotaMatch.input; return { carga: I.charge?.kind || null, esprint: !!I.sprintOn }; }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await cdp.detach(); await p.waitForTimeout(80); return mid; }
+    await p.mouse.move(r.x, r.y); await p.mouse.down(); await p.waitForTimeout(ms); const mid = await p.evaluate(() => { const I = window.__game.pelotaMatch.input; return { carga: I.charge?.kind || null, esprint: !!I.sprintOn }; });
+    await p.mouse.up(); await p.waitForTimeout(80); return mid; };
+  const saque = (quien, quedan) => p.evaluate(([quien, quedan]) => { const g = window.__game.pelotaMatch.game; g.pedido.you = false; if (quedan != null) g.descansos.you = quedan; g.server = quien; g.toServe(); }, [quien, quedan]);
+  // (lo que nunca puede pasar: un menú abierto que no se ve, o el partido parado sin nada en pantalla que lo explique)
+  const invariantes = async (donde) => { const s = await est();
+    if (s.menu && !s.menuVe) M(`${donde}: el menú de pausa está abierto pero no se ve`);
+    if (s.pausa && !s.menu && !s.panel && !s.ficha && !s.dialogo) M(`${donde}: partido en pausa sin menú ni ventana`);
+    return s; };
+  for (let i = 0; i < 40; i++) { const s = await est(); if (/^serve|rally/.test(s.fase || '')) break; await corre(1); }
+  await p.waitForTimeout(500);
+
+  // 1) cada botón que se ve, al alcance del dedo
+  const lista = await p.evaluate(() => [...document.querySelectorAll('.pel-root button')].filter(x => x.getClientRects().length && getComputedStyle(x).visibility === 'visible' && !x.disabled).map(x => { const q = x.getBoundingClientRect(), t = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return { c: String(x.className), llega: !!t && (t === x || x.contains(t)) }; }));
+  for (const x of lista) if (!x.llega) M(`botón «${x.c}» tapado`);
+  if (lista.length < 6) M(`solo se ven ${lista.length} botones en el partido`);
+  await p.screenshot({ path: `${OUT}/${C.n}-0-partido.jpg`, type: 'jpeg', quality: 70 });
+
+  // 2) descanso cuando saca el rival: queda pedido y lo dice; otra vez, se retira
+  await saque('rival', 3); await p.waitForTimeout(300);
+  await tapa('.pr-desc', 'descanso (saca el rival)'); let s = await est();
+  if (!s.pedido) M('descanso con saque del rival: no queda pedido'); if (!/pedido/i.test(s.aviso)) M(`descanso con saque del rival: no avisa (aviso: «${s.aviso}»)`);
+  await p.screenshot({ path: `${OUT}/${C.n}-1-pedido.jpg`, type: 'jpeg', quality: 70 });
+  await tapa('.pr-desc', 'descanso (retirar)'); s = await est(); if (s.pedido) M('descanso: al tocar otra vez no se retira'); if (!/retirado/i.test(s.aviso)) M('descanso retirado: no lo dice');
+
+  // 3) descanso cuando sacas tú, con la pausa abierta: empieza ya; con la pausa no sale el consejo; al cerrarla, al saque
+  await saque('you', 3); await p.waitForTimeout(300);
+  await tapa('.pr-desc', 'descanso (sacas tú)'); s = await est(); if (s.fase !== 'descanso') M(`descanso al sacar tú: no empieza (fase ${s.fase})`);
+  await corre(2); await tapa('.pm-btn', 'pausa en el descanso'); s = await invariantes('pausa en el descanso'); if (!s.menu || !s.pausa) M('pausa en el descanso: no se abre o no para');
+  await corre(8); s = await invariantes('8 s con la pausa abierta en el descanso'); if (s.dialogo) M('el consejo del botillero se abre con el partido en pausa');
+  await tapa('.pz-x', 'cerrar la pausa (X) en el descanso'); await corre(3); s = await invariantes('tras cerrar la pausa del descanso'); if (s.menu || s.pausa) M('la X de la pausa no la cierra'); if (s.fase === 'descanso') M('cerrar la pausa en tu descanso no vuelve al juego');
+
+  // 4) descanso sin pausa: sale el consejo del botillero, se cierra tocándolo y se vuelve al saque
+  await saque('you', 2); await p.waitForTimeout(300);
+  await tapa('.pr-desc', 'descanso (con consejo)'); let vio = false;
+  for (let i = 0; i < 16 && !vio; i++) { await corre(1); vio = (await est()).dialogo; }
+  if (!vio) M('el consejo del botillero no sale en el descanso');
+  else { await p.waitForTimeout(400); await p.screenshot({ path: `${OUT}/${C.n}-2-consejo.jpg`, type: 'jpeg', quality: 70 });
+    for (let k = 0; k < 10 && (await est()).dialogo; k++) { const r = await punto('#dialog'); if (!r) break; await toca(r.x, r.y); }
+    if ((await est()).dialogo) M('la ventana del consejo no se cierra tocándola'); }
+  await corre(4); s = await invariantes('tras el consejo'); if (s.fase === 'descanso') M('tras el consejo, el descanso no acaba');
+
+  // 5) la pausa y sus filas
+  await tapa('.pm-btn', 'pausa'); s = await invariantes('pausa'); if (!s.menu || !s.pausa) M('la pausa no se abre o no para el partido');
+  await p.screenshot({ path: `${OUT}/${C.n}-3-pausa.jpg`, type: 'jpeg', quality: 70 });
+  const cam0 = await p.evaluate(() => document.querySelector('.pm-plano .pz-tx b')?.textContent); await tapa('.pm-plano', 'pausa · cámara');
+  const cam1 = await p.evaluate(() => document.querySelector('.pm-plano .pz-tx b')?.textContent); if (cam0 === cam1) M('pausa · cámara: no cambia');
+  await tapa('.pm-seguir', 'pausa · continuar'); s = await invariantes('tras continuar'); if (s.menu || s.pausa) M('pausa · continuar: no sigue el partido');
+  if (await punto('.pm-btn') && (await tapa('.pm-btn', 'pausa (fichas)'))) {
+    if (await punto('.pm-fichas')) { await tapa('.pm-fichas', 'pausa · fichas'); await p.waitForTimeout(500); s = await est(); if (!s.ficha) M('pausa · fichas: no se abre la ficha');
+      else { await p.screenshot({ path: `${OUT}/${C.n}-4-ficha.jpg`, type: 'jpeg', quality: 70 }); await tapa('.pfx-x', 'ficha · cerrar'); await p.waitForTimeout(600); s = await invariantes('tras cerrar la ficha'); if (s.ficha) M('la ficha no se cierra'); if (s.pausa) M('tras cerrar la ficha, el partido sigue parado'); } }
+    else await tapa('.pz-x', 'pausa · X');
+  }
+  await tapa('.pm-btn', 'pausa (salir)'); await tapa('.pm-salir', 'pausa · salir'); await p.waitForTimeout(400);
+  if (!(await punto('[data-pel-no]'))) M('pausa · salir: no pregunta si quieres salir');
+  else { await tapa('[data-pel-no]', 'salir · no'); await p.waitForTimeout(500); s = await invariantes('tras «no» a salir'); if (s.panel) M('salir · no: la ventana no se cierra'); if (s.pausa) M('salir · no: el partido sigue parado'); }
+
+  // 6) la pelota: abre su lista y se cierra tocando fuera
+  if (await punto('.pr-bbtn')) { await tapa('.pr-bbtn', 'pelota'); s = await est(); if (!s.bola) M('pelota: no abre su lista');
+    await toca(C.W * 0.55, C.H * 0.32); s = await est(); if (s.bola) M('pelota: la lista no se cierra tocando fuera'); }
+
+  // 7) los golpes y el esprint: cargan mientras se mantienen y se sueltan al levantar el dedo
+  for (const [sel, k] of [['.pel-hit', 'hit'], ['.pel-dejada', 'drop'], ['.pel-cut', 'cut']]) { const mid = await mantiene(sel, 320); if (mid && mid.carga !== k) M(`${sel}: al mantenerlo no carga (${mid.carga})`);
+    const fin = await p.evaluate(() => window.__game.pelotaMatch.input.charge?.kind || null); if (fin) M(`${sel}: al soltarlo se queda cargado (${fin})`); }
+  { const mid = await mantiene('.pel-sprint', 320); if (mid && !mid.esprint) M('esprint: al mantenerlo no corre'); if (await p.evaluate(() => window.__game.pelotaMatch.input.sprintOn)) M('esprint: al soltarlo sigue corriendo'); }
+
+  // 8) un rato de partido tocando botones al azar, como un jugador con prisa: nunca un menú que no se ve ni una pausa sin nada
+  await p.evaluate(() => { const g = window.__game.pelotaMatch.game; g.autoplay = true; g.descansos.you = 3; });
+  let semilla = C.n === 'dedo' ? 7 : 11; const azar = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
+  const acciones = [
+    async () => { if (await punto('.pr-desc')) await tapa('.pr-desc', 'azar · descanso'); },
+    async () => { if (await tapa('.pm-btn', 'azar · pausa')) { await corre(1); await tapa(azar() < 0.5 ? '.pm-seguir' : '.pz-x', 'azar · cerrar la pausa'); } },
+    async () => { if (await tapa('.pm-btn', 'azar · pausa (cámara)')) { await tapa('.pm-plano', 'azar · cámara'); await tapa('.pm-seguir', 'azar · continuar'); } },
+    async () => { if (await punto('.pr-bbtn')) { await tapa('.pr-bbtn', 'azar · pelota'); await tapa('.pr-bbtn', 'azar · pelota (cerrar)'); } },
+    async () => { const r = await punto('#dialog'); if (r) await toca(r.x, r.y); },
+  ];
+  let parado = 0, faseAnt = '', igual = 0;
+  for (let t = 0; t < AZAR; t += 1) {
+    const s0 = await est();
+    const libre = !s0.panel && !s0.repe && !s0.ficha;
+    if (libre && !s0.dialogo && azar() < 0.3) await acciones[Math.floor(azar() * 4)]();
+    if (s0.dialogo) await acciones[4]();
+    await corre(1); const s1 = await invariantes(`azar ${t} s`);
+    // (parado de verdad: en pausa sin menú, o la misma fase de descanso mucho más de lo que dura)
+    parado = s1.pausa && !s1.menu && !s1.panel && !s1.ficha && !s1.dialogo ? parado + 1 : 0; if (parado === 3) M(`azar ${t} s: el partido se ha quedado parado`);
+    igual = s1.fase === faseAnt && s1.fase === 'descanso' ? igual + 1 : 0; faseAnt = s1.fase; if (igual === 40) M(`azar ${t} s: el descanso no acaba`);
+    if (s1.menu) await tapa('.pm-seguir', 'azar · continuar (menú abierto)');
+  }
+  await p.screenshot({ path: `${OUT}/${C.n}-5-azar.jpg`, type: 'jpeg', quality: 70 });
+  // (lo que haya tenido que arreglar el vigía del partido también cuenta: si salta, algo se ha atascado)
+  for (const v of (await est()).vigia) M(`vigía: ${v.slice(0, 160)}`);
+  console.log(C.n, 'hecho');
+  await ctx.close();
+}
+await b.close();
+console.log('mal', JSON.stringify(mal, null, 1));
+console.log('errores', JSON.stringify(errores.slice(0, 8)));

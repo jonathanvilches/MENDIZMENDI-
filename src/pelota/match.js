@@ -2105,6 +2105,30 @@ export class PelotaMatch {
     // 28 nov 2026: «se me bloqueaba al final del campeonato»)
     V.fin = g.phase === 'end' && this.finE && !h.panelEl && !this.replay && !this.paused && !menu && !this.fichaOpen ? (V.fin || 0) + dt : 0;
     if (V.fin > (this.bailePl ? 12 : this.cere?.manos ? 32 : 6)) { V.fin = 0; apunta('final sin panel'); this.bailePl = null; this.hlCola = null; this.hlFin = null; this.hlEl?.remove(); this.hlEl = null; this.endPanel(this.finE); }
+    // (LOS BOTONES, SIEMPRE A MANO —19 dic 2026; el autor: «el botón de los descansos no funcionaba y algún botón tampoco»; «que no vuelva a
+    // fallar nada»—. Lo que podía dejar un botón sin responder o un menú sin verse, arreglado al momento y apuntado para el informe:
+    // (1) el menú de pausa abierto pero escondido detrás de otra cosa (la charla del botillero, una ventana, la repetición): el partido
+    // parado y nada que tocar. Se cierra y el partido sigue)
+    const menuOculto = menu && (h.root.classList.contains('charla') || h.root.classList.contains('paneled') || h.root.classList.contains('repe') || h.root.classList.contains('sale'));
+    V.menuOculto = menuOculto ? (V.menuOculto || 0) + dt : 0;
+    if (V.menuOculto > 0.4) { V.menuOculto = 0; apunta('menú abierto y escondido'); h.abreMenu(false); if (!h.panelEl && !this.fichaOpen) { this.paused = false; this.menuPausa = false; } }
+    // (2) la charla del descanso sin su ventana (se cerró por otro lado sin avisar): el descanso esperaba a la charla para siempre)
+    const D = this.desc, hayVentana = !!document.getElementById('dialog');
+    V.charla = D?.charla && !hayVentana ? (V.charla || 0) + dt : 0;
+    if (V.charla > 1.5) { V.charla = 0; apunta('charla sin ventana'); D.charla = false; if (g.phase === 'descanso') this.finDesc = true; }
+    // (3) un descanso que no acaba: con la charla abierta el reloj del descanso espera, pero nunca más de un minuto largo)
+    V.desc = g.phase === 'descanso' && !this.paused && !h.panelEl && !menu ? (V.desc || 0) + dt : 0;
+    if (V.desc > 75) { V.desc = 0; apunta('descanso sin fin'); if (D) D.charla = false; this.finDesc = true; }
+    // (4) ventana del marcador ya cerrada pero con su marca puesta: escondía los botones de arriba)
+    if (!h.panelEl && h.root.classList.contains('paneled')) { apunta('marca de ventana sin ventana'); h.root.classList.remove('paneled'); }
+    if (!this.charlaOn && h.root.classList.contains('charla')) h.root.classList.remove('charla');
+    // (5) en pleno juego, cada segundo: que el dedo llegue al botón de pausa. Si algo se le pone encima más de tres segundos, se apunta
+    // qué es (no se toca: puede ser una ventana de verdad), para el informe del autor)
+    if (juego && !menu && !this.paused && (V.tapT = (V.tapT || 0) + dt) > 1) { V.tapT = 0;
+      const pb = h.menuEl?.querySelector('.pm-btn'), q = pb?.getBoundingClientRect();   // (los dos, en píxeles de la pantalla también con el zoom de la tele: util/tele.js)
+      const top = q && q.width ? document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2) : null, tapado = q && q.width && top && !pb.contains(top) && top !== pb;
+      V.tapado = tapado ? (V.tapado || 0) + 1 : 0;
+      if (V.tapado === 3) apunta(`botón de pausa tapado por ${top.tagName}.${String(top.className?.baseVal ?? top.className).slice(0, 40)}`); }
   }
   update(dt) {
     if (!this.active) return false;
