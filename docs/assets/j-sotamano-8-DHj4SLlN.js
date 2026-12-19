@@ -1,0 +1,1 @@
+var e=new URL(`j-sotamano-8-w9fTTU8t.mp3`,import.meta.url).href;export{e as default};

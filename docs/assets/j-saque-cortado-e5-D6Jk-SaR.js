@@ -1,0 +1,1 @@
+var e=new URL(`j-saque-cortado-e5-D4C49L3u.mp3`,import.meta.url).href;export{e as default};
