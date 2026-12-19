@@ -2189,7 +2189,8 @@ ${th.rayaArriba === false ? '' : `
   showBall(p, glow = 0, quieta = false) {
     const b = this.ball; b.visible = this.shadow.visible = true;
     b.position.set(p.x, p.y, p.z); if (!quieta) { b.rotation.x += 0.25; b.rotation.y += 0.1; }
-    this.ballMat.emissive.setRGB(glow * 0.9, glow * 0.75, glow * 0.2);
+    // (con un poco de luz propia, el cuero nunca se queda negro a la sombra o lejos de los focos: la pelota es lo que hay que ver)
+    this.ballMat.emissive.setRGB(0.05 + glow * 0.9, 0.045 + glow * 0.75, 0.035 + glow * 0.2);
     this.shadow.position.set(p.x, 0.012, p.z);
     const s = Math.max(0.5, 1.4 - p.y * 0.12); this.shadow.scale.setScalar(s); this.shadow.material.opacity = Math.max(0.1, 0.34 - p.y * 0.025);
     this.trailPts.unshift({ x: p.x, y: p.y, z: p.z }); if (this.trailPts.length > 20) this.trailPts.pop();

@@ -10,32 +10,46 @@ export const COLOR_BOLA = CUERO;
 const B = 0.27, K = 2 * Math.sqrt(B * (1 - B));
 const curva = (t) => [(1 - B) * Math.cos(t) + B * Math.cos(3 * t), (1 - B) * Math.sin(t) - B * Math.sin(3 * t), K * Math.sin(2 * t)];
 
-// el cuero pintado (equirectangular, como lo pide la esfera): manchas suaves de uso, alguna rozadura y una cruz de tinta
-let cueroCanvas = null;
+// el cuero pintado (equirectangular, como lo pide la esfera): manchas suaves de uso, alguna rozadura y una cruz de tinta.
+// Pintado a mano, píxel a píxel, sin lienzo: en el iPhone, cuando Safari se queda sin memoria para lienzos (tiene un tope
+// para todos juntos), un lienzo nuevo sale vacío sin avisar, la textura sube en negro y la pelota se veía negra (el autor,
+// 19 dic 2026: «la pelota se ve negra»). Los píxeles se guardan y cada partido hace su textura con ellos.
+let cueroPix = null;
+const CW = 512, CH = 256;
 function cuero() {
-  if (cueroCanvas) return cueroCanvas;
-  const W = 512, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d');
-  g.fillStyle = CUERO; g.fillRect(0, 0, W, H);
+  if (cueroPix) return cueroPix;
+  const W = CW, H = CH, f = new Float32Array(W * H * 3), hex = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const base = hex(CUERO); for (let i = 0; i < W * H; i++) { f[i * 3] = base[0]; f[i * 3 + 1] = base[1]; f[i * 3 + 2] = base[2]; }
+  // (mezcla un color con su opacidad sobre el píxel x, y: x da la vuelta, como la esfera)
+  const pon = (x, y, c, a) => { y = Math.round(y); if (y < 0 || y >= H || a <= 0) return; x = ((Math.round(x) % W) + W) % W; const k = (y * W + x) * 3; f[k] += (c[0] - f[k]) * a; f[k + 1] += (c[1] - f[k + 1]) * a; f[k + 2] += (c[2] - f[k + 2]) * a; };
   let s = 11; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   // (el grano del cuero: muchas motas pequeñas, claras y oscuras)
-  for (let i = 0; i < 2600; i++) { g.fillStyle = r() < 0.5 ? 'rgba(120,96,60,0.07)' : 'rgba(255,252,240,0.09)'; const x = r() * W, y = r() * H, d = 0.6 + r() * 1.8; g.fillRect(x, y, d, d); }
+  for (let i = 0; i < 2600; i++) { const osc = r() < 0.5, x = r() * W, y = r() * H, d = Math.max(1, Math.round(0.6 + r() * 1.8)); for (let u = 0; u < d; u++) for (let v = 0; v < d; v++) pon(x + u, y + v, osc ? [120, 96, 60] : [255, 252, 240], osc ? 0.07 : 0.09); }
   // (el uso: manchas grandes y difusas, más oscuras)
-  for (let i = 0; i < 22; i++) { const x = r() * W, y = H * 0.15 + r() * H * 0.7, rr = 10 + r() * 34, gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, `rgba(150,125,85,${0.08 + r() * 0.12})`); gr.addColorStop(1, 'rgba(150,125,85,0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); }
+  for (let i = 0; i < 22; i++) { const x = r() * W, y = H * 0.15 + r() * H * 0.7, rr = 10 + r() * 34, a0 = 0.08 + r() * 0.12;
+    for (let v = -rr; v <= rr; v++) for (let u = -rr; u <= rr; u++) { const d = Math.hypot(u, v) / rr; if (d < 1) pon(x + u, y + v, [150, 125, 85], a0 * (1 - d)); } }
   // (rozaduras: rayitas finas, de los golpes contra la pared)
-  g.strokeStyle = 'rgba(110,88,58,0.22)'; g.lineWidth = 0.8;
-  for (let i = 0; i < 26; i++) { const x = r() * W, y = H * 0.2 + r() * H * 0.6, a = r() * Math.PI, l = 4 + r() * 12; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+  for (let i = 0; i < 26; i++) { const x = r() * W, y = H * 0.2 + r() * H * 0.6, a = r() * Math.PI, l = 4 + r() * 12; for (let t = 0; t <= l; t += 0.7) pon(x + Math.cos(a) * t, y + Math.sin(a) * t, [110, 88, 58], 0.16); }
   // (la marca de tinta del pelotari, una cruz pequeña, como en las de la foto de los frontones)
-  g.strokeStyle = TINTA; g.lineWidth = 2.2; g.lineCap = 'round';
-  const mx = W * 0.71, my = H * 0.46; g.beginPath(); g.moveTo(mx - 6, my); g.lineTo(mx + 6, my); g.moveTo(mx, my - 6); g.lineTo(mx, my + 6); g.stroke();
-  cueroCanvas = c; return c;
+  const tinta = hex(TINTA), mx = W * 0.71, my = H * 0.46;
+  for (let v = -8; v <= 8; v++) for (let u = -8; u <= 8; u++) { const d = Math.min(Math.abs(u) <= 6 ? Math.abs(v) : 9, Math.abs(v) <= 6 ? Math.abs(u) : 9); pon(mx + u, my + v, tinta, Math.max(0, Math.min(1, 1.6 - d))); }
+  // (las filas al revés: en una textura de datos la primera fila es la de abajo)
+  const px = new Uint8Array(W * H * 4);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = (y * W + x) * 3, o = ((H - 1 - y) * W + x) * 4; px[o] = f[k]; px[o + 1] = f[k + 1]; px[o + 2] = f[k + 2]; px[o + 3] = 255; }
+  return (cueroPix = px);
+}
+/** La textura del cuero (una nueva cada vez: quien la usa la suelta al acabar) */
+export function texCuero(T) {
+  const t = new T.DataTexture(cuero(), CW, CH, T.RGBAFormat); t.colorSpace = T.SRGBColorSpace;
+  t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.wrapS = T.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true;
+  return t;
 }
 
 /** La pelota en 3D, de radio R: { group, mat } (mat, el material del cuero, para el brillo cuando se puede golpear).
  *  M: la fábrica de materiales de quien la usa (la de la cancha guarda sus materiales para soltarlos al final) */
 export function bolaMalla(THREE, R, M = (o) => new THREE.MeshStandardMaterial(o)) {
   const T = THREE, group = new T.Group();
-  const tex = new T.CanvasTexture(cuero()); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
+  const tex = texCuero(T);
   const mat = M({ color: '#ffffff', map: tex, roughness: 0.62, metalness: 0, emissive: '#000000' });
   group.add(new T.Mesh(new T.SphereGeometry(R, 28, 18), mat));
   // el surco de la costura: un tubo fino y oscuro, a ras del cuero

@@ -468,7 +468,10 @@ const G_SOPLA = { ...REPOSO, c: [0, -0.01, 0], S: [6, 0, 0], S1: [3, 0, 0], N: [
   Rm: [-0.06, 1.12, 0.12], Rc: [-0.6, -1, 0], Rt: 60, Rw: -10 };
 const G_SACUDE = { ...REPOSO, S: [4, 0, -3], N: [6, 0, 0], Hd: [12, -12, 0], Rm: [-0.24, 0.86, 0.17], Rc: [-0.6, -1, -0.4], Rt: -20 };
 // (saluda a la grada: la mano abierta arriba, el codo doblado, de un lado a otro, y el cuerpo girado hacia ella)
-const G_SALUDA = { ...REPOSO, S: [-2, -6, 2], S1: [0, -4, 0], Hd: [-6, -10, 0], Rm: [-0.33, 1.36, 0.06], Rc: [-1, 0, -0.2], Rt: 20 };
+// (la mano, al lado de la cabeza y no encima: el codo abierto y algo bajo, el antebrazo de pie y la palma hacia la grada. Antes iba a
+// 1,36 m y casi en el centro, y el antebrazo se doblaba por encima de la cabeza, como quien se rasca; y se movía solo 8 cm, casi
+// quieta. El autor, 19 dic 2026: «el saludo, el movimiento no está bien»)
+const G_SALUDA = { ...REPOSO, S: [-2, -6, 2], S1: [0, -4, 0], Hd: [-6, -10, 0], Rm: [-0.41, 1.23, 0.10], Rc: [-1, -0.7, -0.1], Rt: 10 };
 const ola = (P, n, t0, dt, f) => Array.from({ length: n }, (_, i) => T(t0 + i * dt, f(P, i)));
 const GESTOS_NUEVO = {
   Celebrate: [T(0, REPOSO), T(0.18, G_CARGA), T(0.36, G_TIRA), T(0.52, G_REBOTE), T(0.70, G_TIRA), T(0.98, G_ARRIBA), T(1.42, G_ARRIBA), T(1.9, REPOSO)],
@@ -487,7 +490,8 @@ const GESTOS_NUEVO = {
   Sopla: [T(0, REPOSO), T(0.35, G_SOPLA), T(0.6, { ...G_SOPLA, Hd: [16, -12, 0] }), T(0.85, G_SOPLA), T(1.05, G_SACUDE),
     ...ola(G_SACUDE, 5, 1.13, 0.08, (P, i) => ({ ...P, Rw: i % 2 ? -30 : 30, Rm: [P.Rm[0], P.Rm[1] + (i % 2 ? 0.015 : -0.015), P.Rm[2]] })), T(1.75, REPOSO)],
   Suelta: [T(0, REPOSO), T(0.25, G_SACUDE), ...ola(G_SACUDE, 8, 0.33, 0.085, (P, i) => ({ ...P, Rw: i % 2 ? -32 : 32, Rm: [P.Rm[0] + (i % 2 ? 0.01 : -0.01), P.Rm[1] + (i % 2 ? 0.02 : -0.02), P.Rm[2]] })), T(1.3, REPOSO)],
-  Wave: [T(0, REPOSO), T(0.3, G_SALUDA), ...ola(G_SALUDA, 4, 0.5, 0.2, (P, i) => ({ ...P, Rm: [i % 2 ? -0.33 : -0.25, 1.36, i % 2 ? 0.06 : 0.09], Rt: i % 2 ? 20 : -10 })), T(1.5, REPOSO)],
+  // (el vaivén, girando el antebrazo sobre el codo: la mano va de fuera a dentro unos 12 cm y baja un poco en cada punta)
+  Wave: [T(0, REPOSO), T(0.3, G_SALUDA), ...ola(G_SALUDA, 4, 0.5, 0.2, (P, i) => ({ ...P, Rm: [i % 2 ? -0.47 : -0.35, 1.21, i % 2 ? 0.11 : 0.09], Rt: i % 2 ? 22 : -4 })), T(1.5, REPOSO)],
 };
 // (lo que el cuerpo nuevo no lleva: el aplauso)
 const SIN_NUEVO = new Set(['Celebrate3']);
