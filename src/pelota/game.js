@@ -110,6 +110,8 @@ const SERVE_DERIVA = 0.62;
 // de carrera y por el tempo de la pelota: cuanto más despacio va, antes, para que el golpe salga siempre en el 4)
 const saqueBaja = (b, y = SAQUE_Y) => b.v.y < 0 && b.p.y < y;
 const RECV_X = -COURT.W / 2 + 1.3, RECV_Z = COURT.CUADRO * 7;
+// (lo que se medía desde el rebote cuando estaba a 34,5 m: ahora está a 36, como en el frontón corto de verdad —rules.js—, y todo eso va 1,5 m más atrás)
+const REB_DZ = COURT.REBOTE - 34.5;
 // (el resto: lo que se despega de la pared el que resta mientras el otro sale a sacar, en metros, y lo que tarda en
 // reaccionar al saque respecto a un golpe cualquiera: lo está esperando)
 // (la vuelta a su sitio al acabar el tanto, vuelveAlSitio: cuándo echa a andar el que gana y el que pierde, en segundos; a qué
@@ -275,6 +277,9 @@ export const aimSide = (x) => Math.sign(x) * Math.min(1, Math.abs(x));
 // (dónde bota con el joystick del todo a la derecha: a 5 cm de la raya. Y lo que se acerca a la raya tiene un error propio,
 // que crece del 80 % del recorrido al tope: a tope, aun bien dado, una de cada tres o cuatro se va fuera; al 90 %, casi nunca)
 const RAYA = COURT.W / 2 - 0.05;
+// (el borde derecho del frontis: a 11 m de la pared izquierda —reglamento de la Federación Navarra, apartado 4—, menos su chapa vertical de
+// 15 cm; lo que da en ella o más allá es «lado». En la plaza libre, la raya de la cancha; en el trinquete no hay: la pared derecha)
+export const ladoX = () => FEEL.tipo === 'izquierda' ? -COURT.W / 2 + COURT.FRONT_W - 0.15 : COURT.W / 2;
 const errRaya = (g, ax, err) => g * (0.22 + err) * clamp((ax - 0.8) / 0.2, 0, 1);
 // (la dejada: la carga dice la altura, de rozar la chapa a unos 2 m; el joystick arriba o abajo afina 60 cm más, antes un
 // palmo: el autor, 28 nov 2026, «mucho más control sobre la dirección de la pelota en todos los golpes… arriba y abajo»)
@@ -307,7 +312,7 @@ function nombreReal(shot, sub, p, f) {
   if (shot === 'cortada') return { kind: 'cortada', sub: sub === 'cortDos' ? (f.pared ? 'cortDos' : '') : f.x < -2.2 ? 'cortPared' : f.x > 2.6 ? 'cortAncho' : '' };
   if (f.z < 7.5 && f.fy < 2.4) return { kind: 'dejada', sub: f.x > 1.2 ? 'dejadaAncho' : '' };
   if (shot === 'dejada') return resto();
-  if (f.z > 26.5) return { kind: shot === 'rebote' ? 'rebote' : 'largo', sub: '' };
+  if (f.z > 26.5 + REB_DZ) return { kind: shot === 'rebote' ? 'rebote' : 'largo', sub: '' };
   if (f.z > 22) return { kind: 'largo', sub: '' };
   if (shot === 'rebote' || shot === 'largo') return resto();
   const r = resto(); return r.kind !== 'normal' ? r : { kind: shot === 'pared' || shot === 'ancho' ? 'normal' : shot, sub };
@@ -336,7 +341,7 @@ function overLeft(p, v) {
 // va y, con la altura, lo largo que sale; y lo bien o mal que se pega, cuánto se aparta del punto. La pelota hace después lo que haría
 // de verdad: el bote, la diana del suelo, sale de la física. Solo la pared izquierda de un frontón de pared izquierda: en la plaza
 // libre y en el trinquete, el frontis. __dianaBote: como antes (el joystick, al bote)
-const DP = { bajo: COURT.CHAPA + 0.15, alto: COURT.FRONT_TOP - 0.3, paredAlto: COURT.LEFT_H - 0.9, paredBajo: 1.0, raya: COURT.W / 2 - 0.12 };
+const DP = { bajo: COURT.CHAPA + 0.15, alto: COURT.FRONT_TOP - 0.3, paredAlto: COURT.LEFT_H - 0.9, paredBajo: 1.0, get raya() { return ladoX() - 0.12; } };   // (raya: hasta la chapa del lado del frontis)
 // (la primera pared que toca la pelota —el frontis o la pared izquierda— y cuándo; o el suelo, si bota antes)
 function primeraPared(p, v, spin = 0) {
   const b = new Ball(); b.set({ ...p }, { ...v }); b.spin = spin; const out = [];
@@ -382,7 +387,7 @@ function mala(p, v, spin = 0) {
   const b = new Ball(); b.set({ ...p }, { ...v }); b.spin = spin; const out = []; let front = false;
   for (let t = 0; t < 6; t += 1 / 120) { out.length = 0; b.step(1 / 120, out);
     for (const e of out) {
-      if (e.type === 'front') { if (e.y < COURT.CHAPA + 0.05) return 'baja'; if (e.y > COURT.FRONT_TOP - 0.05) return 'alta'; front = true; }
+      if (e.type === 'front') { if (e.y < COURT.CHAPA + 0.05) return 'baja'; if (e.y > COURT.FRONT_TOP - 0.05) return 'alta'; if (!front && FEEL.tipo !== 'trinquete' && e.x > ladoX() - 0.05) return 'derecha'; front = true; }
       else if (e.type === 'left') { if (e.over || e.y > COURT.LEFT_LINE - 0.05) return 'alta'; }
       else if (e.type === 'back') { if (!front) return 'larga'; }   // (tras el frontis, el rebote es cancha: sigue)
       else if (e.type === 'floor') { if (!front) return 'corta'; if (e.z > (FEEL.tipo === 'plaza' ? COURT.L - 0.4 : COURT.REBOTE)) return 'larga'; if (FEEL.tipo !== 'trinquete' && e.x > COURT.W / 2 - 0.05) return 'derecha'; if (FEEL.tipo === 'plaza' && e.x < -COURT.W / 2 + 0.05) return 'izquierda'; return ''; }
@@ -435,7 +440,7 @@ function dianaPared(p, a, nat, spin, ruido) {
 }
 const TX_MIN = -COURT.W / 2 + 0.25;
 let TX_MAX = COURT.W / 2 - 0.15;
-const ponTope = () => { TX_MAX = FEEL.tipo === 'trinquete' ? COURT.W / 2 - 0.15 : COURT.W / 2 + 0.45; };
+const ponTope = () => { TX_MAX = FEEL.tipo === 'trinquete' ? COURT.W / 2 - 0.15 : ladoX() + 0.45; };   // (hasta un poco más allá de la chapa del lado del frontis: ladoX)
 const unfold = (r) => (r.left ? -COURT.W - r.land.x : r.land.x);
 function aimWide(p, lx, vel, spin = 0) {
   const ratio = PHYS.FRONT_FX / (spin ? PHYS.CUT_E : PHYS.FRONT_E);
@@ -1034,7 +1039,7 @@ export class PelotaGame {
         // atrás), que la devuelve; uno flojo no llega
         // (a tope basta: no hace falta además el joystick arriba, solo no tirarlo hacia abajo)
         const rebote = !this.cuatro && pow > 0.9 && aim.y > (dianaN ? -0.12 : -0.3) && q > 0.5 && S >= 2;   // (la tuya: con el joystick un poco abajo ya no va al rebote, y el salto de la diana es de 4 m y no de 13)
-        if (rebote) { shot = 'rebote'; landZ = clamp(28.8 + (S - 3) * 0.9 + (pow - 0.88) * 6, 26.5, 30.8); speed += 5 + (S - 3) * 2; }
+        if (rebote) { shot = 'rebote'; landZ = clamp(28.8 + (S - 3) * 0.9 + (pow - 0.88) * 6, 26.5, 30.8) + REB_DZ; speed += 5 + (S - 3) * 2; }   // (REB_DZ: el rebote, a 36 m)
         // (con el joystick arriba, más arriba en el frontis: un globo que pasa por encima del rival, para cuando está delante
         // tras una dejada o para que no la coja de aire; cuanto más arriba, más alto y más largo)
         // (28 nov: sin frenarla: antes, cuanto más arriba, más despacio, y como en lo alto del frontis ya no cabe más, botaba más
@@ -1211,7 +1216,7 @@ export class PelotaGame {
       }
       if (e.y < COURT.CHAPA) { this.emit({ type: 'front', ...e, chapa: true }); return this.point(receiver, 'chapa'); }
       if (e.y > COURT.FRONT_TOP) { this.emit({ type: 'front', ...e, alta: true }); return this.point(receiver, 'alta'); }   // (en la chapa de arriba)
-      if (e.x > COURT.W / 2 && FEEL.tipo !== 'trinquete') { this.emit({ type: 'front', ...e }); return this.point(receiver, 'lado'); }   // fuera de la raya lateral del frontis
+      if (e.x > ladoX() && FEEL.tipo !== 'trinquete') { this.emit({ type: 'front', ...e }); return this.point(receiver, 'lado'); }   // fuera de la chapa del lado del frontis (a 11 m de la pared izquierda)
       if (e.x < -COURT.W / 2 && FEEL.tipo === 'plaza') { this.emit({ type: 'front', ...e }); return this.point(receiver, 'ladoIzq'); }   // (en la plaza libre, también por la izquierda)
       R.front = true; R.bounces = 0;
       this.emit({ type: 'front', ...e });
@@ -1369,7 +1374,7 @@ export class PelotaGame {
   deepShot() {
     const R = this.rally; if (!R || R.bounces > 0) return false;
     const land = this.prediction().events.find(e => e.type === 'floor' && (e.n === 1 || (R.front && !e.n)));
-    return !!land && land.z > 27.5;
+    return !!land && land.z > 27.5 + REB_DZ;
   }
   /** Vista previa del golpe apuntado (el botón mantenido): desde donde se va a golpear (el sitio al que llega la
    *  pelota, o la mano en el saque), el golpe sin azar y su camino hasta el primer bote. null si aún no hay golpe. */
@@ -1560,7 +1565,7 @@ export class PelotaGame {
         // los diestros fallan más lo pegado a la pared izquierda (y lo muy bajo): menos cuanto más ágiles
         const b = this.ball.p, rally = this.mode === 'rally' && sd === 'rival';
         // (y lo que llega al fondo, junto al rebote, cuesta devolverlo bien)
-        const near = clamp((1.1 - (b.x + COURT.W / 2)) / 0.8, 0, 1), deep = clamp((b.z - 28.5) / 4, 0, 1);
+        const near = clamp((1.1 - (b.x + COURT.W / 2)) / 0.8, 0, 1), deep = clamp((b.z - 28.5 - REB_DZ) / 4, 0, 1);
         const wallErr = rally ? 0 : near * (0.55 - Q.agilidad * 0.09) + (b.y < 0.3 ? 0.2 - Q.agilidad * 0.04 : 0) + deep * (0.4 - Q.agilidad * 0.05);
         // lo que viene también cuenta: una cortada rápida y una dos paredes cuestan de restar (más cuanto más rápida y menos
         // a quien es ágil); de volea, te quitan tiempo
@@ -1915,12 +1920,12 @@ export class PelotaGame {
     for (const p of all) {
       // (tirándose: donde le lleva la estirada, hacia donde se lanzó; en el suelo, quieto, hasta que se levanta)
       if (p.est) { const e = p.est, sd = estAv((e.t += dt)) * e.k, h = Math.max(dt, 1e-3);
-        const nx = clamp(e.x0 + e.ux * sd, -COURT.W / 2 + 0.45, COURT.W / 2 + (FEEL.tipo === 'trinquete' ? -0.45 : 2.5)), nz = clamp(e.z0 + e.uz * sd, 2, COURT.L + 3);
+        const nx = clamp(e.x0 + e.ux * sd, -COURT.W / 2 + 0.45, COURT.W / 2 + (FEEL.tipo === 'trinquete' ? -0.45 : 2.5)), nz = clamp(e.z0 + e.uz * sd, 2, COURT.REBOTE);
         p.vx = (nx - p.x) / h; p.vz = (nz - p.z) / h; p.x = nx; p.z = nz; p.speed = Math.hypot(p.vx, p.vz); p.face = Math.atan2(e.ux, e.uz);
         if (e.t >= EST.libre) { p.est = null; p.vx = p.vz = 0; p.speed = 0; }
         continue; }
       p.x = clamp(p.x + p.vx * dt, -COURT.W / 2 + 0.45, COURT.W / 2 + (FEEL.tipo === 'trinquete' ? -0.45 : 2.5));   // (en el trinquete, la pared derecha)
-      p.z = clamp(p.z + p.vz * dt, 2, COURT.L + 3);
+      p.z = clamp(p.z + p.vz * dt, 2, COURT.REBOTE);
       const sp = Math.hypot(p.vx, p.vz); p.speed = sp;
       if (sp > 0.3) p.face = Math.atan2(p.vx, p.vz);
     }

@@ -19,11 +19,11 @@ const W = COURT.W;
 // lo que ocupa cada estilo más allá de la cancha y la grada (para buscarle sitio en el pueblo sin pisar casas)
 const CALLE_ACERA = 1.5, CALLE_FONDO = 6, IZQ_FONDO = 5;
 export function entornoExtent(estilo, CONTRA = 2.6) {
-  const E = { x0: -W / 2 - 0.6, x1: W / 2 + CONTRA + 3.3, z0: -0.8, z1: COURT.L + 3 + 0.4 };
+  const E = { x0: -W / 2 - 0.6, x1: W / 2 + CONTRA + 3.3, z0: -0.8, z1: COURT.REBOTE + 0.4 };
   if (estilo === 'iglesia') { E.x0 = -W / 2 - 6.4; E.z0 = -13; }   // (la torre, a la izquierda o, a la derecha, dentro de la huella de la grada)
   else if (estilo === 'consistorio') E.z0 = -10.8;
   else if (estilo === 'calle') { E.x0 = -W / 2 - 0.6 - IZQ_FONDO; E.x1 = W / 2 + CONTRA + CALLE_ACERA + CALLE_FONDO; }
-  else if (estilo === 'casas') { E.x0 = -W / 2 - 15; E.x1 = W / 2 + CONTRA + 16; E.z0 = -14; E.z1 = COURT.L + 3 + 24; }
+  else if (estilo === 'casas') { E.x0 = -W / 2 - 15; E.x1 = W / 2 + CONTRA + 16; E.z0 = -14; E.z1 = COURT.REBOTE + 24; }
   return E;
 }
 
@@ -90,7 +90,7 @@ function tejado(T, g, mat, xa, xb, za, zb, y, rise, ov = 0.5) {
 // las casas del pueblo alrededor del frontón (estilo casas): cuatro filas, detrás del frontis, a la izquierda (detrás de la
 // pared izquierda o, en la plaza libre, al otro lado de la plaza), a la derecha (detrás de la grada) y al fondo, pasado el
 // rebote; lejos de donde va la cámara del partido
-function casasAlrededor({ T, M, g, CONTRA, EXT = COURT.L + 3, roofCol, seed = 7 }) {
+function casasAlrededor({ T, M, g, CONTRA, EXT = COURT.REBOTE, roofCol, seed = 7 }) {
   let s = seed * 7 + 3; const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
   const roof = M({ color: roofCol, roughness: 0.82 }), lado = M({ color: '#d6cfc0', roughness: 0.92 });
   // (casas encaladas y de piedra, de los colores de los pueblos de Navarra; y unos árboles en los huecos)

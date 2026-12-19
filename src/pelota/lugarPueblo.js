@@ -50,7 +50,7 @@ export function casaDe(T, r, a, b, o = {}) {
  *  terreno y la calle de la derecha se cierra por sus dos cabos con un pretil. (Asentadas en el terreno, de las casas solo
  *  asomaba el tejado por detrás de la grada.) Donde el terreno sube por encima de la cancha, cada pieza se asienta en él. */
 export function plazaPueblo({ familia = 'central', estilo = 'plaza', seed = 7, fuera, libre = () => true, suelo = () => 0, ligero = false } = {}) {
-  const T = TIERRA[familia] || TIERRA.central, r = azar(seed * 13 + 5), L = COURT.L, out = [], E = fuera || { x0: -5.6, x1: 10.9, z0: -0.8, z1: L + 3.4 };
+  const T = TIERRA[familia] || TIERRA.central, r = azar(seed * 13 + 5), L = COURT.L, out = [], E = fuera || { x0: -5.6, x1: 10.9, z0: -0.8, z1: COURT.REBOTE + 0.4 };
   // (lo que sube y baja el terreno bajo una pieza: null si es demasiada cuesta)
   const terreno = (x0, x1, z0, z1, cuesta = 3.6) => { let mn = 1e9, mx = -1e9; for (let i = 0; i <= 3; i++) for (let j = 0; j <= 3; j++) { const h = suelo(x0 + (x1 - x0) * i / 3, z0 + (z1 - z0) * j / 3); mn = Math.min(mn, h); mx = Math.max(mx, h); } return mx - mn > cuesta ? null : { mn, mx, terraza: mx <= 0.6 && mn >= -3.4 }; };
   const toca = (x0, x1, z0, z1) => x0 < E.x1 + 0.8 && x1 > E.x0 - 0.8 && z0 < E.z1 + 0.8 && z1 > E.z0 - 0.8;

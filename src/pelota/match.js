@@ -1529,7 +1529,7 @@ export class PelotaMatch {
   // resaltada en amarillo y con su nombre y para qué sirve
   startTour() {
     this.hud.closePanel(); this.hud.controls(false); this.tour = { i: 0 };
-    const C = this.court, W = COURT.W, L = COURT.L, EXT = L + 3, RH = C.reboteH || 2.2, CO = C.contra || 2.6, T = this.T;
+    const C = this.court, W = COURT.W, L = COURT.L, EXT = COURT.REBOTE, RH = C.reboteH || 2.2, CO = C.contra || 2.6, T = this.T;
     if (!this.tourHi) {
       // (separados unos centímetros de la pared o del suelo; sin polygonOffset, que en algunos móviles los escondía detrás)
       const mat = new T.MeshBasicMaterial({ color: '#ff2bd6', transparent: true, opacity: 0.5, depthWrite: false, side: T.DoubleSide });

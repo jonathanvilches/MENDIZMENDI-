@@ -184,12 +184,12 @@ const THEMES = {
 };
 
 // el Labrit: contracancha ancha y la huella del edificio entero (con los torreones y la escalinata), para buscarle sitio en Iruña
-const LABRIT_CONTRA = 4.4;
+const LABRIT_CONTRA = 4.5;   // (la contracancha, de 4,5 m como mínimo en los frontones de competición: reglamento, apartado 4)
 // (la del Beti Jai, ancha como la de verdad: la cancha y la contracancha miden 20 m de ancho, y entre el frontis y la grada
 // cabe la fachada de tres calles de ventanas)
 const BJ_CONTRA = 7;
 // el frontón cubierto de los campeonatos: alto hasta el techo y contracancha algo más ancha (con la grada al lado)
-const HALL_H = 13, HALL_CONTRA = 3.4, HALL_ROWS = 7;
+const HALL_H = 13, HALL_CONTRA = 4.5, HALL_ROWS = 7;   // (HALL_CONTRA: 4,5 m, el mínimo del reglamento; antes 3,4)
 // el fondo de los balcones del público del trinquete, encima de las paredes de los lados (buildTrinquete)
 const TQ_BALCON = 2.4;
 // la grada del trinquete moderno, detrás de la pared derecha de cristal: dónde empieza (desde la pared), cuántas filas y
@@ -214,7 +214,7 @@ const ARQ = {
   peralta: { techo: 'sierra', alto: '#ece6d8', sobre: '#e4ddcc', claro: '#ebe5d6', derecha: 'claro', ventanas: 'none', fondo: '#d4c8b0' },
 };
 export function labritExtent() {
-  const W = COURT.W, EXT = COURT.L + 3, xr = W / 2 + LABRIT_CONTRA, zf = EXT + 0.3, xa = -W / 2 - 0.6, xb = xr + 14.6, za = -1.0, zb = zf + 14.6;
+  const W = COURT.W, EXT = COURT.REBOTE, xr = W / 2 + LABRIT_CONTRA, zf = EXT + 0.3, xa = -W / 2 - 0.6, xb = xr + 14.6, za = -1.0, zb = zf + 14.6;
   return { x0: xa - 4.9, x1: xb + 4.9, z0: za - 4.9, z1: zb + 6.5 };
 }
 
@@ -244,7 +244,7 @@ export class PelotaCourt {
     this.marcadorEstilo = opts.marcador || MIT?.marcador || (!TRQ && !opts.labrit ? 'led' : null); this.marcadorTitulo = opts.marcadorTitulo || '';
     const BJ = MIT?.tipo === 'betijai';   // (el Beti Jai de Madrid, al aire libre con su grada curva de cuatro pisos: betiJai)
     const DRY = HALL || !!opts.labrit || !!th.roof;   // (bajo techo: las caras de dentro, sin chorreones de lluvia)
-    const W = C.W, L = C.L, EXT = L + 3, CONTRA = opts.labrit ? LABRIT_CONTRA : TRQ ? 0 : HALL ? (MIT?.contra || HALL_CONTRA) : BJ ? BJ_CONTRA : 2.6;   // (el trinquete, sin contracancha: pared)   // (el Labrit, con su contracancha ancha de tarima)
+    const W = C.W, L = C.L, EXT = C.REBOTE, CONTRA = opts.labrit ? LABRIT_CONTRA : TRQ ? 0 : HALL ? (MIT?.contra || HALL_CONTRA) : BJ ? BJ_CONTRA : 2.6;   // (el trinquete, sin contracancha: pared)   // (el Labrit, con su contracancha ancha de tarima)
     // (lo que rodea al frontón de la calle de cada pueblo: la plaza con su grada, la iglesia, la casa consistorial o la
     // calle entre casas: src/pelota/entorno.js)
     const EST = this.estilo = !opts.labrit && !HALL ? (opts.estilo || 'plaza') : null, CALLE = EST === 'calle', NOGRADA = CALLE || BJ;   // (sin la grada de la plaza: la calle y el Beti Jai, que tiene la suya)
@@ -326,57 +326,61 @@ export class PelotaCourt {
     base.position.set((bx0 + bx1) / 2, -BH / 2 - 0.02, fl / 2 - 0.3); base.receiveShadow = true; g.add(base);
 
     // --- frontis con la chapa y la raya de arriba
+    // (EL FRONTIS, DE 11 M DE ANCHO —17 dic 2026; reglamento de la Federación Navarra, apartado 4: «otra tercera [chapa], vertical, limita la
+    // anchura del frontis, separada 11 metros de la pared izquierda»—: llega 1 m por encima de la contracancha, hasta su chapa vertical. XF, su
+    // borde derecho; FWD, el ancho de la caja, con lo que se mete en la pared izquierda; FCX, su centro. En el trinquete y en la plaza libre, como antes)
+    const XF = this.frontisX = W / 2 + (TRQ || PLZ ? 0 : C.FRONT_W - W), FWD = XF + W / 2 + 0.6, FCX = (XF - W / 2 - 0.6) / 2;
     let frontAlt = null;   // (el relieve de la sillería: las llagas hundidas)
     const frontTex = canvasTex(T, 1024, 1024, (c, w, h) => {
       if (th.stone) { const ac = document.createElement('canvas'); ac.width = c.canvas.width; ac.height = c.canvas.height; const ag = ac.getContext('2d'); ag.scale(TEX_K, TEX_K);
-        ashlar(c, w, h, W + 0.6, C.FRONT_H, th.stone, ag, th.stonePaleta || null, th.stoneTam || null, th.stoneLlaga || null, th.stoneJunta ?? 3, th.stoneSombra ?? 0.14); frontAlt = relieveDeLienzo(T, ac, 5, 1.2); ac.width = ac.height = 1;
+        ashlar(c, w, h, FWD, C.FRONT_H, th.stone, ag, th.stonePaleta || null, th.stoneTam || null, th.stoneLlaga || null, th.stoneJunta ?? 3, th.stoneSombra ?? 0.14); frontAlt = relieveDeLienzo(T, ac, 5, 1.2); ac.width = ac.height = 1;
         // (el filo oscuro que rodea la sillería por dentro del marco, como en Ziordia: th.stoneFilo)
-        if (th.stoneFilo) { const px = w / (W + 0.6), py = h / C.FRONT_H; c.strokeStyle = th.stoneFilo; c.lineWidth = 0.06 * px; c.strokeRect(0.6 * px + 0.03 * px, (C.FRONT_H - C.FRONT_TOP) * py, (W - 0.06) * px, (C.FRONT_TOP - C.CHAPA) * py); } }
+        if (th.stoneFilo) { const px = w / (FWD), py = h / C.FRONT_H; c.strokeStyle = th.stoneFilo; c.lineWidth = 0.06 * px; c.strokeRect(0.6 * px + 0.03 * px, (C.FRONT_H - C.FRONT_TOP) * py, (XF + W / 2 - 0.06) * px, (C.FRONT_TOP - C.CHAPA) * py); } }
       else { c.fillStyle = th.frontis; c.fillRect(0, 0, w, h); grain(c, w, h, 16000, 0.06); grain(c, w, h, 5000, 0.05, false);
         // (th.granito: el frontis de placas de piedra moteada, cada una de su tono, con su junta fina, como el de Urroz)
-        if (th.granito) { const px = w / (W + 0.6), py = h / C.FRONT_H, lw = 0.62, lh = 0.31, rr = ((s0) => () => (s0 = (s0 * 16807) % 2147483647) / 2147483647)(53);
-          for (let j = 0, y = 0; y < C.FRONT_H; y += lh, j++) for (let x = (j % 2) * -lw / 2; x < W + 0.6; x += lw) { const k = (rr() - 0.5) * 0.16; c.fillStyle = k > 0 ? `rgba(255,250,240,${k})` : `rgba(20,14,8,${-k})`; c.fillRect(x * px + 0.5, h - (y + lh) * py + 0.5, lw * px - 1, lh * py - 1); }
+        if (th.granito) { const px = w / (FWD), py = h / C.FRONT_H, lw = 0.62, lh = 0.31, rr = ((s0) => () => (s0 = (s0 * 16807) % 2147483647) / 2147483647)(53);
+          for (let j = 0, y = 0; y < C.FRONT_H; y += lh, j++) for (let x = (j % 2) * -lw / 2; x < FWD; x += lw) { const k = (rr() - 0.5) * 0.16; c.fillStyle = k > 0 ? `rgba(255,250,240,${k})` : `rgba(20,14,8,${-k})`; c.fillRect(x * px + 0.5, h - (y + lh) * py + 0.5, lw * px - 1, lh * py - 1); }
           for (let i = 0; i < 26000; i++) { const v = rr(); c.fillStyle = v < 0.5 ? `rgba(30,24,20,${0.06 + rr() * 0.12})` : `rgba(250,244,232,${0.05 + rr() * 0.1})`; c.fillRect(rr() * w, rr() * h, 1 + rr() * 2.4, 1 + rr() * 2); }
           c.fillStyle = 'rgba(30,26,22,.22)'; for (let y = 0; y < C.FRONT_H; y += lh) c.fillRect(0, h - y * py - 0.5, w, 1); } }
-      weather(c, w, h, C.FRONT_H, W + 0.6, DRY, th.juntas ?? !th.calibrado);
-      if (!th.stone) paredVivida(c, w, h, W + 0.6, C.FRONT_H, { dry: DRY, base: th.frontis || '#808080', semilla: 5 + (opts.wallName || '').length, chorreo: th.calibrado ? 0.6 : 1 });
+      weather(c, w, h, C.FRONT_H, FWD, DRY, th.juntas ?? !th.calibrado);
+      if (!th.stone) paredVivida(c, w, h, FWD, C.FRONT_H, { dry: DRY, base: th.frontis || '#808080', semilla: 5 + (opts.wallName || '').length, chorreo: th.calibrado ? 0.6 : 1 });
       // (las marcas de los pelotazos, donde más se da: de la chapa a unos cuatro metros, más hacia la pared izquierda;
       // claras en las paredes oscuras y en la sillería gris, oscuras en las pintadas de color. th.marcas: cuántas, de 0 a 3)
       { const lum = rgb(th.stone || th.frontis).reduce((a, v) => a + v, 0) / 765, MK = th.marcas ?? 1;
-        if (MK > 0) marcasPelota(c, w, h, W + 0.6, C.FRONT_H, { n: Math.round(340 * MK), cx: 0.6 + W / 2 - (PLZ ? 0 : 1.1), sx: PLZ ? 3 : MK > 2 ? 3.4 : 2.5, cy: MK > 2 ? 3.6 : 2.3, sy: MK > 2 ? 2.2 : 1.15, claras: th.marcasClaras ?? (lum < 0.42 || !!th.stone), fuerza: (th.stone ? 0.8 : 1) * (MK > 2 ? 1.6 : 1), semilla: 11 }); }
-      if (!PLZ) sombraEsquina(c, w, h, W + 0.6, C.FRONT_H, 'izq', 1.5, 0.3);   // (la esquina con la pared izquierda, en sombra)
-      sombraEsquina(c, w, h, W + 0.6, C.FRONT_H, 'abajo', 1.2, 0.18);
+        if (MK > 0) marcasPelota(c, w, h, FWD, C.FRONT_H, { n: Math.round(340 * MK), cx: 0.6 + W / 2 - (PLZ ? 0 : 1.1), sx: PLZ ? 3 : MK > 2 ? 3.4 : 2.5, cy: MK > 2 ? 3.6 : 2.3, sy: MK > 2 ? 2.2 : 1.15, claras: th.marcasClaras ?? (lum < 0.42 || !!th.stone), fuerza: (th.stone ? 0.8 : 1) * (MK > 2 ? 1.6 : 1), semilla: 11 }); }
+      if (!PLZ) sombraEsquina(c, w, h, FWD, C.FRONT_H, 'izq', 1.5, 0.3);   // (la esquina con la pared izquierda, en sombra)
+      sombraEsquina(c, w, h, FWD, C.FRONT_H, 'abajo', 1.2, 0.18);
       // (sin el nombre del pueblo: va solo en la pared izquierda)
       // (la raya de arriba y la del lado derecho ya no se pintan aquí: van en el sombreador del frontis, rayasCara, más abajo)
     });
     // trasera del frontis (da a la calle): el nombre y «FRONTÓN» sobre la pared
     const backTex = canvasTex(T, 1024, 1024, (c, w, h) => {
-      if (th.stone) ashlar(c, w, h, W + 0.6, C.FRONT_H, th.stone);
-      else if (th.brick) bricks(c, w, h, W + 0.6, C.FRONT_H, '#a85c3e');
+      if (th.stone) ashlar(c, w, h, FWD, C.FRONT_H, th.stone);
+      else if (th.brick) bricks(c, w, h, FWD, C.FRONT_H, '#a85c3e');
       else { c.fillStyle = FUERA; c.fillRect(0, 0, w, h); grain(c, w, h, 16000, 0.06); grain(c, w, h, 5000, 0.05, false); }
-      weather(c, w, h, C.FRONT_H, W + 0.6);
+      weather(c, w, h, C.FRONT_H, FWD);
       // (solo el nombre del pueblo, nunca el rótulo «FRONTÓN»: el escudo va solo en la pared izquierda)
       paintName(c, opts.wallName || '', w / 2, h * 0.39, w * 0.6, h * 0.05, '#fdfaf2');
     });
     const frontEnd = canvasTex(T, 256, 1024, (c, w, h) => { if (th.stone) ashlar(c, w, h, 0.8, C.FRONT_H, th.stone); else { c.fillStyle = FUERA; c.fillRect(0, 0, w, h); grain(c, w, h, 6000, 0.06); grain(c, w, h, 2000, 0.05, false); } weather(c, w, h, C.FRONT_H, 0.8); });
     const frontMat = M({ map: frontTex });
     if (frontAlt) { const kr = th.stoneRelieve ?? 1; frontMat.normalMap = frontAlt; frontMat.normalScale = new T.Vector2(kr, kr); }   // (stoneRelieve: lo hundidas que van las llagas; casi nada en las placas de Ziordia, a hueso)
-    else ponRelieve(T, frontMat, 'pintura', W + 0.6, C.FRONT_H, 0.9);
+    else ponRelieve(T, frontMat, 'pintura', FWD, C.FRONT_H, 0.9);
     // (sus rayas, calculadas como las del suelo: la de arriba, bajo la chapa de arriba; la del lado derecho; en la plaza libre,
     // también la del izquierdo; y la de la chapa de abajo, que de lejos crece hacia arriba para no quedarse en menos de dos
     // píxeles y medio. La cara +z de la caja: su u va de izquierda a derecha y su v, de abajo arriba)
     // (rayaFrontis: la raya del lado derecho del frontis, si no es del color de las del suelo: la amarilla del Ogueta)
-    rayasCara(T, frontMat, { uv: `vec2(${f4(-0.3 - (W + 0.6) / 2)} + uv.x * ${f4(W + 0.6)}, uv.y * ${f4(C.FRONT_H)})`, line: th.rayaFrontis || th.line, mark: th.mark, cuerpo: `
+    rayasCara(T, frontMat, { uv: `vec2(${f4(FCX - FWD / 2)} + uv.x * ${f4(FWD)}, uv.y * ${f4(C.FRONT_H)})`, line: th.rayaFrontis || th.line, mark: th.mark, cuerpo: `
 ${th.rayaArriba === false ? '' : `
   r = max(r, franja(p.y, ${f4(C.FRONT_TOP + 0.01)}, 0.12, wy, -1.0));`}
   r = max(r, franja(p.y, ${f4(C.CHAPA - 0.04)}, 0.08, wy, 1.0));
-  a = max(a, raya(p.x - ${f4(W / 2 - 0.062)}, 0.062, wx));${PLZ ? `
+  a = max(a, raya(p.x - ${f4(XF - 0.062)}, 0.062, wx));${PLZ ? `
   a = max(a, raya(p.x + ${f4(W / 2)}, 0.062, wx));` : ''}` });
-    const front = new T.Mesh(new T.BoxGeometry(W + 0.6, C.FRONT_H, 0.8), [M({ map: frontEnd }), M({ map: frontEnd }), M({ color: th.stone || FUERA }), M({ color: th.stone || FUERA }), frontMat, M({ map: backTex })]);
-    front.position.set(-0.3, C.FRONT_H / 2, -0.4); front.castShadow = true; front.receiveShadow = true; front.name = 'frontis'; g.add(front);
+    const front = new T.Mesh(new T.BoxGeometry(FWD, C.FRONT_H, 0.8), [M({ map: frontEnd }), M({ map: frontEnd }), M({ color: th.stone || FUERA }), M({ color: th.stone || FUERA }), frontMat, M({ map: backTex })]);
+    front.position.set(FCX, C.FRONT_H / 2, -0.4); front.castShadow = true; front.receiveShadow = true; front.name = 'frontis'; g.add(front);
     // albardilla de piedra que remata el frontis y la pared izquierda
     const capMat = M({ color: th.cap, roughness: 0.8 });
-    const cap = new T.Mesh(new T.BoxGeometry(W + 0.9, 0.24, 1.05), capMat); cap.position.set(-0.3, C.FRONT_H + 0.12, -0.4); cap.castShadow = true; g.add(cap);
+    const cap = new T.Mesh(new T.BoxGeometry(FWD + 0.3, 0.24, 1.05), capMat); cap.position.set(FCX, C.FRONT_H + 0.12, -0.4); cap.castShadow = true; g.add(cap);
     // el marcador, a la derecha del frontis y en la misma pared, como en los frontones de verdad: sin postes. En los de la
     // calle, el frontis sigue sobre la contracancha (sin raya: ahí ya es fuera, y la pelota que da ahí es «lado») y el
     // marcador va pegado a ese trozo; en los cubiertos, a la pared de delante de la contracancha. Con los nombres y los
@@ -384,11 +388,11 @@ ${th.rayaArriba === false ? '' : `
     // lo alto de dos postes, vuelto hacia la cancha; y antes aún, encima del frontis
     { const bc = this.bigCanvas = document.createElement('canvas'); bc.width = 512; bc.height = 288;
       const bt = this.bigTex = srgb(T, new T.CanvasTexture(bc));
-      const xe = W / 2 + CONTRA + 1.2, ew = xe - W / 2;   // (hasta dónde sigue el frontis en los de la calle)
+      const xe = W / 2 + CONTRA + 1.2, ew = xe - XF;   // (hasta dónde sigue el frontis en los de la calle)
       // (el de cada mítico, de su tamaño y a su altura: el pequeño de leds del Atano III, sala.marcadorAncho y marcadorY)
       const MS = this.mitico || {}, bw = MS.marcadorAncho || (HALL ? 3.8 : BJ ? 2.6 : Math.min(3.6, ew - 0.4)), bh = bw * 288 / 512, by = MS.marcadorY ?? (BJ ? 4.05 : 3.9) + bh / 2;   // (grande: se lee desde el rebote)
       // (en el Beti Jai, en su fachada: en la calle de en medio, entre la puerta y el óculo)
-      const bx = HALL ? W / 2 + 0.8 + bw / 2 : BJ ? W / 2 + 0.3 + (CONTRA + 0.3) / 2 : W / 2 + ew / 2 + 0.05, zw = HALL ? -0.5 : 0;   // (zw: la cara de la pared)
+      const bx = HALL ? XF + 0.5 + bw / 2 : BJ ? W / 2 + 0.3 + (CONTRA + 0.3) / 2 : XF + ew / 2 + 0.05, zw = HALL ? -0.5 : 0;   // (zw: la cara de la pared)
       if (!HALL && !opts.labrit && !BJ) {   // (en el Beti Jai, junto al frontis está su fachada, que baja hasta el suelo)
         const eh = Math.min(C.FRONT_H, by + bh / 2 + 1.6);
         const extTex = canvasTex(T, 512, 1024, (c, w, h) => {
@@ -398,9 +402,9 @@ ${th.rayaArriba === false ? '' : `
         });
         const lado = M({ map: frontEnd }), arriba = M({ color: th.stone || FUERA }), cara = M({ map: extTex });
         const ext = new T.Mesh(new T.BoxGeometry(ew, eh, 0.8), [lado, lado, arriba, arriba, cara, cara]);
-        ext.position.set(W / 2 + ew / 2, eh / 2, -0.4); ext.castShadow = true; ext.receiveShadow = true; ext.name = 'frontis-contracancha'; g.add(ext);
-        const capE = new T.Mesh(new T.BoxGeometry(ew + 0.15, 0.24, 1.05), capMat); capE.position.set(W / 2 + ew / 2 + 0.075, eh + 0.12, -0.4); capE.castShadow = true; g.add(capE);
-        this.frontisExt = { x: W / 2 + ew / 2, z: -0.4, w: ew, d: 0.8 };   // (su caja de colisión: con las demás, más abajo)
+        ext.position.set(XF + ew / 2, eh / 2, -0.4); ext.castShadow = true; ext.receiveShadow = true; ext.name = 'frontis-contracancha'; g.add(ext);
+        const capE = new T.Mesh(new T.BoxGeometry(ew + 0.15, 0.24, 1.05), capMat); capE.position.set(XF + ew / 2 + 0.075, eh + 0.12, -0.4); capE.castShadow = true; g.add(capE);
+        this.frontisExt = { x: XF + ew / 2, z: -0.4, w: ew, d: 0.8 };   // (su caja de colisión: con las demás, más abajo)
       }
       const B = this.bigBoard = new T.Group(); B.position.set(bx, 0, zw); B.name = 'marcador-frontis'; g.add(B);
       const big = new T.Mesh(new T.PlaneGeometry(bw, bh), new T.MeshBasicMaterial({ map: bt, toneMapped: false })); big.position.set(0, by, 0.125); B.add(big);
@@ -443,24 +447,26 @@ ${th.rayaArriba === false ? '' : `
           c.font = `${CR.peso || 600} ${fs}px ${CR.fuente === 'cond' ? '"PL Rotulo", "Arial Narrow", Arial' : '"PL Texto", "Helvetica Neue", Arial'}, sans-serif`; c.fillStyle = CR.color || '#f2f2ee'; c.fillText(CR.texto, cx - (CR.flecha ? fs * 0.6 : 0), cy);
           if (CR.flecha) { const tw = c.measureText(CR.texto).width, ax = cx + tw / 2 - fs * 0.35; c.fillStyle = CR.flecha; for (const d of [0, fs * 0.42]) { c.beginPath(); c.moveTo(ax + d, cy - fs * 0.32); c.lineTo(ax + d + fs * 0.34, cy); c.lineTo(ax + d, cy + fs * 0.32); c.lineTo(ax + d + fs * 0.12, cy); c.closePath(); c.fill(); } } } }
     });
-    const chapa = this.chapa = new T.Mesh(new T.BoxGeometry(W, C.CHAPA, 0.07), [M({ color: th.chapa, roughness: 0.6 }), M({ color: th.chapa, roughness: 0.6 }), M({ color: th.chapa, roughness: 0.6 }), M({ color: th.chapa, roughness: 0.6 }),
+    const chapa = this.chapa = new T.Mesh(new T.BoxGeometry(XF + W / 2, C.CHAPA, 0.07), [M({ color: th.chapa, roughness: 0.6 }), M({ color: th.chapa, roughness: 0.6 }), M({ color: th.chapa, roughness: 0.6 }), M({ color: th.chapa, roughness: 0.6 }),
       M(th.chapaMetal ? { map: chapaTex, normalMap: chapaAlt, metalness: 0.25, roughness: 0.42, emissive: '#000000' } : { map: chapaTex, normalMap: chapaAlt, roughness: 0.66, emissive: '#000000' }), M({ color: th.chapa })]);
-    chapa.position.set(0, C.CHAPA / 2, 0.035); chapa.castShadow = false; chapa.receiveShadow = true; g.add(chapa);
+    chapa.position.set((XF - W / 2) / 2, C.CHAPA / 2, 0.035); chapa.castShadow = false; chapa.receiveShadow = true; g.add(chapa);
     this.chapaMat = chapa.material[4];
     // el remate: la chapa doblada de arriba, que sale un poco más y hace sombra sobre el panel
-    const chapaTop = new T.Mesh(new T.BoxGeometry(W, 0.045, 0.1), M({ color: th.chapa, metalness: th.chapaMetal ? 0.35 : 0, roughness: 0.5 }));
-    chapaTop.position.set(0, C.CHAPA - 0.0625, 0.05); chapaTop.castShadow = true; g.add(chapaTop);
+    const chapaTop = new T.Mesh(new T.BoxGeometry(XF + W / 2, 0.045, 0.1), M({ color: th.chapa, metalness: th.chapaMetal ? 0.35 : 0, roughness: 0.5 }));
+    chapaTop.position.set((XF - W / 2) / 2, C.CHAPA - 0.0625, 0.05); chapaTop.castShadow = true; g.add(chapaTop);
     // (la raya, donde siempre: lo que da por debajo es chapa. Un centímetro más gruesa que la chapa: con su cara en el mismo
     // plano que la de la chapa, las dos se peleaban y, según el fotograma, se veía una u otra; de lejos parpadeaba. Y, por si
     // a lo lejos se queda en menos de un píxel, detrás, en el frontis, su franja del sombreador, de dos píxeles y medio)
-    const chapaLine = new T.Mesh(new T.BoxGeometry(W, 0.08, 0.08), M({ color: th.mark, roughness: 0.6 }));
-    chapaLine.position.set(0, C.CHAPA, 0.04); g.add(chapaLine);
+    const chapaLine = new T.Mesh(new T.BoxGeometry(XF + W / 2, 0.08, 0.08), M({ color: th.mark, roughness: 0.6 }));
+    chapaLine.position.set((XF - W / 2) / 2, C.CHAPA, 0.04); g.add(chapaLine);
     // y arriba, como en los frontones de verdad, otra chapa: la franja de metal por encima de la raya de arriba del frontis
     // (lo que da ahí es fuera, y suena a chapa) con su colchón, el remate doblado que sobresale, como el de la de abajo
     const chapaArribaMat = M({ color: th.marco || th.chapa, metalness: th.chapaMetal && !th.marco ? 0.3 : 0, roughness: 0.48 }), hA = C.FRONT_H - C.FRONT_TOP;   // (con marco, del color del marco: el azul del Erminea de Isaba o de Ziordia)
     // (th.chapaArriba false: los frontones de pueblo que no la tienen, que son casi todos los de la calle: la pared sigue hasta arriba)
-    if (th.chapaArriba !== false) { const chapaArriba = new T.Mesh(new T.BoxGeometry(W, hA, 0.05), chapaArribaMat); chapaArriba.position.set(0, C.FRONT_TOP + hA / 2, 0.025); chapaArriba.receiveShadow = true; chapaArriba.name = 'chapa-arriba'; g.add(chapaArriba);
-      const colchonArriba = new T.Mesh(new T.BoxGeometry(W, 0.06, 0.11), chapaArribaMat); colchonArriba.position.set(0, C.FRONT_TOP + 0.03, 0.055); colchonArriba.castShadow = true; g.add(colchonArriba); }
+    if (th.chapaArriba !== false) { const chapaArriba = new T.Mesh(new T.BoxGeometry(XF + W / 2, hA, 0.05), chapaArribaMat); chapaArriba.position.set((XF - W / 2) / 2, C.FRONT_TOP + hA / 2, 0.025); chapaArriba.receiveShadow = true; chapaArriba.name = 'chapa-arriba'; g.add(chapaArriba);
+      const colchonArriba = new T.Mesh(new T.BoxGeometry(XF + W / 2, 0.06, 0.11), chapaArribaMat); colchonArriba.position.set((XF - W / 2) / 2, C.FRONT_TOP + 0.03, 0.055); colchonArriba.castShadow = true; g.add(colchonArriba); }
+      // (y la vertical del lado derecho, a 11 m de la pared izquierda: lo que da en ella o más allá es «lado»)
+      if (XF > W / 2 + 0.01) { const chV = new T.Mesh(new T.BoxGeometry(0.15, C.FRONT_H - C.CHAPA, 0.05), chapaArribaMat); chV.position.set(XF - 0.075, (C.FRONT_H + C.CHAPA) / 2, 0.025); chV.receiveShadow = true; chV.name = 'chapa-lado'; g.add(chV); }
 
     const nIzq0 = g.children.length;   // (desde aquí, lo de la pared izquierda: en la plaza libre no está y en el trinquete va al fondo de la galería)
     // --- pared izquierda (lisa, con la raya roja de arriba). También en la calle: antes era la fila de casas, con fachadas
@@ -1058,7 +1064,7 @@ ${th.rayaArriba === false ? '' : `
     const winM = new T.MeshBasicMaterial({ color: '#d9ecf6' });
     for (let z = 2.5; z < zf; z += 4.2) { const wn = new T.Mesh(new T.PlaneGeometry(1.1, 1.0), winM); wn.position.set(xa + 0.02, 11.6, z); wn.rotation.y = Math.PI / 2; g.add(wn); box(0.08, 1.2, 1.3, white, xa + 0.04, 11.6, z); }
     // el frontis con su raya blanca alrededor (arriba y a la derecha) y la franja clara de abajo
-    box(W + 0.2, 0.14, 0.06, white, -0.1, C.FRONT_TOP, 0.04); box(0.14, C.FRONT_TOP, 0.06, white, W / 2 - 0.05, C.FRONT_TOP / 2, 0.04);
+    { const XF = this.frontisX ?? W / 2; box(XF + W / 2 + 0.2, 0.14, 0.06, white, (XF - W / 2 - 0.2) / 2, C.FRONT_TOP, 0.04); box(0.14, C.FRONT_TOP, 0.06, white, XF - 0.07, C.FRONT_TOP / 2, 0.04); }   // (a 11 m de la pared izquierda)
     // --- techo: a la izquierda, liso y claro sobre la cancha; a la derecha, el gran lucernario con la fila de focos
     const xs = W / 2 + 0.6;
     const ceil = new T.Mesh(new T.PlaneGeometry(xs - xa, zb - za), M({ color: '#d9cdb3', roughness: 0.95 })); ceil.rotation.x = Math.PI / 2; ceil.position.set((xa + xs) / 2, HW - 0.2, (za + zb) / 2); g.add(ceil);
@@ -1245,17 +1251,18 @@ ${th.rayaArriba === false ? '' : `
     // sigue, como en Irañeta: el frontis acaba en la raya amarilla y el verde continúa)
     // (desde el mismo canto del frontis: antes empezaba 30 cm más allá y, donde no había marco que lo tapara, por esa
     // rendija se veía el cielo de fuera, una raya azul clara a la derecha del frontis, como en Irañeta y en el Navarra Arena)
-    if (!TQ) box(xr - W / 2, C.FRONT_H, 0.6, A.frente ? M({ color: A.frente, roughness: 0.92 }) : bloquesTex ? bloquesM(xr - W / 2, C.FRONT_H) : wallM, (xr + W / 2) / 2, C.FRONT_H / 2, A.frente ? -0.31 : za).name = 'pared-contracancha';
+    const XF = this.frontisX ?? W / 2;   // (el borde derecho del frontis, de 11 m)
+    if (!TQ) box(xr - XF, C.FRONT_H, 0.6, A.frente ? M({ color: A.frente, roughness: 0.92 }) : bloquesTex ? bloquesM(xr - XF, C.FRONT_H) : wallM, (xr + XF) / 2, C.FRONT_H / 2, A.frente ? -0.31 : za).name = 'pared-contracancha';
     // (el zócalo de otro color al pie de la pared de delante de la contracancha, A.zocalo: el verde oscuro de Urroz)
-    if (!TQ && A.zocalo) box(xr - (W / 2 + 0.3), 0.7, 0.04, M({ color: A.zocalo, roughness: 0.8 }), (xr + W / 2 + 0.3) / 2, 0.35, za + 0.32).name = 'zocalo';
+    if (!TQ && A.zocalo) box(xr - (XF + 0.3), 0.7, 0.04, M({ color: A.zocalo, roughness: 0.8 }), (xr + XF + 0.3) / 2, 0.35, za + 0.32).name = 'zocalo';
     // el marco del frontis por su lado derecho (el Erminea de Isaba, Ziordia, Igantzi): la franja de color que lo cierra,
     // fuera de la cancha, sobre la pared de delante de la contracancha
     // (o solo el filo, de 10 cm, como el blanco del Atano III: marcoLado 'fino')
     if (th.marco && A.marcoLado && !TQ) { const mm = M({ color: A.marcoColor || th.marco, roughness: 0.6 }), fino = A.marcoLado === 'fino', sw = fino ? 0.1 : 0.32, an = A.marcoLadoAncho || 0.5;   // (marcoLadoAncho: el de la franja, la azul ancha de Isaba)
-      if (!fino) box(an, C.FRONT_H + (A.marcoArriba || 0), 0.04, mm, W / 2 + 0.3 + an / 2, (C.FRONT_H + (A.marcoArriba || 0)) / 2, za + 0.32).name = 'marco-lado';
+      if (!fino) box(an, C.FRONT_H + (A.marcoArriba || 0), 0.04, mm, XF + 0.3 + an / 2, (C.FRONT_H + (A.marcoArriba || 0)) / 2, za + 0.32).name = 'marco-lado';
       // (y por encima del frontis, marcoArriba metros más: el azul que lo enmarca por arriba)
-      if (!fino && A.marcoArriba) box(W + 0.6 + an, A.marcoArriba, 0.04, mm, (W + 0.6 + an) / 2 - W / 2 - 0.3, C.FRONT_H + A.marcoArriba / 2, za + 0.32).name = 'marco-lado';
-      box(sw, C.FRONT_H, 0.3, mm, W / 2 + sw / 2, C.FRONT_H / 2, -0.18).name = 'marco-lado'; }
+      if (!fino && A.marcoArriba) box(XF + W / 2 + 0.6 + an, A.marcoArriba, 0.04, mm, (XF + W / 2 + 0.6 + an) / 2 - W / 2 - 0.3, C.FRONT_H + A.marcoArriba / 2, za + 0.32).name = 'marco-lado';
+      box(sw, C.FRONT_H, 0.3, mm, XF + sw / 2, C.FRONT_H / 2, -0.18).name = 'marco-lado'; }
     // el fondo, detrás de la contracancha y de la grada (el rebote ya llega al techo)
     // (con la grada del fondo, sala.gradaFondo, la pared empieza donde la grada lateral, y delante de la contracancha va el
     // murete azul, de lo que mide el rebote: encima, la grada)

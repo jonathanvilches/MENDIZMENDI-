@@ -11,21 +11,26 @@ const PILOTA_APP = typeof window !== 'undefined' && (!!window.__PILOTA__ || /[?&
 
 export const COURT = {
   W: 10,            // ancho de la cancha (m)
-  L: 31.5,          // largo jugable: 9 cuadros de 3,5 m
+  // (LAS MEDIDAS DEL FRONTÓN CORTO DE 36 M —17 dic 2026; el autor: «ajusta y mejora las infraestructuras de todos los frontones y que se
+  // parezcan lo máximo a los reales»; reglamento de juego de la Federación Navarra, apartado 4—: 36 m del frontis al rebote, con los diez
+  // cuadros de 3,5 m; el frontis, de 10 m de alto con la chapa de abajo a 1 m y 11 m de ancho desde la pared izquierda; la pared izquierda
+  // y el rebote, con su chapa de arriba a 10 m. Antes, 34,5 m, nueve cuadros, el frontis de 10 de ancho y la pared con su raya a 8 m)
+  L: 35,            // largo jugable: 10 cuadros de 3,5 m
   CUADRO: 3.5,
-  FRONT_H: 10,      // altura del frontis
-  FRONT_TOP: 9.85,  // raya superior del frontis: por encima es fuera (la chapa de arriba, de 15 cm, hasta los 10 m: reglamento FNPV, apartado 4)
+  FRONT_H: 10.2,    // altura del frontis, con la chapa de arriba (de 10 a 10,2 m)
+  FRONT_TOP: 10,    // raya superior del frontis: por encima es fuera (la chapa de arriba, a 10 m del suelo: reglamento FNPV, apartado 4)
+  FRONT_W: 11,      // ancho del frontis desde la pared izquierda: llega 1 m por encima de la contracancha (su chapa vertical, a 11 m)
   CHAPA: 1,         // la chapa: la pelota tiene que dar por encima (su borde de arriba, a 1 m del suelo: reglamento FNPV, apartado 4)
-  LEFT_H: 8.5,      // altura de la pared izquierda
-  LEFT_LINE: 8,     // su raya roja: por encima es mala
+  LEFT_H: 10.2,     // altura de la pared izquierda, con su chapa de arriba
+  LEFT_LINE: 10,    // su chapa de arriba, a 10 m: por encima es mala
   FALTA: 14,        // cuadro 4: el saque tiene que botar más allá…
   PASA: 24.5,       // …y antes del cuadro 7
   // radio visible de la pelota, algo mayor que la real para verla bien. En Herri Pilota, junto a pelotaris de 1,80 m, 6 cm
   // (12 de lado a lado, algo más que la de verdad, que en la mano mide 9): con 10 parecía un balón (el autor, 2 dic 2026:
   // «En HERRI pilota adapta el frontón y las pelotas a los nuevos jugadores»). La física bota y rebota con este mismo radio
   BALL_R: PILOTA_APP ? 0.06 : 0.1,
-  REBOTE: 34.5,     // el rebote: la pared de atrás, a 3 m de la última raya
-  REBOTE_H: 8.5,     // tan alto como la pared izquierda
+  REBOTE: 36,       // el rebote: la pared de atrás, a 36 m del frontis (1 m después de la raya del cuadro 10)
+  REBOTE_H: 10.2,   // tan alto como la pared izquierda, con su chapa a 10 m
 };
 
 // Física (en «tiempo de juego»: según el nivel, la pelota va algo más despacio que la de verdad o a su velocidad, tempo)
@@ -299,10 +304,10 @@ export const TEXT = {
     levels: { iniciacion: 'Iniciación', facil: 'Fácil', normal: 'Normal', dificil: 'Difícil', experto: 'Experto' },
     // las partes del frontón, una a una con la cámara (cada zona tiene su nombre, y hay que saberlo para seguir el juego)
     tour: { btn: 'Partes del frontón', next: 'Siguiente', prev: 'Anterior', end: 'Volver', parts: [
-      ['Frontis', 'La pared de delante. Toda pelota tiene que dar en ella, por debajo de la raya de arriba.'],
+      ['Frontis', 'La pared de delante, de 10 metros de alto y 11 de ancho. Toda pelota tiene que dar en ella, entre la chapa de abajo y la de arriba.'],
       ['Chapa', 'La franja de abajo del frontis, con su raya roja. Si la pelota da ahí, el tanto se pierde.'],
       ['Pared izquierda', 'Con los números de los cuadros. Se puede jugar a ella, pero por debajo de su raya roja.'],
-      ['Cancha', 'El suelo de juego, en cuadros de 3,5 metros. La pelota tiene que botar dentro.'],
+      ['Cancha', 'El suelo de juego: 36 metros del frontis al rebote, en diez cuadros de 3,5 metros. La pelota tiene que botar dentro.'],
       ['Falta', 'La raya del cuadro 4. El saque tiene que botar más allá; si bota antes, es falta.'],
       ['Pasa', 'La raya del cuadro 7. Si el saque bota más allá, es pasa: se repite el saque una vez y, si vuelve a ser pasa, se pierde el tanto.'],
       ['Contracancha', 'La franja de la derecha, fuera de la cancha. Si la pelota bota ahí, es fuera.'],
@@ -341,7 +346,7 @@ export const TEXT = {
       corta: ['¡Falta!', 'No ha llegado al frontis.'],
       alta: ['¡Fuera!', 'Ha dado por encima de la raya del frontis.'],
       pared: ['¡Fuera!', 'Ha dado en la pared izquierda por encima de la raya roja.'],
-      lado: ['¡Fuera!', 'Ha dado en el frontis fuera de la raya de la derecha.'],
+      lado: ['¡Fuera!', 'Ha dado en la chapa del lado derecho del frontis o más allá.'],
       ladoIzq: ['¡Fuera!', 'Ha dado en el frontis fuera de la raya de la izquierda.'],
       red: ['¡Falta!', 'Ha ido a la red de la galería.'],
       fuera: ['¡Fuera!', 'Ha botado fuera de la cancha.'],
@@ -446,10 +451,10 @@ export const TEXT = {
     level: 'Maila', rulesTitle: 'Arauak eta kontrolak', moreTitle: 'Aukera gehiago', optTabs: ['Partida', 'Arauak', 'Kontrolak'], optBack: 'Itzuli', energy: 'Energia', menu: 'Partidaren menua', pelotaT: 'Pilota', salirPartido: 'Partidatik irten', estadoEn: ['Freskoa', 'Nekatzen', 'Lehertuta!'], pot: 'Indarra', camDyn: ['Kamera dinamikoa', 'Kamerak pilotari jarraitzen dio eta kolpe indartsuekin mugitzen da.'], camFija: ['Kamera finko klasikoa', 'Goian, atzean eta geldirik, lehengo telebistan bezala: kantxa osoa ikusten da kamera mugitu gabe.'], plano: ['Kamera', { general: 'Orokorra', fija: 'Finkoa', detras: 'Zure atzetik' }, (n) => `Kamera: ${n}`], vsTap: 'Ukitu hasteko', fronton: (t) => `Frontoia · ${t}`, card: ['Abi', 'Ind', 'Esk'], ovr: 'Batez', friendly: 'Lagunarteko partida',
     levels: { iniciacion: 'Hasiera', facil: 'Erraza', normal: 'Normala', dificil: 'Zaila', experto: 'Aditua' },
     tour: { btn: 'Frontoiaren atalak', next: 'Hurrengoa', prev: 'Aurrekoa', end: 'Itzuli', parts: [
-      ['Frontisa', 'Aurreko horma. Pilota orok bertan jo behar du, goiko marraren azpitik.'],
+      ['Frontisa', 'Aurreko horma, 10 metro garai eta 11 zabal. Pilota orok bertan jo behar du, beheko eta goiko txapen artean.'],
       ['Txapa', 'Frontisaren beheko zerrenda, bere marra gorriarekin. Pilotak bertan jotzen badu, tantoa galtzen da.'],
       ['Ezker horma', 'Koadroen zenbakiekin. Bertara jo daiteke, baina bere marra gorriaren azpitik.'],
-      ['Kantxa', 'Jokoaren lurra, 3,5 metroko koadroetan. Pilotak barruan egin behar du bote.'],
+      ['Kantxa', 'Jokoaren lurra: 36 metro frontisetik errebotera, 3,5 metroko hamar koadrotan. Pilotak barruan egin behar du bote.'],
       ['Falta', '4. koadroko marra. Sakeak haratago egin behar du bote; lehenago egiten badu, falta da.'],
       ['Pasa', '7. koadroko marra. Sakeak haratago egiten badu bote, pasa da: sakea behin errepikatzen da eta, berriro pasa bada, tantoa galtzen da.'],
       ['Kontrakantxa', 'Eskuineko zerrenda, kantxatik kanpo. Pilotak bertan bote egiten badu, kanpo da.'],
@@ -487,7 +492,7 @@ export const TEXT = {
       corta: ['Falta!', 'Ez da frontisera iritsi.'],
       alta: ['Kanpo!', 'Frontiseko marraren gainetik jo du.'],
       pared: ['Kanpo!', 'Ezkerreko paretan marra gorriaren gainetik jo du.'],
-      lado: ['Kanpo!', 'Frontisean eskuineko marratik kanpo jo du.'],
+      lado: ['Kanpo!', 'Frontisaren eskuineko txapan edo haratago jo du.'],
       ladoIzq: ['Kanpo!', 'Frontisean ezkerreko marratik kanpo jo du.'],
       red: ['Falta!', 'Galeriako sarera joan da.'],
       fuera: ['Kanpo!', 'Kantxatik kanpo egin du bote.'],
