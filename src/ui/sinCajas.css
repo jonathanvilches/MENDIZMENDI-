@@ -745,7 +745,7 @@ html:root body:not(#sc#sc) .rsm-t .pz-res { width: 28px; height: 28px; margin: 0
 html:root body:not(#sc#sc) .rsm-marca { flex: 1; display: flex; align-items: center; justify-content: center; gap: 22px; padding: 10px 0; }
 html:root body:not(#sc#sc) .rsm-marca > span { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
 html:root body:not(#sc#sc) .rsm-marca b { font: 400 72px/.85 var(--f-display, 'MZ Display'), sans-serif; font-variant-numeric: tabular-nums; }
-html:root body:not(#sc#sc) .rsm-marca i { max-width: 12ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 14px/1.1 var(--f-cond, 'MZ Cond'), sans-serif; font-style: normal; letter-spacing: .12em; text-transform: uppercase; }
+html:root body:not(#sc#sc) .rsm-marca i { max-width: 18ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 14px/1.1 var(--f-cond, 'MZ Cond'), sans-serif; font-style: normal; letter-spacing: .12em; text-transform: uppercase; }
 html:root body:not(#sc#sc) .rsm-marca em { font: 400 40px/1 var(--f-display, 'MZ Display'), sans-serif; font-style: normal; color: #a99bd6; }
 html:root body:not(#sc#sc) .rsm .azul { color: var(--rs-azul-t); }
 html:root body:not(#sc#sc) .rsm .rojo { color: var(--rs-rojo-t); }

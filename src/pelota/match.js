@@ -1652,7 +1652,8 @@ export class PelotaMatch {
     // la experiencia (ui/sinCajas.css, 26). Los aros y el mapa de los golpes se quitaron: menos es más
     const eu = this.lang === 'eu', L = eu ? { fin: 'Partidaren amaiera', res: 'Emaitza', clave: 'Une gakoa', tu: 'Zu', rival: 'Aurkaria', reto: 'Erronka' } : { fin: 'Final del partido', res: 'Resultado', clave: 'Momento clave', tu: 'Tú', rival: 'Rival', reto: 'Reto' };
     L.tu = splitName(this.names.you).name || L.tu; L.rival = splitName(this.names.rival).name || L.rival;   // (las columnas, por sus nombres: nunca «Tú»)
-    const nom = (w) => esc(splitName(this.label(w)).name || this.label(w)), sc = e.score || g.score || {}, clave = RE || reto ? '' : this.claveDe(g);
+    // (los nombres, sin el pueblo, también por parejas: «AMAIA (LEITZA) · UNAI» no cabía y salía en dos líneas)
+    const nom = (w) => esc(this.nomLimpio(w) || this.label(w)), sc = e.score || g.score || {}, clave = RE || reto ? '' : this.claveDe(g);
     const tit = `<b class="rsm-t">${pzResultado(!!e.win)}<span>${titulo}</span></b>`;
     const izq = RE ? `<small class="rsm-k">${L.res}</small>${tit}<div class="rsm-reto"><b>${RE.n}<small>/${RETOS[RE.kind].estrellas[2]}</small></b>${estrellas}</div><p class="rsm-metas"><b>${RT.metas}</b> ${this.retoMetas(RE.kind)}${antes ? `<br>${RT.mejor(Math.max(antes, RE.n))}` : ''}</p>`
       : reto ? `<small class="rsm-k">${L.res}</small>${tit}<div class="rsm-reto"><b>${e.best}<small>/${g.target}</small></b></div>`
@@ -2759,7 +2760,12 @@ export class PelotaMatch {
     if (g.mode === 'match' && !this.sillasG && grp) { try { this.sillas = sillasDe(C.contra ?? 2.6, !!g.pairs); this.sillasG = montaSillas(T, this.sillas); grp.add(this.sillasG); } catch (e) { console.warn('sillas', e); this.sillasG = true; } }
     // pelota
     // (y en el descanso, mientras están sentados: se quedaba flotando en el aire donde acabó el tanto, a la altura de las cabezas)
-    if (g.phase === 'intro' || g.phase === 'end' || (this.desc?.dentro && !this.desc?.fuera)) C.hideBall();
+    // (ENTRE TANTOS, SIN CORTES DE PLANO —la realización dinámica apagada en las opciones—: la pelota se recoge menguando donde ha
+    // quedado y aparece creciendo en la mano de quien la tiene, al empezar la espera del saque. Antes saltaba de golpe, a la vista, de 7
+    // a 17 m: de donde cayó a la mano. Con la realización, el salto va escondido en el corte de plano y no hace falta. 19 dic 2026)
+    const recoge = g.phase === 'point' && !this.camDyn && !this.replay && !this.tour ? Math.max(0, Math.min(1, (g.phaseT - 1.1) / 0.3)) : 0;
+    if (recoge > 0) this.bolaRecoge = true;
+    if (g.phase === 'intro' || g.phase === 'end' || (this.desc?.dentro && !this.desc?.fuera) || recoge >= 1) C.hideBall();
     // (la del saque, mientras va en la mano —esperando, yendo al saque y hasta que la suelta al botarla—, quieta)
     else C.showBall(g.ball.p, h && h.hittable ? 0.6 + 0.4 * Math.sin(this.t * 14) : 0, !this.replay && (g.phase === 'serveWait' || (g.phase === 'servePrep' && g.phaseT < 0.13)));
     // aros de ayuda
@@ -3338,6 +3344,8 @@ export class PelotaMatch {
       }
       // (junto al cuerpo, la pelota a su tamaño; crece al de siempre según sale del saque, que de lejos hay que verla)
       else if (!this.replay && g.phase === 'rally' && g.rally?.serve && g.rally.hits === 1 && g.phaseT < 0.3) esc = EN_MANO + (1 - EN_MANO) * (g.phaseT / 0.3);
+      // (la recogida de entre tantos, sin cortes de plano: mengua al final del tanto y crece en la mano al empezar la espera del saque)
+      if (this.bolaRecoge) { if (g.phase === 'point') esc *= Math.max(0.05, 1 - recoge); else if (g.phase === 'serveWait') { const k = Math.min(1, g.phaseT / 0.3); esc *= 0.05 + 0.95 * k * k * (3 - 2 * k); if (k >= 1) this.bolaRecoge = false; } else this.bolaRecoge = false; }
       if (esc !== 1 || this.escSaque) { C.ball.scale.setScalar(esc); this.escSaque = esc !== 1; } }
     this.bolaDeLaMano(C, grp);
     // y ninguna mano atraviesa la pelota, nunca: la red final, con todos ya colocados
