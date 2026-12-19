@@ -3199,10 +3199,16 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       // (y desde que pulsas, ya se mueve —el autor, 17 dic 2026: «que cuando pulsemos el botón de cualquier golpeo el pelotari golpee. Haga el
       // movimiento del golpeo»—: con la pelota lejos, arma algo más despacio —hasta 0,6 de su ritmo— para llegar atrás cuando toca, y llega
       // frenando, sin pararse en seco; sin pelota a la vista, a su ritmo)
+      // (19 dic 2026: SIN LLEGAR ANTES DE TIEMPO. El autor: «seguimos mejorando… las posturas de golpeo y movimientos». Medido en partido
+      // —tools/_tmp-ver/_sonda-humano.mjs y _analiza-brazogolpe.mjs—: pulsando a los 0,75 s, el brazo armaba al menos al 60 % de su ritmo, llegaba
+      // atrás 0,3 s antes de soltar y se quedaba quieto ahí —la mano a menos de 0,35 m/s en 12 de 20 golpes—. Ahora, con la pelota aún lejos,
+      // primero se coloca —hasta t0— y arma cuando queda el tiempo justo para hacerlo a buen ritmo, al menos al 45 % del suyo: llega atrás
+      // cuando toca soltar)
       if (carga) { const tcC = st.ge.tcCarga ?? tc, nat = tcC != null ? (G.arma - g.t) / Math.max(0.04, tcC - 0.03) : 1;
         g.guardia = false; g.coloca = false;
-        const frena = Math.min(1, 0.15 + (G.arma - g.t) / 0.06);
-        g.t = Math.min(G.arma, g.t + dt * ritmo(Math.min(RITMO.arma[1], Math.max(0.6, nat))) * frena); }
+        if (tcC != null && nat < 0.45 && g.t <= t0 + 1e-4) { g.t = Math.min(t0, g.t + dt * Math.max(t0, 0.01) / 0.35); g.coloca = true; g.vel = null; }
+        else { const frena = Math.min(1, 0.15 + (G.arma - g.t) / 0.06);
+          g.t = Math.min(G.arma, g.t + dt * ritmo(Math.min(RITMO.arma[1], Math.max(0.45, nat))) * frena); } }
       else if (tc != null && tc <= G.imp - g.t) { g.fase = 'baja'; g.guardia = false; }
       else { const queda = tc != null ? tc - bajada : null, nat = queda != null ? (G.arma - g.t) / Math.max(0.04, queda - (g.sostiene || 0)) : 1.2;
         g.guardia = queda != null && g.t <= t0 + 1e-4 && nat < 0.85;
