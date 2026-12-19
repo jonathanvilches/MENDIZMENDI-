@@ -161,7 +161,9 @@ export class Comentarios {
     if (L.length > 1) { const pos = (k) => this.oidas.lastIndexOf(k), nuevas = L.filter(k => pos(k) < 0);
       L = nuevas.length ? nuevas : [...L].sort((a, b) => pos(a) - pos(b)).slice(0, Math.max(1, Math.ceil(L.length / 3))); }
     if (!L.length) return null;
-    if (/^(j|t|e|r|o)-|^m-(racha|corta|iguala|igualado|escapa|remonta|empieza|mitad|ados|atres|cansado)/.test(g) && enGrupo <= 2 && this.n - (this.gUso[g] ?? -99) < (enGrupo === 1 ? 8 : 6)) return null;
+    // (las de nombre también esperan: cada pelotari tiene una sola frase por tipo, y en una racha salía «Iñigo está imparable» tres
+    // tantos seguidos; 19 dic 2026)
+    if (/^(j|t|e|r|o)-|^n-(racha|tanto|falla|saque|remonta|golazo)-|^m-(racha|corta|iguala|igualado|escapa|remonta|empieza|mitad|ados|atres|cansado)/.test(g) && enGrupo <= 2 && this.n - (this.gUso[g] ?? -99) < (enGrupo === 1 ? 8 : 6)) return null;
     const k = L[Math.floor(Math.random() * L.length)]; this.ult[g] = k; this.dichas.add(k); this.gUso[g] = this.n;
     this.rec.push(k); if (this.rec.length > 40) this.rec.shift();
     { const i = this.oidas.indexOf(k); if (i >= 0) this.oidas.splice(i, 1); this.oidas.push(k); if (this.oidas.length > N_OIDAS) this.oidas.splice(0, this.oidas.length - N_OIDAS);

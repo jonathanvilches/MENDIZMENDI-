@@ -1,10 +1,10 @@
-# Frases nuevas para los comentaristas (propuesta, 19 dic 2026)
+# Frases nuevas para los comentaristas (grabadas el 19 dic 2026)
 
 Medido en un partido entero: los comentaristas quieren hablar unas 90 veces por partido y casi siempre tienen frase nueva,
 pero en estas jugadas se piden tanto que sus frases se repiten en cada partido o cada dos (el sotamano se nombra 7 veces
 por partido y solo tiene 4 frases; el cansancio del descanso, 1). Con estas 61 frases, cada una aguanta al menos tres
 partidos sin repetirse. Todas valen para chicos y chicas (sin «cansado/cansada», «el rival/la rival»), así que no hace
-falta grabar dos versiones. Mismas voces de siempre: **Mikel (M)** y **Edurne (E)**. Nada se graba hasta que el autor diga.
+falta grabar dos versiones. Mismas voces de siempre: **Mikel (M)** y **Edurne (E)**. El autor dijo «Sí, adelante» y están grabadas y dentro del juego (29 de Mikel y 32 de Edurne).
 
 ## Sotamano
 - M · ¡Por abajo!
