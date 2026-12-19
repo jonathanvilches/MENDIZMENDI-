@@ -308,10 +308,10 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
   // postura, y de ahí no se mueve hasta estar de pie)
   for (const L of piernas) {
     const Jy = L.J.y - BAJA, Jz = L.J.z, Ky = Jy - L.L1 * Math.cos(L.thS), Kz = Jz + L.L1 * Math.sin(L.thS);
-    L.Asy = Ky - L.L2 * Math.cos(L.thS - L.kS); L.Asz = Kz + L.L2 * Math.sin(L.thS - L.kS);
+    L.Asy = Ky - L.L2 * Math.cos(L.thS - L.kS); L.Asz = Kz + L.L2 * Math.sin(L.thS - L.kS); L.Ksz = Kz;   // (Ksz: hasta dónde llega la rodilla sentado)
   }
   // (de pie, delante del asiento: lo que avanza la cadera para quedar encima de los pies)
-  const AVANZA = (piernas[0].Asz - piernas[0].A.z + piernas[1].Asz - piernas[1].A.z) / 2;
+  const AVANZA = (piernas[0].Asz - piernas[0].A.z + piernas[1].Asz - piernas[1].A.z) / 2, RODILLA = 0.03;   // (RODILLA: lo que puede adelantarse la rodilla al levantarse; ver postura)
   const padre = B.Hips.parent;
   // ── las manos ──
   // Los personajes no tienen huesos en los dedos: hacia dónde mira la palma y hacia dónde apuntan los dedos se mide en la
@@ -654,9 +654,21 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
   /** La postura: u de 0 (sentado) a 1 (de pie); salto y agacha, en metros; brazos: la postura de los brazos (arriba). */
   function postura({ u = 0, salto = 0, agacha = 0, inclina = 0, giro = 0, ladeo = 0, cabeza = 0, cabeceo = 0, brazos = null }) {
     reposo();
-    const dz = AVANZA * suave(0, 0.6, u), dy = -BAJA * (1 - suave(0.15, 1, u)) - agacha + salto;
-    B.Hips.position.copy(padre.worldToLocal(_v.set(H0.x, H0.y + dy, H0.z + dz)));
+    let dz = AVANZA * suave(0, 0.6, u); const dy = -BAJA * (1 - suave(0.15, 1, u)) - agacha + salto;
     const e = suave(0.3, 1, u), w = agacha ? 0 : suave(0.85, 1, u);
+    // (AL LEVANTARSE, LAS RODILLAS NO PASAN DE DONDE ESTABAN SENTADO. El autor, 19 dic 2026: «los vecinos… a veces se levantan, se chocan con
+    // la pared, contra las vallas. Estas cosas no pueden fallar». La cadera avanzaba sobre los pies cuando aún estaba baja, y con los tobillos
+    // quietos las rodillas salían unos 35 cm hacia delante: en la primera fila atravesaban el antepecho —visto en el Navarra Arena— y en las
+    // demás, la butaca de delante —en el Labrit, 133 de 180 la tienen a menos de medio metro—. Ahora la cadera solo avanza lo que deja la
+    // rodilla quieta, como se levanta uno entre dos filas: primero sube el culo con el cuerpo echado hacia delante y luego se estiran las piernas)
+    // (también de pie, al agacharse para saltar: las rodillas se adelantaban 11 cm; así la cadera va un poco atrás, como en un salto de verdad)
+    if (u > 0) {
+      const rod = (z) => { let m = -Infinity; for (const L of piernas) { const Ay = L.Asy + (L.A.y - L.Asy) * e + salto, [th] = pierna(L.J.y + dy - Ay, L.Asz - (L.J.z + z), L.L1, L.L2); m = Math.max(m, L.J.z + z + L.L1 * Math.sin(th) - L.Ksz); } return m; };
+      if (rod(dz) > RODILLA) { let a = 0, b = dz; for (let k = 0; k < 18; k++) { const c = (a + b) / 2; if (rod(c) > RODILLA) b = c; else a = c; }
+        // (y mientras la cadera va retrasada, el cuerpo algo más echado hacia delante, que el peso vaya sobre los pies)
+        inclina += 0.35 * (dz - a) / Math.max(1e-3, AVANZA); dz = a; }
+    }
+    B.Hips.position.copy(padre.worldToLocal(_v.set(H0.x, H0.y + dy, H0.z + dz)));
     for (const L of piernas) {
       const Ay = L.Asy + (L.A.y - L.Asy) * e + salto, Az = L.Asz;
       let [th, ka] = pierna(L.J.y + dy - Ay, Az - (L.J.z + dz), L.L1, L.L2);
@@ -942,6 +954,14 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
       m4.compose(v.set(s[0], yI[i], s[2]), q.setFromEuler(e.set(0, yawI[i], 0)), s3.setScalar(k * height / 1.5));
       m4.toArray(mats, i * 16);
     } }
+  let tardePend = false;
+  function llegaTarde() {
+    tardePend = false; const tarde = [];
+    for (let i = 0; i < n; i++) { const C = F[figs[i]].clips; if (C.camina && C.subeN && C.dePie && libre(i)) tarde.push(i); }
+    let quedan = Math.min(6, Math.ceil(n * 0.03));
+    for (const i of tarde.sort(() => Math.random() - 0.5).slice(0, 30)) { if (quedan <= 0) break; const q = salida(i); if (!q) continue;
+      pz[i] = 3; pt0[i] = 0; pdir[i] = q[0]; plar[i] = q[1]; pdur[i] = 8 + Math.random() * 80; lista.push(i); quedan--; }
+  }
   let F = null, cerca = null, medio = null, lejos = null, resp = null, hasta = -1, pend = null, pendTodos = false, pendLado = null, sucio = true, pick = 0, nNear = 0;
   const near = new Int32Array(n);
   group.listo = cocinaPublico(set, asiento != null ? asiento / (height / 1.5) : null).then(G => {
@@ -952,8 +972,8 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
     lejos = F.map((f, k) => { const im = mallaPublico(f, Math.max(1, cuenta[k]), false); group.add(im); return im; });
     // (LOS QUE LLEGAN TARDE: el autor, 13 dic, «alguno que llegue y se siente». Al empezar, unos pocos de las puntas de las filas aún no han
     // llegado: su asiento, vacío; a lo largo del primer rato del partido llegan por su fila, se vuelven hacia el frontón y se sientan)
-    const tarde = []; for (let i = 0; i < n; i++) { const C = F[figs[i]].clips; if (C.camina && C.subeN && C.dePie) { const d = libre(i); if (d) tarde.push([i, d]); } }
-    tarde.sort(() => Math.random() - 0.5).slice(0, Math.min(6, Math.ceil(n * 0.03))).forEach(([i, d]) => { pz[i] = 3; pt0[i] = 0; pdir[i] = d; plar[i] = 3 + Math.random() * 2.5; pdur[i] = 8 + Math.random() * 80; lista.push(i); });
+    // (se eligen en el primer cuadro, ya con el frontón en la escena: solo los que tienen sitio para llegar por su fila; ver hueco)
+    tardePend = true;
   }).catch(err => {
     // (si no se puede, el público de antes, con sus dos posturas)
     console.warn('público animado', err);
@@ -1022,8 +1042,9 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
   const GIRO = 0.7, DELANTE = 0.1, VEL = 0.85, LARGO = 14, PG = 0.6;   // (PG: el ritmo de los pasos al girarse)
   // ¿hacia qué lado de su fila no tiene a nadie? (+1, -1 o 0: por ninguno). Los de su fila: a la misma altura, en la misma
   // línea de asientos (a menos de 35 cm hacia delante o hacia atrás)
-  function libre(i) {
-    const y0 = yawI[i], rx = Math.cos(y0), rz = -Math.sin(y0), fx = Math.sin(y0), fz = Math.cos(y0), si = spots[i]; let mas = true, menos = true;
+  function libre(i, crudo = false) {
+    // (por el eje de su fila —spots[i][3]—, no por cómo está sentado, que va algo torcido a propósito: ver hueco)
+    const y0 = spots[i][3], rx = Math.cos(y0), rz = -Math.sin(y0), fx = Math.sin(y0), fz = Math.cos(y0), si = spots[i]; let mas = true, menos = true;
     // (con los de su fila de este grupo y con los del resto de la grada, los retratos: vecinos)
     const N2 = n + vecinos.length;
     // (con margen: cualquiera a menos de medio metro de su fila —por delante o por detrás— y a su altura le cierra el paso; el autor, 15 dic 2026:
@@ -1031,7 +1052,53 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
     for (let j = 0; j < N2 && (mas || menos); j++) { if (j === i) continue; const sj = j < n ? spots[j] : vecinos[j - n]; if (Math.abs(sj[1] - si[1]) > 0.3) continue;
       const dx = sj[0] - si[0], dz = sj[2] - si[2], al = dx * rx + dz * rz, cr = dx * fx + dz * fz; if (Math.abs(cr) > 0.5 || Math.abs(al) > LARGO) continue;
       if (al > 0.05) mas = false; else if (al < -0.05) menos = false; }
+    if (crudo) return [mas, menos];
     return mas && menos ? (Math.random() < 0.5 ? 1 : -1) : mas ? 1 : menos ? -1 : 0;
+  }
+  // SIN CHOCAR CON NADA AL ANDAR (19 dic 2026; el autor: «hay que revisar también los movimientos de los vecinos, que a veces se levantan, se
+  // chocan con la pared, contra las vallas. Estas cosas no pueden fallar»). Dos fallos, medidos con rayos en cada frontón
+  // (tools/_tmp-ver/_vecinos-choques.mjs): el que salía andaba 3 a 5,5 m por su fila sin mirar qué había —en el Jito Alai, dos de las
+  // puntas se metían en la barandilla a 60 y 80 cm; en el Labrit, uno en la escalera a 3,4 m—; y andaba hacia donde estaba sentado, que va
+  // torcido a propósito hasta 8°, con lo que en cinco metros se desviaba hasta 80 cm, contra su banco o contra la fila de delante. Ahora
+  // anda por el eje de la fila, y antes de salir se mira cuánto sitio libre hay por delante de su banco —a la altura del tobillo, de la cadera
+  // y del hombro—: anda hasta medio metro antes de lo primero que encuentre, y si no hay ni 2,5 m, no se va: se levanta un rato y se sienta
+  // (y con suelo: cada medio metro del camino, un rayo hacia abajo; donde falta el suelo —la grada se acaba, baja una escalera— o hay algo a la
+  // altura del banco, se para antes. En el Jito Alai, el de la punta de la fila de arriba seguía andando pasado el final de la grada)
+  // (cada rayo mira solo las mallas cuya caja toca su recorrido: con todas, el techo —«sierras», «malla-techo»— hacía cada rayo cuatro veces más caro)
+  const rc = new THREE.Raycaster(), _o = new THREE.Vector3(), _d = new THREE.Vector3(), _w = new THREE.Vector3(), _p = new THREE.Vector3(), _bS = new THREE.Box3(), ABAJO = new THREE.Vector3(0, -1, 0);
+  let solidos = null, cajas = null, raizS = null;
+  const MARGEN = 0.5, PARA_IR = 2.5, LEJOS = 6.5, PASO_SUELO = 0.5;
+  function rayo(o, d, far) {
+    _bS.makeEmpty().expandByPoint(o).expandByPoint(_p.copy(o).addScaledVector(d, far)).expandByScalar(0.03);
+    const L = []; for (let k = 0; k < solidos.length; k++) if (cajas[k].intersectsBox(_bS)) L.push(solidos[k]);
+    if (!L.length) return null; rc.set(o, d); rc.far = far; const g = rc.intersectObjects(L, false); return g.length ? g[0] : null;
+  }
+  function hueco(i, lado, dbg = null) {
+    let raiz = group; while (raiz.parent) raiz = raiz.parent;
+    if (raiz === group) return 0;   // (aún fuera de la escena: no se sabe, así que no anda)
+    if (raizS !== raiz) { raizS = raiz; const mios = new Set(); group.traverse(o => mios.add(o)); solidos = []; cajas = []; raiz.updateMatrixWorld(true);
+      raiz.traverse(o => { if (!o.isMesh || mios.has(o) || o.isSkinnedMesh || o.isSprite || o.isPoints || o.isLine) return;
+        const m = Array.isArray(o.material) ? o.material[0] : o.material; if (m && m.transparent && m.opacity < 0.3) return;
+        const bb = new THREE.Box3(); if (o.isInstancedMesh) { o.computeBoundingBox(); bb.copy(o.boundingBox); } else { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); bb.copy(o.geometry.boundingBox); }
+        bb.applyMatrix4(o.matrixWorld); solidos.push(o); cajas.push(bb); }); }
+    group.updateMatrixWorld();
+    const s = spots[i], yr = s[3], fx = Math.sin(yr), fz = Math.cos(yr), sc = kI[i] * height / 1.5, DEL = Math.max(DELANTE, (F[figs[i]].avanza || 0) * sc);
+    _w.set(0, 0, 0); group.localToWorld(_w); _d.set(Math.cos(yr) * lado, 0, -Math.sin(yr) * lado); group.localToWorld(_d).sub(_w).normalize();
+    let min = LEJOS;
+    for (const h of [0.2, 0.85, 1.4]) { _o.set(s[0] + fx * DEL, yI[i] + h * sc, s[2] + fz * DEL); group.localToWorld(_o); const g = rayo(_o, _d, min); if (g && g.distance < min) { min = g.distance; if (dbg) dbg.choca = [h, +min.toFixed(2), g.object.name]; } }
+    // el suelo, paso a paso (desde 60 cm por encima de los pies hasta 25 cm por debajo)
+    _o.set(s[0] + fx * DEL, yI[i], s[2] + fz * DEL); group.localToWorld(_o); const pie = _o.y;
+    for (let x = PASO_SUELO; x < min; x += PASO_SUELO) {
+      _w.copy(_o).addScaledVector(_d, x); _w.y = pie + 0.6; const g = rayo(_w, ABAJO, 0.85);
+      if (!g || g.point.y < pie - 0.12 || g.point.y > pie + 0.25) { if (dbg) dbg.suelo = [x, g ? +(g.point.y - pie).toFixed(2) : null, g?.object.name || '']; min = Math.max(0, x - PASO_SUELO * 0.5); break; }
+    }
+    return min;
+  }
+  // (por qué lado sale y cuánto anda: el lado libre de gente y con sitio; null si por ninguno)
+  function salida(i, minimo = PARA_IR) {
+    const [mas, menos] = libre(i, true), L = [mas && 1, menos && -1].filter(Boolean); if (L.length > 1 && Math.random() < 0.5) L.reverse();
+    for (const d of L) { const h = hueco(i, d); if (h >= minimo) return [d, Math.min(3 + Math.random() * 2.5, h - MARGEN)]; }
+    return null;
   }
   function paseaUno(t) {
     const camina = !!F[0]?.clips?.camina, cand = [];
@@ -1039,11 +1106,13 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
     if (!cand.length) return;
     // (el que se va: uno de las puntas de las filas, si lo hay; si no, el que se levanta un rato)
     const quiereIr = forzado ? forzado === 'va' : Math.random() < 0.45;
-    let i = -1, dir = 0;
-    if (quiereIr && camina) for (const k of cand.sort(() => Math.random() - 0.5)) { const d = libre(k); if (d) { i = k; dir = d; break; } }
+    let i = -1, sal = null;
+    // (primero, los de las puntas de su fila —libre, sin rayos—; y a esos, como mucho seis, se les mira el sitio con rayos)
+    if (quiereIr && camina) { let rayos = 0; for (const k of cand.sort(() => Math.random() - 0.5)) { if (!F[figs[k]].clips.camina) continue; const [m1, m2] = libre(k, true); if (!m1 && !m2) continue;
+      if (++rayos > 6) break; const q = salida(k); if (q) { i = k; sal = q; break; } } }
     if (i < 0) i = cand[Math.floor(Math.random() * cand.length)];
     if (!F[figs[i]].clips.subeN) return;
-    pz[i] = dir && F[figs[i]].clips.camina ? 2 : 1; pt0[i] = t; pdir[i] = dir || 1; plar[i] = 3 + Math.random() * 2.5;   // (unos pasos fuera de su fila, hasta el pasillo, y se va)
+    pz[i] = sal ? 2 : 1; pt0[i] = t; pdir[i] = sal ? sal[0] : 1; plar[i] = sal ? sal[1] : 0;   // (unos pasos fuera de su fila, hasta el pasillo, y se va)
     pdur[i] = 2.5 + Math.random() * 3.5; lista.push(i); forzado = null;
   }
   // (se va: el asiento vacío un rato; al volver, aparece donde desapareció)
@@ -1119,6 +1188,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
     if (resp) { resp.tick(t, excite, focus, camera); return; }
     uT.value = t;
     if (!F || !camera) return;
+    if (tardePend) llegaTarde();
     if (pend != null) { programa(t, pend, pendTodos, pendLado); pend = null; pendTodos = false; pendLado = null; }
     // (quiénes se ven se mira cada doce cuadros; pero en un corte de cámara, el plano de dron de la grada, la repetición
     // o los planos del tanto, se mira en ese mismo cuadro: si no, la grada salía vacía hasta que tocaba)
@@ -1151,7 +1221,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
       im.userData.tin.array.set(tin.subarray(i * 3, i * 3 + 3), im.count * 3);
       { const am = im.userData.mir.array, jm = im.count * 2; am[jm] = pz[i] ? 0 : vari[i] >= 3 ? 0.12 : atn[i * 2]; am[jm + 1] = atn[i * 2 + 1]; }   // (el que anda mira por dónde va; el que habla, al de al lado)
       tc.setRGB(luz[i], luz[i], luz[i]); im.setColorAt(im.count, tc);
-      if (pz[i] && (donde[0] || donde[1] || donde[2])) { const y0 = yawI[i], fx = Math.sin(y0), fz = Math.cos(y0), rx = Math.cos(y0), rz = -Math.sin(y0), s = spots[i];
+      if (pz[i] && (donde[0] || donde[1] || donde[2])) { const s = spots[i], yr = s[3], fx = Math.sin(yr), fz = Math.cos(yr), rx = Math.cos(yr), rz = -Math.sin(yr), y0 = yawI[i] + (yr - yawI[i]) * Math.min(1, Math.abs(donde[2]));   // (por el eje de su fila: ver hueco)
         pv.set(s[0] + rx * donde[0] + fx * donde[1], yI[i], s[2] + rz * donde[0] + fz * donde[1]);
         if (pz[i] === 2 && Math.abs(donde[0]) > 1.2) { sph.center.set(pv.x, pv.y + 0.7, pv.z); if (!frustum.intersectsSphere(sph)) { seVa(i, t, Math.abs(donde[0])); continue; } } pq.setFromEuler(pe.set(0, y0 + donde[2] * Math.PI / 2, 0)); ps.setScalar(kI[i] * height / 1.5); m4.compose(pv, pq, ps); }
       else m4.fromArray(mats, i * 16);
@@ -1168,7 +1238,9 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
   group.mira = (p, dt = 1 / 60) => { if (!p) return; group.updateMatrixWorld(); const q = group.worldToLocal(_mw.copy(p));
     if (!miraIni) { uMiraA.value.copy(q); uMiraB.value.copy(q); miraIni = true; return; }
     for (const [U, k, v] of [[uMiraA, 2.0, 7], [uMiraB, 1.0, 4.5]])   /* (más despacio: sin cabezas que saltan a la vez tras la pelota; el autor, 15 dic 2026, «sencillos balanceos») */ { const d = q.clone().sub(U.value).multiplyScalar(1 - Math.exp(-dt * k)), l = d.length(), max = v * dt; if (l > max) d.multiplyScalar(max / l); U.value.add(d); } };
-  group.paseos = () => lista.map(i => ({ i, pz: pz[i], dir: pdir[i], sitio: spots[i].slice(0, 3).map(v => +v.toFixed(2)) }));   // (para las pruebas: window.__grada.pasea('va' | 'rato'))
+  // (para las pruebas: dónde se sienta cada uno, hacia dónde mira, su tamaño, lo que adelanta la cadera de pie y por qué lado de su fila puede salir)
+  group.diag = () => F && { n, spots: spots.map(s => s.slice(0, 4)), yaw: [...yawI], y: [...yI], sc: [...kI].map(k => k * height / 1.5), del: [...figs].map((f, i) => Math.max(DELANTE, (F[f].avanza || 0) * kI[i] * height / 1.5)), lados: spots.map((s, i) => libre(i, true)), puntas: spots.map((s, i) => { const [a, b] = libre(i, true); if (!a && !b) return null; const r = {}; for (const [d, ok] of [[1, a], [-1, b]]) if (ok) { const dbg = {}; r[d] = [+hueco(i, d, dbg).toFixed(2), dbg]; } return r; }).map((r, i) => r && { i, ...r }).filter(Boolean), vecinos: vecinos.map(v => v.slice(0, 4)), LARGO, plar: [3, 5.5] };
+  group.paseos = () => lista.map(i => ({ i, pz: pz[i], dir: pdir[i], largo: +plar[i].toFixed(2), sitio: spots[i].slice(0, 3).map(v => +v.toFixed(2)) }));   // (para las pruebas: window.__grada.pasea('va' | 'rato'))
   group.dispose = () => { resp?.dispose(); for (const capa of [cerca, medio, lejos]) if (capa) for (const im of capa) { im.geometry.dispose(); im.dispose(); } };
   return group;
 }
