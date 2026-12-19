@@ -827,6 +827,14 @@ body.alto-contraste .pel-top{background:#160736;border-top-color:#cdb8ff;box-sha
 .pr-b:disabled{opacity:.4;cursor:default}
 .pr-n{position:absolute;right:-5px;top:-5px;display:grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--cta,#c21cff);box-shadow:0 0 0 2px rgba(7,2,15,.9);font:900 11px/1 var(--f-cond,'MZ Texto'),sans-serif;font-style:normal;color:#fff;pointer-events:none}.pr-n:empty{display:none}
 .pr-desc.pedido{background:#ff7ac8;border-color:#ff7ac8;color:#2a0a40}
+/* (el aviso de lo que ha hecho el botón del descanso, justo debajo de los botones de arriba: «Descanso pedido · Llega cuando ganes un
+   tanto» o «Descanso retirado». El autor, 19 dic 2026: «el botón de los descansos no funcionaba»: el pedido esperaba en silencio al
+   primer tanto que ganaras —artículo 36 del reglamento— y parecía que no hacía nada) */
+.pr-aviso{position:absolute;left:0;top:calc(100% + 10px);display:flex;flex-direction:column;gap:2px;width:max-content;max-width:min(320px,calc(100vw - 32px));padding:8px 12px;border-radius:10px;background:rgba(7,2,15,.86);border-left:3px solid #ff7ac8;opacity:0;transform:translateY(-4px);transition:opacity .18s,transform .18s;pointer-events:none}
+.pr-aviso.on{opacity:1;transform:none}
+.pr-aviso b{font:800 var(--fs-sm)/1.1 var(--f-cond,'MZ Texto'),sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#ff7ac8}
+.pr-aviso small{font:600 var(--fs-xs)/1.25 var(--f-ui,'MZ Texto'),sans-serif;color:#e6def7}.pr-aviso small:empty{display:none}
+@media (max-aspect-ratio:1/1){.pr-aviso{left:calc(100% + 10px);top:0}}
 .pel-menu.on .pm-btn,.pr-bola.on .pr-bbtn{background:rgba(255,43,214,.42);border-color:rgba(255,255,255,.4)}
 /* (el desplegable de la pelota: debajo de su botón, con la pista de qué se puede hacer y una fila por pelota) */
 .pr-bhoja{display:none;position:absolute;left:0;top:calc(100% + 8px);z-index:5;width:max-content;min-width:200px;max-width:min(300px,calc(100vw - 32px));padding:10px;border-radius:10px;background:rgba(18,6,40,.96);border:1px solid rgba(255,255,255,.12);box-shadow:0 12px 30px rgba(0,0,0,.45);flex-direction:column;gap:6px;color:#fff}
@@ -880,6 +888,7 @@ export class PelotaHud {
         ${pzFila({ cls: 'pm-salir', titulo: esc(txt.salirPartido || txt.exit), sub: esc(PZ.salir || ''), ico: PZ_ICO.salir })}
       </div></div></div></div>
         <button type="button" class="pr-b pr-desc" hidden aria-label="${esc(txt.desc?.btn || 'Descanso')}">${PZ_ICO.descanso}<i class="pr-n"></i></button>
+        <div class="pr-aviso" role="status" aria-live="polite"><b></b><small></small></div>
         <div class="pr-bola" hidden><button type="button" class="pr-b pr-bbtn" aria-haspopup="true" aria-expanded="false" aria-label="${esc(txt.pelotaT || 'Pelota')}">${BOLA}</button><div class="pr-bhoja" role="menu" aria-label="${esc(txt.pelotaT || 'Pelota')}"><b class="pr-btit">${esc(txt.pelotaT || 'Pelota')}</b><small class="pb-pista"></small><div class="pb-lista"></div></div></div>
       </div>
       <div class="pel-sobre" aria-hidden="true"><b>${esc(short(names.you))}</b><i></i></div>
@@ -983,6 +992,8 @@ export class PelotaHud {
     // vea al jugador descansando unos segundos y vuelve el juego, no que se pause y vaya a menú»)
     el._ahora = ahora;
   }
+  /** Lo que ha hecho el botón del descanso, debajo de los botones de arriba, unos segundos */
+  avisoDesc(tit, sub = '') { const a = this.root.querySelector('.pr-aviso'); if (!a) return; a.querySelector('b').textContent = tit || ''; a.querySelector('small').textContent = sub || ''; a.classList.toggle('on', !!tit); this.avisoT = tit ? 2.8 : 0; }
   /** El botón del descanso brilla si estás cansado y te quedan descansos */
   cansado(on) { this.root.querySelector('.pr-desc')?.classList.toggle('llama', !!on); }
   setNames(you, rival) { const a = this.root.querySelector('[data-side=you] span'), b = this.root.querySelector('[data-side=rival] span'); if (a) a.textContent = short(you); if (b) b.textContent = short(rival); }
@@ -1139,6 +1150,7 @@ export class PelotaHud {
     if (this.callT > 0 && (this.callT -= dt) <= 0) { this.$('.pel-call').classList.remove('on'); if (!(this.autorT > 0)) this.root.classList.remove('calling'); }
     if (this.autorT > 0 && (this.autorT -= dt) <= 0) { this.$('.pel-autor').classList.remove('on'); if (!(this.callT > 0)) this.root.classList.remove('calling'); }
     if (this.qT > 0 && (this.qT -= dt) <= 0) this.$('.pel-q').classList.remove('on');
+    if (this.avisoT > 0 && (this.avisoT -= dt) <= 0) this.$('.pr-aviso')?.classList.remove('on');
   }
   panel(html) {
     this.onPanel?.();   // (al salir un aviso encima, el joystick se suelta)

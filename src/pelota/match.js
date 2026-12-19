@@ -1821,7 +1821,7 @@ export class PelotaMatch {
           // (con una ventana abierta, Esc es su salida: cerrar «Más opciones», la X, «Ahora no», «No» o «Volver»; antes no
           // hacía nada y no se podía salir sin ratón)
           if (hud.panelEl) { for (const s of ['[data-pel-back]', '[data-mat-x]', '[data-pel-x]', '[data-pel-no]', '[data-pel-cont]']) { const x = hud.panelEl.querySelector(s); if (x && x.offsetParent) { x.click(); break; } } return; }
-          if (this.finalOn) return; hud.abreMenu(!hud.menuEl.classList.contains('on')); }   // (el menú, como la pausa)
+          if (this.finalOn || this.charlaOn) return; hud.abreMenu(!hud.menuEl.classList.contains('on')); }   // (el menú, como la pausa; no mientras te habla tu botillero, que se quedaba abierto y escondido detrás de la charla)
       }
       if (!down && I.keys[k]) { if (k === ' ' || k === 'j' || k === 'e' || k === 'enter') this.chargeEnd('hit'); if (k === 'l') this.chargeEnd('cut'); if (k === 'k') this.chargeEnd('drop'); }
       I.keys[k] = down;
@@ -1908,8 +1908,16 @@ export class PelotaMatch {
   // al juego antes de que acabe el minuto
   pideDescanso() {
     const g = this.game; if (!g || this.replay || this.hud.panelEl) return;
-    if (g.phase === 'descanso') { if (g.descanso?.side === 'you' || g.phaseT > 5.5) this.finDesc = true; return; }   // (el del rival también, ya sentados y oído el botillero)
-    g.pideDescanso('you');
+    // (en tu descanso, vuelve al juego; en el del rival, pides el tuyo: antes lo acortaba, y quien quería su descanso veía que el botón no
+    // hacía lo que decía)
+    if (g.phase === 'descanso' && g.descanso?.side === 'you') { this.finDesc = true; return; }
+    if (!(g.descansos?.you > 0) && !g.pedido?.you) return;
+    const pedido = g.pideDescanso('you'), D = this.txt.desc || TEXT.es.desc;
+    // (y dicho junto al botón: si no puede ser ya —solo lo toma quien ganó el tanto, artículo 36—, que llega cuando ganes uno; antes el
+    // pedido esperaba en silencio y el autor, 19 dic 2026: «el botón de los descansos no funcionaba». Si sacas tú y aún no has echado a
+    // correr, empieza ya y no hace falta decir nada)
+    const ya = pedido && g.server === 'you' && !g.repite && ((g.phase === 'serveWait' && !g.runUp) || g.phase === 'point');
+    if (!ya) this.hud.avisoDesc(pedido ? D.espera : D.retirado, pedido ? D.esperaSub : '');
   }
   // hacia dónde se apunta ahora: el arrastre desde el botón, si lo usas; si no, el joystick o las teclas (WASD o flechas)
   // mientras se carga el golpe, al soltarlo y al sacar
@@ -3245,7 +3253,7 @@ export class PelotaMatch {
       // Mientras se lee, el descanso espera; al cerrarla, se levantan y vuelven al saque. Si no, en el aviso grande)
       // (y con tu botillero ya delante: llega andando, game/fronton.js, que lo apunta en userData.llegado; si no hay figura
       // o tarda, a los seis segundos)
-      if (!D.dicho && D.sit.you != null && this.t - D.sit.you > DESC.consejo && (this.botLlegado() || this.t - D.sit.you > 6)) { D.dicho = true;
+      if (!D.dicho && D.sit.you != null && !this.paused && !this.hud.menuEl?.classList.contains('on') && !this.hud.panelEl && g.phase === 'descanso' && D.fin == null && this.t - D.sit.you > DESC.consejo && (this.botLlegado() || this.t - D.sit.you > 6)) { D.dicho = true;
         try { const rn = splitName(this.names.rival), A = pelotariArq(this.o.rivalStats || {}, rn.name, rn.town || this.o.town || '', false), c = consejo(g, A, this.lang, !!this.o.rival?.girl, this.dichosBot ||= new Set(), !!this.o.final && !!this.o.camp, !!this.o.you?.girl);
           let abre = false; const fin = () => { if (D.charla) { D.charla = false; if (g.phase === 'descanso') this.finDesc = true; } };
           this.o.onEvent?.({ type: 'botillero', quien: c.quien, lineas: c.lineas, bien: c.bien, abre: () => { abre = true; D.charla = true; }, fin });
