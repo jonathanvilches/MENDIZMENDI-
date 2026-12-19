@@ -3737,10 +3737,17 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       // orientaMano, MANO_GOLPE)
       const gO = gn || st.golpe || '', PRE_MUN = 0.3, preO = !kC && !st.estirada && gn && (char._ge.fase === 'baja' || char._ge.fase === 'arma') && st.tc != null && st.tc < PRE_MUN ? Math.min(1, char._ge.k) * (1 - st.tc / PRE_MUN) ** 2 : 0;
       if (preO > 0.02 || preK > 0.02) { const iz = /L$/.test(gn) || /^Gancho/.test(gn), K = iz ? IKL : IKR, pal = iz ? palmaL() : palma(), MG = manoGolpe(gO), polo = K && MG.abajo && !globalThis.__sinMuneca ? poloCodo(K, iz, st) : null;
-        if (K) { let kk = 0; if (preK > 0.02) { K.h.getWorldPosition(_pw); const dl = _pw.distanceTo(cpW), u = Math.max(alcanza(K, cpW) * (dl < 1.3 ? 1 : 0), Math.min(1, Math.max(0, (0.75 - dl) / 0.35)));
-            if (u > 0.01) { kk = preK * u * u * (3 - 2 * u); manoA(K, aPalma(K, pal, cpW, st.bolaR || 0.05), kk, false, polo, preO); } }
+        // (19 dic 2026: SIN FRENAR LA MANO ANTES DE TOCARLA. Con el sitio del golpe quieto y el peso subiendo hasta 1 justo al tocarla, la mano
+        // llegaba al sitio y esperaba allí la pelota —medido: de 4 m/s a menos de 1 en las dos últimas imágenes antes del contacto, en las bajas—.
+        // Ahora el sitio al que va se mueve con la velocidad que lleva la propia mano —la del golpe y el cuerpo— y llega al de la pelota justo
+        // al tocarla: corrige dónde está la mano sin pararla. SIN=__manoFija, como antes)
+        if (K) { let kk = 0, cpM = cpW; if (preK > 0.02) { K.h.getWorldPosition(_pw); const dl = _pw.distanceTo(cpW), u = Math.max(alcanza(K, cpW) * (dl < 1.3 ? 1 : 0), Math.min(1, Math.max(0, (0.75 - dl) / 0.35)));
+            if (!globalThis.__manoFija && dt > 0 && K._vOk) { const v = (K._vV ||= new THREE.Vector3()).copy(_pw).sub(K._vP).divideScalar(dt).multiplyScalar(st.tc), l = v.length(); if (l > 0.6) v.multiplyScalar(0.6 / l); cpM = (K._cpM ||= new THREE.Vector3()).copy(cpW).sub(v); }
+            (K._vP ||= new THREE.Vector3()).copy(_pw); K._vOk = true;
+            if (u > 0.01) { kk = preK * u * u * (3 - 2 * u); manoA(K, aPalma(K, pal, cpM, st.bolaR || 0.05), kk, false, polo, preO); } } else K._vOk = false;
           // (y la mano, colocada para el golpe: con el antebrazo ya hacia la pelota; luego la muñeca otra vez a su sitio, con la mano como queda)
-          if (pal && preO > 0.02 && manoObj(gO, st, K, _oN, _oD)) { orientaMano(K, pal, _oN, _oD, preO, MG.abajo ? 70 : MUNECA.giro); if (kk > 0) manoA(K, aPalma(K, pal, cpW, st.bolaR || 0.05), kk, true, polo, preO); } } }
+          if (pal && preO > 0.02 && manoObj(gO, st, K, _oN, _oD)) { orientaMano(K, pal, _oN, _oD, preO, MG.abajo ? 70 : MUNECA.giro); if (kk > 0) manoA(K, aPalma(K, pal, cpM, st.bolaR || 0.05), kk, true, polo, preO); } } }
+      if (!(preK > 0.02)) { if (IKR) IKR._vOk = false; if (IKL) IKL._vOk = false; }   // (fuera de esas décimas, se olvida: el próximo golpe empieza de cero)
       if (kC > 0.02 && !st.estirada && (kAlcance ?? 1) > 0.01) {
         const K = izq ? IKL : IKR, pal = izq ? palmaL() : palma(), rB = st.bolaR || 0.05, k = Math.min(1, kC * 1.6) * (kAlcance ?? 1);
         const MG = manoGolpe(gkV || gO), kO = Math.min(1, kC * 1.6), polo = K && MG.abajo && !globalThis.__sinMuneca ? poloCodo(K, izq, st) : null;

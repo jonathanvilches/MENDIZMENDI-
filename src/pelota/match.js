@@ -3237,12 +3237,18 @@ export class PelotaMatch {
       // (y la mano, a la pelota en el golpe: el sitio donde se ha golpeado, durante una décima de segundo; con la palma
       // pegada a la pelota por fuera, y para eso su radio tal como se dibuja)
       { const ce = this.golpeEn?.[who]; if (ce && this.t - ce.t < 0.12) {
+        // (19 dic 2026: Y LA MANO SIGUE CON LA PELOTA, NO SE CLAVA EN EL SITIO DEL GOLPE. El autor: «seguimos mejorando… las posturas de golpeo
+        // y movimientos». Medido fotograma a fotograma —tools/_tmp-ver/_sonda-humano.mjs—: la mano llegaba a 7-9 m/s, se paraba en seco en el
+        // punto del contacto —a 1 m/s durante 4 o 5 imágenes— y luego salía de golpe el seguimiento, a 10-12 m/s: parecía que recogía la
+        // pelota en vez de atravesarla. El clip del golpe pasa por el impacto a casi 5 m/s; lo que la paraba era este punto fijo. Ahora el
+        // punto va hacia donde sale la pelota —ce.s— a 4 m/s, hasta 30 cm, mientras la mano lo suelta)
+        const av = ce.s ? Math.min(0.3, Math.max(0, this.t - ce.t) * 4) : 0, cw = av > 0 ? (this.conW ||= new T.Vector3()).copy(ce.w).addScaledVector(ce.s, av) : ce.w;
         // (con herramienta, la mano se queda antes de la pelota lo que mide del puño a la pala, en la línea del pecho a la
         // pelota: lo que llega a ella es la herramienta)
         const A = ALCANCE[this.herrK] || 0;
-        if (A) { const pe = side.obj.getWorldPosition(this.herrP ||= new T.Vector3()); pe.y += 1.35; const d = (this.herrD ||= new T.Vector3()).copy(ce.w).sub(pe), n = d.length() || 1;
-          st.contacto = (this.herrC ||= new T.Vector3()).copy(ce.w).addScaledVector(d, -Math.min(A, n * 0.6) / n); st.bolaR = 0.01; }
-        else { st.contacto = ce.w; st.bolaR = this.radioBola(C.ball.scale.x); }
+        if (A) { const pe = side.obj.getWorldPosition(this.herrP ||= new T.Vector3()); pe.y += 1.35; const d = (this.herrD ||= new T.Vector3()).copy(cw).sub(pe), n = d.length() || 1;
+          st.contacto = (this.herrC ||= new T.Vector3()).copy(cw).addScaledVector(d, -Math.min(A, n * 0.6) / n); st.bolaR = 0.01; }
+        else { st.contacto = cw; st.bolaR = this.radioBola(C.ball.scale.x); }
         st.sale = ce.s || null; st.saleK = Math.min(1, 0.6 + (this.t - ce.t) / 0.05); } }
       this.suda(who, this.game.mode === 'match' ? this.game.tired(who) : 0, side.obj, dt);   // (el sudor y el aviso, con el cansancio de verdad: no con la postura del descanso)
       // (el golpe se ve cuando sale la pelota, no al pulsar: el autor, 2 dic 2026, «el golpe sale tarde de la mano. Hay un
