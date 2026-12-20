@@ -2034,7 +2034,14 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     // (15 dic 2026: menos a menudo, cada 8 a 16 s —el autor: «Prefiero que haya simplemente sencillos balanceos… un juego fluido, sencillo y
     // claro»—; entre medias, quieto con su respiración)
     const ticEn = { you: 6 + Math.random() * 6, rival: 8 + Math.random() * 6 };
-    const tic = (who, st, dt, r) => { if (!st.entre || st.won || st.lost || st.saluda || st.swing >= 0 || (st.speed || 0) > 0.3 || (st.wind || 0) > 0.05) { ticEn[who] = Math.max(ticEn[who], 1.5); return; }
+    // (UN GESTO CADA VEZ Y CADA UNO CON SU SENTIDO —20 dic 2026; el autor: «que nunca se mezclen los movimientos de tocarse los tacos con el botar
+    // la pelota»—: con la pelota en lo suyo —llevarla, botarla, esperar el pase o pasarla: st.conPelota, match.js— ningún gesto de entre tantos,
+    // ni dando la mano ni bailando; y si ya estaba en uno cuando le llega la pelota, lo deja en ese momento. Antes salía cada 8 a 16 s sin
+    // mirar si tenía la pelota en la mano, y se apretaba los tacos con la pelota de por medio o mientras la botaba)
+    const TIC = /^(Sopla|Seca|Tacos|Suelta)/;
+    const tic = (who, st, dt, r) => { const ocupado = !globalThis.__ticViejo && (st.conPelota || st.lleva || st.bota || st.apreton || st.baila);   // (__ticViejo: como antes del 20 dic, para que tools/prueba-fijos.mjs demuestre que lo caza)
+      if (ocupado && TIC.test(r?.char?.oneShot?.name || '')) r.char._endOneShot();
+      if (ocupado || !st.entre || st.won || st.lost || st.saluda || st.swing >= 0 || (st.speed || 0) > 0.3 || (st.wind || 0) > 0.05) { ticEn[who] = Math.max(ticEn[who], 1.5); return; }
       if ((ticEn[who] -= dt) <= 0) { ticEn[who] = 8 + Math.random() * 8; r?.doAct?.('tic'); } };
     // (los brazos libres: entre tanto y tanto, sin pegar, armar, llevar ni botar la pelota, celebrar, saludar ni dar la mano; separaPelotari)
     const brazosLibres = (st) => !!(st.entre && !(st.swing >= 0) && !(st.wind > 0.05) && !st.won && !st.baila && !st.saluda && !st.apreton && !st.lleva && !st.bota && !st.lost);

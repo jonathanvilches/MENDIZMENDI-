@@ -1,0 +1,130 @@
+// LOS ERRORES QUE YA SE ARREGLARON Y NO PUEDEN VOLVER, EN PANTALLA (el autor, 20 dic 2026: «hay errores que se repiten. Por favor, ancla los
+// errores para que no vuelvan a pasar. Soluciónalos y márcalos como fijos»). Un partido entero en el móvil tumbado (844×390) —un rato de
+// juego, un descanso y el final de verdad con el apretón de manos y el baile— y, en cada fotograma tal como se dibuja, se comprueba:
+//  · F1 SOMBRAS: ninguna sombra a la vista con su figura escondida o fuera de la escena, ninguna a más de 30 cm de los pies de su figura, y
+//    al volver al menú, ninguna en la escena (publicación 181; las capturas del autor con manchas junto a los botilleros)
+//  · F2 TACOS Y PELOTA: ningún gesto de entre tantos —apretarse los tacos, secarse, soplarse la mano, soltar el brazo— mientras lleva, bota,
+//    espera o pasa la pelota (el autor: «que nunca se mezclen los movimientos de tocarse los tacos con el botar la pelota»)
+//  · F3 PASOS DE LADO: de cara al frontis y yendo de lado, nunca el andar o el correr de frente —piernas hacia delante y cuerpo de lado, el
+//    «cangrejo»— por encima de 1,2 m/s más de unas décimas seguidas (el autor: «hay algún movimiento raro» en los pasos laterales)
+//  · F4 EL QUE GANA NO DESAPARECE: bailando, su cadera nunca a más de 1 m de su sitio (la cadera del baile en centímetros lo mandaba a 20 m)
+//  · F5 LA MANO, DE FRENTE: con la mano tendida —el brazo a más de la mitad—, los dos de cara el uno al otro, a menos de 20° (el brazo cruzaba
+//    el pecho del que aún se giraba)
+//  · y que el partido vuelve al menú al acabar
+// Uso: node tools/prueba-fijos.mjs [carpeta]   URL=http://127.0.0.1:5190 (la web compilada). Acaba con «mal [...]» y «errores [...]» vacías.
+//      VIEJO=1: con los tacos y los pasos de lado como antes del 20 dic (__ticViejo, __lateralViejo): tiene que salir MAL en F2 y F3
+import { chromium } from 'playwright-core'; import { mkdirSync } from 'fs';
+const OUT = process.argv[2] || '/tmp/prueba-fijos', BASE = process.env.URL || 'http://127.0.0.1:5190';
+mkdirSync(OUT, { recursive: true });
+const mal = [], errores = [], M = (q) => { mal.push(q); console.log('  MAL', q); };
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const p = await b.newPage({ viewport: { width: 844, height: 390 } }); p.on('pageerror', e => errores.push(e.message.slice(0, 200)));
+await p.addInitScript((v) => { window.__VIEJO = v; localStorage.setItem('herrizherri-lang', 'es'); localStorage.setItem('herrizherri-mando-noofrecer', '1'); localStorage.setItem('herrizherri-pelota-repe', '0'); localStorage.setItem('herrizherri-pelota-duracion', 'rapido');
+  localStorage.setItem('herrizherri-perfil-v1', JSON.stringify({ v: 1, name: 'Ane', avatar: 'pelotari', seen: { heroBenat: true, dog: true }, settings: { quality: 'low' } }));
+  window.__manos = window.__baile = true; if (window.__VIEJO) window.__ticViejo = window.__lateralViejo = true; }, process.env.VIEJO === '1');
+const t0 = Date.now(), seg = () => Math.round((Date.now() - t0) / 1000);
+await p.goto(BASE + '/?app=pilota', { timeout: 300000 }); await p.waitForSelector('.hp-jugar', { timeout: 300000 }); await p.waitForTimeout(1500); await p.evaluate(() => document.querySelector('.hp-jugar')?.click());
+await p.waitForSelector('.pm-pant', { timeout: 300000 }); await p.waitForTimeout(2000); await p.evaluate(() => document.querySelector('.pm-pant [data-tab=jugar]')?.click()); await p.waitForTimeout(400); await p.evaluate(() => document.querySelector('[data-a=libre]')?.click());
+for (let i = 0; i < 400; i++) { const e = await p.evaluate(() => { const q = (s) => document.querySelector(s); if (window.__game?.pelotaMatch?.game) return 'J'; if (q('[data-pel-go]')) q('[data-pel-go]').click(); else if (q('.lg-root:not(.out) .c3-jugar')) q('.lg-root:not(.out) .c3-jugar').click(); else if (q('[data-a=ok]')) q('[data-a=ok]').click(); return ''; }); if (e === 'J') break; await p.waitForTimeout(500); }
+await p.evaluate(() => document.querySelector('[data-pel-go]')?.click());
+const corre = (s) => p.evaluate((s) => { const rt = window.__rt, G = rt?.game; if (!rt || !G) return; for (const x of ['[data-mat-go]', '.pel-panel [data-pel-go]', '.pel-toss-go']) { const e = document.querySelector(x); if (e && getComputedStyle(e).opacity !== '0') { e.click(); break; } }
+  rt.active = false; try { for (let i = 0; i < s * 30; i++) rt.step(1 / 30, G, rt.input); } finally { rt.active = true; } }, s);
+const fase = () => p.evaluate(() => { const Ma = window.__game?.pelotaMatch; return [Ma?.game?.phase || '', Ma?.cere ? Ma.cere.fase : '', !!Ma]; });
+for (let i = 0; i < 160; i++) { const f = await fase(); if (/^serve|rally/.test(f[0]) && !f[1]) break; await corre(1); await p.waitForTimeout(60); }
+console.log('en juego', seg());
+// ---- las comprobaciones, en cada fotograma: F1 al dibujar; F2 a F5, después de mover a cada pelotari ----
+await p.evaluate(() => {
+  const G = window.__game, Ma = G.pelotaMatch, T = window.__THREE, R = window.__renderer, V = new T.Vector3(), W = new T.Vector3();
+  const D = window.__fijos = { n: 0, F1: [], F2: [], F3: [], F4: [], F5: [], c: { F1: 0, F2: 0, F3: 0, F4: 0, F5: 0 }, lado: {}, tics: 0, mano: 0, baile: 0, lat: 0 };
+  const apunta = (k, txt) => { D.c[k]++; if (D[k].length < 6) D[k].push(txt); };
+  const tag = () => { const g = Ma.game; return `${g.phase}${Ma.cere ? ':' + Ma.cere.fase : ''}${Ma.desc ? ':descanso' : ''} t${(Ma.t || 0).toFixed(1)}`; };
+  const r0 = R.render.bind(R);
+  R.render = (sc, cam) => { try { if (sc === G.scene && G.pelotaMatch === Ma && !Ma.replay) { D.n++; sc.updateMatrixWorld();
+    sc.traverse(o => { if ((o.name !== 'sombra-pie' && o.name !== 'sombra-cuerpo') || !o.visible || !o.figura || (o.material.opacity ?? 1) < 0.05) return;
+      const F = o.figura; let ve = true, q = F, top = F; while (q) { if (!q.visible) ve = false; top = q; q = q.parent; } if (top !== sc) ve = false;
+      const nom = F.parent?.name || F.parent?.parent?.name || '?'; if (!ve) { apunta('F1', `${tag()}: ${o.name} a la vista con su figura escondida (${nom})`); return; }
+      o.getWorldPosition(W); let d = 1e9; F.traverse(x => { if (x.isBone && /(Foot|ToeBase|Hips)$/.test(x.name)) { x.getWorldPosition(V); d = Math.min(d, Math.hypot(V.x - W.x, V.z - W.z)); } });
+      if (d > 0.3) apunta('F1', `${tag()}: ${o.name} a ${d.toFixed(2)} m de su figura (${nom})`); }); } } catch (e) { apunta('F1', 'error midiendo: ' + String(e).slice(0, 80)); }
+    return r0(sc, cam); };
+  const TIC = /^(Sopla|Seca|Tacos|Suelta)/;
+  for (const who of ['you', 'rival']) { const side = Ma.o[who], a0 = side.animate;
+    side.animate = (obj, st, dt) => { a0(obj, st, dt); try { if (Ma.replay) return; const ch = side.rig?.char, os = ch?.oneShot?.name || '', g = Ma.game, P = g.players[who];
+      if (TIC.test(os)) { D.tics++; if (st.conPelota || st.lleva || st.bota) apunta('F2', `${tag()}: ${who} hace «${os}» con la pelota (${st.lleva ? 'la lleva' : st.bota ? 'la bota' : 'espera o pasa la pelota'})`); }
+      // F3: de cara al frontis y yendo de lado, el andar o el correr de frente
+      const yawF = Math.abs(Math.atan2(Math.sin((P.yaw ?? Math.PI) - Math.PI), Math.cos((P.yaw ?? Math.PI) - Math.PI))), sp = P.speed || 0, deLado = Math.abs(P.vx || 0) > 2 * Math.abs(P.vz || 0);
+      const cl = ch?.latName || ch?.currentName || '', mal3 = g.phase === 'rally' && yawF < 0.35 && deLado && sp > 1.2 && /^(Walk|Run|Paseo|Sprint)$/.test(cl) && !P.est;
+      if (ch?.latName) D.lat++;
+      D.lado[who] = mal3 ? (D.lado[who] || 0) + dt : 0; if (D.lado[who] > 0.35) { apunta('F3', `${tag()}: ${who} va de lado a ${sp.toFixed(1)} m/s de cara al frontis con «${cl}» (piernas de frente)`); D.lado[who] = -99; }
+      // F4: bailando, la cadera cerca de su sitio
+      if (/^Baile/.test(os) || ch?.current?.getClip?.().name === 'Baile') { D.baile++; let h = null; ch.root.traverse(x => { if (!h && x.isBone && /Hips$/.test(x.name)) h = x; }); if (h) { const ob = obj.getWorldPosition(new T.Vector3()), hp = h.getWorldPosition(new T.Vector3()); const d = Math.hypot(hp.x - ob.x, hp.z - ob.z); if (d > 1) apunta('F4', `${tag()}: ${who} bailando con la cadera a ${d.toFixed(1)} m de su sitio`); } }
+      // F5: con la mano tendida, de frente
+      const k = Ma.manoK?.[who] || 0; if (k > 0.5 && Ma.cere?.manos) { D.mano++; if (Math.abs(P.yawErr || 0) > 0.35) apunta('F5', `${tag()}: ${who} tiende la mano torcido ${(Math.abs(P.yawErr) * 57.3).toFixed(0)}°`); }
+    } catch (e) { apunta('F2', 'error midiendo: ' + String(e).slice(0, 80)); } }; }
+});
+const lee = async (tramo) => { const d = await p.evaluate(() => { const D = window.__fijos; return { n: D.n, c: { ...D.c }, F: ['F1', 'F2', 'F3', 'F4', 'F5'].map(k => D[k].splice(0)).flat(), tics: D.tics, mano: D.mano, baile: D.baile, lat: D.lat }; });
+  console.log(`[${tramo}] fotogramas ${d.n} · sombras ${d.c.F1} · tacos con pelota ${d.c.F2} (gestos vistos ${d.tics}) · cangrejo ${d.c.F3} (pasos de lado ${d.lat}) · baile lejos ${d.c.F4} (${d.baile}) · mano torcida ${d.c.F5} (${d.mano})`);
+  for (const x of d.F) M(x); return d; };
+// 1) juego en tiempo real (lo que se dibuja de verdad) y un rato más deprisa, para que haya tantos y entre tantos
+await p.evaluate(() => { window.__game.pelotaMatch.game.autoplay = true; });
+await p.waitForTimeout(20000); await corre(40); await p.waitForTimeout(8000); await lee('juego');
+await p.screenshot({ path: `${OUT}/1-juego.jpg`, type: 'jpeg', quality: 75 });
+// 1b) F2 a propósito: el gesto de entre tantos, pedido justo cuando tu pelotari tiene la pelota para sacar: tiene que arrancar —si no, la
+// comprobación no prueba nada— y dejarlo enseguida. (Con VIEJO=1, como antes del 20 dic, sigue con la pelota en la mano: sale MAL)
+{ const r = await p.evaluate(() => { const rt = window.__rt, G = rt.game, Ma = G.pelotaMatch, g = Ma.game, rig = Ma.o.you.rig, ch = rig.char, TIC = /^(Sopla|Seca|Tacos|Suelta)/; g.autoplay = false;
+    g.server = 'you'; g.toServe(); rt.active = false; let empezo = 0, siguio = 0, conPelota = 0;
+    try { for (let k = 0; k < 45; k++) rt.step(1 / 30, G, rt.input);
+      for (let n = 0; n < 3; n++) { ch.oneShot = null; rig.doAct('tic'); if (TIC.test(ch.oneShot?.name || '')) empezo++;
+        for (let k = 0; k < 12; k++) { rt.step(1 / 30, G, rt.input); if (k >= 2 && TIC.test(ch.oneShot?.name || '')) siguio++; } }
+      conPelota = g.serverP() === 'you' && /^serve/.test(g.phase) ? 1 : 0; } finally { rt.active = true; }
+    return { empezo, siguio, conPelota, fase: g.phase }; });
+  console.log('[gesto a propósito]', JSON.stringify(r));
+  if (!r.empezo) M('F2: el gesto pedido a propósito no arranca: la comprobación no prueba nada');
+  if (r.siguio > 0) M(`F2: el gesto de entre tantos sigue ${r.siguio} fotogramas con la pelota en la mano para sacar`); }
+await lee('gesto a propósito');
+// 1c) F3 a propósito: con la pelota quieta en el aire del lado del rival, tu pelotari se mueve de lado con el joystick a 1,5 y a 2,5 m/s. A 1,5,
+// pasos laterales de cara al frontis; a 2,5, girado y de cara adonde va. Nunca el andar de frente con el cuerpo de lado (el cangrejo)
+{ const r = await p.evaluate(() => { const rt = window.__rt, G = rt.game, Ma = G.pelotaMatch, g = Ma.game, I = Ma.input, ch = Ma.o.you.rig.char, Y = g.players.you; g.autoplay = false;
+    const fija = () => { g.phase = 'rally'; g.rally = { ...(g.rally || {}), turn: g.side('rival'), front: false, bounces: 0, hits: 3, serve: false }; const b = g.ball; b.p.x = 1.5; b.p.y = 6; b.p.z = 2; b.v.x = b.v.y = b.v.z = 0; };
+    const up0 = g.update; g.update = (dt, inp) => { fija(); const ev = up0.call(g, dt, inp); fija(); return ev.filter(e => e.type !== 'call'); };
+    const res = {}; rt.active = false;
+    try { for (const sx of [0.25, -0.25, 0.4, -0.4]) { Y.x = sx > 0 ? -3.2 : 3.2; Y.z = 13; Y.vx = Y.vz = 0; Y.yaw = Math.PI; Y.yawV = 0; Y.corre = false; const S0 = Ma.slide?.you; if (S0) { S0.px = Y.x; S0.pz = Y.z; S0.ox = S0.oz = 0; S0.v = 0; }
+      for (let k = 0; k < 15; k++) { I.stick = { id: null, x: 0, y: 0 }; rt.step(1 / 30, G, rt.input); }
+      let malT = 0, peor = 0, lat = 0, gira = 0;
+      for (let k = 0; k < 45; k++) { I.stick = { id: 'x', x: sx, y: 0 }; rt.step(1 / 30, G, rt.input); if (k < 10) continue;
+        const yawF = Math.abs(Math.atan2(Math.sin((Y.yaw ?? Math.PI) - Math.PI), Math.cos((Y.yaw ?? Math.PI) - Math.PI))), cl = ch.latName || ch.currentName || '';
+        if (ch.latName) lat++; if (yawF > 1.2) gira++;
+        if (yawF < 0.35 && (Y.speed || 0) > 1.2 && /^(Walk|Run|Paseo|Sprint)$/.test(cl)) { malT += 1 / 30; peor = Math.max(peor, malT); } else malT = 0; }
+      res[sx] = { v: +(Y.speed || 0).toFixed(2), cangrejo: +peor.toFixed(2), lat, gira }; } }
+    finally { I.stick = { id: null, x: 0, y: 0 }; g.update = up0; rt.active = true; g.server = 'rival'; g.toServe(); }
+    return res; });
+  console.log('[pasos de lado a propósito]', JSON.stringify(r));
+  for (const [sx, x] of Object.entries(r)) { if (x.cangrejo > 0.2) M(`F3: de lado a ${x.v} m/s, ${x.cangrejo} s de cara al frontis con las piernas andando de frente`);
+    if (Math.abs(+sx) < 0.3 && !x.lat) M(`F3: de lado a ${x.v} m/s no da pasos laterales`); }
+  if (process.env.SOLO === 'lado') { console.log('mal', JSON.stringify(mal)); console.log('errores', JSON.stringify(errores.slice(0, 8))); await b.close(); process.exit(mal.length ? 1 : 0); } }
+// 2) un descanso, en tiempo real
+await p.evaluate(() => { const g = window.__game.pelotaMatch.game; g.autoplay = false; g.pedido.you = false; g.descansos.you = 3; g.server = 'you'; g.toServe(); }); await p.waitForTimeout(1500);
+{ const pd = await p.evaluate(() => { const e = document.querySelector('.pr-desc'); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }); if (pd) await p.mouse.click(pd[0], pd[1]).catch(() => {}); else M('no se ve el botón del descanso'); }
+for (let i = 0; i < 40; i++) { await p.waitForTimeout(1000); if (i === 6) await p.screenshot({ path: `${OUT}/2-descanso.jpg`, type: 'jpeg', quality: 75 });
+  if (i > 9) { const r = await p.evaluate(() => { const e = document.querySelector('#dialog'); if (!e) return null; const c = getComputedStyle(e), q = e.getBoundingClientRect(); return c.display !== 'none' && c.visibility === 'visible' && q.width > 10 ? [q.x + q.width / 2, q.y + q.height / 2] : null; }); if (r) await p.mouse.click(r[0], r[1]); }
+  const f = await fase(); if (f[0] !== 'descanso' && i > 5) break; }
+await p.waitForTimeout(3000); await lee('descanso');
+// 3) más juego y el final de verdad, ganando: la mano y el baile
+await p.evaluate(() => { const g = window.__game.pelotaMatch.game; g.autoplay = true; }); await corre(20); await p.waitForTimeout(4000);
+await p.evaluate(() => { const g = window.__game.pelotaMatch.game; g.score.you = g.target - 1; g.score.rival = 2;
+  const up = g.update.bind(g); g.update = (dt, inp) => { const ev = up(dt, inp); if (g.phase === 'rally' && (g.rally?.hits || 0) >= 3 && !window.__ya) { window.__ya = 1; g.point('you', 'bote'); return g.events; } return ev; }; });
+let vioMano = false, vioBaile = false;
+for (let i = 0; i < 260; i++) { await p.waitForTimeout(1000); const s = await p.evaluate(() => { const Ma = window.__game.pelotaMatch; return { cf: Ma?.cere?.fase || '', panel: !!document.querySelector('.rsm-t, [data-pel-cont]') }; });
+  if (s.cf === 'mano' && !vioMano) { vioMano = true; await p.screenshot({ path: `${OUT}/3-mano.jpg`, type: 'jpeg', quality: 75 }); }
+  if (s.cf === 'despide' && !vioBaile) { vioBaile = true; await p.waitForTimeout(1500); await p.screenshot({ path: `${OUT}/4-baile.jpg`, type: 'jpeg', quality: 75 }); }
+  if (s.panel) break; }
+const fin = await lee('final');
+if (!vioMano || !fin.mano) M('el final no ha llegado al apretón de manos'); if (!vioBaile || !fin.baile) M('el final no ha llegado al baile del que gana');
+// 4) de vuelta al menú: el partido se cierra y no queda ninguna sombra
+await p.evaluate(() => document.querySelector('[data-pel-cont]')?.click());
+let menu = false; for (let i = 0; i < 60; i++) { await p.waitForTimeout(1000); if (await p.evaluate(() => !window.__game?.pelotaMatch && !!document.querySelector('.pm-pant') && getComputedStyle(document.querySelector('.pm-pant')).display !== 'none')) { menu = true; break; } }
+if (!menu) M('al acabar, no vuelve al menú');
+const quedan = await p.evaluate(() => { let n = 0; window.__game.scene.traverse(o => { if (o.name === 'sombra-pie' || o.name === 'sombra-cuerpo') n++; }); return n; });
+if (quedan) M(`al volver al menú quedan ${quedan} sombras en la escena`);
+await p.screenshot({ path: `${OUT}/5-menu.jpg`, type: 'jpeg', quality: 75 });
+console.log('mal', JSON.stringify(mal)); console.log('errores', JSON.stringify(errores.slice(0, 8))); console.log('tiempo', seg(), 's');
+await b.close(); process.exit(mal.length || errores.length ? 1 : 0);

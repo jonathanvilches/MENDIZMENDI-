@@ -207,6 +207,19 @@ function shotEnergy(shot, sub, pow, volea) {
 // justo es cuando la pelota llega a tu mano (la distancia más corta a ti, a buena altura): antes, sale «pronto» (se va a
 // la izquierda y más alta); después, «tarde» (a la derecha y más baja). TOL: lo que se perdona, según el nivel
 const SWEET = 0.05, SWING_WIN = 0.34, CAM_WIN = 0.55, CAM_LAT = 0.1, CAM_HOLD = 0.4;
+// (ACERTAR CON EL BOTÓN, MUCHO MÁS FÁCIL —20 dic 2026; el autor: «me cuesta mucho golpear la pelota. Aunque le dé al botón de golpeo, me
+// cuesta mucho acertar. Tiene que ser mucho más sensible»—. Medido con un jugador de prueba que suelta como una persona, con su error de
+// tiempo (tools/pelota-acierto.mjs): soltando justo golpeaba 8 de cada 10 pelotas que le tocaban, y soltando una décima y media tarde, la
+// mitad; y las que se escapaban pasaban a menos de medio metro de la mano. Dos cosas:
+//  · BOTON_WIN: soltando pronto, el golpe espera a la pelota hasta 0,62 s —antes 0,34—: si viene, la toca; si no viene, golpe al aire al
+//    momento, como hasta ahora (el autor, 16 dic: «cada vez que pulsemos el botón el personaje golpee»). El brazo no se adelanta: arma y
+//    baja cuando llega la pelota (match.js, contactoEn)
+//  · rescate: mientras mantienes el botón, la pelota que tienes a mano no se te escapa: en el último instante antes de irse fuera de tu
+//    alcance —o de botar por segunda vez—, el golpe sale solo, con la fuerza que llevabas cargada. Llega tarde, así que sale peor que en su
+//    momento (quality, timing): no es gratis, pero no se pierde)
+//  · GRACIA: y con un toque que llega una pizca tarde —la pelota acaba de salir de tu alcance—, aún la tocas, si hace menos de 0,12 s que
+//    la tenías a mano y no se ha ido más de un 15 % más lejos
+const GRACIA = 0.12, BOTON_WIN = 0.62, botonViejo = () => !!globalThis.__botonViejo;   // (__botonViejo: como antes del 20 dic, para comparar en las pruebas)
 const AYUDA_GIRO = 0;   // (la ayuda que torcía tu carrera hacia la pelota: fuera, el joystick manda del todo; movePlayers)
 // (EL GOLPE QUE ESPERA A LA PELOTA, 30 nov 2026; el autor, tras jugar en casa: «va muy despacio… no coge ninguno de los
 // movimientos del brazo… esto hay que hacerlo de otra manera». Con la cámara, el gesto llega tarde y a destiempo: había que
@@ -685,6 +698,20 @@ export class PelotaGame {
     const b = this.ball, pl = this.players[who], k = dt * this.tempo * 2.5, reach = this.lvl.reach * (1 - this.tired(who) * 0.18);
     const nx = b.p.x + b.v.x * k, nz = b.p.z + b.v.z * k, ny = b.p.y + b.v.y * k;
     return Math.hypot(nx - pl.x, nz - pl.z) >= reach * 0.97 || ny < 0.16 || ny > 2.35;
+  }
+  // ¿está a punto de dejar de estar a tu alcance? Se aleja y en un momento sale de tu radio, o va a botar por segunda vez, o se te va por
+  // arriba. (Para el rescate con el botón mantenido: BOTON_WIN. A diferencia de seVa, la pelota que va a botar por primera vez no se va:
+  // botará y subirá otra vez hacia ti)
+  // (el toque que llega una pizca tarde: la tenías a mano hace menos de GRACIA y aún está cerca, en el aire, en tu turno)
+  gracia(who) {
+    const pl = this.players[who], R = this.rally, b = this.ball.p; if (botonViejo() || this.phase !== 'rally' || !R || R.turn !== this.side(who) || R.bounces > 1 || pl.manoAt == null || this.clock - pl.manoAt > GRACIA) return false;
+    const reach = this.lvl.reach * (1 - this.tired(who) * 0.18); return Math.hypot(b.x - pl.x, b.z - pl.z) < reach * 1.15 && b.y > 0.1 && b.y < 2.4;
+  }
+  escapa(who, dt) {
+    const b = this.ball, pl = this.players[who], R = this.rally, reach = this.lvl.reach * (1 - this.tired(who) * 0.18), k = Math.max(dt, 1 / 60) * this.tempo * 2.2;
+    const dx = b.p.x - pl.x, dz = b.p.z - pl.z, nx = b.p.x + b.v.x * k, nz = b.p.z + b.v.z * k, ny = b.p.y + b.v.y * k;
+    const sale = Math.hypot(nx - pl.x, nz - pl.z) >= reach * 0.96 && dx * b.v.x + dz * b.v.z > 0;
+    return sale || (R && R.bounces >= 1 && ny < 0.14 && b.v.y < 0) || (ny > 2.36 && b.v.y > 0);
   }
   // ¿la tocarías ahora de volea (antes del bote) o de gancho (alta, por encima del hombro)? Para el botón de golpe y el golpe
   volley() { const R = this.rally; return this.phase === 'rally' && !!R && R.front && R.bounces === 0 && !R.serve; }
@@ -1858,16 +1885,23 @@ export class PelotaGame {
       { const k = trasGolpe(you); vx *= k; vz *= k; }
       if (!((this.phase === 'serveWait' || this.phase === 'servePrep') && this.serverP() === 'you')) { you.vx += (vx - you.vx) * a; you.vz += (vz - you.vz) * a; }
       // el momento justo: cuándo pasará la pelota más cerca de ti. Se mira mientras viene y se guarda (al pasar ya no cambia)
+      if (this.phase === 'rally' && this.rally.turn === 'you' && this.hittable('you')) you.manoAt = this.clock;   // (la gracia del toque tardío: GRACIA)
       const ti = this.idealIn('you'); you.idealAt ||= {};
       if (ti?.b != null && ti.b > SWEET) you.idealAt.b = this.clock + ti.b;
       if (ti?.v != null && ti.v > SWEET) you.idealAt.v = this.clock + ti.v;
       // el golpe lo das tú: sale al soltar el botón y la mano llega un instante después. Si la pelota está a tu alcance en
       // ese momento (o llega mientras dura el gesto), la tocas; si no, al aire
       // (el saque, con la fuerza y la puntería que elegiste al salir: al bajar la pelota tras el bote, como el rival)
+      // (el rescate: con el botón mantenido, la pelota que tienes a mano y se te va —BOTON_WIN, arriba—; sin la cámara, que lleva lo suyo)
+      if (!this.camara && !botonViejo() && inp.aiming && inp.cargaPow != null && this.phase === 'rally' && this.rally.turn === 'you' && you.cool <= 0 && !(you.swing > 0) && this.hittable('you') && this.escapa('you', dt)) {
+        const ia = you.idealAt || {}, ref = this.volley() ? ia.v : ia.b ?? ia.v, timing = ref != null && Math.abs(this.clock - ref) < 0.8 ? this.clock - ref : null, aim = { x: inp.aimX || 0, y: inp.aimY || 0 };
+        const req = inp.cargaKind === 'drop' ? 'dejada' : inp.cargaKind === 'cut' ? 'cortada' : false;
+        this.strike('you', this.quality('you', timing), aim, req, inp.cargaPow, false, null, { timing, volea: this.volley(), gancho: this.esGancho(aim) && !req, rescate: true });
+      } else
       if (this.phase === 'servePrep' && this.saque && this.serverP() === 'you') {
         if (this.hittable('you') && saqueBaja(this.ball, this.saqueY())) { const S = this.saque; this.saque = null; this.strike('you', this.quality('you', 0), S.aim, S.req || false, S.pow, false, null, { timing: 0 }); }
       } else if ((inp.hit || inp.drop || inp.cut) && you.cool <= 0) {
-        if (this.phase === 'servePrep' || this.phase === 'rally') { const cola = this.camara && this.phase === 'rally'; you.cola = cola; you.swing = cola ? CAM_COLA : this.camara ? CAM_WIN : SWING_WIN; you.swingT = 0; you.dropReq = inp.drop ? 'dejada' : inp.cut ? 'cortada' : false; you.ganchoReq = this.camara && !!inp.gancho; you.pow = inp.power ?? 0.5; you.aim = { x: inp.aimX || 0, y: inp.aimY || 0 }; if (!cola) { you.act = 'swing'; you.actT = 0; } you.cool = 0.36;
+        if (this.phase === 'servePrep' || this.phase === 'rally') { const cola = this.camara && this.phase === 'rally'; you.cola = cola; you.swing = cola ? CAM_COLA : this.camara ? CAM_WIN : botonViejo() ? SWING_WIN : BOTON_WIN; you.swingT = 0; you.dropReq = inp.drop ? 'dejada' : inp.cut ? 'cortada' : false; you.ganchoReq = this.camara && !!inp.gancho; you.pow = inp.power ?? 0.5; you.aim = { x: inp.aimX || 0, y: inp.aimY || 0 }; if (!cola) { you.act = 'swing'; you.actT = 0; } you.cool = 0.36;
           // (con la cámara, el golpe se lee entero: espera un poco a saber hacia dónde va el brazo, camPend, sin dejar
           // escapar la pelota; y el momento es el de cuando empezaste el gesto)
           you.camPend = this.camara && !!inp.camPend; you.swingAt = this.clock;
@@ -1876,7 +1910,7 @@ export class PelotaGame {
           // viene la pelota o no». Antes el gesto esperaba la pelota y, si no llegaba, salía 0,34 s tarde. Con la pelota encima, como siempre:
           // el golpe sale cuando la toca. El saque propio no: lo da al bajar la pelota)
           if (!cola && !this.camara && !(this.phase === 'servePrep' && this.serverP() === 'you') && !this.hittable('you')) {
-            const ti = this.idealIn('you'), W = SWING_WIN + 0.06, pronto = ti && ((ti.b != null && ti.b < W) || (ti.v != null && ti.v < W));
+            const ti = this.idealIn('you'), W = (botonViejo() ? SWING_WIN : BOTON_WIN) + 0.06, pronto = ti && ((ti.b != null && ti.b < W) || (ti.v != null && ti.v < W));
             if (!pronto) { you.swing = 0; you.act = 'swing'; you.actT = 0; this.stats.alAire++; this.emit({ type: 'whiff', early: !!ti }); }
           } }
         // (esperando el saque del otro, también: el gesto, sin pelota)
@@ -1888,7 +1922,7 @@ export class PelotaGame {
         // (en la cola: pega al tenerla a mano en el momento justo —tras el bote si va a botar a tu alcance; si no, de volea—
         // o antes, si se le va; y sin mirar cuándo hiciste el gesto. La pelota que ya no es tuya deja la cola sin más)
         const cola = you.cola && this.phase === 'rally', refC = cola ? (this.rally.bounces < 1 && you.idealAt?.b != null && you.idealAt.b > this.clock - 0.3 ? you.idealAt.b : you.idealAt?.v ?? you.idealAt?.b) : null;
-        const aMano = this.hittable('you'), toca = cola ? aMano && (!espera || this.seVa('you', dt)) && (refC == null || this.clock >= refC - 0.04 || this.seVa('you', dt)) : you.swingT >= SWEET * 0.6 && aMano && !espera;
+        const aMano = this.hittable('you') || (!cola && !this.camara && this.gracia('you')), toca = cola ? aMano && (!espera || this.seVa('you', dt)) && (refC == null || this.clock >= refC - 0.04 || this.seVa('you', dt)) : you.swingT >= SWEET * 0.6 && aMano && !espera;
         if (cola && this.rally.turn !== 'you') { you.swing = 0; you.cola = false; }
         else if (toca) {
           const tc = this.camara ? you.swingAt ?? this.clock : this.clock;

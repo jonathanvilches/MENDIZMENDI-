@@ -177,6 +177,7 @@ const suave = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * 
 // (con el giro que QUIERE —yawMeta—, no con el que lleva: andando hacia su sitio al acabar el tanto, el cuerpo se gira con calma y durante
 // la vuelta la marcha le quedaba de lado; salían pasos laterales a medio giro y los pies resbalaban al cambiar de un paso a otro. De
 // lado solo cuando de verdad quiere seguir mirando al frontis)
+const LAT_V = { gira: 1.9, vuelve: 1.4 };   // (de lado: a qué velocidad se gira a correr de cara y a cuál vuelve a ponerse de cara al frontis; ver P.corre)
 function lateral(P) {
   const sp = P.speed || 0; if (sp < 0.4 || sp > 3.0) return 0;
   const yaw = P.yawMeta ?? P.yaw ?? Math.PI, l = P.vx * Math.cos(yaw) - P.vz * Math.sin(yaw), f = P.vx * Math.sin(yaw) + P.vz * Math.cos(yaw);
@@ -2047,7 +2048,10 @@ export class PelotaMatch {
     const out = { mx: aiming ? 0 : x, mz: aiming ? 0 : -y, aiming, hit: !!I.hitQ, drop: !!I.dropQ, cut: !!I.cutQ, power: I.power, aimX: aim.x, aimY: aim.y, descansoFin: !!this.finDesc,
       sprint: !!(k.shift || I.sprintOn || this.t < (I.sprintT || 0)),   // (el esprint: Mayúsculas o el botón, mantenidos; o la arrancada de un toque)
       // (con qué mano prepara el golpe —1 la derecha, −1 la izquierda—: con el botón, game.js lo coloca con la pelota de ese lado)
-      ladoGolpe: this.prepDe?.you ? (/L$/.test(this.prepDe.you) ? -1 : 1) : null };
+      ladoGolpe: this.prepDe?.you ? (/L$/.test(this.prepDe.you) ? -1 : 1) : null,
+      // (y mientras lo mantienes, la fuerza que llevas cargada y qué botón: si la pelota se te va a escapar, el golpe sale solo con ella;
+      // game.js, BOTON_WIN y el rescate)
+      cargaPow: I.charge ? 0.15 + this.chargeLevel() * 0.85 : null, cargaKind: I.charge?.kind || null };
     this.finDesc = false;
     I.hitQ = I.dropQ = I.cutQ = false;
     return out;
@@ -2250,6 +2254,8 @@ export class PelotaMatch {
     // decide, hasta el saque siguiente)
     // (y el golpe que se estuviera cargando se suelta sin golpear: no pasa de un tanto al siguiente)
     if (ev.some(e => e.type === 'call' || e.type === 'pasaRepite')) { this.callada = true; this.input.charge = null; }
+    // (el golpe que ha salido solo con el botón mantenido —el rescate, game.js—: la carga ya se ha gastado; al soltar, no hay otro golpe)
+    for (const e of ev) if (e.type === 'hit' && e.who === 'you' && this.input.charge) this.input.charge = null;
     for (const e of ev) { this.onEvent(e); this.o.onEvent?.(e); }
     this.draw(dt); if (!this.paused) this.record(dt);   // (en pausa no se graba: la repetición sería una imagen quieta)
     this.sobreTi(dt); this.hud.tick(dt); this.court.tick(dt);
@@ -3078,7 +3084,14 @@ export class PelotaMatch {
       // (más despacio, de lado con pasos laterales, sin dejar de mirar al frontis. Con margen: se gira al pasar de 3 m/s y no
       // vuelve hasta bajar de 2,2; antes, corriendo justo a esa velocidad, el cuerpo se giraba y se desgiraba sin parar)
       const deLado = Math.abs(P.vx) > Math.abs(P.vz) * 0.6;
-      if (P.speed > 3.0 && deLado) P.corre = true; else if (P.speed < 2.2 || Math.abs(P.vx) < Math.abs(P.vz) * 0.4) P.corre = false;
+      // (PASOS DE LADO SOLO HASTA DONDE LLEGAN —20 dic 2026; el autor: «hay que revisar los pasos laterales. Hay algún movimiento raro que no me
+      // termina de encajar»—. Los pasos laterales llegan a unos 2 m/s; el cuerpo no se giraba a correr hasta 3 m/s; entre medias iba de cara al
+      // frontis y de lado con las piernas andando hacia delante, como un cangrejo: medido a 2,45 m/s, el pie de apoyo resbalaba casi lo mismo
+      // que avanzaba el cuerpo (tools/_tmp-ver/_laterales.mjs). Ahora se gira a correr de cara al pasar de 1,9 m/s —glbChar.js entra en los
+      // pasos laterales hasta 1,95— y vuelve a ponerse de cara al frontis al bajar de 1,4; con margen entre una cosa y otra para no girarse
+      // y desgirarse)
+      const LV = globalThis.__lateralViejo ? { gira: 3.0, vuelve: 2.2 } : LAT_V;   // (__lateralViejo: como antes del 20 dic, para las pruebas)
+      if (P.speed > LV.gira && deLado) P.corre = true; else if (P.speed < LV.vuelve || Math.abs(P.vx) < Math.abs(P.vz) * 0.4) P.corre = false;
       // (y hacia el fondo deprisa —a por una pelota que va atrás—, se da la vuelta y corre de cara, como un pelotari; al frenar, otra
       // vez al frontis. Antes corría de espaldas a más de 5 m/s con el clip de correr al revés, más de 3 s de cada 30 en el partido:
       // el autor, 9 dic 2026, «Ajusta como corre»)
@@ -3310,6 +3323,10 @@ export class PelotaMatch {
         if (botaR) { const F = RP.r; st.lleva = F.fase === 'lleva' || F.fase === 'balancea' || (F.fase === 'bota' && F.u >= 0.8) ? 1 : 0; st.bota = F.fase === 'bota' && F.u < 0.8 ? 1 : 0;
           st.bolaSigue = this.bolaSigue === who; st.manoW = ((this.manoW ||= {})[who] ||= new T.Vector3()); st.manoN = ((this.manoN ||= {})[who] ||= new T.Vector3()); st.bolaW = ((this.bolaW ||= {})[who] ||= new T.Vector3()); st.bolaR = this.radioBola(BOLA_EN_MANO); }
         if (conHerr) { st.lleva = 0; st.llevaC = 0; st.bota = 0; st.manoIzq = true; }   // (con herramienta, la pelota del saque va en la izquierda)
+        // (CON LA PELOTA EN LO SUYO, NINGÚN OTRO GESTO —20 dic 2026; el autor: «que nunca se mezclen los movimientos de tocarse los tacos con el
+        // botar la pelota, o que cada movimiento tenga su sentido»—: el que va a sacar, desde que espera el pase hasta que saca, y el que ha
+        // perdido el tanto mientras la lleva, la bota y se la pasa. game/fronton.js, tic: ni tacos, ni secarse, ni soplarse la mano)
+        st.conPelota = saca || !!(RP && who === RP.quien && RP.r.fase !== 'recibido') || !!st.lleva || !!st.bota;
         if (st.bota) st.wind = 0; else if (saca && g.phase === 'servePrep') st.wind *= Math.min(1, (g.phaseT - 0.19) / 0.15);
         // (tras botarla arma como se arma corriendo: el brazo derecho atrás y abajo y el izquierdo recogido delante; el
         // saque se da de sotamano, a la altura de la cadera. Antes armaba como para una derecha de parado, con los dos

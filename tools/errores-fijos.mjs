@@ -1,0 +1,28 @@
+// LOS ERRORES FIJOS, SIN NAVEGADOR (el autor, 20 dic 2026: «hay errores que se repiten. Por favor, ancla los errores para que no vuelvan a
+// pasar. Soluciónalos y márcalos como fijos»). Pasa, una detrás de otra, las pruebas que vigilan cada error ya arreglado —la lista entera,
+// con lo que vigila cada una, está en ERRORES-FIJOS.md— y dice cuáles fallan. Las de pantalla (prueba-botones, prueba-final, prueba-fijos y
+// prueba-carga) van aparte, con la web compilada servida en el puerto 5190 (CLAUDE.md, regla 5).
+// Uso: node tools/errores-fijos.mjs        Acaba con «fijos: todo correcto» o con la lista de las que fallan.
+import { spawnSync } from 'child_process';
+const PRUEBAS = [
+  // [archivo, argumentos, cómo se reconoce que ha ido bien, qué error vigila]
+  ['tools/sin-declarar.mjs', [], /sin declarar \[\]/, 'nombres sin declarar: el juego parado al acabar cada partido (publicación 179) y el banco de los talleres'],
+  ['tools/pelota-acierto.mjs', ['fijo'], /Todo correcto/, 'acertar a la pelota con el botón (20 dic)'],
+  ['tools/pelota-rey.mjs', [], /Todo correcto/, 'El rey de la pista: rotación, coronas y saque retenido'],
+  ['tools/reglas-test.mjs', [], /Todo correcto/, 'el reglamento: faltas, pasas, rebote'],
+  ['tools/pelota-cortada-cruce.mjs', [], null, 'la cortada cruzada'],
+  ['tools/pelota-dejada.mjs', [], null, 'la dejada'],
+  ['tools/pelota-frontones-juego.mjs', [], /Todo correcto/, 'el juego en todos los frontones (medidas del reglamento)'],
+  ['tools/pelota-estorbo.mjs', [], /Todo correcto/, 'el estorbo entre pelotaris'],
+  ['tools/rival-cabeza.mjs', [], /con cabeza/, 'el rival con pensamiento de juego propio'],
+];
+const mal = [];
+for (const [f, args, bien, que] of PRUEBAS) {
+  const t0 = Date.now(), r = spawnSync(process.execPath, [f, ...args], { encoding: 'utf8', timeout: 15 * 60 * 1000, maxBuffer: 64 * 1024 * 1024 });
+  const out = (r.stdout || '') + (r.stderr || ''), fallos = (out.match(/^\s*FALLO\b/gm) || []).length;
+  const ok = r.status === 0 && !fallos && !/Error:|FALLOS?\s*[:=]\s*[1-9]|MAL:\s*[1-9]/.test(out) && (!bien || bien.test(out));
+  console.log(`${ok ? 'OK   ' : 'FALLA'} ${f.replace('tools/', '').padEnd(26)} ${((Date.now() - t0) / 1000).toFixed(0).padStart(4)} s  · ${que}`);
+  if (!ok) { mal.push(f); console.log(out.split('\n').filter(l => /FALLO|Error|MAL|sin declarar|fallan?/i.test(l)).slice(0, 8).map(l => '        ' + l.slice(0, 200)).join('\n')); }
+}
+console.log(mal.length ? `fijos: FALLAN ${mal.length} — ${mal.join(', ')}` : 'fijos: todo correcto');
+process.exit(mal.length ? 1 : 0);

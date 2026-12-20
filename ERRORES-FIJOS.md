@@ -1,0 +1,38 @@
+# Errores fijos
+
+El autor, 20 dic 2026: «Hay errores que se repiten. Por favor, ancla los errores para que no vuelvan a pasar. Soluciónalos y márcalos
+como fijos para no volver a repetirlos».
+
+Cada error de esta lista ya se arregló y tiene una prueba que lo vigila. **Nada se publica sin pasarlas todas** (CLAUDE.md, regla 5):
+
+- Sin navegador: `node tools/errores-fijos.mjs` → tiene que acabar con `fijos: todo correcto`.
+- En pantalla, con la web compilada (`WEB=1 npx vite build`) servida en el puerto 5190: `node tools/prueba-botones.mjs`,
+  `node tools/prueba-final.mjs`, `node tools/prueba-fijos.mjs` y `node tools/prueba-carga.mjs` → las cuatro tienen que acabar con
+  `mal []` y `errores []`.
+
+Si una falla, se arregla el juego, no la prueba. Y cuando el autor vea un error por segunda vez, se apunta aquí con su prueba.
+
+| # | Error (lo que vio el autor) | Cuándo | Dónde se arregló | La prueba que lo vigila |
+|---|---|---|---|---|
+| 1 | El juego se queda parado o se reinicia al acabar el partido | 1, 6, 16 y 20 dic (publicación 179) | `game/fronton.js`, `vuelve()` | `prueba-final` (acaba un partido libre, uno del rey de la pista y uno a medias, y en los tres vuelve al menú y empieza otro) |
+| 2 | Un nombre sin declarar rompe el juego al jugar (el «reyIds» de la 179, el banco de los talleres) | 20 dic | `game/fronton.js`, `game/townActividades.js` | `sin-declarar` (en `errores-fijos`) |
+| 3 | Botones del partido que no responden: el descanso, la pausa, el golpe | 19 dic | `pelota/match.js`, `pelota/hud.js` | `prueba-botones` (cada botón con el dedo y con el ratón, y un rato tocando al azar) |
+| 4 | Asoma la pantalla de carga de Herriz Herri en Herri Pilota | 14 dic y después dos veces más | `web/`, `game/` | `prueba-carga` C2 (del menú al frontón de otro pueblo) |
+| 5 | Errores al cargar la web en el ordenador o en el móvil | — | — | `prueba-carga` C1 (1280×720 y 844×390, por la dirección de Herri Pilota) |
+| 6 | No acierta a la pelota aunque pulse el botón | 20 dic | `pelota/game.js`, `BOTON_WIN`, rescate y `GRACIA` | `pelota-acierto` (en `errores-fijos`): de las pelotas que pasan a su alcance, golpea casi todas aunque suelte hasta 0,3 s antes o después |
+| 7 | Sombras sueltas junto a los botilleros y en la cancha sin nadie encima | 20 dic (publicación 181) | `actors/glbChar.js`, `repasaSombras` | `prueba-fijos` F1 (ninguna sombra con su figura escondida ni lejos de sus pies; ninguna al volver al menú) |
+| 8 | Se aprieta los tacos mientras lleva o bota la pelota | 20 dic | `game/fronton.js`, `tic`; `pelota/match.js`, `st.conPelota` | `prueba-fijos` F2 (ningún gesto de entre tantos con la pelota; y pedido a propósito con la pelota, lo deja) |
+| 9 | Pasos laterales raros: de cara al frontis y de lado, con las piernas andando de frente | 20 dic | `pelota/match.js`, `LAT_V`; `actors/glbChar.js` | `prueba-fijos` F3 |
+| 10 | El que gana desaparece y aparece al celebrar | 20 dic (publicación 181) | `actors/glbChar.js`, `caderaDelBaile` | `prueba-fijos` F4 (bailando, la cadera a menos de 1 m de su sitio) |
+| 11 | Al dar la mano, el brazo atraviesa el cuerpo | 20 dic (publicación 181) | `pelota/match.js`, `pasoManos` y `manoIK` | `prueba-fijos` F5 (con la mano tendida, los dos de frente) |
+| 12 | El rey de la pista: rotación, coronas y saque antes de tiempo | 20 dic (publicación 179) | `pelota/reyPista.js`, `pelota/match.js` | `pelota-rey` (en `errores-fijos`) |
+| 13 | El reglamento: faltas, pasas y la pelota que llega al rebote | 18 y 19 dic | `pelota/rules.js`, `pelota/game.js` | `reglas-test` (en `errores-fijos`) |
+| 14 | Los frontones con las medidas del reglamento | 19 dic | `pelota/rules.js`, `pelota/court.js` | `pelota-frontones-juego` (en `errores-fijos`) |
+
+## Pruebas viejas que fallan desde antes
+
+No vigilan ningún error de la lista. Fallan igual con el juego de antes de los últimos cambios, porque el juego cambió después de
+escribirlas (el saque, la puntería, la fuerza). Quedan pendientes de poner al día y, mientras, no cuentan para publicar:
+`pelota-saque`, `pelota-direccion`, `pelota-golpe-manual`, `pelota-potencia`, `pelota-energia`, `pelota-cansancio`, `pelota-bote`
+y el atasco de `pelota-humano`. Y `pelota-joystick`, `pelota-fuerza`, `pelota-apunta`, `pelota-golpe-repite` y `pelota-game-test`,
+que buscan un servidor de pruebas que ya no se usa (el puerto 5173).
