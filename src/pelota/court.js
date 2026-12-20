@@ -1805,6 +1805,21 @@ ${th.rayaArriba === false ? '' : `
     const rwMat = M({ map: rt }); rayasCara(T, rwMat, { uv: `vec2(uv.x, uv.y * ${f4(HW)})`, line: th.line, mark: th.marco || th.mark, cuerpo: `
   r = raya(p.y - ${f4(TRINQ.LINEA)}, 0.06, wy);` });
     if (!MOD) { const rwall = new T.Mesh(new T.PlaneGeometry(zb - za, HW), rwMat); rwall.rotation.y = -Math.PI / 2; rwall.position.set(W / 2, HW / 2, (za + zb) / 2); rwall.name = 'pared-derecha'; g.add(rwall); }
+    // (y por fuera de esa pared, suelo: la cámara de ese lado —la de la salida, la del tanto, la repetición— mira desde fuera a través
+    // de ella, y por debajo de la cancha se veía el cielo, una franja celeste en la esquina —20 dic 2026; el autor: «muchísimos errores
+    // cuando jugamos a pelota en el trinquete… hay que revisar todo esto a fondo»—. Un pasillo del gris del suelo, algo más oscuro,
+    // apenas por debajo de la cancha para que no la pise, y su pared del fondo hasta el balcón)
+    if (!MOD && !globalThis.__trqSueloViejo) {
+      const gris = M({ color: '#56585c', roughness: 0.95 }), fuera = new T.Mesh(new T.PlaneGeometry(14, EXT + 1), gris);
+      fuera.rotation.x = -Math.PI / 2; fuera.position.set(W / 2 + 7.02, -0.01, EXT / 2); fuera.receiveShadow = true; fuera.name = 'trinquete-fuera'; g.add(fuera);
+      // (y el pasillo, cerrado: la cámara del saque, fuera de la pared a 1,4 m, mira casi a lo largo de él hacia el frontis, y por delante,
+      // por detrás y por encima de la pared de fuera se veía el cielo. Las paredes de los dos extremos, la de fuera y el techo bajo el balcón)
+      const osc = M({ color: '#3b3e44', roughness: 0.95 }), xa = W / 2 + 0.3 + TQ_BALCON + 0.06, Hf = H + 3, Zf = EXT + 12;
+      box(0.3, Hf, Zf, osc, W / 2 + 14.2, Hf / 2, EXT / 2).name = 'trinquete-fuera';
+      for (const zf of [-0.35, EXT + 0.35]) box(14.4, Hf, 0.3, osc, W / 2 + 7.2, Hf / 2, zf).name = 'trinquete-fuera';
+      const techo = new T.Mesh(new T.PlaneGeometry(W / 2 + 14.4 - xa, EXT + 1), osc); techo.rotation.x = Math.PI / 2;
+      techo.position.set((xa + W / 2 + 14.4) / 2, HW - 0.32, EXT / 2); techo.name = 'trinquete-fuera'; g.add(techo);
+    }
     // (el moderno, como el de la foto azul que pasó el autor el 15 de noviembre de 2026: la pared derecha, de cristal hasta
     // el techo, con sus montantes y la raya blanca de arriba, y detrás, la grada del público en siete filas. El cristal es
     // de una sola cara, la de la cancha, como la pared de los otros: desde fuera, donde va la cámara, no se ve)

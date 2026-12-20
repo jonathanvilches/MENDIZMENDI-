@@ -305,6 +305,14 @@ const SALE_G2 = { ...GUARDIA, c: [0, -0.07, -0.03], H: [4, 0, 0], S: [6, 0, 0], 
 const ARMA_BS2 = { ...ARMA_A2, c: [-0.05, -0.04, -0.06], S: [-12, -15, -4], S1: [-6, -8, -2], S2: [-2, -4, 0] };
 const IMP_BS2 = { ...IMP_A2, c: [0, -0.05, -0.02], S: [-6, 6, -10], S1: [-3, 4, -5], Rm: [-0.36, 1.48, 0.06] };
 const SIG_BS2 = { ...SIG_A2, c: [0.03, -0.07, 0.04] };
+// (el besagain, con la mano lanzada al tocar la pelota: 20 dic 2026; el autor: «Quiero que ajustes todos los golpes y que mejores lo que
+// veas», «el golpe alto y el besagain también, aunque cambie la postura del golpeo». Medido en su clip —tools/_tmp-ver/_clip-golpes.mjs—,
+// la mano llegaba al contacto frenando —3,6 m/s, cuando venía a 11,5 una centésima antes— y el latigazo de verdad, de 12 m/s, era
+// después y hacia abajo, ya sin pelota: la curva, que pasa por cada postura con la dirección de la anterior a la siguiente, iba del
+// armado al seguimiento —abajo, junto al cuerpo— y en el contacto, arriba y delante, se paraba. Ahora, tras el contacto, la mano sigue
+// hacia el frontis por arriba —arriba y adelante, con más giro de cadera y tronco— antes de bajar: pasa por la pelota lanzada)
+const PASA_BS2 = { ...IMP_BS2, c: [0.015, -0.06, 0.01], H: [5, 18, 0], S: [0, 9, -8], S1: [0, 6, -4], S2: [1, 3, 0], N: [-14, -12, 2], Hd: [-14, -10, 0],
+  Rm: [-0.30, 1.34, 0.32] };
 // (dejada: arma como una derecha corta —la mano atrás junto a la cadera, el codo doblado y la izquierda delante—, baja más el
 // cuerpo, toca delante del pie derecho, abajo, con el codo casi estirado, y la mano se queda ahí, acompañando la pelota sin
 // seguir el golpe: la amortigua. Antes casi no armaba y desde detrás apenas se veía moverse; 5 dic 2026)
@@ -777,7 +785,8 @@ const MOVS_NUEVO = {
   VoleaFull: [T(0, ESPERA), T(0.24, mec(ARMA_V2, 92, 1.15)), T(0.29, mec(LATI_V2, 80, 1.1)), T(0.32, mec(IMP_V2, 168, 1.05)), T(0.46, mec(SIG_V2, 110, 1.15)), T(0.84, ESPERA)],
   GanchoFull: [T(0, SALE_G2), T(0.30, mec(ARMA_G2, 75, 1.1)), T(0.37, mec(IMP_G2, 160, 1.05)), T(0.43, mec(PASA_G2, 165, 1.1)), T(0.52, mec(SIG_G2, 165, 1.1)), T(0.62, mec(FIN_G2, 160, 1.1)), T(0.72, mec(FIN_G2, 160, 1.1)), T(1.05, ESPERA)],
   DejadaFull: [T(0, ESPERA), T(0.28, ARMA_D2), T(0.36, IMP_D2), T(0.56, SIG_D2), T(0.74, SIG_D2), T(1.0, ESPERA)],
-  BesagainFull: [T(0, ESPERA), T(0.30, mec(ARMA_BS2, 88, 1.15)), T(0.38, mec(IMP_BS2, 172, 1.05)), T(0.58, mec(SIG_BS2, 118, 1.15)), T(1.0, ESPERA)],
+  BesagainFull: globalThis.__golpesAltosViejos ? [T(0, ESPERA), T(0.30, mec(ARMA_BS2, 88, 1.15)), T(0.38, mec(IMP_BS2, 172, 1.05)), T(0.58, mec(SIG_BS2, 118, 1.15)), T(1.0, ESPERA)]
+    : [T(0, ESPERA), T(0.30, mec(ARMA_BS2, 88, 1.15)), T(0.36, mec(IMP_BS2, 172, 1.05)), T(0.43, mec(PASA_BS2, 164, 1.1)), T(0.58, mec(SIG_BS2, 118, 1.15)), T(1.0, ESPERA)],
   DejadaBajaFull: [T(0, ESPERA), T(0.32, ARMA_DB2), T(0.41, IMP_DB2), T(0.58, SIG_DB2), T(0.98, ESPERA)],
   BoteProntoFull: [T(0, ESPERA), T(0.26, mec(ARMA_B2, 100, 1.2)), T(0.31, mec(BAJA_B2, 78, 1.15)), T(0.34, mec(IMP_B2, 176, 1.1)), T(0.50, mec(SIG_B2, 108, 1.2)), T(0.92, ESPERA)],
   // (la cortada solo la tiene el pelotari nuevo: no está en MOVS)
@@ -847,7 +856,11 @@ export const PRE_GOLPE = Object.fromEntries(Object.entries(PRE).map(([id, [, t0]
 // clip entero de cada golpe —de la espera al armado, el impacto, el seguimiento y la vuelta a la espera— y lo recorre a la
 // velocidad que haga falta para que el impacto caiga justo cuando la mano toca la pelota; glbChar.js, golpeEntero. Aquí,
 // cuándo llega cada uno a su armado y a su impacto. El de siempre, el estilo explorador, sigue como estaba: «ni lo tocamos»)
-const CORTES_N = { Cortada: ['CortadaFull', 0.42], SaqueG: ['SaqueGFull', SAQ_I], Hit: ['HitFull', DER_I], HitL: ['HitLFull', IZQ_I] };
+// (y el contacto del besagain del cuerpo nuevo, seis centésimas después del armado desde el 20 dic 2026: BesagainFull en MOVS_NUEVO.
+// El cuerpo de antes —Herriz Herri— sigue con el suyo)
+const BESA_I = globalThis.__golpesAltosViejos ? 0.38 : 0.36;
+const CORTES_N = { Cortada: ['CortadaFull', 0.42], SaqueG: ['SaqueGFull', SAQ_I], Hit: ['HitFull', DER_I], HitL: ['HitLFull', IZQ_I],
+  Besagain: ['BesagainFull', BESA_I], BesagainL: ['BesagainLFull', BESA_I] };
 const PRE_N = { Hit: ['HitFull', DER_A], HitL: ['HitLFull', IZQ_A], Dejada: ['DejadaFull', 0.28], DejadaL: ['DejadaLFull', 0.28], DejadaBaja: ['DejadaBajaFull', 0.32], DejadaBajaL: ['DejadaBajaLFull', 0.32],
   BotePronto: ['BoteProntoFull', 0.26], BoteProntoL: ['BoteProntoLFull', 0.26], Besagain: ['BesagainFull', 0.30], BesagainL: ['BesagainLFull', 0.30], Cortada: ['CortadaFull', 0.28],
   SaqueG: ['SaqueGFull', SAQ_A] };   // (el saque del cuerpo nuevo, al ritmo del vídeo de Altuna III; el de siempre sigue en 0,18 y 0,32)
