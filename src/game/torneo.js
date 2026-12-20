@@ -1943,8 +1943,18 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     // cuatro columnas. Y el texto, en una línea, debajo del pelotari: nunca encima de él)
     const tile = (it, i) => `<button type="button" class="pm-t pm-m" data-a="${it.a}" data-f="${it.fondo || ''}" style="--c:${COLOR[it.a] || '#ff4fc8'};--d:${0.04 * (i + 1)}s;${fondo(it.fondo, 1.1)}"><span class="pm-pie"><small>${it.tag}</small><b>${it.name}</b></span></button>`;
     const tCamps = { a: 'tab:camps', tag: `${camps.length} ${eu ? 'txapelketa' : 'en juego'}`, name: eu ? 'Txapelketak' : 'Campeonatos', fondo: camps.find(c => c !== sigue)?.fondo || 'parejas' };
-    // (con el rey de la pista pueden ser ocho modos: seis u ocho llenan la rejilla solos; con cinco o siete, entra «Campeonatos»)
-    const mosaico = modos.length === 6 || modos.length === 8 ? [...modos] : [...modos, tCamps], COLS = mosaico.length > 6 ? 4 : 3;
+    // (MÁS JUEGOS, EN OTRA PANTALLA. El autor, 20 dic 2026, noche: «en jugar, las cards quedan demasiado pequeñas por añadir el rey
+    // de la pista… que se despliegue otra pantalla para ver el resto de juegos». Con el rey de la pista eran ocho modos en cuatro
+    // columnas y los bloques se quedaban pequeños. Ahora el mosaico nunca pasa de seis, en tres columnas: los cinco que más se juegan
+    // y «Más juegos», que abre en su sitio otra pantalla con los demás —también Campeonatos—, en grande y en una fila. Con seis o
+    // menos, como antes: todos, y si son cinco, Campeonatos para llenar la rejilla)
+    const PRIO = ['circuito', 'libre', 'rey', 'retos', 'entrenar', 'pelotaris', 'frontones', 'camara'], pr = (it) => { const i = PRIO.indexOf(it.a); return i < 0 ? 99 : i; };
+    modos.sort((x, y) => pr(x) - pr(y));
+    const resto = modos.length > 6 ? [...modos.slice(5), tCamps] : [];
+    const mosaico = resto.length ? modos.slice(0, 5) : modos.length === 6 ? [...modos] : [...modos, tCamps], COLS = 3;
+    // (el bloque de «Más juegos»: las fotos de lo que hay dentro, en pequeño, para que se vea que abre más)
+    const tMas = () => `<button type="button" class="pm-t pm-m pm-masb" data-a="tab:mas" style="--c:#7fe3ff;--d:${0.04 * 6}s"><span class="pm-mini" aria-hidden="true" style="--n:${Math.min(3, resto.length)}">${resto.slice(0, 3).map(it => `<i data-m="${it.fondo || ''}" style="${fondo(it.fondo, 2)}"></i>`).join('')}</span><span class="pm-pie"><small>${resto.length} ${eu ? 'gehiago' : 'más'}</small><b>${eu ? 'Joko gehiago' : 'Más juegos'}</b></span></button>`;
+    const mas = resto.length ? `<div class="pm-pane pm-mas" data-pane="mas" hidden><div class="pm-mas-top"><button type="button" class="pm-volver" data-a="tab:jugar" aria-label="${eu ? 'Itzuli' : 'Volver'}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b>${eu ? 'Joko gehiago' : 'Más juegos'}</b></div><div class="pm-mos pm-mos1" style="--cols:${resto.length}">${resto.map(tile).join('')}</div></div>` : '';
     const camp = (it, i) => `<button type="button" class="pm-t pm-c" data-a="${it.a}" data-f="${it.fondo || ''}" style="--d:${0.04 * i}s;${fondo(it.fondo, AR_PORT)}"><span class="pm-top"><small>${it.tag}</small>${txa2(it.tx)}</span><span class="pm-pie"><b>${it.name}</b><span class="pm-fase">${it.fase}</span>${it.contra ? `<span class="pm-contra">${it.contra}</span>` : ''}${it.ronda}</span></button>`;
     // (última hora: solo cosas de verdad, sacadas de tus campeonatos, de tu pelotari, de tus retos y de tu colección)
     const tu = tuPelotari(), media = pelotariRating(tusCualidades(), `${youName || ''} ${here || ''}`, 0).ovr;
@@ -1956,7 +1966,7 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     const r = lgPanel(`<div class="pm-top-bar"><button type="button" class="pt-atras" data-a="exit" aria-label="${eu ? 'Irten' : 'Salir'}" title="${eu ? 'Irten' : 'Salir'}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
         <nav class="pm-tabs" aria-label="${eu ? 'Atalak' : 'Secciones'}">${pest('jugar', eu ? 'Jolastu' : 'Jugar')}${pest('camps', eu ? 'Txapelketak' : 'Campeonatos')}${pest('frontones', eu ? 'Frontoiak' : 'Frontones')}${pest('retos', eu ? 'Erronkak' : 'Retos')}<button type="button" class="pm-tab pm-ley${sorteoListo() || !profile().sobreRegalo ? ' aviso' : ''}" data-tab="leyendas">${eu ? 'Kondairak' : 'Leyendas'}</button></nav>
         <span class="pm-der">${sedeHtml(o, here)}${HP_MANDO ? `<button type="button" class="pm-aj pm-mnd" data-a="mando" aria-label="${eu ? 'Mugikorra aginte' : 'Móvil como mando'}" title="${eu ? 'Mugikorra aginte' : 'Móvil como mando'}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="3.5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="15.5" cy="11.5" r="1"/><circle cx="18" cy="14" r="1"/></svg><i aria-hidden="true"></i></button>` : ''}${HP_APP ? `<button type="button" class="pm-aj" data-a="ajustes" aria-label="${eu ? 'Ezarpenak' : 'Ajustes'}" title="${eu ? 'Ezarpenak' : 'Ajustes'}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>` : ''}<span class="pm-yo" data-notr><span class="pm-media"><b>${media}</b><small>${eu ? 'Batez.' : 'Media'}</small></span><span class="pm-niv"><span><b>${esc(youName && youName !== 'Tú' ? youName : eu ? 'Zu' : 'Tú')}</b><small>${eu ? 'Maila' : 'Nivel'} ${tu.n}</small></span><i><em style="width:${Math.round(100 * tu.en / Math.max(1, tu.falta))}%"></em></i></span>${tx ? `<span class="pm-txt">${iconSVG('txapela', 16, 'cp-txi')}<b>${tx}</b></span>` : ''}</span></span></div>
-      <div class="pm-medio"><div class="pm-pane pm-jugar" data-pane="jugar">${dest}<div class="pm-mos" style="--cols:${COLS}">${mosaico.map(tile).join('')}</div></div>
+      <div class="pm-medio"><div class="pm-pane pm-jugar" data-pane="jugar">${dest}<div class="pm-mos" style="--cols:${COLS}">${mosaico.map(tile).join('')}${resto.length ? tMas() : ''}</div></div>${mas}
         <div class="pm-pane pm-camps" data-pane="camps" hidden><div class="pm-fila">${camps.map(camp).join('')}</div></div></div>
       <div class="pm-hora"><b>${eu ? 'Azken ordua' : 'Última hora'}</b><span class="pm-cinta"><span class="pm-rueda" style="animation-duration:${Math.max(20, Math.round(noticias.join('').length * 0.2))}s">${tira}<i aria-hidden="true">·</i><span aria-hidden="true" class="pm-copia">${tira}<i>·</i></span></span></span></div>`);
     r.firstElementChild.classList.add('pt-pant', 'pm-pant');
@@ -1980,15 +1990,20 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
         if (t.classList.contains('pm-c')) titulo(t);
         const pt = t.querySelector('.pm-pie')?.offsetTop, f = filas.get(t.parentElement) || [];
         f.push({ t, ar: h / w, pie: pt > 0 ? (pt - 6) / h : PIE_PORTADA }); filas.set(t.parentElement, f); }
+      // (las fotos pequeñas de «Más juegos», cada una con su medida de verdad: de la cabeza a los pies y en el centro. Con la de la carta
+      // grande —ar 1,1— en una casilla ancha y baja solo se le veían las piernas; el autor, 20 dic 2026, noche: «los pelotaris no están
+      // cuadrados con el fondo. Revísalo»)
+      for (const m of r.querySelectorAll('.pm-mini i[data-m]')) { const w = m.clientWidth, h = m.clientHeight; if (!w || !h) continue;
+        const e = enc(m.dataset.m, h / w, 0.95); if (e) { m.style.setProperty('--fsz', e.size); m.style.setProperty('--fpos', e.pos); } }
       for (const f of filas.values()) {
         const pie = Math.min(0.8, Math.max(0.3, Math.min(...f.map(c => c.pie)), ...f.map(c => pieMinimo(c.t.dataset.f, c.ar))));
         for (const c of f) { const e = enc(c.t.dataset.f, c.ar, pie); if (e) { c.t.style.setProperty('--fsz', e.size); c.t.style.setProperty('--fpos', e.pos); } } } };
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => encuadra()) : null;
-    if (ro) for (const t of r.querySelectorAll('.pm-t[data-f]')) { ro.observe(t); const p = t.querySelector('.pm-pie'); if (p) ro.observe(p); } else requestAnimationFrame(encuadra);
+    if (ro) { for (const t of r.querySelectorAll('.pm-t[data-f]')) { ro.observe(t); const p = t.querySelector('.pm-pie'); if (p) ro.observe(p); } for (const m of r.querySelectorAll('.pm-mini i')) ro.observe(m); } else requestAnimationFrame(encuadra);
     document.fonts?.ready?.then(() => requestAnimationFrame(encuadra));   // (con la letra ya cargada, el texto mide lo suyo)
     let pausa = false;
     const panes = [...r.querySelectorAll('.pm-pane')], tabs = [...r.querySelectorAll('.pm-tab')];
-    const verTab = (k) => { panes.forEach(p => { p.hidden = p.dataset.pane !== k; }); tabs.forEach(t => { const on = t.dataset.tab === k; t.classList.toggle('on', on); t.setAttribute('aria-pressed', String(on)); }); try { localStorage.setItem(TAB, k); } catch (e) { /* sin guardado */ } };
+    const verTab = (k) => { panes.forEach(p => { p.hidden = p.dataset.pane !== k; }); tabs.forEach(t => { const on = t.dataset.tab === (k === 'mas' ? 'jugar' : k); t.classList.toggle('on', on); t.setAttribute('aria-pressed', String(on)); }); try { localStorage.setItem(TAB, k === 'mas' ? 'jugar' : k); } catch (e) { /* sin guardado */ } };
     verTab(t0);
     // (lo marcado: con el ratón encima, con el foco o con las flechas, la luz del borde se pasa a ese)
     const marca = (b) => { if (!b) return; r.querySelectorAll('.pm-t.sel').forEach(x => x !== b && x.classList.remove('sel')); b.classList.add('sel'); };
@@ -1997,7 +2012,7 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     const fin = (a) => { removeEventListener('keydown', tecla, true); ro?.disconnect(); lgFuera(r); res(a); };
     const tecla = (e) => {
       if (pausa || [...document.querySelectorAll('.lg-root:not(.out)')].at(-1) !== r) return;
-      if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); fin('exit'); return; }
+      if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); if (r.querySelector('[data-pane=mas]:not([hidden])')) { verTab('jugar'); r.querySelector('.pm-masb')?.focus({ preventScroll: true }); } else fin('exit'); return; }   // (en «Más juegos», Escape vuelve a Jugar)
       if (!/^Arrow/.test(e.key)) return;
       const vis = [...r.querySelectorAll('.pm-pane:not([hidden]) .pm-t')]; if (!vis.length) return;
       e.stopImmediatePropagation(); e.preventDefault();
@@ -2015,6 +2030,7 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
         if (k === 'jugar' || k === 'camps') verTab(k); else fin(k); return; }
       const b = e.target.closest('[data-a]'); if (!b) return;
       if (b.dataset.a === 'tab:camps') { verTab('camps'); return; }
+      if (b.dataset.a === 'tab:mas' || b.dataset.a === 'tab:jugar') { const k = b.dataset.a.slice(4); verTab(k); const f = k === 'mas' ? r.querySelector('.pm-mas .pm-t') : r.querySelector('.pm-masb'); if (f) { f.focus({ preventScroll: true }); marca(f); } return; }
       // (Herri Pilota: sus Ajustes, encima del menú, que sigue ahí al cerrarlos; web/pilotaAjustes.js)
       if (b.dataset.a === 'mando') { import('../mando/mando.js').then(m => m.abrirMando()); return; }   // (el código QR del móvil de mando)
       if (b.dataset.a === 'ajustes') { pausa = true; try { await (await import('../web/pilotaAjustes.js')).abrirAjustesPilota(); } catch (er) { console.warn('[ajustes]', er); } pausa = false; return; }
@@ -2070,6 +2086,17 @@ function cssMenuD() {
 .pm-medio{flex:1 1 auto;min-height:0;display:flex}
 .pm-pane{flex:1 1 auto;min-width:0;min-height:0}.pm-pane[hidden]{display:none!important}
 .pm-jugar{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.6fr);gap:8px}
+/* (Más juegos: su bloque, con las fotos de lo que hay dentro en una cuadrícula pequeña, y su pantalla, con la flecha para volver y
+   los demás modos en grande, en una fila) */
+.pm-mini{position:absolute;inset:8px 8px auto;bottom:calc(8px + 3.2em);display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:5px;z-index:0}
+.pm-mini i{display:block;min-height:0;border-radius:6px;background:#2a1656 var(--foto,none) var(--fpos,50% 30%)/var(--fsz,cover) no-repeat;opacity:.9}
+.pm-masb{background:linear-gradient(160deg,#241052,#140834)}
+.pm-masb::after{background:linear-gradient(180deg,rgba(15,6,35,0) 50%,rgba(15,6,35,.94))}
+.pm-mas{display:flex;flex-direction:column;gap:8px}
+.pm-mas-top{flex:none;display:flex;align-items:center;gap:10px;min-height:44px}
+.pm-mas-top b{font:400 clamp(20px,5.4vh,30px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.pm-volver{flex:none;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}.pm-volver:hover{background:rgba(255,255,255,.18)}
+.pm-mos.pm-mos1{flex:1 1 auto;grid-template-rows:minmax(0,1fr)}
 /* (el mosaico: bloques iguales, --cols columnas y dos filas; ver «LOS BLOQUES, TODOS IGUALES») */
 .pm-mos{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:8px;min-height:0}
 .pm-t{position:relative;display:block;min-width:0;min-height:0;padding:0;border:0;border-radius:10px;overflow:hidden;background:#1a0b38 var(--foto,none) var(--fpos,50% 40%)/var(--fsz,cover) no-repeat;color:#fff;text-align:left;cursor:pointer;animation:pm-entra .4s cubic-bezier(.2,.8,.2,1) var(--d,0s) both;transition:transform .15s}
@@ -2124,7 +2151,7 @@ function cssMenuD() {
 .pm-rueda{display:flex;align-items:center;white-space:nowrap;animation:pm-cinta 30s linear infinite;font:600 14px/1 var(--f-body,system-ui),sans-serif;color:#e8e0ff}
 .pm-rueda>i,.pm-copia>i{padding:0 14px;color:#ff8fdc;font-style:normal}
 .pm-copia{display:flex;align-items:center}
-@media (orientation:portrait){.pm-top-bar{flex-wrap:wrap;row-gap:4px}.pm-top-bar .pm-tabs{order:3;flex:1 1 100%;justify-content:space-between}.pm-tab{padding:0 clamp(3px,1.2vw,8px);font-size:clamp(13px,3.8vw,16px)}.pm-der{order:2;margin-left:auto;flex:0 1 auto;justify-content:flex-end}.pm-jugar{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(200px,1fr) auto;overflow-y:auto}.pm-mos{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:clamp(170px,56vw,280px)}}
+@media (orientation:portrait){.pm-top-bar{flex-wrap:wrap;row-gap:4px}.pm-top-bar .pm-tabs{order:3;flex:1 1 100%;justify-content:space-between}.pm-tab{padding:0 clamp(3px,1.2vw,8px);font-size:clamp(13px,3.8vw,16px)}.pm-der{order:2;margin-left:auto;flex:0 1 auto;justify-content:flex-end}.pm-jugar{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(200px,1fr) auto;overflow-y:auto}.pm-mos{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:clamp(170px,56vw,280px)}.pm-mas{overflow-y:auto}.pm-mos.pm-mos1{flex:none;grid-template-rows:none}}
 @media (prefers-reduced-motion:reduce){.pm-t,.pm-t.sel::before{animation:none}.pm-rueda{animation:none}}`;
   document.head.appendChild(st);
 }

@@ -78,7 +78,10 @@ export function sinTacos(ch, on) {
     if (!o.material.userData.sinTacos) {
       if (!on) return;
       mascara(o);
-      let m = o.material; if (!m.userData.own) { m = m.clone(); m.userData.own = true; o.material = m; }
+      // (la copia, con todo lo que el material ya pintaba encima: la camiseta nueva —camisetaReal.js—, la piel, los párpados… van en su
+      // onBeforeCompile y clone() no lo copia. El autor, 20 dic 2026, noche: «para jugar con la pala, sare… es un horror»: con herramienta
+      // los pelotaris nuevos salían sin camiseta, con el cuerpo al aire)
+      let m = o.material; if (!m.userData.own) { const v = m; m = v.clone(); m.onBeforeCompile = v.onBeforeCompile; if (v.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey) m.customProgramCacheKey = v.customProgramCacheKey; m.userData.own = true; o.material = m; }
       const U = { uSinTacos: { value: 0 }, uPiel: { value: pielDe(o, m.map) } };
       const prev = m.onBeforeCompile, key = m.customProgramCacheKey;
       m.onBeforeCompile = (sh, r) => {

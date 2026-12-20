@@ -25,9 +25,9 @@ Varias ventanas de Claude trabajan a la vez sobre este repositorio, todas en `ma
    estar declarados donde se usan (ese fallo de la 179 era uno: ni `node --check` ni el compilador los ven, y solo saltan al jugar).
    **Y nada se publica sin pasar las pruebas de `ERRORES-FIJOS.md`** (el autor, 20 dic 2026: «Hay errores que se repiten. Por favor,
    ancla los errores para que no vuelvan a pasar»): `node tools/errores-fijos.mjs` (sin navegador; incluye sin-declarar), que acaba con
-   `fijos: todo correcto`, y con la web compilada en el puerto 5190, además de las dos de arriba, `node tools/prueba-fijos.mjs` y
-   `node tools/prueba-carga.mjs`, con `mal []` y `errores []`. Si una falla, se arregla el juego, no la prueba. Un error que el autor vea
-   por segunda vez se apunta en `ERRORES-FIJOS.md` con una prueba que lo vigile.
+   `fijos: todo correcto`, y con la web compilada en el puerto 5190, además de las dos de arriba, `node tools/prueba-fijos.mjs`,
+   `node tools/prueba-carga.mjs` y `node tools/prueba-rey.mjs`, con `mal []` y `errores []`. Si una falla, se arregla el juego, no la
+   prueba. Un error que el autor vea por segunda vez se apunta en `ERRORES-FIJOS.md` con una prueba que lo vigile.
 6. **Menos es más** (el autor, 20 nov 2026: «Quédate con esta frase, menos es más»). En cada pantalla, tarjeta o panel,
    solo lo que hace falta: nada de cajas dentro de cajas ni de dos cosas que digan lo mismo, y las fotos de fondo detrás
    de un velo oscuro, que se intuyan sin competir. Más imágenes que texto, sin quitar información clave.

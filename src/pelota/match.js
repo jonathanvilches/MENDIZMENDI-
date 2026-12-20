@@ -308,8 +308,12 @@ export class PelotaMatch {
     const T = this.T, grp = this.court?.group; if (!T || !grp) return null;
     let L = this.camLim;
     if (!L) {
+      // (en el trinquete, la pared derecha no cuenta: es de una sola cara, la de la cancha, y desde fuera no tapa —court.js, buildTrinquete—; la
+      // cámara va detrás de ella, como la de la contracancha en el frontón. Contra ella, la de la salida y la del sorteo se quedaban dentro de
+      // la cancha, encima de los pelotaris, y la de la chapa, en el suelo: el autor, 20 dic 2026, noche, «en el trinquete… es un horror»)
+      const trq = this.court?.tipo === 'trinquete';
       const sol = []; grp.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || o.isSprite) return; const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m || (m.transparent && (m.opacity ?? 1) < 0.95) || m.wireframe) return;
-        let q = o; while (q && q !== grp) { if (!q.visible) return; q = q.parent; } if (/aim|ring|marca|sombra|shadow|estela|trail|bola|ball|^red$|net/i.test(o.name || '')) return; sol.push(o); });
+        let q = o; while (q && q !== grp) { if (!q.visible) return; q = q.parent; } if (/aim|ring|marca|sombra|shadow|estela|trail|bola|ball|^red$|net/i.test(o.name || '')) return; if (trq && o.name === 'pared-derecha') return; sol.push(o); });
       const ALT = [1.6, 3.4, 5.6, 8], Z = []; for (let z = 0; z <= COURT.L + 12; z += 3) Z.push(z);
       const der = Z.map(() => ALT.map(() => Infinity)), izq = Z.map(() => ALT.map(() => -Infinity)), cola = [];
       Z.forEach((z, i) => ALT.forEach((y, j) => { cola.push([i, j, 1], [i, j, -1]); }));
@@ -374,7 +378,10 @@ export class PelotaMatch {
     this.slide = {};   // (la figura aparece en la salida, sin deslizarse desde donde estaba)
   }
   // (¿habrá salida en fila con los jueces? La misma cuenta que vsThenPlay —presentación y sorteo— y tossChapa —la chapa en la cancha—)
-  habraFila() { const o = this.o; return this.game.mode === 'match' && !!this.juecesCere && !!o.vsImg && !o.autostart && !window.__autoWin && (!navigator.webdriver || !!window.__vs); }
+  // (EN EL REY DE LA PISTA, SIN FILA —20 dic 2026, noche; el autor: «se quedan los jueces también por medio»—: la salida en fila la arranca
+  // el sorteo de la chapa —tossChapa— y el rey no tiene sorteo, así que los jueces y los pelotaris se quedaban esperando la salida en la
+  // fila, en medio de la cancha, todo el juego. Allí salen los pelotaris a su sitio, sin ceremonia, y los jueces siguen en sus sillas)
+  habraFila() { const o = this.o; return this.game.mode === 'match' && !(o.rey && !globalThis.__reyFilaVieja) && !!this.juecesCere && !!o.vsImg && !o.autostart && !window.__autoWin && (!navigator.webdriver || !!window.__vs); }
   // (la fila de la salida: juez del 7, pelotari azul —y su compañero—, juez de la chapa, colorado; at(a, b): un punto a «a» metros hacia la
   // grada y «b» a lo largo de la fila, desde la chapa en cx, cz)
   filaCere(cx, cz) {
@@ -685,7 +692,19 @@ export class PelotaMatch {
     this.hl = []; this.hlN = 0;
     // (las rachas: la del que sale no la hereda el que entra, ni lo que le llevabas de desventaja; la tuya sigue)
     if (this.rachas) { const Rc = this.rachas; Rc.peor = { you: 0, rival: 0 }; Rc.igualo = {}; Rc.remonto = {}; if (Rc.lado === 'rival') { Rc.n = 0; Rc.lado = null; this.hud.setRacha?.('', ''); } }
-    return new Promise((ok) => { try { if (this.o.onEvent) this.o.onEvent({ type: 'reyCambia', nombre: j.nombre, hecho: ok }); else ok(); } catch (e) { console.warn('rey de la pista: rival', e); ok(); } });
+    // (y con la figura nueva ya en la cancha, sus huesos: los guardados eran los del que sale —olvidaFigura—)
+    const listo = (ok) => () => { this.olvidaFigura('rival'); ok(); };
+    return new Promise((ok) => { try { if (this.o.onEvent) this.o.onEvent({ type: 'reyCambia', nombre: j.nombre, hecho: listo(ok) }); else listo(ok)(); } catch (e) { console.warn('rey de la pista: rival', e); listo(ok)(); } });
+  }
+  /** Olvida los huesos guardados de la figura de un lado (el brazo del pase, la palma, los pies del bote, la mano del apretón). EL PASE DEL
+   *  REY DE LA PISTA (20 dic 2026, noche; el autor: «el paso de pelota para sacar no está bien»): al entrar otro rival se seguían usando los
+   *  huesos del que había salido, ya fuera de la cancha: el brazo del nuevo no hacía el balanceo del pase y la pelota, que va en la palma,
+   *  salía de donde se había quedado la mano del anterior. */
+  olvidaFigura(who) {
+    if (globalThis.__huesosViejos) return;   // (las pruebas: como antes, para comparar —tools/prueba-fijos.mjs—)
+    for (const k of ['manoB', 'piesB', 'paseB']) if (this[k]) delete this[k][who];
+    if (this.huesosMano) { delete this.huesosMano[who + 'L']; delete this.huesosMano[who + 'R']; }
+    this.boteS = null;
   }
 
   // ------------------------------------------------------------ paneles
