@@ -27,7 +27,10 @@ for (const [W, H] of [[1280, 720], [844, 390]]) {
   await p.evaluate((id) => window.__exit(null, { pelota: id }), process.env.ID || 'leitza');
   let asoma = 0, llega = false; for (let k = 0; k < 90; k++) {
     const s = await p.evaluate(() => { const L = document.getElementById('loading'), vis = (e) => !!e && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.02;
-      return { load: vis(L) && !L.classList.contains('hidden'), menu: !!document.querySelector('.pm-pant'), pueblo: window.__game?.def?.id }; });
+      // (lo que se ve de verdad: la pantalla de carga de Herriz Herri puede estar debajo de la portada de Herri Pilota, tapada; asoma si en
+      // el centro o en las esquinas de la pantalla lo de encima es ella)
+      const encima = [[0.5, 0.5], [0.1, 0.1], [0.9, 0.9], [0.1, 0.9], [0.9, 0.1]].some(([x, y]) => { const e = document.elementFromPoint(innerWidth * x, innerHeight * y); return !!e && !!L && L.contains(e); });
+      return { load: vis(L) && !L.classList.contains('hidden') && encima, menu: !!document.querySelector('.pm-pant'), pueblo: window.__game?.def?.id }; });
     if (s.load) { asoma++; if (asoma === 1) await p.screenshot({ path: `${OUT}/c2-asoma.jpg`, type: 'jpeg', quality: 70 }); }
     if (s.menu && s.pueblo && k > 3) { llega = true; break; } await p.waitForTimeout(400); }
   if (asoma) M(`${n}: asoma la pantalla de carga de Herriz Herri (${asoma} veces)`); if (!llega) M(`${n}: no llega al menú del otro pueblo`);
