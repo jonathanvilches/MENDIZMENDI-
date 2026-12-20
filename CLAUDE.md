@@ -18,6 +18,9 @@ Varias ventanas de Claude trabajan a la vez sobre este repositorio, todas en `ma
    Y nada se publica sin pasar `node tools/prueba-botones.mjs` con la web compilada servida en el puerto 5190: prueba con el dedo y con
    el ratón cada botón del partido de pelota (el descanso, la pausa y sus filas, la pelota, los golpes) y un rato de partido tocando al
    azar. Tiene que acabar con `mal []` (el autor, 19 dic 2026: «Que no vuelva a fallar nada»).
+   Ni sin pasar `node tools/prueba-final.mjs` con esa misma web: acaba un partido libre y una partida de «El rey de la pista», deja otro a
+   medias desde la pausa, y en los tres vuelve al menú y empieza otro partido. Tiene que acabar con `mal []` y `errores []` (el autor,
+   20 dic 2026: «Se me ha vuelto a parar»: la publicación 179 dejaba el juego parado al acabar cada partido, y ninguna prueba acababa uno).
 6. **Menos es más** (el autor, 20 nov 2026: «Quédate con esta frase, menos es más»). En cada pantalla, tarjeta o panel,
    solo lo que hace falta: nada de cajas dentro de cajas ni de dos cosas que digan lo mismo, y las fotos de fondo detrás
    de un velo oscuro, que se intuyan sin competir. Más imágenes que texto, sin quitar información clave.

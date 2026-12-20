@@ -1830,7 +1830,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     const P = G.player, rig0 = P.rig, home = { x: rival.pos.x, z: rival.pos.z, h: rival.heading };
     let seated = null, seatedZ = 0, cheerT = 0;
     let temporal = false, natu = null, vd0 = null, flo0 = false;   // (el pueblo sin vecinos ni bosque mientras dura el partido, y cómo estaba)
-    let runAt0 = null, rig = rig0, pel = null, red = null, bf = null, bfWas = false, ended = false, match = null, mates = null, rivName = rivalName || String(rival.name).split(',')[0], rStatsKeep = null, jueces = [], botis = []; const hidden = [], hiddenR = [];
+    let runAt0 = null, rig = rig0, pel = null, red = null, bf = null, bfWas = false, ended = false, match = null, mates = null, rivName = rivalName || String(rival.name).split(',')[0], rStatsKeep = null, jueces = [], botis = []; const reyIds = [];   /* (el rey de la pista: los modelos de los rivales que han pasado por la cancha, para soltarlos al acabar; aquí arriba, a la vista de la limpieza del final: declarada más abajo, el 20 dic, la limpieza de TODOS los partidos daba «reyIds is not defined» y el juego no volvía al menú) */ const hidden = [], hiddenR = [];
     // (tu nombre en el partido: el tuyo o, en un campeonato, el del pelotari con el que lo juegas; yo: { name, town, stats })
     const tuNombre = yo?.name || nombreTuyo();   // (nunca «Tú»: ui/pelotariFig.js, nombreTuyo)
     // (si el rival se llama como tú, con la inicial de su pueblo detrás, «Ane I.»: si no, en el marcador salían dos «Ane»)
@@ -2106,7 +2106,6 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     const rStats = rivalStats || pelotariStats(rivName, levelTier(level)); rStatsKeep = rStats;
     // (EL REY DE LA PISTA: contigo, el rival del frontón y tres más de la plantilla, sin repetir nombre; los que esperan en la fila
     // no están en la cancha: entra cada uno cuando le toca, 'reyCambia')
-    const reyIds = [];
     const reyRivales = !rey || mode !== 'match' ? null : (() => {
       const fuera = new Set([String(tuNombre || '').trim().toLowerCase(), rivName.trim().toLowerCase()]), otros = RIVALES.filter(n => !fuera.has(String(n).trim().toLowerCase()));
       for (let i = otros.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [otros[i], otros[k]] = [otros[k], otros[i]]; }
@@ -2287,10 +2286,15 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         G.ui.fadeOut().catch(() => {}).then(() => { vuelve(); G.ui.fadeIn?.(); });
       }
       else vuelve();
-      function vuelve() {
+      // (LA VUELTA NO SE QUEDA NUNCA A MEDIAS —20 dic 2026; el autor: «Se me ha vuelto a parar»—: con la publicación 179, la primera línea de
+      // la limpieza daba «reyIds is not defined» en todos los partidos, la limpieza se cortaba ahí y el juego no volvía al menú. Ahora esa
+      // cuenta va también en su «safe» y, pase lo que pase dentro, el partido se da por acabado y se devuelve el resultado)
+      function vuelve() { try { vuelve0(); } catch (e) { console.warn('frontón: vuelta', e); apunta('frontón: vuelta', e); try { P.rig = rig0; P.frozen = !!stay; G.mode = 'play'; } catch (x) { /* nada */ }
+        res({ win: !!r.win, you: r.score?.you ?? 0, cpu: r.score?.rival ?? 0, best: r.best ?? 0, quit: !!r.quit, later: !!r.later, error: true }); } }
+      function vuelve0() {
         // (los modelos del rival y de las parejas, para soltarlos de la memoria al acabar: sueltaModelos, más abajo. Nunca el tuyo ni el cuerpo
         // base de los pelotaris nuevos, del que salen todos)
-        const mios = new Set([pel?.id, rig?.id, rig0?.id, 'pelotari_nuevo']), sueltos = [...new Set([red?.id, ...reyIds, mates?.youMate?.rig?.id, mates?.rivalMate?.rig?.id])].filter(n => n && !mios.has(n));   // (reyIds: los rivales que han pasado por la cancha en el rey de la pista)
+        let sueltos = []; safe(() => { const mios = new Set([pel?.id, rig?.id, rig0?.id, 'pelotari_nuevo']); sueltos = [...new Set([red?.id, ...reyIds, mates?.youMate?.rig?.id, mates?.rivalMate?.rig?.id])].filter(n => n && !mios.has(n)); });   // (reyIds: los rivales que han pasado por la cancha en el rey de la pista)
         safe(() => fronton.plaza?.(false));   // (la plaza de pueblo de los partidos, fuera: al andar por el pueblo no está)
         safe(() => quitaDorsal(rig));   // (si tu pelotari es tu figura de siempre, sin el nombre en la espalda al volver)
         safe(() => { if (seated) { seated.parent?.remove(seated); seated.dispose(); seated = null; } });
