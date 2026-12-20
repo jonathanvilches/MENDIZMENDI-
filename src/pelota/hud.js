@@ -22,6 +22,10 @@ const CSS = `
 /* el plano de dron de la grada tras un buen tanto (match.js dronGrada): unos segundos sin los mandos, que tapaban al
    público; el marcador y el rótulo del tanto se quedan, como en la tele */
 .pel-root.dron :is(.pel-stick,.pel-btns,.pel-stickhint,.pel-tip,.pel-q,.pel-golpe,.pel-sobre,.pel-teclas){visibility:hidden}
+/* acabado el partido (el apretón de manos, la celebración del que gana, las mejores jugadas): sin los mandos de juego ni los
+   botones de descanso y de pelotas, que ya no hacen nada y tapaban al que celebra; se quedan el marcador y la pausa
+   (20 dic 2026, auditoría: en el plano cercano del ganador seguían GOLPE, DEJADA, CORTADA y ESPRINT encima) */
+.pel-root.final :is(.pel-stick,.pel-btns,.pel-stickhint,.pel-tip,.pel-q,.pel-golpe,.pel-sobre,.pel-teclas,.pr-desc,.pr-bola){visibility:hidden}
 /* la repetición: el rótulo arriba a la izquierda, a la misma altura que el marcador (arriba a la derecha) y con su
    misma forma: igual de alto, el mismo fondo y la misma raya de color arriba; con su punto rojo que late y, en cámara
    lenta, su aviso. Debajo, cómo saltarla. Si no caben los dos en la misma fila, baja justo debajo del marcador

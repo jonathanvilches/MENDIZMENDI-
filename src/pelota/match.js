@@ -1666,7 +1666,8 @@ export class PelotaMatch {
       <div class="rsm-cu"><section class="rsm-b rsm-res">${izq}</section><div class="rsm-col">${est}${gano ? this.xpB(gano) : ''}<div class="pel-row rsm-bts">${bts}</div></div></div></div>`);
     tap(p, (b) => {
       if (b.hasAttribute('data-pel-again')) {   // (la revancha, también con su elección de material)
-        this.newGame(); const va = () => { if (!this.active) return; this.hud.controls(true); this.game.start(); this.saqueSabido(); this.audio.mood(0.22, 0.6); };
+        this.newGame(); try { this.o.onEvent?.({ type: 'nuevo' }); } catch (er) { /* nada */ }   // (el marcador de la pared, a cero: game/fronton.js)
+        const va = () => { if (!this.active) return; this.hud.controls(true); this.game.start(); this.saqueSabido(); this.audio.mood(0.22, 0.6); };
         if (this.game.mode === 'match' && !window.__autoWin && !(navigator.webdriver && !window.__material)) this.eleccion().then(va); else { this.hud.closePanel(); va(); }
       }
       if (b.hasAttribute('data-pel-cont')) this.finish(e);

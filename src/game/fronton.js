@@ -2136,6 +2136,9 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       onEvent: (e) => { if (e.type === 'entrada' && seated) { seated.cheer(true, e.lado || null, 3.2); cheerT = 3.2; }
         if (e.type === 'aplausoSaque' && seated) { seated.cheer(true, null, 2.4); cheerT = Math.max(cheerT, 2.6); }   // (el saque del tanto de partido: la grada aplaude hasta que se saca; match.js lo repite cada 1,8 s)   // (la grada, al salir los pelotaris)
         if (e.type === 'grada' && seated) { seated.cheer(true, e.lado || null, e.dur || 3, true); cheerT = (e.dur || 3) + 1.5; }   // (un buen tanto: casi todos en pie, y la cámara los enseña desde las de la retransmisión; match.js, dronGrada)
+        // (otro partido seguido —«Otra partida» en el panel del final—: el marcador de la pared, de vuelta a 0-0; antes se quedaba con el
+        // tanteo del partido anterior hasta el primer tanto del nuevo. Auditoría del 20 dic 2026)
+        if (e.type === 'nuevo') { const [a, b] = match?.labels?.() || [youName, rivName]; marca(a, b, 0, 0); }
         if (e.type === 'call' && e.score) { const [a, b] = match?.labels?.() || [youName, rivName]; marca(a, b, e.score.you, e.score.rival); } if (e.type === 'call' && seated) { cheerT = e.final ? 4.6 : 2.6; seated.cheer(true, colors[e.winner] || null, cheerT); }   // (el autor, 13 dic: «que aplaudan, que celebren tantos»: el aplauso de cada tanto, algo más largo)
         if (e.type === 'call') senalaJuez(jueces, e.call, match?.game?.ball?.p, colors[e.winner], fronton.court);
         if (e.type === 'pasaRepite') senalaJuez(jueces, e.call, match?.game?.ball?.p, null, fronton.court);   // (la primera pasa: el juez la marca y se repite el saque)
