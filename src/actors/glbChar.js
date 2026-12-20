@@ -2088,8 +2088,9 @@ export class GlbChar {
   // con apoyo. Menos mientras mandan las piernas de un golpe, que traen las suyas. SIN=__sinFlexion, como antes)
   _flexiona(dt = 1 / 30) {
     const FLEX = { Run: 0.075, Sprint: 0.06, Walk: 0.055 }, n = this.currentName || '', lat = /^(Lateral|Shuffle)/.test(n);
-    const obj = (FLEX[n] ?? (lat ? 0.06 : 0)) * (this._ge ? 1 - Math.min(1, Math.max(0, this._gePiernas ?? 0)) : 1);
-    this._flex = (this._flex ?? 0) + (obj - (this._flex ?? 0)) * (1 - Math.exp(-dt / 0.15));
+    const obj = Math.max((FLEX[n] ?? (lat ? 0.06 : 0)) * (this._ge ? 1 - Math.min(1, Math.max(0, this._gePiernas ?? 0)) : 1), this._bajaGolpe || 0);
+    // (agachándose para un golpe de abajo, más deprisa: una vez y media más rápido que el muelle de correr)
+    this._flex = (this._flex ?? 0) + (obj - (this._flex ?? 0)) * (1 - Math.exp(-dt / ((this._bajaGolpe || 0) > (this._flex ?? 0) ? 0.07 : 0.15)));
     const h = this._flex; if (!(h > 0.003)) return;
     const H = this._caderaB || (this._caderaB = (() => { let r = null; this.root.traverse(o => { if (!r && o.isBone && /Hips$/.test(o.name)) r = o; }); return r; })()); if (!H?.parent) return;
     this.root.updateMatrixWorld(true);
@@ -3840,6 +3841,21 @@ export function armSwing(char, get, { windOnly = false } = {}) {
         }
         if (sigueNuevo && KS && nuevoC) { c.root.updateMatrixWorld(true); KS.h.getWorldPosition(_pw); sigueOff.copy(_pw).sub(_sgR); sigueK = KS; sigueAge = 0; }
       }
+      // (LOS GOLPES DE ABAJO, AGACHADO LO JUSTO. 20 dic 2026, noche; el autor: «Quiero que ajustes todos los golpes y que mejores lo que
+      // veas». Medido en partido, golpe a golpe —tools/_tmp-ver/_mano-pelota.mjs—: en la sotamano, la dejada de abajo, el bote pronto y la
+      // cortada, la palma quedaba 40-50 cm por encima de la pelota en el instante del golpe —la pelota a 15-60 cm del suelo y el pelotari
+      // de pie: las piernas son las de correr o esperar, y desde el hombro el brazo no llega—, y la pelota que se dibuja subía de un salto
+      // hasta la mano —«corrida» 44 cm de mediana, hasta un metro—. Ahora, con el brazo ya llevado a la pelota, lo que aún le falta a la
+      // palma para bajar a ella es lo que se agacha el cuerpo: la cadera baja —como mucho 32 cm— y cada pie se queda donde pisa, con la
+      // rodilla y el tobillo doblándose (_flexiona); sin abrir las piernas, que era lo que no gustaba del agachado del 8 dic. Entra en las
+      // últimas décimas antes de tocarla y se deshace al acabar el golpe. SIN=__sinAgachaGolpe, como antes)
+      { let baja = 0; const gB = gn && gn !== 'SaqueG' ? gn : gkV, GB = gB && char.golpes?.[gB];
+        if (GB && (GB.mano?.[1] ?? 1) < 0.75 && !st.estirada && !globalThis.__sinAgachaGolpe) {
+          const tg = kC > 0.02 ? st.contacto : st.tc != null && st.tc < 0.45 && cpW ? cpW : null;
+          if (tg) { const iz = /L$/.test(gB) || /^Gancho/.test(gB), K = iz ? IKL : IKR, pal = iz ? palmaL() : palma();
+            if (K && pal) { c.root.updateMatrixWorld(true); const pw = K.h.localToWorld(_pc.copy(pal.c)), w = kC > 0.02 ? 1 : (() => { const u = Math.min(1, Math.max(0, 1 - st.tc / 0.45)); return u * u * (3 - 2 * u); })();
+              baja = Math.min(0.32, Math.max(0, pw.y - tg.y - (st.bolaR || 0.04))) * w; } } }
+        char._bajaGolpe = baja; }
       // (y dónde queda la mano derecha, para que el juego dibuje en ella la pelota que lleva)
       // (en la palma, no en la muñeca: su centro y hacia dónde mira, para que la pelota quede agarrada)
       // (o la izquierda, st.manoIzq: con la pala, la paleta o el xare en la derecha, la pelota del saque va en la otra)
