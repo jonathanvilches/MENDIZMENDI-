@@ -217,7 +217,8 @@ export class PuebloDeportes {
       if (pick === 'frontones') return await this.pelotaFrontones(a);
       const v = await this.venueListo(sel.sede); await this.venuePrep(v);
       if (this.disposed) return;
-      const r = await v.play(this, a, { ...(v === this.fronton ? {} : { returnTo: this.fronton }), intro: (m) => llegaFronton(this, v, m), camara: pick === 'camara' });   // (con la cámara: la pelota en casa)
+      const r = await v.play(this, a, { ...(v === this.fronton ? {} : { returnTo: this.fronton }), intro: (m) => llegaFronton(this, v, m), camara: pick === 'camara',   // (con la cámara: la pelota en casa)
+        ...(pick === 'rey' ? { rey: true, comp: isEU() ? 'Pistako erregea' : 'El rey de la pista' } : {}) });   // (el rey de la pista: pelota/reyPista.js)
       if (this.disposed) return;   // (el pueblo se rehízo durante el partido: el fondo de los campeonatos ya es del nuevo)
       this.sportBackdrop(false);
       if (r.quit || r.error) return;
@@ -347,15 +348,17 @@ export class PuebloDeportes {
         if (pick === 'frontones') { await this.pelotaFrontones(a); if (this.disposed) return; continue; }
         // (con qué pelotari juegas este partido, como elegir equipo antes de un amistoso: el anillo de «Elige tu pelotari»,
         // torneo.js; con «Volver», al menú. Antes solo salía al empezar un campeonato nuevo)
-        const yoP = await eligePelotariLibre(you, pick === 'camara' ? 'Pelota en casa' : 'Partido libre');
+        // (EL REY DE LA PISTA, pelota/reyPista.js: como el partido libre, pero un tanto por duelo contra una fila de rivales)
+        const reyP = pick === 'rey', reyN = isEU() ? 'Pistako erregea' : 'El rey de la pista';
+        const yoP = await eligePelotariLibre(you, pick === 'camara' ? 'Pelota en casa' : reyP ? reyN : 'Partido libre');
         if (this.disposed) return; if (yoP === undefined) continue;
         // (el fondo sigue delante mientras se preparan los pelotaris: lo quita el vuelo de la llegada; antes se veía al
         // jugador quieto en la puerta del frontón hasta que empezaba el partido)
-        await this.preparando(this.nombreSede(sel.sede), { yo: this.cartaYo(yoP), comp: pick === 'camara' ? (isEU() ? 'Pilota etxean' : 'Pelota en casa') : (isEU() ? 'Partida librea' : 'Partido libre') });
+        await this.preparando(this.nombreSede(sel.sede), { yo: this.cartaYo(yoP), comp: pick === 'camara' ? (isEU() ? 'Pilota etxean' : 'Pelota en casa') : reyP ? reyN : (isEU() ? 'Partida librea' : 'Partido libre') });
         const hv = await this.venueListo(sel.sede); await this.venuePrep(hv);
         if (this.disposed) return;
         // (al acabar, de vuelta al menú de pelota sin pasar por el pueblo: el resultado ya se ha visto en la cancha)
-        const r = await hv.play(this, a, { returnTo: this.fronton, comp: pick === 'camara' ? 'Pelota en casa' : 'Partido de exhibición', stay: true, intro: (m) => llegaFronton(this, hv, m), camara: pick === 'camara', yo: yoP });   // (con la cámara: la pelota en casa)
+        const r = await hv.play(this, a, { returnTo: this.fronton, comp: pick === 'camara' ? 'Pelota en casa' : reyP ? reyN : 'Partido de exhibición', stay: true, intro: (m) => llegaFronton(this, hv, m), camara: pick === 'camara', yo: yoP, rey: reyP });   // (con la cámara: la pelota en casa)
         this.trasPartido();   // (en el móvil, el frontón del partido fuera de la memoria en cuanto acaba: fronton.js freeVenues)
         if (this.disposed) return;   // (si el pueblo se rehízo durante el partido, el fondo ya es del nuevo: no se toca)
         this.preparando(false); this.sportBackdrop(true);

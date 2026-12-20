@@ -474,6 +474,7 @@ export class PelotaGame {
     // (fuerza, agilidad y velocidad). La precisión, la de los golpes: sin ella, 3, la media
     const Q = (s) => ({ fuerza: s?.fuerza ?? 3, agilidad: s?.agilidad ?? 3, velocidad: s?.velocidad ?? 3, precision: s?.precision ?? 3, style: s?.style || null });
     this.qual = { you: Q(o.youStats), rival: Q(o.rivalStats), youMate: Q(o.youMateStats), rivalMate: Q(o.rivalMateStats) };
+    this.saqueLibre = !!o.saqueLibre;   // (el rey de la pista: el saque sin falta ni pasa)
     this.zurdo = { rival: !!o.rivalZurdo };   // (el rival zurdo: su mano mala es la derecha, la del ancho; ver calidad)
     // por parejas: cada lado con un delantero y un zaguero (tú eliges qué juegas; tu compañero, lo otro). El rival del
     // pueblo juega de delantero y saca
@@ -566,6 +567,15 @@ export class PelotaGame {
     this.rally = null; this.serveTries = 0; this.runUp = false; this.saque = null; this.saquePend = null; this.listoT = null; this.enManoT = null;
   }
   start() { if (this.phase === 'intro') this.toServe(); }
+  /** (El rey de la pista, reyPista.js) Entra otro rival: sus cualidades, su mano, su cabeza —lo que te había leído el de antes no lo
+   *  sabe el nuevo— y descansado. Tú sigues como estás; descansa: lo que recuperas si vuelves de esperar en la fila. */
+  cambiaRival(st, zurdo = false, descansa = 0) {
+    this.qual.rival = { fuerza: st?.fuerza ?? 3, agilidad: st?.agilidad ?? 3, velocidad: st?.velocidad ?? 3, precision: st?.precision ?? 3, style: st?.style || null };
+    this.zurdo.rival = !!zurdo;
+    if (this.cab.rival) this.cab.rival = new Cabeza(this.lvl.rival.smart, this.rnd);
+    this.players.rival.en = 1;
+    if (descansa > 0) this.players.you.en = Math.min(1, (this.players.you.en ?? 1) + descansa);
+  }
   toServe() {
     // (antes del saque, el descanso que se haya pedido: el tuyo, con el botón; el del rival, si va muy cansado)
     // (DESCANSOS COMO EN EL REGLAMENTO —16 dic 2026, noche; el autor: «revisa todo el reglamento y aplícalo al juego. Es la biblia del juego»;
@@ -1248,7 +1258,7 @@ export class PelotaGame {
       // de su chapa, que se va fuera y bota más allá)
       if (!R.front) { this.emit({ type: 'back', ...e }); return this.point(receiver, 'largo'); }
       // (el saque, que tiene que botar entre la falta y la pasa: al rebote sin botar, pasa)
-      if (R.serve && R.bounces < 1 && !this.cuatro && FEEL.tipo !== 'trinquete') { this.emit({ type: 'back', ...e }); return this.pasaSaque(receiver, 'pasa'); }   // (en el trinquete no hay pasa)
+      if (R.serve && R.bounces < 1 && !this.cuatro && !this.saqueLibre && FEEL.tipo !== 'trinquete') { this.emit({ type: 'back', ...e }); return this.pasaSaque(receiver, 'pasa'); }   // (en el trinquete no hay pasa)
       R.rebote = true;   // (ha dado en el rebote y sigue viva: si no se devuelve, el tanto es de rebote)
       this.emit({ type: 'back', ...e, live: true });
     } else if (e.type === 'floor') {
@@ -1267,10 +1277,11 @@ export class PelotaGame {
           if (R.serve && e.z > CUATRO.PASA) return this.pasaSaque(receiver, 'pasa45');
           if (!R.serve && e.z > CUATRO.LIMITE) return this.point(receiver, 'cuatro');
         } else if (FEEL.tipo === 'trinquete') {   // (el saque del trinquete, libre: en cualquier lado, pasados los 17,5 m y sin pasa; artículos 17 y 61)
-          if (R.serve && e.z < TRINQ.SAQUE) return this.point(receiver, 'falta', 'faltaTrinq');
+          if (R.serve && !this.saqueLibre && e.z < TRINQ.SAQUE) return this.point(receiver, 'falta', 'faltaTrinq');
         } else {
-          if (R.serve && e.z < COURT.FALTA) return this.point(receiver, 'falta');
-          if (R.serve && e.z > COURT.PASA) return this.pasaSaque(receiver, 'pasa');
+          // (el rey de la pista, reyPista.js: el saque, libre, sin falta ni pasa, como en los frontones de los pueblos)
+          if (R.serve && !this.saqueLibre && e.z < COURT.FALTA) return this.point(receiver, 'falta');
+          if (R.serve && !this.saqueLibre && e.z > COURT.PASA) return this.pasaSaque(receiver, 'pasa');
         }
       } else if (R.bounces >= 2) return this.point(striker, 'bote');
     }
@@ -1680,7 +1691,8 @@ export class PelotaGame {
     }
     if (this.phase === 'point') {
       // (pausaTanto: la pausa más larga tras un buen tanto, mientras la cámara muestra la grada; match.js, dronGrada)
-      if (this.phaseT > (this.finalPoint ? 4.6 : (this.pausaTanto || 1.7))) {   // (1,7 s; antes 2,1: entre tantos, más ágil)
+      // (retiene: el rey de la pista, match.js: hasta que acaba el cambio de rival nadie va al saque ni se pide descanso)
+      if (this.phaseT > (this.finalPoint ? 4.6 : (this.pausaTanto || 1.7)) && !this.retiene) {   // (1,7 s; antes 2,1: entre tantos, más ágil)
         this.pausaTanto = 0;
         if (this.mode === 'match' && (this.score.you >= this.target || this.score.rival >= this.target)) this.finish();
         else if (this.reto && this.retoAcabado()) this.finish();

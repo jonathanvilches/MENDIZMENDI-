@@ -18,7 +18,8 @@ import { fundeQuietas, referenciadas } from '../world/fundir.js';
 import { entornoExtent } from '../pelota/entorno.js';
 import { plazaPueblo } from '../pelota/lugarPueblo.js';
 import { buildLugar, revisaLugar } from '../pelota/lugar.js';
-import { pelotariStats, levelTier, COURT, tantosDe } from '../pelota/rules.js';
+import { pelotariStats, levelTier, COURT, tantosDe, duracionElegida } from '../pelota/rules.js';
+import { coronasDe } from '../pelota/reyPista.js';
 import { terrainHeight, waterLevelAt, addPlatform, removePlatform, onPlatform } from '../world/heightfield.js';
 import { addBox, removeCollider, rectFree, removeMover, nearby } from '../world/colliders.js';
 import { rx, pathQuery, cercaDeYacimiento } from '../world/layout.js';
@@ -1820,8 +1821,9 @@ export function labritInTown(scene, near) {
 // (los fallos que el partido recoge para no quedarse colgado, también al informe, util/informe.js: si no, en el móvil el
 // partido «se sale solo» sin que se sepa por qué)
 const apunta = (donde, e) => { const l = String(e?.stack || '').split('\n').find(x => /\.js/.test(x))?.trim().slice(0, 140) || ''; (window.__errors ||= []).push(`${donde}: ${e?.message || e}${l ? ' @ ' + l : ''}`.slice(0, 300)); };
-export function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, rivalName, fixedLevel = false, returnTo = null, rivalStats = null, pairs = null, rivalTown = null, comp = null, final = false, youBonus = 2, rivalBonus = 0, stay = false, intro = null, cuatro = false, camara = false, reto = null, retoMejor = 0, yo = null, camp = null, alAcabar = null } = {}) {
-  const tBase = target; if (mode === 'match') target = tantosDe(tBase);   // (la duración elegida: rules.js)
+export function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, rivalName, fixedLevel = false, returnTo = null, rivalStats = null, pairs = null, rivalTown = null, comp = null, final = false, youBonus = 2, rivalBonus = 0, stay = false, intro = null, cuatro = false, camara = false, reto = null, retoMejor = 0, yo = null, camp = null, alAcabar = null, rey = false } = {}) {
+  // (rey: el rey de la pista, pelota/reyPista.js: un tanto por duelo contra una fila de rivales, hasta que alguien junta las coronas)
+  const tBase = target; if (mode === 'match') target = rey ? coronasDe(duracionElegida()) : tantosDe(tBase);   // (la duración elegida: rules.js)
   if (window.__autoWin) return Promise.resolve({ win: true, you: target, cpu: 0 });
   return new Promise(res => {
     try { fronton.plaza?.(true); } catch (e) { console.warn('plaza', e); }   // (la plaza de pueblo de alrededor, mientras dura el partido)
@@ -2102,6 +2104,14 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     if (G.disposed) { fail(new Error('el pueblo se ha rehecho mientras llegaban los jueces')); return; }
     try { jueces = G.pelotaJueces = makeJueces(G, fronton.court); for (const j of jueces) if (j.glb) j.glb.fadeK = 2.2; } catch (e) { console.warn('jueces', e); apunta('jueces', e); }   // (fadeK: sus cambios de gesto, sin brusquedad)
     const rStats = rivalStats || pelotariStats(rivName, levelTier(level)); rStatsKeep = rStats;
+    // (EL REY DE LA PISTA: contigo, el rival del frontón y tres más de la plantilla, sin repetir nombre; los que esperan en la fila
+    // no están en la cancha: entra cada uno cuando le toca, 'reyCambia')
+    const reyIds = [];
+    const reyRivales = !rey || mode !== 'match' ? null : (() => {
+      const fuera = new Set([String(tuNombre || '').trim().toLowerCase(), rivName.trim().toLowerCase()]), otros = RIVALES.filter(n => !fuera.has(String(n).trim().toLowerCase()));
+      for (let i = otros.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [otros[i], otros[k]] = [otros[k], otros[i]]; }
+      return [{ nombre: rivName, stats: rStats, girl: pelotariGirl(rivName) }, ...otros.slice(0, 3).map(n => ({ nombre: n, stats: pelotariStats(n, levelTier(level)), girl: pelotariGirl(n) }))];
+    })();
     try { match = G.pelotaMatch = new PelotaMatch({
       THREE, court: fronton.court, camera: G.camera, lang: isEU() ? 'eu' : 'es', mode, target, tBase, level, fixedLevel, rivalStats: rStats,
       you: { obj: P.obj, sombra: P.blob, name: tuNombre, town: yo?.town || '', animate: animYou, rig, girl: yo ? pelotariGirl(yo.name) : ella },   // (rig: su esqueleto, para el dorsal y la elección de material; pelota/dorsal.js, cestano3d.js)   // (sombra: la redonda de los móviles, que en primera persona se esconde)
@@ -2117,7 +2127,8 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       colors, seasons, cuatro,   // (quién viste de cada color y sus temporadas; el Cuatro y Medio)
       camara,   // (la pelota en casa: tu pelotari hace lo que haces delante de la cámara; pelota/camaraCuerpo.js)
       fly: intro,   // (la llegada: el vuelo de la cámara hasta la cancha, con los pelotaris y el público ya en su sitio)
-      mates: mode === 'match' && (!fixedLevel || pairs) ? makeMates : null, forcePairs: !!pairs,   // (en el torneo individual, mano a mano; en el de parejas, por parejas)
+      rey: reyRivales ? { rivales: reyRivales } : null,   // (el rey de la pista: la fila de rivales; pelota/reyPista.js)
+      mates: mode === 'match' && (!fixedLevel || pairs) && !reyRivales ? makeMates : null, forcePairs: !!pairs,   // (en el torneo individual, mano a mano; en el de parejas, por parejas)
       back: reto ? 'retos' : fixedLevel ? 'torneo' : G.sportMode ? 'menu' : 'pueblo',   // (a dónde lleva el botón del final)
       reto, retoMejor,   // (los retos del frontón: peloteo, diana o dejadas, y tu mejor marca en él; rules.js RETOS)
       // (real: un frontón de verdad del menú «Frontones» o un mítico: sin frase grabada con su nombre, el comentarista no
@@ -2139,6 +2150,24 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         // (otro partido seguido —«Otra partida» en el panel del final—: el marcador de la pared, de vuelta a 0-0; antes se quedaba con el
         // tanteo del partido anterior hasta el primer tanto del nuevo. Auditoría del 20 dic 2026)
         if (e.type === 'nuevo') { const [a, b] = match?.labels?.() || [youName, rivName]; marca(a, b, 0, 0); }
+        // (EL REY DE LA PISTA: entra otro rival. Su figura —la suya, con su cara y su pelo, de colorado—, en el sitio del que sale, con
+        // su manera de armar el brazo y ya compilada; la del que sale, fuera. Y el marcador de la pared, con su nombre. Si su figura no
+        // llega, sigue la de antes con el nombre nuevo: el juego no se para. e.hecho(): ya está)
+        if (e.type === 'reyCambia') { (async () => {
+          let nuevo = null; try { if (hasMeshy(rivModel)) nuevo = await rigPelotari(rivModel, e.nombre); } catch (er) { console.warn('rey de la pista: figura', er); apunta('rey de la pista: figura', er); }
+          try {
+            if (nuevo && !ended && !G.disposed) {
+              const viejo = red; if (viejo) { viejo.char.post = null; rival.obj.remove(viejo.char.root); if (viejo.id) reyIds.push(viejo.id); }
+              rival.obj.add(nuevo.char.root); nuevo.setStance('Ready'); armSwing(nuevo.char, () => stRival.v, { windOnly: true });
+              red = nuevo; if (match?.o?.rival) match.o.rival.rig = nuevo; flags.rival = {};
+              try { G.rt?.warm?.(nuevo.char.root); } catch (er) { /* sin compilar antes */ }
+              try { viejo?.dispose(); } catch (er) { console.warn('rey de la pista: suelta', er); }
+            } else nuevo?.dispose();
+            rivName = e.nombre;
+          } catch (er) { console.warn('rey de la pista: cambio', er); apunta('rey de la pista: cambio', er); }
+          e.hecho?.();
+        })(); }
+        if (e.type === 'reyMarca') { const [a, b] = match?.labels?.() || [youName, rivName]; marca(a, b, e.you || 0, e.rival || 0); }
         if (e.type === 'call' && e.score) { const [a, b] = match?.labels?.() || [youName, rivName]; marca(a, b, e.score.you, e.score.rival); } if (e.type === 'call' && seated) { cheerT = e.final ? 4.6 : 2.6; seated.cheer(true, colors[e.winner] || null, cheerT); }   // (el autor, 13 dic: «que aplaudan, que celebren tantos»: el aplauso de cada tanto, algo más largo)
         if (e.type === 'call') senalaJuez(jueces, e.call, match?.game?.ball?.p, colors[e.winner], fronton.court);
         if (e.type === 'pasaRepite') senalaJuez(jueces, e.call, match?.game?.ball?.p, null, fronton.court);   // (la primera pasa: el juez la marca y se repite el saque)
@@ -2261,7 +2290,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       function vuelve() {
         // (los modelos del rival y de las parejas, para soltarlos de la memoria al acabar: sueltaModelos, más abajo. Nunca el tuyo ni el cuerpo
         // base de los pelotaris nuevos, del que salen todos)
-        const mios = new Set([pel?.id, rig?.id, rig0?.id, 'pelotari_nuevo']), sueltos = [red?.id, mates?.youMate?.rig?.id, mates?.rivalMate?.rig?.id].filter(n => n && !mios.has(n));
+        const mios = new Set([pel?.id, rig?.id, rig0?.id, 'pelotari_nuevo']), sueltos = [...new Set([red?.id, ...reyIds, mates?.youMate?.rig?.id, mates?.rivalMate?.rig?.id])].filter(n => n && !mios.has(n));   // (reyIds: los rivales que han pasado por la cancha en el rey de la pista)
         safe(() => fronton.plaza?.(false));   // (la plaza de pueblo de los partidos, fuera: al andar por el pueblo no está)
         safe(() => quitaDorsal(rig));   // (si tu pelotari es tu figura de siempre, sin el nombre en la espalda al volver)
         safe(() => { if (seated) { seated.parent?.remove(seated); seated.dispose(); seated = null; } });

@@ -26,6 +26,29 @@ const CSS = `
    botones de descanso y de pelotas, que ya no hacen nada y tapaban al que celebra; se quedan el marcador y la pausa
    (20 dic 2026, auditoría: en el plano cercano del ganador seguían GOLPE, DEJADA, CORTADA y ESPRINT encima) */
 .pel-root.final :is(.pel-stick,.pel-btns,.pel-stickhint,.pel-tip,.pel-q,.pel-golpe,.pel-sobre,.pel-teclas,.pr-desc,.pr-bola){visibility:hidden}
+/* EL REY DE LA PISTA (pelota/reyPista.js): la tarjeta de la rotación, en el centro, entre tanto y tanto: qué ha pasado en grande
+   (dorado, como el final del partido), quién entra o quién es el rey, los duelos de los demás mientras esperabas, las coronas de
+   todos —los dos de la cancha, marcados; tú, con tu borde azul— y la fila. No se toca: se va sola */
+.pel-rey{position:absolute;left:50%;top:54%;z-index:30;transform:translate(-50%,-46%) scale(.97);opacity:0;visibility:hidden;transition:opacity .22s ease,transform .22s ease,visibility 0s .22s;display:flex;flex-direction:column;align-items:center;gap:8px;box-sizing:border-box;width:max-content;max-width:min(calc(94vw / var(--z, 1)),620px);padding:16px 24px;border-radius:14px;background:rgba(10,4,26,.93);box-shadow:inset 0 0 0 1px rgba(255,211,106,.38),0 14px 34px rgba(0,0,0,.45);text-align:center;color:#fff;pointer-events:none}
+.pel-rey.on{opacity:1;visibility:visible;transform:translate(-50%,-50%);transition:opacity .22s ease,transform .22s ease}
+.pel-rey .rey-k{font:800 12px/1.2 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#c9b2ff}
+.pel-rey .rey-t{font:italic 400 clamp(24px,8.2vh,32px)/1 var(--f-display,'MZ Display'),'MZ Texto',sans-serif;letter-spacing:.02em;text-transform:uppercase;color:#ffd36a;text-shadow:0 3px 0 rgba(7,2,15,.7)}
+.pel-rey .rey-s{font:800 16px/1.2 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#fff}
+.pel-rey .rey-du{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:2px 16px;font:600 14px/1.3 var(--f-body,'MZ Texto'),sans-serif;color:#cbbcf0}
+.pel-rey .rey-du b{font-weight:800;color:#fff}
+.pel-rey .rey-tabla{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:4px}
+.pel-rey .rey-j{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.07);font:700 14px/1 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#cbbcf0}
+.pel-rey .rey-j i{font-style:normal}
+.pel-rey .rey-j b{display:inline-flex;align-items:center;gap:3px;font:400 16px/1 var(--f-display,'MZ Display'),'MZ Texto',sans-serif;color:#ffd36a}
+.pel-rey .rey-co{width:13px;height:13px;flex:none}
+.pel-rey .rey-j.en{background:rgba(255,211,106,.18);color:#fff}
+.pel-rey .rey-j.yo{box-shadow:inset 0 0 0 1.5px #5c8dff;color:#fff}
+.pel-rey .rey-fila{margin:0;font:600 12px/1.3 var(--f-body,'MZ Texto'),sans-serif;color:#a99bd0}
+.pel-rey .rey-fila small{margin-right:4px;font:800 12px/1 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#c9b2ff}
+@media (prefers-reduced-motion:reduce){.pel-rey,.pel-rey.on{transition:none}}
+/* (y en el resumen del final, las coronas de todos, en fila; tú, en azul) */
+.rsm-rey p{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0}
+.rsm-rey p span{white-space:nowrap}.rsm-rey p b{color:#ffd36a;font-weight:800}.rsm-rey p .yo{color:#8fb0ff;font-weight:800}
 /* la repetición: el rótulo arriba a la izquierda, a la misma altura que el marcador (arriba a la derecha) y con su
    misma forma: igual de alto, el mismo fondo y la misma raya de color arriba; con su punto rojo que late y, en cámara
    lenta, su aviso. Debajo, cómo saltarla. Si no caben los dos en la misma fila, baja justo debajo del marcador
@@ -1000,6 +1023,14 @@ export class PelotaHud {
   avisoDesc(tit, sub = '') { const a = this.root.querySelector('.pr-aviso'); if (!a) return; a.querySelector('b').textContent = tit || ''; a.querySelector('small').textContent = sub || ''; a.classList.toggle('on', !!tit); this.avisoT = tit ? 2.8 : 0; }
   /** El botón del descanso brilla si estás cansado y te quedan descansos */
   cansado(on) { this.root.querySelector('.pr-desc')?.classList.toggle('llama', !!on); }
+  /** (El rey de la pista, reyPista.js) La tarjeta de la rotación, en el centro; sin nada, se quita. */
+  rey(html) {
+    let c = this.root.querySelector('.pel-rey');
+    if (!html) { c?.classList.remove('on'); return; }
+    if (!c) { c = document.createElement('div'); c.className = 'pel-rey'; c.setAttribute('role', 'status'); c.setAttribute('aria-live', 'polite'); this.root.appendChild(c); }
+    c.innerHTML = html; void c.offsetWidth; c.classList.add('on');
+    if (this.autorT > 0) this.autorT = 0.01;   // (el rótulo de quién ha hecho el tanto, fuera ya: salía debajo, a medio irse)
+  }
   setNames(you, rival) { const a = this.root.querySelector('[data-side=you] span'), b = this.root.querySelector('[data-side=rival] span'); if (a) a.textContent = short(you); if (b) b.textContent = short(rival); }
   setScore(you, rival, server, mid) {
     for (const [k, v] of [['you', you], ['rival', rival]]) {

@@ -697,7 +697,7 @@ const CSS = `
 .cp-card:hover,.cp-card:focus-visible{border-color:color-mix(in srgb,var(--ac) 55%,transparent);transform:translateY(-2px)}
 .cp-card:active{transform:scale(.98)}
 .cp-card:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.cp-circ{--ac:#5ad1ff}.cp-mano{--ac:#ff4fd8}.cp-parejas{--ac:#9b7bff}.cp-cuatro{--ac:#ff8a3d}.cp-evento{--ac:#ffc94a}.cp-libre{--ac:#3ec7e0}.cp-retos{--ac:#ffd166}.cp-front{--ac:#7ee0b0}.cp-trinq{--ac:#ff6a5a}.cp-casa{--ac:#5fdca0}.cp-col{--ac:#c4a8ff}
+.cp-circ{--ac:#5ad1ff}.cp-mano{--ac:#ff4fd8}.cp-parejas{--ac:#9b7bff}.cp-cuatro{--ac:#ff8a3d}.cp-evento{--ac:#ffc94a}.cp-libre{--ac:#3ec7e0}.cp-rey{--ac:#ffd36a}.cp-retos{--ac:#ffd166}.cp-front{--ac:#7ee0b0}.cp-trinq{--ac:#ff6a5a}.cp-casa{--ac:#5fdca0}.cp-col{--ac:#c4a8ff}
 /* (arriba, la foto: el frontón pintado del juego, cada campeonato con su encuadre, y delante el rival de pie en la cancha) */
 .cp-foto{position:relative;flex:1 1 0;min-height:0;display:block;overflow:hidden;isolation:isolate;background:#140a2c}
 .cp-foto::before{content:'';position:absolute;inset:0;z-index:-2;background:var(--foto,var(--cancha)) var(--fx,50%) 100%/cover no-repeat;transform:scale(var(--fz,1));transform-origin:50% 80%;transition:transform .5s cubic-bezier(.2,.9,.3,1)}
@@ -1900,6 +1900,9 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
       T4 ? torneoItem(T4, 'torneoTrinquete', 'cp-trinq') : null,   // (el de trinquete, uno más de los de la comarca)
       ...X.map((x) => { const K = KINDS[x.kind]; return torneoItem(x, `t:${x.kind}`, K.evento ? 'cp-evento' : K.trinquete ? 'cp-trinq' : K.base === 'cuatro' ? 'cp-cuatro' : 'cp-mano'); }),
       { a: 'libre', cls: 'cp-libre', fondo: 'libre', figs: pelotariFig(youName, 'azul', 'fig'), tag: 'Amistoso', name: 'Partido libre', fase: `A ${tantosDe(5)} tantos`, contra: 'Mano, parejas o&nbsp;4½' },
+      // (EL REY DE LA PISTA, pelota/reyPista.js; el autor, 20 dic 2026: «quiero meter este juego también». El juego de rotación de las
+      // escuelas y los frontones de pueblo: un tanto por duelo, el que gana se queda y el que pierde, a la fila)
+      { a: 'rey', cls: 'cp-rey', fondo: 'fiestas', figs: pelotariFig(youName, 'azul', 'fig'), tag: isEU() ? 'Txandaka' : 'Por turnos', name: isEU() ? 'Pistako erregea' : 'El rey de la pista', fase: isEU() ? 'Tanto bat norgehiagokako' : 'Un tanto por duelo', contra: isEU() ? 'Irabazlea errege geratzen da' : 'El que gana se queda de&nbsp;rey' },
       { a: 'frontones', cls: 'cp-front', fondo: 'frontones', figs: pelotariFig(youName, 'azul', 'fig'), tag: isEU() ? 'Nafarroa' : 'Navarra', name: isEU() ? 'Frontoiak' : 'Frontones', fase: `${DESTACADOS.length} ${isEU() ? 'benetakoak' : 'de verdad'}`, contra: isEU() ? 'Plaza librea, ezker pareta eta trinketea' : 'Plaza libre, pared izquierda y&nbsp;trinquete' },
       { a: 'retos', cls: 'cp-retos', fondo: 'retos', figs: RETO_ART.diana, tag: `${retosTotal()}/9 ${isEU() ? 'izar' : 'estrellas'}`, name: retoT().titulo, fase: isEU() ? 'Hiru erronka' : 'Tres retos', contra: isEU() ? 'Pilotakada, itua eta dejadak' : 'Peloteo, diana y&nbsp;dejadas' },
       // (el entrenamiento, game/entrenamiento.js: las cuatro cualidades con su ejercicio, tres al día)
@@ -1925,7 +1928,7 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     const sigue = items.find(it => it.a === a0 && !it.lock && (esCamp(it) || it.a === 'circuito')) || items.find(it => it.a === 'circuito') || camps.find(it => !it.lock) || camps[0];
     const modos = items.filter(it => !esCamp(it) && it !== sigue);
     // (cada modo, con su color: el del campeonato rosa, el frontón verde, tú azul, el nivel lila y la experiencia dorada)
-    const COLOR = { circuito: '#ff8a3d', libre: '#b18cff', frontones: '#3fd39a', retos: '#ffc94d', entrenar: '#5ad1ff', camara: '#b18cff', pelotaris: '#5c8dff', camps: '#ff4fc8' };
+    const COLOR = { circuito: '#ff8a3d', libre: '#b18cff', rey: '#ffd36a', frontones: '#3fd39a', retos: '#ffc94d', entrenar: '#5ad1ff', camara: '#b18cff', pelotaris: '#5c8dff', camps: '#ff4fc8' };
     const fondo = (k, ar, grande) => { const u = (grande && FONDOS_M[k]) || FONDOS[k]; if (!u) return ''; const e = encuadre(k, ar); return `--foto:url('${u}')${e ? `;--fsz:${e.size};--fpos:${e.pos}` : ''}`; };
     const txa2 = (n) => n ? `<span class="pm-tx" role="img" aria-label="${n} ${n === 1 ? 'txapela' : 'txapelas'}">${iconSVG('txapela', 16, 'cp-txi')}<b>${n}</b></span>` : '';
     const dest = `<button type="button" class="pm-t pm-dest sel" data-a="${sigue.a}" data-f="${sigue.fondo || ''}" data-g="1" style="${fondo(sigue.fondo, 0.74, true)}">
@@ -1940,7 +1943,8 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     // cuatro columnas. Y el texto, en una línea, debajo del pelotari: nunca encima de él)
     const tile = (it, i) => `<button type="button" class="pm-t pm-m" data-a="${it.a}" data-f="${it.fondo || ''}" style="--c:${COLOR[it.a] || '#ff4fc8'};--d:${0.04 * (i + 1)}s;${fondo(it.fondo, 1.1)}"><span class="pm-pie"><small>${it.tag}</small><b>${it.name}</b></span></button>`;
     const tCamps = { a: 'tab:camps', tag: `${camps.length} ${eu ? 'txapelketa' : 'en juego'}`, name: eu ? 'Txapelketak' : 'Campeonatos', fondo: camps.find(c => c !== sigue)?.fondo || 'parejas' };
-    const mosaico = modos.length % 2 === 0 && modos.length % 3 === 0 ? [...modos] : [...modos, tCamps], COLS = mosaico.length > 6 ? 4 : 3;
+    // (con el rey de la pista pueden ser ocho modos: seis u ocho llenan la rejilla solos; con cinco o siete, entra «Campeonatos»)
+    const mosaico = modos.length === 6 || modos.length === 8 ? [...modos] : [...modos, tCamps], COLS = mosaico.length > 6 ? 4 : 3;
     const camp = (it, i) => `<button type="button" class="pm-t pm-c" data-a="${it.a}" data-f="${it.fondo || ''}" style="--d:${0.04 * i}s;${fondo(it.fondo, AR_PORT)}"><span class="pm-top"><small>${it.tag}</small>${txa2(it.tx)}</span><span class="pm-pie"><b>${it.name}</b><span class="pm-fase">${it.fase}</span>${it.contra ? `<span class="pm-contra">${it.contra}</span>` : ''}${it.ronda}</span></button>`;
     // (última hora: solo cosas de verdad, sacadas de tus campeonatos, de tu pelotari, de tus retos y de tu colección)
     const tu = tuPelotari(), media = pelotariRating(tusCualidades(), `${youName || ''} ${here || ''}`, 0).ovr;
