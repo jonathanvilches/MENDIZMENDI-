@@ -297,7 +297,7 @@ export class PuebloActividades {
     const eu = isEU(), oname = eu ? (of.eu || of.name) : of.name;
     this.player.frozen = true; this.mode = 'mini';
     this.player.heading = Math.atan2(M.bench.x - this.player.pos.x, M.bench.z - this.player.pos.z);
-    this.ui.onMiniHit = (ok) => { if (ok) { this.player.rig.doAct(of.act === 'wave' ? 'point' : of.act, 0.45); this.particles.emit({ x: M.bench.x, y: groundHeight(M.bench.x, M.bench.z) + 1, z: M.bench.z }, { n: 10, color: T.kind === 'cantero' ? ['#e9e1cf', '#cfc3a8'] : of.act === 'hammer' ? ['#ffb34a', '#ffe38a'] : ['#c9a27a', '#ffffff'], speed: 2.5, size: 0.18, life: 0.5 }); } };
+    this.ui.onMiniHit = (ok) => { if (ok) { this.player.rig.doAct(of.act === 'wave' ? 'point' : of.act, 0.45); this.particles.emit({ x: M.bench.x, y: groundHeight(M.bench.x, M.bench.z) + 1, z: M.bench.z }, { n: 10, color: M.taller?.kind === 'cantero' ? ['#e9e1cf', '#cfc3a8'] : of.act === 'hammer' ? ['#ffb34a', '#ffe38a'] : ['#c9a27a', '#ffffff'], speed: 2.5, size: 0.18, life: 0.5 }); } };   // (aquí no hay «T»: es el banco de los pueblos sin taller propio; con T.kind, cada golpe acertado daba error —tools/sin-declarar.mjs—)
     let finished = false;
     try {
       if (!M.tstep) {

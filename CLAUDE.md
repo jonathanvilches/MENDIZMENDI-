@@ -21,6 +21,8 @@ Varias ventanas de Claude trabajan a la vez sobre este repositorio, todas en `ma
    Ni sin pasar `node tools/prueba-final.mjs` con esa misma web: acaba un partido libre y una partida de «El rey de la pista», deja otro a
    medias desde la pausa, y en los tres vuelve al menú y empieza otro partido. Tiene que acabar con `mal []` y `errores []` (el autor,
    20 dic 2026: «Se me ha vuelto a parar»: la publicación 179 dejaba el juego parado al acabar cada partido, y ninguna prueba acababa uno).
+   Ni sin pasar `node tools/sin-declarar.mjs`, que tiene que acabar con `sin declarar []`: busca en todo `src/` nombres que se usan sin
+   estar declarados donde se usan (ese fallo de la 179 era uno: ni `node --check` ni el compilador los ven, y solo saltan al jugar).
 6. **Menos es más** (el autor, 20 nov 2026: «Quédate con esta frase, menos es más»). En cada pantalla, tarjeta o panel,
    solo lo que hace falta: nada de cajas dentro de cajas ni de dos cosas que digan lo mismo, y las fotos de fondo detrás
    de un velo oscuro, que se intuyan sin competir. Más imágenes que texto, sin quitar información clave.

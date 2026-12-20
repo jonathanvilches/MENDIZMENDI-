@@ -1083,7 +1083,13 @@ export class PelotaMatch {
       return;
     }
     if (C.fase === 'va') {
-      if (Object.values(C.pts).every(p => p.llego) || C.t - C.t0 > 13) { for (const p of Object.values(C.pts)) if (p.fx != null) { p.fx = p.x; p.fz = p.z; p.llego = true; } C.fase = 'mano'; C.t0 = C.t; this.comFin('mano'); this.audio.aplauso?.(0.4, 2.2); }
+      // (PRIMERO, FRENTE A FRENTE; LUEGO, LA MANO —20 dic 2026; el autor: «Cuando se gira atraviesa el cuerpo para dar la mano»—. El apretón
+      // empezaba en cuanto los dos llegaban a su sitio, con el que pierde aún dándose la vuelta hacia el otro: medido, hasta 26° de lado, y
+      // el brazo ya iba al punto del medio cruzándole el pecho. Ahora espera a que los dos estén quietos y mirándose —a menos de 8°—; si
+      // alguno no acaba de girarse, a los tres segundos y medio se la dan igual, que el partido no se queda parado aquí)
+      const llegan = Object.values(C.pts).every(p => p.llego); C.tLlega = llegan ? C.tLlega ?? C.t : null;
+      const deCara = llegan && C.t - C.tLlega > 0.3 && ['you', 'rival'].every(id => Math.abs(g.players[id]?.yawErr || 0) < 0.14);
+      if (deCara || (llegan && C.t - C.tLlega > 3.5) || C.t - C.t0 > 13) { for (const p of Object.values(C.pts)) if (p.fx != null) { p.fx = p.x; p.fz = p.z; p.llego = true; } C.fase = 'mano'; C.t0 = C.t; this.comFin('mano'); this.audio.aplauso?.(0.4, 2.2); }
     } else if (C.fase === 'mano') {
       // (acabado el apretón: el que pierde se va andando hacia el fondo, por donde salió a la cancha, apartándose un poco del otro; el que gana
       // se queda donde está, de cara a la cámara, celebrando —baila—, mientras aplauden)
@@ -1109,7 +1115,8 @@ export class PelotaMatch {
   // tres veces. Encima de su animación, después de todo lo demás, como el juez con la chapa)
   manoIK(who, side, dt) {
     const C = this.cere, T = this.T, k = this.manoK ||= {};
-    const quiere = C?.manos && C.fase === 'mano' && C.t - C.t0 < MANOS.mano - 0.45 ? 1 : 0;
+    // (y solo de cara al otro: torcido más de 20°, el brazo no sale —le cruzaría el cuerpo—; pasoManos, «frente a frente»)
+    const quiere = C?.manos && C.fase === 'mano' && C.t - C.t0 < MANOS.mano - 0.45 && Math.abs(this.game.players[who]?.yawErr || 0) < 0.35 ? 1 : 0;
     k[who] = (k[who] || 0) + (quiere - (k[who] || 0)) * (1 - Math.exp(-(quiere ? 6 : 5) * dt));
     if (!(k[who] > 0.01) || !C) return;
     const R = side.rig?.char?.root; if (!R) return;

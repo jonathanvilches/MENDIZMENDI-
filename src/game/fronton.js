@@ -5,7 +5,7 @@ import { LUGAR, CAMPO } from '../data/frontonLugar.js';
 import { ENTORNO } from '../data/frontonEntorno.js';
 import * as THREE from 'three';
 import { giraMuelle } from '../util/math.js';
-import { armSwing, GlbRig, loadMeshy, hasMeshy, loadedMeshy, fullTexFor, avatarIsGirl, meshyBust, BOTILLEROS_NUEVOS, sueltaModelos, sombrasPies } from '../actors/glbChar.js';
+import { armSwing, GlbRig, loadMeshy, hasMeshy, loadedMeshy, fullTexFor, avatarIsGirl, meshyBust, BOTILLEROS_NUEVOS, sueltaModelos, sombrasPies, repasaSombras } from '../actors/glbChar.js';
 import { sillasDe, MIRA_SENTADO, ASIENTO_Y, DESC, BOTILLEROS, botilleroDe } from '../pelota/botillero.js';
 import { figure, nFigs } from '../actors/crowdSprites.js';
 import { sharpMap } from '../engine/charLight.js';
@@ -2265,6 +2265,12 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         const ojoJuez = enJuego ? cb.getWorldPosition(_ojJ) : Pp.you && Pp.rival ? fronton.court.group.localToWorld(_ojJ.set((Pp.you.x + Pp.rival.x) / 2, 1.5, (Pp.you.z + Pp.rival.z) / 2)) : null; for (const j of jueces) { j.mira = j.indica > 0 && j.indicaA && !(j.indicaEspera > 0.3) ? j.indicaA : j.lanza > 0 && j.lanzaA ? j.lanzaA : miraJuez(j, w, dt); if (PILOTA_APP) manosJuez(j); paseoJuez(j, dt, match); j.update(dt, null); if (PILOTA_APP) cabezaJuez(j, j.sostiene || (j.paseo ? delanteJuez(j) : ojoJuez), dt); reposaBrazo(j); if (PILOTA_APP) relajaBrazos(j, dt); brazoJuez(j, dt); indicaJuez(j, dt); lanzaJuez(j, dt); sostieneJuez(j, dt); if (PILOTA_APP) separaBrazos(j, dt); anotaBrazo(j); fueraDeCamara(j.obj, G.camera?.position); } } } catch (e) { console.warn('jueces', e); apunta('jueces', e); jueces = []; }
       // (y al final, el cuello y la cabeza de los pelotaris y los jueces, sin tirones: suavizaCabeza)
       try { if (!match.replay) { for (const k of ['you', 'rival', 'youMate', 'rivalMate']) { const o = match.o?.[k]?.obj || match.mateObjs?.[k]?.obj; if (o?.visible) suavizaCabeza(o, dt); } for (const jz of jueces) if (jz.obj?.visible !== false && jz.glb?.root) suavizaCabeza(jz.glb.root, dt); } } catch (e) { /* sin suavizar */ }
+      // (LAS SOMBRAS, REPASADAS EN CADA FOTOGRAMA —20 dic 2026; el autor: «Hay sombras en los botilleros y por ahí que no tienen mucho sentido»—.
+      // Cada figura coloca las suyas cuando se mueve, y aquí, al final, se colocan todas otra vez con la postura ya definitiva (al botillero
+      // sentado se le endereza después de moverse); la que este fotograma no se ha movido —el botillero de pie, escondido mientras se ve el
+      // sentado— también: si no se ve, sus sombras tampoco. Y el disco suave del suelo, el mismo que llevan tu pelotari y los jueces, para
+      // el rival, los compañeros y el botillero de pie, que solo tenían las de los pies: actors/glbChar.js, _ponSombras)
+      try { for (const c of [match.o?.rival?.rig?.char, mates?.youMate?.rig?.char, mates?.rivalMate?.rig?.char]) if (c) c.sombraCuerpo = true; for (const a of botis) if (a.char) a.char.sombraCuerpo = true; repasaSombras(); } catch (e) { /* sin repaso */ }
     };
     })().catch(fail);
     function done(r) {
