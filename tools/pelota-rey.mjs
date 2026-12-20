@@ -5,6 +5,8 @@
 // Uso: node tools/pelota-rey.mjs
 import { ReyPista, coronasDe, tarjetaRey } from '../src/pelota/reyPista.js';
 import { pelotariStats } from '../src/pelota/rules.js';
+import { PelotaGame } from '../src/pelota/game.js';
+import { COURT } from '../src/pelota/rules.js';
 
 let fails = 0;
 const ok = (c, m) => { if (!c) { console.log(`  FALLO ${m}`); fails++; } return c; };
@@ -50,6 +52,29 @@ ok(coronasDe('rapido') === 3 && coronasDe('normal') === 5 && coronasDe('largo') 
   const eu = tarjetaRey(R, c, 'eu'); ok(/Zure txanda/.test(eu) && /Pistako erregea/.test(eu), 'y en euskera');
   ok(!/undefined|NaN|\[object/.test(t1 + t2 + t3 + eu), 'sin huecos en el texto'); }
 { const R = nueva(4, 1), a = R.trasDuelo('you'); ok(a.campeon === 0 && /Rey de la pista/.test(tarjetaRey(R, a, 'es')), 'a una corona, la primera lo decide'); }
+
+// ------------------------------------------------------------------------------------------------ 3. el motor del partido
+console.log('3. el motor: saque libre, cambio de rival y espera de la rotación');
+{ // (un saque que bota antes de la falta o más allá de la pasa: en el partido de siempre se canta; con saque libre, sigue)
+  const bota = (libre, z) => { const g = new PelotaGame({ mode: 'match', level: 'normal', target: 5, seed: 7, autoplay: true, saqueLibre: libre });
+    g.start(); g.phase = 'rally'; g.rally = { striker: 'you', turn: 'rival', serve: true, front: true, bounces: 0 };
+    let call = null; const pt = g.point.bind(g); g.point = (w, c) => { call = c; return pt(w, c); }; const ps = g.pasaSaque.bind(g); g.pasaSaque = (w, c) => { call = c; return ps(w, c); };
+    g.onBallEvent({ type: 'floor', x: 0, y: 0, z }); return { call, fase: g.phase, botes: g.rally?.bounces }; };
+  const corta = COURT.FALTA - 3, larga = COURT.PASA + 2;
+  ok(bota(false, corta).call === 'falta' && bota(false, larga).call === 'pasa', 'sin saque libre: falta y pasa, como siempre');
+  const a = bota(true, corta), b = bota(true, larga);
+  ok(a.call == null && a.fase === 'rally' && a.botes === 1 && b.call == null && b.fase === 'rally' && b.botes === 1, 'con saque libre: ni falta ni pasa, la pelota sigue en juego'); }
+{ const g = new PelotaGame({ mode: 'match', level: 'normal', target: 5, seed: 11, autoplay: true, saqueLibre: true });
+  g.start(); let t = 0; while (g.phase !== 'point' && t < 240) { g.update(1 / 60, {}); t += 1 / 60; }
+  ok(g.phase === 'point', 'se juega un tanto');
+  g.retiene = true; for (let i = 0; i < 60 * 8; i++) g.update(1 / 60, {});
+  ok(g.phase === 'point', 'retenido: ocho segundos después sigue sin ir al saque');
+  g.cambiaRival({ fuerza: 5, agilidad: 1, velocidad: 2, precision: 4 }, true, 0.2);
+  ok(g.qual.rival.fuerza === 5 && g.qual.rival.agilidad === 1 && g.zurdo.rival === true && g.players.rival.en === 1 && g.players.you.en <= 1, 'entra otro rival: sus cualidades, su mano y descansado');
+  g.retiene = false; for (let i = 0; i < 30; i++) g.update(1 / 60, {});
+  ok(g.phase !== 'point', 'al soltarlo, va al saque');
+  t = 0; while (g.phase !== 'end' && t < 1200) { g.update(1 / 60, {}); t += 1 / 60; }
+  ok(g.phase === 'end', 'y el partido se acaba'); }
 
 console.log(fails ? `\n${fails} FALLOS` : '\nTodo correcto');
 process.exit(fails ? 1 : 0);

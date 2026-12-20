@@ -52,7 +52,11 @@ for (const C of CONFIGS) {
     if (s.menu && !s.menuVe) M(`${donde}: el menú de pausa está abierto pero no se ve`);
     if (s.pausa && !s.menu && !s.panel && !s.ficha && !s.dialogo) M(`${donde}: partido en pausa sin menú ni ventana`);
     return s; };
-  for (let i = 0; i < 40; i++) { const s = await est(); if (/^serve|rally/.test(s.fase || '')) break; await corre(1); }
+  // (hasta que se juega de verdad: con la salida entera —la fila, el saludo, la espera a los comentaristas, que puede llegar a 24 s, y la
+  // chapa— 40 s de juego no siempre bastan: el 20 dic la parte del ratón empezó a mirar botones con la chapa aún en el suelo. Hasta 120 s,
+  // y además con los botones ya a la vista)
+  for (let i = 0; i < 120; i++) { const s = await est(), listo = await p.evaluate(() => { const h = window.__game.pelotaMatch.hud?.root; return !!h && !h.classList.contains('sale') && !window.__game.pelotaMatch.cere; });
+    if (/^serve|rally/.test(s.fase || '') && listo) break; await corre(1); }
   await p.waitForTimeout(500);
 
   // 1) cada botón que se ve, al alcance del dedo

@@ -680,6 +680,8 @@ export class PelotaMatch {
     if (this.com?.chica) this.com.chica.rival = !!j.girl;
     if (this.forma) { this.forma.mano.rival = []; this.forma.fallo.rival = []; this.forma.err.rival = 0; this.forma.cort.rival = 0; this.forma.lado.rival = ''; }
     this.malos = 0; this.malosPor = [];
+    // (los mejores tantos del final se repiten con las figuras que hay en la cancha: los jugados contra el que sale, fuera)
+    this.hl = []; this.hlN = 0;
     // (las rachas: la del que sale no la hereda el que entra, ni lo que le llevabas de desventaja; la tuya sigue)
     if (this.rachas) { const Rc = this.rachas; Rc.peor = { you: 0, rival: 0 }; Rc.igualo = {}; Rc.remonto = {}; if (Rc.lado === 'rival') { Rc.n = 0; Rc.lado = null; this.hud.setRacha?.('', ''); } }
     return new Promise((ok) => { try { if (this.o.onEvent) this.o.onEvent({ type: 'reyCambia', nombre: j.nombre, hecho: ok }); else ok(); } catch (e) { console.warn('rey de la pista: rival', e); ok(); } });
