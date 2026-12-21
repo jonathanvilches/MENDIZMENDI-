@@ -7,7 +7,7 @@ import { freeCanvasOnUpload } from '../util/freeCanvas.js';
 import { buildEntorno, entornoExtent } from './entorno.js';
 import { buildLugar, arbolSuelto } from './lugar.js';
 import { juntaQuietas, guardadas } from '../util/juntar.js';
-import { bolaMalla } from './bola.js';
+import { bolaMalla, cueroPara } from './bola.js';
 import { pintaPin45 } from './pin45.js';
 import { ponRelieve, relieveDeLienzo, marcasPelota, sombraEsquina, rozaduras } from './relieve.js';
 import { butacaGeo, pieGeo } from './grada.js';
@@ -870,11 +870,12 @@ ${th.rayaArriba === false ? '' : `
     // --- pelota, sombra, estela y ayudas
     const ball = this.ball = new T.Group();
     // (la pelota de verdad: cuero crema gastado, la costura en ocho y sus puntadas en relieve; pelota/bola.js)
-    { const B = bolaMalla(T, C.BALL_R, M); this.ballMat = B.mat; ball.add(B.group); }
+    // (en los frontones muy claros, de cuero tostado, con la estela a juego: bola.js, cueroPara)
+    { this.cuero = cueroPara(T, this.look); const B = bolaMalla(T, C.BALL_R, M, this.cuero); this.ballMat = B.mat; ball.add(B.group); }
     g.add(ball);
     const shadowMat = new T.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.32, depthWrite: false });
     this.shadow = new T.Mesh(new T.CircleGeometry(C.BALL_R * 1.1, 16), shadowMat); this.shadow.rotation.x = -Math.PI / 2; g.add(this.shadow);
-    const trailMat = new T.MeshBasicMaterial({ color: '#fff6d8', transparent: true, opacity: 0.35, depthWrite: false });
+    const trailMat = new T.MeshBasicMaterial({ color: this.cuero || '#fff6d8', transparent: true, opacity: 0.35, depthWrite: false });
     const trailGeo = new T.SphereGeometry(C.BALL_R, 8, 6);
     this.trail = []; this.trailMat = trailMat; this.trailK = 0.5;
     for (let i = 0; i < 9; i++) { const m = new T.Mesh(trailGeo, trailMat); m.scale.setScalar(0.85 - i * 0.08); g.add(m); this.trail.push(m); }
@@ -2216,7 +2217,7 @@ ${th.rayaArriba === false ? '' : `
     const b = this.ball; b.visible = this.shadow.visible = true;
     b.position.set(p.x, p.y, p.z); if (!quieta) { b.rotation.x += 0.25; b.rotation.y += 0.1; }
     // (con un poco de luz propia, el cuero nunca se queda negro a la sombra o lejos de los focos: la pelota es lo que hay que ver)
-    this.ballMat.emissive.setRGB(0.05 + glow * 0.9, 0.045 + glow * 0.75, 0.035 + glow * 0.2);
+    { const f = this.cuero ? 0.3 : 1; this.ballMat.emissive.setRGB(0.05 * f + glow * 0.9 * f, 0.045 * f + glow * 0.75 * f, 0.035 * f + glow * 0.2 * f); }   // (la tostada, con menos luz propia: si no, se aclara)
     this.shadow.position.set(p.x, 0.012, p.z);
     const s = Math.max(0.5, 1.4 - p.y * 0.12); this.shadow.scale.setScalar(s); this.shadow.material.opacity = Math.max(0.1, 0.34 - p.y * 0.025);
     this.trailPts.unshift({ x: p.x, y: p.y, z: p.z }); if (this.trailPts.length > 20) this.trailPts.pop();
@@ -2225,7 +2226,7 @@ ${th.rayaArriba === false ? '' : `
   /** La estela según lo fuerte que va (0 a 1): un toque casi sin estela; un pelotazo, larga, más opaca y algo dorada */
   estela(k) {
     this.trailK = k; const m = this.trailMat; if (!m) return;
-    m.opacity = 0.08 + k * 0.5; m.color.setRGB(1, 0.97 - k * 0.12, 0.85 - k * 0.45);
+    m.opacity = 0.08 + k * 0.5; if (this.cuero) m.color.set(this.cuero); else m.color.setRGB(1, 0.97 - k * 0.12, 0.85 - k * 0.45);
     this.trail.forEach((t, i) => { t.scale.setScalar((0.85 - i * 0.08) * (0.8 + k * 0.45)); });
   }
   /** Un pelotazo en el frontis: su marca, en x, y (en la cancha) */

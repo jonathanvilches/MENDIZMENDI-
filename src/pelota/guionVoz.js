@@ -1505,4 +1505,17 @@ export const GUION = {
   "desc-cansado-e4": ["E", "Hay que recuperar el aliento: el partido todavía es largo."],
   "vu-e2": ["E", "Al principio todo es estudio: cómo bota la pelota, cómo responde el frontis."],
   "vu-e3": ["E", "Los primeros tantos sirven para medir a quien tienes enfrente."],
+  // (21 dic 2026, noche: el súper golpe y la grada que empuja —game.js SUPER—, gritadas; aprobadas por el autor antes de grabarlas. comenta.js,
+  // superGolpe y empuja. Sin la «j-» de las de jugada: no esperan unos tantos para volver a salir)
+  "sup-cortada-1": ["M", "¡Cortada imposible! ¡Ni la ve!"],
+  "sup-dosparedes-1": ["M", "¡Dos paredes de museo!"],
+  "sup-gancho-1": ["M", "¡Menudo ganchazo!"],
+  "sup-ancho-1": ["M", "¡Pegada al ancho! ¡Qué locura!"],
+  "sup-dejada-1": ["M", "¡Dejada mágica! ¡Muere junto al frontis!"],
+  "sup-largo-1": ["M", "¡Pelotazo tremendo, al rebote!"],
+  "sup-1": ["M", "¡Qué barbaridad de golpe!"],
+  "sup-e1": ["E", "¡Eso no hay quien lo pare!"],
+  "sup-e2": ["E", "¡Su golpe estrella, Mikel!"],
+  "emp-1": ["M", "¡El frontón en pie!"],
+  "emp-e1": ["E", "¡Escucha la grada, Mikel! ¡Cómo empuja!"],
 };

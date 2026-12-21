@@ -2360,12 +2360,12 @@ export class PelotaMatch {
           // (y en los que deciden, la cámara se mete un poco más en la jugada)
           if (this.golpazo && this.camDyn && e.q > 0.3) this.kick = Math.max(this.kick || 0, e.who === 'you' ? 0.5 : 0.35); }
         // (EL SÚPER GOLPE —game.js SUPER—: un instante a cámara lenta, la estela larga y dorada, la cámara que tiembla y se mete en la jugada,
-        // la grada en pie aplaudiendo y el nombre de tu golpe estrella, en oro. Sin voces nuevas: el autor quiere que se le consulte antes de grabarlas)
-        if (e.super) { const S = t.superTxt || TEXT.es.superTxt; this.lento = 0.65; C.estela?.(1); this.shake = Math.max(this.shake || 0, 0.42); this.kick = 1;
+        // la grada en pie aplaudiendo y el nombre de tu golpe estrella, en oro)
+        if (e.super) { const S = t.superTxt || TEXT.es.superTxt; this.lento = 0.65; if (this._sup) { this._sup.uso++; this.guardaSuper(); } C.estela?.(1); this.shake = Math.max(this.shake || 0, 0.42); this.kick = 1;
           A.aplauso(0.9, 3.4); A.mood(0.7, 0.3); this.o.onEvent?.({ type: 'grada', dur: 3.2, lado: null });
           this.hud.golpe(`★ ${S.nombres?.[e.super] || S.boton}`, this.cols[g.side(e.who)], true); }
         if (this.fp?.on) { if (e.who === 'you') this.fp.golpe(pw); else this.fp.impacto(0.35); }   // (en primera persona)
-        this.swingAnim(e.who, e); this.comJuego(e); break;
+        this.swingAnim(e.who, e); if (e.super && this.com?.on) { this.jPend = null; this.decir(this.com.superGolpe(e.super), 60); } else this.comJuego(e); break;   // (el súper golpe lo gritan los comentaristas, por encima de lo que estén diciendo)
       }
       case 'descanso': {   // (un minuto de descanso: tuyo o del rival; la grada se calma)
         const D = t.desc || TEXT.es.desc, mio = e.side === 'you';
@@ -2380,11 +2380,13 @@ export class PelotaMatch {
       case 'descansoFin': if (this.desc) this.desc.fin = this.t; break;
       // (el súper golpe: la emoción, llena —GOLPE pasa a SÚPER y un aviso corto, con cómo se usa—; y desde el décimo golpe del tanto, la
       // grada en pie y dando palmas hasta que se canta, con su rótulo: game.js SUPER)
-      case 'superListo': { const S = t.superTxt || TEXT.es.superTxt; this.hud.golpe(S.listo, this.cols.you, true); try { navigator.vibrate?.([12, 60, 12]); } catch (er) { /* sin vibración */ } break; }
+      case 'superListo': { const S = t.superTxt || TEXT.es.superTxt; if (this._sup?.uso > 0) this.hud.golpe(S.listo, this.cols.you, true);   /* (la primera vez lo dice el consejo, ayudaSuper: no las dos cosas) */ try { navigator.vibrate?.([12, 60, 12]); } catch (er) { /* sin vibración */ } break; }
       case 'empuje': {
         const S = t.superTxt || TEXT.es.superTxt; this.hud.golpe(S.empuja, this.cols.you, true);
         this.paraEmpuje?.(0.3); this.paraEmpuje = A.aplausoSostenido?.(0.5) || null; if (!this.paraEmpuje) A.aplauso(0.7, 3.6);
-        A.mood(0.55, 0.6); this.empujeT = this.t; this.o.onEvent?.({ type: 'grada', dur: 2.8, lado: null }); break;
+        A.mood(0.55, 0.6); this.empujeT = this.t; this.o.onEvent?.({ type: 'grada', dur: 2.8, lado: null });
+        if (this.com?.on) this.decir(this.com.empuja(), 500, true);
+        break;
       }
       case 'whiff': if (this.t - (this.lastSwing.you || -9) > 0.4) this.lastSwing.you = this.t; if (g.mode === 'rally' && !e.libre) this.hud.quality(e.early ? (t.quality.early || TEXT.es.quality.early) : t.quality.whiff, '', 'whiff'); break;   // (pronto o tarde: solo entrenando)
       case 'claim': this.hud.quality((t.pairs || TEXT.es.pairs).claim); break;   // (pides la pelota de tu compañero)
@@ -2539,6 +2541,19 @@ export class PelotaMatch {
   // frontis por encima de la chapa y dentro; «va a rebote», a que llegue a la pared del rebote (o, si se mandó al rebote,
   // al frontis); «¡al aire!» y el peloteo largo, ya. Antes todas se decían al golpear, y si la dejada daba luego en la
   // chapa, se oía «¡buena dejada!» y además se callaba la explicación del fallo
+  /** Cómo se hace el súper golpe, solo hasta que lo haces una vez (21 dic 2026, noche; el autor: «no sé cómo se hace»): antes de sacar, en los
+   *  tres primeros partidos y unos segundos, qué llena la estrella; y con ella llena, qué hay que pulsar. En pleno peloteo no sale nada más: el autor no quiere
+   *  consejos en cada golpe. Lo que lleva visto y usado, en herrizherri-super */
+  ayudaSuper() {
+    const g = this.game, S = this.txt.superTxt || TEXT.es.superTxt; if (!g?.superOn?.() || !S.ayuda || this.paused || this.replay) return '';
+    const A = this._sup ||= (() => { let a = {}; try { a = JSON.parse(localStorage.getItem('herrizherri-super') || '{}') || {}; } catch (e) { /* sin almacenamiento */ } return { n: +a.n || 0, uso: +a.uso || 0, t0: null }; })();
+    if (A.uso > 0) return '';
+    if (g.superListo()) { A.tL ??= this.t; return this.t - A.tL < 6 ? S.usa : ''; } A.tL = null;   // (unos segundos: el botón ya dice SÚPER, y el cartel no puede quedarse delante del frontis)
+    if (!/^serve/.test(g.phase) || A.n >= 3 && A.t0 == null) return '';
+    if (A.t0 == null) { A.t0 = this.t; A.n++; this.guardaSuper(); }
+    return this.t - A.t0 < 9 ? S.ayuda : '';
+  }
+  guardaSuper() { const A = this._sup; if (A) try { localStorage.setItem('herrizherri-super', JSON.stringify({ n: A.n, uso: A.uso })); } catch (e) { /* sin almacenamiento */ } }
   comJuego(e) {
     const c = this.com, g = this.game; if (!c?.on || g.mode !== 'match' || this.replay) return;
     const P = g.players?.[e.who], f = c.enJuego({ ...e, anim: this.golpeDe?.[e.who] || '', pared: Number.isFinite(e.x) && e.x < -COURT.W / 2 + 0.8 }, g.rally?.hits || this.rallyN || 0, this.t, P ? Math.abs(P.z || 0) : 0);
@@ -2987,7 +3002,7 @@ export class PelotaMatch {
     else if (h && h.hittable) tip = tt.tipHit;
     else if (h && h.yourTurn) tip = assist ? tt.tipMove : '';
     else if (h && h.tired > 0.5) tip = tt.tiredYou;
-    this.hud.tip(tip);
+    this.hud.tip(tip || this.ayudaSuper());
     // (las teclas, en el ordenador, mientras se saca en los tres primeros tantos de cada partido)
     { const sc = g.score || { you: 0, rival: 0 }; this.hud.teclas(!this.hud.touch && (g.phase === 'serveWait' || g.phase === 'servePrep') && sc.you + sc.rival < 3 && !this.replay); }
     // los descansos, en el menú del botón de la pelota (con los que te quedan en su badge); el botón brilla si estás cansado

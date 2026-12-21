@@ -459,6 +459,16 @@ export class Comentarios {
     const ge = /^j-gancho/.test(g) ? 'j-gancho-e' : `${g}-e`, deElla = this.hay(ge) && (this.voz === 'mujer' || (this.voz === 'duo' && this.azar(this.jQ === 'M' ? 0.7 : 0.25)));
     const f = (deElla && this.frase(ge)) || this.frase(g); if (f) { this.jT = t; this.jQ = f.r === 'e' ? 'E' : 'M'; } return f;
   }
+  /** El súper golpe (game.js SUPER), gritado: por su nombre (k: cortada, dosparedes, gancho, ancho, dejada o largo) y, a veces, cualquiera de los
+   *  dos. Edurne, sola, sin nombrar a Mikel */
+  superGolpe(k) {
+    if (!this.voz) return null;
+    if (this.voz === 'mujer') return this.una('sup-e1');
+    const f = (this.azar(0.8) && this.frase(`sup-${k}`)) || this.frase('sup');
+    return this.voz === 'duo' ? this.seguidas(f, this.azar(0.35) && this.frase('sup-e')) : f;
+  }
+  /** La grada en pie, empujando, en un tanto largo */
+  empuja() { return !this.voz || this.voz === 'mujer' ? null : this.voz === 'duo' && this.azar(0.5) ? this.frase('emp-e') : this.frase('emp'); }
   /** Algo entre tanto y tanto, según cómo va el partido, para que no se haga el silencio: la historia del frontón, la de
    *  los pelotaris, cómo llega cada uno, la pelota, la mano, la grada, consejos y, con los dos, alguna charla entre ellos.
    *  o: { sede, yo, rival, est, bola ('viva', 'pesada' o 'media'), mano (tantos seguidos), igualado, tantos, cansado,

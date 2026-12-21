@@ -5,6 +5,17 @@
 const CUERO = '#efe5cd', CUERO_OSCURO = '#cdbd99', HILO = '#b0874f', SURCO = '#7f6646', TINTA = '#2a2420';
 // el color de la pelota para comprobar que se ve contra las paredes (fronton.js): el del cuero
 export const COLOR_BOLA = CUERO;
+// LA PELOTA, MÁS OSCURA EN LOS FRONTONES CLAROS (21 dic 2026, noche; el autor: «En los frontones como el de Urroz, que son muy blancos,
+// estaría bien que la pelota fuera un poco más oscura para poder visualizarla mejor»). A los frontones calcados de su foto no se les
+// oscurece la pared (fronton.js, legible: look.calibrado), y contra un blanco la pelota crema no se ve. En ellos es de cuero tostado:
+// comparado en pantalla con otros tres, es el que se ve en la pared blanca, en el suelo claro y en el frontis gris de Urroz (uno más oscuro se pierde ahí). La medida, la luminancia de la más clara de las dos paredes: desde CLARO.desde
+export const CLARO = { desde: 0.45, cuero: '#96602e' };
+/** ¿Con qué cuero se ve la pelota en este frontón? null, el crema de siempre; si no, el color del cuero tostado. look: los colores de la cancha */
+export function cueroPara(THREE, look = {}) {
+  const lum = (h) => { if (typeof h !== 'string' || h[0] !== '#') return 0; const c = new THREE.Color(h); return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; };
+  const piedra = look.stonePaleta?.length ? look.stonePaleta.reduce((a, h) => a + lum(h), 0) / look.stonePaleta.length : lum(look.stone);
+  return Math.max(lum(look.wall), look.stone ? piedra : lum(look.frontis)) >= CLARO.desde ? (globalThis.__cuero || CLARO.cuero) : null;
+}
 
 // la costura sobre una esfera de radio 1: la curva del ocho (la de las pelotas de béisbol y de tenis), en t de 0 a 2π
 const B = 0.27, K = 2 * Math.sqrt(B * (1 - B));
@@ -47,10 +58,12 @@ export function texCuero(T) {
 
 /** La pelota en 3D, de radio R: { group, mat } (mat, el material del cuero, para el brillo cuando se puede golpear).
  *  M: la fábrica de materiales de quien la usa (la de la cancha guarda sus materiales para soltarlos al final) */
-export function bolaMalla(THREE, R, M = (o) => new THREE.MeshStandardMaterial(o)) {
+export function bolaMalla(THREE, R, M = (o) => new THREE.MeshStandardMaterial(o), tono = null) {   // (tono: el cuero tostado de los frontones claros, cueroPara)
   const T = THREE, group = new T.Group();
   const tex = texCuero(T);
-  const mat = M({ color: '#ffffff', map: tex, roughness: 0.62, metalness: 0, emissive: '#000000' });
+  // (el tono tiñe el cuero pintado: el color que hay que poner para que el crema salga de ese tono)
+  const tinte = new T.Color('#ffffff'); if (tono) { const a = new T.Color(tono), c = new T.Color(CUERO); tinte.setRGB(a.r / c.r, a.g / c.g, a.b / c.b); }
+  const mat = M({ color: tinte, map: tex, roughness: 0.62, metalness: 0, emissive: '#000000' });
   group.add(new T.Mesh(new T.SphereGeometry(R, 28, 18), mat));
   // el surco de la costura: un tubo fino y oscuro, a ras del cuero
   const pts = []; for (let i = 0; i < 160; i++) { const [x, y, z] = curva((i / 160) * Math.PI * 2); pts.push(new T.Vector3(x, y, z).multiplyScalar(R * 1.002)); }
