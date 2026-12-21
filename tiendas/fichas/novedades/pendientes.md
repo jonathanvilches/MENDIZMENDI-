@@ -10,3 +10,4 @@ antes ya va dentro.
 
 - (publicación 186) Portada nueva, con dos pelotaris mujeres; leyendas nuevas; página de privacidad y créditos en los ajustes.
 - (publicación 187) Camiseta nueva, de diseño propio: una franja en el pecho, en el partido, el público, las cartas y las portadas.
+- (publicación 188) Más fluido: sin tirones en mitad del partido, menos memoria, sin párpados, franja más visible en la camiseta roja y el aviso del mando solo una vez.
