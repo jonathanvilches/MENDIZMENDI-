@@ -24,18 +24,16 @@ sacando versiones nuevas cada vez que el juego mejore.
 
 ## En qué se diferencia de la web
 
-La versión de las tiendas sale del mismo código, con `__TIENDA__` encendido (`vite.config.js`):
+El juego es el mismo en la web y en la app (el autor, 21 dic 2026: «Tiene que ser todo igual en todas las versiones»): las
+mismas leyendas inventadas, la misma portada, el mismo icono, los mismos datos y los mismos créditos. La versión de las
+tiendas sale del mismo código, con `__TIENDA__` encendido (`vite.config.js`), y solo cambia lo técnico:
 
-- **Leyendas inventadas** (`src/data/leyendas.js`): nombres, pueblos y palmarés inventados, sin figura propia. Las de la web
-  son pelotaris de verdad, y en una app que se distribuye en tiendas hace falta su permiso para usar su nombre o su cara.
-- **Portada con caras inventadas** (`src/assets/pelota/fondos/hp/leyendas-tienda.webp`) e **icono** con el pelotari del juego.
-- **Sin los datos de «¿Sabías que…?» que nombran a un pelotari de verdad.**
 - **Sin service worker, sin avisos de versión nueva, sin «Instalar» y sin el móvil como mando**: la app se actualiza
   desde la tienda y no manda a la web (normas 2.3.10 y 4.2 de Apple).
 - **Envoltura nativa** (`src/web/nativo.js`): al salir de la app el partido se pausa y el sonido se calla; el botón «atrás»
   de Android hace lo mismo que Esc; vibración en los golpes; pantalla siempre encendida; sin barra de estado.
 - **Siempre en horizontal** y a pantalla completa (Android: `MainActivity.java` y `AndroidManifest.xml`; iOS: `Info.plist`).
-- **Privacidad y créditos** en los Ajustes (`src/web/pilotaLegal.js`), también en la web.
+- **Privacidad**: el texto de «Privacidad y créditos» dice que la app funciona sin conexión (en la web, que no lleva rastreadores).
 
 ## Lo que tiene que hacer el dueño del juego (no lo puede hacer otra persona por él)
 

@@ -6,10 +6,10 @@
 // En el desarrollo, con ?app=pilota.
 // (la portada: las leyendas posando juntas, como en las portadas del FIFA; el autor, 6 dic 2026, noche. Antes, la del
 // Manomanista con Iñigo, ampliada desde la de 1280 px: en el móvil se veía borrosa)
-import fondoWeb from '../assets/pelota/fondos/hp/leyendas.webp';
-// (en la versión de las tiendas, la misma portada con cinco caras inventadas: allí las leyendas son inventadas, tiendas/LEEME.md)
-import fondoTienda from '../assets/pelota/fondos/hp/leyendas-tienda.webp';
-const fondo = typeof __TIENDA__ !== 'undefined' && __TIENDA__ ? fondoTienda : fondoWeb;
+// Desde el 21 dic 2026, la misma en la web y en la app (el autor: «Tiene que ser todo igual en todas las versiones»): cinco
+// pelotaris inventados, dos de ellas mujeres, con cuerpo de deportista normal («Que haya también mujeres en la portada», «Que los
+// personajes no estén tan musculados»), a 4096 px («Todo en la mayor calidad posible»)
+import fondo from '../assets/pelota/fondos/hp/leyendas.webp';
 import { offer, openInstall } from './install.js';
 import { isEU } from '../i18n.js';
 import { paginaNueva } from './update.js';

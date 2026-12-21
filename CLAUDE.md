@@ -39,11 +39,12 @@ Varias ventanas de Claude trabajan a la vez sobre este repositorio, todas en `ma
    mismo tamaño y peso.
 8. **La app de las tiendas va a la par de la web** (el autor, 21 dic 2026: «La idea es ir actualizando el juego mientras decido
    sacarlo a la venta. Para que lo tengan en cuenta y vayas actualizando a la par»). Herri Pilota se va a vender en la App Store
-   y Google Play desde `tiendas/` (`tiendas/LEEME.md`), con el mismo código que la web y lo que cambia detrás de `__TIENDA__`.
-   Todo lo que se haga en Herri Pilota tiene que valer también allí:
-   - Nada con nombre, cara, voz o marca de una persona, club o patrocinador de verdad en la app. Si se añade a la web (una leyenda,
-     un texto, una camiseta), la app lleva su versión inventada: una leyenda nueva, también en `INVENTADAS` de
-     `src/data/leyendas.js`, en la misma fila.
+   y Google Play desde `tiendas/` (`tiendas/LEEME.md`), con el mismo código que la web. **El juego es el mismo en la web y en la
+   app** (el autor, 21 dic 2026: «Tiene que ser todo igual en todas las versiones»): mismas leyendas, portada, icono, textos y
+   créditos. Detrás de `__TIENDA__` solo va lo técnico (sin «Instalar», sin el móvil como mando, sin service worker, la
+   envoltura nativa). Todo lo que se haga en Herri Pilota tiene que valer también allí:
+   - Nada con nombre, cara, voz o marca de una persona, club o patrocinador de verdad, ni en la web ni en la app: las leyendas son
+     inventadas (`src/data/leyendas.js`) y una nueva va al final, con un id nuevo.
    - Nada que llame a servidores de fuera en la app (anuncios, estadísticas, cuentas): `nativo.js` y la política de privacidad
      (`tiendas/privacidad/`, `src/web/pilotaLegal.js`) dicen que no se recoge nada. Si algún día hace falta, se cambian antes.
    - Música, sonidos, fotos o modelos nuevos de terceros: con licencia que valga para «Herri Pilota» y vendida, apuntados en

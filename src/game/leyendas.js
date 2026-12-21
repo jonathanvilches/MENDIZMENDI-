@@ -9,7 +9,7 @@
 // (game/pelotariProgreso.js, sumaPartido: 30 por partido ganado, 12 por perdido y 4 por pelotear o un reto). Ni euros ni nada de fuera del juego. Lo tuyo se guarda en el perfil
 // (leyendas: { id: cuándo }, cromos, el sorteo del día y si ya abriste el de regalo). La que es tuya se elige en «Elige tu
 // pelotari» y juega como las estrellas, con el cuerpo de su pelotari de la plantilla (game/estrellas.js).
-import { LEYENDAS } from '../data/leyendas.js';
+import { LEYENDAS, ANTES } from '../data/leyendas.js';
 import { profile, saveProfile } from './profile.js';
 import { statsEstrella } from './estrellas.js';
 import { isEU, tr } from '../i18n.js';
@@ -25,7 +25,11 @@ export const CROMOS = { leyenda: 12, icono: 24 };            // (lo que cuesta c
 const REPE = { leyenda: 6, icono: 12 };                      // (los cromos de una repetida)
 const SUERTE = { icono: 0.04, leyenda: 0.16 };               // (en cada sobre)
 
-const est = () => { const P = profile(); P.coins ??= 12; P.leyendas ||= {}; P.cromos ??= 0; return P; };
+const est = () => { const P = profile(); P.coins ??= 12; P.leyendas ||= {}; P.cromos ??= 0; pasaLasDeAntes(P); return P; };
+// (hasta el 21 dic 2026 las leyendas eran pelotaris de verdad: la que tuvieras pasa a la inventada de su fila, data/leyendas.js)
+function pasaLasDeAntes(P) {
+  for (const id of Object.keys(P.leyendas)) { const n = ANTES[id]; if (n && n !== id) { P.leyendas[n] ??= P.leyendas[id]; delete P.leyendas[id]; } }
+}
 export const txanponak = () => est().coins;
 export const tieneLeyenda = (id) => !!est().leyendas[id];
 export const leyendasTuyas = () => LEYENDAS.filter(L => tieneLeyenda(L.id));

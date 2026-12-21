@@ -72,22 +72,18 @@ const juego = () => Promise.all([import('./game/game.js'), import('./game/townGa
 // arriba a la derecha, un consejo al azar —«Sigue la luz dorada…», «Pulsa C para abrir el cuaderno…»— y el nombre del sitio
 // de la lámina. En la pelota y la pasaka sigue el «¿Sabías que…?» con un dato de su historia)
 // el «¿Sabías que…?» de la carga de un partido de pelota: un dato de la historia de la pelota a mano, y no lo que se está
-// preparando (antes salía «Preparando el frontón…» como si fuera un dato). Comprobados en octubre de 2026: el récord y las
-// txapelas de Julián Retegi (Noticias de Navarra, Deia), el Labrit (Ayuntamiento de Pamplona), los Juegos Olímpicos (COI y
-// Universidad de Navarra) y la pelota (Dialnet). Y en la pasaka, los de su ficha (data/pasaka.js, con sus fuentes)
+// preparando (antes salía «Preparando el frontón…» como si fuera un dato). Comprobados en octubre de 2026: el Labrit
+// (Ayuntamiento de Pamplona), los Juegos Olímpicos (COI y Universidad de Navarra) y la pelota (Dialnet). Sin datos que nombren a
+// un pelotari de verdad, en la web y en la app (el autor, 21 dic 2026: «Tiene que ser todo igual en todas las versiones»). Y en la pasaka, los de su ficha (data/pasaka.js, con sus fuentes)
 const DATOS_PELOTA = {
-  es: ['Julián Retegi, de Eratsun, es quien más Manomanistas ha ganado: once txapelas.',
-    'El primer campeonato del Cuatro y Medio se jugó en 1989, y lo ganó Julián Retegi.',
-    'En 1990, Julián Retegi ganó las tres txapelas del año: el Manomanista, el de Parejas y el del Cuatro y Medio.',
+  es: ['El primer campeonato del Cuatro y Medio se jugó en 1989.',
     'El frontón Labrit de Iruña se construyó en 1952. Lo llaman «la Bombonera» y ha acogido dos Mundiales de pelota, en 1962 y en 2002.',
     'La pelota vasca estuvo en los Juegos Olímpicos de 1924, 1968 y 1992 como deporte de exhibición. En México 1968 también se jugó a mano.',
     'La pelota de mano mide unos 6 centímetros y pesa alrededor de 100 gramos: por dentro, un núcleo y capas de hilo; por fuera, cuero cosido a mano.',
     'En muchos pueblos el frontón está en la plaza, junto a la iglesia: antiguamente se jugaba contra sus muros.',
     'La pelota a mano viene del juego de pelota de la Edad Media, el mismo del que salió el tenis.',
     'Al campeón le ponen la txapela en la cabeza en el mismo frontón, nada más ganar la final.'],
-  eu: ['Julian Retegi eratsundarrak irabazi ditu buruz buruko txapela gehien: hamaika.',
-    'Lau t\'erdiko lehen txapelketa 1989an jokatu zen, eta Julian Retegik irabazi zuen.',
-    '1990ean, Julian Retegik urteko hiru txapelak irabazi zituen: buruz burukoa, binakakoa eta lau t\'erdikoa.',
+  eu: ['Lau t\'erdiko lehen txapelketa 1989an jokatu zen.',
     'Iruñeko Labrit frontoia 1952an eraiki zen. «Bonbonera» deitzen diote, eta pilotako bi Munduko Txapelketa hartu ditu, 1962an eta 2002an.',
     'Euskal pilota 1924, 1968 eta 1992ko Joko Olinpikoetan izan zen, erakustaldi gisa. Mexikon, 1968an, eskuz ere jokatu zen.',
     'Esku pilotak 6 zentimetro inguru ditu eta 100 gramo inguru pisatzen du: barruan, muina eta hari geruzak; kanpoan, eskuz josiriko larrua.',
@@ -95,8 +91,6 @@ const DATOS_PELOTA = {
     'Esku pilota Erdi Aroko pilota jokotik dator, tenisa sortu zen joko beretik.',
     'Txapeldunari frontoian bertan janzten diote txapela, finala irabazi bezain laster.'],
 };
-// (en la versión de las tiendas, sin los datos que nombran a un pelotari de verdad: allí las leyendas son inventadas, tiendas/LEEME.md)
-if (typeof __TIENDA__ !== 'undefined' && __TIENDA__) for (const k in DATOS_PELOTA) DATOS_PELOTA[k] = DATOS_PELOTA[k].filter(t => !/Retegi/.test(t));
 const DATOS_PASAKA = {
   es: ['La pasaka es pariente del jeu de paume francés y antecesora del tenis: de ahí viene el tanteo a 15, 30, 40 y juego.',
     'En Pamplona jugaban a pasaka los canónigos, en el claustro de la catedral. Hubo procesos por arremangarse la sotana para jugar mejor.',

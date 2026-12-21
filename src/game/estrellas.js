@@ -2,6 +2,7 @@
 // jugando, con su logro (nivel, txapelas, campeón de un campeonato, puesto 1 del ranking, campeonatos jugados), o, más
 // adelante, comprándolos (profile().estrellas[id], que apuntará la tienda)
 import { ESTRELLAS } from '../data/estrellas.js';
+import { ANTES } from '../data/leyendas.js';
 import { profile, levelOf } from './profile.js';
 import { rankingPelota } from './rankingPelota.js';
 import { nombreTuyo } from '../ui/pelotariFig.js';
@@ -19,7 +20,8 @@ function campeonDe(kind) {
 export function estrellaConseguida(E) {
   const P = profile(), L = E?.logro || {};
   if (!E) return false;
-  if (E.rareza) return !!P.leyendas?.[E.id];   // (las leyendas, data/leyendas.js: solo en los sobres, el sorteo, con cromos o compradas: game/leyendas.js)
+  if (E.rareza) return !!P.leyendas?.[E.id] || Object.keys(P.leyendas || {}).some(k => ANTES[k] === E.id);   // (o la de verdad que había antes en su fila)
+  // (las leyendas, data/leyendas.js: solo en los sobres, el sorteo, con cromos o compradas: game/leyendas.js)
   if (P.estrellas?.[E.id]) return true;   // (comprada)
   if (L.tipo === 'nivel') return levelOf(P.xp || 0).lv >= L.n;
   if (L.tipo === 'txapelas') return (P.txapelas || 0) >= L.n;

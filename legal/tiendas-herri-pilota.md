@@ -6,14 +6,17 @@ la App Store y a Google Play (el autor: «Revisa todo que sea legal»). Parte de
 
 Verde: resuelto o sin problema. Ámbar: lo tiene que hacer o decidir el dueño antes de enviar. Rojo: no se puede enviar así.
 
-## Resuelto en la versión de las tiendas (verde)
+## Resuelto (verde)
 
-| Tema | Qué había | Qué lleva la app |
+Desde el 21 dic 2026 la web y la app llevan lo mismo (el autor: «Tiene que ser todo igual en todas las versiones»): lo de
+esta tabla vale para las dos, salvo lo técnico de las normas de Apple.
+
+| Tema | Qué había | Qué lleva ahora (web y app) |
 |---|---|---|
-| Leyendas de la pelota | 17 pelotaris de verdad con su nombre, su pueblo, su palmarés y, siete de ellas, su cara dibujada. Usar el nombre o la imagen de una persona en un producto que se distribuye necesita su consentimiento (derecho a la propia imagen, LO 1/1982) | 17 leyendas inventadas (`src/data/leyendas.js`, `INVENTADAS`), con el mismo juego (base, cualidades y golpe), sin figura propia |
-| Portada | Cinco leyendas reconocibles | La misma portada con cinco caras inventadas (`leyendas-tienda.webp`) |
-| Icono | Recorte de esa portada | El pelotari del juego en un frontón de pueblo (`investigacion/herri-pilota/icono-hp.png`) |
-| «¿Sabías que…?» | Tres datos con el nombre de un pelotari de verdad | Fuera en la app (los demás datos, de historia, se quedan) |
+| Leyendas de la pelota | 17 pelotaris de verdad con su nombre, su pueblo, su palmarés y, siete de ellas, su cara dibujada. Usar el nombre o la imagen de una persona en un producto que se distribuye necesita su consentimiento (derecho a la propia imagen, LO 1/1982) | 17 leyendas inventadas (`src/data/leyendas.js`), con el mismo juego (base, cualidades y golpe), sin figura propia; las figuras con cara de las de verdad ya no se cargan, y lo que cada jugador tenía guardado pasa a la inventada de su fila |
+| Portada | Cinco leyendas reconocibles | Cinco pelotaris inventados, dos de ellas mujeres, a 4096 px (`leyendas.webp`) |
+| Icono | Recorte de esa portada | El pelotari del juego en un frontón de pueblo (`investigacion/herri-pilota/icono-hp.png`), también el de la web |
+| «¿Sabías que…?» | Tres datos con el nombre de un pelotari de verdad | Fuera (los demás datos, de historia, se quedan) |
 | Créditos | No había créditos en Herri Pilota: faltaban los de las fotos CC BY y CC BY-SA y las tarjetas pintadas a partir de ellas («falta el crédito» en el registro), el del IGN (CC BY 4.0) y los avisos MIT | «Privacidad y créditos» en los Ajustes (`src/web/pilotaLegal.js`), también en la web. Las fotos salen del registro: lo que se apunte allí sale solo |
 | Privacidad | — | Sin cuentas, anuncios, compras, rastreadores ni conexión. Política en tres idiomas (`tiendas/privacidad/index.html`); en la app, «Datos no recopilados» |
 | Cámara («Pelota en casa») | — | Permiso con su explicación (iOS y Android); la imagen se procesa en el aparato y no se graba ni se envía |

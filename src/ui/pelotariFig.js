@@ -27,11 +27,10 @@ const VS = { azul: byId(import.meta.glob('@pelotaris/vs/azul/*.webp', { eager: t
 // (y en la web, las de 512 suben a esas de 1024 cuando se ven más grandes de lo que miden: en una pantalla grande o densa)
 if (Object.keys(VS.rojo).length) { hdTable('pelotari-rojo', ROJO, VS.rojo, 1024); hdTable('pelotari-azul', AZUL, VS.azul, 1024); }
 
-// LAS LEYENDAS CON SU CARA (data/leyendas.js; el autor, 5 dic 2026: «busca las imágenes reales y genera imágenes con sus
-// caras para las cards de las leyendas»): src/assets/pelotaris/leyendas/{azul,rojo}/<id>.webp, si las hay. Las primeras,
-// dibujadas en Higgsfield desde fotos de Wikimedia Commons, se quitaron el mismo día (el autor: «no se parecen en nada»):
-// hasta tener unas que se parezcan, cada leyenda lleva la figura de su pelotari de la plantilla (base). entrega/leyendas/LEEME.md
-const LEY = { azul: byId(import.meta.glob('../assets/pelotaris/leyendas/azul/*.webp', { eager: true, query: '?url', import: 'default' })), rojo: byId(import.meta.glob('../assets/pelotaris/leyendas/rojo/*.webp', { eager: true, query: '?url', import: 'default' })) };
+// LAS LEYENDAS: desde el 21 dic 2026 son inventadas, en la web y en la app (data/leyendas.js; el autor: «Tiene que ser todo
+// igual en todas las versiones»), y llevan la figura de su pelotari de la plantilla (base). Las figuras con cara de los
+// pelotaris de verdad (src/assets/pelotaris/leyendas) ya no se cargan: aquí se dejaba el sitio por si alguna tiene la suya.
+const LEY = { azul: {}, rojo: {} };
 const leyFig = (name, side) => { const L = leyendaDe(name); return (L && (LEY[side === 'azul' ? 'azul' : 'rojo'][L.id] || LEY.azul[L.id])) || null; };
 // la plantilla del autor: 11 chicos y 11 chicas (Iñigo es el protagonista: no sale de rival)
 const CHICOS = ['Iñigo', 'Unai', 'Mikel', 'Aitor', 'Iñaki', 'Ander', 'Xabier', 'Jokin', 'Ekaitz', 'Julen', 'Asier'];

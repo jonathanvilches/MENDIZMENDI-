@@ -40,8 +40,7 @@ if (!process.argv.includes('--sin-compilar')) execSync('npx vite build', { cwd: 
 const MAN = join(WWW, '.vite/manifest.json');
 if (!existsSync(MAN)) { console.error('Falta tiendas/www/.vite/manifest.json: compila con TIENDA=1 npx vite build'); process.exit(1); }
 const man = JSON.parse(readFileSync(MAN, 'utf8'));
-// (la portada de las leyendas de verdad: la app lleva la suya, leyendas-tienda.webp)
-const fueraArchivo = (src) => FUERA.some(p => src.startsWith(p)) || src === 'src/assets/pelota/fondos/hp/leyendas.webp';
+const fueraArchivo = (src) => FUERA.some(p => src.startsWith(p));
 let n = 0, b = 0;
 const enUso = new Set();
 for (const e of Object.values(man)) if (e.src && !fueraArchivo(e.src)) enUso.add(e.file);   // (un archivo que salga también de una carpeta que se queda, se queda)

@@ -50,9 +50,9 @@ for (const [n, w, h, dpr] of APARATOS) {
   console.log(n, 'hecho'); await p.close();
 }
 await b.close(); srv.close();
-// (el gráfico destacado de Google Play: la portada de las tiendas a la derecha, entera de alto, y el título a la izquierda,
+// (el gráfico destacado de Google Play: la portada del juego a la derecha, entera de alto, y el título a la izquierda,
 // sobre el morado de la app, sin pisar a ningún pelotari)
-const FONDO = '#12061f', por = await sharp(join(RAIZ, 'src/assets/pelota/fondos/hp/leyendas-tienda.webp')).resize({ height: 500 }).toBuffer(), pm = await sharp(por).metadata();
+const FONDO = '#12061f', por = await sharp(join(RAIZ, 'src/assets/pelota/fondos/hp/leyendas.webp')).resize({ height: 500 }).toBuffer(), pm = await sharp(por).metadata();
 const x0 = 1024 - pm.width, velo = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="${FONDO}"/><stop offset="${((x0 + 230) / 1024).toFixed(3)}" stop-color="${FONDO}" stop-opacity=".92"/><stop offset="${((x0 + 420) / 1024).toFixed(3)}" stop-color="${FONDO}" stop-opacity="0"/></linearGradient></defs><rect width="1024" height="500" fill="url(#g)"/></svg>`);
 const tit = await sharp(join(RAIZ, 'public/pilota/titulo.webp')).resize({ width: 360 }).png().toBuffer(), tm = await sharp(tit).metadata();
 await sharp({ create: { width: 1024, height: 500, channels: 3, background: FONDO } }).composite([{ input: por, left: x0, top: 0 }, { input: velo, left: 0, top: 0 }, { input: tit, left: 40, top: Math.round((500 - tm.height) / 2) }]).png().toFile(join(D, 'graficos/grafico-google-play-1024x500.png'));

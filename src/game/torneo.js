@@ -40,7 +40,7 @@ import { fondoSuave } from '../ui/fondoSuave.js';
 import { DESTACADOS, TIPOS } from '../data/frontones.js';
 import { MITICOS } from '../data/frontonesMiticos.js';
 import { ESTRELLAS, estrellaDe } from '../data/estrellas.js';
-import { LEYENDAS } from '../data/leyendas.js';
+import { LEYENDAS, ANTES } from '../data/leyendas.js';
 import { leyendasPanel, sorteoListo, leyendasTuyas } from './leyendas.js';
 import { estrellaConseguida, logroTxt, statsEstrella } from './estrellas.js';
 import { vigilaNombres } from '../ui/encajaNombres.js';
@@ -146,7 +146,11 @@ const TOWNS = ['Leitza', 'Lesaka', 'Elizondo', 'Altsasu', 'Lekunberri', 'Aoiz', 
 // llamará tú, se llamará X, como se llame el jugador»; ui/pelotariFig.js, nombreTuyo)
 const sinTu = (A) => { try { const re = /^(tú|tu|zu)$/i, n = nombreTuyo(); for (const T of Object.values(A || {})) for (const q of T?.players || []) if (q?.you) {
   if (re.test(String(q.name || '').trim())) q.name = n; if (Array.isArray(q.mates)) { q.mates = q.mates.map(m => re.test(String(m || '').trim()) ? n : m); if (q.mates.length) q.name = q.mates.join(' · '); } } } catch (e) { /* tal cual */ } return A; };
-const loadAll = () => { try { return sinTu(JSON.parse(localStorage.getItem(KEY) || '{}') || {}); } catch (e) { return {}; } };
+// (hasta el 21 dic 2026 las leyendas eran pelotaris de verdad: en los torneos guardados, el tuyo y los rivales que fueran una
+// pasan a la inventada de su fila, data/leyendas.js)
+const nuevaLey = (q) => { const n = q?.name && ANTES[String(q.name).toLowerCase()]; if (n) { q.name = n; if (q.estrella) q.estrella = ANTES[q.estrella] || q.estrella; } };
+const pasaLeyendas = (A) => { for (const T of Object.values(A || {})) { nuevaLey(T?.yo); for (const q of T?.players || []) nuevaLey(q); } return A; };
+const loadAll = () => { try { return pasaLeyendas(sinTu(JSON.parse(localStorage.getItem(KEY) || '{}') || {})); } catch (e) { return {}; } };
 const keyOf = (comarca, kind) => kind === 'mano' || !kind ? comarca : comarca + ':' + kind;
 /** Los cuatro campeonatos de pelota de cada comarca, como los de los profesionales: el Manomanista (mano a mano, en toda la
  *  cancha), el de Parejas (delantero y zaguero), el del Cuatro y Medio (mano a mano hasta la raya del 4 y medio) y el de
