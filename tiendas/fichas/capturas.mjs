@@ -22,8 +22,9 @@ const srv = createServer((q, r) => { let p = decodeURIComponent((q.url || '/').s
   r.writeHead(200, { 'Content-Type': TIPOS[extname(f)] || 'application/octet-stream' }); r.end(readFileSync(f)); });
 await new Promise((ok) => srv.listen(5191, ok));
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-// (node fichas/capturas.mjs --grafico rehace solo el gráfico destacado, sin navegador)
-const APARATOS = process.argv.includes('--grafico') ? [] : [['iphone', 956, 440, 3], ['ipad', 1376, 1032, 2], ['android', 960, 540, 2]];
+// (node fichas/capturas.mjs --grafico rehace solo el gráfico destacado, sin navegador; --solo=ipad,android, solo esos aparatos)
+const SOLO = (process.argv.find(a => a.startsWith('--solo=')) || '').slice(7).split(',').filter(Boolean);
+const APARATOS = process.argv.includes('--grafico') ? [] : [['iphone', 956, 440, 3], ['ipad', 1376, 1032, 2], ['android', 960, 540, 2]].filter(([n]) => !SOLO.length || SOLO.includes(n));
 for (const [n, w, h, dpr] of APARATOS) {
   const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: true, isMobile: true });
   await p.addInitScript(() => { localStorage.setItem('herrizherri-lang', 'es'); localStorage.setItem('herrizherri-pelota-repe', '0'); });
@@ -45,7 +46,7 @@ for (const [n, w, h, dpr] of APARATOS) {
   await p.evaluate(() => { const g = window.__game?.pelotaMatch?.game; if (g) g.autoplay = true; });
   for (let i = 0; i < 120; i++) { const f = await p.evaluate(() => window.__game?.pelotaMatch?.game?.phase); if (f === 'rally' && i > 30) break; await p.waitForTimeout(500); }
   if (!await p.evaluate(() => !!window.__game?.pelotaMatch?.game)) { console.error(n, ': el partido no ha empezado, la captura 4 no vale'); process.exitCode = 1; }
-  await p.waitForTimeout(600); await p.screenshot({ path: `${OUT}/${n}-4-partido.jpg`, type: 'jpeg', quality: 90 });
+  await p.waitForTimeout(600); await p.screenshot({ path: `${OUT}/${n}-4-partido.jpg`, type: 'jpeg', quality: 90, timeout: 240000 });
   console.log(n, 'hecho'); await p.close();
 }
 await b.close(); srv.close();
