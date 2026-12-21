@@ -13,3 +13,4 @@ antes ya va dentro.
 - (publicación 188) Más fluido: sin tirones en mitad del partido, menos memoria, sin párpados, franja más visible en la camiseta roja y el aviso del mando solo una vez.
 - (publicación 189) Más rápido: el menú sale antes al darle a Jugar y el partido va más ligero.
 - (publicación 190) Portada nueva con los pelotaris del juego, más público en la grada de los frontones de pueblo, el juego ya no se recarga una y otra vez al entrar, y la pantalla Jugar en dos páginas que se pasan de lado.
+- (publicación 191) El pelotari se cansa menos: más margen de energía en los peloteos.
