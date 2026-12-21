@@ -31,6 +31,12 @@ anteriores). El 17 de diciembre de 2026 se hicieron las doce que faltaban (los c
 método pero con la edición de imágenes de ElevenLabs (gpt-image-2.6, 2K) en vez de Higgsfield, que se había quedado sin
 créditos; ya no queda ninguna con el pelotari de antes.
 
+El 21 de diciembre de 2026 las camisetas dejaron de copiar el diseño de Baiko (camuflaje y raya dorada): el autor pidió un
+diseño propio, una franja horizontal en el pecho («Quiero una franja en el pecho horizontal»). Con la edición de imágenes de
+ElevenLabs (gemini-nano-banana-3, 2K, varias portadas en una misma hoja para que todas salgan iguales) se pintó la franja, y
+luego solo la camiseta nueva se pegó sobre cada portada: las caras, los cuerpos y los frontones quedan píxel a píxel. Lo
+mismo en la portada de entrada (`hp/leyendas.webp`, a 4K) y en las figuras de las cartas (`src/assets/pelotaris-nuevos`).
+
 El autor pidió el 17 de noviembre que fueran «frontones reales», calcados «centímetro a centímetro» de fotografías, y
 que para las portadas hubiera «frontones grandes, frontones cubiertos»; dijo «me valen el Ogueta y el Beotibar». El
 Ogueta está en Vitoria y el Beotibar en Tolosa. Las dos fotos del Navarra Arena que mandó no tienen licencia libre y no

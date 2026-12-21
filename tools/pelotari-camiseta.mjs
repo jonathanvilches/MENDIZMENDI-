@@ -324,6 +324,7 @@ export async function camiseta(doc, fuente, { log = console.log } = {}) {
     // (EL DISEÑO DE LA CAMISETA DE JUEGO DE BAIKO, LA DE 2025, SIN SUS MARCAS: el autor, 10 dic 2026, «mira cómo está la camiseta… y aplica el
     // diseño… tiene que quedar igual». Sus colores, medidos en las fotos de su tienda: el azul y el rojo; el camuflaje digital de puntos, del
     // mismo color más oscuro —en la colorada, rojo sobre rojo, apenas—; y la raya dorada. El juego dibuja el resto, camisetaReal.js)
+    // (DESDE EL 21 DIC 2026, DISEÑO PROPIO: «puntos» es el color de la franja del pecho y del cuello, y «raya» ya no se usa: camisetaReal.js)
     // (CAMISETA_PINTA=rojo o azul: el color con que se pinta, aunque el modelo traiga la otra —así, de un solo modelo de Meshy salen el
     // pelotari azul y el colorado: los bordes se miden con su color de verdad y el juego dibuja la camiseta del otro—)
     const rojoP = process.env.CAMISETA_PINTA ? process.env.CAMISETA_PINTA === 'rojo' : rojo;

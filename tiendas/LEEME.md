@@ -50,7 +50,7 @@ tiendas sale del mismo código, con `__TIENDA__` encendido (`vite.config.js`), y
    «Herrizherri». Para una app aparte hay que registrar cada elemento para el proyecto «Herri Pilota» (en Envato Elements,
    Descargas › cada elemento › «Licencia para un proyecto nuevo») y guardar los certificados. Lista en
    `src/assets/sonidos/LICENCIAS.md` y en `legal/tiendas-herri-pilota.md`.
-6. **Decidir lo de la camiseta** (ver `legal/tiendas-herri-pilota.md`): el diseño de la camiseta copia el de Baiko 2025.
+6. ~~Decidir lo de la camiseta~~: hecho el 21 dic 2026, la camiseta es de diseño propio (franja horizontal en el pecho).
 
 ## Lo que hace falta en el ordenador
 

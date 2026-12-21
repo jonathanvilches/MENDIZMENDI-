@@ -25,7 +25,7 @@ esta tabla vale para las dos, salvo lo técnico de las normas de Apple.
 | Escudos | — | Dibujados para el juego a partir de la descripción oficial (blasón) |
 | Frontones con nombre | — | Nombres de lugar y modelos propios; las fotos, con crédito. Entorno con datos del IGN (CC BY 4.0), acreditado |
 | Pelotaris, botilleros, jueces, público, estrellas | — | Inventados (`src/data/estrellas.js` ya lo decía) |
-| Camisetas en 3D | — | Sin logotipos, patrocinadores ni dorsales (desde octubre de 2026). Ver ámbar 2 por el diseño |
+| Camisetas | Copiaban el diseño de juego de Baiko de 2025 (camuflaje de puntos y raya dorada) | Diseño propio desde el 21 dic 2026: franja horizontal en el pecho, más oscura y con filo blanco, en el 3D (`src/actors/camisetaReal.js`), el público, las figuras de las cartas, las portadas y la portada de entrada. Sin logotipos, patrocinadores ni dorsales |
 | Clasificación | — | Sin violencia, apuestas ni compras: 4+ (Apple) y PEGI 3 (Google). Los sobres de leyendas se abren con monedas que se ganan jugando: no son cajas de botín de pago |
 
 ## Lo que tiene que hacer o decidir el dueño (ámbar)
@@ -35,11 +35,8 @@ esta tabla vale para las dos, salvo lo técnico de las normas de Apple.
    tiendas es otro producto: hay que registrar cada elemento para el proyecto «Herri Pilota» (Envato Elements › Descargas ›
    «Licencia para un proyecto nuevo», con la suscripción activa) y guardar los certificados. Varios ya estaban sin
    certificado (`src/assets/sonidos/LICENCIAS.md`, «pendiente»). Sin esto no se debe enviar.
-2. **El diseño de la camiseta.** La camiseta de los pelotaris copia a propósito el diseño de juego de Baiko de 2025
-   (camuflaje de puntos en el pecho y raya dorada), sin sus marcas. Un diseño no registrado está protegido en la UE durante
-   tres años desde que se enseña, contra las copias. Dos salidas: **(a)** pedir a Baiko permiso por escrito (es
-   publicidad para ellos), o **(b)** un diseño propio para la versión de las tiendas: en el 3D es un cambio de código
-   (`src/actors/camisetaReal.js`), pero la portada y las figuras de las cartas habría que rehacerlas (créditos de imagen).
+2. ~~**El diseño de la camiseta.**~~ Resuelto el 21 dic 2026: el autor eligió un diseño propio («Sí, cambia el camuflaje por un
+   diseño propio», «Quiero una franja en el pecho horizontal»). Ya no queda nada del diseño de Baiko en el juego ni en las imágenes.
 3. **Condiciones de las herramientas de IA.** Confirmar que los personajes de Meshy, las imágenes de Higgsfield y
    ElevenLabs y las voces de ElevenLabs se hicieron con planes de pago que permiten el uso comercial, y guardar una copia
    fechada de sus condiciones (ya pendiente en `estado-legal.md`).

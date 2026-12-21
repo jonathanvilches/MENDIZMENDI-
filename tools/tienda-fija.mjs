@@ -7,6 +7,8 @@
 //  · la versión de Android (version.json) y la de iOS (el proyecto de Xcode) son la misma;
 //  · el identificador de la app no cambia nunca (com.herripilota.app: con otro, las tiendas la tomarían por otra app y nadie
 //    recibiría las actualizaciones), y Android apunta a la versión del sistema que pide Google Play (36 o más);
+//  · la camiseta es de diseño propio (el autor, 21 dic 2026: «Sí, cambia el camuflaje por un diseño propio», «Quiero una franja en el
+//    pecho horizontal»): ni el camuflaje ni la raya dorada del diseño de Baiko vuelven al 3D ni a los jóvenes del público;
 //  · existe la lista de novedades pendientes (tiendas/fichas/novedades/pendientes.md).
 // Lo que solo se ve con la app compilada (archivos que faltan, que arranque y se juegue) lo prueba tiendas/probar-web.mjs.
 // Uso: node tools/tienda-fija.mjs        Acaba con «Todo correcto» o con las líneas «FALLO …».
@@ -40,6 +42,15 @@ if (/assets\/pelotaris\/leyendas/.test(fig.replace(/\/\/.*$/gm, ''))) fallo('ui/
 if (/__TIENDA__/.test(pil.split('\n').filter(l => /fondo/i.test(l)).join('\n')) || /leyendas-tienda/.test(pil.replace(/\/\/.*$/gm, ''))) fallo('src/web/pilota.js: la portada vuelve a ser distinta en la web y en la app');
 const datos = (mai.match(/const DATOS_PELOTA = \{[\s\S]*?\n\};/) || [''])[0];
 for (const w of palabras) if (new RegExp(`\\b${w}\\b`).test(datos)) fallo(`un dato de «¿Sabías que…?» nombra a un pelotari de verdad («${w}», src/main.js)`);
+
+// (la camiseta, de diseño propio: la franja del pecho, sin el camuflaje ni la raya dorada del diseño de Baiko)
+const cam = readFileSync(join(R, 'src/actors/camisetaReal.js'), 'utf8'), camC = cam.replace(/\/\/.*$/gm, '');
+if (/mzCamo|mzRejilla|uMzRaya|uMzAncho/.test(camC)) fallo('src/actors/camisetaReal.js vuelve a dibujar el camuflaje o la raya dorada del diseño de Baiko: la camiseta es de diseño propio (franja en el pecho)');
+if (!/mzBanda/.test(camC) || !/PROPIO DE HERRI PILOTA/.test(cam)) fallo('src/actors/camisetaReal.js ya no dibuja la franja del pecho del diseño propio');
+{ const dir = join(R, 'src/assets/meshy/lod'), sin = [];
+  for (const f of readdirSync(dir).filter(f => /^publico_joven_.*\.glb$/.test(f))) { const b = readFileSync(join(dir, f)), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n).toString('utf8'));
+    if (!(j.meshes || []).some(m => m.extras?.franja)) sin.push(f); }
+  if (sin.length) fallo(`jóvenes del público sin la franja de la camiseta propia (node tools/publico-camiseta-franja.mjs): ${sin.join(', ')}`); }
 
 // (la versión, la misma en Android y en iOS)
 const v = JSON.parse(readFileSync(join(T, 'version.json'), 'utf8'));

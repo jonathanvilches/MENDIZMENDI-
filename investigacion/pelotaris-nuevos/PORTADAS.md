@@ -21,8 +21,8 @@ frontón está aprobado por el autor tal cual.
    > second image shows him with his arms crossed; the third is his full-body turnaround sheet): exactly his head, face, hairstyle,
    > hair colour and skin tone, in the same 3D animated-film rendering style; a 20-year-old athletic adult man with realistic adult
    > proportions (about 7.5 heads tall, NOT a child, NOT a big head). He stands full body facing the camera with his arms crossed over
-   > the chest and a friendly closed-mouth smile, wearing exactly his outfit: blue camouflage-pattern t-shirt with the thin
-   > horizontal white-gold stripe across the chest, long white trousers, plain white trainers with white soles (both shoes
+   > the chest and a friendly closed-mouth smile, wearing exactly his outfit: plain blue t-shirt with one horizontal darker-blue
+   > band across the chest, edged top and bottom by a thin white line (desde el 21 dic 2026; antes, camuflaje y raya dorada), long white trousers, plain white trainers with white soles (both shoes
    > identical), white wristband and tan protective tape on his hands.
    >
    > Placement: his feet are on the floor exactly where the child's feet were, and he is about 20 percent taller than the child was.
