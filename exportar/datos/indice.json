@@ -2486,7 +2486,7 @@
  {
   "fuente": "src/pelota/rules.js",
   "json": "juego/pelota/rules.json",
-  "kb": 38,
+  "kb": 39,
   "exporta": [
    "ARQ_ICON",
    "ARQ_TXT",
