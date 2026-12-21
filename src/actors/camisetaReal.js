@@ -8,16 +8,15 @@
 // píxel de la pantalla: donde la del borde pasa por cero está el borde, suavizado lo justo para un píxel. El bajo, las mangas, el cuello
 // y la raya salen nítidos de cerca y de lejos, con la textura grande o la reducida, en el móvil y en el ordenador.
 //
-// EL DISEÑO, EL DE LA CAMISETA DE JUEGO DE BAIKO DE 2025, SIN SUS MARCAS (el autor, 10 dic: «mira cómo está la camiseta y cómo son las
-// camisetas y aplica el diseño… tiene que quedar igual»; las fotos de su tienda):
-//  · el pecho, los hombros y la espalda alta, de la tira del cuello a la raya, con un camuflaje digital de puntos: una rejilla de puntos
-//    del mismo color más oscuro, de milímetro y medio cada 2,8 mm (medidos en la foto de la tienda), que solo está en las manchas
-//    —alargadas a lo ancho, cuatro veces más anchas que altas, con el borde en escalera de la propia rejilla— y llega hasta la raya. Va
-//    estampado en la tela, como en la de verdad: en el panel de delante y en el de detrás, con la costura en los costados y por encima de
-//    los hombros (el sitio de cada punto en la tela, _ESTAMPA), y no proyectado desde fuera, que en los costados cruzaba dos rejillas;
-//  · la raya, dorada, de 1 cm, a la altura de las axilas;
-//  · debajo de la raya y las mangas, lisas; el cuello, una tira de canalé lisa de 1,5 cm con su costura; las mangas y el bajo, con el
-//    pespunte del dobladillo; y todo, de una malla fina de agujeritos que solo se ve muy de cerca.
+// EL DISEÑO, PROPIO DE HERRI PILOTA (21 dic 2026; el autor: «Sí, cambia el camuflaje por un diseño propio»). Hasta ese día era el de
+// la camiseta de juego de Baiko de 2025 sin sus marcas (camuflaje digital de puntos y raya dorada a la altura de las axilas); para vender
+// el juego (tiendas/, legal/tiendas-herri-pilota.md) no puede parecerse a la de nadie. Ahora:
+//  · el fondo, liso, del color del equipo;
+//  · una franja horizontal de 8 cm en el pecho, del mismo color más oscuro, con un filo blanco de 3 mm arriba y abajo, que da la vuelta
+//    a todo el tronco (el autor, 21 dic: «Quiero una franja en el pecho horizontal»; antes de esa, una banda en diagonal, que no le
+//    gustó). Va estampada en la tela (_ESTAMPA): su altura se mide sobre la tela, así que por delante y por detrás va a la misma;
+//  · el cuello, una tira de canalé de 1,5 cm del color de la franja, con su costura; las mangas y el bajo, con el pespunte del dobladillo;
+//    y todo, de una malla fina de agujeritos que solo se ve muy de cerca.
 // Cada detalle se dibuja a su tamaño de verdad y, cuando es más pequeño que un píxel, se funde en su tono medio, como al mirar una
 // camiseta de lejos (nada de parpadeos ni de dibujos de muaré).
 // Y LAS MUÑEQUERAS (el autor, 10 dic: «dale un pelín más de grosor a la muñequera, porque parece piel… un poquito más de textura y que
@@ -34,8 +33,6 @@ varying vec4 vMzE;
 varying vec4 vMzMu;
 uniform vec3 uMzCam;
 uniform vec3 uMzPuntos;
-uniform vec3 uMzRaya;
-uniform float uMzAncho;
 vec3 mzCamCol;
 float mzCamMask;
 float mzAtras;
@@ -45,20 +42,10 @@ float mzRuido(vec2 x) {
   vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mzHash(i), mzHash(i + vec2(1.0, 0.0)), f.x), mix(mzHash(i + vec2(0.0, 1.0)), mzHash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
-// (las manchas del camuflaje, sobre la tela —u a lo ancho, v a lo alto, en metros—: ruido de tres escalas, cuatro veces más fino en alto
-// que en ancho —manchas alargadas, de 4 a 10 cm por 1 a 2, de borde irregular, como las de la camiseta—; la espalda, con otras manchas)
-float mzCamo(vec2 p) { vec2 q = p * vec2(14.0, 62.0) + vec2(0.0, 7.31 * mzAtras); return 0.6 * mzRuido(q) + 0.28 * mzRuido(q * 2.1 + 7.1) + 0.12 * mzRuido(q * 4.3 + 3.7); }
-// (los puntos de la rejilla, uno cada PASO: un punto si el centro de su celda cae en una mancha; de lejos, la media: la mancha suave y la
-// parte de la celda que cubre el punto)
-const float PASO = 0.0028;
-float mzRejilla(vec2 p, float umbral) {
-  vec2 g = p / PASO, f = fract(g) - 0.5; float aw = 0.5 * (fwidth(g.x) + fwidth(g.y));
-  float d = max(abs(f.x), abs(f.y)) * 0.55 + length(f) * 0.45;
-  float punto = 1.0 - smoothstep(0.27 - aw, 0.27 + aw, d);
-  float hay = step(umbral, mzCamo((floor(g) + 0.5) * PASO));
-  float media = smoothstep(umbral - 0.04, umbral + 0.04, mzCamo(p)) * 0.29;
-  return mix(hay * punto, media, smoothstep(0.3, 0.8, aw));
-}
+// (la franja: su centro, a la altura B_V sobre la tela —a lo alto, en metros desde la línea de las axilas, hacia arriba positivo—; la
+// mitad de su ancho, B_MEDIA, y el filo blanco de cada lado, B_FILO. A una altura fija sobre la tela, la de delante y la de detrás casan
+// en los costados)
+const float B_V = -0.05, B_MEDIA = 0.04, B_FILO = 0.003;
 // (la malla del tejido: agujeritos cada 1,3 mm al tresbolillo; de lejos, nada)
 float mzMalla(vec2 g) {
   vec2 h = vec2(g.x + 0.5 * mod(floor(g.y), 2.0), g.y); vec2 f = fract(h) - 0.5; float aw = 0.5 * (fwidth(g.x) + fwidth(g.y));
@@ -74,18 +61,18 @@ const MAPA = `
 {
   float mzS = vMzCam.x * 0.1, mzFs = max(fwidth(mzS), 1e-5);
   mzCamMask = smoothstep(-0.7 * mzFs - 0.0002, 0.7 * mzFs + 0.0002, mzS) * (1.0 - step(0.5, vMzCam.w));
-  float mzD = vMzCam.y * 0.1, mzFd = max(fwidth(mzD), 1e-5), mzA = uMzAncho * 0.5;
-  float mzR = (1.0 - smoothstep(mzA - 0.7 * mzFd - 0.0002, mzA + 0.7 * mzFd + 0.0002, abs(mzD))) * clamp(vMzCam.z, 0.0, 1.0);
   // (el sitio en la tela: cada panel con lo suyo, y la costura, recta, entre los dos)
   mzAtras = step(vMzE.w, 0.0); vec2 mzUV = vec2(mix(vMzE.x, vMzE.y, mzAtras), vMzE.z);
-  // (el camuflaje: en el tronco —hasta la costura de la manga, nítida—, de la raya para arriba y fuera de la tira del cuello; la raya,
-  // también hasta la costura)
+  // (la banda y sus filos: en el tronco —hasta la costura de la manga, nítida— y fuera de la tira del cuello. La distancia a su centro,
+  // de lado, en la tela; el borde, entre 0,7 píxeles a cada lado; de lejos, cada filo se funde en su tono medio)
   float mzTira = vMzCam2.y * (1.0 - smoothstep(0.0145, 0.0155 + mzFs, mzS));
-  float mzSobre = smoothstep(mzA + 0.0025, mzA + 0.0045, mzD);
   float mzFt = max(fwidth(vMzCam2.x), 1e-4), mzTronco = smoothstep(0.5 - 0.7 * mzFt, 0.5 + 0.7 * mzFt, vMzCam2.x);
-  float mzPts = mzRejilla(mzUV, 0.47) * mzTronco * mzSobre * (1.0 - mzTira);
-  mzR *= mzTronco;
-  vec3 mzC = mix(uMzCam, uMzPuntos, mzPts);
+  float mzDb = abs(vMzE.z - B_V), mzFb = max(fwidth(mzDb), 1e-5);
+  float mzBanda = 1.0 - smoothstep(B_MEDIA - 0.7 * mzFb - 0.0002, B_MEDIA + 0.7 * mzFb + 0.0002, mzDb);
+  float mzFilo = 1.0 - smoothstep(B_MEDIA + B_FILO - 0.7 * mzFb - 0.0002, B_MEDIA + B_FILO + 0.7 * mzFb + 0.0002, mzDb) - mzBanda;
+  float mzEn = mzTronco * (1.0 - mzTira);
+  vec3 mzC = mix(mix(uMzCam, uMzPuntos, mzBanda * mzEn), vec3(0.93, 0.93, 0.91), mzFilo * mzEn);
+  mzC = mix(mzC, uMzPuntos, mzTira);
   // (la tira del cuello: canalé —rayitas de 1,2 mm a lo largo del cuello, apenas— y su costura; el pespunte de mangas y bajo, a 1,8 y 2 cm)
   float mzGr = mzUV.x / 0.0012, mzRaw = 0.5 * fwidth(mzGr);
   float mzCanale = (0.5 + 0.5 * cos(mzGr * 6.2831853)) * (1.0 - smoothstep(0.2, 0.45, mzRaw));
@@ -97,7 +84,7 @@ const MAPA = `
   float mzFw = max(fwidth(vMzE.w), 1e-5);
   mzC *= 1.0 - 0.08 * mzTronco * (1.0 - smoothstep(0.003, 0.003 + mzFw, abs(vMzE.w))) * (1.0 - smoothstep(0.006, 0.02, mzFw));
   mzC *= 1.0 - 0.06 * mzMalla(mzUV / 0.0013);
-  mzCamCol = mix(mzC, uMzRaya, mzR);
+  mzCamCol = mzC;
   // (LA MUÑEQUERA: vMzMu, x, a cuánto del borde —dentro, positivo—; y, a lo largo del brazo; z, alrededor; w, 0 si hay dato. Blanca, de
   // canalé —rayitas a lo largo del brazo, cada 1,6 mm— y con el rizo de la toalla; el canto, redondeado, algo más oscuro; y en la piel,
   // pegada a ella, la sombrita de sus milímetros de grosor. De lejos, su blanco medio, sin parpadeos)
@@ -124,8 +111,11 @@ const LUZ = `
 export function camisetaReal(m, THREE) {
   const c = m.userData?.camiseta; if (!c || HECHA.has(m) || globalThis.__sinCamiseta) return false; HECHA.add(m);
   const C = (a, d) => new THREE.Color().setRGB(...(a || d), THREE.SRGBColorSpace);
-  const col = C(c.color, [0, 0.53, 0.92]), puntos = C(c.puntos, c.color || [0, 0.3, 0.7]), raya = C(c.raya, [0.96, 0.96, 0.96]);
-  const U = { uMzCam: { value: col }, uMzPuntos: { value: puntos }, uMzRaya: { value: raya }, uMzAncho: { value: c.ancho || 0.011 } };
+  // (el color más oscuro del material —el de los puntos del camuflaje de antes— es ahora el de la banda y el cuello; la raya ya no se usa)
+  // (en la colorada ese rojo apenas se distinguía del fondo: la banda, como mucho con la mitad de luz que el fondo; la azul ya tiene menos)
+  const col = C(c.color, [0, 0.53, 0.92]), banda = C(c.puntos, c.color || [0, 0.3, 0.7]);
+  const luz = (k) => 0.2126 * k.r + 0.7152 * k.g + 0.0722 * k.b, r = luz(banda) / Math.max(luz(col), 1e-4); if (r > 0.5) banda.multiplyScalar(0.5 / r);
+  const U = { uMzCam: { value: col }, uMzPuntos: { value: banda } };
   m.userData.camisetaU = U;
   const antes = m.onBeforeCompile, clave = m.customProgramCacheKey?.bind(m);
   m.onBeforeCompile = function (sh, r) {
@@ -134,7 +124,7 @@ export function camisetaReal(m, THREE) {
     sh.vertexShader = DECL_V + sh.vertexShader.replace('void main() {', 'void main() {\n\tvMzCam = _camiseta; vMzCam2 = _camiseta2; vMzE = vec4(_estampa.xyz * 0.6, _estampa.w); vMzMu = _muneca;');
     sh.fragmentShader = DECL_F + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>' + MAPA).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + LUZ);
   };
-  m.customProgramCacheKey = () => (clave ? clave() : '') + '|camiseta6';
+  m.customProgramCacheKey = () => (clave ? clave() : '') + '|camiseta7';
   m.needsUpdate = true;
   return true;
 }
