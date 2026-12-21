@@ -198,6 +198,8 @@ const CSS = `
 .pel-call .pel-kantari{margin-top:var(--r-pp,12px);font-size:var(--fs-md);font-weight:800;color:#ff7ac8}
 .pel-golpe{position:absolute;top:calc(env(safe-area-inset-top,0px) + var(--edge,16px) + var(--pg-y,50px));right:calc(env(safe-area-inset-right,0px) + var(--edge,16px) + var(--pg-x,52px));padding:5px 14px 5px 12px;font:800 var(--fs-sm)/1.1 var(--pel-display,'MZ Display','MZ Texto',sans-serif);letter-spacing:.04em;text-transform:uppercase;color:#fff;background:rgba(7,2,15,.88);border-left:4px solid #e8247c;border-radius:6px;opacity:0;transform:translateX(24px);transition:opacity .16s,transform .22s cubic-bezier(.22,1.12,.36,1);pointer-events:none;white-space:nowrap}
 .pel-golpe.azul{border-left-color:#4b3cff}.pel-golpe.on{opacity:1;transform:none}
+/* (el súper golpe y la grada que empuja: el rótulo con el filo de oro y la letra dorada) */
+.pel-golpe.oro{border-left-color:#ffd25a;color:#ffe7a3}
 /* la tarjeta del rival: bajo el marcador, del color que viste; la barra de energía grande y, encima de ella, la fuerza de
    su último golpe, que se llena y se apaga */
 .pel-root.repe .pel-golpe,.pel-root.paneled .pel-golpe{visibility:hidden}
@@ -670,6 +672,17 @@ body.alto-contraste .pel-side,body.alto-contraste .pa-in,body.alto-contraste .pe
 .pel-root .pel-btn.full>span{letter-spacing:.06em}
 @media (prefers-reduced-motion:reduce){.pel-root .pel-btn.charging.full{animation:none}}
 body.alto-contraste .pel-root .pel-btn::before{display:none}
+/* EL SÚPER GOLPE (21 dic 2026, noche; game.js SUPER). La emoción: una insignia redonda con su estrella, montada en el borde de GOLPE arriba a
+   la izquierda, con un aro de oro que se llena con tus golpes buenos (--emo; solo cambia al golpear, no en cada imagen). Llena, la insignia
+   entera de oro y GOLPE pasa a «SÚPER»: de oro a su magenta, distinto de todos los botones (el ESPRINT es oro liso) y con el pulso en oro */
+.pel-root .pel-hit>.pel-emo{position:absolute;left:-3px;top:-3px;z-index:2;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;pointer-events:none;color:#ffd25a;background:radial-gradient(closest-side,rgba(10,6,22,.94) 74%,transparent 76%),conic-gradient(#ffd25a var(--emo,0%),rgba(255,255,255,.24) 0)}
+.pel-root .pel-hit>.pel-emo svg{width:15px;height:15px;display:block}
+.pel-root .pel-btn.pel-hit.super{background:linear-gradient(135deg,#ffd25a 0%,#ff9a3c 42%,#ff3fb4 100%)}
+.pel-root .pel-hit.super>.pel-emo{background:#ffd25a;color:#3a1d00;box-shadow:0 0 10px 1px rgba(255,210,90,.85)}
+.pel-root .pel-hit.super .pel-hl{text-shadow:0 1px 3px rgba(60,10,40,.85)}
+.pel-root .pel-hit.super>.pel-pulso{box-shadow:0 0 0 7px rgba(255,210,90,.8);animation:pel-pulso .6s infinite alternate}
+@media (max-height:520px){.pel-root .pel-hit>.pel-emo{width:24px;height:24px;left:-3px;top:-3px}.pel-root .pel-hit>.pel-emo svg{width:13px;height:13px}}
+@media (prefers-reduced-motion:reduce){.pel-root .pel-hit.super>.pel-pulso{animation:none;opacity:1;transform:none}}
 .pel-root .pel-call{--sk:0deg;padding-left:34px}
 .pel-root .pel-call::before{background:rgba(10,4,26,.94);box-shadow:none}
 .pel-root .pel-call::after{left:0;width:10px;box-shadow:none}
@@ -884,6 +897,7 @@ body.alto-contraste .pr-b{background:#1d0a45;border:2px solid #cdb8ff}body.alto-
 `;
 const BOLA = bolaSVG();
 // (la llama de las rachas)
+const ESTRELLA_SUPER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 5.95 6.55.78-4.83 4.5 1.26 6.47L12 17.1l-5.83 3.2 1.26-6.47L2.6 9.33l6.55-.78z" fill="currentColor"/></svg>';   // (la estrella del súper golpe)
 const LLAMA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 3.5 4.5 5.5 4.5 10a4.5 4.5 0 0 1-9 0c0-2 1-3.5 2-4.5.2 1.6 1 2.6 2 3 0-3 .5-5.5.5-8.5z" fill="currentColor"/></svg>';   // (la pelota de verdad, en dibujo: pelota/bola.js)
 
 /** Mete en la página los estilos del partido (una vez). La pasaka (src/game/pasaka3d.js) usa la misma interfaz. */
@@ -1136,7 +1150,15 @@ export class PelotaHud {
     if (on) r.style.transform = `scale(${v})`;
   }
   /** El nombre del golpe que saldría ahora (GOLPE, VOLEA o GANCHO) */
-  hitLabel(text) { const l = this._hl ||= this.$('.pel-hl'); if (l && l._t !== text) { l._t = text; if (!l.parentElement._max) { l.textContent = text; fitCircle(l.parentElement); } } }
+  hitLabel(text) { this._hlPide = text; if (this._super) text = this.txt.superBtn || 'SÚPER'; const l = this._hl ||= this.$('.pel-hl'); if (l && l._t !== text) { l._t = text; if (!l.parentElement._max) { l.textContent = text; fitCircle(l.parentElement); } } }
+  /** El súper golpe (game.js SUPER): v, la emoción de 0 a 1 (null: sin súper golpe, la insignia fuera); listo, llena: GOLPE pasa a SÚPER */
+  emocion(v, listo) {
+    const b = this._hb ||= this.$('.pel-hit'); if (!b) return;
+    const k = v == null ? 'no' : Math.round(Math.min(1, v) * 40) + (listo ? 'L' : ''); if (b._ek === k) return; b._ek = k;
+    let e = b._emo; if (!e && v != null) { e = b._emo = document.createElement('i'); e.className = 'pel-emo'; e.setAttribute('aria-hidden', 'true'); e.innerHTML = ESTRELLA_SUPER; b.appendChild(e); }
+    if (e) { e.hidden = v == null; if (v != null) e.style.setProperty('--emo', `${Math.round(Math.min(1, v) * 100)}%`); }
+    const L = !!listo && v != null; if (this._super !== L) { this._super = L; b.classList.toggle('super', L); b.setAttribute('aria-label', L ? (this.txt.superTxt?.boton || 'Súper golpe') : this.txt.hit); this.hitLabel(this._hlPide || this.txt.hit); }
+  }
   // anillo de carga alrededor del botón que se mantiene (golpe o cortada): la fuerza se ve en él, sin otro recuadro
   // (cansado, la carga tiene tope: el trozo del aro que ya no se alcanza se ve en rojo apagado y, al llegar al tope, el aro
   // se pone naranja en vez de rosa)
@@ -1170,13 +1192,13 @@ export class PelotaHud {
   }
   /** El nombre del golpe que se acaba de dar (dos paredes, gancho al ancho, dejada al txoko…), como el rótulo de la tele:
    *  pequeño, bajo el marcador y del color de quien lo da (col: 'azul' o 'rojo') */
-  golpe(text, col) {
+  golpe(text, col, oro = false) {
     const g = this._g ||= this.$('.pel-golpe'); if (!g || !text) return;
     // (justo debajo del marcador, con su borde derecho: antes iba a 50 px fijos del borde de arriba y pegado a la derecha,
     // montado sobre las barras de energía. Con las medidas sin zoom)
     const sc = this.$('.pel-score');
     if (sc?.offsetHeight) { g.style.setProperty('--pg-y', `${sc.offsetHeight + 8}px`); g.style.setProperty('--pg-x', '0px'); }
-    g.className = 'pel-golpe ' + (col === 'azul' ? 'azul' : 'rojo'); g.textContent = text; void g.offsetWidth; g.classList.add('on'); this.gT = 2.4;
+    g.className = 'pel-golpe ' + (col === 'azul' ? 'azul' : 'rojo') + (oro ? ' oro' : ''); g.textContent = text; void g.offsetWidth; g.classList.add('on'); this.gT = 2.4;
   }
   tick(dt) {
     if (this.gT > 0 && (this.gT -= dt) <= 0) this._g?.classList.remove('on');

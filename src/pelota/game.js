@@ -143,6 +143,20 @@ const SPLIT = 17.5, MATE_AI = { speed: 5.5, react: 0.25, error: 0.065, smart: 0.
 // sigue cansándole más que pelotear)
 const EN = { cortada: 0.05, cortPow: 0.025, racha: 0.75, rachaT: 9, dos: 0.035, cortDos: 0.065, gancho: 0.03, volea: 0.01, dejada: 0.01, rebote: 0.02,
   normal: 0.0018, normalPow: 0.005, trote: 0.0036, run: 0.017, caza: 0.09, rally: 0, rest: 0.1, pausa: 0.1, low: 0.5, esprint: 0.018, esprintMin: 0.08 };
+// EL SÚPER GOLPE (21 dic 2026, noche; el autor: «estaría bien que cada X pelotazos, si hay un peloteo largo, que podamos acumular un super
+// golpeo o algo similar… se me queda el juego un poco soso si es simplemente golpear la pelota»; de las tres ideas que se le propusieron,
+// «me gustan las tres»). Solo en los partidos —no en los retos ni en el peloteo de entrenar— y solo tuyo:
+// 1) LA EMOCIÓN (this.emo, de 0 a 1): la llenan tus golpes desde el segundo de cada tanto, más cuanto más largo el peloteo —SUPER.paso por
+//    cada golpe tuyo de antes en ese tanto, hasta SUPER.max—: un tanto de 20 golpes (10 tuyos) la llena; los cortos, casi nada. Un golpe
+//    flojo cuenta menos (SUPER.flojo). Perder un tanto la baja (SUPER.pierde).
+// 2) EL GOLPE ESTRELLA: con la emoción llena, GOLPE cargado a tope (hasta donde llegue cansado) sale el golpe estrella de tu pelotari, el de
+//    su carta (rules.js, pelotariArq): cortada rasa y rapidísima, dos paredes rasa y cruzada, gancho (de aire; si no, pegada al ancho), dejada que muere en el frontis
+//    o pelotazo al rebote. Sin error, y al rival le pilla a contrapié —arranca más tarde, SUPER.contrapie— y le cuesta mucho devolverlo
+//    (SUPER.rival, más fallo). La emoción vuelve a cero.
+// 3) EL PÚBLICO EMPUJA: desde SUPER.empuje golpes en el tanto, la grada se pone en pie y da palmas (match.js) y a ti te da algo de energía
+//    y de tino en cada golpe.
+export const SUPER = { base: 0, paso: 0.03, max: 0.15, flojo: 0.4, pierde: 0.15, empuje: 10, enEmpuje: 0.02, qEmpuje: 0.05, rival: 0.6, contrapie: 0.2 };
+const SUPER_ESTRELLAS = ['cortada', 'dosparedes', 'gancho', 'dejada', 'largo'];   // (los de rules.js, SHOTS)
 // los descansos: el reglamento de juego de la Federación Navarra de Pelota da a cada equipo hasta cinco descansos de un
 // minuto en el partido; aquí, en proporción a los tantos (5 a 22 tantos: en uno a 5, uno; a 7 o a 9, dos). Se piden entre
 // tanto y tanto. El que descansa recupera mucho; el otro, que también para, algo. Ese minuto pasa en unos segundos:
@@ -522,6 +536,8 @@ export class PelotaGame {
     // (los descansos que le quedan a cada lado y el pedido para el próximo parón entre tantos)
     this.descansos = { you: descansosDe(this.target), rival: descansosDe(this.target) }; this.pedido = { you: false, rival: false }; this.descanso = null;
     this.streak = 0; this.best = 0;
+    // (el súper golpe: la emoción y el golpe estrella de tu pelotari, que da match.js)
+    this.emo = 0; this.misGolpes = 0; this.estrellaYo = SUPER_ESTRELLAS.includes(o.estrellaYo) ? o.estrellaYo : 'largo';
     this.players = {
       you: { id: 'you', x: 1, z: RECV_Z, vx: 0, vz: 0, swing: 0, cool: 0, act: 'idle', actT: 0, face: 0, en: 1, idealAt: null },
       rival: { id: 'rival', x: -1, z: SERVE_Z, vx: 0, vz: 0, swing: 0, cool: 0, act: 'idle', actT: 0, face: 0, react: 0, en: 1 },
@@ -556,6 +572,9 @@ export class PelotaGame {
   puedeEsprint() { return (this.players.you?.en ?? 1) > EN.esprintMin; }
   /** Hasta dónde llega la fuerza del golpe (de 0 a 1) con el cansancio: entero, a tope; del todo cansado, a poco más de la mitad */
   powTope(id) { return 1 - this.tired(id) * 0.42; }
+  /** El súper golpe: ¿se juega con él? (los partidos, tuyos; no los retos, el peloteo ni la demostración) ¿Está la emoción llena? */
+  superOn() { return this.mode === 'match' && !this.reto && !this.autoplay; }
+  superListo() { return this.superOn() && this.emo >= 1; }
 
   // ---------------------------------------------------------------- saque
   // (dónde va cada uno para el saque siguiente: por parejas, el delantero que saca, en el 7 (de ahí sale corriendo); su
@@ -903,6 +922,23 @@ export class PelotaGame {
     ponTope();
     // (cansado ya no se pega tan fuerte: la carga no pasa de su tope, powTope; el aro del botón lo enseña)
     pow = clamp(Math.min(pow, this.powTope(who)), 0, 1);
+    // (EL SÚPER GOLPE —ver SUPER—: con la emoción llena, GOLPE cargado a tope sale el golpe estrella de tu pelotari, perfecto. Y con el
+    // público empujando, tus golpes, algo mejores)
+    // (también en la vista previa —dry—, que la diana enseñe a dónde va de verdad; nunca en una estirada)
+    const nH = serve ? 1 : (this.rally?.hits || 0) + 1, empujeYa = !dry && !serve && this.superOn() && nH >= SUPER.empuje;
+    const superG = !o._nat && !o.estirada && !serve && who === 'you' && !req && this.superListo() && pow >= this.powTope(who) - 0.03;
+    if (empujeYa && who === 'you') q = Math.min(1, q + SUPER.qEmpuje);
+    let superE = null;
+    if (superG) {
+      q = 1; pow = 1; superE = this.estrellaYo; if (superE === 'gancho' && !o.volea) superE = 'ancho';   // (el gancho, solo de aire: el autor, 8 dic. Si ya ha botado, rápida y pegada al ancho)
+      const E = superE;
+      if (E === 'cortada') { req = 'cortada'; aim = { x: aim.x || 0, y: -1 }; }   // (rasa, justo por encima de la chapa, y a toda velocidad)
+      else if (E === 'dejada') { req = 'dejada'; pow = 0.05; aim = { x: aim.x || 0, y: -1 }; }   // (tocada apenas: muere junto al frontis)
+      else if (E === 'dosparedes' && FEEL.tipo === 'izquierda') aim = { x: -1, y: -0.8 };   // (rasa y cruzada, al ancho)
+      else if (E === 'gancho') { o = { ...o, gancho: true }; aim = { x: Math.max(0.4, aim.x || 0), y: aim.y || 0 }; }   // (de la pared hacia el ancho)
+      else if (E === 'ancho') aim = { x: 0.85, y: -0.3 };
+      else aim = { x: aim.x || 0, y: Math.max(0, aim.y || 0) };   // (el largo: a tope y sin error, al rebote)
+    }
     let rawX = aim.x || 0;
     // el momento se nota en la dirección: pronto, la pelota se va a la izquierda (y algo más alta); tarde, a la derecha
     // (y más baja, hacia la chapa)
@@ -1142,7 +1178,7 @@ export class PelotaGame {
     const cut = shot === 'cortada' || sub === 'saqueCortado' || (req === 'cortada' && !serve && !forceDrop);
     // (tus golpes, a la pared que pide el joystick: dianaPared. El golpe de siempre de este botón y esta carga, con el joystick en medio,
     // dice el tiempo y el punto de partida)
-    if (tuyo && !serve && v && !o._nat && !globalThis.__dianaBote) {
+    if (tuyo && !serve && v && !o._nat && !superG && !globalThis.__dianaBote) {
       const n0 = this.strike(who, q, { x: 0, y: 0 }, req, pow, true, p, { ...o, _nat: true }), nat = n0?.v ? primeraPared(p, n0.v, cut ? 1 : 0) : null;
       if (nat && nat.tipo !== 'floor') { const r = dianaPared(p, aimRaw, nat, cut ? 1 : 0, { x: gauss(rnd) * err * 0.45, y: gauss(rnd) * err * 0.3 }); if (r?.v) { v = r.v; this.dianaMeta = r.meta; } }
     }
@@ -1165,7 +1201,15 @@ export class PelotaGame {
     const cost = shotEnergy(shot, sub, pow, !!o.volea) * (cut ? 1 + EN.racha * (pl.racha || 0) : 1);
     pl.racha = cut ? (pl.racha || 0) + 1 : shot === 'saque' ? pl.racha || 0 : (pl.racha || 0) * 0.5;
     pl.en = clamp(pl.en - (cost > 0 ? cost * (1.15 - this.qual[who].fuerza * 0.05) : cost), 0, 1);
-    this.rally = { striker: sd, by: who, turn: this.other(sd), front: false, bounces: 0, serve, hits: (this.rally?.hits || 0) + 1, kind: shot, sub, real: real.kind, realSub: real.sub, volea: !!o.volea, alto: p.y >= 1.2, sp: Math.hypot(v.x, v.y, v.z) };
+    if (empujeYa && who === 'you') pl.en = clamp(pl.en + SUPER.enEmpuje, 0, 1);   // (la grada en pie te da aire)
+    this.rally = { striker: sd, by: who, turn: this.other(sd), front: false, bounces: 0, serve, hits: (this.rally?.hits || 0) + 1, kind: shot, sub, real: real.kind, realSub: real.sub, volea: !!o.volea, alto: p.y >= 1.2, sp: Math.hypot(v.x, v.y, v.z), superG };
+    // (la emoción: tus golpes la llenan, más cuanto más largo es el tanto; el súper golpe la gasta. El saque no cuenta)
+    if (serve) this.misGolpes = 0; else if (who === 'you') this.misGolpes++;
+    if (who === 'you' && this.superOn()) {
+      if (superG) { this.emo = 0; this.stats.supers = (this.stats.supers || 0) + 1; }
+      else if (!serve && this.emo < 1) { this.emo = Math.min(1, this.emo + Math.min(SUPER.max, SUPER.base + SUPER.paso * (this.misGolpes - 1)) * (q >= 0.5 ? 1 : SUPER.flojo)); if (this.emo >= 1) this.emit({ type: 'superListo' }); }
+    }
+    if (empujeYa && nH === SUPER.empuje) this.emit({ type: 'empuje' });   // (la grada se pone en pie: match.js)
     for (const id of this.ids) this.players[id].idealAt = null;   // (el momento justo del golpe siguiente se mira de nuevo)
     this.phase = 'rally'; this.phaseT = 0; this.pred = null;
     this.stats.hits[sd]++;
@@ -1175,7 +1219,7 @@ export class PelotaGame {
     const off = o.timing != null && Math.abs(o.timing) > this.tol * 0.35;
     const label = q > 0.85 && !off ? 'perfect' : off && q < 0.75 ? (o.timing < 0 ? 'early' : 'late') : q > 0.6 ? 'good' : q > 0.35 ? 'ok' : o.timing > 0 ? 'late' : 'early';
     if (who === 'you' && label === 'perfect') this.stats.perfect++;
-    this.emit({ type: 'hit', who, side: sd, q, label, shot, sub, req: req === true ? 'dejada' : req || false, real: real.kind, realSub: real.sub, pow, vel: this.ultimo.v, volea: !!o.volea, estirada: !!o.estirada, timing: o.timing ?? null, x: p.x, y: p.y, z: p.z, en: pl.en, cost });
+    this.emit({ type: 'hit', who, side: sd, q, label, shot, sub, req: req === true ? 'dejada' : req || false, real: real.kind, realSub: real.sub, pow, vel: this.ultimo.v, volea: !!o.volea, estirada: !!o.estirada, timing: o.timing ?? null, x: p.x, y: p.y, z: p.z, en: pl.en, cost, super: superE });
   }
 
   // ---------------------------------------------------------------- árbitro
@@ -1193,6 +1237,7 @@ export class PelotaGame {
       } else { const L = this.stats.por[this.other(winner)]; L.fallos++; L.faltas[call] = (L.faltas[call] || 0) + 1; }
     }
     this.cab.rival?.tanto(winner === 'rival' ? 'rival' : 'you', R, call === 'bote', this.score);
+    if (winner !== 'you' && this.superOn()) this.emo = Math.max(0, this.emo - SUPER.pierde);   // (el súper golpe: perder un tanto baja la emoción)
     this.phase = 'point'; this.phaseT = 0;
     if (this.mode === 'rally') {
       const corta = winner === 'rival' || call === 'bote' && R?.turn === 'you';
@@ -1427,9 +1472,9 @@ export class PelotaGame {
     else if (this.phase === 'serveWait' && this.serverP() === 'you' && !this.runUp) { at = { x: SERVE_X + 0.35, y: 1.0, z: SERVE_Z - 0.35 }; saque = true; }
     else if (this.phase === 'rally' && this.rally?.turn === 'you') { const c = this.interceptFor('you', YOU_RUN, 0.1); if (c) at = { x: c.x, y: 1.0, z: c.z - 0.25 }; }
     if (!at) return null;
-    const key = [Math.round(aim.x * 48), Math.round(aim.y * 48), req || '', Math.round(pow * 40), Math.round(at.x * 4), Math.round(at.z * 4)].join();   // (la diana, fina: a pasos de 12 la puntería y de 10 la fuerza se movía a saltos de 37 cm)
+    const key = [Math.round(aim.x * 48), Math.round(aim.y * 48), req || '', Math.round(pow * 40), Math.round(at.x * 4), Math.round(at.z * 4), this.superListo() ? 'S' : ''].join();   // (la diana, fina: a pasos de 12 la puntería y de 10 la fuerza se movía a saltos de 37 cm)
     if (this._pv?.key === key) return this._pv;
-    const r = this.strike('you', 1, aim, req, pow, true, at, { saque }); if (!r?.v) return null;
+    const r = this.strike('you', 1, aim, req, pow, true, at, { saque, volea: this.superListo() && this.volley() }); if (!r?.v) return null;
     const b = new Ball(); b.set(r.p, r.v); b.spin = r.spin;
     const pr = predict(b, 4, 1 / 60), pts = [], step = Math.max(1, Math.ceil(pr.samples.length / 90));
     const front = pr.events.find(e => e.type === 'front'), wall = pr.events.find(e => e.type === 'left' && (!front || e.t < front.t));
@@ -1597,7 +1642,7 @@ export class PelotaGame {
       // (cuanto más listo el rival, más: el de iniciación apenas se despega ni arranca y el experto llega a casi todo)
       // (y unas veces lo lee bien y otras sale tarde, como de verdad: cada saque, una lectura, this.lee, de 0, lo ve venir,
       // a 1, le pilla a contrapié)
-      const resto = R0.serve && R0.hits === 1, lee = this.lee ?? 0.5, react = resto ? lv.react * RESTO_REACT * (0.45 + lee * 1.1) : lv.react;
+      const resto = R0.serve && R0.hits === 1, lee = this.lee ?? 0.5, react = (resto ? lv.react * RESTO_REACT * (0.45 + lee * 1.1) : lv.react) + (R0.superG ? SUPER.contrapie : 0);   // (tu súper golpe le pilla a contrapié)
       const dash = lv.dash, c = this.interceptFor(who, lv.speed * dash, react);
       // (no llega corriendo y la pelota se va a unos metros: se tira a por ella, si tiene la estirada)
       if ((!c || !c.llega) && !this.hittable(who)) { const de = this.estiradaPara(who); if (de) { this.tirate(who, de); return; } }
@@ -1614,7 +1659,7 @@ export class PelotaGame {
         // (y el saque cortado, rápido y raso, también: antes se restaba como un saque cualquiera; más si se va abierto,
         // hacia la raya del ancho, y hay que restarlo a la carrera)
         const R = this.rally, inc = rally ? 0 : ((R.kind === 'cortada' ? clamp((R.sp - 30) / 14, 0, 1) * 0.32 + (R.sub === 'cortDos' ? 0.12 : 0) : R.kind === 'dosparedes' ? 0.16 : R.kind === 'gancho' ? 0.08 : R.sub === 'saqueCortado' ? clamp((R.sp - 30) / 14, 0, 1) * 0.18 + (b.x > COURT.W / 2 - 0.8 ? 0.08 : 0) : 0) + (R.volea ? 0.06 : 0)) * (1.2 - Q.agilidad * 0.08);
-        const bad = this.rnd() < (rally ? 0.03 : lv.error) + Math.max(0, wallErr) + inc + (rally ? 0 : tir * 0.35);
+        const bad = this.rnd() < (rally ? 0.03 : lv.error) + Math.max(0, wallErr) + inc + (rally ? 0 : tir * 0.35) + (R.superG ? SUPER.rival : 0);   // (tu súper golpe: le cuesta mucho)
         const q = bad ? 0.1 + this.rnd() * 0.2 : 0.55 + this.rnd() * 0.4 - tir * 0.2;
         const s = this.planDe(who) || this.aiShot(who);
         // fuerza: cuanto más fuerte, más cargados los golpes; de volea si le llega de aire y de gancho si le llega alta o de aire hacia la derecha

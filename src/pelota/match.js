@@ -564,7 +564,9 @@ export class PelotaMatch {
     const M = this.pairs ? this.mateObjs : null;
     this.game = new PelotaGame({ mode: o.mode || 'match', target: o.target, level: this.level, seed: o.seed, autoplay: o.autoplay, rivalStats: o.rivalStats, youStats: o.youStats,
       pairs: !!M, youRole: this.role, youMateStats: M?.youMate.stats, rivalMateStats: M?.rivalMate.stats, cuatro: this.cuatro && !M, camara: !!o.camara, reto: o.reto, herr: this.herrDe(), saqueLibre: !!o.rey,
-      rivalZurdo: (() => { try { const rn = splitName(this.names.rival); return !!pelotariArq(o.rivalStats || {}, rn.name, rn.town || o.town || '', false).zurdo; } catch (e) { return false; } })() });
+      rivalZurdo: (() => { try { const rn = splitName(this.names.rival); return !!pelotariArq(o.rivalStats || {}, rn.name, rn.town || o.town || '', false).zurdo; } catch (e) { return false; } })(),
+      // (el golpe estrella de tu pelotari, el de su carta: el súper golpe, game.js SUPER)
+      estrellaYo: (() => { try { const yn = splitName(this.names.you); return pelotariArq(o.youStats || {}, yn.name, yn.town || o.town || '', true).estrella; } catch (e) { return 'largo'; } })() });
     // (el pelotari saca como en la tele —bota dos veces y corre tres o cuatro pasos—: game.js, RITO_SAQUE y SERVE_FROM. Desde el 9 dic
     // 2026, todos, también los de estilo explorador de Herrizherri; el autor: «aplica todas las modificaciones… al otro juego…
     // quitando todas las modificaciones que hemos hecho en el personaje». Los brazos y la pelota del ritual los mueve el cuerpo con
@@ -2244,6 +2246,8 @@ export class PelotaMatch {
     this.vigia(dt);
     // (el aplauso del saque del tanto de partido: la grada sigue aplaudiendo, también a la vista, mientras se va a sacar; se
     // apaga si se pausa o el saque no llega a darse)
+    // (las palmas de la grada que empuja —súper golpe—: solo mientras se pelotea; en la pausa, al repetirse el tanto o al salir, se callan)
+    if (this.empujeT != null && (this.paused || this.game?.phase !== 'rally')) { this.paraEmpuje?.(0.8); this.paraEmpuje = null; this.empujeT = null; }
     if (this.paraAplausoSaque) {
       if (this.paused || !/^serve/.test(this.game?.phase || '')) { this.paraAplausoSaque(0.8); this.paraAplausoSaque = null; }
       else if (this.t - (this.apsT ?? -9) > 1.8) { this.apsT = this.t; this.o.onEvent?.({ type: 'aplausoSaque' }); }
@@ -2256,6 +2260,7 @@ export class PelotaMatch {
     if (this.reyPend && this.t >= this.reyPend.t && !this.repAt && !this.paused && !this.hud.panelEl) this.reyRota();
     // (el golpe sale siempre al soltar: con la carga a tope, espera a que tú decidas)
     this.hud.charge(this.chargeLevel(), this.input.charge?.kind, this.chargeTope());
+    { const G = this.game; this.hud.emocion?.(G?.superOn?.() ? G.emo : null, !!G?.superListo?.()); }   // (el súper golpe: la insignia de la emoción y GOLPE → SÚPER)
     // (con el partido en pausa o una ventana abierta no se juega: el golpe que se cargaba se suelta sin golpear)
     if ((this.paused || this.hud.panelEl) && this.input.charge) this.input.charge = null;
     if (this.entra?.go && !this.flying) this.pasoEntrada(dt);
@@ -2265,6 +2270,9 @@ export class PelotaMatch {
     // (8 dic, noche: la parada es ahora un instante quieto con la mano en la pelota —antes, al 12 %, la pelota se iba arrastrando
     // de la mano—; luego sale a toda su velocidad)
     if (this.parada > 0) { this.parada -= dt; dt = 0; }
+    // (EL SÚPER GOLPE, a cámara lenta un instante: 0,3 s reales al 30 % y en otros 0,35 s vuelve a su velocidad, sin parar nada —el autor
+    // quiere los golpes fluidos—; todo va más despacio a la vez, también la cámara)
+    if (this.lento > 0) { this.lento -= dt; const k = this.lento > 0.35 ? 0.3 : 0.3 + 0.7 * (1 - Math.max(0, this.lento) / 0.35); dt *= k; }
     this.tj = (this.tj || 0) + dt;   // (el reloj del juego: no corre en la parada)
     const ev = this.paused ? [] : g.update(dt, inp);
     // (con la cámara, la fuerza del golpe sigue subiendo mientras la mano acelera, justo después de salir: lo más deprisa que va)
@@ -2276,6 +2284,8 @@ export class PelotaMatch {
     // (el golpe que ha salido solo con el botón mantenido —el rescate, game.js—: la carga ya se ha gastado; al soltar, no hay otro golpe)
     for (const e of ev) if (e.type === 'hit' && e.who === 'you' && this.input.charge) this.input.charge = null;
     for (const e of ev) { this.onEvent(e); this.o.onEvent?.(e); }
+    // (la grada que empuja sigue en pie mientras dure el tanto: game.js SUPER.empuje)
+    if (this.empujeT != null && this.t - this.empujeT > 2.4) { this.empujeT = this.t; this.o.onEvent?.({ type: 'grada', dur: 2.8, lado: null }); }
     this.draw(dt); if (!this.paused) this.record(dt);   // (en pausa no se graba: la repetición sería una imagen quieta)
     this.sobreTi(dt); this.hud.tick(dt); this.court.tick(dt);
     return this.active;
@@ -2349,6 +2359,11 @@ export class PelotaMatch {
           if (e.shot === 'saque' && Number.isFinite(e.vel) && e.vel > 0) this.hud.golpe(`${this.lang === 'eu' ? 'Sakea' : 'Saque'} · ${Math.round(e.vel * 3.6)} km/h`, this.cols[g.side(e.who)]);
           // (y en los que deciden, la cámara se mete un poco más en la jugada)
           if (this.golpazo && this.camDyn && e.q > 0.3) this.kick = Math.max(this.kick || 0, e.who === 'you' ? 0.5 : 0.35); }
+        // (EL SÚPER GOLPE —game.js SUPER—: un instante a cámara lenta, la estela larga y dorada, la cámara que tiembla y se mete en la jugada,
+        // la grada en pie aplaudiendo y el nombre de tu golpe estrella, en oro. Sin voces nuevas: el autor quiere que se le consulte antes de grabarlas)
+        if (e.super) { const S = t.superTxt || TEXT.es.superTxt; this.lento = 0.65; C.estela?.(1); this.shake = Math.max(this.shake || 0, 0.42); this.kick = 1;
+          A.aplauso(0.9, 3.4); A.mood(0.7, 0.3); this.o.onEvent?.({ type: 'grada', dur: 3.2, lado: null });
+          this.hud.golpe(`★ ${S.nombres?.[e.super] || S.boton}`, this.cols[g.side(e.who)], true); }
         if (this.fp?.on) { if (e.who === 'you') this.fp.golpe(pw); else this.fp.impacto(0.35); }   // (en primera persona)
         this.swingAnim(e.who, e); this.comJuego(e); break;
       }
@@ -2363,6 +2378,14 @@ export class PelotaMatch {
         break;
       }
       case 'descansoFin': if (this.desc) this.desc.fin = this.t; break;
+      // (el súper golpe: la emoción, llena —GOLPE pasa a SÚPER y un aviso corto, con cómo se usa—; y desde el décimo golpe del tanto, la
+      // grada en pie y dando palmas hasta que se canta, con su rótulo: game.js SUPER)
+      case 'superListo': { const S = t.superTxt || TEXT.es.superTxt; this.hud.golpe(S.listo, this.cols.you, true); try { navigator.vibrate?.([12, 60, 12]); } catch (er) { /* sin vibración */ } break; }
+      case 'empuje': {
+        const S = t.superTxt || TEXT.es.superTxt; this.hud.golpe(S.empuja, this.cols.you, true);
+        this.paraEmpuje?.(0.3); this.paraEmpuje = A.aplausoSostenido?.(0.5) || null; if (!this.paraEmpuje) A.aplauso(0.7, 3.6);
+        A.mood(0.55, 0.6); this.empujeT = this.t; this.o.onEvent?.({ type: 'grada', dur: 2.8, lado: null }); break;
+      }
       case 'whiff': if (this.t - (this.lastSwing.you || -9) > 0.4) this.lastSwing.you = this.t; if (g.mode === 'rally' && !e.libre) this.hud.quality(e.early ? (t.quality.early || TEXT.es.quality.early) : t.quality.whiff, '', 'whiff'); break;   // (pronto o tarde: solo entrenando)
       case 'claim': this.hud.quality((t.pairs || TEXT.es.pairs).claim); break;   // (pides la pelota de tu compañero)
       // (la chapa: su destello, sin sacudir la cámara ni sonar: el «¡clonc!» del fallo no gustaba; el fallo se oye en los
@@ -2384,6 +2407,7 @@ export class PelotaMatch {
         break;
       }
       case 'call': {
+        if (this.paraEmpuje) { this.paraEmpuje(1.2); this.paraEmpuje = null; } this.empujeT = null;   // (la grada que empujaba: se acaban las palmas)
         if (this.rey && g.mode === 'match') this.reyTanto(e);   // (el rey de la pista: la corona y la rotación)
         this.jPend = null;   // (el golpe pendiente de comentar ya no se comenta: el tanto ha acabado)
         this.lastWin = e.winner; this.lastFinal = !!e.final; this.planoT = this.t;
@@ -3533,6 +3557,14 @@ export class PelotaMatch {
       this.huyeK = h0 + (vz - h0) * Math.min(1, dt * (vz > h0 ? 10 : 2.5)); }
     const huye = this.huyeK;
     lp[2] += huye * 0.34; lp[1] += huye * 0.07; ll[2] += huye * 0.2;
+    // (AL FONDO, LA ACCIÓN MÁS CERCA —21 dic 2026, noche; el autor: «la visión de cámara… esta que está ahora no me termina de encajar del
+    // todo. La que estaba antes me gustaba mucho más», «la de mientras juegas»—. La cámara de juego es la misma desde el 12 dic, pero desde
+    // que el frontón mide 36 m —19 dic— los tantos se juegan más atrás: tu pelotari pasa de los 18-20 m del frontis a 26-30 y, con la cámara
+    // siempre detrás, el frontis se veía hasta un 25 % más pequeño y quedaba mucho suelo vacío. Ahora, cuanto más al fondo juegas —de 18 a
+    // 30 m—, la cámara se acerca un metro, cierra el plano —5° de zum— y mira un poco más abajo para que tu pelotari no baje al borde)
+    { const h = /^(rally|serve)/.test(g.phase) && !this.tour ? Math.max(0, Math.min(1, (you.z - 18) / 12)) : 0, h0 = this.hondoK || 0;
+      this.hondoK = h0 + (h - h0) * Math.min(1, dt * 1.2); }
+    lp[2] -= this.hondoK * 1.0; ll[1] -= this.hondoK * 1.3;
     // la pelota larga: si va hacia el rebote, por detrás de ti, la cámara retrocede y sube hasta verla llegar (y al
     // pelotari que va a por ella); antes se quedaba detrás de ti y la pelota se perdía por arriba
     if (g.phase === 'rally' && !this.tour) {
@@ -3756,7 +3788,7 @@ export class PelotaMatch {
     this.fovK = (this.fovK || 0) + (dyn - (this.fovK || 0)) * Math.min(1, dt * 10);
     { const sp = this.camDyn && !this.fijaOn && g.players.you?.sprint ? 1 : 0; this.sprintK = (this.sprintK || 0) + (sp - (this.sprintK || 0)) * Math.min(1, dt * (sp ? 4 : 6)); }   // (al esprintar, el plano se abre un poco: se nota la arrancada)
     const CJf = { ...CAM_JUEGO, ...(this.nuevoDe('you') ? CAM_NUEVO : {}), ...(window.__camVar || {}) };
-    let fov = (this.enCorte && CJf.fovPlano ? (portrait ? CJf.fovPlanoP : CJf.fovPlano) : portrait ? CJf.fovP : CJf.fov) + (g.pairs ? 4 : 0) - this.fovK * 3 + (this.largoK || 0) * 6 * CALMA.largo + (this.enCorte ? 4 : 0) + (this.fijaOn ? 6 : 0) + (this.detrasOn ? 8 : 0) + (this.sprintK || 0) * 3.5 * CALMA.esprint + (this.cercaK || 0) * (this.detrasOn ? 6 : 10) * (1 - (this.fondoK || 0)) + (this.fondoK || 0) * (this.detrasOn ? 0 : 8);   // (por parejas, algo más abierta: cuatro pelotaris en la cancha; y con el pelotari cerca de la cámara porque no cabe más atrás, también: cercaK)
+    let fov = (this.enCorte && CJf.fovPlano ? (portrait ? CJf.fovPlanoP : CJf.fovPlano) : portrait ? CJf.fovP : CJf.fov) + (g.pairs ? 4 : 0) - this.fovK * 3 - (this.hondoK || 0) * 5 * (this.enCorte || this.fijaOn || this.detrasOn ? 0 : 1) + (this.largoK || 0) * 6 * CALMA.largo + (this.enCorte ? 4 : 0) + (this.fijaOn ? 6 : 0) + (this.detrasOn ? 8 : 0) + (this.sprintK || 0) * 3.5 * CALMA.esprint + (this.cercaK || 0) * (this.detrasOn ? 6 : 10) * (1 - (this.fondoK || 0)) + (this.fondoK || 0) * (this.detrasOn ? 0 : 8);   // (por parejas, algo más abierta: cuatro pelotaris en la cancha; y con el pelotari cerca de la cámara porque no cabe más atrás, también: cercaK)
     if (this.dronOn && this.dronFov) fov = this.dronFov;   // (los planos de la grada: teleobjetivo, planoDron)
     if (this.charlaFov) fov = this.charlaFov;
     if (Math.abs(this.cam.fov - fov) > 0.01) { this.cam.fov = fov; this.cam.updateProjectionMatrix(); }
@@ -3918,7 +3950,7 @@ export class PelotaMatch {
   destroy() {
     this.reyFin(); this.reyPend = null;
     this.veloEl?.remove(); this.veloEl = null;
-    this.paraAplausoSaque?.(0.3); this.paraAplausoSaque = null;
+    this.paraAplausoSaque?.(0.3); this.paraAplausoSaque = null; this.paraEmpuje?.(0.3); this.paraEmpuje = null; this.empujeT = null;
     { const quita = (o) => { if (!o?.isObject3D) return; o.parent?.remove(o); o.traverse(m => { m.geometry?.dispose?.(); m.material?.dispose?.(); }); };
       quita(this.sillasG); this.sillasG = null; this.desc = null; this.asientos = null; }
     this.finalFin?.(); this.dianaQuita(); this.quitaCestano();

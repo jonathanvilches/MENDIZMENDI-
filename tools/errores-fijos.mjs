@@ -9,6 +9,7 @@ const PRUEBAS = [
   ['tools/sin-declarar.mjs', [], /sin declarar \[\]/, 'nombres sin declarar: el juego parado al acabar cada partido (publicación 179) y el banco de los talleres'],
   ['tools/pelota-acierto.mjs', ['fijo'], /Todo correcto/, 'acertar a la pelota con el botón (20 dic)'],
   ['tools/pelota-rey.mjs', [], /Todo correcto/, 'El rey de la pista: rotación, coronas y saque retenido'],
+  ['tools/pelota-super.mjs', ['12'], /súper golpe: todo correcto/, 'el súper golpe: se llena en los peloteos largos, sale con el botón y nunca se va fuera'],
   ['tools/reglas-test.mjs', [], /Todo correcto/, 'el reglamento: faltas, pasas, rebote'],
   ['tools/pelota-cortada-cruce.mjs', [], null, 'la cortada cruzada'],
   ['tools/pelota-dejada.mjs', [], null, 'la dejada'],
