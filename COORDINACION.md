@@ -18,7 +18,6 @@ ya no vale, se borra.
 
 Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube; lo borra quien publica.
 
-- Herri Pilota: «Privacidad y créditos» en Ajustes (`src/web/pilotaLegal.js`). El resto de lo de `tiendas/` no cambia la web (21 dic, Pelota · personajes).
 
 
 ## Peticiones entre ventanas
@@ -1170,6 +1169,7 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Última publicación
 
+- **Publicación 186** (21 dic 2026, `index-D9EIYA7V.js`): Herri Pilota igual en la web y en la app de las tiendas: leyendas inventadas (lo guardado pasa a la de su fila), portada nueva a 4096 px con dos mujeres y cuerpos de deportista normal, el icono de la app también en la web y «Privacidad y créditos» en los Ajustes. Llega hasta el commit 031aa270.
 - **Publicación 185** (20 dic 2026, `index-ldxBGZht.js`): en los golpes de abajo el pelotari se agacha lo justo para llegar a la pelota. Llega hasta el commit 5ec58737.
 - **Publicación 184** (20 dic 2026, `index-DcX59Ej8.js`): portada de Herri Pilota con camisetas rojas y azules de Baiko, besagain con la mano lanzada al tocar la pelota y el trinquete sin cielo por fuera de la pared derecha. Llega hasta el commit 3dc04131.
 - **Publicación 183** (20 dic 2026, `index-BJ9gTV_5.js`): «Más juegos» en Jugar con bloques grandes, el rey de la pista sin jueces en medio y con el pase bien, y el trinquete con camiseta, sin jueces delante y con la cámara de la salida en su sitio. Llega hasta el commit b290f3ae.
