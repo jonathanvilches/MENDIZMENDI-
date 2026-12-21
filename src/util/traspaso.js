@@ -6,7 +6,7 @@
 // vista corta y la calidad gráfica elegida) no viaja: la Alta puesta en un ordenador, llevada al iPhone, le hacía perder
 // la imagen en los partidos de pelota.
 // (el mismo formato que mudanza.html e index.html: «HZ0:» y el JSON en base64 para direcciones, sin comprimir)
-const FUERA = /^herrizherri-(gpu|diag-mapa|rastro|arranque|perdidas|web|version|volver|cubre|mando.*|sencillo|vista-corta|aviso-grafica|pelota-ligera|informe|cortes)$/;
+const FUERA = /^herrizherri-(gpu|diag-mapa|rastro|arranque|perdidas|web|version|volver|cubre|mando.*|sencillo|vista-corta|aviso-grafica|pelota-ligera\d*|informe|cortes)$/;
 // (un código puede venir de cualquiera: lo que trae se guarda sin < ni >, para que ningún texto suyo —el nombre, el de un
 // equipo…— pueda colarse como código al enseñarlo, y con un tamaño máximo)
 const MAX = 3e6;

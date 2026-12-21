@@ -18,8 +18,8 @@ import { arbolSuelto } from './lugar.js';
 const W = COURT.W;
 // lo que ocupa cada estilo más allá de la cancha y la grada (para buscarle sitio en el pueblo sin pisar casas)
 const CALLE_ACERA = 1.5, CALLE_FONDO = 6, IZQ_FONDO = 5;
-export function entornoExtent(estilo, CONTRA = 2.6) {
-  const E = { x0: -W / 2 - 0.6, x1: W / 2 + CONTRA + 3.3, z0: -0.8, z1: COURT.REBOTE + 0.4 };
+export function entornoExtent(estilo, CONTRA = 2.6, GRADA_W = 3.3) {   // (GRADA_W: lo ancho de la grada; en Herri Pilota, de 6 escalones: court.js)
+  const E = { x0: -W / 2 - 0.6, x1: W / 2 + CONTRA + GRADA_W, z0: -0.8, z1: COURT.REBOTE + 0.4 };
   if (estilo === 'iglesia') { E.x0 = -W / 2 - 6.4; E.z0 = -13; }   // (la torre, a la izquierda o, a la derecha, dentro de la huella de la grada)
   else if (estilo === 'consistorio') E.z0 = -10.8;
   else if (estilo === 'calle') { E.x0 = -W / 2 - 0.6 - IZQ_FONDO; E.x1 = W / 2 + CONTRA + CALLE_ACERA + CALLE_FONDO; }

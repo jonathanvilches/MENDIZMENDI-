@@ -8,7 +8,7 @@
 import { execFileSync } from 'child_process'; import { existsSync, mkdirSync, writeFileSync } from 'fs'; import { resolve, relative } from 'path'; import { pathToFileURL } from 'url';
 const RAIZ = resolve(new URL('..', import.meta.url).pathname), DIR = resolve(RAIZ, 'node_modules/.cache/sin-declarar');
 // (lo que pone el compilador al empaquetar: vite.config.js, define)
-const DEL_COMPILADOR = ['__AF__', '__VERSION__', '__WEB__', '__DEV__', '__APP__', '__HDMAP__', '__FILES__', '__TIENDA__'];
+const DEL_COMPILADOR = ['__AF__', '__VERSION__', '__WEB__', '__DEV__', '__APP__', '__HDMAP__', '__FILES__', '__TIENDA__', '__COMPILADO__'];
 if (!existsSync(resolve(DIR, 'node_modules/eslint/package.json'))) {
   mkdirSync(DIR, { recursive: true }); writeFileSync(resolve(DIR, 'package.json'), '{"private":true}');
   console.log('instalando el comprobador (solo la primera vez)…');

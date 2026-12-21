@@ -123,9 +123,13 @@ const jsGzip = { name: 'js-gzip', enforce: 'post', async writeBundle(out) {
 const sinRedir = { name: 'sin-redireccion', transformIndexHtml: (html) => html.replace(/<!-- en GitHub Pages[\s\S]*?<script id="ir-a-docs">[\s\S]*?<\/script>\n?/, '') };
 // en la web: la app se puede instalar (añadir a la pantalla de inicio) y abre a pantalla completa, con su icono y, en el
 // iPhone y el iPad, su pantalla de arranque (public/splash, tools/app-iconos.mjs)
+// (cuándo se compiló, en milisegundos: en la página —meta «compilado»— y en el código —__COMPILADO__—; web/update.js solo se pone al día
+// con una versión publicada MÁS NUEVA que la suya. 21 dic 2026; el autor: «Se me ha recargado 2 veces al entrar»)
+const COMPILADO = Date.now();
 const app = {
   name: 'app-instalable',
-  transformIndexHtml: (html) => html.replace('</head>', `<link rel="manifest" href="./manifest.webmanifest">
+  transformIndexHtml: (html) => html.replace('</head>', `<meta name="compilado" content="${COMPILADO}">
+<link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-180.png?v=ilustracion">
 ${splashLinks()}
 <meta name="mobile-web-app-capable" content="yes">
@@ -323,7 +327,7 @@ export default defineConfig({
   // tener que pedirla: src/web/hd.js)
   // (__AF__: el artefacto de claude.ai, que no se puede instalar ni hablar con el servidor del mando: allí se manda a la web)
   // (__VERSION__: cuándo se compiló, para enseñarlo en el menú y saber qué versión tiene abierta cada aparato)
-  define: { __VERSION__: JSON.stringify(new Date().toLocaleString('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })), __WEB__: JSON.stringify(WEB), __AF__: JSON.stringify(AF), __TIENDA__: JSON.stringify(TIENDA), __HDMAP__: !WEB && process.argv.includes('build') && existsSync('docs/hd.json') ? readFileSync('docs/hd.json', 'utf8') : 'null' },
+  define: { __COMPILADO__: JSON.stringify(COMPILADO), __VERSION__: JSON.stringify(new Date().toLocaleString('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })), __WEB__: JSON.stringify(WEB), __AF__: JSON.stringify(AF), __TIENDA__: JSON.stringify(TIENDA), __HDMAP__: !WEB && process.argv.includes('build') && existsSync('docs/hd.json') ? readFileSync('docs/hd.json', 'utf8') : 'null' },
   build: AF
     ? { target: 'es2020', outDir: 'dist-artefacto', emptyOutDir: true, assetsInlineLimit: afInline, chunkSizeWarningLimit: 20000, copyPublicDir: false,
       rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules[\\/]three[\\/]/ }, ...AF_GRUPOS] } } } }

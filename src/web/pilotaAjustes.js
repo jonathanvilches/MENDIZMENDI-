@@ -26,6 +26,11 @@ const AF = typeof __AF__ !== 'undefined' && __AF__;
 const corte = () => { let c = null; try { c = JSON.parse(localStorage.getItem('herrizherri-cortes') || '[]').at(-1); } catch (e) { /* sin almacenamiento */ }
   if (!c?.lugar) return ''; const eu = isEU(), cu = c.cuando ? new Date(c.cuando).toLocaleString(eu ? 'eu' : 'es', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
   return `<p class="ajh-nota">${eu ? 'Azken itxiera ustekabekoa' : 'Último cierre inesperado'}: ${esc(c.lugar)}${c.t != null ? ` · ${Math.round(c.t)} s` : ''}${c.memoria ? ` · ${c.memoria} MB` : ''}${cu ? ` · ${esc(cu)}` : ''}</p>`; };
+// (y la última recarga sola —web/update.js, apuntaRecarga—: por una versión nueva o por una parte del juego que faltaba; así se distingue de un
+// cierre del iPhone. 21 dic 2026; el autor: «Se me ha recargado 2 veces al entrar»)
+const recarga = () => { let c = null; try { c = JSON.parse(localStorage.getItem('herrizherri-recargas') || '[]').at(-1); } catch (e) { /* sin almacenamiento */ }
+  if (!c?.cuando) return ''; const eu = isEU(), cu = new Date(c.cuando).toLocaleString(eu ? 'eu' : 'es', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return `<p class="ajh-nota">${eu ? 'Azken birkarga automatikoa' : 'Última recarga sola'}: ${esc(c.motivo || '')} · ${esc(cu)}</p>`; };
 const SVG = (d, w = 2.6) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICO = {
   mando: SVG('<rect x="2" y="7" width="20" height="11" rx="3.5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="15.5" cy="11.5" r="1"/><circle cx="18" cy="14" r="1"/>'),
@@ -114,7 +119,7 @@ export function abrirAjustesPilota() {
         ${sel('ajQ', T('Calidad gráfica', 'Kalitate grafikoa'), [['auto', T('Automática', 'Automatikoa')], ['low', T('Baja (más fluida)', 'Baxua (arinagoa)')], ['mid', T('Media', 'Ertaina')], ['high', T('Alta', 'Altua')]])}
         ${sw('ajGr', !!A.grandes, T('Textos grandes', 'Testu handiak'))}
         ${sw('ajCo', !!A.contraste, T('Alto contraste', 'Kontraste handia'))}
-        <p class="ajh-nota">${T('La calidad gráfica cambia al volver a abrir el juego.', 'Kalitate grafikoa jokoa berriro irekitzean aldatuko da.')}</p>${corte()}</section>
+        <p class="ajh-nota">${T('La calidad gráfica cambia al volver a abrir el juego.', 'Kalitate grafikoa jokoa berriro irekitzean aldatuko da.')}</p>${corte()}${recarga()}</section>
     </div>`);
   r.firstElementChild.classList.add('pt-pant', 'aj-hp');
   r.style.zIndex = '30100';   // (también encima de la portada de Herri Pilota, #hp-inicio, a 30 050)

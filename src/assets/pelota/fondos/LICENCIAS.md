@@ -37,6 +37,13 @@ ElevenLabs (gemini-nano-banana-3, 2K, varias portadas en una misma hoja para que
 luego solo la camiseta nueva se pegó sobre cada portada: las caras, los cuerpos y los frontones quedan píxel a píxel. Lo
 mismo en la portada de entrada (`hp/leyendas.webp`, a 4K) y en las figuras de las cartas (`src/assets/pelotaris-nuevos`).
 
+El mismo 21 de diciembre, por la tarde, la portada de entrada (`hp/leyendas.webp` y `hp/leyendas-2560.webp`) se rehízo con los
+pelotaris del propio juego («prefiero que sean los propios pelotaris del juego los que salgan en la portada del juego, porque
+ahora no pegan nada»): ElevenLabs, gemini-nano-banana-3 a 4K, con la portada anterior como composición y cinco figuras de las
+cartas como referencia (`figura-pelotari-chico4-rojo`, `chica4`, `chico2`, `chica5-rojo`, `chico1`). Dos retoques: brazos menos
+musculados y los tacos como de verdad —esparadrapo blanco en los dedos y la mano, sin el guante beis— («Los tacos de las manos
+están mal»).
+
 El autor pidió el 17 de noviembre que fueran «frontones reales», calcados «centímetro a centímetro» de fotografías, y
 que para las portadas hubiera «frontones grandes, frontones cubiertos»; dijo «me valen el Ogueta y el Beotibar». El
 Ogueta está en Vitoria y el Beotibar en Tolosa. Las dos fotos del Navarra Arena que mandó no tienen licencia libre y no

@@ -53,7 +53,7 @@ import { releaseOffscreen, setOffscreenHost } from './util/offscreen.js';
 import { loadStore, queueMode } from './util/store.js';
 import { startI18n, isEU } from './i18n.js';
 import { startVerMas } from './ui/vermas.js';
-import { watchUpdates, falloDeModulo, recargaPorModulo, paginaNueva } from './web/update.js';
+import { watchUpdates, falloDeModulo, recargaPorModulo, paginaNueva, puedeRecargarSola, apuntaRecarga } from './web/update.js';
 import { startHD } from './web/hd.js';
 import { startVercel } from './web/vercel.js';
 import { sencillo } from './util/sencillo.js';
@@ -225,9 +225,12 @@ async function boot() {
       if (!loading) { clearInterval(vigila); delete ui.progress; return; }
       if (document.hidden || window.__girado) { progT = performance.now(); return; }
       if (performance.now() - progT < 40000) return;
-      clearInterval(vigila); window.__informeEvento?.(`carga atascada en ${Math.round(Math.max(0, progP) * 100)} %: vuelta al mapa`);
+      clearInterval(vigila);
+      // (y no en bucle: con dos recargas solas en 5 minutos, se sigue esperando —web/update.js, puedeRecargarSola—)
+      if (!puedeRecargarSola()) { window.__informeEvento?.(`carga atascada en ${Math.round(Math.max(0, progP) * 100)} %: sin recargar, ya van dos`); return; }
+      window.__informeEvento?.(`carga atascada en ${Math.round(Math.max(0, progP) * 100)} %: vuelta al mapa`);
       try { sessionStorage.removeItem('herrizherri-volver'); } catch (e) { }
-      location.replace(paginaNueva());   // (en Herri Pilota, a su portada: web/update.js)
+      apuntaRecarga('carga atascada'); location.replace(paginaNueva());   // (en Herri Pilota, a su portada: web/update.js)
     }, 1000);
     try {
       // (el escudo del pueblo, y el de Pamplona del Labrit, con su acabado: listos antes de montar la plaza y el frontón)

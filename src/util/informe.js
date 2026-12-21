@@ -133,6 +133,9 @@ function empieza(db) {
   try { ref = db ? db.collection('informes').doc(id) : informeActivo() ? { set: aVercel(id) } : null; } catch (e) { return; }
   // (el aparato, como filas {k, v}: la base de datos no guarda listas dentro de listas)
   doc = { empieza: new Date().toISOString(), aparato: datos().map(([k, v]) => ({ k, v })), calidad: '', muestras: [], errores: [], eventos: [] };
+  // (y el rastro desde el primer momento —21 dic 2026; el autor: «Se me ha recargado 2 veces al entrar»—: la primera muestra es a los 15 s, y
+  // si el iPhone cerraba la página mientras cargaba, no quedaba nada; ahora queda «cargando» y sale en Ajustes como último cierre)
+  rastro({ bien: false, oculta: document.hidden });
   // (y lo que no carga: una imagen, un trozo del juego)
   addEventListener('error', (e) => e.error || e.message ? error(e.error?.message || e.message, e.error?.stack) : e.target?.src && error(`no carga ${e.target.src}`), true);
   addEventListener('unhandledrejection', (e) => error(e.reason?.message || e.reason, e.reason?.stack), true);

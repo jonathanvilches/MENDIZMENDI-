@@ -7,19 +7,22 @@ const K = 'herrizherri-diag-mapa';
 export function apunta(d) { try { localStorage.setItem(K, JSON.stringify(d).slice(0, 6000)); } catch (e) { /* sin almacenamiento */ } }
 const lee = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 /** Apunta una pérdida de la imagen (WebGL): cuántas van y dónde fue la última. */
-export function apuntaPerdida(donde) { try { const n = +(lee('herrizherri-perdidas') || '0|').split('|')[0] + 1; localStorage.setItem('herrizherri-perdidas', `${n}|${new Date().toLocaleString()} · ${donde}`); if (/pelota/.test(donde)) localStorage.setItem(KP, '1'); } catch (e) { /* sin almacenamiento */ } }
+export function apuntaPerdida(donde) { try { const n = +(lee('herrizherri-perdidas') || '0|').split('|')[0] + 1; localStorage.setItem('herrizherri-perdidas', `${n}|${new Date().toLocaleString()} · ${donde}`); if (/pelota/.test(donde)) localStorage.setItem(KP, String(Date.now())); } catch (e) { /* sin almacenamiento */ } }
 // si en este aparato ya se ha perdido la imagen en un partido de pelota (o al prepararlo), los partidos van desde
 // entonces aún más ligeros (src/game/fronton.js). Vale también lo apuntado antes de existir esta marca
 // (16 dic 2026: marca nueva, sin contar las pérdidas apuntadas antes. Era para siempre y desde una pérdida de hace semanas
 // —con el pueblo entero en la memoria y partidos mucho más pesados— el móvil seguía dibujando el partido a 1,2 y el
 // público salía como manchas; el autor: «Calidad absoluta. Se ven fatal». Si vuelve a perderse la imagen en un partido, se
 // apunta otra vez)
-const KP = 'herrizherri-pelota-ligera2';
-export const pelotaLigera = () => !!lee(KP);
+// (21 dic 2026: otra marca nueva, que además caduca a los 3 días. Con la de antes, un corte del 17 dic dejaba el iPhone del autor con el
+// público reducido para siempre —menos gente moviéndose y más retratos planos—, y él: «me parece poco público. Se me queda un poco soso».
+// Desde entonces el partido gasta bastante menos memoria —publicaciones 188 y 189—. Si vuelve a cortarse un partido, se marca otra vez)
+const KP = 'herrizherri-pelota-ligera3', DURA = 3 * 864e5;
+export const pelotaLigera = () => { const t = +lee(KP); return t > 0 && Date.now() - t < DURA; };
 // (y si el juego se cortó de golpe en un partido —el iPhone, cuando se queda sin memoria, cierra la página sin avisar y la vuelve a abrir;
 // 17 dic 2026, el autor: «he empezado a jugar un partido y se me ha reiniciado el juego»—: util/informe.js, apuntaCorte, lo marca aquí y
 // el partido siguiente va también aligerado)
-export function marcaPelotaLigera() { try { localStorage.setItem(KP, '1'); } catch (e) { /* sin almacenamiento */ } }
+export function marcaPelotaLigera() { try { localStorage.setItem(KP, String(Date.now())); } catch (e) { /* sin almacenamiento */ } }
 const version = () => (document.querySelector('script[type="module"][src*="assets/index-"]')?.getAttribute('src') || '').match(/index-([\w-]+)\.js/)?.[1] || 'desarrollo';
 const instalada = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
 // (lo último que apuntó el informe de la partida anterior, util/informe.js: dónde estaba y si se cerró bien o de golpe)

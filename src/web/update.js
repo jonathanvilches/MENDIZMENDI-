@@ -26,14 +26,29 @@ const inMenu = () => { if (enJuego() || document.querySelector('.champ, .pel-roo
 /** La dirección de la página de inicio de esta app, pedida de nuevo (con ?v=…, sin copias guardadas). En la app de las tiendas,
  *  su única página, index.html (tiendas/LEEME.md) */
 export const paginaNueva = () => { const v = `v=${Date.now()}`; if (typeof __TIENDA__ !== 'undefined' && __TIENDA__) return `./index.html?${v}`; if (window.__PILOTA__) return `./herri-pilota/?${v}`; if (/\/herriz-herri\//.test(location.pathname)) return `./herriz-herri/?${v}`;  return /[?&]app=pilota\b/.test(location.search) ? `./?app=pilota&${v}` : `./?${v}`; };
-const reload = () => location.replace(paginaNueva());
+// (cada recarga sola, apuntada —cuándo y por qué—: Ajustes la enseña como «Última recarga sola», para saber si una recarga fue esto o un
+// cierre del iPhone; el autor, 21 dic 2026: «Se me ha recargado 2 veces al entrar»)
+export function apuntaRecarga(motivo) { try { const L = JSON.parse(localStorage.getItem('herrizherri-recargas') || '[]'); L.push({ cuando: new Date().toISOString(), motivo, de: mine() || '', a: pub || '' }); localStorage.setItem('herrizherri-recargas', JSON.stringify(L.slice(-6))); } catch (e) { /* sin almacenamiento */ } }
+// (NUNCA EN BUCLE —21 dic 2026, tarde; el autor: «Ahora he intentado jugar y ha sido imposible, todo el rato se me reinicia»—: cada
+// recarga sola —versión nueva, una parte del juego que no llega, una carga atascada— tenía su propio freno, pero ninguno miraba a los
+// demás, y con la red del móvil a trompicones o GitHub sirviendo a ratos la versión de antes, una tras otra podían no acabar nunca.
+// Ahora, con dos recargas solas en los últimos 5 minutos, ya no hay una tercera: sale el aviso para actualizar con un toque, o el error)
+const recientes = () => { try { return JSON.parse(localStorage.getItem('herrizherri-recargas') || '[]').filter(r => Date.now() - Date.parse(r.cuando) < 5 * 60000).length; } catch (e) { return 0; } };
+/** ¿Puede el juego recargarse solo ahora? (no, si ya lo ha hecho dos veces en los últimos 5 minutos) */
+export const puedeRecargarSola = () => recientes() < 2;
+const reload = (sola = true) => { if (sola && !puedeRecargarSola()) return false; apuntaRecarga(sola ? 'versión nueva' : 'versión nueva (con un toque)'); location.replace(paginaNueva()); return true; };
+// (cuándo se compiló esta página: solo se pone al día con una publicada más nueva. Al publicar, GitHub tarda unos minutos en servir la
+// página nueva en todos sus sitios y, mientras, uno podía dar la nueva y otro la de antes: el juego recargaba a la nueva y luego otra
+// vez a la de antes —dos recargas al entrar—. Ahora, si la publicada es más vieja o igual, nada; y una sin esa fecha es de antes de
+// ponerla —o la copia guardada por el service worker sin red—: tampoco)
+const MIO = typeof __COMPILADO__ !== 'undefined' ? +__COMPILADO__ : 0;
 function tried() { try { return sessionStorage.getItem('herrizherri-version') === pub; } catch (e) { return false; } }
 function remember() { try { sessionStorage.setItem('herrizherri-version', pub); } catch (e) { /* sin almacenamiento */ } }
 function show() {
   if (note || !inMenu()) return;
   note = document.createElement('button'); note.className = 'upd-note'; note.type = 'button';
   note.innerHTML = '<b>Versión nueva</b><span>Toca para actualizar</span>';
-  note.addEventListener('click', () => { remember(); reload(); });
+  note.addEventListener('click', () => { remember(); reload(false); });
   if (document.getElementById('hp-inicio')) note.style.zIndex = '9600';   // (encima de la portada de Herri Pilota)
   if (!document.getElementById('upd-style')) {
     const st = document.createElement('style'); st.id = 'upd-style';
@@ -51,12 +66,13 @@ async function check(back = false) {
     last = Date.now();
     const cur = mine(); if (!cur) return;
     try {
-      const p = (await (await fetch(`./?v=${Date.now()}`, { cache: 'no-store' })).text()).match(SRC)?.[1];
+      const html = await (await fetch(`./?v=${Date.now()}`, { cache: 'no-store' })).text(), p = html.match(SRC)?.[1], suya = +(html.match(/<meta name="compilado" content="(\d+)"/)?.[1] || 0);
       if (!p || p === cur) return;
+      if (MIO && !(suya > MIO)) return;   // (la publicada no es más nueva: un sitio de GitHub con la de antes, o la guardada)
       pub = p;
     } catch (e) { return; /* sin conexión: se mira la próxima vez */ }
   }
-  if ((back || quieto()) && inMenu() && !tried()) { remember(); reload(); return; }
+  if ((back || quieto()) && inMenu() && !tried() && puedeRecargarSola()) { remember(); reload(); return; }
   show();
 }
 /** Empieza a vigilar si hay versión nueva publicada (solo en la web) */
@@ -67,7 +83,7 @@ export function watchUpdates() {
   addEventListener('pointerdown', () => { toque = Date.now(); }, true);
   setInterval(() => check(), 4 * 60 * 1000);
   // (si ya se sabe que la hay, el aviso sale en cuanto se vuelva al menú)
-  setInterval(() => { if (!pub) return; if (quieto() && inMenu() && !tried()) { remember(); reload(); } else show(); }, 3000);
+  setInterval(() => { if (!pub) return; if (quieto() && inMenu() && !tried() && puedeRecargarSola()) { remember(); reload(); } else show(); }, 3000);
   // (y al abrirla: en cuanto se ve el menú, se mira; antes se esperaba 20 s y, si había versión nueva, solo salía el aviso,
   // así que el iPhone podía seguir con la de antes aunque se cerrase y se abriese la app)
   const alAbrir = setInterval(() => { if (!window.__ready) return; clearInterval(alAbrir); last = 0; check(true); }, 1000);
@@ -83,13 +99,14 @@ const FALLO_MODULO = /dynamically imported module|Importing a module script fail
 export const falloDeModulo = (e) => FALLO_MODULO.test(String(e?.message || e || ''));
 /** Recarga la versión publicada y vuelve a `volver` (un pueblo, «pueblo|pelota») al arrancar. Devuelve false si ya se intentó hace poco */
 export function recargaPorModulo(volver = '') {
+  if (!puedeRecargarSola()) return false;
   try {
     const antes = +sessionStorage.getItem('herrizherri-recarga-modulo') || 0;
     if (Date.now() - antes < 60000) return false;
     sessionStorage.setItem('herrizherri-recarga-modulo', String(Date.now()));
     if (volver) sessionStorage.setItem('herrizherri-volver', volver);
   } catch (e) { return false; }
-  location.replace(paginaNueva());
+  apuntaRecarga('falta una parte del juego'); location.replace(paginaNueva());
   return true;
 }
 // (lo mismo para lo que se descarga en el menú: Vite avisa con este evento cuando no llega una parte)

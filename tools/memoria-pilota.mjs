@@ -91,10 +91,14 @@ const corre = (seg) => p.evaluate((seg) => { const rt = window.__rt, G = rt?.gam
   for (const x of ['[data-mat-go]', '.pel-panel [data-pel-go]', '.pel-toss-go']) { const e = document.querySelector(x); if (e && getComputedStyle(e).opacity !== '0') { e.click(); break; } }
   rt.active = false; try { for (let i = 0; i < seg * 30; i++) rt.step(1 / 30, G, rt.input); } finally { rt.active = true; } }, seg);
 const filas = [];
+// (y el pico al entrar: de abrir la página al menú, con los jueces y botilleros ya bajados —el autor, 21 dic 2026: «Se me ha recargado 2 veces
+// al entrar»—)
+empieza();
 await p.goto(URL + '/?app=pilota&q=' + (process.env.Q || 'low'), { timeout: 300000 }); await p.waitForSelector('.hp-jugar', { timeout: 300000 }); await p.waitForTimeout(3000);
 await gc(); let s = await sample(); linea('portada', s); filas.push(['portada', s]);
 await p.evaluate(() => document.querySelector('.hp-jugar')?.click()); await p.waitForSelector('.pm-pant', { timeout: 300000 }); await p.waitForTimeout(3000);
 await gc(); s = await sample(); linea('menú', s); filas.push(['menú', s]);
+await p.waitForTimeout(8000); para(); console.log(`  PICO de la entrada: gráfica ${pico.g} MB · JS ${pico.heap} MB · binarios ${pico.ab} MB · las tres juntas ${pico.suma} MB`);
 for (let n = 1; n <= N; n++) {
   empieza();
   await p.evaluate(() => document.querySelector('.pm-pant [data-tab=jugar]')?.click()); await p.waitForTimeout(400);
