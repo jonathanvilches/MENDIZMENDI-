@@ -836,6 +836,13 @@ html:root body:not(#sc#sc) .rsm-est { --rb: #8fb2ff; --rb-c: rgba(255, 255, 255,
 html:root body:not(#sc#sc) .rsm-est::before { background: conic-gradient(from 0deg, transparent 0 30%, #5c8dff 42%, transparent 54%, transparent 80%, #ff5a6a 92%, transparent 100%); animation-duration: 4.2s; }
 html:root body:not(#sc#sc) .rsm-xp { --rb: #ffc94d; --rb-c: rgba(255, 201, 77, .45); --rb-fill: linear-gradient(180deg, rgb(38, 24, 30) 0%, rgb(20, 9, 44) 80%); animation-delay: .12s; }
 html:root body:not(#sc#sc) .rsm-xp::before { animation-delay: -1.7s; }
+/* (las misiones de hoy y los logros cumplidos en el partido, match.js misB: verde, una línea cada uno. En el móvil tumbado, en el sitio de
+   lo que sube cada cualidad: solo salen cuando se cumple algo) */
+html:root body:not(#sc#sc) .rsm-mis { --rb: #52e08f; --rb-c: rgba(82, 224, 143, .5); --rb-fill: linear-gradient(180deg, rgb(12, 40, 36) 0%, rgb(20, 9, 44) 90%); display: flex; flex-direction: column; gap: 8px; padding: 10px 14px; animation-delay: .2s; }
+html:root body:not(#sc#sc) .rsm-mis > div { display: flex; align-items: baseline; gap: 10px; min-width: 0; animation: rsm-lado .3s ease-out var(--d, .3s) both; }
+html:root body:not(#sc#sc) .rsm-mis .rsm-k { flex: none; color: #52e08f; }
+html:root body:not(#sc#sc) .rsm-mis b { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 15px/1.2 var(--f-body, 'MZ Texto'), sans-serif; color: #fff; }
+@media (max-height: 430px) { html:root body:not(#sc#sc) .rsm-mis { gap: 5px; } html:root body:not(#sc#sc) .rsm-col:has(.rsm-mis) .rsm-q { display: none; } }
 /* (lo de dentro entra con su ritmo: el rótulo se descubre, el titular salta, las cifras suben) */
 html:root body:not(#sc#sc) .rsm-k { animation: rsm-descubre .32s cubic-bezier(.3, .9, .3, 1) .12s both; }
 @keyframes rsm-descubre { from { clip-path: inset(0 100% 0 0); transform: translateX(-8px); } to { clip-path: inset(0 0 0 0); transform: none; } }

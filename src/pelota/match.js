@@ -18,6 +18,10 @@ import { pelotariSrc } from '../ui/pelotariFig.js';
 // tiene su modelo, la suya si es una leyenda y, si no, su ilustración. Antes, a una leyenda o a un pelotari aún sin modelo se le ponía
 // la figura de otro pelotari nuevo, de recambio, y cambiaba de cara de una pantalla a otra; el autor, 12 dic 2026, con dos capturas de Uxue)
 // (13 dic 2026: tú con una leyenda, su figura, como en su carta; con una estrella, la de su base, que es con quien juegas —estiloPelotari.js—)
+// (el nivel de los partidos libres y cómo fue el último: { lv, d: tantos de diferencia, a tu favor o en contra })
+const CLAVE_NIVEL = 'herrizherri-pelota-nivel';
+const nivelGuardado = () => { try { const n = JSON.parse(localStorage.getItem(CLAVE_NIVEL) || '{}') || {}; return LEVEL_ORDER.includes(n.lv) ? { lv: n.lv, d: +n.d || 0 } : {}; } catch (e) { return {}; } };
+const guardaNivel = (lv, d) => { try { localStorage.setItem(CLAVE_NIVEL, JSON.stringify({ lv, d })); } catch (e) { /* sin guardado */ } };
 const figuraDe = (c, nombre, yo) => (yo && !leyendaDe(nombre) ? figuraNuevo(c, nombre, true) : pelotariSrc(nombre, c));
 import { leyendaDe } from '../data/leyendas.js';
 import { PelotaGame, cutHeight, dropHeight, aimSide, DESCANSO, GANCHO, manoDe, pideGancho, quiereGancho, pideIzquierda, RITO_SAQUE, riteSaque, RITO_PIERDE, ritoPierdeEn, enPared } from './game.js';
@@ -39,6 +43,8 @@ import { Chapa3D } from './chapa.js';
 import { sillasDe, montaSillas, posturaSentado, consejo, animoRacha, porQuePierdes, leeTe, MIRA_SENTADO, DESC, ASIENTO_Y } from './botillero.js';
 import { sinCabeza } from './sinCabeza.js';
 import { ReyPista, coronasDe, reyTxt, tarjetaRey } from './reyPista.js';
+import { PREMIO_TRES } from './misiones.js';
+import { imagen, comparte, sePuede } from './compartir.js';
 import { tap } from '../util/tap.js';
 import { TACTIL } from '../util/tactil.js';
 const BEBE_DESCANSO = false;   // (el trago sentado en el descanso, con su botella: ver más abajo. Quitado el 9 dic —el autor: «si ves que hay gestos
@@ -206,7 +212,8 @@ export class PelotaMatch {
     this.o = o; this.T = o.THREE; this.court = o.court; this.cam = o.camera;
     this.lang = o.lang === 'eu' ? 'eu' : 'es'; this.txt = TEXT[this.lang];
     this.touch = o.touch ?? TACTIL;
-    this.level = o.level || 'normal';
+    // (en los partidos libres, el nivel del último: antes había que volver a elegirlo cada vez. Y si aquel fue muy fácil o muy duro, se propone otro: nivelDicho)
+    const NV = nivelGuardado(); this.level = o.level || (!o.fixedLevel && NV.lv) || 'normal'; this.nivelDif = !o.level && !o.fixedLevel && NV.lv ? NV.d : 0;
     // la cámara dinámica (se recuerda de un partido a otro)
     const ls = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
     this.camDyn = o.camDyn ?? ls('herrizherri-pelota-cam') !== '0';
@@ -746,7 +753,7 @@ export class PelotaMatch {
         <div class="pel-opane" data-pane="1"${this.optTab === 1 ? '' : ' hidden'}><ol>${reglas.map(r => `<li>${r}</li>`).join('')}</ol></div>
         <div class="pel-opane" data-pane="2"${this.optTab === 2 ? '' : ' hidden'}><div class="pel-ctrl">${this.touch ? t.ctrlTouch : t.ctrlKeys}</div></div>
       </section>
-      ${this.o.fixedLevel ? '' : `<small class="pel-lbl">${t.level || 'Nivel'}</small><div class="pel-levels pel-lv5" role="group" aria-label="${t.level || 'Nivel'}">${LEVEL_ORDER.map(k => `<button data-pel-lv="${k}" aria-pressed="${k === this.level}">${L[k]}</button>`).join('')}</div>`}
+      ${this.o.fixedLevel ? '' : `<small class="pel-lbl">${t.level || 'Nivel'}</small><div class="pel-levels pel-lv5" role="group" aria-label="${t.level || 'Nivel'}">${LEVEL_ORDER.map(k => `<button data-pel-lv="${k}" aria-pressed="${k === this.level}"${k === this.nivelDicho() ? ` data-prueba="${this.lang === 'eu' ? 'Probatu' : 'Prueba'}"` : ''}>${L[k]}</button>`).join('')}</div>`}
       <div class="pel-row"><button class="pel-go alt" data-pel-x>${t.later}</button><button class="pel-go" data-pel-go>${t.play}</button></div>${duelo ? '</div>' : ''}`);
     // (la clase es «mas», no «opts»: esa es la de las respuestas de los cuestionarios, hub.css, y ponía la ventana en fila)
     // «Más opciones» es otra vista del mismo panel (en vez de alargarlo): quién juega y el frontón se apartan y salen las
@@ -772,7 +779,7 @@ export class PelotaMatch {
     const showOpts = (on) => { this.moreOpen = on; card.classList.toggle('mas', on); if (opts) opts.hidden = !on; p.querySelector('[data-pel-more]')?.setAttribute('aria-expanded', String(on)); encaja(); };
     showOpts(!!this.moreOpen);
     tap(p, (b) => {
-      if (b.dataset.pelLv) { this.level = b.dataset.pelLv; for (const x of p.querySelectorAll('[data-pel-lv]')) x.setAttribute('aria-pressed', x.dataset.pelLv === this.level); this.newGame(); }
+      if (b.dataset.pelLv) { this.level = b.dataset.pelLv; this.nivelDif = 0; guardaNivel(this.level, 0); p.querySelector('[data-prueba]')?.removeAttribute('data-prueba'); for (const x of p.querySelectorAll('[data-pel-lv]')) x.setAttribute('aria-pressed', x.dataset.pelLv === this.level); this.newGame(); }
       if (b.dataset.pelMod) { this.chooseMode(b.dataset.pelMod); return; }
       if (b.dataset.pelHerr) { this.herr = herrValida(b.dataset.pelHerr); try { localStorage.setItem('herrizherri-pelota-herr', this.herr); } catch (e) { }
         this.newGame(); this.applyFeel(); this.intro(); return; }   // (de nuevo el panel: el título dice la modalidad)
@@ -1726,8 +1733,11 @@ export class PelotaMatch {
     try { await openFicha(L, Math.max(0, L.findIndex(p => p.id === id)), this.lang, this.hud.root); }
     finally { this.fichaOpen = false; if (this.active) this.paused = was; }
   }
+  /** El nivel que se propone (su botón, con «Prueba»): si el último partido libre se ganó o se perdió por cinco o más, el de al lado */
+  nivelDicho() { const d = this.nivelDif || 0; return d >= 5 || d <= -5 ? LEVEL_ORDER[LEVEL_ORDER.indexOf(this.level) + Math.sign(d)] || '' : ''; }
   endPanel(e) {
     this.bailePl = null;
+    if (!this.o.fixedLevel && !this.rey && !e.reto && this.game.mode === 'match' && e.score) { this.nivelDif = e.score.you - e.score.rival; guardaNivel(this.level, this.nivelDif); }
     const t = this.txt, g = this.game;
     this.hud.controls(false); this.hud.tip('');
     const big = g.mode === 'rally' ? `${e.best}/${g.target}` : t.result(e.score.you, e.score.rival);
@@ -1735,7 +1745,7 @@ export class PelotaMatch {
     // resultado cuenta: sin «otra partida» para repetirlo)
     const cont = this.o.back === 'torneo' ? (t.contTorneo || TEXT.es.contTorneo) : this.o.back === 'menu' ? (t.contMenu || TEXT.es.contMenu) : t.cont;
     // (lo que ha dado el partido: la experiencia, el nivel y lo que ha subido cada cualidad; game/pelotariProgreso.js)
-    const gano = this.o.progreso?.(e, g.stats, g.mode);
+    const gano = this.o.progreso?.(e, g.stats, g.mode, g.level);
     const cy = this.cols.you === 'rojo' ? 'rojo' : 'azul', cr = cy === 'rojo' ? 'azul' : 'rojo', reto = g.mode === 'rally';
     // (los retos: lo conseguido, grande, con sus tres estrellas, la mejor marca de antes y las metas)
     const RT = this.retoTxt(), RE = e.reto, antes = this.o.retoMejor || 0;
@@ -1760,10 +1770,10 @@ export class PelotaMatch {
       : `<small class="rsm-k">${L.res}</small>${tit}<div class="rsm-marca"><span class="${cy}"><b>${sc.you ?? 0}</b><i>${nom('you')}</i></span><em aria-hidden="true">–</em><span class="${cr}"><b>${sc.rival ?? 0}</b><i>${nom('rival')}</i></span></div>${KR ? `<div class="rsm-clave rsm-rey"><small class="rsm-k">${KR.clasif}</small><p>${this.rey.clasificacion().map(c => `<span${c.yo ? ' class="yo"' : ''}>${esc(splitName(c.nombre).name || c.nombre)} <b>${c.coronas}</b></span>`).join('')}</p></div>` : `${this.datosB(g, e)}${clave ? `<div class="rsm-clave"><small class="rsm-k">${L.clave}</small><p>${esc(clave)}</p></div>` : ''}`}`;
     const filas = RE || reto ? '' : this.estFilas(g);
     const est = filas ? `<section class="rsm-b rsm-est"><div class="rsm-est-cab"><small class="rsm-k">${esc((this.txt.est || TEXT.es.est).title)}</small><small class="rsm-k"><span class="${cy}">${L.tu}</span> · <span class="${cr}">${L.rival}</span></small></div>${filas}</section>` : '';
-    const chips = `${this.hlTodos?.length ? `<button type="button" data-pel-hl>${esc((t.replay || TEXT.es.replay).hlVer || TEXT.es.replay.hlVer)}</button>` : ''}${RE || reto ? '' : `<button type="button" data-pel-fichas>${t.fichas || TEXT.es.fichas}</button>`}`;
+    const chips = `${this.hlTodos?.length ? `<button type="button" data-pel-hl>${esc((t.replay || TEXT.es.replay).hlVer || TEXT.es.replay.hlVer)}</button>` : ''}${RE || reto ? '' : `<button type="button" data-pel-fichas>${t.fichas || TEXT.es.fichas}</button>`}${RE || reto || !sePuede() ? '' : `<button type="button" data-pel-comp hidden>${eu ? 'Partekatu' : 'Compartir'}</button>`}`;
     const bts = `${this.o.back === 'torneo' || this.rey ? '' : `<button class="pel-go alt" data-pel-again>${RE ? RT.otra : t.again}</button>`}<button class="pel-go" data-pel-cont>${this.o.back === 'retos' ? RT.cont : cont}</button>`;
     const p = this.hud.panel(`<div class="rsm${e.win ? ' gana' : ''}"><div class="rsm-cab"><div>${this.o.comp ? `<small>${esc(this.o.comp)}</small>` : ''}<h2>${RE || reto ? esc(RT.name?.[RE?.kind] || L.reto) : L.fin}</h2></div>${chips ? `<div class="rsm-chips">${chips}</div>` : ''}</div>
-      <div class="rsm-cu"><section class="rsm-b rsm-res">${izq}</section><div class="rsm-col">${est}${gano ? this.xpB(gano) : ''}<div class="pel-row rsm-bts">${bts}</div></div></div></div>`);
+      <div class="rsm-cu"><section class="rsm-b rsm-res">${izq}</section><div class="rsm-col">${est}${gano ? this.xpB(gano) + this.misB(gano.misiones) : ''}<div class="pel-row rsm-bts">${bts}</div></div></div></div>`);
     tap(p, (b) => {
       if (b.hasAttribute('data-pel-again')) {   // (la revancha, también con su elección de material)
         this.newGame(); try { this.o.onEvent?.({ type: 'nuevo' }); } catch (er) { /* nada */ }   // (el marcador de la pared, a cero: game/fronton.js)
@@ -1773,7 +1783,15 @@ export class PelotaMatch {
       if (b.hasAttribute('data-pel-cont')) this.finish(e);
       if (b.hasAttribute('data-pel-hl')) this.verHl(e);   // (volver a ver los highlights)
       if (b.hasAttribute('data-pel-fichas')) this.ficha('rival');
+      if (b.hasAttribute('data-pel-comp')) comparte(this.fotoRes, `${nom('you')} ${sc.you ?? 0} – ${sc.rival ?? 0} ${nom('rival')}`);
     });
+    // (la imagen para compartir, preparada con calma: el botón sale cuando está lista. compartir.js)
+    this.fotoRes = null; const bc = p.querySelector('[data-pel-comp]');
+    if (bc) setTimeout(async () => { try {
+      const url = (side) => figuraDe(this.cols[side] === 'rojo' ? 'rojo' : 'azul', splitName(this.names[side]).name, side === 'you');
+      const f = await imagen({ you: sc.you ?? 0, rival: sc.rival ?? 0, nombres: { you: this.nomLimpio('you') || this.names.you, rival: this.nomLimpio('rival') || this.names.rival }, cols: this.cols, figs: { you: url('you'), rival: url('rival') },
+        titulo: String(titulo).replace(/<[^>]+>/g, '').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&'), dato: clave ? String(clave) : '', sitio: this.o.venue || this.o.town || '', comp: this.o.comp || L.fin });
+      if (f && this.active && bc.isConnected) { this.fotoRes = f; bc.hidden = false; } } catch (err) { console.warn('compartir', err); } }, 900);
     this.result = e;
   }
   /** El resumen del partido en el panel del final, de un vistazo: cada cifra, la tuya y la del rival, a los lados de una
@@ -1810,6 +1828,13 @@ export class PelotaMatch {
     if (hits) L.push([`${Math.round(100 * Math.max(0, hits - (P.you.fallos || 0)) / hits)}<small>%</small>`, A[1], 'verde']);
     if (largo) L.push([String(largo), A[2], 'oro']);
     return L.length ? `<div class="rsm-datos">${L.map(([v, l, c], i) => `<span class="${c}" style="--i:${i}"><b>${v}</b><i>${esc(l)}</i></span>`).join('')}</div>` : '';
+  }
+  /** Las misiones de hoy y los logros cumplidos en este partido (pelota/misiones.js): una línea por cada uno, como mucho dos */
+  misB(m) {
+    if (!m?.tx) return ''; const eu = this.lang === 'eu', mon = (n) => `<span class="rsm-txan"><i aria-hidden="true"></i>+${n}</span>`;
+    const L = [...m.logros.map(l => [eu ? 'Lorpena' : 'Logro', (eu ? l.eu : l.es)[0], l.tx]), ...m.misiones.map(x => [eu ? 'Gaurko misioa' : 'Misión de hoy', eu ? x.eu : x.es, x.premio]), ...(m.tres ? [[eu ? 'Gaurko hirurak' : 'Las tres de hoy', eu ? 'Eginda' : 'Hechas', PREMIO_TRES]] : [])];
+    const mas = L.length > 2 ? L.slice(1) : null, V = mas ? [L[0], [eu ? 'Eta gehiago' : 'Y además', mas.map(x => x[1]).slice(0, 2).join(' · ') + (mas.length > 2 ? ` +${mas.length - 2}` : ''), mas.reduce((a, x) => a + x[2], 0)]] : L;
+    return `<section class="rsm-b rsm-mis">${V.map(([k, n, tx], j) => `<div style="--d:${0.3 + j * 0.12}s"><small class="rsm-k">${esc(k)}</small><b>${esc(n)}</b>${mon(tx)}</div>`).join('')}</section>`;
   }
   /** La experiencia del resumen: lo ganado, el nivel con su barra y lo que ha subido cada cualidad, cada una con su color */
   xpB(g) {

@@ -1214,6 +1214,7 @@ export class PelotaGame {
     pl.racha = cut ? (pl.racha || 0) + 1 : shot === 'saque' ? pl.racha || 0 : (pl.racha || 0) * 0.5;
     pl.en = clamp(pl.en - (cost > 0 ? cost * (1.15 - this.qual[who].fuerza * 0.05) : cost), 0, 1);
     if (empujeYa && who === 'you') pl.en = clamp(pl.en + SUPER.enEmpuje, 0, 1);   // (la grada en pie te da aire)
+    if (serve) this.ultK = {}; (this.ultK ||= {})[sd] = { k: serve ? 'saque' : real.kind, aire: !!o.volea };   // (el último golpe de cada lado en el tanto: con cuál lo ganas; misiones.js)
     this.rally = { striker: sd, by: who, turn: this.other(sd), front: false, bounces: 0, serve, hits: (this.rally?.hits || 0) + 1, kind: shot, sub, real: real.kind, realSub: real.sub, volea: !!o.volea, alto: p.y >= 1.2, sp: Math.hypot(v.x, v.y, v.z), superG };
     // (la emoción: tus golpes la llenan, más cuanto más largo es el tanto; el súper golpe la gasta. El saque no cuenta)
     if (serve) this.misGolpes = 0; else if (who === 'you') this.misGolpes++;
@@ -1263,10 +1264,10 @@ export class PelotaGame {
       return;
     }
     this.score[winner]++;
-    this.server = winner;
+    const saco = this.server; this.server = winner;
     // (de volea, solo los golpes sin nombre propio: un gancho, una cortada o una dejada de aire se nombran por lo que son; antes
     // todo lo de aire se contaba como «volea» y el locutor llamaba volea a un gancho)
-    this.stats.log?.push({ w: winner, call, hits: R?.hits || 0, kind: R?.serve ? 'saque' : R?.volea && /^(normal|pared|ancho|largo)$/.test(R?.real || R?.kind || 'normal') ? 'volea' : R?.real || R?.kind || '', sub: R?.real ? R.realSub || '' : R?.sub || '', you: this.score.you, rival: this.score.rival });   // (sub: hacia dónde, para los comentarios: dejada al txoko o al ancho…)
+    this.stats.log?.push({ w: winner, call, saca: saco, con: this.ultK?.[winner]?.k || '', aire: !!this.ultK?.[winner]?.aire, hits: R?.hits || 0, kind: R?.serve ? 'saque' : R?.volea && /^(normal|pared|ancho|largo)$/.test(R?.real || R?.kind || 'normal') ? 'volea' : R?.real || R?.kind || '', sub: R?.real ? R.realSub || '' : R?.sub || '', you: this.score.you, rival: this.score.rival });   // (sub: hacia dónde, para los comentarios: dejada al txoko o al ancho…)
     // el último tanto: el partido se decide y el frontón entero aplaude (se deja más tiempo antes del final)
     this.finalPoint = this.score[winner] >= this.target;
     // (QUIÉN CELEBRA Y QUIÉN SE LAMENTA, Y CUÁNDO —13 dic 2026; el autor: «haz una revisión a fondo para ver qué acciones o movimientos tienen
