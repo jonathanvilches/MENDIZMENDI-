@@ -7,4 +7,5 @@ tiendas en los tres idiomas, y esta lista se vacía. Al subir la primera versió
 antes ya va dentro.
 
 ## Líneas
+
 - (publicación 186) Portada nueva, con dos pelotaris mujeres; leyendas nuevas; página de privacidad y créditos en los ajustes.
