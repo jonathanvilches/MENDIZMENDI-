@@ -792,7 +792,9 @@
   "json": "leyendas.json",
   "kb": 6,
   "exporta": [
-   "LEYENDAS"
+   "ANTES",
+   "LEYENDAS",
+   "NOMBRES_ANTES"
   ],
   "funciones": 1
  },
