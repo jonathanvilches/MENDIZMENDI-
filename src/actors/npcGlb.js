@@ -33,6 +33,12 @@ let ready = false;
  *  traen su pelo o su toca). Se llama antes de montar el pueblo; si no cargan, los vecinos salen con la figura sencilla
  *  de reserva (y las vecinas, si no carga la suya, con el cuerpo de chico). */
 export async function preloadNpcs(d = null) {
+  // (HERRI PILOTA, sin pueblo —solo el frontón—: ni los vecinos de Herriz Herri —San Fermín, el pastor, los de Osasuna, los pelotaris de
+  // antes y las vecinas—, que aquí no salen nunca —medido el 21 dic 2026 en el menú y en el partido: de esta lista, solo el juez y la
+  // jueza—, ni esperar a los jueces para abrir el menú: se empiezan a bajar con el menú ya puesto —main.js, aPilota— y el partido los
+  // espera —game/fronton.js, juecesListos, con la misma carga ya en marcha—. Eran unos 13 MB antes del menú; el autor: «Podemos
+  // optimizar la velocidad del juego?». Un vecino que aun así se pidiera sale vacío, sin cuerpo, como cuando no han cargado: people.js)
+  if (PILOTA_APP && !d) return false;
   const chicas = Promise.all(VECINAS.filter(([n, p]) => hasChica(n, p, true)).map(([n, p]) => loadChica(n, p, true).then(g => { CHICA_LOD_NPC[n + ':' + p] = g; }).catch(e => console.warn('vecina', n, e))));
   // los vecinos de Meshy de este pueblo (d, los datos del pueblo; sin él, ninguno: fuera de los pueblos, como antes)
   for (const k of Object.keys(VEC_LOD)) delete VEC_LOD[k];

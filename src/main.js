@@ -45,7 +45,7 @@ import { armsOfTown } from './data/armas-navarra.js';
 import { laminaUrl, laminaById, focoDe, focoPortada, portadaDe } from './ui/laminas.js';
 import { videoDe } from './ui/videos.js';
 import COMARCAS from './data/comarcas.json';
-import { preloadNpcs } from './actors/npcGlb.js';
+import { preloadNpcs, juecesListos } from './actors/npcGlb.js';
 import { animalsSettled } from './actors/animalGlb.js';
 import { preloadFood } from './world/products3d.js';
 import { avatarPortrait } from './ui/portraits.js';
@@ -433,6 +433,9 @@ async function boot() {
         if (fuera && (document.querySelector('.pel-root, .lg-root') || sinMenu > 53)) { clearInterval(iv); pilotaCarga = null; ok(); } }, 150);
     });
     pilotaInicio({ listo, carga });
+    // (los jueces —y con ellos los botilleros, de los que toman el andar: glbChar.js—, unos 10 MB: con el menú ya puesto, mientras se
+    // elige; antes se bajaban antes de abrirlo y lo retrasaban unos 4 s con 4G. El partido los espera si aún no han llegado: fronton.js)
+    listo.then(() => (window.requestIdleCallback || setTimeout)(() => juecesListos(), { timeout: 1500 }), () => {});
     play(d, opt);
   }
   // («Volver» en el menú de pelota: la portada otra vez, con el juego detrás tal cual, y con «Jugar», de nuevo el menú;

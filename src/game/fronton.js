@@ -264,9 +264,17 @@ async function makeBotilleros(G, C, pairs) {
 }
 const quitaBotillero = (r) => { r.obj.parent?.remove(r.obj); r.dispose?.(); const m = r.sentado; if (m) { m.parent?.remove(m); if (r.sentadoRig) r.sentadoRig.dispose?.(); else { m.geometry.dispose(); m.material.dispose(); } } };
 // (el botillero nuevo sentado: su animación de Meshy en cada fotograma, mientras se le ve)
+// (Y SOLO SI LA CÁMARA LO VE —21 dic 2026; el autor: «Podemos optimizar la velocidad del juego?»—: su animación y su postura —la espalda,
+// los brazos y los dedos, que se rehacen hueso a hueso— eran la parte más cara de la lógica de cada fotograma y se hacían también con él
+// fuera de la imagen, casi todo el partido. Fuera de cámara se queda como está y, al volver a verse, sigue desde ahí; la reacción que
+// espera su momento sí corre. Con un margen de 1,3 m alrededor del cuerpo, para que no se le vea quieto en el borde)
+const _vsF = new THREE.Frustum(), _vsM = new THREE.Matrix4(), _vsS = new THREE.Sphere();
+const seVeSentado = (m) => { const c = camManos; if (!c?.projectionMatrix || !m) return true; _vsM.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); _vsF.setFromProjectionMatrix(_vsM);
+  m.getWorldPosition(_vsS.center); _vsS.center.y += 0.7; _vsS.radius = 1.3; return _vsF.intersectsSphere(_vsS); };
 const vivoSentado = (a, dt, bola = null) => { if (a.sentadoRig && a.sentado?.visible) {
   // (la reacción que espera su momento: reaccionaBotilleros)
   const P = a.pendiente; if (P && (P.t -= dt) <= 0) { a.pendiente = null; const c = a.sentadoRig.char; if (!/^(Aplaude|Lamenta)$/.test(c.oneShot?.name || '')) c.playOnce(P.g, P.d, false, 'Sienta'); }
+  if (!seVeSentado(a.sentado)) return;
   a.sentadoRig.update(dt, 0, true, 0); enderezaSentado(a, bola, dt); } };
 // LOS BOTILLEROS, SENTADOS NORMAL (13 dic 2026; el autor: «No entiendo muy bien la postura de los botilleros así como medio agachada… quiero que se
 // sienten normal, no que se sienten agachados»). El «Chair Sit Idle» de Meshy los dejaba echados hacia delante, con los codos casi en las rodillas.

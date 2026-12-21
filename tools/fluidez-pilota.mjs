@@ -57,6 +57,17 @@ const { profile } = await cdp.send('Profiler.stop');
     const k2 = cad.slice(0, 4).join(' < '); cuenta.set(k2, (cuenta.get(k2) || 0) + (profile.timeDeltas[k] || 0) / 1000); });
   console.log(`FOTOGRAMAS LARGOS (${largos.length}, más de 25 ms): ${largos.map(([a, b]) => Math.round(b - a)).join(', ')} ms`);
   console.log([...cuenta.entries()].sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, v]) => `  ${v.toFixed(0).padStart(4)} ms  ${k}`).join('\n')); }
+// (las matrices de three —updateMatrixWorld y compañía— se llevan un tercio de la lógica: quién las pide, por la primera función del
+// juego que hay encima de ellas en la pila, sumando todo el rato medido)
+const quienMatrices = (() => { const byId = new Map(profile.nodes.map(n => [n.id, n])), padre = new Map(), dt = profile.timeDeltas || [];
+  for (const n of profile.nodes) for (const c of n.children || []) padre.set(c, n.id);
+  const esThree = (c) => /three/.test(c.url || '') && !/\/src\//.test(c.url || ''), M = /^(updateMatrixWorld|updateWorldMatrix|multiplyMatrices|updateMatrix|compose|decompose|setFromRotationMatrix|setFromQuaternion|makeRotationFromQuaternion|applyMatrix4|onRotationChange|onQuaternionChange)$/;
+  const cuenta = new Map(); let total = 0;
+  profile.samples.forEach((id, k) => { let n = byId.get(id); if (!n || !M.test(n.callFrame.functionName) || !esThree(n.callFrame)) return; const t = (dt[k] || 0) / 1000; total += t;
+    let q = n; while (q && (esThree(q.callFrame) || !q.callFrame.url)) q = byId.get(padre.get(q.id));
+    const c = q?.callFrame, k2 = c ? `${c.functionName || '(anónima)'} ${(c.url || '').replace(/^.*?\/(src)\//, '$1/').replace(/\?.*$/, '')}:${c.lineNumber + 1}` : '(fuera)'; cuenta.set(k2, (cuenta.get(k2) || 0) + t); });
+  return { total: Math.round(total), porQuien: [...cuenta.entries()].sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, v]) => `${v.toFixed(0).padStart(5)} ms  ${k}`) }; })();
+console.log(`MATRICES: ${quienMatrices.total} ms en ${NF} fotogramas (${(quienMatrices.total / NF).toFixed(2)} ms por fotograma). Quién las pide:`); console.log(quienMatrices.porQuien.map(x => '  ' + x).join('\n'));
 const dibujo = await p.evaluate(async () => {
   const rt = window.__rt, R = rt.renderer, td = [], calls = [], tris = [], largos = [];
   const f = R.render.bind(R); R.render = (...a) => { const t = performance.now(); try { return f(...a); } finally { td.push(performance.now() - t); calls.push(R.info.render.calls); tris.push(R.info.render.triangles); } };
@@ -72,7 +83,7 @@ const escena = await p.evaluate(() => { const S = window.__rt.scene, cuenta = {}
   S.traverseVisible(o => { if (!o.isMesh && !o.isPoints && !o.isLine) return; vis++; if (o.isInstancedMesh) inst++; if (o.isSkinnedMesh) skin++;
     let r = o; while (r.parent && r.parent !== S) r = r.parent; const k = (r.name || r.type || '?').slice(0, 30); cuenta[k] = (cuenta[k] || 0) + 1; });
   return { mallasVisibles: vis, instanciadas: inst, conHuesos: skin, porGrupo: Object.entries(cuenta).sort((a, b) => b[1] - a[1]).slice(0, 15) }; });
-const r = { logica, dibujo, escena, funciones: perfil(profile), errores: errs.slice(0, 4) };
+const r = { logica, dibujo, escena, matrices: quienMatrices, funciones: perfil(profile), errores: errs.slice(0, 4) };
 console.log(JSON.stringify({ logica, dibujo }, null, 0)); console.log(JSON.stringify(escena)); console.log(r.funciones.join('\n')); console.log('errores', JSON.stringify(r.errores));
 if (process.env.SALIDA) fs.writeFileSync(process.env.SALIDA, JSON.stringify(r, null, 1));
 await b.close();
