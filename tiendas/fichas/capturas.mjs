@@ -22,31 +22,37 @@ const srv = createServer((q, r) => { let p = decodeURIComponent((q.url || '/').s
   r.writeHead(200, { 'Content-Type': TIPOS[extname(f)] || 'application/octet-stream' }); r.end(readFileSync(f)); });
 await new Promise((ok) => srv.listen(5191, ok));
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const APARATOS = [['iphone', 956, 440, 3], ['ipad', 1376, 1032, 2], ['android', 960, 540, 2]];
+// (node fichas/capturas.mjs --grafico rehace solo el gráfico destacado, sin navegador)
+const APARATOS = process.argv.includes('--grafico') ? [] : [['iphone', 956, 440, 3], ['ipad', 1376, 1032, 2], ['android', 960, 540, 2]];
 for (const [n, w, h, dpr] of APARATOS) {
   const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: true, isMobile: true });
   await p.addInitScript(() => { localStorage.setItem('herrizherri-lang', 'es'); localStorage.setItem('herrizherri-pelota-repe', '0'); });
   await p.goto('http://127.0.0.1:5191/', { timeout: 300000 });
   await p.waitForSelector('.hp-jugar', { timeout: 300000 }); await p.waitForTimeout(4000);
-  await p.screenshot({ path: `${OUT}/${n}-1-portada.png` });
+  await p.screenshot({ path: `${OUT}/${n}-1-portada.jpg`, type: 'jpeg', quality: 90 });
   await p.evaluate(() => document.querySelector('.hp-jugar')?.click()); await p.waitForSelector('.pm-pant', { timeout: 300000 }); await p.waitForTimeout(3000);
-  await p.screenshot({ path: `${OUT}/${n}-2-menu.png` });
+  await p.screenshot({ path: `${OUT}/${n}-2-menu.jpg`, type: 'jpeg', quality: 90 });
   // (las leyendas, las inventadas de la app; y se cierra el panel para seguir)
+  // (solo se cierra lo que se ha abierto: el menú también es un panel, y un Escape de más vuelve a la portada)
+  const capas = () => p.evaluate(() => document.querySelectorAll('.lg-root:not(.out)').length), antes = await capas();
   await p.evaluate(() => document.querySelector('.pm-pant [data-tab=leyendas]')?.click()); await p.waitForTimeout(3000);
-  await p.screenshot({ path: `${OUT}/${n}-3-leyendas.png` });
-  for (let i = 0; i < 4 && await p.evaluate(() => !!document.querySelector('.lg-root:not(.out)')); i++) { await p.keyboard.press('Escape'); await p.waitForTimeout(900); }
+  await p.screenshot({ path: `${OUT}/${n}-3-leyendas.jpg`, type: 'jpeg', quality: 90 });
+  for (let i = 0; i < 4 && await capas() > antes; i++) { await p.keyboard.press('Escape'); await p.waitForTimeout(900); }
   await p.evaluate(() => document.querySelector('.pm-pant [data-tab=jugar]')?.click()); await p.waitForTimeout(800);
   await p.evaluate(() => document.querySelector('[data-a=libre]')?.click());
   for (let i = 0; i < 300; i++) { const e = await p.evaluate(() => { const q = (s) => document.querySelector(s), Ma = window.__game?.pelotaMatch; if (Ma?.game && q('[data-pel-go]')) { q('[data-pel-go]').click(); return 'J'; } if (q('.lg-root:not(.out) .c3-jugar')) q('.lg-root:not(.out) .c3-jugar').click(); else if (q('[data-a=ok]')) q('[data-a=ok]').click(); return ''; }); if (e === 'J') break; await p.waitForTimeout(500); }
   // (el partido, ya peloteando: el juego juega solo un rato y se saca cuando la pelota está en juego)
   await p.evaluate(() => { const g = window.__game?.pelotaMatch?.game; if (g) g.autoplay = true; });
   for (let i = 0; i < 120; i++) { const f = await p.evaluate(() => window.__game?.pelotaMatch?.game?.phase); if (f === 'rally' && i > 30) break; await p.waitForTimeout(500); }
-  await p.waitForTimeout(600); await p.screenshot({ path: `${OUT}/${n}-4-partido.png` });
+  if (!await p.evaluate(() => !!window.__game?.pelotaMatch?.game)) { console.error(n, ': el partido no ha empezado, la captura 4 no vale'); process.exitCode = 1; }
+  await p.waitForTimeout(600); await p.screenshot({ path: `${OUT}/${n}-4-partido.jpg`, type: 'jpeg', quality: 90 });
   console.log(n, 'hecho'); await p.close();
 }
 await b.close(); srv.close();
-// (el gráfico destacado de Google Play: la portada de las tiendas, con el título a la izquierda)
-const fondo = await sharp(join(RAIZ, 'src/assets/pelota/fondos/hp/leyendas-tienda.webp')).resize(1024, 500, { fit: 'cover', position: 'right' }).toBuffer();
-const tit = await sharp(join(RAIZ, 'public/pilota/titulo.webp')).resize({ width: 420 }).png().toBuffer(), tm = await sharp(tit).metadata();
-await sharp(fondo).composite([{ input: tit, left: 36, top: Math.round((500 - tm.height) / 2) }]).png().toFile(join(D, 'graficos/grafico-google-play-1024x500.png'));
+// (el gráfico destacado de Google Play: la portada de las tiendas a la derecha, entera de alto, y el título a la izquierda,
+// sobre el morado de la app, sin pisar a ningún pelotari)
+const FONDO = '#12061f', por = await sharp(join(RAIZ, 'src/assets/pelota/fondos/hp/leyendas-tienda.webp')).resize({ height: 500 }).toBuffer(), pm = await sharp(por).metadata();
+const x0 = 1024 - pm.width, velo = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="${FONDO}"/><stop offset="${((x0 + 230) / 1024).toFixed(3)}" stop-color="${FONDO}" stop-opacity=".92"/><stop offset="${((x0 + 420) / 1024).toFixed(3)}" stop-color="${FONDO}" stop-opacity="0"/></linearGradient></defs><rect width="1024" height="500" fill="url(#g)"/></svg>`);
+const tit = await sharp(join(RAIZ, 'public/pilota/titulo.webp')).resize({ width: 360 }).png().toBuffer(), tm = await sharp(tit).metadata();
+await sharp({ create: { width: 1024, height: 500, channels: 3, background: FONDO } }).composite([{ input: por, left: x0, top: 0 }, { input: velo, left: 0, top: 0 }, { input: tit, left: 40, top: Math.round((500 - tm.height) / 2) }]).png().toFile(join(D, 'graficos/grafico-google-play-1024x500.png'));
 console.log('capturas en', OUT);

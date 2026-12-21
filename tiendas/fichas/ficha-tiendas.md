@@ -140,8 +140,8 @@ En `fichas/graficos/`:
 | `icono-app-store-1024.png` | App Store (icono de la ficha; Xcode ya lleva los de la app) |
 | `icono-google-play-512.png` | Google Play (icono de la ficha) |
 | `grafico-google-play-1024x500.png` | Google Play (gráfico destacado, obligatorio) |
-| `capturas/iphone-*.png` (2868×1320) | App Store: iPhone de 6,9" (obligatorio) |
-| `capturas/ipad-*.png` (2752×2064) | App Store: iPad de 13" (obligatorio si se ofrece en iPad) |
-| `capturas/android-*.png` (1920×1080) | Google Play: teléfono (de 2 a 8) |
+| `capturas/iphone-*.jpg` (2868×1320) | App Store: iPhone de 6,9" (obligatorio) |
+| `capturas/ipad-*.jpg` (2752×2064) | App Store: iPad de 13" (obligatorio si se ofrece en iPad) |
+| `capturas/android-*.jpg` (1920×1080) | Google Play: teléfono (de 2 a 8) |
 
 Las capturas y el gráfico destacado los rehace `node fichas/capturas.mjs`, desde `tiendas/` y después de `node preparar-web.mjs` (sirve `www/` él solo en el puerto 5191).
