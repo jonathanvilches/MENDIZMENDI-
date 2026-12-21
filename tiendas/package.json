@@ -1,0 +1,34 @@
+{
+  "name": "herri-pilota-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Herri Pilota para App Store y Google Play: la web del juego empaquetada con Capacitor (LEEME.md)",
+  "scripts": {
+    "web": "node preparar-web.mjs",
+    "sync": "node preparar-web.mjs && npx cap sync",
+    "android": "node preparar-web.mjs && npx cap sync android && npx cap open android",
+    "android:aab": "node preparar-web.mjs && npx cap sync android && node mover-a-paquete.mjs && cd android && ./gradlew bundleRelease",
+    "ios": "node preparar-web.mjs && npx cap sync ios && npx cap open ios",
+    "iconos": "cd .. && node tiendas/recursos-graficos/hacer-iconos.mjs && cd tiendas && npx capacitor-assets generate --iconBackgroundColor '#ace2b3' --iconBackgroundColorDark '#ace2b3' --splashBackgroundColor '#12061f' --splashBackgroundColorDark '#12061f' --android --ios",
+    "version": "node nueva-version.mjs --ver",
+    "probar": "node probar-web.mjs"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/app": "9.0.2",
+    "@capacitor/core": "9.2.0",
+    "@capacitor/haptics": "9.0.0",
+    "@capacitor/ios": "9.2.0",
+    "@capacitor/splash-screen": "9.0.2",
+    "@capacitor/status-bar": "9.0.2",
+    "@capacitor-community/keep-awake": "9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "4.0.0",
+    "@capacitor/cli": "9.2.0"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

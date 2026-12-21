@@ -6,7 +6,8 @@
 //  · el mando del móvil, lo primero y solo en el ordenador: conectar el móvil (el código QR del mando, mando/mando.js) y los
 //    pasos para que la próxima vez se conecte solo con la app Mando, que el móvil ofrece al abrir el mando
 //  · el sonido: la música, el volumen y los comentaristas
-//  · el juego: el idioma, las repeticiones e instalar Herri Pilota
+//  · el juego: el idioma, las repeticiones, instalar Herri Pilota (no en la app de las tiendas) y «Privacidad y créditos»
+//    (web/pilotaLegal.js)
 //  · la imagen: la calidad gráfica, los textos grandes y el alto contraste
 // Se guarda lo mismo y en el mismo sitio que en los Ajustes de Herrizherri (hub/hub.js): lo que se cambia aquí vale para los dos.
 import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
@@ -88,14 +89,14 @@ export function abrirAjustesPilota() {
   // (solo en el ordenador: en el móvil se juega con el dedo y el mando no hace falta; el autor, 9 dic 2026: «si abrimos la
   // aplicación desde el móvil no hace falta que aparezca el mando móvil, solo cuando abrimos en la versión desktop». La app
   // Mando se instala desde el propio mando, al escanear el código: el móvil la ofrece)
-  const mando = AF || TACTIL ? '' : `<section class="ajh-b mando"><h3 class="ajh-h"><i>${ICO.mando}</i><b>${T('El móvil, de mando', 'Mugikorra, aginte')}</b></h3>
+  const mando = AF || TACTIL || (typeof __TIENDA__ !== 'undefined' && __TIENDA__) ? '' : `<section class="ajh-b mando"><h3 class="ajh-h"><i>${ICO.mando}</i><b>${T('El móvil, de mando', 'Mugikorra, aginte')}</b></h3>
         <p class="ajh-lead">${T('Juega aquí, en el ordenador o en la tele, con tu móvil como mando, por la wifi de casa.', 'Jokatu hemen, ordenagailuan edo telebistan, mugikorra aginte gisa erabilita.')}</p>
         <ol class="ajh-pasos"><li><div><b>${T('Pulsa «Conectar el móvil»', 'Sakatu «Konektatu mugikorra»')}</b><small>${T('Sale un código QR en la pantalla', 'QR kode bat agertuko da')}</small></div></li>
           <li><div><b>${T('Escanéalo con la cámara del móvil', 'Eskaneatu mugikorraren kamerarekin')}</b><small>${T('Se abre el mando, sin instalar nada', 'Agintea irekiko da, ezer instalatu gabe')}</small></div></li>
           <li><div><b>${T('Instala la app Mando', 'Instalatu Aginte aplikazioa')}</b><small>${T('El móvil te la ofrece al abrir el mando: la próxima vez se conecta sola y ocupa toda la pantalla', 'Mugikorrak eskainiko dizu: hurrengoan bakarrik konektatuko da')}</small></div></li></ol>
         <button type="button" class="ajh-bt go" data-aj="mando">${ICO.qr}${T('Conectar el móvil', 'Konektatu mugikorra')}</button>
         <p class="ajh-nota">${T('Un mando de consola también vale: conéctalo y pulsa cualquier botón.', 'Kontsolako aginte batek ere balio du.')}</p></section>`;
-  const inst = offer() ? `<button type="button" class="ajh-bt" data-aj="instalar">${ICO.bajar}${T('Instalar Herri Pilota', 'Instalatu Herri Pilota')}</button>`
+  const inst = (typeof __TIENDA__ !== 'undefined' && __TIENDA__) ? '' : offer() ? `<button type="button" class="ajh-bt" data-aj="instalar">${ICO.bajar}${T('Instalar Herri Pilota', 'Instalatu Herri Pilota')}</button>`
     : instalada() ? `<span class="ajh-hecho">${SVG('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 3)}${T('Herri Pilota ya está instalado', 'Herri Pilota instalatuta dago')}</span>` : '';
   const r = lgPanel(`${ptCabecera({ a: 'cerrar', atras: T('Volver', 'Itzuli'), kicker: 'Herri Pilota', titulo: T('Ajustes', 'Ezarpenak') })}
     <div class="pt-medio ajh-medio${mando ? '' : ' tres'}">${mando}
@@ -107,7 +108,8 @@ export function abrirAjustesPilota() {
       <section class="ajh-b"><h3 class="ajh-h"><i>${ICO.juego}</i><b>${T('Juego', 'Jokoa')}</b></h3>
         ${sel('ajLang', T('Idioma', 'Hizkuntza'), [['es', 'Castellano'], ['eu', 'Euskara']])}
         ${sw('ajRepe', repe, T('Repeticiones de los mejores tantos', 'Tanto onenen errepikapenak'))}
-        ${inst}</section>
+        ${inst}
+        <button type="button" class="ajh-bt" data-aj="legal">${T('Privacidad y créditos', 'Pribatutasuna eta kredituak')}</button></section>
       <section class="ajh-b"><h3 class="ajh-h"><i>${ICO.imagen}</i><b>${T('Imagen', 'Irudia')}</b></h3>
         ${sel('ajQ', T('Calidad gráfica', 'Kalitate grafikoa'), [['auto', T('Automática', 'Automatikoa')], ['low', T('Baja (más fluida)', 'Baxua (arinagoa)')], ['mid', T('Media', 'Ertaina')], ['high', T('Alta', 'Altua')]])}
         ${sw('ajGr', !!A.grandes, T('Textos grandes', 'Testu handiak'))}
@@ -135,6 +137,7 @@ export function abrirAjustesPilota() {
       const b = e.target.closest('[data-a="cerrar"], [data-aj]'); if (!b) return;
       if (b.dataset.a === 'cerrar') { cierra(); return; }
       if (b.dataset.aj === 'mando') import('../mando/mando.js').then(m => m.abrirMando());
+      else if (b.dataset.aj === 'legal') import('./pilotaLegal.js').then(m => m.abrirLegalPilota());
       else if (b.dataset.aj === 'instalar') openInstall(r, { nombre: 'Herri Pilota', icono: './pilota/icon-180.png', url: './herri-pilota/', texto: T('Pelota a mano: campeonatos y frontones míticos', 'Esku pilota: txapelketak eta frontoi mitikoak') });
     });
   });

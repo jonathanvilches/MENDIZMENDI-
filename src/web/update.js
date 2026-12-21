@@ -23,8 +23,9 @@ const enJuego = () => { const G = window.__game; if (G?.pelotaMatch || G?.pelota
 const inMenu = () => { if (enJuego() || document.querySelector('.champ, .pel-root, .gf')) return false; if (document.getElementById('hp-inicio')) return true; if (document.querySelector(OCUPADO)) return false; const h = document.getElementById('hub'); return !!h && !h.classList.contains('hidden'); };
 // (la página de esta app: en Herri Pilota, herri-pilota/ —su carpeta propia desde el 2 dic 2026; antes pilota.html—; antes se recargaba siempre la de Herrizherri, y la app de la
 // pelota se convertía en la de los pueblos al ponerse al día o al atascarse una carga)
-/** La dirección de la página de inicio de esta app, pedida de nuevo (con ?v=…, sin copias guardadas) */
-export const paginaNueva = () => { const v = `v=${Date.now()}`; if (window.__PILOTA__) return `./herri-pilota/?${v}`; if (/\/herriz-herri\//.test(location.pathname)) return `./herriz-herri/?${v}`;  return /[?&]app=pilota\b/.test(location.search) ? `./?app=pilota&${v}` : `./?${v}`; };
+/** La dirección de la página de inicio de esta app, pedida de nuevo (con ?v=…, sin copias guardadas). En la app de las tiendas,
+ *  su única página, index.html (tiendas/LEEME.md) */
+export const paginaNueva = () => { const v = `v=${Date.now()}`; if (typeof __TIENDA__ !== 'undefined' && __TIENDA__) return `./index.html?${v}`; if (window.__PILOTA__) return `./herri-pilota/?${v}`; if (/\/herriz-herri\//.test(location.pathname)) return `./herriz-herri/?${v}`;  return /[?&]app=pilota\b/.test(location.search) ? `./?app=pilota&${v}` : `./?${v}`; };
 const reload = () => location.replace(paginaNueva());
 function tried() { try { return sessionStorage.getItem('herrizherri-version') === pub; } catch (e) { return false; } }
 function remember() { try { sessionStorage.setItem('herrizherri-version', pub); } catch (e) { /* sin almacenamiento */ } }

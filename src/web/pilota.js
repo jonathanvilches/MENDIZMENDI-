@@ -6,14 +6,18 @@
 // En el desarrollo, con ?app=pilota.
 // (la portada: las leyendas posando juntas, como en las portadas del FIFA; el autor, 6 dic 2026, noche. Antes, la del
 // Manomanista con Iñigo, ampliada desde la de 1280 px: en el móvil se veía borrosa)
-import fondo from '../assets/pelota/fondos/hp/leyendas.webp';
+import fondoWeb from '../assets/pelota/fondos/hp/leyendas.webp';
+// (en la versión de las tiendas, la misma portada con cinco caras inventadas: allí las leyendas son inventadas, tiendas/LEEME.md)
+import fondoTienda from '../assets/pelota/fondos/hp/leyendas-tienda.webp';
+const fondo = typeof __TIENDA__ !== 'undefined' && __TIENDA__ ? fondoTienda : fondoWeb;
 import { offer, openInstall } from './install.js';
 import { isEU } from '../i18n.js';
 import { paginaNueva } from './update.js';
 import { TACTIL } from '../util/tactil.js';
 
 // (el móvil como mando, en el ordenador: no en el móvil ni dentro de claude.ai, donde el mando no puede conectarse)
-const MANDO_PC = !TACTIL && !(typeof __AF__ !== 'undefined' && __AF__);
+// (ni en la app de las tiendas: el mando se abre en la web, y una app de tienda no debe mandar a otra parte; tiendas/LEEME.md)
+const MANDO_PC = !TACTIL && !(typeof __AF__ !== 'undefined' && __AF__) && !(typeof __TIENDA__ !== 'undefined' && __TIENDA__);
 export const PILOTA = typeof window !== 'undefined' && (!!window.__PILOTA__ || new URLSearchParams(location.search).get('app') === 'pilota');
 
 const CSS = `

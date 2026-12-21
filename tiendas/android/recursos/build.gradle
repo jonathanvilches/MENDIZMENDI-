@@ -1,0 +1,16 @@
+// El paquete de recursos de Herri Pilota para Google Play (Play Asset Delivery, «install-time»): los modelos 3D, las
+// imágenes y los sonidos del juego, que no caben en los 200 MB del módulo principal. Se instala a la vez que la app y
+// Android lo junta con los recursos de la app, así que el juego los abre igual que si estuvieran dentro (Capacitor los lee
+// con el AssetManager). Lo llena «node mover-a-paquete.mjs» justo antes de hacer el AAB (tiendas/LEEME.md).
+// Solo cuenta en el AAB que se sube a Google Play: para probar en un móvil desde Android Studio no se mueve nada y todo va
+// en la app.
+plugins {
+    id 'com.android.asset-pack'
+}
+
+assetPack {
+    packName = "recursos"
+    dynamicDelivery {
+        deliveryType = "install-time"
+    }
+}

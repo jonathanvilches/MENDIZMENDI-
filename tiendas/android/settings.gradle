@@ -1,0 +1,5 @@
+include ':app'
+// (el paquete de recursos de Google Play, «install-time»: se baja con la app; mover-a-paquete.mjs lo llena)
+include ':recursos'
+
+apply from: 'capacitor.settings.gradle'

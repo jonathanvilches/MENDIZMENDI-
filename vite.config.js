@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
-import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, symlinkSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, symlinkSync, rmSync, copyFileSync, cpSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
@@ -17,7 +17,12 @@ import { splashLinks } from './src/web/splash.js';
 // imagen grande va una sola vez (las láminas, a 2560; leyendas y cimas, a 2560) y las pequeñas y repetidas (iconos,
 // escudos, sellos, la copia de 640 de cada lámina…) van dentro del código, en bloques aparte de menos de 16 MB
 const AF = !!process.env.ARTEFACTO;
-const WEB = !!process.env.WEB || AF;
+// TIENDA=1 npx vite build: la app de las tiendas (App Store y Google Play): la web de Herri Pilota sola, en tiendas/www, para
+// empaquetarla con Capacitor (tiendas/LEEME.md y tiendas/preparar-web.mjs, que la compila y le quita lo que es de Herriz Herri).
+// Con __TIENDA__: leyendas inventadas (data/leyendas.js), su portada (web/pilota.js), sin service worker ni avisos de versión
+// nueva (main.js) y con la envoltura nativa (web/nativo.js: pausa al salir, botón atrás, vibración, pantalla encendida)
+const TIENDA = !!process.env.TIENDA;
+const WEB = !!process.env.WEB || AF || TIENDA;
 // las fotos de la flora, las láminas y los animales de la fauna: grandes en la web y en el servidor de pruebas; más ligeras
 // en el archivo único (los animales: 1280 px en la web y 512 en el archivo único; las miniaturas, de 256 en los dos)
 // (los escudos: los de 512 en todas partes y, en la web, los de 1024 para la ficha; las casas y los oficios, de 512 en la web, de 192 en el ligero y de 96 en el archivo único,
@@ -201,6 +206,20 @@ ${splashLinks()}
     writeFileSync(`${dir}/herri-pilota/index.html`, h.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="../">').replace('./manifest-pilota.webmanifest', './herri-pilota/manifest.webmanifest'));
     const man = JSON.parse(readFileSync('public/manifest-pilota.webmanifest', 'utf8'));
     writeFileSync(`${dir}/herri-pilota/manifest.webmanifest`, JSON.stringify({ ...man, id: './', start_url: './', scope: './', icons: man.icons.map(i => ({ ...i, src: '../' + i.src })) }, null, 2) + '\n');
+    // (LA APP DE LAS TIENDAS, TIENDA=1: su única página es la de Herri Pilota, tiendas/www/index.html, sin manifiesto ni las
+    // páginas de la web; de public/, solo lo que usa: la imagen de girar el móvil, el
+    // vídeo de la carga del partido y los archivos de la cámara)
+    if (TIENDA) {
+      writeFileSync(`${dir}/index.html`, h.replace(/<link rel="(manifest|icon|apple-touch-icon)"[^>]*>\n?/g, ''));
+      for (const x of ['herriz-herri', 'herri-pilota', 'pilota.html']) rmSync(`${dir}/${x}`, { recursive: true, force: true });
+      copyFileSync('public/girar.webp', `${dir}/girar.webp`);
+      // (y la cámara de «Pelota en casa»: el detector del cuerpo, MediaPipe, con sus archivos en public/ar; funciona en el aparato)
+      cpSync('public/ar', `${dir}/ar`, { recursive: true });
+      // (y el vídeo de la pantalla de carga del partido, src/ui/videos.js)
+      mkdirSync(`${dir}/videos`, { recursive: true });
+      copyFileSync('public/videos/dep-fronton.mp4', `${dir}/videos/dep-fronton.mp4`);
+      return;
+    }
     // (y pilota.html, la dirección de antes, lleva a la nueva con lo que traiga detrás)
     writeFileSync(`${dir}/pilota.html`, `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Herri Pilota</title><meta http-equiv="refresh" content="0; url=./herri-pilota/">
 <script>location.replace('./herri-pilota/' + location.search + location.hash);</script></head><body style="background:#12061f"></body></html>\n`);
@@ -304,12 +323,12 @@ export default defineConfig({
   // tener que pedirla: src/web/hd.js)
   // (__AF__: el artefacto de claude.ai, que no se puede instalar ni hablar con el servidor del mando: allí se manda a la web)
   // (__VERSION__: cuándo se compiló, para enseñarlo en el menú y saber qué versión tiene abierta cada aparato)
-  define: { __VERSION__: JSON.stringify(new Date().toLocaleString('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })), __WEB__: JSON.stringify(WEB), __AF__: JSON.stringify(AF), __HDMAP__: !WEB && process.argv.includes('build') && existsSync('docs/hd.json') ? readFileSync('docs/hd.json', 'utf8') : 'null' },
+  define: { __VERSION__: JSON.stringify(new Date().toLocaleString('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })), __WEB__: JSON.stringify(WEB), __AF__: JSON.stringify(AF), __TIENDA__: JSON.stringify(TIENDA), __HDMAP__: !WEB && process.argv.includes('build') && existsSync('docs/hd.json') ? readFileSync('docs/hd.json', 'utf8') : 'null' },
   build: AF
     ? { target: 'es2020', outDir: 'dist-artefacto', emptyOutDir: true, assetsInlineLimit: afInline, chunkSizeWarningLimit: 20000, copyPublicDir: false,
       rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules[\\/]three[\\/]/ }, ...AF_GRUPOS] } } } }
     : WEB
-    ? { target: 'es2020', outDir: 'docs', emptyOutDir: true, assetsInlineLimit: 2048, chunkSizeWarningLimit: 5000, copyPublicDir: true,
+    ? { target: 'es2020', outDir: TIENDA ? 'tiendas/www' : 'docs', emptyOutDir: true, manifest: TIENDA, assetsInlineLimit: 2048, chunkSizeWarningLimit: 5000, copyPublicDir: !TIENDA,
       // three.js en su propio archivo: no cambia entre versiones del juego, así que el móvil lo guarda y no lo vuelve a
       // descargar en cada actualización (solo baja el código del juego, que es lo que cambia)
       rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules[\\/]three[\\/]/ }] } } } }

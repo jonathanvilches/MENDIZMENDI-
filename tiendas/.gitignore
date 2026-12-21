@@ -1,0 +1,6 @@
+# La app de las tiendas (LEEME.md): lo que se rehace solo
+node_modules/
+www/
+*.aab
+*.apk
+*.ipa

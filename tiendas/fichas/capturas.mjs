@@ -1,0 +1,49 @@
+// Las capturas de las fichas de las tiendas (fichas/ficha-tiendas.md, «Gráficos»), hechas con la versión de las tiendas
+// (tiendas/www, la de node preparar-web.mjs) a los tamaños que piden:
+//  · iPhone de 6,9" (App Store, obligatorio): 2868×1320
+//  · iPad de 13" (App Store, si se ofrece en iPad): 2752×2064
+//  · teléfono Android (Google Play): 1920×1080
+// y el gráfico destacado de Google Play (1024×500) a partir de la portada de las tiendas. En cada aparato: la portada, el
+// menú de pelota y un partido en marcha. Salen en fichas/graficos/capturas.
+// Uso, desde tiendas/:  node fichas/capturas.mjs        (sirve www/ en el puerto 5191 mientras tanto)
+import { createServer } from 'node:http';
+import { readFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
+import { join, dirname, resolve, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+const req = createRequire(import.meta.url);
+const { chromium } = req('playwright-core'), sharp = req('sharp');
+const D = dirname(fileURLToPath(import.meta.url)), RAIZ = resolve(D, '../..'), WWW = resolve(D, '../www'), OUT = join(D, 'graficos/capturas');
+if (!existsSync(join(WWW, 'index.html'))) { console.error('Falta tiendas/www: node preparar-web.mjs'); process.exit(1); }
+mkdirSync(OUT, { recursive: true });
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
+const srv = createServer((q, r) => { let p = decodeURIComponent((q.url || '/').split('?')[0]); if (p.endsWith('/')) p += 'index.html'; const f = join(WWW, p);
+  if (!f.startsWith(WWW) || !existsSync(f) || statSync(f).isDirectory()) { r.writeHead(404); r.end(); return; }
+  r.writeHead(200, { 'Content-Type': TIPOS[extname(f)] || 'application/octet-stream' }); r.end(readFileSync(f)); });
+await new Promise((ok) => srv.listen(5191, ok));
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const APARATOS = [['iphone', 956, 440, 3], ['ipad', 1376, 1032, 2], ['android', 960, 540, 2]];
+for (const [n, w, h, dpr] of APARATOS) {
+  const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: true, isMobile: true });
+  await p.addInitScript(() => { localStorage.setItem('herrizherri-lang', 'es'); localStorage.setItem('herrizherri-pelota-repe', '0'); });
+  await p.goto('http://127.0.0.1:5191/', { timeout: 300000 });
+  await p.waitForSelector('.hp-jugar', { timeout: 300000 }); await p.waitForTimeout(4000);
+  await p.screenshot({ path: `${OUT}/${n}-1-portada.png` });
+  await p.evaluate(() => document.querySelector('.hp-jugar')?.click()); await p.waitForSelector('.pm-pant', { timeout: 300000 }); await p.waitForTimeout(3000);
+  await p.screenshot({ path: `${OUT}/${n}-2-menu.png` });
+  await p.evaluate(() => document.querySelector('.pm-pant [data-tab=jugar]')?.click()); await p.waitForTimeout(800);
+  await p.screenshot({ path: `${OUT}/${n}-3-jugar.png` });
+  await p.evaluate(() => document.querySelector('[data-a=libre]')?.click());
+  for (let i = 0; i < 300; i++) { const e = await p.evaluate(() => { const q = (s) => document.querySelector(s), Ma = window.__game?.pelotaMatch; if (Ma?.game && q('[data-pel-go]')) { q('[data-pel-go]').click(); return 'J'; } if (q('.lg-root:not(.out) .c3-jugar')) q('.lg-root:not(.out) .c3-jugar').click(); else if (q('[data-a=ok]')) q('[data-a=ok]').click(); return ''; }); if (e === 'J') break; await p.waitForTimeout(500); }
+  // (el partido, ya peloteando: el juego juega solo un rato y se saca cuando la pelota está en juego)
+  await p.evaluate(() => { const g = window.__game?.pelotaMatch?.game; if (g) g.autoplay = true; });
+  for (let i = 0; i < 120; i++) { const f = await p.evaluate(() => window.__game?.pelotaMatch?.game?.phase); if (f === 'rally' && i > 30) break; await p.waitForTimeout(500); }
+  await p.waitForTimeout(600); await p.screenshot({ path: `${OUT}/${n}-4-partido.png` });
+  console.log(n, 'hecho'); await p.close();
+}
+await b.close(); srv.close();
+// (el gráfico destacado de Google Play: la portada de las tiendas, con el título a la izquierda)
+const fondo = await sharp(join(RAIZ, 'src/assets/pelota/fondos/hp/leyendas-tienda.webp')).resize(1024, 500, { fit: 'cover', position: 'right' }).toBuffer();
+const tit = await sharp(join(RAIZ, 'public/pilota/titulo.webp')).resize({ width: 420 }).png().toBuffer(), tm = await sharp(tit).metadata();
+await sharp(fondo).composite([{ input: tit, left: 36, top: Math.round((500 - tm.height) / 2) }]).png().toFile(join(D, 'graficos/grafico-google-play-1024x500.png'));
+console.log('capturas en', OUT);

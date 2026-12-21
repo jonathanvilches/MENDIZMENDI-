@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Herri Pilota</string>
+    <string name="title_activity_main">Herri Pilota</string>
+    <string name="package_name">com.herripilota.app</string>
+    <string name="custom_url_scheme">com.herripilota.app</string>
+</resources>

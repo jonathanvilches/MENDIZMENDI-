@@ -95,6 +95,8 @@ const DATOS_PELOTA = {
     'Esku pilota Erdi Aroko pilota jokotik dator, tenisa sortu zen joko beretik.',
     'Txapeldunari frontoian bertan janzten diote txapela, finala irabazi bezain laster.'],
 };
+// (en la versión de las tiendas, sin los datos que nombran a un pelotari de verdad: allí las leyendas son inventadas, tiendas/LEEME.md)
+if (typeof __TIENDA__ !== 'undefined' && __TIENDA__) for (const k in DATOS_PELOTA) DATOS_PELOTA[k] = DATOS_PELOTA[k].filter(t => !/Retegi/.test(t));
 const DATOS_PASAKA = {
   es: ['La pasaka es pariente del jeu de paume francés y antecesora del tenis: de ahí viene el tanteo a 15, 30, 40 y juego.',
     'En Pamplona jugaban a pasaka los canónigos, en el claustro de la catedral. Hubo procesos por arremangarse la sotana para jugar mejor.',
@@ -494,7 +496,9 @@ async function boot() {
 }
 
 // versión web: el service worker guarda lo descargado (la segunda vez carga al momento y funciona sin conexión)
-if (typeof __WEB__ !== 'undefined' && __WEB__ && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+// (no en la app de las tiendas: el juego va dentro y se actualiza con la tienda; su envoltura nativa, web/nativo.js)
+if (typeof __TIENDA__ !== 'undefined' && __TIENDA__) import('./web/nativo.js').then(m => m.arranca()).catch(e => console.warn('app', e));
+else if (typeof __WEB__ !== 'undefined' && __WEB__ && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(e => console.warn('service worker', e)));
   watchUpdates();
 }
