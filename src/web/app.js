@@ -6,7 +6,8 @@
 let SI = null;
 export function appNativa() {
   if (SI !== null) return SI;
-  try { SI = !!(window.Capacitor?.isNativePlatform?.() || /HerrizherriApp/.test(navigator.userAgent) || new URLSearchParams(location.search).has('app') || sessionStorage.getItem('herrizherri-app') === '1'); }
+  // (la compilación de las tiendas, TIENDA=1, siempre es la app, aunque se abra en un navegador para probarla o sacar capturas)
+  try { SI = !!((typeof __TIENDA__ !== 'undefined' && __TIENDA__) || window.Capacitor?.isNativePlatform?.() || /HerrizherriApp/.test(navigator.userAgent) || new URLSearchParams(location.search).has('app') || sessionStorage.getItem('herrizherri-app') === '1'); }
   catch (e) { SI = false; }
   // (el ?app solo viene en la primera página: se recuerda en la sesión para las recargas)
   if (SI) try { sessionStorage.setItem('herrizherri-app', '1'); } catch (e) { }

@@ -4,7 +4,7 @@
 //  · iPad de 13" (App Store, si se ofrece en iPad): 2752×2064
 //  · teléfono Android (Google Play): 1920×1080
 // y el gráfico destacado de Google Play (1024×500) a partir de la portada de las tiendas. En cada aparato: la portada, el
-// menú de pelota y un partido en marcha. Salen en fichas/graficos/capturas.
+// menú de pelota, las leyendas y un partido en marcha. Salen en fichas/graficos/capturas.
 // Uso, desde tiendas/:  node fichas/capturas.mjs        (sirve www/ en el puerto 5191 mientras tanto)
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
@@ -31,8 +31,11 @@ for (const [n, w, h, dpr] of APARATOS) {
   await p.screenshot({ path: `${OUT}/${n}-1-portada.png` });
   await p.evaluate(() => document.querySelector('.hp-jugar')?.click()); await p.waitForSelector('.pm-pant', { timeout: 300000 }); await p.waitForTimeout(3000);
   await p.screenshot({ path: `${OUT}/${n}-2-menu.png` });
+  // (las leyendas, las inventadas de la app; y se cierra el panel para seguir)
+  await p.evaluate(() => document.querySelector('.pm-pant [data-tab=leyendas]')?.click()); await p.waitForTimeout(3000);
+  await p.screenshot({ path: `${OUT}/${n}-3-leyendas.png` });
+  for (let i = 0; i < 4 && await p.evaluate(() => !!document.querySelector('.lg-root:not(.out)')); i++) { await p.keyboard.press('Escape'); await p.waitForTimeout(900); }
   await p.evaluate(() => document.querySelector('.pm-pant [data-tab=jugar]')?.click()); await p.waitForTimeout(800);
-  await p.screenshot({ path: `${OUT}/${n}-3-jugar.png` });
   await p.evaluate(() => document.querySelector('[data-a=libre]')?.click());
   for (let i = 0; i < 300; i++) { const e = await p.evaluate(() => { const q = (s) => document.querySelector(s), Ma = window.__game?.pelotaMatch; if (Ma?.game && q('[data-pel-go]')) { q('[data-pel-go]').click(); return 'J'; } if (q('.lg-root:not(.out) .c3-jugar')) q('.lg-root:not(.out) .c3-jugar').click(); else if (q('[data-a=ok]')) q('[data-a=ok]').click(); return ''; }); if (e === 'J') break; await p.waitForTimeout(500); }
   // (el partido, ya peloteando: el juego juega solo un rato y se saca cuando la pelota está en juego)

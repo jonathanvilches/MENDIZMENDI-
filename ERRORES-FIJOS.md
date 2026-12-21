@@ -9,6 +9,8 @@ Cada error de esta lista ya se arregló y tiene una prueba que lo vigila. **Nada
 - En pantalla, con la web compilada (`WEB=1 npx vite build`) servida en el puerto 5190: `node tools/prueba-botones.mjs`,
   `node tools/prueba-final.mjs`, `node tools/prueba-fijos.mjs`, `node tools/prueba-carga.mjs` y `node tools/prueba-rey.mjs` → las
   cinco tienen que acabar con `mal []` y `errores []`.
+- La app de las tiendas (CLAUDE.md, regla 8), con el puerto 5190 ya libre: `cd tiendas && node preparar-web.mjs && node probar-web.mjs`
+  → tiene que acabar con `FIN 0` (las tres pruebas «bien» y ningún archivo que falte).
 
 Si una falla, se arregla el juego, no la prueba. Y cuando el autor vea un error por segunda vez, se apunta aquí con su prueba.
 
@@ -30,6 +32,7 @@ Si una falla, se arregla el juego, no la prueba. Y cuando el autor vea un error 
 | 14 | Los frontones con las medidas del reglamento | 19 dic | `pelota/rules.js`, `pelota/court.js` | `pelota-frontones-juego` (en `errores-fijos`) |
 | 15 | El rey de la pista: los jueces se quedan en medio de la cancha | 20 dic, noche | `pelota/match.js`, `habraFila` (sin fila de salida en el rey, que no tiene sorteo) | `prueba-rey` R1 (al empezar a jugar, los dos jueces en sus sillas, fuera de la cancha) |
 | 16 | El rey de la pista: el pase para sacar del rival que entra, mal (la pelota flotando lejos de su mano y el brazo quieto) | 20 dic, noche | `pelota/match.js`, `olvidaFigura` (los huesos guardados eran los del que salía) | `prueba-rey` R2 (tras el cambio de rival, la pelota a menos de 30 cm de su mano al llevarla y al balancear, y el brazo balanceando) |
+| 17 | La app de las tiendas se queda atrás de la web: una leyenda nueva sin su inventada, la versión de Android y la de iOS distintas, el identificador de la app cambiado | 21 dic (el autor: «vayas actualizando a la par») | `src/data/leyendas.js`, `tiendas/` | `tienda-fija` (en `errores-fijos`) y `tiendas/probar-web.mjs` (la app compilada: carga, partido completo y el rey de la pista, sin archivos que falten) |
 
 ## Pruebas viejas que fallan desde antes
 

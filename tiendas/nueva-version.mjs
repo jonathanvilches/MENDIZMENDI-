@@ -21,20 +21,27 @@ if (existsSync(PBX)) {
   const p = readFileSync(PBX, 'utf8').replace(/MARKETING_VERSION = [^;]+;/g, `MARKETING_VERSION = ${v.version};`).replace(/CURRENT_PROJECT_VERSION = [^;]+;/g, `CURRENT_PROJECT_VERSION = ${v.build};`);
   writeFileSync(PBX, p);
 }
-const N = join(D, 'fichas/novedades'), f = join(N, `${v.version}.md`);
+const N = join(D, 'fichas/novedades'), f = join(N, `${v.version}.md`), PEND = join(N, 'pendientes.md');
 mkdirSync(N, { recursive: true });
+// (lo que se ha ido apuntando al publicar la web desde la última versión, fichas/novedades/pendientes.md: pasa a esta versión
+// como borrador y la lista se vacía)
+const pend = existsSync(PEND) ? readFileSync(PEND, 'utf8') : '', corte = pend.indexOf('## Líneas');
+const lineas = corte < 0 ? [] : pend.slice(corte).split('\n').filter(l => /^\s*-\s*\S/.test(l)).map(l => l.trim());
+const borrador = lineas.length ? `\nApuntado al publicar la web desde la versión anterior (borrador: júntalo en pocas frases y tradúcelo):\n${lineas.join('\n')}\n` : '';
 if (!existsSync(f)) writeFileSync(f, `# Novedades de la versión ${v.version}
 
 Lo que se pega en «Novedades de esta versión» (App Store Connect) y en «Notas de la versión» (Google Play Console).
 Como mucho 500 caracteres en Google Play. Frases cortas, lo que nota el jugador; sin nombres de personas reales ni marcas.
-
+${borrador}
 ## es-ES
-- 
+-
 
 ## eu
-- 
+-
 
 ## en-US
-- 
+-
 `);
-console.log(`Versión ${v.version} (compilación ${v.build}). Escribe las novedades en fichas/novedades/${v.version}.md`);
+else if (lineas.length) writeFileSync(f, readFileSync(f, 'utf8') + borrador);
+if (lineas.length) writeFileSync(PEND, pend.slice(0, corte) + '## Líneas\n\n');
+console.log(`Versión ${v.version} (compilación ${v.build}). Escribe las novedades en fichas/novedades/${v.version}.md${lineas.length ? ` (lleva ${lineas.length} líneas apuntadas al publicar la web)` : ''}`);

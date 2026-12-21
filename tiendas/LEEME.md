@@ -124,12 +124,14 @@ explicación (solo «Pelota en casa»; se procesa en el móvil).
 ## Actualizar la app (cada vez que el juego mejore)
 
 El juego de la app sale del mismo código que la web: lo que se arregla o se añade en el juego entra en la app en la
-siguiente versión, sin tocar nada de esta carpeta.
+siguiente versión, sin tocar nada de esta carpeta. Cada publicación de la web ya se prueba también como app
+(`CLAUDE.md`, regla 8) y deja una línea en `fichas/novedades/pendientes.md`: al sacar versión, esas líneas pasan solas
+al borrador de novedades.
 
 ```bash
 cd tiendas
 node nueva-version.mjs 1.1.0     # versión nueva (o sin número: misma versión, otra compilación)
-#   → escribe las novedades en fichas/novedades/1.1.0.md
+#   → escribe las novedades en fichas/novedades/1.1.0.md (trae lo apuntado en pendientes.md)
 node preparar-web.mjs            # compila el juego de ahora
 node probar-web.mjs              # tiene que salir todo «bien» y sin archivos que falten
 npx cap sync
@@ -148,5 +150,6 @@ icono: `npm run iconos`. Si se añade un recurso de terceros (foto, música, mod
 - [ ] Un partido entero en un iPhone y en un Android de verdad, saliendo a la pantalla de inicio en mitad (debe quedar en
       pausa y callado) y volviendo.
 - [ ] Nada nuevo con nombres, caras o marcas de verdad (pelotaris, patrocinadores, clubes): `legal/tiendas-herri-pilota.md`.
-- [ ] Novedades escritas en `fichas/novedades/<versión>.md`.
+- [ ] Novedades escritas en `fichas/novedades/<versión>.md`. En la primera subida (la 1.0.0) no hay novedades: deja
+      `fichas/novedades/pendientes.md` sin líneas, que todo lo de antes ya va dentro.
 - [ ] Capturas al día si ha cambiado mucho cómo se ve el juego.

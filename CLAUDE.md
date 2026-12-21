@@ -28,6 +28,8 @@ Varias ventanas de Claude trabajan a la vez sobre este repositorio, todas en `ma
    `fijos: todo correcto`, y con la web compilada en el puerto 5190, además de las dos de arriba, `node tools/prueba-fijos.mjs`,
    `node tools/prueba-carga.mjs` y `node tools/prueba-rey.mjs`, con `mal []` y `errores []`. Si una falla, se arregla el juego, no la
    prueba. Un error que el autor vea por segunda vez se apunta en `ERRORES-FIJOS.md` con una prueba que lo vigile.
+   Y, con el puerto 5190 ya libre, la app de las tiendas (regla 8): `cd tiendas && node preparar-web.mjs && node probar-web.mjs`, que
+   acaba con `FIN 0`.
 6. **Menos es más** (el autor, 20 nov 2026: «Quédate con esta frase, menos es más»). En cada pantalla, tarjeta o panel,
    solo lo que hace falta: nada de cajas dentro de cajas ni de dos cosas que digan lo mismo, y las fotos de fondo detrás
    de un velo oscuro, que se intuyan sin competir. Más imágenes que texto, sin quitar información clave.
@@ -35,6 +37,23 @@ Varias ventanas de Claude trabajan a la vez sobre este repositorio, todas en `ma
    mejor legibilidad y una mejor jerarquización del contenido»). En cada bloque, lo que manda (la cifra clave, el nombre, el
    titular) más grande y más grueso; lo secundario (rótulos, pueblo, puesto, notas), más pequeño y más fino. Nunca todo del
    mismo tamaño y peso.
+8. **La app de las tiendas va a la par de la web** (el autor, 21 dic 2026: «La idea es ir actualizando el juego mientras decido
+   sacarlo a la venta. Para que lo tengan en cuenta y vayas actualizando a la par»). Herri Pilota se va a vender en la App Store
+   y Google Play desde `tiendas/` (`tiendas/LEEME.md`), con el mismo código que la web y lo que cambia detrás de `__TIENDA__`.
+   Todo lo que se haga en Herri Pilota tiene que valer también allí:
+   - Nada con nombre, cara, voz o marca de una persona, club o patrocinador de verdad en la app. Si se añade a la web (una leyenda,
+     un texto, una camiseta), la app lleva su versión inventada: una leyenda nueva, también en `INVENTADAS` de
+     `src/data/leyendas.js`, en la misma fila.
+   - Nada que llame a servidores de fuera en la app (anuncios, estadísticas, cuentas): `nativo.js` y la política de privacidad
+     (`tiendas/privacidad/`, `src/web/pilotaLegal.js`) dicen que no se recoge nada. Si algún día hace falta, se cambian antes.
+   - Música, sonidos, fotos o modelos nuevos de terceros: con licencia que valga para «Herri Pilota» y vendida, apuntados en
+     `legal/registro-licencias.csv` y en los créditos de `src/web/pilotaLegal.js`.
+   - Si Herri Pilota empieza a usar una carpeta de `src/assets` que hoy es solo de Herriz Herri, se saca de `FUERA` en
+     `tiendas/preparar-web.mjs` (`probar-web.mjs` avisa de lo que falte).
+   - Quien publica la web añade una línea en `tiendas/fichas/novedades/pendientes.md` con lo que nota el jugador (corto, en
+     castellano): de ahí salen las novedades de la próxima versión de las tiendas (`tiendas/nueva-version.mjs`).
+   - El identificador de la app (`com.herripilota.app`) no se cambia nunca. Lo vigila `tools/tienda-fija.mjs`, dentro de
+     `errores-fijos.mjs`, con las leyendas y la versión.
 
 La web se compila con `WEB=1 npx vite build` (sale en `docs/`). `npx vite build` a secas hace el archivo único de descarga,
 que hoy falla al empaquetar y no hace falta para publicar.
