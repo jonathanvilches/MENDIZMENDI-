@@ -137,8 +137,12 @@ const SPLIT = 17.5, MATE_AI = { speed: 5.5, react: 0.25, error: 0.065, smart: 0.
 // y en cada parón volvía hasta un 15 %: la barra parecía quieta. Ahora todo golpe cuesta algo —más cuanto más fuerte: normal y normalPow—,
 // correr cuesta desde el trote, durante el tanto no se recupera y entre tantos poco —pausa—: la barra baja a lo largo del partido, y
 // mucho más a quien le hacen correr con dejadas y cortadas; los descansos son los que la devuelven de verdad)
+// (MÁS MARGEN —21 dic 2026, tarde; el autor: «el jugador se agota enseguida, se cansa muy rápido. Quizá deberíamos dar un poco más
+// margen»—: correr, trotar, esprintar y el golpe normal gastan un 40 % menos, la carrera a por una dejada un 30 % menos y entre tanto y
+// tanto se recupera hasta un 10 % —antes, 6—. Las cortadas, las dos paredes y el gancho siguen costando lo mismo: hacer correr al rival
+// sigue cansándole más que pelotear)
 const EN = { cortada: 0.05, cortPow: 0.025, racha: 0.75, rachaT: 9, dos: 0.035, cortDos: 0.065, gancho: 0.03, volea: 0.01, dejada: 0.01, rebote: 0.02,
-  normal: 0.003, normalPow: 0.008, trote: 0.006, run: 0.028, caza: 0.13, rally: 0, rest: 0.06, pausa: 0.06, low: 0.5, esprint: 0.03, esprintMin: 0.08 };
+  normal: 0.0018, normalPow: 0.005, trote: 0.0036, run: 0.017, caza: 0.09, rally: 0, rest: 0.1, pausa: 0.1, low: 0.5, esprint: 0.018, esprintMin: 0.08 };
 // los descansos: el reglamento de juego de la Federación Navarra de Pelota da a cada equipo hasta cinco descansos de un
 // minuto en el partido; aquí, en proporción a los tantos (5 a 22 tantos: en uno a 5, uno; a 7 o a 9, dos). Se piden entre
 // tanto y tanto. El que descansa recupera mucho; el otro, que también para, algo. Ese minuto pasa en unos segundos:
