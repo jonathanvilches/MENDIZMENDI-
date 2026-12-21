@@ -361,25 +361,37 @@ function normalPiel(m, i, out) {
   for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (!w) continue; const bi = si.getComponent(i, k); _kM2.multiplyMatrices(sk.bones[bi].matrixWorld, sk.boneInverses[bi]); out.addScaledVector(_kN3.copy(_kN2).transformDirection(_kM2), w); }
   return out.transformDirection(m.bindMatrixInverse).transformDirection(m.matrixWorld);
 }
+// (UNA VEZ POR MODELO Y SIN DEFORMAR LA MALLA —21 dic 2026; el autor: «El juego tiene que ir súper fluido»—. Antes, la primera vez que cada
+// personaje la necesitaba, en mitad del partido, se deformaba la malla entera punto por punto —100.000 en los pelotaris— y la imagen se
+// paraba de 50 a 150 ms. Ahora cada punto va en los ejes de su hueso desde la postura de origen —la de la malla, con bindMatrix y la
+// inversa del hueso—, que es lo mismo para los puntos que mueve un solo hueso y casi lo mismo para los demás; y como no depende de la
+// postura, se guarda por malla —pielDeMalla— y todos los personajes con ese modelo la comparten, en este partido y en los siguientes)
+const pielDeMalla = new WeakMap();
+function pielBase(m) {
+  let B = pielDeMalla.get(m.geometry); if (B !== undefined) return B;
+  const sk = m.skeleton, g = m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, pa = g.attributes.position, na = g.attributes.normal;
+  if (!si || !sw || !pa || !na) { pielDeMalla.set(g, null); return null; }
+  const mats = sk.boneInverses.map(bi => new THREE.Matrix4().multiplyMatrices(bi, m.bindMatrix)), cuerpo = [], mano = { Left: [], Right: [] }, N = pa.count;
+  for (let i = 0; i < N; i++) { let bj = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > bw) { bw = w; bj = si.getComponent(i, k); } } const b = sk.bones[bj]; if (!b) continue; const n = b.name;
+    const es = /Hand/.test(n) ? 2 : /Hips|UpLeg|Leg$|Spine/.test(n) && !/Arm|Shoulder|Head|Neck/.test(n) ? 1 : 0; if (!es) continue;
+    const p = new THREE.Vector3().fromBufferAttribute(pa, i).applyMatrix4(mats[bj]);
+    if (es === 2) { mano[/Left/.test(n) ? 'Left' : 'Right'].push({ j: bj, p, f: DEDO(n) }); continue; }
+    cuerpo.push({ j: bj, p, n: new THREE.Vector3().fromBufferAttribute(na, i).transformDirection(mats[bj]) }); }
+  // (un punto por cada centímetro de piel —los de las mallas de Meshy están mucho más juntos—; en metros, con la escala de los huesos de este
+  // personaje, que es la de todos los que llevan el modelo)
+  const escB = new Map(), escDe = (j) => { let e = escB.get(j); if (e == null) escB.set(j, e = sk.bones[j].matrixWorld.getMaxScaleOnAxis() || 1); return e; };
+  const ralo = (L, paso) => { const vistos = new Set(); return L.filter(x => { const q = paso / escDe(x.j), k = x.j + ':' + Math.round(x.p.x / q) + ',' + Math.round(x.p.y / q) + ',' + Math.round(x.p.z / q); if (vistos.has(k)) return false; vistos.add(k); return true; }); };
+  B = { cuerpo: ralo(cuerpo, 0.01), mano: { Left: ralo(mano.Left, 0.008), Right: ralo(mano.Right, 0.008) } };
+  pielDeMalla.set(g, B); return B;
+}
 function pielCuerpo(o) {
   if (o.userData._piel !== undefined) return o.userData._piel;
-  o.updateMatrixWorld(true); const cuerpo = [], mano = { Left: [], Right: [] };
-  o.traverse(m => { if (!m.isSkinnedMesh || !m.skeleton) return; const sk = m.skeleton, g = m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight; if (!si || !sw || !g.attributes.normal) return;
-    const N = g.attributes.position.count;
-    for (let i = 0; i < N; i++) { let bj = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > bw) { bw = w; bj = si.getComponent(i, k); } } const b = sk.bones[bj]; if (!b) continue; const n = b.name;
-      const es = /Hand/.test(n) ? 2 : /Hips|UpLeg|Leg$|Spine/.test(n) && !/Arm|Shoulder|Head|Neck/.test(n) ? 1 : 0; if (!es) continue;
-      m.getVertexPosition(i, _kV).applyMatrix4(m.matrixWorld); _kM.copy(b.matrixWorld).invert(); const p = _kV.clone().applyMatrix4(_kM);
-      if (es === 2) { mano[/Left/.test(n) ? 'Left' : 'Right'].push({ b, p, f: DEDO(n) }); continue; }
-      if (!normalPiel(m, i, _kN)) continue; b.getWorldQuaternion(_kQ).invert(); cuerpo.push({ b, p, n: _kN.clone().applyQuaternion(_kQ).normalize() }); } });
-  if (cuerpo.length < 100 || !mano.Left.length) return (o.userData._piel = null);
-  // (MÁS LIGERO. El autor, 15 dic 2026: «actualmente el juego va muy lento»; medido con el perfil de la CPU —tools/_tmp-ver/perf.mjs—, esta
-  // medida se comía el 58 % del tiempo del partido: cada vez llevaba todos los puntos de la piel —miles— con su hueso y, por cada uno, volvía a
-  // calcular el giro del hueso. Ahora, al prepararla, un punto por cada centímetro de piel —los de las mallas de Meshy están mucho más juntos—;
-  // los puntos, por huesos, con su centro y lo que abarcan, para saltarse los que quedan lejos de las manos; y el giro, una vez por hueso)
-  // (paso en metros; los puntos van en los ejes de su hueso, que puede tener escala —los de Meshy, a 0,01—)
-  const escB = new Map(), escDe = (b) => { let e = escB.get(b); if (e == null) escB.set(b, e = b.matrixWorld.getMaxScaleOnAxis() || 1); return e; };
-  const ralo = (L, paso) => { const vistos = new Set(); return L.filter(x => { const q = paso / escDe(x.b), k = x.b.id + ':' + Math.round(x.p.x / q) + ',' + Math.round(x.p.y / q) + ',' + Math.round(x.p.z / q); if (vistos.has(k)) return false; vistos.add(k); return true; }); };
-  const cu = ralo(cuerpo, 0.01), mn = { Left: ralo(mano.Left, 0.008), Right: ralo(mano.Right, 0.008) };
+  o.updateMatrixWorld(true); const cu = [], mn = { Left: [], Right: [] };
+  o.traverse(m => { if (!m.isSkinnedMesh || !m.skeleton) return; const B = pielBase(m); if (!B) return; const bs = m.skeleton.bones;
+    for (const c of B.cuerpo) if (bs[c.j]) cu.push({ b: bs[c.j], p: c.p, n: c.n });
+    for (const lado of ['Left', 'Right']) for (const h of B.mano[lado]) if (bs[h.j]) mn[lado].push({ b: bs[h.j], p: h.p, f: h.f }); });
+  if (cu.length < 100 || !mn.Left.length) return (o.userData._piel = null);
+  // (los puntos, por huesos, con su centro y lo que abarcan, para saltarse los que quedan lejos de las manos; y el giro, una vez por hueso)
   const grupos = new Map(); cu.forEach((c, k) => { let G = grupos.get(c.b); if (!G) grupos.set(c.b, G = { b: c.b, k: [], c: new THREE.Vector3(), r: 0 }); G.k.push(k); G.c.add(c.p); });
   for (const G of grupos.values()) { G.c.multiplyScalar(1 / G.k.length); for (const k of G.k) G.r = Math.max(G.r, cu[k].p.distanceTo(G.c)); }
   return (o.userData._piel = { cuerpo: cu, mano: mn, grupos: [...grupos.values()], P: new Float32Array(cu.length * 3), N: new Float32Array(cu.length * 3), grid: new Map() });
@@ -421,14 +433,18 @@ function manosDentro(o) {
 // sectores de 7,5°, en los ejes del hueso de la cabeza, el más alejado de cada sector, para quedarse siempre por fuera)
 const _cV = new THREE.Vector3(), _cW = new THREE.Vector3(), _cM = new THREE.Matrix4(), CAB_NE = 24, CAB_NA = 48;
 const cabBin = (d) => { const e = Math.min(CAB_NE - 1, Math.max(0, Math.floor((Math.asin(THREE.MathUtils.clamp(d.y, -1, 1)) / Math.PI + 0.5) * CAB_NE))), a = Math.floor((((Math.atan2(d.z, d.x) / (2 * Math.PI)) + 1) % 1) * CAB_NA) % CAB_NA; return e * CAB_NA + a; };
+const cabezaDeMalla = new WeakMap();   // (por malla y hueso de la cabeza: los puntos en sus ejes, desde la postura de origen —como pielBase—)
 function mapaCabeza(o, cab) {
   if (o.userData._mapaCab !== undefined) return o.userData._mapaCab;
-  cab.updateMatrixWorld(true); _cM.copy(cab.matrixWorld).invert(); const P = [], NN = [];
-  o.traverse(m => { if (!m.isSkinnedMesh || !m.skeleton) return; const sk = m.skeleton, g = m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight; if (!si || !sw) return;
-    const N = g.attributes.position.count; cab.getWorldQuaternion(_eQ).invert();
-    // (cada punto, con hacia dónde mira —la piel, el pelo o la boina—: la normal de la malla deformada, normalPiel)
-    for (let i = 0; i < N; i++) { let wc = 0; for (let k = 0; k < 4; k++) { const b = sk.bones[si.getComponent(i, k)]; if (b && /Head/.test(b.name) && !/Hand/.test(b.name)) wc += sw.getComponent(i, k); }
-      if (wc < 0.5) continue; m.getVertexPosition(i, _cV).applyMatrix4(m.matrixWorld).applyMatrix4(_cM); P.push(_cV.clone()); NN.push(normalPiel(m, i, new THREE.Vector3())?.applyQuaternion(_eQ) || new THREE.Vector3()); } });   // (con la boina y el pelo, aunque no vayan del todo pegados a la cabeza)
+  const P = [], NN = [];
+  o.traverse(m => { if (!m.isSkinnedMesh || !m.skeleton) return; const sk = m.skeleton, g = m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, pa = g.attributes.position, na = g.attributes.normal; if (!si || !sw) return;
+    const jc = sk.bones.indexOf(cab); if (jc < 0) return;
+    let porCab = cabezaDeMalla.get(g); if (!porCab) cabezaDeMalla.set(g, porCab = new Map()); let L = porCab.get(jc);
+    if (!L) { L = { P: [], N: [] }; porCab.set(jc, L); const M = new THREE.Matrix4().multiplyMatrices(sk.boneInverses[jc], m.bindMatrix), N = pa.count;
+      // (cada punto, con hacia dónde mira —la piel, el pelo o la boina—: la normal de la malla)
+      for (let i = 0; i < N; i++) { let wc = 0; for (let k = 0; k < 4; k++) { const b = sk.bones[si.getComponent(i, k)]; if (b && /Head/.test(b.name) && !/Hand/.test(b.name)) wc += sw.getComponent(i, k); }
+        if (wc < 0.5) continue; L.P.push(new THREE.Vector3().fromBufferAttribute(pa, i).applyMatrix4(M)); L.N.push(na ? new THREE.Vector3().fromBufferAttribute(na, i).transformDirection(M) : new THREE.Vector3()); } }   // (con la boina y el pelo, aunque no vayan del todo pegados a la cabeza)
+    for (const v of L.P) P.push(v.clone()); for (const v of L.N) NN.push(v.clone()); });
   if (P.length < 50) return (o.userData._mapaCab = null);
   const c = new THREE.Vector3(); for (const v of P) c.add(v); c.multiplyScalar(1 / P.length);
   for (let k = 0; k < NN.length; k++) { if (NN[k].lengthSq() < 1e-12) NN[k].copy(P[k]).sub(c); NN[k].normalize(); }

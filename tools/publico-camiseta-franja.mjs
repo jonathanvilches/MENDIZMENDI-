@@ -73,9 +73,9 @@ for (const f of process.argv.slice(2)) {
       if (c >= 4) nuevo.push([k, r / c, g / c, b / c]); }
     for (const [k, r, g, b] of nuevo) { data[k * C] = r; data[k * C + 1] = g; data[k * C + 2] = b; tela[k] = 1; raya[k] = 0; }
     if (!nuevo.length) break; }
-  // 2. la franja: la tela del tronco a esa altura, más oscura; y sus dos filos, blancos con la luz de la tela. Con bordes suaves: cada píxel,
+  // 2. la franja: la tela del tronco a esa altura, más oscura (en la colorada, bastante más: el rojo ya es oscuro y si no, no se veía); y sus dos filos, blancos con la luz de la tela. Con bordes suaves: cada píxel,
   //    según cuánto de él cae dentro (la parte de franja, la de filo y la de tela)
-  let franja = 0; const OSC = rojo ? [0.72, 0.58, 0.62] : [0.85, 0.58, 0.78], cl = (x) => Math.min(1, Math.max(0, x));
+  let franja = 0; const OSC = rojo ? [0.5, 0.42, 0.46] : [0.85, 0.58, 0.78], cl = (x) => Math.min(1, Math.max(0, x));
   for (let k = 0; k < W * H; k++) { if (!tela[k] || hy[k] < 0 || hb[k] > 0.5) continue; const d = Math.abs(hy[k] - CEN), g = paso(k);
     const dentro = cl((MED - d) / g + 0.5), conFilo = cl((MED + FILO - d) / g + 0.5); if (conFilo <= 0) continue;
     const lum = (0.2126 * data[k * C] + 0.7152 * data[k * C + 1] + 0.0722 * data[k * C + 2]) / 255, base = rojo ? 0.2 : 0.42, kk = Math.min(1.15, Math.max(0.7, lum / base)), blanco = Math.min(255, 236 * kk);

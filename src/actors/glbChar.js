@@ -1612,8 +1612,11 @@ export class GlbChar {
     // en muchas ocasiones con los ojos cerrados». Se reconocen por su nombre y quedan ocultos salvo al parpadear: _lid)
     // (14 dic 2026: los de Meshy, en muchos personajes, caían fuera de los ojos —en la boca de Nekane, en el bigote de Koldo, medio ojo
     // tapado con un corte en varios pelotaris—: se ocultan y cada personaje lleva los suyos, hechos sobre sus propios ojos; parpados.js)
+    // (SIN PÁRPADOS —21 dic 2026; el autor: «Quita los párpados»—: los de Meshy fuera —parpados.js— y, en los modelos que los traen hechos a
+    // mano, el abierto se queda siempre puesto —es parte de la cara— y el cerrado y el entornado, fuera; nadie parpadea)
     parpadosLuego(gltf, this);
-    if (!this.groups.lid) { const L = []; this.root.traverse(o => { if (/^Eyelid_(Closed|Half|Open)$/.test(o.name)) L.push(o); }); if (L.length) { this.groups.lid = L; for (const o of L) o.visible = o.name === 'Eyelid_Open'; } }
+    { const fuera = []; this.root.traverse(o => { if (/^Eyelid_Open$/.test(o.name)) o.visible = true; else if (/^Eyelid_(Closed|Half)$/.test(o.name)) fuera.push(o); });
+      for (const o of fuera) { o.parent?.remove(o); if (this.meshes[o.name] === o) delete this.meshes[o.name]; } this.groups.lid = []; }
     if (!Object.values(this.meshes).some(m => m.isMesh && m.castShadow)) this.root.traverse(o => { if (o.isMesh) { o.castShadow = true; delete o.userData.noShadow; } });
     // (cuerpo firme, loadMeshy PIEL_RIGIDA: la sombra con la misma piel y las clavículas, con su reposo, para pasar su giro
     // al brazo en cada fotograma)
@@ -2937,22 +2940,31 @@ function palmaHuesos(mesh, hand) {
 /** Los puntos de la malla que mueve una mano (ella y sus dedos, y los tacos que lleve), cada uno pegado al hueso que más
  *  lo mueve: así se sabe dónde está la mano de verdad en cada imagen con un solo producto por punto, sin deformar la malla
  *  entera. [{ b: hueso, p: Float32Array x,y,z en el espacio de ese hueso }], o null si no se puede saber */
+// (por malla y hueso de la mano, una vez por modelo: los personajes con el mismo modelo comparten los puntos —solo cambia de quién son los
+// huesos—. Antes se recorrían los 100.000 puntos de la malla por cada personaje, la primera vez que tocaba la pelota, en mitad del partido:
+// un tirón de la imagen; 21 dic 2026, «El juego tiene que ir súper fluido»)
+const manoDeMalla = new WeakMap();
 export function manoPuntos(root, hand) {
-  const L = [], v = new THREE.Vector3();
+  const L = [];
   root.traverse(o => {
     if (!o.isSkinnedMesh || !o.skeleton) return;
-    const bs = o.skeleton.bones; if (!bs.includes(hand)) return;
+    const bs = o.skeleton.bones, jh = bs.indexOf(hand); if (jh < 0) return;
     const P = o.geometry.attributes.position, SI = o.geometry.attributes.skinIndex, SW = o.geometry.attributes.skinWeight; if (!P || !SI || !SW) return;
-    const sub = new Set(); bs.forEach((b, i) => { for (let x = b; x; x = x.parent) if (x === hand) { sub.add(i); break; } });
-    const porHueso = new Map();
-    for (let i = 0; i < P.count; i++) {
-      let w = 0, dom = -1, dw = 0;
-      for (let k = 0; k < 4; k++) { const j = SI.getComponent(i, k), x = SW.getComponent(i, k); if (sub.has(j)) w += x; if (x > dw) { dw = x; dom = j; } }
-      if (w < 0.5 || dom < 0) continue;
-      v.fromBufferAttribute(P, i).applyMatrix4(o.bindMatrix).applyMatrix4(o.skeleton.boneInverses[dom]);
-      let a = porHueso.get(dom); if (!a) porHueso.set(dom, a = []); a.push(v.x, v.y, v.z);
+    let porMano = manoDeMalla.get(o.geometry); if (!porMano) manoDeMalla.set(o.geometry, porMano = new Map());
+    let base = porMano.get(jh);
+    if (!base) {
+      const v = new THREE.Vector3(), sub = new Set(); bs.forEach((b, i) => { for (let x = b; x; x = x.parent) if (x === hand) { sub.add(i); break; } });
+      const porHueso = new Map();
+      for (let i = 0; i < P.count; i++) {
+        let w = 0, dom = -1, dw = 0;
+        for (let k = 0; k < 4; k++) { const j = SI.getComponent(i, k), x = SW.getComponent(i, k); if (sub.has(j)) w += x; if (x > dw) { dw = x; dom = j; } }
+        if (w < 0.5 || dom < 0) continue;
+        v.fromBufferAttribute(P, i).applyMatrix4(o.bindMatrix).applyMatrix4(o.skeleton.boneInverses[dom]);
+        let a = porHueso.get(dom); if (!a) porHueso.set(dom, a = []); a.push(v.x, v.y, v.z);
+      }
+      base = [...porHueso].map(([j, a]) => ({ j, p: new Float32Array(a) })); porMano.set(jh, base);
     }
-    for (const [j, a] of porHueso) L.push({ b: bs[j], p: new Float32Array(a) });
+    for (const { j, p } of base) if (bs[j]) L.push({ b: bs[j], p });
   });
   return L.length ? L : null;
 }

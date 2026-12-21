@@ -114,7 +114,9 @@ export function camisetaReal(m, THREE) {
   // (el color más oscuro del material —el de los puntos del camuflaje de antes— es ahora el de la banda y el cuello; la raya ya no se usa)
   // (en la colorada ese rojo apenas se distinguía del fondo: la banda, como mucho con la mitad de luz que el fondo; la azul ya tiene menos)
   const col = C(c.color, [0, 0.53, 0.92]), banda = C(c.puntos, c.color || [0, 0.3, 0.7]);
-  const luz = (k) => 0.2126 * k.r + 0.7152 * k.g + 0.0722 * k.b, r = luz(banda) / Math.max(luz(col), 1e-4); if (r > 0.5) banda.multiplyScalar(0.5 / r);
+  // (la franja, a la mitad de luz que el fondo; en la colorada, a algo más de un tercio: el rojo ya es oscuro y, con la mitad, de espaldas y
+  // de lejos la franja casi no se veía —21 dic 2026—)
+  const luz = (k) => 0.2126 * k.r + 0.7152 * k.g + 0.0722 * k.b, lc = luz(col), obj = lc < 0.2 ? 0.36 : 0.5, r = luz(banda) / Math.max(lc, 1e-4); if (r > obj) banda.multiplyScalar(obj / r);
   const U = { uMzCam: { value: col }, uMzPuntos: { value: banda } };
   m.userData.camisetaU = U;
   const antes = m.onBeforeCompile, clave = m.customProgramCacheKey?.bind(m);
@@ -124,7 +126,7 @@ export function camisetaReal(m, THREE) {
     sh.vertexShader = DECL_V + sh.vertexShader.replace('void main() {', 'void main() {\n\tvMzCam = _camiseta; vMzCam2 = _camiseta2; vMzE = vec4(_estampa.xyz * 0.6, _estampa.w); vMzMu = _muneca;');
     sh.fragmentShader = DECL_F + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>' + MAPA).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + LUZ);
   };
-  m.customProgramCacheKey = () => (clave ? clave() : '') + '|camiseta7';
+  m.customProgramCacheKey = () => (clave ? clave() : '') + '|camiseta8';
   m.needsUpdate = true;
   return true;
 }

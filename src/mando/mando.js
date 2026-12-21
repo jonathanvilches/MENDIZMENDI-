@@ -245,6 +245,8 @@ function pinta() {
   o.querySelector('.mnd-pide').hidden = !S.pide;
 }
 function cierraPanel() { S.ui?.remove(); S.ui = null; removeEventListener('keydown', teclas, true); }
+/** Cierra la pregunta «¿Juegas con el móvil de mando?» si sigue abierta (al entrar al menú desde la portada: nunca se queda encima del menú). */
+export function cierraOferta() { if (S.ui?.classList.contains('mnd-of')) cierraPanel(); }
 const teclas = (e) => { if (e.key === 'Escape' && e.isTrusted) { e.stopImmediatePropagation(); cierraPanel(); } };
 /** Abre el panel del mando en el móvil (y prepara el código si aún no lo hay). */
 export function abrirMando() {
@@ -290,13 +292,15 @@ export function abrirMando() {
 const NO_OFRECER = 'herrizherri-mando-noofrecer', OFRECIDO = 'herrizherri-mando-ofrecido';
 export function ofrecerMando(puede = () => true) {
   if (typeof __AF__ !== 'undefined' && __AF__) return;
-  try { if (localStorage.getItem(NO_OFRECER) || sessionStorage.getItem(OFRECIDO)) return; } catch (e) { return; }
+  // (UNA SOLA VEZ, no en cada visita —21 dic 2026: salía encima del menú cada vez que se abría el juego en el ordenador—; luego, el botón del
+  // mando de la portada y del menú. Y lo que ya se ofreció en esta sesión, como antes)
+  try { if (localStorage.getItem(NO_OFRECER) || localStorage.getItem(OFRECIDO) || sessionStorage.getItem(OFRECIDO)) return; } catch (e) { return; }
   let n = 0;
   const intenta = () => {
     if (S.estado === 'ok' || S.auto || S.ui || guardado()?.emparejado) return;
     const ocupado = document.querySelector('.onb, .mg-overlay, .mnd-ov, .lam-view, .lang-pick, [role="dialog"][aria-modal="true"]');
     if (!puede() || ocupado) { if (++n < 40) setTimeout(intenta, 1500); return; }
-    try { sessionStorage.setItem(OFRECIDO, '1'); } catch (e) { }
+    try { sessionStorage.setItem(OFRECIDO, '1'); localStorage.setItem(OFRECIDO, '1'); } catch (e) { }
     css();
     const o = S.ui = el(`<div class="mnd-ov mnd-of" role="dialog" aria-modal="true" aria-labelledby="mndOfT" tabindex="-1"><div class="mnd-card">
       <div class="mnd-of-ico" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="13" width="40" height="22" rx="5"/><path d="M14 20v8M10 24h8"/><circle cx="32" cy="21.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="37" cy="26.5" r="1.6" fill="currentColor" stroke="none"/><path d="M41 19v10" stroke-width="2" opacity=".55"/></svg></div>

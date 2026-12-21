@@ -1,3 +1,4 @@
+// (DESDE EL 21 DIC 2026 EL JUEGO NO LOS PONE: el autor, «Quita los párpados»; ver parpadosLuego, abajo.)
 // PÁRPADOS PROPIOS (14 dic 2026, el autor: «No admito errores»). Los párpados de parpadear que trae Meshy (Eyelid_Closed y
 // Eyelid_Half) están mal puestos en muchos personajes: a Nekane le caen en la boca, a Koldo en el bigote, a Patxi no le tapan
 // los ojos y a varios pelotaris les tapan medio ojo con un corte. Cada 2–5 s, al parpadear, se veía ese fallo en la cara.
@@ -206,29 +207,19 @@ export function montaParpados(gltf, root) {
   return !!pon(pp, root);
 }
 
-// (en el juego, sin parar la carga: los de Meshy se ocultan ya y los propios se hacen en un rato libre, de uno en uno; hasta entonces el
-// personaje no parpadea)
-const cola = []; let andando = false;
-const libre = (f) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 60));
-function sigue() {
-  if (!cola.length) { andando = false; return; } andando = true;
-  libre(() => { const [gltf, ch] = cola.shift();
-    try { const pp = calculaYa(gltf), L = pp && pon(pp, ch.root); if (L) ch.ponParpados(L); } catch (e) { console.warn('párpados propios:', e.message); }
-    sigue(); });
-}
 // (FUERA DE LA MEMORIA los de Meshy: ya no se enseñan nunca y cada uno es una copia entera de la cara —de 30.000 a 45.000 puntos, dos
 // mallas por párpado—; en el iPhone, unos 25 MB en el partido que solo ocupaban sitio. 17 dic 2026, el autor: «He empezado a jugar un
 // partido y se me ha reiniciado el juego». Se quitan del modelo guardado —gltf.scene, para los personajes que vengan— y de este; el
 // modelo recuerda que los tenía —userData.parpadosMeshy—, para seguir poniendo los propios)
 const quitaMeshy = (root, L, ch = null) => { for (const o of L) { o.parent?.remove(o); o.traverse(m => { if (ch?.meshes?.[m.name] === m) delete ch.meshes[m.name]; }); } };
-/** Para GlbChar: quita los párpados de Meshy y le pone los propios en cuanto haya un rato. Devuelve si tenía de Meshy. */
+/** Para GlbChar: quita los párpados de Meshy. Devuelve si los tenía. Los propios ya no se ponen: SIN PÁRPADOS (21 dic 2026; el autor: «Quita
+ *  los párpados»): nadie parpadea, y el partido se ahorra su cálculo —seis lienzos de 8 MB y la cara entera recorrida por cada modelo, en
+ *  mitad del partido— y sus dos mallas por personaje. Lo de arriba (montaParpados) se queda para las herramientas de tools/pelo. */
 export function parpadosLuego(gltf, ch) {
   const viejos = deMeshy(ch.root), ud = gltf.userData || (gltf.userData = {});
   if (!viejos.length && !ud.parpadosMeshy) return false;
   if (!ud.parpadosMeshy) { const enModelo = deMeshy(gltf.scene); if (enModelo.length) { quitaMeshy(gltf.scene, enModelo); ud.parpadosMeshy = true; } }
   quitaMeshy(ch.root, viejos, ch);
   ch.groups.lid = [];
-  const pp = cache.get(gltf);
-  if (pp !== undefined) { const L = pp && pon(pp, ch.root); if (L) ch.ponParpados(L); return true; }
-  cola.push([gltf, ch]); if (!andando) sigue(); return true;
+  return true;
 }

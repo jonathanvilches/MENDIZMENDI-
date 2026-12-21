@@ -10,6 +10,9 @@
 // pelotaris inventados, dos de ellas mujeres, con cuerpo de deportista normal («Que haya también mujeres en la portada», «Que los
 // personajes no estén tan musculados»), a 4096 px («Todo en la mayor calidad posible»)
 import fondo from '../assets/pelota/fondos/hp/leyendas.webp';
+// (y la misma a 2560 px, para el móvil y los ordenadores normales: a ese ancho la pantalla no pide más y, descomprimida, son 14 MB en vez de
+// 36; 21 dic 2026, la memoria del iPhone. La de 4096, para pantallas grandes de mucha densidad)
+import fondo2560 from '../assets/pelota/fondos/hp/leyendas-2560.webp';
 import { offer, openInstall } from './install.js';
 import { isEU } from '../i18n.js';
 import { paginaNueva } from './update.js';
@@ -138,7 +141,7 @@ export function pilotaInicio({ listo = Promise.resolve(), jugar = null, carga = 
   const eu = isEU(), el = document.createElement('div'); el.id = 'hp-inicio'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Herri Pilota');
   const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>';
   const BOLA = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M5.5 7.5c4 1.5 9 1.5 13 0M5.5 16.5c4-1.5 9-1.5 13 0"/></svg>';
-  el.innerHTML = `<img class="hp-fondo" src="${fondo}" alt="" decoding="async"><i class="hp-velo"></i><i class="hp-haz"></i>
+  el.innerHTML = `<img class="hp-fondo" src="${fondo2560}" srcset="${fondo2560} 2560w, ${fondo} 4096w" sizes="100vw" alt="" decoding="async"><i class="hp-velo"></i><i class="hp-haz"></i>
     <div class="hp-cab"><span class="hp-bola" aria-hidden="true"><i></i></span><span class="hp-golpe" aria-hidden="true"></span><small>${eu ? 'Esku pilota' : 'Pelota a mano'}</small><h1>Herri<br>Pilota</h1>
       <p>${eu ? 'Txapelketak, benetako azokak eta frontoi mitikoak' : 'Campeonatos, las ferias de verdad y los frontones míticos'}</p>
       <span class="hp-nuevo"><b>${eu ? 'BERRIA' : 'NUEVO'}</b>${eu ? '17 kondairak, beren aurpegiarekin' : 'Las 17 leyendas, con su cara'}</span>
@@ -155,7 +158,9 @@ export function pilotaInicio({ listo = Promise.resolve(), jugar = null, carga = 
   let estado = 'carga', espera = false, fuera = false;
   // (al quitarse, el menú de detrás vuelve a hacer su entrada: se montó con la portada delante y nadie la vio)
   const reanima = () => { try { for (const r of document.querySelectorAll('.pel-root, .lg-root')) for (const a of r.getAnimations({ subtree: true })) { if (a.effect?.getComputedTiming?.().iterations !== Infinity) { a.currentTime = 0; a.play(); } } } catch (e) { } };
-  const entra = () => { if (fuera) return; fuera = true; el.classList.add('sale'); setTimeout(() => el.remove(), 320); reanima(); jugar?.(); };
+  const entra = () => { if (fuera) return; fuera = true; el.classList.add('sale'); setTimeout(() => el.remove(), 320); reanima(); jugar?.();
+    // (la pregunta del mando del móvil es solo de la portada: si sigue abierta al entrar, se cierra —21 dic 2026—)
+    if (mandoEspera) import('../mando/mando.js').then(m => m.cierraOferta()).catch(() => {}); };
   listo.then(() => { estado = 'listo'; if (espera) entra(); }, (e) => {
     console.warn('[Herri Pilota] carga', e); estado = 'fallo'; espera = false; el.classList.remove('hp-carga');
     b.classList.remove('espera'); b.removeAttribute('aria-busy'); b.innerHTML = `${PLAY}${eu ? 'Berriro saiatu' : 'Reintentar'}`;
@@ -177,7 +182,8 @@ export function pilotaInicio({ listo = Promise.resolve(), jugar = null, carga = 
   // (y a quien aún no lo usa se le pregunta una vez, como en Herrizherri, si quiere jugar con el móvil de mando: «¿Juegas con
   // el móvil de mando?», con «No volver a preguntar»; el autor: «que sea muy accesible y muy fácil conectar el móvil como mando»)
   if (MANDO_PC && !mandoEspera) { mandoEspera = true; (window.requestIdleCallback || setTimeout)(() => import('../mando/mando.js').then(m => { m.esperarMovil();
-    m.ofrecerMando(() => !!document.getElementById('hp-inicio') && !document.querySelector('#hp-inicio.espera, .lg-root:not(.out) .aj-hp')); }).catch(() => {}), { timeout: 4000 }); }
+    // (solo en la portada: con el menú o cualquier otra ventana abierta, no —21 dic 2026: salía encima del menú de Jugar—)
+    m.ofrecerMando(() => !!document.querySelector('#hp-inicio:not(.sale)') && !document.querySelector('#hp-inicio.espera, .lg-root:not(.out)')); }).catch(() => {}), { timeout: 4000 }); }
   setTimeout(() => b.focus({ preventScroll: true }), 50);
 }
 let mandoEspera = false;
