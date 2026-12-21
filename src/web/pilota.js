@@ -10,7 +10,7 @@
 // pelotaris inventados, dos de ellas mujeres, con cuerpo de deportista normal («Que haya también mujeres en la portada», «Que los
 // personajes no estén tan musculados»), a 4096 px («Todo en la mayor calidad posible»)
 // (y desde la tarde del 21 dic, con los pelotaris del propio juego, en su dibujo 3D: «prefiero que sean los propios pelotaris del juego
-// los que salgan en la portada del juego, porque ahora no pegan nada»; con los tacos de esparadrapo blanco, «Los tacos de las manos están mal»)
+// los que salgan en la portada del juego, porque ahora no pegan nada»; con los tacos de esparadrapo color carne en los dedos: «Los tacos de las manos están mal», «Los esparadrapos no son blancos»)
 import fondo from '../assets/pelota/fondos/hp/leyendas.webp';
 // (y la misma a 2560 px, para el móvil y los ordenadores normales: a ese ancho la pantalla no pide más y, descomprimida, son 14 MB en vez de
 // 36; 21 dic 2026, la memoria del iPhone. La de 4096, para pantallas grandes de mucha densidad)

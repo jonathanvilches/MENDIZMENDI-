@@ -41,8 +41,8 @@ El mismo 21 de diciembre, por la tarde, la portada de entrada (`hp/leyendas.webp
 pelotaris del propio juego («prefiero que sean los propios pelotaris del juego los que salgan en la portada del juego, porque
 ahora no pegan nada»): ElevenLabs, gemini-nano-banana-3 a 4K, con la portada anterior como composición y cinco figuras de las
 cartas como referencia (`figura-pelotari-chico4-rojo`, `chica4`, `chico2`, `chica5-rojo`, `chico1`). Dos retoques: brazos menos
-musculados y los tacos como de verdad —esparadrapo blanco en los dedos y la mano, sin el guante beis— («Los tacos de las manos
-están mal»).
+musculados y los tacos como de verdad —esparadrapo color carne en los dedos y la mano, sin el guante beis— («Los tacos de las manos
+están mal», «Los esparadrapos no son blancos»).
 
 El autor pidió el 17 de noviembre que fueran «frontones reales», calcados «centímetro a centímetro» de fotografías, y
 que para las portadas hubiera «frontones grandes, frontones cubiertos»; dijo «me valen el Ogueta y el Beotibar». El
