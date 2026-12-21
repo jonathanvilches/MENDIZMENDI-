@@ -9,3 +9,4 @@ antes ya va dentro.
 ## Líneas
 
 - (publicación 186) Portada nueva, con dos pelotaris mujeres; leyendas nuevas; página de privacidad y créditos en los ajustes.
+- (publicación 187) Camiseta nueva, de diseño propio: una franja en el pecho, en el partido, el público, las cartas y las portadas.
