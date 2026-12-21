@@ -14,3 +14,4 @@ antes ya va dentro.
 - (publicación 189) Más rápido: el menú sale antes al darle a Jugar y el partido va más ligero.
 - (publicación 190) Portada nueva con los pelotaris del juego, más público en la grada de los frontones de pueblo, el juego ya no se recarga una y otra vez al entrar, y la pantalla Jugar en dos páginas que se pasan de lado.
 - (publicación 191) El pelotari se cansa menos: más margen de energía en los peloteos.
+- (publicación 192) Súper golpe: los peloteos largos llenan la estrella del botón y, a tope, sale el golpe estrella de tu pelotari; el público se levanta a empujar en los tantos largos. Y la cámara se acerca cuando juegas al fondo.
