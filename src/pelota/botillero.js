@@ -14,6 +14,7 @@
 // match.js hace el fundido del descanso y sienta a los pelotaris; game/fronton.js pone a los botilleros.
 import { FR, RACHA, RACHA_POR, LEE, GOLPE_LEE } from '../data/botilleroFrases.js';
 import { COURT } from './rules.js';
+import { clave } from '../util/clave.js';
 
 /** Hacia dónde mira el que está sentado: hacia la cancha (la pared izquierda), en el giro de las figuras de match.js. */
 export const MIRA_SENTADO = -Math.PI / 2;
@@ -265,7 +266,7 @@ const num = (n, lang) => (NUM[lang] || [])[n] || String(n);
 // (lo que ya te ha dicho, también en partidos anteriores: las últimas frases, guardadas en este aparato, para no repetir
 // siempre lo mismo. De cada consejo hay varias frases y se elige una que no haya dicho hace poco; si las ha dicho todas,
 // la que dijo hace más tiempo)
-const MEM_K = 'herrizherri-botillero-dichos';
+const MEM_K = clave('botillero-dichos');
 let MEM = null;
 const memoria = () => {
   if (MEM) return MEM;

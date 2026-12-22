@@ -38,6 +38,7 @@ import { Post } from './post.js';
 import { H } from '../world/heightfield.js';
 import { VIENTO, sopla } from '../world/viento.js';
 import { NubesPueblo } from '../world/nubesPueblo.js';
+import { clave } from '../util/clave.js';
 
 const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
 // (algo que ya no se va a mover, colocado una vez y no en cada imagen; con hijos, también sus hijos directos. Lo que se
@@ -259,7 +260,7 @@ export class Runtime {
     // (el aligerado de un pueblo anterior sigue: si el ordenador no podía con aquel, tampoco con este)
     if (this.lite) this.applyLite();
     // (y la vista corta, si este ordenador ya la necesitó otra vez)
-    let corta = this.vistaCorta; try { corta ||= q === 'low' && !this.tactil && !!localStorage.getItem('herrizherri-vista-corta'); } catch (e) { }
+    let corta = this.vistaCorta; try { corta ||= q === 'low' && !this.tactil && !!localStorage.getItem(clave('vista-corta')); } catch (e) { }
     if (corta) this.acortaVista();
     return this;
   }
@@ -535,7 +536,7 @@ export class Runtime {
     if (this.nature) { this.nature.sinLejos = true; for (const m of this.nature.bosqueLejos || []) m.visible = false; }
     if (this.terrain?.outer) this.terrain.outer.visible = false;
     if (this.sierras) this.sierras.mesh.visible = false;
-    if (apunta) { try { localStorage.setItem('herrizherri-vista-corta', '1'); } catch (e) { } console.info('[fluidez] vista corta'); this.onLighten?.(this.lite + 1); this.onVistaCorta?.(); }
+    if (apunta) { try { localStorage.setItem(clave('vista-corta'), '1'); } catch (e) { } console.info('[fluidez] vista corta'); this.onLighten?.(this.lite + 1); this.onVistaCorta?.(); }
   }
   /** Más resolución mientras dura una escena sencilla y de cerca (el partido de pelota): en el móvil los pelotaris se
    *  veían con manchas porque la imagen se dibujaba a 1,25 en pantallas de 3. Si va lento, la resolución dinámica la baja. */

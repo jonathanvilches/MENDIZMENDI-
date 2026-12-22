@@ -9,8 +9,9 @@ import { TEAMS } from './rules.js';
 import { esc } from '../util/html.js';
 import { minstd } from '../util/math.js';
 import { ptAtras, cssPantalla } from '../ui/pantalla.js';
+import { clave } from '../util/clave.js';
 
-const KEY = 'herrizherri-liga-v1';
+const KEY = clave('liga-v1');
 const N_TEAMS = 8;
 
 function load() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }

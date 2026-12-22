@@ -9,6 +9,7 @@
 //  · el suavizado de bordes, con las muestras de la propia imagen (2 en media, 4 en alta)
 // Con todo a cero, la imagen es la misma que sin él. Las escenas propias (fútbol, encierro, menús) no pasan por aquí.
 import * as THREE from 'three';
+import { clave } from '../util/clave.js';
 
 const _size = new THREE.Vector2(), _c = new THREE.Color();
 const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
@@ -67,12 +68,12 @@ void main(){
 /** ¿Lo quiere el jugador? (Ajustes y ?post=0|1; por defecto, sí) */
 export function postElegido() {
   const q = new URLSearchParams(location.search).get('post'); if (q === '0' || q === '1') return q === '1';
-  try { return localStorage.getItem('herrizherri-post') !== '0'; } catch (e) { return true; }
+  try { return localStorage.getItem(clave('post')) !== '0'; } catch (e) { return true; }
 }
 
 let ACTUAL = null;
 /** Lo enciende o lo apaga desde Ajustes: se recuerda y, si el juego está abierto, cambia al momento. */
-export function ponPost(on) { try { localStorage.setItem('herrizherri-post', on ? '1' : '0'); } catch (e) { } ACTUAL?.pon(on); }
+export function ponPost(on) { try { localStorage.setItem(clave('post'), on ? '1' : '0'); } catch (e) { } ACTUAL?.pon(on); }
 
 export class Post {
   constructor(renderer, quality) {
@@ -127,6 +128,6 @@ export class Post {
     return true;
   }
   /** Encender o apagar (y recordarlo, si lo pide el jugador). */
-  pon(on, recordar = false) { this.on = !!on && this.ok; if (recordar) try { localStorage.setItem('herrizherri-post', on ? '1' : '0'); } catch (e) { } return this.on; }
+  pon(on, recordar = false) { this.on = !!on && this.ok; if (recordar) try { localStorage.setItem(clave('post'), on ? '1' : '0'); } catch (e) { } return this.on; }
   dispose() { this.rt?.dispose(); this.rt?.depthTexture?.dispose(); this.mat?.dispose(); this.quad?.geometry.dispose(); this.ok = this.on = false; }
 }

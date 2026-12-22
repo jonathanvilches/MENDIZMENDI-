@@ -6,11 +6,12 @@ import { ANTES } from '../data/leyendas.js';
 import { profile, levelOf } from './profile.js';
 import { rankingPelota } from './rankingPelota.js';
 import { nombreTuyo } from '../ui/pelotariFig.js';
+import { clave } from '../util/clave.js';
 const lee = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || {}; } catch (e) { return {}; } };
 const NOMBRE_KIND = { mano: 'el Manomanista', cuatro: 'el Cuatro y Medio', parejas: 'el de Parejas', gran: 'la Gran Txapela', trinquete: 'el de Trinquete' };
 /** ¿Has ganado alguna vez la txapela de ese campeonato? (los guardados de torneo.js: la clave lleva la modalidad, salvo el de mano) */
 function campeonDe(kind) {
-  for (const [k, T] of Object.entries(lee('herrizherri-torneo-v1'))) {
+  for (const [k, T] of Object.entries(lee(clave('torneo-v1')))) {
     const kk = k.includes(':') ? k.split(':')[1] : 'mano';
     if (kk === kind && (T?.txapelas || 0) > 0) return true;
   }

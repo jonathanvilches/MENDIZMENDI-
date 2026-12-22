@@ -63,6 +63,15 @@ export function arranca() {
     const vibra = (p) => { const ms = Array.isArray(p) ? p.reduce((a, b) => a + b, 0) : +p || 0; if (ms <= 0) return true; llama('Haptics', 'impact', { style: ms < 15 ? 'LIGHT' : 'MEDIUM' }); return true; };
     Object.defineProperty(navigator, 'vibrate', { value: vibra, configurable: true, writable: true });
   } catch (e) { /* sin vibración */ }
+  // (COMPARTIR en Android —22 dic 2026—: el navegador de dentro de la app no tiene el menú de compartir del móvil. La imagen se deja en la carpeta
+  // de paso de la app —Filesystem, CACHE— y se abre el menú de siempre —Share—, con WhatsApp, Instagram y lo que haya. En el iPhone ya lo trae)
+  if (!navigator.canShare) try {
+    const b64 = (f) => new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = mal; r.readAsDataURL(f); });
+    const share = async ({ files = [], text = '', title = '', url = '' } = {}) => { const uris = [];
+      for (const f of files) { const r = await C.nativePromise('Filesystem', 'writeFile', { path: f.name, data: await b64(f), directory: 'CACHE' }); if (r?.uri) uris.push(r.uri); }
+      try { await C.nativePromise('Share', 'share', { text, title, ...(url ? { url } : {}), ...(uris.length ? { files: uris } : {}) }); } catch (e) { throw Object.assign(new Error('compartir'), { name: /cancel/i.test(String(e?.message || e)) ? 'AbortError' : 'Error' }); } };
+    for (const [k, v] of [['canShare', (d) => !!(d && (d.files?.length || d.text || d.url))], ['share', share]]) Object.defineProperty(navigator, k, { value: v, configurable: true, writable: true });
+  } catch (e) { /* sin compartir */ }
   llama('KeepAwake', 'keepAwake');
   llama('StatusBar', 'hide');
   llama('SplashScreen', 'hide', { fadeOutDuration: 250 });

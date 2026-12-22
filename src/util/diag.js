@@ -2,12 +2,13 @@
 // pantalla le da el navegador frente a la del aparato, si es la app instalada, si tiene «Reducir movimiento», el modo
 // sencillo, la tarjeta gráfica y lo último que apuntó el mapa 3D al mirar si se veía (src/hub/mapa3d.js). Sale en
 // Ajustes › Diagnóstico, para hacerle una captura y mandarla
-const K = 'herrizherri-diag-mapa';
+import { clave } from './clave.js';
+const K = clave('diag-mapa');
 /** Apunta lo que ha visto el mapa 3D (lo último, nada más). */
 export function apunta(d) { try { localStorage.setItem(K, JSON.stringify(d).slice(0, 6000)); } catch (e) { /* sin almacenamiento */ } }
 const lee = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 /** Apunta una pérdida de la imagen (WebGL): cuántas van y dónde fue la última. */
-export function apuntaPerdida(donde) { try { const n = +(lee('herrizherri-perdidas') || '0|').split('|')[0] + 1; localStorage.setItem('herrizherri-perdidas', `${n}|${new Date().toLocaleString()} · ${donde}`); if (/pelota/.test(donde)) localStorage.setItem(KP, String(Date.now())); } catch (e) { /* sin almacenamiento */ } }
+export function apuntaPerdida(donde) { try { const n = +(lee(clave('perdidas')) || '0|').split('|')[0] + 1; localStorage.setItem(clave('perdidas'), `${n}|${new Date().toLocaleString()} · ${donde}`); if (/pelota/.test(donde)) localStorage.setItem(KP, String(Date.now())); } catch (e) { /* sin almacenamiento */ } }
 // si en este aparato ya se ha perdido la imagen en un partido de pelota (o al prepararlo), los partidos van desde
 // entonces aún más ligeros (src/game/fronton.js). Vale también lo apuntado antes de existir esta marca
 // (16 dic 2026: marca nueva, sin contar las pérdidas apuntadas antes. Era para siempre y desde una pérdida de hace semanas
@@ -17,7 +18,7 @@ export function apuntaPerdida(donde) { try { const n = +(lee('herrizherri-perdid
 // (21 dic 2026: otra marca nueva, que además caduca a los 3 días. Con la de antes, un corte del 17 dic dejaba el iPhone del autor con el
 // público reducido para siempre —menos gente moviéndose y más retratos planos—, y él: «me parece poco público. Se me queda un poco soso».
 // Desde entonces el partido gasta bastante menos memoria —publicaciones 188 y 189—. Si vuelve a cortarse un partido, se marca otra vez)
-const KP = 'herrizherri-pelota-ligera3', DURA = 3 * 864e5;
+const KP = clave('pelota-ligera3'), DURA = 3 * 864e5;
 export const pelotaLigera = () => { const t = +lee(KP); return t > 0 && Date.now() - t < DURA; };
 // (y si el juego se cortó de golpe en un partido —el iPhone, cuando se queda sin memoria, cierra la página sin avisar y la vuelve a abrir;
 // 17 dic 2026, el autor: «he empezado a jugar un partido y se me ha reiniciado el juego»—: util/informe.js, apuntaCorte, lo marca aquí y
@@ -27,7 +28,7 @@ const version = () => (document.querySelector('script[type="module"][src*="asset
 const instalada = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
 // (lo último que apuntó el informe de la partida anterior, util/informe.js: dónde estaba y si se cerró bien o de golpe)
 function anterior() {
-  let r = null; try { r = JSON.parse(lee('herrizherri-rastro') || 'null'); } catch (e) { /* roto */ }
+  let r = null; try { r = JSON.parse(lee(clave('rastro')) || 'null'); } catch (e) { /* roto */ }
   if (!r?.lugar) return 'sin datos';
   const d = [r.lugar, `${r.t ?? '?'} s`, r.bien ? 'se cerró bien' : 'se cortó de golpe', r.perdida ? 'con la imagen perdida' : '',
     r.fps ? `${r.fps} fps` : '', r.triangulos ? `${Math.round(r.triangulos / 1000)} mil triángulos` : '', r.resolucion ? `×${r.resolucion}` : '',
@@ -36,7 +37,7 @@ function anterior() {
 }
 // los cortes de golpe de las últimas partidas (util/informe.js, apuntaCorte), el más reciente primero
 function cortes() {
-  let L = []; try { L = JSON.parse(lee('herrizherri-cortes') || '[]'); } catch (e) { /* roto */ }
+  let L = []; try { L = JSON.parse(lee(clave('cortes')) || '[]'); } catch (e) { /* roto */ }
   if (!L.length) return 'ninguno';
   return `${L.length} · ` + L.slice().reverse().map(r => [r.cuando ? new Date(r.cuando).toLocaleString() : '', r.lugar, `${r.t ?? '?'} s`, r.perdida ? 'imagen perdida' : '',
     r.memoria ? `${r.memoria} MB` : '', r.triangulos ? `${Math.round(r.triangulos / 1000)} mil triángulos` : '', r.texturas ? `${r.texturas} texturas` : ''].filter(Boolean).join(', ')).join(' | ');
@@ -44,7 +45,7 @@ function cortes() {
 let bateria = '';
 try { navigator.getBattery?.().then(b => { const pon = () => { bateria = `${b.charging ? 'enchufado' : 'sin enchufar'} · ${Math.round(b.level * 100)} %`; }; pon(); b.addEventListener('chargingchange', pon); }).catch(() => { }); } catch (e) { /* sin batería */ }
 // (la calidad con la que va el juego y la elegida en Ajustes, que en el iPhone no pasa de la baja: main.js)
-const calidad = () => { let el = ''; try { el = JSON.parse(lee('herrizherri-perfil-v1') || '{}').settings?.quality || ''; } catch (e) { /* roto */ }
+const calidad = () => { let el = ''; try { el = JSON.parse(lee(clave('perfil-v1')) || '{}').settings?.quality || ''; } catch (e) { /* roto */ }
   const N = { low: 'baja', mid: 'media', high: 'alta' }; return `${N[window.__rt?.quality] || 'aún sin empezar'} · en Ajustes, ${N[el] || 'automática'}`; };
 /** Las filas del diagnóstico: [rótulo, valor] */
 export function datos() {
@@ -52,8 +53,8 @@ export function datos() {
     ['Ventana', `${innerWidth} × ${innerHeight} · página ${Math.round(document.documentElement.getBoundingClientRect().height)} · pantalla ${screen.width} × ${screen.height} · ×${devicePixelRatio}`],
     ['App instalada', instalada() ? 'sí' : 'no'],
     ['Reducir movimiento', matchMedia('(prefers-reduced-motion: reduce)').matches ? 'sí' : 'no'],
-    ['Modo sencillo', lee('herrizherri-sencillo') || 'no'], ['Calidad', calidad()], ['Arranques sin acabar', lee('herrizherri-arranque') || '0'],
-    ['Imagen perdida', (lee('herrizherri-perdidas') || '0').replace('|', ' veces · la última, ') + (pelotaLigera() ? ' · partidos de pelota aligerados' : '')], ['La vez anterior', anterior()], ['Cortes recientes', cortes()]];
+    ['Modo sencillo', lee(clave('sencillo')) || 'no'], ['Calidad', calidad()], ['Arranques sin acabar', lee(clave('arranque')) || '0'],
+    ['Imagen perdida', (lee(clave('perdidas')) || '0').replace('|', ' veces · la última, ') + (pelotaLigera() ? ' · partidos de pelota aligerados' : '')], ['La vez anterior', anterior()], ['Cortes recientes', cortes()]];
   let m = null; try { m = JSON.parse(lee(K) || 'null'); } catch (e) { /* roto */ }
   if (m) {
     f.push(['Mapa 3D', `${m.ve ? 'se ve' : 'no se ve'} · ${m.cuando || ''} · ${m.gpu || ''} · lienzo ${m.lienzo || ''}${m.intento ? ' · intento ' + m.intento : ''}${m.ligero ? ' · ligero' : ''}`]);

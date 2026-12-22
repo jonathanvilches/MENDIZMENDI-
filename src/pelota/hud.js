@@ -10,6 +10,7 @@ import { bolaSVG } from './bola.js';
 import { pzCabecera, pzFila, PZ_ICO } from '../ui/pausa.js';
 import { cssGuia } from './guia.js';
 import { encajaCara } from '../ui/caraAro.js';
+import { clave } from '../util/clave.js';
 export { esc };
 const CSS = `
 .pel-root{position:fixed;inset:0;z-index:900;pointer-events:none;font-family:var(--pel-font,'MZ Texto',sans-serif);color:#fff;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -956,7 +957,7 @@ export class PelotaHud {
     pelotaStyle();
     const r = this.root = document.createElement('div'); r.className = 'pel-root';
     // (los botones a la izquierda y el joystick a la derecha, para quien juega con la izquierda: Ajustes, «Botones de golpe»)
-    try { if (localStorage.getItem('herrizherri-pelota-zurda') === '1') r.classList.add('zurda'); } catch (e) { /* a la derecha */ }
+    try { if (localStorage.getItem(clave('pelota-zurda')) === '1') r.classList.add('zurda'); } catch (e) { /* a la derecha */ }
     r.innerHTML = `
       <div class="pel-top"><div class="pel-score">
         <div class="pel-side ${cols.you === 'rojo' ? 'pel-red' : 'pel-blue'}" data-side="you"><div class="ps-aros"></div><div class="ps-cab"><i class="pel-serve" data-pel-s="you"></i><span>${esc(short(names.you))}</span><i class="ps-racha" data-pel-r="you"></i><b data-pel-n="you">0</b></div><div class="ps-emo" role="img" aria-label="${esc(txt.superTxt?.boton || 'Súper golpe')}" title="${esc(txt.superTxt?.boton || 'Súper golpe')}" hidden>${ESTRELLA_SUPER}<i><u></u></i></div></div>

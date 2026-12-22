@@ -4,7 +4,8 @@
 // alto-contraste (marcador, avisos, paneles y botones con letra blanca, bordes claros y el fondo de su color más oscuro, sin
 // perder los morados del juego: antes, todo negro, «se han perdido los colores», el autor, 25 nov; también el anillo de
 // la aventura, ui/aventuraHud.js). Los estilos de cada cosa van con ella (pelota/hud.js, vs.js, ficha.js).
-const K = 'herrizherri-accesible';
+import { clave } from './clave.js';
+const K = clave('accesible');
 const lee = () => { try { return JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) { return {}; } };
 /** { grandes, contraste } tal como están guardados. */
 export const accesible = () => lee();

@@ -4,21 +4,16 @@
 import { KINDS } from './torneo.js';
 import { caraDe, colorNuevo, estiloElegido, hayNuevos } from '../pelota/estiloPelotari.js';
 import { isEU, tr } from '../i18n.js';
+import { CON_FOTO, fotoCampeon } from './campeonFotos.js';
 
-// (una foto por pelotari, sola —con la copa y el puño arriba— y de pareja —con la copa en la mano de fuera—, de rojo y de azul:
-// tools/campeones-fotos.mjs. Solo las direcciones: cada foto se lee al salir en la portada)
-const FOTOS = import.meta.glob('../assets/campeones/*/*.webp', { eager: true, query: '?url', import: 'default' });
-const TODAS = [...new Set(Object.keys(FOTOS).map(f => f.match(/solo-(\w+)\.webp$/)?.[1]).filter(Boolean))];
-const foto = (tipo, quien, color) => FOTOS[`../assets/campeones/${color === 'rojo' ? 'rojo' : 'azul'}/${tipo}-${quien}.webp`] || '';
 const claveDe = (nombre, tuyo) => (/^pelotari_nuevo/.test(caraDe(nombre, tuyo)) ? caraDe(nombre, tuyo).replace(/^pelotari_nuevo_?/, '') || 'nuevo' : '');
-/** Las fotos de los campeones: la tuya y, por parejas, también la de tu compañero, que nunca es la misma (el autor: «cuidado con el
+/** Qué fotos llevan los campeones: la tuya y, por parejas, también la de tu compañero, que nunca es la misma (el autor: «cuidado con el
  *  parejas, que se repite el jugador y está mal»). Vacío si alguna falta */
-export function fotosDe(nombres, color) {
+export function clavesDe(nombres, color) {
   if (!hayNuevos() || estiloElegido() !== 'nuevo') return [];
   const K = nombres.map((n, i) => claveDe(n, i === 0)), dos = K.length > 1;
-  if (dos && K[1] === K[0]) { const chica = /^chica/.test(K[0]); K[1] = TODAS.find(k => k !== K[0] && /^chica/.test(k) === chica) || ''; }
-  const F = K.map(k => foto(dos ? 'par' : 'solo', k, color));
-  return F.every(Boolean) ? F : [];
+  if (dos && K[1] === K[0]) { const chica = /^chica/.test(K[0]); K[1] = CON_FOTO.find(k => k !== K[0] && /^chica/.test(k) === chica) || ''; }
+  return K.every(k => fotoCampeon(dos ? 'par' : 'solo', k, color)) ? K : [];
 }
 // (y → e delante de i-: «Amaia e Irati»)
 const yEs = (a, b) => `${a} ${/^h?i(?![aeou])/i.test(b) ? 'e' : 'y'} ${b}`, corto = (n) => String(n || '').split(',')[0].trim();
@@ -36,8 +31,8 @@ const NUM = ['', 'primera', 'segunda', 'tercera', 'cuarta', 'quinta', 'sexta', '
  *  txapelas: cuántas llevas, con esta; color: el de tu camiseta en la final */
 export function datosPortada(T, { txapelas = 1, color = T?.tuColor || colorNuevo() } = {}) {
   const C = T?.players?.[T.champion], yo = T?.players?.findIndex(p => p.you), K = KINDS[T?.kind] || KINDS.mano; if (!C?.you || !T.past?.length) return null;
-  const quien = nombresDe(C), dos = quien.length > 1, fotos = fotosDe(quien, color); if (!fotos.length) return null;
-  const eu = isEU(), ella = fotos.every(f => /-chica\d+[^/]*$/.test(f));   // (campeona o campeonas)
+  const quien = nombresDe(C), dos = quien.length > 1, claves = clavesDe(quien, color); if (!claves.length) return null; const fotos = claves.map(k => fotoCampeon(dos ? 'par' : 'solo', k, color));
+  const eu = isEU(), ella = claves.every(k => /^chica/.test(k));   // (campeona o campeonas)
   // (tus partidos, de la primera ronda a la final: contra quién y cómo quedaron)
   const mios = (T.past || []).flatMap(R => R.matches.filter(m => m.s && (m.a === yo || m.b === yo)).map(m => ({ ronda: R.name, contra: T.players[m.a === yo ? m.b : m.a], s: m.a === yo ? m.s : [m.s[1], m.s[0]] })));
   const fin = mios.at(-1), rival = juntos(nombresDe(fin.contra), eu), nb = '\u00a0', n = Math.max(1, txapelas);
@@ -47,5 +42,5 @@ export function datosPortada(T, { txapelas = 1, color = T?.tuColor || colorNuevo
   const entradilla = eu
     ? (dos ? `Finala ${final} irabazi eta txapela jantzi dute.` : n === 1 ? `Finala ${final} irabazi eta bere lehen txapela jantzi du.` : `Finala ${final} irabazi du, eta ${n} txapela ditu jada.`)
     : `${dos ? 'Ganan' : 'Gana'} la final a ${rival} por ${final.replace('–', `${nb}a${nb}`)}. ${dos ? `Es la ${NUM[n] || n + '.ª'} txapela de ${corto(quien[0])}.` : `Se pone la ${NUM[n] || n + '.ª'} txapela de su carrera.`}`;
-  return { quien, fotos, titular, entradilla, seccion: tr(full), camino: mios.slice(-4).map(m => ({ ronda: rondaDe(m.ronda, eu), rival: juntos(nombresDe(m.contra), eu), marcador: `${m.s[0]}–${m.s[1]}` })) };
+  return { id: `${T.comarca || ''}:${T.kind}:${T.edition || 1}`, claves, color, quien, fotos, titular, entradilla, seccion: tr(full), camino: mios.slice(-4).map(m => ({ ronda: rondaDe(m.ronda, eu), rival: juntos(nombresDe(m.contra), eu), marcador: `${m.s[0]}–${m.s[1]}` })) };
 }

@@ -1,0 +1,23 @@
+// LOS DOS JUEGOS, CADA UNO CON LO SUYO (sin navegador). El autor, 22 dic 2026: «Hay que desvincular un juego de otro», «recuerda separa los dos
+// juegos». Los dos se abren desde la misma dirección y el navegador les da el mismo cajón para guardar: con la misma marca delante, uno leía
+// y cambiaba lo del otro. Vigila que todo lo que se guarda pase por clave() (src/util/clave.js), que pone la marca de cada juego:
+//  · ninguna clave del navegador (localStorage, sessionStorage) escrita a mano con la marca de un juego, en src/ y en index.html
+//  · index.html pone la marca antes que nada y le da a Herri Pilota la partida que ya había
+// Lo que se ve —cada juego con su partida, y Herri Pilota sin nombrar al otro— lo prueba prueba-carga (C4).
+// Uso: node tools/separados.mjs        Acaba con «separados: todo correcto» o con las líneas «FALLO …».
+import { readFileSync, readdirSync } from 'node:fs'; import { join, dirname, resolve } from 'node:path'; import { fileURLToPath } from 'node:url';
+const R = resolve(dirname(fileURLToPath(import.meta.url)), '..'); let mal = 0, n = 0; const fallo = (t) => { mal++; console.log('FALLO ' + t); };
+// (las que son de los dos a propósito: la marca, el código para pasar la partida de un móvil a otro, el aviso de quién es el móvil que hace de
+// mando —senal.js, que se publica también suelto y no puede importar— y la caja de imágenes ya descargadas)
+const LIBRES = /src\/(util\/(clave|traspaso|store)|web\/(sw|todo)|mando\/senal)\.js$/;
+const sinNotas = (t) => t.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' ')).replace(/(^|[\s;{}(,])\/\/.*$/gm, '$1');
+for (const f of readdirSync(join(R, 'src'), { recursive: true }).filter(f => /\.js$/.test(f)).map(f => 'src/' + String(f).replace(/\\/g, '/'))) { const t = sinNotas(readFileSync(join(R, f), 'utf8')); n += (t.match(/\bclave\(/g) || []).length;
+  if (LIBRES.test(f)) continue;
+  t.split('\n').forEach((l, i) => {
+    if (/(local|session)Storage\s*\??\.?\s*(\??\.(get|set|remove)Item\(|\[)\s*['"`]/.test(l)) fallo(`${f}:${i + 1}: guarda en el navegador sin clave()`);
+    for (const m of l.matchAll(/['"`](herrizherri|herripilota)-([a-z0-9-]*)['"`]?/g)) { if (/^(voz|cubre|web|trinquete)$/.test(m[2]) || (f === 'src/game/portadas.js' && m[0].includes('herripilota-portadas'))) continue; fallo(`${f}:${i + 1}: «${m[1]}-${m[2]}» a mano, sin clave()`); } }); }
+if (n < 90) fallo(`solo ${n} claves pasan por clave(): se han vuelto a escribir a mano`);
+const h = readFileSync(join(R, 'index.html'), 'utf8'), pp = h.indexOf('id="partida-propia"'), prim = h.search(/localStorage/);
+if (pp < 0) fallo('index.html ya no lleva «partida-propia»'); else if (prim >= 0 && prim < pp) fallo('index.html lee lo guardado antes de «partida-propia»');
+h.split('\n').forEach((l, i) => { if (/(local|session)Storage\.(get|set|remove)Item\(\s*'herri(zherri|pilota)-/.test(l)) fallo(`index.html:${i + 1}: clave a mano, sin __MARCA__`); });
+console.log(mal ? `separados: FALLOS: ${mal}` : `separados: todo correcto (${n} usos de clave())`); process.exit(mal ? 1 : 0);

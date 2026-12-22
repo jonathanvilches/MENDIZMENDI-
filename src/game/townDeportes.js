@@ -23,7 +23,8 @@ import { pasakaVenue, playPasaka } from './pasaka3d.js';
 import { showChampion } from '../ui/champion.js';
 import { showPortada } from '../ui/portadaDiario.js';
 import { datosPortada } from './portadaCampeon.js';
-import { canchaImg, canchaFoto } from '../ui/frontonFotos.js';
+import { canchaFoto } from '../ui/frontonFotos.js';
+import { guardaPortada } from './portadas.js';
 import { llegaFronton } from './llegadas.js';
 import { miticoDe } from '../data/frontonesMiticos.js';
 import { CLUBS } from '../futbol/clubs.js';
@@ -520,7 +521,7 @@ export class PuebloDeportes {
           // la portada de «El Frontis», con tu foto de campeón en el frontón de la final (22 dic 2026); en Herriz Herri, donde se juega con el
           // explorador y no hay fotos, la gran celebración de siempre: la txapela baja, confeti, fuegos y el frontón en pie
           const D = datosPortada(T, { txapelas: P.txapelas, color: r.color || T.tuColor }), lugar = tq ? trinqueteDe(T, m) : MIT;
-          if (D) await showPortada({ ...D, sound: this.sound, fondo: (lugar && canchaFoto('fr-' + lugar.id)) || canchaImg(sedeK === 'fuera' ? fueraDe(T, m.ri)?.id : this.def.id, sedeK === 'fuera' ? 'cubierto' : sedeK) || canchaImg('', 'labrit') });
+          if (D) { const cancha = [lugar && 'fr-' + lugar.id, sedeK === 'labrit' ? '' : sedeK === 'fuera' ? `${fueraDe(T, m.ri)?.id}-cubierto` : `${this.def.id}-${sedeK}`, 'pamplona-labrit'].find(k => canchaFoto(k)); guardaPortada(D, cancha); await showPortada({ ...D, sound: this.sound, fondo: canchaFoto(cancha) }); }
           else if (pairs) {
             if (!r.ceremonia) await showChampion({ kind: 'pelota', kicker: `${KINDS.parejas.full} · ${ctx.comarcaName}`, title: '¡Txapeldunak!', name: T.players[T.champion].name, sub: `La txapela de parejas de ${ctx.comarcaName} es vuestra. Llevas ${P.txapelas} ${P.txapelas === 1 ? 'txapela' : 'txapelas'}. Zorionak!`, score: `Final · ${r.you} – ${r.cpu}`, sound: this.sound, button: 'Ponerme la txapela' });
           } else {

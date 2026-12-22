@@ -2,7 +2,8 @@
 // para ir más ligero en las gráficas flojas. El nombre de la gráfica se apunta en el navegador: preguntarlo obliga a crear
 // un contexto WebGL aparte y soltarlo, y eso, en cada arranque, costaba (en la prueba, más de medio segundo). Si cambia el
 // navegador, se vuelve a preguntar; y con el juego ya en marcha se comprueba con su propio contexto (apuntaGpu)
-const K = 'herrizherri-gpu';
+import { clave } from './clave.js';
+const K = clave('gpu');
 let nombre = null, calidad = null;
 const lee = (gl) => { const ext = gl.getExtension('WEBGL_debug_renderer_info'); return String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) || ''); };
 const guarda = () => { try { localStorage.setItem(K, JSON.stringify({ ua: navigator.userAgent, r: nombre })); } catch (e) { } };
@@ -21,7 +22,7 @@ export function apuntaGpu(gl) {
   try { const r = lee(gl); if (r && r !== nombre) { nombre = r; guarda(); } } catch (e) { }
   // (si ya no es la gráfica del procesador, por ejemplo porque Windows le da a Chrome la NVIDIA, fuera la vista corta y
   // el mapa ligero que se apuntaron con la floja: runtime.acortaVista)
-  try { if (/nvidia|geforce|quadro|radeon rx|radeon pro|arc\(tm\) a\d|intel\(r\) arc/i.test(nombre || '')) localStorage.removeItem('herrizherri-vista-corta'); } catch (e) { }
+  try { if (/nvidia|geforce|quadro|radeon rx|radeon pro|arc\(tm\) a\d|intel\(r\) arc/i.test(nombre || '')) localStorage.removeItem(clave('vista-corta')); } catch (e) { }
 }
 // ordenador: alta con una tarjeta gráfica de verdad; media con las gráficas del procesador buenas (Intel Iris y Arc, las
 // Radeon de los procesadores AMD, GeForce MX) o con pocos núcleos; baja con las Intel UHD y HD de siempre (en un portátil

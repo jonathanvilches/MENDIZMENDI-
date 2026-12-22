@@ -34,8 +34,9 @@
 import { DESTACADOS } from '../data/frontones.js';
 import { rankingPelota, BASE, filasDe } from './rankingPelota.js';
 import { minstd } from '../util/math.js';
+import { clave } from '../util/clave.js';
 
-const KEY = 'herrizherri-circuito-v1';
+const KEY = clave('circuito-v1');
 /** Los escalones: puesto, desde cuál del escalafón se abre; vale, los puntos de su txapela; fmt, su cuadro; lv, lo fuertes
  *  que salen sus rivales (de 1, flojo, a 3, fuerte: [mínimo, máximo]); paso, su nombre corto en la tira de El Circuito */
 export const ESCALONES = [
@@ -76,7 +77,7 @@ export const conPared = (f) => !!f && f.tipo !== 'plaza';
 export const elige = (pool, ult, baraja) => [true, false].flatMap(nuevo => [true, false].flatMap(pared => baraja(pool.filter(f => ult.includes(f.id) !== nuevo && conPared(f) === pared))));
 const lee = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null') || {}; } catch (e) { return {}; } };
 const guarda = (C) => { try { localStorage.setItem(KEY, JSON.stringify(C)); } catch (e) { /* sin guardado */ } };
-const libre = () => { try { return typeof window !== 'undefined' && (window.__circuitoLibre || localStorage.getItem('herrizherri-circuito-libre') === '1'); } catch (e) { return false; } };
+const libre = () => { try { return typeof window !== 'undefined' && (window.__circuitoLibre || localStorage.getItem(clave('circuito-libre')) === '1'); } catch (e) { return false; } };
 
 /** Tu empresa (su id) si ya eres de primera; null, en segunda */
 export const tuEmpresa = () => lee().empresa || null;

@@ -3,6 +3,7 @@
 // está en x = −W/2 (a la izquierda de quien mira al frontis) y la derecha queda abierta (contracancha).
 import { esc } from '../util/html.js';
 import { fichaDe } from '../data/pelotaris.js';
+import { clave } from '../util/clave.js';
 
 // (Herri Pilota, el juego de pelota aparte, se juega con los pelotaris nuevos, a escala real —1,80 m—; Herriz Herri, con los
 // de la familia del explorador: pelota/estiloPelotari.js. Lo mismo que PILOTA en web/pilota.js, sin cargarla: estas reglas
@@ -188,7 +189,7 @@ export function pelotariStyle(seed = '', st = { fuerza: 3, agilidad: 3, velocida
 // La duración de los partidos, a elegir antes de jugar (herrizherri-pelota-duracion): rápido, normal (la de serie),
 // largo o profesional, a 22 tantos como los partidos de verdad. Los torneos y el partido libre se escribieron a 5-9
 // tantos (su «base»): tantosDe los alarga según la duración, sin pasar de 22. A 5 tantos se quedaban muy cortos
-const KD = 'herrizherri-pelota-duracion';
+const KD = clave('pelota-duracion');
 export const DURACIONES = ['rapido', 'normal', 'largo', 'pro'];
 export const duracionElegida = () => { try { const v = localStorage.getItem(KD); return DURACIONES.includes(v) ? v : 'normal'; } catch (e) { return 'normal'; } };
 export const ponDuracion = (v) => { try { localStorage.setItem(KD, v); } catch (e) { /* sin almacenamiento */ } };

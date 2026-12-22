@@ -19,6 +19,7 @@ import { esc } from '../util/html.js';
 import { rankingPelota } from '../game/rankingPelota.js';
 import { nombreTuyo } from '../ui/pelotariFig.js';
 import { reducido } from '../ui/motion.js';
+import { clave } from '../util/clave.js';
 
 const I = (n, s = 24) => iconSVG(n, s);
 const lee = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? d; } catch (e) { return d; } };
@@ -27,7 +28,7 @@ const pc = (a, b) => (b > 0 ? Math.max(0, Math.min(1, a / b)) : 0);
 // ---------- los datos ----------
 /** Tu liga de fútbol: la temporada con más jornadas jugadas, su tabla y tu sitio en ella (o null si no has empezado ninguna). */
 function tuLiga() {
-  const todas = Object.values(lee('herrizherri-liga-v1', {}) || {}).filter(S => S?.rounds?.length && CLUBS[S.club]);
+  const todas = Object.values(lee(clave('liga-v1'), {}) || {}).filter(S => S?.rounds?.length && CLUBS[S.club]);
   if (!todas.length) return null;
   const S = todas.sort((a, b) => (b.j || 0) - (a.j || 0))[0];
   const T = Object.fromEntries(S.teams.map(id => [id, { id, pj: 0, g: 0, e: 0, p: 0, gf: 0, gc: 0, pts: 0 }]));
@@ -69,7 +70,7 @@ export function progresoHTML(cabeza) {
   const PR = CC.map(c => ({ c, r: comarcaProgress(p, c.id) })), md = PR.reduce((a, x) => a + x.r.done, 0), mt = PR.reduce((a, x) => a + x.r.total, 0);
   checkBadges();
   const P = tuPelotari(), Q = tusCualidades(), qm = CUALIDADES.reduce((a, k) => a + Q[k], 0) / CUALIDADES.length;
-  const F = (() => { try { return { played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, ...(lee('herrizherri-futbol-v1', {}) || {}) }; } catch (e) { return { played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0 }; } })();
+  const F = (() => { try { return { played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, ...(lee(clave('futbol-v1'), {}) || {}) }; } catch (e) { return { played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0 }; } })();
   const LG = tuLiga(), RK = rankingPelota(nombreTuyo());
   const navPct = Math.round(pc(N.stamps, N.towns) * 100);
   const col = (s, id) => s.replace('{id}', id);

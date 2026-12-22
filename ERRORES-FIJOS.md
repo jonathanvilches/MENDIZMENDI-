@@ -41,6 +41,12 @@ Si una falla, se arregla el juego, no la prueba. Y cuando el autor vea un error 
 | 23 | Un brazo que salta 30° de golpe porque se pierde el giro del hombro —al levantarse de la estirada, medio metro en una imagen; también en el saque, el besagain, el sotamano y las celebraciones— | 22 dic (el autor: «había muchísimos parpadeos», «no quiero parches, quiero soluciones reales») | `actors/glbChar.js`, `_crudo` (el hombro, el brazo y la cabeza vuelven a lo que dejó el movimiento antes de seguir) | `prueba-ritmo` R7 (cada movimiento, solo y sin el alisado que lo tapaba) |
 | 24 | Un gesto que al acabar vuelve a empezar un instante | 22 dic | `actors/glbChar.js`, `play` y `playOnce` (lo que se pide una vez se queda en su última postura) | `prueba-ritmo` R7 |
 | 25 | El pie que da un respingo en cada zancada al esprintar, en los pasos de lado o al andar | 22 dic (el autor: «que todos los movimientos sean lo más fluido y armónico posible, evitando movimientos robóticos») | `actors/glbChar.js`, `cierraVuelta` | `prueba-ritmo` R8 (cada vuelta acaba donde empieza) |
+| 26 | La figura y los brazos que van y vienen de golpe con el juego a saltos —en el ordenador, un brazo cruzaba medio metro de una imagen a otra— | 22 dic (el autor: «que esto no vuelva a ocurrir») | `actors/glbChar.js`, `_sinTirones` (el tirón se gasta con un muelle exacto, igual a cualquier velocidad) y el ritmo del paso, que ya no cambia de golpe | `prueba-ritmo` R4 y R5, a 60, a 144 y a trompicones |
+| 27 | Con la pelota al fondo, la cámara sube y mira desde arriba: no se ve el frontis para golpear | 22 dic (publicación 197) | `pelota/match.js`, `encuadra` y `ALTO_FRONTIS` | `prueba-fijos` F6 (el frontis hasta 7 m y tus pies, en el móvil y en el ordenador) |
+| 28 | La grada se levanta y aplaude todo el rato por el golpe estrella | 22 dic (publicación 197) | `pelota/match.js`, `empuje` | `prueba-fijos` F8 |
+| 29 | Las caras del marcador, descentradas y de distinto tamaño en su aro | 22 dic (publicación 197) | `ui/caraAro.js` | `prueba-fijos` F7 |
+| 30 | El joystick a la derecha no saca el gancho de aire (o la cortada al ancho tras el bote) | 22 dic (publicación 197) | `pelota/game.js`, `GANCHO_TU` y `anchoTu` | `pelota-gancho` (en `errores-fijos`) |
+| 31 | Un juego lee, cambia o nombra lo del otro | 22 dic (el autor, dos veces: «hay que desvincular un juego de otro») | `util/clave.js` y `partida-propia` en `index.html` | `separados` (en `errores-fijos`) y `prueba-carga` C4 |
 
 ## Pruebas viejas que fallan desde antes
 

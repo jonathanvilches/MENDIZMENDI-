@@ -5,6 +5,8 @@
 //    pantalla de carga del otro juego»; volvió a pasar después y se arregló dos veces más)
 //  · C3: el móvil que hace de mando nunca enseña nada de Herriz Herri —«En el pueblo», la mochila, el mapa, el perro, el encierro—: en la portada, en
 //    los menús, mientras se prepara el partido y jugando (el autor, 22 dic 2026: «Aún sale esto. Hay que desvincular un juego de otro»)
+//  · C4: los dos juegos en el mismo navegador, cada uno con lo suyo: Herri Pilota se queda con la partida que había y, al jugar, no toca nada de
+//    lo de Herriz Herri ni lo nombra en sus menús; y Herriz Herri no ve lo de Herri Pilota (el autor, 22 dic 2026: «separa los dos juegos»)
 // Uso: node tools/prueba-carga.mjs [carpeta]   URL=http://127.0.0.1:5190 (la web compilada). Acaba con «mal [...]» y «errores [...]» vacías.
 import { chromium } from 'playwright-core'; import { mkdirSync } from 'fs';
 const OUT = process.argv[2] || '/tmp/prueba-carga', BASE = process.env.URL || 'http://127.0.0.1:5190';
@@ -40,5 +42,16 @@ for (const [W, H] of [[1280, 720], [844, 390]]) {
     if (s.menu && s.pueblo && k > 3) { llega = true; break; } await p.waitForTimeout(400); }
   if (asoma) M(`${n}: asoma la pantalla de carga de Herriz Herri (${asoma} veces)`); if (!llega) M(`${n}: no llega al menú del otro pueblo`);
   console.log(n, llega ? 'llega' : 'NO LLEGA', 'pantalla de carga vista', asoma); await mando(p, n); await p.close(); }
+// C4
+{ const n = 'C4 separados', c = await b.newContext({ viewport: { width: 1280, height: 720 } }); const lee = (p, m) => p.evaluate((m) => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(m)) o[k] = localStorage.getItem(k); } return o; }, m);
+  const p0 = await c.newPage(); await p0.goto(BASE + '/todo.json'); await p0.evaluate(() => { const S = (k, v) => localStorage.setItem(k, v); S('herrizherri-lang', 'es'); S('herrizherri-perfil-v1', JSON.stringify({ v: 1, name: 'Iñigo', avatar: 'pelotari', coins: 777, settings: { music: false } })); S('herrizherri-mando-v1', JSON.stringify({ code: 'ABCDE', secreto: 'x', emparejado: true })); S('herri-pilota-pueblo', 'altsasu'); S('herrizherri-pelota-repe', '0'); S('herrizherri-mando-noofrecer', '1'); }); const antes = await lee(p0, 'herrizherri-');
+  const p = await c.newPage(); p.on('pageerror', e => errores.push(`${n}: ${e.message.slice(0, 200)}`)); await p.goto(BASE + '/herri-pilota/', { timeout: 300000 }); await alMenu(p);
+  const mio = await lee(p, 'herripilota-'), perfil = JSON.parse(mio['herripilota-perfil-v1'] || '{}'); if (perfil.coins !== 777 || perfil.name !== 'Iñigo') M(`${n}: Herri Pilota no se ha quedado con la partida que había`);
+  if (mio['herripilota-mando-v1'] && /ABCDE/.test(mio['herripilota-mando-v1'])) M(`${n}: Herri Pilota se lleva el móvil emparejado con Herriz Herri`);
+  for (const t of ['jugar', 'camps', 'frontones', 'retos', 'leyendas']) { await p.evaluate((t) => document.querySelector(`.pm-pant [data-tab=${t}]`)?.click(), t); await p.waitForTimeout(400); const x = await p.evaluate(() => document.body.innerText.match(/.{0,30}herriz\s*herri.{0,20}/i)?.[0]); if (x) M(`${n}: el menú «${t}» nombra al otro juego: ${x}`); }
+  const luego = await lee(p, 'herrizherri-'); for (const k of new Set([...Object.keys(antes), ...Object.keys(luego)])) if (antes[k] !== luego[k]) M(`${n}: Herri Pilota ha tocado ${k}, de Herriz Herri`); const deP = JSON.stringify(await lee(p, 'herripilota-')); await p.close();
+  const h = await c.newPage(); h.on('pageerror', e => errores.push(`${n}: ${e.message.slice(0, 200)}`)); await h.goto(BASE + '/herriz-herri/', { timeout: 300000 }); await h.waitForFunction(() => window.__hub, null, { timeout: 300000 }); await h.waitForTimeout(3000);
+  if (JSON.stringify(await lee(h, 'herripilota-')) !== deP) M(`${n}: Herriz Herri ha tocado lo de Herri Pilota`); const hp = JSON.parse((await lee(h, 'herrizherri-'))['herrizherri-perfil-v1'] || '{}'); if (hp.coins !== 777) M(`${n}: Herriz Herri ha perdido su partida`);
+  console.log(n, `Herri Pilota guarda ${Object.keys(mio).length} cosas suyas`); await c.close(); }
 console.log('mal', JSON.stringify(mal)); console.log('errores', JSON.stringify(errores.slice(0, 8)));
 await b.close(); process.exit(mal.length || errores.length ? 1 : 0);

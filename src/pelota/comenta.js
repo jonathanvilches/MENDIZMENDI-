@@ -9,6 +9,7 @@
 // pueblo fijo; con otro nombre, las frases sin nombre. Solo hay grabación en castellano: en euskera también se oye así.
 import { GUION } from './guionVoz.js';
 import { duoElegido, ponDuo } from '../util/comentarios.js';
+import { clave } from '../util/clave.js';
 export { duoElegido, ponDuo };
 
 const fold = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -129,7 +130,7 @@ function deQuien(k, c) {
 // (Y ENTRE PARTIDOS: las últimas que se han oído, guardadas en el navegador. Cada partido empezaba sin memoria y en el siguiente volvían
 // las mismas bienvenidas, los mismos «¡qué tanto!»; el autor: «Comentaristas que no se repitan». Ahora, de las que valen, primero las
 // que aún no ha oído y, si las ha oído todas, las que hace más que no suenan. 16 dic 2026)
-const OIDAS = 'herrizherri-comenta-oidas', N_OIDAS = 240;
+const OIDAS = clave('comenta-oidas'), N_OIDAS = 240;
 const leeOidas = () => { try { const a = JSON.parse(localStorage.getItem(OIDAS) || '[]'); return Array.isArray(a) ? a.filter(k => typeof k === 'string').slice(-N_OIDAS) : []; } catch { return []; } };
 export class Comentarios {
   /** lang: 'es' o 'eu'; voz: 'duo' (los dos), 'hombre' (solo Mikel), 'mujer' (solo Edurne) o 'no' (por defecto, lo de Ajustes) */

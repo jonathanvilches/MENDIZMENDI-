@@ -26,6 +26,9 @@ import { hayNuevos, estiloElegido, ponEstilo, figuraNuevo, caraDe, colorNuevo, p
 // los pelotaris del autor (src/ui/pelotariFig.js): sus nombres y sus figuras, también en las portadas del menú de pelota
 // (las ilustraciones de antes de esas portadas siguen en src/assets/pelota, sin cargarse)
 import { pelotariFig, pelotariSrc, RIVALES, nombreTuyo } from '../ui/pelotariFig.js';
+import { sePuede, enchufa, imagenLogro } from '../pelota/compartir.js';
+import { ultimaPortada, recuperaPortadas, portadasPanel } from './portadas.js';
+import { datosPortada } from './portadaCampeon.js';
 import { figuraViva } from '../ui/videos.js';
 import { camaraDisponible } from '../ui/camaraAR.js';
 import { profile, saveProfile } from './profile.js';
@@ -46,6 +49,9 @@ import { LEYENDAS, ANTES } from '../data/leyendas.js';
 import { leyendasPanel, sorteoListo, leyendasTuyas } from './leyendas.js';
 import { estrellaConseguida, logroTxt, statsEstrella } from './estrellas.js';
 import { vigilaNombres } from '../ui/encajaNombres.js';
+import { clave, JUEGO } from '../util/clave.js';
+// (el trinquete de la casa, el inventado de cristal, lleva el nombre de cada juego)
+const CASA = JUEGO === 'Herri Pilota' ? JUEGO : 'Herrizherri';
 // (las imágenes de las cartas del menú de pelota, desde el 17 de noviembre de 2026: la foto de un frontón que existe
 // (el Ogueta, el Beotibar, el trinquete de Elizondo, Nazar, Areso, Marañón...) calcada tal cual con Higgsfield, sin
 // publicidad, letras ni gente, con uno de los pelotaris del autor dentro, de brazos cruzados y al tamaño de un chico de
@@ -128,7 +134,7 @@ const isEU = () => typeof document !== 'undefined' && document.documentElement?.
  *  rehacen: salen del nombre y del nivel, siempre los mismos). */
 export const statsOf = (p) => p.st?.style ? p.st : (p.st = pelotariStats(`${p.name} ${p.town}`, p.lv || 2));
 
-const KEY = 'herrizherri-torneo-v1';
+const KEY = clave('torneo-v1');
 // las rondas de cada formato (liga: la jornada de la liguilla; ko8, el cuadro de antes, de ocho)
 const LIGA = (n, target) => Array.from({ length: n }, (_, j) => ({ name: `Liguilla · jornada ${j + 1}`, target, liga: j }));
 const FORMATS = {
@@ -166,7 +172,7 @@ export const KINDS = {
   // los inventados). Dieciséis por eliminatorias, como el Manomanista, en los trinquetes del juego (trinqueteDe): octavos y
   // cuartos en el de Elizondo, semifinales en el de Lekunberri y la final en uno de los dos modernos, un año en cada uno
   trinquete: { name: 'Trinquete', full: 'Campeonato de Trinquete', k: 'Cuatro paredes', base: 'mano', fmt: 'ko16', trinquete: true,
-    como: { es: 'dieciséis pelotaris mano a mano en trinquete, la cancha cerrada por cuatro paredes: la de la derecha también vale. A la izquierda, la red y el tejadillo: a la red es falta y la que cae al tejadillo rueda y sigue viva. Octavos a 5 tantos y cuartos a 6 en el trinquete de Elizondo, semifinales a 7 en el de Lekunberri y la final, a 9, en uno de los dos trinquetes modernos del juego: un año en el Herrizherri, con la pared derecha de cristal, y otro en el Beltza, oscuro y con balcones de cristal.', eu: 'hamasei pilotari buruz buru trinketean, lau paretak itxitako kantxan: eskuinekoak ere balio du. Ezkerrean, sarea eta teilatua: sarera falta da, eta teilatura erortzen dena jiraka doa eta bizirik jarraitzen du. Final-zortzirenak 5 tantora eta final-laurdenak 6ra Elizondoko trinketean, finalaurrekoak 7ra Lekunberrikoan eta finala, 9ra, jokoko bi trinkete berrietako batean: urte batean Herrizherrin, eskuineko horma kristalezkoarekin, eta hurrengoan Beltzan, iluna eta kristalezko balkoiekin.' } },
+    como: { es: `dieciséis pelotaris mano a mano en trinquete, la cancha cerrada por cuatro paredes: la de la derecha también vale. A la izquierda, la red y el tejadillo: a la red es falta y la que cae al tejadillo rueda y sigue viva. Octavos a 5 tantos y cuartos a 6 en el trinquete de Elizondo, semifinales a 7 en el de Lekunberri y la final, a 9, en uno de los dos trinquetes modernos del juego: un año en el ${CASA}, con la pared derecha de cristal, y otro en el Beltza, oscuro y con balcones de cristal.`, eu: `hamasei pilotari buruz buru trinketean, lau paretak itxitako kantxan: eskuinekoak ere balio du. Ezkerrean, sarea eta teilatua: sarera falta da, eta teilatura erortzen dena jiraka doa eta bizirik jarraitzen du. Final-zortzirenak 5 tantora eta final-laurdenak 6ra Elizondoko trinketean, finalaurrekoak 7ra Lekunberrikoan eta finala, 9ra, jokoko bi trinkete berrietako batean: urte batean ${CASA}n, eskuineko horma kristalezkoarekin, eta hurrengoan Beltzan, iluna eta kristalezko balkoiekin.` } },
   // LOS TORNEOS DEL CIRCUITO (30 nov 2026, game/circuito.js): cortos, por eliminatorias, cada ronda en un frontón de verdad
   // distinto, a sorteo entre los de tu escalón (la final, en el del pueblo que da nombre al torneo), contra los pelotaris
   // que tienes más cerca en el escalafón. Su nombre, sus frontones y lo que vale se apuntan en cada torneo (T.nombre,
@@ -215,7 +221,7 @@ export const EXTRA = ['gran', 'sanfermin', 'blanca', 'semanagrande', 'astenagusi
  *  los de las dos fotos que pasó el autor después de las del de Elizondo: las paredes azules con sus rayas blancas, la
  *  pared derecha de cristal con la grada detrás y la galería oscura bajo el tejadillo. No está en el catálogo de los
  *  frontones de verdad (data/frontones.js) ni en «Frontones»: solo es la sede de la final */
-export const TRINQ_FINAL = { id: 'herrizherri-trinquete', nombre: 'Trinquete Herrizherri', lugar: 'Navarra', comarca: 'pamplona', tipo: 'trinquete', cubierto: true, moderno: true, inventado: true, cancha: 'herrizherri-trinquete',
+export const TRINQ_FINAL = { id: 'herrizherri-trinquete', nombre: `Trinquete ${CASA}`, lugar: 'Navarra', comarca: 'pamplona', tipo: 'trinquete', cubierto: true, moderno: true, inventado: true, cancha: 'herrizherri-trinquete',
   texto: 'Un trinquete moderno, inventado para el juego: las paredes azules y la pared derecha de cristal, con la grada del público detrás. Aquí se juega la final del Torneo de Trinquete.' };
 /** El otro trinquete moderno del juego, también inventado: el Trinquete Beltza, oscuro, como el de Baiona de la segunda foto
  *  (Trinquet Moderne): las paredes casi negras, el tejadillo y el tambor verdes y los balcones de cristal con el pasamanos
@@ -1335,7 +1341,7 @@ export function frontonesMenu() {
       const chip = mit ? `<i class="c3-chip frg-mit">${eu ? 'Mitikoa' : 'Mítico'}</i>` : fotoDe(F) ? '' : `<i class="c3-chip">${eu ? 'Jokoko kantxa' : 'La cancha del juego'}</i>`;
       return `<button type="button" class="pm-t pm-c frg-c${mit ? ' frg-m' : ''}" data-f="${F.id}" aria-label="${esc(F.nombre)}"${u ? ` data-foto="${u}"` : ''} style="--d:${Math.min(i, 8) * 0.04}s"><span class="pm-top"><small>${esc(eu ? T?.eu || '' : T?.nombre || '')}</small>${chip}</span><span class="pm-pie"><b>${esc(F.nombre)}</b></span></button>`; };
     cssCarrusel(); cssMenuD();
-    const CLAVE = 'herrizherri-fronton-carta'; let f0 = ''; try { f0 = localStorage.getItem(CLAVE) || ''; } catch (e) { /* sin guardado */ }
+    const CLAVE = clave('fronton-carta'); let f0 = ''; try { f0 = localStorage.getItem(CLAVE) || ''; } catch (e) { /* sin guardado */ }
     // (el autor, 28 nov 2026: «que sea más visual la elección de frontón… darle mucha más importancia y protagonismo al juego
     // de pelota». Arriba, saltos a cada tipo de cancha, encendido el del frontón elegido; detrás de todo, su imagen a pantalla
     // entera tras un velo oscuro)
@@ -1672,6 +1678,7 @@ const CIRC_CSS = `
 .cx-premio{display:flex;align-items:baseline;gap:6px;color:#ffc94d;white-space:nowrap}
 .cx-premio small{font:700 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.12em;text-transform:uppercase}
 .cx-premio b{font:400 clamp(15px,4.2vh,22px)/1 var(--f-display,'MZ Display'),sans-serif}
+.cx-dos{display:inline-flex;justify-content:center;gap:10px}.cx-dos:has(.cx-comp:not([hidden])) .lg-btn{padding:0 clamp(13px,1.9vw,32px)!important;white-space:nowrap}.cx-centro .lg-btn.cx-comp{margin:clamp(8px,2.6vh,18px) 0 0;min-height:clamp(38px,10.5vh,54px);width:auto}.cx-centro .lg-btn.cx-comp[hidden]{display:none}
 .cx-centro .lg-btn.cx-jugar{width:auto;min-width:0;margin:clamp(8px,2.6vh,18px) 0 0;min-height:clamp(38px,10.5vh,54px);padding:0 clamp(26px,3.4vw,52px);font-size:clamp(15px,4.4vh,22px)}
 /* (acabado el torneo: lo que has sacado en medio y, enfrente de tu carta, cómo quedas en el escalafón) */
 .cx-res{font:400 clamp(22px,6.6vh,44px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;color:#ffc94d;text-wrap:balance}
@@ -1788,7 +1795,7 @@ export function circuitoPanel(T) {
     } else {
       const [b, t] = firmado ? [eu ? `${esc(emp.nombre)}rekin sinatu duzu` : `Fichas por ${esc(emp.nombre)}`, eu ? 'Lehen mailan zaude: txapelketa handiak irekita' : 'Ya juegas en primera: los grandes campeonatos, abiertos']
         : [RON[C.ronda] || esc(C.ronda), `+${num(C.ganado)} ${eu ? 'puntu' : 'puntos'}`];
-      centro = `${cab}<b class="cx-res">${b}</b><span class="cx-sub">${t}</span>${boton('siguiente', eu ? 'Hurrengo txapelketa' : 'Siguiente torneo')}`;
+      centro = `${cab}<b class="cx-res">${b}</b><span class="cx-sub">${t}</span><span class="cx-dos">${firmado && sePuede() ? `<button type="button" class="lg-btn cx-comp" hidden>${eu ? 'Partekatu' : 'Compartir'}</button>` : ''}${boton('siguiente', eu ? 'Hurrengo txapelketa' : 'Siguiente torneo')}</span>`;
       der = salto;
     }
     const duelo = `<section class="cx-duelo${C ? ' fin' : ''}"><div class="cx-lado yo">${cartaYo}</div><div class="cx-centro">${centro}</div><div class="cx-lado rv">${der}</div></section>`;
@@ -1815,6 +1822,8 @@ export function circuitoPanel(T) {
     // desenfocada y detrás de un velo oscuro: que se intuya sin competir)
     if (fondoU) r.insertAdjacentHTML('afterbegin', `<i class="ci-fondo" aria-hidden="true" style="background-image:url('${fondoU}')"></i>`);
     r.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; lgFuera(r); res(b.dataset.a); });
+    // (fichar por una empresa y pasar a primera: para enseñarlo)
+    if (firmado) enchufa(r.querySelector('.cx-comp'), () => imagenLogro({ arriba: eu ? 'Zirkuitua' : 'El Circuito', titulo: eu ? `${emp.nombre}rekin sinatu dut` : `Ficho por ${emp.nombre}`, dato: eu ? 'Lehen mailan nago: txapelketa handiak irekita' : 'Ya juego en primera, con los grandes campeonatos abiertos', figura: nuevos ? figuraNuevo(cYo, yp.name || '', true) : pelotariSrc(yp.name, cYo), color: cYo }), eu ? 'Lehen mailara igo naiz' : `Ficho por ${emp.nombre} y juego en primera`);
   });
 }
 
@@ -1935,7 +1944,7 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     // «me gustaba más el que habías hecho antes en vez de carrusel… por cuadrículas con una marquesina debajo, estilo FIFA».
     // Con lo que vino después: El Circuito, el primero de los modos o el bloque grande si fue lo último que jugaste, y los
     // campeonatos con candado, que llevan al Circuito)
-    const eu = isEU(), CLAVE = 'herrizherri-pelota-carta', TAB = 'herrizherri-pelota-pestana';
+    const eu = isEU(), CLAVE = clave('pelota-carta'), TAB = clave('pelota-pestana');
     cssMenu(); cssPantalla(); cssMenuD();
     let a0 = 'circuito', t0 = 'jugar'; try { a0 = localStorage.getItem(CLAVE) || a0; t0 = localStorage.getItem(TAB) === 'camps' ? 'camps' : 'jugar'; } catch (e) { /* sin guardado */ }
     const esCamp = (it) => /^(torneo|t:)/.test(it.a), camps = items.filter(esCamp);
@@ -1987,7 +1996,7 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
         <nav class="pm-tabs" aria-label="${eu ? 'Atalak' : 'Secciones'}">${pest('jugar', eu ? 'Jolastu' : 'Jugar')}${pest('camps', eu ? 'Txapelketak' : 'Campeonatos')}${pest('frontones', eu ? 'Frontoiak' : 'Frontones')}${pest('retos', eu ? 'Erronkak' : 'Retos')}<button type="button" class="pm-tab pm-ley${sorteoListo() || !profile().sobreRegalo ? ' aviso' : ''}" data-tab="leyendas">${eu ? 'Kondairak' : 'Leyendas'}</button></nav>
         <span class="pm-der">${sedeHtml(o, here)}${HP_MANDO ? `<button type="button" class="pm-aj pm-mnd" data-a="mando" aria-label="${eu ? 'Mugikorra aginte' : 'Móvil como mando'}" title="${eu ? 'Mugikorra aginte' : 'Móvil como mando'}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="3.5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="15.5" cy="11.5" r="1"/><circle cx="18" cy="14" r="1"/></svg><i aria-hidden="true"></i></button>` : ''}${HP_APP ? `<button type="button" class="pm-aj" data-a="ajustes" aria-label="${eu ? 'Ezarpenak' : 'Ajustes'}" title="${eu ? 'Ezarpenak' : 'Ajustes'}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>` : ''}<span class="pm-yo" data-notr><span class="pm-media"><b>${media}</b><small>${eu ? 'Batez.' : 'Media'}</small></span><span class="pm-niv"><span><b>${esc(youName && youName !== 'Tú' ? youName : eu ? 'Zu' : 'Tú')}</b><small>${eu ? 'Maila' : 'Nivel'} ${tu.n}</small></span><i><em style="width:${Math.round(100 * tu.en / Math.max(1, tu.falta))}%"></em></i></span>${tx ? `<span class="pm-txt">${iconSVG('txapela', 16, 'cp-txi')}<b>${tx}</b></span>` : ''}</span></span></div>
       <div class="pm-medio"><div class="pm-pane pm-jugar" data-pane="jugar">${dest}${pags}</div>
-        <div class="pm-pane pm-camps" data-pane="camps" hidden><div class="pm-fila">${camps.map(camp).join('')}</div></div></div>
+        <div class="pm-pane pm-camps" data-pane="camps" hidden><div class="pm-fila">${camps.map(camp).join('')}${(() => { recuperaPortadas(torneosGuardados(), datosPortada); const u = ultimaPortada(); return u && `<button type="button" class="pm-t pm-c pm-diario" data-a="portadas" style="--d:${0.04 * camps.length}s">${u}<span class="pm-pie"><b>${eu ? 'Zure azalak' : 'Tus portadas'}</b><span class="pm-fase">${eu ? 'Irabazitako txapelak' : 'Las txapelas que has ganado'}</span></span></button>`; })()}</div></div></div>
       <div class="pm-hora"><b>${eu ? 'Azken ordua' : 'Última hora'}</b><span class="pm-cinta"><span class="pm-rueda" style="animation-duration:${Math.max(20, Math.round(noticias.join('').length * 0.2))}s">${tira}<i aria-hidden="true">·</i><span aria-hidden="true" class="pm-copia">${tira}<i>·</i></span></span></span></div>`);
     r.firstElementChild.classList.add('pt-pant', 'pm-pant');
     // (EL PELOTARI, ENTERO Y CENTRADO EN CADA BLOQUE. El autor, 9 dic 2026: «las imágenes no están bien centradas para que se
@@ -2058,6 +2067,8 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
       if (b.dataset.a === 'ajustes') { pausa = true; try { await (await import('../web/pilotaAjustes.js')).abrirAjustesPilota(); } catch (er) { console.warn('[ajustes]', er); } pausa = false; return; }
       // (un campeonato con candado: al Circuito, a clasificarse)
       if (items.find(x => x.a === b.dataset.a)?.lock) { fin('circuito'); return; }
+      // (tus portadas de «El Frontis», encima del menú: portadas.js)
+      if (b.dataset.a === 'portadas') { pausa = true; try { await portadasPanel(); } catch (er) { console.warn('[portadas]', er); } pausa = false; return; }
       if (b.dataset.a === 'pelotaris') { pausa = true; await pelotarisPanel(T.comarca); pausa = false; return; }
       if (b.dataset.a !== 'exit') { try { localStorage.setItem(CLAVE, b.dataset.a); } catch (er) { /* sin guardado */ } }
       fin(b.dataset.a);
@@ -2163,6 +2174,8 @@ function cssMenuD() {
 /* (nunca más ancha que la pantalla: en el móvil de pie, la fila de frontones es tan alta que la carta, a su proporción, salía de 421 px
    en 390 y se le cortaban los rótulos por los dos lados —auditoría, 10 dic 2026—; entonces, más baja y centrada en su fila) */
 .pm-fila>.pm-c{height:min(100%,calc((100vw - 48px) * ${AR_PORT.toFixed(3)}));align-self:center}
+.pm-diario{background:#f1ebde!important}.pm-dia{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;padding:12px 12px 0;color:#1d1a17}.pm-dia>b{padding-bottom:8px;border-bottom:4px double #1d1a17;font:700 clamp(24px,7.4vh,44px)/1 'FR Romana',Georgia,serif;letter-spacing:-.02em;text-align:center}
+.pm-dia>span{position:relative;flex:1;min-height:0;margin:0 -12px;overflow:hidden;background:#1f4638 center/cover}.pm-dia>span::before{content:'';position:absolute;inset:0;background:rgba(12,10,8,.35)}.pm-dia img{position:absolute;top:3%;left:50%;height:78%;transform:translateX(-50%)}.pm-dia .dos img{height:66%;top:9%}.pm-dia .dos img:first-child{left:32%;transform:translateX(-50%) scaleX(-1)}.pm-dia .dos img:last-child{left:68%}
 .pm-c .pm-top{position:absolute;left:10px;right:10px;top:10px;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:6px}
 .pm-c .pm-top .pm-tx{position:static}
 .pm-c .pm-pie b{font-size:clamp(18px,5vh,24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

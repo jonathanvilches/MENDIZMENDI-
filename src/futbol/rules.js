@@ -9,6 +9,7 @@
 // (FIELD, PHYS, PLAYER, ROLES…) son siempre los del formato activo.
 
 // Campo: origen en el centro, X a lo largo (−52,5…52,5), Z a lo ancho (−34…34), Y hacia arriba; 1 unidad = 1 m
+import { clave } from '../util/clave.js';
 const FIELD11 = {
   L: 105, W: 68, HL: 52.5, HW: 34,
   goalW: 7.32, goalH: 2.44, goalD: 2, postR: 0.06,   // portería de 7,32 × 2,44 m (por dentro), postes de 12 cm, red de 2 m de fondo
@@ -84,7 +85,7 @@ export const SISTEMAS = {
     LI: P([0.2, -0.86], [-0.5, -0.74], 2, 'carrilero izquierdo'), MI: P([0.14, -0.36], [-0.42, -0.3], 2, 'interior izquierdo'), MCI: P([-0.04, 0], [-0.52, 0], 2, 'mediocentro'), MD: P([0.14, 0.36], [-0.42, 0.3], 2, 'interior derecho'), LD: P([0.2, 0.86], [-0.5, 0.74], 2, 'carrilero derecho'),
     DCI: P([0.62, -0.18], [-0.1, -0.14], 3, 'delantero'), DCD: P([0.66, 0.16], [-0.06, 0.12], 3, 'delantero centro') } },
 };
-const SIS_KEY = 'herrizherri-futbol-sistema';
+const SIS_KEY = clave('futbol-sistema');
 /** El sistema que ha elegido el jugador (se guarda). */
 export function sistemaElegido() { try { const s = localStorage.getItem(SIS_KEY); return SISTEMAS[s] ? s : '4-4-2'; } catch (e) { return '4-4-2'; } }
 export function elegirSistema(id) { if (SISTEMAS[id]) try { localStorage.setItem(SIS_KEY, id); } catch (e) { } }
@@ -204,4 +205,4 @@ export const TEXT = {
   yellow: 'Tarjeta amarilla', red: 'Tarjeta roja', second2: 'Segunda amarilla: roja', advantage: 'Falta… ¡ventaja! Sigue el juego',
 };
 
-export const CAREER_KEY = 'herrizherri-futbol-v1';
+export const CAREER_KEY = clave('futbol-v1');

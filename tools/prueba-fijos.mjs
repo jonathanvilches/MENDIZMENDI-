@@ -10,8 +10,16 @@
 //  · F4 EL QUE GANA NO DESAPARECE: bailando, su cadera nunca a más de 1 m de su sitio (la cadera del baile en centímetros lo mandaba a 20 m)
 //  · F5 LA MANO, DE FRENTE: con la mano tendida —el brazo a más de la mitad—, los dos de cara el uno al otro, a menos de 20° (el brazo cruzaba
 //    el pecho del que aún se giraba)
+//  · F6 EL FRONTIS, SIEMPRE A LA VISTA: con la pelota al fondo y tu pelotari a por ella, en el móvil y en el ordenador, se ve el frontis hasta
+//    7 m y tus pies, y la cámara nunca sube a mirar desde arriba (el autor, 22 dic: «no quiero que cuando la pelota vaya hacia atrás la
+//    cámara suba hasta un cenital del jugador, necesito que se vea el frontón para golpear»)
+//  · F7 LAS CARAS DEL MARCADOR: las dos cabezas, igual de grandes y en el centro de su aro (el autor, 22 dic: «no están bien centradas y
+//    escaladas igual»)
+//  · F8 LA GRADA, SENTADA EN EL PELOTEO: el empuje del súper golpe no la pone en pie a aplaudir (el autor, 22 dic: «tampoco me gusta que la
+//    gente esté aplaudiendo para conseguir el golpe estrella todo el rato levantándose»)
 //  · y que el partido vuelve al menú al acabar
 // Uso: node tools/prueba-fijos.mjs [carpeta]   URL=http://127.0.0.1:5190 (la web compilada). Acaba con «mal [...]» y «errores [...]» vacías.
+//      SOLO=lado o SOLO=vista: solo F3, o solo F6 a F8, a propósito
 //      VIEJO=1: con los tacos y los pasos de lado como antes del 20 dic (__ticViejo, __lateralViejo): tiene que salir MAL en F2 y F3
 import { chromium } from 'playwright-core'; import { mkdirSync } from 'fs';
 const OUT = process.argv[2] || '/tmp/prueba-fijos', BASE = process.env.URL || 'http://127.0.0.1:5190';
@@ -66,7 +74,7 @@ const lee = async (tramo) => { const d = await p.evaluate(() => { const D = wind
   for (const x of d.F) M(x); return d; };
 // 1) juego en tiempo real (lo que se dibuja de verdad) y un rato más deprisa, para que haya tantos y entre tantos
 await p.evaluate(() => { window.__game.pelotaMatch.game.autoplay = true; });
-await p.waitForTimeout(20000); await corre(40); await p.waitForTimeout(8000); await lee('juego');
+if (process.env.SOLO !== 'vista') { await p.waitForTimeout(20000); await corre(40); await p.waitForTimeout(8000); await lee('juego'); }
 await p.screenshot({ path: `${OUT}/1-juego.jpg`, type: 'jpeg', quality: 75 });
 // 1b) F2 a propósito: el gesto de entre tantos, pedido justo cuando tu pelotari tiene la pelota para sacar: tiene que arrancar —si no, la
 // comprobación no prueba nada— y dejarlo enseguida. (Con VIEJO=1, como antes del 20 dic, sigue con la pelota en la mano: sale MAL)
@@ -101,6 +109,33 @@ await lee('gesto a propósito');
   for (const [sx, x] of Object.entries(r)) { if (x.cangrejo > 0.2) M(`F3: de lado a ${x.v} m/s, ${x.cangrejo} s de cara al frontis con las piernas andando de frente`);
     if (Math.abs(+sx) < 0.3 && !x.lat) M(`F3: de lado a ${x.v} m/s no da pasos laterales`); }
   if (process.env.SOLO === 'lado') { console.log('mal', JSON.stringify(mal)); console.log('errores', JSON.stringify(errores.slice(0, 8))); await b.close(); process.exit(mal.length ? 1 : 0); } }
+// 1d) F6, F7 y F8 a propósito: la pelota y los dos pelotaris puestos en sitios fijos del fondo, 2,5 s de cámara y se mide lo que se ve
+for (const [W, H] of [[844, 390], [1280, 720]]) { await p.setViewportSize({ width: W, height: H }); await p.waitForTimeout(600);
+  const r = await p.evaluate(() => { const rt = window.__rt, Ma = window.__game.pelotaMatch, g = Ma.game, T = window.__THREE, Y = g.players.you, V = g.players.rival, b = g.ball, casos = []; rt.active = false;
+    const antes = { phase: g.phase, rally: g.rally, y: { ...Y }, v: { ...V }, dyn: Ma.camDyn };
+    try { Ma.camDyn = true; for (const [yz, bz, by, rz, bn, vz, quien] of [[20, 15, 1.5, 24, 0, 8, 'you'], [27, 33, 1.2, 22, 1, 10, 'you'], [31, 34, 1, 15, 1, 6, 'you'], [33.5, 35, 0.8, 12, 1, 2, 'you'], [18, 30, 1.5, 32, 1, 6, 'rival']]) {
+      const otro = quien === 'you' ? 'rival' : 'you', fija = () => { g.phase = 'rally'; g.rally = { striker: otro, by: otro, turn: quien, front: true, bounces: bn, hits: 4, serve: false };
+        Object.assign(Y, { x: -0.6, z: yz, vx: 0, vz: 0, speed: 0, yaw: Math.PI }); Object.assign(V, { x: 2.2, z: rz, vx: 0, vz: 0, speed: 0, yaw: Math.PI }); Object.assign(b.p, { x: 1, y: by, z: bz }); Object.assign(b.v, { x: 0, y: 0, z: vz }); g.pred = null; };
+      let peor = 0; for (let i = 0; i < 150; i++) { fija(); Ma.t += 1 / 60; Ma.draw(1 / 60); const d = new T.Vector3(); Ma.cam.getWorldDirection(d); if (i > 60) peor = Math.max(peor, Math.asin(-d.y) * 57.3); }
+      const cam = Ma.cam, G = Ma.court.group; cam.updateMatrixWorld(); const alto = (x, y, z) => Math.round((1 - G.localToWorld(new T.Vector3(x, y, z)).project(cam).y) * 50);
+      casos.push({ tu: yz, frontis7: alto(0, 7, 0), pies: alto(-0.6, 0, yz), cabeza: alto(-0.6, 1.8, yz), abajo: Math.round(peor), cam: +G.worldToLocal(cam.position.clone()).y.toFixed(1) }); }
+    } finally { Object.assign(Y, antes.y); Object.assign(V, antes.v); g.phase = antes.phase; g.rally = antes.rally; Ma.camDyn = antes.dyn; g.server = 'you'; g.toServe(); rt.active = true; }
+    // (F7: cada aro, dibujado como se ve, en un lienzo de 100 × 100: dónde cae la parte más ancha de la cabeza)
+    const caras = [...document.querySelectorAll('.ps-cara img[data-aro]')].map(im => { const m = im.getBoundingClientRect(), a = im.parentElement.getBoundingClientRect(), c = document.createElement('canvas'); c.width = c.height = 100; const x = c.getContext('2d'), k = 100 / a.width;
+      x.drawImage(im, (m.x - a.x) * k, (m.y - a.y) * k, m.width * k, m.height * k); const px = x.getImageData(0, 0, 100, 100).data; let A = 0, B = 0; const an = [];
+      for (let y = 8; y < 62; y++) { let l = -1, q = -1; for (let i = 0; i < 100; i++) if (px[(y * 100 + i) * 4 + 3] > 128) { if (l < 0) l = i; q = i; } if (l >= 0) { an.push([q - l + 1, (l + q) / 2]); } }
+      an.sort((u, v) => v[0] - u[0]); const t = an.slice(0, 20); for (const [w, z] of t) { A += w / t.length; B += z / t.length; } return { ancho: Math.round(A), centro: Math.round(B) }; });
+    // (F8: el aviso de que la grada empuja, en pleno peloteo; si algo la pone en pie, sale por onEvent)
+    let pie = 0; const o0 = Ma.o.onEvent; Ma.o.onEvent = (e) => { if (/^(grada|entrada|ola)$/.test(e?.type)) pie++; }; try { Ma.onEvent({ type: 'empuje' }); } finally { Ma.o.onEvent = o0; }
+    return { casos, caras, pie }; });
+  console.log(`[la vista a propósito ${W}×${H}]`, JSON.stringify(r));
+  for (const c of r.casos) { if (c.frontis7 < 5) M(`F6 ${W}×${H}: con tu pelotari a ${c.tu} m no se ve el frontis hasta 7 m (${c.frontis7} %)`); if (c.pies > 100) M(`F6 ${W}×${H}: con tu pelotari a ${c.tu} m no se ven sus pies (${c.pies} %)`);
+    if (c.abajo > 20) M(`F6 ${W}×${H}: con tu pelotari a ${c.tu} m la cámara mira ${c.abajo}° hacia abajo`); }
+  if (r.caras.length !== 2) M(`F7 ${W}×${H}: ${r.caras.length} caras en el marcador`); for (const c of r.caras) if (c.ancho < 45 || c.ancho > 85 || Math.abs(c.centro - 50) > 7) M(`F7 ${W}×${H}: una cara de ${c.ancho} % del aro, con el centro en ${c.centro} %`);
+  if (r.caras.length === 2 && Math.abs(r.caras[0].ancho - r.caras[1].ancho) > 14) M(`F7 ${W}×${H}: una cabeza más grande que la otra (${r.caras[0].ancho} y ${r.caras[1].ancho} %)`);
+  if (r.pie) M(`F8: el empuje del súper golpe pone a la grada en pie`); }
+await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(600);
+if (process.env.SOLO === 'vista') { console.log('mal', JSON.stringify(mal)); console.log('errores', JSON.stringify(errores.slice(0, 8))); await b.close(); process.exit(mal.length ? 1 : 0); }
 // 2) un descanso, en tiempo real
 await p.evaluate(() => { const g = window.__game.pelotaMatch.game; g.autoplay = false; g.pedido.you = false; g.descansos.you = 3; g.server = 'you'; g.toServe(); }); await p.waitForTimeout(1500);
 { const pd = await p.evaluate(() => { const e = document.querySelector('.pr-desc'); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }); if (pd) await p.mouse.click(pd[0], pd[1]).catch(() => {}); else M('no se ve el botón del descanso'); }

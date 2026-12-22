@@ -20,6 +20,8 @@ const PRUEBAS = [
   ['tools/pelota-estorbo.mjs', [], /Todo correcto/, 'el estorbo entre pelotaris'],
   ['tools/rival-cabeza.mjs', [], /con cabeza/, 'el rival con pensamiento de juego propio'],
   ['tools/pelota-caras.mjs', [], /caras: todo correcto/, 'nadie sale repetido: ni tu compañero ni un rival con la cara del pelotari con el que juegas (22 dic)'],
+  ['tools/pelota-gancho.mjs', [], /gancho: todo correcto/, 'el joystick a la derecha: de aire, gancho esté donde esté; tras el bote, cortada al ancho (22 dic)'],
+  ['tools/separados.mjs', [], /separados: todo correcto/, 'los dos juegos, cada uno con lo suyo: todo lo que se guarda pasa por clave() (22 dic)'],
   ['tools/tienda-fija.mjs', [], /Todo correcto/, 'la app de las tiendas a la par: leyendas inventadas, versión e identificador'],
 ];
 const mal = [];

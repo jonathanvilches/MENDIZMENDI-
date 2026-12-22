@@ -16,7 +16,8 @@ import { isEU, tr } from '../i18n.js';
 import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
 import { ptCabecera, ptPie } from '../ui/pantalla.js';
 import { pelotariCard, CARTA_ALTO, escudoDe } from '../ui/sportCard.js';
-import { pelotariFig } from '../ui/pelotariFig.js';
+import { pelotariFig, pelotariSrc } from '../ui/pelotariFig.js';
+import { sePuede, enchufa, imagenLogro } from '../pelota/compartir.js';
 import { iconSVG } from '../ui/icons.js';
 import { vigilaNombres } from '../ui/encajaNombres.js';
 
@@ -181,8 +182,10 @@ function capaSobre(root, lang, out, cierra) {
   const P = est(), otro = !out.comprada && P.coins >= PRECIO.sobre;
   el.innerHTML = `<div class="ly-luz"></div><div class="ly-paquete" aria-hidden="true"><span class="ly-tapa"></span><span class="ly-emb">${iconSVG('txapela', 64)}</span><span class="ly-pq"><b>${t.leyenda}</b><small>Herri Pilota</small></span></div><p class="ly-toca">${t.toca}</p>
     <div class="ly-pistas">${pistas.map((p, i) => `<span style="--i:${i}">${p}</span>`).join('')}</div>
-    <div class="ly-fin">${premio}<b class="ly-t">${esc(titulo)}</b>${L ? `<span class="ly-s">${esc(L.nombre)}</span>` : ''}<div class="ly-bts">${otro ? `<button type="button" class="lg-btn" data-c="otro">${t.otro}<small>${MONEDA}${PRECIO.sobre}</small></button>` : ''}<button type="button" class="lg-btn go" data-c="ok">${t.seguir}</button></div></div>`;
+    <div class="ly-fin">${premio}<b class="ly-t">${esc(titulo)}</b>${L ? `<span class="ly-s">${esc(L.nombre)}</span>` : ''}<div class="ly-bts">${otro ? `<button type="button" class="lg-btn" data-c="otro">${t.otro}<small>${MONEDA}${PRECIO.sobre}</small></button>` : ''}${L && (out.nueva || out.comprada) && sePuede() ? `<button type="button" class="lg-btn" data-comp hidden>${isEU() ? 'Partekatu' : 'Compartir'}</button>` : ''}<button type="button" class="lg-btn go" data-c="ok">${t.seguir}</button></div></div>`;
   root.appendChild(el);
+  // (una leyenda nueva se puede enseñar a los amigos)
+  if (L) enchufa(el.querySelector('[data-comp]'), () => imagenLogro({ arriba: titulo, titulo: L.nombre, dato: `${L.puesto} · ${L.town}`, figura: pelotariSrc(L.name, 'azul'), color: 'azul' }), `${titulo}: ${L.nombre}`, 1500);
   // (las fases: sobre → luz → pistas → carta; con prefers-reduced-motion, directo a la carta)
   const quieto = matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   let fase = 'sobre', tm = [];

@@ -7,6 +7,7 @@
 //  · si no, sale un aviso en el menú para actualizar con un toque; en un pueblo o en un partido no sale: espera al menú
 // (la página nueva se pide con ?v=…: así ni el navegador ni GitHub Pages sirven la copia guardada de la anterior; y no se
 // recarga sola dos veces por la misma versión, por si aun así llegase la de antes)
+import { clave } from '../util/clave.js';
 const SRC = /assets\/(index-[\w-]+\.js)/;
 const mine = () => (document.querySelector('script[type="module"][src*="assets/index-"]')?.getAttribute('src') || '').match(SRC)?.[1];
 let pub = null, note = null, last = 0, toque = Date.now();
@@ -28,12 +29,12 @@ const inMenu = () => { if (enJuego() || document.querySelector('.champ, .dia, .p
 export const paginaNueva = () => { const v = `v=${Date.now()}`; if (typeof __TIENDA__ !== 'undefined' && __TIENDA__) return `./index.html?${v}`; if (window.__PILOTA__) return `./herri-pilota/?${v}`; if (/\/herriz-herri\//.test(location.pathname)) return `./herriz-herri/?${v}`;  return /[?&]app=pilota\b/.test(location.search) ? `./?app=pilota&${v}` : `./?${v}`; };
 // (cada recarga sola, apuntada —cuándo y por qué—: Ajustes la enseña como «Última recarga sola», para saber si una recarga fue esto o un
 // cierre del iPhone; el autor, 21 dic 2026: «Se me ha recargado 2 veces al entrar»)
-export function apuntaRecarga(motivo) { try { const L = JSON.parse(localStorage.getItem('herrizherri-recargas') || '[]'); L.push({ cuando: new Date().toISOString(), motivo, de: mine() || '', a: pub || '' }); localStorage.setItem('herrizherri-recargas', JSON.stringify(L.slice(-6))); } catch (e) { /* sin almacenamiento */ } }
+export function apuntaRecarga(motivo) { try { const L = JSON.parse(localStorage.getItem(clave('recargas')) || '[]'); L.push({ cuando: new Date().toISOString(), motivo, de: mine() || '', a: pub || '' }); localStorage.setItem(clave('recargas'), JSON.stringify(L.slice(-6))); } catch (e) { /* sin almacenamiento */ } }
 // (NUNCA EN BUCLE —21 dic 2026, tarde; el autor: «Ahora he intentado jugar y ha sido imposible, todo el rato se me reinicia»—: cada
 // recarga sola —versión nueva, una parte del juego que no llega, una carga atascada— tenía su propio freno, pero ninguno miraba a los
 // demás, y con la red del móvil a trompicones o GitHub sirviendo a ratos la versión de antes, una tras otra podían no acabar nunca.
 // Ahora, con dos recargas solas en los últimos 5 minutos, ya no hay una tercera: sale el aviso para actualizar con un toque, o el error)
-const recientes = () => { try { return JSON.parse(localStorage.getItem('herrizherri-recargas') || '[]').filter(r => Date.now() - Date.parse(r.cuando) < 5 * 60000).length; } catch (e) { return 0; } };
+const recientes = () => { try { return JSON.parse(localStorage.getItem(clave('recargas')) || '[]').filter(r => Date.now() - Date.parse(r.cuando) < 5 * 60000).length; } catch (e) { return 0; } };
 /** ¿Puede el juego recargarse solo ahora? (no, si ya lo ha hecho dos veces en los últimos 5 minutos) */
 export const puedeRecargarSola = () => recientes() < 2;
 const reload = (sola = true) => { if (sola && !puedeRecargarSola()) return false; apuntaRecarga(sola ? 'versión nueva' : 'versión nueva (con un toque)'); location.replace(paginaNueva()); return true; };
@@ -42,8 +43,8 @@ const reload = (sola = true) => { if (sola && !puedeRecargarSola()) return false
 // vez a la de antes —dos recargas al entrar—. Ahora, si la publicada es más vieja o igual, nada; y una sin esa fecha es de antes de
 // ponerla —o la copia guardada por el service worker sin red—: tampoco)
 const MIO = typeof __COMPILADO__ !== 'undefined' ? +__COMPILADO__ : 0;
-function tried() { try { return sessionStorage.getItem('herrizherri-version') === pub; } catch (e) { return false; } }
-function remember() { try { sessionStorage.setItem('herrizherri-version', pub); } catch (e) { /* sin almacenamiento */ } }
+function tried() { try { return sessionStorage.getItem(clave('version')) === pub; } catch (e) { return false; } }
+function remember() { try { sessionStorage.setItem(clave('version'), pub); } catch (e) { /* sin almacenamiento */ } }
 function show() {
   if (note || !inMenu()) return;
   note = document.createElement('button'); note.className = 'upd-note'; note.type = 'button';
@@ -101,10 +102,10 @@ export const falloDeModulo = (e) => FALLO_MODULO.test(String(e?.message || e || 
 export function recargaPorModulo(volver = '') {
   if (!puedeRecargarSola()) return false;
   try {
-    const antes = +sessionStorage.getItem('herrizherri-recarga-modulo') || 0;
+    const antes = +sessionStorage.getItem(clave('recarga-modulo')) || 0;
     if (Date.now() - antes < 60000) return false;
-    sessionStorage.setItem('herrizherri-recarga-modulo', String(Date.now()));
-    if (volver) sessionStorage.setItem('herrizherri-volver', volver);
+    sessionStorage.setItem(clave('recarga-modulo'), String(Date.now()));
+    if (volver) sessionStorage.setItem(clave('volver'), volver);
   } catch (e) { return false; }
   apuntaRecarga('falta una parte del juego'); location.replace(paginaNueva());
   return true;

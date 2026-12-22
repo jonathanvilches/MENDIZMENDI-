@@ -17,6 +17,7 @@
 // Herri Pilota. En el juego de Herriz Herri que sea normal… el cursor que ya estaba». Herri Pilota es su propia página —herri-pilota/,
 // con window.__PILOTA__, vite.config.js— o, en el desarrollo, ?app=pilota)
 import { bolaSVG } from '../pelota/bola.js';
+import { clave } from '../util/clave.js';
 
 const OPCION = 'button, a[href], [role="button"], [role="tab"], [role="option"], [role="menuitem"], [tabindex]:not([tabindex="-1"]), label, select, summary, .pm-t, .c3-port, .ep-port';
 const TEXTO = 'input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea, [contenteditable=""], [contenteditable="true"]';
@@ -31,7 +32,7 @@ export function cursorPelota() {
   if (hecho || typeof window === 'undefined' || typeof matchMedia !== 'function' || !document.body) return;
   if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
   if (!(window.__PILOTA__ || /[?&]app=pilota\b/.test(location.search || ''))) return;
-  try { if (localStorage.getItem('herrizherri-cursor') === 'flecha') return; } catch (e) { /* sin guardado */ }
+  try { if (localStorage.getItem(clave('cursor')) === 'flecha') return; } catch (e) { /* sin guardado */ }
   hecho = true;
   const st = document.createElement('style'); st.id = 'cursor-pelota-css'; st.textContent = `
 html.cursor-pelota, html.cursor-pelota * { cursor: none !important }

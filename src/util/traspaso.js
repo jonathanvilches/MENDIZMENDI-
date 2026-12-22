@@ -6,7 +6,10 @@
 // vista corta y la calidad gráfica elegida) no viaja: la Alta puesta en un ordenador, llevada al iPhone, le hacía perder
 // la imagen en los partidos de pelota.
 // (el mismo formato que mudanza.html e index.html: «HZ0:» y el JSON en base64 para direcciones, sin comprimir)
-const FUERA = /^herrizherri-(gpu|diag-mapa|rastro|arranque|perdidas|web|version|volver|cubre|mando.*|sencillo|vista-corta|aviso-grafica|pelota-ligera\d*|informe|cortes)$/;
+import { MARCA } from './clave.js';
+// (el código lleva las claves con la marca de siempre, «herrizherri-», sea del juego que sea; al guardarlas, cada juego les pone la suya: clave.js)
+const CODIGO = 'herrizherri-', PERFIL = CODIGO + 'perfil-v1', enCodigo = (k) => CODIGO + k.slice(MARCA.length), aqui = (k) => MARCA + k.slice(CODIGO.length);
+const FUERA = /^herrizherri-(propia|gpu|diag-mapa|rastro|arranque|perdidas|web|version|volver|cubre|mando.*|sencillo|vista-corta|aviso-grafica|pelota-ligera\d*|informe|cortes)$/;
 // (un código puede venir de cualquiera: lo que trae se guarda sin < ni >, para que ningún texto suyo —el nombre, el de un
 // equipo…— pueda colarse como código al enseñarlo, y con un tamaño máximo)
 const MAX = 3e6;
@@ -24,9 +27,9 @@ const deB64 = (t) => { const b = atob(t.replace(/-/g, '+').replace(/_/g, '/')), 
 /** El código de la partida de aquí (o '' si no hay nada guardado). */
 export function codigoPartida() {
   const d = {};
-  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('herrizherri-') && !FUERA.test(k)) d[k] = localStorage.getItem(k); } } catch (e) { return ''; }
-  if (d['herrizherri-perfil-v1']) d['herrizherri-perfil-v1'] = sinAparato(d['herrizherri-perfil-v1']);
-  return d['herrizherri-perfil-v1'] ? 'HZ0:' + b64(new TextEncoder().encode(JSON.stringify(d))) : '';
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(MARCA) && !FUERA.test(enCodigo(k))) d[enCodigo(k)] = localStorage.getItem(k); } } catch (e) { return ''; }
+  if (d[PERFIL]) d[PERFIL] = sinAparato(d[PERFIL]);
+  return d[PERFIL] ? 'HZ0:' + b64(new TextEncoder().encode(JSON.stringify(d))) : '';
 }
 
 /** Lo que trae un código: { claves, nombre } o null si no es un código del juego. */
@@ -35,9 +38,9 @@ export function leePartida(codigo) {
   if (!m || m[1].length > MAX) return null;
   try {
     const d = JSON.parse(new TextDecoder().decode(deB64(m[1])));
-    if (!d || typeof d !== 'object' || typeof d['herrizherri-perfil-v1'] !== 'string') return null;
+    if (!d || typeof d !== 'object' || typeof d[PERFIL] !== 'string') return null;
     const claves = Object.entries(d).filter(([k, v]) => /^herrizherri-[a-z0-9-]+$/.test(k) && !FUERA.test(k) && typeof v === 'string').map(([k, v]) => [k, limpio(v)]);
-    let nombre = ''; try { nombre = String(JSON.parse(d['herrizherri-perfil-v1']).name || '').replace(/[<>]/g, ''); } catch (e) { }
+    let nombre = ''; try { nombre = String(JSON.parse(d[PERFIL]).name || '').replace(/[<>]/g, ''); } catch (e) { }
     return { claves, nombre };
   } catch (e) { return null; }
 }
@@ -47,11 +50,11 @@ export function leePartida(codigo) {
 export function traePartida(codigo) {
   const p = leePartida(codigo); if (!p) return false;
   try {
-    const mio = localStorage.getItem('herrizherri-perfil-v1');
-    p.claves = p.claves.map(([k, v]) => [k, k === 'herrizherri-perfil-v1' ? sinAparato(v, mio) : v]);
-    const viejas = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('herrizherri-') && !FUERA.test(k)) viejas.push(k); }
+    const mio = localStorage.getItem(aqui(PERFIL));
+    p.claves = p.claves.map(([k, v]) => [k, k === PERFIL ? sinAparato(v, mio) : v]);
+    const viejas = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(MARCA) && !FUERA.test(enCodigo(k))) viejas.push(k); }
     for (const k of viejas) localStorage.removeItem(k);
-    for (const [k, v] of p.claves) localStorage.setItem(k, v);
+    for (const [k, v] of p.claves) localStorage.setItem(aqui(k), v);
     return true;
   } catch (e) { return false; }
 }

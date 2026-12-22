@@ -9,6 +9,7 @@
 //    recibiría las actualizaciones), y Android apunta a la versión del sistema que pide Google Play (36 o más);
 //  · la camiseta es de diseño propio (el autor, 21 dic 2026: «Sí, cambia el camuflaje por un diseño propio», «Quiero una franja en el
 //    pecho horizontal»): ni el camuflaje ni la raya dorada del diseño de Baiko vuelven al 3D ni a los jóvenes del público;
+//  · los plugins de tiendas/package.json (compartir, vibrar…) están también en los proyectos de Android y de iOS;
 //  · existe la lista de novedades pendientes (tiendas/fichas/novedades/pendientes.md).
 // Lo que solo se ve con la app compilada (archivos que faltan, que arranque y se juegue) lo prueba tiendas/probar-web.mjs.
 // Uso: node tools/tienda-fija.mjs        Acaba con «Todo correcto» o con las líneas «FALLO …».
@@ -69,6 +70,11 @@ const gr = readFileSync(join(T, 'android/app/build.gradle'), 'utf8') + readFileS
 if (/applicationId\s+"(?!com\.herripilota\.app")/.test(gr)) fallo('el applicationId de Android no es com.herripilota.app');
 const tsdk = +((gr.match(/targetSdkVersion\s*=\s*(\d+)/) || [])[1] || 0);
 if (tsdk < 36) fallo(`Android apunta a la versión ${tsdk || '?'} del sistema; Google Play pide 36 o más (tiendas/android/variables.gradle)`);
+
+// (los plugins de package.json, también en los proyectos de Android y de iOS: si falta uno, en la app ese botón no hace nada)
+{ const deps = Object.keys(JSON.parse(readFileSync(join(T, 'package.json'), 'utf8')).dependencies || {}).filter(d => !/\/(android|core|ios)$/.test(d));
+  const gs = readFileSync(join(T, 'android/capacitor.settings.gradle'), 'utf8'), gb = readFileSync(join(T, 'android/app/capacitor.build.gradle'), 'utf8'), sw = readFileSync(join(T, 'ios/App/CapApp-SPM/Package.swift'), 'utf8');
+  for (const d of deps) { const n = ':' + d.slice(1).replace('/', '-'); if (!gs.includes(`include '${n}'`) || !gb.includes(`project('${n}')`)) fallo(`el plugin ${d} no está en el proyecto de Android (npx cap update)`); if (!sw.includes(`node_modules/${d}"`)) fallo(`el plugin ${d} no está en el proyecto de iOS (npx cap update)`); } }
 
 // (la lista de novedades de la próxima versión)
 if (!existsSync(join(T, 'fichas/novedades/pendientes.md'))) fallo('falta tiendas/fichas/novedades/pendientes.md');

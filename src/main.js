@@ -62,6 +62,7 @@ import { apuntaPerdida } from './util/diag.js';
 import { calidadOrdenador, apuntaGpu, fijaCalidad, gpuNombre } from './util/gpu.js';
 import { sonidosInterfaz } from './audio/interfaz.js';
 import { sueltaCerca } from './actors/vecinoCerca.js';
+import { clave } from './util/clave.js';
 
 const q = new URLSearchParams(location.search);
 // el código de jugar en los pueblos (Otsagabia y los demás, con la pelota, las misiones y los minijuegos) va en archivos
@@ -149,7 +150,7 @@ async function boot() {
   // (NVIDIA, AMD) y Windows le da a Chrome la floja; desde la web no se puede elegir, se elige en Windows
   rt.onVistaCorta = () => {
     if (input.touch || !/intel/i.test(gpuNombre() || '')) return;
-    try { if (localStorage.getItem('herrizherri-aviso-grafica')) return; localStorage.setItem('herrizherri-aviso-grafica', '1'); } catch (e) { return; }
+    try { if (localStorage.getItem(clave('aviso-grafica'))) return; localStorage.setItem(clave('aviso-grafica'), '1'); } catch (e) { return; }
     setTimeout(() => game?.ui?.toast?.(isEU() ? 'Joko motela: ordenagailuak NVIDIA edo AMD txartela badu, Windowsen Ezarpenak › Pantaila › Grafikoak atalean jarri Chrome «Errendimendu handia»-n'
       : 'Va lento con la gráfica Intel. Si el ordenador tiene NVIDIA o AMD: Configuración de Windows › Pantalla › Gráficos, Chrome en «Alto rendimiento»', 'exclaim', 12000), 4000);
   };
@@ -229,7 +230,7 @@ async function boot() {
       // (y no en bucle: con dos recargas solas en 5 minutos, se sigue esperando —web/update.js, puedeRecargarSola—)
       if (!puedeRecargarSola()) { window.__informeEvento?.(`carga atascada en ${Math.round(Math.max(0, progP) * 100)} %: sin recargar, ya van dos`); return; }
       window.__informeEvento?.(`carga atascada en ${Math.round(Math.max(0, progP) * 100)} %: vuelta al mapa`);
-      try { sessionStorage.removeItem('herrizherri-volver'); } catch (e) { }
+      try { sessionStorage.removeItem(clave('volver')); } catch (e) { }
       apuntaRecarga('carga atascada'); location.replace(paginaNueva());   // (en Herri Pilota, a su portada: web/update.js)
     }, 1000);
     try {
@@ -406,7 +407,7 @@ async function boot() {
     game = null;
     // (desde un campeonato, de vuelta a Torneos, de donde se vino; y en el menú, su tema)
     // (en Herri Pilota, de vuelta a su portada, y no al mapa de los pueblos; si se va a jugar a otro frontón, a cargarlo)
-    sound.setMood(PILOTA ? 'pelota' : 'inicio'); queueMode('all'); if (PILOTA) { if (!luego?.pelota) aPilota(); else try { localStorage.setItem('herri-pilota-pueblo', luego.pelota); } catch (e) { } } else if (to === 'home' || to === 'sports' || to === 'pasaka') hub.show(to); else hub.show('home', def?.comarca);   // (de un pueblo, al mapa con su comarca levantada; la casa, de ahí a toda Navarra)
+    sound.setMood(PILOTA ? 'pelota' : 'inicio'); queueMode('all'); if (PILOTA) { if (!luego?.pelota) aPilota(); else try { localStorage.setItem(clave('pueblo'), luego.pelota); } catch (e) { } } else if (to === 'home' || to === 'sports' || to === 'pasaka') hub.show(to); else hub.show('home', def?.comarca);   // (de un pueblo, al mapa con su comarca levantada; la casa, de ahí a toda Navarra)
     // (desde el menú de pelota de Campeonatos, a jugar en el frontón de otro pueblo: se carga ese pueblo)
     // (y desde un pueblo, apuntado al campeonato por el pelotari: el campeonato, con su cuadro; al acabarlo, de vuelta al
     // pueblo, a la puerta del frontón)
@@ -424,7 +425,7 @@ async function boot() {
   // Herriz Herri, con la comarca, el «¿Sabías que…?» y el avatar: el autor, 14 dic 2026, «aún se cuela una imagen de carga del otro juego».
   // Ahora, la portada de Herri Pilota con su botón en «Preparando…», que se va sola cuando el frontón está listo: web/pilota.js, carga)
   function aPilota(d0 = null, opt = { sport: 'pelota' }, carga = false) {
-    let k = null; try { k = localStorage.getItem('herri-pilota-pueblo'); } catch (e) { }
+    let k = null; try { k = localStorage.getItem(clave('pueblo')); } catch (e) { }
     const d = d0 || levelById(k) || levelById(hub.frontonId());
     let iv = 0; const listo = new Promise((ok, ko) => {
       pilotaCarga = { ko: (e) => { clearInterval(iv); pilotaCarga = null; ko(e); } };
@@ -472,7 +473,7 @@ async function boot() {
   rt.onReload = () => {
     try { game?.save?.(); } catch (e) { }
     // (de vuelta al mismo pueblo; si se estaba en los campeonatos de pelota, a su menú y no a la llegada del pueblo)
-    try { if (game && def) sessionStorage.setItem('herrizherri-volver', def.id + (game.sportMode ? '|pelota' : '')); } catch (e) { }
+    try { if (game && def) sessionStorage.setItem(clave('volver'), def.id + (game.sportMode ? '|pelota' : '')); } catch (e) { }
     location.reload();
   };
 
@@ -480,7 +481,7 @@ async function boot() {
   addEventListener('pagehide', () => { try { game?.save(); } catch (e) { } });
 
   // parámetros de prueba: ?town=olite (&autostart)
-  let back = null; try { back = sessionStorage.getItem('herrizherri-volver'); sessionStorage.removeItem('herrizherri-volver'); } catch (e) { }
+  let back = null; try { back = sessionStorage.getItem(clave('volver')); sessionStorage.removeItem(clave('volver')); } catch (e) { }
   const [volver, volverA] = (back || '').split('|'), t = q.get('town') || volver;
   if (t && levelById(t) && isDidactico()) hub.show('pueblo', t);   // (en el modo didáctico, su página)
   // (y al recargar la página en mitad de la pelota —la imagen perdida que no vuelve, o una carga atascada—, en Herri Pilota igual: su portada

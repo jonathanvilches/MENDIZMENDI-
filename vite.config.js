@@ -178,6 +178,16 @@ ${splashLinks()}
     const mus = (n) => Object.keys(bundle || {}).find(k => new RegExp(`^assets/${n}-[^/]+\\.mp3$`).test(k));
     const mi = mus('musica-inicio'), mp = mus('musica-pelota');
     let h = readFileSync(f, 'utf8');
+    // (AL PEGAR EL ENLACE en WhatsApp, Instagram, X… sale una tarjeta con la imagen y el nombre del juego —22 dic 2026; el autor: «busca la manera de
+    // cómo podemos interactuar con este juego y las redes sociales»—. La dirección de la imagen tiene que ir entera. Sin nada en la app de las tiendas)
+    const WEB = 'https://jonathanvilches.github.io/MENDIZMENDI-/', tarjeta = (carpeta, titulo, texto, img) => TIENDA ? '' : `<meta name="description" content="${texto}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="${titulo}"><meta property="og:locale" content="es_ES">
+<meta property="og:title" content="${titulo}"><meta property="og:description" content="${texto}"><meta property="og:url" content="${WEB}${carpeta}/">
+<meta property="og:image" content="${WEB}${img}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${titulo}">
+<meta name="twitter:card" content="summary_large_image">\n`;
+    const conTarjeta = (x, ...d) => x.replace('</title>', `</title>\n${tarjeta(...d)}`), sinTarjeta = h;
+    h = conTarjeta(h, 'herriz-herri', 'Herriz Herri', 'Recorre Navarra pueblo a pueblo: sus frontones, sus cimas y sus tradiciones, en 3D y en el navegador.', 'enlace.jpg');
+    if (!TIENDA) writeFileSync(f, h);
     // (HERRIZ HERRI, TAMBIÉN EN SU CARPETA: docs/herriz-herri/, con su manifiesto y su zona propios, como Herri Pilota. El autor, 16 dic 2026:
     // «tenía instalado en el ordenador Herriz Herri y ahora apunta a Herri Pilota… que separes muy bien los dos juegos». En la raíz, la zona
     // de Herriz Herri (./) tenía dentro la de Herri Pilota (./herri-pilota/) y el navegador podía abrir la una en la app de la otra; ahora
@@ -187,6 +197,7 @@ ${splashLinks()}
     { const mh = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8')), arriba = (x) => ({ ...x, src: '../' + x.src });
       writeFileSync(`${dir}/herriz-herri/manifest.webmanifest`, JSON.stringify({ ...mh, id: './', start_url: './', scope: './', icons: mh.icons.map(arriba),
         screenshots: (mh.screenshots || []).map(arriba), shortcuts: (mh.shortcuts || []).map(x => ({ ...x, icons: (x.icons || []).map(arriba) })) }, null, 2) + '\n'); }
+    h = conTarjeta(sinTarjeta, 'herri-pilota', 'Herri Pilota', 'Pelota a mano en 3D: campeonatos, las ferias de verdad y los frontones míticos. En el móvil y en el ordenador, sin instalar nada.', 'pilota/enlace.jpg');
     if (mi && mp) h = h.replace(`src="./${mi}"`, `src="./${mp}"`).replace("S.musica = { n: 'musica-inicio'", "S.musica = { n: 'musica-pelota'").replace('g.gain.value = 0.35 * 0.32', 'g.gain.value = 0.5 * 0.32');
     else console.warn('pilota.html: sin la música de deportes', { mi, mp });
     h = h

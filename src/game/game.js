@@ -29,11 +29,12 @@ import { Montura, MONTURAS, tipoMontura } from './montura.js';
 import { profile } from './profile.js';
 import { navTick, resetNav, walkable } from '../world/nav.js';
 import { groundHeight } from '../world/heightfield.js';
+import { clave } from '../util/clave.js';
 const ORDEN_MIS = ['bienvenida', 'escudos', 'zarratrako', 'pelota', 'ovejas', 'irati', 'lamia', 'basajaun', 'muskilda'];   // (el orden de la barra y de seguir la siguiente)
 
 // prismáticos: vectores de trabajo (sin crear objetos en cada fotograma ni por cada animal que se mira)
 const _eye = new THREE.Vector3(), _dir = new THREE.Vector3(), _to = new THREE.Vector3(), _near = new THREE.Vector3(), _look = new THREE.Vector3();
-const SAVE_KEY = 'herrizherri-salazar-v2';
+const SAVE_KEY = clave('salazar-v2');
 // misiones del valle que se pueden empezar en cualquier orden (Muskilda es el final: pide las 8 cintas)
 const OPEN_QUESTS = ['bienvenida', 'escudos', 'ovejas', 'pelota', 'irati', 'basajaun', 'lamia', 'zarratrako'];
 

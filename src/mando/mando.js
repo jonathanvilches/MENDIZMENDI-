@@ -12,6 +12,7 @@ import { mueve, clic, rueda, pulsar } from './cursor.js';
 import { isEU } from '../i18n.js';
 import { el } from '../util/html.js';
 import { PILOTA } from '../web/pilota.js';
+import { clave } from '../util/clave.js';
 
 const WEB = 'https://jonathanvilches.github.io/MENDIZMENDI-/';
 const LETRAS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';   // (sin 0/O ni 1/I/L, que se confunden al escribirlos)
@@ -20,7 +21,7 @@ const LETRAS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';   // (sin 0/O ni 1/I/L, que se
 // el móvil de siempre: el código y su secreto se guardan en este ordenador (el QR es el mismo cada vez) y, cuando un móvil
 // se ha conectado, el juego le espera solo al abrirse, sin abrir el panel: la app «Mando» del móvil se conecta sola.
 // «Terminar» lo olvida (el código deja de valer y el próximo será otro)
-const GUARDA = 'herrizherri-mando-v1';
+const GUARDA = clave('mando-v1');
 const guardado = () => { try { const g = JSON.parse(localStorage.getItem(GUARDA) || 'null'); return g?.code?.length === 5 && g.secreto ? g : null; } catch (e) { return null; } };
 const guardar = (o) => { try { if (o) localStorage.setItem(GUARDA, JSON.stringify(o)); else localStorage.removeItem(GUARDA); } catch (e) { } };
 const S = { code: '', secreto: '', of: '', respuesta: null, sig: null, pc: null, dc: null, relevo: false, vivo: 0, estado: 'nada', ctx: '', t: 0, movil: '', fuerte: false, pide: null, dejados: new Set(), vetados: new Set(), ui: null, pill: null, vias: {}, otra: 0 };
@@ -291,7 +292,7 @@ export function abrirMando() {
  *  del móvil»). No sale con un móvil de siempre (ese se conecta solo: esperarMovil), con el mando ya puesto, ni a quien
  *  marcó «No volver a preguntar». `puede` dice si es buen momento (en el mapa del inicio y con el jugador ya hecho); si hay
  *  otra ventana encima, se espera a que se cierre. */
-const NO_OFRECER = 'herrizherri-mando-noofrecer', OFRECIDO = 'herrizherri-mando-ofrecido';
+const NO_OFRECER = clave('mando-noofrecer'), OFRECIDO = clave('mando-ofrecido');
 export function ofrecerMando(puede = () => true) {
   if (typeof __AF__ !== 'undefined' && __AF__) return;
   // (UNA SOLA VEZ, no en cada visita —21 dic 2026: salía encima del menú cada vez que se abría el juego en el ordenador—; luego, el botón del

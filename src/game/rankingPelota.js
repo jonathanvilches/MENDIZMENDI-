@@ -9,7 +9,8 @@
 // Solo datos y cuentas, sin pantalla ni three.js: se lleva tal cual a otro motor (PORTAR.md).
 import { PLANTEL, fichaDe } from '../data/pelotaris.js';
 import { ESTRELLAS } from '../data/estrellas.js';
-const TORNEOS = 'herrizherri-torneo-v1', KEY = 'herrizherri-ranking-v1';
+import { clave } from '../util/clave.js';
+const TORNEOS = clave('torneo-v1'), KEY = clave('ranking-v1');
 export const PTS = { 'Octavos de final': 180, 'Cuartos de final': 360, 'Semifinales': 720, 'Final': 1200 };
 export const TXAPELA = 2000, LIGUILLA = 90;
 export const COMP = { circuito: 'Circuito', mano: 'Manomanista', parejas: 'Parejas', cuatro: 'Cuatro y Medio', trinquete: 'Trinquete', fiestas: 'Fiestas', valles: 'Valles', invierno: 'Invierno', promesas: 'Promesas', comarcas: 'Comarcas' };

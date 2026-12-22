@@ -20,7 +20,7 @@ import { pelotariSrc } from '../ui/pelotariFig.js';
 // la figura de otro pelotari nuevo, de recambio, y cambiaba de cara de una pantalla a otra; el autor, 12 dic 2026, con dos capturas de Uxue)
 // (13 dic 2026: tú con una leyenda, su figura, como en su carta; con una estrella, la de su base, que es con quien juegas —estiloPelotari.js—)
 // (el nivel de los partidos libres y cómo fue el último: { lv, d: tantos de diferencia, a tu favor o en contra })
-const CLAVE_NIVEL = 'herrizherri-pelota-nivel';
+const CLAVE_NIVEL = clave('pelota-nivel');
 const nivelGuardado = () => { try { const n = JSON.parse(localStorage.getItem(CLAVE_NIVEL) || '{}') || {}; return LEVEL_ORDER.includes(n.lv) ? { lv: n.lv, d: +n.d || 0 } : {}; } catch (e) { return {}; } };
 const guardaNivel = (lv, d) => { try { localStorage.setItem(CLAVE_NIVEL, JSON.stringify({ lv, d })); } catch (e) { /* sin guardado */ } };
 const figuraDe = (c, nombre, yo) => (yo && !leyendaDe(nombre) ? figuraNuevo(c, nombre, true) : pelotariSrc(nombre, c));
@@ -45,9 +45,10 @@ import { sillasDe, montaSillas, posturaSentado, consejo, animoRacha, porQuePierd
 import { sinCabeza } from './sinCabeza.js';
 import { ReyPista, coronasDe, reyTxt, tarjetaRey } from './reyPista.js';
 import { PREMIO_TRES } from './misiones.js';
-import { imagen, comparte, sePuede } from './compartir.js';
+import { imagen, imagenLogro, comparte, sePuede } from './compartir.js';
 import { tap } from '../util/tap.js';
 import { TACTIL } from '../util/tactil.js';
+import { clave } from '../util/clave.js';
 const BEBE_DESCANSO = false;   // (el trago sentado en el descanso, con su botella: ver más abajo. Quitado el 9 dic —el autor: «si ves que hay gestos
 // como el de beber agua que están comprometidos porque no conseguimos algo que sea más real, más creíble, lo eliminamos»—; true lo vuelve a poner)
 // la cámara de juego (el plano general, detrás y por encima): su apertura (fov, en grados de alto), a cuánto va por detrás
@@ -219,19 +220,19 @@ export class PelotaMatch {
     const NV = nivelGuardado(); this.level = o.level || (!o.fixedLevel && NV.lv) || 'normal'; this.nivelDif = !o.level && !o.fixedLevel && NV.lv ? NV.d : 0;
     // la cámara dinámica (se recuerda de un partido a otro)
     const ls = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-    this.camDyn = o.camDyn ?? ls('herrizherri-pelota-cam') !== '0';
+    this.camDyn = o.camDyn ?? ls(clave('pelota-cam')) !== '0';
     this.pairs = false; this.role = 'delantero'; this.mateObjs = null;   // por parejas: qué juegas tú y los otros dos
     this.names = { you: o.you?.name || this.txt.you, rival: o.rival?.name || 'Rival' };
     // el Cuatro y Medio (mano a mano, hasta la raya del 4 y medio); los colores, como en los frontones: viste de colorado quien
     // debutó antes y el otro de azul (o.colors, con sus temporadas en o.seasons); y la repetición de cada tanto
     this.cuatro = !!o.cuatro; this.cols = o.colors || { you: 'azul', rival: 'rojo' }; this.seasons = o.seasons || null;
-    this.repe = ls('herrizherri-pelota-repe') !== '0';
+    this.repe = ls(clave('pelota-repe')) !== '0';
     // (la cámara del partido, a elegir en Más opciones, en el menú del partido o con la C: la general, la fija clásica o
     // detrás de ti; antes la fija era un interruptor aparte)
-    this.plano = PLANOS.includes(ls('herrizherri-pelota-plano')) ? ls('herrizherri-pelota-plano') : ls('herrizherri-pelota-camfija') === '1' ? 'fija' : 'general';
+    this.plano = PLANOS.includes(ls(clave('pelota-plano'))) ? ls(clave('pelota-plano')) : ls(clave('pelota-camfija')) === '1' ? 'fija' : 'general';
     this.camFija = this.plano === 'fija';
     // (en el trinquete, la modalidad: a mano, pala corta, paleta o xare; herramientas.js. Se guarda la última elegida)
-    this.herr = herrValida(ls('herrizherri-pelota-herr'));
+    this.herr = herrValida(ls(clave('pelota-herr')));
     this.audio = new PelotaAudio(o.audio);
     this.hud = new PelotaHud(o.container || document.body, this.txt, this.names, this.touch, this.cols);
     this.hud.onPanel = () => this.resetStick?.();
@@ -250,7 +251,7 @@ export class PelotaMatch {
     this.active = true; this.t = 0;
     // (los consejos de cómo jugar, solo para aprender: en los primeros tantos de los dos primeros partidos; luego, ninguno.
     // Se cuenta el partido al empezar a jugarlo, en vsThenPlay: no los que se dejan con «Ahora no»)
-    try { this.consejosN = +(localStorage.getItem('herrizherri-pelota-consejos') || 0); } catch (e) { this.consejosN = 0; }
+    try { this.consejosN = +(localStorage.getItem(clave('pelota-consejos')) || 0); } catch (e) { this.consejosN = 0; }
     this.conConsejos = this.consejosN < 2;
     // con la cámara (o.camara, la pelota en casa): tu cuerpo manda (camaraCuerpo.js); sin palanca y sin los consejos de los
     // botones, que aquí no hacen falta. La cámara se pide al pulsar «Jugar»
@@ -258,7 +259,7 @@ export class PelotaMatch {
     if (this.conCamara) { this.hud.root.classList.add('con-camara'); this.conConsejos = false; }
     // y, con la cámara, la vista en primera persona (pelota/primeraPersona.js): en tus ojos, con los brazos de tu pelotari
     // delante haciendo lo que hacen los tuyos. Se cambia en el menú o con la V; se recuerda la de la última vez
-    try { this.vistaFP = this.conCamara && localStorage.getItem('herrizherri-pelota-vista') !== 'tele'; } catch (e) { this.vistaFP = this.conCamara; }
+    try { this.vistaFP = this.conCamara && localStorage.getItem(clave('pelota-vista')) !== 'tele'; } catch (e) { this.vistaFP = this.conCamara; }
     this.hud.vista(this.conCamara, this.vistaFP);
     this.hud.onVista = () => this.cambiaVista();
     this.hud.onPlano = () => this.ponPlano(PLANOS[(PLANOS.indexOf(this.plano) + 1) % PLANOS.length], true); this.hud.plano(this.planoTxt());
@@ -799,7 +800,7 @@ export class PelotaMatch {
     tap(p, (b) => {
       if (b.dataset.pelLv) { this.level = b.dataset.pelLv; this.nivelDif = 0; guardaNivel(this.level, 0); p.querySelector('[data-prueba]')?.removeAttribute('data-prueba'); for (const x of p.querySelectorAll('[data-pel-lv]')) x.setAttribute('aria-pressed', x.dataset.pelLv === this.level); this.newGame(); }
       if (b.dataset.pelMod) { this.chooseMode(b.dataset.pelMod); return; }
-      if (b.dataset.pelHerr) { this.herr = herrValida(b.dataset.pelHerr); try { localStorage.setItem('herrizherri-pelota-herr', this.herr); } catch (e) { }
+      if (b.dataset.pelHerr) { this.herr = herrValida(b.dataset.pelHerr); try { localStorage.setItem(clave('pelota-herr'), this.herr); } catch (e) { }
         this.newGame(); this.applyFeel(); this.intro(); return; }   // (de nuevo el panel: el título dice la modalidad)
       // (a cuántos tantos, tocando el propio dato de la cabecera: el autor, 30 nov 2026, «que se pueda elegir a cuántos tantos
       // queremos jugar los partidos»; cada toque pasa a la duración siguiente, también en los torneos)
@@ -810,9 +811,9 @@ export class PelotaMatch {
       if (b.dataset.pelTab != null) { this.optTab = +b.dataset.pelTab;
         for (const x of p.querySelectorAll('[data-pel-tab]')) x.setAttribute('aria-selected', String(x === b));
         for (const x of p.querySelectorAll('.pel-opane')) x.hidden = +x.dataset.pane !== this.optTab; return; }
-      if (b.hasAttribute('data-pel-cam')) { this.camDyn = !this.camDyn; try { localStorage.setItem('herrizherri-pelota-cam', this.camDyn ? '1' : '0'); } catch (e) { } b.setAttribute('aria-checked', String(this.camDyn)); return; }
+      if (b.hasAttribute('data-pel-cam')) { this.camDyn = !this.camDyn; try { localStorage.setItem(clave('pelota-cam'), this.camDyn ? '1' : '0'); } catch (e) { } b.setAttribute('aria-checked', String(this.camDyn)); return; }
       if (b.dataset.pelPlano) { this.ponPlano(b.dataset.pelPlano); for (const x of p.querySelectorAll('[data-pel-plano]')) x.setAttribute('aria-pressed', String(x === b)); return; }
-      if (b.hasAttribute('data-pel-repe')) { this.repe = !this.repe; try { localStorage.setItem('herrizherri-pelota-repe', this.repe ? '1' : '0'); } catch (e) { } b.setAttribute('aria-checked', String(this.repe)); return; }
+      if (b.hasAttribute('data-pel-repe')) { this.repe = !this.repe; try { localStorage.setItem(clave('pelota-repe'), this.repe ? '1' : '0'); } catch (e) { } b.setAttribute('aria-checked', String(this.repe)); return; }
       if (b.dataset.pelFicha) { this.ficha(b.dataset.pelFicha); return; }
       if (b.hasAttribute('data-pel-court')) { const w = p.querySelector('.pel-court-what'); if (w) { w.hidden = !w.hidden; b.setAttribute('aria-expanded', String(!w.hidden)); } return; }
       if (b.hasAttribute('data-pel-tour')) { this.startTour(); return; }
@@ -864,7 +865,7 @@ export class PelotaMatch {
   // (sin ella en el partido que empieza solo y en las pruebas automáticas, salvo que la pidan con window.__vs)
   vsThenPlay() {
     const go = () => { if (!this.active) return; this.vsOpen = false; this.hud.controls(true); this.game.start(); this.saqueSabido(); this.audio.mood(0.22, 0.6); this.comInicio();
-      if (!this.contado) { this.contado = true; try { localStorage.setItem('herrizherri-pelota-consejos', this.consejosN + 1); } catch (e) { /* sin almacenamiento */ } } };   // (sin silbato: en la pelota no hay; la grada se calla para el saque)
+      if (!this.contado) { this.contado = true; try { localStorage.setItem(clave('pelota-consejos'), this.consejosN + 1); } catch (e) { /* sin almacenamiento */ } } };   // (sin silbato: en la pelota no hay; la grada se calla para el saque)
     // (después de la presentación, el sorteo del saque con la chapa: saca el del color que sale)
     const sorteo = (directo = true) => { if (!this.active) return; this.tossChapa(directo).then((sd) => { if (!this.active) return; this.game.server = sd; this.saqueSabido(); this.game.placeForServe(); this.vuelveCere(go); }); };
     const V = this.o.vsImg, g0 = this.game;
@@ -1805,7 +1806,7 @@ export class PelotaMatch {
       : `<small class="rsm-k">${L.res}</small>${tit}<div class="rsm-marca"><span class="${cy}"><b>${sc.you ?? 0}</b><i>${nom('you')}</i></span><em aria-hidden="true">–</em><span class="${cr}"><b>${sc.rival ?? 0}</b><i>${nom('rival')}</i></span></div>${KR ? `<div class="rsm-clave rsm-rey"><small class="rsm-k">${KR.clasif}</small><p>${this.rey.clasificacion().map(c => `<span${c.yo ? ' class="yo"' : ''}>${esc(splitName(c.nombre).name || c.nombre)} <b>${c.coronas}</b></span>`).join('')}</p></div>` : `${this.datosB(g, e)}${clave ? `<div class="rsm-clave"><small class="rsm-k">${L.clave}</small><p>${esc(clave)}</p></div>` : ''}`}`;
     const filas = RE || reto ? '' : this.estFilas(g);
     const est = filas ? `<section class="rsm-b rsm-est"><div class="rsm-est-cab"><small class="rsm-k">${esc((this.txt.est || TEXT.es.est).title)}</small><small class="rsm-k"><span class="${cy}">${L.tu}</span> · <span class="${cr}">${L.rival}</span></small></div>${filas}</section>` : '';
-    const chips = `${this.hlTodos?.length ? `<button type="button" data-pel-hl>${esc((t.replay || TEXT.es.replay).hlVer || TEXT.es.replay.hlVer)}</button>` : ''}${RE || reto ? '' : `<button type="button" data-pel-fichas>${t.fichas || TEXT.es.fichas}</button>`}${RE || reto || !sePuede() ? '' : `<button type="button" data-pel-comp hidden>${eu ? 'Partekatu' : 'Compartir'}</button>`}`;
+    const chips = `${this.hlTodos?.length ? `<button type="button" data-pel-hl>${esc((t.replay || TEXT.es.replay).hlVer || TEXT.es.replay.hlVer)}</button>` : ''}${RE || reto ? '' : `<button type="button" data-pel-fichas>${t.fichas || TEXT.es.fichas}</button>`}${(reto && !RE) || !sePuede() ? '' : `<button type="button" data-pel-comp hidden>${eu ? 'Partekatu' : 'Compartir'}</button>`}`;
     const bts = `${this.o.back === 'torneo' || this.rey ? '' : `<button class="pel-go alt" data-pel-again>${RE ? RT.otra : t.again}</button>`}<button class="pel-go" data-pel-cont>${this.o.back === 'retos' ? RT.cont : cont}</button>`;
     const p = this.hud.panel(`<div class="rsm${e.win ? ' gana' : ''}"><div class="rsm-cab"><div>${this.o.comp ? `<small>${esc(this.o.comp)}</small>` : ''}<h2>${RE || reto ? esc(RT.name?.[RE?.kind] || L.reto) : L.fin}</h2></div>${chips ? `<div class="rsm-chips">${chips}</div>` : ''}</div>
       <div class="rsm-cu"><section class="rsm-b rsm-res">${izq}</section><div class="rsm-col">${est}${gano ? this.xpB(gano) + this.misB(gano.misiones) : ''}<div class="pel-row rsm-bts">${bts}</div></div></div></div>`);
@@ -1818,13 +1819,15 @@ export class PelotaMatch {
       if (b.hasAttribute('data-pel-cont')) this.finish(e);
       if (b.hasAttribute('data-pel-hl')) this.verHl(e);   // (volver a ver los highlights)
       if (b.hasAttribute('data-pel-fichas')) this.ficha('rival');
-      if (b.hasAttribute('data-pel-comp')) comparte(this.fotoRes, `${nom('you')} ${sc.you ?? 0} – ${sc.rival ?? 0} ${nom('rival')}`);
+      if (b.hasAttribute('data-pel-comp')) comparte(this.fotoRes, RE ? `${RT.name?.[RE.kind] || L.reto}: ${RE.n}` : `${nom('you')} ${sc.you ?? 0} – ${sc.rival ?? 0} ${nom('rival')}`);
     });
     // (la imagen para compartir, preparada con calma: el botón sale cuando está lista. compartir.js)
     this.fotoRes = null; const bc = p.querySelector('[data-pel-comp]');
     if (bc) setTimeout(async () => { try {
       const url = (side) => figuraDe(this.cols[side] === 'rojo' ? 'rojo' : 'azul', splitName(this.names[side]).name, side === 'you');
-      const f = await imagen({ you: sc.you ?? 0, rival: sc.rival ?? 0, nombres: { you: this.nomLimpio('you') || this.names.you, rival: this.nomLimpio('rival') || this.names.rival }, cols: this.cols, figs: { you: url('you'), rival: url('rival') },
+      // (un reto: lo conseguido, con sus estrellas)
+      const f = RE ? await imagenLogro({ arriba: L.reto, titulo: RT.name?.[RE.kind] || L.reto, grande: String(RE.n), estrellas: RE.estrellas, dato: RE.n > antes ? (eu ? 'Nire marka onena' : 'Mi mejor marca') : '', figura: url('you'), color: cy })
+        : await imagen({ you: sc.you ?? 0, rival: sc.rival ?? 0, nombres: { you: this.nomLimpio('you') || this.names.you, rival: this.nomLimpio('rival') || this.names.rival }, cols: this.cols, figs: { you: url('you'), rival: url('rival') },
         titulo: String(titulo).replace(/<[^>]+>/g, '').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&'), dato: clave ? String(clave) : '', sitio: this.o.venue || this.o.town || '', comp: this.o.comp || L.fin });
       if (f && this.active && bc.isConnected) { this.fotoRes = f; bc.hidden = false; } } catch (err) { console.warn('compartir', err); } }, 900);
     this.result = e;
@@ -2600,14 +2603,14 @@ export class PelotaMatch {
    *  consejos en cada golpe. Lo que lleva visto y usado, en herrizherri-super */
   ayudaSuper() {
     const g = this.game, S = this.txt.superTxt || TEXT.es.superTxt; if (!g?.superOn?.() || !S.ayuda || this.paused || this.replay) return '';
-    const A = this._sup ||= (() => { let a = {}; try { a = JSON.parse(localStorage.getItem('herrizherri-super') || '{}') || {}; } catch (e) { /* sin almacenamiento */ } return { n: +a.n || 0, uso: +a.uso || 0, t0: null }; })();
+    const A = this._sup ||= (() => { let a = {}; try { a = JSON.parse(localStorage.getItem(clave('super')) || '{}') || {}; } catch (e) { /* sin almacenamiento */ } return { n: +a.n || 0, uso: +a.uso || 0, t0: null }; })();
     if (A.uso > 0) return '';
     if (g.superListo()) { A.tL ??= this.t; return this.t - A.tL < 6 ? S.usa : ''; } A.tL = null;   // (unos segundos: el botón ya dice SÚPER, y el cartel no puede quedarse delante del frontis)
     if (!/^serve/.test(g.phase) || A.n >= 3 && A.t0 == null) return '';
     if (A.t0 == null) { A.t0 = this.t; A.n++; this.guardaSuper(); }
     return this.t - A.t0 < 9 ? S.ayuda : '';
   }
-  guardaSuper() { const A = this._sup; if (A) try { localStorage.setItem('herrizherri-super', JSON.stringify({ n: A.n, uso: A.uso })); } catch (e) { /* sin almacenamiento */ } }
+  guardaSuper() { const A = this._sup; if (A) try { localStorage.setItem(clave('super'), JSON.stringify({ n: A.n, uso: A.uso })); } catch (e) { /* sin almacenamiento */ } }
   comJuego(e) {
     const c = this.com, g = this.game; if (!c?.on || g.mode !== 'match' || this.replay) return;
     const P = g.players?.[e.who], f = c.enJuego({ ...e, anim: this.golpeDe?.[e.who] || '', pared: Number.isFinite(e.x) && e.x < -COURT.W / 2 + 0.8 }, g.rally?.hits || this.rallyN || 0, this.t, P ? Math.abs(P.z || 0) : 0);
@@ -4015,13 +4018,13 @@ export class PelotaMatch {
   ponPlano(k, aviso = false) {
     if (!PLANOS.includes(k)) return;
     this.plano = k; this.camFija = k === 'fija'; this.camInit = false;
-    try { localStorage.setItem('herrizherri-pelota-plano', k); localStorage.setItem('herrizherri-pelota-camfija', k === 'fija' ? '1' : '0'); } catch (e) { /* sin guardar */ }
+    try { localStorage.setItem(clave('pelota-plano'), k); localStorage.setItem(clave('pelota-camfija'), k === 'fija' ? '1' : '0'); } catch (e) { /* sin guardar */ }
     this.hud.plano(this.planoTxt());
     if (aviso) { this.hud.tip(this.planoTxt()); clearTimeout(this.planoT); this.planoT = setTimeout(() => { if (this.active) this.hud.tip(''); }, 1600); }
   }
   cambiaVista() {
     this.vistaFP = !this.vistaFP; this.camInit = false;
-    try { localStorage.setItem('herrizherri-pelota-vista', this.vistaFP ? 'fp' : 'tele'); } catch (e) { /* sin guardar */ }
+    try { localStorage.setItem(clave('pelota-vista'), this.vistaFP ? 'fp' : 'tele'); } catch (e) { /* sin guardar */ }
     this.hud.vista(this.conCamara, this.vistaFP);
   }
   /** El velo negro de los cortes del descanso (0, nada; 1, negro del todo). */

@@ -5,6 +5,7 @@
 import { EU_CUENTOS, cuentosRx } from './data/cuentos.js';
 import { EU_LAMINAS } from './data/laminas.js';
 import { frases } from './util/text.js';
+import { clave } from './util/clave.js';
 // Los diccionarios de euskera (unos 550 KB de frases) se cargan aparte y solo en los modos de euskera: en castellano no
 // hacen falta, y así el juego arranca antes y gasta menos memoria. startI18n() los espera antes de pintar nada.
 let EU_EXACT = {}, EU_RX = [], euReady = null;
@@ -23,7 +24,7 @@ export function loadEU() {
   });
 }
 
-const KEY = 'herrizherri-lang';
+const KEY = clave('lang');
 export function getLang() { try { return localStorage.getItem(KEY) || 'es'; } catch (e) { return 'es'; } }
 /** ¿Ha elegido ya idioma? (la primera vez se pregunta antes de nada) */
 export function langChosen() { try { return !!localStorage.getItem(KEY); } catch (e) { return true; } }

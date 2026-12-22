@@ -10,8 +10,9 @@
 // el juego con ?informe=1; ?informe=0 lo apaga): el juego es para chavales y no manda nada de su aparato sin permiso. Nunca
 // lleva el nombre ni la partida: solo el aparato (pantalla, navegador, gráfica), la fluidez, los errores y por dónde se pasa.
 import { datos, marcaPelotaLigera } from './diag.js';
+import { clave } from './clave.js';
 
-const CLAVE = 'herrizherri-informe';
+const CLAVE = clave('informe');
 try { const q = new URLSearchParams(location.search).get('informe'); if (q === '1' || q === '0') localStorage.setItem(CLAVE, q); } catch (e) { /* sin almacenamiento */ }
 /** Si en este aparato se ha dado permiso para mandar el informe técnico. */
 export const informeActivo = () => { try { return localStorage.getItem(CLAVE) === '1'; } catch (e) { return false; } };
@@ -43,7 +44,7 @@ function lugar() {
 let cerrado = false;
 function rastro(m) {
   if (cerrado) return;
-  try { const r = JSON.parse(localStorage.getItem('herrizherri-rastro') || '{}'); localStorage.setItem('herrizherri-rastro', JSON.stringify({ ...(r.id === doc?.empieza ? r : {}), ...m, id: doc?.empieza, cuando: new Date().toISOString(), t: seg(), lugar: m.lugar || lugar() })); } catch (e) { /* sin almacenamiento */ }
+  try { const r = JSON.parse(localStorage.getItem(clave('rastro')) || '{}'); localStorage.setItem(clave('rastro'), JSON.stringify({ ...(r.id === doc?.empieza ? r : {}), ...m, id: doc?.empieza, cuando: new Date().toISOString(), t: seg(), lugar: m.lugar || lugar() })); } catch (e) { /* sin almacenamiento */ }
 }
 // (los pasos por las pantallas van con la muestra siguiente; lo que avisa de un fallo, enseguida)
 function evento(que, ya) {
@@ -117,12 +118,12 @@ const aVercel = (id) => async (d) => {
 // y va en el aparato del informe siguiente. Si se cortó con el juego en segundo plano, lo cerró el sistema y no cuenta)
 function apuntaCorte() {
   try {
-    const r = JSON.parse(localStorage.getItem('herrizherri-rastro') || 'null');
+    const r = JSON.parse(localStorage.getItem(clave('rastro')) || 'null');
     if (!r?.lugar || r.bien || r.oculta || !r.id) return;
-    const L = JSON.parse(localStorage.getItem('herrizherri-cortes') || '[]');
+    const L = JSON.parse(localStorage.getItem(clave('cortes')) || '[]');
     if (L.some(c => c.id === r.id)) return;
     L.push({ id: r.id, lugar: r.lugar, t: r.t, cuando: r.cuando, perdida: !!r.perdida, memoria: r.memoria, triangulos: r.triangulos, texturas: r.texturas, geometrias: r.geometrias, fps: r.fps, resolucion: r.resolucion });
-    localStorage.setItem('herrizherri-cortes', JSON.stringify(L.slice(-8)));
+    localStorage.setItem(clave('cortes'), JSON.stringify(L.slice(-8)));
     if (/pelota/.test(r.lugar)) marcaPelotaLigera();   // (cortado en un partido: los siguientes, aligerados; util/diag.js)
   } catch (e) { /* sin almacenamiento */ }
 }

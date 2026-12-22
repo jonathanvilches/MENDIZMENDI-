@@ -7,6 +7,7 @@
 import { esc } from '../util/html.js';
 import { isEU } from '../i18n.js';
 import { cheers, party } from './champion.js';
+import { sePuede, imagenPortada, comparte } from '../pelota/compartir.js';
 
 const CSS = `.dia{position:fixed;inset:0;z-index:30150;display:grid;place-items:center;overflow:hidden;background:#15110d;color:#1d1a17;--e:min(calc(.94vw/var(--z,1)),calc(1.7dvh/var(--z,1)))}
 .dia.out{opacity:0;transition:opacity .45s}
@@ -30,8 +31,8 @@ const CSS = `.dia{position:fixed;inset:0;z-index:30150;display:grid;place-items:
 .dia-txt p{margin:0 0 .75em;font:500 max(2.05em,12px)/1.35 'MZ Texto',sans-serif;color:#2d2823}
 .dia-cam{list-style:none;margin:auto 0 0;padding:1em 0 0;border-top:.12em solid #1d1a17;font:600 max(1.75em,11px)/1.5 'MZ Texto',sans-serif}
 .dia-cam li{display:grid;grid-template-columns:6.2em 1fr auto;gap:.8em;color:#575047}.dia-cam b{color:#1d1a17;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dia-cam i{font-style:normal;color:#1d1a17;font-variant-numeric:tabular-nums}
-.dia-btn{align-self:stretch;margin-top:.65em;min-height:max(2em,44px);border:0;border-radius:4px;background:#b01f2a;color:#fff;font:800 max(2.1em,15px)/1.1 'MZ Texto',sans-serif;cursor:pointer;opacity:0;transition:opacity .4s}
-.dia.lista .dia-btn{opacity:1}.dia-btn:focus-visible{outline:3px solid #1d1a17;outline-offset:3px}
+.dia-bts{display:flex;gap:.8em;margin-top:1.1em}.dia-btn{flex:1 1 0;min-width:0;min-height:max(2em,44px);border:0;border-radius:4px;background:#b01f2a;color:#fff;font:800 max(2.1em,15px)/1.1 'MZ Texto',sans-serif;cursor:pointer;opacity:0;transition:opacity .4s}
+.dia.lista .dia-btn{opacity:1}.dia-comp{background:none;color:#1d1a17;box-shadow:inset 0 0 0 2px #1d1a17}.dia.lista .dia-comp:disabled{opacity:.45}.dia-btn:focus-visible{outline:3px solid #1d1a17;outline-offset:3px}
 .dia-luz{position:absolute;inset:0;z-index:4;background:#fff;opacity:0;pointer-events:none}
 .dia-dest{position:absolute;z-index:4;width:60vmax;height:60vmax;margin:-30vmax 0 0 -30vmax;border-radius:50%;background:radial-gradient(circle,#fff 0 4%,rgba(255,255,255,.75) 9%,rgba(210,228,255,.28) 24%,transparent 60%);opacity:0;pointer-events:none}
 @media (orientation:portrait){.dia{--e:min(calc(1.84vw/var(--z,1)),calc(1.02dvh/var(--z,1)))}
@@ -48,34 +49,34 @@ function confetiFoto(cv, delante) {
 }
 const carga = (u) => new Promise(r => { const i = new Image(); i.onload = i.onerror = () => r(i); i.src = u; setTimeout(() => r(i), 4000); });
 
-export async function showPortada({ quien = [], titular = '', entradilla = '', seccion = '', camino = [], fotos = [], fondo = '', sound = null, boton = '', fecha = new Date() } = {}) {
+export async function showPortada({ quien = [], titular = '', entradilla = '', seccion = '', camino = [], fotos = [], fondo = '', sound = null, boton = '', fecha = new Date(), quieta = false } = {}) {
   if (window.__autoWin) return;
   const eu = isEU();
   if (!document.getElementById('dia-css')) { const st = document.createElement('style'); st.id = 'dia-css'; st.textContent = CSS; document.head.appendChild(st); }
   // (las fotos, ya leídas antes de que salte el flash: si no, la primera imagen salía vacía)
   await Promise.all([...fotos, fondo].filter(Boolean).map(carga)); await document.fonts?.load?.("700 40px 'FR Romana'").catch(() => {});
-  const dia = (() => { try { return new Intl.DateTimeFormat(eu ? 'eu' : 'es', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(fecha); } catch (e) { return ''; } })();
+  const dia = (() => { try { return !fecha ? '' : new Intl.DateTimeFormat(eu ? 'eu' : 'es', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(fecha); } catch (e) { return ''; } })();
   return new Promise(res => {
     const o = document.createElement('div'); o.className = 'dia'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', titular);
     o.innerHTML = `<div class="dia-pag"><header class="dia-cab"><span>${esc(dia.charAt(0).toUpperCase() + dia.slice(1))}</span><b>El Frontis</b><span>${eu ? 'Esku pilotako egunkaria' : 'Diario de pelota a mano'}</span></header>
       <figure class="dia-foto${fotos.length > 1 ? ' dos' : ''}">${fondo ? `<img class="dia-fondo" src="${esc(fondo)}" alt="">` : ''}<canvas data-c="0"></canvas>${fotos.map((f, i) => `<img class="dia-quien" src="${esc(f)}" alt="${esc(quien[i] || '')}" draggable="false">`).join('')}<canvas data-c="1"></canvas></figure>
       <div class="dia-txt"><div class="dia-sec">${esc(seccion)}</div><h1>${esc(titular)}</h1><p>${esc(entradilla)}</p>
       ${camino.length ? `<ul class="dia-cam">${camino.map(c => `<li><span>${esc(c.ronda)}</span><b>${esc(c.rival)}</b><i>${esc(c.marcador)}</i></li>`).join('')}</ul>` : ''}
-      <button class="dia-btn">${esc(boton || (eu ? 'Jarraitu' : 'Seguir'))}</button></div></div><div class="dia-luz"></div>`;
+      <div class="dia-bts">${sePuede() ? `<button class="dia-btn dia-comp" disabled>${eu ? 'Partekatu' : 'Compartir'}</button>` : ''}<button class="dia-btn dia-ok">${esc(boton || (eu ? 'Jarraitu' : 'Seguir'))}</button></div></div></div><div class="dia-luz"></div>`;
     document.body.appendChild(o);
-    const pag = o.querySelector('.dia-pag'), fig = o.querySelector('.dia-foto'), luz = o.querySelector('.dia-luz'), b = o.querySelector('.dia-btn');
+    const pag = o.querySelector('.dia-pag'), fig = o.querySelector('.dia-foto'), luz = o.querySelector('.dia-luz'), b = o.querySelector('.dia-ok');
     for (const c of fig.querySelectorAll('canvas')) confetiFoto(c, c.dataset.c === '1');
     // (el titular, a lo grande, pero nunca fuera de la página: baja de letra hasta que cabe con todo lo demás)
     const h1 = o.querySelector('h1'), txt = o.querySelector('.dia-txt'); for (let k = 0, f = parseFloat(getComputedStyle(h1).fontSize); k < 24 && (txt.scrollHeight > txt.clientHeight + 1 || h1.scrollWidth > h1.clientWidth + 1); k++) h1.style.fontSize = `${f *= 0.95}px`;
-    const quieto = matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const quieto = quieta || matchMedia?.('(prefers-reduced-motion: reduce)').matches;   // (quieta: una portada ya vista, desde «Tus portadas»)
     // la foto llena la pantalla: la página, agrandada y corrida hasta que el hueco de la foto la cubre entera, con el borde de arriba a la
     // vista —la copa y el puño están arriba—. Con el móvil de pie, hasta donde el pelotari cabe entero de lado a lado, en el centro
     const P = pag.getBoundingClientRect(), F = fig.getBoundingClientRect(), z = P.width / Math.max(1, pag.offsetWidth), pie = innerHeight > innerWidth, k = pie ? innerWidth / Math.min(F.width, F.height * (fotos.length > 1 ? 1.5 : 1)) : Math.max(innerWidth / F.width, innerHeight / F.height);
     const tx = (innerWidth / 2 - P.left - (F.left - P.left + F.width / 2) * k) / z, ty = (pie || F.height * k <= innerHeight + 1 ? innerHeight / 2 - P.top - (F.top - P.top + F.height / 2) * k : -P.top - (F.top - P.top) * k) / z, llena = `translate(${tx}px,${ty}px) scale(${k})`;
     const clic = (t) => { try { for (const [d, f] of [[0, 3200], [0.055, 2100]]) sound?.noiseBurst?.(0.022, f, 2.2, 0.32, sound.sfx, t + d); } catch (e) { /* sin sonido */ } };
     const destello = (x, y, t) => { const d = document.createElement('div'); d.className = 'dia-dest'; d.style.left = x + '%'; d.style.top = y + '%'; o.appendChild(d); d.animate([{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 0 }], { duration: 260, delay: t, fill: 'both' }).onfinish = () => d.remove(); clic(t / 1000); };
-    let para = null, ok = false; const lista = () => { o.classList.add('leida', 'lista'); if (!para) { const cv = document.createElement('canvas'); o.appendChild(cv); para = party(cv, ['#f3c84a', '#ffe28a', '#c8222a', '#ffffff'], true); } setTimeout(() => { ok = true; b.focus({ preventScroll: true }); }, 350); };
-    cheers(sound);
+    let para = null, ok = false; const lista = () => { o.classList.add('leida', 'lista'); if (!para && !quieta) { const cv = document.createElement('canvas'); o.appendChild(cv); para = party(cv, ['#f3c84a', '#ffe28a', '#c8222a', '#ffffff'], true); } setTimeout(() => { ok = true; b.focus({ preventScroll: true }); }, 350); };
+    if (!quieta) cheers(sound);
     if (quieto) lista();
     else {
       // tres flashes de los fotógrafos y el cuarto, el de la foto: blanco entero; la foto se queda quieta un segundo y se va a la portada
@@ -84,8 +85,11 @@ export async function showPortada({ quien = [], titular = '', entradilla = '', s
       fig.animate([{ filter: 'brightness(.62) saturate(.8)' }, { filter: 'brightness(.62) saturate(.8)', offset: 0.99 }, { filter: 'none' }], { duration: 860, fill: 'backwards' });
       const v = pag.animate([{ transform: llena }, { transform: 'none' }], { duration: 950, delay: 2050, easing: 'cubic-bezier(.3,.02,.15,1)', fill: 'backwards' }); v.onfinish = lista; setTimeout(() => { if (!ok) lista(); }, 3600);
     }
+    // (compartir: la portada, de pie, preparada antes de tocar —Safari no deja abrir su menú si hay que esperar a que se pinte—)
+    const bc = o.querySelector('.dia-comp'); let img = null;
+    if (bc) { setTimeout(async () => { try { img = await imagenPortada({ fotos, fondo, seccion, titular, entradilla, dia: dia.charAt(0).toUpperCase() + dia.slice(1), lema: eu ? 'Esku pilotako egunkaria' : 'Diario de pelota a mano' }); if (img) bc.disabled = false; else bc.remove(); } catch (e) { console.warn('compartir', e); bc.remove(); } }, quieto ? 200 : 3300); bc.onclick = () => { if (img) comparte(img, titular); }; }
     const fin = () => { if (!ok) return; ok = false; removeEventListener('keydown', t, true); o.classList.add('out'); setTimeout(() => { para?.(); o.remove(); res(); }, 450); };
-    const t = (e) => { if (['enter', ' ', 'e', 'escape'].includes(e.key.toLowerCase())) { e.preventDefault(); e.stopImmediatePropagation(); fin(); } };
+    const t = (e) => { if (['enter', ' '].includes(e.key.toLowerCase()) && document.activeElement === bc) return; if (['enter', ' ', 'e', 'escape'].includes(e.key.toLowerCase())) { e.preventDefault(); e.stopImmediatePropagation(); fin(); } };
     addEventListener('keydown', t, true); b.onclick = fin;
   });
 }

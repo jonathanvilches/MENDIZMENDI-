@@ -2,7 +2,8 @@
 // los lea sin cargar las frases: los comentaristas, 'duo' (los dos, de serie: Mikel narra y Edurne explica y cuenta;
 // noviembre de 2026), 'hombre' (solo Mikel), 'mujer' (solo Edurne) o 'no' (sin comentarios), en herrizherri-comentarios; y los subtítulos, apagados de serie (herrizherri-subtitulos): los comentarios se oyen, no se
 // leen, para no tapar la pantalla. (Los valores de antes, 'a' y 'b', los dúos escritos, pasan a 'hombre')
-const K = 'herrizherri-comentarios', KS = 'herrizherri-subtitulos';
+import { clave } from './clave.js';
+const K = clave('comentarios'), KS = clave('subtitulos');
 /** Los comentaristas elegidos: 'duo', 'hombre', 'mujer' o 'no'. */
 export const duoElegido = () => { try { const v = localStorage.getItem(K); return v === 'hombre' || v === 'mujer' || v === 'no' ? v : 'duo'; } catch (e) { return 'duo'; } };
 /** La voz de una frase. Con los dos comentaristas, el que lleva casi todo es el hombre, más enérgico (lo prefiere el

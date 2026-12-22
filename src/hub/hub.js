@@ -89,6 +89,7 @@ import './ajustes.css';   // (Perfil y Ajustes en tarjetas por tema, y Elige fro
 import './barra-inicio.css';
 import './progreso.css';   // (Tu progreso: el panel de control de la partida)
 import { progresoHTML, progresoVivo } from './progreso.js';
+import { clave } from '../util/clave.js';
 // (las fotos de las dos cartas de Torneos: la pareja de pelotaris dentro del frontón y la de fútbol en el césped del estadio,
 // de Higgsfield, en tres tamaños; assets/torneos)
 import fotoPelota from '../assets/torneos/pelota.webp';
@@ -531,7 +532,7 @@ export class Hub {
     const p = profile(), fl = levelById(this.frontonId()), club = CLUBS[p.futbolClub], tx = p.txapelas || 0;
     // (el carrusel de «Elige frontón» vive con el juego, torneo.js: se trae ya, para que al tocar el frontón salga al momento)
     if (!isDidactico()) import('../game/torneo.js').catch(() => {});
-    let fb = null; try { fb = JSON.parse(localStorage.getItem('herrizherri-futbol-v1') || 'null'); } catch (e) { }
+    let fb = null; try { fb = JSON.parse(localStorage.getItem(clave('futbol-v1')) || 'null'); } catch (e) { }
     // (las figuras, las mismas de las cartas: en reposo, limpias, como el resto de pantallas de deporte)
     // (las dos cartas, iguales y una al lado de la otra, de foto entera: lo que se elige es el frontón, que abre la lista por
     // comarcas, o tu club, con el botón de jugar al lado. En horizontal se ven las dos enteras sin desplazar; en vertical,
@@ -1169,7 +1170,7 @@ export class Hub {
       { const el = $('#pPel', r); if (el) { el.value = estiloElegido(); el.onchange = e => { ponEstilo(e.target.value); this.sound?.ui('click'); }; } }
       { const el = $('#pSub', r); if (el) el.onchange = e => { ponSubtitulos(e.target.checked); this.sound?.ui('click'); }; }
       $('#pQ', r).onchange = e => { S.quality = e.target.value === 'auto' ? null : e.target.value; S.qualityAuto = false; delete S.slowPc; saveProfile(); this.onSettings?.(S); };
-      const rb = $('#pReset', r); rb.onclick = (e) => { e.stopPropagation(); if (rb.dataset.sure) { resetProfile(); try { localStorage.removeItem('herrizherri-salazar-v2'); } catch (err) { } this.go('home'); } else { rb.dataset.sure = 1; rb.textContent = '¿Seguro? Pulsa otra vez para borrar todo'; this.sound?.ui('error'); } };
+      const rb = $('#pReset', r); rb.onclick = (e) => { e.stopPropagation(); if (rb.dataset.sure) { resetProfile(); try { localStorage.removeItem(clave('salazar-v2')); } catch (err) { } this.go('home'); } else { rb.dataset.sure = 1; rb.textContent = '¿Seguro? Pulsa otra vez para borrar todo'; this.sound?.ui('error'); } };
     };
     // PERFIL Y AJUSTES, CON LA IDENTIDAD NUEVA (19 de noviembre de 2026; el autor, con las capturas de Perfil y de Ajustes:
     // «estas páginas hay que modificarlas y adaptarlas al nuevo diseño y optimizar»). Arriba, tu ficha de jugador a lo

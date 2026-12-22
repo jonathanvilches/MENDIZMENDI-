@@ -20,17 +20,18 @@ import { duoElegido, ponDuo, subtitulos, ponSubtitulos } from '../util/comentari
 import { offer, openInstall, instalada } from './install.js';
 import { guiaHtml, guiaTitulo, cssGuia } from '../pelota/guia.js';
 import { TEXT } from '../pelota/rules.js';
+import { clave } from '../util/clave.js';
 
 const AF = typeof __AF__ !== 'undefined' && __AF__;
 // (EL ÚLTIMO CIERRE INESPERADO —16 dic 2026; el autor: «El iPhone se reinicia, nada más acabar el partido»—: si la última vez el juego se
 // cortó de golpe, en qué paso estaba —util/informe.js, apuntaCorte—, para que el autor pueda mandar una captura de esta pantalla. Sin
 // cortes, no sale nada)
-const corte = () => { let c = null; try { c = JSON.parse(localStorage.getItem('herrizherri-cortes') || '[]').at(-1); } catch (e) { /* sin almacenamiento */ }
+const corte = () => { let c = null; try { c = JSON.parse(localStorage.getItem(clave('cortes')) || '[]').at(-1); } catch (e) { /* sin almacenamiento */ }
   if (!c?.lugar) return ''; const eu = isEU(), cu = c.cuando ? new Date(c.cuando).toLocaleString(eu ? 'eu' : 'es', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
   return `<p class="ajh-nota">${eu ? 'Azken itxiera ustekabekoa' : 'Último cierre inesperado'}: ${esc(c.lugar)}${c.t != null ? ` · ${Math.round(c.t)} s` : ''}${c.memoria ? ` · ${c.memoria} MB` : ''}${cu ? ` · ${esc(cu)}` : ''}</p>`; };
 // (y la última recarga sola —web/update.js, apuntaRecarga—: por una versión nueva o por una parte del juego que faltaba; así se distingue de un
 // cierre del iPhone. 21 dic 2026; el autor: «Se me ha recargado 2 veces al entrar»)
-const recarga = () => { let c = null; try { c = JSON.parse(localStorage.getItem('herrizherri-recargas') || '[]').at(-1); } catch (e) { /* sin almacenamiento */ }
+const recarga = () => { let c = null; try { c = JSON.parse(localStorage.getItem(clave('recargas')) || '[]').at(-1); } catch (e) { /* sin almacenamiento */ }
   if (!c?.cuando) return ''; const eu = isEU(), cu = new Date(c.cuando).toLocaleString(eu ? 'eu' : 'es', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
   return `<p class="ajh-nota">${eu ? 'Azken birkarga automatikoa' : 'Última recarga sola'}: ${esc(c.motivo || '')} · ${esc(cu)}</p>`; };
 const SVG = (d, w = 2.6) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -93,7 +94,7 @@ export function abrirAjustesPilota() {
   const eu = isEU(), S = profile().settings, A = accesible(), T = (es, e) => (eu ? e : es);
   const sw = (id, on, txt) => `<label class="ajh-fila"><span>${txt}</span><input type="checkbox" class="ajh-sw" id="${id}" ${on ? 'checked' : ''}></label>`;
   const sel = (id, txt, ops) => `<label class="ajh-fila"><span>${txt}</span><select id="${id}">${ops.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>`;
-  let repe = true; try { repe = localStorage.getItem('herrizherri-pelota-repe') !== '0'; } catch (e) { /* sin guardado */ }
+  let repe = true; try { repe = localStorage.getItem(clave('pelota-repe')) !== '0'; } catch (e) { /* sin guardado */ }
   // EL MANDO: conectar el móvil y, para la próxima vez, la app Mando
   // (solo en el ordenador: en el móvil se juega con el dedo y el mando no hace falta; el autor, 9 dic 2026: «si abrimos la
   // aplicación desde el móvil no hace falta que aparezca el mando móvil, solo cuando abrimos en la versión desktop». La app
@@ -136,9 +137,9 @@ export function abrirAjustesPilota() {
   $('#ajCom').value = duoElegido(); $('#ajCom').onchange = (e) => ponDuo(e.target.value);
   $('#ajSub').onchange = (e) => ponSubtitulos(e.target.checked);
   $('#ajLang').value = getLang() === 'es' ? 'es' : 'eu'; $('#ajLang').onchange = (e) => setLang(e.target.value);
-  $('#ajRepe').onchange = (e) => { try { localStorage.setItem('herrizherri-pelota-repe', e.target.checked ? '1' : '0'); } catch (er) { /* sin guardado */ } };
-  if ($('#ajLado')) { let z = '0'; try { z = localStorage.getItem('herrizherri-pelota-zurda') === '1' ? '1' : '0'; } catch (e) { /* a la derecha */ }
-    $('#ajLado').value = z; $('#ajLado').onchange = (e) => { try { localStorage.setItem('herrizherri-pelota-zurda', e.target.value); } catch (er) { /* sin guardado */ } }; }
+  $('#ajRepe').onchange = (e) => { try { localStorage.setItem(clave('pelota-repe'), e.target.checked ? '1' : '0'); } catch (er) { /* sin guardado */ } };
+  if ($('#ajLado')) { let z = '0'; try { z = localStorage.getItem(clave('pelota-zurda')) === '1' ? '1' : '0'; } catch (e) { /* a la derecha */ }
+    $('#ajLado').value = z; $('#ajLado').onchange = (e) => { try { localStorage.setItem(clave('pelota-zurda'), e.target.value); } catch (er) { /* sin guardado */ } }; }
   $('#ajQ').value = S.quality || 'auto'; $('#ajQ').onchange = (e) => { S.quality = e.target.value === 'auto' ? null : e.target.value; S.qualityAuto = false; delete S.slowPc; saveProfile(); };
   $('#ajGr').onchange = (e) => ponAccesible('grandes', e.target.checked);
   $('#ajCo').onchange = (e) => ponAccesible('contraste', e.target.checked);
