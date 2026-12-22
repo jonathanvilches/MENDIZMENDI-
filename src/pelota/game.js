@@ -124,7 +124,7 @@ const REB_DZ = COURT.REBOTE - 34.5;
 // van, frotándose las manos o con las manos en la cadera, y no corre ninguno)—; y hasta qué distancia de su sitio va de cara adonde va: luego se vuelve hacia el frontis)
 // (9 dic, noche: echan a andar antes —el que gana a los 0,8 s y el que pierde a los 0,4; antes, 1,3 y 0,7— y a paso vivo, 2,3 m/s —antes,
 // 1,7—: el autor, «tarda mucho entre tanto y tanto que los jugadores lleguen a su posición inicial»)
-const VUELTA_TANTO = { gana: 0.8, pierde: 0.4, v: 2.3, gira: 1.2 };
+const VUELTA_TANTO = { gana: 0.8, partido: 2, pierde: 0.4, v: 2.3, gira: 1.2 };
 const RESTO_PASO = 1.3, RESTO_REACT = 0.7, RECV_DEL_X = -2.6, RECV_X_CUATRO = -2.3;   // (por parejas, el delantero que resta, delante y cerca de la pared)
 // por parejas: el delantero coge lo de delante (hasta el cuadro 5) y el zaguero lo de atrás; tu compañero juega como un
 // pelotari del nivel normal
@@ -301,6 +301,7 @@ const EST = { golpe: 0.37, mano: 0.8, kMin: 0.55, kMax: 1.05, desde: 0.33, hasta
 // medio segundo y se desliza 1,1 m. Antes seguía a 8 m/s y se iba 2,3 m por el suelo —«parece Superman»—: el 16 dic 2026, el autor pidió
 // refinar mucho más los movimientos. glbChar.js, rasa)
 const EST_AV = [0, 0.81, 1.59, 2.36, 3.11, 3.83, 4.45, 4.85, 5.08, 5.2, 5.25, 5.27, 5.27];
+const ESTX = () => [-COURT.W / 2 + 0.45, COURT.W / 2 + (FEEL.tipo === 'trinquete' ? -0.45 : 2.5)];   // (hasta dónde llega de lado, tirándose)
 // (y entre décima y décima, con curva, no en línea recta: la velocidad cambiaba de golpe diez veces por segundo; 22 dic 2026)
 const estAv = (t) => { const f = clamp(t, 0, 1.2) * 10, n = EST_AV.length - 1, i = Math.min(n - 1, Math.floor(f)), u = Math.min(1, f - i), a = EST_AV[i], b = EST_AV[i + 1], ma = i ? (b - EST_AV[i - 1]) / 2 : b - a, mb = i + 2 <= n ? (EST_AV[i + 2] - a) / 2 : b - a, u2 = u * u, u3 = u2 * u;
   return a * (2 * u3 - 3 * u2 + 1) + ma * (u3 - 2 * u2 + u) + b * (3 * u2 - 2 * u3) + mb * (u3 - u2); };
@@ -759,7 +760,10 @@ export class PelotaGame {
   // se tira: el cuerpo lo lleva ahora la estirada (movePlayers) y el clip lo pone match.js (st.estirada)
   tirate(who, c) {
     const pl = this.players[who];
-    pl.est = { t: 0, x0: pl.x, z0: pl.z, ux: c.ux, uz: c.uz, k: c.k, v0x: pl.vx || 0, v0z: pl.vz || 0, lado: c.ux >= 0 ? 'R' : 'L', pego: false };
+    // (cuánto sitio hay hasta la pared o el final de la cancha en esa dirección: el último tercio se frena, en vez de pararse en seco contra ella)
+    const hueco = (p, u, lo, hi) => u > 1e-3 ? (hi - p) / u : u < -1e-3 ? (lo - p) / u : Infinity;
+    const D = Math.max(0.3, Math.min(hueco(pl.x, c.ux, ...ESTX()), hueco(pl.z, c.uz, 2, COURT.REBOTE)));
+    pl.est = { t: 0, x0: pl.x, z0: pl.z, ux: c.ux, uz: c.uz, k: c.k, D, v0x: pl.vx || 0, v0z: pl.vz || 0, lado: c.ux >= 0 ? 'R' : 'L', pego: false };
     pl.swing = 0; pl.cola = false;
     this.emit({ type: 'estirada', who, lado: pl.est.lado });
   }
@@ -1782,7 +1786,7 @@ export class PelotaGame {
     const T = this.sitiosSaque();
     // (su propia velocidad, suavizada: la de cada uno —tu palanca quieta, la cabeza del rival— la frenaba a la mitad)
     for (const id of this.ids) { const p = this.players[id], t = T[id]; p.vuelve = false; if (!t || p.est) { p.vv = null; continue; }
-      if ((id === 'you' && !this.autoplay && Math.hypot(inp.mx || 0, inp.mz || 0) > 0.2) || this.phaseT < (p.act === 'cheer' ? VUELTA_TANTO.gana : VUELTA_TANTO.pierde)) { p.vv = null; continue; }
+      if ((id === 'you' && !this.autoplay && Math.hypot(inp.mx || 0, inp.mz || 0) > 0.2) || this.phaseT < (p.act === 'cheer' ? (this.finalPoint ? VUELTA_TANTO.partido : VUELTA_TANTO.gana) : VUELTA_TANTO.pierde)) { p.vv = null; continue; }
       if (p.act === 'cheer' || p.act === 'sad' || p.act === 'gana' || p.act === 'pierde') { p.act = 'idle'; p.actT = 0; }
       // (PRIMERO SE GIRA, LUEGO ANDA —16 dic 2026; el autor: «Cuidado con estos errores»—: al acabar de celebrar, la rival echaba a andar a 2,3 m/s
       // mientras daba media vuelta, de frente con el cuerpo aún de lado, y los pies resbalaban más de lo que avanzaba. Ahora, de cara adonde va
@@ -2093,10 +2097,10 @@ export class PelotaGame {
     const all = this.ids.map(id => this.players[id]);
     for (const p of all) {
       // (tirándose: donde le lleva la estirada, hacia donde se lanzó; en el suelo, quieto, hasta que se levanta)
-      if (p.est) { const e = p.est, sd = estAv((e.t += dt)) * e.k, h = Math.max(dt, 1e-3);
+      if (p.est) { const e = p.est, sl = estAv((e.t += dt)) * e.k, l0 = 0.65 * (e.D ?? Infinity), l1 = (e.D ?? Infinity) - l0, sd = sl > l0 ? l0 + l1 * (1 - Math.exp(-(sl - l0) / l1)) : sl, h = Math.max(dt, 1e-3);
         // (y se lanza desde la carrera que traía: lo que le falta o le sobra de velocidad se va en lo que dura el vuelo, y llega al mismo sitio. Antes, de correr a volar en una imagen; 22 dic 2026)
         const T = EST.golpe, q = e.t < T ? e.t * (1 - e.t / T) ** 2 : 0, s0 = EST_AV[1] * 10 * e.k, dvx = (e.v0x || 0) - e.ux * s0, dvz = (e.v0z || 0) - e.uz * s0;
-        const nx = clamp(e.x0 + e.ux * sd + dvx * q, -COURT.W / 2 + 0.45, COURT.W / 2 + (FEEL.tipo === 'trinquete' ? -0.45 : 2.5)), nz = clamp(e.z0 + e.uz * sd + dvz * q, 2, COURT.REBOTE);
+        const nx = clamp(e.x0 + e.ux * sd + dvx * q, ...ESTX()), nz = clamp(e.z0 + e.uz * sd + dvz * q, 2, COURT.REBOTE);
         p.vx = (nx - p.x) / h; p.vz = (nz - p.z) / h; p.x = nx; p.z = nz; p.speed = Math.hypot(p.vx, p.vz); p.face = Math.atan2(e.ux, e.uz);
         if (e.t >= EST.libre) { p.est = null; p.vx = p.vz = 0; p.speed = 0; }
         continue; }

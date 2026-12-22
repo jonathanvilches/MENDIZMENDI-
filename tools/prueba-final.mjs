@@ -1,6 +1,6 @@
 // Prueba del FINAL de los partidos de pelota: que un partido se acabe, que «Volver al menú» vuelva al menú y que después se pueda
-// empezar otro. Tres casos, en el móvil tumbado (844×390): un partido libre con su final de verdad (el apretón de manos, el baile y
-// los mejores tantos), una partida de «El rey de la pista» entera (con sus cambios de rival) y un partido que se deja a medias desde
+// empezar otro. Tres casos, en el móvil tumbado (844×390): un partido libre con su final de verdad (el apretón de manos y el
+// resultado), una partida de «El rey de la pista» entera (con sus cambios de rival) y un partido que se deja a medias desde
 // la pausa («Salir» › «Sí»).
 // (El autor, 20 dic 2026: «Se me ha vuelto a parar». Con la publicación 179, la limpieza del final de TODOS los partidos daba un error
 // —«reyIds is not defined», game/fronton.js— y el juego no volvía al menú; las pruebas de entonces —carga-otro, juez-cerca-web y
@@ -21,8 +21,8 @@ for (const C of CASOS) {
   const foto = (n) => p.screenshot({ path: `${OUT}/${C.n}-${n}.jpg`, type: 'jpeg', quality: 70 }).catch(() => { });
   await p.addInitScript((real) => { localStorage.setItem('herrizherri-lang', 'es'); localStorage.setItem('herrizherri-mando-noofrecer', '1'); localStorage.setItem('herrizherri-pelota-repe', '0');
     localStorage.setItem('herrizherri-pelota-duracion', 'rapido');
-    // (el final de verdad, como lo ve el que juega: la mano, el baile y los mejores tantos, que las pruebas automáticas se saltan)
-    if (real) window.__manos = window.__baile = window.__hl = true; }, !!C.real);
+    // (el final de verdad, como lo ve el que juega: la mano, que las pruebas automáticas se saltan)
+    if (real) window.__manos = window.__hl = true; }, !!C.real);
   // ---- ayudas ----
   const est = () => p.evaluate(() => { const G = window.__game, Ma = G?.pelotaMatch, g = Ma?.game, pm = document.querySelector('.pm-pant');
     return { partido: !!Ma, fase: g?.phase || '', sc: g ? `${g.score.you}-${g.score.rival}` : '', salida: !!Ma?.cere || !!Ma?.hud?.root?.classList.contains('sale'), resumen: !!document.querySelector('[data-pel-cont]'),

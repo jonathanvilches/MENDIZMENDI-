@@ -2102,8 +2102,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       if (rig.char) { rig.char.back = st.back; rig.char.lado = st.lado; rig.char.esprint = !!st.esprint; rig.char.paseo = !!st.paseo; } rig.update(dt, st.speed, true, st.giro || 0); if (PILOTA_APP) { separaPelotari(rig.char, brazosLibres(st), dt); aplausoLimpio(rig.char, dt); tacosLimpio(rig.char, dt); }   /* (st.giro: al girarse, la cabeza va por delante; glbChar.js) */
       once('you', 'swing', st.swing >= 0, () => rig.doAct?.('hit', 0.5, st.golpe));
       once('you', 'estirada', st.estirada, () => rig.doAct?.('estirada', 0, st.estiradaN));   // (se tira a por la pelota: game.js, estiradaPara)
-      once('you', 'won', st.won, () => rig.doCheer?.());
-      once('you', 'baila', st.baila, () => rig.doDance?.());
+      once('you', 'won', st.won, () => rig.doCheer?.(st.brazos));
       once('you', 'lost', st.lost, () => rig.doAct?.('sad'));   // (el tanto perdido: las manos a la cabeza)
       once('you', 'saluda', st.saluda, () => rig.doWave?.());   // (al salir a la cancha, saluda a la grada)
       tic('you', st, dt, rig);
@@ -2114,8 +2113,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       if (red) { red.char.back = st.back; red.char.lado = st.lado; red.char.esprint = !!st.esprint; red.char.paseo = !!st.paseo; red.update(dt, st.speed, true, st.giro || 0); if (PILOTA_APP) { separaPelotari(red.char, brazosLibres(st), dt); aplausoLimpio(red.char, dt); tacosLimpio(red.char, dt); } }
       once('rival', 'swing', st.swing >= 0, () => red ? red.doAct('hit', 0.5, st.golpe) : rival.anim?.doAct?.('throw', 0.35));
       once('rival', 'estirada', st.estirada, () => red?.doAct('estirada', 0, st.estiradaN));
-      once('rival', 'won', st.won, () => red?.doCheer());
-      once('rival', 'baila', st.baila, () => red?.doDance?.());
+      once('rival', 'won', st.won, () => red?.doCheer(st.brazos));
       once('rival', 'lost', st.lost, () => red?.doAct('sad'));
       once('rival', 'saluda', st.saluda, () => red ? red.doWave() : rival.anim?.doWave?.());
       tic('rival', st, dt, red);
@@ -2137,7 +2135,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         const st = { v: null }, fl = {}; if (r) armSwing(r.char, () => st.v, { windOnly: true });
         const flag = (k, on, fn) => { if (on && !fl[k]) { fl[k] = true; fn(); } else if (!on) fl[k] = false; };
         return { obj, name, rig: r, stats: stats || pelotariStats(name, lv),
-          animate: (o, s2, dt = 1 / 60) => { st.v = s2; if (r) { r.char.back = s2.back; r.char.lado = s2.lado; r.char.esprint = !!s2.esprint; r.update(dt, s2.speed, true, 0); flag('swing', s2.swing >= 0, () => r.doAct('hit', 0.5, s2.golpe)); flag('won', s2.won, () => r.doCheer()); flag('lost', s2.lost, () => r.doAct('sad')); flag('saluda', s2.saluda, () => r.doWave()); } },
+          animate: (o, s2, dt = 1 / 60) => { st.v = s2; if (r) { r.char.back = s2.back; r.char.lado = s2.lado; r.char.esprint = !!s2.esprint; r.update(dt, s2.speed, true, 0); flag('swing', s2.swing >= 0, () => r.doAct('hit', 0.5, s2.golpe)); flag('won', s2.won, () => r.doCheer(s2.brazos)); flag('lost', s2.lost, () => r.doAct('sad')); flag('saluda', s2.saluda, () => r.doWave()); } },
           dispose() { obj.parent?.remove(obj); if (r) { r.char.post = null; r.dispose(); } else obj.traverse(c => { c.geometry?.dispose(); c.material?.dispose?.(); }); } };
       };
       const m = { youMate: await mk(youModel, n1, 2, pairs?.partner?.stats), rivalMate: await mk(rivModel, n2, levelTier(level), pairs?.rivalMate?.stats) };

@@ -30,9 +30,9 @@ function lugar() {
   // (la pelota, por partes: cargando a los pelotaris, preparando el partido o jugando; así se sabe dónde se corta)
   // (y la entrada a la cancha aparte del juego: en el iPhone la imagen se perdía a los pocos segundos de empezar)
   // (y el final, paso a paso —16 dic 2026; el autor: «El iPhone se reinicia, nada más acabar el partido, hacer los saludos finales. Y ya cuando
-  // debería pasar a otra pantalla se apaga»—: el apretón de manos, el baile, las mejores jugadas y el panel, cada uno con su nombre, para
+  // debería pasar a otra pantalla se apaga»—: el apretón de manos, las mejores jugadas y el panel, cada uno con su nombre, para
   // que «La vez anterior» diga en cuál se cortó; también el descanso y las repeticiones)
-  const M = g?.pelotaMatch, fin = () => M.cere?.manos ? `pelota · final, manos (${M.cere.fase})` : M.bailePl ? 'pelota · final, baile' : M.replay?.hl ? 'pelota · final, mejores jugadas'
+  const M = g?.pelotaMatch, fin = () => M.cere?.manos ? `pelota · final, manos (${M.cere.fase})` : M.replay?.hl ? 'pelota · final, mejores jugadas'
     : M.hud?.panelEl && M.game?.phase === 'end' ? 'pelota · final, panel' : M.game?.phase === 'end' ? 'pelota · final' : M.replay ? 'pelota · repetición' : M.desc?.dentro ? 'pelota · descanso' : M.cere ? 'pelota · salida' : 'pelota';
   const pel = M ? (M.active === false ? 'pelota preparando' : M.game?.phase === 'intro' && !M.cere ? 'pelota · entrada' : fin()) : g?.pelotaLoading ? 'pelota cargando' : '';
   if (g) return [g.def?.id || g.kind || 'pueblo', pel || (g.sportMode ? 'campeonatos' : g.mode)].filter(Boolean).join(' · ');

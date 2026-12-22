@@ -92,8 +92,6 @@ function outlineMat(w) {
 // personajes hechos con Meshy (los sube el usuario): un modelo con su propia textura y unos pocos clips (correr,
 // andar, salto completo y celebración). Los que faltan se recortan de esos mismos clips: estar quieto y hablar (el final
 // tranquilo de la celebración, de ida y vuelta para que no salte), saludar, celebrar, el impulso, el vuelo y la caída
-// (los bailes de los pelotaris, tools/pelotaris10-bailes.mjs: solo huesos y clips)
-const BAILES = Object.values(import.meta.glob('../assets/pelota/bailes.glb', { eager: true, query: '?url', import: 'default' }))[0] || '';
 const MESHY = {}, MESHY_PICS = {};
 // (en el archivo único, los de textura a 1024 px: el alias @meshy-full de vite.config.js)
 for (const [p, u] of Object.entries(import.meta.glob('@meshy-full/*.glb', { eager: true, query: '?url', import: 'default' }))) MESHY[p.split('/').pop().replace('.glb', '')] = u;
@@ -179,8 +177,6 @@ for (const m of ['juez_pilota', 'jueza_pilota']) MESHY_BY[m] = { ...MESHY_BY.pel
 // los pelotaris de siempre, uno por cada nombre de la plantilla (pelota/aspectos.js: 11 chicos y 11 chicas, el pelotari
 // de siempre con el pelo y la cara de cada uno, hechos en Meshy y atados a su mismo esqueleto: tools/pelotaris10.mjs):
 // se mueven exactamente como él. (El nombre de la lista viene de cuando eran 10)
-// (el baile de cada pelotari nuevo, de los diez —bailes.glb—: el de rizos, el 1; los demás, por su orden en NUEVOS_COMO_RIZOS)
-const bailePara = (name) => { const b = name.replace(/_rojo$/, ''), L = [...new Set(NUEVOS_COMO_RIZOS.map(n => n.replace(/_rojo$/, '')))], i = L.indexOf(b); return i < 0 ? 1 : (i + 1) % 10 + 1; };
 export const PELOTARIS10 = ['pelotari_inigo', 'pelotari_unai', 'pelotari_mikel', 'pelotari_aitor', 'pelotari_inaki', 'pelotari_ander', 'pelotari_xabier', 'pelotari_jokin', 'pelotari_ekaitz', 'pelotari_julen', 'pelotari_asier', 'pelotari_oihana', 'pelotari_garazi', 'pelotari_maialen', 'pelotari_amaia', 'pelotari_irati', 'pelotari_nahia', 'pelotari_nerea', 'pelotari_leire', 'pelotari_ane', 'pelotari_miren', 'pelotari_uxue'];
 for (const m of PELOTARIS10) MESHY_BY[m] = MESHY_BY.pelotari;
 // (y los jueces y el público hechos como ellos, con su mismo esqueleto y sus mismos clips: quietos, saludan y celebran
@@ -326,20 +322,6 @@ function rasa(clip) {
   return k;
 }
 const caderaReposo = (scene) => { let h = null; scene.traverse(o => { if (!h && o.isBone && /Hips$/.test(o.name)) h = o; }); return h ? h.position.clone() : null; };
-// LA CADERA DEL BAILE, A LA MEDIDA DEL CUERPO QUE LO BAILA (20 dic 2026, el autor, del final del partido: «el otro jugador desaparece y aparece
-// para celebrar. Está mal»). Los bailes están hechos sobre el esqueleto de los pelotaris de siempre, que mide en centímetros —la cadera, a
-// 72,75—; el cuerpo nuevo mide en metros —a 0,956—. Puesta tal cual, la pista de la cadera mandaba el cuerpo hasta a 20 m de su sitio
-// mientras bailaba (medido: tools/_tmp-ver/_fin-seq.mjs): fuera del plano, con su sombra sola en el suelo, y de vuelta al acabar. Aquí, lo
-// que la cadera sube y baja desde su reposo, a la escala del cuerpo; y de lado y de frente, contado desde donde empieza el baile y sin pasar
-// de «tope», para que baile donde está. Sin reposo que medir, el baile se queda sin pista de cadera: los giros solos, en su sitio
-function caderaDelBaile(clip, de, a, tope = 0.6) {
-  const r0 = caderaReposo(de), r1 = caderaReposo(a), es = (t) => /Hips\.position$/.test(t.name);
-  if (!r0 || !r1 || !(Math.abs(r0.y) > 1e-4)) { clip.tracks = clip.tracks.filter(t => !es(t)); return clip; }
-  const k = r1.y / r0.y, cabe = (x) => Math.max(-tope, Math.min(tope, x));
-  for (const t of clip.tracks) { if (!es(t)) continue; const v = t.values, x0 = v[0], z0 = v[2];
-    for (let i = 0; i < v.length; i += 3) { v[i] = r1.x + cabe((v[i] - x0) * k); v[i + 1] = r1.y + (v[i + 1] - r0.y) * k; v[i + 2] = r1.z + cabe((v[i + 2] - z0) * k); } }
-  return clip;
-}
 function sinDeriva(clip) {
   const k = clip.clone();
   for (const t of k.tracks) {
@@ -1499,12 +1481,8 @@ export async function loadMeshy(name, lod = false, completo = false) {
     if (cuerpoNuevo && !comoRizos) for (const n of ['Sprint', 'LateralR', 'LateralL', 'EstiradaR', 'EstiradaL']) {
       if (!src[n]) continue; const k = /^Estirada/.test(n) ? suavizaSaltos(rasa(enSuSitio(src[n], caderaReposo(g.scene)))) : /^Lateral/.test(n) ? sinDeriva(seamless(src[n])) : cicloSuave(seamless(cierraBucle(src[n].clone()))); k.name = n; k.userData = {}; animations.push(k);
     }
-    // (su baile: hay diez, repartidos entre los pelotaris de siempre por su orden, y el de antes, el primero. Son bailes de Meshy
-    // pasados a su esqueleto, en un archivo aparte que comparten todos: tools/pelotaris10-bailes.mjs)
-    if (pel.length && BAILES && !/^pelotari_nuev/.test(name)) try {
-      const b = await loadChar(BAILES), c = b.animations.find(a => a.name === 'Baile' + (Math.max(0, PELOTARIS10.indexOf(name)) % 10 + 1));
-      if (c) { const k = c.clone(); k.name = 'Baile'; k.userData = {}; animations.push(k); }
-    } catch (e) { console.warn('bailes', e); }
+    // (SIN BAILES —22 dic 2026; el autor: «no quiero los bailes»—: ni los de los diez pelotaris de siempre ni el que traiga su propio archivo)
+    for (let i = animations.length - 1; i >= 0; i--) if (/^Baile/.test(animations[i].name)) animations.splice(i, 1);
     // (con la cabeza cambiada, la altura se mide con la malla deformada por sus huesos: si no, saldría la de antes)
     if (kCab !== 1) g.scene.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(g.scene, kCab !== 1), fit = height / Math.max(0.1, box.max.y - box.min.y);
@@ -1554,19 +1532,9 @@ export async function loadMeshy(name, lod = false, completo = false) {
     // (el pelotari nuevo: todo lo del de rizos, pasado a su esqueleto; su paso, a la medida de sus piernas —para que no patine—)
     let armadosF = armados, preF = pre;
     if (comoRizos) {
-      const r = comoElDeRizos({ ...base, animations: base.animations.filter(a => a.name !== 'Baile') }, g.scene); animations.length = 0;   /* (sin el baile del de rizos: el suyo, más abajo) */ animations.push(...r.animations); armadosF = r.armados; preF = r.pre;
+      const r = comoElDeRizos(base, g.scene); animations.length = 0; animations.push(...r.animations); armadosF = r.armados; preF = r.pre;
       for (const c of animations) if ((c.name === 'Run' || c.name === 'Walk') && c.userData?.v0) { const v0 = velocidadPaso(g.scene, c) * fit; if (v0 > 0.5) c.userData = { ...c.userData, v0 }; }
     }
-    // (SU BAILE AL GANAR, TAMBIÉN EN LOS PELOTARIS NUEVOS —el autor, 15 dic 2026: «Recuerda también que cada jugador de pelota tenía un baile que
-    // realizaba cada vez que ganaba un partido»—. Los diez bailes de los pelotaris de siempre, uno para cada uno por su nombre —el de rizos, el
-    // primero—, el mismo de azul y de colorado; a los hechos con su cuerpo, pasado hueso a hueso como el resto de sus movimientos: comoElDeRizos)
-    if (/^pelotari_nuev/.test(name) && BAILES && !globalThis.__sinBaile) try {
-      const b = await loadChar(BAILES), c = b.animations.find(a => a.name === 'Baile' + bailePara(name));
-      if (c) { let d = c.clone(); d.tracks = d.tracks.filter(t => /^mixamorig/.test(t.name) && (/\.quaternion$/.test(t.name) || /Hips\.position$/.test(t.name)));
-        caderaDelBaile(d, b.scene, comoRizos ? base.scene : g.scene);   // (la cadera, en las unidades de este cuerpo: si no, el que baila sale volando)
-        if (comoRizos) d = comoElDeRizos({ scene: base.scene, animations: [d] }, g.scene).animations[0];
-        d.name = 'Baile'; d.userData = {}; const i = animations.findIndex(a => a.name === 'Baile'); if (i >= 0) animations[i] = d; else animations.push(d); }
-    } catch (e) { console.warn('baile', name, e); }
     // (EL PASEO DE LOS PELOTARIS: andando fuera del juego —la salida en fila, la vuelta a su sitio después de la chapa, ir a dar la mano, ir
     // hasta su botillero—, el andar de los jueces, el de Patxi o, si es una pelotari, el de Arantxa. Con su andar de partido, que es de atleta,
     // a 2,7 m/s, a paso de paseo parecía a cámara lenta: las rodillas dobladas, una patada al aire con el pie de delante y las piernas que se
@@ -1624,6 +1592,22 @@ export function loadChar(url) {
 // velocidades de referencia de los clips (m/s): el timeScale sale de la velocidad real
 const WALK_REF = 4.3, RUN_REF = 7.2;
 const FADE = 0.2;
+// (LA MEZCLA DE DOS MOVIMIENTOS, SIEMPRE POR EL MISMO LADO —22 dic 2026—. three.js lleva cada hueso de una postura a otra por el camino más corto, y lo
+// decide en cada imagen: con el brazo abajo en un movimiento y arriba en el otro —casi media vuelta—, a mitad del cambio el más corto pasaba a ser el del
+// otro lado y la mano daba un latigazo de 27 cm en una imagen, al empezar el baile. Aquí el lado se elige al entrar cada movimiento, y se mantiene.
+// La prueba: tools/prueba-ritmo.mjs, R7)
+function acumulaFirme(accuIndex, weight) {
+  const b = this.buffer, o = accuIndex * 4 + 4, M = this._mz, R = this._rep ||= new Map(); let r = R.get(M._quien), x = b[0], y = b[1], z = b[2], w = b[3];
+  const ref = r && r[4] >= M._cuadro - 1 ? r : this._sal; if (ref && ref[0] * x + ref[1] * y + ref[2] * z + ref[3] * w < 0) { x = -x; y = -y; z = -z; w = -w; }
+  if (!r) R.set(M._quien, r = [0, 0, 0, 0, 0]); r[0] = x; r[1] = y; r[2] = z; r[3] = w; r[4] = M._cuadro;
+  const W = this.cumulativeWeight; this.cumulativeWeight = W + weight;
+  if (W > 0) {
+    const t = weight / (W + weight), ax = b[o], ay = b[o + 1], az = b[o + 2], aw = b[o + 3], d = Math.max(-1, Math.min(1, ax * x + ay * y + az * z + aw * w)); let p = 1 - t, q = t;
+    if (Math.abs(d) < 0.9995) { const th = Math.acos(d), s = Math.sin(th); p = Math.sin(p * th) / s; q = Math.sin(q * th) / s; }
+    x = ax * p + x * q; y = ay * p + y * q; z = az * p + z * q; w = aw * p + w * q; const l = Math.hypot(x, y, z, w) || 1; x /= l; y /= l; z /= l; w /= l; }
+  b[o] = x; b[o + 1] = y; b[o + 2] = z; b[o + 3] = w; const S = this._sal ||= [0, 0, 0, 1]; S[0] = x; S[1] = y; S[2] = z; S[3] = w;
+}
+function actualizaCon(...x) { this._mixer._quien = this; return THREE.AnimationAction.prototype._update.apply(this, x); }
 const GOLPE_CLIP = /^(Hit|Low|High|Gancho|Volea|Dejada|DejadaBaja|BotePronto|Besagain|SaqueG|Estirada)(L|R)?$/;
 
 export class GlbChar {
@@ -1808,7 +1792,10 @@ export class GlbChar {
   /** El peso de cada movimiento en la mezcla: el que toca, hacia uno; los que se van, hacia cero, con su inercia (muelle crítico, exacto a cualquier
    *  velocidad de pantalla). Antes de mixer.update. */
   _pesa(dt) {
-    const Ps = this._ps, cur = this.current; if (!Ps || !cur) return;
+    const Ps = this._ps, cur = this.current, Mz = this.mixer, Bz = Mz._bindings; Mz._cuadro = (Mz._cuadro || 0) + 1;
+    for (let i = this._firmes || 0; i < Bz.length; i++) { const pm = Bz[i]; if (pm.valueSize === 4 && pm._mixBufferRegion === pm._slerp) { pm._mz = Mz; pm.accumulate = acumulaFirme; } } this._firmes = Bz.length;
+    for (let i = this._nAcc || 0; i < Mz._actions.length; i++) Mz._actions[i]._update = actualizaCon; this._nAcc = Mz._actions.length;
+    if (!Ps || !cur) return;
     const w = this.fundW, ex = Math.exp(-w * dt); let queda = 0;
     for (const [a, p] of Ps) {
       const m = a === cur ? 1 : 0, x = p.w - m, B = p.v + w * x; p.w = m + (x + B * dt) * ex; p.v = (B - w * (x + B * dt)) * ex;
@@ -2274,8 +2261,8 @@ export class GlbChar {
   }
   _anclaPies(dt = 1 / 30) {
     const n = this.currentName || '', os = this.oneShot?.name || '';
-    const mueve = this.sentado || /^(Run|Sprint|Walk|Paseo|Lateral|Shuffle|Back|Jog|Estirada|Jump|Land|Sienta|Levanta|Victoria|Baile)/.test(n)
-      || !!this.oneShot?.golpe || /^(Jump|Land|Estirada|Victoria|Celebrate2|Celebrate3|Baile|Sad2|Sienta|Levanta|Hit|Saque|Gancho|Volea|Derecha|Izquierda|Golpe)/.test(os);
+    const mueve = this.sentado || /^(Run|Sprint|Walk|Paseo|Lateral|Shuffle|Back|Jog|Estirada|Jump|Land|Sienta|Levanta|Victoria)/.test(n)
+      || !!this.oneShot?.golpe || /^(Jump|Land|Estirada|Victoria|Celebrate2|Celebrate3|Sad2|Sienta|Levanta|Hit|Saque|Gancho|Volea|Derecha|Izquierda|Golpe)/.test(os);
     const v = this.speed || 0, wq = mueve ? 0 : Math.max(0, Math.min(1, 1 - (v - 0.45) / 0.35)) * (1 - Math.min(1, Math.max(0, this._gePiernas ?? 0) * 3));
     const A = this._anc || (this._anc = { w: 0, pies: null, P: [new THREE.Vector3(), new THREE.Vector3()], Q: [new THREE.Quaternion(), new THREE.Quaternion()], paso: [null, null], hay: false,
       a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), d: new THREE.Vector3(), e: new THREE.Vector3(), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), q3: new THREE.Quaternion(), r0: new THREE.Vector3(), Y: new THREE.Vector3(0, 1, 0) });
@@ -2867,9 +2854,7 @@ export class GlbRig {
     // pausa entre tanto y tanto, y la figura volvía al saque celebrando o con las manos a la cabeza, como deslizándose)
     // (desde 0,8 m/s, que ya es andar: el partido grabado fotograma a fotograma, noviembre de 2026, enseñó al pelotari
     // volviendo al saque a 5 m/s mientras se soplaba la mano o soltaba el brazo, quieto de piernas)
-    if (speed > 0.8 && (this.cheer > 0 || this.wave > 0 || GESTO.test(c.oneShot?.name || ''))) { this.cheer = 0; this.wave = 0; this.celebra = null; if (GESTO.test(c.oneShot?.name || '')) c.oneShot = null; }
-    // (la celebración de ganar en los cuerpos sin baile: una detrás de otra, sin quedarse quietos; doDance)
-    if (this.cheer <= 0 && this.celebra?.length && grounded) { const n = this.celebra.shift(); if (c.actions[n]) { this.cheerClip = n; this.cheer = c.actions[n].getClip().duration; c.oneShot = null; } }
+    if (speed > 0.8 && (this.cheer > 0 || this.wave > 0 || GESTO.test(c.oneShot?.name || ''))) { this.cheer = 0; this.wave = 0; if (GESTO.test(c.oneShot?.name || '')) c.oneShot = null; }
     // (y el golpe: el clip empieza en el impacto y sigue con el brazo hasta medio segundo, de cuerpo entero. Si mientras
     // tanto sale corriendo a recolocarse, a las 15 centésimas del impacto entra la carrera; antes acababa el gesto entero
     // y se iba deslizando de pie más de dos metros)
@@ -2914,18 +2899,10 @@ export class GlbRig {
   }
   doWave() { this.wave = 1.4; this.char.oneShot = null; }
   // (el pelotari celebra de varias maneras, una cada vez: el puño, el salto con los brazos arriba o el aplauso a la grada)
-  doCheer() { this.celebra = null; const A = this.char.actions, v = ['Celebrate', 'Celebrate2', 'Celebrate3'].filter(n => A[n]); this.cheerClip = v.length > 1 ? v[(this.cheerN = (this.cheerN || 0) + 1) % v.length] : 'Celebrate';
+  // (brazos: al ganar el partido, siempre la de los dos brazos en alto. El autor, 22 dic 2026, al quitar los bailes: «deja la celebración de
+  // levantamientos de brazos eso sí»)
+  doCheer(brazos = false) { const A = this.char.actions, v = (brazos && A.Celebrate2 ? ['Celebrate2'] : ['Celebrate', 'Celebrate2', 'Celebrate3']).filter(n => A[n]); this.cheerClip = v.length > 1 ? v[(this.cheerN = (this.cheerN || 0) + 1) % v.length] : v[0] || 'Celebrate';
     this.cheer = A[this.cheerClip] ? Math.max(1.6, A[this.cheerClip].getClip().duration) : 2; this.char.oneShot = null; this.char.holdFace('Happy', 'Normal', 2.6, 'Fist'); }
-  /** El baile del pelotari (al ganar el partido): su clip «Baile», entero y contento; sin él, celebra como en un tanto. */
-  // (el pelotari nuevo no tiene baile: al ganar celebraba un momento y se quedaba quieto en la espera el resto del plano del
-  // baile, cinco segundos; el autor, 5 dic 2026: «se para cada vez que termino un partido». Ahora enlaza sus celebraciones —el
-  // salto con los puños arriba y el puño, «¡vamos!»— hasta acabar el plano)
-  doDance() { const A = this.char.actions;
-    // (y empieza de rodillas, como Altuna III al ganar la final del Manomanista 2025: Victoria)
-    // (el pelotari base: después de rodillas, la gran celebración de Meshy con los brazos arriba y el aplauso a la grada)
-    if (!A.Baile && this.char.golpes) { const v = ['Victoria', 'Celebrate2', 'Celebrate'].filter(n => A[n]); if (!v.length) return this.doCheer();
-      this.cheerClip = v[0]; this.celebra = v.slice(1); this.cheer = A[v[0]].getClip().duration; this.char.oneShot = null; this.char.holdFace('Happy', 'Normal', 8, 'Fist'); return; }
-    if (!A.Baile) return this.doCheer(); this.cheerClip = 'Baile'; this.cheer = A.Baile.getClip().duration; this.char.oneShot = null; this.char.holdFace('Happy', 'Normal', this.cheer, 'Fist'); }
   setExpr(name, dur = 2) { const e = EXPR[name] || EXPR.neutral; this.char.holdFace(e[0], e[1], dur); }
   /** Postura en parado (p. ej. 'Ready' en el frontón); null vuelve a Idle. */
   setStance(name) { this.char.idleName = name || null; }
@@ -2949,7 +2926,7 @@ export class GlbRig {
     else if (kind === 'hit' && c.actions.Hit) { const n = golpe && c.actions[golpe] ? golpe : 'Hit', d = c.armados ? c.actions[n].getClip().duration : t; c.playOnce(n, d, false, null, c.armados ? 0.09 : undefined); if (c.oneShot) c.oneShot.golpe = true; c.holdFace('SmileOpen', 'Angry', d, 'Open'); }
     // (la estirada del cuerpo nuevo: se lanza con la mano por delante, golpea y se levanta; golpe 'EstiradaR' o 'EstiradaL'.
     // Empieza en el impulso, que la carrera de antes ya la hace el juego)
-    else if (kind === 'estirada') { const n = golpe && c.actions[golpe] ? golpe : 'EstiradaR'; if (c.actions[n]) { c.playOnce(n, c.actions[n].getClip().duration, false, null, 0.12); c.holdFace('SmileOpen', 'Angry', 1.2, 'Open'); } }
+    else if (kind === 'estirada') { const n = golpe && c.actions[golpe] ? golpe : 'EstiradaR'; if (c.actions[n]) { c.playOnce(n, c.actions[n].getClip().duration, false, null, 0.18); c.holdFace('SmileOpen', 'Angry', 1.2, 'Open'); } }
     // (el lamento, de dos maneras: las manos a la cabeza o los brazos en jarra, negando)
     // (en el cuerpo nuevo, solo los brazos en jarra negando: su «manos a la cabeza» lanzaba los brazos hacia delante y dejaba una
     // mano en alto y girada; el autor, 2 dic 2026: «el movimiento que hace cuando falla no es normal»)
@@ -4188,7 +4165,16 @@ export function armSwing(char, get, { windOnly = false } = {}) {
   // imagen a otra la sacaba o no. En el cuerpo nuevo se hace aquí, con el resto de ajustes y antes del alisado de tirones
   // —_sinTirones—, que reparte en unas imágenes lo que antes era un salto; el partido ya no la llama para él)
   if (GE) char.sinCabezaDentro = true;
-  const p0 = char.post; char.post = (c, dt) => { p0(c, dt); if (!globalThis.__sinAparta) apartaManos(c); if (GE) { c.paredes = get()?.paredes || null; if (!globalThis.__sinSueloManos) sueloManos(); if (!globalThis.__sinMirada) miraPelota(get(), dt); if (!globalThis.__sinCabeza && !sinCabFallo) try { sinCabeza(THREE, c.root, { suelo: true, hombro: true }); } catch (e) { console.warn('cabeza', e); sinCabFallo = true; } } };   // (los __sin…: para las pruebas)
+  // (TIRARSE A MEDIO GOLPE, SIN QUE EL TRONCO SALTE —22 dic 2026—: el golpe que venía haciendo se quita de una vez, que mezclado con la estirada tiraba del
+  // brazo, y el pecho pasaba en una imagen de girado a recto —hasta 1.100 rad/s²—. Lo que llevaba girado se deshace en dos décimas. prueba-ritmo, R9)
+  let TRC = null, antesEst = false, tEst = 9; const _tq = new THREE.Quaternion(), _tI = new THREE.Quaternion();
+  const troncoSuave = (dt) => {
+    TRC ||= ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head'].map(n => B['mixamorig' + n]).filter(Boolean).map(b => ({ b, p: b.quaternion.clone(), o: new THREE.Quaternion() }));
+    const est = !!get()?.estirada; if (est && !antesEst) { tEst = 0; for (const x of TRC) x.o.copy(x.p).multiply(_tq.copy(x.b.quaternion).invert()); } antesEst = est;
+    if (tEst < 0.24) { const k = 1 - tEst / 0.24, w = k * k * (3 - 2 * k); for (const x of TRC) x.b.quaternion.premultiply(_tq.copy(_tI).slerp(x.o, w)); tEst += Math.max(0, dt || 0); }
+    for (const x of TRC) x.p.copy(x.b.quaternion);
+  };
+  const p0 = char.post; char.post = (c, dt) => { p0(c, dt); if (GE) troncoSuave(dt); if (!globalThis.__sinAparta) apartaManos(c); if (GE) { c.paredes = get()?.paredes || null; if (!globalThis.__sinSueloManos) sueloManos(); if (!globalThis.__sinMirada) miraPelota(get(), dt); if (!globalThis.__sinCabeza && !sinCabFallo) try { sinCabeza(THREE, c.root, { suelo: true, hombro: true }); } catch (e) { console.warn('cabeza', e); sinCabFallo = true; } } };   // (los __sin…: para las pruebas)
   // para el juego, la última red: si la pelota que se dibuja (centro B y radio r, en el mundo) queda dentro de una de sus
   // manos, se aparta lo justo, desde el centro de esa palma hacia fuera (si está justo en el centro, hacia donde mira la
   // palma). Mueve B y devuelve cuánto. Lo usa pelota/match.js después de mover a todos

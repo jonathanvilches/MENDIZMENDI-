@@ -80,7 +80,6 @@ const CALMA = { sube: 0, subeMax: 0, largo: 0.5, abre: 0.35, ladoMira: 0.16, lad
 // (el plano de la tele, de lado: a cuántos metros de la raya de la contracancha, a qué altura, cuánto por delante del punto que
 // sigue y su apertura; solo en la repetición y entre tantos)
 const TELE = { lado: 3.2, alto: 7.4, adelanta: 1.0, fov: 54, fovP: 70 };
-const BAILE_T0 = 1.0, BAILE_S = 5.0;   // (el plano del baile del que gana: empieza al segundo del último tanto y acaba con el baile, que dura 6 s)
 const ESCENA_CESTANO = false;
 // (el pase del juez al que va a sacar, 6 dic 2026, como en la tele: la suelta a los SUELTA s del gesto —fronton.js, lanzaJuez—
 // y la pelota vuela VUELO s hasta sus manos, con un arco de ARCO m. Solo con el pelotari nuevo y en los partidos)
@@ -128,7 +127,7 @@ const CERE = { x: 2.6, z: COURT.CUADRO * 5.7, d: [0.958, 0.287], salu: 2.8, sep:
 // (sep, 68 cm de cuerpo a cuerpo —16 dic 2026, noche; el autor: «ese apretón de manos no era muy real»—: a 90 cm el brazo no llegaba —medido:
 // del hombro a la muñeca, el 99,6 % de su largo, el codo a 170°, recto como un palo— y las manos se quedaban a 27 cm, tocándose solo con la
 // punta de los dedos. A 68 cm, los dos codos a 139°, como el de quien da la mano, y las dos manos, una en la otra; a 72, uno aún a 155°)
-const MANOS = { sep: 0.68, espera: 2.8, mano: 2.4, despide: 4.6, alto: 1.05 };
+const MANOS = { sep: 0.68, espera: 2.8, mano: 2.4, alto: 1.05 };
 // (la pelota del saque, en la mano, a su tamaño de verdad —4,6 cm de radio—: la de juego se dibuja más grande, para verla de
 // lejos; en Herri Pilota, algo menos: rules.js)
 const BOLA_EN_MANO = 0.046 / COURT.BALL_R;
@@ -577,7 +576,7 @@ export class PelotaMatch {
     this.hud.bolas(mio ? this.cesta.you : [this.bola], this.bola, mio, (b) => [t.kinds[clase(b)], pesoTxt(b)], mio ? (this.touch ? t.changeTouch : t.change) : t.cesta);
   }
   newGame() {
-    this.bailePl = null; this.finE = null; this.alAcabarHecho = false;
+    this.finPl = null; this.finE = null; this.alAcabarHecho = false;
     this.hud?.root?.classList.remove('final'); this.callada = false; this.rachas = null; this.hl = []; this.hlN = 0; this.hlCola = null; this.hlTodos = null; this.hud?.setRacha?.('', '');   // (las rachas, de cero)
     this.com = new Comentarios(this.lang); this.com.sinMano = this.herrDe() !== 'mano'; this.com.noche = !!this.o.cond?.noche; this.com.tiene = tiene; this.forma = { mano: { you: [], rival: [] }, fallo: { you: [], rival: [] }, err: { you: 0, rival: 0 }, cort: { you: 0, rival: 0 }, ados: {}, perf: {}, lado: { you: '', rival: '' } }; this.comIni = false; this.finO = null; if (this.voz) this.voz.oidas = null; this.comP = null; this.comPre = false; this.comBienv = false; this.comLleg = false; this.vocesC = null; this.mpLider = null; this.escapo = false; this.mitadDicha = false; this.voz?.calla(); this.hud?.comenta?.(null);   // (los comentarios del partido: comenta.js)
     const o = this.o;
@@ -1106,9 +1105,11 @@ export class PelotaMatch {
   // la victoria, se dan la mano, pero están quietos. Y cuando terminan de darse la mano, el que ha perdido se va y el que ha ganado se queda
   // celebrando. Y ya está». Ahora: 1) espera, el que gana celebra donde está —su plano, de frente—; 2) va, el que pierde va hasta él, que no se
   // mueve; 3) mano, se dan la mano los dos quietos; 4) despide, el que pierde se va andando hacia el fondo y el que gana se queda celebrando,
-  // de cara a la cámara. Sin saludo a la grada y sin el baile de después, que ya ha celebrado: finPartido2, yaCelebra)
+  // de cara a la cámara. Desde el 22 dic, el 4 ya no está: manosFin)
+  // (Y AHÍ SE ACABA —22 dic 2026; el autor: «no quiero los bailes», «cuando se den la mano termina»—. Ya no hay despide ni baile ni mejores jugadas
+  // detrás: de la mano, al panel del resultado, que tiene su botón para verlas)
   manosFin(e, sigue) {
-    const g = this.game; this.manosHecho = true;
+    const g = this.game; this.manosHecho = true; this.manosDadas = false;
     if (g.mode !== 'match' || g.pairs || this.o.reto || this.cere || (navigator.webdriver && !window.__manos)) return false;
     if (!g.players.you || !g.players.rival || !this.o.you?.obj || !this.o.rival?.obj) return false;
     const gana = e?.win ? 'you' : 'rival', pierde = gana === 'you' ? 'rival' : 'you';
@@ -1140,25 +1141,16 @@ export class PelotaMatch {
       // alguno no acaba de girarse, a los tres segundos y medio se la dan igual, que el partido no se queda parado aquí)
       const llegan = Object.values(C.pts).every(p => p.llego); C.tLlega = llegan ? C.tLlega ?? C.t : null;
       const deCara = llegan && C.t - C.tLlega > 0.3 && ['you', 'rival'].every(id => Math.abs(g.players[id]?.yawErr || 0) < 0.14);
-      if (deCara || (llegan && C.t - C.tLlega > 3.5) || C.t - C.t0 > 13) { for (const p of Object.values(C.pts)) if (p.fx != null) { p.fx = p.x; p.fz = p.z; p.llego = true; } C.fase = 'mano'; C.t0 = C.t; this.comFin('mano'); this.audio.aplauso?.(0.4, 2.2); }
+      if (deCara || (llegan && C.t - C.tLlega > 3.5) || C.t - C.t0 > 13) { for (const p of Object.values(C.pts)) if (p.fx != null) { p.fx = p.x; p.fz = p.z; p.llego = true; } C.fase = 'mano'; C.t0 = C.t; this.comFin('mano'); this.audio.aplauso?.(0.8, 2.6); }
     } else if (C.fase === 'mano') {
-      // (acabado el apretón: el que pierde se va andando hacia el fondo, por donde salió a la cancha, apartándose un poco del otro; el que gana
-      // se queda donde está, de cara a la cámara, celebrando —baila—, mientras aplauden)
+      // (acabado el apretón, acabado el partido: el resultado)
       if (C.t - C.t0 > MANOS.mano) {
-        const pp = C.pts[C.pierde], pg = C.pts[C.gana];
-        pp.x = Math.max(-W + 0.8, Math.min(W - 0.8, (pp.fx ?? pp.x) + (Math.sign((pp.fx ?? pp.x) - (pg.fx ?? pg.x)) || 1) * 1.4)); pp.z = Math.min(COURT.L - 1, (pg.fz ?? pg.z) + 10); pp.llego = false; delete pp.yaw;
-        const cam = this.camGanaPos(); pg.yaw = Math.atan2(cam[0][0] - (pg.fx ?? pg.x), cam[0][2] - (pg.fz ?? pg.z));
-        C.fase = 'despide'; C.t0 = C.t; this.yaCelebra = true; this.comFin('despide'); this.tossCam = () => this.camGana(); this.camInit = false;
-        this.audio.aplauso?.(0.8, 2.6); this.o.onEvent?.({ type: 'entrada', lado: this.cols?.[C.gana] || null });   // (el que gana saluda: en pie, los de su color)
-      }
-    } else if (C.fase === 'despide') {
-      if (C.t - C.t0 > MANOS.despide) {
         // (se quedan donde están: el juego los pone ahí, sin volver a ningún sitio)
         for (const [id, p] of Object.entries(C.pts)) { const P = g.players[id]; if (P && p.fx != null) { P.x = p.fx; P.z = p.fz; const S = this.slide?.[id]; if (S) { S.px = P.x; S.pz = P.z; S.ox = S.oz = 0; } } }
         this.cere = null; this.tossCam = null; this.camInit = false; this.hud.root.classList.remove('sale');
-        // (el vigía del final cuenta desde aquí: si no, con el apretón ya contado, cortaba el baile y los mejores tantos)
+        // (el vigía del final cuenta desde aquí: si no, con el apretón ya contado, saltaba a medias)
         if (this.vig) this.vig.fin = 0;
-        if (this.active) C.sigue?.();
+        this.manosDadas = true; if (this.active) C.sigue?.();
       }
     }
   }
@@ -1510,53 +1502,23 @@ export class PelotaMatch {
     this.finPartido2(e);
   }
   finPartido2(e) {
-    this.comFin('despide');   // (si no hubo apretón de manos —por parejas—, aquí; si lo hubo, ya se dijo al celebrar)
+    this.comFin('despide');   // (acabado el apretón de manos o, por parejas, el último tanto)
     const H = (this.hl || []).slice().sort((a, b) => a.nota - b.nota);   // (del tercero al primero)
     // (la entrega de la txapela en el podio que venía después en las finales, pelota/ceremonia.js, ya no está: el autor,
     // 28 nov 2026, «elimina la ceremonia: tiene personajes viejos y no queda bien la txapela». Al campeón le queda la
     // tarjeta de campeón con su txapela, ui/champion.js, al volver al cuadro del campeonato)
-    // EL BAILE DEL QUE GANA (el autor, 25 nov 2026: «quiero que se vean las escenas del personaje bailando cuando gana»).
-    // El que gana ya bailaba al acabar (fronton.js, doDance), pero a los 2,4 s empezaban los highlights y desde la cámara
-    // de lejos apenas se veía. Ahora, si ganas tú, tras el «¡Tanto y partido!» un plano cercano de tu pelotari bailando,
-    // de frente y girando despacio a su alrededor (camBaile); luego, los highlights, la txapela o el panel del final
-    // (lo que viene después del baile se lanza con el tiempo del juego, no con el reloj: en un móvil que va justo, el
-    // plano no se corta antes de tiempo)
-    // (si ya ha celebrado al final del apretón de manos —manosFin, despide—, sin otro baile: de ahí, a las mejores jugadas o al panel)
-    const baila = e.win && this.game.mode === 'match' && !this.o.reto && !this.yaCelebra && !(navigator.webdriver && !window.__baile);
-    const conHl = this.game.mode === 'match' && H.length && !(navigator.webdriver && !window.__hl);
-    if (conHl) this.hlTodos = H;
-    const sigue = () => { if (!this.active) return; if (conHl) this.verHl(e, 0); else this.endPanel(e); };
-    if (baila) { this.bailePl = { t0: this.t + BAILE_T0, t1: this.t + BAILE_T0 + BAILE_S, sigue }; return; }
-    this.bailePl = null;
-    if (conHl) this.verHl(e, 2400); else this.endPanel(e);
-  }
-  /** El plano del baile: delante de tu pelotari (que mira al frontis), a la altura del pecho, acercándose un poco y
-   *  girando despacio a su alrededor. En las medidas de la cancha. */
-  camBaile(t) {
-    const P = this.game.players.you, yaw = Number.isFinite(P.yaw) ? P.yaw : Math.PI, fx = Math.sin(yaw), fz = Math.cos(yaw);
-    // (el lado del plano, una vez: de frente o algo de lado, el que deja al rival más lejos de la línea de la cámara,
-    // para que no se meta delante)
-    const B = this.bailePl || {};
-    if (B.a0 == null) {
-      const R = this.game.players.rival; B.a0 = 0;
-      if (R && R !== P && Math.hypot(R.x - P.x, R.z - P.z) < 7) {
-        const ra = Math.atan2(R.x - P.x, R.z - P.z); let best = -Infinity;
-        for (const a of [0, 0.4, -0.4, 0.8, -0.8, 1.1, -1.1]) {
-          const ca = Math.atan2(fx * Math.cos(a) - fz * Math.sin(a), fz * Math.cos(a) + fx * Math.sin(a));
-          const sep = Math.abs(Math.atan2(Math.sin(ca - ra), Math.cos(ca - ra))), sc = Math.min(sep, 2.4) - 0.6 * Math.abs(a);   // (de tres cuartos como mucho, para verle la cara, y con el rival al fondo, no al borde)
-          if (sc > best) { best = sc; B.a0 = a; }
-        }
-      }
-    }
-    const a = B.a0 + 0.25 * Math.sin(t * 0.42), r = 2.7 - Math.min(0.5, t * 0.12), ca = Math.cos(a), sa = Math.sin(a);
-    const dx = fx * ca - fz * sa, dz = fz * ca + fx * sa;
-    return [[P.x + dx * r, 1.35, P.z + dz * r], [P.x, 0.98, P.z]];
+    // (LAS MEJORES JUGADAS, SOLO SI LAS PIDES: el botón del panel. Antes salían solas, y antes de ellas el que ganaba bailaba en un primer plano. El autor, 22
+    // dic 2026: «no quiero los bailes», «cuando se den la mano termina»)
+    if (this.game.mode === 'match' && H.length) this.hlTodos = H;
+    // (sin apretón —por parejas—, que se vea acabar el último tanto antes del resultado; con el tiempo del juego, no con el reloj)
+    if (this.game.mode === 'match' && !this.o.reto && !e.reto && !this.manosDadas) { this.finPl = { t: this.t + 2.4, sigue: () => { if (this.active) this.endPanel(e); } }; return; }
+    this.endPanel(e);
   }
   // (los highlights empiezan cuando se ha visto el «¡Tanto y partido!» del último tanto, y ese rótulo se quita antes: si
   // no, el rótulo grande del primero se montaba encima de él)
   verHl(e, espera = 0) {
     this.hud.closePanel(); this.hud.controls(false);
-    const va = () => { if (!this.active) return; this.bailePl = null; this.hud.callT = 0; this.hud.autorT = 0; this.hud.$('.pel-call')?.classList.remove('on'); this.hud.$('.pel-autor')?.classList.remove('on'); this.hud.root.classList.remove('calling');
+    const va = () => { if (!this.active) return; this.hud.callT = 0; this.hud.autorT = 0; this.hud.$('.pel-call')?.classList.remove('on'); this.hud.$('.pel-autor')?.classList.remove('on'); this.hud.root.classList.remove('calling');
       this.hlCola = this.hlTodos.slice(); this.hlFin = e; this.sigHl(); };
     if (espera > 0) setTimeout(va, espera); else va();
   }
@@ -1773,7 +1735,7 @@ export class PelotaMatch {
   /** El nivel que se propone (su botón, con «Prueba»): si el último partido libre se ganó o se perdió por cinco o más, el de al lado */
   nivelDicho() { const d = this.nivelDif || 0; return d >= 5 || d <= -5 ? LEVEL_ORDER[LEVEL_ORDER.indexOf(this.level) + Math.sign(d)] || '' : ''; }
   endPanel(e) {
-    this.bailePl = null;
+    this.finPl = null;
     if (!this.o.fixedLevel && !this.rey && !e.reto && this.game.mode === 'match' && e.score) { this.nivelDif = e.score.you - e.score.rival; guardaNivel(this.level, this.nivelDif); }
     const t = this.txt, g = this.game;
     this.hud.controls(false); this.hud.tip('');
@@ -2271,7 +2233,7 @@ export class PelotaMatch {
     // (lo que dura de verdad: la del tanto, a cámara algo lenta, más su margen; un tanto muy largo de los highlights pasaba
     // de 14 s y se cortaba antes de acabar)
     if (V.repe > Math.max(14, (this.replay?.d0 || 0) * 1.7 + 5)) { V.repe = 0; apunta('repetición sin fin'); this.endReplay(); }
-    if (!this.replay && !this.bailaOn) h.root.classList.remove('repe');   // (en el plano del baile también va sin botones)
+    if (!this.replay) h.root.classList.remove('repe');
     if (!this.entra && !(this.cere && this.cere.fase !== 'chapa')) h.root.classList.remove('sale');   // (salvo en la salida o la ceremonia)
     // (en pleno juego: ni en la repetición, ni con una ventana, ni en la llegada, la salida, el VS o el recorrido)
     const juego = ['serveWait', 'servePrep', 'rally'].includes(g.phase) && !this.replay && !h.panelEl && !this.entra && !this.flying && !this.vsOpen && !this.tour && !this.finalOn;
@@ -2280,11 +2242,11 @@ export class PelotaMatch {
     const b = juego && h.$('.pel-btns');
     V.mandos = b && b.style.visibility === 'hidden' ? V.mandos + dt : 0;
     if (V.mandos > 2) { V.mandos = 0; apunta('mandos escondidos'); h.controls(true); }
-    // (acabado el partido, siempre se llega al panel del final: tras el baile, los highlights y sus repeticiones nunca
+    // (acabado el partido, siempre se llega al panel del final: tras la mano, los highlights y sus repeticiones nunca
     // pasan más de unos segundos sin nada en pantalla; si pasa, algo se quedó a medias y se va derecho al panel. El autor,
     // 28 nov 2026: «se me bloqueaba al final del campeonato»)
     V.fin = g.phase === 'end' && this.finE && !h.panelEl && !this.replay && !this.paused && !menu && !this.fichaOpen ? (V.fin || 0) + dt : 0;
-    if (V.fin > (this.bailePl ? 12 : this.cere?.manos ? 32 : 6)) { V.fin = 0; apunta('final sin panel'); this.bailePl = null; this.hlCola = null; this.hlFin = null; this.hlEl?.remove(); this.hlEl = null; this.endPanel(this.finE); }
+    if (V.fin > (this.cere?.manos ? 32 : 6)) { V.fin = 0; apunta('final sin panel'); this.finPl = null; this.hlCola = null; this.hlFin = null; this.hlEl?.remove(); this.hlEl = null; this.endPanel(this.finE); }
     // (LOS BOTONES, SIEMPRE A MANO —19 dic 2026; el autor: «el botón de los descansos no funcionaba y algún botón tampoco»; «que no vuelva a
     // fallar nada»—. Lo que podía dejar un botón sin responder o un menú sin verse, arreglado al momento y apuntado para el informe:
     // (1) el menú de pausa abierto pero escondido detrás de otra cosa (la charla del botillero, una ventana, la repetición): el partido
@@ -3251,7 +3213,7 @@ export class PelotaMatch {
         else if (who === RP.sv && (RP.r.fase === 'pasa' || RP.r.fase === 'balancea' || (RP.r.fase === 'recibido' && RP.t - RP.tR < 0.35))) yaw = hacia(RP.quien); } }
       if (ch) yaw = MIRA_SENTADO;   // (en la silla, de cara a la cancha)
       // (tirándose, de cara hacia donde se lanza, sin girar poco a poco: el clip de la estirada va hacia delante)
-      if (P.est) { yaw = Math.atan2(P.est.ux, P.est.uz); P.yaw ??= yaw; const e = Math.atan2(Math.sin(yaw - P.yaw), Math.cos(yaw - P.yaw)); P.yaw += e * (1 - Math.exp(-Math.max(0, dt) / 0.045)); P.yawV = P.yawJ = 0; }   // (se vuelve hacia la pelota según se lanza, en una décima: de una imagen a otra giraba 50°; 22 dic 2026)
+      if (P.est) { yaw = Math.atan2(P.est.ux, P.est.uz); P.yaw ??= yaw; let v = P.yawJ || 0; for (let r = dt; r > 1e-6; r -= 1 / 240) { const h = Math.min(1 / 240, r), e = Math.atan2(Math.sin(yaw - P.yaw), Math.cos(yaw - P.yaw)); v += (256 * e - 32 * v) * h; P.yaw += v * h; } P.yawJ = v; P.yawV = 0; }   // (se vuelve hacia la pelota según se lanza, con el giro que traía: de una imagen a otra giraba 50°; 22 dic 2026)
       if (D?.salto) { P.yaw = yaw; P.yawV = P.yawJ = 0; }   // (y en el fundido, ya mirando hacia donde toca: sin darse la vuelta a la vista)
       // (y el giro, sin latigazos: como mucho 7 rad/s, que es lo que gira alguien al arrancar a correr)
       // (fuera del juego —la salida, la chapa, entre tantos, el final—, el giro es lento y seguido: como mucho 2 rad/s parado. El autor, 16 dic
@@ -3318,10 +3280,10 @@ export class PelotaMatch {
       // girar: primero mira adonde va y luego se vuelve el cuerpo, como cualquiera —17 dic 2026, «más rápido y orgánico»—)
       const st = { giro: (P.yawV || 0) + (P.giraVivo ? (P.yawErr || 0) * 1.5 : 0), bola: this.court?.ball || null, paredes, speed: CE && this.cere?.manos ? (CE.v || 0) : Math.max(PV.speed || 0, S.v), back, paseo: !!(CE || CH || S.anda), esprint: !!(who === 'you' && !g.autoplay ? P.esprint : P.sprint), act: P.act, actT: P.actT, wind, swing: swingAge < 0.4 ? swingAge / 0.4 : -1,
         // (y al acabar el partido, el que gana celebra donde está antes de darse la mano: manosFin, espera)
-        won: (g.phase === 'point' && P.act === 'cheer') || !!(this.cere?.manos && this.cere.fase === 'espera' && this.cere.gana === who),
-        // (acabado el partido, el que lo gana baila: cada pelotari, su baile; actors/glbChar.js, doDance. Con el apretón de manos, cuando se
-        // va el otro: manosFin, despide)
-        baila: g.phase === 'end' && g.mode !== 'rally' && (!this.cere?.manos || (this.cere.fase === 'despide' && this.cere.gana === who)) && (g.score.you > g.score.rival) === (g.side(who) === 'you'), lost: g.phase === 'point' && P.act === 'sad', saluda: !!this.entra?.ok[who] || (this.cere?.salu === true && Math.abs(P.yawErr || 0) < 0.4) || this.cere?.salu === who,
+        // (y por parejas, que no hay apretón, mientras llega el resultado)
+        brazos: g.phase === 'end' || !!g.finalPoint,   // (al ganar el partido, los dos brazos en alto)
+        won: (g.phase === 'point' && P.act === 'cheer') || !!(this.cere?.manos && this.cere.fase === 'espera' && this.cere.gana === who) || (!!this.finPl && (g.score.you > g.score.rival) === (g.side(who) === 'you')),
+        lost: g.phase === 'point' && P.act === 'sad', saluda: !!this.entra?.ok[who] || (this.cere?.salu === true && Math.abs(P.yawErr || 0) < 0.4) || this.cere?.salu === who,
         apreton: !!(this.cere?.manos && this.cere.fase === 'mano' && this.cere.t - this.cere.t0 > 0.2 && this.cere.t - this.cere.t0 < MANOS.mano - 0.35),
         // (el cansancio se ve: encorvado y respirando deprisa, más entre tanto y tanto; glbChar.js, armSwing)
         // (y en su descanso, encorvado recuperando el aire aunque aún le quede energía: se ve que descansa)
@@ -3747,11 +3709,7 @@ export class PelotaMatch {
     this.lastCorte = corte;
     if (g.phase === 'intro') { const [p, l] = this.introCam(this.t - (this.t0 || 0)); lp[0] = p[0]; lp[1] = p[1]; lp[2] = p[2]; ll[0] = l[0]; ll[1] = l[1]; ll[2] = l[2]; }
     if (this.tossCam) { const [p, l] = this.tossCam(); lp[0] = p[0]; lp[1] = p[1]; lp[2] = p[2]; ll[0] = l[0]; ll[1] = l[1]; ll[2] = l[2]; }   // (el sorteo: la cámara junto a la chapa)
-    // (el baile del que gana: su plano, con un corte al entrar y otro al salir)
-    { const B = this.bailePl, on = !!B && g.phase === 'end' && this.t >= B.t0 && this.t < B.t1 && !this.replay;
-      if (on !== !!this.bailaOn) { this.bailaOn = on; this.camInit = false; if (on) { this.hud?.root?.classList.add('repe'); this.hud?.controls?.(false); } else if (!this.replay) this.hud?.root?.classList.remove('repe'); }   // (sin botones de juego: solo el baile y el marcador; vuelven al empezar el siguiente partido)
-      if (on) { const [p, l] = this.camBaile(this.t - B.t0); lp[0] = p[0]; lp[1] = p[1]; lp[2] = p[2]; ll[0] = l[0]; ll[1] = l[1]; ll[2] = l[2]; }
-      if (B?.sigue && this.t >= B.t1) { const n = B.sigue; B.sigue = null; setTimeout(n, 0); } }
+    { const F = this.finPl; if (F && this.t >= F.t) { this.finPl = null; setTimeout(F.sigue, 0); } }   // (finPartido2: el resultado)
     // (el descanso, desde la cancha y de frente a la nevera: a la izquierda tu botillero de pie y tu pelotari en su silla;
     // en medio la nevera; a la derecha el pelotari rival y su botillero, igual que los tuyos, como en un espejo (el autor,
     // 26 nov: «el botillero del rival tiene que estar en la misma posición que nuestro botillero… todo tiene que ser
