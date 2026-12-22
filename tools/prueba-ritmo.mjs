@@ -36,7 +36,11 @@ const SUELTOS = () => { const T = window.__THREE, G = window.__game, Ma = G.pelo
   for (let i = 0; i < 1200 && ['you', 'rival'].some(w => Ma.o[w].rig.char._ge || (Ma.game.players[w].swing || 0) > 0 || Ma.game.players[w].est); i++) window.__corre(1, 60, 0);
   for (const { c, n } of figs) { let hip; const H = {}; c.root.traverse(o => { if (o.isBone && /Hips$/.test(o.name)) hip = o; if (o.isBone && /(Left|Right)(Hand|Foot|ForeArm|Leg)$|Head$/.test(o.name)) H[o.name.replace('mixamorig', '')] = o; }); if (!hip) continue;
     const pos = () => { c.root.updateMatrixWorld(true); const h = V.setFromMatrixColumn(hip.matrixWorld, 0).length(), r = {}; for (const q in H) r[q] = hip.worldToLocal(V.setFromMatrixPosition(H[q].matrixWorld)).multiplyScalar(h).clone(); return r; };
-    c._sinTirones = () => {};
+    // (PARADA DE VERDAD —22 dic 2026—: el partido está detenido y nadie mueve a la figura, pero se quedaba con la velocidad de la última imagen. Si le
+    // pillaba andando despacio —entre 0,25 y 0,45 m/s—, antes de cada movimiento echaba a andar en el sitio, y al empezarlo plantaba los pies a media
+    // zancada y daba el paso de asentarse con las piernas del golpe encima: la rodilla, 20 cm de una imagen a otra. En el partido eso no pasa —los golpes
+    // van por armSwing, con sus piernas, o llevan la marca de golpe, y los pies no se plantan—: fallaba una de cada tres veces, según cómo quedara)
+    c.speed = 0; c._sinTirones = () => {};
     for (const [k, a] of Object.entries(c.actions)) { const cl = a.getClip(); if (cl.duration < 0.1) continue; R.n++; c.oneShot = null; c.play(c.actions.Ready ? 'Ready' : 'Idle'); for (let i = 0; i < 60; i++) c.update(dt); c.playOnce(k, cl.duration, false, null, 0.12);
       let P = pos(), W = null, peor = { v: 0 }; for (let i = 0; i < Math.min(cl.duration, 4) * FPS; i++) { c.update(dt); const A = pos(), v = {}; for (const q in A) { v[q] = A[q].distanceTo(P[q]) * FPS; if (W && i > 2) { const d = Math.abs(v[q] - W[q]); if (d > peor.v) peor = { v: d, q, t: i * dt }; } } P = A; W = v; }
       R.peor = Math.max(R.peor, Math.round(peor.v)); if (peor.v > 40) R.R7.push(`${n} ${k}: ${peor.q} ${peor.v.toFixed(0)} m/s de golpe a los ${peor.t.toFixed(2)} s`); }
