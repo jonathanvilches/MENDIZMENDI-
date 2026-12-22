@@ -16,11 +16,11 @@ let pub = null, note = null, last = 0, toque = Date.now();
 // encima o en los 2 minutos de después de un partido)
 const quieto = () => Date.now() - toque > 30000;
 let ultimoPartido = 0;
-const OCUPADO = '.pvs, .lg-root, .mg-overlay, .champ, .pel-root, .gf, .pel-toss, .aj-hp, .mnd-ov, .lg-panel';
+const OCUPADO = '.pvs, .lg-root, .mg-overlay, .champ, .dia, .pel-root, .gf, .pel-toss, .aj-hp, .mnd-ov, .lg-panel';
 const enJuego = () => { const G = window.__game; if (G?.pelotaMatch || G?.pelotaLoading) ultimoPartido = Date.now(); return !!(G?.pelotaMatch || G?.pelotaLoading) || Date.now() - ultimoPartido < 120000; };
 // (en Herri Pilota, su portada hace de menú: el juego de detrás no se pierde al recargar)
 // (la portada de Herri Pilota tiene el menú de pelota montado detrás —un .lg-root—: con ella delante, sí es menú)
-const inMenu = () => { if (enJuego() || document.querySelector('.champ, .pel-root, .gf')) return false; if (document.getElementById('hp-inicio')) return true; if (document.querySelector(OCUPADO)) return false; const h = document.getElementById('hub'); return !!h && !h.classList.contains('hidden'); };
+const inMenu = () => { if (enJuego() || document.querySelector('.champ, .dia, .pel-root, .gf')) return false; if (document.getElementById('hp-inicio')) return true; if (document.querySelector(OCUPADO)) return false; const h = document.getElementById('hub'); return !!h && !h.classList.contains('hidden'); };
 // (la página de esta app: en Herri Pilota, herri-pilota/ —su carpeta propia desde el 2 dic 2026; antes pilota.html—; antes se recargaba siempre la de Herrizherri, y la app de la
 // pelota se convertía en la de los pueblos al ponerse al día o al atascarse una carga)
 /** La dirección de la página de inicio de esta app, pedida de nuevo (con ?v=…, sin copias guardadas). En la app de las tiendas,

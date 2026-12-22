@@ -25,19 +25,19 @@ const CSS = `.champ{position:fixed;inset:0;z-index:6000;display:grid;place-items
 @media (orientation:landscape) and (max-height:520px){.ch-box{grid-template-columns:auto 1fr;column-gap:24px;text-align:left;justify-items:start;max-width:calc(94vw / var(--z, 1))}.ch-obj{grid-row:1/span 6;width:min(200px,calc(40dvh / var(--z, 1)))}.ch-title{font-size:var(--fs-display)}.ch-name{font-size:var(--fs-lg)}.ch-btn{min-height:44px}}`;
 
 // confeti y fuegos artificiales en un lienzo (sin librerías)
-function party(cv, colors) {
+export function party(cv, colors, soloConfeti = false) {
   const g = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1); let W = 0, H = 0;
   const fit = () => { W = cv.width = innerWidth * dpr; H = cv.height = innerHeight * dpr; }; fit(); addEventListener('resize', fit);
   const conf = [], sparks = []; let t0 = performance.now(), last = t0, raf = 0, nextFw = 0.5;
   const pour = (n) => { for (let i = 0; i < n; i++) conf.push({ x: Math.random() * W, y: -20 * dpr - Math.random() * H * 0.6, vx: (Math.random() - 0.5) * 80 * dpr, vy: (60 + Math.random() * 120) * dpr, a: Math.random() * 6.3, va: (Math.random() - 0.5) * 10, w: (6 + Math.random() * 6) * dpr, h: (3 + Math.random() * 4) * dpr, c: colors[(Math.random() * colors.length) | 0], ph: Math.random() * 6.3 }); };
   const burst = () => { const x = W * (0.15 + Math.random() * 0.7), y = H * (0.12 + Math.random() * 0.35), c = colors[(Math.random() * colors.length) | 0], n = 60;
     for (let i = 0; i < n; i++) { const a = i / n * 6.283, v = (120 + Math.random() * 160) * dpr; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1.2 + Math.random() * 0.5, t: 0, c }); } };
-  pour(160);
+  pour(soloConfeti ? 70 : 160);
   const frame = (now) => {
     const dt = Math.min(0.05, (now - last) / 1000), el = (now - t0) / 1000; last = now;
     g.clearRect(0, 0, W, H);
     if (el < 6 && Math.random() < 0.5) pour(3);
-    if ((nextFw -= dt) <= 0 && el < 9) { burst(); nextFw = 0.45 + Math.random() * 0.6; }
+    if (!soloConfeti && (nextFw -= dt) <= 0 && el < 9) { burst(); nextFw = 0.45 + Math.random() * 0.6; }
     for (let i = conf.length - 1; i >= 0; i--) { const p = conf[i]; p.x += (p.vx + Math.sin(el * 3 + p.ph) * 30 * dpr) * dt; p.y += p.vy * dt; p.a += p.va * dt;
       if (p.y > H + 30) { conf.splice(i, 1); continue; }
       g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.scale(1, Math.abs(Math.cos(p.a * 1.7)) + 0.15); g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore(); }
@@ -52,7 +52,7 @@ function party(cv, colors) {
   return () => { cancelAnimationFrame(raf); removeEventListener('resize', fit); };
 }
 // la grada en pie: un rugido que crece y aplausos (ruido filtrado), y la fanfarria encima
-function cheers(sound) {
+export function cheers(sound) {
   try {
     sound?.fanfare?.();
     const ctx = sound?.ctx, out = sound?.sfx; if (!ctx || !out) return;

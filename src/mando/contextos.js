@@ -51,7 +51,7 @@ const FIJOS = {
   gAmasar: { tit: 'Amasar', pal: 'flechas', b: { 9: ['Salir', 'Escape', 'close'] } },
 };
 // las ventanas que, abiertas, mandan sobre el juego (la última en la página es la de encima)
-const VENTANAS = '.mnd-ov, .mg-overlay, .mg3d, .screen, #reward, .champ, .lg-root, .tn-root, .pfx, .pel-panel, .pel-menu.on > .pm-hoja, .fb-panel, .shop, .bagpanel, .sheet, .hub-sheet, [role=dialog]';
+const VENTANAS = '.mnd-ov, .mg-overlay, .mg3d, .screen, #reward, .champ, .dia, .lg-root, .tn-root, .pfx, .pel-panel, .pel-menu.on > .pm-hoja, .fb-panel, .shop, .bagpanel, .sheet, .hub-sheet, [role=dialog]';
 const vis = (e) => !!e && e.offsetWidth > 0 && e.offsetHeight > 0 && getComputedStyle(e).visibility !== 'hidden';
 // (sin el número de delante de las respuestas, que va en su propia etiqueta: «1Sí, vamos» es «Sí, vamos»)
 const nombre = (b) => { const n = b.firstElementChild && /^\d+$/.test(b.firstElementChild.textContent.trim()) ? b.firstElementChild.textContent.length : 0; const t = (b.textContent || '').slice(n).replace(/\s+/g, ' ').trim(), al = b.getAttribute('aria-label') || b.title || ''; return (t.length < 2 && al) || t || al; };   // (un ✕ suelto se llama por su etiqueta: «Salir»)

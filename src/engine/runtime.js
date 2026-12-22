@@ -322,7 +322,7 @@ export class Runtime {
     });
   }
   // (el panel que se está desvaneciendo, .out, ya no tapa: debajo se dibuja lo que viene)
-  checkCover() { this.covered = !!document.querySelector('.lg-root.gx-bg:not(.out), .champ, .sport-bg.on'); this.tapado = !!document.querySelector('body > .screen'); }
+  checkCover() { this.covered = !!document.querySelector('.lg-root.gx-bg:not(.out), .champ, .dia, .sport-bg.on'); this.tapado = !!document.querySelector('body > .screen'); }
   // ¿trae algún material que aún no tiene su programa en la tarjeta gráfica? (los ya usados se dibujan sin esperar)
   needsWarm(obj) {
     if (this.warmed.has(obj)) return false;
@@ -661,7 +661,7 @@ export class Runtime {
     // en los deportes, con sus menús, no se oye la lluvia: antes sonaba a toda fuerza durante los partidos)
     { const hold = g.mode === 'futbol' || g.mode === 'pelota' || !!this.sky.indoor;
       // (las ventanas de los deportes, mirado cada 10 imágenes: antes se buscaban en la página en cada fotograma)
-      if (this.frameNo % 10 === 0) this.sportUi = !!document.querySelector('.lg-root, .pel-root, .fb-root, .champ');
+      if (this.frameNo % 10 === 0) this.sportUi = !!document.querySelector('.lg-root, .pel-root, .fb-root, .champ, .dia');
       const mute = this.sportQuiet = hold || /^(sport|pelota)$/.test(this.moodOf(g)) || !!g.pelotaMatch || !!g.pelotaLoading || !!g.altScene || this.sportUi;
       this.weather?.update(dt, this.camera, this.sky, this.sound, hold, mute); }
     this.sky.applyFlood();   // (los focos del frontón, después de la lluvia)

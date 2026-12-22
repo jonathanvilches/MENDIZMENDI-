@@ -13,7 +13,7 @@ import { isEU } from '../i18n.js';
 
 // dónde suenan los toques (las pantallas que no ponen los suyos) y dónde no: los botones del juego (golpe, cortada,
 // dejada, pase, tiro y la palanca), que ya tienen el suyo, el del golpe o el del balón
-const RAICES = '.pel-root, .lg-root, .pz-fondo, .pfx, .gf, .fb-root, .champ';
+const RAICES = '.pel-root, .lg-root, .pz-fondo, .pfx, .gf, .fb-root, .champ, .dia';
 const NO = '.pel-btns, .pel-stick, .fb-btns, .fb-stick, .fb-joy';
 const BOTON = 'button, [role="button"], [role="tab"], [role="switch"], [role="radio"]';
 
@@ -54,7 +54,7 @@ export function sonidosInterfaz(sound) {
     if (n.nodeType !== 1 || visto.has(n)) return; visto.add(n);
     const c = n.classList;
     if (c.contains('gf')) { sound.fanfare?.(); tarde(1000, () => sound.magic?.()); tarde(1600, () => ui('card')); decir('granfinal'); return; }
-    if (c.contains('champ')) { tarde(2600, () => decir('txapela')); return; }   // (la fanfarria y la grada ya las pone champion.js)
+    if (c.contains('champ') || c.contains('dia')) { tarde(2600, () => decir('txapela')); return; }   // (la fanfarria y la grada ya las pone champion.js)
     if (c.contains('pfx')) { ui('card'); return; }
     if (c.contains('pel-toss')) { ui('open'); decir('sorteo'); return; }
     if (c.contains('pel-panel')) {
