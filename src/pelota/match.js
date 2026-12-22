@@ -1330,6 +1330,11 @@ export class PelotaMatch {
     const RP = this.txt.replay || TEXT.es.replay, H = hl?.h, ganador = H ? H.winner : this.lastWin;
     const n = (this.repN = (this.repN || 0) + 1), w = (H ? hl.n === 1 : n % 5 === 4) && F.some(f => f.P[ganador]) ? ganador : null;   // (una de cada cinco, desde el que gana; en los highlights, el mejor)
     this.replay = { F, t: t0, end: ts, d0: ts - t0, call, i: Math.max(0, F.findIndex(f => f.ts >= t0)), n, w, hl: !!H }; this.preBola = null;
+    // (LOS CUERPOS, YA EN MARCHA —22 dic 2026—: la repetición empezaba con los pelotaris en la postura en que los dejó el final del tanto y,
+    // si en ese momento había un golpe, al brazo no le daba tiempo a llegar y la pelota salía lejos de la mano. Lo grabado un poco antes
+    // del corte se recorre ahora sin enseñarlo, y en la primera imagen que se ve ya vienen del movimiento que toca)
+    { const R = this.replay; R.t = Math.max(0, t0 - 0.9); R.i = Math.max(0, F.findIndex(f => f.ts >= R.t));
+      while (R.t < t0) { const d = Math.min(1 / 30, t0 - R.t); R.t += d; this.posaRep(d); } }
     // (la repetición, comentada como en la tele: «aquí la repetición» y lo que explica Edurne del golpe que ganó el tanto —comenta.js, repeticion—;
     // solo si esas frases están grabadas, y no en los resúmenes del final)
     if (!H && this.com?.on && this.game?.mode === 'match') { const x = this.game.stats?.log?.at?.(-1); const f = this.com.repeticion(x || {}); if (f) this.decir(f, 500, true); }
@@ -1577,7 +1582,7 @@ export class PelotaMatch {
     this.bolaALaMano(C, grp, qa, qa ? Math.max(0, ta) : null, dt);
   }
   stepReplay(dt) {
-    const R = this.replay, C = this.court, T = this.T, grp = C.group;
+    const R = this.replay;
     if (this.paused) return;
     const slow = R.t > R.call - 1.3 && R.t < R.call + 0.3;
     // (Y EN CADA GOLPE, MÁS DESPACIO: al acercarse la pelota a la mano la repetición frena poco a poco —hasta menos de la mitad—, se ve la
@@ -1587,6 +1592,12 @@ export class PelotaMatch {
     const sp = (slow ? 0.38 : 0.85) * (1 - 0.6 * toque);
     R.t += dt * sp; this.repEl?.classList.toggle('slow', slow);
     if (R.t >= R.end) { this.endReplay(); return; }
+    const f = this.posaRep(dt * sp);
+    this.camaraRep(f, dt);
+  }
+  // (la pelota y los pelotaris, como estaban en ese momento de la grabación; dt, el tiempo de la repetición que ha pasado)
+  posaRep(dt) {
+    const R = this.replay, C = this.court, grp = C.group;
     while (R.i < R.F.length - 1 && R.F[R.i + 1].ts <= R.t) R.i++;   // (sin sonido: tras el tanto, solo los aplausos)
     const f = R.F[R.i], f2 = R.F[R.i + 1];
     // (entre dos imágenes grabadas, lo de en medio: a cámara lenta cada imagen grabada se veía tres veces seguidas y la pelota y los
@@ -1598,9 +1609,13 @@ export class PelotaMatch {
     { const es = f.es ?? 1; if (C.ball.scale.x !== es) C.ball.scale.setScalar(es); }
     for (const id in f.P) { const sd = this.o[id] || this.mateObjs?.[id]; if (!sd?.obj) continue; const [x, y, z, ry, st] = f.P[id], q = al ? f2.P?.[id] : null;
       if (q) { const dr = Math.atan2(Math.sin(q[3] - ry), Math.cos(q[3] - ry)); sd.obj.position.set(mz(x, q[0]), mz(y, q[1]), mz(z, q[2])); sd.obj.rotation.y = ry + dr * al; } else { sd.obj.position.set(x, y, z); sd.obj.rotation.y = ry; }
-      if (sd.animate) sd.animate(sd.obj, st, dt * sp); }
-    this.bolaRepe(R, f, C, grp, dt * sp);   // (la pelota entra en la palma y sale de ella, como jugando)
+      if (sd.animate) sd.animate(sd.obj, st, dt); }
+    this.bolaRepe(R, f, C, grp, dt);   // (la pelota entra en la palma y sale de ella, como jugando)
     this.fueraDeManos(C);   // (en la repetición, igual: la pelota nunca dentro de una mano)
+    return f;
+  }
+  camaraRep(f, dt) {
+    const R = this.replay, C = this.court, T = this.T, grp = C.group;
     // dos planos que se turnan: desde la contracancha, en alto, siguiendo la pelota; y desde el frontis, de cara a los pelotaris
     // (cuatro planos que se turnan: además, uno bajo junto a la pared izquierda, a ras de la jugada, y otro desde lo alto;
     // y una de cada cinco, desde el que gana el tanto: por detrás de su hombro, mirando la pelota, como si fueras él)

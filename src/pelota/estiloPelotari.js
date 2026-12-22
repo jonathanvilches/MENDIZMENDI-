@@ -64,6 +64,10 @@ const PRUEBA = (() => { try { return /[?&]nuevos=1\b/.test(location.search); } c
 // marcadas «Prueba»: con ellas, los nuevos; con cualquier otra, los de siempre (game/torneo.js). Sin elegir nada, los nuevos. Con «?nuevos=1», los
 // nuevos también en Herriz Herri, para probar)
 export const hayNuevos = () => PILOTA && HAY.has('pelotari_nuevo');
+/** Con qué cara sale un pelotari en la cancha (tuyo: si es el que juegas tú). Dos nombres distintos pueden llevar la misma —un pelotari
+ *  estrella y el de la plantilla en que se basa, o tu aspecto y el suyo—: con esto, nadie sale repetido en un partido ni en una foto.
+ *  El autor, 22 dic 2026: «cuidado con el parejas, que se repite el jugador y está mal» */
+export const caraDe = (nombre, tuyo = false) => eligeNuevo('azul', !tuyo && !!nombre && pelotariGirl(nombre), tuyo && !esTuNombre(nombre) && !tieneModeloNuevo(nombre) ? '' : nombre, tuyo) || String(nombre || '');
 /** El estilo de los partidos: 'nuevo' o 'clasico' (el de siempre; también si los nuevos aún no están) */
 export const estiloElegido = () => {
   if (!HAY.has('pelotari_nuevo')) return 'clasico'; if (PRUEBA) return 'nuevo'; if (!PILOTA) return 'clasico';

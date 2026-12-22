@@ -47,7 +47,7 @@ import { pelotaLigera } from '../util/diag.js';
 import { lodPersonajes } from '../actors/lodPersonaje.js';
 import { COLOR_BOLA } from '../pelota/bola.js';
 import { quitaDorsal } from '../pelota/dorsal.js';
-import { modeloNuevo, estiloElegido, colorNuevo } from '../pelota/estiloPelotari.js';
+import { modeloNuevo, estiloElegido, caraDe, colorNuevo } from '../pelota/estiloPelotari.js';
 import { aspectoDe, aspectoTuyo, aspectoLibre } from '../pelota/aspectos.js';
 // un pelotari rival o compañero (el azul, pelotari; el colorado, pelotari_rojo) con el pelo de su figura (el rubio Mikel,
 // la pelirroja Leire…); las chicas, con su cuerpo de chica (chicas.js: la pelotari, con la camiseta teñida de colorado
@@ -252,7 +252,9 @@ async function makeBotilleros(G, C, pairs) {
     r.obj.traverse(o => { if (o.isMesh && o.material) o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone(); });
     G.scene.add(r.obj);
     // (y sentado en su silla, de cara a la cancha: el respaldo queda a 0,19 detrás del centro del asiento)
-    if (nuevo) try { const m = await sentadoNuevo(nombre, g, b, yaw); if (m) { m.name = 'botillero-sentado-' + lado; G.scene.add(m); r.sentado = m; r.sentadoRig = m.userData.rig; } else console.warn('botillero nuevo: sin huesos de las piernas', nombre); } catch (e) { console.warn('botillero sentado', e); }
+    // (ya con su postura —la espalda y las manos en los muslos— al entrar en la escena: entraba con la de la animación en bruto y, a la
+    // primera imagen del partido con él a la vista, los brazos le daban un salto de 35 cm. 22 dic 2026, tools/prueba-ritmo.mjs, R5)
+    if (nuevo) try { const m = await sentadoNuevo(nombre, g, b, yaw); if (m) { m.name = 'botillero-sentado-' + lado; r.sentado = m; r.sentadoRig = m.userData.rig; enderezaSentado(r, null, 1 / 60); G.scene.add(m); } else console.warn('botillero nuevo: sin huesos de las piernas', nombre); } catch (e) { console.warn('botillero sentado', e); }
     else try { const m = await sentadoBotillero(B.persona);
       if (m) { m.name = 'botillero-sentado-' + lado; m.position.copy(g.localToWorld(new THREE.Vector3(b.x + 0.1775 + m.userData.espalda, -m.userData.suelo, b.z))); m.rotation.y = yaw + MIRA_SENTADO; G.scene.add(m); r.sentado = m; }
       else console.warn('botillero: sin postura de sentado para', B.persona); } catch (e) { console.warn('botillero sentado', e); }
@@ -2115,7 +2117,8 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     // parejas, la primera vez, y se van al acabar
     const makeMates = async () => {
       if (mates) return mates;
-      const free = MATE_NAMES.filter(n => n !== youName && n !== rivName), n1 = pairs?.partner?.name || free.splice(Math.floor(Math.random() * free.length), 1)[0], n2 = pairs?.rivalMate?.name || free.filter(n => n !== n1)[Math.floor(Math.random() * (free.length - 1))];
+      const caras = new Set([caraDe(yo?.name || youName, true), caraDe(rivName)]), free = MATE_NAMES.filter(n => n !== youName && n !== rivName && !caras.has(caraDe(n))),   // (cuatro pelotaris, cuatro caras)
+        n1 = pairs?.partner?.name || free.splice(Math.floor(Math.random() * free.length), 1)[0], n2 = pairs?.rivalMate?.name || free.filter(n => n !== n1)[Math.floor(Math.random() * (free.length - 1))];
       const mk = async (model, name, lv, stats = null) => {
         let r = null;
         if (hasMeshy(model)) try { r = await rigPelotari(model, name); } catch (e) { console.warn('pareja', e); apunta('pareja', e); }

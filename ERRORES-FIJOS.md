@@ -36,6 +36,8 @@ Si una falla, se arregla el juego, no la prueba. Y cuando el autor vea un error 
 | 18 | En el ordenador, el brazo de un pelotari que crece hasta hacerse gigante, brazos que se quedan doblados y parpadeos | 22 dic (el autor, con capturas y vídeos: «muchísimos errores en la versión ordenador», «que esto no vuelva a ocurrir») | `actors/glbChar.js`, `_sinTirones` (el suavizador, por tiempo y no por imágenes) y la mano a la pelota (`enImpacto`, `manoA`, `cuantoVa`) | `prueba-ritmo` R1 a R5 (a 60, 120, 144 y 240 imágenes por segundo; con `ROTO=1` tiene que salir mal) |
 | 19 | La pelota del saque que sale y entra de la mano | 8 y 9 dic, y 22 dic | `actors/glbChar.js`, `bolaAhora`; `pelota/match.js`, `bolaEn` y el bote del saque (una sola pieza la coloca, al final) | `prueba-ritmo` R6 (a menos de 5 mm de su sitio entre los dedos mientras la lleva) |
 | 20 | El móvil que hace de mando enseña «En el pueblo» en Herri Pilota | 22 dic (el autor: «Aún sale esto. Hay que desvincular un juego de otro») | `mando/contextos.js`, `public/mando/movil.js` | `prueba-carga` C3 |
+| 21 | Un pelotari repetido: tu compañero de parejas o un rival con la misma cara que el pelotari con el que juegas | 22 dic (el autor: «cuidado con el parejas, que se repite el jugador y está mal») | `pelota/estiloPelotari.js`, `caraDe`; `game/torneo.js`, `torneo` y `ponPelotari`; `game/fronton.js`, `makeMates` | `pelota-caras` (en `errores-fijos`) |
+| 22 | Un botillero que da un salto con los brazos la primera vez que se le ve sentado | 22 dic | `game/fronton.js`, `makeBotilleros` (entra en la escena ya con su postura, `enderezaSentado`) | `prueba-ritmo` R5 |
 
 ## Pruebas viejas que fallan desde antes
 

@@ -22,7 +22,7 @@ import { tusCualidades, tuPelotari, entrenosHoy } from './pelotariProgreso.js';
 import { cssMisiones, hechasHoy, hoyHtml, logrosHtml, misionesHoy, pestanas, vivoLogros } from './misionesPanel.js';
 import { pelotariCard, CARTA_ALTO, escudoDe } from '../ui/sportCard.js';
 import { BOTILLEROS, botilleroDe, retratoBotillero, figuraBotillero } from '../pelota/botilleroRetrato.js';
-import { hayNuevos, estiloElegido, ponEstilo, figuraNuevo, colorNuevo, ponColorNuevo, tieneModeloNuevo, modoTuyo, ponModoTuyo, tuAspectoNuevo } from '../pelota/estiloPelotari.js';
+import { hayNuevos, estiloElegido, ponEstilo, figuraNuevo, caraDe, colorNuevo, ponColorNuevo, tieneModeloNuevo, modoTuyo, ponModoTuyo, tuAspectoNuevo } from '../pelota/estiloPelotari.js';
 // los pelotaris del autor (src/ui/pelotariFig.js): sus nombres y sus figuras, también en las portadas del menú de pelota
 // (las ilustraciones de antes de esas portadas siguen en src/assets/pelota, sin cargarse)
 import { pelotariFig, pelotariSrc, RIVALES, nombreTuyo } from '../ui/pelotariFig.js';
@@ -290,7 +290,7 @@ export function torneo(you, ctx, fresh = false, kind = 'mano') {
     // (el torneo del Circuito: su escalón, su frontón y sus rivales salen del sorteo, circuito.js)
     const SC = K.circuito ? sorteo(ed, you.name) : null;
     const fmt = SC?.fmt || K.fmt || FMT[kind] || FMT.mano, N = fmt === 'liga8' || fmt === 'ko8' ? 8 : 16;
-    const names = NAMES.filter(n => n !== you.name).sort(() => r() - 0.5);   // (nadie con tu mismo nombre)
+    const miCara = caraDe(you.name, true), names = NAMES.filter(n => n !== you.name && caraDe(n) !== miCara).sort(() => r() - 0.5);   // (nadie con tu mismo nombre ni con tu misma cara)
     // rivales: de los pueblos del juego de la comarca (y de alrededor) primero; después, de otros pueblos navarros
     let towns = [...ctx.towns.map(t => ({ name: t.name, id: t.id })).filter(t => t.name !== you.town), ...TOWNS.filter(t => t !== you.town && !ctx.towns.some(x => x.name === t)).map(name => ({ name, id: null }))];
     // (por comarcas: cada rival juega por una de las otras comarcas, a suertes en cada edición; tú, por la tuya)
@@ -839,11 +839,12 @@ export function ponPelotari(T, p, yo) {
   const Y = T.players.find(q => q.you); if (!Y) return;
   const pareja = !!Y.mates, antes = pareja ? Y.mates[0] : Y.name, nombre = p ? p.name : yo.name;
   const usados = new Set(T.players.flatMap(q => q.mates || [q.name])); usados.add(nombre);
-  const libre = NAMES.find(n => !usados.has(n)) || antes;
+  // (ni con su nombre ni con su cara: un pelotari estrella lleva la de uno de la plantilla, y salía repetido en el partido)
+  const suCara = caraDe(nombre, true), igual = (n) => n === nombre || caraDe(n) === suCara, libre = NAMES.find(n => !usados.has(n) && !igual(n)) || antes;
   for (const q of T.players) {
-    if (q === Y) { if (pareja && q.mates[1] === nombre) { q.mates[1] = libre; q.mst = null; } continue; }
-    if (q.mates ? q.mates.includes(nombre) : q.name === nombre) {
-      if (q.mates) { q.mates = q.mates.map(n => (n === nombre ? libre : n)); q.name = q.mates.join(' · '); q.mst = null; } else { q.name = libre; q.st = null; }
+    if (q === Y) { if (pareja && igual(q.mates[1])) { q.mates[1] = libre; q.mst = null; } continue; }
+    if (q.mates ? q.mates.some(igual) : igual(q.name)) {
+      if (q.mates) { q.mates = q.mates.map(n => (igual(n) ? libre : n)); q.name = q.mates.join(' · '); q.mst = null; } else { q.name = libre; q.st = null; }
     }
   }
   if (pareja) { Y.mates[0] = nombre; Y.name = Y.mates.join(' · '); Y.mst = null; } else { Y.name = nombre; Y.st = null; }
