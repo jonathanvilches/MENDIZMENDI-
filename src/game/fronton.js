@@ -5,6 +5,7 @@ import { LUGAR, CAMPO } from '../data/frontonLugar.js';
 import { ENTORNO } from '../data/frontonEntorno.js';
 import * as THREE from 'three';
 import { giraMuelle } from '../util/math.js';
+import { relojPartido } from '../world/sky.js';
 import { armSwing, GlbRig, loadMeshy, hasMeshy, loadedMeshy, fullTexFor, avatarIsGirl, meshyBust, BOTILLEROS_NUEVOS, sueltaModelos, sombrasPies, repasaSombras } from '../actors/glbChar.js';
 import { sillasDe, MIRA_SENTADO, ASIENTO_Y, DESC, BOTILLEROS, botilleroDe } from '../pelota/botillero.js';
 import { figure, nFigs } from '../actors/crowdSprites.js';
@@ -1945,9 +1946,9 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     sombrasPies(true);   // (en el móvil, una sombra pequeña bajo cada pie de pelotaris y jueces: sin ella parecían flotar; glbChar.js)
     rival.frozen = true; rival.talking = 0;
     const flags = { you: {}, rival: {} };
-    // (de noche: los focos encendidos, los montes de lejos —que no llevan niebla— a oscuras y, ya entrada la noche, el reloj parado)
+    // (de noche: los focos encendidos y los montes de lejos —que no llevan niebla— a oscuras)
     const anochece = () => {
-      const S = G.sky, k = S.nocheK || 0; if (S.time > 22.3 || S.time < 5) S.speed = 0;
+      const S = G.sky, k = S.nocheK || 0;
       if (Math.abs(k - nocheDada) < 0.015) return; nocheDada = k; enciendeVentanas(fronton.court.group, k * 1.1);   // (los focos los enciende engine/runtime.js)
       if (!lejosN && k > 0) { lejosN = []; G.scene.traverse(o => { if (o.name === 'monte' && o.material?.isMeshBasicMaterial) lejosN.push([o.material, o.material.color.clone()]); }); }
       for (const [m, c] of lejosN || []) m.color.copy(c).multiplyScalar(1 - 0.9 * k);
@@ -1963,9 +1964,10 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       try { const o = fronton.toWorld(0, 0), D = fronton.court.look?.luz?.dir || [0.55, 1, 0.6]; G.sky.floodDir = fronton.toWorld(D[0], D[2]).sub(o).setY(D[1]).normalize(); } catch (e) { G.sky.floodDir = null; }
       // (EL PARTIDO, A CUALQUIER HORA —21 dic 2026, noche; sky.js partidoNoche—: en Herri Pilota y al aire libre, unos empiezan después de comer, otros a
       // media tarde —y se hace de noche jugando— y alguno con el sol poniéndose: para el primer saque ya están los focos encendidos. Antes, siempre a
-      // las diez de la mañana, y los comentaristas dan las buenas tardes. El reloj, más despacio que en el pueblo, y ya de noche, parado: no amanece
-      // en mitad del partido. window.__hora, para verlo a una hora)
-      if (G.sportMode && !G.sky.indoor) { relojAntes = [G.sky.time, G.sky.speed]; G.sky.nocturna = true; G.sky.time = window.__hora ?? [13, 14.5, 16, 17.2, 18.9][Math.random() * 5 | 0]; G.sky.speed *= 0.6; if (G.sky.time > 18.5) { G.sky.speed /= 0.6; G.sky.floodCur = 1; } } }   // de noche, los focos; a cubierto, la luz del pabellón siempre
+      // las diez de la mañana, y los comentaristas dan las buenas tardes. El reloj es el del partido —sky.js, relojPartido—: dos o
+      // tres horas de tarde, y no amanece. En Herriz Herri, igual, desde la hora que sea en el pueblo. window.__hora, para verlo a una hora)
+      if (G.sportMode && !G.sky.indoor) { relojAntes = [G.sky.time, G.sky.speed]; G.sky.nocturna = true; G.sky.time = window.__hora ?? [13.5, 15.5, 17, 17.8, 18.9][Math.random() * 5 | 0]; if (G.sky.time > 18.5) G.sky.floodCur = 1; }
+      G.sky.reloj = relojPartido(G.sky.time); }   // de noche, los focos; a cubierto, la luz del pabellón siempre
     // y el público sentado en los bancos de la grada (una sola llamada de dibujo; se va al acabar)
     // (los más cercanos a la cámara, en 3D; con pañuelos que se agitan en cada tanto)
     // todo el público en 3D con su textura (sin láminas planas a lo lejos): cuántos, según la calidad, repartidos por la grada
@@ -2375,7 +2377,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         safe(() => { if (rig.char) rig.char.post = null; if (rival.glb) rival.glb.post = null; rig.setStance?.(null); });
         safe(() => { if (pel) { P.obj.remove(pel.char.root); pel.dispose(); } });
         safe(() => { for (const c of hidden) if (!c.parent) P.obj.add(c); });
-        safe(() => { if (bf) bf.visible = bfWas; if (G.beacon) G.beacon.off = false; if (G.sky) { G.sky.flood = 0; G.sky.indoor = false; G.sky.floodDir = null; G.sky.luzSala = null; if (relojAntes) { G.sky.nocturna = false; [G.sky.time, G.sky.speed] = relojAntes; relojAntes = null; for (const [m, c] of lejosN || []) m.color.copy(c); enciendeVentanas(fronton.court.group, 0); } } });
+        safe(() => { if (bf) bf.visible = bfWas; if (G.beacon) G.beacon.off = false; if (G.sky) { G.sky.reloj = null; G.sky.flood = 0; G.sky.indoor = false; G.sky.floodDir = null; G.sky.luzSala = null; if (relojAntes) { G.sky.nocturna = false; [G.sky.time, G.sky.speed] = relojAntes; relojAntes = null; for (const [m, c] of lejosN || []) m.color.copy(c); enciendeVentanas(fronton.court.group, 0); } } });
         safe(() => { if (red) { red.char.post = null; rival.obj.remove(red.char.root); red.dispose(); } });
         safe(() => { for (const c of hiddenR) if (!c.parent) rival.obj.add(c); });
         // (y fuera de la memoria lo del rival: en un campeonato, cada partido traía uno nuevo y no se soltaba ninguno; en el iPhone, la página

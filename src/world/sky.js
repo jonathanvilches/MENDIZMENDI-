@@ -129,10 +129,13 @@ const FLOOD_SKY = new THREE.Color('#d8e4fb'), FLOOD_GND = new THREE.Color('#857f
 // (el partido de noche: partidoNoche)
 const NOCHE = { cerca: 47, lejos: 98, negro: new THREE.Color('#050817'), cielo: new THREE.Color('#7d99ea'), suelo: new THREE.Color('#3c4160'), foco: new THREE.Color('#fff4dc') };
 const FLOOD_SKY_IN = new THREE.Color('#efe5d3'), FLOOD_GND_IN = new THREE.Color('#8e7c62'), FLOOD_SUN_IN = new THREE.Color('#ffe8c8');
+/** El reloj de un partido que empieza a las «t»: dos horas y media de tarde en un cuarto de hora de juego, y nunca más de tres. De noche, de noche se queda */
+export const relojPartido = (t) => ({ hasta: Math.max(t, t < 5 ? Math.min(5, t + 3) : Math.min(23.5, t + 3)), vel: 2.5 / 900 });
 export class SkySystem {
   constructor(scene, renderer, quality, aire = 'media') {
     this.scene = scene; this.aire = AIRE[aire] || AIRE.media; this.aireId = AIRE[aire] ? aire : 'media';
     this.time = 9.5;
+    this.reloj = null;   // (el del partido de pelota: { hasta, vel }, en horas y horas por segundo)
     this.speed = 24 / (16 * 60);   // un día dura 16 minutos de juego
     const geo = new THREE.SphereGeometry(2400, 48, 24);
     this.uniforms = {
@@ -297,7 +300,12 @@ void main(){
     this.sun.color.lerp(NOCHE.foco, k); this.sun.intensity *= 1 - 0.04 * k; this.sun.shadow.intensity += (0.8 - this.sun.shadow.intensity) * k;
   }
   update(dt, focus, elapsed, frozen) {
-    if (!frozen) this.time = (this.time + dt * this.speed) % 24;
+    // (EL RELOJ DEL PARTIDO —22 dic 2026; el autor: «me parece bien que se haga de noche, pero luego no puede hacerse de día tan rápido. Un partido
+    // puede durar 2, 3 horas»—. Medido: el día seguía corriendo al paso del pueblo, un día entero cada 16 minutos, y en un partido a 22 anochecía,
+    // amanecía y volvía a anochecer. Mientras hay reloj —lo pone y lo quita game/fronton.js— manda él y no this.speed, que cualquiera cambia (los
+    // ajustes lo volvían a poner en marcha): avanza a su paso y se para al llegar a su hora. La vigila tools/hora-partido.mjs)
+    if (this.reloj) { if (!frozen && this.time < this.reloj.hasta) this.time = Math.min(this.reloj.hasta, this.time + dt * this.reloj.vel); }
+    else if (!frozen) this.time = (this.time + dt * this.speed) % 24;
     const t = this.time;
     // Sol: sale por el este (+x) a las 6, pone por el oeste a las 19
     const dayF = (t - 6.2) / (19.4 - 6.2);
