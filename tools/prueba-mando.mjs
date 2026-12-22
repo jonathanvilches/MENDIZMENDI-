@@ -9,7 +9,7 @@
 import { chromium } from 'playwright-core'; import { mkdirSync } from 'fs';
 const S = process.argv[2] || '/tmp/prueba-mando', URL0 = process.argv[3] || 'http://localhost:5190'; mkdirSync(S, { recursive: true });
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium' }), mal = [], errores = [];
-const ctx = { t: 'ctx', m: 'pelota', tit: 'Pelota a mano', pal: 'palanca', mira: false, tac: false, fijo: [], der: [7], arriba: [9, 3, 5], estilo: 'pelota', b: { 0: 'Golpe', 1: 'Dejada', 2: 'Cortada', 3: 'Descanso', 5: 'Pelota', 7: 'Esprint', 9: 'Pausa' }, ic: { 0: 'pelota', 1: 'hand', 2: 'slide', 3: 'descanso', 5: 'pelota', 7: 'sprint', 9: 'pause' }, n: { 3: '3' }, on: {}, esp: [] };
+const ctx = { t: 'ctx', m: 'pelota', tit: 'Pelota a mano', pal: 'palanca', mira: false, tac: false, fijo: [], der: [7], arriba: [9, 3, 5], estilo: 'pelota', esq: 'esprint', b: { 0: 'Golpe', 1: 'Dejada', 2: 'Cortada', 3: 'Descanso', 5: 'Pelota', 7: 'Esprint', 9: 'Pausa' }, ic: { 0: 'pelota', 1: 'hand', 2: 'slide', 3: 'descanso', 5: 'pelota', 7: 'sprint', 9: 'pause' }, n: { 3: '3' }, on: {}, esp: [] };
 const sin = { ...ctx, b: { ...ctx.b } }; delete sin.b[5]; delete sin.b[3];
 for (const [w, h, n] of [[844, 390, 'iphone'], [844, 340, 'iphone-safari'], [667, 320, 'pequeño'], [932, 430, 'grande']]) {
   const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }), p = await c.newPage(); p.on('pageerror', e => errores.push(`${n}: ${e.message.slice(0, 160)}`));

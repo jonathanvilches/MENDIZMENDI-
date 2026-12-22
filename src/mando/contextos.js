@@ -123,7 +123,7 @@ function pelotaViva(c) {
   if (d && !d.hidden && !d.disabled) { b[3] = ['Descanso', 'r', 'descanso']; n[3] = d.querySelector('.pr-n')?.textContent.trim() || ''; on[3] = d.classList.contains('pedido'); }
   if (bo && !bo.hidden && bo.querySelector('.pr-op:not(:disabled)')) b[5] = ['Pelota', 'b', 'pelota'];
   // (y cuál va en la esquina, GOLPE o ESPRINT: Ajustes de Herri Pilota, «Botón de la esquina»)
-  let esq = ''; try { esq = localStorage.getItem(clave('pelota-esquina')) === 'esprint' ? 'esprint' : ''; } catch (e) { /* golpe */ }
+  let esq = 'esprint'; try { esq = localStorage.getItem(clave('pelota-esquina')) === 'golpe' ? 'golpe' : 'esprint'; } catch (e) { /* de serie, el esprint */ }
   return { ...c, b, n, on, esq };
 }
 function calcula() {

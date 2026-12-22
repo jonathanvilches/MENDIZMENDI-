@@ -119,7 +119,7 @@ export function abrirAjustesPilota() {
         ${sel('ajLang', T('Idioma', 'Hizkuntza'), [['es', 'Castellano'], ['eu', 'Euskara']])}
         ${sw('ajRepe', repe, T('Repeticiones de los mejores tantos', 'Tanto onenen errepikapenak'))}
         ${TACTIL ? sel('ajLado', T('Botones de golpe', 'Kolpe-botoiak'), [['0', T('A la derecha', 'Eskuinean')], ['1', T('A la izquierda', 'Ezkerrean')]]) : ''}
-        ${TACTIL || mando ? sel('ajEsq', T('Botón de la esquina', 'Izkinako botoia'), [['golpe', T('Golpe', 'Kolpea')], ['esprint', T('Esprint', 'Esprinta')]]) : ''}
+        ${TACTIL || mando ? sel('ajEsq', T('Botón de la esquina', 'Izkinako botoia'), [['esprint', T('Esprint', 'Esprinta')], ['golpe', T('Golpe', 'Kolpea')]]) : ''}
         <button type="button" class="ajh-bt" data-aj="guia">${guiaTitulo(eu)}</button>
         ${inst}
         <button type="button" class="ajh-bt" data-aj="legal">${T('Privacidad y créditos', 'Pribatutasuna eta kredituak')}</button></section>
@@ -141,9 +141,10 @@ export function abrirAjustesPilota() {
   $('#ajRepe').onchange = (e) => { try { localStorage.setItem(clave('pelota-repe'), e.target.checked ? '1' : '0'); } catch (er) { /* sin guardado */ } };
   if ($('#ajLado')) { let z = '0'; try { z = localStorage.getItem(clave('pelota-zurda')) === '1' ? '1' : '0'; } catch (e) { /* a la derecha */ }
     $('#ajLado').value = z; $('#ajLado').onchange = (e) => { try { localStorage.setItem(clave('pelota-zurda'), e.target.value); } catch (er) { /* sin guardado */ } }; }
-  // (EL BOTÓN DE LA ESQUINA —22 dic 2026; el autor: «Quiero probar, en vez del botón de golpe, que ese sea el botón de sprint»—: GOLPE, como siempre, o
-  // ESPRINT, con GOLPE encima. Vale para los botones de la pantalla —pelota/hud.js, .esq-esp— y para los del móvil de mando —mando/contextos.js—)
-  if ($('#ajEsq')) { let q = 'golpe'; try { q = localStorage.getItem(clave('pelota-esquina')) === 'esprint' ? 'esprint' : 'golpe'; } catch (e) { /* golpe */ }
+  // (EL BOTÓN DE LA ESQUINA —22 dic 2026; el autor: «Quiero probar, en vez del botón de golpe, que ese sea el botón de sprint» y, esa noche, «quiero que
+  // sprint esté… donde el golpe, y donde pone sprint, que sea golpe»—: ESPRINT, con GOLPE encima, de serie; o GOLPE, como estaba antes. Vale para los
+  // botones de la pantalla —pelota/hud.js, .esq-esp— y para los del móvil de mando —mando/contextos.js—)
+  if ($('#ajEsq')) { let q = 'esprint'; try { q = localStorage.getItem(clave('pelota-esquina')) === 'golpe' ? 'golpe' : 'esprint'; } catch (e) { /* de serie */ }
     $('#ajEsq').value = q; $('#ajEsq').onchange = (e) => { try { localStorage.setItem(clave('pelota-esquina'), e.target.value); } catch (er) { /* sin guardado */ } }; }
   $('#ajQ').value = S.quality || 'auto'; $('#ajQ').onchange = (e) => { S.quality = e.target.value === 'auto' ? null : e.target.value; S.qualityAuto = false; delete S.slowPc; saveProfile(); };
   $('#ajGr').onchange = (e) => ponAccesible('grandes', e.target.checked);
