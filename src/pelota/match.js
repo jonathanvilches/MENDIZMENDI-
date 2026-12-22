@@ -623,6 +623,11 @@ export class PelotaMatch {
   /** El lado derecho del marcador en el reto (donde va el rival en un partido): las vidas o la pelota que va, «3/10» */
   retoLado() { const g = this.game, L = this.retoTxt().lado; return g.reto === 'peloteo' ? [L.peloteo, g.retoN.vidas] : [L.otro, `${Math.min(g.retoN.tiros + (g.phase === 'end' ? 0 : 1), g.target)}/${g.target}`]; }
   /** El marcador del reto: lo que llevas a la izquierda, las vidas o la pelota a la derecha y el reto en medio */
+  // (la cara de cada pelotari en su aro del marcador: la misma figura que en el rótulo del tanto)
+  caraMarcador({ id, side, name }) {
+    const c = this._caras ||= {}, k = `${id}|${name}|${this.cols[side]}`;
+    return c[k] ??= !name ? '' : estiloElegido() === 'nuevo' ? `<img src="${figuraDe(this.cols[side] === 'rojo' ? 'rojo' : 'azul', splitName(name).name, id === 'you')}" alt="" draggable="false">` : this.o.vsImg?.fig?.(splitName(name).name, this.cols[side]) || '';
+  }
   retoMarcador() { const g = this.game, [n, v] = this.retoLado(); this.hud.setNames?.(this.label('you'), n); this.hud.setScore(g.retoValor(), v, this.srv(), this.retoLabel()); }
   srv() { return this.saqueVisto ? this.game.server : null; }
   saqueSabido() { this.saqueVisto = true; this.hud.saque?.(this.game.server); }
@@ -3043,7 +3048,8 @@ export class PelotaMatch {
     this.hud.cansado(g.mode === 'match' && (g.descansos?.you > 0) && g.players.you.en < 0.35 && !g.pedido?.you);
     // la fuerza y la energía de cada uno, en el marcador bajo su nombre
     this.hud.energy(g.phase === 'intro' || g.phase === 'end' ? null : ['you', 'youMate', 'rival', 'rivalMate'].filter(id => g.players[id]).map(id => ({ id, side: g.side(id), color: this.cols[g.side(id)], me: id === 'you', en: g.players[id].en,
-      name: id === 'you' ? this.names.you : id === 'rival' ? this.names.rival : this.mateObjs?.[id]?.name || '' })));
+      name: id === 'you' ? this.names.you : id === 'rival' ? this.names.rival : this.mateObjs?.[id]?.name || '' })), (r) => this.caraMarcador(r));
+    { const pe = g.phase === 'rally' && !g.reto && g.mode !== 'rally'; if (this._pelo !== pe) { this._pelo = pe; this.hud.root.classList.toggle('peloteo', pe); } }   // (en el peloteo, el marcador sin su pestaña de «a cuántos tantos»)
     // (el descanso: el fundido de entrada y el de salida; en negro, cada uno aparece en su sitio: D.salto)
     if (this.desc) { const D = this.desc, F = DESC.fundido;
       if (!D.dentro && this.t - D.t0 >= F.baja) { D.dentro = true; D.tDentro = this.t; D.salto = true; }

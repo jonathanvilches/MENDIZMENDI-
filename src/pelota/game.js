@@ -215,7 +215,13 @@ export const IZQ_ANCHO = 0.8;
 // (21 dic 2026, noche: desde que el gancho sale como una cortada de aire —strike—, uno de cada tres acaba el tanto. Con tantos como antes el rival
 // ganaba casi todo de gancho y los tantos se quedaban en siete golpes: ahora los tira menos veces —el resto de lo que coge de aire, de volea—,
 // no siempre a la raya, y con más fuerza cuanto más listo)
-export const AIRE = { p: 0.42, listo: 0.15, gancho: 0.4, pared: 0.6, pgPared: 0.65, y0: 0.95, y1: 1.9, yG: 1.35, yV: 1.2, holgura: 0.1, xG: 2.4 };
+export const AIRE = { p: 0.42, listo: 0.15, gancho: 0.4, pared: 0.6, pgPared: 0.65, y0: 0.95, y1: 1.9, yG: 1.45, yV: 1.4, holgura: 0.1, xG: 2.4 };
+// (DE AIRE, A LA ALTURA DEL HOMBRO. El autor, 22 dic 2026: «tenemos que seguir afinando y mejorando los golpeos, tanto de volea como el gancho
+// de izquierda a derecha». Visto fotograma a fotograma en el partido: las voleas y los ganchos se tocaban a la altura de la cintura —0,86 a 1,2 m—,
+// porque el momento justo se buscaba a 95 cm del suelo como en las de bote; el brazo, que venía de arriba, tenía que bajar a por la pelota y luego
+// rebotaba hacia arriba. Una pelota de aire se coge arriba: lo que cuesta cada sitio por donde pasa, el suyo —a la distancia de la mano y a la
+// altura del hombro—, y se queda el que menos)
+const AIRE_Y = 1.46, AIRE_D = 0.5, costeAire = (d, y) => Math.max(0, d - AIRE_D) + Math.max(0, AIRE_D - d) * 0.3 + Math.abs(y - AIRE_Y) * 0.75;
 export const DESCANSO = { porTanto: 5 / 22, t: 11, gana: 0.42, ganaOtro: 0.12 };
 export const descansosDe = (target) => Math.max(1, Math.round((target || 7) * DESCANSO.porTanto));
 /** Lo que cuesta (o, si es negativo, lo que devuelve) un golpe en energía: shot y sub del golpe, su fuerza (0 a 1) y si fue de volea. */
@@ -767,7 +773,8 @@ export class PelotaGame {
     const acerca = d1 < d0 - 0.03 && d1 > 0.62 && d1 < reach * 0.95;
     if (R.bounces < 1) { const ai = this._aire?.[who]; if (!ai?.quiere || !R.front || R.serve) return false;
       // (y si viene muy alta y bajando, a que baje a la altura del gancho o de la volea)
-      return (acerca || (b.v.y < -0.3 && b.p.y > (ai.gancho ? AIRE.yG : AIRE.yV) + 0.3 && d1 < reach * 0.95)) && y1 > AIRE.y0 - 0.1 && y1 < 2.3; }
+      const yA = ai.gancho ? AIRE.yG : AIRE.yV;   // (y si ya baja de esa altura y la tiene cerca, no espera más: se le iba a la cintura. 22 dic 2026)
+      return ((acerca && (y1 > yA - 0.15 || d0 > 0.95)) || (b.v.y < -0.3 && b.p.y > yA + 0.2 && d1 < reach * 0.95)) && y1 > AIRE.y0 - 0.1 && y1 < 2.3; }
     if (acerca && y1 > 0.16 && y1 < 1.6 && !(b.v.y < 0 && y1 < 0.3)) return true;
     // (la altura que busca en este golpe: interceptFor, yObj. Subiendo y aún baja, o bajando y aún alta, espera)
     const yObj = 0.65 + (((R.hits || 0) * 0.618 + (who === 'you' ? 0.3 : 0)) % 1) * 0.6;
@@ -860,12 +867,12 @@ export class PelotaGame {
       if ((R.serve && bn < 1) || (deep && bn < 1)) continue;
       if (t < 0 || s.y <= 0.1 || s.y >= 2.4) continue;
       const dS = Math.hypot(s.x - pl.x - (pl.vx || 0) * t, s.z - pl.z - (pl.vz || 0) * t), llega = dS < reach;
-      if (ai?.quiere && bn < 1 && llega && s.y > AIRE.y0 - 0.1) { if (!aireM || (dS < aireM.d && dS > 0.62)) { aireM = { t, x: s.x, y: s.y, z: s.z, bn, d: dS }; continue; } if (dS > aireM.d + 0.02) break; continue; }
+      if (ai?.quiere && bn < 1 && llega && s.y > AIRE.y0 - 0.1) { const cA = costeAire(dS, s.y); if (!aireM || cA < aireM.d) { aireM = { t, x: s.x, y: s.y, z: s.z, bn, d: cA }; continue; } if (cA > aireM.d + 0.02) break; continue; }
       if (aireM) break;
       // (Y TÚ, DE AIRE, DONDE LA VAS A TOCAR: donde la pelota pasa más cerca de ti —como el momento justo, idealIn v—, no donde entra en tu
       // alcance. Medido con un jugador de joystick, 10 dic 2026 (el autor: «la postura de volea… a veces le cuesta entrar»): en una pelota que
       // cae, el primer punto a tu alcance estaba a 2,3 m de altura y el golpe se daba a 1,2; el golpe que se preparaba no era el que salía)
-      if (!maquina && bn < 1 && llega) { if (!aireT || dS < aireT.d) { aireT = { t, x: s.x, y: s.y, z: s.z, bn, d: dS }; continue; } if (dS > aireT.d + 0.02) break; continue; }
+      if (!maquina && bn < 1 && llega) { const cA = costeAire(dS, s.y); if (!aireT || cA < aireT.d) { aireT = { t, x: s.x, y: s.y, z: s.z, bn, d: cA }; continue; } if (cA > aireT.d + 0.02) break; continue; }
       if (aireT) break;
       // (la máquina, de bote, deja subir la pelota hasta su altura —mejorLuego—: el contacto, el de esa altura, para que el
       // golpe que prepara sea el que de verdad da. Antes armaba una sotamano, esperaba a que subiera y pegaba de derecha)
@@ -891,7 +898,7 @@ export class PelotaGame {
       if (this.phase === 'rally') { if (!s.front && !R.front) continue; const bn = R.front ? R.bounces + s.bounces : s.bounces; if (bn > 1) break; if (R.serve && bn < 1) continue; k = bn < 1 ? 'v' : 'b'; }
       else if (s.bounces > 1) break;
       if (s.y < 0.2 || s.y > 2.3) continue;
-      const d = Math.hypot(s.x - pl.x, s.z - pl.z) + Math.abs(s.y - 0.95) * 0.35;
+      const d0 = Math.hypot(s.x - pl.x, s.z - pl.z), d = k === 'v' ? costeAire(d0, s.y) : d0 + Math.abs(s.y - 0.95) * 0.35;   // (de aire, arriba: AIRE_Y)
       if (d < bd[k]) { bd[k] = d; best[k] = s; }
     }
     const el = this.clock - (this.predAt ?? this.clock), at = (k) => best[k] && bd[k] < 1.6 ? Math.max(0, best[k].t / this.tempo - el) : null;
@@ -903,7 +910,7 @@ export class PelotaGame {
   quality(who, timing = null) {
     const b = this.ball.p, pl = this.players[who];
     const reach = who === 'you' && !this.autoplay ? this.lvl.reach : 1.25;
-    const qh = b.y >= GANCHO_Y ? 1 - clamp(Math.abs(b.y - 1.75) - 0.25, 0, 0.8) / 0.8 : 1 - clamp(Math.abs(b.y - 0.85) - 0.35, 0, 1.1) / 1.1;
+    const qh = this.volley() ? 1 - clamp(Math.abs(b.y - AIRE_Y) - 0.35, 0, 0.9) / 0.9 : b.y >= GANCHO_Y ? 1 - clamp(Math.abs(b.y - 1.75) - 0.25, 0, 0.8) / 0.8 : 1 - clamp(Math.abs(b.y - 0.85) - 0.35, 0, 1.1) / 1.1;
     const qd = 1 - clamp(Math.hypot(b.x - pl.x, b.z - pl.z) - 0.45, 0, reach) / reach;
     const tol = this.tol * (this.volley() ? 0.75 : 1) * (this.camara && who === 'you' ? 1.5 : 1);   // (de volea, el momento justo es más justo; con la cámara, bastante menos)
     const qt = timing == null ? 0.75 : 1 - clamp(Math.abs(timing) / tol, 0, 1);
@@ -1452,7 +1459,7 @@ export class PelotaGame {
       // (de bote, entre los sitios a los que llega, el de la pelota a mejor altura, de la rodilla a la cintura: mejorLuego)
       if (need <= have) { if (bounces >= 1) { if (!bote || Math.abs(s.y - yObj) < Math.abs(bote.y - yObj)) bote = c; continue; } if (alto && s.y >= 1.2 && !gancho && libre(c)) gancho = c;
         if (ai?.quiere && need + AIRE.holgura <= have && s.y >= AIRE.y0 && s.z < 22 && s.z > 4 && libre(c) && (!deAire || Math.abs(s.y - yA) < Math.abs(deAire.y - yA))) deAire = c;
-        if (!maquina && !tuAire && s.y >= GANCHO.y && s.y <= AIRE.y1 && Math.hypot(c.x - pl.x, c.z - pl.z) < 1.0) tuAire = c;
+        if (!maquina && s.y >= GANCHO.y && s.y <= AIRE.y1 && Math.hypot(c.x - pl.x, c.z - pl.z) < 1.0 && (!tuAire || Math.abs(s.y - AIRE_Y) < Math.abs(tuAire.y - AIRE_Y))) tuAire = c;
         air = air || c; continue; }
       if (bote) break;
       fallback = fallback || c;
