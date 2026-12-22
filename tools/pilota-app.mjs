@@ -2,7 +2,7 @@
 // aplicación aparte en el móvil para poder jugar solo a pelota… que se llame Herri Pilota»). Es la misma web, abierta en
 // docs/pilota.html (vite.config.js la saca de index.html con su nombre, su icono y su portada, y src/main.js arranca
 // directo en la pelota). Esta herramienta hace lo suyo, en public/:
-//  · pilota/portada-180.png (iPhone y iPad), portada-192.png, portada-512.png y portada-maskable-512.png (Android, con la figura dentro
+//  · pilota/icon-180.png (iPhone y iPad), icon-192.png, icon-512.png e icon-maskable-512.png (Android, con la figura dentro
 //    de la zona que ningún recorte toca): la portada del Manomanista, recortada alrededor del pelotari
 //  · pilota/icono-portada.webp (320 px) y pilota/titulo.webp («Herri Pilota · Pelota a mano» con la letra del juego, como
 //    el título de la portada de index.html): la portada con la que arranca la página
@@ -52,9 +52,9 @@ writeFileSync('public/manifest-pilota.webmanifest', JSON.stringify({
   lang: 'es', dir: 'ltr', start_url: './pilota.html', scope: './', display: 'fullscreen', display_override: ['fullscreen', 'standalone'],
   orientation: 'landscape', background_color: '#0e2a1d', theme_color: '#123524', categories: ['games', 'sports'],
   icons: [
-    { src: 'pilota/portada-192.png', sizes: '192x192', type: 'image/png' },
-    { src: 'pilota/portada-512.png', sizes: '512x512', type: 'image/png' },
-    { src: 'pilota/portada-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    { src: 'pilota/icon-192.png', sizes: '192x192', type: 'image/png' },
+    { src: 'pilota/icon-512.png', sizes: '512x512', type: 'image/png' },
+    { src: 'pilota/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
   ],
 }, null, 2) + '\n');
 console.log('Herri Pilota: iconos, portada y manifiesto en public/');

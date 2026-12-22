@@ -15,7 +15,7 @@ esta tabla vale para las dos, salvo lo técnico de las normas de Apple.
 |---|---|---|
 | Leyendas de la pelota | 17 pelotaris de verdad con su nombre, su pueblo, su palmarés y, siete de ellas, su cara dibujada. Usar el nombre o la imagen de una persona en un producto que se distribuye necesita su consentimiento (derecho a la propia imagen, LO 1/1982) | 17 leyendas inventadas (`src/data/leyendas.js`), con el mismo juego (base, cualidades y golpe), sin figura propia; las figuras con cara de las de verdad ya no se cargan, y lo que cada jugador tenía guardado pasa a la inventada de su fila |
 | Portada | Cinco leyendas reconocibles | Cinco pelotaris inventados, dos de ellas mujeres, a 4096 px (`leyendas.webp`) |
-| Icono | Recorte de esa portada | Los cinco pelotaris inventados de la portada, en cuadrado (`tools/pilota-icono-monta.py`), también en la web |
+| Icono | Recorte de esa portada | El pelotari del juego en un frontón de pueblo (`investigacion/herri-pilota/icono-hp.png`), también el de la web |
 | «¿Sabías que…?» | Tres datos con el nombre de un pelotari de verdad | Fuera (los demás datos, de historia, se quedan) |
 | Créditos | No había créditos en Herri Pilota: faltaban los de las fotos CC BY y CC BY-SA y las tarjetas pintadas a partir de ellas («falta el crédito» en el registro), el del IGN (CC BY 4.0) y los avisos MIT | «Privacidad y créditos» en los Ajustes (`src/web/pilotaLegal.js`), también en la web. Las fotos salen del registro: lo que se apunte allí sale solo |
 | Privacidad | — | Sin cuentas, anuncios, compras, rastreadores ni conexión. Política en tres idiomas (`tiendas/privacidad/index.html`); en la app, «Datos no recopilados» |
