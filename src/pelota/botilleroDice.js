@@ -30,6 +30,8 @@ export function eligeF(clave, arr, chica, dichos, yoChica = false) {
   dichos.add(id); recuerda(id);
   return gen(arr[i], chica, yoChica);
 }
+// (¿ha dicho hace muy poco todas las de una lista? —entre las últimas n frases que ha dicho, de cualquier cosa—. Entonces, de eso, mejor callar)
+export const agotado = (clave, arr, n = 60) => { const u = memoria().slice(-n); return arr.length > 0 && arr.every((_, i) => u.includes(`${clave}:${i}`)); };
 // (cuánto de lo de una lista ha dicho ya hace poco: 0, nada; 1, todo)
 export const gastado = (clave, arr) => { const m = memoria(); return arr.filter((_, i) => m.includes(`${clave}:${i}`)).length / Math.max(1, arr.length); };
 
@@ -52,11 +54,16 @@ export function porQuePierdes(call, R) {
  *  perdido los últimos: porQuePierdes), peorDif (lo más por detrás que has ido), enYo y enEl (la energía, de 0 a 1), descansos (los que te quedan),
  *  superListo, chica y yoChica }; M: lo que recuerda de este partido (se le pasa el mismo objeto cada vez); rnd: el azar.
  *  Devuelve { clave, texto } o null */
+// (ANTES CALLADO QUE REPETIDO —22 dic 2026; el autor: «se repiten constantemente»—: de cada cosa hay entre tres y diez frases y nunca repite una en el
+// mismo partido, pero de un partido a otro, cuando ya había dicho todas las de una cosa, volvía a la más antigua, que podía ser de hace diez minutos:
+// una de cada doce frases era de las últimas sesenta. Ahora, si las ha dicho todas hace poco, de eso no dice nada; solo en los momentos del partido
+// —el tanto de partido, el de salvar, los iguales del final, la remontada—, que no se callan nunca, puede volver a una ya dicha)
+const MOMENTO = new Set(['ultimo', 'tantoPartido', 'salvar', 'iguales', 'remonta']);
 const POR_AP = { dejada: 'pDejada', cortada: 'pCortada', saque: 'pSaque', aire: 'pAire', dosparedes: 'pDos', chapa: 'eChapa', largo: 'eLarga', fuera: 'eFuera', saqueMal: 'eSaque' };
 export function apunte(S, lang = 'es', M = {}, rnd = Math.random) {
   const A = APUNTE[lang] || APUNTE.es, y = S.sc?.you ?? 0, r = S.sc?.rival ?? 0, T = S.target || 22, tantos = y + r, R = S.R || {};
   M.dichos ||= new Set(); M.cuando ||= {};
-  const di = (k, n = '') => { const arr = A[k]; if (!arr?.length) return null; M.ult = tantos; M.cuando[k] = tantos; return { clave: k, texto: eligeF('ap-' + k, arr.map(t => t.replace(/\{n\}/g, n)), !!S.chica, M.dichos, !!S.yoChica) }; };
+  const di = (k, n = '') => { const arr = A[k]; if (!arr?.length) return null; if (!MOMENTO.has(k) && agotado('ap-' + k, arr)) return null; M.ult = tantos; M.cuando[k] = tantos; return { clave: k, texto: eligeF('ap-' + k, arr.map(t => t.replace(/\{n\}/g, n)), !!S.chica, M.dichos, !!S.yoChica) }; };
   const hace = (k) => tantos - (M.cuando[k] ?? -99), num2 = (n) => num(n, lang);
   // 1) los momentos del partido: siempre, una vez por marcador
   if (M.marc !== `${y}-${r}`) { M.marc = `${y}-${r}`;
