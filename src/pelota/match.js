@@ -3108,7 +3108,12 @@ export class PelotaMatch {
         // andando normal»—: antes, de pie solo al llegar a su sitio; mientras esperaban al fondo y al echar a andar en la fila iban en guardia y,
         // el primer medio segundo, el paso salía agachado, fundiéndose desde ella. Al soltarlos para ir a sacar, otra vez la guardia)
         const enCere = (!!this.cere && !this.cere.suelta && !!this.cere.pts?.[who]) || (!!this.filaPend && !this.cere);   // (filaPend: esperando al fondo la salida en fila, preparaEntrada)
-        const R = side.rig, quiere = !!(CH && CH.llego && !CH.suelta) || !!(CE && CE.llego && !this.cere?.suelta) || enCere || ritoDePie || !!ch;   // (y sentado en el descanso: debajo de la postura sentada iba la guardia, 'Ready', y el tronco y los dedos se movían como esperando la pelota; el autor, 16 dic 2026: «el contrincante, cuando se sienta… hace movimientos raros»)
+        // (LA GUARDIA, SOLO JUGANDO EL TANTO —22 dic 2026; el autor: «justo antes de sacar no tienen esa posición semiflexionada. Están de pie, normales.
+        // Inician la carrera más erguidos», y «antes de darse la mano y cosas así, no me gusta»—: agachados con las manos delante, en el peloteo; y el
+        // que resta, desde que el otro echa a correr para sacar. En todo lo demás —entre tantos, botando la pelota, esperando la mano, al acabar—,
+        // de pie. La vigila tools/prueba-fijos.mjs, F9)
+        const jugando = g.phase === 'rally' || ((g.phase === 'servePrep' || !!g.runUp) && g.serverP?.() !== who);
+        const R = side.rig, quiere = !jugando || !!(CH && CH.llego && !CH.suelta) || !!(CE && CE.llego && !this.cere?.suelta) || enCere || ritoDePie || !!ch;   // (y sentado en el descanso: debajo de la postura sentada iba la guardia, 'Ready', y el tronco y los dedos se movían como esperando la pelota; el autor, 16 dic 2026: «el contrincante, cuando se sienta… hace movimientos raros»)
         if (R?.setStance && R.char) { const SA = this.stanceAntes ||= {};
           if (quiere && !(who in SA)) { SA[who] = R.char.idleName ?? null; R.setStance('Idle'); }
           else if (!quiere && who in SA) { R.setStance(SA[who]); delete SA[who]; } } }

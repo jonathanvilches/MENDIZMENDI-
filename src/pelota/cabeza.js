@@ -30,6 +30,7 @@ export class Cabeza {
     this.saques = { n: 0, x: 0, zona: { pared: 0, medio: 0, ancho: 0 } };   // (tus saques: dónde botan a lo ancho, media que olvida)
     this.tiros = { n: 0, x: 0, z: 0 };                                    // (tus golpes del peloteo: dónde botan)
     this.corto = 0;                                                       // (cuánto repites la dejada: de 0, nunca, a 1, siempre; olvida en unos golpes)
+    this.lado = 0;                                                        // (cuánto repites el mismo lado: de −1, siempre a la pared, a 1, siempre al ancho; olvida en unos golpes)
     this.sitio = { n: 0, x: 0, z: 0 };                                    // (dónde estás tú cuando él golpea)
     this.fam = Object.fromEntries(FAMILIAS.map(k => [k, { u: 0, g: 0, c: 0 }]));   // (sus golpes: usados, tantos que le dan, tantos que le cuestan)
     this.tuyos = Object.fromEntries(FAMILIAS.map(k => [k, 0]));           // (tus tantos ganados, por golpe)
@@ -43,7 +44,7 @@ export class Cabeza {
   tuSaque(x) { if (!Number.isFinite(x)) return; const S = this.saques, a = S.n < 3 ? 1 / (S.n + 1) : 0.3; S.x += (x - S.x) * a; S.n++; S.zona[zonaSaque(x)]++; }
   /** Tu golpe en el peloteo: dónde bota (x a lo ancho, z de largo) */
   tuGolpe(x, z) { if (this.saqueZona) { this.resto[this.saqueZona].n++; this.saqueZona = null; }   // (le has restado el saque)
-    if (!Number.isFinite(x) || !Number.isFinite(z)) return; this.corto += ((z < 7 ? 1 : 0) - this.corto) * 0.28; const T = this.tiros, a = T.n < 4 ? 1 / (T.n + 1) : 0.18; T.x += (x - T.x) * a; T.z += (z - T.z) * a; T.n++; }
+    if (!Number.isFinite(x) || !Number.isFinite(z)) return; this.corto += ((z < 7 ? 1 : 0) - this.corto) * 0.28; this.lado += ((x > 2.2 ? 1 : x < -2.2 ? -1 : 0) - this.lado) * 0.25; const T = this.tiros, a = T.n < 4 ? 1 / (T.n + 1) : 0.18; T.x += (x - T.x) * a; T.z += (z - T.z) * a; T.n++; }
   /** Él golpea: con qué, y dónde estás tú en ese momento; si es su saque, su zona */
   suGolpe(fam, tu, saque = false, x = 0) {
     if (saque) { this.saqueZona = zonaSaque(x); return; }
@@ -94,12 +95,16 @@ export class Cabeza {
   espera() {
     const T = this.tiros, c = this.conf(T.n) * this.smart; if (!T.n) return { dx: 0, dz: 0, d: 0 }; const D = this.leeCorto();
     // (juegas corto, con dejadas: te espera adelantado; juegas largo, al rebote: más atrás)
-    return { dx: clamp(T.x * 0.3 * c, -1.4, 1.4), dz: clamp((T.z - 19) * 0.32 * c, -2.6, 1.8) - 6.5 * D, d: D };
+    // (y si la mandas siempre al mismo lado —el gancho a la raya, una y otra vez—, te espera allí: hasta 2,4 m más; si entonces cambias de lado, le pillas)
+    const L = this.leeLado();
+    return { dx: clamp(T.x * 0.3 * c, -1.4, 1.4) + 2.4 * L, dz: clamp((T.z - 19) * 0.32 * c, -2.6, 1.8) - 6.5 * D, d: D };
   }
   /** Cuánto se espera otra dejada (de 0 a 1), por lo que las repites. Con una suelta, nada; con dos o tres seguidas, sí. (22 dic 2026: con un jugador
    *  que solo hacía dejadas —tools/pelota-repite.mjs—, ganaba el 95 % de los tantos en Normal y el 81 % en Experto: no se enteraba nunca, seguía
    *  esperando a 18 m, se fundía corriendo y ya no llegaba a ninguna) */
   leeCorto() { return clamp((this.corto - 0.28) / 0.4, 0, 1) * (0.62 + 0.38 * this.smart); }
+  /** Cuánto se espera otra al mismo lado (de −1, a la pared, a 1, al ancho): con una suelta, nada; con tres o cuatro seguidas, sí */
+  leeLado() { return Math.sign(this.lado) * clamp((Math.abs(this.lado) - 0.4) / 0.4, 0, 1) * (0.35 + 0.65 * this.smart); }
   /** Con qué saque te saca: las ganas de cada zona (pared, medio, ancho), más donde te cuesta restar */
   saque() {
     const W = { pared: 0.3, medio: 0.55, ancho: 0.15 }; let N = 0, Fa = 0; for (const z of ZONAS) { N += this.resto[z].n; Fa += this.resto[z].f; }

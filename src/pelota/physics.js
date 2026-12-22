@@ -26,6 +26,10 @@ export const vec = (x = 0, y = 0, z = 0) => ({ x, y, z });
 
 // (un solo array para los eventos de las simulaciones de los golpes: no crea uno nuevo en cada paso)
 const _out = [];
+// (LA CORTADA MUY FUERTE CAE ANTES —22 dic 2026; el autor: «los golpes van un poco flojos, sobre todo la cortada»—. Cuanto más rápida llega al
+// frontis, más la baja el corte al salir: así se puede pegar a 55 m/s y sigue botando en el cuadro 4 o 5. Antes salía siempre algo hacia arriba y,
+// para que no botara lejos, había que frenarla: a tope iba casi igual que a media carga. Hasta 30 m/s, como siempre)
+const caeCorte = (vz) => Math.max(0, Math.min(2.2, (vz - 30) * 0.085));
 export class Ball {
   constructor() { this.p = vec(0, 1, 10); this.v = vec(); this.spin = 0; }
   set(p, v) { this.p = { ...p }; this.v = { ...v }; this.over = false; }
@@ -40,7 +44,7 @@ export class Ball {
     if (p.z < R && v.z < 0) {
       out.push({ type: 'front', x: p.x, y: p.y, z: 0 });
       // cortada (spin 1): sale del frontis con más fuerza y rasa, casi sin subir ni bajar
-      if (this.spin === 1) { p.z = R; v.z = -v.z * PHYS.CUT_E * FEEL.front; v.x *= PHYS.FRONT_FX; v.y = Math.max(0.6, Math.abs(v.y) * 0.25); }
+      if (this.spin === 1) { const k0 = -v.z; p.z = R; v.z = -v.z * PHYS.CUT_E * FEEL.front; v.x *= PHYS.FRONT_FX; v.y = Math.max(0.6, Math.abs(v.y) * 0.25) - caeCorte(k0); }
       else { p.z = R; v.z = -v.z * PHYS.FRONT_E * FEEL.front; v.x *= PHYS.FRONT_FX; v.y *= PHYS.FRONT_F; }
     }
     const xe = -COURT.W / 2;
