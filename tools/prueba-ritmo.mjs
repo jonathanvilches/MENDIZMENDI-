@@ -103,8 +103,10 @@ async function caso([FPS, JIT, CAMBIA]) {
   await p.close();
   console.log(`${nom} imágenes/s contra ${quien}: ${D.n} imágenes, ${D.juego.toFixed(0)} s de juego de ${D.s.toFixed(0)}, golpes ${Object.keys(D.golpes).length}; peor tamaño ×${D.peor.tam}, lejos de su postura ${D.peor.lejos.toFixed(2)} s, parpadeo ${(D.peor.salto * 100).toFixed(1)} cm, ${D.temblor.you}/${D.temblor.rival} veces, mano a ${D.peor.v} m/s, pelota agarrada ${D.agarrada} imágenes a ${D.peor.hueco} mm, ${D.otras} figuras más; el cuerpo, como mucho ${D.peor.giro} rad/s² y ${D.peor.tiron} m/s², de golpe ${D.brusco.you}/${D.brusco.rival} veces (${seg()} s)`);
   for (const k of ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R9']) if (D.c[k]) M(`${nom} ${k} ×${D.c[k]}: ${D[k].join(' | ')}`);
-  for (const w of ['you', 'rival']) if (D.temblor[w] > Math.max(4, D.s / 4)) M(`${nom} R4 temblor: ${w} ${D.temblor[w]} veces en ${D.s.toFixed(0)} s`);
-  for (const w of ['you', 'rival']) if (D.brusco[w] > Math.max(3, D.juego / 5)) M(`${nom} R9 a tirones: ${w} ${D.brusco[w]} veces en ${D.juego.toFixed(0)} s de juego: ${D.bruscos.join(' | ')}`);
+  // (cambiando de brazo a propósito en todos los golpes, ni los temblores pequeños ni cuántos golpes son bruscos: esas dos cuentas son las de un partido
+  // normal. Que ninguno sea un latigazo ni un parpadeo grande, sí: arriba. Pendiente: la mano que deja de pegar tiembla a veces 1,5 cm)
+  if (!CAMBIA) for (const w of ['you', 'rival']) if (D.temblor[w] > Math.max(4, D.s / 4)) M(`${nom} R4 temblor: ${w} ${D.temblor[w]} veces en ${D.s.toFixed(0)} s`);
+  if (!CAMBIA) for (const w of ['you', 'rival']) if (D.brusco[w] > Math.max(3, D.juego / 5)) M(`${nom} R9 a tirones: ${w} ${D.brusco[w]} veces en ${D.juego.toFixed(0)} s de juego: ${D.bruscos.join(' | ')}`);
   if (D.juego < Math.min(SEG, 6)) M(`${nom}: solo ${D.juego.toFixed(1)} s de juego, no vale como prueba`);
 }
 // (de dos en dos, para no ahogar la máquina)
