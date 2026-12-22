@@ -2156,6 +2156,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     // (la presentación espera a que el público esté sentado —sus figuras, sus retratos y, en el móvil, sus texturas ya en la
     // tarjeta—: si no, la cámara de la presentación recorría unos segundos la grada vacía. Como mucho 6 s)
     if (seated) {
+      if (typeof window !== 'undefined') window.__grada = seated;   // (para las pruebas: tools/prueba-fijos.mjs, F8)
       let hecho = false; seated.listo?.then(() => { hecho = true; }, () => { hecho = true; }); if (!seated.listo) hecho = true;
       const t0 = performance.now();
       while (!(hecho && !seated.userData.espera) && performance.now() - t0 < 6000 && !ended && !G.disposed) await new Promise(r => setTimeout(r, 100));
@@ -2243,14 +2244,9 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         if (e.type === 'botillero' && G.ui?.dialog) { e.abre(); const B = botilleroTuyo(), img = retratoBotillero(B), yo = botis.find(b => b.lado === 'you'), fin = () => { if (yo) yo.consejo = false; e.fin(); }; if (yo) yo.consejo = true;   // (mientras se lee, él habla: hablaBotillero)
           G.ui.dialog(e.lineas.map(text => ({ who: `${B.nombre} · ${isEU() ? e.quien : B.girl ? 'Tu botillera' : e.quien}`, img, icon: 'talk', text }))).then(fin, fin); }
         if (e.type === 'botilleroDice') try { const vivo = () => { const g = match?.game; return !match?.active || !g || g.phase === 'rally' || g.phase === 'servePrep'; }, dice = () => burbujaBotillero(botilleroTuyo(), e.texto, vivo);
-          // (la charla con tu botillero junto a la raya, charlaBotillero; si no se puede —por parejas, sin contracancha, en el
-          // descanso, en pleno juego o si ya habló hace poco—, su burbuja sola, como antes)
-          const a = botis.find(b => b.lado === 'you'), g = match?.game, tantos = (g?.score?.you || 0) + (g?.score?.rival || 0);
-          if (a?.conRaya && a.silla && !a.charla && !match.charla && !match.desc && g && !g.pairs && (g.phase === 'point' || g.phase === 'serveWait') && tantos - (a.ultimaCharla ?? -9) >= CHARLA.cada) {
-            const z = Math.max(a.bz - 2.5, Math.min(a.bz + 2.5, g.players.you.z));
-            a.raya = fronton.court.group.localToWorld(new THREE.Vector3(COURT.W / 2 + 0.42, 0, z)); a.ultimaCharla = tantos;
-            match.charla = { who: 'you', x: COURT.W / 2 - 0.72, z, bx: COURT.W / 2 + 0.42 }; a.charla = { fase: 'levanta', t: 0, dice };
-          } else dice(); } catch (er) { console.warn('botillero', er); } },
+          // (SIN PARAR EL JUEGO —22 dic 2026; el autor: «no quiero que hagas esa parada para hablar con el botillero. Solo habla con el botillero cuando
+          // pedimos el descanso»—: antes se levantaba, iba hasta la raya y tu pelotari se desviaba a escucharle; ahora, su burbuja y nada más)
+          dice(); } catch (er) { console.warn('botillero', er); } },
     }); } catch (e) { console.warn('frontón', e); apunta('frontón', e); done({ win: false, error: true }); return; }   // (si no se monta, de vuelta al pueblo)
     // (el juez del 4 le pasa la pelota al que va a sacar, como en la tele: dónde tiene la mano y su gesto de lanzarla por
     // debajo hacia él; match.js, pelotaDelJuez. 6 dic 2026)
@@ -2379,7 +2375,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         let sueltos = []; safe(() => { const mios = new Set([pel?.id, rig?.id, rig0?.id, 'pelotari_nuevo']); sueltos = [...new Set([red?.id, ...reyIds, mates?.youMate?.rig?.id, mates?.rivalMate?.rig?.id])].filter(n => n && !mios.has(n)); });   // (reyIds: los rivales que han pasado por la cancha en el rey de la pista)
         safe(() => fronton.plaza?.(false));   // (la plaza de pueblo de los partidos, fuera: al andar por el pueblo no está)
         safe(() => quitaDorsal(rig));   // (si tu pelotari es tu figura de siempre, sin el nombre en la espalda al volver)
-        safe(() => { if (seated) { seated.parent?.remove(seated); seated.dispose(); seated = null; } });
+        safe(() => { if (seated) { seated.parent?.remove(seated); seated.dispose(); seated = null; } if (typeof window !== 'undefined') window.__grada = null; });
         safe(() => { for (const j of jueces) { j.obj.parent?.remove(j.obj); removeMover(j.collider); j.glb?.dispose(); } jueces = []; G.pelotaJueces = null; });
         safe(() => sombrasPies(false));   // (la sombra de cada pie, solo en el partido: glbChar.js)
         safe(() => { for (const r of botis) quitaBotillero(r); botis = []; });

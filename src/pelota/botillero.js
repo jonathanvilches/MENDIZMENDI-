@@ -13,6 +13,8 @@
 //  - el consejo del descanso (consejo) y las palabras cuando pierdes varios tantos seguidos (animoRacha).
 // match.js hace el fundido del descanso y sienta a los pelotaris; game/fronton.js pone a los botilleros.
 import { FR, RACHA, RACHA_POR, LEE, GOLPE_LEE } from '../data/botilleroFrases.js';
+import { gen, num, eligeF, gastado, porQuePierdes, apunte } from './botilleroDice.js';
+export { porQuePierdes, apunte };
 import { COURT } from './rules.js';
 import { clave } from '../util/clave.js';
 
@@ -259,36 +261,6 @@ export function posturaSentado(T, obj, w, fx, fz, o = {}) {
 // llega tarde a las dejadas), su golpe estrella (el que más busca), la fuerza y las piernas. {o} {lo} {el}: chico o chica)
 // ({yo-o}: el de tu pelotari, que también puede ser chica —13 dic 2026, el autor: «que los comentarios… al jugador tengan sentido»—: antes, a
 // todas se les decía «Tranquilo» o «Estás cansado»)
-const gen = (s, chica, yoChica = false) => s.replace(/\{yo-o\}/g, yoChica ? 'a' : 'o').replace(/\{o\}/g, chica ? 'a' : 'o').replace(/\{lo\}/g, chica ? 'la' : 'lo').replace(/\{el\}/g, chica ? 'ella' : 'él').replace(/\{e\}/g, chica ? 'a' : 'e');
-const NUM = { es: ['cero', 'un', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'] };
-const num = (n, lang) => (NUM[lang] || [])[n] || String(n);
-
-// (lo que ya te ha dicho, también en partidos anteriores: las últimas frases, guardadas en este aparato, para no repetir
-// siempre lo mismo. De cada consejo hay varias frases y se elige una que no haya dicho hace poco; si las ha dicho todas,
-// la que dijo hace más tiempo)
-const MEM_K = clave('botillero-dichos');
-let MEM = null;
-const memoria = () => {
-  if (MEM) return MEM;
-  try { MEM = JSON.parse(localStorage.getItem(MEM_K) || '[]'); } catch (e) { MEM = []; }
-  if (!Array.isArray(MEM)) MEM = [];
-  return MEM;
-};
-const recuerda = (id) => {
-  const m = memoria(), i = m.indexOf(id); if (i >= 0) m.splice(i, 1); m.push(id); while (m.length > 80) m.shift();
-  try { localStorage.setItem(MEM_K, JSON.stringify(m)); } catch (e) { /* sin guardado: solo en este partido */ }
-};
-// (una frase de la lista: de las que no ha dicho hace poco, una cualquiera; si no, la más antigua)
-function eligeF(clave, arr, chica, dichos, yoChica = false) {
-  const m = memoria(), ids = arr.map((_, i) => `${clave}:${i}`);
-  const nuevas = ids.map((id, i) => [id, i]).filter(([id]) => !m.includes(id) && !dichos.has(id));
-  const [id, i] = nuevas.length ? nuevas[Math.floor(Math.random() * nuevas.length)] : ids.map((id, i) => [id, i]).sort((a, b) => m.indexOf(a[0]) - m.indexOf(b[0]))[0];
-  dichos.add(id); recuerda(id);
-  return gen(arr[i], chica, yoChica);
-}
-// (cuánto de lo de una lista ha dicho ya hace poco: 0, nada; 1, todo)
-const gastado = (clave, arr) => { const m = memoria(); return arr.filter((_, i) => m.includes(`${clave}:${i}`)).length / Math.max(1, arr.length); };
-
 /** El consejo del botillero a tu pelotari, por lo que ha pasado en el partido. g: la partida (game.js); arq: el estilo
  *  del rival (rules.js, pelotariArq: { arq, zurdo, estrella }); chica: si el rival es chica; dichos: lo ya dicho en
  *  este partido (para no repetir); final: si es la final del campeonato (y entonces, al acabar, ánimo para la final: el
@@ -357,16 +329,6 @@ export function consejo(g, arq = {}, lang = 'es', chica = false, dichos = new Se
 // (el autor, 25 de noviembre de 2026: «si llevas unos cuantos tantos que estás perdiendo seguidos, el entrenador también te
 // dice unas palabras». Cortas, en una burbuja que no para el juego; {el}, el rival: chico o chica. Si esos tantos se han
 // perdido igual, eso es lo que te dice: con qué te los ha ganado o dónde has fallado)
-/** Por qué has perdido un tanto, para el botillero (match.js, en cada tanto perdido): 'dejada', 'cortada', 'saque',
- *  'aire', 'dosparedes' (te lo ha ganado así), 'chapa', 'largo', 'fuera', 'saqueMal' (has fallado así) o ''. */
-export function porQuePierdes(call, R) {
-  if (call === 'bote') { if (!R) return ''; if (R.serve) return 'saque'; const K = R.real || R.kind; if (K === 'dejada' || K === 'cortada' || K === 'dosparedes') return K; return R.volea ? 'aire' : ''; }
-  if (call === 'chapa') return 'chapa';
-  if (call === 'largo' || call === 'cuatro') return 'largo';
-  if (call === 'fuera' || call === 'lado') return 'fuera';
-  if (call === 'falta' || call === 'pasa' || call === 'falta45' || call === 'pasa45') return 'saqueMal';
-  return '';
-}
 /** Lo que te dice tu botillero tras n tantos perdidos seguidos (vez: cuántas veces lo ha dicho ya en este partido;
  *  causas: por qué se han perdido, porQuePierdes, del más antiguo al último). */
 export function animoRacha(lang = 'es', vez = 0, chica = false, causas = [], yoChica = false) {
@@ -384,3 +346,4 @@ export function leeTe(l, lang = 'es', chica = false, yoChica = false) {
   const arr = l?.que === 'plan' ? P.plan.map(t => t.replace('{golpe}', G[l.dato] || G.normal)) : P[l?.que]?.[l?.dato];
   return arr?.length ? eligeF(`lee-${l.que}-${l.dato}`, arr, chica, new Set(), yoChica) : null;
 }
+

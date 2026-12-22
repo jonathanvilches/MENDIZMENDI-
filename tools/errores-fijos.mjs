@@ -23,6 +23,7 @@ const PRUEBAS = [
   ['tools/pelota-gancho.mjs', [], /gancho: todo correcto/, 'el joystick a la derecha: de aire, gancho esté donde esté; tras el bote, cortada al ancho (22 dic)'],
   ['tools/hora-partido.mjs', [], /hora: todo correcto/, 'la hora del partido: anochece, pero no amanece; dos o tres horas (22 dic)'],
   ['tools/iconos-iguales.mjs', [], /iconos: todo correcto/, 'los iconos, los mismos en el mando y en el juego; fuera los viejos de madera (22 dic)'],
+  ['tools/pelota-botillero.mjs', [], /botillero: todo correcto/, 'el botillero: sin parada entre tantos, una burbuja antes del saque, a cuento y sin repetirse (22 dic)'],
   ['tools/separados.mjs', [], /separados: todo correcto/, 'los dos juegos, cada uno con lo suyo: todo lo que se guarda pasa por clave() (22 dic)'],
   ['tools/tienda-fija.mjs', [], /Todo correcto/, 'la app de las tiendas a la par: leyendas inventadas, versión e identificador'],
 ];

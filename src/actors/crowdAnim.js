@@ -1003,7 +1003,12 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
     // (cuántos se levantan: en un tanto cualquiera, uno de cada cuatro, y los demás aplauden sentados; en un buen tanto o
     // en la entrega de la txapela, casi toda la grada en pie. Con camiseta: los del bando del que gana el tanto, casi
     // todos en pie; los del otro, sentados y pocos aplauden)
-    const p0 = todos ? 0.92 : Math.min(0.9, Math.max(0.25, 0.1 + len * 0.1)), suyo = lado === 'rojo' ? 1 : lado === 'azul' ? 2 : 0;
+    // (EN EL FRONTÓN SE APLAUDE Y SE JALEA, SENTADO —22 dic 2026; el autor: «el público salta y se levanta demasiado. La gente no se suele levantar tanto
+    // en el frontón de su asiento. Suelen aplaudir y jalear»—. Antes, en cada tanto se ponía en pie casi toda la cuadrilla del que lo hacía —el 94 %— y
+    // uno de cada cuatro de los demás, y de ellos uno de cada cinco saltaba. Ahora, en un tanto cualquiera se levanta alguno suelto de los suyos y los
+    // demás aplauden sentados; en un tantazo, uno de cada tres; y en pie de verdad, y con saltos, solo al acabar el partido —len de 4,4 s o más—.
+    // PIE: [los suyos, la gente suelta], en un tanto, en un tantazo y en el tanto del partido. Lo vigila tools/prueba-fijos.mjs, F8)
+    const final = len >= 4.4, PIE = final ? [0.85, 0.4] : todos ? [0.34, 0.1] : [0.08, 0.02], p0 = PIE[1], suyo = lado === 'rojo' ? 1 : lado === 'azul' ? 2 : 0;
     for (let i = 0; i < n; i++) {
       if (pz[i]) continue;   // (el que anda de paseo no celebra)
       const nombre = F[figs[i]].nombre, mayor = /abuel/.test(nombre), peque = /ni[nñ][oa]/.test(nombre);
@@ -1017,7 +1022,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
       // de los que se quedan sentados, casi todos aplauden. El autor: «casi lo más importante son los aplausos»)
       // (los del otro color, nunca en pie: como mucho aplauden sentados. El autor, 16 dic 2026: «Que se levanten los aficionados correspondientes a la
       // persona que ha realizado el tanto»; antes se levantaba alguno, y en los buenos tantos —grada en pie— casi todos, sin mirar el color)
-      const deEl = suyo && equipo[i] === suyo, delOtro = suyo && equipo[i] && equipo[i] !== suyo, p1 = deEl ? 0.94 : delOtro ? 0 : suyo && conJ ? p0 * 0.4 : p0;
+      const deEl = suyo && equipo[i] === suyo, delOtro = suyo && equipo[i] && equipo[i] !== suyo, p1 = deEl ? PIE[0] : delOtro ? 0 : p0;
       // (lo que se levante, según su ánimo: el tranquilo, la mitad; el que vive el partido, casi siempre)
       const p = Math.min(0.98, p1 * (0.5 + animo[i]));   // (en Herri Pilota, en el tanto de un pelotari se levanta sobre todo su cuadrilla; la gente suelta, menos)
       const r = Math.random(), va = Math.random() < p;
@@ -1025,6 +1030,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
       if (favorito[i] < 0) { const a = animo[i]; favorito[i] = mayor ? (a > 0.85 ? 0 : 2) : peque ? (a > 0.45 ? 1 : a > 0.25 ? 2 : 0) : /15/.test(nombre) ? (a > 0.7 ? 1 : a > 0.4 ? 0 : 2) : (a > 0.75 ? 0 : 2); }
       if (va) tipo[i] = Math.random() < 0.75 ? favorito[i] : mayor ? (r < 0.85 ? 2 : 0) : peque ? (r < 0.5 ? 1 : r < 0.8 ? 2 : 0) : r < 0.55 ? 2 : r < 0.8 ? 0 : 1;
       else if (Math.random() < (delOtro ? 0.12 : 0.92)) tipo[i] = 3; else continue;
+      if (tipo[i] === 1 && !final) tipo[i] = 2;   // (saltar, solo al ganar el partido: en un tanto, el que se levanta aplaude de pie)
       if (!F[figs[i]].clips[TIPOS[tipo[i]][1]]) tipo[i] = 1;   // (un personaje sin clip de celebrar)
       const [E, L] = partes(i), lp = L.n / L.fps, e = (E.n - 1) / FPS;
       ini[i] = t + reflejo[i] * (0.8 + 0.4 * Math.random()); sost[i] = Math.max(1, Math.round(len * dur[i] * (0.8 + 0.4 * animo[i]) / lp)) * lp;
@@ -1189,13 +1195,14 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
     uT.value = t;
     if (!F || !camera) return;
     if (tardePend) llegaTarde();
+    tUlt = t;
     if (pend != null) { programa(t, pend, pendTodos, pendLado); pend = null; pendTodos = false; pendLado = null; }
     // (quiénes se ven se mira cada doce cuadros; pero en un corte de cámara, el plano de dron de la grada, la repetición
     // o los planos del tanto, se mira en ese mismo cuadro: si no, la grada salía vacía hasta que tocaba)
     if (pick > 1 && (camera.getWorldPosition(camV).distanceToSquared(camU) > 2.25 || camera.getWorldDirection(dirV).dot(dirU) < 0.94)) pick = 0;
     let otros = false; if ((pick -= 1) <= 0) { pick = 12; otros = elige(camera); }
     // (todos sentados y tranquilos: su cuadro lo pone el reloj en la tarjeta; no se manda nada)
-    if (t >= proximo) { if (t >= hasta + 0.5 && lista.filter(j => pz[j] !== 3).length < 3) paseaUno(t); proximo = t + (forzado ? 0.2 : 6 + Math.random() * 10) / Math.max(1, Math.sqrt(nNear / 40)); }
+    if (t >= proximo) { if (t >= hasta + 0.5 && lista.filter(j => pz[j] !== 3).length < 3) paseaUno(t); proximo = t + (forzado ? 0.2 : 14 + Math.random() * 18) / Math.max(1, Math.sqrt(nNear / 60)); }   // (y el que se levanta a estirar las piernas o se va un rato, de tarde en tarde: antes, uno cada 8 s o menos)
     // (el que tiene el asiento vacío vuelve cuando le toca, aunque no se esté redibujando nadie; y mientras nadie anda ni
     // celebra, no se manda nada a la tarjeta)
     // (el que anda y ya no se ve —otro plano, o vuelve a un asiento que no sale en cámara—: se acaba su paseo sin verle. Antes se quedaba
@@ -1233,6 +1240,8 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
   // (todos: casi toda la grada en pie, en un buen tanto)
   group.cheer = (on, lado = null, len = 1.6, todos = false) => { if (resp) { resp.cheer(on, lado, len); return; } if (on) { pend = Math.max(pend || 0, len); pendTodos ||= todos; if (lado === 'rojo' || lado === 'azul') pendLado = lado; } };
   group.pasea = (tipo = 'va') => { forzado = tipo; proximo = 0; };
+  // (para las pruebas: cuántos celebran ahora en pie, cuántos de ellos saltando y cuántos aplauden sentados)
+  let tUlt = 0; group.celebra = () => { let pie = 0, salta = 0, sent = 0; for (let i = 0; i < n; i++) if (ini[i] >= 0 && tUlt < fin[i]) { if (tipo[i] === 3) sent++; else { pie++; if (tipo[i] === 1) salta++; } } return { n, pie, salta, sent }; };
   // (adónde mira: la pelota —en el mundo—, cada fotograma; las cabezas la siguen con algo de retraso y sin saltos, como los botilleros)
   const _mw = new THREE.Vector3(); let miraIni = false;
   group.mira = (p, dt = 1 / 60) => { if (!p) return; group.updateMatrixWorld(); const q = group.worldToLocal(_mw.copy(p));

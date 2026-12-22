@@ -16,7 +16,8 @@
 //    cámara suba hasta un cenital del jugador, necesito que se vea el frontón para golpear»)
 //  · F7 LAS CARAS DEL MARCADOR: las dos cabezas, igual de grandes y en el centro de su aro, sin hueco por arriba (el autor, 22 dic: «no están
 //    bien centradas y escaladas igual», «hay mucho espacio en la parte superior»)
-//  · F8 LA GRADA, SENTADA EN EL PELOTEO: el empuje del súper golpe no la pone en pie a aplaudir (el autor, 22 dic: «tampoco me gusta que la
+//  · F8 LA GRADA, SENTADA —en un tanto aplaude y jalea desde su asiento; en pie, alguno suelto, y saltando nadie; en pie de verdad, al ganar el partido; el
+//    autor, 22 dic, tarde: «el público salta y se levanta demasiado»— Y EN EL PELOTEO: el empuje del súper golpe no la pone en pie a aplaudir (el autor, 22 dic: «tampoco me gusta que la
 //    gente esté aplaudiendo para conseguir el golpe estrella todo el rato levantándose»)
 //  · y que el partido vuelve al menú al acabar
 // Uso: node tools/prueba-fijos.mjs [carpeta]   URL=http://127.0.0.1:5190 (la web compilada). Acaba con «mal [...]» y «errores [...]» vacías.
@@ -134,13 +135,19 @@ for (const [W, H] of [[844, 390], [1280, 720]]) { await p.setViewportSize({ widt
       return { arriba, ancho: Math.round(sw / Math.max(1, n)), centro: Math.round(sx / Math.max(1, n)) }; });
     // (F8: el aviso de que la grada empuja, en pleno peloteo; si algo la pone en pie, sale por onEvent)
     let pie = 0; const o0 = Ma.o.onEvent; Ma.o.onEvent = (e) => { if (/^(grada|entrada|ola)$/.test(e?.type)) pie++; }; try { Ma.onEvent({ type: 'empuje' }); } finally { Ma.o.onEvent = o0; }
-    return { casos, caras, pie }; });
+    // (y en un tanto, la grada aplaude sentada: en pie, alguno suelto; saltando, nadie. En un tantazo, menos de la mitad. Solo al ganar el partido, en pie)
+    const Gr = window.__grada, grada = {}; if (Gr?.celebra) { const pasa = (n) => { for (let i = 0; i < n; i++) { Ma.t += 1 / 30; Gr.tick(Ma.t, 1, 0, Ma.cam); } };
+      for (const [k, len, todos] of [['tanto', 2.6, false], ['tantazo', 3, true], ['partido', 4.6, false]]) { pasa(400); Gr.cheer(true, 'azul', len, todos); pasa(20); grada[k] = Gr.celebra(); } pasa(400); }
+    return { casos, caras, pie, grada }; });
   console.log(`[la vista a propósito ${W}×${H}]`, JSON.stringify(r));
   for (const c of r.casos) { if (c.frontis7 < 5) M(`F6 ${W}×${H}: con tu pelotari a ${c.tu} m no se ve el frontis hasta 7 m (${c.frontis7} %)`); if (c.pies > 100) M(`F6 ${W}×${H}: con tu pelotari a ${c.tu} m no se ven sus pies (${c.pies} %)`);
     if (c.abajo > 20) M(`F6 ${W}×${H}: con tu pelotari a ${c.tu} m la cámara mira ${c.abajo}° hacia abajo`); }
   if (r.caras.length !== 2) M(`F7 ${W}×${H}: ${r.caras.length} caras en el marcador`); for (const c of r.caras) if (c.arriba < 0 || c.arriba > 9 || Math.abs(c.centro - 50) > 9) M(`F7 ${W}×${H}: una cara con ${c.arriba} % de hueco por arriba y el centro en ${c.centro} %`);
   if (r.caras.length === 2 && Math.abs(r.caras[0].ancho - r.caras[1].ancho) > 18) M(`F7 ${W}×${H}: una cabeza más grande que la otra (${r.caras[0].ancho} y ${r.caras[1].ancho} %)`);
-  if (r.pie) M(`F8: el empuje del súper golpe pone a la grada en pie`); }
+  if (r.pie) M(`F8: el empuje del súper golpe pone a la grada en pie`);
+  { const g = r.grada, pc = (x) => g[x] ? Math.round(100 * g[x].pie / Math.max(1, g[x].n)) : -1; if (!g.tanto?.n) M('F8: no se ha podido contar la grada');
+    else { if (pc('tanto') > 8 || g.tanto.salta) M(`F8: en un tanto cualquiera se pone en pie el ${pc('tanto')} % de la grada (${g.tanto.salta} saltando)`); if (g.tanto.sent < g.tanto.n * 0.2) M(`F8: en un tanto solo aplauden sentados ${g.tanto.sent} de ${g.tanto.n}`);
+      if (pc('tantazo') > 30 || g.tantazo.salta) M(`F8: en un tantazo se pone en pie el ${pc('tantazo')} % (${g.tantazo.salta} saltando)`); if (pc('partido') < 25) M(`F8: al ganar el partido solo se levanta el ${pc('partido')} %`); } } }
 await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(600);
 if (process.env.SOLO === 'vista') { console.log('mal', JSON.stringify(mal)); console.log('errores', JSON.stringify(errores.slice(0, 8))); await b.close(); process.exit(mal.length ? 1 : 0); }
 // 2) un descanso, en tiempo real

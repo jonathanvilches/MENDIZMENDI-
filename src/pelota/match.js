@@ -42,7 +42,7 @@ import { PelotaHud, esc, rondaGrande } from './hud.js';
 import { PelotaAudio } from './audio.js';
 import { granFinal } from './granFinal.js';
 import { Chapa3D } from './chapa.js';
-import { sillasDe, montaSillas, posturaSentado, consejo, animoRacha, porQuePierdes, leeTe, MIRA_SENTADO, DESC, ASIENTO_Y } from './botillero.js';
+import { sillasDe, montaSillas, posturaSentado, consejo, apunte, porQuePierdes, leeTe, MIRA_SENTADO, DESC, ASIENTO_Y } from './botillero.js';
 import { sinCabeza } from './sinCabeza.js';
 import { ReyPista, coronasDe, reyTxt, tarjetaRey } from './reyPista.js';
 import { PREMIO_TRES } from './misiones.js';
@@ -2328,7 +2328,7 @@ export class PelotaMatch {
     // (lo que el rival te ha leído, cabeza.js: tu botillero te lo dice en su bocadillo, un poco después del tanto para no
     // pisarse con el rótulo; si ese tanto ya trae el ánimo de la racha, después de él. game/fronton.js, 'botilleroDice')
     if (e.type === 'lectura' && g.mode === 'match') { let texto = null; try { texto = leeTe(e, this.lang, !!this.o.rival?.girl, !!this.o.you?.girl); } catch (er) { /* sin frase */ }
-      if (texto) { const enRacha = (this.malos || 0) >= 3 && this.malos % 3 === 0; setTimeout(() => { if (this.active && this.game === g) this.o.onEvent?.({ type: 'botilleroDice', texto }); }, enRacha ? 5200 : 1900); } }// (el último tanto no: luego vienen los highlights)
+      if (texto) { const pisa = this.apT != null && this.t - this.apT < 0.5; setTimeout(() => { if (this.active && this.game === g) this.o.onEvent?.({ type: 'botilleroDice', texto }); }, pisa ? 5600 : 1900); } }// (el último tanto no: luego vienen los highlights)
     switch (e.type) {
       case 'serveReady': C.marcasFuera?.();   // (las marcas de los pelotazos del tanto de antes, fuera: court.js marca)
    // (cansado y con descansos, ya no hay aviso escrito: brilla el botón de la pelota y el descanso)
@@ -2439,9 +2439,14 @@ export class PelotaMatch {
         // (tres tantos perdidos seguidos, y cada tres más: unas palabras de tu botillero, en su burbuja, sin parar el juego:
         // game/fronton.js, 'botilleroDice'; el autor, 25 de noviembre de 2026)
         // (y si esos tantos se han perdido igual, dice eso: con qué te los gana o dónde fallas; botillero.js, porQuePierdes)
-        if (g.mode === 'match' && !e.final) { this.malos = e.winner === 'you' ? 0 : (this.malos || 0) + 1;
+        // (22 dic 2026: y ya no solo en las malas rachas, ni parando el juego para ir a hablar con él —el autor: «no quiero que hagas esa parada… alguna
+        // burbuja de conversación justo antes del saque… que los comentarios estén mejor»—: una frase por lo que acaba de pasar, botillero.js, apunte)
+        if (g.mode === 'match' && !e.final) { this.malos = e.winner === 'you' ? 0 : (this.malos || 0) + 1; this.buenos = e.winner === 'you' ? (this.buenos || 0) + 1 : 0;
           if (e.winner === 'you') this.malosPor = []; else { let c = ''; try { c = porQuePierdes(e.call, g.rally); } catch (er) { /* sin causa */ } (this.malosPor ||= []).push(c); }
-          if (this.malos >= 3 && this.malos % 3 === 0) try { this.o.onEvent?.({ type: 'botilleroDice', texto: animoRacha(this.lang, this.vecesMalos = (this.vecesMalos ?? -1) + 1, !!this.o.rival?.girl, this.malosPor, !!this.o.you?.girl) }); } catch (er) { console.warn('botillero', er); } }
+          this.peorDif = Math.min(this.peorDif ?? 0, g.score.you - g.score.rival);
+          try { const ap = apunte({ gano: e.winner === 'you', call: e.call, R: g.rally, sc: g.score, target: g.target, buenos: this.buenos, malos: this.malos, causas: this.malosPor, peorDif: this.peorDif, enYo: g.players.you?.en, enEl: g.players.rival?.en,
+              descansos: g.descansos?.you || 0, superListo: !!g.superListo?.(), chica: !!this.o.rival?.girl, yoChica: !!this.o.you?.girl }, this.lang, this.apM ||= {});
+            if (ap) { this.apT = this.t; setTimeout(() => { if (this.active && this.game === g) this.o.onEvent?.({ type: 'botilleroDice', texto: ap.texto }); }, 1500); } } catch (er) { console.warn('botillero', er); } }
         // (la racha: tantos seguidos, iguala o remontada; en el aviso y, mientras dure, en el marcador)
         const ex = g.mode === 'rally' ? null : { col: this.cols[e.winner], racha: this.rachaDe(e) };
         // (el rótulo: lo que canta el juez, «¡Dos botes!», «¡Falta!», y para quién es el tanto, sin la explicación de la regla
