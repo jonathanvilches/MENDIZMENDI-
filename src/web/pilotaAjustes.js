@@ -6,7 +6,7 @@
 //  · el mando del móvil, lo primero y solo en el ordenador: conectar el móvil (el código QR del mando, mando/mando.js) y los
 //    pasos para que la próxima vez se conecte solo con la app Mando, que el móvil ofrece al abrir el mando
 //  · el sonido: la música, el volumen y los comentaristas
-//  · el juego: el idioma, las repeticiones, instalar Herri Pilota (no en la app de las tiendas) y «Privacidad y créditos»
+//  · el juego: el idioma, las repeticiones, dónde van los botones de golpe y cuál va en la esquina, instalar Herri Pilota (no en la app de las tiendas) y «Privacidad y créditos»
 //    (web/pilotaLegal.js)
 //  · la imagen: la calidad gráfica, los textos grandes y el alto contraste
 // Se guarda lo mismo y en el mismo sitio que en los Ajustes de Herrizherri (hub/hub.js): lo que se cambia aquí vale para los dos.
@@ -119,6 +119,7 @@ export function abrirAjustesPilota() {
         ${sel('ajLang', T('Idioma', 'Hizkuntza'), [['es', 'Castellano'], ['eu', 'Euskara']])}
         ${sw('ajRepe', repe, T('Repeticiones de los mejores tantos', 'Tanto onenen errepikapenak'))}
         ${TACTIL ? sel('ajLado', T('Botones de golpe', 'Kolpe-botoiak'), [['0', T('A la derecha', 'Eskuinean')], ['1', T('A la izquierda', 'Ezkerrean')]]) : ''}
+        ${TACTIL || mando ? sel('ajEsq', T('Botón de la esquina', 'Izkinako botoia'), [['golpe', T('Golpe', 'Kolpea')], ['esprint', T('Esprint', 'Esprinta')]]) : ''}
         <button type="button" class="ajh-bt" data-aj="guia">${guiaTitulo(eu)}</button>
         ${inst}
         <button type="button" class="ajh-bt" data-aj="legal">${T('Privacidad y créditos', 'Pribatutasuna eta kredituak')}</button></section>
@@ -140,6 +141,10 @@ export function abrirAjustesPilota() {
   $('#ajRepe').onchange = (e) => { try { localStorage.setItem(clave('pelota-repe'), e.target.checked ? '1' : '0'); } catch (er) { /* sin guardado */ } };
   if ($('#ajLado')) { let z = '0'; try { z = localStorage.getItem(clave('pelota-zurda')) === '1' ? '1' : '0'; } catch (e) { /* a la derecha */ }
     $('#ajLado').value = z; $('#ajLado').onchange = (e) => { try { localStorage.setItem(clave('pelota-zurda'), e.target.value); } catch (er) { /* sin guardado */ } }; }
+  // (EL BOTÓN DE LA ESQUINA —22 dic 2026; el autor: «Quiero probar, en vez del botón de golpe, que ese sea el botón de sprint»—: GOLPE, como siempre, o
+  // ESPRINT, con GOLPE encima. Vale para los botones de la pantalla —pelota/hud.js, .esq-esp— y para los del móvil de mando —mando/contextos.js—)
+  if ($('#ajEsq')) { let q = 'golpe'; try { q = localStorage.getItem(clave('pelota-esquina')) === 'esprint' ? 'esprint' : 'golpe'; } catch (e) { /* golpe */ }
+    $('#ajEsq').value = q; $('#ajEsq').onchange = (e) => { try { localStorage.setItem(clave('pelota-esquina'), e.target.value); } catch (er) { /* sin guardado */ } }; }
   $('#ajQ').value = S.quality || 'auto'; $('#ajQ').onchange = (e) => { S.quality = e.target.value === 'auto' ? null : e.target.value; S.qualityAuto = false; delete S.slowPc; saveProfile(); };
   $('#ajGr').onchange = (e) => ponAccesible('grandes', e.target.checked);
   $('#ajCo').onchange = (e) => ponAccesible('contraste', e.target.checked);

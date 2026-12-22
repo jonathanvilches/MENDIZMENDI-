@@ -1,19 +1,27 @@
 // La imagen de la cancha del juego de los frontones de «Frontones» que no tienen foto libre (el Euskal Jai, que ya no
 // existe, el Atarrabia, el Jito Alai…) y de los míticos: se abre el partido libre en ese frontón, en Herri Pilota, se espera
 // al peloteo, se quita todo lo que va encima de la imagen y se guarda en src/assets/frontones-juego/fr-<id>.webp (16:10,
-// 960×600). El carrusel la enseña con el aviso «La cancha del juego» (torneo.js frontonesMenu).
+// 1280×800). El carrusel la enseña con el aviso «La cancha del juego» (torneo.js frontonesMenu).
 // (16 dic 2026, noche; el autor, con sus capturas de la página Frontones: «En las imágenes… salen los pelotaris del otro juego,
 // deberíamos actualizarlo con los pelotaris actuales». Antes se sacaban de Herriz Herri —?screen=sports— con sus pelotaris de
 // estilo explorador y su público de antes; ahora de Herri Pilota —?app=pilota—, con los pelotaris, los jueces y el público de
 // ahora. Y por la fila plana de frontones —.frg-c—: el anillo 3D de antes, .c3-port, ya no existe)
 // Y las de «Elige tu frontón» (la cancha de cada pueblo, <pueblo>-<sede>.webp: plaza, cubierto o labrit): con «sede:<pueblo>-<sede>»,
 // desde el menú de pelota de ese pueblo, su botón «Frontón», esa cancha y «Partido libre».
+// (22 dic 2026; el autor, en el ordenador: «que se vea el frontón desde atrás, que se vea qué frontón es… me gusta que esté una escena de un
+// partido de pelota, pero quiero que se vea más el frontón, se ve muy poco». Con la cámara del partido, pegada al pelotari, del frontón se veía el
+// frontis y poco más. Ahora, con el peloteo en marcha, la imagen se saca desde atrás y en alto, en diagonal —como desde lo alto de la grada del
+// fondo—: la pared izquierda entera, el frontis, el techo o el cielo y los dos pelotaris jugando. Y más grande, 1280×800, que en el ordenador se
+// ve a ese tamaño. CAM='x,y,z;x,y,z;fov' cambia desde dónde y a dónde se mira, en metros de la cancha; JUEGO=1 la saca con la cámara del partido)
 // Uso: node tools/frontones-cancha.mjs [id… | sede:<pueblo>-<sede>…]   (sin nada, todos los fr-<id>.webp que ya hay; servidor en
 // 5177 o URL=…; OUT=carpeta para dejarlas fuera del juego y mirarlas antes)
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 import { readdirSync } from 'node:fs';
 const URL = process.env.URL || 'http://127.0.0.1:5177', OUT = process.env.OUT || 'src/assets/frontones-juego';
+// (desde dónde se mira, a dónde y con qué apertura; en los trinquetes y en las plazas sin pared izquierda, más cerca y más centrado)
+const CAMS = { izquierda: [[11.8, 7.4, 31.5], [1.8, 3.6, 6], 56], plaza: [[9.5, 6.8, 31], [5, 3.2, 4], 58], trinquete: [[2.6, 5.4, 27], [-0.6, 2.8, 4], 62] };
+const CAM = process.env.CAM ? process.env.CAM.split(';').map((q, i) => i < 2 ? q.split(',').map(Number) : +q) : null;
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : readdirSync('src/assets/frontones-juego').filter(f => /^fr-.*\.webp$/.test(f)).map(f => f.slice(3, -5));
 console.log('a capturar:', ids.join(', '));
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -48,9 +56,17 @@ for (const id of ids) {
     // (solo la imagen del juego: fuera el marcador, los botones y los rótulos, y las ayudas del suelo y del frontis, que
     // son para quien juega: se pasan a una capa que la cámara no dibuja)
     await p.evaluate(() => { const c = window.__game.pelotaMatch.court; for (const k of ['landRing', 'spotRing', 'serveZone', 'flash', 'aimMark', 'aimPath', 'aimLand', 'aimWall']) c?.[k]?.traverse?.(o => o.layers.set(31)); });
-    await p.addStyleTag({ content: 'body *:not(canvas):not(:has(canvas)){visibility:hidden!important}' }); await p.waitForTimeout(250);
+    await p.addStyleTag({ content: 'body *:not(canvas):not(:has(canvas)){visibility:hidden!important}' });
+    // (la cámara de la foto: se pone al pintar cada imagen, con el partido en marcha; el rebote, a través si queda delante)
+    if (!process.env.JUEGO) { const tipo = await p.evaluate(([CAMS, CAM]) => { const m = window.__game.pelotaMatch, C = m.court, T = m.T, R = window.__renderer, grp = C.group;
+      const tipo = CAMS[C.tipo] ? C.tipo : 'izquierda', [P, L, fov] = CAM || CAMS[tipo];
+      const r0 = R.render.bind(R), a = new T.Vector3(), b = new T.Vector3();
+      R.render = (sc, cam) => { if (cam === m.cam) { cam.position.copy(grp.localToWorld(a.set(P[0], P[1], P[2]))); cam.up.set(0, 1, 0); cam.lookAt(grp.localToWorld(b.set(L[0], L[1], L[2]))); if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); } cam.updateMatrixWorld(true); } return r0(sc, cam); };
+      const s0 = C.reboteSeeThrough?.bind(C); if (s0) C.reboteSeeThrough = (on, dt) => s0(P[2] > 34, dt);
+      return tipo; }, [CAMS, CAM]); console.log(id, 'cámara de', tipo); }
+    await p.setViewportSize({ width: 1600, height: 1000 }); await p.waitForTimeout(process.env.JUEGO ? 400 : 2500);
     const png = await p.screenshot();
-    await sharp(png).resize(960, 600).webp({ quality: 82 }).toFile(`${OUT}/${nombre}.webp`);
+    await sharp(png).resize(1280, 800).webp({ quality: 84 }).toFile(`${OUT}/${nombre}.webp`);
     console.log(id, 'guardada', Math.round((Date.now() - t0) / 1000) + ' s', errs.length ? '· errores: ' + errs.join(' | ') : '');
   } catch (e) { console.log(id, 'FALLO', e.message.split('\n')[0], errs.join(' | ')); }
   await p.close();

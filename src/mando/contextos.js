@@ -9,6 +9,7 @@
 
 import { tr } from '../i18n.js';
 import { PILOTA } from '../web/pilota.js';
+import { clave } from '../util/clave.js';
 
 // [nombre, tecla, icono]; la tecla null es que el juego lee el mando él mismo (el fútbol). Los iconos son los del autor,
 // copiados para la página del mando en public/mando/iconos (la dejada, con la mano; la cortada y el globo, con la pelota
@@ -121,7 +122,9 @@ function pelotaViva(c) {
   const d = document.querySelector('.pel-root .pr-desc'), bo = document.querySelector('.pel-root .pr-bola'), b = { ...c.b }, n = {}, on = {};
   if (d && !d.hidden && !d.disabled) { b[3] = ['Descanso', 'r', 'descanso']; n[3] = d.querySelector('.pr-n')?.textContent.trim() || ''; on[3] = d.classList.contains('pedido'); }
   if (bo && !bo.hidden && bo.querySelector('.pr-op:not(:disabled)')) b[5] = ['Pelota', 'b', 'pelota'];
-  return { ...c, b, n, on };
+  // (y cuál va en la esquina, GOLPE o ESPRINT: Ajustes de Herri Pilota, «Botón de la esquina»)
+  let esq = ''; try { esq = localStorage.getItem(clave('pelota-esquina')) === 'esprint' ? 'esprint' : ''; } catch (e) { /* golpe */ }
+  return { ...c, b, n, on, esq };
 }
 function calcula() {
   const fb = document.querySelector('.fb-root'), pel = document.querySelector('.pel-root');
@@ -157,7 +160,7 @@ let C = null, t = 0;
 export function ctxActual() { const n = performance.now(); if (!C || n - t > 200) { C = calcula(); t = n; } return C; }
 /** Lo que se le cuenta al móvil: los nombres de los botones, sin las teclas ni los elementos de la página. */
 export function ctxMovil(c = ctxActual()) {
-  return { t: 'ctx', m: c.m, tit: c.tit, pal: c.pal, mira: c.mira, tac: c.tac, fijo: c.fijo, der: c.der || [], arriba: c.arriba || [], estilo: c.estilo || '', modo: c.modo || '', jugar: !!c.jugar, b: Object.fromEntries(Object.entries(c.b).map(([i, [n]]) => [i, n])), ic: Object.fromEntries(Object.entries(c.b).filter(([, x]) => x[2]).map(([i, x]) => [i, x[2]])), esp: c.esp.map(x => ({ t: x.r || x.t, on: !!x.on, p: x === c.prim })), n: c.n || {}, on: c.on || {} };
+  return { t: 'ctx', m: c.m, tit: c.tit, pal: c.pal, mira: c.mira, tac: c.tac, fijo: c.fijo, der: c.der || [], arriba: c.arriba || [], estilo: c.estilo || '', modo: c.modo || '', esq: c.esq || '', jugar: !!c.jugar, b: Object.fromEntries(Object.entries(c.b).map(([i, [n]]) => [i, n])), ic: Object.fromEntries(Object.entries(c.b).filter(([, x]) => x[2]).map(([i, x]) => [i, x[2]])), esp: c.esp.map(x => ({ t: x.r || x.t, on: !!x.on, p: x === c.prim })), n: c.n || {}, on: c.on || {} };
 }
 /** Las misiones del pueblo, para el móvil (como el cuaderno del juego): cuántas van, la que sigues con todos sus pasos y
  *  las demás con el siguiente; null fuera de un pueblo. Los textos, ya en el idioma del juego. */

@@ -648,6 +648,14 @@ body.alto-contraste .ps-cab,body.alto-contraste .pa-in,body.alto-contraste .pel-
 .pel-root.zurda .pel-btns .pel-sprint{right:auto;left:calc(var(--G) / 2 - var(--S) / 2)}
 .pel-root.zurda .pel-btns .pel-btn.pel-cut{right:auto;left:calc(var(--G) / 2 + var(--R) * .7071 - var(--S) / 2)}
 .pel-root.zurda .pel-btns .pel-dejada{right:auto;left:calc(var(--G) / 2 + var(--R) - var(--S) / 2)}
+/* (ESPRINT EN LA ESQUINA —22 dic 2026; el autor: «Quiero probar, en vez del botón de golpe, que ese sea el botón de sprint… a ver qué tal funciona»—:
+   Ajustes, «Botón de la esquina». Los dos se cambian el sitio y el tamaño: el esprint, que se lleva apretado, en la esquina, bajo el pulgar; GOLPE,
+   encima, donde iba el esprint, con la barra de su fuerza justo sobre él. Lo demás, igual; con los botones a la izquierda, lo mismo en espejo) */
+.pel-root.esq-esp .pel-btns .pel-sprint{width:var(--G);height:var(--G);right:0;bottom:0;font-size:var(--fs-md)}
+.pel-root.esq-esp .pel-btns .pel-hit{width:var(--S);height:var(--S);right:calc(var(--G) / 2 - var(--S) / 2);bottom:calc(var(--G) / 2 + var(--R) - var(--S) / 2);font-size:var(--fs-sm)}
+.pel-root.esq-esp .pel-btns .pel-hit .pel-pw{bottom:calc(100% + 12px)}
+.pel-root.esq-esp.zurda .pel-btns .pel-sprint{right:auto;left:0}
+.pel-root.esq-esp.zurda .pel-btns .pel-hit{right:auto;left:calc(var(--G) / 2 - var(--S) / 2)}
 .pel-root .pel-sprint.on{background:color-mix(in srgb,var(--anillo) 62%,rgba(8,8,16,.42))}
 /* (EL PULSO, SIN REPINTAR. 17 dic 2026, el autor: «justo antes de los golpeos se nota un poco de latencia y lentitud, no va fluido del todo».
    El pulso de GOLPE cuando llega la pelota —y el del ESPRINT al correr— era una sombra que crecía: el iPhone repintaba el botón en cada imagen
@@ -963,6 +971,8 @@ export class PelotaHud {
     const r = this.root = document.createElement('div'); r.className = 'pel-root';
     // (los botones a la izquierda y el joystick a la derecha, para quien juega con la izquierda: Ajustes, «Botones de golpe»)
     try { if (localStorage.getItem(clave('pelota-zurda')) === '1') r.classList.add('zurda'); } catch (e) { /* a la derecha */ }
+    // (y el esprint en la esquina, con GOLPE encima, para quien lo prefiera: Ajustes, «Botón de la esquina»)
+    try { if (localStorage.getItem(clave('pelota-esquina')) === 'esprint') r.classList.add('esq-esp'); } catch (e) { /* GOLPE en la esquina */ }
     r.innerHTML = `
       <div class="pel-top"><div class="pel-score">
         <div class="pel-side ${cols.you === 'rojo' ? 'pel-red' : 'pel-blue'}" data-side="you"><div class="ps-aros"></div><div class="ps-cab"><i class="pel-serve" data-pel-s="you"></i><span>${esc(short(names.you))}</span><i class="ps-racha" data-pel-r="you"></i><b data-pel-n="you">0</b></div><div class="ps-emo" role="img" aria-label="${esc(txt.superTxt?.boton || 'Súper golpe')}" title="${esc(txt.superTxt?.boton || 'Súper golpe')}" hidden>${ESTRELLA_SUPER}<i><u></u></i></div></div>

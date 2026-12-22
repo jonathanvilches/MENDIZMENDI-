@@ -15,6 +15,7 @@ import { PILOTA } from '../web/pilota.js';
 import { pelotariGirl, tuAspectoId, esTuNombre } from '../ui/pelotariFig.js';
 import { fold } from '../util/text.js';
 import { ESTRELLAS } from '../data/estrellas.js';
+import { registra } from '../util/nitidez.js';
 // (la figura del chico nuevo para su carta, de cuerpo entero como las de los de siempre, de azul y de colorado, con los brazos
 // cruzados como en los retratos de los pelotaris profesionales: ilustradas con Higgsfield a partir de su modelo 3D, con el
 // acabado de las cartas de siempre; el autor, 2 dic 2026: «que salga con los brazos cruzados»)
@@ -30,8 +31,14 @@ import FIGURA_ROJO from '../assets/pelotaris-nuevos/figura-pelotari-nuevo-rojo.w
 // azul, de Higgsfield con la de Ane y su lámina de referencia; la colorada, la misma con la camiseta pasada a rojo)
 // (12 dic 2026: todas las figuras de la carpeta, por su nombre de archivo —figura-pelotari-<modelo>[-rojo].webp → pelotari_nuevo_<modelo>[_rojo]—:
 // para añadir la de un pelotari nuevo basta con dejar sus dos archivos; tools/pelotari-figura.mjs)
+// (LAS MISMAS, AL DOBLE —22 dic 2026; el autor, en el ordenador: «la imagen del pelotari sale pixelada»—: las figuras miden 512 × 768, lo que pide un
+// móvil, y en un monitor la ficha del perfil y las cartas las enseñan al doble o más. En hd/ va cada una a 1024 × 1536, reconstruida con Real-ESRGAN
+// (el modelo libre realesr-general-x4v3; tools/auditoria-figuras-hd). No se cargan al abrir: util/nitidez.js cambia una por otra solo donde se ve
+// grande, y nunca en el móvil)
+const FIG_HD = import.meta.glob('../assets/pelotaris-nuevos/hd/figura-pelotari-*.webp', { eager: true, query: '?url', import: 'default' });
 const FIGURAS = Object.fromEntries(Object.entries(import.meta.glob('../assets/pelotaris-nuevos/figura-pelotari-*.webp', { eager: true, query: '?url', import: 'default' })).map(([ruta, u]) => {
-  const k = ruta.split('/').pop().replace('.webp', '').replace('figura-pelotari-', ''), rojo = /-rojo$/.test(k), b = k.replace(/-rojo$/, '');
+  const k = ruta.split('/').pop().replace('.webp', '').replace('figura-pelotari-', ''), rojo = /-rojo$/.test(k), b = k.replace(/-rojo$/, ''), hd = FIG_HD[ruta.replace('/figura-pelotari-', '/hd/figura-pelotari-')];
+  if (hd) registra(u, [[1024, hd]]);
   return ['pelotari_' + (b === 'nuevo' ? 'nuevo' : 'nuevo_' + b) + (rojo ? '_rojo' : ''), u]; }));
 /** La figura de la carta de un pelotari nuevo: la del modelo que le toca —el tuyo, siempre el primero; los demás, por su nombre— */
 // (si es chica, la de la chica —con su nombre se sabe, como en el partido: game/fronton.js, pelotariGirl—; el tuyo, siempre el de tu carta)

@@ -37,6 +37,7 @@ import { LEVELS, esSede, levelById } from '../data/levels.js';
 import COMARCAS from '../data/comarcas.json';
 import { iconSVG } from '../ui/icons.js';
 import { enCss } from '../util/tele.js';
+import { afinaFotos } from '../util/nitidez.js';
 import { minstd } from '../util/math.js';
 import { archivaEdicion } from './rankingPelota.js';
 import { ESCALONES, PUERTAS, EMPRESAS, empresaDe, sorteo, puerta, estadoCircuito, cierre, frontonesDe, sedesTorneo, sedeCircuito } from './circuito.js';
@@ -74,6 +75,9 @@ const FONDOS_HD = porNombre(import.meta.glob('../assets/pelota/fondos/hd/*.webp'
 // cuádruple con Real-ESRGAN (el modelo libre realesr-general-x4v3) y el resto, ampliado; solo las pide la de delante)
 const FONDOS_UHD = porNombre(import.meta.glob('../assets/pelota/fondos/uhd/*.webp', { eager: true, query: '?url', import: 'default' }));
 const nitida = (k) => { const l = [FONDOS_M[k] && `${FONDOS_M[k]} 1280`, FONDOS_HD[k] && `${FONDOS_HD[k]} 2048`, FONDOS_UHD[k] && `${FONDOS_UHD[k]} 4096`].filter(Boolean); return l.length ? ` data-nitida="${l.join(',')}" data-ancho="896"` : ''; };
+// (y en los bloques del menú —Jugar, Campeonatos—, que en el ordenador ocupan mucho más que en el móvil: las mismas mayores, para util/nitidez.js,
+// que solo pide la que hace falta para lo que mide el bloque. ya: el ancho de la que lleva puesta. El autor, 22 dic 2026: «salen todas pixeladas»)
+const nit = (k, ya = 896) => { const l = [FONDOS_M[k] && `${FONDOS_M[k]} 1280`, FONDOS_HD[k] && `${FONDOS_HD[k]} 2048`, FONDOS_UHD[k] && `${FONDOS_UHD[k]} 4096`].filter(q => q && +q.split(' ').pop() > ya); return l.length ? ` data-nit="${l.join(',')}" data-ancho="${ya}"` : ''; };
 // dónde está la figura en cada portada (fracciones del cuadrado de 2048 px en que se dibujó): el centro de lado y de la
 // cabeza a los pies, medido con regla sobre cada ilustración (19 de noviembre de 2026). Con eso, encuadre() acerca la imagen para que la figura llene la
 // portada de arriba abajo, centrada de lado y con los pies justo por encima del nombre. El autor, 17 de noviembre de
@@ -1190,7 +1194,12 @@ function filaCartas(fila, { inicio = 0, alElegir, alJugar }) {
   C.forEach(c => { if (io) io.observe(c); else pon(c); });
   const de = (e) => { const c = e.target.closest?.('.pm-t'); return c && c.parentElement === fila ? c : null; };
   const sobre = (e) => { if (e.pointerType !== 'mouse') return; const c = de(e); if (c) elige(C.indexOf(c)); };
-  const rueda = (e) => { if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return; e.preventDefault(); fila.scrollLeft += e.deltaY; };
+  // (CON DOS DEDOS —22 dic 2026; el autor, en el portátil: «el carrusel no funciona con los dos dedos y debería funcionar»—. La rueda del ratón da
+  // saltos de cien píxeles y pasaba; el panel táctil da pasos de dos o tres, y con cada uno la fila, que se encaja sola en la carta más cercana,
+  // volvía a su sitio: no se movía. Ahora, en cuanto llega la rueda o el panel, la fila deja de encajarse —eso es para el dedo— y sigue a los dedos,
+  // vayan de lado o de arriba abajo)
+  const rueda = (e) => { const d = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? fila.clientWidth : 1); if (!d) return;
+    e.preventDefault(); if (fila.style.scrollSnapType !== 'none') fila.style.scrollSnapType = 'none'; fila.scrollLeft += d; };
   const toca = (e) => { const c = de(e); if (!c) return; e.stopPropagation(); const i = C.indexOf(c); if (c === cur) alJugar?.(i); else elige(i, true); };
   fila.addEventListener('pointerover', sobre); fila.addEventListener('wheel', rueda, { passive: false }); fila.addEventListener('click', toca);
   const i0 = Math.max(0, Math.min(C.length - 1, inicio)); elige(i0);
@@ -1201,12 +1210,16 @@ function filaCartas(fila, { inicio = 0, alElegir, alJugar }) {
   const caja = fila.parentElement, F = (d) => `<button type="button" class="fc-flecha ${d < 0 ? 'izq' : 'der'}" aria-label="${isEU() ? (d < 0 ? 'Aurrekoak' : 'Hurrengoak') : (d < 0 ? 'Anteriores' : 'Siguientes')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg></button>`;
   caja?.insertAdjacentHTML('beforeend', F(-1) + F(1)); const [fi, fd] = caja ? caja.querySelectorAll(':scope > .fc-flecha') : [];
   const extremos = () => { if (!fi) return; const max = fila.scrollWidth - fila.clientWidth; fi.hidden = fila.scrollLeft < 6; fd.hidden = fila.scrollLeft > max - 6 || max < 6; };
-  const pagina = (d) => { const w = C[0]?.offsetWidth || 200, n = Math.max(1, Math.floor(fila.clientWidth / (w + 8)) - 1); elige(Math.max(0, Math.min(C.length - 1, C.indexOf(cur) + d * n)), true); };
+  // (de cuántas filas es: las cartas que van una debajo de otra en la primera columna; «Frontones», en el ordenador, de dos)
+  const filas = () => { const x0 = C[0]?.offsetLeft; let n = 0; while (n < C.length && C[n].offsetLeft === x0) n++; return Math.max(1, n); };
+  const pagina = (d) => { const w = C[0]?.offsetWidth || 200, n = Math.max(1, Math.floor(fila.clientWidth / (w + 8)) - 1); elige(Math.max(0, Math.min(C.length - 1, C.indexOf(cur) + d * n * filas())), true); };
   const flecha = (e) => { const b = e.target.closest('.fc-flecha'); if (!b) return; e.stopPropagation(); pagina(b.classList.contains('izq') ? -1 : 1); };
   caja?.addEventListener('click', flecha); fila.addEventListener('scroll', extremos, { passive: true }); requestAnimationFrame(() => requestAnimationFrame(extremos));
   return {
     elige, actual: () => C.indexOf(cur),
-    paso: (d) => elige(Math.max(0, Math.min(C.length - 1, C.indexOf(cur) + d)), true),
+    paso: (d) => elige(Math.max(0, Math.min(C.length - 1, C.indexOf(cur) + d * filas())), true),
+    // (arriba y abajo, dentro de su columna, cuando hay más de una fila)
+    sube: (d) => { const f = filas(), i = C.indexOf(cur), j = i + d; if (f > 1 && j >= 0 && j < C.length && Math.floor(j / f) === Math.floor(i / f)) elige(j, true); },
     destroy: () => { io?.disconnect(); fila.removeEventListener('pointerover', sobre); fila.removeEventListener('wheel', rueda); fila.removeEventListener('click', toca); fila.removeEventListener('scroll', extremos); caja?.removeEventListener('click', flecha); fi?.remove(); fd?.remove(); },
   };
 }
@@ -1215,6 +1228,7 @@ function filaCartas(fila, { inicio = 0, alElegir, alJugar }) {
 const teclasFila = (car, fin, jugar) => (e) => {
   if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); fin(); }
   else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.stopImmediatePropagation(); e.preventDefault(); car.paso(e.key === 'ArrowRight' ? 1 : -1); }
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.stopImmediatePropagation(); e.preventDefault(); car.sube?.(e.key === 'ArrowDown' ? 1 : -1); }
   else if (e.key === 'Enter' || e.key === ' ') { e.stopImmediatePropagation(); if (e.target.closest?.('button:not(.pm-t)')) return; e.preventDefault(); jugar(); }
 };
 // (para elegir entre unas pocas portadas: «Elige tu frontón» y «Otro pueblo», a pantalla entera, con la misma fila.
@@ -1310,6 +1324,19 @@ const FR_CSS = `
 /* (de pie, los filtros en su propia fila, debajo del título: al lado lo apretaban hasta dejarlo en «FRON…») */
 @media (orientation:portrait){.frg-pant .pt-top{flex-wrap:wrap;row-gap:8px}.frg-pant .pt-der{order:3;flex:1 1 100%;min-width:0}.frg-pant .frg-zonas{max-width:100%;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}}
 @media (orientation:landscape) and (max-height:500px){.frg-que{display:none}}
+/* (FRONTONES, EN GRANDE Y TODOS A LA VISTA —22 dic 2026; el autor, en el ordenador: «quiero más una vista grande de todos los frontones y el nombre del
+   frontón muchísimo más grande, es muy pequeño. Y que se vea el frontón… se ve muy poco»—. Las cartas eran de pie y la imagen, que es apaisada, salía
+   recortada a un tercio: del frontón se veía una franja. Ahora cada carta tiene la forma de su imagen, 16:10, y la enseña entera; en el ordenador y
+   en la tableta van en dos filas que se pasan de lado —once o doce frontones a la vista—, en el móvil tumbado en una y de pie en tres. El nombre crece
+   con la carta, hasta 44 px, y el velo oscuro solo va debajo de él: el frontón, limpio. La medida sale del alto que queda entre la cabecera y el pie) */
+.frg-todos .frg-medio{container-type:size}
+.frg-todos .frg-fila{--ff:1;--ch:calc((100cqh - 6px - (var(--ff) - 1) * 10px) / var(--ff));display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--ff),auto);grid-auto-columns:auto;align-content:center;justify-content:start}
+@media (orientation:landscape) and (min-height:560px){.frg-todos .frg-fila{--ff:2}}
+@media (orientation:portrait){.frg-todos .frg-fila{--ff:3}}
+.frg-todos .frg-fila>.pm-c{width:min(calc(var(--ch) * 1.6),calc(100cqw - 24px));height:auto;aspect-ratio:16/10;align-self:auto;--fsz:cover;--fpos:50% 50%}
+.frg-todos .frg-c::after{background:linear-gradient(180deg,rgba(15,6,35,.5) 0,rgba(15,6,35,0) 24%,rgba(15,6,35,0) 54%,rgba(15,6,35,.92))}
+.frg-todos .frg-c .pm-pie b{font-size:clamp(18px,8.4cqi,44px);line-height:1.05}
+.frg-todos .frg-c .pm-top small{font-size:clamp(12px,3.3cqi,16px)}
 `;
 const tipoTxt = (F) => { const eu = isEU(), T = TIPOS[F.tipo] || TIPOS.izquierda, a = typeof F.anio === 'number' ? ` · ${F.anio}` : '';
   return `${eu ? T.eu : T.nombre}${F.tipo === 'izquierda' ? (F.cubierto ? (eu ? ' · estalia' : ' · cubierto') : (eu ? ' · kanpoan' : ' · al aire libre')) : ''}${a}${F.sub ? ` · ${eu ? 'jada ez dago' : F.sub}` : ''}`; };
@@ -1355,8 +1382,12 @@ export function frontonesMenu() {
     const r = lgPanel(`${ptCabecera({ atras: eu ? 'Itzuli' : 'Volver', kicker: eu ? 'Esku pilota' : 'Pelota a mano', titulo: eu ? 'Frontoiak' : 'Frontones', der: zonas })}
       <div class="pt-medio frg-medio" data-notr><div class="pm-fila frg-fila" role="listbox" aria-label="${eu ? 'Frontoiak' : 'Frontones'}">${LISTA.map(cartaF).join('')}</div></div>
       ${ptPie({ botones: `<button type="button" class="lg-btn go c3-jugar" data-a="ok">${eu ? 'Hemen jokatu' : 'Jugar aquí'}</button>` })}`);
-    r.firstElementChild.classList.add('ef-card', 'pt-pant', 'frg-pant');
+    r.firstElementChild.classList.add('ef-card', 'pt-pant', 'frg-pant', 'frg-todos');
     r.insertAdjacentHTML('afterbegin', '<div class="frg-fondo" aria-hidden="true"><i></i><i></i></div>');
+    // (cada nombre, entero en su línea y lo más grande que quepa: si no cabe, la letra baja hasta que quepa)
+    const filaF = r.querySelector('.frg-fila'), nombres = () => { const B = [...filaF.querySelectorAll('.pm-pie b')]; for (const b of B) b.style.fontSize = '';
+      const M = B.map(b => [b, b.clientWidth, b.scrollWidth, parseFloat(getComputedStyle(b).fontSize)]); for (const [b, w, sw, f] of M) if (w > 0 && sw > w + 1) b.style.fontSize = `${Math.max(15, f * w / sw).toFixed(1)}px`; };
+    const roN = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(nombres) : null; roN?.observe(filaF); document.fonts?.ready?.then(() => { if (r.isConnected) nombres(); });
     const info = r.querySelector('.c3-info'), capas = r.querySelectorAll('.frg-fondo i'); let capa = 0;
     // (el fondo cambia con un fundido: la imagen nueva en la otra capa y, cuando entra, se apaga la de antes)
     // (difuminada sin filtro: la imagen reducida a unos pocos píxeles y estirada, ui/fondoSuave.js. Con blur() de CSS a
@@ -1377,7 +1408,7 @@ export function frontonesMenu() {
       alJugar: (i) => fin(LISTA[i] || sel) });
     // (un tipo de cancha: al primero de los suyos)
     r.querySelectorAll('.frg-zonas button').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); const f = ZONAS.find(([k]) => k === b.dataset.z)?.[2], i = f ? LISTA.findIndex(f) : -1; if (i >= 0) car.elige(i, true); }));
-    const fin = (F) => { car.destroy(); removeEventListener('keydown', tecla, true); lgFuera(r); res(F); };
+    const fin = (F) => { car.destroy(); roN?.disconnect(); removeEventListener('keydown', tecla, true); lgFuera(r); res(F); };
     const tecla = teclasFila(car, () => fin(null), () => { if (sel) fin(sel); });
     addEventListener('keydown', tecla, true);
     r.addEventListener('click', (e) => {
@@ -1955,7 +1986,7 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     const COLOR = { circuito: '#ff8a3d', libre: '#b18cff', rey: '#ffd36a', frontones: '#3fd39a', retos: '#ffc94d', entrenar: '#5ad1ff', camara: '#b18cff', pelotaris: '#5c8dff', camps: '#ff4fc8' };
     const fondo = (k, ar, grande) => { const u = (grande && FONDOS_M[k]) || FONDOS[k]; if (!u) return ''; const e = encuadre(k, ar); return `--foto:url('${u}')${e ? `;--fsz:${e.size};--fpos:${e.pos}` : ''}`; };
     const txa2 = (n) => n ? `<span class="pm-tx" role="img" aria-label="${n} ${n === 1 ? 'txapela' : 'txapelas'}">${iconSVG('txapela', 16, 'cp-txi')}<b>${n}</b></span>` : '';
-    const dest = `<button type="button" class="pm-t pm-dest sel" data-a="${sigue.a}" data-f="${sigue.fondo || ''}" data-g="1" style="${fondo(sigue.fondo, 0.74, true)}">
+    const dest = `<button type="button" class="pm-t pm-dest sel" data-a="${sigue.a}" data-f="${sigue.fondo || ''}" data-g="1"${nit(sigue.fondo, FONDOS_M[sigue.fondo] ? 1280 : 896)} style="${fondo(sigue.fondo, 0.74, true)}">
         <span class="pm-kick"><span>${/Nueva/.test(sigue.fase) ? 'Nueva edición' : 'Continuar'}</span></span>${txa2(sigue.tx)}
         <span class="pm-pie"><small>${sigue.tag}</small><b>${sigue.name}</b><span class="pm-fase">${sigue.fase}${sigue.contra ? `<em> · ${sigue.contra}</em>` : ''}</span>${sigue.ronda || ''}</span>
         <span class="pm-ir">${eu ? 'Jolastu' : 'Jugar'}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></button>`;
@@ -1965,7 +1996,7 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     // Ahora seis, del mismo tamaño, en tres columnas y dos filas (de pie, en dos columnas, y se baja con el dedo): el bloque
     // de «Campeonatos», que repetía la pestaña de arriba, solo entra cuando hace falta para llenar la rejilla; con ocho,
     // cuatro columnas. Y el texto, en una línea, debajo del pelotari: nunca encima de él)
-    const tile = (it, i) => `<button type="button" class="pm-t pm-m" data-a="${it.a}" data-f="${it.fondo || ''}" style="--c:${COLOR[it.a] || '#ff4fc8'};--d:${0.04 * (i + 1)}s;${fondo(it.fondo, 1.1)}"><span class="pm-pie"><small>${it.tag}</small><b>${it.name}</b></span></button>`;
+    const tile = (it, i, sitio = '') => `<button type="button" class="pm-t pm-m" data-a="${it.a}" data-f="${it.fondo || ''}"${nit(it.fondo)} style="--c:${COLOR[it.a] || '#ff4fc8'};--d:${0.04 * (i + 1)}s;${sitio}${fondo(it.fondo, 1.1)}"><span class="pm-pie"><small>${it.tag}</small><b>${it.name}</b></span></button>`;
     const tCamps = { a: 'tab:camps', tag: `${camps.length} ${eu ? 'txapelketa' : 'en juego'}`, name: eu ? 'Txapelketak' : 'Campeonatos', fondo: camps.find(c => c !== sigue)?.fondo || 'parejas' };
     // (MÁS JUEGOS, EN OTRA PANTALLA. El autor, 20 dic 2026, noche: «en jugar, las cards quedan demasiado pequeñas por añadir el rey
     // de la pista… que se despliegue otra pantalla para ver el resto de juegos». Con el rey de la pista eran ocho modos en cuatro
@@ -1979,13 +2010,18 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     // de un propio bloque. Si es una página más, pero no en el propio bloque»—. La primera página, los seis modos que más se juegan, en
     // tres columnas y dos filas; la segunda, al lado, los demás —y Campeonatos—, en una fila y de alto entero para que no queden huecos.
     // Se pasa con el dedo o con la flecha del borde; con el mando o las flechas del teclado, al llegar a uno de la otra página)
-    const otros = modos.length > 6 ? [...modos.slice(6), tCamps] : [];
-    const mosaico = otros.length ? modos.slice(0, 6) : modos.length === 6 ? [...modos] : [...modos, tCamps], COLS = 3;
+    // (UN SOLO TAMAÑO DE BLOQUE —22 dic 2026; el autor, en el ordenador: «pelota en casa y campeonatos no tienen por qué tener el tamaño grande… no
+    // puede ser que tengamos un carrusel en el que pasemos de 6, un tamaño de cards, a 2 con otro tamaño de cards diferentes»—. La segunda página eran
+    // dos bloques de alto entero, el doble que los demás. Ahora todos van en la misma rejilla de dos filas, que se desliza de lado columna a columna:
+    // se ven tres columnas y la que falta entra al pasar, con sus bloques del mismo tamaño que el resto. Campeonatos, que repite la pestaña de arriba,
+    // solo entra cuando hace falta para que la última columna no se quede con un hueco)
+    const COLS = 3, bloques = modos.length % 2 ? [...modos, tCamps] : [...modos];
+    // (los seis primeros, en su orden de izquierda a derecha y de arriba abajo; los demás, por columnas)
+    const sitio = (i) => i < COLS * 2 ? `--gc:${i % COLS + 1};--gr:${(i / COLS | 0) + 1};` : `--gc:${COLS + 1 + ((i - COLS * 2) >> 1)};--gr:${(i - COLS * 2) % 2 + 1};`;
     const FLECHA = (d) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-    const pags = otros.length ? `<div class="pm-pag"><div class="pm-pista"><div class="pm-mos" style="--cols:${COLS}">${mosaico.map(tile).join('')}</div><div class="pm-mos pm-mos2" style="--cols:${otros.length}">${otros.map((it, i) => tile(it, i + 6)).join('')}</div></div>
-        <button type="button" class="pm-flecha pm-ant" data-pag="-1" aria-label="${eu ? 'Aurrekoak' : 'Anteriores'}" hidden>${FLECHA('M15 5l-7 7 7 7')}</button><button type="button" class="pm-flecha pm-sig" data-pag="1" aria-label="${eu ? 'Joko gehiago' : 'Más juegos'}">${FLECHA('M9 5l7 7-7 7')}</button></div>`
-      : `<div class="pm-mos" style="--cols:${COLS}">${mosaico.map(tile).join('')}</div>`;
-    const camp = (it, i) => `<button type="button" class="pm-t pm-c" data-a="${it.a}" data-f="${it.fondo || ''}" style="--d:${0.04 * i}s;${fondo(it.fondo, AR_PORT)}"><span class="pm-top"><small>${it.tag}</small>${txa2(it.tx)}</span><span class="pm-pie"><b>${it.name}</b><span class="pm-fase">${it.fase}</span>${it.contra ? `<span class="pm-contra">${it.contra}</span>` : ''}${it.ronda}</span></button>`;
+    const pags = `<div class="pm-pag"><div class="pm-pista" style="--cols:${COLS}">${bloques.map((it, i) => tile(it, i, sitio(i))).join('')}</div>
+        <button type="button" class="pm-flecha pm-ant" data-pag="-1" aria-label="${eu ? 'Aurrekoak' : 'Anteriores'}" hidden>${FLECHA('M15 5l-7 7 7 7')}</button><button type="button" class="pm-flecha pm-sig" data-pag="1" aria-label="${eu ? 'Joko gehiago' : 'Más juegos'}" hidden>${FLECHA('M9 5l7 7-7 7')}</button></div>`;
+    const camp = (it, i) => `<button type="button" class="pm-t pm-c" data-a="${it.a}" data-f="${it.fondo || ''}"${nit(it.fondo)} style="--d:${0.04 * i}s;${fondo(it.fondo, AR_PORT)}"><span class="pm-top"><small>${it.tag}</small>${txa2(it.tx)}</span><span class="pm-pie"><b>${it.name}</b><span class="pm-fase">${it.fase}</span>${it.contra ? `<span class="pm-contra">${it.contra}</span>` : ''}${it.ronda}</span></button>`;
     // (última hora: solo cosas de verdad, sacadas de tus campeonatos, de tu pelotari, de tus retos y de tu colección)
     const tu = tuPelotari(), media = pelotariRating(tusCualidades(), `${youName || ''} ${here || ''}`, 0).ovr;
     const noticias = [`${eu ? 'Zirkuitua' : 'El Circuito'}: ${(eu ? EC.escalon.eu : EC.escalon.es) || ''} · ${ord(EC.pos)} ${eu ? 'sailkapenean' : 'del escalafón'}`, ...camps.map(it => it.lock ? '' : /Nueva/.test(it.fase) ? `${it.name}: ${it.contra}` : /Fuera/.test(it.fase) ? '' : eu ? `${tr(it.name)}: ${tr(it.fase).toLowerCase()}, ${it.contra}` : `${it.name}: ${it.fase.toLowerCase()} ${it.contra}`),
@@ -2022,16 +2058,19 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
         f.push({ t, ar: h / w, pie: pt > 0 ? (pt - 6) / h : PIE_PORTADA }); filas.set(t.parentElement, f); }
       for (const f of filas.values()) {
         const pie = Math.min(0.8, Math.max(0.3, Math.min(...f.map(c => c.pie)), ...f.map(c => pieMinimo(c.t.dataset.f, c.ar))));
-        for (const c of f) { const e = enc(c.t.dataset.f, c.ar, pie); if (e) { c.t.style.setProperty('--fsz', e.size); c.t.style.setProperty('--fpos', e.pos); } } } };
+        for (const c of f) { const e = enc(c.t.dataset.f, c.ar, pie); if (e) { c.t.style.setProperty('--fsz', e.size); c.t.style.setProperty('--fpos', e.pos); } } }
+      // (y, ya con su medida, la imagen que le hace falta a cada bloque para verse nítida en esta pantalla; y las flechas de Jugar)
+      afinaFotos(r); flechas(); };
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => encuadra()) : null;
     if (ro) { for (const t of r.querySelectorAll('.pm-t[data-f]')) { ro.observe(t); const p = t.querySelector('.pm-pie'); if (p) ro.observe(p); } } else requestAnimationFrame(encuadra);
     document.fonts?.ready?.then(() => requestAnimationFrame(encuadra));   // (con la letra ya cargada, el texto mide lo suyo)
     // (las páginas de Jugar: la flecha de cada borde, solo si hay página a ese lado)
     const pista = r.querySelector('.pm-pista'), fl = [...r.querySelectorAll('.pm-flecha')];
-    const pagina = () => pista ? Math.round(pista.scrollLeft / Math.max(1, pista.clientWidth)) : 0;
-    const flechas = () => { if (!pista) return; const i = pagina(), n = pista.children.length; fl.forEach(b => { b.hidden = +b.dataset.pag < 0 ? i <= 0 : i >= n - 1; }); };
-    const aPagina = (i) => { if (!pista) return; i = Math.max(0, Math.min(pista.children.length - 1, i)); pista.scrollTo({ left: i * pista.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-      const t = pista.children[i]?.querySelector('.pm-t'); if (t) { t.focus({ preventScroll: true }); marca(t); } };
+    // (la flecha de cada borde, solo si queda algo por ese lado; al pulsarla, una pantalla de columnas más allá, y el foco al primero que entra)
+    const flechas = () => { if (!pista) return; const x = pista.scrollLeft, m = Math.max(0, pista.scrollWidth - pista.clientWidth); fl.forEach(b => { b.hidden = +b.dataset.pag < 0 ? x <= 4 : x >= m - 4; }); };
+    const aLado = (d) => { if (!pista) return; const w = pista.clientWidth, x0 = pista.scrollLeft, x = Math.max(0, Math.min(pista.scrollWidth - w, x0 + d * w)), ts = [...pista.children];
+      const dentro = (b, k) => b.offsetLeft >= k - 2 && b.offsetLeft + b.offsetWidth <= k + w + 2, t = ts.find(b => dentro(b, x) && !dentro(b, x0)) || ts.find(b => dentro(b, x));
+      pista.scrollTo({ left: x, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); if (t) { t.focus({ preventScroll: true }); marca(t); } };
     pista?.addEventListener('scroll', () => requestAnimationFrame(flechas), { passive: true });
     let pausa = false;
     const panes = [...r.querySelectorAll('.pm-pane')], tabs = [...r.querySelectorAll('.pm-tab')];
@@ -2049,7 +2088,7 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
       const vis = [...r.querySelectorAll('.pm-pane:not([hidden]) .pm-t')]; if (!vis.length) return;
       e.stopImmediatePropagation(); e.preventDefault();
       const i = vis.indexOf(r.querySelector('.pm-pane:not([hidden]) .pm-t.sel')), n = vis[(Math.max(0, i) + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : i < 0 ? 0 : -1) + vis.length) % vis.length];
-      n.focus({ preventScroll: true }); marca(n); const pg = pista ? [...pista.children].findIndex(x => x.contains(n)) : -1; if (pg >= 0 && pg !== pagina()) aPagina(pg), n.focus({ preventScroll: true }), marca(n); else n.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+      n.focus({ preventScroll: true }); marca(n); n.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
     };
     addEventListener('keydown', tecla, true);
     // (la colección se abre encima y, al cerrarla, el menú sigue ahí)
@@ -2060,7 +2099,7 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
         // (las leyendas se abren encima y, al cerrarlas, el menú sigue ahí)
         if (k === 'leyendas') { pausa = true; await leyendasPanel(); pausa = false; t.classList.toggle('aviso', sorteoListo() || !profile().sobreRegalo); return; }
         if (k === 'jugar' || k === 'camps') verTab(k); else fin(k); return; }
-      const pg = e.target.closest('[data-pag]'); if (pg) { aPagina(pagina() + +pg.dataset.pag); return; }
+      const pg = e.target.closest('[data-pag]'); if (pg) { aLado(+pg.dataset.pag); return; }
       const b = e.target.closest('[data-a]'); if (!b) return;
       if (b.dataset.a === 'tab:camps') { verTab('camps'); return; }
       // (Herri Pilota: sus Ajustes, encima del menú, que sigue ahí al cerrarlos; web/pilotaAjustes.js)
@@ -2125,13 +2164,13 @@ function cssMenuD() {
 .pm-medio{flex:1 1 auto;min-height:0;display:flex}
 .pm-pane{flex:1 1 auto;min-width:0;min-height:0}.pm-pane[hidden]{display:none!important}
 .pm-jugar{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.6fr);gap:8px}
-/* (JUGAR EN PÁGINAS —21 dic 2026, tarde; el autor: «no quiero que estén los 3 juegos dentro de un propio bloque. Si es una página más»—:
-   la pista se pasa de lado, página a página, con el dedo o con las flechas de los bordes; cada página, su rejilla de bloques iguales) */
+/* (JUGAR, DE LADO —21 dic 2026, tarde; el autor: «no quiero que estén los 3 juegos dentro de un propio bloque. Si es una página más»; y el 22:
+   «no puede ser que… pasemos de 6, un tamaño de cards, a 2 con otro tamaño»—: una sola rejilla de dos filas que se pasa de lado, columna a
+   columna, con el dedo, con dos dedos en el trackpad o con las flechas de los bordes; todos los bloques, iguales) */
 .pm-pag{position:relative;min-width:0;min-height:0;display:flex}
-.pm-pista{flex:1 1 auto;min-width:0;display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;border-radius:10px}
+.pm-pista{position:relative;flex:1 1 auto;min-width:0;display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,minmax(0,1fr));grid-auto-columns:calc((100% - (var(--cols,3) - 1) * 8px) / var(--cols,3));gap:8px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;border-radius:10px}
 .pm-pista::-webkit-scrollbar{display:none}
-.pm-pista>.pm-mos{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always}
-.pm-mos.pm-mos2{grid-template-rows:minmax(0,1fr)}
+.pm-pista>.pm-t{grid-column:var(--gc,auto);grid-row:var(--gr,auto);scroll-snap-align:start}
 .pm-flecha{position:absolute;top:50%;z-index:2;display:grid;place-items:center;width:44px;height:44px;margin-top:-22px;padding:0;border:2px solid rgba(255,255,255,.75);border-radius:50%;background:rgba(15,6,35,.72);color:#fff;cursor:pointer;box-shadow:0 6px 18px rgba(8,2,24,.5);transition:transform .15s,background .15s}
 .pm-flecha:hover,.pm-flecha:focus-visible{background:#ff4fc8;border-color:#fff;transform:scale(1.08);outline:none}
 .pm-sig{right:-6px}.pm-ant{left:-6px}.pm-flecha[hidden]{display:none}
@@ -2182,7 +2221,11 @@ function cssMenuD() {
 .pm-dia>span{position:relative;flex:1;min-height:0;margin:0 -12px;overflow:hidden;background:#1f4638 center/cover}.pm-dia>span::before{content:'';position:absolute;inset:0;background:rgba(12,10,8,.35)}.pm-dia img{position:absolute;top:3%;left:50%;height:78%;transform:translateX(-50%)}.pm-dia .dos img{height:66%;top:9%}.pm-dia .dos img:first-child{left:32%;transform:translateX(-50%) scaleX(-1)}.pm-dia .dos img:last-child{left:68%}
 .pm-c .pm-top{position:absolute;left:10px;right:10px;top:10px;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:6px}
 .pm-c .pm-top .pm-tx{position:static}
-.pm-c .pm-pie b{font-size:clamp(18px,5vh,24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm-c .pm-pie b{font-size:clamp(18px,8.6cqi,42px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* (EL NOMBRE DEL CAMPEONATO, A LA MEDIDA DE SU CARTA —22 dic 2026; el autor, en el ordenador: «Hay que hacer también más grandes el nombre de los
+   campeonatos. Promesas del 4,5, se ve muy pequeñito»—: el nombre no pasaba de 24 px aunque la carta midiera 450 de ancho. Ahora crece con ella, y lo
+   que lo acompaña —la ronda, el rival, el tipo—, un punto, sin alcanzarlo: en el móvil, lo de siempre) */
+.pm-c .pm-fase{font-size:clamp(14px,3.9cqi,19px)}.pm-c .pm-contra{font-size:clamp(13px,3.5cqi,17px)}.pm-c .pm-top small{font-size:clamp(12px,3.3cqi,16px)}
 /* (en Campeonatos, cada línea en una sola —el título, si no cabe, un punto más pequeño: titulo()—, para que el texto ocupe lo mismo
    en todas las cartas y los pelotaris salgan iguales; y en el móvil tumbado sin la barrita de la ronda, que ya dice «Cuartos de final») */
 .pm-c .pm-fase,.pm-c .pm-contra{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2193,7 +2236,7 @@ function cssMenuD() {
 .pm-rueda{display:flex;align-items:center;white-space:nowrap;animation:pm-cinta 30s linear infinite;font:600 14px/1 var(--f-body,system-ui),sans-serif;color:#e8e0ff}
 .pm-rueda>i,.pm-copia>i{padding:0 14px;color:#ff8fdc;font-style:normal}
 .pm-copia{display:flex;align-items:center}
-@media (orientation:portrait){.pm-top-bar{flex-wrap:wrap;row-gap:4px}.pm-top-bar .pm-tabs{order:3;flex:1 1 100%;justify-content:space-between}.pm-tab{padding:0 clamp(3px,1.2vw,8px);font-size:clamp(13px,3.8vw,16px)}.pm-der{order:2;margin-left:auto;flex:0 1 auto;justify-content:flex-end}.pm-jugar{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(200px,1fr) auto;overflow-y:auto}.pm-mos{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:clamp(170px,56vw,280px)}.pm-pag{display:block}.pm-pista{display:block;overflow:visible}.pm-pista>.pm-mos+.pm-mos{margin-top:8px}.pm-mos.pm-mos2{grid-template-rows:none}.pm-flecha{display:none}.pm-mos.pm-mos1{flex:none;grid-template-rows:none}}
+@media (orientation:portrait){.pm-top-bar{flex-wrap:wrap;row-gap:4px}.pm-top-bar .pm-tabs{order:3;flex:1 1 100%;justify-content:space-between}.pm-tab{padding:0 clamp(3px,1.2vw,8px);font-size:clamp(13px,3.8vw,16px)}.pm-der{order:2;margin-left:auto;flex:0 1 auto;justify-content:flex-end}.pm-jugar{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(200px,1fr) auto;overflow-y:auto}.pm-mos{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:clamp(170px,56vw,280px)}.pm-pag{display:block}.pm-pista{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-columns:auto;grid-auto-rows:clamp(170px,56vw,280px);overflow:visible}.pm-pista>.pm-t{grid-column:auto;grid-row:auto}.pm-flecha{display:none}.pm-mos.pm-mos1{flex:none;grid-template-rows:none}}
 @media (prefers-reduced-motion:reduce){.pm-t,.pm-t.sel::before{animation:none}.pm-rueda{animation:none}.pm-pista{scroll-behavior:auto}}`;
   document.head.appendChild(st);
 }
