@@ -1285,6 +1285,19 @@ export class PelotaHud {
     if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(mira); ro.observe(c); for (const h of c.children) ro.observe(h); p._ro = ro; }
     requestAnimationFrame(mira); return p;
   }
+  // (EN EL ORDENADOR, A LO GRANDE —22 dic 2026; el autor: «en la versión de ordenador se te queda muy pequeña la información. Estoy viendo los datos del
+  // final de partido y hay muchísimo espacio que puedes aprovechar. Está todo como demasiado pequeño»—. Medido a 1920 × 1080: el resumen ocupaba tres
+  // cuartos del ancho y menos de la mitad del alto. Con ratón, el panel crece entero —letra, cifras y botones a la vez— hasta llenar el 90 % del
+  // ancho o el 88 % del alto, lo que llegue antes; en el móvil y la tableta, como estaba. Se vuelve a medir si cambia la ventana o lo de dentro)
+  llena(p = this.panelEl) {
+    const c = p?.firstElementChild; if (!c || typeof matchMedia !== 'function' || !matchMedia('(hover:hover) and (pointer:fine)').matches) return;
+    let pend = 0; const mide = () => { pend = 0; if (!c.isConnected) { removeEventListener('resize', pide); ro?.disconnect(); return; }
+      const z0 = +c.style.zoom || 1, P = p.getBoundingClientRect(), r = c.getBoundingClientRect(); if (!r.width || !r.height) return;
+      const z = innerWidth < 1000 || innerHeight < 600 ? 1 : Math.max(1, Math.min(P.width * 0.9 / (r.width / z0), P.height * 0.88 / (r.height / z0), 2.4));
+      if (Math.abs(z - z0) > 0.02) c.style.zoom = z > 1.04 ? z.toFixed(3) : ''; };
+    const pide = () => { if (!pend) pend = requestAnimationFrame(mide); }, ro = typeof ResizeObserver === 'function' ? new ResizeObserver(pide) : null;
+    if (ro) for (const h of c.children) ro.observe(h); addEventListener('resize', pide); pide();
+  }
   // (se desvanece mientras entra lo siguiente, el VS o el saque: antes se quitaba de golpe y asomaba un momento la cancha)
   closePanel() { const p = this.panelEl; if (p) { this.panelEl = null; p._ro?.disconnect(); p.classList.add('pel-fuera'); setTimeout(() => p.remove(), 220); } this.root.classList.remove('paneled'); }
   controls(on) { for (const s of ['.pel-stick', '.pel-btns', '.pel-stickhint']) { const e = this.$(s); if (e) e.style.visibility = on ? '' : 'hidden'; } }

@@ -1774,6 +1774,7 @@ export class PelotaMatch {
     const bts = `${this.o.back === 'torneo' || this.rey ? '' : `<button class="pel-go alt" data-pel-again>${RE ? RT.otra : t.again}</button>`}<button class="pel-go" data-pel-cont>${this.o.back === 'retos' ? RT.cont : cont}</button>`;
     const p = this.hud.panel(`<div class="rsm${e.win ? ' gana' : ''}"><div class="rsm-cab"><div>${this.o.comp ? `<small>${esc(this.o.comp)}</small>` : ''}<h2>${RE || reto ? esc(RT.name?.[RE?.kind] || L.reto) : L.fin}</h2></div>${chips ? `<div class="rsm-chips">${chips}</div>` : ''}</div>
       <div class="rsm-cu"><section class="rsm-b rsm-res">${izq}</section><div class="rsm-col">${est}${gano ? this.xpB(gano) + this.misB(gano.misiones) : ''}<div class="pel-row rsm-bts">${bts}</div></div></div></div>`);
+    this.hud.llena?.(p);   // (en el ordenador, a lo grande: hud.js)
     tap(p, (b) => {
       if (b.hasAttribute('data-pel-again')) {   // (la revancha, también con su elección de material)
         this.newGame(); try { this.o.onEvent?.({ type: 'nuevo' }); } catch (er) { /* nada */ }   // (el marcador de la pared, a cero: game/fronton.js)

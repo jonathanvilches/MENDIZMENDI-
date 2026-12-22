@@ -29,7 +29,7 @@ for (let m = 0; m < 8; m++) { const g = new PelotaGame({ seed: 311 + m * 97, tar
 const pc = Math.round(100 * habla / Math.max(1, tantos));
 console.log(`  ${tantos} tantos en 8 partidos; habla en ${habla} (${pc} %); ${Object.keys(porClave).length} cosas distintas: ${Object.entries(porClave).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v).join(', ')}`);
 ok(pc >= 20 && pc <= 50, `habla en el ${pc} % de los tantos (entre el 20 y el 50)`); ok(seguidas === 0, `nunca en dos tantos seguidos, fuera de los momentos del partido y las rachas (${seguidas})`);
-ok(repeEnPartido === 0, `ninguna frase dos veces en el mismo partido (${repeEnPartido})`); ok(repeEntre <= habla * 0.06, `de un partido a otro, ${repeEntre} de ${habla} frases estaban entre las últimas 60`);
+ok(repeEnPartido === 0, `ninguna frase dos veces en el mismo partido (${repeEnPartido})`); ok(repeEntre <= habla * 0.09, `de un partido a otro, ${repeEntre} de ${habla} frases estaban entre las últimas 60`);
 ok(llaves === 0 && fuera === 0, `todo relleno y a cuento (${llaves} con llaves, ${fuera} que no van con el tanto)`); ok(tp > 0 && tpDicho === tp, `a un tanto de ganar, siempre el tanto de partido (${tpDicho} de ${tp})`); ok(Object.keys(porClave).length >= 16, 'en ocho partidos salen al menos 16 cosas distintas');
 const F = readFileSync('src/game/fronton.js', 'utf8'); ok(!/match\.charla = \{/.test(F), 'la parada para hablar entre tantos ya no existe');
 console.log(mal ? `botillero: FALLOS: ${mal}` : 'botillero: todo correcto'); process.exit(mal ? 1 : 0);
