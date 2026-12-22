@@ -30,7 +30,7 @@ const EU = {
   'Abre el menú del navegador, toca Compartir y luego «Añadir a pantalla de inicio».': 'Ireki nabigatzailearen menua, ukitu Partekatu eta gero «Gehitu hasierako pantailan».',
   'Abre el menú del navegador (los tres puntos) y toca «Instalar app» o «Añadir a pantalla de inicio».': 'Ireki nabigatzailearen menua (hiru puntuak) eta ukitu «Instalatu aplikazioa» edo «Gehitu hasierako pantailan».',
   'Abre el menú (las tres rayas), toca «Añadir página a» y luego «Pantalla de inicio».': 'Ireki menua (hiru marrak), ukitu «Gehitu orria hona» eta gero «Hasierako pantaila».',
-  'Abre Herrizherri en el ordenador: el mando se conecta solo en cuanto esté.': 'Ireki Herrizherri ordenagailuan: agintea berez konektatuko da prest dagoenean.',
+  'Abre el juego en el ordenador: el mando se conecta solo en cuanto esté.': 'Ireki jokoa ordenagailuan: agintea berez konektatuko da prest dagoenean.',
   '¡Todas hechas!': 'Denak eginda!', 'sello conseguido': 'zigilua lortuta', 'completa todas para ganar el sello': 'osatu denak zigilua irabazteko', 'Con': 'Nork:', 'Cerrar': 'Itxi',
 };
 let LANG = (navigator.language || 'es').toLowerCase().startsWith('eu') ? 'eu' : 'es';
@@ -41,6 +41,13 @@ const traduce = () => {
 };
 const $ = (s) => document.querySelector(s);
 traduce();
+
+// ---------- de qué juego es mando ----------
+// (cada juego, con su nombre: el que trae el enlace del QR —j=pilota—, el que dice el ordenador al conectar y, al abrir la app sola, el último. 22 dic 2026;
+// el autor: «Hay que desvincular un juego de otro»: abierta desde Herri Pilota, esta página decía «Herrizherri»)
+const JGO = 'herrizherri-mando-juego', NOMBRE = { pilota: 'Herri Pilota', herriz: 'Herriz Herri' };
+function ponJuego(j) { if (!NOMBRE[j]) return; try { localStorage.setItem(JGO, j); } catch (e) { /* sin guardar */ } document.getElementById('jgo').textContent = NOMBRE[j]; document.title = NOMBRE[j] + ' · Mando'; }
+{ let j = new URLSearchParams(location.search).get('j'); if (!j) { if (/^#?\w{5}\./.test(location.hash)) j = 'herriz'; else try { j = localStorage.getItem(JGO); } catch (e) { /* sin leer */ } } ponJuego(j); }
 
 // ---------- el saludo: el mismo archivo que usa el ordenador (src/mando/senal.js, publicado al lado de esta página) ----------
 // (con la hora detrás: nunca una copia guardada de una versión anterior; sin internet, conectar avisa)
@@ -112,7 +119,7 @@ async function conectar() {
   espera = setTimeout(() => {
     if (conectado || yo !== intento) return;
     // (el ordenador de siempre aún no tiene el juego abierto: se sigue esperando, sin error)
-    if (auto) { limpia(); msg('Abre Herrizherri en el ordenador: el mando se conecta solo en cuanto esté.'); otra = setTimeout(() => { if (auto && !conectado && document.visibilityState === 'visible') conectar(); }, 3000); return; }
+    if (auto) { limpia(); msg('Abre el juego en el ordenador: el mando se conecta solo en cuanto esté.'); otra = setTimeout(() => { if (auto && !conectado && document.visibilityState === 'visible') conectar(); }, 3000); return; }
     limpia(); msg(NOHAY, true); pantalla(false); vista(false);
   }, fuerte ? 30000 : 120000);   // (con el código a mano, tiempo para aceptar en el ordenador)
 }
@@ -191,7 +198,7 @@ setInterval(() => { if (relevo && conectado && performance.now() - oido > 8000) 
 // lo que dice el ordenador
 let C = { m: 'menu', tit: '', pal: '', mira: false, tac: true, b: {}, fijo: [], esp: [] }, ctxK = '', demo = false, MIS = null;
 function del(m) {
-  if (m.t === 'hola') { LANG = m.lang === 'eu' ? 'eu' : 'es'; rapOk = !!m.rapido; abreRapido(); traduce(); pinta(); pintaMis(); }
+  if (m.t === 'hola') { if (m.juego) ponJuego(m.juego); LANG = m.lang === 'eu' ? 'eu' : 'es'; rapOk = !!m.rapido; abreRapido(); traduce(); pinta(); pintaMis(); }
   else if (m.t === 'ctx') { const k = JSON.stringify(m); if (k === ctxK) return; const igual = forma(m) === forma(C) && ctxK; ctxK = k; C = m; if (igual) retoca(); else { soltarTodo(); pinta(); } }
   else if (m.t === 'mis') { MIS = m.lista?.length ? m : null; pintaMis(); estado(); }
   else if (m.t === 'pareja') { if (m.code === code && SECRETO.test(m.secreto || '')) { const s = sesion(); guarda({ ...s, code, secreto: m.secreto }); emparejar({ code, secreto: m.secreto, yo: s.yo }); } }

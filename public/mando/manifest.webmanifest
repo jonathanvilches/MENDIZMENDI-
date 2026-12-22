@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Herrizherri · Mando",
+  "name": "Mando",
   "short_name": "Mando",
-  "description": "El móvil como mando para jugar a Herrizherri en el ordenador.",
+  "description": "El móvil como mando para jugar en el ordenador.",
   "lang": "es",
   "start_url": "index.html",
   "scope": "./",

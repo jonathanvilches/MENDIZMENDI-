@@ -7,7 +7,8 @@
 //  · R3 OBEDECE: el brazo y la pierna que se ven no se quedan a más de 25° de la postura que se les pide más de 0,35 s (los brazos doblados)
 //  · R4 PARPADEO: codos, manos, rodillas y pies no van, vuelven y vuelven a ir —más de 1 cm cada vez— en menos de 7 centésimas (cambiar de sentido una
 //    vez, sí: es el final del balanceo de correr); más de 5 cm, ni una vez, y los pequeños, menos de 1 cada 4 s de partido y pelotari
-//  · R5 SALTOS: ninguna mano ni pie se mueve de una imagen a otra a más de 32 m/s respecto a la cadera (la de un pelotari, pegando, no pasa de 25)
+//  · R5 SALTOS: ninguna mano ni pie se mueve de una imagen a otra a más de 32 m/s respecto a la cadera (la de un pelotari, pegando, no pasa de 25); y en
+//    las demás figuras —jueces y botilleros—, a más de 14 (al juez que se giraba se le subía el pie hasta la cadera y bajaba de golpe)
 //  · R6 PELOTA AGARRADA: mientras la lleva en la mano —esperando, yendo al saque, balanceándola—, a menos de 5 mm de su sitio entre los dedos (el autor, el
 //    mismo día: «cuando va a sacar, la pelota no la tiene agarrada con la mano. La pelota sale y entra de la mano»)
 // Uso: node tools/prueba-ritmo.mjs   URL=http://127.0.0.1:5190 (la web compilada). Unos 2 minutos. Acaba con «mal []» y «errores []».
@@ -51,14 +52,20 @@ async function caso([FPS, JIT]) {
       // (la pelota del saque, en la mano de quien la lleva)
       const RP = Ma.ritoInfo?.(), rito = RP && RP.r.fase !== 'recibido', q = rito ? RP.quien : g.serverP?.();
       if (/^serve/.test(g.phase) && Ma.bolaEn === 'mano') { const B = S[q]?.c._bolaMano; if (B?.h) { D.agarrada++; const h = B.h.localToWorld(V.copy(B.l)).distanceTo(Ma.court.ball.getWorldPosition(new T.Vector3())); D.peor.hueco = Math.max(D.peor.hueco, +(h * 1000).toFixed(1)); if (h > 0.005) apunta('R6', `${tag(S[q].c)}: ${q} lleva la pelota a ${(h * 100).toFixed(1)} cm de su mano`); } } };
+    // (las demás figuras de la cancha)
+    const OTRAS = []; (G0.altScene || G0.scene).traverse(o => { const c = o.userData?.glbChar; if (!c || c === S.you.c || c === S.rival.c || OTRAS.some(x => x.c === c)) return; const B = []; c.root.traverse(q => { if (q.isBone && /(Hips|ForeArm|Hand|Leg|Foot)$/.test(q.name)) B.push(q); }); const hip = B.find(q => /Hips$/.test(q.name)); if (hip) OTRAS.push({ c, hip, B: B.filter(q => q !== hip), p: new Map(), nom: 'figura ' + (OTRAS.length + 1) }); }); D.otras = OTRAS.length;
+    const FR = new T.Frustum(), MF = new T.Matrix4(), SF = new T.Sphere();
+    window.__miraOtras = (dt) => { Ma.cam.updateMatrixWorld(); FR.setFromProjectionMatrix(MF.multiplyMatrices(Ma.cam.projectionMatrix, Ma.cam.matrixWorldInverse)); for (const X of OTRAS) { X.hip.getWorldPosition(SF.center); SF.radius = 1; let ve = FR.intersectsSphere(SF);   // (solo a la vista: fuera de cámara se quedan quietas para no gastar, y se ponen al día al volver)
+      for (let z = X.c.root; z; z = z.parent) if (!z.visible) ve = false; if (!ve) { X.p.clear(); continue; } X.c.root.updateMatrixWorld(true); const h = V.setFromMatrixColumn(X.hip.matrixWorld, 0).length();
+      for (const o of X.B) { const a = X.hip.worldToLocal(V.setFromMatrixPosition(o.matrixWorld)).multiplyScalar(h).clone(), P = X.p.get(o); if (P) { const v = a.distanceTo(P) / Math.max(dt, 1 / 144); if (v > 14) apunta('R5', `${g.phase} t${D.s.toFixed(1)}: ${X.nom} ${o.name.replace('mixamorig', '')} a ${v.toFixed(0)} m/s [${X.c.oneShot?.name || X.c.currentName}]`); } X.p.set(o, a); } } };
     window.__corre = (N, FPS, JIT) => { for (let i = 0; i < N; i++) { if (Ma.hud?.panelEl) Ma.hud.closePanel(); if (Ma.replay) Ma.replay = null; const r = Math.random(), dt = JIT ? (r < 0.15 ? 0.0012 : r < 0.25 ? 0.035 : (0.6 + 0.8 * Math.random()) / FPS) : 1 / FPS;
-      rt.elapsed += dt; rt.step(dt, G0, rt.input); D.n++; D.s += dt; if (g.phase === 'rally') D.juego += dt; window.__mira(dt); } return D.juego; };
+      rt.elapsed += dt; rt.step(dt, G0, rt.input); D.n++; D.s += dt; if (g.phase === 'rally') D.juego += dt; window.__mira(dt); window.__miraOtras(dt); } return D.juego; };
     return Ma.names?.rival || '';
   }, ROTO);
   // (se cuenta el tiempo con la pelota en juego)
   const t1 = Date.now(); let s = 0; while (s < SEG && Date.now() - t1 < TOPE) s = await p.evaluate(([N, F, J]) => window.__corre(N, F, J), [40, FPS, JIT]);
   const D = await p.evaluate(() => window.__ritmo); await p.close();
-  console.log(`${nom} imágenes/s contra ${quien}: ${D.n} imágenes, ${D.juego.toFixed(0)} s de juego de ${D.s.toFixed(0)}, golpes ${Object.keys(D.golpes).length}; peor tamaño ×${D.peor.tam}, lejos de su postura ${D.peor.lejos.toFixed(2)} s, parpadeo ${(D.peor.salto * 100).toFixed(1)} cm, ${D.temblor.you}/${D.temblor.rival} veces, mano a ${D.peor.v} m/s, pelota agarrada ${D.agarrada} imágenes a ${D.peor.hueco} mm (${seg()} s)`);
+  console.log(`${nom} imágenes/s contra ${quien}: ${D.n} imágenes, ${D.juego.toFixed(0)} s de juego de ${D.s.toFixed(0)}, golpes ${Object.keys(D.golpes).length}; peor tamaño ×${D.peor.tam}, lejos de su postura ${D.peor.lejos.toFixed(2)} s, parpadeo ${(D.peor.salto * 100).toFixed(1)} cm, ${D.temblor.you}/${D.temblor.rival} veces, mano a ${D.peor.v} m/s, pelota agarrada ${D.agarrada} imágenes a ${D.peor.hueco} mm, ${D.otras} figuras más (${seg()} s)`);
   for (const k of ['R1', 'R2', 'R3', 'R4', 'R5', 'R6']) if (D.c[k]) M(`${nom} ${k} ×${D.c[k]}: ${D[k].join(' | ')}`);
   for (const w of ['you', 'rival']) if (D.temblor[w] > Math.max(4, D.s / 4)) M(`${nom} R4 temblor: ${w} ${D.temblor[w]} veces en ${D.s.toFixed(0)} s`);
   if (D.juego < Math.min(SEG, 6)) M(`${nom}: solo ${D.juego.toFixed(1)} s de juego, no vale como prueba`);

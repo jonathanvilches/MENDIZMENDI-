@@ -11,6 +11,7 @@ import { ctxActual, ctxMovil, misMovil, seguirMision } from './contextos.js';
 import { mueve, clic, rueda, pulsar } from './cursor.js';
 import { isEU } from '../i18n.js';
 import { el } from '../util/html.js';
+import { PILOTA } from '../web/pilota.js';
 
 const WEB = 'https://jonathanvilches.github.io/MENDIZMENDI-/';
 const LETRAS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';   // (sin 0/O ni 1/I/L, que se confunden al escribirlos)
@@ -71,7 +72,8 @@ const css = () => { if (cssOn) return; cssOn = true; const s = document.createEl
 function urlMando() {
   const q = new URLSearchParams(location.search);
   const base = q.get('mandoweb') || (/^https?:$/.test(location.protocol) && !/claude|usercontent/.test(location.hostname) ? new URL('./', document.baseURI).href : WEB);   // (con baseURI: Herri Pilota, en herri-pilota/, lleva <base href="../"> y el mando está en mando/, al lado del juego; con location.href el QR llevaba a herri-pilota/mando/, que no existe)
-  return `${base}mando/index.html${SENAL_PRUEBA ? '?' + SENAL_PRUEBA : ''}#${S.code}.${S.secreto}`;   // (con index.html: el servidor de pruebas, sin él, da la portada del juego; detrás del «#», que no va a ningún servidor, el secreto)
+  const par = [PILOTA && 'j=pilota', SENAL_PRUEBA].filter(Boolean).join('&');   // (j: el juego que manda, para que la página lleve su nombre)
+  return `${base}mando/index.html${par ? '?' + par : ''}#${S.code}.${S.secreto}`;   // (con index.html: el servidor de pruebas, sin él, da la portada del juego; detrás del «#», que no va a ningún servidor, el secreto)
 }
 
 // ---------- la conexión ----------
@@ -154,7 +156,7 @@ function rapido(dc) { dc.onmessage = (e) => { let m; try { m = JSON.parse(e.data
 // conectado: el panel lo dice, el móvil recibe el idioma y sus botones, y el panel se cierra solo (y sabe que puede abrir
 // el canal rápido: uno de antes no lo conoce). Solo el que estaba abierto al conectar: uno abierto después, para olvidar
 // el móvil, se queda
-function listo() { S.estado = 'ok'; S.ctx = S.mis = ''; ultimo.clear(); mandoMovil(true); envia({ t: 'hola', lang: isEU() ? 'eu' : 'es', rapido: true });
+function listo() { S.estado = 'ok'; S.ctx = S.mis = ''; ultimo.clear(); mandoMovil(true); envia({ t: 'hola', lang: isEU() ? 'eu' : 'es', rapido: true, juego: PILOTA ? 'pilota' : 'herriz' });
   guardar({ code: S.code, secreto: S.secreto, emparejado: true }); pareja(); pinta(); const u = S.ui; setTimeout(() => { if (u && S.ui === u && S.estado === 'ok' && !S.pide) cierraPanel(); }, 1600); }
 // (el móvil se queda con este ordenador: el código y su secreto, solo por la conexión directa, que va cifrada de punta a
 // punta; si entró con el código a mano, la próxima vez entra directamente, sin pedir permiso)
