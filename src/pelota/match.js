@@ -3476,6 +3476,7 @@ export class PelotaMatch {
         const BR = D.brazos ||= {}, bebe = /^Bebe/.test(side.rig?.char?.oneShot?.name || '');
         BR[who] = (BR[who] ?? 1) + ((bebe ? 0 : 1) - (BR[who] ?? 1)) * Math.min(1, dt * 5);
         try { posturaSentado(T, side.obj, D.w[who] || 0, Math.sin(yw), Math.cos(yw), { asiento: as, atento: frente, dt, brazos: BR[who] }); } catch (e) { console.warn('silla', e); }
+        try { if (!bebe && side.rig?.char) this.o.tacosSentado?.(side.rig.char, dt, (D.w[who] || 0) * BR[who]); } catch (e) { console.warn('tacos', e); }   // (apretándose los tacos, palma con palma; game/fronton.js)
         // (el trago, encima de la postura sentada: la mano de la botella, del muslo a la boca)
         try { side.rig?.char?.beberPost?.(); } catch (e) { console.warn('trago', e); }
       }

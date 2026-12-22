@@ -1111,16 +1111,23 @@ function grosorSoloPalma(R, T, s) {
   const M = T['M' + s]; manoEjes(M, _tkD, _tkN); const w = M.ha.getWorldPosition(_tkH); let mx = 0;
   for (const [m, i] of V[s]) mx = Math.max(mx, m.getVertexPosition(i, _tkP).applyMatrix4(m.matrixWorld).sub(w).dot(_tkN)); return mx;
 }
+export const tacosSentado = (ch, dt, w) => tacosLimpio(ch, dt, w);
 function centroPalma(M, h, out) { M.ha.getWorldPosition(_tkH); return out.copy(M.mid.getWorldPosition(out)).sub(_tkH).normalize().multiplyScalar(h).add(_tkH); }
-function tacosLimpio(ch, dt) {
+// (Y SENTADO EN EL DESCANSO —22 dic 2026; el autor: «cuando el pelotari está sentado y le está hablando el botillero, las manos, en vez de tenerlas
+// en forma de garra, que esté tocándose los tacos, tocando palma con palma»—: lo mismo, sin gesto: sent, lo sentado que está, de 0 a 1. Las manos se
+// juntan sobre los muslos, aprieta tres veces y se quedan quietas un rato, palma con palma; así todo el descanso. match.js lo pide después de
+// poner la postura de sentado, que lleva ella los brazos)
+function tacosLimpio(ch, dt, sent = 0) {
   const R = ch?.root; if (!R) return; const os = ch.oneShot;
   const T = ch._tacos ||= (() => { const o = { lado: null, n: 0, g: {} }; R.traverse(b => { if (b.isBone) for (const n of ['LeftArm', 'LeftForeArm', 'LeftHand', 'LeftHandIndex1', 'LeftHandMiddle1', 'LeftHandPinky1', 'RightArm', 'RightForeArm', 'RightHand', 'RightHandIndex1', 'RightHandMiddle1', 'RightHandPinky1']) if (!o[n] && new RegExp('(^|:|rig)' + n + '$').test(b.name)) o[n] = b; });
     for (const s of ['Left', 'Right']) o['M' + s] = { fo: o[s + 'ForeArm'], ha: o[s + 'Hand'], idx: o[s + 'HandIndex1'], mid: o[s + 'HandMiddle1'], pin: o[s + 'HandPinky1'], der: s === 'Right' }; return o; })();
-  if (!TACOS_CLIP.test(os?.name || '') || !T.LeftHand || !T.RightHand || !T.LeftHandMiddle1 || !T.RightHandMiddle1 || !T.LeftArm || !T.RightArm || !T.LeftHandIndex1 || !T.RightHandIndex1) { T.lado = null; return; }
+  if (!sent && ch.sentado) return;
+  if ((!sent && !TACOS_CLIP.test(os?.name || '')) || !T.LeftHand || !T.RightHand || !T.LeftHandMiddle1 || !T.RightHandMiddle1 || !T.LeftArm || !T.RightArm || !T.LeftHandIndex1 || !T.RightHandIndex1) { T.lado = null; T.sT = 0; return; }
   if (!T.lado) { T.n++; T.lado = T.n % 2 ? 'Left' : 'Right'; T.med = 0; }   // (cada vez, la otra mano)
   // (lo que abulta cada palma, desde la primera imagen: la palma va con el hueso de la mano, y se mide igual en cualquier postura)
   if (T.g.Left == null) { R.updateMatrixWorld(true); for (const s of ['Left', 'Right']) T.g[s] = grosorSoloPalma(R, T, s) ?? 0.03; }
-  const t = (os.d || 0) - (os.t || 0), k = _tkSs(0.12, 0.42, t) * (1 - _tkSs(1.5, 1.8, t)); if (k < 0.01) return;   // (el clip dura 2 s)
+  if (sent) T.sT = (T.sT || 0) + dt;
+  const t = sent ? T.sT % 4.6 : (os.d || 0) - (os.t || 0), k = sent ? sent * _tkSs(0.1, 0.7, T.sT) : _tkSs(0.12, 0.42, t) * (1 - _tkSs(1.5, 1.8, t)); if (k < 0.01) return;   // (el clip dura 2 s)
   const re = T.lado, ap = re === 'Left' ? 'Right' : 'Left', sg = re === 'Left' ? 1 : -1, Mr = T['M' + re], Mp = T['M' + ap];
   R.updateMatrixWorld(true);
   // (los ejes del cuerpo: adelante, en horizontal, y su izquierda; y el largo del brazo, para los de otra talla)
@@ -1135,7 +1142,9 @@ function tacosLimpio(ch, dt) {
   // (la que aprieta: encima, palma contra palma, los dedos adelante y algo hacia el otro lado, que viene del suyo. Cada apretón, un tercio de
   // segundo: baja hasta tocar, se desliza hacia los dedos de la otra y vuelve a subir)
   const ss = (x) => x * x * (3 - 2 * x), ph = (t - 0.45) * 3, f = ph - Math.floor(ph), dentro = ph >= 0 && ph < 3;
-  const lev = (dentro ? (f < 0.35 ? 0.016 * (1 - ss(f / 0.35)) : f < 0.7 ? 0 : 0.016 * ss((f - 0.7) / 0.3)) : 0.016) + 0.07 * (1 - k);
+  // (sentado, entre apretón y apretón se quedan juntas: la de encima apoyada, sin separarse)
+  const suelta = sent && !(dentro && (f < 0.35 ? ph >= 1 : ph < 2)) ? 0.004 : 0.016;
+  const lev = (dentro ? (f < 0.35 ? suelta * (1 - ss(f / 0.35)) : f < 0.7 ? 0 : suelta * ss((f - 0.7) / 0.3)) : suelta) + 0.07 * (1 - k);
   const desl = dentro ? (f < 0.35 ? 0 : f < 0.7 ? 0.02 * ss((f - 0.35) / 0.35) : 0.02 * (1 - ss((f - 0.7) / 0.3))) : 0;
   const g = (T.g[re] ?? 0.026) + (T.g[ap] ?? 0.026) + 0.002;
   _tkNp.copy(_tkN).negate(); _tkDp.copy(_tkF).addScaledVector(_tkI, sg * 0.35); _tkDp.addScaledVector(_tkNp, -_tkDp.dot(_tkNp)).normalize();
@@ -2170,6 +2179,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     })();
     try { match = G.pelotaMatch = new PelotaMatch({
       THREE, court: fronton.court, camera: G.camera, lang: isEU() ? 'eu' : 'es', mode, target, tBase, level, fixedLevel, rivalStats: rStats,
+      tacosSentado: PILOTA_APP ? tacosSentado : null,
       you: { obj: P.obj, sombra: P.blob, name: tuNombre, town: yo?.town || '', animate: animYou, rig, girl: yo ? pelotariGirl(yo.name) : ella },   // (rig: su esqueleto, para el dorsal y la elección de material; pelota/dorsal.js, cestano3d.js)   // (sombra: la redonda de los móviles, que en primera persona se esconde)
       rival: { obj: rival.obj, name: rivName, animate: animRival, rig: red, girl: pelotariGirl(rivName) },
       onEnd: (r) => done(r), onExit: (r) => done(r),

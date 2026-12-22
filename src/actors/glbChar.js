@@ -4044,7 +4044,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
         { const lb = GE && c.manoBebe(); if (lb) q[lb] = c.dedos.lados?.[lb]?.poses?.botella ? 'botella' : 'mango'; }   // (bebiendo, la mano alrededor de la botella)
         if (c.dedos.pedidos.R === 'mango') q.R = 'mango';
         if (st.apreton) q.R = c.dedos.lados?.R?.poses?.apreton ? 'apreton' : 'mango';   // (dándose la mano al acabar: match.js, manosFin)
-        if (c.sentado) { const k = c.dedos.lados?.R?.poses?.carrera ? 'carrera' : 'relajada'; q.R ||= k; q.L ||= k; }   // (sentado en el descanso, las manos sueltas, a medio cerrar: no con los dedos abiertos de la espera)
+        if (c.sentado) { const k = GE ? 'abierta' : c.dedos.lados?.R?.poses?.carrera ? 'carrera' : 'relajada'; q.R ||= k; q.L ||= k; }   // (sentado en el descanso, palma contra palma, apretándose los tacos: fronton.js, tacosLimpio. A medio cerrar y separadas parecían garras; el autor, 22 dic 2026)
         c.mano('R', q.R); c.mano('L', q.L);
       }
       c.root.updateMatrixWorld(true); munecaHumana(IKR, palma()); munecaHumana(IKL, palmaL());   // (las dos muñecas, dentro de lo humano)
