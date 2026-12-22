@@ -199,9 +199,10 @@ setInterval(() => { if (relevo && conectado && performance.now() - oido > 8000) 
 let C = { m: 'menu', tit: '', pal: '', mira: false, tac: true, b: {}, fijo: [], esp: [] }, ctxK = '', demo = false, MIS = null;
 function del(m) {
   if (m.t === 'hola') { if (m.juego) ponJuego(m.juego); LANG = m.lang === 'eu' ? 'eu' : 'es'; rapOk = !!m.rapido; abreRapido(); traduce(); pinta(); pintaMis(); }
-  else if (m.t === 'ctx') { const k = JSON.stringify(m); if (k === ctxK) return; const igual = forma(m) === forma(C) && ctxK; ctxK = k; C = m; if (igual) retoca(); else { soltarTodo(); pinta(); } }
+  else if (m.t === 'ctx') { const k = JSON.stringify(m); if (k === ctxK) return; const igual = forma(m) === forma(C) && ctxK, ant = C, ctx0 = ctxK; ctxK = k; C = m; if (igual) retoca(); else if (ctx0 && mano(m) === mano(ant)) { pintaArriba(deArriba()); retoca(); } else { soltarTodo(); pinta(); } }
   else if (m.t === 'mis') { MIS = m.lista?.length ? m : null; pintaMis(); estado(); }
   else if (m.t === 'pareja') { if (m.code === code && SECRETO.test(m.secreto || '')) { const s = sesion(); guarda({ ...s, code, secreto: m.secreto }); emparejar({ code, secreto: m.secreto, yo: s.yo }); } }
+  else if (m.t === 'eco') envia({ t: 'eco', n: m.n });   // (el ordenador mide lo que tarda en llegarle lo que pulsas, para descontarlo en el golpe)
   else if (m.t === 'adios') { emparejar(null); auto = false; cerrado = true; conectado = false; soltarTodo(); limpia(); vista(false); msg('El juego ha cerrado el mando.', true); pantalla(false); }
 }
 setInterval(() => { if (conectado) envia({ t: 'ping' }); }, 2000);   // (señal de vida, para el ordenador)
@@ -256,34 +257,45 @@ function soltarTodo() { for (const [, m] of pulsados) envia(m); pulsados.clear()
 // un botón: al apoyar el dedo se pulsa y al levantarlo se suelta (los que se quedan puestos, como Correr en el pueblo, se
 // quitan al tocarlos otra vez)
 function enlaza(b, down, up, queda) {
-  b.addEventListener('pointerdown', (e) => {
+  // (atrapa, de lejos: el dedo ha caído fuera, pero este es el botón más cercano)
+  const pulsa = (e) => {
     e.preventDefault(); e.stopPropagation(); vibra();
     if (queda) { const on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); envia(on ? down : up); if (on) pulsados.set(b, up); else pulsados.delete(b); return; }
     try { b.setPointerCapture(e.pointerId); } catch (er) { }
     b.classList.add('down'); envia(down); pulsados.set(b, up);
-  });
+  };
+  b.addEventListener('pointerdown', pulsa); b._pulsa = pulsa;
   const fin = () => { if (!b.classList.contains('down')) return; b.classList.remove('down'); pulsados.delete(b); envia(up); };
   b.addEventListener('pointerup', fin); b.addEventListener('pointercancel', fin); b.addEventListener('lostpointercapture', fin);
 }
 const bt = (i, d) => ({ t: 'bt', i, d });
-// (el icono del botón, de los del juego: iconos/<nombre>.webp)
-const ico = (i, cls = '') => { const n = C.ic?.[i]; return n && /^[a-z]+$/.test(n) ? `<img${cls ? ` class="${cls}"` : ''} src="iconos/${n}.webp" alt="" draggable="false">` : ''; };
-// (los iconos de trazo del fútbol, los de su pantalla)
-const IC = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const FBI = {
-  shoot: IC('<circle cx="15" cy="12" r="5"/><path d="M3.5 9.5h5M2.5 12h6M3.5 14.5h5"/>'), pass: IC('<path d="M5.5 18.5L18.5 5.5"/><path d="M10 5.5h8.5V14"/>'),
-  sprint: IC('<path d="M6 6.5l5.5 5.5L6 17.5M12.5 6.5l5.5 5.5-5.5 5.5"/>'), swap: IC('<path d="M4.5 9h14l-3.5-3.5M19.5 15h-14l3.5 3.5"/>'),
-  tackle: IC('<circle cx="16.5" cy="12" r="3.5"/><path d="M11 12H3.5M6.5 9l-3 3 3 3"/>'), slide: IC('<path d="M2.5 17.5h11M10.5 14.5l3 3-3 3"/><circle cx="19" cy="17.5" r="2.3"/>'),
-  dive: IC('<path d="M4 18c3.5-6.5 8.5-9.5 14-9.5"/><circle cx="19" cy="8.5" r="2"/>'), pause: IC('<path d="M8 5v14M16 5v14"/>'),
-  // (el del descanso, el reloj de su botón en la pantalla del partido: src/ui/pausa.js)
-  descanso: IC('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+// (los iconos de los botones: de trazo, los mismos que en la pantalla del juego —src/ui/iconosTrazo.js; esta copia tiene que ser idéntica, y lo vigila
+// tools/iconos-iguales.mjs—. Los de pasear por el pueblo, que en su pantalla son de madera, siguen en iconos/<nombre>.webp)
+const TRAZO = {
+  pause: '<path d="M8 5v14M16 5v14"/>',
+  descanso: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  pelota: '<circle cx="12" cy="12" r="8.5"/><path d="M7.2 5c2.4 3.8 2.4 10.2 0 14M16.8 5c-2.4 3.8-2.4 10.2 0 14"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  play: '<path d="M8 5.5v13l10.5-6.5z"/>',
+  hand: '<path d="M8 12.5V6.2a1.4 1.4 0 0 1 2.8 0V11M10.8 10.5V4.8a1.4 1.4 0 0 1 2.8 0v5.7M13.6 10.8V6.2a1.4 1.4 0 0 1 2.8 0V14c0 3.6-2 6-5 6-2.6 0-3.8-1.2-5-3.4l-1.8-3.2a1.4 1.4 0 0 1 2.3-1.5L8 13.4"/>',
+  slide: '<path d="M2.5 17.5h11M10.5 14.5l3 3-3 3"/><circle cx="19" cy="17.5" r="2.3"/>',
+  globo: '<path d="M3.5 18.5C5.5 8 14 4.5 18.8 11"/><circle cx="19.3" cy="14.6" r="2.3"/>',
+  sprint: '<path d="M6 6.5l5.5 5.5L6 17.5M12.5 6.5l5.5 5.5-5.5 5.5"/>',
+  shoot: '<circle cx="15" cy="12" r="5"/><path d="M3.5 9.5h5M2.5 12h6M3.5 14.5h5"/>',
+  pass: '<path d="M5.5 18.5L18.5 5.5"/><path d="M10 5.5h8.5V14"/>',
+  swap: '<path d="M4.5 9h14l-3.5-3.5M19.5 15h-14l3.5 3.5"/>',
+  tackle: '<circle cx="16.5" cy="12" r="3.5"/><path d="M11 12H3.5M6.5 9l-3 3 3 3"/>',
+  dive: '<path d="M4 18c3.5-6.5 8.5-9.5 14-9.5"/><circle cx="19" cy="8.5" r="2"/>',
 };
+const trazo = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TRAZO[k]}</svg>`;
+const ico = (i) => { const n = C.ic?.[i]; return !n || !/^[a-z]+$/.test(n) ? '' : TRAZO[n] ? trazo(n) : `<img src="iconos/${n}.webp" alt="" draggable="false">`; };
 const FUT = { 0: 'fb-pass', 1: 'fb-shoot', 4: 'fb-swap', 7: 'fb-sprint' }, PEL = { 0: 'pel-hit', 1: 'pel-drop', 2: 'pel-drop pel-cut', 7: 'pel-drop pel-sprint' };
 // (arriba, redondos y con su icono; si no tuviera, su nombre)
 // (en la pelota, como los de su pantalla: la pausa, el descanso con los que te quedan —en oro si ya está pedido— y la pelota)
 function sis(i) {
   const x = document.createElement('button'), n = T(C.b[i]); x.className = 'sis'; x.dataset.b = i; x.setAttribute('aria-label', n);
-  x.innerHTML = (C.estilo === 'futbol' && i === 9 ? FBI.pause : C.ic?.[i] === 'descanso' ? FBI.descanso : ico(i)) || '<span class="txt"></span>'; const t = x.querySelector('.txt'); if (t) t.textContent = n;
+  x.innerHTML = ico(i) || '<span class="txt"></span>'; const t = x.querySelector('.txt'); if (t) t.textContent = n;
   x.insertAdjacentHTML('beforeend', '<i class="n"></i>'); marca(x, i); return x;
 }
 function marca(x, i) { const k = x.querySelector('.n'); if (k) k.textContent = C.n?.[i] || ''; x.classList.toggle('pedido', !!C.on?.[i]); }
@@ -293,22 +305,27 @@ function accion(i, prim) {
   const x = document.createElement('button'), n = T(C.b[i]), e = C.estilo;
   x.className = 'bt ' + (e === 'futbol' ? 'fb ' + (FUT[i] || '') : e === 'pelota' ? 'pel ' + (PEL[i] || '') : 'cb' + (prim ? ' prim' : ''));
   x.dataset.b = i; x.setAttribute('aria-label', n);
-  x.innerHTML = (e === 'futbol' ? FBI[C.ic?.[i]] || '' : e === 'pelota' ? ico(i, 'alt') : ico(i)) + '<span class="nom"></span>';
+  x.innerHTML = ico(i) + '<span class="nom"></span>';
   x.querySelector('.nom').textContent = n; if (e !== 'futbol' && e !== 'pelota' && ico(i)) x.classList.add('icono'); return x;
 }
 const CIERRA = /cerrar|salir|volver|atrás|ahora no|itxi|irten|itzuli|^(✕|×|x)$/i;
 // (cada botón copiado: su nombre, si es el elegido y si es el principal; de un juego anterior, solo el nombre)
 const boton = (x) => typeof x === 'string' ? { t: x } : { t: String(x?.t || ''), on: !!x?.on, p: typeof x?.p === 'boolean' ? x.p : undefined };
+const deArriba = (c = C) => [...(c.arriba || []), 4, 5, 8, 9].filter((i, n, L) => (c.b || {})[i] && !(c.der || []).includes(i) && L.indexOf(i) === n);
+function pintaArriba(top) {
+  const sup = $('#sup'); for (const x of sup.children) if (pulsados.has(x)) { envia(pulsados.get(x)); pulsados.delete(x); }
+  sup.innerHTML = ''; $('#top').classList.toggle('fila', top.length > 3);
+  for (const i of top) { const x = sis(i); sup.appendChild(x); enlaza(x, bt(i, 1), bt(i, 0)); }
+}
 function pinta() {
   const b = C.b || {}, esp = C.esp || [], fijos = (C.fijo || []).filter(i => b[i]), der = C.der || [], e = C.estilo;
   // arriba, los de sistema (cuaderno, mapa, perro, menú, pausa, salir…) y, delante, los de acción que se usan poco (en el
   // pueblo, la mochila y los prismáticos); a la derecha, los de acción: en el fútbol y en la pelota, los de su pantalla; en
   // lo demás, el principal, los demás y, al final, los que se quedan puestos
-  const top = [...(C.arriba || []), 4, 5, 8, 9].filter((i, n, L) => b[i] && !der.includes(i) && L.indexOf(i) === n);
+  const top = deArriba();
   const acc = esp.length ? [] : e === 'futbol' ? [1, 0, 7, 4].filter(i => b[i]) : e === 'pelota' ? [0, 1, 2, 7].filter(i => b[i])
     : [0, 1, 2, 3, ...der, 7].filter((i, n, L) => b[i] && L.indexOf(i) === n && !top.includes(i) && !fijos.includes(i)).concat(fijos.filter(i => !top.includes(i)));
-  const sup = $('#sup'); sup.innerHTML = ''; $('#top').classList.toggle('fila', top.length > 3);
-  for (const i of top) { const x = sis(i); sup.appendChild(x); enlaza(x, bt(i, 1), bt(i, 0)); }
+  pintaArriba(top);
   // izquierda: la palanca, o el panel táctil
   $('#base').classList.toggle('hide', !C.pal);
   $('#tp').classList.toggle('hide', !C.tac || !!C.pal);
@@ -333,11 +350,15 @@ function pinta() {
 // que se tiene pulsado, como el Sprint)
 // (y en una lista para elegir, como las razas del perro, solo cuál está elegida: se marca en su sitio)
 const forma = (c) => JSON.stringify([c.m, c.estilo, Object.keys(c.b || {}), c.fijo, c.der, c.arriba, (c.esp || []).map(x => { const o = boton(x); return [o.t, o.p]; }), c.pal, c.tac, c.mira, c.jugar]);
+// (SI SOLO CAMBIAN LOS DE ARRIBA, LA MANO NO SE SUELTA —22 dic 2026; el autor: «en el mando… me cuesta bastante golpear»—. Al echarse a rodar la
+// pelota desaparece el botón de cambiarla, y al acabar el tanto sale el del descanso: con cada uno se volvía a pintar el mando entero y se soltaba lo
+// que tenías apretado. Si estabas cargando GOLPE, el golpe salía solo a medio cargar, o el dedo se quedaba sin botón. Ahora se cambian ellos solos)
+const mano = (c) => { const T = new Set(deArriba(c)); return JSON.stringify([c.m, c.estilo, Object.keys(c.b || {}).filter(i => !T.has(+i)), c.fijo, c.der, (c.esp || []).map(x => { const o = boton(x); return [o.t, o.p]; }), c.pal, c.tac, c.mira, c.jugar]); };
 function retoca() {
   $('#bts').className = C.estilo === 'futbol' ? C.modo || 'atk' : '';
   for (const x of document.querySelectorAll('#bts .bt')) {
     const i = +x.dataset.b, n = T(C.b[i]); x.setAttribute('aria-label', n); x.querySelector('.nom').textContent = n;
-    if (C.estilo === 'futbol' && FBI[C.ic?.[i]]) { x.querySelector('svg')?.remove(); x.insertAdjacentHTML('afterbegin', FBI[C.ic[i]]); }
+    if (C.estilo === 'futbol' && TRAZO[C.ic?.[i]]) { x.querySelector('svg')?.remove(); x.insertAdjacentHTML('afterbegin', trazo(C.ic[i])); }
   }
   const E = [...$('#esp').children]; (C.esp || []).forEach((o, n) => E[n]?.classList.toggle('on', !!boton(o).on));
   for (const x of document.querySelectorAll('#sup .sis')) marca(x, +x.dataset.b);
@@ -364,9 +385,9 @@ function coloca() {
     // (en arco, como en la pantalla del partido: GOLPE en la esquina y DEJADA, CORTADA y ESPRINT a la misma distancia de su
     // centro, a 180°, 135° y 90°; el autor, 19 de noviembre de 2026: «la misma distancia entre los tres botones… GOLPE…
     // redúcelo un poquito». En la pasaka, sin esprint, el globo va donde la cortada)
-    const esp = ks.some(x => +x.dataset.b === 7), G = 104, S = 78, R = 124, Q = R * Math.SQRT1_2;
-    const u = lim(Math.min((W - 2 * m) / (G / 2 + R + S / 2), (H - 2 * m - arriba) / (G / 2 + (esp ? R : Q) + S / 2)), 0.7, 1.15); zd.style.setProperty('--u', u);
-    const cx = W - m - G / 2 * u, cy = H - m - G / 2 * u;
+    const esp = ks.some(x => +x.dataset.b === 7), G = 132, S = 98, R = 146, Q = R * Math.SQRT1_2;
+    const mb = 10, u = lim(Math.min((W - m - 8) / (G / 2 + R + S / 2), (H - mb - 6) / (G / 2 + (esp ? R : Q) + S / 2)), 0.66, 1.2); zd.style.setProperty('--u', u);   // (22 dic 2026, el autor: «hacer los botones un poco más grandes porque me cuesta acertar»: un cuarto más, hasta donde deja el alto)
+    const cx = W - m - G / 2 * u, cy = H - mb - G / 2 * u;
     for (const x of ks) { const i = +x.dataset.b; if (!i) pon(x, cx, cy, G * u); else if (i === 7) pon(x, cx, cy - R * u, S * u); else if (i === 1) pon(x, cx - R * u, cy, S * u); else pon(x, cx - Q * u, cy - Q * u, S * u); }
   } else {
     const pocos = ks.length <= 3, dA = Math.round(pocos ? lim(Math.min(W * 0.3, H * 0.36), 80, 120) : lim(Math.min(W * 0.25, H * 0.31), 72, 104));
@@ -476,7 +497,15 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 // ---------- derecha: arrastrar fuera de los botones gira la cámara ----------
 const der = $('#der'); let mi = null, acc = { dx: 0, dy: 0 };
-der.addEventListener('pointerdown', (e) => { if (e.target.closest('button, #esp') || mi || !C.mira) return; e.preventDefault(); try { der.setPointerCapture(e.pointerId); } catch (er) { } mi = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+// (IMPOSIBLE FALLAR EL BOTÓN —22 dic 2026; el autor: «me cuesta acertar en el botón»—: jugando se mira a la tele, no al móvil. En la pelota y en el
+// fútbol, tocar en cualquier sitio de la mitad derecha pulsa el botón más cercano a su borde; GOLPE, con ventaja, que es el que más se usa)
+function atrapa(e) {
+  let mejor = null, d0 = Infinity;
+  for (const x of $('#bts').children) { const r = x.getBoundingClientRect(), d = Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) - r.width / 2 - (x.dataset.b === '0' && C.estilo === 'pelota' ? 14 : 0); if (d < d0) { d0 = d; mejor = x; } }
+  if (mejor && innerWidth < innerHeight && d0 > 120) mejor = null;   // (con el móvil de pie, la mitad derecha es media pantalla: solo cerca de los botones)
+  if (mejor) mejor._pulsa(e); return !!mejor;
+}
+der.addEventListener('pointerdown', (e) => { if (e.target.closest('button, #esp') || mi) return; if (!C.mira) { if (C.estilo === 'pelota' || C.estilo === 'futbol') atrapa(e); return; } e.preventDefault(); try { der.setPointerCapture(e.pointerId); } catch (er) { } mi = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
 der.addEventListener('pointermove', (e) => { if (!mi || e.pointerId !== mi.id) return; acc.dx += e.clientX - mi.x; acc.dy += e.clientY - mi.y; mi.x = e.clientX; mi.y = e.clientY; });
 const sueltaMi = (e) => { if (mi && e.pointerId === mi.id) mi = null; };
 der.addEventListener('pointerup', sueltaMi); der.addEventListener('pointercancel', sueltaMi);
