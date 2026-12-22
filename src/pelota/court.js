@@ -1310,8 +1310,13 @@ ${th.rayaArriba === false ? '' : `
       for (let z = za; z <= zb + 0.01; z += (zb - za) / 8) box(0.45, H, 0.45, pil, xr + 0.3, H / 2, z);
       box(0.3, 1.0, zb - za, wallM, xr + 0.3, 0.5, (za + zb) / 2); box(0.5, 0.5, zb - za, pil, xr + 0.3, H - 0.25, (za + zb) / 2);
       // (y fuera, el campo hasta el horizonte, con unos cerros)
-      const campo = new T.Mesh(new T.CircleGeometry(900, 40), M({ color: '#7e9a5c', roughness: 1 })); campo.rotation.x = -Math.PI / 2; campo.position.set(0, -0.08, 0); g.add(campo);
-      const cerroM = M({ color: '#6f8a56', roughness: 1 }); for (let i = 0; i < 7; i++) { const a = -0.9 + i * 0.3, R = 260 + (i % 3) * 60, c = new T.Mesh(new T.SphereGeometry(70 + (i * 37) % 50, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), cerroM); c.scale.y = 0.35; c.position.set(Math.cos(a) * R, -2, Math.sin(a) * R + 20); g.add(c); }
+      // (EL CAMPO DE SU TIERRA —22 dic 2026; el autor: «el exterior es… como demasiado desértico… Revisas un poco todos los exteriores de los frontones»—:
+      // por el lado abierto se veía un llano de un solo color. En los frontones aparte —opts.campoFuera: { familia }—, encima va el campo de su comarca,
+      // con sus prados o sus cultivos, sus setos y su arbolado: lugar.js, campo; en el móvil, su versión ligera)
+      const CF = opts.campoFuera || null, verdeF = !CF || CF.familia === 'atlantic' || CF.familia === 'pyrenean', colF = !CF ? '#7e9a5c' : verdeF ? '#6c9440' : CF.familia === 'ribera' ? '#a39a6a' : '#8a9a5c';
+      const campo = new T.Mesh(new T.CircleGeometry(900, 40), M({ color: colF, roughness: 1 })); campo.rotation.x = -Math.PI / 2; campo.position.set(0, -0.08, 0); g.add(campo);
+      if (CF) try { this.lugar = buildLugar(T, M, g, [], opts.seed || 7, { obst: [], campo: { color: colF, familia: CF.familia || 'central', bruma: '#a9c7c9' } }); } catch (e) { console.warn('[campo de fuera]', e); }
+      const cerroM = M({ color: !CF ? '#6f8a56' : verdeF ? '#5f8446' : '#8f8a62', roughness: 1 }); for (let i = 0; i < 7; i++) { const a = -0.9 + i * 0.3, R = 260 + (i % 3) * 60, c = new T.Mesh(new T.SphereGeometry(70 + (i * 37) % 50, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), cerroM); c.scale.y = 0.35; c.position.set(Math.cos(a) * R, -2, Math.sin(a) * R + 20); g.add(c); }
     }
     if (TQ) this.buildTrinquete(T, M, th, W, EXT, H, za, zb, XL, A);
     // el techo, como el de su modelo

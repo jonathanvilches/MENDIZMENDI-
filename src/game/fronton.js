@@ -1805,7 +1805,7 @@ export function realVenue(scene, out, F) {
     // (como en su foto: el frontón de verdad con su arquitectura y sus colores, data/frontonArq.js MODELOS; los que no tienen
     // modelo, uno de su tierra)
     const mod = MODELOS[F.foto] ? F.foto : ARQ_FOTO[F.id] || arqDe({ comarca: F.comarca });
-    REAL = new Fronton(scene, at, town, { ...W, ...paredDe(F), estilo: null, look: hallLook(def, W.seed, mod), hall: true, ...arqDeModelo(mod), tipo, noClear: true });
+    REAL = new Fronton(scene, at, town, { ...W, ...paredDe(F), estilo: null, look: hallLook(def, W.seed, mod), hall: true, ...arqDeModelo(mod), tipo, noClear: true, campoFuera: { familia: def.family === 'city' ? 'central' : def.family || FAMILIA_COMARCA[def.comarca || F.comarca] || 'central' } });   // (campoFuera: lo que se ve por el lado abierto de los que lo tienen, court.js)
   } else {
     // (al aire libre, con los colores de su foto si es uno de los calcados: el frontis blanco con la chapa naranja de
     // Mirafuentes, la arenisca roja de Mendaza, el hormigón oscuro de Roncal…; si no, el de su comarca, cada uno distinto)
@@ -1817,11 +1817,23 @@ export function realVenue(scene, out, F) {
     // enseña (MX.red). MX.aire: los colores que cambian al aire libre, como el revoque liso de Genevilla)
     const casasV = MX.entorno !== 'campo';
     // (y los míticos al aire libre, el Beti Jai: con sus colores y su grada, court.js betiJai; sin el nombre del pueblo)
+    // (EL PUEBLO Y SU CAMPO, TAMBIÉN EN LOS QUE NO TIENEN EL LUGAR HECHO A MANO —22 dic 2026; el autor, en Lakuntza: «el exterior es un tanto curioso. Es
+    // como demasiado desértico, siendo la Sakana. Revisas un poco todos los exteriores de los frontones para añadir las texturas necesarias sin cargar
+    // en exceso el iPhone»—. De los cuarenta frontones de verdad, diecisiete tienen su sitio calcado de la foto (data/frontonLugar.js); a los demás se
+    // les ponían unas casas lisas, sin textura, sobre un llano gris hasta el horizonte. Ahora llevan la plaza de pueblo de su tierra —las casas con su
+    // piedra, su revoco y su teja, árboles de sombra, farolas y bancos: pelota/lugarPueblo.js, la misma de los frontones de los pueblos del juego— y,
+    // alrededor, el campo de su comarca hasta lo lejos: prados con setos y arbolado en la montaña, cultivos en la zona media y la Ribera (lugar.js,
+    // campo). En el móvil, la versión ligera de las dos cosas, que ya existía)
+    const estiloR = tipo === 'plaza' && MX.iglesia ? 'iglesia' : 'plaza', famR = def.family === 'city' ? 'central' : def.family || FAMILIA_COMARCA[def.comarca || F.comarca] || 'central';
+    // (el suelo de fuera de la plaza, del color de su tierra —hierba en la montaña, el verde apagado del cereal en la zona media y tierra clara en la Ribera—: con el gris de la calle, el llano de
+    // alrededor de las casas parecía un aparcamiento sin fin)
+    let lugarR = LUGAR[F.foto] || null; const tierraR = !lugarR && !F.sala && casasV ? (famR === 'atlantic' || famR === 'pyrenean' ? '#6c9440' : famR === 'ribera' ? '#a39a6a' : '#8a9a5c') : null;
+    if (!lugarR && !F.sala) try { lugarR = casasV ? plazaPueblo({ familia: famR, estilo: estiloR, seed: W.seed || 7, fuera: frontonExtent(estiloR), ligero: QUALITY === 'low' || !!globalThis.matchMedia?.('(pointer: coarse)').matches }) : []; } catch (e) { console.warn('plaza del frontón de verdad', e); lugarR = null; }
     if (F.sala) REAL = new Fronton(scene, at, town, { ...W, wallName: null, shield: null, estilo: 'plaza', look: legible({ ...base, ...F.look, roof: null }), mitico: F.sala, tipo, noClear: true });
-    else REAL = new Fronton(scene, at, town, { ...W, ...paredDe(F), estilo: tipo === 'plaza' && MX.iglesia ? 'iglesia' : 'plaza', casas: casasV && !LUGAR[F.foto], lugar: LUGAR[F.foto], campo: LUGAR[F.foto] ? { real: ENTORNO[F.foto] || null, color: ENTORNO[F.foto]?.suelo || CAMPO[F.foto] || null, familia: def.family === 'city' ? 'central' : def.family || FAMILIA_COMARCA[def.comarca || F.comarca] || 'central', bruma: CAMPO[F.foto] ? '#a9c7c9' : '#b7bfc4' } : null, redPlaza: !!MX.red, adornos: MX.adornos, marcador: MX.marcador, marcadorTitulo: MX.marcador ? town.toUpperCase() : '', look: legible({ ...base, ...(M0 ? { stone: null, ...M0, ...(MX.aire || {}), cap: (MX.aire || M0).wall || (MX.aire || M0).frontis || base.cap } : {}), roof: null }), tipo, noClear: true });
+    else REAL = new Fronton(scene, at, town, { ...W, ...paredDe(F), estilo: estiloR, casas: casasV && !lugarR, lugar: lugarR, campo: lugarR ? { real: ENTORNO[F.foto] || null, color: ENTORNO[F.foto]?.suelo || CAMPO[F.foto] || tierraR || null, familia: famR, bruma: CAMPO[F.foto] ? '#a9c7c9' : '#b7bfc4' } : null, redPlaza: !!MX.red, adornos: MX.adornos, marcador: MX.marcador, marcadorTitulo: MX.marcador ? town.toUpperCase() : '', look: legible({ ...base, ...(M0 ? { stone: null, ...M0, ...(MX.aire || {}), cap: (MX.aire || M0).wall || (MX.aire || M0).frontis || base.cap } : {}), roof: null }), tipo, noClear: true });
     // (el prado, hasta el horizonte: del verde del valle a la bruma azulada de lo lejos, debajo de la plaza; en el Beti Jai,
     // que está en medio de Madrid, el gris de las calles)
-    const R = 2600, geo = new THREE.CircleGeometry(R, 48, 0, Math.PI * 2), col = [], cA = new THREE.Color(ENTORNO[F.foto]?.borde || CAMPO[F.foto] || (F.sala || casasV ? '#8f8b84' : '#6f9a4a')), cB = new THREE.Color(CAMPO[F.foto] ? '#a9c7c9' : F.sala || casasV ? '#b7bfc4' : '#a9c7c9'), c = new THREE.Color();
+    const R = 2600, geo = new THREE.CircleGeometry(R, 48, 0, Math.PI * 2), col = [], cA = new THREE.Color(ENTORNO[F.foto]?.borde || CAMPO[F.foto] || tierraR || (F.sala || casasV ? '#8f8b84' : '#6f9a4a')), cB = new THREE.Color(CAMPO[F.foto] ? '#a9c7c9' : F.sala || casasV ? '#b7bfc4' : '#a9c7c9'), c = new THREE.Color();
     const real = !!ENTORNO[F.foto], pos = geo.attributes.position; for (let i = 0; i < pos.count; i++) { const r = Math.hypot(pos.getX(i), pos.getY(i)) / R; c.copy(cA).lerp(cB, Math.min(1, real ? Math.max(0, r * R - 470) / (R * 0.55) : r * 1.6)); col.push(c.r, c.g, c.b); }   // (con el entorno de verdad, el llano empieza con el color del borde de su foto de lejos, que funde en él)
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     const prado = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })); prado.rotation.x = -Math.PI / 2; prado.position.set(0, -0.06, 10); prado.receiveShadow = true; prado.name = 'prado';
