@@ -2841,7 +2841,10 @@ export class PelotaMatch {
         const paredDcha = enPared(e.x) && !izP;
         // (de aire, la volea preparada vale para la sotamano y al revés solo cerca de la altura que las separa —de 0,75 a 1,25 m—: una volea
         // a la altura de la rodilla o una sotamano a la del hombro dejaban la pelota a medio metro de la mano. 10 dic 2026)
-        if (pr && !otroLado && !paredDcha && (fam(pr) === fam(g) || (!e.volea && BOTE.test(fam(pr)) && BOTE.test(fam(g))) || (e.volea && DEAIRE.test(fam(pr)) && DEAIRE.test(fam(g)) && Math.abs(e.y - 1.0) < 0.25))) g = pr;
+        // (y la cortada que venía armando, cortada hasta el final: de aire y hacia el ancho, según llegara la pelota un dedo más alta o más baja, en el
+        // último instante salía el gancho, con el otro brazo. 22 dic 2026: tools/prueba-ritmo.mjs, R9)
+        const CG = /^(Cortada|Gancho)/, mismaCortada = req === 'cortada' && e.shot !== 'gancho' && CG.test(pr || '') && CG.test(g || '');
+        if (pr && !otroLado && !paredDcha && (mismaCortada || fam(pr) === fam(g) || (!e.volea && BOTE.test(fam(pr)) && BOTE.test(fam(g))) || (e.volea && DEAIRE.test(fam(pr)) && DEAIRE.test(fam(g)) && Math.abs(e.y - 1.0) < 0.25))) g = pr;
         if (this.prepDe) delete this.prepDe[who];   // (cada preparado sirve para un golpe)
       }
       if (this.game.rally?.serve && this.game.rally.hits === 1) g = 'Low';   // (el saque, de sotamano y con la derecha: de abajo arriba)

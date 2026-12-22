@@ -23,8 +23,9 @@
 //      SEG=20: más partido en cada caso. ROTO=1: con el suavizador que había antes del 22 dic, puesto aquí mismo: tiene que salir MAL a 120, 144 y 240
 import { chromium } from 'playwright-core';
 const BASE = process.env.URL || 'http://127.0.0.1:5190', SEG = +(process.env.SEG || 14), TOPE = +(process.env.TOPE || 75000), ROTO = process.env.ROTO === '1';
-// (velocidad y si va a trompicones; el rival, el que toque en cada partido)
-const CASOS = (process.env.CASOS ? JSON.parse(process.env.CASOS) : [[60, 1], [120, 0], [144, 1], [240, 0]]), mal = [], errores = [], M = (q) => { mal.push(q); console.log('  MAL', q); };
+// (velocidad, si va a trompicones y si, a propósito, cada golpe sale con el otro brazo que el que armaba: lo peor que le puede pasar al cuerpo, que en el
+// partido es raro; el rival, el que toque en cada partido)
+const CASOS = (process.env.CASOS ? JSON.parse(process.env.CASOS) : [[60, 1], [120, 0, 1], [144, 1], [240, 0]]), mal = [], errores = [], M = (q) => { mal.push(q); console.log('  MAL', q); };
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const t0 = Date.now(), seg = () => Math.round((Date.now() - t0) / 1000);
 // (R7 y R8, en la página de uno de los partidos, al acabarlo)
@@ -43,16 +44,17 @@ const SUELTOS = () => { const T = window.__THREE, G = window.__game, Ma = G.pelo
     const mx = new T.AnimationMixer(c.root); for (const [k, a] of Object.entries(c.actions)) { if ((a._natural ? a._natural[0] : a.loop) !== T.LoopRepeat || !/^(Walk|Paseo|Run|Sprint|Lateral[LR]|Shuffle[LR]|Idle\w*|Still|Ready|Talk|Sienta\w*)$/.test(k)) continue; const cl = a.getClip(), d = cl.duration, ac = mx.clipAction(cl); mx.stopAllAction(); ac.reset().play();
       const en = (t) => { ac.time = t; mx.update(0); return pos(); }; en(d / 2); const A = en(0), A2 = en(dt), Z = en(d - dt - 1e-4), Z2 = en(d - 1e-4); for (const q in A) { const s = A[q].distanceTo(Z2[q]), nor = Math.max(A[q].distanceTo(A2[q]), Z[q].distanceTo(Z2[q])); if (s > Math.max(0.03, nor * 3)) { R.R8.push(`${n} ${k}: ${q} a ${(s * 100).toFixed(0)} cm de donde empieza`); break; } } ac.stop(); } }
   return R; };
-async function caso([FPS, JIT]) {
-  const p = await b.newPage({ viewport: { width: 640, height: 360 } }), nom = `${FPS}${JIT ? ' a trompicones' : ''}`; p.on('pageerror', e => errores.push(nom + ': ' + e.message.slice(0, 200)));
+async function caso([FPS, JIT, CAMBIA]) {
+  const p = await b.newPage({ viewport: { width: 640, height: 360 } }), nom = `${FPS}${JIT ? ' a trompicones' : ''}${CAMBIA ? ' cambiando de brazo al tocar' : ''}`; p.on('pageerror', e => errores.push(nom + ': ' + e.message.slice(0, 200)));
   await p.addInitScript(() => { localStorage.setItem('herrizherri-lang', 'es'); localStorage.setItem('herrizherri-mando-noofrecer', '1'); localStorage.setItem('herrizherri-pelota-repe', '0'); localStorage.setItem('herrizherri-comentarios', 'no');
     localStorage.setItem('herrizherri-perfil-v1', JSON.stringify({ v: 1, name: 'Ane', avatar: 'pelotari', seen: { heroBenat: true, dog: true }, settings: { quality: 'low' } }));
   });
   await p.goto(BASE + '/?app=pilota', { timeout: 300000 }); await p.waitForSelector('.hp-jugar', { timeout: 300000 }); await p.waitForTimeout(1200); await p.evaluate(() => document.querySelector('.hp-jugar')?.click());
   await p.waitForSelector('.pm-pant', { timeout: 300000 }); await p.waitForTimeout(1500); await p.evaluate(() => document.querySelector('.pm-pant [data-tab=jugar]')?.click()); await p.waitForTimeout(400); await p.evaluate(() => document.querySelector('[data-a=libre]')?.click());
   await p.waitForFunction(() => { const q = (s) => document.querySelector(s); for (const s of ['.lg-root:not(.out) .c3-jugar', '[data-mat-go]', '[data-pel-go]', '[data-a=ok]']) if (q(s)) { q(s).click(); break; } return !!window.__game?.pelotaMatch?.o?.you?.rig?.char?.golpes; }, null, { timeout: 300000, polling: 300 });
-  const quien = await p.evaluate((ROTO) => {
+  const quien = await p.evaluate(([ROTO, CAMBIA]) => {
     const rt = window.__rt, G0 = window.__game, Ma = G0.pelotaMatch, T = window.__THREE, g = Ma.game; rt.active = false; Ma.hud?.closePanel?.(); Ma.paused = false; g.autoplay = true; g.target = 99; if (g.phase === 'intro') g.start(); Ma.cere = null;
+    if (CAMBIA) { const sw = Ma.swingAnim.bind(Ma); Ma.swingAnim = (who, e) => { sw(who, e); const ge = Ma.o[who]?.rig?.char?._ge; if (e && ge && ge.n !== 'SaqueG' && !g.rally?.serve) Ma.golpeDe[who] = /L$/.test(ge.n) ? 'Cortada' : 'GanchoL'; }; }
     const D = window.__ritmo = { n: 0, s: 0, juego: 0, R1: [], R2: [], R3: [], R4: [], R5: [], R6: [], R9: [], brusco: { you: 0, rival: 0 }, bruscos: [], c: { R1: 0, R2: 0, R3: 0, R4: 0, R5: 0, R6: 0, R9: 0 }, agarrada: 0, temblor: { you: 0, rival: 0 }, peor: { tam: 1, lejos: 0, salto: 0, v: 0, hueco: 0, giro: 0, tiron: 0 }, golpes: {} }, V = new T.Vector3();
     const apunta = (k, t) => { D.c[k]++; if (D[k].length < 4) D[k].push(t); };
     const CUERPO = /(Hips|Spine\d?|Neck|Shoulder|Arm|ForeArm|Hand|UpLeg|Leg|Foot)$/, PUNTA = /(ForeArm|Hand|Leg|Foot)$/, S = {};
@@ -93,7 +95,7 @@ async function caso([FPS, JIT]) {
     window.__corre = (N, FPS, JIT) => { for (let i = 0; i < N; i++) { if (Ma.hud?.panelEl) Ma.hud.closePanel(); if (Ma.replay) Ma.replay = null; const r = Math.random(), dt = JIT ? (r < 0.15 ? 0.0012 : r < 0.25 ? 0.035 : (0.6 + 0.8 * Math.random()) / FPS) : 1 / FPS;
       rt.elapsed += dt; rt.step(dt, G0, rt.input); D.n++; D.s += dt; if (g.phase === 'rally') D.juego += dt; window.__mira(dt); window.__miraOtras(dt); } return D.juego; };
     return Ma.names?.rival || '';
-  }, ROTO);
+  }, [ROTO, CAMBIA]);
   // (se cuenta el tiempo con la pelota en juego)
   const t1 = Date.now(); let s = 0; while (s < SEG && Date.now() - t1 < TOPE) s = await p.evaluate(([N, F, J]) => window.__corre(N, F, J), [40, FPS, JIT]);
   const D = await p.evaluate(() => window.__ritmo);

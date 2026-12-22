@@ -56,6 +56,7 @@ const _qBoca = new THREE.Quaternion(), _ejeBoca = new THREE.Vector3(1, 0, 0);   
 // de giro, que se sacan del brazo al final—; y los del golpe, que cerca del contacto van sueltos)
 const LOCO = ['Walk', 'Paseo', 'Run', 'Sprint', 'LateralL', 'LateralR', 'ShuffleL', 'ShuffleR'];   // (los clips de andar y correr)
 const PIERNA = /(UpLeg|Leg|Foot|ToeBase)$/, HUESOS_FLUIDOS = /(Hips|Spine\d?|Neck|Head|Shoulder|Arm|ForeArm|Hand|UpLeg|Leg|Foot|ToeBase)$/, DEL_GOLPE = /(Spine\d?|Shoulder|Arm|ForeArm|Hand)$/, TIRON_JUEGO = 28,
+  TRONCO = /(Hips|Spine\d?|Neck|Head)$/, TIRON_TRONCO = 9, MUELLE_TRONCO = 17,   // (_sinTirones: el tronco pesa más que un brazo: da menos de sí en una imagen y un salto se le va más despacio)
   PASO_FLUIDO = 0.01, MUELLE_TIRON = 38;   // (_sinTirones: en cuánto se pone al día la velocidad de cada hueso, en segundos, y lo deprisa que se va un salto)
 const _sp = new THREE.Quaternion(), _sd = new THREE.Quaternion(), _gd = new THREE.Vector3(), _ge1 = new THREE.Vector3(), _ge2 = new THREE.Vector3();
 // (un giro como eje por ángulo, en radianes y por el camino corto; y al revés)
@@ -2561,9 +2562,13 @@ export class GlbChar {
     // (en la parada del pelotazo —dt 0—, lo que se ve es el instante del golpe, quieto: la postura tal cual, y al seguir el tiempo sigue desde ahí)
     if (dt === 0 && this._st) { for (const z of this._st) { z.q.copy(z.b.quaternion); z.w.set(0, 0, 0); z.x.set(0, 0, 0); z.v.set(0, 0, 0); z.o = false; } return; }
     if (!(dt > 0) || dt > 0.1) { this._st = null; return; }
-    if (!this._st) { const S = this._st = []; this.root.traverse(o => { if (o.isBone && HUESOS_FLUIDOS.test(o.name)) S.push({ b: o, pierna: PIERNA.test(o.name), golpe: DEL_GOLPE.test(o.name), q: o.quaternion.clone(), w: new THREE.Vector3(), c: new THREE.Vector3(), o: false, x: new THREE.Vector3(), v: new THREE.Vector3() }); }); return; }
+    if (!this._st) { const S = this._st = []; this.root.traverse(o => { if (o.isBone && HUESOS_FLUIDOS.test(o.name)) S.push({ b: o, tronco: TRONCO.test(o.name), pierna: PIERNA.test(o.name), golpe: DEL_GOLPE.test(o.name), q: o.quaternion.clone(), w: new THREE.Vector3(), c: new THREE.Vector3(), o: false, x: new THREE.Vector3(), v: new THREE.Vector3() }); }); return; }
     const ge = this._ge, G = ge && this.golpes?.[ge.n], cerca = !!G && ge.t - G.imp > -0.1 && ge.t - G.imp < 0.03;
     const T = TIRON_JUEGO * 900 * Math.PI / 180 * dt * (dt / 2 + PASO_FLUIDO), kw = 1 - Math.exp(-dt / PASO_FLUIDO), frena = Math.min(1, dt / 0.035), ex = Math.exp(-MUELLE_TIRON * dt);
+    // (EL TRONCO, CON SU PESO —22 dic 2026; el autor: «movimientos… que no son fluidos y orgánicos, son robóticos»—: con el tope y el muelle de un brazo, si
+    // el golpe cambiaba en el último instante el pecho daba tres latigazos seguidos de 1.200 rad/s². Los huesos de la espalda, además, se suman.
+    // tools/prueba-ritmo.mjs, R9)
+    const TT = T * TIRON_TRONCO / TIRON_JUEGO, exT = Math.exp(-MUELLE_TRONCO * dt);
     // (ANDANDO Y CORRIENDO, LAS PIERNAS SIN ALISAR —15 dic 2026; el autor: «cuando entran los pelotaris al campo… andan raro y siguen
     // vibrando»—: al apoyar el pie, el ajuste que lo pega al suelo —_pisaSuelo— dobla la pierna de golpe, y tiene que verse. Y mientras se apaga el paso
     // al pararse —el fundido de andar a quieto—, igual: si no, el pie avanzaba 3 cm más al pararse. SIN=__sinFrenoPaso)
@@ -2578,7 +2583,7 @@ export class GlbChar {
       // recto y, en pleno golpe, salía hacia el lado contrario)
       let e = seSale(_ge1, z.w, dt, frena);
       if (z.o) { const e2 = seSale(_ge2, z.c, dt, frena); if (e2 < e) { e = e2; _ge1.copy(_ge2); z.w.copy(z.c); } z.o = false; }
-      const Tb = cerca && z.golpe ? T * 2 : T;
+      const Tb = z.tronco ? TT : cerca && z.golpe ? T * 2 : T, K = z.tronco ? MUELLE_TRONCO : MUELLE_TIRON, xK = z.tronco ? exT : ex;
       if (e > Tb && !(anda && z.pierna)) {
         z.c.copy(_gd).divideScalar(dt); z.o = true;   // (por si es un cambio de dirección)
         _ge1.multiplyScalar(1 - Tb / e); _gd.sub(_ge1);
@@ -2587,8 +2592,8 @@ export class GlbChar {
       }
       z.w.lerp(_gd.divideScalar(dt), kw);
       if (z.x.lengthSq() + z.v.lengthSq() < 1e-10) continue;
-      _ge2.copy(z.v).addScaledVector(z.x, MUELLE_TIRON);   // (el muelle en su punto justo, exacto: x(t) = (x + (v + k·x)·t)·e^(-k·t))
-      z.x.addScaledVector(_ge2, dt).multiplyScalar(ex); z.v.addScaledVector(_ge2, -MUELLE_TIRON * dt).multiplyScalar(ex);
+      _ge2.copy(z.v).addScaledVector(z.x, K);   // (el muelle en su punto justo, exacto: x(t) = (x + (v + k·x)·t)·e^(-k·t))
+      z.x.addScaledVector(_ge2, dt).multiplyScalar(xK); z.v.addScaledVector(_ge2, -K * dt).multiplyScalar(xK);
       q.premultiply(giraEn(_sp, z.x));
     }
   }
@@ -3228,11 +3233,12 @@ export function armSwing(char, get, { windOnly = false } = {}) {
   // imágenes— y el cuerpo daba tumbos. Ahora, del giro de la cadera del golpe, el de alrededor de la vertical —el que lleva la
   // fuerza hacia el frontis— entra igual; lo que inclina, como las piernas: solo cuando se planta)
   const _gd = new THREE.Quaternion(), _gt = new THREE.Quaternion(), _gs = new THREE.Quaternion(), _gI = new THREE.Quaternion(), _gu = new THREE.Vector3(), _gw = new THREE.Quaternion();
-  // (kb: cuánto del golpe toman los brazos —hombro, brazo, antebrazo, mano y dedos—; 1, todo)
-  const ponGE = (P, t, k, quieto, kb = 1) => {
+  // (kb: cuánto del golpe toman los brazos —hombro, brazo, antebrazo, mano y dedos—; 1, todo. kt: el peso del tronco, la cadera y las piernas, cuando va
+  // más despacio que el de los brazos: avanzaGE)
+  const ponGE = (P, t, kB, quieto, kb = 1, kt = kB) => {
     const tt = Math.min(P.dur, Math.max(0, t));
     for (const [b, it, abajo, cadera, pos, brazo] of P.L) {
-      const v = it.evaluate(tt);
+      const v = it.evaluate(tt), k = brazo && !pos ? kB : kt;
       if (pos) b.position.lerp(_gv.fromArray(v), k * quieto);
       else if (cadera && quieto < 0.999) {
         _gq.fromArray(v); _gd.copy(b.quaternion).invert().multiply(_gq); if (_gd.w < 0) _gd.set(-_gd.x, -_gd.y, -_gd.z, -_gd.w);
@@ -3434,6 +3440,10 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     const entra = tc != null ? Math.max(5, Math.min(14, 1 / Math.max(0.05, tc * 0.6))) : 6;
     g.k = acaba ? g.k - dt * (fuera ? (g.lento ? 4 : 5) : g.fase === 'deshace' ? 4.5 : 5) : g.guardia && g.fase === 'arma' ? (g.coloca ? Math.min(1, g.k + dt * 4) : Math.max(0, g.k - dt * 5)) : Math.min(1, g.k + dt * (g.rapido ? 12 : g.lento ? 4 : g.cambio ? 7 : entra));
     if (g.lento && g.k >= 1) g.lento = false;
+    // (EL GOLPE QUE ENTRA AL TOCAR LA PELOTA —otro del que armaba, o sin haber armado—: EL BRAZO, YA; EL CUERPO, EN UN CUARTO DE SEGUNDO. Entraba entero en
+    // ocho centésimas —el gancho y la volea, casi la mitad en una sola imagen— y el pecho daba un latigazo de 1.200 rad/s². 22 dic 2026; el autor:
+    // «movimientos… que no son fluidos y orgánicos, son robóticos». tools/prueba-ritmo.mjs, R9)
+    if (g.rapido) g.kt = Math.min(1, (g.kt ?? 0) + dt * 4);
     // (SE PLANTA PARA PEGAR. El autor, 5 dic 2026: «que cada golpe… esté perfecto». Llegando corriendo, las piernas seguían su
     // zancada hasta el contacto y la cadera no bajaba: la dejada baja y la sotamano se daban de pie, con los brazos abiertos sin
     // llegar a la pelota. Como un pelotari de verdad, en el último momento se planta: las piernas y la cadera del golpe entran
@@ -3471,9 +3481,9 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     // (y entra en algo más de una décima —antes 0,08 s de constante, casi de golpe—: el autor, 9 dic 2026, noche, con un vídeo, «de repente
     // el rival se le pone el brazo extendido»)
     g.kb = g.kb == null ? kbObj : g.kb + (kbObj - g.kb) * (1 - Math.exp(-dt / (kbObj > g.kb ? 0.12 : 0.15)));
-    g.piernas = 0; if (g.k > 0) { const kk = Math.min(1, Math.max(0, g.k)), ks = kk * kk * (3 - 2 * kk); g.piernas = ks * Math.max(quieto, planta);
+    g.piernas = 0; if (g.k > 0) { const kk = Math.min(1, Math.max(0, g.k)), ks = kk * kk * (3 - 2 * kk), kt = g.kt == null ? ks : Math.min(ks, g.kt * g.kt * (3 - 2 * g.kt)); g.piernas = kt * Math.max(quieto, planta);
       g.enImp = !fuera && g.n !== 'SaqueG' && (g.fase === 'arma' || g.fase === 'baja') && tc != null && tc < PRE_MANO ? enImpacto(g, P2, g.piernas) : null;
-      ponGE(P2, g.t, ks, Math.max(quieto, planta), g.kb); }
+      ponGE(P2, g.t, ks, Math.max(quieto, planta), g.kb, kt); }
     return g.k > 0;
   };
   function golpeEntero(st, dt, quieto) {
