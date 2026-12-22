@@ -45,7 +45,7 @@ console.log('en juego', seg());
 // ---- las comprobaciones, en cada fotograma: F1 al dibujar; F2 a F5, después de mover a cada pelotari ----
 await p.evaluate(() => {
   const G = window.__game, Ma = G.pelotaMatch, T = window.__THREE, R = window.__renderer, V = new T.Vector3(), W = new T.Vector3();
-  const D = window.__fijos = { n: 0, F1: [], F2: [], F3: [], F4: [], F5: [], F9: [], c: { F1: 0, F2: 0, F3: 0, F4: 0, F5: 0, F9: 0 }, lado: {}, agacha: {}, tics: 0, mano: 0, baile: 0, lat: 0 };
+  const D = window.__fijos = { n: 0, F1: [], F2: [], F3: [], F4: [], F5: [], F9: [], F10: [], ganchos: 0, c: { F1: 0, F2: 0, F3: 0, F4: 0, F5: 0, F9: 0, F10: 0 }, lado: {}, agacha: {}, tics: 0, mano: 0, baile: 0, lat: 0 };
   const apunta = (k, txt) => { D.c[k]++; if (D[k].length < 6) D[k].push(txt); };
   const tag = () => { const g = Ma.game; return `${g.phase}${Ma.cere ? ':' + Ma.cere.fase : ''}${Ma.desc ? ':descanso' : ''} t${(Ma.t || 0).toFixed(1)}`; };
   const r0 = R.render.bind(R);
@@ -73,11 +73,17 @@ await p.evaluate(() => {
       // F9: la guardia —agachado, con las manos delante—, solo jugando el tanto; y el que resta, desde que el otro echa a correr para sacar
       const juega = g.phase === 'rally' || ((g.phase === 'servePrep' || !!g.runUp) && g.serverP?.() !== who); D.agacha[who] = !juega && ch?.currentName === 'Ready' && !os ? (D.agacha[who] || 0) + dt : 0;
       if (D.agacha[who] > 0.5) { apunta('F9', `${tag()}: ${who} espera agachado en guardia fuera del tanto (${g.phase})`); D.agacha[who] = -99; }
+      // F10: el gancho, con el brazo largo al pegar —el codo, abierto— y su gesto por arriba solo con la pelota alta (glbChar.js, SITIO; match.js, GANCHO_BAJO)
+      { const ge = ch?._ge, U = D.gUlt ||= {}; if (ge?.hecho && U[who] !== ge) { U[who] = ge; if (/^Gancho/.test(ge.n) && st.contacto) {
+        const B = (D.hueG ||= {})[who] ||= (() => { const o = {}; ch.root.traverse(b => { if (b.isBone) for (const k of ['LeftArm', 'LeftForeArm', 'LeftHand']) if (new RegExp('(^|[^A-Za-z])' + k + '$').test(b.name.replace(/^mixamorig:?/, ' '))) o[k] ||= b; }); return o; })();
+        if (B.LeftArm && B.LeftForeArm && B.LeftHand) { ch.root.updateMatrixWorld(true); const a = B.LeftArm.getWorldPosition(V.clone()), e = B.LeftForeArm.getWorldPosition(V.clone()), h = B.LeftHand.getWorldPosition(V.clone()), codo = a.sub(e).angleTo(h.sub(e)) * 180 / Math.PI, y = g.ball?.p?.y ?? 9; D.ganchos++;
+          if (codo < 125) apunta('F10', `${tag()}: ${who} da el gancho con el brazo encogido (el codo a ${codo.toFixed(0)}°)`);
+          if (y < 0.7) apunta('F10', `${tag()}: ${who} hace el gancho por arriba con la pelota a ${y.toFixed(2)} m del suelo`); } } } }
       // F5: con la mano tendida, de frente
       const k = Ma.manoK?.[who] || 0; if (k > 0.5 && Ma.cere?.manos) { D.mano++; if (Math.abs(P.yawErr || 0) > 0.35) apunta('F5', `${tag()}: ${who} tiende la mano torcido ${(Math.abs(P.yawErr) * 57.3).toFixed(0)}°`); }
     } catch (e) { apunta('F2', 'error midiendo: ' + String(e).slice(0, 80)); } }; }
 });
-const lee = async (tramo) => { const d = await p.evaluate(() => { const D = window.__fijos; return { n: D.n, c: { ...D.c }, F: ['F1', 'F2', 'F3', 'F4', 'F5', 'F9'].map(k => D[k].splice(0)).flat(), tics: D.tics, mano: D.mano, baile: D.baile, lat: D.lat }; });
+const lee = async (tramo) => { const d = await p.evaluate(() => { const D = window.__fijos; return { n: D.n, c: { ...D.c }, F: ['F1', 'F2', 'F3', 'F4', 'F5', 'F9', 'F10'].map(k => D[k].splice(0)).flat(), ganchos: D.ganchos, tics: D.tics, mano: D.mano, baile: D.baile, lat: D.lat }; });
   console.log(`[${tramo}] fotogramas ${d.n} · sombras ${d.c.F1} · tacos con pelota ${d.c.F2} (gestos vistos ${d.tics}) · cangrejo ${d.c.F3} (pasos de lado ${d.lat}) · bailes ${d.c.F4} · mano torcida ${d.c.F5} (${d.mano})`);
   for (const x of d.F) M(x); return d; };
 // 1) juego en tiempo real (lo que se dibuja de verdad) y un rato más deprisa, para que haya tantos y entre tantos

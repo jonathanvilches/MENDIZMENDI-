@@ -158,7 +158,12 @@ function golpeDe(P, x, y, z, zurdo = false, nuevo = false) {
 // (el gancho, de aire, de la pared hacia el ancho, siempre con la izquierda, también el zurdo. El autor, 6 dic 2026: «… o el
 // gancho de izquierda»; game.js, strike: el gancho es de izquierda a derecha. Hasta el 8 dic el zurdo lo hacía con la
 // derecha, en espejo; el autor, 8 dic: «Gancho de derecha eliminar»)
-const ganchoMano = () => 'GanchoL';
+// (Y EL GESTO DEL GANCHO, SOLO CON LA PELOTA ALTA —22 dic 2026; el autor: «todavía hay errores con la posición del hombro y del brazo en el gancho»—.
+// El golpe del juego sigue siendo gancho —de aire y a la derecha, rápido—, esté la pelota donde esté; pero su gesto es por arriba, a la altura del
+// hombro, y con la pelota por la rodilla el brazo se iba al suelo con el cuerpo doblado y luego subía hasta la cabeza. Por debajo de GANCHO_BAJO, la
+// sotamano de izquierda, que es como se le da a esa pelota. antes: lo que venía armando, para no cambiar de gesto por dos dedos de altura)
+const GANCHO_BAJO = 0.95;
+const ganchoMano = (y, antes) => y != null && y < (antes === 'GanchoL' ? GANCHO_BAJO - 0.15 : antes === 'LowL' ? GANCHO_BAJO + 0.15 : GANCHO_BAJO) ? 'LowL' : 'GanchoL';
 // (estirarse hacia la pelota en el golpe, en metros y segundos: se queda a «cerca» de ella, como mucho «tope» más allá de su
 // sitio; empieza con la pelota a «empieza» metros y está del todo a «llega»; tras el golpe sigue «queda» y vuelve en «vuelve»)
 const ESTIRA = { cerca: 0.45, tope: 0.9, empieza: 2.4, llega: 1.1, queda: 0.08, vuelve: 0.4 };
@@ -2796,9 +2801,9 @@ export class PelotaMatch {
     const iz = base.endsWith('L') ? 'L' : '';
     const aDcha = gancho || (c.aire && quiereGancho(aim, c.y, c.x, who === 'you' && !this.game?.autoplay));   // (y la de la pared izquierda, de aire: game.js, quiereGancho)
     // (la cortada es de derecha; junto a la pared, de izquierda —golpe normal de izquierda, que de cortada de izquierda no hay gesto—: enPared)
-    if (req === 'cortada') return c.aire && aDcha ? ganchoMano() : enPared(c.x) ? base : 'Cortada';
+    if (req === 'cortada') return c.aire && aDcha ? ganchoMano(c.y, this.armaDe?.[who]) : enPared(c.x) ? base : 'Cortada';
     if (req === 'dejada') return (c.y < 0.45 ? 'DejadaBaja' : 'Dejada') + iz;
-    if (c.aire) return aDcha ? ganchoMano() : (c.y >= 1.0 ? 'Volea' : 'Low') + iz;
+    if (c.aire) return aDcha ? ganchoMano(c.y, this.armaDe?.[who]) : (c.y >= 1.0 ? 'Volea' : 'Low') + iz;
     if (/^High/.test(base) && Math.abs(P.z) > 22) return 'Besagain' + iz;
     if (/^Low/.test(base) && recien) return 'BotePronto' + iz;
     return base;
@@ -2832,7 +2837,7 @@ export class PelotaMatch {
     if (e && P) { const req = e.shot === 'cortada' || e.req === 'cortada' ? 'cortada' : e.shot === 'dejada' ? 'dejada' : false;
       // (de qué lado le queda, de cara al frontis, como pega y como lo preparó: armaPara. 10 dic 2026)
       const Pc = { x: P.x, z: P.z, yaw: Math.PI };
-      let g = e.shot === 'gancho' ? ganchoMano() : this.golpeQue(who, Pc, { x: e.x, y: e.y, z: e.z, aire: !!e.volea }, { req, aim: this.game.aimDe?.(who) || (who === 'you' ? P.aim : null), recien: !e.volea && e.y < 0.4 && this.t - (this.botaT ?? -9) < 0.1 });
+      let g = e.shot === 'gancho' ? ganchoMano(e.y, this.armaDe?.[who]) : this.golpeQue(who, Pc, { x: e.x, y: e.y, z: e.z, aire: !!e.volea }, { req, aim: this.game.aimDe?.(who) || (who === 'you' ? P.aim : null), recien: !e.volea && e.y < 0.4 && this.t - (this.botaT ?? -9) < 0.1 });
       // (el pelotari nuevo: si preparó uno de la misma familia, ese —el armado y el golpe, el mismo—. De bote —derecha, izquierda,
       // sotamano, golpe alto—, el que preparó aunque la pelota le llegue un poco más alta, más baja o más al otro lado de lo que
       // parecía: la mano llega igual a ella y el golpe no cambia en el último instante; de aire, igual entre la volea y la sotamano de
@@ -3324,7 +3329,7 @@ export class PelotaMatch {
           // lado, como en swingAnim; con su armado propio, que se ve venir el golpe. El autor, 2 dic 2026: «que el gancho y la
           // volea se vean claros»)
           // (desde el 8 dic, noche, el gancho, si lo pide el joystick o el plan de la máquina: pideGancho, golpeQue)
-          if (cp.bn === 0) { const iz = st.arma.endsWith('L') ? 'L' : ''; st.arma = /^Gancho/.test(this.armaPara(who, P, cp, tc)) ? ganchoMano() : /^High/.test(st.arma) ? 'Volea' + iz : st.arma; }
+          if (cp.bn === 0) { const iz = st.arma.endsWith('L') ? 'L' : ''; const ap = this.armaPara(who, P, cp, tc); st.arma = /^Gancho/.test(ap) || ap === 'LowL' ? ap : /^High/.test(st.arma) ? 'Volea' + iz : st.arma; }
           this.armaDe[who] = st.arma;
           // (y ese sitio, en el mundo: el cuerpo nuevo lleva hasta él la mano del golpe mientras baja; glbChar.js, ajustaGolpe)
           st.cpW = ((this.cpW ||= {})[who] ||= new this.T.Vector3()).set(cp.x - (P.vx || 0) * tc, cp.y, cp.z - (P.vz || 0) * tc); this.court.group.localToWorld(st.cpW); }   // (visto desde donde está el cuerpo ahora: lo que aún va a correr hasta tocarla, descontado)

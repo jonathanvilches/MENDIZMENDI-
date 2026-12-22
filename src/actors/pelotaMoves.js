@@ -774,9 +774,12 @@ const ARMA_G3 = hacia([-0.84, 0.40, -0.22], 102, { ...ARMA_G2, H: [4, -34, 0], S
 const LATI_G3 = hacia([-0.92, 0.22, 0.16], 118, { ...ARMA_G2, c: [-0.01, -0.08, 0.01], H: [5, -12, 0], S: [4, -8, -3], S1: [2, -5, -2], S2: [1, -2, 0], N: [-10, 12, 2], Hd: [-10, 9, 0], Rc: [-0.4, -0.9, 0.1], Rw: 20,
   Lm: [0.32, 0.93, 0.22], Lp: [0.10, 0, 0.18], Rp: [-0.10, 0.01, -0.08] });
 const IMP_G3 = hacia([-0.52, 0.14, 0.84], 160, { ...IMP_G2, H: [6, -4, 0], S: [6, -3, -3], S1: [3, -2, -2], Rc: [-0.4, -1, 0.1] });
-const PASA_G3 = hacia([-0.06, 0.10, 0.99], 166, { ...PASA_G2, H: [6, 16, 0], S: [6, 7, -3], S1: [3, 4, -2], Rt: 10 });
-const SIG_G3 = hacia([0.42, 0.06, 0.90], 164, { ...SIG_G2, H: [7, 42, 0], S: [7, 19, -2], S1: [4, 10, 0] });
-const FIN_G3 = hacia([0.60, -0.02, 0.78], 156, { ...FIN_G2, H: [7, 52, 0] });
+const PASA_G3 = hacia([-0.06, 0.03, 0.99], 166, { ...PASA_G2, H: [6, 16, 0], S: [6, 7, -3], S1: [3, 4, -2], Rt: 10 });
+// (22 dic 2026, tarde; el autor: «todavía hay errores con la posición del hombro y del brazo en el gancho»: después de pegar, el brazo se quedaba
+// recto y cruzado por delante del pecho a la altura del hombro —164° de codo, como señalando a la derecha—, y por detrás el hombro era un bulto. Un
+// gancho baja cruzando hacia la cadera contraria, con el codo ya suelto: la mano acaba a la altura del estómago, no del hombro)
+const SIG_G3 = hacia([0.40, -0.24, 0.88], 150, { ...SIG_G2, H: [7, 42, 0], S: [7, 19, -2], S1: [4, 10, 0] });
+const FIN_G3 = hacia([0.52, -0.58, 0.62], 132, { ...FIN_G2, H: [7, 52, 0] });
 const MOVS_NUEVO = {
   Ready: [T(0, ESPERA_V), T(0.26, esperaV({ dx: 0.003, dy: -0.016, roll: 0.5, giro: 1, mira: 2, codo: -0.006, mu: 4, tL: 0.03, tR: 0.03 })),
     T(0.62, esperaV({ dx: 0.012, dy: -0.004, roll: 2, giro: 2, mira: 5, codo: 0.006, mu: -2, tL: 0.009, tR: 0.036 })),

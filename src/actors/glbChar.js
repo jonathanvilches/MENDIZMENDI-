@@ -3283,6 +3283,23 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     P.L.forEach(([b, , , , pos], i) => { const z = guardaImp[i]; if (pos) b.position.copy(z.p); else b.quaternion.copy(z.q); });
     return I;
   };
+  // (hacerse sitio: el cuerpo se aparta de la pelota que le llega demasiado cerca del hombro; golpeMano)
+  const SITIO = { re: /^Gancho/, max: 0.26, entra: 0.06, sale: 0.22, codo: 140 }, _stT = new THREE.Vector3(), _stU = new THREE.Vector3(), _stA = new THREE.Vector3(), _stQ = new THREE.Quaternion();
+  const haceSitio = (dt, Q) => {
+    const ST = char._sitio ||= { v: new THREE.Vector3(), obj: new THREE.Vector3() }, hip = B.mixamorigHips; if (!hip?.parent) return;
+    if (Q) {
+      // (cuánto: lo que le falta al hombro, en horizontal, para quedar de la pelota a lo que mide el brazo en su golpe)
+      const R = Q.I.h.distanceTo(Q.I.s) * 0.97, v = _stU.copy(Q.I.s).sub(Q.T), vy = v.y; v.y = 0;
+      // (con la pelota en la vertical del hombro no hay «al lado contrario»: hacia atrás)
+      const atras = _stA.set(0, 0, -1).applyQuaternion(char.root.getWorldQuaternion(_stQ)); atras.y = 0; v.addScaledVector(atras, 0.05);
+      const h = v.length() || 1e-6, s = R * R > vy * vy ? Math.min(SITIO.max, Math.max(0, Math.sqrt(R * R - vy * vy) - h)) : 0, k = Math.min(1, Q.k * 1.7);
+      v.multiplyScalar(s / h); Q.I.h.add(v); Q.I.s.add(v);   // (y su golpe, en el impacto, ya con el cuerpo apartado: lo que le falte a la mano se mide desde ahí)
+      ST.obj.copy(v).multiplyScalar(k * k * (3 - 2 * k));
+    } else ST.obj.set(0, 0, 0);
+    ST.v.lerp(ST.obj, dt > 0 ? 1 - Math.exp(-dt / (Q ? SITIO.entra : SITIO.sale)) : 0);
+    if (ST.v.lengthSq() < 1e-8) { ST.v.set(0, 0, 0); return; }
+    hip.parent.updateWorldMatrix(true, false); _stA.copy(hip.position); hip.parent.localToWorld(_stA).add(ST.v); hip.parent.worldToLocal(_stA); hip.position.copy(_stA); hip.updateMatrixWorld(true);
+  };
   const manoDe = (n) => /L$/.test(n || '') ? 'L' : 'R';   // (la mano de un golpe: los de la izquierda acaban en L)
   // (EL QUE SE VA, YA EN ESTA IMAGEN. Al cambiar de golpe armando o bajando, el de antes se apartaba a geFuera después de su turno —golpeEntero
   // lo pinta antes que el nuevo—, y en esa imagen no se pintaba ninguno de los dos: el cuerpo volvía de golpe a andar y a la siguiente
@@ -3801,7 +3818,9 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     // una persona lo cierra unos 145°— y al soltarla saltaba 109° en una imagen. Aquí no había tope: la mano iba hasta el mismo hombro. Ahora,
     // como en los movimientos horneados (pelotaMoves.js, codoMax): 140° en el cuerpo nuevo, 150° en el de siempre; si la pelota queda más
     // cerca, la mano se queda a esa distancia del hombro, en su misma dirección)
-    const dMin = Math.sqrt(L1 * L1 + L2 * L2 - 2 * L1 * L2 * Math.cos((GE ? 40 : 30) * Math.PI / 180));
+    // (y en el golpe que lo pide —el gancho, SITIO.codo—, alrededor del contacto, más abierto todavía: el brazo largo, como en su golpe, aunque la pelota
+    // pase pegada al hombro; la pelota sale de la palma igual —match.js, IMAN—. K.codo, golpeMano)
+    const dMin = Math.sqrt(L1 * L1 + L2 * L2 - 2 * L1 * L2 * Math.cos(Math.max(GE ? 40 : 30, K.codo || 0) * Math.PI / 180));
     const d = Math.min(L1 + L2 - 1e-3, Math.max(globalThis.__sinCodoMax ? Math.abs(L1 - L2) + 1e-3 : Math.min(dMin, dh), dist)), a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
     // (con el brazo casi recto no hay plano: manda la bisagra del codo, hacia el lado contrario de la flexura)
     _u.copy(_E).sub(_S); const hL = ejeCodo(K); if (hL) { K.a.getWorldQuaternion(_qa); _maU.copy(_u).divideScalar(L1).cross(_d2.copy(hL).applyQuaternion(_qa)); _u.addScaledVector(_maU, 0.03 * L1); }
@@ -3951,6 +3970,16 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       // corrección va en mitad de la bajada y la mano llega a la pelota a la velocidad de su golpe)
       const gn = char._ge?.n, cpW = st._cpW || st.cpW, preX = st.tc != null ? Math.max(0, 1 - st.tc / PRE_MANO) : 0,
         preK = !kC && !st.estirada && gn && gn !== 'SaqueG' && (char._ge.fase === 'baja' || char._ge.fase === 'arma') && st.tc != null && cpW && st.tc < PRE_MANO ? Math.min(1, char._ge.k) * preX * preX * (3 - 2 * preX) : 0;
+      // (HACERSE SITIO —22 dic 2026; el autor: «todavía hay errores con la posición del hombro y del brazo en el gancho»—. Medido en partido, en
+      // el momento de pegar: la pelota llegaba a 44-59 cm del hombro según el instante en que se le da, y el brazo del gancho mide 60: a 44, el codo
+      // se quedaba a 87°, la mano pegada al hombro, y después pasaba rozando la barbilla. Un pelotari se echa a un lado para darle con el brazo
+      // largo: el cuerpo se aparta de la pelota lo justo —hasta SITIO.max— para que el brazo llegue como en su golpe, desde un cuarto de segundo
+      // antes, y vuelve poco a poco después. SIN=__sinSitio)
+      { const g0 = char._ge, I0 = g0?.enImp, izS = !!g0 && (/L$/.test(g0.n) || /^Gancho/.test(g0.n)), K0s = izS ? IKL : IKR, palS = K0s && I0 ? (izS ? palmaL() : palma()) : null;
+        haceSitio(dt, I0 && K0s && palS && preK > 0.02 && SITIO.re.test(g0.n) && !globalThis.__sinSitio ? { I: I0, T: _stT.copy(aPalma(K0s, palS, cpW, st.bolaR || 0.05)), k: preX } : null); }
+      // (y el codo de ese golpe, abierto alrededor del contacto: de nada, un cuarto de segundo antes, a entero al tocarla, y se va con el contacto; manoA)
+      { const g0 = char._ge, si = !!g0 && SITIO.re.test(g0.n) && !globalThis.__sinSitio, wC = !si ? 0 : kC > 0.02 ? Math.min(1, kC * 1.6) : preK > 0 ? preX * preX * (3 - 2 * preX) : 0;
+        if (IKL) IKL.codo = 0; if (IKR) IKR.codo = 0; const Kc = si ? (/L$/.test(g0.n) || /^Gancho/.test(g0.n) ? IKL : IKR) : null; if (Kc) Kc.codo = 40 + (SITIO.codo - 40) * wC; }
       // (la mano y la muñeca, colocadas para el golpe que viene: desde 3 décimas antes de tocarla, poco a poco, y entera en el golpe;
       // orientaMano, MANO_GOLPE)
       const gO = gn || st.golpe || '', PRE_MUN = 0.3, preO = !kC && !st.estirada && gn && (char._ge.fase === 'baja' || char._ge.fase === 'arma') && st.tc != null && st.tc < PRE_MUN ? Math.min(1, char._ge.k) * (1 - st.tc / PRE_MUN) ** 2 : 0;
