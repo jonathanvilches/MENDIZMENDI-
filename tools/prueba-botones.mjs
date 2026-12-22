@@ -119,10 +119,13 @@ for (const C of CONFIGS) {
   // 8) un rato de partido tocando botones al azar, como un jugador con prisa: nunca un menú que no se ve ni una pausa sin nada
   await p.evaluate(() => { const g = window.__game.pelotaMatch.game; g.autoplay = true; g.descansos.you = 3; });
   let semilla = C.n === 'dedo' ? 7 : 11; const azar = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
+  // (si el toque en la pausa cae en el mismo instante en que empieza a hablar tu botillero, o sale una ventana o la repetición, el botón ya no está y
+  // el menú no se abre: es lo que tiene que pasar, no un fallo. Reproducido el 22 dic 2026 tocando justo en esa imagen)
+  const tapada = async () => { const s = await est(); return !s.menu && (s.dialogo || s.panel || s.repe || s.ficha); };
   const acciones = [
     async () => { if (await punto('.pr-desc')) await tapa('.pr-desc', 'azar · descanso'); },
-    async () => { if (await tapa('.pm-btn', 'azar · pausa')) { await corre(1); await tapa(azar() < 0.5 ? '.pm-seguir' : '.pz-x', 'azar · cerrar la pausa'); } },
-    async () => { if (await tapa('.pm-btn', 'azar · pausa (cámara)')) { await tapa('.pm-plano', 'azar · cámara'); await tapa('.pm-seguir', 'azar · continuar'); } },
+    async () => { if (await tapa('.pm-btn', 'azar · pausa') && !(await tapada())) { await corre(1); await tapa(azar() < 0.5 ? '.pm-seguir' : '.pz-x', 'azar · cerrar la pausa'); } },
+    async () => { if (await tapa('.pm-btn', 'azar · pausa (cámara)') && !(await tapada())) { await tapa('.pm-plano', 'azar · cámara'); await tapa('.pm-seguir', 'azar · continuar'); } },
     async () => { if (await punto('.pr-bbtn')) { await tapa('.pr-bbtn', 'azar · pelota'); await tapa('.pr-bbtn', 'azar · pelota (cerrar)'); } },
     async () => { const r = await punto('#dialog'); if (r) await toca(r.x, r.y); },
   ];

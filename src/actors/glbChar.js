@@ -918,6 +918,26 @@ export function tobilloHumano(scene, clips, [lo, hi] = [65, 140]) {
   for (const [b, q, p] of guarda) { b.quaternion.copy(q); b.position.copy(p); } scene.updateMatrixWorld(true);
   return total;
 }
+// CADA VUELTA, CERRADA A CUALQUIER VELOCIDAD DE PANTALLA (22 dic 2026; el autor, en el ordenador: «muchísimos parpadeos»). seamless quita el último
+// fotograma cuando repite el primero: a 30 imágenes por segundo, justo; pero a 60, 120 o 240, el paso entero que falta entre el último y el primero
+// se daba en una sola imagen —el pie, 13 cm de golpe en cada zancada del esprint, 9 en cada paso de lado, 17 en la carrera de los botilleros, 6 en
+// la espera de los jueces—. Al final de la carga, a los movimientos que dan vueltas se les pone ese fotograma: una copia del primero, un paso
+// después del último. Lo que no cierra aún así (más o menos de un paso) se reparte a lo largo de la vuelta. La prueba: prueba-ritmo R8
+const DA_VUELTAS = /^(Walk|Paseo|Run|Sprint|Lateral[LR]|Shuffle[LR]|Idle\w*|Still|Ready|Talk|Sienta\w*)$/;
+function cierraVuelta(clip) {
+  if (clip.userData?.pingpong) return clip;
+  const G = [], q = (tr, i) => new THREE.Quaternion().fromArray(tr.values, i * 4), dur = clip.duration, L = clip.tracks.filter(tr => tr.times.length > 2 && Math.abs(tr.times[tr.times.length - 1] - dur) < 1e-3);
+  if (!L.length) return clip; const paso = Math.min(...L.map(tr => tr.times[tr.times.length - 1] - tr.times[tr.times.length - 2]));
+  // (cuánto falta para cerrar —hueco— y cuánto se mueve en un paso —paso medio—, en los giros de todo el cuerpo)
+  let hueco = 0, anda = 0; for (const tr of L) if (tr.getValueSize() === 4) { const n = tr.times.length; hueco += q(tr, n - 1).angleTo(q(tr, 0)); anda += (q(tr, 0).angleTo(q(tr, 1)) + q(tr, n - 2).angleTo(q(tr, n - 1))) / 2; }
+  const r = anda > 1e-4 ? hueco / anda : 0, falta = r > 0.5, reparte = falta ? Math.max(0, (r - 1) / r) : 1;
+  for (const tr of L) { const n = tr.times.length, z = tr.getValueSize(), T = tr.times[n - 1] - tr.times[0], v = tr.values;
+    if (z === 4) { const D = q(tr, 0).multiply(q(tr, n - 1).invert()); if (D.w < 0) D.set(-D.x, -D.y, -D.z, -D.w); for (let i = 1; i < n; i++) q(tr, i).premultiply(new THREE.Quaternion().slerp(D, reparte * (tr.times[i] - tr.times[0]) / T)).normalize().toArray(v, i * 4); }
+    else for (let k = 0; k < z; k++) { const d = (v[k] - v[(n - 1) * z + k]) * reparte; for (let i = 1; i < n; i++) v[i * z + k] += d * (tr.times[i] - tr.times[0]) / T; } }
+  if (!falta) return clip;
+  for (const tr of L) { const z = tr.getValueSize(); tr.times = Float32Array.from([...tr.times, dur + paso]); const w = new Float32Array(tr.values.length + z); w.set(tr.values); w.set(tr.values.slice(0, z), tr.values.length); tr.values = w; }
+  clip.duration = dur + paso; return clip;
+}
 function seamless(clip) {
   let dup = 0, all = 0, step = Infinity;
   for (const t of clip.tracks) {
@@ -1526,6 +1546,7 @@ export async function loadMeshy(name, lod = false, completo = false) {
       if (c) { suavizaBrazos(c); const v0 = velocidadPaso(g.scene, c) * fit; c.userData = { ...(c.userData || {}), ...(v0 > 0.4 ? { v0 } : {}) };
         const k = animations.findIndex(a => a.name === 'Paseo'); if (k >= 0) animations[k] = c; else animations.push(c); }
     } catch (e) { console.warn('paseo', name, e); }
+    for (let i = 0; i < animations.length; i++) if (DA_VUELTAS.test(animations[i].name)) { const c = animations[i].clone(); c.userData = { ...(animations[i].userData || {}) }; animations[i] = cierraVuelta(c); }   // (en una copia: los del cargador los comparten varios)
     const golpes = cuerpoNuevo && (pel.length || comoRizos) ? Object.fromEntries(Object.entries(GOLPE_T).filter(([, G]) => animations.some(a => a.name === G.full))) : null;
     if (golpes) for (const [id, G] of Object.entries(golpes)) { const c = animations.find(a => a.name === G.full); const m = c && manoImpacto(g.scene, c, G.imp, /L$/.test(id)); if (m) golpes[id] = { ...G, mano: m }; }
     return { scene: g.scene, animations, userData: { fit, meshy: true, ...(golpes && Object.keys(golpes).length ? { golpes } : {}), ...(quieta ? { sinGiroCabeza: true } : {}), ...(armadosF ? { armados: armadosF, pre: preF } : {}), ...(dedos ? { dedos } : {}), ...(rigida ? { rigida: true } : {}), ...(cuerpoNuevo ? { cuerpoNuevo: true } : {}) } };
@@ -1715,9 +1736,17 @@ export class GlbChar {
   /** Cambia al clip indicado con fundido. */
   // (fadeK: los que no juegan —botilleros, jueces— funden un clip con otro más despacio, sin cambios bruscos: el autor, 16 dic 2026, «no
   // quiero movimientos rápidos y robóticos»; game/fronton.js)
-  play(name, fade = FADE * (this.fadeK || 1)) {
+  play(name, fade = FADE * (this.fadeK || 1), unaVez = false) {
     const a = this.actions[name];
-    if (!a || this.current === a) return a;
+    if (!a) return a;
+    // (LO QUE SE HACE UNA VEZ, UNA VEZ —22 dic 2026—. Un gesto —recoger, celebrar, saludar— acababa y, mientras entraba el movimiento siguiente, el
+    // clip daba la vuelta y volvía a empezar: en la última imagen la mano saltaba de la postura final a la primera, hasta 80 cm, y se veía medio
+    // gesto de fantasma. Solo los golpes se quedaban quietos al acabar. Ahora todo lo que se pide una vez —playOnce— se queda en su última
+    // postura; y si ese mismo movimiento se pide luego seguido, vuelve a dar vueltas)
+    const N = a._natural ||= [a.loop, a.repetitions, a.clampWhenFinished];
+    if (unaVez) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
+    else if (a.loop !== N[0]) { a.setLoop(N[0], N[1]); a.clampWhenFinished = N[2]; if (this.current === a) a.paused = false; }
+    if (this.current === a) return a;
     // (FUNDIDOS QUE SE CORTAN A MEDIAS, SIN SALTOS. Si el clip de antes aún no había entrado del todo —de andar a quieto y, a las dos
     // imágenes, otra vez a andar—, three.js empezaba el fundido nuevo con el de antes entero y el nuevo a cero: medido en partido, 9 dic
     // 2026, de 0,17 a 0,83 en una imagen y la cadera 8 cm abajo de golpe. Ahora cada uno parte del peso que llevaba, y el que vuelve
@@ -1755,7 +1784,7 @@ export class GlbChar {
     this.oneShot = { name, t: secs ?? dur, d: secs ?? dur, then };   // (d: lo que dura, para saber cuánto lleva)
     a.timeScale = fit && secs ? dur / secs : 1;
     if (this.current === a) a.reset().setEffectiveWeight(1).play();   // (el mismo movimiento otra vez, desde el principio: dos golpes seguidos del mismo lado)
-    this.play(name, fade);
+    this.play(name, fade, fit || (secs ?? dur) <= dur + 0.02);   // (si se pide más rato de lo que dura —hablar cinco segundos—, sí da vueltas)
   }
   /** Un clip que se mantiene (el vuelo de un salto) hasta que se quite oneShot: sin volver a la locomoción entre medias. */
   hold(name) {
@@ -1910,9 +1939,19 @@ export class GlbChar {
     // (y el giro de mirada de la imagen anterior —pecho, cuello y cabeza que se adelantan al girar—, deshecho: en un hueso que el clip
     // tiene quieto se sumaba imagen tras imagen y la cabeza acababa dando la vuelta entera)
     if (this._giroHecho) { for (const [b, eje, a] of this._giroHecho) b.quaternion.premultiply(_q.setFromAxisAngle(eje, -a)); this._giroHecho = null; }
-    // los huesos que se tocan después del mixer vuelven a su base (un clip puede no animarlos)
-    for (const b of this.postBones) b.quaternion.copy(b.userData.q0);
+    // los huesos que se tocan después del mixer —ojos, cabeza, pelo, mandíbula; y el hombro y el brazo, por la clavícula— vuelven a como los
+    // dejó el movimiento la última vez, sin nada encima (al empezar, su base: un clip puede no animarlos)
+    // (EL HOMBRO QUIETO, 22 dic 2026; el autor: «había muchísimos parpadeos, los jugadores mantenían los brazos doblados», «no quiero parches,
+    // quiero soluciones reales». El mixer solo escribe un hueso si su valor cambia de una imagen a otra. La clavícula se pone en su sitio —girosCuerpo.js— y
+    // su giro pasa al brazo; mientras el movimiento tenía el hombro quieto y movía el brazo, el mixer escribía solo el brazo, el giro del hombro se
+    // perdía y el brazo entero saltaba 30° —la mano, 50 cm en una imagen al levantarse de la estirada—; y al revés, contaba dos veces. Pasaba en
+    // todos los movimientos, y el alisado de tirones lo tapaba a medias. Lo mismo la cabeza: quieta en el movimiento, se iba a su base.
+    // La prueba: tools/prueba-ritmo.mjs, R5 y R7)
+    let C = this._crudo;
+    if (!C || C.n !== this.postBones.length) { const bs = [...new Set([...this.postBones, ...(this.clav || []).flatMap(c => [c.s, c.a]), ...(this.giros?.clav || []).flatMap(c => [c.sh, c.arm])])]; C = this._crudo = { n: this.postBones.length, b: bs, q: bs.map(b => (b.userData.q0 && this.postBones.includes(b) ? b.userData.q0 : b.quaternion).clone()) }; }
+    for (let i = 0; i < C.b.length; i++) C.b[i].quaternion.copy(C.q[i]);
     this.mixer.update(dt);
+    for (let i = 0; i < C.b.length; i++) C.q[i].copy(C.b[i].quaternion);
     if (this.jaw) {
       const n = this.oneShot?.name || '', grita = /^(Grito|Pisoton|Celebrate|Victoria)/.test(n), habla = !grita && (this.currentName === 'Talk' || this.talking);
       this.bocaT += dt;

@@ -11,6 +11,10 @@
 //    las demás figuras —jueces y botilleros—, a más de 14 (al juez que se giraba se le subía el pie hasta la cadera y bajaba de golpe)
 //  · R6 PELOTA AGARRADA: mientras la lleva en la mano —esperando, yendo al saque, balanceándola—, a menos de 5 mm de su sitio entre los dedos (el autor, el
 //    mismo día: «cuando va a sacar, la pelota no la tiene agarrada con la mano. La pelota sale y entra de la mano»)
+//  · R7 CADA MOVIMIENTO, SOLO: todos los de todas las figuras, uno a uno a 240 y SIN el alisado de tirones, que los tapaba: ninguna mano, pie ni cabeza
+//    cambia de velocidad más de 40 m/s de una imagen a otra (el hombro que se perdía al levantarse de la estirada, 224; el gesto que volvía a empezar
+//    en su última imagen, 188)
+//  · R8 LAS VUELTAS: los que se repiten —andar, correr, esprintar, los pasos de lado, esperar— acaban donde empiezan (al esprintar, 13 cm de golpe)
 // Uso: node tools/prueba-ritmo.mjs   URL=http://127.0.0.1:5190 (la web compilada). Unos 2 minutos. Acaba con «mal []» y «errores []».
 //      SEG=20: más partido en cada caso. ROTO=1: con el suavizador que había antes del 22 dic, puesto aquí mismo: tiene que salir MAL a 120, 144 y 240
 import { chromium } from 'playwright-core';
@@ -19,6 +23,19 @@ const BASE = process.env.URL || 'http://127.0.0.1:5190', SEG = +(process.env.SEG
 const CASOS = (process.env.CASOS ? JSON.parse(process.env.CASOS) : [[60, 1], [120, 0], [144, 1], [240, 0]]), mal = [], errores = [], M = (q) => { mal.push(q); console.log('  MAL', q); };
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const t0 = Date.now(), seg = () => Math.round((Date.now() - t0) / 1000);
+// (R7 y R8, en la página de uno de los partidos, al acabarlo)
+const SUELTOS = () => { const T = window.__THREE, G = window.__game, Ma = G.pelotaMatch, V = new T.Vector3(), R = { R7: [], R8: [], n: 0, peor: 0 }, FPS = 240, dt = 1 / FPS, figs = [];
+  (G.altScene || G.scene).traverse(o => { const c = o.userData?.glbChar; if (c && !figs.some(f => f.c === c)) figs.push({ c, n: c === Ma.o.you.rig.char ? 'you' : c === Ma.o.rival.rig.char ? 'rival' : 'figura ' + figs.length }); });
+  for (const { c, n } of figs) { let hip; const H = {}; c.root.traverse(o => { if (o.isBone && /Hips$/.test(o.name)) hip = o; if (o.isBone && /(Left|Right)(Hand|Foot|ForeArm|Leg)$|Head$/.test(o.name)) H[o.name.replace('mixamorig', '')] = o; }); if (!hip) continue;
+    const pos = () => { c.root.updateMatrixWorld(true); const h = V.setFromMatrixColumn(hip.matrixWorld, 0).length(), r = {}; for (const q in H) r[q] = hip.worldToLocal(V.setFromMatrixPosition(H[q].matrixWorld)).multiplyScalar(h).clone(); return r; };
+    c._sinTirones = () => {};
+    for (const [k, a] of Object.entries(c.actions)) { const cl = a.getClip(); if (cl.duration < 0.1) continue; R.n++; c.oneShot = null; c.play(c.actions.Ready ? 'Ready' : 'Idle'); for (let i = 0; i < 60; i++) c.update(dt); c.playOnce(k, cl.duration, false, null, 0.12);
+      let P = pos(), W = null, peor = { v: 0 }; for (let i = 0; i < Math.min(cl.duration, 4) * FPS; i++) { c.update(dt); const A = pos(), v = {}; for (const q in A) { v[q] = A[q].distanceTo(P[q]) * FPS; if (W && i > 2) { const d = Math.abs(v[q] - W[q]); if (d > peor.v) peor = { v: d, q, t: i * dt }; } } P = A; W = v; }
+      R.peor = Math.max(R.peor, Math.round(peor.v)); if (peor.v > 40) R.R7.push(`${n} ${k}: ${peor.q} ${peor.v.toFixed(0)} m/s de golpe a los ${peor.t.toFixed(2)} s`); }
+    delete c._sinTirones;
+    const mx = new T.AnimationMixer(c.root); for (const [k, a] of Object.entries(c.actions)) { if ((a._natural ? a._natural[0] : a.loop) !== T.LoopRepeat || !/^(Walk|Paseo|Run|Sprint|Lateral[LR]|Shuffle[LR]|Idle\w*|Still|Ready|Talk|Sienta\w*)$/.test(k)) continue; const cl = a.getClip(), d = cl.duration, ac = mx.clipAction(cl); mx.stopAllAction(); ac.reset().play();
+      const en = (t) => { ac.time = t; mx.update(0); return pos(); }; en(d / 2); const A = en(0), A2 = en(dt), Z = en(d - dt - 1e-4), Z2 = en(d - 1e-4); for (const q in A) { const s = A[q].distanceTo(Z2[q]), nor = Math.max(A[q].distanceTo(A2[q]), Z[q].distanceTo(Z2[q])); if (s > Math.max(0.03, nor * 3)) { R.R8.push(`${n} ${k}: ${q} a ${(s * 100).toFixed(0)} cm de donde empieza`); break; } } ac.stop(); } }
+  return R; };
 async function caso([FPS, JIT]) {
   const p = await b.newPage({ viewport: { width: 640, height: 360 } }), nom = `${FPS}${JIT ? ' a trompicones' : ''}`; p.on('pageerror', e => errores.push(nom + ': ' + e.message.slice(0, 200)));
   await p.addInitScript(() => { localStorage.setItem('herrizherri-lang', 'es'); localStorage.setItem('herrizherri-mando-noofrecer', '1'); localStorage.setItem('herrizherri-pelota-repe', '0'); localStorage.setItem('herrizherri-comentarios', 'no');
@@ -64,7 +81,9 @@ async function caso([FPS, JIT]) {
   }, ROTO);
   // (se cuenta el tiempo con la pelota en juego)
   const t1 = Date.now(); let s = 0; while (s < SEG && Date.now() - t1 < TOPE) s = await p.evaluate(([N, F, J]) => window.__corre(N, F, J), [40, FPS, JIT]);
-  const D = await p.evaluate(() => window.__ritmo); await p.close();
+  const D = await p.evaluate(() => window.__ritmo);
+  if (FPS === CASOS[CASOS.length - 1][0] && !ROTO) { const R = await p.evaluate(SUELTOS); console.log(`cada movimiento, solo: ${R.n}, el peor cambio de golpe ${R.peor} m/s`); for (const k of ['R7', 'R8']) if (R[k].length) M(`${k} ×${R[k].length}: ${R[k].slice(0, 6).join(' | ')}`); if (R.n < 60) M(`R7: solo ${R.n} movimientos, no vale como prueba`); }
+  await p.close();
   console.log(`${nom} imágenes/s contra ${quien}: ${D.n} imágenes, ${D.juego.toFixed(0)} s de juego de ${D.s.toFixed(0)}, golpes ${Object.keys(D.golpes).length}; peor tamaño ×${D.peor.tam}, lejos de su postura ${D.peor.lejos.toFixed(2)} s, parpadeo ${(D.peor.salto * 100).toFixed(1)} cm, ${D.temblor.you}/${D.temblor.rival} veces, mano a ${D.peor.v} m/s, pelota agarrada ${D.agarrada} imágenes a ${D.peor.hueco} mm, ${D.otras} figuras más (${seg()} s)`);
   for (const k of ['R1', 'R2', 'R3', 'R4', 'R5', 'R6']) if (D.c[k]) M(`${nom} ${k} ×${D.c[k]}: ${D[k].join(' | ')}`);
   for (const w of ['you', 'rival']) if (D.temblor[w] > Math.max(4, D.s / 4)) M(`${nom} R4 temblor: ${w} ${D.temblor[w]} veces en ${D.s.toFixed(0)} s`);

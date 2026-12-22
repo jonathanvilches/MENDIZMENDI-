@@ -38,6 +38,9 @@ Si una falla, se arregla el juego, no la prueba. Y cuando el autor vea un error 
 | 20 | El móvil que hace de mando enseña «En el pueblo» en Herri Pilota | 22 dic (el autor: «Aún sale esto. Hay que desvincular un juego de otro») | `mando/contextos.js`, `public/mando/movil.js` | `prueba-carga` C3 |
 | 21 | Un pelotari repetido: tu compañero de parejas o un rival con la misma cara que el pelotari con el que juegas | 22 dic (el autor: «cuidado con el parejas, que se repite el jugador y está mal») | `pelota/estiloPelotari.js`, `caraDe`; `game/torneo.js`, `torneo` y `ponPelotari`; `game/fronton.js`, `makeMates` | `pelota-caras` (en `errores-fijos`) |
 | 22 | Un botillero que da un salto con los brazos la primera vez que se le ve sentado | 22 dic | `game/fronton.js`, `makeBotilleros` (entra en la escena ya con su postura, `enderezaSentado`) | `prueba-ritmo` R5 |
+| 23 | Un brazo que salta 30° de golpe porque se pierde el giro del hombro —al levantarse de la estirada, medio metro en una imagen; también en el saque, el besagain, el sotamano y las celebraciones— | 22 dic (el autor: «había muchísimos parpadeos», «no quiero parches, quiero soluciones reales») | `actors/glbChar.js`, `_crudo` (el hombro, el brazo y la cabeza vuelven a lo que dejó el movimiento antes de seguir) | `prueba-ritmo` R7 (cada movimiento, solo y sin el alisado que lo tapaba) |
+| 24 | Un gesto que al acabar vuelve a empezar un instante | 22 dic | `actors/glbChar.js`, `play` y `playOnce` (lo que se pide una vez se queda en su última postura) | `prueba-ritmo` R7 |
+| 25 | El pie que da un respingo en cada zancada al esprintar, en los pasos de lado o al andar | 22 dic (el autor: «que todos los movimientos sean lo más fluido y armónico posible, evitando movimientos robóticos») | `actors/glbChar.js`, `cierraVuelta` | `prueba-ritmo` R8 (cada vuelta acaba donde empieza) |
 
 ## Pruebas viejas que fallan desde antes
 
