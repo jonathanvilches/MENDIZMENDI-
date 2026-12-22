@@ -27,7 +27,7 @@ const FIJOS = {
   // (arriba, como en la pantalla del partido —pelota/hud.js, .pel-rapidos—: la pausa, el descanso y la pelota. El autor, 15 dic 2026: «en el
   // mando móvil, todavía falta por cambiar el diseño de la X y añadir los descansos, las pelotas». La X de salir era la de antes del
   // 12 de noviembre; el descanso y la pelota salen solo cuando se ven en la pantalla: pelotaViva)
-  pelota: { tit: 'Pelota a mano', pal: 'flechas', estilo: 'pelota', b: { 0: ['Golpe', ' ', 'pelota'], 1: ['Dejada', 'k', 'hand'], 2: ['Cortada', 'l', 'slide'], 7: ['Esprint', 'Shift', 'sprint'], 9: ['Pausa', 'Escape', 'pause'] }, der: [7], arriba: [9, 3, 5] },
+  pelota: { tit: 'Pelota a mano', pal: 'palanca', estilo: 'pelota', b: { 0: ['Golpe', ' ', 'pelota'], 1: ['Dejada', 'k', 'hand'], 2: ['Cortada', 'l', 'slide'], 7: ['Esprint', 'Shift', 'sprint'], 9: ['Pausa', 'Escape', 'pause'] }, der: [7], arriba: [9, 3, 5] },
   pasaka: { tit: 'Pasaka', pal: 'flechas', estilo: 'pelota', b: { 0: ['Golpe', ' ', 'pelota'], 1: ['Dejada', 'Shift', 'hand'], 2: ['Globo', 'l', 'globo'], 9: ['Salir', 'Escape', 'close'] } },
   futbol: { tit: 'Fútbol', pal: 'pad', nativo: true, estilo: 'futbol', b: { 0: ['Pase', null, 'pass'], 1: ['Tiro', null, 'shoot'], 4: ['Cambiar', null, 'swap'], 7: ['Sprint', null, 'sprint'], 9: ['Pausa', null, 'pause'] }, der: [7, 4] },
   // (minijuegos 3D que se juegan con teclas: el esquileo con las flechas, la costura con un botón)

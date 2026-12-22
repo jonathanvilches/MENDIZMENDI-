@@ -1,0 +1,44 @@
+// EL MÓVIL COMO MANDO, EN LA PELOTA (con navegador; la web compilada en el puerto 5190). El autor, 22 dic 2026: «en el mando del móvil habrá que hacer los
+// botones un poco más grandes porque me cuesta acertar en el botón. Y no sé si mejorar la sensibilidad o lo que sea, pero me cuesta bastante golpear».
+// Pinta el mando de la pelota en cuatro teléfonos tumbados y comprueba que:
+//  · GOLPE mide al menos el 34 % del alto de la pantalla y los demás, el 25 %; todos dentro de la pantalla y sin pisarse
+//  · tocar en CUALQUIER punto de la mitad derecha pulsa un botón (se juega mirando a la tele, no al móvil)
+//  · con GOLPE apretado, si cambian los botones de arriba (aparece el descanso, se va la pelota), GOLPE sigue apretado
+//  · los iconos de arriba son de trazo: ninguno de los viejos de madera
+// Uso: node tools/prueba-mando.mjs [carpeta de capturas] [dirección]        Acaba con «mal []».
+import { chromium } from 'playwright-core'; import { mkdirSync } from 'fs';
+const S = process.argv[2] || '/tmp/prueba-mando', URL0 = process.argv[3] || 'http://localhost:5190'; mkdirSync(S, { recursive: true });
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium' }), mal = [], errores = [];
+const ctx = { t: 'ctx', m: 'pelota', tit: 'Pelota a mano', pal: 'palanca', mira: false, tac: false, fijo: [], der: [7], arriba: [9, 3, 5], estilo: 'pelota', b: { 0: 'Golpe', 1: 'Dejada', 2: 'Cortada', 3: 'Descanso', 5: 'Pelota', 7: 'Esprint', 9: 'Pausa' }, ic: { 0: 'pelota', 1: 'hand', 2: 'slide', 3: 'descanso', 5: 'pelota', 7: 'sprint', 9: 'pause' }, n: { 3: '3' }, on: {}, esp: [] };
+const sin = { ...ctx, b: { ...ctx.b } }; delete sin.b[5]; delete sin.b[3];
+for (const [w, h, n] of [[844, 390, 'iphone'], [844, 340, 'iphone-safari'], [667, 320, 'pequeño'], [932, 430, 'grande']]) {
+  const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }), p = await c.newPage(); p.on('pageerror', e => errores.push(`${n}: ${e.message.slice(0, 160)}`));
+  await p.goto(URL0 + '/mando/index.html?j=pilota', { waitUntil: 'load' }); await p.waitForFunction(() => !!window.__mandoMovil, null, { timeout: 20000 });
+  const r = await p.evaluate(async ([ctx, sin]) => { const M = window.__mandoMovil, dur = (ms) => new Promise(r => setTimeout(r, ms)); M.prueba(ctx); await dur(350);
+    const D = document.querySelector('#der').getBoundingClientRect(), B = [...document.querySelectorAll('#bts .bt')].map(x => { const q = x.getBoundingClientRect(); return { t: x.textContent, d: q.width, x: q.left + q.width / 2, y: q.top + q.height / 2, fuera: q.left < 0 || q.top < 0 || q.right > innerWidth || q.bottom > innerHeight }; });
+    let fallos = 0, n = 0; for (let y = D.top + 6; y < D.bottom - 4; y += 24) for (let x = D.left + 6; x < D.right - 4; x += 24) { n++; const el = document.elementFromPoint(x, y); el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 7 })); const d = document.querySelector('#bts .down'); if (!d) fallos++; else d.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 7 })); }
+    const g = document.querySelector('.pel-hit'); g.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, clientX: 1, clientY: 1, pointerId: 9 })); const antes = document.querySelectorAll('#sup .sis').length; M.prueba(sin); await dur(60);
+    const sigue = document.querySelector('.pel-hit') === g && g.classList.contains('down'), despues = document.querySelectorAll('#sup .sis').length; g.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 9 })); M.prueba(ctx); await dur(60);
+    return { B, n, fallos, sigue, antes, despues, viejos: document.querySelectorAll('#sup img, #bts img').length, trazos: document.querySelectorAll('#sup .sis svg').length }; }, [ctx, sin]);
+  const G = r.B.find(x => x.t === 'Golpe'), M = (c, t) => { if (!c) mal.push(`${n} ${w}×${h}: ${t}`); };
+  M(r.B.length === 4 && !!G, `faltan botones (${r.B.map(x => x.t)})`); if (G) M(G.d >= h * 0.34, `GOLPE mide ${Math.round(G.d)} px, menos del 34 % del alto`);
+  for (const x of r.B) { M(x.d >= h * 0.25, `${x.t} mide ${Math.round(x.d)} px, menos del 25 % del alto`); M(!x.fuera, `${x.t} se sale de la pantalla`); for (const y of r.B) if (x !== y && Math.hypot(x.x - y.x, x.y - y.y) < (x.d + y.d) / 2 - 1) M(false, `${x.t} pisa a ${y.t}`); }
+  M(r.fallos === 0, `${r.fallos} de ${r.n} toques en la mitad derecha no pulsan nada`); M(r.sigue && r.despues < r.antes, `al cambiar los botones de arriba (${r.antes} → ${r.despues}) se suelta GOLPE`); M(!r.viejos && r.trazos >= 3, `iconos viejos: ${r.viejos}; de trazo arriba: ${r.trazos}`);
+  console.log(`${n} ${w}×${h}: ${r.B.map(x => `${x.t} ${Math.round(x.d)}`).join(', ')} px · ${r.n} toques, ${r.fallos} sin botón · GOLPE apretado ${r.sigue ? 'sigue' : 'SE SUELTA'}`); await p.screenshot({ path: `${S}/mando-${n}.png` }); await c.close(); }
+// y en el ordenador, con un partido: la palanca del móvil llega entera —a medias, anda a medias; y apunta donde está— y GOLPE carga y suelta
+{ const g3 = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await g3.newPage({ viewport: { width: 640, height: 360 } }); p.on('pageerror', e => errores.push('partido: ' + e.message.slice(0, 160)));
+  await p.addInitScript(() => { localStorage.setItem('herrizherri-lang', 'es'); localStorage.setItem('herrizherri-mando-noofrecer', '1'); localStorage.setItem('herrizherri-pelota-repe', '0'); localStorage.setItem('herrizherri-comentarios', 'no'); });
+  await p.goto(URL0 + (URL0.includes('5190') ? '/herri-pilota/?q=low' : '/?app=pilota&q=low'), { timeout: 120000 }); await p.waitForSelector('.hp-jugar', { timeout: 120000 }); await p.waitForTimeout(500); await p.evaluate(() => document.querySelector('.hp-jugar').click()); await p.waitForSelector('.pm-pant', { timeout: 60000 });
+  await p.evaluate(() => document.querySelector('.pm-pant [data-tab=jugar]')?.click()); await p.waitForTimeout(300); await p.evaluate(() => document.querySelector('[data-a=libre]')?.click());
+  await p.waitForFunction(() => { const q = (s) => document.querySelector(s); for (const s of ['.lg-root:not(.out) .c3-jugar', '[data-mat-go]', '[data-pel-go]', '[data-a=ok]']) if (q(s)) { q(s).click(); break; } return !!window.__game?.pelotaMatch?.o?.you?.rig?.char?.golpes; }, null, { timeout: 120000 });
+  const r = await p.evaluate(async () => { const rt = window.__rt, G = window.__game, Ma = G.pelotaMatch, g = Ma.game, M = window.__mando, dur = (ms) => new Promise(r => setTimeout(r, ms)); rt.renderer.render = () => {}; Ma.hud?.closePanel?.(); Ma.paused = false; if (g.phase === 'intro') g.start(); Ma.cere = null; g.autoplay = true; rt.active = false;
+    for (let k = 0; k < 4000 && !(g.phase === 'rally' && g.rally?.turn === 'rival'); k++) rt.step(1 / 60, G, rt.input); g.autoplay = false; rt.active = true;
+    M.prueba(true); let s = 1; const env = (m) => M.prueba({ ...m, s: s++ });
+    env({ t: 'ej', x: 0.5, y: 0 }); await dur(500); const a = Ma.readInput(); env({ t: 'ej', x: 1, y: 0 }); await dur(400); const b2 = Ma.readInput();
+    env({ t: 'bt', i: 0, d: 1 }); env({ t: 'ej', x: 0.6, y: 0.5 }); await dur(450); const c = Ma.readInput(), carga = Ma.input.charge?.kind || null; env({ t: 'bt', i: 0, d: 0 }); await dur(80); const fin = !Ma.input.charge;
+    env({ t: 'ej', x: 0, y: 0 }); await dur(300); const d = Ma.readInput(); M.prueba(false); return { medio: a.mx, tope: b2.mx, mando: a.mando, aimX: c.aimX, aimY: c.aimY, aiming: c.aiming, carga, fin, quieto: d.mx }; });
+  const M2 = (c, t) => { if (!c) mal.push('partido: ' + t); };
+  M2(r.medio > 0.35 && r.medio < 0.65, `la palanca a medias mueve ${r.medio?.toFixed(2)} (tiene que andar a medias, no a tope)`); M2(r.tope > 0.9, `la palanca a tope mueve ${r.tope?.toFixed(2)}`); M2(Math.abs(r.quieto) < 0.01, 'soltada la palanca, sigue andando');
+  M2(r.carga === 'hit' && r.aiming && r.fin, `GOLPE del móvil no carga y suelta (${r.carga}, ${r.aiming}, ${r.fin})`); M2(r.aimX > 0.7 && r.aimX < 0.95 && r.aimY > 0.55 && r.aimY < 0.85 && r.aimX > r.aimY, `apuntando con la palanca en (0,6, 0,5) sale (${r.aimX?.toFixed(2)}, ${r.aimY?.toFixed(2)}): tiene que ser lo mismo que con el joystick de la pantalla, (0,86, 0,72)`); M2(r.mando > 0, 'el partido no sabe que se juega con el móvil de mando');
+  console.log(`partido: palanca a medias ${r.medio?.toFixed(2)}, a tope ${r.tope?.toFixed(2)} · apunta (${r.aimX?.toFixed(2)}, ${r.aimY?.toFixed(2)}) · GOLPE ${r.carga} · retraso ${r.mando}`); await g3.close(); }
+await b.close(); console.log('mal', JSON.stringify(mal)); console.log('errores', JSON.stringify(errores)); process.exit(mal.length || errores.length ? 1 : 0);

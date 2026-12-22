@@ -208,7 +208,9 @@ function usa(m) {
     if (b) b.click(); else { document.querySelector('#hub [data-s="home"]')?.click(); setTimeout(() => jugar()?.click(), 400); }
   }
   else if (m.t === 'seguir') seguirMision(+m.i);
-  else if (m.t === 'ping') envia({ t: 'pong', n: m.n });
+  else if (m.t === 'ping') { envia({ t: 'pong', n: m.n }); envia({ t: 'eco', n: performance.now() }); }
+  // (lo que tarda en llegar lo que pulsas en el móvil: la mitad de la ida y vuelta, suavizada. El partido de pelota lo descuenta: pad.js, PAD.lat)
+  else if (m.t === 'eco' && typeof m.n === 'number') { const l = (performance.now() - m.n) / 2000; if (l >= 0 && l < 1) PAD.lat += (Math.min(0.3, l) - PAD.lat) * 0.3; }
 }
 
 // ---------- en qué se está, para los botones del móvil ----------
@@ -329,4 +331,4 @@ export function terminar() {
   if (S.pill) S.pill.hidden = true; pinta(); cierraPanel();
 }
 // (para las pruebas: el código y el estado)
-window.__mando = { get code() { return S.code; }, get estado() { return S.estado; }, get url() { return urlMando(); }, get pide() { return !!S.pide; }, get ctx() { return ctxMovil(); }, abrir: abrirMando };
+window.__mando = { get code() { return S.code; }, get estado() { return S.estado; }, get url() { return urlMando(); }, get pide() { return !!S.pide; }, get ctx() { return ctxMovil(); }, abrir: abrirMando, prueba(m) { if (m === true || m === false) return mandoMovil(m); usa(m); } };

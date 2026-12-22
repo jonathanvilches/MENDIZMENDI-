@@ -25,6 +25,7 @@ const nivelGuardado = () => { try { const n = JSON.parse(localStorage.getItem(CL
 const guardaNivel = (lv, d) => { try { localStorage.setItem(CLAVE_NIVEL, JSON.stringify({ lv, d })); } catch (e) { /* sin guardado */ } };
 const figuraDe = (c, nombre, yo) => (yo && !leyendaDe(nombre) ? figuraNuevo(c, nombre, true) : pelotariSrc(nombre, c));
 import { leyendaDe } from '../data/leyendas.js';
+import { PAD } from '../mando/pad.js';
 import { PelotaGame, cutHeight, dropHeight, aimSide, DESCANSO, GANCHO, manoDe, pideGancho, quiereGancho, pideIzquierda, RITO_SAQUE, riteSaque, RITO_PIERDE, ritoPierdeEn, enPared } from './game.js';
 import { PrimeraPersona } from './primeraPersona.js';
 import { bolaSVG } from './bola.js';
@@ -2070,10 +2071,11 @@ export class PelotaMatch {
       // (con las teclas, la puntería va abriéndose mientras se mantienen —kAim, readInput—: antes solo había tres sitios por lado,
       // recto, medio o del todo, y el autor, 13 dic 2026: «hay que poder tener más control de la dirección de la pelota»)
       const kx = (k.d || k.arrowright ? 1 : 0) - (k.a || k.arrowleft ? 1 : 0), ky = (k.w || k.arrowup ? 1 : 0) - (k.s || k.arrowdown ? 1 : 0), KA = I.kAim;
-      let x = (KA && (kx || ky) ? KA.x : kx) + I.stick.x, y = (KA && (kx || ky) ? KA.y : ky) + I.stick.y;
+      const SX = I.stick.x + PAD.px, SY = I.stick.y + PAD.py;   // (la palanca del mando, entera: mando/pad.js)
+      let x = (KA && (kx || ky) ? KA.x : kx) + SX, y = (KA && (kx || ky) ? KA.y : ky) + SY;
       // (las teclas ya dan un cuadrado —arriba y a la derecha a la vez—: cada eje, hasta su tope, sin recortarlo al círculo)
       if (globalThis.__dianaVieja) { const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } }
-      else { const s = aCuadro(I.stick.x, I.stick.y); x = Math.max(-1, Math.min(1, (KA && (kx || ky) ? KA.x : kx) + s.x)); y = Math.max(-1, Math.min(1, (KA && (kx || ky) ? KA.y : ky) + s.y)); }
+      else { const s = aCuadro(SX, SY); x = Math.max(-1, Math.min(1, (KA && (kx || ky) ? KA.x : kx) + s.x)); y = Math.max(-1, Math.min(1, (KA && (kx || ky) ? KA.y : ky) + s.y)); }
       if (Math.hypot(x, y) > 0.12) return { x, y };
     }
     return { x: 0, y: 0 };
@@ -2086,8 +2088,8 @@ export class PelotaMatch {
       const KA = I.kAim ||= { x: 0, y: 0 }, saca = this.game && (this.game.phase === 'serveWait' || this.game.phase === 'servePrep');
       if (I.charge || saca) { const st = 1.7 * dtk; for (const [q, t] of [['x', kx], ['y', ky]]) { const d = t - KA[q]; KA[q] += Math.sign(d) * Math.min(Math.abs(d), st); } } else { KA.x = 0; KA.y = 0; } }
     if (this.cuerpo?.visto && !k.a && !k.d && !k.w && !k.s && !k.arrowleft && !k.arrowright && !k.arrowup && !k.arrowdown && I.stick.id == null) return this.leeCuerpo();
-    let x = (k.d || k.arrowright ? 1 : 0) - (k.a || k.arrowleft ? 1 : 0) + I.stick.x;
-    let y = (k.w || k.arrowup ? 1 : 0) - (k.s || k.arrowdown ? 1 : 0) + I.stick.y;
+    let x = (k.d || k.arrowright ? 1 : 0) - (k.a || k.arrowleft ? 1 : 0) + I.stick.x + PAD.px;
+    let y = (k.w || k.arrowup ? 1 : 0) - (k.s || k.arrowdown ? 1 : 0) + I.stick.y + PAD.py;
     const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
     if (Math.hypot(x, y) < 0.12) { x = 0; y = 0; }
     // la cámara mira al frontis: arriba en el joystick = hacia el frontis (−z)
@@ -2104,7 +2106,8 @@ export class PelotaMatch {
       ladoGolpe: this.prepDe?.you ? (/L$/.test(this.prepDe.you) ? -1 : 1) : null,
       // (y mientras lo mantienes, la fuerza que llevas cargada y qué botón: si la pelota se te va a escapar, el golpe sale solo con ella;
       // game.js, BOTON_WIN y el rescate)
-      cargaPow: I.charge ? 0.15 + this.chargeLevel() * 0.85 : null, cargaKind: I.charge?.kind || null };
+      cargaPow: I.charge ? 0.15 + this.chargeLevel() * 0.85 : null, cargaKind: I.charge?.kind || null,
+      mando: PAD.movil ? Math.max(0.02, PAD.lat) : 0 };   // (con el móvil de mando: lo que tarda en llegar lo que pulsas; game.js le da más margen y lo descuenta)
     this.finDesc = false;
     I.hitQ = I.dropQ = I.cutQ = false;
     return out;

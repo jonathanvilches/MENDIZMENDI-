@@ -1,12 +1,12 @@
 // Interfaz del partido (DOM): marcador, avisos del juez y del kantari, consejos, joystick y botones.
 // Todo lleva el prefijo «pel-» y se coloca sin solaparse en móvil (vertical y horizontal) y escritorio.
 import { fitCircle, fitCircles } from '../ui/fitlabel.js';
-import { icon3DReady } from '../ui/icon3d.js';
 import { esc } from '../util/html.js';
 import { rondaGrande } from './rules.js';
 export { rondaGrande };
 import { tap } from '../util/tap.js';
 import { bolaSVG } from './bola.js';
+import { trazo } from '../ui/iconosTrazo.js';
 import { pzCabecera, pzFila, PZ_ICO } from '../ui/pausa.js';
 import { cssGuia } from './guia.js';
 import { encajaCara } from '../ui/caraAro.js';
@@ -950,10 +950,9 @@ const LLAMA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 3.5 
 
 /** Mete en la página los estilos del partido (una vez). La pasaka (src/game/pasaka3d.js) usa la misma interfaz. */
 export function pelotaStyle() { if (!document.getElementById('pel-style')) { const st = document.createElement('style'); st.id = 'pel-style'; st.textContent = CSS + cssGuia; document.head.appendChild(st); } }
-// la X de salir, con el icono 3D de cerrar de la familia (src/assets/icons3d); si faltara, el trazo blanco
-export const X_ICON = icon3DReady('close') ? `<img class="pel-xi" src="${icon3DReady('close')}" alt="" aria-hidden="true">` : '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
-// el icono del menú: el de pausa de la familia, como el menú del pueblo (al abrirlo, el partido se para)
-const PAUSA = icon3DReady('pause') ? `<img src="${icon3DReady('pause')}" alt="" aria-hidden="true">` : '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg>';
+// (la X de salir —la usa la pasaka—, la pausa y la pelota, de trazo, como el descanso y como en el mando del móvil: ui/iconosTrazo.js)
+export const X_ICON = trazo('close');
+const PAUSA = trazo('pause');
 
 export class PelotaHud {
   constructor(container, txt, names, touch, cols = { you: 'azul', rival: 'rojo' }) {
@@ -981,7 +980,7 @@ export class PelotaHud {
       </div></div></div></div>
         <button type="button" class="pr-b pr-desc" hidden aria-label="${esc(txt.desc?.btn || 'Descanso')}">${PZ_ICO.descanso}<i class="pr-n"></i></button>
         <div class="pr-aviso" role="status" aria-live="polite"><b></b><small></small></div>
-        <div class="pr-bola" hidden><button type="button" class="pr-b pr-bbtn" aria-haspopup="true" aria-expanded="false" aria-label="${esc(txt.pelotaT || 'Pelota')}">${BOLA}</button><div class="pr-bhoja" role="menu" aria-label="${esc(txt.pelotaT || 'Pelota')}"><b class="pr-btit">${esc(txt.pelotaT || 'Pelota')}</b><small class="pb-pista"></small><div class="pb-lista"></div></div></div>
+        <div class="pr-bola" hidden><button type="button" class="pr-b pr-bbtn" aria-haspopup="true" aria-expanded="false" aria-label="${esc(txt.pelotaT || 'Pelota')}">${trazo('pelota')}</button><div class="pr-bhoja" role="menu" aria-label="${esc(txt.pelotaT || 'Pelota')}"><b class="pr-btit">${esc(txt.pelotaT || 'Pelota')}</b><small class="pb-pista"></small><div class="pb-lista"></div></div></div>
       </div>
       <div class="pel-sobre" aria-hidden="true"><b>${esc(short(names.you))}</b><i></i></div>
       <div class="pel-call"><h3></h3><div class="pc-placa"><div class="pc-vs" hidden></div><p></p><div class="pel-kantari"></div><div class="pel-racha" hidden></div></div></div>

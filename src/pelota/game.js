@@ -260,6 +260,10 @@ const SWEET = 0.05, SWING_WIN = 0.34, CAM_WIN = 0.55, CAM_LAT = 0.1, CAM_HOLD = 
 //    momento (quality, timing): no es gratis, pero no se pierde)
 //  · GRACIA: y con un toque que llega una pizca tarde —la pelota acaba de salir de tu alcance—, aún la tocas, si hace menos de 0,12 s que
 //    la tenías a mano y no se ha ido más de un 15 % más lejos
+// (CON EL MÓVIL DE MANDO —22 dic 2026; el autor: «me cuesta bastante golpear»—: se juega mirando a la tele, sin ver el pulgar, y lo que pulsas tarda en
+// llegar —medido cada dos segundos, this.mando, en s—. Más margen: el golpe espera más a la pelota, el toque tardío vale el doble de tiempo, el brazo
+// llega un 10 % más lejos, y a la hora de mirar si fue pronto o tarde se descuenta ese retraso)
+const MANDO = { win: 0.25, gracia: 0.12, reach: 1.1 };
 const GRACIA = 0.12, GRACIA_LEJOS = 1.6, BOTON_WIN = 0.62, botonViejo = () => !!globalThis.__botonViejo;   // (__botonViejo: como antes del 20 dic, para comparar en las pruebas)
 const AYUDA_GIRO = 0;   // (la ayuda que torcía tu carrera hacia la pelota: fuera, el joystick manda del todo; movePlayers)
 // (EL GOLPE QUE ESPERA A LA PELOTA, 30 nov 2026; el autor, tras jugar en casa: «va muy despacio… no coge ninguno de los
@@ -731,7 +735,7 @@ export class PelotaGame {
   hittable(who) {
     const b = this.ball.p, pl = this.players[who];
     // (cansado, se llega peor: los brazos y las piernas no dan para tanto)
-    const reach = (who === 'you' && !this.autoplay ? this.lvl.reach : 1.25) * (1 - this.tired(who) * 0.18);
+    const reach = (who === 'you' && !this.autoplay ? this.lvl.reach * (this.mando ? MANDO.reach : 1) : 1.25) * (1 - this.tired(who) * 0.18);
     if (this.phase === 'servePrep') {
       if (who !== this.serverP() || this.prepBounces < 1) return false;
     } else if (this.phase === 'rally') {
@@ -787,7 +791,7 @@ export class PelotaGame {
   // botará y subirá otra vez hacia ti)
   // (el toque que llega una pizca tarde: la tenías a mano hace menos de GRACIA y aún está cerca, en el aire, en tu turno)
   gracia(who) {
-    const pl = this.players[who], R = this.rally, b = this.ball.p; if (botonViejo() || this.phase !== 'rally' || !R || R.turn !== this.side(who) || R.bounces > 1 || pl.manoAt == null || this.clock - pl.manoAt > GRACIA) return false;
+    const pl = this.players[who], R = this.rally, b = this.ball.p; if (botonViejo() || this.phase !== 'rally' || !R || R.turn !== this.side(who) || R.bounces > 1 || pl.manoAt == null || this.clock - pl.manoAt > GRACIA + (this.mando ? MANDO.gracia : 0)) return false;
     const reach = this.lvl.reach * (1 - this.tired(who) * 0.18); if (b.y < 0.1 || b.y > 2.4) return false;
     // (o si va tan rápida que en ese momento se ha ido más lejos: hasta GRACIA_LEJOS de donde la tenías. Se le pega desde ahí —manoP—)
     return Math.hypot(b.x - pl.x, b.z - pl.z) < reach * 1.15 || (!!pl.manoP && Math.hypot(b.x - pl.manoP.x, b.z - pl.manoP.z) < GRACIA_LEJOS);
@@ -961,7 +965,7 @@ export class PelotaGame {
     const reach = who === 'you' && !this.autoplay ? this.lvl.reach : 1.25;
     const qh = this.volley() ? 1 - clamp(Math.abs(b.y - AIRE_Y) - 0.35, 0, 0.9) / 0.9 : b.y >= GANCHO_Y ? 1 - clamp(Math.abs(b.y - 1.75) - 0.25, 0, 0.8) / 0.8 : 1 - clamp(Math.abs(b.y - 0.85) - 0.35, 0, 1.1) / 1.1;
     const qd = 1 - clamp(Math.hypot(b.x - pl.x, b.z - pl.z) - 0.45, 0, reach) / reach;
-    const tol = this.tol * (this.volley() ? 0.75 : 1) * (this.camara && who === 'you' ? 1.5 : 1);   // (de volea, el momento justo es más justo; con la cámara, bastante menos)
+    const tol = this.tol * (this.volley() ? 0.75 : 1) * (this.camara && who === 'you' ? 1.5 : this.mando && who === 'you' ? 1.3 : 1);   // (de volea, el momento justo es más justo; con la cámara, bastante menos)
     const qt = timing == null ? 0.75 : 1 - clamp(Math.abs(timing) / tol, 0, 1);
     // (de diestro, lo pegado a la pared izquierda cuesta: el golpe sale peor cuanto más ajustada viene. Al zurdo, al revés:
     // lo que le cuesta es lo que se va al ancho, a su derecha, lejos de la pared; lo que le dice tu botillero, botillero.js)
@@ -1934,7 +1938,7 @@ export class PelotaGame {
     if (this.phase === 'rally' && (b.z > COURT.L + 12 || b.x > COURT.W / 2 + 12)) this.point(this.rally.front ? this.rally.striker : this.rally.turn, 'fuera');
   }
   movePlayers(dt, inp) {
-    const you = this.players.you;
+    const you = this.players.you; this.mando = !this.autoplay && !this.camara ? inp.mando || 0 : 0;
     // jugador humano (o piloto automático)
     // (con el piloto automático, el que saca lo lleva el saque, como al rival: si no, la cabeza le decía que se quedara
     // quieto y corría a medio gas)
@@ -2038,7 +2042,7 @@ export class PelotaGame {
       if (this.phase === 'servePrep' && this.saque && this.serverP() === 'you') {
         if (this.hittable('you') && saqueBaja(this.ball, this.saqueY())) { const S = this.saque; this.saque = null; this.strike('you', this.quality('you', 0), S.aim, S.req || false, S.pow, false, null, { timing: 0 }); }
       } else if ((inp.hit || inp.drop || inp.cut) && you.cool <= 0) {
-        if (this.phase === 'servePrep' || this.phase === 'rally') { const cola = this.camara && this.phase === 'rally'; you.cola = cola; you.swing = cola ? CAM_COLA : this.camara ? CAM_WIN : botonViejo() ? SWING_WIN : BOTON_WIN; you.swingT = 0; you.dropReq = inp.drop ? 'dejada' : inp.cut ? 'cortada' : false; you.ganchoReq = this.camara && !!inp.gancho; you.pow = inp.power ?? 0.5; you.aim = { x: inp.aimX || 0, y: inp.aimY || 0 }; if (!cola) { you.act = 'swing'; you.actT = 0; } you.cool = 0.36;
+        if (this.phase === 'servePrep' || this.phase === 'rally') { const cola = this.camara && this.phase === 'rally'; you.cola = cola; you.swing = cola ? CAM_COLA : this.camara ? CAM_WIN : botonViejo() ? SWING_WIN : BOTON_WIN + (this.mando ? MANDO.win : 0); you.swingT = 0; you.dropReq = inp.drop ? 'dejada' : inp.cut ? 'cortada' : false; you.ganchoReq = this.camara && !!inp.gancho; you.pow = inp.power ?? 0.5; you.aim = { x: inp.aimX || 0, y: inp.aimY || 0 }; if (!cola) { you.act = 'swing'; you.actT = 0; } you.cool = 0.36;
           // (con la cámara, el golpe se lee entero: espera un poco a saber hacia dónde va el brazo, camPend, sin dejar
           // escapar la pelota; y el momento es el de cuando empezaste el gesto)
           you.camPend = this.camara && !!inp.camPend; you.swingAt = this.clock;
@@ -2049,7 +2053,7 @@ export class PelotaGame {
           // (21 dic 2026, noche: ni si te llega una pizca tarde —gracia—. Se daba al aire antes de mirarlo, y ese margen no servía de nada: con las
           // pelotas rápidas —cortadas, ganchos—, a mano una décima, se escapaban tocando dos centésimas tarde)
           if (!cola && !this.camara && !(this.phase === 'servePrep' && this.serverP() === 'you') && !this.hittable('you') && !this.gracia('you')) {
-            const ti = this.idealIn('you'), W = (botonViejo() ? SWING_WIN : BOTON_WIN) + 0.06, pronto = ti && ((ti.b != null && ti.b < W) || (ti.v != null && ti.v < W));
+            const ti = this.idealIn('you'), W = (botonViejo() ? SWING_WIN : BOTON_WIN + (this.mando ? MANDO.win : 0)) + 0.06, pronto = ti && ((ti.b != null && ti.b < W) || (ti.v != null && ti.v < W));
             if (!pronto) { you.swing = 0; you.act = 'swing'; you.actT = 0; this.stats.alAire++; this.emit({ type: 'whiff', early: !!ti }); }
           } }
         // (esperando el saque del otro, también: el gesto, sin pelota)
@@ -2065,7 +2069,7 @@ export class PelotaGame {
         if (cola && this.rally.turn !== 'you') { you.swing = 0; you.cola = false; }
         else if (toca) {
           const tc = this.camara ? you.swingAt ?? this.clock : this.clock;
-          const ref = this.volley() ? you.idealAt?.v : you.idealAt?.b ?? you.idealAt?.v, timing = cola ? 0 : ref != null && Math.abs(tc - ref) < 0.8 ? tc - ref - (this.camara ? CAM_LAT : 0) : null;
+          const ref = this.volley() ? you.idealAt?.v : you.idealAt?.b ?? you.idealAt?.v, timing = cola ? 0 : ref != null && Math.abs(tc - ref) < 0.8 ? tc - ref - (this.camara ? CAM_LAT : this.mando || 0) : null;
           you.cola = false;
           // (la que se te acaba de ir de las manos —gracia—, desde donde la tenías: sale de la mano y no de un metro por detrás)
           if (this.phase === 'rally' && !this.hittable('you') && you.manoP) { const P = you.manoP, b = this.ball.p; b.x = P.x; b.y = P.y; b.z = P.z; }

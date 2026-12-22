@@ -28,5 +28,11 @@ console.log('a la izquierda, de aire:', JSON.stringify(R.izquierda.aire)); if (R
     if (G.some((v, i) => v < C[i])) falla(`desde x ${x}, z ${z}: el gancho sale más despacio que la cortada`); if (!(G[1] > G[0] + 2 && G[2] > G[1] + 2)) falla(`desde x ${x}, z ${z}: mantener el botón no da más fuerza al gancho`); if (A.some((v, i) => v < C[i] - 4)) falla(`desde x ${x}, z ${z}: la cortada al ancho sale floja`);
     const D = [0.35, 0.55, 0.75, 1].map(a => tira('gancho', x, z, { x: a, y: 0 }, 0.7)); T[`${x},${z}`] += ` · bota en x ${D.map(d => d.x.toFixed(1))}`;
     if (D.some((d, i) => !(d.x < COURT.W / 2) || (i && d.x < D[i - 1].x + 0.4)) || D[3].x < 4 || D[0].x > 2.4) falla(`desde x ${x}, z ${z}: el joystick no lleva el gancho del centro a la raya`); if (Math.max(...D.map(d => d.v)) - Math.min(...D.map(d => d.v)) > 3) falla(`desde x ${x}, z ${z}: apuntar a la derecha frena el gancho`); }
+  // (Y CON FUERZA DE VERDAD —22 dic 2026, tarde; el autor, otra vez: «los golpes van un poco flojos, sobre todo la cortada va muy floja, el gancho va muy
+  // flojo también, tiene que ir mucho más rápido, con más fuerza si presionas más»—: a tope, la cortada a más de 52 m/s y el gancho a más de 58; de un
+  // tercio de carga a tope, 15 m/s más; y el golpe de siempre, a tope, el doble de rápido que tocado)
+  for (const [x, z] of [[-1, 16], [2.5, 18]]) { const C = [0.35, 1].map(w => tira('cortada', x, z, { x: 0, y: 0 }, w).v), G = [0.35, 1].map(w => tira('gancho', x, z, { x: 0.8, y: 0 }, w).v), N = [0.15, 1].map(w => tira('golpe', x, z, { x: 0, y: 0 }, w).v);
+    console.log(`  (${x},${z}) a tope: cortada ${C[1].toFixed(0)}, gancho ${G[1].toFixed(0)}, golpe ${N[1].toFixed(0)} m/s (tocado, ${N[0].toFixed(0)})`);
+    if (C[1] < 52 || C[1] - C[0] < 15) falla(`desde x ${x}, z ${z}: la cortada a tope sale floja (${C[0].toFixed(0)} → ${C[1].toFixed(0)} m/s)`); if (G[1] < 58 || G[1] - G[0] < 15) falla(`desde x ${x}, z ${z}: el gancho a tope sale flojo (${G[0].toFixed(0)} → ${G[1].toFixed(0)} m/s)`); if (N[1] < 40 || N[1] < N[0] * 1.9) falla(`desde x ${x}, z ${z}: el golpe a tope sale flojo (${N[0].toFixed(0)} → ${N[1].toFixed(0)} m/s)`); }
   for (const k in T) console.log(`  (${k}) ${T[k]}`); }
 console.log(mal ? `gancho: FALLOS: ${mal}` : 'gancho: todo correcto'); process.exit(mal ? 1 : 0);

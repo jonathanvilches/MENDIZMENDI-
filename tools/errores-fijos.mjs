@@ -22,6 +22,7 @@ const PRUEBAS = [
   ['tools/pelota-caras.mjs', [], /caras: todo correcto/, 'nadie sale repetido: ni tu compañero ni un rival con la cara del pelotari con el que juegas (22 dic)'],
   ['tools/pelota-gancho.mjs', [], /gancho: todo correcto/, 'el joystick a la derecha: de aire, gancho esté donde esté; tras el bote, cortada al ancho (22 dic)'],
   ['tools/hora-partido.mjs', [], /hora: todo correcto/, 'la hora del partido: anochece, pero no amanece; dos o tres horas (22 dic)'],
+  ['tools/iconos-iguales.mjs', [], /iconos: todo correcto/, 'los iconos, los mismos en el mando y en el juego; fuera los viejos de madera (22 dic)'],
   ['tools/separados.mjs', [], /separados: todo correcto/, 'los dos juegos, cada uno con lo suyo: todo lo que se guarda pasa por clave() (22 dic)'],
   ['tools/tienda-fija.mjs', [], /Todo correcto/, 'la app de las tiendas a la par: leyendas inventadas, versión e identificador'],
 ];

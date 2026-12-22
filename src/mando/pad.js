@@ -10,7 +10,8 @@ import { verFlecha, mueve, pulsar } from './cursor.js';
 /** Palanca para andar (de -1 a 1; y: adelante) y giro de cámara acumulado en píxeles, como si se arrastrara el ratón;
  *  mx, my: el giro que manda el móvil, que Input reparte entre varios fotogramas (llega a golpes, unas 30 veces por
  *  segundo y desigual por la wifi: aplicado de una vez, la cámara giraba un fotograma sí y otro no y la imagen parpadeaba). */
-export const PAD = { x: 0, y: 0, lx: 0, ly: 0, mx: 0, my: 0 };
+// (px, py: la palanca tal cual, para la pelota —pelota/match.js—; movil: el móvil hace de mando; lat: lo que tarda en llegar lo que pulsas en él, en s)
+export const PAD = { x: 0, y: 0, lx: 0, ly: 0, mx: 0, my: 0, px: 0, py: 0, movil: false, lat: 0.06 };
 /** El móvil, con la forma de un mando estándar: 4 ejes y 17 botones. */
 export const VPAD = { id: 'Herrizherri: mando del móvil', index: 7, connected: false, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
 
@@ -38,13 +39,13 @@ function suelta(a) { if (a.key) tecla('keyup', a.key); else if (a.el) pulsar(a.e
 // o cuando el móvil deja de dar señales. Si no, la flecha que se estaba pulsando seguía pulsada y el jugador no paraba)
 function soltarTodo(id) {
   for (const [k, a] of held) if (!id || k.endsWith(':' + id)) { suelta(a); held.delete(k); }
-  for (const [k] of flechas) tecla('keyup', k); flechas.clear(); PAD.x = PAD.y = 0;
+  for (const [k] of flechas) tecla('keyup', k); flechas.clear(); PAD.x = PAD.y = PAD.px = PAD.py = 0;
 }
 addEventListener('gamepaddisconnected', (e) => { const g = e.gamepad; prev.delete(g.index + g.id); soltarTodo(g.index + g.id); });
 function frame() {
   const L = navigator.getGamepads ? [...navigator.getGamepads()].filter(p => p && p.connected) : [];
   if (!L.length && (flechas.size || held.size)) soltarTodo();   // (sin mandos, nada pulsado)
-  if (!L.length && ++quieto > 120) { raf = 0; PAD.x = PAD.y = 0; verFlecha(false); return; }   // (sin mandos, deja de mirar)
+  if (!L.length && ++quieto > 120) { raf = 0; PAD.x = PAD.y = PAD.px = PAD.py = 0; verFlecha(false); return; }   // (sin mandos, deja de mirar)
   if (L.length) quieto = 0;
   raf = requestAnimationFrame(frame);
   const ahora = performance.now(), k = 1 - Math.exp(-Math.min(0.1, (ahora - (antes || ahora)) / 1000) / 0.05); antes = ahora;
@@ -74,6 +75,10 @@ function frame() {
   for (const k of want) { const last = flechas.get(k); if (last == null) { tecla('keydown', k); flechas.set(k, n + 250); } else if (n > last) { tecla('keydown', k, true); flechas.set(k, n + 80); } }
   if (C.tac && !C.pal) { const real = L.find(p => p !== VPAD); if (real) { const rx = dz(real.axes[0] || 0), ry = dz(real.axes[1] || 0); if (rx || ry) mueve(rx * 14, ry * 14); } }
   PAD.x = C.pal === 'andar' ? x : 0; PAD.y = C.pal === 'andar' ? y : 0;
+  // (EN LA PELOTA, LA PALANCA ENTERA —22 dic 2026; el autor, del móvil como mando: «no sé si mejorar la sensibilidad o lo que sea, pero me cuesta
+  // bastante golpear»—. Llegaba convertida en flechas: o nada o a tope, en ocho direcciones, y para apuntar había que esperar a que la puntería se
+  // fuera abriendo, como con el teclado. Ahora llega tal cual, como el joystick de la pantalla: poco, anda poco; y apunta donde la pones)
+  PAD.px = C.pal === 'palanca' ? x : 0; PAD.py = C.pal === 'palanca' ? y : 0;
 }
 /** Un botón del móvil: se pulsa en cuanto llega, sin esperar al siguiente fotograma (una pulsación corta, con el ordenador
  *  ocupado, podía caer entre dos y perderse); el mando estándar del móvil también se actualiza, para el fútbol. */
@@ -111,7 +116,7 @@ export function mandoMovil(on) {
     const real = navigator.getGamepads ? navigator.getGamepads.bind(navigator) : () => [];
     Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => { const L = [...real()]; if (VPAD.connected) L.push(VPAD); return L; } });
   }
-  VPAD.connected = !!on; if (!on) vigila = false;
+  VPAD.connected = PAD.movil = !!on; if (!on) vigila = false;
   if (!on) {   // (lo que el móvil dejó pulsado se suelta: si se corta a media carrera, el explorador no sigue corriendo)
     VPAD.axes.fill(0); VPAD.buttons.forEach(b => { b.pressed = false; b.value = 0; });
     const id = VPAD.index + VPAD.id; prev.delete(id); soltarTodo(id);
