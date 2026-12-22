@@ -349,11 +349,11 @@ function pinta() {
 // (en el mismo momento solo cambian los nombres, como PASE, que al defender es ROBAR: se cambian en su sitio, sin soltar lo
 // que se tiene pulsado, como el Sprint)
 // (y en una lista para elegir, como las razas del perro, solo cuál está elegida: se marca en su sitio)
-const forma = (c) => JSON.stringify([c.m, c.estilo, Object.keys(c.b || {}), c.fijo, c.der, c.arriba, (c.esp || []).map(x => { const o = boton(x); return [o.t, o.p]; }), c.pal, c.tac, c.mira, c.jugar]);
+const forma = (c) => JSON.stringify([c.m, c.estilo, c.esq || '', Object.keys(c.b || {}), c.fijo, c.der, c.arriba, (c.esp || []).map(x => { const o = boton(x); return [o.t, o.p]; }), c.pal, c.tac, c.mira, c.jugar]);
 // (SI SOLO CAMBIAN LOS DE ARRIBA, LA MANO NO SE SUELTA —22 dic 2026; el autor: «en el mando… me cuesta bastante golpear»—. Al echarse a rodar la
 // pelota desaparece el botón de cambiarla, y al acabar el tanto sale el del descanso: con cada uno se volvía a pintar el mando entero y se soltaba lo
 // que tenías apretado. Si estabas cargando GOLPE, el golpe salía solo a medio cargar, o el dedo se quedaba sin botón. Ahora se cambian ellos solos)
-const mano = (c) => { const T = new Set(deArriba(c)); return JSON.stringify([c.m, c.estilo, Object.keys(c.b || {}).filter(i => !T.has(+i)), c.fijo, c.der, (c.esp || []).map(x => { const o = boton(x); return [o.t, o.p]; }), c.pal, c.tac, c.mira, c.jugar]); };
+const mano = (c) => { const T = new Set(deArriba(c)); return JSON.stringify([c.m, c.estilo, c.esq || '', Object.keys(c.b || {}).filter(i => !T.has(+i)), c.fijo, c.der, (c.esp || []).map(x => { const o = boton(x); return [o.t, o.p]; }), c.pal, c.tac, c.mira, c.jugar]); };
 function retoca() {
   $('#bts').className = C.estilo === 'futbol' ? C.modo || 'atk' : '';
   for (const x of document.querySelectorAll('#bts .bt')) {
@@ -388,7 +388,10 @@ function coloca() {
     const esp = ks.some(x => +x.dataset.b === 7), G = 132, S = 98, R = 146, Q = R * Math.SQRT1_2;
     const mb = 10, u = lim(Math.min((W - m - 8) / (G / 2 + R + S / 2), (H - mb - 6) / (G / 2 + (esp ? R : Q) + S / 2)), 0.66, 1.2); zd.style.setProperty('--u', u);   // (22 dic 2026, el autor: «hacer los botones un poco más grandes porque me cuesta acertar»: un cuarto más, hasta donde deja el alto)
     const cx = W - m - G / 2 * u, cy = H - mb - G / 2 * u;
-    for (const x of ks) { const i = +x.dataset.b; if (!i) pon(x, cx, cy, G * u); else if (i === 7) pon(x, cx, cy - R * u, S * u); else if (i === 1) pon(x, cx - R * u, cy, S * u); else pon(x, cx - Q * u, cy - Q * u, S * u); }
+    // (y si en Ajustes se ha puesto ESPRINT en la esquina —22 dic 2026; el autor: «Quiero probar, en vez del botón de golpe, que ese sea el botón de
+    // sprint»—, los dos se cambian el sitio y el tamaño: el esprint abajo, bajo el pulgar, y GOLPE encima)
+    const e7 = esp && C.esq === 'esprint', esquina = e7 ? 7 : 0, encima = e7 ? 0 : 7;
+    for (const x of ks) { const i = +x.dataset.b; if (i === esquina) pon(x, cx, cy, G * u); else if (i === encima) pon(x, cx, cy - R * u, S * u); else if (i === 1) pon(x, cx - R * u, cy, S * u); else pon(x, cx - Q * u, cy - Q * u, S * u); }
   } else {
     const pocos = ks.length <= 3, dA = Math.round(pocos ? lim(Math.min(W * 0.3, H * 0.36), 80, 120) : lim(Math.min(W * 0.25, H * 0.31), 72, 104));
     const dS = Math.round(pocos ? lim(dA * 0.8, 64, 96) : lim(dA * 0.76, 56, 80)), cx = W - m - dA / 2, cy = H - m - dA / 2, D = dA / 2 + dS / 2 + 14;

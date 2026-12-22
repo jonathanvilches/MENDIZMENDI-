@@ -26,7 +26,7 @@ for (const C of CASOS) {
   // ---- ayudas ----
   const est = () => p.evaluate(() => { const G = window.__game, Ma = G?.pelotaMatch, g = Ma?.game, pm = document.querySelector('.pm-pant');
     return { partido: !!Ma, fase: g?.phase || '', sc: g ? `${g.score.you}-${g.score.rival}` : '', salida: !!Ma?.cere || !!Ma?.hud?.root?.classList.contains('sale'), resumen: !!document.querySelector('[data-pel-cont]'),
-      menu: !!pm && getComputedStyle(pm).display !== 'none' && pm.getClientRects().length > 0, casillas: document.querySelectorAll('.pm-mos .pm-t').length, cargando: !!G?.pelotaLoading,
+      menu: !!pm && getComputedStyle(pm).display !== 'none' && pm.getClientRects().length > 0, casillas: document.querySelectorAll('.pm-pista .pm-t, .pm-mos .pm-t').length, cargando: !!G?.pelotaLoading,
       vigia: (window.__errors || []).slice(-4).map(x => String(x).slice(0, 160)) }; });
   // (el partido en tiempo de juego, sin esperar al reloj: el ordenador de pruebas dibuja despacio. Y de paso, lo que haya que tocar para
   // seguir: la chapa, el material, una ventana con su botón)
