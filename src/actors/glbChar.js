@@ -923,6 +923,31 @@ export function tobilloHumano(scene, clips, [lo, hi] = [65, 140]) {
   for (const [b, q, p] of guarda) { b.quaternion.copy(q); b.position.copy(p); } scene.updateMatrixWorld(true);
   return total;
 }
+// CADA MOVIMIENTO, UNA CURVA (22 dic 2026; el autor: «todavía hay movimientos del pelotari que no son fluidos y orgánicos, son robóticos»). Los
+// movimientos vienen con 30 posturas por segundo y entre una y otra cada hueso giraba a velocidad fija, así que en cada postura cambiaba de velocidad
+// de golpe, treinta veces por segundo: el pecho, bajando el brazo, a 550 grados por segundo, en la siguiente a 1335 y en la otra a 750. A 60 o a 120
+// imágenes por segundo eso es lo que se ve de robot. Aquí, al acabar la carga, cada giro se vuelve a dibujar como una curva con inercia —cada instante,
+// con lo que hay a su alrededor— y con posturas de sobra: 120 por segundo en los golpes y 60 en lo demás. El tronco, que pesa, más suave; los brazos y
+// los pies, menos, para que el golpe siga siendo un latigazo y la pisada no patine. Los extremos no se mueven, y los que dan vueltas, siguen cerrados
+const CURVA = { tronco: 0.034, brazo: 0.016, pierna: 0.018, pie: 0.014 };   // (cuánto a cada lado se mira, en s)
+function curvaViva(clip, vuelta, fps) {
+  const dur = clip.duration; if (!(dur > 0.1) || clip.userData?.pingpong) return clip; const n = Math.max(4, Math.round(dur * fps) + 1), h = dur / (n - 1);
+  for (const tr of clip.tracks) { const z = tr.getValueSize(), giro = z === 4; if (!giro && !/\.position$/.test(tr.name) || tr.times.length < 4) continue;
+    const v0 = tr.values; let quieto = true; for (let i = z; i < v0.length && quieto; i++) if (Math.abs(v0[i] - v0[i % z]) > 1e-4) quieto = false; if (quieto) continue;
+    const s = /(Foot|Toe)/.test(tr.name) ? CURVA.pie : /Leg/.test(tr.name) ? CURVA.pierna : /(Shoulder|Arm|Hand)/.test(tr.name) ? CURVA.brazo : CURVA.tronco;
+    const I = tr.createInterpolant(), V = new Float32Array(n * z), O = new Float32Array(n * z), T = new Float32Array(n);
+    for (let i = 0; i < n; i++) { T[i] = i * h; V.set(I.evaluate(Math.min(dur, i * h)), i * z); if (giro && i) { let d = 0; for (let k = 0; k < 4; k++) d += V[i * 4 + k] * V[i * 4 - 4 + k]; if (d < 0) for (let k = 0; k < 4; k++) V[i * 4 + k] = -V[i * 4 + k]; } }
+    // (una vuelta completa puede acabar con el giro en el otro signo: al dar la vuelta se compara con ese)
+    let sg = 1; if (vuelta && giro) { let d = 0; for (let k = 0; k < 4; k++) d += V[k] * V[(n - 1) * 4 + k]; if (d < 0) sg = -1; }
+    const m = Math.max(1, Math.ceil(2.6 * s / h)), W = []; let W1 = 0; for (let j = -m; j <= m; j++) { const w = Math.exp(-0.5 * (j * h / s) ** 2); W.push(w); W1 += w; }
+    for (let i = 0; i < n; i++) for (let k = 0; k < z; k++) { let q = 0;
+      for (let j = -m; j <= m; j++) { let i2 = i + j, x; if (vuelta) { const L = n - 1; let u = 1; if (i2 < 0) { i2 += L; u = sg; } else if (i2 > L) { i2 -= L; u = sg; } x = V[i2 * z + k] * u; }
+        else x = i2 < 0 ? 2 * V[k] - V[Math.min(n - 1, -i2) * z + k] : i2 > n - 1 ? 2 * V[(n - 1) * z + k] - V[Math.max(0, 2 * (n - 1) - i2) * z + k] : V[i2 * z + k];
+        q += x * W[j + m]; } O[i * z + k] = q / W1; }
+    if (giro) for (let i = 0; i < n; i++) { const l = Math.hypot(O[i * 4], O[i * 4 + 1], O[i * 4 + 2], O[i * 4 + 3]) || 1; for (let k = 0; k < 4; k++) O[i * 4 + k] /= l; }
+    tr.times = T; tr.values = O; }
+  return clip;
+}
 // CADA VUELTA, CERRADA A CUALQUIER VELOCIDAD DE PANTALLA (22 dic 2026; el autor, en el ordenador: «muchísimos parpadeos»). seamless quita el último
 // fotograma cuando repite el primero: a 30 imágenes por segundo, justo; pero a 60, 120 o 240, el paso entero que falta entre el último y el primero
 // se daba en una sola imagen —el pie, 13 cm de golpe en cada zancada del esprint, 9 en cada paso de lado, 17 en la carrera de los botilleros, 6 en
@@ -1552,6 +1577,10 @@ export async function loadMeshy(name, lod = false, completo = false) {
         const k = animations.findIndex(a => a.name === 'Paseo'); if (k >= 0) animations[k] = c; else animations.push(c); }
     } catch (e) { console.warn('paseo', name, e); }
     for (let i = 0; i < animations.length; i++) if (DA_VUELTAS.test(animations[i].name)) { const c = animations[i].clone(); c.userData = { ...(animations[i].userData || {}) }; animations[i] = cierraVuelta(c); }   // (en una copia: los del cargador los comparten varios)
+    // (y cada movimiento, una curva: curvaViva. Los que se ven de cerca —pelotaris, jueces y botilleros—; los del público, no, por la memoria)
+    if (!globalThis.__sinCurva && (cuerpoNuevo || /^(pelotari|juez|botillero)/.test(name))) { const t0 = performance.now(), GOL = new Set(Object.values(GOLPE_T).map(G => G.full));
+      for (let i = 0; i < animations.length; i++) { const c0 = animations[i]; if (c0.duration > 5) continue; const c = c0.clone(); c.userData = { ...(c0.userData || {}) }; animations[i] = curvaViva(c, DA_VUELTAS.test(c.name), GOL.has(c.name) ? 120 : 60); }
+      if (globalThis.__midoSuelo) console.log('curvaViva', name, Math.round(performance.now() - t0), 'ms'); }
     const golpes = cuerpoNuevo && (pel.length || comoRizos) ? Object.fromEntries(Object.entries(GOLPE_T).filter(([, G]) => animations.some(a => a.name === G.full))) : null;
     if (golpes) for (const [id, G] of Object.entries(golpes)) { const c = animations.find(a => a.name === G.full); const m = c && manoImpacto(g.scene, c, G.imp, /L$/.test(id)); if (m) golpes[id] = { ...G, mano: m }; }
     return { scene: g.scene, animations, userData: { fit, meshy: true, ...(golpes && Object.keys(golpes).length ? { golpes } : {}), ...(quieta ? { sinGiroCabeza: true } : {}), ...(armadosF ? { armados: armadosF, pre: preF } : {}), ...(dedos ? { dedos } : {}), ...(rigida ? { rigida: true } : {}), ...(cuerpoNuevo ? { cuerpoNuevo: true } : {}) } };
@@ -1752,12 +1781,14 @@ export class GlbChar {
     if (unaVez) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
     else if (a.loop !== N[0]) { a.setLoop(N[0], N[1]); a.clampWhenFinished = N[2]; if (this.current === a) a.paused = false; }
     if (this.current === a) return a;
-    // (FUNDIDOS QUE SE CORTAN A MEDIAS, SIN SALTOS. Si el clip de antes aún no había entrado del todo —de andar a quieto y, a las dos
-    // imágenes, otra vez a andar—, three.js empezaba el fundido nuevo con el de antes entero y el nuevo a cero: medido en partido, 9 dic
-    // 2026, de 0,17 a 0,83 en una imagen y la cadera 8 cm abajo de golpe. Ahora cada uno parte del peso que llevaba, y el que vuelve
-    // sigue por donde iba. SIN=__fundidoViejo, como antes)
-    const nuevo = !globalThis.__fundidoViejo, cur = this.current, wa = nuevo && a.isRunning() && a.enabled ? a.getEffectiveWeight() : 0, ta = a.time, wc = cur ? cur.getEffectiveWeight() : 0;
-    a.reset().setEffectiveWeight(1).play(); this.switches++;
+    // (DE UN MOVIMIENTO A OTRO, CON INERCIA —22 dic 2026; el autor: «todavía hay movimientos del pelotari que no son fluidos y orgánicos, son
+    // robóticos»—. El paso de un clip a otro lo hacía three.js en línea recta: empezaba y acababa de golpe, y si a mitad de camino tocaba un tercero
+    // —de lado, y a correr—, lo que iba girando se paraba en seco: la cadera, de 11 a 6 radianes por segundo en una sola imagen, siete u ocho veces
+    // por tanto. Ahora cada movimiento lleva su peso con su velocidad, como un muelle que no rebota (_pesa): el que toca va hacia uno, los demás hacia
+    // cero, y si cambia la idea a medias, se da la vuelta poco a poco. Como todos siguen la misma ley, los pesos suman siempre uno. La prueba:
+    // tools/prueba-ritmo.mjs, R9)
+    const cur = this.current, Ps = this._ps ||= new Map(), wa = a.paused ? 0 : Ps.get(a)?.w || 0, ta = a.time;   // (el que ya había acabado, desde el principio)
+    a.reset().play(); this.switches++;
     // (de andar a correr —o a esprintar— y al revés, la zancada sigue por el mismo paso: antes el clip nuevo empezaba siempre por
     // su principio y, en la mezcla, las dos piernas iban a la contra y se juntaban: el pelotari parecía pararse un instante al
     // arrancar a correr —la carrerilla del saque—. PASO_PICO: en qué punto del ciclo va más adelantado el pie izquierdo)
@@ -1765,12 +1796,25 @@ export class GlbChar {
     if (P0 != null && P1 != null && this.current) { const d0 = this.current.getClip().duration, d1 = a.getClip().duration, f = ((this.current.time / d0 - P0 + P1) % 1 + 1) % 1; a.time = f * d1; }
     if (this.vary && /^(Idle|Talk)/.test(name)) a.time = Math.random() * a.getClip().duration;
     if (wa > 0.01) a.time = ta;   // (aún se veía: sigue por donde iba)
-    if (cur && nuevo) { a._scheduleFading(fade, wa, 1); cur._scheduleFading(fade, wc, 0); }
-    else if (cur) cur.crossFadeTo(a, fade, false);
+    if (!Ps.has(a)) Ps.set(a, { w: 0, v: 0 });
+    this.fundW = 3.9 / Math.max(1e-3, fade); if (!cur || fade <= 0) { for (const x of Ps.keys()) if (x !== a) x.enabled = false; Ps.clear(); Ps.set(a, { w: 1, v: 0 }); }
+    a.setEffectiveWeight(Ps.get(a).w);
     this.current = a; this.playT = 0;
     this.currentName = name;
     if (!this.faceLock) this._clipFace(name);
     return a;
+  }
+
+  /** El peso de cada movimiento en la mezcla: el que toca, hacia uno; los que se van, hacia cero, con su inercia (muelle crítico, exacto a cualquier
+   *  velocidad de pantalla). Antes de mixer.update. */
+  _pesa(dt) {
+    const Ps = this._ps, cur = this.current; if (!Ps || !cur) return;
+    const w = this.fundW, ex = Math.exp(-w * dt); let queda = 0;
+    for (const [a, p] of Ps) {
+      const m = a === cur ? 1 : 0, x = p.w - m, B = p.v + w * x; p.w = m + (x + B * dt) * ex; p.v = (B - w * (x + B * dt)) * ex;
+      if (!m && p.w < 0.004 && p.v <= 0) { queda += p.w; a.enabled = false; Ps.delete(a); } }
+    const pc = Ps.get(cur); if (pc) pc.w = Math.min(1, pc.w + queda);
+    for (const [a, p] of Ps) if (a.enabled || a === cur) a.setEffectiveWeight(p.w);
   }
 
   _clipFace(name) {
@@ -1788,7 +1832,7 @@ export class GlbChar {
     const dur = a.getClip().duration;
     this.oneShot = { name, t: secs ?? dur, d: secs ?? dur, then };   // (d: lo que dura, para saber cuánto lleva)
     a.timeScale = fit && secs ? dur / secs : 1;
-    if (this.current === a) a.reset().setEffectiveWeight(1).play();   // (el mismo movimiento otra vez, desde el principio: dos golpes seguidos del mismo lado)
+    if (this.current === a) a.reset().play();   // (el mismo movimiento otra vez, desde el principio: dos golpes seguidos del mismo lado)
     this.play(name, fade, fit || (secs ?? dur) <= dur + 0.02);   // (si se pide más rato de lo que dura —hablar cinco segundos—, sí da vueltas)
   }
   /** Un clip que se mantiene (el vuelo de un salto) hasta que se quite oneShot: sin volver a la locomoción entre medias. */
@@ -1960,7 +2004,7 @@ export class GlbChar {
     let C = this._crudo;
     if (!C || C.n !== this.postBones.length) { const bs = [...new Set([...this.postBones, ...(this.clav || []).flatMap(c => [c.s, c.a]), ...(this.giros?.clav || []).flatMap(c => [c.sh, c.arm])])]; C = this._crudo = { n: this.postBones.length, b: bs, q: bs.map(b => (b.userData.q0 && this.postBones.includes(b) ? b.userData.q0 : b.quaternion).clone()) }; }
     for (let i = 0; i < C.b.length; i++) C.b[i].quaternion.copy(C.q[i]);
-    this.mixer.update(dt);
+    this._pesa(dt); this.mixer.update(dt);
     for (let i = 0; i < C.b.length; i++) C.q[i].copy(C.b[i].quaternion);
     if (this.jaw) {
       const n = this.oneShot?.name || '', grita = /^(Grito|Pisoton|Celebrate|Victoria)/.test(n), habla = !grita && (this.currentName === 'Talk' || this.talking);
@@ -1981,7 +2025,7 @@ export class GlbChar {
     // vigía: si la acción en curso se ha parado o se ha quedado sin peso (se vería la postura en cruz del modelo), vuelve
     const cur = this.current;
     this.playT = (this.playT || 0) + dt;
-    if (cur && this.playT > FADE + 0.1 && (!cur.isRunning() || cur.getEffectiveWeight() < 0.05) && !cur.paused && cur.loop !== THREE.LoopOnce) { cur.reset().setEffectiveWeight(1).play(); this.fixes = (this.fixes || 0) + 1; }
+    if (cur && this.playT > FADE + 0.1 && (!cur.isRunning() || cur.getEffectiveWeight() < 0.05) && !cur.paused && cur.loop !== THREE.LoopOnce) { cur.reset().setEffectiveWeight(1).play(); for (const x of this._ps?.keys() || []) if (x !== cur) x.enabled = false; this._ps = new Map([[cur, { w: 1, v: 0 }]]); this.fixes = (this.fixes || 0) + 1; }
     // expresión fijada
     if (this.faceLock > 0 && (this.faceLock -= dt) <= 0) {
       this.faceLock = 0;
@@ -3245,7 +3289,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
   const armaLento = (tramo) => Math.min(RITMO.arma[0], Math.max(0.3, tramo / 0.6));
   const ALCANZA = 0.1;   // (lo que tarda, como mucho, el brazo que iba tarde en llegar al impacto después de tocar la pelota, en s: a unas tres veces su ritmo)
   const SUELTA_BOLA = 0.05;   // (al botar la pelota, cuánto tarda la mano en soltarla, en s; match.js, SUELTA)
-  const ADELANTO = 0.012, PRE_MANO = 0.25;   // (desde cuándo, antes de tocarla, va la mano hacia la pelota, en s)
+  const PASADA = 0.03, ADELANTO = 0, PRE_MANO = 0.25;   // (desde cuándo, antes de tocarla, va la mano hacia la pelota, en s)
   // (dónde va a tener este golpe la muñeca y el hombro en su impacto, con el cuerpo donde está ahora: se pone el golpe en ese instante, se mira y se
   // deja todo como estaba)
   const guardaImp = [];
@@ -3376,22 +3420,31 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       // (YA LA HA TOCADO Y EL BRAZO IBA TARDE: lo que le falta de la bajada, en unas centésimas —ALCANZA—, y sigue con esa velocidad. Antes
       // saltaba al impacto en una imagen: medido en partido, 17 dic 2026, en 8 de 24 golpes el brazo se teletransportaba hasta 0,3 s de golpe)
       // (a velocidad fija la bajada que queda, y la pasa de largo con ella: el seguimiento arranca con ese impulso y se frena poco a poco —sigue—)
-      if (g.alcV == null) g.alcV = Math.max(1, (G.imp - g.t) / Math.max(dt || 0.016, g.alcanza));
-      g.vel = g.alcV; g.t += dt * g.alcV;
+      // (Y COGE ESA VELOCIDAD ACELERANDO, NO DE UNA IMAGEN A OTRA —22 dic 2026; «robóticos»—: pasaba de su ritmo al triple en una sola imagen, y el pecho, de
+      // girar a 8 rad/s a girar a 22)
+      if (g.alcV == null) g.alcV = Math.max(1, g.vel || 0, (G.imp - g.t) / Math.max(dt || 0.016, g.alcanza));
+      g.vel = g.vel == null ? g.alcV : g.vel + (g.alcV - g.vel) * (1 - Math.exp(-dt / 0.022)); g.t += dt * g.vel;
       if (g.t >= G.imp) {
         // (22 dic 2026: EN LA VOLEA Y EL GANCHO, EL SEGUIMIENTO A SU RITMO. Con el impulso de la bajada —hasta tres veces más deprisa— el brazo
         // cruzaba entero en una imagen y no se veía barrer. Pasado el contacto, a 1,15 veces su velocidad, que en ellos ya es la de un latigazo)
-        if (/^(Volea|Gancho)/.test(g.n)) { g.t = G.imp + (g.t - G.imp) / g.alcV * 1.15; g.vel = 1.15; }
+        if (/^(Volea|Gancho)/.test(g.n)) g.t = G.imp + (g.t - G.imp) / Math.max(1, g.vel / 1.15);   // (y la velocidad que traía la suelta enseguida: abajo, sigue)
         g.fase = 'sigue'; g.alcanza = null; g.alcV = null; }
     } else if (g.fase === 'baja') {
       // (y baja para llegar al impacto a la vez que la pelota: a su ritmo —de 0,85 a 1,25—; y si la pelota llega antes de lo previsto, más
       // deprisa, hasta tres veces, para llegar con ella: un brazo rápido se ve como un golpe seco, el salto en el contacto no. 17 dic 2026)
-      // (llega ADELANTO antes: el juego la da por tocada en cuanto está a mano, unas centésimas antes de lo que predice, y el brazo llegaba tarde)
-      const nec = tc != null ? (G.imp - g.t) / Math.max(dt || 0.016, tc - ADELANTO) : 1, v = tc != null ? (nec > RITMO.baja[1] && !globalThis.__bajaLenta ? Math.min(3, nec) : Math.min(RITMO.baja[1], Math.max(RITMO.baja[0], nec))) : 1;
-      g.t = Math.min(G.imp, g.t + dt * ritmo(v, nec > RITMO.baja[1] ? 0.025 : 0.04));
-      if (g.t >= G.imp && (g.espera = (g.espera || 0) + dt) > 0.25) g.fase = 'pasa';   // (llegó y no pegó: sigue igual)
+      // (y llega con ella, ni antes ni después. Llegaba 12 milésimas antes —ADELANTO— por no llegar tarde, y como la pelota no se da por tocada hasta la
+      // imagen siguiente, el cuerpo entero se quedaba quieto una imagen justo al pegar: el pecho, de girar a 19 rad/s a parado y otra vez a 10. En casi todos
+      // los golpes. El autor, 22 dic 2026: «todavía hay movimientos del pelotari que no son fluidos y orgánicos, son robóticos». Lo que le pueda faltar
+      // al tocarla —de 2 a 7 milésimas, medido— lo acaba a su velocidad: alcanza. La prueba: tools/prueba-ritmo.mjs, R9)
+      // (lo que va por detrás de la pelota lo recupera en seis centésimas como poco: en las dos últimas imágenes, por ir tarde unas milésimas, daba un acelerón
+      // al doble y volvía a su ritmo en la siguiente; 22 dic 2026)
+      const nec = tc != null ? 1 + (G.imp - g.t - (tc - ADELANTO)) / Math.max(0.06, tc - ADELANTO) : 1, v = tc != null ? (nec > RITMO.baja[1] && !globalThis.__bajaLenta ? Math.min(3, nec) : Math.min(RITMO.baja[1], Math.max(RITMO.baja[0], nec))) : 1;
+      // (y sin tope en el impacto: hasta PASADA más allá, a su velocidad, por si la pelota se da por tocada en la imagen siguiente. La mano sigue yendo a la
+      // pelota —enImpacto—; lo que no se corta es el giro del cuerpo)
+      g.t = Math.min(G.imp + PASADA, g.t + dt * ritmo(v, nec > RITMO.baja[1] ? 0.025 : 0.04));
+      if (g.t >= G.imp && (g.espera = (g.espera || 0) + dt) > 0.12) g.fase = 'pasa';   // (llegó y no pegó: sigue igual)
     } else if (g.fase === 'pasa') { g.t += dt * ritmo(Math.max(RITMO.baja[1], (G.imp - g.t) / 0.3)); if (g.t >= G.imp) g.fase = 'sigue'; }   // (al aire: el brazo pasa por el impacto, a su ritmo; y si aún estaba armando —pulsar y soltar sin pelota—, llega en unas tres décimas: el golpe se ve en cuanto sueltas. 17 dic 2026)
-    else if (g.fase === 'sigue') g.t += dt * ritmo(g.t < G.imp + 0.35 && g.n !== 'SaqueG' ? 0.85 : 1, 0.12);   // (a su ritmo, también corriendo a por la siguiente; las primeras décimas tras el impacto, algo más pausado —0,85—, que se vea el brazo atravesar la pelota. El autor, 8 dic, noche: «que se vean todas las posturas de golpeo y todos los golpeos»)
+    else if (g.fase === 'sigue') g.t += dt * ritmo(g.t < G.imp + 0.35 && g.n !== 'SaqueG' ? 0.85 : 1, g.vel > 1.15 && /^(Volea|Gancho)/.test(g.n) ? 0.035 : 0.12);   // (a su ritmo, también corriendo a por la siguiente; las primeras décimas tras el impacto, algo más pausado —0,85—, que se vea el brazo atravesar la pelota. El autor, 8 dic, noche: «que se vean todas las posturas de golpeo y todos los golpeos»)
     // (y si sale corriendo deprisa, a las dos décimas del contacto el golpe se va: el cuerpo ya se gira hacia donde corre —match.js— y el
     // final del golpe, girado con él, salía de lado)
     const acaba = (g.fase === 'sigue' && (g.t >= P2.dur || (g.t > G.imp + 0.45 && (velS ?? st.speed ?? 0) > 3))) || g.fase === 'deshace' || fuera;   // (8 dic, noche: el final, hasta 0,45 s tras el impacto aunque arranque a correr —antes 0,32—: que se vea el golpe acabado)   // (el final del golpe y su instante quieto, enteros, aunque salga corriendo: antes se iba a las 2 décimas; el autor, 8 dic, noche: «que se vea en los golpes de un partido real todos los movimientos completos»)
@@ -3484,7 +3537,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     if (ge && !avanzaGE(ge, st, dt, prep, quieto, false)) ge = null;
     char._ge = ge; char._geF = geFuera;   // (para las pruebas)
     char._gePiernas = Math.max(ge?.piernas || 0, geFuera?.piernas || 0);
-    char.root.userData.ge = ge ? { n: ge.n, t: +ge.t.toFixed(3), fase: ge.fase, imp: GE[ge.n]?.imp, k: +ge.k.toFixed(2) } : null;   // (y las de fuera: tools/pelotari-tirones-partido.mjs)
+    char.root.userData.ge = ge ? { n: ge.n, t: +ge.t.toFixed(3), fase: ge.fase, imp: GE[ge.n]?.imp, k: +ge.k.toFixed(2), vel: ge.vel } : null;   // (y las de fuera: tools/pelotari-tirones-partido.mjs)
   }
   // (NADA BAJO EL SUELO, TAMPOCO LA MANO NI LOS DEDOS. El autor, 3 dic 2026, de la estirada: «sigo creyendo que traspasa el
   // suelo». Medido en partido: tumbado tras la estirada, la punta de los dedos de la derecha, 17-24 cm bajo el suelo medio

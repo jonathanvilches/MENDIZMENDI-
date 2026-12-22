@@ -3188,8 +3188,11 @@ export class PelotaMatch {
         // (y como mucho a 3,5 m/s, un paso rápido: al cambiar de cuenta —de ir a la pelota a cuadrar la mano con ella— la figura saltaba
         // hasta 27 cm en un fotograma, a 8 m/s, y los pies se iban por el suelo sin dar el paso. El autor, 14 dic 2026, noche: «No quiero
         // que nadie resbale»)
-        const kL = 1 - Math.exp(-30 * dt); let sx = (tx - Lg.x) * kL, sz = (tz - Lg.z) * kL; const sl = Math.hypot(sx, sz), smax = 3.5 * dt;
-        if (sl > smax) { sx *= smax / sl; sz *= smax / sl; } Lg.x += sx; Lg.z += sz;
+        // (Y COMO UN CUERPO, NO COMO UNA PIEZA QUE SE EMPUJA —22 dic 2026; el autor: «todavía hay movimientos del pelotari que no son fluidos y orgánicos,
+        // son robóticos»—: iba siempre a esa velocidad tope, y al cambiar de cuenta pasaba de 3,5 m/s a un lado a 3,5 al otro en una sola imagen: la cadera
+        // y la cabeza, a 400 m/s², dos o tres veces en cada golpe. Ahora lo lleva un muelle con su propia inercia: arranca, va y se posa, igual a
+        // cualquier velocidad de pantalla. La prueba: tools/prueba-ritmo.mjs, R9)
+        { const kT = 1 - Math.exp(-dt / 0.03), w = 14, ex = Math.exp(-w * dt); for (const [c, meta] of [['x', tx], ['z', tz]]) { const M = Lg['m' + c] = (Lg['m' + c] ?? 0) + (meta - (Lg['m' + c] ?? 0)) * kT, v = Lg['i' + c] || 0, A = Lg[c] - M, B = v + w * A; Lg[c] = M + (A + B * dt) * ex; Lg['i' + c] = (B - w * (A + B * dt)) * ex; } }
         // (lo que se mueve la figura por colocarse, para que las piernas lo anden: st.speed, back y lado)
         if (dt > 0) { const kv = 1 - Math.exp(-dt / 0.08); Lg.vx += ((Lg.x - x0) / dt - Lg.vx) * kv; Lg.vz += ((Lg.z - z0) / dt - Lg.vz) * kv; }
         px += Lg.x; pz += Lg.z; }
@@ -3247,8 +3250,8 @@ export class PelotaMatch {
         else if (who === RP.sv && (RP.r.fase === 'pasa' || RP.r.fase === 'balancea' || (RP.r.fase === 'recibido' && RP.t - RP.tR < 0.35))) yaw = hacia(RP.quien); } }
       if (ch) yaw = MIRA_SENTADO;   // (en la silla, de cara a la cancha)
       // (tirándose, de cara hacia donde se lanza, sin girar poco a poco: el clip de la estirada va hacia delante)
-      if (P.est) { P.yaw = yaw = Math.atan2(P.est.ux, P.est.uz); P.yawV = 0; }
-      if (D?.salto) { P.yaw = yaw; P.yawV = 0; }   // (y en el fundido, ya mirando hacia donde toca: sin darse la vuelta a la vista)
+      if (P.est) { yaw = Math.atan2(P.est.ux, P.est.uz); P.yaw ??= yaw; const e = Math.atan2(Math.sin(yaw - P.yaw), Math.cos(yaw - P.yaw)); P.yaw += e * (1 - Math.exp(-Math.max(0, dt) / 0.045)); P.yawV = P.yawJ = 0; }   // (se vuelve hacia la pelota según se lanza, en una décima: de una imagen a otra giraba 50°; 22 dic 2026)
+      if (D?.salto) { P.yaw = yaw; P.yawV = P.yawJ = 0; }   // (y en el fundido, ya mirando hacia donde toca: sin darse la vuelta a la vista)
       // (y el giro, sin latigazos: como mucho 7 rad/s, que es lo que gira alguien al arrancar a correr)
       // (fuera del juego —la salida, la chapa, entre tantos, el final—, el giro es lento y seguido: como mucho 2 rad/s parado. El autor, 16 dic
       // 2026, con su vídeo de la fila antes de la chapa: «no quiero movimientos rápidos y robóticos… movimientos lentos, continuados, fluidos»)
@@ -3257,7 +3260,11 @@ export class PelotaMatch {
         // con tope se veía de robot—. El autor, 15 dic 2026: «No quiero… movimientos robóticos. Prefiero que haya simplemente sencillos balanceos»)
         const err = Math.atan2(Math.sin(yaw - (P.yaw ?? yaw)), Math.cos(yaw - (P.yaw ?? yaw)));
         if (P.yaw == null) { P.yaw = yaw; P.yawV = 0; }
-        else if (enJuego) { const dYaw = err * (1 - Math.exp(-12 * dt)), tope = 7 * dt; P.yaw += Math.max(-tope, Math.min(tope, dYaw)); P.yawV = 0; }
+        else if (enJuego) {
+          // (JUGANDO, TAMBIÉN CON SU INERCIA —22 dic 2026; el autor: «hay movimientos del pelotari que no son fluidos y orgánicos, son robóticos»—: arrancaba a
+          // 7 rad/s en la primera imagen y paraba igual de seco. Ahora coge el giro, lo lleva y lo frena, y aun así media vuelta le cuesta lo mismo que antes)
+          let v = P.yawJ || 0; for (let r = dt; r > 1e-6; r -= 1 / 240) { const h = Math.min(1 / 240, r), e = Math.atan2(Math.sin(yaw - P.yaw), Math.cos(yaw - P.yaw)); v += Math.max(-85, Math.min(85, 256 * e - 32 * v)) * h; v = Math.max(-9, Math.min(9, v)); P.yaw += v * h; }
+          P.yawJ = v; P.yawV = 0; }
         else {
           // (PRIMERO SE PARA, LUEGO SE GIRA —15 dic 2026; el autor: «Todos los movimientos tienen que ser orgánicos y que tengan una lógica. No
           // giros que resbalen o movimientos rápidos»—. Al llegar a su sitio andando, durante un tercio de segundo sigue mirando adonde iba y
@@ -3278,7 +3285,7 @@ export class PelotaMatch {
           const espera = quieto && S.paradoT < (vivo ? 0.1 : 0.35) && Math.abs(err) > 0.3 && !S.parte && !(g.phase === 'point' && P.vuelve), meta = espera ? P.yaw : yaw;
           const w0 = vivo ? (quieto ? 7 : 8) : quieto ? 2.8 : 4.2, h = Math.min(dt, 0.05), vMax = vivo ? (quieto ? 6 : 7) : quieto ? 2.1 : 3.2; let v = P.yawV || 0;   // (el tope, por encima de lo que pide el muelle en un cuarto de vuelta: si lo toca, gira a velocidad fija, de robot)
           for (let r = dt; r > 1e-6; r -= h) { const k = Math.min(h, r); v += (w0 * w0 * Math.atan2(Math.sin(meta - P.yaw), Math.cos(meta - P.yaw)) - 2 * w0 * v) * k; v = Math.max(-vMax, Math.min(vMax, v)); P.yaw += v * k; }
-          P.yawV = v; P.giraVivo = vivo; }
+          P.yawV = v; P.yawJ = v; P.giraVivo = vivo; }
         if (enJuego) P.giraVivo = false;
         P.yawErr = Math.atan2(Math.sin(yaw - P.yaw), Math.cos(yaw - P.yaw)); P.yawMeta = yaw; }   // (entre tanto y tanto: vivo en el saque, con calma en la salida y el final)
       side.obj.rotation.y = grp.rotation.y + P.yaw + (this.o.yawOffset || 0);

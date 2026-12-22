@@ -17,6 +17,11 @@ const ESPRINT = 0.5;
 // recolocarse, como uno de verdad. Antes echaba a correr en el acto y la carrera se comía el golpe a las 15 centésimas del
 // contacto; el autor, 2 dic 2026: «me cuesta ver los movimientos reales de golpeo, de gancho». glbChar.js deja ver el gesto)
 const REHACE = 0.3;
+// (ARRANCAR Y FRENAR, CON LAS PIERNAS —22 dic 2026; el autor: «hay movimientos del pelotari que no son fluidos y orgánicos, son robóticos»—: la velocidad
+// iba detrás de la que se pide con toda la fuerza en la primera imagen —de quieto, a 65 m/s²; al cambiar de lado, a 120— y luego cada vez menos. Ahora
+// empuja como mucho a 42: llega a correr en el mismo tiempo, pero sin el tirón de salida. k: lo deprisa que la alcanza)
+const EMPUJE = 42;
+function arranca(pl, vx, vz, k, dt) { const a = 1 - Math.exp(-k * dt); let dx = (vx - pl.vx) * a, dz = (vz - pl.vz) * a; const d = Math.hypot(dx, dz), t = EMPUJE * dt; if (d > t) { dx *= t / d; dz *= t / d; } pl.vx += dx; pl.vz += dz; }
 const trasGolpe = (pl) => pl.act === 'hit' && pl.actT < REHACE ? 0.15 + 0.85 * (pl.actT / REHACE) ** 2 : 1;
 // el saque, como en el frontón (y como en el vídeo de un saque en Sopelana que pasó el autor, 17 de noviembre de 2026):
 // el que saca sale de entre el 5 y el 6 con la pelota delante del pecho, andando y luego al trote; poco antes del 4 la bota con
@@ -296,7 +301,9 @@ const EST = { golpe: 0.37, mano: 0.8, kMin: 0.55, kMax: 1.05, desde: 0.33, hasta
 // medio segundo y se desliza 1,1 m. Antes seguía a 8 m/s y se iba 2,3 m por el suelo —«parece Superman»—: el 16 dic 2026, el autor pidió
 // refinar mucho más los movimientos. glbChar.js, rasa)
 const EST_AV = [0, 0.81, 1.59, 2.36, 3.11, 3.83, 4.45, 4.85, 5.08, 5.2, 5.25, 5.27, 5.27];
-const estAv = (t) => { const f = clamp(t, 0, 1.2) * 10, i = Math.min(EST_AV.length - 2, Math.floor(f)); return EST_AV[i] + (EST_AV[i + 1] - EST_AV[i]) * Math.min(1, f - i); };
+// (y entre décima y décima, con curva, no en línea recta: la velocidad cambiaba de golpe diez veces por segundo; 22 dic 2026)
+const estAv = (t) => { const f = clamp(t, 0, 1.2) * 10, n = EST_AV.length - 1, i = Math.min(n - 1, Math.floor(f)), u = Math.min(1, f - i), a = EST_AV[i], b = EST_AV[i + 1], ma = i ? (b - EST_AV[i - 1]) / 2 : b - a, mb = i + 2 <= n ? (EST_AV[i + 2] - a) / 2 : b - a, u2 = u * u, u3 = u2 * u;
+  return a * (2 * u3 - 3 * u2 + 1) + ma * (u3 - 2 * u2 + u) + b * (3 * u2 - 2 * u3) + mb * (u3 - u2); };
 
 // altura a la que pega en el frontis la cortada y la dejada según la fuerza (0 a 1, la carga del botón) y el joystick
 // arriba o abajo (−1 a 1). También la usa la marca de puntería que se ve en el frontis mientras se carga
@@ -752,7 +759,7 @@ export class PelotaGame {
   // se tira: el cuerpo lo lleva ahora la estirada (movePlayers) y el clip lo pone match.js (st.estirada)
   tirate(who, c) {
     const pl = this.players[who];
-    pl.est = { t: 0, x0: pl.x, z0: pl.z, ux: c.ux, uz: c.uz, k: c.k, lado: c.ux >= 0 ? 'R' : 'L', pego: false };
+    pl.est = { t: 0, x0: pl.x, z0: pl.z, ux: c.ux, uz: c.uz, k: c.k, v0x: pl.vx || 0, v0z: pl.vz || 0, lado: c.ux >= 0 ? 'R' : 'L', pego: false };
     pl.swing = 0; pl.cola = false;
     this.emit({ type: 'estirada', who, lado: pl.est.lado });
   }
@@ -1792,8 +1799,7 @@ export class PelotaGame {
     const dx = tx - pl.x, dz = tz - pl.z, d = Math.hypot(dx, dz);
     const want = d > 0.08 ? Math.min(speed, d * 4) * trasGolpe(pl) : 0;
     const vx = d > 0 ? dx / d * want : 0, vz = d > 0 ? dz / d * want : 0;
-    const a = 1 - Math.exp(-10 * dt);
-    pl.vx += (vx - pl.vx) * a; pl.vz += (vz - pl.vz) * a;
+    arranca(pl, vx, vz, 14, dt);
   }
 
   // ---------------------------------------------------------------- bucle
@@ -1999,10 +2005,9 @@ export class PelotaGame {
         // y la pelota le pasaba por delante)
         if (c) { const help = Math.max(this.lvl.assist, this.camara ? YOU_RUN * 1.05 : 5.4) * (1 - this.tired('you') * 0.3) * (this.camara || you.esprint ? Math.max(1, you.ritmo || 1) : 1) * paso, dx = c.x - (this.camara ? (inp.ladoGolpe ?? 1) * 0.45 : 0) - you.x, dz = c.z - you.z, d = Math.hypot(dx, dz); if (d > 0.25) { const k = Math.min(help, this.camara ? d * 4.5 + 0.6 : d * 2.5); vx += dx / d * k; vz += dz / d * k; } }
       }
-      const a = 1 - Math.exp(-12 * dt);
       // (si sacas, la carrera hasta el 4 la haces solo: el joystick no cuenta hasta que golpeas)
       { const k = trasGolpe(you); vx *= k; vz *= k; }
-      if (!((this.phase === 'serveWait' || this.phase === 'servePrep') && this.serverP() === 'you')) { you.vx += (vx - you.vx) * a; you.vz += (vz - you.vz) * a; }
+      if (!((this.phase === 'serveWait' || this.phase === 'servePrep') && this.serverP() === 'you')) arranca(you, vx, vz, 16, dt);
       // el momento justo: cuándo pasará la pelota más cerca de ti. Se mira mientras viene y se guarda (al pasar ya no cambia)
       if (this.phase === 'rally' && this.rally.turn === 'you' && this.hittable('you')) { you.manoAt = this.clock; const P = you.manoP ||= {}; P.x = this.ball.p.x; P.y = this.ball.p.y; P.z = this.ball.p.z; }   // (la gracia del toque tardío: GRACIA)
       const ti = this.idealIn('you'); you.idealAt ||= {};
@@ -2089,7 +2094,9 @@ export class PelotaGame {
     for (const p of all) {
       // (tirándose: donde le lleva la estirada, hacia donde se lanzó; en el suelo, quieto, hasta que se levanta)
       if (p.est) { const e = p.est, sd = estAv((e.t += dt)) * e.k, h = Math.max(dt, 1e-3);
-        const nx = clamp(e.x0 + e.ux * sd, -COURT.W / 2 + 0.45, COURT.W / 2 + (FEEL.tipo === 'trinquete' ? -0.45 : 2.5)), nz = clamp(e.z0 + e.uz * sd, 2, COURT.REBOTE);
+        // (y se lanza desde la carrera que traía: lo que le falta o le sobra de velocidad se va en lo que dura el vuelo, y llega al mismo sitio. Antes, de correr a volar en una imagen; 22 dic 2026)
+        const T = EST.golpe, q = e.t < T ? e.t * (1 - e.t / T) ** 2 : 0, s0 = EST_AV[1] * 10 * e.k, dvx = (e.v0x || 0) - e.ux * s0, dvz = (e.v0z || 0) - e.uz * s0;
+        const nx = clamp(e.x0 + e.ux * sd + dvx * q, -COURT.W / 2 + 0.45, COURT.W / 2 + (FEEL.tipo === 'trinquete' ? -0.45 : 2.5)), nz = clamp(e.z0 + e.uz * sd + dvz * q, 2, COURT.REBOTE);
         p.vx = (nx - p.x) / h; p.vz = (nz - p.z) / h; p.x = nx; p.z = nz; p.speed = Math.hypot(p.vx, p.vz); p.face = Math.atan2(e.ux, e.uz);
         if (e.t >= EST.libre) { p.est = null; p.vx = p.vz = 0; p.speed = 0; }
         continue; }

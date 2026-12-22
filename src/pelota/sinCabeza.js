@@ -90,12 +90,15 @@ export function sinCabeza(T, obj, { suelo = false, hombro = false } = {}) {
   obj.updateMatrixWorld(true);
   // (con las dos manos por debajo de los hombros, nada que hacer)
   const yA = Math.min(B.LeftArm.getWorldPosition(S.a).y, B.RightArm.getWorldPosition(S.b).y);
-  if (B.LeftHand.getWorldPosition(S.a).y < yA - 0.05 && B.RightHand.getWorldPosition(S.b).y < yA - 0.05) return 0;
+  // (y girando desde el hombro, entra poco a poco: desde 20 cm por debajo hasta 5. Era un sí o no, y al caer de la estirada, con el brazo tendido junto a la
+  // cabeza, la mano daba un salto de 17 cm en una imagen al pasar de esa raya. 22 dic 2026; la prueba: tools/prueba-ritmo.mjs, R7)
+  const alto = Math.max(B.LeftHand.getWorldPosition(S.a).y, B.RightHand.getWorldPosition(S.b).y) - yA, k0 = Math.max(0, Math.min(1, (alto + 0.2) / 0.15)), entra = hombro ? k0 * k0 * (3 - 2 * k0) : 1;
+  if (hombro ? entra < 1e-3 : alto < -0.05) return 0;
   const cab = volumen(T, obj, B.Head); if (!cab) return 0;
   const hm = S.hm.copy(B.Head.matrixWorld), hmInv = S.hmInv.copy(hm).invert();
   let movidos = 0;
   for (const [A, F, H] of [[B.LeftArm, B.LeftForeArm, B.LeftHand], [B.RightArm, B.RightForeArm, B.RightHand]]) {
-    let movido = false;
+    let movido = false; const qA = entra < 1 ? (S.qA ||= new T.Quaternion()).copy(A.quaternion) : null;
     for (let it = 0; it < 8; it++) {
       const Sh = A.getWorldPosition(S.sh), E = F.getWorldPosition(S.e), W = H.getWorldPosition(S.w), lo = S.lo.subVectors(W, E).normalize();
       const L2 = E.distanceTo(W), kM = L2 / 0.26;   // (el grosor y el largo de la mano, a la talla de su antebrazo)
@@ -125,6 +128,7 @@ export function sinCabeza(T, obj, { suelo = false, hombro = false } = {}) {
       const E2 = F.getWorldPosition(S.e), fin = Tg.clone().copy(Sh).addScaledVector(dir, d);
       apunta(T, F, H, fin.sub(E2).normalize(), S);
     }
+    if (movido && qA) { A.quaternion.copy(qA.slerp(A.quaternion, entra)); A.updateMatrixWorld(true); }
     if (movido) movidos++;
   }
   return movidos;
