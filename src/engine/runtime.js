@@ -667,7 +667,7 @@ export class Runtime {
       L.noche = this.sky.night; L.tormenta = U.uStorm.value; L.cubre = Math.min(1, (this.sky.aire?.nubes ?? 0.5) + U.uStorm.value * 0.5); L.dentro = !!this.sky.indoor || !!g.altScene;
       this.nubes.update(this.elapsed, P.pos, this.camera.position, L); }
     { const T = g.tinte; if (T?.k > 0) this.sky.tinte(T.col, T.k); if (this.lights) this.lights.parpadeo = T?.parpadeo || 0; }   // (el final rojo de los momotxorros: game/townLeyendas.js)
-    g.fronton?.court?.setLights?.(this.sky.flood ? 1 : Math.min(1, this.sky.night * 1.6));   // (en el partido, siempre encendidos; si no, al anochecer)
+    g.fronton?.court?.setLights?.(this.sky.flood ? (this.sky.nocturna ? Math.min(1, (this.sky.nocheK || 0) * 2.5) : 1) : Math.min(1, this.sky.night * 1.6));   // (en el partido, siempre encendidos —en Herri Pilota al aire libre, según anochece—; si no, al anochecer)
     this.water.update(this.elapsed, this.sky);
     groundUniforms.uTime.value = this.elapsed; groundUniforms.uSkyHor.value.copy(this.sky.uniforms.uHor.value); groundUniforms.uDia.value = 1 - (this.sky.night || 0);   // (agua de las fuentes)
     this.nature.update(this.camera.position, P.pos, this.elapsed, P.pos, P.obj.visible && g.mode === 'play' && !this.follow.cinematic);

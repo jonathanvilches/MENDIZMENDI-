@@ -140,6 +140,8 @@ export const EU_RX_MAS = [
   [/^(.+), de la tienda$/, (m, a) => `${e(a)}, dendakoa`], [/^¡Que aproveche! (.+)$/, (m, a) => `On egin! ${e(a)}`],
   [/^¡Eskerrik asko! (.+) a cambio de (\d+) txanpon\. Ahora puedes llevarte comida\.$/, (m, a, n) => `Eskerrik asko! ${e(a)}, ${n} txanponen truke. Orain janaria eraman dezakezu.`],
   [/^La tienda del pueblo está a (\d+) m, hacia el (norte|sur|este|oeste|noreste|noroeste|sureste|suroeste): compra comida o cámbiala por lo que traigas del campo\.$/, (m, d, k) => `Herriko denda ${d} m-ra dago, ${low(DIRS[k])}: erosi janaria edo aldatu landatik ekartzen duzunarengatik.`],
+  // (el sitio y el mes de los torneos de fiestas: «Vitoria-Gasteiz · agosto»)
+  [/^([A-ZÁÉÍÓÚÑ][^·]{2,20}) · (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)$/, (m, a, b) => `${{ 'Vitoria-Gasteiz': 'Gasteiz', Bilbao: 'Bilbo' }[a] || a} · ${MES[b]}`],
   [/^(\d+(?:–\d+)?) (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)$/, (m) => mes(m)],
   [/^Seguir \((\d+)\/(\d+)\)$/, 'Jarraitu ($1/$2)'], [/^Seguir buscando \((\d+)\/(\d+)\)$/, 'Jarraitu bilatzen ($1/$2)'],
   [/^Seguir paseando por (.+)$/, (m, a) => `Jarraitu ${ine(e(a))} paseatzen`], [/^Frontón cubierto de (.+)$/, (m, a) => `${loc(e(a))} pilotaleku estalia`],

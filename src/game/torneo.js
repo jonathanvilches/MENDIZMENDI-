@@ -11,6 +11,7 @@
 // Se guarda en localStorage ('herrizherri-torneo-v1'): uno de cada campeonato por comarca. (Los de antes, de ocho y tres
 // rondas, que ya iban por la mitad, se acaban con su cuadro de siempre; los que no habían empezado, se rehacen.)
 import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
+import { tr } from '../i18n.js';
 import { carrusel3d, CSS_CARRUSEL3D, reanima } from './carrusel3d.js';
 import { ptCabecera, ptPie, cssPantalla } from '../ui/pantalla.js';
 import { fichaDe } from '../data/pelotaris.js';
@@ -757,6 +758,8 @@ function koRounds(T) {
 // (en el cuadro de dieciséis estrecho, la ronda en una palabra: si no, «Semifinales» pisaba la columna de la final)
 const CORTO = { es: { 'Octavos de final': 'Octavos', 'Cuartos de final': 'Cuartos', Semifinales: 'Semis' }, eu: { 'Octavos de final': 'Zortzirenak', 'Cuartos de final': 'Laurdenak', Semifinales: 'Finalerdiak', Final: 'Finala' } };
 const corto = (n) => CORTO[isEU() ? 'eu' : 'es'][n] || n;
+// (en euskera, «contra Oihana» → «Oihanaren aurka»; con ordinal, «Iraizoz II.aren aurka»)
+const norenAurka = (n) => /\b[IVX]+$/.test(n) ? `${n}.aren` : /[aeiou]$/i.test(n) ? `${n}ren` : /r$/i.test(n) ? `${n}ren` : `${n}en`;
 function bracketHtml(T, hidden = false) {
   const ko = koRounds(T), K = ko.length, ns = ko.map((_, i) => 2 ** (K - 1 - i));
   const cols = ko.map(({ R, gi }, i) => {
@@ -1875,10 +1878,10 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     const txa = (n) => n ? `<span class="cp-tx" role="img" aria-label="${n} ${n === 1 ? 'txapela' : 'txapelas'}">${iconSVG('txapela', 18, 'cp-txi')}<b>${n}</b></span>` : '';
     const estado = (X) => {
       const m = yourMatch(X), plan = planOf(X), n = plan.length, ri = X.done ? n : Math.min(X.round, n - 1);
-      const ronda = `<span class="cp-ronda" role="img" aria-label="${X.done ? 'Terminado' : `Ronda ${ri + 1} de ${n}`}">${plan.map((_, i) => `<i class="${i < ri ? 'ok' : i === ri && !X.done ? 'on' : ''}"></i>`).join('')}</span>`;
+      const ronda = `<span class="cp-ronda" role="img" aria-label="${isEU() ? (X.done ? 'Amaituta' : `${ri + 1}. txanda, ${n}tik`) : X.done ? 'Terminado' : `Ronda ${ri + 1} de ${n}`}">${plan.map((_, i) => `<i class="${i < ri ? 'ok' : i === ri && !X.done ? 'on' : ''}"></i>`).join('')}</span>`;
       if (X.done) { const c = X.players[X.champion]; return { fase: 'Nueva edición', contra: c?.you ? '¡La última txapela fue tuya!' : `Ganó ${esc(c?.pairs ? c.mates?.[0] : c?.name || '')}`, ronda }; }
       if (!m) return { fase: 'Fuera del cuadro', contra: 'Sigue la siguiente ronda', ronda };
-      return { fase: esc(m.round), contra: `contra ${esc(m.pairs ? m.rival.mates[0] : m.rival.name)}`, ronda };
+      { const quien = esc(m.pairs ? m.rival.mates[0] : m.rival.name); return { fase: esc(m.round), contra: isEU() ? `${norenAurka(quien)} aurka` : `contra ${quien}`, ronda }; }
     };
     // (con su fondo ilustrado de Higgsfield, FONDOS, debajo del pelotari; desde la noche del 16 de noviembre de 2026, otra vez
     // en las cartas grandes de las pestañas. El autor: «me gustan las imágenes que has puesto para los campeonatos, pero el
@@ -1917,7 +1920,7 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
       { a: 'retos', cls: 'cp-retos', fondo: 'retos', figs: RETO_ART.diana, tag: isEU() ? `Gaur ${hechasHoy()}/3` : `Hoy ${hechasHoy()}/3`, name: retoT().titulo, fase: isEU() ? 'Hiru erronka' : 'Tres retos', contra: isEU() ? 'Pilotakada, itua eta dejadak' : 'Peloteo, diana y&nbsp;dejadas' },
       // (el entrenamiento, game/entrenamiento.js: las cuatro cualidades con su ejercicio, tres al día)
       { a: 'entrenar', cls: 'cp-entreno', fondo: 'promesas', tag: entrenosHoy() ? (isEU() ? `${entrenosHoy()} gaur` : `Quedan ${entrenosHoy()} hoy`) : (isEU() ? 'Bihar gehiago' : 'Vuelve mañana'), name: isEU() ? 'Entrenamendua' : 'Entreno', fase: isEU() ? 'Zure ezaugarriak' : 'Tus cualidades', contra: isEU() ? 'Abiadura, zehaztasuna, arintasuna eta indarra' : 'Velocidad, precisión, agilidad y&nbsp;fuerza' },
-      camaraDisponible() ? { a: 'camara', cls: 'cp-casa', fondo: 'camara', figs: pelotariFig(youName, 'azul', 'fig'), tag: 'Con la cámara', name: 'Pelota en casa', fase: 'En tu salón', contra: 'Tu pelotari hace lo que&nbsp;haces' } : null,
+      camaraDisponible() ? { a: 'camara', cls: 'cp-casa', fondo: 'camara', figs: pelotariFig(youName, 'azul', 'fig'), tag: isEU() ? 'Kamerarekin' : 'Con la cámara', name: isEU() ? 'Pilota etxean' : 'Pelota en casa', fase: isEU() ? 'Zure egongelan' : 'En tu salón', contra: isEU() ? 'Zure pilotariak zuk egindakoa egiten du' : 'Tu pelotari hace lo que&nbsp;haces' } : null,
       { a: 'pelotaris', cls: 'cp-col', fondo: 'coleccion', figs: trio.map(n => pelotariFig(n, 'rojo', 'fig')).join(''), tag: 'Tu colección', name: 'Pelotaris', fase: 'Descubiertos', contra: `${C.have}/${C.total} pelotaris` },
     ].filter(Boolean);
     // EL MENÚ COMO EL DE LOS JUEGOS DE FÚTBOL (29 de noviembre de 2026; el autor: «sigue la identidad visual del FIFA», «el D
@@ -1974,9 +1977,9 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     const camp = (it, i) => `<button type="button" class="pm-t pm-c" data-a="${it.a}" data-f="${it.fondo || ''}" style="--d:${0.04 * i}s;${fondo(it.fondo, AR_PORT)}"><span class="pm-top"><small>${it.tag}</small>${txa2(it.tx)}</span><span class="pm-pie"><b>${it.name}</b><span class="pm-fase">${it.fase}</span>${it.contra ? `<span class="pm-contra">${it.contra}</span>` : ''}${it.ronda}</span></button>`;
     // (última hora: solo cosas de verdad, sacadas de tus campeonatos, de tu pelotari, de tus retos y de tu colección)
     const tu = tuPelotari(), media = pelotariRating(tusCualidades(), `${youName || ''} ${here || ''}`, 0).ovr;
-    const noticias = [`${eu ? 'Zirkuitua' : 'El Circuito'}: ${(eu ? EC.escalon.eu : EC.escalon.es) || ''} · ${ord(EC.pos)} ${eu ? 'sailkapenean' : 'del escalafón'}`, ...camps.map(it => it.lock ? '' : /Nueva/.test(it.fase) ? `${it.name}: ${it.contra}` : /Fuera/.test(it.fase) ? '' : `${it.name}: ${it.fase.toLowerCase()} ${it.contra}`),
-      tx ? `Llevas ${tx} ${tx === 1 ? 'txapela' : 'txapelas'}` : '', tu.partidos ? `Tu pelotari: ${tu.ganados} ${tu.ganados === 1 ? 'victoria' : 'victorias'} en ${tu.partidos} ${tu.partidos === 1 ? 'partido' : 'partidos'}` : 'Tu pelotari te espera en la cancha: juega tu primer partido',
-      ...misionesHoy().filter(m => !m.hecha).map(m => (eu ? `Gaurko misioa: ${m.eu.toLowerCase()} (+${m.premio})` : `Misión de hoy: ${m.es.toLowerCase()} (+${m.premio})`)), `${retosTotal()} de 9 estrellas en los retos`, entrenosHoy() ? `Entrenamiento: te ${entrenosHoy() === 1 ? 'queda' : 'quedan'} ${entrenosHoy()} hoy` : '', `${C.have} de ${C.total} pelotaris descubiertos`, !profile().sobreRegalo ? (eu ? 'Kondairak: opari-gutunazal bat duzu' : 'Leyendas: tienes un sobre de regalo') : sorteoListo() ? (eu ? 'Kondairak: eguneko zozketa zain duzu' : 'Leyendas: el sorteo del día te espera') : '', leyendasTuyas().length ? (eu ? `${leyendasTuyas().length}/${LEYENDAS.length} kondaira` : `${leyendasTuyas().length} de ${LEYENDAS.length} leyendas`) : '', `${DESTACADOS.length} frontones de verdad para jugar`].filter(Boolean).map(t => t.replace(/&nbsp;/g, ' '));
+    const noticias = [`${eu ? 'Zirkuitua' : 'El Circuito'}: ${(eu ? EC.escalon.eu : EC.escalon.es) || ''} · ${ord(EC.pos)} ${eu ? 'sailkapenean' : 'del escalafón'}`, ...camps.map(it => it.lock ? '' : /Nueva/.test(it.fase) ? `${it.name}: ${it.contra}` : /Fuera/.test(it.fase) ? '' : eu ? `${tr(it.name)}: ${tr(it.fase).toLowerCase()}, ${it.contra}` : `${it.name}: ${it.fase.toLowerCase()} ${it.contra}`),
+      tx ? (eu ? `${tx} txapela ${tx === 1 ? 'duzu' : 'dituzu'}` : `Llevas ${tx} ${tx === 1 ? 'txapela' : 'txapelas'}`) : '', tu.partidos ? eu ? `Zure pilotaria: ${tu.partidos} partidatik ${tu.ganados} irabazita` : `Tu pelotari: ${tu.ganados} ${tu.ganados === 1 ? 'victoria' : 'victorias'} en ${tu.partidos} ${tu.partidos === 1 ? 'partido' : 'partidos'}` : eu ? 'Zure pilotaria kantxan zain duzu: jokatu lehen partida' : 'Tu pelotari te espera en la cancha: juega tu primer partido',
+      ...misionesHoy().filter(m => !m.hecha).map(m => (eu ? `Gaurko misioa: ${m.eu.toLowerCase()} (+${m.premio})` : `Misión de hoy: ${m.es.toLowerCase()} (+${m.premio})`)), eu ? `Erronketan ${retosTotal()}/9 izar` : `${retosTotal()} de 9 estrellas en los retos`, entrenosHoy() ? eu ? `Entrenamendua: ${entrenosHoy()} geratzen ${entrenosHoy() === 1 ? 'zaizu' : 'zaizkizu'} gaur` : `Entrenamiento: te ${entrenosHoy() === 1 ? 'queda' : 'quedan'} ${entrenosHoy()} hoy` : '', eu ? `${C.have}/${C.total} pilotari aurkituta` : `${C.have} de ${C.total} pelotaris descubiertos`, !profile().sobreRegalo ? (eu ? 'Kondairak: opari-gutunazal bat duzu' : 'Leyendas: tienes un sobre de regalo') : sorteoListo() ? (eu ? 'Kondairak: eguneko zozketa zain duzu' : 'Leyendas: el sorteo del día te espera') : '', leyendasTuyas().length ? (eu ? `${leyendasTuyas().length}/${LEYENDAS.length} kondaira` : `${leyendasTuyas().length} de ${LEYENDAS.length} leyendas`) : '', eu ? `Benetako ${DESTACADOS.length} frontoi jokatzeko` : `${DESTACADOS.length} frontones de verdad para jugar`].filter(Boolean).map(t => t.replace(/&nbsp;/g, ' '));
     const tira = noticias.map(n => `<span>${n}</span>`).join('<i aria-hidden="true">·</i>');
     const pest = (k, t) => `<button type="button" class="pm-tab" data-tab="${k}">${t}</button>`;
     const r = lgPanel(`<div class="pm-top-bar"><button type="button" class="pt-atras" data-a="exit" aria-label="${eu ? 'Irten' : 'Salir'}" title="${eu ? 'Irten' : 'Salir'}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>

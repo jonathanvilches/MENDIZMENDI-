@@ -1177,7 +1177,7 @@ Lo que está en `master` y todavía no se ve en la web. Lo añade quien lo sube;
 
 ## Última publicación
 
-- **Publicación 194** (21 dic 2026, `index-CZSetJpY.js`): tres misiones de hoy con su premio, dieciocho logros, compartir el resultado en una imagen y el nivel del partido libre que se recuerda. Llega hasta el commit bdf077c1.
+- **Publicación 194** (21 dic 2026, `index-CZSetJpY.js`): tres misiones de hoy con su premio, dieciocho logros, compartir el resultado en una imagen y el nivel del partido libre que se recuerda. Llega hasta el commit fba7174e.
 - **Publicación 193** (21 dic 2026, `index-SbzL4vGt.js`): el golpe llega al rebote solo de vez en cuando, los ganchos salen con la fuerza de una cortada, el toque una pizca tarde ya golpea, la barra de la ★ en el marcador con su explicación, los comentaristas gritan el súper golpe y la pelota es más oscura en los frontones muy claros. Llega hasta el commit d60f2a87.
 - **Publicación 192** (21 dic 2026, `index-5euQ3BZD.js`): el súper golpe (la emoción que se llena en los peloteos largos, el golpe estrella de tu pelotari y el público que empuja) y la cámara de juego, que se acerca cuando juegas al fondo, como antes. Llega hasta el commit 37fff627.
 - **Publicación 191** (21 dic 2026, `index-CDsMyn-2.js`): el pelotari se cansa menos (correr, trotar, esprintar y el golpe normal gastan un 40 % menos y entre tantos se recupera más; la cortada y la dos paredes siguen igual de caras). Llega hasta el commit 48ab865c.

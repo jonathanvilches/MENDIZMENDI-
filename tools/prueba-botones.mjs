@@ -100,6 +100,9 @@ for (const C of CONFIGS) {
       else { await p.screenshot({ path: `${OUT}/${C.n}-4-ficha.jpg`, type: 'jpeg', quality: 70 }); await tapa('.pfx-x', 'ficha · cerrar'); await p.waitForTimeout(600); s = await invariantes('tras cerrar la ficha'); if (s.ficha) M('la ficha no se cierra'); if (s.pausa) M('tras cerrar la ficha, el partido sigue parado'); } }
     else await tapa('.pz-x', 'pausa · X');
   }
+  // (cómo se golpea, los dibujos: guia.js; se abre con el partido parado y la equis lo sigue)
+  if (await punto('.pm-btn') && (await tapa('.pm-btn', 'pausa (cómo se golpea)'))) { await tapa('.pm-guia', 'pausa · cómo se golpea'); await p.waitForTimeout(500); s = await est(); if (!s.panel) M('pausa · cómo se golpea: no se abre');
+    else { if (!s.pausa) M('cómo se golpea: el partido no está parado'); await p.screenshot({ path: `${OUT}/${C.n}-4-guia.jpg`, type: 'jpeg', quality: 70 }); await tapa('.con-guia .pz-x', 'cómo se golpea · cerrar'); await p.waitForTimeout(600); s = await invariantes('tras cerrar cómo se golpea'); if (s.panel) M('cómo se golpea: no se cierra'); if (s.pausa) M('cómo se golpea: el partido sigue parado'); } }
   await tapa('.pm-btn', 'pausa (salir)'); await tapa('.pm-salir', 'pausa · salir'); await p.waitForTimeout(400);
   if (!(await punto('[data-pel-no]'))) M('pausa · salir: no pregunta si quieres salir');
   else { await tapa('[data-pel-no]', 'salir · no'); await p.waitForTimeout(500); s = await invariantes('tras «no» a salir'); if (s.panel) M('salir · no: la ventana no se cierra'); if (s.pausa) M('salir · no: el partido sigue parado'); }

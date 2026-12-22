@@ -8,6 +8,7 @@ export { rondaGrande };
 import { tap } from '../util/tap.js';
 import { bolaSVG } from './bola.js';
 import { pzCabecera, pzFila, PZ_ICO } from '../ui/pausa.js';
+import { cssGuia } from './guia.js';
 export { esc };
 const CSS = `
 .pel-root{position:fixed;inset:0;z-index:900;pointer-events:none;font-family:var(--pel-font,'MZ Texto',sans-serif);color:#fff;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -408,6 +409,8 @@ html.tactil .pel-teclas,.con-mando .pel-teclas{display:none}
 .pel-more::before{content:'';flex:none;width:8px;height:8px;border:solid #ff7ac8;border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 4px 0 2px}
 .pel-more .pel-sum{margin-left:auto;padding-left:12px;min-width:0;font-size:var(--fs-xs);font-weight:800;letter-spacing:0;text-transform:none;color:#ff7ac8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pel-card.mas :is(.pel-rv,.pel-court,.pel-court-what,.pel-mas){display:none}
+/* (en el móvil tumbado, también la cabecera: las opciones, las reglas y los dibujos de los golpes se quedan con el sitio) */
+@media (max-height:460px){.pel-card.mas :is(.pv-cab,.pv-datos){display:none!important}}
 .pel-opts[hidden],.pel-opane[hidden]{display:none}
 .pel-otabs{display:flex;align-items:stretch;gap:4px;margin:0 0 12px}
 .pel-otabs button{flex:1 1 0;min-width:0;min-height:44px;padding:0 8px;border:0;border-radius:999px;background:none;color:#cbbcf0;font:800 var(--fs-sm)/1.2 var(--f-cond,'MZ Texto'),sans-serif;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
@@ -644,6 +647,15 @@ body.alto-contraste .pel-side,body.alto-contraste .pa-in,body.alto-contraste .pe
 .pel-root .pel-btns .pel-dejada{right:calc(var(--G) / 2 + var(--R) - var(--S) / 2);bottom:calc(var(--G) / 2 - var(--S) / 2)}
 .pel-root .pel-btns .pel-hit .pel-pw{bottom:calc(100% + var(--R) + var(--S) / 2 - var(--G) / 2 + 12px)}
 @media (max-height:520px){.pel-root .pel-btns{--G:82px;--S:62px;--R:94px}}
+/* (LOS BOTONES A LA IZQUIERDA, para quien juega con la mano izquierda —21 dic 2026, noche; Ajustes, «Botones de golpe»—: el mismo abanico, en espejo, y el
+   joystick a la derecha) */
+.pel-root.zurda .pel-stick{left:auto;right:0}
+.pel-root.zurda .pel-stickhint{left:auto;right:calc(env(safe-area-inset-right,0px) + var(--thumb,16px))}
+.pel-root.zurda .pel-btns{right:auto;left:calc(env(safe-area-inset-left,0px) + var(--thumb,16px))}
+.pel-root.zurda .pel-btns .pel-hit{right:auto;left:0}
+.pel-root.zurda .pel-btns .pel-sprint{right:auto;left:calc(var(--G) / 2 - var(--S) / 2)}
+.pel-root.zurda .pel-btns .pel-btn.pel-cut{right:auto;left:calc(var(--G) / 2 + var(--R) * .7071 - var(--S) / 2)}
+.pel-root.zurda .pel-btns .pel-dejada{right:auto;left:calc(var(--G) / 2 + var(--R) - var(--S) / 2)}
 .pel-root .pel-sprint.on{background:color-mix(in srgb,var(--anillo) 62%,rgba(8,8,16,.42))}
 /* (EL PULSO, SIN REPINTAR. 17 dic 2026, el autor: «justo antes de los golpeos se nota un poco de latencia y lentitud, no va fluido del todo».
    El pulso de GOLPE cuando llega la pelota —y el del ESPRINT al correr— era una sombra que crecía: el iPhone repintaba el botón en cada imagen
@@ -910,7 +922,7 @@ const ESTRELLA_SUPER = '<svg class="ps-ico" viewBox="0 0 24 24" aria-hidden="tru
 const LLAMA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 3.5 4.5 5.5 4.5 10a4.5 4.5 0 0 1-9 0c0-2 1-3.5 2-4.5.2 1.6 1 2.6 2 3 0-3 .5-5.5.5-8.5z" fill="currentColor"/></svg>';   // (la pelota de verdad, en dibujo: pelota/bola.js)
 
 /** Mete en la página los estilos del partido (una vez). La pasaka (src/game/pasaka3d.js) usa la misma interfaz. */
-export function pelotaStyle() { if (!document.getElementById('pel-style')) { const st = document.createElement('style'); st.id = 'pel-style'; st.textContent = CSS; document.head.appendChild(st); } }
+export function pelotaStyle() { if (!document.getElementById('pel-style')) { const st = document.createElement('style'); st.id = 'pel-style'; st.textContent = CSS + cssGuia; document.head.appendChild(st); } }
 // la X de salir, con el icono 3D de cerrar de la familia (src/assets/icons3d); si faltara, el trazo blanco
 export const X_ICON = icon3DReady('close') ? `<img class="pel-xi" src="${icon3DReady('close')}" alt="" aria-hidden="true">` : '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
 // el icono del menú: el de pausa de la familia, como el menú del pueblo (al abrirlo, el partido se para)
@@ -923,6 +935,8 @@ export class PelotaHud {
     const PZ = txt.pausa || {}, tecla = (k) => touch ? '' : `<kbd class="pz-k">${k}</kbd>`;
     pelotaStyle();
     const r = this.root = document.createElement('div'); r.className = 'pel-root';
+    // (los botones a la izquierda y el joystick a la derecha, para quien juega con la izquierda: Ajustes, «Botones de golpe»)
+    try { if (localStorage.getItem('herrizherri-pelota-zurda') === '1') r.classList.add('zurda'); } catch (e) { /* a la derecha */ }
     r.innerHTML = `
       <div class="pel-top"><div class="pel-score">
         <div class="pel-side ${cols.you === 'rojo' ? 'pel-red' : 'pel-blue'}" data-side="you"><div class="ps-cab"><i class="pel-serve" data-pel-s="you"></i><span>${esc(short(names.you))}</span><i class="ps-racha" data-pel-r="you"></i><b data-pel-n="you">0</b></div><div class="ps-barras"></div><div class="ps-emo" hidden>${ESTRELLA_SUPER}<i class="ps-barra"><u></u></i></div></div>
@@ -935,6 +949,7 @@ export class PelotaHud {
         ${pzFila({ cls: 'pm-vista', titulo: esc(txt.vistaFP || 'Primera persona'), sub: esc(PZ.vista || ''), ico: PZ_ICO.ojo, extra: tecla('V'), attrs: 'hidden aria-pressed="false"' })}
         ${pzFila({ cls: 'pm-plano', titulo: '', sub: esc(PZ.camara || ''), ico: PZ_ICO.camara, extra: tecla('C') })}
         ${pzFila({ cls: 'pm-fichas', titulo: esc(txt.fichas || 'Fichas'), sub: esc(PZ.fichas || ''), ico: PZ_ICO.fichas, attrs: 'hidden' })}
+        ${pzFila({ cls: 'pm-guia', titulo: esc(PZ.guia?.[0] || 'Cómo se golpea'), sub: esc(PZ.guia?.[1] || ''), ico: PZ_ICO.controles })}
         ${pzFila({ cls: 'pm-salir', titulo: esc(txt.salirPartido || txt.exit), sub: esc(PZ.salir || ''), ico: PZ_ICO.salir })}
       </div></div></div></div>
         <button type="button" class="pr-b pr-desc" hidden aria-label="${esc(txt.desc?.btn || 'Descanso')}">${PZ_ICO.descanso}<i class="pr-n"></i></button>
@@ -986,6 +1001,7 @@ export class PelotaHud {
       // (Continuar y la equis cierran la ventana y el partido sigue; en pleno descanso, además, lo terminan, como «Seguir»)
       if (b.classList.contains('pm-seguir') || b.classList.contains('pz-x')) { const desc = m._ahora; abre(false); if (desc) this.onDescanso?.(); return; }
       if (b.classList.contains('pm-fichas')) { abre(false); this.onFichas?.(); return; }
+      if (b.classList.contains('pm-guia')) { abre(false); this.onGuia?.(); return; }   // (los golpes, en dibujos: guia.js)
       if (b.classList.contains('pm-vista')) { abre(false); this.onVista?.(); return; }
       if (b.classList.contains('pm-plano')) { this.onPlano?.(); return; }   // (la cámara: cambia sin cerrar el menú, se ve detrás)
       if (b.classList.contains('pm-salir')) { abre(false); this.onSalir?.(); return; }
@@ -1000,6 +1016,8 @@ export class PelotaHud {
   vista(on, fp) { const b = this.menuEl.querySelector('.pm-vista'); if (!b) return; b.hidden = !on; b.setAttribute('aria-pressed', String(!!fp)); }
   /** La cámara elegida, en el menú: «Cámara: General», «Cámara: Detrás de ti»… */
   plano(txt) { const s = this.menuEl?.querySelector('.pm-plano .pz-tx b'); if (s) s.textContent = txt; }
+  /** Cómo se golpea, en el menú (no con la cámara: ahí no hay botones) */
+  guia(on) { const b = this.menuEl.querySelector('.pm-guia'); if (b) b.hidden = !on; }
   /** Las fichas de los pelotaris, en el menú (no en el peloteo de entrenar) */
   fichas(on) { const b = this.menuEl.querySelector('.pm-fichas'); if (b) b.hidden = !on; }
   // la energía de cada lado, en el marcador, bajo su nombre: una sola barra. Filas { id, name, en (0 a 1), side ('you'|

@@ -1,6 +1,7 @@
 // Partido de pelota a mano: une la lógica (game.js), el frontón (court.js), la interfaz (hud.js) y el sonido.
 // El juego anfitrión pone el frontón en su escena, llama a update(dt) en cada fotograma y renderiza con su cámara.
-import { pzResultado } from '../ui/pausa.js';
+import { pzResultado, pzCabecera } from '../ui/pausa.js';
+import { guiaHtml, guiaTitulo, guiaHecho } from './guia.js';
 import { COURT, TEXT, courtFeel, LEVEL_ORDER, rivalQuote, pelotariRating, arqChips, pelotariArq, DURACIONES, duracionElegida, ponDuracion, tantosDe, RETOS, temporadas, levelTier } from './rules.js';
 import { Comentarios, sedeVoz, sedeReal, pelotariVoz, pelotariNombre, pelotariId } from './comenta.js';
 import { vozComun, tiene } from './voz.js';
@@ -241,6 +242,7 @@ export class PelotaMatch {
       else if (!on && this.menuPausa) { this.menuPausa = false; if (!this.hud.panelEl) this.paused = false; }
     };
     this.hud.onFichas = () => this.ficha('rival');
+    this.hud.onGuia = () => { if (!this.hud.panelEl) this.guiaGolpes(); }; this.hud.guia(!o.camara);
     this.hud.onSalir = () => { if (!this.hud.panelEl) this.confirmExit(); };
     this.input = { mx: 0, mz: 0, hit: false, drop: false, cut: false, keys: {}, stick: { id: null, x: 0, y: 0 }, charge: null, power: 0.5 };
     this.active = true; this.t = 0;
@@ -565,7 +567,7 @@ export class PelotaMatch {
   newGame() {
     this.bailePl = null; this.finE = null; this.alAcabarHecho = false;
     this.hud?.root?.classList.remove('final'); this.callada = false; this.rachas = null; this.hl = []; this.hlN = 0; this.hlCola = null; this.hlTodos = null; this.hud?.setRacha?.('', '');   // (las rachas, de cero)
-    this.com = new Comentarios(this.lang); this.com.sinMano = this.herrDe() !== 'mano'; this.com.tiene = tiene; this.forma = { mano: { you: [], rival: [] }, fallo: { you: [], rival: [] }, err: { you: 0, rival: 0 }, cort: { you: 0, rival: 0 }, ados: {}, perf: {}, lado: { you: '', rival: '' } }; this.comIni = false; this.finO = null; if (this.voz) this.voz.oidas = null; this.comP = null; this.comPre = false; this.comBienv = false; this.comLleg = false; this.vocesC = null; this.mpLider = null; this.escapo = false; this.mitadDicha = false; this.voz?.calla(); this.hud?.comenta?.(null);   // (los comentarios del partido: comenta.js)
+    this.com = new Comentarios(this.lang); this.com.sinMano = this.herrDe() !== 'mano'; this.com.noche = !!this.o.cond?.noche; this.com.tiene = tiene; this.forma = { mano: { you: [], rival: [] }, fallo: { you: [], rival: [] }, err: { you: 0, rival: 0 }, cort: { you: 0, rival: 0 }, ados: {}, perf: {}, lado: { you: '', rival: '' } }; this.comIni = false; this.finO = null; if (this.voz) this.voz.oidas = null; this.comP = null; this.comPre = false; this.comBienv = false; this.comLleg = false; this.vocesC = null; this.mpLider = null; this.escapo = false; this.mitadDicha = false; this.voz?.calla(); this.hud?.comenta?.(null);   // (los comentarios del partido: comenta.js)
     const o = this.o;
     this.cestaPorDefecto();
     const M = this.pairs ? this.mateObjs : null;
@@ -751,7 +753,7 @@ export class PelotaMatch {
         <button class="pel-switch" data-pel-cam role="switch" aria-checked="${!!this.camDyn}"><span><b>${CD[0]}</b><small>${CD[1]}</small></span><i aria-hidden="true"></i></button>
         <button class="pel-switch" data-pel-repe role="switch" aria-checked="${!!this.repe}"><span><b>${RP[0]}</b><small>${RP[1]}</small></span><i aria-hidden="true"></i></button></div></div>
         <div class="pel-opane" data-pane="1"${this.optTab === 1 ? '' : ' hidden'}><ol>${reglas.map(r => `<li>${r}</li>`).join('')}</ol></div>
-        <div class="pel-opane" data-pane="2"${this.optTab === 2 ? '' : ' hidden'}><div class="pel-ctrl">${this.touch ? t.ctrlTouch : t.ctrlKeys}</div></div>
+        <div class="pel-opane" data-pane="2"${this.optTab === 2 ? '' : ' hidden'}>${guiaHtml(t, { eu: this.lang === 'eu', touch: this.touch })}</div>
       </section>
       ${this.o.fixedLevel ? '' : `<small class="pel-lbl">${t.level || 'Nivel'}</small><div class="pel-levels pel-lv5" role="group" aria-label="${t.level || 'Nivel'}">${LEVEL_ORDER.map(k => `<button data-pel-lv="${k}" aria-pressed="${k === this.level}"${k === this.nivelDicho() ? ` data-prueba="${this.lang === 'eu' ? 'Probatu' : 'Prueba'}"` : ''}>${L[k]}</button>`).join('')}</div>`}
       <div class="pel-row"><button class="pel-go alt" data-pel-x>${t.later}</button><button class="pel-go" data-pel-go>${t.play}</button></div>${duelo ? '</div>' : ''}`);
@@ -1893,6 +1895,12 @@ export class PelotaMatch {
     const q = Object.entries(g.cualidades || {}).map(([k, v], i) => { const s = g.subidas?.[k] || 0, f = Math.max(4, Math.min(100, v / 5 * 100));
       return `<li data-q="${esc(k)}" style="--d:${(0.3 + i * 0.08).toFixed(2)}s"><span>${esc(X.q[k] || k)}</span><i class="pz-barra${s > 0 ? ' sube' : ''}" style="--v:${f.toFixed(1)}%"><u></u></i><b>${s > 0 ? '+' + dec(s.toFixed(2)) : ''}</b></li>`; }).join('');
     return `<div class="pz-xp${sub ? ' sube' : ''}">${aro(pct, g.ahora.n, this.lang === 'eu' ? 'Maila' : 'Nivel', 'nivel', 0)}<div class="pz-xp-d"><p class="pz-xp-k"><b>${esc(sub ? X.up(g.ahora.n) : X.gained(g.xp))}</b>${sub ? `<small>${esc(X.gained(g.xp))}</small>` : ''}</p>${q ? `<ul>${q}</ul>` : ''}</div></div>`;
+  }
+  /** Los golpes, en dibujos, con el partido parado (guia.js); la equis sigue el partido */
+  guiaGolpes() {
+    const eu = this.lang === 'eu', antes = this.paused; this.paused = true;
+    const p = this.hud.panel(`${pzCabecera(guiaTitulo(eu), guiaHecho(eu))}${guiaHtml(this.txt, { eu, touch: this.touch })}`);
+    p.classList.add('con-guia'); tap(p, () => { this.hud.closePanel(); this.paused = antes; });
   }
   confirmExit() {
     const t = this.txt; const wasPaused = this.paused; this.paused = true;

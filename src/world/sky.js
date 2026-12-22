@@ -126,6 +126,8 @@ const _tin = new THREE.Color();
 const FLOOD_SKY = new THREE.Color('#d8e4fb'), FLOOD_GND = new THREE.Color('#857f72'), FLOOD_SUN = new THREE.Color('#fff3df'), FLOOD_DIR = new THREE.Vector3(0.25, 1, 0.35).normalize();
 // (bajo techo, la luz de los pabellones de verdad, más cálida: con el relleno azulado los cubiertos se veían fríos; el autor,
 // 29 nov 2026: «los frontones así grandes se me quedan muy fríos»)
+// (el partido de noche: partidoNoche)
+const NOCHE = { cerca: 47, lejos: 98, negro: new THREE.Color('#050817'), cielo: new THREE.Color('#7d99ea'), suelo: new THREE.Color('#3c4160'), foco: new THREE.Color('#fff4dc') };
 const FLOOD_SKY_IN = new THREE.Color('#efe5d3'), FLOOD_GND_IN = new THREE.Color('#8e7c62'), FLOOD_SUN_IN = new THREE.Color('#ffe8c8');
 export class SkySystem {
   constructor(scene, renderer, quality, aire = 'media') {
@@ -272,7 +274,7 @@ void main(){
     this.uniforms.uHor.value.lerp(_tin.copy(col).multiplyScalar(0.42), k * 0.85);
   }
   applyFlood() {
-    const fk = this.floodK(); if (fk <= 0) return;
+    const fk = this.floodK(); if (fk <= 0) { if (this._nieblaDia) this.partidoNoche(0); return; }
     // (cada frontón cubierto, con la luz de su foto si la tiene, luzSala: la de día de los ventanales del Erminea de Isaba,
     // neutra; la de los focos del Navarra Arena, cálida… el autor, 29 nov 2026: «si entra el sol, si no entra el sol»)
     const LZ = this.indoor ? this.luzSala : null;
@@ -280,6 +282,19 @@ void main(){
     this.sun.color.lerp(LZ?.sol || (this.indoor ? FLOOD_SUN_IN : FLOOD_SUN), fk); this.sun.intensity += ((LZ?.solK ?? 2.7) - this.sun.intensity) * fk;
     // (con los focos, sombras más suaves: son varios focos a la vez, y una sombra negra sobre la cancha se come la pelota)
     this.sun.shadow.intensity += (0.6 - this.sun.shadow.intensity) * fk;
+    this.partidoNoche(this.nocturna && !this.indoor ? smoothstep(0.3, 0.95, this.night) * fk : 0);
+  }
+  /** EL PARTIDO DE NOCHE, CON LOS FOCOS (21 dic 2026, noche; el autor: «Añade todas las mejoras posibles al juego»): en Herri Pilota, en los
+   *  frontones al aire libre (nocturna, game/fronton.js). Los focos ya daban la luz de día a todo, también al pueblo y a los montes de detrás, y de
+   *  noche parecía mediodía. Ahora la cancha se ve igual de bien, con el relleno más azul, y lo de alrededor se va quedando a oscuras con la
+   *  distancia: es la niebla de siempre, casi negra y empezando pasado el frontis; sin luces nuevas ni nada más que dibujar. k: de 0 a 1 */
+  partidoNoche(k) {
+    const F = this.fog; this.nocheK = k;
+    if (k <= 0) { if (this._nieblaDia) { [F.near, F.far] = this._nieblaDia; this._nieblaDia = null; } return; }
+    const B = this._nieblaDia ||= [F.near, F.far];
+    F.near = B[0] + (NOCHE.cerca - B[0]) * k; F.far = B[1] + (NOCHE.lejos - B[1]) * k; F.color.lerp(NOCHE.negro, k);
+    this.hemi.color.lerp(NOCHE.cielo, k); this.hemi.groundColor.lerp(NOCHE.suelo, k); this.hemi.intensity *= 1 - 0.42 * k;
+    this.sun.color.lerp(NOCHE.foco, k); this.sun.intensity *= 1 - 0.04 * k; this.sun.shadow.intensity += (0.8 - this.sun.shadow.intensity) * k;
   }
   update(dt, focus, elapsed, frozen) {
     if (!frozen) this.time = (this.time + dt * this.speed) % 24;

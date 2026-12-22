@@ -18,6 +18,8 @@ import { TACTIL } from '../util/tactil.js';
 import { accesible, ponAccesible } from '../util/accesible.js';
 import { duoElegido, ponDuo, subtitulos, ponSubtitulos } from '../util/comentarios.js';
 import { offer, openInstall, instalada } from './install.js';
+import { guiaHtml, guiaTitulo, cssGuia } from '../pelota/guia.js';
+import { TEXT } from '../pelota/rules.js';
 
 const AF = typeof __AF__ !== 'undefined' && __AF__;
 // (EL ÚLTIMO CIERRE INESPERADO —16 dic 2026; el autor: «El iPhone se reinicia, nada más acabar el partido»—: si la última vez el juego se
@@ -43,6 +45,8 @@ const ICO = {
 
 const CSS = `
 .lg-card.aj-hp{gap:clamp(10px,2.6vh,20px)}
+/* (los golpes, en dibujos: abrirGuia) */
+.ajh-guia{overflow-y:auto;overscroll-behavior:contain;align-content:center;padding-bottom:8px}
 /* (los cuatro bloques, iguales y sin huecos: en fila en el ordenador, de dos en dos en el móvil tumbado y uno debajo de otro de pie) */
 .ajh-medio{overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:12px;align-content:stretch;padding-bottom:6px;scrollbar-width:thin}
 .ajh-b{min-width:0;display:flex;flex-direction:column;gap:12px;padding:16px 16px 18px;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.035));box-shadow:inset 0 0 0 1px rgba(255,255,255,.09)}
@@ -81,7 +85,7 @@ const CSS = `
 @media (max-height:460px){.ajh-b{padding:12px 12px 14px;gap:9px}.ajh-lead{font-size:14px}.ajh-pasos{gap:7px}.ajh-pasos b{font-size:15px}.ajh-h i{width:32px;height:32px}}
 `;
 let puesto = false;
-const css = () => { if (puesto) return; puesto = true; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); };
+const css = () => { if (puesto) return; puesto = true; const st = document.createElement('style'); st.textContent = CSS + cssGuia; document.head.appendChild(st); };
 
 /** Abre los Ajustes de Herri Pilota. Devuelve una promesa que se cumple al cerrarlos. */
 export function abrirAjustesPilota() {
@@ -113,6 +117,8 @@ export function abrirAjustesPilota() {
       <section class="ajh-b"><h3 class="ajh-h"><i>${ICO.juego}</i><b>${T('Juego', 'Jokoa')}</b></h3>
         ${sel('ajLang', T('Idioma', 'Hizkuntza'), [['es', 'Castellano'], ['eu', 'Euskara']])}
         ${sw('ajRepe', repe, T('Repeticiones de los mejores tantos', 'Tanto onenen errepikapenak'))}
+        ${TACTIL ? sel('ajLado', T('Botones de golpe', 'Kolpe-botoiak'), [['0', T('A la derecha', 'Eskuinean')], ['1', T('A la izquierda', 'Ezkerrean')]]) : ''}
+        <button type="button" class="ajh-bt" data-aj="guia">${guiaTitulo(eu)}</button>
         ${inst}
         <button type="button" class="ajh-bt" data-aj="legal">${T('Privacidad y créditos', 'Pribatutasuna eta kredituak')}</button></section>
       <section class="ajh-b"><h3 class="ajh-h"><i>${ICO.imagen}</i><b>${T('Imagen', 'Irudia')}</b></h3>
@@ -131,6 +137,8 @@ export function abrirAjustesPilota() {
   $('#ajSub').onchange = (e) => ponSubtitulos(e.target.checked);
   $('#ajLang').value = getLang() === 'es' ? 'es' : 'eu'; $('#ajLang').onchange = (e) => setLang(e.target.value);
   $('#ajRepe').onchange = (e) => { try { localStorage.setItem('herrizherri-pelota-repe', e.target.checked ? '1' : '0'); } catch (er) { /* sin guardado */ } };
+  if ($('#ajLado')) { let z = '0'; try { z = localStorage.getItem('herrizherri-pelota-zurda') === '1' ? '1' : '0'; } catch (e) { /* a la derecha */ }
+    $('#ajLado').value = z; $('#ajLado').onchange = (e) => { try { localStorage.setItem('herrizherri-pelota-zurda', e.target.value); } catch (er) { /* sin guardado */ } }; }
   $('#ajQ').value = S.quality || 'auto'; $('#ajQ').onchange = (e) => { S.quality = e.target.value === 'auto' ? null : e.target.value; S.qualityAuto = false; delete S.slowPc; saveProfile(); };
   $('#ajGr').onchange = (e) => ponAccesible('grandes', e.target.checked);
   $('#ajCo').onchange = (e) => ponAccesible('contraste', e.target.checked);
@@ -143,7 +151,15 @@ export function abrirAjustesPilota() {
       if (b.dataset.a === 'cerrar') { cierra(); return; }
       if (b.dataset.aj === 'mando') import('../mando/mando.js').then(m => m.abrirMando());
       else if (b.dataset.aj === 'legal') import('./pilotaLegal.js').then(m => m.abrirLegalPilota());
+      else if (b.dataset.aj === 'guia') abrirGuia(eu);
       else if (b.dataset.aj === 'instalar') openInstall(r, { nombre: 'Herri Pilota', icono: './pilota/icon-180.png', url: './herri-pilota/', texto: T('Pelota a mano: campeonatos y frontones míticos', 'Esku pilota: txapelketak eta frontoi mitikoak') });
     });
   });
+}
+/** Cómo se golpea, en dibujos (pelota/guia.js), en su pantalla */
+function abrirGuia(eu) {
+  const r = lgPanel(`${ptCabecera({ a: 'cerrar', atras: eu ? 'Itzuli' : 'Volver', kicker: 'Herri Pilota', titulo: guiaTitulo(eu) })}<div class="pt-medio ajh-guia">${guiaHtml((eu ? TEXT.eu : TEXT.es), { eu, touch: TACTIL })}</div>`);
+  r.firstElementChild.classList.add('pt-pant', 'aj-hp'); r.style.zIndex = '30110';
+  const cierra = () => { removeEventListener('keydown', tecla, true); lgFuera(r); }, tecla = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); cierra(); } };
+  addEventListener('keydown', tecla, true); r.addEventListener('click', (e) => { if (e.target.closest('[data-a="cerrar"]')) cierra(); });
 }

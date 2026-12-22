@@ -30,6 +30,22 @@ let PX = 0, NT = 0, LIG = false, CACHE = new Map();
 const canvasTex = (T, w, h, pinta, rep) => { PX += w * h; NT++; return lienzo0(T, w, h, pinta, rep); };
 /** Lo que se hace una sola vez por montaje (un material, una textura) y se reparte entre las piezas que lo piden igual */
 const unico = (clave, haz) => { if (!CACHE.has(clave)) CACHE.set(clave, haz()); return CACHE.get(clave); };
+// LAS VENTANAS ENCENDIDAS DE NOCHE (21 dic 2026, noche; el partido al anochecer, world/sky.js partidoNoche): los cristales con luz de todas las casas del
+// lugar, en una sola pieza sin texturas ni luces de verdad, que solo se dibuja cuando se hace de noche. Van barajadas: enciendeVentanas enseña más o
+// menos, y así se van encendiendo una a una según oscurece. LUZ: por cristal, sus cuatro esquinas (abajo izquierda, abajo derecha, arriba izq., arriba der.)
+let LUZ = [];
+const LUCES = ['#e88a22', '#d97d1c', '#f0a03c', '#e0902e', '#eab060', '#e8861c', '#f2b04a', '#d98a34', '#b9c4d8'];   // (la última, la azulada, la de quien está viendo la tele)
+/** Un hueco con luz: dos hojas con la carpintería en medio. en(u, v): el punto de la pared (u, v, de 0 a 1 dentro del hueco) */
+const encendida = (en, k) => { const c = LUCES[Math.floor(k * 997) % LUCES.length]; LUZ.push({ c, q: [[0.08, 0.47], [0.53, 0.92]].map(([a, b]) => [en(a, 0.05), en(b, 0.05), en(a, 0.94), en(b, 0.94)]) }); };
+function ventanasLuz(T, G, r) {
+  if (!LUZ.length) return; const pos = [], col = [], idx = [], C0 = new T.Color();
+  for (let i = LUZ.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [LUZ[i], LUZ[j]] = [LUZ[j], LUZ[i]]; }
+  for (const { c, q } of LUZ) for (const p of q) { const b = pos.length / 3; C0.set(c); p.forEach((v, i) => { pos.push(v.x, v.y, v.z); const k = i < 2 ? 0.62 : 1; col.push(C0.r * k, C0.g * k, C0.b * k); }); idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
+  const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new T.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeBoundingSphere();
+  const m = new T.Mesh(geo, new T.MeshBasicMaterial({ vertexColors: true, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.name = 'ventanas-luz'; m.visible = false; m.userData.n = LUZ.length; G.add(m);
+}
+/** Enciende las ventanas —y las farolas— del lugar que cuelgue de un grupo: k, de 0 (de día, ninguna) a 1 (de noche, todas las que tienen luz) */
+export function enciendeVentanas(g, k) { g?.traverse?.(o => { if (o.material?.name === 'farol') { o.material.emissive.set(k > 0.12 ? '#ffc878' : '#4a4630'); o.material.emissiveIntensity = k > 0.12 ? 1.6 : 1; } if (o.name !== 'ventanas-luz') return; const n = Math.round(o.userData.n * Math.min(1, k)); o.visible = n > 0; o.geometry.setDrawRange(0, n * 12); }); }
 const liso = (M, color, o) => unico(`liso|${color}|${o ? JSON.stringify(o) : ''}`, () => M({ color, roughness: 0.9, ...(o || {}) }));
 /** Un color para teñir los vértices de una pieza fundida */
 const C = (T, col) => unico('c|' + col, () => { const k = new T.Color(col); return [k.r, k.g, k.b]; });
@@ -240,7 +256,11 @@ function casa(T, M, g, p, seed) {
     if (!mt) { mt = M({ map: TEX(T, L, H, (c, w, h) => fachada(c, w, h, L, H, F, azar(sd), hM ? hM - Math.min(hA, hB) : Math.abs(hA - hB)), res), roughness: 0.94 }); if (lisa) iguales.set(clave, mt); }
     const m = pared(T, L, hA, hB, hM, mt); m.rotation.y = ry; m.position.set(ox, 0, oz); G.add(m);
     // (los balcones: su losa y su barandilla de barrotes de hierro, de verdad, con sus macetas)
-    const aCasa = new T.Matrix4().makeRotationY(ry).setPosition(ox, 0, oz), pon = (lista, geo, x, y, z, col, sy = 1) => lista.push({ geo, m: aCasa.clone().multiply(mat4(T, x, y, z, 0, 0, 0, 1, sy, 1)), col });
+    const aCasa = new T.Matrix4().makeRotationY(ry).setPosition(ox, 0, oz);
+    // (de noche, casi la mitad de sus ventanas, con luz: ventanasLuz)
+    if (k !== 'atras' && !F.cerradas) { G.updateMatrix(); const aG = G.matrix.clone().multiply(aCasa); let q = Math.abs(Math.round(sd * 31)) % 1000 / 1000;
+      for (const [u, y, ww, hh, tipo = 'v', ex = {}] of F.huecos) { q = (q * 7.13 + 0.317) % 1; if ((tipo === 'v' || tipo === 'b') && !ex.cerrada && q < 0.46) encendida((a, b) => new T.Vector3(u - ww / 2 + ww * a, y + hh * b, 0.03).applyMatrix4(aG), q); } }
+    const pon = (lista, geo, x, y, z, col, sy = 1) => lista.push({ geo, m: aCasa.clone().multiply(mat4(T, x, y, z, 0, 0, 0, 1, sy, 1)), col });
     for (const [u0, y, ww, , tipo, ex = {}] of F.huecos) if (tipo === 'b' && y > 1 && ex.balcon !== false) { const u = ex.bu ?? u0, bw = (ex.balcon || ww + 0.7), bd = 0.62, H0 = (hierros[ex.hierro || '#1c1c20'] ||= []), paso = LIG ? 0.2 : 0.13;
       pon(menudo, new T.BoxGeometry(bw, 0.1, bd), u, y - 0.05, bd / 2, C(T, ex.losa || '#b9b2a4'));
       for (const yy of [y + 0.08, y + 0.98]) { pon(H0, new T.BoxGeometry(bw, 0.035, 0.035), u, yy, bd - 0.03); for (const sg of [-1, 1]) pon(H0, new T.BoxGeometry(0.035, 0.035, bd), u + sg * (bw / 2 - 0.02), yy, bd / 2); }
@@ -427,7 +447,7 @@ function farola(T, M, g, p) {
   const G = new T.Group(); G.position.set(p.x, p.y || 0, p.z); G.rotation.y = p.giro || 0; G.name = 'farola'; g.add(G);
   if (p.tipo === 'clasica') { const fe = liso(M, '#1c1c20', { roughness: 0.6, metalness: 0.4 }), h = p.alto || 3.6;
     const pt = new T.Mesh(junta(T, [{ geo: new T.CylinderGeometry(0.05, 0.08, h, 8), m: mat4(T, 0, h / 2, 0) }, { geo: new T.CylinderGeometry(0.1, 0.14, 0.5, 8), m: mat4(T, 0, 0.25, 0) }, { geo: new T.ConeGeometry(0.24, 0.2, 6), m: mat4(T, 0, h + 0.53, 0) }]), fe); pt.castShadow = true; G.add(pt);
-    const fa = new T.Mesh(new T.CylinderGeometry(0.17, 0.11, 0.42, 6), unico('farol', () => M({ color: '#e8e2c8', roughness: 0.4, emissive: '#4a4630' }))); fa.position.y = h + 0.22; G.add(fa); return G; }
+    const fa = new T.Mesh(new T.CylinderGeometry(0.17, 0.11, 0.42, 6), unico('farol', () => M({ name: 'farol', color: '#e8e2c8', roughness: 0.4, emissive: '#4a4630' }))); fa.position.y = h + 0.22; G.add(fa); return G; }
   const ac = liso(M, p.color || '#9a9c9e', { roughness: 0.5, metalness: 0.5 }), h = p.alto || 10; const pt = new T.Mesh(new T.CylinderGeometry(0.07, 0.12, h, 10), ac); pt.position.y = h / 2; pt.castShadow = true; G.add(pt);
   const fo = new T.Mesh(new T.BoxGeometry(0.42, 0.14, 0.62), liso(M, '#5a5c60', { roughness: 0.5, metalness: 0.4 })); fo.position.set(0, h + 0.05, 0.22); fo.rotation.x = 0.35; G.add(fo); return G;
 }
@@ -694,7 +714,10 @@ function caserio(T, M, casas, TI, r) {
   const tex = unico('caserio', () => { const t = canvasTex(T, 128, 128, (c, w, h) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(0,0,0,.05)'; for (let i = 0; i < 260; i++) c.fillRect((i * 37) % w, (i * 71) % h, 2 + (i % 3), 1 + (i % 2));
       c.fillStyle = '#e9e4d8'; c.fillRect(42, 30, 44, 60); c.fillStyle = '#3a2f2a'; c.fillRect(46, 34, 36, 52); c.fillStyle = '#5b6f80'; c.fillRect(49, 37, 14, 46); c.fillRect(65, 37, 14, 46); c.fillStyle = '#d8d2c4'; c.fillRect(40, 90, 48, 5); }); t.wrapS = t.wrapT = T.RepeatWrapping; return t; });
   const pos = [], nor = [], uv = [], col = [], idx = [], muros = (TI.muros || ['#e8e2d4']).map(m => Array.isArray(m) ? ({ dorada: '#c9b48c', parda: '#a8977c', gris: '#a9a59c', clara: '#d2cbb9', roja: '#b58268', oscura: '#8e8676' }[m[1]] || '#b9ab90') : m);
-  const cara = (P4, n, c, u1, v1, liso) => { const b = pos.length / 3; P4.forEach((q, i) => { pos.push(q[0], q[1], q[2]); nor.push(n[0], n[1], n[2]); col.push(c[0], c[1], c[2]); uv.push(liso ? 0.06 : (i % 2 ? u1 : 0), liso ? 0.06 : (i < 2 ? 0 : v1)); }); idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); };
+  // (y sus ventanas con luz de noche, una de cada cinco: el hueco, donde lo pinta la loseta)
+  const luces = (P4, n, nu, nv) => { for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) if (r2() < 0.2) encendida((a, b) => { const u = (i + (47 + 34 * a) / 128) / nu, v = (j + 1 - (84 - 48 * b) / 128) / nv, m = (e) => (P4[0][e] * (1 - u) + P4[1][e] * u) * (1 - v) + (P4[2][e] * (1 - u) + P4[3][e] * u) * v + n[e] * 0.06; return new T.Vector3(m(0), m(1), m(2)); }, r2()); };
+  const r2 = azar(casas.length * 7 + 3);
+  const cara = (P4, n, c, u1, v1, liso) => { if (!liso) luces(P4, n, u1, v1); const b = pos.length / 3; P4.forEach((q, i) => { pos.push(q[0], q[1], q[2]); nor.push(n[0], n[1], n[2]); col.push(c[0], c[1], c[2]); uv.push(liso ? 0.06 : (i % 2 ? u1 : 0), liso ? 0.06 : (i < 2 ? 0 : v1)); }); idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); };
   for (const h of casas) { const dx = h.bx - h.ax, dz = h.bz - h.az, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, Dx = uz, Dz = -ux, f = h.fondo, H = h.alto, cum = h.caseta ? 0.6 : h.nave ? 1.3 : 1.9 + r() * 0.5;
     const K = new T.Color(h.nave ? '#c9c5ba' : muros[Math.floor(r() * muros.length)]), cm = [K.r, K.g, K.b], t0 = new T.Color(h.teja), tm = Math.max(t0.r, t0.g, t0.b), tj = h.nave || h.caseta ? t0 : new T.Color(TI.teja || '#a8674a').lerp(t0, 0.45), ct = [tj.r, tj.g, tj.b], sombra = [cm[0] * 0.86, cm[1] * 0.86, cm[2] * 0.86];
     const A = [h.ax, h.az], B = [h.bx, h.bz], A2 = [h.ax + Dx * f, h.az + Dz * f], B2 = [h.bx + Dx * f, h.bz + Dz * f], nu = Math.max(1, Math.round(L / 3.4)), nf = Math.max(1, Math.round(f / 3.4)), nv = h.caseta ? 0.001 : Math.max(1, Math.round(H / 3));
@@ -781,7 +804,7 @@ const PIEZA = { casa, muro, monte, arbol, suelo, farola, escalones, verja, parqu
 export const PINTORES = { fachada, tejas, pintaMuro, ramaje };
 /** Monta el lugar en el grupo del frontón: cada pieza de la lista, con lo suyo */
 export function buildLugar(T, M, g, lugar, seed = 7, { obst = [], campo: cmp = null } = {}) {
-  const G = new T.Group(), t0 = performance.now(); G.name = 'lugar'; g.add(G); PX = 0; NT = 0; CACHE = new Map();
+  const G = new T.Group(), t0 = performance.now(); G.name = 'lugar'; g.add(G); PX = 0; NT = 0; CACHE = new Map(); LUZ = [];
   // (ligero: con el dedo o en calidad baja; window.__lugarLigero lo fuerza a un lado o al otro, para las pruebas)
   LIG = typeof window !== 'undefined' && window.__lugarLigero != null ? !!window.__lugarLigero : TACTIL || QUALITY === 'low';
   // (la obra que no se puede atravesar: la de la cancha, que la da court.js (obst: [{ x0, x1, z0, z1, alto }]), y la del
@@ -800,7 +823,8 @@ export function buildLugar(T, M, g, lugar, seed = 7, { obst = [], campo: cmp = n
   if (lugar?.length) lugar = [...lugar, ...mobiliario(lugar, OBST)];
   if (cmp) lugar = [...(lugar || []), { t: 'campo', ...cmp, firmes: (lugar || []).filter(q => q.t === 'suelo' && q.tipo && q.tipo !== 'hierba').map(q => ({ x0: Math.min(q.x0, q.x1), x1: Math.max(q.x0, q.x1), z0: Math.min(q.z0, q.z1), z1: Math.max(q.z0, q.z1) })) }];
   (lugar || []).forEach((p, i) => { try { PIEZA[p.t]?.(T, M, G, p, seed * 31 + i * 17 + 5); } catch (e) { console.warn('[lugar]', p.t, e); } });
-  CACHE = new Map(); OBST = []; HOYO = null;
+  try { ventanasLuz(T, G, azar(seed + 71)); } catch (e) { console.warn('[lugar] ventanas', e); }
+  CACHE = new Map(); OBST = []; HOYO = null; LUZ = [];
   G.userData.px = PX; G.userData.nt = NT; G.userData.ligero = LIG; G.userData.ms = Math.round(performance.now() - t0);   // (lo que pesa y lo que ha tardado en montarse, para las pruebas)
   return G;
 }

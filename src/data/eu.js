@@ -296,6 +296,9 @@ export const EU_EXACT = {
   'OCTAVOS DE FINAL': 'FINAL-ZORTZIRENAK', 'Octavos de final': 'Final-zortzirenak', 'CUARTOS DE FINAL': 'FINAL-LAURDENAK', 'SEMIFINALES': 'FINALERDIAK', 'FINAL': 'FINALA', 'Cuartos de final': 'Final-laurdenak', 'Semifinales': 'Finalerdiak', 'Final': 'Finala',
   'ELIMINADO': 'KANPORATUTA', 'El torneo sigue sin ti: mira quién se lleva la txapela.': 'Txapelketak zu gabe jarraitzen du: ikusi nork eramaten duen txapela.', 'Nuevo torneo': 'Txapelketa berria',
   'Siguiente ronda': 'Hurrengo erronda', 'Pelotaris inventados para el juego.': 'Jokorako asmatutako pilotariak.', 'Por jugar': 'Jokatzeko', 'Frontón del pueblo': 'Herriko frontoia', 'Pelota a mano': 'Esku pilota',
+  // (las cartas de los campeonatos del menú de Herri Pilota, 21 dic 2026: salían en castellano)
+  'Con la cámara': 'Kamerarekin', 'Pelota en casa': 'Pilota etxean', 'Cuatro paredes': 'Lau pareta', 'El acontecimiento del año': 'Urteko gertaera', 'Por tu comarca': 'Zure eskualdearen alde',
+  'Promesas del 4½': "Lau t'erdiko promesak", 'La Blanca': 'Andre Maria Zuria', 'Semana Grande': 'Donostiako Aste Nagusia', 'San Mateo': 'San Mateo jaiak',
   'Partido libre o torneo por la txapela': 'Partida librea edo txapelketa txapelaren alde', 'Pelotaris': 'Pilotariak', 'Nueva edición': 'Edizio berria', 'Partido libre': 'Partida librea', 'A 5 tantos': '5 tantora',
   'Baztan-Bidasoa': 'Baztan-Bidasoa', 'Larraun-Leitzaldea': 'Larraun-Leitzaldea', 'Sakana': 'Sakana', 'Valdizarbe-Novenera': 'Valdizarbe-Novenera',
   'Recuperando la imagen…': 'Irudia berreskuratzen…', 'Saludando a los vecinos…': 'Bizilagunak agurtzen…', 'Volver a cargar': 'Berriro kargatu',

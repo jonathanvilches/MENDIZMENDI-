@@ -17,7 +17,7 @@ import { PelotaCourt, PelotaMatch, labritExtent } from '../pelota/index.js';
 import { fundeQuietas, referenciadas } from '../world/fundir.js';
 import { entornoExtent } from '../pelota/entorno.js';
 import { plazaPueblo } from '../pelota/lugarPueblo.js';
-import { buildLugar, revisaLugar } from '../pelota/lugar.js';
+import { buildLugar, revisaLugar, enciendeVentanas } from '../pelota/lugar.js';
 import { pelotariStats, levelTier, COURT, tantosDe, duracionElegida } from '../pelota/rules.js';
 import { coronasDe } from '../pelota/reyPista.js';
 import { terrainHeight, waterLevelAt, addPlatform, removePlatform, onPlatform } from '../world/heightfield.js';
@@ -1556,7 +1556,7 @@ function myRecord() {
 export function frontonCond(G, fronton) {
   const C = fronton?.court || {}, L = C.look || {}, labrit = !!C.labrit, hall = !!C.hall, covered = labrit || hall || !!L.roof, W = G?.rt?.weather;
   const wet = !covered && !!W && W.kind !== 'clear' && (W.kind === 'snow' || W.raining) && (W.k ?? 1) > 0.25;
-  return { covered, stone: !!L.stone && !labrit && !hall, wet, snow: wet && W.kind === 'snow', labrit, hall, tipo: C.tipo || 'izquierda' };   // (snow: si lo que cae es nieve, se dice «nieva» y no «llueve»)
+  return { covered, noche: !covered && !!G?.sky?.nocturna && (G.sky.time > 18.5 || G.sky.time < 6), stone: !!L.stone && !labrit && !hall, wet, snow: wet && W.kind === 'snow', labrit, hall, tipo: C.tipo || 'izquierda' };   // (snow: si lo que cae es nieve, se dice «nieva» y no «llueve»)
 }
 // nombres para los compañeros de los partidos por parejas
 const MATE_NAMES = RIVALES;   // (los compañeros y los rivales por parejas: de la plantilla del autor, cada uno con su figura)
@@ -1854,6 +1854,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     try { fronton.plaza?.(true); } catch (e) { console.warn('plaza', e); }   // (la plaza de pueblo de alrededor, mientras dura el partido)
     const P = G.player, rig0 = P.rig, home = { x: rival.pos.x, z: rival.pos.z, h: rival.heading };
     let seated = null, seatedZ = 0, cheerT = 0;
+    let relojAntes = null, nocheDada = -1, lejosN = null;   // (el partido a otra hora: anochece, más abajo)
     let temporal = false, natu = null, vd0 = null, flo0 = false;   // (el pueblo sin vecinos ni bosque mientras dura el partido, y cómo estaba)
     let runAt0 = null, rig = rig0, pel = null, red = null, bf = null, bfWas = false, ended = false, match = null, mates = null, rivName = rivalName || String(rival.name).split(',')[0], rStatsKeep = null, jueces = [], botis = []; const reyIds = [];   /* (el rey de la pista: los modelos de los rivales que han pasado por la cancha, para soltarlos al acabar; aquí arriba, a la vista de la limpieza del final: declarada más abajo, el 20 dic, la limpieza de TODOS los partidos daba «reyIds is not defined» y el juego no volvía al menú) */ const hidden = [], hiddenR = [];
     // (tu nombre en el partido: el tuyo o, en un campeonato, el del pelotari con el que lo juegas; yo: { name, town, stats })
@@ -1933,6 +1934,13 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     sombrasPies(true);   // (en el móvil, una sombra pequeña bajo cada pie de pelotaris y jueces: sin ella parecían flotar; glbChar.js)
     rival.frozen = true; rival.talking = 0;
     const flags = { you: {}, rival: {} };
+    // (de noche: los focos encendidos, los montes de lejos —que no llevan niebla— a oscuras y, ya entrada la noche, el reloj parado)
+    const anochece = () => {
+      const S = G.sky, k = S.nocheK || 0; if (S.time > 22.3 || S.time < 5) S.speed = 0;
+      if (Math.abs(k - nocheDada) < 0.015) return; nocheDada = k; enciendeVentanas(fronton.court.group, k * 1.1);   // (los focos los enciende engine/runtime.js)
+      if (!lejosN && k > 0) { lejosN = []; G.scene.traverse(o => { if (o.name === 'monte' && o.material?.isMeshBasicMaterial) lejosN.push([o.material, o.material.color.clone()]); }); }
+      for (const [m, c] of lejosN || []) m.color.copy(c).multiplyScalar(1 - 0.9 * k);
+    };
     // (el público es uno solo, el de la grada en 3D: antes llegaban además vecinos de otro estilo y se mezclaban dos diseños)
     if (G.beacon) G.beacon.off = true;   // sin el haz de luz del objetivo sobre el frontón
     // (los focos alumbran desde arriba, desde el lado de la contracancha y un poco desde atrás: así la luz da de lleno en
@@ -1941,7 +1949,12 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       { const LZ = fronton.court.look?.luz; G.sky.luzSala = LZ ? { cielo: new THREE.Color(LZ.cielo || '#efe5d3'), suelo: new THREE.Color(LZ.suelo || '#8e7c62'), sol: new THREE.Color(LZ.sol || '#ffe8c8'), hemi: LZ.hemi, solK: LZ.solK } : null; }   // (la luz de su foto: court.js look.luz)
       // (o desde donde entra la luz en su foto, look.luz.dir, en las medidas de la cancha [x, y, z]: en Irañeta, baja y desde
       // la derecha, que deja la pared izquierda clara y el frontis en sombra)
-      try { const o = fronton.toWorld(0, 0), D = fronton.court.look?.luz?.dir || [0.55, 1, 0.6]; G.sky.floodDir = fronton.toWorld(D[0], D[2]).sub(o).setY(D[1]).normalize(); } catch (e) { G.sky.floodDir = null; } }   // de noche, los focos; a cubierto, la luz del pabellón siempre
+      try { const o = fronton.toWorld(0, 0), D = fronton.court.look?.luz?.dir || [0.55, 1, 0.6]; G.sky.floodDir = fronton.toWorld(D[0], D[2]).sub(o).setY(D[1]).normalize(); } catch (e) { G.sky.floodDir = null; }
+      // (EL PARTIDO, A CUALQUIER HORA —21 dic 2026, noche; sky.js partidoNoche—: en Herri Pilota y al aire libre, unos empiezan después de comer, otros a
+      // media tarde —y se hace de noche jugando— y alguno con el sol poniéndose: para el primer saque ya están los focos encendidos. Antes, siempre a
+      // las diez de la mañana, y los comentaristas dan las buenas tardes. El reloj, más despacio que en el pueblo, y ya de noche, parado: no amanece
+      // en mitad del partido. window.__hora, para verlo a una hora)
+      if (G.sportMode && !G.sky.indoor) { relojAntes = [G.sky.time, G.sky.speed]; G.sky.nocturna = true; G.sky.time = window.__hora ?? [13, 14.5, 16, 17.2, 18.9][Math.random() * 5 | 0]; G.sky.speed *= 0.6; if (G.sky.time > 18.5) { G.sky.speed /= 0.6; G.sky.floodCur = 1; } } }   // de noche, los focos; a cubierto, la luz del pabellón siempre
     // y el público sentado en los bancos de la grada (una sola llamada de dibujo; se va al acabar)
     // (los más cercanos a la cámara, en 3D; con pañuelos que se agitan en cada tanto)
     // todo el público en 3D con su textura (sin láminas planas a lo lejos): cuántos, según la calidad, repartidos por la grada
@@ -2283,6 +2296,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       if (P.collider) P.collider.ghost = true;
       // (dónde están los jueces, en las medidas de la cancha: los pelotaris los esquivan al volver a su sitio, match.js esquiva)
       try { const grp = fronton.court?.group; if (grp && jueces.length) { grp.updateMatrixWorld(); match.obstaculos = jueces.filter(j => j.obj?.visible !== false).map(j => { const v = grp.worldToLocal(_obJ.set(j.pos.x, 0, j.pos.z)); return { x: v.x, z: v.z }; }); } } catch (e) { }
+      try { if (relojAntes) anochece(); } catch (e) { /* de día */ }
       try { match.update(dt); bad = 0; } catch (e) { console.warn('partido', e); if (!bad) apunta('partido', e); if (++bad > 20) { done({ win: false, quit: true, error: true }); return; } }
       // (en la llegada al Labrit, mientras la cámara va por la calle, el público de dentro no se ve: ni se mueve ni se dibuja)
       try { if (seated) { seated.visible = !seated.userData.espera && !(fronton.court.labrit && G.sky && !G.sky.indoor); if (seated.visible) { seated.tick(match.t || 0, cheerT > 0 ? 1 : 0.15, seatedZ, G.camera); const bp = match.game?.ball?.p; if (bp && seated.mira) seated.mira(fronton.court.group.localToWorld(_miraP.set(bp.x, bp.y ?? 1, bp.z)), dt); } if (cheerT > 0 && (cheerT -= dt) <= 0) seated.cheer(false); } } catch (e) { console.warn('público', e); apunta('público', e); seated = null; }   // (el público sigue la pelota con la cabeza, como los botilleros: crowdAnim.js group.mira)
@@ -2348,7 +2362,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         safe(() => { if (rig.char) rig.char.post = null; if (rival.glb) rival.glb.post = null; rig.setStance?.(null); });
         safe(() => { if (pel) { P.obj.remove(pel.char.root); pel.dispose(); } });
         safe(() => { for (const c of hidden) if (!c.parent) P.obj.add(c); });
-        safe(() => { if (bf) bf.visible = bfWas; if (G.beacon) G.beacon.off = false; if (G.sky) { G.sky.flood = 0; G.sky.indoor = false; G.sky.floodDir = null; G.sky.luzSala = null; } });
+        safe(() => { if (bf) bf.visible = bfWas; if (G.beacon) G.beacon.off = false; if (G.sky) { G.sky.flood = 0; G.sky.indoor = false; G.sky.floodDir = null; G.sky.luzSala = null; if (relojAntes) { G.sky.nocturna = false; [G.sky.time, G.sky.speed] = relojAntes; relojAntes = null; for (const [m, c] of lejosN || []) m.color.copy(c); enciendeVentanas(fronton.court.group, 0); } } });
         safe(() => { if (red) { red.char.post = null; rival.obj.remove(red.char.root); red.dispose(); } });
         safe(() => { for (const c of hiddenR) if (!c.parent) rival.obj.add(c); });
         // (y fuera de la memoria lo del rival: en un campeonato, cada partido traía uno nuevo y no se soltaba ninguno; en el iPhone, la página
