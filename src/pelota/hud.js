@@ -682,40 +682,46 @@ body.alto-contraste .pel-root .pel-btn::before{display:none}
 /* EL MARCADOR, LARGO Y FINO, CON UN ARO POR PELOTARI (22 dic 2026; el autor: «estirar más el marcador y a cada jugador hacerle una
    circunferencia de llenado de energía y del golpeo. Hay que intentar que no sea muy grande, hacerlo quizá un poquito más pequeño todo para que
    estorbe lo menos posible en pantalla»). Antes, 264 px de ancho y 77 de alto: el nombre y, debajo, la barra de la energía y la de la ★. Ahora,
-   una sola fila de 26 px y, en cada punta, la cara de cada uno en su aro: por fuera la energía, por dentro la emoción del súper golpe
-   (game.js SUPER). Llena, la cara deja paso a la estrella y GOLPE pasa a «SÚPER»: de oro a su magenta, distinto de todos los botones (el ESPRINT
+   una sola fila de 26 px y, en cada punta, la cara de cada uno en su aro, el del cansancio. La emoción del súper golpe (game.js SUPER), en una
+   barrita fina justo debajo de tu nombre, con su ★ (el autor: «no sé si se podrá distinguir entre el cansancio y el golpe… uno puede ser la
+   circunferencia, el cansancio, y luego justo abajo poner la barrita del golpeo. Todo muy minimalista, muy fino, bien cuadrado, centrado, con
+   márgenes»). Llena, la barrita late y GOLPE pasa a «SÚPER»: de oro a su magenta, distinto de todos los botones (el ESPRINT
    es oro liso) y con el pulso en oro */
-.pel-root{--psw:140px;--mh:26px;--aro:38px}
+.pel-root{--psw:140px;--mh:26px;--aro:38px;--cw:32px}
 .pel-side{background:none}.ps-cab{width:var(--psw);height:var(--mh);background:rgba(10,4,26,.92)}
-.ps-cab>b{min-width:32px;font-size:20px}
+.ps-cab>b{min-width:0;width:var(--cw);font-size:20px}
 .ps-aros{position:relative;z-index:4;flex:none;display:flex;margin:calc((var(--mh) - var(--aro))/2) 0}.ps-aros[hidden]{display:none}
 .pel-side[data-side=you] .ps-aros{margin-right:-10px}.pel-side[data-side=rival] .ps-aros{margin-left:-10px;flex-direction:row-reverse}
 .pel-side[data-side=you] .ps-aros:not([hidden])+.ps-cab{padding-left:12px}.pel-side[data-side=rival] .ps-cab:has(+.ps-aros:not([hidden])){padding-right:12px}
 .ps-aros.dos .ps-aro+.ps-aro{margin-left:-9px}.pel-side[data-side=rival] .ps-aros.dos .ps-aro+.ps-aro{margin:0 -9px 0 0}
 .ps-aro{position:relative;display:block;width:var(--aro);height:var(--aro);border-radius:50%;background:#0c051e;--ac:#3f37e8;box-shadow:0 2px 8px rgba(0,0,0,.35)}.pel-red .ps-aro{--ac:#e0147e}
 .ps-aro>svg:first-child{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}.pel-side[data-side=rival] .ps-aro>svg:first-child{transform:rotate(-90deg) scaleY(-1)}
-.ps-aro circle{fill:none;stroke-width:3.2}.ps-aro .a-pi{stroke:rgba(255,255,255,.16)}
-.ps-aro .a-en,.ps-aro .a-su{stroke-dasharray:100;stroke-dashoffset:0;transition:stroke-dashoffset .3s cubic-bezier(.22,1,.36,1),stroke .3s}
-.ps-aro .a-en{stroke:#ffc94a}.ps-aro .a-su{stroke:#ff3fb4;stroke-dashoffset:100}.ps-aro .a-emo{display:none}.ps-aro.emo .a-emo{display:block}
+.ps-aro circle{fill:none;stroke-width:3.4}.ps-aro .a-pi{stroke:rgba(255,255,255,.16)}
+.ps-aro .a-en{stroke:#ffc94a;stroke-dasharray:101;stroke-dashoffset:0;transition:stroke-dashoffset .3s cubic-bezier(.22,1,.36,1),stroke .3s}
 .ps-aro.mid .a-en{stroke:#ff8a3d}.ps-aro.low .a-en{stroke:#ff4d6d;animation:pel-sen .5s ease-in-out infinite alternate}@keyframes pel-sen{to{opacity:.3}}
-.ps-cara{position:absolute;inset:14%;border-radius:50%;overflow:hidden;background:var(--ac)}.ps-aro.emo .ps-cara{inset:23%}
+.ps-cara{position:absolute;inset:14%;border-radius:50%;overflow:hidden;background:var(--ac)}
 .pel-side .ps-cara img,.pel-side .ps-cara svg{position:absolute;left:50%;top:0;height:262%;width:auto;max-width:none;transform:translateX(-50%)}
-.ps-ico{position:absolute;inset:25%;width:50%;height:50%;color:#ffd25a;opacity:0;transform:scale(.4);transition:opacity .2s,transform .3s cubic-bezier(.16,1,.3,1)}
-.ps-aro.llena .ps-ico{opacity:1;transform:none}.ps-aro.llena .ps-cara{opacity:0}
-.ps-aro.llena::after{content:'';position:absolute;inset:-2px;border-radius:50%;box-shadow:0 0 10px 2px #ff3fb4;animation:pel-sen .6s ease-in-out infinite alternate}
+/* (la barrita: del borde del aro al de las cifras, con el mismo margen a los dos lados; la ★ y la raya, en la misma línea) */
+.pel-side{position:relative}
+.ps-emo{position:absolute;left:calc(100% - var(--psw) + 20px);right:calc(var(--cw) + 10px);top:calc(100% + 5px);height:10px;display:flex;align-items:center;gap:5px;transition:opacity .2s}.ps-emo[hidden]{display:none}
+.pel-root.calling .ps-emo{opacity:0}
+.ps-emo .ps-ico{flex:none;display:block;width:10px;height:10px;color:#ff5cc0;filter:drop-shadow(0 1px 1px rgba(7,2,15,.6))}
+.ps-emo>i{position:relative;flex:1;height:4px;border-radius:2px;overflow:hidden;background:rgba(10,4,26,.62);box-shadow:0 0 0 1px rgba(10,4,26,.35)}
+.ps-emo u{position:absolute;inset:0;border-radius:inherit;background:#ff3fb4;transform:scaleX(0);transform-origin:left;transition:transform .35s cubic-bezier(.22,1,.36,1)}
+.ps-emo.llena .ps-ico{color:#ffd25a}.ps-emo.llena u{animation:ps-llena .6s ease-in-out infinite alternate}@keyframes ps-llena{from{background:#ff3fb4}to{background:#ffd25a}}
 .pel-tanto>b{font-size:20px}.pel-tanto{inset:0 calc(var(--aro)/2)}   /* (la franja del tanto, de aro a aro: sus esquinas asomaban por detrás) */
 /* (a cuántos tantos: una pestañita colgada del centro, solo entre tanto y tanto —en el peloteo se quita—) */
-.pel-root .pel-mid{right:auto;left:50%;top:100%;height:18px;padding:0 9px;border-radius:0 0 6px 6px;box-shadow:none;font-size:11px;letter-spacing:.08em;transform:translateX(-50%);transition:opacity .2s}
+.pel-root .pel-mid{right:auto;left:50%;top:100%;height:17px;min-width:calc(var(--cw)*2);padding:0 6px;border-radius:0 0 6px 6px;background:#0c051e;box-shadow:none;font-size:11px;letter-spacing:.03em;transform:translateX(-50%);transition:opacity .2s}
 .pel-root:is(.peloteo,.calling) .pel-mid{opacity:0}
 .pel-autor{top:calc(100% + 12px)}
 .pel-score:has(.ps-aros.dos){--psw:124px}   /* (por parejas, dos aros por lado: los nombres, más estrechos) */
-@media (min-width:1240px){.pel-root{--psw:178px;--mh:30px;--aro:44px}.pel-score:has(.ps-aros.dos){--psw:170px}.ps-cab>b,.pel-tanto>b{font-size:23px}.ps-cab>b{min-width:38px}}
-@media (max-width:560px){.pel-root{--psw:118px;--aro:36px}.pel-score:has(.ps-aros.dos){--psw:92px;--aro:34px}.pel-root .pel-mid{display:grid}.ps-cab>b{min-width:28px}.ps-cab>span{padding:0 5px}.pel-side[data-side=you] .pel-serve{margin-left:2px}.pel-side[data-side=rival] .pel-serve{margin-right:2px}
+@media (min-width:1240px){.pel-root{--psw:178px;--mh:30px;--aro:44px;--cw:38px}.pel-score:has(.ps-aros.dos){--psw:170px}.ps-cab>b,.pel-tanto>b{font-size:23px}}
+@media (max-width:560px){.pel-root{--psw:118px;--aro:36px;--cw:28px}.pel-score:has(.ps-aros.dos){--psw:92px;--aro:34px}.pel-root .pel-mid{display:grid}.ps-cab>span{padding:0 5px}.pel-side[data-side=you] .pel-serve{margin-left:2px}.pel-side[data-side=rival] .pel-serve{margin-right:2px}
   .pel-root .pel-tip{left:calc(50% + 32px);max-width:calc(calc(100vw / var(--z, 1)) - 100px);font-size:var(--fs-sm)}}   /* (el consejo, al lado de la columna de botones y no debajo) */
 .pel-root .pel-btn.pel-hit.super{background:linear-gradient(135deg,#ffd25a 0%,#ff9a3c 42%,#ff3fb4 100%)}
 .pel-root .pel-hit.super .pel-hl{text-shadow:0 1px 3px rgba(60,10,40,.85)}
 .pel-root .pel-hit.super>.pel-pulso{box-shadow:0 0 0 7px rgba(255,210,90,.8);animation:pel-pulso .6s infinite alternate}
-@media (prefers-reduced-motion:reduce){.ps-aro.llena::after,.ps-aro.low .a-en{animation:none}.pel-root .pel-hit.super>.pel-pulso{animation:none;opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ps-emo.llena u,.ps-aro.low .a-en{animation:none}.pel-root .pel-hit.super>.pel-pulso{animation:none;opacity:1;transform:none}}
 .pel-root .pel-call{--sk:0deg;padding-left:34px}
 .pel-root .pel-call::before{background:rgba(10,4,26,.94);box-shadow:none}
 .pel-root .pel-call::after{left:0;width:10px;box-shadow:none}
@@ -951,7 +957,7 @@ export class PelotaHud {
     try { if (localStorage.getItem('herrizherri-pelota-zurda') === '1') r.classList.add('zurda'); } catch (e) { /* a la derecha */ }
     r.innerHTML = `
       <div class="pel-top"><div class="pel-score">
-        <div class="pel-side ${cols.you === 'rojo' ? 'pel-red' : 'pel-blue'}" data-side="you"><div class="ps-aros"></div><div class="ps-cab"><i class="pel-serve" data-pel-s="you"></i><span>${esc(short(names.you))}</span><i class="ps-racha" data-pel-r="you"></i><b data-pel-n="you">0</b></div></div>
+        <div class="pel-side ${cols.you === 'rojo' ? 'pel-red' : 'pel-blue'}" data-side="you"><div class="ps-aros"></div><div class="ps-cab"><i class="pel-serve" data-pel-s="you"></i><span>${esc(short(names.you))}</span><i class="ps-racha" data-pel-r="you"></i><b data-pel-n="you">0</b></div><div class="ps-emo" role="img" aria-label="${esc(txt.superTxt?.boton || 'Súper golpe')}" title="${esc(txt.superTxt?.boton || 'Súper golpe')}" hidden>${ESTRELLA_SUPER}<i><u></u></i></div></div>
         <div class="pel-mid" data-pel-mid></div>
         <div class="pel-side ${cols.rival === 'azul' ? 'pel-blue' : 'pel-red'}" data-side="rival"><div class="ps-cab"><b data-pel-n="rival">0</b><i class="ps-racha" data-pel-r="rival"></i><span>${esc(short(names.rival))}</span><i class="pel-serve" data-pel-s="rival"></i></div><div class="ps-aros"></div></div>
         <div class="pel-tanto" aria-hidden="true"><u></u><i></i><b></b></div>
@@ -1033,8 +1039,8 @@ export class PelotaHud {
   /** Las fichas de los pelotaris, en el menú (no en el peloteo de entrenar) */
   fichas(on) { const b = this.menuEl.querySelector('.pm-fichas'); if (b) b.hidden = !on; }
   // LOS AROS DEL MARCADOR (22 dic 2026; el autor: «estirar más el marcador y a cada jugador hacerle una circunferencia de llenado de energía y
-  // del golpeo»). Cada pelotari, su cara en un aro en la punta de su lado: por fuera, la energía —dorada; naranja y roja al cansarse—; por
-  // dentro, en rosa, la emoción del súper golpe. Filas { id, name, en (0 a 1), side ('you' | 'rival'), me }; null los esconde. cara(fila): el
+  // del golpeo»). Cada pelotari, su cara en un aro en la punta de su lado: lo que le queda de energía —dorado; naranja y rojo al
+  // cansarse—. El súper golpe, aparte, en una barrita fina debajo de tu nombre (emocion). Filas { id, name, en (0 a 1), side ('you' | 'rival'), me }; null los esconde. cara(fila): el
   // html de su figura. Por parejas, uno por pelotari
   energy(rows, cara = null) {
     const cajas = this._aros ||= [...this.root.querySelectorAll('.ps-aros')];
@@ -1043,15 +1049,15 @@ export class PelotaHud {
     if (this.enKey !== key) {
       this.enKey = key; this._aro = {}; const en = esc(this.txt.energy || 'Energía');
       for (const b of cajas) { const side = b.parentElement.dataset.side, L = rows.filter(r => r.side === side);
-        b.innerHTML = L.map(r => `<i class="ps-aro" data-id="${esc(r.id)}" role="img" aria-label="${en}" title="${en}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="a-pi" cx="20" cy="20" r="17.6"/><circle class="a-en" cx="20" cy="20" r="17.6" pathLength="100"/><g class="a-emo"><circle class="a-pi" cx="20" cy="20" r="13.6"/><circle class="a-su" cx="20" cy="20" r="13.6" pathLength="100"/></g></svg><span class="ps-cara">${cara?.(r) || ''}</span>${ESTRELLA_SUPER}</i>`).join('');
+        b.innerHTML = L.map(r => `<i class="ps-aro" data-id="${esc(r.id)}" role="img" aria-label="${en}" title="${en}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="a-pi" cx="20" cy="20" r="17.6"/><circle class="a-en" cx="20" cy="20" r="17.6" pathLength="100"/></svg><span class="ps-cara">${cara?.(r) || ''}</span></i>`).join('');
         b.classList.toggle('dos', L.length > 1); }
-      for (const el of this.root.querySelectorAll('.ps-aro')) this._aro[el.dataset.id] = { el, en: el.querySelector('.a-en'), su: el.querySelector('.a-su') };
-      this._emoK = null; this.nombres?.();
+      for (const el of this.root.querySelectorAll('.ps-aro')) this._aro[el.dataset.id] = { el, en: el.querySelector('.a-en') };
+      this.nombres?.();
     }
     if (this._arosOn !== true) { this._arosOn = true; for (const b of cajas) b.hidden = false; this.nombres?.(); }
     for (const r of rows) { const A = this._aro[r.id]; if (!A) continue;
       const v = Math.round(r.en * 50) / 50; if (A.v === v) continue; A.v = v;
-      A.en.style.strokeDashoffset = (100 - v * 100).toFixed(0); A.el.classList.toggle('mid', v < 0.5 && v >= 0.25); A.el.classList.toggle('low', v < 0.25);
+      A.en.style.strokeDashoffset = (101 - v * 101).toFixed(0); A.el.classList.toggle('mid', v < 0.5 && v >= 0.25); A.el.classList.toggle('low', v < 0.25);
     }
   }
   /** Los descansos, en su botón suelto de arriba a la izquierda: cuántos te quedan (en su badge), pedido (rosa) o
@@ -1172,7 +1178,7 @@ export class PelotaHud {
   tip(text) { const t = this.$('.pel-tip'), v = text || ''; if (t._t !== v) { t._t = v; if (v) { t.textContent = v; this.ponTip(t); clearTimeout(this._tipT); this._tipT = setTimeout(() => this.ponTip(t), 160); } } t.classList.toggle('on', !!text); }
   ponTip(t) {   // (y otra vez al momento: los aros del marcador pueden salir justo después)
     t.style.top = ''; if (innerHeight > 520 && innerWidth > 560) return; const m = this.$('.pel-top')?.getBoundingClientRect(), a = t.getBoundingClientRect(), R = this.root.getBoundingClientRect();
-    if (m && m.width > 0 && a.right > m.left - 12 && a.left < m.right + 12 && a.top < m.bottom + 8) t.style.top = `${Math.round(m.bottom - R.top + 10)}px`;
+    if (m && m.width > 0 && a.right > m.left - 12 && a.left < m.right + 12 && a.top < m.bottom + 18) t.style.top = `${Math.round(m.bottom - R.top + (innerWidth <= 560 ? 48 : 20))}px`;   // (de pie, por debajo del nombre del golpe)
   }
   ready(on) { this.$('.pel-hit').classList.toggle('ready', !!on); }
   // el botón del esprint: lleno mientras corres a tope y apagado si no te queda energía para esprintar
@@ -1197,13 +1203,13 @@ export class PelotaHud {
   }
   /** El nombre del golpe que saldría ahora (GOLPE, VOLEA o GANCHO) */
   hitLabel(text) { this._hlPide = text; if (this._super) text = this.txt.superBtn || 'SÚPER'; const l = this._hl ||= this.$('.pel-hl'); if (l && l._t !== text) { l._t = text; if (!l.parentElement._max) { l.textContent = text; fitCircle(l.parentElement); } } }
-  /** El súper golpe (game.js SUPER): v, la emoción de 0 a 1 (null: sin súper golpe, sin aro rosa); listo, lleno: tu cara pasa a la estrella y GOLPE a SÚPER */
+  /** El súper golpe (game.js SUPER): v, la emoción de 0 a 1 (null: sin súper golpe, sin barrita); listo, llena: GOLPE pasa a SÚPER */
   emocion(v, listo) {
-    const b = this._hb ||= this.$('.pel-hit'), A = this._aro?.you; if (!b || !A) return;   // (aún sin aros: lo pone en cuanto salgan)
+    const b = this._hb ||= this.$('.pel-hit'), e = this._emoEl ||= this.$('.ps-emo'); if (!b || !e) return;
     const k = v == null ? 'no' : Math.round(Math.min(1, v) * 50) + (listo ? 'L' : ''); if (this._emoK === k) return; this._emoK = k;
     const L = !!listo && v != null, T = this.txt.superTxt?.boton || 'Súper golpe';
-    A.el.classList.toggle('emo', v != null); A.el.classList.toggle('llena', L);
-    if (v != null) A.su.style.strokeDashoffset = (100 - Math.min(1, v) * 100).toFixed(0);
+    e.hidden = v == null; e.classList.toggle('llena', L);
+    if (v != null) e.querySelector('u').style.transform = `scaleX(${Math.round(Math.min(1, v) * 50) / 50})`;
     if (this._super !== L) { this._super = L; b.classList.toggle('super', L); b.setAttribute('aria-label', L ? T : this.txt.hit); this.hitLabel(this._hlPide || this.txt.hit); }
   }
   // anillo de carga alrededor del botón que se mantiene (golpe o cortada): la fuerza se ve en él, sin otro recuadro
