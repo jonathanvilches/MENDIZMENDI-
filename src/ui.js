@@ -251,7 +251,7 @@ export class UI {
       pon('--chip', base ? '' : c + 'px'); pon('--mg', base ? '' : mg + 'px'); pon('--ms', base ? '' : ms + 'px');
       T.classList.toggle('desliza', desliza);
       const mw = desliza ? Math.max(160, sitio / z) + 'px' : ''; if (T.style.maxWidth !== mw) T.style.maxWidth = mw;
-      const tr = T.getBoundingClientRect(), top = dePie && mr?.width && tr.right + 8 > mr.left ? Math.round(tr.bottom + 8) + 'px' : '';
+      const tr = T.getBoundingClientRect(), top = dePie && mr?.width && tr.right + 8 > mr.left ? Math.round(tr.bottom / z + 8) + 'px' : '';
       if (R.style.top !== top) R.style.top = top;
       return;   // (la barra no se estrecha: sus casillas tienen ancho fijo y el texto de la misión ya toma el ancho del panel)
     }

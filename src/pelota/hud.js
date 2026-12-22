@@ -11,6 +11,7 @@ import { pzCabecera, pzFila, PZ_ICO } from '../ui/pausa.js';
 import { cssGuia } from './guia.js';
 import { encajaCara } from '../ui/caraAro.js';
 import { clave } from '../util/clave.js';
+import { enCss } from '../util/tele.js';
 export { esc };
 const CSS = `
 .pel-root{position:fixed;inset:0;z-index:900;pointer-events:none;font-family:var(--pel-font,'MZ Texto',sans-serif);color:#fff;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -1132,7 +1133,7 @@ export class PelotaHud {
     // (si se cruza con el marcador de arriba a la derecha, baja justo debajo de él, con su hueco: en el móvil apaisado el
     // rótulo grande pisaba las barras de energía)
     c.style.top = ''; const m = this.$('.pel-top')?.getBoundingClientRect(), a = c.getBoundingClientRect(), R = this.root.getBoundingClientRect();
-    if (m && m.width > 0 && a.right > m.left - 12 && a.left < m.right + 12 && a.top < m.bottom + 12) c.style.top = `${Math.round(m.bottom - R.top + 12)}px`;
+    if (m && m.width > 0 && a.right > m.left - 12 && a.left < m.right + 12 && a.top < m.bottom + 12) c.style.top = `${Math.round(enCss(m.bottom - R.top) + 12)}px`;
   }
   /** La ficha de encima de tu pelotari: x, y, en píxeles de la pantalla del partido (null la quita); col, tu color */
   sobre(x, y, col) {
@@ -1187,7 +1188,7 @@ export class PelotaHud {
   tip(text) { const t = this.$('.pel-tip'), v = text || ''; if (t._t !== v) { t._t = v; if (v) { t.textContent = v; this.ponTip(t); clearTimeout(this._tipT); this._tipT = setTimeout(() => this.ponTip(t), 160); } } t.classList.toggle('on', !!text); }
   ponTip(t) {   // (y otra vez al momento: los aros del marcador pueden salir justo después)
     t.style.top = ''; if (innerHeight > 520 && innerWidth > 560) return; const m = this.$('.pel-top')?.getBoundingClientRect(), a = t.getBoundingClientRect(), R = this.root.getBoundingClientRect();
-    if (m && m.width > 0 && a.right > m.left - 12 && a.left < m.right + 12 && a.top < m.bottom + 18) t.style.top = `${Math.round(m.bottom - R.top + (innerWidth <= 560 ? 48 : 20))}px`;   // (de pie, por debajo del nombre del golpe)
+    if (m && m.width > 0 && a.right > m.left - 12 && a.left < m.right + 12 && a.top < m.bottom + 18) t.style.top = `${Math.round(enCss(m.bottom - R.top) + (innerWidth <= 560 ? 48 : 20))}px`;   // (de pie, por debajo del nombre del golpe)
   }
   ready(on) { this.$('.pel-hit').classList.toggle('ready', !!on); }
   // el botón del esprint: lleno mientras corres a tope y apagado si no te queda energía para esprintar

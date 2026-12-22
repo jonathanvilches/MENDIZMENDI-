@@ -48,6 +48,7 @@ import { PREMIO_TRES } from './misiones.js';
 import { imagen, imagenLogro, comparte, sePuede } from './compartir.js';
 import { tap } from '../util/tap.js';
 import { TACTIL } from '../util/tactil.js';
+import { enCss } from '../util/tele.js';
 import { clave } from '../util/clave.js';
 const BEBE_DESCANSO = false;   // (el trago sentado en el descanso, con su botella: ver más abajo. Quitado el 9 dic —el autor: «si ves que hay gestos
 // como el de beber agua que están comprometidos porque no conseguimos algo que sea más real, más creíble, lo eliminamos»—; true lo vuelve a poner)
@@ -1410,7 +1411,7 @@ export class PelotaMatch {
   colocaRep() {
     const el = this.repEl, top = this.hud.$('.pel-top'); if (!el || !top) return;
     el.style.top = ''; const a = el.getBoundingClientRect(), m = top.getBoundingClientRect(), H = this.hud.root.getBoundingClientRect();
-    if (a.right + 12 > m.left && a.top < m.bottom && m.width > 0) el.style.top = `${Math.round(m.bottom - H.top + 12)}px`;
+    if (a.right + 12 > m.left && a.top < m.bottom && m.width > 0) el.style.top = `${Math.round(enCss(m.bottom - H.top) + 12)}px`;
   }
   endReplay() {
     if (!this.replay) return;

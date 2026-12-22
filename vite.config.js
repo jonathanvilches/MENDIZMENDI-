@@ -187,7 +187,16 @@ ${splashLinks()}
 <meta name="twitter:card" content="summary_large_image">\n`;
     const conTarjeta = (x, ...d) => x.replace('</title>', `</title>\n${tarjeta(...d)}`), sinTarjeta = h;
     h = conTarjeta(h, 'herriz-herri', 'Herriz Herri', 'Recorre Navarra pueblo a pueblo: sus frontones, sus cimas y sus tradiciones, en 3D y en el navegador.', 'enlace.jpg');
-    if (!TIENDA) writeFileSync(f, h);
+    // (CADA APP, SU PROPIA IDENTIDAD —22 dic 2026; el autor: «no me sale la opción de instalar», «eso es importante»—. El «id» de un manifiesto no cuenta
+    // desde su carpeta, sino desde la raíz del servidor: con "./" en todos, Herri Pilota, Herriz Herri y el Mando eran para el navegador LA MISMA app. Con
+    // una instalada, las otras no se ofrecían, o la sustituían —«tenía instalado Herriz Herri y ahora apunta a Herri Pilota», 16 dic—. Sin «id», cada una
+    // es su dirección de entrada. La prueba: tools/prueba-carga.mjs, C6)
+    const sinId = ({ id, ...x }) => x;
+    // (y la raíz ofrece instalar Herriz Herri en su carpeta. Solo la app que ya estuviera instalada desde la raíz lee el manifiesto de antes, con su mismo
+    // «id», que le mueve la entrada y la zona a esa carpeta: así deja libre la de Herri Pilota, que antes caía dentro de la suya)
+    const raiz = h.replace('<link rel="manifest" href="./manifest.webmanifest">', `<link rel="manifest" href="./herriz-herri/manifest.webmanifest">
+<script>if (matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches) document.querySelector('link[rel=manifest]').href = './manifest.webmanifest';</script>`);
+    if (!TIENDA) { if (raiz === h) throw new Error('la raíz, sin su manifiesto'); writeFileSync(f, raiz); }
     // (HERRIZ HERRI, TAMBIÉN EN SU CARPETA: docs/herriz-herri/, con su manifiesto y su zona propios, como Herri Pilota. El autor, 16 dic 2026:
     // «tenía instalado en el ordenador Herriz Herri y ahora apunta a Herri Pilota… que separes muy bien los dos juegos». En la raíz, la zona
     // de Herriz Herri (./) tenía dentro la de Herri Pilota (./herri-pilota/) y el navegador podía abrir la una en la app de la otra; ahora
@@ -195,8 +204,9 @@ ${splashLinks()}
     mkdirSync(`${dir}/herriz-herri`, { recursive: true });
     writeFileSync(`${dir}/herriz-herri/index.html`, h.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="../">').replace('href="./manifest.webmanifest"', 'href="./herriz-herri/manifest.webmanifest"'));
     { const mh = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8')), arriba = (x) => ({ ...x, src: '../' + x.src });
-      writeFileSync(`${dir}/herriz-herri/manifest.webmanifest`, JSON.stringify({ ...mh, id: './', start_url: './', scope: './', icons: mh.icons.map(arriba),
-        screenshots: (mh.screenshots || []).map(arriba), shortcuts: (mh.shortcuts || []).map(x => ({ ...x, icons: (x.icons || []).map(arriba) })) }, null, 2) + '\n'); }
+      writeFileSync(`${dir}/herriz-herri/manifest.webmanifest`, JSON.stringify({ ...sinId(mh), start_url: './', scope: './', icons: mh.icons.map(arriba),
+        screenshots: (mh.screenshots || []).map(arriba), shortcuts: (mh.shortcuts || []).map(x => ({ ...x, icons: (x.icons || []).map(arriba) })) }, null, 2) + '\n');
+      if (!TIENDA) writeFileSync(`${dir}/manifest.webmanifest`, JSON.stringify({ ...mh, id: './', start_url: './herriz-herri/', scope: './herriz-herri/', shortcuts: (mh.shortcuts || []).map(x => ({ ...x, url: './herriz-herri/' + x.url.replace(/^\.\//, '') })) }, null, 2) + '\n'); }
     h = conTarjeta(sinTarjeta, 'herri-pilota', 'Herri Pilota', 'Pelota a mano en 3D: campeonatos, las ferias de verdad y los frontones míticos. En el móvil y en el ordenador, sin instalar nada.', 'pilota/enlace.jpg');
     if (mi && mp) h = h.replace(`src="./${mi}"`, `src="./${mp}"`).replace("S.musica = { n: 'musica-inicio'", "S.musica = { n: 'musica-pelota'").replace('g.gain.value = 0.35 * 0.32', 'g.gain.value = 0.5 * 0.32');
     else console.warn('pilota.html: sin la música de deportes', { mi, mp });
@@ -220,7 +230,7 @@ ${splashLinks()}
     mkdirSync(`${dir}/herri-pilota`, { recursive: true });
     writeFileSync(`${dir}/herri-pilota/index.html`, h.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="../">').replace('./manifest-pilota.webmanifest', './herri-pilota/manifest.webmanifest'));
     const man = JSON.parse(readFileSync('public/manifest-pilota.webmanifest', 'utf8'));
-    writeFileSync(`${dir}/herri-pilota/manifest.webmanifest`, JSON.stringify({ ...man, id: './', start_url: './', scope: './', icons: man.icons.map(i => ({ ...i, src: '../' + i.src })) }, null, 2) + '\n');
+    writeFileSync(`${dir}/herri-pilota/manifest.webmanifest`, JSON.stringify({ ...sinId(man), start_url: './', scope: './', icons: man.icons.map(i => ({ ...i, src: '../' + i.src })) }, null, 2) + '\n');
     // (LA APP DE LAS TIENDAS, TIENDA=1: su única página es la de Herri Pilota, tiendas/www/index.html, sin manifiesto ni las
     // páginas de la web; de public/, solo lo que usa: la imagen de girar el móvil, el
     // vídeo de la carga del partido y los archivos de la cámara)

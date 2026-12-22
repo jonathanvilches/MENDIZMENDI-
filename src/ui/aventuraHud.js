@@ -6,6 +6,7 @@
 // corazones [...] si no sirven para nada, elimínalos». Salían unos segundos al entrar en cada pueblo y solo servían para
 // las caídas desde muy alto.)
 import * as THREE from 'three';
+import { enCss } from '../util/tele.js';
 
 const CSS = `
 .av-anillo{position:fixed;left:0;top:0;width:46px;height:46px;margin:-23px 0 0 -23px;pointer-events:none;opacity:0;transition:opacity .25s;z-index:6}
@@ -45,7 +46,7 @@ export class AventuraHud {
     this.sinAnillo = 0; if (this.anillo.hidden) this.anillo.hidden = false;
     _v.copy(player.pos); _v.y += 1.55; _v.project(camera);
     const x = (_v.x * 0.5 + 0.5) * innerWidth + 44, y = (-_v.y * 0.5 + 0.5) * innerHeight - 8;
-    this.anillo.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+    this.anillo.style.transform = `translate(${enCss(x).toFixed(1)}px,${enCss(y).toFixed(1)}px)`;
     const base = Math.min(1, player.aguante), extra = Math.max(0, player.aguanteMax - 1), ex = extra > 0 ? Math.max(0, player.aguante - 1) / extra : 0;
     this.a.style.strokeDashoffset = (L1 * (1 - base)).toFixed(1);
     this.b.style.display = extra > 0 ? '' : 'none';

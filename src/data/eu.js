@@ -315,6 +315,7 @@ export const EU_EXACT = {
   'Toca Añadir': 'Ukitu Gehitu', 'El icono de Herrizherri sale junto a tus apps': 'Herrizherriren ikonoa zure aplikazioen ondoan agertuko da',
   'Abre el menú del navegador': 'Ireki nabigatzailearen menua', 'Los tres puntos, arriba a la derecha': 'Hiru puntuak, goian eskuinean',
   'O «Añadir a pantalla de inicio»': 'Edo «Gehitu hasierako pantailan»', 'Ábrela desde su icono': 'Ireki bere ikonotik', 'Sale junto a tus apps, a pantalla completa': 'Zure aplikazioen ondoan agertzen da, pantaila osoan',
+  'Si no sale ese botón': 'Botoi hori agertzen ez bada', 'En el menú de los tres puntos: en Chrome, «Enviar, guardar y compartir» e «Instalar página como aplicación»; en Edge, «Aplicaciones»': 'Hiru puntuen menuan: Chrome-n, bidali, gorde eta partekatzeko aukeran, orria aplikazio gisa instalatu; Edge-n, aplikazioen atalean',
   'En Chrome o Edge': 'Chrome edo Edge-n', 'El botón de instalar, a la derecha de la barra de direcciones': 'Instalatzeko botoia, helbide-barraren eskuinean',
   'En Safari del Mac': 'Mac-eko Safarin', 'Menú Archivo y Añadir al Dock': 'Fitxategia menua eta Gehitu Dock-era', 'Ábrela como una app': 'Ireki aplikazio bat bezala',
   'En su propia ventana, sin barras del navegador': 'Bere leihoan, nabigatzailearen barrarik gabe', 'Compartir el enlace': 'Partekatu esteka', 'A pantalla completa y sin conexión': 'Pantaila osoan eta konexiorik gabe', 'Enlace copiado': 'Esteka kopiatuta', 'Tus txapelas': 'Zure txapelak',

@@ -7,6 +7,7 @@ import './rotulo.css';
 import { cuenta } from './motion.js';
 import { cinetica } from './cinetica.js';
 import { esc } from '../util/html.js';
+import { enCss } from '../util/tele.js';
 
 let actual = null, tFuera = 0, tQuita = 0;
 export function rotulo({ antetitulo = '', titulo = '', datos = [], icono = '', color = '', ms = 3600 } = {}) {
@@ -34,9 +35,10 @@ export function rotulo({ antetitulo = '', titulo = '', datos = [], icono = '', c
 // (en el móvil tumbado, la pantalla menos 380 px): en un iPhone pequeño se quedaba en 287 px, la comarca se cortaba con
 // puntos suspensivos y, con la barra de misiones en dos filas, la pisaba; de pie pisaba el minimapa
 function coloca(r) {
-  const W = innerWidth, borde = 16, hud = document.getElementById('hud');
+  // (todo en píxeles del CSS: en un monitor grande la interfaz va ampliada, util/tele.js)
+  const W = enCss(innerWidth), borde = 16, hud = document.getElementById('hud');
   const obst = hud && getComputedStyle(hud).display !== 'none'
-    ? ['#tl', '#mini', '#topright .rbtns'].map((q) => hud.querySelector(q)?.getBoundingClientRect()).filter((q) => q && q.width > 0 && q.height > 0) : [];
+    ? ['#tl', '#mini', '#topright .rbtns'].map((q) => hud.querySelector(q)?.getBoundingClientRect()).filter((q) => q && q.width > 0 && q.height > 0).map((q) => ({ left: enCss(q.left), right: enCss(q.right), top: enCss(q.top), bottom: enCss(q.bottom) })) : [];
   r.style.maxWidth = Math.min(560, W - 2 * borde) + 'px';
   // (lo que pide el texto, sin el ancho mínimo: si al lado de algo cabe el texto pero no el ancho mínimo, se estrecha el
   // mínimo en vez de bajar el rótulo)

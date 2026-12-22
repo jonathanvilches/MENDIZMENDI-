@@ -9,6 +9,11 @@
 //    lo de Herriz Herri ni lo nombra en sus menús; y Herriz Herri no ve lo de Herri Pilota (el autor, 22 dic 2026: «separa los dos juegos»)
 //  · C5: tu perfil se abre tocando tu nombre, con sus tres pestañas y tus partidos, y se vuelve al menú (el autor, 22 dic 2026: «debemos tener
 //    también un perfil para ver datos de cómo vamos»)
+//  · C6: cada juego se puede instalar aparte (el autor, 22 dic 2026: «no me sale la opción de instalar», «eso es importante»): Herri Pilota, Herriz Herri y
+//    el Mando, cada uno con su identidad y su zona, sin tocarse; con sus iconos, y con el botón de instalar a la vista en la portada
+//  · C7: en un monitor grande, donde la interfaz va ampliada, el ratón es la flecha de siempre y pulsa lo que señala: Ajustes abre Ajustes (el autor,
+//    22 dic 2026: «el botón de ajustes me lleva a frontones», «leyendas me lleva a retos», «quita el cursor de pelota» —se dibujaba a 537 píxeles de
+//    donde apuntaba—)
 // Uso: node tools/prueba-carga.mjs [carpeta]   URL=http://127.0.0.1:5190 (la web compilada). Acaba con «mal [...]» y «errores [...]» vacías.
 import { chromium } from 'playwright-core'; import { mkdirSync } from 'fs';
 const OUT = process.argv[2] || '/tmp/prueba-carga', BASE = process.env.URL || 'http://127.0.0.1:5190';
@@ -61,5 +66,21 @@ for (const [W, H] of [[1280, 720], [844, 390]]) {
   const h = await c.newPage(); h.on('pageerror', e => errores.push(`${n}: ${e.message.slice(0, 200)}`)); await h.goto(BASE + '/herriz-herri/', { timeout: 300000 }); await h.waitForFunction(() => window.__hub, null, { timeout: 300000 }); await h.waitForTimeout(3000);
   const luegoP = await lee(h, 'herripilota-'), deP0 = JSON.parse(deP), toca = [...new Set([...Object.keys(deP0), ...Object.keys(luegoP)])].filter(k => deP0[k] !== luegoP[k]); if (toca.length) M(`${n}: Herriz Herri ha tocado ${toca.join(', ')}, de Herri Pilota`); const hp = JSON.parse((await lee(h, 'herrizherri-'))['herrizherri-perfil-v1'] || '{}'); if (hp.coins !== 777) M(`${n}: Herriz Herri ha perdido su partida`); }
   console.log(n, `Herri Pilota guarda ${Object.keys(mio).length} cosas suyas`); await c.close(); }
+// C6 (en la app de las tiendas no hay nada que instalar)
+if (!process.env.TIENDA) { const p = await b.newPage(), A = {}; for (const u of ['herri-pilota/', 'herriz-herri/', 'mando/', '']) { const R = await p.request.get(`${BASE}/${u}`), h = await R.text(), base = new URL((h.match(/<base href="([^"]+)"/) || [])[1] || './', `${BASE}/${u}`), l = (h.match(/<link rel="manifest" href="([^"]+)"/) || [])[1]; if (!l) { M(`C6 /${u}: sin manifiesto`); continue; }
+    const mu = new URL(l, base).href, r = await p.request.get(mu); if (!r.ok()) { M(`C6 /${u}: no está ${l}`); continue; } const m = JSON.parse(await r.text()), ini = new URL(m.start_url, mu), zona = new URL(m.scope, mu).pathname, id = new URL(m.id ?? ini.href, m.id ? ini.origin : mu).href; A[u] = { id, zona, nombre: m.name };
+    if (!ini.pathname.startsWith(zona)) M(`C6 /${u}: la entrada ${ini.pathname}, fuera de su zona ${zona}`); if (!(await p.request.get(ini.href)).ok()) M(`C6 /${u}: la entrada ${ini.pathname} no abre`);
+    for (const ic of m.icons) if (!(await p.request.get(new URL(ic.src, mu).href)).ok()) M(`C6 /${u}: falta el icono ${ic.src}`); }
+  const J = ['herri-pilota/', 'herriz-herri/', 'mando/'].filter(u => A[u]); for (const x of J) for (const y of J) if (x < y) { if (A[x].id === A[y].id) M(`C6: ${A[x].nombre} y ${A[y].nombre} son la misma app para el navegador (${A[x].id})`); if (A[x].zona.startsWith(A[y].zona) || A[y].zona.startsWith(A[x].zona)) M(`C6: la zona de ${A[x].nombre} y la de ${A[y].nombre} se tocan`); }
+  if (A[''] && A['herriz-herri/'] && A[''].id !== A['herriz-herri/'].id) M('C6: la raíz no ofrece Herriz Herri en su carpeta'); console.log('C6', JSON.stringify(A)); await p.close(); }
+// C7
+for (const [W, H] of [[1920, 1080], [2560, 1440]]) { const n = `C7 ${W}×${H}`, p = await prepara(W, H, n); await p.goto(BASE + '/herri-pilota/?q=low', { timeout: 300000 }); await p.waitForSelector('.hp-jugar', { timeout: 300000 }); await p.waitForTimeout(1500);
+  if (!process.env.TIENDA && !await p.evaluate(() => { const e = document.querySelector('.hp-inst:not(.hp-mando)'), r = e?.getBoundingClientRect(); return !!r && r.width > 40 && r.bottom < innerHeight && getComputedStyle(e).display !== 'none'; })) M(`${n}: en la portada no se ve el botón de instalar`);
+  await alMenu(p); for (const [q, que] of [['.pm-tab[data-tab=leyendas]', /Leyendas/i], ['.pm-aj[data-a=ajustes]', /^\s*Ajustes/]]) { const r = await p.locator(q).boundingBox(); if (!r) { M(`${n}: no está ${q}`); continue; } const x = r.x + r.width / 2, y = r.y + r.height / 2; await p.mouse.move(x, y, { steps: 3 }); await p.waitForTimeout(250);
+    const c = await p.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return { c: getComputedStyle(e).cursor, dibujo: [...document.querySelectorAll('body > *')].filter(o => /cursor/i.test(o.className?.baseVal ?? o.className ?? '') && getComputedStyle(o).opacity !== '0').map(o => o.className).join() }; }, [x, y]); if (c.c === 'none' || c.dibujo) M(`${n}: sobre ${q}, el ratón no es la flecha del sistema (${c.c} ${c.dibujo})`);
+    await p.mouse.click(x, y); await p.waitForTimeout(1500); const t = await p.evaluate(() => { const [x, y] = [innerWidth / 2, innerHeight / 2], o = document.elementFromPoint(x, y)?.closest('.lg-root, .ajh, [role=dialog]') || document.body; return [...o.querySelectorAll('h1,h2')].map(e => e.textContent.trim()).filter(Boolean).slice(0, 3); }); if (!t.some(x => que.test(x))) M(`${n}: pulsar ${q} abre «${t.join(' / ')}»`);
+    await p.screenshot({ path: `${OUT}/c7-${W}-${/ley/.test(q) ? 'leyendas' : 'ajustes'}.jpg`, type: 'jpeg', quality: 70 }); await p.evaluate(() => { const v = [...document.querySelectorAll('.lg-root:not(.out) .pt-atras, .lg-root:not(.out) [data-a=exit]')].filter(e => e.offsetParent && !e.closest('.pm-pant')); v[v.length - 1]?.click(); }); await p.waitForTimeout(1200); }
+  console.log(n, 'bien pulsado'); await p.close(); }
+await b.close();
 console.log('mal', JSON.stringify(mal)); console.log('errores', JSON.stringify(errores.slice(0, 8)));
-await b.close(); process.exit(mal.length || errores.length ? 1 : 0);
+process.exit(mal.length || errores.length ? 1 : 0);

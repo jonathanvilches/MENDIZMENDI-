@@ -49,6 +49,7 @@ const STEPS = AF ? [
   ['app', 'Ábrela desde su icono', 'Sale junto a tus apps, a pantalla completa'],
 ] : [
   ['inst', 'En Chrome o Edge', 'El botón de instalar, a la derecha de la barra de direcciones'],
+  ['dots', 'Si no sale ese botón', 'En el menú de los tres puntos: en Chrome, «Enviar, guardar y compartir» e «Instalar página como aplicación»; en Edge, «Aplicaciones»'],
   ['dots', 'En Safari del Mac', 'Menú Archivo y Añadir al Dock'],
   ['app', 'Ábrela como una app', 'En su propia ventana, sin barras del navegador'],
 ];
