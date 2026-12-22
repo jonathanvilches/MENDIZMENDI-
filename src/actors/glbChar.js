@@ -323,6 +323,24 @@ function rasa(clip) {
   return k;
 }
 const caderaReposo = (scene) => { let h = null; scene.traverse(o => { if (!h && o.isBone && /Hips$/.test(o.name)) h = o; }); return h ? h.position.clone() : null; };
+// (PASOS DE LADO CORTOS Y DE PIE —22 dic 2026; el autor, por segunda vez: «los pasos laterales tampoco están muy bien. Hacen un movimiento raro,
+// como si fuera de breakdance»—. Medido imagen a imagen: el paso de lado de Meshy es una zancada de esgrima —las piernas abiertas más de un metro, la
+// cadera a 73 cm, veinte por debajo de la de andar, y el tronco volcado—. Un pelotari se coloca con pasos cortos y casi de pie. Cada hueso se queda
+// con la parte k de lo que se aparta de su postura media —la zancada, a algo más de la mitad—, y esa postura media se acerca a la de la guardia —sube:
+// más erguido—. Lo que avanza un paso baja igual, y su ritmo sube lo mismo para que el pie apoyado no resbale: LATERAL, update. SIN=__lateralLargo)
+const LATERAL = { k: 0.6, sube: 0.6, ritmo: 3.4 };
+function pasoCorto(clip, guardia, k = LATERAL.k, sube = LATERAL.sube) {
+  const c = clip.clone(), G = {}, A = new THREE.Quaternion(), B = new THREE.Quaternion(), M = new THREE.Quaternion(), N = new THREE.Quaternion(), I = new THREE.Quaternion();
+  for (const t of guardia?.tracks || []) G[t.name] = t.values;
+  for (const t of c.tracks) { const v = t.values, g = G[t.name];
+    if (/\.quaternion$/.test(t.name)) { const n = v.length / 4; let x = 0, y = 0, z = 0, w = 0;
+      for (let i = 0; i < n; i++) { const o = i * 4, sg = v[0] * v[o] + v[1] * v[o + 1] + v[2] * v[o + 2] + v[3] * v[o + 3] < 0 ? -1 : 1; x += sg * v[o]; y += sg * v[o + 1]; z += sg * v[o + 2]; w += sg * v[o + 3]; }
+      M.set(x, y, z, w).normalize(); N.copy(M); if (g && g.length >= 4) N.slerp(B.fromArray(g, 0), sube);
+      for (let i = 0; i < n; i++) { A.fromArray(v, i * 4); B.copy(M).invert().multiply(A); if (B.w < 0) B.set(-B.x, -B.y, -B.z, -B.w); A.copy(I).slerp(B, k); B.copy(N).multiply(A).normalize().toArray(v, i * 4); } }
+    else if (/Hips\.position$/.test(t.name)) { const n = v.length / 3, m = [0, 0, 0]; for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) m[j] += v[i * 3 + j] / n;
+      const y0 = g && g.length >= 3 ? m[1] + (g[1] - m[1]) * sube : m[1]; for (let i = 0; i < n; i++) { v[i * 3] = m[0] + (v[i * 3] - m[0]) * k; v[i * 3 + 1] = y0 + (v[i * 3 + 1] - m[1]) * k; v[i * 3 + 2] = m[2] + (v[i * 3 + 2] - m[2]) * k; } } }
+  c.userData = { ...(clip.userData || {}), corto: true }; return c;
+}
 function sinDeriva(clip) {
   const k = clip.clone();
   for (const t of k.tracks) {
@@ -1482,6 +1500,8 @@ export async function loadMeshy(name, lod = false, completo = false) {
     if (cuerpoNuevo && !comoRizos) for (const n of ['Sprint', 'LateralR', 'LateralL', 'EstiradaR', 'EstiradaL']) {
       if (!src[n]) continue; const k = /^Estirada/.test(n) ? suavizaSaltos(rasa(enSuSitio(src[n], caderaReposo(g.scene)))) : /^Lateral/.test(n) ? sinDeriva(seamless(src[n])) : cicloSuave(seamless(cierraBucle(src[n].clone()))); k.name = n; k.userData = {}; animations.push(k);
     }
+    // (los pasos de lado, cortos y de pie: pasoCorto)
+    if (!globalThis.__lateralLargo) { const gu = animations.find(c => c.name === 'Ready'); for (let i = 0; i < animations.length; i++) { const c = animations[i]; if (/^Lateral[LR]$/.test(c.name) && !c.userData?.corto) { const k = pasoCorto(c, gu); k.name = c.name; animations[i] = k; } } }
     // (SIN BAILES —22 dic 2026; el autor: «no quiero los bailes»—: ni los de los diez pelotaris de siempre ni el que traiga su propio archivo)
     for (let i = animations.length - 1; i >= 0; i--) if (/^Baile/.test(animations[i].name)) animations.splice(i, 1);
     // (con la cabeza cambiada, la altura se mide con la malla deformada por sus huesos: si no, saldría la de antes)
@@ -1936,7 +1956,7 @@ export class GlbChar {
       const lat = this.latName ? this.actions[this.latName] : null;
       // (los pasos de lado, al ritmo del cuerpo: su paso mide 1 m/s; antes, como poco a 0,7 de ritmo, y frenando a 0,2 m/s los pies iban
       // tres veces más deprisa que el cuerpo. Ahora hasta 0,3)
-      if (lat) { const lv = /^Lateral/.test(want = this.latName); scale = ts * Math.min(lv ? 2.6 : 1.6, Math.max(lv ? 0.3 : 0.7, v / (lv ? 1.0 : 1.3))); }   // (los pies, al paso del cuerpo hasta 2,6 m/s: si no, resbalaban)
+      if (lat) { const lv = /^Lateral/.test(want = this.latName), kL = lv && lat.getClip().userData?.corto ? LATERAL.k : 1; scale = ts * Math.min(lv ? (kL < 1 ? LATERAL.ritmo : 2.6) : 1.6, Math.max(lv ? 0.3 : 0.7, v / (lv ? 1.0 * kL : 1.3))); }   // (los pies, al paso del cuerpo hasta 2,6 m/s: si no, resbalaban)
       // (el cuerpo nuevo: muy deprisa, su sprint, que va a unos 8 m/s)
       // (en el partido, solo con esprint —el botón, o las arrancadas de la máquina—, match.js; si no, corre normal, recto, por
       // deprisa que vaya. El autor, 2 dic 2026: «solo quiero que el cuerpo se eche hacia adelante cuando es sprint»)

@@ -11,6 +11,7 @@
 //    las demás figuras —jueces y botilleros—, a más de 14 (al juez que se giraba se le subía el pie hasta la cadera y bajaba de golpe)
 //  · R6 PELOTA AGARRADA: mientras la lleva en la mano —esperando, yendo al saque, balanceándola—, a menos de 5 mm de su sitio entre los dedos (el autor, el
 //    mismo día: «cuando va a sacar, la pelota no la tiene agarrada con la mano. La pelota sale y entra de la mano»)
+//  · R10 LOS PASOS DE LADO, CORTOS Y DE PIE: la cadera no gira más de 20° de un lado a otro en cada paso ni la cabeza se balancea más de 8 cm (22 dic 2026)
 //  · R7 CADA MOVIMIENTO, SOLO: todos los de todas las figuras, uno a uno a 240 y SIN el alisado de tirones, que los tapaba: ninguna mano, pie ni cabeza
 //    cambia de velocidad más de 40 m/s de una imagen a otra (el hombro que se perdía al levantarse de la estirada, 224; el gesto que volvía a empezar
 //    en su última imagen, 188)
@@ -29,7 +30,7 @@ const CASOS = (process.env.CASOS ? JSON.parse(process.env.CASOS) : [[60, 1], [12
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const t0 = Date.now(), seg = () => Math.round((Date.now() - t0) / 1000);
 // (R7 y R8, en la página de uno de los partidos, al acabarlo)
-const SUELTOS = () => { const T = window.__THREE, G = window.__game, Ma = G.pelotaMatch, V = new T.Vector3(), R = { R7: [], R8: [], n: 0, peor: 0 }, FPS = 240, dt = 1 / FPS, figs = [];
+const SUELTOS = () => { const T = window.__THREE, G = window.__game, Ma = G.pelotaMatch, V = new T.Vector3(), R = { R7: [], R8: [], R10: [], n: 0, peor: 0 }, FPS = 240, dt = 1 / FPS, figs = [];
   (G.altScene || G.scene).traverse(o => { const c = o.userData?.glbChar; if (c && !figs.some(f => f.c === c)) figs.push({ c, n: c === Ma.o.you.rig.char ? 'you' : c === Ma.o.rival.rig.char ? 'rival' : 'figura ' + figs.length }); });
   // (con nadie a medio golpe: el partido se queda parado aquí y, si a uno le pillaba con la pelota recién tocada, volvía a pegarla una y otra vez mientras se
   // miraban los demás movimientos)
@@ -46,7 +47,11 @@ const SUELTOS = () => { const T = window.__THREE, G = window.__game, Ma = G.pelo
       R.peor = Math.max(R.peor, Math.round(peor.v)); if (peor.v > 40) R.R7.push(`${n} ${k}: ${peor.q} ${peor.v.toFixed(0)} m/s de golpe a los ${peor.t.toFixed(2)} s`); }
     delete c._sinTirones;
     const mx = new T.AnimationMixer(c.root); for (const [k, a] of Object.entries(c.actions)) { if ((a._natural ? a._natural[0] : a.loop) !== T.LoopRepeat || !/^(Walk|Paseo|Run|Sprint|Lateral[LR]|Shuffle[LR]|Idle\w*|Still|Ready|Talk|Sienta\w*)$/.test(k)) continue; const cl = a.getClip(), d = cl.duration, ac = mx.clipAction(cl); mx.stopAllAction(); ac.reset().play();
-      const en = (t) => { ac.time = t; mx.update(0); return pos(); }; en(d / 2); const A = en(0), A2 = en(dt), Z = en(d - dt - 1e-4), Z2 = en(d - 1e-4); for (const q in A) { const s = A[q].distanceTo(Z2[q]), nor = Math.max(A[q].distanceTo(A2[q]), Z[q].distanceTo(Z2[q])); if (s > Math.max(0.03, nor * 3)) { R.R8.push(`${n} ${k}: ${q} a ${(s * 100).toFixed(0)} cm de donde empieza`); break; } } ac.stop(); } }
+      const en = (t) => { ac.time = t; mx.update(0); return pos(); }; en(d / 2); const A = en(0), A2 = en(dt), Z = en(d - dt - 1e-4), Z2 = en(d - 1e-4); for (const q in A) { const s = A[q].distanceTo(Z2[q]), nor = Math.max(A[q].distanceTo(A2[q]), Z[q].distanceTo(Z2[q])); if (s > Math.max(0.03, nor * 3)) { R.R8.push(`${n} ${k}: ${q} a ${(s * 100).toFixed(0)} cm de donde empieza`); break; } }
+      // (R10: los pasos de lado, cortos y de pie: la cadera no gira de un lado a otro en cada paso —el de Meshy, 31-40°: «como de breakdance», el autor, 22 dic 2026— ni se balancea la cabeza)
+      if (/^Lateral[LR]$/.test(k)) { const E = new T.Euler(); let y0 = 9, y1 = -9; const C = []; for (let i = 0; i < 32; i++) { C.push(en(d * i / 32).Head); E.setFromQuaternion(hip.quaternion, 'YXZ'); y0 = Math.min(y0, E.y); y1 = Math.max(y1, E.y); } let bal = 0; for (const a2 of C) for (const b2 of C) bal = Math.max(bal, a2.distanceTo(b2));
+        if ((y1 - y0) * 57.3 > 20 || bal > 0.085) R.R10.push(`${n} ${k}: la cadera gira ${((y1 - y0) * 57.3).toFixed(0)}° en cada paso y la cabeza se balancea ${(bal * 100).toFixed(0)} cm`); }
+      ac.stop(); } }
   return R; };
 async function caso([FPS, JIT, CAMBIA]) {
   const p = await b.newPage({ viewport: { width: 640, height: 360 } }), nom = `${FPS}${JIT ? ' a trompicones' : ''}${CAMBIA ? ' cambiando de brazo al tocar' : ''}`; p.on('pageerror', e => errores.push(nom + ': ' + e.message.slice(0, 200)));
@@ -103,7 +108,7 @@ async function caso([FPS, JIT, CAMBIA]) {
   // (se cuenta el tiempo con la pelota en juego)
   const t1 = Date.now(); let s = 0; while (s < SEG && Date.now() - t1 < TOPE) s = await p.evaluate(([N, F, J]) => window.__corre(N, F, J), [40, FPS, JIT]);
   const D = await p.evaluate(() => window.__ritmo);
-  if (FPS === CASOS[CASOS.length - 1][0] && !ROTO) { const R = await p.evaluate(SUELTOS); console.log(`cada movimiento, solo: ${R.n}, el peor cambio de golpe ${R.peor} m/s`); for (const k of ['R7', 'R8']) if (R[k].length) M(`${k} ×${R[k].length}: ${R[k].slice(0, 6).join(' | ')}`); if (R.n < 60) M(`R7: solo ${R.n} movimientos, no vale como prueba`); }
+  if (FPS === CASOS[CASOS.length - 1][0] && !ROTO) { const R = await p.evaluate(SUELTOS); console.log(`cada movimiento, solo: ${R.n}, el peor cambio de golpe ${R.peor} m/s`); for (const k of ['R7', 'R8', 'R10']) if (R[k].length) M(`${k} ×${R[k].length}: ${R[k].slice(0, 6).join(' | ')}`); if (R.n < 60) M(`R7: solo ${R.n} movimientos, no vale como prueba`); }
   await p.close();
   console.log(`${nom} imágenes/s contra ${quien}: ${D.n} imágenes, ${D.juego.toFixed(0)} s de juego de ${D.s.toFixed(0)}, golpes ${Object.keys(D.golpes).length}; peor tamaño ×${D.peor.tam}, lejos de su postura ${D.peor.lejos.toFixed(2)} s, parpadeo ${(D.peor.salto * 100).toFixed(1)} cm, ${D.temblor.you}/${D.temblor.rival} veces, mano a ${D.peor.v} m/s, pelota agarrada ${D.agarrada} imágenes a ${D.peor.hueco} mm, ${D.otras} figuras más; el cuerpo, como mucho ${D.peor.giro} rad/s² y ${D.peor.tiron} m/s², de golpe ${D.brusco.you}/${D.brusco.rival} veces (${seg()} s)`);
   for (const k of ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R9']) if (D.c[k]) M(`${nom} ${k} ×${D.c[k]}: ${D[k].join(' | ')}`);
