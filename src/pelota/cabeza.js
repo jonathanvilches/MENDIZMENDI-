@@ -5,6 +5,8 @@
 //  · hacia dónde sacas tú, para restarte colocado (si sacas siempre a la derecha, se va despegando de la pared);
 //  · adónde mandas la pelota en el peloteo y dónde te quedas tú, para esperarte en su sitio (si juegas corto, adelantado;
 //    si juegas largo, atrás) y para buscarte donde no estás;
+//  · si repites la dejada, la ve venir: te espera cada vez más adelante y sale antes a por ella (corto; y si entonces la
+//    mandas larga, le pillas);
 //  · con qué golpes suyos te gana tantos (los repite) y con cuáles le castigas (los deja);
 //  · con qué saque suyo te cuesta restar, para sacarte ahí;
 //  · el marcador: por detrás o con el partido en contra arriesga más; muy por delante, juega seguro;
@@ -27,6 +29,7 @@ export class Cabeza {
     this.smart = smart; this.rnd = rnd;
     this.saques = { n: 0, x: 0, zona: { pared: 0, medio: 0, ancho: 0 } };   // (tus saques: dónde botan a lo ancho, media que olvida)
     this.tiros = { n: 0, x: 0, z: 0 };                                    // (tus golpes del peloteo: dónde botan)
+    this.corto = 0;                                                       // (cuánto repites la dejada: de 0, nunca, a 1, siempre; olvida en unos golpes)
     this.sitio = { n: 0, x: 0, z: 0 };                                    // (dónde estás tú cuando él golpea)
     this.fam = Object.fromEntries(FAMILIAS.map(k => [k, { u: 0, g: 0, c: 0 }]));   // (sus golpes: usados, tantos que le dan, tantos que le cuestan)
     this.tuyos = Object.fromEntries(FAMILIAS.map(k => [k, 0]));           // (tus tantos ganados, por golpe)
@@ -40,7 +43,7 @@ export class Cabeza {
   tuSaque(x) { if (!Number.isFinite(x)) return; const S = this.saques, a = S.n < 3 ? 1 / (S.n + 1) : 0.3; S.x += (x - S.x) * a; S.n++; S.zona[zonaSaque(x)]++; }
   /** Tu golpe en el peloteo: dónde bota (x a lo ancho, z de largo) */
   tuGolpe(x, z) { if (this.saqueZona) { this.resto[this.saqueZona].n++; this.saqueZona = null; }   // (le has restado el saque)
-    if (!Number.isFinite(x) || !Number.isFinite(z)) return; const T = this.tiros, a = T.n < 4 ? 1 / (T.n + 1) : 0.18; T.x += (x - T.x) * a; T.z += (z - T.z) * a; T.n++; }
+    if (!Number.isFinite(x) || !Number.isFinite(z)) return; this.corto += ((z < 7 ? 1 : 0) - this.corto) * 0.28; const T = this.tiros, a = T.n < 4 ? 1 / (T.n + 1) : 0.18; T.x += (x - T.x) * a; T.z += (z - T.z) * a; T.n++; }
   /** Él golpea: con qué, y dónde estás tú en ese momento; si es su saque, su zona */
   suGolpe(fam, tu, saque = false, x = 0) {
     if (saque) { this.saqueZona = zonaSaque(x); return; }
@@ -89,10 +92,14 @@ export class Cabeza {
   restoX() { const S = this.saques; return clamp((S.x - 0.8) * 0.45 * this.conf(S.n) * this.smart, -0.8, 1.6); }
   /** Esperando tu golpe: hacia dónde se corre (dx a lo ancho, dz hacia el frontis −, hacia atrás +) por lo que sueles hacer */
   espera() {
-    const T = this.tiros, c = this.conf(T.n) * this.smart; if (!T.n) return { dx: 0, dz: 0 };
+    const T = this.tiros, c = this.conf(T.n) * this.smart; if (!T.n) return { dx: 0, dz: 0, d: 0 }; const D = this.leeCorto();
     // (juegas corto, con dejadas: te espera adelantado; juegas largo, al rebote: más atrás)
-    return { dx: clamp(T.x * 0.3 * c, -1.4, 1.4), dz: clamp((T.z - 19) * 0.32 * c, -2.6, 1.8) };
+    return { dx: clamp(T.x * 0.3 * c, -1.4, 1.4), dz: clamp((T.z - 19) * 0.32 * c, -2.6, 1.8) - 6.5 * D, d: D };
   }
+  /** Cuánto se espera otra dejada (de 0 a 1), por lo que las repites. Con una suelta, nada; con dos o tres seguidas, sí. (22 dic 2026: con un jugador
+   *  que solo hacía dejadas —tools/pelota-repite.mjs—, ganaba el 95 % de los tantos en Normal y el 81 % en Experto: no se enteraba nunca, seguía
+   *  esperando a 18 m, se fundía corriendo y ya no llegaba a ninguna) */
+  leeCorto() { return clamp((this.corto - 0.28) / 0.4, 0, 1) * (0.62 + 0.38 * this.smart); }
   /** Con qué saque te saca: las ganas de cada zona (pared, medio, ancho), más donde te cuesta restar */
   saque() {
     const W = { pared: 0.3, medio: 0.55, ancho: 0.15 }; let N = 0, Fa = 0; for (const z of ZONAS) { N += this.resto[z].n; Fa += this.resto[z].f; }
@@ -104,11 +111,13 @@ export class Cabeza {
   // ---------------------------------------------------------------- lo que merece aviso
   avisa(que, dato) { const k = que + ':' + dato; if (this.dichas.has(k)) return; this.dichas.add(k); this.nuevas.push({ que, dato }); }
   mira() {
+    // (repites la dejada: ya la espera delante)
+    if (this.leeCorto() > 0.45) this.avisa('corto', 'dejada');
     // (tu saque: si casi siempre va al mismo lado, ya te lo lee)
     const S = this.saques; if (S.n >= 4 && this.smart >= 0.3) for (const z of ['ancho', 'pared']) if (S.zona[z] / S.n >= 0.6 && this.conf(S.n) * this.smart > 0.25) this.avisa('saque', z);
     // (un golpe suyo que te está haciendo daño)
     for (const k of FAMILIAS) { if (k === 'normal') continue; const f = this.fam[k]; if (f.u >= 3 && f.g >= 2 && (f.g + 1) / (f.u + 2) >= 0.5 && this.peso(k) > 1.25) this.avisa('busca', k); }
   }
-  /** Lo nuevo que ha leído desde la última vez (y se olvida de ello): [{ que: 'saque'|'busca'|'plan', dato }] */
+  /** Lo nuevo que ha leído desde la última vez (y se olvida de ello): [{ que: 'saque'|'busca'|'plan'|'corto', dato }] */
   lecturas() { const n = this.nuevas; this.nuevas = []; return n; }
 }

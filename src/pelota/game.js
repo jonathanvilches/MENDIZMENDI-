@@ -142,7 +142,7 @@ const SPLIT = 17.5, MATE_AI = { speed: 5.5, react: 0.25, error: 0.065, smart: 0.
 // tanto se recupera hasta un 10 % —antes, 6—. Las cortadas, las dos paredes y el gancho siguen costando lo mismo: hacer correr al rival
 // sigue cansándole más que pelotear)
 const EN = { cortada: 0.05, cortPow: 0.025, racha: 0.75, rachaT: 9, dos: 0.035, cortDos: 0.065, gancho: 0.03, volea: 0.01, dejada: 0.01, rebote: 0.02,
-  normal: 0.0018, normalPow: 0.005, trote: 0.0036, run: 0.017, caza: 0.09, rally: 0, rest: 0.1, pausa: 0.1, low: 0.5, esprint: 0.018, esprintMin: 0.08 };
+  normal: 0.0018, normalPow: 0.005, trote: 0.0036, run: 0.017, caza: 0.055, rally: 0, rest: 0.1, pausa: 0.1, low: 0.5, esprint: 0.018, esprintMin: 0.08 };
 // EL SÚPER GOLPE (21 dic 2026, noche; el autor: «estaría bien que cada X pelotazos, si hay un peloteo largo, que podamos acumular un super
 // golpeo o algo similar… se me queda el juego un poco soso si es simplemente golpear la pelota»; de las tres ideas que se le propusieron,
 // «me gustan las tres»). Solo en los partidos —no en los retos ni en el peloteo de entrenar— y solo tuyo:
@@ -1015,7 +1015,10 @@ export class PelotaGame {
       shot = 'dejada';
       const c0 = clamp(p.x * 0.4, -3, 3), lx = clamp((aim.x < 0 ? c0 + aim.x * (c0 + 4.6) : c0 + aim.x * (RAYA - 0.05 - c0)) + gauss(rnd) * err * 1.2 + errRaya(gauss(rnd), aim.x, err), -4.75, COURT.W / 2 + 0.7);
       // (y la velocidad: tocada apenas, muere junto al frontis; cargada, va más alta y más rápida y bota más atrás)
-      const ty = dropHeight(pow, aim.y) + err * 0.6 + gauss(rnd) * err * 0.45, T = p.z / (9.5 + q * 3 + pow01(pow) * 11);
+      // (Y DESDE LEJOS, MÁS DIFÍCIL —22 dic 2026—, como de verdad: a partir del cuadro 3, cuanto más atrás la haces, más se te puede ir, a la chapa o
+      // alta, que bota larga y se la regalas al otro; más en los niveles altos. Antes salía igual de fina desde el 5 que desde el 2)
+      const lejos = tuyo ? clamp((p.z - 11) / 10, 0, 1) * clamp(1.1 - this.lvl.assist * 0.45, 0.1, 1) : 0;
+      const ty = dropHeight(pow, aim.y) + err * 0.6 + gauss(rnd) * err * 0.45 + (lejos ? gauss(rnd) * 0.24 * lejos + 0.12 * lejos : 0), T = p.z / (9.5 + q * 3 + pow01(pow) * 11);
       v = aimWide(p, lx, (tx) => aimVelocity(p, tx, ty, T));
       sub = lx < -3.4 ? 'dejadaTxoko' : lx > 3.2 ? 'dejadaAncho' : '';   // (al rincón de la pared o junto a la raya del ancho)
     } else if (req === 'cortada' || gancho) {
@@ -1655,7 +1658,7 @@ export class PelotaGame {
       // (cuanto más listo el rival, más: el de iniciación apenas se despega ni arranca y el experto llega a casi todo)
       // (y unas veces lo lee bien y otras sale tarde, como de verdad: cada saque, una lectura, this.lee, de 0, lo ve venir,
       // a 1, le pilla a contrapié)
-      const resto = R0.serve && R0.hits === 1, lee = this.lee ?? 0.5, react = (resto ? lv.react * RESTO_REACT * (0.45 + lee * 1.1) : lv.react) + (R0.superG ? SUPER.contrapie : 0);   // (tu súper golpe le pilla a contrapié)
+      const resto = R0.serve && R0.hits === 1, lee = this.lee ?? 0.5, react = (resto ? lv.react * RESTO_REACT * (0.45 + lee * 1.1) : lv.react * (R0.kind === 'dejada' && sd === 'rival' ? 1 - 0.6 * (this.cab.rival?.leeCorto() || 0) : 1)) + (R0.superG ? SUPER.contrapie : 0);   // (tu súper golpe le pilla a contrapié)
       const dash = lv.dash, c = this.interceptFor(who, lv.speed * dash, react);
       // (no llega corriendo y la pelota se va a unos metros: se tira a por ella, si tiene la estirada)
       if ((!c || !c.llega) && !this.hittable(who)) { const de = this.estiradaPara(who); if (de) { this.tirate(who, de); return; } }
@@ -1666,13 +1669,15 @@ export class PelotaGame {
         const b = this.ball.p, rally = this.mode === 'rally' && sd === 'rival';
         // (y lo que llega al fondo, junto al rebote, cuesta devolverlo bien)
         const near = clamp((1.1 - (b.x + COURT.W / 2)) / 0.8, 0, 1), deep = clamp((b.z - 28.5 - REB_DZ) / 4, 0, 1);
-        const wallErr = rally ? 0 : near * (0.55 - Q.agilidad * 0.09) + (b.y < 0.3 ? 0.2 - Q.agilidad * 0.04 : 0) + deep * (0.4 - Q.agilidad * 0.05);
+        // (la dejada que ve venir —cabeza.js, leeCorto—, la recoge con tiempo y bien puesto: falla mucho menos)
+        const lee2 = this.rally.kind === 'dejada' && sd === 'rival' ? this.cab.rival?.leeCorto() || 0 : 0;
+        const wallErr = rally ? 0 : near * (0.55 - Q.agilidad * 0.09) + (b.y < 0.3 ? 0.2 - Q.agilidad * 0.04 : 0) * (1 - 0.8 * lee2) + deep * (0.4 - Q.agilidad * 0.05);
         // lo que viene también cuenta: una cortada rápida y una dos paredes cuestan de restar (más cuanto más rápida y menos
         // a quien es ágil); de volea, te quitan tiempo
         // (y el saque cortado, rápido y raso, también: antes se restaba como un saque cualquiera; más si se va abierto,
         // hacia la raya del ancho, y hay que restarlo a la carrera)
         const R = this.rally, inc = rally ? 0 : ((R.kind === 'cortada' ? clamp((R.sp - 30) / 14, 0, 1) * 0.32 + (R.sub === 'cortDos' ? 0.12 : 0) : R.kind === 'dosparedes' ? 0.16 : R.kind === 'gancho' ? 0.06 + clamp((R.sp - 30) / 14, 0, 1) * 0.26 : R.sub === 'saqueCortado' ? clamp((R.sp - 30) / 14, 0, 1) * 0.18 + (b.x > COURT.W / 2 - 0.8 ? 0.08 : 0) : 0) + (R.volea ? 0.06 : 0)) * (1.2 - Q.agilidad * 0.08);
-        const bad = this.rnd() < (rally ? 0.03 : lv.error) + Math.max(0, wallErr) + inc + (rally ? 0 : tir * 0.35) + (R.superG ? SUPER.rival : 0);   // (tu súper golpe: le cuesta mucho)
+        const bad = this.rnd() < (rally ? 0.03 : lv.error) + Math.max(0, wallErr) + inc + (rally ? 0 : tir * 0.35 * (1 - 0.6 * lee2)) + (R.superG ? SUPER.rival : 0);   // (tu súper golpe: le cuesta mucho)
         const q = bad ? 0.1 + this.rnd() * 0.2 : 0.55 + this.rnd() * 0.4 - tir * 0.2;
         const s = this.planDe(who) || this.aiShot(who);
         // fuerza: cuanto más fuerte, más cargados los golpes; de volea si le llega de aire y de gancho si le llega alta o de aire hacia la derecha
@@ -1685,13 +1690,14 @@ export class PelotaGame {
       const op = this.players[this.other(sd)];
       // (y, con cabeza, donde sueles mandarla tú: adelantado si juegas corto, atrás si juegas largo; cabeza.js)
       const e = sd === 'rival' ? this.cab.rival?.espera() : null;
-      tx = clamp(-op.x * 0.5 + (e?.dx || 0), -2.5, 2.5); tz = (this.cuatro ? 13 : 20.5) + (e?.dz || 0) * (this.cuatro ? 0.5 : 1);   // (en el Cuatro y Medio se espera más adelante: todo se juega antes del 4 y medio)
+      tx = clamp(-op.x * 0.5 + (e?.dx || 0), -2.5, 2.5); tz = (this.cuatro ? 13 : 19.3) + (e?.dz || 0) * (this.cuatro ? 0.5 : 1);   // (en el Cuatro y Medio se espera más adelante: todo se juega antes del 4 y medio)
       // (como los profesionales en los dos partidos de Altuna III que pasó el autor, 6 dic 2026: el que manda la jugada —ha
       // mandado al otro al fondo, pasado el 6— se adelanta hacia el 4 y el 5 para rematar o dejarla, y cuanto más listo, más;
       // y los dos se arriman más a la pared izquierda que al ancho. No medido tanto a tanto: es lo que se ve en el peloteo)
       if (sd === 'rival' && !this.cuatro) {
         const sm = this.lvl.rival.smart ?? 0.5, manda = clamp((op.z - 21) / 3, 0, 1);
         tz -= manda * (2.5 + 3 * sm); tx = clamp(tx - 0.7, -3.2, 2);
+        if (e?.d) { tx += (-0.3 - tx) * 0.85 * e.d; tz = Math.max(tz, 9.5); }   // (y si repites las dejadas, en el centro: a un lado, la del otro le pillaba a siete metros)
       }
       // (y nunca a esperar justo donde la va a pegar el otro: a dos metros y medio, hacia el lado en que ya está. Desde que el golpe normal
       // es más corto —21 dic 2026, noche—, la pelota llega más veces ahí y se quedaban los dos a un metro)
@@ -1765,7 +1771,7 @@ export class PelotaGame {
       // (por parejas, al que va a por ella); si no, EN.run, poco)
       // (el esprint de los cambios de ritmo no cuenta como correr más: se mira la velocidad sin él, y se suma su propio
       // gasto, pequeño; si no, con el esprint automático la barra se vaciaba en medio partido)
-      if (live) { const rt = Math.max(1, p.ritmo || 1), v = (p.speed || 0) / rt, k = caza === this.side(id) && (!this.pairs || !R.taker || R.taker === id) ? EN.caza : EN.run, ex = (p.sprint ? EN.run * 0.8 * clamp((rt - 1) / 0.42, 0, 1) : 0) + (p.esprint ? EN.esprint : 0);   // (y el esprint a mano, el del botón, algo más: es un recurso, no se puede ir siempre a tope)
+      if (live) { const rt = Math.max(1, p.ritmo || 1), v = (p.speed || 0) / rt, k = caza === this.side(id) && (!this.pairs || !R.taker || R.taker === id) ? EN.caza * (id === 'rival' ? 1 - 0.65 * (this.cab.rival?.leeCorto() || 0) : 1) : EN.run, ex = (p.sprint ? EN.run * 0.8 * clamp((rt - 1) / 0.42, 0, 1) : 0) + (p.esprint ? EN.esprint : 0);   // (y el esprint a mano, el del botón, algo más: es un recurso, no se puede ir siempre a tope)
         p.rec = 0; p.en = clamp(p.en + (EN.rally - EN.trote * clamp((v - 2) / 2.5, 0, 1) - k * clamp((v - 4.5) / 3.1, 0, 1) - ex) * dt, 0, 1); }   // (13 dic: correr cuesta desde el trote, 2 m/s)
       else if (this.phase === 'descanso') p.en = clamp(p.en + (this.side(id) === this.descanso?.side ? DESCANSO.gana : DESCANSO.ganaOtro) / DESCANSO.t * dt, 0, 1);
       else { const g = Math.min(EN.rest * dt, Math.max(0, EN.pausa - (p.rec || 0))); p.rec = (p.rec || 0) + g; p.en = clamp(p.en + g, 0, 1); }

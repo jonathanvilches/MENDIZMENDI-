@@ -169,6 +169,7 @@ export const RACHA_POR = {
 // plan. {golpe}: el golpe (GOLPE_LEE)
 export const LEE = {
   es: {
+    corto: { dejada: ['Ya se espera la dejada: está delante. Mándala larga, a su espalda.', 'Muchas dejadas seguidas: te las está leyendo. Ahora, larga y fuerte.'] },
     saque: { ancho: ['Ya te lee el saque a la derecha: se despega de la pared para restarlo. Sácale a la pared.', 'Sabe que sacas al ancho y te espera ahí. Sorpréndel{e} con uno pegado a la pared.'],
       pared: ['Ya te espera el saque pegado a la pared. Ábrelo alguna vez hacia el ancho.', 'Te lee el saque a la pared. Cambia: uno al ancho y lo pillas a contrapié.'] },
     busca: { dejada: ['Te está buscando con la dejada: espérala un paso más adelante.', 'Ha visto que la dejada te cuesta. No te quedes tan atrás.'],
@@ -181,6 +182,7 @@ export const LEE = {
     plan: ['Ha cambiado de plan: ahora te va a buscar con {golpe}. Atento.', 'Ojo, que cambia: ahora te busca con {golpe}.'],
   },
   eu: {
+    corto: { dejada: ['Utzia espero du: aurrean dago. Bidali luze, bere atzera.', 'Utzi gehiegi jarraian: irakurtzen ari zaizu. Orain, luze eta indartsu.'] },
     saque: { ancho: ['Sakea eskuinera irakurtzen dizu: paretatik urruntzen da erantzuteko. Atera paretara.', 'Badaki zabalera ateratzen duzula eta han zain dago. Harritu ezazu paretari itsatsitako batekin.'],
       pared: ['Paretari itsatsitako sakea itxaroten dizu. Noizean behin, ireki zabalera.', 'Paretako sakea irakurtzen dizu. Aldatu: bat zabalera eta ezustean harrapatuko duzu.'] },
     busca: { dejada: ['Utziarekin bilatzen zaitu: itxaron pauso bat aurrerago.', 'Ikusi du utzia kostatzen zaizula. Ez geratu hain atzean.'],

@@ -32,12 +32,12 @@ const DIBUJO = {
 // --- las palabras: [el dibujo, el botón, hacia dónde el joystick (deg; 'x', a cualquier lado; null, sin joystick), el nombre, qué hace]
 const LISTA = {
   es: [['golpe', 'hit', null, 'Golpe', 'Mantén y suelta: cuanto más, más fuerte'], ['apuntar', 'hit', 'x', 'Apuntar', 'Sin soltar, elige adónde va'],
-    ['cortada', 'cut', null, 'Cortada', 'Rasa y rápida, cerca de la chapa'], ['dejada', 'drop', null, 'Dejada', 'Suave: cae junto al frontis'],
+    ['cortada', 'cut', null, 'Cortada', 'Rasa y rápida, cerca de la chapa'], ['dejada', 'drop', null, 'Dejada', 'Suave, junto al frontis: mejor de cerca'],
     ['saque', 'hit', 'x', 'Saque', 'Igual que un golpe: elige dónde bota'], ['dos', 'hit', -90, 'Dos paredes', 'Izquierda del todo'],
     ['gancho', 'hit', 90, 'Gancho', 'Con la pelota alta, antes del bote'], ['rebote', 'hit', 0, 'Al rebote', 'A tope y en el momento justo'],
     ['super', 'super', null, 'Súper golpe', 'Con la ★ del marcador llena: hasta MÁX'], ['esprint', 'sprint', null, 'Esprint', 'Corres más, pero te cansa']],
   eu: [['golpe', 'hit', null, 'Kolpea', 'Eutsi eta askatu: luzeago, indartsuago'], ['apuntar', 'hit', 'x', 'Zuzendu', 'Askatu gabe, aukeratu nora doan'],
-    ['cortada', 'cut', null, 'Cortada', 'Baxua eta azkarra, txapatik gertu'], ['dejada', 'drop', null, 'Utzia', 'Leuna: frontisaren ondoan erortzen da'],
+    ['cortada', 'cut', null, 'Cortada', 'Baxua eta azkarra, txapatik gertu'], ['dejada', 'drop', null, 'Utzia', 'Leuna, frontisaren ondoan: hobe gertutik'],
     ['saque', 'hit', 'x', 'Sakea', 'Kolpe bat bezala: aukeratu non botea'], ['dos', 'hit', -90, 'Bi pareta', 'Guztiz ezkerrera'],
     ['gancho', 'hit', 90, 'Ganchoa', 'Pilota altu dagoela, botea baino lehen'], ['rebote', 'hit', 0, 'Errebotera', 'Indar osoz eta une egokian'],
     ['super', 'super', null, 'Super kolpea', 'Markagailuko ★ beteta: MAX arte'], ['esprint', 'sprint', null, 'Esprinta', 'Azkarrago zoaz, baina nekatzen zaitu']],
