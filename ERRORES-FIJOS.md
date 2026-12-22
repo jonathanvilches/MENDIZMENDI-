@@ -7,8 +7,8 @@ Cada error de esta lista ya se arregló y tiene una prueba que lo vigila. **Nada
 
 - Sin navegador: `node tools/errores-fijos.mjs` → tiene que acabar con `fijos: todo correcto`.
 - En pantalla, con la web compilada (`WEB=1 npx vite build`) servida en el puerto 5190: `node tools/prueba-botones.mjs`,
-  `node tools/prueba-final.mjs`, `node tools/prueba-fijos.mjs`, `node tools/prueba-carga.mjs` y `node tools/prueba-rey.mjs` → las
-  cinco tienen que acabar con `mal []` y `errores []`.
+  `node tools/prueba-final.mjs`, `node tools/prueba-fijos.mjs`, `node tools/prueba-carga.mjs`, `node tools/prueba-rey.mjs` y `node tools/prueba-ritmo.mjs` → las
+  seis tienen que acabar con `mal []` y `errores []`.
 - La app de las tiendas (CLAUDE.md, regla 8), con el puerto 5190 ya libre: `cd tiendas && node preparar-web.mjs && node probar-web.mjs`
   → tiene que acabar con `FIN 0` (las tres pruebas «bien» y ningún archivo que falte).
 
@@ -33,6 +33,9 @@ Si una falla, se arregla el juego, no la prueba. Y cuando el autor vea un error 
 | 15 | El rey de la pista: los jueces se quedan en medio de la cancha | 20 dic, noche | `pelota/match.js`, `habraFila` (sin fila de salida en el rey, que no tiene sorteo) | `prueba-rey` R1 (al empezar a jugar, los dos jueces en sus sillas, fuera de la cancha) |
 | 16 | El rey de la pista: el pase para sacar del rival que entra, mal (la pelota flotando lejos de su mano y el brazo quieto) | 20 dic, noche | `pelota/match.js`, `olvidaFigura` (los huesos guardados eran los del que salía) | `prueba-rey` R2 (tras el cambio de rival, la pelota a menos de 30 cm de su mano al llevarla y al balancear, y el brazo balanceando) |
 | 17 | La app de las tiendas se queda atrás de la web o deja de ser igual: leyendas o portada distintas, una leyenda con nombre o cara de un pelotari de verdad, la versión de Android y la de iOS distintas, el identificador de la app cambiado | 21 dic (el autor: «vayas actualizando a la par») | `src/data/leyendas.js`, `tiendas/` | `tienda-fija` (en `errores-fijos`) y `tiendas/probar-web.mjs` (la app compilada: carga, partido completo y el rey de la pista, sin archivos que falten) |
+| 18 | En el ordenador, el brazo de un pelotari que crece hasta hacerse gigante, brazos que se quedan doblados y parpadeos | 22 dic (el autor, con capturas y vídeos: «muchísimos errores en la versión ordenador», «que esto no vuelva a ocurrir») | `actors/glbChar.js`, `_sinTirones` (el suavizador, por tiempo y no por imágenes) y la mano a la pelota (`enImpacto`, `manoA`, `cuantoVa`) | `prueba-ritmo` R1 a R5 (a 60, 120, 144 y 240 imágenes por segundo; con `ROTO=1` tiene que salir mal) |
+| 19 | La pelota del saque que sale y entra de la mano | 8 y 9 dic, y 22 dic | `actors/glbChar.js`, `bolaAhora`; `pelota/match.js`, `bolaEn` y el bote del saque (una sola pieza la coloca, al final) | `prueba-ritmo` R6 (a menos de 5 mm de su sitio entre los dedos mientras la lleva) |
+| 20 | El móvil que hace de mando enseña «En el pueblo» en Herri Pilota | 22 dic (el autor: «Aún sale esto. Hay que desvincular un juego de otro») | `mando/contextos.js`, `public/mando/movil.js` | `prueba-carga` C3 |
 
 ## Pruebas viejas que fallan desde antes
 

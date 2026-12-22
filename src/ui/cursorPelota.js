@@ -67,11 +67,18 @@ html.cursor-pelota :is(${TEXTO}) { cursor: text !important }
     const bajo = document.elementFromPoint(x, y); if (!opcion || !opcion.isConnected || !opcion.contains(bajo) || !opcionDe(opcion)) opcion = opcionDe(bajo);
     enTexto = !!bajo?.closest?.(TEXTO);
     if (!opcion && !enTexto) { dentro = false; visible(); } else quietoT = setTimeout(mira, QUIETO * 1000);
-  }, QUIETO * 1000); };
+  }, (jugando() ? 0.7 : QUIETO) * 1000); };
 
+  // (JUGANDO, FUERA. 22 dic 2026; en los vídeos del autor en el ordenador la pelota-cursor flotaba por la cancha todo el partido, igual que la de
+  // verdad: un roce de la mesa la sacaba. Con el partido en marcha solo sale si se mueve el ratón a propósito —un buen trozo seguido— y se
+  // va en cuanto se para o se toca una tecla; con la pausa, un panel o un menú delante, como siempre)
+  const jugando = () => { const p = document.querySelector('.pel-root'); return !!p && !p.matches('.paneled') && !document.querySelector('.pel-menu.on, .pr-bola.on, .lg-root:not(.out), #hp-inicio'); };
+  let trozo = 0, trozoT = 0;
+  addEventListener('keydown', () => { trozo = 0; if (dentro && jugando()) { dentro = false; visible(); } }, { capture: true });
   addEventListener('pointermove', (e) => {
     if (e.pointerType && e.pointerType !== 'mouse') return;
     const dx = e.clientX - x, dy = e.clientY - y; px = x; x = e.clientX; y = e.clientY;
+    if (jugando()) { const n = performance.now(); if (n - trozoT > 300) trozo = 0; trozoT = n; trozo += Math.min(200, Math.abs(dx) + Math.abs(dy)); if (!dentro && trozo < 90) return; }
     // (rueda: a lo que más avance, de lado o de arriba abajo; el primer movimiento, al aparecer, no cuenta)
     if (dentro && Math.abs(dx) + Math.abs(dy) < 200) giro = (giro + (Math.abs(dx) >= Math.abs(dy) ? dx : dy) * PASO) % 360;
     if (!raf) raf = requestAnimationFrame(pinta);

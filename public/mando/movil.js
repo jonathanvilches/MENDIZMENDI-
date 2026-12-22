@@ -189,7 +189,7 @@ const envia = (m) => {
 // (por el saludo no hay aviso de corte: si el ordenador no contesta en 8 s —se le pregunta cada 2—, se ha ido)
 setInterval(() => { if (relevo && conectado && performance.now() - oido > 8000) caido(); }, 2000);
 // lo que dice el ordenador
-let C = { m: 'juego', tit: '', pal: 'andar', mira: true, tac: false, b: {}, fijo: [], esp: [] }, ctxK = '', demo = false, MIS = null;
+let C = { m: 'menu', tit: '', pal: '', mira: false, tac: true, b: {}, fijo: [], esp: [] }, ctxK = '', demo = false, MIS = null;
 function del(m) {
   if (m.t === 'hola') { LANG = m.lang === 'eu' ? 'eu' : 'es'; rapOk = !!m.rapido; abreRapido(); traduce(); pinta(); pintaMis(); }
   else if (m.t === 'ctx') { const k = JSON.stringify(m); if (k === ctxK) return; const igual = forma(m) === forma(C) && ctxK; ctxK = k; C = m; if (igual) retoca(); else { soltarTodo(); pinta(); } }

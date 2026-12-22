@@ -3318,7 +3318,7 @@ export class PelotaMatch {
           if (cp.bn === 0) { const iz = st.arma.endsWith('L') ? 'L' : ''; st.arma = /^Gancho/.test(this.armaPara(who, P, cp, tc)) ? ganchoMano() : /^High/.test(st.arma) ? 'Volea' + iz : st.arma; }
           this.armaDe[who] = st.arma;
           // (y ese sitio, en el mundo: el cuerpo nuevo lleva hasta él la mano del golpe mientras baja; glbChar.js, ajustaGolpe)
-          st.cpW = ((this.cpW ||= {})[who] ||= new this.T.Vector3()).set(cp.x, cp.y, cp.z); this.court.group.localToWorld(st.cpW); }
+          st.cpW = ((this.cpW ||= {})[who] ||= new this.T.Vector3()).set(cp.x - (P.vx || 0) * tc, cp.y, cp.z - (P.vz || 0) * tc); this.court.group.localToWorld(st.cpW); }   // (visto desde donde está el cuerpo ahora: lo que aún va a correr hasta tocarla, descontado)
         if (tc != null && g.phase === 'rally') st.wind = Math.max(st.wind, Math.min(1, Math.max(0, 1 - (tc - 0.22) / 0.4)));
       }
       // (EL GOLPE ENTERO DEL PELOTARI NUEVO: glbChar.js, golpeEntero. st.ge.prep, el golpe que prepara. Tú, desde que pulsas el
@@ -3418,7 +3418,7 @@ export class PelotaMatch {
         // (balanceándola para pasarla, la lleva agarrada —el brazo lo mueve paseIK—; ya en el aire, la mano se abre: sin manoW)
         const botaR = RP && who === RP.quien && RP.r.fase !== 'recibido' && RP.r.fase !== 'pasa';
         if (botaR) { const F = RP.r; st.lleva = F.fase === 'lleva' || F.fase === 'balancea' || (F.fase === 'bota' && F.u >= 0.8) ? 1 : 0; st.bota = F.fase === 'bota' && F.u < 0.8 ? 1 : 0;
-          st.bolaSigue = this.bolaSigue === who; st.manoW = ((this.manoW ||= {})[who] ||= new T.Vector3()); st.manoN = ((this.manoN ||= {})[who] ||= new T.Vector3()); st.bolaW = ((this.bolaW ||= {})[who] ||= new T.Vector3()); st.bolaR = this.radioBola(BOLA_EN_MANO); }
+          st.manoW = ((this.manoW ||= {})[who] ||= new T.Vector3()); st.manoN = ((this.manoN ||= {})[who] ||= new T.Vector3()); st.bolaW = ((this.bolaW ||= {})[who] ||= new T.Vector3()); st.bolaR = this.radioBola(BOLA_EN_MANO); }
         if (conHerr) { st.lleva = 0; st.llevaC = 0; st.bota = 0; st.manoIzq = true; }   // (con herramienta, la pelota del saque va en la izquierda)
         // (CON LA PELOTA EN LO SUYO, NINGÚN OTRO GESTO —20 dic 2026; el autor: «que nunca se mezclen los movimientos de tocarse los tacos con el
         // botar la pelota, o que cada movimiento tenga su sentido»—: el que va a sacar, desde que espera el pase hasta que saca, y el que ha
@@ -3436,7 +3436,7 @@ export class PelotaMatch {
         // 90 cm, con la cadera que el vídeo de Altuna sacaba 30 cm de lado, fuera de los pies; pelotaMoves.js, centraCadera)
         if (saca) (g.ladoSaque ||= {})[who] = !cam && side.rig?.char?.golpes?.SaqueG ? 0.5 : 0;
         // (bolaW: dónde va el centro de la pelota que lleva, apoyada en la palma sin meterse en ella; glbChar.js, post)
-        if (saca) { st.bolaSigue = this.bolaSigue === who; st.manoW = ((this.manoW ||= {})[who] ||= new T.Vector3()); st.manoN = ((this.manoN ||= {})[who] ||= new T.Vector3()); st.bolaW = ((this.bolaW ||= {})[who] ||= new T.Vector3()); st.bolaR = this.radioBola(BOLA_EN_MANO); } }
+        if (saca) { st.manoW = ((this.manoW ||= {})[who] ||= new T.Vector3()); st.manoN = ((this.manoN ||= {})[who] ||= new T.Vector3()); st.bolaW = ((this.bolaW ||= {})[who] ||= new T.Vector3()); st.bolaR = this.radioBola(BOLA_EN_MANO); } }
       // (y la mano, a la pelota en el golpe: el sitio donde se ha golpeado, durante una décima de segundo; con la palma
       // pegada a la pelota por fuera, y para eso su radio tal como se dibuja)
       { const ce = this.golpeEn?.[who]; if (ce && this.t - ce.t < 0.12) {
@@ -3503,13 +3503,21 @@ export class PelotaMatch {
     // la pelota del saque, agarrada: mientras espera y corre va en la palma de la mano derecha, pegada a ella y a su tamaño
     // de verdad (en juego se dibuja tres veces mayor, para verla). Al botarla, la mano baja con ella y la suelta hacia el
     // suelo; solo entonces va por su cuenta. Antes iba junto a la muñeca, con la mano abierta, y parecía flotar
-    { const SUELTA = 0.13, SALE = 0.08, EN_MANO = BOLA_EN_MANO; let esc = 1;
+    { const SUELTA = 0.05, EN_MANO = BOLA_EN_MANO; let esc = 1; this.bolaEn = null;   // (dónde está la del saque: 'mano', agarrada; 'bote', botándola quien la lleva; null, por su cuenta)
       if (!this.replay && (g.phase === 'serveWait' || g.phase === 'servePrep')) {
         esc = EN_MANO;
-        const sv = g.serverP?.(), mw = this.manoW?.[sv], mn = this.manoN?.[sv], u = g.phase === 'servePrep' ? Math.max(0, Math.min(1, (g.phaseT - SUELTA) / SALE)) : 0;
+        const sv = g.serverP?.(), mw = this.manoW?.[sv], mn = this.manoN?.[sv], prep = g.phase === 'servePrep' && g.phaseT >= SUELTA;
+        // (EL BOTE DEL SAQUE, DE LA MANO AL SUELO SIN SALTOS —22 dic 2026; el autor: «la pelota sale y entra de la mano, hace movimientos muy raros»—.
+        // La pelota del juego cae desde que empieza a botarla, y la que se ve seguía en la mano 0,13 s y luego la alcanzaba en 0,08 s: a 10 m/s, un
+        // salto. Ahora la mano la suelta enseguida y la que se ve es la del juego más lo que las separaba al soltarla, que se va a nada justo
+        // cuando toca el suelo: un solo bote, a su velocidad. queda: lo que le falta para tocarlo)
+        const queda = () => { const b = g.ball, h = b.p.y - this.radioBola(esc), vy = -b.v.y; return g.prepBounces > 0 || h <= 0 ? 0 : (-vy + Math.sqrt(Math.max(0, vy * vy + 19.6 * h))) / 9.8; };
+        if (!prep) this.sueltaS = null;
+        const u = prep ? (this.sueltaS ? 1 - Math.min(1, queda() / this.sueltaS.t) : 0) : 0;
         // (EL RITUAL DEL QUE HA PERDIDO —game.js, RITO_PIERDE—: la pelota en su mano, botándola contra el suelo —suenan los botes—, y luego
         // por el aire, en un arco suave, hasta la mano derecha del que saca)
         const RP = this.ritoInfo();
+        for (const w of RP ? [sv, RP.quien] : [sv]) (this.o[w] || this.mateObjs?.[w])?.rig?.char?.bolaAhora?.();
         if (RP && RP.r.fase !== 'recibido') { const F = RP.r, qn = RP.quien, r = this.radioBola(esc), v = this.v3, bw = this.bolaW?.[qn], mq = this.manoW?.[qn], nq = this.manoN?.[qn], pq = g.players[qn];
           const enMano = () => { if (bw && bw.lengthSq() > 1e-6) { v.copy(bw); grp.worldToLocal(v); } else if (mq && mq.lengthSq() > 1e-6) { v.copy(mq); if (nq) v.addScaledVector(nq, r); grp.worldToLocal(v); } else v.set(pq?.x ?? 0, 1.0, pq?.z ?? 20); };
           const suena = (k) => { if (this.boteRito !== k) { this.boteRito = k; if (!this.callada) this.audio.floor(0.35); } }, kk = `${g.score?.you}-${g.score?.rival}-${g.server}`;
@@ -3521,12 +3529,12 @@ export class PelotaMatch {
             v.set(a.x + (b.x - a.x) * q, a.y + (b.y - a.y) * q + 4 * arco * q * (1 - q), a.z + (b.z - a.z) * q);
           } else { enMano(); if (F.fase === 'bota') { const h = Math.pow(Math.abs(1 - 2 * F.u), 0.8), sb = this.boteSitio(qn, v, r, kk + '-' + F.i); v.x = sb.x + (v.x - sb.x) * h; v.z = sb.z + (v.z - sb.z) * h; v.y = r + (v.y - r) * h; if (F.u >= 0.5) suena(kk + '-' + F.i); } }   // (de la mano al suelo, delante del pie —boteSitio—, y de vuelta)
           C.ball.position.copy(v); C.shadow.position.set(v.x, 0.012, v.z);
-          this.bolaSigue = F.fase === 'lleva' ? qn : null;
+          this.bolaEn = F.fase === 'pasa' ? null : F.fase === 'bota' ? 'bote' : 'mano';
         } else
         if (u < 1 && mw && mw.lengthSq() > 1e-6) {
           // (apoyada en la palma, por fuera: glbChar.js la coloca con la forma de la mano. Si no ha podido, a un radio)
           const bw = this.bolaW?.[sv], v = this.v3; if (bw && bw.lengthSq() > 1e-6) v.copy(bw); else { v.copy(mw); if (mn) v.addScaledVector(mn, this.radioBola(esc)); } grp.worldToLocal(v);
-          if (u > 0) { v.x += (g.ball.p.x - v.x) * u; v.y += (g.ball.p.y - v.y) * u; v.z += (g.ball.p.z - v.z) * u; }
+          if (prep) { const b = g.ball.p, S = this.sueltaS ||= { x: v.x - b.x, y: v.y - b.y, z: v.z - b.z, t: Math.max(0.01, queda()) }, k = 1 - u; v.set(b.x + S.x * k, b.y + S.y * k, b.z + S.z * k); }
           // (el pase del juez: en su mano hasta que la suelta, y luego por el aire, en arco, hasta las manos del que va a sacar)
           if (g.phase === 'serveWait' && g.pase > 0 && this.juezMano && g.phaseT < g.pase) {
             const k = `${g.score?.you}-${g.score?.rival}-${g.server}`, jm = this.juezMano(this.paseV ||= new this.T.Vector3());
@@ -3542,12 +3550,8 @@ export class PelotaMatch {
             v.x = sb.x + (v.x - sb.x) * h; v.z = sb.z + (v.z - sb.z) * h; v.y = r + (v.y - r) * h;   // (delante del pie, como en el ritual: boteSitio)
             if (rito.u >= 0.5 && this.boteRito !== k) { this.boteRito = k; if (!this.callada) this.audio.floor(0.35); } }
           C.ball.position.copy(v); C.shadow.position.set(v.x, 0.012, v.z);
-          // (y si va agarrada sin más —ni botándola, ni en el pase del juez, ni soltándola—, la coloca el cuerpo en su mano en la misma
-          // imagen, después de moverse: aquí se ponía donde estaba la mano en la imagen anterior y, en la carrerilla, a 3-4 m/s, la
-          // pelota iba 10-15 cm por detrás, en el aire. El autor, 8 dic 2026, noche: «no lleva la pelota agarrada en la mano, la lleva
-          // como volando»; glbChar.js, bolaSigue)
-          this.bolaSigue = u === 0 && !rito && !(g.phase === 'serveWait' && g.pase > 0 && g.phaseT < g.pase) ? sv : null;
-        } else this.bolaSigue = null;
+          this.bolaEn = prep || (g.phase === 'serveWait' && g.pase > 0 && g.phaseT < g.pase) ? null : rito ? 'bote' : 'mano';
+        }
         // (y sin estela mientras la lleva y la bota: la estela es del pelotazo)
         for (const m of C.trail) m.visible = false; C.trailPts = [];
       }
@@ -3909,7 +3913,9 @@ export class PelotaMatch {
   // pelotari (o de los brazos de la vista en primera persona), se aparta lo justo hacia fuera. Solo lo que se ve: el juego
   // sigue con la pelota donde estaba, y la imagen siguiente se vuelve a poner en su sitio. glbChar.js, fueraDeManos
   fueraDeManos(C) {
-    if (!C.ball.visible) return 0;
+    // (LA QUE LLEVA AGARRADA NO SE APARTA —22 dic 2026; el autor: «la pelota no la tiene agarrada con la mano… sale y entra»—: su sitio es entre los dedos.
+    // Esta red es para la que vuela; con la mano cerrándose alrededor de la suya, la empujaba fuera hasta 17 cm y luego la dejaba volver)
+    if (!C.ball.visible || this.bolaEn) return 0;
     // (con medio milímetro de margen —antes tres—: la pelota, pegada al taco; el autor: «no puede haber ningún milímetro de distancia»)
     const T = this.T, bw = C.ball.getWorldPosition(this._fb ||= new T.Vector3()), r = this.radioBola(C.ball.scale.x) + 0.0005;
     let s = 0;

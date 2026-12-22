@@ -149,7 +149,7 @@ export class Runtime {
     addEventListener('resize', () => { this.sizeDirty = true; });
     this.texturesReady = false;
     this.active = false;
-    this.clock = new THREE.Clock();
+    this.tImagen = performance.now();   // (el instante de la última imagen: loop)
     this.elapsed = 0; this.frames = 0; this.frameNo = 0; this.fpsT = 0; this.lowFps = 0; this.highFps = 0; this.cpuT = 0; this.cpuN = 0; this.cpuMs = 0; this.gpuMs = 0;
     // escenas y piezas ya compiladas (warm), compilaciones en curso, nivel de aligerado (lighten) y ventana opaca encima
     this.warmed = new WeakSet(); this.holds = 0; this.lite = 0; this.slowN = 0; this.covered = false; this.detailQ = quality;
@@ -300,7 +300,7 @@ export class Runtime {
       if (this.post?.on && this.sky) { this.post.ajusta(this.sky, this.elapsed, { fondo: this.fondoValle, cubierto: this.cubierto || 0, interior: !!this.sky.indoor }); hecho = this.post.render(S, this.camera); }
       if (!hecho) this.renderer.render(S, this.camera);
     } catch (e) { }
-    this.clock.getDelta();
+    this.tImagen = performance.now();
   }
   /** Antes de enseñar algo nuevo (la escena de un minijuego, el partido de fútbol, el encierro, el frontón cubierto),
    *  compila sus sombreadores en paralelo y sube sus texturas, sin dibujar mientras tanto (como mucho ms). Dibujar a
@@ -317,7 +317,7 @@ export class Runtime {
     // que se subía al aparecer en pantalla era un parón)
     if (this.quality !== 'low' || !this.tactil) this.upload(obj);
     return Promise.race([job, new Promise(r => setTimeout(r, ms))]).catch(() => { }).finally(() => {
-      this.holds = Math.max(0, this.holds - 1); this.clock.getDelta();
+      this.holds = Math.max(0, this.holds - 1); this.tImagen = performance.now();
       if (/debug/.test(location.search)) console.log('[compilar]', obj.name || obj.type, Math.round(performance.now() - t0), 'ms');
     });
   }
@@ -359,7 +359,7 @@ export class Runtime {
       }
     });
   }
-  start(game) { this.game = game; this.active = true; this.canvas.style.visibility = 'visible'; this.clock.getDelta(); }
+  start(game) { this.game = game; this.active = true; this.canvas.style.visibility = 'visible'; this.tImagen = performance.now(); }
   unload() {
     this.active = false; this.game = null; this.preCompilar = this.preDibujar = false; this._pre = null;
     if (!this.scene) return;
@@ -405,9 +405,12 @@ export class Runtime {
     // propia textura, no en el lienzo. El tamaño de verdad vuelve antes del primer dibujo, applySize)
     try { this.post?.rt?.setSize(1, 1); this.renderer.setSize(1, 1, false); this.sizeDirty = true; } catch (e) { }
   }
-  loop() {
+  loop(now) {
     requestAnimationFrame(this.loop);
-    const dt = Math.min(this.clock.getDelta(), 0.05);
+    // (EL TIEMPO, EL DE LA PANTALLA —22 dic 2026; el autor, en el ordenador: «había muchísimos parpadeos»—: el instante de esta imagen que da el navegador, no
+    // el del reloj al llegar aquí, que baila unas milésimas según lo ocupado que esté el ordenador: con él, a 144 por segundo, unas imágenes avanzaban
+    // la mitad y otras el doble, y todo iba a tironcitos)
+    const t1 = now ?? performance.now(), dt = Math.min(0.05, Math.max(0.001, (t1 - this.tImagen) / 1000)); this.tImagen = t1;
     if (!this.active || !this.scene) return;
     // (la app instalada puesta en vertical: sale la pantalla de girar, index.html, y el juego espera)
     if (window.__girado) return;

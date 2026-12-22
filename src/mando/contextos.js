@@ -8,6 +8,7 @@
 // Botones estándar de un mando: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 Select, 9 Start.
 
 import { tr } from '../i18n.js';
+import { PILOTA } from '../web/pilota.js';
 
 // [nombre, tecla, icono]; la tecla null es que el juego lee el mando él mismo (el fútbol). Los iconos son los del autor,
 // copiados para la página del mando en public/mando/iconos (la dejada, con la mano; la cortada y el globo, con la pelota
@@ -126,6 +127,12 @@ function calcula() {
   const fb = document.querySelector('.fb-root'), pel = document.querySelector('.pel-root');
   // la ventana de encima (sin contar la del propio fútbol o la pelota, que son el juego)
   const tops = [...document.querySelectorAll(VENTANAS)].filter(vis);
+  // (HERRI PILOTA, SIN NADA DEL OTRO JUEGO. 22 dic 2026; el autor, con la captura de su móvil haciendo de mando —«En el pueblo», la mochila, el
+  // mapa, el perro— mientras jugaba a pelota en el ordenador: «Aún sale esto. Hay que desvincular un juego de otro». La portada de Herri
+  // Pilota no contaba como ventana y, sin partido ni menú a la vista, se daba por hecho que se paseaba por un pueblo. Aquí, la portada con sus
+  // botones y, mientras se prepara algo, un mando vacío con su nombre: los botones del pueblo, nunca)
+  const hp = PILOTA && document.getElementById('hp-inicio');
+  if (hp && !hp.classList.contains('sale') && vis(hp)) { const enc = tops.filter(x => x !== hp && !x.closest('.lg-root')).pop(); return enc && !enc.closest('#hp-inicio') ? espejo('ventana', enc) : espejo('ventana', hp, 'Herri Pilota'); }
   const top = tops[tops.length - 1];
   if (fb && !(top && (top.matches('.fb-panel, .lg-root, .tn-root') || top.closest('.fb-panel')))) return futbolVivo(fijo('futbol'));
   if (pel && !(top && (top.matches('.pel-panel, .pfx, .pm-hoja') || top.closest('.pel-panel')))) return pel.classList.contains('pk-hud') ? fijo('pasaka') : pelotaViva(fijo('pelota'));
@@ -138,6 +145,7 @@ function calcula() {
     if (m3 && FIJOS[m3]) return fijo(m3);
     return espejo(top.matches('.mg3d') ? 'mini3d' : top.matches('.mg-overlay') ? 'minijuego' : 'ventana', top);
   }
+  if (PILOTA) return { m: 'menu', tit: 'Herri Pilota', pal: '', mira: false, tac: true, nativo: false, b: {}, fijo: [], esp: [] };
   if (document.body.classList.contains('bino-on')) return fijo('bino');
   if (document.querySelector('.enc-hud')) return fijo('encierro');
   const hub = document.getElementById('hub');
@@ -154,7 +162,7 @@ export function ctxMovil(c = ctxActual()) {
 /** Las misiones del pueblo, para el móvil (como el cuaderno del juego): cuántas van, la que sigues con todos sus pasos y
  *  las demás con el siguiente; null fuera de un pueblo. Los textos, ya en el idioma del juego. */
 export function misMovil() {
-  const g = window.__game; if (g?.kind !== 'town' || !g.missions?.length) return null;
+  const g = window.__game; if (PILOTA || g?.kind !== 'town' || !g.missions?.length) return null;   // (en Herri Pilota no hay misiones)
   const lista = g.missions.map((M) => {
     const p = M.steps(), k = Math.min(M.step, p.length), sigue = g.tracked === M.i && !M.done;
     return { i: M.i, t: tr(M.title), st: M.done ? 'hecha' : M.step > 0 ? 'curso' : 'nueva', n: p.length, k, sigue, pasos: (sigue ? p : M.done ? [] : [p[Math.min(k, p.length - 1)] || '']).map(tr), con: M.host?.name || '' };

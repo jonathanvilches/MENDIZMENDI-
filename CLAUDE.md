@@ -26,7 +26,8 @@ Varias ventanas de Claude trabajan a la vez sobre este repositorio, todas en `ma
    **Y nada se publica sin pasar las pruebas de `ERRORES-FIJOS.md`** (el autor, 20 dic 2026: «Hay errores que se repiten. Por favor,
    ancla los errores para que no vuelvan a pasar»): `node tools/errores-fijos.mjs` (sin navegador; incluye sin-declarar), que acaba con
    `fijos: todo correcto`, y con la web compilada en el puerto 5190, además de las dos de arriba, `node tools/prueba-fijos.mjs`,
-   `node tools/prueba-carga.mjs` y `node tools/prueba-rey.mjs`, con `mal []` y `errores []`. Si una falla, se arregla el juego, no la
+   `node tools/prueba-carga.mjs`, `node tools/prueba-rey.mjs` y `node tools/prueba-ritmo.mjs` (el partido a 60, 120, 144 y 240 imágenes por
+   segundo y a trompicones, mirado imagen a imagen), con `mal []` y `errores []`. Si una falla, se arregla el juego, no la
    prueba. Un error que el autor vea por segunda vez se apunta en `ERRORES-FIJOS.md` con una prueba que lo vigile.
    Y, con el puerto 5190 ya libre, la app de las tiendas (regla 8): `cd tiendas && node preparar-web.mjs && node probar-web.mjs`, que
    acaba con `FIN 0`.
