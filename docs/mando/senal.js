@@ -44,7 +44,7 @@ const TIEMPO = 8000;   // (un camino que no contesta en 8 s no vale)
 const TROZO = +Q.get('trozo') || 3000;   // (ntfy: hasta 4096 letras por mensaje; lo largo, en trozos)
 const RETRASO = 120000;   // (lo que llega con más retraso que esto, grabado y vuelto a mandar, no vale)
 // el nombre de cada camino, para enseñar en las dos pantallas cuáles contestan
-const NOMBRES = [[/herrizherri/, 'Herrizherri'], [/peerjs/, 'PeerJS'], [/emqx/, 'EMQX'], [/hivemq/, 'HiveMQ'], [/mosquitto/, 'Mosquitto'], [/eclipse/, 'Eclipse'], [/shiftr/, 'Shiftr'], [/ntfy/, 'ntfy']];
+const NOMBRES = [[/herrizherri/, 'Principal'], [/peerjs/, 'PeerJS'], [/emqx/, 'EMQX'], [/hivemq/, 'HiveMQ'], [/mosquitto/, 'Mosquitto'], [/eclipse/, 'Eclipse'], [/shiftr/, 'Shiftr'], [/ntfy/, 'ntfy']];
 const nombre = (u) => { const U = new URL(u); return (NOMBRES.find(([r]) => r.test(U.hostname)) || [, U.host])[1]; };
 /** Los caminos del saludo: { n (su nombre), tipo, u }. */
 export const CAMINOS = [...(PROPIO ? [{ tipo: 'propio', u: PROPIO }] : []), ...(SIN_PEER ? [] : [{ tipo: 'peer', u: SENAL }]), ...MQTT.map(u => ({ tipo: 'mqtt', u })), ...NTFY.map(u => ({ tipo: 'ntfy', u }))].map(c => ({ ...c, n: nombre(c.u) }));

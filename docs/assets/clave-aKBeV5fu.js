@@ -1,0 +1,1 @@
+var e=typeof window<`u`?window:{},t=e.__PILOTA__||/[?&]app=pilota\b/.test(e.location?.search||``)?`herripilota-`:`herrizherri-`,n=e=>t+e,r=t===`herripilota-`?`Herri Pilota`:`Herriz Herri`;export{t as n,n as r,r as t};

@@ -1,0 +1,1 @@
+function e(e,...t){for(let n of t)for(let t of Object.getOwnPropertyNames(n.prototype))if(t!==`constructor`){if(Object.prototype.hasOwnProperty.call(e.prototype,t))throw Error(`mezcla: ${t} ya está en ${e.name}`);Object.defineProperty(e.prototype,t,Object.getOwnPropertyDescriptor(n.prototype,t))}}export{e as t};
