@@ -1013,7 +1013,10 @@ export class PelotaGame {
     // (poco: lo que manda es el joystick; antes, tarde, una pelota del todo a la izquierda se quedaba a media cancha)
     // (28 nov: a ti, la mitad, 0,08: manda el joystick)
     // (16 dic 2026, el autor: «muchísimo más control hacia dónde va la pelota en todos los golpeos»: a ti, 0,03, casi nada)
-    const tuyo = who === 'you' && !this.autoplay, duro = who === 'rival' || who === 'rivalMate' ? clamp(((this.lvl.rival.smart ?? 0.5) - 0.2) / 0.7, 0, 1) : 0;   // (duro: lo fuerte que pega el rival, según el nivel: el de Iniciación, como siempre; el de Experto, casi como tú)
+    // (duro: lo fuerte que pega el que lleva la máquina, según el nivel: en Iniciación, como siempre; en Experto, casi como tú. Vale para el rival, para tu
+    // compañero de parejas y para tu lado cuando lo lleva la máquina —la demostración—: solo con el rival, el tuyo de la máquina se quedaba con la fuerza de
+    // antes y perdía 9-2 un partido tras otro, sin peloteos largos; lo vio tools/pelota-super.mjs, 22 dic 2026)
+    const tuyo = who === 'you' && !this.autoplay, duro = tuyo ? 0 : clamp(((this.lvl.rival.smart ?? 0.5) - 0.2) / 0.7, 0, 1);
     if (!serve && tm) { rawX = clamp(rawX + Math.sign(tm) * tk * (tuyo ? 0.03 : 0.16), -1, 1); }
     // gancho: de volea y alta, con la izquierda, girando hacia la derecha: sale de arriba abajo hacia la contracancha. Con la
     // palanca arriba, en cambio, la alta se manda larga: decides tú. Y con la palanca a fondo a la izquierda ya no es gancho
@@ -1729,11 +1732,11 @@ export class PelotaGame {
       // (cuanto más listo el rival, más: el de iniciación apenas se despega ni arranca y el experto llega a casi todo)
       // (y unas veces lo lee bien y otras sale tarde, como de verdad: cada saque, una lectura, this.lee, de 0, lo ve venir,
       // a 1, le pilla a contrapié)
-      const resto = R0.serve && R0.hits === 1, lee = this.lee ?? 0.5, react = (resto ? lv.react * RESTO_REACT * (0.45 + lee * 1.1) : lv.react * (sd !== 'rival' ? 1 : R0.kind === 'dejada' ? 1 - 0.6 * (this.cab.rival?.leeCorto() || 0) : RAPIDAS.has(R0.kind) && R0.sp > 36 ? 0.6 : 1)) + (R0.superG ? SUPER.contrapie : 0);   // (tu súper golpe le pilla a contrapié)
+      const resto = R0.serve && R0.hits === 1, lee = this.lee ?? 0.5, react = (resto ? lv.react * RESTO_REACT * (0.45 + lee * 1.1) : lv.react * (R0.kind === 'dejada' ? (sd === 'rival' ? 1 - 0.6 * (this.cab.rival?.leeCorto() || 0) : 1) : RAPIDAS.has(R0.kind) && R0.sp > 36 ? 0.6 : 1)) + (R0.superG ? SUPER.contrapie : 0);   // (tu súper golpe le pilla a contrapié)
       const dash = lv.dash, c = this.interceptFor(who, lv.speed * dash, react);
       // (no llega corriendo y la pelota se va a unos metros: se tira a por ella, si tiene la estirada)
       if ((!c || !c.llega) && !this.hittable(who)) { const de = this.estiradaPara(who); if (de) { this.tirate(who, de); return; } }
-      if (c) { const w = this.detour(pl, c.x, c.z); tx = w.x; tz = w.z; if (c.z < 8 || (sd === 'rival' && RAPIDAS.has(R0.kind) && R0.sp > 36)) sprint = dash; else if (resto && Math.hypot(c.x - pl.x, c.z - pl.z) > 2.5) sprint = 1 + (dash - 1) * clamp((lv.smart ?? 0.5) + (0.5 - lee) * 0.8, 0.15, 1); else if (c.z > pl.z + 4 && Math.hypot(c.x - pl.x, c.z - pl.z) / lv.speed > c.t * 0.8) sprint = 1 + (dash - 1) * 0.8; }   // (a por la corta, arrancada; a por la que se va al fondo, carrera atrás)
+      if (c) { const w = this.detour(pl, c.x, c.z); tx = w.x; tz = w.z; if (c.z < 8 || (RAPIDAS.has(R0.kind) && R0.sp > 36)) sprint = dash; else if (resto && Math.hypot(c.x - pl.x, c.z - pl.z) > 2.5) sprint = 1 + (dash - 1) * clamp((lv.smart ?? 0.5) + (0.5 - lee) * 0.8, 0.15, 1); else if (c.z > pl.z + 4 && Math.hypot(c.x - pl.x, c.z - pl.z) / lv.speed > c.t * 0.8) sprint = 1 + (dash - 1) * 0.8; }   // (a por la corta, arrancada; a por la que se va al fondo, carrera atrás)
       const cannon = this.rally.bounces < 1 && this.ball.p.z > 22 && this.deepShot();   // (ese cañonazo al fondo, no de aire)
       if (this.hittable(who) && !cannon && !this.mejorLuego(who)) {
         // los diestros fallan más lo pegado a la pared izquierda (y lo muy bajo): menos cuanto más ágiles
