@@ -4,8 +4,12 @@
 // Un jugador de mentira va a por la pelota y, siempre que le toca, mantiene GOLPE con el joystick hacia un lado:
 //  · a la derecha y de aire: gancho, esté donde esté; dejándola botar: cortada al ancho
 //  · a la izquierda y de aire: nunca gancho, menos con la pelota pegada a la pared izquierda (el autor, antes: esa, siempre gancho)
+// Y la fuerza y la dirección (el autor, el mismo día: «siento que el gancho no tiene fuerza… es uno de los golpeos más veloces… que se pueda dirigir
+// bien y que vaya rápido según pulsamos el botón también, como si fuera una cortada»), desde varios sitios de la cancha:
+//  · con la misma carga, el gancho sale más rápido que la cortada, y cuanto más se mantiene el botón, más; la cortada al ancho, a su par
+//  · el joystick, de poco a del todo a la derecha, no le quita velocidad y lleva el bote del centro a la raya, siempre dentro
 // Uso: node tools/pelota-gancho.mjs        Acaba con «gancho: todo correcto» o con las líneas «FALLO …».
-import { PelotaGame, GANCHO_PARED } from '../src/pelota/game.js'; import { COURT } from '../src/pelota/rules.js';
+import { PelotaGame, GANCHO_PARED } from '../src/pelota/game.js'; import { COURT } from '../src/pelota/rules.js'; import { Ball } from '../src/pelota/physics.js';
 const R = {};
 for (const [nom, ax, ay, aire] of [['derecha', 0.8, 0.1, true], ['espera', 0.8, 0, false], ['izquierda', -0.6, 0.2, true]]) { R[nom] = { aire: {}, bote: {} };
   for (let s = 0; s < 6; s++) { const g = new PelotaGame({ level: 'normal', seed: 31 + s * 17 }); g.autoplay = false; g.target = 99; g.start();
@@ -16,4 +20,13 @@ for (const [nom, ax, ay, aire] of [['derecha', 0.8, 0.1, true], ['espera', 0.8, 
 let mal = 0; const suma = (o) => Object.values(o).reduce((a, x) => a + x, 0), pide = (que, o, k, min, n) => { const t = suma(o), v = (o[k] || 0) / Math.max(1, t); console.log(`${que}: ${JSON.stringify(o)} — ${k} ${Math.round(v * 100)} %`); if (t < n) { mal++; console.log(`FALLO ${que}: solo ${t} golpes, no prueba nada`); } else if (v < min) { mal++; console.log(`FALLO ${que}: ${k} solo en el ${Math.round(v * 100)} %`); } };
 pide('a la derecha, de aire', R.derecha.aire, 'gancho', 0.9, 20); pide('a la derecha, tras el bote', R.espera.bote, 'ancho', 0.9, 15);
 console.log('a la izquierda, de aire:', JSON.stringify(R.izquierda.aire)); if (R.izquierda.aire.gancho) { mal++; console.log(`FALLO a la izquierda sale gancho ${R.izquierda.aire.gancho} veces`); }
+{ const g = new PelotaGame({ level: 'normal', seed: 5 }); g.start(); g.autoplay = false; g.phase = 'rally'; const falla = (t) => { mal++; console.log('FALLO ' + t); };
+  const tira = (n, x, z, aim, pow) => { const s = g.strike('you', 0.9, aim, n === 'cortada' ? 'cortada' : false, pow, true, { x, y: n === 'gancho' ? 1.9 : 1, z }, n === 'gancho' ? { volea: true, gancho: true } : {}), b = new Ball(), out = []; b.set(s.p, s.v); b.spin = s.spin; let front = false;
+    for (let t = 0; t < 5; t += 1 / 240) { out.length = 0; b.step(1 / 240, out); for (const e of out) { if (e.type === 'front') front = true; else if (e.type === 'floor') return { v: Math.hypot(s.v.x, s.v.y, s.v.z), x: front ? b.p.x : NaN, z: b.p.z }; } } return { v: 0, x: NaN, z: NaN }; };
+  const T = {}; for (const [x, z] of [[-4, 12], [-1, 16], [2.5, 18], [0, 25]]) {
+    const F = (n) => [0.35, 0.7, 1].map(w => tira(n, x, z, { x: n === 'cortada' ? 0 : 0.8, y: 0 }, w).v), G = F('gancho'), C = F('cortada'), A = F('ancho'); T[`${x},${z}`] = `gancho ${G.map(v => v.toFixed(0))} · cortada ${C.map(v => v.toFixed(0))} · al ancho ${A.map(v => v.toFixed(0))} m/s`;
+    if (G.some((v, i) => v < C[i])) falla(`desde x ${x}, z ${z}: el gancho sale más despacio que la cortada`); if (!(G[1] > G[0] + 2 && G[2] > G[1] + 2)) falla(`desde x ${x}, z ${z}: mantener el botón no da más fuerza al gancho`); if (A.some((v, i) => v < C[i] - 4)) falla(`desde x ${x}, z ${z}: la cortada al ancho sale floja`);
+    const D = [0.35, 0.55, 0.75, 1].map(a => tira('gancho', x, z, { x: a, y: 0 }, 0.7)); T[`${x},${z}`] += ` · bota en x ${D.map(d => d.x.toFixed(1))}`;
+    if (D.some((d, i) => !(d.x < COURT.W / 2) || (i && d.x < D[i - 1].x + 0.4)) || D[3].x < 4 || D[0].x > 2.4) falla(`desde x ${x}, z ${z}: el joystick no lleva el gancho del centro a la raya`); if (Math.max(...D.map(d => d.v)) - Math.min(...D.map(d => d.v)) > 3) falla(`desde x ${x}, z ${z}: apuntar a la derecha frena el gancho`); }
+  for (const k in T) console.log(`  (${k}) ${T[k]}`); }
 console.log(mal ? `gancho: FALLOS: ${mal}` : 'gancho: todo correcto'); process.exit(mal ? 1 : 0);

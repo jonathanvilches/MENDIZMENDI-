@@ -894,7 +894,7 @@ body.alto-contraste .pel-btn{box-shadow:0 0 0 3px #fff}
 body.alto-contraste .pel-top{background:#160736;border-top-color:#cdb8ff;box-shadow:0 0 0 2px #cdb8ff}
 /* los botones del partido, sueltos arriba a la izquierda (12 de noviembre de 2026, lo pidió el autor: «mucho más rápido»):
    la pausa, el descanso, con los que te quedan en su badge, y la pelota, con su desplegable del cestaño. Redondos, de 48 px,
-   oscuros y sin sombra, como los del pueblo. Del 11 al 12 de noviembre la pausa fue el último tramo del marcador, con el
+   con el aro y el velo de los de golpe. Del 11 al 12 de noviembre la pausa fue el último tramo del marcador, con el
    descanso y la pelota dentro de la ventana de pausa: había que parar el partido para pedir un descanso. En la repetición y
    con un panel delante no se ven (la repetición pone su rótulo en esa esquina); con la cámara de la pelota en casa, van a la
    derecha de su imagen */
@@ -903,38 +903,43 @@ body.alto-contraste .pel-top{background:#160736;border-top-color:#cdb8ff;box-sha
 .pel-rapidos>*{pointer-events:auto}
 .pel-root:is(.paneled,.repe) .pel-rapidos{visibility:hidden}
 .pel-menu,.pr-bola{position:relative;flex:none}
-.pr-b{position:relative;display:grid;place-items:center;width:48px;height:48px;padding:0;border:1px solid rgba(255,255,255,.16);border-radius:50%;background:rgba(7,2,15,.78);color:#fff;cursor:pointer;transition:background .18s,transform .12s}
-.pr-b:hover,.pr-b:focus-visible{background:rgba(40,16,80,.9)}.pr-b:focus-visible{outline:2px solid #fff;outline-offset:2px}.pr-b:active{transform:scale(.92)}
-.pr-b img,.pr-b svg{width:26px;height:26px;display:block;pointer-events:none}
-.pr-b:disabled{opacity:.4;cursor:default}
-.pr-n{position:absolute;right:-5px;top:-5px;display:grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--cta,#c21cff);box-shadow:0 0 0 2px rgba(7,2,15,.9);font:900 11px/1 var(--f-cond,'MZ Texto'),sans-serif;font-style:normal;color:#fff;pointer-events:none}.pr-n:empty{display:none}
-.pr-desc.pedido{background:#ff7ac8;border-color:#ff7ac8;color:#2a0a40}
+/* (CON LA MISMA CARA QUE LOS DE GOLPE —22 dic 2026; el autor: «el botón de pausa, el de descanso y el de elección de pelota, siento que no está
+   acorde con la identidad visual»—: eran discos casi negros con un borde gris. Ahora, el velo de su color y el aro fino, en lila porque no son del
+   juego; el descanso, en oro al pedirlo) */
+.pr-b{--anillo:#b096ff;position:relative;display:grid;place-items:center;width:46px;height:46px;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--anillo) 34%,rgba(14,6,34,.56));color:#fff;cursor:pointer;transition:background .18s,transform .12s}
+.pr-b::before{content:'';position:absolute;inset:0;border-radius:50%;border:2.5px solid var(--anillo);box-shadow:0 0 6px -1px var(--anillo),inset 0 0 6px -2px var(--anillo);pointer-events:none;transition:border-color .2s}
+.pr-b::after{content:'';position:absolute;inset:-3px}   /* (el dedo tiene un poco más de sitio que el dibujo) */
+.pr-b:hover,.pr-b:focus-visible{background:color-mix(in srgb,var(--anillo) 52%,rgba(14,6,34,.56))}.pr-b:focus-visible{outline:2px solid #fff;outline-offset:3px}.pr-b:active{transform:scale(.94)}
+.pr-b img,.pr-b svg{width:24px;height:24px;display:block;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(7,2,15,.45))}
+.pr-b:disabled{opacity:.45;cursor:default}
+.pr-n{position:absolute;z-index:1;right:-4px;top:-4px;display:grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#ffc94a;font:800 13px/1 var(--f-cond,'MZ Texto'),sans-serif;font-style:normal;color:#1d0a33;pointer-events:none}.pr-n:empty{display:none}
+.pr-desc.pedido{--anillo:#ffc63d;background:#ffc63d;color:#1d0a33}
 /* (el aviso de lo que ha hecho el botón del descanso, justo debajo de los botones de arriba: «Descanso pedido · Llega cuando ganes un
    tanto» o «Descanso retirado». El autor, 19 dic 2026: «el botón de los descansos no funcionaba»: el pedido esperaba en silencio al
    primer tanto que ganaras —artículo 36 del reglamento— y parecía que no hacía nada) */
-.pr-aviso{position:absolute;left:0;top:calc(100% + 10px);display:flex;flex-direction:column;gap:2px;width:max-content;max-width:min(320px,calc(100vw - 32px));padding:8px 12px;border-radius:10px;background:rgba(7,2,15,.86);border-left:3px solid #ff7ac8;opacity:0;transform:translateY(-4px);transition:opacity .18s,transform .18s;pointer-events:none}
+.pr-aviso{position:absolute;left:0;top:calc(100% + 10px);display:flex;flex-direction:column;gap:2px;width:max-content;max-width:min(320px,calc(100vw - 32px));padding:8px 12px;border-radius:12px;background:rgba(20,9,44,.92);opacity:0;transform:translateY(-4px);transition:opacity .18s,transform .18s;pointer-events:none}
 .pr-aviso.on{opacity:1;transform:none}
-.pr-aviso b{font:800 var(--fs-sm)/1.1 var(--f-cond,'MZ Texto'),sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#ff7ac8}
+.pr-aviso b{font:800 var(--fs-sm)/1.1 var(--f-cond,'MZ Texto'),sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#ffc94a}
 .pr-aviso small{font:600 var(--fs-xs)/1.25 var(--f-ui,'MZ Texto'),sans-serif;color:#e6def7}.pr-aviso small:empty{display:none}
 @media (max-aspect-ratio:1/1){.pr-aviso{left:calc(100% + 10px);top:0}}
-.pel-menu.on .pm-btn,.pr-bola.on .pr-bbtn{background:rgba(255,43,214,.42);border-color:rgba(255,255,255,.4)}
+.pel-menu.on .pm-btn,.pr-bola.on .pr-bbtn{--anillo:#ff3fb4;background:color-mix(in srgb,var(--anillo) 52%,rgba(14,6,34,.56))}
 /* (el desplegable de la pelota: debajo de su botón, con la pista de qué se puede hacer y una fila por pelota) */
-.pr-bhoja{display:none;position:absolute;left:0;top:calc(100% + 8px);z-index:5;width:max-content;min-width:200px;max-width:min(300px,calc(100vw - 32px));padding:10px;border-radius:10px;background:rgba(18,6,40,.96);border:1px solid rgba(255,255,255,.12);box-shadow:0 12px 30px rgba(0,0,0,.45);flex-direction:column;gap:6px;color:#fff}
+.pr-bhoja{display:none;position:absolute;left:0;top:calc(100% + 8px);z-index:5;width:max-content;min-width:200px;max-width:min(300px,calc(100vw - 32px));padding:14px;border-radius:16px;background:rgba(20,9,44,.95);box-shadow:0 12px 30px rgba(0,0,0,.45);flex-direction:column;gap:6px;color:#fff}
 .pr-bola.on .pr-bhoja{display:flex}
 /* (de pie no caben en fila al lado del marcador: van en columna por el borde izquierdo y la pelota abre su lista a la derecha) */
 @media (max-aspect-ratio:1/1){.pel-rapidos{flex-direction:column}.pr-bhoja{left:calc(100% + 8px);top:0}}
-.pr-btit{font:800 var(--fs-sm)/1.1 var(--f-cond,'MZ Texto'),sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.pr-btit{font:400 20px/1.05 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase}
 .pr-bhoja .pb-pista{font:600 var(--fs-xs)/1.3 var(--f-ui,'MZ Texto'),sans-serif;color:#cbbff0}.pr-bhoja .pb-pista:empty{display:none}
 .pr-bhoja .pb-lista{display:flex;flex-direction:column;gap:6px;margin-top:2px}
-.pr-op{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:10px;min-height:44px;padding:6px 14px 6px 8px;border:1px solid rgba(255,255,255,.1);border-radius:999px;background:rgba(255,255,255,.06);color:#fff;text-align:left;cursor:pointer}
+.pr-op{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:10px;min-height:46px;padding:6px 14px 6px 10px;border:0;border-radius:12px;background:rgba(255,255,255,.07);color:#fff;text-align:left;cursor:pointer}
 .pr-op svg{width:28px;height:28px}.pr-op b{font:800 var(--fs-sm)/1.1 var(--f-cond,'MZ Texto'),sans-serif}.pr-op small{font:700 var(--fs-xs)/1 var(--f-cond,'MZ Texto'),sans-serif;color:#cbbff0}
-.pr-op[aria-checked="true"]{background:rgba(255,43,214,.3);border-color:rgba(255,122,200,.7)}
+.pr-op[aria-checked="true"]{background:linear-gradient(100deg,#d81fa0,#7b2ff7)}.pr-op[aria-checked="true"] small{color:#ffe7a8}
 .pr-op:disabled{cursor:default}.pr-op:disabled:not([aria-checked="true"]){opacity:.5}
-body.alto-contraste .pr-b{background:#1d0a45;border:2px solid #cdb8ff}body.alto-contraste .pr-bhoja{background:#1d0a45;border:2px solid #cdb8ff}
+body.alto-contraste .pr-b{--anillo:#cdb8ff;background:#1d0a45}body.alto-contraste .pr-bhoja{background:#1d0a45;border:2px solid #cdb8ff}
 /* (el menú del partido es la ventana de pausa de src/ui/pausa.js: centrada sobre el partido, con sus filas) */
 .pm-hoja{display:none}.pel-menu.on .pm-hoja{display:grid}
 .pz-k{flex:none;display:grid;place-items:center;min-width:28px;height:28px;padding:0 8px;border-radius:6px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.06);font:800 var(--fs-xs)/1 var(--f-cond,'MZ Texto'),sans-serif;color:#e6def7}
-.pr-desc.llama{animation:pel-llama 1s ease-in-out infinite alternate}@keyframes pel-llama{to{background:rgba(255,43,214,.45)}}
+.pr-desc.llama{animation:pel-llama 1s ease-in-out infinite alternate}@keyframes pel-llama{to{--anillo:#ffc63d;background:rgba(255,198,61,.55)}}
 @media (prefers-reduced-motion:reduce){.pr-desc.llama{animation:none}}
 `;
 const BOLA = bolaSVG();

@@ -5,6 +5,7 @@
 import { PelotaGame } from '../src/pelota/game.js';
 const N = +(process.argv[2] || 6), lejos = (g) => g.players.rival.x > 0 ? -0.8 : 0.8;
 const JUEGA = {
+  gancho: () => ({ hit: true, aimX: 0.85, aimY: 0, power: 0.9 }),
   golpe: () => ({ hit: true, aimX: 0, aimY: 0.2, power: 0.7 }), lados: (g, n) => ({ hit: true, aimX: n % 2 ? -0.8 : 0.8, aimY: 0.2, power: 0.7 }),
   dejada: () => ({ drop: true, aimX: 0, aimY: 0, power: 0.4 }), dejadaLado: (g) => ({ drop: true, aimX: lejos(g), aimY: 0, power: 0.4 }),
   cortada: () => ({ cut: true, aimX: -0.4, aimY: 0, power: 0.8 }), dos: () => ({ hit: true, aimX: -1, aimY: 0, power: 0.8 }),
@@ -27,6 +28,7 @@ let mal = 0; const ok = (c, t) => { if (!c) mal++; console.log(`  ${c ? 'OK ' : 
 const R = {}; for (const como of Object.keys(JUEGA)) { R[como] = { normal: gana(como, 'normal'), experto: gana(como, 'experto') }; console.log(`  ${como.padEnd(11)} Normal ${R[como].normal} %  ·  Experto ${R[como].experto} %`); }
 ok(R.dejada.normal <= 68 && R.dejada.experto <= 35, 'solo dejadas, al centro: ni en Normal ni en Experto se gana a base de repetirla');
 ok(R.dejadaLado.normal <= 90 && R.dejadaLado.experto <= 50, 'solo dejadas, siempre al lado contrario: en Experto, tampoco');
+ok(R.gancho.normal <= 85 && R.gancho.experto <= 62, 'solo ganchos, y a la raya: en Experto, tampoco');
 ok(['golpe', 'lados', 'cortada', 'dos'].every(k => R[k].normal <= 68 && R[k].experto <= 60), 'ningún otro golpe repetido gana solo');
 ok(R.varia.normal >= 42 && R.varia.experto >= 32, 'variando, se puede ganar en todos los niveles');
 console.log(mal ? `repite: ${mal} MAL` : 'repite: todo correcto'); process.exit(mal ? 1 : 0);

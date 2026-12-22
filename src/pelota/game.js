@@ -443,6 +443,28 @@ function mala(p, v, spin = 0, reb = true) {   // (reb false: la que llega al reb
     } }
   return 'larga';
 }
+// EL GANCHO Y LA CORTADA AL ANCHO, A TU MANDO (22 dic 2026; el autor: «siento que el gancho no tiene fuerza… es uno de los golpeos más veloces que hay
+// en pelota. Está la cortada y el gancho. Hay que hacer que se pueda dirigir bien y que vaya rápido según pulsamos el botón, como si fuera una
+// cortada»). Iban por dianaPared, que apunta al frontis: hacia la derecha la pelota se salía por el ancho, y para que no se saliera se la frenaba —de 40
+// a 24 m/s con el joystick a tope— y se la devolvía siempre al mismo sitio, junto a la raya. Aquí manda cada cosa lo suyo:
+//  · la carga, la velocidad (vel, en m/s), y nada la frena
+//  · el joystick a un lado, dónde BOTA: poco a la derecha, por el centro; del todo, junto a la raya
+//  · arriba o abajo, la altura en el frontis: abajo, a ras de chapa; arriba, dos metros más, y vuelve larga
+// y0: la altura con el joystick en medio; ruido: lo que se aparta por lo bien o mal que se pega; zTope: lo más lejos que puede botar
+const ANCHO_X = [0.4, 1.4];   // (dónde bota apuntando a la izquierda del todo —la de la pared, que es gancho igual— y con el joystick a un tercio)
+function dianaAncho(p, a, vel, y0, spin, ruido, zTope = 30) {
+  const raya = COURT.W / 2 - 0.35, ax = clamp(a.x || 0, -1, 1), ay = clamp(a.y || 0, -1, 1), bajo = COURT.CHAPA + 0.15;
+  let bx = ax < 0.3 ? ANCHO_X[0] + (ax + 1) / 1.3 * (ANCHO_X[1] - ANCHO_X[0]) : ANCHO_X[1] + (ax - 0.3) / 0.7 * (raya - ANCHO_X[1]);
+  let y = ay < 0 ? y0 + ay * (y0 - bajo) : y0 + Math.pow(ay, 1.2) * 2, u = clamp(bx * 0.6 + p.x * 0.4, -4, 4.8), T = 0, v = null;
+  // (el punto del frontis desde el que bota en bx: por secante, que mover un poco el punto mueve mucho el bote)
+  const da = (tx, ty, n = 5) => { let ptx = null, pdx = 0, mejor = null; for (let k = 0; k < n; k++) { const m = { x: tx, y: ty, z: 0, tipo: 'front' }; T = Math.max(0.12, Math.hypot(tx - p.x, ty - p.y, p.z) / vel); const w = apuntaA(p, m, T, spin, 3), L = landingOf(p, w, spin).land;
+      const dx = L ? L.x - bx : 1; if (!mejor || Math.abs(dx) < mejor.d) mejor = { d: Math.abs(dx), v: w, m, z: L?.z ?? 99 }; if (Math.abs(dx) < 0.06) break;
+      const g = ptx != null && Math.abs(tx - ptx) > 1e-3 ? clamp((dx - pdx) / (tx - ptx), 0.5, 6) : 1.9; ptx = tx; pdx = dx; tx = clamp(tx - dx / g, -COURT.W / 2 + COURT.BALL_R + 0.05, ladoX() - 0.12); } return mejor; };
+  let r = da(u, y); for (let k = 0; k < 8; k++) { const why = r.z > zTope ? 'larga' : mala(p, r.v, spin); if (!why) break;
+    if (why === 'larga' || why === 'alta') { if (y > bajo + 0.05) y = Math.max(bajo, y - 0.35); else vel *= 0.93; } else if (why === 'derecha') bx -= 0.35; else if (why === 'baja' || why === 'corta') y += 0.12; else bx += 0.35; r = da(r.m.x, y, 4); }
+  if (ruido.x || ruido.y) { const m = { ...r.m, x: r.m.x + ruido.x, y: Math.max(COURT.CHAPA - 0.2, r.m.y + ruido.y) }; return { v: apuntaA(p, m, Math.hypot(m.x - p.x, m.y - p.y, p.z) / vel, spin, 3), meta: m }; }
+  return { v: r.v, meta: r.m };
+}
 // el punto de la pared que pide el joystick (a: el joystick; nat: dónde pega el golpe de siempre, con el joystick en medio) y la
 // velocidad para darle ahí, en el tiempo del golpe de siempre a esa distancia
 function dianaPared(p, a, nat, spin, ruido, reb = true) {   // (reb: ¿puede llegar al rebote?)
@@ -1208,9 +1230,15 @@ export class PelotaGame {
     }
     // (con efecto toda la que se pegó con el botón de cortada, también la que va al ancho y se llama gancho o al ancho: antes
     // se apuntaba con el efecto de la cortada y salía sin él, y se quedaba a medio metro de donde se apuntaba)
-    const cut = shot === 'cortada' || sub === 'saqueCortado' || (req === 'cortada' && !serve && !forceDrop), efecto = cut || shot === 'gancho';   // (el gancho, con el efecto de la cortada; gastar y encadenar, solo la cortada)
+    const cut = shot === 'cortada' || sub === 'saqueCortado' || (req === 'cortada' && !serve && !forceDrop), efecto = cut || shot === 'gancho' || anchoTu;   // (el gancho, con el efecto de la cortada; gastar y encadenar, solo la cortada)
     // (tus golpes, a la pared que pide el joystick: dianaPared. El golpe de siempre de este botón y esta carga, con el joystick en medio,
     // dice el tiempo y el punto de partida)
+    // (el gancho y la cortada al ancho, por lo suyo: dianaAncho. El gancho, más rápido que la cortada con la misma carga; el súper gancho, aún más)
+    const superAncho = superG && (superE === 'gancho' || superE === 'ancho');
+    if (tuyo && !serve && v && (gancho || anchoTu || superAncho)) {
+      const vel = ((gancho ? 27 : 25) + q * 4 + pow01(pow) * (gancho ? 16 : 11)) * (superAncho ? 1.12 : 1);
+      const r = dianaAncho(p, superAncho ? aim : aimRaw, vel, cutHeight(pow, 0), 1, { x: gauss(rnd) * err * 0.45, y: gauss(rnd) * err * 0.22 }, this.cuatro ? CUATRO.LIMITE - 0.5 : 30); if (r?.v) { v = r.v; this.dianaMeta = r.meta; }
+    } else
     if (tuyo && !serve && v && !o._nat && !superG && !globalThis.__dianaBote) {
       const n0 = this.strike(who, q, { x: 0, y: 0 }, req, pow, true, p, { ...o, _nat: true, _reb: alRebote }), nat = n0?.v ? primeraPared(p, n0.v, efecto ? 1 : 0) : null;
       if (nat && nat.tipo !== 'floor') { const r = dianaPared(p, aimRaw, nat, efecto ? 1 : 0, { x: gauss(rnd) * err * 0.45, y: gauss(rnd) * err * 0.3 }, alRebote); if (r?.v) { v = r.v; this.dianaMeta = r.meta; } }

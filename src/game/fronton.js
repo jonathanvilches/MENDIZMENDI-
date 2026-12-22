@@ -20,6 +20,7 @@ import { plazaPueblo } from '../pelota/lugarPueblo.js';
 import { buildLugar, revisaLugar, enciendeVentanas } from '../pelota/lugar.js';
 import { pelotariStats, levelTier, COURT, tantosDe, duracionElegida } from '../pelota/rules.js';
 import { coronasDe } from '../pelota/reyPista.js';
+import { splitName } from '../pelota/ficha.js';
 import { terrainHeight, waterLevelAt, addPlatform, removePlatform, onPlatform } from '../world/heightfield.js';
 import { addBox, removeCollider, rectFree, removeMover, nearby } from '../world/colliders.js';
 import { rx, pathQuery, cercaDeYacimiento } from '../world/layout.js';
@@ -2192,7 +2193,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       town: (G.def?.name || '').split(' /')[0], youRecord: myRecord(),   // (para las fichas: el pueblo del frontón y lo que has ganado)
       comarca: G.def?.comarca || null,   // (la comarca del pueblo: lo que cuentan los comentaristas de su tierra en la salida; pelota/comenta.js, zona-*)
       // (tus cualidades, las que vas ganando; y cada partido acabado suma experiencia: lo enseña el panel del final)
-      youStats: yo?.stats || tusCualidades(), progreso: (e, st, modo, nivel) => { const g = sumaPartido(e, st, modo); if (modo === 'match' && !e.reto) g.misiones = apuntaMisiones(e, st, { nivel: nivel || level, rey: !!reyRivales }); return g; },   // (y las misiones de hoy y los logros: misionesPanel.js)
+      youStats: yo?.stats || tusCualidades(), progreso: (e, st, modo, nivel) => { const g = sumaPartido(e, st, modo, e.reto ? null : { r: [rivName, pairs?.rivalMate?.name].filter(Boolean).map(n => splitName(n).name).join(isEU() ? ' eta ' : ' y '), f: fronton.realNombre || fronton.townName || (G.def?.name || '').split(' /')[0], ...(reyRivales ? { k: 'rey' } : {}) }); if (modo === 'match' && !e.reto) g.misiones = apuntaMisiones(e, st, { nivel: nivel || level, rey: !!reyRivales }); return g; },   // (y las misiones de hoy y los logros: misionesPanel.js)
       cond: frontonCond(G, fronton),   // (cómo es el frontón: a cubierto o al aire libre, de piedra, mojado o el Labrit)
       final,   // (la final de un campeonato: su entrada de «Gran final», pelota/granFinal.js)
       camp,   // (el campeonato y la ronda, { kind, ronda }: lo que comentan al empezar; pelota/comenta.js, camp-* y ronda-*)

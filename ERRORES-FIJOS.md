@@ -46,6 +46,7 @@ Si una falla, se arregla el juego, no la prueba. Y cuando el autor vea un error 
 | 28 | La grada se levanta y aplaude todo el rato por el golpe estrella | 22 dic (publicación 197) | `pelota/match.js`, `empuje` | `prueba-fijos` F8 |
 | 29 | Las caras del marcador, descentradas y de distinto tamaño en su aro | 22 dic (publicación 197) | `ui/caraAro.js` | `prueba-fijos` F7 |
 | 30 | El joystick a la derecha no saca el gancho de aire (o la cortada al ancho tras el bote) | 22 dic (publicación 197) | `pelota/game.js`, `GANCHO_TU` y `anchoTu` | `pelota-gancho` (en `errores-fijos`) |
+| 32 | El gancho sale flojo —más despacio cuanto más a la derecha se apunta— y siempre al mismo sitio, junto a la raya; y la cortada al ancho, bombeada | 22 dic (publicación 198; el autor: «siento que el gancho no tiene fuerza», «que se pueda dirigir bien») | `pelota/game.js`, `dianaAncho` | `pelota-gancho` (más rápido que la cortada, según la carga, y del centro a la raya con el joystick) y `pelota-repite` |
 | 31 | Un juego lee, cambia o nombra lo del otro | 22 dic (el autor, dos veces: «hay que desvincular un juego de otro») | `util/clave.js` y `partida-propia` en `index.html` | `separados` (en `errores-fijos`) y `prueba-carga` C4 |
 
 ## Pruebas viejas que fallan desde antes

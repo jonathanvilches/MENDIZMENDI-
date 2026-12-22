@@ -6,6 +6,7 @@ import { canchaFoto } from '../ui/frontonFotos.js';
 import { showPortada } from '../ui/portadaDiario.js';
 import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
 import { isEU } from '../i18n.js';
+import { diaEscrito } from '../util/dia.js';
 const KEY = 'herripilota-portadas', TOPE = 40;
 const lee = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
 const pon = (L) => { try { localStorage.setItem(KEY, JSON.stringify(L.slice(0, TOPE))); } catch (e) { /* sin guardado */ } };
@@ -34,7 +35,7 @@ const CSS = `.dps{display:flex;flex-direction:column;height:100%;box-sizing:bord
 /** La página de «Tus portadas»: todas, de la última a la primera; al tocar una, se abre entera */
 export function portadasPanel(sound = null) {
   if (!document.getElementById('dps-css')) { const st = document.createElement('style'); st.id = 'dps-css'; st.textContent = CSS; document.head.appendChild(st); }
-  const eu = isEU(), L = lee(), dia = (d) => { try { return d ? new Intl.DateTimeFormat(eu ? 'eu' : 'es', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(d)) : ''; } catch (e) { return ''; } };
+  const eu = isEU(), L = lee(), dia = (d) => d ? diaEscrito(d, eu, { anio: true }) : '';
   return new Promise(res => {
     const r = lgPanel(`<div class="dps-cab"><button type="button" class="pt-atras" data-x aria-label="${eu ? 'Itzuli' : 'Volver'}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>${eu ? 'Zure azalak' : 'Tus portadas'}</h2></div>
       <div class="dps-l">${L.map((x, i) => `<button type="button" class="dps-p" data-i="${i}"><b>El Frontis</b><span class="dps-f${x.k?.length > 1 ? ' dos' : ''}" style="background-image:url('${esc(canchaFoto(x.f) || canchaFoto('pamplona-labrit'))}')">${fotosDe(x).map(f => `<img src="${esc(f)}" alt="" loading="lazy" draggable="false">`).join('')}</span><span>${esc(x.t)}</span>${x.d ? `<small>${esc(dia(x.d))}</small>` : ''}</button>`).join('')}</div>`);

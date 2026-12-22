@@ -7,6 +7,7 @@
 import { esc } from '../util/html.js';
 import { isEU } from '../i18n.js';
 import { cheers, party } from './champion.js';
+import { diaEscrito } from '../util/dia.js';
 import { sePuede, imagenPortada, comparte } from '../pelota/compartir.js';
 
 const CSS = `.dia{position:fixed;inset:0;z-index:30150;display:grid;place-items:center;overflow:hidden;background:#15110d;color:#1d1a17;--e:min(calc(.94vw/var(--z,1)),calc(1.7dvh/var(--z,1)))}
@@ -55,7 +56,7 @@ export async function showPortada({ quien = [], titular = '', entradilla = '', s
   if (!document.getElementById('dia-css')) { const st = document.createElement('style'); st.id = 'dia-css'; st.textContent = CSS; document.head.appendChild(st); }
   // (las fotos, ya leídas antes de que salte el flash: si no, la primera imagen salía vacía)
   await Promise.all([...fotos, fondo].filter(Boolean).map(carga)); await document.fonts?.load?.("700 40px 'FR Romana'").catch(() => {});
-  const dia = (() => { try { return !fecha ? '' : new Intl.DateTimeFormat(eu ? 'eu' : 'es', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(fecha); } catch (e) { return ''; } })();
+  const dia = fecha ? diaEscrito(fecha, eu, { anio: true, semana: true }) : '';
   return new Promise(res => {
     const o = document.createElement('div'); o.className = 'dia'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', titular);
     o.innerHTML = `<div class="dia-pag"><header class="dia-cab"><span>${esc(dia.charAt(0).toUpperCase() + dia.slice(1))}</span><b>El Frontis</b><span>${eu ? 'Esku pilotako egunkaria' : 'Diario de pelota a mano'}</span></header>

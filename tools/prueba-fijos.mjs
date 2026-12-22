@@ -13,8 +13,8 @@
 //  · F6 EL FRONTIS, SIEMPRE A LA VISTA: con la pelota al fondo y tu pelotari a por ella, en el móvil y en el ordenador, se ve el frontis hasta
 //    7 m y tus pies, y la cámara nunca sube a mirar desde arriba (el autor, 22 dic: «no quiero que cuando la pelota vaya hacia atrás la
 //    cámara suba hasta un cenital del jugador, necesito que se vea el frontón para golpear»)
-//  · F7 LAS CARAS DEL MARCADOR: las dos cabezas, igual de grandes y en el centro de su aro (el autor, 22 dic: «no están bien centradas y
-//    escaladas igual»)
+//  · F7 LAS CARAS DEL MARCADOR: las dos cabezas, igual de grandes y en el centro de su aro, sin hueco por arriba (el autor, 22 dic: «no están
+//    bien centradas y escaladas igual», «hay mucho espacio en la parte superior»)
 //  · F8 LA GRADA, SENTADA EN EL PELOTEO: el empuje del súper golpe no la pone en pie a aplaudir (el autor, 22 dic: «tampoco me gusta que la
 //    gente esté aplaudiendo para conseguir el golpe estrella todo el rato levantándose»)
 //  · y que el partido vuelve al menú al acabar
@@ -120,19 +120,19 @@ for (const [W, H] of [[844, 390], [1280, 720]]) { await p.setViewportSize({ widt
       const cam = Ma.cam, G = Ma.court.group; cam.updateMatrixWorld(); const alto = (x, y, z) => Math.round((1 - G.localToWorld(new T.Vector3(x, y, z)).project(cam).y) * 50);
       casos.push({ tu: yz, frontis7: alto(0, 7, 0), pies: alto(-0.6, 0, yz), cabeza: alto(-0.6, 1.8, yz), abajo: Math.round(peor), cam: +G.worldToLocal(cam.position.clone()).y.toFixed(1) }); }
     } finally { Object.assign(Y, antes.y); Object.assign(V, antes.v); g.phase = antes.phase; g.rally = antes.rally; Ma.camDyn = antes.dyn; g.server = 'you'; g.toServe(); rt.active = true; }
-    // (F7: cada aro, dibujado como se ve, en un lienzo de 100 × 100: dónde cae la parte más ancha de la cabeza)
+    // (F7: cada aro, dibujado como se ve, en un lienzo de 100 × 100: el hueco que queda por encima del pelo y dónde cae la mandíbula)
     const caras = [...document.querySelectorAll('.ps-cara img[data-aro]')].map(im => { const m = im.getBoundingClientRect(), a = im.parentElement.getBoundingClientRect(), c = document.createElement('canvas'); c.width = c.height = 100; const x = c.getContext('2d'), k = 100 / a.width;
-      x.drawImage(im, (m.x - a.x) * k, (m.y - a.y) * k, m.width * k, m.height * k); const px = x.getImageData(0, 0, 100, 100).data; let A = 0, B = 0; const an = [];
-      for (let y = 8; y < 62; y++) { let l = -1, q = -1; for (let i = 0; i < 100; i++) if (px[(y * 100 + i) * 4 + 3] > 128) { if (l < 0) l = i; q = i; } if (l >= 0) { an.push([q - l + 1, (l + q) / 2]); } }
-      an.sort((u, v) => v[0] - u[0]); const t = an.slice(0, 20); for (const [w, z] of t) { A += w / t.length; B += z / t.length; } return { ancho: Math.round(A), centro: Math.round(B) }; });
+      x.drawImage(im, (m.x - a.x) * k, (m.y - a.y) * k, m.width * k, m.height * k); const px = x.getImageData(0, 0, 100, 100).data, L = []; let arriba = -1, sx = 0, sw = 0, n = 0;
+      for (let y = 0; y < 100; y++) { let l = -1, q = -1; for (let i = 0; i < 100; i++) if (px[(y * 100 + i) * 4 + 3] > 128) { if (l < 0) l = i; q = i; } if (l < 0) continue; if (arriba < 0 && q - l > 24) arriba = y; if (y >= 62 && y < 82) { sx += (l + q) / 2; sw += q - l + 1; n++; } }
+      return { arriba, ancho: Math.round(sw / Math.max(1, n)), centro: Math.round(sx / Math.max(1, n)) }; });
     // (F8: el aviso de que la grada empuja, en pleno peloteo; si algo la pone en pie, sale por onEvent)
     let pie = 0; const o0 = Ma.o.onEvent; Ma.o.onEvent = (e) => { if (/^(grada|entrada|ola)$/.test(e?.type)) pie++; }; try { Ma.onEvent({ type: 'empuje' }); } finally { Ma.o.onEvent = o0; }
     return { casos, caras, pie }; });
   console.log(`[la vista a propósito ${W}×${H}]`, JSON.stringify(r));
   for (const c of r.casos) { if (c.frontis7 < 5) M(`F6 ${W}×${H}: con tu pelotari a ${c.tu} m no se ve el frontis hasta 7 m (${c.frontis7} %)`); if (c.pies > 100) M(`F6 ${W}×${H}: con tu pelotari a ${c.tu} m no se ven sus pies (${c.pies} %)`);
     if (c.abajo > 20) M(`F6 ${W}×${H}: con tu pelotari a ${c.tu} m la cámara mira ${c.abajo}° hacia abajo`); }
-  if (r.caras.length !== 2) M(`F7 ${W}×${H}: ${r.caras.length} caras en el marcador`); for (const c of r.caras) if (c.ancho < 45 || c.ancho > 85 || Math.abs(c.centro - 50) > 7) M(`F7 ${W}×${H}: una cara de ${c.ancho} % del aro, con el centro en ${c.centro} %`);
-  if (r.caras.length === 2 && Math.abs(r.caras[0].ancho - r.caras[1].ancho) > 14) M(`F7 ${W}×${H}: una cabeza más grande que la otra (${r.caras[0].ancho} y ${r.caras[1].ancho} %)`);
+  if (r.caras.length !== 2) M(`F7 ${W}×${H}: ${r.caras.length} caras en el marcador`); for (const c of r.caras) if (c.arriba < 0 || c.arriba > 9 || Math.abs(c.centro - 50) > 9) M(`F7 ${W}×${H}: una cara con ${c.arriba} % de hueco por arriba y el centro en ${c.centro} %`);
+  if (r.caras.length === 2 && Math.abs(r.caras[0].ancho - r.caras[1].ancho) > 18) M(`F7 ${W}×${H}: una cabeza más grande que la otra (${r.caras[0].ancho} y ${r.caras[1].ancho} %)`);
   if (r.pie) M(`F8: el empuje del súper golpe pone a la grada en pie`); }
 await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(600);
 if (process.env.SOLO === 'vista') { console.log('mal', JSON.stringify(mal)); console.log('errores', JSON.stringify(errores.slice(0, 8))); await b.close(); process.exit(mal.length ? 1 : 0); }

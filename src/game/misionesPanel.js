@@ -19,6 +19,8 @@ export function apuntaMisiones(r, st, ctx) {
 /** Las tres de hoy: [{ ...misión, lleva, hecha }], y cuántas llevas */
 export const misionesHoy = () => { const S = est(); return misionesDe(hoy()).map(m => ({ ...m, lleva: llevas(S, m), hecha: S.ok.includes(m.id) })); };
 export const hechasHoy = () => misionesHoy().filter(m => m.hecha).length;
+/** Lo que llevas sumado de todo: los tantos de cada golpe y tus marcas (para el perfil, game/perfil.js) */
+export const cuentas = () => ({ ...est().tot });
 export const logrosTuyos = () => { const S = est(); return LOGROS.map(l => ({ ...l, lleva: llevasLogro(S, l), hecho: !!S.log[l.id] })); };
 
 const G = (d) => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${d}</svg>`;

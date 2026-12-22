@@ -118,14 +118,15 @@ img { pointer-events: none; }
 #sup { display: flex; gap: 8px; flex: none; }
 /* (los de arriba, como los del juego desde el 12 de noviembre: redondos, oscuros, con un filo fino y sin sombra —la X blanca gruesa
    era el diseño de antes—; el autor, 15 dic 2026: «falta por cambiar el diseño de la X») */
-.sis { position: relative; width: 48px; height: 48px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(7, 2, 15, .78); border: 1px solid rgba(255, 255, 255, .16); box-shadow: none; touch-action: none; transition: transform .12s, background .18s; }
-.sis .n { position: absolute; right: -5px; top: -5px; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: #c21cff; box-shadow: 0 0 0 2px rgba(7, 2, 15, .9); font: 900 11px/1 'MZ Cond', Nunito, sans-serif; font-style: normal; color: #fff; pointer-events: none; }
+/* (los de arriba, como en la pantalla del partido, pelota/hud.js: el velo y el aro fino de su color; 22 dic 2026) */
+.sis { --anillo: #b096ff; position: relative; width: 48px; height: 48px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--anillo) 34%, rgba(14, 6, 34, .56)); border: 2.5px solid var(--anillo); box-shadow: 0 0 6px -1px var(--anillo), inset 0 0 6px -2px var(--anillo); touch-action: none; transition: transform .12s, background .18s; }
+.sis .n { position: absolute; right: -5px; top: -5px; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: #ffc94a; font: 800 13px/1 'MZ Cond', Nunito, sans-serif; font-style: normal; color: #1d0a33; pointer-events: none; }
 .sis .n:empty { display: none; }
-.sis.pedido { background: #ff7ac8; border-color: #ff7ac8; }
-.sis.pedido svg { stroke: #2a0a40; filter: none; }
+.sis.pedido { --anillo: #ffc63d; background: #ffc63d; }
+.sis.pedido svg { stroke: #1d0a33; filter: none; }
 .sis :is(img, svg) { width: 26px; height: 26px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .6)); }
 .sis svg { width: 24px; height: 24px; }
-.sis.down { transform: scale(.92); border-color: var(--rosa); }
+.sis.down { transform: scale(.94); --anillo: #ff3fb4; }
 .sis .txt { font-size: 11px; }
 
 #zonas { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 0; }

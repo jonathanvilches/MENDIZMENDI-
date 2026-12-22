@@ -35,11 +35,15 @@ export function tusCualidades() {
 }
 
 /** Tu pelotari: nivel, experiencia, partidos y ganados (para la ficha y las cartas). */
-export function tuPelotari() { const d = datos(); return { ...nivelDe(d.xp), xp: d.xp, partidos: d.partidos, ganados: d.ganados }; }
+export function tuPelotari() { const d = datos(); return { ...nivelDe(d.xp), xp: d.xp, partidos: d.partidos, ganados: d.ganados, rachaMax: Math.max(d.rachaMax || 0, d.ganados ? 1 : 0) }; }
+/** Tus últimos partidos, del último al primero: { r (el rival), y, v (tus tantos y los suyos), g (1 si ganaste), f (el frontón), k ('rey', el rey de la
+ *  pista), d (cuándo) }. Para el perfil (game/perfil.js; 22 dic 2026) */
+export const historial = () => datos().hist || [];
+const HIST = 30;
 
 /** Suma un partido acabado. r: { win, score: { you, rival } }; st: lo que se ha hecho en la cancha (game.stats);
- *  modo: 'match' o 'rally' (pelotear, que cuenta menos). Devuelve lo ganado: { xp, antes, ahora, subidas, txanponak }. */
-export function sumaPartido(r, st = {}, modo = 'match') {
+ *  modo: 'match' o 'rally' (pelotear, que cuenta menos); con: contra quién y dónde, { r, f, k }, para el perfil. Devuelve lo ganado: { xp, antes, ahora, subidas, txanponak }. */
+export function sumaPartido(r, st = {}, modo = 'match', con = null) {
   const d = datos(), antes = nivelDe(d.xp), q0 = tusCualidades();
   const yo = r?.score?.you || 0, golpes = st.hits?.you || 0, rally = modo === 'rally';
   const xp = rally ? Math.round(10 + Math.min(30, golpes)) : Math.round(30 + yo * 4 + (r?.win ? 40 : 0) + Math.min(20, (st.perfect || 0) * 2));
@@ -51,7 +55,8 @@ export function sumaPartido(r, st = {}, modo = 'match') {
     precision: 6 + (st.perfect || 0) * 3 + yo * 1.5,
   };
   for (const c of CUALIDADES) d.pts[c] += gana[c] * k;
-  d.xp += xp; if (!rally) { d.partidos++; if (r?.win) d.ganados++; }
+  d.xp += xp; if (!rally) { d.partidos++; if (r?.win) d.ganados++; d.racha = r?.win ? (d.racha || 0) + 1 : 0; d.rachaMax = Math.max(d.rachaMax || 0, d.racha);
+    if (con) d.hist = [{ ...con, y: yo, v: r?.score?.rival || 0, g: r?.win ? 1 : 0, d: Date.now() }, ...(d.hist || [])].slice(0, HIST); }
   const P = profile(), tx = rally ? 4 : r?.win ? 30 : 12; P.coins = (P.coins ?? 12) + tx;
   saveProfile();
   const q1 = tusCualidades(), subidas = {};
