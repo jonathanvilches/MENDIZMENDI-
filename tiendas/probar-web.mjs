@@ -30,7 +30,7 @@ const res = [];
 for (const t of PRUEBAS) {
   console.log(`\n== ${t}`);
   // (sin bloquear: este mismo programa es el que le sirve los archivos a la prueba)
-  const out = await new Promise((ok) => { let o = ''; const c = spawn('node', [`tools/${t.replace(/\.mjs$/, '')}.mjs`], { cwd: RAIZ }); c.stdout.on('data', d => { o += d; }); c.stderr.on('data', d => { o += d; }); c.on('close', () => ok(o)); });
+  const out = await new Promise((ok) => { let o = ''; const c = spawn('node', [`tools/${t.replace(/\.mjs$/, '')}.mjs`], { cwd: RAIZ, env: { ...process.env, TIENDA: '1' } }); c.stdout.on('data', d => { o += d; }); c.stderr.on('data', d => { o += d; }); c.on('close', () => ok(o)); });
   const mal = out.match(/^mal (.*)$/m)?.[1], err = out.match(/^errores (.*)$/m)?.[1];
   console.log(out.split('\n').slice(-6).join('\n'));
   res.push({ t, bien: mal === '[]' && (err == null || err === '[]') });
