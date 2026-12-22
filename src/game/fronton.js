@@ -2252,6 +2252,9 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
           const to = aW(p); if (p.desde) { const d0 = aW(p.desde); j.pos.x = d0.x; j.pos.z = d0.z; j.heading = Math.atan2(to.x - d0.x, to.z - d0.z); j.speed = 0; }
           j.paseo = { to, v: p.v, mira: aW({ x: p.x + Math.sin(p.yaw) * 4, z: p.z + Math.cos(p.yaw) * 4 }) }; });
         else if (que === 'listos') return JC.every(j => !j.paseo || j.paseo.llega);
+        // (ya fuera de la cancha, camino de sus sillas: el partido puede empezar. 22 dic 2026: se esperaba a que se sentaran y la cancha se quedaba
+        // vacía, con los pelotaris en su sitio, unos 4 s)
+        else if (que === 'fuera') return JC.every(j => !j.paseo || j.paseo.llega || gC.worldToLocal(new THREE.Vector3(j.pos.x, 0, j.pos.z)).x > 5.4);
         // (en Herri Pilota, los jueces con el cuerpo de los pelotaris no saludan a la grada: su «saludo» es el puño del pelotari, y un juez no
         // celebra nada —13 dic 2026, revisión de qué movimientos tienen sentido—; saludan los pelotaris y el juez de la chapa la enseña)
         else if (que === 'saluda') JC.forEach((j, i) => { if (i && j.paseo && !PILOTA_APP) j.wave = 2.4; });   // (el de la chapa la tiene en la mano: la enseña)

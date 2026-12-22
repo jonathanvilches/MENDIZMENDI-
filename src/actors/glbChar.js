@@ -1980,13 +1980,17 @@ export class GlbChar {
     // (cuerpo nuevo: las clavículas a su sitio antes de los ajustes —la mano que va a la pelota y la pelota en la mano se
     // colocan ya con el hombro donde queda—; los huesos de giro, otra vez al final)
     if (this.giros) mueveGiros(this.giros);
-    if (this.post) {
-      // (cómo quedan los huesos antes del ajuste, para deshacerlo en la imagen siguiente)
+    // (cómo quedan los huesos antes de los ajustes, para deshacerlos en la imagen siguiente)
+    // (EN TODAS LAS FIGURAS, NO SOLO EN LAS QUE TIENEN post —22 dic 2026; el autor: «revisa todo frame por frame… debe estar todo perfecto»—: a los jueces,
+    // los botilleros y los vecinos, el paso que da el pie al girarse —_anclaPies— y la postura de paseo se les sumaban sobre los de la imagen anterior
+    // mientras su espera, casi quieta, no escribía el hueso: al juez que se giraba despacio siguiendo la pelota se le subía el pie solo hasta la cadera
+    // y bajaba de golpe, 80 cm en una imagen, unas diez veces por minuto. La prueba: prueba-ritmo R5, con todas las figuras)
+    {
       let A = this._antesPost;
-      if (!A) { const bs = []; this.root.traverse(o => { if (o.isBone) bs.push(o); }); A = this._antesPost = { b: bs, q: bs.map(o => o.quaternion.clone()), p: bs.map(o => o.position.clone()), vale: false }; }
+      if (!A || (this.post && !A.todos)) { const todos = !!this.post, bs = []; this.root.traverse(o => { if (o.isBone && (todos || HUESOS_FLUIDOS.test(o.name))) bs.push(o); }); A = this._antesPost = { b: bs, q: bs.map(o => o.quaternion.clone()), p: bs.map(o => o.position.clone()), vale: false, todos }; }
       for (let i = 0; i < A.b.length; i++) { A.q[i].copy(A.b[i].quaternion); A.p[i].copy(A.b[i].position); }
       A.vale = true;
-      this.post(this, dt);   // ajustes encima de la animación (p. ej. el brazo de golpear en la pelota)
+      if (this.post) this.post(this, dt);   // ajustes encima de la animación (p. ej. el brazo de golpear en la pelota)
     }
     // (los pies en el suelo —el cuerpo con su muelle y cada pie con su pierna— antes del alisado de tirones, que así suaviza
     // también lo que se dobla o estira la rodilla; y después, solo si el alisado ha dejado algún pie dentro del suelo, fuera)

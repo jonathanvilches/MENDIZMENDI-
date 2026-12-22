@@ -726,6 +726,7 @@ export class PelotaMatch {
   // ------------------------------------------------------------ paneles
   intro() {
     const t = this.txt, g = this.game, L = t.levels || TEXT.es.levels;
+    this.saliendo = false;   // (Jugar, otra vez disponible)
     this.hud.controls(false);
     // mano a mano o por parejas (y tú, de delantero o de zaguero): solo en los partidos libres
     const canPairs = !!this.o.mates && g.mode === 'match', P = t.pairs || TEXT.es.pairs;
@@ -806,6 +807,8 @@ export class PelotaMatch {
       if (b.hasAttribute('data-pel-court')) { const w = p.querySelector('.pel-court-what'); if (w) { w.hidden = !w.hidden; b.setAttribute('aria-expanded', String(!w.hidden)); } return; }
       if (b.hasAttribute('data-pel-tour')) { this.startTour(); return; }
       if (b.hasAttribute('data-pel-go') && this.loadingMates) return;
+      // (una sola vez: con un doble clic, la salida arrancaba dos veces y una segunda chapa se quedaba flotando en la cancha. 22 dic 2026)
+      if (b.hasAttribute('data-pel-go')) { if (this.saliendo) return; this.saliendo = true; }   // (hasta que el panel se vuelva a abrir)
       if (b.hasAttribute('data-pel-go')) {   // (antes de la presentación, la elección de material; en el peloteo y en las pruebas, sin ella)
         this.audio.ensure();
         const sigue = () => { if (!this.active) return; if (this.game.mode === 'match' && !window.__autoWin && !(navigator.webdriver && !window.__material)) this.eleccion().then(() => this.active && this.vsThenPlay()); else { this.hud.closePanel(); this.vsThenPlay(); } };
@@ -1016,7 +1019,7 @@ export class PelotaMatch {
       if (C.tB != null && C.t - C.tB > 1.6) this.chapaCere();
     } else if (C.fase === 'vuelve') {
       const S = this.slide || {}, quietos = !Object.keys(C.pts).length && Object.values(S).every(s => Math.hypot(s.ox, s.oz) < 0.05);
-      if ((quietos && this.juecesCere('listos')) || C.t - C.t0 > 9) this.finCere(false);
+      if ((quietos && this.juecesCere('fuera')) || C.t - C.t0 > 9) this.finCere(false);
     }
   }
   // (todos en su sitio: los pelotaris y el juez del 7 saludan a la grada, que aplaude; el del 4 enseña la chapa)
