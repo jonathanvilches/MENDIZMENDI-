@@ -37,8 +37,9 @@
  {
   "fuente": "src/data/botilleroFrases.js",
   "json": "botilleroFrases.json",
-  "kb": 20,
+  "kb": 42,
   "exporta": [
+   "APUNTE",
    "FR",
    "GOLPE_LEE",
    "LEE",
