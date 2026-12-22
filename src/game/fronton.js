@@ -274,10 +274,13 @@ const quitaBotillero = (r) => { r.obj.parent?.remove(r.obj); r.dispose?.(); cons
 const _vsF = new THREE.Frustum(), _vsM = new THREE.Matrix4(), _vsS = new THREE.Sphere();
 const seVeSentado = (m) => { const c = camManos; if (!c?.projectionMatrix || !m) return true; _vsM.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); _vsF.setFromProjectionMatrix(_vsM);
   m.getWorldPosition(_vsS.center); _vsS.center.y += 0.7; _vsS.radius = 1.3; return _vsF.intersectsSphere(_vsS); };
-const vivoSentado = (a, dt, bola = null) => { if (a.sentadoRig && a.sentado?.visible) {
+// (siempre: mientras se levanta o se sienta —transicionSentado, que se pone encima de esta postura—, se rehace aunque su silla quede fuera: con el cuerpo ya
+// asomando por el borde, la postura no se rehacía y el movimiento de levantarse se sumaba sobre sí mismo, 13° de espalda en cada imagen. 22 dic 2026,
+// tools/prueba-ritmo.mjs, R5)
+const vivoSentado = (a, dt, bola = null, siempre = false) => { if (a.sentadoRig && a.sentado?.visible) {
   // (la reacción que espera su momento: reaccionaBotilleros)
   const P = a.pendiente; if (P && (P.t -= dt) <= 0) { a.pendiente = null; const c = a.sentadoRig.char; if (!/^(Aplaude|Lamenta)$/.test(c.oneShot?.name || '')) c.playOnce(P.g, P.d, false, 'Sienta'); }
-  if (!seVeSentado(a.sentado)) return;
+  if (!siempre && !seVeSentado(a.sentado)) return;
   a.sentadoRig.update(dt, 0, true, 0); enderezaSentado(a, bola, dt); } };
 // LOS BOTILLEROS, SENTADOS NORMAL (13 dic 2026; el autor: «No entiendo muy bien la postura de los botilleros así como medio agachada… quiero que se
 // sienten normal, no que se sienten agachados»). El «Chair Sit Idle» de Meshy los dejaba echados hacia delante, con los codos casi en las rodillas.
@@ -826,6 +829,8 @@ function transicionSentado(a, u) {
   // (escondida, el motor no la recoloca —runtime.js, marcaRecolocar—: aquí sí, que de ella sale adónde va la cadera)
   o.position.copy(T.P); o.rotation.y = a.yawSilla; o.matrixWorldAutoUpdate = true; o.updateMatrixWorld(true);
   const Hend = BP.Hips.getWorldPosition(new THREE.Vector3());
+  // (cómo tiene ahora mismo las piernas sentado —su animación no para—: a eso se llega al sentarse del todo; abajo)
+  const AHORA = PIERNAS_T.filter(k => BS[k]).map(k => [BS[k], BS[k].quaternion.clone(), BS[k].position.clone()]);
   // (las piernas y la cadera, desde las de sentado de cada fotograma: así no se van sumando los giros)
   for (const [k, v] of T.base) { BS[k].quaternion.copy(v.q); BS[k].position.copy(v.p); }
   const sm = THREE.MathUtils.smoothstep, hx = sm(u, 0.12, 0.62), hy = sm(u, 0.34, 1);
@@ -857,6 +862,9 @@ function transicionSentado(a, u) {
     }
     ft.parent.getWorldQuaternion(_tQ).invert(); ft.quaternion.copy(_tQ.multiply(T.qF[L])); ft.updateMatrixWorld(true);
   }
+  // (casi sentado, las piernas acaban como las tiene su animación en ese momento, no como las tenía al levantarse: al terminar saltaban 20° en una imagen. 22 dic
+  // 2026, prueba-ritmo)
+  { const w = 1 - sm(u, 0, 0.22); if (w > 0) for (const [b, q, p] of AHORA) { b.quaternion.slerp(q, w); b.position.lerp(p, w); } s.updateMatrixWorld(true); }
   // (lo que ha tocado de la espalda y los brazos lo apunta como suyo enderezaSentado, para no sumarlo otra vez en el fotograma siguiente)
   if (BSm) for (const [b, m] of BSm) m.puesto.copy(b.quaternion);
 }
@@ -882,8 +890,8 @@ function charlaBotillero(a, dt, bola, M) {
     if (s && a.sentadoRig) {
       if (C.t <= dt * 1.01 && !sube) { s.visible = true; o.visible = false; }
       if (sube && C.t <= dt * 1.01) { o.visible = false; s.visible = true; }
-      a.update(dt, 0, true, 0); vivoSentado(a, dt); transicionSentado(a, u);
-      if (k >= 1) { sueltaTransicion(a); if (sube) { s.visible = false; o.visible = true; o.position.copy(a.silla); o.rotation.y = a.yawSilla; sig('va'); } else finCharla(a); }
+      a.update(dt, 0, true, 0); vivoSentado(a, dt, null, true); transicionSentado(a, u);
+      if (k >= 1) { if (sube) sueltaTransicion(a); if (sube) { s.visible = false; o.visible = true; o.position.copy(a.silla); o.rotation.y = a.yawSilla; sig('va'); } else finCharla(a); }
     } else {
       // (los botilleros de antes, sin esqueleto en la figura sentada: como antes, uno u otro)
       if (sube && C.t <= dt * 1.01) { o.position.copy(a.silla); o.rotation.y = a.yawSilla; }

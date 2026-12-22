@@ -67,12 +67,14 @@ const CAM_JUEGO = { fov: 54, atras: 7.6, alto: 5.2, lado: 1.1, fovP: 62, atrasP:
 // Con 34° y a 9 m, lo de arriba del frontis se salía de la pantalla. Medido en el juego con tu pelotari de los 6 a los 30 m: a
 // 12,5 m detrás, 7,2 de alto y 44° mirando a 2,6 m, la raya de arriba del frontis queda siempre dentro —del 69 al 92 % de la
 // mitad de arriba— y tu pelotari, entero, con los pies sobre los botones)
+// (ALTO_FRONTIS: hasta qué altura del frontis se tiene que ver siempre jugando, en metros; encuadra)
+const ALTO_FRONTIS = 7;
 const CAM_NUEVO = { atras: 12.5, alto: 7.2, atrasP: 15.0, altoP: 8.8, mira: 2.6, miraP: 2.6, lejos: 10, fov: 44, fovP: 52, fovPlano: 50, fovPlanoP: 58 };
 // (la cámara de juego, tranquila: cuánto queda de cada movimiento de antes —1, todo; 0, nada— y lo deprisa que sigue)
 // (sube y subeMax: lo que sube cuando el que golpea está más al fondo que tú; largo: al irse la pelota al fondo; abre: con el
 // peloteo largo; ladoMira y ladoCam: cómo sigue la pelota de lado; golpe: el acercamiento con cada golpe fuerte; inclina: la
 // inclinación; esprint: lo que se abre al esprintar; sigue: lo deprisa que va a su sitio)
-const CALMA = { sube: 0.1, subeMax: 1.4, largo: 0.5, abre: 0.35, ladoMira: 0.16, ladoCam: 0.05, golpe: 0, inclina: 0, esprint: 0.4, sigue: 3.8 };
+const CALMA = { sube: 0, subeMax: 0, largo: 0.5, abre: 0.35, ladoMira: 0.16, ladoCam: 0.05, golpe: 0, inclina: 0, esprint: 0.4, sigue: 3.8 };
 // (el plano de la tele, de lado: a cuántos metros de la raya de la contracancha, a qué altura, cuánto por delante del punto que
 // sigue y su apertura; solo en la repetición y entre tantos)
 const TELE = { lado: 3.2, alto: 7.4, adelanta: 1.0, fov: 54, fovP: 70 };
@@ -299,9 +301,10 @@ export class PelotaMatch {
   // la cámara, donde cabe (PelotaCourt.camTecho y camZMax): si no cabe más atrás, sube lo que le sobra; y nunca por encima
   // de la cubierta ni de su estructura. Antes, en las pelotas largas y en el plano desde lo alto, subía hasta 12-16 m y,
   // con cubierta, la estructura tapaba la imagen entera; o retrocedía hasta meterse en una casa de detrás del rebote
-  cabe(p, l) {
+  // (jugando —juego—, no sube: se queda donde cabe y encuadra la baja; el plano cenital que no gustaba salía de aquí. 22 dic 2026)
+  cabe(p, l, juego = false) {
     const C = this.court, over = p[2] - Math.min(COURT.L + 11, C.camZMax ?? Infinity);
-    if (over > 0) { p[2] -= over; p[1] += over * 0.32; if (l) l[2] -= over * 0.4; }
+    if (over > 0) { p[2] -= over; if (!juego) { p[1] += over * 0.32; if (l) l[2] -= over * 0.4; } }
     p[1] = Math.min(p[1], C.camTecho ?? Infinity);
     // (Y A LO ANCHO, DENTRO DE LO QUE HAY —16 dic 2026, noche; el autor, con su vídeo: «había planos raros… revisar los planos de los
     // frontones para ver si tienen coherencia y… que la cámara no impida jugar»—: el plano de la tele, en la repetición y entre tantos, se
@@ -348,11 +351,18 @@ export class PelotaMatch {
   // cerca, la cámara baja a un plano por encima del hombro (el campo se abre aparte: cercaK, en el fov) y, si aún no
   // cabe, mira más abajo hasta que sus pies quedan dentro. zP: a qué fondo está el pelotari que hay que ver; borde: hasta
   // dónde pueden bajar sus pies en la pantalla (0, el centro; 1, el borde de abajo). Devuelve a cuánto queda de él
+  // (EL FRONTIS, SIEMPRE A LA VISTA —22 dic 2026; el autor, con una captura: «este es el plano de cámara que no me gusta, no quiero que cuando la
+  // pelota vaya hacia atrás la cámara suba hasta un cenital del jugador, necesito que se vea el frontón para golpear»—. Al no caber más atrás, la
+  // cámara subía lo que le faltaba y luego miraba hasta 60 grados hacia abajo para que cupieran los pies: solo se veía suelo. Ahora, cuanto más cerca
+  // está de él, más BAJA —detrás de su cabeza, que queda por debajo del frontis—; mira hacia abajo lo justo para sus pies y nunca tanto que se
+  // pierda el frontis hasta ALTO_FRONTIS metros; y si las dos cosas no caben, el campo se abre lo que falte: faltaFov, en grados)
   encuadra(p, l, zP, fov, borde, baja = true) {
-    const d = p[2] - zP; if (!(d > 0.3)) return d;
-    if (baja) p[1] = Math.min(p[1], 3.3 + Math.max(0, d - 2.8) * 0.72 + Math.max(0, d - 6) * 2);
-    const lim = Math.atan(borde * Math.tan(fov * Math.PI / 360)), aP = Math.atan2(p[1] - 0.05, d), aL = Math.atan2(p[1] - l[1], Math.max(1, p[2] - l[2])), falta = aP - aL - lim;
-    if (falta > 0) l[2] = p[2] - Math.max(1, (p[1] - l[1]) / Math.tan(Math.min(1.05, aL + falta)));   // (como mucho, 60 grados hacia abajo)
+    const d = p[2] - zP; this.faltaFov = 0; if (!(d > 0.3)) return d;
+    if (baja) p[1] = Math.min(p[1], 2.3 + Math.max(0, d - 2.5) * 0.36 + Math.max(0, d - 6) * 0.62);
+    const tf = Math.tan(fov * Math.PI / 360), D = Math.max(1, p[2] - l[2]), aL = Math.atan2(p[1] - l[1], D);
+    const min = Math.atan2(p[1] - 0.05, d) - Math.atan(borde * tf), max = Math.atan(0.84 * tf) - Math.atan2(ALTO_FRONTIS - p[1], Math.max(4, p[2]));
+    const a = Math.min(max, Math.max(min, aL)); if (min > max) this.faltaFov = Math.min(14, (min - max) * 180 / Math.PI * 1.15);
+    if (Math.abs(a - aL) > 1e-5) l[1] = p[1] - D * Math.tan(a);
     return d;
   }
   // dónde empieza ese plano, en el mundo (el vuelo de la llegada acaba justo ahí): posición, a dónde mira y apertura
@@ -626,7 +636,7 @@ export class PelotaMatch {
   // (la cara de cada pelotari en su aro del marcador: la misma figura que en el rótulo del tanto)
   caraMarcador({ id, side, name }) {
     const c = this._caras ||= {}, k = `${id}|${name}|${this.cols[side]}`;
-    return c[k] ??= !name ? '' : estiloElegido() === 'nuevo' ? `<img src="${figuraDe(this.cols[side] === 'rojo' ? 'rojo' : 'azul', splitName(name).name, id === 'you')}" alt="" draggable="false">` : this.o.vsImg?.fig?.(splitName(name).name, this.cols[side]) || '';
+    return c[k] ??= !name ? '' : estiloElegido() === 'nuevo' ? `<img src="${figuraDe(this.cols[side] === 'rojo' ? 'rojo' : 'azul', splitName(name).name, id === 'you')}" alt="" draggable="false" data-aro>` : this.o.vsImg?.fig?.(splitName(name).name, this.cols[side]) || '';
   }
   retoMarcador() { const g = this.game, [n, v] = this.retoLado(); this.hud.setNames?.(this.label('you'), n); this.hud.setScore(g.retoValor(), v, this.srv(), this.retoLabel()); }
   srv() { return this.saqueVisto ? this.game.server : null; }
@@ -2302,8 +2312,6 @@ export class PelotaMatch {
     this.vigia(dt);
     // (el aplauso del saque del tanto de partido: la grada sigue aplaudiendo, también a la vista, mientras se va a sacar; se
     // apaga si se pausa o el saque no llega a darse)
-    // (las palmas de la grada que empuja —súper golpe—: solo mientras se pelotea; en la pausa, al repetirse el tanto o al salir, se callan)
-    if (this.empujeT != null && (this.paused || this.game?.phase !== 'rally')) { this.paraEmpuje?.(0.8); this.paraEmpuje = null; this.empujeT = null; }
     if (this.paraAplausoSaque) {
       if (this.paused || !/^serve/.test(this.game?.phase || '')) { this.paraAplausoSaque(0.8); this.paraAplausoSaque = null; }
       else if (this.t - (this.apsT ?? -9) > 1.8) { this.apsT = this.t; this.o.onEvent?.({ type: 'aplausoSaque' }); }
@@ -2340,8 +2348,6 @@ export class PelotaMatch {
     // (el golpe que ha salido solo con el botón mantenido —el rescate, game.js—: la carga ya se ha gastado; al soltar, no hay otro golpe)
     for (const e of ev) if (e.type === 'hit' && e.who === 'you' && this.input.charge) this.input.charge = null;
     for (const e of ev) { this.onEvent(e); this.o.onEvent?.(e); }
-    // (la grada que empuja sigue en pie mientras dure el tanto: game.js SUPER.empuje)
-    if (this.empujeT != null && this.t - this.empujeT > 2.4) { this.empujeT = this.t; this.o.onEvent?.({ type: 'grada', dur: 2.8, lado: null }); }
     this.draw(dt); if (!this.paused) this.record(dt);   // (en pausa no se graba: la repetición sería una imagen quieta)
     this.sobreTi(dt); this.hud.tick(dt); this.court.tick(dt);
     return this.active;
@@ -2434,16 +2440,9 @@ export class PelotaMatch {
         break;
       }
       case 'descansoFin': if (this.desc) this.desc.fin = this.t; break;
-      // (el súper golpe: la emoción, llena —GOLPE pasa a SÚPER y un aviso corto, con cómo se usa—; y desde el décimo golpe del tanto, la
-      // grada en pie y dando palmas hasta que se canta, con su rótulo: game.js SUPER)
+      // (el súper golpe: la emoción, llena —GOLPE pasa a SÚPER y un aviso corto, con cómo se usa—: game.js SUPER)
       case 'superListo': { const S = t.superTxt || TEXT.es.superTxt; if (this._sup?.uso > 0) this.hud.golpe(S.listo, this.cols.you, true);   /* (la primera vez lo dice el consejo, ayudaSuper: no las dos cosas) */ try { navigator.vibrate?.([12, 60, 12]); } catch (er) { /* sin vibración */ } break; }
-      case 'empuje': {
-        const S = t.superTxt || TEXT.es.superTxt; this.hud.golpe(S.empuja, this.cols.you, true);
-        this.paraEmpuje?.(0.3); this.paraEmpuje = A.aplausoSostenido?.(0.5) || null; if (!this.paraEmpuje) A.aplauso(0.7, 3.6);
-        A.mood(0.55, 0.6); this.empujeT = this.t; this.o.onEvent?.({ type: 'grada', dur: 2.8, lado: null });
-        if (this.com?.on) this.decir(this.com.empuja(), 500, true);
-        break;
-      }
+      case 'empuje': A.mood(0.6, 0.7); break;   // (el peloteo largo: el rugido de la grada sube, sentados y sin palmas; game.js SUPER)
       case 'whiff': if (this.t - (this.lastSwing.you || -9) > 0.4) this.lastSwing.you = this.t; if (g.mode === 'rally' && !e.libre) this.hud.quality(e.early ? (t.quality.early || TEXT.es.quality.early) : t.quality.whiff, '', 'whiff'); break;   // (pronto o tarde: solo entrenando)
       case 'claim': this.hud.quality((t.pairs || TEXT.es.pairs).claim); break;   // (pides la pelota de tu compañero)
       // (la chapa: su destello, sin sacudir la cámara ni sonar: el «¡clonc!» del fallo no gustaba; el fallo se oye en los
@@ -2465,7 +2464,6 @@ export class PelotaMatch {
         break;
       }
       case 'call': {
-        if (this.paraEmpuje) { this.paraEmpuje(1.2); this.paraEmpuje = null; } this.empujeT = null;   // (la grada que empujaba: se acaban las palmas)
         if (this.rey && g.mode === 'match') this.reyTanto(e);   // (el rey de la pista: la corona y la rotación)
         this.jPend = null;   // (el golpe pendiente de comentar ya no se comenta: el tanto ha acabado)
         this.lastWin = e.winner; this.lastFinal = !!e.final; this.planoT = this.t;
@@ -2821,7 +2819,7 @@ export class PelotaMatch {
       if (lat > -0.45) base = base.replace(/L$/, '') + 'L';
     }
     const iz = base.endsWith('L') ? 'L' : '';
-    const aDcha = gancho || (c.aire && quiereGancho(aim, c.y, c.x));   // (y la de la pared izquierda, de aire: game.js, quiereGancho)
+    const aDcha = gancho || (c.aire && quiereGancho(aim, c.y, c.x, who === 'you' && !this.game?.autoplay));   // (y la de la pared izquierda, de aire: game.js, quiereGancho)
     // (la cortada es de derecha; junto a la pared, de izquierda —golpe normal de izquierda, que de cortada de izquierda no hay gesto—: enPared)
     if (req === 'cortada') return c.aire && aDcha ? ganchoMano() : enPared(c.x) ? base : 'Cortada';
     if (req === 'dejada') return (c.y < 0.45 ? 'DejadaBaja' : 'Dejada') + iz;
@@ -3039,7 +3037,7 @@ export class PelotaMatch {
     const toV = h?.toVolley, airNow = h?.volea && toV != null && toV > -0.05;
     this.hud.timing(h?.yourTurn ? (airNow ? toV : h.toIdeal) : null);
     // (de aire, GANCHO si apuntas a la derecha y VOLEA si no: lo que va a salir, pideGancho. Antes, gancho toda la alta)
-    const aimL = this.input.charge ? this.input.lastAim : this.aimNow(true), ganchoL = !!h?.volea && quiereGancho(aimL, g.ball.p.y, g.ball.p.x);
+    const aimL = this.input.charge ? this.input.lastAim : this.aimNow(true), ganchoL = !!h?.volea && quiereGancho(aimL, g.ball.p.y, g.ball.p.x, !g.autoplay);
     const T1 = this.txt; this.hud.hitLabel(ganchoL ? (T1.hitGancho || TEXT.es.hitGancho) : h?.volea ? (T1.hitVolley || TEXT.es.hitVolley) : T1.hit);
     // consejos: solo en el peloteo de entrenar, el primer medio minuto de los dos primeros; en los partidos, ninguno (el
     // autor no quiere que en cada golpe se explique cómo se juega: ensuciaba la vista)
@@ -3293,7 +3291,10 @@ export class PelotaMatch {
       // (con lo que se mueve la figura al colocarse para el golpe —MANO_A—: si se echa atrás para que la pelota le quede delante, las
       // piernas andan hacia atrás, no hacia delante sin moverse del sitio)
       const LgV = this.estira?.[who], PV = LgV && Math.hypot(LgV.vx, LgV.vz) > 0.25 ? (() => { const vx = (P.vx || 0) + LgV.vx, vz = (P.vz || 0) + LgV.vz; return { vx, vz, yaw: P.yaw, yawMeta: P.yawMeta, speed: Math.hypot(vx, vz) }; })() : P;
-      const back = (PV.speed || 0) > 0.4 && (PV.vx * Math.sin(PV.yaw) + PV.vz * Math.cos(PV.yaw)) < -0.35 * PV.speed;
+      // (CON MARGEN —22 dic 2026; la prueba de los ritmos: «el rival tiembla 6 veces en 21 s»—: yendo despacio, casi de lado, la cuenta pasaba el
+      // límite y volvía de una imagen a otra, y las piernas y los brazos daban un paso atrás y otro adelante. Ya hacia atrás, sigue hasta que de
+      // verdad deja de ir hacia atrás)
+      const At = this.atrasDe ||= {}, era = !!At[who], back = At[who] = (PV.speed || 0) > (era ? 0.2 : 0.4) && (PV.vx * Math.sin(PV.yaw) + PV.vz * Math.cos(PV.yaw)) < (era ? -0.08 : -0.35) * PV.speed;
       // (esprint: solo entonces el cuerpo se echa hacia delante, glbChar.js; tú, con el botón ESPRINT o Mayúsculas; los que
       // lleva la máquina, en sus arrancadas. El autor, 2 dic 2026: «solo quiero que el cuerpo se eche hacia adelante cuando es
       // sprint, sino que haga una carrera normal»)
@@ -3632,7 +3633,7 @@ export class PelotaMatch {
     { const vz = g.phase === 'rally' && Number.isFinite(you.vz) ? Math.max(0, you.vz) : 0, h0 = this.huyeK || 0;
       this.huyeK = h0 + (vz - h0) * Math.min(1, dt * (vz > h0 ? 10 : 2.5)); }
     const huye = this.huyeK;
-    lp[2] += huye * 0.34; lp[1] += huye * 0.07; ll[2] += huye * 0.2;
+    lp[2] += huye * 0.34; ll[2] += huye * 0.2;
     // (AL FONDO, LA ACCIÓN MÁS CERCA —21 dic 2026, noche; el autor: «la visión de cámara… esta que está ahora no me termina de encajar del
     // todo. La que estaba antes me gustaba mucho más», «la de mientras juegas»—. La cámara de juego es la misma desde el 12 dic, pero desde
     // que el frontón mide 36 m —19 dic— los tantos se juegan más atrás: tu pelotari pasa de los 18-20 m del frontis a 26-30 y, con la cámara
@@ -3651,7 +3652,7 @@ export class PelotaMatch {
     // y con un peloteo largo, poco a poco un plano más abierto, como en la tele cuando el tanto se alarga
     const abre = this.camDyn ? Math.max(0, Math.min(1, ((this.rallyN || 0) - 5) / 6)) * (g.phase === 'rally' ? 1 : 0) : 0;
     this.abreK = (this.abreK || 0) + (abre - (this.abreK || 0)) * Math.min(1, dt * 1.5);
-    { const L2 = this.largoK * CALMA.largo, A2 = this.abreK * CALMA.abre; lp[2] += L2 * 7 + A2 * 2.5; lp[1] += L2 * 2.8 + A2 * 1.6; ll[2] += L2 * 9; ll[1] -= L2 * 0.2; }
+    { const L2 = this.largoK * CALMA.largo, A2 = this.abreK * CALMA.abre; lp[2] += L2 * 7 + A2 * 2.5; lp[1] += A2 * 1.6; ll[2] += L2 * 7; }   // (retrocede, sin subir ni mirar al suelo: el autor, 22 dic 2026)
     // los cambios de plano (con la cámara dinámica): tras cada tanto, mientras se canta, un plano distinto del de juego,
     // uno cada vez: desde la contracancha a la altura de la grada, desde el frontis de cara a los pelotaris o desde lo
     // alto. Es un corte de verdad (sin deslizar), y al sacar se vuelve de golpe al de juego
@@ -3721,7 +3722,7 @@ export class PelotaMatch {
     // frontis y un poco hacia la pelota. Si la pelota se va al fondo, retrocede y sube un poco para verla llegar
     if (this.plano === 'detras' && !this.tour && !corte && !saqueRv && !ritoRv && ['rally', 'serveWait', 'servePrep', 'point'].includes(g.phase)) {
       const B = g.ball, bx = Number.isFinite(B.p.x) ? Math.max(-COURT.W * 0.5, Math.min(COURT.W * 0.5, B.p.x)) : you.x, L2 = this.largoK || 0;
-      lp[0] = you.x * 0.85 + (portrait ? 0.5 : 0.9); lp[1] = (portrait ? 3 : 2.35) + L2 * 1.6 + huye * 0.05; lp[2] = you.z + (portrait ? 5.2 : 4) + L2 * 4 + huye * 0.3;   // (y se adelanta a ti si corres hacia el fondo, como el plano general)
+      lp[0] = you.x * 0.85 + (portrait ? 0.5 : 0.9); lp[1] = (portrait ? 3 : 2.35) + L2 * 0.5; lp[2] = you.z + (portrait ? 5.2 : 4) + L2 * 4 + huye * 0.3;   // (y se adelanta a ti si corres hacia el fondo, como el plano general)
       ll[0] = you.x * 0.45 + bx * 0.35; ll[1] = 1.7 + Math.max(0, Math.min(2.5, (B.p.y || 0) - 1.5)) * 0.2; ll[2] = you.z - 11 + L2 * 6 + huye * 0.2;
       this.detrasOn = true;
     } else this.detrasOn = false;
@@ -3809,13 +3810,13 @@ export class PelotaMatch {
       dyn = kk * CALMA.golpe; this.roll += ((Math.max(-1, Math.min(1, -(B.v?.x || 0) / 14)) * 0.018 * CALMA.inclina) - this.roll) * Math.min(1, dt * 3);
     } else this.roll += (0 - this.roll) * Math.min(1, dt * 4);
     if (this.kick > 0) this.kick = Math.max(0, this.kick - dt * 2.2);
-    this.cabe(lp, ll);
+    const juego = !enPlano && !this.fijaOn && !this.tour && !this.tossCam && !this.entraPl && !this.charlaTOn && ['rally', 'serveWait', 'servePrep', 'point'].includes(g.phase);
+    this.cabe(lp, ll, juego);
     // (los planos de juego: tu pelotari, o el que va a golpear si está más al fondo, siempre en cuadro: encuadra)
     // (zP: a qué fondo está el que hay que ver; en el plano de detrás, siempre tú)
-    const juego = !enPlano && !this.fijaOn && !this.tour && !this.tossCam && !this.entraPl && !this.charlaTOn && ['rally', 'serveWait', 'servePrep', 'point'].includes(g.phase);
     // (borde: en el plano general, 0,8: justo por debajo de donde ya caen sus pies en el plano de siempre, que así no cambia)
-    const borde = this.detrasOn ? 0.9 : 0.8, zP = this.detrasOn ? you.z : cz; let cerca = 0, dT = 0;
-    if (juego) { dT = this.encuadra(lp, ll, zP, this.cam.fov, borde); cerca = this.detrasOn ? Math.max(0, Math.min(1, (3.6 - dT) / 1.2)) : Math.max(0, Math.min(1, (6.8 - dT) / 3.4)); }
+    const borde = this.detrasOn ? 0.9 : 0.8, zP = this.detrasOn ? you.z : cz; let cerca = 0, dT = 0, falta = 0;
+    if (juego) { dT = this.encuadra(lp, ll, zP, this.cam.fov, borde); falta = this.faltaFov; cerca = this.detrasOn ? Math.max(0, Math.min(1, (3.6 - dT) / 1.2)) : Math.max(0, Math.min(1, (6.8 - dT) / 3.4)); }
     this.cercaK = (this.cercaK || 0) + (cerca - (this.cercaK || 0)) * Math.min(1, dt * 4);
     // LA CÁMARA DEL REBOTE (19 de noviembre de 2026; el autor: «la cámara debería cambiar para ver cómo la pelota llega hasta
     // el final o al rebote para poder golpear la pelota… que se pueda golpear y seguir jugando»). Cuando la pelota que te
@@ -3835,7 +3836,11 @@ export class PelotaMatch {
         const zr = COURT.REBOTE, bx = Math.max(-COURT.W / 2, Math.min(COURT.W / 2, B.p.x || 0)), px = Number.isFinite(you.x) ? you.x : 0;
         let fz = zr + (portrait ? 5.6 : 4.4), fy = portrait ? 7.2 : 6; const tope = C.camZRebote ?? Infinity;
         if (fz > tope) { fy += (fz - tope) * 0.5; fz = tope; }   // (en el Labrit no cabe tan atrás: algo más alta)
-        const fp = [px * 0.3 + bx * 0.1 + (portrait ? 0.4 : 0.6), Math.min(fy, C.camTecho ?? Infinity), fz], fl = [px * 0.25 + bx * 0.1, portrait ? 0.8 : 0.9, zr - (portrait ? 9 : 8)];   // (con el campo algo más abierto, fov: se ve el suelo hasta la misma pared y el frontis entero)
+        // (con la misma regla que el plano de juego: baja, detrás del que esté más al fondo —tú o la pelota—, y con el frontis a la vista; antes, a 6 m
+        // de alto y mirando a 12 m, solo se veía suelo. El campo, algo más abierto: fov)
+        const zB = Math.max(Number.isFinite(you.z) ? you.z : 0, Math.min(zr - 0.8, Number.isFinite(B.p.z) ? B.p.z : 0));
+        const fp = [px * 0.3 + bx * 0.1 + (portrait ? 0.4 : 0.6), Math.min(fy, C.camTecho ?? Infinity), fz], fl = [px * 0.25 + bx * 0.1, CJ.mira, fz - 14];
+        this.encuadra(fp, fl, zB, this.cam.fov, 0.86); falta = Math.max(falta * (1 - this.fondoK), this.faltaFov * this.fondoK);
         const f = this.fondoK, e = f * f * (3 - 2 * f);
         for (let i = 0; i < 3; i++) { lp[i] += (fp[i] - lp[i]) * e; ll[i] += (fl[i] - ll[i]) * e; }
       } }
@@ -3848,10 +3853,10 @@ export class PelotaMatch {
     // falta. Solo cuando ya está casi en su sitio, a menos de dos metros de donde va: mientras vuela de un sitio a otro
     // (del que saca al que resta, que está al fondo) pasa por encima de los pelotaris, y ahí no hay encuadre que valga:
     // se ponía a mirar al suelo un momento. Es continuo: no da saltos)
-    if (juego && (this.fondoK || 0) < 0.05) { const a = grp.worldToLocal(wp.copy(this.camPos)), b = grp.worldToLocal(wl.copy(this.camLook)), pa = [a.x, a.y, a.z], pb = [b.x, b.y, b.z], z0 = pb[2];
+    if (juego && (this.fondoK || 0) < 0.05) { const a = grp.worldToLocal(wp.copy(this.camPos)), b = grp.worldToLocal(wl.copy(this.camLook)), pa = [a.x, a.y, a.z], pb = [b.x, b.y, b.z], y0 = pb[1];
       const w = Math.max(0, Math.min(1, 1 - (Math.abs(pa[2] - zP - dT) - 0.8) / 1.2));
       if (w > 0) { this.encuadra(pa, pb, zP, this.cam.fov, Math.min(0.93, borde + 0.08), false);
-        if (pb[2] !== z0) { b.z = z0 + (pb[2] - z0) * w; this.camLook.copy(grp.localToWorld(b)); } } }
+        if (pb[1] !== y0) { b.y = y0 + (pb[1] - y0) * w; this.camLook.copy(grp.localToWorld(b)); } } }
     this.cam.position.copy(this.camPos);
     if (this.shake > 0) { this.shake -= dt; this.cam.position.x += (Math.random() - 0.5) * this.shake * 0.25; this.cam.position.y += (Math.random() - 0.5) * this.shake * 0.25; }
     this.cam.lookAt(this.camLook);
@@ -3862,9 +3867,10 @@ export class PelotaMatch {
     // la pared tapaba la imagen con su cara de detrás, a la sombra, y la oscurecía)
     const lc = grp.worldToLocal(this.v3.copy(this.camPos)); C.reboteSeeThrough?.(lc.z > COURT.REBOTE - 2, dt);
     this.fovK = (this.fovK || 0) + (dyn - (this.fovK || 0)) * Math.min(1, dt * 10);
+    this.abreF = Math.max(0, Math.min(14, (this.abreF || 0) + (falta * 4 - (this.abreF || 0) * 0.6) * Math.min(0.1, dt)));   // (lo que falta para que quepan tus pies y el frontis: encuadra)
     { const sp = this.camDyn && !this.fijaOn && g.players.you?.sprint ? 1 : 0; this.sprintK = (this.sprintK || 0) + (sp - (this.sprintK || 0)) * Math.min(1, dt * (sp ? 4 : 6)); }   // (al esprintar, el plano se abre un poco: se nota la arrancada)
     const CJf = { ...CAM_JUEGO, ...(this.nuevoDe('you') ? CAM_NUEVO : {}), ...(window.__camVar || {}) };
-    let fov = (this.enCorte && CJf.fovPlano ? (portrait ? CJf.fovPlanoP : CJf.fovPlano) : portrait ? CJf.fovP : CJf.fov) + (g.pairs ? 4 : 0) - this.fovK * 3 - (this.hondoK || 0) * 5 * (this.enCorte || this.fijaOn || this.detrasOn ? 0 : 1) + (this.largoK || 0) * 6 * CALMA.largo + (this.enCorte ? 4 : 0) + (this.fijaOn ? 6 : 0) + (this.detrasOn ? 8 : 0) + (this.sprintK || 0) * 3.5 * CALMA.esprint + (this.cercaK || 0) * (this.detrasOn ? 6 : 10) * (1 - (this.fondoK || 0)) + (this.fondoK || 0) * (this.detrasOn ? 0 : 8);   // (por parejas, algo más abierta: cuatro pelotaris en la cancha; y con el pelotari cerca de la cámara porque no cabe más atrás, también: cercaK)
+    let fov = (this.enCorte && CJf.fovPlano ? (portrait ? CJf.fovPlanoP : CJf.fovPlano) : portrait ? CJf.fovP : CJf.fov) + (g.pairs ? 4 : 0) - this.fovK * 3 - (this.hondoK || 0) * 5 * (this.enCorte || this.fijaOn || this.detrasOn ? 0 : 1) + (this.largoK || 0) * 6 * CALMA.largo + (this.enCorte ? 4 : 0) + (this.fijaOn ? 6 : 0) + (this.detrasOn ? 8 : 0) + (this.sprintK || 0) * 3.5 * CALMA.esprint + (this.cercaK || 0) * (this.detrasOn ? 6 : 10) * (1 - (this.fondoK || 0)) + (this.fondoK || 0) * (this.detrasOn ? 0 : 8) + (this.enCorte || this.fijaOn ? 0 : this.abreF || 0);   // (por parejas, algo más abierta: cuatro pelotaris en la cancha; y con el pelotari cerca de la cámara porque no cabe más atrás, también: cercaK)
     if (this.dronOn && this.dronFov) fov = this.dronFov;   // (los planos de la grada: teleobjetivo, planoDron)
     if (this.charlaFov) fov = this.charlaFov;
     if (Math.abs(this.cam.fov - fov) > 0.01) { this.cam.fov = fov; this.cam.updateProjectionMatrix(); }
@@ -4028,7 +4034,7 @@ export class PelotaMatch {
   destroy() {
     this.reyFin(); this.reyPend = null;
     this.veloEl?.remove(); this.veloEl = null;
-    this.paraAplausoSaque?.(0.3); this.paraAplausoSaque = null; this.paraEmpuje?.(0.3); this.paraEmpuje = null; this.empujeT = null;
+    this.paraAplausoSaque?.(0.3); this.paraAplausoSaque = null;
     { const quita = (o) => { if (!o?.isObject3D) return; o.parent?.remove(o); o.traverse(m => { m.geometry?.dispose?.(); m.material?.dispose?.(); }); };
       quita(this.sillasG); this.sillasG = null; this.desc = null; this.asientos = null; }
     this.finalFin?.(); this.dianaQuita(); this.quitaCestano();

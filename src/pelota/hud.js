@@ -9,6 +9,7 @@ import { tap } from '../util/tap.js';
 import { bolaSVG } from './bola.js';
 import { pzCabecera, pzFila, PZ_ICO } from '../ui/pausa.js';
 import { cssGuia } from './guia.js';
+import { encajaCara } from '../ui/caraAro.js';
 export { esc };
 const CSS = `
 .pel-root{position:fixed;inset:0;z-index:900;pointer-events:none;font-family:var(--pel-font,'MZ Texto',sans-serif);color:#fff;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -141,7 +142,7 @@ const CSS = `
 .pel-side{display:flex;align-items:center;min-width:0}
 .ps-cab{display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;min-width:0}
 .pel-side b{font-family:var(--pel-display,'MZ Display','MZ Texto',sans-serif);font-size:var(--fs-lg);font-weight:400;line-height:1;min-width:1em;text-align:center}
-.pel-side span{flex:1;min-width:0;font:800 var(--fs-sm)/1 var(--f-cond,'MZ Texto'),sans-serif;letter-spacing:.04em;text-transform:uppercase;opacity:.95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pel-side span{flex:1;min-width:0;font:800 var(--fs-sm)/1.4 var(--f-cond,'MZ Texto'),sans-serif;letter-spacing:.04em;text-transform:uppercase;opacity:.95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pel-side[data-side=rival] span{text-align:right}
 .pel-side.pel-red .ps-cab{background:linear-gradient(180deg,#d81a72,#a8125c)}.pel-side.pel-blue .ps-cab{background:linear-gradient(180deg,#5546f2,#3b2bc4)}
 .pel-mid{display:grid;place-items:center;padding:0 12px;font:800 var(--fs-xs)/1.2 var(--f-cond,'MZ Texto'),sans-serif;color:var(--lila,#c9b2ff);text-transform:uppercase;letter-spacing:.1em;text-align:center;max-width:7em}
@@ -708,6 +709,7 @@ body.alto-contraste .pel-root .pel-btn::before{display:none}
 .ps-emo .ps-ico{flex:none;display:block;width:10px;height:10px;color:#ff5cc0;filter:drop-shadow(0 1px 1px rgba(7,2,15,.6))}
 .ps-emo>i{position:relative;flex:1;height:4px;border-radius:2px;overflow:hidden;background:rgba(10,4,26,.62);box-shadow:0 0 0 1px rgba(10,4,26,.35)}
 .ps-emo u{position:absolute;inset:0;border-radius:inherit;background:#ff3fb4;transform:scaleX(0);transform-origin:left;transition:transform .35s cubic-bezier(.22,1,.36,1)}
+.ps-emo.sube .ps-ico{animation:ps-salta .45s cubic-bezier(.22,1,.36,1)}.ps-emo.sube>i::after{content:'';position:absolute;inset:0;background:#fff;opacity:0;animation:ps-brilla .5s ease-out}@keyframes ps-salta{35%{transform:scale(1.75);color:#ffd25a}}@keyframes ps-brilla{0%{opacity:.75}100%{opacity:0}}
 .ps-emo.llena .ps-ico{color:#ffd25a}.ps-emo.llena u{animation:ps-llena .6s ease-in-out infinite alternate}@keyframes ps-llena{from{background:#ff3fb4}to{background:#ffd25a}}
 .pel-tanto>b{font-size:20px}.pel-tanto{inset:0 calc(var(--aro)/2)}   /* (la franja del tanto, de aro a aro: sus esquinas asomaban por detrás) */
 /* (a cuántos tantos: una pestañita colgada del centro, solo entre tanto y tanto —en el peloteo se quita—) */
@@ -721,7 +723,7 @@ body.alto-contraste .pel-root .pel-btn::before{display:none}
 .pel-root .pel-btn.pel-hit.super{background:linear-gradient(135deg,#ffd25a 0%,#ff9a3c 42%,#ff3fb4 100%)}
 .pel-root .pel-hit.super .pel-hl{text-shadow:0 1px 3px rgba(60,10,40,.85)}
 .pel-root .pel-hit.super>.pel-pulso{box-shadow:0 0 0 7px rgba(255,210,90,.8);animation:pel-pulso .6s infinite alternate}
-@media (prefers-reduced-motion:reduce){.ps-emo.llena u,.ps-aro.low .a-en{animation:none}.pel-root .pel-hit.super>.pel-pulso{animation:none;opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ps-emo.llena u,.ps-emo.sube .ps-ico,.ps-emo.sube>i::after,.ps-aro.low .a-en{animation:none}.pel-root .pel-hit.super>.pel-pulso{animation:none;opacity:1;transform:none}}
 .pel-root .pel-call{--sk:0deg;padding-left:34px}
 .pel-root .pel-call::before{background:rgba(10,4,26,.94);box-shadow:none}
 .pel-root .pel-call::after{left:0;width:10px;box-shadow:none}
@@ -1052,6 +1054,7 @@ export class PelotaHud {
         b.innerHTML = L.map(r => `<i class="ps-aro" data-id="${esc(r.id)}" role="img" aria-label="${en}" title="${en}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="a-pi" cx="20" cy="20" r="17.6"/><circle class="a-en" cx="20" cy="20" r="17.6" pathLength="100"/></svg><span class="ps-cara">${cara?.(r) || ''}</span></i>`).join('');
         b.classList.toggle('dos', L.length > 1); }
       for (const el of this.root.querySelectorAll('.ps-aro')) this._aro[el.dataset.id] = { el, en: el.querySelector('.a-en') };
+      this.root.querySelectorAll('.ps-cara img[data-aro]').forEach(encajaCara);   // (todas las caras, igual de grandes y centradas: ui/caraAro.js)
       this.nombres?.();
     }
     if (this._arosOn !== true) { this._arosOn = true; for (const b of cajas) b.hidden = false; this.nombres?.(); }
@@ -1208,6 +1211,9 @@ export class PelotaHud {
     const b = this._hb ||= this.$('.pel-hit'), e = this._emoEl ||= this.$('.ps-emo'); if (!b || !e) return;
     const k = v == null ? 'no' : Math.round(Math.min(1, v) * 50) + (listo ? 'L' : ''); if (this._emoK === k) return; this._emoK = k;
     const L = !!listo && v != null, T = this.txt.superTxt?.boton || 'Súper golpe';
+    // (cada golpe tuyo que la llena, un latido: la ★ salta y la barra se enciende un instante. Es lo que cuenta la emoción desde que la grada ya no se
+    // levanta a dar palmas; el autor, 22 dic 2026)
+    if (v != null && v > (this._emoV ?? v) + 0.004) { e.classList.remove('sube'); void e.offsetWidth; e.classList.add('sube'); } this._emoV = v;
     e.hidden = v == null; e.classList.toggle('llena', L);
     if (v != null) e.querySelector('u').style.transform = `scaleX(${Math.round(Math.min(1, v) * 50) / 50})`;
     if (this._super !== L) { this._super = L; b.classList.toggle('super', L); b.setAttribute('aria-label', L ? T : this.txt.hit); this.hitLabel(this._hlPide || this.txt.hit); }

@@ -56,8 +56,13 @@ const _qBoca = new THREE.Quaternion(), _ejeBoca = new THREE.Vector3(1, 0, 0);   
 // de giro, que se sacan del brazo al final—; y los del golpe, que cerca del contacto van sueltos)
 const LOCO = ['Walk', 'Paseo', 'Run', 'Sprint', 'LateralL', 'LateralR', 'ShuffleL', 'ShuffleR'];   // (los clips de andar y correr)
 const PIERNA = /(UpLeg|Leg|Foot|ToeBase)$/, HUESOS_FLUIDOS = /(Hips|Spine\d?|Neck|Head|Shoulder|Arm|ForeArm|Hand|UpLeg|Leg|Foot|ToeBase)$/, DEL_GOLPE = /(Spine\d?|Shoulder|Arm|ForeArm|Hand)$/, TIRON_JUEGO = 28,
-  PASO_FLUIDO = 1 / 70;   // (lo mínimo entre los dos instantes con que _sinTirones mide el movimiento de un hueso, en segundos)
-const _sp = new THREE.Quaternion(), _sd = new THREE.Quaternion();
+  PASO_FLUIDO = 0.01, MUELLE_TIRON = 38;   // (_sinTirones: en cuánto se pone al día la velocidad de cada hueso, en segundos, y lo deprisa que se va un salto)
+const _sp = new THREE.Quaternion(), _sd = new THREE.Quaternion(), _gd = new THREE.Vector3(), _ge1 = new THREE.Vector3(), _ge2 = new THREE.Vector3();
+// (un giro como eje por ángulo, en radianes y por el camino corto; y al revés)
+const giroDe = (v, q) => { const s = Math.hypot(q.x, q.y, q.z), k = s < 1e-9 ? 2 * Math.sign(q.w || 1) : 2 * Math.atan2(s * Math.sign(q.w || 1), Math.abs(q.w)) / s; return v.set(q.x * k, q.y * k, q.z * k); };
+// (lo que el giro de esta imagen —_gd— se sale de seguir a la velocidad w durante dt, pudiendo frenar hasta «frena»; en v, y su tamaño)
+const seSale = (v, w, dt, frena) => { const n = w.lengthSq() * dt, s = n > 1e-9 ? Math.max(1 - frena, Math.min(1, _gd.dot(w) / n)) : 1; return v.copy(_gd).addScaledVector(w, -dt * s).length(); };
+const giraEn = (q, v) => { const a = v.length(), k = a < 1e-9 ? 0.5 : Math.sin(a / 2) / a; return q.set(v.x * k, v.y * k, v.z * k, Math.cos(a / 2)); };
 // (los pies en el suelo, _pisaSuelo: los movimientos en que el pie más bajo no tiene por qué pisar en cada imagen —la carrera,
 // que vuela entre zancada y zancada: ahí pisa lo más bajo de cada zancada—; y en los que el apoyo es otro —la estirada, que
 // acaba tumbado; el salto de celebrar, y el de rodillas, que se apoya en ellas—: ahí solo se sube lo que se meta en el suelo)
@@ -1915,9 +1920,14 @@ export class GlbChar {
       else if (gn !== 'Idle' && this.actions.Walk) { want = 'Walk'; scale = v0W ? ts * Math.min(1.12, Math.max(0.24, v / v0W)) : ts * (gait ? gait(v, 'Walk') : Math.max(0.35, v / WALK_REF)) * (this.actions.Walk.getClip().userData?.ritmo || 1); }
       else if (this.talking && this.actions.Talk) want = 'Talk';
       if (want !== 'Walk' && want !== 'Paseo' && want !== 'Run' && want !== 'Sprint' && !lat) scale *= (this.clipExtras[want]?.rate || 1) * this.idleRate;
-      else if (this.back) scale = -scale;   // hacia atrás sin darse la vuelta (el pelotari, mirando al frontis): el paso al revés
+      // (los pasos de lado, no: ya van hacia su lado, y al revés andaban hacia el otro)
+      else if (this.back && !lat) scale = -scale;   // hacia atrás sin darse la vuelta (el pelotari, mirando al frontis): el paso al revés
       this.play(want);
-      if (this.current) this.current.timeScale = scale;
+      // (EL PASO NO CAMBIA DE SENTIDO DE GOLPE —22 dic 2026; el autor: «lo más fluido y armónico posible, evitando movimientos robóticos»—. De
+      // andar hacia delante a hacia atrás, el ritmo del paso iba de 0,4 a -0,4 en una imagen y, dudando, volvía a la siguiente: los dos pies y las
+      // dos manos, adelante y atrás a la vez. Ahora el ritmo pasa por cero en una décima: el pie que iba frena, se para y vuelve. Acelerar y
+      // frenar corriendo queda por debajo de ese tope. La prueba: tools/prueba-ritmo.mjs, R4)
+      if (this.current) { if (LOCO.includes(want)) { const de = this._ritmoDe === want ? this._ritmoV : scale, tope = dt * 8; scale = de + Math.max(-tope, Math.min(tope, scale - de)); this._ritmoV = scale; } this._ritmoDe = want; this.current.timeScale = scale; }
       // (AL PARARSE, EL ÚLTIMO PASO SE APAGA —15 dic 2026; el autor: «Todos los movimientos tienen que ser orgánicos y que tengan una
       // lógica»—. El clip de andar que se va fundiendo seguía dando pasos a su ritmo durante el fundido, con el cuerpo ya parado: los
       // pies patinaban en el sitio, 3 cm en una imagen al llegar a la fila de la salida. Ahora su ritmo baja a cero en una décima, el
@@ -2231,7 +2241,9 @@ export class GlbChar {
     // pies patinando. Ahora se quedan donde estaban y el que ha quedado lejos de su sitio da un paso —el paso de asentarse que da
     // cualquiera al pararse—. SIN=__sinFrenoPaso)
     const loco = /^(Run|Sprint|Walk|Paseo|Lateral|Shuffle|Back|Jog)/.test(n), deAndar = A.loco && !loco && !mueve && !globalThis.__sinFrenoPaso; A.loco = loco;
-    if (deAndar && A.hay && wq > 0.5) A.w = wq;
+    // (y si aún se estaba soltando de donde pisó antes de andar —dos pasos cortos—, se plantan donde se VEN, no en aquel sitio: el pie saltaba 20 cm. 22
+    // dic 2026, prueba-ritmo)
+    let recoge = -1; if (deAndar && A.hay && wq > 0.5) { recoge = A.w; A.w = wq; }
     else A.w += (wq - A.w) * (1 - Math.exp(-dt / (wq > A.w ? 0.12 : 0.06)));
     if (!A.pies) A.pies = ['Left', 'Right'].map(s => { const B = {}; this.root.traverse(o => { if (o.isBone) for (const k of ['UpLeg', 'Leg', 'Foot']) if (!B[k] && new RegExp('(^|[^A-Za-z])' + s + k + '$').test(o.name.replace(/^mixamorig:?/, ' '))) B[k] = o; }); return B.UpLeg && B.Leg && B.Foot && B.Leg.parent === B.UpLeg && B.Foot.parent === B.Leg ? B : null; });
     if (!A.pies[0] || !A.pies[1]) return;
@@ -2241,6 +2253,7 @@ export class GlbChar {
     const yawDe = (q) => { const f = A.e.set(0, 0, 1).applyQuaternion(q); return Math.atan2(f.x, f.z); };
     const anim = A.pies.map(B => ({ P: B.Foot.getWorldPosition(new THREE.Vector3()), Q: B.Foot.getWorldQuaternion(new THREE.Quaternion()) }));
     if (A.w < 0.01 || salto || !A.hay) { for (let i = 0; i < 2; i++) { A.P[i].copy(anim[i].P); A.Q[i].copy(anim[i].Q); A.paso[i] = null; } A.hay = true; if (A.w < 0.01) return; }
+    if (recoge >= 0 && !salto) for (let i = 0; i < 2; i++) { A.P[i].lerpVectors(anim[i].P, A.P[i], recoge); A.Q[i].slerpQuaternions(anim[i].Q, A.Q[i], recoge); A.paso[i] = null; }
     // (¿hace falta un paso? el pie que más se ha torcido, si el otro está apoyado)
     const err = [0, 1].map(i => { const dx = anim[i].P.x - A.P[i].x, dz = anim[i].P.z - A.P[i].z, dy = Math.atan2(Math.sin(yawDe(anim[i].Q) - yawDe(A.Q[i])), Math.cos(yawDe(anim[i].Q) - yawDe(A.Q[i])));
       return { d: Math.hypot(dx, dz), g: Math.abs(dy) }; });
@@ -2500,49 +2513,52 @@ export class GlbChar {
   // SIN TIRONES EN EL PARTIDO (6 dic 2026, de madrugada; el autor: «necesito movimiento más orgánico y fluido»). Medido en
   // partidos jugados, fotograma a fotograma (tools/pelotari-tirones-partido.mjs), los tirones que quedaban no venían de los
   // movimientos sino de empalmarlos y de los ajustes de encima: la mano que va a la pelota, la palma, las manos que se apartan
-  // del cuerpo, el golpe que entra o se va, el saque que se coloca. Al final de cada imagen, en el cuerpo nuevo, cada hueso
-  // grande se compara con lo que haría siguiendo su propio movimiento (el giro de la imagen anterior, otra vez): si se sale de
-  // golpe —más de TIRON_JUEGO grados, contados a 30 imágenes por segundo—, esta imagen solo recorre parte del salto y el resto
-  // en las siguientes, como un cuerpo con peso que no cambia de golpe de velocidad. Lo que no da saltos pasa tal cual. Cerca
-  // del contacto con la pelota —la bajada y la imagen en que la toca—, los brazos y el tronco tienen el doble de margen, para
-  // que la mano llegue a tiempo: solo se alisa un salto de verdad. Lo de aquí se deshace
-  // al empezar la imagen siguiente, como el resto de ajustes (_antesPost)
+  // del cuerpo, el golpe que entra o se va, el saque que se coloca. Lo que no da saltos pasa tal cual. Cerca del contacto con la
+  // pelota —la bajada y la imagen en que la toca—, los brazos y el tronco tienen el doble de margen, para que la mano llegue a
+  // tiempo: solo se alisa un salto de verdad. Lo de aquí se deshace al empezar la imagen siguiente, como el resto de ajustes (_antesPost)
+  // (REHECHO EL 22 DIC 2026, SIN NADA QUE PUEDA OSCILAR; el autor, en el ordenador: «había muchísimos parpadeos, los jugadores mantenían los brazos
+  // doblados» y «no quiero parches, quiero soluciones reales». El de antes hacía seguir a cada hueso su PROPIO movimiento y le dejaba torcerlo hacia la
+  // postura solo hasta un tope: lo que corregía en una imagen era velocidad en la siguiente, se pasaba de largo, volvía y se volvía a pasar. Con las
+  // imágenes a ritmo desigual, la mano iba y venía hasta 50 cm alrededor de una postura quieta. Ahora se mira el movimiento que se PIDE, no el que sale:
+  //  · cada hueso lleva la velocidad a la que gira su postura; si en una imagen se sale de ella más de lo que da un cuerpo —TIRON_JUEGO grados, contados a
+  //    30 imágenes por segundo—, lo que sobra es un salto, y pasa entero a la diferencia entre lo pedido y lo que se ve: en esa imagen no se nota;
+  //  · la diferencia se va sola, con un muelle en su punto justo —MUELLE_TIRON: la mitad en 4 centésimas—, calculado exacto para el tiempo que haya
+  //    pasado: baja siempre, no se pasa nunca y da igual a cuántas imágenes por segundo vaya la pantalla.
+  // Un cambio de dirección de golpe cuenta como salto una sola vez: a la siguiente imagen, su velocidad nueva es la buena —«otra»—. La prueba:
+  // tools/prueba-ritmo.mjs)
   _sinTirones(dt) {
-    // (en la parada del pelotazo —dt 0—, lo que se ve es el instante del golpe, quieto: se guarda como punto de partida, sin velocidad,
-    // y al seguir el tiempo sigue desde ahí. Antes se olvidaba todo y la primera imagen después de la parada no se alisaba)
-    if (dt === 0 && this._st) { const S = this._st; for (let i = 0; i < S.b.length; i++) { S.q1[i].copy(S.b[i].quaternion); S.q2[i].copy(S.b[i].quaternion); } S.h = 0; S.H = PASO_FLUIDO; return; }
+    // (en la parada del pelotazo —dt 0—, lo que se ve es el instante del golpe, quieto: la postura tal cual, y al seguir el tiempo sigue desde ahí)
+    if (dt === 0 && this._st) { for (const z of this._st) { z.q.copy(z.b.quaternion); z.w.set(0, 0, 0); z.x.set(0, 0, 0); z.v.set(0, 0, 0); z.o = false; } return; }
     if (!(dt > 0) || dt > 0.1) { this._st = null; return; }
-    let S = this._st;
-    if (!S) { const bs = []; this.root.traverse(o => { if (o.isBone && HUESOS_FLUIDOS.test(o.name)) bs.push(o); });
-      this._st = { b: bs, q1: bs.map(o => o.quaternion.clone()), q2: bs.map(o => o.quaternion.clone()), h: 0, H: PASO_FLUIDO }; return; }
-    // (POR TIEMPO, NO POR IMÁGENES —22 dic 2026; el autor, en el ordenador: el brazo del rival gigante, «muchísimos parpadeos, los jugadores mantenían los
-    // brazos doblados»—. «Seguir su propio movimiento» se calculaba con las dos últimas imágenes, estuvieran a la distancia que estuvieran. A 60 por
-    // segundo valía; en una pantalla de 120, 144 o más, las dos están tan juntas que el margen se quedaba en nada, casi todo contaba como tirón y el
-    // brazo vibraba detrás de su postura —los parpadeos—; y cada giro alisado, sin volver a medir uno, triplicaba su error en la imagen siguiente:
-    // el brazo dejaba de obedecer a su postura, doblado, y crecía hasta veinte veces. Ahora el movimiento propio sale de dos instantes separados
-    // al menos PASO_FLUIDO —q2 y q1, con H segundos entre ellos— y se prolonga justo los h segundos que han pasado desde q1; las imágenes de en
-    // medio no cambian esos dos instantes, así que da lo mismo a cualquier velocidad de pantalla, también si va a trompicones. Y el giro que se
-    // sigue mide siempre uno. A 60 imágenes por segundo, exacto a como estaba. La prueba: tools/prueba-ritmo.mjs)
-    const h = S.h += dt, H = S.H, paso = h >= PASO_FLUIDO, u = Math.min(1, h / PASO_FLUIDO), suelta = 0.22 * u * u, r = Math.min(3, h / H);
-    if (paso) { S.H = h; S.h = 0; }
-    const ge = this._ge, G = ge && this.golpes?.[ge.n], cerca = !!G && ge.t - G.imp > -0.1 && ge.t - G.imp < 0.03, T = TIRON_JUEGO * 900 * h * (h + H) / 2;
+    if (!this._st) { const S = this._st = []; this.root.traverse(o => { if (o.isBone && HUESOS_FLUIDOS.test(o.name)) S.push({ b: o, pierna: PIERNA.test(o.name), golpe: DEL_GOLPE.test(o.name), q: o.quaternion.clone(), w: new THREE.Vector3(), c: new THREE.Vector3(), o: false, x: new THREE.Vector3(), v: new THREE.Vector3() }); }); return; }
+    const ge = this._ge, G = ge && this.golpes?.[ge.n], cerca = !!G && ge.t - G.imp > -0.1 && ge.t - G.imp < 0.03;
+    const T = TIRON_JUEGO * 900 * Math.PI / 180 * dt * (dt / 2 + PASO_FLUIDO), kw = 1 - Math.exp(-dt / PASO_FLUIDO), frena = Math.min(1, dt / 0.035), ex = Math.exp(-MUELLE_TIRON * dt);
     // (ANDANDO Y CORRIENDO, LAS PIERNAS SIN ALISAR —15 dic 2026; el autor: «cuando entran los pelotaris al campo… andan raro y siguen
-    // vibrando»—. Al apoyar el pie, el ajuste que lo pega al suelo —_pisaSuelo— dobla la pierna de golpe; el alisado, que sigue la inercia de
-    // cada hueso, se pasaba y volvía: el pie iba 20 cm adelante y atrás en un cuarto de segundo, en cada paso. Medido paso a paso a 60
-    // imágenes por segundo, tools/_tmp-ver/pie-paseo2.mjs. Las piernas de andar, el paseo y la carrera ya vienen suaves de su movimiento)
-    // (y mientras se apaga el paso al pararse —el fundido de andar a quieto—: alisadas, las piernas seguían la inercia del paso y el pie
-    // avanzaba 3 cm más de golpe al pararse. SIN=__sinFrenoPaso)
+    // vibrando»—: al apoyar el pie, el ajuste que lo pega al suelo —_pisaSuelo— dobla la pierna de golpe, y tiene que verse. Y mientras se apaga el paso
+    // al pararse —el fundido de andar a quieto—, igual: si no, el pie avanzaba 3 cm más al pararse. SIN=__sinFrenoPaso)
     let anda = !this.oneShot && /^(Walk|Paseo|Run|Sprint|Lateral|Shuffle)/.test(this.currentName || '');
     if (!anda && !this.oneShot && !globalThis.__sinFrenoPaso) for (const k of LOCO) { const a = this.actions[k]; if (a && a.isRunning() && a.getEffectiveWeight() > 0.02) { anda = true; break; } }
     const M = globalThis.__fluido ||= { imagenes: 0, alisados: 0, peor: 0 }; M.imagenes++;   // (para las pruebas)
-    for (let i = 0; i < S.b.length; i++) {
-      const b = S.b[i], q = b.quaternion, q1 = S.q1[i], q2 = S.q2[i];
-      if (anda && PIERNA.test(b.name)) { if (paso) { q2.copy(q1); q1.copy(q); } continue; }
-      // (lo que haría siguiendo su movimiento: q1 y, desde ahí, el giro de q2 a q1 en la parte del tiempo que ha pasado)
-      _sd.copy(q2).invert().multiply(q1); _sp.identity().slerp(_sd, r); _sp.premultiply(q1).normalize();   // q1 · (q2⁻¹ · q1)^r
-      const dot = Math.min(1, Math.abs(_sp.x * q.x + _sp.y * q.y + _sp.z * q.z + _sp.w * q.w)), ang = 2 * Math.acos(dot) * 180 / Math.PI, Tb = cerca && DEL_GOLPE.test(b.name) ? T * 2 : T;
-      if (ang > Tb) { q.copy(_sp.slerp(q, Math.max(suelta, Tb / ang))); M.alisados++; if (ang > M.peor) M.peor = +ang.toFixed(1); }
-      if (paso) { q2.copy(q1); q1.copy(q).normalize(); }
+    for (const z of this._st) {
+      const q = z.b.quaternion;
+      // (lo que ha girado la postura desde la imagen anterior, y lo que se sale de su velocidad)
+      giroDe(_gd, _sd.copy(z.q).invert().premultiply(q)); z.q.copy(q).normalize();
+      // (en una imagen larga cabe frenar, así que vale cualquier punto entre seguir y pararse: sin esto, en 35 milésimas se daba por hecho que el brazo seguía
+      // recto y, en pleno golpe, salía hacia el lado contrario)
+      let e = seSale(_ge1, z.w, dt, frena);
+      if (z.o) { const e2 = seSale(_ge2, z.c, dt, frena); if (e2 < e) { e = e2; _ge1.copy(_ge2); z.w.copy(z.c); } z.o = false; }
+      const Tb = cerca && z.golpe ? T * 2 : T;
+      if (e > Tb && !(anda && z.pierna)) {
+        z.c.copy(_gd).divideScalar(dt); z.o = true;   // (por si es un cambio de dirección)
+        _ge1.multiplyScalar(1 - Tb / e); _gd.sub(_ge1);
+        giroDe(z.x, giraEn(_sp, z.x).multiply(giraEn(_sd, _ge1.negate())));
+        M.alisados++; const g = e * 180 / Math.PI; if (g > M.peor) M.peor = +g.toFixed(1);
+      }
+      z.w.lerp(_gd.divideScalar(dt), kw);
+      if (z.x.lengthSq() + z.v.lengthSq() < 1e-10) continue;
+      _ge2.copy(z.v).addScaledVector(z.x, MUELLE_TIRON);   // (el muelle en su punto justo, exacto: x(t) = (x + (v + k·x)·t)·e^(-k·t))
+      z.x.addScaledVector(_ge2, dt).multiplyScalar(ex); z.v.addScaledVector(_ge2, -MUELLE_TIRON * dt).multiplyScalar(ex);
+      q.premultiply(giraEn(_sp, z.x));
     }
   }
 
