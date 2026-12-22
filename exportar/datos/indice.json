@@ -342,7 +342,7 @@
    "EU_RX_MAS",
    "EU_TOWNS"
   ],
-  "funciones": 151
+  "funciones": 152
  },
  {
   "fuente": "src/data/eu-mas.json",
@@ -594,7 +594,7 @@
  {
   "fuente": "src/data/eu.js",
   "json": "eu.json",
-  "kb": 60,
+  "kb": 61,
   "exporta": [
    "EU_EXACT",
    "EU_RX"
@@ -2486,7 +2486,7 @@
  {
   "fuente": "src/pelota/rules.js",
   "json": "juego/pelota/rules.json",
-  "kb": 40,
+  "kb": 36,
   "exporta": [
    "ARQ_ICON",
    "ARQ_TXT",
