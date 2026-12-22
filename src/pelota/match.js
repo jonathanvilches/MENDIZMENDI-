@@ -1319,13 +1319,46 @@ export class PelotaMatch {
     this.recPh = ph;
     if (!this.rec || !(ph === 'servePrep' || ph === 'rally' || (ph === 'point' && g.phaseT < 1.1))) return;
     while (this.recT > 8 && this.rec.length > 1) this.recT -= this.rec.shift().dt;   // (los 8 últimos segundos, sea cual sea la pantalla: se repiten 5 y un poco)
-    const P = {}; for (const id of g.ids) { const sd = this.o[id] || this.mateObjs?.[id]; if (sd?.obj && sd.obj.visible !== false) P[id] = [sd.obj.position.x, sd.obj.position.y, sd.obj.position.z, sd.obj.rotation.y, { ...(this.recSt?.[id] || {}) }]; }
+    const P = {}; for (const id of g.ids) { const sd = this.o[id] || this.mateObjs?.[id]; if (sd?.obj && sd.obj.visible !== false) P[id] = [sd.obj.position.x, sd.obj.position.y, sd.obj.position.z, sd.obj.rotation.y, { ...(this.recSt?.[id] || {}) }, this.grabaPose(sd)]; }
     // (quién ha pegado en esta imagen —un golpeEn nuevo, sin el saque—: en la repetición la pelota sale de su palma, como jugando; stepReplay)
     let gp = null; for (const w in this.golpeEn || {}) { const c = this.golpeEn[w]; if (c && c.t !== (this.recGT ||= {})[w]) { this.recGT[w] = c.t; gp = w; } }
     // (y mientras la pelota va en la mano del que saca —llevándola, botándola, soltándola—, la pelota tal como se ha dibujado, con su
     // tamaño: en la repetición se ponía donde la tenía el juego, lejos de la mano —medido, a tres metros en el saque—)
     const C = this.court, enMano = !!C?.ball && (ph === 'servePrep' || (ph === 'rally' && g.rally?.serve && g.rally.hits === 1 && g.phaseT < 0.3));
     const b = g.ball.p; this.recT = (this.recT || 0) + dt; this.rec.push({ dt, b: [b.x, b.y, b.z], P, call: !!this.recCall, g: gp, ph, bd: enMano ? [C.ball.position.x, C.ball.position.y, C.ball.position.z] : null, es: enMano ? C.ball.scale.x : 1 }); this.recCall = false;
+  }
+  // (LA REPETICIÓN ENSEÑA LO QUE PASÓ, HUESO A HUESO —22 dic 2026; el autor: «en las repeticiones no se ven exactamente los movimientos reales y el
+  // golpeo real»—. Se grababa de cada pelotari dónde estaba y lo que se le pedía —correr, armar, pegar—, y en la repetición se le volvía a animar con
+  // eso: a otro ritmo —la cámara lenta—, arrancando a medias y sin lo que el cuerpo hace de una imagen para otra, el golpe salía parecido, no igual.
+  // Ahora se graba la postura ya dibujada —el giro de cada hueso, y la posición de los que se mueven de su sitio— y la cara, y la repetición la pone
+  // tal cual, mezclando entre dos imágenes en la cámara lenta. Unos 600 bytes por pelotari e imagen: un tanto de 8 s, medio mega. SIN=__repeVieja)
+  huesosDe(sd) {
+    const ch = sd?.rig?.char; if (!ch?.root) return null;
+    if (sd._hz?.root !== ch.root) { const L = []; ch.root.traverse(o => { if (o.isBone || (!o.isMesh && !o.isLight && !o.isCamera && !o.isLine && !o.isPoints && !o.isSprite)) L.push(o); }); sd._hz = { root: ch.root, L, rest: L.map(o => o.position.clone()), mov: [], enMov: new Set() }; }
+    return sd._hz;
+  }
+  grabaPose(sd) {
+    if (globalThis.__repeVieja) return null; const Z = this.huesosDe(sd); if (!Z) return null;
+    const L = Z.L, n = L.length, q = new Int16Array(n * 4); let mas = false;
+    for (let i = 0, k = 0; i < n; i++, k += 4) { const o = L[i], Q = o.quaternion; q[k] = Math.round(Q.x * 32767); q[k + 1] = Math.round(Q.y * 32767); q[k + 2] = Math.round(Q.z * 32767); q[k + 3] = Math.round(Q.w * 32767);
+      if (!Z.enMov.has(i) && o.position.distanceToSquared(Z.rest[i]) > 1e-10) { Z.enMov.add(i); mas = true; } }
+    if (mas) Z.mov = [...Z.enMov];
+    const m = Z.mov, pp = new Float32Array(m.length * 3); for (let j = 0; j < m.length; j++) { const P = L[m[j]].position; pp[j * 3] = P.x; pp[j * 3 + 1] = P.y; pp[j * 3 + 2] = P.z; }
+    const F = sd.rig.char.face; return { q, p: pp, m, c: F ? [F.mouth, F.brow, F.hand] : null };
+  }
+  ponPose(sd, A, B, al, dt) {
+    if (!A) return false; const Z = this.huesosDe(sd); if (!Z || A.q.length !== Z.L.length * 4) return false;
+    const L = Z.L, qa = A.q, qb = B && al > 0 && B.q.length === qa.length ? B.q : null;
+    for (let i = 0, k = 0; i < L.length; i++, k += 4) { let x = qa[k], y = qa[k + 1], z = qa[k + 2], w = qa[k + 3];
+      if (qb) { let x2 = qb[k], y2 = qb[k + 1], z2 = qb[k + 2], w2 = qb[k + 3]; if (x * x2 + y * y2 + z * z2 + w * w2 < 0) { x2 = -x2; y2 = -y2; z2 = -z2; w2 = -w2; } x += (x2 - x) * al; y += (y2 - y) * al; z += (z2 - z) * al; w += (w2 - w) * al; }
+      const h = Math.hypot(x, y, z, w) || 1; L[i].quaternion.set(x / h, y / h, z / h, w / h); }
+    // (los que se mueven de su sitio —la cadera, sobre todo—: los que esta imagen no trae, a su sitio de siempre)
+    for (const i of Z.mov) L[i].position.copy(Z.rest[i]);
+    const m = A.m, pa = A.p, pb = qb && B.m === m ? B.p : null;
+    for (let j = 0, k = 0; j < m.length; j++, k += 3) { let x = pa[k], y = pa[k + 1], z = pa[k + 2]; if (pb) { x += (pb[k] - x) * al; y += (pb[k + 1] - y) * al; z += (pb[k + 2] - z) * al; } L[m[j]].position.set(x, y, z); }
+    const ch = sd.rig.char, F = ch.face; if (A.c && F && ch.setFace && (F.mouth !== A.c[0] || F.brow !== A.c[1] || F.hand !== A.c[2])) ch.setFace(A.c[0], A.c[1], A.c[2]);
+    ch.root.updateMatrixWorld(true); ch._sombraPies?.(dt);
+    return true;
   }
   startReplay(F = this.rec || [], hl = null) {
     if (F.length < 30) { if (hl) this.sigHl(); return; }
@@ -1410,6 +1443,11 @@ export class PelotaMatch {
     const el = this.repEl, top = this.hud.$('.pel-top'); if (!el || !top) return;
     el.style.top = ''; const a = el.getBoundingClientRect(), m = top.getBoundingClientRect(), H = this.hud.root.getBoundingClientRect();
     if (a.right + 12 > m.left && a.top < m.bottom && m.width > 0) el.style.top = `${Math.round(enCss(m.bottom - H.top) + 12)}px`;
+  }
+  // (lo que te dice el botillero, nunca encima de la repetición —22 dic 2026: salía a los 1,5 s del tanto, justo cuando empieza—: si la hay, al acabar)
+  diceBotillero(g, texto, ms) {
+    const va = () => { if (!this.active || this.game !== g) return; if (this.replay || (this.repAt && this.t < this.repAt + 0.3)) return void setTimeout(va, 300); this.o.onEvent?.({ type: 'botilleroDice', texto }); };
+    setTimeout(va, ms);
   }
   endReplay() {
     if (!this.replay) return;
@@ -1589,7 +1627,7 @@ export class PelotaMatch {
     { const es = f.es ?? 1; if (C.ball.scale.x !== es) C.ball.scale.setScalar(es); }
     for (const id in f.P) { const sd = this.o[id] || this.mateObjs?.[id]; if (!sd?.obj) continue; const [x, y, z, ry, st] = f.P[id], q = al ? f2.P?.[id] : null;
       if (q) { const dr = Math.atan2(Math.sin(q[3] - ry), Math.cos(q[3] - ry)); sd.obj.position.set(mz(x, q[0]), mz(y, q[1]), mz(z, q[2])); sd.obj.rotation.y = ry + dr * al; } else { sd.obj.position.set(x, y, z); sd.obj.rotation.y = ry; }
-      if (sd.animate) sd.animate(sd.obj, st, dt); }
+      if (!this.ponPose(sd, f.P[id][5], q?.[5], al, dt) && sd.animate) sd.animate(sd.obj, st, dt); }
     this.bolaRepe(R, f, C, grp, dt);   // (la pelota entra en la palma y sale de ella, como jugando)
     this.fueraDeManos(C);   // (en la repetición, igual: la pelota nunca dentro de una mano)
     return f;
@@ -2334,7 +2372,7 @@ export class PelotaMatch {
     // (lo que el rival te ha leído, cabeza.js: tu botillero te lo dice en su bocadillo, un poco después del tanto para no
     // pisarse con el rótulo; si ese tanto ya trae el ánimo de la racha, después de él. game/fronton.js, 'botilleroDice')
     if (e.type === 'lectura' && g.mode === 'match') { let texto = null; try { texto = leeTe(e, this.lang, !!this.o.rival?.girl, !!this.o.you?.girl); } catch (er) { /* sin frase */ }
-      if (texto) { const pisa = this.apT != null && this.t - this.apT < 0.5; setTimeout(() => { if (this.active && this.game === g) this.o.onEvent?.({ type: 'botilleroDice', texto }); }, pisa ? 5600 : 1900); } }// (el último tanto no: luego vienen los highlights)
+      if (texto) { const pisa = this.apT != null && this.t - this.apT < 0.5; this.diceBotillero(g, texto, pisa ? 5600 : 1900); } }// (el último tanto no: luego vienen los highlights)
     switch (e.type) {
       case 'serveReady': C.marcasFuera?.();   // (las marcas de los pelotazos del tanto de antes, fuera: court.js marca)
    // (cansado y con descansos, ya no hay aviso escrito: brilla el botón de la pelota y el descanso)
@@ -2452,7 +2490,7 @@ export class PelotaMatch {
           this.peorDif = Math.min(this.peorDif ?? 0, g.score.you - g.score.rival);
           try { const ap = apunte({ gano: e.winner === 'you', call: e.call, R: g.rally, sc: g.score, target: g.target, buenos: this.buenos, malos: this.malos, causas: this.malosPor, peorDif: this.peorDif, enYo: g.players.you?.en, enEl: g.players.rival?.en,
               descansos: g.descansos?.you || 0, superListo: !!g.superListo?.(), chica: !!this.o.rival?.girl, yoChica: !!this.o.you?.girl }, this.lang, this.apM ||= {});
-            if (ap) { this.apT = this.t; setTimeout(() => { if (this.active && this.game === g) this.o.onEvent?.({ type: 'botilleroDice', texto: ap.texto }); }, 1500); } } catch (er) { console.warn('botillero', er); } }
+            if (ap) { this.apT = this.t; this.diceBotillero(g, ap.texto, 1500); } } catch (er) { console.warn('botillero', er); } }
         // (la racha: tantos seguidos, iguala o remontada; en el aviso y, mientras dure, en el marcador)
         const ex = g.mode === 'rally' ? null : { col: this.cols[e.winner], racha: this.rachaDe(e) };
         // (el rótulo: lo que canta el juez, «¡Dos botes!», «¡Falta!», y para quién es el tanto, sin la explicación de la regla

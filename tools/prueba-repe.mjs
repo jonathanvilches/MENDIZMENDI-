@@ -1,0 +1,38 @@
+// LA REPETICIÓN ENSEÑA LO QUE PASÓ (22 dic 2026; el autor: «en las repeticiones no se ven exactamente los movimientos reales y el golpeo real»). Con la web
+// compilada servida en el puerto 5190 (o URL=…): un partido llevado por la máquina; jugando, se apunta dónde tiene cada pelotari las manos, los
+// antebrazos, los pies y la cabeza en cada imagen que se graba; y al llegar la repetición se pone cada imagen grabada y se mide a cuánto quedan de
+// donde estuvieron. Antes —volviendo a animar con lo que se le pedía a cada uno— quedaban hasta a un metro; con la postura grabada hueso a hueso
+// (src/pelota/match.js, grabaPose y ponPose), a menos de un milímetro. Tiene que acabar con `mal []` y `errores []`.
+// VIEJA=1: como antes, para comprobar que la prueba lo distingue (tiene que fallar).
+import { chromium } from 'playwright-core';
+const BASE = process.env.URL || 'http://127.0.0.1:5190', VIEJA = process.env.VIEJA === '1', CUANTAS = +(process.env.N || 2), t0 = Date.now();
+const mal = [], errores = [], M = (q) => { mal.push(q); console.log('  MAL', q); };
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const p = await b.newPage({ viewport: { width: 640, height: 360 } }); p.on('pageerror', e => errores.push(e.message.slice(0, 200)));
+await p.addInitScript((V) => { window.__repe = true; window.__repeVieja = V; localStorage.setItem('herrizherri-lang', 'es'); localStorage.setItem('herrizherri-mando-noofrecer', '1'); localStorage.setItem('herrizherri-comentarios', 'no'); localStorage.setItem('herrizherri-pelota-repe', '1');
+  localStorage.setItem('herrizherri-perfil-v1', JSON.stringify({ v: 1, name: 'Ane', avatar: 'pelotari', seen: { heroBenat: true, dog: true }, settings: { quality: 'low' } })); }, VIEJA);
+await p.goto(BASE + '/?app=pilota', { timeout: 300000 }); await p.waitForSelector('.hp-jugar', { timeout: 300000 }); await p.waitForTimeout(1200); await p.evaluate(() => document.querySelector('.hp-jugar')?.click());
+await p.waitForSelector('.pm-pant', { timeout: 300000 }); await p.waitForTimeout(1500); await p.evaluate(() => document.querySelector('.pm-pant [data-tab=jugar]')?.click()); await p.waitForTimeout(400); await p.evaluate(() => document.querySelector('[data-a=libre]')?.click());
+await p.waitForFunction(() => { const q = (s) => document.querySelector(s); for (const s of ['.lg-root:not(.out) .c3-jugar', '[data-mat-go]', '[data-pel-go]', '[data-a=ok]']) if (q(s)) { q(s).click(); break; } return !!window.__game?.pelotaMatch?.o?.you?.rig?.char?.golpes; }, null, { timeout: 300000, polling: 300 });
+await p.evaluate(() => { const rt = window.__rt, G = window.__game, Ma = G.pelotaMatch, g = Ma.game, T = window.__THREE; rt.active = false; Ma.hud?.closePanel?.(); Ma.paused = false; g.autoplay = true; g.target = 99; if (g.phase === 'intro') g.start(); Ma.cere = null; rt.renderer.render = () => {};
+  const HU = /(LeftHand|RightHand|Head|LeftFoot|RightFoot|LeftForeArm|RightForeArm)$/, B = {}, V = new T.Vector3();
+  const mide = () => { const r = {}; for (const w of ['you', 'rival']) { const ch = Ma.o[w].rig?.char; if (!ch) continue; B[w] ||= (() => { const L = []; ch.root.traverse(o => { if (o.isBone && HU.test(o.name)) L.push(o); }); return L; })(); Ma.o[w].obj.updateMatrixWorld(true); r[w] = B[w].map(o => { o.getWorldPosition(V); return [V.x, V.y, V.z, o.name.replace(/^mixamorig:?/, '')]; }); } return r; };
+  // (lo que se ve en cada imagen que se graba: se apunta en la propia imagen)
+  const rec0 = Ma.record.bind(Ma); Ma.record = (dt) => { rec0(dt); const F = Ma.rec, f = F?.[F.length - 1]; if (f && !f._v) f._v = mide(); };
+  window.__rp = { mide, res: [] }; });
+let res = null; const tope = Date.now() + 240000;
+while (!res && Date.now() < tope) res = await p.evaluate((CUANTAS) => { const rt = window.__rt, G = window.__game, Ma = G.pelotaMatch, D = window.__rp, dt = 1 / 60;
+  for (let i = 0; i < 60; i++) { rt.elapsed += dt; rt.step(dt, G, rt.input);
+    if (Ma.replay && !Ma.replay._medido) { const R = Ma.replay; R._medido = true; const F = R.F, t0 = R.t, i0 = R.i, peor = {}; let n = 0, mx = 0, bytes = 0, golpes = 0;
+      for (let j = i0; j < F.length; j++) { const f = F[j]; if (!f._v) continue; if (f.g) golpes++; R.t = f.ts; R.i = j; Ma.posaRep(0); const A = D.mide(); n++;
+        for (const w in f._v) { if (!A[w]) continue; const ps = f.P[w]?.[5]; if (ps && j === i0) bytes += ps.q.byteLength + ps.p.byteLength;
+          f._v[w].forEach((q, k) => { const a = A[w][k], d = Math.hypot(a[0] - q[0], a[1] - q[1], a[2] - q[2]); if (d > (peor[q[3]] || 0)) peor[q[3]] = d; if (d > mx) mx = d; }); } }
+      R.t = t0; R.i = i0; Ma.posaRep(0); D.res.push({ n, golpes, mx: +(mx * 100).toFixed(2), peor: Object.fromEntries(Object.entries(peor).map(([k, v]) => [k, +(v * 100).toFixed(1)])), bytes, frames: F.length });
+      Ma.endReplay?.(); if (D.res.length >= CUANTAS) return D.res; } }
+  return null; }, CUANTAS);
+if (!res) M('no ha llegado ninguna repetición: no vale como prueba');
+for (const r of res || []) { console.log(`repetición: ${r.n} imágenes de ${r.frames}, ${r.golpes} golpes; lo más lejos de donde estuvo, ${r.mx} cm ${JSON.stringify(r.peor)}; la postura, ${r.bytes} bytes por imagen`);
+  if (r.n < 60) M(`solo ${r.n} imágenes medidas, no vale como prueba`);
+  if (r.mx > 1) M(`la repetición no pone a los pelotaris donde estuvieron: hasta a ${r.mx} cm ${JSON.stringify(r.peor)}`);
+  if (!r.bytes) M('la repetición no lleva la postura grabada'); }
+await b.close(); console.log('mal', JSON.stringify(mal), 'errores', JSON.stringify(errores.slice(0, 6)), `${Math.round((Date.now() - t0) / 1000)} s`); process.exit(mal.length || errores.length ? 1 : 0);
