@@ -280,7 +280,7 @@ const FBI = {
 };
 const FUT = { 0: 'fb-pass', 1: 'fb-shoot', 4: 'fb-swap', 7: 'fb-sprint' }, PEL = { 0: 'pel-hit', 1: 'pel-drop', 2: 'pel-drop pel-cut', 7: 'pel-drop pel-sprint' };
 // (arriba, redondos y con su icono; si no tuviera, su nombre)
-// (en la pelota, como los de su pantalla: la pausa, el descanso con los que te quedan —en rosa si ya está pedido— y la pelota)
+// (en la pelota, como los de su pantalla: la pausa, el descanso con los que te quedan —en oro si ya está pedido— y la pelota)
 function sis(i) {
   const x = document.createElement('button'), n = T(C.b[i]); x.className = 'sis'; x.dataset.b = i; x.setAttribute('aria-label', n);
   x.innerHTML = (C.estilo === 'futbol' && i === 9 ? FBI.pause : C.ic?.[i] === 'descanso' ? FBI.descanso : ico(i)) || '<span class="txt"></span>'; const t = x.querySelector('.txt'); if (t) t.textContent = n;

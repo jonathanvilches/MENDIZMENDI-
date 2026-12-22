@@ -40,7 +40,9 @@ if (!process.argv.includes('--sin-compilar')) execSync('npx vite build', { cwd: 
 const MAN = join(WWW, '.vite/manifest.json');
 if (!existsSync(MAN)) { console.error('Falta tiendas/www/.vite/manifest.json: compila con TIENDA=1 npx vite build'); process.exit(1); }
 const man = JSON.parse(readFileSync(MAN, 'utf8'));
-const fueraArchivo = (src) => FUERA.some(p => src.startsWith(p));
+// (de esas carpetas, lo que Herri Pilota sí pide: la foto del frontón en grande, detrás de su pantalla de carga en un monitor o una tableta. 22 dic 2026)
+const QUEDA = ['src/assets/laminas/grande/dep-fronton.webp'];
+const fueraArchivo = (src) => FUERA.some(p => src.startsWith(p)) && !QUEDA.includes(src);
 let n = 0, b = 0;
 const enUso = new Set();
 for (const e of Object.values(man)) if (e.src && !fueraArchivo(e.src)) enUso.add(e.file);   // (un archivo que salga también de una carpeta que se queda, se queda)
