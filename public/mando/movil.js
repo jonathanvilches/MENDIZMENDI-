@@ -386,12 +386,14 @@ function coloca() {
     // centro, a 180°, 135° y 90°; el autor, 19 de noviembre de 2026: «la misma distancia entre los tres botones… GOLPE…
     // redúcelo un poquito». En la pasaka, sin esprint, el globo va donde la cortada)
     // (ESPRINT EN LA ESQUINA Y GOLPE ENCIMA, de serie desde la noche del 22 dic 2026 —el autor: «quiero que sprint esté… donde el golpe, y donde pone
-    // sprint, que sea golpe»—: el esprint abajo, donde descansa el pulgar, algo menor (E); GOLPE encima, igual de grande que antes, que es el que hay
-    // que acertar; y el arco, un poco más abierto para que quepa. Con «Botón de la esquina: Golpe» en Ajustes —esq: 'golpe'—, como estaba)
-    const esp = ks.some(x => +x.dataset.b === 7), e7 = esp && C.esq !== 'golpe', G = 132, S = 98, E = e7 ? 112 : G, R = e7 ? 160 : 146, Q = R * Math.SQRT1_2, arriba2 = e7 ? G : S;
-    const mb = 10, u = lim(Math.min((W - m - 8) / (G / 2 + R + S / 2), (H - mb - 6) / (E / 2 + (esp ? R : Q) + (esp ? arriba2 : S) / 2)), 0.66, 1.2); zd.style.setProperty('--u', u);   // (22 dic 2026, el autor: «hacer los botones un poco más grandes porque me cuesta acertar»: un cuarto más, hasta donde deja el alto)
-    const cx = W - m - G / 2 * u, cy = H - mb - E / 2 * u, esquina = e7 ? 7 : 0, encima = e7 ? 0 : 7;
-    for (const x of ks) { const i = +x.dataset.b; if (i === esquina) pon(x, cx, cy, E * u); else if (i === encima) pon(x, cx, cy - R * u, arriba2 * u); else if (i === 1) pon(x, cx - R * u, cy, S * u); else pon(x, cx - Q * u, cy - Q * u, S * u); }
+    // sprint, que sea golpe»—: el esprint abajo, donde descansa el pulgar, y GOLPE encima. Con «Botón de la esquina: Golpe» en Ajustes —esq: 'golpe'—,
+    // al revés)
+    // (y LOS TRES GOLPES, IGUALES, Y EL ESPRINT, UN POCO MENOR —esa misma noche; el autor: «Quiero que el botón de golpe tenga el mismo tamaño que el
+    // resto, pero que dejada, cortada y golpe… sean un poquito más grandes que el de sprint»—: 112 cada golpe —más que los pequeños de antes— y 96 el esprint)
+    const esp = ks.some(x => +x.dataset.b === 7), e7 = esp && C.esq !== 'golpe', G = 112, S = 112, E = 96, R = 157, Q = R * Math.SQRT1_2, abajo = G, arriba2 = !esp ? S : e7 ? G : E;
+    const mb = 10, u = lim(Math.min((W - m - 8) / (G / 2 + R + S / 2), (H - mb - 6) / (abajo / 2 + (esp ? R : Q) + arriba2 / 2)), 0.66, 1.2); zd.style.setProperty('--u', u);   // (22 dic 2026, el autor: «hacer los botones un poco más grandes porque me cuesta acertar»: hasta donde deja el alto)
+    const cx = W - m - G / 2 * u, cy = H - mb - abajo / 2 * u, esquina = e7 ? 7 : 0, encima = e7 ? 0 : 7;
+    for (const x of ks) { const i = +x.dataset.b, d = (i === 7 ? E : G) * u; if (i === esquina) pon(x, cx, cy, d); else if (i === encima) pon(x, cx, cy - R * u, d); else if (i === 1) pon(x, cx - R * u, cy, S * u); else pon(x, cx - Q * u, cy - Q * u, S * u); }
   } else {
     const pocos = ks.length <= 3, dA = Math.round(pocos ? lim(Math.min(W * 0.3, H * 0.36), 80, 120) : lim(Math.min(W * 0.25, H * 0.31), 72, 104));
     const dS = Math.round(pocos ? lim(dA * 0.8, 64, 96) : lim(dA * 0.76, 56, 80)), cx = W - m - dA / 2, cy = H - m - dA / 2, D = dA / 2 + dS / 2 + 14;

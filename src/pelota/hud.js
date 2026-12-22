@@ -629,35 +629,38 @@ body.alto-contraste .ps-cab,body.alto-contraste .pa-in,body.alto-contraste .pel-
    arco alrededor de él: los tres a la misma distancia de su centro (--R) y separados entre sí lo mismo, a 45° uno del otro
    (a la izquierda, en diagonal y encima), como los mandos de los juegos de deportes del móvil. La caja de .pel-btns mide
    lo que ocupa el arco; las columnas de dentro dejan de contar (display: contents) */
-.pel-root .pel-btns{--G:96px;--S:74px;--R:112px;display:block;width:calc(var(--G) / 2 + var(--R) + var(--S) / 2);height:calc(var(--G) / 2 + var(--R) + var(--S) / 2)}
+/* (LOS TRES GOLPES, IGUALES, Y EL ESPRINT, UN POCO MENOR —22 dic 2026, noche; el autor: «No sé por qué la diferencia de tamaños» y «Quiero que el botón
+   de golpe tenga el mismo tamaño que el resto, pero que dejada, cortada y golpe, aparte de que tengan el mismo tamaño, sean un poquito más grandes
+   que el de sprint»—: había uno grande y tres pequeños. Ahora GOLPE, CORTADA y DEJADA miden lo mismo —--G y --S valen igual— y el ESPRINT, --E, algo
+   menos; lo que distingue a cada golpe es su sitio, su color y su palabra) */
+.pel-root .pel-btns{--G:84px;--S:84px;--E:72px;--R:122px;display:block;width:calc(var(--G) / 2 + var(--R) + var(--S) / 2);height:calc(var(--G) / 2 + var(--R) + var(--S) / 2)}
 .pel-root .pel-btns :is(.pel-bcol,.pel-gcol){display:contents}
 .pel-root .pel-btns .pel-btn{position:absolute;margin:0}
 .pel-root .pel-btns .pel-hit{width:var(--G);height:var(--G);right:0;bottom:0}
 .pel-root .pel-btns :is(.pel-cut,.pel-dejada,.pel-sprint){width:var(--S);height:var(--S)}
-.pel-root .pel-btns .pel-sprint{right:calc(var(--G) / 2 - var(--S) / 2);bottom:calc(var(--G) / 2 + var(--R) - var(--S) / 2)}
+.pel-root .pel-btns .pel-sprint{width:var(--E);height:var(--E);right:calc(var(--G) / 2 - var(--E) / 2);bottom:calc(var(--G) / 2 + var(--R) - var(--E) / 2)}
 .pel-root .pel-btns .pel-btn.pel-cut{right:calc(var(--G) / 2 + var(--R) * .7071 - var(--S) / 2);bottom:calc(var(--G) / 2 + var(--R) * .7071 - var(--S) / 2)}
 .pel-root .pel-btns .pel-dejada{right:calc(var(--G) / 2 + var(--R) - var(--S) / 2);bottom:calc(var(--G) / 2 - var(--S) / 2)}
 .pel-root .pel-btns .pel-hit .pel-pw{bottom:calc(100% + var(--R) + var(--S) / 2 - var(--G) / 2 + 12px)}
-@media (max-height:520px){.pel-root .pel-btns{--G:82px;--S:62px;--R:94px}}
+@media (max-height:520px){.pel-root .pel-btns{--G:70px;--S:70px;--E:60px;--R:102px}}
 /* (LOS BOTONES A LA IZQUIERDA, para quien juega con la mano izquierda —21 dic 2026, noche; Ajustes, «Botones de golpe»—: el mismo abanico, en espejo, y el
    joystick a la derecha) */
 .pel-root.zurda .pel-stick{left:auto;right:0}
 .pel-root.zurda .pel-stickhint{left:auto;right:calc(env(safe-area-inset-right,0px) + var(--thumb,16px))}
 .pel-root.zurda .pel-btns{right:auto;left:calc(env(safe-area-inset-left,0px) + var(--thumb,16px))}
 .pel-root.zurda .pel-btns .pel-hit{right:auto;left:0}
-.pel-root.zurda .pel-btns .pel-sprint{right:auto;left:calc(var(--G) / 2 - var(--S) / 2)}
+.pel-root.zurda .pel-btns .pel-sprint{right:auto;left:calc(var(--G) / 2 - var(--E) / 2)}
 .pel-root.zurda .pel-btns .pel-btn.pel-cut{right:auto;left:calc(var(--G) / 2 + var(--R) * .7071 - var(--S) / 2)}
 .pel-root.zurda .pel-btns .pel-dejada{right:auto;left:calc(var(--G) / 2 + var(--R) - var(--S) / 2)}
 /* (ESPRINT EN LA ESQUINA Y GOLPE ENCIMA —22 dic 2026; el autor: «Quiero probar, en vez del botón de golpe, que ese sea el botón de sprint» y, esa noche,
    «quiero que sprint esté… donde el golpe, y donde pone sprint, que sea golpe»—. Es como va de serie: el esprint, que se lleva apretado, abajo, donde
-   descansa el pulgar; GOLPE, encima, a un gesto corto, y sigue siendo el más grande, que es el que hay que acertar («me cuesta bastante golpear»);
-   CORTADA y DEJADA, en su arco, un poco más abierto (--R2) para que GOLPE quepa sin pisar a nadie. El esprint, entre unos y otro de tamaño (--E).
+   descansa el pulgar; GOLPE, encima, a un gesto corto; CORTADA y DEJADA, en su arco. Los tamaños, los de arriba (--R2 es hoy --R).
    Con «Botón de la esquina: Golpe» en Ajustes, como antes; con los botones a la izquierda, lo mismo en espejo) */
-.pel-root.esq-esp .pel-btns{--E:calc((var(--G) + var(--S)) / 2);--R2:calc(var(--R) + 12px);width:calc(var(--G) / 2 + var(--R2) + var(--S) / 2);height:calc(var(--E) / 2 + var(--R2) + var(--G) / 2)}
-.pel-root.esq-esp .pel-btns .pel-sprint{width:var(--E);height:var(--E);right:calc(var(--G) / 2 - var(--E) / 2);bottom:0}
-.pel-root.esq-esp .pel-btns .pel-hit{right:0;bottom:calc(var(--E) / 2 + var(--R2) - var(--G) / 2)}
-.pel-root.esq-esp .pel-btns .pel-btn.pel-cut{right:calc(var(--G) / 2 + var(--R2) * .7071 - var(--S) / 2);bottom:calc(var(--E) / 2 + var(--R2) * .7071 - var(--S) / 2)}
-.pel-root.esq-esp .pel-btns .pel-dejada{right:calc(var(--G) / 2 + var(--R2) - var(--S) / 2);bottom:calc(var(--E) / 2 - var(--S) / 2)}
+.pel-root.esq-esp .pel-btns{--R2:var(--R);width:calc(var(--G) / 2 + var(--R2) + var(--S) / 2);height:calc(var(--S) / 2 + var(--R2) + var(--G) / 2)}
+.pel-root.esq-esp .pel-btns .pel-sprint{right:calc(var(--G) / 2 - var(--E) / 2);bottom:calc(var(--S) / 2 - var(--E) / 2)}
+.pel-root.esq-esp .pel-btns .pel-hit{right:0;bottom:calc(var(--S) / 2 + var(--R2) - var(--G) / 2)}
+.pel-root.esq-esp .pel-btns .pel-btn.pel-cut{right:calc(var(--G) / 2 + var(--R2) * .7071 - var(--S) / 2);bottom:calc(var(--R2) * .7071)}
+.pel-root.esq-esp .pel-btns .pel-dejada{right:calc(var(--G) / 2 + var(--R2) - var(--S) / 2);bottom:0}
 .pel-root.esq-esp .pel-btns .pel-hit .pel-pw{bottom:calc(100% + 12px)}
 .pel-root.esq-esp.zurda .pel-btns .pel-sprint{right:auto;left:calc(var(--G) / 2 - var(--E) / 2)}
 .pel-root.esq-esp.zurda .pel-btns .pel-hit{right:auto;left:0}
