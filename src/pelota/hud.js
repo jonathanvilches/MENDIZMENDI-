@@ -645,7 +645,7 @@ body.alto-contraste .ps-cab,body.alto-contraste .pa-in,body.alto-contraste .pel-
    de golpe tenga el mismo tamaño que el resto, pero que dejada, cortada y golpe, aparte de que tengan el mismo tamaño, sean un poquito más grandes
    que el de sprint»—: había uno grande y tres pequeños. Ahora GOLPE, CORTADA y DEJADA miden lo mismo —--G y --S valen igual— y el ESPRINT, --E, algo
    menos; lo que distingue a cada golpe es su sitio, su color y su palabra) */
-.pel-root .pel-btns{--G:98px;--S:98px;--E:72px;--R:140px;display:block;width:calc(var(--G) / 2 + var(--R) + var(--S) / 2);height:calc(var(--G) / 2 + var(--R) + var(--S) / 2)}
+.pel-root .pel-btns{--G:98px;--S:98px;--E:98px;--R:140px;display:block;width:calc(var(--G) / 2 + var(--R) + var(--S) / 2);height:calc(var(--G) / 2 + var(--R) + var(--S) / 2)}
 .pel-root .pel-btns :is(.pel-bcol,.pel-gcol){display:contents}
 .pel-root .pel-btns .pel-btn{position:absolute;margin:0}
 .pel-root .pel-btns .pel-hit{width:var(--G);height:var(--G);right:0;bottom:0}
@@ -654,12 +654,11 @@ body.alto-contraste .ps-cab,body.alto-contraste .pa-in,body.alto-contraste .pel-
 .pel-root .pel-btns .pel-btn.pel-cut{right:calc(var(--G) / 2 + var(--R) * .7071 - var(--S) / 2);bottom:calc(var(--G) / 2 + var(--R) * .7071 - var(--S) / 2)}
 .pel-root .pel-btns .pel-dejada{right:calc(var(--G) / 2 + var(--R) - var(--S) / 2);bottom:calc(var(--G) / 2 - var(--S) / 2)}
 .pel-root .pel-btns .pel-hit .pel-pw{bottom:calc(100% + var(--R) + var(--S) / 2 - var(--G) / 2 + 12px)}
-/* (LOS GOLPES, MÁS GRANDES; EL ESPRINT, COMO ESTABA —23 dic 2026; el autor, con la captura del iPhone: «Los botones son muy pequeños» y, al ver que
-   crecían los cuatro, «No más grande el de sprint. Aplica una lógica como el FIFA»—: como en los juegos de fútbol del móvil, el tamaño dice lo que
-   pesa cada botón: los que deciden la jugada —GOLPE, CORTADA y DEJADA—, grandes, de la yema del pulgar para arriba; el que solo se mantiene
-   apretado —ESPRINT—, pequeño, en su esquina. En el móvil tumbado los golpes pasan de 70 a 88 px —un 26 % más— y el esprint sigue en 60; en las
-   pantallas altas, 98 en vez de 84 y el esprint en 72. El arco crece con ellos, para que sigan sin tocarse. tools/prueba-botones.mjs, 1b) */
-@media (max-height:520px){.pel-root .pel-btns{--G:88px;--S:88px;--E:60px;--R:126px}}
+/* (LOS CUATRO, IGUALES Y MÁS GRANDES —23 dic 2026; el autor, con la captura del iPhone: «Los botones son muy pequeños» y, al ver el esprint más
+   pequeño que los golpes, «No. Quiero que todos los botones sean iguales»—: GOLPE, CORTADA, DEJADA y ESPRINT miden lo mismo —--G, --S y --E valen
+   igual—: 88 px en el móvil tumbado —medían 70, y 60 el esprint; un 26 % más— y 98 en las pantallas altas. Lo que distingue a cada uno es su sitio,
+   su color y su palabra. El arco crece con ellos, para que sigan sin tocarse. tools/prueba-botones.mjs, 1b) */
+@media (max-height:520px){.pel-root .pel-btns{--G:88px;--S:88px;--E:88px;--R:126px}}
 /* (LOS BOTONES A LA IZQUIERDA, para quien juega con la mano izquierda —21 dic 2026, noche; Ajustes, «Botones de golpe»—: el mismo abanico, en espejo, y el
    joystick a la derecha) */
 .pel-root.zurda .pel-stick{left:auto;right:0}

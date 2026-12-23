@@ -65,7 +65,7 @@ for (const C of CONFIGS) {
   if (lista.length < 6) M(`solo se ven ${lista.length} botones en el partido`);
   await p.screenshot({ path: `${OUT}/${C.n}-0-partido.jpg`, type: 'jpeg', quality: 70 });
   // 1b) (23 dic 2026; el autor, con capturas del iPhone: «Falta poner rojo y azul en los pelotaris», «Los botones son muy pequeños», «La burbuja de
-  // conversación se superpone») las cartas del sorteo, azul y colorada; en el móvil, los botones de golpe de 84 px o más —y el esprint, como estaba: «No más grande el de sprint»— y la burbuja del botillero
+  // conversación se superpone») las cartas del sorteo, azul y colorada; en el móvil, los cuatro botones iguales y de 84 px o más —«Quiero que todos los botones sean iguales»— y la burbuja del botillero
   // sin pisar ningún botón
   // (el sorteo no sale en las pruebas —match.js, vsThenPlay, navigator.webdriver—: se mira la regla, con dos cartas puestas como en él)
   { const so = await p.evaluate(() => { const h = document.createElement('div'); h.style.cssText = 'position:fixed;left:-999px;top:0';
@@ -74,8 +74,8 @@ for (const C of CONFIGS) {
     if (so[0] !== '#2f74ff') M(`sorteo: la carta del azul no es azul (${so[0]})`); if (so[1] !== '#ee2b48') M(`sorteo: la carta del colorado no es colorada (${so[1]})`); }
   if (C.touch) {
     const t = await p.evaluate(() => Object.fromEntries(['hit', 'cut', 'dejada', 'sprint'].map(k => [k, Math.round(document.querySelector('.pel-root .pel-btns .pel-' + k)?.getBoundingClientRect().width || 0)])));
-    if (Math.min(t.hit, t.cut, t.dejada) < 84) M(`botones pequeños en el móvil: golpe ${t.hit}, cortada ${t.cut}, dejada ${t.dejada} px`);
-    if (t.sprint > 64 || t.sprint < 56) M(`el esprint no mide lo de siempre en el móvil (${t.sprint} px; el autor: «No más grande el de sprint»)`);
+    if (Math.min(t.hit, t.cut, t.dejada, t.sprint) < 84) M(`botones pequeños en el móvil: golpe ${t.hit}, cortada ${t.cut}, dejada ${t.dejada}, esprint ${t.sprint} px`);
+    if (Math.max(t.hit, t.cut, t.dejada, t.sprint) - Math.min(t.hit, t.cut, t.dejada, t.sprint) > 1) M(`los cuatro botones no miden lo mismo: golpe ${t.hit}, cortada ${t.cut}, dejada ${t.dejada}, esprint ${t.sprint} px (el autor: «Quiero que todos los botones sean iguales»)`);
     for (let i = 0; i < 90; i++) { const f = (await est()).fase; if (f === 'serveWait' || f === 'point') break; await corre(0.25); }
     const bu = await p.evaluate(async () => { const Ma = window.__game.pelotaMatch; document.querySelector('.bot-dice')?.remove(); Ma.o.onEvent?.({ type: 'botilleroDice', texto: 'Te ha dejado la pelota muerta. Tras tu golpe, un paso adelante, no atrás.' });
       await new Promise(r => setTimeout(r, 700)); const e = document.querySelector('.bot-dice'); if (!e) return { sale: false, fase: Ma.game.phase }; const r = e.getBoundingClientRect();
