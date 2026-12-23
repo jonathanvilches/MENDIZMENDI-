@@ -26,3 +26,4 @@ antes ya va dentro.
 - (publicación 201) En pantallas grandes todo se ve nítido y con los nombres más grandes. Los frontones, en grande y enteros, con imágenes nuevas donde se reconoce cada uno. Los modos de juego, todos del mismo tamaño. Nuevo en Ajustes: puedes poner ESPRINT en la esquina en vez de GOLPE.
 - (publicación 202) Los botones, mejor colocados: ESPRINT en la esquina, bajo el pulgar, y GOLPE justo encima; los tres golpes, del mismo tamaño. Si lo prefieres como antes, cámbialo en Ajustes.
 - (publicación 203) Los frontones al aire libre, en su pueblo: casas de su tierra, árboles y el campo de su comarca alrededor. Tu botillero ya no repite lo que te dijo hace poco.
+- (publicación 204) Pelota en casa, mucho más fácil: ves a tu pelotari de cerca haciendo lo que haces tú, tu silueta en una esquina y un aviso grande de cuándo pegar. Y la estirada, más suave.
