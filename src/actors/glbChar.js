@@ -3248,10 +3248,10 @@ export function armSwing(char, get, { windOnly = false } = {}) {
   const pistas = (n) => {
     if (pistasGE[n] !== undefined) return pistasGE[n];
     const G = GE?.[n], a = G && char.actions[G.full]; if (!a) return (pistasGE[n] = null);
-    const clip = a.getClip(), L = [];
+    const clip = a.getClip(), L = [], ladoP = /L$/.test(n) || /^Gancho/.test(n) ? 'Left' : 'Right';   // (el brazo que pega, 2; el otro, 1: ponGE)
     for (const tr of clip.tracks) {
       const { nodeName, propertyName } = THREE.PropertyBinding.parseTrackName(tr.name), b = B[nodeName]; if (!b) continue;
-      if (propertyName === 'quaternion') L.push([b, tr.createInterpolant(), ABAJO.test(b.name), /Hips$/.test(b.name), false, /(Shoulder|Arm|Hand)/.test(b.name)]);
+      if (propertyName === 'quaternion') L.push([b, tr.createInterpolant(), ABAJO.test(b.name), /Hips$/.test(b.name), false, /(Shoulder|Arm|Hand)/.test(b.name) ? (b.name.includes(ladoP) ? 2 : 1) : 0]);
       else if (propertyName === 'position' && /Hips$/.test(b.name)) L.push([b, tr.createInterpolant(), true, true, true]);
     }
     return (pistasGE[n] = { G, L, dur: clip.duration });
@@ -3269,7 +3269,10 @@ export function armSwing(char, get, { windOnly = false } = {}) {
   const ponGE = (P, t, kB, quieto, kb = 1, kt = kB) => {
     const tt = Math.min(P.dur, Math.max(0, t));
     for (const [b, it, abajo, cadera, pos, brazo] of P.L) {
-      const v = it.evaluate(tt), k = brazo && !pos ? kB : kt;
+      // (EL BRAZO QUE PEGA, YA; EL OTRO, CON EL CUERPO —23 dic 2026—: cuando el golpe entra deprisa —al tocar la pelota, o armando con la otra mano; kt—, el
+      // brazo que deja de pegar iba a su postura de brazo libre igual de deprisa que el que pega a la suya: medido provocándolo, esa mano a 33-42 m/s
+      // respecto a la cadera —tools/prueba-ritmo.mjs, R5: 32—. Sin kt, kt es kB y todo va como siempre. SIN=__brazoLibreYa, como antes)
+      const v = it.evaluate(tt), k = (brazo === 2 || (brazo && globalThis.__brazoLibreYa)) && !pos ? kB : kt;
       if (pos) b.position.lerp(_gv.fromArray(v), k * quieto);
       else if (cadera && quieto < 0.999) {
         _gq.fromArray(v); _gd.copy(b.quaternion).invert().multiply(_gq); if (_gd.w < 0) _gd.set(-_gd.x, -_gd.y, -_gd.z, -_gd.w);
@@ -3315,7 +3318,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     return I;
   };
   // (hacerse sitio: el cuerpo se aparta de la pelota que le llega demasiado cerca del hombro; golpeMano)
-  const SITIO = { re: /^Gancho/, max: 0.26, entra: 0.06, sale: 0.22, codo: 140 }, _stT = new THREE.Vector3(), _stU = new THREE.Vector3(), _stA = new THREE.Vector3(), _stQ = new THREE.Quaternion();
+  const SITIO = { re: /^Gancho/, max: 0.26, entra: 0.06, sale: 0.22, wEntra: 22, wSale: 8, codo: 140 }, _stT = new THREE.Vector3(), _stU = new THREE.Vector3(), _stA = new THREE.Vector3(), _stQ = new THREE.Quaternion();
   const haceSitio = (dt, Q) => {
     const ST = char._sitio ||= { v: new THREE.Vector3(), obj: new THREE.Vector3() }, hip = B.mixamorigHips; if (!hip?.parent) return;
     if (Q) {
@@ -3327,8 +3330,14 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       v.multiplyScalar(s / h); Q.I.h.add(v); Q.I.s.add(v);   // (y su golpe, en el impacto, ya con el cuerpo apartado: lo que le falte a la mano se mide desde ahí)
       ST.obj.copy(v).multiplyScalar(k * k * (3 - 2 * k));
     } else ST.obj.set(0, 0, 0);
-    ST.v.lerp(ST.obj, dt > 0 ? 1 - Math.exp(-dt / (Q ? SITIO.entra : SITIO.sale)) : 0);
-    if (ST.v.lengthSq() < 1e-8) { ST.v.set(0, 0, 0); return; }
+    // (Y LA CADERA SE APARTA CON INERCIA —23 dic 2026; «arregla el tirón del golpe que cambia de brazo»—. Iba hacia su sitio con un retardo simple de seis
+    // centésimas: si el gancho entraba ya cerca de la pelota —otro golpe que pasa a ser gancho al armar o al tocarla—, la cadera arrancaba de golpe a más de
+    // 4 m/s; medido en partido, tools/prueba-ritmo.mjs R9, 330-366 m/s² de una centésima y media a la siguiente. Ahora, como un muelle amortiguado: arranca
+    // desde parada y frena al llegar; llega en algo menos de dos décimas y vuelve en media. SIN=__sitioViejo, como antes)
+    if (globalThis.__sitioViejo) ST.v.lerp(ST.obj, dt > 0 ? 1 - Math.exp(-dt / (Q ? SITIO.entra : SITIO.sale)) : 0);
+    else if (dt > 0) { const w = Q ? SITIO.wEntra : SITIO.wSale, V = ST.vel ||= new THREE.Vector3(), fq = 1 + 2 * dt * w, hoo = dt * w * w, hhoo = dt * hoo, di = 1 / (fq + hhoo);
+      for (const e of ['x', 'y', 'z']) { const x = ST.v[e], v = V[e], xt = ST.obj[e]; ST.v[e] = (fq * x + dt * v + hhoo * xt) * di; V[e] = (v + hoo * (xt - x)) * di; } }
+    if (ST.v.lengthSq() < 1e-8 && (!ST.vel || ST.vel.lengthSq() < 1e-6)) { ST.v.set(0, 0, 0); ST.vel?.set(0, 0, 0); return; }
     hip.parent.updateWorldMatrix(true, false); _stA.copy(hip.position); hip.parent.localToWorld(_stA).add(ST.v); hip.parent.worldToLocal(_stA); hip.position.copy(_stA); hip.updateMatrixWorld(true);
   };
   const manoDe = (n) => /L$/.test(n || '') ? 'L' : 'R';   // (la mano de un golpe: los de la izquierda acaban en L)
@@ -3364,7 +3373,11 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       else if (prep !== g.n && g.fase === 'arma' && GE[prep] && pistas(prep) && !geFuera && !(manoDe(prep) !== manoDe(g.n) && g.t > G.arma * 0.5 && !deGancho(prep, g.n))) {
         if (g.otro !== prep) { g.otro = prep; g.otroT = 0; }
         // (y al pasar de una mano a otra, más despacio —un cuarto de segundo, los dos golpes fundiéndose—: medido, la cadera saltaba 19 cm/img²)
-        if ((g.otroT += dt) >= (deGancho(prep, g.n) ? 0.07 : manoDe(prep) !== manoDe(g.n) ? 0.4 : 0.15)) { const lento = manoDe(prep) !== manoDe(g.n) && !deGancho(prep, g.n); geFuera = { ...g, fase: 'arma', lento }; g.t = Math.min(g.t, G.arma) / G.arma * GE[prep].arma; g.n = prep; g.k = 0; g.otro = null; g.lento = lento; yaFuera(st, dt, quieto); }
+        // (Y AL PASAR DE UNA MANO A LA OTRA, EL BRAZO YA Y EL CUERPO EN UN CUARTO DE SEGUNDO —23 dic 2026; el autor: «arregla el tirón del golpe que cambia de
+        // brazo»—. Cazado en partido, tools/prueba-ritmo.mjs, R9: la máquina tenía armado el gancho de izquierda y, una décima antes de tocarla, la jugada
+        // pasó a ser una cortada —con la derecha—; el golpe nuevo entraba entero en siete centésimas, a mitad de bajada, y el pecho daba un latigazo de
+        // 1.200 rad/s². Provocado a propósito, en cada cambio: de 1.130 a 1.270. Como el que entra al tocar la pelota —rapido, más abajo—: kt)
+        if ((g.otroT += dt) >= (deGancho(prep, g.n) ? 0.07 : manoDe(prep) !== manoDe(g.n) ? 0.4 : 0.15)) { const otraMano = manoDe(prep) !== manoDe(g.n), lento = otraMano && !deGancho(prep, g.n); geFuera = { ...g, fase: 'arma', lento }; g.t = Math.min(g.t, G.arma) / G.arma * GE[prep].arma; g.n = prep; g.k = 0; g.otro = null; g.lento = lento; if (otraMano && !globalThis.__sinCuerpoDespacio) { g.kt = 0; g.despacio = true; } yaFuera(st, dt, quieto); }
       }
       // (y bajando, también: si el partido ve que la pelota llega de otra manera —más baja: sotamano en vez de derecha—, el golpe
       // cambia en el mismo punto de su bajada, fundiéndose en unas centésimas, y no en el contacto, cuando ya no da tiempo. Medido
@@ -3491,7 +3504,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     // (EL GOLPE QUE ENTRA AL TOCAR LA PELOTA —otro del que armaba, o sin haber armado—: EL BRAZO, YA; EL CUERPO, EN UN CUARTO DE SEGUNDO. Entraba entero en
     // ocho centésimas —el gancho y la volea, casi la mitad en una sola imagen— y el pecho daba un latigazo de 1.200 rad/s². 22 dic 2026; el autor:
     // «movimientos… que no son fluidos y orgánicos, son robóticos». tools/prueba-ritmo.mjs, R9)
-    if (g.rapido) g.kt = Math.min(1, (g.kt ?? 0) + dt * 4);
+    if (g.rapido || g.despacio) g.kt = Math.min(1, (g.kt ?? 0) + dt * 4);   // (despacio: el que entra armando con la otra mano; arriba)
     // (SE PLANTA PARA PEGAR. El autor, 5 dic 2026: «que cada golpe… esté perfecto». Llegando corriendo, las piernas seguían su
     // zancada hasta el contacto y la cadera no bajaba: la dejada baja y la sotamano se daban de pie, con los brazos abiertos sin
     // llegar a la pelota. Como un pelotari de verdad, en el último momento se planta: las piernas y la cadera del golpe entran

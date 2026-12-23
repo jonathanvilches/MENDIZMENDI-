@@ -20,13 +20,18 @@
 //    en juego, ni el pecho cambia su giro ni la cadera su velocidad de golpe. Nada de más de 900 rad/s² ni de 300 m/s² de una centésima y media a la
 //    siguiente, y de más de 450 rad/s² o 150 m/s², como mucho uno cada 5 s de juego y pelotari (antes, el pecho se paraba en seco al pegar —hasta
 //    3.700—, el cuerpo arrancaba y giraba a velocidad fija y, al cambiar de un paso a otro, la cadera se quedaba clavada a mitad de giro)
-// Uso: node tools/prueba-ritmo.mjs   URL=http://127.0.0.1:5190 (la web compilada). Unos 2 minutos. Acaba con «mal []» y «errores []».
+//  · Y EL GOLPE QUE CAMBIA DE BRAZO (23 dic 2026; el autor: «arregla el tirón del golpe que cambia de brazo»): además del partido en que cada golpe pasa a la
+//    otra mano al tocar la pelota, otro en que el rival arma siempre el gancho de izquierda y, dos décimas antes de tocarla, la jugada pasa a ser una cortada
+//    —con la derecha—, como cuando la máquina cambia de idea tarde. Así, de vez en cuando, el golpe nuevo entraba entero en siete centésimas y el pecho daba
+//    un latigazo de 1.200 rad/s²; la cadera, en el gancho, arrancaba de golpe —330-410 m/s²—; y la mano que dejaba de pegar iba a 33-42 m/s. Los mismos
+//    límites de R5 y R9 valen ahí (glbChar.js: kt con «despacio», el muelle de haceSitio y el brazo libre con el cuerpo)
+// Uso: node tools/prueba-ritmo.mjs   URL=http://127.0.0.1:5190 (la web compilada). Unos 3 minutos. Acaba con «mal []» y «errores []».
 //      SEG=20: más partido en cada caso. ROTO=1: con el suavizador que había antes del 22 dic, puesto aquí mismo: tiene que salir MAL a 120, 144 y 240
 import { chromium } from 'playwright-core';
 const BASE = process.env.URL || 'http://127.0.0.1:5190', SEG = +(process.env.SEG || 14), TOPE = +(process.env.TOPE || 75000), ROTO = process.env.ROTO === '1';
 // (velocidad, si va a trompicones y si, a propósito, cada golpe sale con el otro brazo que el que armaba: lo peor que le puede pasar al cuerpo, que en el
 // partido es raro; el rival, el que toque en cada partido)
-const CASOS = (process.env.CASOS ? JSON.parse(process.env.CASOS) : [[60, 1], [120, 0, 1], [144, 1], [240, 0]]), mal = [], errores = [], M = (q) => { mal.push(q); console.log('  MAL', q); };
+const CASOS = (process.env.CASOS ? JSON.parse(process.env.CASOS) : [[60, 1], [120, 0, 1], [120, 0, 2], [144, 1], [240, 0]]), mal = [], errores = [], M = (q) => { mal.push(q); console.log('  MAL', q); };
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const t0 = Date.now(), seg = () => Math.round((Date.now() - t0) / 1000);
 // (R7 y R8, en la página de uno de los partidos, al acabarlo)
@@ -54,7 +59,7 @@ const SUELTOS = () => { const T = window.__THREE, G = window.__game, Ma = G.pelo
       ac.stop(); } }
   return R; };
 async function caso([FPS, JIT, CAMBIA]) {
-  const p = await b.newPage({ viewport: { width: 640, height: 360 } }), nom = `${FPS}${JIT ? ' a trompicones' : ''}${CAMBIA ? ' cambiando de brazo al tocar' : ''}`; p.on('pageerror', e => errores.push(nom + ': ' + e.message.slice(0, 200)));
+  const p = await b.newPage({ viewport: { width: 640, height: 360 } }), nom = `${FPS}${JIT ? ' a trompicones' : ''}${CAMBIA === 2 ? ' cambiando de golpe y de brazo dos décimas antes de tocar' : CAMBIA ? ' cambiando de brazo al tocar' : ''}`; p.on('pageerror', e => errores.push(nom + ': ' + e.message.slice(0, 200)));
   await p.addInitScript(() => { localStorage.setItem('herrizherri-lang', 'es'); localStorage.setItem('herrizherri-mando-noofrecer', '1'); localStorage.setItem('herrizherri-pelota-repe', '0'); localStorage.setItem('herrizherri-comentarios', 'no');
     localStorage.setItem('herrizherri-perfil-v1', JSON.stringify({ v: 1, name: 'Ane', avatar: 'pelotari', seen: { heroBenat: true, dog: true }, settings: { quality: 'low' } }));
   });
@@ -63,6 +68,8 @@ async function caso([FPS, JIT, CAMBIA]) {
   await p.waitForFunction(() => { const q = (s) => document.querySelector(s); for (const s of ['.lg-root:not(.out) .c3-jugar', '[data-mat-go]', '[data-pel-go]', '[data-a=ok]']) if (q(s)) { q(s).click(); break; } return !!window.__game?.pelotaMatch?.o?.you?.rig?.char?.golpes; }, null, { timeout: 300000, polling: 300 });
   const quien = await p.evaluate(([ROTO, CAMBIA]) => {
     const rt = window.__rt, G0 = window.__game, Ma = G0.pelotaMatch, T = window.__THREE, g = Ma.game; rt.active = false; Ma.hud?.closePanel?.(); Ma.paused = false; g.autoplay = true; g.target = 99; if (g.phase === 'intro') g.start(); Ma.cere = null;
+    // (2: y el rival arma el gancho de izquierda y, dos décimas antes de tocarla, la jugada pasa a ser una cortada)
+    if (CAMBIA === 2) { const ap = Ma.armaPara.bind(Ma); Ma.armaPara = (who, P, cp, tc) => { const r = ap(who, P, cp, tc); return who !== 'rival' || !r || tc == null ? r : tc < 0.2 ? 'Cortada' : 'GanchoL'; }; }
     if (CAMBIA) { const sw = Ma.swingAnim.bind(Ma); Ma.swingAnim = (who, e) => { sw(who, e); const ge = Ma.o[who]?.rig?.char?._ge; if (e && ge && ge.n !== 'SaqueG' && !g.rally?.serve) Ma.golpeDe[who] = /L$/.test(ge.n) ? 'Cortada' : 'GanchoL'; }; }
     const D = window.__ritmo = { n: 0, s: 0, juego: 0, R1: [], R2: [], R3: [], R4: [], R5: [], R6: [], R9: [], brusco: { you: 0, rival: 0 }, bruscos: [], c: { R1: 0, R2: 0, R3: 0, R4: 0, R5: 0, R6: 0, R9: 0 }, agarrada: 0, temblor: { you: 0, rival: 0 }, peor: { tam: 1, lejos: 0, salto: 0, v: 0, hueco: 0, giro: 0, tiron: 0 }, golpes: {} }, V = new T.Vector3();
     const apunta = (k, t) => { D.c[k]++; if (D[k].length < 4) D[k].push(t); };
