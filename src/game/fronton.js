@@ -11,6 +11,7 @@ import { sillasDe, MIRA_SENTADO, ASIENTO_Y, DESC, BOTILLEROS, botilleroDe } from
 import { figure, nFigs } from '../actors/crowdSprites.js';
 import { sharpMap } from '../engine/charLight.js';
 import { retratoBotillero } from '../pelota/botilleroRetrato.js';
+import { encajaBusto } from '../ui/caraAro.js';
 import { hairTint } from '../actors/hairColor.js';
 import { outfitTint } from '../actors/npcOutfit.js';
 import { loadChica, hasChica } from '../actors/chicas.js';
@@ -972,7 +973,7 @@ body.alto-contraste .bot-dice{background:#1d0a45;border:2px solid #cdb8ff}
   document.querySelector('.bot-dice')?.remove();
   const el = document.createElement('div'); el.className = 'bot-dice'; el.style.setProperty('--bc', B.camiseta);
   el.innerHTML = `<i><img alt="" src="${retratoBotillero(B)}"></i><b>${esc(B.nombre)} · ${isEU() ? 'botileroa' : B.girl ? 'botillera' : 'botillero'}</b><p>${esc(texto)}</p>`;
-  document.body.appendChild(el);
+  document.body.appendChild(el); encajaBusto(el.querySelector('i img'), { cabe: 0.7, aire: 0.1, giro: 14 });   // (la cabeza, centrada y con el mismo aire en todos: ui/caraAro.js)
   // (QUE NO PISE LOS BOTONES —23 dic 2026; el autor, con la captura del iPhone: «La burbuja de conversación se superpone»—: iba centrada abajo y, en
   // el móvil, su borde derecho quedaba debajo de DEJADA. Con los botones del partido a la vista, la burbuja se queda en el hueco que dejan:
   // centrada si cabe y, si no, arrimada a ellos con su margen; con los botones a la izquierda, lo mismo al otro lado. tools/prueba-botones.mjs, 1b)

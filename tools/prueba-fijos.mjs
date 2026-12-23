@@ -14,7 +14,7 @@
 //  · F6 EL FRONTIS, SIEMPRE A LA VISTA: con la pelota al fondo y tu pelotari a por ella, en el móvil y en el ordenador, se ve el frontis hasta
 //    7 m y tus pies, y la cámara nunca sube a mirar desde arriba (el autor, 22 dic: «no quiero que cuando la pelota vaya hacia atrás la
 //    cámara suba hasta un cenital del jugador, necesito que se vea el frontón para golpear»)
-//  · F7 LAS CARAS DEL MARCADOR: las dos cabezas, igual de grandes y en el centro de su aro, sin hueco por arriba (el autor, 22 dic: «no están
+//  · F7 LAS CARAS DEL MARCADOR: las dos cabezas, igual de grandes y en el centro de su aro, con un poco de aire alrededor —del 4 al 20 % por arriba; el autor, 23 dic: «un poquito de margen para que se vea un poquito el fondo»; todas, en tools/pelota-retratos.mjs— (el autor, 22 dic: «no están
 //    bien centradas y escaladas igual», «hay mucho espacio en la parte superior»)
 //  · F8 LA GRADA, SENTADA —en un tanto aplaude y jalea desde su asiento; en pie, alguno suelto, y saltando nadie; en pie de verdad, al ganar el partido; el
 //    autor, 22 dic, tarde: «el público salta y se levanta demasiado»— Y EN EL PELOTEO: el empuje del súper golpe no la pone en pie a aplaudir (el autor, 22 dic: «tampoco me gusta que la
@@ -148,7 +148,7 @@ for (const [W, H] of [[844, 390], [1280, 720]]) { await p.setViewportSize({ widt
   console.log(`[la vista a propósito ${W}×${H}]`, JSON.stringify(r));
   for (const c of r.casos) { if (c.frontis7 < 5) M(`F6 ${W}×${H}: con tu pelotari a ${c.tu} m no se ve el frontis hasta 7 m (${c.frontis7} %)`); if (c.pies > 100) M(`F6 ${W}×${H}: con tu pelotari a ${c.tu} m no se ven sus pies (${c.pies} %)`);
     if (c.abajo > 20) M(`F6 ${W}×${H}: con tu pelotari a ${c.tu} m la cámara mira ${c.abajo}° hacia abajo`); }
-  if (r.caras.length !== 2) M(`F7 ${W}×${H}: ${r.caras.length} caras en el marcador`); for (const c of r.caras) if (c.arriba < 0 || c.arriba > 9 || Math.abs(c.centro - 50) > 9) M(`F7 ${W}×${H}: una cara con ${c.arriba} % de hueco por arriba y el centro en ${c.centro} %`);
+  if (r.caras.length !== 2) M(`F7 ${W}×${H}: ${r.caras.length} caras en el marcador`); for (const c of r.caras) if (c.arriba < 4 || c.arriba > 20 || Math.abs(c.centro - 50) > 9) M(`F7 ${W}×${H}: una cara con ${c.arriba} % de hueco por arriba y el centro en ${c.centro} %`);
   if (r.caras.length === 2 && Math.abs(r.caras[0].ancho - r.caras[1].ancho) > 18) M(`F7 ${W}×${H}: una cabeza más grande que la otra (${r.caras[0].ancho} y ${r.caras[1].ancho} %)`);
   if (r.pie) M(`F8: el empuje del súper golpe pone a la grada en pie`);
   { const g = r.grada, pc = (x) => g[x] ? Math.round(100 * g[x].pie / Math.max(1, g[x].n)) : -1; if (!g.tanto?.n) M('F8: no se ha podido contar la grada');
