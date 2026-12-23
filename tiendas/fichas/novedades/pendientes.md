@@ -32,3 +32,4 @@ antes ya va dentro.
 - (publicación 207) Lo que te dice el botillero sale en un rótulo más pequeño, como los demás del partido. Y al apretarse los tacos, las manos ya no dan saltos.
 - (publicación 208) La repetición sale solo en los tantos muy buenos, y entra y sale con una cortinilla, como en la tele.
 - (publicación 209) El gancho es nuevo: el brazo sale justo al final y le pega arriba. Los golpes van más fluidos, también junto a la pared, y la repetición entra con una cortinilla de colores.
+- (publicación 210) El gancho y la volea se juegan del cuadro 5 hacia delante, como en el frontón de verdad. En las repeticiones se ve bien el golpe: la pelota da en la mano y sale al frontis. Tu botillero te habla con su foto, y el partido carga antes.
