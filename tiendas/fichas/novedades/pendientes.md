@@ -30,3 +30,4 @@ antes ya va dentro.
 - (publicación 205) Icono nuevo. En el móvil, los cuatro botones son iguales y más grandes, y la burbuja del botillero ya no los tapa. En el sorteo del saque, cada carta va del color de su pelotari: azul o colorado.
 - (publicación 206) Los botones, mejor colocados: el esprint, grande, en la esquina, y los tres golpes a su alrededor, como en los juegos de fútbol del móvil.
 - (publicación 207) Lo que te dice el botillero sale en un rótulo más pequeño, como los demás del partido. Y al apretarse los tacos, las manos ya no dan saltos.
+- (publicación 208) La repetición sale solo en los tantos muy buenos, y entra y sale con una cortinilla, como en la tele.
