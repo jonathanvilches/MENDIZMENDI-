@@ -27,3 +27,4 @@ antes ya va dentro.
 - (publicación 202) Los botones, mejor colocados: ESPRINT en la esquina, bajo el pulgar, y GOLPE justo encima; los tres golpes, del mismo tamaño. Si lo prefieres como antes, cámbialo en Ajustes.
 - (publicación 203) Los frontones al aire libre, en su pueblo: casas de su tierra, árboles y el campo de su comarca alrededor. Tu botillero ya no repite lo que te dijo hace poco.
 - (publicación 204) Pelota en casa, mucho más fácil: ves a tu pelotari de cerca haciendo lo que haces tú, tu silueta en una esquina y un aviso grande de cuándo pegar. Y la estirada, más suave.
+- (publicación 205) Icono nuevo. En el móvil, los cuatro botones son iguales y más grandes, y la burbuja del botillero ya no los tapa. En el sorteo del saque, cada carta va del color de su pelotari: azul o colorado.
