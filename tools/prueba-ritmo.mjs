@@ -20,6 +20,12 @@
 //    en juego, ni el pecho cambia su giro ni la cadera su velocidad de golpe. Nada de más de 900 rad/s² ni de 300 m/s² de una centésima y media a la
 //    siguiente, y de más de 450 rad/s² o 150 m/s², como mucho uno cada 5 s de juego y pelotari (antes, el pecho se paraba en seco al pegar —hasta
 //    3.700—, el cuerpo arrancaba y giraba a velocidad fija y, al cambiar de un paso a otro, la cadera se quedaba clavada a mitad de giro)
+//  · Y EL GANCHO, UNO DETRÁS DE OTRO (23 dic 2026; el autor, con dos vídeos: «para mejorar el gancho»): un partido en que los dos pegan de gancho de izquierda
+//    toda pelota que les llega a un metro del suelo o más —GY—. Con el gancho nuevo —el brazo sube por fuera y le pega arriba—, la mano daba un latigazo de hasta 40 cm
+//    de una imagen a otra —39 m/s— al bajar y justo después de pegar, cuando la pelota quedaba baja o atrás, o la imagen del contacto llegaba tarde: el sitio
+//    que se le pedía a la mano pasaba pegado al hombro. Aquí, además, la imagen del contacto de cada gancho llega siempre tarde. (Salía una vez cada dos o tres
+//    minutos de partido: este caso, de 14 s, vigila el gancho pero no siempre lo habría cazado; se midió con partidos de 80 s, CASOS='[[144,1]]' SEG=80.
+//    SIN=__manoBajaRecta,__manoSigueRecta: como antes)
 //  · Y EL GOLPE QUE CAMBIA DE BRAZO (23 dic 2026; el autor: «arregla el tirón del golpe que cambia de brazo»): además del partido en que cada golpe pasa a la
 //    otra mano al tocar la pelota, otro en que el rival arma siempre el gancho de izquierda y, dos décimas antes de tocarla, la jugada pasa a ser una cortada
 //    —con la derecha—, como cuando la máquina cambia de idea tarde. Así, de vez en cuando, el golpe nuevo entraba entero en siete centésimas y el pecho daba
@@ -28,10 +34,10 @@
 // Uso: node tools/prueba-ritmo.mjs   URL=http://127.0.0.1:5190 (la web compilada). Unos 3 minutos. Acaba con «mal []» y «errores []».
 //      SEG=20: más partido en cada caso. ROTO=1: con el suavizador que había antes del 22 dic, puesto aquí mismo: tiene que salir MAL a 120, 144 y 240
 import { chromium } from 'playwright-core';
-const BASE = process.env.URL || 'http://127.0.0.1:5190', SEG = +(process.env.SEG || 14), TOPE = +(process.env.TOPE || 75000), ROTO = process.env.ROTO === '1';
+const BASE = process.env.URL || 'http://127.0.0.1:5190', SEG = +(process.env.SEG || 14), TOPE = +(process.env.TOPE || 75000), ROTO = process.env.ROTO === '1', SIN = (process.env.SIN || '').split(',').filter(Boolean);
 // (velocidad, si va a trompicones y si, a propósito, cada golpe sale con el otro brazo que el que armaba: lo peor que le puede pasar al cuerpo, que en el
 // partido es raro; el rival, el que toque en cada partido)
-const CASOS = (process.env.CASOS ? JSON.parse(process.env.CASOS) : [[60, 1], [120, 0, 1], [120, 0, 2], [144, 1], [240, 0]]), mal = [], errores = [], M = (q) => { mal.push(q); console.log('  MAL', q); };
+const CASOS = (process.env.CASOS ? JSON.parse(process.env.CASOS) : [[60, 1], [120, 0, 1], [120, 0, 2], [144, 1], [144, 1, 3], [240, 0]]), mal = [], errores = [], M = (q) => { mal.push(q); console.log('  MAL', q); };
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const t0 = Date.now(), seg = () => Math.round((Date.now() - t0) / 1000);
 // (R7 y R8, en la página de uno de los partidos, al acabarlo)
@@ -59,18 +65,21 @@ const SUELTOS = () => { const T = window.__THREE, G = window.__game, Ma = G.pelo
       ac.stop(); } }
   return R; };
 async function caso([FPS, JIT, CAMBIA]) {
-  const p = await b.newPage({ viewport: { width: 640, height: 360 } }), nom = `${FPS}${JIT ? ' a trompicones' : ''}${CAMBIA === 2 ? ' cambiando de golpe y de brazo dos décimas antes de tocar' : CAMBIA ? ' cambiando de brazo al tocar' : ''}`; p.on('pageerror', e => errores.push(nom + ': ' + e.message.slice(0, 200)));
-  await p.addInitScript(() => { localStorage.setItem('herrizherri-lang', 'es'); localStorage.setItem('herrizherri-mando-noofrecer', '1'); localStorage.setItem('herrizherri-pelota-repe', '0'); localStorage.setItem('herrizherri-comentarios', 'no');
+  const p = await b.newPage({ viewport: { width: 640, height: 360 } }), nom = `${FPS}${JIT ? ' a trompicones' : ''}${CAMBIA === 3 ? ' de gancho todo lo alto' : CAMBIA === 2 ? ' cambiando de golpe y de brazo dos décimas antes de tocar' : CAMBIA ? ' cambiando de brazo al tocar' : ''}`; p.on('pageerror', e => errores.push(nom + ': ' + e.message.slice(0, 200)));
+  await p.addInitScript((SIN) => { for (const k of SIN) window[k] = 1; localStorage.setItem('herrizherri-lang', 'es'); localStorage.setItem('herrizherri-mando-noofrecer', '1'); localStorage.setItem('herrizherri-pelota-repe', '0'); localStorage.setItem('herrizherri-comentarios', 'no');
     localStorage.setItem('herrizherri-perfil-v1', JSON.stringify({ v: 1, name: 'Ane', avatar: 'pelotari', seen: { heroBenat: true, dog: true }, settings: { quality: 'low' } }));
-  });
+  }, SIN);
   await p.goto(BASE + '/?app=pilota', { timeout: 300000 }); await p.waitForSelector('.hp-jugar', { timeout: 300000 }); await p.waitForTimeout(1200); await p.evaluate(() => document.querySelector('.hp-jugar')?.click());
   await p.waitForSelector('.pm-pant', { timeout: 300000 }); await p.waitForTimeout(1500); await p.evaluate(() => document.querySelector('.pm-pant [data-tab=jugar]')?.click()); await p.waitForTimeout(400); await p.evaluate(() => document.querySelector('[data-a=libre]')?.click());
   await p.waitForFunction(() => { const q = (s) => document.querySelector(s); for (const s of ['.lg-root:not(.out) .c3-jugar', '[data-mat-go]', '[data-pel-go]', '[data-a=ok]']) if (q(s)) { q(s).click(); break; } return !!window.__game?.pelotaMatch?.o?.you?.rig?.char?.golpes; }, null, { timeout: 300000, polling: 300 });
-  const quien = await p.evaluate(([ROTO, CAMBIA]) => {
+  const quien = await p.evaluate(([ROTO, CAMBIA, GY]) => {
     const rt = window.__rt, G0 = window.__game, Ma = G0.pelotaMatch, T = window.__THREE, g = Ma.game; rt.active = false; Ma.hud?.closePanel?.(); Ma.paused = false; g.autoplay = true; g.target = 99; if (g.phase === 'intro') g.start(); Ma.cere = null;
     // (2: y el rival arma el gancho de izquierda y, dos décimas antes de tocarla, la jugada pasa a ser una cortada)
     if (CAMBIA === 2) { const ap = Ma.armaPara.bind(Ma); Ma.armaPara = (who, P, cp, tc) => { const r = ap(who, P, cp, tc); return who !== 'rival' || !r || tc == null ? r : tc < 0.2 ? 'Cortada' : 'GanchoL'; }; }
-    if (CAMBIA) { const sw = Ma.swingAnim.bind(Ma); Ma.swingAnim = (who, e) => { sw(who, e); const ge = Ma.o[who]?.rig?.char?._ge; if (e && ge && ge.n !== 'SaqueG' && !g.rally?.serve) Ma.golpeDe[who] = /L$/.test(ge.n) ? 'Cortada' : 'GanchoL'; }; }
+    // (3: y los dos, de gancho de izquierda toda pelota que les llegue a un metro del suelo o más: las bajas son las que más le cuestan al brazo)
+    if (CAMBIA === 3) { const ap = Ma.armaPara.bind(Ma); Ma.armaPara = (who, P, cp, tc) => { const r = ap(who, P, cp, tc); return r && cp && cp.y >= GY ? 'GanchoL' : r; };
+      const sw = Ma.swingAnim.bind(Ma); Ma.swingAnim = (who, e) => { sw(who, e); const ge = Ma.o[who]?.rig?.char?._ge; if (e && ge?.n === 'GanchoL') Ma.golpeDe[who] = 'GanchoL'; }; }
+    if (CAMBIA && CAMBIA !== 3) { const sw = Ma.swingAnim.bind(Ma); Ma.swingAnim = (who, e) => { sw(who, e); const ge = Ma.o[who]?.rig?.char?._ge; if (e && ge && ge.n !== 'SaqueG' && !g.rally?.serve) Ma.golpeDe[who] = /L$/.test(ge.n) ? 'Cortada' : 'GanchoL'; }; }
     const D = window.__ritmo = { n: 0, s: 0, juego: 0, R1: [], R2: [], R3: [], R4: [], R5: [], R6: [], R9: [], brusco: { you: 0, rival: 0 }, bruscos: [], c: { R1: 0, R2: 0, R3: 0, R4: 0, R5: 0, R6: 0, R9: 0 }, agarrada: 0, temblor: { you: 0, rival: 0 }, peor: { tam: 1, lejos: 0, salto: 0, v: 0, hueco: 0, giro: 0, tiron: 0 }, golpes: {} }, V = new T.Vector3();
     const apunta = (k, t) => { D.c[k]++; if (D[k].length < 4) D[k].push(t); };
     const CUERPO = /(Hips|Spine\d?|Neck|Shoulder|Arm|ForeArm|Hand|UpLeg|Leg|Foot)$/, PUNTA = /(ForeArm|Hand|Leg|Foot)$/, S = {};
@@ -108,10 +117,13 @@ async function caso([FPS, JIT, CAMBIA]) {
     window.__miraOtras = (dt) => { Ma.cam.updateMatrixWorld(); FR.setFromProjectionMatrix(MF.multiplyMatrices(Ma.cam.projectionMatrix, Ma.cam.matrixWorldInverse)); for (const X of OTRAS) { X.hip.getWorldPosition(SF.center); SF.radius = 1; let ve = FR.intersectsSphere(SF);   // (solo a la vista: fuera de cámara se quedan quietas para no gastar, y se ponen al día al volver)
       for (let z = X.c.root; z; z = z.parent) if (!z.visible) ve = false; if (!ve) { X.p.clear(); continue; } X.c.root.updateMatrixWorld(true); const h = V.setFromMatrixColumn(X.hip.matrixWorld, 0).length();
       for (const o of X.B) { const a = X.hip.worldToLocal(V.setFromMatrixPosition(o.matrixWorld)).multiplyScalar(h).clone(), P = X.p.get(o); if (P) { const v = a.distanceTo(P) / Math.max(dt, 1 / 144); if (v > 14) apunta('R5', `${g.phase} t${D.s.toFixed(1)}: ${X.nom} ${o.name.replace('mixamorig', '')} a ${v.toFixed(0)} m/s [${X.c.oneShot?.name || X.c.currentName}]`); } X.p.set(o, a); } } };
-    window.__corre = (N, FPS, JIT) => { for (let i = 0; i < N; i++) { if (Ma.hud?.panelEl) Ma.hud.closePanel(); if (Ma.replay) Ma.replay = null; const r = Math.random(), dt = JIT ? (r < 0.15 ? 0.0012 : r < 0.25 ? 0.035 : (0.6 + 0.8 * Math.random()) / FPS) : 1 / FPS;
+    window.__corre = (N, FPS, JIT) => { for (let i = 0; i < N; i++) { if (Ma.hud?.panelEl) Ma.hud.closePanel(); if (Ma.replay) Ma.replay = null; const r = Math.random(),
+        // (3: y la imagen en que el gancho toca la pelota, siempre tarde —35 ms—: el clip ya va por delante de donde se tocó, y la mano tiene que alcanzarlo)
+        tarde = CAMBIA === 3 && ['you', 'rival'].some(w => { const c = Ma.o[w].rig.char, ge = c._ge, I = c.golpes?.GanchoL?.imp; return !!ge && ge.n === 'GanchoL' && ge.fase === 'baja' && I != null && ge.t >= I - 0.012; }),
+        dt = tarde ? 0.035 : JIT ? (r < 0.15 ? 0.0012 : r < 0.25 ? 0.035 : (0.6 + 0.8 * Math.random()) / FPS) : 1 / FPS;
       rt.elapsed += dt; rt.step(dt, G0, rt.input); D.n++; D.s += dt; if (g.phase === 'rally') D.juego += dt; window.__mira(dt); window.__miraOtras(dt); } return D.juego; };
     return Ma.names?.rival || '';
-  }, [ROTO, CAMBIA]);
+  }, [ROTO, CAMBIA, +(process.env.GY || 1.0)]);
   // (se cuenta el tiempo con la pelota en juego)
   const t1 = Date.now(); let s = 0; while (s < SEG && Date.now() - t1 < TOPE) s = await p.evaluate(([N, F, J]) => window.__corre(N, F, J), [40, FPS, JIT]);
   const D = await p.evaluate(() => window.__ritmo);
