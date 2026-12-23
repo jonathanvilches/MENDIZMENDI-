@@ -3117,7 +3117,11 @@ export class PelotaMatch {
       // camino en línea recta y se perdía el desvío de esquiva. Al cambiar el saque, los dos van por la raya del 7 de
       // frente y se atravesaban)
       if (S.px == null) { S.px = px; S.pz = pz; }
-      if (Math.hypot(px - S.px, pz - S.pz) > Math.max(0.35, 10 * dt)) { S.ox = S.x - px; S.oz = S.z - pz; }
+      // (Y SOLO SI ESE CAMBIO NO ES SU PROPIA VELOCIDAD —23 dic 2026—: tirándose a por la pelota desde una carrera en contra, la estirada
+      // pasa de 10 m/s; en una imagen larga, de 35 ms, avanzaba más de 35 cm, se tomaba por un salto y la figura se quedaba atrás y volvía
+      // «andando» hasta 80 cm: la cadera, a 430 m/s². Un salto es lo que su velocidad no explica. La prueba: tools/prueba-ritmo.mjs, R9)
+      { const sx = px - S.px, sz = pz - S.pz;
+        if (Math.hypot(sx, sz) > Math.max(0.35, 10 * dt) && Math.hypot(sx - (P.vx || 0) * dt, sz - (P.vz || 0) * dt) > 0.35) { S.ox = S.x - px; S.oz = S.z - pz; } }
       S.px = px; S.pz = pz;
       S.v = 0;
       // (vuelve corriendo, como un pelotari de verdad: arranca, corre a su paso y frena al llegar; con esa velocidad se elige

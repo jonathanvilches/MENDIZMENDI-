@@ -2926,7 +2926,12 @@ export class GlbRig {
   // (el pelotari celebra de varias maneras, una cada vez: el puño, el salto con los brazos arriba o el aplauso a la grada)
   // (brazos: al ganar el partido, siempre la de los dos brazos en alto. El autor, 22 dic 2026, al quitar los bailes: «deja la celebración de
   // levantamientos de brazos eso sí»)
-  doCheer(brazos = false) { const A = this.char.actions, v = (brazos && A.Celebrate2 ? ['Celebrate2'] : ['Celebrate', 'Celebrate2', 'Celebrate3']).filter(n => A[n]); this.cheerClip = v.length > 1 ? v[(this.cheerN = (this.cheerN || 0) + 1) % v.length] : v[0] || 'Celebrate';
+  // (TIRADO EN EL SUELO, NI CELEBRA NI SE LAMENTA CON EL CUERPO —23 dic 2026—: el tanto se acababa con él aún en la estirada y el gesto, que
+  // es de pie, lo levantaba del suelo en una décima: la cadera subía a 10 m/s, 240-340 m/s². Se levanta como siempre y lo dice la cara.
+  // La prueba: tools/prueba-ritmo.mjs, R9)
+  tirado() { return /^Estirada/.test(this.char.oneShot?.name || ''); }
+  doCheer(brazos = false) { if (this.tirado()) { this.char.holdFace('Happy', 'Normal', 2.6); return; }
+    const A = this.char.actions, v = (brazos && A.Celebrate2 ? ['Celebrate2'] : ['Celebrate', 'Celebrate2', 'Celebrate3']).filter(n => A[n]); this.cheerClip = v.length > 1 ? v[(this.cheerN = (this.cheerN || 0) + 1) % v.length] : v[0] || 'Celebrate';
     this.cheer = A[this.cheerClip] ? Math.max(1.6, A[this.cheerClip].getClip().duration) : 2; this.char.oneShot = null; this.char.holdFace('Happy', 'Normal', 2.6, 'Fist'); }
   setExpr(name, dur = 2) { const e = EXPR[name] || EXPR.neutral; this.char.holdFace(e[0], e[1], dur); }
   /** Postura en parado (p. ej. 'Ready' en el frontón); null vuelve a Idle. */
@@ -2959,6 +2964,7 @@ export class GlbRig {
     // abiertos o se dobla con las manos en las rodillas; 5 dic 2026)
     // (y si aún va corriendo, espera a pararse —como mucho segundo y medio—: el lamento empezaba y, corriendo, se cortaba en la
     // imagen siguiente; medido en partido, el brazo daba un tirón de 48 grados por imagen² en ese medio paso de gesto)
+    else if (kind === 'sad' && this.tirado()) { this.sadPend = 0; c.holdFace('Tired', 'Worried', 1.8); }   // (en el suelo tras la estirada: solo la cara; tirado, arriba)
     else if (kind === 'sad' && c.actions.Sad && (this.legSpeed || 0) > 0.8) this.sadPend = 1.5;
     else if (kind === 'sad' && c.actions.Sad) { const nuevo = !!c.actions.EstiradaR, k = this.sadN = (this.sadN || 0) + 1; this.sadPend = 0;
       // (los gestos de Meshy —el grito, el pisotón, el puño y los brazos arriba, secarse el sudor y las manos, beber— no salen
