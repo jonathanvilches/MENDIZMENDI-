@@ -17,6 +17,7 @@ const ESPRINT = 0.5;
 // recolocarse, como uno de verdad. Antes echaba a correr en el acto y la carrera se comía el golpe a las 15 centésimas del
 // contacto; el autor, 2 dic 2026: «me cuesta ver los movimientos reales de golpeo, de gancho». glbChar.js deja ver el gesto)
 const REHACE = 0.3;
+const ROCE = 10;   // (a qué ritmo, por segundo, se les acaba el hueco a dos que se van a rozar; movePlayers)
 // (ARRANCAR Y FRENAR, CON LAS PIERNAS —22 dic 2026; el autor: «hay movimientos del pelotari que no son fluidos y orgánicos, son robóticos»—: la velocidad
 // iba detrás de la que se pide con toda la fuerza en la primera imagen —de quieto, a 65 m/s²; al cambiar de lado, a 120— y luego cada vez menos. Ahora
 // empuja como mucho a 42: llega a correr en el mismo tiempo, pero sin el tirón de salida. k: lo deprisa que la alcanza)
@@ -2111,6 +2112,7 @@ export class PelotaGame {
     if (this.phase === 'point') this.vuelveAlSitio(dt, inp);
     this.giveWay(dt, inp);
     const all = this.ids.map(id => this.players[id]);
+    for (const p of all) { p._ox = p.x; p._oz = p.z; }   // (dónde estaban antes de moverse: abajo, no se atraviesan)
     for (const p of all) {
       // (tirándose: donde le lleva la estirada, hacia donde se lanzó; en el suelo, quieto, hasta que se levanta)
       if (p.est) { const e = p.est, sl = estAv((e.t += dt)) * e.k, l0 = 0.65 * (e.D ?? Infinity), l1 = (e.D ?? Infinity) - l0, sd = sl > l0 ? l0 + l1 * (1 - Math.exp(-(sl - l0) / l1)) : sl, h = Math.max(dt, 1e-3);
@@ -2126,9 +2128,14 @@ export class PelotaGame {
       if (sp > 0.3) p.face = Math.atan2(p.vx, p.vz);
     }
     // no se atraviesan
+    // (Y SE APARTAN POCO A POCO —23 dic 2026—. Al quedar a menos de 90 cm se separaban en el acto lo que faltara: corriendo a 5 m/s hacia el otro, el
+    // cuerpo se paraba en seco, 485 m/s² de una imagen a otra. Ahora, cuanto más cerca, más despacio pueden acercarse: lo que les queda hasta los 90 cm se
+    // reduce como mucho a la mitad cada 7 centésimas —ROCE—, a cualquier ritmo de imagen; y si ya estaban más cerca, se separan a ese mismo ritmo.
+    // SIN=__roceViejo, como antes)
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
       const a = all[i], c = all[j], dx = a.x - c.x, dz = a.z - c.z, d = Math.hypot(dx, dz);
-      if (d < 0.9 && d > 1e-4) { const k = (0.9 - d) / 2; a.x += dx / d * k; a.z += dz / d * k; c.x -= dx / d * k; c.z -= dz / d * k; }
+      const min = globalThis.__roceViejo ? 0.9 : 0.9 + (Math.hypot(a._ox - c._ox, a._oz - c._oz) - 0.9) * Math.exp(-ROCE * dt);
+      if (d < min && d > 1e-4) { const k = (min - d) / 2; a.x += dx / d * k; a.z += dz / d * k; c.x -= dx / d * k; c.z -= dz / d * k; }
     }
   }
 
