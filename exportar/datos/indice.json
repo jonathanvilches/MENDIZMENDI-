@@ -59,6 +59,15 @@
   "funciones": 1
  },
  {
+  "fuente": "src/data/carasPelotaris.js",
+  "json": "carasPelotaris.json",
+  "kb": 2,
+  "exporta": [
+   "CARAS"
+  ],
+  "funciones": 0
+ },
+ {
   "fuente": "src/data/cast.js",
   "json": "cast.json",
   "kb": 6,
