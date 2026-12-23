@@ -1392,7 +1392,7 @@ export class PelotaMatch {
     // (en los highlights, un rótulo grande en el centro al empezar cada uno: el número y lo que fue)
     if (H) { this.hlEl?.remove(); const c = this.hlEl = document.createElement('div'); c.className = 'pel-hlts'; c.innerHTML = `<small>${esc(RP.hl || TEXT.es.replay.hl)}</small><b>${esc((RP.hlN || TEXT.es.replay.hlN)(hl.n))}</b>${que ? `<span>${esc(que)}</span>` : ''}`; this.hud.root.appendChild(c); setTimeout(() => { if (this.hlEl === c) { c.remove(); this.hlEl = null; } }, 2200); this.audio.aplauso(0.45, 2.6); }
     this.hud.root.appendChild(el); this.hud.root.classList.add('repe'); this.camInit = false; this.colocaRep();
-    this.repSkip = (e) => { e.stopPropagation?.(); this.endReplay(); };
+    this.repSkip = (e) => { e.stopPropagation?.(); this.saleRep(); };   // (y sale con su cortinilla: saleRep)
     this.repArm = setTimeout(() => { if (this.replay) { addEventListener('pointerdown', this.repSkip, true); addEventListener('keydown', this.repSkip, true); } }, 300);
   }
   // el sudor del cansado (desde algo menos de la mitad de la barra): sobre la cabeza, sus gotas de sudor, que laten, y
@@ -1460,6 +1460,33 @@ export class PelotaMatch {
     removeEventListener('pointerdown', this.repSkip, true); removeEventListener('keydown', this.repSkip, true);
     this.repEl?.remove(); this.repEl = null; this.hud.root.classList.remove('repe'); this.camInit = false;
     if (this.hlCola) this.sigHl();   // (en los highlights, el siguiente; tras el último, el panel del final)
+    this.destapa();
+  }
+  // LA CORTINILLA DE LA REPETICIÓN (23 dic 2026; el autor: «Si el tanto es muy bueno hay una repetición con animación de entrada y salida»): una franja
+  // inclinada con los colores de los rótulos del partido y una pelota en medio cruza la pantalla, como en la tele. Entra hasta taparla (tres décimas),
+  // ahí se cambia del partido a la repetición —o al revés— sin que se vea el corte, y sigue hasta salir por el otro lado (destapa). Al entrar, de
+  // izquierda a derecha; al salir, de derecha a izquierda. Si lo que tenía que venir no viene, se destapa sola al segundo y medio: nunca se queda tapando
+  cortinilla(sale) {
+    if (!this.hud?.root) return;
+    if (this.wipe) { clearTimeout(this.wipe.tope); this.wipe.el.remove(); }
+    const el = document.createElement('div'); el.className = 'pel-wipe' + (sale ? ' sale' : ''); el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<i></i><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#f6f1e7"/><path d="M14 9C26 22 26 42 14 55M50 9C38 22 38 42 50 55" fill="none" stroke="#a8977a" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="2.4 3.6"/></svg>';
+    this.hud.root.appendChild(el); this.audio?.cortinilla?.();
+    const W = this.wipe = { el, sale: !!sale }; W.tope = setTimeout(() => { if (this.wipe === W) this.destapa(); }, 1500);
+  }
+  destapa() {
+    const W = this.wipe; if (!W) return; this.wipe = null; clearTimeout(W.tope);
+    setTimeout(() => { W.el.classList.add('fuera'); setTimeout(() => W.el.remove(), 460); }, 110);   // (una décima tapada: lo nuevo ya está dibujado debajo)
+  }
+  /** La repetición se acaba —ha llegado al final o se ha tocado para saltarla—: la cortinilla y, cuando tapa, de vuelta al partido (stepReplay). */
+  saleRep() { const R = this.replay; if (!R || R.sale != null) return; R.sale = 0.3; this.cortinilla(true); }
+  /** ¿Ha sido un tanto muy bueno? Los que se repiten (23 dic 2026): un peloteo largo —diez golpes acabando en tanto limpio, o dieciséis acabe como
+   *  acabe—; o el golpe que lo decide: un súper golpe, un pelotazo —uno de los que se cantan, a tope y en el momento justo— tras cuatro golpes, o una
+   *  volea tras seis. Un saque que no vuelve o un fallo a los pocos golpes, no. n: los golpes del peloteo; u: el último golpe.
+   *  (Con «uno de los que se cantan» a secas, casi todos los tantos limpios lo eran: medido, 17 de 18) */
+  tantoMuyBueno(e, limpio, n = this.rallyN || 0, u = this.ultGolpe) {
+    const suyo = !!limpio && !!u && this.game.side(u.who) === e.winner;
+    return n >= 16 || (!!limpio && n >= 10) || (suyo && (!!u.super || (!!u.pelotazo && n >= 4) || (!!u.volea && n >= 6)));
   }
   // ------------------------------------------------------------ los highlights
   // Los tres mejores tantos del partido, al acabar (lo pidió el autor el 17 de noviembre de 2026): de cada tanto se guarda su
@@ -1612,8 +1639,11 @@ export class PelotaMatch {
     // repeticiones también se vea perfectamente cómo la pelota toca la mano»)
     let toque = 0; for (let j = Math.max(0, R.i - 8); j < R.F.length && j < R.i + 14; j++) if (R.F[j].g) { const d = R.t - R.F[j].ts, a = d < 0 ? 0.11 : 0.09; if (Math.abs(d) < a) toque = Math.max(toque, 0.5 + 0.5 * Math.cos(Math.PI * d / a)); }
     const sp = (slow ? 0.38 : 0.85) * (1 - 0.6 * toque);
-    R.t += dt * sp; this.repEl?.classList.toggle('slow', slow);
-    if (R.t >= R.end) { this.endReplay(); return; }
+    // (LA SALIDA, CON CORTINILLA: tres décimas antes de acabar —o al tocar para saltarla— la franja cruza la pantalla y, cuando la tapa, se vuelve al
+    // partido: saleRep. Mientras, la repetición sigue, y si se acaba se queda en su última imagen)
+    if (R.sale != null && (R.sale -= dt) <= 0) { this.endReplay(); return; }
+    if (R.sale == null && R.t >= R.end - 0.3 * sp) this.saleRep();
+    R.t = Math.min(R.end - 1e-3, R.t + dt * sp); this.repEl?.classList.toggle('slow', slow);
     const f = this.posaRep(dt * sp);
     this.camaraRep(f, dt);
   }
@@ -2336,7 +2366,10 @@ export class PelotaMatch {
     if (this.cestano) { this.cestano.update(dt); this.hud.tick(dt); this.court.tick(dt); return this.active; }   // (la elección de material, con la caja: igual)
     if (this.replay) { if (this.fp?.on) this.camaraFP(dt, this.court.group, this.court); this.stepReplay(dt); this.hud.tick(dt); this.court.tick(dt); return this.active; }
     this.chapa?.update(dt);   // (la chapa del sorteo)
-    if (this.repAt && this.t >= this.repAt && !this.paused && !this.hud.panelEl) { this.repAt = 0; this.startReplay(); if (this.replay) return this.active; }
+    // (la cortinilla, tres décimas antes: cuando empieza la repetición ya tapa la pantalla, y entonces se destapa —cortinilla, destapa—)
+    if (this.repAt && !this.wipe && this.t >= this.repAt - 0.32 && !this.paused && !this.hud.panelEl) this.cortinilla(false);
+    if (this.wipe && !this.wipe.sale && !this.repAt) this.destapa();   // (se ha quedado sin repetición: fuera)
+    if (this.repAt && this.t >= this.repAt && !this.paused && !this.hud.panelEl) { this.repAt = 0; this.startReplay(); this.destapa(); if (this.replay) return this.active; }
     // (el rey de la pista: acabada la repetición del tanto, si la hay, la rotación; reyRota)
     if (this.reyPend && this.t >= this.reyPend.t && !this.repAt && !this.paused && !this.hud.panelEl) this.reyRota();
     // (el golpe sale siempre al soltar: con la carga a tope, espera a que tú decidas)
@@ -2372,8 +2405,8 @@ export class PelotaMatch {
   }
   onEvent(e) {
     const t = this.txt, g = this.game, A = this.audio, C = this.court;
-    // (al cantar el tanto, la repetición, salvo en las pruebas automáticas)
-    if (e.type === 'call') { this.recCall = true; if (g.mode === 'match' && this.repe && !e.final && this.rec?.length > 30 && !(navigator.webdriver && !window.__repe)) this.repAt = this.t + 1.15; }
+    // (al cantar el tanto se acaba su grabación; la repetición, si el tanto ha sido muy bueno: más abajo, en 'call')
+    if (e.type === 'call') this.recCall = true;
     // (lo que el rival te ha leído, cabeza.js: tu botillero te lo dice en su bocadillo, un poco después del tanto para no
     // pisarse con el rótulo; si ese tanto ya trae el ánimo de la racha, después de él. game/fronton.js, 'botilleroDice')
     if (e.type === 'lectura' && g.mode === 'match') { let texto = null; try { texto = leeTe(e, this.lang, !!this.o.rival?.girl, !!this.o.you?.girl); } catch (er) { /* sin frase */ }
@@ -2430,8 +2463,8 @@ export class PelotaMatch {
         // (el nombre, por lo que hace de verdad la pelota: game.js, nombreReal)
         { const SH = t.shots || TEXT.es.shots, kk = e.real ?? e.shot, ss = e.real != null ? e.realSub : e.sub, nm = (ss && SH[ss]) || SH[kk] || '';
           this.golpazo = !!nm && !['pared', 'ancho', 'largo', 'rebote', 'normal'].includes(kk);
-          this.ultGolpe = { who: e.who, nm, golpazo: this.golpazo, volea: !!e.volea };   // (para los highlights: el golpe que decide)
           const pelotazo = this.golpazo && e.label === 'perfect' && pw >= 0.9;
+          this.ultGolpe = { who: e.who, nm, golpazo: this.golpazo, volea: !!e.volea, super: !!e.super, pelotazo };   // (para los highlights y la repetición: el golpe que decide)
           const rotulo = e.volea ? (t.deAire || TEXT.es.deAire) : pelotazo ? nm : '';
           if (rotulo && e.q > 0.3) this.hud.golpe(rotulo, this.cols[g.side(e.who)]);
           // (la velocidad del saque, cada vez que se saca, como en la tele del tenis: el autor, 28 nov 2026, «me gustaría que
@@ -2530,6 +2563,13 @@ export class PelotaMatch {
         // solo en el partido, no entrenando ni en los retos. El autor, 17 de noviembre de 2026)
         const limpio = e.call === 'bote' || e.call === 'tanto' || !t.calls[e.call];
         A.point(limpio, e.winner === 'you', e.final, Math.min(1, Math.max(0, ((this.rallyN || 0) - 3) / 8) + (this.golpazo ? 0.35 : 0)), g.mode === 'match' && !limpio && e.winner !== 'you');
+        // (LA REPETICIÓN, SOLO DE LOS TANTOS MUY BUENOS Y CON CORTINILLA —23 dic 2026; el autor: «Si el tanto es muy bueno hay una repetición con
+        // animación de entrada y salida»—. Antes se repetía cada tanto, y la repetición entraba y salía de golpe. Cuáles, tantoMuyBueno; la cortinilla,
+        // en tick y en stepReplay. En las pruebas automáticas, solo con window.__repe, que además la pone en cada tanto)
+        // (y nunca seguidas: entre una repetición y la siguiente, dos tantos al menos sin ella —medido en un partido de la máquina, con peloteos de hasta
+        // 44 golpes: sin ese respiro, uno de cada tres tantos; con él, uno de cada cinco o seis—. El súper golpe que gana el tanto, siempre)
+        { this.repeN = (this.repeN ?? 2) + 1; const u = this.ultGolpe, sup = limpio && !!u?.super && g.side(u.who) === e.winner;
+          if (g.mode === 'match' && this.repe && !e.final && this.rec?.length > 30 && (window.__repe || (!navigator.webdriver && this.tantoMuyBueno(e, limpio) && (sup || this.repeN >= 3)))) { this.repAt = this.t + 1.15; this.repeN = 0; } }
         if (g.mode === 'match') { this.comTanto(e); this.guardaHl(e, limpio); this.dronGrada(e, limpio); }
         break;
       }

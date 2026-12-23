@@ -4,6 +4,9 @@
 // donde estuvieron. Antes —volviendo a animar con lo que se le pedía a cada uno— quedaban hasta a un metro; con la postura grabada hueso a hueso
 // (src/pelota/match.js, grabaPose y ponPose), a menos de un milímetro. Tiene que acabar con `mal []` y `errores []`.
 // VIEJA=1: como antes, para comprobar que la prueba lo distingue (tiene que fallar).
+// Y LA REPETICIÓN, SOLO EN LOS TANTOS MUY BUENOS Y CON CORTINILLA (23 dic 2026; el autor: «Si el tanto es muy bueno hay una repetición con animación de
+// entrada y salida»): qué tantos lo son (match.js, tantoMuyBueno: ni el saque que no vuelve ni un fallo a los pocos golpes); al empezar la repetición
+// está la cortinilla de entrada; y al saltarla —o al acabar— sale la de salida y se vuelve al partido en unas tres décimas, no de golpe.
 import { chromium } from 'playwright-core';
 const BASE = process.env.URL || 'http://127.0.0.1:5190', VIEJA = process.env.VIEJA === '1', CUANTAS = +(process.env.N || 2), t0 = Date.now();
 const mal = [], errores = [], M = (q) => { mal.push(q); console.log('  MAL', q); };
@@ -19,20 +22,32 @@ await p.evaluate(() => { const rt = window.__rt, G = window.__game, Ma = G.pelot
   const mide = () => { const r = {}; for (const w of ['you', 'rival']) { const ch = Ma.o[w].rig?.char; if (!ch) continue; B[w] ||= (() => { const L = []; ch.root.traverse(o => { if (o.isBone && HU.test(o.name)) L.push(o); }); return L; })(); Ma.o[w].obj.updateMatrixWorld(true); r[w] = B[w].map(o => { o.getWorldPosition(V); return [V.x, V.y, V.z, o.name.replace(/^mixamorig:?/, '')]; }); } return r; };
   // (lo que se ve en cada imagen que se graba: se apunta en la propia imagen)
   const rec0 = Ma.record.bind(Ma); Ma.record = (dt) => { rec0(dt); const F = Ma.rec, f = F?.[F.length - 1]; if (f && !f._v) f._v = mide(); };
-  window.__rp = { mide, res: [] }; });
+  window.__rp = { mide, res: [] };
+  // (qué tantos se repiten: n golpes, si acabó limpio y cómo fue el último golpe)
+  const TM = (n, limpio, u) => !!Ma.tantoMuyBueno?.({ winner: 'you' }, limpio, n, u), yo = (o) => ({ who: 'you', ...o });
+  window.__rp.regla = Ma.tantoMuyBueno ? [[TM(2, true, null), false, 'un saque que no vuelve'], [TM(3, true, yo({ golpazo: true })), false, 'una dejada a los tres golpes'], [TM(6, false, yo({ pelotazo: true })), false, 'un fallo a los seis golpes'],
+    [TM(10, true, null), true, 'un peloteo de diez golpes que acaba en tanto'], [TM(10, false, null), false, 'diez golpes que acaban en fallo'], [TM(16, false, null), true, 'un peloteo de dieciséis golpes'],
+    [TM(5, true, yo({ pelotazo: true })), true, 'un pelotazo que decide tras cinco golpes'], [TM(5, true, { who: 'rival', pelotazo: true }), false, 'el pelotazo del que pierde el tanto'], [TM(6, true, yo({ volea: true })), true, 'una volea que decide tras seis golpes'],
+    [TM(3, true, yo({ super: true })), true, 'un súper golpe que gana el tanto']].filter(([sale, debe]) => sale !== debe).map(([sale, debe, que]) => `${que}: ${debe ? 'no se repite' : 'se repite'}`) : ['no está tantoMuyBueno']; });
 let res = null; const tope = Date.now() + 240000;
 while (!res && Date.now() < tope) res = await p.evaluate((CUANTAS) => { const rt = window.__rt, G = window.__game, Ma = G.pelotaMatch, D = window.__rp, dt = 1 / 60;
   for (let i = 0; i < 60; i++) { rt.elapsed += dt; rt.step(dt, G, rt.input);
-    if (Ma.replay && !Ma.replay._medido) { const R = Ma.replay; R._medido = true; const F = R.F, t0 = R.t, i0 = R.i, peor = {}; let n = 0, mx = 0, bytes = 0, golpes = 0;
+    if (Ma.replay && !Ma.replay._medido) { const R = Ma.replay; R._medido = true; const F = R.F, t0 = R.t, i0 = R.i, peor = {}; let n = 0, mx = 0, bytes = 0, golpes = 0; const entra = !!document.querySelector('.pel-wipe:not(.sale)');
       for (let j = i0; j < F.length; j++) { const f = F[j]; if (!f._v) continue; if (f.g) golpes++; R.t = f.ts; R.i = j; Ma.posaRep(0); const A = D.mide(); n++;
         for (const w in f._v) { if (!A[w]) continue; const ps = f.P[w]?.[5]; if (ps && j === i0) bytes += ps.q.byteLength + ps.p.byteLength;
           f._v[w].forEach((q, k) => { const a = A[w][k], d = Math.hypot(a[0] - q[0], a[1] - q[1], a[2] - q[2]); if (d > (peor[q[3]] || 0)) peor[q[3]] = d; if (d > mx) mx = d; }); } }
-      R.t = t0; R.i = i0; Ma.posaRep(0); D.res.push({ n, golpes, mx: +(mx * 100).toFixed(2), peor: Object.fromEntries(Object.entries(peor).map(([k, v]) => [k, +(v * 100).toFixed(1)])), bytes, frames: F.length });
-      Ma.endReplay?.(); if (D.res.length >= CUANTAS) return D.res; } }
+      R.t = t0; R.i = i0; Ma.posaRep(0);
+      // (la salida: al saltarla, la cortinilla; la repetición sigue mientras la tapa —unas tres décimas— y entonces se vuelve al partido)
+      Ma.saleRep?.(); const sale = !!document.querySelector('.pel-wipe.sale'), sigue = !!Ma.replay; let ps = 0; while (Ma.replay && ps < 60) { rt.elapsed += dt; rt.step(dt, G, rt.input); ps++; }
+      D.res.push({ n, golpes, mx: +(mx * 100).toFixed(2), peor: Object.fromEntries(Object.entries(peor).map(([k, v]) => [k, +(v * 100).toFixed(1)])), bytes, frames: F.length, entra, sale, sigue, ps, acaba: !Ma.replay });
+      if (Ma.replay) Ma.endReplay?.(); if (D.res.length >= CUANTAS) return D.res; } }
   return null; }, CUANTAS);
 if (!res) M('no ha llegado ninguna repetición: no vale como prueba');
 for (const r of res || []) { console.log(`repetición: ${r.n} imágenes de ${r.frames}, ${r.golpes} golpes; lo más lejos de donde estuvo, ${r.mx} cm ${JSON.stringify(r.peor)}; la postura, ${r.bytes} bytes por imagen`);
   if (r.n < 60) M(`solo ${r.n} imágenes medidas, no vale como prueba`);
   if (r.mx > 1) M(`la repetición no pone a los pelotaris donde estuvieron: hasta a ${r.mx} cm ${JSON.stringify(r.peor)}`);
-  if (!r.bytes) M('la repetición no lleva la postura grabada'); }
+  if (!r.bytes) M('la repetición no lleva la postura grabada');
+  if (!VIEJA) { if (!r.entra) M('la repetición empieza sin su cortinilla de entrada'); if (!r.sale) M('al saltar la repetición no sale la cortinilla de salida');
+    if (!r.sigue || !r.acaba || r.ps < 10 || r.ps > 30) M(`la repetición no sale con su cortinilla en unas tres décimas: ${r.sigue ? '' : 'se corta de golpe; '}${r.acaba ? '' : 'no acaba; '}${r.ps} imágenes`); } }
+{ const regla = await p.evaluate(() => window.__rp?.regla || ['sin medir']).catch(() => ['sin página']); console.log('qué tantos se repiten:', regla.length ? regla.join(' | ') : 'bien, los diez casos'); for (const x of regla) M('tantos muy buenos: ' + x); }
 await b.close(); console.log('mal', JSON.stringify(mal), 'errores', JSON.stringify(errores.slice(0, 6)), `${Math.round((Date.now() - t0) / 1000)} s`); process.exit(mal.length || errores.length ? 1 : 0);

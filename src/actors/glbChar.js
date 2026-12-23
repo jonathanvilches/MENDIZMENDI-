@@ -2823,6 +2823,11 @@ export const isGlbAvatar = id => !!GLB_AVATARS[id];
 // (en Herri Pilota, la app de solo pelota, el explorador del jugador no sale nunca —juega el pelotari de su carta—: su versión
 // ligera, 1 MB menos que bajar en el menú; src/web/pilota.js)
 const PILOTA_APP = typeof window !== 'undefined' && (!!window.__PILOTA__ || new URLSearchParams(location.search).get('app') === 'pilota');
+// (Y DESDE EL 23 DIC 2026, NI ESO: NADA DEL OTRO JUEGO. El autor: «Sigo viendo al explorador. No debe quedar nada de el otro juego». No se enseñaba,
+// pero se bajaba —casi 1 MB—, estaba en la escena, de pie en la cancha, y bastaba una imagen a destiempo para verlo —salió en una captura de la
+// repetición—. En Herri Pilota el cuerpo del jugador fuera de los partidos es el pelotari nuevo, el que juega: el mismo archivo que piden después
+// los partidos, que así ya está bajado. engine/runtime.js, load; lo vigila tools/prueba-carga.mjs, C8)
+export const cuerpoDePilota = () => (PILOTA_APP && MESHY.pelotari_nuevo ? 'pelotari_nuevo' : null);
 export const loadGlbAvatar = (id) => {
   const d = GLB_AVATARS[id];
   if (d.meshy && PILOTA_APP && hasMeshyLod(d.meshy) && !d.chica) return loadMeshy(d.meshy, true);

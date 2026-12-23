@@ -66,6 +66,19 @@ const CSS = `
 .pel-rep-b .pv{font:800 var(--fs-xs)/1 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;color:#fff;padding:4px 8px;border-radius:999px;background:rgba(157,140,255,.38);max-width:24ch;overflow:hidden;text-overflow:ellipsis}
 .pel-rep small{font:700 var(--fs-xs)/1.2 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#e8dcff;text-shadow:0 1px 3px #000;padding:3px 12px;border-radius:999px;background:rgba(7,2,15,.55)}
 @keyframes pel-repin{from{opacity:0;transform:translateX(-24px)}}@keyframes pel-rec{50%{opacity:.25}}
+/* la cortinilla de la repetición (23 dic 2026; match.js, cortinilla): una franja inclinada, con los colores de los rótulos del partido y una pelota en
+   medio, que cruza la pantalla. Entra hasta tapar (.3 s) y se queda; con .fuera, sigue y sale por el otro lado. .sale: al revés, de derecha a izquierda */
+.pel-wipe{--d:1;position:absolute;inset:0;z-index:9;overflow:hidden;pointer-events:none}
+.pel-wipe.sale{--d:-1}
+.pel-wipe i{position:absolute;top:-12%;bottom:-12%;left:-30%;width:160%;background:linear-gradient(90deg,#ffd36a 0 1.2%,#e0147e 1.2% 6%,#0c051e 6% 94%,#e0147e 94% 98.8%,#ffd36a 98.8%);transform:skewX(-14deg);animation:pel-wipe-e .3s cubic-bezier(.2,.7,.3,1) both;will-change:transform}
+.pel-wipe svg{position:absolute;inset:0;margin:auto;width:clamp(64px,22vh,132px);height:clamp(64px,22vh,132px);animation:pel-wipe-pe .3s cubic-bezier(.2,.7,.3,1) both;will-change:transform}
+.pel-wipe.fuera i{animation:pel-wipe-f .34s cubic-bezier(.7,0,.8,.4) both}
+.pel-wipe.fuera svg{animation:pel-wipe-pf .34s cubic-bezier(.7,0,.8,.4) both}
+@keyframes pel-wipe-e{from{transform:translateX(calc(var(--d) * -112%)) skewX(-14deg)}}
+@keyframes pel-wipe-f{to{transform:translateX(calc(var(--d) * 112%)) skewX(-14deg)}}
+@keyframes pel-wipe-pe{from{transform:translateX(calc(var(--d) * -110vw)) rotate(calc(var(--d) * -320deg))}}
+@keyframes pel-wipe-pf{to{transform:translateX(calc(var(--d) * 110vw)) rotate(calc(var(--d) * 320deg))}}
+@media (prefers-reduced-motion:reduce){.pel-wipe{display:none}}
 .pel-hl-que{font:800 var(--fs-sm)/1.2 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#fff;padding:5px 12px;border-radius:8px;background:rgba(7,2,15,.55);max-width:min(70vw,40ch);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pel-rep.hl .pel-rep-b{border-top-color:#ffd36a}.pel-rep.hl .pel-rep-b i{background:#ffd36a;box-shadow:0 0 8px #ffd36a}
 .pel-hlts{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 34px 16px;border-radius:10px;background:linear-gradient(180deg,rgba(28,8,52,.55),rgba(7,2,15,.55));box-shadow:0 18px 50px rgba(4,1,12,.45);pointer-events:none;text-align:center;animation:pel-hltsin 2.2s cubic-bezier(.2,1,.3,1) both}

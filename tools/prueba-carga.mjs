@@ -14,6 +14,9 @@
 //  · C7: en un monitor grande, donde la interfaz va ampliada, el ratón es la flecha de siempre y pulsa lo que señala: Ajustes abre Ajustes (el autor,
 //    22 dic 2026: «el botón de ajustes me lleva a frontones», «leyendas me lleva a retos», «quita el cursor de pelota» —se dibujaba a 537 píxeles de
 //    donde apuntaba—)
+//  · C8: en Herri Pilota no queda nada del explorador de Herriz Herri (el autor, 23 dic 2026: «Sigo viendo al explorador. No debe quedar nada de el otro
+//    juego» —se bajaba su modelo y estaba de pie en la cancha, escondido, y salió en una captura—): del inicio al partido no se pide ningún archivo
+//    suyo, ni lo hay en la página, y el cuerpo del jugador es el pelotari nuevo; también con un perfil que viene de Herriz Herri con el explorador elegido
 // Uso: node tools/prueba-carga.mjs [carpeta]   URL=http://127.0.0.1:5190 (la web compilada). Acaba con «mal [...]» y «errores [...]» vacías.
 import { chromium } from 'playwright-core'; import { mkdirSync } from 'fs';
 const OUT = process.argv[2] || '/tmp/prueba-carga', BASE = process.env.URL || 'http://127.0.0.1:5190';
@@ -21,18 +24,26 @@ mkdirSync(OUT, { recursive: true });
 const mal = [], errores = [], M = (q) => { mal.push(q); console.log('  MAL', q); };
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const prepara = async (W, H, n) => { const p = await b.newPage({ viewport: { width: W, height: H } }); p.on('pageerror', e => errores.push(`${n}: ${e.message.slice(0, 200)}`));
+  p.__expl = []; p.on('request', r => { const u = r.url().split('/').pop(); if (/explorador/i.test(u)) p.__expl.push(u.split('?')[0]); });   // (C8)
   await p.addInitScript(() => { localStorage.setItem('herrizherri-lang', 'es'); localStorage.setItem('herrizherri-mando-noofrecer', '1'); localStorage.setItem('herrizherri-pelota-repe', '0');
     // (C3: lo que ve el móvil, cada 50 ms, desde que se abre la página)
     window.__ctxs = {}; setInterval(() => { try { const c = window.__mando?.ctx; if (c) window.__ctxs[c.m + ' «' + (c.tit || '') + '»'] = 1; } catch (e) { /* cargando */ } }, 50); }); return p; };
 const mando = async (p, n) => { const l = Object.keys(await p.evaluate(() => window.__ctxs)), m = l.filter(x => !/^(menu|ventana|pelota|pasaka|panel) /.test(x) || /pueblo|Herriz Herri/i.test(x)); console.log(n, 'mando:', l.join(', ')); if (!l.length) M(`${n}: el móvil no recibe nada`); if (m.length) M(`${n} C3: el móvil enseña lo del otro juego: ${m.join(', ')}`); };
 const alMenu = async (p) => { await p.waitForSelector('.hp-jugar', { timeout: 300000 }); await p.waitForTimeout(1500); await p.evaluate(() => document.querySelector('.hp-jugar')?.click()); await p.waitForSelector('.pm-pant', { timeout: 300000 }); await p.waitForTimeout(1500); };
 // C1
-for (const [W, H] of [[1280, 720], [844, 390]]) {
-  const n = `C1 ${W}×${H}`, p = await prepara(W, H, n);
+for (const [W, H, viejo] of [[1280, 720], [844, 390], [844, 390, true]]) {
+  const n = `C1 ${W}×${H}${viejo ? ' con un perfil de Herriz Herri' : ''}`, p = await prepara(W, H, n);
+  // (C8: quien viene de Herriz Herri con el explorador elegido; el perfil es el mismo en los dos juegos)
+  if (viejo) await p.addInitScript(() => { if (!localStorage.getItem('herrizherri-perfil-v1')) localStorage.setItem('herrizherri-perfil-v1', JSON.stringify({ v: 1, name: 'Ane', avatar: 'explorador', seen: { heroBenat: true, dog: true } })); });
   await p.goto(BASE + '/herri-pilota/', { timeout: 300000 }); await alMenu(p);
   await p.evaluate(() => document.querySelector('.pm-pant [data-tab=jugar]')?.click()); await p.waitForTimeout(400); await p.evaluate(() => document.querySelector('[data-a=libre]')?.click());
   let juego = false; for (let i = 0; i < 300; i++) { const e = await p.evaluate(() => { const q = (s) => document.querySelector(s), Ma = window.__game?.pelotaMatch; if (Ma?.game && q('[data-pel-go]')) { q('[data-pel-go]').click(); return 'J'; } if (q('.lg-root:not(.out) .c3-jugar')) q('.lg-root:not(.out) .c3-jugar').click(); else if (q('[data-a=ok]')) q('[data-a=ok]').click(); return ''; }); if (e === 'J') { juego = true; break; } await p.waitForTimeout(500); }
   if (!juego) M(`${n}: no llega al partido`); await p.waitForTimeout(4000); await p.screenshot({ path: `${OUT}/c1-${W}.jpg`, type: 'jpeg', quality: 70 });
+  // C8: nada del explorador, ni pedido ni en la página, y el cuerpo del jugador, el pelotari nuevo
+  { const v = await p.evaluate(() => ({ cuerpo: window.__game?.player?.rig?.id || window.__game?.pelotaMatch?.o?.you?.rig?.id || '', img: [...document.querySelectorAll('img, source, video')].map(e => e.currentSrc || e.src || '').filter(u => /explorador/i.test(u)).map(u => u.split('/').pop()).slice(0, 4), fondo: [...document.querySelectorAll('*')].filter(e => /explorador/i.test(getComputedStyle(e).backgroundImage)).length }));
+    if (p.__expl.length) M(`${n} C8: Herri Pilota pide archivos del explorador: ${[...new Set(p.__expl)].join(', ')}`);
+    if (v.img.length || v.fondo) M(`${n} C8: en la página hay imágenes del explorador: ${v.img.join(', ')} y ${v.fondo} de fondo`);
+    if (juego && /explorador/i.test(v.cuerpo)) M(`${n} C8: el cuerpo del jugador es el ${v.cuerpo}`); console.log(n, 'C8: pedidos del explorador', p.__expl.length, '· cuerpo del jugador:', v.cuerpo); }
   console.log(n, juego ? 'partido en marcha' : 'SIN PARTIDO'); await mando(p, n); await p.close();
 }
 // C2

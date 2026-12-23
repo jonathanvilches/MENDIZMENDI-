@@ -185,6 +185,8 @@ export class PelotaAudio {
   // la chapa del sorteo contra el suelo: el golpe metálico al caer, un rebote y el repiqueteo de la moneda que baila
   // sobre su canto, cada vez más rápido y más flojo hasta quedarse quieta (como la chapa 3D, chapa.js). Antes eran tres
   // «¡tin!» flojos y casi no se oía
+  /** La cortinilla de la repetición: un soplo corto, como el de la tele (match.js, cortinilla). */
+  cortinilla() { const c = this.ensure(); if (!c) return; const t = c.currentTime + 0.01; this.noise(t, 0.36, 1500, 0.7, 0.045); this.noise(t + 0.03, 0.28, 380, 0.8, 0.05, 'lowpass'); }
   moneda() {
     const c = this.ensure(); if (!c) return; const t = c.currentTime + 0.01;
     const tin = (u, g) => { this.tone(u, 0.2, 2350, g, 'sine', 0.985); this.tone(u, 0.14, 3720, g * 0.6, 'sine', 0.99); this.tone(u, 0.08, 5480, g * 0.35, 'sine'); this.noise(u, 0.025, 6000, 1.5, g * 0.9); };

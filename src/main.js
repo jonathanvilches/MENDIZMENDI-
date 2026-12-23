@@ -206,7 +206,7 @@ async function boot() {
     // (también desde el mapa del inicio, tras su zoom rápido: la carga entera, con la portada del pueblo, y luego el vuelo
     // de llegada. Antes, desde el mapa, la carga era corta, sin portada, y no había vuelo: parecía que faltaba la intro)
     const entrada = ui.showLoading(title, sub, (opt.sport && laminaUrl('dep-fronton')) || townImg(d), {
-      foco: opt.sport && laminaUrl('dep-fronton') ? focoDe('dep-fronton') : focoPortada(d), comarca: cm?.name, tipTitle: '¿Sabías que…?', caption: opt.sport && laminaUrl(lam) ? laminaById(lam).title : '', avatar: avatarPortrait(P.avatar),
+      foco: opt.sport && laminaUrl('dep-fronton') ? focoDe('dep-fronton') : focoPortada(d), comarca: cm?.name, tipTitle: '¿Sabías que…?', caption: opt.sport && laminaUrl(lam) ? laminaById(lam).title : '', avatar: PILOTA ? '' : avatarPortrait(P.avatar),   /* (en Herri Pilota, sin la carita del personaje de Herriz Herri en la barra: 23 dic 2026, «No debe quedar nada de el otro juego») */
       intro: opt.sport ? '' : d.intro, video: videoDe(opt.sport ? 'dep-fronton' : portadaDe(d)), missions: opt.sport ? [] : missionSlots(d, edadDe(P)).map(({ m }) => m.icon || MISSION_ICON[m.type] || 'star'), left: opt.sport ? 0 : left,
     });
     // (el menú se queda debajo mientras la pantalla de carga entra con su fundido y se va cuando ha entrado; si la carga

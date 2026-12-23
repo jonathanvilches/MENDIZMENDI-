@@ -2,7 +2,7 @@
 import { applyCharFill, skyFill, lampFill } from './charLight.js';
 import { Weather, pickWeather } from '../world/weather.js';
 import * as THREE from 'three';
-import { setMeshyTexMax, GlbRig, isGlbAvatar, loadGlbAvatar } from '../actors/glbChar.js';
+import { setMeshyTexMax, GlbRig, isGlbAvatar, loadGlbAvatar, loadMeshy, cuerpoDePilota } from '../actors/glbChar.js';
 import { setQuality } from '../util/quality.js';
 import { bake, initBridges, clearPlatforms, surfAt } from '../world/heightfield.js';
 import { buildTextures, TEX } from '../world/textures.js';
@@ -232,7 +232,8 @@ export class Runtime {
     // el personaje elegido (los modelos propios y las chicas: glbChar.js); si no carga, el pueblo no abre y main.js lo
     // dice (antes salía una figura sencilla antigua de reserva)
     if (!isGlbAvatar(avatarId)) throw new Error('personaje desconocido: ' + avatarId);
-    const rig = new GlbRig(await loadGlbAvatar(avatarId), avatarId);
+    // (en Herri Pilota, el pelotari nuevo y nada del explorador: glbChar.js, cuerpoDePilota)
+    const dePilota = cuerpoDePilota(), rig = dePilota ? new GlbRig(await loadMeshy(dePilota), dePilota) : new GlbRig(await loadGlbAvatar(avatarId), avatarId);
     this.player = new Player(rig, scene);
     this.follow = new FollowCamera(this.camera);
     this.particles = new Particles(scene);
