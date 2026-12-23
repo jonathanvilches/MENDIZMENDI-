@@ -951,24 +951,27 @@ function burbujaBotillero(B, texto, vivo = () => false) {
   if (vivo()) { const t1 = performance.now(), esp = setInterval(() => { if (!vivo()) { clearInterval(esp); burbujaBotillero(B, texto, vivo); } else if (performance.now() - t1 > 12000) clearInterval(esp); }, 200); return; }
   // (COMO LOS RÓTULOS DEL PARTIDO, Y PEQUEÑA —23 dic 2026; el autor: «La burbuja de texto es demasiado grande y no va con el diseño actual»—: era una tarjeta
   // redondeada, con degradado, un retrato redondo de 46 px y letra de 14; ahora, la misma placa oscura de borde fino de los comentarios —pelota/hud.js,
-  // .pel-com—, con su etiqueta inclinada del color del botillero en vez del retrato, el nombre en versalitas y el texto a 13 px, y más estrecha —340 px
-  // como mucho, antes 440—)
+  // .pel-com—, el nombre en versalitas y el texto a 13 px, y más estrecha —340 px como mucho, antes 440—)
+  // (CON SU FOTO —23 dic 2026, tarde; el autor: «me gustaba que apareciera la foto, la imagen… ajústalo para que siga la misma identidad visual, pero que se
+  // vea la imagen del botillero»—: en el sitio de la etiqueta, su retrato en una franja inclinada del color de su camiseta, como los bloques de los rótulos,
+  // de arriba abajo de la placa)
   if (!document.getElementById('bot-dice-css')) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'bot-dice-css', textContent: `
-.bot-dice{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:30;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:center;max-width:min(340px,40vw);
-  padding:7px 14px 7px 12px;border-radius:0;background:rgba(10,4,26,.92);border:1px solid rgba(255,255,255,.16);box-shadow:0 6px 18px rgba(0,0,0,.35);
+.bot-dice{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:30;display:flex;flex-direction:column;justify-content:center;min-height:58px;box-sizing:border-box;max-width:min(340px,40vw);
+  padding:7px 14px 7px calc(var(--bf) + 24px);--bf:58px;border-radius:0;background:rgba(10,4,26,.92);border:1px solid rgba(255,255,255,.16);box-shadow:0 6px 18px rgba(0,0,0,.35);
   color:#fff;font-weight:600;font-size:13px;line-height:1.3;pointer-events:none;opacity:0;transform:translate(-50%,8px);transition:opacity .25s,transform .25s}   /* (la letra, por partes: «font: 600 14px/1.3 inherit» no vale y se quedaba la heredada, de 16) */
 .bot-dice.on{opacity:1;transform:translate(-50%,0)}
-.bot-dice i{grid-row:1/3;min-width:28px;height:24px;padding:0 8px;display:grid;place-items:center;background:var(--bc,#ff2bd6);color:#12052a;transform:skewX(-14deg)}
-.bot-dice i svg{display:block;transform:skewX(14deg)}
+.bot-dice i{position:absolute;left:0;top:0;bottom:0;width:var(--bf);overflow:hidden;background:linear-gradient(180deg,color-mix(in srgb,var(--bc,#ff2bd6) 78%,#fff),var(--bc,#ff2bd6));transform:skewX(-14deg);transform-origin:0 100%}
+.bot-dice i img{position:absolute;left:50%;bottom:0;height:98%;width:auto;aspect-ratio:1;max-width:none;transform-origin:50% 100%;transform:translateX(-50%) skewX(14deg)}
 .bot-dice b{display:block;font:800 11px/1.2 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.08em;text-transform:uppercase;color:color-mix(in srgb,var(--bc,#ff7ad9) 55%,#fff)}
 .bot-dice p{margin:2px 0 0}
+@media (hover:hover) and (pointer:fine){.bot-dice{min-height:70px;font-size:14px;--bf:70px}.bot-dice b{font-size:12px}}
 body.textos-grandes .bot-dice{font-size:16px}body.textos-grandes .bot-dice b{font-size:13px}
 body.alto-contraste .bot-dice{background:#1d0a45;border:2px solid #cdb8ff}
 @media (max-height:420px){.bot-dice{bottom:calc(env(safe-area-inset-bottom) + 10px)}}
 @media (hover:hover) and (pointer:fine){.bot-dice{left:auto;right:max(16px,env(safe-area-inset-right));bottom:auto;top:calc(env(safe-area-inset-top) + 136px);max-width:min(340px,30vw);transform:translateX(8px)}.bot-dice.on{transform:none}}` }));
   document.querySelector('.bot-dice')?.remove();
   const el = document.createElement('div'); el.className = 'bot-dice'; el.style.setProperty('--bc', B.camiseta);
-  el.innerHTML = `<i aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M4 5h16v10H10l-5 4v-4H4z" fill="currentColor"/></svg></i><b>${esc(B.nombre)} · ${isEU() ? 'botileroa' : B.girl ? 'botillera' : 'botillero'}</b><p>${esc(texto)}</p>`;
+  el.innerHTML = `<i><img alt="" src="${retratoBotillero(B)}"></i><b>${esc(B.nombre)} · ${isEU() ? 'botileroa' : B.girl ? 'botillera' : 'botillero'}</b><p>${esc(texto)}</p>`;
   document.body.appendChild(el);
   // (QUE NO PISE LOS BOTONES —23 dic 2026; el autor, con la captura del iPhone: «La burbuja de conversación se superpone»—: iba centrada abajo y, en
   // el móvil, su borde derecho quedaba debajo de DEJADA. Con los botones del partido a la vista, la burbuja se queda en el hueco que dejan:
