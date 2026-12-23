@@ -176,7 +176,7 @@ export function pilotaInicio({ listo = Promise.resolve(), jugar = null, carga = 
     b.classList.add('espera'); b.setAttribute('aria-busy', 'true'); b.innerHTML = `${BOLA}${eu ? 'Prestatzen…' : 'Preparando…'}`;
   });
   // (instalar Herri Pilota en la pantalla de inicio, con su nombre y su icono: el aviso del navegador o los pasos; web/install.js)
-  el.querySelector('.hp-inst')?.addEventListener('click', () => openInstall(el, { nombre: 'Herri Pilota', icono: './pilota/icon-180.png', url: './herri-pilota/', texto: 'Pelota a mano: campeonatos y frontones míticos' }));
+  el.querySelector('.hp-inst')?.addEventListener('click', () => openInstall(el, { nombre: 'Herri Pilota', icono: './pilota/portada-180.png', url: './herri-pilota/', texto: 'Pelota a mano: campeonatos y frontones míticos' }));
   // (los Ajustes, encima de la portada; y el mando del móvil, su código QR: web/pilotaAjustes.js y mando/mando.js)
   el.querySelector('.hp-aj')?.addEventListener('click', () => import('./pilotaAjustes.js').then(m => m.abrirAjustesPilota()));
   el.querySelector('.hp-mando')?.addEventListener('click', () => import('../mando/mando.js').then(m => m.abrirMando()));

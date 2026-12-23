@@ -159,7 +159,7 @@ export function abrirAjustesPilota() {
       if (b.dataset.aj === 'mando') import('../mando/mando.js').then(m => m.abrirMando());
       else if (b.dataset.aj === 'legal') import('./pilotaLegal.js').then(m => m.abrirLegalPilota());
       else if (b.dataset.aj === 'guia') abrirGuia(eu);
-      else if (b.dataset.aj === 'instalar') openInstall(r, { nombre: 'Herri Pilota', icono: './pilota/icon-180.png', url: './herri-pilota/', texto: T('Pelota a mano: campeonatos y frontones míticos', 'Esku pilota: txapelketak eta frontoi mitikoak') });
+      else if (b.dataset.aj === 'instalar') openInstall(r, { nombre: 'Herri Pilota', icono: './pilota/portada-180.png', url: './herri-pilota/', texto: T('Pelota a mano: campeonatos y frontones míticos', 'Esku pilota: txapelketak eta frontoi mitikoak') });
     });
   });
 }
