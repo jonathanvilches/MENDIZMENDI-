@@ -196,6 +196,18 @@ const CSS = `
 /* la tarjeta del rival: bajo el marcador, del color que viste; la barra de energía grande y, encima de ella, la fuerza de
    su último golpe, que se llena y se apaga */
 .pel-root.repe .pel-golpe,.pel-root.paneled .pel-golpe{visibility:hidden}
+/* («PELOTA EN CASA», LO QUE TOCA AHORA —23 dic 2026; el autor: «es muy difícil… es muy complicado jugar»—: abajo y en el centro, en grande, «SACA»,
+   «PREPÁRATE», «¡PEGA!» —latiendo, en el color de GOLPE— y «¡BIEN!» en verde cuando la cámara ha visto tu golpe. Y, mientras te ve, sin los botones de
+   la pantalla, que ahí no se usan: .cam-ok lo pone match.js, avisoCasa) */
+.pel-camya{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:4;transform:translateX(-50%) scale(.92);padding:9px 24px 8px;border-radius:999px;background:rgba(10,4,26,.8);color:#fff;font:italic 400 clamp(22px,7.4vh,40px)/1 var(--pel-display,'MZ Display','MZ Texto',sans-serif);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;opacity:0;transition:opacity .12s,transform .12s,background-color .12s;pointer-events:none}
+.pel-camya.on{opacity:1;transform:translateX(-50%) scale(1)}
+.pel-camya.viene{font-size:clamp(16px,5vh,26px);color:#d9cdef}
+.pel-camya.pega{background:#e0147e;animation:pel-camya .4s ease-in-out infinite alternate}
+.pel-camya.bien{background:#1b9a61}
+@keyframes pel-camya{to{transform:translateX(-50%) scale(1.09)}}
+@media (prefers-reduced-motion:reduce){.pel-camya.pega{animation:none}}
+.pel-root.repe .pel-camya,.pel-root.paneled .pel-camya,.pel-root.final .pel-camya{visibility:hidden}
+.pel-root.con-camara.cam-ok .pel-btns{display:none}
 .pel-q{position:absolute;left:50%;top:40%;display:flex;flex-direction:column;align-items:center;gap:2px;white-space:nowrap;transform:translate(-50%,-50%);font-family:var(--pel-display,'MZ Display','MZ Texto',sans-serif);font-size:var(--fs-2xl);text-shadow:0 3px 10px rgba(0,0,0,.45);opacity:0;transition:opacity .15s;pointer-events:none}
 .pel-q.on{opacity:1}
 /* el aviso de cada golpe, como en los juegos de deportes: grande, en medio, con rebote, y su color según cómo le has
@@ -1010,6 +1022,7 @@ export class PelotaHud {
       <div class="pel-sobre" aria-hidden="true"><b>${esc(short(names.you))}</b><i></i></div>
       <div class="pel-call"><h3></h3><div class="pc-placa"><div class="pc-vs" hidden></div><p></p><div class="pel-kantari"></div><div class="pel-racha" hidden></div></div></div>
       <div class="pel-golpe" aria-live="off"></div>
+      <div class="pel-camya" aria-live="polite"></div>
       <div class="pel-com" role="status" aria-live="polite"></div>
       <div class="pel-q"></div>
       <div class="pel-tip"></div>
@@ -1064,6 +1077,9 @@ export class PelotaHud {
     this.cierraBolas = () => bolas(false);
   }
   /** La vista en primera persona, en el menú (solo en la pelota en casa): on, si sale; fp, si está puesta */
+  /** «Pelota en casa»: lo que toca ahora —'saca', 'viene', 'pega', 'bien' o nada—, en grande, abajo y en el centro (match.js, avisoCasa) */
+  camYa(k) { const el = this._cy ||= this.$('.pel-camya'); if (!el) return; const T = this.txt.camYa || { saca: 'Saca: mueve el brazo', viene: 'Prepárate', pega: '¡Pega!', bien: '¡Bien!' };
+    el.className = 'pel-camya' + (k ? ' on ' + k : ''); if (k) el.textContent = T[k] || ''; }
   vista(on, fp) { const b = this.menuEl.querySelector('.pm-vista'); if (!b) return; b.hidden = !on; b.setAttribute('aria-pressed', String(!!fp)); }
   /** La cámara elegida, en el menú: «Cámara: General», «Cámara: Detrás de ti»… */
   plano(txt) { const s = this.menuEl?.querySelector('.pm-plano .pz-tx b'); if (s) s.textContent = txt; }

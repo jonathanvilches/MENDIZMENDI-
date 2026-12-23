@@ -44,6 +44,13 @@ const CSS = `
 .pcam video,.pcam canvas{position:absolute;inset:0;width:100%;height:100%}
 .pcam video{object-fit:cover;transform:scaleX(-1);filter:saturate(.85) brightness(.85);transition:opacity .25s}
 .pcam.visto .pcam-v{border-color:#ffd166}
+/* (TU SILUETA, SIEMPRE A LA VISTA —23 dic 2026; el autor: «no veo mis brazos»—: en cuanto la cámara te medía, la ventana se quitaba del todo y ya no
+   había forma de saber si te seguía viendo los brazos. Ahora se queda pequeña, abajo a la izquierda —donde iría la palanca—, solo con tu esqueleto
+   sobre fondo oscuro: las manos, su estela al golpear y el punto de dónde estás. Tocarla la quita) */
+.pcam.mini{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}
+.pcam.mini:not(.oculta) .pcam-v{width:clamp(112px,17vw,200px);border-color:rgba(255,255,255,.38);border-radius:12px;background:rgba(13,6,32,.62)}
+.pcam.mini video{opacity:.01}
+.pcam.mini .pcam-msg{order:-1}
 .pcam.oculta .pcam-v{position:absolute;left:0;top:0;width:2px;height:2px;opacity:.01;border:0;box-shadow:none;pointer-events:none;transition:none}
 .pcam.fuera{opacity:0}.pcam.fuera .pcam-v{pointer-events:none}
 .pcam-msg{max-width:min(300px,60vw);padding:6px 10px;border-radius:10px;background:rgba(13,6,32,.8);font:700 12px/1.25 var(--pel-font,'MZ Texto'),sans-serif;color:#fff}
@@ -134,6 +141,8 @@ export class CamaraCuerpo {
     for (const k of [15, 16]) { const h = this.M[k]; h.ok = false; h.rastro.length = 0; h.wind = 0; h.windMax = 0; h.v = h.v2 = 0; h.vx = h.vy = h.vz = 0; }
     try { window.__informeEvento?.(`cámara empieza de cero (${por})`); } catch (e) { /* sin informe */ }
   }
+  // (la ventana pequeña de jugar: solo el esqueleto; ver el estilo, «TU SILUETA, SIEMPRE A LA VISTA»)
+  mini(on) { if (!!this.esMini === !!on) return; this.esMini = !!on; this.box.classList.toggle('mini', !!on); }
   achica(on) { if (this.oculta === on) return; this.oculta = on; this.box.classList.toggle('oculta', on); if (on) this.c.clearRect(0, 0, this.cv.width, this.cv.height); }
   // lo deprisa que golpeas de normal: la mediana de tus últimos 12 golpes (sin las dejadas), con cortadas más rápidas y
   // largos más lentos a los lados; de primeras, lo de casi todos
@@ -228,7 +237,7 @@ export class CamaraCuerpo {
     const P = (i) => ({ x: (1 - lms[i].x) * this.vw, y: lms[i].y * this.vh, z: (lms[i].z || 0) * this.vw });
     if (!lms || !vis(11) || !vis(12)) {
       if (t - this.tVisto > 0.6) { this.visto = false; this.desde = null; this.wind *= 0.8; this.trote = 0; this.bote.length = 0; this.yLento = null; if (this.listo) this.di(T('No te veo: ponte delante de la cámara', 'Ez zaitut ikusten: jarri kameraren aurrean')); }
-      if (t - this.tVisto > 1.2) this.achica(false);   // (si deja de verte, otra vez a la vista: para que te coloques)
+      if (t - this.tVisto > 1.2) { this.achica(false); this.mini(false); }   // (si deja de verte, otra vez a la vista y grande: para que te coloques)
       this.box.classList.toggle('visto', this.visto); this.pinta(t); return;
     }
     const s11 = P(11), s12 = P(12), swNow = Math.hypot(s11.x - s12.x, s11.y - s12.y);
@@ -240,7 +249,7 @@ export class CamaraCuerpo {
     this.cx = this.cx ? this.cx + (cx - this.cx) * 0.35 : cx;
     if (!this.visto) { this.cal = []; this.x0 = null; }
     this.visto = true; this.tVisto = t; this.box.classList.add('visto'); this.desde ??= t;
-    if (this.x0 != null && t - this.desde > 2) this.achica(true);   // (ya te ve y te ha medido: fuera)
+    if (this.x0 != null && t - this.desde > 2) this.mini(true);   // (ya te ve y te ha medido: pequeña, con tu silueta)
     // dónde estás: el centro, el sitio donde te quedas quieto el primer segundo (con la cámara algo torcida, también vale)
     if (this.x0 == null) { this.cal.push(this.cx); if (this.cal.length >= 12) { const a = this.cal.slice().sort((p, q) => p - q); this.x0 = clamp(a[a.length >> 1], this.vw * 0.3, this.vw * 0.7); } }
     // (más sensible desde el 20 de noviembre: con algo menos de paso a un lado, tu pelotari llega a la pared o a la raya)

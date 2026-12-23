@@ -265,7 +265,11 @@ export class PelotaMatch {
     if (this.conCamara) { this.hud.root.classList.add('con-camara'); this.conConsejos = false; }
     // y, con la cámara, la vista en primera persona (pelota/primeraPersona.js): en tus ojos, con los brazos de tu pelotari
     // delante haciendo lo que hacen los tuyos. Se cambia en el menú o con la V; se recuerda la de la última vez
-    try { this.vistaFP = this.conCamara && localStorage.getItem(clave('pelota-vista')) !== 'tele'; } catch (e) { this.vistaFP = this.conCamara; }
+    // (DESDE DETRÁS DE TU PELOTARI, DE SERIE —23 dic 2026; el autor, después de jugar: «no se puede jugar prácticamente, es muy difícil, no sé hacia
+    // dónde va la pelota, no veo mis brazos»—. En primera persona, de los brazos solo asomaba una mano de vez en cuando y la pelota era un punto contra
+    // el frontis, sin ver al rival ni dónde estás. Ahora se juega viendo a tu pelotari entero, de cerca y desde detrás, haciendo con los brazos lo que
+    // haces tú, con la pelota, el rival y el aro de donde va a botar a la vista; la primera persona queda en el menú del partido para quien la quiera)
+    try { this.vistaFP = this.conCamara && localStorage.getItem(clave('pelota-vista')) === 'fp'; } catch (e) { this.vistaFP = false; }
     this.hud.vista(this.conCamara, this.vistaFP);
     this.hud.onVista = () => this.cambiaVista();
     this.hud.onPlano = () => this.ponPlano(PLANOS[(PLANOS.indexOf(this.plano) + 1) % PLANOS.length], true); this.hud.plano(this.planoTxt());
@@ -2353,6 +2357,7 @@ export class PelotaMatch {
     this.tj = (this.tj || 0) + dt;   // (el reloj del juego: no corre en la parada)
     const ev = this.paused ? [] : g.update(dt, inp);
     // (con la cámara, la fuerza del golpe sigue subiendo mientras la mano acelera, justo después de salir: lo más deprisa que va)
+    if (this.conCamara) this.avisoCasa(g);
     if (this.camGolpe?.abierto && g.players.you.camPend && g.players.you.swing > 0 && this.cuerpo?.picoPow > (g.players.you.pow ?? 0)) g.players.you.pow = this.cuerpo.picoPow;
     // (fallo o acierto, al cantarse el tanto solo se oyen los aplausos: la pelota se calla, también en el golpe que lo
     // decide, hasta el saque siguiente)
@@ -3754,9 +3759,11 @@ export class PelotaMatch {
     // dinámica está puesta
     // detrás de ti: a la altura del hombro de tu pelotari y algo a su derecha (para que no tape el frontis), mirando al
     // frontis y un poco hacia la pelota. Si la pelota se va al fondo, retrocede y sube un poco para verla llegar
-    if (this.plano === 'detras' && !this.tour && !corte && !saqueRv && !ritoRv && ['rally', 'serveWait', 'servePrep', 'point'].includes(g.phase)) {
+    // (y en «Pelota en casa», siempre esta, algo más cerca: que se vean los brazos de tu pelotari, que son los tuyos)
+    const casa = this.conCamara && !this.vistaFP;
+    if ((this.plano === 'detras' || casa) && !this.tour && !corte && !saqueRv && !ritoRv && ['rally', 'serveWait', 'servePrep', 'point'].includes(g.phase)) {
       const B = g.ball, bx = Number.isFinite(B.p.x) ? Math.max(-COURT.W * 0.5, Math.min(COURT.W * 0.5, B.p.x)) : you.x, L2 = this.largoK || 0;
-      lp[0] = you.x * 0.85 + (portrait ? 0.5 : 0.9); lp[1] = (portrait ? 3 : 2.35) + L2 * 0.5; lp[2] = you.z + (portrait ? 5.2 : 4) + L2 * 4 + huye * 0.3;   // (y se adelanta a ti si corres hacia el fondo, como el plano general)
+      lp[0] = you.x * 0.85 + (portrait ? 0.5 : 0.9); lp[1] = (portrait ? 3 : casa ? 2.15 : 2.35) + L2 * 0.5; lp[2] = you.z + (portrait ? 5.2 : casa ? 3.4 : 4) + L2 * 4 + huye * 0.3;   // (y se adelanta a ti si corres hacia el fondo, como el plano general)
       ll[0] = you.x * 0.45 + bx * 0.35; ll[1] = 1.7 + Math.max(0, Math.min(2.5, (B.p.y || 0) - 1.5)) * 0.2; ll[2] = you.z - 11 + L2 * 6 + huye * 0.2;
       this.detrasOn = true;
     } else this.detrasOn = false;
@@ -4048,6 +4055,20 @@ export class PelotaMatch {
     try { localStorage.setItem(clave('pelota-plano'), k); localStorage.setItem(clave('pelota-camfija'), k === 'fija' ? '1' : '0'); } catch (e) { /* sin guardar */ }
     this.hud.plano(this.planoTxt());
     if (aviso) { this.hud.tip(this.planoTxt()); clearTimeout(this.planoT); this.planoT = setTimeout(() => { if (this.active) this.hud.tip(''); }, 1600); }
+  }
+  /** «Pelota en casa»: lo que toca ahora, en grande y abajo —«SACA», «PREPÁRATE», «¡PEGA!», «¡BIEN!»—, para no tener que adivinar cuándo mover el
+   *  brazo; y, mientras la cámara te ve, fuera los botones de la pantalla, que ahí no se usan (si deja de verte, vuelven). */
+  avisoCasa(g) {
+    const C = this.cuerpo, ve = !!C?.visto, you = g.players.you;
+    if (ve !== this._camOk) { this._camOk = ve; this.hud.root.classList.toggle('cam-ok', ve); }
+    let k = '';
+    if (ve && this.active && !this.replay && !this.paused && !this.hud.panelEl && !this.flying && !this.vsOpen && !this.desc) {
+      const saca = (g.phase === 'serveWait' || g.phase === 'servePrep') && g.serverP?.() === 'you', turno = g.phase === 'rally' && g.rally?.turn === 'you' && (!g.pairs || g.takerOf('you') === 'you');
+      if ((saca || turno) && (you.swing > 0 || (this.camGolpe && this.t - this.camGolpe.t < 0.6))) k = 'bien';
+      else if (saca) k = 'saca';
+      else if (turno) { const ref = you.idealAt?.b ?? you.idealAt?.v; k = ref == null || ref - g.clock < 1.5 * (g.tempo || 1) ? 'pega' : 'viene'; }
+    }
+    if (k !== this._camYa) { this._camYa = k; this.hud.camYa(k); }
   }
   cambiaVista() {
     this.vistaFP = !this.vistaFP; this.camInit = false;

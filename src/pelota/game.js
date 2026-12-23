@@ -281,7 +281,7 @@ const CAM_COLA = 1.8;
 // (y después: «aunque el ritmo del juego baje para ver todas las posturas… eso no quiere decir que no se le aplique velocidad y fuerza a la
 // pelota». La pelota, otra vez a su velocidad y con su fuerza; lo que se ve más tiempo es el armado y el final del golpe, glbChar.js)
 const TEMPO_VER = 1;
-const CAM_TEMPO = 0.92, CAM_CORTADA = 0.88;
+const CAM_TEMPO = 0.84, CAM_CORTADA = 0.88;   // (CAM_TEMPO: 0,92 hasta el 23 dic 2026; el autor, «es muy difícil»: con la cámara, la pelota un punto más despacio)
 // con la cámara, tu pelotari va solo a por la pelota, a su carrera de siempre; trotando en el sitio (camaraCuerpo.js,
 // trote, de 0 a 1), algo más deprisa (CAM_TROTE). Antes, sin trotar, iba al paso y no llegaba a nada
 const CAM_PASO = 1, CAM_TROTE = 0.2;
