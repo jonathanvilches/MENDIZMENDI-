@@ -645,46 +645,46 @@ body.alto-contraste .ps-cab,body.alto-contraste .pa-in,body.alto-contraste .pel-
    de golpe tenga el mismo tamaño que el resto, pero que dejada, cortada y golpe, aparte de que tengan el mismo tamaño, sean un poquito más grandes
    que el de sprint»—: había uno grande y tres pequeños. Ahora GOLPE, CORTADA y DEJADA miden lo mismo —--G y --S valen igual— y el ESPRINT, --E, algo
    menos; lo que distingue a cada golpe es su sitio, su color y su palabra) */
-.pel-root .pel-btns{--G:88px;--S:88px;--E:88px;--R:98px;display:block;width:calc(var(--G) / 2 + var(--R) + var(--S) / 2);height:calc(var(--G) / 2 + var(--R) + var(--S) / 2)}
+/* (COMO EN EL FIFA DEL MÓVIL: UNO GRANDE EN LA ESQUINA Y TRES IGUALES, MÁS PEQUEÑOS, EN ABANICO A SU ALREDEDOR —23 dic 2026—. El autor, con capturas de su
+   iPhone: «Los botones son muy pequeños»; «No, más grande el de sprint. Aplica una lógica como el FIFA»; «Quiero que todos los botones sean iguales» —iguales
+   que los de ese juego—; con la 205 en la mano —los cuatro de 88 px, en un arco abierto—, «son muy grandes y la separación entre los 4 es demasiada, mira la
+   referencia de FIFA»; y, al ver un bloque de 2×2, «No, pero mira la foto del mando», con una foto de cerca de esos botones. Medido en ella: el de la
+   esquina —SPRINT— es el grande; los otros tres miden lo mismo, 0,73 veces su diámetro, y van a 1,22 diámetros de su centro, en abanico: el de arriba, un
+   poco hacia el borde de la pantalla —4°—; el del medio, en diagonal; el de la izquierda, un poco hacia abajo —4°—.
+   Aquí: --C, el de la esquina; --S, los otros tres; --R, del centro de la esquina al centro de cada uno. En el móvil tumbado, 98, 72 y 116 px —un 25 %, un
+   18 % y un 30 % del alto: lo que miden en ese juego—; en las pantallas altas, 108, 80 y 128.
+   En la esquina va el ESPRINT, que se lleva apretado, y encima GOLPE; con «Botón de la esquina: Golpe» en Ajustes, al revés —sin la clase esq-esp—: el
+   de la esquina es siempre el grande. CORTADA, en diagonal, y DEJADA, a la izquierda. Con los botones a la izquierda —zurda—, lo mismo en espejo.
+   Las versiones de antes: un GOLPE grande y tres pequeños en arco (19 nov); los tres golpes iguales y el esprint algo menor (22 dic); los cuatro
+   iguales, de 88, en arco (publicación 205). tools/prueba-botones.mjs, 1b) */
+.pel-root .pel-btns{--C:108px;--S:80px;--R:128px;--Rk:calc(var(--R) * .9976);--Rj:calc(var(--R) * .07);--Rd:calc(var(--R) * .7071);--G:var(--C);--E:var(--S);
+  display:block;width:calc(var(--C) / 2 + var(--Rk) + var(--S) / 2);height:calc(var(--C) / 2 + var(--Rk) + var(--S) / 2)}
+@media (max-height:520px){.pel-root .pel-btns{--C:98px;--S:72px;--R:116px}}
+.pel-root.esq-esp .pel-btns{--G:var(--S);--E:var(--C)}
 .pel-root .pel-btns :is(.pel-bcol,.pel-gcol){display:contents}
 .pel-root .pel-btns .pel-btn{position:absolute;margin:0}
-.pel-root .pel-btns .pel-hit{width:var(--G);height:var(--G);right:0;bottom:0}
-.pel-root .pel-btns :is(.pel-cut,.pel-dejada,.pel-sprint){width:var(--S);height:var(--S)}
-.pel-root .pel-btns .pel-sprint{width:var(--E);height:var(--E);right:calc(var(--G) / 2 - var(--E) / 2);bottom:calc(var(--G) / 2 + var(--R) - var(--E) / 2)}
-.pel-root .pel-btns .pel-btn.pel-cut{right:calc(var(--G) / 2 + var(--R) - var(--S) / 2);bottom:calc(var(--G) / 2 + var(--R) - var(--S) / 2)}
-.pel-root .pel-btns .pel-dejada{right:calc(var(--G) / 2 + var(--R) - var(--S) / 2);bottom:calc(var(--G) / 2 - var(--S) / 2)}
-.pel-root .pel-btns .pel-hit .pel-pw{bottom:calc(100% + var(--R) + var(--S) / 2 - var(--G) / 2 + 12px)}
-/* (LOS CUATRO, IGUALES, EN UN BLOQUE DE 2×2 Y JUNTOS, COMO EN EL FIFA —23 dic 2026; el autor, con la captura del iPhone: «Los botones son muy
-   pequeños»; al verlos distintos, «No. Quiero que todos los botones sean iguales»; y, con la 205 en la mano y una imagen del FIFA del móvil, «Los botones
-   son muy grandes y la separación entre los 4 es demasiada, mira la referencia de FIFA»—: GOLPE, CORTADA, DEJADA y ESPRINT miden lo mismo —--G, --S
-   y --E valen igual—: 78 px en el móvil tumbado —entre los 70 de antes, pequeños, y los 88 de la 205, grandes; un 20 % del alto, como el botón de tiro
-   de esa imagen— y 88 en las pantallas altas. Y ya no van en abanico —con los cuatro iguales, el abanico dejaba 38 px del de la esquina a los otros
-   tres—, sino en un bloque de dos por dos, a 10 px uno de otro: --R es ahora la distancia entre centros de dos vecinos, y el de la diagonal va a esa
-   misma distancia en cada eje. tools/prueba-botones.mjs, 1b) */
-@media (max-height:520px){.pel-root .pel-btns{--G:78px;--S:78px;--E:78px;--R:88px}}
+.pel-root .pel-btns .pel-hit{width:var(--G);height:var(--G)}
+.pel-root .pel-btns .pel-sprint{width:var(--E);height:var(--E)}
+.pel-root .pel-btns :is(.pel-cut,.pel-dejada){width:var(--S);height:var(--S)}
+/* (los sitios. La esquina: GOLPE, o el ESPRINT con esq-esp) */
+.pel-root .pel-btns .pel-hit,.pel-root.esq-esp .pel-btns .pel-sprint{right:0;bottom:0}
+/* (encima, un poco hacia el borde: el ESPRINT, o GOLPE con esq-esp) */
+.pel-root .pel-btns .pel-sprint,.pel-root.esq-esp .pel-btns .pel-hit{right:calc(var(--C) / 2 - var(--Rj) - var(--S) / 2);bottom:calc(var(--C) / 2 + var(--Rk) - var(--S) / 2)}
+/* (en diagonal, CORTADA; a la izquierda, un poco hacia abajo, DEJADA) */
+.pel-root .pel-btns .pel-btn.pel-cut{right:calc(var(--C) / 2 + var(--Rd) - var(--S) / 2);bottom:calc(var(--C) / 2 + var(--Rd) - var(--S) / 2)}
+.pel-root .pel-btns .pel-dejada{right:calc(var(--C) / 2 + var(--Rk) - var(--S) / 2);bottom:calc(var(--C) / 2 - var(--Rj) - var(--S) / 2)}
+/* (la barra de fuerza de GOLPE, por encima de lo que tenga arriba) */
+.pel-root .pel-btns .pel-hit .pel-pw{bottom:calc(100% + var(--Rk) + var(--S) / 2 - var(--C) / 2 + 12px)}
+.pel-root.esq-esp .pel-btns .pel-hit .pel-pw{bottom:calc(100% + 12px)}
 /* (LOS BOTONES A LA IZQUIERDA, para quien juega con la mano izquierda —21 dic 2026, noche; Ajustes, «Botones de golpe»—: el mismo abanico, en espejo, y el
    joystick a la derecha) */
 .pel-root.zurda .pel-stick{left:auto;right:0}
 .pel-root.zurda .pel-stickhint{left:auto;right:calc(env(safe-area-inset-right,0px) + var(--thumb,16px))}
 .pel-root.zurda .pel-btns{right:auto;left:calc(env(safe-area-inset-left,0px) + var(--thumb,16px))}
-.pel-root.zurda .pel-btns .pel-hit{right:auto;left:0}
-.pel-root.zurda .pel-btns .pel-sprint{right:auto;left:calc(var(--G) / 2 - var(--E) / 2)}
-.pel-root.zurda .pel-btns .pel-btn.pel-cut{right:auto;left:calc(var(--G) / 2 + var(--R) - var(--S) / 2)}
-.pel-root.zurda .pel-btns .pel-dejada{right:auto;left:calc(var(--G) / 2 + var(--R) - var(--S) / 2)}
-/* (ESPRINT EN LA ESQUINA Y GOLPE ENCIMA —22 dic 2026; el autor: «Quiero probar, en vez del botón de golpe, que ese sea el botón de sprint» y, esa noche,
-   «quiero que sprint esté… donde el golpe, y donde pone sprint, que sea golpe»—. Es como va de serie: el esprint, que se lleva apretado, abajo, donde
-   descansa el pulgar; GOLPE, encima, a un gesto corto; CORTADA y DEJADA, en su arco. Los tamaños, los de arriba (--R2 es hoy --R).
-   Con «Botón de la esquina: Golpe» en Ajustes, como antes; con los botones a la izquierda, lo mismo en espejo) */
-.pel-root.esq-esp .pel-btns{--R2:var(--R);width:calc(var(--G) / 2 + var(--R2) + var(--S) / 2);height:calc(var(--S) / 2 + var(--R2) + var(--G) / 2)}
-.pel-root.esq-esp .pel-btns .pel-sprint{right:calc(var(--G) / 2 - var(--E) / 2);bottom:calc(var(--S) / 2 - var(--E) / 2)}
-.pel-root.esq-esp .pel-btns .pel-hit{right:0;bottom:calc(var(--S) / 2 + var(--R2) - var(--G) / 2)}
-.pel-root.esq-esp .pel-btns .pel-btn.pel-cut{right:calc(var(--G) / 2 + var(--R2) - var(--S) / 2);bottom:calc(var(--R2))}
-.pel-root.esq-esp .pel-btns .pel-dejada{right:calc(var(--G) / 2 + var(--R2) - var(--S) / 2);bottom:0}
-.pel-root.esq-esp .pel-btns .pel-hit .pel-pw{bottom:calc(100% + 12px)}
-.pel-root.esq-esp.zurda .pel-btns .pel-sprint{right:auto;left:calc(var(--G) / 2 - var(--E) / 2)}
-.pel-root.esq-esp.zurda .pel-btns .pel-hit{right:auto;left:0}
-.pel-root.esq-esp.zurda .pel-btns .pel-btn.pel-cut{right:auto;left:calc(var(--G) / 2 + var(--R2) - var(--S) / 2)}
-.pel-root.esq-esp.zurda .pel-btns .pel-dejada{right:auto;left:calc(var(--G) / 2 + var(--R2) - var(--S) / 2)}
+.pel-root.zurda .pel-btns .pel-hit,.pel-root.zurda.esq-esp .pel-btns .pel-sprint{right:auto;left:0}
+.pel-root.zurda .pel-btns .pel-sprint,.pel-root.zurda.esq-esp .pel-btns .pel-hit{right:auto;left:calc(var(--C) / 2 - var(--Rj) - var(--S) / 2)}
+.pel-root.zurda .pel-btns .pel-btn.pel-cut{right:auto;left:calc(var(--C) / 2 + var(--Rd) - var(--S) / 2)}
+.pel-root.zurda .pel-btns .pel-dejada{right:auto;left:calc(var(--C) / 2 + var(--Rk) - var(--S) / 2)}
 /* (LA PALABRA DE LOS CUATRO BOTONES, IGUAL —22 dic 2026, noche; el autor: «Que la palabra del botón sea como las demás»—: GOLPE la llevaba a 20-24 px,
    CORTADA y DEJADA a 12-14 y ESPRINT a 12. Ahora las cuatro con la misma letra y el mismo tamaño, el que cabe en el botón pequeño; el botón de la
    esquina se distingue por su tamaño y su color, no por gritar más) */

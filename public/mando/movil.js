@@ -391,13 +391,15 @@ function coloca() {
     // (y LOS TRES GOLPES, IGUALES, Y EL ESPRINT, UN POCO MENOR —esa misma noche; el autor: «Quiero que el botón de golpe tenga el mismo tamaño que el
     // resto, pero que dejada, cortada y golpe… sean un poquito más grandes que el de sprint»—: 112 cada golpe —más que los pequeños de antes— y 96 el esprint)
     // (y LOS CUATRO, IGUALES —23 dic 2026; el autor: «No. Quiero que todos los botones sean iguales»—: el esprint, 112 como los golpes, igual que en la pantalla del juego)
-    // (y EN UN BLOQUE DE 2×2, JUNTOS, COMO EN EL FIFA —23 dic 2026; el autor: «la separación entre los 4 es demasiada, mira la referencia de FIFA»—: ya no en
-    // abanico, que con los cuatro iguales dejaba 45 px del de la esquina a los demás: R es la distancia entre centros de dos vecinos —12 px de hueco— y el
-    // de la diagonal va a esa misma distancia en cada eje, igual que en la pantalla del juego: pelota/hud.js)
-    const esp = ks.some(x => +x.dataset.b === 7), e7 = esp && C.esq !== 'golpe', G = 112, S = 112, E = 112, R = 124, Q = R, abajo = G, arriba2 = !esp ? S : e7 ? G : E;
-    const mb = 10, u = lim(Math.min((W - m - 8) / (G / 2 + R + S / 2), (H - mb - 6) / (abajo / 2 + (esp ? R : Q) + arriba2 / 2)), 0.66, 1.2); zd.style.setProperty('--u', u);   // (22 dic 2026, el autor: «hacer los botones un poco más grandes porque me cuesta acertar»: hasta donde deja el alto)
-    const cx = W - m - G / 2 * u, cy = H - mb - abajo / 2 * u, esquina = e7 ? 7 : 0, encima = e7 ? 0 : 7;
-    for (const x of ks) { const i = +x.dataset.b, d = (i === 7 ? E : G) * u; if (i === esquina) pon(x, cx, cy, d); else if (i === encima) pon(x, cx, cy - R * u, d); else if (i === 1) pon(x, cx - R * u, cy, S * u); else pon(x, cx - Q * u, cy - Q * u, S * u); }
+    // (y COMO EN EL FIFA DEL MÓVIL: UNO GRANDE EN LA ESQUINA Y TRES IGUALES, MÁS PEQUEÑOS, EN ABANICO —23 dic 2026; el autor: «No, más grande el de sprint.
+    // Aplica una lógica como el FIFA», «la separación entre los 4 es demasiada, mira la referencia de FIFA» y, con una foto de cerca de esos botones, «mira la
+    // foto del mando»—: el de la esquina —el ESPRINT, o GOLPE con esq: 'golpe'—, grande; los otros tres, iguales, 0,73 veces su diámetro, a 1,2 diámetros de
+    // su centro: el de arriba, un poco hacia el borde —4°—; el del medio, en diagonal; el de la izquierda, un poco hacia abajo. Igual que en la pantalla del
+    // juego: pelota/hud.js)
+    const esp = ks.some(x => +x.dataset.b === 7), e7 = esp && C.esq !== 'golpe', G = 136, S = 100, R = 162, Rk = R * 0.9976, Rj = R * 0.07, Q = R * Math.SQRT1_2;
+    const mb = 10, u = lim(Math.min((W - m - 8) / (G / 2 + Rk + S / 2), (H - mb - 6) / (G / 2 + (esp ? Rk : Q) + S / 2)), 0.66, 1.2); zd.style.setProperty('--u', u);   // (22 dic 2026, el autor: «hacer los botones un poco más grandes porque me cuesta acertar»: hasta donde deja el alto)
+    const cx = W - m - G / 2 * u, cy = H - mb - G / 2 * u, esquina = e7 ? 7 : 0, encima = e7 ? 0 : 7;
+    for (const x of ks) { const i = +x.dataset.b; if (i === esquina) pon(x, cx, cy, G * u); else if (i === encima) pon(x, cx + Rj * u, cy - Rk * u, S * u); else if (i === 1) pon(x, cx - Rk * u, cy + Rj * u, S * u); else pon(x, cx - Q * u, cy - Q * u, S * u); }
   } else {
     const pocos = ks.length <= 3, dA = Math.round(pocos ? lim(Math.min(W * 0.3, H * 0.36), 80, 120) : lim(Math.min(W * 0.25, H * 0.31), 72, 104));
     const dS = Math.round(pocos ? lim(dA * 0.8, 64, 96) : lim(dA * 0.76, 56, 80)), cx = W - m - dA / 2, cy = H - m - dA / 2, D = dA / 2 + dS / 2 + 14;
