@@ -66,11 +66,12 @@ const CSS = `
 .pel-rep-b .pv{font:800 var(--fs-xs)/1 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;color:#fff;padding:4px 8px;border-radius:999px;background:rgba(157,140,255,.38);max-width:24ch;overflow:hidden;text-overflow:ellipsis}
 .pel-rep small{font:700 var(--fs-xs)/1.2 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#e8dcff;text-shadow:0 1px 3px #000;padding:3px 12px;border-radius:999px;background:rgba(7,2,15,.55)}
 @keyframes pel-repin{from{opacity:0;transform:translateX(-24px)}}@keyframes pel-rec{50%{opacity:.25}}
-/* la cortinilla de la repetición (23 dic 2026; match.js, cortinilla): una franja inclinada, con los colores de los rótulos del partido y una pelota en
+/* la cortinilla de la repetición (23 dic 2026; match.js, cortinilla): una franja inclinada, a rayas con los colores del juego —dorado, rosa, magenta,
+   violeta y el azul del marcador; antes casi toda oscura: el autor, el mismo día, «más colorida, no tan oscura… de colores del juego»— y una pelota en
    medio, que cruza la pantalla. Entra hasta tapar (.3 s) y se queda; con .fuera, sigue y sale por el otro lado. .sale: al revés, de derecha a izquierda */
 .pel-wipe{--d:1;position:absolute;inset:0;z-index:9;overflow:hidden;pointer-events:none}
 .pel-wipe.sale{--d:-1}
-.pel-wipe i{position:absolute;top:-12%;bottom:-12%;left:-30%;width:160%;background:linear-gradient(90deg,#ffd36a 0 1.2%,#e0147e 1.2% 6%,#0c051e 6% 94%,#e0147e 94% 98.8%,#ffd36a 98.8%);transform:skewX(-14deg);animation:pel-wipe-e .3s cubic-bezier(.2,.7,.3,1) both;will-change:transform}
+.pel-wipe i{position:absolute;top:-12%;bottom:-12%;left:-30%;width:160%;background:linear-gradient(90deg,#ffd36a 0 2%,#ff2bd6 2% 6%,#e0147e 6% 26%,#8a2be2 26% 39%,#3f37e8 39% 61%,#8a2be2 61% 74%,#e0147e 74% 94%,#ff2bd6 94% 98%,#ffd36a 98%);transform:skewX(-14deg);animation:pel-wipe-e .3s cubic-bezier(.2,.7,.3,1) both;will-change:transform}
 .pel-wipe svg{position:absolute;inset:0;margin:auto;width:clamp(64px,22vh,132px);height:clamp(64px,22vh,132px);animation:pel-wipe-pe .3s cubic-bezier(.2,.7,.3,1) both;will-change:transform}
 .pel-wipe.fuera i{animation:pel-wipe-f .34s cubic-bezier(.7,0,.8,.4) both}
 .pel-wipe.fuera svg{animation:pel-wipe-pf .34s cubic-bezier(.7,0,.8,.4) both}
