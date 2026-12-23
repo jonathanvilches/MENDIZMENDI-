@@ -949,25 +949,33 @@ const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 // pleno juego, espera a la pausa siguiente (si en 12 s no la hay, no sale); y si estando a la vista empieza el saque, se va)
 function burbujaBotillero(B, texto, vivo = () => false) {
   if (vivo()) { const t1 = performance.now(), esp = setInterval(() => { if (!vivo()) { clearInterval(esp); burbujaBotillero(B, texto, vivo); } else if (performance.now() - t1 > 12000) clearInterval(esp); }, 200); return; }
+  // (COMO LOS RÓTULOS DEL PARTIDO, Y PEQUEÑA —23 dic 2026; el autor: «La burbuja de texto es demasiado grande y no va con el diseño actual»—: era una tarjeta
+  // redondeada, con degradado, un retrato redondo de 46 px y letra de 14; ahora, la misma placa oscura de borde fino de los comentarios —pelota/hud.js,
+  // .pel-com—, con su etiqueta inclinada del color del botillero en vez del retrato, el nombre en versalitas y el texto a 13 px, y más estrecha —340 px
+  // como mucho, antes 440—)
   if (!document.getElementById('bot-dice-css')) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'bot-dice-css', textContent: `
-.bot-dice{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:30;display:flex;gap:10px;align-items:center;max-width:min(440px,46vw);
-  padding:8px 14px 8px 8px;border-radius:14px;background:linear-gradient(180deg,#2a1262,#170838);border:1px solid rgba(205,184,255,.28);box-shadow:0 8px 24px rgba(0,0,0,.35);
-  color:#fff;font:600 14px/1.3 inherit;pointer-events:none;opacity:0;transform:translate(-50%,12px);transition:opacity .25s,transform .25s}
+.bot-dice{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:30;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:center;max-width:min(340px,40vw);
+  padding:7px 14px 7px 12px;border-radius:0;background:rgba(10,4,26,.92);border:1px solid rgba(255,255,255,.16);box-shadow:0 6px 18px rgba(0,0,0,.35);
+  color:#fff;font-weight:600;font-size:13px;line-height:1.3;pointer-events:none;opacity:0;transform:translate(-50%,8px);transition:opacity .25s,transform .25s}   /* (la letra, por partes: «font: 600 14px/1.3 inherit» no vale y se quedaba la heredada, de 16) */
 .bot-dice.on{opacity:1;transform:translate(-50%,0)}
-.bot-dice img{width:46px;height:46px;border-radius:50%;object-fit:cover;object-position:50% 18%;flex:none;border:2px solid var(--bc,#fff);background:#24104f}
-.bot-dice b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#ff7ad9;margin-bottom:2px}
-@media (max-height:420px){.bot-dice{bottom:calc(env(safe-area-inset-bottom) + 10px);font-size:13px}.bot-dice img{width:38px;height:38px}}
-@media (hover:hover) and (pointer:fine){.bot-dice{left:auto;right:max(16px,env(safe-area-inset-right));bottom:auto;top:calc(env(safe-area-inset-top) + 136px);max-width:min(420px,34vw);transform:translateX(12px)}.bot-dice.on{transform:none}}` }));
+.bot-dice i{grid-row:1/3;min-width:28px;height:24px;padding:0 8px;display:grid;place-items:center;background:var(--bc,#ff2bd6);color:#12052a;transform:skewX(-14deg)}
+.bot-dice i svg{display:block;transform:skewX(14deg)}
+.bot-dice b{display:block;font:800 11px/1.2 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.08em;text-transform:uppercase;color:color-mix(in srgb,var(--bc,#ff7ad9) 55%,#fff)}
+.bot-dice p{margin:2px 0 0}
+body.textos-grandes .bot-dice{font-size:16px}body.textos-grandes .bot-dice b{font-size:13px}
+body.alto-contraste .bot-dice{background:#1d0a45;border:2px solid #cdb8ff}
+@media (max-height:420px){.bot-dice{bottom:calc(env(safe-area-inset-bottom) + 10px)}}
+@media (hover:hover) and (pointer:fine){.bot-dice{left:auto;right:max(16px,env(safe-area-inset-right));bottom:auto;top:calc(env(safe-area-inset-top) + 136px);max-width:min(340px,30vw);transform:translateX(8px)}.bot-dice.on{transform:none}}` }));
   document.querySelector('.bot-dice')?.remove();
   const el = document.createElement('div'); el.className = 'bot-dice'; el.style.setProperty('--bc', B.camiseta);
-  el.innerHTML = `<img alt="" src="${retratoBotillero(B)}"><div><b>${esc(B.nombre)} · ${isEU() ? 'botileroa' : B.girl ? 'botillera' : 'botillero'}</b>${esc(texto)}</div>`;
+  el.innerHTML = `<i aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M4 5h16v10H10l-5 4v-4H4z" fill="currentColor"/></svg></i><b>${esc(B.nombre)} · ${isEU() ? 'botileroa' : B.girl ? 'botillera' : 'botillero'}</b><p>${esc(texto)}</p>`;
   document.body.appendChild(el);
   // (QUE NO PISE LOS BOTONES —23 dic 2026; el autor, con la captura del iPhone: «La burbuja de conversación se superpone»—: iba centrada abajo y, en
   // el móvil, su borde derecho quedaba debajo de DEJADA. Con los botones del partido a la vista, la burbuja se queda en el hueco que dejan:
   // centrada si cabe y, si no, arrimada a ellos con su margen; con los botones a la izquierda, lo mismo al otro lado. tools/prueba-botones.mjs, 1b)
   try { const bt = document.querySelector('.pel-root .pel-btns'), r = bt && !matchMedia('(hover:hover) and (pointer:fine)').matches ? bt.getBoundingClientRect() : null;
     if (r && r.width > 8 && r.height > 8) { const W = innerWidth, m = 12, der = r.left + r.width / 2 > W / 2, a = der ? m : r.right + m, b2 = der ? r.left - m : W - m, hueco = b2 - a;
-      if (hueco > 160) { el.style.maxWidth = Math.min(440, W * 0.46, hueco) + 'px'; const w = el.getBoundingClientRect().width, cx = Math.min(b2 - w / 2, Math.max(a + w / 2, W / 2)); el.style.left = cx + 'px'; } } } catch (e) { /* como estaba */ }
+      if (hueco > 160) { el.style.maxWidth = Math.min(340, W * 0.4, hueco) + 'px'; const w = el.getBoundingClientRect().width, cx = Math.min(b2 - w / 2, Math.max(a + w / 2, W / 2)); el.style.left = cx + 'px'; } } } catch (e) { /* como estaba */ }
   void el.offsetWidth; el.classList.add('on');   // (sin esperar al fotograma: con el juego cargado, el siguiente puede tardar)
   const t0 = performance.now(), mira = setInterval(() => { if (!el.isConnected) return clearInterval(mira);
     if (vivo() || performance.now() - t0 > 4600) { clearInterval(mira); el.classList.remove('on'); setTimeout(() => el.remove(), 400); } }, 150);
@@ -1129,12 +1137,20 @@ function tacosLimpio(ch, dt, sent = 0) {
   const T = ch._tacos ||= (() => { const o = { lado: null, n: 0, g: {} }; R.traverse(b => { if (b.isBone) for (const n of ['LeftArm', 'LeftForeArm', 'LeftHand', 'LeftHandIndex1', 'LeftHandMiddle1', 'LeftHandPinky1', 'RightArm', 'RightForeArm', 'RightHand', 'RightHandIndex1', 'RightHandMiddle1', 'RightHandPinky1']) if (!o[n] && new RegExp('(^|:|rig)' + n + '$').test(b.name)) o[n] = b; });
     for (const s of ['Left', 'Right']) o['M' + s] = { fo: o[s + 'ForeArm'], ha: o[s + 'Hand'], idx: o[s + 'HandIndex1'], mid: o[s + 'HandMiddle1'], pin: o[s + 'HandPinky1'], der: s === 'Right' }; return o; })();
   if (!sent && ch.sentado) return;
-  if ((!sent && !TACOS_CLIP.test(os?.name || '')) || !T.LeftHand || !T.RightHand || !T.LeftHandMiddle1 || !T.RightHandMiddle1 || !T.LeftArm || !T.RightArm || !T.LeftHandIndex1 || !T.RightHandIndex1) { T.lado = null; T.sT = 0; return; }
+  // (SI EL GESTO SE CORTA A MEDIAS, LAS MANOS SE SUELTAN POCO A POCO —23 dic 2026—: cuando le llega la pelota con los tacos a medio apretar, el gesto se
+  // deja en ese momento —tic, más abajo— y el clip se funde con la espera, pero este ajuste de las manos se quitaba de una imagen a la siguiente: la
+  // mano derecha, medio metro de golpe —62 m/s; el antebrazo, 36—. Ahora se va en dos décimas, desde donde estaba. tools/prueba-ritmo.mjs, R5, en
+  // partidos largos)
+  const enClip = TACOS_CLIP.test(os?.name || ''), seVa = !sent && !enClip && (T.kU || 0) > 0.01 && !!T.lado;
+  if ((!sent && !enClip && !seVa) || !T.LeftHand || !T.RightHand || !T.LeftHandMiddle1 || !T.RightHandMiddle1 || !T.LeftArm || !T.RightArm || !T.LeftHandIndex1 || !T.RightHandIndex1) { T.lado = null; T.sT = 0; T.kU = 0; return; }
   if (!T.lado) { T.n++; T.lado = T.n % 2 ? 'Left' : 'Right'; T.med = 0; }   // (cada vez, la otra mano)
   // (lo que abulta cada palma, desde la primera imagen: la palma va con el hueso de la mano, y se mide igual en cualquier postura)
   if (T.g.Left == null) { R.updateMatrixWorld(true); for (const s of ['Left', 'Right']) T.g[s] = grosorSoloPalma(R, T, s) ?? 0.03; }
   if (sent) T.sT = (T.sT || 0) + dt;
-  const t = sent ? T.sT % 4.6 : (os.d || 0) - (os.t || 0), k = sent ? sent * _tkSs(0.1, 0.7, T.sT) : _tkSs(0.12, 0.42, t) * (1 - _tkSs(1.5, 1.8, t)); if (k < 0.01) return;   // (el clip dura 2 s)
+  if (seVa) T.fU = (T.fU || 0) + dt; else T.fU = 0;
+  const t = sent ? T.sT % 4.6 : seVa ? T.tU : (os.d || 0) - (os.t || 0), k = sent ? sent * _tkSs(0.1, 0.7, T.sT) : seVa ? T.kU * (1 - _tkSs(0, 0.2, T.fU)) : _tkSs(0.12, 0.42, t) * (1 - _tkSs(1.5, 1.8, t));   // (el clip dura 2 s)
+  if (!sent && !seVa) { T.tU = t; T.kU = k; } else if (sent) T.kU = 0;
+  if (k < 0.01) { if (seVa) { T.lado = null; T.kU = 0; } return; }
   const re = T.lado, ap = re === 'Left' ? 'Right' : 'Left', sg = re === 'Left' ? 1 : -1, Mr = T['M' + re], Mp = T['M' + ap];
   R.updateMatrixWorld(true);
   // (los ejes del cuerpo: adelante, en horizontal, y su izquierda; y el largo del brazo, para los de otra talla)
@@ -1159,7 +1175,10 @@ function tacosLimpio(ch, dt, sent = 0) {
     centroPalma(Mr, hr, _tkC).addScaledVector(_tkN, g + lev * e).addScaledVector(_tkD, desl * e);   // (donde va el centro de su palma)
     if (it === 0) _tkW.copy(_tkC).addScaledVector(_tkDp, -hp); else _tkW.copy(T.Wp).add(_tkC.sub(centroPalma(Mp, hp, _tkP)));
     T.Wp = (T.Wp || new THREE.Vector3()).copy(_tkW);
-    brazoA(T[ap + 'Arm'], T[ap + 'ForeArm'], T[ap + 'Hand'], _tkW, it === 0 ? k : 1); ponMano(Mp, _tkNp, _tkDp, it === 0 ? k : 1, 1.3);
+    // (LA SEGUNDA PASADA, CON EL MISMO PESO —23 dic 2026—: iba entera, y en la primera imagen del gesto —con un 1 % de peso— la mano de encima se iba de
+    // golpe hasta la otra, que aún colgaba a su lado: medio metro en una imagen, 59 m/s; y al acabar, lo mismo de vuelta. Pasaba en cada gesto.
+    // tools/prueba-ritmo.mjs, R5, en partidos largos)
+    brazoA(T[ap + 'Arm'], T[ap + 'ForeArm'], T[ap + 'Hand'], _tkW, k); ponMano(Mp, _tkNp, _tkDp, k, 1.3);
   }
   // (los dedos de las dos, casi estirados a lo largo de la mano: la de abajo con los dedos encogidos hacia arriba se metía en la de encima)
   dedosSueltos(Mr, k, 0.12); dedosSueltos(Mp, k, 0.3);
