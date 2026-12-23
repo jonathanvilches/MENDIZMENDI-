@@ -168,7 +168,12 @@ await p.evaluate(() => { const g = window.__game.pelotaMatch.game; g.autoplay = 
 await p.evaluate(() => { const g = window.__game.pelotaMatch.game; g.score.you = g.target - 1; g.score.rival = 2;
   const up = g.update.bind(g); g.update = (dt, inp) => { const ev = up(dt, inp); if (g.phase === 'rally' && (g.rally?.hits || 0) >= 3 && !window.__ya) { window.__ya = 1; g.point('you', 'bote'); return g.events; } return ev; }; });
 let vioMano = false, tMano = 0, tras = null;
-for (let i = 0; i < 260; i++) { await p.waitForTimeout(vioMano ? 200 : 1000); const s = await p.evaluate(() => { const Ma = window.__game.pelotaMatch; return { cf: Ma?.cere?.fase || '', t: Ma?.t || 0, rep: !!Ma?.replay, panel: !!document.querySelector('.rsm-t, [data-pel-cont]') }; });
+// (EL JUEGO, AVANZADO A MANO —23 dic 2026—: este tramo iba con el reloj de verdad, y en un frontón con mucha grada —180 espectadores en 3D, 900.000
+// triángulos— el ordenador de pruebas dibuja 1,4 imágenes por segundo: el juego avanzaba 0,07 s por segundo y a la prueba se le acababan los 260 vistazos
+// antes de la mano o del resultado. Falló dos veces seguidas así, también con la web ya publicada. Entre vistazo y vistazo se dan a mano tres décimas de
+// juego —dos décimas desde la mano—: lo que se mide son tiempos de juego, no del ordenador)
+const avanza = (seg) => p.evaluate((seg) => { const rt = window.__rt, G = rt?.game; if (!rt || !G || !window.__game?.pelotaMatch) return; rt.active = false; try { for (let k = 0; k < seg * 30; k++) rt.step(1 / 30, G, rt.input); } finally { rt.active = true; } }, seg);
+for (let i = 0; i < 260; i++) { await avanza(vioMano ? 0.2 : 0.3); await p.waitForTimeout(vioMano ? 200 : 400); const s = await p.evaluate(() => { const Ma = window.__game.pelotaMatch; return { cf: Ma?.cere?.fase || '', t: Ma?.t || 0, rep: !!Ma?.replay, panel: !!document.querySelector('.rsm-t, [data-pel-cont]') }; });
   if (s.cf === 'mano' && !vioMano) { vioMano = true; await p.screenshot({ path: `${OUT}/3-mano.jpg`, type: 'jpeg', quality: 75 }); }
   if (s.cf === 'mano') tMano = s.t; else if (vioMano && tras == null && s.panel) tras = s.t - tMano; if (vioMano && s.rep) { M('F4: después de la mano sale una repetición'); break; }
   if (s.panel) break; }
