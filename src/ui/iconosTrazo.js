@@ -5,8 +5,9 @@
 // puntas redondas, la misma familia que la pausa y los ajustes. Que las dos copias sean iguales lo vigila tools/iconos-iguales.mjs
 export const TRAZO = {
   pause: '<path d="M8 5v14M16 5v14"/>',
-  descanso: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
-  pelota: '<circle cx="12" cy="12" r="8.5"/><path d="M7.2 5c2.4 3.8 2.4 10.2 0 14M16.8 5c-2.4 3.8-2.4 10.2 0 14"/>',
+  menu: '<path d="M4.5 6.5h15M4.5 12h15M4.5 17.5h15" stroke-width="2.8"/>',
+  descanso: '<path d="M9.6 2.7h4.8M12 2.7v3M18.2 6.4l1.5 1.5" stroke-width="2.4"/><circle cx="12" cy="13.6" r="8" fill="#fff" stroke="none"/><path d="M12 9.3v4.3l2.8 1.7" stroke="#10201a" stroke-width="2.2"/>',
+  pelota: '<circle cx="12" cy="12" r="9.2" fill="#fff" stroke="none"/><path d="M7 5.3c2.6 4 2.6 9.4 0 13.4M17 5.3c-2.6 4-2.6 9.4 0 13.4" stroke="#10201a" stroke-width="1.7"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
   play: '<path d="M8 5.5v13l10.5-6.5z"/>',

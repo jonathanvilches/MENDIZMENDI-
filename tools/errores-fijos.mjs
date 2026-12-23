@@ -12,7 +12,7 @@ const PRUEBAS = [
   ['tools/pelota-guia.mjs', [], /guía: todo correcto/, '«Cómo se golpea», en dibujos: los diez golpes, en los dos idiomas, con sus botones y sus teclas'],
   ['tools/pelota-misiones.mjs', [], /misiones: todo correcto/, 'las misiones de hoy y los logros: tres distintas cada día, que se puedan cumplir y solo una vez'],
   ['tools/pelota-repite.mjs', [], /repite: todo correcto/, 'repetir siempre el mismo golpe no gana el partido: la dejada, una y otra vez, ganaba el 95 % de los tantos (22 dic)'],
-  ['tools/pelota-super.mjs', ['12'], /súper golpe: todo correcto/, 'el súper golpe: se llena en los peloteos largos, sale con el botón y nunca se va fuera'],
+  ['tools/pelota-super.mjs', ['30'] /* (30 partidos y no 12: con 12 salen unos 45 súper golpes y uno de más o de menos fuera cruza el 10 %; 23 dic 2026) */, /súper golpe: todo correcto/, 'el súper golpe: se llena en los peloteos largos, sale con el botón y nunca se va fuera'],
   ['tools/reglas-test.mjs', [], /Todo correcto/, 'el reglamento: faltas, pasas, rebote'],
   ['tools/pelota-cortada-cruce.mjs', [], null, 'la cortada cruzada'],
   ['tools/pelota-dejada.mjs', [], null, 'la dejada'],

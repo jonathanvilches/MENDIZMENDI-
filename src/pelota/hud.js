@@ -965,14 +965,21 @@ body.alto-contraste .pel-top{background:#160736;border-top-color:#cdb8ff;box-sha
 /* (CON LA MISMA CARA QUE LOS DE GOLPE —22 dic 2026; el autor: «el botón de pausa, el de descanso y el de elección de pelota, siento que no está
    acorde con la identidad visual»—: eran discos casi negros con un borde gris. Ahora, el velo de su color y el aro fino, en lila porque no son del
    juego; el descanso, en oro al pedirlo) */
-.pr-b{--anillo:#b096ff;position:relative;display:grid;place-items:center;width:46px;height:46px;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--anillo) 34%,rgba(14,6,34,.56));color:#fff;cursor:pointer;transition:background .18s,transform .12s}
-.pr-b::before{content:'';position:absolute;inset:0;border-radius:50%;border:2.5px solid var(--anillo);box-shadow:0 0 6px -1px var(--anillo),inset 0 0 6px -2px var(--anillo);pointer-events:none;transition:border-color .2s}
+.pr-b{--anillo:rgba(255,255,255,.34);position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:46px;height:46px;padding:0 12px;border:0;border-radius:13px;background:rgba(9,12,16,.66);color:#fff;font:700 20px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;cursor:pointer;transition:background .18s,transform .12s}
+.pr-b.pm-btn{width:46px;padding:0}.pr-b[hidden]{display:none}   /* (sin esto, el «display» de arriba le gana al atributo y el reloj no se iba nunca) */
+.pr-b::before{content:'';position:absolute;inset:0;border-radius:inherit;border:1.5px solid var(--anillo);pointer-events:none;transition:border-color .2s}
+/* (EL RELOJ Y LA PELOTA ENTRAN CUANDO HACEN FALTA —23 dic 2026; el autor: «Menú, pelota y reloj… la pelota solo quiero que salga cuando vamos a
+   sacar, que podamos elegir, que aparezca y ya está»—: el menú está siempre; el reloj, entre tanto y tanto si te queda algún descanso; la pelota,
+   solo antes de sacar tú, con el nombre de la que llevas. Entran desde la izquierda en un tercio de segundo) */
+.pr-desc,.pr-bola{animation:pr-entra .32s cubic-bezier(.2,1.2,.3,1) backwards}@keyframes pr-entra{from{opacity:0;transform:translateX(-10px) scale(.92)}}
+@media (prefers-reduced-motion:reduce){.pr-desc,.pr-bola{animation:none}}
+.pr-b svg.pr-fl{width:12px;height:12px;opacity:.85;filter:none}
 .pr-b::after{content:'';position:absolute;inset:-3px}   /* (el dedo tiene un poco más de sitio que el dibujo) */
-.pr-b:hover,.pr-b:focus-visible{background:color-mix(in srgb,var(--anillo) 52%,rgba(14,6,34,.56))}.pr-b:focus-visible{outline:2px solid #fff;outline-offset:3px}.pr-b:active{transform:scale(.94)}
-.pr-b img,.pr-b svg{width:24px;height:24px;display:block;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(7,2,15,.45))}
+.pr-b:hover,.pr-b:focus-visible{--anillo:rgba(255,255,255,.7);background:rgba(9,12,16,.84)}.pr-b:focus-visible{outline:2px solid #fff;outline-offset:3px}.pr-b:active{transform:scale(.94)}
+.pr-b img,.pr-b svg{flex:none;width:24px;height:24px;display:block;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(7,2,15,.45))}
 .pr-b:disabled{opacity:.45;cursor:default}
-.pr-n{position:absolute;z-index:1;right:-4px;top:-4px;display:grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#ffc94a;font:800 13px/1 var(--f-cond,'MZ Texto'),sans-serif;font-style:normal;color:#1d0a33;pointer-events:none}.pr-n:empty{display:none}
-.pr-desc.pedido{--anillo:#ffc63d;background:#ffc63d;color:#1d0a33}
+.pr-n{font:400 22px/1 var(--f-display,'MZ Display'),sans-serif;font-style:normal;letter-spacing:0;color:#ffc94a;pointer-events:none}.pr-n:empty{display:none}
+.pr-desc.pedido{--anillo:#ffc63d;background:rgba(92,62,4,.86)}.pr-desc.pedido .pr-n:empty{display:inline}.pr-desc.pedido .pr-n:empty::before{content:'✓'}
 /* (el aviso de lo que ha hecho el botón del descanso, justo debajo de los botones de arriba: «Descanso pedido · Llega cuando ganes un
    tanto» o «Descanso retirado». El autor, 19 dic 2026: «el botón de los descansos no funcionaba»: el pedido esperaba en silencio al
    primer tanto que ganaras —artículo 36 del reglamento— y parecía que no hacía nada) */
@@ -981,7 +988,7 @@ body.alto-contraste .pel-top{background:#160736;border-top-color:#cdb8ff;box-sha
 .pr-aviso b{font:800 var(--fs-sm)/1.1 var(--f-cond,'MZ Texto'),sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#ffc94a}
 .pr-aviso small{font:600 var(--fs-xs)/1.25 var(--f-ui,'MZ Texto'),sans-serif;color:#e6def7}.pr-aviso small:empty{display:none}
 @media (max-aspect-ratio:1/1){.pr-aviso{left:calc(100% + 10px);top:0}}
-.pel-menu.on .pm-btn,.pr-bola.on .pr-bbtn{--anillo:#ff3fb4;background:color-mix(in srgb,var(--anillo) 52%,rgba(14,6,34,.56))}
+.pel-menu.on .pm-btn,.pr-bola.on .pr-bbtn{--anillo:#fff;background:rgba(9,12,16,.9)}
 /* (el desplegable de la pelota: debajo de su botón, con la pista de qué se puede hacer y una fila por pelota) */
 .pr-bhoja{display:none;position:absolute;left:0;top:calc(100% + 8px);z-index:5;width:max-content;min-width:200px;max-width:min(300px,calc(100vw - 32px));padding:14px;border-radius:16px;background:rgba(20,9,44,.95);box-shadow:0 12px 30px rgba(0,0,0,.45);flex-direction:column;gap:6px;color:#fff}
 .pr-bola.on .pr-bhoja{display:flex}
@@ -994,11 +1001,11 @@ body.alto-contraste .pel-top{background:#160736;border-top-color:#cdb8ff;box-sha
 .pr-op svg{width:28px;height:28px}.pr-op b{font:800 var(--fs-sm)/1.1 var(--f-cond,'MZ Texto'),sans-serif}.pr-op small{font:700 var(--fs-xs)/1 var(--f-cond,'MZ Texto'),sans-serif;color:#cbbff0}
 .pr-op[aria-checked="true"]{background:linear-gradient(100deg,#d81fa0,#7b2ff7)}.pr-op[aria-checked="true"] small{color:#ffe7a8}
 .pr-op:disabled{cursor:default}.pr-op:disabled:not([aria-checked="true"]){opacity:.5}
-body.alto-contraste .pr-b{--anillo:#cdb8ff;background:#1d0a45}body.alto-contraste .pr-bhoja{background:#1d0a45;border:2px solid #cdb8ff}
+body.alto-contraste .pr-b{--anillo:#fff;background:#0b0e12}body.alto-contraste .pr-bhoja{background:#1d0a45;border:2px solid #cdb8ff}
 /* (el menú del partido es la ventana de pausa de src/ui/pausa.js: centrada sobre el partido, con sus filas) */
 .pm-hoja{display:none}.pel-menu.on .pm-hoja{display:grid}
 .pz-k{flex:none;display:grid;place-items:center;min-width:28px;height:28px;padding:0 8px;border-radius:6px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.06);font:800 var(--fs-xs)/1 var(--f-cond,'MZ Texto'),sans-serif;color:#e6def7}
-.pr-desc.llama{animation:pel-llama 1s ease-in-out infinite alternate}@keyframes pel-llama{to{--anillo:#ffc63d;background:rgba(255,198,61,.55)}}
+.pr-desc.llama{animation:pr-entra .32s cubic-bezier(.2,1.2,.3,1) backwards,pel-llama 1s ease-in-out .32s infinite alternate}@keyframes pel-llama{to{--anillo:#ffc63d;background:rgba(150,104,10,.8)}}
 @media (prefers-reduced-motion:reduce){.pr-desc.llama{animation:none}}
 `;
 const BOLA = bolaSVG();
@@ -1008,9 +1015,9 @@ const LLAMA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 3.5 
 
 /** Mete en la página los estilos del partido (una vez). La pasaka (src/game/pasaka3d.js) usa la misma interfaz. */
 export function pelotaStyle() { if (!document.getElementById('pel-style')) { const st = document.createElement('style'); st.id = 'pel-style'; st.textContent = CSS + cssGuia; document.head.appendChild(st); } }
-// (la X de salir —la usa la pasaka—, la pausa y la pelota, de trazo, como el descanso y como en el mando del móvil: ui/iconosTrazo.js)
+// (la X de salir —la usa la pasaka—, el menú, el reloj y la pelota, los mismos dibujos que en el mando del móvil: ui/iconosTrazo.js)
 export const X_ICON = trazo('close');
-const PAUSA = trazo('pause');
+const PAUSA = trazo('menu');   // (tres rayas: es el menú del partido, no una pausa; el autor, 23 dic 2026: «prefiero que sea como una especie de menú»)
 
 export class PelotaHud {
   constructor(container, txt, names, touch, cols = { you: 'azul', rival: 'rojo' }) {
@@ -1038,9 +1045,9 @@ export class PelotaHud {
         ${pzFila({ cls: 'pm-guia', titulo: esc(PZ.guia?.[0] || 'Cómo se golpea'), sub: esc(PZ.guia?.[1] || ''), ico: PZ_ICO.controles })}
         ${pzFila({ cls: 'pm-salir', titulo: esc(txt.salirPartido || txt.exit), sub: esc(PZ.salir || ''), ico: PZ_ICO.salir })}
       </div></div></div></div>
-        <button type="button" class="pr-b pr-desc" hidden aria-label="${esc(txt.desc?.btn || 'Descanso')}">${PZ_ICO.descanso}<i class="pr-n"></i></button>
+        <button type="button" class="pr-b pr-desc" hidden aria-label="${esc(txt.desc?.btn || 'Descanso')}">${trazo('descanso')}<i class="pr-n"></i></button>
         <div class="pr-aviso" role="status" aria-live="polite"><b></b><small></small></div>
-        <div class="pr-bola" hidden><button type="button" class="pr-b pr-bbtn" aria-haspopup="true" aria-expanded="false" aria-label="${esc(txt.pelotaT || 'Pelota')}">${trazo('pelota')}</button><div class="pr-bhoja" role="menu" aria-label="${esc(txt.pelotaT || 'Pelota')}"><b class="pr-btit">${esc(txt.pelotaT || 'Pelota')}</b><small class="pb-pista"></small><div class="pb-lista"></div></div></div>
+        <div class="pr-bola" hidden><button type="button" class="pr-b pr-bbtn" aria-haspopup="true" aria-expanded="false" aria-label="${esc(txt.pelotaT || 'Pelota')}">${trazo('pelota')}<span class="pr-bnom"></span><svg class="pr-fl" viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button><div class="pr-bhoja" role="menu" aria-label="${esc(txt.pelotaT || 'Pelota')}"><b class="pr-btit">${esc(txt.pelotaT || 'Pelota')}</b><small class="pb-pista"></small><div class="pb-lista"></div></div></div>
       </div>
       <div class="pel-sobre" aria-hidden="true"><b>${esc(short(names.you))}</b><i></i></div>
       <div class="pel-call"><h3></h3><div class="pc-placa"><div class="pc-vs" hidden></div><p></p><div class="pel-kantari"></div><div class="pel-racha" hidden></div></div></div>
@@ -1260,9 +1267,11 @@ export class PelotaHud {
   // para cambiar (tocando o con la tecla B). rotulo(b): [su clase, su peso]; pista: lo que se puede hacer
   bolas(lista, actual, editable, rotulo, pista) {
     const el = this.bolaEl; if (!el) return;
-    el.hidden = false;
+    // (solo cuando se puede elegir: antes de sacar tú. Con el tanto en juego o sacando el rival, fuera, y su lista cerrada)
+    el.hidden = !editable; if (!editable) this.abreBolas?.(false);
     const k = lista.map(b => b.n).join() + '|' + (actual?.n ?? '') + '|' + editable + '|' + pista;
     if (el._k === k) return; el._k = k;
+    el.querySelector('.pr-bnom').textContent = actual ? rotulo(actual)[0] : '';
     el.querySelector('.pb-pista').textContent = pista;
     el.querySelector('.pb-lista').innerHTML = lista.map(b => { const [c, w] = rotulo(b); return `<button type="button" class="pr-op" role="menuitemradio" data-bola="${b.n}" aria-checked="${b === actual}"${editable ? '' : ' disabled'}>${BOLA}<b>${esc(c)}</b><small>${esc(w)}</small></button>`; }).join('');
   }

@@ -3170,7 +3170,10 @@ export class PelotaMatch {
     // (las teclas, en el ordenador, mientras se saca en los tres primeros tantos de cada partido)
     { const sc = g.score || { you: 0, rival: 0 }; this.hud.teclas(!this.hud.touch && (g.phase === 'serveWait' || g.phase === 'servePrep') && sc.you + sc.rival < 3 && !this.replay); }
     // los descansos, en el menú del botón de la pelota (con los que te quedan en su badge); el botón brilla si estás cansado
-    this.hud.descansos(g.mode === 'match' && g.phase !== 'intro' && g.phase !== 'end', g.descansos?.you ?? 0, !!g.pedido?.you, g.phase === 'descanso' && g.descanso?.side === 'you');
+    // (EL RELOJ DEL DESCANSO, SOLO ENTRE TANTO Y TANTO y si te queda alguno o lo tienes pedido: con la pelota en juego no pinta nada ahí. El autor,
+    // 23 dic 2026: «tampoco veo mucho sentido que estén ahí… menú y descanso que aparezcan, no sé, piénsalo». La tecla R sigue valiendo)
+    { const nD = g.descansos?.you ?? 0, ped = !!g.pedido?.you, entre = g.phase === 'point' || g.phase === 'serveWait' || g.phase === 'servePrep' || g.phase === 'descanso';
+      this.hud.descansos(g.mode === 'match' && entre && (nD > 0 || ped), nD, ped, g.phase === 'descanso' && g.descanso?.side === 'you'); }
     this.hud.cansado(g.mode === 'match' && (g.descansos?.you > 0) && g.players.you.en < 0.35 && !g.pedido?.you);
     // la fuerza y la energía de cada uno, en el marcador bajo su nombre
     this.hud.energy(g.phase === 'intro' || g.phase === 'end' ? null : ['you', 'youMate', 'rival', 'rivalMate'].filter(id => g.players[id]).map(id => ({ id, side: g.side(id), color: this.cols[g.side(id)], me: id === 'you', en: g.players[id].en,

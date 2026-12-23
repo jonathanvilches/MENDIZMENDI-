@@ -8,7 +8,7 @@ const S = (d, extra = '') => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="
 /** Los iconos de los botones redondos: trazos blancos sobre el degradado del juego */
 export const PZ_ICO = {
   seguir: S('<path d="M5 12h13M13 6l6 6-6 6"/>'),
-  descanso: S('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+  descanso: S('<path d="M9.6 2.7h4.8M12 2.7v3M18.2 6.4l1.5 1.5" stroke-width="2.4"/><circle cx="12" cy="13.6" r="8" fill="#fff" stroke="none"/><path d="M12 9.3v4.3l2.8 1.7" stroke="#10201a" stroke-width="2.2"/>'),
   camara: S('<path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z"/><circle cx="12" cy="13.3" r="3.2"/>'),
   ojo: S('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>'),
   fichas: S('<rect x="3.5" y="5" width="10" height="14" rx="1.5"/><path d="M16.5 7.5l3.4 1-3 11.2-4.6-1.2"/>'),

@@ -51,6 +51,12 @@ for (const C of CONFIGS) {
   const invariantes = async (donde) => { const s = await est();
     if (s.menu && !s.menuVe) M(`${donde}: el menú de pausa está abierto pero no se ve`);
     if (s.pausa && !s.menu && !s.panel && !s.ficha && !s.dialogo) M(`${donde}: partido en pausa sin menú ni ventana`);
+    // (CADA BOTÓN DE ARRIBA, SOLO CUANDO TOCA —23 dic 2026; el autor: «Menú, pelota y reloj… la pelota solo quiero que salga cuando vamos a sacar, que
+    // podamos elegir, que aparezca y ya está»—: con el tanto en juego, ni el reloj ni la pelota; y la pelota, solo antes de sacar tú)
+    const v = await p.evaluate(() => { const g = window.__game.pelotaMatch?.game, ve = (q) => { const e = document.querySelector(q); return !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible'; };
+      return { fase: g?.phase || '', saco: !!g && g.side(g.serverP?.() || g.server) === 'you', reloj: ve('.pr-desc'), bola: ve('.pr-bbtn') }; });
+    if (v.fase === 'rally' && (v.reloj || v.bola)) M(`${donde}: con el tanto en juego se ve ${v.reloj ? 'el reloj' : 'la pelota'}`);
+    if (v.bola && !(/^serve/.test(v.fase) && v.saco)) M(`${donde}: el botón de la pelota se ve sin ir a sacar tú (fase ${v.fase})`);
     return s; };
   // (hasta que se juega de verdad: con la salida entera —la fila, el saludo, la espera a los comentaristas, que puede llegar a 24 s, y la
   // chapa— 40 s de juego no siempre bastan: el 20 dic la parte del ratón empezó a mirar botones con la chapa aún en el suelo. Hasta 120 s,
