@@ -31,3 +31,4 @@ antes ya va dentro.
 - (publicación 206) Los botones, mejor colocados: el esprint, grande, en la esquina, y los tres golpes a su alrededor, como en los juegos de fútbol del móvil.
 - (publicación 207) Lo que te dice el botillero sale en un rótulo más pequeño, como los demás del partido. Y al apretarse los tacos, las manos ya no dan saltos.
 - (publicación 208) La repetición sale solo en los tantos muy buenos, y entra y sale con una cortinilla, como en la tele.
+- (publicación 209) El gancho es nuevo: el brazo sale justo al final y le pega arriba. Los golpes van más fluidos, también junto a la pared, y la repetición entra con una cortinilla de colores.
