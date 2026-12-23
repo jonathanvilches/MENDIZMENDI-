@@ -4,6 +4,10 @@
 // las figuras son de cuerpo entero y la cara mide lo mismo en todas: aquí se busca solo dónde está —el cuello y, encima, la mandíbula— y se encuadra
 // igual para todos; el pelo, la coleta o el moño quedan alrededor. Vale para cualquier figura de cuerpo entero con el fondo transparente, también las
 // que vengan
+import { CARAS } from '../data/carasPelotaris.js';
+// (TODAS IGUAL DE GRANDES, DE VERDAD —23 dic 2026; el autor: «Sigo viendo diferentes tamaños en las caras… Algunas cabezas son más pequeñas que otras»—: cada
+// figura está medida de antemano por los ojos, la mejilla, la barbilla y la coronilla —tools/mide-caras.mjs, data/carasPelotaris.js—, y el marcador y la tabla de
+// la liguilla usan esa medida. Lo de aquí abajo, para una figura que no esté en la tabla)
 // (CON AIRE ALREDEDOR —23 dic 2026; el autor, con la captura del partido: «la cabeza ocupa todo el círculo. Tiene que tener un poquito de margen para que se
 // vea un poquito el fondo»—. El círculo se medía del cuello a la frente, y el pelo se salía por arriba y por los lados. Ahora, la misma escala para todos
 // —la cara mide lo mismo—, más abierta, y la altura según cada pelo: por encima de la coronilla queda siempre el mismo aire, AIRE, y por debajo asoman el
@@ -40,13 +44,18 @@ export function mideBusto(px, W, H) {
   return { x: b > a ? (a + b) / 2 : W / 2, alto, h: Math.max(H * 0.2, cuello - alto), w: b > a ? b - a : W / 2 };
 }
 const HECHAS = new Map();
-/** Encaja la figura de un aro (img, dentro de su círculo) en cuanto está cargada */
+/** El círculo de una figura por el nombre de su archivo, medido de antemano (data/carasPelotaris.js); null si no está en la tabla */
+export const caraDeArchivo = (url) => CARAS[/figura-pelotari-(?:nuevo|chic[oa]\d+)(?:-rojo)?(?=[-.])/.exec(String(url).split('/').pop() || '')?.[0]] || null;
+/** El estilo de la imagen de esa figura dentro de su círculo, sin esperar a que cargue (todas las figuras son de 2 × 3); '' si no está en la tabla */
+export const estiloCara = (url) => { const t = caraDeArchivo(url); return t ? `position:absolute;max-width:none;width:${(200 / 3 / t[2]).toFixed(1)}%;height:auto;left:${(50 - t[0] / t[2] * 100).toFixed(1)}%;top:${(50 - t[1] / t[2] * 100).toFixed(1)}%` : ''; };
+/** Encaja la figura de un aro (img, dentro de su círculo) en cuanto está cargada: por la tabla y, si no está en ella —una leyenda—, midiéndola aquí */
 export function encajaCara(img) {
   const pon = () => {
     let e = HECHAS.get(img.src);
-    if (e === undefined) try { const W = img.naturalWidth, H = img.naturalHeight, c = document.createElement('canvas'); c.width = W; c.height = Math.round(H * 0.32); const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
-      const r = mideCara(x.getImageData(0, 0, W, c.height).data, W, H); e = r && { w: W / r.d, x: r.x / r.d, y: r.y / r.d }; HECHAS.set(img.src, e); } catch (er) { e = null; }
-    if (e) img.style.cssText = `width:${(e.w * 100).toFixed(1)}%;height:auto;left:${((0.5 - e.x) * 100).toFixed(1)}%;top:${((0.5 - e.y) * 100).toFixed(1)}%;transform:none`;
+    if (e === undefined) try { const W = img.naturalWidth, H = img.naturalHeight, t = caraDeArchivo(img.src); let r = t && { x: t[0] * H, y: t[1] * H, d: t[2] * H };
+      if (!r) { const c = document.createElement('canvas'); c.width = W; c.height = Math.round(H * 0.32); const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0); r = mideCara(x.getImageData(0, 0, W, c.height).data, W, H); }
+      e = r && { w: W / r.d, x: r.x / r.d, y: r.y / r.d }; HECHAS.set(img.src, e); } catch (er) { e = null; }
+    if (e) img.style.cssText = `position:absolute;max-width:none;width:${(e.w * 100).toFixed(1)}%;height:auto;left:${((0.5 - e.x) * 100).toFixed(1)}%;top:${((0.5 - e.y) * 100).toFixed(1)}%;transform:none`;
   };
   if (img.complete && img.naturalWidth) pon(); else img.addEventListener('load', pon, { once: true });
 }

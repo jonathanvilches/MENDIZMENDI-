@@ -26,6 +26,7 @@ import { hayNuevos, estiloElegido, ponEstilo, figuraNuevo, caraDe, colorNuevo, p
 // los pelotaris del autor (src/ui/pelotariFig.js): sus nombres y sus figuras, también en las portadas del menú de pelota
 // (las ilustraciones de antes de esas portadas siguen en src/assets/pelota, sin cargarse)
 import { pelotariFig, pelotariSrc, RIVALES, nombreTuyo } from '../ui/pelotariFig.js';
+import { estiloCara } from '../ui/caraAro.js';
 import { sePuede, enchufa, imagenLogro } from '../pelota/compartir.js';
 import { ultimaPortada, recuperaPortadas, portadasPanel } from './portadas.js';
 import { perfilPanel } from './perfil.js';
@@ -533,16 +534,18 @@ const CSS = `
    con la identidad del resumen del partido (como El Circuito): cada grupo, un bloque de borde fino (el tuyo, rosa) con su
    rótulo pequeño y espaciado; dentro, filas sueltas con la cara de cada pelotari, el nombre en letra de leer y las cifras en
    la de rotular. Los que pasan llevan el puesto en verde y una raya fina debajo del último; tu fila, en rosa */
-.tq-gr{--ck:#b18cff;--cols:1.7em 2.4em;--av:clamp(18px,5.4vh,40px);display:flex;flex-direction:column;min-width:0;min-height:0;padding:clamp(5px,1.4vh,12px) clamp(6px,.9vw,12px);border:1px solid rgba(177,140,255,.35);border-radius:12px;background:linear-gradient(180deg,rgba(177,140,255,.1) 0%,rgba(177,140,255,0) 60%),rgba(20,9,44,.92);box-sizing:border-box}
+.tq-gr{--ck:#b18cff;--cols:24px 34px;--cg:clamp(6px,.8vw,12px);--av:clamp(18px,5.4vh,40px);display:flex;flex-direction:column;min-width:0;min-height:0;padding:clamp(5px,1.4vh,12px) clamp(6px,.9vw,12px);border:1px solid rgba(177,140,255,.35);border-radius:12px;background:linear-gradient(180deg,rgba(177,140,255,.1) 0%,rgba(177,140,255,0) 60%),rgba(20,9,44,.92);box-sizing:border-box}
 .tq-gr.mio{--ck:#ff4fc8;border-color:rgba(255,79,200,.6);background:linear-gradient(180deg,rgba(255,79,200,.13) 0%,rgba(255,79,200,0) 60%),rgba(20,9,44,.92)}
-.tq-liga.g1 .tq-gr{--cols:1.9em 1.9em 2.7em}
-.tq-liga.g4 .tq-gr li{column-gap:clamp(5px,.7vw,12px)}
-.tq-gr h3{display:grid;grid-template-columns:minmax(0,1fr) var(--cols);align-items:baseline;margin:0 0 clamp(2px,.8vh,8px);padding:0 8px;font:700 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--ck)}
+.tq-liga.g1 .tq-gr{--cols:27px 27px 38px}
+.tq-liga.g4 .tq-gr{--cg:clamp(5px,.7vw,12px)}
+.tq-gr h3{display:grid;grid-template-columns:minmax(0,1fr) var(--cols);column-gap:var(--cg);align-items:baseline;margin:0 0 clamp(2px,.8vh,8px);padding:0 8px;font:700 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--ck)}
 .tq-gr h3 u{text-decoration:none;text-align:right;letter-spacing:.04em;color:#8f82b3}
 .tq-gr ol{list-style:none;margin:0;padding:0;flex:1;min-height:0;display:flex;flex-direction:column}
-.tq-gr li{flex:1 1 0;min-height:0;display:grid;grid-template-columns:1.3em var(--avw,var(--av)) minmax(0,1fr) var(--cols);align-items:center;column-gap:clamp(6px,.8vw,12px);padding:0 8px;border-radius:8px}
+.tq-gr li{flex:1 1 0;min-height:0;display:grid;grid-template-columns:1.3em var(--avw,var(--av)) minmax(0,1fr) var(--cols);align-items:center;column-gap:var(--cg);padding:0 8px;border-radius:8px}
 .tq-gr li+li{box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 .tq-gr li.corte{border-bottom:1px solid rgba(126,224,176,.55);border-radius:8px 8px 0 0}.tq-gr li.corte+li{box-shadow:none}
+/* (las columnas, en píxeles y con el mismo hueco en el rótulo y en las filas: en «em», con cada letra de un tamaño, la J y la G
+   caían a 30 px de sus cifras) */
 /* (la letra, con jerarquía —el autor, 30 nov 2026: «diferentes tamaños… y diferentes grosores para… una mejor
    jerarquización»—: lo que manda, las victorias, grande; el nombre de los que pasan, más grueso y mayor; el puesto, la
    diferencia, los jugados y el pueblo, más pequeños y finos) */
@@ -551,7 +554,7 @@ const CSS = `
 .tq-liga.g1 .tq-gr li{--avw:calc(var(--av) * 1.62)}.tq-av i+i{margin-left:calc(var(--av) * -.38)}
 /* (por parejas, la cara del delantero delante y la del zaguero detrás: el autor, «el de adelante es el delantero y el de la
    parte de atrás es el zaguero») */
-.tq-av i{position:relative}.tq-av i:first-child:not(:only-child){z-index:1;box-shadow:0 0 0 2px rgba(20,9,44,.95)}
+.tq-av i{position:relative;overflow:hidden}.tq-av i:first-child:not(:only-child){z-index:1;box-shadow:0 0 0 2px rgba(20,9,44,.95)}
 /* (el nombre, entero; el pueblo, a su lado si cabe entero y, si no, no sale: se va a una segunda línea que no se ve. Con
    «…», el encaje de la letra (ui/encaje.js) lo achicaba y lo partía en dos líneas) */
 .tq-nm{min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:7px;height:1.25em;overflow:hidden;font:500 clamp(12px,3.1vh,16px)/1.25 var(--f-body,'MZ Texto'),sans-serif;color:#cfc5ee}.tq-gr li.q .tq-nm{color:#fff;font-weight:700;font-size:clamp(13px,3.5vh,18px)}
@@ -792,7 +795,8 @@ function ligaHtml(T, hidden = false) {
   const eu = isEU(), G = T.groups.length, q = G === 1 ? 4 : 2, pairs = T.kind === 'parejas', tu = T.players.findIndex(p => p.you);
   const quien = pairs ? (eu ? 'Bikoteak' : 'Parejas') : (eu ? 'Pilotariak' : 'Pelotaris');
   // (la cara de cada uno, de su figura: la tuya, de tu color; las de los demás, de rojo. En parejas, las dos, montadas)
-  const cara = (n, side) => { const u = pelotariSrc(n, side); return `<i${u ? ` style="background-image:url('${u}')"` : ''}></i>`; };
+  // (la cara de cada uno, con la medida del marcador —ui/caraAro.js—: todas igual de grandes y centradas. Antes, un mismo recorte a ojo para todas)
+  const cara = (n, side) => { const u = pelotariSrc(n, side), e = u && estiloCara(u); return e ? `<i><img src="${u}" style="${e}" alt="" draggable="false" decoding="async"></i>` : `<i${u ? ` style="background-image:url('${u}')"` : ''}></i>`; };
   const tabla = (g) => { const C = clasificacion(T, g);
     return `<section class="tq-gr${C.some(x => x.p === tu) ? ' mio' : ''}"><h3><span>${G > 1 ? (eu ? `${'ABCD'[g]} multzoa` : `Grupo ${'ABCD'[g]}`) : quien}</span>${G === 1 ? `<u title="${eu ? 'Jokatuak' : 'Jugados'}">J</u>` : ''}<u title="${eu ? 'Irabaziak' : 'Ganados'}">${eu ? 'I' : 'G'}</u><u title="${eu ? 'Tanto aldea' : 'Diferencia de tantos'}">±</u></h3><ol>${C.map((x, i) => {
       const P = T.players[x.p], d = x.tf - x.tc, side = P.you ? (T.tuColor || 'azul') : 'rojo';

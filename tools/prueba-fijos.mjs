@@ -134,10 +134,10 @@ for (const [W, H] of [[844, 390], [1280, 720]]) { await p.setViewportSize({ widt
       const cam = Ma.cam, G = Ma.court.group; cam.updateMatrixWorld(); const alto = (x, y, z) => Math.round((1 - G.localToWorld(new T.Vector3(x, y, z)).project(cam).y) * 50);
       casos.push({ tu: yz, frontis7: alto(0, 7, 0), pies: alto(-0.6, 0, yz), cabeza: alto(-0.6, 1.8, yz), abajo: Math.round(peor), cam: +G.worldToLocal(cam.position.clone()).y.toFixed(1) }); }
     } finally { Object.assign(Y, antes.y); Object.assign(V, antes.v); g.phase = antes.phase; g.rally = antes.rally; Ma.camDyn = antes.dyn; g.server = 'you'; g.toServe(); rt.active = true; }
-    // (F7: cada aro, dibujado como se ve, en un lienzo de 100 × 100: el hueco que queda por encima del pelo y dónde cae la mandíbula)
+    // (F7: cada aro, dibujado como se ve, en un lienzo de 100 × 100: el hueco que queda por encima de la cabeza —por el lado de la cara, que el moño y la coleta van detrás— y dónde cae la mandíbula)
     const caras = [...document.querySelectorAll('.ps-cara img[data-aro]')].map(im => { const m = im.getBoundingClientRect(), a = im.parentElement.getBoundingClientRect(), c = document.createElement('canvas'); c.width = c.height = 100; const x = c.getContext('2d'), k = 100 / a.width;
       x.drawImage(im, (m.x - a.x) * k, (m.y - a.y) * k, m.width * k, m.height * k); const px = x.getImageData(0, 0, 100, 100).data, L = []; let arriba = -1, sx = 0, sw = 0, n = 0;
-      for (let y = 0; y < 100; y++) { let l = -1, q = -1; for (let i = 0; i < 100; i++) if (px[(y * 100 + i) * 4 + 3] > 128) { if (l < 0) l = i; q = i; } if (l < 0) continue; if (arriba < 0 && q - l > 24) arriba = y; if (y >= 62 && y < 82) { sx += (l + q) / 2; sw += q - l + 1; n++; } }
+      for (let y = 0; y < 100; y++) { let l = -1, q = -1; for (let i = 0; i < 100; i++) if (px[(y * 100 + i) * 4 + 3] > 128) { if (l < 0) l = i; q = i; } if (l < 0) continue; if (arriba < 0) { let k = 0; for (let i = 48; i < 72; i++) if (px[(y * 100 + i) * 4 + 3] > 128) k++; if (k > 12) arriba = y; } if (y >= 62 && y < 82) { sx += (l + q) / 2; sw += q - l + 1; n++; } }
       return { arriba, ancho: Math.round(sw / Math.max(1, n)), centro: Math.round(sx / Math.max(1, n)) }; });
     // (F8: el aviso de que la grada empuja, en pleno peloteo; si algo la pone en pie, sale por onEvent)
     let pie = 0; const o0 = Ma.o.onEvent; Ma.o.onEvent = (e) => { if (/^(grada|entrada|ola)$/.test(e?.type)) pie++; }; try { Ma.onEvent({ type: 'empuje' }); } finally { Ma.o.onEvent = o0; }
