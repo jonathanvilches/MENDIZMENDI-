@@ -37,7 +37,7 @@
  {
   "fuente": "src/data/botilleroFrases.js",
   "json": "botilleroFrases.json",
-  "kb": 42,
+  "kb": 43,
   "exporta": [
    "APUNTE",
    "FR",
