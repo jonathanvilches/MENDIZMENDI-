@@ -651,15 +651,18 @@ body.alto-contraste .ps-cab,body.alto-contraste .pa-in,body.alto-contraste .pel-
    referencia de FIFA»; y, al ver un bloque de 2×2, «No, pero mira la foto del mando», con una foto de cerca de esos botones. Medido en ella: el de la
    esquina —SPRINT— es el grande; los otros tres miden lo mismo, 0,73 veces su diámetro, y van a 1,22 diámetros de su centro, en abanico: el de arriba, un
    poco hacia el borde de la pantalla —4°—; el del medio, en diagonal; el de la izquierda, un poco hacia abajo —4°—.
-   Aquí: --C, el de la esquina; --S, los otros tres; --R, del centro de la esquina al centro de cada uno. En el móvil tumbado, 98, 72 y 116 px —un 25 %, un
-   18 % y un 30 % del alto: lo que miden en ese juego—; en las pantallas altas, 108, 80 y 128.
+   Aquí: --C, el de la esquina; --S, los otros tres; --R, del centro de la esquina al centro de cada uno. En el móvil tumbado, 98 y 72 px —un 25 % y un
+   18 % del alto: lo que miden en ese juego—; en las pantallas altas, 108 y 80.
+   Y MÁS JUNTOS QUE EN LA FOTO —el autor, al ver la captura con sus mismas distancias (31 px de la esquina a los otros y 17 entre ellos): «Mucho espacio
+   entre botones, reduce»—: --R baja de 116 a 96 px (106 en las altas) y el abanico se abre un poco más —el de arriba y el de la izquierda, 6° en vez de
+   4°— para que los tres de fuera no se toquen: quedan todos a unos 11 px de sus vecinos.
    En la esquina va el ESPRINT, que se lleva apretado, y encima GOLPE; con «Botón de la esquina: Golpe» en Ajustes, al revés —sin la clase esq-esp—: el
    de la esquina es siempre el grande. CORTADA, en diagonal, y DEJADA, a la izquierda. Con los botones a la izquierda —zurda—, lo mismo en espejo.
    Las versiones de antes: un GOLPE grande y tres pequeños en arco (19 nov); los tres golpes iguales y el esprint algo menor (22 dic); los cuatro
    iguales, de 88, en arco (publicación 205). tools/prueba-botones.mjs, 1b) */
-.pel-root .pel-btns{--C:108px;--S:80px;--R:128px;--Rk:calc(var(--R) * .9976);--Rj:calc(var(--R) * .07);--Rd:calc(var(--R) * .7071);--G:var(--C);--E:var(--S);
+.pel-root .pel-btns{--C:108px;--S:80px;--R:106px;--Rk:calc(var(--R) * .9945);--Rj:calc(var(--R) * .1045);--Rd:calc(var(--R) * .7071);--G:var(--C);--E:var(--S);
   display:block;width:calc(var(--C) / 2 + var(--Rk) + var(--S) / 2);height:calc(var(--C) / 2 + var(--Rk) + var(--S) / 2)}
-@media (max-height:520px){.pel-root .pel-btns{--C:98px;--S:72px;--R:116px}}
+@media (max-height:520px){.pel-root .pel-btns{--C:98px;--S:72px;--R:96px}}
 .pel-root.esq-esp .pel-btns{--G:var(--S);--E:var(--C)}
 .pel-root .pel-btns :is(.pel-bcol,.pel-gcol){display:contents}
 .pel-root .pel-btns .pel-btn{position:absolute;margin:0}

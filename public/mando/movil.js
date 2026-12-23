@@ -396,7 +396,8 @@ function coloca() {
     // foto del mando»—: el de la esquina —el ESPRINT, o GOLPE con esq: 'golpe'—, grande; los otros tres, iguales, 0,73 veces su diámetro, a 1,2 diámetros de
     // su centro: el de arriba, un poco hacia el borde —4°—; el del medio, en diagonal; el de la izquierda, un poco hacia abajo. Igual que en la pantalla del
     // juego: pelota/hud.js)
-    const esp = ks.some(x => +x.dataset.b === 7), e7 = esp && C.esq !== 'golpe', G = 136, S = 100, R = 162, Rk = R * 0.9976, Rj = R * 0.07, Q = R * Math.SQRT1_2;
+    // (y más juntos que en la foto —«Mucho espacio entre botones, reduce»—: R, de 162 a 132, y el abanico un poco más abierto, 6°: unos 14 px entre vecinos)
+    const esp = ks.some(x => +x.dataset.b === 7), e7 = esp && C.esq !== 'golpe', G = 136, S = 100, R = 132, Rk = R * 0.9945, Rj = R * 0.1045, Q = R * Math.SQRT1_2;
     const mb = 10, u = lim(Math.min((W - m - 8) / (G / 2 + Rk + S / 2), (H - mb - 6) / (G / 2 + (esp ? Rk : Q) + S / 2)), 0.66, 1.2); zd.style.setProperty('--u', u);   // (22 dic 2026, el autor: «hacer los botones un poco más grandes porque me cuesta acertar»: hasta donde deja el alto)
     const cx = W - m - G / 2 * u, cy = H - mb - G / 2 * u, esquina = e7 ? 7 : 0, encima = e7 ? 0 : 7;
     for (const x of ks) { const i = +x.dataset.b; if (i === esquina) pon(x, cx, cy, G * u); else if (i === encima) pon(x, cx + Rj * u, cy - Rk * u, S * u); else if (i === 1) pon(x, cx - Rk * u, cy + Rj * u, S * u); else pon(x, cx - Q * u, cy - Q * u, S * u); }
