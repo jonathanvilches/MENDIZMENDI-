@@ -151,7 +151,7 @@ const GANCHO_Y_ARMA = 1.55;   // (de aire y por encima de la cabeza: gancho, com
 // la mala solo lo arrimado a la pared —manoDe—, aunque le quede un poco del otro lado, o si la pelota se le ha ido medio
 // metro largo al lado de la mala; el gancho, ganchoMano)
 function golpeDe(P, x, y, z, zurdo = false, nuevo = false) {
-  const yaw = P.yaw ?? Math.PI, lat = (x - P.x) * Math.cos(yaw) - (z - P.z) * Math.sin(yaw), [alto, bajo] = nuevo ? [1.5, 0.48] : [1.35, 0.42];
+  const yaw = P.yaw ?? Math.PI, lat = (x - P.x) * Math.cos(yaw) - (z - P.z) * Math.sin(yaw), [alto, bajo] = nuevo ? [1.5, globalThis.__derechaVieja ? 0.48 : 0.34] : [1.35, 0.42];   // (la sotamano, solo de la espinilla para abajo —23 dic 2026—: a la altura de la rodilla se pega de derecha, inclinándose; con 48 cm, 7 de cada 10 golpes del partido se daban agachados. El autor, 3 dic: «no consigo ver el golpe normal, tanto de derecha como de izquierda»)
   // (y junto a la pared izquierda, con la izquierda SÍ O SÍ, le quede como le quede: game.js, enPared. El autor, 10 dic 2026)
   return (y > alto ? 'High' : y < bajo ? 'Low' : 'Hit') + (enPared(x) || lat > (zurdo ? -0.12 : 0.12) - 0.4 * manoDe(x, zurdo) ? 'L' : '');
 }
@@ -173,7 +173,7 @@ const ESTIRA = { cerca: 0.45, tope: 0.9, empieza: 2.4, llega: 1.1, queda: 0.08, 
 // pelota le llegaba junto a la cadera. Ahora, con el pelotari nuevo, mientras arma y baja el golpe, su figura se coloca para que la
 // pelota llegue justo a la mano de ese golpe —G.mano, girada con él—: desde «desde» s antes de tocarla y del todo a «llega», como
 // mucho «max» metros; después del golpe se queda y vuelve como la estirada)
-const MANO_A = { max: 0.6, desde: 0.6, llega: 0.15 };
+const MANO_A = { max: 1.0, desde: 0.75, llega: 0.2 };
 // (Y LA PELOTA SALE DE LA PALMA: en el instante del golpe se dibuja donde está la palma de la mano que pega y, en «dura» segundos,
 // se junta con su camino de verdad; solo en la imagen, el juego sigue con la suya. Si la mano quedó a más de «max» m, nada)
 // (8 dic, noche: «da la sensación de que no toca la mano… va un poco lenta». Medido a 60 img/s: el arrastre se alargaba 0,16 s
@@ -2922,7 +2922,7 @@ export class PelotaMatch {
     // (la cortada es de derecha; junto a la pared, de izquierda —golpe normal de izquierda, que de cortada de izquierda no hay gesto—: enPared)
     if (req === 'cortada') return c.aire && aDcha ? ganchoMano(c.y, this.armaDe?.[who]) : enPared(c.x) ? base : 'Cortada';
     if (req === 'dejada') return (c.y < 0.45 ? 'DejadaBaja' : 'Dejada') + iz;
-    if (c.aire) return aDcha ? ganchoMano(c.y, this.armaDe?.[who]) : (c.y >= 1.0 ? 'Volea' : 'Low') + iz;
+    if (c.aire) return aDcha ? ganchoMano(c.y, this.armaDe?.[who]) : c.y >= 1.0 ? 'Volea' + iz : /^High/.test(base) ? 'Hit' + iz : base;   // (de aire y por debajo del pecho, la derecha o, a ras de suelo, la sotamano: antes, sotamano siempre, y a una pelota del pecho se le daba en cuclillas. El autor, 23 dic 2026, con capturas: «Esto está mal»)
     if (/^High/.test(base) && Math.abs(P.z) > 22) return 'Besagain' + iz;
     if (/^Low/.test(base) && recien) return 'BotePronto' + iz;
     return base;
@@ -2962,7 +2962,7 @@ export class PelotaMatch {
       // parecía: la mano llega igual a ella y el golpe no cambia en el último instante; de aire, igual entre la volea y la sotamano de
       // aire. Solo cambia si es otra jugada: una dejada, una cortada, un gancho, o de aire en vez de bote)
       if ((this.o[who] || this.mateObjs?.[who])?.rig?.char?.golpes) {
-        const pr = this.prepDe?.[who], fam = (k) => String(k || '').replace(/L$/, ''), BOTE = /^(Hit|Low|High|BotePronto|Besagain)$/, DEAIRE = /^(Volea|Low)$/;
+        const pr = this.prepDe?.[who], fam = (k) => String(k || '').replace(/L$/, ''), BOTE = /^(Hit|Low|High|BotePronto|Besagain)$/, DEAIRE = /^(Volea|Low|Hit)$/, HA = { Low: [0, 0.6], Hit: [0.25, 1.25], Volea: [0.8, 9] }, cabe = (k, y) => { const h = HA[fam(k)]; return !h || (y >= h[0] && y <= h[1]); };
         // (SALVO QUE LA PELOTA LE QUEDE CLARAMENTE AL OTRO LADO —9 dic 2026, noche, medido con tools/pelota-golpe-mano.mjs: una volea del rival,
         // preparada con la derecha, se dio con la derecha a una pelota que le pasaba 2 m por la izquierda—: si la pelota está a más de 25 cm del
         // lado de la otra mano, pega con esa mano, aunque cambie en el último momento)
@@ -2977,7 +2977,7 @@ export class PelotaMatch {
         // (y la cortada que venía armando, cortada hasta el final: de aire y hacia el ancho, según llegara la pelota un dedo más alta o más baja, en el
         // último instante salía el gancho, con el otro brazo. 22 dic 2026: tools/prueba-ritmo.mjs, R9)
         const CG = /^(Cortada|Gancho)/, mismaCortada = req === 'cortada' && e.shot !== 'gancho' && CG.test(pr || '') && CG.test(g || '');
-        if (pr && !otroLado && !paredDcha && (mismaCortada || fam(pr) === fam(g) || (!e.volea && BOTE.test(fam(pr)) && BOTE.test(fam(g))) || (e.volea && DEAIRE.test(fam(pr)) && DEAIRE.test(fam(g)) && Math.abs(e.y - 1.0) < 0.25)
+        if (pr && !otroLado && !paredDcha && (mismaCortada || fam(pr) === fam(g) || (!e.volea && BOTE.test(fam(pr)) && BOTE.test(fam(g))) || (e.volea && DEAIRE.test(fam(pr)) && DEAIRE.test(fam(g)) && cabe(pr, e.y))
           // (y justo en la raya del cinco, lo que venía armando: por medio metro la volea pasaba a golpe normal en el último instante, o al revés)
           || (!req && e.shot !== 'gancho' && Math.abs(e.z - AIRE_HASTA) < 1 && /^(Volea|Gancho|Hit|High)$/.test(fam(pr)) && /^(Volea|Hit|High|Besagain)$/.test(fam(g))))) g = pr;
         if (this.prepDe) delete this.prepDe[who];   // (cada preparado sirve para un golpe)
@@ -2989,7 +2989,9 @@ export class PelotaMatch {
     // (y hacia dónde sale, en el mundo: la palma mira hacia ahí en el golpe —glbChar.js, manoObj—; el autor, 9 dic 2026, noche: «la posición
     // del golpeo y la posición de la palma de la mano con respecto al frontón es diferente en cada golpeo»)
     const bv = this.game?.ball?.v, sale = bv && Number.isFinite(bv.x) && (bv.x || bv.y || bv.z) ? new this.T.Vector3(bv.x, bv.y, bv.z).transformDirection(this.court.group.matrixWorld) : null;
-    if (e && Number.isFinite(e.x)) (this.golpeEn ||= {})[who] = { w: this.court.group.localToWorld(new this.T.Vector3(e.x, e.y, e.z)), l: { x: e.x, z: e.z }, t: this.t, tj: this.tj || 0, s: sale };
+    // (donde la tocó, con lo que el cuerpo ha seguido andando desde ese instante —e.tarde, en una imagen larga hasta 3 centésimas—: si no, la mano se quedaba
+    // atrás una imagen y volvía; 23 dic 2026)
+    const td = e?.tarde || 0; if (e && Number.isFinite(e.x)) (this.golpeEn ||= {})[who] = { w: this.court.group.localToWorld(new this.T.Vector3(e.x + (P?.vx || 0) * td, e.y, e.z + (P?.vz || 0) * td)), l: { x: e.x, z: e.z }, t: this.t, tj: this.tj || 0, s: sale };
     if (who === 'you' && this.camGolpe && this.t - this.camGolpe.t < 0.8) this.golpeDe.you = this.camGolpe.golpe; }   // (con la cámara, el golpe que das tú: tu mano y tu altura)
 
   // (LA PELOTA SALE DE LA MANO: IMAN. En la primera imagen tras el golpe, con el cuerpo ya puesto, mide de la pelota a la palma de la
@@ -3287,7 +3289,10 @@ export class PelotaMatch {
             if (Lg.gx != null) { tx = Lg.gx * f; tz = Lg.gz * f; } else hacia(ce.l.x, ce.l.z, f); }
           else if (GgG?.mano && !P.est && g.side(who) === R.turn && g.contactoEn) {
             Lg.gx = null; const tcA = g.contactoEn(who, 0.9), cA = tcA != null ? g.contactoP : null;
-            if (cA && Number.isFinite(cA.x)) { const yw = P.yaw ?? Math.PI, mx = GgG.mano[0], mz = GgG.mano[2], hx = mx * Math.cos(yw) + mz * Math.sin(yw), hz = -mx * Math.sin(yw) + mz * Math.cos(yw);
+            // (DE CARA AL FRONTIS, COMO PEGARÁ —23 dic 2026; el autor: «Estas posturas están mal»—: se contaba con hacia dónde mira AHORA, y el que llega de lado o de
+            // espaldas y se va girando mientras arma veía su mano «un metro más allá»: el cuerpo salía disparado hacia el frontis, luego corregía tarde, y
+            // uno de cada ocho golpes se daba con la pelota detrás de la cadera. Medido imagen a imagen: pedía 95 cm y al final eran 33. SIN=__arrimoGirado)
+            if (cA && Number.isFinite(cA.x)) { const yw = globalThis.__arrimoGirado ? P.yaw ?? Math.PI : Math.PI, mx = GgG.mano[0], mz = GgG.mano[2], hx = mx * Math.cos(yw) + mz * Math.sin(yw), hz = -mx * Math.sin(yw) + mz * Math.cos(yw);
               // (desde donde estará entonces: el juego lo sigue moviendo hasta tocarla)
               let ox = cA.x - hx - (P.x + (P.vx || 0) * tcA), oz = cA.z - hz - (P.z + (P.vz || 0) * tcA); const l = Math.hypot(ox, oz); if (l > MANO_A.max) { ox *= MANO_A.max / l; oz *= MANO_A.max / l; }
               const w = suave((MANO_A.desde - tcA) / (MANO_A.desde - MANO_A.llega)); tx = ox * w; tz = oz * w; Lg.gx = tx; Lg.gz = tz; }
@@ -3461,7 +3466,10 @@ export class PelotaMatch {
           if (cp.bn === 0 && delCinco(cp.z, 0.5)) { const iz = st.arma.endsWith('L') ? 'L' : ''; const ap = this.armaPara(who, P, cp, tc); st.arma = /^Gancho/.test(ap) || ap === 'LowL' ? ap : /^High/.test(st.arma) ? 'Volea' + iz : st.arma; }
           this.armaDe[who] = st.arma;
           // (y ese sitio, en el mundo: el cuerpo nuevo lleva hasta él la mano del golpe mientras baja; glbChar.js, ajustaGolpe)
+          { const oW = this.court.group.localToWorld((this._vO ||= new this.T.Vector3()).set(0, 0, 0)); st.vW = this.court.group.localToWorld(((this.vWd ||= {})[who] ||= new this.T.Vector3()).set(P.vx || 0, 0, P.vz || 0)).sub(oW); }   // (a cuánto va, en el mundo: los pies del golpe, a donde estará; glbChar.js, _pieMeta)
           st.cpW = ((this.cpW ||= {})[who] ||= new this.T.Vector3()).set(cp.x - (P.vx || 0) * tc, cp.y, cp.z - (P.vz || 0) * tc); this.court.group.localToWorld(st.cpW); }   // (visto desde donde está el cuerpo ahora: lo que aún va a correr hasta tocarla, descontado)
+        // (y en el saque, el sitio donde le va a dar: la mano va a él, como en los demás golpes; glbChar.js, bajaAPor)
+        else if (tc != null && g.phase === 'servePrep' && g.contactoP) { const q = g.contactoP; st.cpW = ((this.cpW ||= {})[who] ||= new this.T.Vector3()).set(q.x - (P.vx || 0) * tc, q.y, q.z - (P.vz || 0) * tc); this.court.group.localToWorld(st.cpW); }
         if (tc != null && g.phase === 'rally') st.wind = Math.max(st.wind, Math.min(1, Math.max(0, 1 - (tc - 0.22) / 0.4)));
       }
       // (EL GOLPE ENTERO DEL PELOTARI NUEVO: glbChar.js, golpeEntero. st.ge.prep, el golpe que prepara. Tú, desde que pulsas el
@@ -3513,11 +3521,14 @@ export class PelotaMatch {
           // jugador de joystick, 10 dic 2026: 2 de cada 11 golpes cambiaban de golpe o de mano a medio armar, y el brazo se iba de uno a otro)
           const A = (this.prepAnt ||= {})[who];
           if (prep && A && A.g !== prep && this.t - A.t < 0.25 && cp && !/^(Saque|Gancho|Cortada|Dejada)/.test(A.g) && !/^(Saque|Gancho|Cortada|Dejada)/.test(prep)) {
-            const fam = (k) => String(k || '').replace(/L$/, ''), BOTE = /^(Hit|Low|High|BotePronto|Besagain)$/, DEAIRE = /^(Volea|Low)$/, aire = cp.bn === 0;
+            const fam = (k) => String(k || '').replace(/L$/, ''), BOTE = /^(Hit|Low|High|BotePronto|Besagain)$/, DEAIRE = /^(Volea|Low|Hit)$/, aire = cp.bn === 0, HA = { Low: [0, 0.5], Hit: [0.28, 1.15], Volea: [0.9, 9] };
             // (de aire, la volea y la sotamano solo valen la una por la otra cerca de la altura que las separa —1 m, golpeQue—: con la pelota
             // claramente a la altura del hombro, la volea entra aunque antes se preparase la sotamano. Medido con un jugador de joystick, 10 dic
             // 2026 —el autor: «la postura de volea… a veces le cuesta entrar»—: se pegaban sotamanos a 1,2 m porque la sotamano se quedaba)
-            const misma = fam(A.g) === fam(prep) || (!aire && BOTE.test(fam(A.g)) && BOTE.test(fam(prep))) || (aire && DEAIRE.test(fam(A.g)) && DEAIRE.test(fam(prep)) && Math.abs(cp.y - 1.0) < 0.15);
+            // (y de bote, solo a una altura que le valga al que ya preparaba —23 dic 2026—: con la sotamano preparada, una pelota a la altura del hombro
+            // se pegaba con la mano en la cadera)
+            const ALT = { Low: [0, 0.6], Hit: [0.26, 1.55], High: [1.2, 3], Besagain: [1.2, 3], BotePronto: [0, 0.6] }, vale = (k, y) => { const h = ALT[fam(k)]; return !h || globalThis.__bajaViejo || (tcC ?? 0.5) < 0.16 || (y >= h[0] && y <= h[1]); };
+            const misma = fam(A.g) === fam(prep) || (!aire && BOTE.test(fam(A.g)) && BOTE.test(fam(prep)) && vale(A.g, cp.y)) || (aire && DEAIRE.test(fam(A.g)) && DEAIRE.test(fam(prep)) && ((tcC ?? 0.5) < 0.12 || (cp.y >= HA[fam(A.g)][0] && cp.y <= HA[fam(A.g)][1])));
             const tq = tcC ?? 0.5, fx = P.x + (P.vx || 0) * Math.min(tq, 0.35), lat = -(cp.x - fx), izA = /L$/.test(A.g), izN = /L$/.test(prep);   // (de cara al frontis: + a su izquierda)
             const lim = 0.4 + 0.3 * Math.max(0, Math.min(1, (tq - 0.35) / 0.5));   // (lejos aún del golpe, más margen: aún se está colocando; al final, lo de swingAnim)
             const otroLado = izA !== izN && (izA ? lat < -lim : lat > lim);

@@ -70,7 +70,21 @@ for (const C of CASOS) {
         await corre(1); await p.waitForTimeout(C.a === 'rey' ? 250 : 60);
       }
       if (!fin) { M(`no se llega al resumen (${JSON.stringify(await est()).slice(0, 220)})`); await foto('no-resumen'); }
-      else { await p.waitForTimeout(800); await foto('1-resumen'); await p.evaluate(() => document.querySelector('[data-pel-cont]')?.click()); }
+      else { await p.waitForTimeout(800); await foto('1-resumen');
+        // (EL TEXTO, CON AIRE: ningún texto del resumen a menos de 8 px del borde de su bloque, ni de la tarjeta, ni del aro de foco que el navegador le pone a
+        // la tarjeta con el teclado. El autor, 23 dic 2026, con una captura del ordenador: «La información y el texto está muy pegada a la línea que engloba
+        // el bloque. Estas cosas son errores que no pueden ocurrir». En el ordenador: 1280×720)
+        { const tam = p.viewportSize(); await p.setViewportSize({ width: 1280, height: 720 }); await p.waitForTimeout(400); await p.evaluate(() => document.querySelector('.pel-card')?.focus?.());
+          const pegado = await p.evaluate(() => { const out = [], card = document.querySelector('.pel-card:has(.rsm)'); if (!card) return ['no hay resumen'];
+            const cs0 = getComputedStyle(card); if (cs0.outlineStyle !== 'none' && parseFloat(cs0.outlineWidth) > 0 && document.activeElement === card) out.push('la tarjeta lleva aro de foco');
+            const cajas = [card, ...card.querySelectorAll('.rsm-b, .rsm-chips button, .pel-go, .rsm-datos > span')];
+            for (const caja of cajas) { const R = caja.getBoundingClientRect(); if (R.width < 4) continue; const w = document.createTreeWalker(caja, NodeFilter.SHOW_TEXT); let n, min = 99, cual = '';
+              while ((n = w.nextNode())) { if (!n.textContent.trim() || (caja === card && n.parentElement.closest('.rsm-b, button'))) continue; const rg = document.createRange(); rg.selectNodeContents(n);
+                for (const r of rg.getClientRects()) { if (r.width < 2) continue; const d = Math.min(r.left - R.left, R.right - r.right); if (d < min) { min = d; cual = n.textContent.trim().slice(0, 22); } } }
+              if (min < 8) out.push(`${String(caja.className).slice(0, 24) || caja.tagName}: «${cual}» a ${Math.round(min)} px del borde`); }
+            return out; });
+          if (pegado.length) M('en el resumen, texto pegado al borde: ' + pegado.slice(0, 4).join(' · ')); await foto('1-resumen-pc'); await p.setViewportSize(tam); await p.waitForTimeout(300); }
+        await p.evaluate(() => document.querySelector('[data-pel-cont]')?.click()); }
     }
     // ---- de vuelta al menú, y otro partido ----
     if (await alMenu(C.salir ? 'tras salir' : 'tras «Volver al menú»')) {

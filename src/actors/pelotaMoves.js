@@ -727,7 +727,7 @@ const ritmoReal = (R) => [+(R.arma / R.fps).toFixed(3), +(R.imp / R.fps).toFixed
 // izquierda no —«no está bien»—. La de Tabar, de espaldas, no convencía; la de Altuna III en la final, de la tele y de lejos,
 // salía rota: la cabeza girada 100° sobre el pecho y, al taparle Laso, las rodillas al suelo. Ningún vídeo trae una izquierda
 // entera y limpia; la derecha de Tabar, sí, y la izquierda de un pelotari es su derecha con la otra mano —HitLFull, de ESPEJO—)
-const [DER_A, DER_I] = ritmoReal(GR.Hit), [IZQ_A, IZQ_I] = [DER_A, DER_I];
+const [DER_A, DER_I] = SIN_('__derechaVieja') ? ritmoReal(GR.Hit) : [0.62, 0.82], [IZQ_A, IZQ_I] = [DER_A, DER_I];   // (el armado y el contacto de la derecha: DERECHA5, más abajo)
 // (y el saque, el de Rekalde —el vídeo que pasó el autor—, calcado igual: el de Altuna III de la tele se cortaba dos fotogramas después
 // de pegar y el final era inventado; el de Rekalde sigue hasta que empieza a levantarse, y ahí se queda un momento antes de volver)
 // (y después de subir, los brazos bajan sueltos a los costados, como quien echa a correr, y de ahí a la guardia. El autor, 8 dic
@@ -820,6 +820,116 @@ const FIN_G4 = { ...SIG_G4, c: [0.045, -0.04, 0.11], H: [11, 16, 0], S: [11, 8, 
 const FIN2_G4 = { ...FIN_G4, c: [0.045, -0.045, 0.11], Rm: [0.12, 0.77, 0.68], Rp: [-0.12, 0.13, -0.32] };
 const VUELVE_G4 = { ...ESPERA, ...G4, c: [0.03, -0.07, 0.06], H: [8, 7, 0], S: [8, 3, 0], S1: [4, 2, 0], S2: [2, 1, 0], N: [-17, -6, 0], Hd: [-15, -4, 0],
   Rm: [0.0, 0.80, 0.44], Rc: [0, -1, 0.2], Rt: 20, Lm: [0.30, 0.86, 0.10], Lp: [0.075, 0, 0.12], Rp: [-0.09, 0.05, -0.16], Lr: [0, 10, 0], Rr: [16, -10, 0] };
+// LA DERECHA, HECHA DE NUEVO (23 dic 2026; el autor, con capturas del partido: «Estas posturas están mal», «no sé si hay algún movimiento que esté bien,
+// están todos mal»). La de antes era el esqueleto sacado del vídeo de Tabar, grabado de espaldas: lo hondo —hacia el frontis— se mide mal desde ahí, y en
+// el juego el brazo se doblaba por detrás de la espalda, la mano pasaba pegada a la cadera con el codo atrás, los pies quedaban en fila y el cuerpo, tieso
+// después de pegar. Mirado otra vez el vídeo, imagen a imagen, la derecha de verdad es:
+//  · se pone de lado —el pecho a la contracancha, el hombro izquierdo al frontis—, el peso atrás; el brazo baja junto a la pierna y sube LARGO por detrás,
+//    hasta la altura de la cabeza, con el otro señalando la pelota y el tronco inclinado hacia ella;
+//  · el pie izquierdo da un paso largo hacia el frontis y se planta antes de pegar; la cadera abre primero, los hombros la siguen;
+//  · el brazo baja de latigazo por FUERA del cuerpo —el codo delante, la mano rezagada— y le pega delante y a su lado, estirado, entre la rodilla y la
+//    cadera, con las piernas abiertas y dobladas;
+//  · y sigue hacia el frontis, largo, hasta la altura del pecho, mientras el cuerpo gira de cara y el talón de atrás se levanta.
+// Cada brazo se dice como se ve —hacia dónde sale del hombro, en la cancha: x a su izquierda, y arriba, z al frontis— y brazoA lo pasa al pecho, que va
+// girado e inclinado. Sin ninguna capa encima (propio, en FASES): lo que dice cada postura es lo que se ve
+const _bq = new THREE.Quaternion(), _bt = new THREE.Quaternion(), _be = new THREE.Euler(), _bv = new THREE.Vector3();
+const brazoA = (lado, v, grados, P) => { _bt.identity(); for (const k of ['H', 'S', 'S1', 'S2']) _bt.multiply(_bq.setFromEuler(_be.set(P[k][0] * Math.PI / 180, P[k][1] * Math.PI / 180, P[k][2] * Math.PI / 180, 'YXZ')));
+  _bv.set(...v).normalize().applyQuaternion(_bt.invert()); const h = [lado === 'L' ? 0.18 : -0.18, 1.044, 0.002], d = 0.388 * Math.sin(grados * Math.PI / 360);
+  return { ...P, [lado + 'm']: h.map((x, i) => +(x + _bv.getComponent(i) * d).toFixed(3)) }; };
+// (y hacia dónde apunta el codo, también como se ve en la cancha)
+const poloA = (lado, v, P) => { _bt.identity(); for (const k of ['H', 'S', 'S1', 'S2']) _bt.multiply(_bq.setFromEuler(_be.set(P[k][0] * Math.PI / 180, P[k][1] * Math.PI / 180, P[k][2] * Math.PI / 180, 'YXZ')));
+  _bv.set(...v).normalize().applyQuaternion(_bt.invert()); return { ...P, [lado + 'c']: _bv.toArray().map(x => +x.toFixed(3)) }; };
+const DOS = (R, gR, L, gL, P) => brazoA('R', R, gR, brazoA('L', L, gL, P));
+const D5 = { ...ESPERA, Rc: [-0.5, -0.9, -0.3], Lc: [0.5, -0.9, -0.2], Rw: 0, Rt: -10, RtN: 10, Lt: 30, LtN: -10 };
+const SALE_D5 = DOS([-0.35, -0.90, 0.10], 140, [-0.05, -0.55, 0.83], 118, { ...D5, c: [-0.03, -0.09, -0.05], H: [9, -24, 0], S: [10, -7, 0], S1: [5, -4, 0], S2: [2, -2, 0], N: [-12, 13, 0], Hd: [-10, 13, 0],
+  Lp: [0.01, 0.03, 0.05], Rp: [-0.03, 0, -0.10], Lr: [12, 0, 0], Rr: [0, -35, 0] });
+const SUBE_D5 = DOS([-0.52, -0.38, -0.76], 154, [-0.18, -0.48, 0.86], 142, { ...D5, c: [-0.045, -0.105, -0.075], H: [12, -42, 0], S: [14, -11, -1], S1: [7, -6, 0], S2: [3, -3, 0], N: [-13, 21, 0], Hd: [-11, 21, 0],
+  Rw: 8, Lp: [0.015, 0.07, 0.17], Rp: [-0.035, 0, -0.15], Lr: [6, -5, 0], Rr: [0, -52, 0] });
+const ARMA_D5 = DOS([-0.34, 0.50, -0.80], 152, [-0.26, -0.68, 0.68], 156, { ...D5, c: [-0.035, -0.135, -0.045], H: [15, -50, 0], S: [18, -13, -2], S1: [9, -7, 0], S2: [4, -3, 0], N: [-16, 25, 0], Hd: [-11, 24, 0],
+  Rc: [-0.8, -0.5, -0.3], Rw: 14, Lp: [0.02, 0.015, 0.31], Rp: [-0.035, 0, -0.15], Lr: [-4, -8, 0], Rr: [0, -58, 0] });
+const BAJA_D5 = DOS([-0.68, 0.02, -0.70], 140, [0.12, -0.76, 0.55], 150, { ...D5, c: [-0.01, -0.165, 0.015], H: [16, -30, 2], S: [18, -16, 1], S1: [9, -9, 1], S2: [4, -4, 0], N: [-17, 17, 0], Hd: [-12, 14, 0],
+  Rc: [-0.6, -0.8, 0.1], Rw: 18, Lp: [0.02, 0, 0.33], Rp: [-0.035, 0, -0.15], Lr: [0, 2, 0], Rr: [2, -50, 0] });
+// (el codo hacia atrás y hacia dentro, y el antebrazo girado: así la palma mira al frontis al pegar —el autor, 23 dic 2026: «en la mayoría de golpeos la
+// palma de la mano siempre está mirando hacia el frontis»—. Medido: con el codo hacia fuera, como iba, la palma quedaba de canto, a unos 70° de él)
+const PX = [1.1, 0, -1];
+const LATI_D5 = poloA('R', PX, DOS([-0.64, -0.74, -0.22], 148, [0.55, -0.72, 0.18], 148, { ...D5, c: [0.0, -0.18, 0.045], H: [17, -16, 4], S: [20, -11, 3], S1: [10, -6, 1], S2: [4, -3, 0], N: [-18, 7, 0], Hd: [-12, 5, 0],
+  Rw: 4, RtN: 75, Lp: [0.02, 0, 0.33], Rp: [-0.035, 0.01, -0.15], Lr: [0, 6, 0], Rr: [5, -40, 0] }));
+const IMP_D5 = poloA('R', PX, DOS([-0.42, -0.82, 0.38], 174, [0.76, -0.50, -0.30], 148, { ...D5, c: [0.008, -0.18, 0.072], H: [16, -4, 5], S: [20, -4, 4], S1: [10, -3, 1], S2: [4, -1, 0], N: [-18, -3, 0], Hd: [-12, -4, 0],
+  Rw: -6, RtN: 80, Lp: [0.02, 0, 0.33], Rp: [-0.035, 0.02, -0.14], Lr: [0, 8, 0], Rr: [10, -30, 0] }));
+const PASA_D5 = poloA('R', PX, DOS([-0.26, -0.58, 0.77], 174, [0.78, -0.48, -0.40], 145, { ...D5, c: [0.018, -0.17, 0.095], H: [15, 10, 3], S: [18, 4, 2], S1: [9, 2, 0], S2: [4, 1, 0], N: [-17, -9, 0], Hd: [-12, -8, 0],
+  Rw: -10, RtN: 70, Lp: [0.02, 0, 0.33], Rp: [-0.035, 0.035, -0.12], Lr: [0, 10, 0], Rr: [16, -22, 0] }));
+const SIGUE_D5 = DOS([0.08, -0.14, 0.99], 158, [0.74, -0.58, -0.33], 138, { ...D5, c: [0.028, -0.14, 0.125], H: [11, 28, 0], S: [13, 10, 0], S1: [7, 6, 0], S2: [3, 3, 0], N: [-14, -20, 0], Hd: [-13, -16, 0],
+  RtN: 45, Lp: [0.02, 0, 0.33], Rp: [-0.035, 0.06, -0.06], Lr: [0, 12, 0], Rr: [30, -8, 0] });
+const FIN_D5 = DOS([0.62, -0.26, 0.74], 120, [0.62, -0.76, -0.12], 130, { ...D5, c: [0.03, -0.12, 0.145], H: [9, 38, 0], S: [10, 13, 0], S1: [5, 7, 0], S2: [2, 3, 0], N: [-12, -28, 0], Hd: [-13, -18, 0],
+  RtN: 20, Lp: [0.02, 0, 0.33], Rp: [-0.04, 0.075, 0.0], Lr: [0, 12, 0], Rr: [36, 0, 0] });
+const VUELVE_D5 = DOS([0.15, -0.68, 0.70], 118, [0.30, -0.72, 0.55], 120, { ...D5, c: [0.02, -0.09, 0.13], H: [8, 14, 0], S: [8, 4, 0], S1: [4, 2, 0], S2: [2, 1, 0], N: [-11, -9, 0], Hd: [-12, -7, 0],
+  Lp: [0.01, 0, 0.24], Rp: [-0.02, 0.03, 0.14], Lr: [0, 10, 0], Rr: [8, -5, 0] });
+const [D5_A, D5_I] = [DER_A, DER_I];
+const DERECHA5 = [T(0, GUARDIA), T(0.20, SALE_D5), T(0.42, SUBE_D5), T(D5_A, ARMA_D5), T(+(D5_A + 0.09).toFixed(3), BAJA_D5), T(+(D5_I - 0.05).toFixed(3), LATI_D5), T(D5_I, IMP_D5), T(+(D5_I + 0.05).toFixed(3), PASA_D5),
+  T(+(D5_I + 0.14).toFixed(3), SIGUE_D5), T(+(D5_I + 0.26).toFixed(3), FIN_D5), T(+(D5_I + 0.31).toFixed(3), FIN_D5), T(+(D5_I + 0.54).toFixed(3), VUELVE_D5), T(+(D5_I + 0.82).toFixed(3), GUARDIA)];
+// LOS DEMÁS GOLPES, CON EL MISMO CRITERIO (23 dic 2026; «tienes que revisar todo a fondo»). Vistos uno a uno, sin partido: los bajos se daban en cuclillas, con
+// los pies a un metro y las rodillas abiertas —«de rana»—; la cortada acababa torcida hacia un lado; los de arriba, agachado, con la cadera a 70 cm para una pelota
+// por encima de la cabeza; y la palma, de canto. Cada postura, contada como se ve: cad y hom, hacia dónde miran la cadera y los hombros (grados; −, a su
+// derecha); inc, lo que se inclina el tronco; D, el brazo que pega, e I, el otro (hacia dónde salen del hombro y cuánto se abre el codo)
+const P5 = ({ c, cad = 0, hom = cad, inc = 20, lado = 0, mira = 0, cae = 20, D, gD, I, gI, px = null, ...q }) => { const r = hom - cad, lim = (x, m) => Math.max(-m, Math.min(m, x)), y = lim(mira - hom, 58), x = lim(cae - inc, 44), f = (v) => +v.toFixed(1);
+  const P = DOS(D, gD, I, gI, { ...D5, c, H: [f(inc * 0.32), f(cad), f(lado * 0.4)], S: [f(inc * 0.4), f(r * 0.5), f(lado * 0.4)], S1: [f(inc * 0.2), f(r * 0.3), f(lado * 0.2)], S2: [f(inc * 0.08), f(r * 0.2), 0], N: [f(x * 0.55), f(y * 0.5), 0], Hd: [f(x * 0.45), f(y * 0.5), 0], ...q });
+  return px ? poloA('R', px, P) : P; };
+const PIES = { carga: { Lp: [0.015, 0.07, 0.16], Rp: [-0.035, 0, -0.14], Lr: [6, -5, 0], Rr: [0, -48, 0] }, paso: { Lp: [0.02, 0.012, 0.30], Rp: [-0.035, 0, -0.14], Lr: [-3, -5, 0], Rr: [0, -52, 0] }, planta: { Lp: [0.02, 0, 0.32], Rp: [-0.035, 0.012, -0.14], Lr: [0, 5, 0], Rr: [5, -40, 0] },
+  pega: { Lp: [0.02, 0, 0.32], Rp: [-0.035, 0.03, -0.13], Lr: [0, 8, 0], Rr: [13, -28, 0] }, sigue: { Lp: [0.02, 0, 0.32], Rp: [-0.035, 0.055, -0.07], Lr: [0, 12, 0], Rr: [28, -10, 0] }, fin: { Lp: [0.02, 0, 0.32], Rp: [-0.04, 0.07, -0.01], Lr: [0, 12, 0], Rr: [34, 0, 0] } };
+const largo = (Z, k) => ({ ...Z, Lp: [Z.Lp[0], Z.Lp[1], +(Z.Lp[2] * k).toFixed(3)], Rp: [Z.Rp[0], Z.Rp[1], +(Z.Rp[2] * k).toFixed(3)] });
+const golpe5 = (A, I, [sale, sube, arma, baja, lati, imp, pasa, sigue, fin], vuelve = VUELVE_D5) => [T(0, GUARDIA), T(+(A * 0.34).toFixed(3), sale), T(+(A * 0.68).toFixed(3), sube), T(A, arma), T(+(A + (I - A) * 0.45).toFixed(3), baja), T(+(A + (I - A) * 0.76).toFixed(3), lati),
+  T(I, imp), T(+(I + 0.05).toFixed(3), pasa), T(+(I + 0.14).toFixed(3), sigue), T(+(I + 0.25).toFixed(3), fin), T(+(I + 0.30).toFixed(3), fin), T(+(I + 0.52).toFixed(3), vuelve), T(+(I + 0.78).toFixed(3), GUARDIA)];
+// (la sotamano —de la espinilla a la rodilla—: zancada larga hacia el frontis, la rodilla de atrás cerca del suelo, el tronco volcado hacia la pelota y el
+// brazo largo que pasa rozando el suelo, con la palma de cara)
+const BAJOS5 = (k = 1) => [
+  P5({ c: [-0.025, -0.12, -0.04], cad: -22, hom: -34, inc: 28, D: [-0.35, -0.90, 0.10], gD: 140, I: [-0.05, -0.55, 0.83], gI: 118, Lp: [0.01, 0.03, 0.05], Rp: [-0.03, 0, -0.10], Lr: [12, 0, 0], Rr: [0, -35, 0] }),
+  P5({ c: [-0.04, -0.16 * k, -0.06], cad: -38, hom: -58, inc: 42, D: [-0.52, -0.48, -0.70], gD: 154, I: [-0.18, -0.62, 0.76], gI: 142, Rw: 8, ...PIES.carga }),
+  P5({ c: [-0.03, -0.205 * k, -0.02], cad: -45, hom: -66, inc: 52, D: [-0.42, 0.12, -0.90], gD: 155, I: [-0.20, -0.80, 0.56], gI: 152, Rw: 10, RtN: 25, ...largo(PIES.paso, 1.15) }),
+  P5({ c: [-0.01, -0.24 * k, 0.03], cad: -28, hom: -52, inc: 58, lado: 3, D: [-0.62, -0.38, -0.68], gD: 146, I: [0.15, -0.82, 0.50], gI: 150, Rw: 10, RtN: 50, ...largo(PIES.planta, 1.18) }),
+  P5({ c: [0.0, -0.255 * k, 0.06], cad: -14, hom: -34, inc: 60, lado: 6, D: [-0.52, -0.82, -0.22], gD: 156, I: [0.60, -0.70, 0.15], gI: 148, px: PX, Rw: 4, RtN: 75, ...largo(PIES.planta, 1.18) }),
+  P5({ c: [0.008, -0.26 * k, 0.085], cad: -3, hom: -12, inc: 58, lado: 8, D: [-0.36, -0.87, 0.34], gD: 174, I: [0.80, -0.46, -0.30], gI: 148, px: PX, Rw: -6, RtN: 80, ...largo(PIES.pega, 1.18) }),
+  P5({ c: [0.018, -0.24 * k, 0.11], cad: 9, hom: 12, inc: 50, lado: 5, D: [-0.24, -0.62, 0.75], gD: 173, I: [0.80, -0.44, -0.40], gI: 145, px: PX, Rw: -10, RtN: 70, ...largo(PIES.pega, 1.18) }),
+  P5({ c: [0.026, -0.185 * k, 0.135], cad: 25, hom: 42, inc: 36, D: [0.05, -0.18, 0.98], gD: 160, I: [0.74, -0.58, -0.33], gI: 138, RtN: 45, ...largo(PIES.sigue, 1.15) }),
+  P5({ c: [0.03, -0.145 * k, 0.15], cad: 35, hom: 57, inc: 27, D: [0.60, -0.24, 0.76], gD: 122, I: [0.62, -0.76, -0.12], gI: 130, RtN: 20, ...largo(PIES.fin, 1.12) })];
+const BAJO5 = BAJOS5(), PRONTO5 = BAJO5.map((P, i) => i === 1 ? BAJO5[0] : i === 2 ? P5({ c: [-0.02, -0.20, 0.0], cad: -30, hom: -46, inc: 52, D: [-0.50, -0.50, -0.70], gD: 150, I: [-0.05, -0.80, 0.60], gI: 150, Rw: 8, RtN: 40, ...PIES.paso }) : i === 3 ? P5({ c: [-0.005, -0.235, 0.035], cad: -20, hom: -36, inc: 57, D: [-0.52, -0.66, -0.54], gD: 150, I: [0.25, -0.80, 0.45], gI: 150, Rw: 8, RtN: 60, ...PIES.planta }) : P);
+// (la cortada: arma como la derecha, más abierta, y corta la pelota por fuera, con el brazo de lado a la altura de la cadera; sigue bajo y cruzado, sin torcer el cuerpo)
+const CORTADA5 = [
+  P5({ c: [-0.03, -0.09, -0.05], cad: -26, hom: -40, inc: 26, D: [-0.45, -0.80, -0.05], gD: 138, I: [-0.05, -0.50, 0.86], gI: 118, Lp: [0.01, 0.03, 0.05], Rp: [-0.03, 0, -0.10], Lr: [12, 0, 0], Rr: [0, -35, 0] }),
+  P5({ c: [-0.045, -0.11, -0.07], cad: -44, hom: -66, inc: 34, D: [-0.62, -0.10, -0.76], gD: 146, I: [-0.18, -0.50, 0.85], gI: 140, Rw: 8, ...PIES.carga }),
+  P5({ c: [-0.035, -0.14, -0.04], cad: -50, hom: -76, inc: 40, D: [-0.50, 0.52, -0.70], gD: 146, I: [-0.22, -0.66, 0.72], gI: 152, Rw: 12, RtN: 20, ...PIES.paso }),
+  P5({ c: [-0.01, -0.17, 0.015], cad: -30, hom: -58, inc: 46, lado: 4, D: [-0.86, 0.12, -0.50], gD: 142, I: [0.15, -0.76, 0.56], gI: 150, Rw: 14, RtN: 40, ...PIES.planta }),
+  P5({ c: [0.0, -0.19, 0.045], cad: -16, hom: -36, inc: 48, lado: 7, D: [-0.90, -0.42, -0.10], gD: 150, I: [0.55, -0.72, 0.20], gI: 148, px: [0.4, -0.6, -1], Rw: 8, RtN: 65, ...PIES.planta }),
+  P5({ c: [0.008, -0.195, 0.072], cad: -5, hom: -14, inc: 47, lado: 9, D: [-0.66, -0.64, 0.40], gD: 172, I: [0.80, -0.44, -0.30], gI: 148, px: [0.6, -0.4, -1], Rw: 0, RtN: 70, ...PIES.pega }),
+  P5({ c: [0.018, -0.19, 0.095], cad: 8, hom: 10, inc: 44, lado: 5, D: [-0.30, -0.74, 0.60], gD: 172, I: [0.80, -0.44, -0.38], gI: 145, px: [0.6, -0.2, -1], Rw: 0, RtN: 55, ...PIES.pega }),
+  P5({ c: [0.026, -0.165, 0.12], cad: 22, hom: 36, inc: 38, D: [0.28, -0.72, 0.64], gD: 162, I: [0.76, -0.56, -0.30], gI: 138, RtN: 35, ...PIES.sigue }),
+  P5({ c: [0.03, -0.14, 0.14], cad: 32, hom: 50, inc: 30, D: [0.62, -0.58, 0.52], gD: 138, I: [0.64, -0.76, -0.10], gI: 130, RtN: 15, ...PIES.fin })];
+// (la dejada: el mismo cuerpo, con poco recorrido; la mano acompaña la pelota, blanda, con la palma de cara y algo hacia arriba, y se queda ahí)
+const DEJADAS5 = (h, inc) => [
+  P5({ c: [-0.02, -0.09 * h, -0.04], cad: -16, hom: -26, inc: 22, D: [-0.35, -0.90, 0.10], gD: 140, I: [0.0, -0.55, 0.83], gI: 118, Lp: [0.01, 0.03, 0.05], Rp: [-0.03, 0, -0.10], Lr: [12, 0, 0], Rr: [0, -30, 0] }),
+  P5({ c: [-0.03, -0.12 * h, -0.04], cad: -26, hom: -40, inc: inc * 0.7, D: [-0.46, -0.76, -0.40], gD: 152, I: [-0.05, -0.60, 0.80], gI: 135, RtN: 40, ...PIES.carga }),
+  P5({ c: [-0.02, -0.155 * h, -0.01], cad: -30, hom: -44, inc: inc * 0.9, D: [-0.46, -0.72, -0.52], gD: 154, I: [0.05, -0.70, 0.70], gI: 145, Rw: 4, RtN: 55, ...PIES.paso }),
+  P5({ c: [0.0, -0.17 * h, 0.03], cad: -20, hom: -32, inc: inc * 0.96, lado: 3, D: [-0.44, -0.86, -0.24], gD: 158, I: [0.30, -0.74, 0.55], gI: 146, px: PX, Rw: 0, RtN: 70, ...PIES.planta }),
+  P5({ c: [0.004, -0.18 * h, 0.05], cad: -13, hom: -22, inc, lado: 5, D: [-0.40, -0.91, 0.05], gD: 162, I: [0.52, -0.72, 0.35], gI: 146, px: PX, Rw: -4, RtN: 78, ...PIES.planta }),
+  P5({ c: [0.008, -0.185 * h, 0.07], cad: -6, hom: -12, inc, lado: 6, D: [-0.34, -0.86, 0.38], gD: 166, I: [0.64, -0.66, 0.15], gI: 146, px: PX, Rw: -8, RtN: 82, ...PIES.pega }),
+  P5({ c: [0.012, -0.18 * h, 0.085], cad: -1, hom: -4, inc: inc * 0.97, lado: 4, D: [-0.27, -0.76, 0.58], gD: 166, I: [0.66, -0.66, 0.05], gI: 144, px: PX, Rw: -10, RtN: 80, ...PIES.pega }),
+  P5({ c: [0.016, -0.16 * h, 0.10], cad: 5, hom: 7, inc: inc * 0.85, D: [-0.18, -0.52, 0.83], gD: 160, I: [0.62, -0.70, 0.0], gI: 140, px: PX, Rw: -10, RtN: 70, ...PIES.pega }),
+  P5({ c: [0.018, -0.14 * h, 0.11], cad: 8, hom: 11, inc: inc * 0.7, D: [-0.12, -0.44, 0.88], gD: 150, I: [0.56, -0.76, 0.05], gI: 134, RtN: 55, ...PIES.sigue })];
+// (los de arriba: de pie, estirado hacia la pelota. Arma con el codo a la altura del hombro y la mano detrás de la cabeza, el otro brazo apuntando a la pelota;
+// el codo tira primero, el brazo se estira arriba y por delante, con la palma de cara al frontis, y baja cruzando hacia la otra cadera)
+const ALTO5 = [
+  P5({ c: [-0.025, -0.05, -0.05], cad: -24, hom: -38, inc: 10, cae: -4, D: [-0.62, -0.62, 0.20], gD: 118, I: [0.0, -0.20, 0.96], gI: 120, Lp: [0.01, 0.03, 0.05], Rp: [-0.03, 0, -0.10], Lr: [12, 0, 0], Rr: [0, -35, 0] }),
+  P5({ c: [-0.04, -0.045, -0.07], cad: -38, hom: -52, inc: 2, lado: 4, cae: -14, D: [-0.70, 0.25, -0.62], gD: 100, I: [-0.05, 0.12, 0.98], gI: 146, Rc: [-0.8, -0.4, -0.45], Rw: 14, ...PIES.carga, Lp: [0.015, 0.06, 0.12] }),
+  P5({ c: [-0.035, -0.04, -0.055], cad: -44, hom: -62, inc: -2, lado: 6, cae: -20, D: [-0.62, 0.58, -0.52], gD: 88, I: [-0.05, 0.32, 0.94], gI: 156, Rc: [-0.9, -0.2, -0.35], Rw: 18, ...largo(PIES.paso, 0.86) }),
+  P5({ c: [-0.01, -0.025, 0.0], cad: -28, hom: -46, inc: 0, lado: 0, cae: -20, D: [-0.70, 0.62, -0.34], gD: 96, I: [0.20, 0.0, 0.90], gI: 146, Rc: [-0.85, -0.2, 0.2], Rw: 18, ...largo(PIES.planta, 0.86) }),
+  P5({ c: [0.0, -0.01, 0.03], cad: -13, hom: -26, inc: 4, lado: -5, cae: -20, D: [-0.52, 0.84, -0.02], gD: 128, I: [0.55, -0.35, 0.65], gI: 140, Rc: [-0.7, -0.3, 0.4], Rw: 10, ...largo(PIES.planta, 0.86) }),
+  P5({ c: [0.008, 0.0, 0.055], cad: 0, hom: -4, inc: 9, lado: -8, cae: -16, D: [-0.24, 0.84, 0.48], gD: 172, I: [0.70, -0.60, 0.25], gI: 132, Rc: [-0.6, -0.5, 0.2], Rw: -4, ...largo(PIES.pega, 0.88) }),
+  P5({ c: [0.018, -0.02, 0.08], cad: 12, hom: 16, inc: 17, lado: -6, cae: -4, D: [-0.10, 0.36, 0.93], gD: 172, I: [0.66, -0.72, -0.05], gI: 128, Rc: [-0.5, -0.8, 0], Rw: -8, ...largo(PIES.pega, 0.88) }),
+  P5({ c: [0.028, -0.06, 0.11], cad: 26, hom: 40, inc: 25, lado: 0, cae: 6, D: [0.30, -0.30, 0.90], gD: 158, I: [0.62, -0.76, -0.12], gI: 126, Rc: [-0.4, -1, -0.1], ...largo(PIES.sigue, 0.88) }),
+  P5({ c: [0.03, -0.085, 0.13], cad: 34, hom: 54, inc: 25, cae: 12, D: [0.62, -0.62, 0.48], gD: 134, I: [0.58, -0.80, -0.08], gI: 126, Rc: [-0.4, -1, -0.2], ...largo(PIES.fin, 0.9) })];
+const T5 = { Low: [0.44, 0.62], BotePronto: [0.30, 0.44], Cortada: [0.44, 0.62], Dejada: [0.36, 0.50], DejadaBaja: [0.38, 0.54], High: [0.42, 0.62], Besagain: [0.42, 0.62] };
+const PROPIO5 = { LowFull: golpe5(...T5.Low, BAJO5), BoteProntoFull: golpe5(...T5.BotePronto, PRONTO5), CortadaFull: golpe5(...T5.Cortada, CORTADA5), DejadaFull: golpe5(...T5.Dejada, DEJADAS5(1, 42)), DejadaBajaFull: golpe5(...T5.DejadaBaja, DEJADAS5(1.4, 58)),
+  HighFull: golpe5(...T5.High, ALTO5), BesagainFull: golpe5(...T5.Besagain, ALTO5) };
+const DER_VIEJA = SIN_('__derechaVieja');   // (SIN=__derechaVieja: la del vídeo, para comparar)
 const MOVS_NUEVO = {
   Ready: [T(0, ESPERA_V), T(0.26, esperaV({ dx: 0.003, dy: -0.016, roll: 0.5, giro: 1, mira: 2, codo: -0.006, mu: 4, tL: 0.03, tR: 0.03 })),
     T(0.62, esperaV({ dx: 0.012, dy: -0.004, roll: 2, giro: 2, mira: 5, codo: 0.006, mu: -2, tL: 0.009, tR: 0.036 })),
@@ -831,7 +941,7 @@ const MOVS_NUEVO = {
   // 1.25)), T(0.34, mec(LATI_H, 70, 1.2)), T(0.38, mec(PASA_H, 128, 1.1)), T(0.42, mec(IMP_H, 180, 1.15)), T(0.58, mec(SIG_H, 115,
   // 1.25)), T(0.74, mec(CRUZA_H, 92, 1.25)), T(1.08, ESPERA)], y la izquierda, en espejo)
   // (la derecha y la izquierda, calcadas de las de Tabar: LOS GOLPES CALCADOS, más arriba)
-  HitFull: golpeReal(GR.Hit, DER_A, DER_I, 'R', 0.25, null, true, true),
+  HitFull: DER_VIEJA ? golpeReal(GR.Hit, DER_A, DER_I, 'R', 0.25, null, true, true) : DERECHA5,
   // (la izquierda, la derecha en espejo: ESPEJO, más abajo)
   // (el golpe del saque, el de verdad: el de Altuna III en la semifinal del Manomanista 2025, de la tele. Tras el bote, de
   // lado —el pecho hacia la contracancha, el hombro izquierdo al frontis—, el brazo derecho arriba y atrás con el izquierdo
@@ -863,7 +973,7 @@ const MOVS_NUEVO = {
 // (los que solo tiene el cuerpo nuevo, con su nombre en el archivo)
 // (los golpes hechos a mano, de la guardia a la guardia —GUARDIA, más arriba—, no de la espera activa)
 for (const k of ['LowFull', 'VoleaFull', 'GanchoFull', 'DejadaFull', 'BesagainFull', 'DejadaBajaFull', 'BoteProntoFull', 'CortadaFull'])
-  if (MOVS_NUEVO[k]) { const K = MOVS_NUEVO[k].map(([t, p]) => [t, p === ESPERA ? GUARDIA : p]);
+  if (MOVS_NUEVO[k] && (DER_VIEJA || !PROPIO5[k])) { const K = MOVS_NUEVO[k].map(([t, p]) => [t, p === ESPERA ? GUARDIA : p]);
     // (y la guardia, quieta un instante —7 centésimas— antes de arrancar: en el primer fotograma los brazos ya iban camino del
     // armado y, vistos de frente, abiertos con las palmas arriba)
     if (K.length > 2 && K[1][0] > 0.15) K.splice(1, 0, [0.07, K[0][1]]);
@@ -872,6 +982,7 @@ for (const k of ['LowFull', 'VoleaFull', 'GanchoFull', 'DejadaFull', 'BesagainFu
     // jugada y luego vuelta a una posición de defensa por si hay que volver a golpear». El gancho ya lo trae)
     const n = K.length; if (k !== 'GanchoFull' && n > 3 && K[n - 1][1] === GUARDIA && K[n - 1][0] - K[n - 2][0] > 0.3) K.splice(n - 1, 0, [+(K[n - 2][0] + 0.08).toFixed(3), K[n - 2][1]]);
     MOVS_NUEVO[k] = K; }
+if (!DER_VIEJA) Object.assign(MOVS_NUEVO, PROPIO5);
 // (EL SAQUE, SENCILLO: BOTA Y PEGA. El autor, 8 dic 2026, noche: «El saque, el brazo gira, es muy raro. Y no es tan difícil.
 // Sacas con la pelota en la mano derecha, haces la carrerilla, botas, golpeas dando un giro con la cadera, el golpeo es normal, y
 // golpeas hacia la izquierda para que la pelota vaya hacia la pared»; y «el brazo no gira tanto, no hace tanto movimiento, no hace
@@ -934,6 +1045,9 @@ const CORTES_N = { Cortada: ['CortadaFull', 0.42], SaqueG: ['SaqueGFull', SAQ_I]
 const PRE_N = { Gancho: ['GanchoFull', GANCHO_A], GanchoL: ['GanchoLFull', GANCHO_A], Hit: ['HitFull', DER_A], HitL: ['HitLFull', IZQ_A], Dejada: ['DejadaFull', 0.28], DejadaL: ['DejadaLFull', 0.28], DejadaBaja: ['DejadaBajaFull', 0.32], DejadaBajaL: ['DejadaBajaLFull', 0.32],
   BotePronto: ['BoteProntoFull', 0.26], BoteProntoL: ['BoteProntoLFull', 0.26], Besagain: ['BesagainFull', 0.30], BesagainL: ['BesagainLFull', 0.30], Cortada: ['CortadaFull', 0.28],
   SaqueG: ['SaqueGFull', SAQ_A] };   // (el saque del cuerpo nuevo, al ritmo del vídeo de Altuna III; el de siempre sigue en 0,18 y 0,32)
+// (los hechos de nuevo el 23 dic 2026, a su ritmo: T5)
+export const PROPIOS = new Set(DER_VIEJA ? [] : ['Hit', 'HitL', ...Object.keys(T5).flatMap(k => [k, k + 'L'])]);
+if (!DER_VIEJA) for (const [k, [a, i]] of Object.entries(T5)) for (const l of ['', 'L']) { const full = { BotePronto: 'BotePronto' }[k] ? 'BotePronto' + l + 'Full' : k + l + 'Full', id = k + l; if (k === 'Cortada' && l) continue; CORTES_N[id] = [(CORTES[id] || CORTES_N[id] || [full])[0], i]; PRE_N[id] = [CORTES_N[id][0], a]; }
 // (LA COLOCACIÓN. El autor, 6 dic 2026: «cuando te posicionas para golpearle a la pelota, que se posicione con la derecha o
 // con la izquierda, pero que se posicione de alguna manera para golpear». Mientras espera a que llegue la pelota, en vez de
 // la espera de siempre, el golpe hasta este punto de su armado —la cadera y los pies girados hacia el lado de la mano con
@@ -1000,7 +1114,7 @@ function estable(pose, F, t, D, R) {
 const FASES = {};
 for (const [id, [full, imp]] of Object.entries({ ...CORTES, ...CORTES_N })) {
   const pre = PRE_N[id] || PRE[id]; if (!pre || FASES[full]) continue;
-  FASES[full] = { arma: pre[1], imp, mano: /L$/.test(id) ? 'L' : 'R', real: (SAQUE_A_MANO ? /^(Hit|HitL|High|HighL)$/ : /^(Hit|HitL|SaqueG|High|HighL)$/).test(id), calco: (SAQUE_A_MANO ? /^(Hit|HitL)$/ : /^(Hit|HitL|SaqueG)$/).test(id), tipo: id.replace(/L$/, '') };
+  FASES[full] = { arma: pre[1], imp, mano: /L$/.test(id) ? 'L' : 'R', propio: PROPIOS.has(id), real: (!DER_VIEJA ? /^$/ : SAQUE_A_MANO ? /^(Hit|HitL|High|HighL)$/ : /^(Hit|HitL|SaqueG|High|HighL)$/).test(id), calco: (!DER_VIEJA ? /^$/ : SAQUE_A_MANO ? /^(Hit|HitL)$/ : /^(Hit|HitL|SaqueG)$/).test(id), tipo: id.replace(/L$/, '') };
 }
 // (el codo, en grados: en el armado, en el contacto y en el seguimiento. Las dejadas y el bote pronto, más cortos y suaves)
 const CODO_GOLPE = { def: [150, 165, 125], Volea: [92, 160, 128], Gancho: [100, 162, 152], Dejada: [130, 158, 120], DejadaBaja: [130, 155, 118], BotePronto: [140, 160, 118], Hit: [140, 160, 118], SaqueG: [140, 160, 118], High: [140, 165, 118] };
@@ -1087,7 +1201,7 @@ const BOTA = { ...REPOSO, Rm: [-0.27, 0.6, 0.3], Rc: [-0.4, -1, -0.2] };
 const LLEVA_C = { ...REPOSO, Rm: [-0.20, 0.86, 0.22], Rc: [-0.5, -1, -0.3], RtN: 45 };
 export const ARMADOS = { Hit: ARMADO, Low: ARMADO_B, High: ARMADO_A, Gancho: ARMADO_A, Volea: ARMADO_V, Lleva: LLEVA, LlevaC: LLEVA_C, Bota: BOTA, Saque: SAQUE_ARMA };
 // (los del cuerpo nuevo que son distintos: MOVS_NUEVO)
-const ARMADOS_N = { Hit: ARMA_REAL.Hit, Saque: SAQUE_A_MANO ? mec(SAQ_ARMA, 110, 1.1) : ARMA_REAL.SaqueG, Low: mec(ARMA_B2, 102, 1.25), High: ARMA_REAL.High, Gancho: mec(ARMA_G2, 95, 1.15), Volea: mec(ARMA_V2, 92, 1.15), Besagain: mec(ARMA_BS2, 88, 1.15) };   // (los del 3 dic: ARMA_H…)
+const ARMADOS_N = { Hit: DER_VIEJA ? ARMA_REAL.Hit : ARMA_D5, Saque: SAQUE_A_MANO ? mec(SAQ_ARMA, 110, 1.1) : ARMA_REAL.SaqueG, Low: DER_VIEJA ? mec(ARMA_B2, 102, 1.25) : BAJO5[2], High: DER_VIEJA ? ARMA_REAL.High : ALTO5[2], Gancho: mec(ARMA_G2, 95, 1.15), Volea: mec(ARMA_V2, 92, 1.15), Besagain: mec(ARMA_BS2, 88, 1.15) };   // (los del 3 dic: ARMA_H…)
 
 function espejo(p) {
   const o = {};
@@ -1741,21 +1855,21 @@ function hornea(M, nombre, keys, loop, id = nombre) {
   for (let i = 0; i < n; i++) {
     const t = (i / (n - 1)) * D; times[i] = t;
     const pose = {};
-    for (const k of CANALES) { const tk = F && !F.real && ADELANTO[k] ? Math.min(D, t + ADELANTO[k] * Math.min(1, t / 0.15)) : t;
+    for (const k of CANALES) { const tk = F && !F.real && !F.propio && ADELANTO[k] ? Math.min(D, t + ADELANTO[k] * Math.min(1, t / 0.15)) : t;
       pose[k] = F && (k === 'Lm' || k === 'Rm') ? curvaArco(keys, tk, k, R, loop) : curva(keys, tk, k, R, loop); }
     // (la cadera va por delante y los hombros se quedan atrás ese momento: lo que la cadera se ha adelantado, la espalda lo
     // devuelve girando al revés —repartido de abajo arriba—, así los hombros siguen a su tiempo y la cintura se tuerce, como
     // en un pelotari de verdad: la fuerza sale de la cadera. Dentro del tope de la cintura, HUMANO.espalda, más abajo)
-    if (F && !F.real && ADELANTO.H) { const h0 = curva(keys, t, 'H', R, loop), dH = pose.H[1] - h0[1];
+    if (F && !F.real && !F.propio && ADELANTO.H) { const h0 = curva(keys, t, 'H', R, loop), dH = pose.H[1] - h0[1];
       for (const [k, f] of [['S', 0.45], ['S1', 0.33], ['S2', 0.22]]) pose[k] = [pose[k][0], pose[k][1] - dH * f * 0.9, pose[k][2]]; }
     // (las piernas y la cadera del vídeo en los hechos a mano: piernasReales)
-    if (F && !F.real) { const pr = piernasReales(F, t, D), kP = R[ESC]?.kP || 1;
+    if (F && !F.real && !F.propio) { const pr = piernasReales(F, t, D), kP = R[ESC]?.kP || 1;
       if (pr) { for (const ch of ['c', 'Lp', 'Rp']) pose[ch] = pose[ch].map((x, j) => x + pr[ch][j] * kP); pose.H = pose.H.map((x, j) => x + pr.H[j]); } }
     // (los calcados, tal cual el vídeo: sin la torsión, el codo, el brazo libre, el tronco exagerado, la muñeca ni la mano llevada
     // en el contacto; LOS GOLPES CALCADOS)
     if (F && F.real && !F.calco && M.cuerpo && TORSION[F.tipo]) { const d = t - F.imp + 0.02, w = Math.exp(-((d / (d < 0 ? 0.13 : 0.07)) ** 2)), sg = F.mano === 'L' ? -1 : 1;
       for (const [k, f] of [['S', 0.45], ['S1', 0.33], ['S2', 0.22]]) pose[k] = [pose[k][0], pose[k][1] - sg * TORSION[F.tipo] * w * f, pose[k][2]]; }
-    if (F && !F.calco) { pose[F.mano + 'e'] = codoGolpe(F, t, D);
+    if (F && !F.calco && !F.propio) { pose[F.mano + 'e'] = codoGolpe(F, t, D);
       // (y el brazo que no pega, equilibrando: brazoLibre. Su sitio, desde su hombro, a la medida de este cuerpo)
       const o = F.mano === 'R' ? 'L' : 'R', B = brazoLibre(F, t, D), e = R[ESC], kB = e?.kB || 1, sx = o === 'L' ? 1 : -1;
       if (B.w > 0.001) {
@@ -1780,7 +1894,7 @@ function hornea(M, nombre, keys, loop, id = nombre) {
     // 25 cm al volver a la espera tras cada golpe. Solo el que más se mueve, para no dar un saltito con los dos)
     // (en los golpes, los pasos los da piesGolpe, con todas las posturas a la vista)
     if (R.LFT && !F) { const a = arcoPie(keys, t, R); if (a) pose[a.k] = [pose[a.k][0], pose[a.k][1] + a.h, pose[a.k][2]]; }   // (solo el pelotari nuevo)
-    if (F && M.cuerpo && !SIN_('__sinEstable')) estable(pose, F, t, D, R);
+    if (F && M.cuerpo && !F.propio && !SIN_('__sinEstable')) estable(pose, F, t, D, R);
     poses.push(pose);
   }
   // (en los calcados, los pies contados desde debajo de la cadera, como en la herramienta: el reposo de los pies de este cuerpo
@@ -1815,7 +1929,7 @@ function hornea(M, nombre, keys, loop, id = nombre) {
       P[sd + 'm'] = new THREE.Vector3(...P[sd + 'm']).sub(h).applyQuaternion(quita).add(h).toArray().map(x => +x.toFixed(4));
       P[sd + 'c'] = new THREE.Vector3(...P[sd + 'c']).applyQuaternion(quita).toArray().map(x => +x.toFixed(4)); }
   }
-  if (F && M.cuerpo && !F.calco) golpeContacto(M, F, poses, times);
+  if (F && M.cuerpo && !F.calco && !F.propio) golpeContacto(M, F, poses, times);
   for (let i = 0; i < n; i++) {
     posa(M, poses[i]);
     // (y lo humano, medido en los huesos ya posados —medidaHumana—; lo que se pase, se corrige y se vuelve a posar, hasta 8 veces:
@@ -1875,7 +1989,7 @@ export function pelotaMoves(scene, { archivo = false } = {}) {
   // (el cuerpo nuevo se queda también con los golpes enteros, «…Full»: los recorre el juego, glbChar.js, golpeEntero)
   const out = Object.values(por).filter(c => nuevo || !/Full$/.test(c.userData.id));
   for (const [id, [de, t0]] of Object.entries(nuevo ? { ...CORTES, ...CORTES_N } : CORTES)) { if (!por[de]) continue; const c = recorta(por[de], id, t0); c.userData = { loop: false, id }; out.push(c); }
-  for (const [id, [de, t0]] of Object.entries(PRE).map(([id, v]) => [id, nuevo && PRE_N[id] && /^HitL?$/.test(id) ? PRE_N[id] : v])) { const c = recorta(por[de], id + 'Pre', t0); c.userData = { loop: false, id: id + 'Pre' }; out.push(c); }
+  for (const [id, [de, t0]] of Object.entries(PRE).map(([id, v]) => [id, nuevo && PRE_N[id] && (/^HitL?$/.test(id) || PROPIOS.has(id)) ? PRE_N[id] : v])) { const c = recorta(por[de], id + 'Pre', t0); c.userData = { loop: false, id: id + 'Pre' }; out.push(c); }
   return out;
 }
 

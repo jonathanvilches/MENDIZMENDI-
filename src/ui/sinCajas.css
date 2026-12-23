@@ -724,6 +724,13 @@ body.alto-contraste .pfx .pfx-card:not(.sin-fondo) { background: linear-gradient
    cifras, grandes; los nombres, legibles; los rótulos, pequeños, espaciados y del color de su bloque ---------- */
 html:root body:not(#sc#sc) .pel-panel:has(.rsm) { background: rgba(10, 4, 24, .9) !important; }
 html:root body:not(#sc#sc) .pel-card:has(.rsm) { width: min(900px, 100%) !important; background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+/* (EL TEXTO, CON AIRE —23 dic 2026; el autor, con una captura del ordenador: «La información y el texto está muy pegada a la línea que engloba el bloque. Estas cosas
+   son errores que no pueden ocurrir»—. La tarjeta del resumen no tiene caja, pero es la que se desliza si no cabe, y el navegador, con el teclado, le pone su aro de
+   foco: una línea alrededor, justo donde empiezan el rótulo y el título. Sin aro —no es un botón— y, por si algo la rodea, todo lo de dentro, 8 px hacia dentro; y el
+   rótulo y el título, alineados con el texto de los bloques de debajo, no con su borde. La prueba: tools/prueba-final.mjs) */
+html:root body:not(#sc#sc) .pel-card:is(:focus, :focus-visible) { outline: 0 !important; }
+html:root body:not(#sc#sc) .pel-card:has(.rsm) { padding: 8px !important; box-sizing: border-box; }
+html:root body:not(#sc#sc) .rsm .rsm-cab { padding-left: 12px; }
 html:root body:not(#sc#sc) .rsm { --rs-azul: #5c8dff; --rs-azul-t: #8fb2ff; --rs-rojo: #ff5a6a; --rs-rojo-t: #ff8a96; --rs-rosa: #ff4fc8; --rs-lila: #b18cff; --rs-oro: #ffc94d; --rs-linea: rgba(255, 255, 255, .16);
   display: flex; flex-direction: column; gap: 12px; color: #fff; text-align: left; }
 html:root body:not(#sc#sc) .rsm-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }

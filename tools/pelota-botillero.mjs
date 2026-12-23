@@ -16,7 +16,8 @@ ok(KS.length >= 28 && !cortas.length, `${KS.length} cosas que decir, cada una co
 ok(!largas.length, `todas caben en la burbuja (${largas.length} de más de 118 letras${largas[0] ? ': ' + largas[0] : ''})`);
 const CRIT = new Set(['ultimo', 'tantoPartido', 'salvar', 'iguales', 'remonta', 'rachaYo', 'rachaEl', 'pideDescanso', 'pDejada', 'pCortada', 'pSaque', 'pAire', 'pDos', 'eChapa', 'eLarga', 'eFuera', 'eSaque']);
 const dichas = [], porClave = {}; let tantos = 0, habla = 0, seguidas = 0, repeEnPartido = 0, repeEntre = 0, llaves = 0, fuera = 0, tp = 0, tpDicho = 0;
-for (let m = 0; m < 8; m++) { const g = new PelotaGame({ seed: 311 + m * 97, target: 22, level: 'normal' }); g.superOn = () => false; g.autoplay = true; g.start();
+for (let m = 0; m < 8 || (!tp && m < 30); m++) {   // (ocho partidos y, si en ninguno has llegado a un tanto de ganar —el piloto gana uno de cada varios—, los que hagan falta)
+  const g = new PelotaGame({ seed: 311 + m * 97, target: 22, level: 'normal' }); g.superOn = () => false; g.autoplay = true; g.start();
   const M = {}, enEste = new Set(); let malos = 0, buenos = 0, causas = [], peor = 0, antes = -9, n = 0, t = 0, s = 12345 + m; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
   while (g.phase !== 'end' && t < 4000) { for (const e of g.update(1 / 30, {})) { if (e.type !== 'call' || e.final) continue; n++; tantos++;
       const gano = e.winner === 'you'; malos = gano ? 0 : malos + 1; buenos = gano ? buenos + 1 : 0; if (gano) causas = []; else causas.push(porQuePierdes(e.call, g.rally)); peor = Math.min(peor, g.score.you - g.score.rival);

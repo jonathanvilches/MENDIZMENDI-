@@ -14,7 +14,8 @@
 import { PelotaGame, GANCHO_PARED, AIRE_HASTA } from '../src/pelota/game.js'; import { COURT } from '../src/pelota/rules.js'; import { Ball } from '../src/pelota/physics.js';
 const R = {}, atras = { gancho: 0, volea: 0 }, delante = { gancho: 0, volea: 0 };
 for (const [nom, ax, ay, aire] of [['derecha', 0.8, 0.1, true], ['espera', 0.8, 0, false], ['izquierda', -0.6, 0.2, true]]) { R[nom] = { aire: {}, bote: {} };
-  for (let s = 0; s < 6; s++) { const g = new PelotaGame({ level: 'normal', seed: 31 + s * 17 }); g.autoplay = false; g.target = 99; g.start();
+  for (let s = 0; s < 10; s++) { const g = new PelotaGame({ level: 'normal', seed: 31 + s * 17 });   // (diez partidos, no seis: el 23 dic, con el golpe esperando a que la pelota llegue a la mano, en seis salían 17 de aire, y hacen falta 20)
+    g.autoplay = false; g.target = 99; g.start();
     for (let i = 0; i < 60 * 150; i++) { const r = g.rally, mio = g.phase === 'rally' && r?.turn === 'you' && r.front, sirvo = /^serve/.test(g.phase) && g.serverP() === 'you';
       const pega = mio && (aire || r.bounces >= 1), Y = g.players.you, cerca = pega && g.hittable('you') && Math.hypot(g.ball.p.x - Y.x, g.ball.p.z - Y.z) < 0.95;
       const bx = g.ball.p.x, ev = g.update(1 / 60, { aimX: ax, aimY: ay, aiming: pega && !cerca, cargaKind: 'hit', cargaPow: 0.6, power: 0.6, hit: cerca || (sirvo && i % 40 === 0) }) || [];
