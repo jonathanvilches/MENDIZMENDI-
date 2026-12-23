@@ -4,6 +4,9 @@
 // donde estuvieron. Antes —volviendo a animar con lo que se le pedía a cada uno— quedaban hasta a un metro; con la postura grabada hueso a hueso
 // (src/pelota/match.js, grabaPose y ponPose), a menos de un milímetro. Tiene que acabar con `mal []` y `errores []`.
 // VIEJA=1: como antes, para comprobar que la prueba lo distingue (tiene que fallar).
+// Y EL GOLPE ES UN GOLPE (23 dic 2026; el autor: «es como si a veces golpeara contra el suelo o no fuera golpe, sino que se agarrara a la pelota»): en cada
+// golpe, avanzando la repetición de 4 en 4 milésimas, la pelota toca la mano que pegó, no se queda pegada a ella —ni media décima del tanto—, no baja al salir
+// si de verdad subía, y no va mucho más deprisa de lo que fue (match.js, preparaRepe; IMAN=1, como antes: tiene que fallar).
 // Y LA REPETICIÓN, SOLO EN LOS TANTOS MUY BUENOS Y CON CORTINILLA (23 dic 2026; el autor: «Si el tanto es muy bueno hay una repetición con animación de
 // entrada y salida»): qué tantos lo son (match.js, tantoMuyBueno: ni el saque que no vuelve ni un fallo a los pocos golpes); al empezar la repetición
 // está la cortinilla de entrada; y al saltarla —o al acabar— sale la de salida y se vuelve al partido en unas tres décimas, no de golpe.
@@ -12,8 +15,8 @@ const BASE = process.env.URL || 'http://127.0.0.1:5190', VIEJA = process.env.VIE
 const mal = [], errores = [], M = (q) => { mal.push(q); console.log('  MAL', q); };
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: 640, height: 360 } }); p.on('pageerror', e => errores.push(e.message.slice(0, 200)));
-await p.addInitScript((V) => { window.__repe = true; window.__repeVieja = V; localStorage.setItem('herrizherri-lang', 'es'); localStorage.setItem('herrizherri-mando-noofrecer', '1'); localStorage.setItem('herrizherri-comentarios', 'no'); localStorage.setItem('herrizherri-pelota-repe', '1');
-  localStorage.setItem('herrizherri-perfil-v1', JSON.stringify({ v: 1, name: 'Ane', avatar: 'pelotari', seen: { heroBenat: true, dog: true }, settings: { quality: 'low' } })); }, VIEJA);
+await p.addInitScript(([V, I]) => { window.__repe = true; window.__repeVieja = V; if (I) window.__repeImanVieja = 1; localStorage.setItem('herrizherri-lang', 'es'); localStorage.setItem('herrizherri-mando-noofrecer', '1'); localStorage.setItem('herrizherri-comentarios', 'no'); localStorage.setItem('herrizherri-pelota-repe', '1');
+  localStorage.setItem('herrizherri-perfil-v1', JSON.stringify({ v: 1, name: 'Ane', avatar: 'pelotari', seen: { heroBenat: true, dog: true }, settings: { quality: 'low' } })); }, [VIEJA, process.env.IMAN === '1']);
 await p.goto(BASE + '/?app=pilota', { timeout: 300000 }); await p.waitForSelector('.hp-jugar', { timeout: 300000 }); await p.waitForTimeout(1200); await p.evaluate(() => document.querySelector('.hp-jugar')?.click());
 await p.waitForSelector('.pm-pant', { timeout: 300000 }); await p.waitForTimeout(1500); await p.evaluate(() => document.querySelector('.pm-pant [data-tab=jugar]')?.click()); await p.waitForTimeout(400); await p.evaluate(() => document.querySelector('[data-a=libre]')?.click());
 await p.waitForFunction(() => { const q = (s) => document.querySelector(s); for (const s of ['.lg-root:not(.out) .c3-jugar', '[data-mat-go]', '[data-pel-go]', '[data-a=ok]']) if (q(s)) { q(s).click(); break; } return !!window.__game?.pelotaMatch?.o?.you?.rig?.char?.golpes; }, null, { timeout: 300000, polling: 300 });
@@ -36,17 +39,26 @@ while (!res && Date.now() < tope) res = await p.evaluate((CUANTAS) => { const rt
       for (let j = i0; j < F.length; j++) { const f = F[j]; if (!f._v) continue; if (f.g) golpes++; R.t = f.ts; R.i = j; Ma.posaRep(0); const A = D.mide(); n++;
         for (const w in f._v) { if (!A[w]) continue; const ps = f.P[w]?.[5]; if (ps && j === i0) bytes += ps.q.byteLength + ps.p.byteLength;
           f._v[w].forEach((q, k) => { const a = A[w][k], d = Math.hypot(a[0] - q[0], a[1] - q[1], a[2] - q[2]); if (d > (peor[q[3]] || 0)) peor[q[3]] = d; if (d > mx) mx = d; }); } }
+      // (cada golpe, como se ve)
+      const toques = [], grp = Ma.court.group; for (let j = i0 + 12; j < F.length - 12; j++) { const f = F[j]; if (!f.g || f.bd || F[j - 12].bd) continue; const L = []; R.t = f.ts - 0.18; R.i = Math.max(0, F.findIndex(q => q.ts > R.t) - 1); Ma.preBola = null; R.golpe = null;
+        while (R.t < f.ts + 0.16) { R.t += 0.004; Ma.posaRep(0.004); const w = Ma.palmaDe(f.g, f.gl === 'L'), B = Ma.court.ball.position; L.push([R.t - f.ts, B.x, B.y, B.z, w ? grp.worldToLocal(w.clone()).distanceTo(B) : 9]); }
+        const cerca = L.filter(q => Math.abs(q[0]) < 0.03), k0 = L.findIndex(q => q[0] >= 0), sal = L.slice(k0); let v = 0, vr = 0; for (let k = 1; k < L.length; k++) v = Math.max(v, Math.hypot(L[k][1] - L[k - 1][1], L[k][2] - L[k - 1][2], L[k][3] - L[k - 1][3]) / 0.004);
+        for (let k = j - 11; k < j + 11; k++) { const a = F[k].b, c = F[k + 1].b; vr = Math.max(vr, Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]) / F[k].dt); } const real = Math.min(...[1, 2, 3, 4, 5, 6].map(k => F[j + k].b[1] - F[j].b[1]));
+        toques.push({ mano: Math.min(...cerca.map(q => q[4])), pegada: L.filter(q => q[4] < 0.14).length * 0.004, baja: sal[0][2] - Math.min(...sal.map(q => q[2])), real: Math.max(0, -real), v, vr }); }
       R.t = t0; R.i = i0; Ma.posaRep(0);
       // (la salida: al saltarla, la cortinilla; la repetición sigue mientras la tapa —unas tres décimas— y entonces se vuelve al partido)
       Ma.saleRep?.(); const sale = !!document.querySelector('.pel-wipe.sale'), sigue = !!Ma.replay; let ps = 0; while (Ma.replay && ps < 60) { rt.elapsed += dt; rt.step(dt, G, rt.input); ps++; }
-      D.res.push({ n, golpes, mx: +(mx * 100).toFixed(2), peor: Object.fromEntries(Object.entries(peor).map(([k, v]) => [k, +(v * 100).toFixed(1)])), bytes, frames: F.length, entra, sale, sigue, ps, acaba: !Ma.replay });
-      if (Ma.replay) Ma.endReplay?.(); if (D.res.length >= CUANTAS) return D.res; } }
+      D.res.push({ n, golpes, mx: +(mx * 100).toFixed(2), peor: Object.fromEntries(Object.entries(peor).map(([k, v]) => [k, +(v * 100).toFixed(1)])), bytes, frames: F.length, toques, entra, sale, sigue, ps, acaba: !Ma.replay });
+      if (Ma.replay) Ma.endReplay?.(); if (D.res.length >= CUANTAS && (D.res.reduce((q, r) => q + r.toques.length, 0) >= 5 || D.res.length >= 7)) return D.res; } }
   return null; }, CUANTAS);
 if (!res) M('no ha llegado ninguna repetición: no vale como prueba');
 for (const r of res || []) { console.log(`repetición: ${r.n} imágenes de ${r.frames}, ${r.golpes} golpes; lo más lejos de donde estuvo, ${r.mx} cm ${JSON.stringify(r.peor)}; la postura, ${r.bytes} bytes por imagen`);
   if (r.n < 60) M(`solo ${r.n} imágenes medidas, no vale como prueba`);
   if (r.mx > 1) M(`la repetición no pone a los pelotaris donde estuvieron: hasta a ${r.mx} cm ${JSON.stringify(r.peor)}`);
   if (!r.bytes) M('la repetición no lleva la postura grabada');
+  if (!VIEJA) for (const q of r.toques) { const cm = (x) => Math.round(x * 100); console.log(`  golpe: a ${cm(q.mano)} cm del centro de la palma, pegada ${q.pegada.toFixed(3)} s, baja ${cm(q.baja)} cm al salir (de verdad ${cm(q.real)}), a ${Math.round(q.v)} m/s como mucho (de verdad ${Math.round(q.vr)})`);
+    if (q.mano > 0.2) M(`en la repetición la pelota no toca la mano: pasa a ${cm(q.mano)} cm`); if (q.pegada > 0.05) M(`en la repetición la pelota se queda pegada a la mano ${q.pegada.toFixed(2)} s`);
+    if (q.baja > q.real + 0.1) M(`en la repetición la pelota sale hacia el suelo: baja ${cm(q.baja)} cm`); if (q.v > q.vr * 1.6 + 12) M(`en la repetición la pelota va a ${Math.round(q.v)} m/s, y fue a ${Math.round(q.vr)}`); }
   if (!VIEJA) { if (!r.entra) M('la repetición empieza sin su cortinilla de entrada'); if (!r.sale) M('al saltar la repetición no sale la cortinilla de salida');
     if (!r.sigue || !r.acaba || r.ps < 10 || r.ps > 30) M(`la repetición no sale con su cortinilla en unas tres décimas: ${r.sigue ? '' : 'se corta de golpe; '}${r.acaba ? '' : 'no acaba; '}${r.ps} imágenes`); } }
 { const regla = await p.evaluate(() => window.__rp?.regla || ['sin medir']).catch(() => ['sin página']); console.log('qué tantos se repiten:', regla.length ? regla.join(' | ') : 'bien, los diez casos'); for (const x of regla) M('tantos muy buenos: ' + x); }
