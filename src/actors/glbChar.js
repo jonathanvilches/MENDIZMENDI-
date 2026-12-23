@@ -106,6 +106,11 @@ hdTable('retratos', MESHY_PICS);   // (archivo único con conexión: el de cuerp
 // vez: vecinos, corredores, futbolistas
 const MESHY_LOD = {};
 for (const [p, u] of Object.entries(import.meta.glob('../assets/meshy/lod/*.glb', { eager: true, query: '?url', import: 'default' }))) MESHY_LOD[p.split('/').pop().replace('.glb', '')] = u;
+// (LOS MOVIMIENTOS QUE SE PRESTAN, SIN EL CUERPO —23 dic 2026; el autor: «va súper lento todo»—. El andar de paseo de pelotaris y jueces es el de Patxi o el de
+// Arantxa, y los gestos de Arantxa, los de Nekane: para copiarlos se bajaban los botilleros enteros, 2,5 MB cada uno, aunque no salieran en el partido. Ahora,
+// un archivo con su esqueleto y esos movimientos: 67 KB. tools/aligera-glb.mjs, movimientos; si cambian los botilleros, se vuelven a sacar)
+const PASOS = {}; for (const [p, u] of Object.entries(import.meta.glob('../assets/meshy/pasos/*.glb', { eager: true, query: '?url', import: 'default' }))) PASOS[p.split('/').pop().replace('.glb', '')] = u;
+const presta = (n) => loadChar((!globalThis.__pasosViejos && PASOS[n]) || MESHY_LOD[{ paso_patxi: 'botillero_patxi', paso_arantxa: 'botillero_arantxa', gestos_nekane: 'botillero_nekane' }[n]]);
 export const MESHY_NAMES = Object.keys(MESHY);
 // (y los vecinos completos, con todos sus triángulos: solo en la web, para el que habla contigo de cerca; vecinoCerca.js)
 const VEC_FULL = {};
@@ -1440,7 +1445,7 @@ export async function loadMeshy(name, lod = false, completo = false) {
       // de la mano, en el mismo sitio)
       const H = {}; g.scene.traverse(o => { if (o.isBone) H[o.name.replace(/^mixamorig:?/, '')] = o; }); g.scene.updateMatrixWorld(true);
       for (const s of ['Left', 'Right']) { const fo = H[s + 'ForeArm'], ha = H[s + 'Hand']; if (fo && ha) for (const c of [...fo.children]) if (c.isBone && c !== ha && /^Bone_/.test(c.name)) ha.attach(c); }
-      const b = await loadChar(MESHY_LOD.botillero_nekane), limpia = (c) => { const k = c.clone(); k.tracks = k.tracks.filter(t => !/\.scale$/.test(t.name) && (!/\.position$/.test(t.name) || /Hips\.position$/.test(t.name))); return k; };
+      const b = await presta('gestos_nekane'), limpia = (c) => { const k = c.clone(); k.tracks = k.tracks.filter(t => !/\.scale$/.test(t.name) && (!/\.position$/.test(t.name) || /Hips\.position$/.test(t.name))); return k; };
       const de = ['Idle3', 'Sentado', 'Habla', 'Habla2', 'Aplaude', 'Lamenta'].map(n => b.animations.find(c => c.name === n)).filter(Boolean).map(limpia);
       for (const c of comoElDeRizos({ scene: b.scene, animations: de }, g.scene).animations) src[c.name] = c;
       const w = andarDePaseo(b, g.scene, 'Walk'); if (w) src.Walk = w;
@@ -1540,7 +1545,7 @@ export async function loadMeshy(name, lod = false, completo = false) {
     // el talón por delante y braceando—, el de Patxi para el juez y el de Arantxa para la jueza. Del movimiento de la cadera, solo lo
     // que sube y baja, a la medida de sus piernas; el resto, igual que antes —el mismo ritmo sin patinar, velocidadPaso—)
     if (juezPilota && !globalThis.__andarViejo) try {
-      const b = await loadChar(MESHY_LOD[name === 'jueza_pilota' ? 'botillero_arantxa' : 'botillero_patxi']), w = b.animations.find(c => c.name === 'Walk'), i = animations.findIndex(c => c.name === 'Walk');
+      const b = await presta(name === 'jueza_pilota' ? 'paso_arantxa' : 'paso_patxi'), w = b.animations.find(c => c.name === 'Walk'), i = animations.findIndex(c => c.name === 'Walk');
       const cad = (sc) => { let h = null; sc.traverse(o => { if (!h && o.isBone && /Hips$/.test(o.name)) h = o; }); return h; }, hJ = cad(g.scene), hB = cad(b.scene);
       // (pasado hueso a hueso en el mundo: andarDePaseo)
       if (w && i >= 0 && hJ && hB) { const c = andarDePaseo(b, g.scene, 'Walk'); if (c) animations[i] = c; }
@@ -1561,7 +1566,7 @@ export async function loadMeshy(name, lod = false, completo = false) {
     // a 2,7 m/s, a paso de paseo parecía a cámara lenta: las rodillas dobladas, una patada al aire con el pie de delante y las piernas que se
     // cruzaban —el autor, 15 dic 2026, con su captura de la salida: «Los pies están mal»—. GlbChar.update, paseo)
     if (cuerpoNuevo && !globalThis.__sinPaseo) try {
-      const c = andarDePaseo(await loadChar(MESHY_LOD[/chica|jueza|mujer/.test(name) ? 'botillero_arantxa' : 'botillero_patxi']), g.scene, 'Paseo');
+      const c = andarDePaseo(await presta(/chica|jueza|mujer/.test(name) ? 'paso_arantxa' : 'paso_patxi'), g.scene, 'Paseo');
       if (c) { suavizaBrazos(c); const v0 = velocidadPaso(g.scene, c) * fit; c.userData = { ...(c.userData || {}), ...(v0 > 0.4 ? { v0 } : {}) };
         const k = animations.findIndex(a => a.name === 'Paseo'); if (k >= 0) animations[k] = c; else animations.push(c); }
     } catch (e) { console.warn('paseo', name, e); }

@@ -20,6 +20,7 @@ const PRUEBAS = [
   ['tools/pelota-estorbo.mjs', [], /Todo correcto/, 'el estorbo entre pelotaris'],
   ['tools/rival-cabeza.mjs', [], /con cabeza/, 'el rival con pensamiento de juego propio'],
   ['tools/pelota-caras.mjs', [], /caras: todo correcto/, 'nadie sale repetido: ni tu compañero ni un rival con la cara del pelotari con el que juegas (22 dic)'],
+  ['tools/aligera-glb.mjs', ['comprueba'], /modelos: sin párpados/, 'los modelos, sin los párpados que el juego no usa: 61 MB de más que el móvil se bajaba (23 dic)'],
   ['tools/pelota-retratos.mjs', [], /retratos: todo correcto/, 'los retratos del marcador y del botillero: centrados, con aire alrededor y todos igual de grandes (23 dic)'],
   ['tools/pelota-gancho.mjs', [], /gancho: todo correcto/, 'el joystick a la derecha: de aire, gancho; tras el bote, cortada al ancho (22 dic); y del cuadro 5 hacia atrás, ni gancho ni volea (23 dic)'],
   ['tools/hora-partido.mjs', [], /hora: todo correcto/, 'la hora del partido: anochece, pero no amanece; dos o tres horas (22 dic)'],
