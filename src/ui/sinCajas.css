@@ -888,11 +888,22 @@ html:root body:not(#sc#sc) .pel-card .rsm .rsm-bts.pel-row { gap: 8px !important
 @media (max-height: 430px) {
   html:root body:not(#sc#sc) .rsm-marca b, html:root body:not(#sc#sc) .rsm-reto > b { font-size: 52px; }
   html:root body:not(#sc#sc) .rsm-datos { margin: 2px 0 6px; } html:root body:not(#sc#sc) .rsm-datos > span { padding: 4px; }
-  html:root body:not(#sc#sc) .rsm-b { padding: 8px 12px; }
+  html:root body:not(#sc#sc) .rsm-b { padding: 10px 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html:root body:not(#sc#sc) .pel-panel:has(.rsm)::before, html:root body:not(#sc#sc) .rsm-b::before { animation: none; }
   html:root body:not(#sc#sc) :is(.rsm-cab, .rsm-k, .rsm-t, .rsm-marca > span, .rsm-marca em, .rsm-reto > b, .rsm-clave, .rsm-datos > span, .rsm-fila, .rsm-xp-cab b, .rsm-q > span), html:root body:not(#sc#sc) .pel-card .rsm .rsm-bts.pel-row { animation: none; }
+}
+/* (23 dic 2026; el autor, en el ordenador: «La información y el texto está muy pegada a la línea que engloba el bloque. Estas cosas
+   son errores que no pueden ocurrir»). Donde hay sitio (ordenador, tableta), cada bloque respira: 16 px arriba y abajo y 20 a los
+   lados, y 12 entre bloques. En el móvil tumbado se queda lo de arriba, que ahí cada píxel cuenta. Lo vigila prueba-final. */
+@media (min-height: 431px) and (min-width: 900px) {
+  html:root body:not(#sc#sc) .rsm-b, html:root body:not(#sc#sc) :is(.rsm-est, .rsm-xp, .rsm-mis) { padding: 16px 20px; }
+  html:root body:not(#sc#sc) .rsm-datos { gap: 12px; margin: 8px 0 12px; } html:root body:not(#sc#sc) .rsm-datos > span { padding: 12px 8px; }
+  html:root body:not(#sc#sc) .rsm, html:root body:not(#sc#sc) .rsm-cu, html:root body:not(#sc#sc) .rsm-col { gap: 12px; }
+  html:root body:not(#sc#sc) .pel-card .rsm .rsm-bts.pel-row { gap: 12px !important; }
+  html:root body:not(#sc#sc) .rsm-clave { padding-top: 12px; }
+  html:root body:not(#sc#sc) .rsm .rsm-cab { padding-left: 20px; }
 }
 
 /* ---------- 28) LA IDENTIDAD DEL RESUMEN, EN LOS RÓTULOS DEL PARTIDO (30 nov 2026; el autor, con su captura del «Final del

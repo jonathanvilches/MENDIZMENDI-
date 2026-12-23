@@ -71,17 +71,24 @@ for (const C of CASOS) {
       }
       if (!fin) { M(`no se llega al resumen (${JSON.stringify(await est()).slice(0, 220)})`); await foto('no-resumen'); }
       else { await p.waitForTimeout(800); await foto('1-resumen');
-        // (EL TEXTO, CON AIRE: ningún texto del resumen a menos de 8 px del borde de su bloque, ni de la tarjeta, ni del aro de foco que el navegador le pone a
+        // (EL TEXTO, CON AIRE: en los bloques del resumen, ningún texto a menos de 16 px de los lados ni de 12 de arriba o de abajo; en botones, casillas y tarjeta, de 8; ni del aro de foco que el navegador le pone a
         // la tarjeta con el teclado. El autor, 23 dic 2026, con una captura del ordenador: «La información y el texto está muy pegada a la línea que engloba
         // el bloque. Estas cosas son errores que no pueden ocurrir». En el ordenador: 1280×720)
-        { const tam = p.viewportSize(); await p.setViewportSize({ width: 1280, height: 720 }); await p.waitForTimeout(400); await p.evaluate(() => document.querySelector('.pel-card')?.focus?.());
+        { const tam = p.viewportSize(); await p.setViewportSize({ width: 1280, height: 720 }); await p.waitForTimeout(1500) /* (al cambiar de tamaño las cifras vuelven a entrar subiendo: se mide cuando ya están quietas) */; await p.evaluate(() => document.querySelector('.pel-card')?.focus?.());
           const pegado = await p.evaluate(() => { const out = [], card = document.querySelector('.pel-card:has(.rsm)'); if (!card) return ['no hay resumen'];
+            // (las entradas que aún estén a medias se llevan a su final: se mide el resumen quieto, vaya como vaya de rápida la máquina)
+            for (const a of card.getAnimations({ subtree: true })) { try { if (isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch { /* sin fin: las luces que giran */ } }
             const cs0 = getComputedStyle(card); if (cs0.outlineStyle !== 'none' && parseFloat(cs0.outlineWidth) > 0 && document.activeElement === card) out.push('la tarjeta lleva aro de foco');
             const cajas = [card, ...card.querySelectorAll('.rsm-b, .rsm-chips button, .pel-go, .rsm-datos > span')];
-            for (const caja of cajas) { const R = caja.getBoundingClientRect(); if (R.width < 4) continue; const w = document.createTreeWalker(caja, NodeFilter.SHOW_TEXT); let n, min = 99, cual = '';
+            for (const caja of cajas) { const R = caja.getBoundingClientRect(); if (R.width < 4) continue; const w = document.createTreeWalker(caja, NodeFilter.SHOW_TEXT); let n, min = 99, cual = '', minV = 99, cualV = '';
               while ((n = w.nextNode())) { if (!n.textContent.trim() || (caja === card && n.parentElement.closest('.rsm-b, button'))) continue; const rg = document.createRange(); rg.selectNodeContents(n);
-                for (const r of rg.getClientRects()) { if (r.width < 2) continue; const d = Math.min(r.left - R.left, R.right - r.right); if (d < min) { min = d; cual = n.textContent.trim().slice(0, 22); } } }
-              if (min < 8) out.push(`${String(caja.className).slice(0, 24) || caja.tagName}: «${cual}» a ${Math.round(min)} px del borde`); }
+                for (const r of rg.getClientRects()) { if (r.width < 2) continue; const d = Math.min(r.left - R.left, R.right - r.right); if (d < min) { min = d; cual = n.textContent.trim().slice(0, 22); } }
+                // (de arriba abajo, con la caja de su etiqueta: la del texto suelto lleva el aire de la letra y engaña)
+                const pe = n.parentElement; if (pe !== caja) { const pr = pe.getBoundingClientRect(), dv = Math.min(pr.top - R.top, R.bottom - pr.bottom); if (pr.height > 2 && dv < minV) { minV = dv; cualV = n.textContent.trim().slice(0, 22); } } }
+              // (los bloques grandes, con 16 px a los lados y 12 arriba y abajo; botones y casillas, con 8)
+              const bloque = caja.matches('.rsm-b'), H = bloque ? 16 : 8, V = bloque ? 12 : 8;
+              if (min < H) out.push(`${String(caja.className).slice(0, 24) || caja.tagName}: «${cual}» a ${Math.round(min)} px del lado`);
+              if (caja !== card && minV < V) out.push(`${String(caja.className).slice(0, 24) || caja.tagName}: «${cualV}» a ${Math.round(minV)} px de arriba o de abajo`); }
             return out; });
           if (pegado.length) M('en el resumen, texto pegado al borde: ' + pegado.slice(0, 4).join(' · ')); await foto('1-resumen-pc'); await p.setViewportSize(tam); await p.waitForTimeout(300); }
         await p.evaluate(() => document.querySelector('[data-pel-cont]')?.click()); }
