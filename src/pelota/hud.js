@@ -95,17 +95,17 @@ const CSS = `
 .pel-cal-ya{border:0;border-radius:999px;padding:8px 18px;background:rgba(255,255,255,.12);color:#fff;font:700 var(--fs-sm)/1 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;box-shadow:none}
 .pel-toss-top{grid-column:1/-1;grid-row:1;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
 .pel-toss-k{display:flex;align-items:center;gap:14px;font:400 var(--fs-2xl)/1 var(--f-display,'MZ Display'),'MZ Texto',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#fff;text-shadow:0 2px 12px rgba(7,2,15,.8);animation:pel-kin .6s ease-out both}
-.pel-toss-k i{display:block;width:clamp(28px,8vw,72px);height:4px;border-radius:2px;background:linear-gradient(90deg,transparent,#5b4bff)}.pel-toss-k i:last-child{background:linear-gradient(90deg,#ff2e88,transparent)}
+.pel-toss-k i{display:block;width:clamp(28px,8vw,72px);height:4px;border-radius:2px;background:linear-gradient(90deg,transparent,#3d7dff)}.pel-toss-k i:last-child{background:linear-gradient(90deg,#ff3350,transparent)}
 .pel-toss-why{margin:0;font:700 var(--fs-sm)/1.3 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#e8dcff;text-shadow:0 1px 6px rgba(7,2,15,.9)}
 /* las cartas de los dos pelotaris (las de la presentación, match.js cartaDe), a cada lado de la chapa, del alto que quepa
    bajo el título, y debajo su color y sus temporadas. La que saca se levanta; la otra se apaga */
 .pel-toss{--tw:clamp(104px,min(calc((100dvh - 172px) / 1.48),26vw),210px)}
-.pel-toss-p{--pc:#5b4bff;grid-row:2/4;align-self:center;justify-self:center;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;
+.pel-toss-p{--pc:#3d7dff;grid-row:2/4;align-self:center;justify-self:center;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;
   transition:transform .35s cubic-bezier(.2,1.4,.4,1),filter .35s,opacity .35s}
 .pel-toss-p .gx-card{--w:var(--tw)!important;pointer-events:none}
 .pel-toss-p>small{font:700 var(--fs-xs)/1.25 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;color:color-mix(in srgb,var(--pc) 45%,#fff);text-shadow:0 1px 6px rgba(7,2,15,.9)}
 .pel-toss-p.azul{grid-column:1;animation:pel-tl .45s ease-out both}
-.pel-toss-p.rojo{--pc:#ff2e88;grid-column:3;animation:pel-tr .45s ease-out both}
+.pel-toss-p.rojo{--pc:#ff3350;grid-column:3;animation:pel-tr .45s ease-out both}
 .pel-toss-p.gana{transform:translateY(-6px) scale(1.06)}
 .pel-toss-p.pierde{opacity:.55;filter:saturate(.5)}
 /* en medio, abajo: el botón y quién saca */
@@ -113,13 +113,13 @@ const CSS = `
 .pel-toss.aire .pel-toss-go{opacity:0;pointer-events:none;transform:scale(.9);transition:opacity .2s,transform .2s}
 .pel-toss-go{animation:pel-kin .5s .35s ease-out both}
 .pel-toss-res{margin:0;min-height:1.1em;font:400 var(--fs-3xl)/1 var(--f-display,'MZ Display'),'MZ Texto',sans-serif;text-transform:uppercase;letter-spacing:.02em;white-space:nowrap}
-.pel-toss-res.azul{color:#c4bcff;text-shadow:0 0 18px rgba(91,75,255,.95),0 2px 6px rgba(7,2,15,.9);animation:pel-res .4s ease-out both}.pel-toss-res.rojo{color:#ffb0d6;text-shadow:0 0 18px rgba(255,46,136,.95),0 2px 6px rgba(7,2,15,.9);animation:pel-res .4s ease-out both}
+.pel-toss-res.azul{color:#bcd4ff;text-shadow:0 0 18px rgba(47,116,255,.95),0 2px 6px rgba(7,2,15,.9);animation:pel-res .4s ease-out both}.pel-toss-res.rojo{color:#ffc2cf;text-shadow:0 0 18px rgba(238,43,72,.95),0 2px 6px rgba(7,2,15,.9);animation:pel-res .4s ease-out both}
 /* la chapa plana de antes, solo si no hay cancha */
 .pel-toss-coin{position:relative;width:104px;height:150px;perspective:600px;display:flex;align-items:flex-end;justify-content:center}
 .pel-toss-coin .coin{position:relative;width:84px;height:84px;margin-bottom:22px;transform-style:preserve-3d;transform:rotateX(70deg)}
 .pel-toss-coin .f{position:absolute;inset:0;border-radius:50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:inset 0 0 0 5px rgba(255,255,255,.4),inset 0 0 0 9px rgba(0,0,0,.15)}
-.pel-toss-coin .f.azul{background:radial-gradient(circle at 35% 30%,#a59cff,#5b4bff 48%,#2a1a9e)}
-.pel-toss-coin .f.rojo{transform:rotateX(180deg);background:radial-gradient(circle at 35% 30%,#ff9cc8,#ff2e88 48%,#9e0f52)}
+.pel-toss-coin .f.azul{background:radial-gradient(circle at 35% 30%,#9cc0ff,#2f74ff 48%,#0b1f66)}
+.pel-toss-coin .f.rojo{transform:rotateX(180deg);background:radial-gradient(circle at 35% 30%,#ff9ca8,#ee2b48 48%,#5c0716)}
 .pel-toss-coin .sh{position:absolute;bottom:8px;left:50%;width:70px;height:12px;margin-left:-35px;border-radius:50%;background:rgba(0,0,0,.45);filter:blur(3px)}
 .pel-toss.aire .coin{animation:pel-flip 1.45s cubic-bezier(.25,.6,.35,1) both}.pel-toss.aire .sh{animation:pel-flipsh 1.45s cubic-bezier(.25,.6,.35,1) both}
 .pel-toss.cae .coin{animation:pel-flip 1.45s cubic-bezier(.25,.6,.35,1) both,pel-land .35s 1.45s ease-out}
@@ -645,7 +645,7 @@ body.alto-contraste .ps-cab,body.alto-contraste .pa-in,body.alto-contraste .pel-
    de golpe tenga el mismo tamaño que el resto, pero que dejada, cortada y golpe, aparte de que tengan el mismo tamaño, sean un poquito más grandes
    que el de sprint»—: había uno grande y tres pequeños. Ahora GOLPE, CORTADA y DEJADA miden lo mismo —--G y --S valen igual— y el ESPRINT, --E, algo
    menos; lo que distingue a cada golpe es su sitio, su color y su palabra) */
-.pel-root .pel-btns{--G:84px;--S:84px;--E:72px;--R:122px;display:block;width:calc(var(--G) / 2 + var(--R) + var(--S) / 2);height:calc(var(--G) / 2 + var(--R) + var(--S) / 2)}
+.pel-root .pel-btns{--G:98px;--S:98px;--E:72px;--R:140px;display:block;width:calc(var(--G) / 2 + var(--R) + var(--S) / 2);height:calc(var(--G) / 2 + var(--R) + var(--S) / 2)}
 .pel-root .pel-btns :is(.pel-bcol,.pel-gcol){display:contents}
 .pel-root .pel-btns .pel-btn{position:absolute;margin:0}
 .pel-root .pel-btns .pel-hit{width:var(--G);height:var(--G);right:0;bottom:0}
@@ -654,7 +654,12 @@ body.alto-contraste .ps-cab,body.alto-contraste .pa-in,body.alto-contraste .pel-
 .pel-root .pel-btns .pel-btn.pel-cut{right:calc(var(--G) / 2 + var(--R) * .7071 - var(--S) / 2);bottom:calc(var(--G) / 2 + var(--R) * .7071 - var(--S) / 2)}
 .pel-root .pel-btns .pel-dejada{right:calc(var(--G) / 2 + var(--R) - var(--S) / 2);bottom:calc(var(--G) / 2 - var(--S) / 2)}
 .pel-root .pel-btns .pel-hit .pel-pw{bottom:calc(100% + var(--R) + var(--S) / 2 - var(--G) / 2 + 12px)}
-@media (max-height:520px){.pel-root .pel-btns{--G:70px;--S:70px;--E:60px;--R:102px}}
+/* (LOS GOLPES, MÁS GRANDES; EL ESPRINT, COMO ESTABA —23 dic 2026; el autor, con la captura del iPhone: «Los botones son muy pequeños» y, al ver que
+   crecían los cuatro, «No más grande el de sprint. Aplica una lógica como el FIFA»—: como en los juegos de fútbol del móvil, el tamaño dice lo que
+   pesa cada botón: los que deciden la jugada —GOLPE, CORTADA y DEJADA—, grandes, de la yema del pulgar para arriba; el que solo se mantiene
+   apretado —ESPRINT—, pequeño, en su esquina. En el móvil tumbado los golpes pasan de 70 a 88 px —un 26 % más— y el esprint sigue en 60; en las
+   pantallas altas, 98 en vez de 84 y el esprint en 72. El arco crece con ellos, para que sigan sin tocarse. tools/prueba-botones.mjs, 1b) */
+@media (max-height:520px){.pel-root .pel-btns{--G:88px;--S:88px;--E:60px;--R:126px}}
 /* (LOS BOTONES A LA IZQUIERDA, para quien juega con la mano izquierda —21 dic 2026, noche; Ajustes, «Botones de golpe»—: el mismo abanico, en espejo, y el
    joystick a la derecha) */
 .pel-root.zurda .pel-stick{left:auto;right:0}
@@ -682,7 +687,6 @@ body.alto-contraste .ps-cab,body.alto-contraste .pa-in,body.alto-contraste .pel-
    CORTADA y DEJADA a 12-14 y ESPRINT a 12. Ahora las cuatro con la misma letra y el mismo tamaño, el que cabe en el botón pequeño; el botón de la
    esquina se distingue por su tamaño y su color, no por gritar más) */
 .pel-root .pel-btns .pel-btn{font-size:var(--fs-sm)}
-@media (max-height:520px){.pel-root .pel-btns .pel-btn{font-size:calc(var(--fs-sm) - 1px)}}
 .pel-root .pel-sprint.on{background:color-mix(in srgb,var(--anillo) 62%,rgba(8,8,16,.42))}
 /* (EL PULSO, SIN REPINTAR. 17 dic 2026, el autor: «justo antes de los golpeos se nota un poco de latencia y lentitud, no va fluido del todo».
    El pulso de GOLPE cuando llega la pelota —y el del ESPRINT al correr— era una sombra que crecía: el iPhone repintaba el botón en cada imagen

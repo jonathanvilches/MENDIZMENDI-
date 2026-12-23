@@ -249,6 +249,12 @@ function retratos(G, key, ch) {
     const espera = () => new Promise(r => setTimeout(r, 30));
     try {
       paso(() => { R3.setRenderTarget(atlas); R3.clear(); if (masc) { R3.setRenderTarget(masc); R3.clear(); } });
+      // (LAS VERSIONES REDUCIDAS, UNA VEZ AL FINAL —23 dic 2026; el autor, desde el iPhone: «va súper lento todo»—: cada dibujo en la imagen de
+      // todos los retratos rehacía entera su pirámide de reducciones —three, al acabar cada render en una imagen con mipmaps—, y son siete
+      // vistas por figura y pose, en la de color y en la de tintes: unas 600 veces una imagen de hasta 16 millones de píxeles, repartidas por
+      // el primer minuto del primer partido —medido: 1.176 dibujos aparte entre el segundo 15 y el 125 del partido en el iPhone emulado—.
+      // Mientras se dibujan, sin reducciones; al acabar, una sola vez. Nadie la usa hasta entonces: el público espera a que esté entera)
+      atlas.texture.generateMipmaps = false; if (masc) masc.texture.generateMipmaps = false;
       for (let f = 0; f < G.length; f++) for (let p = 0; p < G[f].length; p++) {
         await espera();
         const g = G[f][p], mt = pinta(g.userData.map || null, G[f].cami), mc = pinta(null), mm = masc ? pintaM(G[f].tinte, G[f].cami && g.attributes.aRopa) : null;
@@ -269,7 +275,11 @@ function retratos(G, key, ch) {
           } });
         } finally { escena.remove(malla); mt.dispose(); mc.dispose(); mm?.dispose(); }
       }
+      // (y ahora sí, las reducciones: un dibujo vacío en cada imagen, que es lo que hace a three generarlas)
+      atlas.texture.generateMipmaps = true; if (masc) masc.texture.generateMipmaps = true;
+      { const nada = new THREE.Scene(); paso(() => { R3.autoClear = false; for (const rt of [atlas, masc]) if (rt) { rt.scissorTest = false; rt.viewport.set(0, 0, rt.width, rt.height); R3.setRenderTarget(rt); R3.render(nada, camCopia); } }); }
     } finally {
+      atlas.texture.generateMipmaps = true; if (masc) masc.texture.generateMipmaps = true;
       atlas.viewport.set(0, 0, atlas.width, atlas.height); atlas.scissor.copy(atlas.viewport);
       celda.dispose(); copia.geometry.dispose(); copia.material.dispose();
       if (masc) { masc.viewport.set(0, 0, masc.width, masc.height); masc.scissor.copy(masc.viewport); celdaM.dispose(); copiaM.geometry.dispose(); copiaM.material.dispose(); }

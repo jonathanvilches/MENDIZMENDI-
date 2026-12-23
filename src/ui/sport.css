@@ -179,12 +179,15 @@ img.pf-az { background-repeat: no-repeat; background-size: 100% 100%; background
    cinta de arriba decía el equipo. En el panel del partido, «Preparando el partido», el cuadro del torneo y El Circuito, el cuerpo de
    la carta va azul o colorado —también en la Gran final—; la categoría sigue en el filo, las siglas y las cifras —el oro, dorado—. Las estrellas y las leyendas, como
    siempre: no son de ningún lado) */
-:is(.pel-vs, .sb-prep, .tq-duel, .cx-lado, .gf-esc) .gx-card.azul:not(.premium):not(.ley):not(.lock) { --c1: #2f74ff; --c2: #0b1f66; --eq: #3d7dff; }
-:is(.pel-vs, .sb-prep, .tq-duel, .cx-lado, .gf-esc) .gx-card.rojo:not(.premium):not(.ley):not(.lock) { --c1: #ee2b48; --c2: #5c0716; --eq: #ff3350; }
-:is(.pel-vs, .sb-prep, .tq-duel, .cx-lado, .gf-esc) .gx-card.azul.t-oro:not(.premium):not(.ley):not(.lock)::before { background: linear-gradient(160deg, #fff6d6, #ffd166 30%, #12308f 70%, #ffd166); }
-:is(.pel-vs, .sb-prep, .tq-duel, .cx-lado, .gf-esc) .gx-card.rojo.t-oro:not(.premium):not(.ley):not(.lock)::before { background: linear-gradient(160deg, #fff6d6, #ffd166 30%, #8f1228 70%, #ffd166); }
-:is(.pel-vs, .sb-prep, .tq-duel, .cx-lado, .gf-esc) .gx-card.azul:is(.t-bronce, .t-plata):not(.premium):not(.ley):not(.lock) { --ac: #bcd4ff; }
-:is(.pel-vs, .sb-prep, .tq-duel, .cx-lado, .gf-esc) .gx-card.rojo:is(.t-bronce, .t-plata):not(.premium):not(.ley):not(.lock) { --ac: #ffc2cf; }
+/* (Y EN EL SORTEO DEL SAQUE —23 dic 2026; el autor, con la captura de la chapa: «Falta poner rojo y azul en los pelotaris»—: se había quedado
+   fuera de la lista, y allí las dos cartas seguían moradas, con «Azul» y «Colorado» escrito debajo. .pel-toss-p, pelota/hud.js. La prueba:
+   tools/prueba-botones.mjs, 1b) */
+:is(.pel-vs, .sb-prep, .tq-duel, .cx-lado, .gf-esc, .pel-toss-p) .gx-card.azul:not(.premium):not(.ley):not(.lock) { --c1: #2f74ff; --c2: #0b1f66; --eq: #3d7dff; }
+:is(.pel-vs, .sb-prep, .tq-duel, .cx-lado, .gf-esc, .pel-toss-p) .gx-card.rojo:not(.premium):not(.ley):not(.lock) { --c1: #ee2b48; --c2: #5c0716; --eq: #ff3350; }
+:is(.pel-vs, .sb-prep, .tq-duel, .cx-lado, .gf-esc, .pel-toss-p) .gx-card.azul.t-oro:not(.premium):not(.ley):not(.lock)::before { background: linear-gradient(160deg, #fff6d6, #ffd166 30%, #12308f 70%, #ffd166); }
+:is(.pel-vs, .sb-prep, .tq-duel, .cx-lado, .gf-esc, .pel-toss-p) .gx-card.rojo.t-oro:not(.premium):not(.ley):not(.lock)::before { background: linear-gradient(160deg, #fff6d6, #ffd166 30%, #8f1228 70%, #ffd166); }
+:is(.pel-vs, .sb-prep, .tq-duel, .cx-lado, .gf-esc, .pel-toss-p) .gx-card.azul:is(.t-bronce, .t-plata):not(.premium):not(.ley):not(.lock) { --ac: #bcd4ff; }
+:is(.pel-vs, .sb-prep, .tq-duel, .cx-lado, .gf-esc, .pel-toss-p) .gx-card.rojo:is(.t-bronce, .t-plata):not(.premium):not(.ley):not(.lock) { --ac: #ffc2cf; }
 .gx-card.t-oro .gx-st b, .gx-card.t-oro .gx-ovr b { color: #ffe39a; }
 .gx-card.lock { --eq: transparent; }
 /* las estrellas (data/estrellas.js): la carta premium, negra y dorada, con el borde de oro que brilla pasando de lado a lado,

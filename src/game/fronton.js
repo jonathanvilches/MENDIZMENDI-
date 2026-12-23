@@ -961,7 +961,14 @@ function burbujaBotillero(B, texto, vivo = () => false) {
   document.querySelector('.bot-dice')?.remove();
   const el = document.createElement('div'); el.className = 'bot-dice'; el.style.setProperty('--bc', B.camiseta);
   el.innerHTML = `<img alt="" src="${retratoBotillero(B)}"><div><b>${esc(B.nombre)} · ${isEU() ? 'botileroa' : B.girl ? 'botillera' : 'botillero'}</b>${esc(texto)}</div>`;
-  document.body.appendChild(el); void el.offsetWidth; el.classList.add('on');   // (sin esperar al fotograma: con el juego cargado, el siguiente puede tardar)
+  document.body.appendChild(el);
+  // (QUE NO PISE LOS BOTONES —23 dic 2026; el autor, con la captura del iPhone: «La burbuja de conversación se superpone»—: iba centrada abajo y, en
+  // el móvil, su borde derecho quedaba debajo de DEJADA. Con los botones del partido a la vista, la burbuja se queda en el hueco que dejan:
+  // centrada si cabe y, si no, arrimada a ellos con su margen; con los botones a la izquierda, lo mismo al otro lado. tools/prueba-botones.mjs, 1b)
+  try { const bt = document.querySelector('.pel-root .pel-btns'), r = bt && !matchMedia('(hover:hover) and (pointer:fine)').matches ? bt.getBoundingClientRect() : null;
+    if (r && r.width > 8 && r.height > 8) { const W = innerWidth, m = 12, der = r.left + r.width / 2 > W / 2, a = der ? m : r.right + m, b2 = der ? r.left - m : W - m, hueco = b2 - a;
+      if (hueco > 160) { el.style.maxWidth = Math.min(440, W * 0.46, hueco) + 'px'; const w = el.getBoundingClientRect().width, cx = Math.min(b2 - w / 2, Math.max(a + w / 2, W / 2)); el.style.left = cx + 'px'; } } } catch (e) { /* como estaba */ }
+  void el.offsetWidth; el.classList.add('on');   // (sin esperar al fotograma: con el juego cargado, el siguiente puede tardar)
   const t0 = performance.now(), mira = setInterval(() => { if (!el.isConnected) return clearInterval(mira);
     if (vivo() || performance.now() - t0 > 4600) { clearInterval(mira); el.classList.remove('on'); setTimeout(() => el.remove(), 400); } }, 150);
 }

@@ -13,7 +13,7 @@ const R = 0.05, H = 0.008;
 // una cara: el color con su brillo, dos aros, la pelota en medio y el nombre del color arriba (castellano) y abajo (euskera)
 function cara(T, col, es, eu) {
   const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
-  const [claro, medio, oscuro] = col === 'azul' ? ['#b4abff', '#5b4bff', '#22167f'] : ['#ffb3d4', '#ff2e88', '#86093f'];
+  const [claro, medio, oscuro] = col === 'azul' ? ['#a9c6ff', '#2f74ff', '#0b1f66'] : ['#ffb3bd', '#ee2b48', '#5c0716'];   // (el azul y el colorado de las cartas del sorteo, ui/sport.css; 23 dic 2026: «Falta poner rojo y azul»)
   // (la cara de abajo del cilindro tiene el «arriba» al revés que la de arriba: dibujada girada, las dos se leen derechas)
   if (col !== 'azul') { g.translate(S, S); g.rotate(Math.PI); }
   const fondo = g.createRadialGradient(S * 0.36, S * 0.3, S * 0.05, S / 2, S / 2, S * 0.52);

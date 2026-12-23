@@ -64,6 +64,24 @@ for (const C of CONFIGS) {
   for (const x of lista) if (!x.llega) M(`botón «${x.c}» tapado`);
   if (lista.length < 6) M(`solo se ven ${lista.length} botones en el partido`);
   await p.screenshot({ path: `${OUT}/${C.n}-0-partido.jpg`, type: 'jpeg', quality: 70 });
+  // 1b) (23 dic 2026; el autor, con capturas del iPhone: «Falta poner rojo y azul en los pelotaris», «Los botones son muy pequeños», «La burbuja de
+  // conversación se superpone») las cartas del sorteo, azul y colorada; en el móvil, los botones de golpe de 84 px o más —y el esprint, como estaba: «No más grande el de sprint»— y la burbuja del botillero
+  // sin pisar ningún botón
+  // (el sorteo no sale en las pruebas —match.js, vsThenPlay, navigator.webdriver—: se mira la regla, con dos cartas puestas como en él)
+  { const so = await p.evaluate(() => { const h = document.createElement('div'); h.style.cssText = 'position:fixed;left:-999px;top:0';
+      h.innerHTML = '<div class="pel-toss-p azul"><div class="gx-card azul t-plata"></div></div><div class="pel-toss-p rojo"><div class="gx-card rojo t-bronce"></div></div>'; document.body.appendChild(h);
+      const c = [...h.querySelectorAll('.gx-card')].map(e => getComputedStyle(e).getPropertyValue('--c1').trim().toLowerCase()); h.remove(); return c; });
+    if (so[0] !== '#2f74ff') M(`sorteo: la carta del azul no es azul (${so[0]})`); if (so[1] !== '#ee2b48') M(`sorteo: la carta del colorado no es colorada (${so[1]})`); }
+  if (C.touch) {
+    const t = await p.evaluate(() => Object.fromEntries(['hit', 'cut', 'dejada', 'sprint'].map(k => [k, Math.round(document.querySelector('.pel-root .pel-btns .pel-' + k)?.getBoundingClientRect().width || 0)])));
+    if (Math.min(t.hit, t.cut, t.dejada) < 84) M(`botones pequeños en el móvil: golpe ${t.hit}, cortada ${t.cut}, dejada ${t.dejada} px`);
+    if (t.sprint > 64 || t.sprint < 56) M(`el esprint no mide lo de siempre en el móvil (${t.sprint} px; el autor: «No más grande el de sprint»)`);
+    for (let i = 0; i < 90; i++) { const f = (await est()).fase; if (f === 'serveWait' || f === 'point') break; await corre(0.25); }
+    const bu = await p.evaluate(async () => { const Ma = window.__game.pelotaMatch; document.querySelector('.bot-dice')?.remove(); Ma.o.onEvent?.({ type: 'botilleroDice', texto: 'Te ha dejado la pelota muerta. Tras tu golpe, un paso adelante, no atrás.' });
+      await new Promise(r => setTimeout(r, 700)); const e = document.querySelector('.bot-dice'); if (!e) return { sale: false, fase: Ma.game.phase }; const r = e.getBoundingClientRect();
+      const pisa = [...document.querySelectorAll('.pel-root .pel-btns .pel-btn')].filter(x => x.getClientRects().length && getComputedStyle(x).visibility === 'visible').map(x => [String(x.className).replace('pel-btn', '').trim().split(' ')[0], x.getBoundingClientRect()]).filter(([, q]) => q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top).map(([n]) => n);
+      const fuera = r.left < 0 || r.right > innerWidth; e.remove(); return { sale: true, pisa, fuera, r: [Math.round(r.left), Math.round(r.right), Math.round(r.width)] }; });
+    if (!bu.sale) { if (/^(serveWait|point)$/.test(bu.fase)) M('la burbuja del botillero no sale'); else console.log(`  (la burbuja del botillero no se ha podido mirar: fase ${bu.fase})`); } else { if (bu.pisa.length) M(`la burbuja del botillero pisa ${bu.pisa.join(', ')} (${bu.r.join(' ')})`); if (bu.fuera) M(`la burbuja del botillero se sale de la pantalla (${bu.r.join(' ')})`); if (bu.r[2] < 200) M(`la burbuja del botillero queda estrecha (${bu.r[2]} px)`); } }
 
   // 2) descanso cuando saca el rival: queda pedido y lo dice; otra vez, se retira
   await saque('rival', 3); await p.waitForTimeout(300);

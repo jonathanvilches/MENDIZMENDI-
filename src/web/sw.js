@@ -20,11 +20,13 @@ self.addEventListener('install', (e) => {
     await caches.open(CACHE).then(c => Promise.all(['./', './manifest.webmanifest', './herriz-herri/', './herriz-herri/manifest.webmanifest', './herri-pilota/', './herri-pilota/manifest.webmanifest'].map(u => c.add(u).catch(() => {})))).catch(() => {});
     const a = await caches.open(ASSETS);
     // (si ya está en la caché de una versión anterior, se copia en vez de volver a descargarlo)
-    await Promise.all([...KEEP].filter(f => /\.(js|css|woff2)$/.test(f)).map(async f => {
-      const u = new URL('./assets/' + f, self.location).href; if (await a.match(u)) return;
-      const hit = await caches.match(u); if (hit) return a.put(u, hit);
-      return a.add(u).catch(() => {});
-    }));
+    // (DE SEIS EN SEIS, NO TODO A LA VEZ —23 dic 2026; el autor, con el juego recién añadido a la pantalla de inicio del iPhone: «al cargar… va
+    // súper lento todo»—: son casi 2.000 archivos de código —12 MB—, y se pedían todos de golpe justo mientras el juego baja sus modelos y sus
+    // imágenes para arrancar; con la caché vacía —una instalación nueva— competían con él por la conexión. Ahora, como mucho seis a la vez)
+    const cola = [...KEEP].filter(f => /\.(js|css|woff2)$/.test(f)); let i = 0;
+    const uno = async () => { while (i < cola.length) { const u = new URL('./assets/' + cola[i++], self.location).href;
+      try { if (await a.match(u)) continue; const hit = await caches.match(u); if (hit) await a.put(u, hit); else await a.add(u); } catch (er) { /* la siguiente */ } } };
+    await Promise.all(Array.from({ length: 6 }, uno));
   })());
 });
 self.addEventListener('activate', (e) => {
