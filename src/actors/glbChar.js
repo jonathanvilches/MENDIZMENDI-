@@ -2334,7 +2334,11 @@ export class GlbChar {
     const libre = !A.paso[0] && !A.paso[1], medio = !libre && MP && MP.tc < 0.3 ? [0, 1].find(i => A.paso[i] && !A.paso[1 - i] && A.paso[i].t / A.paso[i].dur >= 0.5) : undefined;
     if ((libre || medio !== undefined) && !quietos) {
       const malo = (libre ? [0, 1] : [1 - medio]).filter(i => err[i].d > (MP ? 0.08 : 0.11) || err[i].g > 0.44).sort((i, j) => (err[j].d + err[j].g * 0.25) - (err[i].d + err[i].g * 0.25))[0];
-      if (malo != null) A.paso[malo] = { t: 0, dur: MP ? Math.max(0.1, Math.min(0.22, MP.tc * 0.42)) :   /* (con prisa, pasos cortos de tiempo: que a los dos pies les dé tiempo antes de pegar) */ (0.26 + Math.min(0.12, err[malo].d * 0.4)) * (1 - 0.35 * enGolpe), P0: A.P[malo].clone(), Q0: A.Q[malo].clone(), P1: anim[malo].P.clone(), Q1: (anim[malo].Qm || anim[malo].Q).clone(), suave: enGolpe > 0.05 };
+      if (malo != null) A.paso[malo] = { t: 0, dur: MP ? Math.max(0.1, Math.min(0.22, MP.tc * 0.42)) :   /* (con prisa, pasos cortos de tiempo: que a los dos pies les dé tiempo antes de pegar) */ (0.26 + Math.min(0.12, err[malo].d * 0.4)) * (1 - 0.35 * enGolpe), P0: A.P[malo].clone(), Q0: A.Q[malo].clone(), P1: anim[malo].P.clone(), Q1: (anim[malo].Qm || anim[malo].Q).clone(), suave: enGolpe > 0.05,
+        // (EL SEGUNDO PIE, A RAS DE SUELO —24 dic 2026, tools/prueba-posturas.mjs P10—: si sale con el primero aún en el aire y sube lo mismo, a media zancada los
+        // dos van a 4 o 5 cm del suelo a la vez, y con pocas imágenes por segundo —un móvil lento, la máquina de pruebas cargada— uno de cada veinte golpes se
+        // daba así, sin pisar. Sale arrastrándose: 2 cm como mucho, y siempre hay un pie que no pasa de ahí. SIN=__pasoAlto)
+        bajo: medio !== undefined && !globalThis.__pasoAlto };
     }
     for (let i = 0; i < 2; i++) {
       const B = A.pies[i], an = anim[i]; let alto = 0;
@@ -2344,7 +2348,7 @@ export class GlbChar {
         // dónde estará el cuerpo, y el pie, a medio paso, saltaba con él: 30 cm en una imagen, 46 m/s, o iba y venía 11 cm. El paso va a un sitio que sigue al de
         // verdad poco a poco —siete centésimas—; andando o parado, como siempre, al del momento)
         const kS = (p.suave || enGolpe > 0.05) && p.P1 ? 1 - Math.exp(-Math.max(0, dt) / 0.07) : 1;   // (el paso que empezó pegando, suave hasta que acaba: al soltarse el golpe a medio paso, el pie saltaba al sitio de andar) (p.P1 ||= an.P.clone()).lerp(an.P, kS); (p.Q1 ||= (an.Qm || an.Q).clone()).slerp(an.Qm || an.Q, kS);
-        T.copy(p.P0).lerp(p.P1, s); T.y = an.P.y; QT.copy(p.Q0).slerp(p.Q1, s); alto = Math.sin(Math.PI * u) * 0.065;
+        T.copy(p.P0).lerp(p.P1, s); T.y = an.P.y; QT.copy(p.Q0).slerp(p.Q1, s); alto = Math.sin(Math.PI * u) * (p.bajo ? 0.02 : 0.065);
         if (u >= 1) { A.P[i].copy(p.P1); A.Q[i].copy(p.Q1); A.paso[i] = null; } else { A.P[i].copy(T); A.Q[i].copy(QT); } }
       else { T.copy(A.P[i]); QT.copy(A.Q[i]); }
       // (la altura, la de la animación —talón que sube, rodilla que baja— más lo que sube el pie al dar el paso; y el pie, con su
