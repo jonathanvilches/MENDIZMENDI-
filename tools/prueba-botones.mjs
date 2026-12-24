@@ -17,6 +17,7 @@ for (const C of CONFIGS) {
   const ctx = await b.newContext({ viewport: { width: C.W, height: C.H }, hasTouch: C.touch, isMobile: C.touch });
   const p = await ctx.newPage(); p.on('pageerror', e => errores.push(`${C.n}: ${e.message.slice(0, 200)}`));
   const M = (que) => mal.push(`${C.n}: ${que}`);
+  const VISTO = {};   // (lo que se ha llegado a mirar: una regla que no ha visto nunca lo suyo no ha vigilado nada)
   await p.addInitScript(() => { localStorage.setItem('herrizherri-lang', 'es'); localStorage.setItem('herrizherri-mando-noofrecer', '1'); localStorage.setItem('herrizherri-pelota-repe', '0');
     window.__introDron = window.__entrada = window.__vs = window.__manos = true; });
   // (un partido libre, como lo empieza el autor: Jugar → Partido libre → al frontón)
@@ -58,21 +59,32 @@ for (const C of CONFIGS) {
     if (v.fase === 'rally' && (v.reloj || v.bola)) M(`${donde}: con el tanto en juego se ve ${v.reloj ? 'el reloj' : 'la pelota'}`);
     if (v.bola && !(v.fase === 'serveWait' && v.saco && !v.carrera)) M(`${donde}: el botón de la pelota se ve sin estar esperando para sacar tú (fase ${v.fase}${v.carrera ? ', ya en carrera' : ''}${v.saco ? '' : ', saca el rival'})`);   // (24 dic: «solo cuando vamos a sacar»: ni en la carrera del saque)
     // (Y EN LA LÍNEA DEL MARCADOR —24 dic 2026; el autor: «El menú que has puesto con la pelota y el descanso no me gusta nada, es extremadamente
-    // grande, no sigue nada la línea ni la identidad visual de los marcadores, del marcador contador»—: los botones de arriba, del alto de la barra del
-    // marcador y a su misma altura en la pantalla, con su mismo fondo y pegados uno a otro como sus casillas; nunca más altos ni más anchos que él)
-    const L = await p.evaluate(() => { const ve = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible', top = document.querySelector('.pel-top'), cas = document.querySelector('.ps-cab>b');
-      if (!ve(top) || innerWidth < innerHeight) return null; const T = top.getBoundingClientRect(), B = [...document.querySelectorAll('.pel-rapidos .pr-b')].filter(ve).map(e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return { q: e.classList.contains('pm-btn') ? 'menú' : e.classList.contains('pr-desc') ? 'descanso' : 'pelota', x: r.left, y: r.top, w: r.width, h: r.height, fondo: c.backgroundColor, anim: [e, e.closest('.pr-bola')].some(x => x && getComputedStyle(x).animationName !== 'none' && x.getAnimations().some(a => a.playState === 'running' && !/llama/.test(a.animationName || ''))) }; });   // (entrando —0,28 s, 8 px desde la izquierda—: la pelota lleva la entrada en su caja, .pr-bola, no en el botón)
-      return { T: { y: T.top, h: T.height, w: T.width }, B, fondo: cas ? getComputedStyle(cas).backgroundColor : '' }; });
+    // grande, no sigue nada la línea ni la identidad visual de los marcadores, del marcador contador»—: los botones de arriba, a la altura del marcador
+    // en la pantalla y pegados uno a otro como sus casillas; nunca más anchos que él.
+    // UN POCO MÁS GRANDES Y CON COLOR —el mismo día, por la tarde; el autor: «El menú y el descanso y la adición de pelotas puede ser un poquito más
+    // grande y darle color. Todo en negro no queda muy bien»—: la regla de la mañana era «del mismo alto y con el fondo negro de las casillas». Ahora:
+    // más altos que la barra del marcador —3 px o más— pero nunca más de un tercio (los de 46 px eran «extremadamente grandes»: 1,77 veces), y ninguno
+    // negro ni gris: cada uno con un color de verdad)
+    const L = await p.evaluate(() => { const ve = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible', top = document.querySelector('.pel-top');
+      if (!ve(top) || innerWidth < innerHeight) return null; const T = top.getBoundingClientRect();
+      const color = (c) => { const m = [...((c.backgroundImage !== 'none' ? c.backgroundImage : '') + ' ' + c.backgroundColor).matchAll(/rgba?\((\d+),\s*(\d+),\s*(\d+)/g)].map(x => Math.max(+x[1], +x[2], +x[3]) - Math.min(+x[1], +x[2], +x[3])); return m.length ? Math.max(...m) : 0; };
+      const B = [...document.querySelectorAll('.pel-rapidos .pr-b')].filter(ve).map(e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return { q: e.classList.contains('pm-btn') ? 'menú' : e.classList.contains('pr-desc') ? 'descanso' : 'pelota', x: r.left, y: r.top, w: r.width, h: r.height, color: color(c), anim: [e, e.closest('.pr-bola')].some(x => x && getComputedStyle(x).animationName !== 'none' && x.getAnimations().some(a => a.playState === 'running' && !/llama/.test(a.animationName || ''))) }; });   // (entrando —0,28 s, 8 px desde la izquierda—: la pelota lleva la entrada en su caja, .pr-bola, no en el botón)
+      // (LA BARRA DEL SÚPER GOLPE, PEGADA A LA DEL NOMBRE —24 dic 2026; el autor: «puede estar adherida a la barra del nombre. Así queda todo muchísimo
+      // más integrado y en bloque»—: flotaba 5 px por debajo, más corta que el nombre. Sin hueco con él, de su borde a la casilla de los tantos)
+      const emo = document.querySelector('.ps-emo'), cab = document.querySelector('.pel-side[data-side=you] .ps-cab'), cif = cab?.querySelector('b'); let E = null;
+      if (ve(emo) && cab && cif && getComputedStyle(emo).opacity === '1') { const r = emo.getBoundingClientRect(), k = cab.getBoundingClientRect(), n = cif.getBoundingClientRect(); E = { hueco: r.top - k.bottom, izq: r.left - k.left, der: r.right - n.left, h: r.height, abajo: r.bottom }; }
+      return { T: { y: T.top, h: T.height, w: T.width }, B, E }; });
     if (L && L.B.length) { const r = (n) => Math.round(n * 10) / 10;
-      for (const b of L.B) { if (Math.abs(b.h - L.T.h) > 1) M(`${donde}: el botón de ${b.q} mide ${r(b.h)} px de alto y el marcador ${r(L.T.h)}: tienen que medir lo mismo`);
-        if (Math.abs(b.y - L.T.y) > 1.5) M(`${donde}: el botón de ${b.q} está a ${r(b.y)} px de arriba y el marcador a ${r(L.T.y)}: van a la misma altura`); }
+      for (const b of L.B) { if (b.h < L.T.h + 3 || b.h > L.T.h * 1.34) M(`${donde}: el botón de ${b.q} mide ${r(b.h)} px de alto y el marcador ${r(L.T.h)}: un poco más alto que él (de 3 px a un tercio más)`);
+        if (Math.abs(b.y - L.T.y) > 1.5) M(`${donde}: el botón de ${b.q} está a ${r(b.y)} px de arriba y el marcador a ${r(L.T.y)}: van a la misma altura`);
+        if (b.color < 70 && !b.anim) M(`${donde}: el botón de ${b.q} va en negro o en gris (su color más vivo se separa ${b.color} de 255): cada uno, con color`); }
       const quietos = L.B.filter(b => !b.anim).sort((a, b) => a.x - b.x); for (let i = 1; i < quietos.length; i++) if (Math.abs(quietos[i].x - (quietos[i - 1].x + quietos[i - 1].w)) > 1) M(`${donde}: entre ${quietos[i - 1].q} y ${quietos[i].q} hay ${r(quietos[i].x - quietos[i - 1].x - quietos[i - 1].w)} px: van pegados, como las casillas del marcador`);
-      const ancho = L.B.reduce((a, b) => a + b.w, 0); if (ancho > L.T.w * 0.75) M(`${donde}: los botones de arriba ocupan ${r(ancho)} px y el marcador ${r(L.T.w)}: nunca más de tres cuartos de él`);
-      // (el fondo, ya quieto: al cerrarse la pausa el botón vuelve a su color en 0,18 s —su transición—, y leído en ese instante aún da el de «abierto». Si no
-      // coincide, se espera a que acabe y se vuelve a leer; medido con ratón de verdad el 24 dic: a la décima de segundo ya es el suyo)
-      const menu = L.B.find(b => b.q === 'menú'); if (menu && L.fondo && menu.fondo !== L.fondo && !s.menu) { await p.waitForTimeout(350);
-        const f2 = await p.evaluate(() => { const e = document.querySelector('.pel-rapidos .pm-btn'); return e && !document.querySelector('.pel-menu.on') && !e.matches(':hover, :active, :focus-visible') ? getComputedStyle(e).backgroundColor : null; });   // (con el ratón encima lleva su realce: no cuenta)
-        if (f2 && f2 !== L.fondo) M(`${donde}: el botón del menú no lleva el fondo de las casillas del marcador (${f2} y ${L.fondo})`); } }
+      const ancho = L.B.reduce((a, b) => a + b.w, 0); if (ancho > L.T.w * 0.75) M(`${donde}: los botones de arriba ocupan ${r(ancho)} px y el marcador ${r(L.T.w)}: nunca más de tres cuartos de él`); }
+    if (L?.E) { const E = L.E, r = (n) => Math.round(n * 10) / 10; VISTO.emo = (VISTO.emo || 0) + 1;
+      if (Math.abs(E.hueco) > 0.6) M(`${donde}: la barra del súper golpe está a ${r(E.hueco)} px de la barra del nombre: va pegada a ella, sin hueco`);
+      if (Math.abs(E.izq) > 1 || Math.abs(E.der) > 1) M(`${donde}: la barra del súper golpe no va de punta a punta del nombre (${r(E.izq)} px por la izquierda, ${r(E.der)} hasta la casilla de los tantos)`);
+      if (E.h < 4 || E.h > 8) M(`${donde}: la barra del súper golpe mide ${r(E.h)} px de alto: de 4 a 8`);
+      const bajo = L.B.filter(b => !b.anim).map(b => b.y + b.h); if (bajo.length && Math.abs(bajo[0] - E.abajo) > 1.5) M(`${donde}: los botones de arriba acaban a ${r(bajo[0])} px y tu nombre con su barra a ${r(E.abajo)}: los dos bloques miden lo mismo`); }
     return s; };
   // (hasta que se juega de verdad: con la salida entera —la fila, el saludo, la espera a los comentaristas, que puede llegar a 24 s, y la
   // chapa— 40 s de juego no siempre bastan: el 20 dic la parte del ratón empezó a mirar botones con la chapa aún en el suelo. Hasta 120 s,
@@ -196,6 +208,7 @@ for (const C of CONFIGS) {
   await p.screenshot({ path: `${OUT}/${C.n}-5-azar.jpg`, type: 'jpeg', quality: 70 });
   // (lo que haya tenido que arreglar el vigía del partido también cuenta: si salta, algo se ha atascado)
   for (const v of (await est()).vigia) M(`vigía: ${v.slice(0, 160)}`);
+  if (!VISTO.emo) M('la barra del súper golpe no se ha visto ni una vez en todo el partido: su regla no ha mirado nada');
   console.log(C.n, 'hecho');
   await ctx.close();
 }

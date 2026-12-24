@@ -68,15 +68,21 @@ const CSS = `
 @keyframes pel-repin{from{opacity:0;transform:translateX(-24px)}}@keyframes pel-rec{50%{opacity:.25}}
 /* la cortinilla de la repetición (23 dic 2026; match.js, cortinilla): una franja inclinada, a rayas con los colores del juego —dorado, rosa, magenta,
    violeta y el azul del marcador; antes casi toda oscura: el autor, el mismo día, «más colorida, no tan oscura… de colores del juego»— y una pelota en
-   medio, que cruza la pantalla. Entra hasta tapar (.3 s) y se queda; con .fuera, sigue y sale por el otro lado. .sale: al revés, de derecha a izquierda */
-.pel-wipe{--d:1;position:absolute;inset:0;z-index:9;overflow:hidden;pointer-events:none}
-.pel-wipe.sale{--d:-1}
-.pel-wipe i{position:absolute;top:-12%;bottom:-12%;left:-30%;width:160%;background:linear-gradient(90deg,#ffd36a 0 2%,#ff2bd6 2% 6%,#e0147e 6% 26%,#8a2be2 26% 39%,#3f37e8 39% 61%,#8a2be2 61% 74%,#e0147e 74% 94%,#ff2bd6 94% 98%,#ffd36a 98%);transform:skewX(-14deg);animation:pel-wipe-e .3s cubic-bezier(.2,.7,.3,1) both;will-change:transform}
+   medio, que cruza la pantalla. Entra hasta tapar (.3 s) y se queda; con .fuera, sigue y sale por el otro lado. .sale: al revés, de derecha a izquierda.
+   LAS FRANJAS, DE GRANDE A PEQUEÑA (24 dic 2026; el autor: «no que todos los rectángulos aparezcan del mismo tamaño, que de grande vayan a pequeños,
+   esa animación»): eran simétricas —20, 13, 22, 13, 20— y parecían todas iguales. Ahora la que va delante es la mayor y cada una que la sigue es más
+   estrecha que la anterior —86, 19, 12, 7,5 y 5 centésimas del ancho de la pantalla—, y detrás, una cola de rayas cada vez más finas, de 3 a 0,7.
+   Tapando, se ve de un lado a otro: la magenta, media pantalla, y luego violeta, azul, rosa y oro, cada vez menos. --g es hacia dónde mira: la grande,
+   siempre delante. De pie o casi cuadrada la pantalla, menos inclinada: el pico de la esquina no cabe en la cola. Lo vigila prueba-repe */
+.pel-wipe{--d:1;--g:270deg;--sk:-14deg;position:absolute;inset:0;z-index:9;overflow:hidden;pointer-events:none}
+.pel-wipe.sale{--d:-1;--g:90deg}
+@media (max-aspect-ratio:4/3){.pel-wipe{--sk:-8deg}}@media (max-aspect-ratio:1/1){.pel-wipe{--sk:-5deg}}
+.pel-wipe i{position:absolute;top:-12%;bottom:-12%;left:-30%;width:160%;background:linear-gradient(var(--g),#e0147e 0% 53.75%,#8a2be2 53.75% 65.625%,#3f37e8 65.625% 73.125%,#ff2bd6 73.125% 77.812%,#ffd36a 77.812% 80.938%,#e0147e 80.938% 82.812%,#8a2be2 82.812% 84.312%,#3f37e8 84.312% 85.562%,#ff2bd6 85.562% 86.562%,#ffd36a 86.562% 87.375%,#8a2be2 87.375% 88%,#e0147e 88% 88.438%,transparent 88.438%);transform:skewX(var(--sk));animation:pel-wipe-e .3s cubic-bezier(.2,.7,.3,1) both;will-change:transform}
 .pel-wipe svg{position:absolute;inset:0;margin:auto;width:clamp(64px,22vh,132px);height:clamp(64px,22vh,132px);animation:pel-wipe-pe .3s cubic-bezier(.2,.7,.3,1) both;will-change:transform}
 .pel-wipe.fuera i{animation:pel-wipe-f .34s cubic-bezier(.7,0,.8,.4) both}
 .pel-wipe.fuera svg{animation:pel-wipe-pf .34s cubic-bezier(.7,0,.8,.4) both}
-@keyframes pel-wipe-e{from{transform:translateX(calc(var(--d) * -112%)) skewX(-14deg)}}
-@keyframes pel-wipe-f{to{transform:translateX(calc(var(--d) * 112%)) skewX(-14deg)}}
+@keyframes pel-wipe-e{from{transform:translateX(calc(var(--d) * -112%)) skewX(var(--sk))}}
+@keyframes pel-wipe-f{to{transform:translateX(calc(var(--d) * 112%)) skewX(var(--sk))}}
 @keyframes pel-wipe-pe{from{transform:translateX(calc(var(--d) * -110vw)) rotate(calc(var(--d) * -320deg))}}
 @keyframes pel-wipe-pf{to{transform:translateX(calc(var(--d) * 110vw)) rotate(calc(var(--d) * 320deg))}}
 @media (prefers-reduced-motion:reduce){.pel-wipe{display:none}}
@@ -762,15 +768,20 @@ body.alto-contraste .pel-root .pel-btn::before{display:none}
 .ps-aro.mid .a-en{stroke:#ff8a3d}.ps-aro.low .a-en{stroke:#ff4d6d;animation:pel-sen .5s ease-in-out infinite alternate}@keyframes pel-sen{to{opacity:.3}}
 .ps-cara{position:absolute;inset:14%;border-radius:50%;overflow:hidden;background:var(--ac)}
 .pel-side .ps-cara img,.pel-side .ps-cara svg{position:absolute;left:50%;top:0;height:262%;width:auto;max-width:none;transform:translateX(-50%)}
-/* (la barrita: del borde del aro al de las cifras, con el mismo margen a los dos lados; la ★ y la raya, en la misma línea) */
-.pel-side{position:relative}
-.ps-emo{position:absolute;left:calc(100% - var(--psw) + 20px);right:calc(var(--cw) + 10px);top:calc(100% + 5px);height:10px;display:flex;align-items:center;gap:5px;transition:opacity .2s}.ps-emo[hidden]{display:none}
+/* (LA BARRA DEL SÚPER GOLPE, PEGADA A LA DEL NOMBRE —24 dic 2026; el autor: «La barra que se llena para generar el superpelotazo puede estar
+   adherida a la barra del nombre. Así queda todo muchísimo más integrado y en bloque»—: flotaba 5 px por debajo, con su ★ delante y un margen a
+   cada lado. Ahora es el borde de abajo de tu nombre: sin hueco, del principio de la barra a la casilla de los tantos, con su mismo fondo, y se
+   llena en rosa de izquierda a derecha (en oro si tu nombre es el rosa). Sin ★: llena, late y GOLPE pasa a «SÚPER». Con ella, tu lado del marcador mide lo mismo que los
+   botones de arriba. Lo vigila prueba-botones) */
+.pel-side{position:relative}.pel-root{--emo:6px}
+.ps-emo{position:absolute;left:calc(100% - var(--psw));right:var(--cw);top:100%;height:var(--emo);overflow:hidden;background:rgba(10,4,26,.92);transition:opacity .2s}.ps-emo[hidden]{display:none}
 .pel-root.calling .ps-emo{opacity:0}
-.ps-emo .ps-ico{flex:none;display:block;width:10px;height:10px;color:#ff5cc0;filter:drop-shadow(0 1px 1px rgba(7,2,15,.6))}
-.ps-emo>i{position:relative;flex:1;height:4px;border-radius:2px;overflow:hidden;background:rgba(10,4,26,.62);box-shadow:0 0 0 1px rgba(10,4,26,.35)}
-.ps-emo u{position:absolute;inset:0;border-radius:inherit;background:#ff3fb4;transform:scaleX(0);transform-origin:left;transition:transform .35s cubic-bezier(.22,1,.36,1)}
-.ps-emo.sube .ps-ico{animation:ps-salta .45s cubic-bezier(.22,1,.36,1)}.ps-emo.sube>i::after{content:'';position:absolute;inset:0;background:#fff;opacity:0;animation:ps-brilla .5s ease-out}@keyframes ps-salta{35%{transform:scale(1.75);color:#ffd25a}}@keyframes ps-brilla{0%{opacity:.75}100%{opacity:0}}
-.ps-emo.llena .ps-ico{color:#ffd25a}.ps-emo.llena u{animation:ps-llena .6s ease-in-out infinite alternate}@keyframes ps-llena{from{background:#ff3fb4}to{background:#ffd25a}}
+.ps-emo>i{position:absolute;inset:0 0 1px}
+.ps-emo{--ef:#ff3fb4;--el:#ffd25a}.pel-red .ps-emo{--ef:#ffd25a;--el:#fff}   /* (rosa bajo el nombre azul; bajo el nombre rosa, en oro: que no se funda con él) */
+.ps-emo u{position:absolute;inset:0;background:var(--ef);transform:scaleX(0);transform-origin:left;transition:transform .35s cubic-bezier(.22,1,.36,1)}
+.ps-emo.sube>i::after{content:'';position:absolute;inset:0;background:#fff;opacity:0;animation:ps-brilla .5s ease-out}@keyframes ps-brilla{0%{opacity:.75}100%{opacity:0}}
+.ps-emo.llena u{animation:ps-llena .6s ease-in-out infinite alternate}@keyframes ps-llena{from{background:var(--ef)}to{background:var(--el)}}
+body.alto-contraste .ps-emo{background:#160736}
 .pel-tanto>b{font-size:20px}.pel-tanto{inset:0 calc(var(--aro)/2)}   /* (la franja del tanto, de aro a aro: sus esquinas asomaban por detrás) */
 /* (a cuántos tantos: una pestañita colgada del centro, solo entre tanto y tanto —en el peloteo se quita—) */
 .pel-root .pel-mid{right:auto;left:50%;top:100%;height:17px;min-width:calc(var(--cw)*2);padding:0 6px;border-radius:0 0 6px 6px;background:#0c051e;box-shadow:none;font-size:11px;letter-spacing:.03em;transform:translateX(-50%);transition:opacity .2s}
@@ -783,7 +794,7 @@ body.alto-contraste .pel-root .pel-btn::before{display:none}
 .pel-root .pel-btn.pel-hit.super{background:linear-gradient(135deg,#ffd25a 0%,#ff9a3c 42%,#ff3fb4 100%)}
 .pel-root .pel-hit.super .pel-hl{text-shadow:0 1px 3px rgba(60,10,40,.85)}
 .pel-root .pel-hit.super>.pel-pulso{box-shadow:0 0 0 7px rgba(255,210,90,.8);animation:pel-pulso .6s infinite alternate}
-@media (prefers-reduced-motion:reduce){.ps-emo.llena u,.ps-emo.sube .ps-ico,.ps-emo.sube>i::after,.ps-aro.low .a-en{animation:none}.pel-root .pel-hit.super>.pel-pulso{animation:none;opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ps-emo.llena u,.ps-emo.sube>i::after,.ps-aro.low .a-en{animation:none}.pel-root .pel-hit.super>.pel-pulso{animation:none;opacity:1;transform:none}}
 .pel-root .pel-call{--sk:0deg;padding-left:34px}
 .pel-root .pel-call::before{background:rgba(10,4,26,.94);box-shadow:none}
 .pel-root .pel-call::after{left:0;width:10px;box-shadow:none}
@@ -1003,6 +1014,19 @@ body.alto-contraste .pel-top{background:#160736;border-top-color:#cdb8ff;box-sha
 .pr-aviso small{font:600 var(--fs-xs)/1.25 var(--f-ui,'MZ Texto'),sans-serif;color:#e6def7}.pr-aviso small:empty{display:none}
 @media (max-aspect-ratio:1/1){.pr-aviso{left:calc(100% + 10px);top:0}}
 .pel-menu.on .pm-btn,.pr-bola.on .pr-bbtn{background:#2f1a68}.pr-bola.on .pr-bbtn .pr-fl{transform:rotate(180deg)}
+/* (UN POCO MÁS GRANDES Y CON COLOR —24 dic 2026, tarde; el autor: «El menú y el descanso y la adición de pelotas puede ser un poquito más grande y
+   darle color. Todo en negro no queda muy bien»—: eran casillas casi negras de 26 px. Siguen siendo una barra de casillas pegadas, a la altura del
+   marcador, pero 6 px más altas —lo que mide tu nombre con la barra del súper golpe debajo— y con los colores del juego: el menú y el descanso, en
+   violeta (el menú, un tono más hondo), y la pelota, del rosa al violeta de la portada. Abierto o apretado, del magenta al violeta. La letra
+   blanca y el número de oro pasan de 4,5:1 y 3:1 sobre todos ellos. Lo vigila prueba-botones: más altos que el marcador pero nunca más de un
+   tercio, y ninguno en negro) */
+.pr-b{height:calc(var(--mh,26px) + var(--emo,6px));min-width:calc(var(--mh,26px) + 16px);padding:0 11px;gap:7px;font-size:14px;background:linear-gradient(180deg,#5f35e6,#4c25c9)}   /* (#5f35e6 y no más claro: el número de oro del descanso, a 4,7:1) */
+.pr-b img,.pr-b svg{width:18px;height:18px}.pr-b svg.pr-fl{width:10px;height:10px;opacity:.9}.pr-n{font-size:20px}
+.pel-menu .pm-btn{background:linear-gradient(180deg,#5630dc,#3c1ca8)}.pr-bbtn{background:linear-gradient(100deg,#c626a6,#7b2ff7)}
+.pr-desc,.pr-bbtn{box-shadow:inset 1px 0 0 rgba(255,255,255,.3)}
+.pr-b:hover,.pr-b:focus-visible{background:linear-gradient(180deg,#7d54ff,#5a30dc)}.pr-b:active,.pel-menu.on .pm-btn,.pr-bola.on .pr-bbtn{background:linear-gradient(100deg,#d81fa0,#7b2ff7)}
+.pr-desc.pedido{background:#ffd36a;color:#1a1204}
+@media (min-width:1240px){.pr-b{font-size:16px;padding:0 13px;gap:8px}.pr-b img,.pr-b svg{width:20px;height:20px}.pr-b svg.pr-fl{width:11px;height:11px}.pr-n{font-size:23px}}
 /* (el desplegable de la pelota: debajo de su botón, con la pista de qué se puede hacer y una fila por pelota) */
 .pr-bhoja{display:none;position:absolute;left:0;top:calc(100% + 8px);z-index:5;width:max-content;min-width:200px;max-width:min(300px,calc(100vw - 32px));padding:10px;border-radius:8px;background:rgba(12,5,30,.96);box-shadow:0 12px 30px rgba(0,0,0,.45);flex-direction:column;gap:6px;color:#fff}
 .pr-bola.on .pr-bhoja{display:flex}
@@ -1024,7 +1048,6 @@ body.alto-contraste .pr-b{background:#0b0e12;box-shadow:inset 0 0 0 1px #fff}bod
 `;
 const BOLA = bolaSVG();
 // (la llama de las rachas)
-const ESTRELLA_SUPER = '<svg class="ps-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 5.95 6.55.78-4.83 4.5 1.26 6.47L12 17.1l-5.83 3.2 1.26-6.47L2.6 9.33l6.55-.78z" fill="currentColor"/></svg>';   // (la estrella del súper golpe)
 const LLAMA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 3.5 4.5 5.5 4.5 10a4.5 4.5 0 0 1-9 0c0-2 1-3.5 2-4.5.2 1.6 1 2.6 2 3 0-3 .5-5.5.5-8.5z" fill="currentColor"/></svg>';   // (la pelota de verdad, en dibujo: pelota/bola.js)
 
 /** Mete en la página los estilos del partido (una vez). La pasaka (src/game/pasaka3d.js) usa la misma interfaz. */
@@ -1046,7 +1069,7 @@ export class PelotaHud {
     { let golpe = false; try { golpe = localStorage.getItem(clave('pelota-esquina')) === 'golpe'; } catch (e) { /* de serie */ } if (!golpe) r.classList.add('esq-esp'); }
     r.innerHTML = `
       <div class="pel-top"><div class="pel-score">
-        <div class="pel-side ${cols.you === 'rojo' ? 'pel-red' : 'pel-blue'}" data-side="you"><div class="ps-aros"></div><div class="ps-cab"><i class="pel-serve" data-pel-s="you"></i><span>${esc(short(names.you))}</span><i class="ps-racha" data-pel-r="you"></i><b data-pel-n="you">0</b></div><div class="ps-emo" role="img" aria-label="${esc(txt.superTxt?.boton || 'Súper golpe')}" title="${esc(txt.superTxt?.boton || 'Súper golpe')}" hidden>${ESTRELLA_SUPER}<i><u></u></i></div></div>
+        <div class="pel-side ${cols.you === 'rojo' ? 'pel-red' : 'pel-blue'}" data-side="you"><div class="ps-aros"></div><div class="ps-cab"><i class="pel-serve" data-pel-s="you"></i><span>${esc(short(names.you))}</span><i class="ps-racha" data-pel-r="you"></i><b data-pel-n="you">0</b></div><div class="ps-emo" role="img" aria-label="${esc(txt.superTxt?.boton || 'Súper golpe')}" title="${esc(txt.superTxt?.boton || 'Súper golpe')}" hidden><i><u></u></i></div></div>
         <div class="pel-mid" data-pel-mid></div>
         <div class="pel-side ${cols.rival === 'azul' ? 'pel-blue' : 'pel-red'}" data-side="rival"><div class="ps-cab"><b data-pel-n="rival">0</b><i class="ps-racha" data-pel-r="rival"></i><span>${esc(short(names.rival))}</span><i class="pel-serve" data-pel-s="rival"></i></div><div class="ps-aros"></div></div>
         <div class="pel-tanto" aria-hidden="true"><u></u><i></i><b></b></div>
@@ -1304,7 +1327,7 @@ export class PelotaHud {
     const b = this._hb ||= this.$('.pel-hit'), e = this._emoEl ||= this.$('.ps-emo'); if (!b || !e) return;
     const k = v == null ? 'no' : Math.round(Math.min(1, v) * 50) + (listo ? 'L' : ''); if (this._emoK === k) return; this._emoK = k;
     const L = !!listo && v != null, T = this.txt.superTxt?.boton || 'Súper golpe';
-    // (cada golpe tuyo que la llena, un latido: la ★ salta y la barra se enciende un instante. Es lo que cuenta la emoción desde que la grada ya no se
+    // (cada golpe tuyo que la llena, un latido: la barra se enciende un instante. Es lo que cuenta la emoción desde que la grada ya no se
     // levanta a dar palmas; el autor, 22 dic 2026)
     if (v != null && v > (this._emoV ?? v) + 0.004) { e.classList.remove('sube'); void e.offsetWidth; e.classList.add('sube'); } this._emoV = v;
     e.hidden = v == null; e.classList.toggle('llena', L);

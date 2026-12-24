@@ -1261,7 +1261,7 @@ export class PelotaMatch {
   }
   paseIK(who, side, RP) {
     const T = this.T, g = this.game, R = side.rig?.char?.root; if (!R || !this.court?.group) return;
-    const B = (this.paseB ||= {})[who] ||= (() => { const o = {}; R.traverse(b => { if (b.isBone) for (const n of ['RightArm', 'RightForeArm', 'RightHand', 'LeftArm']) if (!o[n] && new RegExp(n + '$').test(b.name)) o[n] = b; }); return o; })();
+    const B = (this.paseB ||= {})[who] ||= (() => { const o = {}; R.traverse(b => { if (b.isBone) for (const n of ['RightArm', 'RightForeArm', 'RightHand', 'LeftArm', 'RightHandIndex1', 'RightHandMiddle1', 'RightHandPinky1']) if (!o[n] && new RegExp(n + '$').test(b.name)) o[n] = b; }); return o; })();
     const { RightArm: arm, RightForeArm: fore, RightHand: hand } = B; if (!arm || !fore || !hand) return;
     const F = RP.r, G = Math.PI / 180, ease = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
     // (el ángulo del brazo, sobre la horizontal hacia el que saca —negativo, hacia abajo—, y cuánto manda sobre la animación)
@@ -1272,7 +1272,9 @@ export class PelotaMatch {
       ang = s < 0.4 ? (-85 - 40 * ease(s / 0.4)) * G : (-125 + 87 * Math.pow(ease((s - 0.4) / 0.6), 1.25)) * G;
       w = ease(s / 0.25); }
     else { const q = F.q; ang = (-38 + 30 * ease(q / 0.3)) * G; w = 1 - ease((q - 0.12) / 0.3); }   // (el brazo sigue hasta casi la horizontal y se suelta)
-    if (!(w > 0.01)) return;
+    // (el giro de la palma se deshace más despacio que el balanceo: la mano se queda abierta hacia arriba un momento y vuelve mientras baja el brazo)
+    const wT = F.fase === 'balancea' ? w : 1 - ease((F.q - 0.2) / 0.5);
+    if (!(w > 0.01) && !(wT > 0.01)) return;
     const V = this.paseV2 ||= { a: new T.Vector3(), b: new T.Vector3(), h: new T.Vector3(), d: new T.Vector3(), l: new T.Vector3(), q: new T.Quaternion(), q2: new T.Quaternion(), q3: new T.Quaternion(), I: new T.Quaternion() };
     // (hacia el que saca, en horizontal y en el mundo)
     const P = g.players[who], S = g.players[RP.sv]; if (!P || !S) return;
@@ -1295,6 +1297,27 @@ export class PelotaMatch {
     gira(arm, fore, V.d);
     // (el antebrazo, apenas doblado: unos 12° más hacia arriba que el brazo, como un brazo suelto que balancea)
     const a2 = ang + 12 * G, d2 = (V.e ||= new T.Vector3()).copy(V.h).multiplyScalar(Math.cos(a2)).setY(Math.sin(a2)); d2.x += fueraX * abre(a2) * 0.8; d2.z += fueraZ * abre(a2) * 0.8; d2.normalize(); gira(fore, hand, d2);
+    // LA PALMA, HACIA ARRIBA (24 dic 2026; el autor: «cuando el rival nos pasa la pelota antes del saque, la pelota la pasa con la palma de la mano
+    // mirando hacia abajo. Y nosotros, cuando pasamos una pelota, la solemos pasar con la palma mirando hacia arriba»). El balanceo solo apuntaba el
+    // brazo y el antebrazo; la mano se quedaba como la traía la animación, con el dorso por delante. Ahora el brazo gira sobre sí mismo como al lanzar
+    // algo por debajo: la palma mira siempre hacia donde va el balanceo —colgando, hacia el que saca; al soltarla, hacia arriba y hacia él—, con la
+    // pelota encima. El giro se reparte: parte en el hombro (el brazo entero, hasta 60°) y el resto en el antebrazo, como en un brazo de verdad; y
+    // siempre por el lado de la supinación —el pulgar hacia fuera—, nunca por el otro. Lo vigila prueba-posturas (PA1)
+    const { RightHandIndex1: di, RightHandMiddle1: dm, RightHandPinky1: dp } = B;
+    if (di && dm && dp && !globalThis.__paseSinPalma) {
+      const X = this.paseX ||= { n: new T.Vector3(), t: new T.Vector3(), e: new T.Vector3(), c: new T.Vector3(), p: new T.Vector3(), q: new T.Quaternion(), q2: new T.Quaternion() };
+      // (cuánto falta: el ángulo, alrededor del antebrazo, de la palma a su sitio; + es supinar)
+      const falta = () => { R.updateMatrixWorld(true); fore.getWorldPosition(V.a); hand.getWorldPosition(V.b); X.e.subVectors(V.b, V.a).normalize();
+        dm.getWorldPosition(X.c).sub(V.b); di.getWorldPosition(X.n); dp.getWorldPosition(X.p); X.n.sub(X.p); X.n.crossVectors(X.c, X.n).negate();
+        X.n.addScaledVector(X.e, -X.n.dot(X.e)); if (X.n.lengthSq() < 1e-10) return 0; X.n.normalize();
+        X.t.copy(V.h).multiplyScalar(-X.e.y).setY(X.e.dot(V.h)); X.t.addScaledVector(X.e, -X.t.dot(X.e));   // (el antebrazo, girado un cuarto de vuelta hacia arriba en el plano del balanceo) if (X.t.lengthSq() < 1e-10) return 0; X.t.normalize();
+        let f = Math.atan2(X.e.dot(X.c.crossVectors(X.n, X.t)), X.n.dot(X.t)); if (f < -Math.PI / 2) f += 2 * Math.PI; return f; };
+      const tuerce = (b, c, f) => { b.getWorldPosition(V.a); c.getWorldPosition(V.b); X.q.setFromAxisAngle(V.b.sub(V.a).normalize(), f * ease(Math.max(0, wT)));
+        b.getWorldQuaternion(V.q3); V.q3.premultiply(X.q); b.parent.getWorldQuaternion(X.q2); b.quaternion.copy(X.q2.invert().multiply(V.q3)); b.updateMatrixWorld(true); };
+      const f0 = falta(); tuerce(arm, fore, Math.max(-0.5, Math.min(60 * G, f0 * 0.4)));
+      const f1 = falta(); tuerce(fore, hand, Math.max(-0.5, Math.min(130 * G, f1)));
+      if (globalThis.__paseDbg) globalThis.__paseDbg.push({ who, fase: F.fase, s: F.s ?? F.q, f0: f0 / G, f1: f1 / G, w: wT });
+    }
     if (conBola) { hand.updateMatrixWorld(true); bw.copy(V.l).applyMatrix4(hand.matrixWorld); }
   }
   // (su cámara: mientras se acercan, abierta desde el fondo; ya juntos, de lado y a la altura del pecho, con los dos de perfil)
@@ -3668,7 +3691,7 @@ export class PelotaMatch {
       (this.recSt ||= {})[who] = st;
       if (side.animate) side.animate(side.obj, st, dt); else basicAnimate(side.obj, st, dt, this.t);
       if (this.cere?.manos) this.manoIK(who, side, dt);   // (al final del partido, la mano derecha al apretón: manosFin)
-      { const RPx = this.ritoInfo(); if (RPx && who === RPx.quien && (RPx.r.fase === 'balancea' || (RPx.r.fase === 'pasa' && RPx.r.q < 0.45))) this.paseIK(who, side, RPx); }   // (el balanceo del pase antes del saque)
+      { const RPx = this.ritoInfo(); if (RPx && who === RPx.quien && (RPx.r.fase === 'balancea' || (RPx.r.fase === 'pasa' && RPx.r.q < 0.72))) this.paseIK(who, side, RPx); }   // (el balanceo del pase antes del saque)
       // (sentado en el descanso: la postura va encima de su animación, quieto en su silla; sin beber ni secarse, que no
       // quedaba bien: el autor, 25 de noviembre de 2026)
       if (D) {

@@ -62,4 +62,29 @@ for (const r of res || []) { console.log(`repetición: ${r.n} imágenes de ${r.f
   if (!VIEJA) { if (!r.entra) M('la repetición empieza sin su cortinilla de entrada'); if (!r.sale) M('al saltar la repetición no sale la cortinilla de salida');
     if (!r.sigue || !r.acaba || r.ps < 10 || r.ps > 30) M(`la repetición no sale con su cortinilla en unas tres décimas: ${r.sigue ? '' : 'se corta de golpe; '}${r.acaba ? '' : 'no acaba; '}${r.ps} imágenes`); } }
 { const regla = await p.evaluate(() => window.__rp?.regla || ['sin medir']).catch(() => ['sin página']); console.log('qué tantos se repiten:', regla.length ? regla.join(' | ') : 'bien, los diez casos'); for (const x of regla) M('tantos muy buenos: ' + x); }
+// Y LAS FRANJAS DE LA CORTINILLA, DE GRANDE A PEQUEÑA (24 dic 2026; el autor: «no que todos los rectángulos aparezcan del mismo tamaño, que de grande vayan
+// a pequeños, esa animación»): eran simétricas —20, 13, 22, 13, 20— y parecían iguales. Se lee la franja tal como la pinta el navegador, en la ida y en la
+// vuelta: cinco colores o más, cada uno más estrecho que el que lleva delante, la mayor por delante según hacia dónde va; y, parada donde tapa, cubre las
+// cuatro esquinas de la pantalla (que con tanto cambio no deje ver el corte por una punta).
+{ const C = await p.evaluate(() => { const Ma = window.__game?.pelotaMatch; if (!Ma?.cortinilla) return null; const out = [];
+    for (const sale of [false, true]) { const a0 = Ma.audio; Ma.audio = null; Ma.cortinilla(sale); Ma.audio = a0; const W = Ma.wipe, el = W.el, i = el.querySelector('i'); clearTimeout(W.tope);
+      for (const a of el.getAnimations({ subtree: true })) a.finish();
+      const cs = getComputedStyle(i), g = cs.backgroundImage, dentro = g.slice(g.indexOf('(') + 1, g.lastIndexOf(')')), partes = []; let n = 0, t = '';
+      for (const ch of dentro) { if (ch === '(') n++; if (ch === ')') n--; if (ch === ',' && !n) { partes.push(t.trim()); t = ''; } else t += ch; } partes.push(t.trim());
+      const ang = partes.shift(), P = [];
+      for (const x of partes) { const m = x.match(/^(.*?)\s+([\d.]+)%(?:\s+([\d.]+)%)?$/); if (!m) continue; const c = m[1].trim(), op = !(c === 'transparent' || /,\s*0\)$/.test(c)); P.push({ c, op, x: +m[2] }); if (m[3] != null) P.push({ c, op, x: +m[3] }); }
+      const F = []; for (let k = 1; k < P.length; k++) if (P[k].c === P[k - 1].c && P[k].op && P[k].x > P[k - 1].x) F.push(+(P[k].x - P[k - 1].x).toFixed(3));
+      const fin = Math.max(0, ...P.filter(q => q.op).map(q => q.x));
+      // (las esquinas de la pantalla, en la franja: se deshace su inclinación alrededor de su centro)
+      const M = new DOMMatrix(cs.transform === 'none' ? '' : cs.transform).inverse(), r0 = el.getBoundingClientRect(), ox = r0.left + i.offsetLeft + i.offsetWidth / 2, oy = r0.top + i.offsetTop + i.offsetHeight / 2, fuera = [];
+      for (const [x, y] of [[0, 0], [innerWidth, 0], [0, innerHeight], [innerWidth, innerHeight]]) { const q = M.transformPoint(new DOMPoint(x - ox, y - oy)), fx = (q.x + i.offsetWidth / 2) / i.offsetWidth, fy = (q.y + i.offsetHeight / 2) / i.offsetHeight, pos = (/^270deg/.test(ang) ? 1 - fx : fx) * 100;
+        if (!(fy >= 0 && fy <= 1 && pos >= 0 && pos <= fin)) fuera.push(`${x},${y}`); }
+      out.push({ sale, ang, F, fuera }); clearTimeout(W.tope); el.remove(); Ma.wipe = null; }
+    return out; }).catch(e => ({ error: String(e).slice(0, 160) }));
+  if (!Array.isArray(C)) M('la cortinilla no se ha podido medir: ' + (C?.error || 'sin partido'));
+  else for (const c of C) { const cual = c.sale ? 'la de vuelta' : 'la de ida'; console.log(`cortinilla, ${cual}: ${c.ang}, franjas ${c.F.join(' · ')}`);
+    if (c.ang !== (c.sale ? '90deg' : '270deg')) M(`cortinilla, ${cual}: la franja mayor no va delante (${c.ang})`);
+    if (c.F.length < 5) M(`cortinilla, ${cual}: solo ${c.F.length} franjas`);
+    for (let k = 1; k < c.F.length; k++) if (!(c.F[k] < c.F[k - 1])) { M(`cortinilla, ${cual}: las franjas no van de grande a pequeña (${c.F.join(', ')})`); break; }
+    if (c.fuera.length) M(`cortinilla, ${cual}: tapando, deja ver la pantalla por la esquina ${c.fuera.join(' y ')}`); } }
 await b.close(); console.log('mal', JSON.stringify(mal), 'errores', JSON.stringify(errores.slice(0, 6)), `${Math.round((Date.now() - t0) / 1000)} s`); process.exit(mal.length || errores.length ? 1 : 0);

@@ -35,12 +35,12 @@ const LISTA = {
     ['cortada', 'cut', null, 'Cortada', 'Rasa y rápida, cerca de la chapa'], ['dejada', 'drop', null, 'Dejada', 'Suave, junto al frontis: mejor de cerca'],
     ['saque', 'hit', 'x', 'Saque', 'Igual que un golpe: elige dónde bota'], ['dos', 'hit', -90, 'Dos paredes', 'Izquierda del todo'],
     ['gancho', 'hit', 90, 'Gancho', 'Con la pelota alta, antes del bote'], ['rebote', 'hit', 0, 'Al rebote', 'A tope y en el momento justo'],
-    ['super', 'super', null, 'Súper golpe', 'Con tu barra ★ llena: hasta MÁX'], ['esprint', 'sprint', null, 'Esprint', 'Corres más, pero te cansa']],
+    ['super', 'super', null, 'Súper golpe', 'Con la barra de tu nombre llena: hasta MÁX'], ['esprint', 'sprint', null, 'Esprint', 'Corres más, pero te cansa']],
   eu: [['golpe', 'hit', null, 'Kolpea', 'Eutsi eta askatu: luzeago, indartsuago'], ['apuntar', 'hit', 'x', 'Zuzendu', 'Askatu gabe, aukeratu nora doan'],
     ['cortada', 'cut', null, 'Cortada', 'Baxua eta azkarra, txapatik gertu'], ['dejada', 'drop', null, 'Utzia', 'Leuna, frontisaren ondoan: hobe gertutik'],
     ['saque', 'hit', 'x', 'Sakea', 'Kolpe bat bezala: aukeratu non botea'], ['dos', 'hit', -90, 'Bi pareta', 'Guztiz ezkerrera'],
     ['gancho', 'hit', 90, 'Ganchoa', 'Pilota altu dagoela, botea baino lehen'], ['rebote', 'hit', 0, 'Errebotera', 'Indar osoz eta une egokian'],
-    ['super', 'super', null, 'Super kolpea', 'Zure ★ barra beteta: MAX arte'], ['esprint', 'sprint', null, 'Esprinta', 'Azkarrago zoaz, baina nekatzen zaitu']],
+    ['super', 'super', null, 'Super kolpea', 'Zure izenaren barra beteta: MAX arte'], ['esprint', 'sprint', null, 'Esprinta', 'Azkarrago zoaz, baina nekatzen zaitu']],
 };
 const TITULO = { es: 'Cómo se golpea', eu: 'Nola jo pilota' }, HECHO = { es: 'Entendido', eu: 'Ulertuta' };
 export const guiaTitulo = (eu) => TITULO[eu ? 'eu' : 'es'], guiaHecho = (eu) => HECHO[eu ? 'eu' : 'es'];

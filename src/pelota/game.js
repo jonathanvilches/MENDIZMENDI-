@@ -170,6 +170,11 @@ const EN = { cortada: 0.05, cortPow: 0.025, racha: 0.75, rachaT: 9, dos: 0.035, 
 //    levantándose, hay que buscar otra manera». Lo que se llena se ve en la barra de la ★, que late con cada golpe tuyo)
 // (cuándo llega un golpe tuyo o del rival al rebote: strike, alRebote)
 const PLENO = { q: 0.85, fuerza: 3, z0: 9, z1: 26 };
+// (tu golpe, 24 dic 2026: lo que da la carga en velocidad —v; la máquina, de 21 a 27— y en largo —base, llega; la máquina, 15,5 y 9—, y cuánto joystick
+// arriba pide el rebote —la máquina, 0,4—)
+export const GOLPE_TU = globalThis.__golpeFlojo ? { v: 28, base: 15.5, llega: 9, arriba: 0.4 } : { v: 30, base: 17.5, llega: 11, arriba: 0.2 };
+// (tu saque: por debajo de «flojo» de fuerza —de 0 a 1— el joystick abajo lo deja corto, en falta; por encima de «tope», el joystick arriba lo pasa)
+export const SAQUE_FALLA = { flojo: 0.25, tope: 0.8 };
 export const SUPER = { base: 0, paso: 0.03, max: 0.15, flojo: 0.4, pierde: 0.15, empuje: 10, enEmpuje: 0.02, qEmpuje: 0.05, rival: 0.6, contrapie: 0.2, otra: 0.12, tope: 6 };   // (tope: como mucho seis por partido —la norma de siempre, tools/pelota-super.mjs—, ahora asegurada aquí: con los mismos súper golpes de media, un partido muy largo llegó a juntar siete; 23 dic 2026)
 const SUPER_ESTRELLAS = ['cortada', 'dosparedes', 'gancho', 'dejada', 'largo'];   // (los de rules.js, SHOTS)
 // los descansos: el reglamento de juego de la Federación Navarra de Pelota da a cada equipo hasta cinco descansos de un
@@ -1108,7 +1113,7 @@ export class PelotaGame {
     // (al rebote solo llega el golpe a tope, con el joystick arriba, en su momento —q— y bien colocado: con sitio por delante y por detrás, la
     // pelota entre la cadera y el pecho y un pelotari con fuerza. O el súper golpe de quien lo tiene de golpe estrella. La vista previa no lo
     // promete —o.previa—, porque depende de cómo le des)
-    const alRebote = o._reb ?? (!serve && !req && !this.cuatro && !o.volea && ((superG && superE === 'largo') || (!o.previa && pow > 0.93 && aim.y > 0.4 && q >= PLENO.q && this.qual[who].fuerza >= PLENO.fuerza && p.z > PLENO.z0 && p.z < PLENO.z1 && p.y > 0.55 && p.y < 1.55)));
+    const alRebote = o._reb ?? (!serve && !req && !this.cuatro && !o.volea && ((superG && superE === 'largo') || (!o.previa && pow > 0.93 && aim.y > (tuyo ? GOLPE_TU.arriba : 0.4) && q >= PLENO.q && this.qual[who].fuerza >= PLENO.fuerza && p.z > PLENO.z0 && p.z < PLENO.z1 && p.y > 0.55 && p.y < 1.55)));
     if (serve) {
       // el saque también se dirige: de lado, dónde bota (de pegado a la pared izquierda a junto a la raya del ancho), y
       // arriba o abajo, lo largo, entre la falta y el pasa. Con CORTADA, el saque cortado: rápido y raso, justo por encima
@@ -1135,6 +1140,13 @@ export class PelotaGame {
         const trq = FEEL.tipo === 'trinquete' && !this.cuatro;   // (en el trinquete, el saque a pasar los 17,5 m, sin pasa)
         const f = pow01(pow), lim = this.cuatro ? [11.2, 16.6] : trq ? [18.6, 25.5] : [15.4, 23.4], bz = this.cuatro ? 12.6 + f * 3.4 : trq ? 19.8 + f * 4.6 : 16.8 + f * 5.4;
         // (y en tu saque, el joystick arriba o abajo recorre de la falta al pasa, con la fuerza que sea: antes afinaba 3 m)
+        // (TU SAQUE PUEDE SER FALTA O PASA —24 dic 2026; el autor: «cuando vayamos a sacar podemos cometer falta, que es que la pelota no llegue hasta
+        // la línea. Y en el saque también podemos cometer pasa, que se pase de la línea»—: el joystick recorría de 15,4 a 23,4 m con la fuerza que
+        // fuera y tu saque no llevaba error: ni queriendo se quedaba corto —la falta, a 14 m— ni se pasaba —la pasa, a 24,5—. Ahora los dos topes se
+        // abren con la fuerza: casi sin cargar y con el joystick hacia abajo, se queda antes de la falta (hasta 12,8 m); cerca del tope de fuerza y
+        // con el joystick arriba, se pasa (hasta 25,6 m). Con el joystick quieto no hay falta ni pasa, y el camino a trazos lo enseña antes de soltar.
+        // Solo en el frontón de pared izquierda; el Cuatro y Medio y el trinquete tienen sus rayas. Lo vigila tools/pelota-saque-falta.mjs)
+        if (tuyo && !this.cuatro && !trq && !globalThis.__saqueSinFalta) { lim[0] -= 2.6 * clamp(1 - f / SAQUE_FALLA.flojo, 0, 1); lim[1] += 2.2 * clamp((f - SAQUE_FALLA.tope) / (1 - SAQUE_FALLA.tope), 0, 1); }
         const lz0 = tuyo && !globalThis.__dianaVieja ? (ay < 0 ? bz + ay * (bz - lim[0]) : bz + ay * (lim[1] - bz)) : bz + ay * (this.cuatro ? 1.2 : 3);
         const landZ = clamp(lz0, lim[0], lim[1]) + gauss(rnd) * err * (this.cuatro ? 4.5 : 7.5), speed = 17.5 + q * 3 + f * 8;
         v = aimWide(p, lx, (tx) => solveShot(p, tx, landZ, speed).v);
@@ -1217,7 +1229,7 @@ export class PelotaGame {
       // del todo, sale como un golpe cargado al 80 %: la diana llega atrás aunque no cargues; la carga sigue diciendo el golpe con el
       // joystick quieto y es la única que da el pelotazo al rebote)
       const dianaN = tuyo && !globalThis.__dianaVieja, yUp = dianaN ? Math.max(0, aim.y || 0) : 0, fzV = fz + yUp * Math.max(0, 0.8 - fz), powL = pow + yUp * Math.max(0, 0.78 - pow);
-      let tx, landZ, speed = Math.max(vMin, (9 + q * 3 + Math.pow(fzV, 1.25) * (tuyo ? 28 : 21 + 6 * duro) + (S - 3) * 1.3) * (0.8 + clamp(p.z, 8, 30) / 62)) * (o.volea ? 1.1 : 1);
+      let tx, landZ, speed = Math.max(vMin, (9 + q * 3 + Math.pow(fzV, 1.25) * (tuyo ? GOLPE_TU.v : 21 + 6 * duro) + (S - 3) * 1.3) * (0.8 + clamp(p.z, 8, 30) / 62)) * (o.volea ? 1.1 : 1);
       // dos paredes: joystick en diagonal abajo-izquierda: pared izquierda, frontis y sale cruzada. El ángulo dice dónde
       // pega en la pared (cuanto más a la izquierda, antes la toca y más cruzada sale) y la fuerza, lo larga
       // (antes había que ir a la diagonal exacta abajo-izquierda y casi nunca salía: ahora basta con el joystick bien a la
@@ -1258,7 +1270,12 @@ export class PelotaGame {
         // de pelota, alguna vez en la que golpeas bien y se coloca bien el pelotario y sí que llega al rebote, pero es raro… Suelen ser pocos a lo
         // largo del partido»—: a tope iba siempre al rebote, desde cualquier sitio y dado de cualquier manera. Ahora a tope bota hacia el cuadro
         // 6 y medio —antes, pasado el 9— y con el joystick arriba, hacia el 7; al rebote, solo lo que dice alRebote, arriba)
-        const base = 7.5 + Math.pow(fz, 0.75) * 15.5, llega = Math.min(13 + q * 2 + powL * 9 + clamp(p.z - COURT.FALTA, -4, 8) * 0.18 + (S - 3) * 1.3, COURT.L - 2.5);
+        // (MÁS POTENCIA EN TU GOLPE —24 dic 2026; el autor: «si conseguimos una buena postura y llegar con toda la energía y golpear, podemos llegar
+        // hasta el rebote. Ahora mismo se queda un poco flojo. Hay que darle más potencia al golpe»—: a tope botaba hacia el cuadro 6 y medio —23,7 m—
+        // desde cualquier sitio, y al rebote solo con el joystick casi arriba del todo. Tu golpe —GOLPE_TU—: a tope bota pasado el 7 —25 m— y con el
+        // joystick arriba, hacia el 7 y medio; sale un poco más deprisa; y al rebote llega el golpe a tope, bien dado y bien colocado, con el
+        // joystick solo un poco hacia arriba. Sigue siendo de vez en cuando —21 dic—: hace falta todo a la vez. Lo vigila tools/pelota-golpe-largo.mjs)
+        const base = 7.5 + Math.pow(fz, 0.75) * (tuyo ? GOLPE_TU.base : 15.5), llega = Math.min(13 + q * 2 + powL * (tuyo ? GOLPE_TU.llega : 9) + clamp(p.z - COURT.FALTA, -4, 8) * 0.18 + (S - 3) * 1.3, COURT.L - 2.5);
         const depth = dianaN ? clamp(aim.y < 0 ? base + aim.y * (base - 6.5) : base + aim.y * Math.max(6, llega - base), 6.5, 27.5) : clamp(base + aim.y * 6, 6.5, 27.5);
         // (la tuya, a la izquierda, hasta 35 cm de la pared —antes 60—: más ancho de cancha para apuntar; 16 dic 2026, noche)
         let lx = aim.x * (aim.x < 0 ? (dianaN ? 4.65 : 4.4) : RAYA);   // (a la izquierda, del todo, a 60 cm de la pared, y la pasada por encima se evita abajo; a la derecha, a la raya)
@@ -1280,7 +1297,7 @@ export class PelotaGame {
         landZ += gauss(rnd) * err * 2.5;
         // alcance de un golpe: un pelotari con mucha fuerza, desde el cuadro 4, la manda de vuelta hasta el cuadro 7;
         // desde más atrás llega algo más lejos (le da más alto en el frontis) y un golpe flojo se queda antes
-        if (!rebote) landZ = Math.min(landZ, 13 + q * 2 + powL * 9 + clamp(p.z - COURT.FALTA, -4, 8) * 0.18 + (S - 3) * 1.3, COURT.L - 2.5);
+        if (!rebote) landZ = Math.min(landZ, llega);
         // (en el Cuatro y Medio, lo largo se queda antes de la raya del 4 y medio; un golpe malo se puede pasar)
         // (con el joystick arriba del todo, lo largo a tope: a 15 cm de la raya, con su error propio: a veces se pasa)
         if (this.cuatro) landZ = Math.min(landZ, CUATRO.LIMITE - 1.2 + q * 0.6 + arriba * (1.05 - q * 0.6)) + Math.max(0, gauss(rnd)) * err * 1.6 + gauss(rnd) * (0.4 + err) * arriba;

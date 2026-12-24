@@ -9,6 +9,8 @@ const PRUEBAS = [
   ['tools/sin-declarar.mjs', [], /sin declarar \[\]/, 'nombres sin declarar: el juego parado al acabar cada partido (publicación 179) y el banco de los talleres'],
   ['tools/pelota-acierto.mjs', ['fijo'], /Todo correcto/, 'acertar a la pelota con el botón (20 dic)'],
   ['tools/pelota-rey.mjs', [], /Todo correcto/, 'El rey de la pista: rotación, coronas y saque retenido'],
+  ['tools/pelota-saque-falta.mjs', [], /saque con falta y pasa: todo correcto/, 'tu saque puede ser falta (flojo y hacia abajo) o pasa (a tope y hacia arriba); con el joystick quieto, nunca (24 dic)'],
+  ['tools/pelota-golpe-largo.mjs', [], /potencia: todo correcto/, 'tu golpe a tope bota pasado el cuadro 7 y, bien dado y un poco hacia arriba, llega al rebote; el de la máquina no cambia (24 dic)'],
   ['tools/pelota-guia.mjs', [], /guía: todo correcto/, '«Cómo se golpea», en dibujos: los diez golpes, en los dos idiomas, con sus botones y sus teclas'],
   ['tools/pelota-misiones.mjs', [], /misiones: todo correcto/, 'las misiones de hoy y los logros: tres distintas cada día, que se puedan cumplir y solo una vez'],
   ['tools/pelota-repite.mjs', [], /repite: todo correcto/, 'repetir siempre el mismo golpe no gana el partido: la dejada, una y otra vez, ganaba el 95 % de los tantos (22 dic)'],
