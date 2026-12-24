@@ -2,6 +2,7 @@
 // la txapela (o la copa) que baja y se posa, confeti rojo, blanco y oro, fuegos artificiales, el grito de la grada y
 // una fanfarria. Primero la celebración y, a los pocos segundos, el nombre, el marcador y el botón.
 //   showChampion({ kind: 'pelota' | 'futbol', title, name, place, score, stat, sound }) → promesa (al cerrar)
+import { verdeDe } from './temaVerde.js';   // (el color que toca: en Herri Pilota, el verde de cada morado; ui/temaVerde.js)
 import { esc } from '../util/html.js';
 import { iconSVG } from './icons.js';
 
@@ -68,7 +69,7 @@ export function cheers(sound) {
 export function showChampion({ kind = 'pelota', title, kicker, name = '', sub = '', score = '', sound = null, button = '¡Zorionak!' } = {}) {
   if (window.__autoWin) return Promise.resolve();
   if (!document.getElementById('champ-css')) { const st = document.createElement('style'); st.id = 'champ-css'; st.textContent = CSS; document.head.appendChild(st); }
-  const colors = kind === 'futbol' ? ['#d6001c', '#ffffff', '#0a2a6b', '#ff9bd8'] : ['#c8222a', '#ffffff', '#ff9bd8', '#2f7d4a'];
+  const colors = kind === 'futbol' ? ['#d6001c', '#ffffff', '#0a2a6b', verdeDe('#ff9bd8')] : ['#c8222a', '#ffffff', verdeDe('#ff9bd8'), '#2f7d4a'];
   return new Promise(res => {
     const o = document.createElement('div'); o.className = 'champ';
     o.innerHTML = `<div class="ch-rays"></div><canvas></canvas><div class="ch-box">${iconSVG(kind === 'futbol' ? 'trophy' : 'txapela', 260, 'ch-obj')}

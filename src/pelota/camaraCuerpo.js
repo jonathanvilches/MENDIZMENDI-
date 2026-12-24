@@ -13,6 +13,7 @@
 //    con ganas, a tope (game.js, CAM_PASO). «Deberemos trotar para correr hacia la pelota o para correr hacia atrás, para
 //    posicionarnos [...] para así también hacer ejercicio» (el autor, 20 nov 2026).
 // Juego propio del juego (ni marca ni diseño de ninguna consola). Lo usa pelota/match.js (opción camara).
+import { verdeDe } from '../ui/temaVerde.js';   // (el color que toca: en Herri Pilota, el verde de cada morado; ui/temaVerde.js)
 import { motorVision, rutaAR } from '../ui/camaraAR.js';
 import { isEU } from '../i18n.js';
 
@@ -544,12 +545,12 @@ export class CamaraCuerpo {
     c.lineCap = 'round'; c.lineWidth = 3; c.strokeStyle = ag ? 'rgba(120,220,255,.95)' : 'rgba(255,255,255,.75)';
     c.beginPath(); for (const [a, b] of HUESOS) if (vis(a) && vis(b)) { const p = P(a), q = P(b); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); } c.stroke();
     if (vis(0)) { const n = P(0); c.beginPath(); c.arc(n[0], n[1], Math.max(5, this.sw * k * 0.22), 0, Math.PI * 2); c.stroke(); }
-    if (ag && this.nombres?.dejada) { c.font = "700 12px 'MZ Texto',sans-serif"; const tw = c.measureText(this.nombres.dejada).width + 16; c.fillStyle = 'rgba(13,6,32,.78)'; c.beginPath(); c.roundRect?.(6, 6, tw, 22, 8); c.fill(); c.fillStyle = '#78dcff'; c.textBaseline = 'middle'; c.fillText(this.nombres.dejada, 14, 17); }
+    if (ag && this.nombres?.dejada) { c.font = "700 12px 'MZ Texto',sans-serif"; const tw = c.measureText(this.nombres.dejada).width + 16; c.fillStyle = verdeDe('rgba(13,6,32,.78)'); c.beginPath(); c.roundRect?.(6, 6, tw, 22, 8); c.fill(); c.fillStyle = '#78dcff'; c.textBaseline = 'middle'; c.fillText(this.nombres.dejada, 14, 17); }
     for (const kk of [15, 16]) {
       const h = this.M[kk]; if (!h.ok) continue;
       const golpe = this.flash?.k === kk && t - this.flash.t < 0.35;
-      if (h.rastro.length > 1 && (golpe || h.v > 2.5)) { c.strokeStyle = golpe ? 'rgba(255,122,200,.9)' : 'rgba(255,255,255,.35)'; c.lineWidth = golpe ? 6 : 3; c.beginPath(); h.rastro.forEach((r, i) => { const p = Q(r.x, r.y); if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }); c.stroke(); }
-      const p = Q(h.x, h.y); c.beginPath(); c.arc(p[0], p[1], 6 + h.wind * 4, 0, Math.PI * 2); c.fillStyle = golpe ? '#ff7ac8' : h.wind > 0.3 ? '#ffd166' : '#fff'; c.fill();
+      if (h.rastro.length > 1 && (golpe || h.v > 2.5)) { c.strokeStyle = golpe ? verdeDe('rgba(255,122,200,.9)') : 'rgba(255,255,255,.35)'; c.lineWidth = golpe ? 6 : 3; c.beginPath(); h.rastro.forEach((r, i) => { const p = Q(r.x, r.y); if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }); c.stroke(); }
+      const p = Q(h.x, h.y); c.beginPath(); c.arc(p[0], p[1], 6 + h.wind * 4, 0, Math.PI * 2); c.fillStyle = golpe ? verdeDe('#ff7ac8') : h.wind > 0.3 ? '#ffd166' : '#fff'; c.fill();
     }
   }
 

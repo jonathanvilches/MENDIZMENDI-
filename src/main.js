@@ -1,5 +1,6 @@
 // HERRIZHERRI · Navarra pueblo a pueblo
 // Arranque: centro de mando (hub) + motor 3D que carga cada localidad con sus misiones.
+import { verdeDe } from './ui/temaVerde.js';   // (el color que toca: en Herri Pilota, el verde de cada morado; ui/temaVerde.js)
 import './util/migra.js';   // (lo primero: lo guardado con el nombre de antes pasa al de ahora)
 import './util/tactil.js';   // (<html class="tactil"> en el móvil y la tableta: los controles de pantalla)
 import './util/tele.js';   // (en una pantalla grande, la interfaz crece con ella)
@@ -17,6 +18,7 @@ import './ui/fonts.css';
 import './hub/hub.css';
 import './ui/sport.css';
 import './ui/infocard.css';
+import 'virtual:tema-verde.css';   // (el verde de Herri Pilota: las variables de cada color, solo con <html class="verde">; tools/tema-vite.mjs)
 import * as HF from './world/heightfield.js';
 import * as LAYOUT from './world/layout.js';
 import * as COLISION from './world/colliders.js';
@@ -336,7 +338,7 @@ async function boot() {
   async function futbolSport() {
     if (loading || game) return;
     loading = true; sound.init(); hub.hide(); queueMode('off');
-    const blank = new THREE.Scene(); blank.background = new THREE.Color('#1e1830');
+    const blank = new THREE.Scene(); blank.background = new THREE.Color(verdeDe('#1e1830'));
     const cam = new THREE.PerspectiveCamera();
     let alt = null, altCam = null;
     // fundido propio (el del interfaz del pueblo se crea con su marcador, que aquí no hay)

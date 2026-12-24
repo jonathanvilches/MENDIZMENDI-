@@ -6,6 +6,7 @@ import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { splashLinks } from './src/web/splash.js';
+import temaVerde from './tools/tema-vite.mjs';   // (Herri Pilota en verde sin tocar Herriz Herri: cada morado escrito en un estilo pasa a ser una variable)
 
 // Dos compilaciones:
 //  · normal (npx vite build): un solo archivo con todo dentro (dist/index.html → HERRIZHERRI-jugar.html), para ordenador
@@ -213,7 +214,7 @@ ${splashLinks()}
     h = h
       .replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<script>window.__PILOTA__ = true;</script>')
       .replace(/<title>[^<]*<\/title>/, '<title>Herri Pilota</title>')
-      .replace('<meta name="theme-color" content="#1e1830">', '<meta name="theme-color" content="#12061f">')
+      .replace('<meta name="theme-color" content="#1e1830">', '<meta name="theme-color" content="#091f17">')
       .replace('./manifest.webmanifest', './manifest-pilota.webmanifest')
       .replace(/<link rel="apple-touch-icon" href="[^"]*">/, '<link rel="apple-touch-icon" href="./pilota/portada-180.png">')
       .replace(/<link rel="apple-touch-startup-image"[^>]*>\n?/g, '')
@@ -222,7 +223,7 @@ ${splashLinks()}
       .replace(/(<div class="pa-ico"><img src=")[^"]*"/, `$1${uri('public/pilota/icono-portada.webp')}"`)
       .replace(/(<img class="pa-tit" src=")[^"]*"/, `$1${uri('public/pilota/titulo.webp')}"`)
       // (la portada del arranque, del verde del frontón en vez del morado de Herrizherri)
-      .replace('</head>', '<style>#portada-app{background:radial-gradient(120% 90% at 50% 40%,#3a1556 0%,#12061f 45%,#06020c 100%)!important}</style>\n</head>');
+      .replace('</head>', '<style>#portada-app{background:radial-gradient(120% 90% at 50% 40%,#1c4f3c 0%,#091f17 45%,#030c08 100%)!important}</style>\n</head>');
     // (Herri Pilota, en su propia carpeta: docs/herri-pilota/, con su manifiesto y su zona —scope— propios. El autor, 2 dic
     // 2026: «el enlace… es Herri[zherri] y no lo puedo guardar independientemente del juego». En pilota.html compartía la
     // zona de Herrizherri (./): con Herrizherri instalado, el navegador la abría como Herrizherri y no la dejaba instalar
@@ -247,7 +248,7 @@ ${splashLinks()}
     }
     // (y pilota.html, la dirección de antes, lleva a la nueva con lo que traiga detrás)
     writeFileSync(`${dir}/pilota.html`, `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Herri Pilota</title><meta http-equiv="refresh" content="0; url=./herri-pilota/">
-<script>location.replace('./herri-pilota/' + location.search + location.hash);</script></head><body style="background:#12061f"></body></html>\n`);
+<script>location.replace('./herri-pilota/' + location.search + location.hash);</script></head><body style="background:#091f17"></body></html>\n`);
   },
 };
 
@@ -343,7 +344,7 @@ const mandoSenal = { name: 'mando-senal',
 export default defineConfig({
   base: './',
   resolve: { alias: afAlias({ '@jugadores': fileURLToPath(new URL(`./src/assets/jugadores/${FOTOS}`, import.meta.url)), '@pelotaris': fileURLToPath(new URL(`./src/assets/pelotaris/${FOTOS}`, import.meta.url)), '@sellos': fileURLToPath(new URL(`./src/assets/sellos/${FOTOS}`, import.meta.url)), '@retratos': fileURLToPath(new URL(`./src/assets/meshy/portraits/${FOTOS}`, import.meta.url)), '@vecinos-full': fileURLToPath(new URL(FOTOS === 'web' ? './src/assets/meshy/vecinos' : './src/assets/relieve/none', import.meta.url)), '@flora-fotos': fileURLToPath(new URL(`./src/assets/flora/${FOTOS}`, import.meta.url)), '@laminas': fileURLToPath(new URL(`./src/assets/laminas/${LAMINAS}`, import.meta.url)), '@figuras': fileURLToPath(new URL(`./src/assets/figuras/${FOTOS}`, import.meta.url)), '@figuras-ilus': fileURLToPath(new URL(`./src/assets/figuras/ilus/${FOTOS}`, import.meta.url)), '@laminas-big': fileURLToPath(new URL(`./src/assets/laminas/${FOTOS === 'web' ? 'grande' : LAMINAS}`, import.meta.url)), '@laminas-pano': fileURLToPath(new URL(`./src/assets/laminas/${FOTOS === 'web' ? 'pano' : 'none'}`, import.meta.url)), '@fauna-big': fileURLToPath(new URL(`./src/assets/fauna/${FOTOS === 'web' ? 1280 : 512}`, import.meta.url)), '@fauna-small': fileURLToPath(new URL(`./src/assets/fauna/512`, import.meta.url)), '@escudos': fileURLToPath(new URL(`./src/assets/escudos/heraldica/${FOTOS === 'web' ? 512 : 256}`, import.meta.url)), '@escudos-big': fileURLToPath(new URL(`./src/assets/escudos/heraldica/${FOTOS === 'web' ? 1024 : 256}`, import.meta.url)), '@emblemas': fileURLToPath(new URL(`./src/assets/escudos/equipos/${FOTOS === 'web' ? 512 : 256}`, import.meta.url)), '@escudos-casas': fileURLToPath(new URL(`./src/assets/escudos/casas/${FOTOS === 'web' ? 512 : process.env.LIGERO ? 192 : 96}`, import.meta.url)), '@escudos-casas-big': fileURLToPath(new URL(`./src/assets/escudos/casas/${FOTOS === 'web' ? 1024 : 'none'}`, import.meta.url)), '@escudos-oficios-big': fileURLToPath(new URL(`./src/assets/escudos/oficios/${FOTOS === 'web' ? 1024 : 'none'}`, import.meta.url)), '@escudos-oficios': fileURLToPath(new URL(`./src/assets/escudos/oficios/${FOTOS === 'web' ? 512 : process.env.LIGERO ? 192 : 96}`, import.meta.url)), '@leyendas': fileURLToPath(new URL(`./src/assets/leyendas/${FOTOS === 'web' ? 768 : 640}`, import.meta.url)), '@leyendas-hd': fileURLToPath(new URL(`./src/assets/leyendas/${FOTOS === 'web' ? 2560 : 640}`, import.meta.url)), '@leyendas-big': fileURLToPath(new URL(`./src/assets/leyendas/${FOTOS === 'web' ? 1536 : 640}`, import.meta.url)), '@cimas': fileURLToPath(new URL(`./src/assets/cimas/${FOTOS === 'web' ? 1024 : 320}`, import.meta.url)), '@cimas-hd': fileURLToPath(new URL(`./src/assets/cimas/${FOTOS === 'web' ? 2560 : 320}`, import.meta.url)), '@cimas-big': fileURLToPath(new URL(`./src/assets/cimas/${FOTOS === 'web' ? 1536 : 320}`, import.meta.url)), '@personajes': fileURLToPath(new URL(`./src/assets/personajes/${FOTOS === 'web' ? 1536 : 320}`, import.meta.url)), '@personajes-hd': fileURLToPath(new URL(`./src/assets/personajes/${FOTOS === 'web' ? 2560 : 320}`, import.meta.url)), '@tradiciones': fileURLToPath(new URL(`./src/assets/tradiciones/${FOTOS === 'web' ? 1536 : 320}`, import.meta.url)), '@tradiciones-hd': fileURLToPath(new URL(`./src/assets/tradiciones/${FOTOS === 'web' ? 2560 : 320}`, import.meta.url)), '@icons3d': fileURLToPath(new URL(`./src/assets/icons3d/${FOTOS === 'web' ? 256 : 128}`, import.meta.url)), '@icons3d-big': fileURLToPath(new URL(`./src/assets/icons3d/${FOTOS === 'web' ? '512' : 'none'}`, import.meta.url)), '@icons3d-huge': fileURLToPath(new URL(`./src/assets/icons3d/${FOTOS === 'web' ? '1024' : 'none'}`, import.meta.url)), '@meshy-full': fileURLToPath(new URL(MESHY_FULL, import.meta.url)), '@chicas': fileURLToPath(new URL(CHICAS, import.meta.url)), '@relieve-full': fileURLToPath(new URL(`./src/assets/relieve/${FOTOS === 'web' ? 'hd/full' : 'none'}`, import.meta.url)), '@relieve-medio': fileURLToPath(new URL(`./src/assets/relieve/${FOTOS === 'web' ? 'hd/medio' : 'none'}`, import.meta.url)), '@orto-full': fileURLToPath(new URL(`./src/assets/relieve/${FOTOS === 'web' ? 'hd/orto' : 'none'}`, import.meta.url)), '@orto-medio': fileURLToPath(new URL(`./src/assets/relieve/${FOTOS === 'web' ? 'hd/orto-medio' : 'none'}`, import.meta.url)), '@orto-pueblos': fileURLToPath(new URL(`./src/assets/relieve/${FOTOS === 'web' ? 'hd/orto-pueblos' : 'none'}`, import.meta.url)), '@orto-pueblos-medio': fileURLToPath(new URL(`./src/assets/relieve/${FOTOS === 'web' ? 'hd/orto-pueblos-medio' : 'none'}`, import.meta.url)) }) },
-  plugins: AF ? [sinRedir, artefacto] : WEB ? [sinRedir, app, mandoSenal] : MINI ? [sinRedir, glbGzip, viteSingleFile(), jsGzip] : [sinRedir, mandoSenal, viteSingleFile()],
+  plugins: [temaVerde(), ...(AF ? [sinRedir, artefacto] : WEB ? [sinRedir, app, mandoSenal] : MINI ? [sinRedir, glbGzip, viteSingleFile(), jsGzip] : [sinRedir, mandoSenal, viteSingleFile()])],
   // (__HDMAP__: en los archivos únicos, la lista de imágenes grandes de la web compilada justo antes (docs/hd.json), para no
   // tener que pedirla: src/web/hd.js)
   // (__AF__: el artefacto de claude.ai, que no se puede instalar ni hablar con el servidor del mando: allí se manda a la web)

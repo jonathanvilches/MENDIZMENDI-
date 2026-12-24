@@ -19,6 +19,9 @@
      se abre Herri Pilota, lo que ya había guardado se copia a lo suyo; el fútbol, el valle de Salazar y el móvil emparejado son del otro juego y no pasan -->
 <script id="partida-propia">(function () {
   var P = window.__PILOTA__ || /[?&]app=pilota\b/.test(location.search), M = window.__MARCA__ = P ? 'herripilota-' : 'herrizherri-', V = 'herrizherri-'; if (!P) return;
+  // (HERRI PILOTA VA EN VERDE —24 dic 2026; el autor: «cambiar la identidad global por un verde como predominante»—: con esta clase, puesta antes de
+  // pintar nada, cada morado del estilo vale su verde: src/ui/temaVerde.js y tools/tema-vite.mjs. Herriz Herri no la lleva y sigue igual)
+  document.documentElement.className += ' verde'; try { var tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.setAttribute('content', '#091f17'); } catch (e) { /* sin cabecera */ }
   try {
     if (localStorage.getItem(M + 'propia')) return;
     var L = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(V) === 0 && !/^herrizherri-(futbol|liga|salazar|mando-v1|arranque|migrado)/.test(k)) L.push(k); }

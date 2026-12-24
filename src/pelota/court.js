@@ -1,5 +1,6 @@
 // Frontón en 3D (compatible con three.js r128 y posteriores: THREE se recibe como parámetro).
 // Origen del grupo: suelo, centro del frontis. La cancha crece hacia +z; la pared izquierda en x = −W/2.
+import { verdeDe } from '../ui/temaVerde.js';   // (el color que toca: en Herri Pilota, el verde de cada morado; ui/temaVerde.js)
 import { COURT, CUATRO } from './rules.js';
 import { PILOTA } from '../web/pilota.js';
 import { TRINQ } from './physics.js';
@@ -881,8 +882,8 @@ ${th.rayaArriba === false ? '' : `
     for (let i = 0; i < 9; i++) { const m = new T.Mesh(trailGeo, trailMat); m.scale.setScalar(0.85 - i * 0.08); g.add(m); this.trail.push(m); }
     this.trailPts = [];
     const ring = (inner, outer, color, op) => { const m = new T.Mesh(new T.RingGeometry(inner, outer, 40), new T.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, side: T.DoubleSide })); m.rotation.x = -Math.PI / 2; m.visible = false; g.add(m); return m; };
-    this.landRing = ring(0.28, 0.42, '#c9b2ff', 0.9);
-    this.spotRing = ring(0.55, 0.78, '#ff2bd6', 0.85);
+    this.landRing = ring(0.28, 0.42, verdeDe('#c9b2ff'), 0.9);
+    this.spotRing = ring(0.55, 0.78, verdeDe('#ff2bd6'), 0.85);
     // (la zona del saque, solo un velo muy suave que se enciende en los bordes, junto a las rayas de falta y pasa: antes, un
     // rectángulo morado que no tiene ningún frontón de verdad; el autor, 29 nov 2026, quiere las maquetas como las de verdad)
     const zt = canvasTex(T, 64, 256, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.07, 'rgba(255,255,255,.35)'); gr.addColorStop(0.2, 'rgba(255,255,255,.12)'); gr.addColorStop(0.8, 'rgba(255,255,255,.12)'); gr.addColorStop(0.93, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,1)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
@@ -903,14 +904,14 @@ ${th.rayaArriba === false ? '' : `
         m.visible = false; m.renderOrder = 2; m.name = 'marca-pelotazo'; g.add(m); this.materials?.push(m.material); return { m, t: 0, fuera: 0 }; });
       this.marcaI = 0; }
     // marca de puntería en el frontis (cortada y dejada): un aro amarillo que sube con la fuerza
-    const aim = this.aimMark = new T.Mesh(new T.RingGeometry(0.2, 0.32, 28), new T.MeshBasicMaterial({ color: '#ff7ac8', transparent: true, opacity: 0.85, depthWrite: false, side: T.DoubleSide }));
+    const aim = this.aimMark = new T.Mesh(new T.RingGeometry(0.2, 0.32, 28), new T.MeshBasicMaterial({ color: verdeDe('#ff7ac8'), transparent: true, opacity: 0.85, depthWrite: false, side: T.DoubleSide }));
     aim.add(new T.Mesh(new T.CircleGeometry(0.06, 12), aim.material)); aim.visible = false; aim.renderOrder = 3; g.add(aim);
     // golpe apuntado (con el botón mantenido): el camino previsto de la pelota (frontis, pared izquierda a dos paredes)
     // a trazos, el bote marcado en el suelo y el punto de la pared
-    const pathMat = new T.LineDashedMaterial({ color: '#ff7ac8', dashSize: 0.35, gapSize: 0.22, transparent: true, opacity: 0.9, depthWrite: false });
+    const pathMat = new T.LineDashedMaterial({ color: verdeDe('#ff7ac8'), dashSize: 0.35, gapSize: 0.22, transparent: true, opacity: 0.9, depthWrite: false });
     const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(new Float32Array(96 * 3), 3)); pg.setDrawRange(0, 0);
     this.aimPath = new T.Line(pg, pathMat); this.aimPath.visible = false; this.aimPath.frustumCulled = false; this.aimPath.renderOrder = 3; g.add(this.aimPath);
-    this.aimLand = ring(0.3, 0.46, '#ff7ac8', 0.95); this.aimLand.renderOrder = 3;
+    this.aimLand = ring(0.3, 0.46, verdeDe('#ff7ac8'), 0.95); this.aimLand.renderOrder = 3;
     this.aimLand.add(new T.Mesh(new T.CircleGeometry(0.1, 14), this.aimLand.material));
     const wd = this.aimWall = new T.Mesh(new T.RingGeometry(0.17, 0.31, 28), aim.material); wd.rotation.y = Math.PI / 2; wd.visible = false; wd.renderOrder = 3; g.add(wd);
     this.materials?.push(pathMat, aim.material, this.aimLand.material);
@@ -1463,7 +1464,7 @@ ${th.rayaArriba === false ? '' : `
       // (las del otro color: una de cada once o, en un mítico, las columnas de butacas de su foto, columnas2: [[z0, z1]…], las azules del Ogueta)
       // (o las primeras filas, filas2: las negras de delante del Atano III; y las del piso de arriba, del color de su salto)
       const otra = (z, i, f) => MIT?.columnas2 ? MIT.columnas2.some(([a, b]) => z >= a && z <= b) : MIT?.filas2 ? f < MIT.filas2 : i % 11 === 0;
-      seats.forEach(([x, y, z, f], i) => { SI.setMatrixAt(i, m4.makeTranslation(x, y, z)); if (nm !== 'patas') SI.setColorAt(i, col.set(SA?.color && f >= SA.fila ? SA.color : otra(z, i, f) ? th.seat2 || '#8e6ae8' : th.seat || '#5b34c4')); });
+      seats.forEach(([x, y, z, f], i) => { SI.setMatrixAt(i, m4.makeTranslation(x, y, z)); if (nm !== 'patas') SI.setColorAt(i, col.set(SA?.color && f >= SA.fila ? SA.color : otra(z, i, f) ? th.seat2 || verdeDe('#8e6ae8') : th.seat || verdeDe('#5b34c4'))); });
       SI.receiveShadow = true; SI.name = nm; g.add(SI);
     }
     this.seated = true; this.sitAdelante = 0.08; this.asiento = ASIENTO;   // (el público, sentado en sus asientos: con la cadera sobre el asiento, fronton.js)
@@ -1966,7 +1967,7 @@ ${th.rayaArriba === false ? '' : `
       d.fillStyle = col; d.fillRect(12, y, 16, 120);
       d.fillStyle = '#ffffff'; d.font = '400 58px "MZ Display", "Lilita One", Nunito, Arial, sans-serif'; d.textBaseline = 'middle'; d.textAlign = 'left';
       let t = String(name || '').toUpperCase(); while (t.length > 3 && d.measureText(t).width > 300) t = t.slice(0, -1); d.fillText(t, 44, y + 62);
-      d.fillStyle = col === '#4b3cff' ? '#b9b2ff' : '#ff9fcd'; d.font = '400 104px "MZ Display", "Lilita One", Nunito, Arial, sans-serif'; d.textAlign = 'right'; d.fillText(String(n), W2 - 22, y + 66);
+      d.fillStyle = col === '#4b3cff' ? '#b9b2ff' : verdeDe('#ff9fcd'); d.font = '400 104px "MZ Display", "Lilita One", Nunito, Arial, sans-serif'; d.textAlign = 'right'; d.fillText(String(n), W2 - 22, y + 66);
     };
     // (el de los míticos con marcador de leds, el negro de cifras rojas del Ogueta: sala.marcador = 'led')
     if (this.marcadorEstilo === 'led') {
@@ -2021,9 +2022,9 @@ ${th.rayaArriba === false ? '' : `
       tab(12, '#3f78d8', you, a); tab(H2 / 2 + 4, '#d8402f', rival, b);
       this.bigTex.needsUpdate = true; return;
     }
-    d.fillStyle = '#0b0618'; d.fillRect(0, 0, W2, H2); d.fillStyle = '#1c1238'; d.fillRect(0, H2 / 2 - 2, W2, 4);
-    fila(14, '#4b3cff', you, a); fila(H2 / 2 + 10, '#e8247c', rival, b);
-    d.strokeStyle = '#ff2bd6'; d.lineWidth = 6; d.strokeRect(3, 3, W2 - 6, H2 - 6);
+    d.fillStyle = verdeDe('#0b0618'); d.fillRect(0, 0, W2, H2); d.fillStyle = verdeDe('#1c1238'); d.fillRect(0, H2 / 2 - 2, W2, 4);
+    fila(14, '#4b3cff', you, a); fila(H2 / 2 + 10, verdeDe('#e8247c'), rival, b);
+    d.strokeStyle = verdeDe('#ff2bd6'); d.lineWidth = 6; d.strokeRect(3, 3, W2 - 6, H2 - 6);
     this.bigTex.needsUpdate = true;
   }
   // focos: proyectores sobre la pared izquierda y en torres junto a la grada (con cubierta, colgados de ella). De día

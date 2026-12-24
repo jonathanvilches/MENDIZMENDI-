@@ -8,6 +8,7 @@
 // desde cero (contadores de ui/motion.js, data-cuenta) y una marca recorre el borde de cada esfera, como un radar.
 // Los campeonatos y la liga se leen de su guardado ('herrizherri-torneo-v1', 'herrizherri-liga-v1',
 // 'herrizherri-futbol-v1') sin cargar torneo.js ni liga.js, que pesan y el menú carga solo al jugar.
+import { verdeDe, EN_VERDE } from '../ui/temaVerde.js';   // (el color que toca: en Herri Pilota, el verde de cada morado; ui/temaVerde.js)
 import COMARCAS from '../data/comarcas.json';
 import { CLUBS } from '../futbol/clubs.js';
 import { stampImg } from '../assets.js';
@@ -77,13 +78,13 @@ export function progresoHTML(cabeza) {
 
   const explorador = modulo('pg-m-exp', 'Explorador', `Nivel ${L.lv}`, esc(rankOf(L.lv)),
     `<div class="pg-cuerpo">${esfera([{ f: pc(N.stamps, N.towns), c: col(C1, 'e') }, { f: pc(md, mt), c: C2 }, { f: pc(L.cur, L.need), c: C3 }], navPct + '<em>%</em>', 'e')}
-      <ul class="pg-ley">${dato(col('#ff7ac8', ''), 'Sellos de pueblo', N.stamps, N.towns)}${dato(C2, 'Misiones', md, mt)}${dato(C3, 'Experiencia', L.cur, L.need)}${dato(C4, 'Comarcas', N.comarcas, N.comarcasTotal)}</ul></div>`, 'passport');
+      <ul class="pg-ley">${dato(col(verdeDe('#ff7ac8'), ''), 'Sellos de pueblo', N.stamps, N.towns)}${dato(C2, 'Misiones', md, mt)}${dato(C3, 'Experiencia', L.cur, L.need)}${dato(C4, 'Comarcas', N.comarcas, N.comarcasTotal)}</ul></div>`, 'passport');
   const pelotari = modulo('pg-m-pel', 'Pelotari', `Nivel ${P.n}`, P.partidos ? `${P.ganados} ${P.ganados === 1 ? 'partido ganado' : 'partidos ganados'}` : 'Aún sin partidos',
     `<div class="pg-cuerpo">${esfera([{ f: pc(P.en, P.falta), c: col(C1, 'p') }, { f: pc(P.ganados, P.partidos), c: C2 }, { f: pc(qm - 3, 2), c: C3 }], P.n, 'p')}
-      <ul class="pg-ley pg-q">${CUALIDADES.map((k, i) => `<li style="--c:${[ '#ff7ac8', C2, C3, C4][i]}"><span>${{ fuerza: 'Fuerza', velocidad: 'Velocidad', agilidad: 'Agilidad', precision: 'Precisión' }[k]}</span><b data-cuenta>${Math.round(40 + (Q[k] - 1) * 14.75)}</b><u><i style="--f:${pc(Q[k] - 1, 4).toFixed(3)}"></i></u></li>`).join('')}</ul></div>`, 'sports');
+      <ul class="pg-ley pg-q">${CUALIDADES.map((k, i) => `<li style="--c:${[EN_VERDE ? '#ff9466' : '#ff7ac8', C2, C3, C4][i]}"><span>${{ fuerza: 'Fuerza', velocidad: 'Velocidad', agilidad: 'Agilidad', precision: 'Precisión' }[k]}</span><b data-cuenta>${Math.round(40 + (Q[k] - 1) * 14.75)}</b><u><i style="--f:${pc(Q[k] - 1, 4).toFixed(3)}"></i></u></li>`).join('')}</ul></div>`, 'sports');
   const futbol = modulo('pg-m-fut', 'Fútbol', LG ? esc(CLUBS[LG.S.club]?.name || '') : (F.played ? 'Amistosos' : 'Sin club'), LG ? `${LG.pos}.º en la liga` : F.played ? `${F.played} ${F.played === 1 ? 'partido' : 'partidos'}` : 'Elige tu club',
     `<div class="pg-cuerpo">${esfera([{ f: LG ? pc(LG.S.j || 0, LG.jornadas) : 0, c: col(C1, 'f') }, { f: pc(F.won, F.played), c: C2 }, { f: pc(F.gf, F.gf + F.ga), c: C3 }], LG ? LG.pos + '<em>.º</em>' : F.won, 'f')}
-      <ul class="pg-ley">${LG ? dato('#ff7ac8', 'Jornada', LG.S.j || 0, LG.jornadas) : dato('#ff7ac8', 'Partidos', F.played)}${dato(C2, 'Ganados', F.won, F.played || null)}${dato(C3, 'Goles a favor', F.gf)}${dato(C4, LG ? 'Ligas ganadas' : 'Goles en contra', LG ? LG.titulos : F.ga)}</ul></div>`, 'sports');
+      <ul class="pg-ley">${LG ? dato(verdeDe('#ff7ac8'), 'Jornada', LG.S.j || 0, LG.jornadas) : dato(verdeDe('#ff7ac8'), 'Partidos', F.played)}${dato(C2, 'Ganados', F.won, F.played || null)}${dato(C3, 'Goles a favor', F.gf)}${dato(C4, LG ? 'Ligas ganadas' : 'Goles en contra', LG ? LG.titulos : F.ga)}</ul></div>`, 'sports');
 
   // las clasificaciones
   const liga = LG ? `<ol class="pg-tabla">${LG.tabla.slice(0, 6).map((r, i) => `<li class="${r.id === LG.S.club ? 'tu' : ''}"><b>${i + 1}</b><span>${esc(CLUBS[r.id]?.name || r.id)}</span><small>${r.pj} PJ</small><em data-cuenta>${r.pts}</em></li>`).join('')}

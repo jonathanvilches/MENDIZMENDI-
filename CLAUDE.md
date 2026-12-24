@@ -26,8 +26,8 @@ Varias ventanas de Claude trabajan a la vez sobre este repositorio, todas en `ma
    **Y nada se publica sin pasar las pruebas de `ERRORES-FIJOS.md`** (el autor, 20 dic 2026: «Hay errores que se repiten. Por favor,
    ancla los errores para que no vuelvan a pasar»): `node tools/errores-fijos.mjs` (sin navegador; incluye sin-declarar), que acaba con
    `fijos: todo correcto`, y con la web compilada en el puerto 5190, además de las dos de arriba, `node tools/prueba-fijos.mjs`,
-   `node tools/prueba-carga.mjs`, `node tools/prueba-rey.mjs`, `node tools/prueba-mando.mjs` (el móvil como mando), `node tools/prueba-repe.mjs` (la repetición enseña lo que pasó), `node tools/prueba-menu.mjs` (el menú en el ordenador: bloques iguales, imágenes nítidas, nombres grandes y la fila de frontones con dos dedos) `node tools/prueba-posturas.mjs` (las posturas de cada golpe en un partido: la mano en la pelota y por delante, la palma al frontis, los pies plantados) y `node tools/prueba-ritmo.mjs` (el partido a 60, 120, 144 y 240 imágenes por
-   segundo y a trompicones, mirado imagen a imagen), con `mal []` y `errores []`. Si una falla, se arregla el juego, no la
+   `node tools/prueba-carga.mjs`, `node tools/prueba-rey.mjs`, `node tools/prueba-mando.mjs` (el móvil como mando), `node tools/prueba-repe.mjs` (la repetición enseña lo que pasó), `node tools/prueba-menu.mjs` (el menú en el ordenador: bloques iguales, imágenes nítidas, nombres grandes y la fila de frontones con dos dedos) `node tools/prueba-posturas.mjs` (las posturas de cada golpe en un partido: la mano en la pelota y por delante, la palma al frontis, los pies plantados) `node tools/prueba-ritmo.mjs` (el partido a 60, 120, 144 y 240 imágenes por
+   segundo y a trompicones, mirado imagen a imagen) y `node tools/prueba-verde.mjs` (Herri Pilota, todo en verde; Herriz Herri, en su morado), con `mal []` y `errores []`. Si una falla, se arregla el juego, no la
    prueba. Un error que el autor vea por segunda vez se apunta en `ERRORES-FIJOS.md` con una prueba que lo vigile.
    Y, con el puerto 5190 ya libre, la app de las tiendas (regla 8): `cd tiendas && node preparar-web.mjs && node probar-web.mjs`, que
    acaba con `FIN 0`.
@@ -56,6 +56,14 @@ Varias ventanas de Claude trabajan a la vez sobre este repositorio, todas en `ma
      castellano): de ahí salen las novedades de la próxima versión de las tiendas (`tiendas/nueva-version.mjs`).
    - El identificador de la app (`com.herripilota.app`) no se cambia nunca. Lo vigila `tools/tienda-fija.mjs`, dentro de
      `errores-fijos.mjs`, con las leyendas y la versión.
+
+9. **Herri Pilota va en verde; Herriz Herri, en su morado** (el autor, 23 dic 2026: «la pelota y el frontón se asocia mucho a colores como el verde…
+   creo que habría que cambiar la identidad global por un verde como predominante»). El código se sigue escribiendo en los morados y rosas de siempre:
+   el compilador (`tools/tema-vite.mjs`) convierte cada uno, cuando está en un texto de estilo (un `.css`, un `<style>`, un `style="…"`, un `fill="…"`),
+   en una variable que en Herri Pilota vale su verde (`src/ui/temaVerde.js`, la regla: morados → verdes del frontón, lilas → gris verdoso, rosas → verde
+   vivo, el colorado fucsia → rojo de verdad; el azul del pelotari azul y el dorado no se tocan). **Un color que no va por estilo** —un lienzo, la escena
+   3D, un valor que se pasa— no lo ve el compilador: se escribe `verdeDe('#7b2ff7')` (`import { verdeDe } from '…/ui/temaVerde.js'`). Lo vigilan
+   `tools/verde-fijo.mjs` (dentro de `errores-fijos.mjs`) y, en pantalla, `tools/prueba-verde.mjs`.
 
 La web se compila con `WEB=1 npx vite build` (sale en `docs/`). `npx vite build` a secas hace el archivo único de descarga,
 que hoy falla al empaquetar y no hace falta para publicar.

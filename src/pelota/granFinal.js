@@ -4,6 +4,7 @@
 // colorado por la derecha, salta el «VS» y cae el confeti. Se va sola a los 6,4 s o al tocar (o con una tecla) y de ahí
 // al sorteo del saque. Todo en la página, sin nada nuevo en la escena 3D: en el iPhone no cuesta nada a la imagen.
 // Sustituye al vuelo de cámara de la llegada y a los focos que buscaban a los pelotaris a oscuras (noviembre de 2026).
+import { verdeDe } from '../ui/temaVerde.js';   // (el color que toca: en Herri Pilota, el verde de cada morado; ui/temaVerde.js)
 import './granFinal.css';
 import { pelotariCard } from '../ui/sportCard.js';
 import { iconSVG } from '../ui/icons.js';
@@ -11,7 +12,7 @@ import { esc } from '../util/html.js';
 
 const DUR = 6.4, SALE = 0.45;
 // (el confeti: cada trozo con su sitio, su color, su giro y su tiempo; siempre el mismo reparto)
-const COLORES = ['#ffd166', '#ff7ac8', '#b79cff', '#ffffff', '#ff2bd6', '#ffe39a'];
+const COLORES = ['#ffd166', verdeDe('#ff7ac8'), verdeDe('#b79cff'), '#ffffff', verdeDe('#ff2bd6'), '#ffe39a'];
 const confeti = (n) => Array.from({ length: n }, (_, i) => {
   const r = (k) => ((Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453) % 1 + 1) % 1;
   return `<i style="--x:${(r(1) * 100).toFixed(1)}%;--c:${COLORES[i % COLORES.length]};--d:${(2.6 + r(2) * 2.4).toFixed(2)}s;--t:${(2.1 + r(3) * 1.6).toFixed(2)}s;--g:${Math.round(180 + r(4) * 540)}deg;--w:${(5 + r(5) * 5).toFixed(1)}px;--o:${(r(6) * 60 - 30).toFixed(0)}px"></i>`;

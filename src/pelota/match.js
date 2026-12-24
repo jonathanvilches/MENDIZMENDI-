@@ -1,5 +1,6 @@
 // Partido de pelota a mano: une la lógica (game.js), el frontón (court.js), la interfaz (hud.js) y el sonido.
 // El juego anfitrión pone el frontón en su escena, llama a update(dt) en cada fotograma y renderiza con su cámara.
+import { verdeDe } from '../ui/temaVerde.js';   // (el color que toca: en Herri Pilota, el verde de cada morado; ui/temaVerde.js)
 import { pzResultado, pzCabecera } from '../ui/pausa.js';
 import { guiaHtml, guiaTitulo, guiaHecho } from './guia.js';
 import { COURT, TEXT, courtFeel, LEVEL_ORDER, rivalQuote, pelotariRating, arqChips, pelotariArq, DURACIONES, duracionElegida, ponDuracion, tantosDe, RETOS, temporadas, levelTier } from './rules.js';
@@ -507,7 +508,7 @@ export class PelotaMatch {
       const t = this.txt.mat || TEXT.es.mat, n = POR_LADO(this.pairs), lot = this.lote = lote(((Date.now() % 1e6) * 13 + 5) >>> 0);
       const estilo = perfil(this.o.rivalStats), tuPrimero = Math.random() < 0.5, rn = this.nomLimpio('rival');
       let rv = tuPrimero ? [] : elige(lot, n, estilo), mio = 'mixto', mias = [];
-      const icono = (b) => bolaSVG(clase(b) === 'viva' ? '#ff7ac8' : clase(b) === 'pesada' ? '#7fb2ff' : '#c9b2ff');
+      const icono = (b) => bolaSVG(clase(b) === 'viva' ? verdeDe('#ff7ac8') : clase(b) === 'pesada' ? '#7fb2ff' : verdeDe('#c9b2ff'));
       // (el orden, de arriba abajo y de izquierda a derecha: quién elige y qué se elige; luego lo que llevas tú y lo del
       // rival, juntos, que es lo que se compara; y a la derecha cómo las quieres y el botón. El autor, 26 nov: «hay bloques
       // cuando pone elige tu material que no está bien jerarquizado»; antes «Tus pelotas» encabezaba los tres botones, y
@@ -662,7 +663,7 @@ export class PelotaMatch {
       const r = g.diana.r, o = new T.Group(), mat = (c, op) => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: op, depthWrite: false, toneMapped: false, fog: false });
       o.add(new T.Mesh(new T.RingGeometry(r * 0.84, r, 56), mat('#ffd166', 0.95)));
       o.add(new T.Mesh(new T.RingGeometry(r * 0.46, r * 0.56, 48), mat('#ffffff', 0.7)));
-      o.add(new T.Mesh(new T.CircleGeometry(r * 0.2, 32), mat('#ff2bd6', 0.9)));
+      o.add(new T.Mesh(new T.CircleGeometry(r * 0.2, 32), mat(verdeDe('#ff2bd6'), 0.9)));
       o.add(new T.Mesh(new T.CircleGeometry(r * 0.84, 48), mat('#ffd166', 0.12)));
       o.renderOrder = 6; o.traverse(m => { if (m.isMesh) m.renderOrder = 6; });
       G.add(o); this.diana = o;
@@ -1746,7 +1747,7 @@ export class PelotaMatch {
     const C = this.court, W = COURT.W, L = COURT.L, EXT = COURT.REBOTE, RH = C.reboteH || 2.2, CO = C.contra || 2.6, T = this.T;
     if (!this.tourHi) {
       // (separados unos centímetros de la pared o del suelo; sin polygonOffset, que en algunos móviles los escondía detrás)
-      const mat = new T.MeshBasicMaterial({ color: '#ff2bd6', transparent: true, opacity: 0.5, depthWrite: false, side: T.DoubleSide });
+      const mat = new T.MeshBasicMaterial({ color: verdeDe('#ff2bd6'), transparent: true, opacity: 0.5, depthWrite: false, side: T.DoubleSide });
       const line = this.tourLine = new T.LineBasicMaterial({ color: '#fff27a', transparent: true, opacity: 0.95, depthWrite: false });
       // (cada parte, en amarillo con su borde)
       const plane = (w, h, x, y, z, rx = 0, ry = 0) => { const geo = new T.PlaneGeometry(w, h), m = new T.Mesh(geo, mat); m.add(new T.LineSegments(new T.EdgesGeometry(geo), line)); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); m.visible = false; m.renderOrder = 6; C.group.add(m); return m; };
@@ -2034,7 +2035,7 @@ export class PelotaMatch {
    *  uno donde golpeó la pelota. La pared izquierda va arriba; las rayas de la falta y del pasa, en rojo. */
   mapaBloque(g) {
     const G = g.stats?.golpes; if (g.mode !== 'match' || !G || !(G.you.length + G.rival.length)) return '';
-    const E = this.txt.est || TEXT.es.est, W = COURT.W, Z = COURT.REBOTE, k = 10, cy = this.cols.you === 'rojo' ? '#ff5fae' : '#8f83ff', cr = this.cols.you === 'rojo' ? '#8f83ff' : '#ff5fae';
+    const E = this.txt.est || TEXT.es.est, W = COURT.W, Z = COURT.REBOTE, k = 10, cy = this.cols.you === 'rojo' ? verdeDe('#ff5fae') : '#8f83ff', cr = this.cols.you === 'rojo' ? '#8f83ff' : verdeDe('#ff5fae');
     const X = (z) => (z * k).toFixed(1), Y = (x) => ((x + W / 2) * k).toFixed(1);
     const rayas = Array.from({ length: Math.floor(COURT.L / COURT.CUADRO) + 1 }, (_, i) => i * COURT.CUADRO).map(z => `<line x1="${X(z)}" y1="0" x2="${X(z)}" y2="${W * k}" stroke="rgba(255,255,255,.16)" stroke-width="1"/>`).join('');
     const roja = (z) => `<line x1="${X(z)}" y1="0" x2="${X(z)}" y2="${W * k}" stroke="#ff4d6d" stroke-width="1.6" stroke-dasharray="4 3"/>`;
@@ -3141,7 +3142,7 @@ export class PelotaMatch {
     if (C.spotRing.visible) {
       C.spotRing.position.set(h.spot.x, 0.025, h.spot.z);
       const you = g.players.you, inside = Math.hypot(you.x - h.spot.x, you.z - h.spot.z) < 0.8;
-      C.spotRing.material.color.set(inside ? '#ffc2ec' : '#ff2bd6'); C.spotRing.material.opacity = inside ? 1 : 0.7;
+      C.spotRing.material.color.set(inside ? verdeDe('#ffc2ec') : verdeDe('#ff2bd6')); C.spotRing.material.opacity = inside ? 1 : 0.7;
     }
     // el golpe apuntado (mientras se carga): su camino, para la marca del frontis y el camino a trazos
     const ch = this.input.charge, { x: ax, y: ay } = this.aimNow();
@@ -3180,7 +3181,7 @@ export class PelotaMatch {
           const dx = cl.x - Wm.position.x, dd = Math.hypot(dx, cl.y - Wm.position.y, cl.z - Wm.position.z) || 1, cs = Math.max(0.33, Math.abs(dx) / dd), s = 1.25 + 0.1 * Math.sin(this.t * 12);
           Wm.scale.set(s / cs, s, 1); }
         this.paredOn = !!pv.wall;
-        C.aimLand.material.color.set(pv.shot === 'dosparedes' ? '#c9b2ff' : '#ff7ac8'); C.aimPath.material.color.copy(C.aimLand.material.color);
+        C.aimLand.material.color.set(pv.shot === 'dosparedes' ? verdeDe('#c9b2ff') : verdeDe('#ff7ac8')); C.aimPath.material.color.copy(C.aimLand.material.color);
       }
       this.dianaOn = dianaYa;
     }
@@ -3769,7 +3770,7 @@ export class PelotaMatch {
     this.fueraDeManos(C);
     // por parejas, una flecha sobre ti (tu compañero lleva la misma ropa)
     if (g.pairs) {
-      if (!this.pin) { this.pin = new T.Mesh(new T.ConeGeometry(0.2, 0.36, 4).rotateX(Math.PI), new T.MeshBasicMaterial({ color: '#ff7ac8', depthTest: false, transparent: true })); this.pin.renderOrder = 3; grp.add(this.pin); }
+      if (!this.pin) { this.pin = new T.Mesh(new T.ConeGeometry(0.2, 0.36, 4).rotateX(Math.PI), new T.MeshBasicMaterial({ color: verdeDe('#ff7ac8'), depthTest: false, transparent: true })); this.pin.renderOrder = 3; grp.add(this.pin); }
       const Y = g.players.you; this.pin.visible = g.phase !== 'intro'; this.pin.position.set(Y.x, 2.35 + Math.sin(this.t * 6) * 0.08, Y.z); this.pin.rotation.y = this.t * 2;
     } else if (this.pin) this.pin.visible = false;
     // (durante la llegada, la cámara es la del vuelo; si pasa por detrás del rebote, el rebote se deja ver a través)

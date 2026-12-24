@@ -30,6 +30,7 @@ const PRUEBAS = [
   ['tools/pelota-botillero.mjs', [], /botillero: todo correcto/, 'el botillero: sin parada entre tantos, una burbuja antes del saque, a cuento y sin repetirse (22 dic)'],
   ['tools/separados.mjs', [], /separados: todo correcto/, 'los dos juegos, cada uno con lo suyo: todo lo que se guarda pasa por clave() (22 dic)'],
   ['tools/tienda-fija.mjs', [], /Todo correcto/, 'la app de las tiendas a la par: leyendas inventadas, versión e identificador'],
+  ['tools/verde-fijo.mjs', [], /verde: todo correcto/, 'Herri Pilota en verde: el enchufe puesto, el compilador en su sitio y ningún morado suelto (24 dic)'],
 ];
 const mal = [];
 for (const [f, args, bien, que] of PRUEBAS) {

@@ -1,3 +1,4 @@
+import { verdeDe } from '../ui/temaVerde.js';   // (el color que toca: en Herri Pilota, el verde de cada morado; ui/temaVerde.js)
 // La elección de material como en los frontones de verdad (foto del autor, 17 de noviembre de 2026): antes del partido,
 // los dos pelotaris, de pie juntos delante del frontis y de cara a la cámara, sostienen entre los dos la caja de madera
 // de las pelotas, con sus huecos forrados de fieltro: la mitad del de azul, de azul, y la del de colorado, de colorado. En
@@ -85,7 +86,7 @@ export class Cestano3D {
   // las que ha elegido cada uno: suben un poco y se les enciende un aro de su color
   marca(azules = [], rojas = []) {
     const de = new Map(); for (const b of azules) de.set(b.n, 'azul'); for (const b of rojas) de.set(b.n, 'rojo');
-    for (const q of this.bolas) { const c = de.get(q.b.n) || null; if (c !== q.de) { q.de = c; q.k = 0; if (c) q.aro.material.color.set(c === 'azul' ? '#6b8cff' : '#ff4f7b'); } }
+    for (const q of this.bolas) { const c = de.get(q.b.n) || null; if (c !== q.de) { q.de = c; q.k = 0; if (c) q.aro.material.color.set(c === 'azul' ? '#6b8cff' : verdeDe('#ff4f7b')); } }
   }
   // la mano de dentro en la punta de la caja: dos huesos (brazo y antebrazo) con el codo hacia abajo y hacia fuera
   agarra(p) {
