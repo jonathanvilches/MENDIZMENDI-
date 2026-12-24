@@ -2329,7 +2329,7 @@ export class GlbChar {
     // (donde los pone la animación y hacia dónde apunta cada pie, solo el giro alrededor de la vertical)
     const yawDe = (q) => { const f = A.e.set(0, 0, 1).applyQuaternion(q); return Math.atan2(f.x, f.z); };
     const anim = A.pies.map(B => ({ P: B.Foot.getWorldPosition(new THREE.Vector3()), H: B.Foot.getWorldPosition(new THREE.Vector3()), Q: B.Foot.getWorldQuaternion(new THREE.Quaternion()) }));
-    if (A.w < 0.01 || salto || !A.hay) { for (let i = 0; i < 2; i++) { A.P[i].copy(anim[i].P); A.Q[i].copy(anim[i].Q); A.paso[i] = null; } A.hay = true; if (A.w < 0.01) return; }
+    if (A.w < 0.01 || salto || !A.hay) { for (let i = 0; i < 2; i++) { A.P[i].copy(anim[i].P); A.Q[i].copy(anim[i].Q); A.paso[i] = null; } A.hay = true; A.polo = null; if (A.w < 0.01) return; }   // (A.polo: hacia dónde doblaba cada rodilla; sin anclar, se olvida)
     if (recoge >= 0 && !salto) for (let i = 0; i < 2; i++) { A.P[i].lerpVectors(anim[i].P, A.P[i], recoge); A.Q[i].slerpQuaternions(anim[i].Q, A.Q[i], recoge); A.paso[i] = null; }
     // (¿hace falta un paso? el pie que más se ha torcido, si el otro está apoyado)
     // (pegando, a su sitio del golpe, no a donde vaya llevando el cuerpo: _pieMeta; y tocando la pelota, los dos quietos)
@@ -2374,8 +2374,28 @@ export class GlbChar {
       const l1 = S.distanceTo(K), l2 = K.distanceTo(H); if (l1 < 1e-4 || l2 < 1e-4) continue;
       const dv = A.e.subVectors(T, S), D = Math.min(l1 + l2 - 1e-3, Math.max(Math.abs(l1 - l2) + 1e-3, dv.length())); dv.normalize();
       const polo = new THREE.Vector3().subVectors(K, S); const hs = new THREE.Vector3().subVectors(H, S).normalize(); polo.addScaledVector(hs, -polo.dot(hs));
-      if (polo.lengthSq() < 1e-8) polo.set(0, 0, 1).applyQuaternion(this.root.getWorldQuaternion(A.q3));
-      polo.addScaledVector(dv, -polo.dot(dv)).normalize();
+      // (LA RODILLA NO SALTA CON LA PIERNA RECTA —24 dic 2026, tools/prueba-ritmo.mjs R4 y R5—: hacia dónde dobla la rodilla se sacaba de la postura de la
+      // animación —lo que la rodilla se aparta de la línea de la cadera al pie—. Con la pierna de la animación casi recta, eso mide milímetros y su dirección
+      // es ruido: si a la vez el pie anclado pedía doblar la pierna —el cuerpo en la postura de un golpe y los pies plantados para otro—, la rodilla saltaba
+      // de un lado a otro, 30 o 40 cm de una imagen a la siguiente con el pie quieto (al acabar el gancho, 33-53 m/s). Ahora, cuanto menos se aparta la
+      // rodilla de esa línea —de 6 cm para abajo—, más cuenta hacia dónde doblaba en la imagen anterior, guardado respecto al cuerpo; y sin nada, hacia
+      // delante. SIN=__poloSuelto)
+      // (Y GIRA A SU PASO: aunque la rodilla de la animación se aparte bien de la línea, si un golpe releva a otro el plano en que dobla la pierna cambia
+      // de uno a otro en tres o cuatro imágenes —la rodilla, a 48-56 m/s—. De una imagen a la siguiente, ese plano no gira más deprisa que 14 rad/s: la
+      // rodilla, a menos de 4 m/s por ese giro. Al empezar a anclar no hay imagen anterior y vale el de la animación tal cual)
+      const qR = this.root.getWorldQuaternion(A.q3), pl = polo.length(), ant = (A.r1 ||= new THREE.Vector3()), PA = (A.polo ||= [null, null]), hayAnt = !!PA[i];
+      if (hayAnt) ant.copy(PA[i]).applyQuaternion(qR); else ant.set(0, 0, 1).applyQuaternion(qR);
+      if (globalThis.__poloSuelto) { if (pl < 1e-4) polo.copy(ant); }
+      else if (pl < 1e-4) polo.copy(ant);
+      else { const kr = Math.min(1, Math.max(0, (0.06 - pl) / 0.045)); polo.multiplyScalar(1 / pl); if (kr > 0) { if (polo.dot(ant) < 0) polo.copy(ant); else polo.lerp(ant, kr); } }
+      polo.addScaledVector(dv, -polo.dot(dv)); if (polo.lengthSq() < 1e-8) polo.copy(ant).addScaledVector(dv, -ant.dot(dv)); polo.normalize();
+      const crudo = (A.r2 ||= new THREE.Vector3()).copy(polo);   // (el de la animación, tal cual: al soltarse el anclaje, la rodilla tiene que estar ya ahí)
+      if (hayAnt && !globalThis.__poloSuelto && !globalThis.__poloDeGolpe) { ant.addScaledVector(dv, -ant.dot(dv)); if (ant.lengthSq() > 1e-8) { ant.normalize(); const an = ant.angleTo(polo), tope = 14 * Math.max(0, dt);
+          if (an > tope && an > 1e-4) { polo.copy(ant).applyQuaternion((A.q4 ||= new THREE.Quaternion()).setFromUnitVectors(ant, polo).slerp(A.q5 ||= new THREE.Quaternion(), 1 - tope / an)).normalize(); } } }
+      // (y con el anclaje soltándose —A.w por debajo de un tercio—, vuelve poco a poco al de la animación: si no, al dejar de anclar, la pierna pasaba de golpe
+      // de la rodilla «recordada» a la de la animación —35-39 m/s en la última imagen del gancho—)
+      if (!globalThis.__poloSuelto && A.w < 0.35) { const kw = Math.max(0, A.w / 0.35); if (crudo.dot(polo) > -0.9) polo.lerp(crudo, 1 - kw * kw * (3 - 2 * kw)).normalize(); else if (kw < 0.5) polo.copy(crudo); }
+      PA[i] = (PA[i] || new THREE.Vector3()).copy(polo).applyQuaternion((A.q4 ||= new THREE.Quaternion()).copy(qR).invert());
       const ca = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + D * D - l2 * l2) / (2 * l1 * D)))), K2 = S.clone().addScaledVector(dv, l1 * Math.cos(ca)).addScaledVector(polo, l1 * Math.sin(ca));
       const T2 = S.clone().addScaledVector(dv, D);
       for (const [b, c, quiere] of [[B.UpLeg, B.Leg, K2.clone().sub(S)], [B.Leg, B.Foot, T2.clone().sub(K2)]]) {
