@@ -1883,7 +1883,7 @@ export class PelotaMatch {
     const chips = `${this.hlTodos?.length ? `<button type="button" data-pel-hl>${esc((t.replay || TEXT.es.replay).hlVer || TEXT.es.replay.hlVer)}</button>` : ''}${RE || reto ? '' : `<button type="button" data-pel-fichas>${t.fichas || TEXT.es.fichas}</button>`}${(reto && !RE) || !sePuede() ? '' : `<button type="button" data-pel-comp hidden>${eu ? 'Partekatu' : 'Compartir'}</button>`}`;
     const bts = `${this.o.back === 'torneo' || this.rey ? '' : `<button class="pel-go alt" data-pel-again>${RE ? RT.otra : t.again}</button>`}<button class="pel-go" data-pel-cont>${this.o.back === 'retos' ? RT.cont : cont}</button>`;
     // (un partido de verdad, con sus datos: el marcador arriba y pestañas —finalPestanas—; los retos, con el resumen de siempre)
-    const p = this.hud.panel(filas ? this.finalPestanas({ e, g, gano, cy, cr, titulo, nom, sc, chips, bts, KR, clave }) : `<div class="rsm${e.win ? ' gana' : ''}"><div class="rsm-cab"><div>${this.o.comp ? `<small>${esc(this.o.comp)}</small>` : ''}<h2>${RE || reto ? esc(RT.name?.[RE?.kind] || L.reto) : L.fin}</h2></div>${chips ? `<div class="rsm-chips">${chips}</div>` : ''}</div>
+    const p = this.hud.panel(filas ? this.finalPestanas({ e, g, gano, cy, cr, titulo, nom, sc, chips, bts, KR, clave, L }) : `<div class="rsm${e.win ? ' gana' : ''}"><div class="rsm-cab"><div>${this.o.comp ? `<small>${esc(this.o.comp)}</small>` : ''}<h2>${RE || reto ? esc(RT.name?.[RE?.kind] || L.reto) : L.fin}</h2></div>${chips ? `<div class="rsm-chips">${chips}</div>` : ''}</div>
       <div class="rsm-cu"><section class="rsm-b rsm-res">${izq}</section><div class="rsm-col">${est}${gano ? this.xpB(gano) + this.misB(gano.misiones) : ''}<div class="pel-row rsm-bts">${bts}</div></div></div></div>`);
     this.hud.llena?.(p);   // (en el ordenador, a lo grande: hud.js)
     tap(p, (b) => {
@@ -1927,7 +1927,7 @@ export class PelotaMatch {
    *  y de la maqueta que se le enseñó, «lo único que no me gusta son los iconos»). Arriba, quién gana y el marcador; debajo, cuatro pestañas
    *  —Resumen, Cancha, Tanto a tanto y Progreso— que ocupan el mismo sitio, para que los botones no bailen al cambiar; abajo, los botones de
    *  siempre. Los retos siguen con su resumen de antes (endPanel). Los colores, los de cada pelotari; el estilo, ui/sinCajas.css, sección 28. */
-  finalPestanas({ e, g, gano, cy, cr, titulo, nom, sc, chips, bts, KR, clave }) {
+  finalPestanas({ e, g, gano, cy, cr, titulo, nom, sc, chips, bts, KR, clave, L }) {
     const eu = this.lang === 'eu', S = g.stats, P = S.por, E = this.txt.est || TEXT.es.est;
     const T = eu ? { resumen: 'Laburpena', cancha: 'Kantxa', tantos: 'Tantoz tanto', prog: 'Aurrerapena', acierto: 'Asmatzea', hechos: 'Kolpe irabazlea', donde: (n) => `${n}: non jo duen`,
         ley: { S: 'sakea', D: 'dejada', C: 'moztua', G: 'gantxoa', V: 'bolea', 2: 'bi pareta', F: 'bestearen hutsa' } }
@@ -1938,7 +1938,7 @@ export class PelotaMatch {
     // (dos aros por pelotari: cuántos de sus pelotazos fueron buenos y cuántos de sus tantos los ganó con un golpe suyo —el resto se los dio el fallo del otro—)
     const aros = (w, c) => { const hits = S.hits?.[w] || 0, tan = sc[w] || 0;
       return `<div class="rsf-aros ${c}">${hits ? anillo(pct(hits - (P[w]?.fallos || 0), hits), T.acierto, 0) : ''}${tan ? anillo(pct(P[w]?.hechos || 0, tan), T.hechos, 1) : ''}</div>`; };
-    const tabla = `<div class="rsf-tabla"><div class="rsm-est-cab"><small class="rsm-k ${cy}">${nom('you')}</small><small class="rsm-k">${esc(E.title)}</small><small class="rsm-k ${cr}">${nom('rival')}</small></div>${this.estFilas(g, 6)}</div>`;
+    const tabla = `<div class="rsf-tabla"><div class="rsm-est-cab"><small class="rsm-k ${cy}">${esc(L.tu)}</small><small class="rsm-k">${esc(E.title)}</small><small class="rsm-k ${cr}">${esc(L.rival)}</small></div>${this.estFilas(g, 6)}</div>`;   // (L.rival: en el rey de la pista, «Rivales», que han sido varios)
     const rey = KR ? `<div class="rsf-rey"><small class="rsm-k">${KR.clasif}</small><p>${this.rey.clasificacion().map(c => `<span${c.yo ? ' class="yo"' : ''}>${esc(splitName(c.nombre).name || c.nombre)} <b>${c.coronas}</b></span>`).join('')}</p></div>` : '';
     const resumen = KR ? `<section class="rsm-b rsf-res rey">${rey}${tabla}</section>` : `<section class="rsm-b rsf-res">${aros('you', cy)}${tabla}${aros('rival', cr)}</section>`;
     // (LA CANCHA DE CADA UNO, desde arriba: el frontis a la izquierda, la pared izquierda arriba y una mancha donde pegó cada pelotazo)
