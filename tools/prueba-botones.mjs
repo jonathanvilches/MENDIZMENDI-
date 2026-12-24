@@ -157,7 +157,9 @@ for (const C of CONFIGS) {
     async () => { if (await punto('.pr-desc')) await tapa('.pr-desc', 'azar · descanso'); },
     async () => { if (await tapa('.pm-btn', 'azar · pausa') && !(await tapada())) { await corre(1); await tapa(azar() < 0.5 ? '.pm-seguir' : '.pz-x', 'azar · cerrar la pausa'); } },
     async () => { if (await tapa('.pm-btn', 'azar · pausa (cámara)') && !(await tapada())) { await tapa('.pm-plano', 'azar · cámara'); await tapa('.pm-seguir', 'azar · continuar'); } },
-    async () => { if (await punto('.pr-bbtn')) { await tapa('.pr-bbtn', 'azar · pelota'); await tapa('.pr-bbtn', 'azar · pelota (cerrar)'); } },
+    // (la pelota solo está antes de sacar tú —el autor, 23 dic 2026: «que aparezca y ya está»—: si al ir a cerrarla ya ha empezado el saque, el botón se ha
+    // ido con su lista, y está bien; lo que no puede es quedarse la lista abierta sin botón)
+    async () => { if (await punto('.pr-bbtn')) { await tapa('.pr-bbtn', 'azar · pelota'); if (await punto('.pr-bbtn')) await tapa('.pr-bbtn', 'azar · pelota (cerrar)'); else if (await punto('.pr-bhoja')) M('azar · pelota: el botón se ha ido y su lista sigue abierta'); } },
     async () => { const r = await punto('#dialog'); if (r) await toca(r.x, r.y); },
   ];
   let parado = 0, faseAnt = '', igual = 0;
