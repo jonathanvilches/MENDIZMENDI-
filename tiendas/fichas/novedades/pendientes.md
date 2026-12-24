@@ -33,3 +33,4 @@ antes ya va dentro.
 - (publicación 208) La repetición sale solo en los tantos muy buenos, y entra y sale con una cortinilla, como en la tele.
 - (publicación 209) El gancho es nuevo: el brazo sale justo al final y le pega arriba. Los golpes van más fluidos, también junto a la pared, y la repetición entra con una cortinilla de colores.
 - (publicación 210) El gancho y la volea se juegan del cuadro 5 hacia delante, como en el frontón de verdad. En las repeticiones se ve bien el golpe: la pelota da en la mano y sale al frontis. Tu botillero te habla con su foto, y el partido carga antes.
+- (publicación 211) Los golpes son nuevos: el pelotari se pone de lado, arma el brazo, da la zancada y pega por delante con la palma de cara al frontis, con los pies bien plantados. La mano llega a la pelota. Y el final del partido se lee mejor en el ordenador. Arriba a la izquierda queda solo el menú; el reloj del descanso sale entre tanto y tanto y la pelota, cuando vas a sacar.
