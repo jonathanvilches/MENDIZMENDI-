@@ -1310,7 +1310,8 @@ export class PelotaMatch {
       const falta = () => { R.updateMatrixWorld(true); fore.getWorldPosition(V.a); hand.getWorldPosition(V.b); X.e.subVectors(V.b, V.a).normalize();
         dm.getWorldPosition(X.c).sub(V.b); di.getWorldPosition(X.n); dp.getWorldPosition(X.p); X.n.sub(X.p); X.n.crossVectors(X.c, X.n).negate();
         X.n.addScaledVector(X.e, -X.n.dot(X.e)); if (X.n.lengthSq() < 1e-10) return 0; X.n.normalize();
-        X.t.copy(V.h).multiplyScalar(-X.e.y).setY(X.e.dot(V.h)); X.t.addScaledVector(X.e, -X.t.dot(X.e));   // (el antebrazo, girado un cuarto de vuelta hacia arriba en el plano del balanceo) if (X.t.lengthSq() < 1e-10) return 0; X.t.normalize();
+        // (adónde tiene que mirar: el antebrazo, girado un cuarto de vuelta hacia arriba en el plano del balanceo)
+        X.t.copy(V.h).multiplyScalar(-X.e.y).setY(X.e.dot(V.h)); X.t.addScaledVector(X.e, -X.t.dot(X.e)); if (X.t.lengthSq() < 1e-10) return 0; X.t.normalize();
         let f = Math.atan2(X.e.dot(X.c.crossVectors(X.n, X.t)), X.n.dot(X.t)); if (f < -Math.PI / 2) f += 2 * Math.PI; return f; };
       const tuerce = (b, c, f) => { b.getWorldPosition(V.a); c.getWorldPosition(V.b); X.q.setFromAxisAngle(V.b.sub(V.a).normalize(), f * ease(Math.max(0, wT)));
         b.getWorldQuaternion(V.q3); V.q3.premultiply(X.q); b.parent.getWorldQuaternion(X.q2); b.quaternion.copy(X.q2.invert().multiply(V.q3)); b.updateMatrixWorld(true); };

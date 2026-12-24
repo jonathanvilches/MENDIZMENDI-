@@ -2355,7 +2355,12 @@ export class GlbChar {
         // (ADONDE VA EL PASO, SIN SALTOS —23 dic 2026, tools/prueba-ritmo.mjs R4 y R5—: pegando, el sitio del pie cambia de golpe si cambia el golpe o la cuenta de
         // dónde estará el cuerpo, y el pie, a medio paso, saltaba con él: 30 cm en una imagen, 46 m/s, o iba y venía 11 cm. El paso va a un sitio que sigue al de
         // verdad poco a poco —siete centésimas—; andando o parado, como siempre, al del momento)
-        const kS = (p.suave || enGolpe > 0.05) && p.P1 ? 1 - Math.exp(-Math.max(0, dt) / 0.07) : 1;   // (el paso que empezó pegando, suave hasta que acaba: al soltarse el golpe a medio paso, el pie saltaba al sitio de andar) (p.P1 ||= an.P.clone()).lerp(an.P, kS); (p.Q1 ||= (an.Qm || an.Q).clone()).slerp(an.Qm || an.Q, kS);
+        // (el paso que empezó pegando, suave hasta que acaba: al soltarse el golpe a medio paso, el pie saltaba al sitio de andar)
+        // (ESTA CUENTA NO SE HACÍA —24 dic 2026—: desde el 23 por la noche, el comentario de arriba iba en la misma línea, delante de ella, y la dejaba
+        // comentada. El paso iba al sitio que se pedía al empezarlo y no lo seguía: con el cuerpo moviéndose, el pie acababa lejos de donde tocaba y daba otro
+        // paso, y otro. tools/comentario-tapa.mjs, en errores-fijos, busca en todo src/ código detrás de un comentario en su misma línea)
+        const kS = (p.suave || enGolpe > 0.05) && p.P1 ? 1 - Math.exp(-Math.max(0, dt) / 0.07) : 1;
+        if (!globalThis.__pasoSinSeguir) { (p.P1 ||= an.P.clone()).lerp(an.P, kS); (p.Q1 ||= (an.Qm || an.Q).clone()).slerp(an.Qm || an.Q, kS); }
         T.copy(p.P0).lerp(p.P1, s); T.y = an.P.y; QT.copy(p.Q0).slerp(p.Q1, s); alto = Math.sin(Math.PI * u) * (p.bajo ? 0.02 : 0.065);
         if (u >= 1) { A.P[i].copy(p.P1); A.Q[i].copy(p.Q1); A.paso[i] = null; } else { A.P[i].copy(T); A.Q[i].copy(QT); } }
       else { T.copy(A.P[i]); QT.copy(A.Q[i]); }

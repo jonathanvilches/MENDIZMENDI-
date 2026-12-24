@@ -144,6 +144,18 @@ for (const C of CONFIGS) {
   for (let i = 0; i < 16 && !vio; i++) { await corre(1); vio = (await est()).dialogo; }
   if (!vio) M('el consejo del botillero no sale en el descanso');
   else { await p.waitForTimeout(400); await p.screenshot({ path: `${OUT}/${C.n}-2-consejo.jpg`, type: 'jpeg', quality: 70 });
+    // (LA CHARLA DEL DESCANSO, CON EL DISEÑO DE AHORA —24 dic 2026; el autor: «Cuando hacemos descanso y hablamos con el botillero, la burbuja de la
+    // conversación debe ser ya con el diseño actual también»—: era la ventana de los vecinos de Herriz Herri, un panel redondeado de 760 px con filo rosa y
+    // el retrato en un círculo. Tiene que ser la placa del botillero —game/fronton.js, estiloBotillero—: recta, con su fondo, la foto en su franja de arriba
+    // abajo, el nombre en versalitas pequeñas y no más ancha de 440 px)
+    { const ch = await p.evaluate(() => { const d = document.getElementById('dialog'), f = d?.querySelector('.face'), h = d?.querySelector('h3'); if (!d || !f || !h) return null; const c = getComputedStyle(d), cf = getComputedStyle(f), r = d.getBoundingClientRect();
+        return { radio: parseFloat(c.borderTopLeftRadius) || 0, fondo: c.backgroundColor, img: c.backgroundImage, w: r.width, h: r.height, caraRadio: parseFloat(cf.borderTopLeftRadius) || 0, caraH: f.getBoundingClientRect().height, nombre: parseFloat(getComputedStyle(h).fontSize), ancho: innerWidth }; });
+      if (!ch) M('consejo: no se ha podido medir su ventana');
+      else { if (ch.radio > 0.5) M(`consejo: la ventana lleva las esquinas redondas (${ch.radio} px): es la placa recta del botillero`);
+        if (ch.img !== 'none' || !/^rgba?\(10, 4, 26/.test(ch.fondo)) M(`consejo: la ventana no lleva el fondo de la placa del botillero (${ch.fondo}${ch.img !== 'none' ? ', con degradado' : ''})`);
+        if (ch.caraRadio > 0.5 || ch.caraH < ch.h - 4) M(`consejo: la foto del botillero no va en su franja, de arriba abajo de la placa (${Math.round(ch.caraH)} de ${Math.round(ch.h)} px${ch.caraRadio > 0.5 ? ', y en un círculo' : ''})`);
+        if (ch.w > Math.min(444, ch.ancho - 24)) M(`consejo: la ventana mide ${Math.round(ch.w)} px de ancho: es una placa pequeña, de 440 como mucho`);
+        if (ch.nombre > 13.5) M(`consejo: el nombre del botillero, a ${ch.nombre} px: en versalitas pequeñas, como en su burbuja`); } }
     for (let k = 0; k < 10 && (await est()).dialogo; k++) { const r = await punto('#dialog'); if (!r) break; await toca(r.x, r.y); }
     if ((await est()).dialogo) M('la ventana del consejo no se cierra tocándola'); }
   await corre(4); s = await invariantes('tras el consejo'); if (s.fase === 'descanso') M('tras el consejo, el descanso no acaba');

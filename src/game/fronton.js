@@ -941,6 +941,39 @@ function mueveBotillero(a, D, dt, bola, M) {
   a.update(dt, v, true, a.yawV || 0);
 }
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// (LA PLACA DEL BOTILLERO, UNA SOLA PARA SUS DOS SITIOS —24 dic 2026; el autor: «Cuando hacemos descanso y hablamos con el botillero, la burbuja de la
+// conversación debe ser ya con el diseño actual también»—: la burbuja de antes del saque ya era la placa oscura de borde fino con su foto en una franja
+// inclinada (23 dic); la charla del descanso seguía en la ventana de los vecinos de Herriz Herri —un panel redondeado de 760 px, con filo rosa y el retrato
+// en un círculo—. Ahora las dos se pintan con las mismas reglas: el fondo, el borde, la franja de su camiseta con la foto, el nombre en versalitas y la
+// letra (html:root delante: ui/neon.css redondea #dialog con :root :is(…) y !important, y pesa más que un «html #dialog.bot»). La charla solo añade lo suyo: va abajo en el centro, es algo más ancha —cabe un consejo de dos frases— y lleva su «toca para seguir».
+// Lo vigila tools/prueba-botones.mjs: con el consejo abierto, sin esquinas redondas, con el fondo de la placa y la foto en su franja)
+function estiloBotillero() {
+  if (document.getElementById('bot-dice-css')) return;
+  document.head.appendChild(Object.assign(document.createElement('style'), { id: 'bot-dice-css', textContent: `
+.bot-dice,html:root #dialog.bot{min-height:58px;box-sizing:border-box;padding:7px 14px 7px calc(var(--bf) + 24px);--bf:58px;border-radius:0!important;background:rgba(10,4,26,.92)!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:0 6px 18px rgba(0,0,0,.35)!important;
+  color:#fff;font-weight:600;font-size:13px;line-height:1.3}   /* (la letra, por partes: «font: 600 14px/1.3 inherit» no vale y se quedaba la heredada, de 16) */
+.bot-dice{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:30;display:flex;flex-direction:column;justify-content:center;max-width:min(340px,40vw);pointer-events:none;opacity:0;transform:translate(-50%,8px);transition:opacity .25s,transform .25s}
+.bot-dice.on{opacity:1;transform:translate(-50%,0)}
+.bot-dice i,html:root #dialog.bot .face{position:absolute;left:0;top:0;bottom:0;width:var(--bf);height:auto;flex:none;display:block;border-radius:0;overflow:hidden;box-shadow:none;background:linear-gradient(180deg,color-mix(in srgb,var(--bc,#ff2bd6) 78%,#fff),var(--bc,#ff2bd6));transform:skewX(-14deg);transform-origin:0 100%}
+.bot-dice i img,html:root #dialog.bot .face img{position:absolute;left:50%;top:auto;bottom:0;height:98%;width:auto;aspect-ratio:1;max-width:none;object-fit:fill;transform-origin:50% 100%;transform:translateX(-50%) skewX(14deg)}
+.bot-dice b,html:root #dialog.bot h3{display:block;margin:0;font:800 11px/1.2 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.08em;text-transform:uppercase;color:color-mix(in srgb,var(--bc,#ff7ad9) 55%,#fff)}
+.bot-dice p,html:root #dialog.bot p{margin:2px 0 0;min-height:0;font-size:inherit;font-weight:inherit;line-height:inherit}
+@media (hover:hover) and (pointer:fine){.bot-dice,html:root #dialog.bot{min-height:70px;font-size:14px;--bf:70px}.bot-dice b,html:root #dialog.bot h3{font-size:12px}}
+body.textos-grandes :is(.bot-dice,#dialog.bot){font-size:16px}body.textos-grandes :is(.bot-dice b,#dialog.bot h3){font-size:13px}
+body.alto-contraste :is(.bot-dice,#dialog.bot){background:#1d0a45!important;border:2px solid #cdb8ff!important}
+@media (max-height:420px){.bot-dice{bottom:calc(env(safe-area-inset-bottom) + 10px)}}
+@media (hover:hover) and (pointer:fine){.bot-dice{left:auto;right:max(16px,env(safe-area-inset-right));bottom:auto;top:calc(env(safe-area-inset-top) + 136px);max-width:min(340px,30vw);transform:translateX(8px)}.bot-dice.on{transform:none}}
+html:root #dialog.bot{display:block;gap:0;width:max-content;min-width:min(300px,calc(100vw - 32px));max-width:min(440px,calc(100vw - 32px));overflow:hidden;backdrop-filter:none;-webkit-backdrop-filter:none}
+html:root #dialog.bot .body{display:block}html:root #dialog.bot .choices:empty{display:none}
+html:root #dialog.bot .next{float:none;display:block;margin-top:5px;text-align:right;font:700 10px/1.2 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.72)}
+html:root #dialog.bot .next b{color:color-mix(in srgb,var(--bc,#ff7ad9) 55%,#fff)}` }));
+}
+/** La charla del descanso —la ventana que abre G.ui.dialog—, con la placa del botillero: estiloBotillero */
+function placaCharla(B) {
+  const d = document.getElementById('dialog'); if (!d) return;
+  estiloBotillero(); d.classList.add('bot'); d.style.setProperty('--bc', B.camiseta);
+  const im = d.querySelector('.face img'); if (im) encajaBusto(im, { cabe: 0.7, aire: 0.1, giro: 14 });   // (la cabeza, centrada y con el mismo aire que en la burbuja: ui/caraAro.js)
+}
 // (la burbuja de tu botillero: su cara, su nombre y lo que te dice; no para el juego. En el móvil, abajo en el centro, entre el
 // mando y los botones; en el ordenador, donde abajo va la barra de las teclas, a la derecha, bajo el marcador y encima de la
 // grada. Antes, arriba a la izquierda, chocaba con la barra de arriba —la repetición, «toca para seguir»—; el autor, 8 dic,
@@ -956,20 +989,7 @@ function burbujaBotillero(B, texto, vivo = () => false) {
   // (CON SU FOTO —23 dic 2026, tarde; el autor: «me gustaba que apareciera la foto, la imagen… ajústalo para que siga la misma identidad visual, pero que se
   // vea la imagen del botillero»—: en el sitio de la etiqueta, su retrato en una franja inclinada del color de su camiseta, como los bloques de los rótulos,
   // de arriba abajo de la placa)
-  if (!document.getElementById('bot-dice-css')) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'bot-dice-css', textContent: `
-.bot-dice{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:30;display:flex;flex-direction:column;justify-content:center;min-height:58px;box-sizing:border-box;max-width:min(340px,40vw);
-  padding:7px 14px 7px calc(var(--bf) + 24px);--bf:58px;border-radius:0;background:rgba(10,4,26,.92);border:1px solid rgba(255,255,255,.16);box-shadow:0 6px 18px rgba(0,0,0,.35);
-  color:#fff;font-weight:600;font-size:13px;line-height:1.3;pointer-events:none;opacity:0;transform:translate(-50%,8px);transition:opacity .25s,transform .25s}   /* (la letra, por partes: «font: 600 14px/1.3 inherit» no vale y se quedaba la heredada, de 16) */
-.bot-dice.on{opacity:1;transform:translate(-50%,0)}
-.bot-dice i{position:absolute;left:0;top:0;bottom:0;width:var(--bf);overflow:hidden;background:linear-gradient(180deg,color-mix(in srgb,var(--bc,#ff2bd6) 78%,#fff),var(--bc,#ff2bd6));transform:skewX(-14deg);transform-origin:0 100%}
-.bot-dice i img{position:absolute;left:50%;bottom:0;height:98%;width:auto;aspect-ratio:1;max-width:none;transform-origin:50% 100%;transform:translateX(-50%) skewX(14deg)}
-.bot-dice b{display:block;font:800 11px/1.2 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.08em;text-transform:uppercase;color:color-mix(in srgb,var(--bc,#ff7ad9) 55%,#fff)}
-.bot-dice p{margin:2px 0 0}
-@media (hover:hover) and (pointer:fine){.bot-dice{min-height:70px;font-size:14px;--bf:70px}.bot-dice b{font-size:12px}}
-body.textos-grandes .bot-dice{font-size:16px}body.textos-grandes .bot-dice b{font-size:13px}
-body.alto-contraste .bot-dice{background:#1d0a45;border:2px solid #cdb8ff}
-@media (max-height:420px){.bot-dice{bottom:calc(env(safe-area-inset-bottom) + 10px)}}
-@media (hover:hover) and (pointer:fine){.bot-dice{left:auto;right:max(16px,env(safe-area-inset-right));bottom:auto;top:calc(env(safe-area-inset-top) + 136px);max-width:min(340px,30vw);transform:translateX(8px)}.bot-dice.on{transform:none}}` }));
+  estiloBotillero();
   document.querySelector('.bot-dice')?.remove();
   const el = document.createElement('div'); el.className = 'bot-dice'; el.style.setProperty('--bc', B.camiseta);
   el.innerHTML = `<i><img alt="" src="${retratoBotillero(B)}"></i><b>${esc(B.nombre)} · ${isEU() ? 'botileroa' : B.girl ? 'botillera' : 'botillero'}</b><p>${esc(texto)}</p>`;
@@ -2284,7 +2304,8 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         // (el consejo del botillero en el descanso, en la ventana de conversación de los vecinos, con su retrato; mientras
         // se lee, el descanso espera, y al cerrarla vuelven al saque: match.js)
         if (e.type === 'botillero' && G.ui?.dialog) { e.abre(); const B = botilleroTuyo(), img = retratoBotillero(B), yo = botis.find(b => b.lado === 'you'), fin = () => { if (yo) yo.consejo = false; e.fin(); }; if (yo) yo.consejo = true;   // (mientras se lee, él habla: hablaBotillero)
-          G.ui.dialog(e.lineas.map(text => ({ who: `${B.nombre} · ${isEU() ? e.quien : B.girl ? 'Tu botillera' : e.quien}`, img, icon: 'talk', text }))).then(fin, fin); }
+          G.ui.dialog(e.lineas.map(text => ({ who: `${B.nombre} · ${isEU() ? e.quien : B.girl ? 'Tu botillera' : e.quien}`, img, icon: 'talk', text }))).then(fin, fin);
+          if (!globalThis.__charlaVieja) placaCharla(B); }   // (la ventana ya está puesta: se viste con la placa del botillero)
         if (e.type === 'botilleroDice') try { const vivo = () => { const g = match?.game; return !match?.active || !g || g.phase === 'rally' || g.phase === 'servePrep'; }, dice = () => burbujaBotillero(botilleroTuyo(), e.texto, vivo);
           // (SIN PARAR EL JUEGO —22 dic 2026; el autor: «no quiero que hagas esa parada para hablar con el botillero. Solo habla con el botillero cuando
           // pedimos el descanso»—: antes se levantaba, iba hasta la raya y tu pelotari se desviaba a escucharle; ahora, su burbuja y nada más)
