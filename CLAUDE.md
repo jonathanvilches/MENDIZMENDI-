@@ -79,6 +79,10 @@ Varias ventanas de Claude trabajan a la vez sobre este repositorio, todas en `ma
    tamaño), queda uno; **(c)** la prueba pasa y entra en la lista de la regla 5, y mira todos los momentos —el saque, el peloteo, la repetición, el
    descanso, la pausa, el final; el móvil y el ordenador—, no solo aquel en que se vio; **(d)** queda apuntado en `ERRORES-FIJOS.md`. Desde la primera
    vez que se ve, no desde la segunda.
+11. **Un comentario nunca tapa código** (24 dic 2026). Aquí las líneas son largas y los comentarios van detrás de `//`: un comentario escrito en medio
+   de una línea deja sin ejecutar todo lo que tiene detrás, y ni `node --check` ni el compilador avisan. Así estuvo un día entero sin hacerse la cuenta
+   que hace que el pie siga su sitio al dar el paso (`glbChar.js`), y de ahí salía un tirón de la rodilla. El comentario va al final de la línea o en
+   una línea suya, nunca en medio. Lo vigila `tools/comentario-tapa.mjs`, dentro de `errores-fijos.mjs`.
 
 La web se compila con `WEB=1 npx vite build` (sale en `docs/`). `npx vite build` a secas hace el archivo único de descarga,
 que hoy falla al empaquetar y no hace falta para publicar.

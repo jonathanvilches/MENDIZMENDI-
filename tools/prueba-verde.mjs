@@ -53,7 +53,13 @@ const todo = [];
 try {
   const [VW, VH] = (process.env.TAM || '1280x720').split('x').map(Number), p = await b.newPage({ viewport: { width: VW, height: VH } }); p.on('pageerror', e => errores.push(String(e.message).slice(0, 200)));
   await p.addInitScript(() => { for (const m of ['herripilota-', 'herrizherri-']) { localStorage.setItem(m + 'lang', 'es'); localStorage.setItem(m + 'mando-noofrecer', '1'); localStorage.setItem(m + 'comentarios', 'no'); localStorage.setItem(m + 'pelota-repe', '0'); } });
-  const para = async (nombre) => { await p.waitForTimeout(700); const L = await p.evaluate(ESCANEA); await p.screenshot({ path: `${OUT}/${nombre}.jpg`, type: 'jpeg', quality: 80 }); console.log(VERDE_ACTIVO ? `${nombre}: ${L.length ? L.length + ' con morado' : 'limpio'}` : `${nombre}`);
+  // (EL BRILLO QUE CRUZA LAS CARTAS NO ES SU COLOR —24 dic 2026—: las cartas y el botón de jugar llevan una banda de luz que las cruza cada 3 a 7 s
+  // (ui/sport.css, gx-sweep: dos quintos del tiempo pasando y el resto fuera). Si la foto con que se mide el contraste caía justo cuando pasaba por encima
+  // de un rótulo, medía la letra contra la luz y no contra la carta: «Def» y «Rem», 1,5:1, una vez de cada muchas —la batería de la 216—, con la carta tan
+  // oscura como siempre. Para medir, esas bandas se dejan en su tramo de reposo, fuera de la carta, y al acabar siguen)
+  const brillos = (parar) => p.evaluate((parar) => { if (parar) { window.__brillos = document.getAnimations().filter(a => a.animationName === 'gx-sweep' && a.playState === 'running'); for (const a of window.__brillos) { const d = +a.effect?.getComputedTiming?.().duration || 0; if (d > 0) { a.pause(); a.currentTime = (+a.effect.getComputedTiming().delay || 0) + d * 0.9; } } return window.__brillos.length; } for (const a of window.__brillos || []) a.play(); window.__brillos = null; return 0; }, parar).catch(() => 0);
+  const para = async (nombre) => { await p.waitForTimeout(700); await brillos(true); try { await para0(nombre); } finally { await brillos(false); } };
+  const para0 = async (nombre) => { const L = await p.evaluate(ESCANEA); await p.screenshot({ path: `${OUT}/${nombre}.jpg`, type: 'jpeg', quality: 80 }); console.log(VERDE_ACTIVO ? `${nombre}: ${L.length ? L.length + ' con morado' : 'limpio'}` : `${nombre}`);
     for (const x of L) { todo.push(`${nombre}: ${x}`); if (process.env.LISTA) console.log('    ' + x); } if (VERDE_ACTIVO && L.length && !process.env.LISTA) M(`${nombre}: quedan ${L.length} en morado o rosa: ${L.slice(0, 5).join(' · ')}`);
     // (Y QUE SE LEA —24 dic 2026; el autor: «tienes que tener algún contraste con el verde porque si no queda todo demasiado plano y cuesta muchísimo
     // leer… la legibilidad y el contraste»—: cada texto de la pantalla, con su fondo; tools/contraste-pagina.mjs)
