@@ -3599,7 +3599,13 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       // al tocarla —de 2 a 7 milésimas, medido— lo acaba a su velocidad: alcanza. La prueba: tools/prueba-ritmo.mjs, R9)
       // (lo que va por detrás de la pelota lo recupera en seis centésimas como poco: en las dos últimas imágenes, por ir tarde unas milésimas, daba un acelerón
       // al doble y volvía a su ritmo en la siguiente; 22 dic 2026)
-      const nec = tc != null ? 1 + (G.imp - g.t - (tc - ADELANTO)) / Math.max(0.06, tc - ADELANTO) : 1, v = tc != null ? (nec > RITMO.baja[1] && !globalThis.__bajaLenta ? Math.min(3, nec) : Math.min(RITMO.baja[1], Math.max(RITMO.baja[0], nec))) : 1;
+      // (24 dic 2026: Y LA CUENTA, CON LA IMAGEN DE AHORA DENTRO. «tc» es lo que le falta a la pelota al ACABAR esta imagen —el juego ya ha avanzado su
+      // reloj— y g.t es por donde iba el golpe al EMPEZARLA: lo que le queda al golpe son tc más esta imagen. Sin contarla, el golpe se creía siempre una
+      // imagen por detrás, corría de más y llegaba a su impacto una imagen ANTES que la pelota —medido: de 10 a 27 milésimas, más cuanto más larga la
+      // imagen—; la mano llegaba a la pelota, esperaba ahí esa imagen y luego seguía: con la cadera girando, vista desde el cuerpo, iba, volvía y volvía a ir
+      // —de 5 a 8 cm si esa imagen era de 35 milésimas—. tools/prueba-ritmo.mjs, R4 «parpadea», a 60 imágenes a trompicones: una vez cada 40-70 s. SIN=__sinCompas)
+      const tq = tc != null ? tc - ADELANTO + (globalThis.__sinCompas ? 0 : dt) : 0;
+      const nec = tc != null ? 1 + (G.imp - g.t - tq) / Math.max(0.06, tq) : 1, v = tc != null ? (nec > RITMO.baja[1] && !globalThis.__bajaLenta ? Math.min(3, nec) : Math.min(RITMO.baja[1], Math.max(RITMO.baja[0], nec))) : 1;
       // (y sin tope en el impacto: hasta PASADA más allá, a su velocidad, por si la pelota se da por tocada en la imagen siguiente. La mano sigue yendo a la
       // pelota —enImpacto—; lo que no se corta es el giro del cuerpo)
       g.t = Math.min(G.imp + PASADA, g.t + dt * ritmo(v, nec > RITMO.baja[1] ? 0.025 : 0.04));
@@ -3608,7 +3614,11 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     else if (g.fase === 'sigue') g.t += dt * ritmo(g.t < G.imp + 0.35 && g.n !== 'SaqueG' ? 0.85 : 1, g.vel > 1.15 && /^(Volea|Gancho)/.test(g.n) ? 0.035 : 0.12);   // (a su ritmo, también corriendo a por la siguiente; las primeras décimas tras el impacto, algo más pausado —0,85—, que se vea el brazo atravesar la pelota. El autor, 8 dic, noche: «que se vean todas las posturas de golpeo y todos los golpeos»)
     // (y si sale corriendo deprisa, a las dos décimas del contacto el golpe se va: el cuerpo ya se gira hacia donde corre —match.js— y el
     // final del golpe, girado con él, salía de lado)
-    const acaba = (g.fase === 'sigue' && (g.t >= P2.dur || (g.t > G.imp + 0.45 && (velS ?? st.speed ?? 0) > 3))) || g.fase === 'deshace' || fuera;   // (8 dic, noche: el final, hasta 0,45 s tras el impacto aunque arranque a correr —antes 0,32—: que se vea el golpe acabado)   // (el final del golpe y su instante quieto, enteros, aunque salga corriendo: antes se iba a las 2 décimas; el autor, 8 dic, noche: «que se vea en los golpes de un partido real todos los movimientos completos»)
+    // (24 dic 2026: Y CUANDO EMPIEZA A IRSE, SE VA. «Si corre a más de 3 m/s» se miraba en cada imagen: con la velocidad rondando los 3 —la carrera tras
+    // el saque—, el golpe se iba en una imagen y volvía en la siguiente, y el brazo, entre su final y el de correr, retrocedía 7-13 cm y volvía a avanzar.
+    // tools/prueba-ritmo.mjs, R4 «parpadea», en SaqueG:sigue, a las seis décimas del contacto. SIN=__acabaDuda)
+    if (g.fase === 'sigue' && g.t > G.imp + 0.45 && (velS ?? st.speed ?? 0) > 3 && !globalThis.__acabaDuda) g.seVa = true;
+    const acaba = (g.fase === 'sigue' && (g.t >= P2.dur || g.seVa || (g.t > G.imp + 0.45 && (velS ?? st.speed ?? 0) > 3))) || g.fase === 'deshace' || fuera;   // (8 dic, noche: el final, hasta 0,45 s tras el impacto aunque arranque a correr —antes 0,32—: que se vea el golpe acabado)   // (el final del golpe y su instante quieto, enteros, aunque salga corriendo: antes se iba a las 2 décimas; el autor, 8 dic, noche: «que se vea en los golpes de un partido real todos los movimientos completos»)
     // (en guardia, lo suyo: la espera; y ya colocado, entra en la postura del golpe en un cuarto de segundo, sin saltos)
     // (ENTRAR Y SALIR DEL GOLPE SIN TIRÓN. El autor, 6 dic 2026: «necesito movimiento más orgánico y fluido». Medido en un
     // partido, fotograma a fotograma, los peores tirones del pelotari eran al empalmar: el golpe entraba encima de la carrera o
@@ -3706,6 +3716,11 @@ export function armSwing(char, get, { windOnly = false } = {}) {
           // (la ha tocado: el impacto, ahora; si ha resultado otro golpe del que armaba, ese, desde su impacto)
           if (n !== ge.n) { geFuera = ge; ge = { n, t: GE[n].imp, fase: 'sigue', k: kToque(n), rapido: true }; }
           // (y si le faltaban unas milésimas, a su velocidad, que es lo que tarda: antes, con menos de 0,03 s, saltaba al impacto —en el gancho, 35 cm en una imagen—)
+          // (24 dic 2026: y si le falta muy poco —una centésima, contada ya esta imagen: ahora que el golpe va a compás con la pelota, es lo normal en uno de
+          // cada dos golpes, porque la pelota se da por tocada en la imagen más cercana a su cita—, ya sigue: pasa por su impacto en esta imagen o en la
+          // siguiente, a su ritmo, sin acelerón. Así «sigue» empieza en la imagen del contacto, que es lo que miran los pies —quietos—. Si le falta más
+          // —el golpe decidido tarde—, alcanza, como siempre. Lo que le falta se mira ANTES de que el golpe avance esta imagen. __sinCompas: como antes)
+          else if (GE[n].imp - ge.t > 0.002 && GE[n].imp - ge.t <= 0.01 + Math.min(0.04, Math.max(0, dt)) * Math.min(1.5, Math.max(0.85, ge.vel ?? 1)) && ge.fase === 'baja' && !globalThis.__sinCompas) { ge.fase = 'sigue'; ge.guardia = false; ge.coloca = false; }
           else if (GE[n].imp - ge.t > 0.002 && (ge.fase === 'arma' || ge.fase === 'baja')) { const f = GE[n].imp - ge.t; ge.fase = 'baja'; ge.alcanza = Math.min(ALCANZA, f > 0.03 ? Math.max(0.035, f / 3) : f); ge.guardia = false; ge.coloca = false; }   // (iba tarde: alcanza en unas centésimas; avanzaGE)
           else { ge.t = Math.max(ge.t, GE[n].imp); ge.fase = 'sigue'; }
         } else if (ge.fase !== 'sigue') ge.fase = 'pasa';
@@ -3762,7 +3777,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
   const PTS = {}; const puntos = (lado) => PTS[lado] !== undefined ? PTS[lado] : (PTS[lado] = (lado === 'R' ? IKR : IKL) ? manoPuntos(char.root, (lado === 'R' ? IKR : IKL).h) : null);
   const _pc = new THREE.Vector3(), _pn = new THREE.Vector3(), _pw = new THREE.Vector3(), _pw0 = new THREE.Vector3(), _pt = new THREE.Vector3(), _pb = new THREE.Vector3(), _ps = new THREE.Vector3();
   // (la mano después del contacto: lo que se movió para tocar la pelota, la mano que fue y el tiempo que lleva; armSwing, más abajo)
-  const _sgR = new THREE.Vector3(), _sgO = new THREE.Vector3(), sigueOff = new THREE.Vector3(), SIGUE_T = 0.22; let sigueK = null, sigueAge = 9, sigueK0 = 1;
+  const _sgR = new THREE.Vector3(), _sgO = new THREE.Vector3(), _hmO = new THREE.Vector3(), sigueOff = new THREE.Vector3(), SIGUE_T = 0.22; let sigueK = null, sigueAge = 9, sigueK0 = 1;
   const sgQa = new THREE.Quaternion(), sgQf = new THREE.Quaternion(), sgDa = new THREE.Quaternion(), sgDf = new THREE.Quaternion(), _sgI = new THREE.Quaternion();   // (y lo que giraron el brazo y el antebrazo para tocarla)
   const _slA = new THREE.Quaternion(), _slF = new THREE.Quaternion();
   const _gvA = new THREE.Vector3(), _gvB = new THREE.Vector3(), _gvC = new THREE.Vector3(), _gqA = new THREE.Quaternion(), _gqB = new THREE.Quaternion();
@@ -4203,17 +4218,27 @@ export function armSwing(char, get, { windOnly = false } = {}) {
           // brazo en el instante del golpe para que la mano esté en la pelota, y ese mismo giro, de nada a entero, se le da al brazo durante toda la bajada:
           // el camino de la mano es el de su golpe, inclinado hacia la pelota, siempre a la distancia del hombro que le toca. __manoBajaRecta: como antes)
           const girada = SITIO.re.test(gn) && !globalThis.__manoBajaRecta;
-          const falta = () => _pt.copy(aPalma(K, pal, cpW, st.bolaR || 0.05)).sub(I.h), va = () => { _sgO.copy(_pw0).addScaledVector(g.falta, w); if (!girada) return _sgO;
+          // (24 dic 2026: Y SI SU GOLPE YA HA PASADO POR EL IMPACTO Y LA PELOTA AÚN NO SE HA DADO POR TOCADA, LA MANO LLEGA A LA PELOTA A LA VEZ QUE ELLA. El golpe
+          // no se para en su impacto —PASADA: sigue hasta 3 centésimas, para que el cuerpo no se quede clavado— y lo que falta se le sumaba al brazo de AHORA:
+          // la mano pasaba de largo, hasta 5-8 cm más allá de la pelota, y en la imagen siguiente —la del contacto— volvía a ella para seguir después su
+          // camino: un vaivén de ida, vuelta e ida en tres imágenes. Salía con el juego a trompicones, una vez cada 40-70 s de partido: tools/prueba-ritmo.mjs,
+          // R4, «parpadea». Ahora, pasado el impacto, el sitio al que va es el de su impacto más lo que falta —la pelota—, y la mano recorre lo que le queda
+          // hasta él a velocidad fija, para llegar justo cuando la pelota: de lo que le queda, la parte que toca a esta imagen. (Esperarla quieta en ese
+          // sitio tampoco valía: con la cadera girando, vista desde el cuerpo la mano retrocedía.) __manoPasa: como antes)
+          const pasado = !!I && g.fase === 'baja' && g.t > (GE[g.n]?.imp ?? 9) && !globalThis.__manoPasa, base = pasado ? I.h : _pw0;
+          const falta = () => _pt.copy(aPalma(K, pal, cpW, st.bolaR || 0.05)).sub(I.h), va = () => { _sgO.copy(base).addScaledVector(g.falta, w); if (!girada) return _sgO;
             const l0 = _gvA.copy(I.h).sub(I.s).length(), l1 = _gvB.copy(_gvA).add(g.falta).length(); if (l0 < 1e-3 || l1 < 1e-3) return _sgO;
             _gqB.identity().slerp(_gqA.setFromUnitVectors(_gvA.divideScalar(l0), _gvB.divideScalar(l1)), w); K.a.getWorldPosition(_gvC);
-            return _sgO.copy(_pw0).sub(_gvC).applyQuaternion(_gqB).multiplyScalar(1 + (l1 / l0 - 1) * w).add(_gvC); };
+            return _sgO.copy(base).sub(_gvC).applyQuaternion(_gqB).multiplyScalar(1 + (l1 / l0 - 1) * w).add(_gvC); };
+          const meta = () => { const p = va(); return pasado && g.manoW && st.tc > 0 && dt > 0 ? _hmO.copy(g.manoW).lerp(p, dt / (st.tc + dt)) : p; };
           if (preK > 0.02 && I) { const f = falta(), u = cuantoVa(K, I.s, _pb.copy(cpW), f.length()), s = dt > 0 ? 1 - Math.exp(-dt / 0.03) : 0;
             if (!g.falta) { g.falta = f.clone(); g.va = u; } else g.va += (u - g.va) * s;
-            w = preK * g.va; if (w > 0.002) manoA(K, va(), 1, false, polo, preO * g.va); }
+            w = preK * g.va; if (w > 0.002) manoA(K, meta(), 1, false, polo, preO * g.va); }
           // (y la mano, colocada para el golpe: con el antebrazo ya hacia la pelota; luego la muñeca otra vez a su sitio, con la mano como queda)
           const gira1 = pal && preO > 0.02 && manoObj(gO, st, K, _oN, _oD); if (gira1) orientaMano(K, pal, _oN, _oD, preO, MG.abajo ? 70 : MUNECA.giro);
-          if (preK > 0.02 && I) { g.falta.lerp(falta(), dt > 0 ? 1 - Math.exp(-dt / 0.03) : 0); if (w > 0.002) manoA(K, va(), 1, !!gira1, polo, preO * g.va); }
-          if (w > 0.002) { const Z = K.suelta ||= { a: new THREE.Quaternion(), f: new THREE.Quaternion(), t: 0 }; Z.a.copy(K.a.quaternion).multiply(qa0.invert()); Z.f.copy(qf0.invert()).multiply(K.f.quaternion); Z.t = 0; K.va = true; } } }
+          if (preK > 0.02 && I) { g.falta.lerp(falta(), dt > 0 ? 1 - Math.exp(-dt / 0.03) : 0); if (w > 0.002) manoA(K, meta(), 1, !!gira1, polo, preO * g.va); }
+          if (w > 0.002) { const Z = K.suelta ||= { a: new THREE.Quaternion(), f: new THREE.Quaternion(), t: 0 }; Z.a.copy(K.a.quaternion).multiply(qa0.invert()); Z.f.copy(qf0.invert()).multiply(K.f.quaternion); Z.t = 0; K.va = true; }
+          if (preK > 0.02 && I) { K.a.updateMatrixWorld(true); K.h.getWorldPosition(g.manoW ||= new THREE.Vector3()); } } }
       // (20 dic 2026: DESPUÉS DE TOCARLA, LA MANO SIGUE SU GOLPE. El autor: «sigue mejorando los golpes y movimientos». Medido en partido,
       // imagen a imagen —tools/_tmp-ver/_sonda-humano.mjs—: en las bajas, la mano llegaba a la pelota a 4-6 m/s, en las tres imágenes de
       // después iba a menos de 1 m/s —sujeta al sitio del golpe mientras el clip seguía— y luego salía de golpe a 10, a alcanzar al clip:
@@ -4243,6 +4268,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
           if (pal && !globalThis.__sinMuneca && manoObj(gkV || gO, st, KS, _oN, _oD)) { orientaMano(KS, pal, _oN, _oD, kO, MG.abajo ? 70 : MUNECA.giro); manoA(KS, obj, 1, true, polo, kO); } }
         else if (recta) manoA(KS, obj, 1);
       } else if (sigueK && (sigueAge >= SIGUE_T || st.estirada || preK > 0.02)) sigueK = null;
+      if (globalThis.__sondaG) globalThis.__sondaG(char, { gn, gkV, fase: char._ge?.fase, t: +(char._ge?.t ?? -1).toFixed(3), ti: char._ge ? +((char._ge.t - (GE[gn]?.imp ?? 0)) * 1000).toFixed(0) : null, k: +(char._ge?.k ?? -1).toFixed(2), kC: +kC.toFixed(2), preK: +preK.toFixed(2), sAge: +sigueAge.toFixed(3), sK0: +sigueK0.toFixed(2), sig: sigueK ? (sigueK === IKL ? 'L' : 'R') : '', nC: nuevoC ? 1 : 0, izq: izq ? 1 : 0, sw: +(st.swing ?? -1).toFixed(3), tc: st.tc == null ? null : +st.tc.toFixed(3), est: st.estirada ? 1 : 0 });   // (para tools/sonda-ritmo.mjs: el estado de la mano en cada imagen; sin la sonda, nada)
       if (kC > 0.02 && !st.estirada && (kAlcance ?? 1) > 0.01 && (nuevoC || !sigueNuevo || sigueK !== KS)) {
         if (sigueNuevo && KS) { KS.h.getWorldPosition(_sgR); sgQa.copy(KS.a.quaternion); sgQf.copy(KS.f.quaternion); }   // (dónde llevaba la mano el clip, antes de ir a la pelota; y cómo tenía el brazo)
         const K = izq ? IKL : IKR, pal = izq ? palmaL() : palma(), rB = st.bolaR || 0.05, k = Math.min(1, kC * 1.6) * (kAlcance ?? 1); if (K) { K.va = true; K.suelta = null; }
