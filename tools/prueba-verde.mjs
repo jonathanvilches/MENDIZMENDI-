@@ -104,6 +104,9 @@ try {
   for (let k = 0; k < 300 && !(await corre('juego')); k++) await p.waitForTimeout(60); await para('6-peloteo');
   // 5) la pausa
   if (await q('.pm-btn')) { await p.waitForTimeout(700); await para('7-pausa');
+    // (y la pausa se ve: su hoja ocupa la pantalla y el título está dentro. 24 dic 2026: esta parada fotografió durante un día una pausa invisible sin decir nada)
+    { const h = await p.evaluate(() => { const e = document.querySelector('.pel-menu.on .pm-hoja'), t = document.querySelector('.pel-menu.on .pz-tit'); if (!e || !t) return null; const r = e.getBoundingClientRect(), k = t.getBoundingClientRect(); return [r.width / innerWidth, r.height / innerHeight, k.width > 40 && k.top >= 0 && k.bottom <= innerHeight]; });
+      if (!h || h[0] < 0.95 || h[1] < 0.95 || !h[2]) mal.push('7-pausa: la ventana de la pausa no se ve (' + (h ? Math.round(h[0] * 100) + ' % × ' + Math.round(h[1] * 100) + ' % de la pantalla' : 'no está') + ')'); }
     // (y desde la pausa, las fichas de los pelotaris y los dibujos de cómo se golpea)
     if (await q('.pm-fichas:not([hidden])')) { await p.waitForTimeout(1800); await para('7-fichas'); await cierra(); await p.waitForTimeout(500); }
     if (!(await p.evaluate(() => document.querySelector('.pel-menu')?.classList.contains('on')))) await q('.pm-btn'); await p.waitForTimeout(500);

@@ -134,6 +134,9 @@ for (const C of CONFIGS) {
 
   // 5) la pausa y sus filas
   await tapa('.pm-btn', 'pausa'); s = await invariantes('pausa'); if (!s.menu || !s.pausa) M('la pausa no se abre o no para el partido');
+  // (la hoja de la pausa ocupa la pantalla: 24 dic 2026, un filtro de sombra en la barra de botones la encerraba en 196×30 px y la pausa ni se veía ni se cerraba)
+  { const h = await p.evaluate(() => { const e = document.querySelector('.pel-menu.on .pm-hoja'); if (!e) return null; const r = e.getBoundingClientRect(); return [r.width / innerWidth, r.height / innerHeight]; });
+    if (!h || h[0] < 0.95 || h[1] < 0.95) M('la hoja de la pausa no ocupa la pantalla: ' + (h ? Math.round(h[0] * 100) + ' % de ancho y ' + Math.round(h[1] * 100) + ' % de alto' : 'no está')); }
   await p.screenshot({ path: `${OUT}/${C.n}-3-pausa.jpg`, type: 'jpeg', quality: 70 });
   const cam0 = await p.evaluate(() => document.querySelector('.pm-plano .pz-tx b')?.textContent); await tapa('.pm-plano', 'pausa · cámara');
   const cam1 = await p.evaluate(() => document.querySelector('.pm-plano .pz-tx b')?.textContent); if (cam0 === cam1) M('pausa · cámara: no cambia');

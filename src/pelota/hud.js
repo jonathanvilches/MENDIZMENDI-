@@ -972,7 +972,12 @@ body.alto-contraste .pel-top{background:#160736;border-top-color:#cdb8ff;box-sha
    26. Ahora son una sola barra, de la altura del marcador y a su misma altura en la pantalla, hecha de casillas como las de los tantos: el mismo
    fondo, la misma raya fina entre casilla y casilla, las esquinas de 6 px solo en los extremos, la letra de los nombres y el número en la cursiva
    de los tantos. El dedo sigue teniendo 46 px de alto: el sitio que se toca es más grande que el dibujo) */
-.pel-rapidos{gap:0;filter:drop-shadow(0 4px 10px rgba(0,0,0,.3))}
+/* (LA SOMBRA DE LA BARRA, SIN «filter». 24 dic 2026: con filter:drop-shadow en .pel-rapidos, la hoja de la pausa —que es position:fixed y cuelga de aquí
+   dentro— dejaba de medirse con la pantalla y se medía con la barra: 196×30 px, invisible, y la pausa no se podía ni ver ni cerrar. Un filtro, una
+   transformación o un «contain» en un antepasado encierran lo fijo que lleva dentro. La sombra va en un ::before, detrás de las casillas.
+   Lo vigilan prueba-botones y prueba-verde: con la pausa abierta, su hoja ocupa la pantalla) */
+.pel-rapidos{gap:0}.pel-rapidos::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:6px;box-shadow:0 4px 10px rgba(0,0,0,.3);pointer-events:none}
+@media (max-aspect-ratio:1/1){.pel-rapidos::before{display:none}}
 .pel-menu .pm-btn{border-radius:6px 0 0 6px}.pr-desc,.pr-bbtn{box-shadow:inset 1px 0 0 rgba(255,255,255,.2)}
 .pel-menu:not(:has(~ .pr-desc:not([hidden]),~ .pr-bola:not([hidden]))) .pm-btn{border-radius:6px}
 .pr-desc:not(:has(~ .pr-bola:not([hidden]))),.pr-bbtn{border-radius:0 6px 6px 0}
