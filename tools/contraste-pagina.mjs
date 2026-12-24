@@ -33,7 +33,10 @@ export const TEXTOS = () => {
     // (el cerco: una sombra de letra oscura y con cuerpo —2 px o más entre desplazamiento y difuminado— rodea la letra; es lo que se usa sobre una foto o
     // sobre la cancha, y la norma lo cuenta: con cerco, el contraste es el de la letra con su cerco)
     let cerco = null; if (cs.textShadow && cs.textShadow !== 'none') for (const m of cs.textShadow.matchAll(/(rgba?\([^)]+\))\s+(-?[\d.]+)px\s+(-?[\d.]+)px(?:\s+([\d.]+)px)?/g)) { const c = num(m[1]), cuerpo = Math.abs(+m[2]) + Math.abs(+m[3]) + (+m[4] || 0); if (c && c[3] >= 0.4 && cuerpo >= 2 && (!cerco || c[3] > cerco[3])) cerco = c; }
-    out.push({ x: R.left, y: R.top, w: R.width, h: R.height, letra: [letra[0], letra[1], letra[2]], a: letra[3] * op, tam: Math.round(tam * 10) / 10, gorda, cerco, quien: nombre(e), texto: txt.slice(0, 28) });
+    // (hasta dónde se puede mirar alrededor del renglón sin salirse de lo suyo: la caja de su elemento —una etiqueta, una barra con su nombre—; si el
+    // elemento es el propio renglón —un texto en línea—, la de su padre)
+    let E = e.getBoundingClientRect(); if (E.width - R.width < 4 && E.height - R.height < 4 && e.parentElement) E = e.parentElement.getBoundingClientRect();
+    out.push({ caja: [E.left, E.top, E.right, E.bottom], x: R.left, y: R.top, w: R.width, h: R.height, letra: [letra[0], letra[1], letra[2]], a: letra[3] * op, tam: Math.round(tam * 10) / 10, gorda, cerco, quien: nombre(e), texto: txt.slice(0, 28) });
   }
   return { textos: out, cuenta, dpr: devicePixelRatio || 1 };
 };
@@ -46,22 +49,29 @@ export const razon = (a, b) => { const A = lum(a), B = lum(b); return (Math.max(
 export async function mide(png, T) {
   const { data, info } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true }), W = info.width, H = info.height, d = T.dpr || 1, mal = []; let medidos = 0, sinMedir = 0;
   for (const t of T.textos) {
-    const x0 = Math.max(0, Math.floor(t.x * d)), y0 = Math.max(0, Math.floor(t.y * d)), x1 = Math.min(W, Math.ceil((t.x + t.w) * d)), y1 = Math.min(H, Math.ceil((t.y + t.h) * d)); if (x1 - x0 < 4 || y1 - y0 < 4) { sinMedir++; continue; }
-    // (los píxeles de la caja: los que se parecen al color de la letra son letra; el resto, fondo)
-    const fondo = []; let deLetra = 0, n = 0; const paso = Math.max(1, Math.floor(Math.sqrt((x1 - x0) * (y1 - y0) / 6000)));
-    for (let y = y0; y < y1; y += paso) for (let x = x0; x < x1; x += paso) { const i = (y * W + x) * 3, r = data[i], g = data[i + 1], b = data[i + 2]; n++;
-      if (Math.abs(r - t.letra[0]) + Math.abs(g - t.letra[1]) + Math.abs(b - t.letra[2]) < 70) deLetra++; else fondo.push([r, g, b]); }
+    // (la caja del renglón, con un margen alrededor: en una letra pequeña y gruesa la caja justa es casi toda letra y borde suavizado, y apenas queda fondo que mirar)
+    const m = Math.max(2, Math.round(t.h * 0.2)), C = t.caja || [-1e9, -1e9, 1e9, 1e9];   // (el margen, sin salirse de la caja de su elemento: fuera de una etiqueta pequeña ya es otra cosa —la foto de debajo—)
+    const x0 = Math.max(0, Math.floor(Math.max(t.x - m, Math.min(C[0], t.x)) * d)), y0 = Math.max(0, Math.floor(Math.max(t.y - m, Math.min(C[1], t.y)) * d)), x1 = Math.min(W, Math.ceil(Math.min(t.x + t.w + m, Math.max(C[2], t.x + t.w)) * d)), y1 = Math.min(H, Math.ceil(Math.min(t.y + t.h + m, Math.max(C[3], t.y + t.h)) * d)); if (x1 - x0 < 4 || y1 - y0 < 4) { sinMedir++; continue; }
+    // (los píxeles de la caja: los que se parecen al color de la letra son letra. EL FONDO QUE CUENTA ES EL QUE RODEA A LA LETRA: los píxeles que quedan a
+    // 2, 3 o 4 de alguno de letra —el de al lado es su borde suavizado, mezcla de los dos, y no vale—. Lo demás de la caja (un filo que cruza por debajo, la
+    // foto de más allá) no es lo que hay detrás de la letra)
+    const w = x1 - x0, h = y1 - y0, st = Math.max(1, Math.floor(Math.sqrt(w * h / 20000))), gw = Math.ceil(w / st), gh = Math.ceil(h / st), px = (gx, gy) => ((y0 + Math.min(h - 1, gy * st)) * W + x0 + Math.min(w - 1, gx * st)) * 3;
+    let L = new Uint8Array(gw * gh), deLetra = 0; for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) { const i = px(gx, gy); if (Math.abs(data[i] - t.letra[0]) + Math.abs(data[i + 1] - t.letra[1]) + Math.abs(data[i + 2] - t.letra[2]) < 70) { L[gy * gw + gx] = 1; deLetra++; } }
     // (si no hay ni un píxel del color de la letra, la captura y la medida no son del mismo momento —un rótulo que corre— o la letra va medio transparente: no se mide)
-    if (!deLetra || fondo.length < n * 0.25) { sinMedir++; continue; }
-    // (el fondo que cuenta: no el más frecuente, sino el que peor le va a la letra dentro de lo normal —el 15 % más cercano a su luz—: en una foto o
-    // un degradado, la parte clara para una letra clara)
-    const Lt = lum(t.letra); fondo.sort((a, b) => Math.abs(lum(a) - Lt) - Math.abs(lum(b) - Lt));
-    // (lo más cercano de todo es el borde suavizado de la propia letra: se salta el 12 % primero)
-    const k0 = Math.floor(fondo.length * 0.12), k1 = Math.max(k0 + 1, Math.floor(fondo.length * 0.3)), tr = fondo.slice(k0, k1); let F = [0, 1, 2].map(j => tr.reduce((s, c) => s + c[j], 0) / tr.length);
-    // (y si el fondo es liso —más de un tercio de sus píxeles, del mismo color—, ese color: en una letra pequeña y gruesa el borde suavizado ocupa tanto
-    // que lo de arriba tomaba por fondo la mezcla de letra y fondo —menta sobre oscuro daba «verde medio»—)
-    { const cubos = new Map(); for (const c of fondo) { const k = (c[0] >> 3) << 10 | (c[1] >> 3) << 5 | (c[2] >> 3); let q = cubos.get(k); if (!q) cubos.set(k, q = [0, 0, 0, 0]); q[0] += c[0]; q[1] += c[1]; q[2] += c[2]; q[3]++; }
-      let top = null; for (const q of cubos.values()) if (!top || q[3] > top[3]) top = q; if (top && top[3] >= fondo.length * 0.34) F = [top[0] / top[3], top[1] / top[3], top[2] / top[3]]; }
+    if (!deLetra || deLetra > gw * gh * 0.75) { sinMedir++; continue; }
+    const crece = (A) => { const B = new Uint8Array(A.length); for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) { let v = 0; for (let dy = -1; dy <= 1 && !v; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = gy + dy, xx = gx + dx; if (yy >= 0 && yy < gh && xx >= 0 && xx < gw && A[yy * gw + xx]) { v = 1; break; } } B[gy * gw + gx] = v; } return B; };
+    const D1 = crece(L), D4 = crece(crece(crece(D1))); let fondo = [];
+    // (sin salirse a los lados del propio renglón: al lado puede haber otro texto —la cifra junto a su rótulo: «72 VEL»— y sus píxeles no son fondo)
+    const gx0 = Math.max(0, Math.floor((t.x * d - 1 - x0) / st)), gx1 = Math.min(gw - 1, Math.ceil(((t.x + t.w) * d + 1 - x0) / st));
+    // (ni lo que es de OTRO texto: la cifra que va justo encima de su rótulo —«72» sobre «VEL»— queda a tres píxeles y es blanca; no es su fondo)
+    const otros = T.textos.filter(o => o !== t && o.x < (x1 / d) && o.x + o.w > (x0 / d) && o.y < (y1 / d) && o.y + o.h > (y0 / d)), deOtro = (gx, gy) => { const X = (x0 + gx * st) / d, Y = (y0 + gy * st) / d; for (const o of otros) if (X >= o.x - 1 && X <= o.x + o.w + 1 && Y >= o.y + o.h * 0.12 && Y <= o.y + o.h * 0.88 && !(Y >= t.y && Y <= t.y + t.h && X >= t.x && X <= t.x + t.w)) return true; return false; };
+    for (let k = 0; k < L.length; k++) if (D4[k] && !D1[k] && k % gw >= gx0 && k % gw <= gx1 && !deOtro(k % gw, (k / gw) | 0)) { const i = px(k % gw, (k / gw) | 0); fondo.push([data[i], data[i + 1], data[i + 2]]); }
+    if (fondo.length < 12) { fondo = []; for (let k = 0; k < L.length; k++) if (!D1[k]) { const i = px(k % gw, (k / gw) | 0); fondo.push([data[i], data[i + 1], data[i + 2]]); } }
+    if (fondo.length < 6) { sinMedir++; continue; }
+    // (y de ese cerco, no el color más frecuente sino el que peor le va a la letra dentro de lo normal —el 35 % más cercano a su luz—: en una foto o un
+    // degradado, la parte clara para una letra clara)
+    const Lt = lum(t.letra); fondo.sort((p, q) => Math.abs(lum(p) - Lt) - Math.abs(lum(q) - Lt));
+    const tr = fondo.slice(0, Math.max(3, Math.floor(fondo.length * 0.35))), F = [0, 1, 2].map(j => tr.reduce((s2, c) => s2 + c[j], 0) / tr.length);
     const a = Math.min(1, t.a), ink = [0, 1, 2].map(j => t.letra[j] * a + F[j] * (1 - a)); let r = razon(ink, F);
     if (t.cerco) { const k = Math.min(1, t.cerco[3]), halo = [0, 1, 2].map(j => t.cerco[j] * k + F[j] * (1 - k)); r = Math.max(r, razon(ink, halo)); }
     const grande = t.tam >= 24 || (t.tam >= 18.66 && t.gorda), pide = grande ? 3 : 4.5; medidos++;

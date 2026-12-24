@@ -24,7 +24,7 @@ if (pasaCss(c1) !== c1) M('el compilador, pasado dos veces, no da lo mismo');
 const js = "const a = '#7b2ff7'; el.innerHTML = `<i style=\"color:#ff7ac8\"></i><style>#fade{opacity:0}.x{background:#12052a}</style>`;", j1 = pasaJs(js);
 if (!j1.includes("const a = '#7b2ff7'")) M('el compilador cambia un color suelto de un .js (no va por estilo: rompería un lienzo o la escena 3D)');
 if (!j1.includes('color:var(--tv-ff7ac8,#ff7ac8)') || !j1.includes('background:var(--tv-12052a,#12052a)') || !j1.includes('#fade{opacity:0}')) M('el compilador no pasa bien un estilo escrito en un .js: ' + j1);
-const hoja = temaCss(); if (!/^html\.verde\{--tv-/.test(hoja) || !hoja.includes('--tv-12052a:#0a291d') || !hoja.includes('.gx-card.t-plata')) M('la hoja de las variables del verde no sale como debe');
+const hoja = temaCss(); if (!/^html\.verde\{--tv-/.test(hoja) || !hoja.includes('--tv-12052a:#071c14') || !hoja.includes('.gx-card.t-plata')) M('la hoja de las variables del verde no sale como debe');
 // 3) sin morados sueltos en lo de Herri Pilota. Se quedan como están, a propósito: las flores y los banderines del pueblo (lugar.js, entorno.js) y, en la
 // cancha, el acero de la estructura y la ropa del público pintado
 const NO = new Set(['src/pelota/lugar.js', 'src/pelota/entorno.js']), VALE = { 'src/pelota/court.js': ['#2a2440', '#d85a8a'] };
@@ -34,7 +34,8 @@ for (const f of ARCH) { if (NO.has(f)) continue; for (const [c, trozo] of suelto
 // 4) CON CONTRASTE (24 dic 2026; el autor: «tienes que tener algún contraste con el verde porque si no queda todo demasiado plano y cuesta muchísimo
 // leer», y al ver un botón mitad amarillo: «No me gusta eso que estás haciendo con ese amarillo en los botones»). Sin navegador se vigila la regla:
 //   · la letra blanca se lee sobre cualquier fondo de botón del código: 4,5:1 o más (con la primera regla del verde bajaba a 3:1)
-//   · el rosa que destaca va en amarillo solo de tinta; de fondo, nunca: en el degradado de un botón, verde; en un fondo liso, casi blanco
+//   · el rosa que destaca va en verde neón (el autor: «tienes que tener como más verdes neones»), nunca en amarillo; en el degradado de un botón, el verde
+//     claro del botón, que aguanta la letra blanca
 { const luz = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); }, conBlanco = (c) => 1.05 / (luz(c) + 0.05);
   const tono = ([r, g, b]) => { const M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m; if (!d) return -1; return (M === r ? ((g - b) / d + 6) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60; }, sat = ([r, g, b]) => { const M = Math.max(r, g, b), m = Math.min(r, g, b), l = (M + m) / 510; return M === m ? 0 : (M - m) / 255 / (1 - Math.abs(2 * l - 1)); };
   const vistos = new Map(), anda = (d) => { for (const f of readdirSync(d, { withFileTypes: true })) { const p = d + '/' + f.name; if (f.isDirectory()) { if (!/assets|node_modules/.test(f.name)) anda(p); } else if (/\.(js|css)$/.test(f.name)) for (const m of lee(p).matchAll(/#([0-9a-fA-F]{6})\b/g)) vistos.set(m[1].toLowerCase(), p); } }; anda('src');
@@ -43,9 +44,9 @@ for (const f of ARCH) { if (NO.has(f)) continue; for (const [c, trozo] of suelto
     if (esDeBoton(...c)) { botones++; const r = conBlanco(verde(...c)); if (r < 4.5) M(`la letra blanca no se lee sobre el botón #${k} pasado a verde: ${r.toFixed(2)}:1, y hacen falta 4,5 (${donde})`); }
     if (esRosa(...c)) { rosas++; const g = verde(...c, 'g'), f = verde(...c, 'f'), t = verde(...c);
       if (conBlanco(g) < 4.5) M(`la letra blanca no se lee sobre el rosa #${k} de un degradado de botón pasado a verde: ${conBlanco(g).toFixed(2)}:1`);
-      if (amarillo(g) || amarillo(f)) M(`el rosa #${k} sale amarillo de fondo (${amarillo(g) ? 'en un degradado de botón' : 'en un fondo liso'}): el amarillo es solo de tinta`);
-      if (luz(f) < 0.6) M(`el rosa #${k} de un fondo liso no sale claro: la letra oscura que lleva encima no se leería`);
-      if (sat(c) > 0.8 && !amarillo(t)) M(`el rosa #${k} de tinta no sale en el amarillo de las rayas`); } }   // (los rosas apagados —#d8b4d2— salen crema: no cuentan)
+      if (amarillo(g) || amarillo(f) || amarillo(t)) M(`el rosa #${k} sale amarillo (${amarillo(g) ? 'en un degradado de botón' : amarillo(f) ? 'en un fondo liso' : 'de tinta'}): lo que destaca va en verde neón, no en amarillo`);
+      if (luz(f) < 0.3) M(`el rosa #${k} de un fondo liso no sale claro: la letra oscura que lleva encima no se leería (hace falta una luz de 0,3: 4,5:1 con el verde oscuro)`);
+      if (sat(c) > 0.8 && !(tono(t) >= 125 && tono(t) <= 165 && sat(t) > 0.8 && luz(t) > 0.55)) M(`el rosa #${k} de tinta no sale en verde neón (sale #${t.map(v => v.toString(16).padStart(2, '0')).join('')})`); } }   // (los rosas apagados —#d8b4d2— salen en un verde pálido: no cuentan)
   if (botones < 20 || rosas < 20) M(`la prueba del contraste ha mirado pocos colores (${botones} de botón y ${rosas} rosas): no vale`);
   const c2 = pasaCss('.a{background:linear-gradient(100deg,#ff4fc8,#7b2ff7);color:#ff4fc8}.d{background:#ff7ac8;color:#2a0638}.f{border:1px solid #ff2bd6}');
   if (!c2.includes('linear-gradient(100deg,var(--tvg-ff4fc8,#ff4fc8),var(--tv-7b2ff7,#7b2ff7))')) M('el compilador no distingue el rosa del degradado de un botón (tendría que ir por --tvg-): ' + c2);

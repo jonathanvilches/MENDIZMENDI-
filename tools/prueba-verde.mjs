@@ -9,7 +9,9 @@
 //      Acaba con «mal [...]» y «errores [...]»: las dos listas tienen que salir vacías.
 import { chromium } from 'playwright-core'; import { mkdirSync } from 'fs';
 const OUT = process.argv[2] || '/tmp/prueba-verde', BASE = process.env.URL || 'http://127.0.0.1:5190', t0 = Date.now(); mkdirSync(OUT, { recursive: true });
-import { TEXTOS, mide } from './contraste-pagina.mjs';   // (la letra, que se lea: el contraste de cada texto con su fondo)
+import { TEXTOS, mide } from './contraste-pagina.mjs';
+import { MARCOS } from './marcos-pagina.mjs';   // (sin marcos: ningún bloque encuadrado)
+import { writeFileSync } from 'node:fs';   // (la letra, que se lea: el contraste de cada texto con su fondo)
 const mal = [], errores = [], M = (s) => { mal.push(s); console.log('  MAL', s); };
 const poco = new Map(), medido = { medidos: 0, sinMedir: 0, apagados: 0 };   // (los textos que no llegan al contraste que pide la norma, en todas las pantallas)
 // (lo que se ejecuta en la página: los elementos a la vista con algún color de la gama morada o rosa, de mayor a menor superficie)
@@ -54,7 +56,11 @@ try {
     for (const x of L) { todo.push(`${nombre}: ${x}`); if (process.env.LISTA) console.log('    ' + x); } if (L.length && !process.env.LISTA) M(`${nombre}: quedan ${L.length} en morado o rosa: ${L.slice(0, 5).join(' · ')}`);
     // (Y QUE SE LEA —24 dic 2026; el autor: «tienes que tener algún contraste con el verde porque si no queda todo demasiado plano y cuesta muchísimo
     // leer… la legibilidad y el contraste»—: cada texto de la pantalla, con su fondo; tools/contraste-pagina.mjs)
-    const T = await p.evaluate(TEXTOS), K = await mide(await p.screenshot({ type: 'png' }), T); medido.medidos += K.medidos; medido.sinMedir += K.sinMedir; medido.apagados += T.cuenta.apagados;
+    const T = await p.evaluate(TEXTOS), png = await p.screenshot({ type: 'png' }), K = await mide(png, T);
+    if (process.env.DEPURA && K.mal.length) { writeFileSync(`${OUT}/contraste-${nombre}.png`, png); for (const x of K.mal) { const t = T.textos.find(q => q.quien === x.quien && q.texto === x.texto); console.log('    DEPURA', JSON.stringify({ ...x, caja: t && [t.x, t.y, t.w, t.h].map(Math.round), suya: t && t.caja.map(Math.round) })); } }
+    // (Y SIN MARCOS —24 dic 2026; el autor: «no quiero que lo encuadres… no quiero que encuadres por bloques, no hace falta», «Aplícalo para todo lo demás»—)
+    { const Q = await p.evaluate(MARCOS); if (Q.length) { console.log(`    ${Q.length} bloque(s) encuadrado(s): ${Q.slice(0, 4).join(' · ')}`); if (process.env.MARCOS !== 'lista') M(`${nombre}: ${Q.length} bloque(s) encuadrado(s) —sin marcos: a todo lo ancho y sin cajas—: ${Q.slice(0, 4).join(' · ')}`); } }
+    if (process.env.HASTA === nombre) throw new Error('hasta aquí (HASTA)'); medido.medidos += K.medidos; medido.sinMedir += K.sinMedir; medido.apagados += T.cuenta.apagados;
     for (const x of K.mal) { const k = `${x.quien} ${x.letra} sobre ${x.fondo}`, v = poco.get(k); if (!v) poco.set(k, { ...x, donde: [nombre] }); else { if (!v.donde.includes(nombre)) v.donde.push(nombre); if (x.r < v.r) v.r = x.r; } }
     if (K.mal.length) console.log(`    ${K.mal.length} textos con poco contraste (el peor, ${K.mal[0].r}:1 «${K.mal[0].texto}»)`); };
   const q = (sel) => p.evaluate((s) => { const e = document.querySelector(s); if (e) e.click(); return !!e; }, sel);
@@ -88,7 +94,9 @@ try {
   // (y el cara a cara que sale al aceptar: se espera a verlo, sin tocar nada)
   for (const s of ['.lg-root:not(.out) .c3-jugar', '[data-mat-go]']) if (await q(s)) break;
   if (await p.waitForSelector('.pvs, .pel-vs, .sb-prep', { timeout: 20000 }).then(() => true, () => false)) { await p.waitForTimeout(900); await para('4-cara-a-cara'); } else console.log('4-cara-a-cara: no ha salido');
-  await p.waitForFunction(() => { const q = (s) => document.querySelector(s); for (const s of ['.lg-root:not(.out) .c3-jugar', '[data-mat-go]', '[data-pel-go]', '[data-a=ok]']) if (q(s)) { q(s).click(); break; } return !!window.__game?.pelotaMatch?.o?.you?.rig?.char?.golpes; }, null, { timeout: 120000, polling: 300 });
+  await p.waitForFunction(() => { const q = (s) => document.querySelector(s); for (const s of ['.lg-root:not(.out) .c3-jugar', '[data-mat-go]', '[data-a=ok]']) if (q(s)) { q(s).click(); break; } return !!window.__game?.pelotaMatch?.o?.you?.rig?.char?.golpes; }, null, { timeout: 120000, polling: 300 });
+  // (la ventana de antes del partido —las dos cartas, a cuántos tantos, el frontón y «¡A jugar!»—: la de la captura del autor del 24 dic)
+  if (await p.waitForSelector('[data-pel-go]', { timeout: 6000 }).then(() => true, () => false)) { await p.waitForTimeout(900); await para('4-antes-del-partido'); } else console.log('4-antes-del-partido: no ha salido');
   const corre = (cond) => p.evaluate((c) => { const qq = (s) => document.querySelector(s); for (const s of ['[data-pel-go]', '[data-a=ok]']) if (qq(s)) qq(s).click(); const rt = window.__rt, G = window.__game, Ma = G.pelotaMatch, g = Ma?.game; if (!g) return false; g.autoplay = true; if (g.phase === 'intro') g.start(); if (Ma.replay) Ma.endReplay?.();
     const vale = () => (c === 'saque' ? g.phase === 'serveWait' && g.phaseT > 0.5 : c === 'juego' ? g.phase === 'rally' && g.rally?.hits >= 2 : !!qq('.rsm')); if (!vale()) { const r0 = rt.renderer.render; rt.renderer.render = () => {}; for (let i = 0; i < 120 && !vale(); i++) { rt.elapsed += 1 / 30; rt.step(1 / 30, G, rt.input); } rt.renderer.render = r0; } return vale(); }, cond);
   for (let k = 0; k < 300 && !(await corre('saque')); k++) await p.waitForTimeout(60); await para('5-saque');

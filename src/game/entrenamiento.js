@@ -19,7 +19,7 @@ const Q = {
   velocidad: { k: 1, c: '#5ad1ff', es: ['Velocidad', 'VEL', 'Llegar a todas', 'Peloteo: devuelve seguidas todas las que puedas'], eu: ['Abiadura', 'ABI', 'Denetara iritsi', 'Pilotakada: itzuli segidan ahal dituzun guztiak'] },
   precision: { k: 4, c: '#ffc94d', es: ['Precisión', 'PRE', 'Al aro', 'Diana: da en el aro amarillo del frontis'], eu: ['Zehaztasuna', 'ZEH', 'Uztaira', 'Itua: jo frontiseko uztai horia'] },
   agilidad: { k: 3, c: '#7ee0b0', es: ['Agilidad', 'MAN', 'Toque fino', 'Dejadas: que bote antes de la raya del 2'], eu: ['Arintasuna', 'ESK', 'Ukitu fina', 'Dejadak: 2ko marraren aurretik bota dadila'] },
-  fuerza: { k: 2, c: EN_VERDE ? '#ff9466' : '#ff8ad8', es: ['Fuerza', 'POT', 'Gimnasio', 'Pesas y balón medicinal: siempre sube'], eu: ['Indarra', 'IND', 'Gimnasioa', 'Pisuak eta baloi medizinala: beti igotzen da'] },
+  fuerza: { k: 2, c: EN_VERDE ? '#ffb896' : '#ff8ad8', es: ['Fuerza', 'POT', 'Gimnasio', 'Pesas y balón medicinal: siempre sube'], eu: ['Indarra', 'IND', 'Gimnasioa', 'Pisuak eta baloi medizinala: beti igotzen da'] },
 };
 const ORDEN = ['velocidad', 'precision', 'agilidad', 'fuerza'];
 const S = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';

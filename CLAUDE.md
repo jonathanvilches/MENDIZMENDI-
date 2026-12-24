@@ -27,7 +27,7 @@ Varias ventanas de Claude trabajan a la vez sobre este repositorio, todas en `ma
    ancla los errores para que no vuelvan a pasar»): `node tools/errores-fijos.mjs` (sin navegador; incluye sin-declarar), que acaba con
    `fijos: todo correcto`, y con la web compilada en el puerto 5190, además de las dos de arriba, `node tools/prueba-fijos.mjs`,
    `node tools/prueba-carga.mjs`, `node tools/prueba-rey.mjs`, `node tools/prueba-mando.mjs` (el móvil como mando), `node tools/prueba-repe.mjs` (la repetición enseña lo que pasó), `node tools/prueba-menu.mjs` (el menú en el ordenador: bloques iguales, imágenes nítidas, nombres grandes y la fila de frontones con dos dedos) `node tools/prueba-posturas.mjs` (las posturas de cada golpe en un partido: la mano en la pelota y por delante, la palma al frontis, los pies plantados) `node tools/prueba-ritmo.mjs` (el partido a 60, 120, 144 y 240 imágenes por
-   segundo y a trompicones, mirado imagen a imagen) `node tools/prueba-verde.mjs` (Herri Pilota, todo en verde y con cada texto legible; Herriz Herri, en su morado) y `node tools/prueba-sombras.mjs` (cada sombra, debajo de su figura: en el peloteo, la repetición, el descanso y la pausa), con `mal []` y `errores []`. Si una falla, se arregla el juego, no la
+   segundo y a trompicones, mirado imagen a imagen) `node tools/prueba-verde.mjs` (Herri Pilota, todo en verde, con cada texto legible y sin bloques encuadrados; Herriz Herri, en su morado) y `node tools/prueba-sombras.mjs` (cada sombra, debajo de su figura: en el peloteo, la repetición, el descanso y la pausa), con `mal []` y `errores []`. Si una falla, se arregla el juego, no la
    prueba. Un error que el autor señale se apunta en `ERRORES-FIJOS.md` con una prueba que lo vigile, desde la primera vez (regla 10).
    Y, con el puerto 5190 ya libre, la app de las tiendas (regla 8): `cd tiendas && node preparar-web.mjs && node probar-web.mjs`, que
    acaba con `FIN 0`.
@@ -60,12 +60,17 @@ Varias ventanas de Claude trabajan a la vez sobre este repositorio, todas en `ma
 9. **Herri Pilota va en verde; Herriz Herri, en su morado** (el autor, 23 dic 2026: «la pelota y el frontón se asocia mucho a colores como el verde…
    creo que habría que cambiar la identidad global por un verde como predominante»). El código se sigue escribiendo en los morados y rosas de siempre:
    el compilador (`tools/tema-vite.mjs`) convierte cada uno, cuando está en un texto de estilo (un `.css`, un `<style>`, un `style="…"`, un `fill="…"`),
-   en una variable que en Herri Pilota vale su verde (`src/ui/temaVerde.js`, la regla: morados → verdes del frontón con la luz que tenían, para que la
-   letra se lea igual que en morado; lilas → gris verdoso claro; rosas, lo que destaca → el amarillo de las rayas del frontón, pero **solo de tinta**
-   —letra, filo, contorno—: de fondo, el rosa va a verde en el degradado de un botón y a casi blanco en un fondo liso —el autor, 24 dic: «No me gusta
-   eso que estás haciendo con ese amarillo en los botones»—; el colorado fucsia → rojo de verdad; el azul del pelotari azul y el dorado no se tocan).
+   en una variable que en Herri Pilota vale su verde (`src/ui/temaVerde.js`, la regla: fondos y paneles → verdes casi negros, con el doble de luz como
+   mucho de la que tenían en morado, para que el azul y el colorado de los pelotaris resalten; violetas de botón → verde de botón con la luz que tenían,
+   para que la letra blanca se lea; lilas → gris verdoso claro; rosas, lo que destaca → **verde neón** —letra, filo, brillo y resplandor; el autor, 24 dic:
+   «tienes que tener como más verdes neones, para realizar más contrastes con los verdes y los negros»—, nunca amarillo —«No me gusta eso que estás
+   haciendo con ese amarillo en los botones»—; en el degradado de un botón, el rosa va al verde claro del botón; el colorado fucsia → rojo de verdad; el
+   azul del pelotari azul y el dorado del nivel y los tantos no se tocan). Las cartas de los pelotaris, oscuras por dentro.
    **Y que se lea** (el autor, 24 dic 2026: «tienes que tener algún contraste con el verde porque si no queda todo demasiado plano y cuesta muchísimo
-   leer»): cada texto, a 4,5:1 o más con lo que tiene detrás (3:1 la letra grande); sobre una foto o sobre la cancha, con su cerco oscuro. **Un color que no va por estilo** —un lienzo, la escena
+   leer»): cada texto, a 4,5:1 o más con lo que tiene detrás (3:1 la letra grande); sobre una foto o sobre la cancha, con su cerco oscuro.
+   **Y sin marcos** (el autor, 24 dic 2026: «no quiero que lo encuadres, quiero que aproveches todo el ancho de la pantalla; no quiero que encuadres por
+   bloques» y «Aplícalo para todo lo demás»): ninguna ventana ni bloque dentro de una caja con borde o con fondo propio; a todo lo ancho, separando con aire
+   o con una raya fina (`src/ui/sinCajas.css`, «SIN MARCOS»). Los botones y las cartas no son marcos. **Un color que no va por estilo** —un lienzo, la escena
    3D, un valor que se pasa— no lo ve el compilador: se escribe `verdeDe('#7b2ff7')` (`import { verdeDe } from '…/ui/temaVerde.js'`). Lo vigilan
    `tools/verde-fijo.mjs` (dentro de `errores-fijos.mjs`) y, en pantalla, `tools/prueba-verde.mjs`.
 10. **Solucionar es que no vuelva** (el autor, 24 dic 2026: «Tienes que empezar a poner límites para que estos errores no se repitan y se repitan y se
