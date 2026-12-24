@@ -6,7 +6,9 @@ import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { splashLinks } from './src/web/splash.js';
-import temaVerde from './tools/tema-vite.mjs';   // (Herri Pilota en verde sin tocar Herriz Herri: cada morado escrito en un estilo pasa a ser una variable)
+import temaVerde, { VERDE_ACTIVO } from './tools/tema-vite.mjs';   // (Herri Pilota en verde sin tocar Herriz Herri: cada morado escrito en un estilo pasa a ser una variable)
+// (los colores con los que arranca Herri Pilota —el fondo de la portada mientras carga, la barra del navegador—: los morados de siempre; en verde, si se enciende)
+const INICIO = VERDE_ACTIVO ? ['#1c4f3c', '#091f17', '#030c08'] : ['#3a1556', '#12061f', '#06020c'];
 
 // Dos compilaciones:
 //  · normal (npx vite build): un solo archivo con todo dentro (dist/index.html → HERRIZHERRI-jugar.html), para ordenador
@@ -214,7 +216,7 @@ ${splashLinks()}
     h = h
       .replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<script>window.__PILOTA__ = true;</script>')
       .replace(/<title>[^<]*<\/title>/, '<title>Herri Pilota</title>')
-      .replace('<meta name="theme-color" content="#1e1830">', '<meta name="theme-color" content="#091f17">')
+      .replace('<meta name="theme-color" content="#1e1830">', `<meta name="theme-color" content="${INICIO[1]}">`)
       .replace('./manifest.webmanifest', './manifest-pilota.webmanifest')
       .replace(/<link rel="apple-touch-icon" href="[^"]*">/, '<link rel="apple-touch-icon" href="./pilota/portada-180.png">')
       .replace(/<link rel="apple-touch-startup-image"[^>]*>\n?/g, '')
@@ -223,7 +225,7 @@ ${splashLinks()}
       .replace(/(<div class="pa-ico"><img src=")[^"]*"/, `$1${uri('public/pilota/icono-portada.webp')}"`)
       .replace(/(<img class="pa-tit" src=")[^"]*"/, `$1${uri('public/pilota/titulo.webp')}"`)
       // (la portada del arranque, del verde del frontón en vez del morado de Herrizherri)
-      .replace('</head>', '<style>#portada-app{background:radial-gradient(120% 90% at 50% 40%,#1c4f3c 0%,#091f17 45%,#030c08 100%)!important}</style>\n</head>');
+      .replace('</head>', `<style>#portada-app{background:radial-gradient(120% 90% at 50% 40%,${INICIO[0]} 0%,${INICIO[1]} 45%,${INICIO[2]} 100%)!important}</style>\n</head>`);
     // (Herri Pilota, en su propia carpeta: docs/herri-pilota/, con su manifiesto y su zona —scope— propios. El autor, 2 dic
     // 2026: «el enlace… es Herri[zherri] y no lo puedo guardar independientemente del juego». En pilota.html compartía la
     // zona de Herrizherri (./): con Herrizherri instalado, el navegador la abría como Herrizherri y no la dejaba instalar
@@ -248,7 +250,7 @@ ${splashLinks()}
     }
     // (y pilota.html, la dirección de antes, lleva a la nueva con lo que traiga detrás)
     writeFileSync(`${dir}/pilota.html`, `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Herri Pilota</title><meta http-equiv="refresh" content="0; url=./herri-pilota/">
-<script>location.replace('./herri-pilota/' + location.search + location.hash);</script></head><body style="background:#091f17"></body></html>\n`);
+<script>location.replace('./herri-pilota/' + location.search + location.hash);</script></head><body style="background:${INICIO[1]}"></body></html>\n`);
   },
 };
 

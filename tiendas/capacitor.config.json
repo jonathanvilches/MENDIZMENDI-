@@ -2,16 +2,16 @@
   "appId": "com.herripilota.app",
   "appName": "Herri Pilota",
   "webDir": "www",
-  "backgroundColor": "#091f17",
+  "backgroundColor": "#12061f",
   "loggingBehavior": "debug",
   "android": {
-    "backgroundColor": "#091f17",
+    "backgroundColor": "#12061f",
     "allowMixedContent": false,
     "captureInput": true,
     "webContentsDebuggingEnabled": false
   },
   "ios": {
-    "backgroundColor": "#091f17",
+    "backgroundColor": "#12061f",
     "contentInset": "never",
     "scrollEnabled": false,
     "allowsLinkPreview": false,
@@ -21,7 +21,7 @@
     "SplashScreen": {
       "launchShowDuration": 600,
       "launchAutoHide": true,
-      "backgroundColor": "#091f17",
+      "backgroundColor": "#12061f",
       "showSpinner": false,
       "androidScaleType": "CENTER_CROP"
     },

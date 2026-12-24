@@ -3657,7 +3657,12 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     // las de andar —a 0,4 m/s, frenando—, la cadera quedaba inclinada distinta y, con los pies en zancada, el de atrás se metía
     // 20 cm en el suelo y el de delante quedaba en el aire: armaba a la pata coja. El autor, con una captura: «Esta postura no
     // está bien». Ahora va casi parado y pisa como en el golpe)
-    if (g.n === 'SaqueG' && g.fase !== 'deshace') planta = Math.max(planta, lis((g.t - (G.arma - 0.3)) / 0.15) * (1 - lis((g.t - (G.imp + 0.12)) / 0.2)));
+    // (EL SAQUE, EN MARCHA —24 dic 2026; el autor: «todos los pelotaris cuando sacan siguen corriendo… no se paran y golpean. Siguen la inercia del
+    // movimiento»; game.js, SAQUE_PEGA_V—: ya no llega casi parado, y unas piernas plantadas con el cuerpo a 2 m/s patinarían. En marcha —a más de
+    // 1,5 m/s—, las piernas son las de la carrera, enteras: ni plantadas ni media de cada; el tronco, la cadera que gira y los brazos, los del saque.
+    // Por debajo de 0,9 m/s, como estaba. SIN=__saqueParado)
+    if (g.n === 'SaqueG' && g.fase !== 'deshace') { const marcha = globalThis.__saqueParado ? 0 : lis(((velS ?? st.speed ?? 0) - 0.9) / 0.6);
+      planta = Math.max(planta, lis((g.t - (G.arma - 0.3)) / 0.15) * (1 - lis((g.t - (G.imp + 0.12)) / 0.2))) * (1 - marcha); }
     // (y cuánto mandan las piernas, sin saltos: al cambiar de derecha a sotamano corriendo, la cadera bajaba para agacharse en dos
     // o tres imágenes —saltos de 20 cm/img² en el partido—; ahora va hacia lo que toca en unas centésimas, y sigue al cambiar de golpe)
     // (LAS PIERNAS DEL GOLPE, ENTERAS. El autor, 23 dic 2026, con capturas del partido: «Estas posturas están mal», «están todos mal». Medido en partido: al
@@ -4105,7 +4110,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       // se da corriendo, como estaba)
       // (y suave: al frenar para pegar, la velocidad baja de 5 m/s a nada en unas imágenes y las piernas del golpe entraban en tres;
       // ahora, siguiendo a la velocidad con una décima de retraso)
-      const cual = ARB[armUlt] ? armUlt : 'Hit', quieto0 = Math.max(0, 1 - (st.speed || 0) / (cual === 'Saque' ? 3 : GE ? 0.8 : 1.5));
+      const cual = ARB[armUlt] ? armUlt : 'Hit', quieto0 = Math.max(0, 1 - (st.speed || 0) / (cual === 'Saque' && !(GE?.SaqueG && !globalThis.__saqueParado) ? 3 : GE ? 0.8 : 1.5));   // (el saque del cuerpo nuevo, en marcha: como los demás golpes; abajo)
       // (en la parada del pelotazo —match.js: el tiempo quieto unas imágenes, dt 0—, lo que había: antes se ponía de golpe lo de ese
       // instante —parado del todo— y las piernas del golpe entraban del 44 al 90 % en una imagen, la cadera bajaba 10 cm; 9 dic, tarde)
       quietoS = quietoS == null || !(dt >= 0) || dt > 0.2 ? quieto0 : quietoS + (quieto0 - quietoS) * (1 - Math.exp(-dt / 0.1));

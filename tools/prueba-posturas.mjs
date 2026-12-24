@@ -13,6 +13,14 @@
 //       frontis»): de cara a él —a menos de 50°: la palma mira adonde sale la pelota, algo hacia arriba y hacia la pared o el ancho—; la cortada y el gancho,
 //       que la cruzan, a menos de 60. Antes de este arreglo iba de canto: 70° de media
 //   P10 pegando parado o andando, pisa: el pie que apoya, en el suelo —ninguno de los dos queda en el aire a la vez—
+//   S1  EL SAQUE (24 dic 2026; el autor: «la posición del pelotari cuando va a sacar el brazo no está bien», «hay movimientos que estaban bien y han
+//       empeorado»): mientras lleva la pelota —esperando con ella y en la carrerilla—, el codo derecho va abajo, junto al cuerpo: 12 cm o más por debajo
+//       del hombro. Con el fallo iba a la altura del hombro (2 cm por debajo), el antebrazo colgando hacia abajo
+//   S2  y la pelota va en la mano: a menos de 20 cm de la muñeca
+//   S3  y apoyada en ella, no colgando por debajo: como mucho 9 cm más baja que la muñeca (con el fallo, 12)
+//   S4  y saca en marcha (el autor, 24 dic 2026: «todos los pelotaris cuando sacan siguen corriendo… no se paran y golpean. Siguen la inercia del
+//       movimiento»): del bote al golpe no baja de 1,5 m/s, y después de pegar no vuelve a arrancar —hacia el frontis no va más deprisa que al pegar—. Antes frenaba hasta
+//       0,3 m/s cuatro décimas antes de pegar y luego arrancaba otra vez hasta 2,7
 // Cada regla admite unos pocos golpes forzados (MAX: la parte de los golpes que puede fallarla). Acaba con «mal []».
 //   URL=http://127.0.0.1:5195 (o 5190, la web compilada) · SEG=70 · RE=^Hit (solo esos) · LOG=1 (cada golpe) · FLAGS=__derechaVieja,…
 import { chromium } from 'playwright-core';
@@ -30,7 +38,7 @@ async function partida(semilla) {
   await p.waitForFunction(() => { const q = (s) => document.querySelector(s); for (const s of ['.lg-root:not(.out) .c3-jugar', '[data-mat-go]', '[data-pel-go]', '[data-a=ok]']) if (q(s)) { q(s).click(); break; } return !!window.__game?.pelotaMatch?.o?.you?.rig?.char?.golpes; }, null, { timeout: 120000, polling: 300 });
   const r = await p.evaluate(({ seg, N }) => {
     const rt = window.__rt, G = window.__game, Ma = G.pelotaMatch, g = Ma.game, T = window.__THREE, V = () => new T.Vector3(); rt.active = false; Ma.hud?.closePanel?.(); Ma.paused = false; g.autoplay = true; g.target = 99; if (g.phase === 'intro') g.start(); Ma.cere = null; rt.renderer.render = () => {};
-    const B = {}, act = { you: null, rival: null }, out = []; for (const w of ['you', 'rival']) { const m = B[w] = {}; Ma.o[w].rig.char.root.traverse(o => { if (o.isBone) m[o.name.replace(/^mixamorig:?/, '')] ||= o; }); }
+    const B = {}, act = { you: null, rival: null }, out = [], saq = [], marcha = []; let conBola = 0, saque = 0, antes = '', mar = null; for (const w of ['you', 'rival']) { const m = B[w] = {}; Ma.o[w].rig.char.root.traverse(o => { if (o.isBone) m[o.name.replace(/^mixamorig:?/, '')] ||= o; }); }
     const grp = Ma.court.group, o0 = V(), fz = V(), fx = V(), W = (w, n) => B[w][n].getWorldPosition(V());
     // (hacia dónde mira la palma: de los nudillos del índice a los del meñique y hacia los dedos, como tools/pelotari-posturas.html; y su ángulo con el frontis)
     const palma = (w, s) => { const H = W(w, s + 'Hand'), I = W(w, s + 'HandIndex1'), P = W(w, s + 'HandPinky1'), M = W(w, s + 'HandMiddle1'), n = V().crossVectors(M.sub(H), I.sub(P)).normalize(); if (s === 'Right') n.negate(); return Math.acos(Math.max(-1, Math.min(1, n.dot(fz)))) * 180 / Math.PI; };
@@ -39,6 +47,16 @@ async function partida(semilla) {
     while (performance.now() - t0 < seg * 1000 && out.length < N) {
       rt.elapsed += 1 / 60; rt.step(1 / 60, G, rt.input); cuadro++; if (Ma.hud?.panelEl) Ma.hud.closePanel?.(); if (Ma.replay) { Ma.endReplay(); continue; }
       grp.localToWorld(o0.set(0, 0, 0)); fz.copy(grp.localToWorld(V().set(0, 0, -1))).sub(o0).normalize();   // (hacia el frontis; el signo, comprobado abajo con la pelota)
+      // (el saque: quien saca, mientras lleva la pelota. Esperando con ella, desde que lleva un tercio de segundo en la mano; en la carrerilla, siempre)
+      { const w = g.serverP?.(); if (g.phase === 'serveWait' && antes !== 'serveWait') saque++;
+        // (la marcha del que saca: la velocidad más baja del bote al golpe, la del golpe y la más alta, hacia el frontis, en el medio segundo siguiente: de lado,
+        // el que ha sacado ya se va hacia su sitio y eso no es volver a arrancar)
+        if (g.phase === 'servePrep' && w && g.players[w]) { const v = Math.hypot(g.players[w].vx, g.players[w].vz); if (!mar || mar.k !== saque) mar = { k: saque, w, min: v, imp: v, tras: 0, t: 0, n: 0 }; mar.min = Math.min(mar.min, v); mar.imp = v; mar.n++; }
+        else if (mar && mar.k === saque && g.phase === 'rally' && antes === 'servePrep') { mar.pego = true; }
+        if (mar?.pego && !mar.fin) { mar.t += 1 / 60; const p = g.players[mar.w]; if (p?.inercia) mar.tras = Math.max(mar.tras, -p.vz); if (mar.t > 0.5 || !p?.inercia) { mar.fin = true; marcha.push(mar); } }
+        antes = g.phase;
+        if (w && B[w] && g.phase === 'serveWait' && Ma.court.ball.visible) { const bw = Ma.court.ball.getWorldPosition(V()), h = W(w, 'RightHand'), d = h.distanceTo(bw); conBola = g.runUp || d < 0.22 ? conBola + 1 : 0;
+          if (conBola > 20) { const a = W(w, 'RightArm'), e = W(w, 'RightForeArm'); saq.push({ w, k: saque, run: !!g.runUp, codo: a.y - e.y, d, bajo: h.y - bw.y }); } } else conBola = 0; }
       for (const w of ['you', 'rival']) { const c = Ma.o[w].rig.char, ge = c._ge; let s = act[w];
         if (!ge || ge.n === 'SaqueG' || ge.fase === 'deshace' || ge.fase === 'pasa') { if (s?.imp) out.push(s); act[w] = null; continue; }
         if (!s || (s.imp && ge.fase === 'arma')) { if (s?.imp) out.push(s); s = act[w] = { w, L: [], imp: null }; }
@@ -51,7 +69,7 @@ async function partida(semilla) {
         // pelota ya ha salido. 24 dic 2026: desde que el golpe va a compás con la pelota, le falta un pelo en uno de cada diez)
         if (!s.imp && (ge.fase === 'sigue' || (ge.fase === 'baja' && ge.hecho && ge.alcanza != null))) { const pm = Ma.palmaGolpe(w), bw = grp.localToWorld(V().set(g.ball.p.x, g.ball.p.y, g.ball.p.z)); s.imp = { ...f, n: ge.n, i: s.L.length - 1, yB: g.ball.p.y, dist: pm ? pm.distanceTo(bw) : 9, vz: g.ball.v?.z, cuadro, armo: s.L[Math.max(0, s.L.length - 14)].n }; } }
     }
-    return { out: out.map(s => ({ w: s.w, imp: s.imp, tras: Math.min(...s.L.slice(Math.max(0, s.imp.i - 12), s.imp.i + 1).map(f => f.tras < -0.10 ? f.lat : 9)), tr: Math.max(...s.L.slice(Math.max(0, s.imp.i - 12), s.imp.i + 8).map(f => f.tr)), piA: s.L.slice(Math.max(0, s.imp.i - 5), s.imp.i + 1).map(f => f.pi) })), cuadro };
+    return { saq, marcha, out: out.map(s => ({ w: s.w, imp: s.imp, tras: Math.min(...s.L.slice(Math.max(0, s.imp.i - 12), s.imp.i + 1).map(f => f.tras < -0.10 ? f.lat : 9)), tr: Math.max(...s.L.slice(Math.max(0, s.imp.i - 12), s.imp.i + 8).map(f => f.tr)), piA: s.L.slice(Math.max(0, s.imp.i - 5), s.imp.i + 1).map(f => f.pi) })), cuadro };
   }, { seg: SEG, N });
   await p.close(); return r;
 }
@@ -61,6 +79,17 @@ const fam = (n) => n.replace(/L$/, ''), ALT = { Low: [0, 1.05], Cortada: [0, 1.1
 const REG = { P1: s => s.imp.dist > 0.30, P2: s => s.imp.del < -0.03, P3: s => s.imp.codo < 115, P4: s => s.imp.sp < 2 && s.imp.pies < 0.32, P5: s => s.tras < 0.03, P6: s => { const a = ALT[fam(s.imp.n)]; return a && (s.imp.yB < a[0] - 0.1 || s.imp.yB > a[1] + 0.1); }, P7: s => s.tr > 75, P8: s => s.imp.pi > 0.15 && s.imp.pi < 0.6, P9: s => s.imp.palma > (/^(Cortada|Gancho)/.test(s.imp.n) ? 60 : 50), P10: s => s.imp.sp < 2 && s.imp.piso > 0.03 };
 const mal = [], cuenta = {}; for (const [k, f] of Object.entries(REG)) { const m = todos.filter(f); cuenta[k] = m.length; for (const s of m) (s.mal ||= []).push(k); if (todos.length >= 10 && m.length > Math.max(1, MAX[k] * todos.length)) mal.push(`${k}: ${m.length} de ${todos.length} (${[...new Set(m.map(s => s.imp.n))].join(', ')})`); }
 if (LOG) for (const s of todos.sort((a, c) => a.imp.n.localeCompare(c.imp.n))) console.log(`${s.imp.n.padEnd(11)} ${s.imp.armo !== s.imp.n ? ('de ' + s.imp.armo).padEnd(14) : ''.padEnd(14)} pelota ${s.imp.yB.toFixed(2)} palma ${(s.imp.dist * 100).toFixed(0).padStart(3)} delante ${(s.imp.del * 100).toFixed(0).padStart(4)} codo ${s.imp.codo.toFixed(0)} pies ${(s.imp.pies * 100).toFixed(0).padStart(3)} v ${s.imp.sp.toFixed(1)} piernas ${s.imp.pi.toFixed(2)} tronco ${s.tr.toFixed(0)} palma-frontis ${s.imp.palma.toFixed(0)} piso ${(s.imp.piso * 100).toFixed(0)} tras ${s.tras > 5 ? '-' : (s.tras * 100).toFixed(0)} ${(s.mal || []).join(' ')} ${s.imp.dbg}`);
+// (el saque: de cada saque, la parte de las imágenes llevando la pelota que cumple; un saque falla la regla si la incumple en más de una de cada diez)
+{ const S = {}; for (const [i, r] of R.entries()) for (const x of r.saq) (S[i + '-' + x.k] ||= []).push(x);
+  const saques = Object.values(S).filter(L => L.length >= 20), REGS = { S1: x => x.codo < 0.12, S2: x => x.d > 0.20, S3: x => x.bajo > 0.09 }, med = (L, f) => { const v = L.map(f).sort((a, c) => a - c); return v[v.length >> 1]; };
+  for (const [k, f] of Object.entries(REGS)) { const m = saques.filter(L => L.filter(f).length > L.length * 0.1); cuenta[k] = m.length; if (m.length > Math.max(0, 0.1 * saques.length)) mal.push(`${k}: ${m.length} de ${saques.length} saques (${m[0][0].w}: codo ${(med(m[0], x => x.codo) * 100).toFixed(0)} cm bajo el hombro, pelota a ${(med(m[0], x => x.d) * 100).toFixed(0)} cm de la muñeca y ${(med(m[0], x => x.bajo) * 100).toFixed(0)} por debajo)`); }
+  if (LOG) for (const L of saques) console.log(`saque de ${L[0].w.padEnd(6)} ${String(L.length).padStart(4)} imágenes (${L.filter(x => x.run).length} corriendo)  codo ${(med(L, x => x.codo) * 100).toFixed(0)} cm bajo el hombro (el peor ${(Math.min(...L.map(x => x.codo)) * 100).toFixed(0)})  pelota a ${(med(L, x => x.d) * 100).toFixed(0)} cm de la muñeca (la peor ${(Math.max(...L.map(x => x.d)) * 100).toFixed(0)}) y ${(med(L, x => x.bajo) * 100).toFixed(0)} por debajo (la peor ${(Math.max(...L.map(x => x.bajo)) * 100).toFixed(0)})`);
+  // (S4: en marcha)
+  const M = R.flatMap(r => r.marcha).filter(m => m.n >= 20), parados = M.filter(m => m.min < 1.5 || m.tras > m.imp + 0.3); cuenta.S4 = parados.length;
+  if (parados.length > Math.max(0, 0.1 * M.length)) mal.push(`S4: ${parados.length} de ${M.length} saques (${parados[0].w}: baja a ${parados[0].min.toFixed(1)} m/s antes de pegar, pega a ${parados[0].imp.toFixed(1)} y después llega a ${parados[0].tras.toFixed(1)})`);
+  if (LOG) for (const m of M) console.log(`saque de ${m.w.padEnd(6)} en marcha: la más baja ${m.min.toFixed(2)} m/s, al pegar ${m.imp.toFixed(2)}, después hasta ${m.tras.toFixed(2)}`);
+  if (M.length < 4) mal.push('muy pocos saques medidos en marcha: ' + M.length);
+  console.log('saques', saques.length, 'con ' + ['you', 'rival'].map(w => `${saques.filter(L => L[0].w === w).length} de ${w}`).join(' y ')); if (saques.length < 4) mal.push('muy pocos saques: ' + saques.length); }
 const porG = {}; for (const s of todos) { const k = fam(s.imp.n); (porG[k] ||= [0, 0]); porG[k][0]++; if (s.mal) porG[k][1]++; }
 console.log('golpes', todos.length, JSON.stringify(porG), 'por regla', JSON.stringify(cuenta)); if (todos.length < 10) mal.push('muy pocos golpes: ' + todos.length);
 console.log('mal', JSON.stringify(mal)); console.log('errores', JSON.stringify(errores)); await b.close(); process.exit(mal.length || errores.length ? 1 : 0);

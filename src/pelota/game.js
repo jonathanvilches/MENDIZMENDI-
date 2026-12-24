@@ -39,7 +39,7 @@ const SAQUE_Y_BAJO = 0.55;
 // contracancha, el que saca se coloca al 71 % del ancho desde la pared izquierda: 7,1 m de la pared y 2,9 de la contracancha.
 // Antes, a 0,6 m del centro. El autor, 6 dic 2026: «el saque se hace más cerca de la contracancha que de la mitad del
 // frontón… más hacia la derecha»)
-const SERVE_Z = COURT.FALTA + 0.75, SERVE_FROM = SERVE_Z + 4, SERVE_FROM0 = COURT.CUADRO * 6, SERVE_X = -COURT.W / 2 + 0.71 * COURT.W, RUN_V = 3.6;
+const SERVE_Z = COURT.FALTA + 0.75, SERVE_FROM = SERVE_Z + 5.3, SERVE_FROM0 = COURT.CUADRO * 6, SERVE_X = -COURT.W / 2 + 0.71 * COURT.W, RUN_V = 3.6;
 // (SALE DEL 7, A LA ALTURA DE SU RIVAL, Y CON MÁS CARRERA. El autor, 15 dic 2026: «el pelotari que saca de más atrás. Suele sacar también sobre
 // el 7, a la misma altura que su rival. Y hace una carrera más larga hasta el saque». En el mano a mano y por parejas, de 4 m de carrerilla a casi
 // 10 —del 7 al sitio del bote, antes del 4—; en el Cuatro y Medio, que es más corto y el que resta espera hacia el 5, como antes)
@@ -102,9 +102,15 @@ const SAQUE_INERCIA_V = 2.6, SAQUE_INERCIA_T = 1.1;
 // (EL BOTE, SIN FRENAZO. Medido en el partido, 8 dic 2026: llegaba a botar a 3,2 m/s, se paraba del todo en dos décimas —0,04
 // m/s— y volvía a andar detrás de la pelota mientras armaba: el parón al botar y, andando al armar, la pierna de delante en el
 // aire. Ahora, el que trae el saque de Rekalde —ladoSaque—, desde que bota frena poco a poco, sin pararse en seco, hasta ir casi
-// parado al pegar (SAQUE_FRENO: SAQUE_PEGA_V m/s al pegar, perdiendo lo que traía en un tercio del tiempo hasta el golpe cada
+// parado al pegar (SAQUE_FRENO: 0,15 m/s al pegar —desde el 24 dic, en marcha: SAQUE_PEGA_V, abajo—, perdiendo lo que traía en un tercio del tiempo hasta el golpe cada
 // vez), y la pelota sale de la mano con el avance justo para quedarle a mano en ese momento, medio metro por delante)
-const SAQUE_PEGA_V = 0.15, SAQUE_DELANTE = 0.52;
+const SAQUE_DELANTE = 0.52;
+// (EL SAQUE, EN MARCHA. El autor, 24 dic 2026: «Lo ideal sería que no se detuviera para golpear, que al final todos los pelotaris cuando sacan
+// siguen corriendo, aunque sea un poquito de lateral, para golpear, no se paran y golpean. Siguen la inercia del movimiento». Medido en el
+// partido: llegaba al bote a 3,6 m/s, frenaba hasta 0,3 cuatro décimas antes de pegar, pegaba parado y volvía a arrancar hasta 2,7. Ahora, del
+// bote al golpe frena suave hasta SAQUE_PEGA_V y pega en marcha; después sigue con lo que lleva y se para poco a poco, sin volver a arrancar.
+// Como en ese rato anda más, bota antes —avanceSaque—: el golpe sale donde salía, antes del 4. SAQUE_T: del bote al golpe, en tiempo de la pelota)
+const SAQUE_PEGA_V = 2.3, SAQUE_T = 1.02, SAQUE_Z_GOLPE = SERVE_Z + 0.38;
 // (el bote del saque: hacia abajo con fuerza, que suba hasta la cintura y se golpee al bajar; la pelota sale con poca
 // velocidad hacia delante, SERVE_K de la suya: el que saca se planta para pegarle)
 const SERVE_DOWN = 3, SERVE_UP = 4.4, SERVE_K = 0.4, SERVE_LEAD = 0.34;   // (LEAD: cuánto antes del 4 se bota, por m/s
@@ -903,6 +909,8 @@ export class PelotaGame {
   // (el bote del que trae el saque de Rekalde: cuánto tarda hasta el golpe, cuánto anda él frenando hasta entonces y el avance de
   // la pelota para que llegue, en el golpe, SAQUE_DELANTE por delante de él. El avance de la pelota, en línea recta con su
   // velocidad hacia delante —también después del bote—: se mide con una de prueba a 1 m/s)
+  // (lo que anda el que saca del bote al golpe, frenando de v0 a SAQUE_PEGA_V: la misma cuenta que planeaSaque, con el tiempo de siempre)
+  avanceSaque(v0) { const T = SAQUE_T / this.tempo, vH = Math.min(SAQUE_PEGA_V, v0), tau = Math.max(0.12, T / 3); return vH * T + (v0 - vH) * tau * (1 - Math.exp(-T / tau)); }
   planeaSaque(s) {
     const T = this.tcSaque(this.serverP(), 2.5) || 1, v0 = Math.max(0.3, -(s.vz || 0)), vH = Math.min(SAQUE_PEGA_V, v0), tau = Math.max(0.12, T / 3);
     const D = vH * T + (v0 - vH) * tau * (1 - Math.exp(-T / tau));
@@ -1342,7 +1350,7 @@ export class PelotaGame {
     // (la cabeza del rival mira: tus saques y tus golpes, dónde botan; los suyos, con qué y dónde estabas tú)
     { const cab = this.cab.rival; if (cab) { const fb = firstBounce(p, v); if (this.side(who) === 'you') { if (fb) serve ? cab.tuSaque(fb.x) : cab.tuGolpe(fb.x, fb.z); } else cab.suGolpe(familia(real.kind), this.players.you, serve, fb?.x ?? 0); } }
     const pl = this.players[who], sd = this.side(who); pl.act = 'hit'; pl.actT = 0; pl.swing = 0; pl.cool = 0.3;
-    if (serve) pl.inercia = { t: 0, v: SAQUE_INERCIA_V, v0: Math.hypot(pl.vx || 0, pl.vz || 0) };
+    if (serve) pl.inercia = { t: 0, v: SAQUE_INERCIA_V, v0: Math.hypot(pl.vx || 0, pl.vz || 0) };   // (v0: la que lleva al pegar; en marcha, sigue con ella)
     // energía: la cortada gasta, y más cuantas más seguidas (pl.racha); el peloteo normal la devuelve y enfría la racha (a
     // quien tiene fuerza, todo le cuesta menos)
     const cost = shotEnergy(shot, sub, pow, !!o.volea) * (cut ? 1 + EN.racha * (pl.racha || 0) : 1);
@@ -1989,7 +1997,9 @@ export class PelotaGame {
       if (this.runUp) this.runT = (this.runT || 0) + dt;
       this.movePlayers(dt, humanServes ? { ...inp, hit: false, drop: false, cut: false } : inp);   // (el que resta, si pulsa, hace el gesto: movePlayers)
       this.ball.set(vec(s.x + 0.35, 1.05, s.z - 0.35), vec()); this.ball.spin = 0;
-      if (this.runUp && s.z < SERVE_Z + 0.3 + Math.hypot(s.vx, s.vz) * SERVE_LEAD / this.tempo) this.dropForServe();   // (antes del 4, sin frenar: el golpe sale ya en el 4)
+      // (el que saca en marcha —ladoSaque— bota antes: lo que va a andar hasta el golpe, avanceSaque)
+      const v = Math.hypot(s.vx, s.vz), enMarcha = !!this.ladoSaque?.[this.serverP()];
+      if (this.runUp && s.z < (enMarcha ? SAQUE_Z_GOLPE + this.avanceSaque(v) : SERVE_Z + 0.3 + v * SERVE_LEAD / this.tempo)) this.dropForServe();   // (antes del 4, sin frenar: el golpe sale ya en el 4)
       return this.events;
     }
     if (this.phase === 'servePrep') {
@@ -2185,7 +2195,8 @@ export class PelotaGame {
     for (const id of this.ids) { const p = this.players[id], S = p.inercia; if (!S) continue;
       if (this.phase !== 'rally' || p.est || (S.t += dt) >= SAQUE_INERCIA_T || (id === 'you' && !this.autoplay && Math.hypot(inp.mx || 0, inp.mz || 0) > 0.25)) { p.inercia = null; continue; }
       const u = S.t / SAQUE_INERCIA_T, ss = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
-      const obj = Math.max(S.v * ss(u / 0.28) * (1 - ss((u - 0.3) / 0.7)), (S.v0 || 0) * (1 - ss(u / 0.25)));
+      // (el que pega en marcha —a más de 1,2 m/s— sigue con lo que lleva y se para poco a poco; el que pega casi parado, como estaba: arranca detrás de la pelota)
+      const obj = (S.v0 || 0) > 1.2 ? S.v0 * (1 - ss((u - 0.1) / 0.9)) : Math.max(S.v * ss(u / 0.28) * (1 - ss((u - 0.3) / 0.7)), (S.v0 || 0) * (1 - ss(u / 0.25)));
       p.vx *= Math.exp(-6 * dt); p.vz = -obj; }
     if (this.phase === 'point') this.vuelveAlSitio(dt, inp);
     this.giveWay(dt, inp);

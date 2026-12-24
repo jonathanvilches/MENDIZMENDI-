@@ -10,7 +10,8 @@
 import { chromium } from 'playwright-core'; import { mkdirSync } from 'fs';
 const OUT = process.argv[2] || '/tmp/prueba-verde', BASE = process.env.URL || 'http://127.0.0.1:5190', t0 = Date.now(); mkdirSync(OUT, { recursive: true });
 import { TEXTOS, mide } from './contraste-pagina.mjs';
-import { MARCOS } from './marcos-pagina.mjs';   // (sin marcos: ningún bloque encuadrado)
+import { MARCOS } from './marcos-pagina.mjs';
+import { VERDE_ACTIVO } from './tema-vite.mjs';   // (EL VERDE, APAGADO desde el 24 dic 2026 —el autor volvió al diseño morado de base—: entonces no se busca morado; se mira que Herri Pilota NO lleve la clase «verde», y lo demás igual: que se lea y que no haya marcos)   // (sin marcos: ningún bloque encuadrado)
 import { writeFileSync } from 'node:fs';   // (la letra, que se lea: el contraste de cada texto con su fondo)
 const mal = [], errores = [], M = (s) => { mal.push(s); console.log('  MAL', s); };
 const poco = new Map(), medido = { medidos: 0, sinMedir: 0, apagados: 0 };   // (los textos que no llegan al contraste que pide la norma, en todas las pantallas)
@@ -52,8 +53,8 @@ const todo = [];
 try {
   const [VW, VH] = (process.env.TAM || '1280x720').split('x').map(Number), p = await b.newPage({ viewport: { width: VW, height: VH } }); p.on('pageerror', e => errores.push(String(e.message).slice(0, 200)));
   await p.addInitScript(() => { for (const m of ['herripilota-', 'herrizherri-']) { localStorage.setItem(m + 'lang', 'es'); localStorage.setItem(m + 'mando-noofrecer', '1'); localStorage.setItem(m + 'comentarios', 'no'); localStorage.setItem(m + 'pelota-repe', '0'); } });
-  const para = async (nombre) => { await p.waitForTimeout(700); const L = await p.evaluate(ESCANEA); await p.screenshot({ path: `${OUT}/${nombre}.jpg`, type: 'jpeg', quality: 80 }); console.log(`${nombre}: ${L.length ? L.length + ' con morado' : 'limpio'}`);
-    for (const x of L) { todo.push(`${nombre}: ${x}`); if (process.env.LISTA) console.log('    ' + x); } if (L.length && !process.env.LISTA) M(`${nombre}: quedan ${L.length} en morado o rosa: ${L.slice(0, 5).join(' · ')}`);
+  const para = async (nombre) => { await p.waitForTimeout(700); const L = await p.evaluate(ESCANEA); await p.screenshot({ path: `${OUT}/${nombre}.jpg`, type: 'jpeg', quality: 80 }); console.log(VERDE_ACTIVO ? `${nombre}: ${L.length ? L.length + ' con morado' : 'limpio'}` : `${nombre}`);
+    for (const x of L) { todo.push(`${nombre}: ${x}`); if (process.env.LISTA) console.log('    ' + x); } if (VERDE_ACTIVO && L.length && !process.env.LISTA) M(`${nombre}: quedan ${L.length} en morado o rosa: ${L.slice(0, 5).join(' · ')}`);
     // (Y QUE SE LEA —24 dic 2026; el autor: «tienes que tener algún contraste con el verde porque si no queda todo demasiado plano y cuesta muchísimo
     // leer… la legibilidad y el contraste»—: cada texto de la pantalla, con su fondo; tools/contraste-pagina.mjs)
     const T = await p.evaluate(TEXTOS), png = await p.screenshot({ type: 'png' }), K = await mide(png, T);
@@ -68,7 +69,7 @@ try {
   const cierra = async () => { await p.keyboard.press('Escape'); await p.waitForTimeout(500); await p.evaluate(() => { for (const s of ['.pfx-x', '.con-guia .pz-x', '.pf-x', '.pf-cerrar', '[data-a=cerrar]', '[aria-label="Cerrar"]', '[aria-label="Volver"]', '[aria-label="Itxi"]']) { const e = [...document.querySelectorAll(s)].find(x => x.getClientRects().length); if (e) { e.click(); break; } } }); await p.waitForTimeout(600); };
   // 1) la portada
   await p.goto(BASE + '/?app=pilota', { timeout: 120000 }); await p.waitForSelector('.hp-jugar', { timeout: 120000 }); await p.waitForTimeout(900);
-  if (!(await p.evaluate(() => document.documentElement.classList.contains('verde')))) M('Herri Pilota abre sin la clase «verde» en <html>');
+  { const cl = await p.evaluate(() => ({ verde: document.documentElement.classList.contains('verde'), pilota: document.documentElement.classList.contains('pilota') })); if (cl.verde !== VERDE_ACTIVO) M(VERDE_ACTIVO ? 'Herri Pilota abre sin la clase «verde» en <html>' : 'Herri Pilota abre con la clase «verde» y el verde está apagado (tools/tema-vite.mjs, VERDE_ACTIVO)'); if (!cl.pilota) M('Herri Pilota abre sin la clase «pilota» en <html>: las ventanas saldrían con marco (src/ui/sinCajas.css)'); }
   await para('1-portada');
   // 2) los ajustes
   if (await q('.hp-aj')) { await p.waitForTimeout(1200); await para('2-ajustes'); await p.keyboard.press('Escape'); await p.waitForTimeout(400); await p.evaluate(() => document.querySelector('.pa-x, .aj-x, [data-aj-x], [data-a=cerrar]')?.click()); await p.waitForTimeout(400); }

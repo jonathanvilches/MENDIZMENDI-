@@ -7,14 +7,21 @@
 //      valor) no lo ve el compilador y saldría morado. Tiene que ir por verdeDe('#7b2ff7') —import { verdeDe } from '…/ui/temaVerde.js'—.
 // Uso: node tools/verde-fijo.mjs   → acaba con «verde: todo correcto» o con la lista de lo que falla. La de pantalla es tools/prueba-verde.mjs.
 import { readFileSync, readdirSync } from 'node:fs';
-import { pasaCss, pasaJs, sueltosDe, temaCss } from './tema-vite.mjs';
+import { pasaCss, pasaJs, sueltosDe, temaCss, VERDE_ACTIVO } from './tema-vite.mjs';
 import { verde, esDeBoton, esRosa, esMorado } from '../src/ui/temaVerde.js';
 const mal = [], lee = (f) => readFileSync(f, 'utf8'), M = (s) => mal.push(s);
-// 1) el enchufe
-for (const [f, re, que] of [['index.html', /className \+= ' verde'/, 'la clase «verde» que pone la página en Herri Pilota'], ['src/main.js', /import 'virtual:tema-verde\.css'/, 'las variables del verde en el estilo'],
-  ['vite.config.js', /plugins: \[temaVerde\(\)/, 'el plugin del verde en el compilador'], ['public/mando/movil.js', /classList\.toggle\('verde', j === 'pilota'\)/, 'la clase «verde» en el mando de Herri Pilota'],
-  ['public/manifest-pilota.webmanifest', /"theme_color": "#091f17"/, 'el verde en el manifiesto de Herri Pilota'], ['tiendas/capacitor.config.json', /"backgroundColor": "#091f17"/, 'el verde en el fondo de la app de las tiendas']])
+// 1) el enchufe. EL VERDE ESTÁ APAGADO desde el 24 dic 2026 (el autor: «Creo que volvería a lo que teníamos antes, al diseño que teníamos ya de base»):
+// VERDE_ACTIVO, en tools/tema-vite.mjs. Se vigila que todo vaya a una: apagado, ni la página lleva la clase «verde», ni el mando, y el manifiesto y la app
+// arrancan en el morado de siempre; encendido, lo contrario. Un verde a medias —la clase puesta sin las variables, o el arranque en verde y el juego en
+// morado— es lo que no puede pasar.
+const V = VERDE_ACTIVO, INI = V ? '#091f17' : '#12061f';
+for (const [f, re, que, siempre] of [['index.html', /className \+= ' pilota'/, 'la clase «pilota» que pone la página en Herri Pilota', true], ['src/main.js', /import 'virtual:tema-verde\.css'/, 'la hoja del verde (vacía, si está apagado)', true],
+  ['vite.config.js', /plugins: \[temaVerde\(\)/, 'el plugin del verde en el compilador (no hace nada, si está apagado)', true],
+  ['public/manifest-pilota.webmanifest', new RegExp(`"theme_color": "${INI}"`), `el color de arranque (${INI}) en el manifiesto de Herri Pilota`, true], ['tiendas/capacitor.config.json', new RegExp(`"backgroundColor": "${INI}"`), `el color de arranque (${INI}) en la app de las tiendas`, true]])
   if (!re.test(lee(f))) M(`${f}: falta ${que}`);
+if (/className \+= ' verde'/.test(lee('index.html'))) M('index.html pone la clase «verde» a mano: la añade el compilador solo si VERDE_ACTIVO');
+if (!V && /classList\.toggle\('verde'/.test(lee('public/mando/movil.js'))) M('el mando pone la clase «verde» con el verde apagado');
+if (V && !/classList\.toggle\('verde', j === 'pilota'\)/.test(lee('public/mando/movil.js'))) M('con el verde encendido, al mando le falta su clase «verde» (git show 4aac498a -- public/mando/movil.js)');
 // 2) el compilador
 const css = 'a{color:#12052a;background:rgba(20, 9, 44, .92)} #fade { opacity: 0 } #fade.on{opacity:1} .b{color:#ffd166;border-color:#3f37e8}', c1 = pasaCss(css);
 if (!c1.includes('var(--tv-12052a,#12052a)') || !c1.includes('rgb(var(--tvc-14092c,20 9 44)/.92)')) M('el compilador no cambia un morado de un estilo: ' + c1);
@@ -27,10 +34,11 @@ if (!j1.includes('color:var(--tv-ff7ac8,#ff7ac8)') || !j1.includes('background:v
 const hoja = temaCss(); if (!/^html\.verde\{--tv-/.test(hoja) || !hoja.includes('--tv-12052a:#071c14') || !hoja.includes('.gx-card.t-plata')) M('la hoja de las variables del verde no sale como debe');
 // 3) sin morados sueltos en lo de Herri Pilota. Se quedan como están, a propósito: las flores y los banderines del pueblo (lugar.js, entorno.js) y, en la
 // cancha, el acero de la estructura y la ropa del público pintado
+// (con el verde apagado no se mira: un morado suelto es lo que tiene que haber)
 const NO = new Set(['src/pelota/lugar.js', 'src/pelota/entorno.js']), VALE = { 'src/pelota/court.js': ['#2a2440', '#d85a8a'] };
 const ARCH = [...readdirSync('src/pelota').filter(f => f.endsWith('.js')).map(f => 'src/pelota/' + f), ...readdirSync('src/web').filter(f => /^pilota.*\.js$/.test(f)).map(f => 'src/web/' + f),
   'src/game/torneo.js', 'src/game/entrenamiento.js', 'src/game/rankingPelota.js', 'src/game/carrusel3d.js', 'src/ui/pantalla.js', 'src/ui/ficha.js', 'src/ui/champion.js', 'src/hub/progreso.js', 'src/futbol/liga.js', 'src/main.js'];
-for (const f of ARCH) { if (NO.has(f)) continue; for (const [c, trozo] of sueltosDe(lee(f))) if (!(VALE[f] || []).includes(c.toLowerCase())) M(`${f}: morado suelto ${c} (ponlo como verdeDe('${c}')): …${trozo}…`); }
+if (V) for (const f of ARCH) { if (NO.has(f)) continue; for (const [c, trozo] of sueltosDe(lee(f))) if (!(VALE[f] || []).includes(c.toLowerCase())) M(`${f}: morado suelto ${c} (ponlo como verdeDe('${c}')): …${trozo}…`); }
 // 4) CON CONTRASTE (24 dic 2026; el autor: «tienes que tener algún contraste con el verde porque si no queda todo demasiado plano y cuesta muchísimo
 // leer», y al ver un botón mitad amarillo: «No me gusta eso que estás haciendo con ese amarillo en los botones»). Sin navegador se vigila la regla:
 //   · la letra blanca se lee sobre cualquier fondo de botón del código: 4,5:1 o más (con la primera regla del verde bajaba a 3:1)

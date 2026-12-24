@@ -74,7 +74,7 @@ const CSS = `
 .ms-tabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(10,4,28,.5)}
 .ms-tab{display:flex;align-items:center;gap:7px;min-height:40px;padding:0 clamp(10px,1.8vw,20px);border:0;border-radius:11px;background:none;color:#cfc4ea;font:800 clamp(13px,3.6vh,17px)/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
 .ms-tab em{font:700 .82em/1 var(--f-ui,'MZ Texto'),sans-serif;letter-spacing:0;color:#ffc94d}
-.ms-tab.on{background:linear-gradient(100deg,#d81fa0,#7b2ff7);color:#fff}.ms-tab.on em{color:#ffe7a8}
+.ms-tab.on{background:linear-gradient(100deg,#d81fa0,#7b2ff7);color:#fff}.ms-tab.on em{color:#fff4d6}
 .ms-tab:focus-visible{outline:2px solid #fff;outline-offset:1px}
 .ms-pane{height:100%;min-height:0;display:flex;flex-direction:column;gap:clamp(8px,2.400vh,18px)}.ms-pane[hidden]{display:none}
 .ms-pane>.tq-carr{flex:1 1 auto;min-height:0}

@@ -1203,7 +1203,7 @@ html:root body:not(#sc#sc) .rsf-pest button:hover { background: rgba(255, 255, 2
 html:root body:not(#sc#sc) .rsf-pest button[aria-selected="true"] { background: linear-gradient(100deg, #d81fa0, #7b2ff7); color: #fff; }
 html:root body:not(#sc#sc) .rsf-pest button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 html:root body:not(#sc#sc) .rsf-pest button i { margin-left: 8px; font-style: normal; letter-spacing: 0; color: var(--rs-oro); }
-html:root body:not(#sc#sc) .rsf-pest button[aria-selected="true"] i { color: #ffe39a; }
+html:root body:not(#sc#sc) .rsf-pest button[aria-selected="true"] i { color: #fff4d6; }
 html:root body:not(#sc#sc) .rsf-cuerpo { display: grid; min-width: 0; }
 html:root body:not(#sc#sc) .rsf-tab { grid-area: 1 / 1; display: grid; min-width: 0; }
 html:root body:not(#sc#sc) .rsf-tab:not(.on) { visibility: hidden; pointer-events: none; }
@@ -1286,28 +1286,28 @@ html:root body:not(#sc#sc) .rsf-prog > .rsm-b { justify-content: center; }
 /* ---------- SIN MARCOS, A TODO LO ANCHO (24 dic 2026) ----------
    El autor, con una captura de la ventana de antes del partido —dos cartas y los datos dentro de un panel con borde, centrado en la pantalla—: «no quiero
    que lo encuadres, quiero que aproveches todo el ancho de la pantalla; no quiero que encuadres por bloques, no hace falta» y «Aplícalo para todo lo
-   demás». En Herri Pilota ninguna ventana lleva ya caja: ni fondo propio, ni borde, ni esquinas; ocupa todo el ancho —con el margen de la pantalla— y
+   demás». En Herri Pilota —la clase «pilota» de la página, index.html— ninguna ventana lleva ya caja: ni fondo propio, ni borde, ni esquinas; ocupa todo el ancho —con el margen de la pantalla— y
    lo de detrás se tapa con un velo oscuro a pantalla completa. Y dentro, los bloques tampoco se encuadran: se separan con aire y, si hace falta, con una
    raya fina. Los botones y las cartas de los pelotaris no son marcos: se quedan como están. Lo vigila tools/prueba-verde.mjs (MARCOS). */
-html.verde:root body:not(#sc#sc) :is(.pel-card, .lg-card:not(.c3-pant, .pt-pant, .pt-libre), .fb-card, .pfx-card, .tq-how, .pz-panel, .mg-card:not(.fc), .mnd-card),
-html.verde:root body:not(#sc#sc).alto-contraste :is(.pel-card, .lg-card:not(.c3-pant, .pt-pant, .pt-libre), .fb-card, .pfx-card, .tq-how, .pz-panel, .mg-card:not(.fc), .mnd-card) {
+html.pilota:root body:not(#sc#sc) :is(.pel-card, .lg-card:not(.c3-pant, .pt-pant, .pt-libre), .fb-card, .pfx-card, .tq-how, .pz-panel, .mg-card:not(.fc), .mnd-card),
+html.pilota:root body:not(#sc#sc).alto-contraste :is(.pel-card, .lg-card:not(.c3-pant, .pt-pant, .pt-libre), .fb-card, .pfx-card, .tq-how, .pz-panel, .mg-card:not(.fc), .mnd-card) {
   background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; outline: 0 !important;
   width: 100% !important; max-width: none !important; }
 /* (y el filo que gira alrededor —un ::before con máscara—: fuera en la ventana de antes del partido y en los bloques del material; en las filas de la
    pausa se queda, que son botones) */
-html.verde:root body:not(#sc#sc) :is(.pel-card.pel-pres, .pel-matcard .mt-b, .pfx-card, .pel-toss-top, .pel-toss-res:not(:empty))::before { display: none !important; }
+html.pilota:root body:not(#sc#sc) :is(.pel-card.pel-pres, .pel-matcard .mt-b, .pfx-card, .pel-toss-top, .pel-toss-res:not(:empty))::before { display: none !important; }
 /* (el velo: lo de detrás —la cancha, el menú— no compite con lo que se lee) */
-html.verde:root body:not(#sc#sc) .pel-panel { background: rgba(5, 20, 14, .9) !important; }
-html.verde:root body:not(#sc#sc) :is(.pz-fondo, .pfx, .mnd-ov) { background: rgba(5, 20, 14, .92) !important; }
+html.pilota:root body:not(#sc#sc) .pel-panel { background: rgba(10, 4, 24, .9) !important; }
+html.pilota:root body:not(#sc#sc) :is(.pz-fondo, .pfx, .mnd-ov) { background: rgba(10, 4, 24, .92) !important; }
 /* (los bloques de dentro, sin caja: el final del partido, los ajustes, la ficha de la elección) */
-html.verde:root body:not(#sc#sc) .rsm-b { background: none !important; padding-left: 0 !important; padding-right: 0 !important; overflow: visible !important; }
-html.verde:root body:not(#sc#sc) .rsm-b::before, html.verde:root body:not(#sc#sc) .rsm-b::after { display: none !important; }
-html.verde:root body:not(#sc#sc) .rsf-pest { border: 0 !important; background: none !important; padding: 0 !important; }
-html.verde .ajh-b { background: none !important; box-shadow: none !important; border-radius: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }
-html.verde .ajh-b + .ajh-b { box-shadow: inset 1px 0 0 rgba(255, 255, 255, .12) !important; }
-html.verde .ep2-ficha { border: 0 !important; background: none !important; border-radius: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
+html.pilota:root body:not(#sc#sc) .rsm-b { background: none !important; overflow: visible !important; }   /* (su margen por dentro se queda: el texto no va pegado al borde del bloque —prueba-final—) */
+html.pilota:root body:not(#sc#sc) .rsm-b::before, html.pilota:root body:not(#sc#sc) .rsm-b::after { display: none !important; }
+html.pilota:root body:not(#sc#sc) .rsf-pest { border: 0 !important; background: none !important; padding: 0 !important; }
+html.pilota .ajh-b { background: none !important; box-shadow: none !important; border-radius: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+html.pilota .ajh-b + .ajh-b { box-shadow: inset 1px 0 0 rgba(255, 255, 255, .12) !important; }
+html.pilota .ep2-ficha { border: 0 !important; background: none !important; border-radius: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
 /* (y los que quedaban: el consejo de la portada, los tres retos de hoy —separados por una raya—, la ayuda de las teclas en el partido) */
-html.verde .ld-tip { border: 0 !important; background: none !important; box-shadow: none !important; }
-html.verde .ms-c { background: none !important; border-radius: 0 !important; box-shadow: none !important; border: 0 !important; }
-html.verde .ms-c + .ms-c { box-shadow: inset 1px 0 0 rgba(255, 255, 255, .12) !important; }
-html.verde .pel-root .pel-teclas { border: 0 !important; background: none !important; box-shadow: none !important; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
+html.pilota .ld-tip { border: 0 !important; background: none !important; box-shadow: none !important; }
+html.pilota .ms-c { background: none !important; border-radius: 0 !important; box-shadow: none !important; border: 0 !important; }
+html.pilota .ms-c + .ms-c { box-shadow: inset 1px 0 0 rgba(255, 255, 255, .12) !important; }
+html.pilota .pel-root .pel-teclas { border: 0 !important; background: none !important; box-shadow: none !important; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }

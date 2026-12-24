@@ -12,6 +12,12 @@ import { readFileSync, readdirSync, statSync, existsSync, writeFileSync } from '
 import { join } from 'node:path';
 import { verde, esMorado, esColorado, esDeBoton, esRosa, hex, EXTRA_VERDE } from '../src/ui/temaVerde.js';
 
+// EL INTERRUPTOR —24 dic 2026—. Herri Pilota estuvo en verde un día (publicación 213) y el autor volvió al morado: «Creo que el verde me gusta porque me
+// recuerda al frontón, pero no sé si termina de gustarme cómo queda con el azul y el rojo… Creo que volvería a lo que teníamos antes, al diseño que teníamos
+// ya de base». Todo lo del verde se queda aquí, apagado: con false, el compilador no toca ni un color, la hoja de variables sale vacía y la página no lleva
+// la clase «verde»; el juego compila como antes del verde. Para encenderlo otra vez: true aquí, y devolver a su versión verde la portada, los iconos y los
+// colores de arranque de las tiendas (git show 9fd39366 4aac498a).
+export const VERDE_ACTIVO = false;
 const toca = (r, g, b) => esMorado(r, g, b) || esColorado(r, g, b);
 const h2 = (v) => v.toString(16).padStart(2, '0'), clave = (r, g, b) => h2(r) + h2(g) + h2(b);
 // (un color escrito: #rgb, #rgba, #rrggbb, #rrggbbaa, rgb(…) o rgba(…), con comas o con espacios)
@@ -100,19 +106,19 @@ export default function temaVerde() {
   const VIRT = 'virtual:tema-verde.css', ID = '\0' + VIRT;
   return { name: 'tema-verde', enforce: 'pre',
     resolveId(id) { return id === VIRT ? ID : null; },
-    load(id) { return id === ID ? temaCss() : null; },
-    transform(code, id) { const f = id.split('?')[0]; if (!/\/src\//.test(f) || /node_modules/.test(f)) return null;
+    load(id) { return id === ID ? (VERDE_ACTIVO ? temaCss() : '/* el verde de Herri Pilota, apagado: tools/tema-vite.mjs, VERDE_ACTIVO */\n') : null; },
+    transform(code, id) { if (!VERDE_ACTIVO) return null; const f = id.split('?')[0]; if (!/\/src\//.test(f) || /node_modules/.test(f)) return null;
       if (/\.css$/.test(f)) { const o = pasaCss(code); return o === code ? null : { code: o, map: null }; }
       if (/\.js$/.test(f)) { const o = pasaJs(code); return o === code ? null : { code: o, map: null }; }
       return null; },
     // (EL MANDO DEL MÓVIL —public/mando, que se copia tal cual—: al acabar de compilar, su estilo pasa por la misma regla y lleva dentro sus variables;
     // movil.js pone la clase «verde» cuando el mando es de Herri Pilota)
-    writeBundle(o) { try { const f = join(o.dir || 'docs', 'mando', 'index.html'); if (!existsSync(f)) return; const h = readFileSync(f, 'utf8'), u = new Set();
+    writeBundle(o) { if (!VERDE_ACTIVO) return; try { const f = join(o.dir || 'docs', 'mando', 'index.html'); if (!existsSync(f)) return; const h = readFileSync(f, 'utf8'), u = new Set();
         const n = h.replace(/(<style[^>]*>)([\s\S]*?)(<\/style>)/g, (_, a, css, z) => a + pasaCss(css, u) + z); if (!u.size || h.includes('id="tema-verde"')) return;
         const vars = varsDe(u);
         writeFileSync(f, n.replace(/<\/head>/i, `<style id="tema-verde">html.verde{${vars}}</style>\n</head>`)); } catch (e) { this.warn?.('tema-verde, el mando: ' + e.message); } },
     // (la página lleva dentro las variables de sus propios colores —la pantalla de carga—: salen en verde antes de que llegue el estilo del juego)
-    transformIndexHtml: { order: 'pre', handler(html) { const u = new Set(), o = pasaJs(html, u); if (!u.size) return o;
+    transformIndexHtml: { order: 'pre', handler(html0) { if (!VERDE_ACTIVO) return html0; const html = html0.replace("document.documentElement.className += ' pilota';", "document.documentElement.className += ' pilota verde'; try { var tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.setAttribute('content', '#091f17'); } catch (e) { /* sin cabecera */ }"), u = new Set(), o = pasaJs(html, u); if (!u.size) return o;
       const vars = varsDe(u);
       return o.replace(/<head([^>]*)>/i, (h) => `${h}\n<style id="tema-verde">html.verde{${vars}}</style>`); } } };
 }

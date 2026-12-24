@@ -143,7 +143,10 @@ async function caso([FPS, JIT, CAMBIA]) {
   // (se cuenta el tiempo con la pelota en juego)
   // (LOS DOS CASOS DEL GOLPE QUE CAMBIA DE BRAZO, EL TRIPLE DE PARTIDO —24 dic 2026—: el tirón de pierna que quedaba —los pies se soltaban una décima al
   // relevar un golpe a otro: glbChar.js, _anclaPies, el puente— salía una vez cada minuto o dos de ese juego, y con 14 s lo cazaba una pasada de cada cinco)
-  const SEG_C = CAMBIA === 1 || CAMBIA === 2 ? SEG * 3 : SEG, TOPE_C = CAMBIA === 1 || CAMBIA === 2 ? TOPE * 2.2 : TOPE;
+  // (Y A TROMPICONES, EL DOBLE DE PARTIDO —24 dic 2026—: R11 mira la mediana de cada caso y, con los 14 s de siempre, a trompicones salían 5 golpes; si
+  // a tres les tocaba una imagen larga justo después de pegar, la mediana daba 18 ms y la prueba fallaba sin que el juego hubiera cambiado —medido: el mismo
+  // juego, con 15 golpes, 1 ms—. Con el doble de partido salen diez o más; y R11 no opina con menos de ocho)
+  const SEG_C = CAMBIA === 1 || CAMBIA === 2 ? SEG * 3 : JIT && !CAMBIA ? SEG * 2 : SEG, TOPE_C = CAMBIA === 1 || CAMBIA === 2 ? TOPE * 2.2 : JIT && !CAMBIA ? TOPE * 1.7 : TOPE;
   const t1 = Date.now(); let s = 0; while (s < SEG_C && Date.now() - t1 < TOPE_C) s = await p.evaluate(([N, F, J]) => window.__corre(N, F, J), [40, FPS, JIT]);
   const D = await p.evaluate(() => window.__ritmo);
   if (FPS === CASOS[CASOS.length - 1][0] && !ROTO) { const R = await p.evaluate(SUELTOS); console.log(`cada movimiento, solo: ${R.n}, el peor cambio de golpe ${R.peor} m/s`); for (const k of ['R7', 'R8', 'R10']) if (R[k].length) M(`${k} ×${R[k].length}: ${R[k].slice(0, 6).join(' | ')}`); if (R.n < 60) M(`R7: solo ${R.n} movimientos, no vale como prueba`); }
@@ -151,8 +154,9 @@ async function caso([FPS, JIT, CAMBIA]) {
   console.log(`${nom} imágenes/s contra ${quien}: ${D.n} imágenes, ${D.juego.toFixed(0)} s de juego de ${D.s.toFixed(0)}, golpes ${Object.keys(D.golpes).length}; peor tamaño ×${D.peor.tam}, lejos de su postura ${D.peor.lejos.toFixed(2)} s, parpadeo ${(D.peor.salto * 100).toFixed(1)} cm, ${D.temblor.you}/${D.temblor.rival} veces, mano a ${D.peor.v} m/s, pelota agarrada ${D.agarrada} imágenes a ${D.peor.hueco} mm, ${D.otras} figuras más; el cuerpo, como mucho ${D.peor.giro} rad/s² y ${D.peor.tiron} m/s², de golpe ${D.brusco.you}/${D.brusco.rival} veces (${seg()} s)`);
   for (const k of ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R9', 'R12']) if (D.c[k]) M(`${nom} ${k} ×${D.c[k]}: ${D[k].join(' | ')}`);
   { const t = [...D.toca].sort((a, b) => a - b), med = t.length ? t[t.length >> 1] : 0; const cm = D.comp.length ? D.comp.reduce((a, b) => a + b, 0) / D.comp.length : 0, dtM = D.n ? D.s / D.n * 1000 : 16;
+    if (!CAMBIA && JIT && t.length < 8) M(`${nom} R11: solo ${t.length} golpes medidos: hacen falta 8 para que la mediana valga`);
     console.log(`   al tocarla, el golpe va a ${med} ms de su impacto (mediana de ${t.length}); el compás, en las 6 últimas centésimas: ${cm.toFixed(1)} ms de media en ${D.comp.length} imágenes (${(cm / dtM).toFixed(2)} imágenes de ${dtM.toFixed(1)} ms)`);
-    if (!CAMBIA && t.length >= 4 && med > 12) M(`${nom} R11: al tocarla, el golpe va ya ${med} ms más allá de su impacto (mediana de ${t.length} golpes: ${t.join(' ')}): llega antes que la pelota, la mano espera en ella y, con la cadera girando, retrocede`); }
+    if (!CAMBIA && t.length >= 8 && med > 12) M(`${nom} R11: al tocarla, el golpe va ya ${med} ms más allá de su impacto (mediana de ${t.length} golpes: ${t.join(' ')}): llega antes que la pelota, la mano espera en ella y, con la cadera girando, retrocede`); }
   // (cambiando de brazo a propósito en todos los golpes, ni los temblores pequeños ni cuántos golpes son bruscos: esas dos cuentas son las de un partido
   // normal. Que ninguno sea un latigazo ni un parpadeo grande, sí: arriba. Pendiente: la mano que deja de pegar tiembla a veces 1,5 cm)
   if (!CAMBIA) for (const w of ['you', 'rival']) if (D.temblor[w] > Math.max(4, D.s / 4)) M(`${nom} R4 temblor: ${w} ${D.temblor[w]} veces en ${D.s.toFixed(0)} s`);

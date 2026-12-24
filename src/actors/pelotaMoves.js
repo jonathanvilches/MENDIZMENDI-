@@ -2001,6 +2001,13 @@ export function poseArmado(scene, cual = 'Hit', izq = false) {
   for (const k of CANALES) pose[k] = valor(p, k, M.R);
   // (en el cuerpo nuevo, el brazo que pega estirado como en el armado del golpe entero: codoGolpe)
   if (M.R.LFT && !/^(Lleva|LlevaC|Bota)$/.test(cual)) pose[izq ? 'Le' : 'Re'] = (CODO_GOLPE[cual === 'Saque' ? 'SaqueG' : cual] || CODO_GOLPE.def)[0];
+  // (CADA POSTURA, DESDE CERO. El codo «seguido» y el polo humano recuerdan la postura anterior: valen dentro de un movimiento —hornea los
+  // pone a cero al empezarlo—, pero aquí se quedaban con los del último movimiento horneado y con los de la postura calculada justo antes,
+  // a 18° como mucho de ella. La de llevar la pelota salía con el codo donde lo dejaba la volea de izquierda: a la altura del hombro, el
+  // antebrazo colgando y la pelota por debajo de la mano; y cambiaba sola cada vez que se tocaba otro golpe (la publicación 211). El autor,
+  // 24 dic 2026: «la posición del pelotari cuando va a sacar el brazo no está bien», «hay movimientos que estaban bien y han empeorado».
+  // Lo vigila tools/prueba-posturas.mjs, S1-S3)
+  _ant.L = _ant.R = 0; _codoAnt.L = _codoAnt.R = null; _calcoPosa = false;
   posa(M, pose);
   const out = { q: {}, pos: M.R.H.b.position.clone() };
   for (const [k, r] of Object.entries(M.R)) out.q[r.b.name] = r.b.quaternion.clone();

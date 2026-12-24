@@ -9,7 +9,7 @@
     "android": "node preparar-web.mjs && npx cap sync android && npx cap open android",
     "android:aab": "node preparar-web.mjs && npx cap sync android && node mover-a-paquete.mjs && cd android && ./gradlew bundleRelease",
     "ios": "node preparar-web.mjs && npx cap sync ios && npx cap open ios",
-    "iconos": "cd .. && node tiendas/recursos-graficos/hacer-iconos.mjs && cd tiendas && npx capacitor-assets generate --iconBackgroundColor '#091f17' --iconBackgroundColorDark '#091f17' --splashBackgroundColor '#091f17' --splashBackgroundColorDark '#091f17' --android --ios",
+    "iconos": "cd .. && node tiendas/recursos-graficos/hacer-iconos.mjs && cd tiendas && npx capacitor-assets generate --iconBackgroundColor '#12061f' --iconBackgroundColorDark '#12061f' --splashBackgroundColor '#12061f' --splashBackgroundColorDark '#12061f' --android --ios",
     "version": "node nueva-version.mjs --ver",
     "probar": "node probar-web.mjs"
   },

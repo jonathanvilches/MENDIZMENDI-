@@ -1700,7 +1700,7 @@ const CIRC_CSS = `
 @keyframes cx-der{from{opacity:0;transform:translateX(30%)}to{opacity:1;transform:none}}
 @keyframes cx-sube{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.cx-lado>*,.cx-centro{animation:none}}
-.cx-k{font:700 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#ff8ad8}
+.cx-k{font:700 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#ffa9e4}
 .cx-t{max-width:100%;font:400 clamp(20px,6vh,42px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;text-wrap:balance;background:linear-gradient(180deg,#fff 35%,#fdeaf7 70%,#f6b8e2);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #3a0b4a) drop-shadow(0 4px 14px rgba(0,0,0,.5))}
 .cx-rondas{list-style:none;margin:0;padding:0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 0}
 .cx-rondas li{position:relative;display:flex;align-items:center;gap:4px;padding:5px 10px;border-radius:999px;color:#c3b9e2;text-shadow:0 1px 2px rgba(7,2,15,.7);font:700 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
