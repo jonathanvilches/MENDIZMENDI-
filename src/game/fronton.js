@@ -2384,7 +2384,14 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       // sentado se le endereza después de moverse); la que este fotograma no se ha movido —el botillero de pie, escondido mientras se ve el
       // sentado— también: si no se ve, sus sombras tampoco. Y el disco suave del suelo, el mismo que llevan tu pelotari y los jueces, para
       // el rival, los compañeros y el botillero de pie, que solo tenían las de los pies: actors/glbChar.js, _ponSombras)
-      try { for (const c of [match.o?.rival?.rig?.char, mates?.youMate?.rig?.char, mates?.rivalMate?.rig?.char]) if (c) c.sombraCuerpo = true; for (const a of botis) if (a.char) a.char.sombraCuerpo = true; repasaSombras(); } catch (e) { /* sin repaso */ }
+      // (Y LA DE TU PELOTARI, IGUAL QUE LAS DEMÁS —24 dic 2026; el autor: «jugando, la sombra del jugador de pelota se quedaba quieta en el suelo y el
+      // jugador seguía jugando. Por favor, estas cosas no pueden ocurrir»—. La suya era otra: el disco de los personajes del juego —actors/player.js—,
+      // que no se coloca desde la figura que se dibuja sino desde la posición que el partido le va pasando al juego; en la repetición la figura se
+      // mueve sin pasar por ahí y el disco se quedaba donde acabó el tanto —medido: a casi 5 m de él durante toda la repetición—, y en la primera
+      // imagen del partido, donde estaba antes de entrar —a 11 m—. Ahora lleva el mismo disco que el rival, bajo su cadera tal como se dibuja y
+      // puesto aquí, al final de cada imagen; el otro, escondido mientras dura el partido. tools/prueba-sombras.mjs lo vigila)
+      try { const yoC = match.o?.you?.rig?.char; for (const c of [yoC, match.o?.rival?.rig?.char, mates?.youMate?.rig?.char, mates?.rivalMate?.rig?.char]) if (c) c.sombraCuerpo = true; for (const a of botis) if (a.char) a.char.sombraCuerpo = true; repasaSombras();
+        if (P.blob) { if (yoC?._sp?.cuerpo) P.blob.visible = false; else if (P.obj) { P.obj.getWorldPosition(_miraP); P.blob.position.x = _miraP.x; P.blob.position.z = _miraP.z; } } } catch (e) { /* sin repaso */ }
     };
     })().catch(fail);
     function done(r) {
