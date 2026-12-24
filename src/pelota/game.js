@@ -104,7 +104,12 @@ const SAQUE_INERCIA_V = 2.6, SAQUE_INERCIA_T = 1.1;
 // aire. Ahora, el que trae el saque de Rekalde —ladoSaque—, desde que bota frena poco a poco, sin pararse en seco, hasta ir casi
 // parado al pegar (SAQUE_FRENO: 0,15 m/s al pegar —desde el 24 dic, en marcha: SAQUE_PEGA_V, abajo—, perdiendo lo que traía en un tercio del tiempo hasta el golpe cada
 // vez), y la pelota sale de la mano con el avance justo para quedarle a mano en ese momento, medio metro por delante)
-const SAQUE_DELANTE = 0.52;
+// (Y A MANO DE VERDAD —24 dic 2026, tools/pelota-saque-mano.mjs—. Medido en el partido, en la imagen del golpe: la pelota le quedaba 52 cm por delante y 50
+// de lado, y la mano de su saque pasa a 23 y 27: el brazo, estirado del todo, se quedaba a 10 cm de donde tenía que estar la muñeca, el cuerpo agachado
+// hasta el tope, y la mano daba un bote de 3 a 5 cm al tocarla —tools/prueba-ritmo.mjs, R4 en «SaqueG:sigue»—. Ahora le queda a 42 cm por delante y 38
+// de lado —SAQUE_LADO, lo pone match.js—: llega con el brazo sin forzar. __saqueLejos: como antes)
+const SAQUE_DELANTE = 0.42, saqueDelante = () => globalThis.__saqueLejos ? 0.52 : SAQUE_DELANTE;
+export const SAQUE_LADO = 0.38;
 // (EL SAQUE, EN MARCHA. El autor, 24 dic 2026: «Lo ideal sería que no se detuviera para golpear, que al final todos los pelotaris cuando sacan
 // siguen corriendo, aunque sea un poquito de lateral, para golpear, no se paran y golpean. Siguen la inercia del movimiento». Medido en el
 // partido: llegaba al bote a 3,6 m/s, frenaba hasta 0,3 cuatro décimas antes de pegar, pegaba parado y volvía a arrancar hasta 2,7. Ahora, del
@@ -922,7 +927,7 @@ export class PelotaGame {
     const b = this.ball.clone(), z0 = b.p.z, h = 1 / 240; b.v.z = -1; let bot = 0, z1 = null;
     for (let ts = 0; ts / this.tempo <= T + 0.05; ts += h) { const ev = b.step(h, []); if (bot < 1 && ev.some(e => e.type === 'floor')) { bot = 1; b.v.y = Math.max(b.v.y, SERVE_UP); }
       if (bot >= 1 && b.v.y < 0 && b.p.y < this.saqueY()) { z1 = b.p.z; break; } }
-    const avance1 = z1 != null ? z0 - z1 : 0, quiere = D + SAQUE_DELANTE - (s.z - z0);
+    const avance1 = z1 != null ? z0 - z1 : 0, quiere = D + saqueDelante() - (s.z - z0);
     if (avance1 > 0.05) this.ball.v.z = -Math.max(0, quiere) / avance1;
     this.planSaque = { t: 0, v0, vH, tau };
   }
@@ -2197,12 +2202,12 @@ export class PelotaGame {
       else if (this.phase === 'servePrep') {
         // (sigue a la pelota que ha botado, a su paso: la pelota a su derecha y un poco por delante, al alcance de la mano,
         // para golpearla en su sitio. Antes frenaba al botarla, la pelota se le iba un metro y golpeaba al aire detrás de ella)
-        // (con ladoSaque, la pelota se va hacia su mano: de lado no la sigue. Y se queda medio metro detrás de ella, no 26 cm: su
+        // (con ladoSaque, la pelota se va hacia su mano: de lado no la sigue. Y se queda detrás de ella lo que dice SAQUE_DELANTE, no 26 cm: su
         // brazo largo, con la cadera abriendo antes, llega a la pelota por delante del cuerpo; medido en el partido, 6 dic 2026)
         const b = this.ball, tope = RUN_V * 1.25, lado = this.ladoSaque?.[this.serverP()] || 0, bx = lado && this.bolaX0 != null ? this.bolaX0 : b.p.x,
-          vx = clamp((lado ? 0 : b.v.x * this.tempo) + (bx - 0.28 - s.x) * 7, -tope, tope), vz = clamp(b.v.z * this.tempo + (b.p.z + (lado ? 0.52 : 0.26) - s.z) * 7, -tope, tope), a = 1 - Math.exp(-SERVE_SIGUE * dt);
+          vx = clamp((lado ? 0 : b.v.x * this.tempo) + (bx - 0.28 - s.x) * 7, -tope, tope), vz = clamp(b.v.z * this.tempo + (b.p.z + (lado ? saqueDelante() : 0.26) - s.z) * 7, -tope, tope), a = 1 - Math.exp(-SERVE_SIGUE * dt);
         const P = this.planSaque;
-        if (P && lado) { P.t += dt; const vp = P.vH + (P.v0 - P.vH) * Math.exp(-P.t / P.tau), vz2 = -vp + clamp((b.p.z + SAQUE_DELANTE - s.z) * 1.5, -0.5, 0.5), a2 = 1 - Math.exp(-10 * dt);
+        if (P && lado) { P.t += dt; const vp = P.vH + (P.v0 - P.vH) * Math.exp(-P.t / P.tau), vz2 = -vp + clamp((b.p.z + saqueDelante() - s.z) * 1.5, -0.5, 0.5), a2 = 1 - Math.exp(-10 * dt);
           s.vx += (vx - s.vx) * a; s.vz += (vz2 - s.vz) * a2; }
         else { s.vx += (vx - s.vx) * a; s.vz += (vz - s.vz) * a; }
       }

@@ -3967,6 +3967,16 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     if (globalThis.__munDbg) { const iF = {}, iT = {}; pasaMuneca(pal, _oQt, iT); pasaMuneca(pal, _oQ, iF); char._munDbg = { k: +k.toFixed(2), t: +tf.toFixed(2), ang: Math.round(2 * Math.acos(Math.min(1, Math.abs(_oQd.copy(_oH0).invert().premultiply(_oQt).w))) * 180 / Math.PI), pide: iT, queda: iF }; }
     K.h.parent.getWorldQuaternion(_oQp); K.h.quaternion.copy(_oQp.invert().multiply(_oQ)); K.h.updateMatrixWorld(true);
   }
+  // (DÓNDE VA LA MUÑECA PARA TOCAR LA PELOTA CON LA PALMA YA GIRADA COMO EN EL GOLPE —24 dic 2026—: aPalma lo cuenta con la mano como está en esa
+  // imagen, y al pegar la palma gira hacia el frontis —orientaMano—: en los golpes de abajo, 80° o más, y con ese giro la muñeca tiene que ir 6-9 cm más
+  // abajo y más atrás. En el saque el cuerpo se agachaba para la mano sin girar y luego el brazo no llegaba: le faltaban 4 cm aun con la pelota a mano.
+  // Se gira un momento, se mide y se deja como estaba. Solo en el saque —bajaAPor—: en los demás golpes al cuerpo lo arrima match.js con su muelle, y
+  // agachándolo con esta cuenta el codo de la derecha se quedaba encogido —tools/prueba-posturas.mjs, P3: de 4 a 15 golpes de 280—. __bajaSinGirar: como antes)
+  const _agN = new THREE.Vector3(), _agD = new THREE.Vector3(), _agQ = new THREE.Quaternion();
+  const aPalmaGirada = (K, pal, bola, r, gk, st) => {
+    if (!pal || globalThis.__sinMuneca || globalThis.__bajaSinGirar || !manoObj(gk, st, K, _agN, _agD)) return aPalma(K, pal, bola, r);
+    _agQ.copy(K.h.quaternion); orientaMano(K, pal, _agN, _agD, 1, manoGolpe(gk).abajo ? 70 : MUNECA.giro); const T = aPalma(K, pal, bola, r); K.h.quaternion.copy(_agQ); K.h.updateMatrixWorld(true); return T;
+  };
   // (EL CODO DEL BRAZO QUE ARMA, DOBLADO. El autor, 9 dic 2026, noche, con un vídeo del partido: «de repente el rival se le pone el brazo
   // extendido y no se le dobla ni nada». Medido —tools/pelota-golpe-mano.mjs—: en cada derecha, el brazo armado iba recto —el codo a más
   // de 160°— casi medio segundo. Como un pelotari de verdad, el brazo arma con el codo doblado y se estira al bajar, como un látigo, hasta
@@ -4226,7 +4236,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
           const mt = I0?.f && !st.estirada && !kC && st.tc != null && cpW && st.tc < 0.45 && g0.n !== 'SaqueG' && (g0.fase === 'baja' || g0.fase === 'arma') && (char._geAncla || 0) > (char._pieMeta ? 0.15 : 0.3) && palS && !globalThis.__sinPieMeta;
           if (mt) { const f = 1 - (1 + 14 * st.tc) * Math.exp(-14 * st.tc), T = aPalma(K0s, palS, cpW, st.bolaR || 0.05), dx = T.x - I0.h.x, dz = T.z - I0.h.z, l = Math.hypot(dx, dz), m = l > 1e-4 ? f * Math.min(1, 0.9 / l) : 0, X = char._pieMeta0 ||= { P: [new THREE.Vector3(), new THREE.Vector3()], Q: [new THREE.Quaternion(), new THREE.Quaternion()], tc: 0 };
             const vt = st.tc; for (const k of [0, 1]) { X.P[k].copy(I0.f[k]); X.P[k].x += dx * m + (st.vW?.x || 0) * vt; X.P[k].z += dz * m + (st.vW?.z || 0) * vt; X.Q[k].copy(I0.fq[k]); } X.tc = st.tc; char._pieMeta = X; } else char._pieMeta = null;
-          bajaAPor(dt, va ? { tc: st.tc, I: I0, T: _stT.copy(aPalma(K0s, palS, cpW, st.bolaR || 0.05)), k: (1 - st.tc / BAJO.desde) * Math.min(1, g0.k * 1.5), largo: K0s.a.getWorldPosition(_bjA).distanceTo(K0s.f.getWorldPosition(_bjB)) + _bjB.distanceTo(K0s.h.getWorldPosition(_bjA)) } : null); } }
+          bajaAPor(dt, va ? { tc: st.tc, I: I0, T: _stT.copy(g0.n === 'SaqueG' ? aPalmaGirada(K0s, palS, cpW, st.bolaR || 0.05, g0.n, st) : aPalma(K0s, palS, cpW, st.bolaR || 0.05)), k: (1 - st.tc / BAJO.desde) * Math.min(1, g0.k * 1.5), largo: K0s.a.getWorldPosition(_bjA).distanceTo(K0s.f.getWorldPosition(_bjB)) + _bjB.distanceTo(K0s.h.getWorldPosition(_bjA)) } : null); } }
       // (y el codo de ese golpe, abierto alrededor del contacto: de nada, un cuarto de segundo antes, a entero al tocarla, y se va con el contacto; manoA)
       { const g0 = char._ge, si = !!g0 && SITIO.re.test(g0.n) && !globalThis.__sinSitio, wC = !si ? 0 : kC > 0.02 ? Math.min(1, kC * 1.6) : preK > 0 ? preX * preX * (3 - 2 * preX) : 0;
         if (IKL) IKL.codo = 0; if (IKR) IKR.codo = 0; const Kc = si ? (/L$/.test(g0.n) || /^Gancho/.test(g0.n) ? IKL : IKR) : null; if (Kc) Kc.codo = 40 + (SITIO.codo - 40) * wC; }

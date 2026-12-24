@@ -30,6 +30,7 @@
 //   S4  y saca en marcha (el autor, 24 dic 2026: «todos los pelotaris cuando sacan siguen corriendo… no se paran y golpean. Siguen la inercia del
 //       movimiento»): del bote al golpe no baja de 1,5 m/s, y después de pegar no vuelve a arrancar —hacia el frontis no va más deprisa que al pegar—. Antes frenaba hasta
 //       0,3 m/s cuatro décimas antes de pegar y luego arrancaba otra vez hasta 2,7
+//   S5  y al pegar el saque, la palma en la pelota: a menos de 11 cm de su centro (con el fallo, 14-15 en todos los saques: el brazo estirado no llegaba)
 // Cada regla admite unos pocos golpes forzados (MAX: la parte de los golpes que puede fallarla). Acaba con «mal []».
 //   URL=http://127.0.0.1:5195 (o 5190, la web compilada) · SEG=70 · RE=^Hit (solo esos) · LOG=1 (cada golpe) · FLAGS=__derechaVieja,…
 import { chromium } from 'playwright-core';
@@ -114,6 +115,11 @@ if (LOG) for (const s of todos.sort((a, c) => a.imp.n.localeCompare(c.imp.n))) c
   const M = R.flatMap(r => r.marcha).filter(m => m.n >= 20), parados = M.filter(m => m.min < 1.5 || m.tras > m.imp + 0.3); cuenta.S4 = parados.length;
   if (parados.length > Math.max(0, 0.1 * M.length)) mal.push(`S4: ${parados.length} de ${M.length} saques (${parados[0].w}: baja a ${parados[0].min.toFixed(1)} m/s antes de pegar, pega a ${parados[0].imp.toFixed(1)} y después llega a ${parados[0].tras.toFixed(1)})`);
   if (LOG) for (const m of M) console.log(`saque de ${m.w.padEnd(6)} en marcha: la más baja ${m.min.toFixed(2)} m/s, al pegar ${m.imp.toFixed(2)}, después hasta ${m.tras.toFixed(2)}` + (m.c ? ` · al pegar: palma-frontis ${m.c.palma.toFixed(0)}°, palma a ${(m.c.dist * 100).toFixed(0)} cm de la pelota, codo ${m.c.codo.toFixed(0)}°, mano a ${m.c.manoY.toFixed(2)} m y ${(m.c.del * 100).toFixed(0)} cm delante, mira a ${m.c.mira.toFixed(0)}° de la pelota` : ''));
+  // (S5: Y AL PEGAR EL SAQUE, LA PALMA EN LA PELOTA —24 dic 2026—. Medido antes: la pelota botaba 52 cm por delante y 50 de lado, la mano de su saque pasa a
+  // 23 y 27, y el brazo, estirado del todo, dejaba la palma a 14-15 cm de la pelota en todos los saques; con el juego a trompicones la mano daba un bote de 3-5 cm
+  // al tocarla —tools/prueba-ritmo.mjs, R4—. Ahora, a 4-9 cm: tocándola. FLAGS=__saqueLejos,__bajaSinGirar: como antes, y falla)
+  const lejos = M.filter(m => m.c && m.c.dist > 0.11); cuenta.S5 = lejos.length;
+  if (lejos.length > Math.max(0, 0.1 * M.length)) mal.push(`S5: ${lejos.length} de ${M.length} saques (${lejos[0].w}: al pegar, la palma a ${(lejos[0].c.dist * 100).toFixed(0)} cm de la pelota)`);
   if (M.length < 4) mal.push('muy pocos saques medidos en marcha: ' + M.length);
   console.log('saques', saques.length, 'con ' + ['you', 'rival'].map(w => `${saques.filter(L => L[0].w === w).length} de ${w}`).join(' y ')); if (saques.length < 4) mal.push('muy pocos saques: ' + saques.length); }
 // (EL PASE DE LA PELOTA, CON LA PALMA HACIA ARRIBA —24 dic 2026; el autor: «cuando el rival nos pasa la pelota antes del saque, la pelota la pasa con la palma

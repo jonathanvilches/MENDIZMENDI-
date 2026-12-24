@@ -27,7 +27,7 @@ const guardaNivel = (lv, d) => { try { localStorage.setItem(CLAVE_NIVEL, JSON.st
 const figuraDe = (c, nombre, yo) => (yo && !leyendaDe(nombre) ? figuraNuevo(c, nombre, true) : pelotariSrc(nombre, c));
 import { leyendaDe } from '../data/leyendas.js';
 import { PAD } from '../mando/pad.js';
-import { PelotaGame, cutHeight, dropHeight, aimSide, DESCANSO, GANCHO, manoDe, pideGancho, quiereGancho, pideIzquierda, RITO_SAQUE, riteSaque, RITO_PIERDE, ritoPierdeEn, enPared, AIRE_HASTA, delCinco } from './game.js';
+import { PelotaGame, cutHeight, dropHeight, aimSide, DESCANSO, GANCHO, manoDe, pideGancho, quiereGancho, pideIzquierda, RITO_SAQUE, riteSaque, RITO_PIERDE, ritoPierdeEn, enPared, AIRE_HASTA, delCinco, SAQUE_LADO } from './game.js';
 import { PrimeraPersona } from './primeraPersona.js';
 import { bolaSVG } from './bola.js';
 // (quién va cansado, para las frases de los comentaristas con su género: comenta.js, deQuien)
@@ -3663,9 +3663,9 @@ export class PelotaMatch {
         // (el cuerpo nuevo: el saque como golpe entero, del bote al seguimiento, con su tiempo hasta el golpe —game.js,
         // tcSaque—: arma y baja seguido, sin quedarse quieto armado con los brazos en cruz; glbChar.js. 6 dic 2026)
         if (saca && g.phase === 'servePrep' && !cam && !this.replay && side.rig?.char?.golpes?.SaqueG) { st.ge = { prep: 'SaqueG' }; st.tc = g.tcSaque?.(who) ?? null; }
-        // (y su mano pega por fuera de la cadera, a unos 50 cm de su eje: la pelota se bota hacia allí; game.js, ladoSaque. Antes
+        // (y su mano pega por fuera de la cadera: la pelota se bota hacia allí; game.js, ladoSaque y SAQUE_LADO —38 cm de su eje desde el 24 dic; 50 hasta entonces—. Antes
         // 90 cm, con la cadera que el vídeo de Altuna sacaba 30 cm de lado, fuera de los pies; pelotaMoves.js, centraCadera)
-        if (saca) (g.ladoSaque ||= {})[who] = !cam && side.rig?.char?.golpes?.SaqueG ? 0.5 : 0;
+        if (saca) (g.ladoSaque ||= {})[who] = !cam && side.rig?.char?.golpes?.SaqueG ? (globalThis.__saqueLejos ? 0.5 : SAQUE_LADO) : 0;
         // (bolaW: dónde va el centro de la pelota que lleva, apoyada en la palma sin meterse en ella; glbChar.js, post)
         if (saca) { st.manoW = ((this.manoW ||= {})[who] ||= new T.Vector3()); st.manoN = ((this.manoN ||= {})[who] ||= new T.Vector3()); st.bolaW = ((this.bolaW ||= {})[who] ||= new T.Vector3()); st.bolaR = this.radioBola(BOLA_EN_MANO); } }
       // (y la mano, a la pelota en el golpe: el sitio donde se ha golpeado, durante una décima de segundo; con la palma
