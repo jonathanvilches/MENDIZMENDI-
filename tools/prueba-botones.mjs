@@ -54,9 +54,21 @@ for (const C of CONFIGS) {
     // (CADA BOTÓN DE ARRIBA, SOLO CUANDO TOCA —23 dic 2026; el autor: «Menú, pelota y reloj… la pelota solo quiero que salga cuando vamos a sacar, que
     // podamos elegir, que aparezca y ya está»—: con el tanto en juego, ni el reloj ni la pelota; y la pelota, solo antes de sacar tú)
     const v = await p.evaluate(() => { const g = window.__game.pelotaMatch?.game, ve = (q) => { const e = document.querySelector(q); return !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible'; };
-      return { fase: g?.phase || '', saco: !!g && g.side(g.serverP?.() || g.server) === 'you', reloj: ve('.pr-desc'), bola: ve('.pr-bbtn') }; });
+      return { fase: g?.phase || '', carrera: !!g?.runUp, saco: !!g && g.side(g.serverP?.() || g.server) === 'you', reloj: ve('.pr-desc'), bola: ve('.pr-bbtn') }; });
     if (v.fase === 'rally' && (v.reloj || v.bola)) M(`${donde}: con el tanto en juego se ve ${v.reloj ? 'el reloj' : 'la pelota'}`);
-    if (v.bola && !(/^serve/.test(v.fase) && v.saco)) M(`${donde}: el botón de la pelota se ve sin ir a sacar tú (fase ${v.fase})`);
+    if (v.bola && !(v.fase === 'serveWait' && v.saco && !v.carrera)) M(`${donde}: el botón de la pelota se ve sin estar esperando para sacar tú (fase ${v.fase}${v.carrera ? ', ya en carrera' : ''}${v.saco ? '' : ', saca el rival'})`);   // (24 dic: «solo cuando vamos a sacar»: ni en la carrera del saque)
+    // (Y EN LA LÍNEA DEL MARCADOR —24 dic 2026; el autor: «El menú que has puesto con la pelota y el descanso no me gusta nada, es extremadamente
+    // grande, no sigue nada la línea ni la identidad visual de los marcadores, del marcador contador»—: los botones de arriba, del alto de la barra del
+    // marcador y a su misma altura en la pantalla, con su mismo fondo y pegados uno a otro como sus casillas; nunca más altos ni más anchos que él)
+    const L = await p.evaluate(() => { const ve = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible', top = document.querySelector('.pel-top'), cas = document.querySelector('.ps-cab>b');
+      if (!ve(top) || innerWidth < innerHeight) return null; const T = top.getBoundingClientRect(), B = [...document.querySelectorAll('.pel-rapidos .pr-b')].filter(ve).map(e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return { q: e.classList.contains('pm-btn') ? 'menú' : e.classList.contains('pr-desc') ? 'descanso' : 'pelota', x: r.left, y: r.top, w: r.width, h: r.height, fondo: c.backgroundColor, anim: c.animationName !== 'none' && e.getAnimations().some(a => a.playState === 'running' && !/llama/.test(a.animationName || '')) }; });
+      return { T: { y: T.top, h: T.height, w: T.width }, B, fondo: cas ? getComputedStyle(cas).backgroundColor : '' }; });
+    if (L && L.B.length) { const r = (n) => Math.round(n * 10) / 10;
+      for (const b of L.B) { if (Math.abs(b.h - L.T.h) > 1) M(`${donde}: el botón de ${b.q} mide ${r(b.h)} px de alto y el marcador ${r(L.T.h)}: tienen que medir lo mismo`);
+        if (Math.abs(b.y - L.T.y) > 1.5) M(`${donde}: el botón de ${b.q} está a ${r(b.y)} px de arriba y el marcador a ${r(L.T.y)}: van a la misma altura`); }
+      const quietos = L.B.filter(b => !b.anim).sort((a, b) => a.x - b.x); for (let i = 1; i < quietos.length; i++) if (Math.abs(quietos[i].x - (quietos[i - 1].x + quietos[i - 1].w)) > 1) M(`${donde}: entre ${quietos[i - 1].q} y ${quietos[i].q} hay ${r(quietos[i].x - quietos[i - 1].x - quietos[i - 1].w)} px: van pegados, como las casillas del marcador`);
+      const ancho = L.B.reduce((a, b) => a + b.w, 0); if (ancho > L.T.w * 0.75) M(`${donde}: los botones de arriba ocupan ${r(ancho)} px y el marcador ${r(L.T.w)}: nunca más de tres cuartos de él`);
+      const menu = L.B.find(b => b.q === 'menú'); if (menu && L.fondo && menu.fondo !== L.fondo && !s.menu) M(`${donde}: el botón del menú no lleva el fondo de las casillas del marcador (${menu.fondo} y ${L.fondo})`); }
     return s; };
   // (hasta que se juega de verdad: con la salida entera —la fila, el saludo, la espera a los comentaristas, que puede llegar a 24 s, y la
   // chapa— 40 s de juego no siempre bastan: el 20 dic la parte del ratón empezó a mirar botones con la chapa aún en el suelo. Hasta 120 s,

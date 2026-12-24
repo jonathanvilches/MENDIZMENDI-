@@ -252,7 +252,7 @@ img.pf-az { background-repeat: no-repeat; background-size: 100% 100%; background
 /* (y en una de menos de 86 px, la del cuadro del torneo en un móvil pequeño tumbado, el nombre y las cifras con sus siglas
    no caben encima de la punta: va el nombre con su pueblo, como en las de por descubrir, y las cifras, en su ficha) */
 @container (max-width: 85.9px) { .gx-card:not(.lock) .gx-st { display: none; } .gx-card:not(.lock) .gx-tw { display: block; } }
-.gx-card.lock { --c1: #2a1f44; --c2: #120a24; --ac: #6f6292; }
+.gx-card.lock { --c1: #2a1f44; --c2: #120a24; --ac: #9a8fc0; }   /* (el pueblo de la carta cerrada, que se lea: con #6f6292 quedaba a 3,2:1) */
 /* (sin descubrir: la figura se ve entera, con su color y su textura; lo que falta es su nombre y sus cualidades) */
 .gx-card.lock .gx-face::after { display: none; }
 .gx-card.pop { animation: gx-pop .5s cubic-bezier(.2, 1.5, .4, 1) var(--d, 0s) both; }

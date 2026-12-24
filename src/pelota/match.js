@@ -574,7 +574,10 @@ export class PelotaMatch {
     this.applyFeel(); this.pintaBolas();
   }
   // cambiar de pelota (tecla B o tocando el cestaño): solo antes de sacar tú
-  puedesCambiar() { const g = this.game; return !!g && (g.phase === 'serveWait' || g.phase === 'servePrep') && g.side(g.serverP?.() || g.server) === 'you' && !g.rally; }
+  // (Y SOLO MIENTRAS ESPERAS PARA SACAR —24 dic 2026; el autor: «la elección de material solo es cuando sacamos. No quiero que esté todo el rato ahí el
+  // icono de la pelota, solo cuando vamos a sacar»—: en cuanto arrancas la carrera del saque ya está elegida y el botón se va; antes seguía a la vista
+  // durante la carrera y hasta el golpe)
+  puedesCambiar() { const g = this.game; return !!g && g.phase === 'serveWait' && !g.runUp && g.side(g.serverP?.() || g.server) === 'you' && !g.rally; }
   cambiaBola(n = null) {
     if (!this.puedesCambiar() || !this.cesta) return;
     const L = this.cesta.you, i = L.indexOf(this.bolaTuya), b = n != null ? L.find(x => x.n === n) : L[(i + 1) % L.length];

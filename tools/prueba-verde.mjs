@@ -9,7 +9,9 @@
 //      Acaba con «mal [...]» y «errores [...]»: las dos listas tienen que salir vacías.
 import { chromium } from 'playwright-core'; import { mkdirSync } from 'fs';
 const OUT = process.argv[2] || '/tmp/prueba-verde', BASE = process.env.URL || 'http://127.0.0.1:5190', t0 = Date.now(); mkdirSync(OUT, { recursive: true });
+import { TEXTOS, mide } from './contraste-pagina.mjs';   // (la letra, que se lea: el contraste de cada texto con su fondo)
 const mal = [], errores = [], M = (s) => { mal.push(s); console.log('  MAL', s); };
+const poco = new Map(), medido = { medidos: 0, sinMedir: 0, apagados: 0 };   // (los textos que no llegan al contraste que pide la norma, en todas las pantallas)
 // (lo que se ejecuta en la página: los elementos a la vista con algún color de la gama morada o rosa, de mayor a menor superficie)
 const ESCANEA = () => {
   const hsl = (r, g, b) => { r /= 255; g /= 255; b /= 255; const M = Math.max(r, g, b), m = Math.min(r, g, b), l = (M + m) / 2, d = M - m; if (!d) return [0, 0, l]; const s = d / (1 - Math.abs(2 * l - 1)), h = M === r ? ((g - b) / d + 6) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h * 60, s, l]; };
@@ -49,7 +51,12 @@ try {
   const [VW, VH] = (process.env.TAM || '1280x720').split('x').map(Number), p = await b.newPage({ viewport: { width: VW, height: VH } }); p.on('pageerror', e => errores.push(String(e.message).slice(0, 200)));
   await p.addInitScript(() => { for (const m of ['herripilota-', 'herrizherri-']) { localStorage.setItem(m + 'lang', 'es'); localStorage.setItem(m + 'mando-noofrecer', '1'); localStorage.setItem(m + 'comentarios', 'no'); localStorage.setItem(m + 'pelota-repe', '0'); } });
   const para = async (nombre) => { await p.waitForTimeout(700); const L = await p.evaluate(ESCANEA); await p.screenshot({ path: `${OUT}/${nombre}.jpg`, type: 'jpeg', quality: 80 }); console.log(`${nombre}: ${L.length ? L.length + ' con morado' : 'limpio'}`);
-    for (const x of L) { todo.push(`${nombre}: ${x}`); if (process.env.LISTA) console.log('    ' + x); } if (L.length && !process.env.LISTA) M(`${nombre}: quedan ${L.length} en morado o rosa: ${L.slice(0, 5).join(' · ')}`); };
+    for (const x of L) { todo.push(`${nombre}: ${x}`); if (process.env.LISTA) console.log('    ' + x); } if (L.length && !process.env.LISTA) M(`${nombre}: quedan ${L.length} en morado o rosa: ${L.slice(0, 5).join(' · ')}`);
+    // (Y QUE SE LEA —24 dic 2026; el autor: «tienes que tener algún contraste con el verde porque si no queda todo demasiado plano y cuesta muchísimo
+    // leer… la legibilidad y el contraste»—: cada texto de la pantalla, con su fondo; tools/contraste-pagina.mjs)
+    const T = await p.evaluate(TEXTOS), K = await mide(await p.screenshot({ type: 'png' }), T); medido.medidos += K.medidos; medido.sinMedir += K.sinMedir; medido.apagados += T.cuenta.apagados;
+    for (const x of K.mal) { const k = `${x.quien} ${x.letra} sobre ${x.fondo}`, v = poco.get(k); if (!v) poco.set(k, { ...x, donde: [nombre] }); else { if (!v.donde.includes(nombre)) v.donde.push(nombre); if (x.r < v.r) v.r = x.r; } }
+    if (K.mal.length) console.log(`    ${K.mal.length} textos con poco contraste (el peor, ${K.mal[0].r}:1 «${K.mal[0].texto}»)`); };
   const q = (sel) => p.evaluate((s) => { const e = document.querySelector(s); if (e) e.click(); return !!e; }, sel);
   // (cerrar lo que se haya abierto encima: Escape y, si queda, su botón de cerrar o de volver)
   const cierra = async () => { await p.keyboard.press('Escape'); await p.waitForTimeout(500); await p.evaluate(() => { for (const s of ['.pfx-x', '.con-guia .pz-x', '.pf-x', '.pf-cerrar', '[data-a=cerrar]', '[aria-label="Cerrar"]', '[aria-label="Volver"]', '[aria-label="Itxi"]']) { const e = [...document.querySelectorAll(s)].find(x => x.getClientRects().length); if (e) { e.click(); break; } } }); await p.waitForTimeout(600); };
@@ -106,4 +113,8 @@ try {
 } catch (e) { M('la prueba se ha cortado: ' + String(e.message).split('\n')[0].slice(0, 200)); }
 await b.close();
 if (process.env.LISTA) { const porColor = new Map(); for (const x of todo) { const c = x.split(': ')[1].split(' ')[0]; porColor.set(c, (porColor.get(c) || 0) + 1); } console.log('colores que quedan:', [...porColor].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([c, n]) => `${c}×${n}`).join(' ')); }
+// (EL CONTRASTE: la lista entera, del peor al mejor. CONTRASTE=lista la escribe y no cuenta como fallo —para mirar—; sin eso, cada texto que no llega es un fallo)
+{ const L = [...poco.values()].sort((a, b) => a.r - b.r); console.log(`contraste: ${medido.medidos} textos medidos sobre la imagen (${medido.sinMedir} sin poder medir y ${medido.apagados} apagados a propósito); ${L.length} no llegan`);
+  const linea = (x) => `${x.r}:1 (pide ${x.pide}) ${x.quien} «${x.texto}» ${x.letra} sobre ${x.fondo}, ${x.tam} px${x.gorda ? ' negrita' : ''} · ${x.donde.slice(0, 4).join(', ')}`;
+  if (process.env.CONTRASTE === 'lista') for (const x of L) console.log('    ' + linea(x)); else for (const x of L.slice(0, 12)) M('poco contraste: ' + linea(x)); if (process.env.CONTRASTE !== 'lista' && L.length > 12) M(`y otros ${L.length - 12} textos con poco contraste (CONTRASTE=lista los enseña todos)`); }
 console.log('mal', JSON.stringify(mal, null, 1)); console.log('errores', JSON.stringify(errores.slice(0, 8))); console.log(`tiempo ${Math.round((Date.now() - t0) / 1000)} s`); process.exit(mal.length || errores.length ? 1 : 0);

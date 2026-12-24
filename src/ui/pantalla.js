@@ -55,7 +55,7 @@ export const CSS_PANTALLA = `
 .pt-top{flex:none;display:flex;align-items:center;gap:clamp(10px,1.6vw,18px);min-height:44px;min-width:0}
 .pt-atras{flex:none;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#fff;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s}
 .pt-atras svg{width:22px;height:22px}.pt-atras:hover{background:rgba(255,255,255,.18)}
-.pt-tit{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
+.pt-tit{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px;text-shadow:0 1px 3px rgba(7,2,15,.8)}
 .pt-tit small{color:var(--rosa,#ff7ac8);font:800 var(--fs-xs,11px)/1.1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pt-tit small:empty{display:none}
 .pt-tit h2{margin:0;font:400 clamp(20px,5.6vh,36px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
