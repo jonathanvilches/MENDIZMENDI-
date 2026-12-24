@@ -1,6 +1,6 @@
-import{n as e}from"./i18n-BON7gnhu.js";import{n as t,r as n}from"./camaraAR-z0Xn61AF.js";import{si as r}from"./index-DIcAdsyx.js";var i=(t,n)=>e()?n:t,a=(e,t,n)=>Math.max(t,Math.min(n,e)),o=5.5,s=.38,c=.29,l=.265,u=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];async function d(){let{V:e,fs:r}=await t(),i=e=>({baseOptions:{modelAssetPath:n(`pose_landmarker_lite.task`),delegate:e},runningMode:`VIDEO`,numPoses:1,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5});try{return await e.PoseLandmarker.createFromOptions(r,i(`GPU`))}catch{return e.PoseLandmarker.createFromOptions(r,i(`CPU`))}}var f=`
+import{n as e}from"./i18n-BHKPLo7m.js";import{n as t,r as n}from"./camaraAR-z0Xn61AF.js";import{si as r}from"./index-OMeXUQHD.js";var i=(t,n)=>e()?n:t,a=(e,t,n)=>Math.max(t,Math.min(n,e)),o=5.5,s=.38,c=.29,l=.265,u=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];async function d(){let{V:e,fs:r}=await t(),i=e=>({baseOptions:{modelAssetPath:n(`pose_landmarker_lite.task`),delegate:e},runningMode:`VIDEO`,numPoses:1,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5});try{return await e.PoseLandmarker.createFromOptions(r,i(`GPU`))}catch{return e.PoseLandmarker.createFromOptions(r,i(`CPU`))}}var f=`
 .pcam{position:absolute;left:calc(env(safe-area-inset-left,0px) + 14px);top:calc(env(safe-area-inset-top,0px) + 14px);z-index:3;display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none;transition:opacity .3s}
-.pcam-v{position:relative;width:clamp(150px,22vw,300px);aspect-ratio:4/3;border-radius:16px;overflow:hidden;background:var(--tv-0d0620,#0d0620);border:2px solid rgba(255,255,255,.55);box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:auto;cursor:pointer;transition:width .35s ease,border-radius .35s ease,border-color .2s}
+.pcam-v{position:relative;width:clamp(150px,22vw,300px);aspect-ratio:4/3;border-radius:16px;overflow:hidden;background:#0d0620;border:2px solid rgba(255,255,255,.55);box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:auto;cursor:pointer;transition:width .35s ease,border-radius .35s ease,border-color .2s}
 .pcam video,.pcam canvas{position:absolute;inset:0;width:100%;height:100%}
 .pcam video{object-fit:cover;transform:scaleX(-1);filter:saturate(.85) brightness(.85);transition:opacity .25s}
 .pcam.visto .pcam-v{border-color:#ffd166}
@@ -8,12 +8,12 @@ import{n as e}from"./i18n-BON7gnhu.js";import{n as t,r as n}from"./camaraAR-z0Xn
    había forma de saber si te seguía viendo los brazos. Ahora se queda pequeña, abajo a la izquierda —donde iría la palanca—, solo con tu esqueleto
    sobre fondo oscuro: las manos, su estela al golpear y el punto de dónde estás. Tocarla la quita) */
 .pcam.mini{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}
-.pcam.mini:not(.oculta) .pcam-v{width:clamp(112px,17vw,200px);border-color:rgba(255,255,255,.38);border-radius:12px;background:rgb(var(--tvc-0d0620,13 6 32)/.62)}
+.pcam.mini:not(.oculta) .pcam-v{width:clamp(112px,17vw,200px);border-color:rgba(255,255,255,.38);border-radius:12px;background:rgba(13,6,32,.62)}
 .pcam.mini video{opacity:.01}
 .pcam.mini .pcam-msg{order:-1}
 .pcam.oculta .pcam-v{position:absolute;left:0;top:0;width:2px;height:2px;opacity:.01;border:0;box-shadow:none;pointer-events:none;transition:none}
 .pcam.fuera{opacity:0}.pcam.fuera .pcam-v{pointer-events:none}
-.pcam-msg{max-width:min(300px,60vw);padding:6px 10px;border-radius:10px;background:rgb(var(--tvc-0d0620,13 6 32)/.8);font:700 12px/1.25 var(--pel-font,'MZ Texto'),sans-serif;color:#fff}
+.pcam-msg{max-width:min(300px,60vw);padding:6px 10px;border-radius:10px;background:rgba(13,6,32,.8);font:700 12px/1.25 var(--pel-font,'MZ Texto'),sans-serif;color:#fff}
 .pcam-msg:empty{display:none}
 .pel-root.con-camara .pel-stick,.pel-root.con-camara .pel-stickhint{display:none}
 .pcam.cal{left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translateX(-50%);z-index:7;align-items:center}
