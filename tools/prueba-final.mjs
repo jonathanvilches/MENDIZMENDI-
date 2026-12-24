@@ -71,6 +71,19 @@ for (const C of CASOS) {
       }
       if (!fin) { M(`no se llega al resumen (${JSON.stringify(await est()).slice(0, 220)})`); await foto('no-resumen'); }
       else { await p.waitForTimeout(800); await foto('1-resumen');
+        // (LAS PESTAÑAS DEL FINAL —24 dic 2026; el autor: «esa página de los datos del final de partido tiene que estar un poco mejor estructurada»—: en el
+        // móvil tumbado cabe entero sin desplazar; cada pestaña se abre, queda marcada y es la única a la vista; y los botones de abajo no se mueven)
+        { const pes = await p.evaluate(async () => { const out = [], card = document.querySelector('.pel-card:has(.rsf)'); if (!card) return ['el final del partido no trae pestañas'];
+            const bts = card.querySelector('.rsm-bts'), y0 = bts.getBoundingClientRect().top, a = () => new Promise(r => setTimeout(r, 150));
+            if (card.scrollHeight > card.clientHeight + 2) out.push(`no cabe sin desplazar: ${card.scrollHeight} px en ${card.clientHeight}`);
+            const B = [...card.querySelectorAll('[data-rsf]')]; if (B.length < 3) out.push(`solo ${B.length} pestañas`);
+            for (const b of B) { b.click(); await a(); const pan = card.querySelector(`[data-rsf-p="${b.dataset.rsf}"]`), ve = !!pan && getComputedStyle(pan).visibility === 'visible' && pan.getBoundingClientRect().height > 20;
+              if (!ve) out.push(`la pestaña «${b.dataset.rsf}» no se ve`); if (b.getAttribute('aria-selected') !== 'true') out.push(`la pestaña «${b.dataset.rsf}» no queda marcada`);
+              if ([...card.querySelectorAll('[data-rsf-p]')].filter(x => getComputedStyle(x).visibility === 'visible').length !== 1) out.push(`con «${b.dataset.rsf}», más de una pestaña a la vista`);
+              if (Math.abs(bts.getBoundingClientRect().top - y0) > 1) out.push(`al abrir «${b.dataset.rsf}» los botones se mueven`);
+              if (card.scrollHeight > card.clientHeight + 2) out.push(`con «${b.dataset.rsf}» no cabe sin desplazar`); }
+            B[0]?.click(); await a(); return out; });
+          if (pes.length) M('las pestañas del final: ' + pes.slice(0, 4).join(' · ')); }
         // (EL TEXTO, CON AIRE: en los bloques del resumen, ningún texto a menos de 16 px de los lados ni de 12 de arriba o de abajo; en botones, casillas y tarjeta, de 8; ni del aro de foco que el navegador le pone a
         // la tarjeta con el teclado. El autor, 23 dic 2026, con una captura del ordenador: «La información y el texto está muy pegada a la línea que engloba
         // el bloque. Estas cosas son errores que no pueden ocurrir». En el ordenador: 1280×720)

@@ -1183,3 +1183,102 @@ html:root body:not(#sc#sc) .pel-card.pel-pres::before { top: 0 !important; botto
 html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) > .pel-lado { align-self: stretch; }
 /* (la ronda importante —cuartos, semifinal o final—, aún más grande y dorada: el autor, 15 dic 2026, «Aumenta más esa tipografía porque es importante») */
 html:root body:not(#sc#sc) .pel-card.pel-pres .pv-cab h2.pv-gran { font-size: clamp(36px, calc(11vh / var(--z, 1)), 72px) !important; color: #ffd36a !important; text-shadow: 0 3px 18px rgba(255, 190, 60, .3); }
+
+/* ---------- 28) EL FINAL DEL PARTIDO, CON PESTAÑAS (23 dic 2026; el autor: «esa página de los datos del final de partido tiene que estar un poco
+   mejor estructurada», con dos pantallas de estadísticas de referencia). pelota/match.js, finalPestanas: arriba el titular y el marcador; debajo,
+   las pestañas —todas en la misma casilla, para que los botones no se muevan al cambiar—; y abajo los botones. En el ordenador, la tabla va con la
+   cifra de cada uno a los lados y la barra debajo; en el móvil tumbado, en una línea, que cada píxel cuenta ---------- */
+html:root body:not(#sc#sc) .rsf .rsm-cab h2 { display: flex; }
+html:root body:not(#sc#sc) .rsf .rsm-t { margin: 0; font-size: 26px; }
+html:root body:not(#sc#sc) .rsf-marc { --rb: #ff4fc8; --rb-c: rgba(255, 79, 200, .5); --rb-fill: linear-gradient(180deg, rgb(52, 14, 66) 0%, rgb(20, 9, 44) 75%);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 24px; }
+html:root body:not(#sc#sc) .rsf-lado { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font: 400 28px/1.1 var(--f-display, 'MZ Display'), sans-serif; letter-spacing: .01em; text-transform: uppercase; }
+html:root body:not(#sc#sc) .rsf-lado.r { text-align: left; }
+html:root body:not(#sc#sc) .rsf-tanteo { display: flex; align-items: center; gap: 14px; font: 400 64px/.9 var(--f-display, 'MZ Display'), sans-serif; font-variant-numeric: tabular-nums; }
+html:root body:not(#sc#sc) .rsf-tanteo em { font-style: normal; font-size: .5em; color: #a99bd6; }
+html:root body:not(#sc#sc) .rsf-pest { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--rs-linea); border-radius: 12px; background: rgba(10, 4, 24, .6); animation: rsm-entra .32s cubic-bezier(.2, 1.15, .3, 1) .05s both; }
+html:root body:not(#sc#sc) .rsf-pest button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 8px; border: 0; border-radius: 9px; background: none; color: #cfc5ee;
+  font: 700 15px/1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; transition: background .15s, color .15s; }
+html:root body:not(#sc#sc) .rsf-pest button:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+html:root body:not(#sc#sc) .rsf-pest button[aria-selected="true"] { background: linear-gradient(100deg, #d81fa0, #7b2ff7); color: #fff; }
+html:root body:not(#sc#sc) .rsf-pest button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+html:root body:not(#sc#sc) .rsf-pest button i { margin-left: 8px; font-style: normal; letter-spacing: 0; color: var(--rs-oro); }
+html:root body:not(#sc#sc) .rsf-pest button[aria-selected="true"] i { color: #ffe39a; }
+html:root body:not(#sc#sc) .rsf-cuerpo { display: grid; min-width: 0; }
+html:root body:not(#sc#sc) .rsf-tab { grid-area: 1 / 1; display: grid; min-width: 0; }
+html:root body:not(#sc#sc) .rsf-tab:not(.on) { visibility: hidden; pointer-events: none; }
+/* resumen: los aros de cada uno a los lados y la tabla en medio */
+html:root body:not(#sc#sc) .rsf-res { --rb: #8fb2ff; display: grid; grid-template-columns: minmax(92px, .42fr) minmax(0, 1.5fr) minmax(92px, .42fr); gap: 20px; align-items: center; }
+html:root body:not(#sc#sc) .rsf-res::before { background: conic-gradient(from 0deg, transparent 0 30%, #5c8dff 42%, transparent 54%, transparent 80%, #ff5a6a 92%, transparent 100%); animation-duration: 4.2s; }
+html:root body:not(#sc#sc) .rsf-res.rey { grid-template-columns: minmax(0, .8fr) minmax(0, 1.5fr); }
+html:root body:not(#sc#sc) .rsf-aros { display: grid; gap: 12px; justify-items: center; }
+html:root body:not(#sc#sc) .rsf-aros.azul { color: var(--rs-azul); } html:root body:not(#sc#sc) .rsf-aros.rojo { color: var(--rs-rojo); }
+html:root body:not(#sc#sc) .rsf-aro { margin: 0; display: grid; gap: 6px; justify-items: center; }
+html:root body:not(#sc#sc) .rsf-aro > span { position: relative; display: grid; place-items: center; width: 68px; aspect-ratio: 1; }
+html:root body:not(#sc#sc) .rsf-aro svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+html:root body:not(#sc#sc) .rsf-aro circle { fill: none; stroke-width: 4; }
+html:root body:not(#sc#sc) .rsf-aro .f { stroke: rgba(255, 255, 255, .14); }
+html:root body:not(#sc#sc) .rsf-aro .v { stroke: currentColor; stroke-linecap: round; animation: rsf-aro .7s var(--d, .15s) cubic-bezier(.2, .8, .2, 1) backwards; }
+@keyframes rsf-aro { from { stroke-dashoffset: 100; } }
+html:root body:not(#sc#sc) .rsf-aro b { position: relative; font: 400 22px/1 var(--f-display, 'MZ Display'), sans-serif; color: #fff; }
+html:root body:not(#sc#sc) .rsf-aro b small { font-size: .55em; opacity: .75; }
+html:root body:not(#sc#sc) .rsf-aro figcaption { font: 700 12px/1.1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .08em; text-transform: uppercase; text-align: center; color: #cfc5ee; }
+html:root body:not(#sc#sc) .rsf-tabla { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+html:root body:not(#sc#sc) .rsf-tabla .rsm-est-cab { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: baseline; gap: 8px; }
+html:root body:not(#sc#sc) .rsf-tabla .rsm-est-cab .rsm-k { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; }
+html:root body:not(#sc#sc) .rsf-tabla .rsm-est-cab .rsm-k.azul { color: var(--rs-azul-t); } html:root body:not(#sc#sc) .rsf-tabla .rsm-est-cab .rsm-k.rojo { color: var(--rs-rojo-t); }
+html:root body:not(#sc#sc) .rsf-tabla .rsm-est-cab .rsm-k:last-child { text-align: right; }
+html:root body:not(#sc#sc) .rsf-rey { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+html:root body:not(#sc#sc) .rsf-rey p { margin: 0 !important; display: flex; flex-direction: column; gap: 4px; font: 600 14px/1.2 var(--f-body, 'MZ Texto'), sans-serif; color: #cfc5ee; }
+html:root body:not(#sc#sc) .rsf-rey p span { display: flex; justify-content: space-between; gap: 12px; } html:root body:not(#sc#sc) .rsf-rey p .yo, html:root body:not(#sc#sc) .rsf-rey p b { color: #fff; }
+/* cancha: la de cada uno, del frontis (a la izquierda) al rebote */
+html:root body:not(#sc#sc) .rsf-can { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: center; }
+html:root body:not(#sc#sc) .rsf-campo { margin: 0; display: grid; gap: 8px; min-width: 0; }
+html:root body:not(#sc#sc) .rsf-campo svg { display: block; width: 100%; height: auto; border-radius: 4px; background: rgba(0, 0, 0, .28); }
+html:root body:not(#sc#sc) .rsf-campo figcaption { display: flex; justify-content: space-between; gap: 12px; }
+html:root body:not(#sc#sc) .rsf-campo figcaption small { font: 600 11px/1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #a99bd6; }
+/* tanto a tanto: arriba los de uno, abajo los del otro y, en medio, de qué fue */
+html:root body:not(#sc#sc) .rsf-tan { display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+html:root body:not(#sc#sc) .rsf-clave { margin: 0 !important; font: 600 14px/1.3 var(--f-body, 'MZ Texto'), sans-serif; color: #fff; }
+html:root body:not(#sc#sc) .rsf-tt { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; }
+html:root body:not(#sc#sc) .rsf-tn, html:root body:not(#sc#sc) .rsf-tira span { display: grid; grid-template-rows: 26px 14px 26px; align-items: center; }
+html:root body:not(#sc#sc) .rsf-tn b { max-width: 12ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 13px/1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+html:root body:not(#sc#sc) .rsf-tn b:last-child { grid-row: 3; }
+html:root body:not(#sc#sc) .rsf-tira { display: grid; grid-template-columns: repeat(var(--n, 1), minmax(0, 28px)); gap: 2px; min-width: 0; }
+html:root body:not(#sc#sc) .rsf-tira span { justify-items: center; min-width: 0; }
+html:root body:not(#sc#sc) .rsf-tira .azul { --c: var(--rs-azul); } html:root body:not(#sc#sc) .rsf-tira .rojo { --c: var(--rs-rojo); }
+html:root body:not(#sc#sc) .rsf-tira i { grid-row: 1; display: grid; place-items: center; width: 100%; max-width: 26px; aspect-ratio: 1; border-radius: 50%; background: var(--c);
+  font: 800 clamp(9px, calc(400px / var(--n, 1)), 13px)/1 var(--f-cond, 'MZ Cond'), sans-serif; font-style: normal; color: #0c0618; }
+html:root body:not(#sc#sc) .rsf-tira .b i { grid-row: 3; }
+html:root body:not(#sc#sc) .rsf-tira u { grid-row: 2; text-decoration: none; font: 800 11px/1 var(--f-cond, 'MZ Cond'), sans-serif; color: #cfc5ee; }
+html:root body:not(#sc#sc) .rsf-ley { margin: 0 !important; display: flex; flex-wrap: wrap; gap: 4px 14px; font: 500 12px/1.2 var(--f-body, 'MZ Texto'), sans-serif; color: #cfc5ee; }
+html:root body:not(#sc#sc) .rsf-ley b { font-weight: 800; color: #fff; }
+/* progreso: la experiencia y lo cumplido, lado a lado */
+html:root body:not(#sc#sc) .rsf-prog { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; align-items: stretch; }
+html:root body:not(#sc#sc) .rsf-prog > .rsm-b { justify-content: center; }
+@media (min-height: 431px) and (min-width: 900px) {
+  html:root body:not(#sc#sc) .rsf-marc { padding-block: 14px; }
+  /* (la tabla, como en las pantallas de estadísticas de la tele: tu cifra, el nombre del dato en medio, la del otro, y la barra debajo) */
+  html:root body:not(#sc#sc) .rsf-tabla .rsm-fila { grid-template-columns: 4ch minmax(0, 1fr) 4ch; grid-template-areas: "a n b" "d d d"; row-gap: 5px; }
+  html:root body:not(#sc#sc) .rsf-tabla .rsm-fila > span:first-child { grid-area: n; text-align: center; }
+  html:root body:not(#sc#sc) .rsf-tabla .rsm-fila > b:first-of-type { grid-area: a; text-align: left; font-size: 18px; }
+  html:root body:not(#sc#sc) .rsf-tabla .rsm-fila > b:last-of-type { grid-area: b; text-align: right; font-size: 18px; }
+  html:root body:not(#sc#sc) .rsf-tabla .rsm-fila > .rsm-duelo { grid-area: d; height: 5px; }
+}
+@media (max-height: 430px) {
+  /* (en el móvil tumbado todo tiene que caber sin desplazar: 390 px de alto para el titular, el marcador, las pestañas, los datos y los botones) */
+  html:root body:not(#sc#sc) .rsf { gap: 6px; }
+  html:root body:not(#sc#sc) .rsf .rsm-t { font-size: 20px; }
+  html:root body:not(#sc#sc) .rsf-marc { padding-block: 4px; column-gap: 16px; }
+  html:root body:not(#sc#sc) .rsf-tanteo { font-size: 40px; gap: 10px; } html:root body:not(#sc#sc) .rsf-lado { font-size: 22px; }
+  html:root body:not(#sc#sc) .rsf-pest { padding: 0; } html:root body:not(#sc#sc) .rsf-pest button { font-size: 14px; }
+  html:root body:not(#sc#sc) .rsf-res { gap: 12px; }
+  /* (la tabla, en una línea por dato: el título a la izquierda y los dos nombres a la derecha, encima de sus cifras) */
+  html:root body:not(#sc#sc) .rsf-tabla .rsm-est-cab { display: flex; gap: 10px; } html:root body:not(#sc#sc) .rsf-tabla .rsm-est-cab .rsm-k:nth-child(2) { order: -1; margin-right: auto; }
+  html:root body:not(#sc#sc) .rsf-aros .rsf-aro:nth-child(2) { display: none; } html:root body:not(#sc#sc) .rsf-aro > span { width: 60px; }
+  html:root body:not(#sc#sc) .rsf-tabla { gap: 4px; } html:root body:not(#sc#sc) .rsf-tabla .rsm-fila:nth-child(n + 6) { display: none; }
+  html:root body:not(#sc#sc) .rsf-tan { gap: 8px; }
+  html:root body:not(#sc#sc) .rsf-tn, html:root body:not(#sc#sc) .rsf-tira span { grid-template-rows: 22px 12px 22px; } html:root body:not(#sc#sc) .rsf-tira i { max-width: 22px; }
+}
+@media (max-width: 599px) { html:root body:not(#sc#sc) .rsf-res, html:root body:not(#sc#sc) .rsf-can { grid-template-columns: minmax(0, 1fr); } html:root body:not(#sc#sc) .rsf-prog { grid-auto-flow: row; } }
+@media (prefers-reduced-motion: reduce) { html:root body:not(#sc#sc) :is(.rsf-pest, .rsf-aro .v) { animation: none; } }

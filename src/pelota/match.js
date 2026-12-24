@@ -1882,7 +1882,8 @@ export class PelotaMatch {
     const est = filas ? `<section class="rsm-b rsm-est"><div class="rsm-est-cab"><small class="rsm-k">${esc((this.txt.est || TEXT.es.est).title)}</small><small class="rsm-k"><span class="${cy}">${L.tu}</span> · <span class="${cr}">${L.rival}</span></small></div>${filas}</section>` : '';
     const chips = `${this.hlTodos?.length ? `<button type="button" data-pel-hl>${esc((t.replay || TEXT.es.replay).hlVer || TEXT.es.replay.hlVer)}</button>` : ''}${RE || reto ? '' : `<button type="button" data-pel-fichas>${t.fichas || TEXT.es.fichas}</button>`}${(reto && !RE) || !sePuede() ? '' : `<button type="button" data-pel-comp hidden>${eu ? 'Partekatu' : 'Compartir'}</button>`}`;
     const bts = `${this.o.back === 'torneo' || this.rey ? '' : `<button class="pel-go alt" data-pel-again>${RE ? RT.otra : t.again}</button>`}<button class="pel-go" data-pel-cont>${this.o.back === 'retos' ? RT.cont : cont}</button>`;
-    const p = this.hud.panel(`<div class="rsm${e.win ? ' gana' : ''}"><div class="rsm-cab"><div>${this.o.comp ? `<small>${esc(this.o.comp)}</small>` : ''}<h2>${RE || reto ? esc(RT.name?.[RE?.kind] || L.reto) : L.fin}</h2></div>${chips ? `<div class="rsm-chips">${chips}</div>` : ''}</div>
+    // (un partido de verdad, con sus datos: el marcador arriba y pestañas —finalPestanas—; los retos, con el resumen de siempre)
+    const p = this.hud.panel(filas ? this.finalPestanas({ e, g, gano, cy, cr, titulo, nom, sc, chips, bts, KR, clave }) : `<div class="rsm${e.win ? ' gana' : ''}"><div class="rsm-cab"><div>${this.o.comp ? `<small>${esc(this.o.comp)}</small>` : ''}<h2>${RE || reto ? esc(RT.name?.[RE?.kind] || L.reto) : L.fin}</h2></div>${chips ? `<div class="rsm-chips">${chips}</div>` : ''}</div>
       <div class="rsm-cu"><section class="rsm-b rsm-res">${izq}</section><div class="rsm-col">${est}${gano ? this.xpB(gano) + this.misB(gano.misiones) : ''}<div class="pel-row rsm-bts">${bts}</div></div></div></div>`);
     this.hud.llena?.(p);   // (en el ordenador, a lo grande: hud.js)
     tap(p, (b) => {
@@ -1891,6 +1892,7 @@ export class PelotaMatch {
         const va = () => { if (!this.active) return; this.hud.controls(true); this.game.start(); this.saqueSabido(); this.audio.mood(0.22, 0.6); };
         if (this.game.mode === 'match' && !window.__autoWin && !(navigator.webdriver && !window.__material)) this.eleccion().then(va); else { this.hud.closePanel(); va(); }
       }
+      if (b.dataset.rsf) { for (const x of p.querySelectorAll('[data-rsf]')) x.setAttribute('aria-selected', String(x === b)); for (const x of p.querySelectorAll('[data-rsf-p]')) x.classList.toggle('on', x.dataset.rsfP === b.dataset.rsf); this.audio.ui?.('tick'); return; }
       if (b.hasAttribute('data-pel-cont')) this.finish(e);
       if (b.hasAttribute('data-pel-hl')) this.verHl(e);   // (volver a ver los highlights)
       if (b.hasAttribute('data-pel-fichas')) this.ficha('rival');
@@ -1920,14 +1922,58 @@ export class PelotaMatch {
     const fila = ([k, a, b], i) => `<li style="--d:${(0.15 + i * 0.08).toFixed(2)}s"><small>${esc(B[k])}</small><b class="${cy}">${a}</b><span class="pz-duelo" style="--a:${Math.round(100 * a / (a + b))}%"><i class="${cy}"></i><i class="${cr}"></i></span><b class="${cr}">${b}</b></li>`;
     return filas.length ? `<ul class="pz-est">${filas.map(fila).join('')}</ul>` : '';
   }
+  /** EL FINAL DEL PARTIDO, CON PESTAÑAS (23 dic 2026; el autor: «esa página de los datos del final de partido tiene que estar un poco mejor
+   *  estructurada», con dos pantallas de estadísticas de referencia: el marcador arriba, pestañas, aros a los lados y la tabla comparada en medio;
+   *  y de la maqueta que se le enseñó, «lo único que no me gusta son los iconos»). Arriba, quién gana y el marcador; debajo, cuatro pestañas
+   *  —Resumen, Cancha, Tanto a tanto y Progreso— que ocupan el mismo sitio, para que los botones no bailen al cambiar; abajo, los botones de
+   *  siempre. Los retos siguen con su resumen de antes (endPanel). Los colores, los de cada pelotari; el estilo, ui/sinCajas.css, sección 28. */
+  finalPestanas({ e, g, gano, cy, cr, titulo, nom, sc, chips, bts, KR, clave }) {
+    const eu = this.lang === 'eu', S = g.stats, P = S.por, E = this.txt.est || TEXT.es.est;
+    const T = eu ? { resumen: 'Laburpena', cancha: 'Kantxa', tantos: 'Tantoz tanto', prog: 'Aurrerapena', acierto: 'Asmatzea', hechos: 'Kolpe irabazlea', donde: (n) => `${n}: non jo duen`,
+        ley: { S: 'sakea', D: 'dejada', C: 'moztua', G: 'gantxoa', V: 'bolea', 2: 'bi pareta', F: 'bestearen hutsa' } }
+      : { resumen: 'Resumen', cancha: 'Cancha', tantos: 'Tanto a tanto', prog: 'Progreso', acierto: 'Acierto', hechos: 'Golpe ganador', donde: (n) => `Por dónde pegó ${n}`,
+        ley: { S: 'saque', D: 'dejada', C: 'cortada', G: 'gancho', V: 'volea', 2: 'dos paredes', F: 'fallo del otro' } };
+    const pct = (a, b) => (b > 0 ? Math.max(0, Math.min(100, Math.round(100 * a / b))) : 0);
+    const anillo = (p, rot, i) => `<figure class="rsf-aro" style="--d:${(0.15 + i * 0.1).toFixed(2)}s"><span><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="f" cx="22" cy="22" r="19"/>${p > 0 ? `<circle class="v" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100 - p}"/>` : ''}</svg><b>${p}<small>%</small></b></span><figcaption>${esc(rot)}</figcaption></figure>`;
+    // (dos aros por pelotari: cuántos de sus pelotazos fueron buenos y cuántos de sus tantos los ganó con un golpe suyo —el resto se los dio el fallo del otro—)
+    const aros = (w, c) => { const hits = S.hits?.[w] || 0, tan = sc[w] || 0;
+      return `<div class="rsf-aros ${c}">${hits ? anillo(pct(hits - (P[w]?.fallos || 0), hits), T.acierto, 0) : ''}${tan ? anillo(pct(P[w]?.hechos || 0, tan), T.hechos, 1) : ''}</div>`; };
+    const tabla = `<div class="rsf-tabla"><div class="rsm-est-cab"><small class="rsm-k ${cy}">${nom('you')}</small><small class="rsm-k">${esc(E.title)}</small><small class="rsm-k ${cr}">${nom('rival')}</small></div>${this.estFilas(g, 6)}</div>`;
+    const rey = KR ? `<div class="rsf-rey"><small class="rsm-k">${KR.clasif}</small><p>${this.rey.clasificacion().map(c => `<span${c.yo ? ' class="yo"' : ''}>${esc(splitName(c.nombre).name || c.nombre)} <b>${c.coronas}</b></span>`).join('')}</p></div>` : '';
+    const resumen = KR ? `<section class="rsm-b rsf-res rey">${rey}${tabla}</section>` : `<section class="rsm-b rsf-res">${aros('you', cy)}${tabla}${aros('rival', cr)}</section>`;
+    // (LA CANCHA DE CADA UNO, desde arriba: el frontis a la izquierda, la pared izquierda arriba y una mancha donde pegó cada pelotazo)
+    const W = COURT.W, Z = COURT.REBOTE, k = 10, X = (z) => (Math.min(Z, Math.max(0, z)) * k).toFixed(1), Y = (x) => ((Math.min(W / 2, Math.max(-W / 2, x)) + W / 2) * k).toFixed(1);
+    const rayas = Array.from({ length: Math.floor(COURT.L / COURT.CUADRO) + 1 }, (_, i) => i * COURT.CUADRO).map(z => `<line x1="${X(z)}" y1="0" x2="${X(z)}" y2="${W * k}" stroke="rgba(255,255,255,.14)" stroke-width="1"/>`).join('');
+    const roja = (z) => `<line x1="${X(z)}" y1="0" x2="${X(z)}" y2="${W * k}" stroke="#ff4d6d" stroke-width="1.6" stroke-dasharray="4 3"/>`;
+    const cancha = (w, c) => { const G = S.golpes?.[w] || [], col = c === 'rojo' ? '#ff6b78' : '#6f9bff';
+      return `<figure class="rsf-campo"><svg viewBox="-3 -3 ${Z * k + 6} ${W * k + 6}" role="img" aria-label="${esc(T.donde(this.nomLimpio(w) || this.label(w)))}"><defs><radialGradient id="rsf-m-${w}"><stop offset="0" stop-color="${col}" stop-opacity=".55"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient></defs>
+        <rect x="0" y="0" width="${X(COURT.L)}" height="${W * k}" fill="rgba(255,255,255,.07)"/><rect x="${X(COURT.L)}" y="0" width="${(Z - COURT.L) * k}" height="${W * k}" fill="rgba(255,255,255,.03)"/>${rayas}${FEEL.tipo === 'trinquete' ? roja(TRINQ.SAQUE) : roja(COURT.FALTA) + roja(COURT.PASA)}
+        ${G.map(([x, z]) => `<circle cx="${X(z)}" cy="${Y(x)}" r="17" fill="url(#rsf-m-${w})"/>`).join('')}
+        <line x1="0" y1="-1.5" x2="0" y2="${W * k + 1.5}" stroke="#fff" stroke-width="3"/><line x1="0" y1="0" x2="${Z * k}" y2="0" stroke="rgba(255,255,255,.7)" stroke-width="2.4"/><line x1="${Z * k}" y1="0" x2="${Z * k}" y2="${W * k}" stroke="rgba(255,255,255,.4)" stroke-width="2"/><line x1="0" y1="${W * k}" x2="${Z * k}" y2="${W * k}" stroke="rgba(255,255,255,.2)" stroke-width="1"/></svg>
+        <figcaption><small>← ${esc(E.frontis)}</small><span class="rsm-k ${c}">${esc(T.donde(this.nomLimpio(w) || this.label(w)))} · ${G.length}</span><small>${esc(E.rebote2)} →</small></figcaption></figure>`; };
+    const hayCancha = (S.golpes?.you?.length || 0) + (S.golpes?.rival?.length || 0) > 0;
+    // (TANTO A TANTO: arriba los tuyos, abajo los del otro; en cada uno, cómo iba el marcador de quien lo ganó y, en medio, de qué fue)
+    const log = S.log || [], cod = (x) => (x.call !== 'bote' ? 'F' : ({ saque: 'S', dejada: 'D', cortada: 'C', gancho: 'G', volea: 'V', dosparedes: '2' })[x.kind] || '');
+    const usados = [...new Set(log.map(cod).filter(Boolean))];
+    const tira = `<div class="rsf-tt"><div class="rsf-tn"><b class="${cy}">${nom('you')}</b><b class="${cr}">${nom('rival')}</b></div><div class="rsf-tira" style="--n:${Math.max(1, log.length)}">${log.map((x) => `<span class="${x.w === 'you' ? `a ${cy}` : `b ${cr}`}" title="${x.you}-${x.rival}"><i>${x.w === 'you' ? x.you : x.rival}</i><u>${cod(x)}</u></span>`).join('')}</div></div>`;
+    const tantos = `<section class="rsm-b rsf-tan">${clave ? `<p class="rsf-clave">${esc(clave)}</p>` : ''}${tira}${usados.length ? `<p class="rsf-ley">${usados.map(c => `<span><b>${c}</b> ${esc(T.ley[c])}</span>`).join('')}</p>` : ''}</section>`;
+    const prog = gano ? `<div class="rsf-prog">${this.xpB(gano)}${this.misB(gano.misiones)}</div>` : '';
+    const tabs = [['resumen', T.resumen, resumen], hayCancha && ['cancha', T.cancha, `<section class="rsm-b rsf-can">${cancha('you', cy)}${cancha('rival', cr)}</section>`], log.length && ['tantos', T.tantos, tantos],
+      prog && ['prog', `${T.prog}${gano.xp ? `<i>+${gano.xp}</i>` : ''}`, prog]].filter(Boolean);
+    return `<div class="rsm rsf${e.win ? ' gana' : ''}"><div class="rsm-cab"><div>${this.o.comp ? `<small>${esc(this.o.comp)}</small>` : ''}<h2><b class="rsm-t">${pzResultado(!!e.win)}<span>${titulo}</span></b></h2></div>${chips ? `<div class="rsm-chips">${chips}</div>` : ''}</div>
+      <section class="rsm-b rsf-marc"><b class="rsf-lado ${cy}">${nom('you')}</b><span class="rsf-tanteo"><b class="${cy}">${sc.you ?? 0}</b><em aria-hidden="true">–</em><b class="${cr}">${sc.rival ?? 0}</b></span><b class="rsf-lado r ${cr}">${nom('rival')}</b></section>
+      <div class="rsf-pest" role="tablist">${tabs.map(([id, n], i) => `<button type="button" role="tab" data-rsf="${id}" aria-selected="${i === 0}">${n}</button>`).join('')}</div>
+      <div class="rsf-cuerpo">${tabs.map(([id, , h], i) => `<div class="rsf-tab${i === 0 ? ' on' : ''}" role="tabpanel" data-rsf-p="${id}">${h}</div>`).join('')}</div>
+      <div class="pel-row rsm-bts">${bts}</div></div>`;
+  }
   /** Las filas de las estadísticas del resumen (EL RESUMEN DEL PARTIDO, EN BLOQUES): el nombre, tu cifra, la barra partida
    *  con el color de cada uno y la del rival; las que no son cero a cero, como mucho cuatro */
-  estFilas(g) {
+  estFilas(g, max = 4) {
     const S = g.stats, P = S?.por; if (g.mode !== 'match' || !P || !S.tantos?.length) return '';
     const E = this.txt.est || TEXT.es.est, B = E.bar || TEXT.es.est.bar, cy = this.cols.you === 'rojo' ? 'rojo' : 'azul', cr = cy === 'rojo' ? 'azul' : 'rojo';
     return [['hechos', P.you.hechos, P.rival.hechos], ['fallos', P.you.fallos, P.rival.fallos], ['saque', P.you.saque, P.rival.saque], ['dejada', P.you.dejada, P.rival.dejada],
       ['aire', P.you.aire, P.rival.aire], ['volea', P.you.volea, P.rival.volea], ['rebote', P.you.rebote, P.rival.rebote], ['pelotazos', S.hits.you, S.hits.rival]]
-      .map(([k, a, b]) => [k, a || 0, b || 0]).filter(([, a, b]) => a + b > 0).slice(0, 4)
+      .map(([k, a, b]) => [k, a || 0, b || 0]).filter(([, a, b]) => a + b > 0).slice(0, max)
       .map(([k, a, b], i) => `<div class="rsm-fila" style="--d:${(0.15 + i * 0.08).toFixed(2)}s"><span>${esc(B[k])}</span><b class="${cy}">${a}</b><span class="rsm-duelo" style="--a:${Math.round(100 * a / (a + b))}%" aria-hidden="true"><i class="${cy}"></i><i class="${cr}"></i></span><b class="${cr}">${b}</b></div>`).join('');
   }
   /** Tres cifras del resumen, cada una en su bloque pequeño y con su color: qué parte de los tantos fueron tuyos (tu color),
