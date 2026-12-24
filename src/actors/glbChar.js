@@ -4403,7 +4403,15 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     const ob = st?.bola, hay = !!ob && ob.visible !== false && !st.entre && !st.estirada && !bebe;
     HD.updateWorldMatrix(true, false); HD.getWorldPosition(_mh); HD.getWorldQuaternion(_mq); _mf.copy(delanteCab).applyQuaternion(_mq);
     let quiere = 0, lento = 0.07;
-    if (hay) { ob.getWorldPosition(_mb); _mb.sub(_mh); const d = _mb.length();
+    // (LA MIRADA LLEGA AL GOLPE ANTES QUE LA PELOTA —24 dic 2026, midiendo golpe por golpe: «la mirada»—. Medido en partido: al pegar, la cara apuntaba a 80° de
+    // la pelota en la derecha, la sotamano y la cortada. La cabeza la seguía con una décima de retraso y la pelota llega a 25 m/s: en el contacto aún miraba por
+    // donde venía, al frente, y pegaba sin mirar. Un pelotari lleva los ojos al sitio del golpe antes de que llegue la pelota y no los levanta hasta haberle dado.
+    // Desde 0,35 s antes del contacto, la mirada va de la pelota al sitio donde la va a tocar —st.cpW, el mismo al que va la mano—, llega a él una décima antes,
+    // y se queda una décima después de pegar; luego vuelve a seguir la pelota. SIN=__miradaVieja)
+    let kCp = 0; if (hay && !globalThis.__miradaVieja) { const lis = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+      if (st.swing >= 0 && st.swing < 0.3 && (st.contacto || char._miraCp)) { (char._miraCp ||= new THREE.Vector3()); if (st.contacto) char._miraCp.copy(st.contacto); kCp = 1 - lis(st.swing / 0.3); }
+      else if (st.swing < 0 && st.cpW && st.tc != null && st.tc < 0.35) { (char._miraCp ||= new THREE.Vector3()).copy(st.cpW); kCp = lis((0.35 - st.tc) / 0.25); } }
+    if (hay) { ob.getWorldPosition(_mb); if (kCp > 0) _mb.lerp(char._miraCp, kCp); _mb.sub(_mh); const d = _mb.length();
       // (y con la pelota a la espalda —el rebote—, la cabeza la busca hasta su tope, como quien se gira a mirarla)
       // (SIN LATIGAZOS —9 dic 2026, tarde: medido en partido, cuando el rival pegaba, la pelota cambiaba de dirección de golpe y el cuello
       // daba tirones de 40 grados por imagen²—: la dirección sigue a la pelota en dos tiempos de 4 centésimas, no en uno de 7: tarda lo

@@ -881,17 +881,21 @@ const golpe5 = (A, I, [sale, sube, arma, baja, lati, imp, pasa, sigue, fin], vue
   T(I, imp), T(+(I + 0.05).toFixed(3), pasa), T(+(I + 0.14).toFixed(3), sigue), T(+(I + 0.25).toFixed(3), fin), T(+(I + 0.30).toFixed(3), fin), T(+(I + 0.52).toFixed(3), vuelve), T(+(I + 0.78).toFixed(3), GUARDIA)];
 // (la sotamano —de la espinilla a la rodilla—: zancada larga hacia el frontis, la rodilla de atrás cerca del suelo, el tronco volcado hacia la pelota y el
 // brazo largo que pasa rozando el suelo, con la palma de cara)
-const BAJOS5 = (k = 1) => [
+// (LA ZANCADA DE LOS BAJOS, LARGA, Y LA RODILLA DE ATRÁS, ABIERTA —24 dic 2026, midiendo golpe por golpe: «las rodillas»—: con los pies a medio metro y la cadera
+// 26 cm abajo, la pierna de atrás se plegaba a 59° al armar y 73° al pegar —el talón casi en el culo—: sentado, no en zancada. El pie de atrás va ahora ZA más
+// atrás desde que arma hasta que pega, y la cadera, un poco menos hundida —k—: la rodilla de atrás abre a unos 90° y la mano llega igual, que la baja el tronco)
+const atras = (Z, d) => ({ ...Z, Rp: [Z.Rp[0], Z.Rp[1], +(Z.Rp[2] - d).toFixed(3)] });
+const BAJOS5 = (k = 0.9, ZA = 0.13) => [
   P5({ c: [-0.025, -0.12, -0.04], cad: -22, hom: -34, inc: 28, D: [-0.35, -0.90, 0.10], gD: 140, I: [-0.05, -0.55, 0.83], gI: 118, Lp: [0.01, 0.03, 0.05], Rp: [-0.03, 0, -0.10], Lr: [12, 0, 0], Rr: [0, -35, 0] }),
   P5({ c: [-0.04, -0.16 * k, -0.06], cad: -38, hom: -58, inc: 42, D: [-0.52, -0.48, -0.70], gD: 154, I: [-0.18, -0.62, 0.76], gI: 142, Rw: 8, ...PIES.carga }),
-  P5({ c: [-0.03, -0.205 * k, -0.02], cad: -45, hom: -66, inc: 52, D: [-0.42, 0.12, -0.90], gD: 155, I: [-0.20, -0.80, 0.56], gI: 152, Rw: 10, RtN: 25, ...largo(PIES.paso, 1.15) }),
-  P5({ c: [-0.01, -0.24 * k, 0.03], cad: -28, hom: -52, inc: 58, lado: 3, D: [-0.62, -0.38, -0.68], gD: 146, I: [0.15, -0.82, 0.50], gI: 150, Rw: 10, RtN: 50, ...largo(PIES.planta, 1.18) }),
-  P5({ c: [0.0, -0.255 * k, 0.06], cad: -14, hom: -34, inc: 60, lado: 6, D: [-0.52, -0.82, -0.22], gD: 156, I: [0.60, -0.70, 0.15], gI: 148, px: PX, Rw: 4, RtN: 75, ...largo(PIES.planta, 1.18) }),
-  P5({ c: [0.008, -0.26 * k, 0.085], cad: -3, hom: -12, inc: 58, lado: 8, D: [-0.36, -0.87, 0.34], gD: 174, I: [0.80, -0.46, -0.30], gI: 148, px: PX, Rw: -6, RtN: 80, ...largo(PIES.pega, 1.18) }),
-  P5({ c: [0.018, -0.24 * k, 0.11], cad: 9, hom: 12, inc: 50, lado: 5, D: [-0.24, -0.62, 0.75], gD: 173, I: [0.80, -0.44, -0.40], gI: 145, px: PX, Rw: -10, RtN: 70, ...largo(PIES.pega, 1.18) }),
+  P5({ c: [-0.03, -0.205 * k, -0.02], cad: -45, hom: -66, inc: 52, D: [-0.42, 0.12, -0.90], gD: 155, I: [-0.20, -0.80, 0.56], gI: 152, Rw: 10, RtN: 25, ...atras(largo(PIES.paso, 1.15), ZA) }),
+  P5({ c: [-0.01, -0.24 * k, 0.03], cad: -28, hom: -52, inc: 58, lado: 3, D: [-0.62, -0.38, -0.68], gD: 146, I: [0.15, -0.82, 0.50], gI: 150, Rw: 10, RtN: 50, ...atras(largo(PIES.planta, 1.18), ZA) }),
+  P5({ c: [0.0, -0.255 * k, 0.06], cad: -14, hom: -34, inc: 60, lado: 6, D: [-0.52, -0.82, -0.22], gD: 156, I: [0.60, -0.70, 0.15], gI: 148, px: PX, Rw: 4, RtN: 75, ...atras(largo(PIES.planta, 1.18), ZA) }),
+  P5({ c: [0.008, -0.26 * k, 0.085], cad: -3, hom: -12, inc: 58, lado: 8, D: [-0.36, -0.87, 0.34], gD: 174, I: [0.80, -0.46, -0.30], gI: 148, px: PX, Rw: -6, RtN: 80, ...atras(largo(PIES.pega, 1.18), ZA) }),
+  P5({ c: [0.018, -0.24 * k, 0.11], cad: 9, hom: 12, inc: 50, lado: 5, D: [-0.24, -0.62, 0.75], gD: 173, I: [0.80, -0.44, -0.40], gI: 145, px: PX, Rw: -10, RtN: 70, ...atras(largo(PIES.pega, 1.18), ZA) }),
   P5({ c: [0.026, -0.185 * k, 0.135], cad: 25, hom: 42, inc: 36, D: [0.05, -0.18, 0.98], gD: 160, I: [0.74, -0.58, -0.33], gI: 138, RtN: 45, ...largo(PIES.sigue, 1.15) }),
   P5({ c: [0.03, -0.145 * k, 0.15], cad: 35, hom: 57, inc: 27, D: [0.60, -0.24, 0.76], gD: 122, I: [0.62, -0.76, -0.12], gI: 130, RtN: 20, ...largo(PIES.fin, 1.12) })];
-const BAJO5 = BAJOS5(), PRONTO5 = BAJO5.map((P, i) => i === 1 ? BAJO5[0] : i === 2 ? P5({ c: [-0.02, -0.20, 0.0], cad: -30, hom: -46, inc: 52, D: [-0.50, -0.50, -0.70], gD: 150, I: [-0.05, -0.80, 0.60], gI: 150, Rw: 8, RtN: 40, ...PIES.paso }) : i === 3 ? P5({ c: [-0.005, -0.235, 0.035], cad: -20, hom: -36, inc: 57, D: [-0.52, -0.66, -0.54], gD: 150, I: [0.25, -0.80, 0.45], gI: 150, Rw: 8, RtN: 60, ...PIES.planta }) : P);
+const BAJO5 = BAJOS5(), PRONTO5 = BAJO5.map((P, i) => i === 1 ? BAJO5[0] : i === 2 ? P5({ c: [-0.02, -0.17, 0.0], cad: -30, hom: -46, inc: 52, D: [-0.50, -0.50, -0.70], gD: 150, I: [-0.05, -0.80, 0.60], gI: 150, Rw: 8, RtN: 40, ...atras(largo(PIES.paso, 1.1), 0.12) }) : i === 3 ? P5({ c: [-0.005, -0.235, 0.035], cad: -20, hom: -36, inc: 57, D: [-0.52, -0.66, -0.54], gD: 150, I: [0.25, -0.80, 0.45], gI: 150, Rw: 8, RtN: 60, ...atras(largo(PIES.planta, 1.12), 0.12) }) : P);
 // (la cortada: arma como la derecha, más abierta, y corta la pelota por fuera, con el brazo de lado a la altura de la cadera; sigue bajo y cruzado, sin torcer el cuerpo)
 const CORTADA5 = [
   P5({ c: [-0.03, -0.09, -0.05], cad: -26, hom: -40, inc: 26, D: [-0.45, -0.80, -0.05], gD: 138, I: [-0.05, -0.50, 0.86], gI: 118, Lp: [0.01, 0.03, 0.05], Rp: [-0.03, 0, -0.10], Lr: [12, 0, 0], Rr: [0, -35, 0] }),
@@ -904,15 +908,16 @@ const CORTADA5 = [
   P5({ c: [0.026, -0.165, 0.12], cad: 22, hom: 36, inc: 38, D: [0.28, -0.72, 0.64], gD: 162, I: [0.76, -0.56, -0.30], gI: 138, RtN: 35, ...PIES.sigue }),
   P5({ c: [0.03, -0.14, 0.14], cad: 32, hom: 50, inc: 30, D: [0.62, -0.58, 0.52], gD: 138, I: [0.64, -0.76, -0.10], gI: 130, RtN: 15, ...PIES.fin })];
 // (la dejada: el mismo cuerpo, con poco recorrido; la mano acompaña la pelota, blanda, con la palma de cara y algo hacia arriba, y se queda ahí)
-const DEJADAS5 = (h, inc) => [
+const DEJADAS5 = (h, inc, ZA = 0) => [   // (ZA: la zancada de la dejada de abajo, como la de los bajos: atras, BAJOS5)
+
   P5({ c: [-0.02, -0.09 * h, -0.04], cad: -16, hom: -26, inc: 22, D: [-0.35, -0.90, 0.10], gD: 140, I: [0.0, -0.55, 0.83], gI: 118, Lp: [0.01, 0.03, 0.05], Rp: [-0.03, 0, -0.10], Lr: [12, 0, 0], Rr: [0, -30, 0] }),
   P5({ c: [-0.03, -0.12 * h, -0.04], cad: -26, hom: -40, inc: inc * 0.7, D: [-0.46, -0.76, -0.40], gD: 152, I: [-0.05, -0.60, 0.80], gI: 135, RtN: 40, ...PIES.carga }),
-  P5({ c: [-0.02, -0.155 * h, -0.01], cad: -30, hom: -44, inc: inc * 0.9, D: [-0.46, -0.72, -0.52], gD: 154, I: [0.05, -0.70, 0.70], gI: 145, Rw: 4, RtN: 55, ...PIES.paso }),
-  P5({ c: [0.0, -0.17 * h, 0.03], cad: -20, hom: -32, inc: inc * 0.96, lado: 3, D: [-0.44, -0.86, -0.24], gD: 158, I: [0.30, -0.74, 0.55], gI: 146, px: PX, Rw: 0, RtN: 70, ...PIES.planta }),
-  P5({ c: [0.004, -0.18 * h, 0.05], cad: -13, hom: -22, inc, lado: 5, D: [-0.40, -0.91, 0.05], gD: 162, I: [0.52, -0.72, 0.35], gI: 146, px: PX, Rw: -4, RtN: 78, ...PIES.planta }),
-  P5({ c: [0.008, -0.185 * h, 0.07], cad: -6, hom: -12, inc, lado: 6, D: [-0.34, -0.86, 0.38], gD: 166, I: [0.64, -0.66, 0.15], gI: 146, px: PX, Rw: -8, RtN: 82, ...PIES.pega }),
-  P5({ c: [0.012, -0.18 * h, 0.085], cad: -1, hom: -4, inc: inc * 0.97, lado: 4, D: [-0.27, -0.76, 0.58], gD: 166, I: [0.66, -0.66, 0.05], gI: 144, px: PX, Rw: -10, RtN: 80, ...PIES.pega }),
-  P5({ c: [0.016, -0.16 * h, 0.10], cad: 5, hom: 7, inc: inc * 0.85, D: [-0.18, -0.52, 0.83], gD: 160, I: [0.62, -0.70, 0.0], gI: 140, px: PX, Rw: -10, RtN: 70, ...PIES.pega }),
+  P5({ c: [-0.02, -0.155 * h, -0.01], cad: -30, hom: -44, inc: inc * 0.9, D: [-0.46, -0.72, -0.52], gD: 154, I: [0.05, -0.70, 0.70], gI: 145, Rw: 4, RtN: 55, ...atras(PIES.paso, ZA) }),
+  P5({ c: [0.0, -0.17 * h, 0.03], cad: -20, hom: -32, inc: inc * 0.96, lado: 3, D: [-0.44, -0.86, -0.24], gD: 158, I: [0.30, -0.74, 0.55], gI: 146, px: PX, Rw: 0, RtN: 70, ...atras(PIES.planta, ZA) }),
+  P5({ c: [0.004, -0.18 * h, 0.05], cad: -13, hom: -22, inc, lado: 5, D: [-0.40, -0.91, 0.05], gD: 162, I: [0.52, -0.72, 0.35], gI: 146, px: PX, Rw: -4, RtN: 78, ...atras(PIES.planta, ZA) }),
+  P5({ c: [0.008, -0.185 * h, 0.07], cad: -6, hom: -12, inc, lado: 6, D: [-0.34, -0.86, 0.38], gD: 166, I: [0.64, -0.66, 0.15], gI: 146, px: PX, Rw: -8, RtN: 82, ...atras(PIES.pega, ZA) }),
+  P5({ c: [0.012, -0.18 * h, 0.085], cad: -1, hom: -4, inc: inc * 0.97, lado: 4, D: [-0.27, -0.76, 0.58], gD: 166, I: [0.66, -0.66, 0.05], gI: 144, px: PX, Rw: -10, RtN: 80, ...atras(PIES.pega, ZA) }),
+  P5({ c: [0.016, -0.16 * h, 0.10], cad: 5, hom: 7, inc: inc * 0.85, D: [-0.18, -0.52, 0.83], gD: 160, I: [0.62, -0.70, 0.0], gI: 140, px: PX, Rw: -10, RtN: 70, ...atras(PIES.pega, ZA) }),
   P5({ c: [0.018, -0.14 * h, 0.11], cad: 8, hom: 11, inc: inc * 0.7, D: [-0.12, -0.44, 0.88], gD: 150, I: [0.56, -0.76, 0.05], gI: 134, RtN: 55, ...PIES.sigue })];
 // (los de arriba: de pie, estirado hacia la pelota. Arma con el codo a la altura del hombro y la mano detrás de la cabeza, el otro brazo apuntando a la pelota;
 // el codo tira primero, el brazo se estira arriba y por delante, con la palma de cara al frontis, y baja cruzando hacia la otra cadera)
@@ -926,9 +931,27 @@ const ALTO5 = [
   P5({ c: [0.018, -0.02, 0.08], cad: 12, hom: 16, inc: 17, lado: -6, cae: -4, D: [-0.10, 0.36, 0.93], gD: 172, I: [0.66, -0.72, -0.05], gI: 128, Rc: [-0.5, -0.8, 0], Rw: -8, ...largo(PIES.pega, 0.88) }),
   P5({ c: [0.028, -0.06, 0.11], cad: 26, hom: 40, inc: 25, lado: 0, cae: 6, D: [0.30, -0.30, 0.90], gD: 158, I: [0.62, -0.76, -0.12], gI: 126, Rc: [-0.4, -1, -0.1], ...largo(PIES.sigue, 0.88) }),
   P5({ c: [0.03, -0.085, 0.13], cad: 34, hom: 54, inc: 25, cae: 12, D: [0.62, -0.62, 0.48], gD: 134, I: [0.58, -0.80, -0.08], gI: 126, Rc: [-0.4, -1, -0.2], ...largo(PIES.fin, 0.9) })];
+// (EL BESAGAIN, CON SU GESTO. 24 dic 2026, viendo los golpes uno por uno: desde el 23 era el golpe alto con otro nombre —las mismas posturas, medida por medida—.
+// El besagain es otro golpe: de defensa, a una pelota alta que viene abierta, con el cuerpo echado atrás y hacia el otro lado; el brazo no sube por encima de la
+// cabeza: se abre a un lado, casi estirado, y pega de costado a la altura del hombro y la cabeza, barriendo de fuera adentro, y acaba cruzado por delante del pecho.
+// Arma con el brazo abierto atrás, no con la mano detrás de la cabeza)
+const BESA5 = [
+  P5({ c: [-0.025, -0.05, -0.05], cad: -24, hom: -38, inc: 8, cae: -4, D: [-0.72, -0.52, 0.10], gD: 124, I: [0.0, -0.20, 0.96], gI: 120, Lp: [0.01, 0.03, 0.05], Rp: [-0.03, 0, -0.10], Lr: [12, 0, 0], Rr: [0, -35, 0] }),
+  P5({ c: [-0.04, -0.05, -0.07], cad: -38, hom: -58, inc: 0, lado: 2, cae: -10, D: [-0.90, -0.10, -0.20], gD: 124, I: [-0.05, 0.05, 0.99], gI: 148, Rc: [-0.3, -0.9, -0.3], Rw: 14, ...PIES.carga, Lp: [0.015, 0.06, 0.12] }),
+  // (armado: el pecho gira hacia la pelota —72° a su derecha— y el brazo queda abierto delante de él, no por detrás de la espalda)
+  P5({ c: [-0.04, -0.05, -0.06], cad: -46, hom: -72, inc: -6, lado: -2, cae: -14, D: [-0.92, 0.14, -0.12], gD: 132, I: [0.0, 0.20, 0.98], gI: 156, Rc: [-0.3, -0.9, -0.3], Rw: 20, ...largo(PIES.paso, 0.86) }),
+  P5({ c: [-0.015, -0.04, -0.01], cad: -30, hom: -56, inc: -5, lado: -8, cae: -16, D: [-0.88, 0.10, 0.20], gD: 146, I: [0.22, -0.05, 0.95], gI: 146, Rc: [-0.3, -0.9, -0.2], Rw: 16, ...largo(PIES.planta, 0.86) }),
+  P5({ c: [-0.005, -0.03, 0.02], cad: -16, hom: -40, inc: -2, lado: -15, cae: -16, D: [-0.76, 0.14, 0.60], gD: 158, I: [0.52, -0.38, 0.68], gI: 140, Rc: [0.0, -0.9, 0.3], Rw: 12, ...largo(PIES.planta, 0.86) }),
+  // (contacto: el tronco, 20° hacia el otro lado y aún girado 24° hacia la pelota; el brazo sale por delante del hombro —en su plano, no en cruz— y la mano
+  // queda de costado, a la altura de la cabeza: así el hombro no se hunde. El autor, 24 dic 2026, con una captura: «Aquí se produce demasiada deformación en el hombro»)
+  // (y el codo, hacia dentro y adelante, con la muñeca algo atrás: la palma, de cara al frontis —44°—; con el codo hacia abajo quedaba de canto, a 57°)
+  P5({ c: [0.0, -0.025, 0.045], cad: -2, hom: -24, inc: 2, lado: -20, cae: -12, D: [-0.62, 0.10, 0.78], gD: 168, I: [0.70, -0.60, 0.25], gI: 132, Rc: [0.3, -0.8, 0.6], Rw: 14, ...largo(PIES.pega, 0.88) }),
+  P5({ c: [0.012, -0.035, 0.07], cad: 10, hom: 8, inc: 8, lado: -14, cae: -6, D: [-0.30, 0.02, 0.95], gD: 168, I: [0.66, -0.72, -0.05], gI: 128, Rc: [0.1, -0.9, 0.3], Rw: 4, ...largo(PIES.pega, 0.88) }),
+  P5({ c: [0.024, -0.06, 0.10], cad: 26, hom: 40, inc: 14, lado: -6, cae: 2, D: [0.34, 0.06, 0.94], gD: 150, I: [0.62, -0.76, -0.12], gI: 126, Rc: [-0.4, -1, -0.1], ...largo(PIES.sigue, 0.88) }),
+  P5({ c: [0.03, -0.085, 0.13], cad: 34, hom: 54, inc: 18, cae: 10, D: [0.70, -0.20, 0.68], gD: 130, I: [0.58, -0.80, -0.08], gI: 126, Rc: [-0.4, -1, -0.2], ...largo(PIES.fin, 0.9) })];
 const T5 = { Low: [0.44, 0.62], BotePronto: [0.30, 0.44], Cortada: [0.44, 0.62], Dejada: [0.36, 0.50], DejadaBaja: [0.38, 0.54], High: [0.42, 0.62], Besagain: [0.42, 0.62] };
-const PROPIO5 = { LowFull: golpe5(...T5.Low, BAJO5), BoteProntoFull: golpe5(...T5.BotePronto, PRONTO5), CortadaFull: golpe5(...T5.Cortada, CORTADA5), DejadaFull: golpe5(...T5.Dejada, DEJADAS5(1, 42)), DejadaBajaFull: golpe5(...T5.DejadaBaja, DEJADAS5(1.4, 58)),
-  HighFull: golpe5(...T5.High, ALTO5), BesagainFull: golpe5(...T5.Besagain, ALTO5) };
+const PROPIO5 = { LowFull: golpe5(...T5.Low, BAJO5), BoteProntoFull: golpe5(...T5.BotePronto, PRONTO5), CortadaFull: golpe5(...T5.Cortada, CORTADA5), DejadaFull: golpe5(...T5.Dejada, DEJADAS5(1, 42)), DejadaBajaFull: golpe5(...T5.DejadaBaja, DEJADAS5(1.25, 58, 0.15)),
+  HighFull: golpe5(...T5.High, ALTO5), BesagainFull: golpe5(...T5.Besagain, globalThis.__besagainAlto ? ALTO5 : BESA5) };
 const DER_VIEJA = SIN_('__derechaVieja');   // (SIN=__derechaVieja: la del vídeo, para comparar)
 const MOVS_NUEVO = {
   Ready: [T(0, ESPERA_V), T(0.26, esperaV({ dx: 0.003, dy: -0.016, roll: 0.5, giro: 1, mira: 2, codo: -0.006, mu: 4, tL: 0.03, tR: 0.03 })),
@@ -1675,6 +1698,11 @@ function posa(M, pose) {
   for (const s of ['L', 'R']) {
     const A = R[s + 'A'], F = R[s + 'F'], Hh = R[s + 'H'], [L1, L2] = L[s + 'A'], an = M.anat[s];
     const Sh = mundo(R, s + 'A', inv).P, T = new THREE.Vector3(...pose[s + 'm']).applyMatrix4(pecho);
+    // (LOS DOS BRAZOS, EL MISMO GESTO. 24 dic 2026, midiendo golpe por golpe: el brazo izquierdo de este cuerpo mide 1,3 cm menos que el derecho —45,9 y
+    // 47,2 cm de hombro a muñeca—, y las posturas, hechas para el derecho y pasadas en espejo, le pedían la mano igual de lejos: el izquierdo tenía que
+    // estirarse del todo. En la izquierda, la sotamano y las dejadas de izquierda pegaba con el codo bloqueado, a 176°, y con la derecha a 158°. El sitio de
+    // la mano se cuenta ahora en brazos: el más corto la lleva esa parte más cerca del hombro, y el codo dobla lo mismo en los dos. SIN=__brazosDesiguales)
+    if (!globalThis.__brazosDesiguales) { const mayor = Math.max(L.LA[0] + L.LA[1], L.RA[0] + L.RA[1]), kS = (L1 + L2) / mayor; if (kS < 0.999) T.sub(Sh).multiplyScalar(kS).add(Sh); }
     // (en el contacto, la mano hacia donde la pone golpeContacto: delante de la cadera, camino del frontis)
     const K = pose[s + 'K']; if (K && K[3] > 0) T.lerp(_v.set(K[0], K[1], K[2]), K[3]);
     // (el codo no se cierra más de 150°: si la mano pide estar más cerca del hombro, se queda a esa distancia)
