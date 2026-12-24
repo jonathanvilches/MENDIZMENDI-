@@ -2300,7 +2300,15 @@ export class GlbChar {
     const mueve = this.sentado || /^(Run|Sprint|Walk|Paseo|Lateral|Shuffle|Back|Jog|Estirada|Jump|Land|Sienta|Levanta|Victoria)/.test(n)
       || !!this.oneShot?.golpe || /^(Jump|Land|Estirada|Victoria|Celebrate2|Celebrate3|Sad2|Sienta|Levanta|Hit|Saque|Gancho|Volea|Derecha|Izquierda|Golpe)/.test(os);
     // (y pegando, los pies del golpe: cada uno se queda donde pisa y da su paso —_geAncla, golpeEntero; 23 dic 2026—)
-    const enGolpe = this._ge ? Math.min(1, Math.max(0, this._geAncla || 0)) : 0;
+    // (SI EL GOLPE CAMBIA A MEDIAS —de brazo al tocar la pelota, o de idea dos décimas antes—, LOS PIES SIGUEN PLANTADOS —24 dic 2026, tools/prueba-ritmo.mjs R4
+    // y R5—: el golpe nuevo arranca con su peso a cero y, la décima que tarda en entrar, el anclaje se soltaba y volvía: el pie iba a donde lo pone la animación y
+    // regresaba —hasta 13 cm, a 33-40 m/s la rodilla—. Con un golpe que sustituye a otro, el anclaje del que se va hace de puente hasta que el nuevo llega a su
+    // altura, tres décimas y media como mucho. Al acabar un golpe sin otro detrás, como siempre. SIN=__sinPuentePies)
+    const egCrudo = this._ge ? Math.min(1, Math.max(0, this._geAncla || 0)) : 0, PU = this._puenteP || (this._puenteP = { ge: null, n: '', eg: 0, t: 0, v: 0 });
+    // (un golpe releva a otro: o es otro objeto —el que entra ya tocando— o es el mismo con otro nombre —el que cambia de idea armando—: golpeEntero)
+    if (this._ge !== PU.ge || (this._ge && this._ge.n !== PU.n)) { if (this._ge && PU.ge && PU.eg > 0.3 && !globalThis.__sinPuentePies) { PU.t = 0.35; PU.v = PU.eg; } else PU.t = 0; PU.ge = this._ge || null; PU.n = this._ge?.n || ''; }
+    if (PU.t > 0) { PU.t -= dt; if (egCrudo >= PU.v || !this._ge) PU.t = 0; }
+    const enGolpe = this._ge ? Math.max(egCrudo, PU.t > 0 ? PU.v * Math.min(1, PU.t / 0.1) : 0) : 0; PU.eg = enGolpe;
     const v = this.speed || 0, wq = Math.max(enGolpe, mueve ? 0 : Math.max(0, Math.min(1, 1 - (v - 0.45) / 0.35)) * (1 - Math.min(1, Math.max(0, this._gePiernas ?? 0) * 3)));
     const A = this._anc || (this._anc = { w: 0, pies: null, P: [new THREE.Vector3(), new THREE.Vector3()], Q: [new THREE.Quaternion(), new THREE.Quaternion()], paso: [null, null], hay: false,
       a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), d: new THREE.Vector3(), e: new THREE.Vector3(), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), q3: new THREE.Quaternion(), r0: new THREE.Vector3(), Y: new THREE.Vector3(0, 1, 0) });

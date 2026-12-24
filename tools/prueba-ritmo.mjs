@@ -125,7 +125,10 @@ async function caso([FPS, JIT, CAMBIA]) {
     return Ma.names?.rival || '';
   }, [ROTO, CAMBIA, +(process.env.GY || 1.0)]);
   // (se cuenta el tiempo con la pelota en juego)
-  const t1 = Date.now(); let s = 0; while (s < SEG && Date.now() - t1 < TOPE) s = await p.evaluate(([N, F, J]) => window.__corre(N, F, J), [40, FPS, JIT]);
+  // (LOS DOS CASOS DEL GOLPE QUE CAMBIA DE BRAZO, EL TRIPLE DE PARTIDO —24 dic 2026—: el tirón de pierna que quedaba —los pies se soltaban una décima al
+  // relevar un golpe a otro: glbChar.js, _anclaPies, el puente— salía una vez cada minuto o dos de ese juego, y con 14 s lo cazaba una pasada de cada cinco)
+  const SEG_C = CAMBIA === 1 || CAMBIA === 2 ? SEG * 3 : SEG, TOPE_C = CAMBIA === 1 || CAMBIA === 2 ? TOPE * 2.2 : TOPE;
+  const t1 = Date.now(); let s = 0; while (s < SEG_C && Date.now() - t1 < TOPE_C) s = await p.evaluate(([N, F, J]) => window.__corre(N, F, J), [40, FPS, JIT]);
   const D = await p.evaluate(() => window.__ritmo);
   if (FPS === CASOS[CASOS.length - 1][0] && !ROTO) { const R = await p.evaluate(SUELTOS); console.log(`cada movimiento, solo: ${R.n}, el peor cambio de golpe ${R.peor} m/s`); for (const k of ['R7', 'R8', 'R10']) if (R[k].length) M(`${k} ×${R[k].length}: ${R[k].slice(0, 6).join(' | ')}`); if (R.n < 60) M(`R7: solo ${R.n} movimientos, no vale como prueba`); }
   await p.close();
@@ -135,7 +138,7 @@ async function caso([FPS, JIT, CAMBIA]) {
   // normal. Que ninguno sea un latigazo ni un parpadeo grande, sí: arriba. Pendiente: la mano que deja de pegar tiembla a veces 1,5 cm)
   if (!CAMBIA) for (const w of ['you', 'rival']) if (D.temblor[w] > Math.max(4, D.s / 4)) M(`${nom} R4 temblor: ${w} ${D.temblor[w]} veces en ${D.s.toFixed(0)} s`);
   if (!CAMBIA) for (const w of ['you', 'rival']) if (D.brusco[w] > Math.max(3, D.juego / 5)) M(`${nom} R9 a tirones: ${w} ${D.brusco[w]} veces en ${D.juego.toFixed(0)} s de juego: ${D.bruscos.join(' | ')}`);
-  if (D.juego < Math.min(SEG, 6)) M(`${nom}: solo ${D.juego.toFixed(1)} s de juego, no vale como prueba`);
+  if (D.juego < Math.min(SEG_C, CAMBIA === 1 || CAMBIA === 2 ? 14 : 6)) M(`${nom}: solo ${D.juego.toFixed(1)} s de juego, no vale como prueba`);
 }
 // (de dos en dos, para no ahogar la máquina)
 for (let i = 0; i < CASOS.length; i += 2) await Promise.all(CASOS.slice(i, i + 2).map(c => caso(c).catch(e => M(`${c[0]}: no ha podido jugar (${String(e).slice(0, 160)})`))));
