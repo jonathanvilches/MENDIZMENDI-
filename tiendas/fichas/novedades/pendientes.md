@@ -42,3 +42,4 @@ antes ya va dentro.
 - (publicación 217) Movimientos más limpios: la rodilla ya no da saltos al pegar, el golpe alto se da con el cuerpo inclinado y, en el saque, la mano llega de verdad a la pelota.
 - (publicación 218) Con el móvil de mando, el menú, el descanso y la pelota salen con el mismo diseño que en la pantalla del partido.
 - (publicación 219) Con «Alto contraste», el menú, el descanso y la pelota salen de colores. Al echar la ficha, la imagen ya no da un bote. Y el partido va más fluido: sin parones de vez en cuando ni tirones al pegar.
+- (publicación 220) El partido va más fluido también en los primeros minutos: ya no hay pequeños parones la primera vez que saca cada pelotari o que un espectador se levanta.
