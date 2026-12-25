@@ -41,3 +41,4 @@ antes ya va dentro.
 - (publicación 216) El saque ya puede ser falta o pasa, como en el frontón; tu golpe a tope llega más lejos y, bien dado, al rebote; el marcador y los botones de arriba, más integrados y con color; el rival te pasa la pelota con la palma hacia arriba; y la charla con tu botillero en el descanso, con el diseño nuevo.
 - (publicación 217) Movimientos más limpios: la rodilla ya no da saltos al pegar, el golpe alto se da con el cuerpo inclinado y, en el saque, la mano llega de verdad a la pelota.
 - (publicación 218) Con el móvil de mando, el menú, el descanso y la pelota salen con el mismo diseño que en la pantalla del partido.
+- (publicación 219) Con «Alto contraste», el menú, el descanso y la pelota salen de colores. Al echar la ficha, la imagen ya no da un bote. Y el partido va más fluido: sin parones de vez en cuando ni tirones al pegar.
