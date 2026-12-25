@@ -18,7 +18,7 @@ import { preparaGiros, mueveGiros } from './girosCuerpo.js';
 import { espaldaEnV, espaldaMusculos, pantalonLiso } from './espaldaCuerpo.js';   // (y sus clavículas y huesos de giro)
 import { arrugasAxila, pielArrugas } from './arrugasAxila.js';   // (y las arrugas de la camiseta en las axilas)
 import { camisetaReal } from './camisetaReal.js';   // (y su camiseta, dibujada píxel a píxel)
-import { sinCabeza } from '../pelota/sinCabeza.js';   // (el cuerpo nuevo: las manos fuera de la cabeza, dentro de su ajuste; armSwing)
+import { sinCabeza, preparaCabeza } from '../pelota/sinCabeza.js';   // (el cuerpo nuevo: las manos fuera de la cabeza, dentro de su ajuste; armSwing)
 import { QUALITY } from '../util/quality.js';
 import { makeBlob } from '../util/blob.js';   // (la sombra redonda del cuerpo: _ponSombras)
 
@@ -4567,6 +4567,10 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     return t;
   };
   const _pgH = new THREE.Vector3(), _pgT = new THREE.Vector3(), _pgF = new THREE.Vector3();
+  // (LO QUE SE MIDE UNA VEZ, MEDIDO AL CARGAR —26 dic 2026; el autor: «Mejora rendimiento y fluidez en los golpes y movimientos»—: los puntos de cada mano,
+  // las palmas y el volumen de la cabeza se medían la primera vez que hacían falta —el primer saque, la primera mano arriba—, en mitad del juego: 15 y
+  // 20-30 ms de imagen parada, medido. El partido lo pide al cargar: game/fronton.js, preparaPiel)
+  char.calienta = () => { try { puntos('R'); puntos('L'); palma(); palmaL(); } catch (e) { /* al usarlo */ } try { preparaCabeza(THREE, char.root); } catch (e) { /* al usarlo */ } };
   char.pegaAMano = (Bc, r, lado) => {
     const K = lado === 'L' ? IKL : IKR, L = puntos(lado), pal = lado === 'L' ? palmaL() : palma(); if (!K || !L) return -1;   // (-1: no se puede; 0: ya la toca)
     char.root.updateMatrixWorld(true);

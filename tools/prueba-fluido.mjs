@@ -14,8 +14,15 @@
 //    ventana, y las demás medidas —cajas, anchos, estilos calculados— no pasan de una cada diez pasos (cada una obliga al navegador a recolocar la página:
 //    el ancho de la ventana se leía en cada imagen, y cada golpe y cada tanto pedían varias. util/ventana.js, hud.js, fitlabel.js. __mideYa: como antes,
 //    salvo el ancho de la ventana)
+//  · U5 LAS MANOS DENTRO DEL CUERPO, MEDIDAS IGUAL Y CON MENOS TRABAJO (26 dic 2026): la medida con la que los jueces, los botilleros y los pelotaris sacan las
+//    manos del cuerpo costaba de 8 a 36 ms cada vez, dos o tres veces por segundo y figura. La de ahora —una rejilla por mano— tiene que dar lo mismo que la
+//    de antes en las mismas figuras y posturas —cada parte de cada mano, a menos de una décima de milímetro; «se mete» o «no se mete», igual— y con menos
+//    del 70 % de sus comparaciones (game/fronton.js, manosDentro y manosDentroMapa. __manosMapa: la de antes)
+//  · U6 NADA SE CALCULA POR PRIMERA VEZ EN MITAD DEL PARTIDO (26 dic 2026): al acabar la carga, cada pelotari tiene ya hecha su piel, medidos su cabeza y los
+//    puntos de sus manos; y la grada no prepara ninguna malla en mitad de un rayo (eran 15, 20-30 y hasta 85 ms de imagen parada la primera vez que hacía
+//    falta cada cosa. fronton.js, preparaPiel; glbChar.js, char.calienta; crowdAnim.js, preparaRayos. __pielTarde, __rayoTarde: como antes)
 // Uso: node tools/prueba-fluido.mjs [carpeta]   URL=http://127.0.0.1:5190 (la web compilada). Unos 3 minutos. Acaba con «mal []» y «errores []».
-//      SIN=__camFichaCorta,__lodAntes,__rayoLento,__mideYa: con el juego como antes; tiene que salir MAL
+//      SIN=__camFichaCorta,__lodAntes,__rayoLento,__mideYa,__manosMapa,__pielTarde,__rayoTarde: con el juego como antes; tiene que salir MAL
 import { chromium } from 'playwright-core'; import { mkdirSync } from 'fs';
 const OUT = process.argv[2] || '/tmp/prueba-fluido', BASE = process.env.URL || 'http://127.0.0.1:5190', SIN = (process.env.SIN || '').split(',').filter(Boolean);
 mkdirSync(OUT, { recursive: true });
@@ -28,6 +35,10 @@ await p.goto(BASE + '/?app=pilota', { timeout: 300000 }); await p.waitForSelecto
 await p.waitForSelector('.pm-pant', { timeout: 300000 }); await p.waitForTimeout(1500); await p.evaluate(() => document.querySelector('.pm-pant [data-tab=jugar]')?.click()); await p.waitForTimeout(400); await p.evaluate(() => document.querySelector('[data-a=libre]')?.click());
 await p.waitForFunction(() => { const q = (s) => document.querySelector(s); for (const s of ['.lg-root:not(.out) .c3-jugar', '[data-mat-go]', '[data-pel-go]', '[data-a=ok]']) if (q(s)) { q(s).click(); break; } return !!window.__game?.pelotaMatch?.o?.you?.rig?.char?.golpes; }, null, { timeout: 300000, polling: 300 });
 console.log('partido cargado', seg());
+// (U6, lo primero: lo que tiene que estar ya hecho al acabar la carga)
+{ const u6 = await p.evaluate(() => { const Ma = window.__game.pelotaMatch, R = []; for (const w of ['you', 'rival']) { const r = Ma.o[w]?.rig?.char?.root, u = r?.userData || {}; R.push({ w, piel: u._piel !== undefined, cabeza: u.cabRT !== undefined }); } return R; });
+  console.log('U6: al cargar · ' + u6.map(x => `${x.w}: piel ${x.piel ? 'hecha' : 'sin hacer'}, cabeza ${x.cabeza ? 'medida' : 'sin medir'}`).join(' · '));
+  for (const x of u6) { if (!x.piel) M(`U6: al acabar la carga, la piel de ${x.w} está sin hacer: se hará en mitad del partido`); if (!x.cabeza) M(`U6: al acabar la carga, la cabeza de ${x.w} está sin medir: se medirá en mitad del partido`); } }
 
 // ---- 1) la salida, a mano y deprisa, hasta que la ficha está en la mano y la cámara encima; se echa y se mira la cámara imagen a imagen (U1) ----
 // (todo en el mismo rato de página: si no se toca, a los 4,2 s de reloj la echa el juez)
@@ -92,6 +103,20 @@ if (!u3) M('U3: no se encuentra la grada: la prueba no prueba nada');
 else { console.log(`U3: imágenes en que la grada lanza rayos: ${u3.con} · triángulos probados en la que más: ${u3.peor} (en total ${u3.total})${u3.rapido ? '' : ' · sin el rayo rápido'}`);
   if (!u3.con) M('U3: ningún espectador ha mirado si podía salir (ni un rayo): la prueba no prueba nada');
   if (u3.peor > 60000) M(`U3: la grada prueba ${u3.peor} triángulos con sus rayos en una sola imagen: la imagen se para`); }
+{ const t = await p.evaluate(() => window.__rayos ? window.__rayos.tarde : -1);
+  if (t < 0) M('U6: no se puede saber si la grada prepara mallas en mitad de un rayo (falta el contador): la prueba no prueba nada'); else { console.log(`U6: mallas preparadas en mitad de un rayo: ${t}`); if (t > 0) M(`U6: la grada ha preparado ${t} mallas en mitad de un rayo, con el partido en marcha: se preparan al cargar`); } }
+// (U5: las dos medidas de las manos, con las mismas figuras en las mismas posturas, a lo largo de veinte segundos de partido)
+const u5 = await p.evaluate(() => { const rt = window.__rt, G = window.__game; if (!G.pelotaMide?.manos) return null; const figs = []; (G.altScene || rt.scene).traverse(o => { if (o.userData && o.userData._piel) figs.push(o); });
+  let n = 0, partes = 0, distintas = 0, siNo = 0, peor = 0, dentro = 0, cA = 0, cB = 0; rt.active = false;
+  try { for (let v = 0; v < 40; v++) { for (let i = 0; i < 30; i++) window.__paso(1 / 60);
+    for (const o of figs) { let ve = true; for (let q = o; q; q = q.parent) if (!q.visible) { ve = false; break; } if (!ve) continue; const R = G.pelotaMide.manos(o); if (!R || !R.ahora || !R.antes) continue; n++; cA += R.compAhora; cB += R.compAntes; let d0 = false;
+      for (const s of ['Left', 'Right']) for (const k of ['palma', 'Thumb', 'Index', 'Middle', 'Ring', 'Pinky']) { const a = R.ahora[s][k], b = R.antes[s][k], d = Math.abs(a - b); partes++; if (d > 1e-4) distintas++; if ((a > 0.002) !== (b > 0.002)) siNo++; if (d > peor) peor = d; if (b > 0.002) d0 = true; } if (d0) dentro++; } } } finally { rt.active = true; }
+  return { figs: figs.length, n, partes, distintas, siNo, peor, dentro, cA, cB }; });
+if (!u5) M('U5: no se pueden comparar las dos medidas de las manos (falta G.pelotaMide): la prueba no prueba nada');
+else { console.log(`U5: ${u5.figs} figuras, ${u5.n} medidas (${u5.dentro} con alguna mano dentro), ${u5.partes} partes de mano · distintas ${u5.distintas} (la mayor diferencia ${(u5.peor * 1000).toFixed(3)} mm) · «se mete» en una y no en la otra: ${u5.siNo} · comparaciones: ahora ${u5.cA}, antes ${u5.cB} (${u5.cB ? Math.round(100 * u5.cA / u5.cB) : '-'} %)`);
+  if (u5.n < 40 || u5.dentro < 5) M(`U5: pocas medidas (${u5.n}, ${u5.dentro} con alguna mano dentro): la prueba no prueba nada`);
+  if (u5.distintas || u5.siNo) M(`U5: la medida de las manos no da lo mismo que la de antes: ${u5.distintas} partes distintas de ${u5.partes} (hasta ${(u5.peor * 1000).toFixed(2)} mm), ${u5.siNo} en que una dice que se mete y la otra no`);
+  if (u5.cB && u5.cA > u5.cB * 0.7) M(`U5: la medida de las manos hace ${Math.round(100 * u5.cA / u5.cB)} % de las comparaciones de la de antes: tiene que quedarse por debajo del 70 %`); }
 await p.waitForTimeout(1500); await p.screenshot({ path: `${OUT}/3-partido.jpg`, type: 'jpeg', quality: 80 });
 console.log('mal', JSON.stringify(mal)); console.log('errores', JSON.stringify(errores.slice(0, 8))); console.log('tiempo', seg(), 's');
 await b.close(); process.exit(mal.length || errores.length ? 1 : 0);

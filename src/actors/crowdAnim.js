@@ -16,7 +16,7 @@ import { GlbChar, loadMeshy, MESHY_GAIT, sharpMap } from './glbChar.js';
 import { figure, nFigs, cabezaPublico, cuadrillaDe, reparte, jovenes, nuevasCuadrillas, pintaCamiseta, CAMI_GLSL, CAMI_COL, camiUniforms, CUADRILLA_PILOTA, TINTE_GLSL, TINTE_VERT, TINTE_VERT_MAIN, tinteUniforms, cargaTinte } from './crowdSprites.js';
 import { crowd3d, pixels, conPiel, LUZ_PROPIA } from './crowd3d.js';
 import { QUALITY } from '../util/quality.js';
-import { primerChoque } from '../util/rayoRapido.js';
+import { primerChoque, preparaRayos } from '../util/rayoRapido.js';
 
 const FPS = 15, FPS_QUIETO = 5;   // cuadros guardados por segundo (entre uno y otro, la mezcla la hace el sombreador)
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
@@ -1081,14 +1081,20 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
     // (y de cada malla, solo los triángulos de por donde pasa: util/rayoRapido.js. Antes, todos, y cada salida paraba la imagen 400 ms. 25 dic 2026)
     return L.length ? primerChoque(L, o, d, far, rc) : null;
   }
+  // (las mallas contra las que se mira, con su caja; y sus triángulos, repartidos en cajas para los rayos —util/rayoRapido.js—. Se hace al cargar
+  // —group.preparaRayos, desde el partido— y no la primera vez que un espectador mira su fila: medido, 85 ms de imagen parada en pleno peloteo. 26 dic 2026)
+  function listaSolidos(raiz) {
+    raizS = raiz; const mios = new Set(); group.traverse(o => mios.add(o)); solidos = []; cajas = []; raiz.updateMatrixWorld(true);
+    raiz.traverse(o => { if (!o.isMesh || mios.has(o) || o.isSkinnedMesh || o.isSprite || o.isPoints || o.isLine) return;
+      const m = Array.isArray(o.material) ? o.material[0] : o.material; if (m && m.transparent && m.opacity < 0.3) return;
+      const bb = new THREE.Box3(); if (o.isInstancedMesh) { o.computeBoundingBox(); bb.copy(o.boundingBox); } else { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); bb.copy(o.geometry.boundingBox); }
+      bb.applyMatrix4(o.matrixWorld); solidos.push(o); cajas.push(bb); });
+    if (!globalThis.__rayoTarde) preparaRayos(solidos);
+  }
   function hueco(i, lado, dbg = null) {
     let raiz = group; while (raiz.parent) raiz = raiz.parent;
     if (raiz === group) return 0;   // (aún fuera de la escena: no se sabe, así que no anda)
-    if (raizS !== raiz) { raizS = raiz; const mios = new Set(); group.traverse(o => mios.add(o)); solidos = []; cajas = []; raiz.updateMatrixWorld(true);
-      raiz.traverse(o => { if (!o.isMesh || mios.has(o) || o.isSkinnedMesh || o.isSprite || o.isPoints || o.isLine) return;
-        const m = Array.isArray(o.material) ? o.material[0] : o.material; if (m && m.transparent && m.opacity < 0.3) return;
-        const bb = new THREE.Box3(); if (o.isInstancedMesh) { o.computeBoundingBox(); bb.copy(o.boundingBox); } else { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); bb.copy(o.geometry.boundingBox); }
-        bb.applyMatrix4(o.matrixWorld); solidos.push(o); cajas.push(bb); }); }
+    if (raizS !== raiz) listaSolidos(raiz);
     group.updateMatrixWorld();
     const s = spots[i], yr = s[3], fx = Math.sin(yr), fz = Math.cos(yr), sc = kI[i] * height / 1.5, DEL = Math.max(DELANTE, (F[figs[i]].avanza || 0) * sc);
     _w.set(0, 0, 0); group.localToWorld(_w); _d.set(Math.cos(yr) * lado, 0, -Math.sin(yr) * lado); group.localToWorld(_d).sub(_w).normalize();
@@ -1227,7 +1233,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
       if (pz[i]) { paseo(i, t); if (out[2] === -2) continue; } else cuadro(i, t);
       const a = im.userData.anim.array, j = im.count * 3; a[j] = out[0]; a[j + 1] = out[1]; a[j + 2] = out[2];
       const qe = im.userData.eq.array, je = im.count * 4, ce = pinta ? (F[figs[i]].ropa ? EQC_PILOTA : EQC)[equipo[i]] : null; if (ce) { qe[je] = ce.r; qe[je + 1] = ce.g; qe[je + 2] = ce.b; qe[je + 3] = 1; } else qe[je + 3] = 0;
-      im.userData.tin.array.set(tin.subarray(i * 3, i * 3 + 3), im.count * 3);
+      { const ta = im.userData.tin.array, jt = im.count * 3; ta[jt] = tin[i * 3]; ta[jt + 1] = tin[i * 3 + 1]; ta[jt + 2] = tin[i * 3 + 2]; }   // (número a número: con subarray, una vista nueva de memoria por espectador y por imagen)
       { const am = im.userData.mir.array, jm = im.count * 2; am[jm] = pz[i] ? 0 : vari[i] >= 3 ? 0.12 : atn[i * 2]; am[jm + 1] = atn[i * 2 + 1]; }   // (el que anda mira por dónde va; el que habla, al de al lado)
       tc.setRGB(luz[i], luz[i], luz[i]); im.setColorAt(im.count, tc);
       if (pz[i] && (donde[0] || donde[1] || donde[2])) { const s = spots[i], yr = s[3], fx = Math.sin(yr), fz = Math.cos(yr), rx = Math.cos(yr), rz = -Math.sin(yr), y0 = yawI[i] + (yr - yawI[i]) * Math.min(1, Math.abs(donde[2]));   // (por el eje de su fila: ver hueco)
@@ -1242,6 +1248,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
   // (todos: casi toda la grada en pie, en un buen tanto)
   group.cheer = (on, lado = null, len = 1.6, todos = false) => { if (resp) { resp.cheer(on, lado, len); return; } if (on) { pend = Math.max(pend || 0, len); pendTodos ||= todos; if (lado === 'rojo' || lado === 'azul') pendLado = lado; } };
   group.pasea = (tipo = 'va') => { forzado = tipo; proximo = 0; };
+  group.preparaRayos = () => { let raiz = group; while (raiz.parent) raiz = raiz.parent; if (raiz !== group && raizS !== raiz) listaSolidos(raiz); };
   // (para las pruebas: cuántos celebran ahora en pie, cuántos de ellos saltando y cuántos aplauden sentados)
   let tUlt = 0; group.celebra = () => { let pie = 0, salta = 0, sent = 0; for (let i = 0; i < n; i++) if (ini[i] >= 0 && tUlt < fin[i]) { if (tipo[i] === 3) sent++; else { pie++; if (tipo[i] === 1) salta++; } } return { n, pie, salta, sent }; };
   // (adónde mira: la pelota —en el mundo—, cada fotograma; las cabezas la siguen con algo de retraso y sin saltos, como los botilleros)

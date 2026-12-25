@@ -84,6 +84,9 @@ function apunta(T, b, c, dir, S) {
 // sin volver a colocar el codo. Medido en la estirada, con el brazo estirado por delante junto a la cabeza: recolocar sus dos
 // huesos dobla mucho el codo por un centímetro de más o de menos —un brazo recto está en el límite—, y de una imagen a otra el
 // antebrazo saltaba 137 grados por imagen². Girando desde el hombro, lo que se aparta crece con lo que se mete, sin saltos)
+/** El volumen de la cabeza de esta figura, medido ya —al cargar el partido—: si no, se mide la primera vez que una mano sube por encima de los hombros,
+ *  en mitad del juego, y esa imagen tardaba 20-30 ms (medido). 26 dic 2026 */
+export function preparaCabeza(T, obj) { const B = huesos(obj); if (B) volumen(T, obj, B.Head); }
 export function sinCabeza(T, obj, { suelo = false, hombro = false } = {}) {
   const B = huesos(obj); if (!B) return 0;
   const S = obj.userData.sinCabS ||= { a: new T.Vector3(), b: new T.Vector3(), q: new T.Quaternion(), q2: new T.Quaternion(), q3: new T.Quaternion(), sh: new T.Vector3(), e: new T.Vector3(), w: new T.Vector3(), t: new T.Vector3(), lo: new T.Vector3(), sale: new T.Vector3(), tmp: new T.Vector3(), q4: new T.Vector3(), hm: new T.Matrix4(), hmInv: new T.Matrix4(), dl: new T.Vector3(), pole: new T.Vector3(), dir: new T.Vector3(), el: new T.Vector3() };
