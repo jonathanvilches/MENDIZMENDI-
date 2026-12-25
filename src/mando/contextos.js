@@ -121,7 +121,8 @@ function futbolVivo(c) {
 function pelotaViva(c) {
   const d = document.querySelector('.pel-root .pr-desc'), bo = document.querySelector('.pel-root .pr-bola'), b = { ...c.b }, n = {}, on = {};
   if (d && !d.hidden && !d.disabled) { b[3] = ['Descanso', 'r', 'descanso']; n[3] = d.querySelector('.pr-n')?.textContent.trim() || ''; on[3] = d.classList.contains('pedido'); }
-  if (bo && !bo.hidden && bo.querySelector('.pr-op:not(:disabled)')) b[5] = ['Pelota', 'b', 'pelota'];
+  // (y con el nombre de la que está puesta, como en su botón de la pantalla; 25 dic 2026)
+  if (bo && !bo.hidden && bo.querySelector('.pr-op:not(:disabled)')) { b[5] = ['Pelota', 'b', 'pelota']; n[5] = bo.querySelector('.pr-bnom')?.textContent.trim() || ''; }
   // (y cuál va en la esquina, GOLPE o ESPRINT: Ajustes de Herri Pilota, «Botón de la esquina»)
   let esq = 'esprint'; try { esq = localStorage.getItem(clave('pelota-esquina')) === 'golpe' ? 'golpe' : 'esprint'; } catch (e) { /* de serie, el esprint */ }
   return { ...c, b, n, on, esq };
