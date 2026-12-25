@@ -316,6 +316,8 @@ const deArriba = (c = C) => [...(c.arriba || []), 4, 5, 8, 9].filter((i, n, L) =
 function pintaArriba(top) {
   const sup = $('#sup'); for (const x of sup.children) if (pulsados.has(x)) { envia(pulsados.get(x)); pulsados.delete(x); }
   sup.innerHTML = ''; $('#top').classList.toggle('fila', top.length > 3);
+  // (en la pelota, como los de su pantalla: un bloque con los colores del juego; index.html, #sup.depel —«pel» a secas es la clase de los botones de golpe—)
+  { const pel = C.estilo === 'pelota'; sup.classList.toggle('depel', pel); $('#top').classList.toggle('depel', pel); }
   for (const i of top) { const x = sis(i); sup.appendChild(x); enlaza(x, bt(i, 1), bt(i, 0)); }
 }
 function pinta() {
