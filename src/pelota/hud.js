@@ -1,6 +1,7 @@
 // Interfaz del partido (DOM): marcador, avisos del juez y del kantari, consejos, joystick y botones.
 // Todo lleva el prefijo «pel-» y se coloca sin solaparse en móvil (vertical y horizontal) y escritorio.
 import { fitCircle, fitCircles } from '../ui/fitlabel.js';
+import { VENTANA } from '../util/ventana.js';
 import { esc } from '../util/html.js';
 import { rondaGrande } from './rules.js';
 export { rondaGrande };
@@ -1039,7 +1040,15 @@ body.alto-contraste .pel-top{background:#160736;border-top-color:#cdb8ff;box-sha
 .pr-op svg{width:24px;height:24px}.pr-op b{font:800 var(--fs-sm)/1.1 var(--f-cond,'MZ Texto'),sans-serif}.pr-op small{font:700 var(--fs-xs)/1 var(--f-cond,'MZ Texto'),sans-serif;color:#cbbff0}
 .pr-op[aria-checked="true"]{background:linear-gradient(100deg,#d81fa0,#7b2ff7)}.pr-op[aria-checked="true"] small{color:#ffe7a8}
 .pr-op:disabled{cursor:default}.pr-op:disabled:not([aria-checked="true"]){opacity:.5}
-body.alto-contraste .pr-b{background:#0b0e12;box-shadow:inset 0 0 0 1px #fff}body.alto-contraste .pr-bhoja{background:#1d0a45;border:2px solid #cdb8ff}
+/* (CON ALTO CONTRASTE, TAMBIÉN DE COLORES —25 dic 2026; el autor, con una captura de su móvil: «Sigue saliendo mal el menú», «Sale negro», «Deberían ser de
+   colores»—. Él juega con Ajustes › Alto contraste, y aquí seguía la regla de cuando la barra era negra: el menú y el descanso, negros con un filo blanco, y
+   solo la pelota abierta en rosa. Todas las pruebas miraban el juego sin ese ajuste. Ahora, como dice util/accesible.js —«sin perder los morados del juego»—: los
+   mismos colores, un tono más hondos —la letra blanca a más de 6:1 y el número de oro a más de 5:1—, y el filo claro. Lo vigila prueba-botones, con y sin él) */
+body.alto-contraste .pr-b{background:linear-gradient(180deg,#4b27c8,#3a1aa6);box-shadow:inset 0 0 0 1.5px #fff}
+body.alto-contraste .pel-menu .pm-btn{background:linear-gradient(180deg,#4526bd,#30138f)}body.alto-contraste .pr-bbtn{background:linear-gradient(100deg,#b01c93,#6522e0)}
+body.alto-contraste :is(.pr-b:active,.pel-menu.on .pm-btn,.pr-bola.on .pr-bbtn){background:linear-gradient(100deg,#c01a8f,#6a25e6)}
+body.alto-contraste .pr-desc.pedido{background:#ffd36a;color:#1a1204}
+body.alto-contraste .pr-bhoja{background:#1d0a45;border:2px solid #cdb8ff}
 /* (el menú del partido es la ventana de pausa de src/ui/pausa.js: centrada sobre el partido, con sus filas) */
 .pm-hoja{display:none}.pel-menu.on .pm-hoja{display:grid}
 .pz-k{flex:none;display:grid;place-items:center;min-width:28px;height:28px;padding:0 8px;border-radius:6px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.06);font:800 var(--fs-xs)/1 var(--f-cond,'MZ Texto'),sans-serif;color:#e6def7}
@@ -1056,6 +1065,18 @@ export function pelotaStyle() { if (!document.getElementById('pel-style')) { con
 export const X_ICON = trazo('close');
 const PAUSA = trazo('menu');   // (tres rayas: es el menú del partido, no una pausa; el autor, 23 dic 2026: «prefiero que sea como una especie de menú»)
 
+// (UNA ANIMACIÓN VUELVE A EMPEZAR SIN RECOLOCAR LA PÁGINA —25 dic 2026; el autor: «Mejora rendimiento y fluidez en los golpes y movimientos»—. Para que un
+// rótulo rebote otra vez se le quita la clase, se obliga al navegador a darse por enterado y se le vuelve a poner. Se hacía con `void el.offsetWidth`,
+// que además de los estilos le hace recolocar toda la página en mitad del paso del juego: medido, 6 ms en cada golpe y 11 ms al acabar cada tanto, en un
+// ordenador. Para volver a empezar basta con que calcule los estilos: se le pide un estilo ya calculado, que no recoloca nada. __mideYa: como antes)
+const otraVez = (el) => { if (globalThis.__mideYa) void el.offsetWidth; else void getComputedStyle(el).opacity; };
+// (y los rótulos de cada golpe —el nombre del golpe, la nota y la barra del súper—, sin pedirle nada al navegador: la clase se quita y se vuelve a poner
+// dos imágenes después, cuando él ya ha visto el rótulo sin ella. Calcular los estilos en el momento, aun sin recolocar, eran 6 ms por golpe. fuera: la
+// quita y, si estaba pendiente de ponerse, ya no se pone)
+const luego = (el, cls = 'on') => { const R = el._lg ||= {}; el.classList.remove(cls); if (R[cls]) cancelAnimationFrame(R[cls]);
+  if (globalThis.__mideYa) { R[cls] = 0; void el.offsetWidth; el.classList.add(cls); return; }
+  R[cls] = requestAnimationFrame(() => { R[cls] = requestAnimationFrame(() => { R[cls] = 0; el.classList.add(cls); }); }); };
+const fuera = (el, cls = 'on') => { if (!el) return; const R = el._lg; if (R?.[cls]) { cancelAnimationFrame(R[cls]); R[cls] = 0; } el.classList.remove(cls); };
 export class PelotaHud {
   constructor(container, txt, names, touch, cols = { you: 'azul', rival: 'rojo' }) {
     this.txt = txt; this.touch = touch;
@@ -1106,12 +1127,19 @@ export class PelotaHud {
     // Antes el del lado más largo salía con puntos suspensivos)
     // (el ancho entero de cada nombre, con una copia suelta: con los puntos suspensivos, el navegador da por ancho del texto
     // el de su caja)
-    const entero = (x) => { const c = x.cloneNode(true); c.style.cssText = 'position:absolute;visibility:hidden;flex:none;width:auto;overflow:visible;text-overflow:clip'; x.parentElement.appendChild(c); const w = c.getBoundingClientRect().width; c.remove(); return w; };
-    this.nombres = () => { const L = [...r.querySelectorAll('.ps-cab span')]; L.forEach(x => { x.style.fontSize = ''; });
-      const k = Math.min(1, ...L.map(x => { const caja = x.getBoundingClientRect().width, w = entero(x); return caja > 0 && w > caja + 0.5 ? caja / w : 1; }));
-      if (k < 1) { const fz = Math.max(11, parseFloat(getComputedStyle(L[0]).fontSize) * k); L.forEach(x => { x.style.fontSize = `${Math.floor(fz * 10) / 10}px`; }); } };
-    requestAnimationFrame(this.nombres); document.fonts?.ready?.then(() => this.nombres());
-    fitCircles(r.querySelector('.pel-btns')); this.onFit = () => { fitCircles(r.querySelector('.pel-btns')); this.nombres(); }; addEventListener('resize', this.onFit);
+    // (UNA SOLA VUELTA DE MEDIDAS —25 dic 2026; el autor: «Mejora rendimiento y fluidez en los golpes y movimientos»—: antes se escribía y se medía cuatro
+    // veces seguidas —quitar la letra, medir la caja, poner la copia, medirla, quitarla, y otra vez con el otro nombre—, y cada medida obliga al
+    // navegador a recolocar la página: 15 ms al acabar cada tanto, medido en un ordenador. Ahora, primero todo lo que se escribe —la letra y las dos
+    // copias— y después todo lo que se mide. __mideYa: como antes)
+    const copia = (x) => { const c = x.cloneNode(true); c.style.cssText = 'position:absolute;visibility:hidden;flex:none;width:auto;overflow:visible;text-overflow:clip'; x.parentElement.appendChild(c); return c; };
+    const entero = (x) => { const c = copia(x), w = c.getBoundingClientRect().width; c.remove(); return w; };
+    this.nombres = () => { const L = [...r.querySelectorAll('.ps-cab span')]; if (!L.length) return; L.forEach(x => { x.style.fontSize = ''; });
+      let k, fz0 = 0;
+      if (globalThis.__mideYa) { k = Math.min(1, ...L.map(x => { const caja = x.getBoundingClientRect().width, w = entero(x); return caja > 0 && w > caja + 0.5 ? caja / w : 1; })); if (k < 1) fz0 = parseFloat(getComputedStyle(L[0]).fontSize); }
+      else { const C = L.map(copia); k = Math.min(1, ...L.map((x, i) => { const caja = x.getBoundingClientRect().width, w = C[i].getBoundingClientRect().width; return caja > 0 && w > caja + 0.5 ? caja / w : 1; })); if (k < 1) fz0 = parseFloat(getComputedStyle(L[0]).fontSize); C.forEach(c => c.remove()); }
+      if (k < 1) { const fz = Math.max(11, fz0 * k); L.forEach(x => { x.style.fontSize = `${Math.floor(fz * 10) / 10}px`; }); } };
+    requestAnimationFrame(this.nombres); document.fonts?.ready?.then(() => { this.nombres(); this._scH = 0; fitCircles(r.querySelector('.pel-btns')); });
+    fitCircles(r.querySelector('.pel-btns')); this.onFit = () => { this._scH = 0; this._tam = null; fitCircles(r.querySelector('.pel-btns')); this.nombres(); }; addEventListener('resize', this.onFit);
     this.callT = 0; this.qT = 0;
     // el menú: al tocar su botón se abre y el partido se para (onMenu); al elegir algo o tocar fuera, se cierra y sigue.
     // Con el descanso empezado se abre solo, con «Seguir», sin parar el partido (el minuto de descanso corre)
@@ -1206,7 +1234,7 @@ export class PelotaHud {
     let c = this.root.querySelector('.pel-rey');
     if (!html) { c?.classList.remove('on'); return; }
     if (!c) { c = document.createElement('div'); c.className = 'pel-rey'; c.setAttribute('role', 'status'); c.setAttribute('aria-live', 'polite'); this.root.appendChild(c); }
-    c.innerHTML = html; void c.offsetWidth; c.classList.add('on');
+    c.innerHTML = html; otraVez(c); c.classList.add('on');
     if (this.autorT > 0) this.autorT = 0.01;   // (el rótulo de quién ha hecho el tanto, fuera ya: salía debajo, a medio irse)
   }
   setNames(you, rival) { const a = this.root.querySelector('[data-side=you] span'), b = this.root.querySelector('[data-side=rival] span'); if (a) a.textContent = short(you); if (b) b.textContent = short(rival); }
@@ -1215,7 +1243,7 @@ export class PelotaHud {
       const el = this.$(`[data-pel-n=${k}]`), antes = Number(el.textContent), side = el.closest('.pel-side');
       el.textContent = v;
       // (al sumar, la cifra salta y su lado se ilumina: el marcador de la tele)
-      if (Number.isFinite(+v) && v !== '' && +v > antes) { el.classList.remove('sube'); side.classList.remove('gana'); void el.offsetWidth; el.classList.add('sube'); side.classList.add('gana'); }
+      if (Number.isFinite(+v) && v !== '' && +v > antes) { luego(el, 'sube'); luego(side, 'gana'); }
     }
     for (const el of this.root.querySelectorAll('.pel-serve')) el.classList.toggle('on', el.dataset.pelS === server);
     if (mid != null) this.$('[data-pel-mid]').textContent = mid;
@@ -1243,6 +1271,9 @@ export class PelotaHud {
     if (m && m.width > 0 && a.right > m.left - 12 && a.left < m.right + 12 && a.top < m.bottom + 12) c.style.top = `${Math.round(enCss(m.bottom - R.top) + 12)}px`;
   }
   /** La ficha de encima de tu pelotari: x, y, en píxeles de la pantalla del partido (null la quita); col, tu color */
+  /** El ancho y el alto del marcador, en sus propias medidas, sin pedírselos al navegador en cada imagen —cada vez le obliga a recolocar la página—:
+   *  solo cambian con la ventana (util/ventana.js). 25 dic 2026 */
+  tam() { const T = this._tam; if (T && T[2] === VENTANA.w && T[3] === VENTANA.h) return T; const w = this.root.clientWidth, h = this.root.clientHeight; if (!w) return [w, h]; return (this._tam = [w, h, VENTANA.w, VENTANA.h]); }
   sobre(x, y, col) {
     const el = this._sob ||= this.$('.pel-sobre'); if (!el) return;
     if (x == null) { if (this._sobOn) { this._sobOn = false; el.classList.remove('on'); } return; }
@@ -1256,12 +1287,12 @@ export class PelotaHud {
   tanto(title, o = {}) {
     const top = this.$('.pel-top'), b = this.$('.pel-tanto'), a = this.$('.pel-autor'), rojo = o.col === 'rojo';
     b.querySelector('b').textContent = title;
-    b.className = 'pel-tanto' + (o.lado === 'rival' ? ' der' : '') + (rojo ? ' rojo' : ''); top.classList.remove('tantea'); void b.offsetWidth; b.classList.add('on'); top.classList.add('tantea');
+    b.className = 'pel-tanto' + (o.lado === 'rival' ? ' der' : '') + (rojo ? ' rojo' : ''); luego(b); luego(top, 'tantea');
     a.querySelector('.pa-carta').innerHTML = o.carta || ''; a.querySelector('small').textContent = o.sobre || ''; a.querySelector('.pa-tx b').textContent = short(o.nombre || '');
     a.querySelector('em').innerHTML = o.racha ? `${LLAMA}<span>${esc(o.racha)}</span>` : '';
     a.className = 'pel-autor on' + (rojo ? ' rojo' : '');
     // (el aviso grande y el nombre del golpe, fuera: el tanto ya lo cuenta el marcador)
-    this.$('.pel-call').classList.remove('on'); this.callT = 0; this.gT = 0; this._g?.classList.remove('on');
+    this.$('.pel-call').classList.remove('on'); this.callT = 0; this.gT = 0; fuera(this._g);
     this.autorT = o.secs || 2.8; this.root.classList.add('calling');
   }
   /** El rótulo de los comentarios, solo con los subtítulos puestos (comenta.js): c = { rol, texto, r ('n' narra, 'e' explica) }; null lo quita.
@@ -1272,22 +1303,24 @@ export class PelotaHud {
     if (this.comT > 0 && this.comVisto < 2.4) { this.comSig = c; return; }
     this.comVisto = 0; el.className = 'pel-com ' + (c.r === 'e' ? 'e' : 'n');
     el.innerHTML = `<i class="pc-q" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zm-6 9a6 6 0 0 0 5 5.9V21h2v-3.1A6 6 0 0 0 18 12h-2a4 4 0 0 1-8 0z" fill="currentColor"/></svg></i><b>${esc(c.rol)}</b><p>${esc(c.texto)}</p>`;
-    void el.offsetWidth; el.classList.add('on'); this.comT = Math.min(6, 2.6 + c.texto.length / 30);
+    otraVez(el); el.classList.add('on'); this.comT = Math.min(6, 2.6 + c.texto.length / 30);
   }
   /** La racha de un lado en el marcador: n (tantos seguidos; vacío, se quita) y lo que dice para quien no ve el icono */
   setRacha(side, n, label = '') {
+    let cambia = !!globalThis.__mideYa;
     for (const el of this.root.querySelectorAll('.ps-racha')) {
       const on = el.dataset.pelR === side && !!n, t = on ? String(n) : '';
-      if (el._t === t) continue; el._t = t; el.innerHTML = on ? LLAMA : ''; el.classList.toggle('on', on);
+      if (el._t === t) continue; if (!!el._t !== on) cambia = true; el._t = t; el.innerHTML = on ? LLAMA : ''; el.classList.toggle('on', on);
       if (on) { el.setAttribute('role', 'img'); el.setAttribute('aria-label', label); el.title = label; } else { el.removeAttribute('aria-label'); el.removeAttribute('title'); }
     }
-    this.nombres?.();   // (la llama quita sitio al nombre)
+    // (la llama quita sitio al nombre: se vuelven a ajustar los nombres solo si la llama aparece o se va, no al acabar cada tanto. 25 dic 2026)
+    if (cambia) this.nombres?.();
   }
   /** El aviso del golpe: text (lo grande), sub (el golpe y la fuerza) y kind (perfect, good, ok, late, whiff: su color) */
   quality(text, sub = '', kind = '') {
     const q = this.$('.pel-q'); q.className = 'pel-q' + (kind ? ' k-' + kind : '');
     q.innerHTML = text ? `<b>${esc(text)}</b><small>${esc(sub)}</small>` : '';
-    void q.offsetWidth; q.classList.toggle('on', !!text); this.qT = kind ? 1 : 0.8;   // (se vuelve a poner para que rebote cada vez)
+    if (text) luego(q); else fuera(q); this.qT = kind ? 1 : 0.8;   // (se vuelve a poner para que rebote cada vez)
   }
   // (lo último escrito va en el propio elemento, _t: en euskera, el texto que se lee ya está traducido y no coincidiría)
   teclas(on) { this.$('.pel-teclas')?.classList.toggle('on', !!on); }
@@ -1329,7 +1362,7 @@ export class PelotaHud {
     const L = !!listo && v != null, T = this.txt.superTxt?.boton || 'Súper golpe';
     // (cada golpe tuyo que la llena, un latido: la barra se enciende un instante. Es lo que cuenta la emoción desde que la grada ya no se
     // levanta a dar palmas; el autor, 22 dic 2026)
-    if (v != null && v > (this._emoV ?? v) + 0.004) { e.classList.remove('sube'); void e.offsetWidth; e.classList.add('sube'); } this._emoV = v;
+    if (v != null && v > (this._emoV ?? v) + 0.004) { luego(e, 'sube'); } this._emoV = v;
     e.hidden = v == null; e.classList.toggle('llena', L);
     if (v != null) e.querySelector('u').style.transform = `scaleX(${Math.round(Math.min(1, v) * 50) / 50})`;
     if (this._super !== L) { this._super = L; b.classList.toggle('super', L); b.setAttribute('aria-label', L ? T : this.txt.hit); this.hitLabel(this._hlPide || this.txt.hit); }
@@ -1372,16 +1405,19 @@ export class PelotaHud {
     // (justo debajo del marcador, con su borde derecho: antes iba a 50 px fijos del borde de arriba y pegado a la derecha,
     // montado sobre las barras de energía. Con las medidas sin zoom)
     const sc = this.$('.pel-score');
-    if (sc?.offsetHeight) { g.style.setProperty('--pg-y', `${sc.offsetHeight + 12}px`); g.style.setProperty('--pg-x', '0px'); }
-    g.className = 'pel-golpe ' + (col === 'azul' ? 'azul' : 'rojo') + (oro ? ' oro' : ''); g.textContent = text; void g.offsetWidth; g.classList.add('on'); this.gT = 2.4;
+    // (el alto del marcador se mide una vez —y otra si cambia la pantalla, onFit—, no en cada golpe: pedírselo al navegador le obliga a recolocar la
+    // página en mitad del paso del juego. 25 dic 2026)
+    const alto = this._scH ||= sc?.offsetHeight || 0;
+    if (alto && g._alto !== alto) { g._alto = alto; g.style.setProperty('--pg-y', `${alto + 12}px`); g.style.setProperty('--pg-x', '0px'); }
+    g.className = 'pel-golpe ' + (col === 'azul' ? 'azul' : 'rojo') + (oro ? ' oro' : ''); g.textContent = text; luego(g); this.gT = 2.4;
   }
   tick(dt) {
-    if (this.gT > 0 && (this.gT -= dt) <= 0) this._g?.classList.remove('on');
+    if (this.gT > 0 && (this.gT -= dt) <= 0) fuera(this._g);
     if (this.comT > 0) { this.comVisto += dt; if ((this.comT -= dt) <= 0) this._com?.classList.remove('on'); }
     if (this.comSig && (this.comT <= 0 || this.comVisto >= 2.4)) { const c = this.comSig; this.comSig = null; this.comT = 0; this.comenta(c); }
     if (this.callT > 0 && (this.callT -= dt) <= 0) { this.$('.pel-call').classList.remove('on'); if (!(this.autorT > 0)) this.root.classList.remove('calling'); }
     if (this.autorT > 0 && (this.autorT -= dt) <= 0) { this.$('.pel-autor').classList.remove('on'); if (!(this.callT > 0)) this.root.classList.remove('calling'); }
-    if (this.qT > 0 && (this.qT -= dt) <= 0) this.$('.pel-q').classList.remove('on');
+    if (this.qT > 0 && (this.qT -= dt) <= 0) fuera(this.$('.pel-q'));
     if (this.avisoT > 0 && (this.avisoT -= dt) <= 0) this.$('.pr-aviso')?.classList.remove('on');
   }
   panel(html) {

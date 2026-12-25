@@ -73,11 +73,17 @@ for (const C of CONFIGS) {
       // más integrado y en bloque»—: flotaba 5 px por debajo, más corta que el nombre. Sin hueco con él, de su borde a la casilla de los tantos)
       const emo = document.querySelector('.ps-emo'), cab = document.querySelector('.pel-side[data-side=you] .ps-cab'), cif = cab?.querySelector('b'); let E = null;
       if (ve(emo) && cab && cif && getComputedStyle(emo).opacity === '1') { const r = emo.getBoundingClientRect(), k = cab.getBoundingClientRect(), n = cif.getBoundingClientRect(); E = { hueco: r.top - k.bottom, izq: r.left - k.left, der: r.right - n.left, h: r.height, abajo: r.bottom }; }
-      return { T: { y: T.top, h: T.height, w: T.width }, B, E }; });
+      // (Y CON ALTO CONTRASTE, TAMBIÉN DE COLORES —25 dic 2026; el autor, con una captura de su móvil: «Sigue saliendo mal el menú», «Sale negro», «Deberían ser de
+      // colores»—: él juega con Ajustes › Alto contraste, y ahí el menú y el descanso seguían negros con un filo blanco; esta prueba solo miraba el juego sin
+      // ese ajuste. Se pone un momento —sin la transición del color— y se mide lo mismo: ninguno en negro ni en gris)
+      const tenia = document.body.classList.contains('alto-contraste'), Q = [...document.querySelectorAll('.pel-rapidos .pr-b')].filter(ve); for (const e of Q) e.style.transition = 'none'; document.body.classList.add('alto-contraste');
+      const AC = Q.map(e => ({ q: e.classList.contains('pm-btn') ? 'menú' : e.classList.contains('pr-desc') ? 'descanso' : 'pelota', color: color(getComputedStyle(e)), pedido: e.classList.contains('pedido') })); if (!tenia) document.body.classList.remove('alto-contraste'); for (const e of Q) { void e.offsetWidth; e.style.transition = ''; }
+      return { T: { y: T.top, h: T.height, w: T.width }, B, E, AC }; });
     if (L && L.B.length) { const r = (n) => Math.round(n * 10) / 10;
       for (const b of L.B) { if (b.h < L.T.h + 3 || b.h > L.T.h * 1.34) M(`${donde}: el botón de ${b.q} mide ${r(b.h)} px de alto y el marcador ${r(L.T.h)}: un poco más alto que él (de 3 px a un tercio más)`);
         if (Math.abs(b.y - L.T.y) > 1.5) M(`${donde}: el botón de ${b.q} está a ${r(b.y)} px de arriba y el marcador a ${r(L.T.y)}: van a la misma altura`);
         if (b.color < 70 && !b.anim) M(`${donde}: el botón de ${b.q} va en negro o en gris (su color más vivo se separa ${b.color} de 255): cada uno, con color`); }
+      for (const b of L.AC || []) if (b.color < 70) M(`${donde}: con alto contraste, el botón de ${b.q} va en negro o en gris (su color más vivo se separa ${b.color} de 255): de colores también ahí`);
       const quietos = L.B.filter(b => !b.anim).sort((a, b) => a.x - b.x); for (let i = 1; i < quietos.length; i++) if (Math.abs(quietos[i].x - (quietos[i - 1].x + quietos[i - 1].w)) > 1) M(`${donde}: entre ${quietos[i - 1].q} y ${quietos[i].q} hay ${r(quietos[i].x - quietos[i - 1].x - quietos[i - 1].w)} px: van pegados, como las casillas del marcador`);
       const ancho = L.B.reduce((a, b) => a + b.w, 0); if (ancho > L.T.w * 0.75) M(`${donde}: los botones de arriba ocupan ${r(ancho)} px y el marcador ${r(L.T.w)}: nunca más de tres cuartos de él`); }
     if (L?.E) { const E = L.E, r = (n) => Math.round(n * 10) / 10; VISTO.emo = (VISTO.emo || 0) + 1;

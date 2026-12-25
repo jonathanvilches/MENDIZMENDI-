@@ -9,6 +9,8 @@
 // parecía un escudo y, echada, desde la cámara del sorteo se veía pequeña; ya en el suelo, de cerca, otra vez enorme. Ahora es una sola, de
 // su tamaño, y la cámara se le acerca —camara()— lo que haga falta para verla bien en la mano, en el aire y en el suelo)
 const R = 0.05, H = 0.008;
+// (lo que tarda cada plano de la cámara en soltar lo que traía del anterior, en segundos: camara())
+const ENLACE = { aire: 0.45, suelo: 0.35 };
 
 // una cara: el color con su brillo, dos aros, la pelota en medio y el nombre del color arriba (castellano) y abajo (euskera)
 function cara(T, col, es, eu) {
@@ -116,13 +118,24 @@ export class Chapa3D {
    *  izquierda detrás; en el aire la sigue; en el suelo baja a verla de arriba, con la cara que ha salido */
   // (con la chapa de su tamaño, más cerca que antes: en la mano, a un metro, que se vean la chapa y el pecho y el brazo del juez; en el aire,
   // a un metro, subiendo y bajando con ella; y en el suelo, baja hasta medio metro de ella, mirándola desde arriba con la cara que ha salido)
+  // (UN PLANO ENLAZA CON EL SIGUIENTE —25 dic 2026; el autor: «La jueza cuando tira la ficha parpadea»—. Cada estado tenía su plano y, al pasar de uno a
+  // otro, la cámara cambiaba de sitio en una sola imagen: 35-40 cm al soltar la ficha —del plano «en la mano» al plano «en el aire»— y 5 cm al tocar el
+  // suelo; a un metro de la jueza, eso es un bote de toda la figura en pantalla. Ahora cada plano empieza donde acabó el anterior —lo que la cámara tenía
+  // de más respecto a la ficha se va soltando poco a poco, ENLACE—, y solo hay un sitio que lo decide: este. Lo vigila tools/prueba-fijos.mjs, F11;
+  // __camFichaCorta: como antes)
   camara() {
-    const p = this.mesh.position, x = this.x, z = this.z;
+    const p = this.mesh.position, x = this.x, z = this.z, est = this.estado === 'quieta' ? 'suelo' : this.estado;
+    let r;
     // (en la mano: tumbada en la palma, desde algo más arriba, para ver su cara)
-    if (this.estado === 'espera') return this.nMano ? [[x + 0.6, p.y + 0.42, z + 0.58], [x, p.y - 0.02, z]] : [[x + 0.72, p.y + 0.16, z + 0.7], [x, p.y - 0.04, z]];
-    if (this.estado === 'aire') { const k = Math.min(1, this.t / 1.5); return [[x + 0.8 - k * 0.1, Math.max(0.5, p.y + 0.12 - k * 0.1), z + 0.75 - k * 0.1], [x, p.y, z]]; }
-    const s = Math.min(1, this.t / 0.8), e = 1 - (1 - s) ** 3;   // (en el suelo, se acerca y la mira desde arriba)
-    return [[x + 0.7 - e * 0.48, 0.55 - e * 0.23, z + 0.65 - e * 0.45], [x, 0.01 + (1 - e) * 0.05, z]];
+    if (est === 'espera') r = this.nMano ? [[x + 0.6, p.y + 0.42, z + 0.58], [x, p.y - 0.02, z]] : [[x + 0.72, p.y + 0.16, z + 0.7], [x, p.y - 0.04, z]];
+    else if (est === 'aire') { const k = Math.min(1, this.t / 1.5); r = [[x + 0.8 - k * 0.1, Math.max(0.5, p.y + 0.12 - k * 0.1), z + 0.75 - k * 0.1], [x, p.y, z]]; }
+    else { const s = Math.min(1, this.t / 0.8), e = 1 - (1 - s) ** 3; r = [[x + 0.7 - e * 0.48, 0.55 - e * 0.23, z + 0.65 - e * 0.45], [x, 0.01 + (1 - e) * 0.05, z]]; }   // (en el suelo, se acerca y la mira desde arriba)
+    const C = [x, p.y, z], de = (q) => q.map(v => v.map((c, j) => c - C[j]));
+    if (est !== this._camEst) { const U = this._camEst && !globalThis.__camFichaCorta ? this._camUlt : null, N = de(r); this._camDe = U ? U.map((v, i) => v.map((c, j) => c - N[i][j])) : null; this._camEst = est; }
+    if (this._camDe) { const u = Math.min(1, this.t / (ENLACE[est] || 0.4));
+      if (u >= 1) this._camDe = null; else { const e = 1 - u * u * (3 - 2 * u), D = this._camDe; r = r.map((v, i) => v.map((c, j) => c + D[i][j] * e)); } }
+    this._camUlt = de(r);
+    return r;
   }
   dispose() {
     this.padre.remove(this.grupo); this.mesh.geometry.dispose(); this.sombra.geometry.dispose(); this.sombra.material.dispose();

@@ -413,25 +413,48 @@ function pielCuerpo(o) {
   for (const G of grupos.values()) { G.c.multiplyScalar(1 / G.k.length); for (const k of G.k) G.r = Math.max(G.r, cu[k].p.distanceTo(G.c)); }
   return (o.userData._piel = { cuerpo: cu, mano: mn, grupos: [...grupos.values()], P: new Float32Array(cu.length * 3), N: new Float32Array(cu.length * 3), grid: new Map() });
 }
+// (LA PIEL DE CADA FIGURA, HECHA AL CARGAR —25 dic 2026; el autor: «Mejora rendimiento y fluidez en los golpes y movimientos»—. Se hacía la primera vez
+// que hacía falta, en mitad del partido: medido, entre 30 y 70 ms de imagen parada por figura —un botillero al enderezarse, un pelotari al acabar un
+// tanto, un juez al sostener la pelota—, repartidos por los primeros minutos. Ahora, con la carga, cuando se compilan sus materiales; y de paso, los
+// puntos de las manos con que el botillero sentado mide su aplauso —grosorManos—. Lo que no se pueda preparar aquí, se hace al usarlo, como antes.
+// __pielTarde: como antes)
+function preparaPiel(...L) {
+  if (globalThis.__pielTarde) return;
+  for (const o of L) { if (!o) continue; try { pielCuerpo(o); const E = o.userData.endereza; if (E?.LeftHand && E.RightHand) grosorManos(o, E); } catch (e) { /* al usarla */ } }
+}
 const _kW8 = new THREE.Vector3(), _kP = new THREE.Vector3(), _kS = new THREE.Vector3(), _kMin = new THREE.Vector3(), _kMax = new THREE.Vector3(), _kH = new THREE.Vector3();
 // (cuánto se mete cada parte de cada mano —la palma y cada dedo, en metros— y hacia dónde sacarla: out[lado] = { palma, Thumb, Index…, dir })
 // (16 dic 2026, «ahora va muy lento»: era el 38 % del tiempo de cálculo del partido. Ya no se fuerza a recalcular todo el esqueleto
 // —valen las posiciones de la imagen anterior, que la corrección es lenta— y se mide la mitad de veces)
 // (y solo si está cerca de la cámara —a menos de 8 m—: más lejos, dos centímetros de mano dentro del muslo no llegan a un punto de la imagen;
 // se queda con la corrección que tenía. camManos: la cámara del partido, pelotaTick)
-let camManos = null;
+// (LA CÁMARA DE VERDAD —25 dic 2026—: camManos era G.camera, y a la altura del paso en que se mide —dentro de match.update— G.camera todavía es la
+// del juego de fuera, a 9,5 m de la del partido: «cerca» y «lejos» se decidían con una cámara que no dibuja nada. Ahora, el sitio de la cámara del
+// partido al acabar el paso anterior, guardado aparte. __lodAntes: como antes)
+let camManos = null; const camManosP = { position: new THREE.Vector3(), projectionMatrix: new THREE.Matrix4(), matrixWorldInverse: new THREE.Matrix4(), k: 0 }, MANOS_PX = 240;
+const _kCajas = [new THREE.Box3(), new THREE.Box3()];
 function manosDentro(o) {
-  if (camManos && o.getWorldPosition(_kW8).distanceToSquared(camManos.position) > 64) return null;
+  // (SOLO SI SE VE GRANDE —25 dic 2026—: «cerca» eran 8 m fijos, y medidos a una cámara que no era la del partido. Dos centímetros de mano dentro del
+  // muslo se notan si ocupan dos o tres puntos de la imagen: con la figura a menos de MANOS_PX puntos de alto —la del peloteo en un móvil—, ni se mide;
+  // en los primeros planos —el sorteo, el descanso, la celebración— y en una pantalla grande, sí. camManos.k: los puntos que mide un metro a un metro)
+  if (camManos) { const d2 = o.getWorldPosition(_kW8).distanceToSquared(camManos.position); if (camManos.k ? 1.8 * camManos.k < MANOS_PX * Math.sqrt(d2) : d2 > 64) return null; }
   const S = pielCuerpo(o); if (!S) return null;
   const { cuerpo, P, N, grid } = S; grid.clear(); const key = (x, y, z) => (x + 512) * 1048576 + (y + 512) * 1024 + (z + 512);
   // (la caja de las dos manos, con 8 cm de margen: los trozos de piel más lejos ni se miran)
-  _kMin.set(Infinity, Infinity, Infinity); _kMax.set(-Infinity, -Infinity, -Infinity);
-  for (const lado of ['Left', 'Right']) for (const h of S.mano[lado]) { _kH.copy(h.p).applyMatrix4(h.b.matrixWorld); _kMin.min(_kH); _kMax.max(_kH); }
-  _kMin.subScalar(0.08); _kMax.addScalar(0.08);
+  // (UNA CAJA POR MANO —25 dic 2026; el autor: «Mejora rendimiento y fluidez en los golpes y movimientos»—: con una sola caja para las dos, con los brazos
+  // caídos la caja iba de una mano a la otra y dentro quedaba el cuerpo entero —la cadera, los dos muslos, el tronco—: se colocaban y se repartían en
+  // casillas todos sus puntos, miles, para mirar solo los de junto a cada mano. Y de cada trozo de piel, solo los puntos que caen en la caja de una mano.
+  // Mide lo mismo: ningún punto de piel que quede fuera está a 6 cm de un punto de la mano. __manosUnaCaja: como antes)
+  const una = !!globalThis.__manosUnaCaja, C2 = _kCajas;
+  for (let i = 0; i < 2; i++) { C2[i].min.set(Infinity, Infinity, Infinity); C2[i].max.set(-Infinity, -Infinity, -Infinity); }
+  ['Left', 'Right'].forEach((lado, i) => { const B = C2[una ? 0 : i]; for (const h of S.mano[lado]) { _kH.copy(h.p).applyMatrix4(h.b.matrixWorld); B.min.min(_kH); B.max.max(_kH); } });
+  for (let i = 0; i < 2; i++) { C2[i].min.subScalar(0.08); C2[i].max.addScalar(0.08); }
+  const fueraDe = (B, v, r) => v.x + r < B.min.x || v.x - r > B.max.x || v.y + r < B.min.y || v.y - r > B.max.y || v.z + r < B.min.z || v.z - r > B.max.z;
   for (const G of S.grupos) { const M = G.b.matrixWorld; M.decompose(_kP, _kQ, _kS); const esc = Math.max(_kS.x, _kS.y, _kS.z);
     _kV.copy(G.c).applyMatrix4(M); const r = G.r * esc;
-    if (_kV.x + r < _kMin.x || _kV.x - r > _kMax.x || _kV.y + r < _kMin.y || _kV.y - r > _kMax.y || _kV.z + r < _kMin.z || _kV.z - r > _kMax.z) continue;
-    for (const k of G.k) { const c = cuerpo[k]; _kV.copy(c.p).applyMatrix4(M); _kN.copy(c.n).applyQuaternion(_kQ);
+    if (fueraDe(C2[0], _kV, r) && fueraDe(C2[1], _kV, r)) continue;
+    for (const k of G.k) { const c = cuerpo[k]; _kV.copy(c.p).applyMatrix4(M); if (!una && fueraDe(C2[0], _kV, 0) && fueraDe(C2[1], _kV, 0)) continue;
+      _kN.copy(c.n).applyQuaternion(_kQ);
       P[k * 3] = _kV.x; P[k * 3 + 1] = _kV.y; P[k * 3 + 2] = _kV.z; N[k * 3] = _kN.x; N[k * 3 + 1] = _kN.y; N[k * 3 + 2] = _kN.z;
       const g = key(Math.floor(_kV.x / PIEL_C), Math.floor(_kV.y / PIEL_C), Math.floor(_kV.z / PIEL_C)); let L = grid.get(g); if (!L) grid.set(g, L = []); L.push(k); } }
   const out = {};
@@ -2289,7 +2312,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
               const viejo = red; if (viejo) { viejo.char.post = null; rival.obj.remove(viejo.char.root); if (viejo.id) reyIds.push(viejo.id); }
               rival.obj.add(nuevo.char.root); nuevo.setStance('Ready'); armSwing(nuevo.char, () => stRival.v, { windOnly: true });
               red = nuevo; if (match?.o?.rival) match.o.rival.rig = nuevo; flags.rival = {};
-              try { G.rt?.warm?.(nuevo.char.root); } catch (er) { /* sin compilar antes */ }
+              try { G.rt?.warm?.(nuevo.char.root); } catch (er) { /* sin compilar antes */ } preparaPiel(nuevo.char.root);
               try { viejo?.dispose(); } catch (er) { console.warn('rey de la pista: suelta', er); }
             } else nuevo?.dispose();
             rivName = e.nombre;
@@ -2358,12 +2381,13 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         return true;
       };
     }
-    if (mode === 'match') makeBotilleros(G, fronton.court, !!match.game?.pairs).then(b => { if (ended) { for (const r of b) quitaBotillero(r); return; } botis = b; G.pelotaBotis = b; for (const r of b) { G.rt?.warm?.(r.obj); if (r.sentado) G.rt?.warm?.(r.sentado); } }, e => { console.warn('botilleros', e); apunta('botilleros', e); });
+    if (mode === 'match') makeBotilleros(G, fronton.court, !!match.game?.pairs).then(b => { if (ended) { for (const r of b) quitaBotillero(r); return; } botis = b; G.pelotaBotis = b; for (const r of b) { G.rt?.warm?.(r.obj); if (r.sentado) G.rt?.warm?.(r.sentado); preparaPiel(r.obj, r.sentado); } }, e => { console.warn('botilleros', e); apunta('botilleros', e); });
     // (si el partido falla una y otra vez, se acaba y se vuelve al pueblo: nunca el marcador puesto en mitad de la calle)
     let bad = 0;
     G.pelotaAbort = () => done({ win: false, quit: true, error: true }); G.pelotaLoading = false;
     // (los pelotaris, sus parejas y el público, compilados antes del primer saque: si no, la imagen se paraba al empezar)
     for (const o of [pel?.char.root, red?.char.root, seated]) if (o) G.rt?.warm?.(o);
+    preparaPiel(pel?.char.root, red?.char.root, ...jueces.map(j => j.glb?.root));
     G.pelotaTick = (dt) => {
       // (UN SOLO RELOJ PARA TODOS: el partido no da más de 0,05 s por imagen —match.update—, y los jueces, los botilleros y la grada iban con el
       // tiempo de verdad. En el móvil, a 15 imágenes por segundo, los jueces andaban un tercio más deprisa que los pelotaris y, en la fila de la
@@ -2371,8 +2395,9 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       // jueza y el pelotari». Ahora todos, con el paso del partido)
       dt = Math.min(dt, 0.05);
       // (los personajes de lejos, con menos triángulos: lodPersonaje.js)
-      camManos = G.camera;
-      try { lodPersonajes(G.scene, G.camera, G.rt?.renderer?.domElement?.height || 720, performance.now() / 1000); } catch (e) { /* sin ello, todos con la malla entera */ }
+      if (globalThis.__lodAntes) camManos = G.camera;
+      const lod = () => { try { lodPersonajes(G.scene, G.camera, G.rt?.renderer?.domElement?.height || 720, performance.now() / 1000); } catch (e) { /* sin ello, todos con la malla entera */ } };
+      if (globalThis.__lodAntes) lod();
       // (el hueco del jugador en el suelo —su colisionador— se quedaba donde estaba al entrar, porque en el partido lo mueve el
       // partido y no él: la jueza de la chapa salía pegada a ese hueco invisible y no podía andar en la fila de la presentación
       // —el autor, 14 dic 2026: «Jueces al principio no andan bien»—. Mientras dura el partido, no estorba; al salir, P.place
@@ -2382,6 +2407,12 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       try { const grp = fronton.court?.group; if (grp && jueces.length) { grp.updateMatrixWorld(); match.obstaculos = jueces.filter(j => j.obj?.visible !== false).map(j => { const v = grp.worldToLocal(_obJ.set(j.pos.x, 0, j.pos.z)); return { x: v.x, z: v.z }; }); } } catch (e) { }
       try { if (relojAntes) anochece(); } catch (e) { /* de día */ }
       try { match.update(dt); bad = 0; } catch (e) { console.warn('partido', e); if (!bad) apunta('partido', e); if (++bad > 20) { done({ win: false, quit: true, error: true }); return; } }
+      // (LA MALLA DE CADA FIGURA SE DECIDE CON LA CÁMARA QUE DIBUJA LA IMAGEN —25 dic 2026; el autor: «La jueza cuando tira la ficha parpadea» y «Mejora
+      // rendimiento y fluidez»—. Se decidía aquí arriba, antes de match.update, y a esa altura del paso la cámara todavía es la del juego de fuera, la
+      // que sigue al personaje parado: medido, a 9,5 m de la del partido. Con ella, en el peloteo los dos pelotaris iban con sus 100.000 triángulos
+      // —tocaban 25.000—, y en los primeros planos —el sorteo, el descanso— las figuras salían con la malla simplificada, o cambiaban de malla a la
+      // vista. Ahora, después de match.update, que es quien coloca la cámara. Lo vigila tools/prueba-fijos.mjs, F12; __lodAntes: como antes)
+      if (!globalThis.__lodAntes) { lod(); const c = G.camera; c.updateMatrixWorld(); camManosP.position.copy(c.position); camManosP.projectionMatrix.copy(c.projectionMatrix); camManosP.matrixWorldInverse.copy(c.matrixWorldInverse); camManosP.k = (G.rt?.renderer?.domElement?.height || 720) / (2 * Math.tan(THREE.MathUtils.degToRad(c.fov || 50) / 2)); camManos = camManosP; }
       // (en la llegada al Labrit, mientras la cámara va por la calle, el público de dentro no se ve: ni se mueve ni se dibuja)
       try { if (seated) { seated.visible = !seated.userData.espera && !(fronton.court.labrit && G.sky && !G.sky.indoor); if (seated.visible) { seated.tick(match.t || 0, cheerT > 0 ? 1 : 0.15, seatedZ, G.camera); const bp = match.game?.ball?.p; if (bp && seated.mira) seated.mira(fronton.court.group.localToWorld(_miraP.set(bp.x, bp.y ?? 1, bp.z)), dt); } if (cheerT > 0 && (cheerT -= dt) <= 0) seated.cheer(false); } } catch (e) { console.warn('público', e); apunta('público', e); seated = null; }   // (el público sigue la pelota con la cabeza, como los botilleros: crowdAnim.js group.mira)
       // (los jueces siguen la pelota con la mirada)

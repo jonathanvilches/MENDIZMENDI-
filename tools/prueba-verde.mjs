@@ -6,6 +6,7 @@
 // verde sí). Y al revés: Herriz Herri abre sin la clase «verde» y con su fondo de siempre.
 // Uso: node tools/prueba-verde.mjs [carpeta de fotos]   URL=http://127.0.0.1:5190 (la web compilada, por defecto); LISTA=1: solo lista lo que queda;
 //      TAM=844x390: en el móvil tumbado (por defecto, 1280x720).
+//      ALTO=1: con Ajustes › Alto contraste puesto (el autor juega así).
 //      Acaba con «mal [...]» y «errores [...]»: las dos listas tienen que salir vacías.
 import { chromium } from 'playwright-core'; import { mkdirSync } from 'fs';
 const OUT = process.argv[2] || '/tmp/prueba-verde', BASE = process.env.URL || 'http://127.0.0.1:5190', t0 = Date.now(); mkdirSync(OUT, { recursive: true });
@@ -52,7 +53,8 @@ const b = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw
 const todo = [];
 try {
   const [VW, VH] = (process.env.TAM || '1280x720').split('x').map(Number), p = await b.newPage({ viewport: { width: VW, height: VH } }); p.on('pageerror', e => errores.push(String(e.message).slice(0, 200)));
-  await p.addInitScript(() => { for (const m of ['herripilota-', 'herrizherri-']) { localStorage.setItem(m + 'lang', 'es'); localStorage.setItem(m + 'mando-noofrecer', '1'); localStorage.setItem(m + 'comentarios', 'no'); localStorage.setItem(m + 'pelota-repe', '0'); } });
+  // (ALTO=1: con Ajustes › Alto contraste, como juega el autor —25 dic 2026, «Sale negro… Revisa todo»—: las mismas reglas, que se lea y sin marcos)
+  await p.addInitScript((alto) => { for (const m of ['herripilota-', 'herrizherri-']) { localStorage.setItem(m + 'lang', 'es'); localStorage.setItem(m + 'mando-noofrecer', '1'); localStorage.setItem(m + 'comentarios', 'no'); localStorage.setItem(m + 'pelota-repe', '0'); if (alto) localStorage.setItem(m + 'accesible', JSON.stringify({ contraste: true })); } }, !!process.env.ALTO);
   // (EL BRILLO QUE CRUZA LAS CARTAS NO ES SU COLOR —24 dic 2026—: las cartas y el botón de jugar llevan una banda de luz que las cruza cada 3 a 7 s
   // (ui/sport.css, gx-sweep: dos quintos del tiempo pasando y el resto fuera). Si la foto con que se mide el contraste caía justo cuando pasaba por encima
   // de un rótulo, medía la letra contra la luz y no contra la carta: «Def» y «Rem», 1,5:1, una vez de cada muchas —la batería de la 216—, con la carta tan

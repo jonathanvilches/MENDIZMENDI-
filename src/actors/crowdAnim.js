@@ -16,6 +16,7 @@ import { GlbChar, loadMeshy, MESHY_GAIT, sharpMap } from './glbChar.js';
 import { figure, nFigs, cabezaPublico, cuadrillaDe, reparte, jovenes, nuevasCuadrillas, pintaCamiseta, CAMI_GLSL, CAMI_COL, camiUniforms, CUADRILLA_PILOTA, TINTE_GLSL, TINTE_VERT, TINTE_VERT_MAIN, tinteUniforms, cargaTinte } from './crowdSprites.js';
 import { crowd3d, pixels, conPiel, LUZ_PROPIA } from './crowd3d.js';
 import { QUALITY } from '../util/quality.js';
+import { primerChoque } from '../util/rayoRapido.js';
 
 const FPS = 15, FPS_QUIETO = 5;   // cuadros guardados por segundo (entre uno y otro, la mezcla la hace el sombreador)
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
@@ -1077,7 +1078,8 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
   function rayo(o, d, far) {
     _bS.makeEmpty().expandByPoint(o).expandByPoint(_p.copy(o).addScaledVector(d, far)).expandByScalar(0.03);
     const L = []; for (let k = 0; k < solidos.length; k++) if (cajas[k].intersectsBox(_bS)) L.push(solidos[k]);
-    if (!L.length) return null; rc.set(o, d); rc.far = far; const g = rc.intersectObjects(L, false); return g.length ? g[0] : null;
+    // (y de cada malla, solo los triángulos de por donde pasa: util/rayoRapido.js. Antes, todos, y cada salida paraba la imagen 400 ms. 25 dic 2026)
+    return L.length ? primerChoque(L, o, d, far, rc) : null;
   }
   function hueco(i, lado, dbg = null) {
     let raiz = group; while (raiz.parent) raiz = raiz.parent;

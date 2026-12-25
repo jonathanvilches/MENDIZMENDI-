@@ -1,5 +1,6 @@
 // Motor: carga una localidad (Salazar o generada), la actualiza y la libera al salir
 import { applyCharFill, skyFill, lampFill } from './charLight.js';
+import { empiezaImagen } from '../util/ventana.js';
 import { Weather, pickWeather } from '../world/weather.js';
 import * as THREE from 'three';
 import { setMeshyTexMax, GlbRig, isGlbAvatar, loadGlbAvatar, loadMeshy, cuerpoDePilota } from '../actors/glbChar.js';
@@ -409,6 +410,7 @@ export class Runtime {
   }
   loop(now) {
     requestAnimationFrame(this.loop);
+    empiezaImagen();   // (el tamaño de la ventana y lo que haya que medir de la página, al empezar la imagen: con la página recién colocada, no cuesta; util/ventana.js)
     // (EL TIEMPO, EL DE LA PANTALLA —22 dic 2026; el autor, en el ordenador: «había muchísimos parpadeos»—: el instante de esta imagen que da el navegador, no
     // el del reloj al llegar aquí, que baila unas milésimas según lo ocupado que esté el ordenador: con él, a 144 por segundo, unas imágenes avanzaban
     // la mitad y otras el doble, y todo iba a tironcitos)

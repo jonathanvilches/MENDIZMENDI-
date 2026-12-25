@@ -38,7 +38,10 @@ export function lodPersonajes(scene, camera, altoPx, t) {
   const k = altoPx / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov || 50) / 2));
   for (const m of mallas) {
     if (!m.visible) continue;   // (los párpados de recambio, escondidos casi siempre)
-    const e = m.userData._lod; m.getWorldPosition(_v); const px = 1.8 / Math.max(0.2, _v.distanceTo(camera.position)) * k;
+    // (la distancia, a lo más cercano de la figura, de los pies a la cabeza, no a sus pies: con la cámara a la altura de la cara y a un metro, la
+    // figura está a un metro, no a dos; y al subir la cámara detrás de la ficha del sorteo no «se aleja» de quien la tiene delante. 25 dic 2026)
+    const e = m.userData._lod; m.getWorldPosition(_v); if (!globalThis.__lodAntes) _v.y = Math.min(_v.y + 1.8, Math.max(_v.y, camera.position.y));
+    const px = 1.8 / Math.max(0.2, _v.distanceTo(camera.position)) * k;
     const pequeño = m.geometry === e.entera ? px < PX_LOD : px < PX_ENTERA, lod = hechas.get(e.entera);
     if (pequeño && !lod) { if (!cola) cola = setTimeout(() => conMS().then(() => { cola = null; if (!hechas.has(e.entera)) { let h = e.entera; try { h = simplificada(e.entera); } catch (err) { /* se queda con la entera */ } hechas.set(e.entera, h); } sueltaLuego(); }, () => { cola = null; }), 30); continue; }
     // (y nunca dos cambios seguidos: entre uno y otro, al menos un segundo y medio. El autor, 15 dic 2026: «cuando hacemos un descanso el

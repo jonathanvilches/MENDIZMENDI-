@@ -1,5 +1,6 @@
 // Partida en un pueblo o ciudad: misiones con pasos claros, personajes, minijuegos y sello final.
 import { tantosDe } from '../pelota/rules.js';
+import { VENTANA } from '../util/ventana.js';
 import { nombreLibre } from '../data/nombres.js';
 import * as THREE from 'three';
 import { Actor, cullActor, frameFrustum, sombraPersonas } from '../actors/people.js';
@@ -858,7 +859,7 @@ export class TownGame {
     for (const o of B.on) {
       o.t += dt; const a = o.a, q = _to.set(a.pos.x, (a.pos.y ?? groundHeight(a.pos.x, a.pos.z)) + 2.25, a.pos.z).project(cam);
       const fuera = q.z > 1 || Math.abs(q.x) > 1.1 || Math.abs(q.y) > 1.1;
-      o.el.style.transform = `translate(${enCss((q.x + 1) / 2 * innerWidth).toFixed(1)}px, ${enCss((1 - q.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%, -100%)`;   // (en la tele, con la interfaz ampliada)
+      o.el.style.transform = `translate(${enCss((q.x + 1) / 2 * VENTANA.w).toFixed(1)}px, ${enCss((1 - q.y) / 2 * VENTANA.h).toFixed(1)}px) translate(-50%, -100%)`;   // (en la tele, con la interfaz ampliada)
       o.el.classList.toggle('fuera', fuera || o.t > 2.5);
       if (o.t > 2.9) o.el.remove();
     }
