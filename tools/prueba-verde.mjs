@@ -60,7 +60,13 @@ try {
   // de un rótulo, medía la letra contra la luz y no contra la carta: «Def» y «Rem», 1,5:1, una vez de cada muchas —la batería de la 216—, con la carta tan
   // oscura como siempre. Para medir, esas bandas se dejan en su tramo de reposo, fuera de la carta, y al acabar siguen)
   const brillos = (parar) => p.evaluate((parar) => { if (parar) { window.__brillos = document.getAnimations().filter(a => a.animationName === 'gx-sweep' && a.playState === 'running'); for (const a of window.__brillos) { const d = +a.effect?.getComputedTiming?.().duration || 0; if (d > 0) { a.pause(); a.currentTime = (+a.effect.getComputedTiming().delay || 0) + d * 0.9; } } return window.__brillos.length; } for (const a of window.__brillos || []) a.play(); window.__brillos = null; return 0; }, parar).catch(() => 0);
-  const para = async (nombre) => { await p.waitForTimeout(700); await brillos(true); try { await para0(nombre); } finally { await brillos(false); } };
+  // (CON LA PANTALLA YA QUIETA —26 dic 2026—: cada pantalla se mide cuando sus animaciones de entrada han acabado. La etiqueta «NUEVO» de la portada entra
+  // 1,35 s después de la portada y tarda medio segundo en aparecer; con el ordenador cargado, la medida caía a veces en ese medio segundo y la leía medio
+  // transparente —2,67:1 donde hay 11:1—: la prueba fallaba sola una puerta de cada muchas. Se espera a que no quede ninguna animación de las que acaban
+  // —las que dan vueltas sin fin no cuentan—, como mucho 3,5 s)
+  const quieta = () => p.evaluate(() => new Promise(res => { const t0 = performance.now(), mira = () => { const vivas = document.getAnimations().filter(a => { if (a.playState !== 'running') return false; const t = a.effect?.getComputedTiming?.(); return !!t && Number.isFinite(t.endTime) && t.endTime < 6000; });
+    if (!vivas.length || performance.now() - t0 > 3500) res(vivas.length); else setTimeout(mira, 100); }; mira(); }));
+  const para = async (nombre) => { await p.waitForTimeout(700); await quieta(); await brillos(true); try { await para0(nombre); } finally { await brillos(false); } };
   const para0 = async (nombre) => { const L = await p.evaluate(ESCANEA); await p.screenshot({ path: `${OUT}/${nombre}.jpg`, type: 'jpeg', quality: 80 }); console.log(VERDE_ACTIVO ? `${nombre}: ${L.length ? L.length + ' con morado' : 'limpio'}` : `${nombre}`);
     for (const x of L) { todo.push(`${nombre}: ${x}`); if (process.env.LISTA) console.log('    ' + x); } if (VERDE_ACTIVO && L.length && !process.env.LISTA) M(`${nombre}: quedan ${L.length} en morado o rosa: ${L.slice(0, 5).join(' · ')}`);
     // (Y QUE SE LEA —24 dic 2026; el autor: «tienes que tener algún contraste con el verde porque si no queda todo demasiado plano y cuesta muchísimo
