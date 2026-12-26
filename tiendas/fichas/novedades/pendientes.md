@@ -46,3 +46,4 @@ antes ya va dentro.
 - (publicación 221) Golpes más naturales: la cortada y la dejada con la pelota alta se pegan de pie y por arriba, y los pelotaris ya no dan golpes al aire cuando la pelota no les llega.
 - (publicación 222) Las pelotas que llegan a la altura del pecho se pegan con el brazo largo, echándose un poco atrás, y no con el codo encogido.
 - (publicación 223) Corriendo a por una pelota baja, la mano llega a ella: antes a veces se quedaba un palmo corta. Y el golpe que se ve armar es el que se da: la dejada ya no cambia de gesto de golpe al tocar la pelota.
+- (publicación 224) La mano llega a la pelota en el golpe: antes, en uno de cada ocho golpes se quedaba a un palmo, sobre todo con la pelota a la altura del pecho. Y los pelotaris ya no empiezan a armar el golpe, lo sueltan y lo vuelven a armar: lo preparan de una vez.
