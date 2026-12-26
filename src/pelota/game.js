@@ -1927,7 +1927,17 @@ export class PelotaGame {
     const want = d > 0.08 ? Math.min(speed, d * 4) * trasGolpe(pl) : 0;
     const vx = d > 0 ? dx / d * want : 0, vz = d > 0 ? dz / d * want : 0;
     arranca(pl, vx, vz, 14, dt);
+    (pl.irA ||= {}).x = tx; pl.irA.z = tz; pl.irA.v = speed; pl.irA.t = this.clock;   // (a dónde va y a qué paso: dondeEstara)
   }
+  // (DÓNDE ESTARÁ DENTRO DE tc SEGUNDOS —26 dic 2026—, si sigue yendo a donde va: la misma cuenta de moveTo y arranca, que al llegar frena —la velocidad, cuatro
+  // veces lo que le falta—. match.js arrima la figura a la mano del golpe contando con dónde estará el pelotari al tocarla, y lo calculaba en línea recta con la
+  // velocidad de ahora: el que llega corriendo frena en las dos últimas décimas, la cuenta se quedaba 20-25 cm larga hasta el final y la figura corregía tarde.
+  // null si no lo lleva el juego —tú, con el joystick—: en línea recta, como antes)
+  dondeEstara(who, tc) { const pl = this.players[who], A = pl?.irA; if (!pl || !A || !(tc > 0) || Math.abs(this.clock - A.t) > 0.06) return null;
+    let x = pl.x, z = pl.z, vx = pl.vx || 0, vz = pl.vz || 0; const n = Math.max(1, Math.min(16, Math.round(tc * 60))), h = tc / n, a = 1 - Math.exp(-14 * h), tope = EMPUJE * h;
+    for (let i = 0; i < n; i++) { const dx = A.x - x, dz = A.z - z, d = Math.hypot(dx, dz), want = d > 0.08 ? Math.min(A.v, d * 4) : 0; let ex = ((d > 0 ? dx / d * want : 0) - vx) * a, ez = ((d > 0 ? dz / d * want : 0) - vz) * a; const e = Math.hypot(ex, ez);
+      if (e > tope) { ex *= tope / e; ez *= tope / e; } vx += ex; vz += ez; x += vx * h; z += vz * h; }
+    return { x, z }; }
 
   // ---------------------------------------------------------------- bucle
   /**

@@ -3387,7 +3387,9 @@ export class PelotaMatch {
             // uno de cada ocho golpes se daba con la pelota detrás de la cadera. Medido imagen a imagen: pedía 95 cm y al final eran 33. SIN=__arrimoGirado)
             if (cA && Number.isFinite(cA.x)) { const yw = globalThis.__arrimoGirado ? P.yaw ?? Math.PI : Math.PI, mx = GgG.mano[0], mz = GgG.mano[2], hx = mx * Math.cos(yw) + mz * Math.sin(yw), hz = -mx * Math.sin(yw) + mz * Math.cos(yw);
               // (desde donde estará entonces: el juego lo sigue moviendo hasta tocarla)
-              let ox = cA.x - hx - (P.x + (P.vx || 0) * tcA), oz = cA.z - hz - (P.z + (P.vz || 0) * tcA); const l = Math.hypot(ox, oz); if (l > MANO_A.max) { ox *= MANO_A.max / l; oz *= MANO_A.max / l; }
+              // (y si lo lleva el juego, frenando al llegar como frena él —game.js, dondeEstara—, no en línea recta. SIN=__futuroRecto)
+              const F = !globalThis.__futuroRecto && g.dondeEstara ? g.dondeEstara(who, tcA) : null;
+              let ox = cA.x - hx - (F ? F.x : P.x + (P.vx || 0) * tcA), oz = cA.z - hz - (F ? F.z : P.z + (P.vz || 0) * tcA); const l = Math.hypot(ox, oz); if (l > MANO_A.max) { ox *= MANO_A.max / l; oz *= MANO_A.max / l; }
               const w = suave((MANO_A.desde - tcA) / (MANO_A.desde - MANO_A.llega)); tx = ox * w; tz = oz * w; Lg.gx = tx; Lg.gz = tz; }
           }
           else if (g.side(who) === R.turn) { Lg.gx = null;
