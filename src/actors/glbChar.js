@@ -3710,7 +3710,11 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     // con las piernas del golpe o corriendo, no con media de cada. Ahora, desde que arma hasta dos décimas después de pegar, si va a menos de 1,8 m/s mandan
     // del todo; de ahí a 3,6, cada vez menos; más deprisa, las de la carrera. Y los pies no resbalan: cada uno se queda donde pisa y da su paso cuando le
     // toca —_anclaPies, _geAncla—. SIN=__sinPiernasGolpe)
-    if (g.n !== 'SaqueG' && !globalThis.__sinPiernasGolpe) { const vv = velS ?? st.speed ?? 0, viva = g.fase === 'arma' ? (g.coloca || g.guardia ? 0 : 1) : g.fase === 'baja' ? 1 : g.fase === 'sigue' ? 1 - lis((g.t - (G.imp + (finG ? 0.42 : 0.24))) / 0.24) : 0;
+    // (Y ARMANDO, LOS PIES SE PLANTAN AL FINAL —26 dic 2026, tools/prueba-ritmo.mjs R4—: desde que el golpe se arma de una vez —match.js, citaDe—, el brazo va atrás un
+    // segundo antes de pegar, con el pelotari aún corriendo a su sitio; y las piernas del golpe mandaban desde esa primera imagen: los pies, plantados con el cuerpo
+    // andando a 2-3 m/s, tenían que ir dando pasitos y la rodilla saltaba 5-6 cm con el juego a trompicones. Un pelotari arma el brazo mientras llega y planta los
+    // pies al final: las piernas del golpe entran de 0,75 a 0,5 s antes de tocarla. Sin cita —tú, cargando el golpe—, como estaba. SIN=__piernasPronto)
+    if (g.n !== 'SaqueG' && !globalThis.__sinPiernasGolpe) { const vv = velS ?? st.speed ?? 0, cerca = tc != null && !globalThis.__piernasPronto ? 1 - lis((tc - 0.5) / 0.25) : 1, viva = g.fase === 'arma' ? (g.coloca || g.guardia ? 0 : cerca) : g.fase === 'baja' ? 1 : g.fase === 'sigue' ? 1 - lis((g.t - (G.imp + (finG ? 0.42 : 0.24))) / 0.24) : 0;
       g.ancla = viva * (1 - lis((vv - 1.8) / 1.8)); planta = Math.max(planta, g.ancla); }
     if (g.n !== 'SaqueG' && !globalThis.__sinPlantaSuave) { g.pl = g.pl == null ? planta : g.pl + (planta - g.pl) * (1 - Math.exp(-dt / 0.1)); planta = g.pl; }
     // (y cuánto mandan las piernas del golpe, para los pies: _vuela)
