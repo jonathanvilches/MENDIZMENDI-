@@ -15,6 +15,12 @@
 //   P10 pegando parado o andando, pisa: el pie que apoya, en el suelo —ninguno de los dos queda en el aire a la vez—
 //   P11 al pegar, no ha levantado la vista de la pelota (24 dic 2026, «la mirada»): la cara, a menos de 80° de ella. La cabeza la seguía con una décima de
 //       retraso y en el contacto ya miraba al frontis: 79-88° de mediana en la derecha, la sotamano y la cortada. Ahora va al sitio del golpe antes que la pelota
+//   P12 la cortada, con su gesto solo hasta el pecho (25 dic 2026): ninguna con la pelota por encima de 1,35 m. Su gesto pega a 74 cm con las piernas dobladas, y a
+//       una pelota por la cabeza —una de cada ocho cortadas del partido— el pelotari se quedaba en cuclillas con el brazo recto hacia arriba. Y la dejada, igual:
+//       ninguna por encima de 1,7 m (a 1,78 la mano se quedaba a medio metro de la pelota). FLAGS=__cortadaAlta
+//   P13 ningún golpe entero al aire con la pelota lejos (25 dic 2026): quien está armando y ve que la pelota no viene —la máquina iba a cogerla de aire y la deja
+//       botar, o corre atrás a por un globo—, baja el brazo. Con el armado a más de la mitad el golpe salía entero, con la pelota a 3-7 m: 2-3 de cada 100
+//       golpes. Como mucho uno en toda la prueba con la pelota a más de 1,5 m de la mano. FLAGS=__aireArmando
 //   Y CADA GOLPE EN SU PROPIO CLIP, sin partido (C1-C3; 24 dic 2026, la revisión golpe a golpe):
 //   C1  el codo, igual con los dos brazos: un golpe y su espejo no se llevan más de 8° en el contacto (el brazo izquierdo mide 1,3 cm menos y pegaba bloqueado, a 176°)
 //   C2  el besagain no es el golpe alto: pega 15 cm o más por debajo y más abierto (desde el 23 dic eran el mismo, postura por postura)
@@ -35,7 +41,7 @@
 //   URL=http://127.0.0.1:5195 (o 5190, la web compilada) · SEG=70 · RE=^Hit (solo esos) · LOG=1 (cada golpe) · FLAGS=__derechaVieja,…
 import { chromium } from 'playwright-core';
 const URL = process.env.URL || 'http://127.0.0.1:5190', SEG = +(process.env.SEG || 70), LOG = !!process.env.LOG, RE = process.env.RE || '.', N = +(process.env.N || 999), HILOS = +(process.env.HILOS || 3);
-const MAX = { P1: 0.12, P2: 0.10, P3: 0.15, P4: 0.12, P5: 0.10, P6: 0.08, P7: 0.08, P8: 0.15, P9: 0.10, P10: 0.05, P11: 0.12 };
+const MAX = { P1: 0.12, P2: 0.10, P3: 0.15, P4: 0.12, P5: 0.10, P6: 0.08, P7: 0.08, P8: 0.15, P9: 0.10, P10: 0.05, P11: 0.12, P12: 0 };
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const errores = [];
 async function partida(semilla) {
@@ -103,8 +109,10 @@ async function partida(semilla) {
 const R = (await Promise.all(Array.from({ length: HILOS }, (_, i) => partida(i ? 1000 + i * 77 : 991)))), todos = R.flatMap(r => r.out).filter(s => new RegExp(RE).test(s.imp.n) && s.imp.dist < 1.0);   // (a más de un metro de la pelota no es un golpe: es el gesto al aire del que no llegó)
 // (hacia el frontis: el lado al que sale la pelota en la mayoría de los golpes)
 const fam = (n) => n.replace(/L$/, ''), ALT = { Low: [0, 1.05], Cortada: [0, 1.15], DejadaBaja: [0, 1.05], BotePronto: [0, 0.75], Hit: [0.35, 1.6], Dejada: [0.35, 1.6], High: [1.1, 9], Volea: [0.85, 9], Besagain: [1.1, 9], Gancho: [1.0, 9] };
-const REG = { P1: s => s.imp.dist > 0.30, P2: s => s.imp.del < -0.03, P3: s => s.imp.codo < 115, P4: s => s.imp.sp < 2 && s.imp.pies < 0.32, P5: s => s.tras < 0.03, P6: s => { const a = ALT[fam(s.imp.n)]; return a && (s.imp.yB < a[0] - 0.1 || s.imp.yB > a[1] + 0.1); }, P7: s => s.tr > 75, P8: s => s.imp.pi > 0.15 && s.imp.pi < 0.6, P9: s => s.imp.palma > (/^(Cortada|Gancho)/.test(s.imp.n) ? 60 : 50), P10: s => s.imp.sp < 2 && s.imp.piso > 0.03, P11: s => s.imp.mira > 80 };
+const REG = { P1: s => s.imp.dist > 0.30, P2: s => s.imp.del < -0.03, P3: s => s.imp.codo < 115, P4: s => s.imp.sp < 2 && s.imp.pies < 0.32, P5: s => s.tras < 0.03, P6: s => { const a = ALT[fam(s.imp.n)]; return a && (s.imp.yB < a[0] - 0.1 || s.imp.yB > a[1] + 0.1); }, P7: s => s.tr > 75, P8: s => s.imp.pi > 0.15 && s.imp.pi < 0.6, P9: s => s.imp.palma > (/^(Cortada|Gancho)/.test(s.imp.n) ? 60 : 50), P10: s => s.imp.sp < 2 && s.imp.piso > 0.03, P11: s => s.imp.mira > 80, P12: s => (/^Cortada/.test(s.imp.n) && s.imp.yB > 1.35) || (/^Dejada/.test(s.imp.n) && s.imp.yB > 1.7) };
 const mal = [], cuenta = {}; for (const [k, f] of Object.entries(REG)) { const m = todos.filter(f); cuenta[k] = m.length; for (const s of m) (s.mal ||= []).push(k); if (todos.length >= 10 && m.length > Math.max(1, MAX[k] * todos.length)) mal.push(`${k}: ${m.length} de ${todos.length} (${[...new Set(m.map(s => s.imp.n))].join(', ')})`); }
+{ const aire = R.flatMap(r => r.out).filter(s => s.imp.dist >= 1.5); cuenta.P13 = aire.length; if (aire.length > 1) mal.push(`P13: ${aire.length} golpes enteros al aire, con la pelota a más de metro y medio de la mano (${[...new Set(aire.map(s => s.imp.n))].join(', ')}; el primero, a ${aire[0].imp.dist.toFixed(1)} m)`);
+  if (LOG) for (const s of aire) console.log(`al aire    ${s.w} ${s.imp.n} con la pelota a ${s.imp.dist.toFixed(1)} m de la mano y a ${s.imp.yB.toFixed(2)} m del suelo`); }
 if (LOG) for (const s of todos.sort((a, c) => a.imp.n.localeCompare(c.imp.n))) console.log(`${s.imp.n.padEnd(11)} ${s.imp.armo !== s.imp.n ? ('de ' + s.imp.armo).padEnd(14) : ''.padEnd(14)} pelota ${s.imp.yB.toFixed(2)} palma ${(s.imp.dist * 100).toFixed(0).padStart(3)} delante ${(s.imp.del * 100).toFixed(0).padStart(4)} codo ${s.imp.codo.toFixed(0)} pies ${(s.imp.pies * 100).toFixed(0).padStart(3)} v ${s.imp.sp.toFixed(1)} piernas ${s.imp.pi.toFixed(2)} tronco ${s.tr.toFixed(0)} palma-frontis ${s.imp.palma.toFixed(0)} mira ${s.imp.mira.toFixed(0)} rodillas ${s.imp.rodI.toFixed(0)}/${s.imp.rodD.toFixed(0)} piso ${(s.imp.piso * 100).toFixed(0)} tras ${s.tras > 5 ? '-' : (s.tras * 100).toFixed(0)} ${(s.mal || []).join(' ')} ${s.imp.dbg}`);
 // (el saque: de cada saque, la parte de las imágenes llevando la pelota que cumple; un saque falla la regla si la incumple en más de una de cada diez)
 { const S = {}; for (const [i, r] of R.entries()) for (const x of r.saq) (S[i + '-' + x.k] ||= []).push(x);

@@ -165,6 +165,8 @@ function golpeDe(P, x, y, z, zurdo = false, nuevo = false) {
 // hombro, y con la pelota por la rodilla el brazo se iba al suelo con el cuerpo doblado y luego subía hasta la cabeza. Por debajo de GANCHO_BAJO, la
 // sotamano de izquierda, que es como se le da a esa pelota. antes: lo que venía armando, para no cambiar de gesto por dos dedos de altura)
 const GANCHO_BAJO = 0.95;
+// (hasta qué altura de la pelota se da la cortada con su gesto: golpeQue)
+const CORTADA_ALTA = 1.15, DEJADA_ALTA = 1.5;
 const ganchoMano = (y, antes) => y != null && y < (antes === 'GanchoL' ? GANCHO_BAJO - 0.15 : antes === 'LowL' ? GANCHO_BAJO + 0.15 : GANCHO_BAJO) ? 'LowL' : 'GanchoL';
 // (estirarse hacia la pelota en el golpe, en metros y segundos: se queda a «cerca» de ella, como mucho «tope» más allá de su
 // sitio; empieza con la pelota a «empieza» metros y está del todo a «llega»; tras el golpe sigue «queda» y vuelve en «vuelve»)
@@ -2999,8 +3001,15 @@ export class PelotaMatch {
     const iz = base.endsWith('L') ? 'L' : '';
     const aDcha = gancho || (c.aire && quiereGancho(aim, c.y, c.x, who === 'you' && !this.game?.autoplay));   // (y la de la pared izquierda, de aire: game.js, quiereGancho)
     // (la cortada es de derecha; junto a la pared, de izquierda —golpe normal de izquierda, que de cortada de izquierda no hay gesto—: enPared)
-    if (req === 'cortada') return c.aire && aDcha ? ganchoMano(c.y, this.armaDe?.[who]) : enPared(c.x) ? base : 'Cortada';
-    if (req === 'dejada') return (c.y < 0.45 ? 'DejadaBaja' : 'Dejada') + iz;
+    // (Y SU GESTO, SOLO HASTA EL PECHO —25 dic 2026, la revisión golpe a golpe; tools/prueba-posturas.mjs, P12—. El gesto de la cortada pega a 74 cm del
+    // suelo, con las piernas dobladas. Con la pelota por la cabeza —1,5 a 1,7 m: una de cada ocho cortadas del partido— el pelotari se quedaba en cuclillas con
+    // el brazo recto hacia arriba y sin mirarla. El golpe del juego sigue siendo cortada, rasa; el gesto, el de su altura: la volea de aire y, de bote, la
+    // derecha o el golpe alto, con la buena. Si ya venía armando la cortada, un palmo de margen para no cambiar de gesto por dos dedos. SIN=__cortadaAlta)
+    if (req === 'cortada') { if (c.aire && aDcha) return ganchoMano(c.y, this.armaDe?.[who]); if (enPared(c.x)) return base;
+      if (globalThis.__cortadaAlta || c.y <= CORTADA_ALTA + (this.armaDe?.[who] === 'Cortada' ? 0.15 : 0)) return 'Cortada'; }
+    // (y la dejada, igual —26 dic 2026, P12—: su gesto pega a 65 cm; hasta metro y medio el brazo llega estirándose, pero a 1,78 m la mano se quedaba a medio
+    // metro de la pelota, con las rodillas dobladas y el codo encogido. Más arriba, el gesto de su altura: la volea de aire o el golpe alto. SIN=__cortadaAlta)
+    if (req === 'dejada' && (globalThis.__cortadaAlta || c.y <= DEJADA_ALTA + (/^Dejada/.test(this.armaDe?.[who] || '') ? 0.15 : 0))) return (c.y < 0.45 ? 'DejadaBaja' : 'Dejada') + iz;
     if (c.aire) return aDcha ? ganchoMano(c.y, this.armaDe?.[who]) : c.y >= 1.0 ? 'Volea' + iz : /^High/.test(base) ? 'Hit' + iz : base;   // (de aire y por debajo del pecho, la derecha o, a ras de suelo, la sotamano: antes, sotamano siempre, y a una pelota del pecho se le daba en cuclillas. El autor, 23 dic 2026, con capturas: «Esto está mal»)
     if (/^High/.test(base) && Math.abs(P.z) > 22) return 'Besagain' + iz;
     if (/^Low/.test(base) && recien) return 'BotePronto' + iz;
@@ -3056,7 +3065,9 @@ export class PelotaMatch {
         // (y la cortada que venía armando, cortada hasta el final: de aire y hacia el ancho, según llegara la pelota un dedo más alta o más baja, en el
         // último instante salía el gancho, con el otro brazo. 22 dic 2026: tools/prueba-ritmo.mjs, R9)
         const CG = /^(Cortada|Gancho)/, mismaCortada = req === 'cortada' && e.shot !== 'gancho' && CG.test(pr || '') && CG.test(g || '');
-        if (pr && !otroLado && !paredDcha && (mismaCortada || fam(pr) === fam(g) || (!e.volea && BOTE.test(fam(pr)) && BOTE.test(fam(g))) || (e.volea && DEAIRE.test(fam(pr)) && DEAIRE.test(fam(g)) && cabe(pr, e.y))
+        // (y la cortada o la dejada alta que venía armando con el gesto de arriba —golpeQue, CORTADA_ALTA, DEJADA_ALTA—, con ese hasta el final aunque la pelota llegue un palmo más baja)
+        const cortadaArriba = req && e.shot !== 'gancho' && !globalThis.__cortadaAlta && /^(High|Hit|Volea|Besagain)$/.test(fam(pr)) && (req === 'cortada' ? fam(g) === 'Cortada' && e.y > CORTADA_ALTA - 0.25 : fam(g) === 'Dejada' && e.y > DEJADA_ALTA - 0.25);
+        if (pr && !otroLado && !paredDcha && (mismaCortada || cortadaArriba || fam(pr) === fam(g) || (!e.volea && BOTE.test(fam(pr)) && BOTE.test(fam(g))) || (e.volea && DEAIRE.test(fam(pr)) && DEAIRE.test(fam(g)) && cabe(pr, e.y))
           // (y justo en la raya del cinco, lo que venía armando: por medio metro la volea pasaba a golpe normal en el último instante, o al revés)
           || (!req && e.shot !== 'gancho' && Math.abs(e.z - AIRE_HASTA) < 1 && /^(Volea|Gancho|Hit|High)$/.test(fam(pr)) && /^(Volea|Hit|High|Besagain)$/.test(fam(g))))) g = pr;
         if (this.prepDe) delete this.prepDe[who];   // (cada preparado sirve para un golpe)

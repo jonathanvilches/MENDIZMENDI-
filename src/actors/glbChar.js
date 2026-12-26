@@ -3491,7 +3491,11 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     let G = GE[g.n]; const P = pistas(g.n); if (!P) return false;
     if (!fuera && (g.fase === 'arma' || g.fase === 'baja')) {
       // (ya no le toca —la pelota es de otro, se acabó el tanto—: si apenas había empezado, se deshace; si no, el brazo pasa igual)
-      if (!prep && g.alcanza == null) g.fase = g.t < G.arma * 0.6 ? 'deshace' : 'pasa';   // (ya la ha tocado y el brazo alcanza: sigue alcanzando)
+      // (ARMANDO, SIEMPRE SE DESHACE —25 dic 2026, la revisión golpe a golpe; tools/prueba-posturas.mjs, P13—. Con el armado a más de la mitad, el golpe salía
+      // entero al aire. Medido en partido: 2-3 de cada 100 golpes eran así —la máquina iba a cogerla de aire, ve que no llega y la deja botar; o corre hacia atrás
+      // a por un globo—, con la pelota a 3-7 m, y luego volvía a armar para el golpe de verdad. Quien está armando y ve que la pelota no viene, baja el brazo. Al
+      // aire solo sale el que ya bajaba —llegó y no pegó— y el que pides tú con el botón sin pelota —golpeEntero—. SIN=__aireArmando)
+      if (!prep && g.alcanza == null) g.fase = (g.fase === 'arma' && !globalThis.__aireArmando) || g.t < G.arma * 0.6 ? 'deshace' : 'pasa';   // (ya la ha tocado y el brazo alcanza: sigue alcanzando)
       // (otro golpe mientras arma —se ve que la pelota llega de otra manera—: el mismo punto de su armado)
       // (otro golpe mientras arma o baja —se ve que la pelota llega de otra manera—: el de ahora se va y el nuevo entra en el
       // mismo punto de su armado, fundiéndose, sin saltos de una postura a otra)
