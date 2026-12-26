@@ -191,6 +191,7 @@ const MANO_A = { max: 1.0, desde: 0.75, llega: 0.2 };
 const IMAN = { dura: 0.09, max: 2.0, antes: 0.085 };   // (antes: 0,12 hasta el 16 dic; la pelota llegaba a la mano con 3 centésimas de adelanto y se quedaba esperando el golpe: ahora entra más tarde, y el instante del golpe se ve en la parada)
 // (el pelotari que va a tocarla sin haber pulsado aún: se coloca para el golpe que le viene —postura, sin armar— desde COLOCA s antes)
 const COLOCA_T = 1.1;
+const CITA_MEM = 0.4;   // (cuánto dura lo que el cuerpo sabía de la cita si el juego deja de decirla: citaDe. Los apagones medidos duran de 0,03 a 0,4 s)
 const clamp01 = (x) => x < 0 ? 0 : x > 1 ? 1 : x;
 const suave = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 // (pasos laterales: se mueve de lado sin dejar de mirar al frontis; 1 hacia su izquierda, -1 hacia su derecha, 0 si no)
@@ -3022,6 +3023,19 @@ export class PelotaMatch {
   }
   // (el gesto que venía preparando hasta la imagen de antes —el brazo ya va por él—; '' si no preparaba ninguno)
   preparaba(who) { const A = this.prepAnt?.[who]; return A && this.t - A.t < 0.25 ? A.g : ''; }
+  // (LA CITA DEL CUERPO, CON MEMORIA —26 dic 2026—: cuánto falta para tocarla, como se lo pregunta el cuerpo al juego —contactoEn— en cada imagen. La cuenta del juego
+  // tiene dos rayas —si llega o no llega a la pelota, y si falta más o menos de un segundo— y cerca de la raya deja de decirlo un rato y vuelve: medido en partidos de
+  // la máquina, de 12 a 30 veces cada 75 s, de 0,03 a 0,4 s cada vez, casi siempre recién empezado a armar. El cuerpo, sin memoria, deshacía el golpe y lo volvía a armar
+  // —un falso arranque en uno de cada cuatro golpes—, y si el apagón era de una sola imagen, el brazo libre y los pies daban un tirón de 4 a 9 cm (prueba-ritmo R4, con el
+  // juego a trompicones). Ahora lo que se sabía hace menos de cuatro décimas sigue contando hacia atrás mientras el juego no lo vuelva a decir —solo lejos del contacto:
+  // a menos de dos décimas manda el juego—, y la máquina que ya la ha visto venir mira hasta 1,3 s en vez de 1. SIN=__citaSeca, como antes)
+  // (hueco: esta imagen el cuerpo va de memoria, o mira más allá del segundo: lo que viene preparando no rejuvenece con eso —prepAnt, más abajo—)
+  citaDe(who) { const g = this.game, k = g.phase + ':' + (g.rally?.hits || 0), M = (this.citaM ||= {})[who] ||= { tc: null, cp: null, t: -9, k: '' };
+    const hace = g.clock - M.t, vista = !globalThis.__citaSeca && M.k === k && M.tc != null && hace >= 0 && hace < CITA_MEM, maquina = who !== 'you' || g.autoplay;
+    let tc = g.contactoEn(who, vista && maquina ? 1.3 : 1); M.at = this.t; M.hueco = false;
+    if (tc != null) { M.tc = tc; M.cp = g.contactoP; M.t = g.clock; M.k = k; M.hueco = tc > 1; }
+    else if (vista && g.phase === 'rally' && M.tc - hace > 0.2) { tc = M.tc - hace; g.contactoP = M.cp; M.hueco = true; }
+    return tc; }
   // (el golpe que prepara: tú, con el botón que mantienes —o el que soltaste y aún espera la pelota— y hacia donde apuntas; la
   // máquina, con el golpe que ya ha decidido, game.js planDe. Desde donde estará al tocarla)
   armaPara(who, P, cp, tc) {
@@ -3554,7 +3568,7 @@ export class PelotaMatch {
       // al botón: si no, no golpeas. El autor, 2 dic 2026: «el cuerpo gira un poco desde la cadera, que es ahí donde se hace
       // la fuerza… me falta fluidez y limpieza»)
       else if (turn && g.contactoEn && !this.replay) {
-        const tc = g.contactoEn(who); st.tc = tc;
+        const tc = this.citaDe(who); st.tc = tc;
         st.preOk = tc != null && (who !== 'you' || g.autoplay || g.phase === 'servePrep' || (P.swing || 0) > 0);
         // (el golpe que se prepara, el del sitio donde la va a tocar: de qué lado y a qué altura le llegará, con él ya allí.
         // Antes se miraba dónde estaba la pelota en ese momento y a veces armaba con una mano y pegaba con la otra)
@@ -3603,7 +3617,7 @@ export class PelotaMatch {
           // (la máquina, desde 1,1 s antes de tocarla —antes 0,8—: le da tiempo a colocarse, armar entero y sostenerlo un instante, que se
           // vea. El autor, 8 dic 2026, noche: «tenemos que ver perfectamente todo el movimiento del pelotari, cómo arma la postura, cómo
           // ejecuta el golpeo»)
-          const quiere = tuya ? !!this.input.charge || (P.swing || 0) > 0 : tc != null && tc < 1.1;
+          const quiere = tuya ? !!this.input.charge || (P.swing || 0) > 0 : tc != null && tc < 1.35;   // (1,35: lo que mira la máquina que ya la ha visto venir, citaDe; la primera vez, un segundo)
           // (y tú, sin haber pulsado, cuando la pelota ya viene a ti: tu pelotari se coloca para el golpe que le toca —de qué lado y a qué
           // altura—, sin armar el brazo; al pulsar, arma desde ahí. El autor: «que el propio pelotari intuya qué posición va a adoptar
           // para ese golpeo, más o menos por la posición en la cancha»)
@@ -3637,7 +3651,10 @@ export class PelotaMatch {
             if (misma && !otroLado && !(enPared(cp.x) && !izA)) prep = A.g;   // (junto a la pared, nunca se queda lo de la derecha)
           }
         }
-        if (prep) (this.prepAnt ||= {})[who] = { g: prep, t: this.t };
+        // (Y LO PREPARADO CADUCA COMO ANTES —26 dic 2026—: «lo preparado, firme» vale un cuarto de segundo desde la última vez que el juego dijo la cita de verdad, no
+        // la de memoria —citaDe—. Sin esto, con la memoria el primer gesto elegido, con la pelota aún a un segundo, ya no se soltaba: a la pelota que se muere y acaba
+        // a 40 cm del suelo se le daba la derecha armada para 70, con la palma a 16-20 cm de ella —prueba-posturas P17 pasaba del 1,7 % al 4 %—)
+        if (prep) { const A0 = this.prepAnt?.[who], M0 = this.citaM?.[who], viejo = A0 && M0 && M0.at === this.t && M0.hueco && !globalThis.__preparadoJoven; (this.prepAnt ||= {})[who] = { g: prep, t: viejo ? A0.t : this.t }; }
         st.ge = { prep, soloColoca: !!prep && coloca, carga: !!prep && carga, tcCarga }; if (prep) (this.prepDe ||= {})[who] = prep;
       }
       // (con herramienta, todos los golpes con la derecha, que es la que la lleva: el de la izquierda, de revés)

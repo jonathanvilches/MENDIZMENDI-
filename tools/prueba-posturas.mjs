@@ -33,6 +33,14 @@
 //   P17 la mano, en la pelota (26 dic 2026): de las derechas, las izquierdas y las cortadas con la pelota a 30 cm del suelo o más, como mucho 5 de cada 100 con la
 //       palma a más de 15 cm de la pelota al tocarla (tocarla son 11-13). Después de colocar la mano venían el asiento del cuerpo y el alisado de tirones, que se
 //       la llevaban 7-15 cm: 12 de cada 100. FLAGS=__manoSuelta,__sitioEntero
+//   P18 lo armado no se deshace por un rato sin cita (26 dic 2026): con el golpe armándose y la pelota aún lejos, si el juego deja de decir cuánto falta durante
+//       dos décimas —su cuenta, cerca de la raya de «llega/no llega»—, el golpe sigue armándose (como mucho 3 de cada 100 se deshacen: los que ya venían de otro
+//       apagón de verdad). Antes se deshacían todos y volvían a armarse. FLAGS=__citaSeca
+//   P19 el golpe no arranca en falso (26 dic 2026): en el partido, armar, deshacer y volver a armar dentro del mismo golpe, como mucho en 5 de cada 100. Pasaba en
+//       uno de cada cuatro (y si el apagón era de una sola imagen, el tirón del brazo libre y de los pies de prueba-ritmo R4). FLAGS=__citaSeca
+//   P20 la pelota, donde se dijo (26 dic 2026): al pegarle la máquina, la pelota está a más de 4 cm del sitio que el juego le había dicho al cuerpo —el de la
+//       cita— como mucho en 18 de cada 100 golpes. Pegaba en la imagen más cercana a la cita, y si esa caía antes, la pelota aún estaba hasta 12 cm más allá —uno de
+//       cada tres golpes, a más de 4—: la mano saltaba a por ella y se quedaba a medias (la cola de P17). FLAGS=__instanteTarde
 //   Y CADA GOLPE EN SU PROPIO CLIP, sin partido (C1-C3; 24 dic 2026, la revisión golpe a golpe):
 //   C1  el codo, igual con los dos brazos: un golpe y su espejo no se llevan más de 8° en el contacto (el brazo izquierdo mide 1,3 cm menos y pegaba bloqueado, a 176°)
 //   C2  el besagain no es el golpe alto: pega 15 cm o más por debajo y más abierto (desde el 23 dic eran el mismo, postura por postura)
@@ -86,6 +94,9 @@ async function partida(semilla) {
     const _q = new T.Quaternion(), mirada = (w) => { const hd = W(w, 'Head'), bw = grp.localToWorld(V().set(g.ball.p.x, g.ball.p.y, g.ball.p.z)); return V().set(0, 0, 1).applyQuaternion(B[w].Head.getWorldQuaternion(_q)).angleTo(bw.sub(hd)) * 180 / Math.PI; };   // (cuánto se aparta la cara de la pelota)
     const suela = (w, s) => Math.min(W(w, s + 'ToeBase').y, W(w, s + 'Foot').y - 0.07) - W(w, 'LeftFoot').setY(0).y - grp.localToWorld(V().set(0, 0, 0)).y;
     const ang = (a, b2, c) => a.sub(b2).angleTo(c.sub(b2)) * 180 / Math.PI, t0 = performance.now(); let cuadro = 0;
+    const FA = { you: { k: -1, armo: false, des: false }, rival: { k: -1, armo: false, des: false } }, falsos = [];   // (P19: los falsos arranques)
+    // (P20: el sitio de la cita que el cuerpo tenía en la imagen de antes de pegar, y a cuánto de él está la pelota al pegarle)
+    const CP = { you: null, rival: null }, CPd = (w) => { const q = CP[w]; CP[w] = null; return q ? Math.hypot(g.ball.p.x - q.x, g.ball.p.y - q.y, g.ball.p.z - q.z) : null; };
     while (performance.now() - t0 < seg * 1000 && out.length < N) {
       // (los huesos de la escena, al día tras cada paso, como hace el juego al dibujar —26 dic 2026; prueba-ritmo, lo mismo—. __sinMatrices: como antes)
       rt.elapsed += 1 / 60; rt.step(1 / 60, G, rt.input); if (!globalThis.__sinMatrices) G.scene.updateMatrixWorld(); cuadro++; if (Ma.hud?.panelEl) Ma.hud.closePanel?.(); if (Ma.replay) { Ma.endReplay(); continue; }
@@ -108,6 +119,11 @@ async function partida(semilla) {
             pases.push({ w, k: saque, ny: n.y, enc: F.fase === 'balancea' ? bola.y - (H.y + M1.y) / 2 : null }); } }
         if (w && B[w] && g.phase === 'serveWait' && Ma.court.ball.visible) { const bw = Ma.court.ball.getWorldPosition(V()), h = W(w, 'RightHand'), d = h.distanceTo(bw); conBola = g.runUp || d < 0.22 ? conBola + 1 : 0;
           if (conBola > 20) { const a = W(w, 'RightArm'), e = W(w, 'RightForeArm'); saq.push({ w, k: saque, run: !!g.runUp, codo: a.y - e.y, d, bajo: h.y - bw.y }); } } else conBola = 0; }
+      // (P19: dentro del mismo golpe —el mismo turno, sin haber pegado—, el gesto que se armaba se deshace y vuelve a armarse)
+      for (const w of ['you', 'rival']) { const X = FA[w], R = g.rally, k = g.phase === 'rally' && R && R.turn === g.side(w) ? (R.hits || 0) : -1, ge = Ma.o[w].rig.char._ge, fa = ge && ge.n !== 'SaqueG' ? ge.fase : '';
+        if (k !== X.k) { X.k = k; X.armo = X.des = false; if (k >= 0) CP[w] = null; } if (k < 0) continue;
+        { const tcw = Ma.recSt?.[w]?.tc; if (tcw != null && tcw < 0.06 && g.contactoP && g.players[w].cita != null) CP[w] = { x: g.contactoP.x, y: g.contactoP.y, z: g.contactoP.z }; }
+        if (fa === 'arma' || fa === 'baja') { if (X.des) { falsos.push({ w, n: ge.n, cuadro }); X.des = false; } X.armo = true; } else if (X.armo && (fa === 'deshace' || !fa)) X.des = true; }
       for (const w of ['you', 'rival']) { const c = Ma.o[w].rig.char, ge = c._ge; let s = act[w];
         if (!ge || ge.n === 'SaqueG' || ge.fase === 'deshace' || ge.fase === 'pasa') { if (s?.imp) out.push(s); act[w] = null; continue; }
         if (!s || (s.imp && ge.fase === 'arma')) { if (s?.imp) out.push(s); s = act[w] = { w, L: [], imp: null }; }
@@ -118,9 +134,9 @@ async function partida(semilla) {
         s.L.push(f);
         // (la imagen en que pega: la primera de «sigue» o, si al golpe le faltaba un poco y aún lo está acabando —alcanza—, esa misma, no la de después: ahí la
         // pelota ya ha salido. 24 dic 2026: desde que el golpe va a compás con la pelota, le falta un pelo en uno de cada diez)
-        if (!s.imp && (ge.fase === 'sigue' || (ge.fase === 'baja' && ge.hecho && ge.alcanza != null))) { const pm = Ma.palmaGolpe(w), bw = grp.localToWorld(V().set(g.ball.p.x, g.ball.p.y, g.ball.p.z)); s.imp = { ...f, n: ge.n, i: s.L.length - 1, yB: g.ball.p.y, dist: pm ? pm.distanceTo(bw) : 9, vz: g.ball.v?.z, cuadro, armo: s.L[Math.max(0, s.L.length - 14)].n }; } }
+        if (!s.imp && (ge.fase === 'sigue' || (ge.fase === 'baja' && ge.hecho && ge.alcanza != null))) { const pm = Ma.palmaGolpe(w), bw = grp.localToWorld(V().set(g.ball.p.x, g.ball.p.y, g.ball.p.z)); s.imp = { ...f, n: ge.n, i: s.L.length - 1, yB: g.ball.p.y, dist: pm ? pm.distanceTo(bw) : 9, vz: g.ball.v?.z, cita: CPd(w), cuadro, armo: s.L[Math.max(0, s.L.length - 14)].n }; } }
     }
-    return { saq, marcha, pases, out: out.map(s => ({ w: s.w, imp: s.imp, tras: Math.min(...s.L.slice(Math.max(0, s.imp.i - 12), s.imp.i + 1).map(f => f.tras < -0.10 ? f.lat : 9)), tr: Math.max(...s.L.slice(Math.max(0, s.imp.i - 12), s.imp.i + 8).map(f => f.tr)), piA: s.L.slice(Math.max(0, s.imp.i - 5), s.imp.i + 1).map(f => f.pi) })), cuadro };
+    return { saq, marcha, pases, falsos, out: out.map(s => ({ w: s.w, imp: s.imp, tras: Math.min(...s.L.slice(Math.max(0, s.imp.i - 12), s.imp.i + 1).map(f => f.tras < -0.10 ? f.lat : 9)), tr: Math.max(...s.L.slice(Math.max(0, s.imp.i - 12), s.imp.i + 8).map(f => f.tr)), piA: s.L.slice(Math.max(0, s.imp.i - 5), s.imp.i + 1).map(f => f.pi) })), cuadro };
   }, { seg: SEG, N });
   await p.close(); r.clips = clips; return r;
 }
@@ -138,10 +154,18 @@ async function pecho() {
         if (!ok) continue; const coste = Math.abs(c.p.y - H) + 0.04 * Math.abs(c.v.y); if (!mejor || coste < mejor.coste) mejor = { coste, y0, vy, vz, x, z0 }; }
       return mejor; };
     let puesta = null, visto = -1, n = 0;
+    // (P18: DOS DÉCIMAS SIN CITA. Lo que el gesto le pregunta al juego —fuera del paso del juego, a un segundo vista o más— vuelve vacío doce imágenes seguidas, una
+    // vez en cada golpe, mientras se arma. A las pelotas forzadas —las de P14—, no: se miden tal cual)
+    let dentro = false, sinCita = null, sinN = 0, sinMal = '', inyK = -1, inyN = ''; const u0 = g.update.bind(g), c0 = g.contactoEn.bind(g), mem = { n: 0, des: [] };
+    g.update = (...a) => { dentro = true; try { return u0(...a); } finally { dentro = false; } };
+    g.contactoEn = (who, h, ...a) => (!dentro && sinCita === who && (h == null || h >= 1) ? null : c0(who, h, ...a));
     // (y como en el juego de verdad, que dibuja cada imagen: los huesos de toda la escena, al día al acabar cada paso. Sin ello, lo que el cuerpo lee al empezar
     // el paso siguiente no es lo que leería jugando)
     while (performance.now() - t0 < seg * 1000 && out.length < 9) { rt.elapsed += 1 / 60; rt.step(1 / 60, G, rt.input); G.scene.updateMatrixWorld(); if (Ma.hud?.panelEl) Ma.hud.closePanel?.(); if (Ma.replay) { Ma.endReplay(); continue; }
-      const R = g.rally; if (g.phase !== 'rally' || !R) { puesta = null; continue; }
+      const R = g.rally; if (g.phase !== 'rally' || !R) { puesta = null; sinCita = null; continue; }
+      { const wT = R.turn === g.side('you') ? 'you' : 'rival', geT = Ma.o[wT].rig.char._ge;
+        if (sinCita) { if (sinCita !== wT || inyK !== R.hits) sinCita = null; else { const f = geT?.fase || 'ninguno'; if (f !== 'arma' && f !== 'baja' && !sinMal) sinMal = f; if (--sinN <= 0) { mem.n++; if (sinMal) mem.des.push(`${wT} ${inyN}: pasa a «${sinMal}»`); sinCita = null; } } }
+        else if (!puesta && inyK !== R.hits && geT && geT.fase === 'arma' && geT.n !== 'SaqueG') { const tc = Ma.recSt?.[wT]?.tc; if (tc != null && tc > 0.55 && tc < 0.9) { sinCita = wT; sinN = 12; sinMal = ''; inyK = R.hits; inyN = geT.n; } } }
       if (!puesta) { const w = R.turn === g.side('you') ? 'you' : 'rival', P = g.players[w], ge = Ma.o[w].rig.char._ge;
         if (R.front && g.ball.v.z > 0 && P.z - g.ball.p.z > 4 && P.z > 7 && !ge && visto !== R.hits) { visto = R.hits; const c = camino(P, n++ % 2 ? -1 : 1, 1.15);
           if (c && c.coste < 0.2) { g.ball.p.x = c.x; g.ball.p.y = c.y0; g.ball.p.z = c.z0; g.ball.v.x = 0; g.ball.v.y = c.vy; g.ball.v.z = c.vz; g.pred = null; g.predT = 0; R.bounces = 0; R.front = true; P.cita = null; puesta = { w, hits: R.hits, antes: '' };
@@ -154,6 +178,7 @@ async function pecho() {
       puesta.antes = ge?.fase || ''; if (R.hits !== puesta.hits && !ge) puesta = null; }
     // (P16: LO QUE VENÍA ARMANDO, HASTA EL FINAL. Se le pregunta al partido qué gesto da, como al tocar la pelota: con la dejada —o la cortada— ya preparada y la
     // pelota un palmo por encima del tope de su gesto; sin nada preparado, a esa misma altura; y con ella preparada pero la pelota mucho más arriba)
+    sinCita = null;
     const firme = (() => { const w = 'rival', P = g.players[w], x0 = P.x, z0 = P.z, pA = Ma.prepAnt?.[w], pD = Ma.prepDe?.[w], gD = Ma.golpeDe?.[w], Rr = g.rally, sv = Rr?.serve; P.x = 0.5; P.z = 12;
       if (Rr) Rr.serve = false;   // (el resto del saque es siempre de sotamano: aquí se pregunta por un golpe del peloteo)
       const pon = (prep) => { (Ma.prepAnt ||= {})[w] = prep ? { g: prep, t: Ma.t } : null; (Ma.prepDe ||= {})[w] = prep || undefined; };
@@ -162,7 +187,7 @@ async function pecho() {
       const r = { dejada: pide('Dejada', 'dejada', 1.6), cortada: pide('Cortada', 'cortada', 1.25), dejadaPega: pega('Dejada', 'dejada', 1.6), cortadaPega: pega('Cortada', 'cortada', 1.25),
         sinArmarD: pide(null, 'dejada', 1.6), sinArmarC: pide(null, 'cortada', 1.25), altaD: pide('Dejada', 'dejada', 1.95), altaC: pide('Cortada', 'cortada', 1.6) };
       P.x = x0; P.z = z0; Ma.prepAnt[w] = pA; Ma.prepDe[w] = pD; if (Ma.golpeDe) Ma.golpeDe[w] = gD; if (Rr) Rr.serve = sv; return r; })();
-    return { out, firme }; }, { seg: +(process.env.SEG_PECHO || 100) });
+    return { out, firme, mem }; }, { seg: +(process.env.SEG_PECHO || 100) });
   await p.close(); return r;
 }
 const R = (await Promise.all(Array.from({ length: HILOS }, (_, i) => partida(i ? 1000 + i * 77 : 991)))), todos = R.flatMap(r => r.out).filter(s => new RegExp(RE).test(s.imp.n) && s.imp.dist < 1.0);   // (a más de un metro de la pelota no es un golpe: es el gesto al aire del que no llegó)
@@ -182,6 +207,14 @@ const mal = [], cuenta = {}; for (const [k, f] of Object.entries(REG)) { const m
 { const corr = todos.filter(s => s.imp.yB < 0.45 && s.imp.sp >= 2.5), cortos = corr.filter(s => s.imp.codo >= 168 && s.imp.dist >= 0.25); cuenta.P15 = cortos.length;
   if (corr.length >= 8 && cortos.length > Math.max(1, 0.1 * corr.length)) mal.push(`P15: en ${cortos.length} de ${corr.length} golpes bajos a la carrera el brazo va estirado del todo y la palma se queda a ${(Math.min(...cortos.map(s => s.imp.dist)) * 100).toFixed(0)}-${(Math.max(...cortos.map(s => s.imp.dist)) * 100).toFixed(0)} cm de la pelota`);
   if (LOG) console.log(`bajos a la carrera: ${corr.length}, con el brazo estirado y la pelota a 25 cm o más: ${cortos.length}`); }
+// (P20: LA PELOTA, DONDE SE DIJO —26 dic 2026, la revisión golpe a golpe; el autor: «Las manos deben estar perfectas»—. El cuerpo lleva la mano al sitio de la cita
+// —donde el juego dice que la máquina va a tocar la pelota—, y el juego le pegaba en la imagen más cercana a ese instante: la mitad de las veces, hasta media imagen
+// antes, con la pelota aún 5-12 cm más allá. La mano saltaba a por ella en esa imagen y se quedaba a medias: la palma, a 16-20 cm con el brazo aún doblado, en 3-4 de
+// cada 100 derechas —la cola de P17, sobre todo con la pelota a 40-48 cm—. Ahora la pelota se pone en su instante también cuando el golpe cae antes —game.js,
+// alInstante—. Medido: de la pelota al sitio dicho, el 90 % a menos de 7-8 cm antes y de 1-3 ahora. FLAGS=__instanteTarde)
+{ const D = todos.map(s => s.imp.cita).filter(x => x != null).sort((a, c) => a - c), q = (f) => D.length ? D[Math.min(D.length - 1, Math.floor(f * D.length))] : 0, lejos = D.filter(x => x > 0.04).length; cuenta.P20 = lejos;
+  if (LOG) console.log(`la pelota, donde se dijo: ${D.length} golpes con cita · al sitio dicho: mediana ${(q(0.5) * 100).toFixed(1)} cm, el 90 % a menos de ${(q(0.9) * 100).toFixed(1)}, el peor ${D.length ? (D[D.length - 1] * 100).toFixed(1) : '-'} · a más de 4 cm: ${lejos}`);
+  if (D.length < 30) mal.push(`P20: solo ${D.length} golpes con cita medidos: hacen falta 30`); else if (lejos > 0.18 * D.length) mal.push(`P20: al pegarle, la pelota no está donde el juego le había dicho al cuerpo: en ${lejos} de ${D.length} golpes, a más de 4 cm del sitio de la cita (el 90 %, a menos de ${(q(0.9) * 100).toFixed(1)} cm)`); }
 { const aire = R.flatMap(r => r.out).filter(s => s.imp.dist >= 1.5); cuenta.P13 = aire.length; if (aire.length > 1) mal.push(`P13: ${aire.length} golpes enteros al aire, con la pelota a más de metro y medio de la mano (${[...new Set(aire.map(s => s.imp.n))].join(', ')}; el primero, a ${aire[0].imp.dist.toFixed(1)} m)`);
   if (LOG) for (const s of aire) console.log(`al aire    ${s.w} ${s.imp.n} con la pelota a ${s.imp.dist.toFixed(1)} m de la mano y a ${s.imp.yB.toFixed(2)} m del suelo`); }
 if (LOG) for (const s of todos.sort((a, c) => a.imp.n.localeCompare(c.imp.n))) console.log(`${s.imp.n.padEnd(11)} ${s.imp.armo !== s.imp.n ? ('de ' + s.imp.armo).padEnd(14) : ''.padEnd(14)} pelota ${s.imp.yB.toFixed(2)} palma ${(s.imp.dist * 100).toFixed(0).padStart(3)} delante ${(s.imp.del * 100).toFixed(0).padStart(4)} codo ${s.imp.codo.toFixed(0)} pies ${(s.imp.pies * 100).toFixed(0).padStart(3)} v ${s.imp.sp.toFixed(1)} piernas ${s.imp.pi.toFixed(2)} tronco ${s.tr.toFixed(0)} palma-frontis ${s.imp.palma.toFixed(0)} mira ${s.imp.mira.toFixed(0)} rodillas ${s.imp.rodI.toFixed(0)}/${s.imp.rodD.toFixed(0)} piso ${(s.imp.piso * 100).toFixed(0)} tras ${s.tras > 5 ? '-' : (s.tras * 100).toFixed(0)} ${(s.mal || []).join(' ')} ${s.imp.dbg}`);
@@ -227,6 +260,16 @@ if (LOG) for (const s of todos.sort((a, c) => a.imp.n.localeCompare(c.imp.n))) c
 // (P14: de los golpes forzados, los de abajo —derecha, izquierda, cortada, dejada— que tocan la pelota entre 0,84 y 1,35 m: el codo, de mediana, a 95° o más.
 // Medido con el juego de antes: 60-77° —mediana 71—, la mano pegada al hombro; ahora, 107-145° —mediana 119—. FLAGS=__sinSitioPecho: como antes)
 { const PE0 = RE === '.' ? await pecho() : null, PE = PE0?.out || null, FI = PE0?.firme;
+  // (P18 y P19: EL GOLPE NO ARRANCA EN FALSO —26 dic 2026—. La cuenta del juego de cuándo va a tocarla la máquina —contactoEn— tiene dos rayas —llega o no llega a la
+  // pelota; falta más o menos de un segundo— y cerca de ellas deja de decirlo un rato y vuelve: de 12 a 30 veces cada 75 s de partido, de 0,03 a 0,4 s cada vez, casi
+  // siempre recién empezado a armar. El cuerpo deshacía el golpe y lo volvía a armar —uno de cada cuatro golpes—; y con el juego a trompicones, si el apagón era de una
+  // sola imagen, el brazo libre y los pies daban un tirón de 4 a 9 cm —prueba-ritmo R4 fallaba una puerta de cada tres—. El cuerpo ahora recuerda cuatro décimas lo que
+  // sabía —match.js, citaDe—. P18 le quita la cita dos décimas a cada golpe de un rato de partido, mientras arma: sigue armando. P19 cuenta en el partido los golpes que
+  // se arman, se deshacen y se vuelven a armar. Con el juego de antes fallan las dos. FLAGS=__citaSeca)
+  if (PE0?.mem) { const m = PE0.mem; cuenta.P18 = m.des.length; if (LOG || m.des.length) console.log(`dos décimas sin cita: ${m.n} golpes armándose, ${m.des.length} deshechos`);
+    if (m.n < 8) mal.push(`P18: solo ${m.n} golpes armándose a los que quitarles la cita dos décimas: hacen falta 8`); else if (m.des.length > Math.max(1, 0.03 * m.n)) mal.push(`P18: con el golpe armándose, dos décimas sin saber cuánto falta y el golpe se deshace (${m.des.length} de ${m.n}): ${m.des.slice(0, 4).join('; ')}`); }
+  { const fl = R.flatMap(r => r.falsos || []), nG = R.reduce((a, r) => a + r.out.length, 0); cuenta.P19 = fl.length; if (LOG || fl.length) console.log(`falsos arranques: ${fl.length} en ${nG} golpes${fl.length ? ' (' + fl.slice(0, 8).map(x => x.w + ' ' + x.n).join(', ') + ')' : ''}`);
+    if (nG >= 40 && fl.length > Math.max(2, 0.05 * nG)) mal.push(`P19: ${fl.length} golpes de ${nG} se arman, se deshacen y se vuelven a armar antes de pegar (${[...new Set(fl.map(x => x.n))].slice(0, 6).join(', ')})`); }
   // (P16: LO QUE VENÍA ARMANDO, HASTA EL FINAL —26 dic 2026, la revisión golpe a golpe—. Uno de cada 300 golpes del partido: el rival armaba una dejada, la pelota
   // le llegaba a 1,56 m —seis centímetros por encima del tope del gesto— y al tocarla el partido daba «golpe alto»: el brazo saltaba de media bajada de la dejada al
   // impacto del golpe alto en una imagen, y la mano, a 45-103 cm de la pelota. El palmo de margen para «el que ya venía armando» miraba un dato que nunca dice

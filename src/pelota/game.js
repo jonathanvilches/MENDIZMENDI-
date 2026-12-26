@@ -825,10 +825,15 @@ export class PelotaGame {
   // (Y EN SU INSTANTE JUSTO, VAYA COMO VAYA LA PANTALLA —23 dic 2026—: la pelota se daba por tocada al acabar la imagen; en una larga —30 por segundo, o un
   // trompicón— ya había andado 10 o 20 cm más, y la mano, que llegaba donde tocaba, volvía atrás a por ella. Se la devuelve a donde estaba en ese instante:
   // «tarde», los segundos que se ha pasado, como mucho lo que dura la imagen)
+  // (Y SI CAE ANTES, TAMBIÉN —26 dic 2026—: la máquina pega en la imagen más cercana a su cita, y la mitad de las veces esa imagen es hasta media imagen ANTES: la
+  // pelota aún estaba 5-12 cm más allá de donde el cuerpo llevaba la mano —el sitio de la cita, que es el que se le dice—, la mano saltaba a por ella en esa misma
+  // imagen y se quedaba a medias: en 3-4 de cada 100 derechas la palma, a 16-20 cm de la pelota con el brazo aún doblado. Ahora se la adelanta a su instante igual
+  // que se la atrasaba. SIN=__instanteTarde: solo si cae tarde, como antes)
   alInstante(tarde, dt) {
     this.tarde = 0;   // (y cuánto hace de ese instante al dibujar esta imagen: lo que el cuerpo ha andado ya; match.js, swingAnim)
-    if (globalThis.__contactoViejo || !(tarde > 0.0005) || tarde > dt * 1.5) return; const p = this.ball.p, v = this.ball.v, k = Math.min(tarde, dt) * this.tempo;
-    if (p.y - v.y * k < 0.06) return; p.x -= v.x * k; p.y -= v.y * k; p.z -= v.z * k; this.tarde = Math.min(tarde, dt);
+    if (globalThis.__contactoViejo || !(Math.abs(tarde) > 0.0005) || tarde > dt * 1.5 || (tarde < 0 && (globalThis.__instanteTarde || tarde < -dt))) return;
+    const p = this.ball.p, v = this.ball.v, k = Math.max(-dt, Math.min(tarde, dt)) * this.tempo;
+    if (p.y - v.y * k < 0.06) return; p.x -= v.x * k; p.y -= v.y * k; p.z -= v.z * k; this.tarde = Math.max(0, Math.min(tarde, dt));
   }
   // (el saque, al bajar por su altura)
   saqueAlInstante(dt) { const b = this.ball, y = this.saqueY(); if (b.v.y < -0.1 && b.p.y < y) this.alInstante((y - b.p.y) / -b.v.y / this.tempo, dt); }
