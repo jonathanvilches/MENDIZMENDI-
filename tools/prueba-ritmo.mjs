@@ -147,7 +147,9 @@ async function caso([FPS, JIT, CAMBIA]) {
   // a tres les tocaba una imagen larga justo después de pegar, la mediana daba 18 ms y la prueba fallaba sin que el juego hubiera cambiado —medido: el mismo
   // juego, con 15 golpes, 1 ms—. Con el doble de partido salen diez o más; y R11 no opina con menos de ocho)
   const SEG_C = CAMBIA === 1 || CAMBIA === 2 ? SEG * 3 : JIT && !CAMBIA ? SEG * 2 : SEG, TOPE_C = CAMBIA === 1 || CAMBIA === 2 ? TOPE * 2.2 : JIT && !CAMBIA ? TOPE * 1.7 : TOPE;
-  const t1 = Date.now(); let s = 0; while (s < SEG_C && Date.now() - t1 < TOPE_C) s = await p.evaluate(([N, F, J]) => window.__corre(N, F, J), [40, FPS, JIT]);
+  // (Y HASTA 16 GOLPES MEDIDOS —26 dic 2026—: con el doble de partido aún salían solo 10 de vez en cuando, y con 10 la mediana de R11 dio 17 ms en una pasada de
+  // la puerta y 0-2 en las cuatro siguientes —25 a 29 golpes—, con el mismo juego. Si al acabar no hay 16, el partido sigue hasta tenerlos: como mucho, otro tanto)
+  const t1 = Date.now(); let s = 0, nT = 99; while ((s < SEG_C || (JIT && !CAMBIA && nT < 16 && s < SEG_C * 2)) && Date.now() - t1 < TOPE_C * (s < SEG_C ? 1 : 2)) { s = await p.evaluate(([N, F, J]) => window.__corre(N, F, J), [40, FPS, JIT]); if (JIT && !CAMBIA && s >= SEG_C) nT = await p.evaluate(() => window.__ritmo.toca.length); }
   const D = await p.evaluate(() => window.__ritmo);
   if (FPS === CASOS[CASOS.length - 1][0] && !ROTO) { const R = await p.evaluate(SUELTOS); console.log(`cada movimiento, solo: ${R.n}, el peor cambio de golpe ${R.peor} m/s`); for (const k of ['R7', 'R8', 'R10']) if (R[k].length) M(`${k} ×${R[k].length}: ${R[k].slice(0, 6).join(' | ')}`); if (R.n < 60) M(`R7: solo ${R.n} movimientos, no vale como prueba`); }
   await p.close();

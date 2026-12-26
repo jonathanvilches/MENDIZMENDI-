@@ -3726,6 +3726,9 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     // acabando ese, y al tocarla la mano estaba a un metro. 23 dic 2026)
     if (ge && ge.hecho && prep && st.swing < 0 && ge.t > GE[ge.n].imp + (!globalThis.__bajaViejo && st.tc != null && st.tc < 0.4 ? 0.14 : 0.3)) { geFuera = ge; ge = null; }
     else if (ge && !ge.hecho && prep && st.swing < 0 && (ge.fase === 'sigue' || ge.fase === 'pasa') && ge.t > GE[ge.n].imp && st.tc != null && st.tc > 0.05 && ge.n !== 'SaqueG' && !globalThis.__bajaViejo) { geFuera = ge; ge = null; }
+    // (Y EL QUE SE ESTABA DESHACIENDO, SI LE VUELVE A TOCAR —26 dic 2026—: hasta ahora esperaba a deshacerse del todo —dos décimas— antes de empezar a armar
+    // otra vez desde cero, y llegaba tarde. El mismo golpe sigue armando desde donde iba; si es otro, entra ya mientras el de antes se va. SIN=__aireArmando)
+    else if (ge && !ge.hecho && prep && st.swing < 0 && ge.fase === 'deshace' && ge.n !== 'SaqueG' && !globalThis.__aireArmando) { if (ge.n === prep) ge.fase = 'arma'; else { geFuera = ge; ge = null; } }
     // (tú, al pulsar: desde casi la colocación, no desde la espera —el principio del clip—; entra fundiéndose y se ve armar enseguida. 17 dic 2026)
     if (!ge && prep && st.swing < 0) ge = { n: prep, t: st.ge?.carga ? (GE[prep].coloca ?? 0) * GE[prep].arma * 0.7 : 0, fase: 'arma', k: 0 };
     // (al pegar o al fallar)
