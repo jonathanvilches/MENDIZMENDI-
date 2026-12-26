@@ -78,7 +78,8 @@ async function partida(semilla) {
     const suela = (w, s) => Math.min(W(w, s + 'ToeBase').y, W(w, s + 'Foot').y - 0.07) - W(w, 'LeftFoot').setY(0).y - grp.localToWorld(V().set(0, 0, 0)).y;
     const ang = (a, b2, c) => a.sub(b2).angleTo(c.sub(b2)) * 180 / Math.PI, t0 = performance.now(); let cuadro = 0;
     while (performance.now() - t0 < seg * 1000 && out.length < N) {
-      rt.elapsed += 1 / 60; rt.step(1 / 60, G, rt.input); cuadro++; if (Ma.hud?.panelEl) Ma.hud.closePanel?.(); if (Ma.replay) { Ma.endReplay(); continue; }
+      // (los huesos de la escena, al día tras cada paso, como hace el juego al dibujar —26 dic 2026; prueba-ritmo, lo mismo—. __sinMatrices: como antes)
+      rt.elapsed += 1 / 60; rt.step(1 / 60, G, rt.input); if (!globalThis.__sinMatrices) G.scene.updateMatrixWorld(); cuadro++; if (Ma.hud?.panelEl) Ma.hud.closePanel?.(); if (Ma.replay) { Ma.endReplay(); continue; }
       grp.localToWorld(o0.set(0, 0, 0)); fz.copy(grp.localToWorld(V().set(0, 0, -1))).sub(o0).normalize();   // (hacia el frontis; el signo, comprobado abajo con la pelota)
       // (el saque: quien saca, mientras lleva la pelota. Esperando con ella, desde que lleva un tercio de segundo en la mano; en la carrerilla, siempre)
       { const w = g.serverP?.(); if (g.phase === 'serveWait' && antes !== 'serveWait') saque++;
@@ -130,7 +131,7 @@ async function pecho() {
     let puesta = null, visto = -1, n = 0;
     // (y como en el juego de verdad, que dibuja cada imagen: los huesos de toda la escena, al día al acabar cada paso. Sin ello, lo que el cuerpo lee al empezar
     // el paso siguiente no es lo que leería jugando)
-    while (performance.now() - t0 < seg * 1000 && out.length < 9) { rt.elapsed += 1 / 60; rt.step(1 / 60, G, rt.input); G.scene.updateMatrixWorld(true); if (Ma.hud?.panelEl) Ma.hud.closePanel?.(); if (Ma.replay) { Ma.endReplay(); continue; }
+    while (performance.now() - t0 < seg * 1000 && out.length < 9) { rt.elapsed += 1 / 60; rt.step(1 / 60, G, rt.input); G.scene.updateMatrixWorld(); if (Ma.hud?.panelEl) Ma.hud.closePanel?.(); if (Ma.replay) { Ma.endReplay(); continue; }
       const R = g.rally; if (g.phase !== 'rally' || !R) { puesta = null; continue; }
       if (!puesta) { const w = R.turn === g.side('you') ? 'you' : 'rival', P = g.players[w], ge = Ma.o[w].rig.char._ge;
         if (R.front && g.ball.v.z > 0 && P.z - g.ball.p.z > 4 && P.z > 7 && !ge && visto !== R.hits) { visto = R.hits; const c = camino(P, n++ % 2 ? -1 : 1, 1.15);

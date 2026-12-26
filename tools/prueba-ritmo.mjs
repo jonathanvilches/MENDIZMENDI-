@@ -137,7 +137,10 @@ async function caso([FPS, JIT, CAMBIA]) {
         // (3: y la imagen en que el gancho toca la pelota, siempre tarde —35 ms—: el clip ya va por delante de donde se tocó, y la mano tiene que alcanzarlo)
         tarde = CAMBIA === 3 && ['you', 'rival'].some(w => { const c = Ma.o[w].rig.char, ge = c._ge, I = c.golpes?.GanchoL?.imp; return !!ge && ge.n === 'GanchoL' && ge.fase === 'baja' && I != null && ge.t >= I - 0.012; }),
         dt = tarde ? 0.035 : JIT ? (r < 0.15 ? 0.0012 : r < 0.25 ? 0.035 : (0.6 + 0.8 * Math.random()) / FPS) : 1 / FPS;
-      rt.elapsed += dt; rt.step(dt, G0, rt.input); D.n++; D.s += dt; if (g.phase === 'rally') D.juego += dt; window.__mira(dt); window.__miraOtras(dt); } return D.juego; };
+      // (Y LOS HUESOS DE LA ESCENA, AL DÍA TRAS CADA PASO, COMO EN EL JUEGO —26 dic 2026—: el juego dibuja cada imagen y al dibujar pone al día la posición de todo
+      // —scene.updateMatrixWorld—; aquí no se dibuja, y lo que la prueba y el propio cuerpo leían al paso siguiente podía ser de a medias del paso anterior. Con un
+      // golpe que se deshacía, R9 leyó así una cadera a 315 m/s² que en 7 minutos de partido medidos aparte no pasa de 151. __sinMatrices: como antes)
+      rt.elapsed += dt; rt.step(dt, G0, rt.input); if (!globalThis.__sinMatrices) G0.scene.updateMatrixWorld(); D.n++; D.s += dt; if (g.phase === 'rally') D.juego += dt; window.__mira(dt); window.__miraOtras(dt); } return D.juego; };
     return Ma.names?.rival || '';
   }, [ROTO, CAMBIA, +(process.env.GY || 1.0)]);
   // (se cuenta el tiempo con la pelota en juego)
