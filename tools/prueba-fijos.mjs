@@ -143,7 +143,12 @@ for (const [W, H] of [[844, 390], [1280, 720]]) { await p.setViewportSize({ widt
     let pie = 0; const o0 = Ma.o.onEvent; Ma.o.onEvent = (e) => { if (/^(grada|entrada|ola)$/.test(e?.type)) pie++; }; try { Ma.onEvent({ type: 'empuje' }); } finally { Ma.o.onEvent = o0; }
     // (y en un tanto, la grada aplaude sentada: en pie, alguno suelto; saltando, nadie. En un tantazo, menos de la mitad. Solo al ganar el partido, en pie)
     const Gr = window.__grada, grada = {}; if (Gr?.celebra) { const pasa = (n) => { for (let i = 0; i < n; i++) { Ma.t += 1 / 30; Gr.tick(Ma.t, 1, 0, Ma.cam); } };
-      for (const [k, len, todos] of [['tanto', 2.6, false], ['tantazo', 3, true], ['partido', 4.6, false]]) { pasa(400); Gr.cheer(true, 'azul', len, todos); pasa(20); grada[k] = Gr.celebra(); } pasa(400); }
+      // (EL TANTO CUALQUIERA, CINCO VECES —26 dic 2026—: con una sola ovación la cuenta bailaba con el azar —de 4 a 16 en pie de 180, según cuántos de azul
+      // hubiera tocado en la grada de ese partido y a quién le diera por levantarse—, y con el tope en el 8 % la prueba fallaba sola una vez de cada veinte o
+      // treinta. La media de cinco dice lo mismo sin ese baile; saltando, ni uno en ninguna de las cinco)
+      for (const [k, len, todos, veces] of [['tanto', 2.6, false, 5], ['tantazo', 3, true, 1], ['partido', 4.6, false, 1]]) { const S = { n: 0, pie: 0, salta: 0, sent: 0 };
+        for (let v = 0; v < veces; v++) { pasa(400); Gr.cheer(true, 'azul', len, todos); pasa(20); const c = Gr.celebra(); S.n = c.n; S.pie += c.pie / veces; S.salta += c.salta; S.sent += c.sent / veces; (S.cada ||= []).push(c.pie); }
+        grada[k] = S; } pasa(400); }
     return { casos, caras, pie, grada }; });
   console.log(`[la vista a propósito ${W}×${H}]`, JSON.stringify(r));
   for (const c of r.casos) { if (c.frontis7 < 5) M(`F6 ${W}×${H}: con tu pelotari a ${c.tu} m no se ve el frontis hasta 7 m (${c.frontis7} %)`); if (c.pies > 100) M(`F6 ${W}×${H}: con tu pelotari a ${c.tu} m no se ven sus pies (${c.pies} %)`);
