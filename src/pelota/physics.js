@@ -33,7 +33,7 @@ const caeCorte = (vz) => Math.max(0, Math.min(2.2, (vz - 30) * 0.085));
 export class Ball {
   constructor() { this.p = vec(0, 1, 10); this.v = vec(); this.spin = 0; }
   set(p, v) { this.p = { ...p }; this.v = { ...v }; this.over = false; this.fondo = false; }
-  clone() { const b = new Ball(); b.set(this.p, this.v); b.spin = this.spin; b.fondo = this.fondo; return b; }
+  clone() { const b = new Ball(); b.set(this.p, this.v); b.spin = this.spin; b.fondo = this.fondo; b.over = this.over; return b; }   // (over y fondo: ya ha pasado por encima de la pared izquierda o de la de atrás)
   // avanza dt (tiempo de juego) y devuelve los eventos ocurridos
   step(dt, out = []) {
     const { p, v } = this, { G, DRAG } = PHYS;
@@ -73,7 +73,10 @@ export class Ball {
     // (por encima de la pared no hay rebote: sale fuera, pero se avisa para el árbitro)
     else if (FEEL.tipo === 'plaza') { /* sin pared */ }
     else if (p.x < xe + R && v.x < 0 && p.z < COURT.L + 2 && p.y > (FEEL.leftH || COURT.LEFT_H)) { if (!this.over) { this.over = true; out.push({ type: 'left', x: xe, y: p.y, z: p.z, over: true }); } }
-    else if (p.x < xe + R && v.x < 0 && p.z < COURT.L + 2) {
+    // (Y LA QUE YA LA PASÓ POR ENCIMA NO VUELVE —26 dic 2026, auditoría—: como la de atrás, la pared izquierda era «todo lo que hay a su izquierda»; la pelota que salía
+    // por encima volaba hasta 10 m fuera y, al bajar de la altura de la pared, aparecía de golpe pegada a ella y botaba otra vez hacia la cancha, con el tanto ya cantado.
+    // tools/pelota-golpe-largo.mjs. __fondoTraga: como antes)
+    else if (p.x < xe + R && v.x < 0 && p.z < COURT.L + 2 && (!this.over || globalThis.__fondoTraga)) {
       out.push({ type: 'left', x: xe, y: p.y, z: p.z });
       p.x = xe + R; v.x = -v.x * PHYS.WALL_E; v.z *= 0.97;
     }
