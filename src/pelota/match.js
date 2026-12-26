@@ -3005,16 +3005,23 @@ export class PelotaMatch {
     // suelo, con las piernas dobladas. Con la pelota por la cabeza —1,5 a 1,7 m: una de cada ocho cortadas del partido— el pelotari se quedaba en cuclillas con
     // el brazo recto hacia arriba y sin mirarla. El golpe del juego sigue siendo cortada, rasa; el gesto, el de su altura: la volea de aire y, de bote, la
     // derecha o el golpe alto, con la buena. Si ya venía armando la cortada, un palmo de margen para no cambiar de gesto por dos dedos. SIN=__cortadaAlta)
+    // (Y EL QUE YA VENÍA ARMANDO ES EL QUE DE VERDAD PREPARA —26 dic 2026; tools/prueba-posturas.mjs, P16—. Ese palmo de margen miraba armaDe, que solo dice el
+    // gesto de la altura —derecha, sotamano, golpe alto, volea, gancho— y nunca «cortada» ni «dejada»: el margen no existía. Uno de cada 300 golpes: el rival
+    // armaba la dejada, la pelota le llegaba a 1,56 m —seis centímetros sobre el tope— y al tocarla el gesto saltaba al impacto del golpe alto, con la mano a
+    // 45-103 cm de la pelota. Ahora mira lo preparado en la imagen de antes: preparaba. SIN=__armadoSuelto)
+    const venia = globalThis.__armadoSuelto ? this.armaDe?.[who] || '' : this.preparaba(who);
     if (req === 'cortada') { if (c.aire && aDcha) return ganchoMano(c.y, this.armaDe?.[who]); if (enPared(c.x)) return base;
-      if (globalThis.__cortadaAlta || c.y <= CORTADA_ALTA + (this.armaDe?.[who] === 'Cortada' ? 0.15 : 0)) return 'Cortada'; }
+      if (globalThis.__cortadaAlta || c.y <= CORTADA_ALTA + (venia === 'Cortada' ? 0.15 : 0)) return 'Cortada'; }
     // (y la dejada, igual —26 dic 2026, P12—: su gesto pega a 65 cm; hasta metro y medio el brazo llega estirándose, pero a 1,78 m la mano se quedaba a medio
     // metro de la pelota, con las rodillas dobladas y el codo encogido. Más arriba, el gesto de su altura: la volea de aire o el golpe alto. SIN=__cortadaAlta)
-    if (req === 'dejada' && (globalThis.__cortadaAlta || c.y <= DEJADA_ALTA + (/^Dejada/.test(this.armaDe?.[who] || '') ? 0.15 : 0))) return (c.y < 0.45 ? 'DejadaBaja' : 'Dejada') + iz;
+    if (req === 'dejada' && (globalThis.__cortadaAlta || c.y <= DEJADA_ALTA + (/^Dejada/.test(venia) ? 0.15 : 0))) return (c.y < 0.45 ? 'DejadaBaja' : 'Dejada') + iz;
     if (c.aire) return aDcha ? ganchoMano(c.y, this.armaDe?.[who]) : c.y >= 1.0 ? 'Volea' + iz : /^High/.test(base) ? 'Hit' + iz : base;   // (de aire y por debajo del pecho, la derecha o, a ras de suelo, la sotamano: antes, sotamano siempre, y a una pelota del pecho se le daba en cuclillas. El autor, 23 dic 2026, con capturas: «Esto está mal»)
     if (/^High/.test(base) && Math.abs(P.z) > 22) return 'Besagain' + iz;
     if (/^Low/.test(base) && recien) return 'BotePronto' + iz;
     return base;
   }
+  // (el gesto que venía preparando hasta la imagen de antes —el brazo ya va por él—; '' si no preparaba ninguno)
+  preparaba(who) { const A = this.prepAnt?.[who]; return A && this.t - A.t < 0.25 ? A.g : ''; }
   // (el golpe que prepara: tú, con el botón que mantienes —o el que soltaste y aún espera la pelota— y hacia donde apuntas; la
   // máquina, con el golpe que ya ha decidido, game.js planDe. Desde donde estará al tocarla)
   armaPara(who, P, cp, tc) {

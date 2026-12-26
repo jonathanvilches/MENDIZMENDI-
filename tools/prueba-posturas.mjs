@@ -28,6 +28,8 @@
 //       estirado del todo —el codo a 168° o más— y la palma aún a 25 cm o más de la pelota, como mucho uno de cada diez. El partido arrima la figura a la mano
 //       del golpe contando con dónde estará el pelotari al tocarla, y lo calculaba en línea recta: el que llega corriendo frena al final, la cuenta se quedaba
 //       20-25 cm larga y la figura corregía tarde. Salía en 5-8 de cada 25 de esos golpes; ahora, en ninguno. FLAGS=__futuroRecto
+//   P16 lo que venía armando, hasta el final (26 dic 2026): con la dejada o la cortada ya preparada y la pelota un palmo por encima del tope de su gesto, el
+//       golpe sigue siendo ese; sin venir armándola, o con la pelota mucho más alta, el de su altura. Antes el gesto saltaba a otro al tocar la pelota (1 de 300).
 //   Y CADA GOLPE EN SU PROPIO CLIP, sin partido (C1-C3; 24 dic 2026, la revisión golpe a golpe):
 //   C1  el codo, igual con los dos brazos: un golpe y su espejo no se llevan más de 8° en el contacto (el brazo izquierdo mide 1,3 cm menos y pegaba bloqueado, a 176°)
 //   C2  el besagain no es el golpe alto: pega 15 cm o más por debajo y más abierto (desde el 23 dic eran el mismo, postura por postura)
@@ -146,7 +148,16 @@ async function pecho() {
         const izq = /L$/.test(ge.n) || /^Gancho/.test(ge.n), sd = izq ? 'Left' : 'Right', pm = Ma.palmaGolpe(w), bw = grp.localToWorld(V().set(g.ball.p.x, g.ball.p.y, g.ball.p.z));
         out.push({ w, n: ge.n, yB: g.ball.p.y, dist: pm ? pm.distanceTo(bw) : 9, codo: ang(W(w, sd + 'Arm'), W(w, sd + 'ForeArm'), W(w, sd + 'Hand')) }); puesta = null; continue; }
       puesta.antes = ge?.fase || ''; if (R.hits !== puesta.hits && !ge) puesta = null; }
-    return out; }, { seg: +(process.env.SEG_PECHO || 100) });
+    // (P16: LO QUE VENÍA ARMANDO, HASTA EL FINAL. Se le pregunta al partido qué gesto da, como al tocar la pelota: con la dejada —o la cortada— ya preparada y la
+    // pelota un palmo por encima del tope de su gesto; sin nada preparado, a esa misma altura; y con ella preparada pero la pelota mucho más arriba)
+    const firme = (() => { const w = 'rival', P = g.players[w], x0 = P.x, z0 = P.z, pA = Ma.prepAnt?.[w], pD = Ma.prepDe?.[w], gD = Ma.golpeDe?.[w]; P.x = 0.5; P.z = 12;
+      const pon = (prep) => { (Ma.prepAnt ||= {})[w] = prep ? { g: prep, t: Ma.t } : null; (Ma.prepDe ||= {})[w] = prep || undefined; };
+      const pide = (prep, req, y) => { pon(prep); return Ma.golpeQue(w, { x: P.x, z: P.z, yaw: Math.PI }, { x: 1.0, y, z: 11.7, aire: false }, { req }); };
+      const pega = (prep, shot, y) => { pon(prep); Ma.swingAnim(w, { shot, x: 1.0, y, z: 11.7, volea: false }); return Ma.golpeDe?.[w]; };
+      const r = { dejada: pide('Dejada', 'dejada', 1.6), cortada: pide('Cortada', 'cortada', 1.25), dejadaPega: pega('Dejada', 'dejada', 1.6), cortadaPega: pega('Cortada', 'cortada', 1.25),
+        sinArmarD: pide(null, 'dejada', 1.6), sinArmarC: pide(null, 'cortada', 1.25), altaD: pide('Dejada', 'dejada', 1.95), altaC: pide('Cortada', 'cortada', 1.6) };
+      P.x = x0; P.z = z0; Ma.prepAnt[w] = pA; Ma.prepDe[w] = pD; if (Ma.golpeDe) Ma.golpeDe[w] = gD; return r; })();
+    return { out, firme }; }, { seg: +(process.env.SEG_PECHO || 100) });
   await p.close(); return r;
 }
 const R = (await Promise.all(Array.from({ length: HILOS }, (_, i) => partida(i ? 1000 + i * 77 : 991)))), todos = R.flatMap(r => r.out).filter(s => new RegExp(RE).test(s.imp.n) && s.imp.dist < 1.0);   // (a más de un metro de la pelota no es un golpe: es el gesto al aire del que no llegó)
@@ -202,7 +213,18 @@ if (LOG) for (const s of todos.sort((a, c) => a.imp.n.localeCompare(c.imp.n))) c
     if (LOG) console.log('clips', Object.entries(C).map(([n, m]) => `${n}: codo ${f0(m.imp.codo)}° mano ${m.imp.manoY.toFixed(2)} m rodilla de atrás ${f0(m.arma.rodAtras)}/${f0(m.imp.rodAtras)}° brazo sobre los hombros ${f0(m.arma.sube)}/${f0(m.med.sube)}/${f0(m.imp.sube)}°`).join(' · ')); } }
 // (P14: de los golpes forzados, los de abajo —derecha, izquierda, cortada, dejada— que tocan la pelota entre 0,84 y 1,35 m: el codo, de mediana, a 95° o más.
 // Medido con el juego de antes: 60-77° —mediana 71—, la mano pegada al hombro; ahora, 107-145° —mediana 119—. FLAGS=__sinSitioPecho: como antes)
-{ const PE = RE === '.' ? await pecho() : null; if (PE) { const v = PE.filter(s => /^(Hit|Cortada|Dejada)L?$/.test(s.n) && s.yB >= 0.84 && s.yB <= 1.35 && s.dist < 0.4), c = v.map(s => s.codo).sort((a, c2) => a - c2), med = c.length ? c[c.length >> 1] : 0; cuenta.P14 = c.filter(x => x < 95).length;
+{ const PE0 = RE === '.' ? await pecho() : null, PE = PE0?.out || null, FI = PE0?.firme;
+  // (P16: LO QUE VENÍA ARMANDO, HASTA EL FINAL —26 dic 2026, la revisión golpe a golpe—. Uno de cada 300 golpes del partido: el rival armaba una dejada, la pelota
+  // le llegaba a 1,56 m —seis centímetros por encima del tope del gesto— y al tocarla el partido daba «golpe alto»: el brazo saltaba de media bajada de la dejada al
+  // impacto del golpe alto en una imagen, y la mano, a 45-103 cm de la pelota. El palmo de margen para «el que ya venía armando» miraba un dato que nunca dice
+  // dejada ni cortada —armaDe, el gesto de la altura—. Ahora mira lo que de verdad se prepara. Con el juego de antes: dejada → High, cortada → Hit)
+  if (FI) { const d = /^Dejada/, c = /^Cortada/, f = [];
+    if (!d.test(FI.dejada) || !d.test(FI.dejadaPega)) f.push(`armando la dejada y con la pelota a 1,60 m da «${FI.dejada}» (al pegar, «${FI.dejadaPega}»)`);
+    if (!c.test(FI.cortada) || !c.test(FI.cortadaPega)) f.push(`armando la cortada y con la pelota a 1,25 m da «${FI.cortada}» (al pegar, «${FI.cortadaPega}»)`);
+    if (d.test(FI.sinArmarD) || c.test(FI.sinArmarC)) f.push(`sin venir armándola, a 1,60 m da «${FI.sinArmarD}» y a 1,25 m «${FI.sinArmarC}»: el tope del gesto ya no vale`);
+    if (d.test(FI.altaD) || c.test(FI.altaC)) f.push(`con la pelota mucho más alta sigue con su gesto: dejada a 1,95 m «${FI.altaD}», cortada a 1,60 m «${FI.altaC}»`);
+    cuenta.P16 = f.length; if (LOG || f.length) console.log('lo armado, firme:', JSON.stringify(FI)); if (f.length) mal.push('P16: el gesto cambia al tocar la pelota: ' + f.join('; ')); }
+  if (PE) { const v = PE.filter(s => /^(Hit|Cortada|Dejada)L?$/.test(s.n) && s.yB >= 0.84 && s.yB <= 1.35 && s.dist < 0.4), c = v.map(s => s.codo).sort((a, c2) => a - c2), med = c.length ? c[c.length >> 1] : 0; cuenta.P14 = c.filter(x => x < 95).length;
     if (LOG) for (const s of PE) console.log(`al pecho   ${s.w} ${s.n.padEnd(9)} pelota ${s.yB.toFixed(2)} palma ${(s.dist * 100).toFixed(0)} codo ${s.codo.toFixed(0)}`);
     console.log(`al pecho: ${v.length} golpes de ${PE.length} forzados, el codo a ${med.toFixed(0)}° de mediana (${c.map(x => x.toFixed(0)).join(' ')})`);
     if (v.length < 4) mal.push(`P14: solo ${v.length} golpes a la altura del pecho de ${PE.length} forzados: hacen falta 4`); else if (med < 95) mal.push(`P14: con la pelota a la altura del pecho, el codo encogido: ${med.toFixed(0)}° de mediana en ${v.length} golpes (${c.map(x => x.toFixed(0)).join(' ')})`); } }

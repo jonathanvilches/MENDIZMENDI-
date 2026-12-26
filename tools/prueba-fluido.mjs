@@ -18,6 +18,7 @@
 //    manos del cuerpo costaba de 8 a 36 ms cada vez, dos o tres veces por segundo y figura. La de ahora —una rejilla por mano— tiene que dar lo mismo que la
 //    de antes en las mismas figuras y posturas —cada parte de cada mano, a menos de una décima de milímetro; «se mete» o «no se mete», igual— y con menos
 //    del 70 % de sus comparaciones (game/fronton.js, manosDentro y manosDentroMapa. __manosMapa: la de antes)
+//    Y con los mismos números: las dos se llevan menos de media milésima de milímetro (26 dic 2026; antes la nueva redondeaba los puntos de la mano. __manosW32)
 //  · U6 NADA SE CALCULA POR PRIMERA VEZ EN MITAD DEL PARTIDO (26 dic 2026): al acabar la carga, cada pelotari tiene ya hecha su piel, medidos su cabeza y los
 //    puntos de sus manos; y la grada no prepara ninguna malla en mitad de un rayo (eran 15, 20-30 y hasta 85 ms de imagen parada la primera vez que hacía
 //    falta cada cosa. fronton.js, preparaPiel; glbChar.js, char.calienta; crowdAnim.js, preparaRayos. __pielTarde, __rayoTarde: como antes)
@@ -116,6 +117,11 @@ if (!u5) M('U5: no se pueden comparar las dos medidas de las manos (falta G.pelo
 else { console.log(`U5: ${u5.figs} figuras, ${u5.n} medidas (${u5.dentro} con alguna mano dentro), ${u5.partes} partes de mano · distintas ${u5.distintas} (la mayor diferencia ${(u5.peor * 1000).toFixed(3)} mm) · «se mete» en una y no en la otra: ${u5.siNo} · comparaciones: ahora ${u5.cA}, antes ${u5.cB} (${u5.cB ? Math.round(100 * u5.cA / u5.cB) : '-'} %)`);
   if (u5.n < 40 || u5.dentro < 5) M(`U5: pocas medidas (${u5.n}, ${u5.dentro} con alguna mano dentro): la prueba no prueba nada`);
   if (u5.distintas || u5.siNo) M(`U5: la medida de las manos no da lo mismo que la de antes: ${u5.distintas} partes distintas de ${u5.partes} (hasta ${(u5.peor * 1000).toFixed(2)} mm), ${u5.siNo} en que una dice que se mete y la otra no`);
+  // (Y LOS MISMOS NÚMEROS, NO «PARECIDOS» —26 dic 2026—. La regla falló en una puerta de cada cuatro: 1 parte de 2.880, 0,33 mm. La medida nueva guardaba los
+  // puntos de la mano redondeados a siete cifras y la de antes no: casi siempre se llevaban dos milésimas de milímetro, y alguna vez, entre dos puntos de piel
+  // casi a la misma distancia, cada una elegía uno. Con los mismos números en las dos, la diferencia es cero; se vigila a media milésima de milímetro, que con
+  // el redondeo de antes se pasa en cada prueba. SIN=__manosW32: como antes)
+  else if (u5.peor > 5e-7) M(`U5: las dos medidas de las manos no hacen las mismas cuentas: se llevan hasta ${(u5.peor * 1e6).toFixed(2)} milésimas de milímetro (tienen que dar lo mismo, a menos de media)`);
   if (u5.cB && u5.cA > u5.cB * 0.7) M(`U5: la medida de las manos hace ${Math.round(100 * u5.cA / u5.cB)} % de las comparaciones de la de antes: tiene que quedarse por debajo del 70 %`); }
 await p.waitForTimeout(1500); await p.screenshot({ path: `${OUT}/3-partido.jpg`, type: 'jpeg', quality: 80 });
 console.log('mal', JSON.stringify(mal)); console.log('errores', JSON.stringify(errores.slice(0, 8))); console.log('tiempo', seg(), 's');

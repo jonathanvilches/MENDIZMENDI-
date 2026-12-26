@@ -436,7 +436,11 @@ let camManos = null; const camManosP = { position: new THREE.Vector3(), projecti
 const _kCajas = [new THREE.Box3(), new THREE.Box3()], REJ_MAX = 24, REJ_C = 0.03;
 // (las tablas de la medida, las mismas para todas las figuras —solo mide una a la vez—: la rejilla de cada mano y los puntos de las manos)
 const REJ = [0, 1].map(() => ({ st: new Int32Array(REJ_MAX ** 3 + 1), cur: new Int32Array(REJ_MAX ** 3), cel: new Int32Array(1024), k: new Int32Array(1024), it: new Int32Array(1024), n: 0, nx: 0, ny: 0, nz: 0, x0: 0, y0: 0, z0: 0 }));
-let REJ_W = new Float32Array(3 * 2048);
+// (LOS PUNTOS DE LAS MANOS, CON TODA SU PRECISIÓN —26 dic 2026; tools/prueba-fluido.mjs, U5, falló una vez de cada cuatro puertas: 1 parte de 2.880, 0,33 mm—. Aquí
+// se guardaban redondeados a siete cifras —una micra a 15 m del origen— y la medida de antes los usa sin redondear: entre dos puntos de piel casi a la misma
+// distancia, cada medida podía quedarse con uno distinto, y cada uno con su normal. Y a igual distancia exacta —los puntos repetidos de las costuras—, el de
+// número más bajo en las dos, no «el primero que salga», que depende del orden en que se recorre. __manosW32: como antes)
+let REJ_W = new Float64Array(3 * 2048), REJ_W32 = null;
 // (MUCHO MÁS BARATA, Y MIDE LO MISMO —26 dic 2026; el autor: «Mejora rendimiento y fluidez en los golpes y movimientos»—. Medido con el perfil: de 8 a
 // 36 ms cada medida, con la imagen parada ese rato; un juez o un botillero en primer plano la pide dos o tres veces por segundo. Cada mano tiene 1.500
 // puntos, y para cada uno se miraban todos los puntos de piel de las 27 casillas de 6 cm de alrededor —varios cientos, y con las manos apoyadas en
@@ -459,9 +463,10 @@ function manosDentro(o) {
   if (globalThis.__manosMapa) return manosDentroMapa(S);
   const t00 = performance.now();
   const { cuerpo, P, N } = S, nC = cuerpo.length, CEL = REJ_C, C2 = _kCajas, mL = S.mano.Left, nL = mL.length, mR = S.mano.Right, nM = nL + mR.length;
-  if (REJ_W.length < nM * 3) REJ_W = new Float32Array(nM * 3 + 300);
+  if (REJ_W.length < nM * 3) REJ_W = new Float64Array(nM * 3 + 300);
+  if (globalThis.__manosW32 && (!REJ_W32 || REJ_W32.length < nM * 3)) REJ_W32 = new Float32Array(nM * 3 + 300);
   for (const R of REJ) if (R.k.length < nC) { R.k = new Int32Array(nC + 256); R.cel = new Int32Array(nC + 256); R.it = new Int32Array(nC + 256); }
-  const W = REJ_W;
+  const W = globalThis.__manosW32 ? REJ_W32 : REJ_W, empate = !globalThis.__manosW32;
   // (cada punto de las manos, en su sitio; y la caja de cada mano, con 7 cm de margen —más de dos casillas—: la piel de más lejos ni se mira)
   for (let i = 0; i < 2; i++) { C2[i].min.set(Infinity, Infinity, Infinity); C2[i].max.set(-Infinity, -Infinity, -Infinity); }
   for (let q = 0; q < nM; q++) { const h = q < nL ? mL[q] : mR[q - nL], B = C2[q < nL ? 0 : 1]; _kH.copy(h.p).applyMatrix4(h.b.matrixWorld); W[q * 3] = _kH.x; W[q * 3 + 1] = _kH.y; W[q * 3 + 2] = _kH.z; B.min.min(_kH); B.max.max(_kH); }
@@ -485,13 +490,13 @@ function manosDentro(o) {
     if (R.n) for (let q = lado ? nL : 0, e2 = lado ? nM : nL; q < e2; q++) { const x = W[q * 3], y = W[q * 3 + 1], z = W[q * 3 + 2], gx = Math.floor((x - R.x0) / CEL), gy = Math.floor((y - R.y0) / CEL), gz = Math.floor((z - R.z0) / CEL); let mj = -1, dm = 0.0036;
       // (las casillas de al lado: toda la piel a 3 cm. Las tres de cada fila van seguidas en la tabla: se recorren de una vez)
       for (let a = gx - 1; a <= gx + 1; a++) for (let b = gy - 1; b <= gy + 1; b++) { const c0 = (a * ny + b) * nz + gz - 1, i1 = st[c0 + 3];
-        for (let i = st[c0]; i < i1; i++) { const j = it[i], d = (P[j * 3] - x) ** 2 + (P[j * 3 + 1] - y) ** 2 + (P[j * 3 + 2] - z) ** 2; if (d < dm) { dm = d; mj = j; } } comp += i1 - st[c0]; }
+        for (let i = st[c0]; i < i1; i++) { const j = it[i], d = (P[j * 3] - x) ** 2 + (P[j * 3 + 1] - y) ** 2 + (P[j * 3 + 2] - z) ** 2; if (d < dm || (d === dm && j < mj && empate)) { dm = d; mj = j; } } comp += i1 - st[c0]; }
       // (si lo más cercano de ahí queda a más de 3 cm, o no hay nada: también las casillas siguientes, hasta 6 cm —puede haber algo más cerca en ellas—)
-      if (mj < 0 || dm > CEL * CEL) for (let a = gx - 2; a <= gx + 2; a++) for (let b = gy - 2; b <= gy + 2; b++) { const c0 = (a * ny + b) * nz + gz, borde = a === gx - 2 || a === gx + 2 || b === gy - 2 || b === gy + 2;
+      if (mj < 0 || dm >= CEL * CEL) for (let a = gx - 2; a <= gx + 2; a++) for (let b = gy - 2; b <= gy + 2; b++) { const c0 = (a * ny + b) * nz + gz, borde = a === gx - 2 || a === gx + 2 || b === gy - 2 || b === gy + 2;
         // (de las filas de fuera, las cinco casillas; de las de dentro, solo las dos de los extremos: las otras tres ya se han mirado)
         let i0 = st[c0 - 2], i1 = borde ? st[c0 + 3] : st[c0 - 1];
-        for (let i = i0; i < i1; i++) { const j = it[i], d = (P[j * 3] - x) ** 2 + (P[j * 3 + 1] - y) ** 2 + (P[j * 3 + 2] - z) ** 2; if (d < dm) { dm = d; mj = j; } } comp += i1 - i0;
-        if (!borde) { i0 = st[c0 + 2]; i1 = st[c0 + 3]; for (let i = i0; i < i1; i++) { const j = it[i], d = (P[j * 3] - x) ** 2 + (P[j * 3 + 1] - y) ** 2 + (P[j * 3 + 2] - z) ** 2; if (d < dm) { dm = d; mj = j; } } comp += i1 - i0; } }
+        for (let i = i0; i < i1; i++) { const j = it[i], d = (P[j * 3] - x) ** 2 + (P[j * 3 + 1] - y) ** 2 + (P[j * 3 + 2] - z) ** 2; if (d < dm || (d === dm && j < mj && empate)) { dm = d; mj = j; } } comp += i1 - i0;
+        if (!borde) { i0 = st[c0 + 2]; i1 = st[c0 + 3]; for (let i = i0; i < i1; i++) { const j = it[i], d = (P[j * 3] - x) ** 2 + (P[j * 3 + 1] - y) ** 2 + (P[j * 3 + 2] - z) ** 2; if (d < dm || (d === dm && j < mj && empate)) { dm = d; mj = j; } } comp += i1 - i0; } }
       if (mj < 0) continue; const sd = (x - P[mj * 3]) * N[mj * 3] + (y - P[mj * 3 + 1]) * N[mj * 3 + 1] + (z - P[mj * 3 + 2]) * N[mj * 3 + 2];
       if (sd < -0.002) { const pen = -sd, f = (lado ? mR[q - nL] : mL[q]).f; if (pen > r[f]) r[f] = pen; r.dir.x += N[mj * 3] * pen; r.dir.y += N[mj * 3 + 1] * pen; r.dir.z += N[mj * 3 + 2] * pen; } }
     if (r.dir.lengthSq() > 1e-12) r.dir.normalize(); }
@@ -523,7 +528,7 @@ function manosDentroMapa(S) {
   const out = {};
   for (const lado of ['Left', 'Right']) { const r = out[lado] = { palma: 0, Thumb: 0, Index: 0, Middle: 0, Ring: 0, Pinky: 0, dir: new THREE.Vector3() };
     for (const h of S.mano[lado]) { _kV.copy(h.p).applyMatrix4(h.b.matrixWorld); const gx = Math.floor(_kV.x / PIEL_C), gy = Math.floor(_kV.y / PIEL_C), gz = Math.floor(_kV.z / PIEL_C); let mj = -1, dm = 0.0036;
-      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const L = grid.get(key(gx + a, gy + b, gz + c)); if (!L) continue; manosCuenta.comp += L.length; for (const j of L) { const d = (P[j * 3] - _kV.x) ** 2 + (P[j * 3 + 1] - _kV.y) ** 2 + (P[j * 3 + 2] - _kV.z) ** 2; if (d < dm) { dm = d; mj = j; } } }
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const L = grid.get(key(gx + a, gy + b, gz + c)); if (!L) continue; manosCuenta.comp += L.length; for (const j of L) { const d = (P[j * 3] - _kV.x) ** 2 + (P[j * 3 + 1] - _kV.y) ** 2 + (P[j * 3 + 2] - _kV.z) ** 2; if (d < dm || (d === dm && j < mj && !globalThis.__manosW32)) { dm = d; mj = j; } } }
       if (mj < 0) continue; const sd = (_kV.x - P[mj * 3]) * N[mj * 3] + (_kV.y - P[mj * 3 + 1]) * N[mj * 3 + 1] + (_kV.z - P[mj * 3 + 2]) * N[mj * 3 + 2];
       if (sd < -0.002) { const pen = -sd; if (pen > r[h.f]) r[h.f] = pen; r.dir.x += N[mj * 3] * pen; r.dir.y += N[mj * 3 + 1] * pen; r.dir.z += N[mj * 3 + 2] * pen; } }
     if (r.dir.lengthSq() > 1e-12) r.dir.normalize(); }
