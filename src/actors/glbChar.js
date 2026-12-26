@@ -2112,7 +2112,7 @@ export class GlbChar {
     if (this.giros && !globalThis.__sinFlexion) this._flexiona(dt);
     if (this.giros && !globalThis.__sinPisar) this._pisaSuelo(dt);
     if (this.giros && !globalThis.__sinFluido) this._sinTirones(dt);
-    if (this.manoFirme) this.manoFirme();   // (la mano del golpe, otra vez en su sitio: lo que el alisado y los pies le hayan movido al cuerpo, ella no lo nota)
+    if (this.manoFirme) this.manoFirme(dt);   // (la mano del golpe, otra vez en su sitio: lo que el alisado y los pies le hayan movido al cuerpo, ella no lo nota)
     this._dtP = dt; if (!globalThis.__sinAncla) this._anclaPies(dt);
     // (el tobillo a su tope antes de sacar los pies del suelo: girar el pie puede meter la punta, y así la pierna la saca)
     if (this.giros && !globalThis.__sinTobilloJuego) this._tobillos();
@@ -4331,7 +4331,6 @@ export function armSwing(char, get, { windOnly = false } = {}) {
           manoA(KS, obj, 1, false, polo, kO);
           if (pal && !globalThis.__sinMuneca && manoObj(gkV || gO, st, KS, _oN, _oD)) { orientaMano(KS, pal, _oN, _oD, kO, MG.abajo ? 70 : MUNECA.giro); manoA(KS, obj, 1, true, polo, kO); } }
         else if (recta) manoA(KS, obj, 1);
-        if (kC > 0.02) firme(KS, Math.min(1, kC * 1.6));
       } else if (sigueK && (sigueAge >= SIGUE_T || st.estirada || preK > 0.02)) sigueK = null;
       if (globalThis.__sondaG) globalThis.__sondaG(char, { gn, gkV, fase: char._ge?.fase, t: +(char._ge?.t ?? -1).toFixed(3), ti: char._ge ? +((char._ge.t - (GE[gn]?.imp ?? 0)) * 1000).toFixed(0) : null, k: +(char._ge?.k ?? -1).toFixed(2), kC: +kC.toFixed(2), preK: +preK.toFixed(2), sAge: +sigueAge.toFixed(3), sK0: +sigueK0.toFixed(2), sig: sigueK ? (sigueK === IKL ? 'L' : 'R') : '', nC: nuevoC ? 1 : 0, izq: izq ? 1 : 0, sw: +(st.swing ?? -1).toFixed(3), tc: st.tc == null ? null : +st.tc.toFixed(3), est: st.estirada ? 1 : 0 });   // (para tools/sonda-ritmo.mjs: el estado de la mano en cada imagen; sin la sonda, nada)
       if (kC > 0.02 && !st.estirada && (kAlcance ?? 1) > 0.01 && (nuevoC || !sigueNuevo || sigueK !== KS)) {
@@ -4350,7 +4349,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
           if (L) { c.root.updateMatrixWorld(true); K.h.localToWorld(_pc.copy(pal.c)); _pn.copy(st.contacto).sub(_pc); const dl = _pn.length();
             if (dl > 0.01) { _pn.divideScalar(dl); const s = apartaDeMano(L, _pb.copy(st.contacto), rB + 0.003, _pn); if (s > 0.002) { K.h.getWorldPosition(_pw); manoA(K, _pw.addScaledVector(_pn, -s), 1); } } }
         }
-        if (K) firme(K, k);
+        if (K && nuevoC) firme(K, k);   // (solo en la imagen en que la toca: después la pelota ya se ha ido y lo que venía corrigiendo se suelta en una décima)
         if (sigueNuevo && KS && nuevoC) { c.root.updateMatrixWorld(true); KS.h.getWorldPosition(_pw); sigueOff.copy(_pw).sub(_sgR); sigueK = KS; sigueAge = 0; sigueK0 = Math.min(1, Math.max(0, char._ge?.k ?? 1));
           sgDa.copy(KS.a.quaternion).multiply(sgQa.invert()); sgDf.copy(sgQf.invert()).multiply(KS.f.quaternion); }   // (el giro del brazo, en los ejes del hombro; el del antebrazo, en los suyos)
       }
@@ -4550,13 +4549,28 @@ export function armSwing(char, get, { windOnly = false } = {}) {
   // se ve. Después de colocarla vienen el cuerpo que se asienta en el suelo, el alisado de tirones y los pies: el tronco y el brazo, alisados, se quedaban atrás —7-8 cm
   // cada uno, medido con la pelota a la altura del pecho— y la mano, con ellos: a 25-34 cm de la pelota en la dejada alta, a 16-26 en uno de cada diez golpes de
   // cualquier partido, cuando tocarla son 11-13 —de la palma al centro de la pelota—. Ahora, tras el alisado, la muñeca vuelve al sitio en que el golpe la dejó: de nada,
-  // 15 centésimas antes de tocarla, a entera al tocarla, y se suelta con el contacto. SIN=__manoSuelta)
+  // 15 centésimas antes de tocarla, a entera al tocarla; pasado el contacto, lo que venía corrigiendo se suelta en una décima —con el juego a trompicones, seguir
+  // firme durante el seguimiento daba un vaivén de 5 cm: tools/prueba-ritmo.mjs, R4—. SIN=__manoSuelta)
   // (EL GANCHO, LA VOLEA, EL GOLPE ALTO Y EL BESAGAIN, COMO ESTABAN: su golpe deja el brazo largo aunque la pelota pase pegada al hombro —SITIO.codo— y entonces el
   // sitio en que queda la mano no es el de la pelota; medido: con la mano firme, la volea pasaba de 13,5 a 16 cm de mediana. Quedan para su propio repaso)
   // (Y CADA MANO ENTRA Y SALE DE ESA FIRMEZA POCO A POCO, en una décima: si el golpe cambia de brazo al tocarla, la mano nueva llega sin armar y es el alisado quien
   // reparte ese salto —tools/prueba-ritmo.mjs, R5: sin esto, 35-51 m/s en una imagen—; y la que deja de pegar se suelta igual)
-  const MF = [IKL, IKR].map(K => ({ K, w: 0, t: 0, p: new THREE.Vector3() })), firme = (K, t) => { if (SITIO.re.test(char._ge?.n || '')) return; for (const m of MF) if (m.K === K && K) m.t = Math.max(m.t, t); };
-  char.manoFirme = () => { if (globalThis.__manoSuelta) return; let va = false; for (const m of MF) if (m.K && m.w > 0.002) { if (!va) { char.root.updateMatrixWorld(true); va = true; } manoA(m.K, m.p, m.w, true); } if (va) char.root.updateMatrixWorld(true); };
+  const _mfA = new THREE.Vector3(), _mfB = new THREE.Vector3(), MF = [IKL, IKR].map(K => ({ K, w: 0, t: 0, p: new THREE.Vector3(), d: new THREE.Vector3(), hay: false, ge: null, bloq: false })),
+    // (Y UN GOLPE NUEVO NO HEREDA LA FIRMEZA DEL ANTERIOR: si la máquina cambia de idea —otro golpe, quizá con el mismo brazo—, la postura salta y ese salto es del
+    // alisado; la mano firme primero se suelta —lo que venía corrigiendo se va en una décima, sin seguir a la postura nueva— y luego, si queda tiempo, vuelve a entrar)
+    firme = (K, t) => { const g = char._ge; if (SITIO.re.test(g?.n || '')) return; for (const m of MF) if (m.K === K && K) {
+      if (m.ge !== g) { if (m.w > 0.05) m.bloq = true; m.ge = g; }
+      if (m.bloq) { if (m.w <= 0.05) m.bloq = false; else continue; }
+      m.t = Math.max(m.t, t); } };
+  char.manoFirme = (dt) => { if (globalThis.__manoSuelta) return; let va = false;
+    for (const m of MF) { if (!m.K || !(m.w > 0.002)) { m.hay = false; continue; } if (!va) { char.root.updateMatrixWorld(true); va = true; }
+      // (lo que hay que devolverle —de donde la ha dejado el alisado a donde la dejó el golpe—, sin escalones: el sitio en que se toca la pelota no es al milímetro el
+      // previsto, y en la imagen del contacto la mano daba un paso atrás de 2-3 cm que antes repartía el alisado: a 240 imágenes por segundo, un vaivén —tools/
+      // prueba-ritmo.mjs, «parpadeo»: 1-2 cm, de una a cuatro veces cada medio minuto; ahora, ninguna—. En dos centésimas; y en una imagen larga —el juego a
+      // trompicones: ahí el paso atrás llega a 6 cm—, como mucho la mitad de una vez. __firmeSeca: sin repartir)
+      m.K.h.getWorldPosition(_mfA); _mfB.copy(m.p).sub(_mfA); if (!m.hay || globalThis.__firmeSeca) { m.d.copy(_mfB); m.hay = true; } else if (m.t > 0) m.d.lerp(_mfB, dt > 0 ? 1 - Math.exp(-dt / Math.max(0.02, 1.5 * dt)) : 1);   // (soltándose —nadie la pide ya—, lo que venía corrigiendo, tal cual: no sigue a la postura de ahora)
+      manoA(m.K, _mfA.add(m.d), m.w, true); }
+    if (va) char.root.updateMatrixWorld(true); };
   const p0 = char.post; char.post = (c, dt) => { for (const m of MF) m.t = 0; p0(c, dt); if (GE) troncoSuave(dt); if (!globalThis.__sinAparta) apartaManos(c); if (GE) { c.paredes = get()?.paredes || null; if (!globalThis.__sinSueloManos) sueloManos(); if (!globalThis.__sinMirada) miraPelota(get(), dt); if (!globalThis.__sinCabeza && !sinCabFallo) try { sinCabeza(THREE, c.root, { suelo: true, hombro: true }); } catch (e) { console.warn('cabeza', e); sinCabFallo = true; } }
     { const paso = dt > 0 ? dt / 0.1 : 0; let va = false; for (const m of MF) { m.w += Math.max(-paso, Math.min(paso, m.t - m.w)); if (m.K && m.w > 0.002) { if (!va) { c.root.updateMatrixWorld(true); va = true; } m.K.h.getWorldPosition(m.p); } } } };   // (los __sin…: para las pruebas)
   // para el juego, la última red: si la pelota que se dibuja (centro B y radio r, en el mundo) queda dentro de una de sus
