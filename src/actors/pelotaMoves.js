@@ -26,6 +26,12 @@ const GIROS = ['H', 'S', 'S1', 'S2', 'N', 'Hd', 'LS', 'RS'];
 // ---------- las poses ----------
 // (las manos, en el pecho en reposo: el hombro izquierdo está en x 0,18, y 1,04; el brazo entero llega a unos 0,39 m)
 const REPOSO = { c: [0, -0.008, 0], S: [2, 0, 0], N: [-1, 0, 0], Lm: [0.215, 0.70, 0.08], Lc: [0.3, -0.2, -1], Rm: [-0.215, 0.70, 0.08], Rc: [-0.3, -0.2, -1], Lr: [0, 6, 0], Rr: [0, -6, 0] };
+// (Y DE PIE Y QUIETO, LOS BRAZOS SUELTOS —26 dic 2026; el autor: «El rival espera la pelota para sacar con las palmas hacia atrás. Esas posturas no son muy normales»—.
+// El reposo de pie —«Idle»: el que espera a que le pasen la pelota para sacar, el que mira un saque— se hacía con REPOSO a secas: las manos a 21 cm del centro, los
+// brazos abiertos en «A», y sin el giro del antebrazo del cuerpo nuevo: las palmas, mirando hacia atrás —medido: −0,8, donde −1 es del todo—. Sus gestos de después
+// del tanto —negar, los tacos— sí salían y volvían a un reposo con los brazos sueltos y las palmas hacia los muslos, hecho el 5 de diciembre: había dos reposos.
+// Ahora hay uno, este, y el de pie lo usa. Lo vigila tools/prueba-posturas.mjs, PE1)
+const REPOSO_SUELTO = { ...REPOSO, Rm: [-0.165, 0.68, 0.06], Rc: [-0.3, -0.2, -1], RtN: 30, Lm: [0.165, 0.68, 0.06], Lc: [0.3, -0.2, -1], LtN: -30 };
 // (de espera: rodillas dobladas, el cuerpo adelante, las manos delante de la tripa, los pies abiertos y la cabeza arriba,
 // mirando al frontis. Los codos abajo, junto al cuerpo, los antebrazos hacia delante y las palmas una frente a la otra: el
 // autor, 2 de diciembre de 2026, «las palmas de las manos hacia adentro, que miren hacia adentro». Antes iban con los codos
@@ -369,7 +375,8 @@ export function nombreGolpe(clave) {
 // en el golpe (la preparación la pone la postura de armado mientras llega la pelota) se recortan del entero
 const T = (t, p) => [t, p];
 const MOVS = [
-  ['Idle', 'Reposo', true, [T(0, REPOSO), T(1.6, { ...REPOSO, c: [0.004, -0.012, 0], S2: [-1.5, 0, 0], LS: [0, 0, 1.2], RS: [0, 0, -1.2] }), T(3.2, REPOSO)]],
+  ['Idle', 'Reposo', true, globalThis.__reposoTieso ? [T(0, REPOSO), T(1.6, { ...REPOSO, c: [0.004, -0.012, 0], S2: [-1.5, 0, 0], LS: [0, 0, 1.2], RS: [0, 0, -1.2] }), T(3.2, REPOSO)]
+    : [T(0, REPOSO_SUELTO), T(1.6, { ...REPOSO_SUELTO, c: [0.004, -0.012, 0], S2: [-1.5, 0, 0], LS: [0, 0, 1.2], RS: [0, 0, -1.2] }), T(3.2, REPOSO_SUELTO)]],
   ['Ready', 'Preparado', true, [T(0, ESPERA), T(0.4, ESPERA_B), T(0.8, ESPERA)]],
   ['HitFull', 'Derecha', false, [T(0, ESPERA), T(0.16, PASO), T(0.28, ARMADO), T(0.35, BAJA), T(0.42, IMPACTO), T(0.60, SIGUE), T(1.02, ESPERA)]],
   ['LowFull', 'Sotamano', false, [T(0, ESPERA), T(0.16, PASO), T(0.30, ARMADO_B), T(0.38, BAJA_B), T(0.44, IMPACTO_B), T(0.62, SIGUE_B), T(1.05, ESPERA)]],
@@ -437,7 +444,7 @@ const G_JARRA = { ...REPOSO, c: [0.01, -0.01, 0], S: [6, 0, 3], S1: [3, 0, 0], N
 // manos a la cintura con los codos atrás, y de espaldas, como lo ve la cámara, parecía que echaba los brazos y los codos
 // hacia atrás. El autor, 5 dic 2026: «cuando falla hace como un movimiento de echar los brazos atrás, los codos para atrás,
 // que no tiene ningún sentido. No me gusta absolutamente nada»)
-const REPOSO_N = { ...REPOSO, Rm: [-0.2, 0.68, 0.05], Rc: [-0.3, -0.2, -1], RtN: 30, Lm: [0.2, 0.68, 0.05], Lc: [0.3, -0.2, -1], LtN: -30 };
+const REPOSO_N = REPOSO_SUELTO;   // (uno solo: el de arriba, junto a REPOSO)
 const G_NIEGA = { ...REPOSO_N, c: [0, -0.015, 0], S: [8, 0, 0], S1: [4, 0, 0], S2: [2, 0, 0], N: [12, 0, 0], Hd: [18, 0, 0] };
 // (Y COMO EN LOS PARTIDOS DE VERDAD que pasó el autor el 5 dic 2026 —Altuna III contra Laso y contra Artola, Manomanista
 // 2025—: al perder el tanto, a veces protesta con los brazos abiertos, las palmas hacia delante y arriba y la cabeza atrás,

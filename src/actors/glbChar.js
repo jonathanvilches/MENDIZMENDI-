@@ -1081,6 +1081,11 @@ export const setMeshyTexMax = (px) => { MESHY_TEX = px; };
 // que se ven de cerca. También en calidad baja: a 1024 se veían borrosos y con fallos de color en la cara y la ropa
 const FULL_TEX = new Set();
 const MESHY_FILL = 0.3;   // cuánto de su color pone de luz propia cada personaje de Meshy
+// (EL TONO DE LOS JUECES DE HERRI PILOTA —26 dic 2026; el autor: «Los jueces son muy pálidos y con poco realismo»—: la piel de su textura es más clara que la
+// de los pelotaris —254·192·152 frente a 221·168·139— y lleva el rojo a tope: con la luz encima se quemaba y salía de color crema, sin sombras. Su color
+// entero baja lo justo para que su piel quede como la de ellos —TONO_JUEZ, en luz; 0,87 en pantalla—, y su luz propia, lo mismo: el polo deja de brillar
+// como un rotulador. Lo vigila tools/prueba-jueces.mjs, J5. __juezAntes: como estaba)
+const TONO_JUEZ = 0.74;
 export const fullTexFor = (name) => FULL_TEX.add(name);
 // la textura de una chica (chicas.js) se monta en un lienzo propio: a 2048 solo si es la del jugador (su avatar es una
 // chica de ese modelo); si no, como los demás. Antes tomaba el tamaño de la textura del chico, que es de 2048 cuando el
@@ -1214,6 +1219,10 @@ const USA_REALES = false;
 // encima de la cabeza, 0,2 s antes de pegar; de ahí baja de latigazo. El autor, 18 de noviembre: «Tabar sube el brazo
 // por encima de la cabeza»)
 const ARMADO_ANTES = { Hit: 0.2, HitL: 0.2 };
+// (un clip con la postura de la primera imagen de otro, quieta: cada pista, con su primer valor)
+function clipQuieto(c) {
+  const k = new THREE.AnimationClip(c.name, 1, c.tracks.map(t => { const n = t.getValueSize(), v = Array.from(t.values.slice(0, n)); return new t.constructor(t.name, [0, 1], [...v, ...v]); })); k.userData = {}; return k;
+}
 function recortaReal(clip, nombre, t0) {
   const tracks = clip.tracks.map(tr => { const vs = tr.getValueSize(), i0 = Math.max(0, tr.times.findIndex(t => t >= t0 - 1e-4)); return new tr.constructor(tr.name, tr.times.slice(i0).map(t => t - tr.times[i0]), tr.values.slice(i0 * vs)); });
   return new THREE.AnimationClip(nombre, Math.max(0.05, clip.duration - t0), tracks);
@@ -1428,7 +1437,7 @@ export async function loadMeshy(name, lod = false, completo = false) {
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; for (const m of [].concat(o.material)) { if (o.geometry?.attributes?._camiseta) camisetaReal(m, THREE); shrinkMap(m, FULL_TEX.has(name) ? 2048 : MESHY_TEX); sharpMap(m); if (m.map) { m.map.anisotropy = 8; m.map.needsUpdate = true; }
       // luz de relleno propia: la cámara va detrás y el sol suele darle de frente, así que se le veía siempre en sombra.
       // Un poco de su propio color como luz propia lo aclara desde cualquier lado sin tocar el resto de la escena
-      if (m.map && m.emissive) { m.emissiveMap = m.map; fillMaterial(m, MESHY_FILL); m.needsUpdate = true; } } } });
+      if (m.map && m.emissive) { m.emissiveMap = m.map; const tono = /^juez(a)?_pilota$/.test(name) && !globalThis.__juezAntes ? TONO_JUEZ : 1; if (tono < 1) m.color.multiplyScalar(tono); fillMaterial(m, MESHY_FILL * tono); m.needsUpdate = true; } } } });
     // (las arrugas de la camiseta en las axilas, según la postura del brazo: arrugasAxila.js; el autor, 10 dic 2026: «Ponte con
     // las arrugas de las axilas»)
     // (EN OBRAS: de momento solo con globalThis.__arrugas, para probarlas; tools/pelotari-arrugas-ver.mjs)
@@ -1478,6 +1487,10 @@ export async function loadMeshy(name, lod = false, completo = false) {
       if (A('Idle') && cuts.Idle?.[0] === 'Alert') calmaHabla(A('Idle'), centro, K_QUIETO, 0.3);
       if (A('Still') && cuts.Still?.[0] === 'Alert') calmaHabla(A('Still'), centro, () => 1, 1);   // (de frente también parado del todo)
     }
+    // (EL REPOSO DE LOS JUECES DE HERRI PILOTA, QUIETO —26 dic 2026—: era el corte de una décima de segundo del principio de «Fist», en vaivén y a ritmo 0,12:
+    // un balanceo a golpes de todo el cuerpo cada 0,8 s. Ahora, la postura de su primera imagen, quieta; la respiración se la pone el frontón encima
+    // —fronton.js, respiraJuez—. __juezAntes: como estaba)
+    if (/^juez(a)?_pilota$/.test(name) && !globalThis.__juezAntes) for (const n of ['Idle', 'Still']) { const i = animations.findIndex(c => c.name === n); if (i >= 0) animations[i] = clipQuieto(animations[i]); }
     // (los del pelotari sustituyen a los recortes de los de Meshy; de pie y quieto, su reposo)
     if (pel.length) {
       const nuevos = new Set([...pel.map(c => c.name), 'Still']); for (let i = animations.length - 1; i >= 0; i--) if (nuevos.has(animations[i].name)) animations.splice(i, 1);

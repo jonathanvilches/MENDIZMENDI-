@@ -87,7 +87,7 @@ async function partida(semilla) {
     for (const [o, q, ps] of guarda) { o.quaternion.copy(q); o.position.copy(ps); } ch.root.updateMatrixWorld(true); return out; });
   const r = await p.evaluate(({ seg, N }) => {
     const rt = window.__rt, G = window.__game, Ma = G.pelotaMatch, g = Ma.game, T = window.__THREE, V = () => new T.Vector3(); rt.active = false; Ma.hud?.closePanel?.(); Ma.paused = false; g.autoplay = true; g.target = 99; if (g.phase === 'intro') g.start(); Ma.cere = null; rt.renderer.render = () => {};
-    const B = {}, act = { you: null, rival: null }, out = [], saq = [], marcha = [], pases = []; let conBola = 0, saque = 0, antes = '', mar = null; for (const w of ['you', 'rival']) { const m = B[w] = {}; Ma.o[w].rig.char.root.traverse(o => { if (o.isBone) m[o.name.replace(/^mixamorig:?/, '')] ||= o; }); }
+    const B = {}, act = { you: null, rival: null }, out = [], saq = [], marcha = [], pases = [], esperas = []; let conBola = 0, saque = 0, antes = '', mar = null; for (const w of ['you', 'rival']) { const m = B[w] = {}; Ma.o[w].rig.char.root.traverse(o => { if (o.isBone) m[o.name.replace(/^mixamorig:?/, '')] ||= o; }); }
     const grp = Ma.court.group, o0 = V(), fz = V(), fx = V(), W = (w, n) => B[w][n].getWorldPosition(V());
     // (hacia dónde mira la palma: de los nudillos del índice a los del meñique y hacia los dedos, como tools/pelotari-posturas.html; y su ángulo con el frontis)
     const palma = (w, s) => { const H = W(w, s + 'Hand'), I = W(w, s + 'HandIndex1'), P = W(w, s + 'HandPinky1'), M = W(w, s + 'HandMiddle1'), n = V().crossVectors(M.sub(H), I.sub(P)).normalize(); if (s === 'Right') n.negate(); return Math.acos(Math.max(-1, Math.min(1, n.dot(fz)))) * 180 / Math.PI; };
@@ -117,6 +117,11 @@ async function partida(semilla) {
             // (encima de la palma: el centro de la pelota, más alto que el centro de la palma —entre la muñeca y los nudillos—; la muñeca sola no vale, que con el
             // antebrazo hacia abajo queda más alta que la palma)
             pases.push({ w, k: saque, ny: n.y, enc: F.fase === 'balancea' ? bola.y - (H.y + M1.y) / 2 : null }); } }
+        // (PE1, PE2: el que espera de pie a que le pasen la pelota para sacar —a mitad del rito, mientras el otro la bota—: hacia dónde miran sus palmas —atras: 1, del
+        // todo hacia atrás; muslo: 1, de cara a su muslo— y a cuánto del centro del cuerpo cuelga cada mano)
+        { const RP = Ma.ritoInfo?.(); if (RP?.listo && RP.r.fase === 'bota' && B[RP.sv]?.LeftHandIndex1 && B[RP.sv].RightHandPinky1) { const ws = RP.sv, c = Ma.o[ws].rig.char, fw = V().set(0, 0, 1).transformDirection(c.root.matrixWorld).setY(0).normalize(), der = V().crossVectors(fw, V().set(0, 1, 0)).normalize(), hp = W(ws, 'Hips');
+            for (const sd of ['Left', 'Right']) { const h = W(ws, sd + 'Hand'), n = V().crossVectors(W(ws, sd + 'HandIndex1').sub(h), W(ws, sd + 'HandPinky1').sub(h)).normalize(); if (sd === 'Left') n.negate();
+              esperas.push({ w: ws, k: saque, sd, atras: -n.dot(fw), muslo: n.dot(der) * (sd === 'Left' ? 1 : -1), lado: Math.abs(h.sub(hp).dot(der)), clip: c.oneShot?.name || c.currentName }); } } }
         if (w && B[w] && g.phase === 'serveWait' && Ma.court.ball.visible) { const bw = Ma.court.ball.getWorldPosition(V()), h = W(w, 'RightHand'), d = h.distanceTo(bw); conBola = g.runUp || d < 0.22 ? conBola + 1 : 0;
           if (conBola > 20) { const a = W(w, 'RightArm'), e = W(w, 'RightForeArm'); saq.push({ w, k: saque, run: !!g.runUp, codo: a.y - e.y, d, bajo: h.y - bw.y }); } } else conBola = 0; }
       // (P19: dentro del mismo golpe —el mismo turno, sin haber pegado—, el gesto que se armaba se deshace y vuelve a armarse)
@@ -136,7 +141,7 @@ async function partida(semilla) {
         // pelota ya ha salido. 24 dic 2026: desde que el golpe va a compás con la pelota, le falta un pelo en uno de cada diez)
         if (!s.imp && (ge.fase === 'sigue' || (ge.fase === 'baja' && ge.hecho && ge.alcanza != null))) { const pm = Ma.palmaGolpe(w), bw = grp.localToWorld(V().set(g.ball.p.x, g.ball.p.y, g.ball.p.z)); s.imp = { ...f, n: ge.n, i: s.L.length - 1, yB: g.ball.p.y, dist: pm ? pm.distanceTo(bw) : 9, vz: g.ball.v?.z, cita: CPd(w), cuadro, armo: s.L[Math.max(0, s.L.length - 14)].n }; } }
     }
-    return { saq, marcha, pases, falsos, out: out.map(s => ({ w: s.w, imp: s.imp, tras: Math.min(...s.L.slice(Math.max(0, s.imp.i - 12), s.imp.i + 1).map(f => f.tras < -0.10 ? f.lat : 9)), tr: Math.max(...s.L.slice(Math.max(0, s.imp.i - 12), s.imp.i + 8).map(f => f.tr)), piA: s.L.slice(Math.max(0, s.imp.i - 5), s.imp.i + 1).map(f => f.pi) })), cuadro };
+    return { saq, marcha, pases, esperas, falsos, out: out.map(s => ({ w: s.w, imp: s.imp, tras: Math.min(...s.L.slice(Math.max(0, s.imp.i - 12), s.imp.i + 1).map(f => f.tras < -0.10 ? f.lat : 9)), tr: Math.max(...s.L.slice(Math.max(0, s.imp.i - 12), s.imp.i + 8).map(f => f.tr)), piA: s.L.slice(Math.max(0, s.imp.i - 5), s.imp.i + 1).map(f => f.pi) })), cuadro };
   }, { seg: SEG, N });
   await p.close(); r.clips = clips; return r;
 }
@@ -243,6 +248,16 @@ if (LOG) for (const s of todos.sort((a, c) => a.imp.n.localeCompare(c.imp.n))) c
   if (pa2.length) mal.push(`PA2: en ${pa2.length} de ${pases.length} pases la pelota no va encima de la palma al soltarla (${pa2[0][0].w}: ${(med(pa2[0], x => x.enc) * 100).toFixed(1)} cm sobre ella)`);
   if (LOG) for (const L of pases) console.log(`pase de ${L[0].w.padEnd(6)} palma ${med(L, x => x.ny).toFixed(2)} (1, arriba) · la pelota, ${(med(L, x => x.enc) * 100).toFixed(1)} cm sobre la palma`);
   console.log('pases', pases.length, 'con ' + ['you', 'rival'].map(w => `${pases.filter(L => L[0].w === w).length} de ${w}`).join(' y ')); if (pases.length < 3) mal.push('muy pocos pases de la pelota medidos: ' + pases.length); }
+// (EL QUE ESPERA DE PIE A QUE LE PASEN LA PELOTA PARA SACAR —26 dic 2026; el autor: «El rival espera la pelota para sacar con las palmas hacia atrás. Esas posturas no
+// son muy normales»—: de cada espera, la mediana de cada mano. PE1: la palma no mira hacia atrás (menos de 0,45; era 0,7-0,8) y mira a su muslo (más de 0,5).
+// PE2, de guarda —no era el fallo: la muñeca iba a 24-27 cm y ahora a 22-26—: los brazos, caídos junto al cuerpo, cada mano a menos de 30 cm del centro.
+// FLAGS=__reposoTieso: como estaba, y PE1 falla en todas las manos)
+{ const E = {}; for (const [i, r] of R.entries()) for (const x of r.esperas || []) (E[i + '-' + x.k + x.w + x.sd] ||= []).push(x); const esp = Object.values(E).filter(L => L.length >= 6), med = (L, f) => { const v = L.map(f).sort((a, c) => a - c); return v[v.length >> 1]; };
+  const pe1 = esp.filter(L => med(L, x => x.atras) > 0.45 || med(L, x => x.muslo) < 0.5), pe2 = esp.filter(L => med(L, x => x.lado) > 0.30); cuenta.PE1 = pe1.length; cuenta.PE2 = pe2.length;
+  if (pe1.length) mal.push(`PE1: en ${pe1.length} de ${esp.length} manos del que espera la pelota para sacar, la palma no mira a su muslo (${pe1[0][0].w} ${pe1[0][0].sd}, ${pe1[0][0].clip}: hacia atrás ${med(pe1[0], x => x.atras).toFixed(2)}, hacia el muslo ${med(pe1[0], x => x.muslo).toFixed(2)}; 1 es del todo)`);
+  if (pe2.length) mal.push(`PE2: en ${pe2.length} de ${esp.length} manos del que espera la pelota para sacar, el brazo no cae junto al cuerpo (${pe2[0][0].w} ${pe2[0][0].sd}: la mano, a ${(med(pe2[0], x => x.lado) * 100).toFixed(0)} cm del centro)`);
+  if (LOG) for (const L of esp) console.log(`espera de ${L[0].w.padEnd(6)} ${L[0].sd.padEnd(5)} ${L[0].clip.padEnd(8)} hacia atrás ${med(L, x => x.atras).toFixed(2)} · al muslo ${med(L, x => x.muslo).toFixed(2)} · a ${(med(L, x => x.lado) * 100).toFixed(0)} cm del centro`);
+  console.log('esperas del que saca', esp.length / 2); if (esp.length < 4) mal.push('muy pocas esperas del que saca medidas: ' + esp.length / 2); }
 // (los clips, sin partido: C1-C3)
 { const C = R.find(r => r.clips)?.clips; if (!C) mal.push('no se han podido medir los clips de los golpes'); else { const f0 = (x) => x.toFixed(0);
     const c1 = Object.keys(C).filter(n => C[n + 'L'] && Math.abs(C[n].imp.codo - C[n + 'L'].imp.codo) > 8).map(n => `${n} ${f0(C[n].imp.codo)}° y ${n}L ${f0(C[n + 'L'].imp.codo)}°`); cuenta.C1 = c1.length; if (c1.length) mal.push('C1: el codo no dobla igual con los dos brazos al pegar: ' + c1.join(', '));

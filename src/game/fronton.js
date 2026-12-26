@@ -1131,9 +1131,27 @@ function reposaBrazo(j) {
   if (!j.glb?.root) return;
   if (!j.brazo) { const B = {}; j.glb.root.traverse(o => { if (o.isBone) for (const k of ['RightArm', 'RightForeArm', 'RightHand', 'Spine1']) if (!B[k] && new RegExp(k + '$').test(o.name)) B[k] = o; }); j.brazo = B; }
   const M = j.brazoBase || (j.brazoBase = new Map());
-  for (const b of [j.brazo.RightArm, j.brazo.RightForeArm]) { if (!b) continue;
+  // (TODOS LOS QUE SE TOCAN, NO SOLO DOS —26 dic 2026; el autor: «la mano le vibra al tirar la moneda»—: se devolvían el brazo y el antebrazo derechos, pero
+  // sostieneJuez gira también la mano, y relajaBrazos, el brazo izquierdo: esos se mezclaban unas imágenes con la animación y otras con lo que quedó en la
+  // imagen anterior, según si el reposo había movido el hueso. Medido en la jueza al levantar la chapa: la mano giraba 200° en un cuarto de segundo, 44° en
+  // una sola imagen. Ahora, los dos brazos enteros y los huesos de la respiración. __juezAntes: como estaba)
+  if (!j.gesto) { const G = j.gesto = []; if (!globalThis.__juezAntes) j.glb.root.traverse(o => { if (o.isBone && /(RightHand|LeftArm|LeftForeArm|Spine2|LeftShoulder|RightShoulder)$/.test(o.name) && !G.some(x => x.name === o.name)) G.push(o); }); }
+  for (const b of [j.brazo.RightArm, j.brazo.RightForeArm, ...j.gesto]) { if (!b) continue;
     let m = M.get(b); if (!m) M.set(b, m = { base: b.quaternion.clone(), puesto: b.quaternion.clone() });
     if (m.puesto.angleTo(b.quaternion) < 1e-4) b.quaternion.copy(m.base); else m.base.copy(b.quaternion); }
+}
+// LA RESPIRACIÓN DE LOS JUECES (26 dic 2026; el autor: «Los jueces son muy pálidos y con poco realismo»). Su reposo era un corte de una décima de segundo
+// del principio de otro gesto, repetido en vaivén ocho veces más despacio: el cuerpo iba y venía a golpes cada 0,8 s —la cadera 4°, la cabeza 4 cm, las
+// manos 2-3 cm, en línea recta y con parones—. Ahora su reposo es una postura quieta (glbChar.js, clipQuieto) y encima respiran: el pecho sube un poco y
+// los hombros con él, cada 3,8 s, sin esquinas; andando, nada. Después de reposaBrazo, que devuelve esos huesos a su postura en cada imagen
+const RESPIRA = { cada: 3.8, pecho: 0.012, hombro: 0.009 };
+function respiraJuez(j, dt) {
+  const R = j.glb?.root; if (!R || globalThis.__juezAntes) return;
+  let B = j.respira; if (!B) { B = j.respira = { t: Math.random() * RESPIRA.cada, w: 0 }; for (const o of j.gesto || []) { const k = /(Spine2|LeftShoulder|RightShoulder)$/.exec(o.name); if (k) B[k[1]] = o; } }
+  B.t += dt; B.w += (((j.speed || 0) < 0.25 ? 1 : 0) - B.w) * Math.min(1, dt * 3); if (B.w < 0.01) return;
+  const s = (1 - Math.cos(B.t * 2 * Math.PI / RESPIRA.cada)) / 2 * B.w;
+  R.getWorldQuaternion(_rQ); _rF.set(0, 0, 1).applyQuaternion(_rQ).setY(0).normalize(); _rR.crossVectors(_rY, _rF).normalize();   // (delante y su izquierda)
+  giraMundo(B.Spine2, _rR, -RESPIRA.pecho * s); giraMundo(B.LeftShoulder, _rF, RESPIRA.hombro * s); giraMundo(B.RightShoulder, _rF, -RESPIRA.hombro * s);
 }
 function anotaBrazo(j) { if (j.brazoBase) for (const [b, m] of j.brazoBase) m.puesto.copy(b.quaternion); }
 // LOS JUECES, RELAJADOS (13 dic 2026; el autor: «que los jueces tengan una postura más relajada cuando están siguiendo el partido, con la mirada
@@ -1427,7 +1445,7 @@ function indicaJuez(j, dt) {
 // son las de su modelo de Meshy —juez_pilota y jueza_pilota, glbChar.js—, ya no las de los tacos de los pelotaris)
 // (13 dic: los jueces de Meshy traen el pulgar ya recogido hacia el índice; con «suelta» se tocaban y parecía el gesto de «perfecto»)
 // (y con la chapa, el puño de quien va a echar una moneda: la chapa, tumbada encima —sostieneJuez—)
-function manosJuez(j) { const D = j.glb?.dedos; if (!D?.pon) return; D.pon('L', 'relajada'); D.pon('R', j.sosW > 0.05 ? 'puno' : j.alza > 0 ? 'abierta' : 'relajada'); }
+function manosJuez(j) { const D = j.glb?.dedos; if (!D?.pon) return; D.pon('L', 'relajada'); D.pon('R', (globalThis.__juezAntes ? j.sosW > 0.05 : j.sostiene || j.echaT != null) ? 'puno' : j.alza > 0 ? 'abierta' : 'relajada'); }
 // (la mano derecha del juez, en el mundo, para la pelota que le pasa al que va a sacar)
 function manoJuez(j) {
   if (!j.glb?.root) return null;
@@ -1529,15 +1547,22 @@ function paseoJuez(j, dt, M = null) {
 // cambiaba de lado: la mano daba un salto de 80° en una décima. Ahora, el puño con el pulgar arriba —un cuarto de vuelta, el giro de siempre—
 // y la chapa tumbada encima, sobre el índice doblado, como quien la va a echar con el pulgar —asientoChapa—)
 const _jc = new THREE.Vector3(), _je = new THREE.Vector3();
+// (A RITMO DE PERSONA, Y AL ECHARLA, HACIA ARRIBA —26 dic 2026; el autor: «la mano le vibra al tirar la moneda»—: la levantaba en un cuarto de segundo y,
+// al echarla, el brazo se dejaba caer en el acto con el puño cerrado, girando 100° mientras bajaba: no había gesto de echarla. Ahora la sube en algo más
+// de medio segundo; al echarla, la mano da un golpe corto hacia arriba —ECHA: 7 cm en 0,18 s, con la chapa saliendo de ella— y después baja, ya suelta,
+// en otro medio segundo. juecesCere('sostiene', null) con la chapa arriba pone echaT)
+const ECHA = { t: 0.18, sube: 0.07 };
 function sostieneJuez(j, dt) {
-  const quiere = j.sostiene ? 1 : 0; j.sosW = (j.sosW || 0) + (quiere - (j.sosW || 0)) * (1 - Math.exp(-(quiere ? 5 : 4) * dt));
-  if (j.sostiene) (j.sosT ||= new THREE.Vector3()).copy(j.sostiene);
-  if (j.sosW < 0.01 || !j.sosT || !j.glb?.root) return;
+  const antes = !!globalThis.__juezAntes;
+  if (j.sostiene) { (j.sosT ||= new THREE.Vector3()).copy(j.sostiene); j.echaT = null; j.sosSube = 0; }
+  else if (j.echaT != null) { j.echaT += dt; const u = Math.min(1, j.echaT / ECHA.t); j.sosSube = ECHA.sube * u * u * (3 - 2 * u); if (u >= 1) j.echaT = null; }
+  const quiere = j.sostiene || j.echaT != null ? 1 : 0; j.sosW = (j.sosW || 0) + (quiere - (j.sosW || 0)) * (1 - Math.exp(-(antes ? (quiere ? 5 : 4) : quiere ? 2.2 : 3) * dt));
+  if (j.sosW < 0.01 || !j.sosT || !j.glb?.root) { j.ladoF = j.ladoH = null; return; }
   if (!j.brazo) { const B = {}; j.glb.root.traverse(o => { if (o.isBone) for (const k of ['RightArm', 'RightForeArm', 'RightHand', 'Spine1']) if (!B[k] && new RegExp(k + '$').test(o.name)) B[k] = o; }); j.brazo = B; }
   const { RightArm: arm, RightForeArm: fore, RightHand: hand } = j.brazo; if (!arm || !fore || !hand) return;
   const w = THREE.MathUtils.smoothstep(j.sosW, 0, 1);
   j.glb.root.updateMatrixWorld(true);
-  arm.getWorldPosition(_ja); _jc.copy(j.sosT);
+  arm.getWorldPosition(_ja); _jc.copy(j.sosT); _jc.y += j.sosSube || 0;
   // (el brazo de arriba: hacia la mano, pero bajando —el codo queda junto al cuerpo, un poco por delante—)
   _jd.subVectors(_jc, _ja).normalize(); _je.copy(_jd).lerp(_jb.set(0, -1, 0), 0.55).normalize();
   const gira = (b, c, dir) => {
@@ -1557,7 +1582,33 @@ function sostieneJuez(j, dt) {
   const fH = _jd.clone().setY(0), dentro = new THREE.Vector3(0, 1, 0).cross(fH.normalize());
   if (O === 'no' || dentro.lengthSq() < 0.5) { gira(fore, hand, _jd); return; }
   const R = base3(_jd, dentro.addScaledVector(_jd, -dentro.dot(_jd)), _jq).multiply(O.inv);   // (de los ejes de origen a los de ahora)
-  for (const [b, q] of [[fore, O.qF], [hand, O.qH]]) { b.parent.getWorldQuaternion(_jq2).invert(); _jq3.copy(R).multiply(q); b.quaternion.slerp(_jq2.multiply(_jq3), w); b.updateMatrixWorld(true); }
+  j.glb.root.getWorldQuaternion(_mlP); _mlF.set(0, 0, 1).applyQuaternion(_mlP).setY(0).normalize();   // (hacia delante del juez)
+  for (const [b, q, k, hijo] of [[fore, O.qF, 'ladoF', hand], [hand, O.qH, 'ladoH', D.RightHandMiddle1]]) { b.parent.getWorldQuaternion(_mlP); _jq2.copy(_mlP).invert(); _jq3.copy(R).multiply(q); mezclaLado(j, k, b.quaternion, _jq2.multiply(_jq3), w, _mlP, hijo); b.updateMatrixWorld(true); }
+}
+// (LA MEZCLA, SIEMPRE POR EL MISMO LADO —26 dic 2026; el autor: «la mano le vibra al tirar la moneda»—: la postura de sostener la chapa queda a cerca de media
+// vuelta de la del brazo caído, y de una a otra hay dos caminos casi igual de largos. La mezcla de siempre —slerp— elige en cada imagen el más corto: cuando
+// empatan, con que el cuerpo se gire un grado elige el otro, y la mano salta dos veces lo que lleva mezclado —medido al levantar la chapa: 44° en una imagen
+// con la mezcla al 12 %—; yendo y viniendo de un lado a otro mientras sube o baja, es un temblor. Ahora el lado se elige donde no se ve —al empezar a
+// subirla, con la mezcla a cero, y con la chapa ya arriba, donde los dos caminos dan la misma postura— y se mantiene mientras sube o baja. Y cuál: si uno
+// es claramente más corto, ese; si casi empatan —menos de 60° de diferencia—, el que a medio camino lleva el hueso por delante y por abajo, que es por donde
+// pasa un brazo de verdad; el otro lo lleva por detrás. qa: el hueso, que se queda con la mezcla; qb: adonde va —se le puede cambiar el signo—; padre: el
+// giro en el mundo de su hueso padre; hijo: el hueso siguiente, que dice hacia dónde apunta este)
+const _mlP = new THREE.Quaternion(), _mlQ = new THREE.Quaternion(), _mlF = new THREE.Vector3(), _mlV = new THREE.Vector3();
+function porLado(out, qa, qb, t) {
+  const c = qa.dot(qb), th = Math.acos(Math.max(-1, Math.min(1, c))), sn = Math.sin(th); if (sn < 1e-4) return out.copy(qb);
+  const fa = Math.sin((1 - t) * th) / sn, fb = Math.sin(t * th) / sn; return out.set(qa.x * fa + qb.x * fb, qa.y * fa + qb.y * fb, qa.z * fa + qb.z * fb, qa.w * fa + qb.w * fb).normalize();
+}
+function mezclaLado(j, k, qa, qb, w, padre, hijo) {
+  if (globalThis.__juezAntes) { qa.slerp(qb, w); return; }
+  // (cada giro, con el mismo signo que en la imagen anterior: q y −q son el mismo giro y el signo con que llegan cambia sin avisar)
+  const M = j[k] ||= { a: new THREE.Quaternion(), b: new THREE.Quaternion() }, neg = (q) => q.set(-q.x, -q.y, -q.z, -q.w);
+  if (M.ya) { if (M.a.dot(qa) < 0) neg(qa); if (M.b.dot(qb) < 0) neg(qb); }
+  if (!M.ya || w > 0.998) {
+    if (qa.dot(qb) < 0) neg(qb);   // (el corto)
+    if (qa.dot(qb) < 0.5 && hijo) { const pun = () => { porLado(_mlQ, qa, qb, 0.5); _mlV.copy(hijo.position).normalize().applyQuaternion(_mlQ).applyQuaternion(padre); return _mlV.dot(_mlF) - _mlV.y; };
+      const corto = pun(); neg(qb); if (pun() < corto + 0.05) neg(qb); } }
+  M.a.copy(qa); M.b.copy(qb); M.ya = true;
+  porLado(qa, qa, qb, w);
 }
 // (el brazo derecho en la postura de la malla: hacia dónde va el antebrazo y hacia dónde mira la palma, y cómo están girados el antebrazo y la
 // mano, todo en los ejes de la malla —sus matrices de origen, skeleton.boneInverses—)
@@ -2433,7 +2484,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         else if (que === 'llega') JC.forEach(j => { const P = j.paseo; if (P && !P.casa) { j.pos.x = P.to.x; j.pos.z = P.to.z; j.speed = 0; } });
         else if (que === 'mano') { const h = manoJuez(JC[0]); return h ? a.copy(h) : null; }
         else if (que === 'asiento') return asientoChapa(JC[0], a);
-        else if (que === 'sostiene') JC[0].sostiene = a ? aW(a, a.y) : null;
+        else if (que === 'sostiene') { const J = JC[0]; if (!a && J.sostiene && (J.sosW || 0) > 0.7 && !globalThis.__juezAntes) J.echaT = 0; J.sostiene = a ? aW(a, a.y) : null; }
         else if (que === 'vuelve' || que === 'casa') JC.forEach(j => { if (!j.casa0) return; j.sostiene = null;
           // (casa —la salida saltada con un toque—: en su silla y ya de cara a la cancha; antes se quedaba mirando adonde miraba en la fila,
           // a la grada. vuelve: andando, y al llegar se gira —paseoJuez, cara—)
@@ -2495,7 +2546,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         const b = match.game.ball.p, w = fronton.court.group.localToWorld(_jv.set(Math.max(-COURT.W / 2, Math.min(COURT.W / 2 - 2, b.x)), 0, Math.max(0, Math.min(COURT.L, b.z)))), cb = fronton.court?.ball;
         // (adonde mira la cara del juez: la pelota en juego, a su altura; si no, el medio de los pelotaris a la altura de los ojos —cabezaJuez—)
         const enJuego = cb && cb.visible !== false && /^(rally|serve)/.test(match.game.phase || ''), Pp = match.game.players || {};
-        const ojoJuez = enJuego ? cb.getWorldPosition(_ojJ) : Pp.you && Pp.rival ? fronton.court.group.localToWorld(_ojJ.set((Pp.you.x + Pp.rival.x) / 2, 1.5, (Pp.you.z + Pp.rival.z) / 2)) : null; for (const j of jueces) { j.mira = j.indica > 0 && j.indicaA && !(j.indicaEspera > 0.3) ? j.indicaA : j.lanza > 0 && j.lanzaA ? j.lanzaA : miraJuez(j, w, dt); if (PILOTA_APP) manosJuez(j); paseoJuez(j, dt, match); j.update(dt, null); if (PILOTA_APP) cabezaJuez(j, j.sostiene || (j.paseo ? delanteJuez(j) : ojoJuez), dt); reposaBrazo(j); if (PILOTA_APP) relajaBrazos(j, dt); brazoJuez(j, dt); indicaJuez(j, dt); lanzaJuez(j, dt); sostieneJuez(j, dt); if (PILOTA_APP) separaBrazos(j, dt); anotaBrazo(j); fueraDeCamara(j.obj, G.camera?.position); } } } catch (e) { console.warn('jueces', e); apunta('jueces', e); jueces = []; }
+        const ojoJuez = enJuego ? cb.getWorldPosition(_ojJ) : Pp.you && Pp.rival ? fronton.court.group.localToWorld(_ojJ.set((Pp.you.x + Pp.rival.x) / 2, 1.5, (Pp.you.z + Pp.rival.z) / 2)) : null; for (const j of jueces) { j.mira = j.indica > 0 && j.indicaA && !(j.indicaEspera > 0.3) ? j.indicaA : j.lanza > 0 && j.lanzaA ? j.lanzaA : miraJuez(j, w, dt); if (PILOTA_APP) manosJuez(j); paseoJuez(j, dt, match); j.update(dt, null); reposaBrazo(j); if (PILOTA_APP) respiraJuez(j, dt); if (PILOTA_APP) cabezaJuez(j, j.sostiene || (j.paseo ? delanteJuez(j) : ojoJuez), dt); if (PILOTA_APP) relajaBrazos(j, dt); brazoJuez(j, dt); indicaJuez(j, dt); lanzaJuez(j, dt); sostieneJuez(j, dt); if (PILOTA_APP) separaBrazos(j, dt); anotaBrazo(j); fueraDeCamara(j.obj, G.camera?.position); } } } catch (e) { console.warn('jueces', e); apunta('jueces', e); jueces = []; }
       // (EN EL TRINQUETE, LOS JUECES SOLO EN LA SALIDA Y EN EL SORTEO —20 dic 2026, noche; el autor: «se quedan los jueces también por medio…
       // muchísimos errores cuando jugamos a pelota en el trinquete»—: el trinquete no tiene contracancha; su sitio de siempre, a la derecha,
       // queda detrás de la pared derecha, que desde fuera es transparente, y es justo donde va la cámara del partido: el juez salía cortado
