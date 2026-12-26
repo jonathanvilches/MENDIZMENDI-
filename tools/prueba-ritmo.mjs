@@ -75,32 +75,35 @@ const SUELTOS = () => { const T = window.__THREE, G = window.__game, Ma = G.pelo
 // tocar» fallaba una puerta de cada cinco —R5: «GanchoL:sigue rival LeftForeArm a 33-49 m/s»—, y no era el cambio de golpe: pegado a la pared izquierda, el brazo largo
 // del gancho toca la pared, la mano se dobla contra ella y el codo, que queda apuntando de lleno hacia la pared, se gira alrededor del brazo lo justo para salir. Hay dos
 // sitios donde sale lo mismo —a un lado y a otro— y se iba al más cercano: con el codo de lleno hacia la pared, los dos quedan igual de lejos y de una imagen a otra salía
-// por arriba o por abajo: 30-37 cm de golpe con la mano quieta. Aquí, sin esperar a que salga en un partido: al rival se le pone el brazo izquierdo a lo largo de la pared,
-// con el hombro a 15 cm de ella y el codo hacia la pared, y ese codo se va girando alrededor del brazo —de 24° a un lado a 24° al otro de «de lleno hacia la pared»—, imagen
-// a imagen. El codo no puede saltar más de 5 cm ni girar más de 25° de una imagen a la siguiente, ni quedarse dentro de la pared. SIN=__codoLados: como antes (salta 18 cm, 67°)
-const CODO_PARED = () => { const Ma = window.__game.pelotaMatch, T = window.__THREE, sd = Ma.o.rival, c = sd.rig.char, W = c.paredes; if (!W?.g || W.x0 == null || !c._sinParedes || !c.codoPared) return { sin: 'sin paredes' };
+// por arriba o por abajo: 30-37 cm de golpe con la mano quieta. Aquí, sin esperar a que salga en un partido: a un pelotari se le pone una pared de prueba a 15 cm del hombro
+// izquierdo y el brazo a lo largo de ella, con el codo hacia la pared, y ese codo se va girando alrededor del brazo —de 24° a un lado a 24° al otro de «de lleno hacia la
+// pared»—, imagen a imagen. El codo no puede saltar más de 5 cm ni girar más de 25° de una imagen a la siguiente, ni quedarse dentro de la pared. Vale con cualquiera de los
+// dos, esté donde esté y mire adonde mire; si los dos están en una postura que no deja —tumbados tras una estirada—, el partido sigue un poco y se repite.
+// SIN=__codoLados: como antes (salta 18 cm, 67°)
+const CODO_PARED = (quien) => { const Ma = window.__game.pelotaMatch, T = window.__THREE, sd = Ma.o[quien], c = sd?.rig?.char, W = c?.paredes; if (!W?.g || !c._sinParedes || !c.codoPared) return { sin: 'sin paredes' };
   const hueso = (n) => { let r = null; c.root.traverse(o => { if (o.isBone && o.name.endsWith(n) && !r) r = o; }); return r; }, A = hueso('LeftArm'), F = hueso('LeftForeArm'), Hn = hueso('LeftHand'); if (!A || !F || !Hn) return { sin: 'sin brazo' };
-  const V = () => new T.Vector3(), pos = (o) => V().setFromMatrixPosition(o.matrixWorld), dirW = (x, y, z) => V().set(x, y, z).transformDirection(W.g.matrixWorld);
+  const V = () => new T.Vector3(), pos = (o) => V().setFromMatrixPosition(o.matrixWorld), loc = (o) => W.g.worldToLocal(pos(o)), dirW = (x, y, z) => V().set(x, y, z).transformDirection(W.g.matrixWorld);
   const apunta = (b, hijo, a) => { c.root.updateMatrixWorld(true); const d0 = pos(hijo).sub(pos(b)).normalize(), q = new T.Quaternion().setFromUnitVectors(d0, a.clone().normalize()).multiply(b.getWorldQuaternion(new T.Quaternion())); b.quaternion.copy(b.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(q)); b.updateMatrixWorld(true); };
-  if (c._pisa) { c._pisa.h.position.copy(c._pisa.p0); c._pisa = null; } c.root.updateMatrixWorld(true); W.g.updateMatrixWorld(true);
-  const sitio0 = sd.obj.position.clone(), giro0 = sd.obj.rotation.y;   // (y al acabar, a su sitio: lo que venga después lo mide donde estaba)
-  // (de cara al frontis, y el hombro, a 15 cm de la pared)
-  { const mira = dirW(0, 0, -1), o = sd.obj, ya = V().set(0, 0, 1).transformDirection(c.root.matrixWorld).setY(0).normalize(); o.rotation.y += Math.atan2(V().crossVectors(ya, mira).y, ya.dot(mira)); o.updateMatrixWorld(true); c.root.updateMatrixWorld(true); }
-  { const sx = W.g.worldToLocal(pos(A)).x, o = sd.obj, d = dirW(1, 0, 0).multiplyScalar(W.x0 + 0.15 - sx), w = o.getWorldPosition(V()).add(d); o.position.copy(o.parent.worldToLocal(w)); o.updateMatrixWorld(true); c.root.updateMatrixWorld(true); }
+  const suelta = () => { if (c._pisa) { c._pisa.h.position.copy(c._pisa.p0); c._pisa = null; } }; suelta(); c.root.updateMatrixWorld(true); W.g.updateMatrixWorld(true);
+  // (una pared de prueba, solo para esta figura, a 15 cm de su hombro izquierdo, por el lado en que el resto del cuerpo —cabeza, pies, el otro brazo— le queda más lejos:
+  // así da igual dónde esté el pelotari y hacia dónde mire. Si el cuerpo queda a menos de 10 cm de ella —tumbado tras una estirada, por ejemplo—, no vale: se repite)
+  const esc = W.g.localToWorld(V().set(1, 0, 0)).sub(W.g.localToWorld(V())).length() || 1, sx = loc(A).x, resto = []; c.root.traverse(o => { if (o.isBone && /(Head|HeadTop_End|Foot|ToeBase|Toe_End|RightHand|RightForeArm|RightHandMiddle4)$/.test(o.name)) resto.push(loc(o).x); });
+  const D0 = 0.15 / esc, menos = Math.min(...resto) - (sx - D0), mas = (sx + D0) - Math.max(...resto), lado = menos >= mas ? -1 : 1, libre = Math.max(menos, mas) * esc; if (!(libre > 0.1)) return { sin: `el cuerpo queda a ${(libre * 100).toFixed(0)} cm de la pared de prueba` };
+  const W0 = c.paredes; c.paredes = lado < 0 ? { g: W.g, x0: sx - D0 } : { g: W.g, x1: sx + D0 };
   const L1 = pos(A).distanceTo(pos(F)), L2 = pos(F).distanceTo(pos(Hn)), d = 0.7 * (L1 + L2), a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
-  const n = dirW(0, 0.35, -1).normalize(), dentro = dirW(W.x0 < 0 ? -1 : 1, 0, 0), v = V().crossVectors(n, dentro).normalize(), q0 = [A, F, Hn].map(b => b.quaternion.clone());
-  const R = { pasos: 0, salto: 0, giro: 0, dentro: 0, actua: 0, lados: [] }; let Ea = null, ga = null;
-  for (let f = -24; f <= 24; f += 1.5) { if (c._pisa) { c._pisa.h.position.copy(c._pisa.p0); c._pisa = null; } [A, F, Hn].forEach((b, i) => b.quaternion.copy(q0[i])); c.root.updateMatrixWorld(true);
+  const n = dirW(0, 0.35, -1).normalize(), dentro = dirW(lado, 0, 0), v = V().crossVectors(n, dentro).normalize(), q0 = [A, F, Hn].map(b => b.quaternion.clone());
+  const R = { quien, pasos: 0, salto: 0, giro: 0, dentro: 0, actua: 0, lados: [] }; let Ea = null, ga = null;
+  for (let f = -24; f <= 24; f += 1.5) { suelta(); [A, F, Hn].forEach((b, i) => b.quaternion.copy(q0[i])); c.root.updateMatrixWorld(true);
     const S0 = pos(A), u = dentro.clone().multiplyScalar(Math.cos(f / 57.3)).addScaledVector(v, Math.sin(f / 57.3)), E = S0.clone().addScaledVector(n, a).addScaledVector(u, h), H = S0.clone().addScaledVector(n, d);
     apunta(A, F, E.clone().sub(S0)); apunta(F, Hn, H.clone().sub(pos(F)));
     c._paredE = { x: 0, z: 0, vx: 0, vz: 0 }; c._sinParedes(1 / 120); c.root.updateMatrixWorld(true);
     // (dónde queda el codo: alrededor de la línea del hombro a la mano, y cuánto se mete aún en la pared)
-    const S1 = pos(A), E1 = pos(F), H1 = pos(Hn), n1 = H1.clone().sub(S1).normalize(), e = E1.clone().sub(S1), ep = e.clone().addScaledVector(n1, -e.dot(n1)), ref = dentro.clone().addScaledVector(n1, -dentro.dot(n1)).normalize();
-    const g = Math.atan2(V().crossVectors(ref, ep.clone().normalize()).dot(n1), ref.dot(ep.clone().normalize())) * 57.3, rel = E1.clone().sub(S1);
+    const S1 = pos(A), E1 = pos(F), H1 = pos(Hn), n1 = H1.clone().sub(S1).normalize(), e = E1.clone().sub(S1), ep = e.clone().addScaledVector(n1, -e.dot(n1)).normalize(), ref = dentro.clone().addScaledVector(n1, -dentro.dot(n1)).normalize();
+    const g = Math.atan2(V().crossVectors(ref, ep).dot(n1), ref.dot(ep)) * 57.3, rel = E1.clone().sub(S1), ex = W.g.worldToLocal(E1.clone()).x;
     if (Ea) { R.salto = Math.max(R.salto, rel.distanceTo(Ea)); let dg = Math.abs(g - ga); if (dg > 180) dg = 360 - dg; R.giro = Math.max(R.giro, dg); }
-    R.dentro = Math.max(R.dentro, (W.x0 + 0.03) - W.g.worldToLocal(E1.clone()).x); R.lados.push(Math.round(g)); if (Math.abs(Math.abs(g) - Math.abs(f)) > 6) R.actua++; Ea = rel; ga = g; R.pasos++; }
-  [A, F, Hn].forEach((b, i) => b.quaternion.copy(q0[i])); if (c._pisa) { c._pisa.h.position.copy(c._pisa.p0); c._pisa = null; } c._paredE = { x: 0, z: 0, vx: 0, vz: 0 }; sd.obj.position.copy(sitio0); sd.obj.rotation.y = giro0; sd.obj.updateMatrixWorld(true); c.root.updateMatrixWorld(true);
-  R.salto = +R.salto.toFixed(3); R.giro = Math.round(R.giro); R.dentro = +R.dentro.toFixed(3); R.h = +h.toFixed(2); return R; };
+    R.dentro = Math.max(R.dentro, (lado < 0 ? (sx - D0 + 0.03 / esc) - ex : ex - (sx + D0 - 0.03 / esc)) * esc); R.lados.push(Math.round(g)); if (Math.abs(Math.abs(g) - Math.abs(f)) > 6) R.actua++; Ea = rel; ga = g; R.pasos++; }
+  [A, F, Hn].forEach((b, i) => b.quaternion.copy(q0[i])); suelta(); c._paredE = { x: 0, z: 0, vx: 0, vz: 0 }; c.paredes = W0; c.root.updateMatrixWorld(true);
+  R.salto = +R.salto.toFixed(3); R.giro = Math.round(R.giro); R.dentro = +R.dentro.toFixed(3); R.h = +h.toFixed(2); R.libre = +libre.toFixed(2); return R; };
 let codoHecho = false;
 async function caso([FPS, JIT, CAMBIA]) {
   const p = await b.newPage({ viewport: { width: 640, height: 360 } }), nom = `${FPS}${JIT ? ' a trompicones' : ''}${CAMBIA === 3 ? ' de gancho todo lo alto' : CAMBIA === 2 ? ' cambiando de golpe y de brazo dos décimas antes de tocar' : CAMBIA ? ' cambiando de brazo al tocar' : ''}`; p.on('pageerror', e => errores.push(nom + ': ' + e.message.slice(0, 200)));
@@ -185,9 +188,10 @@ async function caso([FPS, JIT, CAMBIA]) {
   // la puerta y 0-2 en las cuatro siguientes —25 a 29 golpes—, con el mismo juego. Si al acabar no hay 16, el partido sigue hasta tenerlos: como mucho, otro tanto)
   const t1 = Date.now(); let s = 0, nT = 99; while ((s < SEG_C || (JIT && !CAMBIA && nT < 16 && s < SEG_C * 2)) && Date.now() - t1 < TOPE_C * (s < SEG_C ? 1 : 2)) { s = await p.evaluate(([N, F, J]) => window.__corre(N, F, J), [40, FPS, JIT]); if (JIT && !CAMBIA && s >= SEG_C) nT = await p.evaluate(() => window.__ritmo.toca.length); }
   const D = await p.evaluate(() => window.__ritmo);
-  if (!codoHecho && !ROTO) { codoHecho = true; const R = await p.evaluate(CODO_PARED);
-    if (R.sin) M(`R13: no se ha podido medir el codo contra la pared (${R.sin})`); else { console.log(`el codo contra la pared: ${R.pasos} imágenes, ${R.actua} con el codo apartado; de una a otra, como mucho ${(R.salto * 100).toFixed(1)} cm y ${R.giro}°; dentro de la pared, ${(R.dentro * 100).toFixed(1)} cm`);
-      if (R.pasos < 30 || R.actua < 25) M(`R13: la pared solo ha apartado el codo en ${R.actua} de ${R.pasos} imágenes: no vale como prueba`);
+  if (!codoHecho && !ROTO) { codoHecho = true; let R = null, por = '';
+    for (let k = 0; k < 8 && !R; k++) { for (const q of ['rival', 'you']) { const r = await p.evaluate(CODO_PARED, q); if (!r.sin && r.actua >= 25) { R = r; break; } por = r.sin || `la pared solo ha apartado el codo en ${r.actua} de ${r.pasos} imágenes`; }
+      if (!R) await p.evaluate(([N, F, J]) => window.__corre(N, F, J), [40, FPS, JIT]); }
+    if (!R) M(`R13: no se ha podido medir el codo contra la pared (${por})`); else { console.log(`el codo contra la pared (${R.quien}): ${R.pasos} imágenes, ${R.actua} con el codo apartado; de una a otra, como mucho ${(R.salto * 100).toFixed(1)} cm y ${R.giro}°; dentro de la pared, ${(R.dentro * 100).toFixed(1)} cm`);
       if (R.salto > 0.05 || R.giro > 25) M(`R13: el codo que la pared aparta cambia de lado de una imagen a otra: ${(R.salto * 100).toFixed(0)} cm, ${R.giro}° (dónde queda, en grados: ${R.lados.join(' ')})`);
       if (R.dentro > 0.012) M(`R13: el codo se queda ${(R.dentro * 100).toFixed(1)} cm dentro de la pared`); } }
   if (FPS === CASOS[CASOS.length - 1][0] && !ROTO) { const R = await p.evaluate(SUELTOS); console.log(`cada movimiento, solo: ${R.n}, el peor cambio de golpe ${R.peor} m/s`); for (const k of ['R7', 'R8', 'R10']) if (R[k].length) M(`${k} ×${R[k].length}: ${R[k].slice(0, 6).join(' | ')}`); if (R.n < 60) M(`R7: solo ${R.n} movimientos, no vale como prueba`); }
