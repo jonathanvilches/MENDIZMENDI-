@@ -3400,6 +3400,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     ponGE(P, P.G.imp, 1, quieto); const I = g.enImp || { h: new THREE.Vector3(), s: new THREE.Vector3() }; h.getWorldPosition(I.h); a.getWorldPosition(I.s); { const pL = B.mixamorigLeftFoot, pR = B.mixamorigRightFoot; if (pL && pR) { I.f ||= [new THREE.Vector3(), new THREE.Vector3()]; I.fq ||= [new THREE.Quaternion(), new THREE.Quaternion()]; pL.getWorldPosition(I.f[0]); pR.getWorldPosition(I.f[1]); pL.getWorldQuaternion(I.fq[0]); pR.getWorldQuaternion(I.fq[1]); } }   // (y dónde pisa: _anclaPies)
     I.c = cad ? cad.getWorldPosition(_pw).y - char.root.getWorldPosition(_pw2 ||= new THREE.Vector3()).y : 0.95;
     P.L.forEach(([b, , , , pos], i) => { const z = guardaImp[i]; if (pos) b.position.copy(z.p); else b.quaternion.copy(z.q); });
+    I.sx = 0; I.sz = 0;   // (lo que el cuerpo se aparta en los golpes de abajo con la pelota al pecho: haceSitio)
     return I;
   };
   // (hacerse sitio: el cuerpo se aparta de la pelota que le llega demasiado cerca del hombro; golpeMano)
@@ -3411,8 +3412,9 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       const R = Q.I.h.distanceTo(Q.I.s) * 0.97, v = _stU.copy(Q.I.s).sub(Q.T), vy = v.y; v.y = 0;
       // (con la pelota en la vertical del hombro no hay «al lado contrario»: hacia atrás)
       const atras = _stA.set(0, 0, -1).applyQuaternion(char.root.getWorldQuaternion(_stQ)); atras.y = 0; v.addScaledVector(atras, 0.05);
-      const h = v.length() || 1e-6, s = R * R > vy * vy ? Math.min(SITIO.max, Math.max(0, Math.sqrt(R * R - vy * vy) - h)) : 0, k = Math.min(1, Q.k * 1.7);
+      const h = v.length() || 1e-6, s = (R * R > vy * vy ? Math.min(SITIO.max, Math.max(0, Math.sqrt(R * R - vy * vy) - h)) : 0) * (Q.w ?? 1), k = Math.min(1, Q.k * 1.7);
       v.multiplyScalar(s / h); Q.I.h.add(v); Q.I.s.add(v);   // (y su golpe, en el impacto, ya con el cuerpo apartado: lo que le falte a la mano se mide desde ahí)
+      if (Q.abajo) { Q.I.sx = v.x; Q.I.sz = v.z; }   // (para bajaAPor y los pies: el partido arrima la figura hasta que la mano de su golpe —sin apartar— cae en la pelota)
       ST.obj.copy(v).multiplyScalar(k * k * (3 - 2 * k));
     } else ST.obj.set(0, 0, 0);
     // (Y LA CADERA SE APARTA CON INERCIA —23 dic 2026; «arregla el tirón del golpe que cambia de brazo»—. Iba hacia su sitio con un retardo simple de seis
@@ -3443,7 +3445,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       // (Y CONTANDO CON LO QUE EL CUERPO SE VA A ARRIMAR —23 dic 2026—: match.js lo lleva, con un muelle, a donde la mano del golpe cae en la pelota. Sin contarlo, la
       // veía más lejos de lo que iba a estar y se agachaba de más: el brazo, sin sitio, acababa con el codo a 90-110°. Lo que aún le queda por andar, sumado al
       // hombro y a la cintura; lo de lado y de fondo, la altura es cosa de las piernas)
-      if (!globalThis.__sinArrimo && Q.tc != null) { const f = 1 - (1 + 14 * Q.tc) * Math.exp(-14 * Q.tc), dx = Q.T.x - Q.I.h.x, dz = Q.T.z - Q.I.h.z, l = Math.hypot(dx, dz), m = l > 1e-4 ? f * Math.min(1, 0.9 / l) : 0; _bjS.set(dx * m, 0, dz * m); } else _bjS.set(0, 0, 0);
+      if (!globalThis.__sinArrimo && Q.tc != null) { const f = 1 - (1 + 14 * Q.tc) * Math.exp(-14 * Q.tc), dx = Q.T.x - Q.I.h.x + (Q.I.sx || 0), dz = Q.T.z - Q.I.h.z + (Q.I.sz || 0), l = Math.hypot(dx, dz), m = l > 1e-4 ? f * Math.min(1, 0.9 / l) : 0; _bjS.set(dx * m, 0, dz * m); } else _bjS.set(0, 0, 0);
       Q.T.sub(_bjS);   // (visto desde el cuerpo de ahora: la pelota, más cerca)
       // (hacia dónde se inclina: la espalda gira de modo que ese hombro vaya hacia la pelota —no la espalda entera hacia ella: con la pelota delante de un pie
       // y pegando con la otra mano, bajaba el hombro contrario—; y nunca hacia atrás, de lado como mucho)
@@ -4235,13 +4237,20 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       // largo: el cuerpo se aparta de la pelota lo justo —hasta SITIO.max— para que el brazo llegue como en su golpe, desde un cuarto de segundo
       // antes, y vuelve poco a poco después. SIN=__sinSitio)
       { const g0 = char._ge, I0 = g0?.enImp, izS = !!g0 && (/L$/.test(g0.n) || /^Gancho/.test(g0.n)), K0s = izS ? IKL : IKR, palS = K0s && I0 ? (izS ? palmaL() : palma()) : null;
-        haceSitio(dt, I0 && K0s && palS && preK > 0.02 && SITIO.re.test(g0.n) && !globalThis.__sinSitio ? { I: I0, T: _stT.copy(aPalma(K0s, palS, cpW, st.bolaR || 0.05)), k: preX } : null);
+        // (Y LOS GOLPES DE ABAJO, CON LA PELOTA A LA ALTURA DEL PECHO, TAMBIÉN —26 dic 2026, la revisión golpe a golpe; tools/prueba-posturas.mjs, P14—. La derecha, la
+        // izquierda, la cortada y la dejada pegan a 65-75 cm del suelo, con la mano a un palmo del cuerpo; si la pelota llega a un metro o más —jugando tú, a
+        // menudo: le das cuando quieres—, la mano subía donde estaba, pegada al hombro: el codo a 45-65° y la cara sin poder mirarla. Un pelotari se echa atrás
+        // y le da con el brazo largo. El mismo «hacerse sitio» de los golpes de arriba, entero cuando la pelota llega a un palmo del hombro o más alta y nada
+        // por debajo de 42 cm de él: ahí manda bajaAPor, como siempre. SIN=__sinSitioPecho)
+        { const Ts = I0 && K0s && palS && preK > 0.02 && !globalThis.__sinSitio ? _stT.copy(aPalma(K0s, palS, cpW, st.bolaR || 0.05)) : null;
+          const wS = !Ts ? 0 : SITIO.re.test(g0.n) ? 1 : g0.n === 'SaqueG' || globalThis.__sinSitioPecho ? 0 : ((x) => x * x * (3 - 2 * x))(Math.min(1, Math.max(0, (0.42 - (I0.s.y - Ts.y)) / 0.17)));
+          haceSitio(dt, wS > 0.001 ? { I: I0, T: Ts, k: preX, w: wS, abajo: !SITIO.re.test(g0.n) } : null); }
         // (y a por la baja, agachado y con la espalda inclinada: antes de llevar la mano)
         if (!globalThis.__bajaViejo) { const va = I0 && K0s && !st.estirada && (g0.n !== 'SaqueG' || enSaque) && !SITIO.re.test(g0.n) && !kC && st.tc != null && cpW && st.tc < BAJO.desde && (g0.fase === 'baja' || g0.fase === 'arma');
           // (LOS PIES, A DONDE VAN A PEGAR —23 dic 2026—: cada pie va de un paso a su sitio del golpe, contado desde donde estará el cuerpo al tocarla, y ahí se queda.
           // Antes perseguían al cuerpo a pasitos y uno de cada dos golpes se daba con un pie en el aire. _anclaPies. SIN=__sinPieMeta)
           const mt = I0?.f && !st.estirada && !kC && st.tc != null && cpW && st.tc < 0.45 && g0.n !== 'SaqueG' && (g0.fase === 'baja' || g0.fase === 'arma') && (char._geAncla || 0) > (char._pieMeta ? 0.15 : 0.3) && palS && !globalThis.__sinPieMeta;
-          if (mt) { const f = 1 - (1 + 14 * st.tc) * Math.exp(-14 * st.tc), T = aPalma(K0s, palS, cpW, st.bolaR || 0.05), dx = T.x - I0.h.x, dz = T.z - I0.h.z, l = Math.hypot(dx, dz), m = l > 1e-4 ? f * Math.min(1, 0.9 / l) : 0, X = char._pieMeta0 ||= { P: [new THREE.Vector3(), new THREE.Vector3()], Q: [new THREE.Quaternion(), new THREE.Quaternion()], tc: 0 };
+          if (mt) { const f = 1 - (1 + 14 * st.tc) * Math.exp(-14 * st.tc), T = aPalma(K0s, palS, cpW, st.bolaR || 0.05), dx = T.x - I0.h.x + (I0.sx || 0), dz = T.z - I0.h.z + (I0.sz || 0), l = Math.hypot(dx, dz), m = l > 1e-4 ? f * Math.min(1, 0.9 / l) : 0, X = char._pieMeta0 ||= { P: [new THREE.Vector3(), new THREE.Vector3()], Q: [new THREE.Quaternion(), new THREE.Quaternion()], tc: 0 };
             const vt = st.tc; for (const k of [0, 1]) { X.P[k].copy(I0.f[k]); X.P[k].x += dx * m + (st.vW?.x || 0) * vt; X.P[k].z += dz * m + (st.vW?.z || 0) * vt; X.Q[k].copy(I0.fq[k]); } X.tc = st.tc; char._pieMeta = X; } else char._pieMeta = null;
           bajaAPor(dt, va ? { tc: st.tc, I: I0, T: _stT.copy(g0.n === 'SaqueG' ? aPalmaGirada(K0s, palS, cpW, st.bolaR || 0.05, g0.n, st) : aPalma(K0s, palS, cpW, st.bolaR || 0.05)), k: (1 - st.tc / BAJO.desde) * Math.min(1, g0.k * 1.5), largo: K0s.a.getWorldPosition(_bjA).distanceTo(K0s.f.getWorldPosition(_bjB)) + _bjB.distanceTo(K0s.h.getWorldPosition(_bjA)) } : null); } }
       // (y el codo de ese golpe, abierto alrededor del contacto: de nada, un cuarto de segundo antes, a entero al tocarla, y se va con el contacto; manoA)

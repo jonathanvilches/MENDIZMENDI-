@@ -21,6 +21,9 @@
 //   P13 ningún golpe entero al aire con la pelota lejos (25 dic 2026): quien está armando y ve que la pelota no viene —la máquina iba a cogerla de aire y la deja
 //       botar, o corre atrás a por un globo—, baja el brazo. Con el armado a más de la mitad el golpe salía entero, con la pelota a 3-7 m: 2-3 de cada 100
 //       golpes. Como mucho uno en toda la prueba con la pelota a más de 1,5 m de la mano. FLAGS=__aireArmando
+//   P14 con la pelota a la altura del pecho, el brazo largo (26 dic 2026): la derecha, la izquierda, la cortada y la dejada pegan a 65-75 cm del suelo con la mano
+//       a un palmo del cuerpo; a una pelota a un metro o más la mano subía donde estaba, pegada al hombro, con el codo a 60-77°. Ahora el cuerpo se hace sitio.
+//       La prueba fuerza esas pelotas —en los partidos de la máquina casi no salen; jugando una persona, sí—: el codo, de mediana, a 95° o más. FLAGS=__sinSitioPecho
 //   Y CADA GOLPE EN SU PROPIO CLIP, sin partido (C1-C3; 24 dic 2026, la revisión golpe a golpe):
 //   C1  el codo, igual con los dos brazos: un golpe y su espejo no se llevan más de 8° en el contacto (el brazo izquierdo mide 1,3 cm menos y pegaba bloqueado, a 176°)
 //   C2  el besagain no es el golpe alto: pega 15 cm o más por debajo y más abierto (desde el 23 dic eran el mismo, postura por postura)
@@ -44,7 +47,8 @@ const URL = process.env.URL || 'http://127.0.0.1:5190', SEG = +(process.env.SEG 
 const MAX = { P1: 0.12, P2: 0.10, P3: 0.15, P4: 0.12, P5: 0.10, P6: 0.08, P7: 0.08, P8: 0.15, P9: 0.10, P10: 0.05, P11: 0.12, P12: 0 };
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const errores = [];
-async function partida(semilla) {
+// (abre el juego y entra en un partido libre: la página, con el partido listo)
+async function abre(semilla) {
   const p = await b.newPage({ viewport: { width: 480, height: 270 } }); p.on('pageerror', e => errores.push(e.message.slice(0, 200)));
   await p.addInitScript(({ fl, s }) => { for (const k of fl) window[k] = 1; let a = s >>> 0; if (s) Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     localStorage.setItem('herrizherri-lang', 'es'); localStorage.setItem('herrizherri-mando-noofrecer', '1'); localStorage.setItem('herrizherri-comentarios', 'no'); localStorage.setItem('herrizherri-pelota-repe', '0');
@@ -52,6 +56,10 @@ async function partida(semilla) {
   await p.goto(URL + '/?app=pilota', { timeout: 120000 }); await p.waitForSelector('.hp-jugar', { timeout: 120000 }); await p.waitForTimeout(800); await p.evaluate(() => document.querySelector('.hp-jugar')?.click());
   await p.waitForSelector('.pm-pant', { timeout: 120000 }); await p.waitForTimeout(800); await p.evaluate(() => document.querySelector('.pm-pant [data-tab=jugar]')?.click()); await p.waitForTimeout(300); await p.evaluate(() => document.querySelector('[data-a=libre]')?.click());
   await p.waitForFunction(() => { const q = (s) => document.querySelector(s); for (const s of ['.lg-root:not(.out) .c3-jugar', '[data-mat-go]', '[data-pel-go]', '[data-a=ok]']) if (q(s)) { q(s).click(); break; } return !!window.__game?.pelotaMatch?.o?.you?.rig?.char?.golpes; }, null, { timeout: 120000, polling: 300 });
+  return p;
+}
+async function partida(semilla) {
+  const p = await abre(semilla);
   const clips = semilla !== 991 ? null : await p.evaluate(() => { const Ma = window.__game.pelotaMatch, T = window.__THREE, ch = Ma.o.you.rig.char, B = {}, V = () => new T.Vector3(); ch.root.traverse(o => { if (o.isBone) B[o.name.replace(/^mixamorig:?/, '')] ||= o; });
     const guarda = Object.values(B).map(o => [o, o.quaternion.clone(), o.position.clone()]), W = (k) => B[k].getWorldPosition(V()), ang = (a, b2, c) => a.sub(b2).angleTo(c.sub(b2)) * 180 / Math.PI, y0 = Ma.o.you.obj.getWorldPosition(V()).y, out = {};
     for (const [n, Gp] of Object.entries(ch.golpes)) { const clip = ch.actions[Gp.full]?.getClip(); if (!clip) continue; const izq = /^Gancho/.test(n) ? !/L$/.test(n) : /L$/.test(n), s = izq ? 'Left' : 'Right', tras = izq ? 'Left' : 'Right', m = {};   // (el gancho pega con la izquierda; su espejo, con la derecha)
@@ -106,6 +114,36 @@ async function partida(semilla) {
   }, { seg: SEG, N });
   await p.close(); r.clips = clips; return r;
 }
+// (P14: LA PELOTA A LA ALTURA DEL PECHO —26 dic 2026—. En los partidos de la máquina casi no sale —5 golpes de 950—, así que la prueba la fuerza: cuando la pelota
+// vuelve del frontis hacia un pelotari, le cambia el camino para que le pase al lado de la mano a algo más de un metro tras un bote, y mide el golpe)
+async function pecho() {
+  const p = await abre(0);
+  const r = await p.evaluate(({ seg }) => {
+    const rt = window.__rt, G = window.__game, Ma = G.pelotaMatch, g = Ma.game, T = window.__THREE, V = () => new T.Vector3(); rt.active = false; Ma.hud?.closePanel?.(); Ma.paused = false; g.autoplay = true; g.target = 99; if (g.phase === 'intro') g.start(); Ma.cere = null; rt.renderer.render = () => {};
+    const B = {}; for (const w of ['you', 'rival']) { const m = B[w] = {}; Ma.o[w].rig.char.root.traverse(o => { if (o.isBone) m[o.name.replace(/^mixamorig:?/, '')] ||= o; }); }
+    const grp = Ma.court.group, W = (w, n) => B[w][n].getWorldPosition(V()), ang = (a, b2, c) => a.sub(b2).angleTo(c.sub(b2)) * 180 / Math.PI, out = [], t0 = performance.now();
+    const camino = (P, lado, H) => { const x = P.x + lado * 0.4, zf = P.z - 0.3, z0 = Math.max(1.5, P.z - 9); let mejor = null;
+      for (let vz = 8; vz <= 30; vz += 2) for (let y0 = 0.8; y0 <= 3.4; y0 += 0.15) for (let vy = -9; vy <= 6; vy += 0.5) { const c = g.ball.clone(); c.p.x = x; c.p.y = y0; c.p.z = z0; c.v.x = 0; c.v.y = vy; c.v.z = vz; let bot = 0, ok = false;
+        for (let i = 0; i < 480; i++) { const ev = c.step(1 / 240, []); if (ev.some(e => e.type === 'floor')) bot++; if (bot > 1) break; if (c.p.z >= zf) { ok = bot === 1; break; } }
+        if (!ok) continue; const coste = Math.abs(c.p.y - H) + 0.04 * Math.abs(c.v.y); if (!mejor || coste < mejor.coste) mejor = { coste, y0, vy, vz, x, z0 }; }
+      return mejor; };
+    let puesta = null, visto = -1, n = 0;
+    // (y como en el juego de verdad, que dibuja cada imagen: los huesos de toda la escena, al día al acabar cada paso. Sin ello, lo que el cuerpo lee al empezar
+    // el paso siguiente no es lo que leería jugando)
+    while (performance.now() - t0 < seg * 1000 && out.length < 9) { rt.elapsed += 1 / 60; rt.step(1 / 60, G, rt.input); G.scene.updateMatrixWorld(true); if (Ma.hud?.panelEl) Ma.hud.closePanel?.(); if (Ma.replay) { Ma.endReplay(); continue; }
+      const R = g.rally; if (g.phase !== 'rally' || !R) { puesta = null; continue; }
+      if (!puesta) { const w = R.turn === g.side('you') ? 'you' : 'rival', P = g.players[w], ge = Ma.o[w].rig.char._ge;
+        if (R.front && g.ball.v.z > 0 && P.z - g.ball.p.z > 4 && P.z > 7 && !ge && visto !== R.hits) { visto = R.hits; const c = camino(P, n++ % 2 ? -1 : 1, 1.15);
+          if (c && c.coste < 0.2) { g.ball.p.x = c.x; g.ball.p.y = c.y0; g.ball.p.z = c.z0; g.ball.v.x = 0; g.ball.v.y = c.vy; g.ball.v.z = c.vz; g.pred = null; g.predT = 0; R.bounces = 0; R.front = true; P.cita = null; puesta = { w, hits: R.hits, antes: '' }; } }
+        continue; }
+      const w = puesta.w, ge = Ma.o[w].rig.char._ge;
+      if (ge && ge.n !== 'SaqueG' && puesta.antes !== 'sigue' && (ge.fase === 'sigue' || (ge.fase === 'baja' && ge.hecho && ge.alcanza != null)) && R.hits !== puesta.hits) {
+        const izq = /L$/.test(ge.n) || /^Gancho/.test(ge.n), sd = izq ? 'Left' : 'Right', pm = Ma.palmaGolpe(w), bw = grp.localToWorld(V().set(g.ball.p.x, g.ball.p.y, g.ball.p.z));
+        out.push({ w, n: ge.n, yB: g.ball.p.y, dist: pm ? pm.distanceTo(bw) : 9, codo: ang(W(w, sd + 'Arm'), W(w, sd + 'ForeArm'), W(w, sd + 'Hand')) }); puesta = null; continue; }
+      puesta.antes = ge?.fase || ''; if (R.hits !== puesta.hits && !ge) puesta = null; }
+    return out; }, { seg: +(process.env.SEG_PECHO || 100) });
+  await p.close(); return r;
+}
 const R = (await Promise.all(Array.from({ length: HILOS }, (_, i) => partida(i ? 1000 + i * 77 : 991)))), todos = R.flatMap(r => r.out).filter(s => new RegExp(RE).test(s.imp.n) && s.imp.dist < 1.0);   // (a más de un metro de la pelota no es un golpe: es el gesto al aire del que no llegó)
 // (hacia el frontis: el lado al que sale la pelota en la mayoría de los golpes)
 const fam = (n) => n.replace(/L$/, ''), ALT = { Low: [0, 1.05], Cortada: [0, 1.15], DejadaBaja: [0, 1.05], BotePronto: [0, 0.75], Hit: [0.35, 1.6], Dejada: [0.35, 1.6], High: [1.1, 9], Volea: [0.85, 9], Besagain: [1.1, 9], Gancho: [1.0, 9] };
@@ -153,6 +191,12 @@ if (LOG) for (const s of todos.sort((a, c) => a.imp.n.localeCompare(c.imp.n))) c
     // o más)
     const c5 = ['High', 'HighL'].filter(n => C[n] && (Math.max(C[n].arma.sube, C[n].med.sube, C[n].imp.sube) > 30 || C[n].imp.manoY < 1.55)).map(n => `${n} ${f0(Math.max(C[n].arma.sube, C[n].med.sube, C[n].imp.sube))}° y la mano a ${C[n].imp.manoY.toFixed(2)} m`); cuenta.C5 = c5.length; if (c5.length) mal.push('C5: en el golpe alto el brazo sube más de 30° sobre la línea de los hombros, o pega bajo: ' + c5.join(', '));
     if (LOG) console.log('clips', Object.entries(C).map(([n, m]) => `${n}: codo ${f0(m.imp.codo)}° mano ${m.imp.manoY.toFixed(2)} m rodilla de atrás ${f0(m.arma.rodAtras)}/${f0(m.imp.rodAtras)}° brazo sobre los hombros ${f0(m.arma.sube)}/${f0(m.med.sube)}/${f0(m.imp.sube)}°`).join(' · ')); } }
+// (P14: de los golpes forzados, los de abajo —derecha, izquierda, cortada, dejada— que tocan la pelota entre 0,84 y 1,35 m: el codo, de mediana, a 95° o más.
+// Medido con el juego de antes: 60-77° —mediana 71—, la mano pegada al hombro; ahora, 107-145° —mediana 119—. FLAGS=__sinSitioPecho: como antes)
+{ const PE = RE === '.' ? await pecho() : null; if (PE) { const v = PE.filter(s => /^(Hit|Cortada|Dejada)L?$/.test(s.n) && s.yB >= 0.84 && s.yB <= 1.35 && s.dist < 0.4), c = v.map(s => s.codo).sort((a, c2) => a - c2), med = c.length ? c[c.length >> 1] : 0; cuenta.P14 = c.filter(x => x < 95).length;
+    if (LOG) for (const s of PE) console.log(`al pecho   ${s.w} ${s.n.padEnd(9)} pelota ${s.yB.toFixed(2)} palma ${(s.dist * 100).toFixed(0)} codo ${s.codo.toFixed(0)}`);
+    console.log(`al pecho: ${v.length} golpes de ${PE.length} forzados, el codo a ${med.toFixed(0)}° de mediana (${c.map(x => x.toFixed(0)).join(' ')})`);
+    if (v.length < 4) mal.push(`P14: solo ${v.length} golpes a la altura del pecho de ${PE.length} forzados: hacen falta 4`); else if (med < 95) mal.push(`P14: con la pelota a la altura del pecho, el codo encogido: ${med.toFixed(0)}° de mediana en ${v.length} golpes (${c.map(x => x.toFixed(0)).join(' ')})`); } }
 const porG = {}; for (const s of todos) { const k = fam(s.imp.n); (porG[k] ||= [0, 0]); porG[k][0]++; if (s.mal) porG[k][1]++; }
 console.log('golpes', todos.length, JSON.stringify(porG), 'por regla', JSON.stringify(cuenta)); if (todos.length < 10) mal.push('muy pocos golpes: ' + todos.length);
 console.log('mal', JSON.stringify(mal)); console.log('errores', JSON.stringify(errores)); await b.close(); process.exit(mal.length || errores.length ? 1 : 0);
