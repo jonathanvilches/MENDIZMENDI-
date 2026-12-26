@@ -30,6 +30,9 @@
 //       20-25 cm larga y la figura corregía tarde. Salía en 5-8 de cada 25 de esos golpes; ahora, en ninguno. FLAGS=__futuroRecto
 //   P16 lo que venía armando, hasta el final (26 dic 2026): con la dejada o la cortada ya preparada y la pelota un palmo por encima del tope de su gesto, el
 //       golpe sigue siendo ese; sin venir armándola, o con la pelota mucho más alta, el de su altura. Antes el gesto saltaba a otro al tocar la pelota (1 de 300).
+//   P17 la mano, en la pelota (26 dic 2026): de las derechas, las izquierdas y las cortadas con la pelota a 30 cm del suelo o más, como mucho 5 de cada 100 con la
+//       palma a más de 15 cm de la pelota al tocarla (tocarla son 11-13). Después de colocar la mano venían el asiento del cuerpo y el alisado de tirones, que se
+//       la llevaban 7-15 cm: 12 de cada 100. FLAGS=__manoSuelta,__sitioEntero
 //   Y CADA GOLPE EN SU PROPIO CLIP, sin partido (C1-C3; 24 dic 2026, la revisión golpe a golpe):
 //   C1  el codo, igual con los dos brazos: un golpe y su espejo no se llevan más de 8° en el contacto (el brazo izquierdo mide 1,3 cm menos y pegaba bloqueado, a 176°)
 //   C2  el besagain no es el golpe alto: pega 15 cm o más por debajo y más abierto (desde el 23 dic eran el mismo, postura por postura)
@@ -141,7 +144,8 @@ async function pecho() {
       const R = g.rally; if (g.phase !== 'rally' || !R) { puesta = null; continue; }
       if (!puesta) { const w = R.turn === g.side('you') ? 'you' : 'rival', P = g.players[w], ge = Ma.o[w].rig.char._ge;
         if (R.front && g.ball.v.z > 0 && P.z - g.ball.p.z > 4 && P.z > 7 && !ge && visto !== R.hits) { visto = R.hits; const c = camino(P, n++ % 2 ? -1 : 1, 1.15);
-          if (c && c.coste < 0.2) { g.ball.p.x = c.x; g.ball.p.y = c.y0; g.ball.p.z = c.z0; g.ball.v.x = 0; g.ball.v.y = c.vy; g.ball.v.z = c.vz; g.pred = null; g.predT = 0; R.bounces = 0; R.front = true; P.cita = null; puesta = { w, hits: R.hits, antes: '' }; } }
+          if (c && c.coste < 0.2) { g.ball.p.x = c.x; g.ball.p.y = c.y0; g.ball.p.z = c.z0; g.ball.v.x = 0; g.ball.v.y = c.vy; g.ball.v.z = c.vz; g.pred = null; g.predT = 0; R.bounces = 0; R.front = true; P.cita = null; puesta = { w, hits: R.hits, antes: '' };
+            if (n % 2 === 0) g._plan = { k: w + ':' + (R.hits || 0), s: { aim: { x: -1, y: -1 }, drop: true, pow: 0.2 } }; } }   // (una de cada dos, de dejada: el plan de la máquina, puesto a mano)
         continue; }
       const w = puesta.w, ge = Ma.o[w].rig.char._ge;
       if (ge && ge.n !== 'SaqueG' && puesta.antes !== 'sigue' && (ge.fase === 'sigue' || (ge.fase === 'baja' && ge.hecho && ge.alcanza != null)) && R.hits !== puesta.hits) {
@@ -150,13 +154,14 @@ async function pecho() {
       puesta.antes = ge?.fase || ''; if (R.hits !== puesta.hits && !ge) puesta = null; }
     // (P16: LO QUE VENÍA ARMANDO, HASTA EL FINAL. Se le pregunta al partido qué gesto da, como al tocar la pelota: con la dejada —o la cortada— ya preparada y la
     // pelota un palmo por encima del tope de su gesto; sin nada preparado, a esa misma altura; y con ella preparada pero la pelota mucho más arriba)
-    const firme = (() => { const w = 'rival', P = g.players[w], x0 = P.x, z0 = P.z, pA = Ma.prepAnt?.[w], pD = Ma.prepDe?.[w], gD = Ma.golpeDe?.[w]; P.x = 0.5; P.z = 12;
+    const firme = (() => { const w = 'rival', P = g.players[w], x0 = P.x, z0 = P.z, pA = Ma.prepAnt?.[w], pD = Ma.prepDe?.[w], gD = Ma.golpeDe?.[w], Rr = g.rally, sv = Rr?.serve; P.x = 0.5; P.z = 12;
+      if (Rr) Rr.serve = false;   // (el resto del saque es siempre de sotamano: aquí se pregunta por un golpe del peloteo)
       const pon = (prep) => { (Ma.prepAnt ||= {})[w] = prep ? { g: prep, t: Ma.t } : null; (Ma.prepDe ||= {})[w] = prep || undefined; };
       const pide = (prep, req, y) => { pon(prep); return Ma.golpeQue(w, { x: P.x, z: P.z, yaw: Math.PI }, { x: 1.0, y, z: 11.7, aire: false }, { req }); };
       const pega = (prep, shot, y) => { pon(prep); Ma.swingAnim(w, { shot, x: 1.0, y, z: 11.7, volea: false }); return Ma.golpeDe?.[w]; };
       const r = { dejada: pide('Dejada', 'dejada', 1.6), cortada: pide('Cortada', 'cortada', 1.25), dejadaPega: pega('Dejada', 'dejada', 1.6), cortadaPega: pega('Cortada', 'cortada', 1.25),
         sinArmarD: pide(null, 'dejada', 1.6), sinArmarC: pide(null, 'cortada', 1.25), altaD: pide('Dejada', 'dejada', 1.95), altaC: pide('Cortada', 'cortada', 1.6) };
-      P.x = x0; P.z = z0; Ma.prepAnt[w] = pA; Ma.prepDe[w] = pD; if (Ma.golpeDe) Ma.golpeDe[w] = gD; return r; })();
+      P.x = x0; P.z = z0; Ma.prepAnt[w] = pA; Ma.prepDe[w] = pD; if (Ma.golpeDe) Ma.golpeDe[w] = gD; if (Rr) Rr.serve = sv; return r; })();
     return { out, firme }; }, { seg: +(process.env.SEG_PECHO || 100) });
   await p.close(); return r;
 }
@@ -165,6 +170,14 @@ const R = (await Promise.all(Array.from({ length: HILOS }, (_, i) => partida(i ?
 const fam = (n) => n.replace(/L$/, ''), ALT = { Low: [0, 1.05], Cortada: [0, 1.15], DejadaBaja: [0, 1.05], BotePronto: [0, 0.75], Hit: [0.35, 1.6], Dejada: [0.35, 1.6], High: [1.1, 9], Volea: [0.85, 9], Besagain: [1.1, 9], Gancho: [1.0, 9] };
 const REG = { P1: s => s.imp.dist > 0.30, P2: s => s.imp.del < -0.03, P3: s => s.imp.codo < 115, P4: s => s.imp.sp < 2 && s.imp.pies < 0.32, P5: s => s.tras < 0.03, P6: s => { const a = ALT[fam(s.imp.n)]; return a && (s.imp.yB < a[0] - 0.1 || s.imp.yB > a[1] + 0.1); }, P7: s => s.tr > 75, P8: s => s.imp.pi > 0.15 && s.imp.pi < 0.6, P9: s => s.imp.palma > (/^(Cortada|Gancho)/.test(s.imp.n) ? 60 : 50), P10: s => s.imp.sp < 2 && s.imp.piso > 0.03, P11: s => s.imp.mira > 80, P12: s => (/^Cortada/.test(s.imp.n) && s.imp.yB > 1.35) || (/^Dejada/.test(s.imp.n) && s.imp.yB > 1.7) };
 const mal = [], cuenta = {}; for (const [k, f] of Object.entries(REG)) { const m = todos.filter(f); cuenta[k] = m.length; for (const s of m) (s.mal ||= []).push(k); if (todos.length >= 10 && m.length > Math.max(1, MAX[k] * todos.length)) mal.push(`${k}: ${m.length} de ${todos.length} (${[...new Set(m.map(s => s.imp.n))].join(', ')})`); }
+// (P17: LA MANO, EN LA PELOTA —26 dic 2026, la revisión golpe a golpe—. De las derechas, las izquierdas y las cortadas con la pelota a 30 cm del suelo o más —más
+// abajo manda el alcance: el brazo ya va estirado del todo—, las que la tocan con la palma a más de 15 cm de ella: como mucho 5 de cada 100. Tocarla son 11-13 cm —la
+// pelota del juego mide 6 de radio y la palma se mide en su centro—. Medido con el juego de antes: 16 de 137 —y con la pelota a la altura del pecho, la dejada a
+// 25-34 cm—: después de colocar la mano, el cuerpo se asienta en el suelo y el alisado de tirones retrasa el tronco y el brazo, 7-8 cm cada uno. Ahora la muñeca
+// vuelve a su sitio después de todo eso: 2 de 175. FLAGS=__manoSuelta,__sitioEntero)
+{ const fam17 = todos.filter(s => /^(Hit|Cortada)/.test(s.imp.n) && s.imp.yB >= 0.3), lejos = fam17.filter(s => s.imp.dist > 0.15); cuenta.P17 = lejos.length;
+  if (fam17.length >= 30 && lejos.length > Math.max(1, 0.05 * fam17.length)) mal.push(`P17: en ${lejos.length} de ${fam17.length} derechas, izquierdas y cortadas (pelota a 30 cm del suelo o más) la palma toca la pelota a más de 15 cm de ella (hasta ${(Math.max(...lejos.map(s => s.imp.dist)) * 100).toFixed(0)} cm)`);
+  if (LOG) console.log(`la mano, en la pelota: ${fam17.length} derechas, izquierdas y cortadas con la pelota a 30 cm o más, ${lejos.length} con la palma a más de 15 cm`); }
 // (P15: los bajos a la carrera, con el brazo estirado y la pelota aún lejos)
 { const corr = todos.filter(s => s.imp.yB < 0.45 && s.imp.sp >= 2.5), cortos = corr.filter(s => s.imp.codo >= 168 && s.imp.dist >= 0.25); cuenta.P15 = cortos.length;
   if (corr.length >= 8 && cortos.length > Math.max(1, 0.1 * corr.length)) mal.push(`P15: en ${cortos.length} de ${corr.length} golpes bajos a la carrera el brazo va estirado del todo y la palma se queda a ${(Math.min(...cortos.map(s => s.imp.dist)) * 100).toFixed(0)}-${(Math.max(...cortos.map(s => s.imp.dist)) * 100).toFixed(0)} cm de la pelota`);
