@@ -2576,6 +2576,7 @@ export class GlbChar {
   // Ahora la cabeza y los pies siguen apartando el cuerpo en el acto —se meten poco y despacio—, pero por la mano y el antebrazo el cuerpo se aparta como un
   // muelle amortiguado, y lo que aún le falte lo cede el brazo: dobla el codo y la mano resbala por la pared, como una de verdad. SIN=__paredVieja: como antes)
   _sinParedes(dt = 0) {
+    this._paredN = (this._paredN || 0) + 1;   // (la cuenta de imágenes: codoPared recuerda por qué lado sacó el codo en la anterior)
     const W = this.paredes, E = this._paredE ||= { x: 0, z: 0, vx: 0, vz: 0 }; if (!W || !W.g) { E.x = E.z = E.vx = E.vz = 0; return; }
     const B = this._bParedes || (this._bParedes = (() => { const l = []; this.root.traverse(o => { if (o.isBone && /(Hand|HandMiddle4|HandIndex4|HandPinky4|Head|HeadTop_End|ForeArm|Foot|ToeBase|Toe_End)$/.test(o.name)) l.push([o, /Head(Top_End)?$/.test(o.name) ? 0.1 : 0.03, /(Left|Right)(Hand|ForeArm)/.exec(o.name)?.[1] || null]); }); return l; })());
     const P = this._pielPies; if (!B.length || !P) return;
@@ -4105,7 +4106,16 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     K.f.getWorldPosition(_cpU).sub(_cpS); _cpU.addScaledVector(_cpN, -_cpU.dot(_cpN)); const h = _cpU.length(); if (h < 1e-3) return; _cpU.divideScalar(h);
     wn.addScaledVector(_cpN, -wn.dot(_cpN)); const l = wn.length(); if (l < 0.05) return; wn.divideScalar(l);
     const c0 = Math.min(1, Math.max(-1, _cpU.dot(wn))), c1 = Math.min(1, c0 + e / (h * l)), g = Math.acos(c0) - Math.acos(c1); if (g < 1e-4) return;
-    const s = _cpS.crossVectors(_cpU, wn).dot(_cpN) < 0 ? -1 : 1; K.h.getWorldQuaternion(_cpH); K.a.getWorldQuaternion(_cpP); _cpQ.setFromAxisAngle(_cpN, s * g).multiply(_cpP);
+    // (Y POR EL LADO EN QUE YA IBA —26 dic 2026, tools/prueba-ritmo.mjs R5 y R13—. Hay dos sitios donde el codo sale lo mismo de la pared: a un lado y a otro de la
+    // línea que va hacia fuera. Se iba al más cercano, y con el codo apuntando casi de lleno hacia la pared —el brazo largo del gancho, pegado a la pared
+    // izquierda, cuando la mano se dobla contra ella— los dos quedan igual de lejos: de una imagen a otra salía por arriba o por abajo, 30-37 cm de golpe con
+    // la mano quieta —el antebrazo, a 33-49 m/s; una puerta de cada cinco—. Ahora, si en la imagen anterior ya lo sacó por un lado, sigue por ese mientras
+    // el codo apunte hacia la pared; si viene claro por el otro, por el otro. __codoLados: como antes)
+    const sen = _cpS.crossVectors(wn, _cpU).dot(_cpN), natural = sen < 0 ? -1 : 1, viva = K.cpN === (char._paredN || 0) - 1 && !globalThis.__codoLados;
+    const ladoC = viva && (c0 < 0 || K.cpL === natural) ? K.cpL : natural; K.cpL = ladoC; K.cpN = char._paredN || 0;
+    // (el ángulo del codo desde esa línea, th0; adonde va, ladoC·th1; el giro, por el camino corto)
+    let giro = ladoC * Math.acos(c1) - Math.atan2(sen, c0); if (giro > Math.PI) giro -= 2 * Math.PI; else if (giro < -Math.PI) giro += 2 * Math.PI;
+    K.h.getWorldQuaternion(_cpH); K.a.getWorldQuaternion(_cpP); _cpQ.setFromAxisAngle(_cpN, giro).multiply(_cpP);
     K.a.quaternion.copy(K.a.parent.getWorldQuaternion(_cpP).invert().multiply(_cpQ)); K.a.updateMatrixWorld(true);
     K.h.quaternion.copy(K.h.parent.getWorldQuaternion(_cpP).invert().multiply(_cpH)); K.h.updateMatrixWorld(true); };
   // tus brazos (la pelota en casa, con la cámara: st.cuerpo, de camaraCuerpo.js, brazos): cada hueso del brazo de tu

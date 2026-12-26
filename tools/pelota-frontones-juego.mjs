@@ -20,7 +20,7 @@ function shot(power, seed) {
   const { samples, events } = predict(g.ball, 6), f1 = events.find(e => e.type === 'floor' && e.n === 1), f2 = events.find(e => e.type === 'floor' && e.n === 2);
   const peak = f1 ? Math.max(0, ...samples.filter(q => q.t > f1.t && (!f2 || q.t < f2.t)).map(q => q.y)) : 0;
   const fr = events.find(e => e.type === 'front'), after = fr && samples.find(q => q.t > fr.t + 0.02);
-  return { first: f1?.z ?? 0, second: f2?.z ?? (f1?.z ?? 0), peak, back: events.some(e => e.type === 'back'), spd: after?.sp ?? 0 };
+  return { first: f1?.z ?? 0, second: f2?.z ?? (f1?.z ?? 0), peak, back: events.some(e => e.type === 'back' && !e.over), spd: after?.sp ?? 0 };
 }
 console.log('1. el mismo golpe, frontón a frontón');
 const M = {};
@@ -40,7 +40,7 @@ const throwAt = (feel, p, v) => { setFeel(feel); const B = new Ball(); B.p = { .
 { const hall = courtFeel({ hall: true }), street = courtFeel({}), yR = COURT.REBOTE_H + 0.8, yL = COURT.LEFT_H + 0.4, zR = COURT.REBOTE - 2;
   const hb = throwAt(hall, { x: 0, y: yR, z: zR }, { x: 0, y: 0, z: 9 }), sb = throwAt(street, { x: 0, y: yR, z: zR }, { x: 0, y: 0, z: 9 });
   const hl = throwAt(hall, { x: -3, y: yL, z: 16 }, { x: -9, y: 0, z: 0 }), sl = throwAt(street, { x: -3, y: yL, z: 16 }, { x: -9, y: 0, z: 0 });
-  const high = (ev) => ev.some(e => e.type === 'back' && e.y > COURT.REBOTE_H);   // (en la calle, por encima del rebote)
+  const high = (ev) => ev.some(e => e.type === 'back' && !e.over && e.y > COURT.REBOTE_H);   // (en la calle, por encima del rebote: pasa —'back' con over, 26 dic 2026—, no rebota)
   console.log(`   rebote a ${yR.toFixed(1)} m: cubierto ${high(hb) ? 'rebota' : 'se sale'} · calle ${high(sb) ? 'rebota' : 'se sale'} · pared izquierda a ${yL.toFixed(1)} m: cubierto ${hl.some(e => e.type === 'left' && !e.over) ? 'rebota (mala)' : 'pasa por encima'} · calle ${sl.some(e => e.type === 'left' && e.over) ? 'pasa por encima' : 'rebota'}`);
   ok(high(hb) && !high(sb), 'en el frontón cubierto, la pelota alta rebota en el rebote (en la calle se sale)');
   ok(hl.some(e => e.type === 'left' && !e.over && e.y > COURT.LEFT_LINE) && sl.some(e => e.type === 'left' && e.over), 'y la que va por encima de la pared izquierda rebota en ella (sigue siendo mala); en la calle, pasa por encima'); }

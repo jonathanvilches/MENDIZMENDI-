@@ -485,7 +485,7 @@ function mala(p, v, spin = 0, reb = true) {   // (reb false: la que llega al reb
     for (const e of out) {
       if (e.type === 'front') { if (e.y < COURT.CHAPA + 0.05) return 'baja'; if (e.y > COURT.FRONT_TOP - 0.05) return 'alta'; if (!front && FEEL.tipo !== 'trinquete' && e.x > ladoX() - 0.05) return 'derecha'; front = true; }
       else if (e.type === 'left') { if (e.over || e.y > COURT.LEFT_LINE - 0.05) return 'alta'; }
-      else if (e.type === 'back') { if (!front || !reb) return 'larga'; }   // (tras el frontis, el rebote es cancha: sigue)
+      else if (e.type === 'back') { if (e.over || !front || !reb) return 'larga'; }   // (tras el frontis, el rebote es cancha: sigue; la que lo pasa por encima —over— se ha ido)
       else if (e.type === 'floor') { if (botes++) return ''; if (!front) return 'corta'; if (e.z > (FEEL.tipo === 'plaza' ? COURT.L - 0.4 : COURT.REBOTE)) return 'larga'; if (FEEL.tipo !== 'trinquete' && e.x > COURT.W / 2 - 0.05) return 'derecha'; if (FEEL.tipo === 'plaza' && e.x < -COURT.W / 2 + 0.05) return 'izquierda'; if (reb) return ''; }
     } }
   return 'larga';
@@ -1515,6 +1515,9 @@ export class PelotaGame {
       // primer bote»—. Antes, la que llegaba al rebote sin botar se cantaba larga. Ahora, si ya dio en el frontis, sigue viva, haya botado o
       // no; mala, solo la que va al rebote sin pasar por el frontis —artículo 22: dirigida hacia el rebote, falta— y la que pasa por encima
       // de su chapa, que se va fuera y bota más allá)
+      // (LA QUE PASA POR ENCIMA DEL REBOTE SE HA IDO DEL FRONTÓN —26 dic 2026—: sin haber botado, es larga, para quien la esperaba, en el momento en que pasa
+      // —como la que pasa por encima de la pared izquierda—; botada ya, sigue hasta su segundo bote, que es tanto de quien pegó. Sin sonido de pared: no la toca)
+      if (e.over) { if (R.front && R.bounces >= 1) return; return this.point(receiver, 'largo'); }
       if (!R.front) { this.emit({ type: 'back', ...e }); return this.point(receiver, 'largo'); }
       // (el saque, que tiene que botar entre la falta y la pasa: al rebote sin botar, pasa)
       if (R.serve && R.bounces < 1 && !this.cuatro && !this.saqueLibre && FEEL.tipo !== 'trinquete') { this.emit({ type: 'back', ...e }); return this.pasaSaque(receiver, 'pasa'); }   // (en el trinquete no hay pasa)
@@ -2062,7 +2065,10 @@ export class PelotaGame {
     }
     // pelota perdida lejos (por si acaso)
     const b = this.ball.p;
-    if (this.phase === 'rally' && (b.z > COURT.L + 12 || b.x > COURT.W / 2 + 12)) this.point(this.rally.front ? this.rally.striker : this.rally.turn, 'fuera');
+    // (Y EL TANTO, DE QUIEN ES —26 dic 2026—: la que se pierde lejos después de dar en el frontis SIN BOTAR se ha ido fuera: tanto de quien la esperaba. Se le
+    // daba a quien pegó solo con que hubiera tocado el frontis, y con tu golpe a tope y la palanca arriba ganabas el tanto mandando la pelota por encima de la
+    // pared de atrás, con el «¡fuera!» cantado. De quien pegó, solo la que ya había botado dentro)
+    if (this.phase === 'rally' && (b.z > COURT.L + 12 || b.x > COURT.W / 2 + 12)) this.point(this.rally.front && (this.rally.bounces >= 1 || globalThis.__fondoTraga) ? this.rally.striker : this.rally.turn, 'fuera');
   }
   movePlayers(dt, inp) {
     const you = this.players.you; this.mando = !this.autoplay && !this.camara ? inp.mando || 0 : 0;

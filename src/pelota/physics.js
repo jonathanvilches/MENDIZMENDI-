@@ -32,8 +32,8 @@ const _out = [];
 const caeCorte = (vz) => Math.max(0, Math.min(2.2, (vz - 30) * 0.085));
 export class Ball {
   constructor() { this.p = vec(0, 1, 10); this.v = vec(); this.spin = 0; }
-  set(p, v) { this.p = { ...p }; this.v = { ...v }; this.over = false; }
-  clone() { const b = new Ball(); b.set(this.p, this.v); b.spin = this.spin; return b; }
+  set(p, v) { this.p = { ...p }; this.v = { ...v }; this.over = false; this.fondo = false; }
+  clone() { const b = new Ball(); b.set(this.p, this.v); b.spin = this.spin; b.fondo = this.fondo; return b; }
   // avanza dt (tiempo de juego) y devuelve los eventos ocurridos
   step(dt, out = []) {
     const { p, v } = this, { G, DRAG } = PHYS;
@@ -78,7 +78,14 @@ export class Ball {
       p.x = xe + R; v.x = -v.x * PHYS.WALL_E; v.z *= 0.97;
     }
     // el rebote: la pared de atrás, baja (por encima pasa y se pierde; en la plaza libre no hay)
-    if (FEEL.tipo !== 'plaza' && p.z > COURT.REBOTE - R && v.z > 0 && p.y < (FEEL.backH || COURT.REBOTE_H) && p.x > -COURT.W / 2 - (FEEL.tipo === 'trinquete' ? TRINQ.FONDO : 0.6) && p.x < COURT.W / 2 + 0.3) {
+    // (Y LA QUE PASA POR ENCIMA, SE HA IDO —26 dic 2026, auditoría—: la pared era «todo lo que hay detrás de los 36 m», no una pared: la pelota que la pasaba
+    // por arriba, al bajar detrás —a 10 o 20 m de ella—, aparecía de golpe pegada a su cara y seguía viva. Con el golpe de antes del 22 de diciembre pasaba poco
+    // y bajaba pronto; con la potencia de ahora, tu golpe a tope y bien dado con la palanca arriba del todo salía del frontis a 190 km/h, cruzaba el fondo a 20 o
+    // 28 m de altura, y la cuenta que mira si la jugada es buena —mala(), en game.js— la daba por buena porque «acababa en el rebote». Ahora la pared solo
+    // devuelve lo que le llega de frente y por debajo de su chapa; lo que la pasa por encima o por un lado se marca —fondo— y ya no la toca. Lo avisa una vez,
+    // 'back' con over, como la pared izquierda. La prueba: tools/pelota-golpe-largo.mjs. __fondoTraga: como antes)
+    if (FEEL.tipo !== 'plaza' && p.z > COURT.REBOTE - R && v.z > 0 && !this.fondo && !(p.y < (FEEL.backH || COURT.REBOTE_H) && p.x > -COURT.W / 2 - (FEEL.tipo === 'trinquete' ? TRINQ.FONDO : 0.6) && p.x < COURT.W / 2 + 0.3) && !globalThis.__fondoTraga) { this.fondo = true; out.push({ type: 'back', x: p.x, y: p.y, z: COURT.REBOTE, over: true }); }
+    if (FEEL.tipo !== 'plaza' && p.z > COURT.REBOTE - R && v.z > 0 && !this.fondo && p.y < (FEEL.backH || COURT.REBOTE_H) && p.x > -COURT.W / 2 - (FEEL.tipo === 'trinquete' ? TRINQ.FONDO : 0.6) && p.x < COURT.W / 2 + 0.3) {
       out.push({ type: 'back', x: p.x, y: p.y, z: COURT.REBOTE });
       p.z = COURT.REBOTE - R; v.z = -v.z * PHYS.BACK_E; v.x *= 0.9;
       // (la pelota que llega baja al rebote, botada, trepa un poco por él con el efecto que lleva y sale algo alta: antes
@@ -164,7 +171,7 @@ export function landingOf(p, v, spin = 0) {
       e.t = t;
       if (e.type === 'front') front ||= e;
       else if (e.type === 'floor') { if (front) { if (!land) { e.n = 1; land = e; } } else floorBefore ||= e; }
-      else if (e.type === 'back') back ||= e;
+      else if (e.type === 'back') { if (!e.over) back ||= e; }   // (over: ha pasado por encima de la pared de atrás; no la ha tocado)
       else if (e.type === 'left' && front && !land) left ||= e;
     }
     if (land) break;
