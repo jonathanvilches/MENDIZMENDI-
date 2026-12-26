@@ -142,4 +142,11 @@ que buscan un servidor de pruebas que ya no se usa (el puerto 5173).
   con el gancho limitado al cuadro 5, sube menos). `pelota-bote` y `pelota-humano` pasan hoy.
 - `pelota-super` da, con 8 partidos, 1,0 súper golpes por partido (pide de 1,2 a 4) y con 24 partidos, 1,2: está en la raya. Los peloteos entre máquinas duran hoy algo menos
   (de 9,7 a 9,0 golpes por tanto) desde que la pelota se golpea en el instante exacto de la cita (fila 101). Jugando con el botón no cambia (2,8-3,0 por partido).
-- 28 pruebas entran por Herriz Herri (`/?town=…`) y buscan un servidor en el puerto 5173: con uno puesto ahí vuelven a servir (pendiente de pasarlas así).
+- 28 pruebas entran por Herriz Herri (`/?town=…`) y buscan un servidor en el puerto 5173. **Pasadas el 26 dic con uno puesto ahí** (`npx vite --port 5173`): pasan 9
+  (`pelota-apunta`, `-botones`, `-camara`, `-fuerza`, `-golpe-mano`, `-golpe-repite`, `-joystick`, `-publico`, `-rayas`) y 19 no llegan a medir nada: entran hablando con el
+  pelotari del pueblo y esperan el menú de pelota que salía entonces (`[data-a=libre]`, `[data-a=torneo]`, `.pel-panel`) o buscan botones que ya no se llaman así
+  (`.pel-exit`); desde que los dos juegos van separados, en Herriz Herri el pelotari ofrece apuntarse a un campeonato (Manomanista, Parejas, Cuatro y Medio, Trinquete)
+  y el partido suelto se juega en Herri Pilota. Son `-camara-parejas`, `-cestano`, `-cualidades-ver`, `-cubierto-ver`, `-ficha-ver`, `-figuras`, `-final`, `-game-test`,
+  `-highlights`, `-libre-test`, `-look`, `-parejas-ver`, `-partes`, `-salir`, `-saque-ver`, `-techo`, `-torneo`, `-torneos-ver` y `-vs-ver`: la mayoría, de sacar
+  capturas. Ninguna señala un fallo del juego —visto aparte: Herriz Herri abre su mapa, carga el pueblo y el pelotari responde, sin errores de página—; para que vuelvan
+  a servir hay que cambiarles la entrada por la de Herri Pilota (`/?app=pilota`, como `tools/prueba-*.mjs`).
