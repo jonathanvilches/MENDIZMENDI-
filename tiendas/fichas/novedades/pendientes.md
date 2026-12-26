@@ -45,3 +45,4 @@ antes ya va dentro.
 - (publicación 220) El partido va más fluido también en los primeros minutos: ya no hay pequeños parones la primera vez que saca cada pelotari o que un espectador se levanta.
 - (publicación 221) Golpes más naturales: la cortada y la dejada con la pelota alta se pegan de pie y por arriba, y los pelotaris ya no dan golpes al aire cuando la pelota no les llega.
 - (publicación 222) Las pelotas que llegan a la altura del pecho se pegan con el brazo largo, echándose un poco atrás, y no con el codo encogido.
+- (publicación 223) Corriendo a por una pelota baja, la mano llega a ella: antes a veces se quedaba un palmo corta. Y el golpe que se ve armar es el que se da: la dejada ya no cambia de gesto de golpe al tocar la pelota.
