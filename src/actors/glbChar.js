@@ -3389,6 +3389,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
   // 30 % de su ritmo; así el brazo va atrás sin prisa mientras llega la pelota, como un pelotari de verdad, en vez de esperar plantado
   // e inmóvil y armar de golpe. tramo: lo que dura el armado en el clip, en segundos)
   const armaLento = (tramo) => Math.min(RITMO.arma[0], Math.max(0.3, tramo / 0.6));
+  const ESPERA_TC = 0.4;   // (con el gesto ya en su impacto y la pelota a menos de esto, en s, el brazo la espera: avanzaGE, «baja»)
   const ALCANZA = 0.1;   // (lo que tarda, como mucho, el brazo que iba tarde en llegar al impacto después de tocar la pelota, en s: a unas tres veces su ritmo)
   const SUELTA_BOLA = 0.05;   // (al botar la pelota, cuánto tarda la mano en soltarla, en s; match.js, SUELTA)
   const PASADA = 0.03, ADELANTO = 0, PRE_MANO = 0.25;   // (desde cuándo, antes de tocarla, va la mano hacia la pelota, en s)
@@ -3649,7 +3650,12 @@ export function armSwing(char, get, { windOnly = false } = {}) {
       // (y sin tope en el impacto: hasta PASADA más allá, a su velocidad, por si la pelota se da por tocada en la imagen siguiente. La mano sigue yendo a la
       // pelota —enImpacto—; lo que no se corta es el giro del cuerpo)
       g.t = Math.min(G.imp + PASADA, g.t + dt * ritmo(v, nec > RITMO.baja[1] ? 0.025 : 0.04));
-      if (g.t >= G.imp && (g.espera = (g.espera || 0) + dt) > 0.12) g.fase = 'pasa';   // (llegó y no pegó: sigue igual)
+      // (Y SI LA PELOTA AÚN VIENE, LA ESPERA —26 dic 2026, auditoría; tools/prueba-ritmo.mjs, R15 y el caso «la pelota llega más tarde»—. El gesto que llegaba a su
+      // impacto antes que la pelota la esperaba 12 centésimas, se daba por fallado —«pasa»—, y entonces, con la pelota aún viniendo, se retiraba y volvía a empezar
+      // el golpe entero desde cero… con la pelota a 8 centésimas: a tres veces su ritmo, la mano a 30-52 m/s y el pecho a más de 1.000 rad/s². Pasa cuando la pelota
+      // tarda más de lo que el gesto contaba —un golpe que cambia de gesto con el brazo ya bajando, una pelota que se frena—. Un pelotari, con el brazo ya en la
+      // pelota, la espera: mientras al golpe le falten menos de cuatro décimas, no se da por fallado. __esperaCorta: como antes)
+      if (g.t >= G.imp && !(tc != null && tc < ESPERA_TC && !globalThis.__esperaCorta) && (g.espera = (g.espera || 0) + dt) > 0.12) g.fase = 'pasa';   // (llegó y no pegó: sigue igual)
     } else if (g.fase === 'pasa') { g.t += dt * ritmo(Math.max(RITMO.baja[1], (G.imp - g.t) / 0.3)); if (g.t >= G.imp) g.fase = 'sigue'; }   // (al aire: el brazo pasa por el impacto, a su ritmo; y si aún estaba armando —pulsar y soltar sin pelota—, llega en unas tres décimas: el golpe se ve en cuanto sueltas. 17 dic 2026)
     else if (g.fase === 'sigue') g.t += dt * ritmo(g.t < G.imp + 0.35 && g.n !== 'SaqueG' ? 0.85 : 1, g.vel > 1.15 && /^(Volea|Gancho)/.test(g.n) ? 0.035 : 0.12);   // (a su ritmo, también corriendo a por la siguiente; las primeras décimas tras el impacto, algo más pausado —0,85—, que se vea el brazo atravesar la pelota. El autor, 8 dic, noche: «que se vean todas las posturas de golpeo y todos los golpeos»)
     // (y si sale corriendo deprisa, a las dos décimas del contacto el golpe se va: el cuerpo ya se gira hacia donde corre —match.js— y el
