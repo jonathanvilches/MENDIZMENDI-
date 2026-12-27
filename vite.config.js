@@ -146,7 +146,7 @@ ${splashLinks()}
     this.emitFile({ type: 'asset', fileName: '.nojekyll', source: '' });   // GitHub Pages sirve los archivos tal cual
     const files = Object.keys(bundle).filter(f => f.startsWith('assets/')).map(f => f.slice(7));
     // (el código que solo es de Herriz Herri —cada trozo hecho entero de estas carpetas—: a quien juega a Herri Pilota no se le guarda de antemano; src/web/sw.js)
-    const HERRIZ = /\/src\/(futbol|hub|ui\/mini3d|data\/(polar|reales|sierras|entorno)|game\/(futbol|encierro|perro|vozVecinos)|world\/pamplona)/;
+    const HERRIZ = /\/src\/(futbol|hub|ui\/mini3d|data\/(polar|reales|sierras|entorno)|game\/(futbol|encierro|perro|vozVecinos)|world\/pamplona|assets\/(relieve|voz\/vecinos|cimas|isla|jugadores|laminas\/pano))/;
     const soloHerriz = Object.entries(bundle).filter(([f, b]) => f.startsWith('assets/') && b.type === 'chunk' && b.moduleIds?.length && b.moduleIds.every(m => HERRIZ.test(m) || /^\0/.test(m))).map(([f]) => f.slice(7));
     this.emitFile({ type: 'asset', fileName: 'sw.js', source: readFileSync('src/web/sw.js', 'utf8').replace('__VERSION__', v).replace('__FILES__', JSON.stringify(files)).replace('__SOLO_HERRIZ__', JSON.stringify(soloHerriz)) });
     // (y la lista con el tamaño de cada uno, para «Descargar el juego entero»: src/web/todo.js)

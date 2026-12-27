@@ -15,7 +15,8 @@
 import MANI from '../assets/voz/vecinos/ochagavia/manifiesto.json';
 import { getLang } from '../i18n.js';
 
-const CLIPS = import.meta.glob('../assets/voz/vecinos/ochagavia/*.mp3', { query: '?url', import: 'default' });
+// (las direcciones, juntas en la web compilada: pelota/voz.js, 27 dic 2026)
+const CLIPS = import.meta.env.DEV ? import.meta.glob('../assets/voz/vecinos/ochagavia/*.mp3', { query: '?url', import: 'default' }) : import.meta.glob('../assets/voz/vecinos/ochagavia/*.mp3', { eager: true, query: '?url', import: 'default' });
 const llano = (t) => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const POR_TEXTO = new Map();
 for (const lista of Object.values(MANI)) for (const [frase, arch] of lista) POR_TEXTO.set(llano(frase), arch);
@@ -61,7 +62,7 @@ async function dice(texto, nombre) {
   const t = tok;
   try {
     let p = buf.get(arch);
-    if (!p) { p = load().then(u => fetch(u)).then(r => r.arrayBuffer()).then(a => new Promise((res, rej) => { const q = ctx.decodeAudioData(a, res, rej); if (q?.then) q.then(res, rej); })); if (buf.size > 24) buf.clear(); buf.set(arch, p); p.catch(() => buf.delete(arch)); }
+    if (!p) { p = Promise.resolve(typeof load === 'function' ? load() : load).then(u => fetch(u)).then(r => r.arrayBuffer()).then(a => new Promise((res, rej) => { const q = ctx.decodeAudioData(a, res, rej); if (q?.then) q.then(res, rej); })); if (buf.size > 24) buf.clear(); buf.set(arch, p); p.catch(() => buf.delete(arch)); }
     const b = await p; if (t !== tok) return;
     if (ctx.state !== 'running') { try { await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 400))]); } catch (e) { /* sin permiso aún */ } if (t !== tok) return; }
     const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = 1.1; s.buffer = b; s.connect(g); g.connect(S.master);

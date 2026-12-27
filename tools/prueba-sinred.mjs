@@ -22,7 +22,7 @@ try {
   // (lo que aún esté guardando: hasta que deje de crecer)
   let n0 = -1; await p.waitForTimeout(9500); for (let k = 0; k < 40; k++) { const n = await p.evaluate(async () => { let n = 0; for (const c of await caches.keys()) n += (await (await caches.open(c)).keys()).length; return n; }); if (n === n0 && n > 60 && k > 3) break; n0 = n; await p.waitForTimeout(1500); } console.log('  R1 archivos guardados:', n0);
   // (R5: ni de golpe ni de más: a quien abre Herri Pilota no se le baja el código de los pueblos, el fútbol y los minijuegos de Herriz Herri; eran 1.966 archivos, 13 MB)
-  { const R = await p.evaluate(async () => { let n = 0; for (const c of await caches.keys()) for (const r of await (await caches.open(c)).keys()) if (/\.js$/.test(new URL(r.url).pathname)) n++; return n; }); console.log(`  R5 código guardado de antemano: ${R} archivos`); if (R > 400) M(`R5 la primera visita guarda ${R} archivos de código: demasiadas peticiones para un móvil`); }
+  { const R = await p.evaluate(async () => { let n = 0; for (const c of await caches.keys()) for (const r of await (await caches.open(c)).keys()) if (/\.js$/.test(new URL(r.url).pathname)) n++; return n; }); console.log(`  R5 código guardado de antemano: ${R} archivos`); if (R > 120) M(`R5 la primera visita guarda ${R} archivos de código: demasiadas peticiones para un móvil`); }
   // (y sin la memoria del propio navegador, que taparía lo que el trabajador no ha guardado: otro día ya no está)
   { const cdp = await ctx.newCDPSession(p); await cdp.send('Network.clearBrowserCache'); await cdp.detach(); } await p.close();
   // R2
