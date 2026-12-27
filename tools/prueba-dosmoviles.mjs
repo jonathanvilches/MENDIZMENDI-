@@ -10,6 +10,12 @@
 //  M6 · en el partido, nada tapa el mando: ni sus botones ni la zona de la palanca (el aviso «Instala la app Mando» se quedaba encima, sobre CORTADA y la palanca, hasta
 //       que se cerraba a mano).
 //  M7 · cada móvil dice qué jugador es («Jugador 2 · Ane», de colorado) y el consejo del saque nombra al que saca («Saca Ane…»), que «te toca» no dice a quién.
+//  M8 · los botones de arriba de cada móvil son los de su jugador: «Descanso» pide el suyo (con los que le quedan a él) y «Pelota» solo sale cuando saca él y cambia la
+//       suya. En el segundo móvil se veían los del primero y no hacían nada.
+//  M9 · si el segundo móvil se corta en pleno partido, el partido se para, dice de quién es el móvil que falta y enseña el código; al volver, sigue solo (con M5).
+//  M10 · el final habla de dos personas: gana quien gana, por su nombre (nunca «¡Casi! Otra vez será»), sin experiencia ni «Seguir con el torneo»; con «Revancha» y «Volver
+//       al menú», y los dos móviles pueden tocarlos.
+//  M11 · fuera del uno contra uno, el segundo móvil no enseña botones de un partido que no juega, y el panel del código ya no pide «el segundo».
 // Acaba con «mal []» y «errores []».   URL=http://127.0.0.1:5195 (el juego sin compilar) · FOTOS=carpeta (guarda capturas)
 import { chromium } from 'playwright-core'; import fs from 'node:fs';
 import { TAPADOS } from './tapados-pagina.mjs';
@@ -93,10 +99,49 @@ try {
     await p.waitForTimeout(250); await q.m.mouse.up(); await p.waitForTimeout(500); console.log(`  M4 golpe del ${q.nombre}: arma el del ${quien} ${v.mia}, arma el del otro ${v.otra}`);
     if (!v.mia) M(`M4 el botón de golpe del ${q.nombre} no arma el golpe del jugador ${quien}`); if (v.otra) M(`M4 el botón de golpe del ${q.nombre} arma también el golpe del otro`);
   }
+  // M8: los botones de arriba, los de cada uno
+  const arriba = (q) => q.m.evaluate(() => [...document.querySelectorAll('button')].filter(x => x.getClientRects().length).map(x => ({ t: ((x.getAttribute('aria-label') || '') + ' ' + x.textContent).replace(/\s+/g, ' ').trim() })).filter(x => /descanso|pelota/i.test(x.t)).map(x => x.t));
+  const toca = async (q, re) => { const c = await q.m.evaluate((re) => { const e = [...document.querySelectorAll('button')].filter(x => x.getClientRects().length).find(x => new RegExp(re, 'i').test((x.getAttribute('aria-label') || '') + ' ' + x.textContent)); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, re); if (!c) return false; await q.m.touchscreen.tap(c[0], c[1]); return true; };
+  const estadoP = () => p.evaluate(() => { const Ma = window.__game.pelotaMatch, g = Ma.game; return { ph: g.phase, saca: g.server, ped: { ...g.pedido }, desc: { ...g.descansos }, bola: Ma.bola?.n, aviso: (document.querySelector('.pr-aviso.on')?.textContent || '').trim() }; });
+  const ponSaque = (saca) => p.evaluate((saca) => { const Ma = window.__game.pelotaMatch, g = Ma.game; Ma.hud?.closePanel?.(); if (Ma.replay) Ma.endReplay?.(); Ma.paused = false; g.descanso = null; g.pedido = { you: false, rival: false }; g.descansos.you = 4; g.descansos.rival = 2; g.server = saca; g.phase = 'serveWait'; g.phaseT = 0; g.runUp = 0; g.placeForServe(); Ma.bolaDelSaque?.(); }, saca);
+  for (const [saca, mio, otro] of [['rival', B, A], ['you', A, B]]) {
+    await ponSaque(saca); await p.waitForTimeout(1500); const quien = saca === 'you' ? 'primero' : 'segundo'; let a = [], o = []; await espera(async () => { a = await arriba(mio); o = await arriba(otro); return a.some(x => /pelota/i.test(x)) && !o.some(x => /pelota/i.test(x)); }, 6000);
+    if (!a.some(x => /pelota/i.test(x))) M(`M8 saca el ${quien} y su móvil no enseña «Pelota»: ${JSON.stringify(a)}`); if (o.some(x => /pelota/i.test(x))) M(`M8 saca el ${quien} y el móvil del otro enseña «Pelota», que no le toca: ${JSON.stringify(o)}`);
+    const cuantos = saca === 'you' ? '4' : '2'; if (!a.some(x => /descanso/i.test(x) && x.includes(cuantos))) M(`M8 el móvil del ${quien} no dice los descansos que le quedan a él (${cuantos}): ${JSON.stringify(a)}`);
+    const b0 = await estadoP(); await toca(mio, '^pelota|pelota$|pelota '); let b1 = b0; await espera(async () => (b1 = await estadoP()).bola !== b0.bola, 5000); if (b1.bola === b0.bola) M(`M8 «Pelota» en el móvil del ${quien} no cambia la pelota con la que saca (nº ${b0.bola})`); else console.log(`  M8 «Pelota» del ${quien}: de la nº ${b0.bola} a la nº ${b1.bola}`);
+    // (el descanso, con el saque del otro: queda pedido para cuando gane un tanto; así no empieza ya)
+    await ponSaque(saca === 'you' ? 'rival' : 'you'); await p.waitForTimeout(1200); if (!(await toca(mio, 'descanso'))) { M(`M8 el móvil del ${quien} no enseña «Descanso» entre tantos`); continue; } let c = null; await espera(async () => (c = await estadoP()).ped[saca], 5000);
+    if (!c.ped[saca] || c.ped[saca === 'you' ? 'rival' : 'you']) M(`M8 «Descanso» en el móvil del ${quien} no pide el suyo: ${JSON.stringify(c.ped)}`); else console.log(`  M8 «Descanso» del ${quien}: pedido · «${c.aviso}»`);
+  }
+  await ponSaque('you'); await foto(B.m, '4-movil-2-espera');
+
   // M5: el segundo se va y vuelve
   await B.c.close(); await p.waitForTimeout(3500); const vivo = await p.evaluate(() => { const Ma = window.__game?.pelotaMatch; return !!Ma && !!Ma.game && Ma.dos; }); if (!vivo) M('M5 al irse el segundo móvil, el partido se rompe o deja de ser de uno contra uno');
+  let P9 = null; await espera(async () => { P9 = await p.evaluate(() => ({ parado: !!window.__game.pelotaMatch.paused, tx: (document.querySelector('.mnd-ov h2')?.textContent || '').trim(), qr: !!document.querySelector('.mnd-ov .mnd-qr svg') })); return P9.parado && P9.tx; }, 15000);
+  if (!P9.parado || !/ane/i.test(P9.tx) || !P9.qr) M(`M9 se corta el móvil del segundo y el partido no se para enseñando el código y de quién es: ${JSON.stringify(P9)}`); else console.log(`  M9 «${P9.tx}», con el código a la vista`); await foto(p, '5-se-corta');
   const B2 = await movil('móvil 2 (otra vez)', url); if (!(await espera(async () => !!(await golpe(B2)), 30000))) M('M5 al volver a leer el código, el segundo móvil no recupera los botones de la pelota');
   else await prueba('M5', B2, 'rival', 'you', 'segundo', -70);   // (hacia el otro lado: ya estaba contra el de antes)
+  { const q = await p.evaluate(() => ({ parado: !!window.__game.pelotaMatch.paused, panel: !!document.querySelector('.mnd-ov') })); if (q.parado || q.panel) M(`M9 al volver el móvil, el partido no sigue solo: ${JSON.stringify(q)}`); }
+  // M10: el final, ganando el segundo
+  const acaba = () => p.evaluate(() => { const Ma = window.__game.pelotaMatch, g = Ma.game; Ma.manosHecho = true; Ma.hlTodos = null; g.score = { you: 3, rival: 5 }; g.phase = 'end'; Ma.finPl = null; Ma.finE = { type: 'end', win: false, score: { you: 3, rival: 5 }, best: 0 }; Ma.endPanel(Ma.finE); });
+  await acaba(); await p.waitForTimeout(1500); await foto(p, '6-final'); const F10 = await p.evaluate(() => (document.querySelector('.pel-panel')?.innerText || '').replace(/\s+/g, ' '));
+  if (!/gana ane/i.test(F10)) M(`M10 gana el segundo y el final no lo dice por su nombre: «${F10.slice(0, 160)}»`); if (/casi|torneo|experiencia|progreso/i.test(F10)) M(`M10 el final del uno contra uno habla como contra la máquina (casi / torneo / experiencia): «${F10.slice(0, 260)}»`);
+  if (!/revancha/i.test(F10) || !/volver al menú/i.test(F10)) M(`M10 faltan «Revancha» o «Volver al menú»: «${F10.slice(0, 260)}»`); else console.log('  M10 final:', F10.slice(0, 120));
+  let hay = false; await espera(async () => (hay = await B2.m.evaluate(() => /revancha/i.test(document.body.innerText))), 6000); await foto(B2.m, '6-final-movil-2');
+  { const T = await B2.m.evaluate(() => [...document.querySelectorAll('#esp button')].filter(x => { const r = x.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), i = document.elementFromPoint(r.left + 24, r.top + r.height / 2); return !x.contains(e) || !x.contains(i); }).map(x => x.textContent.trim())); if (T.length) M(`M10 en el final, algo tapa los botones del segundo móvil: ${T.slice(0, 3).join(' · ')}`); }
+  if (!hay) M('M10 en el final, el segundo móvil no enseña los botones'); else { const marca = await p.evaluate(() => (window.__partidoDe = window.__game.pelotaMatch.game, 1));
+    // (y con un botón nuevo que sale en la pantalla justo antes del toque —«Compartir», que tarda un segundo—: se pulsa el que se ve en el móvil, no el que ocupa su número)
+    const c = await B2.m.evaluate(() => { const e = [...document.querySelectorAll('#esp button')].find(x => /revancha/i.test(x.textContent)), r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await p.evaluate(() => { const x = document.querySelector('[data-pel-comp]'); if (x) x.hidden = !x.hidden; }); await B2.m.touchscreen.tap(c[0], c[1]); if (!(await espera(() => p.evaluate(() => window.__game.pelotaMatch.game !== window.__partidoDe), 8000))) M('M10 «Revancha» tocada en el segundo móvil no empieza otro partido'); else console.log('  M10 «Revancha» desde el segundo móvil: otro partido'); }
+  await p.waitForTimeout(1200); await acaba(); await espera(async () => B2.m.evaluate(() => /volver al men/i.test(document.body.innerText)), 10000); await p.waitForTimeout(600); await toca(B2, 'volver al men'); if (!(await espera(() => p.evaluate(() => !!document.querySelector('.pm-pant [data-a=dos]') && !window.__game.pelotaMatch?.active), 60000))) M('M10 «Volver al menú» tocado en el segundo móvil no vuelve al menú');
+  // M11: ya en el menú, el panel del código no pide «el segundo»; y en un partido de uno, el segundo móvil no enseña botones que no hacen nada
+  else { await p.waitForTimeout(1500); await foto(p, '7-menu'); await p.evaluate(() => window.__mando.abrir()); await p.waitForTimeout(900); const t = await p.evaluate(() => ({ dos: !document.querySelector('.mnd-dos')?.hidden, est: (document.querySelector('.mnd-est')?.textContent || '').trim() })); if (t.dos || /segundo/i.test(t.est)) M(`M11 fuera del uno contra uno, el panel del mando sigue pidiendo el segundo móvil: ${JSON.stringify(t)}`); await p.evaluate(() => document.querySelector('.mnd-ov [data-close]')?.click());
+    // (un partido libre de verdad, contra la máquina, con los dos móviles aún conectados)
+    await p.evaluate(() => document.querySelector('.pm-pant [data-a=libre]').click());
+    await p.waitForFunction(() => { const q = (s) => document.querySelector(s); for (const s of ['.lg-root:not(.out) .c3-jugar', '[data-mat-go]', '[data-pel-go]', '[data-a=ok]']) if (q(s)) { q(s).click(); break; } const Ma = window.__game?.pelotaMatch; return !!Ma?.active && !Ma.dos && !!Ma.o?.you?.rig?.char?.golpes; }, null, { timeout: 300000, polling: 300 });
+    await p.evaluate(() => { const Ma = window.__game.pelotaMatch, g = Ma.game; Ma.hud?.closePanel?.(); Ma.paused = false; if (g.phase === 'intro') g.start(); Ma.cere = null; });
+    if (!(await espera(async () => !!(await golpe(A)), 20000))) M('M11 en el partido libre de después, el primer móvil no enseña sus botones');
+    let t2 = '', n2 = 9; await espera(async () => { const r = await B2.m.evaluate(() => ({ t: (document.querySelector('#estT')?.textContent || '').trim(), n: [...document.querySelectorAll('button')].filter(x => x.getClientRects().length && /golpe|dejada|cortada|esprint|descanso/i.test((x.getAttribute('aria-label') || '') + x.textContent)).length })); t2 = r.t; n2 = r.n; return /no juega/i.test(t2) && !n2; }, 12000);
+    await foto(B2.m, '7-movil-2-no-juega'); if (n2 || !/no juega/i.test(t2)) M(`M11 en un partido de uno, el segundo móvil enseña ${n2} botones que no hacen nada («${t2}»)`); else console.log(`  M11 el segundo móvil: «${t2}»`); }
 } catch (e) { M('la prueba no ha podido seguir: ' + String(e.message || e).split('\n')[0].slice(0, 200)); await foto(p, 'x-parada'); }
 await b.close();
 console.log('mal', JSON.stringify(mal, null, 1)); console.log('errores', JSON.stringify(errores, null, 1)); console.log(`tiempo ${Math.round((Date.now() - t0) / 1000)} s`);

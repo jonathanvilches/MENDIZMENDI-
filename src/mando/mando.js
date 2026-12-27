@@ -132,13 +132,16 @@ function cerrarPc() { try { S.dc?.close(); } catch (e) { } try { S.pc?.close(); 
 const S2 = { movil: '', fuerte: false, of: '', respuesta: null, pc: null, dc: null, relevo: false, vivo: 0, ok: false, aviso: null };
 const ultimo2 = new Map();
 function cierra2() { try { S2.dc?.close(); } catch (e) { } try { S2.pc?.close(); } catch (e) { } const estaba = S2.ok; S2.dc = S2.pc = null; S2.relevo = false; S2.ok = false; S2.movil = ''; S2.of = ''; S2.respuesta = null; ultimo2.clear(); mando2(false); if (estaba) S2.aviso?.(false); }
-function listo2() { S2.ok = true; mando2(true); envia2({ t: 'hola', lang: isEU() ? 'eu' : 'es', rapido: true, juego: PILOTA ? 'pilota' : 'herriz' }); S.ctx = S.mis = ''; S2.aviso?.(true); pinta(); const u = S.ui; setTimeout(() => { if (u && S.ui === u && S.estado === 'ok' && S2.ok && !S.pide) cierraPanel(); }, 1600); }
+function listo2() { S2.ok = S2.tuvo = true; mando2(true); envia2({ t: 'hola', lang: isEU() ? 'eu' : 'es', rapido: true, juego: PILOTA ? 'pilota' : 'herriz' }); S.ctx = S.mis = ''; S2.aviso?.(true); pinta(); const u = S.ui; setTimeout(() => { if (u && S.ui === u && S.estado === 'ok' && S2.ok && !S.pide) cierraPanel(); }, 1600); }
 const envia2 = (m) => { if (S2.dc?.readyState === 'open') S2.dc.send(JSON.stringify(m)); else if (S2.relevo && S2.movil) S.sig?.send(S2.movil, 'DATA', m, S2.fuerte); };
 function usa2(m) {
   const n = (v) => Math.max(-1, Math.min(1, +v || 0));
   if ((m.t === 'ej' || m.t === 'bt') && typeof m.s === 'number') { const k = m.t === 'ej' ? 'ej' : 'bt' + m.i; if (m.s <= (ultimo2.get(k) ?? -1)) return; ultimo2.set(k, m.s); }
   if (m.t === 'ej') palanca2(n(m.x), n(m.y));
   else if (m.t === 'bt') { if (+m.i === 9) botonMovil(9, !!m.d); else boton2(+m.i, !!m.d); }
+  // (en las ventanas —el final del partido, el menú—, los botones que copia su móvil valen como los del primero: se veían y no hacían nada)
+  else if (m.t === 'esp') { const k = 'esp' + m.n; if (typeof m.s === 'number') { if (m.s <= (ultimo2.get(k) ?? -1)) return; ultimo2.set(k, m.s); } usa({ ...m, s: undefined }); }
+  else if (m.t === 'cur' || m.t === 'clic' || m.t === 'rueda') usa(m);
   else if (m.t === 'ping') { envia2({ t: 'pong', n: m.n }); envia2({ t: 'eco', n: performance.now() }); }
   else if (m.t === 'eco' && typeof m.n === 'number') { const l = (performance.now() - m.n) / 2000; if (l >= 0 && l < 1) PAD2.lat += (Math.min(0.3, l) - PAD2.lat) * 0.3; }
 }
@@ -157,13 +160,20 @@ async function oferta2(m, of) {
   S2.respuesta = { sdp: pc.localDescription.toJSON() }; S.sig?.send(m.src, 'ANSWER', S2.respuesta, m.fuerte); dicho = true;
 }
 /** La sala del uno contra uno pide (o deja de pedir) un segundo móvil. aviso(): cada vez que entra o se va un móvil. */
-export function segundoMando(on, aviso = null) { S.dos = !!on; S2.aviso = on ? aviso : null; if (!on) { cierra2(); rolDos(false); } }
+// (DOS COSAS DISTINTAS —auditoría del 27 dic 2026—: S.enDos, que se está en el uno contra uno —lo que dice el panel y de quién es cada móvil—, y S.dos, que otro móvil
+// que llega con el primero dentro es el segundo. Al salir se acaba lo primero y sigue lo segundo: si se le cerrara la puerta, su página, que vuelve a llamar sola, le
+// quitaría el sitio al primero. Antes, al acabar, el panel seguía pidiendo «el segundo móvil», y si el primero se cortaba y volvía, dejaba de mover al pelotari)
+export function segundoMando(on, aviso = null) { S.enDos = !!on; if (on) S.dos = true; S2.aviso = on ? aviso : null; if (!on) rolDos(false); S.ctx = ''; }
 /** CON UN SOLO MÓVIL, ES EL DEL SEGUNDO JUGADOR: si el primero juega en el aparato —teclado, pantalla o su mando de cable—, el móvil que haya (el primero
  *  que se conecta) mueve al segundo. Solo mientras dura el partido del uno contra uno: al acabar, vuelve a ser el mando de siempre. */
 export function rolDos(on) { S.rol2 = !!on; if (S.rol2 && S.estado === 'ok') { mandoMovil(false); mando2(true); } else if (!S.rol2) { if (!S2.ok) mando2(false); if (S.estado === 'ok') mandoMovil(true); } }
 /** ¿Tiene ya su mando el segundo jugador? */
 /** El uno contra uno, en marcha: los nombres de los dos, para que cada móvil enseñe el suyo (sin nombres, se acaba). */
 export function nombresDos(uno = '', dos = '') { S.dosN = uno || dos ? [uno, dos] : null; S.ctx = ''; }
+/** Un móvil que hacía de mando y se ha cortado: 0, ninguno; 1, el del primero; 2, el del segundo. */
+PAD.falta = () => (S.tuvo && S.estado !== 'ok' ? (S.rol2 ? 2 : 1) : S.enDos && !S.rol2 && S2.tuvo && !S2.ok ? 2 : 0);
+/** El partido, parado: enseña el código diciendo de quién es el móvil que falta. Cumple con true si vuelve y con false si se cierra a mano. */
+PAD.espera = (nombre = '') => new Promise((res) => { S.falta = nombre || '-'; abrirMando(); const o = S.ui, v = setInterval(() => { if (S.ui === o) { if (!PAD.falta()) cierraPanel(); return; } clearInterval(v); S.falta = ''; res(!PAD.falta()); }, 400); });
 export const dosListo = () => PAD2.on && (S2.ok || (!!S.rol2 && S.estado === 'ok') || !!globalThis.__dosPrueba);
 /** ¿Cuántos móviles hacen de mando ahora? (0, 1 o 2) */
 export const mandosConectados = () => (S.estado === 'ok' ? 1 : 0) + (S2.ok ? 1 : 0);
@@ -231,8 +241,8 @@ function rapido(dc) { dc.onmessage = (e) => { let m; try { m = JSON.parse(e.data
 // conectado: el panel lo dice, el móvil recibe el idioma y sus botones, y el panel se cierra solo (y sabe que puede abrir
 // el canal rápido: uno de antes no lo conoce). Solo el que estaba abierto al conectar: uno abierto después, para olvidar
 // el móvil, se queda
-function listo() { S.estado = 'ok'; S.ctx = S.mis = ''; ultimo.clear(); if (S.rol2) mando2(true); else mandoMovil(true); S2.aviso?.(true); envia({ t: 'hola', lang: isEU() ? 'eu' : 'es', rapido: true, juego: PILOTA ? 'pilota' : 'herriz' });
-  guardar({ code: S.code, secreto: S.secreto, emparejado: true }); pareja(); pinta(); const u = S.ui; setTimeout(() => { if (u && S.ui === u && S.estado === 'ok' && !S.pide && !(S.dos && !S.rol2 && !S2.ok)) cierraPanel(); }, 1600); }
+function listo() { S.estado = 'ok'; S.tuvo = true; S.ctx = S.mis = ''; ultimo.clear(); if (S.rol2) mando2(true); else mandoMovil(true); S2.aviso?.(true); envia({ t: 'hola', lang: isEU() ? 'eu' : 'es', rapido: true, juego: PILOTA ? 'pilota' : 'herriz' });
+  guardar({ code: S.code, secreto: S.secreto, emparejado: true }); pareja(); pinta(); const u = S.ui; setTimeout(() => { if (u && S.ui === u && S.estado === 'ok' && !S.pide && !(S.enDos && !S.rol2 && !S2.ok)) cierraPanel(); }, 1600); }
 // (el móvil se queda con este ordenador: el código y su secreto, solo por la conexión directa, que va cifrada de punta a
 // punta; si entró con el código a mano, la próxima vez entra directamente, sin pedir permiso)
 function pareja() { if (S.dc?.readyState === 'open') S.dc.send(JSON.stringify({ t: 'pareja', code: S.code, secreto: S.secreto })); }
@@ -270,7 +280,9 @@ function usa(m) {
   else if (m.t === 'esp') {   // (el botón n de la copia: se apoya y se levanta el dedo sobre el botón de verdad)
     if (!m.d) sueltaEsp(m.n);
     else {   // (la repetición de uno que ya está apretado solo dice que sigue)
-      const b = ctxActual().esp[m.n]?.el, a = apretados.get(m.n);
+      // (EL BOTÓN QUE SE VE EN EL MÓVIL, NO EL QUE OCUPE AHORA SU NÚMERO —auditoría del 27 dic 2026—: si en la pantalla salía uno nuevo justo antes del toque —«Compartir»,
+      // que tarda un segundo en el final del partido—, los números se corrían y «Revancha» pulsaba «Compartir». El móvil dice también su nombre: k)
+      const E = ctxActual().esp, es = (x) => x && (m.k == null || (x.r || x.t) === m.k), b = (es(E[m.n]) ? E[m.n] : E.find(es))?.el, a = apretados.get(m.n);
       if (a && a.b === b) a.t = performance.now();
       else { if (a) sueltaEsp(m.n); if (b) { apretados.set(m.n, { b, t: performance.now() }); pulsar(b, true); } }
     }
@@ -292,10 +304,20 @@ function usa(m) {
 let vuelta = 0;
 setInterval(() => {
   if (S.estado !== 'ok') return;
-  const c = ctxMovil(), k = JSON.stringify(c);
+  const c = ctxMovil();
   // (jugando uno contra uno, cada móvil dice de quién es: «Jugador 1 · Jon», de azul, o «Jugador 2 · Ane», de colorado; nombresDos)
-  const de = (i) => S.dosN && c.m === 'pelota' ? { ...c, tit: `${isEU() ? `${i}. jokalaria` : `Jugador ${i}`} · ${S.dosN[i - 1]}`, jug: i } : c;
-  if (k !== S.ctx) { S.ctx = k; envia(de(S.rol2 ? 2 : 1)); envia2(de(2)); }
+  // Y arriba, a cada uno lo suyo: los descansos y la pelota del segundo son los suyos (PAD2.vivo) y no los que se ven en la pantalla, que son del primero. Fuera del uno
+  // contra uno, en un partido el segundo móvil no juega: lo dice, sin enseñar botones que no hacen nada)
+  const de = (i) => {
+    if (c.m !== 'pelota') return c;
+    if (!S.dosN) return i === 2 ? { t: 'ctx', m: 'espera', tit: isEU() ? '2. mugikorra: orain ez du jokatzen' : 'Segundo móvil: ahora no juega', pal: '', b: {}, arriba: [], der: [], fijo: [], ic: {}, esp: [] } : c;
+    const r = { ...c, tit: `${isEU() ? `${i}. jokalaria` : `Jugador ${i}`} · ${S.dosN[i - 1]}`, jug: i }; if (i === 1) return r;
+    const v = PAD2.vivo?.() || {}; r.b = { ...c.b }; r.ic = { ...c.ic }; r.n = {}; r.on = {}; delete r.b[3]; delete r.b[5];
+    if (v.desc != null) { r.b[3] = 'Descanso'; r.ic[3] = 'descanso'; r.n[3] = v.desc; r.on[3] = !!v.ped; } if (v.bola != null) { r.b[5] = 'Pelota'; r.ic[5] = 'pelota'; r.n[5] = v.bola; }
+    return r;
+  };
+  const uno = de(S.rol2 && S.dosN ? 2 : 1), dos = de(2), k = JSON.stringify([uno, dos]);
+  if (k !== S.ctx) { S.ctx = k; envia(uno); envia2(dos); }
   // (y las misiones del pueblo, una vez por segundo, si han cambiado)
   if (++vuelta % 4 === 0) { const m = misMovil() || { t: 'mis', lista: [] }, km = JSON.stringify(m); if (km !== S.mis) { S.mis = km; envia(m); } }
 }, 250);
@@ -319,19 +341,21 @@ function pinta() {
     const u = urlMando().replace(/index\.html.*$/, ''); o.querySelector('.mnd-url').textContent = u.replace(/^https?:\/\//, '');
   }
   const est = o.querySelector('.mnd-est'), T = { prep: 'Preparando el código…', espera: 'Esperando al móvil…', llama: 'El móvil ha llamado: conectando…', ok: S.relevo ? '¡Mando conectado! Va por internet.' : '¡Mando conectado!', caido: 'El móvil se ha desconectado. Puede volver a conectarse con el mismo código.', mal: 'No llego a ningún servidor para presentar el móvil. Lo vuelvo a intentar…', nada: '' };
-  est.className = 'mnd-est' + (S.estado === 'ok' ? ' ok' : S.estado === 'mal' || S.estado === 'caido' ? ' mal' : '');
-  const dosM = !!S.dos && !S.rol2;   // (uno contra uno con dos móviles: el segundo lee el mismo código)
-  o.querySelector('.mnd-dos').hidden = !dosM;
-  est.querySelector('span').textContent = dosM && S.estado === 'ok' ? (S2.ok ? '¡Los dos móviles, conectados!' : 'Primer móvil conectado. Falta el segundo: que lea este mismo código.') : T[S.estado] || '';
+  // (con un móvil cortado en pleno partido: una sola cosa, a quién se espera)
+  const esp = S.falta && PAD.falta(); est.className = 'mnd-est' + (esp ? '' : S.estado === 'ok' ? ' ok' : S.estado === 'mal' || S.estado === 'caido' ? ' mal' : '');
+  const dosM = !!S.enDos && !S.rol2;   // (uno contra uno con dos móviles: el segundo lee el mismo código)
+  o.querySelector('.mnd-dos').hidden = !dosM || !!S.falta;
+  est.querySelector('span').textContent = esp && S.estado !== 'mal' ? T.espera : dosM && S.estado === 'ok' ? (S2.ok ? '¡Los dos móviles, conectados!' : 'Primer móvil conectado. Falta el segundo: que lea este mismo código.') : T[S.estado] || '';
   // (los servidores con que se presentan el ordenador y el móvil: cuáles contestan, para saber qué pasa si no conecta)
   o.querySelector('.mnd-vias').innerHTML = CAMINOS.map(c => `<span class="${S.vias[c.n] || ''}">${c.n}</span>`).join('');
-  o.querySelector('[data-off]').hidden = !S.sig;
+  o.querySelector('[data-off]').hidden = !S.sig || !!S.falta;
   o.querySelector('.mnd-pide').hidden = !S.pide;
 }
 function cierraPanel() { S.ui?.remove(); S.ui = null; removeEventListener('keydown', teclas, true); }
 /** Cierra la pregunta «¿Juegas con el móvil de mando?» si sigue abierta (al entrar al menú desde la portada: nunca se queda encima del menú). */
 export function cierraOferta() { if (S.ui?.classList.contains('mnd-of')) cierraPanel(); }
 const teclas = (e) => { if (e.key === 'Escape' && e.isTrusted) { e.stopImmediatePropagation(); cierraPanel(); } };
+const faltaTx = () => { const n = S.falta === '-' ? '' : S.falta.replace(/[<>&"]/g, ''); return isEU() ? (n ? `Mugikorra eten da: ${n}` : 'Zure mugikorra eten da') : n ? `Se ha cortado el móvil de ${n}` : 'Se ha cortado tu móvil'; };
 /** Abre el panel del mando en el móvil (y prepara el código si aún no lo hay). */
 export function abrirMando() {
   css(); cierraPanel();
@@ -347,7 +371,7 @@ export function abrirMando() {
     return;
   }
   const o = S.ui = el(`<div class="mnd-ov" role="dialog" aria-modal="true" aria-label="Mando en el móvil"><div class="mnd-card">
-    <h2>Conecta tu móvil</h2><p class="mnd-lead">Tu móvil hace de mando. Vale cualquiera, sin instalar nada.</p>
+    <h2${S.falta ? ' data-notr' : ''}>${S.falta ? faltaTx() : 'Conecta tu móvil'}</h2><p class="mnd-lead"${S.falta ? ' data-notr' : ''}>${S.falta ? (isEU() ? 'Partida geldirik dago. Ez bada bakarrik itzultzen, irakurri berriro kodea.' : 'El partido espera. Si no vuelve solo, que lea otra vez el código.') : 'Tu móvil hace de mando. Vale cualquiera, sin instalar nada.'}</p>
     <p class="mnd-dos" hidden>Uno contra uno: los dos móviles leen este mismo código.</p>
     <div class="mnd-qr wait" aria-label="Código QR del mando"></div>
     <ol class="mnd-pasos"><li><b>Abre la cámara del móvil</b><span>y apunta al código. Con internet; mejor, en la misma wifi.</span></li>
@@ -411,7 +435,7 @@ export function ofrecerMando(puede = () => true) {
 export function terminar() {
   // (que el adiós llegue antes de cortar, también si va por el saludo: el saludo se cierra con la conexión)
   envia({ t: 'adios' }); const sig = S.sig; setTimeout(() => { cerrarPc(); sig?.close(); }, 400);
-  S.sig = null; S.code = ''; S.secreto = ''; S.auto = false; guardar(null); S.of = ''; S.respuesta = null; S.estado = 'nada'; S.vias = {}; S.pide = null; S.dejados.clear(); S.vetados.clear(); antes.clear(); clearTimeout(S.otra);
+  S.sig = null; S.tuvo = false; S.code = ''; S.secreto = ''; S.auto = false; guardar(null); S.of = ''; S.respuesta = null; S.estado = 'nada'; S.vias = {}; S.pide = null; S.dejados.clear(); S.vetados.clear(); antes.clear(); clearTimeout(S.otra);
   if (S.pill) S.pill.hidden = true; pinta(); cierraPanel();
 }
 // (para las pruebas: el código y el estado)

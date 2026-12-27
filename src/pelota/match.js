@@ -272,8 +272,10 @@ export class PelotaMatch {
     // la palanca que el primero con la suya. readInput2)
     this.dos = !!o.dos; this.input2 = this.dos ? { charge: null, power: 0.5, hitQ: false, dropQ: false, cutQ: false, sprintOn: false, lastAim: null } : null;
     if (this.dos) { const TIPO = { 0: 'hit', 1: 'drop', 2: 'cut' }; PAD2.al = (i, d) => { const I = this.input2, k = TIPO[i]; if (!I || this.paused) return; this.audio?.ensure?.();
-      if (i === 7) I.sprintOn = d; else if (k && d) { if (!I.charge || I.charge.kind !== k) I.charge = { kind: k, t0: this.t }; }
-      else if (k && I.charge?.kind === k) { I.power = 0.15 + this.chargeLevel2() * 0.85; I.charge = null; if (k === 'cut') I.cutQ = true; else if (k === 'drop') I.dropQ = true; else I.hitQ = true; } }; }
+      if (i === 7) I.sprintOn = d; else if (d && i === 3) this.pideDescanso('rival'); else if (d && i === 5) this.cambiaBola(null, 'rival'); else if (k && d) { if (!I.charge || I.charge.kind !== k) I.charge = { kind: k, t0: this.t }; }
+      else if (k && I.charge?.kind === k) { I.power = 0.15 + this.chargeLevel2() * 0.85; I.charge = null; if (k === 'cut') I.cutQ = true; else if (k === 'drop') I.dropQ = true; else I.hitQ = true; } };
+      // (y lo que le toca ver arriba en su móvil: SUS descansos y SU pelota, no los del primero; mando.js)
+      PAD2.vivo = () => this.suyoArriba('rival'); }
     this.active = true; this.t = 0;
     // (los consejos de cómo jugar, solo para aprender: en los primeros tantos de los dos primeros partidos; luego, ninguno.
     // Se cuenta el partido al empezar a jugarlo, en vsThenPlay: no los que se dejan con «Ahora no»)
@@ -515,7 +517,7 @@ export class PelotaMatch {
   }
   ponCesta(tuyas, delRival) {
     const media = (L) => [...L].sort((a, b) => Math.abs(a.viva - 0.5) - Math.abs(b.viva - 0.5))[0];
-    this.cesta = { you: tuyas, rival: delRival }; this.bolaTuya = media(tuyas); this.bola = this.bolaTuya; this.applyFeel(); this.pintaBolas();
+    this.cesta = { you: tuyas, rival: delRival }; this.bolaTuya = media(tuyas); this.bolaDos = media(delRival); this.bola = this.bolaTuya; this.applyFeel(); this.pintaBolas();
   }
   // la elección antes del partido (el reglamento: cada pelotari elige 2 del lote de 10; por parejas, 3 cada pareja). El
   // sorteo dice quién elige antes; el rival, por su estilo. Tú, con tres botones: cómo las quieres (de todo, las más vivas
@@ -587,7 +589,8 @@ export class PelotaMatch {
   bolaDelSaque() {
     const g = this.game, c = this.cesta; if (!g || !c) return;
     const sd = g.side(g.serverP?.() || g.server);
-    if (sd === 'rival') { const sc = g.score || { you: 0, rival: 0 }, b = saqueRival(c.rival, perfil(this.o.rivalStats), sc.rival || 0, sc.you || 0);
+    if (sd === 'rival' && this.dos) this.bola = this.bolaDos || c.rival[0];   // (uno contra uno: la suya, la que dejó o la que cambie con su móvil)
+    else if (sd === 'rival') { const sc = g.score || { you: 0, rival: 0 }, b = saqueRival(c.rival, perfil(this.o.rivalStats), sc.rival || 0, sc.you || 0);
       this.bola = b; }   // (sin aviso escrito: la pelota con la que saca se ve en el botón de la pelota)
     else this.bola = this.bolaTuya;
     this.applyFeel(); this.pintaBolas();
@@ -596,11 +599,12 @@ export class PelotaMatch {
   // (Y SOLO MIENTRAS ESPERAS PARA SACAR —24 dic 2026; el autor: «la elección de material solo es cuando sacamos. No quiero que esté todo el rato ahí el
   // icono de la pelota, solo cuando vamos a sacar»—: en cuanto arrancas la carrera del saque ya está elegida y el botón se va; antes seguía a la vista
   // durante la carrera y hasta el golpe)
-  puedesCambiar() { const g = this.game; return !!g && g.phase === 'serveWait' && !g.runUp && g.side(g.serverP?.() || g.server) === 'you' && !g.rally; }
-  cambiaBola(n = null) {
-    if (!this.puedesCambiar() || !this.cesta) return;
-    const L = this.cesta.you, i = L.indexOf(this.bolaTuya), b = n != null ? L.find(x => x.n === n) : L[(i + 1) % L.length];
-    if (!b) return; this.bolaTuya = this.bola = b; this.applyFeel(); this.pintaBolas();
+  // (sd: de quién; en el uno contra uno, el segundo cambia la suya con su móvil cuando saca él)
+  puedesCambiar(sd = 'you') { const g = this.game; return !!g && g.phase === 'serveWait' && !g.runUp && g.side(g.serverP?.() || g.server) === sd && !g.rally; }
+  cambiaBola(n = null, sd = 'you') {
+    if (!this.puedesCambiar(sd) || !this.cesta) return;
+    const k = sd === 'you' ? 'bolaTuya' : 'bolaDos', L = this.cesta[sd], i = L.indexOf(this[k]), b = n != null ? L.find(x => x.n === n) : L[(i + 1) % L.length];
+    if (!b) return; this[k] = this.bola = b; this.applyFeel(); this.pintaBolas();
     this.audio.ui?.('tick');
   }
   pintaBolas() {
@@ -898,7 +902,7 @@ export class PelotaMatch {
   // (sin ella en el partido que empieza solo y en las pruebas automáticas, salvo que la pidan con window.__vs)
   vsThenPlay() {
     const go = () => { if (!this.active) return; this.vsOpen = false; this.hud.controls(true); this.game.start(); this.saqueSabido(); this.audio.mood(0.22, 0.6); this.comInicio();
-      if (!this.contado) { this.contado = true; try { localStorage.setItem(clave('pelota-consejos'), this.consejosN + 1); } catch (e) { /* sin almacenamiento */ } } };   // (sin silbato: en la pelota no hay; la grada se calla para el saque)
+      if (!this.contado && !this.dos) { this.contado = true; try { localStorage.setItem(clave('pelota-consejos'), this.consejosN + 1); } catch (e) { /* sin almacenamiento */ } } };   // (sin silbato: en la pelota no hay; la grada se calla para el saque)
     // (después de la presentación, el sorteo del saque con la chapa: saca el del color que sale)
     const sorteo = (directo = true) => { if (!this.active) return; this.tossChapa(directo).then((sd) => { if (!this.active) return; this.game.server = sd; this.saqueSabido(); this.game.placeForServe(); this.vuelveCere(go); }); };
     const V = this.o.vsImg, g0 = this.game;
@@ -1902,7 +1906,9 @@ export class PelotaMatch {
     // resultado cuenta: sin «otra partida» para repetirlo)
     const cont = this.o.back === 'torneo' ? (t.contTorneo || TEXT.es.contTorneo) : this.o.back === 'menu' ? (t.contMenu || TEXT.es.contMenu) : t.cont;
     // (lo que ha dado el partido: la experiencia, el nivel y lo que ha subido cada cualidad; game/pelotariProgreso.js)
-    const gano = this.o.progreso?.(e, g.stats, g.mode, g.level);
+    // (EL UNO CONTRA UNO, ENTRE DOS PERSONAS —auditoría del 27 dic 2026—: gana quien gana, con su nombre, sin «¡Casi! Otra vez será»; y no cuenta para la experiencia,
+    // las misiones ni las victorias del perfil: ganar a quien tienes al lado, o a nadie, no puede subir de nivel)
+    const gano = this.dos ? null : this.o.progreso?.(e, g.stats, g.mode, g.level), bien = !!e.win || !!this.dos;
     const cy = this.cols.you === 'rojo' ? 'rojo' : 'azul', cr = cy === 'rojo' ? 'azul' : 'rojo', reto = g.mode === 'rally';
     // (los retos: lo conseguido, grande, con sus tres estrellas, la mejor marca de antes y las metas)
     const RT = this.retoTxt(), RE = e.reto, antes = this.o.retoMejor || 0;
@@ -1910,7 +1916,7 @@ export class PelotaMatch {
     // (el rey de la pista: quién se lleva el juego y, en vez del momento clave, las coronas de todos; reyPista.js)
     const KR = this.rey && !RE && !reto ? reyTxt(this.lang) : null, campeon = KR && this.rey.campeon != null ? this.rey.jugadores[this.rey.campeon] : null;
     const titulo = KR ? (e.win ? KR.finTu : KR.finOtro(esc(splitName(campeon?.nombre || this.names.rival).name || this.names.rival)))
-      : RE ? (e.win ? RT.win : RT.lose) : e.win ? (reto ? t.rallyWin : (t.ganaN || TEXT.es.ganaN)(splitName(this.names.you).name)) : t.lose;   // (por su nombre: «¡Gana Iñigo!»)
+      : RE ? (e.win ? RT.win : RT.lose) : this.dos ? (t.ganaN || TEXT.es.ganaN)(splitName(this.names[e.win ? 'you' : 'rival']).name) : e.win ? (reto ? t.rallyWin : (t.ganaN || TEXT.es.ganaN)(splitName(this.names.you).name)) : t.lose;   // (por su nombre: «¡Gana Iñigo!»)
     // EL RESUMEN DEL PARTIDO, EN BLOQUES (29 nov 2026). El autor, con la página de estilos delante: «prefiero que la
     // información esté encajetada en bloques con bordes finos, y texto más claro y jerarquizado, y colores para
     // identificar»; «solo quiero cambiar el resumen del partido», y de las tres propuestas, la B. A la izquierda, un bloque
@@ -1921,16 +1927,16 @@ export class PelotaMatch {
     L.tu = splitName(this.names.you).name || L.tu; L.rival = KR ? KR.rivales : splitName(this.names.rival).name || L.rival;   // (las columnas, por sus nombres: nunca «Tú»; en el rey de la pista, «Rivales»: han sido varios)
     // (los nombres, sin el pueblo, también por parejas: «AMAIA (LEITZA) · UNAI» no cabía y salía en dos líneas)
     const nom = (w) => esc(this.nomLimpio(w) || this.label(w)), sc = e.score || g.score || {}, clave = RE || reto ? '' : this.claveDe(g);
-    const tit = `<b class="rsm-t">${pzResultado(!!e.win)}<span>${titulo}</span></b>`;
+    const tit = `<b class="rsm-t">${pzResultado(bien)}<span>${titulo}</span></b>`;
     const izq = RE ? `<small class="rsm-k">${L.res}</small>${tit}<div class="rsm-reto"><b>${RE.n}<small>/${RETOS[RE.kind].estrellas[2]}</small></b>${estrellas}</div><p class="rsm-metas"><b>${RT.metas}</b> ${this.retoMetas(RE.kind)}${antes ? `<br>${RT.mejor(Math.max(antes, RE.n))}` : ''}</p>`
       : reto ? `<small class="rsm-k">${L.res}</small>${tit}<div class="rsm-reto"><b>${e.best}<small>/${g.target}</small></b></div>`
       : `<small class="rsm-k">${L.res}</small>${tit}<div class="rsm-marca"><span class="${cy}"><b>${sc.you ?? 0}</b><i>${nom('you')}</i></span><em aria-hidden="true">–</em><span class="${cr}"><b>${sc.rival ?? 0}</b><i>${nom('rival')}</i></span></div>${KR ? `<div class="rsm-clave rsm-rey"><small class="rsm-k">${KR.clasif}</small><p>${this.rey.clasificacion().map(c => `<span${c.yo ? ' class="yo"' : ''}>${esc(splitName(c.nombre).name || c.nombre)} <b>${c.coronas}</b></span>`).join('')}</p></div>` : `${this.datosB(g, e)}${clave ? `<div class="rsm-clave"><small class="rsm-k">${L.clave}</small><p>${esc(clave)}</p></div>` : ''}`}`;
     const filas = RE || reto ? '' : this.estFilas(g);
     const est = filas ? `<section class="rsm-b rsm-est"><div class="rsm-est-cab"><small class="rsm-k">${esc((this.txt.est || TEXT.es.est).title)}</small><small class="rsm-k"><span class="${cy}">${L.tu}</span> · <span class="${cr}">${L.rival}</span></small></div>${filas}</section>` : '';
     const chips = `${this.hlTodos?.length ? `<button type="button" data-pel-hl>${esc((t.replay || TEXT.es.replay).hlVer || TEXT.es.replay.hlVer)}</button>` : ''}${RE || reto ? '' : `<button type="button" data-pel-fichas>${t.fichas || TEXT.es.fichas}</button>`}${(reto && !RE) || !sePuede() ? '' : `<button type="button" data-pel-comp hidden>${eu ? 'Partekatu' : 'Compartir'}</button>`}`;
-    const bts = `${this.o.back === 'torneo' || this.rey ? '' : `<button class="pel-go alt" data-pel-again>${RE ? RT.otra : t.again}</button>`}<button class="pel-go" data-pel-cont>${this.o.back === 'retos' ? RT.cont : cont}</button>`;
+    const bts = `${this.o.back === 'torneo' || this.rey ? '' : `<button class="pel-go alt" data-pel-again>${RE ? RT.otra : this.dos ? (t.revancha || TEXT.es.revancha) : t.again}</button>`}<button class="pel-go" data-pel-cont>${this.o.back === 'retos' ? RT.cont : cont}</button>`;
     // (un partido de verdad, con sus datos: el marcador arriba y pestañas —finalPestanas—; los retos, con el resumen de siempre)
-    const p = this.hud.panel(filas ? this.finalPestanas({ e, g, gano, cy, cr, titulo, nom, sc, chips, bts, KR, clave, L }) : `<div class="rsm${e.win ? ' gana' : ''}"><div class="rsm-cab"><div>${this.o.comp ? `<small>${esc(this.o.comp)}</small>` : ''}<h2>${RE || reto ? esc(RT.name?.[RE?.kind] || L.reto) : L.fin}</h2></div>${chips ? `<div class="rsm-chips">${chips}</div>` : ''}</div>
+    const p = this.hud.panel(filas ? this.finalPestanas({ e, g, gano, cy, cr, titulo, nom, sc, chips, bts, KR, clave, L }) : `<div class="rsm${bien ? ' gana' : ''}"><div class="rsm-cab"><div>${this.o.comp ? `<small>${esc(this.o.comp)}</small>` : ''}<h2>${RE || reto ? esc(RT.name?.[RE?.kind] || L.reto) : L.fin}</h2></div>${chips ? `<div class="rsm-chips">${chips}</div>` : ''}</div>
       <div class="rsm-cu"><section class="rsm-b rsm-res">${izq}</section><div class="rsm-col">${est}${gano ? this.xpB(gano) + this.misB(gano.misiones) : ''}<div class="pel-row rsm-bts">${bts}</div></div></div></div>`);
     this.hud.llena?.(p);   // (en el ordenador, a lo grande: hud.js)
     tap(p, (b) => {
@@ -2007,7 +2013,8 @@ export class PelotaMatch {
     const prog = gano ? `<div class="rsf-prog">${this.xpB(gano)}${this.misB(gano.misiones)}</div>` : '';
     const tabs = [['resumen', T.resumen, resumen], hayCancha && ['cancha', T.cancha, `<section class="rsm-b rsf-can">${cancha('you', cy)}${cancha('rival', cr)}</section>`], log.length && ['tantos', T.tantos, tantos],
       prog && ['prog', `${T.prog}${gano.xp ? `<i>+${gano.xp}</i>` : ''}`, prog]].filter(Boolean);
-    return `<div class="rsm rsf${e.win ? ' gana' : ''}"><div class="rsm-cab"><div>${this.o.comp ? `<small>${esc(this.o.comp)}</small>` : ''}<h2><b class="rsm-t">${pzResultado(!!e.win)}<span>${titulo}</span></b></h2></div>${chips ? `<div class="rsm-chips">${chips}</div>` : ''}</div>
+    const bien = !!e.win || !!this.dos;
+    return `<div class="rsm rsf${bien ? ' gana' : ''}"><div class="rsm-cab"><div>${this.o.comp ? `<small>${esc(this.o.comp)}</small>` : ''}<h2><b class="rsm-t">${pzResultado(bien)}<span>${titulo}</span></b></h2></div>${chips ? `<div class="rsm-chips">${chips}</div>` : ''}</div>
       <section class="rsm-b rsf-marc"><b class="rsf-lado ${cy}">${nom('you')}</b><span class="rsf-tanteo"><b class="${cy}">${sc.you ?? 0}</b><em aria-hidden="true">–</em><b class="${cr}">${sc.rival ?? 0}</b></span><b class="rsf-lado r ${cr}">${nom('rival')}</b></section>
       <div class="rsf-pest" role="tablist">${tabs.map(([id, n], i) => `<button type="button" role="tab" data-rsf="${id}" aria-selected="${i === 0}">${n}</button>`).join('')}</div>
       <div class="rsf-cuerpo">${tabs.map(([id, , h], i) => `<div class="rsf-tab${i === 0 ? ' on' : ''}" role="tabpanel" data-rsf-p="${id}">${h}</div>`).join('')}</div>
@@ -2026,7 +2033,7 @@ export class PelotaMatch {
   /** Tres cifras del resumen, cada una en su bloque pequeño y con su color: qué parte de los tantos fueron tuyos (tu color),
    *  cuántos de tus pelotazos fueron buenos (verde) y el tanto más largo (dorado). Lo que decían los aros de antes */
   datosB(g, e) {
-    const S = g.stats, P = S?.por; if (g.mode !== 'match' || !P) return '';
+    const S = g.stats, P = S?.por; if (g.mode !== 'match' || !P || this.dos) return '';   // (uno contra uno: serían solo los datos del primero)
     const A = (this.txt.est || TEXT.es.est).aros || TEXT.es.est.aros, sc = e?.score || g.score || {}, cy = this.cols.you === 'rojo' ? 'rojo' : 'azul';
     const tot = (sc.you || 0) + (sc.rival || 0), hits = S.hits?.you || 0, largo = S.tantos?.length ? Math.max(...S.tantos) : 0, L = [];
     // (los tantos, de tu pelotari por su nombre: «Tantos de Iñigo», nunca «tuyos»; el autor, 16 dic 2026)
@@ -2259,18 +2266,25 @@ export class PelotaMatch {
   }
   // el descanso: pedido para el próximo parón entre tantos (otra vez, se retira); mientras descansas, el mismo botón vuelve
   // al juego antes de que acabe el minuto
-  pideDescanso() {
+  // (sd: quién lo pide; en el uno contra uno, el segundo, con su móvil: los suyos se cuentan aparte)
+  /** Lo que un lado puede hacer ahora con los botones de arriba: los descansos que le quedan, si lo tiene pedido y la pelota con la que va a sacar. */
+  suyoArriba(sd) {
+    const g = this.game; if (!g || g.mode !== 'match' || !this.active) return {};
+    const n = g.descansos?.[sd] ?? 0, ped = !!g.pedido?.[sd], entre = ['point', 'serveWait', 'servePrep', 'descanso'].includes(g.phase), ahora = g.phase === 'descanso' && g.descanso?.side === sd, t = this.txt.mat || TEXT.es.mat;
+    return { desc: entre && !ahora && (n > 0 || ped) ? (ped ? '' : String(n)) : null, ped, bola: this.puedesCambiar(sd) && this.cesta ? t.kinds[clase(this.bola)] : null };
+  }
+  pideDescanso(sd = 'you') {
     const g = this.game; if (!g || this.replay || this.hud.panelEl) return;
     // (en tu descanso, vuelve al juego; en el del rival, pides el tuyo: antes lo acortaba, y quien quería su descanso veía que el botón no
     // hacía lo que decía)
-    if (g.phase === 'descanso' && g.descanso?.side === 'you') { this.finDesc = true; return; }
-    if (!(g.descansos?.you > 0) && !g.pedido?.you) return;
-    const pedido = g.pideDescanso('you'), D = this.txt.desc || TEXT.es.desc;
+    if (g.phase === 'descanso' && g.descanso?.side === sd) { this.finDesc = true; return; }
+    if (!(g.descansos?.[sd] > 0) && !g.pedido?.[sd]) return;
+    const pedido = g.pideDescanso(sd), quien = this.dos ? `${splitName(this.names[sd]).name}: ` : '', D = this.txt.desc || TEXT.es.desc;
     // (y dicho junto al botón: si no puede ser ya —solo lo toma quien ganó el tanto, artículo 36—, que llega cuando ganes uno; antes el
     // pedido esperaba en silencio y el autor, 19 dic 2026: «el botón de los descansos no funcionaba». Si sacas tú y aún no has echado a
     // correr, empieza ya y no hace falta decir nada)
-    const ya = pedido && g.server === 'you' && !g.repite && ((g.phase === 'serveWait' && !g.runUp) || g.phase === 'point');
-    if (!ya) this.hud.avisoDesc(pedido ? D.espera : D.retirado, pedido ? D.esperaSub : '');
+    const ya = pedido && g.server === sd && !g.repite && ((g.phase === 'serveWait' && !g.runUp) || g.phase === 'point');
+    if (!ya) this.hud.avisoDesc(quien + (pedido ? D.espera : D.retirado), pedido ? D.esperaSub : '');
   }
   // hacia dónde se apunta ahora: el arrastre desde el botón, si lo usas; si no, el joystick o las teclas (WASD o flechas)
   // mientras se carga el golpe, al soltarlo y al sacar
@@ -2434,16 +2448,31 @@ export class PelotaMatch {
       // (con la cámara: cuántas imágenes por segundo mira el detector, si te ve, cuántos golpes y dónde va el detector)
       ...(this.cuerpo ? { camHz: Math.round(this.cuerpo.hz || 0), camVisto: this.cuerpo.visto ? 1 : 0, camGolpes: this.cuerpo.golpes, camDetector: this.cuerpo.w ? this.cuerpo.delegado || 'trabajador' : this.cuerpo.pl ? 'página' : 'no' } : {}) };
   }
+  // EL MÓVIL QUE HACE DE MANDO SE CORTA EN PLENO PARTIDO —auditoría del 27 dic 2026—: sin batería, sin wifi o con la pantalla bloqueada, el partido seguía solo y
+  // se perdían los tantos con el pelotari parado; en el uno contra uno, el segundo desaparecía sin que nadie lo dijera. Ahora se para, dice de quién es el móvil que
+  // falta y enseña el código; al volver, sigue solo. Si se cierra a mano, queda el menú de la pausa y no vuelve a preguntar hasta que un móvil vuelva y se corte otra vez.
+  // (PAD.falta y PAD.espera las pone mando.js; en la app de las tiendas no hay móvil de mando y no hacen nada)
+  miraMando() {
+    const f = PAD.falta?.() || 0, h = this.hud, ph = this.game.phase;
+    if (!f) { this.sinMando = 0; this.mandoVisto = true; return; }
+    if (!this.mandoVisto || this.esperaMovil || this.sinMando === null) return;
+    if (ph === 'intro' || ph === 'end' || this.paused || h.panelEl || this.replay || h.menuEl?.classList.contains('on')) return;
+    // (con el reloj de verdad, no con el del juego: en un dispositivo lento, el del juego va más despacio)
+    const n = performance.now(); this.sinMando ||= n; if (n - this.sinMando < 1200) return;   // (un corte de un momento, que vuelve solo, no para nada)
+    this.sinMando = null; this.esperaMovil = true; this.paused = true; this.resetStick?.(); this.input.charge = null; this.voz?.calla();
+    PAD.espera(this.dos ? splitName(this.names[f === 2 ? 'rival' : 'you']).name : '').then((ha) => { this.esperaMovil = false; if (!this.active) return; this.paused = false; if (!ha) h.abreMenu(true); });
+  }
   // el vigía: lo que podría dejar el partido parado sin que se vea por qué, en un móvil donde no se puede mirar (en
   // octubre de 2026 se quedó bloqueado en el iPhone, en el Labrit, tras un tanto y sin ningún error). Una pausa sin menú,
   // ventana ni ficha; una repetición que no acaba; un golpe cargado que no se suelta; los mandos escondidos en pleno juego;
   // una ventana que ya no está. Lo arregla y lo apunta, con el estado, para el informe (window.__errors)
   vigia(dt) {
+    this.miraMando();
     const V = this.vig ||= { pausa: 0, repe: 0, carga: 0, mandos: 0 }, h = this.hud, g = this.game, I = this.input; if (!h || !g) return;
     const apunta = (que) => { try { (window.__errors ||= []).push(`pelota parada: ${que} · ${g.phase} · ${JSON.stringify(this.estado())}`.slice(0, 300)); } catch (e) { /* nada */ } };
     if (h.panelEl && !h.panelEl.isConnected) { apunta('ventana perdida'); h.panelEl = null; h.root.classList.remove('paneled'); }
     const menu = h.menuEl?.classList.contains('on');
-    V.pausa = this.paused && !menu && !h.panelEl && !this.fichaOpen && !this.rotando ? V.pausa + dt : 0;   // (rotando: la tarjeta del rey de la pista, reyRota)
+    V.pausa = this.paused && !menu && !h.panelEl && !this.fichaOpen && !this.rotando && !this.esperaMovil ? V.pausa + dt : 0;   // (rotando: la tarjeta del rey de la pista, reyRota)
     if (V.pausa > 1.5) { V.pausa = 0; apunta('pausa sin menú'); this.paused = false; this.menuPausa = false; }
     // (el rey de la pista: ni la tarjeta del cambio de rival se queda puesta, ni el motor retenido sin un cambio pendiente)
     V.rota = this.rotando && !menu ? (V.rota || 0) + dt : 0;
@@ -2668,7 +2697,8 @@ export class PelotaMatch {
         // (y si esos tantos se han perdido igual, dice eso: con qué te los gana o dónde fallas; botillero.js, porQuePierdes)
         // (22 dic 2026: y ya no solo en las malas rachas, ni parando el juego para ir a hablar con él —el autor: «no quiero que hagas esa parada… alguna
         // burbuja de conversación justo antes del saque… que los comentarios estén mejor»—: una frase por lo que acaba de pasar, botillero.js, apunte)
-        if (g.mode === 'match' && !e.final) { this.malos = e.winner === 'you' ? 0 : (this.malos || 0) + 1; this.buenos = e.winner === 'you' ? (this.buenos || 0) + 1 : 0;
+        // (en el uno contra uno, no: la pantalla es de los dos y solo le aconsejaría a uno)
+        if (g.mode === 'match' && !e.final && !this.dos) { this.malos = e.winner === 'you' ? 0 : (this.malos || 0) + 1; this.buenos = e.winner === 'you' ? (this.buenos || 0) + 1 : 0;
           if (e.winner === 'you') this.malosPor = []; else { let c = ''; try { c = porQuePierdes(e.call, g.rally); } catch (er) { /* sin causa */ } (this.malosPor ||= []).push(c); }
           this.peorDif = Math.min(this.peorDif ?? 0, g.score.you - g.score.rival);
           try { const ap = apunte({ gano: e.winner === 'you', call: e.call, R: g.rally, sc: g.score, target: g.target, buenos: this.buenos, malos: this.malos, causas: this.malosPor, peorDif: this.peorDif, enYo: g.players.you?.en, enEl: g.players.rival?.en,
@@ -2707,7 +2737,8 @@ export class PelotaMatch {
         // (si el tanto lo pierdes tú, o tu pareja, con un fallo, chapa, fuera, falta o pasa, la grada abuchea en vez de aplaudir;
         // solo en el partido, no entrenando ni en los retos. El autor, 17 de noviembre de 2026)
         const limpio = e.call === 'bote' || e.call === 'tanto' || !t.calls[e.call];
-        A.point(limpio, e.winner === 'you', e.final, Math.min(1, Math.max(0, ((this.rallyN || 0) - 3) / 8) + (this.golpazo ? 0.35 : 0)), g.mode === 'match' && !limpio && e.winner !== 'you');
+        // (en el uno contra uno, la grada es de los dos: el mismo aplauso y ningún abucheo)
+        A.point(limpio, e.winner === 'you' || !!this.dos, e.final, Math.min(1, Math.max(0, ((this.rallyN || 0) - 3) / 8) + (this.golpazo ? 0.35 : 0)), g.mode === 'match' && !this.dos && !limpio && e.winner !== 'you');
         // (LA REPETICIÓN, SOLO DE LOS TANTOS MUY BUENOS Y CON CORTINILLA —23 dic 2026; el autor: «Si el tanto es muy bueno hay una repetición con
         // animación de entrada y salida»—. Antes se repetía cada tanto, y la repetición entraba y salía de golpe. Cuáles, tantoMuyBueno; la cortinilla,
         // en tick y en stepReplay. En las pruebas automáticas, solo con window.__repe, que además la pone en cada tanto)
@@ -3030,7 +3061,7 @@ export class PelotaMatch {
       if (lat > -0.45) base = base.replace(/L$/, '') + 'L';
     }
     const iz = base.endsWith('L') ? 'L' : '';
-    const aDcha = gancho || (c.aire && quiereGancho(aim, c.y, c.x, who === 'you' && !this.game?.autoplay));   // (y la de la pared izquierda, de aire: game.js, quiereGancho)
+    const aDcha = gancho || (c.aire && quiereGancho(aim, c.y, c.x, !!this.game?.hum?.(who)));   // (y la de la pared izquierda, de aire: game.js, quiereGancho)
     // (la cortada es de derecha; junto a la pared, de izquierda —golpe normal de izquierda, que de cortada de izquierda no hay gesto—: enPared)
     // (Y SU GESTO, SOLO HASTA EL PECHO —25 dic 2026, la revisión golpe a golpe; tools/prueba-posturas.mjs, P12—. El gesto de la cortada pega a 74 cm del
     // suelo, con las piernas dobladas. Con la pelota por la cabeza —1,5 a 1,7 m: una de cada ocho cortadas del partido— el pelotari se quedaba en cuclillas con
@@ -3061,13 +3092,16 @@ export class PelotaMatch {
   // a menos de dos décimas manda el juego—, y la máquina que ya la ha visto venir mira hasta 1,3 s en vez de 1. SIN=__citaSeca, como antes)
   // (hueco: esta imagen el cuerpo va de memoria, o mira más allá del segundo: lo que viene preparando no rejuvenece con eso —prepAnt, más abajo—)
   citaDe(who) { const g = this.game, k = g.phase + ':' + (g.rally?.hits || 0), M = (this.citaM ||= {})[who] ||= { tc: null, cp: null, t: -9, k: '' };
-    const hace = g.clock - M.t, vista = !globalThis.__citaSeca && M.k === k && M.tc != null && hace >= 0 && hace < CITA_MEM, maquina = who !== 'you' || g.autoplay;
+    const hace = g.clock - M.t, vista = !globalThis.__citaSeca && M.k === k && M.tc != null && hace >= 0 && hace < CITA_MEM, maquina = !g.hum(who);
     let tc = g.contactoEn(who, vista && maquina ? 1.3 : 1); M.at = this.t; M.hueco = false;
     if (tc != null) { M.tc = tc; M.cp = g.contactoP; M.t = g.clock; M.k = k; M.hueco = tc > 1; }
     else if (vista && g.phase === 'rally' && M.tc - hace > 0.2) { tc = M.tc - hace; g.contactoP = M.cp; M.hueco = true; }
     return tc; }
   // (el golpe que prepara: tú, con el botón que mantienes —o el que soltaste y aún espera la pelota— y hacia donde apuntas; la
   // máquina, con el golpe que ya ha decidido, game.js planDe. Desde donde estará al tocarla)
+  // (lo que pulsa cada persona: la del móvil del segundo, en el uno contra uno; si no, la de siempre. EL CUERPO DE CADA JUGADOR ENSEÑA LO QUE PULSA EL SUYO —auditoría
+  // del 27 dic 2026—: en el uno contra uno, el del segundo se movía como el de la máquina —armaba un golpe inventado y lo soltaba al llegar la pelota, sin haber pulsado—)
+  entraDe(who) { return who === 'rival' && this.dos ? this.input2 : this.input; }
   armaPara(who, P, cp, tc) {
     // (de cara al frontis, como pegará —se planta antes del golpe—, y no hacia donde corre ahora: corriendo de lado o hacia el fondo, la
     // pelota le quedaba «a la izquierda» o «a la derecha» según la carrera y el golpe que preparaba cambiaba de mano a medio armar —medido
@@ -3076,7 +3110,7 @@ export class PelotaMatch {
     // pasado de largo y la pelota «al otro lado»)
     const g = this.game, th = Math.min(tc, 0.35), Pf = { x: P.x + (P.vx || 0) * th, z: P.z + (P.vz || 0) * th, yaw: Math.PI };
     let req = false, aim = null, gancho = false;
-    if (who === 'you' && !g.autoplay) { const I = this.input, k = I.charge?.kind; const suelto = (P.swing || 0) > 0; req = I.charge ? (k === 'drop' ? 'dejada' : k === 'cut' ? 'cortada' : false) : suelto ? P.dropReq || false : false; aim = I.charge ? I.lastAim : suelto ? P.aim : null; }   // (sin pulsar ni golpe soltado —solo colocándose—, ni el botón ni la puntería del golpe de antes)
+    if (g.hum(who)) { const I = this.entraDe(who), k = I.charge?.kind; const suelto = (P.swing || 0) > 0; req = I.charge ? (k === 'drop' ? 'dejada' : k === 'cut' ? 'cortada' : false) : suelto ? P.dropReq || false : false; aim = I.charge ? I.lastAim : suelto ? P.aim : null; }   // (sin pulsar ni golpe soltado —solo colocándose—, ni el botón ni la puntería del golpe de antes)
     else { const s = g.planDe?.(who); if (s) { req = s.drop === 'cortada' ? 'cortada' : s.drop ? 'dejada' : false; aim = s.aim; gancho = !!s.gancho; } }   // (la dejada de la máquina es drop: true)
     return this.golpeQue(who, Pf, { x: cp.x, y: cp.y, z: cp.z, aire: cp.bn === 0 }, { aim, req, gancho });
   }
@@ -3095,7 +3129,7 @@ export class PelotaMatch {
     if (e && P) { const req = e.shot === 'cortada' || e.req === 'cortada' ? 'cortada' : e.shot === 'dejada' ? 'dejada' : false;
       // (de qué lado le queda, de cara al frontis, como pega y como lo preparó: armaPara. 10 dic 2026)
       const Pc = { x: P.x, z: P.z, yaw: Math.PI };
-      let g = e.shot === 'gancho' ? ganchoMano(e.y, this.armaDe?.[who]) : this.golpeQue(who, Pc, { x: e.x, y: e.y, z: e.z, aire: !!e.volea }, { req, aim: this.game.aimDe?.(who) || (who === 'you' ? P.aim : null), recien: !e.volea && e.y < 0.4 && this.t - (this.botaT ?? -9) < 0.1 });
+      let g = e.shot === 'gancho' ? ganchoMano(e.y, this.armaDe?.[who]) : this.golpeQue(who, Pc, { x: e.x, y: e.y, z: e.z, aire: !!e.volea }, { req, aim: this.game.aimDe?.(who) || (who === 'you' || this.game.hum(who) ? P.aim : null), recien: !e.volea && e.y < 0.4 && this.t - (this.botaT ?? -9) < 0.1 });
       // (el pelotari nuevo: si preparó uno de la misma familia, ese —el armado y el golpe, el mismo—. De bote —derecha, izquierda,
       // sotamano, golpe alto—, el que preparó aunque la pelota le llegue un poco más alta, más baja o más al otro lado de lo que
       // parecía: la mano llega igual a ella y el golpe no cambia en el último instante; de aire, igual entre la volea y la sotamano de
@@ -3593,7 +3627,7 @@ export class PelotaMatch {
       // paseo; glbChar.js, Paseo)
       // (giro: con él la cabeza va por delante del cuerpo —glbChar.js, headYaw—. En el saque y entre tantos, también lo que le falta por
       // girar: primero mira adonde va y luego se vuelve el cuerpo, como cualquiera —17 dic 2026, «más rápido y orgánico»—)
-      const st = { giro: (P.yawV || 0) + (P.giraVivo ? (P.yawErr || 0) * 1.5 : 0), bola: this.court?.ball || null, paredes, speed: CE && this.cere?.manos ? (CE.v || 0) : Math.max(PV.speed || 0, S.v), back, paseo: !!(CE || CH || S.anda), esprint: !!(who === 'you' && !g.autoplay ? P.esprint : P.sprint), act: P.act, actT: P.actT, wind, swing: swingAge < 0.4 ? swingAge / 0.4 : -1,
+      const st = { giro: (P.yawV || 0) + (P.giraVivo ? (P.yawErr || 0) * 1.5 : 0), bola: this.court?.ball || null, paredes, speed: CE && this.cere?.manos ? (CE.v || 0) : Math.max(PV.speed || 0, S.v), back, paseo: !!(CE || CH || S.anda), esprint: !!(g.hum(who) ? P.esprint : P.sprint), act: P.act, actT: P.actT, wind, swing: swingAge < 0.4 ? swingAge / 0.4 : -1,
         // (y al acabar el partido, el que gana celebra donde está antes de darse la mano: manosFin, espera)
         // (y por parejas, que no hay apretón, mientras llega el resultado)
         brazos: g.phase === 'end' || !!g.finalPoint,   // (al ganar el partido, los dos brazos en alto)
@@ -3612,7 +3646,7 @@ export class PelotaMatch {
       // la fuerza… me falta fluidez y limpieza»)
       else if (turn && g.contactoEn && !this.replay) {
         const tc = this.citaDe(who); st.tc = tc;
-        st.preOk = tc != null && (who !== 'you' || g.autoplay || g.phase === 'servePrep' || (P.swing || 0) > 0);
+        st.preOk = tc != null && (!g.hum(who) || g.phase === 'servePrep' || (P.swing || 0) > 0);
         // (el golpe que se prepara, el del sitio donde la va a tocar: de qué lado y a qué altura le llegará, con él ya allí.
         // Antes se miraba dónde estaba la pelota en ese momento y a veces armaba con una mano y pegaba con la otra)
         const cp = tc != null && g.phase === 'rally' && g.contactoP;
@@ -3637,30 +3671,30 @@ export class PelotaMatch {
       // la jugada: armaPara. El saque y su primer golpe siguen con lo suyo)
       // (y tú, esperando el saque del otro, también: al pulsar, el golpe entero al aire. El autor, 17 dic 2026: «que cuando pulsemos el botón
       // de cualquier golpeo el pelotari golpee. Haga el movimiento del golpeo»)
-      const tuyoLibre = who === 'you' && !g.autoplay && g.phase === 'serveWait' && g.serverP?.() !== 'you';
+      const humano = g.hum(who), IN = this.entraDe(who), tuyoLibre = humano && g.phase === 'serveWait' && g.serverP?.() !== who;
       // (y recién sacado tú, con la pelota yendo al rival: si pulsas, también —antes esos instantes eran solo del saque y el botón no hacía nada—)
-      const pulsaTu = who === 'you' && !g.autoplay && (!!this.input.charge || (st.swing ?? -1) >= 0);
+      const pulsaTu = humano && (!!IN.charge || (st.swing ?? -1) >= 0);
       if (side.rig?.char?.golpes && !this.replay && (g.phase === 'rally' || tuyoLibre) && !cam && !P.est && !(g.rally?.serve && (g.rally.hits || 0) <= 1 && g.serverP?.() === who && !pulsaTu)) {
         let prep = null, coloca = false, carga = false, tcCarga = null;
         // (TÚ, PULSANDO SIN QUE LA PELOTA SEA TUYA —el rival la tiene o aún no ha sacado—: el golpe del botón, al aire, a tu derecha y a la altura
         // de la cintura —armaPara: la cortada, la dejada o el golpe según el botón y el joystick—; arma mientras mantienes y pega al soltar.
         // Antes no armaba nada y al soltar el golpe salía desde el impacto, a medias)
-        if (!turn && who === 'you' && !g.autoplay && this.input.charge && !g.camara) {
+        if (!turn && humano && IN.charge && !g.camara) {
           prep = this.armaPara(who, P, { x: P.x + 0.35, y: 0.95, z: P.z - 0.35, bn: 1 }, 0.4); carga = true; }
         if (turn) {
-          const tuya = who === 'you' && !g.autoplay, tc = st.tc, b = g.ball.p;
+          const tuya = humano, tc = st.tc, b = g.ball.p;
           // (tú, si aún no llegas a ella, el golpe del sitio donde la vas a encontrar —interceptFor—, no del de la pelota ahora. El
           // autor, 8 dic 2026, noche: «cuando tú ya presiones el botón, el pelotari ya se arma dependiendo qué golpeo va a hacer… según
           // la lógica del juego, la posición del pelotari, tienes que intuir qué golpe va a realizar». Con la pelota aún en el aire,
           // armaba según su altura de ese momento y, al llegar, el golpe era otro: se cambiaba en el contacto, sin armado)
           // (Y SIN PULSAR TAMPOCO —10 dic 2026; el autor: «que el pelotari intuya el movimiento para colocarse y preparar el golpe»—: si aún
           // no la tiene a tiro con su carrera de ahora —contactoEn—, el sitio donde se va a encontrar con ella, para colocarse ya mientras va)
-          const ic = tc == null && tuya ? g.interceptFor?.('you', 6.8, 0.1) : null;
-          const cp = g.contactoP && tc != null ? g.contactoP : ic ? { x: ic.x, y: ic.y, z: ic.z - 0.25, bn: ic.air ? 0 : 1 } : tuya && this.input.charge ? { x: b.x, y: Math.max(0.8, b.y), z: b.z, bn: g.rally?.bounces ? 1 : 0 } : null;
+          const ic = tc == null && tuya ? g.interceptFor?.(who, 6.8, 0.1) : null;
+          const cp = g.contactoP && tc != null ? g.contactoP : ic ? { x: ic.x, y: ic.y, z: ic.z - 0.25, bn: ic.air ? 0 : 1 } : tuya && IN.charge ? { x: b.x, y: Math.max(0.8, b.y), z: b.z, bn: g.rally?.bounces ? 1 : 0 } : null;
           // (la máquina, desde 1,1 s antes de tocarla —antes 0,8—: le da tiempo a colocarse, armar entero y sostenerlo un instante, que se
           // vea. El autor, 8 dic 2026, noche: «tenemos que ver perfectamente todo el movimiento del pelotari, cómo arma la postura, cómo
           // ejecuta el golpeo»)
-          const quiere = tuya ? !!this.input.charge || (P.swing || 0) > 0 : tc != null && tc < 1.35;   // (1,35: lo que mira la máquina que ya la ha visto venir, citaDe; la primera vez, un segundo)
+          const quiere = tuya ? !!IN.charge || (P.swing || 0) > 0 : tc != null && tc < 1.35;   // (1,35: lo que mira la máquina que ya la ha visto venir, citaDe; la primera vez, un segundo)
           // (y tú, sin haber pulsado, cuando la pelota ya viene a ti: tu pelotari se coloca para el golpe que le toca —de qué lado y a qué
           // altura—, sin armar el brazo; al pulsar, arma desde ahí. El autor: «que el propio pelotari intuya qué posición va a adoptar
           // para ese golpeo, más o menos por la posición en la cancha»)
@@ -3671,9 +3705,9 @@ export class PelotaMatch {
           // fluidez de los golpes». Medido con un jugador que suelta en el momento justo: el brazo bajaba al primer instante a su alcance
           // —contactoEn— y se quedaba quieto en el impacto una o dos décimas esperando a que soltaras; soltando una décima tarde, pegaba al
           // aire y la pelota salía después)
-          carga = tuya && !!this.input.charge && !((P.swing || 0) > 0);
+          carga = tuya && !!IN.charge && !((P.swing || 0) > 0);
           // (y para cuándo armar: el momento justo —idealAt, el de bote o el de aire según dónde la vaya a tocar—, que es cuando sueltas si vas bien)
-          if (carga) { const ia = g.players.you?.idealAt, id = cp?.bn === 0 ? ia?.v ?? ia?.b : ia?.b ?? ia?.v; tcCarga = id != null && id - g.clock > 0 ? id - g.clock : null; }
+          if (carga) { const ia = P.idealAt, id = cp?.bn === 0 ? ia?.v ?? ia?.b : ia?.b ?? ia?.v; tcCarga = id != null && id - g.clock > 0 ? id - g.clock : null; }
           if (cp && (quiere || coloca)) prep = this.armaPara(who, P, cp, tcC ?? 0.5);
           // (Y LO PREPARADO, FIRME: el que ya prepara se queda mientras la jugada siga siendo la misma —del mismo tipo, o de bote los dos, o
           // de aire los dos, como al pegar en swingAnim— y la pelota no se le vaya claramente al otro lado (más de 30 cm). Medido con un
@@ -3809,7 +3843,7 @@ export class PelotaMatch {
       // Mientras se lee, el descanso espera; al cerrarla, se levantan y vuelven al saque. Si no, en el aviso grande)
       // (y con tu botillero ya delante: llega andando, game/fronton.js, que lo apunta en userData.llegado; si no hay figura
       // o tarda, a los seis segundos)
-      if (!D.dicho && D.sit.you != null && !this.paused && !this.hud.menuEl?.classList.contains('on') && !this.hud.panelEl && g.phase === 'descanso' && D.fin == null && this.t - D.sit.you > DESC.consejo && (this.botLlegado() || this.t - D.sit.you > 6)) { D.dicho = true;
+      if (!this.dos && !D.dicho && D.sit.you != null && !this.paused && !this.hud.menuEl?.classList.contains('on') && !this.hud.panelEl && g.phase === 'descanso' && D.fin == null && this.t - D.sit.you > DESC.consejo && (this.botLlegado() || this.t - D.sit.you > 6)) { D.dicho = true;
         try { const rn = splitName(this.names.rival), A = pelotariArq(this.o.rivalStats || {}, rn.name, rn.town || this.o.town || '', false), c = consejo(g, A, this.lang, !!this.o.rival?.girl, this.dichosBot ||= new Set(), !!this.o.final && !!this.o.camp, !!this.o.you?.girl);
           let abre = false; const fin = () => { if (D.charla) { D.charla = false; if (g.phase === 'descanso') this.finDesc = true; } };
           this.o.onEvent?.({ type: 'botillero', quien: c.quien, lineas: c.lineas, bien: c.bien, abre: () => { abre = true; D.charla = true; }, fin });
@@ -4349,6 +4383,7 @@ export class PelotaMatch {
       quita(this.sillasG); this.sillasG = null; this.desc = null; this.asientos = null; }
     this.finalFin?.(); this.dianaQuita(); this.quitaCestano();
     if (!this.active) return;
+    if (this.dos) PAD2.al = PAD2.vivo = null;
     this.active = false; setFeel(null); this.audio.stop(); this.voz?.calla(); this.voz?.buf?.clear();   /* (las frases descodificadas, fuera de la memoria: voz.js) */ this.cuerpo?.stop(); this.cuerpo = null; this.flyAbort?.(); this.saltaOff?.(); this.entra = null; this.endReplay(); this.tossOff?.(); this.cereOff?.(); if (this.cere?.chapa && this.chapa === this.cere.chapa) { this.cere.chapa.dispose(); this.chapa = null; } this.cere = null; this.court.setCuatro?.(false);
     removeEventListener('keydown', this.onKey, true); removeEventListener('keyup', this.onKey, true); removeEventListener('blur', this.onBlur); removeEventListener('pointerup', this.onPtrEnd, true); removeEventListener('pointercancel', this.onPtrEnd, true); removeEventListener('touchend', this.onTouchEnd, true); removeEventListener('touchcancel', this.onTouchEnd, true); document.removeEventListener('visibilitychange', this.onHide);
     this.hud.destroy(); this.court.hideBall();

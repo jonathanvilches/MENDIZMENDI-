@@ -715,7 +715,7 @@ export class PelotaGame {
     // tanto que gane quien lo pide —el que gana, saca: this.server—; y tras una pasa que se repite no hay parón: no se ha acabado el tanto)
     this.topeDescansos();
     if (this.mode === 'match' && !this.descanso && !this.repite) {
-      const quiere = (sd) => sd === this.server && this.descansos[sd] > 0 && (this.pedido[sd] || (sd === 'rival' && this.aiDescanso()));
+      const quiere = (sd) => sd === this.server && this.descansos[sd] > 0 && (this.pedido[sd] || (sd === 'rival' && !this.hum('rival') && this.aiDescanso()));
       const sd = quiere('you') ? 'you' : quiere('rival') ? 'rival' : null;
       if (sd) return this.startDescanso(sd);
     }

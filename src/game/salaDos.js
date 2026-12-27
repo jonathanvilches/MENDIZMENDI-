@@ -157,7 +157,7 @@ export function salaDos() {
   segundoMando(true, () => { if (unoAqui) rolDos(true); pinta(); }); rol();
   const vigia = setInterval(pinta, 700);
   return new Promise((res) => {
-    const fin = (v) => { clearInterval(vigia); removeEventListener('keydown', tecla, true); lgFuera(r); if (!v) { rolDos(false); } res(v); };
+    const fin = (v) => { clearInterval(vigia); removeEventListener('keydown', tecla, true); lgFuera(r); if (!v) segundoMando(false); res(v); };
     const tecla = (e) => { if ([...document.querySelectorAll('.lg-root:not(.out)')].at(-1) !== r) return; if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); fin(null); } };
     addEventListener('keydown', tecla, true);
     r.addEventListener('click', (e) => {

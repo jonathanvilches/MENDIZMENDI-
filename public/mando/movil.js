@@ -346,7 +346,7 @@ function pinta() {
     // (solo su nombre: el móvil es un mando, la explicación está en la pantalla del ordenador)
     const x = document.createElement('button'); x.textContent = t;
     x.className = (p ?? !n) ? 'prim' : CIERRA.test(t) ? 'cierra' : ''; x.classList.toggle('on', !!on);
-    E.appendChild(x); enlaza(x, { t: 'esp', n, d: 1 }, { t: 'esp', n, d: 0 });
+    E.appendChild(x); enlaza(x, { t: 'esp', n, k: t, d: 1 }, { t: 'esp', n, k: t, d: 0 });   // (k: cómo se llama, para que el ordenador pulse ese y no el que ocupe su número)
   });
   $('#jugar').classList.toggle('hide', !C.jugar || !!esp.length);
   estado(); coloca();
