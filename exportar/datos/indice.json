@@ -344,7 +344,7 @@
  {
   "fuente": "src/data/eu-mas.js",
   "json": "eu-mas.json",
-  "kb": 293,
+  "kb": 294,
   "exporta": [
    "EU_MAS",
    "EU_ROLES",
@@ -357,7 +357,7 @@
  {
   "fuente": "src/data/eu-mas.json",
   "json": "eu-mas.json",
-  "kb": 282,
+  "kb": 283,
   "exporta": [
    "Abeto",
    "Acebo",
