@@ -6,7 +6,11 @@
 // la anterior (.sigue); tiene() dice si están grabadas todas antes de empezar. Sin ninguna grabación de esa frase, no
 // se dice nada. Una frase cada vez: si llega otra mientras habla, espera, y solo la última. Mientras habla, la música
 // baja a un tercio para que no lo tape (audio.js, voz) y vuelve al acabar.
-const CLIPS = import.meta.glob('../assets/voz/*/*/*.mp3', { query: '?url', import: 'default' });
+// (LAS DIRECCIONES, TODAS JUNTAS —27 dic 2026—: cada frase tenía su propio archivo de una línea con la dirección de su mp3 —1.779 archivos—, y la primera vez que se abría
+// el juego se pedían todos, seis a la vez, mientras cargaba el partido. En la web compilada van dentro de este mismo; sin compilar, como antes: el servidor de desarrollo
+// los pediría uno a uno)
+const CLIPS = import.meta.env.DEV ? import.meta.glob('../assets/voz/*/*/*.mp3', { query: '?url', import: 'default' }) : import.meta.glob('../assets/voz/*/*/*.mp3', { eager: true, query: '?url', import: 'default' });
+const direccion = async (L) => (typeof L === 'function' ? L() : L);
 const clip = (voz, lang, id) => CLIPS[`../assets/voz/${voz}/${lang}/${id}.mp3`];
 const otra = (v) => (v === 'hombre' ? 'mujer' : 'hombre');
 
@@ -64,7 +68,7 @@ export class Voz {
   // frase de Miren y la de Iñaki quedaba un hueco)
   carga(L, ctx) {
     let p = this.buf.get(L);
-    if (!p) { p = L().then(url => fetch(url)).then(r => r.arrayBuffer()).then(a => new Promise((res, rej) => { const q = ctx.decodeAudioData(a, res, rej); if (q?.then) q.then(res, rej); })); if (this.buf.size >= TOPE) this.buf.delete(this.buf.keys().next().value); this.buf.set(L, p); p.catch(() => this.buf.delete(L)); }
+    if (!p) { p = direccion(L).then(url => fetch(url)).then(r => r.arrayBuffer()).then(a => new Promise((res, rej) => { const q = ctx.decodeAudioData(a, res, rej); if (q?.then) q.then(res, rej); })); if (this.buf.size >= TOPE) this.buf.delete(this.buf.keys().next().value); this.buf.set(L, p); p.catch(() => this.buf.delete(L)); }
     return p;
   }
   async grabada(L, c) {

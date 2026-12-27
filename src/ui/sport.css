@@ -242,7 +242,7 @@ img.pf-az { background-repeat: no-repeat; background-size: 100% 100%; background
      de cualidades caía sobre el filo de dentro de la punta del escudo; el autor: «las características de cada jugador dentro de
      la card es como si se salieran de las cards») */
   .gx-card .gx-st.s6 b { font-size: max(12px, calc(100cqw * .086)); }
-  .gx-card .gx-st.s6 small { font-size: max(11px, calc(100cqw * .07)); color: var(--ac); }
+  .gx-card .gx-st.s6 small { font-size: max(11px, calc(100cqw * .07)); }
   .gx-card:not(.mini):not(.lock) .gx-pie { bottom: calc(var(--w) * .2); }
 }
 /* (en una de menos de 110 px el escudo no se distingue: la columna se queda con la media, el puesto y el arquetipo; y en una

@@ -11,24 +11,27 @@ const ASSETS = 'herrizherri-assets';
 const VIEJO = ['mend', 'imendiz-'].join('');
 const KEEP = new Set(__FILES__);   // los archivos de assets/ de esta versión (lo pone vite.config.js)
 const name = (url) => new URL(url).pathname.split('/').pop();
-// al instalarse guarda la página y lo imprescindible para arrancar (código, estilos y fuentes; unos 2,5 MB): así el
-// juego abre sin conexión desde la primera visita. Modelos, texturas y sonidos se guardan según se usan.
+// al instalarse guarda solo la página. Lo demás que hace falta para arrancar sin conexión —código, estilos y fuentes, y lo que la página ya ha bajado antes de
+// que este trabajador estuviera puesto— se guarda cuando el juego lo pide, ya abierto (main.js, mensaje «guarda»). Modelos, texturas y sonidos, según se usan.
+// (27 dic 2026: se guardaba todo el código al instalar, 1.966 archivos y 13 MB, justo mientras el móvil cargaba el juego por primera vez; y a quien abre Herri Pilota
+// se le bajaba también el de los pueblos, el fútbol y los minijuegos de Herriz Herri: SOLO_HERRIZ, que ahora se baja si se usa)
 self.addEventListener('install', (e) => {
   self.skipWaiting();
   e.waitUntil((async () => {
     // (cada una por su cuenta: con addAll, si faltaba una no se guardaba ninguna; pilota.html, Herri Pilota)
     await caches.open(CACHE).then(c => Promise.all(['./', './manifest.webmanifest', './herriz-herri/', './herriz-herri/manifest.webmanifest', './herri-pilota/', './herri-pilota/manifest.webmanifest'].map(u => c.add(u).catch(() => {})))).catch(() => {});
-    const a = await caches.open(ASSETS);
-    // (si ya está en la caché de una versión anterior, se copia en vez de volver a descargarlo)
-    // (DE SEIS EN SEIS, NO TODO A LA VEZ —23 dic 2026; el autor, con el juego recién añadido a la pantalla de inicio del iPhone: «al cargar… va
-    // súper lento todo»—: son casi 2.000 archivos de código —12 MB—, y se pedían todos de golpe justo mientras el juego baja sus modelos y sus
-    // imágenes para arrancar; con la caché vacía —una instalación nueva— competían con él por la conexión. Ahora, como mucho seis a la vez)
-    const cola = [...KEEP].filter(f => /\.(js|css|woff2)$/.test(f)); let i = 0;
-    const uno = async () => { while (i < cola.length) { const u = new URL('./assets/' + cola[i++], self.location).href;
-      try { if (await a.match(u)) continue; const hit = await caches.match(u); if (hit) await a.put(u, hit); else await a.add(u); } catch (er) { /* la siguiente */ } } };
-    await Promise.all(Array.from({ length: 6 }, uno));
   })());
 });
+const SOLO_HERRIZ = new Set(__SOLO_HERRIZ__);
+let marcha = null;
+const guarda = ({ juego, ya = [] }) => (marcha ||= (async () => {
+  const a = await caches.open(ASSETS), mio = (u) => { try { const x = new URL(u); return x.origin === location.origin && x.pathname.includes('/assets/') && KEEP.has(name(u)); } catch (e) { return false; } };
+  const cola = [...ya.filter(mio), ...[...KEEP].filter(f => /\.(js|css|woff2)$/.test(f) && !(juego === 'pilota' && SOLO_HERRIZ.has(f))).map(f => new URL('./assets/' + f, self.location).href)]; let i = 0;
+  // (de cuatro en cuatro: por detrás, sin quitarle la conexión al juego; y lo que esté en la caché de una versión anterior, copiado en vez de bajado otra vez)
+  const uno = async () => { while (i < cola.length) { const u = cola[i++]; try { if (await a.match(u)) continue; const hit = await caches.match(u); if (hit) await a.put(u, hit); else await a.add(u); } catch (er) { /* la siguiente */ } } };
+  await Promise.all(Array.from({ length: 4 }, uno));
+})().finally(() => { marcha = null; }));
+self.addEventListener('message', (e) => { if (e.data?.t === 'guarda') e.waitUntil(guarda(e.data)); });
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
     const keep = await caches.open(ASSETS);

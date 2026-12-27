@@ -3,6 +3,7 @@
 //  R1 · con red: se abre, se juega el principio de un partido libre y se vuelve; el trabajador queda puesto;
 //  R2 · sin red: se vuelve a abrir la dirección del juego —la de siempre, no la que estaba abierta—, sale la portada, se llega al menú y se empieza otro partido;
 //  R3 · sin red, el mando del móvil lo dice con palabras y no se queda «preparando» para siempre;
+//  R5 · la primera visita no baja cientos de archivos de más por detrás;
 //  R4 · y lo que no se haya bajado nunca —otro frontón— no deja la pantalla colgada: o se juega, o lo dice y se vuelve al menú.
 // (Con «localhost» y no 127.0.0.1: el juego solo pone al trabajador con https o en localhost.) Acaba con «mal []» y «errores []».
 import { chromium } from 'playwright-core'; import fs from 'node:fs';
@@ -19,7 +20,11 @@ try {
   let p = await abre(); await p.goto(BASE + '/herri-pilota/', { timeout: 120000 }); await alMenu(p); await p.evaluate(() => document.querySelector('.pm-pant [data-a=libre]').click()); await juega(p); console.log('  R1 con red: partido empezado');
   const sw = await p.evaluate(async () => { const r = await Promise.race([navigator.serviceWorker?.ready, new Promise(s => setTimeout(() => s(null), 60000))]); return r ? r.active?.state : 'no hay'; }); console.log('  R1 trabajador:', sw); if (sw !== 'activated' && sw !== 'activating') M(`R1 el trabajador que guarda el juego no queda puesto (${sw})`);
   // (lo que aún esté guardando: hasta que deje de crecer)
-  let n0 = -1; for (let k = 0; k < 40; k++) { const n = await p.evaluate(async () => { let n = 0; for (const c of await caches.keys()) n += (await (await caches.open(c)).keys()).length; return n; }); if (n === n0 && k > 3) break; n0 = n; await p.waitForTimeout(1500); } console.log('  R1 archivos guardados:', n0); await p.close();
+  let n0 = -1; await p.waitForTimeout(9500); for (let k = 0; k < 40; k++) { const n = await p.evaluate(async () => { let n = 0; for (const c of await caches.keys()) n += (await (await caches.open(c)).keys()).length; return n; }); if (n === n0 && n > 60 && k > 3) break; n0 = n; await p.waitForTimeout(1500); } console.log('  R1 archivos guardados:', n0);
+  // (R5: ni de golpe ni de más: a quien abre Herri Pilota no se le baja el código de los pueblos, el fútbol y los minijuegos de Herriz Herri; eran 1.966 archivos, 13 MB)
+  { const R = await p.evaluate(async () => { let n = 0; for (const c of await caches.keys()) for (const r of await (await caches.open(c)).keys()) if (/\.js$/.test(new URL(r.url).pathname)) n++; return n; }); console.log(`  R5 código guardado de antemano: ${R} archivos`); if (R > 400) M(`R5 la primera visita guarda ${R} archivos de código: demasiadas peticiones para un móvil`); }
+  // (y sin la memoria del propio navegador, que taparía lo que el trabajador no ha guardado: otro día ya no está)
+  { const cdp = await ctx.newCDPSession(p); await cdp.send('Network.clearBrowserCache'); await cdp.detach(); } await p.close();
   // R2
   await ctx.setOffline(true); p = await abre(); await p.goto(BASE + '/herri-pilota/', { timeout: 60000 }).catch(e => M('R2 sin red, la dirección del juego no abre: ' + String(e.message).split('\n')[0]));
   await foto(p, '1-portada'); await alMenu(p); await foto(p, '2-menu'); await p.evaluate(() => document.querySelector('.pm-pant [data-a=libre]').click()); await juega(p); await p.waitForTimeout(1500); await foto(p, '3-partido'); console.log('  R2 sin red: portada, menú y partido'); await p.close();

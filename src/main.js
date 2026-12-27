@@ -501,7 +501,9 @@ async function boot() {
 // (no en la app de las tiendas: el juego va dentro y se actualiza con la tienda; su envoltura nativa, web/nativo.js)
 if (typeof __TIENDA__ !== 'undefined' && __TIENDA__) import('./web/nativo.js').then(m => m.arranca()).catch(e => console.warn('app', e));
 else if (typeof __WEB__ !== 'undefined' && __WEB__ && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(e => console.warn('service worker', e)));
+  // (y, con el juego ya abierto y tranquilo, que guarde lo que hace falta para abrirlo sin conexión: el código y lo que la página ha bajado antes de que él estuviera)
+  const pide = async () => { const r = await navigator.serviceWorker.ready; r.active?.postMessage({ t: 'guarda', juego: PILOTA ? 'pilota' : 'herriz', ya: performance.getEntriesByType('resource').map(x => x.name).filter(u => u.includes('/assets/')).slice(0, 600) }); };
+  addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').then(() => setTimeout(() => pide().catch(() => {}), 9000)).catch(e => console.warn('service worker', e)); });
   watchUpdates();
 }
 boot().catch(e => {
