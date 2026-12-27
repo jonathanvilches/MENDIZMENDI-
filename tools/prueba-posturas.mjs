@@ -126,7 +126,7 @@ async function partida(semilla) {
           if (conBola > 20) { const a = W(w, 'RightArm'), e = W(w, 'RightForeArm'); saq.push({ w, k: saque, run: !!g.runUp, codo: a.y - e.y, d, bajo: h.y - bw.y }); } } else conBola = 0; }
       // (P19: dentro del mismo golpe —el mismo turno, sin haber pegado—, el gesto que se armaba se deshace y vuelve a armarse)
       for (const w of ['you', 'rival']) { const X = FA[w], R = g.rally, k = g.phase === 'rally' && R && R.turn === g.side(w) ? (R.hits || 0) : -1, ge = Ma.o[w].rig.char._ge, fa = ge && ge.n !== 'SaqueG' ? ge.fase : '';
-        if (k !== X.k) { X.k = k; X.armo = X.des = false; if (k >= 0) CP[w] = null; } if (k < 0) continue;
+        if (k !== X.k) { X.k = k; X.armo = X.des = false; if (k >= 0) CP[w] = null; } if (k < 0) continue; X.bot = R.bounces;
         { const tcw = Ma.recSt?.[w]?.tc; if (tcw != null && tcw < 0.06 && g.contactoP && g.players[w].cita != null) CP[w] = { x: g.contactoP.x, y: g.contactoP.y, z: g.contactoP.z }; }
         if (fa === 'arma' || fa === 'baja') { if (X.des) { falsos.push({ w, n: ge.n, cuadro }); X.des = false; } X.armo = true; } else if (X.armo && (fa === 'deshace' || !fa)) X.des = true; }
       for (const w of ['you', 'rival']) { const c = Ma.o[w].rig.char, ge = c._ge; let s = act[w];
@@ -139,7 +139,7 @@ async function partida(semilla) {
         s.L.push(f);
         // (la imagen en que pega: la primera de «sigue» o, si al golpe le faltaba un poco y aún lo está acabando —alcanza—, esa misma, no la de después: ahí la
         // pelota ya ha salido. 24 dic 2026: desde que el golpe va a compás con la pelota, le falta un pelo en uno de cada diez)
-        if (!s.imp && (ge.fase === 'sigue' || (ge.fase === 'baja' && ge.hecho && ge.alcanza != null))) { const pm = Ma.palmaGolpe(w), bw = grp.localToWorld(V().set(g.ball.p.x, g.ball.p.y, g.ball.p.z)); s.imp = { ...f, n: ge.n, i: s.L.length - 1, yB: g.ball.p.y, dist: pm ? pm.distanceTo(bw) : 9, vz: g.ball.v?.z, cita: CPd(w), cuadro, armo: s.L[Math.max(0, s.L.length - 14)].n }; } }
+        if (!s.imp && (ge.fase === 'sigue' || (ge.fase === 'baja' && ge.hecho && ge.alcanza != null))) { const pm = Ma.palmaGolpe(w), bw = grp.localToWorld(V().set(g.ball.p.x, g.ball.p.y, g.ball.p.z)); s.imp = { ...f, n: ge.n, i: s.L.length - 1, yB: g.ball.p.y, dist: pm ? pm.distanceTo(bw) : 9, vz: g.ball.v?.z, cita: CPd(w), cuadro, bot: FA[w].bot ?? -1, armo: s.L[Math.max(0, s.L.length - 14)].n }; } }
     }
     return { saq, marcha, pases, esperas, falsos, out: out.map(s => ({ w: s.w, imp: s.imp, tras: Math.min(...s.L.slice(Math.max(0, s.imp.i - 12), s.imp.i + 1).map(f => f.tras < -0.10 ? f.lat : 9)), tr: Math.max(...s.L.slice(Math.max(0, s.imp.i - 12), s.imp.i + 8).map(f => f.tr)), piA: s.L.slice(Math.max(0, s.imp.i - 5), s.imp.i + 1).map(f => f.pi) })), cuadro };
   }, { seg: SEG, N });
@@ -217,7 +217,13 @@ async function pecho() {
       { const ch = Ma.o[w].rig.char, ge0 = ch._ge, baja = (cuerpo, prep, shot, dx, y, z) => { P.z = z + 0.2; ch._ge = { n: cuerpo, fase: 'baja', t: 0.4, k: 1 }; pon(prep); Ma.swingAnim(w, { shot, x: P.x + dx, y, z, volea: false }); const q = Ma.golpeDe?.[w]; ch._ge = ge0; return q; };
         r.bajaDejada = baja('DejadaL', 'Dejada', 'dejada', 0.31, 0.47, 11.7); r.bajaAlto = baja('High', 'GanchoL', 'ancho', 0.32, 1.77, 17.7); r.bajaLejos = baja('DejadaL', 'Dejada', 'dejada', 0.6, 0.47, 11.7); }
       P.x = x0; P.z = z0; Ma.prepAnt[w] = pA; Ma.prepDe[w] = pD; if (Ma.golpeDe) Ma.golpeDe[w] = gD; if (Rr) Rr.serve = sv; return r; })();
-    return { out, firme, mem, raso }; }, { seg: +(process.env.SEG_PECHO || 100) });
+    // (P23: y preguntándoselo al juego: con la pelota a un metro por delante de la máquina y sin botar, ¿la tiene a mano? A 30 cm del suelo, no; a 80, sí; y botada, a 30, sí)
+    for (let i = 0; i < 3600 && (g.phase !== 'rally' || !g.rally); i++) { rt.elapsed += 1 / 60; rt.step(1 / 60, G, rt.input); if (Ma.hud?.panelEl) Ma.hud.closePanel?.(); if (Ma.replay) Ma.endReplay(); }   // (hasta que haya peloteo)
+    const mano = (() => { const R = g.rally; if (!R || g.phase !== 'rally') return null; const w = 'rival', P = g.players[w], b = g.ball.p, g0 = { x: b.x, y: b.y, z: b.z, bo: R.bounces, fr: R.front, tu: R.turn, sv: R.serve, est: P.est }, r = {};
+      const pon = (y, bo) => { b.x = P.x + 0.3; b.z = P.z - 0.9; b.y = y; R.bounces = bo; R.front = true; R.turn = g.side(w); R.serve = false; P.est = null; return g.hittable(w); };
+      r.aire30 = pon(0.3, 0); r.aire80 = pon(0.8, 0); r.bote30 = pon(0.3, 1);
+      b.x = g0.x; b.y = g0.y; b.z = g0.z; R.bounces = g0.bo; R.front = g0.fr; R.turn = g0.tu; R.serve = g0.sv; P.est = g0.est; return r; })();
+    return { out, firme, mem, raso, mano }; }, { seg: +(process.env.SEG_PECHO || 100) });
   await p.close(); return r;
 }
 const R = (await Promise.all(Array.from({ length: HILOS }, (_, i) => partida(i ? 1000 + i * 77 : 991)))), todos = R.flatMap(r => r.out).filter(s => new RegExp(RE).test(s.imp.n) && s.imp.dist < 1.0);   // (a más de un metro de la pelota no es un golpe: es el gesto al aire del que no llegó)
@@ -340,6 +346,14 @@ if (LOG) for (const s of todos.sort((a, c) => a.imp.n.localeCompare(c.imp.n))) c
     if (LOG) for (const s of L) console.log(`cae delante ${s.w} ${s.n.padEnd(9)} ${s.bote ? 'de bote' : 'de aire'} pelota ${s.yB.toFixed(2)} palma ${(s.dist * 100).toFixed(0)}`);
     console.log(`la que cae delante: ${L.length} forzadas, ${f.length} de aire a ras de suelo${f.length ? ' (a ' + f.map(s => s.yB.toFixed(2)).join(', ') + ' m; la mano, a ' + f.map(s => (s.dist * 100).toFixed(0)).join(', ') + ' cm)' : ''}`);
     if (L.length < 4) mal.push(`P21: solo ${L.length} pelotas forzadas que caen delante de la máquina: hacen falta 4`); else if (f.length) mal.push(`P21: la máquina le da de aire, a ras de suelo, a la pelota que iba a coger de bote: ${f.length} de ${L.length} (a ${f.map(s => s.yB.toFixed(2)).join(', ')} m del suelo; la mano, a ${f.map(s => (s.dist * 100).toFixed(0)).join(', ')} cm)`); }
+  // (P23: DE AIRE, LA MÁQUINA NO LE DA A RAS DE SUELO —27 dic 2026, la revisión golpe a golpe—. Quitada la de P21, seguían saliendo de 0 a 3 golpes de cada 400 con la
+  // mano a 56-138 cm de la pelota. Medido en casi mil golpes: todos eran de aire con la pelota por debajo de 60 cm —nueve de mil; de bote y a la altura de la volea,
+  // ni uno—. Al juego le valía cualquier altura dentro de su alcance. Aquí: en el partido, ningún golpe de aire por debajo de 55 cm; y preguntándoselo al juego, con
+  // la pelota sin botar a un metro de la máquina, a 30 cm del suelo no la tiene a mano y a 80 sí. Con el juego de antes fallan las dos. FLAGS=__aireRaso)
+  { const ras = R.flatMap(r => r.out).filter(s => s.imp.bot === 0 && s.imp.yB < 0.55), M = PE0?.mano; cuenta.P23 = ras.length;
+    if (LOG || ras.length) console.log(`de aire a ras de suelo, en el partido: ${ras.length}${ras.length ? ' (' + ras.map(s => `${s.w} ${s.imp.n} a ${s.imp.yB.toFixed(2)} m, la mano a ${(s.imp.dist * 100).toFixed(0)} cm`).join('; ') + ')' : ''}${M ? ' · a mano: ' + JSON.stringify(M) : ''}`);
+    if (ras.length) mal.push(`P23: la máquina le da de aire a la pelota a ras de suelo: ${ras.length} golpes (${ras.map(s => `${s.imp.n} a ${s.imp.yB.toFixed(2)} m, la mano a ${(s.imp.dist * 100).toFixed(0)} cm`).join('; ')})`);
+    if (PE0 && !M) mal.push('P23: no se pudo preguntar al juego si tiene a mano la pelota de aire'); else if (M && (M.aire30 || !M.aire80 || !M.bote30)) mal.push(`P23: lo que la máquina tiene a mano, a un metro: de aire a 30 cm ${M.aire30 ? 'sí' : 'no'} (tiene que ser no), de aire a 80 cm ${M.aire80 ? 'sí' : 'no'} y botada a 30 cm ${M.bote30 ? 'sí' : 'no'} (tienen que ser sí)`); }
   if (PE) { const v = PE.filter(s => /^(Hit|Cortada|Dejada)L?$/.test(s.n) && s.yB >= 0.84 && s.yB <= 1.35 && s.dist < 0.4), c = v.map(s => s.codo).sort((a, c2) => a - c2), med = c.length ? c[c.length >> 1] : 0; cuenta.P14 = c.filter(x => x < 95).length;
     if (LOG) for (const s of PE) console.log(`al pecho   ${s.w} ${s.n.padEnd(9)} pelota ${s.yB.toFixed(2)} palma ${(s.dist * 100).toFixed(0)} codo ${s.codo.toFixed(0)}`);
     console.log(`al pecho: ${v.length} golpes de ${PE.length} forzados, el codo a ${med.toFixed(0)}° de mediana (${c.map(x => x.toFixed(0)).join(' ')})`);
