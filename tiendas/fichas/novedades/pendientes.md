@@ -51,3 +51,4 @@ antes ya va dentro.
 - (publicación 226) El pelotari que espera la pelota para sacar ya está con los brazos caídos y las palmas hacia los muslos. En el sorteo, el juez echa la chapa hacia arriba y su mano ya no da saltos. Los jueces tienen mejor color de piel y, quietos, respiran en vez de balancearse.
 - (publicación 227) El súper golpe «al ancho» ya no se va fuera. El rival deja botar la pelota en vez de darle a ras de suelo, y nadie cambia de brazo en el último instante: menos golpes al aire. A la pelota muy baja se le da con la palma abierta.
 - (publicación 228) El rival ya no le da de aire a la pelota a ras de suelo, que era cuando daba el golpe al aire: la deja botar y le pega después.
+- (publicación 229) A la pelota baja, corriendo, se le da con el brazo estirado y la palma en la pelota (antes, con el codo encogido).
