@@ -1008,9 +1008,9 @@ function cssElige() {
 .ep2-mini{position:relative;flex:none;width:clamp(52px,13.6vh,72px);aspect-ratio:1;padding:0;border-radius:8px;border:0;--ep2-b:rgba(255,255,255,.18);background:linear-gradient(180deg,#43297e,#1d1040);overflow:hidden;cursor:pointer;color:#fff;transition:transform .15s}
 .ep2-mini:hover{transform:translateY(-2px)}
 .ep2-mini>img{position:absolute;left:50%;top:4%;width:120%;max-width:none;height:auto;translate:-50% 0;pointer-events:none}
-.ep2-mini::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--ep2-b);background:linear-gradient(180deg,rgba(12,5,30,.35),transparent 30%,transparent 55%,rgba(12,5,30,.45));pointer-events:none}
+.ep2-mini::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--ep2-b);background:linear-gradient(180deg,rgba(12,5,30,.35),transparent 30%,transparent 48%,rgba(12,5,30,.84));pointer-events:none}
 .ep2-mini>b{position:absolute;left:4px;top:3px;z-index:1;display:flex;font:800 12px/1 var(--f-cond,'MZ Cond'),sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.8)}
-.ep2-mini>span{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:3px 3px 4px;background:rgba(12,5,30,.86);font:800 clamp(11px,1.8vh,13px)/1.05 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.015em;text-transform:uppercase;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ep2-mini>span{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:3px 3px 4px;background:rgba(12,5,30,.94);font:800 clamp(11px,1.8vh,13px)/1.05 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.015em;text-transform:uppercase;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ep2-mini>span[data-f="1"]{font-size:calc(clamp(11px,1.8vh,13px) - 1px)}.ep2-mini>span[data-f="2"]{font-size:calc(clamp(11px,1.8vh,13px) - 2px)}.ep2-mini>span[data-f="3"]{font-size:calc(clamp(11px,1.8vh,13px) - 3px)}
 .ep2-mini.mia{background:linear-gradient(180deg,#7aa2ff,#3a5bd6)}
 .ep2-mini.premium{--ep2-b:rgba(255,209,102,.75);background:linear-gradient(180deg,#4a3514,#140c04)}
@@ -1372,9 +1372,10 @@ export function frontonesMenu() {
     // (los míticos, con su insignia dorada y el filo dorado en vez del aviso de «La cancha del juego»: son las réplicas de los
     // de verdad)
     const MIT = new Set(MITICOS.map(F => F.id));
+    const nomFron = (n) => (eu ? tr(n) : n);   // (en euskera, también los nombres: «Alloko frontoia»; esta fila lleva data-notr y salían en castellano)
     const cartaF = (F, i) => { const u = imgDe(F), T = TIPOS[F.tipo], mit = MIT.has(F.id);
       const chip = mit ? `<i class="c3-chip frg-mit">${eu ? 'Mitikoa' : 'Mítico'}</i>` : fotoDe(F) ? '' : `<i class="c3-chip">${eu ? 'Jokoko kantxa' : 'La cancha del juego'}</i>`;
-      return `<button type="button" class="pm-t pm-c frg-c${mit ? ' frg-m' : ''}" data-f="${F.id}" aria-label="${esc(F.nombre)}"${u ? ` data-foto="${u}"` : ''} style="--d:${Math.min(i, 8) * 0.04}s"><span class="pm-top"><small>${esc(eu ? T?.eu || '' : T?.nombre || '')}</small>${chip}</span><span class="pm-pie"><b>${esc(F.nombre)}</b></span></button>`; };
+      return `<button type="button" class="pm-t pm-c frg-c${mit ? ' frg-m' : ''}" data-f="${F.id}" aria-label="${esc(nomFron(F.nombre))}"${u ? ` data-foto="${u}"` : ''} style="--d:${Math.min(i, 8) * 0.04}s"><span class="pm-top"><small>${esc(eu ? T?.eu || '' : T?.nombre || '')}</small>${chip}</span><span class="pm-pie"><b>${esc(nomFron(F.nombre))}</b></span></button>`; };
     cssCarrusel(); cssMenuD();
     const CLAVE = clave('fronton-carta'); let f0 = ''; try { f0 = localStorage.getItem(CLAVE) || ''; } catch (e) { /* sin guardado */ }
     // (el autor, 28 nov 2026: «que sea más visual la elección de frontón… darle mucha más importancia y protagonismo al juego
@@ -1908,6 +1909,10 @@ let pestRetos = 'hoy';   // (la pestaña abierta de la pantalla de retos)
  *  T2: el torneo por parejas; o: los frontones para el partido libre, ver sedeHtml). Devuelve 'torneo' | 'torneoParejas' |
  *  'libre' | 'exit', u 'otro:<pueblo>' para jugar en el frontón de otro pueblo. */
 const AR_PORT = 1.24;   // (18 nov, noche: 1,46 → 1,24; el autor: «la card es muy pequeña y no se lee»: a igual alto, un 18 % más anchas)
+// (LA PESTAÑA DEL MENÚ, MIENTRAS DURA LA VISITA —auditoría del 27 dic 2026—: al volver de un campeonato, sigues en «Campeonatos»; pero al abrir el juego otro día, o al
+// volver de la portada, «Jugar» enseña lo de jugar. Se guardaba para siempre, y quien ayer miró los campeonatos hoy pulsaba «Jugar» y salía otra cosa)
+let pestanaMenu = 'jugar';
+export const menuDesdePortada = () => { pestanaMenu = 'jugar'; };
 export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [], T4 = null) {
   css(); cssCirc();   // (antes solo lo ponía el cuadro del torneo: la primera vez, la txapela salía enorme)
   return new Promise(res => {
@@ -1985,9 +1990,9 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     // «me gustaba más el que habías hecho antes en vez de carrusel… por cuadrículas con una marquesina debajo, estilo FIFA».
     // Con lo que vino después: El Circuito, el primero de los modos o el bloque grande si fue lo último que jugaste, y los
     // campeonatos con candado, que llevan al Circuito)
-    const eu = isEU(), CLAVE = clave('pelota-carta'), TAB = clave('pelota-pestana');
+    const eu = isEU(), CLAVE = clave('pelota-carta');
     cssMenu(); cssPantalla(); cssMenuD();
-    let a0 = 'circuito', t0 = 'jugar'; try { a0 = localStorage.getItem(CLAVE) || a0; t0 = localStorage.getItem(TAB) === 'camps' ? 'camps' : 'jugar'; } catch (e) { /* sin guardado */ }
+    let a0 = 'circuito'; const t0 = pestanaMenu; try { a0 = localStorage.getItem(CLAVE) || a0; } catch (e) { /* sin guardado */ }
     const esCamp = (it) => /^(torneo|t:)/.test(it.a), camps = items.filter(esCamp);
     const sigue = items.find(it => it.a === a0 && !it.lock && (esCamp(it) || it.a === 'circuito')) || items.find(it => it.a === 'circuito') || camps.find(it => !it.lock) || camps[0];
     const modos = items.filter(it => !esCamp(it) && it !== sigue);
@@ -2083,7 +2088,7 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     pista?.addEventListener('scroll', () => requestAnimationFrame(flechas), { passive: true });
     let pausa = false;
     const panes = [...r.querySelectorAll('.pm-pane')], tabs = [...r.querySelectorAll('.pm-tab')];
-    const verTab = (k) => { panes.forEach(p => { p.hidden = p.dataset.pane !== k; }); tabs.forEach(t => { const on = t.dataset.tab === k; t.classList.toggle('on', on); t.setAttribute('aria-pressed', String(on)); }); try { localStorage.setItem(TAB, k); } catch (e) { /* sin guardado */ } };
+    const verTab = (k) => { panes.forEach(p => { p.hidden = p.dataset.pane !== k; }); tabs.forEach(t => { const on = t.dataset.tab === k; t.classList.toggle('on', on); t.setAttribute('aria-pressed', String(on)); }); pestanaMenu = k; };
     verTab(t0);
     // (lo marcado: con el ratón encima, con el foco o con las flechas, la luz del borde se pasa a ese)
     const marca = (b) => { if (!b) return; r.querySelectorAll('.pm-t.sel').forEach(x => x !== b && x.classList.remove('sel')); b.classList.add('sel'); };
@@ -2245,7 +2250,7 @@ function cssMenuD() {
 .pm-rueda{display:flex;align-items:center;white-space:nowrap;animation:pm-cinta 30s linear infinite;font:600 14px/1 var(--f-body,system-ui),sans-serif;color:#e8e0ff}
 .pm-rueda>i,.pm-copia>i{padding:0 14px;color:#ff8fdc;font-style:normal}
 .pm-copia{display:flex;align-items:center}
-@media (orientation:portrait){.pm-top-bar{flex-wrap:wrap;row-gap:4px}.pm-top-bar .pm-tabs{order:3;flex:1 1 100%;justify-content:space-between}.pm-tab{padding:0 clamp(3px,1.2vw,8px);font-size:clamp(13px,3.8vw,16px)}.pm-der{order:2;margin-left:auto;flex:0 1 auto;justify-content:flex-end}.pm-jugar{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(200px,1fr) auto;overflow-y:auto}.pm-mos{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:clamp(170px,56vw,280px)}.pm-pag{display:block}.pm-pista{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-columns:auto;grid-auto-rows:clamp(170px,56vw,280px);overflow:visible}.pm-pista>.pm-t{grid-column:auto;grid-row:auto}.pm-flecha{display:none}.pm-mos.pm-mos1{flex:none;grid-template-rows:none}}
+@media (orientation:portrait){.pm-top-bar{flex-wrap:wrap;row-gap:4px}.pm-top-bar .pm-tabs{order:3;flex:1 1 100%;justify-content:space-between}.pm-tab{padding:0 clamp(3px,1.2vw,8px);font-size:clamp(13px,3.8vw,16px)}.pm-der{order:2;margin-left:auto;flex:0 1 auto;justify-content:flex-end}.pm-jugar{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(clamp(250px,40vh,440px),1fr) auto;overflow-y:auto}.pm-mos{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:clamp(170px,56vw,280px)}.pm-pag{display:block}.pm-pista{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-columns:auto;grid-auto-rows:clamp(170px,56vw,280px);overflow:visible}.pm-pista>.pm-t{grid-column:auto;grid-row:auto}.pm-flecha{display:none}.pm-mos.pm-mos1{flex:none;grid-template-rows:none}}
 @media (prefers-reduced-motion:reduce){.pm-t,.pm-t.sel::before{animation:none}.pm-rueda{animation:none}.pm-pista{scroll-behavior:auto}}`;
   document.head.appendChild(st);
 }

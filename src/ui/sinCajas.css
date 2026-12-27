@@ -123,6 +123,9 @@ html:root body:not(#sc#sc) .pel-card :is(.pel-xp, .pel-est, .pel-clave, .pel-map
 html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) > .pel-lado { gap: var(--sp-g) !important; }
 html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) > .pel-lado > h2 + .pel-sub { margin-top: calc(var(--sp-i) - var(--sp-g)) !important; }
 html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) > .pel-lado > .pel-lbl { margin-bottom: calc(var(--sp-i) - var(--sp-g)) !important; }
+/* (en vertical no hay columna que separe —las cosas van una debajo de otra, sin hueco propio— y ese margen, que allí descuenta del hueco, aquí metía el
+   rótulo «Nivel» debajo de los botones: auditoría del 27 dic 2026) */
+@media (orientation: portrait) { html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) > .pel-lado > .pel-lbl { margin-bottom: var(--sp-i) !important; } }
 html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) { gap: clamp(16px, 3vw, 40px) !important; }
 html:root body:not(#sc#sc) .pel-card :is(.pel-levels, .pel-lv5, .pel-mod) { gap: var(--sp-b) !important; }
 html:root body:not(#sc#sc) .pel-card .pel-row { gap: var(--sp-b) !important; }
@@ -707,7 +710,7 @@ html:root body:not(#sc#sc) .pfx-bar[data-q] span { font: 600 16px/1.2 var(--f-bo
 html:root body:not(#sc#sc) .pfx-bar[data-q] b { color: var(--qc); }
 html:root body:not(#sc#sc) .pfx-data dt { font-size: 12px; color: #a99bd6; }
 /* (las cartas de jugador: la cifra manda y su rótulo, más pequeño y suave, la acompaña) */
-.gx-card .gx-st small { font-weight: 600; opacity: .78; }
+.gx-card .gx-st small { font-weight: 600; opacity: .94; }
 /* (12 dic 2026: la cifra, de .105 a .088 del ancho de la carta: con .105 las tres filas no cabían en el pie y la última caía sobre
    la punta del escudo, sobre todo en las cartas grandes del ordenador y la tele; el autor: «es como si se salieran de las cards») */
 @container (min-width: 136px) { .gx-card .gx-st.s6 b { font-size: max(12px, calc(100cqw * .088)); } .gx-card .gx-st.s6 small { font-size: max(11px, calc(100cqw * .07)); } }
@@ -1280,7 +1283,19 @@ html:root body:not(#sc#sc) .rsf-prog > .rsm-b { justify-content: center; }
   html:root body:not(#sc#sc) .rsf-tan { gap: 8px; }
   html:root body:not(#sc#sc) .rsf-tn, html:root body:not(#sc#sc) .rsf-tira span { grid-template-rows: 22px 12px 22px; } html:root body:not(#sc#sc) .rsf-tira i { max-width: 22px; }
 }
-@media (max-width: 599px) { html:root body:not(#sc#sc) .rsf-res, html:root body:not(#sc#sc) .rsf-can { grid-template-columns: minmax(0, 1fr); } html:root body:not(#sc#sc) .rsf-prog { grid-auto-flow: row; } }
+@media (max-width: 599px) {
+  /* (CON EL MÓVIL EN VERTICAL —auditoría del 27 dic 2026—: los aros iban uno debajo de otro y empujaban «Otra partida» y «Volver al menú» fuera de la pantalla. Ahora los
+     de cada uno van a su lado, encima de la tabla; los botones se quedan siempre abajo, a la vista, y los de arriba bajan de línea en vez de cortarse) */
+  html:root body:not(#sc#sc) .rsf-can { grid-template-columns: minmax(0, 1fr); } html:root body:not(#sc#sc) .rsf-prog { grid-auto-flow: row; }
+  html:root body:not(#sc#sc) .rsf-res:not(.rey) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; } html:root body:not(#sc#sc) .rsf-res.rey { grid-template-columns: minmax(0, 1fr); }
+  html:root body:not(#sc#sc) .rsf-res:not(.rey) .rsf-tabla { grid-column: 1 / -1; order: 3; } html:root body:not(#sc#sc) .rsf-aros { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; align-items: start; }
+  html:root body:not(#sc#sc) .rsf-pest button { padding: 0 4px; font-size: 13px; letter-spacing: 0; } html:root body:not(#sc#sc) .rsf-pest button i { display: none; }
+  html:root body:not(#sc#sc) .rsf .rsm-chips { flex-wrap: wrap; overflow: visible; } html:root body:not(#sc#sc) .rsf-campo figcaption small { white-space: nowrap; letter-spacing: .04em; } html:root body:not(#sc#sc) .rsf-campo figcaption { gap: 8px; align-items: baseline; }
+  html:root body:not(#sc#sc) .rsf-lado { font-size: clamp(17px, 5.4vw, 24px); } html:root body:not(#sc#sc) .rsf-tanteo { font-size: clamp(40px, 13vw, 56px); gap: 10px; } html:root body:not(#sc#sc) .rsf-marc { column-gap: 12px; }
+  html:root body:not(#sc#sc) .pel-card .rsf .rsm-bts.pel-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); } html:root body:not(#sc#sc) .pel-card .rsf .rsm-bts .pel-go { padding: 0 8px !important; font-size: clamp(15px, 4.6vw, 19px) !important; letter-spacing: .03em !important; }
+}
+/* (y si aun así no cabe todo —un móvil bajo, con las barras del navegador—, los datos se desplazan y los botones se quedan) */
+@media (max-width: 599px) and (max-height: 720px) { html:root body:not(#sc#sc) .pel-card .rsf .rsm-bts.pel-row { position: sticky !important; bottom: -30px; z-index: 2; margin-inline: -12px !important; padding: 18px 12px max(30px, env(safe-area-inset-bottom)) !important; background: linear-gradient(rgba(14, 5, 34, 0), rgb(14, 5, 34) 16px) !important; } }
 @media (prefers-reduced-motion: reduce) { html:root body:not(#sc#sc) :is(.rsf-pest, .rsf-aro .v) { animation: none; } }
 
 /* ---------- SIN MARCOS, A TODO LO ANCHO (24 dic 2026) ----------

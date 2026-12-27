@@ -5,14 +5,14 @@
 // sus dibujos, y lo de sus ::before y ::after— y no puede quedar ninguno morado, rosa ni fucsia (el azul y el rojo de los pelotaris, el dorado y el
 // verde sí). Y al revés: Herriz Herri abre sin la clase «verde» y con su fondo de siempre.
 // Uso: node tools/prueba-verde.mjs [carpeta de fotos]   URL=http://127.0.0.1:5190 (la web compilada, por defecto); LISTA=1: solo lista lo que queda;
-//      TAM=844x390: en el móvil tumbado (por defecto, 1280x720).
+//      TAM=844x390: en el móvil tumbado (por defecto, 1280x720). TAM=390x844: en vertical, con el dedo.
 //      ALTO=1: con Ajustes › Alto contraste puesto (el autor juega así).
 //      Acaba con «mal [...]» y «errores [...]»: las dos listas tienen que salir vacías.
 import { chromium } from 'playwright-core'; import { mkdirSync } from 'fs';
 const OUT = process.argv[2] || '/tmp/prueba-verde', BASE = process.env.URL || 'http://127.0.0.1:5190', t0 = Date.now(); mkdirSync(OUT, { recursive: true });
 import { TEXTOS, mide } from './contraste-pagina.mjs';
 import { MARCOS } from './marcos-pagina.mjs';
-import { TAPADOS } from './tapados-pagina.mjs';   // (y que cada botón se pueda pulsar de verdad: nada encima de su centro)
+import { TAPADOS, FUERA } from './tapados-pagina.mjs';   // (y que cada botón se pueda pulsar de verdad: nada encima de su centro)
 import { VERDE_ACTIVO } from './tema-vite.mjs';   // (EL VERDE, APAGADO desde el 24 dic 2026 —el autor volvió al diseño morado de base—: entonces no se busca morado; se mira que Herri Pilota NO lleve la clase «verde», y lo demás igual: que se lea y que no haya marcos)   // (sin marcos: ningún bloque encuadrado)
 import { writeFileSync } from 'node:fs';   // (la letra, que se lea: el contraste de cada texto con su fondo)
 const mal = [], errores = [], M = (s) => { mal.push(s); console.log('  MAL', s); };
@@ -53,7 +53,7 @@ const ESCANEA = () => {
 const b = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const todo = [];
 try {
-  const [VW, VH] = (process.env.TAM || '1280x720').split('x').map(Number), p = await b.newPage({ viewport: { width: VW, height: VH } }); p.on('pageerror', e => errores.push(String(e.message).slice(0, 200)));
+  const [VW, VH] = (process.env.TAM || '1280x720').split('x').map(Number), p = await b.newPage({ viewport: { width: VW, height: VH }, ...(VH > VW ? { hasTouch: true, isMobile: true } : {}) }); p.on('pageerror', e => errores.push(String(e.message).slice(0, 200)));
   // (ALTO=1: con Ajustes › Alto contraste, como juega el autor —25 dic 2026, «Sale negro… Revisa todo»—: las mismas reglas, que se lea y sin marcos)
   await p.addInitScript((alto) => { for (const m of ['herripilota-', 'herrizherri-']) { localStorage.setItem(m + 'lang', 'es'); localStorage.setItem(m + 'mando-noofrecer', '1'); localStorage.setItem(m + 'comentarios', 'no'); localStorage.setItem(m + 'pelota-repe', '0'); if (alto) localStorage.setItem(m + 'accesible', JSON.stringify({ contraste: true })); } }, !!process.env.ALTO);
   // (EL BRILLO QUE CRUZA LAS CARTAS NO ES SU COLOR —24 dic 2026—: las cartas y el botón de jugar llevan una banda de luz que las cruza cada 3 a 7 s
@@ -77,6 +77,7 @@ try {
     // (Y SIN MARCOS —24 dic 2026; el autor: «no quiero que lo encuadres… no quiero que encuadres por bloques, no hace falta», «Aplícalo para todo lo demás»—)
     { const Q = await p.evaluate(MARCOS); if (Q.length) { console.log(`    ${Q.length} bloque(s) encuadrado(s): ${Q.slice(0, 4).join(' · ')}`); if (process.env.MARCOS !== 'lista') M(`${nombre}: ${Q.length} bloque(s) encuadrado(s) —sin marcos: a todo lo ancho y sin cajas—: ${Q.slice(0, 4).join(' · ')}`); } }
     // (Y QUE SE PUEDA PULSAR —27 dic 2026, auditoría—: ningún botón a la vista con otra cosa encima de su centro; tools/tapados-pagina.mjs)
+    { const Q = await p.evaluate(FUERA); if (Q.length) M(`${nombre}: el botón principal no se ve sin desplazar: ${Q.slice(0, 3).join(' · ')}`); }
     { const Q = await p.evaluate(TAPADOS); if (Q.length) { console.log(`    ${Q.length} botón(es) tapado(s): ${Q.slice(0, 6).join(' · ')}`); if (process.env.TAPADOS !== 'lista') M(`${nombre}: ${Q.length} botón(es) tapado(s) —un toque en su centro no los pulsa—: ${Q.slice(0, 4).join(' · ')}`); } }
     if (process.env.HASTA === nombre) throw new Error('hasta aquí (HASTA)'); medido.medidos += K.medidos; medido.sinMedir += K.sinMedir; medido.apagados += T.cuenta.apagados;
     for (const x of K.mal) { const k = `${x.quien} ${x.letra} sobre ${x.fondo}`, v = poco.get(k); if (!v) poco.set(k, { ...x, donde: [nombre] }); else { if (!v.donde.includes(nombre)) v.donde.push(nombre); if (x.r < v.r) v.r = x.r; } }
@@ -95,7 +96,9 @@ try {
     await q('.hp-jugar'); await p.waitForSelector('.pm-pant', { timeout: 120000 }); await p.waitForTimeout(900); };
   await menu(false);
   const tabs = await p.evaluate(() => [...document.querySelectorAll('.pm-pant [data-tab]')].map(x => x.dataset.tab));
-  for (const t of tabs) { await q(`.pm-pant [data-tab="${t}"]`); await p.waitForTimeout(700); await para(`3-menu-${t}`); }
+  for (const t of tabs) { await q(`.pm-pant [data-tab="${t}"]`); await p.waitForTimeout(700); await para(`3-menu-${t}`);
+    // (la pestaña que abre su propia pantalla —Frontones—: se vuelve al menú antes de la siguiente; si no, «Retos» y «Leyendas» se miraban con la de frontones encima)
+    if (await p.evaluate(() => { const L = [...document.querySelectorAll('.lg-root:not(.out)')]; return !!L.length && !L.at(-1).querySelector('.pm-pant'); })) { await p.keyboard.press('Escape'); await p.waitForTimeout(900); } }
   // (LO QUE CUELGA DEL MENÚ: tu perfil, El Circuito, tus pelotaris, el entreno, un reto y un campeonato con su cuadro. Cada uno se abre desde el menú
   // recién cargado y se mira lo que sale; el que no se abra es un fallo de la prueba, que se dice)
   const CUELGA = [['dos', '[data-a="dos"]'], ['perfil', '[data-a="perfil"]'], ['circuito', '[data-a="circuito"]'], ['pelotaris', '[data-a="pelotaris"]'], ['entreno', '[data-a="entrenar"]'], ['retos', '[data-a="retos"]'], ['campeonato', '.pm-camps .pm-c:not(.pm-diario):not(.lock)']];

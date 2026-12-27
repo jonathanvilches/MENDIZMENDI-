@@ -884,8 +884,9 @@ export class PelotaMatch {
   }
   // el frontón, como dato del panel: rótulo («Frontón», «Frontón cubierto»), el pueblo o su nombre en grande y lo que se nota
   courtDato() {
-    const f = this.feel, name = this.o.venue || (this.o.town ? (this.txt.fronton || TEXT.es.fronton)(this.o.town) : ''); if (!name) return '';
-    const eu = this.lang === 'eu', m = !eu && name.match(/^Frontón (cubierto )?de (.+)$/i), r = m ? [] : name.split(/\s+·\s+/);
+    const f = this.feel, eu = this.lang === 'eu'; let name = this.o.venue || (this.o.town ? (this.txt.fronton || TEXT.es.fronton)(this.o.town) : ''); if (!name) return '';
+    if (eu) name = name.replace(/^(herriko )?frontoia\s+·\s+(?=\S)/i, '');   // («Frontoia · Lesaka»: en grande salía «Frontoia» debajo del rótulo «Frontoia»; auditoría del 27 dic 2026)
+    const m = !eu && name.match(/^Frontón (cubierto )?de (.+)$/i), r = m ? [] : name.split(/\s+·\s+/);
     // (30 nov 2026, noche: «Frontón de Izco · Izco» salía «IZCO · IZCO»; el nombre, una vez, y el pueblo solo si es otro)
     const trozos = (m ? m[2] : name).split(/\s+·\s+/), val = (m ? trozos[0] : r.length > 1 ? r[0] : name).replace(/^Frontón\s+/i, ''), lbl = m ? (m[1] ? 'Frontón cubierto' : 'Frontón') : eu ? 'Frontoia' : 'Frontón';
     const det = [...trozos.slice(1).filter(x => x.toLowerCase() !== val.toLowerCase()), ...(f?.tags || []).map(x => x.name)];

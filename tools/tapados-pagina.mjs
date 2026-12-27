@@ -25,3 +25,11 @@ export const TAPADOS = () => {
   }
   return [...new Set(out)];
 };
+
+// EL BOTÓN QUE MANDA, SIEMPRE A LA VISTA (27 dic 2026; auditoría: con el móvil en vertical, «Volver al menú» quedaba por debajo de la pantalla al acabar el partido).
+// De cada botón principal —el rosa: «Jugar», «¡A jugar!», «Volver al menú»— de la ventana de encima, su centro tiene que estar dentro de la pantalla sin desplazar nada.
+export const FUERA = () => {
+  const vis = (e) => e.getClientRects().length && (!e.checkVisibility || e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }));
+  const caja = [...document.querySelectorAll('.pel-panel, .lg-root:not(.out), .pel-menu.on .pm-hoja, .mnd-ov')].filter(vis).at(-1); if (!caja) return [];
+  return [...caja.querySelectorAll('.pel-go:not(.alt), .lg-btn.go, .c3-jugar, [data-pel-go], [data-sd=jugar]')].filter(vis).filter(e => { const r = e.getBoundingClientRect(), y = r.top + r.height / 2, x = r.left + r.width / 2; return r.width > 12 && (y > innerHeight - 4 || y < 4 || x < 4 || x > innerWidth - 4); }).map(e => `«${e.textContent.trim().slice(0, 30)}» (a ${Math.round(e.getBoundingClientRect().top)} px, la pantalla mide ${innerHeight})`);
+};

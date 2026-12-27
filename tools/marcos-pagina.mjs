@@ -10,7 +10,7 @@ export const MARCOS = () => {
   const W = innerWidth, H = innerHeight, out = [];
   const PULSA = 'button, a, label, input, select, textarea, [role=button], [role=tab], [role=option], [role=radio], [role=menuitemradio], [role=switch], [data-a], [data-g], .gx-card';
   for (const e of document.querySelectorAll('body *')) {
-    if (e instanceof SVGElement || /^(CANVAS|IMG|VIDEO|SCRIPT|STYLE)$/.test(e.tagName) || e.closest(PULSA)) continue;
+    if (e instanceof SVGElement || /^(CANVAS|IMG|VIDEO|SCRIPT|STYLE)$/.test(e.tagName) || e.closest(PULSA) || e.closest('.mnd-qr')) continue;   // (el código QR lleva su margen blanco: sin él, la cámara no lo lee)
     const R = e.getBoundingClientRect(), x0 = Math.max(0, R.left), y0 = Math.max(0, R.top), x1 = Math.min(W, R.right), y1 = Math.min(H, R.bottom); if (x1 <= x0 || y1 <= y0 || (x1 - x0) * (y1 - y0) < W * H * 0.1) continue;
     if (e.checkVisibility && !e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
     let op = 1; for (let n = e; n && n.nodeType === 1; n = n.parentElement) op *= +getComputedStyle(n).opacity; if (op < 0.5) continue;

@@ -2,7 +2,7 @@
 // ronda, el fútbol en el campo del pueblo y en El Sadar, y la pasaka del claustro de Iruña. Son métodos de TownGame:
 // townGame.js los une a su clase (util/mezcla.js), con su this.
 
-import { KINDS, EXTRA, planOf, reglaDe, fueraDe, trinqueteDe, pelotaMenu, frontonesMenu, playTorneoRound, sedeDe, torneo, estDe, otrosDe, torneoPanel, youBonus, yourMatch, retosMenu, retosMios, apuntaReto, eligePelotari, eligePelotariLibre, sinEmpezar, tusStats, circuitoPanel, youOut } from './torneo.js';
+import { KINDS, EXTRA, planOf, reglaDe, fueraDe, trinqueteDe, pelotaMenu, menuDesdePortada, frontonesMenu, playTorneoRound, sedeDe, torneo, estDe, otrosDe, torneoPanel, youBonus, yourMatch, retosMenu, retosMios, apuntaReto, eligePelotari, eligePelotariLibre, sinEmpezar, tusStats, circuitoPanel, youOut } from './torneo.js';
 import { ficha } from './circuito.js';
 import { destacado } from '../data/frontones.js';
 import { LEVELS, esExterior } from '../data/levels.js';
@@ -341,7 +341,7 @@ export class PuebloDeportes {
         const S = this.sedes(), sel = { sedes: S, sede: S.includes(P.pelotaSede) ? P.pelotaSede : this.fronton.court.labrit ? 'labrit' : S.libre ? 'cubierto' : S[0], otro: true, onSede: (k) => { P.pelotaSede = k; saveProfile(); } };
         const pick = await pelotaMenu(torneo(you, ctx), town, torneo(you, ctx, false, 'parejas'), sel, torneo(you, ctx, false, 'cuatro'), EXTRA.map(k => torneo(you, ctx, false, k)), torneo(you, ctx, false, 'trinquete'));
         // (en Herri Pilota, «Volver» lleva a su portada y el juego sigue aquí detrás; con «Jugar», otra vez el menú: src/main.js)
-        if (pick === 'exit' && window.__pilotaVolver && !this.disposed) { this.sportBackdrop(true); await window.__pilotaVolver(); if (this.disposed) return; continue; }
+        if (pick === 'exit' && window.__pilotaVolver && !this.disposed) { this.sportBackdrop(true); await window.__pilotaVolver(); menuDesdePortada(); if (this.disposed) return; continue; }
         if (this.disposed || pick === 'exit') return;
         if (pick === 'circuito') { await this.pelotaCircuito(a, ctx); if (this.disposed) return; continue; }   // (el camino a los grandes: game/circuito.js)
         if (pick.startsWith('t:')) { await this.pelotaTorneo(a, ctx, pick.slice(2)); if (this.disposed) return; continue; }   // (los campeonatos inventados)
@@ -363,7 +363,7 @@ export class PuebloDeportes {
           await hv2.play(this, a, { returnTo: this.fronton, comp: nomDos, stay: true, intro: (m) => llegaFronton(this, hv2, m), yo: null, dos: J2, rivalName: J2.name, level: 'normal', fixedLevel: true });
           nombresDos(); segundoMando(false); this.trasPartido(); if (this.disposed) return; this.preparando(false); this.sportBackdrop(true); continue; }
         const reyP = pick === 'rey', reyN = isEU() ? 'Pistako erregea' : 'El rey de la pista';
-        const yoP = await eligePelotariLibre(you, pick === 'camara' ? 'Pelota en casa' : reyP ? reyN : 'Partido libre');
+        const yoP = await eligePelotariLibre(you, pick === 'camara' ? (isEU() ? 'Pilota etxean' : 'Pelota en casa') : reyP ? reyN : (isEU() ? 'Partida librea' : 'Partido libre'));
         if (this.disposed) return; if (yoP === undefined) continue;
         // (el fondo sigue delante mientras se preparan los pelotaris: lo quita el vuelo de la llegada; antes se veía al
         // jugador quieto en la puerta del frontón hasta que empezaba el partido)
@@ -371,7 +371,7 @@ export class PuebloDeportes {
         const hv = await this.venueListo(sel.sede); await this.venuePrep(hv);
         if (this.disposed) return;
         // (al acabar, de vuelta al menú de pelota sin pasar por el pueblo: el resultado ya se ha visto en la cancha)
-        const r = await hv.play(this, a, { returnTo: this.fronton, comp: pick === 'camara' ? 'Pelota en casa' : reyP ? reyN : 'Partido libre', stay: true, intro: (m) => llegaFronton(this, hv, m), camara: pick === 'camara', yo: yoP, rey: reyP });   // (con la cámara: la pelota en casa)
+        const r = await hv.play(this, a, { returnTo: this.fronton, comp: pick === 'camara' ? (isEU() ? 'Pilota etxean' : 'Pelota en casa') : reyP ? reyN : (isEU() ? 'Partida librea' : 'Partido libre'), stay: true, intro: (m) => llegaFronton(this, hv, m), camara: pick === 'camara', yo: yoP, rey: reyP });   // (con la cámara: la pelota en casa)
         this.trasPartido();   // (en el móvil, el frontón del partido fuera de la memoria en cuanto acaba: fronton.js freeVenues)
         if (this.disposed) return;   // (si el pueblo se rehízo durante el partido, el fondo ya es del nuevo: no se toca)
         this.preparando(false); this.sportBackdrop(true);
