@@ -181,6 +181,26 @@ async function pecho() {
         const izq = /L$/.test(ge.n) || /^Gancho/.test(ge.n), sd = izq ? 'Left' : 'Right', pm = Ma.palmaGolpe(w), bw = grp.localToWorld(V().set(g.ball.p.x, g.ball.p.y, g.ball.p.z));
         out.push({ w, n: ge.n, yB: g.ball.p.y, dist: pm ? pm.distanceTo(bw) : 9, codo: ang(W(w, sd + 'Arm'), W(w, sd + 'ForeArm'), W(w, sd + 'Hand')) }); puesta = null; continue; }
       puesta.antes = ge?.fase || ''; if (R.hits !== puesta.hits && !ge) puesta = null; }
+    // (P21: LA QUE CAE DELANTE, SE DEJA BOTAR. Cuando la pelota vuelve del frontis hacia un pelotari que no ha decidido cogerla de aire, se le cambia el camino para
+    // que caiga desde arriba y bote a menos de un metro y cuarto de donde él se va a poner —lo dice el propio juego: interceptFor—, y se mira cómo le da: de bote o
+    // de aire, y a qué altura)
+    const raso = [], cae = (w, P, lado) => { const R = g.rally, x = P.x + lado * 0.4; let mejor = null; const b0 = { x: g.ball.p.x, y: g.ball.p.y, z: g.ball.p.z, vx: g.ball.v.x, vy: g.ball.v.y, vz: g.ball.v.z }, bo0 = R.bounces;
+        for (const vz of [5, 6.5, 8, 10]) for (const y0 of [2.2, 2.8, 3.4]) for (const dz of [2.2, 2.8, 3.4, 4]) { g.ball.p.x = x; g.ball.p.y = y0; g.ball.p.z = P.z - dz; g.ball.v.x = 0; g.ball.v.y = -1; g.ball.v.z = vz; g.pred = null; g.predT = 0; R.bounces = 0; R.front = true;
+          g._aire = { [w]: { k: w + ':' + (R.hits || 0), quiere: false, gancho: false } }; const c = g.interceptFor(w, 5, 0.25); if (!c || c.air || !c.llega || Math.hypot(c.x - P.x, c.z - P.z) > 1.2) continue;
+          const L = g.prediction().samples, a = L.find(q => q.bounces < 1 && q.y > 0.15 && q.y < 0.7 && Math.hypot(q.x - c.x, q.z - c.z) < 1.1); if (!a) continue;
+          const coste = Math.hypot(c.x - P.x, c.z - P.z); if (!mejor || coste < mejor.coste) mejor = { coste, x, y0, z0: P.z - dz, vz }; }
+        g.ball.p.x = b0.x; g.ball.p.y = b0.y; g.ball.p.z = b0.z; g.ball.v.x = b0.vx; g.ball.v.y = b0.vy; g.ball.v.z = b0.vz; R.bounces = bo0; g.pred = null; g.predT = 0; return mejor; };
+    { let puesta = null, visto = -1, n = 0; const t1 = performance.now();
+      while (performance.now() - t1 < 110000 && raso.length < 6) { rt.elapsed += 1 / 60; rt.step(1 / 60, G, rt.input); G.scene.updateMatrixWorld(); if (Ma.hud?.panelEl) Ma.hud.closePanel?.(); if (Ma.replay) { Ma.endReplay(); continue; }
+        const R = g.rally; if (g.phase !== 'rally' || !R) { puesta = null; continue; }
+        if (!puesta) { const w = R.turn === g.side('you') ? 'you' : 'rival', P = g.players[w], ge = Ma.o[w].rig.char._ge;
+          if (R.front && !R.serve && g.ball.v.z > 0 && P.z - g.ball.p.z > 4 && P.z > 7 && !ge && visto !== R.hits) { visto = R.hits; const c = cae(w, P, n++ % 2 ? -1 : 1);
+            if (c) { g.ball.p.x = c.x; g.ball.p.y = c.y0; g.ball.p.z = c.z0; g.ball.v.x = 0; g.ball.v.y = -1; g.ball.v.z = c.vz; g.pred = null; g.predT = 0; R.bounces = 0; R.front = true; P.cita = null; g._aire = { [w]: { k: w + ':' + (R.hits || 0), quiere: false, gancho: false } }; puesta = { w, hits: R.hits, antes: '', bot: 0 }; } }
+          continue; }
+        const w = puesta.w, ge = Ma.o[w].rig.char._ge;
+        if (R.hits === puesta.hits) puesta.bot = R.bounces;
+        if (R.hits !== puesta.hits) { if (R.turn !== g.side(w) && ge && ge.n !== 'SaqueG') { const pm = Ma.palmaGolpe(w), bw = grp.localToWorld(V().set(g.ball.p.x, g.ball.p.y, g.ball.p.z)); raso.push({ w, n: ge.n, yB: g.ball.p.y, dist: pm ? pm.distanceTo(bw) : 9, bote: puesta.bot >= 1 }); } puesta = null; continue; }
+        if (g.phase !== 'rally') puesta = null; } }
     // (P16: LO QUE VENÍA ARMANDO, HASTA EL FINAL. Se le pregunta al partido qué gesto da, como al tocar la pelota: con la dejada —o la cortada— ya preparada y la
     // pelota un palmo por encima del tope de su gesto; sin nada preparado, a esa misma altura; y con ella preparada pero la pelota mucho más arriba)
     sinCita = null;
@@ -191,8 +211,13 @@ async function pecho() {
       const pega = (prep, shot, y) => { pon(prep); Ma.swingAnim(w, { shot, x: 1.0, y, z: 11.7, volea: false }); return Ma.golpeDe?.[w]; };
       const r = { dejada: pide('Dejada', 'dejada', 1.6), cortada: pide('Cortada', 'cortada', 1.25), dejadaPega: pega('Dejada', 'dejada', 1.6), cortadaPega: pega('Cortada', 'cortada', 1.25),
         sinArmarD: pide(null, 'dejada', 1.6), sinArmarC: pide(null, 'cortada', 1.25), altaD: pide('Dejada', 'dejada', 1.95), altaC: pide('Cortada', 'cortada', 1.6) };
+      // (y con el brazo ya bajando —el gesto que lleva el cuerpo— y el partido proponiendo, en las últimas décimas, el de la otra mano: la dejada de izquierda
+      // bajando y preparada la de derecha, con la pelota a 31 cm del lado; el golpe alto esperando en su impacto y preparado el gancho, junto a la raya del cinco;
+      // y la misma dejada con la pelota a 60 cm, claramente al otro lado: ahí sí cambia de mano)
+      { const ch = Ma.o[w].rig.char, ge0 = ch._ge, baja = (cuerpo, prep, shot, dx, y, z) => { P.z = z + 0.2; ch._ge = { n: cuerpo, fase: 'baja', t: 0.4, k: 1 }; pon(prep); Ma.swingAnim(w, { shot, x: P.x + dx, y, z, volea: false }); const q = Ma.golpeDe?.[w]; ch._ge = ge0; return q; };
+        r.bajaDejada = baja('DejadaL', 'Dejada', 'dejada', 0.31, 0.47, 11.7); r.bajaAlto = baja('High', 'GanchoL', 'ancho', 0.32, 1.77, 17.7); r.bajaLejos = baja('DejadaL', 'Dejada', 'dejada', 0.6, 0.47, 11.7); }
       P.x = x0; P.z = z0; Ma.prepAnt[w] = pA; Ma.prepDe[w] = pD; if (Ma.golpeDe) Ma.golpeDe[w] = gD; if (Rr) Rr.serve = sv; return r; })();
-    return { out, firme, mem }; }, { seg: +(process.env.SEG_PECHO || 100) });
+    return { out, firme, mem, raso }; }, { seg: +(process.env.SEG_PECHO || 100) });
   await p.close(); return r;
 }
 const R = (await Promise.all(Array.from({ length: HILOS }, (_, i) => partida(i ? 1000 + i * 77 : 991)))), todos = R.flatMap(r => r.out).filter(s => new RegExp(RE).test(s.imp.n) && s.imp.dist < 1.0);   // (a más de un metro de la pelota no es un golpe: es el gesto al aire del que no llegó)
@@ -208,6 +233,13 @@ const mal = [], cuenta = {}; for (const [k, f] of Object.entries(REG)) { const m
 { const fam17 = todos.filter(s => /^(Hit|Cortada)/.test(s.imp.n) && s.imp.yB >= 0.3), lejos = fam17.filter(s => s.imp.dist > 0.15); cuenta.P17 = lejos.length;
   if (fam17.length >= 30 && lejos.length > Math.max(1, 0.05 * fam17.length)) mal.push(`P17: en ${lejos.length} de ${fam17.length} derechas, izquierdas y cortadas (pelota a 30 cm del suelo o más) la palma toca la pelota a más de 15 cm de ella (hasta ${(Math.max(...lejos.map(s => s.imp.dist)) * 100).toFixed(0)} cm)`);
   if (LOG) console.log(`la mano, en la pelota: ${fam17.length} derechas, izquierdas y cortadas con la pelota a 30 cm o más, ${lejos.length} con la palma a más de 15 cm`); }
+// (P22: A LA PELOTA A UN PALMO DEL SUELO, CON LA PALMA Y NO CON LA PUNTA DE LOS DEDOS —27 dic 2026, la revisión golpe a golpe; el autor: «Las manos deben estar
+// perfectas»—. De los golpes de abajo dados plantado —a menos de 1,5 m/s— con la pelota a menos de 30 cm del suelo, los que la tocan con la palma a más de 15 cm:
+// como mucho uno de cada cuatro. Medido con el juego de antes: 20 de 32 y 17 de 30 —la pelota quedaba delante de los dedos, recogidos en cuna, y la mano entera se
+// echaba atrás 6-9 cm para sacarlos de ella—. Ahora los dedos se abren y la mano se queda: 2 de 28. FLAGS=__dedosDuros)
+{ const ras = todos.filter(s => /^(Low|DejadaBaja|Cortada|Dejada)/.test(s.imp.n) && s.imp.yB < 0.3 && s.imp.sp < 1.5), lejos = ras.filter(s => s.imp.dist > 0.15); cuenta.P22 = lejos.length;
+  if (ras.length >= 12 && lejos.length > 0.25 * ras.length) mal.push(`P22: en ${lejos.length} de ${ras.length} golpes de abajo dados plantado, con la pelota a menos de 30 cm del suelo, la palma la toca a más de 15 cm (hasta ${(Math.max(...lejos.map(s => s.imp.dist)) * 100).toFixed(0)} cm): con la punta de los dedos`);
+  if (LOG) console.log(`a ras de suelo, plantado: ${ras.length} golpes, ${lejos.length} con la palma a más de 15 cm`); }
 // (P15: los bajos a la carrera, con el brazo estirado y la pelota aún lejos)
 { const corr = todos.filter(s => s.imp.yB < 0.45 && s.imp.sp >= 2.5), cortos = corr.filter(s => s.imp.codo >= 168 && s.imp.dist >= 0.25); cuenta.P15 = cortos.length;
   if (corr.length >= 8 && cortos.length > Math.max(1, 0.1 * corr.length)) mal.push(`P15: en ${cortos.length} de ${corr.length} golpes bajos a la carrera el brazo va estirado del todo y la palma se queda a ${(Math.min(...cortos.map(s => s.imp.dist)) * 100).toFixed(0)}-${(Math.max(...cortos.map(s => s.imp.dist)) * 100).toFixed(0)} cm de la pelota`);
@@ -294,7 +326,20 @@ if (LOG) for (const s of todos.sort((a, c) => a.imp.n.localeCompare(c.imp.n))) c
     if (!c.test(FI.cortada) || !c.test(FI.cortadaPega)) f.push(`armando la cortada y con la pelota a 1,25 m da «${FI.cortada}» (al pegar, «${FI.cortadaPega}»)`);
     if (d.test(FI.sinArmarD) || c.test(FI.sinArmarC)) f.push(`sin venir armándola, a 1,60 m da «${FI.sinArmarD}» y a 1,25 m «${FI.sinArmarC}»: el tope del gesto ya no vale`);
     if (d.test(FI.altaD) || c.test(FI.altaC)) f.push(`con la pelota mucho más alta sigue con su gesto: dejada a 1,95 m «${FI.altaD}», cortada a 1,60 m «${FI.altaC}»`);
+    // (27 dic 2026: Y EL BRAZO QUE YA BAJA NO CAMBIA DE MANO AL TOCARLA. Otro golpe de cada 400: el cuerpo bajaba la dejada de izquierda y el partido, que en las
+    // últimas décimas ya proponía la de derecha, daba esa: el brazo derecho salía de golpe, con la mano a 95 cm de la pelota; o el golpe alto esperando en su impacto
+    // y, al tocarla, el gancho con el otro brazo, a 133 cm. Con el juego de antes: «Dejada» y «GanchoL». FLAGS=__manoCambia)
+    if (FI.bajaDejada !== 'DejadaL' || FI.bajaAlto !== 'High') f.push(`con el brazo ya bajando, al tocarla sale el otro: bajando la dejada de izquierda da «${FI.bajaDejada}»; con el golpe alto en su impacto da «${FI.bajaAlto}»`);
+    if (FI.bajaLejos !== 'Dejada') f.push(`con la pelota a 60 cm del otro lado no cambia de mano: da «${FI.bajaLejos}»`);
     cuenta.P16 = f.length; if (LOG || f.length) console.log('lo armado, firme:', JSON.stringify(FI)); if (f.length) mal.push('P16: el gesto cambia al tocar la pelota: ' + f.join('; ')); }
+  // (P21: LA QUE VA A COGER DE BOTE, LA DEJA BOTAR —27 dic 2026, la revisión golpe a golpe—. Uno o dos golpes de cada 400 eran un gesto entero al aire, con la mano a
+  // un metro o metro y medio de la pelota: la máquina, colocada para pegarle después del bote, le daba de aire a ras de suelo —a 15 cm— en cuanto la pelota le entraba
+  // en el alcance, sin haber decidido cogerla de aire. Aquí se le fuerzan pelotas que caen delante de ella: ninguna se da de aire por debajo de 0,9 m. Con el juego de
+  // antes, casi todas. FLAGS=__aireRaso)
+  if (PE0?.raso) { const L = PE0.raso, f = L.filter(s => !s.bote && s.yB < 0.9); cuenta.P21 = f.length;
+    if (LOG) for (const s of L) console.log(`cae delante ${s.w} ${s.n.padEnd(9)} ${s.bote ? 'de bote' : 'de aire'} pelota ${s.yB.toFixed(2)} palma ${(s.dist * 100).toFixed(0)}`);
+    console.log(`la que cae delante: ${L.length} forzadas, ${f.length} de aire a ras de suelo${f.length ? ' (a ' + f.map(s => s.yB.toFixed(2)).join(', ') + ' m; la mano, a ' + f.map(s => (s.dist * 100).toFixed(0)).join(', ') + ' cm)' : ''}`);
+    if (L.length < 4) mal.push(`P21: solo ${L.length} pelotas forzadas que caen delante de la máquina: hacen falta 4`); else if (f.length) mal.push(`P21: la máquina le da de aire, a ras de suelo, a la pelota que iba a coger de bote: ${f.length} de ${L.length} (a ${f.map(s => s.yB.toFixed(2)).join(', ')} m del suelo; la mano, a ${f.map(s => (s.dist * 100).toFixed(0)).join(', ')} cm)`); }
   if (PE) { const v = PE.filter(s => /^(Hit|Cortada|Dejada)L?$/.test(s.n) && s.yB >= 0.84 && s.yB <= 1.35 && s.dist < 0.4), c = v.map(s => s.codo).sort((a, c2) => a - c2), med = c.length ? c[c.length >> 1] : 0; cuenta.P14 = c.filter(x => x < 95).length;
     if (LOG) for (const s of PE) console.log(`al pecho   ${s.w} ${s.n.padEnd(9)} pelota ${s.yB.toFixed(2)} palma ${(s.dist * 100).toFixed(0)} codo ${s.codo.toFixed(0)}`);
     console.log(`al pecho: ${v.length} golpes de ${PE.length} forzados, el codo a ${med.toFixed(0)}° de mediana (${c.map(x => x.toFixed(0)).join(' ')})`);

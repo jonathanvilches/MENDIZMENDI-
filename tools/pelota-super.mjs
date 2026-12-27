@@ -85,7 +85,10 @@ for (const E of ['cortada', 'dosparedes', 'gancho', 'dejada', 'largo']) for (let
 console.log(`  ${partH} partidos: ${(supH / partH).toFixed(1)} súper golpes por partido (${golpesH} golpes, ${tantosH} tantos, ${largosH} de 10 golpes o más)`);
 console.log(`  lo que hace la pelota, por golpe estrella: ${JSON.stringify(real)}`);
 ok(supH > 0, 'también sale jugando con el botón: GOLPE a tope con la emoción llena');
-ok(!(real.malas > supH * 0.1), `el súper golpe no se va fuera ni a la chapa (${real.malas || 0} de ${supH})`);
+// (27 dic 2026: como mucho 4 de cada 100, no 10. Con el tope en 10 la prueba pasaba por los pelos —9 a 12 de 119— y tapaba un fallo: el súper golpe al ancho salía
+// sin el efecto con el que se le apuntaba y uno de cada dos se iba fuera o largo —34 de 65—, mientras los demás no fallaban casi nunca —2 de 310—. Arreglado el
+// efecto, 3 de 366. Con el juego de antes —__superSinEfecto— falla)
+ok(!(real.malas > supH * 0.04), `el súper golpe no se va fuera ni a la chapa (${real.malas || 0} de ${supH})`);
 console.log(`resultados: ${R.map(r => r.score).join(' ')}`);
 console.log(bad ? `súper golpe: ${bad} MAL` : 'súper golpe: todo correcto');
 process.exit(bad ? 1 : 0);

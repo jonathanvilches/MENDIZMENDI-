@@ -3091,6 +3091,13 @@ export class PelotaMatch {
         if (pr && !otroLado && !paredDcha && (mismaCortada || cortadaArriba || fam(pr) === fam(g) || (!e.volea && BOTE.test(fam(pr)) && BOTE.test(fam(g))) || (e.volea && DEAIRE.test(fam(pr)) && DEAIRE.test(fam(g)) && cabe(pr, e.y))
           // (y justo en la raya del cinco, lo que venía armando: por medio metro la volea pasaba a golpe normal en el último instante, o al revés)
           || (!req && e.shot !== 'gancho' && Math.abs(e.z - AIRE_HASTA) < 1 && /^(Volea|Gancho|Hit|High)$/.test(fam(pr)) && /^(Volea|Hit|High|Besagain)$/.test(fam(g))))) g = pr;
+        // (Y EL BRAZO QUE YA BAJA, HASTA EL FINAL —27 dic 2026, la revisión golpe a golpe; tools/prueba-posturas.mjs, P16—. Lo preparado se apunta en cada imagen —prepDe—,
+        // pero el cuerpo, con el brazo ya bajando, no cambia de mano: si en esas últimas décimas el partido pasaba a proponer el golpe de la otra —la dejada de derecha
+        // con la de izquierda a medio bajar, el gancho con el golpe alto esperando ya en su impacto—, al tocarla salía el otro brazo de golpe, desde su impacto y sin
+        // armar, con la mano a un metro o más de la pelota: un golpe de cada 400. Ahora, si el gesto que baja es de la otra mano, sale ese; salvo que la pelota le
+        // quede claramente al otro lado o junto a la pared, como arriba. SIN=__manoCambia)
+        { const cg = (this.o[who] || this.mateObjs?.[who])?.rig?.char?._ge, mano = (k) => /L$/.test(k || '') || /^Gancho/.test(k || ''), bj = cg && !cg.hecho && cg.fase === 'baja' && cg.n !== 'SaqueG' && !globalThis.__manoCambia ? cg.n : null;
+          if (bj && mano(bj) !== mano(g) && !(mano(bj) ? lat < -0.4 : lat > 0.4) && !(enPared(e.x) && !mano(bj))) g = bj; }
         if (this.prepDe) delete this.prepDe[who];   // (cada preparado sirve para un golpe)
       }
       if (this.game.rally?.serve && this.game.rally.hits === 1) g = 'Low';   // (el saque, de sotamano y con la derecha: de abajo arriba)

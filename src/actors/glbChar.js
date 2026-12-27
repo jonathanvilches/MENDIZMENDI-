@@ -4077,6 +4077,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     K.f.getWorldPosition(_bE); K.h.getWorldPosition(_bW); gira(K.f, _bW.sub(_bE).normalize(), _bF.clone());
   }
   const _maQ = new THREE.Quaternion(), _maP = new THREE.Quaternion();
+  const _dqA = new THREE.Quaternion();   // (los dedos que se abren al tocar la pelota: golpeMano)
   // (polo: hacia dónde se quiere el codo —una dirección en el mundo, desde el hombro— y cuánto, kp; sin él, donde lo trae el movimiento)
   const _maU = new THREE.Vector3();
   function manoA(K, obj, k, fijaMano = false, polo = null, kp = 0) {
@@ -4380,7 +4381,15 @@ export function armSwing(char, get, { windOnly = false } = {}) {
           // (y si aun así algún dedo queda dentro de la pelota, la mano se retira lo justo, desde la pelota hacia la palma)
           const L = puntos(izq ? 'L' : 'R');
           if (L) { c.root.updateMatrixWorld(true); K.h.localToWorld(_pc.copy(pal.c)); _pn.copy(st.contacto).sub(_pc); const dl = _pn.length();
-            if (dl > 0.01) { _pn.divideScalar(dl); const s = apartaDeMano(L, _pb.copy(st.contacto), rB + 0.003, _pn); if (s > 0.002) { K.h.getWorldPosition(_pw); manoA(K, _pw.addScaledVector(_pn, -s), 1); } } }
+            // (27 dic 2026, la revisión golpe a golpe: ANTES DE RETIRAR LA MANO, LOS DEDOS SE ABREN. A la pelota muy baja —a un palmo del suelo— el brazo llega justo o le
+            // faltan dos o tres centímetros: la pelota queda delante de los dedos, no del taco, y los dedos, recogidos en cuna hacia ella, se le metían dentro; para
+            // sacarlos, la mano entera se echaba atrás 6-9 cm y la pelota se tocaba con la punta de los dedos —la palma, a 16-22 cm en uno de cada cinco golpes bajos y
+            // en todas las dejadas bajas, cuando tocarla son 11-13—. Un pelotari le da ahí con la base de los dedos y la mano abierta. Ahora los dedos se abren lo justo
+            // —a medias o del todo— y solo si aun así entran se retira la mano; después vuelven solos a su cuna, poco a poco. SIN=__dedosDuros)
+            if (dl > 0.01) { _pn.divideScalar(dl); let s = apartaDeMano(L, _pb.copy(st.contacto), rB + 0.003, _pn);
+              if (s > 0.002 && !globalThis.__dedosDuros) { const D = c.dedos?.lados?.[izq ? 'L' : 'R'], A = D?.poses?.abierta;
+                if (D && A) { for (const f of [0.5, 1]) { for (let i = 0; i < D.bs.length; i++) D.bs[i].quaternion.slerp(_dqA.fromArray(A, i * 4), f); K.h.updateMatrixWorld(true); s = apartaDeMano(L, _pb.copy(st.contacto), rB + 0.003, _pn); if (s <= 0.002) break; } D.hecho = null; } }
+              if (s > 0.002) { K.h.getWorldPosition(_pw); manoA(K, _pw.addScaledVector(_pn, -s), 1); } } }
         }
         if (K && nuevoC) firme(K, k);   // (solo en la imagen en que la toca: después la pelota ya se ha ido y lo que venía corrigiendo se suelta en una décima)
         if (sigueNuevo && KS && nuevoC) { c.root.updateMatrixWorld(true); KS.h.getWorldPosition(_pw); sigueOff.copy(_pw).sub(_sgR); sigueK = KS; sigueAge = 0; sigueK0 = Math.min(1, Math.max(0, char._ge?.k ?? 1));
