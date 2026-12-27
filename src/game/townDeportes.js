@@ -370,7 +370,7 @@ export class PuebloDeportes {
         const hv = await this.venueListo(sel.sede); await this.venuePrep(hv);
         if (this.disposed) return;
         // (al acabar, de vuelta al menú de pelota sin pasar por el pueblo: el resultado ya se ha visto en la cancha)
-        const r = await hv.play(this, a, { returnTo: this.fronton, comp: pick === 'camara' ? 'Pelota en casa' : reyP ? reyN : 'Partido de exhibición', stay: true, intro: (m) => llegaFronton(this, hv, m), camara: pick === 'camara', yo: yoP, rey: reyP });   // (con la cámara: la pelota en casa)
+        const r = await hv.play(this, a, { returnTo: this.fronton, comp: pick === 'camara' ? 'Pelota en casa' : reyP ? reyN : 'Partido libre', stay: true, intro: (m) => llegaFronton(this, hv, m), camara: pick === 'camara', yo: yoP, rey: reyP });   // (con la cámara: la pelota en casa)
         this.trasPartido();   // (en el móvil, el frontón del partido fuera de la memoria en cuanto acaba: fronton.js freeVenues)
         if (this.disposed) return;   // (si el pueblo se rehízo durante el partido, el fondo ya es del nuevo: no se toca)
         this.preparando(false); this.sportBackdrop(true);

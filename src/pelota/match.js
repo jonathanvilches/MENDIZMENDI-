@@ -3314,6 +3314,10 @@ export class PelotaMatch {
     else if (h && h.hittable) tip = tt.tipHit;
     else if (h && h.yourTurn) tip = assist ? tt.tipMove : '';
     else if (h && h.tired > 0.5) tip = tt.tiredYou;
+    // (EL PRIMER SAQUE, DICHO —auditoría del 27 dic 2026, con ojos de quien abre el juego por primera vez: el partido esperaba su saque sin decirle cómo se saca,
+    // con el consejo del súper golpe delante—: solo el saque, en los dos primeros tantos de sus dos primeros partidos. Del resto no se explica nada en el partido,
+    // como quiere el autor: para eso está el entreno)
+    if (!tip && this.conConsejos && g.mode === 'match' && g.phase === 'serveWait' && g.score.you + g.score.rival < 2) tip = sp === 'you' ? (g.runUp ? tt.tipServeRun : tt.tipServe) : g.server === 'rival' && !g.pairs ? tt.tipRivalServe : '';
     this.hud.tip(tip || this.ayudaSuper());
     // (las teclas, en el ordenador, mientras se saca en los tres primeros tantos de cada partido)
     { const sc = g.score || { you: 0, rival: 0 }; this.hud.teclas(!this.hud.touch && (g.phase === 'serveWait' || g.phase === 'servePrep') && sc.you + sc.rival < 3 && !this.replay); }

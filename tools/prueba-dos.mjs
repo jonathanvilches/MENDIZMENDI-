@@ -5,7 +5,9 @@
 //  D1 · el menú de jugar lleva la carta «Uno contra uno» y abre la sala;
 //  D2 · la sala es un «versus»: el que juega a un lado (su nombre y su figura, de azul) y el segundo al otro (de colorado); el segundo se elige entre los otros
 //       perfiles y un invitado, y al cambiarlo cambian su nombre y su figura; «Jugar» está apagado hasta que el segundo tiene su mando;
-//  D3 · la sala cabe y se lee: nada se sale de lado ni hace falta bajar (de cada figura cuenta lo que se ve, no el margen transparente de su imagen), cada botón mide 44 px o más, los dos nombres con su letra de titular —la del juego— y
+//  D3 · la sala cabe, se lee y se toca: cada botón se pulsa con un toque de verdad en su centro (nada lo tapa) y «Conectar un móvil» abre el panel del código; ningún
+//       nombre sale partido en dos líneas;
+//       además: nada se sale de lado ni hace falta bajar (de cada figura cuenta lo que se ve, no el margen transparente de su imagen), cada botón mide 44 px o más, los dos nombres con su letra de titular —la del juego— y
 //       ningún texto dice «aparato» (el autor, 27 dic: «no quiero que utilices nombres como aparato, puedes utilizar nombres como dispositivo»);
 //  D4 · con el segundo mando conectado (aquí, simulado: mando/mando.js, __mando2), «Jugar» se enciende y el partido empieza de uno contra uno: al segundo no lo
 //       lleva la máquina, sale con el nombre y el modelo del perfil elegido, de colorado;
@@ -41,6 +43,8 @@ for (const [nom, vw, vh, tactil] of [['ordenador', 1280, 720, false], ['movil', 
   try { await p.waitForSelector('.sd [data-sd=jugar]', { timeout: 60000 }); } catch (e) { M(`D1 ${nom}: la carta no abre la sala`); await ctx.close(); continue; }
   await p.waitForTimeout(1100); if (FOTOS) await p.screenshot({ path: `${FOTOS}/dos-${nom}-sala-1.png` });
 
+  // (tocar de verdad, en el centro, con el dedo o con el ratón: lo que haría el jugador)
+  const toca = async (sel, i = 0) => { const c = await p.evaluate(([sel, i]) => { const e = document.querySelectorAll(sel)[i]; if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, [sel, i]); if (!c) return false; if (tactil) await p.touchscreen.tap(c[0], c[1]); else await p.mouse.click(c[0], c[1]); return true; };
   // D2 y D3
   const mira = () => p.evaluate(() => { const q = (s) => document.querySelector(s), R = (e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; };
     const sala = q('.sd'), txt = (s) => (q(s)?.textContent || '').trim(), medio = q('.sd-medio');
@@ -48,6 +52,9 @@ for (const [nom, vw, vh, tactil] of [['ordenador', 1280, 720, false], ['movil', 
       quien: [...document.querySelectorAll('.sd [data-quien]')].map(x => x.textContent.trim()), jugar: !q('.sd [data-sd=jugar]').disabled, vs: !!q('.sd-vs') && R(q('.sd-vs')),
       lado1: R(q('.sd-j.uno'))[0] + R(q('.sd-j.uno'))[2] / 2, lado2: R(q('.sd-j.dos'))[0] + R(q('.sd-j.dos'))[2] / 2,
       botones: [...sala.querySelectorAll('button')].filter(x => x.offsetParent).map(x => ({ t: x.textContent.trim().slice(0, 24) || x.getAttribute('aria-label') || '', r: R(x) })),
+      // (lo que hay en el centro de cada botón tiene que ser el botón: si lo tapa otra cosa, un toque de verdad no lo pulsa)
+      tapados: [...sala.querySelectorAll('button')].filter(x => x.offsetParent).map(x => { const r = x.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return t && x.contains(t) ? null : `«${x.textContent.trim().slice(0, 24)}» (encima: ${t ? t.tagName.toLowerCase() + '.' + String(t.className?.baseVal ?? t.className).split(' ')[0] : 'nada'})`; }).filter(Boolean),
+      partido2: (() => { const b = q('.sd-j.dos .sd-info b'); return b ? Math.round(b.getBoundingClientRect().height / parseFloat(getComputedStyle(b).fontSize) * 10) / 10 : 0; })(),
       ancho: document.documentElement.scrollWidth - innerWidth, baja: medio ? medio.scrollHeight - medio.clientHeight : 0, fuera: [...sala.querySelectorAll('button, b, em, .sd-est, .sd-nota, img')].filter(x => x.offsetParent).map(x => { const r = R(x); return x.tagName === 'IMG' ? [r[0] + r[2] * 0.19, r[1], r[2] * 0.63, r[3]] : r; }).filter(r => r[0] < -1 || r[0] + r[2] > innerWidth + 1 || r[1] + r[3] > innerHeight + 1).length,
       letra: getComputedStyle(q('.sd-j.uno .sd-info b')).fontFamily.split(',')[0].replace(/["']/g, '').trim(), listaLetra: document.fonts.check(getComputedStyle(q('.sd-j.uno .sd-info b')).font),
       titular: getComputedStyle(q('.sd .pt-cab h1, .sd h1, .sd h2') || q('.sd-j.uno .sd-info b')).fontFamily.split(',')[0].replace(/["']/g, '').trim(), texto: sala.innerText }; });
@@ -65,13 +72,17 @@ for (const [nom, vw, vh, tactil] of [['ordenador', 1280, 720, false], ['movil', 
   if (a.baja > 2) M(`D3 ${nom}: la sala no cabe: hay que bajar ${a.baja} px`);
   if (a.fuera) M(`D3 ${nom}: ${a.fuera} cosa(s) de la sala quedan fuera de la pantalla`);
   for (const x of a.botones) if (x.r[2] < 44 || x.r[3] < 44) M(`D3 ${nom}: el botón «${x.t}» mide ${x.r[2]} × ${x.r[3]} (menos de 44)`);
+  if (a.tapados.length) M(`D3 ${nom}: botones tapados por otra cosa —un toque no los pulsa—: ${a.tapados.join(' · ')}`);
   if (!/^(PL Titular|MZ Display)$/.test(a.letra) || !a.listaLetra) M(`D3 ${nom}: los nombres no van con la letra de titular del juego: ${a.letra} (cargada: ${a.listaLetra})`);
   if (/aparato/i.test(a.texto)) M(`D3 ${nom}: la sala dice «aparato» (tiene que decir «dispositivo»)`);
   console.log(`  sala: ${a.uno} contra ${a.dos} · segundo entre ${JSON.stringify(a.quien)} · letra ${a.letra} · ${a.botones.length} botones`);
   // (cambiar el segundo: el invitado, con otro nombre y otra figura; y volver)
-  await p.evaluate(() => document.querySelectorAll('.sd [data-quien]')[1].click()); await p.waitForTimeout(700);
+  await toca('.sd [data-quien]', 1); await p.waitForTimeout(900);
   const inv = await mira(); if (!/invitado/i.test(inv.dos) || inv.fig2 === a.fig2) M(`D2 ${nom}: al elegir «Invitado» no cambian el nombre y la figura del segundo («${inv.dos}»)`);
-  await p.evaluate(() => document.querySelectorAll('.sd [data-quien]')[0].click()); await p.waitForTimeout(700);
+  if (inv.partido2 > 1.4) M(`D3 ${nom}: el nombre «${inv.dos}» sale partido en dos líneas`); if (inv.ancho > 1 || inv.baja > 2 || inv.fuera) M(`D3 ${nom}: con «${inv.dos}», la sala no cabe (de lado ${inv.ancho}, bajar ${inv.baja}, fuera ${inv.fuera})`);
+  // (y «Conectar un móvil», tocado de verdad, abre el panel del código)
+  await toca('.sd [data-sd=mando]'); await p.waitForTimeout(900); if (!(await p.evaluate(() => !!document.querySelector('.mnd-ov .mnd-qr')))) M(`D3 ${nom}: tocar «Conectar un móvil» no abre el panel del código`); else { if (FOTOS) await p.screenshot({ path: `${FOTOS}/dos-${nom}-mando.png` }); await toca('.mnd-ov [data-close]'); await p.waitForTimeout(500); }
+  await toca('.sd [data-quien]', 0); await p.waitForTimeout(900);
   const otra = await mira(); if (otra.dos.toLowerCase() !== 'ane' || otra.fig2 !== a.fig2) M(`D2 ${nom}: al volver a «Ane» no vuelven su nombre y su figura`);
 
   // D4: el segundo mando (simulado) enciende «Jugar»
@@ -80,7 +91,7 @@ for (const [nom, vw, vh, tactil] of [['ordenador', 1280, 720, false], ['movil', 
   if (c.ancho > 1 || c.baja > 2 || c.fuera) M(`D3 ${nom}: con todo listo, la sala no cabe (de lado ${c.ancho}, bajar ${c.baja}, fuera ${c.fuera})`);
   if (nom !== 'ordenador' || process.env.SIN_PARTIDO) { await ctx.close(); continue; }
 
-  await p.evaluate(() => document.querySelector('.sd [data-sd=jugar]').click());
+  await toca('.sd [data-sd=jugar]');
   try { await p.waitForFunction(() => { const q = (s) => document.querySelector(s); for (const s of ['.lg-root:not(.out) .c3-jugar', '[data-mat-go]', '[data-pel-go]', '[data-a=ok]']) if (q(s)) { q(s).click(); break; } return !!window.__game?.pelotaMatch?.o?.you?.rig?.char?.golpes; }, null, { timeout: 300000, polling: 300 }); }
   catch (e) { M('D4 el partido de uno contra uno no empieza'); await ctx.close(); continue; }
   const ini = await p.evaluate(() => { const rt = window.__rt, G = window.__game, Ma = G.pelotaMatch, g = Ma.game; rt.active = false; Ma.hud?.closePanel?.(); Ma.paused = false; if (g.phase === 'intro') g.start(); Ma.cere = null; g.target = 99;

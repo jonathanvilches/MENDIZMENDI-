@@ -12,6 +12,7 @@ import { chromium } from 'playwright-core'; import { mkdirSync } from 'fs';
 const OUT = process.argv[2] || '/tmp/prueba-verde', BASE = process.env.URL || 'http://127.0.0.1:5190', t0 = Date.now(); mkdirSync(OUT, { recursive: true });
 import { TEXTOS, mide } from './contraste-pagina.mjs';
 import { MARCOS } from './marcos-pagina.mjs';
+import { TAPADOS } from './tapados-pagina.mjs';   // (y que cada botón se pueda pulsar de verdad: nada encima de su centro)
 import { VERDE_ACTIVO } from './tema-vite.mjs';   // (EL VERDE, APAGADO desde el 24 dic 2026 —el autor volvió al diseño morado de base—: entonces no se busca morado; se mira que Herri Pilota NO lleve la clase «verde», y lo demás igual: que se lea y que no haya marcos)   // (sin marcos: ningún bloque encuadrado)
 import { writeFileSync } from 'node:fs';   // (la letra, que se lea: el contraste de cada texto con su fondo)
 const mal = [], errores = [], M = (s) => { mal.push(s); console.log('  MAL', s); };
@@ -75,6 +76,8 @@ try {
     if (process.env.DEPURA && K.mal.length) { writeFileSync(`${OUT}/contraste-${nombre}.png`, png); for (const x of K.mal) { const t = T.textos.find(q => q.quien === x.quien && q.texto === x.texto); console.log('    DEPURA', JSON.stringify({ ...x, caja: t && [t.x, t.y, t.w, t.h].map(Math.round), suya: t && t.caja.map(Math.round) })); } }
     // (Y SIN MARCOS —24 dic 2026; el autor: «no quiero que lo encuadres… no quiero que encuadres por bloques, no hace falta», «Aplícalo para todo lo demás»—)
     { const Q = await p.evaluate(MARCOS); if (Q.length) { console.log(`    ${Q.length} bloque(s) encuadrado(s): ${Q.slice(0, 4).join(' · ')}`); if (process.env.MARCOS !== 'lista') M(`${nombre}: ${Q.length} bloque(s) encuadrado(s) —sin marcos: a todo lo ancho y sin cajas—: ${Q.slice(0, 4).join(' · ')}`); } }
+    // (Y QUE SE PUEDA PULSAR —27 dic 2026, auditoría—: ningún botón a la vista con otra cosa encima de su centro; tools/tapados-pagina.mjs)
+    { const Q = await p.evaluate(TAPADOS); if (Q.length) { console.log(`    ${Q.length} botón(es) tapado(s): ${Q.slice(0, 6).join(' · ')}`); if (process.env.TAPADOS !== 'lista') M(`${nombre}: ${Q.length} botón(es) tapado(s) —un toque en su centro no los pulsa—: ${Q.slice(0, 4).join(' · ')}`); } }
     if (process.env.HASTA === nombre) throw new Error('hasta aquí (HASTA)'); medido.medidos += K.medidos; medido.sinMedir += K.sinMedir; medido.apagados += T.cuenta.apagados;
     for (const x of K.mal) { const k = `${x.quien} ${x.letra} sobre ${x.fondo}`, v = poco.get(k); if (!v) poco.set(k, { ...x, donde: [nombre] }); else { if (!v.donde.includes(nombre)) v.donde.push(nombre); if (x.r < v.r) v.r = x.r; } }
     if (K.mal.length) console.log(`    ${K.mal.length} textos con poco contraste (el peor, ${K.mal[0].r}:1 «${K.mal[0].texto}»)`); };

@@ -1995,7 +1995,7 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     const fondo = (k, ar, grande) => { const u = (grande && FONDOS_M[k]) || FONDOS[k]; if (!u) return ''; const e = encuadre(k, ar); return `--foto:url('${u}')${e ? `;--fsz:${e.size};--fpos:${e.pos}` : ''}`; };
     const txa2 = (n) => n ? `<span class="pm-tx" role="img" aria-label="${n} ${n === 1 ? 'txapela' : 'txapelas'}">${iconSVG('txapela', 16, 'cp-txi')}<b>${n}</b></span>` : '';
     const dest = `<button type="button" class="pm-t pm-dest sel" data-a="${sigue.a}" data-f="${sigue.fondo || ''}" data-g="1"${nit(sigue.fondo, FONDOS_M[sigue.fondo] ? 1280 : 896)} style="${fondo(sigue.fondo, 0.74, true)}">
-        <span class="pm-kick"><span>${/Nueva/.test(sigue.fase) ? 'Nueva edición' : 'Continuar'}</span></span>${txa2(sigue.tx)}
+        <span class="pm-kick"><span>${/Nueva/.test(sigue.fase) ? 'Nueva edición' : +profile().pelotari?.partidos > 0 ? 'Continuar' : 'Empieza aquí'}</span></span>${txa2(sigue.tx)}
         <span class="pm-pie"><small>${sigue.tag}</small><b>${sigue.name}</b><span class="pm-fase">${sigue.fase}${sigue.contra ? `<em> · ${sigue.contra}</em>` : ''}</span>${sigue.ronda || ''}</span>
         <span class="pm-ir">${eu ? 'Jolastu' : 'Jugar'}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></button>`;
     // (LOS BLOQUES, TODOS IGUALES Y CUADRADOS EN SU REJILLA. El autor, 9 dic 2026: «no me gusta nada la pantalla de jugar…

@@ -623,7 +623,7 @@ body.alto-contraste .ps-cab,body.alto-contraste .pa-in,body.alto-contraste .pel-
 .pel-q.on b{animation:pel-qbarre .38s cubic-bezier(.16,1,.3,1) both}
 @keyframes pel-qbarre{from{transform:translateX(-36px) skewX(-10deg);opacity:0}to{transform:none;opacity:1}}
 .pel-q small{border-radius:2px;transform:skewX(-12deg)}
-/* (la repetición y los highlights, con la misma franja) */
+/* (la repetición y lo mejor del partido, con la misma franja) */
 .pel-rep-b{border-radius:0;border-top:0;border-left:5px solid var(--fx,#ff2bd6);transform:skewX(-12deg);padding-left:14px}
 .pel-rep-b>*{transform:skewX(12deg)}
 .pel-rep.hl .pel-rep-b{border-left-color:#ffd36a}

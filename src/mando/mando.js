@@ -55,6 +55,8 @@ const CSS = `
 /* EL PANEL, MÁS ATRACTIVO (27 dic 2026; el autor: «las de elección de mandos y configuración son poco atractivas»): en Herri Pilota, con su letra; el código, grande
    y con su resplandor; tres pasos con su número en un círculo de color, y los servidores —cosa de técnicos—, recogidos en «Estado de la conexión» */
 html.pilota .mnd-ov{-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);--f-display:'PL Titular','MZ Display',system-ui,sans-serif;--f-cond:'PL Rotulo','MZ Cond',system-ui,sans-serif;--f-body:'PL Texto','MZ Texto',system-ui,sans-serif;font-family:var(--f-body)}
+/* (la pregunta «¿Juegas con el móvil de mando?» sale sobre la portada: con el velo de siempre, sus letras se cruzaban con el título de detrás; aquí, casi opaco) */
+html.pilota:root body:not(#sc#sc) .mnd-ov.mnd-of{background:rgba(8,3,20,.965) !important}
 .mnd-card{width:min(880px,100%);gap:14px 34px}
 .mnd-card h2{font:400 clamp(30px,6.4vh,46px)/1 var(--f-display,'MZ Display'),'MZ Texto',sans-serif;letter-spacing:.01em}
 .mnd-card .mnd-lead{color:#e9defc;font-size:17px}
@@ -391,7 +393,10 @@ export function ofrecerMando(puede = () => true) {
     o.addEventListener('click', (e) => {
       if (e.target.closest('[data-si]')) { abrirMando(); return; }
       if (e.target.closest('[data-nunca]')) { try { localStorage.setItem(NO_OFRECER, '1'); } catch (err) { } cierraPanel(); return; }
-      if (e.target === o || e.target.closest('[data-close]')) cierraPanel();
+      // (EL TOQUE EN «JUGAR» NO SE PIERDE —auditoría del 27 dic 2026—: la pregunta sale sola a los pocos segundos de abrir la portada, y a quien justo entonces iba a
+      // pulsar «Jugar» el toque le caía en el velo: cerraba la pregunta y no jugaba. Tocar fuera sigue cerrándola; y si debajo estaba «Jugar», lo pulsa)
+      if (e.target === o) { cierraPanel(); document.elementFromPoint(e.clientX, e.clientY)?.closest('.hp-jugar')?.click(); return; }
+      if (e.target.closest('[data-close]')) cierraPanel();
     });
     addEventListener('keydown', teclas, true);
     o.focus({ preventScroll: true });   // (el foco, en la ventana: sin el anillo blanco en el botón)

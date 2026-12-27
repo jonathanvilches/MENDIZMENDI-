@@ -1,4 +1,5 @@
 // PALABRAS QUE EL AUTOR NO QUIERE EN LOS TEXTOS DEL JUEGO (27 dic 2026: «no quiero que utilices nombres como aparato, puedes utilizar nombres como dispositivo»).
+// Y las que salieron en la auditoría de ese día: «highlights», en inglés, en el final del partido.
 // Mira los TEXTOS que ve el jugador —las cadenas de los .js, el texto de los .html, las cadenas de los .css, los .json y las fichas de las tiendas—, no los
 // comentarios ni los nombres del código, y falla si encuentra una palabra vetada. Sin navegador; va dentro de tools/errores-fijos.mjs. Acaba con
 // «textos: todo correcto».   node tools/textos-fijos.mjs [palabra] [carpetas…]  → con una palabra, solo busca y lista (para repasar a mano)
@@ -37,7 +38,7 @@ export function textosDe(p) {
   src.split('\n').forEach((t, k) => { if (t.trim()) out.push([k + 1, t]); }); return out;
 }
 // (cada veto: la palabra que no y la que sí)
-export const VETADAS = [[/\baparatos?\b/i, '«dispositivo»']];
+export const VETADAS = [[/\baparatos?\b/i, '«dispositivo»'], [/(?<![-\w])highlights?(?![-\w])/i, '«lo mejor» (el juego habla en castellano y en euskera, no en inglés)']];
 const DONDE = ['src', 'public', 'index.html', 'tiendas/fichas', 'tiendas/privacidad', 'tiendas/LEEME.md'], VALE = /\.(js|mjs|html?|css|json|md|txt|webmanifest)$/;
 if (process.argv[1].endsWith('textos-fijos.mjs')) {
   const suelta = process.argv[2] ? [[new RegExp(process.argv[2], 'i'), '']] : null, carpetas = process.argv.slice(3).length ? process.argv.slice(3) : DONDE; let n = 0;

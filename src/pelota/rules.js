@@ -376,7 +376,7 @@ export const TEXT = {
     // Cuatro y Medio
     toss: { title: 'Sorteo del saque', throw: '¡Lanza la chapa!', azul: 'Azul', rojo: 'Colorado', serves: (n) => `Saca ${n}`,
       why: 'Viste de colorado quien debutó antes', seasons: (n) => (n ? `${n} ${n === 1 ? 'temporada' : 'temporadas'}` : 'Debutante'), auto: 'La chapa decide quién saca primero' },
-    replay: { label: 'Repetición', slow: 'Cámara lenta', skip: 'Toca para seguir', desde: (n) => `Desde ${n}`, hl: 'Highlights', hlN: (n) => `Nº ${n}`, hlVer: 'Ver highlights' },
+    replay: { label: 'Repetición', slow: 'Cámara lenta', skip: 'Toca para seguir', desde: (n) => `Desde ${n}`, hl: 'Lo mejor', hlN: (n) => `Nº ${n}`, hlVer: 'Ver lo mejor' },
     xp: { level: (n) => `Nivel ${n}`, gained: (x) => `+${x} de experiencia`, up: (n) => `¡Subes al nivel ${n}!`, q: { fuerza: 'Fuerza', velocidad: 'Velocidad', agilidad: 'Agilidad', precision: 'Precisión' } },
     repe: ['Repeticiones', 'Los tantos muy buenos se repiten desde otro plano, a cámara lenta al final.'],
     cuatro: { name: 'Cuatro y Medio', rule: 'Cuatro y Medio: la pelota no puede botar más allá de la raya del 4 y medio, la del suelo entre el 4 y el 5. El saque bota entre la raya del 3 y la del 5.' },

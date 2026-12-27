@@ -32,7 +32,7 @@ const CSS = `
   -webkit-mask-image:linear-gradient(180deg,transparent 8%,#000 34%,#000 60%,transparent 92%);mask-image:linear-gradient(180deg,transparent 8%,#000 34%,#000 60%,transparent 92%)}
 .sd-raiz > .lg-card{position:relative;z-index:1}
 .sd-medio{margin-inline:calc(-1 * clamp(6px,1.4vw,20px));padding-inline:clamp(6px,1.4vw,20px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.8vh,14px);min-height:0}
-.sd-ring{--sd-h:clamp(150px,70vh,560px);flex:none;width:min(100%,1220px);display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:clamp(8px,2vw,30px)}
+.sd-ring{--sd-h:clamp(150px,70vh,560px);--sd-nf:clamp(30px,9.5vh,68px);flex:none;width:min(100%,1220px);display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:clamp(8px,2vw,30px)}
 .sd-j{display:flex;align-items:center;gap:clamp(8px,1.8vw,26px);min-width:0}
 .sd-j.dos{justify-content:flex-end}
 .sd-fig{position:relative;flex:none;display:flex;align-items:flex-end;justify-content:center}
@@ -45,7 +45,8 @@ const CSS = `
 .sd-info em{padding:5px 14px;transform:skewX(-14deg);font:800 14px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;font-style:normal;white-space:nowrap}
 .sd-j.uno .sd-info em{background:#5c8dff;color:#08122e;transform-origin:left}
 .sd-j.dos .sd-info em{background:#ff5a6a;color:#2a0509;transform-origin:right}
-.sd-info b{max-width:100%;font:400 clamp(30px,9.5vh,68px)/.95 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;letter-spacing:.01em;color:#fff;overflow-wrap:anywhere;text-shadow:0 3px 18px rgba(8,2,24,.6)}
+.sd-info b{max-width:100%;font:400 var(--sd-nf)/.95 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;letter-spacing:.01em;color:#fff;white-space:nowrap;text-shadow:0 3px 18px rgba(8,2,24,.6)}
+.sd-info b[data-f="1"]{font-size:calc(var(--sd-nf) * .8)}.sd-info b[data-f="2"]{font-size:calc(var(--sd-nf) * .64)}.sd-info b[data-f="3"]{font-size:calc(var(--sd-nf) * .5)}.sd-info b[data-f="4"]{font-size:calc(var(--sd-nf) * .4)}
 .sd-ops{width:100%;display:grid;grid-template-columns:1fr;gap:6px;max-height:calc(48px * 3 + 12px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .sd-ops.dosc{grid-template-columns:1fr 1fr}
 .sd-bt{display:inline-flex;align-items:center;justify-content:flex-start;gap:9px;min-height:48px;min-width:0;padding:0 14px;border:0;border-radius:12px;cursor:pointer;color:#fff;background:rgba(255,255,255,.13);font:800 17px/1.05 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.04em;text-align:left;-webkit-tap-highlight-color:transparent}
@@ -60,7 +61,7 @@ const CSS = `
 .sd-est svg{flex:none;width:18px;height:18px}
 .sd-est.ok{color:#8ff0c0}.sd-est.falta{color:#ffd36a}
 .sd-centro{display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.8vh,14px);min-width:0}
-.sd-vs{font:400 clamp(54px,20vh,132px)/.9 var(--f-display,'MZ Display'),sans-serif;background:linear-gradient(180deg,#fff 20%,#ff8fdc);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 22px rgba(255,110,220,.5));padding:0 .12em}
+.sd-vs{pointer-events:none;font:400 clamp(54px,20vh,132px)/.9 var(--f-display,'MZ Display'),sans-serif;background:linear-gradient(180deg,#fff 20%,#ff8fdc);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 22px rgba(255,110,220,.5));padding:0 .12em}
 .sd-centro .sd-bt{justify-content:center;width:min(100%,250px);text-align:center}
 .sd-bt.go{min-height:60px;font-size:24px;letter-spacing:.08em;text-transform:uppercase;background:linear-gradient(100deg,#d0189f 0%,#a51ee0 55%,#6a2ff0 100%);box-shadow:0 10px 26px rgba(194,28,255,.45)}
 .sd-bt.go:disabled{background:rgba(255,255,255,.1);color:#e2d8f8;box-shadow:none;cursor:default;filter:none;transform:none}
@@ -78,7 +79,7 @@ const CSS = `
 }
 /* (en el móvil tumbado, lo mismo en pequeño: caben los dos pelotaris, lo de cada uno y el centro sin tener que bajar) */
 @media (max-height:460px){
-  .sd-ring{--sd-h:clamp(140px,66vh,270px)}.sd-info{flex-basis:170px;gap:5px}.sd-info em{font-size:12px;padding:4px 10px}.sd-info b{font-size:clamp(26px,9vh,36px)}
+  .sd-ring{--sd-h:clamp(140px,66vh,270px);--sd-nf:clamp(26px,9vh,36px)}.sd-info{flex-basis:170px;gap:5px}.sd-info em{font-size:12px;padding:4px 10px}
   .sd-bt{min-height:44px;padding:0 10px;font-size:15px;gap:7px}.sd-bt i{width:30px;height:30px}.sd-ops{max-height:calc(44px * 2 + 6px)}
   .sd-vs{font-size:clamp(46px,17vh,70px)}.sd-centro .sd-bt{width:min(100%,200px)}.sd-bt.go{min-height:50px;font-size:20px}.sd-est{font-size:13px}.sd-nota{font-size:13px}
 }
@@ -87,6 +88,12 @@ const CSS = `
   .sd-ring{--sd-h:clamp(130px,24vh,220px)}.sd-centro{order:3}.sd-vs{font-size:54px}
 }
 `;
+// (EL NOMBRE, ENTERO Y EN UNA LÍNEA —auditoría del 27 dic 2026: «INVITADO» salía partido en «INVITAD / O»—: si no cabe a su tamaño, baja de letra un paso cada vez
+// (data-f, como ui/encajaNombres.js: lo escrito en el style del elemento, algo del juego lo borra); se mide con un lienzo y con el nombre ya en mayúsculas)
+const lienzo = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null, PASOS_N = [1, 0.8, 0.64, 0.5, 0.4];
+const encajaNombre = (b) => { const caja = b?.parentElement?.clientWidth || 0; if (!lienzo || caja <= 0) return; const antes = b.dataset.f || ''; delete b.dataset.f; const cs = getComputedStyle(b);
+  lienzo.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; const w = lienzo.measureText(b.textContent.toUpperCase()).width * 1.03 + 4; let k = 0; while (k < PASOS_N.length - 1 && w * PASOS_N[k] > caja) k++;
+  if (k) b.dataset.f = String(k); return antes !== (b.dataset.f || ''); };
 let puesto = false;
 const css = () => { if (puesto) return; puesto = true; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); };
 
@@ -144,6 +151,7 @@ export function salaDos() {
       : unoAqui ? T('Falta el móvil del segundo: toca «Conectar un móvil» y que lea el código con su cámara.', 'Bigarrenaren mugikorra falta da: sakatu «Mugikor bat lotu» eta irakur dezala kodea.')
         : T('Hacen falta dos móviles y los dos leen el mismo código: el primero que lo lee es el del jugador 1.', 'Bi mugikor behar dira, eta biek kode bera irakurtzen dute: lehena 1. jokalariarena da.');
     if (nota.textContent !== tn) nota.textContent = tn;
+    encajaNombre(J1.querySelector('b')); encajaNombre(J2.querySelector('b'));
   };
   const rol = () => { rolDos(unoAqui); pinta(); };
   segundoMando(true, () => { if (unoAqui) rolDos(true); pinta(); }); rol();

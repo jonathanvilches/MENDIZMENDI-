@@ -1,0 +1,85 @@
+// EL PRIMER DÍA DE UN JUGADOR NUEVO (27 dic 2026). El autor: «Tienes que hacer una revisión a fondo, auditar todo, imaginándote que saliera este juego online
+// para que todo funcionara perfectamente, que todo tuviera un sentido, un flujo correcto». Lo que salió al recorrer el juego con los ojos de quien lo abre por
+// primera vez, sin nada guardado. Con la web compilada en el 5190, en el ordenador (1280 × 720, con ratón) y en el móvil tumbado (844 × 390, con el dedo):
+//  E1 · al abrir, la portada tiene «Jugar» y con un toque de verdad se llega al menú —también si el toque llega con la pregunta «¿Juegas con el móvil de mando?»
+//       recién salida encima, en el ordenador: antes se lo comía el velo—; sin errores ni archivos que falten;
+//  E2 · en el menú, la carta grande no le dice «Continuar» a quien no ha jugado nunca (dice «Empieza aquí»); con algún partido jugado, sí «Continuar»;
+//  E3 · «Partido libre» se llama igual de principio a fin: en la carta del menú, al elegir pelotari y antes de jugar (antes, «Amistoso», «Partido libre» y
+//       «Partido de exhibición» para lo mismo);
+//  E4 · en su primer partido, mientras el juego espera el saque, se le dice quién saca y cómo (antes solo salía el consejo del súper golpe); con dos partidos ya
+//       empezados, no: en el partido no se explica nada más, como quiere el autor;
+//  E5 · cada pantalla del camino se puede tocar: ningún botón a la vista con otra cosa encima de su centro (tools/tapados-pagina.mjs).
+// Acaba con «mal []» y «errores []».   URL=http://127.0.0.1:5195 (el juego sin compilar) · FOTOS=carpeta (guarda capturas)
+import { chromium } from 'playwright-core'; import fs from 'node:fs';
+import { TAPADOS } from './tapados-pagina.mjs';
+const URL = process.env.URL || 'http://127.0.0.1:5190', FOTOS = process.env.FOTOS || '', mal = [], errores = [], t0 = Date.now(); if (FOTOS) fs.mkdirSync(FOTOS, { recursive: true });
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const M = (t) => { mal.push(t); console.log('  MAL', t); };
+const SERVIDORES = /mqtt|peerjs|ntfy|shiftr|emqx|hivemq|mosquitto|eclipse/i;   // (los del móvil como mando: aquí no hay red para ellos)
+
+for (const [nom, vw, vh, tactil] of [['ordenador', 1280, 720, false], ['movil', 844, 390, true]]) {
+  // (dos jugadores: el que abre el juego por primera vez y el que ya ha empezado dos partidos)
+  for (const veterano of [false, true]) {
+    if (veterano && nom !== 'ordenador') continue; if (process.env.SOLO && process.env.SOLO !== nom) continue;
+    console.log(`— ${nom} (${vw} × ${vh}) · ${veterano ? 'con dos partidos empezados' : 'jugador nuevo, sin nada guardado'}`);
+    const ctx = await b.newContext({ viewport: { width: vw, height: vh }, hasTouch: tactil, isMobile: tactil, locale: 'es-ES' }); const p = await ctx.newPage();
+    p.on('pageerror', e => { const t = String(e.message || e).slice(0, 300); if (!errores.includes(t)) errores.push(t); });
+    const faltan = []; p.on('response', r => { if (r.status() >= 400 && !SERVIDORES.test(r.url())) faltan.push(`${r.status()} ${r.url().slice(-80)}`); });
+    // (el nuevo, sin nada: ni idioma elegido —es-ES el del navegador—; al otro, lo que deja haber jugado: los consejos ya gastados y un partido en su cuenta)
+    if (veterano) await p.addInitScript(() => { localStorage.setItem('herripilota-pelota-consejos', '2'); localStorage.setItem('herripilota-perfil-v1', JSON.stringify({ v: 1, name: 'Jon', avatar: 'pelotari', pelotari: { partidos: 3, xp: 120 }, seen: { heroBenat: true, dog: true }, settings: { quality: 'low' } })); });
+    const toca = async (sel) => { const c = await p.evaluate((sel) => { const e = [...document.querySelectorAll(sel)].find(x => x.getClientRects().length); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel); if (!c) return false; if (tactil) await p.touchscreen.tap(c[0], c[1]); else await p.mouse.click(c[0], c[1]); return true; };
+    const tapados = async (donde) => { const Q = await p.evaluate(TAPADOS); if (Q.length) M(`E5 ${nom}, ${donde}: botón(es) tapado(s): ${Q.slice(0, 3).join(' · ')}`); };
+    const foto = async (n) => { if (FOTOS) await p.screenshot({ path: `${FOTOS}/estreno-${nom}${veterano ? '-veterano' : ''}-${n}.png` }); };
+
+    // E1
+    await p.goto(URL + '/?app=pilota', { timeout: 300000 });
+    try { await p.waitForSelector('.hp-jugar', { timeout: 300000 }); } catch (e) { M(`E1 ${nom}: la portada no enseña «Jugar»`); await ctx.close(); continue; }
+    await p.waitForTimeout(2200); await foto('1-portada'); await tapados('la portada');
+    // (en el ordenador, a quien entra por primera vez se le pregunta a los pocos segundos si quiere jugar con el móvil de mando, y la pregunta sale encima de la
+    // portada. Se toca «Jugar» con ella delante —lo que le pasa a quien iba a pulsarlo justo entonces—: el toque no se puede perder)
+    if (!tactil && !veterano) { try { await p.waitForSelector('.mnd-ov.mnd-of', { timeout: 15000 }); await p.waitForTimeout(500); await foto('1b-pregunta'); console.log('  «Jugar», tocado con la pregunta del mando delante'); } catch (e) { console.log('  (la pregunta del mando no ha salido)'); } }
+    await toca('.hp-jugar');
+    // (en el menú de verdad: la portada, fuera, y la carta del partido libre, a la vista y sin nada encima. El menú se monta detrás de la portada: que exista no basta)
+    try { await p.waitForFunction(() => { const c = document.querySelector('.pm-pant [data-a=libre]'); if (!c || document.querySelector('#hp-inicio')) return false; const r = c.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!t && c.contains(t); }, null, { timeout: 60000, polling: 200 }); }
+    catch (e) { await foto('2-no-llega'); M(`E1 ${nom}: tocar «Jugar» en la portada no lleva al menú${!tactil && !veterano ? ' (con la pregunta del móvil de mando delante, el toque se pierde)' : ''}`); await ctx.close(); continue; }
+    await p.waitForTimeout(1800); await foto('2-menu'); await tapados('el menú');
+
+    // E2
+    const menu = await p.evaluate(() => ({ grande: (document.querySelector('.pm-dest .pm-kick')?.textContent || '').trim(), libre: (document.querySelector('[data-a=libre] b, [data-a=libre] .cp-name')?.textContent || document.querySelector('[data-a=libre]')?.textContent || '').trim() }));
+    if (!veterano && /continuar/i.test(menu.grande)) M(`E2 ${nom}: a quien no ha jugado nunca, la carta grande le dice «${menu.grande}»`);
+    if (!veterano && !menu.grande) M(`E2 ${nom}: la carta grande del menú no lleva su rótulo`);
+    if (veterano && !/continuar|nueva/i.test(menu.grande)) M(`E2 ${nom}: con partidos jugados, la carta grande dice «${menu.grande}» (se esperaba «Continuar»)`);
+    console.log(`  menú: la carta grande dice «${menu.grande}»`);
+
+    // E3: el partido libre, con su nombre, hasta la pantalla de antes de jugar
+    if (!/partido libre/i.test(menu.libre)) M(`E3 ${nom}: en el menú no hay carta «Partido libre» («${menu.libre.slice(0, 40)}»)`);
+    await toca('.pm-pant [data-a=libre]');
+    try { await p.waitForSelector('.lg-root:not(.out) [data-a=ok]', { timeout: 60000 }); } catch (e) { const hay = await p.evaluate(() => [...document.querySelectorAll('.lg-root:not(.out), .mnd-ov, [role=dialog], .pel-panel')].map(x => (x.className + ': ' + (x.innerText || '').replace(/\s+/g, ' ').slice(0, 70)))); M(`E3 ${nom}: «Partido libre» no abre la elección de pelotari (a la vista: ${JSON.stringify(hay).slice(0, 300)})`); await foto('3-no-abre'); await ctx.close(); continue; }
+    await p.waitForTimeout(1500); await foto('3-elige'); await tapados('«Elige tu pelotari»');
+    const elige = await p.evaluate(() => (document.querySelector('.lg-root:not(.out)')?.innerText || '').replace(/\s+/g, ' '));
+    if (!/partido libre/i.test(elige)) M(`E3 ${nom}: al elegir pelotari no pone «Partido libre»`);
+    await toca('.lg-root:not(.out) [data-a=ok]');
+    try { await p.waitForFunction(() => !!window.__game?.pelotaMatch && !!document.querySelector('.pel-go:not(.alt)'), null, { timeout: 300000, polling: 300 }); } catch (e) { M(`E3 ${nom}: el partido libre no llega a la pantalla de antes de jugar (${String(e.message || e).split('\n')[0].slice(0, 120)})`); await foto('4-no-llega'); await ctx.close(); continue; }
+    await p.waitForTimeout(1500); await foto('4-antes'); await tapados('antes de jugar');
+    const antes = await p.evaluate(() => (document.querySelector('.pel-root')?.innerText || document.body.innerText || '').replace(/\s+/g, ' '));
+    if (/exhibici/i.test(antes)) M(`E3 ${nom}: antes de jugar, al partido libre se le llama «de exhibición»`);
+    if (!/partido libre/i.test(antes)) M(`E3 ${nom}: antes de jugar no pone «Partido libre»`);
+
+    // E4: el primer saque
+    await toca('.pel-go:not(.alt)');
+    try { await p.waitForFunction(() => { const g = window.__game?.pelotaMatch?.game; return !!g && g.phase === 'serveWait' && !document.querySelector('.pel-go:not(.alt)'); }, null, { timeout: 120000, polling: 300 }); } catch (e) { M(`E4 ${nom}: tras «¡A jugar!» el partido no se pone a esperar el saque`); await ctx.close(); continue; }
+    // (unos pasos del juego, por si el ordenador de la prueba va lento: el consejo se pone en cada paso)
+    const saque = await p.evaluate(() => { const rt = window.__rt, G = window.__game, Ma = G.pelotaMatch, g = Ma.game; Ma.cere = null; for (let i = 0; i < 20 && g.phase === 'serveWait'; i++) { rt.elapsed += 1 / 60; rt.step(1 / 60, G, rt.input); }
+      return { fase: g.phase, saca: g.serverP(), consejo: (document.querySelector('.pel-tip')?.textContent || '').trim(), marcador: g.score.you + g.score.rival }; });
+    await foto('5-saque'); await tapados('el primer saque');
+    console.log(`  primer saque: saca ${saque.saca} · consejo «${saque.consejo}»`);
+    if (saque.fase !== 'serveWait') M(`E4 ${nom}: no se ha podido mirar el primer saque (fase ${saque.fase})`);
+    else if (!veterano && !/sac/i.test(saque.consejo)) M(`E4 ${nom}: en su primer partido, mientras se espera el saque no se le dice quién saca ni cómo: «${saque.consejo}»`);
+    else if (veterano && /te toca sacar|saca el rival/i.test(saque.consejo)) M(`E4 ${nom}: con dos partidos ya empezados sigue saliendo el consejo del saque: «${saque.consejo}»`);
+    if (faltan.length) M(`E1 ${nom}: archivos que no llegan: ${[...new Set(faltan)].slice(0, 4).join(' · ')}`);
+    await ctx.close();
+  }
+}
+await b.close();
+console.log('mal', JSON.stringify(mal, null, 1)); console.log('errores', JSON.stringify(errores, null, 1)); console.log(`tiempo ${Math.round((Date.now() - t0) / 1000)} s`);
+process.exit(mal.length || errores.length ? 1 : 0);
