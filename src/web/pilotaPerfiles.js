@@ -66,7 +66,7 @@ export function abrirPerfilesPilota() {
       if (p.activo && nombrando) return `<li class="pfh-p" data-id="${p.id}"><div class="pfh-form" style="width:100%"><input class="pfh-in" id="pfhNom" type="text" maxlength="14" autocomplete="off" autocapitalize="words" value="${n}" aria-label="${T('Nombre', 'Izena')}">
           <button type="button" class="pfh-bt go" data-pf="nombre-si">${T('Guardar', 'Gorde')}</button><button type="button" class="pfh-bt" data-pf="nombre-no">${T('Cancelar', 'Utzi')}</button></div></li>`;
       return `<li class="pfh-p" data-id="${p.id}"><div class="pfh-q"><b>${n}</b><small>${meta}</small></div><div class="pfh-ac">${p.activo
-        ? `<span class="pfh-aqui">${ICO.si}${T('Jugando', 'Jokatzen')}</span><button type="button" class="pfh-bt" data-pf="nombre">${T('Cambiar nombre', 'Izena aldatu')}</button>`
+        ? `<span class="pfh-aqui">${ICO.si}${T('Jugando', 'Jokatzen')}</span><button type="button" class="pfh-bt" data-pf="pelotari">${T('Tu pelotari', 'Zure pilotaria')}</button><button type="button" class="pfh-bt" data-pf="nombre">${T('Cambiar nombre', 'Izena aldatu')}</button>`
         : `<button type="button" class="pfh-bt go" data-pf="juega">${T('Jugar', 'Jokatu')}</button><button type="button" class="pfh-bt" data-pf="borra">${T('Borrar', 'Ezabatu')}</button>`}</div></li>`; }).join('');
     form.innerHTML = creando ? `<input class="pfh-in" id="pfhNuevo" type="text" maxlength="14" autocomplete="off" autocapitalize="words" placeholder="${T('Nombre del nuevo perfil', 'Profil berriaren izena')}" aria-label="${T('Nombre del nuevo perfil', 'Profil berriaren izena')}">
         <button type="button" class="pfh-bt go" data-pf="crea-si">${T('Crear y jugar', 'Sortu eta jokatu')}</button><button type="button" class="pfh-bt" data-pf="crea-no">${T('Cancelar', 'Utzi')}</button>`
@@ -95,6 +95,7 @@ export function abrirPerfilesPilota() {
       else if (a === 'borra') { borrando = id; nombrando = creando = false; pinta(); }
       else if (a === 'borra-no') { borrando = 0; pinta(); }
       else if (a === 'borra-si') { const ok = borraPerfil(id); borrando = 0; if (!ok) di(T('No se ha podido borrar.', 'Ezin izan da ezabatu.')); pinta(); document.dispatchEvent(new CustomEvent('hp-perfil')); }
+      else if (a === 'pelotari') import('./pilotaPelotari.js').then(m => m.abrirTuPelotari()).then(pinta);   // (la cara, las muñequeras y las zapatillas del que juega: web/pilotaPelotari.js)
       else if (a === 'nombre') { nombrando = true; borrando = 0; creando = false; pinta(); }
       else if (a === 'nombre-no') { nombrando = false; pinta(); }
       else if (a === 'nombre-si') nombra();

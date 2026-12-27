@@ -25,14 +25,25 @@
 // También en la luz propia del personaje (fillMaterial pone su textura como luz: si no, por la luz asomaría lo de debajo).
 const HECHA = new WeakSet();
 
-const DECL_V = '\nattribute vec4 _camiseta;\nattribute vec4 _camiseta2;\nattribute vec4 _estampa;\nattribute vec4 _muneca;\nvarying vec4 vMzMu;\nvarying vec4 vMzCam;\nvarying vec4 vMzCam2;\nvarying vec4 vMzE;\n';
+const DECL_V = '\nattribute vec4 _camiseta;\nattribute vec4 _camiseta2;\nattribute vec4 _estampa;\nattribute vec4 _muneca;\nattribute float _zapa;\nvarying float vMzZapa;\nvarying vec4 vMzMu;\nvarying vec4 vMzCam;\nvarying vec4 vMzCam2;\nvarying vec4 vMzE;\n';
 const DECL_F = `
 varying vec4 vMzCam;
 varying vec4 vMzCam2;
 varying vec4 vMzE;
 varying vec4 vMzMu;
+varying float vMzZapa;
 uniform vec3 uMzCam;
 uniform vec3 uMzPuntos;
+uniform vec3 uMzMuneca;
+uniform vec4 uMzZapa;
+// (LAS ZAPATILLAS, DEL COLOR QUE ELIJA CADA UNO —27 dic 2026, «Crea tu pelotari»—: vMzZapa dice, en los puntos del pie, cuánto quedan por debajo de
+// donde acaba el pantalón —positivo, zapatilla; glbChar.js, zapaDato—. Ahí, todo toma el color elegido con su mismo sombreado: el blanco, el color; la
+// suela, algo más oscuro; las rayas, oscuro. El borde, nítido —0,7 píxeles a cada lado—. uMzZapa.w a 0: como vienen, blancas)
+vec3 mzZapaTinte(vec3 c) {
+  if (uMzZapa.w <= 0.0) return c;
+  float fw = max(fwidth(vMzZapa), 1e-5), m = smoothstep(-0.7 * fw, 0.7 * fw, vMzZapa) * uMzZapa.w, mx = max(c.r, max(c.g, c.b));
+  return mix(c, uMzZapa.rgb * clamp(mx / 0.85, 0.3, 1.0), m);
+}
 vec3 mzCamCol;
 float mzCamMask;
 float mzAtras;
@@ -92,20 +103,32 @@ const MAPA = `
   float mzMm = smoothstep(-0.7 * mzFm - 0.0002, 0.7 * mzFm + 0.0002, mzMs) * mzHay;
   float mzGa = vMzMu.z * 0.1 / 0.0016, mzCan = (0.5 + 0.5 * cos(mzGa * 6.2831853)) * (1.0 - smoothstep(0.25, 0.5, fwidth(mzGa)));
   vec2 mzQ = vec2(vMzMu.z, vMzMu.y) * 0.1 / 0.0006; float mzRizo = (mzRuido(mzQ) - 0.5) * (1.0 - smoothstep(0.3, 0.7, 0.5 * (fwidth(mzQ.x) + fwidth(mzQ.y))));
-  vec3 mzBl = vec3(0.9, 0.9, 0.88) * (1.0 - 0.1 * mzCan + 0.14 * mzRizo) * (1.0 - 0.16 * (1.0 - smoothstep(0.0, 0.002, mzMs)));
+  vec3 mzBl = uMzMuneca * (1.0 - 0.1 * mzCan + 0.14 * mzRizo) * (1.0 - 0.16 * (1.0 - smoothstep(0.0, 0.002, mzMs)));
   mzSombra = 1.0 - 0.22 * mzHay * (1.0 - smoothstep(0.0, 0.003, -mzMs)) * (1.0 - mzMm);
   mzCamCol = mix(mzCamCol, mzBl, mzMm); mzCamMask = max(mzCamMask, mzMm);
   // (y la sombra de la camiseta, que cae suelta, en el pantalón bajo el bajo —2,2 cm— y en el brazo bajo la manga —1,2 cm—)
   mzSombra *= 1.0 - (0.28 * vMzCam2.w * (1.0 - smoothstep(0.0, 0.022, -mzS)) + 0.2 * vMzCam2.z * (1.0 - smoothstep(0.0, 0.012, -mzS))) * step(mzS, 0.0) * (1.0 - step(0.5, vMzCam.w));
   diffuseColor.rgb *= mzSombra;
+  diffuseColor.rgb = mzZapaTinte(diffuseColor.rgb);
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * mzCamCol, mzCamMask);
 }
 `;
 const LUZ = `
 #ifdef USE_EMISSIVEMAP
-  totalEmissiveRadiance = emissive * mix(emissiveColor.rgb * mzSombra, mzCamCol, mzCamMask);
+  totalEmissiveRadiance = emissive * mix(mzZapaTinte(emissiveColor.rgb * mzSombra), mzCamCol, mzCamMask);
 #endif
 `;
+
+// (el blanco de la muñequera de siempre —en lineal, lo que el sombreador ya usaba: 0,9 · 0,9 · 0,88—)
+const MUNECA_BLANCA = { r: 0.9, g: 0.9, b: 0.88 };
+/** CREA TU PELOTARI: el color de las muñequeras y de las zapatillas de un pelotari nuevo (root: su figura). D: { muneca, zapa } en '#rrggbb'; sin
+ *  color, como vienen —blancas—. Los materiales del modelo se comparten entre partidos: cada pelotari se viste al entrar, el tuyo con lo tuyo y los
+ *  demás de blanco (game/fronton.js) */
+export function ponDetalles(root, D) {
+  root?.traverse?.(o => { for (const m of [].concat(o.material || [])) { const U = m?.userData?.camisetaU; if (!U?.uMzMuneca) continue;
+    if (D?.muneca) U.uMzMuneca.value.set(D.muneca); else U.uMzMuneca.value.copy(MUNECA_BLANCA);
+    if (D?.zapa) { const c = U.uMzMuneca.value.clone().set(D.zapa); U.uMzZapa.value.set(c.r, c.g, c.b, 1); } else U.uMzZapa.value.set(1, 1, 1, 0); } });
+}
 
 /** La camiseta del material m (de un cuerpo con el dato _camiseta y extras.camiseta en su material). Antes de sharpMap y fillMaterial. */
 export function camisetaReal(m, THREE) {
@@ -117,16 +140,16 @@ export function camisetaReal(m, THREE) {
   // (la franja, a la mitad de luz que el fondo; en la colorada, a algo más de un tercio: el rojo ya es oscuro y, con la mitad, de espaldas y
   // de lejos la franja casi no se veía —21 dic 2026—)
   const luz = (k) => 0.2126 * k.r + 0.7152 * k.g + 0.0722 * k.b, lc = luz(col), obj = lc < 0.2 ? 0.36 : 0.5, r = luz(banda) / Math.max(lc, 1e-4); if (r > obj) banda.multiplyScalar(obj / r);
-  const U = { uMzCam: { value: col }, uMzPuntos: { value: banda } };
+  const U = { uMzCam: { value: col }, uMzPuntos: { value: banda }, uMzMuneca: { value: new THREE.Color().copy(MUNECA_BLANCA) }, uMzZapa: { value: new THREE.Vector4(1, 1, 1, 0) } };
   m.userData.camisetaU = U;
   const antes = m.onBeforeCompile, clave = m.customProgramCacheKey?.bind(m);
   m.onBeforeCompile = function (sh, r) {
     antes?.call(this, sh, r);
     Object.assign(sh.uniforms, U);
-    sh.vertexShader = DECL_V + sh.vertexShader.replace('void main() {', 'void main() {\n\tvMzCam = _camiseta; vMzCam2 = _camiseta2; vMzE = vec4(_estampa.xyz * 0.6, _estampa.w); vMzMu = _muneca;');
+    sh.vertexShader = DECL_V + sh.vertexShader.replace('void main() {', 'void main() {\n\tvMzCam = _camiseta; vMzCam2 = _camiseta2; vMzE = vec4(_estampa.xyz * 0.6, _estampa.w); vMzMu = _muneca; vMzZapa = _zapa;');
     sh.fragmentShader = DECL_F + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>' + MAPA).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + LUZ);
   };
-  m.customProgramCacheKey = () => (clave ? clave() : '') + '|camiseta8';
+  m.customProgramCacheKey = () => (clave ? clave() : '') + '|camiseta9';
   m.needsUpdate = true;
   return true;
 }

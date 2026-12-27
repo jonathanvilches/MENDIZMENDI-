@@ -121,6 +121,11 @@ const idPlantilla = (n) => { const s = String(n || '').split(/[,·(]/)[0].trim()
   return fold(E ? E.base : s).split(/\s+/)[0] || ''; };
 const modeloDeId = (id, c) => { const m = DE_PLANTILLA[id]; if (!m) return null; const k = c === 'rojo' ? m + '_rojo' : m; return HAY.has(k) ? k : null; };
 const modeloDe = (nombre, c) => modeloDeId(idPlantilla(nombre), c);
+// (para «Tu pelotari» —web/pilotaPelotari.js—: la figura de uno de la plantilla por su id, y dónde están en ella sus muñequeras —una máscara por figura,
+  // de tools/pelotari-munecas.mjs—, para enseñarlas del color elegido)
+const MUNECAS = Object.fromEntries(Object.entries(import.meta.glob('../assets/pelotaris-nuevos/munecas/*.webp', { eager: true, query: '?url', import: 'default' })).map(([ruta, u]) => [ruta.split('/').pop().replace('.webp', ''), u]));
+export const figuraDeId = (id, color = 'azul') => FIGURAS[modeloDeId(id, color)] || null;
+export const munecasDeId = (id) => MUNECAS[String(DE_PLANTILLA[id] || '').replace('pelotari_nuevo_', '')] || null;
 /** ¿Tiene ya ese pelotari de la plantilla su modelo nuevo? */
 export const tieneModeloNuevo = (nombre) => !!modeloDe(nombre, 'azul');
 // (TÚ, CON LOS NUEVOS, DE DOS MANERAS —12 dic 2026, al entrar Iñigo, el protagonista: en la plantilla no sale de rival, es «Tu pelotari»—:

@@ -18,6 +18,57 @@ import { preparaGiros, mueveGiros } from './girosCuerpo.js';
 import { espaldaEnV, espaldaMusculos, pantalonLiso } from './espaldaCuerpo.js';   // (y sus clavículas y huesos de giro)
 import { arrugasAxila, pielArrugas } from './arrugasAxila.js';   // (y las arrugas de la camiseta en las axilas)
 import { camisetaReal } from './camisetaReal.js';   // (y su camiseta, dibujada píxel a píxel)
+// (QUÉ PUNTOS DEL CUERPO NUEVO SON ZAPATILLA —27 dic 2026, «Crea tu pelotari»; el autor, al ver la primera prueba: «Las zapatillas no cogen bien. Lo que es
+// solo zapatillas»—. El color tiene que coger la zapatilla entera y nada del pantalón, que cae sobre ella y es de la misma pieza y del mismo blanco. Probado y
+// descartado, viéndolo en pantalla: por lo que pesan los huesos del pie —el bajo del pantalón se mueve con el pie: teñía un palmo de pantalón—; por una altura
+// fija —dejaba blanca la lengüeta y los cordones—; por piezas sueltas de la malla —pantalón y zapatilla son una sola— y por pliegues entre caras vecinas —la
+// malla es tan fina que no hay ninguno marcado—.
+// Lo que sí separa es EL BORDE DEL BAJO DEL PANTALÓN: donde la tela acaba, se dobla hacia dentro y queda una tira de caras que miran al suelo. Se busca esa
+// tira —las caras que miran abajo, entre el cuarto de la altura del pie y algo por encima del tobillo, y lo que encierran: lo que no se alcanza bajando desde
+// la pierna sin cruzarlas— y se apunta su altura todo alrededor del tobillo, en 48 rumbos; donde la tela descansa lisa sobre la zapatilla y no hay tira, o la
+// tira es de una arruga más alta o del canto de la suela, vale lo de los rumbos vecinos. Por debajo de esa línea, zapatilla; por encima, pantalón.
+// El dato, _zapa: en los puntos del pie, cuánto quedan por debajo de la línea —positivo, zapatilla—, en las unidades del modelo; -1 en lo demás. Con él, el
+// sombreador de la camiseta tiñe las zapatillas —camisetaReal.js, mzZapaTinte—. Una vez por modelo, al cargarlo; los 46 llevan el mismo cuerpo)
+const ZAPA = { pie: 0.5, zona: 0.36, arriba: 0.235, banda: [0.25, 0.11], suela: 0.09, abajo: -0.1, rumbos: 48, salto: 0.075, margen: 0.012, minimo: 16 };
+function zapaDato(o) { const g = o.geometry, P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, I = g.index; if (g.attributes._zapa || !P || !SI || !SW || !I || !o.skeleton) return;
+  const N = P.count, a = new Float32Array(N).fill(-1); g.setAttribute('_zapa', new THREE.BufferAttribute(a, 1));
+  try {
+    // (la altura del pie: de la suela a lo más alto que mueven sus huesos)
+    const pie = o.skeleton.bones.map(b => /Foot|ToeBase/.test(b.name)), ys = [];
+    for (let i = 0; i < N; i++) { let s = 0; for (let k = 0; k < 4; k++) if (pie[SI.getComponent(i, k)]) s += SW.getComponent(i, k); if (s > ZAPA.pie) ys.push(P.getY(i)); }
+    if (ys.length < 200) return; ys.sort((x, y) => x - y);
+    const y0 = ys[0], y1 = ys[Math.floor(ys.length * 0.999)], H = y1 - y0, yZona = y1 + ZAPA.zona * H, yArriba = y1 + ZAPA.arriba * H, yB0 = y0 + ZAPA.banda[0] * H, yB1 = y1 + ZAPA.banda[1] * H;
+    // (las caras de la zona, con sus puntos soldados por posición: la malla viene partida por las costuras de la textura)
+    const tri = []; for (let t = 0; t < I.count; t += 3) { const p = I.getX(t), q = I.getX(t + 1), r = I.getX(t + 2); if (P.getY(p) < yZona && P.getY(q) < yZona && P.getY(r) < yZona) tri.push(p, q, r); }
+    const nT = tri.length / 3, sold = new Map(), w = new Int32Array(N).fill(-1), X = [], Y = [], Z = [];
+    for (const v of tri) if (w[v] < 0) { const x = P.getX(v), y = P.getY(v), z = P.getZ(v), k = Math.round(x * 20000) + ',' + Math.round(y * 20000) + ',' + Math.round(z * 20000); let q = sold.get(k); if (q == null) { q = X.length; sold.set(k, q); X.push(x); Y.push(y); Z.push(z); } w[v] = q; }
+    // (de cada cara: hacia dónde mira en vertical, su centro y sus vecinas)
+    const ny = new Float32Array(nT), cx = new Float32Array(nT), cy = new Float32Array(nT), cz = new Float32Array(nT), ar = new Map(), vec = Array.from({ length: nT }, () => []);
+    for (let f = 0; f < nT; f++) { const p = w[tri[f * 3]], q = w[tri[f * 3 + 1]], r = w[tri[f * 3 + 2]], ux = X[q] - X[p], uy = Y[q] - Y[p], uz = Z[q] - Z[p], vx = X[r] - X[p], vy = Y[r] - Y[p], vz = Z[r] - Z[p];
+      const nx = uy * vz - uz * vy, n2 = uz * vx - ux * vz, nz = ux * vy - uy * vx; ny[f] = n2 / (Math.hypot(nx, n2, nz) || 1); cx[f] = (X[p] + X[q] + X[r]) / 3; cy[f] = (Y[p] + Y[q] + Y[r]) / 3; cz[f] = (Z[p] + Z[q] + Z[r]) / 3;
+      for (const [m, n] of [[p, q], [q, r], [r, p]]) { const k = m < n ? m * 1e6 + n : n * 1e6 + m, L = ar.get(k); if (L) L.push(f); else ar.set(k, [f]); } }
+    for (const L of ar.values()) if (L.length === 2) { vec[L[0]].push(L[1]); vec[L[1]].push(L[0]); }
+    // (el signo de las normales, por la suela, que mira al suelo)
+    let sn = 0; for (let f = 0; f < nT; f++) if (cy[f] < y0 + ZAPA.suela * H) sn += ny[f]; const sg = sn > 0 ? -1 : 1;
+    // (la tira del bajo: lo que no se alcanza bajando desde la pierna sin cruzar las caras que miran al suelo)
+    const alc = new Uint8Array(nT), pila = []; for (let f = 0; f < nT; f++) if (cy[f] > yArriba) { alc[f] = 1; pila.push(f); }
+    while (pila.length) { const f = pila.pop(); for (const h of vec[f]) if (!alc[h]) { alc[h] = 1; if (!(sg * ny[h] < ZAPA.abajo && cy[h] > yB0 && cy[h] < yB1)) pila.push(h); } }
+    // (cada pie, con su eje —el centro de la pierna a la altura del tobillo— y la altura del borde en cada rumbo)
+    let xm = 0; for (let f = 0; f < nT; f++) xm += cx[f]; xm /= nT || 1;
+    const NB = ZAPA.rumbos, eje = [[0, 0, 0], [0, 0, 0]], h = [new Float32Array(NB).fill(9), new Float32Array(NB).fill(9)], lado = (x) => x > xm ? 0 : 1, rumbo = (x, z, L) => (Math.atan2(z - eje[L][1], x - eje[L][0]) + Math.PI) / (2 * Math.PI) * NB;
+    for (let f = 0; f < nT; f++) if (cy[f] > y1 - 0.12 * H) { const E = eje[lado(cx[f])]; E[0] += cx[f]; E[1] += cz[f]; E[2]++; } for (const E of eje) { if (!E[2]) return; E[0] /= E[2]; E[1] /= E[2]; }
+    for (let f = 0; f < nT; f++) if (!alc[f]) { const L = lado(cx[f]), b = Math.floor(rumbo(cx[f], cz[f], L)) % NB; if (cy[f] < h[L][b]) h[L][b] = cy[f]; }
+    for (const hh of h) {
+      // (fuera lo que salta de la línea de sus vecinos —una arruga más alta, el canto de la suela—; y los huecos, con lo de los rumbos de al lado)
+      const vale = new Uint8Array(NB), med = (b) => { const L = []; for (let k = -3; k <= 3; k++) { const v = hh[(b + k + NB) % NB]; if (v < 8) L.push(v); } L.sort((x, y) => x - y); return L.length >= 3 ? L[L.length >> 1] : null; };
+      let n = 0; for (let b = 0; b < NB; b++) { const m = med(b); vale[b] = hh[b] < 8 && m != null && Math.abs(hh[b] - m) < ZAPA.salto * H ? 1 : 0; n += vale[b]; }
+      if (n < ZAPA.minimo) { hh.fill(-9); continue; }
+      for (let b = 0; b < NB; b++) if (!vale[b]) { let i0 = 1, i1 = 1; while (!vale[(b - i0 + NB) % NB]) i0++; while (!vale[(b + i1) % NB]) i1++; hh[b] = (hh[(b - i0 + NB) % NB] * i1 + hh[(b + i1) % NB] * i0) / (i0 + i1); } }
+    // (y el dato, en cada punto de la zona: cuánto queda por debajo de la línea de su rumbo, con un margen para que el canto de la tela siga blanco)
+    const visto = new Uint8Array(N);
+    for (const v of tri) if (!visto[v]) { visto[v] = 1; const x = P.getX(v), y = P.getY(v), L = lado(x), hh = h[L]; if (hh[0] < -8) continue; const r = rumbo(x, P.getZ(v), L) - 0.5, b = Math.floor(r), t = r - b, linea = hh[(b + NB) % NB] * (1 - t) + hh[(b + 1 + NB) % NB] * t; a[v] = linea - ZAPA.margen * H - y; }
+  } catch (e) { a.fill(-1); console.warn('zapatillas', e); }
+}
 import { sinCabeza, preparaCabeza } from '../pelota/sinCabeza.js';   // (el cuerpo nuevo: las manos fuera de la cabeza, dentro de su ajuste; armSwing)
 import { QUALITY } from '../util/quality.js';
 import { makeBlob } from '../util/blob.js';   // (la sombra redonda del cuerpo: _ponSombras)
@@ -1456,7 +1507,7 @@ export async function loadMeshy(name, lod = false, completo = false) {
     }
     // textura nítida también vista de lado (anisotropía); en el móvil se reduce salvo la del personaje del jugador
     // (la camiseta del pelotari nuevo, dibujada píxel a píxel y no en la textura: camisetaReal.js; antes que lo demás, que la usa)
-    g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; for (const m of [].concat(o.material)) { if (o.geometry?.attributes?._camiseta) camisetaReal(m, THREE); shrinkMap(m, FULL_TEX.has(name) ? 2048 : MESHY_TEX); sharpMap(m); if (m.map) { m.map.anisotropy = 8; m.map.needsUpdate = true; }
+    g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; if (o.geometry?.attributes?._camiseta) zapaDato(o); for (const m of [].concat(o.material)) { if (o.geometry?.attributes?._camiseta) camisetaReal(m, THREE); shrinkMap(m, FULL_TEX.has(name) ? 2048 : MESHY_TEX); sharpMap(m); if (m.map) { m.map.anisotropy = 8; m.map.needsUpdate = true; }
       // luz de relleno propia: la cámara va detrás y el sol suele darle de frente, así que se le veía siempre en sombra.
       // Un poco de su propio color como luz propia lo aclara desde cualquier lado sin tocar el resto de la escena
       if (m.map && m.emissive) { m.emissiveMap = m.map; const tono = /^juez(a)?_pilota$/.test(name) && !globalThis.__juezAntes ? TONO_JUEZ : 1; if (tono < 1) m.color.multiplyScalar(tono); fillMaterial(m, MESHY_FILL * tono); m.needsUpdate = true; } } } });

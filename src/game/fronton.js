@@ -29,6 +29,8 @@ import { rx, pathQuery, cercaDeYacimiento } from '../world/layout.js';
 import { clearGrass, clearTrees, clearBushes } from '../world/nature.js';
 import { isEU } from '../i18n.js';
 import { profile } from './profile.js';
+import { ponDetalles } from '../actors/camisetaReal.js';
+import { detallesTuyos } from '../pelota/detalles.js';
 import { tusCualidades, tuPelotari, sumaPartido } from './pelotariProgreso.js';
 import { apuntaMisiones } from './misionesPanel.js';
 import { QUALITY } from '../util/quality.js';
@@ -74,7 +76,9 @@ async function rigPelotari(model, name, girl = pelotariGirl(name), hair = pelota
   // (con los pelotaris nuevos elegidos en Ajustes, el nuevo de su camiseta: chico o chica, con su cara y su pelo;
   // pelota/estiloPelotari.js. Si falla o aún no está, el de siempre)
   const nuevo = modeloNuevo(model === 'pelotari_rojo' ? 'rojo' : 'azul', girl, name, tuyo);   // (el tuyo, siempre el primero de los nuevos; los demás, por su nombre)
-  if (nuevo) try { nitido(nuevo); return corre(new GlbRig(await loadMeshy(nuevo), nuevo)); } catch (e) { console.warn('pelotari nuevo', e); }
+  // (CREA TU PELOTARI —27 dic 2026—: el tuyo, con sus muñequeras y sus zapatillas del color que hayas elegido; los demás, y tú cuando juegas con la carta
+  // de otro pelotari, como vienen. Se viste cada vez: los materiales del modelo son los mismos de un partido a otro. pelota/detalles.js)
+  if (nuevo) try { nitido(nuevo); const r = new GlbRig(await loadMeshy(nuevo), nuevo); ponDetalles(r.char.root, tuyo && !name ? detallesTuyos() : null); return corre(r); } catch (e) { console.warn('pelotari nuevo', e); }
   // (los 10 de siempre: cada pelotari, el suyo —por su nombre, o el que has elegido para ti—, con su camiseta azul o,
   // de colorado, teñida. Si su archivo falta o falla, el pelotari de antes, con el pelo de su color)
   const A = aspectoLibre(aspecto || aspectoDe(name, girl), enCancha);

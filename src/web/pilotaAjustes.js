@@ -121,6 +121,7 @@ export function abrirAjustesPilota() {
         ${TACTIL ? sel('ajLado', T('Botones de golpe', 'Kolpe-botoiak'), [['0', T('A la derecha', 'Eskuinean')], ['1', T('A la izquierda', 'Ezkerrean')]]) : ''}
         ${TACTIL || mando ? sel('ajEsq', T('Botón de la esquina', 'Izkinako botoia'), [['esprint', T('Esprint', 'Esprinta')], ['golpe', T('Golpe', 'Kolpea')]]) : ''}
         <button type="button" class="ajh-bt" data-aj="perfiles">${T('Perfiles: ¿quién juega?', 'Profilak: nork jokatuko du?')}</button>
+        <button type="button" class="ajh-bt" data-aj="pelotari">${T('Tu pelotari: cara, muñequeras y zapatillas', 'Zure pilotaria: aurpegia, eskumuturrekoak eta zapatilak')}</button>
         <button type="button" class="ajh-bt" data-aj="guia">${guiaTitulo(eu)}</button>
         ${inst}
         <button type="button" class="ajh-bt" data-aj="legal">${T('Privacidad y créditos', 'Pribatutasuna eta kredituak')}</button></section>
@@ -159,6 +160,7 @@ export function abrirAjustesPilota() {
       if (b.dataset.a === 'cerrar') { cierra(); return; }
       if (b.dataset.aj === 'mando') import('../mando/mando.js').then(m => m.abrirMando());
       else if (b.dataset.aj === 'legal') import('./pilotaLegal.js').then(m => m.abrirLegalPilota());
+      else if (b.dataset.aj === 'pelotari') import('./pilotaPelotari.js').then(m => m.abrirTuPelotari());   // (crea tu pelotari: web/pilotaPelotari.js)
       else if (b.dataset.aj === 'perfiles') import('./pilotaPerfiles.js').then(m => m.abrirPerfilesPilota());   // (varios perfiles en el mismo aparato: web/pilotaPerfiles.js)
       else if (b.dataset.aj === 'guia') abrirGuia(eu);
       else if (b.dataset.aj === 'instalar') openInstall(r, { nombre: 'Herri Pilota', icono: './pilota/portada-180.png', url: './herri-pilota/', texto: T('Pelota a mano: campeonatos y frontones míticos', 'Esku pilota: txapelketak eta frontoi mitikoak') });
