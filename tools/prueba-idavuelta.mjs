@@ -5,6 +5,7 @@
 //       callejón sin salida (la colección de pelotaris era la única que se cerraba con un botón grande abajo);
 //  V3 · en cada pantalla, ningún botón a la vista tapado por otra cosa (tools/tapados-pagina.mjs) y nada se sale de lado;
 //  V4 · «Tu perfil», sin ningún partido jugado, ofrece «Jugar», y tocarlo lleva a elegir pelotari para un partido (antes: «Juega tu primer partido» y nada que tocar).
+//  V5 · «Jugar», en la portada, abre siempre la pestaña de jugar, aunque la última vez se mirara «Campeonatos» (se guardaba para siempre).
 // Acaba con «mal []» y «errores []».   URL=http://127.0.0.1:5195 (el juego sin compilar) · FOTOS=carpeta (guarda capturas) · SOLO=movil|ordenador
 import { chromium } from 'playwright-core'; import fs from 'node:fs';
 import { TAPADOS } from './tapados-pagina.mjs';
@@ -47,6 +48,8 @@ for (const [nom, vw, vh, tactil] of [['movil', 844, 390, true], ['ordenador', 12
     if (!vuelto) M(`V2 ${nom}: de «${que}» («${v.tit}») no se vuelve al menú con su botón de volver`);
     console.log(`  ${que}: «${v.tit}»${vuelto ? ` · vuelve al menú${veces > 1 ? ` en ${veces} toques` : ''}` : ''}`);
   }
+  // V5
+  if ((await enMenu()) || (await abreMenu())) { await toca('.pm-pant [data-tab=camps]'); await p.waitForTimeout(700); await abreMenu(); const on = await p.evaluate(() => document.querySelector('.pm-pant [data-tab].on')?.dataset.tab || ''); if (on !== 'jugar') M(`V5 ${nom}: después de mirar «Campeonatos» y volver a abrir el juego, «Jugar» enseña la pestaña «${on}»`); else console.log('  V5 al volver a abrir el juego, la pestaña «Jugar»'); }
   await ctx.close();
 }
 await b.close();

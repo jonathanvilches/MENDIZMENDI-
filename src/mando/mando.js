@@ -340,17 +340,20 @@ function pinta() {
     o.querySelector('.mnd-code').textContent = S.code;
     const u = urlMando().replace(/index\.html.*$/, ''); o.querySelector('.mnd-url').textContent = u.replace(/^https?:\/\//, '');
   }
-  const est = o.querySelector('.mnd-est'), T = { prep: 'Preparando el código…', espera: 'Esperando al móvil…', llama: 'El móvil ha llamado: conectando…', ok: S.relevo ? '¡Mando conectado! Va por internet.' : '¡Mando conectado!', caido: 'El móvil se ha desconectado. Puede volver a conectarse con el mismo código.', mal: 'No llego a ningún servidor para presentar el móvil. Lo vuelvo a intentar…', nada: '' };
+  const est = o.querySelector('.mnd-est'), T = { prep: 'Preparando el código…', espera: 'Esperando al móvil…', llama: 'El móvil ha llamado: conectando…', ok: S.relevo ? '¡Mando conectado! Va por internet.' : '¡Mando conectado!', caido: 'El móvil se ha desconectado. Puede volver a conectarse con el mismo código.', mal: 'No consigo conectar con el móvil. Lo vuelvo a intentar…', nada: '' };
   // (con un móvil cortado en pleno partido: una sola cosa, a quién se espera)
-  const esp = S.falta && PAD.falta(); est.className = 'mnd-est' + (esp ? '' : S.estado === 'ok' ? ' ok' : S.estado === 'mal' || S.estado === 'caido' ? ' mal' : '');
+  // (y sin internet, dicho con palabras: se quedaba «Preparando el código…» para siempre —auditoría del 27 dic 2026—)
+  const sinRed = navigator.onLine === false && S.estado !== 'ok';
+  const esp = S.falta && PAD.falta(); est.className = 'mnd-est' + (sinRed ? ' mal' : esp ? '' : S.estado === 'ok' ? ' ok' : S.estado === 'mal' || S.estado === 'caido' ? ' mal' : '');
   const dosM = !!S.enDos && !S.rol2;   // (uno contra uno con dos móviles: el segundo lee el mismo código)
   o.querySelector('.mnd-dos').hidden = !dosM || !!S.falta;
-  est.querySelector('span').textContent = esp && S.estado !== 'mal' ? T.espera : dosM && S.estado === 'ok' ? (S2.ok ? '¡Los dos móviles, conectados!' : 'Primer móvil conectado. Falta el segundo: que lea este mismo código.') : T[S.estado] || '';
+  est.querySelector('span').textContent = sinRed ? 'Sin internet. El móvil lo necesita para conectarse; el resto del juego funciona igual.' : esp && S.estado !== 'mal' ? T.espera : dosM && S.estado === 'ok' ? (S2.ok ? '¡Los dos móviles, conectados!' : 'Primer móvil conectado. Falta el segundo: que lea este mismo código.') : T[S.estado] || '';
   // (los servidores con que se presentan el ordenador y el móvil: cuáles contestan, para saber qué pasa si no conecta)
   o.querySelector('.mnd-vias').innerHTML = CAMINOS.map(c => `<span class="${S.vias[c.n] || ''}">${c.n}</span>`).join('');
   o.querySelector('[data-off]').hidden = !S.sig || !!S.falta;
   o.querySelector('.mnd-pide').hidden = !S.pide;
 }
+for (const e of ['online', 'offline']) globalThis.addEventListener?.(e, () => { if (S.ui) pinta(); });
 function cierraPanel() { S.ui?.remove(); S.ui = null; removeEventListener('keydown', teclas, true); }
 /** Cierra la pregunta «¿Juegas con el móvil de mando?» si sigue abierta (al entrar al menú desde la portada: nunca se queda encima del menú). */
 export function cierraOferta() { if (S.ui?.classList.contains('mnd-of')) cierraPanel(); }
