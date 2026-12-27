@@ -344,7 +344,7 @@
  {
   "fuente": "src/data/eu-mas.js",
   "json": "eu-mas.json",
-  "kb": 294,
+  "kb": 295,
   "exporta": [
    "EU_MAS",
    "EU_ROLES",
@@ -2578,7 +2578,7 @@
    "TRINQ_FINAL",
    "TRINQ_JUEGO"
   ],
-  "funciones": 38
+  "funciones": 39
  },
  {
   "fuente": "src/game/content.js",
