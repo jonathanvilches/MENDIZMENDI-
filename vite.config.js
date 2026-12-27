@@ -234,6 +234,11 @@ ${splashLinks()}
     writeFileSync(`${dir}/herri-pilota/index.html`, h.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="../">').replace('./manifest-pilota.webmanifest', './herri-pilota/manifest.webmanifest'));
     const man = JSON.parse(readFileSync('public/manifest-pilota.webmanifest', 'utf8'));
     writeFileSync(`${dir}/herri-pilota/manifest.webmanifest`, JSON.stringify({ ...sinId(man), start_url: './', scope: './', icons: man.icons.map(i => ({ ...i, src: '../' + i.src })) }, null, 2) + '\n');
+    // (LA PÁGINA FIJA DE DESCARGA —27 dic 2026; el autor: «una página donde se pudieran descargar el juego… Para que esa página siempre estuviera ahí»—:
+    // docs/herri-pilota/descargar/, una página suelta —src/web/descarga.html— con jugar, los pasos para instalarlo y el código QR de la dirección del juego;
+    // la librería del QR va dentro de la página, para que no pida nada fuera. Solo en la web: la app de las tiendas no la lleva)
+    if (!TIENDA) { mkdirSync(`${dir}/herri-pilota/descargar`, { recursive: true });
+      writeFileSync(`${dir}/herri-pilota/descargar/index.html`, readFileSync('src/web/descarga.html', 'utf8').replace('/*__QR__*/', () => readFileSync('node_modules/qrcode-generator/dist/qrcode.js', 'utf8'))); }
     // (LA APP DE LAS TIENDAS, TIENDA=1: su única página es la de Herri Pilota, tiendas/www/index.html, sin manifiesto ni las
     // páginas de la web; de public/, solo lo que usa: la imagen de girar el móvil, el
     // vídeo de la carga del partido y los archivos de la cámara)

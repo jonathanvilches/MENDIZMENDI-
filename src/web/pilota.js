@@ -19,6 +19,7 @@ import { offer, openInstall } from './install.js';
 import { isEU } from '../i18n.js';
 import { paginaNueva } from './update.js';
 import { TACTIL } from '../util/tactil.js';
+import { perfiles } from '../util/clave.js';
 
 // (el móvil como mando, en el ordenador: no en el móvil ni dentro de claude.ai, donde el mando no puede conectarse)
 // (ni en la app de las tiendas: el mando se abre en la web, y una app de tienda no debe mandar a otra parte; tiendas/LEEME.md)
@@ -67,7 +68,7 @@ const CSS = `
 .hp-aj{position:absolute;z-index:3;top:max(16px,env(safe-area-inset-top,0px) + 10px);right:max(16px,env(safe-area-inset-right,0px) + 12px);width:48px;height:48px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(24,8,40,.5);color:#fff;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;backdrop-filter:blur(4px);animation:hp-sube .5s cubic-bezier(.2,.8,.2,1) 1.5s both}
 @media (pointer:coarse){.hp-mando{display:none!important}}   /* (en el móvil y la tableta, nada del mando: se juega con el dedo) */
 .hp-mando{border-color:rgba(255,79,200,.7);background:rgba(60,10,70,.62);box-shadow:0 0 0 1px rgba(255,79,200,.25),0 6px 18px rgba(0,0,0,.35)}.hp-mando:hover{background:rgba(255,79,200,.28)}
-.hp-aj svg{width:24px;height:24px}.hp-aj:hover{background:rgba(255,255,255,.16)}.hp-aj:focus-visible{outline:3px solid #fff;outline-offset:3px}.hp-inst:hover{background:rgba(255,255,255,.14)}.hp-inst:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.hp-aj svg{width:24px;height:24px}.hp-quien{position:absolute;z-index:3;top:max(16px,env(safe-area-inset-top,0px) + 10px);right:calc(max(16px,env(safe-area-inset-right,0px) + 12px) + 58px);height:48px;max-width:min(46vw,260px);padding:0 16px 0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(24,8,40,.62);color:#fff;display:inline-flex;align-items:center;gap:8px;cursor:pointer;-webkit-tap-highlight-color:transparent;backdrop-filter:blur(4px);animation:hp-sube .5s cubic-bezier(.2,.8,.2,1) 1.5s both}.hp-quien svg{flex:none;width:22px;height:22px}.hp-quien b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 16px/1.6 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.06em;text-transform:uppercase}.hp-quien:hover{background:rgba(255,255,255,.16)}.hp-quien:focus-visible{outline:3px solid #fff;outline-offset:3px}.hp-aj:hover{background:rgba(255,255,255,.16)}.hp-aj:focus-visible{outline:3px solid #fff;outline-offset:3px}.hp-inst:hover{background:rgba(255,255,255,.14)}.hp-inst:focus-visible{outline:3px solid #fff;outline-offset:3px}
 
 
 /* LA ENTRADA (30 nov 2026; el autor: «la animación de entrada al juego tiene que ser también muy llamativa, muy
@@ -129,7 +130,7 @@ const CSS = `
 @media (orientation:landscape) and (max-height:460px){.hp-nuevo{font-size:12px;padding:4px 10px 4px 6px}}
 @media (prefers-reduced-motion:reduce){#hp-inicio *,#hp-inicio *::before,#hp-inicio *::after,#hp-inicio.sale{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}.hp-bola,.hp-golpe,.hp-haz,.hp-velo::before{display:none}}
 /* (de carga, al ir a otro frontón: solo el título y «Preparando…»; main.js, aPilota) */
-#hp-inicio.hp-carga :is(.hp-nuevo,.hp-inst,.hp-aj,.hp-mando,.hp-aviso){display:none!important}#hp-inicio.hp-carga .hp-jugar{pointer-events:none}`;
+#hp-inicio.hp-carga :is(.hp-nuevo,.hp-inst,.hp-aj,.hp-quien,.hp-mando,.hp-aviso){display:none!important}#hp-inicio.hp-carga .hp-jugar{pointer-events:none}`;
 
 /** La portada de Herri Pilota, encima de todo. listo: una promesa que se cumple cuando el menú de pelota ya está
  *  montado detrás (src/main.js lo carga mientras se ve la portada; si falla, se rechaza y «Jugar» pasa a «Reintentar», que
@@ -143,13 +144,17 @@ export function pilotaInicio({ listo = Promise.resolve(), jugar = null, carga = 
   const eu = isEU(), el = document.createElement('div'); el.id = 'hp-inicio'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Herri Pilota');
   const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>';
   const BOLA = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M5.5 7.5c4 1.5 9 1.5 13 0M5.5 16.5c4-1.5 9-1.5 13 0"/></svg>';
+  // (QUIÉN JUEGA —27 dic 2026, varios perfiles—: con más de un perfil en el aparato, arriba, junto a los ajustes, el nombre del que juega; al tocarlo, la
+  // pantalla de perfiles, para pasar a otro. Con uno solo no sale: nada que elegir. web/pilotaPerfiles.js)
+  const PF = perfiles(), yo = PF.find(p => p.activo), nomYo = String(yo?.nombre || (eu ? 'Profila' : 'Perfil')).replace(/[<>&"]/g, '');
+  const quien = PF.length > 1 ? `<button class="hp-quien" type="button" aria-label="${eu ? 'Nork jokatuko du' : 'Quién juega'}: ${nomYo}" title="${eu ? 'Profila aldatu' : 'Cambiar de perfil'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-3.8 3.8-5.6 7.5-5.6s6.7 1.8 7.5 5.6"/></svg><b>${nomYo}</b></button>` : '';
   el.innerHTML = `<img class="hp-fondo" src="${fondo2560}" srcset="${fondo2560} 2560w, ${fondo} 4096w" sizes="100vw" alt="" decoding="async"><i class="hp-velo"></i><i class="hp-haz"></i>
     <div class="hp-cab"><span class="hp-bola" aria-hidden="true"><i></i></span><span class="hp-golpe" aria-hidden="true"></span><small>${eu ? 'Esku pilota' : 'Pelota a mano'}</small><h1>Herri<br>Pilota</h1>
       <p>${eu ? 'Txapelketak, benetako azokak eta frontoi mitikoak' : 'Campeonatos, las ferias de verdad y los frontones míticos'}</p>
       <span class="hp-nuevo"><b>${eu ? 'BERRIA' : 'NUEVO'}</b>${eu ? '17 kondairak, beren aurpegiarekin' : 'Las 17 leyendas, con su cara'}</span>
       <div class="hp-bts"><button class="hp-jugar" type="button">${PLAY}${eu ? 'Jokatu' : 'Jugar'}</button>
       ${offer() ? `<button class="hp-inst" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>${eu ? 'Instalatu' : matchMedia('(pointer: coarse)').matches ? 'Instalar en el móvil' : 'Instalar la app'}</button>` : ''}${MANDO_PC ? `<button class="hp-inst hp-mando" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="3.5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="15.5" cy="11.5" r="1"/><circle cx="18" cy="14" r="1"/></svg>${eu ? 'Mugikorra aginte' : 'Móvil como mando'}</button>` : ''}</div></div>
-    <button class="hp-aj" type="button" aria-label="${eu ? 'Ezarpenak' : 'Ajustes'}" title="${eu ? 'Ezarpenak' : 'Ajustes'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>`;
+    <button class="hp-aj" type="button" aria-label="${eu ? 'Ezarpenak' : 'Ajustes'}" title="${eu ? 'Ezarpenak' : 'Ajustes'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>${quien}`;
   document.body.appendChild(el);
   // (la entrada espera a la pantalla de arranque y a la letra del título: sin ella, el título salía en blanco y aparecía al
   // final, sin su golpe. Como mucho, 3 s por la letra y 16 por el arranque)
@@ -179,6 +184,9 @@ export function pilotaInicio({ listo = Promise.resolve(), jugar = null, carga = 
   el.querySelector('.hp-inst')?.addEventListener('click', () => openInstall(el, { nombre: 'Herri Pilota', icono: './pilota/portada-180.png', url: './herri-pilota/', texto: 'Pelota a mano: campeonatos y frontones míticos' }));
   // (los Ajustes, encima de la portada; y el mando del móvil, su código QR: web/pilotaAjustes.js y mando/mando.js)
   el.querySelector('.hp-aj')?.addEventListener('click', () => import('./pilotaAjustes.js').then(m => m.abrirAjustesPilota()));
+  el.querySelector('.hp-quien')?.addEventListener('click', () => import('./pilotaPerfiles.js').then(m => m.abrirPerfilesPilota()));
+  // (si el que juega cambia de nombre o se borra un perfil con la portada debajo, el botón se pone al día)
+  document.addEventListener('hp-perfil', () => { const q = el.querySelector('.hp-quien'); if (!q) return; const L = perfiles(), y = L.find(p => p.activo); if (L.length < 2) { q.remove(); return; } const b = q.querySelector('b'); if (b && y?.nombre) b.textContent = y.nombre; });
   el.querySelector('.hp-mando')?.addEventListener('click', () => import('../mando/mando.js').then(m => m.abrirMando()));
   // (un móvil que ya fue el mando se conecta solo, como en Herrizherri, hub/hub.js: una vez, en un rato libre)
   // (y a quien aún no lo usa se le pregunta una vez, como en Herrizherri, si quiere jugar con el móvil de mando: «¿Juegas con

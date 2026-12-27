@@ -44,6 +44,8 @@
 //   P25 la derecha y la izquierda, con el brazo de su gesto (27 dic 2026): plantado y con la pelota a la altura de su gesto —50-75 cm—, el codo a menos de 130° como
 //       mucho en 15 de cada 100 (su gesto lo lleva a 158°). El partido arrimaba la figura hasta meter la palma en el centro de la pelota y la mano se echaba 8-10 cm
 //       atrás para tocarla por fuera: cuatro de cada diez pegaban con el codo a menos de 130°. FLAGS=__manoCentro
+//   P26 a la pelota baja a la carrera, el tronco no se tumba (27 dic 2026): a 1,5 m/s o más y con la pelota a menos de 35 cm, la espalda a más de 75° de la
+//       vertical como mucho en uno de cada diez; la cadera baja más y la espalda tiene su tope (glbChar.js, BAJO.tope y BAJO.minGolpe)
 //   Y CADA GOLPE EN SU PROPIO CLIP, sin partido (C1-C3; 24 dic 2026, la revisión golpe a golpe):
 //   C1  el codo, igual con los dos brazos: un golpe y su espejo no se llevan más de 8° en el contacto (el brazo izquierdo mide 1,3 cm menos y pegaba bloqueado, a 176°)
 //   C2  el besagain no es el golpe alto: pega 15 cm o más por debajo y más abierto (desde el 23 dic eran el mismo, postura por postura)
@@ -265,6 +267,14 @@ const mal = [], cuenta = {}; for (const [k, f] of Object.entries(REG)) { const m
   if (der.length < 20) mal.push(`P25: solo ${der.length} derechas e izquierdas plantadas con la pelota a la altura de su gesto: hacen falta 20`);
   else if (enc.length > 0.15 * der.length) mal.push(`P25: en ${enc.length} de ${der.length} derechas e izquierdas plantadas, con la pelota a la altura de su gesto (50-75 cm), el codo va encogido, a menos de 130° (el codo, a ${md.toFixed(0)}° de mediana; su gesto lo lleva a 158°)`);
   if (LOG) console.log(`derechas e izquierdas plantadas, pelota a 50-75 cm: ${der.length}, con el codo a menos de 130°: ${enc.length}, el codo a ${md?.toFixed(0)}° de mediana`); }
+// (P26: A LA PELOTA BAJA A LA CARRERA, EL TRONCO NO SE TUMBA —27 dic 2026, la revisión golpe a golpe—. De los golpes dados a 1,5 m/s o más con la pelota a menos
+// de 35 cm del suelo, los que la tocan con la espalda a más de 75° de la vertical: como mucho uno de cada diez; hacen falta 8. Medido con el juego de antes: 5 de
+// 49 y 7 de 34 —el 10-20 %, a 76-84°, casi tumbado—: la cadera no bajaba de 62 cm —el tope de la rodilla del saque— y lo que faltaba lo ponía la espalda. Ahora
+// la cadera baja hasta 54 cm, la espalda tiene su tope —70°— y, si el brazo no alcanza, la cadera se arrima: 0 de 44, 0 de 36 y 0 de 27, con la palma igual de
+// cerca. P7 ya contaba los troncos tumbados, pero entre todos los golpes: estos, que son pocos, se le escapaban. FLAGS=__sinTope,__cadVieja,__sinArrima,__sinPisaCuenta)
+{ const baj = todos.filter(s => s.imp.yB < 0.35 && s.imp.sp >= 1.5), tum = baj.filter(s => s.tr > 75); cuenta.P26 = tum.length;
+  if (baj.length < 8) mal.push(`P26: solo ${baj.length} golpes a la carrera con la pelota a menos de 35 cm: hacen falta 8`);
+  else if (tum.length > 0.1 * baj.length) mal.push(`P26: en ${tum.length} de ${baj.length} golpes a la carrera con la pelota baja (menos de 35 cm), la espalda va a más de 75° de la vertical, casi tumbado (${tum.map(s => s.imp.n + ' ' + s.tr.toFixed(0) + '°').join(', ')})`); }
 // (P15: los bajos a la carrera, con el brazo estirado y la pelota aún lejos)
 { const corr = todos.filter(s => s.imp.yB < 0.45 && s.imp.sp >= 2.5), cortos = corr.filter(s => s.imp.codo >= 168 && s.imp.dist >= 0.25); cuenta.P15 = cortos.length;
   if (corr.length >= 8 && cortos.length > Math.max(1, 0.1 * corr.length)) mal.push(`P15: en ${cortos.length} de ${corr.length} golpes bajos a la carrera el brazo va estirado del todo y la palma se queda a ${(Math.min(...cortos.map(s => s.imp.dist)) * 100).toFixed(0)}-${(Math.max(...cortos.map(s => s.imp.dist)) * 100).toFixed(0)} cm de la pelota`);

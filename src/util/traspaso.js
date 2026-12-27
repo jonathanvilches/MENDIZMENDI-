@@ -6,10 +6,12 @@
 // vista corta y la calidad gráfica elegida) no viaja: la Alta puesta en un ordenador, llevada al iPhone, le hacía perder
 // la imagen en los partidos de pelota.
 // (el mismo formato que mudanza.html e index.html: «HZ0:» y el JSON en base64 para direcciones, sin comprimir)
-import { MARCA } from './clave.js';
+import { clave, nombreDe } from './clave.js';
 // (el código lleva las claves con la marca de siempre, «herrizherri-», sea del juego que sea; al guardarlas, cada juego les pone la suya: clave.js)
-const CODIGO = 'herrizherri-', PERFIL = CODIGO + 'perfil-v1', enCodigo = (k) => CODIGO + k.slice(MARCA.length), aqui = (k) => MARCA + k.slice(CODIGO.length);
-const FUERA = /^herrizherri-(propia|gpu|diag-mapa|rastro|arranque|perdidas|web|version|volver|cubre|mando.*|sencillo|vista-corta|aviso-grafica|pelota-ligera\d*|informe|cortes)$/;
+// (Y DE QUIEN JUEGA —27 dic 2026, varios perfiles—: viaja la partida del perfil que está jugando, con sus nombres de siempre, y al traerla se cambia la de quien
+// juega; las de los demás perfiles ni viajan ni se tocan. clave.js, nombreDe)
+const CODIGO = 'herrizherri-', PERFIL = CODIGO + 'perfil-v1', enCodigo = (k) => { const n = nombreDe(k); return n == null ? null : CODIGO + n; }, aqui = (k) => clave(k.slice(CODIGO.length));
+const FUERA = /^herrizherri-(propia|migrado|perfiles|gpu|diag-mapa|rastro|arranque|perdidas|web|version|volver|cubre|mando.*|sencillo|vista-corta|aviso-grafica|pelota-ligera\d*|informe|cortes)$/;
 // (un código puede venir de cualquiera: lo que trae se guarda sin < ni >, para que ningún texto suyo —el nombre, el de un
 // equipo…— pueda colarse como código al enseñarlo, y con un tamaño máximo)
 const MAX = 3e6;
@@ -27,7 +29,7 @@ const deB64 = (t) => { const b = atob(t.replace(/-/g, '+').replace(/_/g, '/')), 
 /** El código de la partida de aquí (o '' si no hay nada guardado). */
 export function codigoPartida() {
   const d = {};
-  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(MARCA) && !FUERA.test(enCodigo(k))) d[enCodigo(k)] = localStorage.getItem(k); } } catch (e) { return ''; }
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i), c = k && enCodigo(k); if (c && !FUERA.test(c)) d[c] = localStorage.getItem(k); } } catch (e) { return ''; }
   if (d[PERFIL]) d[PERFIL] = sinAparato(d[PERFIL]);
   return d[PERFIL] ? 'HZ0:' + b64(new TextEncoder().encode(JSON.stringify(d))) : '';
 }
@@ -52,7 +54,7 @@ export function traePartida(codigo) {
   try {
     const mio = localStorage.getItem(aqui(PERFIL));
     p.claves = p.claves.map(([k, v]) => [k, k === PERFIL ? sinAparato(v, mio) : v]);
-    const viejas = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(MARCA) && !FUERA.test(enCodigo(k))) viejas.push(k); }
+    const viejas = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i), c = k && enCodigo(k); if (c && !FUERA.test(c)) viejas.push(k); }
     for (const k of viejas) localStorage.removeItem(k);
     for (const [k, v] of p.claves) localStorage.setItem(aqui(k), v);
     return true;

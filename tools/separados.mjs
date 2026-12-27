@@ -15,7 +15,10 @@ for (const f of readdirSync(join(R, 'src'), { recursive: true }).filter(f => /\.
   if (LIBRES.test(f)) continue;
   t.split('\n').forEach((l, i) => {
     if (/(local|session)Storage\s*\??\.?\s*(\??\.(get|set|remove)Item\(|\[)\s*['"`]/.test(l)) fallo(`${f}:${i + 1}: guarda en el navegador sin clave()`);
-    for (const m of l.matchAll(/['"`](herrizherri|herripilota)-([a-z0-9-]*)['"`]?/g)) { if (/^(voz|cubre|web|trinquete)$/.test(m[2]) || (f === 'src/game/portadas.js' && m[0].includes('herripilota-portadas'))) continue; fallo(`${f}:${i + 1}: «${m[1]}-${m[2]}» a mano, sin clave()`); } }); }
+    // (y tampoco con el nombre a secas guardado antes en una constante —27 dic 2026: las tres de pelota/estiloPelotari.js, K, KC y KT, eran así y se le
+    // escapaban a la línea de arriba: las mismas para los dos juegos y para todos los perfiles—)
+    for (const m of l.matchAll(/(?:local|session)Storage\s*\??\.(?:get|set|remove)Item\(\s*([A-Za-z_$][\w$]*)\s*[,)]/g)) if (new RegExp('(?:\\b(?:const|let|var)\\s+|,\\s*)' + m[1].replace(/\$/g, '\\$') + '\\s*=\\s*[\'"`][a-z][a-z0-9-]{2,}[\'"`]').test(t)) fallo(`${f}:${i + 1}: guarda en el navegador con «${m[1]}», un nombre a secas, sin clave()`);
+    for (const m of l.matchAll(/['"`](herrizherri|herripilota)-([a-z0-9-]*)['"`]?/g)) { if (/^(voz|cubre|web|trinquete)$/.test(m[2])) continue; fallo(`${f}:${i + 1}: «${m[1]}-${m[2]}» a mano, sin clave()`); } }); }
 if (n < 90) fallo(`solo ${n} claves pasan por clave(): se han vuelto a escribir a mano`);
 const h = readFileSync(join(R, 'index.html'), 'utf8'), pp = h.indexOf('id="partida-propia"'), prim = h.search(/localStorage/);
 if (pp < 0) fallo('index.html ya no lleva «partida-propia»'); else if (prim >= 0 && prim < pp) fallo('index.html lee lo guardado antes de «partida-propia»');

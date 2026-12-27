@@ -86,7 +86,7 @@ try {
   { const cl = await p.evaluate(() => ({ verde: document.documentElement.classList.contains('verde'), pilota: document.documentElement.classList.contains('pilota') })); if (cl.verde !== VERDE_ACTIVO) M(VERDE_ACTIVO ? 'Herri Pilota abre sin la clase «verde» en <html>' : 'Herri Pilota abre con la clase «verde» y el verde está apagado (tools/tema-vite.mjs, VERDE_ACTIVO)'); if (!cl.pilota) M('Herri Pilota abre sin la clase «pilota» en <html>: las ventanas saldrían con marco (src/ui/sinCajas.css)'); }
   await para('1-portada');
   // 2) los ajustes
-  if (await q('.hp-aj')) { await p.waitForTimeout(1200); await para('2-ajustes'); await p.keyboard.press('Escape'); await p.waitForTimeout(400); await p.evaluate(() => document.querySelector('.pa-x, .aj-x, [data-aj-x], [data-a=cerrar]')?.click()); await p.waitForTimeout(400); }
+  if (await q('.hp-aj')) { await p.waitForTimeout(1200); await para('2-ajustes'); if (await q('.aj-hp [data-aj=perfiles]')) { await p.waitForTimeout(800); await para('2b-perfiles'); await p.keyboard.press('Escape'); await p.waitForTimeout(500); } await p.keyboard.press('Escape'); await p.waitForTimeout(400); await p.evaluate(() => document.querySelector('.pa-x, .aj-x, [data-aj-x], [data-a=cerrar]')?.click()); await p.waitForTimeout(400); }
   // 3) el menú y sus pestañas
   const menu = async (denuevo) => { if (denuevo) { await p.goto(BASE + '/?app=pilota', { timeout: 120000 }); await p.waitForSelector('.hp-jugar', { timeout: 120000 }); await p.waitForTimeout(900); }
     await q('.hp-jugar'); await p.waitForSelector('.pm-pant', { timeout: 120000 }); await p.waitForTimeout(900); };

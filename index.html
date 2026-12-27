@@ -18,7 +18,10 @@
 <!-- cada juego, su partida (src/util/clave.js): Herri Pilota guarda con «herripilota-» delante y Herriz Herri con «herrizherri-». La primera vez que
      se abre Herri Pilota, lo que ya había guardado se copia a lo suyo; el fútbol, el valle de Salazar y el móvil emparejado son del otro juego y no pasan -->
 <script id="partida-propia">(function () {
-  var P = window.__PILOTA__ || /[?&]app=pilota\b/.test(location.search), M = window.__MARCA__ = P ? 'herripilota-' : 'herrizherri-', V = 'herrizherri-'; if (!P) return;
+  var P = window.__PILOTA__ || /[?&]app=pilota\b/.test(location.search), M = window.__MARCA__ = P ? 'herripilota-' : 'herrizherri-', V = 'herrizherri-';
+  // (el perfil que juega —src/util/clave.js, varios perfiles—: su número delante de lo suyo; el primero, sin número)
+  window.__PF__ = ''; try { var LP = JSON.parse(localStorage.getItem(M + 'perfiles') || 'null'), ID = LP && LP.lista && LP.lista.length ? (LP.lista.some(function (p) { return p.id === LP.activo; }) ? LP.activo : LP.lista[0].id) : 1; if (ID > 1) window.__PF__ = 'p' + ID + '-'; } catch (e) { }
+  if (!P) return;
   // (la clase «pilota»: para lo que es solo de Herri Pilota en el estilo —las ventanas sin marco, src/ui/sinCajas.css—. EL VERDE, APAGADO —24 dic 2026—: el
   // juego estuvo un día en verde (publicación 213) y el autor volvió al diseño de siempre: «Creo que volvería a lo que teníamos antes, al diseño que
   // teníamos ya de base». Si algún día se enciende otra vez —VERDE_ACTIVO, tools/tema-vite.mjs—, el compilador añade aquí la clase «verde»)
@@ -96,7 +99,7 @@
   var S = window.__sonido, a = document.getElementById('musica-inicio'); if (!a) return;
   var no = function () { a.removeAttribute('src'); try { a.load(); } catch (e) { } };
   if (!S || !S.ctx || /[?&](town|pelota|reto|partido)=/.test(location.search)) return no();
-  var A = {}; try { A = JSON.parse(localStorage.getItem(window.__MARCA__ + 'perfil-v1') || '{}').settings || {}; } catch (e) { }
+  var A = {}; try { A = JSON.parse(localStorage.getItem(window.__MARCA__ + (window.__PF__ || '') + 'perfil-v1') || '{}').settings || {}; } catch (e) { }
   if (A.music === false) return no();
   try {
     // (el mismo nivel que en el juego: el de la pista, el del bus de música y el general; src/audio.js y pistas.js)

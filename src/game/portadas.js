@@ -7,7 +7,9 @@ import { showPortada } from '../ui/portadaDiario.js';
 import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
 import { isEU } from '../i18n.js';
 import { diaEscrito } from '../util/dia.js';
-const KEY = 'herripilota-portadas', TOPE = 40;
+import { clave } from '../util/clave.js';
+// (por clave(), como todo: cada juego y cada perfil, con sus portadas —27 dic 2026—. En Herri Pilota, para el primer perfil, es la misma de siempre)
+const KEY = clave('portadas'), TOPE = 40;
 const lee = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
 const pon = (L) => { try { localStorage.setItem(KEY, JSON.stringify(L.slice(0, TOPE))); } catch (e) { /* sin guardado */ } };
 /** Guardar la portada de un campeonato: d, lo de portadaCampeon.js datosPortada; fondo, la clave de la cancha (canchaFoto) */

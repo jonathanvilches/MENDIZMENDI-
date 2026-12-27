@@ -14,6 +14,7 @@
 import { PILOTA } from '../web/pilota.js';
 import { pelotariGirl, tuAspectoId, esTuNombre } from '../ui/pelotariFig.js';
 import { fold } from '../util/text.js';
+import { clave as suya, PERFIL } from '../util/clave.js';
 import { ESTRELLAS } from '../data/estrellas.js';
 import { registra } from '../util/nitidez.js';
 // (la figura del chico nuevo para su carta, de cuerpo entero como las de los de siempre, de azul y de colorado, con los brazos
@@ -44,6 +45,11 @@ const FIGURAS = Object.fromEntries(Object.entries(import.meta.glob('../assets/pe
 // (si es chica, la de la chica —con su nombre se sabe, como en el partido: game/fronton.js, pelotariGirl—; el tuyo, siempre el de tu carta)
 // (modo: 'rizos' o 'aspecto' para pedir la tuya de una de las dos maneras sin mirar lo elegido —las cartas de «Elige tu pelotari»—)
 export const figuraNuevo = (color, nombre = '', tuyo = true, modo = '') => FIGURAS[eligeNuevo(color, !tuyo && !!nombre && pelotariGirl(nombre), tuyo && !modo && !esTuNombre(nombre) && !tieneModeloNuevo(nombre) ? '' : nombre, tuyo, modo)] || (color === 'rojo' ? FIGURA_ROJO : FIGURA);
+// (CADA JUEGO Y CADA PERFIL, CON SU ELECCIÓN —27 dic 2026, al entrar los perfiles—: estas tres se guardaban con su nombre a secas, las mismas para los
+// dos juegos y para todos los que juegan en el aparato. Ahora pasan por clave(), como todo lo demás (tools/separados.mjs). Lo que ya estaba elegido con
+// el nombre a secas lo sigue leyendo el primer perfil hasta que elija otra vez)
+const lee = (k) => { try { return localStorage.getItem(suya(k)) ?? (PERFIL === 1 ? localStorage.getItem(k) : null); } catch (e) { return null; } };
+const guarda = (k, v) => { try { localStorage.setItem(suya(k), v); } catch (e) { /* sin almacenamiento */ } };
 const K = 'pelotaris-estilo';
 // (10 dic 2026, noche: la chica nueva, hecha con el cuerpo, la camiseta y los movimientos del de rizos y solo su cabeza —tools/pelotari-cabeza.mjs—.
 // El autor: «Pues ya lo tienes… añade esta chica… al juego». La única chica nueva: las de noviembre siguen en la carpeta, pero no salen)
@@ -87,9 +93,9 @@ export const estiloElegido = () => {
 // (y con qué camiseta sales con él: en «Elige tu pelotari» hay dos cartas, el nuevo de azul y el de colorado; el autor, 2 dic
 // 2026: «Deja el resto de pelotaris. Solo añade los nuevos azul y rojo». El rival, con la otra; game/fronton.js)
 const KC = 'pelotaris-nuevo-color';
-export const colorNuevo = () => { try { return localStorage.getItem(KC) === 'rojo' ? 'rojo' : 'azul'; } catch (e) { return 'azul'; } };
-export const ponColorNuevo = (c) => { try { localStorage.setItem(KC, c === 'rojo' ? 'rojo' : 'azul'); } catch (e) { /* sin almacenamiento */ } };
-export const ponEstilo = (v) => { try { localStorage.setItem(K, v === 'nuevo' ? 'nuevo' : 'clasico'); } catch (e) { /* sin almacenamiento */ } };
+export const colorNuevo = () => lee(KC) === 'rojo' ? 'rojo' : 'azul';
+export const ponColorNuevo = (c) => guarda(KC, c === 'rojo' ? 'rojo' : 'azul');
+export const ponEstilo = (v) => guarda(K, v === 'nuevo' ? 'nuevo' : 'clasico');
 /** El modelo nuevo de un pelotari con esa camiseta ('azul' o 'rojo'), chico o chica, y su nombre (cada uno, siempre el
  *  mismo de los que haya); null si toca el de siempre */
 export function modeloNuevo(color, chica = false, nombre = '', tuyo = false) {
@@ -123,8 +129,8 @@ export const tieneModeloNuevo = (nombre) => !!modeloDe(nombre, 'azul');
 //    Ajustes—, en cuanto tiene su modelo nuevo: sales con el suyo y tu figura es la suya nueva.
 // Lo guarda «Elige tu pelotari» (game/torneo.js). Jugando con uno de la plantilla —su nombre, no el tuyo—, el suyo, por su nombre)
 const KT = 'pelotaris-nuevo-tuyo';
-export const modoTuyo = () => { try { return localStorage.getItem(KT) === 'aspecto' ? 'aspecto' : 'rizos'; } catch (e) { return 'rizos'; } };
-export const ponModoTuyo = (m) => { try { localStorage.setItem(KT, m === 'aspecto' ? 'aspecto' : 'rizos'); } catch (e) { /* sin almacenamiento */ } };
+export const modoTuyo = () => lee(KT) === 'aspecto' ? 'aspecto' : 'rizos';
+export const ponModoTuyo = (m) => guarda(KT, m === 'aspecto' ? 'aspecto' : 'rizos');
 /** ¿Tiene ya su modelo nuevo el pelotari de tu aspecto? */
 export const tuAspectoNuevo = () => !!modeloDeId(tuAspectoId(), 'azul');
 function eligeNuevo(color, chica = false, nombre = '', tuyo = false, modo = '') {

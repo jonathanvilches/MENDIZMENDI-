@@ -1,0 +1,108 @@
+<!doctype html>
+<!-- LA PÁGINA FIJA DE DESCARGA DE HERRI PILOTA (27 dic 2026; el autor, 24 dic: «Tendríamos que tener luego una página donde se pudieran descargar el juego…
+     Para que esa página siempre estuviera ahí»). Una sola página, sin nada del juego dentro: jugar ya, instalarlo como app —los pasos del iPhone, de Android
+     y del ordenador— y un código QR para abrirlo en el móvil. Sale en docs/herri-pilota/descargar/ (vite.config.js la escribe al compilar la web, con la
+     librería del QR dentro: no pide nada a ningún servidor). Sin cajas —rayas finas— y con la letra por tamaños (reglas 7 y 9). En castellano y en euskera. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Herri Pilota · Jugar e instalar</title>
+<meta name="description" content="Herri Pilota: pelota a mano en 3D. Juega ahora en el navegador o instálalo como app en el móvil, la tableta o el ordenador.">
+<meta name="theme-color" content="#14082b">
+<link rel="icon" href="../../pilota/portada-192.png">
+<link rel="apple-touch-icon" href="../../pilota/portada-180.png">
+<style>
+:root{--fondo:#14082b;--tinta:#fff;--suave:#d9cdf5;--rosa:#ff4fc8;--raya:rgba(255,255,255,.16)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;color:var(--tinta);background:radial-gradient(120% 80% at 85% 0%,#4a1a66 0%,rgba(74,26,102,0) 60%),radial-gradient(90% 70% at 0% 100%,#3a1456 0%,rgba(58,20,86,0) 60%),var(--fondo);
+  font:400 17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+main{max-width:1040px;margin:0 auto;display:grid;gap:clamp(22px,4vh,36px)}
+.cab{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:clamp(14px,3vw,24px)}
+.cab img{width:clamp(84px,18vw,132px);height:auto;aspect-ratio:1;border-radius:22%;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.cab small{display:block;color:var(--rosa);font-weight:800;font-size:13px;letter-spacing:.16em;text-transform:uppercase}
+h1{margin:2px 0 6px;font-weight:900;font-size:clamp(34px,7.2vw,60px);line-height:1;letter-spacing:.01em;text-transform:uppercase}
+.cab p{margin:0;color:var(--suave);font-size:clamp(15px,2.2vw,18px)}
+.ir{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 30px;border-radius:14px;color:#fff;text-decoration:none;font-weight:900;font-size:20px;letter-spacing:.08em;text-transform:uppercase;
+  background:linear-gradient(100deg,#d0189f 0%,#a51ee0 55%,#6a2ff0 100%);box-shadow:0 10px 26px rgba(194,28,255,.4)}
+.bt:hover{filter:brightness(1.1)}.bt:focus-visible,.len:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.bt svg{width:22px;height:22px;flex:none}
+.ir span{color:var(--suave);font-size:15px}
+h2{margin:0 0 4px;font-weight:900;font-size:clamp(22px,3.6vw,30px);line-height:1.1;text-transform:uppercase;letter-spacing:.02em}
+.sub{margin:0 0 14px;color:var(--suave);font-size:15px}
+.modos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+.modo{padding:4px clamp(12px,2.2vw,22px) 4px 0}
+.modo + .modo{padding-left:clamp(12px,2.2vw,22px);border-left:1px solid var(--raya)}
+h3{margin:0 0 8px;font-weight:800;font-size:18px;letter-spacing:.06em;text-transform:uppercase}
+h3 em{display:block;font-style:normal;font-weight:500;font-size:13px;letter-spacing:.02em;text-transform:none;color:var(--suave)}
+ol{margin:0;padding:0;list-style:none;counter-reset:p;display:grid;gap:9px}
+li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;counter-increment:p;font-size:15.5px;line-height:1.35}
+li::before{content:counter(p);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.14);font-weight:800;font-size:14px}
+li b{font-weight:800}
+.qr{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:clamp(14px,3vw,26px);padding-top:clamp(18px,3vh,28px);border-top:1px solid var(--raya)}
+.qr-c{width:clamp(132px,24vw,188px);aspect-ratio:1;padding:10px;border-radius:12px;background:#fff;display:grid;place-items:center}
+.qr-c svg{width:100%;height:100%;display:block}
+.qr p{margin:0;color:var(--suave);font-size:15px}
+.dir{display:block;margin-top:6px;color:#fff;font-weight:700;font-size:15px;overflow-wrap:anywhere}
+.pie{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 18px;padding-top:16px;border-top:1px solid var(--raya);color:var(--suave);font-size:14px}
+.len{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;font:700 14px/1 inherit;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+html:not([lang=eu]) [data-eu]{display:none!important}html[lang=eu] [data-es]{display:none!important}
+@media (max-width:760px){.modos{grid-template-columns:minmax(0,1fr)}.modo,.modo + .modo{padding:14px 0;border-left:0}.modo + .modo{border-top:1px solid var(--raya)}.modo:first-child{padding-top:0}}
+@media (max-width:420px){.qr{grid-template-columns:minmax(0,1fr);justify-items:start}}
+</style>
+</head>
+<body>
+<main>
+  <header class="cab">
+    <img src="../../pilota/portada-512.png" alt="" width="132" height="132">
+    <div><small data-es>Pelota a mano en 3D</small><small data-eu>Esku pilota 3Dn</small>
+      <h1>Herri Pilota</h1>
+      <p data-es>Campeonatos, frontones míticos y tu propio pelotari. En el móvil, la tableta y el ordenador.</p>
+      <p data-eu>Txapelketak, frontoi mitikoak eta zure pilotaria. Mugikorrean, tabletan eta ordenagailuan.</p></div>
+  </header>
+  <div class="ir">
+    <a class="bt" href="../"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg><span data-es>Jugar ahora</span><span data-eu>Jokatu orain</span></a>
+    <span data-es>Sin cuenta y sin anuncios. No hace falta instalar nada.</span><span data-eu>Konturik eta iragarkirik gabe. Ez da ezer instalatu behar.</span>
+  </div>
+  <section>
+    <h2 data-es>Instálalo como app</h2><h2 data-eu>Instalatu aplikazio gisa</h2>
+    <p class="sub" data-es>Se queda en tu pantalla de inicio, a pantalla completa, y se actualiza solo.</p><p class="sub" data-eu>Hasierako pantailan geratzen da, pantaila osoan, eta bere kabuz eguneratzen da.</p>
+    <div class="modos">
+      <div class="modo"><h3>iPhone · iPad<em>Safari</em></h3>
+        <ol data-es><li><span>Abre <b>Jugar ahora</b> en Safari.</span></li><li><span>Toca <b>Compartir</b>, el cuadrado con la flecha.</span></li><li><span>Elige <b>Añadir a pantalla de inicio</b>.</span></li></ol>
+        <ol data-eu><li><span>Ireki <b>Jokatu orain</b> Safarin.</span></li><li><span>Sakatu <b>Partekatu</b>, gezidun laukia.</span></li><li><span>Aukeratu <b>Gehitu hasierako pantailan</b>.</span></li></ol></div>
+      <div class="modo"><h3>Android<em>Chrome</em></h3>
+        <ol data-es><li><span>Abre <b>Jugar ahora</b> en Chrome.</span></li><li><span>Toca <b>Instalar</b> en la portada del juego, o el menú <b>⋮</b>.</span></li><li><span>Elige <b>Instalar app</b>.</span></li></ol>
+        <ol data-eu><li><span>Ireki <b>Jokatu orain</b> Chromen.</span></li><li><span>Sakatu <b>Instalatu</b> jokoaren azalean, edo <b>⋮</b> menua.</span></li><li><span>Aukeratu <b>Instalatu aplikazioa</b>.</span></li></ol></div>
+      <div class="modo"><h3 data-es>Ordenador<em>Chrome o Edge</em></h3><h3 data-eu>Ordenagailua<em>Chrome edo Edge</em></h3>
+        <ol data-es><li><span>Abre <b>Jugar ahora</b>.</span></li><li><span>Pulsa <b>Instalar la app</b> en la portada, o el icono de instalar de la barra de direcciones.</span></li><li><span>Juega con el teclado, con un mando o con el móvil de mando.</span></li></ol>
+        <ol data-eu><li><span>Ireki <b>Jokatu orain</b>.</span></li><li><span>Sakatu <b>Instalatu aplikazioa</b> azalean, edo helbide-barrako instalatzeko ikonoa.</span></li><li><span>Jokatu teklatuarekin, aginte batekin edo mugikorra aginte dela.</span></li></ol></div>
+    </div>
+  </section>
+  <section class="qr">
+    <div class="qr-c" id="qr" role="img" aria-label="Código QR con la dirección del juego"></div>
+    <div><h2 data-es>Ábrelo en el móvil</h2><h2 data-eu>Ireki mugikorrean</h2>
+      <p data-es>Apunta con la cámara del móvil a este código, o escribe la dirección:</p><p data-eu>Apuntatu mugikorraren kamerarekin kode honi, edo idatzi helbidea:</p>
+      <span class="dir" id="dir"></span></div>
+  </section>
+  <footer class="pie"><span data-es>Herri Pilota no recoge datos: tu partida se guarda solo en tu aparato.</span><span data-eu>Herri Pilotak ez du daturik biltzen: zure partida zure gailuan bakarrik gordetzen da.</span>
+    <button type="button" class="len" id="len">Euskaraz</button></footer>
+</main>
+<script>
+/*__QR__*/
+</script>
+<script>
+(function () {
+  // (la dirección del juego: la carpeta de arriba de esta página, entera, para el código y para leerla)
+  var juego = new URL('../', location.href).href, d = document.getElementById('dir'), c = document.getElementById('qr');
+  d.textContent = juego.replace(/^https?:\/\//, '');
+  try { var q = qrcode(0, 'M'); q.addData(juego); q.make(); c.innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); } catch (e) { c.style.display = 'none'; }
+  // (el idioma: el del navegador, y el botón lo cambia; no se guarda nada)
+  var H = document.documentElement, b = document.getElementById('len'), pon = function (eu) { H.lang = eu ? 'eu' : 'es'; b.textContent = eu ? 'Castellano' : 'Euskaraz'; document.title = eu ? 'Herri Pilota · Jokatu eta instalatu' : 'Herri Pilota · Jugar e instalar'; };
+  pon(/^eu\b/i.test(navigator.language || '')); b.addEventListener('click', function () { pon(H.lang !== 'eu'); });
+})();
+</script>
+</body>
+</html>
