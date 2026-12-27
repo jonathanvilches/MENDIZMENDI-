@@ -8,7 +8,7 @@
 //       «Partido de exhibición» para lo mismo);
 //  E4 · en su primer partido, mientras el juego espera el saque, se le dice quién saca y cómo (antes solo salía el consejo del súper golpe); con dos partidos ya
 //       empezados, no: en el partido no se explica nada más, como quiere el autor;
-//  E6 · tu pelotari tiene la misma cara en todas partes: en la carta del menú, en «Elige tu pelotari» —donde tu carta es la primera y la marcada—, antes de jugar y en
+//  E6 · tu pelotari tiene la misma cara en todas partes: en «Tu perfil», en «Elige tu pelotari» —donde tu carta es la primera y la marcada—, antes de jugar y en
 //       el partido, su modelo (antes, a quien no había elegido nada le tocaba en el partido el de rizos de las cartas de prueba, y en el menú, Iñigo);
 //  E5 · cada pantalla del camino se puede tocar: ningún botón a la vista con otra cosa encima de su centro (tools/tapados-pagina.mjs).
 // Acaba con «mal []» y «errores []».   URL=http://127.0.0.1:5195 (el juego sin compilar) · FOTOS=carpeta (guarda capturas)
@@ -56,7 +56,8 @@ for (const [nom, vw, vh, tactil] of [['ordenador', 1280, 720, false], ['movil', 
     if (veterano && !/continuar|nueva/i.test(menu.grande)) M(`E2 ${nom}: con partidos jugados, la carta grande dice «${menu.grande}» (se esperaba «Continuar»)`);
     console.log(`  menú: la carta grande dice «${menu.grande}»`);
 
-    await mira('menú', '.pm-pant [data-a=libre] img');
+    // (las cartas del menú son fotos ilustradas, cada una con un pelotari; donde el menú te enseña a ti es en «Tu perfil»)
+    if (await p.evaluate(() => { const e = document.querySelector('.pm-pant [data-a=perfil]'); e?.click(); return !!e; })) { await p.waitForTimeout(1800); await mira('tu perfil', '.pf-pant img, .lg-root:not(.out) .pf img'); await foto('2b-perfil'); await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('.lg-root:not(.out) .pf-pant'), null, { timeout: 10000 }).catch(() => {}); await p.waitForTimeout(900); }
     // E3: el partido libre, con su nombre, hasta la pantalla de antes de jugar
     if (!/partido libre/i.test(menu.libre)) M(`E3 ${nom}: en el menú no hay carta «Partido libre» («${menu.libre.slice(0, 40)}»)`);
     await toca('.pm-pant [data-a=libre]');
