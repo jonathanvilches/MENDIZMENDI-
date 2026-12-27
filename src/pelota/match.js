@@ -3317,7 +3317,9 @@ export class PelotaMatch {
     // (EL PRIMER SAQUE, DICHO —auditoría del 27 dic 2026, con ojos de quien abre el juego por primera vez: el partido esperaba su saque sin decirle cómo se saca,
     // con el consejo del súper golpe delante—: solo el saque, en los dos primeros tantos de sus dos primeros partidos. Del resto no se explica nada en el partido,
     // como quiere el autor: para eso está el entreno)
-    if (!tip && this.conConsejos && g.mode === 'match' && g.phase === 'serveWait' && g.score.you + g.score.rival < 2) tip = sp === 'you' ? (g.runUp ? tt.tipServeRun : tt.tipServe) : g.server === 'rival' && !g.pairs ? tt.tipRivalServe : '';
+    // (jugando dos en la misma pantalla, con el nombre del que saca: «te toca» no dice a quién. Y siempre, que el invitado puede ser nuevo)
+    if (!tip && this.dos && g.phase === 'serveWait' && !g.runUp && g.score.you + g.score.rival < 2) tip = tt.tipServeDos(this.names[sp] || '');
+    else if (!tip && !this.dos && this.conConsejos && g.mode === 'match' && g.phase === 'serveWait' && g.score.you + g.score.rival < 2) tip = sp === 'you' ? (g.runUp ? tt.tipServeRun : tt.tipServe) : g.server === 'rival' && !g.pairs ? tt.tipRivalServe : '';
     this.hud.tip(tip || this.ayudaSuper());
     // (las teclas, en el ordenador, mientras se saca en los tres primeros tantos de cada partido)
     { const sc = g.score || { you: 0, rival: 0 }; this.hud.teclas(!this.hud.touch && (g.phase === 'serveWait' || g.phase === 'servePrep') && sc.you + sc.rival < 3 && !this.replay); }

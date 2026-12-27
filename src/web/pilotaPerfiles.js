@@ -12,8 +12,8 @@ import { isEU } from '../i18n.js';
 import { perfiles, creaPerfil, cambiaPerfil, borraPerfil, MAX_PERFILES } from '../util/clave.js';
 import { profile, saveProfile, limpiaNombre } from '../game/profile.js';
 import { nivelDe } from '../game/pelotariProgreso.js';
-import { nombreTuyo, aspectoDe } from '../ui/pelotariFig.js';
-import { figuraDeId } from '../pelota/estiloPelotari.js';
+import { nombreTuyo } from '../ui/pelotariFig.js';
+import { figuraDeId, caraDePerfil } from '../pelota/estiloPelotari.js';
 
 const CSS = `
 .pfh-medio{min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:center;gap:clamp(10px,2.2vh,18px);padding:0 0 10px;scrollbar-width:thin}
@@ -80,7 +80,7 @@ export function abrirPerfilesPilota() {
   const recarga = () => { try { location.reload(); } catch (e) { /* sin página que recargar */ } };
   const pinta = () => {
     const L = perfiles();
-    lista.innerHTML = L.map(p => { const nv = nivelDe(p.xp).n, n = esc(nombrePerfil(p, eu)), img = `<img alt="" decoding="async" src="${figuraDeId(aspectoDe(p.aspecto, p.avatar), 'azul') || ''}">`, cl = `pfh-p${p.activo ? ' activo' : ''}`;
+    lista.innerHTML = L.map(p => { const nv = nivelDe(p.xp).n, n = esc(nombrePerfil(p, eu)), img = `<img alt="" decoding="async" src="${figuraDeId(caraDePerfil(p), 'azul') || ''}">`, cl = `pfh-p${p.activo ? ' activo' : ''}`;
       // (la figura es el botón grande de la carta: jugar con ese perfil o, en el que ya juega, su pelotari)
       const fig = (a, rot) => a ? `<button type="button" class="pfh-fig" data-pf="${a}" aria-label="${rot}">${img}</button>` : `<span class="pfh-fig">${img}</span>`, aqui = p.activo ? `<span class="pfh-aqui">${ICO.si}${T('Jugando', 'Jokatzen')}</span>` : '';
       const meta = `${T('Nivel', 'Maila')} ${nv} · ${p.partidos} ${p.partidos === 1 ? T('partido', 'partida') : T('partidos', 'partida')}`;

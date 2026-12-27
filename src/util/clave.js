@@ -29,7 +29,8 @@ export const MAX_PERFILES = 6;
 export function perfiles() {
   return leeLista().lista.map(p => { let P = {}; try { P = JSON.parse(localStorage.getItem(MARCA + pre(p.id) + 'perfil-v1') || '{}') || {}; } catch (e) { /* vacío */ }
     return { id: p.id, nombre: String(P.name || '').replace(/[<>&"'`\\]/g, '').trim().slice(0, 20), xp: +(P.pelotari?.xp) || 0, partidos: +(P.pelotari?.partidos) || 0, activo: p.id === PERFIL,
-      aspecto: String(P.settings?.pelotari10 || '').replace(/[^a-z0-9]/g, ''), munecas: String(P.settings?.munecas || '').replace(/[^a-z]/g, ''), zapas: String(P.settings?.zapas || '').replace(/[^a-z]/g, ''), avatar: String(P.avatar || '').replace(/[^a-z0-9]/gi, '') }; });   // (y su pelotari: la sala del uno contra uno, game/salaDos.js)
+      aspecto: String(P.settings?.pelotari10 || '').replace(/[^a-z0-9]/g, ''), munecas: String(P.settings?.munecas || '').replace(/[^a-z]/g, ''), zapas: String(P.settings?.zapas || '').replace(/[^a-z]/g, ''), avatar: String(P.avatar || '').replace(/[^a-z0-9]/gi, ''),
+      modo: localStorage.getItem(MARCA + pre(p.id) + 'pelotaris-nuevo-tuyo') || '' }; });   // (y su pelotari: la sala del uno contra uno, game/salaDos.js)
 }
 /** Crea un perfil con ese nombre y lo deja como el que juega (falta recargar). Devuelve su número, o 0 si no se ha podido (ya hay MAX_PERFILES, sin almacén). */
 export function creaPerfil(nombre) {

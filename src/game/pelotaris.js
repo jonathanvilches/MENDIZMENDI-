@@ -9,6 +9,7 @@ import { profile, saveProfile } from './profile.js';
 import { openFicha } from '../pelota/ficha.js';
 import { isEU } from '../i18n.js';
 import { lgPanel, lgEsc as esc } from '../futbol/liga.js';
+import { ptCabecera } from '../ui/pantalla.js';
 import { pelotariCard, CARTA_ALTO } from '../ui/sportCard.js';
 import { townPelotari } from '../ui/pelotariFig.js';
 
@@ -35,7 +36,8 @@ const CSS = `
 .pc-head small{display:block;color:var(--rosa);font:800 var(--fs-sm)/1.15 var(--f-cond);letter-spacing:.1em;text-transform:uppercase}
 .pc-count{margin-left:auto;display:flex;flex-direction:column;align-items:center;font:400 var(--fs-2xl)/1 var(--f-display);color:#fff;background:var(--cta);padding:4px 16px 8px;border-radius:6px}
 .pc-count small{font:800 var(--fs-xs)/1 var(--f-cond);letter-spacing:.1em;color:#fff}
-.pc-tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0}.pc-tabs::-webkit-scrollbar{display:none}
+.pc-medio{display:flex;flex-direction:column;gap:clamp(8px,2vh,14px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.pc-tabs{flex:none;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0}.pc-tabs::-webkit-scrollbar{display:none}
 .pc-tabs button{flex:none;min-height:44px;padding:4px 14px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.05);color:#fff;font:800 var(--fs-sm)/1.15 var(--f-cond);letter-spacing:.04em;text-transform:uppercase;cursor:pointer;white-space:nowrap;border-radius:6px;}
 .pc-tabs button i{font-style:normal;margin-left:6px;color:var(--rosa)}.pc-tabs button[aria-selected=true]{background:var(--cta);border-color:transparent}.pc-tabs button[aria-selected=true] i{color:#fff}
 .pc-grid{display:flex;gap:12px;overflow-x:auto;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);overscroll-behavior-x:contain;scrollbar-width:none;padding:8px 4px 4px;min-height:0}.pc-grid::-webkit-scrollbar{display:none}
@@ -66,11 +68,12 @@ export function pelotarisPanel(start = null) {
         : `<div class="pc-it" aria-label="${esc(eu ? 'Ezezaguna' : 'Por descubrir')}">${pelotariCard({ name: '?', fig: pelotariDe(l), town: tw, side: 'rojo', w, lock: true, icono: LOCK, pop: true, d: i * 0.05, lang: eu ? 'eu' : 'es' })}<em class="l">${eu ? 'Jokatu bere frontoian' : 'Juega en su frontón'}</em></div>`; };
     const grid = () => groups[cur].towns.map((l, i) => card(l, i)).join('');
     const tabs = () => groups.map((g, i) => `<button role="tab" data-g="${i}" aria-selected="${i === cur}">${esc(g.c.name)}<i>${g.towns.filter(l => C[l.id]).length}/${g.towns.length}</i></button>`).join('');
-    const r = lgPanel(`<div class="pc-head"><div><small>${eu ? 'Bilduma' : 'Colección'}</small><h2>${eu ? 'Nafarroako pilotariak' : 'Pelotaris de Navarra'}</h2></div><span class="pc-count">${have}/${total}<small>${eu ? 'AURKITUAK' : 'DESCUBIERTOS'}</small></span></div>
-      <div class="pc-tabs" role="tablist">${tabs()}</div><div class="pc-grid" role="tabpanel">${grid()}</div>
-      <p class="pc-note">${eu ? 'Herri bakoitzeko pilotari bat. Asmatutako pilotariak eta datuak.' : 'Un pelotari por pueblo: juega contra él y queda su carta. Pelotaris y datos inventados para el juego.'}</p>
-      <div class="lg-btns lg-foot"><button class="lg-btn go" data-a="close">${eu ? 'Itxi' : 'Cerrar'}</button></div>`);
-    r.classList.add('pc-root'); r.firstElementChild.classList.add('pc-card');
+    // (COMO LAS DEMÁS PANTALLAS —auditoría del 27 dic 2026—: la cabecera común, con su flecha de volver arriba a la izquierda, y el fondo entero. Era la única que se
+    // cerraba con un botón grande abajo, y con el menú trasluciéndose detrás de su título)
+    const r = lgPanel(`${ptCabecera({ a: 'close', atras: eu ? 'Itzuli' : 'Volver', kicker: eu ? 'Bilduma' : 'Colección', titulo: eu ? 'Nafarroako pilotariak' : 'Pelotaris de Navarra', der: `<span class="pc-count">${have}/${total}<small>${eu ? 'AURKITUAK' : 'DESCUBIERTOS'}</small></span>` })}
+      <div class="pt-medio pc-medio"><div class="pc-tabs" role="tablist">${tabs()}</div><div class="pc-grid" role="tabpanel">${grid()}</div>
+      <p class="pc-note">${eu ? 'Herri bakoitzeko pilotari bat. Asmatutako pilotariak eta datuak.' : 'Un pelotari por pueblo: juega contra él y queda su carta. Pelotaris y datos inventados para el juego.'}</p></div>`);
+    r.classList.add('pc-root'); r.firstElementChild.classList.add('pc-card', 'pt-pant');
     requestAnimationFrame(() => r.querySelector('.pc-tabs [aria-selected=true]')?.scrollIntoView?.({ block: 'nearest', inline: 'center' }));
     const close = () => { removeEventListener('keydown', key, true); r.remove(); res(); };
     const key = (e) => { if (document.querySelector('.pfx')) return; if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); close(); } };

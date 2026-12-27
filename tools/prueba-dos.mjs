@@ -120,6 +120,8 @@ for (const [nom, vw, vh, tactil] of [['ordenador', 1280, 720, false], ['movil', 
   if (!ini.dos.every(Boolean)) M(`D4 el partido no es de uno contra uno (partido, juego, segundo humano, primero humano): ${JSON.stringify(ini.dos)}`);
   if (!/ane/i.test(JSON.stringify(ini.nombres))) M(`D4 el segundo no sale con el nombre de su perfil (Ane): ${JSON.stringify(ini.nombres)}`);
   if (!/rojo/.test(String(ini.modelos[1])) || /rojo/.test(String(ini.modelos[0]))) M(`D4 los modelos no son el del primero de azul y el del segundo de colorado: ${JSON.stringify(ini.modelos)}`);
+  // (y cada uno sale al partido con la cara que enseñaba la sala)
+  { const cara = (t) => /(chico|chica)\d+/.exec(String(t || ''))?.[0] || 'rizos', s1 = cara(a.fig1), s2 = cara(a.fig2), m1 = cara(ini.modelos[0]), m2 = cara(ini.modelos[1]); console.log(`  caras: sala ${s1}/${s2} · partido ${m1}/${m2}`); if (s1 !== m1 || s2 !== m2) M(`D4 algún jugador no sale al partido con la cara que tenía en la sala: sala ${s1} y ${s2}, partido ${m1} y ${m2}`); }
   // D5
   const q1 = await p.evaluate(() => window.__trozo(4000, 'quieto')); if (q1.error) errores.push(q1.error);
   if (q1.mueve > 0.3) M(`D5 sin tocar su mando, el segundo se mueve ${q1.mueve} m en 4 s: lo lleva la máquina`);

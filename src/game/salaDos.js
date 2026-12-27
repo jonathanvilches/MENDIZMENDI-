@@ -13,8 +13,8 @@ import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
 import { ptCabecera } from '../ui/pantalla.js';
 import { isEU } from '../i18n.js';
 import { perfiles } from '../util/clave.js';
-import { nombreTuyo, tuAspectoId, aspectoDe } from '../ui/pelotariFig.js';
-import { figuraDeId } from '../pelota/estiloPelotari.js';
+import { nombreTuyo } from '../ui/pelotariFig.js';
+import { figuraDeId, caraTuya, caraDePerfil } from '../pelota/estiloPelotari.js';
 import { abrirMando, segundoMando, rolDos, dosListo, mandosConectados } from '../mando/mando.js';
 
 // (los dos iconos de la sala, con el trazo de los del partido —ui/iconosTrazo.js: 24×24, blanco, de 2,5 y con las puntas redondas—)
@@ -101,8 +101,8 @@ export function salaDos() {
   css();
   const eu = isEU(), T = (es, e) => (eu ? e : es);
   // (quién puede ser el segundo: los otros perfiles del dispositivo y, siempre, un invitado)
-  const OTROS = perfiles().filter(p => !p.activo).map(p => ({ k: 'p' + p.id, name: p.nombre || `${T('Perfil', 'Profila')} ${p.id}`, aspecto: aspectoDe(p.aspecto, p.avatar), munecas: p.munecas, zapas: p.zapas }));
-  const INVITADO = { k: 'inv', name: T('Invitado', 'Gonbidatua'), aspecto: tuAspectoId() === 'garazi' ? 'inigo' : 'garazi', munecas: '', zapas: '' };
+  const OTROS = perfiles().filter(p => !p.activo).map(p => ({ k: 'p' + p.id, name: p.nombre || `${T('Perfil', 'Profila')} ${p.id}`, aspecto: caraDePerfil(p), munecas: p.munecas, zapas: p.zapas }));
+  const INVITADO = { k: 'inv', name: T('Invitado', 'Gonbidatua'), aspecto: caraTuya() === 'garazi' ? 'inigo' : 'garazi', munecas: '', zapas: '' };
   const QUIEN = [...OTROS, INVITADO]; let dos = QUIEN[0], unoAqui = mandosConectados() < 1;
   const r = lgPanel(`${ptCabecera({ a: 'cerrar', atras: T('Volver', 'Itzuli'), kicker: 'Herri Pilota', titulo: T('Uno contra uno', 'Bat baten aurka') })}
     <div class="pt-medio sd-medio">
@@ -133,7 +133,7 @@ export function salaDos() {
   r.querySelector('.lg-card').classList.add('pt-pant', 'aj-hp', 'sd'); r.style.zIndex = '30110';
   const $ = (s) => r.querySelector(s), J1 = $('.sd-j.uno'), J2 = $('.sd-j.dos'), go = $('[data-sd=jugar]'), bm = $('[data-sd=mando]'), nota = $('.sd-nota');
   $('[data-f=quien]').innerHTML = QUIEN.map(q => `<button type="button" class="sd-bt" data-quien="${q.k}"><i style="background-image:url('${figuraDeId(q.aspecto, 'rojo') || ''}')"></i><span>${esc(q.name)}</span></button>`).join('');
-  J1.querySelector('img').src = figuraDeId(tuAspectoId(), 'azul') || ''; J1.querySelector('b').textContent = nombreTuyo();
+  J1.querySelector('img').src = figuraDeId(caraTuya(), 'azul') || ''; J1.querySelector('b').textContent = nombreTuyo();
   let visto = '';
   const pinta = () => {
     const n = mandosConectados(), listo = dosListo(), f2 = J2.querySelector('.sd-fig'), i2 = f2.querySelector('img'), src = figuraDeId(dos.aspecto, 'rojo') || '';

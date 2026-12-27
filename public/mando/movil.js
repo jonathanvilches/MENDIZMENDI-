@@ -211,6 +211,7 @@ function estado() {
   const ok = conectado || demo;
   $('#est').classList.toggle('ok', ok);
   $('#estT').innerHTML = ok ? '<b></b>' : '';
+  $('#est').dataset.jug = ok && C.jug || '';   // (uno contra uno: qué jugador es este móvil, con su color)
   if (ok) $('#estT b').textContent = T(C.tit || 'Conectado'); else $('#estT').textContent = T('Reconectando…');
   // (en el pueblo, en vez de «En el pueblo», la misión que sigues)
   const q = ok && MIS && C.m === 'juego'; $('#qst').classList.toggle('hide', !q); $('#estT').classList.toggle('hide', !!q);
@@ -320,6 +321,7 @@ function pintaArriba(top) {
   { const pel = C.estilo === 'pelota'; sup.classList.toggle('depel', pel); $('#top').classList.toggle('depel', pel); }
   for (const i of top) { const x = sis(i); sup.appendChild(x); enlaza(x, bt(i, 1), bt(i, 0)); }
 }
+let ofreceYa = null;   // (ofrece(), en cuanto esté lista: el mando se pinta por primera vez antes)
 function pinta() {
   const b = C.b || {}, esp = C.esp || [], fijos = (C.fijo || []).filter(i => b[i]), der = C.der || [], e = C.estilo;
   // arriba, los de sistema (cuaderno, mapa, perro, menú, pausa, salir…) y, delante, los de acción que se usan poco (en el
@@ -330,7 +332,7 @@ function pinta() {
     : [0, 1, 2, 3, ...der, 7].filter((i, n, L) => b[i] && L.indexOf(i) === n && !top.includes(i) && !fijos.includes(i)).concat(fijos.filter(i => !top.includes(i)));
   pintaArriba(top);
   // izquierda: la palanca, o el panel táctil
-  $('#base').classList.toggle('hide', !C.pal);
+  $('#base').classList.toggle('hide', !C.pal); ofreceYa?.();   // (el aviso de instalar: fuera mientras se juega)
   $('#tp').classList.toggle('hide', !C.tac || !!C.pal);
   // derecha: los botones de acción, la copia de los del minijuego o «¡A jugar!»
   const bts = $('#bts'); bts.innerHTML = ''; bts.className = e === 'futbol' ? C.modo || 'atk' : '';
@@ -358,6 +360,7 @@ const forma = (c) => JSON.stringify([c.m, c.estilo, c.esq || '', Object.keys(c.b
 // que tenías apretado. Si estabas cargando GOLPE, el golpe salía solo a medio cargar, o el dedo se quedaba sin botón. Ahora se cambian ellos solos)
 const mano = (c) => { const T = new Set(deArriba(c)); return JSON.stringify([c.m, c.estilo, c.esq || '', Object.keys(c.b || {}).filter(i => !T.has(+i)), c.fijo, c.der, (c.esp || []).map(x => { const o = boton(x); return [o.t, o.p]; }), c.pal, c.tac, c.mira, c.jugar]); };
 function retoca() {
+  estado();   // (el título, que puede cambiar con los mismos botones: «Jugador 2 · Ane»)
   $('#bts').className = C.estilo === 'futbol' ? C.modo || 'atk' : '';
   for (const x of document.querySelectorAll('#bts .bt')) {
     const i = +x.dataset.b, n = T(C.b[i]); x.setAttribute('aria-label', n); x.querySelector('.nom').textContent = n;
@@ -594,12 +597,14 @@ function ofrece() {
   const fin = aviso ? '' : T('Después, ábrela desde su icono: se abre sin el navegador, a toda la pantalla, y se conecta sola.');
   $('#inst').classList.toggle('hide', !ver); $('#instT').textContent = txt; $('#instF').textContent = fin; $('#instB').classList.toggle('hide', !aviso);
   let visto = false; try { visto = !!localStorage.getItem(VISTO); } catch (e) { }
-  $('#instP').classList.toggle('hide', !ver || visto || !conectado); $('#instPT').textContent = txt + (fin ? ' ' + fin : ''); $('#instPsi').classList.toggle('hide', !aviso);
+  // (NUNCA ENCIMA DEL MANDO —auditoría del 27 dic 2026—: el aviso seguía puesto al empezar el partido y tapaba CORTADA y la zona de la palanca hasta que se cerraba a
+  // mano. Con la palanca a la vista —se está jugando— se aparta; en los menús, vuelve a ofrecerse)
+  $('#instP').classList.toggle('hide', !ver || visto || !conectado || !!C.pal); $('#instPT').textContent = txt + (fin ? ' ' + fin : ''); $('#instPsi').classList.toggle('hide', !aviso);
 }
 async function instala() { if (!aviso) return; const a = aviso; aviso = null; a.prompt(); try { await a.userChoice; } catch (e) { } ofrece(); }
 $('#instB').onclick = instala; $('#instPsi').onclick = () => { vibra(); instala(); };
 $('#instPno').onclick = () => { try { localStorage.setItem(VISTO, '1'); } catch (e) { } $('#instP').classList.add('hide'); };
-ofrece();
+ofreceYa = ofrece; ofrece();
 // (su service worker: para poder instalarla y que abra al momento; la página, siempre de la red si la hay)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
 window.__mandoMovil = { get conectado() { return conectado; }, get relevo() { return relevo; }, get rapido() { return dr?.readyState === 'open'; }, get ctx() { return C; }, get mis() { return MIS; }, prueba(m) { demo = true; del(m); vista(true); } };   // (para las pruebas: prueba pinta un momento sin conexión)

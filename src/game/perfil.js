@@ -51,6 +51,7 @@ const CSS = `
 .pf-l span{min-width:0;display:flex;flex-direction:column;gap:5px}.pf-l span b{font:700 clamp(15px,4.2vh,20px)/1.1 var(--f-ui,'MZ Texto'),sans-serif;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pf-l small{font:600 clamp(12px,3.2vh,15px)/1.1 var(--f-ui,'MZ Texto'),sans-serif;color:#b7a9da;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pf-l u{text-decoration:none;font:400 clamp(20px,6vh,32px)/1 var(--f-display,'MZ Display'),sans-serif;color:#b7a9da;white-space:nowrap}.pf-l .g u{color:#fff}
+.pf-vacio{margin:auto;display:flex;flex-direction:column;align-items:center;gap:clamp(12px,3.4vh,22px)}.pf-vacio .lg-btn{min-width:180px;min-height:52px}
 .pf-sin{margin:auto;max-width:26ch;text-align:center;text-wrap:balance;font:600 clamp(16px,4.6vh,22px)/1.35 var(--f-ui,'MZ Texto'),sans-serif;color:#d9cdef}
 @media (orientation:portrait){.pf-pant .pt-top{flex-wrap:wrap}.pf-pant .pt-der,.pf-pant .ms-tabs{width:100%}.pf-pant .ms-tab{flex:1 1 0;justify-content:center;padding:0 6px}
   .pf-c{grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(230px,34vh,330px) minmax(0,1fr);gap:22px}.pf-fig{inset:0 0 96px}.pf-yo{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:end;align-items:center;gap:10px 14px}.pf-nom{grid-column:1/-1}.pf-yo .lg-btn{width:auto}
@@ -65,7 +66,7 @@ export function perfilPanel({ nombre = '', semilla = nombre, txapelas = 0, pos =
   cssPantalla(); cssMisiones(); cssPf(); const eu = isEU(), t = T[eu ? 'eu' : 'es'], P = tuPelotari(), Q = tusCualidades(), C = cuentas(), H = historial(), color = colorNuevo();
   const R = pelotariRating(Q, semilla, 0), media = R.ovr, de99 = { fuerza: R.pot, velocidad: R.vel, agilidad: R.man, precision: R.pre }, pct = P.partidos ? Math.round(100 * P.ganados / P.partidos) : 0, quien = nombre && nombre !== 'Tú' ? nombre : eu ? 'Zu' : 'Tú';
   const num = (v, n, s = '') => `<div><b>${v}</b><span>${n}</span>${s === null ? '' : `<small>${s}</small>`}</div>`, bar = (n, v, p, i) => `<div><span>${n}</span><b>${v}</b><i><em style="width:${p}%;animation-delay:${(i * 0.05).toFixed(2)}s"></em></i></div>`;
-  const vas = !P.partidos ? `<p class="pf-sin">${t.sin}</p>` : `<div class="pf-num">${num(`${pct}<sup>%</sup>`, t.ganados, t.de(P.ganados, P.partidos))}${num(P.rachaMax, t.racha, '')}${num(txapelas, t.txapelas, '')}${num(pos ? `${pos}${eu ? '.' : '.º'}` : '–', t.puesto, '')}</div>
+  const vas = !P.partidos ? `<div class="pf-vacio"><p class="pf-sin">${t.sin}</p><button type="button" class="lg-btn go" data-a="jugar">${eu ? 'Jokatu' : 'Jugar'}</button></div>` : `<div class="pf-num">${num(`${pct}<sup>%</sup>`, t.ganados, t.de(P.ganados, P.partidos))}${num(P.rachaMax, t.racha, '')}${num(txapelas, t.txapelas, '')}${num(pos ? `${pos}${eu ? '.' : '.º'}` : '–', t.puesto, '')}</div>
     <div class="pf-bar">${CUALIDADES.map((k, i) => bar(t.q[k], de99[k], Math.round(100 * de99[k] / 99), i)).join('')}</div>`;
   // (los golpes: de más a menos tantos)
   const G = Object.keys(t.g).map(k => [k, C[k] || 0]).sort((a, b) => b[1] - a[1]), tope = Math.max(1, G[0][1]), hayG = G[0][1] > 0 || C.largo > 0;
@@ -80,9 +81,9 @@ export function perfilPanel({ nombre = '', semilla = nombre, txapelas = 0, pos =
         <div style="min-height:0;min-width:0"><div class="pf-pane" data-p="0">${vas}</div><div class="pf-pane" data-p="1">${golpes}</div><div class="pf-pane" data-p="2">${partidos}</div></div></div></div>`);
     r.firstElementChild.classList.add('pt-pant', 'pf-pant');
     const abre = (k) => { pest = k; r.querySelectorAll('.pf-pane').forEach((p, i) => { p.hidden = i !== k; }); r.querySelectorAll('[data-pf]').forEach((b, i) => { b.classList.toggle('on', i === k); b.setAttribute('aria-selected', i === k); }); }; abre(pest);
-    const fin = () => { removeEventListener('keydown', tecla, true); lgFuera(r); res(); }, tecla = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); fin(); } };
+    const fin = (que = '') => { removeEventListener('keydown', tecla, true); lgFuera(r); res(que); }, tecla = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); fin(); } };
     addEventListener('keydown', tecla, true);
     enchufa(r.querySelector('[data-comp]'), () => imagenLogro({ arriba: `${t.nivel} ${P.n} · ${t.media} ${media}`, titulo: quien, dato: t.dato(P.ganados, P.partidos) + (txapelas ? ` · ${txapelas} ${txapelas === 1 ? 'txapela' : eu ? 'txapela' : 'txapelas'}` : ''), figura: pelotariSrc(nombre, color), color }), t.dato(P.ganados, P.partidos), 500);
-    r.addEventListener('click', (e) => { const b = e.target.closest('[data-pf]'); if (b) return abre(+b.dataset.pf); if (e.target.closest('[data-a=exit]')) fin(); });
+    r.addEventListener('click', (e) => { const b = e.target.closest('[data-pf]'); if (b) return abre(+b.dataset.pf); if (e.target.closest('[data-a=jugar]')) { fin('jugar'); return; } if (e.target.closest('[data-a=exit]')) fin(); });
   });
 }

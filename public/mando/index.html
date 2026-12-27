@@ -78,6 +78,9 @@ img { pointer-events: none; }
 #est i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--aviso); box-shadow: 0 0 0 4px rgba(242, 194, 48, .18); }
 #est.ok i { background: var(--ok); box-shadow: 0 0 0 4px rgba(62, 224, 122, .18); }
 #est b { font-weight: 900; color: #fff; }
+#est[data-jug="1"] b, #est[data-jug="2"] b { display: inline-block; padding: 5px 12px; border-radius: 6px; font-size: 16px; }
+#est[data-jug="1"] b { background: #5c8dff; color: #08122e; }
+#est[data-jug="2"] b { background: #ff5a6a; color: #2a0509; }
 /* la misión que sigues, como el recuadro de arriba a la izquierda del juego; al tocarla, todas */
 #qst { flex: 0 1 380px; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 14px 4px 4px; border-radius: 26px; border: 1px solid var(--borde); background: rgba(14, 10, 24, .66); color: #fff; text-align: left; touch-action: manipulation; }
 #qst img { width: 36px; height: 36px; flex: none; }

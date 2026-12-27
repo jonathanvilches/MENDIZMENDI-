@@ -1325,7 +1325,9 @@ export class PelotaHud {
   // (lo último escrito va en el propio elemento, _t: en euskera, el texto que se lee ya está traducido y no coincidiría)
   teclas(on) { this.$('.pel-teclas')?.classList.toggle('on', !!on); }
   // (en el móvil apaisado el consejo va arriba: si se cruza con el marcador, justo debajo de él. El del súper golpe tapaba lo que explica)
-  tip(text) { const t = this.$('.pel-tip'), v = text || ''; if (t._t !== v) { t._t = v; if (v) { t.textContent = v; this.ponTip(t); clearTimeout(this._tipT); this._tipT = setTimeout(() => this.ponTip(t), 160); } } t.classList.toggle('on', !!text); }
+  // (SE COLOCA FUERA DEL PASO DEL JUEGO —27 dic 2026—: medirlo aquí mismo, en mitad del paso, obligaba al navegador a recolocar la página con cada consejo nuevo; lo cazó
+  // prueba-fluido, U4, al entrar el consejo del primer saque)
+  tip(text) { const t = this.$('.pel-tip'), v = text || ''; if (t._t !== v) { t._t = v; if (v) { t.textContent = v; clearTimeout(this._tipT); clearTimeout(this._tipT0); this._tipT0 = setTimeout(() => this.ponTip(t), 0); this._tipT = setTimeout(() => this.ponTip(t), 160); } } t.classList.toggle('on', !!text); }
   ponTip(t) {   // (y otra vez al momento: los aros del marcador pueden salir justo después)
     t.style.top = ''; if (innerHeight > 520 && innerWidth > 560) return; const m = this.$('.pel-top')?.getBoundingClientRect(), a = t.getBoundingClientRect(), R = this.root.getBoundingClientRect();
     if (m && m.width > 0 && a.right > m.left - 12 && a.left < m.right + 12 && a.top < m.bottom + 18) t.style.top = `${Math.round(enCss(m.bottom - R.top) + (innerWidth <= 560 ? 48 : 20))}px`;   // (de pie, por debajo del nombre del golpe)

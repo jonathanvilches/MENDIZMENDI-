@@ -162,6 +162,8 @@ export function segundoMando(on, aviso = null) { S.dos = !!on; S2.aviso = on ? a
  *  que se conecta) mueve al segundo. Solo mientras dura el partido del uno contra uno: al acabar, vuelve a ser el mando de siempre. */
 export function rolDos(on) { S.rol2 = !!on; if (S.rol2 && S.estado === 'ok') { mandoMovil(false); mando2(true); } else if (!S.rol2) { if (!S2.ok) mando2(false); if (S.estado === 'ok') mandoMovil(true); } }
 /** ¿Tiene ya su mando el segundo jugador? */
+/** El uno contra uno, en marcha: los nombres de los dos, para que cada móvil enseñe el suyo (sin nombres, se acaba). */
+export function nombresDos(uno = '', dos = '') { S.dosN = uno || dos ? [uno, dos] : null; S.ctx = ''; }
 export const dosListo = () => PAD2.on && (S2.ok || (!!S.rol2 && S.estado === 'ok') || !!globalThis.__dosPrueba);
 /** ¿Cuántos móviles hacen de mando ahora? (0, 1 o 2) */
 export const mandosConectados = () => (S.estado === 'ok' ? 1 : 0) + (S2.ok ? 1 : 0);
@@ -291,7 +293,9 @@ let vuelta = 0;
 setInterval(() => {
   if (S.estado !== 'ok') return;
   const c = ctxMovil(), k = JSON.stringify(c);
-  if (k !== S.ctx) { S.ctx = k; envia(c); envia2(c); }
+  // (jugando uno contra uno, cada móvil dice de quién es: «Jugador 1 · Jon», de azul, o «Jugador 2 · Ane», de colorado; nombresDos)
+  const de = (i) => S.dosN && c.m === 'pelota' ? { ...c, tit: `${isEU() ? `${i}. jokalaria` : `Jugador ${i}`} · ${S.dosN[i - 1]}`, jug: i } : c;
+  if (k !== S.ctx) { S.ctx = k; envia(de(S.rol2 ? 2 : 1)); envia2(de(2)); }
   // (y las misiones del pueblo, una vez por segundo, si han cambiado)
   if (++vuelta % 4 === 0) { const m = misMovil() || { t: 'mis', lista: [] }, km = JSON.stringify(m); if (km !== S.mis) { S.mis = km; envia(m); } }
 }, 250);

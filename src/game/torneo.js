@@ -895,7 +895,8 @@ function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' })
   // («Tu pelotari»: el de la plantilla que es tu aspecto —Iñigo, el protagonista, sin elegir otro—; en cuanto tiene su modelo nuevo, su
   // carta lleva su figura nueva y con ella se juega con él; 12 dic 2026)
   const miaNueva = prueba.length > 0 && tuAspectoNuevo();
-  const items = [...prueba, { k: '', name: yo.name, town: yo.town, stats: tusCualidades(), bonus, mia: true, img: miaNueva ? figuraNuevo(colorNuevo(), '', true, 'aspecto') : undefined }, ...EST.filter(it => it.tiene),
+  // (la tuya, la primera, como dice la fila; las dos de prueba, detrás —auditoría del 27 dic 2026: a quien abría el juego por primera vez le salía delante un «Nuevo · En prueba»—)
+  const items = [{ k: '', name: yo.name, town: yo.town, stats: tusCualidades(), bonus, mia: true, img: miaNueva ? figuraNuevo(colorNuevo(), '', true, 'aspecto') : undefined }, ...prueba, ...EST.filter(it => it.tiene),
     ...L.map(q => ({ k: q.name, name: q.name, town: q.town, stats: pelotariStats(`${q.name} ${q.town}`, q.lv), bonus: (q.lv - 2) * 3, img: hayNuevos() && tieneModeloNuevo(q.name) ? figuraNuevo(colorNuevo(), q.name, true) : undefined })), ...EST.filter(it => !it.tiene)];   // (los de la plantilla que ya tienen su modelo nuevo, con su figura nueva: con ellos se juega con el nuevo; pelota/estiloPelotari.js, DE_PLANTILLA)
   const cerrada = (it) => !!it?.premium && !it.tiene;
   const rat = (it) => pelotariRating(it.stats, `${it.name} ${it.town || ''}`, it.bonus || 0);
@@ -2117,7 +2118,7 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
       if (items.find(x => x.a === b.dataset.a)?.lock) { fin('circuito'); return; }
       // (tus portadas de «El Frontis», encima del menú: portadas.js)
       // (tu perfil, también encima: perfil.js)
-      if (b.dataset.a === 'perfil') { pausa = true; try { await perfilPanel({ nombre: youName, semilla: `${youName || ''} ${here || ''}`, txapelas: tx, pos: EC.pos }); } catch (er) { console.warn('[perfil]', er); } pausa = false; return; }
+      if (b.dataset.a === 'perfil') { pausa = true; let que = ''; try { que = await perfilPanel({ nombre: youName, semilla: `${youName || ''} ${here || ''}`, txapelas: tx, pos: EC.pos }); } catch (er) { console.warn('[perfil]', er); } pausa = false; if (que === 'jugar') fin('libre'); return; }
       if (b.dataset.a === 'portadas') { pausa = true; try { await portadasPanel(); } catch (er) { console.warn('[portadas]', er); } pausa = false; return; }
       if (b.dataset.a === 'pelotaris') { pausa = true; await pelotarisPanel(T.comarca); pausa = false; return; }
       if (b.dataset.a !== 'exit') { try { localStorage.setItem(CLAVE, b.dataset.a); } catch (er) { /* sin guardado */ } }

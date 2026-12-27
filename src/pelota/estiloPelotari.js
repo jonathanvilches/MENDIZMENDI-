@@ -12,7 +12,7 @@
 // sale siempre con la misma, según su nombre. Mientras falte el archivo, sale el de siempre; sin ninguno nuevo, el
 // ajuste ni se ve.
 import { PILOTA } from '../web/pilota.js';
-import { pelotariGirl, tuAspectoId, esTuNombre } from '../ui/pelotariFig.js';
+import { pelotariGirl, tuAspectoId, aspectoDe, esTuNombre } from '../ui/pelotariFig.js';
 import { fold } from '../util/text.js';
 import { clave as suya, PERFIL } from '../util/clave.js';
 import { ESTRELLAS } from '../data/estrellas.js';
@@ -119,12 +119,12 @@ export const DE_PLANTILLA = { ane: 'pelotari_nuevo_chica1', inaki: 'pelotari_nue
 // Ahora los dos, el de su base de la plantilla —«Iker Garaioa», el de Unai—, como ya hacía pelotariId con las figuras de siempre)
 const idPlantilla = (n) => { const s = String(n || '').split(/[,·(]/)[0].trim().toLowerCase(); const E = s && ESTRELLAS.find(e => e.name.toLowerCase() === s || e.name.split(' ')[0].toLowerCase() === s);
   return fold(E ? E.base : s).split(/\s+/)[0] || ''; };
-const modeloDeId = (id, c) => { const m = DE_PLANTILLA[id]; if (!m) return null; const k = c === 'rojo' ? m + '_rojo' : m; return HAY.has(k) ? k : null; };
+const modeloDeId = (id, c) => { const m = id === 'rizos' ? 'pelotari_nuevo' : DE_PLANTILLA[id]; if (!m) return null; const k = c === 'rojo' ? m + '_rojo' : m; return HAY.has(k) ? k : null; };
 const modeloDe = (nombre, c) => modeloDeId(idPlantilla(nombre), c);
 // (para «Tu pelotari» —web/pilotaPelotari.js—: la figura de uno de la plantilla por su id, y dónde están en ella sus muñequeras —una máscara por figura,
   // de tools/pelotari-munecas.mjs—, para enseñarlas del color elegido)
 const MUNECAS = Object.fromEntries(Object.entries(import.meta.glob('../assets/pelotaris-nuevos/munecas/*.webp', { eager: true, query: '?url', import: 'default' })).map(([ruta, u]) => [ruta.split('/').pop().replace('.webp', ''), u]));
-export const figuraDeId = (id, color = 'azul') => FIGURAS[modeloDeId(id, color)] || null;
+export const figuraDeId = (id, color = 'azul') => FIGURAS[modeloDeId(id, color)] || (id === 'rizos' ? (color === 'rojo' ? FIGURA_ROJO : FIGURA) : null);
 /** El modelo de uno de la plantilla por su id y su camiseta (el segundo jugador del uno contra uno sale con la cara de su perfil: game/fronton.js) */
 export const modeloDeAspecto = (id, color = 'azul') => modeloDeId(id, color);
 export const munecasDeId = (id) => MUNECAS[String(DE_PLANTILLA[id] || '').replace('pelotari_nuevo_', '')] || null;
@@ -136,7 +136,13 @@ export const tieneModeloNuevo = (nombre) => !!modeloDe(nombre, 'azul');
 //    Ajustes—, en cuanto tiene su modelo nuevo: sales con el suyo y tu figura es la suya nueva.
 // Lo guarda «Elige tu pelotari» (game/torneo.js). Jugando con uno de la plantilla —su nombre, no el tuyo—, el suyo, por su nombre)
 const KT = 'pelotaris-nuevo-tuyo';
-export const modoTuyo = () => lee(KT) === 'aspecto' ? 'aspecto' : 'rizos';
+// (SIN ELEGIR NADA, «TU PELOTARI» —auditoría del 27 dic 2026—: a quien abría el juego por primera vez le tocaba el de rizos, el de las cartas de prueba, y «Iñigo» tenía dos
+// caras: la suya en el menú y en la sala, y la del de rizos en su ficha, su perfil, el entreno y el partido. Quien ya eligió, sigue con lo suyo)
+export const modoTuyo = () => lee(KT) === 'rizos' ? 'rizos' : 'aspecto';
+/** La cara con que sales de verdad en el partido, como id de la plantilla, o 'rizos' si juegas con el de las cartas «Nuevo»; y la de cualquier perfil (util/clave.js, perfiles()).
+ *  Las pantallas que enseñan a los jugadores —«¿Quién juega?», la sala del uno contra uno— y el partido la piden aquí: una sola cuenta */
+export const caraTuya = () => modoTuyo() === 'rizos' ? 'rizos' : tuAspectoId();
+export const caraDePerfil = (p) => p.activo ? caraTuya() : p.modo === 'rizos' ? 'rizos' : aspectoDe(p.aspecto, p.avatar);
 export const ponModoTuyo = (m) => guarda(KT, m === 'aspecto' ? 'aspecto' : 'rizos');
 /** ¿Tiene ya su modelo nuevo el pelotari de tu aspecto? */
 export const tuAspectoNuevo = () => !!modeloDeId(tuAspectoId(), 'azul');
