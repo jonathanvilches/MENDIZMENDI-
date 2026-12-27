@@ -245,7 +245,7 @@ export const IZQ_ANCHO = 0.8;
 // (21 dic 2026, noche: desde que el gancho sale como una cortada de aire —strike—, uno de cada tres acaba el tanto. Con tantos como antes el rival
 // ganaba casi todo de gancho y los tantos se quedaban en siete golpes: ahora los tira menos veces —el resto de lo que coge de aire, de volea—,
 // no siempre a la raya, y con más fuerza cuanto más listo)
-export const AIRE = { p: 0.55, listo: 0.15, gancho: 0.4, pared: 0.6, pgPared: 0.65, y0: 0.95, y1: 1.9, yG: 1.45, yV: 1.4, holgura: 0.1, xG: 2.4, suelo: 0.6 };   // (suelo: de aire, la máquina no le da por debajo de esa altura: aireRaso)
+export const AIRE = { p: 0.55, listo: 0.15, gancho: 0.4, pared: 0.6, pgPared: 0.65, y0: 0.95, y1: 1.9, yG: 1.45, yV: 1.4, holgura: 0.1, xG: 2.4, suelo: 0.8, techo: 1.85 };   // (suelo: de aire, la máquina no le da por debajo de esa altura —la de la volea—: aireRaso; techo: ni por encima de esa, de aire o de bote: muyAlta)
 // (DE AIRE, A LA ALTURA DEL HOMBRO. El autor, 22 dic 2026: «tenemos que seguir afinando y mejorando los golpeos, tanto de volea como el gancho
 // de izquierda a derecha». Visto fotograma a fotograma en el partido: las voleas y los ganchos se tocaban a la altura de la cintura —0,86 a 1,2 m—,
 // porque el momento justo se buscaba a 95 cm del suelo como en las de bote; el brazo, que venía de arriba, tenía que bajar a por la pelota y luego
@@ -775,7 +775,7 @@ export class PelotaGame {
     if (pl.est) { const e = pl.est; if (e.t < EST.ventana[0] || e.t > EST.ventana[1] || e.pego) return false;
       return Math.hypot(b.x - pl.x - e.ux * EST.mano, b.z - pl.z - e.uz * EST.mano) < Math.max(0.9, reach * 0.8) && b.y > 0.08 && b.y < EST.alta + 0.15; }
     const d = Math.hypot(b.x - pl.x, b.z - pl.z);
-    if (this.phase === 'rally' && this.aireRaso(who, this.rally.bounces, b.y)) return false;
+    if (this.phase === 'rally' && (this.aireRaso(who, this.rally.bounces, b.y) || this.muyAlta(who, b.y))) return false;
     return d < reach && b.y > 0.1 && b.y < 2.4;   // (una dejada bota muy baja: se recoge casi a ras de suelo; arriba, hasta el gancho)
   }
   // ¿se tira ahora a por ella? La pelota que pasará dentro de 0,36 a 0,46 s lejos de su alcance pero a tiro de estirada,
@@ -878,6 +878,11 @@ export class PelotaGame {
   // altura de 10 cm a 2,4 m dentro de su alcance. Ahora, antes del bote y por debajo de AIRE.suelo, para la máquina no está a mano: la deja botar y le da
   // después. Lo dicen aquí, una vez, hittable y la cuenta de la cita. Tú, como siempre: le das cuando pulsas. SIN=__aireRaso)
   aireRaso(who, bn, y) { return bn < 1 && y < AIRE.suelo && (who !== 'you' || !!this.autoplay) && !this.players[who]?.est && !globalThis.__aireRaso; }
+  // (27 dic 2026, publicación 229: la cota sube de 60 a 80 cm, que es desde donde pega la volea —entre 60 y 80, con el gesto de la volea ya armado, la mano quedaba
+  // a 77-96 cm—. Y POR ARRIBA, LO MISMO: con la pelota a más de dos metros el cuerpo no llega —cuatro golpes de cuatro, la mano a 77-97 cm; a 1,94 m, a 23—, y al juego
+  // le valía hasta 2,40. Para la máquina, por encima de AIRE.techo tampoco está a mano: la deja bajar. (Y a 1,98 m, con la volea, a 43 cm: el techo, en 1,85; hasta
+  // 1,80 m, 133 golpes de 133 con la mano en la pelota.) SIN=__muyAlta)
+  muyAlta(who, y) { return y > AIRE.techo && (who !== 'you' || !!this.autoplay) && !this.players[who]?.est && !globalThis.__muyAlta; }
   dejaBotar(who) { const R = this.rally, pl = this.players[who]; return !!R && !!pl && (who !== 'you' || !!this.autoplay) && !R.serve && R.bounces < 1 && !globalThis.__aireRaso && pl.deBote === (R.hits || 0) && !this._aire?.[who]?.quiere; }
   mejorLuego(who, en = null) {
     const R = this.rally, b = en || this.ball; if (!R) return false; const bn = en ? en.bn : R.bounces, front = en ? true : R.front;
@@ -999,7 +1004,7 @@ export class PelotaGame {
     // medio metro. Ahora se recorre el camino de la pelota con esa misma regla, y el primer sitio en que pegaría es ese. SIN=__contactoViejo, como antes)
     if (maquina && !globalThis.__contactoViejo) { const L = pr.samples, R1 = 1.25 * (1 - this.tired(who) * 0.18);
       for (let i = 0; i < L.length - 1; i++) { const s = L[i], t = (s.t + PREV_DT) / this.tempo - el; if (t < 0) continue; if (t > hasta) break; if (!s.front && !R.front) continue;
-        const bn = R.front ? R.bounces + s.bounces : s.bounces; if (bn > 1) break; if ((R.serve && bn < 1) || (deep && bn < 1) || s.y <= 0.1 || s.y >= 2.4 || this.aireRaso(who, bn, s.y)) continue;
+        const bn = R.front ? R.bounces + s.bounces : s.bounces; if (bn > 1) break; if ((R.serve && bn < 1) || (deep && bn < 1) || s.y <= 0.1 || s.y >= 2.4 || this.aireRaso(who, bn, s.y) || this.muyAlta(who, s.y)) continue;
         const px = pl.x + (pl.vx || 0) * t, pz = pl.z + (pl.vz || 0) * t; if (Math.hypot(s.x - px, s.z - pz) >= R1) continue;
         const n = L[i + 1], h = n.t - s.t || 1 / 120; if (!this.mejorLuego(who, { p: s, v: { x: (n.x - s.x) / h, y: (n.y - s.y) / h, z: (n.z - s.z) / h }, bn, pl: { x: px, z: pz } })) return en(t, s.x, s.y, s.z, bn); } }
     const dP = globalThis.__contactoViejo ? 0 : PREV_DT, deja = this.dejaBotar(who);
@@ -1024,7 +1029,7 @@ export class PelotaGame {
       // golpe que prepara sea el que de verdad da. Antes armaba una sotamano, esperaba a que subiera y pegaba de derecha)
       if (llega && maquina && bn >= 1) { if (!mejor || Math.abs(s.y - yObj) < Math.abs(mejor.y - yObj)) mejor = { t, x: s.x, y: s.y, z: s.z, bn }; continue; }
       if (mejor) break;
-      if (bn < 1 && (deja || this.aireRaso(who, bn, s.y))) continue;   // (la que deja botar, y de aire a ras de suelo: ningún sitio; dejaBotar, aireRaso)
+      if ((bn < 1 && (deja || this.aireRaso(who, bn, s.y))) || this.muyAlta(who, s.y)) continue;   // (la que deja botar, de aire a ras de suelo y la muy alta: ningún sitio; dejaBotar, aireRaso, muyAlta)
       if (llega) return en(t, s.x, s.y, s.z, bn);
     }
     if (aireM) return en(aireM.t, aireM.x, aireM.y, aireM.z, 0);

@@ -221,7 +221,7 @@ async function pecho() {
     for (let i = 0; i < 3600 && (g.phase !== 'rally' || !g.rally); i++) { rt.elapsed += 1 / 60; rt.step(1 / 60, G, rt.input); if (Ma.hud?.panelEl) Ma.hud.closePanel?.(); if (Ma.replay) Ma.endReplay(); }   // (hasta que haya peloteo)
     const mano = (() => { const R = g.rally; if (!R || g.phase !== 'rally') return null; const w = 'rival', P = g.players[w], b = g.ball.p, g0 = { x: b.x, y: b.y, z: b.z, bo: R.bounces, fr: R.front, tu: R.turn, sv: R.serve, est: P.est }, r = {};
       const pon = (y, bo) => { b.x = P.x + 0.3; b.z = P.z - 0.9; b.y = y; R.bounces = bo; R.front = true; R.turn = g.side(w); R.serve = false; P.est = null; return g.hittable(w); };
-      r.aire30 = pon(0.3, 0); r.aire80 = pon(0.8, 0); r.bote30 = pon(0.3, 1);
+      r.aire30 = pon(0.3, 0); r.aire70 = pon(0.7, 0); r.aire80 = pon(0.85, 0); r.bote30 = pon(0.3, 1); r.alta22 = pon(2.0, 0); r.alta19 = pon(1.75, 0);
       b.x = g0.x; b.y = g0.y; b.z = g0.z; R.bounces = g0.bo; R.front = g0.fr; R.turn = g0.tu; R.serve = g0.sv; P.est = g0.est; return r; })();
     return { out, firme, mem, raso, mano }; }, { seg: +(process.env.SEG_PECHO || 100) });
   await p.close(); return r;
@@ -246,6 +246,13 @@ const mal = [], cuenta = {}; for (const [k, f] of Object.entries(REG)) { const m
 { const ras = todos.filter(s => /^(Low|DejadaBaja|Cortada|Dejada)/.test(s.imp.n) && s.imp.yB < 0.3 && s.imp.sp < 1.5), lejos = ras.filter(s => s.imp.dist > 0.15); cuenta.P22 = lejos.length;
   if (ras.length >= 12 && lejos.length > 0.25 * ras.length) mal.push(`P22: en ${lejos.length} de ${ras.length} golpes de abajo dados plantado, con la pelota a menos de 30 cm del suelo, la palma la toca a más de 15 cm (hasta ${(Math.max(...lejos.map(s => s.imp.dist)) * 100).toFixed(0)} cm): con la punta de los dedos`);
   if (LOG) console.log(`a ras de suelo, plantado: ${ras.length} golpes, ${lejos.length} con la palma a más de 15 cm`); }
+// (P24: A LA PELOTA BAJA A LA CARRERA, EL BRAZO LARGO —27 dic 2026, la revisión golpe a golpe—. De los golpes de abajo dados a 2,5 m/s o más con la pelota a menos
+// de 35 cm del suelo, los que la tocan con el codo a menos de 125°: como mucho uno de cada tres. Medido con el juego de antes: 7 de 14 y 9 de 13 —el brazo, que no
+// llegaba, quedaba a un palmo de su sitio; después el cuerpo se asentaba 12 cm más abajo y la muñeca, en vez de acabar de llegar, volvía a donde estaba: el codo, a
+// 85-125°, y la palma, a 16-22 cm de la pelota—. Ahora la mano acaba de llegar: 0 de 10, el codo a 172° de mediana. FLAGS=__firmeDonde)
+{ const cor = todos.filter(s => /^(Low|Cortada)/.test(s.imp.n) && s.imp.yB < 0.35 && s.imp.sp >= 2.5), enc = cor.filter(s => s.imp.codo < 125); cuenta.P24 = enc.length;
+  if (cor.length >= 6 && enc.length > cor.length / 3) mal.push(`P24: en ${enc.length} de ${cor.length} golpes bajos a la carrera (pelota a menos de 35 cm) el codo va encogido, a menos de 125° (${enc.map(s => s.imp.codo.toFixed(0)).join(', ')}°)`);
+  if (LOG) console.log(`bajos a la carrera, pelota a menos de 35 cm: ${cor.length}, con el codo a menos de 125°: ${enc.length}`); }
 // (P15: los bajos a la carrera, con el brazo estirado y la pelota aún lejos)
 { const corr = todos.filter(s => s.imp.yB < 0.45 && s.imp.sp >= 2.5), cortos = corr.filter(s => s.imp.codo >= 168 && s.imp.dist >= 0.25); cuenta.P15 = cortos.length;
   if (corr.length >= 8 && cortos.length > Math.max(1, 0.1 * corr.length)) mal.push(`P15: en ${cortos.length} de ${corr.length} golpes bajos a la carrera el brazo va estirado del todo y la palma se queda a ${(Math.min(...cortos.map(s => s.imp.dist)) * 100).toFixed(0)}-${(Math.max(...cortos.map(s => s.imp.dist)) * 100).toFixed(0)} cm de la pelota`);
@@ -350,10 +357,12 @@ if (LOG) for (const s of todos.sort((a, c) => a.imp.n.localeCompare(c.imp.n))) c
   // mano a 56-138 cm de la pelota. Medido en casi mil golpes: todos eran de aire con la pelota por debajo de 60 cm —nueve de mil; de bote y a la altura de la volea,
   // ni uno—. Al juego le valía cualquier altura dentro de su alcance. Aquí: en el partido, ningún golpe de aire por debajo de 55 cm; y preguntándoselo al juego, con
   // la pelota sin botar a un metro de la máquina, a 30 cm del suelo no la tiene a mano y a 80 sí. Con el juego de antes fallan las dos. FLAGS=__aireRaso)
-  { const ras = R.flatMap(r => r.out).filter(s => s.imp.bot === 0 && s.imp.yB < 0.55), M = PE0?.mano; cuenta.P23 = ras.length;
-    if (LOG || ras.length) console.log(`de aire a ras de suelo, en el partido: ${ras.length}${ras.length ? ' (' + ras.map(s => `${s.w} ${s.imp.n} a ${s.imp.yB.toFixed(2)} m, la mano a ${(s.imp.dist * 100).toFixed(0)} cm`).join('; ') + ')' : ''}${M ? ' · a mano: ' + JSON.stringify(M) : ''}`);
-    if (ras.length) mal.push(`P23: la máquina le da de aire a la pelota a ras de suelo: ${ras.length} golpes (${ras.map(s => `${s.imp.n} a ${s.imp.yB.toFixed(2)} m, la mano a ${(s.imp.dist * 100).toFixed(0)} cm`).join('; ')})`);
-    if (PE0 && !M) mal.push('P23: no se pudo preguntar al juego si tiene a mano la pelota de aire'); else if (M && (M.aire30 || !M.aire80 || !M.bote30)) mal.push(`P23: lo que la máquina tiene a mano, a un metro: de aire a 30 cm ${M.aire30 ? 'sí' : 'no'} (tiene que ser no), de aire a 80 cm ${M.aire80 ? 'sí' : 'no'} y botada a 30 cm ${M.bote30 ? 'sí' : 'no'} (tienen que ser sí)`); }
+  // (27 dic, publicación 229: la cota de aire sube a 80 cm —desde donde pega la volea— y hay otra por arriba, 1,85 m: en el partido, ningún golpe de aire por debajo
+  // de 75 cm ni golpe alguno por encima de 1,95 m; y al juego: de aire a 70 cm no la tiene a mano y a 85 sí; a 2 m no y a 1,75 sí. FLAGS=__aireRaso,__muyAlta)
+  { const ras = R.flatMap(r => r.out).filter(s => (s.imp.bot === 0 && s.imp.yB < 0.75) || s.imp.yB > 1.95), M = PE0?.mano; cuenta.P23 = ras.length;
+    if (LOG || ras.length) console.log(`de aire a ras de suelo o por encima de 1,95 m, en el partido: ${ras.length}${ras.length ? ' (' + ras.map(s => `${s.w} ${s.imp.n} a ${s.imp.yB.toFixed(2)} m, la mano a ${(s.imp.dist * 100).toFixed(0)} cm`).join('; ') + ')' : ''}${M ? ' · a mano: ' + JSON.stringify(M) : ''}`);
+    if (ras.length) mal.push(`P23: la máquina le da a una pelota que su cuerpo no alcanza —de aire por debajo de 75 cm o por encima de 1,95 m—: ${ras.length} golpes (${ras.map(s => `${s.imp.n} a ${s.imp.yB.toFixed(2)} m, la mano a ${(s.imp.dist * 100).toFixed(0)} cm`).join('; ')})`);
+    if (PE0 && !M) mal.push('P23: no se pudo preguntar al juego si tiene a mano la pelota de aire'); else if (M && (M.aire30 || M.aire70 || !M.aire80 || !M.bote30 || M.alta22 || !M.alta19)) mal.push(`P23: lo que la máquina tiene a mano, a un metro: de aire a 30 cm ${M.aire30 ? 'sí' : 'no'}, a 70 cm ${M.aire70 ? 'sí' : 'no'} y a 2 m ${M.alta22 ? 'sí' : 'no'} (tienen que ser no); de aire a 85 cm ${M.aire80 ? 'sí' : 'no'}, a 1,75 m ${M.alta19 ? 'sí' : 'no'} y botada a 30 cm ${M.bote30 ? 'sí' : 'no'} (tienen que ser sí)`); }
   if (PE) { const v = PE.filter(s => /^(Hit|Cortada|Dejada)L?$/.test(s.n) && s.yB >= 0.84 && s.yB <= 1.35 && s.dist < 0.4), c = v.map(s => s.codo).sort((a, c2) => a - c2), med = c.length ? c[c.length >> 1] : 0; cuenta.P14 = c.filter(x => x < 95).length;
     if (LOG) for (const s of PE) console.log(`al pecho   ${s.w} ${s.n.padEnd(9)} pelota ${s.yB.toFixed(2)} palma ${(s.dist * 100).toFixed(0)} codo ${s.codo.toFixed(0)}`);
     console.log(`al pecho: ${v.length} golpes de ${PE.length} forzados, el codo a ${med.toFixed(0)}° de mediana (${c.map(x => x.toFixed(0)).join(' ')})`);
