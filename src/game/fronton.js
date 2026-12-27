@@ -30,7 +30,7 @@ import { clearGrass, clearTrees, clearBushes } from '../world/nature.js';
 import { isEU } from '../i18n.js';
 import { profile } from './profile.js';
 import { ponDetalles } from '../actors/camisetaReal.js';
-import { detallesTuyos } from '../pelota/detalles.js';
+import { detallesTuyos, colorDe } from '../pelota/detalles.js';
 import { tusCualidades, tuPelotari, sumaPartido } from './pelotariProgreso.js';
 import { apuntaMisiones } from './misionesPanel.js';
 import { QUALITY } from '../util/quality.js';
@@ -46,13 +46,13 @@ import { Actor } from '../actors/people.js';
 import { avatarPortrait } from '../ui/portraits.js';
 import { meetPelotari } from './pelotaris.js';
 // las figuras de la pantalla VS (nuestros pelotaris en 3D, en pleno golpe: tools/meshy-retratos.mjs con CLIP=Hit T=0.2)
-import { pelotariFig, RIVALES, pelotariHair, pelotariGirl, nombreTuyo } from '../ui/pelotariFig.js';   // (las mismas figuras que las cartas: así no van dos veces en el archivo único)
+import { pelotariFig, RIVALES, pelotariHair, pelotariGirl, nombreTuyo, PLANTILLA } from '../ui/pelotariFig.js';   // (las mismas figuras que las cartas: así no van dos veces en el archivo único)
 import { crowdBuffers, PUBLICO } from '../crowdAudio.js';
 import { pelotaLigera } from '../util/diag.js';
 import { lodPersonajes } from '../actors/lodPersonaje.js';
 import { COLOR_BOLA } from '../pelota/bola.js';
 import { quitaDorsal } from '../pelota/dorsal.js';
-import { modeloNuevo, estiloElegido, caraDe, colorNuevo } from '../pelota/estiloPelotari.js';
+import { modeloNuevo, estiloElegido, caraDe, colorNuevo, modeloDeAspecto } from '../pelota/estiloPelotari.js';
 import { aspectoDe, aspectoTuyo, aspectoLibre } from '../pelota/aspectos.js';
 // un pelotari rival o compañero (el azul, pelotari; el colorado, pelotari_rojo) con el pelo de su figura (el rubio Mikel,
 // la pelirroja Leire…); las chicas, con su cuerpo de chica (chicas.js: la pelotari, con la camiseta teñida de colorado
@@ -72,13 +72,14 @@ let enCancha = new Set();
 // grada queda mucho más cerca de la cámara que la cancha y en el móvil salía el doble de grande que él; el autor, 18 de
 // noviembre de 2026: «mira bien si los personajes del público tienen el mismo tamaño que el pelotari»)
 const ALTO_AFICION = 1.24;
-async function rigPelotari(model, name, girl = pelotariGirl(name), hair = pelotariHair(name), aspecto = null, tuyo = false) {
+async function rigPelotari(model, name, girl = pelotariGirl(name), hair = pelotariHair(name), aspecto = null, tuyo = false, suyo = null) {
   // (con los pelotaris nuevos elegidos en Ajustes, el nuevo de su camiseta: chico o chica, con su cara y su pelo;
   // pelota/estiloPelotari.js. Si falla o aún no está, el de siempre)
-  const nuevo = modeloNuevo(model === 'pelotari_rojo' ? 'rojo' : 'azul', girl, name, tuyo);   // (el tuyo, siempre el primero de los nuevos; los demás, por su nombre)
+  // (suyo: el segundo jugador del uno contra uno, con la cara y los colores de su perfil —{ aspecto, munecas, zapas }—)
+  const nuevo = (suyo?.aspecto && modeloDeAspecto(suyo.aspecto, model === 'pelotari_rojo' ? 'rojo' : 'azul')) || modeloNuevo(model === 'pelotari_rojo' ? 'rojo' : 'azul', girl, name, tuyo);   // (el tuyo, siempre el primero de los nuevos; los demás, por su nombre)
   // (CREA TU PELOTARI —27 dic 2026—: el tuyo, con sus muñequeras y sus zapatillas del color que hayas elegido; los demás, y tú cuando juegas con la carta
   // de otro pelotari, como vienen. Se viste cada vez: los materiales del modelo son los mismos de un partido a otro. pelota/detalles.js)
-  if (nuevo) try { nitido(nuevo); const r = new GlbRig(await loadMeshy(nuevo), nuevo); ponDetalles(r.char.root, tuyo && !name ? detallesTuyos() : null); return corre(r); } catch (e) { console.warn('pelotari nuevo', e); }
+  if (nuevo) try { nitido(nuevo); const r = new GlbRig(await loadMeshy(nuevo), nuevo); ponDetalles(r.char.root, tuyo && !name ? detallesTuyos() : suyo ? { muneca: colorDe(suyo.munecas).hex, zapa: colorDe(suyo.zapas).hex } : null); return corre(r); } catch (e) { console.warn('pelotari nuevo', e); }
   // (los 10 de siempre: cada pelotari, el suyo —por su nombre, o el que has elegido para ti—, con su camiseta azul o,
   // de colorado, teñida. Si su archivo falta o falla, el pelotari de antes, con el pelo de su color)
   const A = aspectoLibre(aspecto || aspectoDe(name, girl), enCancha);
@@ -2075,7 +2076,7 @@ export function labritInTown(scene, near) {
 // (los fallos que el partido recoge para no quedarse colgado, también al informe, util/informe.js: si no, en el móvil el
 // partido «se sale solo» sin que se sepa por qué)
 const apunta = (donde, e) => { const l = String(e?.stack || '').split('\n').find(x => /\.js/.test(x))?.trim().slice(0, 140) || ''; (window.__errors ||= []).push(`${donde}: ${e?.message || e}${l ? ' @ ' + l : ''}`.slice(0, 300)); };
-export function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, rivalName, fixedLevel = false, returnTo = null, rivalStats = null, pairs = null, rivalTown = null, comp = null, final = false, youBonus = 2, rivalBonus = 0, stay = false, intro = null, cuatro = false, camara = false, reto = null, retoMejor = 0, yo = null, camp = null, alAcabar = null, rey = false } = {}) {
+export function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, rivalName, fixedLevel = false, returnTo = null, rivalStats = null, pairs = null, rivalTown = null, comp = null, final = false, youBonus = 2, rivalBonus = 0, stay = false, intro = null, cuatro = false, camara = false, reto = null, retoMejor = 0, yo = null, camp = null, alAcabar = null, rey = false, dos = null } = {}) {
   // (rey: el rey de la pista, pelota/reyPista.js: un tanto por duelo contra una fila de rivales, hasta que alguien junta las coronas)
   const tBase = target; if (mode === 'match') target = rey ? coronasDe(duracionElegida()) : tantosDe(tBase);   // (la duración elegida: rules.js)
   if (window.__autoWin) return Promise.resolve({ win: true, you: target, cpu: 0 });
@@ -2131,7 +2132,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     // (tu pelotari también trota desde 1,85 m/s; si es tu figura de siempre, al acabar vuelve a su paso del pueblo)
     runAt0 = rig.char?.opt?.runAt ?? null; corre(rig);
     // y el rival, con el color que le toca (azules contra colorados, como en los partidos de verdad)
-    if (hasMeshy(rivModel)) try { red = await rigPelotari(rivModel, rivName); } catch (e) { console.warn('pelotari rival', e); apunta('pelotari rival', e); }
+    if (hasMeshy(rivModel)) try { red = await rigPelotari(rivModel, rivName, dos?.aspecto ? !!PLANTILLA.find(p => p.id === dos.aspecto)?.girl : undefined, undefined, null, false, dos); } catch (e) { console.warn('pelotari rival', e); apunta('pelotari rival', e); }
     // (si mientras se preparaban los pelotaris el pueblo se ha rehecho —en el iPhone, al quedarse sin memoria gráfica—,
     // este partido ya no se juega: antes salían sus controles sobre el pueblo nuevo, en la llegada)
     if (G.disposed) { pel?.dispose(); red?.dispose(); G.pelotaLoading = false; res({ win: false, you: 0, cpu: 0, best: 0, quit: true }); return; }
@@ -2387,7 +2388,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       return [{ nombre: rivName, stats: rStats, girl: pelotariGirl(rivName) }, ...otros.slice(0, 3).map(n => ({ nombre: n, stats: pelotariStats(n, levelTier(level)), girl: pelotariGirl(n) }))];
     })();
     try { match = G.pelotaMatch = new PelotaMatch({
-      THREE, court: fronton.court, camera: G.camera, lang: isEU() ? 'eu' : 'es', mode, target, tBase, level, fixedLevel, rivalStats: rStats,
+      THREE, court: fronton.court, camera: G.camera, lang: isEU() ? 'eu' : 'es', mode, target, tBase, level, fixedLevel, rivalStats: rStats, dos: !!dos,   // (dos: el uno contra uno; al rival lo lleva otra persona, con el segundo mando)
       tacosSentado: PILOTA_APP ? tacosSentado : null,
       you: { obj: P.obj, sombra: P.blob, name: tuNombre, town: yo?.town || '', animate: animYou, rig, girl: yo ? pelotariGirl(yo.name) : ella },   // (rig: su esqueleto, para el dorsal y la elección de material; pelota/dorsal.js, cestano3d.js)   // (sombra: la redonda de los móviles, que en primera persona se esconde)
       rival: { obj: rival.obj, name: rivName, animate: animRival, rig: red, girl: pelotariGirl(rivName) },

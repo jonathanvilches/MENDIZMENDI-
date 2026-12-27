@@ -87,7 +87,9 @@ export function vecinoSrc(name, female = false) {
 const DE_ASPECTO = { chico1: 'inigo', chico2: 'unai', chico3: 'ander', chico4: 'aitor', chico5: 'mikel', chica1: 'garazi', chica2: 'maialen', chica3: 'irati', chica4: 'oihana', chica5: 'amaia' };
 const AV_CHICA = new Set(['exploradora', 'leire', 'nahia', 'nerea']);
 /** El pelotari de la plantilla que es TU aspecto: el elegido en Ajustes o, sin elegir, Iñigo (Garazi si tu avatar es chica) */
-export const tuAspectoId = () => { try { const P = profile(), e = P.settings?.pelotari10; return (BY.has(e) && e) || DE_ASPECTO[e] || (AV_CHICA.has(P.avatar) ? 'garazi' : 'inigo'); } catch (e) { return 'inigo'; } };
+export const tuAspectoId = () => { try { const P = profile(); return aspectoDe(P.settings?.pelotari10, P.avatar); } catch (e) { return 'inigo'; } };
+/** Lo mismo para cualquier perfil del dispositivo (util/clave.js, perfiles()): de lo que eligió y de su avatar, el pelotari de la plantilla que es su aspecto */
+export const aspectoDe = (e, avatar) => (BY.has(e) && e) || DE_ASPECTO[e] || (AV_CHICA.has(avatar) ? 'garazi' : 'inigo');
 /** TU PELOTARI, POR SU NOMBRE, NUNCA «TÚ» (el autor, 16 dic 2026: «El jugador de pelota no se llamará tú, se llamará como el jugador de pelota que
  *  nosotros elijamos… se llamará X, como se llame el jugador»): el nombre que hayas puesto o, sin él, el del pelotari de la plantilla que es tu
  *  aspecto —Iñigo, sin elegir otro—. Lo usan todas las pantallas de pelota en vez de «Tú» (con otro pelotari elegido, el suyo: torneo.js, yo) */

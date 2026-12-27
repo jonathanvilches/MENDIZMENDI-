@@ -6,7 +6,7 @@
 // la pelota o el fútbol y, en cada minijuego, una copia de sus botones de la pantalla, con un panel táctil para lo demás.
 // La sesión sigue abierta al pasar del menú al pueblo y vuelta: el móvil se puede volver a conectar con el mismo código.
 import { senal, ICE, SENAL_PRUEBA, SIN_P2P, CAMINOS, nuevoSecreto } from './senal.js';
-import { PAD, mandoMovil, botonMovil, palancaMovil, vigilaMovil } from './pad.js';
+import { PAD, PAD2, mandoMovil, botonMovil, palancaMovil, vigilaMovil, palanca2, boton2, mando2 } from './pad.js';
 import { ctxActual, ctxMovil, misMovil, seguirMision } from './contextos.js';
 import { mueve, clic, rueda, pulsar } from './cursor.js';
 import { isEU } from '../i18n.js';
@@ -52,6 +52,31 @@ const CSS = `
 .mnd-bts button.go{border:0;background:linear-gradient(100deg,#d0189f,#a51ee0 55%,#6a2ff0)}
 .mnd-bts a.go{display:inline-flex;align-items:center;min-height:44px;padding:8px 20px;border-radius:4px;background:linear-gradient(100deg,#d0189f,#a51ee0 55%,#6a2ff0);color:#fff;font:800 var(--fs-md,16px) 'MZ Texto',sans-serif;text-decoration:none}
 @media (max-width:620px),(orientation:landscape) and (max-height:520px){.mnd-card{grid-template-columns:1fr;justify-items:center;padding:16px}.mnd-qr{width:min(200px,calc(50dvh / var(--z, 1)))}}
+/* EL PANEL, MÁS ATRACTIVO (27 dic 2026; el autor: «las de elección de mandos y configuración son poco atractivas»): en Herri Pilota, con su letra; el código, grande
+   y con su resplandor; tres pasos con su número en un círculo de color, y los servidores —cosa de técnicos—, recogidos en «Estado de la conexión» */
+html.pilota .mnd-ov{-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);--f-display:'PL Titular','MZ Display',system-ui,sans-serif;--f-cond:'PL Rotulo','MZ Cond',system-ui,sans-serif;--f-body:'PL Texto','MZ Texto',system-ui,sans-serif;font-family:var(--f-body)}
+.mnd-card{width:min(880px,100%);gap:14px 34px}
+.mnd-card h2{font:400 clamp(30px,6.4vh,46px)/1 var(--f-display,'MZ Display'),'MZ Texto',sans-serif;letter-spacing:.01em}
+.mnd-card .mnd-lead{color:#e9defc;font-size:17px}
+.mnd-dos{grid-column:1/-1;margin:-6px 0 0;color:#ffd36a;font:800 16px/1.3 var(--f-cond,'MZ Texto'),sans-serif;letter-spacing:.04em}.mnd-dos[hidden]{display:none}
+.mnd-qr{border-radius:20px;box-shadow:0 0 0 5px rgba(255,255,255,.16),0 18px 50px rgba(176,40,236,.55)}
+.mnd-qr.wait{box-shadow:none}
+.mnd-pasos{list-style:none;padding:0;gap:clamp(10px,2.4vh,20px);counter-reset:mnd}
+.mnd-pasos li{counter-increment:mnd;position:relative;display:grid;gap:3px;justify-items:start;align-content:center;min-height:44px;padding-left:58px}
+.mnd-pasos li::before{content:counter(mnd);position:absolute;left:0;top:0;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#d0189f,#6a2ff0);box-shadow:0 6px 16px rgba(176,40,236,.4);color:#fff;font:400 25px/1 var(--f-display,'MZ Display'),sans-serif}
+.mnd-pasos b{font:800 clamp(18px,3.2vh,22px)/1.15 var(--f-cond,'MZ Texto'),sans-serif;letter-spacing:.03em;text-transform:uppercase;color:#fff}
+.mnd-pasos li > span:not(.mnd-code){color:#e9defc;font-size:15px;line-height:1.35}
+.mnd-url{display:inline;margin:0}
+.mnd-code{margin:4px 0 0;padding:6px 16px;border-radius:12px;background:rgba(255,255,255,.14);font:400 clamp(30px,6vh,40px)/1.05 var(--f-display,'MZ Display'),'MZ Texto',sans-serif}
+.mnd-est{padding:0;border-radius:0;background:none;font:800 18px/1.25 var(--f-cond,'MZ Texto'),sans-serif;letter-spacing:.03em}
+.mnd-est i{width:14px;height:14px}.mnd-est.ok{color:#8ff0c0}.mnd-est.mal{color:#ffb3b3}
+@media (prefers-reduced-motion:no-preference){.mnd-est:not(.ok):not(.mal) i{animation:mnd-late 1.3s ease-in-out infinite}@keyframes mnd-late{0%,100%{opacity:1}50%{opacity:.3}}}
+.mnd-det{grid-column:1/-1;color:#d9cdf5;font-size:13px}
+.mnd-det summary{display:inline-flex;align-items:center;gap:6px;min-height:32px;cursor:pointer;font-weight:700;list-style:none}.mnd-det summary::-webkit-details-marker{display:none}.mnd-det summary::before{content:'▸';transition:transform .15s}.mnd-det[open] summary::before{transform:rotate(90deg)}
+.mnd-det .mnd-vias{margin:6px 0 0}
+.mnd-bts button,.mnd-bts a.go,.mnd-pide button{border-radius:12px;font-family:var(--f-cond,'MZ Texto'),sans-serif;letter-spacing:.05em;text-transform:uppercase}
+@media (orientation:landscape) and (max-height:520px) and (min-width:621px){.mnd-card{grid-template-columns:auto minmax(0,1fr);justify-items:stretch;gap:8px 20px}.mnd-qr{width:min(170px,calc(46dvh / var(--z, 1)))}
+  .mnd-card h2{font-size:26px}.mnd-card .mnd-lead{display:none}.mnd-pasos{gap:8px}.mnd-pasos li{padding-left:46px;min-height:36px}.mnd-pasos li::before{width:36px;height:36px;font-size:20px}.mnd-pasos b{font-size:17px}.mnd-pasos li > span:not(.mnd-code){font-size:13px}.mnd-code{font-size:26px;padding:4px 12px}.mnd-est{font-size:16px}}
 .mnd-pill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:9400;display:flex;align-items:center;gap:8px;min-height:40px;padding:4px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.08);background:rgba(20,8,40,.82);color:#fff;font:800 var(--fs-sm,14px) 'MZ Texto',sans-serif;cursor:pointer;opacity:.75}
 .mnd-of .mnd-card{width:min(600px,100%);grid-template-columns:auto minmax(0,1fr);gap:16px 20px}
 .mnd-of-ico{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);color:#ff9bd8}
@@ -98,10 +123,53 @@ export function esperarMovil() { if (guardado()?.emparejado && !S.sig && !(typeo
 // móvil de siempre)
 function otraVez() { clearTimeout(S.otra); S.otra = setTimeout(() => { if ((S.ui || S.auto) && !S.sig) empezar(); }, 5000); }
 function cerrarPc() { try { S.dc?.close(); } catch (e) { } try { S.pc?.close(); } catch (e) { } S.dc = S.pc = null; S.relevo = false; mandoMovil(false); sueltaCopia(); }
+// EL SEGUNDO MÓVIL —27 dic 2026, el uno contra uno; el autor, 24 dic: «que puedas conectar varios mandos móviles y poder jugar uno contra otro»—. Con S.dos
+// encendido (lo pide la sala del uno contra uno: segundoMando), un móvil que llama con el mismo código mientras el primero sigue conectado no le quita el sitio:
+// se queda de SEGUNDO JUGADOR, con su propia conexión (S2). Lee el mismo QR; nada cambia en la página del mando. Lo que manda va aparte —pad.js, PAD2: no pulsa
+// las teclas del primero—: la palanca y los botones del partido; su «Menú» sí es el de todos. Y se le cuenta el mismo momento que al primero (envia).
+const S2 = { movil: '', fuerte: false, of: '', respuesta: null, pc: null, dc: null, relevo: false, vivo: 0, ok: false, aviso: null };
+const ultimo2 = new Map();
+function cierra2() { try { S2.dc?.close(); } catch (e) { } try { S2.pc?.close(); } catch (e) { } const estaba = S2.ok; S2.dc = S2.pc = null; S2.relevo = false; S2.ok = false; S2.movil = ''; S2.of = ''; S2.respuesta = null; ultimo2.clear(); mando2(false); if (estaba) S2.aviso?.(false); }
+function listo2() { S2.ok = true; mando2(true); envia2({ t: 'hola', lang: isEU() ? 'eu' : 'es', rapido: true, juego: PILOTA ? 'pilota' : 'herriz' }); S.ctx = S.mis = ''; S2.aviso?.(true); pinta(); const u = S.ui; setTimeout(() => { if (u && S.ui === u && S.estado === 'ok' && S2.ok && !S.pide) cierraPanel(); }, 1600); }
+const envia2 = (m) => { if (S2.dc?.readyState === 'open') S2.dc.send(JSON.stringify(m)); else if (S2.relevo && S2.movil) S.sig?.send(S2.movil, 'DATA', m, S2.fuerte); };
+function usa2(m) {
+  const n = (v) => Math.max(-1, Math.min(1, +v || 0));
+  if ((m.t === 'ej' || m.t === 'bt') && typeof m.s === 'number') { const k = m.t === 'ej' ? 'ej' : 'bt' + m.i; if (m.s <= (ultimo2.get(k) ?? -1)) return; ultimo2.set(k, m.s); }
+  if (m.t === 'ej') palanca2(n(m.x), n(m.y));
+  else if (m.t === 'bt') { if (+m.i === 9) botonMovil(9, !!m.d); else boton2(+m.i, !!m.d); }
+  else if (m.t === 'ping') { envia2({ t: 'pong', n: m.n }); envia2({ t: 'eco', n: performance.now() }); }
+  else if (m.t === 'eco' && typeof m.n === 'number') { const l = (performance.now() - m.n) / 2000; if (l >= 0 && l < 1) PAD2.lat += (Math.min(0.3, l) - PAD2.lat) * 0.3; }
+}
+async function oferta2(m, of) {
+  if (of && of === S2.of && m.src === S2.movil) { if (S2.respuesta) S.sig?.send(m.src, 'ANSWER', S2.respuesta, m.fuerte); return; }
+  cierra2(); S2.of = of; S2.movil = m.src; S2.fuerte = m.fuerte;
+  const pc = S2.pc = new RTCPeerConnection({ iceServers: ICE, ...(SIN_P2P ? { iceTransportPolicy: 'relay' } : {}) }); let dicho = false;
+  pc.onicecandidate = (e) => { if (e.candidate && dicho) S.sig?.send(m.src, 'CANDIDATE', { candidate: e.candidate.toJSON() }, m.fuerte); };
+  pc.onconnectionstatechange = () => { if (pc === S2.pc && !S2.relevo && ['failed', 'closed', 'disconnected'].includes(pc.connectionState)) cierra2(); };
+  pc.ondatachannel = (e) => { const dc = e.channel; if (dc.label === 'rapido') { dc.onmessage = (ev) => { let q; try { q = JSON.parse(ev.data); } catch (er) { return; } if (q?.t === 'ej') usa2(q); }; return; }
+    S2.dc = dc; dc.onopen = () => { const ya = S2.relevo; S2.relevo = false; if (!ya) listo2(); }; dc.onclose = () => { if (dc === S2.dc && !S2.relevo) cierra2(); }; dc.onmessage = (ev) => { let q; try { q = JSON.parse(ev.data); } catch (er) { return; } usa2(q); }; };
+  await pc.setRemoteDescription(m.payload.sdp);
+  for (const k of antes.get(m.src) || []) if (k.fuerte === m.fuerte) { try { await pc.addIceCandidate(k.payload.candidate); } catch (e) { } }
+  antes.delete(m.src);
+  const a = await pc.createAnswer(); await pc.setLocalDescription(a); await rutas(pc, 800); if (pc !== S2.pc) return;
+  S2.respuesta = { sdp: pc.localDescription.toJSON() }; S.sig?.send(m.src, 'ANSWER', S2.respuesta, m.fuerte); dicho = true;
+}
+/** La sala del uno contra uno pide (o deja de pedir) un segundo móvil. aviso(): cada vez que entra o se va un móvil. */
+export function segundoMando(on, aviso = null) { S.dos = !!on; S2.aviso = on ? aviso : null; if (!on) { cierra2(); rolDos(false); } }
+/** CON UN SOLO MÓVIL, ES EL DEL SEGUNDO JUGADOR: si el primero juega en el aparato —teclado, pantalla o su mando de cable—, el móvil que haya (el primero
+ *  que se conecta) mueve al segundo. Solo mientras dura el partido del uno contra uno: al acabar, vuelve a ser el mando de siempre. */
+export function rolDos(on) { S.rol2 = !!on; if (S.rol2 && S.estado === 'ok') { mandoMovil(false); mando2(true); } else if (!S.rol2) { if (!S2.ok) mando2(false); if (S.estado === 'ok') mandoMovil(true); } }
+/** ¿Tiene ya su mando el segundo jugador? */
+export const dosListo = () => PAD2.on && (S2.ok || (!!S.rol2 && S.estado === 'ok') || !!globalThis.__dosPrueba);
+/** ¿Cuántos móviles hacen de mando ahora? (0, 1 o 2) */
+export const mandosConectados = () => (S.estado === 'ok' ? 1 : 0) + (S2.ok ? 1 : 0);
+// (para las pruebas, sin móvil de verdad: lo que mandaría el segundo, tal cual —tools/prueba-dos.mjs—)
+globalThis.__mando2 = (m) => { if (!PAD2.on) { globalThis.__dosPrueba = true; mando2(true); S2.aviso?.(true); } usa2(m); };
 /** Lo que llega por el servidor de saludo: la oferta del móvil y sus rutas de red. */
 async function recibe(m) {
   // (el mando por el saludo, cuando no han podido hablar directamente: el móvil lo pide mandando por aquí)
   if (m.type === 'DATA') {
+    if (S2.movil && m.src === S2.movil && m.fuerte === S2.fuerte && m.payload) { S2.vivo = performance.now(); if (!S2.relevo && S2.dc?.readyState !== 'open') { S2.relevo = true; listo2(); } usa2(m.payload); return; }   // (el segundo jugador, por el saludo)
     if (m.src !== S.movil || m.fuerte !== S.fuerte || !m.payload) return;   // (solo el móvil aceptado, con su misma clave)
     S.vivo = performance.now();
     if (!S.relevo && S.dc?.readyState !== 'open') { S.relevo = true; listo(); }
@@ -114,6 +182,7 @@ async function recibe(m) {
     // cayó: se le vuelve a mandar la respuesta, sin empezar de nuevo)
     const of = m.payload.of || m.payload.k;
     if (of && of === S.of && m.src === S.movil) { if (S.respuesta) S.sig?.send(m.src, 'ANSWER', S.respuesta, m.fuerte); return; }
+    if (S.dos && S.estado === 'ok' && S.movil && m.src !== S.movil) { await oferta2(m, of); return; }   // (en el uno contra uno, el que llega con el primero dentro es el segundo jugador)
     cerrarPc();   // (un móvil nuevo, o el mismo que vuelve: se queda el último)
     S.of = of; S.respuesta = null; S.movil = m.src; S.fuerte = m.fuerte; if (S.estado !== 'ok') { S.estado = 'llama'; pinta(); }
     const pc = S.pc = new RTCPeerConnection({ iceServers: ICE, ...(SIN_P2P ? { iceTransportPolicy: 'relay' } : {}) }); let dicho = false;
@@ -129,6 +198,7 @@ async function recibe(m) {
     S.respuesta = { sdp: pc.localDescription.toJSON() }; S.sig?.send(m.src, 'ANSWER', S.respuesta, m.fuerte); dicho = true;
   } else if (m.type === 'CANDIDATE' && m.payload?.candidate) {
     if (m.src === S.movil && m.fuerte === S.fuerte && S.pc) { try { await S.pc.addIceCandidate(m.payload.candidate); } catch (e) { } }
+    else if (S2.movil && m.src === S2.movil && m.fuerte === S2.fuerte && S2.pc) { try { await S2.pc.addIceCandidate(m.payload.candidate); } catch (e) { } }
     else if (!S.vetados.has(m.src)) { let a = antes.get(m.src); if (!a) { a = []; antes.set(m.src, a); if (antes.size > 8) antes.delete(antes.keys().next().value); } if (a.length < 40) a.push(m); }
   }
 }
@@ -157,14 +227,14 @@ function rapido(dc) { dc.onmessage = (e) => { let m; try { m = JSON.parse(e.data
 // conectado: el panel lo dice, el móvil recibe el idioma y sus botones, y el panel se cierra solo (y sabe que puede abrir
 // el canal rápido: uno de antes no lo conoce). Solo el que estaba abierto al conectar: uno abierto después, para olvidar
 // el móvil, se queda
-function listo() { S.estado = 'ok'; S.ctx = S.mis = ''; ultimo.clear(); mandoMovil(true); envia({ t: 'hola', lang: isEU() ? 'eu' : 'es', rapido: true, juego: PILOTA ? 'pilota' : 'herriz' });
-  guardar({ code: S.code, secreto: S.secreto, emparejado: true }); pareja(); pinta(); const u = S.ui; setTimeout(() => { if (u && S.ui === u && S.estado === 'ok' && !S.pide) cierraPanel(); }, 1600); }
+function listo() { S.estado = 'ok'; S.ctx = S.mis = ''; ultimo.clear(); if (S.rol2) mando2(true); else mandoMovil(true); S2.aviso?.(true); envia({ t: 'hola', lang: isEU() ? 'eu' : 'es', rapido: true, juego: PILOTA ? 'pilota' : 'herriz' });
+  guardar({ code: S.code, secreto: S.secreto, emparejado: true }); pareja(); pinta(); const u = S.ui; setTimeout(() => { if (u && S.ui === u && S.estado === 'ok' && !S.pide && !(S.dos && !S.rol2 && !S2.ok)) cierraPanel(); }, 1600); }
 // (el móvil se queda con este ordenador: el código y su secreto, solo por la conexión directa, que va cifrada de punta a
 // punta; si entró con el código a mano, la próxima vez entra directamente, sin pedir permiso)
 function pareja() { if (S.dc?.readyState === 'open') S.dc.send(JSON.stringify({ t: 'pareja', code: S.code, secreto: S.secreto })); }
 const envia = (m) => { if (S.dc?.readyState === 'open') S.dc.send(JSON.stringify(m)); else if (S.relevo && S.movil) S.sig?.send(S.movil, 'DATA', m, S.fuerte); };
 // (por el saludo no hay aviso de corte: si el móvil no dice nada en 8 s —manda señal cada 2—, se ha ido)
-setInterval(() => { if (S.relevo && S.estado === 'ok' && performance.now() - S.vivo > 8000) caido(); }, 2000);
+setInterval(() => { if (S.relevo && S.estado === 'ok' && performance.now() - S.vivo > 8000) caido(); if (S2.relevo && S2.ok && performance.now() - S2.vivo > 8000) cierra2(); }, 2000);
 /** Lo que manda el móvil: la palanca, el giro de cámara, los botones del mando, los botones copiados de la pantalla y el
  *  panel táctil (mover la flecha, tocar y desplazar con dos dedos). */
 // (los botones de la copia que el móvil tiene apretados: el botón de verdad y la última vez que el móvil dijo que seguía.
@@ -188,6 +258,7 @@ function nuevo(m) {
 function usa(m) {
   const n = (v, a = 1) => Math.max(-a, Math.min(a, +v || 0));
   if ((m.t === 'ej' || m.t === 'bt' || m.t === 'esp') && !nuevo(m)) return;
+  if (S.rol2 && (m.t === 'ej' || m.t === 'bt')) { usa2({ ...m, s: undefined }); return; }   // (uno contra uno con un solo móvil: es el del segundo jugador; rolDos)
   if (m.t === 'ej') palancaMovil(n(m.x), n(m.y));
   else if (m.t === 'repite') { vigilaMovil(true); repite = true; }   // (el móvil repite lo que mantiene pulsado: lo que no se repita, se suelta)
   else if (m.t === 'mira') { PAD.mx += n(m.dx, 400) * 2; PAD.my += n(m.dy, 400) * 2; }   // (Input lo reparte en varios fotogramas)
@@ -218,7 +289,7 @@ let vuelta = 0;
 setInterval(() => {
   if (S.estado !== 'ok') return;
   const c = ctxMovil(), k = JSON.stringify(c);
-  if (k !== S.ctx) { S.ctx = k; envia(c); }
+  if (k !== S.ctx) { S.ctx = k; envia(c); envia2(c); }
   // (y las misiones del pueblo, una vez por segundo, si han cambiado)
   if (++vuelta % 4 === 0) { const m = misMovil() || { t: 'mis', lista: [] }, km = JSON.stringify(m); if (km !== S.mis) { S.mis = km; envia(m); } }
 }, 250);
@@ -243,7 +314,9 @@ function pinta() {
   }
   const est = o.querySelector('.mnd-est'), T = { prep: 'Preparando el código…', espera: 'Esperando al móvil…', llama: 'El móvil ha llamado: conectando…', ok: S.relevo ? '¡Mando conectado! Va por internet.' : '¡Mando conectado!', caido: 'El móvil se ha desconectado. Puede volver a conectarse con el mismo código.', mal: 'No llego a ningún servidor para presentar el móvil. Lo vuelvo a intentar…', nada: '' };
   est.className = 'mnd-est' + (S.estado === 'ok' ? ' ok' : S.estado === 'mal' || S.estado === 'caido' ? ' mal' : '');
-  est.querySelector('span').textContent = T[S.estado] || '';
+  const dosM = !!S.dos && !S.rol2;   // (uno contra uno con dos móviles: el segundo lee el mismo código)
+  o.querySelector('.mnd-dos').hidden = !dosM;
+  est.querySelector('span').textContent = dosM && S.estado === 'ok' ? (S2.ok ? '¡Los dos móviles, conectados!' : 'Primer móvil conectado. Falta el segundo: que lea este mismo código.') : T[S.estado] || '';
   // (los servidores con que se presentan el ordenador y el móvil: cuáles contestan, para saber qué pasa si no conecta)
   o.querySelector('.mnd-vias').innerHTML = CAMINOS.map(c => `<span class="${S.vias[c.n] || ''}">${c.n}</span>`).join('');
   o.querySelector('[data-off]').hidden = !S.sig;
@@ -268,12 +341,14 @@ export function abrirMando() {
     return;
   }
   const o = S.ui = el(`<div class="mnd-ov" role="dialog" aria-modal="true" aria-label="Mando en el móvil"><div class="mnd-card">
-    <h2>Mando en el móvil</h2><p class="mnd-lead">Usa el móvil como mando. Funciona con cualquier móvil.</p>
+    <h2>Conecta tu móvil</h2><p class="mnd-lead">Tu móvil hace de mando. Vale cualquiera, sin instalar nada.</p>
+    <p class="mnd-dos" hidden>Uno contra uno: los dos móviles leen este mismo código.</p>
     <div class="mnd-qr wait" aria-label="Código QR del mando"></div>
-    <ol class="mnd-pasos"><li>Conecta el móvil a internet: mejor, a la misma wifi que el ordenador.</li><li>Abre la cámara del móvil y apunta al código.</li>
-      <li>O entra en esta dirección y escribe el código:<span class="mnd-url" data-notr></span><span class="mnd-code" data-notr></span></li><li>Pon el móvil en horizontal y ¡a jugar!</li><li>Para no repetirlo: en el móvil, instala la app «Mando». Se abre desde su icono, sin el navegador, y la próxima vez se conecta sola en cuanto el juego esté abierto.</li></ol>
+    <ol class="mnd-pasos"><li><b>Abre la cámara del móvil</b><span>y apunta al código. Con internet; mejor, en la misma wifi.</span></li>
+      <li><b>O escribe el código</b><span>en esta dirección: <span class="mnd-url" data-notr></span></span><span class="mnd-code" data-notr></span></li>
+      <li><b>Móvil en horizontal y ¡a jugar!</b><span>Para no repetirlo, instala la app «Mando» en el móvil: la próxima vez se conecta sola.</span></li></ol>
     <p class="mnd-est"><i></i><span></span></p>
-    <p class="mnd-vias" data-notr aria-label="Servidores"></p>
+    <details class="mnd-det"><summary>Estado de la conexión</summary><p class="mnd-vias" data-notr aria-label="Servidores"></p></details>
     <div class="mnd-pide" hidden><p>Un móvil ha escrito el código a mano y quiere ser el mando. ¿Es el tuyo?</p><div><button data-no>No, no lo conozco</button><button class="go" data-si>Sí, dejarle</button></div></div>
     <div class="mnd-bts"><button data-off>Olvidar este móvil</button><button class="go" data-close>Cerrar</button></div></div></div>`);
   document.body.appendChild(o);

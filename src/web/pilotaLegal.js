@@ -43,10 +43,10 @@ export function abrirLegalPilota() {
   const T = (es, eu) => (isEU() ? eu : es);
   const priv = [
     T('<b>Sin cuentas, sin anuncios y sin compras.</b> Herri Pilota no pide tu nombre real, ni correo, ni teléfono.', '<b>Konturik, iragarkirik eta erosketarik gabe.</b> Herri Pilotak ez dizu benetako izena, posta edo telefonoa eskatzen.'),
-    T('<b>Tu partida se queda en este aparato:</b> el nombre de tu pelotari, tu progreso, tus cartas y tus ajustes. No se manda a ningún sitio ni se comparte con nadie.', '<b>Zure partida gailu honetan geratzen da:</b> zure pelotariaren izena, aurrerapena, kartak eta ezarpenak. Ez da inora bidaltzen eta ez da inorekin partekatzen.'),
+    T('<b>Tu partida se queda en este dispositivo:</b> el nombre de tu pelotari, tu progreso, tus cartas y tus ajustes. No se manda a ningún sitio ni se comparte con nadie.', '<b>Zure partida gailu honetan geratzen da:</b> zure pelotariaren izena, aurrerapena, kartak eta ezarpenak. Ez da inora bidaltzen eta ez da inorekin partekatzen.'),
     TIENDA ? T('<b>Funciona sin conexión.</b> El juego no se conecta a internet ni lleva rastreadores.', '<b>Konexiorik gabe dabil.</b> Jokoa ez da internetera konektatzen eta ez du jarraitzailerik.')
       : T('<b>Sin rastreadores.</b> El juego se descarga de su página y, después, funciona sin conexión. El móvil como mando solo usa internet si lo enciendes tú.', '<b>Jarraitzailerik gabe.</b> Jokoa bere orritik deskargatzen da eta, gero, konexiorik gabe dabil. Mugikorra aginte gisa zuk pizten baduzu bakarrik erabiltzen du internet.'),
-    T('<b>La cámara, solo en «Pelota en casa» y si le das permiso:</b> la imagen se mira dentro del aparato para seguir tus movimientos. No se graba ni se envía.', '<b>Kamera, «Pilota etxean» atalean bakarrik eta baimena ematen badiozu:</b> irudia gailuaren barruan aztertzen da zure mugimenduak jarraitzeko. Ez da grabatzen eta ez da bidaltzen.'),
+    T('<b>La cámara, solo en «Pelota en casa» y si le das permiso:</b> la imagen se mira dentro del dispositivo para seguir tus movimientos. No se graba ni se envía.', '<b>Kamera, «Pilota etxean» atalean bakarrik eta baimena ematen badiozu:</b> irudia gailuaren barruan aztertzen da zure mugimenduak jarraitzeko. Ez da grabatzen eta ez da bidaltzen.'),
     T('<b>Para borrarlo todo,</b> borra los datos de la app (o los de esta página en el navegador).', '<b>Dena ezabatzeko,</b> ezabatu aplikazioaren datuak (edo orri honenak nabigatzailean).'),
   ];
   const cred = [

@@ -125,6 +125,8 @@ const modeloDe = (nombre, c) => modeloDeId(idPlantilla(nombre), c);
   // de tools/pelotari-munecas.mjs—, para enseñarlas del color elegido)
 const MUNECAS = Object.fromEntries(Object.entries(import.meta.glob('../assets/pelotaris-nuevos/munecas/*.webp', { eager: true, query: '?url', import: 'default' })).map(([ruta, u]) => [ruta.split('/').pop().replace('.webp', ''), u]));
 export const figuraDeId = (id, color = 'azul') => FIGURAS[modeloDeId(id, color)] || null;
+/** El modelo de uno de la plantilla por su id y su camiseta (el segundo jugador del uno contra uno sale con la cara de su perfil: game/fronton.js) */
+export const modeloDeAspecto = (id, color = 'azul') => modeloDeId(id, color);
 export const munecasDeId = (id) => MUNECAS[String(DE_PLANTILLA[id] || '').replace('pelotari_nuevo_', '')] || null;
 /** ¿Tiene ya ese pelotari de la plantilla su modelo nuevo? */
 export const tieneModeloNuevo = (nombre) => !!modeloDe(nombre, 'azul');

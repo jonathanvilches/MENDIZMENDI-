@@ -1226,12 +1226,12 @@ export class Hub {
         ${puedeDescargar() ? `<button class="btn" id="pTodo">${IL('descargar', 22)} <span>Descargar el juego entero</span></button><p class="set-note" id="pTodoN">Todo se guarda en este ordenador: los pueblos y los minijuegos abren sin esperar a internet, y se puede jugar sin conexión.</p>` : ''}
         <p class="hint">Controles: WASD o flechas para caminar, ratón para mirar, E para hablar, Espacio para saltar, Mayús para correr. En móvil: arrastra a la izquierda para caminar y a la derecha para mirar. También vale un mando de consola.</p>`, 'pjugar')}
       ${this.partida()}${this.privacidad()}${this.creditos()}${this.diagnostico()}
-      ${tarjeta('borrar', 'Empezar de cero', `<p class="set-note">Borra todo lo que llevas en este aparato: misiones, sellos, cartas y campeonatos. No se puede deshacer.</p><button class="btn danger" id="pReset">Borrar todo el progreso</button>`, 'aj-peligro')}</section>`;
+      ${tarjeta('borrar', 'Empezar de cero', `<p class="set-note">Borra todo lo que llevas en este dispositivo: misiones, sellos, cartas y campeonatos. No se puede deshacer.</p><button class="btn danger" id="pReset">Borrar todo el progreso</button>`, 'aj-peligro')}</section>`;
   }
   // llevar la partida a otro aparato o a la app nueva (util/traspaso.js): copiar el código aquí y pegarlo allí
   partida() {
     return `<details class="panel creditos partida"><summary>${IL('partida', 24)} Llevar tu partida</summary>
-      <p class="set-note">Para seguir tu partida en otro aparato o en la app nueva: copia aquí el código y pégalo allí, en este mismo sitio.</p>
+      <p class="set-note">Para seguir tu partida en otro dispositivo o en la app nueva: copia aquí el código y pégalo allí, en este mismo sitio.</p>
       <button class="btn" id="pCopia">${IL('copiar', 22)} <span>Copiar mi partida</span></button><p class="set-note" id="pCopiaN"></p>
       <textarea id="pPega" rows="3" aria-label="Código de tu partida" placeholder="Pega aquí el código de tu partida" autocomplete="off" spellcheck="false"></textarea>
       <button class="btn" id="pTrae">${IL('traer', 22)} <span>Traer esta partida</span></button><p class="set-note" id="pTraeN"></p></details>`;
@@ -1239,8 +1239,8 @@ export class Hub {
   // qué se guarda y qué sale del aparato (el autor, 24 nov: «revisa a fondo la privacidad, los datos personales»)
   privacidad() {
     return `<details class="panel creditos privacidad"><summary>${IL('privacidad', 24)} Privacidad</summary><ul>
-      <li>Tu partida (tu nombre, lo que llevas y tus ajustes) se guarda solo en este aparato. No hay cuentas ni publicidad, y no se comparte con nadie.</li>
-      <li>La cámara de la pelota en casa y de la realidad aumentada se mira dentro del aparato: no se graba ni se manda ninguna imagen.</li>
+      <li>Tu partida (tu nombre, lo que llevas y tus ajustes) se guarda solo en este dispositivo. No hay cuentas ni publicidad, y no se comparte con nadie.</li>
+      <li>La cámara de la pelota en casa y de la realidad aumentada se mira dentro del dispositivo: no se graba ni se manda ninguna imagen.</li>
       <li>El móvil como mando habla con el ordenador cifrado de punta a punta: los servidores que los presentan no pueden leer nada.</li>
       <li>El informe técnico solo sale si lo enciendes en Diagnóstico, y nunca lleva tu nombre ni tu partida.</li>
       <li>Para borrarlo todo: «Empezar de cero», o borrar los datos de este sitio en el navegador.</li></ul></details>`;
@@ -1249,7 +1249,7 @@ export class Hub {
   diagnostico() {
     return `<details class="panel creditos diag"><summary>${IL('diagnostico', 24)} Diagnóstico</summary><p class="set-note">Si algo no se ve bien, haz una captura de esto y mándala.</p>
       <label class="set">Mandar el informe técnico <input type="checkbox" id="pInforme" ${informeActivo() ? 'checked' : ''}></label>
-      <p class="set-note">Para arreglar fallos: cómo va el juego en este aparato (fluidez, errores, pantalla y navegador). Nunca lleva tu nombre ni tu partida.</p>${!TACTIL && calidadOrdenador() === 'low' ? `
+      <p class="set-note">Para arreglar fallos: cómo va el juego en este dispositivo (fluidez, errores, pantalla y navegador). Nunca lleva tu nombre ni tu partida.</p>${!TACTIL && calidadOrdenador() === 'low' ? `
       <p class="set-note"><b>Para que vaya fluido en un portátil:</b> muchos llevan dos gráficas y Windows le da a Chrome la floja. En Configuración de Windows, Sistema, Pantalla, Gráficos, elige Google Chrome y ponlo en «Alto rendimiento». Enchufa el cargador. Cierra Chrome del todo, también el icono junto al reloj, y vuelve a abrir el juego. Si «Mapa 3D» ya no dice Intel, lo has conseguido.</p>` : ''}
       <dl data-notr>${diagnostico().map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></details>`;
   }

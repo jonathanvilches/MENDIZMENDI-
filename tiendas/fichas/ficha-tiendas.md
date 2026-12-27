@@ -112,7 +112,7 @@ poner este texto debajo del castellano, si se quiere).
 ## Privacidad
 
 **App Store › Privacidad de la app**: «Datos no recopilados». (La cámara de «Pelota en casa» no cuenta como datos
-recopilados: la imagen no sale del aparato.)
+recopilados: la imagen no sale del dispositivo.)
 
 **Google Play › Seguridad de los datos**: «¿Tu app recoge o comparte alguno de los tipos de datos de usuario obligatorios?» → **No**.
 Sin cuentas, sin datos personales, sin rastreadores, sin anuncios.

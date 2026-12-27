@@ -12,6 +12,15 @@ import { verFlecha, mueve, pulsar } from './cursor.js';
  *  segundo y desigual por la wifi: aplicado de una vez, la cámara giraba un fotograma sí y otro no y la imagen parpadeaba). */
 // (px, py: la palanca tal cual, para la pelota —pelota/match.js—; movil: el móvil hace de mando; lat: lo que tarda en llegar lo que pulsas en él, en s)
 export const PAD = { x: 0, y: 0, lx: 0, ly: 0, mx: 0, my: 0, px: 0, py: 0, movil: false, lat: 0.06 };
+/** EL SEGUNDO MANDO —27 dic 2026, el uno contra uno—: el móvil del segundo jugador. Lo del primero se pulsa como teclas (valen en todo el juego); lo del
+ *  segundo va aparte, para que no mueva al primero: su palanca (px, py; y: adelante) y sus botones, que el partido recoge con «al» —al(i, pulsado): 0, golpe;
+ *  1, dejada; 2, cortada; 7, esprint—. on: hay un segundo móvil conectado; lat: lo que tarda en llegar lo que pulsa. Lo llena mando.js (usa2). */
+export const PAD2 = { px: 0, py: 0, on: false, lat: 0.06, al: null, b: {} };
+export function palanca2(x, y) { PAD2.px = x; PAD2.py = y; PAD2.t = performance.now(); }
+export function boton2(i, d) { d = !!d; if (!!PAD2.b[i] === d) { if (d) PAD2.bt = performance.now(); return; } PAD2.b[i] = d; PAD2.bt = performance.now(); PAD2.al?.(i, d); }
+export function mando2(on) { PAD2.on = !!on; if (!on) { PAD2.px = PAD2.py = 0; for (const i of Object.keys(PAD2.b)) if (PAD2.b[i]) boton2(+i, false); } }
+// (y si el móvil deja de repetir lo que mantiene —se quedó sin señal—, se suelta solo, como el primero)
+setInterval(() => { if (!PAD2.on) return; const n = performance.now(); if ((PAD2.px || PAD2.py) && n - (PAD2.t || 0) > 1500) PAD2.px = PAD2.py = 0; if (n - (PAD2.bt || 0) > 1500) for (const i of Object.keys(PAD2.b)) if (PAD2.b[i]) boton2(+i, false); }, 500);
 /** El móvil, con la forma de un mando estándar: 4 ejes y 17 botones. */
 export const VPAD = { id: 'Herrizherri: mando del móvil', index: 7, connected: false, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
 

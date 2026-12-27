@@ -27,7 +27,7 @@ const nivelGuardado = () => { try { const n = JSON.parse(localStorage.getItem(CL
 const guardaNivel = (lv, d) => { try { localStorage.setItem(CLAVE_NIVEL, JSON.stringify({ lv, d })); } catch (e) { /* sin guardado */ } };
 const figuraDe = (c, nombre, yo) => (yo && !leyendaDe(nombre) ? figuraNuevo(c, nombre, true) : pelotariSrc(nombre, c));
 import { leyendaDe } from '../data/leyendas.js';
-import { PAD } from '../mando/pad.js';
+import { PAD, PAD2 } from '../mando/pad.js';
 import { PelotaGame, cutHeight, dropHeight, aimSide, DESCANSO, GANCHO, manoDe, pideGancho, quiereGancho, pideIzquierda, RITO_SAQUE, riteSaque, RITO_PIERDE, ritoPierdeEn, enPared, AIRE_HASTA, delCinco, SAQUE_LADO } from './game.js';
 import { PrimeraPersona } from './primeraPersona.js';
 import { bolaSVG } from './bola.js';
@@ -268,6 +268,12 @@ export class PelotaMatch {
     this.hud.onGuia = () => { if (!this.hud.panelEl) this.guiaGolpes(); }; this.hud.guia(!o.camara);
     this.hud.onSalir = () => { if (!this.hud.panelEl) this.confirmExit(); };
     this.input = { mx: 0, mz: 0, hit: false, drop: false, cut: false, keys: {}, stick: { id: null, x: 0, y: 0 }, charge: null, power: 0.5 };
+    // (EL UNO CONTRA UNO —27 dic 2026—: lo que pulsa el segundo jugador, con su mando —mando/pad.js, PAD2—: la misma carga del golpe y el mismo apuntar con
+    // la palanca que el primero con la suya. readInput2)
+    this.dos = !!o.dos; this.input2 = this.dos ? { charge: null, power: 0.5, hitQ: false, dropQ: false, cutQ: false, sprintOn: false, lastAim: null } : null;
+    if (this.dos) { const TIPO = { 0: 'hit', 1: 'drop', 2: 'cut' }; PAD2.al = (i, d) => { const I = this.input2, k = TIPO[i]; if (!I || this.paused) return; this.audio?.ensure?.();
+      if (i === 7) I.sprintOn = d; else if (k && d) { if (!I.charge || I.charge.kind !== k) I.charge = { kind: k, t0: this.t }; }
+      else if (k && I.charge?.kind === k) { I.power = 0.15 + this.chargeLevel2() * 0.85; I.charge = null; if (k === 'cut') I.cutQ = true; else if (k === 'drop') I.dropQ = true; else I.hitQ = true; } }; }
     this.active = true; this.t = 0;
     // (los consejos de cómo jugar, solo para aprender: en los primeros tantos de los dos primeros partidos; luego, ninguno.
     // Se cuenta el partido al empezar a jugarlo, en vsThenPlay: no los que se dejan con «Ahora no»)
@@ -609,7 +615,7 @@ export class PelotaMatch {
     const o = this.o;
     this.cestaPorDefecto();
     const M = this.pairs ? this.mateObjs : null;
-    this.game = new PelotaGame({ mode: o.mode || 'match', target: o.target, level: this.level, seed: o.seed, autoplay: o.autoplay, rivalStats: o.rivalStats, youStats: o.youStats,
+    this.game = new PelotaGame({ mode: o.mode || 'match', target: o.target, level: this.level, seed: o.seed, autoplay: o.autoplay, dos: o.dos, rivalStats: o.rivalStats, youStats: o.youStats,
       pairs: !!M, youRole: this.role, youMateStats: M?.youMate.stats, rivalMateStats: M?.rivalMate.stats, cuatro: this.cuatro && !M, camara: !!o.camara, reto: o.reto, herr: this.herrDe(), saqueLibre: !!o.rey,
       rivalZurdo: (() => { try { const rn = splitName(this.names.rival); return !!pelotariArq(o.rivalStats || {}, rn.name, rn.town || o.town || '', false).zurdo; } catch (e) { return false; } })(),
       // (el golpe estrella de tu pelotari, el de su carta: el súper golpe, game.js SUPER)
@@ -2232,6 +2238,20 @@ export class PelotaMatch {
   // deprisa desde el principio: a 0,3 s, casi la mitad)
   chargeLevel() { const c = this.input.charge; return c ? Math.min(this.chargeTope(), Math.pow(Math.min(1, (this.t - c.t0) / (c.kind === 'drop' ? 1.1 : 0.75)), 0.85)) : 0; }
   chargeTope() { const g = this.game; return g?.powTope ? Math.max(0, (g.powTope('you') - 0.15) / 0.85) : 1; }
+  // (la carga del segundo jugador: la misma cuenta, con su tope de cansancio)
+  chargeLevel2() { const c = this.input2?.charge, g = this.game, tope = g?.powTope ? Math.max(0, (g.powTope('rival') - 0.15) / 0.85) : 1; return c ? Math.min(tope, Math.pow(Math.min(1, (this.t - c.t0) / (c.kind === 'drop' ? 1.1 : 0.75)), 0.85)) : 0; }
+  /** Lo que pulsa el segundo jugador (uno contra uno): la palanca mueve; con el botón mantenido, apunta —como el primero con su mando— */
+  readInput2() {
+    const I = this.input2; if (!I) return null;
+    let x = PAD2.px, y = PAD2.py; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } if (Math.hypot(x, y) < 0.12) { x = 0; y = 0; }
+    const g = this.game, saca = g && (g.phase === 'serveWait' || g.phase === 'servePrep') && g.serverP() === 'rival', aiming = !!I.charge, rel = I.hitQ || I.dropQ || I.cutQ;
+    // (hacia dónde apunta: la palanca, llevada al cuadro de la diana como la del primero —aimNow, aCuadro—)
+    const M = Math.max(Math.abs(x), Math.abs(y)), q = M < 1e-4 ? 0 : Math.min(1, Math.hypot(x, y) * 1.1) / M, A = aiming || rel || saca ? { x: x * q, y: y * q } : { x: 0, y: 0 };
+    if (aiming) I.lastAim = A; const aim = rel && I.lastAim ? I.lastAim : A; if (rel) I.lastAim = null;
+    const out = { mx: aiming ? 0 : x, mz: aiming ? 0 : -y, aiming, hit: !!I.hitQ, drop: !!I.dropQ, cut: !!I.cutQ, power: I.power, aimX: aim.x, aimY: aim.y, sprint: !!I.sprintOn,
+      ladoGolpe: this.prepDe?.rival ? (/L$/.test(this.prepDe.rival) ? -1 : 1) : null, cargaPow: I.charge ? 0.15 + this.chargeLevel2() * 0.85 : null, cargaKind: I.charge?.kind || null, mando: Math.max(0.02, PAD2.lat) };
+    I.hitQ = I.dropQ = I.cutQ = false; return out;
+  }
   chargeEnd(kind) {
     const I = this.input, c = I.charge; if (!c || c.kind !== kind) return;
     I.power = 0.15 + this.chargeLevel() * 0.85; I.charge = null;
@@ -2501,6 +2521,7 @@ export class PelotaMatch {
     { const G = this.game; this.hud.emocion?.(G?.superOn?.() ? G.emo : null, !!G?.superListo?.()); }   // (el súper golpe: la insignia de la emoción y GOLPE → SÚPER)
     // (con el partido en pausa o una ventana abierta no se juega: el golpe que se cargaba se suelta sin golpear)
     if ((this.paused || this.hud.panelEl) && this.input.charge) this.input.charge = null;
+    if ((this.paused || this.hud.panelEl) && this.input2?.charge) this.input2.charge = null;
     if (this.entra?.go && !this.flying) this.pasoEntrada(dt);
     if (this.cere) this.pasoCere(dt);
     const g = this.game, inp = this.paused || this.hud.panelEl ? {} : this.readInput();
@@ -2512,7 +2533,7 @@ export class PelotaMatch {
     // quiere los golpes fluidos—; todo va más despacio a la vez, también la cámara)
     if (this.lento > 0) { this.lento -= dt; const k = this.lento > 0.35 ? 0.3 : 0.3 + 0.7 * (1 - Math.max(0, this.lento) / 0.35); dt *= k; }
     this.tj = (this.tj || 0) + dt;   // (el reloj del juego: no corre en la parada)
-    const ev = this.paused ? [] : g.update(dt, inp);
+    const ev = this.paused ? [] : g.update(dt, inp, this.dos && !this.hud.panelEl ? this.readInput2() : null);
     // (con la cámara, la fuerza del golpe sigue subiendo mientras la mano acelera, justo después de salir: lo más deprisa que va)
     if (this.conCamara) this.avisoCasa(g);
     if (this.camGolpe?.abierto && g.players.you.camPend && g.players.you.swing > 0 && this.cuerpo?.picoPow > (g.players.you.pow ?? 0)) g.players.you.pow = this.cuerpo.picoPow;

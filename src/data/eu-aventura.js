@@ -3,18 +3,18 @@
 export const EU_AVENTURA = {
   // (Ajustes › Privacidad y el informe técnico de Diagnóstico)
   'Privacidad': 'Pribatutasuna',
-  'Tu partida (tu nombre, lo que llevas y tus ajustes) se guarda solo en este aparato. No hay cuentas ni publicidad, y no se comparte con nadie.': 'Zure partida (zure izena, egin duzuna eta zure ezarpenak) gailu honetan bakarrik gordetzen da. Ez dago konturik ez publizitaterik, eta ez da inorekin partekatzen.',
-  'La cámara de la pelota en casa y de la realidad aumentada se mira dentro del aparato: no se graba ni se manda ninguna imagen.': 'Etxeko pilotaren eta errealitate areagotuaren kamera gailuaren barruan aztertzen da: ez da irudirik grabatzen ez bidaltzen.',
+  'Tu partida (tu nombre, lo que llevas y tus ajustes) se guarda solo en este dispositivo. No hay cuentas ni publicidad, y no se comparte con nadie.': 'Zure partida (zure izena, egin duzuna eta zure ezarpenak) gailu honetan bakarrik gordetzen da. Ez dago konturik ez publizitaterik, eta ez da inorekin partekatzen.',
+  'La cámara de la pelota en casa y de la realidad aumentada se mira dentro del dispositivo: no se graba ni se manda ninguna imagen.': 'Etxeko pilotaren eta errealitate areagotuaren kamera gailuaren barruan aztertzen da: ez da irudirik grabatzen ez bidaltzen.',
   'El móvil como mando habla con el ordenador cifrado de punta a punta: los servidores que los presentan no pueden leer nada.': 'Mugikorra aginte gisa erabiltzean, ordenagailuarekin muturretik muturrera zifratuta hitz egiten du: bi gailuak aurkezten dituzten zerbitzariek ezin dute ezer irakurri.',
   'El informe técnico solo sale si lo enciendes en Diagnóstico, y nunca lleva tu nombre ni tu partida.': 'Txosten teknikoa Diagnostikoan pizten baduzu bakarrik bidaltzen da, eta ez du inoiz zure izena ez zure partida eramaten.',
   'Para borrarlo todo: «Empezar de cero», o borrar los datos de este sitio en el navegador.': 'Dena ezabatzeko: «Hutsetik hasi», edo ezabatu gune honen datuak nabigatzailean.',
   'Mandar el informe técnico': 'Txosten teknikoa bidali',
-  'Para arreglar fallos: cómo va el juego en este aparato (fluidez, errores, pantalla y navegador). Nunca lleva tu nombre ni tu partida.': 'Akatsak konpontzeko: jokoa nola dabilen gailu honetan (arintasuna, akatsak, pantaila eta nabigatzailea). Ez du inoiz zure izena ez zure partida eramaten.',
+  'Para arreglar fallos: cómo va el juego en este dispositivo (fluidez, errores, pantalla y navegador). Nunca lleva tu nombre ni tu partida.': 'Akatsak konpontzeko: jokoa nola dabilen gailu honetan (arintasuna, akatsak, pantaila eta nabigatzailea). Ez du inoiz zure izena ez zure partida eramaten.',
   'Efectos de imagen': 'Irudi-efektuak',
   // (accesibilidad: util/accesible.js)
   'Textos grandes': 'Testu handiak', 'Alto contraste': 'Kontraste handia',
   'Llevar tu partida': 'Zure partida eraman', 'Copiar mi partida': 'Nire partida kopiatu', 'Traer esta partida': 'Partida hau ekarri',
-  'Para seguir tu partida en otro aparato o en la app nueva: copia aquí el código y pégalo allí, en este mismo sitio.': 'Zure partidarekin beste gailu batean edo aplikazio berrian jarraitzeko: kopiatu kodea hemen eta itsatsi han, leku berean.',
+  'Para seguir tu partida en otro dispositivo o en la app nueva: copia aquí el código y pégalo allí, en este mismo sitio.': 'Zure partidarekin beste gailu batean edo aplikazio berrian jarraitzeko: kopiatu kodea hemen eta itsatsi han, leku berean.',
   'Código de tu partida': 'Zure partidaren kodea', 'Pega aquí el código de tu partida': 'Itsatsi hemen zure partidaren kodea',
   'Aún no hay ninguna partida guardada.': 'Oraindik ez dago partidarik gordeta.',
   'Copiado. Ahora ábrelo donde quieras seguir y pégalo en «Traer esta partida».': 'Kopiatuta. Orain ireki jarraitu nahi duzun lekuan eta itsatsi «Partida hau ekarri» atalean.',

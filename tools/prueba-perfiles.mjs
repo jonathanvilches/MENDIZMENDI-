@@ -1,8 +1,8 @@
-// VARIOS PERFILES EN EL MISMO APARATO (27 dic 2026; el autor: «me gustaría lo primero que se puedan crear varios perfiles»). Con la web compilada en el 5190, en el
+// VARIOS PERFILES EN EL MISMO DISPOSITIVO (27 dic 2026; el autor: «me gustaría lo primero que se puedan crear varios perfiles»). Con la web compilada en el 5190, en el
 // ordenador (1280 × 720, con ratón) y en el móvil tumbado (844 × 390, con el dedo), hace de principio a fin lo que hará una casa con dos jugadores:
-//  F1 · con un solo perfil, la portada no enseña «quién juega»; en Ajustes › Perfiles sale ese perfil, con su nombre y «Jugando»;
+//  F1 · con un solo perfil, la portada no enseña «quién juega»; en Ajustes › Perfiles sale ese perfil, con su nombre, la figura de su pelotari y «Jugando»;
 //  F2 · «Nuevo perfil» sin nombre no crea nada y lo dice; con nombre, crea el perfil, recarga y pasa a jugar él: la portada enseña su nombre;
-//  F3 · lo del perfil nuevo se guarda aparte —con su número delante— y lo del primero sigue como estaba (su nombre, sus partidos); lo que es del aparato
+//  F3 · lo del perfil nuevo se guarda aparte —con su número delante— y lo del primero sigue como estaba (su nombre, sus partidos); lo que es del dispositivo
 //       —el alto contraste— se guarda sin número, para todos;
 //  F4 · «Cambiar nombre» cambia el del que juega, y la portada se pone al día;
 //  F5 · desde la portada se vuelve al primero: recarga y juega él, con lo suyo;
@@ -26,7 +26,7 @@ for (const [nom, vw, vh, dedo] of [['ordenador', 1280, 720, false], ['móvil', 8
   const guardado = () => p.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('herripilota-')) o[k] = localStorage.getItem(k); } return o; });
   const quien = () => p.evaluate(() => document.querySelector('.hp-quien b')?.textContent || null);
   const perfilesDesdeAjustes = async () => { await toca('.hp-aj'); await toca('.aj-hp [data-aj=perfiles]'); await p.waitForSelector('.pfh .pfh-lista li', { timeout: 20000 }); await p.waitForTimeout(500); };
-  const filas = () => p.evaluate(() => [...document.querySelectorAll('.pfh .pfh-lista li')].map(li => ({ id: +li.dataset.id, n: li.querySelector('.pfh-q b')?.textContent || '', aqui: !!li.querySelector('.pfh-aqui'), meta: li.querySelector('small')?.textContent || '' })));
+  const filas = () => p.evaluate(() => [...document.querySelectorAll('.pfh .pfh-lista li')].map(li => ({ id: +li.dataset.id, n: li.querySelector('.pfh-q b')?.textContent || '', aqui: !!li.querySelector('.pfh-aqui'), meta: li.querySelector('small')?.textContent || '', fig: !!li.querySelector('.pfh-fig img')?.naturalWidth })));
   const cabe = async (donde) => { const r = await p.evaluate(() => { const W = innerWidth, H = innerHeight, m = [], raiz = document.querySelector('.pfh');
       if (document.documentElement.scrollWidth > W + 1) m.push(`la página se sale de lado (${document.documentElement.scrollWidth} de ${W})`);
       for (const e of raiz.querySelectorAll('.pfh-bt, .pfh-in')) { const c = e.getBoundingClientRect(); if (c.height < 43.5) m.push(`«${(e.textContent || e.placeholder || '').trim().slice(0, 18)}» mide ${c.height.toFixed(0)} px de alto`); if (c.left < -0.5 || c.right > W + 0.5) m.push(`«${(e.textContent || '').trim().slice(0, 18)}» se sale de lado`); }
@@ -37,7 +37,7 @@ for (const [nom, vw, vh, dedo] of [['ordenador', 1280, 720, false], ['móvil', 8
   // F1
   if (await quien() !== null) falla('F1: con un solo perfil la portada ya enseña «quién juega»');
   await perfilesDesdeAjustes();
-  { const F = await filas(); if (F.length !== 1 || F[0].n !== 'Ane' || !F[0].aqui) falla(`F1: se esperaba solo a Ane, jugando, y sale ${JSON.stringify(F)}`); if (!/3/.test(F[0]?.meta || '')) falla(`F1: no salen sus 3 partidos (${F[0]?.meta})`); }
+  { const F = await filas(); if (F.length !== 1 || F[0].n !== 'Ane' || !F[0].aqui) falla(`F1: se esperaba solo a Ane, jugando, y sale ${JSON.stringify(F)}`); if (!/3/.test(F[0]?.meta || '')) falla(`F1: no salen sus 3 partidos (${F[0]?.meta})`); if (F.some(x => !x.fig)) falla(`F1: el perfil no enseña la figura de su pelotari`); }
   // F2: sin nombre, nada
   await toca('.pfh [data-pf=crea]'); await toca('.pfh [data-pf=crea-si]'); await p.waitForTimeout(300);
   { const G = await guardado(), av = await p.evaluate(() => document.querySelector('.pfh-aviso')?.textContent || ''); if (G[M + 'perfiles'] || Object.keys(G).some(k => /^herripilota-p\d+-/.test(k))) falla('F2: sin nombre ha creado un perfil'); if (!av) falla('F2: sin nombre no avisa de que hace falta'); }
@@ -56,7 +56,7 @@ for (const [nom, vw, vh, dedo] of [['ordenador', 1280, 720, false], ['móvil', 8
   { const G = await guardado(); if (G[M + 'p2-pelota-repe'] !== '0') falla(`F3: las repeticiones de Jon no se han guardado con su número (${G[M + 'p2-pelota-repe']})`); if (G[M + 'pelota-repe'] !== '1') falla('F3: al cambiar las repeticiones de Jon han cambiado las de Ane');
     if (!G[M + 'accesible'] || G[M + 'p2-accesible']) falla('F3: el alto contraste, que es del aparato, se ha guardado solo para Jon'); }
   await toca('.aj-hp #ajCo'); await toca('.aj-hp [data-aj=perfiles]'); await p.waitForSelector('.pfh .pfh-lista li'); await p.waitForTimeout(500);
-  { const F = await filas(); if (F.length !== 2 || !F.find(x => x.n === 'Jon')?.aqui || F.find(x => x.n === 'Ane')?.aqui) falla(`F3: en la lista no juega Jon: ${JSON.stringify(F)}`); }
+  { const F = await filas(); if (F.length !== 2 || !F.find(x => x.n === 'Jon')?.aqui || F.find(x => x.n === 'Ane')?.aqui) falla(`F3: en la lista no juega Jon: ${JSON.stringify(F)}`); if (F.some(x => !x.fig)) falla(`F3: algún perfil no enseña la figura de su pelotari: ${JSON.stringify(F)}`); }
   await cabe('con dos perfiles'); if (FOTOS) await p.screenshot({ path: `${FOTOS}/perfiles-${nom}.png` });
   // F4: cambiar el nombre del que juega
   await toca('.pfh [data-pf=nombre]'); await p.fill('#pfhNom', 'Jontxu'); await cabe('cambiando el nombre'); await toca('.pfh [data-pf=nombre-si]'); await p.waitForTimeout(300);

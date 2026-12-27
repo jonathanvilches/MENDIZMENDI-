@@ -2313,7 +2313,7 @@
  "Letra más grande en los partidos de pelota y en las fichas de los pelotaris. Con alto contraste, el marcador, los avisos, los paneles y los botones llevan letra blanca, bordes claros y sus colores más oscuros.": "Letra handiagoa pilota partidetan eta pilotarien fitxetan. Kontraste handiarekin, markagailuak, oharrek, panelek eta botoiek letra zuria, ertz argiak eta kolore ilunagoak dituzte.",
  "Música del paseo por los pueblos: «Viking Village Dance» de Andy Slatter (Envato Elements, con licencia solo para este juego).": "Herrietako paseoaren musika: Andy Slatterren «Viking Village Dance» (Envato Elements, joko honetarako bakarrik lizentziarekin).",
  "Empezar de cero": "Hutsetik hasi",
- "Borra todo lo que llevas en este aparato: misiones, sellos, cartas y campeonatos. No se puede deshacer.": "Gailu honetan daramazun guztia ezabatzen du: misioak, zigiluak, kartak eta txapelketak. Ezin da desegin.",
+ "Borra todo lo que llevas en este dispositivo: misiones, sellos, cartas y campeonatos. No se puede deshacer.": "Gailu honetan daramazun guztia ezabatzen du: misioak, zigiluak, kartak eta txapelketak. Ezin da desegin.",
  "Vienen ganaderos de todo el valle con sus vacas, bueyes, caballos, burros, ovejas, cabras y cerdos. Se compra, se vende… ¡y se presume de animales!": "Haran osoko abeltzainak etortzen dira beren behi, idi, zaldi, asto, ardi, ahuntz eta txerriekin. Erosi egiten da, saldu egiten da… eta animaliez harro agertzen dira!",
  "Recorre los corrales y conoce a cada animal. Luego, en la pista del concurso, serás juez por un día.": "Ibili ukuiluetan barrena eta ezagutu animalia bakoitza. Gero, lehiaketaren pistan, egun batez epaile izango zara.",
  "Casco Viejo": "Alde Zaharra",
@@ -2378,5 +2378,17 @@
  "el primero con seis txapelas": "sei txapela lortu zituen lehena",
  "1969, 1970 y de 1972 a 1975": "1969, 1970 eta 1972tik 1975era",
  "con Retegi II, Vergara II y Titín III": "Retegi II, Vergara II eta Titín IIIrekin",
- "2015, con Untoria": "2015ean, Untoriarekin"
+ "2015, con Untoria": "2015ean, Untoriarekin",
+ "Conecta tu móvil": "Lotu zure mugikorra",
+ "Tu móvil hace de mando. Vale cualquiera, sin instalar nada.": "Zure mugikorra agintea da. Edozeinek balio du, ezer instalatu gabe.",
+ "Abre la cámara del móvil": "Ireki mugikorraren kamera",
+ "y apunta al código. Con internet; mejor, en la misma wifi.": "eta zuzendu kodera. Internetarekin; hobe, wifi berean.",
+ "O escribe el código": "Edo idatzi kodea",
+ "en esta dirección:": "helbide honetan:",
+ "Móvil en horizontal y ¡a jugar!": "Mugikorra etzanda eta jokatzera!",
+ "Para no repetirlo, instala la app «Mando» en el móvil: la próxima vez se conecta sola.": "Ez errepikatzeko, instalatu «Mando» aplikazioa mugikorrean: hurrengoan bakarrik lotuko da.",
+ "Estado de la conexión": "Konexioaren egoera",
+ "Uno contra uno: los dos móviles leen este mismo código.": "Bat baten aurka: bi mugikorrek kode bera irakurtzen dute.",
+ "Primer móvil conectado. Falta el segundo: que lea este mismo código.": "Lehen mugikorra lotuta. Bigarrena falta da: irakur dezala kode bera.",
+ "¡Los dos móviles, conectados!": "Bi mugikorrak lotuta!"
 }

@@ -353,6 +353,14 @@ export class PuebloDeportes {
         // (con qué pelotari juegas este partido, como elegir equipo antes de un amistoso: el anillo de «Elige tu pelotari»,
         // torneo.js; con «Volver», al menú. Antes solo salía al empezar un campeonato nuevo)
         // (EL REY DE LA PISTA, pelota/reyPista.js: como el partido libre, pero un tanto por duelo contra una fila de rivales)
+        // (EL UNO CONTRA UNO —27 dic 2026—: la sala dice quién es el segundo y con qué juega cada uno —game/salaDos.js—; el partido, como el libre, sin elegir
+        // nivel ni contar para tu marca: es entre dos personas)
+        if (pick === 'dos') { const { salaDos } = await import('./salaDos.js'), { rolDos } = await import('../mando/mando.js'), J2 = await salaDos(); if (this.disposed) return; if (!J2) continue;
+          const nomDos = isEU() ? 'Bat baten aurka' : 'Uno contra uno';
+          await this.preparando(this.nombreSede(sel.sede), { yo: this.cartaYo(null), comp: nomDos });
+          const hv2 = await this.venueListo(sel.sede); await this.venuePrep(hv2); if (this.disposed) return;
+          await hv2.play(this, a, { returnTo: this.fronton, comp: nomDos, stay: true, intro: (m) => llegaFronton(this, hv2, m), yo: null, dos: J2, rivalName: J2.name, level: 'normal', fixedLevel: true });
+          rolDos(false); this.trasPartido(); if (this.disposed) return; this.preparando(false); this.sportBackdrop(true); continue; }
         const reyP = pick === 'rey', reyN = isEU() ? 'Pistako erregea' : 'El rey de la pista';
         const yoP = await eligePelotariLibre(you, pick === 'camara' ? 'Pelota en casa' : reyP ? reyN : 'Partido libre');
         if (this.disposed) return; if (yoP === undefined) continue;
