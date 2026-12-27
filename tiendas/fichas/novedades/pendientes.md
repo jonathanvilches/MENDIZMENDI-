@@ -53,3 +53,4 @@ antes ya va dentro.
 - (publicación 228) El rival ya no le da de aire a la pelota a ras de suelo, que era cuando daba el golpe al aire: la deja botar y le pega después.
 - (publicación 229) A la pelota baja, corriendo, se le da con el brazo estirado y la palma en la pelota (antes, con el codo encogido).
 - (publicación 230) La derecha y la izquierda pegan con el brazo largo, por delante del cuerpo (antes, muchas veces con el codo encogido).
+- (publicación 231) Varios perfiles en el mismo aparato: cada persona, con su partida. Y a la pelota baja a la carrera el pelotari dobla las rodillas en vez de tumbarse.

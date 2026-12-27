@@ -20,7 +20,10 @@
 <!-- cada juego, su partida (src/util/clave.js): Herri Pilota guarda con «herripilota-» delante y Herriz Herri con «herrizherri-». La primera vez que
      se abre Herri Pilota, lo que ya había guardado se copia a lo suyo; el fútbol, el valle de Salazar y el móvil emparejado son del otro juego y no pasan -->
 <script id="partida-propia">(function () {
-  var P = window.__PILOTA__ || /[?&]app=pilota\b/.test(location.search), M = window.__MARCA__ = P ? 'herripilota-' : 'herrizherri-', V = 'herrizherri-'; if (!P) return;
+  var P = window.__PILOTA__ || /[?&]app=pilota\b/.test(location.search), M = window.__MARCA__ = P ? 'herripilota-' : 'herrizherri-', V = 'herrizherri-';
+  // (el perfil que juega —src/util/clave.js, varios perfiles—: su número delante de lo suyo; el primero, sin número)
+  window.__PF__ = ''; try { var LP = JSON.parse(localStorage.getItem(M + 'perfiles') || 'null'), ID = LP && LP.lista && LP.lista.length ? (LP.lista.some(function (p) { return p.id === LP.activo; }) ? LP.activo : LP.lista[0].id) : 1; if (ID > 1) window.__PF__ = 'p' + ID + '-'; } catch (e) { }
+  if (!P) return;
   // (la clase «pilota»: para lo que es solo de Herri Pilota en el estilo —las ventanas sin marco, src/ui/sinCajas.css—. EL VERDE, APAGADO —24 dic 2026—: el
   // juego estuvo un día en verde (publicación 213) y el autor volvió al diseño de siempre: «Creo que volvería a lo que teníamos antes, al diseño que
   // teníamos ya de base». Si algún día se enciende otra vez —VERDE_ACTIVO, tools/tema-vite.mjs—, el compilador añade aquí la clase «verde»)
@@ -85,9 +88,9 @@
      queda en el archivo -->
 <script id="ir-a-web">if (/github\.io$/.test(location.hostname) && /\/descargas\/[^/]*$/.test(location.pathname) && !/[?&]unico\b/.test(location.search)) location.replace('../' + location.search + location.hash);</script>
 <link rel="icon" href="./pilota/portada-192.png">
-  <script type="module" crossorigin src="./assets/index-QpJ_eJTf.js"></script>
+  <script type="module" crossorigin src="./assets/index-B7VXxSfp.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-DK3Fl9T5.js">
-  <link rel="modulepreload" crossorigin href="./assets/clave-aKBeV5fu.js">
+  <link rel="modulepreload" crossorigin href="./assets/clave-CHqM2q6K.js">
   <link rel="modulepreload" crossorigin href="./assets/tactil-CyEqZAha.js">
   <link rel="modulepreload" crossorigin href="./assets/three-DDHYs8re.js">
   <link rel="modulepreload" crossorigin href="./assets/glob-B9Ew4RkZ.js">
@@ -95,22 +98,25 @@
   <link rel="modulepreload" crossorigin href="./assets/preload-helper-uBIymjUX.js">
   <link rel="modulepreload" crossorigin href="./assets/townBuilder-Ch3Skr4t.js">
   <link rel="modulepreload" crossorigin href="./assets/html-DmBJBSBf.js">
+  <link rel="modulepreload" crossorigin href="./assets/charLight-BanQZ00T.js">
   <link rel="modulepreload" crossorigin href="./assets/hd-BTZQZMLh.js">
   <link rel="modulepreload" crossorigin href="./assets/cast-CfoFQ_cm.js">
-  <link rel="modulepreload" crossorigin href="./assets/icons-DHAKryC1.js">
-  <link rel="modulepreload" crossorigin href="./assets/hairColor-CI6W0fz8.js">
-  <link rel="modulepreload" crossorigin href="./assets/glbChar-KeB67r6n.js">
+  <link rel="modulepreload" crossorigin href="./assets/icons-BEsqB2gB.js">
+  <link rel="modulepreload" crossorigin href="./assets/hairColor-C0SImUl_.js">
+  <link rel="modulepreload" crossorigin href="./assets/glbChar-BT-9QoIA.js">
   <link rel="modulepreload" crossorigin href="./assets/text-OSpMmyX5.js">
-  <link rel="modulepreload" crossorigin href="./assets/profile-DFPGQBh6.js">
-  <link rel="modulepreload" crossorigin href="./assets/videos-2OaIWI2_.js">
+  <link rel="modulepreload" crossorigin href="./assets/profile-CpY_cYmW.js">
+  <link rel="modulepreload" crossorigin href="./assets/videos-BrT8KxqK.js">
   <link rel="modulepreload" crossorigin href="./assets/laminas-DLZYGYAt.js">
-  <link rel="modulepreload" crossorigin href="./assets/i18n-B9caNHHc.js">
-  <link rel="modulepreload" crossorigin href="./assets/install-C4aYppQf.js">
-  <link rel="modulepreload" crossorigin href="./assets/pilota-BHURiAfx.js">
+  <link rel="modulepreload" crossorigin href="./assets/i18n-B7g2A3tR.js">
+  <link rel="modulepreload" crossorigin href="./assets/install-BbgHNjCe.js">
+  <link rel="modulepreload" crossorigin href="./assets/pilota-CcgM3vWn.js">
+  <link rel="modulepreload" crossorigin href="./assets/pelotariProgreso-dFnFdE4N.js">
+  <link rel="modulepreload" crossorigin href="./assets/escudoImg-heKU4ddR.js">
   <link rel="modulepreload" crossorigin href="./assets/camaraAR-z0Xn61AF.js">
-  <link rel="modulepreload" crossorigin href="./assets/txalapartaAR-B5XILMjm.js">
+  <link rel="modulepreload" crossorigin href="./assets/txalapartaAR-CN7i1l_E.js">
   <link rel="stylesheet" crossorigin href="./assets/index-DJYpsfmm.css">
-<meta name="compilado" content="1798384835515">
+<meta name="compilado" content="1798391557311">
 <link rel="manifest" href="./herri-pilota/manifest.webmanifest">
 <link rel="apple-touch-icon" href="./pilota/portada-180.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -133,7 +139,7 @@
   var S = window.__sonido, a = document.getElementById('musica-inicio'); if (!a) return;
   var no = function () { a.removeAttribute('src'); try { a.load(); } catch (e) { } };
   if (!S || !S.ctx || /[?&](town|pelota|reto|partido)=/.test(location.search)) return no();
-  var A = {}; try { A = JSON.parse(localStorage.getItem(window.__MARCA__ + 'perfil-v1') || '{}').settings || {}; } catch (e) { }
+  var A = {}; try { A = JSON.parse(localStorage.getItem(window.__MARCA__ + (window.__PF__ || '') + 'perfil-v1') || '{}').settings || {}; } catch (e) { }
   if (A.music === false) return no();
   try {
     // (el mismo nivel que en el juego: el de la pista, el del bus de música y el general; src/audio.js y pistas.js)
