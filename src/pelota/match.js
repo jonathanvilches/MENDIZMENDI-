@@ -177,7 +177,16 @@ const ESTIRA = { cerca: 0.45, tope: 0.9, empieza: 2.4, llega: 1.1, queda: 0.08, 
 // pelota le llegaba junto a la cadera. Ahora, con el pelotari nuevo, mientras arma y baja el golpe, su figura se coloca para que la
 // pelota llegue justo a la mano de ese golpe —G.mano, girada con él—: desde «desde» s antes de tocarla y del todo a «llega», como
 // mucho «max» metros; después del golpe se queda y vuelve como la estirada)
-const MANO_A = { max: 1.0, desde: 0.75, llega: 0.2 };
+const MANO_A = { max: 1.0, desde: 0.75, llega: 0.2, justa: 0.06, holgura: 0.18 };
+// (Y HASTA QUE LA PALMA LA TOCA POR FUERA —27 dic 2026, la revisión golpe a golpe; tools/prueba-posturas.mjs, P25—. Se arrimaba hasta que el centro de la palma de
+// su golpe caía en el centro de la pelota; pero la palma la toca por fuera, a un radio más el grosor de la mano, y el brazo se echaba esos 8-10 cm atrás: medido en
+// partido, cuatro de cada diez derechas plantadas pegaban con el codo a menos de 130°, y su gesto lo lleva a 158°. Ahora, en los golpes de abajo, el sitio de la
+// pelota es el que toca su palma —G.toca, glbChar.js manoImpacto, con la misma cuenta que lleva la mano a la pelota: tacoDe—. Cuando la pelota llega a la altura
+// de ese gesto —a menos de «justa» de ella—; si llega más baja o más alta el brazo tiene que dar más de sí, y ese palmo de más cerca es el que le deja llegar:
+// a «holgura» o más, como siempre. Probado sin eso: a la pelota baja el tronco se tumbaba 6° más y, a la carrera, pasaba de 75° en cuatro de cada diez.
+// SIN=__manoCentro, como antes)
+const tocaDe = (G, y) => { const t = !globalThis.__manoCentro && G.toca, m = G.mano; if (!t || y == null) return m; const r = COURT.BALL_R * 1.03 + t.g + 0.0005, w = 1 - suave((Math.abs(y - (t.p[1] + t.n[1] * r)) - MANO_A.justa) / (MANO_A.holgura - MANO_A.justa));
+  return [m[0] + (t.p[0] + t.n[0] * r - m[0]) * w, m[1], m[2] + (t.p[2] + t.n[2] * r - m[2]) * w]; };
 // (Y LA PELOTA SALE DE LA PALMA: en el instante del golpe se dibuja donde está la palma de la mano que pega y, en «dura» segundos,
 // se junta con su camino de verdad; solo en la imagen, el juego sigue con la suya. Si la mano quedó a más de «max» m, nada)
 // (8 dic, noche: «da la sensación de que no toca la mano… va un poco lenta». Medido a 60 img/s: el arrastre se alargaba 0,16 s
@@ -3413,7 +3422,7 @@ export class PelotaMatch {
             // (DE CARA AL FRONTIS, COMO PEGARÁ —23 dic 2026; el autor: «Estas posturas están mal»—: se contaba con hacia dónde mira AHORA, y el que llega de lado o de
             // espaldas y se va girando mientras arma veía su mano «un metro más allá»: el cuerpo salía disparado hacia el frontis, luego corregía tarde, y
             // uno de cada ocho golpes se daba con la pelota detrás de la cadera. Medido imagen a imagen: pedía 95 cm y al final eran 33. SIN=__arrimoGirado)
-            if (cA && Number.isFinite(cA.x)) { const yw = globalThis.__arrimoGirado ? P.yaw ?? Math.PI : Math.PI, mx = GgG.mano[0], mz = GgG.mano[2], hx = mx * Math.cos(yw) + mz * Math.sin(yw), hz = -mx * Math.sin(yw) + mz * Math.cos(yw);
+            if (cA && Number.isFinite(cA.x)) { const yw = globalThis.__arrimoGirado ? P.yaw ?? Math.PI : Math.PI, mT = tocaDe(GgG, cA.y), mx = mT[0], mz = mT[2], hx = mx * Math.cos(yw) + mz * Math.sin(yw), hz = -mx * Math.sin(yw) + mz * Math.cos(yw);
               // (desde donde estará entonces: el juego lo sigue moviendo hasta tocarla)
               // (y si lo lleva el juego, frenando al llegar como frena él —game.js, dondeEstara—, no en línea recta. SIN=__futuroRecto)
               const F = !globalThis.__futuroRecto && g.dondeEstara ? g.dondeEstara(who, tcA) : null;

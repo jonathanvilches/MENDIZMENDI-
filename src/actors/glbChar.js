@@ -525,8 +525,28 @@ function brazosAlCuerpo(scene, clip, ang, hueso = 'Arm') {
     for (let i = 0; i < v.length; i += 4) q.fromArray(v, i).premultiply(qA).toArray(v, i);
   }
 }
+// (el taco de la palma —donde toca la pelota: a la vez el taco y la base de los dedos—, en los ejes del hueso de la mano. Una sola cuenta: con ella lleva el
+// cuerpo la mano a la pelota —aPalma— y con ella se mide dónde tiene la pelota cada golpe en su impacto —manoImpacto—)
+// (los golpes de arriba —el gancho, la volea, el golpe alto y el besagain—: se hacen sitio con la cadera, haceSitio; los demás son «de abajo»)
+const DE_ARRIBA = /^(Gancho|Volea|High|Besagain)/;
+const TACO = new WeakMap();
+function tacoDe(hand, pal) {
+  let T = TACO.get(hand); if (T) return T;
+  const c0 = pal.c.dot(pal.d), raiz = hand.children.filter(b => b.isBone).map(b => b.position.clone()), mx = Math.max(0, ...raiz.map(p => p.dot(pal.d)));
+  const nud = raiz.filter(p => p.dot(pal.d) > 0.6 * mx && p.dot(pal.d) > c0);
+  if (nud.length >= 2) {
+    T = nud.reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(nud.length);
+    const t1 = T.dot(pal.d); T.addScaledVector(pal.d, -0.08 * (t1 - c0));   // (con la pelota del juego y la mano en cuna, así la toca a la vez el taco de la palma y la base de los dedos —medido: a 1 mm—)
+  } else T = pal.c.clone().addScaledVector(pal.d, 0.75 * Math.max(0, pal.largo - c0));
+  T.addScaledVector(pal.n, pal.c.clone().sub(T).dot(pal.n));   // (en el plano de la palma)
+  TACO.set(hand, T); return T;
+}
 // (dónde tiene la mano que pega cada golpe en su impacto, en la raíz del cuerpo —el centro de la palma—: para llevarla a la
 // pelota en el partido, ajustaGolpe)
+// (Y POR DÓNDE TOCA LA PELOTA —27 dic 2026, la revisión golpe a golpe; tools/prueba-posturas.mjs, P25—: «toca» es el taco de la palma en ese impacto, hacia dónde
+// mira la palma y su grosor. La pelota que esa mano toca tiene el centro a un radio más el grosor por delante de la palma, no en el centro de la palma: el
+// partido arrimaba el cuerpo hasta meter la palma en el centro de la pelota y la mano, para tocarla por fuera, se echaba 8-10 cm atrás: el codo, a 125° en vez
+// de los 158° de su gesto. match.js, MANO_A)
 const IMP_MAS = globalThis.__derechaVieja ? { Hit: 0.08, HitL: 0.08 } : {};
 function manoImpacto(scene, clip, t, izq) {
   const B = {}; scene.traverse(o => { if (o.isBone) B[o.name.replace(/^mixamorig:?/, '')] = o; });
@@ -534,8 +554,10 @@ function manoImpacto(scene, clip, t, izq) {
   const PC = (manoImpacto.pal ||= new WeakMap()), pal = PC.has(H) ? PC.get(H) : (PC.set(H, palmaDe(scene, H)), PC.get(H)), guarda = []; scene.traverse(o => { if (o.isBone) guarda.push([o, o.quaternion.clone(), o.position.clone()]); });
   posePara(scene, clip)(t); scene.updateMatrixWorld(true);
   const p = pal ? H.localToWorld(pal.c.clone()) : H.getWorldPosition(new THREE.Vector3()); scene.worldToLocal(p);
+  let toca = null; if (pal) { const tp = scene.worldToLocal(H.localToWorld(tacoDe(H, pal).clone())), o = scene.worldToLocal(H.getWorldPosition(new THREE.Vector3())), tn = scene.worldToLocal(H.localToWorld(pal.n.clone())).sub(o).normalize(), es = scene.getWorldScale(new THREE.Vector3()).x || 1;
+    toca = { p: tp.toArray().map(x => +x.toFixed(4)), n: tn.toArray().map(x => +x.toFixed(4)), g: +(pal.grosor * H.getWorldScale(new THREE.Vector3()).x / es).toFixed(4) }; }
   for (const [o, q, v] of guarda) { o.quaternion.copy(q); o.position.copy(v); } scene.updateMatrixWorld(true);
-  return p.toArray().map(x => +x.toFixed(4));
+  return { c: p.toArray().map(x => +x.toFixed(4)), toca };
 }
 export function palmaFuera(scene, clip, izq, obj, desde = 0, lleno = 0.1, vuelve = false) {
   const B = {}; scene.traverse(o => { if (o.isBone) B[o.name.replace(/^mixamorig:?/, '')] = o; });
@@ -1597,7 +1619,7 @@ export async function loadMeshy(name, lod = false, completo = false) {
     // la cadera; la pelota se tocaba detrás del cuerpo y la mano la acompañaba hacia atrás. En el mismo movimiento, la mano pasa por abajo y va hacia el frontis
     // justo después: ese es el golpe. IMP_MAS, en segundos; el movimiento no cambia. SIN=__derechaAtras, como antes)
     if (golpes && !globalThis.__derechaAtras) for (const id in IMP_MAS) if (golpes[id]) golpes[id] = { ...golpes[id], imp: +(golpes[id].imp + IMP_MAS[id]).toFixed(3) };
-    if (golpes) for (const [id, G] of Object.entries(golpes)) { const c = animations.find(a => a.name === G.full); const m = c && manoImpacto(g.scene, c, G.imp, /L$/.test(id)); if (m) golpes[id] = { ...G, mano: m }; }
+    if (golpes) for (const [id, G] of Object.entries(golpes)) { const c = animations.find(a => a.name === G.full); const m = c && manoImpacto(g.scene, c, G.imp, /L$/.test(id)); if (m) golpes[id] = { ...G, mano: m.c, toca: DE_ARRIBA.test(id) ? null : m.toca }; }   // (toca, solo en los de abajo: los de arriba se arriman como siempre y se apartan con la cadera)
     return { scene: g.scene, animations, userData: { fit, meshy: true, ...(golpes && Object.keys(golpes).length ? { golpes } : {}), ...(quieta ? { sinGiroCabeza: true } : {}), ...(armadosF ? { armados: armadosF, pre: preF } : {}), ...(dedos ? { dedos } : {}), ...(rigida ? { rigida: true } : {}), ...(cuerpoNuevo ? { cuerpoNuevo: true } : {}) } };
   })());
   return cache.get(key);
@@ -3420,7 +3442,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     return I;
   };
   // (hacerse sitio: el cuerpo se aparta de la pelota que le llega demasiado cerca del hombro; golpeMano)
-  const SITIO = { re: globalThis.__derechaVieja ? /^Gancho/ : /^(Gancho|Volea|High|Besagain)/, max: 0.26, entra: 0.06, sale: 0.22, wEntra: 22, wSale: 8, codo: 140 }, _stT = new THREE.Vector3(), _stU = new THREE.Vector3(), _stA = new THREE.Vector3(), _stP = new THREE.Vector3(), _stQ = new THREE.Quaternion();
+  const SITIO = { re: globalThis.__derechaVieja ? /^Gancho/ : DE_ARRIBA, max: 0.26, entra: 0.06, sale: 0.22, wEntra: 22, wSale: 8, codo: 140 }, _stT = new THREE.Vector3(), _stU = new THREE.Vector3(), _stA = new THREE.Vector3(), _stP = new THREE.Vector3(), _stQ = new THREE.Quaternion();
   const haceSitio = (dt, Q) => {
     const ST = char._sitio ||= { v: new THREE.Vector3(), obj: new THREE.Vector3() }, hip = B.mixamorigHips; if (!hip?.parent) return;
     if (Q) {
@@ -3860,18 +3882,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
   // la palma: a la altura de los nudillos —la media de donde arrancan los dedos, sin el pulgar, que arranca mucho más cerca de la muñeca—,
   // un poco hacia la palma. Antes era el centro de la palma, y la pelota quedaba en el hueco de la mano o, yendo hacia ella, en la punta
   // de un dedo)
-  const TACO = new Map();
-  const tacoLoc = (K, pal) => {
-    let T = TACO.get(K.h); if (T) return T;
-    const c0 = pal.c.dot(pal.d), raiz = K.h.children.filter(b => b.isBone).map(b => b.position.clone()), mx = Math.max(0, ...raiz.map(p => p.dot(pal.d)));
-    const nud = raiz.filter(p => p.dot(pal.d) > 0.6 * mx && p.dot(pal.d) > c0);
-    if (nud.length >= 2) {
-      T = nud.reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(nud.length);
-      const t1 = T.dot(pal.d); T.addScaledVector(pal.d, -0.08 * (t1 - c0));   // (con la pelota del juego y la mano en cuna, así la toca a la vez el taco de la palma y la base de los dedos —medido: a 1 mm—)
-    } else T = pal.c.clone().addScaledVector(pal.d, 0.75 * Math.max(0, pal.largo - c0));
-    T.addScaledVector(pal.n, pal.c.clone().sub(T).dot(pal.n));   // (en el plano de la palma)
-    TACO.set(K.h, T); return T;
-  };
+  const tacoLoc = (K, pal) => tacoDe(K.h, pal);   // (el taco de la palma: tacoDe, arriba, el mismo con que se mide cada golpe)
   const aPalma = (K, pal, bola, r) => {
     if (!pal) return bola;
     K.h.localToWorld(_pc.copy(tacoLoc(K, pal))); _pn.copy(pal.n).transformDirection(K.h.matrixWorld); K.h.getWorldPosition(_pw);

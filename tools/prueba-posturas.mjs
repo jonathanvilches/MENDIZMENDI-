@@ -41,6 +41,9 @@
 //   P20 la pelota, donde se dijo (26 dic 2026): al pegarle la máquina, la pelota está a más de 4 cm del sitio que el juego le había dicho al cuerpo —el de la
 //       cita— como mucho en 18 de cada 100 golpes. Pegaba en la imagen más cercana a la cita, y si esa caía antes, la pelota aún estaba hasta 12 cm más allá —uno de
 //       cada tres golpes, a más de 4—: la mano saltaba a por ella y se quedaba a medias (la cola de P17). FLAGS=__instanteTarde
+//   P25 la derecha y la izquierda, con el brazo de su gesto (27 dic 2026): plantado y con la pelota a la altura de su gesto —50-75 cm—, el codo a menos de 130° como
+//       mucho en 15 de cada 100 (su gesto lo lleva a 158°). El partido arrimaba la figura hasta meter la palma en el centro de la pelota y la mano se echaba 8-10 cm
+//       atrás para tocarla por fuera: cuatro de cada diez pegaban con el codo a menos de 130°. FLAGS=__manoCentro
 //   Y CADA GOLPE EN SU PROPIO CLIP, sin partido (C1-C3; 24 dic 2026, la revisión golpe a golpe):
 //   C1  el codo, igual con los dos brazos: un golpe y su espejo no se llevan más de 8° en el contacto (el brazo izquierdo mide 1,3 cm menos y pegaba bloqueado, a 176°)
 //   C2  el besagain no es el golpe alto: pega 15 cm o más por debajo y más abierto (desde el 23 dic eran el mismo, postura por postura)
@@ -253,6 +256,15 @@ const mal = [], cuenta = {}; for (const [k, f] of Object.entries(REG)) { const m
 { const cor = todos.filter(s => /^(Low|Cortada)/.test(s.imp.n) && s.imp.yB < 0.35 && s.imp.sp >= 2.5), enc = cor.filter(s => s.imp.codo < 125); cuenta.P24 = enc.length;
   if (cor.length >= 6 && enc.length > cor.length / 3) mal.push(`P24: en ${enc.length} de ${cor.length} golpes bajos a la carrera (pelota a menos de 35 cm) el codo va encogido, a menos de 125° (${enc.map(s => s.imp.codo.toFixed(0)).join(', ')}°)`);
   if (LOG) console.log(`bajos a la carrera, pelota a menos de 35 cm: ${cor.length}, con el codo a menos de 125°: ${enc.length}`); }
+// (P25: LA DERECHA Y LA IZQUIERDA, CON EL BRAZO DE SU GESTO —27 dic 2026, la revisión golpe a golpe—. De las derechas y las izquierdas dadas plantado —a menos de
+// 1,5 m/s— con la pelota a la altura de su gesto —de 50 a 75 cm del suelo—, las que la tocan con el codo a menos de 130°: como mucho 15 de cada 100; hacen falta 20.
+// Su gesto lleva el codo a 158°. Medido con el juego de antes: 36 de 95, 32 de 72, 26 de 61 y 65 de 139 —el 38-47 %; el codo, a 130° de mediana—: el partido arrimaba
+// la figura hasta meter el centro de la palma en el centro de la pelota y la mano, para tocarla por fuera, se echaba 8-10 cm atrás. Ahora la arrima hasta que la
+// palma la toca: 0 de 63. FLAGS=__manoCentro)
+{ const der = todos.filter(s => /^Hit/.test(s.imp.n) && s.imp.sp < 1.5 && s.imp.yB >= 0.5 && s.imp.yB <= 0.75), enc = der.filter(s => s.imp.codo < 130), md = der.map(s => s.imp.codo).sort((a, c) => a - c)[der.length >> 1]; cuenta.P25 = enc.length;
+  if (der.length < 20) mal.push(`P25: solo ${der.length} derechas e izquierdas plantadas con la pelota a la altura de su gesto: hacen falta 20`);
+  else if (enc.length > 0.15 * der.length) mal.push(`P25: en ${enc.length} de ${der.length} derechas e izquierdas plantadas, con la pelota a la altura de su gesto (50-75 cm), el codo va encogido, a menos de 130° (el codo, a ${md.toFixed(0)}° de mediana; su gesto lo lleva a 158°)`);
+  if (LOG) console.log(`derechas e izquierdas plantadas, pelota a 50-75 cm: ${der.length}, con el codo a menos de 130°: ${enc.length}, el codo a ${md?.toFixed(0)}° de mediana`); }
 // (P15: los bajos a la carrera, con el brazo estirado y la pelota aún lejos)
 { const corr = todos.filter(s => s.imp.yB < 0.45 && s.imp.sp >= 2.5), cortos = corr.filter(s => s.imp.codo >= 168 && s.imp.dist >= 0.25); cuenta.P15 = cortos.length;
   if (corr.length >= 8 && cortos.length > Math.max(1, 0.1 * corr.length)) mal.push(`P15: en ${cortos.length} de ${corr.length} golpes bajos a la carrera el brazo va estirado del todo y la palma se queda a ${(Math.min(...cortos.map(s => s.imp.dist)) * 100).toFixed(0)}-${(Math.max(...cortos.map(s => s.imp.dist)) * 100).toFixed(0)} cm de la pelota`);
