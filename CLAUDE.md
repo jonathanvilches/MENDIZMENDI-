@@ -45,6 +45,9 @@ Varias ventanas de Claude trabajan a la vez sobre este repositorio, todas en `ma
    app** (el autor, 21 dic 2026: «Tiene que ser todo igual en todas las versiones»): mismas leyendas, portada, icono, textos y
    créditos. Detrás de `__TIENDA__` solo va lo técnico (sin «Instalar», sin el móvil como mando, sin service worker, la
    envoltura nativa). Todo lo que se haga en Herri Pilota tiene que valer también allí:
+   - **Lo que se pide ahora es solo para Herri Pilota** (el autor, 28 dic 2026: «estos cambios que estamos haciendo actualmente solo valen para el
+     juego de pelota»). Un arreglo de aquí no se lleva a las pantallas propias de Herriz Herri (`src/hub/`) aunque tengan el mismo fallo: se le dice
+     al autor. Y en Herriz Herri solo hay un explorador, sin elegir personaje: los demás de `src/data/cast.js` son antiguos y no salen en el juego.
    - Nada con nombre, cara, voz o marca de una persona, club o patrocinador de verdad, ni en la web ni en la app: las leyendas son
      inventadas (`src/data/leyendas.js`) y una nueva va al final, con un id nuevo.
    - Nada que llame a servidores de fuera en la app (anuncios, estadísticas, cuentas): `nativo.js` y la política de privacidad
