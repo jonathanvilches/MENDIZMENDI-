@@ -1,4 +1,4 @@
-import{r as e}from"./encima-CeDd7642.js";import{l as t}from"./clave-CzAHpPRp.js";import{n}from"./html-DmBJBSBf.js";import{n as r}from"./i18n-ansNAY--.js";import{_ as i,m as a,p as o,r as s}from"./pelotariFig-B5jpbbiH.js";import{_ as c}from"./escudoImg-heKU4ddR.js";import{l,n as u}from"./liga-C3HH576L.js";import{abrirMando as d,dosListo as f,mandosConectados as p,rolDos as m,segundoMando as h}from"./mando-IwhSEii2.js";var g=e=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${e}</svg>`,_={movil:g(`<rect x="7" y="2.8" width="10" height="18.4" rx="2.4"/><path d="M11 17.6h2"/>`),dispositivo:g(`<rect x="3" y="4.6" width="18" height="11.6" rx="1.8"/><path d="M8.5 20h7M12 16.4V20"/>`),jugar:g(`<path d="M8 5.2v13.6L19 12z" fill="currentColor"/>`)},v=`
+import{r as e}from"./encima-CeDd7642.js";import{c as t}from"./clave-BOo4nygm.js";import{n}from"./html-DmBJBSBf.js";import{n as r}from"./i18n-Btt4ZZn5.js";import{_ as i,m as a,p as o,r as s}from"./pelotariFig-6QatG9Ff.js";import{_ as c}from"./escudoImg-heKU4ddR.js";import{l,n as u}from"./liga-DnvybcPD.js";import{abrirMando as d,dosListo as f,mandosConectados as p,rolDos as m,segundoMando as h}from"./mando-bQm0SqXV.js";var g=e=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${e}</svg>`,_={movil:g(`<rect x="7" y="2.8" width="10" height="18.4" rx="2.4"/><path d="M11 17.6h2"/>`),dispositivo:g(`<rect x="3" y="4.6" width="18" height="11.6" rx="1.8"/><path d="M8.5 20h7M12 16.4V20"/>`),jugar:g(`<path d="M8 5.2v13.6L19 12z" fill="currentColor"/>`)},v=`
 .sd-fondo{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;
   background:linear-gradient(101deg,rgba(40,104,255,.42) 0%,rgba(40,104,255,.2) 30%,rgba(40,104,255,.07) 49.9%,rgba(255,52,84,.07) 50.1%,rgba(255,52,84,.2) 70%,rgba(255,52,84,.42) 100%)}
 .sd-fondo::before{content:"";position:absolute;inset:-10% 0;background:linear-gradient(101deg,transparent calc(50% - 2px),rgba(255,255,255,.5) 50%,transparent calc(50% + 2px));
@@ -16,7 +16,7 @@ import{r as e}from"./encima-CeDd7642.js";import{l as t}from"./clave-CzAHpPRp.js"
 .sd-info{display:flex;flex-direction:column;align-items:flex-start;gap:clamp(5px,1.3vh,10px);min-width:0;flex:0 1 270px}
 .sd-j.dos .sd-info{align-items:flex-end;text-align:right}
 .sd-info em{padding:5px 14px;transform:skewX(-14deg);font:800 14px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;font-style:normal;white-space:nowrap}
-.sd-j.uno .sd-info em{background:#5c8dff;color:#08122e;transform-origin:left}
+.sd-j.uno .sd-info em{background:#7ba6ff;color:#040a1c;transform-origin:left}
 .sd-j.dos .sd-info em{background:#ff5a6a;color:#2a0509;transform-origin:right}
 .sd-info b{max-width:100%;font:400 var(--sd-nf)/.95 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;letter-spacing:.01em;color:#fff;white-space:nowrap;text-shadow:0 3px 18px rgba(8,2,24,.6)}
 .sd-info b[data-f="1"]{font-size:calc(var(--sd-nf) * .8)}.sd-info b[data-f="2"]{font-size:calc(var(--sd-nf) * .64)}.sd-info b[data-f="3"]{font-size:calc(var(--sd-nf) * .5)}.sd-info b[data-f="4"]{font-size:calc(var(--sd-nf) * .4)}
@@ -52,7 +52,7 @@ import{r as e}from"./encima-CeDd7642.js";import{l as t}from"./clave-CzAHpPRp.js"
 }
 /* (en el móvil tumbado, lo mismo en pequeño: caben los dos pelotaris, lo de cada uno y el centro sin tener que bajar) */
 @media (max-height:460px){
-  .sd-ring{--sd-h:clamp(140px,66vh,270px);--sd-nf:clamp(26px,9vh,36px)}.sd-info{flex-basis:170px;gap:5px}.sd-info em{font-size:12px;padding:4px 10px}
+  .sd-ring{--sd-h:clamp(140px,66vh,270px);--sd-nf:clamp(26px,9vh,36px)}.sd-info{flex-basis:170px;gap:5px}.sd-info em{font-size:13px;padding:4px 10px}
   .sd-bt{min-height:44px;padding:0 10px;font-size:15px;gap:7px}.sd-bt i{width:30px;height:30px}.sd-ops{max-height:calc(44px * 2 + 6px)}
   .sd-vs{font-size:clamp(46px,17vh,70px)}.sd-centro .sd-bt{width:min(100%,200px)}.sd-bt.go{min-height:50px;font-size:20px}.sd-est{font-size:13px}.sd-nota{font-size:13px}
 }
