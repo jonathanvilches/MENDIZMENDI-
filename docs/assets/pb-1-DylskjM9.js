@@ -1,1 +1,0 @@
-var e=new URL(`pb-1-BMOnPlUo.mp3`,import.meta.url).href;export{e as default};

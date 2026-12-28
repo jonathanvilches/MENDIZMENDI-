@@ -1,1 +1,0 @@
-var e=new URL(`n-partido-uxue-HEk0tSex.mp3`,import.meta.url).href;export{e as default};

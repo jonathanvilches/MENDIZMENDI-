@@ -1,1 +1,0 @@
-var e=new URL(`sal-1-DzwepVGP.mp3`,import.meta.url).href;export{e as default};

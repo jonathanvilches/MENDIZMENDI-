@@ -1,1 +1,0 @@
-var e=new URL(`n-partido-ekaitz-Dx7-wmMN.mp3`,import.meta.url).href;export{e as default};

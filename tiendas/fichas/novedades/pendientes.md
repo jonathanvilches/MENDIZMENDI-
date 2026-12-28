@@ -55,3 +55,4 @@ antes ya va dentro.
 - (publicación 230) La derecha y la izquierda pegan con el brazo largo, por delante del cuerpo (antes, muchas veces con el codo encogido).
 - (publicación 231) Varios perfiles en el mismo dispositivo: cada persona, con su partida. Y a la pelota baja a la carrera el pelotari dobla las rodillas en vez de tumbarse.
 - (publicación 232) Crea tu pelotari: elige su cara y el color de sus muñequeras y de sus zapatillas. Cada perfil, el suyo.
+- (publicación 233) «¿Quién juega?» enseña a cada perfil con su pelotari. En tu primer partido, el juego te dice cómo se saca. Tu pelotari tiene la misma cara en todas las pantallas. El juego baja muchas menos cosas la primera vez. Con el móvil en vertical, al acabar el partido se ven siempre los botones. El brazo ya no da tirones cuando le pegas a la pelota a última hora. (En la web, además: uno contra uno con el móvil de mando.)

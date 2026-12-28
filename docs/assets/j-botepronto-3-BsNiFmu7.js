@@ -1,1 +1,0 @@
-var e=new URL(`j-botepronto-3-BrKrW2n-.mp3`,import.meta.url).href;export{e as default};

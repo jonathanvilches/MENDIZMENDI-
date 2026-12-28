@@ -1,1 +1,0 @@
-var e=new URL(`n-partido-iker-CAx785UY.mp3`,import.meta.url).href;export{e as default};

@@ -1,1 +1,0 @@
-var e=new URL(`f-navarra-arena-k-B9O4-HIj.mp3`,import.meta.url).href;export{e as default};

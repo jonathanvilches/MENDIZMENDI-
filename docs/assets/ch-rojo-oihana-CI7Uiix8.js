@@ -1,1 +1,0 @@
-var e=new URL(`ch-rojo-oihana-1SC341UX.mp3`,import.meta.url).href;export{e as default};

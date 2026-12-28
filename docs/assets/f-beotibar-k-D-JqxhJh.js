@@ -1,1 +1,0 @@
-var e=new URL(`f-beotibar-k-CV_A9-7F.mp3`,import.meta.url).href;export{e as default};

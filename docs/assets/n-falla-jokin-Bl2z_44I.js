@@ -1,1 +1,0 @@
-var e=new URL(`n-falla-jokin-pcgiscSn.mp3`,import.meta.url).href;export{e as default};

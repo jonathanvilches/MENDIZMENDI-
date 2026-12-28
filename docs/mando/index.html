@@ -78,6 +78,9 @@ img { pointer-events: none; }
 #est i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--aviso); box-shadow: 0 0 0 4px rgba(242, 194, 48, .18); }
 #est.ok i { background: var(--ok); box-shadow: 0 0 0 4px rgba(62, 224, 122, .18); }
 #est b { font-weight: 900; color: #fff; }
+#est[data-jug="1"] b, #est[data-jug="2"] b { display: inline-block; padding: 5px 12px; border-radius: 6px; font-size: 16px; }
+#est[data-jug="1"] b { background: #5c8dff; color: #08122e; }
+#est[data-jug="2"] b { background: #ff5a6a; color: #2a0509; }
 /* la misión que sigues, como el recuadro de arriba a la izquierda del juego; al tocarla, todas */
 #qst { flex: 0 1 380px; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 14px 4px 4px; border-radius: 26px; border: 1px solid var(--borde); background: rgba(14, 10, 24, .66); color: #fff; text-align: left; touch-action: manipulation; }
 #qst img { width: 36px; height: 36px; flex: none; }
@@ -92,8 +95,11 @@ img { pointer-events: none; }
 #inst p, #instP p { margin: 4px 0 8px; color: var(--lila); font-size: 14px; line-height: 1.35; }
 #inst p + p { margin-top: -4px; color: #fff; }
 #inst p:empty { display: none; }
-#instP { position: fixed; z-index: 55; left: 50%; top: max(64px, calc(env(safe-area-inset-top) + 56px)); transform: translateX(-50%); width: min(560px, calc(100% - 32px)); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--rosa); background: rgba(30, 10, 64, .97); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+/* (EN SU SITIO, SIN PISAR NADA —27 dic 2026—: abajo, en la mitad izquierda, la del panel táctil; flotaba en medio y tapaba los botones de la derecha, «Revancha» en el
+   final del partido. Mientras se juega, la izquierda es la palanca: no sale. Y en vertical, donde no cabe sin tapar, espera a que se gire el móvil) */
+#instP { position: fixed; z-index: 55; left: max(8px, env(safe-area-inset-left)); right: calc(50% + 8px); bottom: max(8px, env(safe-area-inset-bottom)); max-height: calc(100% - 84px); overflow: auto; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--rosa); background: rgba(30, 10, 64, .97); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
 #instP p { margin-bottom: 0; }
+@media (orientation: portrait) { #instP { display: none; } }
 #instP .bts { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 12px; }
 #instP .big { min-height: 44px; padding: 8px 24px; font-size: 16px; }
 #mis { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 12px; padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: rgba(18, 5, 42, .97); }

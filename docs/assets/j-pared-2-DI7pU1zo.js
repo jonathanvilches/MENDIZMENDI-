@@ -1,1 +1,0 @@
-var e=new URL(`j-pared-2-dkcRR-9e.mp3`,import.meta.url).href;export{e as default};

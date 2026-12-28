@@ -1,1 +1,0 @@
-var e=new URL(`saque-3-45JhGPbX.mp3`,import.meta.url).href;export{e as default};

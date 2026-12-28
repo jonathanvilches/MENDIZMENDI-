@@ -1,1 +1,0 @@
-var e=new URL(`camp-parejas-BGCrjzj-.mp3`,import.meta.url).href;export{e as default};

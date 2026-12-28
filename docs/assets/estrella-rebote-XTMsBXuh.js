@@ -1,1 +1,0 @@
-var e=new URL(`estrella-rebote-U_M9kWox.mp3`,import.meta.url).href;export{e as default};

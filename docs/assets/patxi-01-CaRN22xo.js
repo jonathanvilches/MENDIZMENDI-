@@ -1,1 +1,0 @@
-var e=new URL(`patxi-01-Ddn4EGeC.mp3`,import.meta.url).href;export{e as default};

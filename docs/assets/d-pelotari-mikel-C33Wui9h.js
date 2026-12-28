@@ -1,1 +1,0 @@
-var e=new URL(`d-pelotari-mikel-CiMX1GDW.mp3`,import.meta.url).href;export{e as default};

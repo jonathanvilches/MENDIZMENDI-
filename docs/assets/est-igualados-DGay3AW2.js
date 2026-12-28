@@ -1,1 +1,0 @@
-var e=new URL(`est-igualados-CEf-czgm.mp3`,import.meta.url).href;export{e as default};

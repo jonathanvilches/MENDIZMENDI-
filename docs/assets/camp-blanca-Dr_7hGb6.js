@@ -1,1 +1,0 @@
-var e=new URL(`camp-blanca-CSkRy_nP.mp3`,import.meta.url).href;export{e as default};

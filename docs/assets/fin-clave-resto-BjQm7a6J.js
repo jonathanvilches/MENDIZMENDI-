@@ -1,1 +1,0 @@
-var e=new URL(`fin-clave-resto-Dwr20--Z.mp3`,import.meta.url).href;export{e as default};

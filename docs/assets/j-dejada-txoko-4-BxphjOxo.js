@@ -1,1 +1,0 @@
-var e=new URL(`j-dejada-txoko-4-PYk85gi5.mp3`,import.meta.url).href;export{e as default};
