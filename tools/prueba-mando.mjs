@@ -56,10 +56,13 @@ for (const [w, h, n] of [[844, 390, 'iphone'], [844, 340, 'iphone-safari'], [667
     // (y 14 imágenes desde el 28 dic: la palanca llega a su sitio poco a poco, y con cuatro, en la máquina cargada, se leía a medio camino: «a medias» daba 0,31)
     const dur = async (ms) => { await espera(ms); await cuadros(14); }; rt.renderer.render = () => {}; Ma.hud?.closePanel?.(); Ma.paused = false; if (g.phase === 'intro') g.start(); Ma.cere = null; g.autoplay = true; rt.active = false;
     for (let k = 0; k < 4000 && !(g.phase === 'rally' && g.rally?.turn === 'rival'); k++) rt.step(1 / 60, G, rt.input); g.autoplay = false; rt.active = true;
-    M.prueba(true); let s = 1; const env = (m) => M.prueba({ ...m, s: s++ });
+    M.prueba(true); let s = 1; const dicho = {};
+    // (como el móvil de verdad, que repite lo que tiene apretado sin parar —movil.js—: el juego suelta la palanca si pasa 1,5 s sin noticias —pad.js—, y mandándola
+    // una sola vez, con el ordenador cargado, se soltaba sola en mitad de la espera y «a tope» daba 0,00; 28 dic 2026, noche)
+    const env = (m) => { dicho[m.t + (m.i ?? '')] = m; M.prueba({ ...m, s: s++ }); }, repite = setInterval(() => { for (const m of Object.values(dicho)) if (m.t === 'ej' || m.d) M.prueba({ ...m, s: s++ }); }, 200);
     env({ t: 'ej', x: 0.5, y: 0 }); await dur(500); const a = Ma.readInput(); env({ t: 'ej', x: 1, y: 0 }); await dur(400); const b2 = Ma.readInput();
     env({ t: 'bt', i: 0, d: 1 }); env({ t: 'ej', x: 0.6, y: 0.5 }); await dur(450); const c = Ma.readInput(), carga = Ma.input.charge?.kind || null; env({ t: 'bt', i: 0, d: 0 }); await dur(80); const fin = !Ma.input.charge;
-    env({ t: 'ej', x: 0, y: 0 }); await dur(300); const d = Ma.readInput(); M.prueba(false); return { medio: a.mx, tope: b2.mx, mando: a.mando, aimX: c.aimX, aimY: c.aimY, aiming: c.aiming, carga, fin, quieto: d.mx }; });
+    env({ t: 'ej', x: 0, y: 0 }); await dur(300); const d = Ma.readInput(); clearInterval(repite); M.prueba(false); return { medio: a.mx, tope: b2.mx, mando: a.mando, aimX: c.aimX, aimY: c.aimY, aiming: c.aiming, carga, fin, quieto: d.mx }; });
   const M2 = (c, t) => { if (!c) mal.push('partido: ' + t); };
   M2(r.medio > 0.35 && r.medio < 0.65, `la palanca a medias mueve ${r.medio?.toFixed(2)} (tiene que andar a medias, no a tope)`); M2(r.tope > 0.9, `la palanca a tope mueve ${r.tope?.toFixed(2)}`); M2(Math.abs(r.quieto) < 0.01, 'soltada la palanca, sigue andando');
   M2(r.carga === 'hit' && r.aiming && r.fin, `GOLPE del móvil no carga y suelta (${r.carga}, ${r.aiming}, ${r.fin})`); M2(r.aimX > 0.7 && r.aimX < 0.95 && r.aimY > 0.55 && r.aimY < 0.85 && r.aimX > r.aimY, `apuntando con la palanca en (0,6, 0,5) sale (${r.aimX?.toFixed(2)}, ${r.aimY?.toFixed(2)}): tiene que ser lo mismo que con el joystick de la pantalla, (0,86, 0,72)`); M2(r.mando > 0, 'el partido no sabe que se juega con el móvil de mando');

@@ -71,3 +71,7 @@ antes ya va dentro.
 - (publicación 241) El reloj y los descansos que te quedan, juntos en un mismo bloque, en la pantalla y en el mando.
 - (publicación 242) Con el móvil como mando (en el ordenador) se llega a todo: Ajustes, «Tu pelotari», más opciones y el final del partido, sin tocar el ratón.
 - (publicación 242) La tecla Esc y el botón «Atrás» salen de todas las pantallas.
+- (publicación 243) En la web, «Contra un amigo»: un partido entre dos personas, cada una en su casa, con un enlace o un código (en la app no está: necesita internet).
+- (publicación 243) En los partidos entre dos, cada jugador se ve siempre en la pantalla, también cuando saca el otro.
+- (publicación 243) El juego ya no se reinicia solo en mitad de un campeonato; y si el dispositivo se queda sin memoria, vuelve al mismo campeonato.
+- (publicación 243) Los colores de tu pelotari, todos en una línea; y la portada, más limpia.
