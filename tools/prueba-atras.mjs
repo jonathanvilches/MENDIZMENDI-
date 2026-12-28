@@ -19,7 +19,7 @@ const entra = async (quieto = 1500) => { await p.goto(ANTES, { timeout: 60000 })
 const alMenu = async () => { await toca('.hp-jugar'); return espera('menú', 60000); };
 try {
   await entra(); if (!(await alMenu())) M('no se llega al menú');
-  for (const [n, sel] of [['ajustes', '[data-a=ajustes]'], ['partido libre', '[data-a=libre]'], ['retos', '[data-a=retos]'], ['entreno', '[data-a=entrenar]'], ['frontones', '[data-a=frontones]'], ['uno contra uno', '[data-a=dos]']]) {   // (A1 y, con seis seguidas, A5)
+  for (const [n, sel] of [['ajustes', '[data-a=ajustes]'], ['partido libre', '[data-a=libre]'], ['retos', '[data-a=retos]'], ['entreno', '[data-a=entrenar]'], ['frontones', '[data-a=frontones]'], ['uno contra uno', '[data-a=dos]'], ['tu pelotari', '[data-a=mio]']]) {   // (A1 y, con seis seguidas, A5)
     await toca('.pm-pant ' + sel); if (!(await espera('ventana', 20000))) { M(`A1 ${n}: no se abre`); continue; } await p.waitForTimeout(700); await atras(); if (!(await espera('menú'))) { M(`A1 desde «${n}», «atrás» no vuelve al menú`); await entra(); await alMenu(); } }
   await toca('.pm-pant [data-a=ajustes]'); await espera('ventana', 20000); await p.waitForTimeout(700); await atras(); if (!(await espera('menú'))) M('A2 el primero no vuelve al menú'); await atras(); if (!(await espera('portada'))) M('A2 el segundo no vuelve a la portada'); await atras(); await p.waitForTimeout(1500); if ((await donde()) !== 'fuera') M('A2 desde la portada, el tercero no sale del juego');
   // (A3: nada más verse la portada y con dos toques seguidos, y «atrás» cuando el menú ya se ha montado por detrás —28 dic 2026: se ponía «encima» sin verse y Ajustes no se

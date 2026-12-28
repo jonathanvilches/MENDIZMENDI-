@@ -13,8 +13,8 @@ const URL = process.env.URL || 'http://127.0.0.1:5190', FOTOS = process.env.FOTO
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const M = (t) => { mal.push(t); console.log('  MAL', t); };
 // (lo que se abre desde el menú. «Uno contra uno» y «Móvil como mando» no están en la app de las tiendas, pero esta prueba es de la web)
-const SITIOS = [['circuito', '[data-a=circuito]'], ['libre', '[data-a=libre]'], ['uno contra uno', '[data-a=dos]'], ['el rey de la pista', '[data-a=rey]'], ['retos', '[data-a=retos]'], ['entreno', '[data-a=entrenar]'], ['la colección', '[data-a=pelotaris]'], ['frontones', '[data-a=frontones]'],
-  ['pelota en casa', '[data-a=camara]'], ['tu perfil', '[data-a=perfil]'], ['ajustes', '[data-a=ajustes]'], ['leyendas', '[data-tab=leyendas]']];
+const SITIOS = [['circuito', '[data-a=circuito]'], ['libre', '[data-a=libre]'], ['uno contra uno', '[data-a=dos]'], ['el rey de la pista', '[data-a=rey]'], ['retos', '[data-a=retos]'], ['entreno', '[data-a=entrenar]'], ['tu pelotari', '[data-a=mio]'], ['la colección', '[data-a=pelotaris]'], ['frontones', '[data-a=frontones]'],
+  ['pelota en casa', '[data-a=camara]'], ['tu perfil', '[data-a=mio]', '[data-pf="0"]'], ['ajustes', '[data-a=ajustes]'], ['leyendas', '[data-tab=leyendas]']];
 const ATRAS = '.lg-root:not(.out) .pt-atras, .lg-root:not(.out) .pm-volver';
 
 for (const [nom, vw, vh, tactil] of [['movil', 844, 390, true], ['ordenador', 1280, 720, false]]) {
@@ -31,11 +31,12 @@ for (const [nom, vw, vh, tactil] of [['movil', 844, 390, true], ['ordenador', 12
   const espera = async (f, ms) => { const t = Date.now(); while (Date.now() - t < ms) { if (await f()) return true; await p.waitForTimeout(200); } return false; };
   const abreMenu = async () => { await p.goto(URL + '/?app=pilota', { timeout: 300000 }); await p.waitForSelector('.hp-jugar', { timeout: 300000 }); await p.waitForTimeout(2200); await toca('.hp-jugar'); const ok = await espera(enMenu, 90000); await p.waitForTimeout(1200); return ok; };
   if (!(await abreMenu())) { M(`V1 ${nom}: no se llega al menú`); await ctx.close(); continue; }
-  for (const [que, sel] of SITIOS) {
+  for (const [que, sel, luego] of SITIOS) {
     if (!(await enMenu()) && !(await abreMenu())) { M(`V2 ${nom}: no se puede volver al menú para abrir «${que}»`); break; }
     if (!sel.includes('data-tab')) { await p.evaluate(() => { if (!document.querySelector('.pm-pant [data-tab=jugar].on')) document.querySelector('.pm-pant [data-tab=jugar]')?.click(); }); await p.waitForTimeout(400); }
     if (!(await toca('.pm-pant ' + sel))) { M(`V1 ${nom}: «${que}» no está en el menú`); continue; }
     if (!(await espera(async () => !(await enMenu()), 15000))) { M(`V1 ${nom}: tocar «${que}» no abre nada`); continue; }
+    if (luego) { await p.waitForSelector('.lg-root:not(.out) ' + luego, { timeout: 15000 }).catch(() => { }); await p.waitForTimeout(500); if (!(await toca('.lg-root:not(.out) ' + luego))) M(`V1 ${nom}: «${que}» no tiene su pestaña`); }
     await p.waitForTimeout(1700); if (FOTOS) await p.screenshot({ path: `${FOTOS}/ida-${nom}-${que.replace(/\s+/g, '-')}.png` });
     const v = await p.evaluate(() => ({ tit: [...document.querySelectorAll('.lg-root:not(.out) h1, .lg-root:not(.out) h2')].filter(e => e.getClientRects().length).map(e => e.textContent.trim().slice(0, 34)).at(-1) || '', ancho: document.documentElement.scrollWidth - innerWidth }));
     if (!v.tit) M(`V1 ${nom}: «${que}» abre una pantalla sin título`); if (v.ancho > 1) M(`V3 ${nom}: «${que}» se sale de lado ${v.ancho} px`);

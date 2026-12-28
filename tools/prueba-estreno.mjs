@@ -63,7 +63,7 @@ for (const [nom, vw, vh, tactil] of [['ordenador', 1280, 720, false], ['movil', 
     console.log(`  menú: la carta grande dice «${menu.grande}»`);
 
     // (las cartas del menú son fotos ilustradas, cada una con un pelotari; donde el menú te enseña a ti es en «Tu perfil»)
-    if (await p.evaluate(() => { const e = document.querySelector('.pm-pant [data-a=perfil]'); e?.click(); return !!e; })) { await p.waitForTimeout(1800); if (!ley) await mira('tu perfil', '.pf-pant img, .lg-root:not(.out) .pf img'); await foto('2b-perfil'); await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('.lg-root:not(.out) .pf-pant'), null, { timeout: 10000 }).catch(() => {}); await p.waitForTimeout(900); }
+    if (await p.evaluate(() => { const e = document.querySelector('.pm-pant [data-a=mio]'); e?.click(); return !!e; })) { await p.waitForSelector('.lg-root:not(.out) [data-pf="0"]', { timeout: 20000 }).catch(() => { }); await p.evaluate(() => document.querySelector('.lg-root:not(.out) [data-pf="0"]')?.click()); await p.waitForTimeout(1800); if (!ley) await mira('tu perfil', '.pf-pant img, .lg-root:not(.out) .pf img'); await foto('2b-perfil'); await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('.lg-root:not(.out) .pf-pant'), null, { timeout: 10000 }).catch(() => {}); await p.waitForTimeout(900); }
     // E3: el partido libre, con su nombre, hasta la pantalla de antes de jugar
     if (!/partido libre/i.test(menu.libre)) M(`E3 ${nom}: en el menú no hay carta «Partido libre» («${menu.libre.slice(0, 40)}»)`);
     await toca('.pm-pant [data-a=libre]');

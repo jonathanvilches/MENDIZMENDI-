@@ -7,7 +7,8 @@
 // también»): el mismo modelo de la cancha, de la cabeza a los pies, que se gira con el dedo, está en reposo y se cambia en directo
 // (web/pelotari3d.js). Antes, la figura plana de la carta con una máscara de color encima, que solo cogía el centro de la muñequera, y las zapatillas en una
 // imagen aparte. Si el dispositivo no puede con el 3D, la figura plana, sin colores: lo elegido lo dicen los rótulos.
-// Se abre desde «¿Quién juega?» (web/pilotaPerfiles.js) y desde Ajustes. Sin cajas (regla 9): el pelotari a un lado y, al otro, tres filas separadas por aire;
+// Se abre desde la portada, desde el menú —arriba a la derecha, tu pelotari: allí, con las pestañas de tu perfil, game/perfil.js—, desde «Elige tu pelotari», desde
+// «¿Quién juega?» (web/pilotaPerfiles.js) y desde Ajustes. Sin cajas (regla 9): el pelotari a un lado y, al otro, tres filas separadas por aire;
 // lo que manda, su nombre, es el título (regla 7).
 import { ventanaEncima } from '../ui/encima.js';
 import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
@@ -21,7 +22,8 @@ import { COLORES, DETALLES, detallesElegidos, detallesTuyos, ponDetalle } from '
 const CSS = `
 /* (el pelotari, a la izquierda y a todo el alto de la pantalla; el título, sobre lo que se elige, para no pisarle la cabeza) */
 .tp{--fig:max(180px,30%);--hueco:clamp(16px,3vw,48px)}
-.tp .pt-top{display:grid;grid-template-columns:var(--fig) minmax(0,1fr);column-gap:var(--hueco);position:relative;z-index:1}
+.tp .pt-top{display:grid;grid-template-columns:var(--fig) minmax(0,1fr);column-gap:var(--hueco);position:relative;z-index:1}.tp .pt-top:has(.pt-der){grid-template-columns:var(--fig) minmax(0,1fr) auto}/* (el nombre, con aire para la tilde de «Iñigo», y sin pasar del alto del botón de volver: así las pestañas no se mueven al ir de una a otra) */
+.tp .pt-tit{gap:5px}.tp .pt-tit h2{font-size:clamp(20px,5.6vh,30px);line-height:1.4;margin-block:-.2em}
 .tp-medio{overflow:visible;display:grid;grid-template-columns:var(--fig) minmax(0,1fr);gap:var(--hueco);align-items:stretch;min-height:0}
 .tp-fig{position:relative;min-width:0;min-height:0;margin-top:calc(-1 * var(--sube,0px))}
 /* (el lienzo, algo más ancho que su columna: hasta donde empieza lo que se elige, para que al dar el golpe le quepan los brazos) */
@@ -53,16 +55,17 @@ const CSS = `
 @media (min-height:461px) and (min-width:561px){.tp-op{gap:clamp(12px,3.6vh,36px)}.tp-cols{justify-content:space-between}.tp-col{width:54px;height:54px}.tp-col i{width:42px;height:42px}}
 /* (en el móvil, las caras en una fila que se pasa con el dedo: así se ven a la vez el pelotari y las cuatro cosas que se eligen) */
 @media (max-height:460px),(max-width:560px){.tp-op{gap:6px;padding-bottom:2px}.tp-b{gap:2px}.tp-caras{display:flex;overflow-x:auto;overscroll-behavior:contain;scroll-snap-type:x proximity;scrollbar-width:none;padding:6px 4px 4px}.tp-cara{flex:0 0 58px;scroll-snap-align:center}.tp-cols{gap:0;justify-content:space-between}.tp-col{width:46px;height:46px}.tp-col i{width:34px;height:34px}}
-@media (max-width:560px){.tp .pt-top{display:flex}.tp-medio{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:8px}.tp-fila{grid-template-columns:minmax(0,1fr);row-gap:2px}.tp-fila .tp-h{display:flex}.tp-fila .tp-h small{margin:0}.tp-col{width:44px;height:44px}}
+@media (max-width:560px){.tp .pt-top{display:flex;flex-wrap:wrap}.tp .pt-der{width:100%}.tp-medio{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:8px}.tp-fila{grid-template-columns:minmax(0,1fr);row-gap:2px}.tp-fila .tp-h{display:flex}.tp-fila .tp-h small{margin:0}.tp-col{width:44px;height:44px}}
 `;
 const BOLA = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M5.5 7.5c4 1.5 9 1.5 13 0M5.5 16.5c4-1.5 9-1.5 13 0"/></svg>';
 let puesto = false;
 const css = () => { if (puesto) return; puesto = true; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); };
-/** Abre «Tu pelotari». Devuelve una promesa que se cumple al cerrarla. */
-export function abrirTuPelotari() {
+/** Abre «Tu pelotari». Devuelve una promesa que se cumple al cerrarla: con '' o, si se toca otra de sus pestañas, con la que es. der: las pestañas (game/perfil.js, pestanasTuyo); puntos: lo que
+ *  se lee sobre el nombre —tu media y tu nivel—, que puede cambiar con la cara */
+export function abrirTuPelotari({ der = '', puntos = null } = {}) {
   css();
   const eu = isEU(), T = (es, e) => (eu ? e : es);
-  const r = lgPanel(`${ptCabecera({ a: 'cerrar', atras: T('Volver', 'Itzuli'), kicker: T('Tu pelotari', 'Zure pilotaria'), titulo: '<span class="tp-nom"></span>' })}
+  const r = lgPanel(`${ptCabecera({ a: 'cerrar', atras: T('Volver', 'Itzuli'), kicker: T('Tu pelotari', 'Zure pilotaria'), titulo: '<span class="tp-nom"></span>', der })}
     <div class="pt-medio tp-medio">
       <div class="tp-fig carga"><div class="tp-3d" role="img" aria-label="${T('Tu pelotari, entero, con lo que has elegido', 'Zure pilotaria, osorik, aukeratutakoarekin')}"></div><span class="tp-carga" aria-hidden="true">${BOLA}</span></div>
       <div class="tp-op">
@@ -80,7 +83,7 @@ export function abrirTuPelotari() {
   const nombre = (c) => (eu ? c.eu : c.es);
   const pinta = () => {
     const id = tuAspectoId(), D = detallesElegidos();
-    nom.textContent = nombreTuyo();
+    nom.textContent = nombreTuyo(); if (puntos) $('.pt-tit small').textContent = puntos();
     $('[data-h=cara]').innerHTML = `<b>${T('Cara', 'Aurpegia')}</b><small>${esc(PLANTILLA.find(p => p.id === id)?.name || '')}</small>`;
     caras.innerHTML = PLANTILLA.filter(p => figuraDeId(p.id)).map(p => `<button type="button" class="tp-cara" role="radio" aria-checked="${p.id === id}" data-cara="${p.id}"><i style="background-image:url('${figuraDeId(p.id)}')"></i><span>${esc(p.name)}</span></button>`).join('');
     for (const cual of DETALLES) {
@@ -94,11 +97,12 @@ export function abrirTuPelotari() {
   const sube = () => { const m = $('.tp-medio').getBoundingClientRect(), t = $('.pt-top').getBoundingClientRect(); fig.style.setProperty('--sube', innerWidth > 560 ? `${Math.max(0, m.top - t.top)}px` : '0px'); };
   sube(); addEventListener('resize', sube);
   return new Promise((res) => {
-    const cierra = () => { removeEventListener('keydown', tecla, true); removeEventListener('resize', sube); cerrada = true; visor?.suelta(); visor = null; lgFuera(r); document.dispatchEvent(new CustomEvent('hp-perfil')); res(); };
+    const cierra = (que = '') => { removeEventListener('keydown', tecla, true); removeEventListener('resize', sube); cerrada = true; visor?.suelta(); visor = null; lgFuera(r); document.dispatchEvent(new CustomEvent('hp-perfil')); res(que); };
     const tecla = (e) => { if (ventanaEncima() !== r) return; if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); cierra(); } };
     addEventListener('keydown', tecla, true);
     r.addEventListener('click', (e) => {
       if (e.target.closest('[data-a="cerrar"]')) { cierra(); return; }
+      { const p = e.target.closest('[data-pf]'); if (p) { if (p.dataset.pf !== 'tu') cierra(p.dataset.pf); return; } }
       const c = e.target.closest('[data-cara]'), k = e.target.closest('[data-col]'); let foco = '';
       // (la cara: el de la plantilla que eres tú —ui/pelotariFig.js, tuAspectoId— y, en los partidos, con su modelo —pelota/estiloPelotari.js, 'aspecto'—)
       if (c) { const P = profile(); (P.settings ||= {}).pelotari10 = c.dataset.cara; saveProfile(); ponVisor(); foco = `[data-cara="${c.dataset.cara}"]`; }
