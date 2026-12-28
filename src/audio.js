@@ -326,6 +326,7 @@ export class Sound {
   startMusic() {
     this.mood = this.mood || 'explore'; this.musCur = this.mood;
     this.musicTimer = setInterval(() => this.musicTick(), 250);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.musicTick(); });   // (al esconderse la página, ya: el móvil puede parar los relojes antes del siguiente cuarto de segundo)
   }
   // cada cuarto de segundo, la canción que toca; al pasar a sin música o al volver, el bus se funde
   musicTick() {

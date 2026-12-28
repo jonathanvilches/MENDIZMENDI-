@@ -836,7 +836,7 @@ function fichaList(T, m) {
   return [{ id: 'you', name: yp.name, town: yp.town, side: 'you', role: 'mano', you: true, stats: tusStats(T), record: { txapelas: T.txapelas || 0, nivel: tuPelotari().n, partidos: tuPelotari().partidos } }, { id: 'rival', name: rv.name, town: rv.town, stats: statsOf(rv), side: 'rival', role: 'mano', temporadas: tp(rv.name) }];
 }
 /** La media de un pelotari del torneo en su carta: la tuya sube con cada txapela; la de los rivales, con su nivel */
-export const youBonus = (T) => Math.min(20, 2 + (T?.txapelas || 0) * 2);
+export const youBonus = (T) => Math.min(20, (T?.txapelas || 0) * 2);   // (sin txapelas, tu media es la de tu carta en todas partes: el menú, el perfil y el partido; 28 dic 2026)
 
 // ---------------------------------------------------------------- tu pelotari en el campeonato
 // Como elegir equipo en el FIFA: antes de la primera ronda se elige con qué pelotari juegas el campeonato entero: el tuyo

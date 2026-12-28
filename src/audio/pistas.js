@@ -94,6 +94,10 @@ export class Musica {
   // (si la del arranque no es la que toca ahora —se abrió en otra pantalla o con la música quitada—, calla)
   prepara(ns) { for (const n of ns) this.pista(n); for (const p of Object.values(this.P)) if (p.previa && p !== this.cur && !p.a.paused) { p.a.pause(); p.estado = 'nada'; } }
   quiere(n) {
+    // (LA DEL ARRANQUE, SI NO ES LA QUE TOCA, CALLA —28 dic 2026, tools/prueba-interrumpe.mjs, N2—. La página pone la música del menú nada más abrir y el juego la recoge
+    // cuando la pide; si pide otra —Herri Pilota abierta desde la página de los dos juegos: allí suena la de Herriz Herri—, nadie la recogía y seguía sonando debajo de la
+    // otra todo el partido, y con el juego en segundo plano. Se recoge igual, para tenerla a mano, y se para)
+    { const pre = window.__sonido?.musica; if (pre && !pre.tomada && n && n !== pre.n) { const q = this.pista(pre.n); pre.tomada = true; if (!pre.a.paused) pre.a.pause(); if (q) q.estado = 'nada'; } }
     const p = n ? this.pista(n) : null, t = this.ctx.currentTime;
     // (si el iPhone la ha parado por su cuenta —una llamada, un vídeo, la app de fondo, la memoria— seguía apuntada como
     // «suena» y no se volvía a pedir: la música se quedaba muda el resto de la partida. Ahora se vuelve a pedir; si falta
@@ -106,7 +110,9 @@ export class Musica {
     }
   }
   // (con la página escondida o la música quitada en Ajustes, calla y luego sigue donde iba)
-  pausa(si) { this.calla = si; const p = this.cur; if (!p || p.estado === 'fallo') return; if (si) { if (!p.a.paused) p.a.pause(); if (p.estado !== 'espera') p.estado = 'nada'; } else if (p.estado === 'nada') this.suena(p); }
+  // (y todas, no solo la de ahora: la anterior, que se iba apagando, seguía sonando con la página escondida; 28 dic 2026, tools/prueba-interrumpe.mjs, N2)
+  pausa(si) { this.calla = si; const p = this.cur; if (si) for (const q of Object.values(this.P)) if (q !== p && !q.a.paused) { q.a.pause(); if (q.estado !== 'fallo') q.estado = 'nada'; }
+    if (!p || p.estado === 'fallo') return; if (si) { if (!p.a.paused) p.a.pause(); if (p.estado !== 'espera') p.estado = 'nada'; } else if (p.estado === 'nada') this.suena(p); }
   /** Al arrancar (src/audio.js, init): la del menú, la primera en bajarse; suena en cuanto se pueda */
   // (si ya sonaba desde el arranque, sigue a su volumen, sin bajar y volver a subir)
   arranca(n) { const p = this.pista(n); if (p) { this.cur = p; if (p.previa && p.estado === 'suena') { p.g.gain.value = VOL[n] || 0.4; return; } p.g.gain.value = 0; p.g.gain.setTargetAtTime(VOL[n] || 0.4, this.ctx.currentTime, 0.5); this.suena(p); } }

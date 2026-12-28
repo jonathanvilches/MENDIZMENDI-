@@ -8,6 +8,16 @@
      un iPhone 12 a 14; WebKit 301108) mientras la página no sea más alta que la pantalla, y abajo queda una franja vacía.
      Con la página tan alta como la pantalla entera, iOS le da la pantalla entera. Se mide con el tamaño de la pantalla,
      que en el iPhone no cambia al girarlo (en el iPad la ventana puede ser menor que la pantalla: allí no se toca) -->
+<!-- (SI EL NAVEGADOR NO DEJA GUARDAR, SE JUEGA IGUAL; 28 dic 2026, la auditoría. Con las cookies bloqueadas, Safari y otros no dejan ni mirar localStorage: el juego se
+     paraba al arrancar con «No se ha podido cargar». Aquí, lo primero de todo, se pone uno de mentira que dura lo que la página; la portada lo avisa —src/web/pilota.js—.
+     tools/prueba-interrumpe.mjs, N4) -->
+<script id="almacen">(function () {
+  function Almacen() { }
+  var P = Almacen.prototype, tiene = Object.prototype.hasOwnProperty, pon = function (n, d) { d.configurable = true; Object.defineProperty(P, n, d); };
+  pon('getItem', { value: function (k) { return tiene.call(this, k) ? this[k] : null; } }); pon('setItem', { value: function (k, v) { this[k] = String(v); } }); pon('removeItem', { value: function (k) { delete this[k]; } });
+  pon('clear', { value: function () { for (var k in this) delete this[k]; } }); pon('key', { value: function (i) { var K = Object.keys(this); return i < K.length ? K[i] : null; } }); pon('length', { get: function () { return Object.keys(this).length; } });
+  ['localStorage', 'sessionStorage'].forEach(function (n) { try { window[n].getItem('x'); } catch (e) { try { Object.defineProperty(window, n, { configurable: true, value: new Almacen() }); if (n === 'localStorage') window.__sinAlmacen = true; } catch (x) { } } });
+})();</script>
 <script id="alto-app">(function () {
   if (navigator.standalone !== true || !/iPhone|iPod/.test(navigator.userAgent)) return;
   var d = document.documentElement, mq = matchMedia('(orientation: landscape)');

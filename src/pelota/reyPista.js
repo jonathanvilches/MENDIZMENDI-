@@ -17,7 +17,7 @@ export class ReyPista {
   /** tu: { nombre, stats }; rivales: [{ nombre, stats, girl }], el primero ya en la cancha contigo; meta: las coronas del que gana. */
   constructor({ tu, rivales, meta = CORONAS.normal, rnd = Math.random }) {
     this.meta = Math.max(1, meta | 0); this.rnd = rnd;
-    this.jugadores = [{ ...tu, yo: true }, ...rivales.map(r => ({ ...r, yo: false }))].map((j, i) => ({ ...j, i, media: pelotariRating(j.stats || {}, j.yo ? '' : j.nombre, j.yo ? 2 : 0).ovr }));
+    this.jugadores = [{ ...tu, yo: true }, ...rivales.map(r => ({ ...r, yo: false }))].map((j, i) => ({ ...j, i, media: pelotariRating(j.stats || {}, j.yo ? '' : j.nombre, 0).ovr }));
     this.coronas = this.jugadores.map(() => 0);
     this.rival = 1;                                            // (quién juega contra ti, o quién es el rey cuando vuelvas)
     this.fila = this.jugadores.slice(2).map(j => j.i);         // (los que esperan, por orden)

@@ -56,6 +56,8 @@ const CSS = `
 .pcam.fuera{opacity:0}.pcam.fuera .pcam-v{pointer-events:none}
 .pcam-msg{max-width:min(300px,60vw);padding:6px 10px;border-radius:10px;background:rgba(13,6,32,.8);font:700 12px/1.25 var(--pel-font,'MZ Texto'),sans-serif;color:#fff}
 .pcam-msg:empty{display:none}
+/* (sin cámara: solo el aviso, debajo de los botones de arriba, que vuelven a su sitio) */
+.pcam.sin{top:calc(env(safe-area-inset-top,0px) + 66px)}.pcam.sin .pcam-v{display:none}
 .pel-root.con-camara .pel-stick,.pel-root.con-camara .pel-stickhint{display:none}
 .pcam.cal{left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translateX(-50%);z-index:7;align-items:center}
 .pcam.cal .pcam-v{width:min(46vw,calc((100dvh - 150px) * 4 / 3),480px);border-color:rgba(255,255,255,.8)}
@@ -170,8 +172,9 @@ export class CamaraCuerpo {
       this.bucle();
     } catch (e) {
       console.warn('pelota con la cámara', e);
-      this.fallo = true; this.video.remove(); this.di(T('Sin cámara: juega con los botones', 'Kamerarik gabe: jokatu botoiekin'));
-      setTimeout(() => this.box.classList.add('fuera'), 4000);
+      this.fallo = true; this.video.remove(); this.box.classList.add('sin'); this.di(e?.name === 'NotAllowedError' ? T('Sin permiso para la cámara: juega con los botones', 'Kamerarako baimenik gabe: jokatu botoiekin') : T('Sin cámara: juega con los botones', 'Kamerarik gabe: jokatu botoiekin'));
+      setTimeout(() => this.box.classList.add('fuera'), 6000);
+      this.onFallo?.();   // (y el partido, a uno normal: la palanca, los botones y la cámara de siempre; match.js, sinCamara)
     }
   }
   // el trabajador con el detector (public/ar/cuerpo-worker.js): true cuando está listo; false si no se puede

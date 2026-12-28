@@ -42,6 +42,15 @@ const LISTA = {
     ['gancho', 'hit', 90, 'Ganchoa', 'Pilota altu dagoela, botea baino lehen'], ['rebote', 'hit', 0, 'Errebotera', 'Indar osoz eta une egokian'],
     ['super', 'super', null, 'Super kolpea', 'Zure izenaren barra beteta: MAX arte'], ['esprint', 'sprint', null, 'Esprinta', 'Azkarrago zoaz, baina nekatzen zaitu']],
 };
+// (CON LA CÁMARA —28 dic 2026, la auditoría—: lo mismo, pero con el gesto en vez del botón. Antes era un párrafo de diez líneas en la pantalla de antes de jugar —en el
+// móvil dejaba «¡A jugar!» fuera de la pantalla— y la guía de «Cómo se golpea» enseñaba los botones, que con la cámara no se usan)
+const CASA = {
+  es: [['esprint', 'sprint', 'Correr', 'Trota en el sitio'], ['apuntar', 'hit', 'Apuntar', 'A la izquierda, a la pared; a la derecha, al ancho'], ['dos', 'hit', 'Dos paredes', 'Acaba muy a la izquierda'],
+    ['rebote', 'hit', 'Largo', 'Golpea más despacio'], ['cortada', 'cut', 'Cortada', 'Golpea muy rápido'], ['dejada', 'drop', 'Dejada', 'La mano baja y el gesto corto']],
+  eu: [['esprint', 'sprint', 'Korri', 'Egin trote tokian'], ['apuntar', 'hit', 'Zuzendu', 'Ezkerrera, paretara; eskuinera, zabalera'], ['dos', 'hit', 'Bi pareta', 'Amaitu oso ezkerrean'],
+    ['rebote', 'hit', 'Luzea', 'Jo motelago'], ['cortada', 'cut', 'Cortada', 'Jo oso azkar'], ['dejada', 'drop', 'Utzia', 'Eskua behean eta ibilbide laburra']],
+};
+export const casaCorto = (eu) => (eu ? 'Zutik, bi metrora eta besoak agerian. Korri egiteko, egin trote tokian.' : 'De pie, a dos metros y con los brazos a la vista. Para correr, trota en el sitio.');
 const TITULO = { es: 'Cómo se golpea', eu: 'Nola jo pilota' }, HECHO = { es: 'Entendido', eu: 'Ulertuta' };
 export const guiaTitulo = (eu) => TITULO[eu ? 'eu' : 'es'], guiaHecho = (eu) => HECHO[eu ? 'eu' : 'es'];
 // (el joystick: su aro y la palanca empujada hacia donde toca; con el teclado, las flechas)
@@ -51,13 +60,14 @@ const palanca = (d, touch) => { if (d == null) return ''; const a = (d === 'x' ?
   return `<svg class="gg-joy" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15"/>${d === 'x' ? '<path d="M17 4.500l3 3.400h-6zM17 29.500l3-3.400h-6zM4.500 17l3.400-3v6zM29.500 17l-3.400-3v6z"/><circle class="k" cx="17" cy="17" r="6"/>' : `<circle class="k" cx="${n1(17 + Math.sin(a) * 9)}" cy="${n1(17 - Math.cos(a) * 9)}" r="7"/>`}</svg>`; };
 const TECLA = { hit: 'J', cut: 'L', drop: 'K', sprint: '⇧', super: 'J' };
 /** Las diez tarjetas. t: los textos del partido (rules.js: el nombre de cada botón); touch: botones y joystick, o teclas */
-export function guiaHtml(t, { eu = false, touch = true } = {}) {
+export function guiaHtml(t, { eu = false, touch = true, casa = false } = {}) {
+  if (casa) return `<div class="gg gg-casa">${CASA[eu ? 'eu' : 'es'].map(([d, b, n, q]) => `<div class="gg-c gg-${b}"><svg class="gg-d" viewBox="27 3 106 101" aria-hidden="true">${CANCHA}${DIBUJO[d]}</svg><b>${n}</b><small>${q}</small></div>`).join('')}</div>`;
   const nom = { hit: t?.hit || 'GOLPE', cut: t?.cut || 'CORTADA', drop: t?.drop || 'DEJADA', sprint: t?.sprint || 'ESPRINT', super: `★ ${t?.superBtn || 'SÚPER'}` };
   return `<div class="gg">${LISTA[eu ? 'eu' : 'es'].map(([d, b, j, n, q]) => `<div class="gg-c gg-${b}"><svg class="gg-d" viewBox="27 3 106 101" aria-hidden="true">${CANCHA}${DIBUJO[d]}</svg>
     <span class="gg-m">${touch ? `<i class="gg-b">${nom[b]}</i>` : `<kbd class="gg-k">${TECLA[b]}</kbd>`}${palanca(j, touch)}</span><b>${n}</b><small>${q}</small></div>`).join('')}</div>`;
 }
 export const cssGuia = `
-.gg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px 12px;text-align:center}
+.gg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px 12px;text-align:center}.gg.gg-casa{grid-template-columns:repeat(3,minmax(0,1fr))}
 .gg-c{--gc:#ff4f9d;display:flex;flex-direction:column;align-items:center;min-width:0}.gg-cut{--gc:#25dcc0}.gg-drop{--gc:#5a8cff}.gg-sprint{--gc:#ffc93c}.gg-super{--gc:#ffd23c}
 .gg-d{display:block;width:100%;max-width:190px;height:auto}
 .gg-c b{font:800 var(--fs-md,18px)/1.1 var(--f-cond,'MZ Texto'),sans-serif;letter-spacing:.02em;color:#fff}
@@ -73,7 +83,7 @@ export const cssGuia = `
 .gg-bote{fill:color-mix(in srgb,var(--gc) 22%,transparent);stroke:var(--gc);stroke-width:1.2}.gg-bola{fill:#f3e2c0;stroke:#3a2010;stroke-width:.7}.gg-sombra{fill:rgba(0,0,0,.35)}
 .gg-d .gg-piernas{stroke:#fff;stroke-linecap:butt}.gg-d .gg-torso{stroke:#3f7bff}.gg-cabeza{fill:#8a5a3a}.gg-d .gg-luz{stroke:#ffd23c;stroke-opacity:.35;stroke-width:8}.gg-d .gg-star{fill:#ffd23c;stroke:#7a4a00;stroke-width:.6}
 .gg-d .gg-paso{stroke:var(--gc);stroke-width:2.6;stroke-dasharray:6 5}.gg-d .gg-flecha{stroke:var(--gc);stroke-width:2.8}
-@media (max-width:719px){.gg{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px}.gg-d{max-width:170px}}
+@media (max-width:719px){.gg,.gg.gg-casa{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px}.gg-d{max-width:170px}}
 @media (max-height:460px) and (min-width:640px){.gg{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px 10px}.gg-d{max-width:76px}.gg-c b{font-size:16px}.gg-m{min-height:24px;margin:-1px 0 3px}.gg-b{padding:5px 8px}.gg-joy{width:22px;height:22px}.gg-c small{margin-top:1px;line-height:1.15}}
 @media (min-width:1100px) and (min-height:600px){.gg{gap:18px 16px}.gg-c b{font-size:21px}.gg-c small{font-size:15px}.gg-b{font-size:13px}}
 .con-guia .pel-card{width:min(1080px,100%);max-width:none}.con-guia .pz-cab{padding:0 0 8px;border:0;background:none}.pel-root .con-guia .pz-tit{font-size:clamp(22px,3.4vw,34px);margin:0}`;
