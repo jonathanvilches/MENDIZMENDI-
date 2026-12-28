@@ -2094,7 +2094,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     // los colores, como en los frontones: viste de colorado quien debutó antes y el otro de azul. Tú empiezas de
     // debutante: cada campeonato que acabas es una temporada más
     const { colors: col0, seasons } = coloresPartido(rivName, level, pairs?.rivalMate?.name, pairs?.partner?.name);
-    // (con el pelotari nuevo, a prueba en Herri Pilota, la camiseta que elegiste con él; el rival, la otra: estiloPelotari.js)
+    // (en Herri Pilota, la tuya es la azul y la del rival, la roja: estiloPelotari.js, colorNuevo)
     const colors = estiloElegido() === 'nuevo' ? (c => ({ ...col0, you: c, rival: c === 'rojo' ? 'azul' : 'rojo' }))(colorNuevo()) : col0;
     const MODEL = { azul: 'pelotari', rojo: 'pelotari_rojo' }, youModel = MODEL[colors.you], rivModel = MODEL[colors.rival];
     // (el marcador del frontis: los azules a la izquierda y los colorados a la derecha)

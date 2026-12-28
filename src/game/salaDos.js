@@ -44,7 +44,7 @@ const CSS = `
 .sd-info{display:flex;flex-direction:column;align-items:flex-start;gap:clamp(5px,1.3vh,10px);min-width:0;flex:0 1 270px}
 .sd-j.dos .sd-info{align-items:flex-end;text-align:right}
 .sd-info em{padding:5px 14px;transform:skewX(-14deg);font:800 14px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;font-style:normal;white-space:nowrap}
-.sd-j.uno .sd-info em{background:#5c8dff;color:#08122e;transform-origin:left}
+.sd-j.uno .sd-info em{background:#7ba6ff;color:#040a1c;transform-origin:left}
 .sd-j.dos .sd-info em{background:#ff5a6a;color:#2a0509;transform-origin:right}
 .sd-info b{max-width:100%;font:400 var(--sd-nf)/.95 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;letter-spacing:.01em;color:#fff;white-space:nowrap;text-shadow:0 3px 18px rgba(8,2,24,.6)}
 .sd-info b[data-f="1"]{font-size:calc(var(--sd-nf) * .8)}.sd-info b[data-f="2"]{font-size:calc(var(--sd-nf) * .64)}.sd-info b[data-f="3"]{font-size:calc(var(--sd-nf) * .5)}.sd-info b[data-f="4"]{font-size:calc(var(--sd-nf) * .4)}
@@ -80,7 +80,7 @@ const CSS = `
 }
 /* (en el móvil tumbado, lo mismo en pequeño: caben los dos pelotaris, lo de cada uno y el centro sin tener que bajar) */
 @media (max-height:460px){
-  .sd-ring{--sd-h:clamp(140px,66vh,270px);--sd-nf:clamp(26px,9vh,36px)}.sd-info{flex-basis:170px;gap:5px}.sd-info em{font-size:12px;padding:4px 10px}
+  .sd-ring{--sd-h:clamp(140px,66vh,270px);--sd-nf:clamp(26px,9vh,36px)}.sd-info{flex-basis:170px;gap:5px}.sd-info em{font-size:13px;padding:4px 10px}
   .sd-bt{min-height:44px;padding:0 10px;font-size:15px;gap:7px}.sd-bt i{width:30px;height:30px}.sd-ops{max-height:calc(44px * 2 + 6px)}
   .sd-vs{font-size:clamp(46px,17vh,70px)}.sd-centro .sd-bt{width:min(100%,200px)}.sd-bt.go{min-height:50px;font-size:20px}.sd-est{font-size:13px}.sd-nota{font-size:13px}
 }

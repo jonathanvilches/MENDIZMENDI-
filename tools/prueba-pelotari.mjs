@@ -45,7 +45,6 @@ for (const [nom, vw, vh, dedo] of [['ordenador', 1280, 720, false], ['móvil', 8
   { const G = await guardado(); let A = {}, J = {}; try { A = JSON.parse(G[M + 'perfil-v1']); J = JSON.parse(G[M + 'p2-perfil-v1']); } catch (e) { /* se dice abajo */ }
     if (J.settings?.pelotari10 !== 'unai' || J.settings?.munecas !== 'rojo' || J.settings?.zapas !== 'amarillo') falla(`T2: lo elegido no se ha guardado en el perfil que juega: ${JSON.stringify(J.settings)}`);
     if (A.settings?.pelotari10 || A.settings?.munecas || A.settings?.zapas || A.name !== 'Ane') falla(`T2: lo del otro perfil ha cambiado: ${JSON.stringify(A).slice(0, 160)}`);
-    if (G[M + 'p2-pelotaris-nuevo-tuyo'] !== 'aspecto' || G[M + 'pelotaris-nuevo-tuyo']) falla(`T2: «salgo con mi cara» no se ha guardado solo para el que juega (${G[M + 'p2-pelotaris-nuevo-tuyo']} / ${G[M + 'pelotaris-nuevo-tuyo']})`);
     const v = await p.evaluate(() => { const im = document.querySelector('.tp-figura img'), mu = document.querySelector('.tp-mu'), cs = getComputedStyle(mu), r = im.getBoundingClientRect();
       return { src: im.getAttribute('src') || '', carga: im.complete && im.naturalWidth > 0, alto: r.height, mu: !mu.hidden && cs.display !== 'none', fondo: cs.backgroundColor, mascara: (cs.maskImage || cs.webkitMaskImage || 'none') !== 'none', mezcla: cs.mixBlendMode,
         rot: [...document.querySelectorAll('.tp-h small')].map(e => e.textContent), nom: document.querySelector('.tp-nom')?.textContent || '',

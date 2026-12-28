@@ -27,6 +27,9 @@ export const TEXTOS = () => {
     if (apagado || op < 0.55 || letra[3] < 0.3) { cuenta.apagados++; continue; }
     // (el primer renglón de su texto, entero dentro de la pantalla)
     rg.selectNodeContents(nodos[0]); const R = [...rg.getClientRects()].find(r => r.width >= 6 && r.height >= 6 && r.left >= 0 && r.top >= 0 && r.right <= W && r.bottom <= H); if (!R) continue;
+    // (el nombre a medio salir en el borde de una fila que sigue —el degradado que dice «hay más»: ep2-fila—: se difumina a propósito; al deslizar se lee entero)
+    { let difumina = false; for (let n = e.parentElement; n && n !== document.body && !difumina; n = n.parentElement) { if (n.scrollWidth <= n.clientWidth + 1) continue; const c = getComputedStyle(n), g = String(c.maskImage && c.maskImage !== 'none' ? c.maskImage : c.webkitMaskImage || ''); if (!/linear-gradient\(90deg/.test(g)) continue; const q = n.getBoundingClientRect(); difumina = R.right > q.right - 28 || (R.left < q.left + 28 && /^linear-gradient\(90deg, rgba\(0, 0, 0, 0\)/.test(g)); }
+      if (difumina) { cuenta.apagados++; continue; } }
     // (de verdad a la vista: lo que hay en su centro es él o algo suyo; si lo tapa otra cosa —una ventana encima—, no cuenta)
     { const t = document.elementFromPoint(R.left + R.width / 2, R.top + R.height / 2); if (t && t !== e && !e.contains(t) && !t.contains(e)) { cuenta.tapados++; continue; } }
     const tam = parseFloat(cs.fontSize), gorda = +cs.fontWeight >= 700;

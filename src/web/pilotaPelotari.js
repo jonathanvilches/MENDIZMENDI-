@@ -13,7 +13,7 @@ import { ptCabecera } from '../ui/pantalla.js';
 import { isEU } from '../i18n.js';
 import { profile, saveProfile } from '../game/profile.js';
 import { PLANTILLA, tuAspectoId, nombreTuyo } from '../ui/pelotariFig.js';
-import { figuraDeId, munecasDeId, ponModoTuyo } from '../pelota/estiloPelotari.js';
+import { figuraDeId, munecasDeId } from '../pelota/estiloPelotari.js';
 import { COLORES, detallesElegidos, ponDetalle } from '../pelota/detalles.js';
 import ZAPAS from '../assets/pelotaris-nuevos/zapatillas.webp?url';
 import ZAPAS_M from '../assets/pelotaris-nuevos/zapatillas-mascara.webp?url';
@@ -92,7 +92,7 @@ export function abrirTuPelotari() {
       if (e.target.closest('[data-a="cerrar"]')) { cierra(); return; }
       const c = e.target.closest('[data-cara]'), k = e.target.closest('[data-col]'); let foco = '';
       // (la cara: el de la plantilla que eres tú —ui/pelotariFig.js, tuAspectoId— y, en los partidos, con su modelo —pelota/estiloPelotari.js, 'aspecto'—)
-      if (c) { const P = profile(); (P.settings ||= {}).pelotari10 = c.dataset.cara; saveProfile(); ponModoTuyo('aspecto'); foco = `[data-cara="${c.dataset.cara}"]`; }
+      if (c) { const P = profile(); (P.settings ||= {}).pelotari10 = c.dataset.cara; saveProfile(); foco = `[data-cara="${c.dataset.cara}"]`; }
       else if (k) { const cual = k.closest('[data-cual]').dataset.cual; ponDetalle(cual, k.dataset.col); foco = `[data-cual=${cual}] [data-col="${k.dataset.col}"]`; }
       else return;
       pinta(); $(foco)?.focus({ preventScroll: true }); aLaVista();

@@ -710,7 +710,8 @@ html:root body:not(#sc#sc) .pfx-bar[data-q] span { font: 600 16px/1.2 var(--f-bo
 html:root body:not(#sc#sc) .pfx-bar[data-q] b { color: var(--qc); }
 html:root body:not(#sc#sc) .pfx-data dt { font-size: 12px; color: #a99bd6; }
 /* (las cartas de jugador: la cifra manda y su rótulo, más pequeño y suave, la acompaña) */
-.gx-card .gx-st small { font-weight: 600; opacity: .94; }
+/* (las siglas —VEL, POT, REM—, blancas y sin transparencia: a 11 px, en el móvil tumbado, se quedaban en 4:1 sobre el lila de la carta; 28 dic 2026) */
+.gx-card .gx-st small { font-weight: 700; opacity: 1; color: color-mix(in srgb, var(--ac) 30%, #fff); }
 /* (12 dic 2026: la cifra, de .105 a .088 del ancho de la carta: con .105 las tres filas no cabían en el pie y la última caía sobre
    la punta del escudo, sobre todo en las cartas grandes del ordenador y la tele; el autor: «es como si se salieran de las cards») */
 @container (min-width: 150px) { .gx-card .gx-st.s6 b { font-size: max(12px, calc(100cqw * .088)); } .gx-card .gx-st.s6 small { font-size: max(11px, calc(100cqw * .07)); } }
@@ -1381,7 +1382,9 @@ html.pilota:root body:not(#sc#sc) .rsm-b::before, html.pilota:root body:not(#sc#
 html.pilota:root body:not(#sc#sc) .rsf-pest { border: 0 !important; background: none !important; padding: 0 !important; }
 html.pilota .ajh-b { background: none !important; box-shadow: none !important; border-radius: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }
 html.pilota .ajh-b + .ajh-b { box-shadow: inset 1px 0 0 rgba(255, 255, 255, .12) !important; }
-html.pilota .ep2-ficha { border: 0 !important; background: none !important; border-radius: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
+/* (la ficha de la elección, con el mismo peso que las de su fondo de arriba: sin él, el fondo ganaba y se quedaba un rectángulo oscuro con el texto pegado al borde —28 dic 2026—) */
+html.pilota:root body:not(#sc#sc) .ep2-ficha { border: 0 !important; background: none !important; border-radius: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
+html.pilota:root body:not(#sc#sc) .ep2-ficha::before { display: none !important; }
 /* (y los que quedaban: el consejo de la portada, los tres retos de hoy —separados por una raya—, la ayuda de las teclas en el partido) */
 html.pilota .ld-tip { border: 0 !important; background: none !important; box-shadow: none !important; }
 html.pilota .ms-c { background: none !important; border-radius: 0 !important; box-shadow: none !important; border: 0 !important; }

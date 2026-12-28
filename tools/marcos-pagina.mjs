@@ -26,7 +26,10 @@ export const MARCOS = () => {
       const b = bordes(p), f2 = conFilo(p) || (mascara && pintado && parseFloat(p.paddingTop) >= 0.5 && parseFloat(p.paddingTop) <= 6); if (b >= 3 || f2) { lados = Math.max(lados, b); filo = filo || f2; donde = ' en su ' + ps; } }
     const bg = num(cs.backgroundColor), conFondo = (bg && bg[3] > 0.25) || (cs.backgroundImage !== 'none' && /gradient/.test(cs.backgroundImage) && !/url\(/.test(cs.backgroundImage));
     const redondo = parseFloat(cs.borderTopLeftRadius) >= 6 && parseFloat(cs.borderBottomRightRadius) >= 6, suelto = R.left > 2 && R.right < W - 2;
-    const por = lados >= 3 ? 'borde' : filo ? 'filo' : conFondo && redondo && suelto ? 'caja con fondo y esquinas redondas' : '';
+    // (y la caja a medio quitar —28 dic 2026, la ficha de «Elige tu pelotari»: sin borde ni márgenes, pero con su fondo—: un fondo suelto con el texto pegado a su borde. El autor,
+    // 23 dic: «La información y el texto está muy pegada a la línea que engloba el bloque»)
+    const pegado = () => { const r = document.createRange(), w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); for (let t; (t = w.nextNode());) { if (!t.data.trim() || t.parentElement.closest(PULSA)) continue; r.selectNodeContents(t); const q = r.getBoundingClientRect(); if (q.width > 1 && q.height > 1 && (q.left - R.left < 5 || R.right - q.right < 5) && q.left >= R.left - 1 && q.right <= R.right + 1) return true; } return false; };
+    const por = lados >= 3 ? 'borde' : filo ? 'filo' : conFondo && redondo && suelto ? 'caja con fondo y esquinas redondas' : conFondo && suelto && !/text/.test(cs.backgroundClip || cs.webkitBackgroundClip || '') && pegado() ? 'caja con fondo y el texto pegado a su borde' : '';
     if (por) out.push(`${nombre(e)} (${por}${donde}; ${Math.round(R.width)}×${Math.round(R.height)})`);
   }
   return out;

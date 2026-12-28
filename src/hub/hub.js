@@ -73,7 +73,6 @@ import { enCss } from '../util/tele.js';
 import { sencillo, ponSencillo } from '../util/sencillo.js';
 import { accesible, ponAccesible } from '../util/accesible.js';
 import { duoElegido, ponDuo, subtitulos, ponSubtitulos } from '../util/comentarios.js';
-import { hayNuevos, estiloElegido, ponEstilo } from '../pelota/estiloPelotari.js';
 import { ASPECTOS, aspectoTuyo, ponAspectoTuyo } from '../pelota/aspectos.js';
 import { datos as diagnostico } from '../util/diag.js';
 import { codigoPartida, leePartida, traePartida } from '../util/traspaso.js';
@@ -1167,7 +1166,6 @@ export class Hub {
       { const el = $('#pCom', r); if (el) { el.value = duoElegido(); el.onchange = e => { ponDuo(e.target.value); this.sound?.ui('click'); }; } }
       { const el = $('#pP10', r); if (el) el.onclick = e => { const bt = e.target.closest('[data-p10]'); if (!bt) return; ponAspectoTuyo(bt.dataset.p10); this.sound?.ui('click');
         for (const x of el.querySelectorAll('[data-p10]')) x.setAttribute('aria-checked', String(x === bt)); }; }
-      { const el = $('#pPel', r); if (el) { el.value = estiloElegido(); el.onchange = e => { ponEstilo(e.target.value); this.sound?.ui('click'); }; } }
       { const el = $('#pSub', r); if (el) el.onchange = e => { ponSubtitulos(e.target.checked); this.sound?.ui('click'); }; }
       $('#pQ', r).onchange = e => { S.quality = e.target.value === 'auto' ? null : e.target.value; S.qualityAuto = false; delete S.slowPc; saveProfile(); this.onSettings?.(S); };
       const rb = $('#pReset', r); rb.onclick = (e) => { e.stopPropagation(); if (rb.dataset.sure) { resetProfile(); try { localStorage.removeItem(clave('salazar-v2')); } catch (err) { } this.go('home'); } else { rb.dataset.sure = 1; rb.textContent = '¿Seguro? Pulsa otra vez para borrar todo'; this.sound?.ui('error'); } };
@@ -1207,9 +1205,7 @@ export class Hub {
         ${/* (tu pelotari: uno de los 22 de siempre, 11 chicos y 11 chicas; pelota/aspectos.js. El autor, 18 de noviembre de 2026: «que en el juego puedas seleccionarlos») */ ''}
         <div class="set set-p10"><span>En los partidos</span>
           <div class="p10" id="pP10" role="radiogroup" aria-label="Tu pelotari">${ASPECTOS.map(a => `<button type="button" role="radio" data-p10="${a.id}" aria-checked="${a.id === aspectoTuyo().id}" title="${esc(a.es)}"><img src="${a.cara}" alt="" draggable="false"><small>${esc(a.es)}</small></button>`).join('')}</div></div>
-        <p class="set-note">Los 22 pelotaris del juego: todos juegan igual, cambia el aspecto. En tus cartas y en la cancha sales con el que elijas.</p>
-        ${hayNuevos() ? `<label class="set">Pelotaris de los partidos <select id="pPel"><option value="clasico">Los de siempre</option><option value="nuevo">Los nuevos</option></select></label>
-        <p class="set-note">Los de siempre son de la familia del explorador; el nuevo, un chico mayor, como los de las portadas de los campeonatos, con su cuerpo y sus golpes nuevos (en prueba). Vale para ti y para tus rivales; las chicas, las de siempre.</p>` : ''}`)}
+        <p class="set-note">Los 22 pelotaris del juego: todos juegan igual, cambia el aspecto. En tus cartas y en la cancha sales con el que elijas.</p>`)}
       ${tarjeta('imagen', 'Imagen', `
         <label class="set">Calidad gráfica <select id="pQ"><option value="auto">Automática</option><option value="low">Baja (más fluido)</option><option value="mid"${MOVIL_JUSTO ? ' disabled' : ''}>Media</option><option value="high"${MOVIL_JUSTO ? ' disabled' : ''}>Alta</option></select></label>
         ${MOVIL_JUSTO ? '<p class="set-note">En este móvil, siempre la Baja: con Media o Alta se pierde la imagen al entrar en los partidos de pelota.</p>' : ''}

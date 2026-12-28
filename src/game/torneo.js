@@ -25,7 +25,7 @@ import { tusCualidades, tuPelotari, entrenosHoy } from './pelotariProgreso.js';
 import { cssMisiones, hechasHoy, hoyHtml, logrosHtml, misionesHoy, pestanas, vivoLogros } from './misionesPanel.js';
 import { pelotariCard, CARTA_ALTO, anchoCarta, escudoDe } from '../ui/sportCard.js';
 import { BOTILLEROS, botilleroDe, retratoBotillero, figuraBotillero } from '../pelota/botilleroRetrato.js';
-import { hayNuevos, estiloElegido, ponEstilo, figuraNuevo, caraDe, colorNuevo, ponColorNuevo, tieneModeloNuevo, modoTuyo, ponModoTuyo, tuAspectoNuevo } from '../pelota/estiloPelotari.js';
+import { hayNuevos, estiloElegido, figuraNuevo, caraDe, colorNuevo, tieneModeloNuevo, tuAspectoNuevo } from '../pelota/estiloPelotari.js';
 import { PILOTA } from '../web/pilota.js';
 // los pelotaris del autor (src/ui/pelotariFig.js): sus nombres y sus figuras, también en las portadas del menú de pelota
 // (las ilustraciones de antes de esas portadas siguen en src/assets/pelota, sin cargarse)
@@ -882,7 +882,6 @@ export function ponPelotari(T, p, yo) {
  *  Las estrellas que aún no son tuyas (data/estrellas.js), con su candado y cómo se consiguen, sin poder elegirlas.
  *  Devuelve '' (el tuyo), el nombre del elegido o null (Volver, Escape). yo: { name, town } */
 const EP_CANDADO = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
-const EP_PRUEBA = '·nuevo·';   // (las claves de las cartas del pelotari nuevo, a prueba, con su color detrás: no son el nombre de ningún pelotari)
 const EP_Q = ['velocidad', 'potencia', 'manos', 'remate', 'defensa', 'fondo'];
 const EP_QN = { es: ['Velocidad', 'Potencia', 'Manos', 'Remate', 'Defensa', 'Fondo'], eu: ['Abiadura', 'Indarra', 'Eskuak', 'Errematea', 'Defentsa', 'Iraupena'] };
 function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' }) {
@@ -891,20 +890,17 @@ function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' })
   // (en la fila, tú primero, luego todos con los que ya puedes jugar y al final las estrellas que aún no son tuyas)
   // (y las leyendas de verdad, data/leyendas.js: las tuyas, con las estrellas; las que no, al final, con su candado)
   const EST = [...LEYENDAS, ...ESTRELLAS].map(E => ({ k: E.name, name: E.name, town: E.town, stats: statsEstrella(E), bonus: E.bonus, premium: true, ley: E.rareza || '', fig: E.rareza ? E.name : E.base, tiene: estrellaConseguida(E), logro: logroTxt(E, eu), apodo: E.apodo }));
-  // (en Herri Pilota, el pelotari nuevo, a prueba, en sus propias cartas y las primeras, de azul y de colorado: con una juegas
-  // con los nuevos, tú con esa camiseta y el rival con la otra; con otra carta, con los de siempre. pelota/estiloPelotari.js)
-  const prueba = hayNuevos() ? ['azul', 'rojo'].map(c => ({ k: EP_PRUEBA + c, name: eu ? 'Berria' : 'Nuevo', corto: c === 'rojo' ? (eu ? 'Gorria' : 'Rojo') : (eu ? 'Urdina' : 'Azul'), town: eu ? `Proban · ${c === 'rojo' ? 'gorriz' : 'urdinez'}` : `En prueba · de ${c === 'rojo' ? 'colorado' : 'azul'}`, stats: tusCualidades(), bonus, prueba: true, side: c, img: figuraNuevo(c, '', true, 'rizos') })) : [];
   // («Tu pelotari»: el de la plantilla que es tu aspecto —Iñigo, el protagonista, sin elegir otro—; en cuanto tiene su modelo nuevo, su
   // carta lleva su figura nueva y con ella se juega con él; 12 dic 2026)
-  const miaNueva = prueba.length > 0 && tuAspectoNuevo();
-  // (la tuya, la primera, como dice la fila; las dos de prueba, detrás —auditoría del 27 dic 2026: a quien abría el juego por primera vez le salía delante un «Nuevo · En prueba»—)
-  const items = [{ k: '', name: yo.name, town: yo.town, stats: tusCualidades(), bonus, mia: true, img: miaNueva ? figuraNuevo(colorNuevo(), '', true, 'aspecto') : undefined }, ...prueba, ...EST.filter(it => it.tiene),
+  const miaNueva = hayNuevos() && tuAspectoNuevo();
+  // (la tuya, la primera, como dice la fila. Las dos cartas «Prueba», las del pelotari nuevo de azul y de rojo del 2 de diciembre, ya no están: el autor, 28 dic 2026, «Si quítalo»)
+  const items = [{ k: '', name: yo.name, town: yo.town, stats: tusCualidades(), bonus, mia: true, img: miaNueva ? figuraNuevo(colorNuevo(), '', true) : undefined }, ...EST.filter(it => it.tiene),
     ...L.map(q => ({ k: q.name, name: q.name, town: q.town, stats: pelotariStats(`${q.name} ${q.town}`, q.lv), bonus: (q.lv - 2) * 3, img: hayNuevos() && tieneModeloNuevo(q.name) ? figuraNuevo(colorNuevo(), q.name, true) : undefined })), ...EST.filter(it => !it.tiene)];   // (los de la plantilla que ya tienen su modelo nuevo, con su figura nueva: con ellos se juega con el nuevo; pelota/estiloPelotari.js, DE_PLANTILLA)
   const cerrada = (it) => !!it?.premium && !it.tiene;
   const rat = (it) => pelotariRating(it.stats, `${it.name} ${it.town || ''}`, it.bonus || 0);
   // (las de la fila, con la figura fija: sin data-an, que la animada de treinta a la vez pesa en el móvil)
   const mini = (it, i) => { const c = cerrada(it), r = rat(it);
-    return `<button type="button" class="ep2-mini${it.mia ? ' mia' : ''}${it.prueba ? ' prueba' : ''}${it.premium ? ' premium' : ''}${it.ley ? ' ley-' + it.ley : ''}${c ? ' cerrada' : ''}" data-i="${i}" role="option" aria-selected="false" aria-label="${esc(it.mia ? (eu ? 'Zure pilotaria' : 'Tu pelotari') : it.name)}${c ? (eu ? ', itxita' : ', bloqueado') : `, ${r.ovr}`}">${it.img ? `<img class="pf" src="${it.img}" alt="" draggable="false" decoding="async">` : pelotariFig(it.fig || it.name, 'azul').replace(/ data-an="[^"]*"/, '').replace('<img ', '<img loading="lazy" decoding="async" ')}<b>${it.prueba ? (eu ? 'PROBA' : 'PRUEBA') : c ? EP_CANDADO : r.ovr}</b><span>${esc(it.mia ? String(it.name || nombreTuyo()).split(' ')[0] : it.corto || String(it.name).split(' ')[0])}</span></button>`; };
+    return `<button type="button" class="ep2-mini${it.mia ? ' mia' : ''}${it.premium ? ' premium' : ''}${it.ley ? ' ley-' + it.ley : ''}${c ? ' cerrada' : ''}" data-i="${i}" role="option" aria-selected="false" aria-label="${esc(it.mia ? (eu ? 'Zure pilotaria' : 'Tu pelotari') : it.name)}${c ? (eu ? ', itxita' : ', bloqueado') : `, ${r.ovr}`}">${it.img ? `<img class="pf" src="${it.img}" alt="" draggable="false" decoding="async">` : pelotariFig(it.fig || it.name, 'azul').replace(/ data-an="[^"]*"/, '').replace('<img ', '<img loading="lazy" decoding="async" ')}<b>${c ? EP_CANDADO : r.ovr}</b><span>${esc(it.mia ? String(it.name || nombreTuyo()).split(' ')[0] : String(it.name).split(' ')[0])}</span></button>`; };
   return new Promise(res => {
     const r = lgPanel(`${ptCabecera({ atras: eu ? 'Itzuli' : 'Volver', kicker: esc(kicker), titulo: eu ? 'Aukeratu zure pilotaria' : 'Elige tu pelotari' })}
       <div class="pt-medio ep2" data-notr><div class="ep2-carta"></div>
@@ -925,27 +921,25 @@ function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' })
     let idx = -1, cur = items[0];
     const pon = (i, primera = false) => {
       i = (i + items.length) % items.length; if (i === idx) return; const ant = minis[idx]; idx = i; const it = items[i], c = cerrada(it), R = rat(it); cur = it;
-      carta.innerHTML = pelotariCard({ name: it.name, town: it.town, stats: it.stats, side: it.side || 'azul', role, w: 160, bonus: it.bonus, tag: 'span', lang, premium: it.premium, fig: it.fig, figura: it.img, candado: c ? it.logro : '', yo: !!it.mia || !!it.prueba });
+      carta.innerHTML = pelotariCard({ name: it.name, town: it.town, stats: it.stats, side: colorNuevo(), role, w: 160, bonus: it.bonus, tag: 'span', lang, premium: it.premium, fig: it.fig, figura: it.img, candado: c ? it.logro : '', yo: !!it.mia });
       ancho();
       ficha.classList.toggle('premium', !!it.premium); ficha.classList.toggle('cerrada', c); ficha.classList.toggle('mia', !!it.mia);
-      nom.firstElementChild.textContent = it.prueba ? it.town : it.mia ? (eu ? 'Zure pilotaria' : 'Tu pelotari') : it.ley ? `${it.ley === 'icono' ? (eu ? 'Ikonoa' : 'Icono') : (eu ? 'Kondaira' : 'Leyenda')} · ${it.town}` : it.premium ? `«${it.apodo}» · ${it.town}` : it.town;
+      nom.firstElementChild.textContent = it.mia ? (eu ? 'Zure pilotaria' : 'Tu pelotari') : it.ley ? `${it.ley === 'icono' ? (eu ? 'Ikonoa' : 'Icono') : (eu ? 'Kondaira' : 'Leyenda')} · ${it.town}` : it.premium ? `«${it.apodo}» · ${it.town}` : it.town;
       nom.lastElementChild.textContent = it.mia && (!it.name || /^(tú|zu)$/i.test(it.name)) ? nombreTuyo() : it.name;
       // (su arquetipo y lo que hace; las estrellas que aún no son tuyas, cómo se consiguen. Arriba, su mano y su golpe estrella)
       const [A, ...M] = arqChips(it.stats || {}, it.name, it.town || '', lang, !!it.mia);
       ficha.querySelector('.ep2-chips').innerHTML = M.map(x => `<span class="ep2-chip${x.k === 'estrella' ? ' oro' : ''}">${esc(x.t)}</span>`).join('');
       arq.innerHTML = c ? `<b class="ep2-logro">${EP_CANDADO}${eu ? 'Lortzeko' : 'Para tenerla'}</b> · ${esc(it.logro)}` : `<b>${esc(A.t)}</b> · ${esc(A.what)}`;
       [R.vel, R.pot, R.man, R.rem, R.def, R.fon].forEach((v, k) => { qs[k][0].textContent = v; qs[k][1].style.width = `${v}%`; });
-      ok.textContent = c ? it.logro : it.prueba ? (eu ? `Berriarekin jokatu (${it.corto.toLowerCase()})` : `Jugar con el nuevo ${it.corto.toLowerCase()}`) : eu ? `Jokatu: ${it.name}` : `Jugar con ${it.name}`;   // (el tuyo, también por su nombre: nunca «Tú»; ui/pelotariFig.js, nombreTuyo)
+      ok.textContent = c ? it.logro : eu ? `Jokatu: ${it.name}` : `Jugar con ${it.name}`;   // (el tuyo, también por su nombre: nunca «Tú»; ui/pelotariFig.js, nombreTuyo)
       ok.disabled = c;
       if (ant) { ant.classList.remove('on'); ant.setAttribute('aria-selected', 'false'); }
       const b = minis[i]; b.classList.add('on'); b.setAttribute('aria-selected', 'true');
       // (la marcada, siempre a la vista en la fila: al centro si se puede)
       fila.scrollTo({ left: b.offsetLeft - fila.clientWidth / 2 + b.offsetWidth / 2, behavior: primera ? 'auto' : 'smooth' });
     };
-    pon(Math.max(0, prueba.length && estiloElegido() === 'nuevo' && !sel ? items.findIndex(it => (miaNueva && modoTuyo() === 'aspecto' ? it.mia : it.k === EP_PRUEBA + colorNuevo())) : items.findIndex(it => it.k === sel)), true);
-    // (la carta de prueba juega con tu nombre y tus cualidades y el cuerpo nuevo; las demás, en Herri Pilota, con los de siempre)
+    pon(Math.max(0, items.findIndex(it => it.k === (sel || ''))), true);
     const fin = (k) => { ro?.disconnect(); dejaNombres(); removeEventListener('keydown', tecla, true); lgFuera(r);
-      if (prueba.length && k != null) { const n = k.startsWith(EP_PRUEBA), mia = k === '' && miaNueva; ponEstilo(n || mia || tieneModeloNuevo(k) ? 'nuevo' : 'clasico'); if (n || mia) ponModoTuyo(mia ? 'aspecto' : 'rizos'); if (n) { ponColorNuevo(k.slice(EP_PRUEBA.length)); k = ''; } }
       res(k); };
     // (las teclas, aquí y solo aquí: debajo puede estar el anillo de los campeonatos, que también las oye)
     const tecla = (e) => {
@@ -1017,7 +1011,6 @@ function cssElige() {
 .ep2-mini.mia{background:linear-gradient(180deg,#7aa2ff,#3a5bd6)}
 .ep2-mini.premium{--ep2-b:rgba(255,209,102,.75);background:linear-gradient(180deg,#4a3514,#140c04)}
 .ep2-mini.ley-leyenda{--ep2-b:rgba(255,191,153,.7);background:linear-gradient(180deg,#9a1834,#24040c)}.ep2-mini.ley-icono{--ep2-b:rgba(255,231,166,.85);background:linear-gradient(180deg,#fff8e6,#c9a35a)}
-.ep2-mini.prueba{border:2px dashed #7ef0c2;background:linear-gradient(180deg,#1f6e5a,#0c2a26)}.ep2-mini.prueba>span{color:#7ef0c2}.ep2-mini.prueba>b{color:#7ef0c2;font-size:10px;letter-spacing:.06em}
 .ep2-mini.cerrada>img{filter:grayscale(1) brightness(.45)}.ep2-mini.cerrada>b{color:#ffd166}
 .ep2-mini.on::before{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;padding:3px;background:conic-gradient(from var(--ep2-a),#ff4fc8,#8a3cff 25%,#ff4fc8 50%,#ffc94d 62%,#ff4fc8 75%,#8a3cff);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:ep2-gira 3s linear infinite;pointer-events:none}
 .ep2-mini.on{box-shadow:0 0 14px rgba(255,79,200,.45)}
