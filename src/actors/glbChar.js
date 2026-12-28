@@ -1732,6 +1732,14 @@ function acumulaFirme(accuIndex, weight) {
 function actualizaCon(...x) { this._mixer._quien = this; return THREE.AnimationAction.prototype._update.apply(this, x); }
 const GOLPE_CLIP = /^(Hit|Low|High|Gancho|Volea|Dejada|DejadaBaja|BotePronto|Besagain|SaqueG|Estirada)(L|R)?$/;
 
+// Hasta dónde se estira una pierna para llegar a un sitio que está a «d» (L, lo que mide recta; «suya», lo que la estira su propia animación): los últimos 3 cm, cada vez más
+// despacio, y por lejos que quede el sitio se para medio centímetro antes de recta —la rodilla, doblada unos 12°—. Si la animación ya la trae más estirada, hasta ahí (28 dic 2026; _anclaPies y _muevePie)
+const ESTIRA = { blanda: 0.03, tope: 0.005 };
+function hastaDonde(d, L, suya) {
+  const fin = Math.max(L - ESTIRA.tope, Math.min(L - 1e-3, suya)), b = Math.max(L - ESTIRA.blanda, Math.min(fin, suya)), queda = fin - b;
+  return d <= b ? d : queda < 1e-5 ? b : b + queda * (1 - Math.exp(-(d - b) / queda));
+}
+
 export class GlbChar {
   /**
    * @param {object} gltf resultado de loadChar
@@ -2317,7 +2325,8 @@ export class GlbChar {
     const T0 = this._tPie || (this._tPie = { q: new THREE.Quaternion(), q2: new THREE.Quaternion(), S: new THREE.Vector3(), E: new THREE.Vector3(), H: new THREE.Vector3(), T: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3(), n: new THREE.Vector3() });
     const qH = x.H.getWorldQuaternion(T0.q), S = x.A.getWorldPosition(T0.S), E = x.F.getWorldPosition(T0.E), H = x.H.getWorldPosition(T0.H);
     const a = S.distanceTo(E), b = E.distanceTo(H), T = T0.T.copy(H); T.y += dy; if (a < 1e-4 || b < 1e-4) return;
-    const d = Math.min(a + b - 1e-4, Math.max(Math.abs(a - b) + 1e-4, S.distanceTo(T)));
+    // (al alargarla, la misma cuenta que con el pie plantado —hastaDonde—: aquí es donde más se bloqueaba, bajando a pisar el pie que se queda atrás)
+    const d = Math.max(Math.abs(a - b) + 1e-4, dy < 0 && !globalThis.__piernaBloquea ? hastaDonde(S.distanceTo(T), a + b, S.distanceTo(H)) : Math.min(a + b - 1e-4, S.distanceTo(T)));
     const eS = T0.a.subVectors(S, E), eH = T0.b.subVectors(H, E), cur = eS.angleTo(eH), want = Math.acos(Math.max(-1, Math.min(1, (a * a + b * b - d * d) / (2 * a * b))));
     const nh = T0.n.crossVectors(eS, eH), sn = nh.length() / (a * b);
     const qF = x.F.getWorldQuaternion(new THREE.Quaternion());
@@ -2461,7 +2470,11 @@ export class GlbChar {
       // (la pierna, con dos huesos: la cadera quieta, la rodilla en el plano en que ya se doblaba)
       const S = B.UpLeg.getWorldPosition(A.c), K = B.Leg.getWorldPosition(A.d), H = an.H || an.P;
       const l1 = S.distanceTo(K), l2 = K.distanceTo(H); if (l1 < 1e-4 || l2 < 1e-4) continue;
-      const dv = A.e.subVectors(T, S), D = Math.min(l1 + l2 - 1e-3, Math.max(Math.abs(l1 - l2) + 1e-3, dv.length())); dv.normalize();
+      // (LA PIERNA NO SE BLOQUEA RECTA —28 dic 2026, tools/prueba-ritmo.mjs R4—: con el pie plantado y el cuerpo yéndose, el sitio del pie queda por un momento más lejos
+      // de lo que da la pierna; se estiraba del todo y, un centímetro más cerca, la rodilla salía cinco centímetros de golpe —cerca de recta, lo que asoma la rodilla va con la
+      // raíz de lo que falta—: doblar, estirar y volver a doblar en tres imágenes al acabar el golpe. Ahora, en los últimos centímetros se estira cada vez más despacio y
+      // no llega a bloquearse; hasta donde la estira la propia animación, tal cual. SIN=__piernaBloquea)
+      const dv = A.e.subVectors(T, S), D = globalThis.__piernaBloquea ? Math.min(l1 + l2 - 1e-3, Math.max(Math.abs(l1 - l2) + 1e-3, dv.length())) : Math.max(Math.abs(l1 - l2) + 1e-3, hastaDonde(dv.length(), l1 + l2, S.distanceTo(H))); dv.normalize();
       const polo = new THREE.Vector3().subVectors(K, S); const hs = new THREE.Vector3().subVectors(H, S).normalize(); polo.addScaledVector(hs, -polo.dot(hs));
       // (LA RODILLA NO SALTA CON LA PIERNA RECTA —24 dic 2026, tools/prueba-ritmo.mjs R4 y R5—: hacia dónde dobla la rodilla se sacaba de la postura de la
       // animación —lo que la rodilla se aparta de la línea de la cadera al pie—. Con la pierna de la animación casi recta, eso mide milímetros y su dirección
@@ -3835,7 +3848,9 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     // segundo antes de pegar, con el pelotari aún corriendo a su sitio; y las piernas del golpe mandaban desde esa primera imagen: los pies, plantados con el cuerpo
     // andando a 2-3 m/s, tenían que ir dando pasitos y la rodilla saltaba 5-6 cm con el juego a trompicones. Un pelotari arma el brazo mientras llega y planta los
     // pies al final: las piernas del golpe entran de 0,75 a 0,5 s antes de tocarla. Sin cita —tú, cargando el golpe—, como estaba. SIN=__piernasPronto)
-    if (g.n !== 'SaqueG' && !globalThis.__sinPiernasGolpe) { const vv = velS ?? st.speed ?? 0, cerca = tc != null && !globalThis.__piernasPronto ? 1 - lis((tc - 0.5) / 0.25) : 1, viva = g.fase === 'arma' ? (g.coloca || g.guardia ? 0 : cerca) : g.fase === 'baja' ? 1 : g.fase === 'sigue' ? 1 - lis((g.t - (G.imp + (finG ? 0.42 : 0.24))) / 0.24) : 0;
+    // (Y SI LA CITA SE ALEJA DE GOLPE —la pelota que iba a coger de aire la deja botar: de 0,37 a 0,74 s en una imagen; 28 dic 2026, tools/prueba-ritmo.mjs R4—, los pies no se
+    // sueltan de golpe: en un cuarto de segundo. Se soltaban en una imagen, a medio paso, y el pie iba y volvía 5 cm. SIN=__citaSuelta)
+    if (g.n !== 'SaqueG' && !globalThis.__sinPiernasGolpe) { const vv = velS ?? st.speed ?? 0, cercaYa = tc != null && !globalThis.__piernasPronto ? 1 - lis((tc - 0.5) / 0.25) : 1, cerca = g.cerca = globalThis.__citaSuelta || g.cerca == null ? cercaYa : Math.max(cercaYa, g.cerca - Math.max(0, dt) / 0.25), viva = g.fase === 'arma' ? (g.coloca || g.guardia ? 0 : cerca) : g.fase === 'baja' ? 1 : g.fase === 'sigue' ? 1 - lis((g.t - (G.imp + (finG ? 0.42 : 0.24))) / 0.24) : 0;
       g.ancla = viva * (1 - lis((vv - 1.8) / 1.8)); planta = Math.max(planta, g.ancla); }
     if (g.n !== 'SaqueG' && !globalThis.__sinPlantaSuave) { g.pl = g.pl == null ? planta : g.pl + (planta - g.pl) * (1 - Math.exp(-dt / 0.1)); planta = g.pl; }
     // (y cuánto mandan las piernas del golpe, para los pies: _vuela)

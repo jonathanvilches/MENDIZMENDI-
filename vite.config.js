@@ -241,7 +241,9 @@ ${splashLinks()}
     // docs/herri-pilota/descargar/, una página suelta —src/web/descarga.html— con jugar, los pasos para instalarlo y el código QR de la dirección del juego;
     // la librería del QR va dentro de la página, para que no pida nada fuera. Solo en la web: la app de las tiendas no la lleva)
     if (!TIENDA) { mkdirSync(`${dir}/herri-pilota/descargar`, { recursive: true });
-      writeFileSync(`${dir}/herri-pilota/descargar/index.html`, readFileSync('src/web/descarga.html', 'utf8').replace('/*__QR__*/', () => readFileSync('node_modules/qrcode-generator/dist/qrcode.js', 'utf8'))); }
+      // (y con su tarjeta, como las otras dos: es la que se manda por WhatsApp para que alguien se lo instale, y salía sin imagen. 28 dic 2026)
+      const des = readFileSync('src/web/descarga.html', 'utf8'), [linea, txt] = des.match(/<meta name="description" content="([^"]*)">\n/) || []; if (!linea) throw new Error('la página de descarga, sin su descripción');
+      writeFileSync(`${dir}/herri-pilota/descargar/index.html`, conTarjeta(des.replace(linea, ''), 'herri-pilota/descargar', 'Herri Pilota', txt, 'pilota/enlace.jpg').replace('/*__QR__*/', () => readFileSync('node_modules/qrcode-generator/dist/qrcode.js', 'utf8'))); }
     // (LA APP DE LAS TIENDAS, TIENDA=1: su única página es la de Herri Pilota, tiendas/www/index.html, sin manifiesto ni las
     // páginas de la web; de public/, solo lo que usa: la imagen de girar el móvil, el
     // vídeo de la carga del partido y los archivos de la cámara)

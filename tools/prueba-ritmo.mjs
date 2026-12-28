@@ -28,6 +28,10 @@
 //    su cadera (la rodilla de una persona no da para menos). La cadera bajaba y el talón, atrás, se quedaba a su altura: el pie pasaba pegado a ella y la rodilla
 //    daba la vuelta entera —R5: «Low:baja: rival RightLeg a 42-48 m/s», una vez cada diez o quince minutos de partido—. Ahora ese pie baja con la cadera
 //    (glbChar.js, devuelvePie). SIN=__pieArriba: como estaba
+//  · R18 LA PIERNA PLANTADA NO SE BLOQUEA RECTA (28 dic 2026, publicación 235): al acabar un golpe, con el pie en el suelo y el cuerpo ya saliendo a correr, la pierna se
+//    estiraba del todo y, un centímetro más cerca, la rodilla salía 5 o 10 cm de golpe —R4: «LowL:sigue: you LeftLeg parpadea 6 cm», una vez cada cinco o diez minutos, y con
+//    ella falló la puerta de la 235—. Eran dos cuentas distintas para estirar la pierna y las dos la bloqueaban: 740 imágenes de cada 23.000. Ahora es una (glbChar.js,
+//    hastaDonde): 0. SIN=__piernaBloquea: como estaba
 //  · R7 CADA MOVIMIENTO, SOLO: todos los de todas las figuras, uno a uno a 240 y SIN el alisado de tirones, que los tapaba: ninguna mano, pie ni cabeza
 //    cambia de velocidad más de 40 m/s de una imagen a otra (el hombro que se perdía al levantarse de la estirada, 224; el gesto que volvía a empezar
 //    en su última imagen, 188)
@@ -151,7 +155,7 @@ async function caso([FPS, JIT, CAMBIA]) {
           if (sw0 == null || st.swing < sw0) { window.__tocadas = (window.__tocadas || 0) + 1; const h = hu[/L$|^Gancho/.test(Ma.golpeDe[w] || st.golpe || '') ? 'L' : 'R'].getWorldPosition(new T.Vector3()); off.copy(h).addScaledVector(new T.Vector3().randomDirection(), 0.35 + Math.random() * 0.25).sub(st.contacto); }
           sw0 = st.swing; st.contacto = st.contacto.clone().add(off); } else sw0 = null;
         return an.call(this, obj, st, dt); }; }
-    const D = window.__ritmo = { n: 0, s: 0, juego: 0, R1: [], R2: [], R3: [], R4: [], R5: [], R6: [], R9: [], R12: [], R15: [], R16: [], R17: [], toca: [], comp: [], brusco: { you: 0, rival: 0 }, bruscos: [], c: { R1: 0, R2: 0, R3: 0, R4: 0, R5: 0, R6: 0, R9: 0, R12: 0, R15: 0, R16: 0, R17: 0 }, agarrada: 0, temblor: { you: 0, rival: 0 }, peor: { tam: 1, lejos: 0, salto: 0, v: 0, hueco: 0, giro: 0, tiron: 0 }, golpes: {} }, V = new T.Vector3();
+    const D = window.__ritmo = { n: 0, s: 0, juego: 0, R1: [], R2: [], R3: [], R4: [], R5: [], R6: [], R9: [], R12: [], R15: [], R16: [], R17: [], R18: [], toca: [], comp: [], brusco: { you: 0, rival: 0 }, bruscos: [], c: { R1: 0, R2: 0, R3: 0, R4: 0, R5: 0, R6: 0, R9: 0, R12: 0, R15: 0, R16: 0, R17: 0, R18: 0 }, agarrada: 0, temblor: { you: 0, rival: 0 }, peor: { tam: 1, lejos: 0, salto: 0, v: 0, hueco: 0, giro: 0, tiron: 0 }, golpes: {} }, V = new T.Vector3();
     const apunta = (k, t) => { D.c[k]++; if (D[k].length < 4) D[k].push(t); };
     const CUERPO = /(Hips|Spine\d?|Neck|Shoulder|Arm|ForeArm|Hand|UpLeg|Leg|Foot)$/, PUNTA = /(ForeArm|Hand|Leg|Foot)$/, S = {};
     for (const w of ['you', 'rival']) { const c = Ma.o[w].rig.char, H = []; c.root.traverse(o => { if (o.isBone && CUERPO.test(o.name)) H.push(o); });
@@ -164,8 +168,14 @@ async function caso([FPS, JIT, CAMBIA]) {
         for (const o of H) { if (!/(Arm|Leg|Hand)$/.test(o.name)) continue; const q = o.quaternion, l = q.length() || 1, d = Math.min(1, Math.abs(q.dot(X.pide.get(o))) / l), a = 2 * Math.acos(d) * 57.3, z = X.lejos.get(o) || 0; D.peor.lejos = Math.max(D.peor.lejos, a > 25 ? z + dt : 0);
           const n = a > 25 ? z + dt : 0; X.lejos.set(o, n); if (n > 0.35 && n - dt <= 0.35) apunta('R3', `${w} ${o.name.replace('mixamorig', '')} a ${a.toFixed(0)}° de su postura, más de 0,35 s (${c._ge ? c._ge.n + ' ' + c._ge.fase : c.currentName})`); } }; }
     const tag = (c) => `${g.phase} t${D.s.toFixed(1)} ${c._ge ? c._ge.n + ':' + c._ge.fase : c.oneShot?.name || c.currentName}`;
-    window.__mira = (dt) => { for (const w of ['you', 'rival']) { const X = S[w], c = X.c; c.root.updateMatrixWorld(true); { const A = c._abajo, v = c.speed || 0; if (A && v > 6.5) { const baja = (A.cad || 0) * Math.max(0, A.u || 0); if (baja > 0.05) D.r16n = (D.r16n || 0) + 1; if (baja > 0.375) apunta('R16', `${tag(c)}: ${w} esprinta a ${v.toFixed(1)} m/s con la cadera ${(baja * 100).toFixed(0)} cm más abajo`); } }
+    // (CON LA PANTALLA EN NEGRO NO SE JUZGA —28 dic 2026—: al entrar en el descanso y al volver, un fundido a negro —match.js, velo— y, con él cerrado del todo, cada uno
+    // aparece en su sitio: sentado en la silla o ya en la cancha. Ese cambio no lo ve nadie y R5 lo contaba como un pie a 39 m/s. Solo con el negro entero, opacidad 1: si
+    // un día la figura cambiara de sitio con el fundido a medias, sigue saltando)
+    const negro = () => +(Ma.veloEl?.style.opacity || 0) >= 1;
+    window.__mira = (dt) => { if (negro()) for (const w of ['you', 'rival']) S[w].p.clear(); for (const w of ['you', 'rival']) { const X = S[w], c = X.c; c.root.updateMatrixWorld(true); { const A = c._abajo, v = c.speed || 0; if (A && v > 6.5) { const baja = (A.cad || 0) * Math.max(0, A.u || 0); if (baja > 0.05) D.r16n = (D.r16n || 0) + 1; if (baja > 0.375) apunta('R16', `${tag(c)}: ${w} esprinta a ${v.toFixed(1)} m/s con la cadera ${(baja * 100).toFixed(0)} cm más abajo`); } }
       if ((c._bajo || 0) > 0.05) { X.pa ||= ['Left', 'Right'].map(L => [X.H.find(o => o.name.endsWith(L + 'UpLeg')), X.H.find(o => o.name.endsWith(L + 'Foot')), L]); for (const [A, P, L] of X.pa) if (A && P) { D.r17n = (D.r17n || 0) + 1; const d = V.setFromMatrixPosition(A.matrixWorld).distanceTo((X.v2 ||= new T.Vector3()).setFromMatrixPosition(P.matrixWorld)); if (d < (D.r17 ?? 9)) D.r17 = +d.toFixed(3); if (d < 0.2) apunta('R17', `${tag(c)}: ${w} ${L === 'Left' ? 'el pie izquierdo' : 'el pie derecho'} a ${(d * 100).toFixed(0)} cm de su cadera, a ${(c.speed || 0).toFixed(1)} m/s`); } }
+      // (R18: con el pie plantado, la pierna no se bloquea recta: de ahí, un centímetro saca la rodilla cinco de golpe)
+      if (g.phase === 'rally' && c._anc?.w > 0.05) { X.r18 ||= ['Left', 'Right'].map(L => ['UpLeg', 'Leg', 'Foot'].map(k => X.H.find(o => o.name.endsWith(L + k)))); X.r18.forEach((B, i) => { if (B.some(o => !o)) return; const [P0, P1, P2] = B.map(o => new T.Vector3().setFromMatrixPosition(o.matrixWorld)), falta = P0.distanceTo(P1) + P1.distanceTo(P2) - P0.distanceTo(P2); D.r18n = (D.r18n || 0) + 1; if (falta < 0.0008) apunta('R18', `${tag(c)}: ${w} la pierna ${i ? 'derecha' : 'izquierda'}, bloqueada recta`); }); }
       const e = (o) => [0, 1, 2].map(k => V.setFromMatrixColumn(o.matrixWorld, k).length()), h = e(X.hip)[0], ya = !!X.tam; X.tam ||= new Map();
       for (const o of X.H) { const t = e(o).map(x => x / h); if (!ya) X.tam.set(o, t); else { const r = Math.max(...t.map((x, k) => { const q = x / X.tam.get(o)[k]; return q > 1 ? q : 1 / q; })); if (!(r <= D.peor.tam)) D.peor.tam = +r.toFixed(3); if (!(r < 1.06)) apunta('R1', `${tag(c)}: ${w} ${o.name.replace('mixamorig', '')} ×${r.toFixed(2)}`); }
         const l = o.quaternion.length(); if (!(Math.abs(l - 1) < 0.01)) apunta('R2', `${tag(c)}: ${w} ${o.name.replace('mixamorig', '')} mide ${l.toFixed(3)}`);
@@ -221,6 +231,9 @@ async function caso([FPS, JIT, CAMBIA]) {
   // (Y HASTA 16 GOLPES MEDIDOS —26 dic 2026—: con el doble de partido aún salían solo 10 de vez en cuando, y con 10 la mediana de R11 dio 17 ms en una pasada de
   // la puerta y 0-2 en las cuatro siguientes —25 a 29 golpes—, con el mismo juego. Si al acabar no hay 16, el partido sigue hasta tenerlos: como mucho, otro tanto)
   const t1 = Date.now(); let s = 0, nT = 99; while ((s < SEG_C || (JIT && !CAMBIA && nT < 16 && s < SEG_C * 2)) && Date.now() - t1 < TOPE_C * (s < SEG_C ? 1 : 2)) { s = await p.evaluate(([N, F, J]) => window.__corre(N, F, J), [40, FPS, JIT]); if (JIT && !CAMBIA && s >= SEG_C) nT = await p.evaluate(() => window.__ritmo.toca.length); }
+  // (Y SI CON ESOS 16 LA MEDIANA SALE ALTA, EL PARTIDO SIGUE HASTA 40 ANTES DE OPINAR —28 dic 2026—: con 16 dio 14 ms en la puerta de la 235, y en todas las pasadas de 28
+  // golpes o más, antes y después, de -1 a 4, con el mismo juego. El límite es el mismo; un golpe que de verdad vaya adelantado, lo irá igual con 40)
+  if (JIT && !CAMBIA) { const med = () => p.evaluate(() => { const t = [...window.__ritmo.toca].sort((a, b) => a - b); return [t.length, t[t.length >> 1] || 0]; }); let [n, m] = await med(); while (m > 12 && n < 40 && s < SEG_C * 6 && Date.now() - t1 < TOPE_C * 5) { s = await p.evaluate(([N, F, J]) => window.__corre(N, F, J), [40, FPS, JIT]); [n, m] = await med(); } }
   const D = await p.evaluate(() => { window.__ritmo.tocadas = window.__tocadas || 0; return window.__ritmo; });
   if (!codoHecho && !ROTO) { codoHecho = true; let R = null, por = '';
     for (let k = 0; k < 8 && !R; k++) { for (const q of ['rival', 'you']) { const r = await p.evaluate(CODO_PARED, q); if (!r.sin && r.actua >= 25) { R = r; break; } por = r.sin || `la pared solo ha apartado el codo en ${r.actua} de ${r.pasos} imágenes`; }
@@ -232,7 +245,7 @@ async function caso([FPS, JIT, CAMBIA]) {
   await p.close();
   console.log(`${nom} imágenes/s contra ${quien}: ${D.n} imágenes, ${D.juego.toFixed(0)} s de juego de ${D.s.toFixed(0)}, golpes ${Object.keys(D.golpes).length}; peor tamaño ×${D.peor.tam}, lejos de su postura ${D.peor.lejos.toFixed(2)} s, parpadeo ${(D.peor.salto * 100).toFixed(1)} cm, ${D.temblor.you}/${D.temblor.rival} veces, mano a ${D.peor.v} m/s, pelota agarrada ${D.agarrada} imágenes a ${D.peor.hueco} mm, ${D.otras} figuras más; el cuerpo, como mucho ${D.peor.giro} rad/s² y ${D.peor.tiron} m/s², de golpe ${D.brusco.you}/${D.brusco.rival} veces (${seg()} s)`);
   console.log(`   esprintando con un golpe armado (R16): ${D.r16n || 0} imágenes; agachándose (R17): ${D.r17n || 0}, el pie que más se arrima a su cadera, a ${((D.r17 ?? 0) * 100).toFixed(0)} cm`);
-  for (const k of ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R9', 'R12', 'R15', 'R16', 'R17']) if (D.c[k]) M(`${nom} ${k} ×${D.c[k]}: ${D[k].join(' | ')}`);
+  for (const k of ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R9', 'R12', 'R15', 'R16', 'R17', 'R18']) if (D.c[k]) M(`${nom} ${k} ×${D.c[k]}: ${D[k].join(' | ')}`);
   if (CAMBIA === 5) { const n = D.tocadas || 0; console.log(`   golpes: ${n}`); if (!(n >= 8)) M(`${nom}: solo ${n} golpes, hacen falta 8 para que valga como prueba`); }
   if (CAMBIA === 4) { console.log(`   golpes: ${D.toca.length}`); if (!(D.toca.length >= 8)) M(`${nom}: solo ${D.toca.length} golpes, hacen falta 8 para que valga como prueba`); }
   { const t = [...D.toca].sort((a, b) => a - b), med = t.length ? t[t.length >> 1] : 0; const cm = D.comp.length ? D.comp.reduce((a, b) => a + b, 0) / D.comp.length : 0, dtM = D.n ? D.s / D.n * 1000 : 16;

@@ -17,6 +17,7 @@
 //  · C8: en Herri Pilota no queda nada del explorador de Herriz Herri (el autor, 23 dic 2026: «Sigo viendo al explorador. No debe quedar nada de el otro
 //    juego» —se bajaba su modelo y estaba de pie en la cancha, escondido, y salió en una captura—): del inicio al partido no se pide ningún archivo
 //    suyo, ni lo hay en la página, y el cuerpo del jugador es el pelotari nuevo; también con un perfil que viene de Herriz Herri con el explorador elegido
+//  · C9: al mandar el enlace de un juego o el de la página de descarga, sale su tarjeta: nombre, una frase y una imagen que está publicada (28 dic 2026)
 // Uso: node tools/prueba-carga.mjs [carpeta]   URL=http://127.0.0.1:5190 (la web compilada). Acaba con «mal [...]» y «errores [...]» vacías.
 import { chromium } from 'playwright-core'; import { mkdirSync } from 'fs';
 const OUT = process.argv[2] || '/tmp/prueba-carga', BASE = process.env.URL || 'http://127.0.0.1:5190';
@@ -84,6 +85,13 @@ if (!process.env.TIENDA) { const p = await b.newPage(), A = {}; for (const u of 
     for (const ic of m.icons) if (!(await p.request.get(new URL(ic.src, mu).href)).ok()) M(`C6 /${u}: falta el icono ${ic.src}`); }
   const J = ['herri-pilota/', 'herriz-herri/', 'mando/'].filter(u => A[u]); for (const x of J) for (const y of J) if (x < y) { if (A[x].id === A[y].id) M(`C6: ${A[x].nombre} y ${A[y].nombre} son la misma app para el navegador (${A[x].id})`); if (A[x].zona.startsWith(A[y].zona) || A[y].zona.startsWith(A[x].zona)) M(`C6: la zona de ${A[x].nombre} y la de ${A[y].nombre} se tocan`); }
   if (A[''] && A['herriz-herri/'] && A[''].id !== A['herriz-herri/'].id) M('C6: la raíz no ofrece Herriz Herri en su carpeta'); console.log('C6', JSON.stringify(A)); await p.close(); }
+// C9: LA TARJETA AL MANDAR EL ENLACE —WhatsApp, Instagram…—: cada dirección que se comparte, con su nombre, una sola descripción y una imagen que está publicada (28 dic 2026: la
+// de la página de descarga, que es la que se manda para que alguien se lo instale, salía sin imagen ni texto)
+if (!process.env.TIENDA) { const p = await b.newPage(); for (const u of ['herri-pilota/', 'herriz-herri/', 'herri-pilota/descargar/']) { const h = await (await p.request.get(`${BASE}/${u}`)).text(), de = (k) => (h.match(new RegExp(`<meta (?:property|name)="${k}" content="([^"]+)"`)) || [])[1];
+    for (const k of ['og:title', 'og:description', 'og:image', 'og:url', 'twitter:card']) if (!de(k)) M(`C9 /${u}: el enlace, sin ${k}`); const nd = h.split('<meta name="description"').length - 1; if (nd !== 1) M(`C9 /${u}: ${nd} descripciones`);
+    const img = de('og:image'), url = de('og:url'); if (url && !url.endsWith('/' + u)) M(`C9 /${u}: la tarjeta lleva a ${url.split('/').slice(4).join('/')}`);
+    if (img) { const r = await p.request.get(`${BASE}/${img.split('/').slice(4).join('/')}`); if (!r.ok() || !/image/.test(r.headers()['content-type'] || '')) M(`C9 /${u}: la imagen de la tarjeta no está publicada`); } }
+  await p.close(); }
 // C7
 for (const [W, H] of [[1920, 1080], [2560, 1440]]) { const n = `C7 ${W}×${H}`, p = await prepara(W, H, n); await p.goto(BASE + '/herri-pilota/?q=low', { timeout: 300000 }); await p.waitForSelector('.hp-jugar', { timeout: 300000 }); await p.waitForTimeout(1500);
   if (!process.env.TIENDA && !await p.evaluate(() => { const e = document.querySelector('.hp-inst:not(.hp-mando)'), r = e?.getBoundingClientRect(); return !!r && r.width > 40 && r.bottom < innerHeight && getComputedStyle(e).display !== 'none'; })) M(`${n}: en la portada no se ve el botón de instalar`);
