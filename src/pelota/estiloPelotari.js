@@ -14,7 +14,7 @@
 import { PILOTA } from '../web/pilota.js';
 import { pelotariGirl, tuAspectoId, aspectoDe, esTuNombre } from '../ui/pelotariFig.js';
 import { fold } from '../util/text.js';
-import { ESTRELLAS } from '../data/estrellas.js';
+import { estrellaDe } from '../data/estrellas.js';
 import { registra } from '../util/nitidez.js';
 // (la figura del chico nuevo para su carta, de cuerpo entero como las de los de siempre, de azul y de colorado, con los brazos
 // cruzados como en los retratos de los pelotaris profesionales: ilustradas con Higgsfield a partir de su modelo 3D, con el
@@ -104,7 +104,9 @@ export const DE_PLANTILLA = { ane: 'pelotari_nuevo_chica1', inaki: 'pelotari_nue
 // (LOS PELOTARIS ESTRELLA —data/estrellas.js—, CON EL MODELO Y LA FIGURA DE SU BASE, 13 dic 2026; el autor: «Asegúrate que corresponde cada
 // imagen con cada pelotari». Su carta llevaba la ilustración antigua de su base y en la cancha jugaban con un modelo nuevo cualquiera.
 // Ahora los dos, el de su base de la plantilla —«Iker Garaioa», el de Unai—, como ya hacía pelotariId con las figuras de siempre)
-const idPlantilla = (n) => { const s = String(n || '').split(/[,·(]/)[0].trim().toLowerCase(); const E = s && ESTRELLAS.find(e => e.name.toLowerCase() === s || e.name.split(' ')[0].toLowerCase() === s);
+// (Y LAS LEYENDAS, IGUAL —28 dic 2026, la auditoría—: aquí solo se miraban las estrellas, y con «Iraizoz II», que juega con el cuerpo de Jokin, la carta llevaba la cara de Unai, en la
+// cancha salía el de rizos y en la portada de campeón, la tuya. estrellaDe ya sabe de las dos; tools/pelota-caras.mjs)
+const idPlantilla = (n) => { const s = String(n || '').split(/[,·(]/)[0].trim().toLowerCase(), E = s && estrellaDe(s);
   return fold(E ? E.base : s).split(/\s+/)[0] || ''; };
 const modeloDeId = (id, c) => { const m = DE_PLANTILLA[id]; if (!m) return null; const k = c === 'rojo' ? m + '_rojo' : m; return HAY.has(k) ? k : null; };
 const modeloDe = (nombre, c) => modeloDeId(idPlantilla(nombre), c);
