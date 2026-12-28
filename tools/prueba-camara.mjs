@@ -38,7 +38,9 @@ async function caso(nom, vw, vh, tactil, conCam) {
       if (!(await espera(() => !document.querySelector('.pel-cal') && !!window.__game.pelotaMatch.game && !document.querySelector('.pel-go:not(.alt)'), 30000))) M(`K2 ${que}: «Empezar ya» no empieza el partido`);
       if (!(await p.evaluate(() => window.__pistas.some(t => t.readyState === 'live')))) M(`K2 ${que}: la cámara no está encendida jugando`);
     } else {
-      const aviso = await espera(() => /cámara/i.test([...document.querySelectorAll('.pcam-msg')].map(x => x.textContent).join(' ')), 20000); if (!aviso) M(`K1 ${que}: no se dice que se juega sin cámara`);
+      // (el aviso, visto de verdad y sin tapar los botones de arriba: se mira en cada imagen desde aquí, que dura unos segundos)
+      const aviso = await espera(() => { const e = [...document.querySelectorAll('.pcam-msg')].find(x => /cámara/i.test(x.textContent)); if (!e) return false; const r = e.getBoundingClientRect(), o = +getComputedStyle(e.closest('.pcam')).opacity, m = document.querySelector('.pm-btn')?.getBoundingClientRect(); window.__avisoCam = { w: Math.round(r.width), y: Math.round(r.top), o, clase: e.closest('.pcam').className, tapa: !!m && r.width > 0 && r.top < m.bottom && r.left < m.right }; return r.width > 40 && o > 0.5 && !window.__avisoCam.tapa; }, 20000);
+      if (!aviso) M(`K1 ${que}: no se ve el aviso de que se juega sin cámara (${JSON.stringify(await p.evaluate(() => window.__avisoCam || null))})`); await foto('2b-aviso');
       if (!(await espera(() => !document.querySelector('.pel-cal'), 15000))) M(`K1 ${que}: la pantalla de «ponte delante» no se quita sola`);
       await p.waitForTimeout(800); await foto('2-aviso');
       if (!(await espera(() => { const g = window.__game?.pelotaMatch?.game; return !!g && ['serveWait', 'servePrep', 'rally'].includes(g.phase) && !document.querySelector('.pel-go:not(.alt)'); }, 120000))) M(`K1 ${que}: el partido no empieza`);
