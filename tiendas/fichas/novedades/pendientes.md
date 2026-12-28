@@ -62,3 +62,6 @@ antes ya va dentro.
 - (publicación 237) Elegir pelotari, más claro: tu carta la primera y los datos de las cartas se leen mejor en el móvil.
 - (publicación 238) Los rivales aguantan en su sitio y rematan de gancho y de volea sin echarse atrás en el último momento. Las leyendas salen a la cancha con la cara de su carta.
 - (publicación 239) Tu pelotari, de cuerpo entero y en 3D: gíralo con el dedo y elige cara, muñequeras, zapatillas y suela; cambia al momento y sale igual en el partido. Y los Ajustes, nuevos y más claros.
+- (publicación 240) Personalizar tu pelotari, a mano: arriba a la derecha, con tu cara, desde la portada, el menú y al elegir pelotari. En el menú, junto a tu media: al tocarlo, tu pelotari, cómo vas, tus golpes y tus partidos, todo en la misma pantalla. Y si le cambias la cara a mitad de un campeonato, sigues tú, con la nueva.
+- (publicación 240) El partido, más claro: marcadores, avisos y botones con un mismo dibujo, la velocidad de cada saque bien a la vista y, en las repeticiones, la pelota en la mano en cada golpe.
+- (publicación 240) El móvil como mando, más seguro: aunque la wifi vaya lenta, sus botones salen siempre.

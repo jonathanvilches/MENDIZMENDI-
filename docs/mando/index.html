@@ -138,23 +138,24 @@ img { pointer-events: none; }
    menú y a los descansos», «Y a la elección de pelota»—. En la pantalla del partido el menú, el descanso y la pelota ya eran un bloque con los colores del juego
    —pelota/hud.js, .pr-b—; aquí seguían los tres redondos y lilas del 22 de diciembre. Ahora, igual: un solo bloque, el menú y el descanso en violeta (el menú,
    un tono más hondo), la pelota del rosa al violeta y con su nombre, el número de descansos de oro y junto al reloj —no en una chapa—, y pedido, en oro. Del
-   mismo alto de dedo que antes, 54 px, y cada uno más ancho. La pantalla completa, de su misma familia. Lo vigila tools/prueba-mando.mjs) */
+   mismo alto de dedo que antes, 54 px, y cada uno más ancho. La pantalla completa, de su misma familia. Lo vigila tools/prueba-mando.mjs.
+   Y CADA UNO DE SU COLOR —28 dic 2026; el autor: «debería diferenciarse de color tanto el menú como la pelota como los descansos»—: como en la pantalla del partido, lisos y
+   sin rayas: el menú, violeta; los descansos, azul claro, con su número en la casilla oscura de los tantos; la pelota, rosa; pedido, el azul encendido) */
 #sup.depel { gap: 0; border-radius: 8px; box-shadow: 0 4px 10px rgba(0, 0, 0, .3); }
-#sup.depel .sis { width: auto; min-width: 62px; height: 54px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 0; background: linear-gradient(180deg, #5f35e6, #4c25c9); box-shadow: none; }
-#sup.depel .sis + .sis { box-shadow: inset 1px 0 0 rgba(255, 255, 255, .3); }
+#sup.depel .sis { width: auto; min-width: 62px; height: 54px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 0; background: #0b73b4; box-shadow: none; }
 #sup.depel .sis:first-child { border-radius: 8px 0 0 8px; }
 #sup.depel .sis:last-child { border-radius: 0 8px 8px 0; }
 #sup.depel .sis:only-child { border-radius: 8px; }
-#sup.depel .sis[data-b="9"] { background: linear-gradient(180deg, #5630dc, #3c1ca8); }
-#sup.depel .sis[data-b="5"] { background: linear-gradient(100deg, #c626a6, #7b2ff7); }
-#sup.depel .sis .n { position: static; min-width: 0; height: auto; padding: 0; border-radius: 0; background: none; font: 400 26px/1 'MZ Display', 'MZ Cond', sans-serif; font-style: italic; color: #ffd36a; }
+#sup.depel .sis[data-b="9"] { background: #6d2be0; }
+#sup.depel .sis[data-b="5"] { background: #d4147a; }
+#sup.depel .sis .n { position: static; min-width: 0; height: auto; padding: 0; border-radius: 0; background: none; font: 400 26px/1 'MZ Display', 'MZ Cond', sans-serif; font-style: italic; color: #fff; }
+#sup.depel .sis[data-b="3"] .n:not(:empty), #sup.depel .sis.pedido .n { align-self: stretch; display: grid; place-items: center; min-width: 44px; margin: 0 -16px 0 4px; background: #0c051e; }
+#sup.depel .sis[data-b="3"]:last-child .n { border-radius: 0 8px 8px 0; }
 #sup.depel .sis[data-b="5"] .n { font: 800 18px/1 'MZ Cond', Nunito, sans-serif; font-style: normal; letter-spacing: .04em; text-transform: uppercase; color: #fff; }
-#sup.depel .sis.pedido { background: #ffd36a; }
-#sup.depel .sis.pedido .n { color: #1a1204; }
-#sup.depel .sis.pedido .n:empty { display: inline; }
+#sup.depel .sis.pedido { background: #58c4ff; }
 #sup.depel .sis.pedido .n:empty::before { content: '✓'; }
-#sup.depel .sis.down { transform: none; background: linear-gradient(100deg, #d81fa0, #7b2ff7); }
-#top.depel #bFull { border: 0; border-radius: 8px; background: linear-gradient(180deg, #5630dc, #3c1ca8); box-shadow: 0 4px 10px rgba(0, 0, 0, .3); }
+#sup.depel .sis.down { transform: none; filter: brightness(1.25); }
+#top.depel #bFull { border: 0; border-radius: 8px; background: #6d2be0; box-shadow: 0 4px 10px rgba(0, 0, 0, .3); }
 
 #zonas { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 0; }
 #izq, #der { position: relative; min-height: 0; touch-action: none; overflow: hidden; }
