@@ -51,7 +51,8 @@ for (const [w, h, n] of [[844, 390, 'iphone'], [844, 340, 'iphone-safari'], [667
   const r = await p.evaluate(async () => { const rt = window.__rt, G = window.__game, Ma = G.pelotaMatch, g = Ma.game, M = window.__mando, espera = (ms) => new Promise(r => setTimeout(r, ms)), cuadros = (n) => new Promise(r => { let k = 0; const f = () => (++k >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); });
     // (el tiempo que se pide Y, además, cuatro imágenes del juego: con la máquina de pruebas cargada —cuatro navegadores a la vez—, en medio segundo podía no
     // dibujarse ninguna, la palanca no llegaba a leerse y «a medias» daba 0,00; 24 dic 2026)
-    const dur = async (ms) => { await espera(ms); await cuadros(4); }; rt.renderer.render = () => {}; Ma.hud?.closePanel?.(); Ma.paused = false; if (g.phase === 'intro') g.start(); Ma.cere = null; g.autoplay = true; rt.active = false;
+    // (y 14 imágenes desde el 28 dic: la palanca llega a su sitio poco a poco, y con cuatro, en la máquina cargada, se leía a medio camino: «a medias» daba 0,31)
+    const dur = async (ms) => { await espera(ms); await cuadros(14); }; rt.renderer.render = () => {}; Ma.hud?.closePanel?.(); Ma.paused = false; if (g.phase === 'intro') g.start(); Ma.cere = null; g.autoplay = true; rt.active = false;
     for (let k = 0; k < 4000 && !(g.phase === 'rally' && g.rally?.turn === 'rival'); k++) rt.step(1 / 60, G, rt.input); g.autoplay = false; rt.active = true;
     M.prueba(true); let s = 1; const env = (m) => M.prueba({ ...m, s: s++ });
     env({ t: 'ej', x: 0.5, y: 0 }); await dur(500); const a = Ma.readInput(); env({ t: 'ej', x: 1, y: 0 }); await dur(400); const b2 = Ma.readInput();
