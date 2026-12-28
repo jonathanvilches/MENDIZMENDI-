@@ -220,7 +220,8 @@ for (const C of CONFIGS) {
   // el menú no se abre: es lo que tiene que pasar, no un fallo. Reproducido el 22 dic 2026 tocando justo en esa imagen)
   const tapada = async () => { const s = await est(); return !s.menu && (s.dialogo || s.panel || s.repe || s.ficha); };
   const acciones = [
-    async () => { if (await punto('.pr-desc')) await tapa('.pr-desc', 'azar · descanso'); },
+    // (una sola mirada: el descanso está hasta que se saca; mirándolo dos veces, si entre una y otra se sacaba, «no se ve», y es lo que tiene que pasar)
+    async () => { const r = await punto('.pr-desc'); if (!r) return; if (r.llega) await toca(r.x, r.y); else if (await punto('.pr-desc')) M(`azar · descanso: el dedo no llega (encima: ${r.encima})`); },
     async () => { if (await tapa('.pm-btn', 'azar · pausa') && !(await tapada())) { await corre(1); await tapa(azar() < 0.5 ? '.pm-seguir' : '.pz-x', 'azar · cerrar la pausa'); } },
     async () => { if (await tapa('.pm-btn', 'azar · pausa (cámara)') && !(await tapada())) { await tapa('.pm-plano', 'azar · cámara'); await tapa('.pm-seguir', 'azar · continuar'); } },
     // (la pelota solo está antes de sacar tú —el autor, 23 dic 2026: «que aparezca y ya está»—: si al ir a cerrarla ya ha empezado el saque, el botón se ha
