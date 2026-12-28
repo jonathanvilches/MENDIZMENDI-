@@ -319,6 +319,7 @@ export const EU_EXACT = {
   'En Chrome o Edge': 'Chrome edo Edge-n', 'El botón de instalar, a la derecha de la barra de direcciones': 'Instalatzeko botoia, helbide-barraren eskuinean',
   'En Safari del Mac': 'Mac-eko Safarin', 'Menú Archivo y Añadir al Dock': 'Fitxategia menua eta Gehitu Dock-era', 'Ábrela como una app': 'Ireki aplikazio bat bezala',
   'En su propia ventana, sin barras del navegador': 'Bere leihoan, nabigatzailearen barrarik gabe', 'Compartir el enlace': 'Partekatu esteka', 'A pantalla completa y sin conexión': 'Pantaila osoan eta konexiorik gabe', 'Enlace copiado': 'Esteka kopiatuta', 'Tus txapelas': 'Zure txapelak',
+  'cinco seguidos': 'bost jarraian', 'de los primeros campeones': 'lehen txapeldunetakoa', 'la primera, con 21 años': 'lehena, 21 urterekin', 'siendo zaguero': 'atzelaria izanik',   // (el palmarés de las leyendas: data/leyendas.js; 28 dic 2026)
   'Mano': 'Eskua', 'Del': 'Aur', 'Zag': 'Atz', 'Par': 'Bik', 'Ata': 'Era', 'Med': 'Erd', 'Def': 'Def', 'Frontón cubierto': 'Frontoi estalia', 'Pilotaleku estalia': 'Pilotaleku estalia',
   'va a misa': 'mezatara doa', 'hace la compra': 'erosketak egiten ari da', 'charla en la plaza': 'plazan berriketan', 'juega a pillar': 'harrapaketan jolasten', 'va a por agua': 'ur bila doa',
   'lleva el pan a casa': 'ogia etxera darama', 'da su paseo': 'bere ibilaldia egiten du',

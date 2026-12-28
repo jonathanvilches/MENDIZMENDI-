@@ -824,11 +824,14 @@ export class PelotaMatch {
       const rv = duelo && card.isConnected && !card.classList.contains('mas') && card.querySelector('.pel-rv'); if (!rv) return;
       const px = (v) => parseFloat(v) || 0, sp = getComputedStyle(p), sc = getComputedStyle(card), n = rv.classList.contains('pel-rv2') ? 2 : 1;
       const iw = card.clientWidth - px(sc.paddingLeft) - px(sc.paddingRight), ih = p.clientHeight - px(sp.paddingTop) - px(sp.paddingBottom) - px(sc.paddingTop) - px(sc.paddingBottom) - 2;
-      const alto = (h) => (h - (n - 1) * 8) / n / 1.48;
+      const alto = (h) => (h - (n - 1) * 8) / n / 1.48, z = px(getComputedStyle(rv).zoom) || 1;
       let w;
-      if (matchMedia('(orientation: landscape)').matches) w = Math.min(alto(ih), (iw - 280 - 16 - 48) / 2);
+      if (matchMedia('(orientation: landscape)').matches) w = Math.min(alto(ih), (iw - 280 - 16 - 48) / 2) / z;
       else { card.style.setProperty('--cw', '92px'); const otros = card.scrollHeight - px(sc.paddingTop) - px(sc.paddingBottom) - rv.offsetHeight; w = Math.min(alto(ih - otros), (iw - 48) / 2); }
-      card.style.setProperty('--cw', Math.floor(Math.max(n > 1 ? 92 : 104, Math.min(n > 1 ? 180 : 250, w))) + 'px');   // (hasta 250 px desde que la ventana va sin caja y más ancha: ui/sinCajas.css, el autor, 26 nov, «aprovecha más los espacios»)
+      const pon = () => card.style.setProperty('--cw', (w = Math.floor(Math.max(n > 1 ? 92 : 104, Math.min(n > 1 ? 180 : 250, w)))) + 'px'); pon();   // (hasta 250 px desde que la ventana va sin caja y más ancha: ui/sinCajas.css, el autor, 26 nov, «aprovecha más los espacios»)
+      // (28 dic 2026, la auditoría: EN UN iPAD TUMBADO —1024 × 768— LA VENTANA SE SALÍA POR LA DERECHA Y CORTABA «¡A JUGAR!». La cuenta de arriba no sabía que las cartas
+      // van ampliadas ni que la columna de al lado pide más de 280 px. Ahora se comprueba: si algo se sale, las cartas ceden justo eso. tools/prueba-previa.mjs)
+      for (let i = 0; i < 6 && card.scrollWidth > card.clientWidth + 1; i++) { const antes = w; w -= Math.ceil((card.scrollWidth - card.clientWidth) / 2 / z); pon(); if (w === antes) break; }
     };
     encaja();
     if (duelo && window.ResizeObserver) { const ro = new ResizeObserver(() => { if (card.isConnected) encaja(); else ro.disconnect(); }); ro.observe(p); }

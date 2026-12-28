@@ -31,7 +31,7 @@ const CSS = `
 .sd-fondo::before{content:"";position:absolute;inset:-10% 0;background:linear-gradient(101deg,transparent calc(50% - 2px),rgba(255,255,255,.5) 50%,transparent calc(50% + 2px));
   -webkit-mask-image:linear-gradient(180deg,transparent 8%,#000 34%,#000 60%,transparent 92%);mask-image:linear-gradient(180deg,transparent 8%,#000 34%,#000 60%,transparent 92%)}
 .sd-raiz > .lg-card{position:relative;z-index:1}
-.sd-medio{margin-inline:calc(-1 * clamp(6px,1.4vw,20px));padding-inline:clamp(6px,1.4vw,20px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.8vh,14px);min-height:0}
+.sd-medio{margin-inline:calc(-1 * clamp(6px,1.4vw,20px));padding-inline:clamp(6px,1.4vw,20px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:clamp(6px,1.8vh,14px);min-height:0}
 .sd-ring{--sd-h:clamp(150px,70vh,560px);--sd-nf:clamp(30px,9.5vh,68px);flex:none;width:min(100%,1220px);display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:clamp(8px,2vw,30px)}
 .sd-j{display:flex;align-items:center;gap:clamp(8px,1.8vw,26px);min-width:0}
 .sd-j.dos{justify-content:flex-end}
@@ -83,9 +83,14 @@ const CSS = `
   .sd-bt{min-height:44px;padding:0 10px;font-size:15px;gap:7px}.sd-bt i{width:30px;height:30px}.sd-ops{max-height:calc(44px * 2 + 6px)}
   .sd-vs{font-size:clamp(46px,17vh,70px)}.sd-centro .sd-bt{width:min(100%,200px)}.sd-bt.go{min-height:50px;font-size:20px}.sd-est{font-size:13px}.sd-nota{font-size:13px}
 }
-@media (max-width:700px) and (min-height:461px){
+/* (de pie, uno encima de otro, sea cual sea el ancho: en un iPad de pie —820 × 1180— iban en tres columnas y no cabían, con el «VS» encima de los nombres. 28 dic 2026) */
+@media (max-width:700px) and (min-height:461px),(orientation:portrait) and (min-height:461px){
   .sd-ring{grid-template-columns:1fr;justify-items:center}.sd-j,.sd-j.dos{justify-content:center}.sd-j.dos{flex-direction:row-reverse}.sd-j.dos .sd-info{align-items:flex-start;text-align:left}.sd-j.dos .sd-info em{transform-origin:left}
-  .sd-ring{--sd-h:clamp(130px,24vh,220px)}.sd-centro{order:3}.sd-vs{font-size:54px}
+  .sd-ring{--sd-h:clamp(130px,24vh,300px)}.sd-centro{order:3}.sd-vs{font-size:54px}
+}
+/* (y en un móvil de pie pequeño —360 × 640—, sin el «VS» grande y con las figuras más bajas: cabe entero) */
+@media (orientation:portrait) and (max-height:700px) and (min-height:461px){
+  .sd-ring{--sd-h:118px;--sd-nf:30px;gap:8px}.sd-vs{display:none}.sd-info{gap:4px}.sd-bt{min-height:44px;font-size:16px}.sd-bt.go{min-height:48px;font-size:20px}.sd-centro{flex-direction:row;width:100%;justify-content:center}.sd-centro .sd-bt{flex:1 1 0;width:auto}
 }
 `;
 // (EL NOMBRE, ENTERO Y EN UNA LÍNEA —auditoría del 27 dic 2026: «INVITADO» salía partido en «INVITAD / O»—: si no cabe a su tamaño, baja de letra un paso cada vez

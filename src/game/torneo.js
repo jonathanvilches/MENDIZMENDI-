@@ -21,7 +21,7 @@ import { pelotariStats, pelotariRating, arqChips, temporadas, levelTier, tantosD
 import { openFicha } from '../pelota/ficha.js';
 import { tusCualidades, tuPelotari, entrenosHoy } from './pelotariProgreso.js';
 import { cssMisiones, hechasHoy, hoyHtml, logrosHtml, misionesHoy, pestanas, vivoLogros } from './misionesPanel.js';
-import { pelotariCard, CARTA_ALTO, escudoDe } from '../ui/sportCard.js';
+import { pelotariCard, CARTA_ALTO, anchoCarta, escudoDe } from '../ui/sportCard.js';
 import { BOTILLEROS, botilleroDe, retratoBotillero, figuraBotillero } from '../pelota/botilleroRetrato.js';
 import { hayNuevos, estiloElegido, ponEstilo, figuraNuevo, caraDe, colorNuevo, ponColorNuevo, tieneModeloNuevo, modoTuyo, ponModoTuyo, tuAspectoNuevo } from '../pelota/estiloPelotari.js';
 import { PILOTA } from '../web/pilota.js';
@@ -916,7 +916,7 @@ function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' })
     const minis = [...fila.children], ok = r.querySelector('[data-a="ok"]'), nom = ficha.querySelector('.ep2-nom'), arq = ficha.querySelector('.ep2-arq');
     const qs = [...ficha.querySelectorAll('.ep2-q')].map(q => [q.querySelector('b'), q.querySelector('em')]);
     // (la carta grande, del alto que deja la pantalla entre la cabecera y la fila: en el móvil tumbado, unos 230 px)
-    const ancho = () => { const h = medio.clientHeight, w = Math.round(Math.max(110, Math.min(300, (h - 6) / CARTA_ALTO, medio.clientWidth * 0.34))); medio.style.setProperty('--ep2w', `${w}px`); carta.firstElementChild?.style.setProperty('--w', `${w}px`); };
+    const ancho = () => { const w = anchoCarta(medio, ficha, 300); medio.style.setProperty('--ep2w', `${w}px`); carta.firstElementChild?.style.setProperty('--w', `${w}px`); };
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(ancho) : null; ro?.observe(medio);
     // (los nombres de la fila, enteros: ui/encajaNombres.js; el degradado del final, solo si no caben todos)
     const dejaNombres = vigilaNombres(fila, '.ep2-mini>span', () => fila.classList.toggle('desborda', fila.scrollWidth > fila.clientWidth + 1));

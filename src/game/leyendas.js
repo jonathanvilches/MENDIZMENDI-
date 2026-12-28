@@ -15,7 +15,7 @@ import { statsEstrella } from './estrellas.js';
 import { isEU, tr } from '../i18n.js';
 import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
 import { ptCabecera, ptPie } from '../ui/pantalla.js';
-import { pelotariCard, CARTA_ALTO, escudoDe } from '../ui/sportCard.js';
+import { pelotariCard, anchoCarta, escudoDe } from '../ui/sportCard.js';
 import { pelotariFig, pelotariSrc } from '../ui/pelotariFig.js';
 import { sePuede, enchufa, imagenLogro } from '../pelota/compartir.js';
 import { iconSVG } from '../ui/icons.js';
@@ -112,7 +112,7 @@ export function leyendasPanel() {
     let idx = 0, capa = null, armado = null, tmAviso = 0;
     // (lo que falta, si no te llega: un aviso que se va solo, con cómo se ganan)
     const aviso = (txt) => { const p = r.querySelector('.ly-aviso'); p.innerHTML = txt; p.hidden = false; clearTimeout(tmAviso); tmAviso = setTimeout(() => { p.hidden = true; }, 3600); };
-    const ancho = () => { const w = Math.round(Math.max(110, Math.min(260, (medio.clientHeight - 6) / CARTA_ALTO, medio.clientWidth * 0.34))); medio.style.setProperty('--lyw', `${w}px`); hueco.firstElementChild?.style.setProperty('--w', `${w}px`); };
+    const ancho = () => { const w = anchoCarta(medio, ficha, 260); medio.style.setProperty('--lyw', `${w}px`); hueco.firstElementChild?.style.setProperty('--w', `${w}px`); };
     // (los nombres de las miniaturas, enteros: ui/encajaNombres.js; y el degradado del final de la fila, solo si no caben todas)
     const dejaNombres = vigilaNombres(fila, '.ly-mini>span', () => fila.classList.toggle('desborda', fila.scrollWidth > fila.clientWidth + 1));
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(ancho) : null; ro?.observe(medio);
@@ -343,6 +343,8 @@ function css() {
 .ly-grande>.ly-pr{width:clamp(130px,36vh,200px);animation:ly-entra .6s cubic-bezier(.2,.9,.3,1) both}.ly-grande .ly-mon,.ly-grande .ly-cro{font-size:clamp(44px,12vh,72px)}.ly-grande b{font-size:clamp(28px,8vh,44px)}
 .ly-marca{position:absolute;left:50%;top:0;bottom:0;width:4px;translate:-50% 0;border-radius:2px;background:#ffd166;box-shadow:0 0 14px #ffd166}
 @media (orientation:portrait){.ly-pant .pt-acc .lg-btn.go{font-size:clamp(15px,4.6vw,22px);gap:8px}.ly{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-content:center;justify-items:center}.ly-ficha{align-items:center;text-align:center}.ly-pal,.ly-acc{justify-content:center}.ly-carta{align-self:center}.ly-bolsa small{display:none}}
+/* (en un móvil de pie pequeño, el palmarés en una línea: así la carta tiene sitio) */
+@media (orientation:portrait) and (max-height:700px){.ly-pal{gap:4px 12px;padding-block:2px}.ly-pal>span{column-gap:5px}.ly-pal b{font-size:28px}.ly-pal i{font-size:12px;letter-spacing:.02em}.ly-pal small{font-size:11px}}
 @media (prefers-reduced-motion:reduce){.ly-capa *{animation:none!important;transition:none!important}}`;
   document.head.appendChild(st);
 }

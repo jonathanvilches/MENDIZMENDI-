@@ -1186,6 +1186,57 @@ html:root body:not(#sc#sc) .pel-card.pel-pres::before { top: 0 !important; botto
 html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) > .pel-lado { align-self: stretch; }
 /* (la ronda importante —cuartos, semifinal o final—, aún más grande y dorada: el autor, 15 dic 2026, «Aumenta más esa tipografía porque es importante») */
 html:root body:not(#sc#sc) .pel-card.pel-pres .pv-cab h2.pv-gran { font-size: clamp(36px, calc(11vh / var(--z, 1)), 72px) !important; color: #ffd36a !important; text-shadow: 0 3px 18px rgba(255, 190, 60, .3); }
+/* (28 dic 2026, la auditoría: LA VENTANA DE ANTES DEL PARTIDO, ENTERA EN CUALQUIER PANTALLA —tools/prueba-previa.mjs—. En un iPad tumbado se salía por la derecha
+   (match.js, encaja) y los cinco niveles no cabían en una fila: hasta 1.200 px de ancho, tres y dos. En los móviles tumbados más bajos, «Más opciones» quedaba cortado
+   por abajo: todo un poco más junto. Y de pie, el titular en dos líneas y los botones altos tapaban «Difícil» y «Experto»: el tamaño, también según el ancho) */
+@media (min-height: 501px) and (orientation: landscape) and (max-width: 1199px) {
+  html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) > .pel-lado > .pel-lv5 { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+  html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) > .pel-lado > .pel-lv5 button { grid-column: span 2 !important; }
+  html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) > .pel-lado > .pel-lv5 button:nth-child(n+4) { grid-column: span 3 !important; }
+}
+@media (orientation: landscape) and (max-height: 400px) {
+  html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) { --sp-g: 7px; --sp-i: 5px; --sp-b: 7px; padding-top: 8px !important; padding-bottom: 6px !important; }
+  html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) .pv-cab { gap: 3px; }
+  html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) .pv-cab h2 { font-size: 27px !important; }
+  html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) .pv-d { padding-top: 7px; padding-bottom: 5px; gap: 3px; }
+  html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) .pv-d b { font-size: 22px; }
+}
+/* (y con la barra del navegador puesta, un móvil tumbado se queda en 320-345 px de alto: ahí el rótulo de encima del titular, fuera, y los botones, a 40 px) */
+@media (orientation: landscape) and (max-height: 350px) {
+  html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) { --sp-g: 6px; --sp-b: 6px; }
+  html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) .pv-k { display: none; }
+  html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) .pv-cab h2 { font-size: 23px !important; }
+  html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) > .pel-lado > :is(.pel-lv5, .pel-row) button { min-height: 40px !important; }
+  html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) .pel-mas .pel-more { min-height: 36px !important; }
+}
+@media (orientation: portrait) {
+  html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) { --i-b: clamp(44px, min(calc(8.6vh / var(--z, 1)), 12.5vw), 62px); --sp-g: clamp(10px, 1.9vh, 24px); }
+  html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) .pv-cab h2 { font-size: clamp(28px, min(calc(9.4vh / var(--z, 1)), 12.5vw), 60px) !important; }
+  html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) .pv-cab h2.pv-gran { font-size: clamp(32px, min(calc(11vh / var(--z, 1)), 14vw), 72px) !important; }
+  html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) .pv-d b { font-size: clamp(24px, min(calc(7.6vh / var(--z, 1)), 10vw), 46px); }
+  html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) .pel-row button { font-size: clamp(14px, min(calc(3vh / var(--z, 1)), 4.6vw), 22px) !important; padding-left: 8px !important; padding-right: 8px !important; }
+}
+@media (orientation: portrait) and (max-height: 700px) {
+  html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) { --i-b: 44px; --sp-g: 7px; --sp-b: 7px; padding-top: 8px !important; }
+  html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) .pv-cab h2 { font-size: 34px !important; }
+  html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) .pv-d { padding-top: 7px; padding-bottom: 5px; gap: 3px; }
+  html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) .pv-d b { font-size: 26px; }
+}
+/* (28 dic 2026, la auditoría: UN MÓVIL TUMBADO CON LA BARRA DEL NAVEGADOR PUESTA —320 a 350 px de alto—. En «El circuito», «Jugar» pisaba la línea del camino; en
+   «Elige tu pelotari», la última fila de cualidades tocaba los botones de abajo. Ahí se junta todo y sobra lo que ya dice otra cosa: el rótulo y el VS grande) */
+@media (orientation: landscape) and (max-height: 350px) {
+  html:root body:not(#sc#sc) .cx { row-gap: 8px; padding-top: 0; padding-bottom: 8px; }
+  html:root body:not(#sc#sc) .cx-centro { width: clamp(220px, 44vw, 420px); gap: 5px; }
+  html:root body:not(#sc#sc) .cx-centro > .cx-k { display: none; }
+  html:root body:not(#sc#sc) .cx-centro .cx-t { font-size: 19px; }
+  html:root body:not(#sc#sc) .cx-centro .cx-vs { font-size: 18px; }
+  html:root body:not(#sc#sc) .cx-centro .cx-sede { font-size: 12px; }
+  html:root body:not(#sc#sc) .cx-centro .lg-btn:is(.cx-jugar, .cx-comp) { margin-top: 4px; }
+  html:root body:not(#sc#sc) .ep2-ficha { gap: 4px !important; padding-top: 6px !important; padding-bottom: 6px !important; }
+  html:root body:not(#sc#sc) .ep2-ficha .ep2-qs { row-gap: 3px; }
+  html:root body:not(#sc#sc) .ep2-ficha .ep2-q { gap: 2px; }
+  html:root body:not(#sc#sc) .ep2-ficha .ep2-q b { font-size: 14px; }
+}
 
 /* ---------- 28) EL FINAL DEL PARTIDO, CON PESTAÑAS (23 dic 2026; el autor: «esa página de los datos del final de partido tiene que estar un poco
    mejor estructurada», con dos pantallas de estadísticas de referencia). pelota/match.js, finalPestanas: arriba el titular y el marcador; debajo,
@@ -1282,6 +1333,16 @@ html:root body:not(#sc#sc) .rsf-prog > .rsm-b { justify-content: center; }
   html:root body:not(#sc#sc) .rsf-tabla { gap: 4px; } html:root body:not(#sc#sc) .rsf-tabla .rsm-fila:nth-child(n + 6) { display: none; }
   html:root body:not(#sc#sc) .rsf-tan { gap: 8px; }
   html:root body:not(#sc#sc) .rsf-tn, html:root body:not(#sc#sc) .rsf-tira span { grid-template-rows: 22px 12px 22px; } html:root body:not(#sc#sc) .rsf-tira i { max-width: 22px; }
+}
+/* (y con la barra del navegador puesta —320 a 350 px de alto—, «Volver al menú» quedaba por debajo de la pantalla: el rótulo de encima del titular, fuera, y lo demás, más bajo.
+   28 dic 2026, la auditoría; tools/prueba-tamanos.mjs) */
+@media (orientation: landscape) and (max-height: 350px) {
+  html:root body:not(#sc#sc) .rsf { gap: 4px; }
+  html:root body:not(#sc#sc) .rsf .rsm-cab > div > small { display: none; }
+  html:root body:not(#sc#sc) .rsf-marc { padding-block: 0; } html:root body:not(#sc#sc) .rsf-tanteo { font-size: 30px; } html:root body:not(#sc#sc) .rsf-lado { font-size: 19px; }
+  html:root body:not(#sc#sc) .rsf-pest button { min-height: 38px; }
+  html:root body:not(#sc#sc) .rsf-aro > span { width: 50px; } html:root body:not(#sc#sc) .rsf-aro { gap: 3px; } html:root body:not(#sc#sc) .rsf-aro b { font-size: 18px; }
+  html:root body:not(#sc#sc) .pel-card .rsf .rsm-bts .pel-go { min-height: 40px !important; }
 }
 @media (max-width: 599px) {
   /* (CON EL MÓVIL EN VERTICAL —auditoría del 27 dic 2026—: los aros iban uno debajo de otro y empujaban «Otra partida» y «Volver al menú» fuera de la pantalla. Ahora los

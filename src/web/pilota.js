@@ -19,6 +19,7 @@ import { offer, openInstall } from './install.js';
 import { isEU } from '../i18n.js';
 import { paginaNueva } from './update.js';
 import { TACTIL } from '../util/tactil.js';
+import { atrasWeb } from './atras.js';
 import { perfiles } from '../util/clave.js';
 
 // (el móvil como mando, en el ordenador: no en el móvil ni dentro de claude.ai, donde el mando no puede conectarse)
@@ -139,6 +140,7 @@ const CSS = `
 // con el botón ya en «Preparando…» y yéndose sola en cuanto el frontón está listo; src/main.js, aPilota)
 export function pilotaInicio({ listo = Promise.resolve(), jugar = null, carga = false } = {}) {
   document.title = 'Herri Pilota';
+  if (typeof __TIENDA__ === 'undefined' || !__TIENDA__) atrasWeb();   // (el botón «atrás» del móvil: cierra lo de encima, y no se sale del juego; web/atras.js)
   document.getElementById('hp-inicio')?.remove();
   if (!document.getElementById('hp-css')) { const st = document.createElement('style'); st.id = 'hp-css'; st.textContent = CSS; document.head.appendChild(st); }
   const eu = isEU(), el = document.createElement('div'); el.id = 'hp-inicio'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Herri Pilota');

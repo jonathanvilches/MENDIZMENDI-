@@ -26,6 +26,12 @@ export function escudoDe(town) {
 }
 
 // alto de la carta por cada píxel de ancho (sport.css, .gx-card): quien la encaja en un hueco por su alto lo usa
+// (LO ANCHA QUE PUEDE SER LA CARTA GRANDE de «Elige tu pelotari» y de «Leyendas» —28 dic 2026, la auditoría—: tumbado, lo que da el alto de su sitio. De pie, la carta va encima
+// de la ficha y se contaba el sitio entero: en un móvil pequeño —360 × 640— la carta se salía por arriba y tapaba el título. Ahora se descuenta la ficha. tools/prueba-tamanos.mjs)
+export function anchoCarta(medio, ficha, max) {
+  const pie = matchMedia('(orientation: portrait)').matches, h = medio.clientHeight - 6 - (pie && ficha ? ficha.offsetHeight + (parseFloat(getComputedStyle(medio).rowGap) || 0) : 0);
+  return Math.round(Math.max(pie ? 70 : 110, Math.min(max, h / CARTA_ALTO, medio.clientWidth * 0.34)));
+}
 export const CARTA_ALTO = 1.48;
 const STAT_NAMES = { es: ['Vel', 'Pot', 'Man'], eu: ['Abi', 'Ind', 'Esk'] };
 const STAT6 = { es: ['Vel', 'Pot', 'Man', 'Rem', 'Def', 'Fon'], eu: ['Abi', 'Ind', 'Esk', 'Err', 'Def', 'Ira'] };
@@ -36,6 +42,8 @@ const STAT6 = { es: ['Vel', 'Pot', 'Man', 'Rem', 'Def', 'Fon'], eu: ['Abi', 'Ind
  * yo (la tuya: su arquetipo sale de tus cualidades y eres diestro),
  * pop (con entrada), icono (lo que va en el sitio del arquetipo si no lo tiene: el candado de las de por descubrir), lang }
  */
+// (el puesto, en euskera, aquí y en ningún otro sitio: en unas pantallas llegaba traducido, en otras no, y con dos nombres —«Esku» y «Eskua»—. 28 dic 2026, la auditoría)
+const ROL_EU = { Mano: 'Esku', Eskua: 'Esku', Del: 'Aur', Zag: 'Atz', Par: 'Bik' };
 export function pelotariCard(o) {
   const r = pelotariRating(o.stats, `${o.name} ${o.town || ''}`, o.bonus || 0), N = STAT_NAMES[o.lang] || STAT_NAMES.es, tag = o.tag || 'div';
   // la figura del pelotari de la carta (src/ui/pelotariFig.js): cada uno la suya, de su color
@@ -50,7 +58,7 @@ export function pelotariCard(o) {
   // aún no es tuya, y dice cómo se consigue)
   // (las leyendas de verdad, data/leyendas.js: la de icono, de marfil y oro; la de leyenda, del rojo de la faja con el filo
   // de oro rosado. Las dos con su cinta arriba y, el zaguero, con su puesto)
-  const LY = o.premium && !o.lock ? leyendaDe(o.name) : null, rol = LY?.puesto === 'Zaguero' ? 'Zag' : o.role;
+  const LY = o.premium && !o.lock ? leyendaDe(o.name) : null, rol0 = LY?.puesto === 'Zaguero' ? 'Zag' : o.role || 'Mano', rol = o.lang === 'eu' ? ROL_EU[rol0] || rol0 : rol0;
   const tier = o.lock ? '' : LY ? ` ley ley-${LY.rareza}` : o.premium ? ' premium' : ` t-${cartaTier(r.ovr)}`, N6 = STAT6[o.lang] || STAT6.es;
   const cinta = LY ? (o.lang === 'eu' ? (LY.rareza === 'icono' ? 'Ikonoa' : 'Kondaira') : (LY.rareza === 'icono' ? 'Icono' : 'Leyenda')) : o.premium ? (o.lang === 'eu' ? 'Izarra' : 'Estrella') : '';
   const st = !o.lock && !o.mini ? `<span class="gx-st s6">${[r.vel, r.pot, r.man, r.rem, r.def, r.fon].map((v, i) => `<span><b>${v}</b><small>${N6[i]}</small></span>`).join('')}</span>`
@@ -61,7 +69,7 @@ export function pelotariCard(o) {
   const escudo = o.lock || o.mini ? null : escudoDe(o.town);
   return `<${tag} class="gx-card ${o.side || 'rojo'}${tier}${o.lock ? ' lock' : ''}${o.pop ? ' pop' : ''}${o.mini ? ' mini' : ''}${escudo ? ' con-escudo' : ''}" style="--w:${o.w || 140}px;--d:${o.d || 0}s;--nl:${Math.max(8, String(o.lock ? '?' : o.name || '').length)}" ${o.attr || ''}>
     <span class="gx-face"></span><span class="gx-eq"></span><span class="gx-lin"></span><span class="gx-fig">${img}</span>${cinta ? `<span class="gx-star">${cinta}</span>` : ''}${o.candado ? `<span class="gx-candado">${esc(o.candado)}</span>` : ''}
-    <span class="gx-ovr"><b>${o.lock ? '?' : r.ovr}</b><small>${esc(rol || 'Mano')}</small>${ico}${escudo ? `<img class="gx-esc" src="${escudo}" alt="" draggable="false" decoding="async">` : ''}</span>
+    <span class="gx-ovr"><b>${o.lock ? '?' : r.ovr}</b><small>${esc(rol)}</small>${ico}${escudo ? `<img class="gx-esc" src="${escudo}" alt="" draggable="false" decoding="async">` : ''}</span>
     <span class="gx-pie"><span class="gx-nm">${esc(o.lock ? '?' : o.name)}</span><span class="gx-tw">${esc(o.town || '')}</span>${st}</span></${tag}>`;
 }
 

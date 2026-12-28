@@ -89,6 +89,8 @@ const CSS = `
 @keyframes en-entra{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
 @keyframes en-fila{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
 @media (orientation:landscape) and (max-height:430px){.en-q{padding:4px 8px}.en-lista h3{margin-bottom:2px}.en-nota{display:none}.en-hoy small{display:none}}
+/* (con la barra del navegador puesta —320 a 350 px de alto— la última fila se salía por abajo: la lista, más ancha, y sin «Entrenar» repetido en cada fila, que toda la fila se toca. 28 dic 2026) */
+@media (orientation:landscape) and (max-height:350px){.en{grid-template-columns:minmax(0,.5fr) minmax(0,1.5fr)}.en-ir{display:none}.en-q{grid-template-columns:auto minmax(0,1fr) clamp(90px,15vw,170px);padding:3px 8px}.en-que{gap:1px}}
 @media (orientation:portrait){.en,.eh{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;overflow-y:auto;align-content:start}.en-yo,.eh .en-yo{height:min(48vh,400px);min-height:min(48vh,400px)}.en-lista{justify-content:flex-start;padding-top:6px}.en-q{grid-template-columns:auto minmax(0,1fr) 90px}.en-ir{display:none}.eh-dat{align-items:center;text-align:center}.eh-num{justify-content:center}}
 @media (prefers-reduced-motion:reduce){.en-figura,.en-q{animation:none}.eh-barra em{transition:none}}
 `;

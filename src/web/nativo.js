@@ -9,6 +9,7 @@
 //  · la vibración de los golpes (navigator.vibrate, pelota/match.js y pelota/hud.js): con el motor de vibración del
 //    móvil (Haptics), que en el iPhone no tiene navigator.vibrate
 //  · la pantalla, siempre encendida mientras se juega (KeepAwake), y sin la barra de estado (StatusBar)
+import { enPortada, tecla } from './atras.js';
 const C = typeof window !== 'undefined' ? window.Capacitor : null;
 const llama = (plugin, metodo, o = {}) => { try { return C.nativePromise(plugin, metodo, o).catch(() => null); } catch (e) { return Promise.resolve(null); } };
 const escucha = (plugin, evento, fn) => { try { C.nativeCallback(plugin, 'addListener', { eventName: evento }, fn); } catch (e) { /* sin ese complemento */ } };
@@ -45,12 +46,9 @@ function pausaPartido() {
     h.abreMenu(true);
   } catch (e) { /* sin partido */ }
 }
-const tecla = (key) => { for (const t of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(t, { key, code: key, bubbles: true, cancelable: true })); };
-function atras() {
-  const portada = document.getElementById('hp-inicio');
-  if (portada && !portada.classList.contains('sale') && !document.querySelector('.lg-root:not(.out) .pz-x, #dialog')) { llama('App', 'minimizeApp'); return; }
-  tecla('Escape');
-}
+// (la misma cuenta que en la web: web/atras.js. La de aquí miraba un botón que Ajustes ya no tiene, y con Ajustes abiertos desde la portada «atrás» minimizaba la app en vez
+// de cerrarlos. 28 dic 2026)
+function atras() { if (enPortada()) { llama('App', 'minimizeApp'); return; } tecla('Escape'); }
 
 export function arranca() {
   if (!C?.isNativePlatform?.()) return;

@@ -346,6 +346,8 @@ html.tactil .pel-teclas,.con-mando .pel-teclas{display:none}
 .pel-tour button.go{background:linear-gradient(180deg,#ffc2ec,#ff7ac8 50%,#ff3dbd);color:#2a0638;border:0}
 @media (max-width:560px){
   .pel-tip{max-width:calc(calc(100vw / var(--z, 1)) - 32px);bottom:auto;top:calc(env(safe-area-inset-top,0px) + 64px)}}
+/* (y en un iPad de pie, también arriba: abajo pisaba el botón «Dejada». 28 dic 2026) */
+@media (orientation:portrait) and (min-width:561px){html.tactil .pel-tip{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 72px)}}
 @media (max-height:520px){.pel-hit{width:94px;height:94px;font-size:var(--fs-lg)}.pel-drop{width:68px;height:68px;font-size:var(--fs-xs)}.pel-gcol{--esp:58px;gap:8px}
   .pel-tip{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 48px);max-width:calc(calc(100vw / var(--z, 1)) - 240px);font-size:var(--fs-sm);padding:8px 12px}
   .pel-call{top:calc(env(safe-area-inset-top,0px) + 56px);padding:12px 20px}
@@ -1139,7 +1141,7 @@ export class PelotaHud {
       else { const C = L.map(copia); k = Math.min(1, ...L.map((x, i) => { const caja = x.getBoundingClientRect().width, w = C[i].getBoundingClientRect().width; return caja > 0 && w > caja + 0.5 ? caja / w : 1; })); if (k < 1) fz0 = parseFloat(getComputedStyle(L[0]).fontSize); C.forEach(c => c.remove()); }
       if (k < 1) { const fz = Math.max(11, fz0 * k); L.forEach(x => { x.style.fontSize = `${Math.floor(fz * 10) / 10}px`; }); } };
     requestAnimationFrame(this.nombres); document.fonts?.ready?.then(() => { this.nombres(); this._scH = 0; fitCircles(r.querySelector('.pel-btns')); });
-    fitCircles(r.querySelector('.pel-btns')); this.onFit = () => { this._scH = 0; this._tam = null; fitCircles(r.querySelector('.pel-btns')); this.nombres(); }; addEventListener('resize', this.onFit);
+    fitCircles(r.querySelector('.pel-btns')); this.onFit = () => { this._scH = 0; this._tam = null; fitCircles(r.querySelector('.pel-btns')); this.nombres(); const av = this.$('.pel-tip'); if (av) this.ponTip(av); }; addEventListener('resize', this.onFit);   // (el aviso del saque, también: al girar la pantalla se quedaba donde estaba, o estirado de arriba abajo. 28 dic 2026)
     this.callT = 0; this.qT = 0;
     // el menú: al tocar su botón se abre y el partido se para (onMenu); al elegir algo o tocar fuera, se cierra y sigue.
     // Con el descanso empezado se abre solo, con «Seguir», sin parar el partido (el minuto de descanso corre)
@@ -1329,8 +1331,8 @@ export class PelotaHud {
   // prueba-fluido, U4, al entrar el consejo del primer saque)
   tip(text) { const t = this.$('.pel-tip'), v = text || ''; if (t._t !== v) { t._t = v; if (v) { t.textContent = v; clearTimeout(this._tipT); clearTimeout(this._tipT0); this._tipT0 = setTimeout(() => this.ponTip(t), 0); this._tipT = setTimeout(() => this.ponTip(t), 160); } } t.classList.toggle('on', !!text); }
   ponTip(t) {   // (y otra vez al momento: los aros del marcador pueden salir justo después)
-    t.style.top = ''; if (innerHeight > 520 && innerWidth > 560) return; const m = this.$('.pel-top')?.getBoundingClientRect(), a = t.getBoundingClientRect(), R = this.root.getBoundingClientRect();
-    if (m && m.width > 0 && a.right > m.left - 12 && a.left < m.right + 12 && a.top < m.bottom + 18) t.style.top = `${Math.round(enCss(m.bottom - R.top) + (innerWidth <= 560 ? 48 : 20))}px`;   // (de pie, por debajo del nombre del golpe)
+    t.style.top = t.style.bottom = ''; if (innerHeight > 520 && innerWidth > 560) return; const m = this.$('.pel-top')?.getBoundingClientRect(), a = t.getBoundingClientRect(), R = this.root.getBoundingClientRect();
+    if (m && m.width > 0 && a.right > m.left - 12 && a.left < m.right + 12 && a.top < m.bottom + 18) { t.style.bottom = 'auto'; t.style.top = `${Math.round(enCss(m.bottom - R.top) + (innerWidth <= 560 ? 48 : 20))}px`; }   // (de pie, por debajo del nombre del golpe)
   }
   ready(on) { this.$('.pel-hit').classList.toggle('ready', !!on); }
   // el botón del esprint: lleno mientras corres a tope y apagado si no te queda energía para esprintar
