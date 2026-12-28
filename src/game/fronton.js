@@ -292,7 +292,9 @@ const vivoSentado = (a, dt, bola = null, siempre = false) => { if (a.sentadoRig 
 // iguales); la cabeza, como la tenía; y los brazos, con su misma caída, hasta los muslos. Y la cabeza sigue la pelota, como la de los botilleros de
 // antes (sigueBola): hasta 60° a los lados y un poco arriba o abajo, con retraso y sin saltos; mientras aplaude o se lamenta, no
 const _eA = new THREE.Vector3(), _eB = new THREE.Vector3(), _eF = new THREE.Vector3(), _eR = new THREE.Vector3(), _eD = new THREE.Vector3(), _eQ = new THREE.Quaternion(), _eQ2 = new THREE.Quaternion(), _eU = new THREE.Vector3(0, 1, 0);
-function giraMundo(b, eje, ang) { if (!b || !ang) return; b.parent.getWorldQuaternion(_eQ).invert(); _eD.copy(eje).applyQuaternion(_eQ).normalize(); b.quaternion.premultiply(_eQ2.setFromAxisAngle(_eD, ang)); b.updateMatrixWorld(true); }
+// (hijos: false, sin recolocar todo lo que cuelga del hueso; para dar varios giros seguidos y recolocarlo una vez al final. Lo que se lee por el camino con
+// getWorldPosition y getWorldQuaternion está bien igual: suben ellas solas hasta la raíz)
+function giraMundo(b, eje, ang, hijos = true) { if (!b || !ang) return; b.parent.getWorldQuaternion(_eQ).invert(); _eD.copy(eje).applyQuaternion(_eQ).normalize(); b.quaternion.premultiply(_eQ2.setFromAxisAngle(_eD, ang)); if (hijos) b.updateMatrixWorld(true); }
 // (hacia dónde apuntan los dedos —de la muñeca a los nudillos del corazón— y hacia dónde mira la palma de una mano, en el mundo)
 const _pA = new THREE.Vector3(), _pB = new THREE.Vector3(), _pC = new THREE.Vector3(), _pM = new THREE.Matrix4(), _pQ = new THREE.Quaternion(), _pQ2 = new THREE.Quaternion();
 function manoEjes(M, dedos, palma) {
@@ -318,7 +320,7 @@ function ponMano(M, palmaT, dedosT, w, tope = 1.1) {
 }
 // (los dedos de una mano que descansa: cada dedo, hacia donde apuntaba en el plano de la palma y curvado hacia ella poco a poco —CURVA_DEDO
 // y CASCADA—; el pulgar, aparte. M: el de ponMano)
-const _dA = new THREE.Vector3(), _dB = new THREE.Vector3(), _dC = new THREE.Vector3(), _dP = new THREE.Vector3(), _dQ = new THREE.Quaternion(), _dQ2 = new THREE.Quaternion();
+const _dA = new THREE.Vector3(), _dB = new THREE.Vector3(), _dC = new THREE.Vector3(), _dP = new THREE.Vector3(), _dQ = new THREE.Quaternion(), _dQ2 = new THREE.Quaternion(), _dT = new THREE.Vector3(), _dS = new THREE.Vector3();
 // (la curva de cada dedo, acumulada falange a falange: un poco en el nudillo y más en la del medio, como una mano que descansa; y cada
 // dedo algo más doblado que el de al lado, del índice al meñique —la cascada de la mano en reposo—. Lejos de los topes de cada
 // articulación: el nudillo dobla hasta 90-100°, la del medio 110-130° y la de la punta 45-90°, y ninguna se dobla hacia atrás (R.
@@ -328,10 +330,14 @@ const CURVA_DEDO = [0.1, 0.3, 0.44], CURVA_PULGAR = [0.32, 0.2, 0.26], _dQP = ne
 const ABANICO = { Index: 0.06, Middle: 0, Ring: -0.04, Pinky: -0.09 }, JUNTA_DEDOS = 1, _dJ = new THREE.Vector3();   // (rad, hacia el índice +; y cuánto se juntan)
 function dedosSueltos(M, w, kc = 1) {
   if (!(w > 0.001) || !M.ha || !M.mid || !M.idx || !M.pin) return;
+  // (LA MANO, RECOLOCADA UNA VEZ —28 dic 2026; el autor: «El juego tiene que ir súper fluido»—: cada falange preguntaba cuatro veces dónde está, y cada
+  // vez se subía hasta la raíz del cuerpo recolocando los diez huesos de encima, que no se han movido. Con la mano al día al empezar, y cada hueso
+  // recolocado al girarlo, basta con leerlo: sale lo mismo, bit a bit)
+  M.ha.updateWorldMatrix(true, true);
   manoEjes(M, _dA, _dP);   // (_dP: hacia donde mira la palma)
   // (y el pulgar, junto al índice y abierto unos 40°, casi en el plano de la palma: colgaba 40° por debajo, se metía en el costado del
   // muslo y la mano entera subía para no meterlo —medido en la malla de Patxi: la yema, a 10 cm por debajo de la muñeca—)
-  const ladoP = M.idx.getWorldPosition(_dB).sub(M.pin.getWorldPosition(_dC)), dirP = _dQP.copy(_dA).addScaledVector(_dP, -_dA.dot(_dP)).normalize();
+  const ladoP = _dB.setFromMatrixPosition(M.idx.matrixWorld).sub(_dC.setFromMatrixPosition(M.pin.matrixWorld)), dirP = _dQP.copy(_dA).addScaledVector(_dP, -_dA.dot(_dP)).normalize();
   ladoP.addScaledVector(_dP, -ladoP.dot(_dP)).normalize(); dirP.multiplyScalar(0.77).addScaledVector(ladoP, 0.64).normalize();
   // (Y LOS DEDOS, JUNTOS —16 dic 2026; el autor, con su captura de Patxi sentado: «la postura corporal no es muy real ni muy normal»—: cada dedo
   // seguía hacia donde lo abría la animación, en abanico, y las manos parecían garras. Ahora van casi juntos, hacia donde apunta la mano, con el
@@ -340,20 +346,20 @@ function dedosSueltos(M, w, kc = 1) {
   for (const b1 of M.ha.children) {
     if (!b1.isBone) continue;
     if (/Thumb/.test(b1.name)) { let b = b1; for (let k = 0; k < 3 && b; k++) { const c = b.children.find(x => x.isBone); if (!c) break;
-      b.getWorldPosition(_dB); c.getWorldPosition(_dC); const d = _dC.sub(_dB).normalize(), kp = typeof kc === 'object' ? (kc.Thumb ?? 1) : kc, quiere = _dB.copy(dirP).multiplyScalar(Math.cos(CURVA_PULGAR[k] * kp)).addScaledVector(_dP, Math.sin(CURVA_PULGAR[k] * kp));
+      _dB.setFromMatrixPosition(b.matrixWorld); _dC.setFromMatrixPosition(c.matrixWorld); const d = _dC.sub(_dB).normalize(), kp = typeof kc === 'object' ? (kc.Thumb ?? 1) : kc, quiere = _dB.copy(dirP).multiplyScalar(Math.cos(CURVA_PULGAR[k] * kp)).addScaledVector(_dP, Math.sin(CURVA_PULGAR[k] * kp));
       _dQ.setFromUnitVectors(d, quiere); _dQ2.identity().slerp(_dQ, w);
-      b.getWorldQuaternion(_dQ); _dQ.premultiply(_dQ2); b.parent.getWorldQuaternion(_dQ2).invert(); b.quaternion.copy(_dQ2.multiply(_dQ)); b.updateMatrixWorld(true); b = c; }
+      b.matrixWorld.decompose(_dT, _dQ, _dS); _dQ.premultiply(_dQ2); b.parent.matrixWorld.decompose(_dT, _dQ2, _dS); _dQ2.invert(); b.quaternion.copy(_dQ2.multiply(_dQ)); b.updateMatrixWorld(true); b = c; }
       continue; }
     let b = b1;
     for (let k = 0; k < 3 && b; k++) {
       const c = b.children.find(x => x.isBone); if (!c) break;
-      b.getWorldPosition(_dB); c.getWorldPosition(_dC); const d = _dC.sub(_dB).normalize();
+      _dB.setFromMatrixPosition(b.matrixWorld); _dC.setFromMatrixPosition(c.matrixWorld); const d = _dC.sub(_dB).normalize();
       if (k === 0) { _dA.copy(d).addScaledVector(_dP, -d.dot(_dP)); if (_dA.lengthSq() < 1e-6) break; _dA.normalize();   // (el dedo, en el plano de la palma)
         const ab = ABANICO[DEDO(b1.name)]; if (ab != null) _dA.lerp(_dJ.copy(ejeM).multiplyScalar(Math.cos(ab)).addScaledVector(ladoJ, Math.sin(ab)), JUNTA_DEDOS).normalize(); }
       const cu = (CURVA_DEDO[k] + (k + 1) * (CASCADA[/(Index|Middle|Ring|Pinky)/.exec(b1.name)?.[1]] || 0)) * (typeof kc === 'object' ? (kc[DEDO(b1.name)] ?? 1) : kc);
       const quiere = _dB.copy(_dA).multiplyScalar(Math.cos(cu)).addScaledVector(_dP, Math.sin(cu));
       _dQ.setFromUnitVectors(d, quiere); _dQ2.identity().slerp(_dQ, w);
-      b.getWorldQuaternion(_dQ); _dQ.premultiply(_dQ2); b.parent.getWorldQuaternion(_dQ2).invert(); b.quaternion.copy(_dQ2.multiply(_dQ)); b.updateMatrixWorld(true);
+      b.matrixWorld.decompose(_dT, _dQ, _dS); _dQ.premultiply(_dQ2); b.parent.matrixWorld.decompose(_dT, _dQ2, _dS); _dQ2.invert(); b.quaternion.copy(_dQ2.multiply(_dQ)); b.updateMatrixWorld(true);
       b = c;
     }
   }
@@ -683,8 +689,9 @@ function enderezaSentado(a, bola, dt) {
     E.Neck.getWorldPosition(_eA).sub(E.Hips.getWorldPosition(_eB)).normalize();
     const eje = new THREE.Vector3().crossVectors(_eA, meta), sn = eje.length(); if (sn < 1e-4) break; eje.multiplyScalar(1 / sn);   // (no _eD: giraMundo lo usa por dentro)
     const ang = Math.min(1.0, Math.atan2(sn, _eA.dot(meta))) / 3; if (ang < 0.002) break;
-    for (const k of ['Spine', 'Spine1', 'Spine2']) giraMundo(E[k] || E.Spine, eje, ang);
+    for (const k of ['Spine', 'Spine1', 'Spine2']) giraMundo(E[k] || E.Spine, eje, ang, false);
   }
+  E.Spine.updateMatrixWorld(true);   // (una vez, y no en cada giro de cada pasada: hasta 18 veces medio cuerpo)
   if (E.wL < 0.999) for (const [b, q] of QM) { const antes = b.quaternion.clone(); b.parent.getWorldQuaternion(_eQ).invert(); b.quaternion.copy(_eQ.multiply(q)).slerp(antes, E.wL); b.updateMatrixWorld(true); }
   // (LOS HOMBROS, ABAJO Y SUELTOS —16 dic 2026; el autor, con su captura de Patxi sentado: «la postura corporal no es muy real ni muy normal»—:
   // el «Chair Sit Idle» encoge las clavículas —medido: 33-39° fuera de su reposo en Patxi, 54-68° en Nekane, con los hombros por encima de la
