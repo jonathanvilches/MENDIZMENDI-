@@ -43,19 +43,21 @@ const CSS = `
 .tp-cara i{display:block;width:100%;aspect-ratio:1;border-radius:14px;background-color:rgba(255,255,255,.1);background-repeat:no-repeat;background-size:222% auto;background-position:45% 4%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.14)}
 .tp-cara[aria-checked=true]{color:#fff;font-weight:800}
 .tp-cara[aria-checked=true] i{box-shadow:inset 0 0 0 3px #fff,0 0 0 3px #d0189f}
-.tp-cols{display:flex;flex-wrap:wrap;gap:4px}
+/* (los ocho colores, SIEMPRE EN UNA LÍNEA —28 dic 2026, noche; el autor: «los colores que entren en una línea, no que entren en 2 líneas. Así optimizamos mejor el espacio»—: cada uno medía lo suyo, 46
+   o 54 puntos, y con la fila más corta que los ocho —el iPhone tumbado, con el margen de la cámara a cada lado— el último bajaba a otra. Ahora se reparten el ancho que haya) */
+.tp-cols{display:flex;flex-wrap:nowrap;gap:0;justify-content:space-between}
 /* (cada color, en su línea: el nombre a la izquierda y los ocho a la derecha) */
 .tp-fila{display:grid;grid-template-columns:clamp(104px,20%,170px) minmax(0,1fr);align-items:center;column-gap:10px;margin:0;padding:0;border:0;min-width:0}.tp-fila .tp-h{display:block}.tp-fila .tp-h b,.tp-fila .tp-h small{display:block}.tp-fila .tp-h b{letter-spacing:.05em}.tp-fila .tp-h small{margin-top:3px}
-.tp-col{width:48px;height:48px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;display:grid;place-items:center}
-.tp-col i{display:block;width:36px;height:36px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
+.tp-col{flex:1 1 0;min-width:0;max-width:48px;height:48px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;display:grid;place-items:center}
+.tp-col i{display:block;width:min(36px,100% - 8px);aspect-ratio:1;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
 .tp-col[aria-checked=true] i{box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),0 0 0 3px #150a2e,0 0 0 6px #fff}
 .tp-cara:focus-visible,.tp-col:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:14px}
 .tp-nota{margin:0;color:#cfc3ea;font:400 14px/1.4 var(--f-body,system-ui),sans-serif}
 /* (en el ordenador hay sitio: los colores, más grandes y repartidos por todo el ancho, hasta el borde de las caras) */
-@media (min-height:461px) and (min-width:561px){.tp-op{gap:clamp(12px,3.6vh,36px)}.tp-cols{justify-content:space-between}.tp-col{width:54px;height:54px}.tp-col i{width:42px;height:42px}}
+@media (min-height:461px) and (min-width:561px){.tp-op{gap:clamp(12px,3.6vh,36px)}.tp-col{max-width:54px;height:54px}.tp-col i{width:min(42px,100% - 8px)}}
 /* (en el móvil, las caras en una fila que se pasa con el dedo: así se ven a la vez el pelotari y las cuatro cosas que se eligen) */
-@media (max-height:460px),(max-width:560px){.tp-op{gap:6px;padding-bottom:2px}.tp-b{gap:2px}.tp-caras{display:flex;overflow-x:auto;overscroll-behavior:contain;scroll-snap-type:x proximity;scrollbar-width:none;padding:6px 4px 4px}.tp-cara{flex:0 0 58px;scroll-snap-align:center}.tp-cols{gap:0;justify-content:space-between}.tp-col{width:46px;height:46px}.tp-col i{width:34px;height:34px}}
-@media (max-width:560px){.tp .pt-top{display:flex;flex-wrap:wrap}.tp .pt-der{width:100%}.tp-medio{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:8px}.tp-fila{grid-template-columns:minmax(0,1fr);row-gap:2px}.tp-fila .tp-h{display:flex}.tp-fila .tp-h small{margin:0}.tp-cols{flex-wrap:nowrap}.tp-col{flex:1 1 0;min-width:0;max-width:44px;height:44px}}
+@media (max-height:460px),(max-width:560px){.tp-op{gap:6px;padding-bottom:2px}.tp-b{gap:2px}.tp-caras{display:flex;overflow-x:auto;overscroll-behavior:contain;scroll-snap-type:x proximity;scrollbar-width:none;padding:6px 4px 4px}.tp-cara{flex:0 0 58px;scroll-snap-align:center}.tp-col{max-width:46px;height:46px}.tp-col i{width:min(34px,100% - 8px)}}
+@media (max-width:560px){.tp .pt-top{display:flex;flex-wrap:wrap}.tp .pt-der{width:100%}.tp-medio{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:8px}.tp-fila{grid-template-columns:minmax(0,1fr);row-gap:2px}.tp-fila .tp-h{display:flex}.tp-fila .tp-h small{margin:0}.tp-col{max-width:44px;height:44px}}
 /* (los ocho colores, siempre en una fila: en un móvil de 360 px el octavo bajaba solo a otra, tres veces, y se comía el sitio del pelotari: no se veía. 28 dic 2026) */
 `;
 const BOLA = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M5.5 7.5c4 1.5 9 1.5 13 0M5.5 16.5c4-1.5 9-1.5 13 0"/></svg>';

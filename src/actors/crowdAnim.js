@@ -11,6 +11,7 @@
 // figura entera; los demás, con una más ligera que conserva la cara y se mueve igual.
 // Página de prueba, solo en desarrollo: tools/prueba-publico.html (tiras de cuadros de cada movimiento y una grada).
 import * as THREE from 'three';
+import { nuevoSimplificador } from '../util/simplificador.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GlbChar, loadMeshy, MESHY_GAIT, sharpMap } from './glbChar.js';
 import { figure, nFigs, cabezaPublico, cuadrillaDe, reparte, jovenes, nuevasCuadrillas, pintaCamiseta, CAMI_GLSL, CAMI_COL, camiUniforms, CUADRILLA_PILOTA, TINTE_GLSL, TINTE_VERT, TINTE_VERT_MAIN, tinteUniforms, cargaTinte } from './crowdSprites.js';
@@ -181,9 +182,10 @@ const TRIS_LEJOS = 3500;   // (con 2.000 ya se notaba en la cara de cerca; con 3
 // para los más cercanos, la media de 3.500 para los siguientes y, para los demás, la lejana —unos 2.300—: a esa distancia, en el móvil, una
 // figura ocupa menos de 80 puntos de alto y no se distingue de la media. Con dos figuras, el público solo pasaba de 1,4 millones de triángulos)
 const TRIS_LEJANA = 1200;   // (con 2.000 ya se notaba en la cara; con 3.500, casi igual que la entera)
-// (el simplificador, uno para todas las figuras que se cocinan seguidas y fuera al acabar: su memoria no encoge nunca; util/simplificador.js)
+// (el simplificador, uno para todas las figuras que se cocinan seguidas y fuera al acabar: su memoria no encoge nunca; util/simplificador.js. Su código, dentro del
+// juego y no en una pieza aparte: se pedía justo al preparar el partido y, si no llegaba, la página se recargaba. 28 dic 2026; web/update.js)
 let simp = null, simpUsos = 0;
-const tomaSimp = () => { simpUsos++; return (simp ||= import('../util/simplificador.js').then(({ nuevoSimplificador }) => { const m = nuevoSimplificador(); return m.ready.then(() => m); })); };
+const tomaSimp = () => { simpUsos++; return (simp ||= (() => { const m = nuevoSimplificador(); return m.ready.then(() => m); })()); };
 const dejaSimp = () => { if (--simpUsos <= 0) { simpUsos = 0; simp = null; } };
 async function lejosFino(geo, posada, tris = TRIS_LEJOS, err = 0.05, flags = []) {
   const pm = tomaSimp();

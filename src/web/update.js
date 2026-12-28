@@ -111,4 +111,12 @@ export function recargaPorModulo(volver = '') {
   return true;
 }
 // (lo mismo para lo que se descarga en el menú: Vite avisa con este evento cuando no llega una parte)
-if (typeof window !== 'undefined') addEventListener('vite:preloadError', (e) => { if (recargaPorModulo()) e.preventDefault?.(); });
+// (EN HERRI PILOTA, NUNCA EN MITAD DE UN PARTIDO NI DE UN CAMPEONATO, NI POR ALGO QUE NADIE HA PEDIDO —28 dic 2026, noche; el autor: «al jugar la final, al empezar a jugar
+// el circuito y empezar la final, se ha reiniciado solo»—. El aviso de Vite no dice quién esperaba esa parte, y la página se recargaba igual por una que se estaba bajando
+// por adelantado, sin que hiciera falta, que por la que se acababa de tocar: con una versión recién publicada, o con la red del móvil un momento caída, el juego volvía a
+// empezar con la final a medias. Ahora solo se recarga desde la portada y desde el menú de pelota —game.enMenu, game/townDeportes.js—, que es donde no hay nada que perder)
+let adelantando = 0;
+/** Baja por adelantado estas partes del juego (funciones que las piden). Si alguna no llega, no pasa nada: se pedirá cuando haga falta */
+export const adelanta = async (piezas) => { adelantando++; try { for (const f of piezas) await f().catch(() => {}); } finally { adelantando--; } };
+const jugandoPelota = () => { const G = window.__game; return (!!window.__PILOTA__ || /[?&]app=pilota\b/.test(location.search)) && (adelantando > 0 || !!(G?.pelotaMatch || G?.pelotaLoading) || !!(G?.sportMode && !G.enMenu && !document.getElementById('hp-inicio'))); };
+if (typeof window !== 'undefined') addEventListener('vite:preloadError', (e) => { if (jugandoPelota()) { window.__informeEvento?.('una parte del juego no ha llegado: se sigue jugando'); return; } if (recargaPorModulo()) e.preventDefault?.(); });

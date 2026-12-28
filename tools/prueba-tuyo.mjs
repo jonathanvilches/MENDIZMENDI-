@@ -1,7 +1,8 @@
 // TU PELOTARI, A LA VISTA (28 dic 2026). El autor: «La elección de pelotari debería ser más viable creo yo» y «La personalización»; y de la portada: «Lo de las 17 leyendas con su cara
 // puedes quitarlo». Hasta ese día solo se llegaba por Ajustes o por «¿Quién juega?». Con la web compilada en el 5190, en el ordenador (1280 × 720, con ratón) y en el móvil, tumbado
 // (844 × 390) y de pie (390 × 844), con el dedo, y sin haber puesto nombre —tu pelotari se llama como su cara—:
-//  V1 · en la portada, arriba a la derecha, «Personalizar» con tu cara; el aviso de las leyendas ya no está; de un toque se abre y, al cerrarlo, sigue la portada y el botón lleva la cara nueva;
+//  V1 · en la portada NO está «Personalizar» (el autor, 28 dic, noche: «No quiero que aparezca en la pantalla de inicio personalizar»; esa mañana se había puesto), ni el aviso de las leyendas;
+//       desde sus Ajustes se abre y, al cerrar, sigue la portada;
 //  V2 · en el menú, arriba a la derecha y en un solo bloque («Personalizar el jugador debe estar donde está la sección de perfil del jugador. Arriba a la derecha» y «Unifica en un bloque la
 //       puntuación y la personalización del pelotari, al final es lo mismo», el autor, 28 dic), tu cara, tu nombre, «Personalizar» y tu media; se abre de un toque y, al cerrarlo, el menú sigue
 //       ahí con la cara, el nombre y la media nuevos; y no hay otro botón de tu perfil;
@@ -49,9 +50,9 @@ for (const [nom, vw, vh, dedo, k] of [['ordenador', 1280, 720, false, 'ordenador
   await p.goto(URL + '/?app=pilota', { timeout: 300000 }); await p.waitForSelector('.hp-jugar', { timeout: 300000 }); await p.waitForFunction(() => !document.querySelector('#hp-inicio.hp-carga') && !!document.querySelector('.pm-pant'), null, { timeout: 300000 }); await p.waitForTimeout(2600);
   // V1
   await foto('1-portada'); if (await p.evaluate(() => /leyendas/i.test(document.querySelector('.hp-cab').innerText))) falla('V1: en la portada sigue el aviso de las leyendas');
-  if (bien('V1, el botón de la portada', await ve('.hp-yo'), /^personalizar$/i)) { const v = await ve('.hp-yo'); arriba('V1', v); const j = await p.evaluate(() => { const a = document.querySelector('.hp-jugar').getBoundingClientRect(), c = document.querySelector('.hp-yo').getBoundingClientRect(); return Math.max(0, Math.min(a.right, c.right) - Math.max(a.left, c.left)) * Math.max(0, Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top)); });
-    if (j > 0) falla('V1: pisa a «Jugar»'); if (v.cara !== 'chico2') falla(`V1: no lleva tu cara (${v.cara || 'ninguna'})`);
-    if (await elige('V1', '.hp-yo', 'unai')) { const d = await ve('.hp-yo'); if (!d?.encima) falla('V1: al cerrar no se vuelve a la portada'); if (d?.cara !== 'chico3') falla(`V1: al cerrar, el botón no lleva la cara nueva (${d?.cara})`); await foto('2-portada-despues'); } }
+  { const t = await p.evaluate(() => document.getElementById('hp-inicio').innerText); if (/personaliz/i.test(t) || await p.$('#hp-inicio .hp-yo')) falla('V1: en la portada sigue «Personalizar»'); }
+  await toca('.hp-aj'); await p.waitForSelector('.aj-hp [data-aj=pelotari]', { timeout: 20000 }); if (await elige('V1, desde Ajustes', '.aj-hp [data-aj=pelotari]', 'unai')) { await toca('.aj-hp [data-a=cerrar]'); await p.waitForFunction(() => !document.querySelector('.lg-root:not(.out) .aj-hp, .aj-hp:not(.out)') || !document.querySelector('.aj-hp'), null, { timeout: 8000 }).catch(() => falla('V1: Ajustes no se cierra')); await p.waitForTimeout(500);
+    if (!(await ve('.hp-jugar'))?.encima) falla('V1: al cerrar no se vuelve a la portada'); await foto('2-portada-despues'); }
   // V2
   await toca('.hp-jugar'); await p.waitForFunction(() => !document.querySelector('#hp-inicio'), null, { timeout: 60000 }).catch(() => falla('V2: la portada no se quita')); await p.waitForTimeout(1500); const T0 = await torneos(); if (T0.length < 4) falla(`V5: solo hay ${T0.length} campeonatos empezados`);
   await foto('3-menu'); await cabeMenu('en castellano'); if (await p.$('[data-a=mio]')) { const v = await ve('[data-a=mio]'); bien('V2, el bloque del menú', v, /^unai (nivel 1 )?personalizar \d\d media$/i); arriba('V2', v); if (await p.$('.pm-pant [data-a=perfil]')) falla('V2: tu perfil tiene otro botón aparte'); if (v.cara !== 'chico3') falla(`V2: el bloque no lleva tu cara (${v.cara || 'ninguna'})`);
@@ -81,8 +82,8 @@ for (const [nom, vw, vh, dedo, k] of [['ordenador', 1280, 720, false, 'ordenador
   // V5
   { const L = await torneos(), yo = await p.evaluate(() => document.querySelector('.pm-quien b, .pm-niv b').textContent); if (!L.length) falla('V5: no hay campeonatos'); for (const t of L) { if (t.yo !== yo) falla(`V5: en «${t.c}» sales como «${t.yo}», y tu pelotari es ${yo}`); if (t.otros.includes(yo)) falla(`V5: en «${t.c}» hay otro ${yo}`); if (t.elegido !== !!T0.find(x => x.c === t.c)?.elegido) falla(`V5: en «${t.c}» ya no se pregunta con quién juegas`); } }
   // V6: en euskera
-  await p.evaluate(() => localStorage.setItem('herripilota-lang', 'eu')); await p.reload({ timeout: 300000 }); await p.waitForFunction(() => !document.querySelector('#hp-inicio.hp-carga') && !!document.querySelector('.hp-yo, .pm-pant'), null, { timeout: 300000 }); await p.waitForTimeout(2600);
-  bien('V6, la portada en euskera', await ve('.hp-yo'), /^pertsonalizatu$/i); await foto('10-portada-eu'); await p.waitForSelector('.pm-pant', { timeout: 300000 }); await toca('.hp-jugar'); await p.waitForFunction(() => !document.querySelector('#hp-inicio'), null, { timeout: 60000 }).catch(() => {}); await p.waitForTimeout(1200);
+  await p.evaluate(() => localStorage.setItem('herripilota-lang', 'eu')); await p.reload({ timeout: 300000 }); await p.waitForFunction(() => !document.querySelector('#hp-inicio.hp-carga') && !!document.querySelector('.pm-pant'), null, { timeout: 300000 }); await p.waitForTimeout(2600);
+  if (await p.evaluate(() => /pertsonaliz/i.test(document.getElementById('hp-inicio').innerText))) falla('V6: en la portada en euskera sigue «Pertsonalizatu»'); await foto('10-portada-eu'); await p.waitForSelector('.pm-pant', { timeout: 300000 }); await toca('.hp-jugar'); await p.waitForFunction(() => !document.querySelector('#hp-inicio'), null, { timeout: 60000 }).catch(() => {}); await p.waitForTimeout(1200);
   bien('V6, el menú en euskera', await ve('[data-a=mio]'), /^ander (maila 1 )?pertsonalizatu \d\d batez\.$/i); await foto('11-menu-eu'); await cabeMenu('en euskera');
   await ctx.close();
 }

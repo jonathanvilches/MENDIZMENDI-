@@ -4,11 +4,12 @@
 // meshoptimizer (los mismos vértices, con su textura, sus huesos y sus pesos: solo cambian los triángulos), a una cuarta parte; en los
 // primeros planos, la saque o la repetición de cerca, con la entera. Se prepara poco a poco, uno cada vez, sin parar la imagen.
 import * as THREE from 'three';
+import { nuevoSimplificador } from '../util/simplificador.js';
 
 // (el simplificador, solo mientras hay mallas que simplificar: al acabar la última, fuera —su memoria no encoge nunca y con los pelotaris
 // llegaba a unos 21 MB, todo el partido; 17 dic 2026, iPhone—. util/simplificador.js)
 let MS = null, msListo = null, suelta = null;
-const conMS = () => { clearTimeout(suelta); if (!msListo) msListo = import('../util/simplificador.js').then(({ nuevoSimplificador }) => { const m = nuevoSimplificador(); return m.ready.then(() => (MS = m)); }); return msListo; };
+const conMS = () => { clearTimeout(suelta); if (!msListo) { const m = nuevoSimplificador(); msListo = m.ready.then(() => (MS = m)); } return msListo; };
 const sueltaLuego = () => { clearTimeout(suelta); suelta = setTimeout(() => { if (!cola) { MS = null; msListo = null; } }, 4000); };
 const listo = Promise.resolve();
 const MIN_TRIS = 20000, PARTE = 0.25, PX_LOD = 330, PX_ENTERA = 400;   // (con una franja entre las dos: sin saltos de ida y vuelta)

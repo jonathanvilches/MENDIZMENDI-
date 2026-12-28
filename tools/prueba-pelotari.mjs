@@ -15,6 +15,8 @@
 //  T8 · al cerrar no queda nada: ni el lienzo, ni la vuelta de dibujo, y los colores del modelo —que es el mismo del partido— como estaban;
 //  T3 · la pantalla cabe: nada se sale de lado, cada cara y cada color miden 44 px o más y, en el móvil tumbado, las cuatro cosas que se eligen están a la vista
 //       sin bajar;
+//  T10 · los ocho colores, SIEMPRE EN UNA LÍNEA (28 dic, noche; el autor: «los colores que entren en una línea, no que entren en 2 líneas»), enteros y sin pisarse, en once tamaños de pantalla,
+//       con el margen de la cámara del iPhone a los lados (con el juego de antes, a 844 × 390 con ese margen el último bajaba a otra línea);
 //  T4 · al volver a entrar —desde «¿Quién juega?»—, sigue marcado lo elegido;
 //  T5 · en el partido (ordenador), tu pelotari sale con esa cara —su modelo—, las muñequeras y las zapatillas de tu color, y el rival, con las suyas blancas;
 //  Z1-Z4 · y el color de las zapatillas coge la zapatilla entera y solo la zapatilla, mirado punto a punto en el modelo (_zapa > 0 es «zapatilla»):
@@ -98,6 +100,12 @@ for (const [nom, vw, vh, dedo, k] of [['ordenador', 1280, 720, false, 'ordenador
       if (movil) for (const g of raiz.querySelectorAll('[role=radiogroup]')) { const c = g.getBoundingClientRect(); if (c.bottom > H + 1 || c.top < 0) m.push(`«${g.getAttribute('aria-label')}» no está a la vista sin bajar (de ${c.top.toFixed(0)} a ${c.bottom.toFixed(0)} en ${H})`); }
       const sel = raiz.querySelector('[data-cara][aria-checked=true]').getBoundingClientRect(), fila = raiz.querySelector('.tp-caras').getBoundingClientRect(); if (sel.left < fila.left - 2 || sel.right > fila.right + 2) m.push('la cara elegida no queda a la vista en su fila');
       return m; }, dedo); for (const t of r) falla(`T3: ${t}`); }
+  if (k === 'tumbado') { const cdp = await ctx.newCDPSession(p);
+    for (const [w, h, l] of [[844, 390, 47], [932, 430, 59], [740, 360, 40], [667, 375, 0], [640, 360, 0], [390, 844, 0], [360, 640, 0], [320, 568, 0], [768, 1024, 0], [1024, 600, 0], [1280, 720, 0]]) {
+      await p.setViewportSize({ width: w, height: h }); await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: l, right: l, top: 0, bottom: l ? 21 : 0 } }).catch(() => {}); await p.waitForTimeout(250);
+      const r = await p.evaluate(() => [...document.querySelectorAll('.tp-cols')].map(c => { const B = [...c.querySelectorAll('.tp-col')].map(e => e.getBoundingClientRect()), C = c.getBoundingClientRect(), I = [...c.querySelectorAll('i')].map(e => e.getBoundingClientRect()); return { n: B.length, lineas: new Set(B.map(x => Math.round(x.top))).size, fuera: B.some(x => x.left < C.left - 1 || x.right > C.right + 1), pisa: I.some((x, i) => i && x.left < I[i - 1].right + 3), ancha: Math.min(...I.map(x => x.width)), redonda: I.every(x => Math.abs(x.width - x.height) < 1) }; }));
+      for (const c of r) if (c.lineas !== 1 || c.n !== 8 || c.fuera || c.pisa || c.ancha < 17 || !c.redonda) { falla(`T10: a ${w} × ${h} los colores no van en una línea (${JSON.stringify(c)})`); break; } }
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: {} }).catch(() => {}); await cdp.detach(); await p.setViewportSize({ width: vw, height: vh }); await p.waitForTimeout(400); }
   // T4
   await toca('.tp [data-a=cerrar]'); await p.waitForTimeout(500);
   { const r = await p.evaluate(() => { const { U, v } = window.__u239; return { lienzos: document.querySelectorAll('.p3d').length, vivo: v.vivo, za: U[0].uMzZapa.value.w, su: U[0].uMzSuela.value.w, mu: U[0].uMzMuneca.value.toArray(), perdido: v.R.getContext().isContextLost() }; });

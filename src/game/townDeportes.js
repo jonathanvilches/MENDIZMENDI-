@@ -329,6 +329,9 @@ export class PuebloDeportes {
       // lo demás del frontón. El menú esperaba a esto; el autor, el 19 de noviembre de 2026: «tarda muchísimo»)
       // (desde el pueblo, apuntado por el pelotari: derecho al cuadro del campeonato elegido; al salir, de vuelta al pueblo)
       if (o.torneo) { this.vuelta = o.vuelta || null; await this.pelotaTorneo(a, ctx, o.torneo); return; }
+      // (se perdió la imagen jugando un campeonato —el móvil, sin memoria— y se ha vuelto a montar todo: al mismo campeonato, con la ronda por jugar; src/main.js)
+      if (o.seguir) { setTimeout(() => { if (!this.disposed) this.ui.toast?.(isEU() ? 'Irudia galdu da une batez. Partida berriro hasiko da.' : 'La imagen se ha perdido un momento. El partido vuelve a empezar.', 'pelota', 4200); }, 900);
+        if (o.seguir === 'circuito') await this.pelotaCircuito(a, ctx); else await this.pelotaTorneo(a, ctx, o.seguir); if (this.disposed) return; }
       for (;;) {
         // (entre partido y partido, el jugador quieto en la puerta del frontón y sin el perro, que vuelve al acabar
         // cada partido; delante, el fondo de los campeonatos: el pueblo no se ve ni se dibuja)
@@ -338,7 +341,9 @@ export class PuebloDeportes {
         const S = this.sedes(), sel = { sedes: S, sede: S.includes(P.pelotaSede) ? P.pelotaSede : this.fronton.court.labrit ? 'labrit' : S.libre ? 'cubierto' : S[0], otro: true, onSede: (k) => { P.pelotaSede = k; saveProfile(); } };
         // (con el enlace de un amigo en la dirección, derechos a su sala)
         const enlace = PILOTA && !(typeof __TIENDA__ !== 'undefined' && __TIENDA__) ? tomaEnlace() : null;
+        this.enMenu = true;   // (en el menú de pelota, y no en un campeonato ni en un partido: si falta una parte del juego, aquí sí se puede cargar la versión nueva; web/update.js)
         const pick = enlace ? 'amigo' : await pelotaMenu(torneo(you, ctx), town, torneo(you, ctx, false, 'parejas'), sel, torneo(you, ctx, false, 'cuatro'), EXTRA.map(k => torneo(you, ctx, false, k)), torneo(you, ctx, false, 'trinquete'));
+        this.enMenu = false;
         // (en Herri Pilota, «Volver» lleva a su portada y el juego sigue aquí detrás; con «Jugar», otra vez el menú: src/main.js)
         if (pick === 'exit' && window.__pilotaVolver && !this.disposed) { this.sportBackdrop(true); await window.__pilotaVolver(); menuDesdePortada(); if (this.disposed) return; continue; }
         if (this.disposed || pick === 'exit') return;
@@ -473,6 +478,7 @@ export class PuebloDeportes {
     const P = profile(), town = this.def.name.split(' /')[0], pairs = kind === 'parejas';
     const yo = { name: nombreTuyo(), town };
     let T = torneo(yo, ctx, false, kind), played = false;
+    this.enTorneo = kind;
     try {
       for (;;) {
         this.ui.hudVisible(false); this.player.frozen = true; this.sportBackdrop(true);   // (con el cuadro del torneo delante, nada del pueblo debajo)
@@ -544,7 +550,7 @@ export class PuebloDeportes {
         }
         // (sin charla en el pueblo entre ronda y ronda: el cuadro del torneo ya dice si sigues, la ronda que viene y dónde)
       }
-    } finally { if (played && !this.sportMode && !this.disposed) this.perro?.release?.(); }   // (el perro, que se quedó en casa durante el torneo, vuelve al acabar)
+    } finally { this.enTorneo = ''; if (played && !this.sportMode && !this.disposed) this.perro?.release?.(); }   // (el perro, que se quedó en casa durante el torneo, vuelve al acabar)
   }
   // el frontón de un partido: el de la plaza (el de la calle del pueblo, cada uno de su comarca), el cubierto o el Labrit
   // (en Iruña, el de la calle ya es el Labrit)
@@ -588,7 +594,9 @@ export class PuebloDeportes {
     if (window.__autoWin) return;
     this.sportBackdrop(true, true);
     await this.rt?.preparaDiferido?.();   // (lo que el menú de los campeonatos no esperó: compilar el frontón y su primer dibujo, tapado; runtime.js, diferir)
-    if (this.rt?.quality === 'low') freeVenues(v);   // (en el móvil, solo el frontón que se va a usar: fronton.js)
+    // (en el móvil, solo el frontón que se va a usar: fronton.js. En Herri Pilota, en todos los dispositivos: desde que cada ronda tiene su frontón, en el ordenador se
+    // quedaban montados los de las rondas de antes, unos 48 MB de imágenes más en cada una. 28 dic 2026)
+    if (this.rt?.quality === 'low' || PILOTA) freeVenues(v);
     if (v === this.fronton) return;
     await this.rt?.warm?.(v.court.group);   // (sus sombreadores, antes de verlo: si no, la llegada se quedaba congelada un momento)
     if (this.disposed) return;

@@ -22,7 +22,6 @@ import { TACTIL } from '../util/tactil.js';
 import { atrasWeb, enPortada, escapeVuelve } from './atras.js';
 import { guardaEnlace, delEnlace } from '../online/enlace.js';
 import { perfiles } from '../util/clave.js';
-import { tuAspectoId } from '../ui/pelotariFig.js';
 
 // (el móvil como mando, en el ordenador: no en el móvil ni dentro de claude.ai, donde el mando no puede conectarse)
 // (ni en la app de las tiendas: el mando se abre en la web, y una app de tienda no debe mandar a otra parte; tiendas/LEEME.md)
@@ -126,15 +125,10 @@ const CSS = `
   .hp-velo{background:linear-gradient(0deg,rgba(14,4,26,.92) 0,rgba(14,4,26,.7) 34%,rgba(14,4,26,0) 62%)}.hp-fondo{object-position:68% 0}.hp-cab h1{font-size:clamp(52px,17vw,96px)}}
 /* (mientras la pantalla de arranque está delante, la entrada espera: si no, se veía ya acabada) */
 #hp-inicio.espera *,#hp-inicio.espera *::before,#hp-inicio.espera *::after{animation-play-state:paused!important}
-/* (TU PELOTARI, A LA VISTA —28 dic 2026; el autor: «La elección de pelotari debería ser más viable creo yo», «La personalización», «debe estar donde está la sección de perfil del jugador. Arriba a la
-   derecha»—: tu cara y «Personalizar», de un toque a web/pilotaPelotari.js. Hasta entonces solo se llegaba por Ajustes o por los perfiles. Y sin el aviso «Nuevo · Las 17 leyendas, con su cara»; el
-   autor, el mismo día: «Lo de las 17 leyendas con su cara puedes quitarlo») */
-.hp-yo{flex:none;display:flex;align-items:center;gap:9px;height:48px;padding:0 18px 0 5px;border:0;border-radius:999px;background:linear-gradient(90deg,#4a35b8,#6a3fd8);box-shadow:0 6px 18px rgba(20,6,50,.4);color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:filter .12s}
-.hp-yo:hover{filter:brightness(1.12)}.hp-yo:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.hp-yo i{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#5c86f0}.hp-yo i svg{width:22px;height:22px}.hp-yo i.cara{background-size:230% auto;background-position:45% 4%;background-repeat:no-repeat}.hp-yo i.cara svg{display:none}
-.hp-yo b{font:800 16px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+/* (sin «Personalizar» en la portada —28 dic 2026, noche; el autor: «No quiero que aparezca en la pantalla de inicio personalizar»—: se personaliza en el menú, en tu bloque de arriba a la derecha
+   —game/torneo.js, pm-mio—, y en Ajustes. Ni el aviso «Nuevo · Las 17 leyendas, con su cara»; el autor, el mismo día: «Lo de las 17 leyendas con su cara puedes quitarlo») */
 @media (prefers-reduced-motion:reduce){#hp-inicio *,#hp-inicio *::before,#hp-inicio *::after,#hp-inicio.sale{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}.hp-bola,.hp-golpe,.hp-haz,.hp-velo::before{display:none}}
-#hp-inicio.hp-carga :is(.hp-yo,.hp-inst,.hp-aj,.hp-quien,.hp-mando,.hp-aviso){display:none!important}#hp-inicio.hp-carga .hp-jugar{pointer-events:none}`;
+#hp-inicio.hp-carga :is(.hp-inst,.hp-aj,.hp-quien,.hp-mando,.hp-aviso){display:none!important}#hp-inicio.hp-carga .hp-jugar{pointer-events:none}`;
 
 /** La portada de Herri Pilota, encima de todo. listo: una promesa que se cumple cuando el menú de pelota ya está
  *  montado detrás (src/main.js lo carga mientras se ve la portada; si falla, se rechaza y «Jugar» pasa a «Reintentar», que
@@ -160,7 +154,7 @@ export function pilotaInicio({ listo = Promise.resolve(), jugar = null, carga = 
       ${window.__sinAlmacen ? `<p class="hp-aviso">${eu ? 'Zure nabigatzaileak ez du gordetzen uzten: ixtean, jokatutakoa galdu egingo da.' : 'Tu navegador no deja guardar: al cerrar, se pierde lo jugado.'}</p>` : ''}
       <div class="hp-bts"><button class="hp-jugar" type="button">${PLAY}${eu ? 'Jokatu' : 'Jugar'}</button>
       ${offer() ? `<button class="hp-inst" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>${eu ? 'Instalatu' : matchMedia('(pointer: coarse)').matches ? 'Instalar en el móvil' : 'Instalar la app'}</button>` : ''}${MANDO_PC ? `<button class="hp-inst hp-mando" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="3.5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="15.5" cy="11.5" r="1"/><circle cx="18" cy="14" r="1"/></svg>${eu ? 'Mugikorra aginte' : 'Móvil como mando'}</button>` : ''}</div></div>
-    <div class="hp-der">${quien}<button class="hp-yo" type="button" aria-label="${eu ? 'Pertsonalizatu zure pilotaria' : 'Personalizar tu pelotari'}"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-3.8 3.8-5.6 7.5-5.6s6.7 1.8 7.5 5.6"/></svg></i><b>${eu ? 'Pertsonalizatu' : 'Personalizar'}</b></button>
+    <div class="hp-der">${quien}
     <button class="hp-aj" type="button" aria-label="${eu ? 'Ezarpenak' : 'Ajustes'}" title="${eu ? 'Ezarpenak' : 'Ajustes'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>`;
   document.body.appendChild(el);
   // (la entrada espera a la pantalla de arranque y a la letra del título: sin ella, el título salía en blanco y aparecía al
@@ -194,10 +188,6 @@ export function pilotaInicio({ listo = Promise.resolve(), jugar = null, carga = 
   let abriendo = false; const una = (f) => () => { if (abriendo) return; abriendo = true; f().catch(e => console.warn('[portada]', e)).finally(() => { abriendo = false; }); };
   el.querySelector('.hp-aj')?.addEventListener('click', una(() => import('./pilotaAjustes.js').then(m => m.abrirAjustesPilota())));
   el.querySelector('.hp-quien')?.addEventListener('click', una(() => import('./pilotaPerfiles.js').then(m => m.abrirPerfilesPilota())));
-  // (tu pelotari: la pantalla de personalizarlo, y tu cara en el botón. Las figuras llegan con el juego, que se carga detrás: hasta entonces, la silueta)
-  el.querySelector('.hp-yo')?.addEventListener('click', una(() => import('./pilotaPelotari.js').then(m => m.abrirTuPelotari())));
-  const cara = () => import('../pelota/estiloPelotari.js').then(m => { const i = el.querySelector('.hp-yo i'), f = m.figuraDeId(tuAspectoId()); if (!i || !f) return; i.style.backgroundImage = `url('${f}')`; i.classList.add('cara'); }).catch(() => {});
-  if (!carga) { listo.then(cara, cara); document.addEventListener('hp-perfil', cara); }
   // (si el que juega cambia de nombre o se borra un perfil con la portada debajo, el botón se pone al día)
   document.addEventListener('hp-perfil', () => { const q = el.querySelector('.hp-quien'); if (!q) return; const L = perfiles(), y = L.find(p => p.activo); if (L.length < 2) { q.remove(); return; } const b = q.querySelector('b'); if (b && y?.nombre) b.textContent = y.nombre; });
   el.querySelector('.hp-mando')?.addEventListener('click', () => import('../mando/mando.js').then(m => m.abrirMando()));

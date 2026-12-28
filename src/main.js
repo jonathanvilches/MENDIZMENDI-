@@ -55,7 +55,7 @@ import { releaseOffscreen, setOffscreenHost } from './util/offscreen.js';
 import { loadStore, queueMode } from './util/store.js';
 import { startI18n, isEU } from './i18n.js';
 import { startVerMas } from './ui/vermas.js';
-import { watchUpdates, falloDeModulo, recargaPorModulo, paginaNueva, puedeRecargarSola, apuntaRecarga } from './web/update.js';
+import { watchUpdates, adelanta, falloDeModulo, recargaPorModulo, paginaNueva, puedeRecargarSola, apuntaRecarga } from './web/update.js';
 import { startHD } from './web/hd.js';
 import { startVercel } from './web/vercel.js';
 import { sencillo } from './util/sencillo.js';
@@ -178,7 +178,12 @@ async function boot() {
   // sin prisa cuando el navegador está desocupado, así quedan guardados para jugar sin conexión y no esperan al tocarlos
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1));
   // (en el modo didáctico no se juega: no hace falta)
-  if (!isDidactico()) setTimeout(() => idle(() => { juego().catch(() => {}); import('./game/futbol.js').catch(() => {}); import('./game/encierro.js').catch(() => {}); import('./ui/mini3d/index.js').catch(() => {}); import('./world/pamplona.js').catch(() => {}); }, { timeout: 20000 }), 15000);
+  // (en Herri Pilota, lo suyo: las pantallas que se abren desde la portada y el menú. Se bajaba lo de Herriz Herri —el fútbol, el encierro, los minijuegos, Pamplona—, que
+  // aquí no se usa nunca y, si no llegaba, recargaba la página con el partido a medias. 28 dic 2026; web/update.js)
+  const PIEZAS = [juego, () => import('./web/pilotaAjustes.js'), () => import('./web/pilotaPerfiles.js'), () => import('./web/pilotaPelotari.js'), () => import('./web/pelotari3d.js'), () => import('./web/pilotaLegal.js'), () => import('./mando/mando.js'), () => import('./game/salaDos.js')];
+  if (!(typeof __TIENDA__ !== 'undefined' && __TIENDA__)) PIEZAS.push(() => import('./online/salaAmigo.js'));
+  if (PILOTA) setTimeout(() => idle(() => adelanta(PIEZAS), { timeout: 8000 }), 6000);
+  else if (!isDidactico()) setTimeout(() => idle(() => { juego().catch(() => {}); import('./game/futbol.js').catch(() => {}); import('./game/encierro.js').catch(() => {}); import('./ui/mini3d/index.js').catch(() => {}); import('./world/pamplona.js').catch(() => {}); }, { timeout: 20000 }), 15000);
 
   // pasos, saltos y salpicaduras
   const hookPlayer = (player) => {
@@ -297,7 +302,7 @@ async function boot() {
         sinHub(); ui.hideLoading(); queueMode('light');
         saveProfile();
         if (opt.resumeAt) { rt.player.place(opt.resumeAt.x, opt.resumeAt.z, opt.resumeAt.h ?? 0); rt.follow.snap(rt.player); }
-        if (opt.sport) { loading = false; if (opt.sport === 'pasaka') game.pasakaOnly(); else game.sportOnly({ torneo: opt.torneo, vuelta: opt.vuelta }); return; }
+        if (opt.sport) { loading = false; if (opt.sport === 'pasaka') game.pasakaOnly(); else game.sportOnly({ torneo: opt.torneo, vuelta: opt.vuelta, seguir: opt.seguir }); return; }
         // (si se perdió en un partido de pelota del pueblo, otra vez su menú: antes te quedabas en la puerta del frontón y
         // parecía que el juego te había echado del partido)
         if (opt.resumed) { const g = game; setTimeout(() => { if (!g || g !== game) return; g.ui.toast(opt.pelota ? 'Imagen recuperada: el partido se ha cortado, vuelve a empezar' : 'Imagen recuperada: sigues donde estabas', 'exclaim', 3600); if (opt.pelota) g.freePelota?.(); }, 700); }
@@ -461,6 +466,7 @@ async function boot() {
     if (!pelota && (game.mode !== 'play' || game.altScene || ui.dialogOpen || document.querySelector('.mg-overlay:not(.ctxlost), .fb-root'))) { rt.onReload(); return; }
     const d = def, F = game.fronton, pp = rt.player?.pos;
     const resumeAt = pelota ? (() => { const e = F.entry, c = F.out || F.toWorld(0, 12); return { x: e.x, z: e.z, h: Math.atan2(c.x - e.x, c.z - e.z) }; })() : pp ? { x: pp.x, z: pp.z, h: rt.player.heading } : null;
+    const seguir = PILOTA && game.sportMode ? game.enTorneo || '' : '';   // (en Herri Pilota, de vuelta al mismo campeonato, con su ronda por jugar, y no al menú: parecía que el juego se había reiniciado. 28 dic 2026)
     const sport = game.sportMode ? 'pelota' : undefined, pelotaOtra = !!pelota && !game.sportMode;
     try { game.save?.(); } catch (e) { }
     try { game.dispose?.(); } catch (e) { }
@@ -470,7 +476,7 @@ async function boot() {
     // (en Herri Pilota, con su portada en «Preparando…» por delante, como al ir a otro frontón —aPilota—: aquí se rehacía el frontón con la
     // pantalla de carga de Herriz Herri —la comarca, el «¿Sabías que…?», el avatar— a la vista. El autor, 16 dic 2026, noche, con su captura
     // de «Pelota a mano · Lesaka · Calentando a los pelotaris… 95 %»: «me ha vuelto a salir entremedias esta pantalla»)
-    const o = { resumeAt, sport, resumed: true, pelota: pelotaOtra };
+    const o = { resumeAt, sport, resumed: true, pelota: pelotaOtra, seguir };
     if (PILOTA) aPilota(d, o, true); else play(d, o);   // (donde estabas, y no en la llegada del pueblo)
   };
   rt.onReload = () => {

@@ -15,7 +15,8 @@ const CSS = `
 .on-esp{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px max(20px,env(safe-area-inset-left));text-align:center;color:#fff;background:linear-gradient(180deg,rgba(20,8,48,.5),rgba(20,8,48,.86) 40%,rgba(20,8,48,.86) 60%,rgba(20,8,48,.5));animation:on-esp .25s ease both}
 .on-esp b{font:400 clamp(26px,7.6vh,52px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;text-wrap:balance}
 .on-esp p{margin:0;max-width:560px;font:400 clamp(15px,2.6vh,19px)/1.35 var(--f-body,system-ui),sans-serif;color:#f1e9ff}
-.on-esp button{min-height:48px;padding:0 24px;border:0;border-radius:12px;cursor:pointer;background:#fff;color:#1b0b3a;font:800 18px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.04em}
+.on-esp button{min-height:52px;min-width:200px;margin-top:6px;padding:0 28px;border:0;border-radius:12px;cursor:pointer;background:#241044;color:#fff;font:800 18px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.on-esp button.va{background:linear-gradient(100deg,#c4168f,#9a1fd6 55%,#6a2ff0)}
 .on-esp button:focus-visible{outline:3px solid #ff8fdc;outline-offset:3px}
 @keyframes on-esp{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.on-esp{animation:none}}`;
@@ -121,7 +122,7 @@ export class PartidoOnline {
       calla: [T(`Esperando a ${N}`, `${N} noiz itzuliko`), T('Ha salido un momento del juego. En cuanto vuelva, seguís.', 'Jokotik atera da une batez. Itzuli bezain laster jarraituko duzue.'), true],
       pausa: [T(`${N} ha parado el partido`, `${N}(e)k partida gelditu du`), T('Seguís en cuanto cierre el menú.', 'Menua ixten duenean jarraituko duzue.'), true],
       fuera: [T(`${N} ha salido del partido`, `${N} partidatik atera da`), T('El partido acaba aquí.', 'Partida hemen amaitu da.'), true] }[por];
-    const el = this.el = document.createElement('div'); el.className = 'on-esp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', tit); el.innerHTML = '<b></b><p></p><button type="button"></button>'; el.querySelector('b').textContent = tit; el.querySelector('p').textContent = txt; const b = el.querySelector('button'); b.textContent = por === 'fuera' ? T('Volver al menú', 'Itzuli menura') : T('Salir', 'Irten'); b.hidden = !sal;
+    const el = this.el = document.createElement('div'); el.className = 'on-esp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', tit); el.innerHTML = '<b></b><p></p><button type="button"></button>'; el.querySelector('b').textContent = tit; el.querySelector('p').textContent = txt; const b = el.querySelector('button'); b.textContent = por === 'fuera' ? T('Volver al menú', 'Itzuli menura') : T('Salir', 'Irten'); b.hidden = !sal; b.classList.toggle('va', por === 'fuera');
     b.addEventListener('click', () => M.exit(true)); M.hud.root.appendChild(el); if (por === 'fuera') b.focus?.();
   }
   // ---------------------------------------------------------------- otra partida
