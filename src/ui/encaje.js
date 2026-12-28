@@ -29,7 +29,7 @@ const alAparecer = (e) => { espera ||= new ResizeObserver((L) => { for (const x 
 const limpia = () => { for (const e of esperando) if (!e.isConnected) deja(e); };
 
 function ajusta(e) {
-  if (e instanceof SVGElement) return;
+  if (e instanceof SVGElement || e.dataset.sinEncaje !== undefined) return;   // (sin-encaje: lo ajusta otro. Los nombres del marcador, hud.nombres: con los dos a la vez, tras girar el móvil quedaba un nombre más pequeño que el otro. 28 dic 2026)
   if (e.dataset.encaje !== undefined) { e.style.fontSize = e.dataset.encaje === '-' ? '' : e.dataset.encaje; e.style.whiteSpace = ''; e.style.letterSpacing = ''; delete e.dataset.encaje; }   // (otra vez desde su letra de siempre, también la que le haya puesto otro)
   const s = getComputedStyle(e), ow = s.overflowWrap, puntos = s.textOverflow === 'ellipsis';
   const malo = puntos ? () => conPuntos(e) : (ow === 'anywhere' || ow === 'break-word' || s.wordBreak === 'break-all') && texto(e) ? () => partida(e) : null;

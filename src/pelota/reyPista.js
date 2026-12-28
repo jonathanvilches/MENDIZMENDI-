@@ -59,6 +59,8 @@ export class ReyPista {
     res.espera = res.duelos.length; res.cambia = rey !== r; this.rival = rey;
     return res;
   }
+  /** La tarjeta de la rotación, con lo que devolvió trasDuelo */
+  tarjeta(res, lang) { return tarjetaRey(this, res, lang); }
   /** Todos, del que más coronas lleva al que menos (a igualdad, tú delante): [{ i, nombre, coronas, yo }] */
   clasificacion() { return this.jugadores.map(j => ({ i: j.i, nombre: j.nombre, coronas: this.coronas[j.i], yo: j.yo })).sort((a, b) => b.coronas - a.coronas || (b.yo ? 1 : 0) - (a.yo ? 1 : 0) || a.i - b.i); }
 }

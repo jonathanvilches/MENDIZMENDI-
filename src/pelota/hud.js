@@ -34,7 +34,8 @@ const CSS = `
 /* EL REY DE LA PISTA (pelota/reyPista.js): la tarjeta de la rotación, en el centro, entre tanto y tanto: qué ha pasado en grande
    (dorado, como el final del partido), quién entra o quién es el rey, los duelos de los demás mientras esperabas, las coronas de
    todos —los dos de la cancha, marcados; tú, con tu borde azul— y la fila. No se toca: se va sola */
-.pel-rey{position:absolute;left:50%;top:54%;z-index:30;transform:translate(-50%,-46%) scale(.97);opacity:0;visibility:hidden;transition:opacity .22s ease,transform .22s ease,visibility 0s .22s;display:flex;flex-direction:column;align-items:center;gap:8px;box-sizing:border-box;width:max-content;max-width:min(calc(94vw / var(--z, 1)),620px);padding:16px 24px;border-radius:14px;background:rgba(10,4,26,.93);box-shadow:inset 0 0 0 1px rgba(255,211,106,.38),0 14px 34px rgba(0,0,0,.45);text-align:center;color:#fff;pointer-events:none}
+.pel-rey{position:absolute;left:50%;top:54%;z-index:30;transform:translate(-50%,-46%) scale(.97);opacity:0;visibility:hidden;transition:opacity .22s ease,transform .22s ease,visibility 0s .22s;display:flex;flex-direction:column;align-items:center;gap:8px;box-sizing:border-box;width:max-content;max-width:min(calc(94vw / var(--z, 1)),620px);padding:16px 24px;border-radius:8px;background:rgba(10,4,26,.93);box-shadow:0 14px 34px rgba(0,0,0,.45);text-align:center;color:#fff;pointer-events:none}
+.pel-root:has(>.pel-rey.on) :is(.pel-btns,.pel-stick,.pel-stickhint){visibility:hidden}   /* (con la tarjeta puesta el partido está parado: detrás asomaban los botones de golpe. 28 dic 2026) */
 .pel-rey.on{opacity:1;visibility:visible;transform:translate(-50%,-50%);transition:opacity .22s ease,transform .22s ease}
 .pel-rey .rey-k{font:800 12px/1.2 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#c9b2ff}
 .pel-rey .rey-t{font:italic 400 clamp(24px,8.2vh,32px)/1 var(--f-display,'MZ Display'),'MZ Texto',sans-serif;letter-spacing:.02em;text-transform:uppercase;color:#ffd36a;text-shadow:0 3px 0 rgba(7,2,15,.7)}
@@ -47,7 +48,7 @@ const CSS = `
 .pel-rey .rey-j b{display:inline-flex;align-items:center;gap:3px;font:400 16px/1 var(--f-display,'MZ Display'),'MZ Texto',sans-serif;color:#ffd36a}
 .pel-rey .rey-co{width:13px;height:13px;flex:none}
 .pel-rey .rey-j.en{background:rgba(255,211,106,.18);color:#fff}
-.pel-rey .rey-j.yo{box-shadow:inset 0 0 0 1.5px #5c8dff;color:#fff}
+.pel-rey .rey-j.yo{background:#3f37e8;color:#fff}
 .pel-rey .rey-fila{margin:0;font:600 12px/1.3 var(--f-body,'MZ Texto'),sans-serif;color:#a99bd0}
 .pel-rey .rey-fila small{margin-right:4px;font:800 12px/1 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#c9b2ff}
 @media (prefers-reduced-motion:reduce){.pel-rey,.pel-rey.on{transition:none}}
@@ -62,10 +63,10 @@ const CSS = `
 .pel-rep-b{display:flex;align-items:center;gap:8px;height:30px;padding:0 16px 0 12px;background:rgba(7,2,15,.9);border-top:2px solid var(--fx,#ff2bd6);box-shadow:0 6px 20px rgba(0,0,0,.35);border-radius:6px;}
 .pel-rep-b i{flex:none;width:8px;height:8px;border-radius:50%;background:#ff3b5c;box-shadow:0 0 8px #ff3b5c;animation:pel-rec 1s ease-in-out infinite}
 .pel-rep-b b{font:400 var(--fs-lg)/1 var(--f-display,'MZ Display'),'MZ Texto',sans-serif;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
-.pel-rep-b .sl{display:none;font:800 var(--fs-xs)/1 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;color:#ffd6f6;padding:4px 8px;border-radius:999px;background:rgba(255,43,214,.35)}
+.pel-rep-p{display:flex;align-items:stretch}.pel-rep-p .sl{display:none;font:800 var(--fs-xs)/1 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;color:#ffd6f6;padding:4px 8px;border-radius:999px;background:rgba(255,43,214,.35)}
 .pel-rep.slow .sl{display:inline-block;animation:pel-repin .3s ease-out both}
 .pel-rep-b .pv{font:800 var(--fs-xs)/1 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;color:#fff;padding:4px 8px;border-radius:999px;background:rgba(157,140,255,.38);max-width:24ch;overflow:hidden;text-overflow:ellipsis}
-.pel-rep small{font:700 var(--fs-xs)/1.2 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#e8dcff;text-shadow:0 1px 3px #000;padding:3px 12px;border-radius:999px;background:rgba(7,2,15,.55)}
+.pel-rep-b{max-width:calc(100vw - var(--edge,16px)*2);box-sizing:border-box}.pel-rep small{font:700 var(--fs-xs)/1.2 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#e8dcff;text-shadow:0 1px 3px #000;padding:3px 12px;border-radius:999px;background:rgba(7,2,15,.55)}
 @keyframes pel-repin{from{opacity:0;transform:translateX(-24px)}}@keyframes pel-rec{50%{opacity:.25}}
 /* la cortinilla de la repetición (23 dic 2026; match.js, cortinilla): una franja inclinada, a rayas con los colores del juego —dorado, rosa, magenta,
    violeta y el azul del marcador; antes casi toda oscura: el autor, el mismo día, «más colorida, no tan oscura… de colores del juego»— y una pelota en
@@ -210,17 +211,23 @@ const CSS = `
    blanco y casi del mismo peso, y la «p» del título rozaba la línea de debajo) */
 .pel-call p{margin:var(--r-pp,12px) 0 0;font-size:var(--fs-sm);font-weight:600;line-height:1.3;color:#d9ccff}.pel-call :is(h3,p,.pel-kantari){text-box:trim-both cap alphabetic}
 .pel-call .pel-kantari{margin-top:var(--r-pp,12px);font-size:var(--fs-md);font-weight:800;color:#ff7ac8}
-.pel-golpe{position:absolute;top:calc(env(safe-area-inset-top,0px) + var(--edge,16px) + var(--pg-y,50px));right:calc(env(safe-area-inset-right,0px) + var(--edge,16px) + var(--pg-x,52px));padding:5px 14px 5px 12px;font:800 var(--fs-sm)/1.1 var(--pel-display,'MZ Display','MZ Texto',sans-serif);letter-spacing:.04em;text-transform:uppercase;color:#fff;background:rgba(7,2,15,.88);border-left:4px solid #e8247c;border-radius:6px;opacity:0;transform:translateX(24px);transition:opacity .16s,transform .22s cubic-bezier(.22,1.12,.36,1);pointer-events:none;white-space:nowrap}
-.pel-golpe.azul{border-left-color:#4b3cff}.pel-golpe.on{opacity:1;transform:none}
-/* (el súper golpe y la grada que empuja: el rótulo con el filo de oro y la letra dorada) */
-.pel-golpe.oro{border-left-color:#ffd25a;color:#ffe7a3}
+/* (EL NOMBRE DEL GOLPE Y LA VELOCIDAD DEL SAQUE, COMO EL MARCADOR —28 dic 2026; el autor: «El recuadro de la velocidad del saque sigue también con reglas antiguas»—: era
+   una franja inclinada en cursiva, de otro diseño que el marcador del que cuelga. Ahora, sus mismas casillas: la del color de quien pega, con la letra de los
+   nombres, y el dato —«108 km/h»— en la casilla oscura con la cifra de los tantos) */
+.pel-golpe{--gc:#e0147e;position:absolute;top:calc(env(safe-area-inset-top,0px) + var(--edge,16px) + var(--pg-y,50px));right:calc(env(safe-area-inset-right,0px) + var(--edge,16px) + var(--pg-x,52px));display:flex;height:calc(var(--mh,26px) + 2px);border-radius:6px;box-shadow:0 4px 10px rgba(0,0,0,.3);color:#fff;opacity:0;transform:translateX(18px);transition:opacity .14s,transform .3s cubic-bezier(.16,1,.3,1);pointer-events:none;white-space:nowrap}
+.pel-golpe>*{display:grid;place-items:center;padding:0 12px}.pel-golpe>:first-child{border-radius:6px 0 0 6px}.pel-golpe>:last-child{border-radius:0 6px 6px 0}.pel-golpe>:only-child{border-radius:6px}
+.pel-golpe b{background:var(--gc);font:800 var(--fs-sm)/1 var(--f-cond,'MZ Texto'),sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.pel-golpe i{background:#0c051e;font:italic 400 19px/1 var(--pel-display,'MZ Display','MZ Texto',sans-serif)}
+.pel-golpe.azul{--gc:#3f37e8}.pel-golpe.on{opacity:1;transform:none}
+/* (el súper golpe, con la letra dorada) */
+.pel-golpe.oro{color:#ffe7a3}
 /* la tarjeta del rival: bajo el marcador, del color que viste; la barra de energía grande y, encima de ella, la fuerza de
    su último golpe, que se llena y se apaga */
 .pel-root.repe .pel-golpe,.pel-root.paneled .pel-golpe{visibility:hidden}
 /* («PELOTA EN CASA», LO QUE TOCA AHORA —23 dic 2026; el autor: «es muy difícil… es muy complicado jugar»—: abajo y en el centro, en grande, «SACA»,
    «PREPÁRATE», «¡PEGA!» —latiendo, en el color de GOLPE— y «¡BIEN!» en verde cuando la cámara ha visto tu golpe. Y, mientras te ve, sin los botones de
    la pantalla, que ahí no se usan: .cam-ok lo pone match.js, avisoCasa) */
-.pel-camya{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:4;transform:translateX(-50%) scale(.92);padding:9px 24px 8px;border-radius:999px;background:rgba(10,4,26,.8);color:#fff;font:italic 400 clamp(22px,7.4vh,40px)/1 var(--pel-display,'MZ Display','MZ Texto',sans-serif);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;opacity:0;transition:opacity .12s,transform .12s,background-color .12s;pointer-events:none}
+.pel-camya{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:4;transform:translateX(-50%) scale(.92);padding:9px 24px 8px;border-radius:8px;background:rgba(10,4,26,.9);color:#fff;font:italic 400 min(clamp(22px,7.4vh,40px),calc(7.6vw / var(--z,1)))/1 var(--pel-display,'MZ Display','MZ Texto',sans-serif);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;opacity:0;transition:opacity .12s,transform .12s,background-color .12s;pointer-events:none}
 .pel-camya.on{opacity:1;transform:translateX(-50%) scale(1)}
 .pel-camya.viene{font-size:clamp(16px,5vh,26px);color:#d9cdef}
 .pel-camya.pega{background:#e0147e;animation:pel-camya .4s ease-in-out infinite alternate}
@@ -229,17 +236,17 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){.pel-camya.pega{animation:none}}
 .pel-root.repe .pel-camya,.pel-root.paneled .pel-camya,.pel-root.final .pel-camya{visibility:hidden}
 .pel-root.con-camara.cam-ok .pel-btns{display:none}
-.pel-q{position:absolute;left:50%;top:40%;display:flex;flex-direction:column;align-items:center;gap:2px;white-space:nowrap;transform:translate(-50%,-50%);font-family:var(--pel-display,'MZ Display','MZ Texto',sans-serif);font-size:var(--fs-2xl);text-shadow:0 3px 10px rgba(0,0,0,.45);opacity:0;transition:opacity .15s;pointer-events:none}
+.pel-q{position:absolute;left:50%;top:calc(40% + var(--q-baja,0px));display:flex;flex-direction:column;align-items:center;gap:2px;white-space:nowrap;transform:translate(-50%,-50%);font-family:var(--pel-display,'MZ Display','MZ Texto',sans-serif);font-size:var(--fs-2xl);text-shadow:0 3px 10px rgba(0,0,0,.45);opacity:0;transition:opacity .15s;pointer-events:none}
 .pel-q.on{opacity:1}
-/* el aviso de cada golpe, como en los juegos de deportes: grande, en medio, con rebote, y su color según cómo le has
-   dado (como era antes del aviso breve, que al autor le gustaba más) */
-.pel-q b{font:400 var(--fs-4xl)/1 var(--f-display,'MZ Display'),'MZ Texto',sans-serif;text-transform:uppercase;letter-spacing:0;color:#fff;filter:drop-shadow(0 4px 0 rgba(7,2,15,.6))}
-.pel-q.on b{animation:pel-qpop .45s cubic-bezier(.2,1.7,.4,1) both}
-.pel-q small{font:800 var(--fs-sm)/1.2 var(--f-cond,'MZ Texto'),sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#fff;padding:2px 8px;background:rgba(7,2,15,.72);border-radius:6px;}
+/* el aviso de cada golpe, como en los juegos de deportes: grande, en medio, en cursiva y con entrada de barrido,
+   y su color según cómo le has dado: sin placa detrás */
+.pel-q b{font:italic 400 var(--fs-4xl)/1 var(--f-display,'MZ Display'),'MZ Texto',sans-serif;text-transform:uppercase;letter-spacing:0;color:#fff;filter:drop-shadow(0 4px 0 rgba(7,2,15,.6))}
+.pel-q.on b{animation:pel-qbarre .38s cubic-bezier(.16,1,.3,1) both}
+@keyframes pel-qbarre{from{transform:translateX(-36px) skewX(-10deg);opacity:0}to{transform:none;opacity:1}}
+.pel-q small{font:800 var(--fs-sm)/1.2 var(--f-cond,'MZ Texto'),sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#fff;padding:2px 8px;background:rgba(7,2,15,.72)}
 .pel-q small:empty{display:none}
-.pel-q.k-perfect b{background:linear-gradient(180deg,#fff 30%,#ff7ac8 60%,#ff2bd6);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(255,43,214,.9)) drop-shadow(0 4px 0 rgba(7,2,15,.6))}
+.pel-q.k-perfect b{color:#ffd36a}   /* (liso y en oro, que se lee sobre cualquier pared: iba en degradado con un halo rosa y costaba. 28 dic 2026) */
 .pel-q.k-good b{color:#c9b2ff}.pel-q.k-early b,.pel-q.k-late b,.pel-q.k-whiff b{color:#ff6fb5;animation:pel-qfuera .3s ease both}
-@keyframes pel-qpop{from{transform:scale(2.2) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}
 @keyframes pel-qfuera{from{transform:scale(1.25);opacity:0}to{transform:none;opacity:1}}
 .pel-tip{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 16px + var(--pel-tip-sube,0px));width:max-content;max-width:min(560px,calc(calc(100vw / var(--z, 1)) - 330px));padding:8px 16px;border-radius:14px;background:rgba(28,11,58,.86);border:1px solid rgba(255,255,255,.08);font-size:var(--fs-md);font-weight:700;line-height:1.3;text-align:center;opacity:0;transition:opacity .2s}
 /* (con tu energía abajo en el centro, el consejo, encima de ella) */
@@ -330,7 +337,7 @@ html.tactil .pel-teclas,.con-mando .pel-teclas{display:none}
 .pel-go{border:0;border-radius:999px;padding:12px 24px;font:400 var(--fs-xl)/1 var(--f-display,'MZ Display'),'MZ Texto',sans-serif;text-transform:uppercase;letter-spacing:.04em;min-height:48px;cursor:pointer;color:#fff;background:var(--cta,linear-gradient(100deg,#d0189f,#a51ee0 55%,#6a2ff0));box-shadow:0 0 18px rgba(255,43,214,.45);text-shadow:0 2px 0 rgba(74,10,94,.5)}.pel-go:active{transform:translateY(2px);box-shadow:0 2px 0 #8a1c8f}
 .pel-go.alt{font:800 var(--fs-md)/1.15 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.04em;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.08);color:#fff;box-shadow:none;text-shadow:none}
 .pel-root.calling .pel-tip,.pel-root.calling .pel-q{opacity:0}
-.pel-root.paneled .pel-exit,.pel-root.paneled .pel-q,.pel-root.paneled .pel-call,.pel-root.paneled .pel-tip{visibility:hidden}
+.pel-root.paneled .pel-exit,.pel-root.paneled .pel-q,.pel-root.paneled .pel-call,.pel-root.paneled .pel-tip,.pel-root:has(.pel-menu.on) :is(.pel-tip,.pel-q,.pel-golpe,.pel-com,.pel-call){visibility:hidden}
 /* la ficha del rival: cómo corre, cuánto pega, sus manos, sus golpes preferidos y de qué tener cuidado */
 .pf{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;min-width:0}.pf>b{flex:1 1 100%}.pf .pf-k{color:#fff}
 .pf .pf-sh{flex:1 1 100%;font-size:var(--fs-sm)}.pf .pf-sh em{font-style:normal;margin-right:12px;white-space:nowrap}.pf .pf-sh em i{font-style:normal;color:#ff7ac8;letter-spacing:1px}
@@ -534,7 +541,7 @@ html.tactil .pel-teclas,.con-mando .pel-teclas{display:none}
 /* los comentarios (comenta.js): un rótulo de retransmisión abajo en el centro, entre el joystick y los botones, con la
    inicial y el nombre de quien habla (rosa cuando narra; lila cuando explica la jugada); en vertical, a lo ancho
    y por encima de los botones. También en la repetición: es cuando más se comenta */
-.pel-com{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);transform:translate(-50%,8px);width:max-content;max-width:min(calc(100vw / var(--z, 1) - 420px),520px);display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:center;padding:8px 14px 8px 10px;background:rgba(7,2,15,.88);border-left:3px solid var(--cc,#ff2bd6);border-radius:3px;box-shadow:0 6px 18px rgba(0,0,0,.35);opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;--cc:#ff2bd6}
+.pel-com{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);transform:translate(-50%,8px);width:max-content;max-width:min(calc(100vw / var(--z, 1) - 420px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)),520px);display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:center;padding:8px 14px 8px 10px;background:rgba(7,2,15,.88);border-left:3px solid var(--cc,#ff2bd6);border-radius:3px;box-shadow:0 6px 18px rgba(0,0,0,.35);opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;--cc:#ff2bd6}
 .pel-com.on{opacity:1;transform:translate(-50%,0)}.pel-com.e{--cc:#9d8cff}
 .pel-com .pc-q{grid-row:1/3;width:30px;height:30px;border-radius:50%;background:var(--cc);display:grid;place-items:center;font:400 var(--fs-md)/1 var(--pel-display,'MZ Display','MZ Texto',sans-serif);color:#fff;font-style:normal}
 .pel-com b{font:800 var(--fs-xs)/1.2 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--cc)}.pel-com b small{font:inherit;color:#cbbcf0;letter-spacing:.04em}
@@ -617,20 +624,7 @@ html.tactil .pel-teclas,.con-mando .pel-teclas{display:none}
 @media (prefers-reduced-motion:reduce){.pel-tanto.on>u{animation:none}.pel-tanto.on>i,.pel-tanto.on>b{animation:pel-banda-q 1.7s both}.pa-in,.pel-autor.on .pa-in{transition:none}}
 @keyframes pel-banda-q{0%,84%{transform:none;opacity:1}100%{transform:none;opacity:0}}
 body.alto-contraste .ps-cab,body.alto-contraste .pa-in,body.alto-contraste .pel-root .pel-mid{background:#160736}
-/* (el nombre del golpe, arriba a la derecha: la misma franja, más pequeña, que entra desde la derecha) */
-.pel-golpe{background:none;border:0;border-radius:0;padding:6px 18px 6px 20px;font-style:italic;isolation:isolate;transform:translateX(18px);transition:opacity .14s,transform .3s cubic-bezier(.16,1,.3,1);--gc:#ff2e88}
-.pel-golpe::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,rgba(12,5,30,.94),rgba(36,13,78,.92));border-left:5px solid var(--gc);box-shadow:0 8px 22px rgba(0,0,0,.35);transform:skewX(-14deg) scaleX(0);transform-origin:right;transition:transform .18s cubic-bezier(.7,0,.84,0)}
-.pel-golpe.on::before{transform:skewX(-14deg) scaleX(1);transition:transform .3s cubic-bezier(.16,1,.3,1)}
-.pel-golpe.azul{--gc:#4b5bff}
-/* (el aviso del golpe en medio: cursiva y entrada de barrido, sin el giro con rebote de antes) */
-.pel-q b{font-style:italic}
-.pel-q.on b{animation:pel-qbarre .38s cubic-bezier(.16,1,.3,1) both}
-@keyframes pel-qbarre{from{transform:translateX(-36px) skewX(-10deg);opacity:0}to{transform:none;opacity:1}}
-.pel-q small{border-radius:2px;transform:skewX(-12deg)}
 /* (la repetición y lo mejor del partido, con la misma franja) */
-.pel-rep-b{border-radius:0;border-top:0;border-left:5px solid var(--fx,#ff2bd6);transform:skewX(-12deg);padding-left:14px}
-.pel-rep-b>*{transform:skewX(12deg)}
-.pel-rep.hl .pel-rep-b{border-left-color:#ffd36a}
 .pel-rep small,.pel-hl-que{border-radius:2px}
 /* EL RESTO DE LA INTERFAZ DEL PARTIDO, CON EL MISMO LENGUAJE DEL MARCADOR (18 de noviembre de 2026): bloques planos, sin
    degradados, sin franjas torcidas y con los colores del juego (morado noche, magenta, azul y oro).
@@ -750,7 +744,6 @@ body.alto-contraste .ps-cab,body.alto-contraste .pa-in,body.alto-contraste .pel-
 .pel-root .pel-btn.charging.full{background:var(--anillo);box-shadow:0 0 0 2px #fff,0 0 20px var(--anillo);animation:pel-full .25s infinite alternate}
 .pel-root .pel-btn.full>span{letter-spacing:.06em}
 @media (prefers-reduced-motion:reduce){.pel-root .pel-btn.charging.full{animation:none}}
-body.alto-contraste .pel-root .pel-btn::before{display:none}
 /* EL MARCADOR, LARGO Y FINO, CON UN ARO POR PELOTARI (22 dic 2026; el autor: «estirar más el marcador y a cada jugador hacerle una
    circunferencia de llenado de energía y del golpeo. Hay que intentar que no sea muy grande, hacerlo quizá un poquito más pequeño todo para que
    estorbe lo menos posible en pantalla»). Antes, 264 px de ancho y 77 de alto: el nombre y, debajo, la barra de la energía y la de la ★. Ahora,
@@ -759,8 +752,8 @@ body.alto-contraste .pel-root .pel-btn::before{display:none}
    circunferencia, el cansancio, y luego justo abajo poner la barrita del golpeo. Todo muy minimalista, muy fino, bien cuadrado, centrado, con
    márgenes»). Llena, la barrita late y GOLPE pasa a «SÚPER»: de oro a su magenta, distinto de todos los botones (el ESPRINT
    es oro liso) y con el pulso en oro */
-.pel-root{--psw:140px;--mh:26px;--aro:38px;--cw:32px}
-.pel-side{background:none}.ps-cab{width:var(--psw);height:var(--mh);background:rgba(10,4,26,.92)}
+.pel-root{--psw:140px;--mh:26px;--aro:38px;--cw:32px;--kw:1}
+.pel-side{background:none}.ps-cab{width:calc(var(--psw)*var(--kw));height:var(--mh);background:rgba(10,4,26,.92)}
 .ps-cab>b{min-width:0;width:var(--cw);font-size:20px}
 .ps-aros{position:relative;z-index:4;flex:none;display:flex;margin:calc((var(--mh) - var(--aro))/2) 0}.ps-aros[hidden]{display:none}
 .pel-side[data-side=you] .ps-aros{margin-right:-10px}.pel-side[data-side=rival] .ps-aros{margin-left:-10px;flex-direction:row-reverse}
@@ -779,7 +772,7 @@ body.alto-contraste .pel-root .pel-btn::before{display:none}
    llena en rosa de izquierda a derecha (en oro si tu nombre es el rosa). Sin ★: llena, late y GOLPE pasa a «SÚPER». Con ella, tu lado del marcador mide lo mismo que los
    botones de arriba. Lo vigila prueba-botones) */
 .pel-side{position:relative}.pel-root{--emo:6px}
-.ps-emo{position:absolute;left:calc(100% - var(--psw));right:var(--cw);top:100%;height:var(--emo);overflow:hidden;background:rgba(10,4,26,.92);transition:opacity .2s}.ps-emo[hidden]{display:none}
+.ps-emo{position:absolute;left:calc(100% - var(--psw)*var(--kw));right:var(--cw);top:100%;height:var(--emo);overflow:hidden;background:rgba(10,4,26,.92);transition:opacity .2s}.ps-emo[hidden]{display:none}
 .pel-root.calling .ps-emo{opacity:0}
 .ps-emo>i{position:absolute;inset:0 0 1px}
 .ps-emo{--ef:#ff3fb4;--el:#ffd25a}.pel-red .ps-emo{--ef:#ffd25a;--el:#fff}   /* (rosa bajo el nombre azul; bajo el nombre rosa, en oro: que no se funda con él) */
@@ -790,11 +783,26 @@ body.alto-contraste .ps-emo{background:#160736}
 .pel-tanto>b{font-size:20px}.pel-tanto{inset:0 calc(var(--aro)/2)}   /* (la franja del tanto, de aro a aro: sus esquinas asomaban por detrás) */
 /* (a cuántos tantos: una pestañita colgada del centro, solo entre tanto y tanto —en el peloteo se quita—) */
 .pel-root .pel-mid{right:auto;left:50%;top:100%;height:17px;min-width:calc(var(--cw)*2);padding:0 6px;border-radius:0 0 6px 6px;background:#0c051e;box-shadow:none;font-size:11px;letter-spacing:.03em;transform:translateX(-50%);transition:opacity .2s}
-.pel-root:is(.peloteo,.calling) .pel-mid{opacity:0}
+.pel-root:is(.peloteo,.calling,.repe) .pel-mid{opacity:0}
 .pel-autor{top:calc(100% + 12px)}
+/* (EL MARCADOR DE LOS EJERCICIOS —28 dic 2026; el autor, entrenando: «no sale la imagen del pelotari en la circunferencia, el texto se sobresale»—. Era el de un partido con otros
+   textos: en el lado del rival, su cara, su rosa y su punto de saque alrededor de «PELOTA» y de un «3/10» que no cabía en la casilla de una cifra; y debajo, «Dejadas · pelota 3 de 10»,
+   lo mismo otra vez. Ahora, a la izquierda, tú y lo que llevas, con el nombre del ejercicio colgado de esa cifra; a la derecha, en morado liso, «PELOTA» y «3/10» —o «VIDAS» y
+   «3»—, en una casilla que crece con lo que lleva) */
+.pel-root.reto .pel-serve,.pel-root.reto .pel-side[data-side=rival] .ps-aros{display:none}
+.pel-root.reto .pel-side[data-side=rival] .ps-cab{width:auto;padding:0;background:#2a1262}
+.pel-root.reto .pel-side[data-side=rival] .ps-cab>span{order:-1;flex:none;padding:0 11px}
+.pel-root.reto .pel-side[data-side=rival] .ps-cab>b{width:auto;min-width:var(--cw);padding:0 11px;box-shadow:none;white-space:nowrap}
+.pel-root.reto .pel-mid{left:calc(var(--aro) - 10px + var(--psw)*var(--kw) - var(--cw)/2);min-width:calc(var(--cw) + 26px)}
 .pel-score:has(.ps-aros.dos){--psw:124px}   /* (por parejas, dos aros por lado: los nombres, más estrechos) */
-@media (min-width:1240px){.pel-root{--psw:178px;--mh:30px;--aro:44px;--cw:38px}.pel-score:has(.ps-aros.dos){--psw:170px}.ps-cab>b,.pel-tanto>b{font-size:23px}}
-@media (max-width:560px){.pel-root{--psw:118px;--aro:36px;--cw:28px}.pel-score:has(.ps-aros.dos){--psw:92px;--aro:34px}.pel-root .pel-mid{display:grid}.ps-cab>span{padding:0 5px}.pel-side[data-side=you] .pel-serve{margin-left:2px}.pel-side[data-side=rival] .pel-serve{margin-right:2px}
+/* (POR PAREJAS, UN NOMBRE ENCIMA DEL OTRO —28 dic 2026—: seguidos, «Maialen · Jokin» no cabía entre las dos caras y los tantos y acababa en puntos suspensivos; en dos líneas,
+   como en los marcadores de dobles, caben los dos enteros y con la letra más grande) */
+.ps-cab>span:has(>em){display:grid;align-content:center;gap:1px;font-size:11px;line-height:1}.ps-cab>span>em{font-style:normal;line-height:1.02;white-space:nowrap}
+@media (min-width:1240px){.pel-root{--psw:178px;--mh:30px;--aro:44px;--cw:38px}.pel-score:has(.ps-aros.dos){--psw:150px}.ps-cab>span:has(>em){font-size:13px}.ps-cab>b,.pel-tanto>b{font-size:23px}}
+@media (max-width:560px){.pel-root{--psw:118px;--aro:36px;--cw:28px}.pel-score:has(.ps-aros.dos){--psw:98px;--aro:32px}.pel-score:has(.ps-aros.dos) .ps-racha{display:none}   /* (de pie y por parejas no caben los nombres y la llama de la racha: la racha ya la dice la tarjeta del tanto) */
+.pel-root .pel-mid{display:grid}.ps-cab>span{padding:0 5px}.pel-side[data-side=you] .pel-serve{margin-left:2px}.pel-side[data-side=rival] .pel-serve{margin-right:2px}
+  .pel-golpe>*{padding:0 9px}.pel-golpe i{font-size:17px}
+  html:root body .pel-root:not(.final,.sale) .pel-call.d{top:calc(env(safe-area-inset-top,0px) + 132px)}   /* (el aviso grande, debajo de los tres botones: los tapaba. 28 dic 2026) */
   .pel-root .pel-tip{left:calc(50% + 32px);max-width:calc(calc(100vw / var(--z, 1)) - 100px);font-size:var(--fs-sm)}}   /* (el consejo, al lado de la columna de botones y no debajo) */
 .pel-root .pel-btn.pel-hit.super{background:linear-gradient(135deg,#ffd25a 0%,#ff9a3c 42%,#ff3fb4 100%)}
 .pel-root .pel-hit.super .pel-hl{text-shadow:0 1px 3px rgba(60,10,40,.85)}
@@ -811,16 +819,12 @@ body.alto-contraste .ps-emo{background:#160736}
 .pel-root.final .pel-call h3{color:#ffd36a;text-shadow:0 3px 0 rgba(7,2,15,.7)}
 .pel-root.final .pel-call p{color:#fff;font-size:var(--fs-md);letter-spacing:.08em;white-space:nowrap}
 .pel-root.final .pel-call .pel-kantari{color:#ffe7a8}
-.pel-root .pel-golpe::before{background:rgba(10,4,26,.92);border-left:0;box-shadow:inset 4px 0 0 var(--gc);transform:scaleX(0);transform-origin:right}
-.pel-root .pel-golpe.on::before{transform:scaleX(1)}
-.pel-root .pel-q small{transform:none;border-radius:0}
-.pel-root .pel-rep-b{transform:none;height:32px;gap:8px;padding:0 0 0 10px;border:0;border-radius:0;background:#e0147e;box-shadow:none}
-.pel-root .pel-rep-b>*{transform:none}
+.pel-root .pel-rep-b{height:32px;gap:8px;padding:0 0 0 10px;border:0;border-radius:0;background:#e0147e;box-shadow:none}
 .pel-root .pel-rep-b i{background:#fff;box-shadow:none}
 .pel-root .pel-rep-b b{padding-right:12px;font-style:italic}
-.pel-root .pel-rep-b :is(.pv,.sl){align-self:stretch;align-items:center;margin-left:-8px;padding:0 10px;border-radius:0;background:#0c051e;color:#fff}
-.pel-root .pel-rep-b .pv{display:flex}.pel-root .pel-rep.slow .sl{display:flex}
-.pel-root .pel-rep-b .sl{background:#ffd36a;color:#1a0b33}.pel-root .pel-rep-b .pv+.sl{margin-left:-8px}
+.pel-root .pel-rep-b .pv{align-self:stretch;align-items:center;margin-left:-8px;padding:0 10px;border-radius:0;background:#0c051e;color:#fff}
+.pel-root .pel-rep-b .pv{display:flex}.pel-root .pel-rep.slow .sl{display:flex;align-items:center}
+.pel-root .pel-rep-p .sl{padding:0 10px;border-radius:0;background:#ffd36a;color:#1a0b33}
 .pel-root .pel-rep.hl .pel-rep-b{background:#ffd36a;color:#1a0b33}.pel-root .pel-rep.hl .pel-rep-b i{background:#1a0b33;box-shadow:none}
 .pel-root .pel-rep small,.pel-root .pel-hl-que{border-radius:0;background:rgba(10,4,26,.86)}
 /* (tu pelotari, señalado: una ficha pequeña con tu nombre y una punta hacia abajo, encima de su cabeza) */
@@ -850,9 +854,8 @@ html:root body:not(#sc#sc) .pel-root .pel-call.d h3{position:relative;margin:0 0
 .pel-root .pel-call.d.on h3::before{transform:skewX(-14deg) scaleX(1);transition:transform .34s cubic-bezier(.16,1,.3,1);animation:pc-brillo .8s .32s cubic-bezier(.4,0,.2,1) both}
 .pel-root .pel-call:not(.d) .pc-placa{display:contents}
 .pel-root .pel-call:not(.d) .pc-vs{display:none}
-.pel-root .pel-call.d .pc-placa{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;max-width:100%;padding:10px 16px 11px;background:rgba(10,4,26,.93);border:1px solid rgba(255,255,255,.16);border-radius:6px;box-shadow:0 12px 30px rgba(0,0,0,.38);opacity:0;transform:translateY(-8px);transition:opacity .14s,transform .14s}
+.pel-root .pel-call.d .pc-placa{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;max-width:100%;padding:10px 16px 11px;background:rgba(10,4,26,.93);border-radius:6px;box-shadow:0 12px 30px rgba(0,0,0,.38);opacity:0;transform:translateY(-8px);transition:opacity .14s,transform .14s}
 .pel-root .pel-call.d.on .pc-placa{opacity:1;transform:none;transition:opacity .24s .2s,transform .42s .2s cubic-bezier(.16,1,.3,1)}
-.pel-root .pel-call.d .pc-placa::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:2px;background:conic-gradient(from var(--pc-a),transparent 0 62%,var(--pc) 74%,#ffd36a 80%,transparent 90%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;animation:pc-gira 2.6s linear infinite}
 .pel-root .pel-call.d.solo .pc-placa{display:none}
 html:root body .pel-root .pel-call.d p{margin:0!important;font:800 clamp(13px,3.6vh,16px)/1.2 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#efe8ff;white-space:normal;text-box:none}
 html:root body .pel-root .pel-call.d.largo p{font:600 clamp(13px,3.6vh,15px)/1.35 var(--f-body,'MZ Texto'),sans-serif;letter-spacing:0;text-transform:none;max-width:52ch}
@@ -872,21 +875,16 @@ html:root body:not(#sc#sc) .pel-root.final .pel-call.d h3{color:#1a0b33!importan
 /* (la salida a la cancha: abajo a la izquierda, como el rótulo de la tele cuando salen los jugadores; los mandos aún no
    están) */
 html:root body .pel-root.sale .pel-call.d{top:auto!important;left:calc(env(safe-area-inset-left,0px) + 32px);bottom:calc(env(safe-area-inset-bottom,0px) + 26px);transform:none!important}
-/* (el nombre del golpe, bajo el marcador: la misma franja inclinada, pequeña y llena del color de quien lo da) */
-.pel-root .pel-golpe{--gc:#e0147e;padding:6px 16px 5px 14px;font:italic 400 clamp(14px,3.9vh,18px)/1 var(--pel-display,'MZ Display','MZ Texto',sans-serif);letter-spacing:.02em}
-.pel-root .pel-golpe.azul{--gc:#3f37e8}
-.pel-root .pel-golpe::before{background:var(--gc);box-shadow:0 8px 20px rgba(0,0,0,.35);transform:skewX(-14deg) scaleX(0);transform-origin:right}
-.pel-root .pel-golpe.on::before{transform:skewX(-14deg) scaleX(1)}
 /* (los comentarios: la placa oscura de borde fino y, en vez del círculo, la etiqueta inclinada de quien habla) */
-html:root body .pel-root .pel-com{border:1px solid rgba(255,255,255,.16);border-radius:6px;background:rgba(10,4,26,.92);padding:8px 14px 8px 12px}
+html:root body .pel-root .pel-com{border:0;border-radius:6px;background:rgba(10,4,26,.92);padding:8px 14px 8px 12px}
 .pel-root .pel-com .pc-q{width:auto;min-width:28px;height:24px;padding:0 8px;border-radius:0;transform:skewX(-14deg);font-style:italic}
 @media (prefers-reduced-motion:reduce){.pel-root .pel-call h3::before,.pel-root .pc-placa::before{animation:none}.pel-root .pel-call h3,.pel-root .pc-placa{transition:opacity .2s!important;transform:none!important}}
 /* (menús) */
 .pel-root .pel-card h2{font-style:italic;font-size:clamp(22px,5.4vh,40px);padding-left:12px;box-shadow:inset 5px 0 0 #e0147e;text-shadow:none}
 .pel-root .pel-card :is(.pel-levels,.pel-mseg,.pel-mod,.pel-dur,.pel-balls) button{position:relative}
 .pel-root .pel-card button:is([aria-pressed=true],[aria-checked=true]):not(.pel-switch,.pr-op){background:#3f37e8!important;border-color:transparent!important;box-shadow:inset 0 0 0 2px #fff!important;color:#fff}
-.pel-root .pel-card button:is([aria-pressed=true],[aria-checked=true]):not(.pel-switch,.pr-op)::after{content:'';position:absolute;top:0;right:0;width:20px;height:20px;border-radius:0 inherit 0 8px;
-  background:#ffd36a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a0b33' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/13px no-repeat}
+.pel-root .pel-card button:is([aria-pressed=true],[aria-checked=true]):not(.pel-switch,.pr-op)::after{content:'';position:absolute;top:0;right:0;width:16px;height:16px;border-radius:0 inherit 0 6px;
+  background:#ffd36a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a0b33' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/11px no-repeat}
 :root .pel-root .pel-otabs button[aria-selected=true]{background:none!important;border-color:transparent!important;outline:0!important;color:#fff;border-radius:0!important;box-shadow:inset 0 -4px 0 #e0147e!important}
 .pel-root .pel-otabs .pel-back{flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:0;justify-content:center;border-radius:50%!important;background:#fff!important;color:#12052a;font-size:0;letter-spacing:0;gap:0;box-shadow:none!important}
 .pel-root .pel-otabs .pel-back::before{width:10px;height:10px;border-width:0 0 3px 3px;margin-left:4px}
@@ -899,21 +897,24 @@ html:root body .pel-root .pel-com{border:1px solid rgba(255,255,255,.16);border-
 .pel-hlts{border-radius:0;background:none;box-shadow:none;isolation:isolate}
 .pel-hlts::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,rgba(12,5,30,.9),rgba(36,13,78,.88));border-left:8px solid #ffd36a;box-shadow:0 18px 44px rgba(4,1,12,.45);transform:skewX(-12deg)}
 .pel-com{border-radius:0}
-@media (prefers-reduced-motion:reduce){.pel-call::before,.pel-call::after,.pel-call>*,.pel-golpe::before{transition:none!important}.pel-call.on h3::after{animation:none}}
-@media (orientation:portrait){.pel-com{left:16px;right:16px;width:auto;max-width:none;transform:translateY(8px);bottom:calc(env(safe-area-inset-bottom,0px) + 200px)}.pel-com.on{transform:none}}
+@media (prefers-reduced-motion:reduce){.pel-call::before,.pel-call::after,.pel-call>*{transition:none!important}.pel-call.on h3::after{animation:none}}
+@media (orientation:portrait){.pel-com{left:16px;right:16px;width:auto;max-width:none;transform:translateY(8px);bottom:calc(env(safe-area-inset-bottom,0px) + 230px)}.pel-com.on{transform:none}}
 .pel-root.paneled .pel-com{visibility:hidden}
-body.alto-contraste .pel-com{background:#1d0a45;border:2px solid #cdb8ff;border-left:4px solid var(--cc)}
-/* accesibilidad (util/accesible.js): textos grandes, un 20 % más, y alto contraste, con fondo negro, letra blanca y bordes
-   blancos en el marcador, los avisos, los paneles y los botones */
+/* ACCESIBILIDAD (util/accesible.js). Textos grandes: un 20 % más. Y ALTO CONTRASTE, EL MISMO DISEÑO —28 dic 2026; el autor, que juega con él puesto, con dos
+   capturas del entrenamiento: «los rótulos se sobresalen… se mezclan viejos diseños y nuevos diseños. Está fatal»—: aquí seguía, de cuando todos los avisos eran
+   cajas, un marco lila de 2 px en cada uno; al pasar a franjas inclinadas y letras sueltas, el marco se quedó recto detrás, con el texto saliéndose, y los
+   botones, con un aro blanco. Ahora las formas, los colores y las medidas son los de siempre, y lo único que cambia es que los fondos dejan de transparentarse, un
+   tono más hondos, y que la letra que iba en lila o en rosa va en blanco. Ni un marco ni un aro: lo vigila tools/prueba-rotulos.mjs, con y sin él */
 body.textos-grandes .pel-root{--fs-xs:15px;--fs-sm:17px;--fs-md:19px;--fs-lg:24px;--fs-xl:28px;--fs-2xl:36px;--fs-3xl:44px;--fs-4xl:52px;--fs-hero:clamp(36px,7vw,56px)}
-body.textos-grandes .pel-root :is(.pel-est,.pel-xp) li b{font-size:13px}body.textos-grandes .ps-cab{width:calc(var(--psw) * 1.12)}
+body.textos-grandes .pel-root :is(.pel-est,.pel-xp) li b{font-size:13px}body.textos-grandes .pel-root{--kw:1.12}
 body.alto-contraste .pel-side :is(span,b){color:#fff;text-shadow:0 1px 0 #000}
-body.alto-contraste :is(.pel-call,.pel-golpe,.pel-tip,.pel-q,.pel-rep-b){background:#1d0a45!important;border:2px solid #cdb8ff!important;color:#fff!important;box-shadow:none!important}
-body.alto-contraste .pel-call :is(p,.pel-kantari){color:#fff!important}body.alto-contraste .pel-racha{background:#1d0a45;border:2px solid #ffd166;color:#ffd166;box-shadow:none}
-body.alto-contraste .pel-card{background:linear-gradient(170deg,#2b0c60 0%,#0f0326 80%);border:2px solid #cdb8ff}body.alto-contraste .pel-card :is(p,li,small,.pel-sub,dt,dd){color:#fff!important}
-body.alto-contraste .pel-card :is(.pel-est,.pel-xp,.pel-clave,.pel-mapa,.pel-fact,.pel-ctrl){background:#24104f;border:2px solid #cdb8ff}
-body.alto-contraste .pel-row{background:#1d0a45}body.alto-contraste .pel-go.alt,body.alto-contraste .pel-levels button,body.alto-contraste .pel-chip{background:#2a1262;border:2px solid #cdb8ff;color:#fff}
-body.alto-contraste .pel-btn{box-shadow:0 0 0 3px #fff}
+body.alto-contraste .pel-root .pel-tip{background:#1d0a45;border-color:transparent;color:#fff}
+body.alto-contraste .pel-root .pel-q b{filter:drop-shadow(0 3px 0 #07020f) drop-shadow(0 0 7px rgba(7,2,15,.95))}body.alto-contraste .pel-root .pel-q small{background:#07020f}
+body.alto-contraste .pel-root .pel-call :is(p,.pel-kantari){color:#fff!important}
+body.alto-contraste .pel-card{background:linear-gradient(170deg,#2b0c60 0%,#0f0326 80%)}body.alto-contraste .pel-card :is(p,li,small,.pel-sub,dt,dd){color:#fff!important}
+body.alto-contraste .pel-card :is(.pel-est,.pel-xp,.pel-clave,.pel-mapa,.pel-fact,.pel-ctrl){background:#24104f}
+body.alto-contraste .pel-go.alt,body.alto-contraste .pel-levels button,body.alto-contraste .pel-chip{background:#2a1262;color:#fff}
+body.alto-contraste .pel-root .pel-btn:where(:not(.on)){background:color-mix(in srgb,var(--anillo) 44%,rgba(8,8,16,.88))}
 .pel-mapa span{display:flex;gap:10px}.pel-mapa i{font-style:normal}.pel-mapa i.rojo{color:#ff9cc8}.pel-mapa i.azul{color:#b9b1ff}
 .pel-est{margin:4px 0 12px;padding:12px 14px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)}
 .pel-est-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.pel-est-top b{font:400 var(--fs-lg)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;letter-spacing:.02em}
@@ -966,7 +967,6 @@ body.alto-contraste .pel-btn{box-shadow:0 0 0 3px #fff}
    .pel-top (ui/neon.css le pone las esquinas al marcador con !important; aquí no lleva fondo ni borde propios) */
 .pel-top{gap:0;align-items:stretch;border-radius:8px;overflow:hidden;background:rgba(7,2,15,.9);border-top:2px solid var(--fx,#ff2bd6);box-shadow:0 6px 20px rgba(0,0,0,.35)}
 .pel-top .pel-score{background:transparent;border:0;border-radius:0;box-shadow:none;opacity:1}
-body.alto-contraste .pel-top{background:#160736;border-top-color:#cdb8ff;box-shadow:0 0 0 2px #cdb8ff}
 /* los botones del partido, sueltos arriba a la izquierda (12 de noviembre de 2026, lo pidió el autor: «mucho más rápido»):
    la pausa, el descanso, con los que te quedan en su badge, y la pelota, con su desplegable del cestaño. Redondos, de 48 px,
    con el aro y el velo de los de golpe. Del 11 al 12 de noviembre la pausa fue el último tramo del marcador, con el
@@ -974,7 +974,7 @@ body.alto-contraste .pel-top{background:#160736;border-top-color:#cdb8ff;box-sha
    con un panel delante no se ven (la repetición pone su rótulo en esa esquina); con la cámara de la pelota en casa, van a la
    derecha de su imagen */
 .pel-rapidos{position:absolute;left:calc(env(safe-area-inset-left,0px) + var(--edge,16px));top:calc(env(safe-area-inset-top,0px) + var(--edge,16px));z-index:4;display:flex;align-items:flex-start;gap:10px;pointer-events:none}
-.pel-root.con-camara .pel-rapidos{left:calc(env(safe-area-inset-left,0px) + 14px + clamp(150px,22vw,300px) + 12px)}
+@media (min-aspect-ratio:1/1){.pel-root.con-camara:has(>.pcam:not(.mini,.oculta,.cal,.sin)) .pel-rapidos{left:calc(env(safe-area-inset-left,0px) + 14px + clamp(150px,22vw,300px) + 12px)}}   /* (solo mientras tu imagen está ahí: en cuanto te mide baja a la esquina, y los botones se quedaban corridos; de pie, encima del marcador. 28 dic 2026) */
 .pel-rapidos>*{pointer-events:auto}
 .pel-root:is(.paneled,.repe) .pel-rapidos{visibility:hidden}
 .pel-menu,.pr-bola{position:relative;flex:none}
@@ -994,7 +994,7 @@ body.alto-contraste .pel-top{background:#160736;border-top-color:#cdb8ff;box-sha
    Lo vigilan prueba-botones y prueba-verde: con la pausa abierta, su hoja ocupa la pantalla) */
 .pel-rapidos{gap:0}.pel-rapidos::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:6px;box-shadow:0 4px 10px rgba(0,0,0,.3);pointer-events:none}
 @media (max-aspect-ratio:1/1){.pel-rapidos::before{display:none}}
-.pel-menu .pm-btn{border-radius:6px 0 0 6px}.pr-desc,.pr-bbtn{box-shadow:inset 1px 0 0 rgba(255,255,255,.2)}
+.pel-menu .pm-btn{border-radius:6px 0 0 6px}
 .pel-menu:not(:has(~ .pr-desc:not([hidden]),~ .pr-bola:not([hidden]))) .pm-btn{border-radius:6px}
 .pr-desc:not(:has(~ .pr-bola:not([hidden]))),.pr-bbtn{border-radius:0 6px 6px 0}
 /* (EL RELOJ Y LA PELOTA ENTRAN CUANDO HACEN FALTA —23 dic 2026; el autor: «Menú, pelota y reloj… la pelota solo quiero que salga cuando vamos a
@@ -1009,7 +1009,7 @@ body.alto-contraste .pel-top{background:#160736;border-top-color:#cdb8ff;box-sha
 .pr-b:disabled{opacity:.45;cursor:default}
 .pr-n{font:400 17px/1 var(--pel-display,var(--f-display,'MZ Display')),sans-serif;font-style:italic;letter-spacing:0;color:#ffd36a;pointer-events:none}.pr-n:empty{display:none}
 @media (min-width:1240px){.pr-b{font-size:15px;padding:0 11px;gap:7px}.pr-b img,.pr-b svg{width:17px;height:17px}.pr-b svg.pr-fl{width:10px;height:10px}.pr-n{font-size:20px}}
-.pr-desc.pedido{background:#ffd36a;color:#1a1204}.pr-desc.pedido .pr-n{color:#1a1204}.pr-desc.pedido .pr-n:empty{display:inline}.pr-desc.pedido .pr-n:empty::before{content:'✓'}
+.pr-desc.pedido .pr-n:empty{display:grid}.pr-desc.pedido .pr-n:empty::before{content:'✓'}
 /* (el aviso de lo que ha hecho el botón del descanso, justo debajo de los botones de arriba: «Descanso pedido · Llega cuando ganes un
    tanto» o «Descanso retirado». El autor, 19 dic 2026: «el botón de los descansos no funcionaba»: el pedido esperaba en silencio al
    primer tanto que ganaras —artículo 36 del reglamento— y parecía que no hacía nada) */
@@ -1017,46 +1017,39 @@ body.alto-contraste .pel-top{background:#160736;border-top-color:#cdb8ff;box-sha
 .pr-aviso.on{opacity:1;transform:none}
 .pr-aviso b{font:800 var(--fs-sm)/1.1 var(--f-cond,'MZ Texto'),sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#ffc94a}
 .pr-aviso small{font:600 var(--fs-xs)/1.25 var(--f-ui,'MZ Texto'),sans-serif;color:#e6def7}.pr-aviso small:empty{display:none}
-@media (max-aspect-ratio:1/1){.pr-aviso{left:calc(100% + 10px);top:0}}
-.pel-menu.on .pm-btn,.pr-bola.on .pr-bbtn{background:#2f1a68}.pr-bola.on .pr-bbtn .pr-fl{transform:rotate(180deg)}
+@media (max-aspect-ratio:1/1){.pr-aviso{left:calc(100% + 10px);top:44px}}   /* (de pie, a la altura del botón del descanso: arriba del todo tapaba el marcador. 28 dic 2026) */
+.pr-bola.on .pr-bbtn .pr-fl{transform:rotate(180deg)}
 /* (UN POCO MÁS GRANDES Y CON COLOR —24 dic 2026, tarde; el autor: «El menú y el descanso y la adición de pelotas puede ser un poquito más grande y
-   darle color. Todo en negro no queda muy bien»—: eran casillas casi negras de 26 px. Siguen siendo una barra de casillas pegadas, a la altura del
-   marcador, pero 6 px más altas —lo que mide tu nombre con la barra del súper golpe debajo— y con los colores del juego: el menú y el descanso, en
-   violeta (el menú, un tono más hondo), y la pelota, del rosa al violeta de la portada. Abierto o apretado, del magenta al violeta. La letra
-   blanca y el número de oro pasan de 4,5:1 y 3:1 sobre todos ellos. Lo vigila prueba-botones: más altos que el marcador pero nunca más de un
-   tercio, y ninguno en negro) */
-.pr-b{height:calc(var(--mh,26px) + var(--emo,6px));min-width:calc(var(--mh,26px) + 16px);padding:0 11px;gap:7px;font-size:14px;background:linear-gradient(180deg,#5f35e6,#4c25c9)}   /* (#5f35e6 y no más claro: el número de oro del descanso, a 4,7:1) */
-.pr-b img,.pr-b svg{width:18px;height:18px}.pr-b svg.pr-fl{width:10px;height:10px;opacity:.9}.pr-n{font-size:20px}
-.pel-menu .pm-btn{background:linear-gradient(180deg,#5630dc,#3c1ca8)}.pr-bbtn{background:linear-gradient(100deg,#c626a6,#7b2ff7)}
-.pr-desc,.pr-bbtn{box-shadow:inset 1px 0 0 rgba(255,255,255,.3)}
-.pr-b:hover,.pr-b:focus-visible{background:linear-gradient(180deg,#7d54ff,#5a30dc)}.pr-b:active,.pel-menu.on .pm-btn,.pr-bola.on .pr-bbtn{background:linear-gradient(100deg,#d81fa0,#7b2ff7)}
-.pr-desc.pedido{background:#ffd36a;color:#1a1204}
+   darle color. Todo en negro no queda muy bien»—: 6 px más altas que el marcador, lo que mide tu nombre con la barra del súper golpe debajo.
+   Y CADA UNO DEL SUYO —28 dic 2026; el autor, con su captura: «el menú no sigue mucho la identidad visual del otro marcador. Tiene líneas muy gruesas y debería
+   diferenciarse de color tanto el menú como la pelota como los descansos»—. El menú y el descanso iban los dos en violeta, con degradado, y una raya blanca entre
+   casilla y casilla —con Alto contraste, un marco entero—. Ahora son del mismo dibujo que el marcador: casillas lisas, sin una sola raya, cada una de su color —el menú,
+   violeta; los descansos, azul claro; la pelota, rosa— y el número de descansos en la casilla oscura de los tantos, con su misma cifra. Al señalarlo o abrirlo, su
+   mismo color, más claro; pedido, el azul encendido con la letra oscura. Con Alto contraste, iguales. La letra blanca pasa de 4,5:1 en los tres. Lo vigila prueba-botones) */
+.pr-b{--bc:#6d2be0;--bl:#8145ea;height:calc(var(--mh,26px) + var(--emo,6px));min-width:calc(var(--mh,26px) + 16px);padding:0 11px;gap:7px;font-size:14px;background:var(--bc)}.pr-desc{--bc:#0b73b4;--bl:#1d7fbd}.pr-bbtn{--bc:#d4147a;--bl:#df1c82}
+.pr-b img,.pr-b svg{width:18px;height:18px}.pr-b svg.pr-fl{width:10px;height:10px;opacity:.9}
+.pr-b:hover,.pr-b:focus-visible,.pr-b:active,.pel-menu.on .pm-btn,.pr-bola.on .pr-bbtn{background:var(--bl)}   /* (el color, escrito: con color-mix, en un iPhone de antes de 2023 el botón abierto se quedaba sin fondo) */
+.pr-n{align-self:stretch;display:grid;place-items:center;min-width:var(--cw,32px);margin-left:3px;background:#0c051e;color:#fff;font-size:20px}.pr-desc:has(.pr-n:not(:empty)),.pr-desc.pedido{padding-right:0}.pr-desc:not(:has(~ .pr-bola:not([hidden]))) .pr-n{border-radius:0 6px 6px 0}
+.pr-desc.pedido{--bc:#58c4ff;--bl:#83d3ff;color:#0c051e}
 @media (min-width:1240px){.pr-b{font-size:16px;padding:0 13px;gap:8px}.pr-b img,.pr-b svg{width:20px;height:20px}.pr-b svg.pr-fl{width:11px;height:11px}.pr-n{font-size:23px}}
 /* (el desplegable de la pelota: debajo de su botón, con la pista de qué se puede hacer y una fila por pelota) */
 .pr-bhoja{display:none;position:absolute;left:0;top:calc(100% + 8px);z-index:5;width:max-content;min-width:200px;max-width:min(300px,calc(100vw - 32px));padding:10px;border-radius:8px;background:rgba(12,5,30,.96);box-shadow:0 12px 30px rgba(0,0,0,.45);flex-direction:column;gap:6px;color:#fff}
 .pr-bola.on .pr-bhoja{display:flex}
 /* (de pie no caben en fila al lado del marcador: van en columna por el borde izquierdo y la pelota abre su lista a la derecha) */
-@media (max-aspect-ratio:1/1){.pel-rapidos{flex-direction:column;gap:5px}.pel-root .pel-rapidos .pr-b.pr-b{border-radius:6px;box-shadow:none}.pr-bhoja{left:calc(100% + 8px);top:0}.pr-bnom{display:none}}   /* (de pie, cada casilla suelta, con sus cuatro esquinas; la pelota, sin el nombre: al lado va el consejo y lo pisaba) */
+@media (max-aspect-ratio:1/1){.pel-rapidos{flex-direction:column;gap:5px}.pel-root .pel-rapidos .pr-b.pr-b{border-radius:6px}.pel-root .pel-rapidos .pr-n.pr-n{border-radius:0 6px 6px 0;min-width:28px}.pel-root .pel-rapidos .pr-desc.pr-desc{padding-left:9px;gap:5px}.pr-bhoja{left:calc(100% + 8px);top:0}.pr-bnom{display:none}}   /* (de pie, cada casilla suelta, con sus cuatro esquinas; la pelota, sin el nombre: al lado va el consejo y lo pisaba) */
 .pr-btit{font:400 20px/1.05 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase}
 .pr-bhoja .pb-pista{font:600 var(--fs-xs)/1.3 var(--f-ui,'MZ Texto'),sans-serif;color:#cbbff0}.pr-bhoja .pb-pista:empty{display:none}
 .pr-bhoja .pb-lista{display:flex;flex-direction:column;gap:6px;margin-top:2px}
 .pr-op{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:10px;min-height:44px;padding:6px 12px 6px 10px;border:0;border-radius:6px;background:rgba(255,255,255,.07);color:#fff;text-align:left;cursor:pointer}
 .pr-op svg{width:24px;height:24px}.pr-op b{font:800 var(--fs-sm)/1.1 var(--f-cond,'MZ Texto'),sans-serif}.pr-op small{font:700 var(--fs-xs)/1 var(--f-cond,'MZ Texto'),sans-serif;color:#cbbff0}
-.pr-op[aria-checked="true"]{background:linear-gradient(100deg,#d81fa0,#7b2ff7)}.pr-op[aria-checked="true"] small{color:#ffe7a8}
+.pr-op[aria-checked="true"]{background:#d4147a}.pr-op[aria-checked="true"] small{color:#fff}
 .pr-op:disabled{cursor:default}.pr-op:disabled:not([aria-checked="true"]){opacity:.5}
-/* (CON ALTO CONTRASTE, TAMBIÉN DE COLORES —25 dic 2026; el autor, con una captura de su móvil: «Sigue saliendo mal el menú», «Sale negro», «Deberían ser de
-   colores»—. Él juega con Ajustes › Alto contraste, y aquí seguía la regla de cuando la barra era negra: el menú y el descanso, negros con un filo blanco, y
-   solo la pelota abierta en rosa. Todas las pruebas miraban el juego sin ese ajuste. Ahora, como dice util/accesible.js —«sin perder los morados del juego»—: los
-   mismos colores, un tono más hondos —la letra blanca a más de 6:1 y el número de oro a más de 5:1—, y el filo claro. Lo vigila prueba-botones, con y sin él) */
-body.alto-contraste .pr-b{background:linear-gradient(180deg,#4b27c8,#3a1aa6);box-shadow:inset 0 0 0 1.5px #fff}
-body.alto-contraste .pel-menu .pm-btn{background:linear-gradient(180deg,#4526bd,#30138f)}body.alto-contraste .pr-bbtn{background:linear-gradient(100deg,#b01c93,#6522e0)}
-body.alto-contraste :is(.pr-b:active,.pel-menu.on .pm-btn,.pr-bola.on .pr-bbtn){background:linear-gradient(100deg,#c01a8f,#6a25e6)}
-body.alto-contraste .pr-desc.pedido{background:#ffd36a;color:#1a1204}
-body.alto-contraste .pr-bhoja{background:#1d0a45;border:2px solid #cdb8ff}
+/* (con Alto contraste, los tres del mismo color que sin él: aquí hubo dos veces una regla aparte —negros con un filo blanco, y luego los dos violetas con sus rayas—. 28 dic 2026) */
+body.alto-contraste .pr-bhoja{background:#1d0a45}
 /* (el menú del partido es la ventana de pausa de src/ui/pausa.js: centrada sobre el partido, con sus filas) */
 .pm-hoja{display:none}.pel-menu.on .pm-hoja{display:grid}
 .pz-k{flex:none;display:grid;place-items:center;min-width:28px;height:28px;padding:0 8px;border-radius:6px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.06);font:800 var(--fs-xs)/1 var(--f-cond,'MZ Texto'),sans-serif;color:#e6def7}
-.pr-desc.llama{animation:pr-entra .28s cubic-bezier(.22,1,.36,1) backwards,pel-llama 1s ease-in-out .28s infinite alternate}@keyframes pel-llama{to{background:#7a5a10}}
+.pr-desc.llama{animation:pr-entra .28s cubic-bezier(.22,1,.36,1) backwards,pel-llama 1s ease-in-out .28s infinite alternate}@keyframes pel-llama{to{background:#2f9fe6}}
 @media (prefers-reduced-motion:reduce){.pr-desc.llama{animation:none}}
 `;
 const BOLA = bolaSVG();
@@ -1094,9 +1087,9 @@ export class PelotaHud {
     { let golpe = false; try { golpe = localStorage.getItem(clave('pelota-esquina')) === 'golpe'; } catch (e) { /* de serie */ } if (!golpe) r.classList.add('esq-esp'); }
     r.innerHTML = `
       <div class="pel-top"><div class="pel-score">
-        <div class="pel-side ${cols.you === 'rojo' ? 'pel-red' : 'pel-blue'}" data-side="you"><div class="ps-aros"></div><div class="ps-cab"><i class="pel-serve" data-pel-s="you"></i><span>${esc(short(names.you))}</span><i class="ps-racha" data-pel-r="you"></i><b data-pel-n="you">0</b></div><div class="ps-emo" role="img" aria-label="${esc(txt.superTxt?.boton || 'Súper golpe')}" title="${esc(txt.superTxt?.boton || 'Súper golpe')}" hidden><i><u></u></i></div></div>
+        <div class="pel-side ${cols.you === 'rojo' ? 'pel-red' : 'pel-blue'}" data-side="you"><div class="ps-aros"></div><div class="ps-cab"><i class="pel-serve" data-pel-s="you"></i><span data-sin-encaje>${nomCab(names.you)}</span><i class="ps-racha" data-pel-r="you"></i><b data-pel-n="you">0</b></div><div class="ps-emo" role="img" aria-label="${esc(txt.superTxt?.boton || 'Súper golpe')}" title="${esc(txt.superTxt?.boton || 'Súper golpe')}" hidden><i><u></u></i></div></div>
         <div class="pel-mid" data-pel-mid></div>
-        <div class="pel-side ${cols.rival === 'azul' ? 'pel-blue' : 'pel-red'}" data-side="rival"><div class="ps-cab"><b data-pel-n="rival">0</b><i class="ps-racha" data-pel-r="rival"></i><span>${esc(short(names.rival))}</span><i class="pel-serve" data-pel-s="rival"></i></div><div class="ps-aros"></div></div>
+        <div class="pel-side ${cols.rival === 'azul' ? 'pel-blue' : 'pel-red'}" data-side="rival"><div class="ps-cab"><b data-pel-n="rival">0</b><i class="ps-racha" data-pel-r="rival"></i><span data-sin-encaje>${nomCab(names.rival)}</span><i class="pel-serve" data-pel-s="rival"></i></div><div class="ps-aros"></div></div>
         <div class="pel-tanto" aria-hidden="true"><u></u><i></i><b></b></div>
       </div><div class="pel-autor" aria-hidden="true"><div class="pa-in"><span class="pa-carta"></span><div class="pa-tx"><small></small><b></b><em></em></div></div></div></div>
       <div class="pel-rapidos"><div class="pel-menu"><button type="button" class="pm-btn pr-b" aria-haspopup="true" aria-expanded="false" aria-label="${txt.menu || 'Menú'}">${PAUSA}</button><div class="pm-hoja pz-fondo" role="dialog" aria-modal="true" aria-label="${esc(PZ.titulo || 'Pausa')}"><div class="pz-panel">${pzCabecera(esc(PZ.titulo || 'Pausa'), esc(PZ.cerrar || 'Cerrar'))}<div class="pz-lista">
@@ -1137,11 +1130,13 @@ export class PelotaHud {
     // copias— y después todo lo que se mide. __mideYa: como antes)
     const copia = (x) => { const c = x.cloneNode(true); c.style.cssText = 'position:absolute;visibility:hidden;flex:none;width:auto;overflow:visible;text-overflow:clip'; x.parentElement.appendChild(c); return c; };
     const entero = (x) => { const c = copia(x), w = c.getBoundingClientRect().width; c.remove(); return w; };
-    this.nombres = () => { const L = [...r.querySelectorAll('.ps-cab span')]; if (!L.length) return; L.forEach(x => { x.style.fontSize = ''; });
+    // (el nombre, entero: lo que encoge es la letra, no los márgenes de la casilla —se contaban los dos y se quedaba un pelo ancho: con la llama de la racha, «MAIAL…»—. 28 dic 2026)
+    const quepa = (x, caja, w) => { if (!(caja > 0) || w <= caja + 0.05) return 1; const e = getComputedStyle(x), m = (parseFloat(e.paddingLeft) || 0) + (parseFloat(e.paddingRight) || 0); return Math.max(0.1, (caja - m - 0.3) / Math.max(1, w - m)); };
+    this.nombres = () => { const L = [...r.querySelectorAll('.ps-cab>span')].filter(x => x.offsetWidth); if (!L.length) return; L.forEach(x => { x.style.fontSize = ''; });
       let k, fz0 = 0;
-      if (globalThis.__mideYa) { k = Math.min(1, ...L.map(x => { const caja = x.getBoundingClientRect().width, w = entero(x); return caja > 0 && w > caja + 0.5 ? caja / w : 1; })); if (k < 1) fz0 = parseFloat(getComputedStyle(L[0]).fontSize); }
-      else { const C = L.map(copia); k = Math.min(1, ...L.map((x, i) => { const caja = x.getBoundingClientRect().width, w = C[i].getBoundingClientRect().width; return caja > 0 && w > caja + 0.5 ? caja / w : 1; })); if (k < 1) fz0 = parseFloat(getComputedStyle(L[0]).fontSize); C.forEach(c => c.remove()); }
-      if (k < 1) { const fz = Math.max(11, fz0 * k); L.forEach(x => { x.style.fontSize = `${Math.floor(fz * 10) / 10}px`; }); } };
+      if (globalThis.__mideYa) { k = Math.min(1, ...L.map(x => { const caja = x.getBoundingClientRect().width, w = entero(x); return quepa(x, caja, w); })); if (k < 1) fz0 = parseFloat(getComputedStyle(L[0]).fontSize); }
+      else { const C = L.map(copia); k = Math.min(1, ...L.map((x, i) => { const caja = x.getBoundingClientRect().width, w = C[i].getBoundingClientRect().width; return quepa(x, caja, w); })); if (k < 1) fz0 = parseFloat(getComputedStyle(L[0]).fontSize); C.forEach(c => c.remove()); }
+      if (k < 1) { const fz = Math.max(10, fz0 * k); L.forEach(x => { x.style.fontSize = `${Math.floor(fz * 10) / 10}px`; }); } };
     requestAnimationFrame(this.nombres); document.fonts?.ready?.then(() => { this.nombres(); this._scH = 0; fitCircles(r.querySelector('.pel-btns')); });
     fitCircles(r.querySelector('.pel-btns')); this.onFit = () => { this._scH = 0; this._tam = null; fitCircles(r.querySelector('.pel-btns')); this.nombres(); const av = this.$('.pel-tip'); if (av) this.ponTip(av); }; addEventListener('resize', this.onFit);   // (el aviso del saque, también: al girar la pantalla se quedaba donde estaba, o estirado de arriba abajo. 28 dic 2026)
     this.callT = 0; this.qT = 0;
@@ -1241,7 +1236,15 @@ export class PelotaHud {
     c.innerHTML = html; otraVez(c); c.classList.add('on');
     if (this.autorT > 0) this.autorT = 0.01;   // (el rótulo de quién ha hecho el tanto, fuera ya: salía debajo, a medio irse)
   }
-  setNames(you, rival) { const a = this.root.querySelector('[data-side=you] span'), b = this.root.querySelector('[data-side=rival] span'); if (a) a.textContent = short(you); if (b) b.textContent = short(rival); }
+  /** El nombre de cada lado. (28 dic 2026: buscaba «el primer span» de cada lado, y desde que hay caras el primero es el círculo de la tuya: en los ejercicios, que reescriben el
+   *  marcador en cada pelota, tu nombre se escribía dentro del círculo y borraba la foto. Ahora, el de la barra del nombre, y solo si cambia) */
+  setNames(you, rival) {
+    let cambia = false;
+    for (const [k, v] of [['you', you], ['rival', rival]]) { const e = this.root.querySelector(`[data-side=${k}] .ps-cab>span`), t = short(v); if (e && e._t !== t) { e._t = t; e.innerHTML = nomCab(v); cambia = true; } }
+    if (cambia) this.nombres?.();
+  }
+  /** El marcador de un ejercicio (Dejadas, Diana, Peloteo): sin la cara, el punto de saque ni el color de un rival, que ahí no hay */
+  reto(on) { this.root.classList.toggle('reto', !!on); }
   setScore(you, rival, server, mid) {
     for (const [k, v] of [['you', you], ['rival', rival]]) {
       const el = this.$(`[data-pel-n=${k}]`), antes = Number(el.textContent), side = el.closest('.pel-side');
@@ -1254,7 +1257,7 @@ export class PelotaHud {
   }
   /** El punto de quién saca, solo (al caer la chapa) */
   saque(server) { for (const el of this.root.querySelectorAll('.pel-serve')) el.classList.toggle('on', el.dataset.pelS === server); }
-  /** El aviso grande del juez. extra: { col ('azul' o 'rojo': la raya de quien gana el tanto), racha (el rótulo de racha),
+  /** El aviso grande del juez. Un solo diseño para todos (28 dic 2026: el del botillero llevaba aún el de antes, la barra rosa con brillo). extra: { col ('azul' o 'rojo': la raya de quien gana el tanto), racha (el rótulo de racha),
    *  vs: [[nombre, pueblo, color], [nombre, pueblo, color]] (los dos que salen a la cancha, cada uno en su bloque de color) } */
   call(title, sub, kant, secs = 2, extra = null) {
     const c = this.$('.pel-call'); c.querySelector('h3').textContent = title; c.querySelector('p').textContent = sub || '';
@@ -1263,7 +1266,7 @@ export class PelotaHud {
     const vs = c.querySelector('.pc-vs'), V = extra?.vs; vs.hidden = !V;
     vs.innerHTML = V ? V.map(([n, t, col], i) => `${i ? '<i>VS</i>' : ''}<span class="pc-eq ${col === 'rojo' ? 'rojo' : 'azul'}"><b>${esc(n)}</b>${t ? `<small>${esc(t)}</small>` : ''}</span>`).join('') : '';
     if (V) sub = '';
-    c.classList.toggle('d', !extra?.clasico); c.classList.toggle('solo', !V && !sub && !kant && !extra?.racha); c.classList.toggle('largo', (sub || '').length > 46);
+    c.classList.add('d'); c.classList.toggle('solo', !V && !sub && !kant && !extra?.racha); c.classList.toggle('largo', (sub || '').length > 46);
     c.classList.remove('c-azul', 'c-rojo'); if (extra?.col) c.classList.add('c-' + extra.col);
     const rc = c.querySelector('.pel-racha'); rc.hidden = !extra?.racha; rc.innerHTML = extra?.racha ? `${LLAMA}<span>${esc(extra.racha)}</span>` : '';
     c.querySelector('p').style.display = sub ? '' : 'none';
@@ -1322,7 +1325,7 @@ export class PelotaHud {
   }
   /** El aviso del golpe: text (lo grande), sub (el golpe y la fuerza) y kind (perfect, good, ok, late, whiff: su color) */
   quality(text, sub = '', kind = '') {
-    const q = this.$('.pel-q'); q.className = 'pel-q' + (kind ? ' k-' + kind : '');
+    const q = this.$('.pel-q'); q.className = 'pel-q' + (kind ? ' k-' + kind : ''); { const t = this.$('.pel-tip'); if (t?._t) requestAnimationFrame(() => this.ponTip(t)); else q.style.removeProperty('--q-baja'); }
     q.innerHTML = text ? `<b>${esc(text)}</b><small>${esc(sub)}</small>` : '';
     if (text) luego(q); else fuera(q); this.qT = kind ? 1 : 0.8;   // (se vuelve a poner para que rebote cada vez)
   }
@@ -1333,8 +1336,13 @@ export class PelotaHud {
   // prueba-fluido, U4, al entrar el consejo del primer saque)
   tip(text) { const t = this.$('.pel-tip'), v = text || ''; if (t._t !== v) { t._t = v; if (v) { t.textContent = v; clearTimeout(this._tipT); clearTimeout(this._tipT0); this._tipT0 = setTimeout(() => this.ponTip(t), 0); this._tipT = setTimeout(() => this.ponTip(t), 160); } } t.classList.toggle('on', !!text); }
   ponTip(t) {   // (y otra vez al momento: los aros del marcador pueden salir justo después)
-    t.style.top = t.style.bottom = ''; if (innerHeight > 520 && innerWidth > 560) return; const m = this.$('.pel-top')?.getBoundingClientRect(), a = t.getBoundingClientRect(), R = this.root.getBoundingClientRect();
+    const nota = this._nq ||= this.$('.pel-q'); nota?.style.removeProperty('--q-baja'); t.style.top = t.style.bottom = ''; if (innerHeight > 520 && innerWidth > 560) return; const m = this.$('.pel-top')?.getBoundingClientRect(), a = t.getBoundingClientRect(), R = this.root.getBoundingClientRect();
     if (m && m.width > 0 && a.right > m.left - 12 && a.left < m.right + 12 && a.top < m.bottom + 18) { t.style.bottom = 'auto'; t.style.top = `${Math.round(enCss(m.bottom - R.top) + (innerWidth <= 560 ? 48 : 20))}px`; }   // (de pie, por debajo del nombre del golpe)
+    // (y tumbado, si el consejo es largo y se cruza con el nombre del golpe, justo debajo de él: se montaban. 28 dic 2026)
+    if (this.gT > 0 && this._g) { const g0 = this._g.getBoundingClientRect(), tr = /matrix\([^)]*,\s*([-\d.]+),\s*[-\d.]+\)/.exec(getComputedStyle(this._g).transform), k = g0.width / Math.max(1, this._g.offsetWidth), dx = (tr ? +tr[1] : 0) * k, G = { left: g0.left - dx, right: g0.right - dx, top: g0.top, bottom: g0.bottom }, A = t.getBoundingClientRect();   // (donde va a quedarse: entra 18 px corrido a la derecha, y medido entonces parecía que cabían los dos)
+      if (A.right > G.left - 8 && A.left < G.right + 8 && A.top < G.bottom + 6 && A.bottom > G.top - 6) { t.style.bottom = 'auto'; t.style.top = `${Math.round(enCss(G.bottom - R.top) + 10)}px`; } }
+    // (y la nota —«¡Perfecto!»—, por debajo del consejo: con uno de dos líneas quedaba tapada)
+    if (nota?.textContent) { const A = t.getBoundingClientRect(), Q = nota.getBoundingClientRect(); if (Q.width > 0 && A.right > Q.left && A.left < Q.right && A.bottom + 8 > Q.top && A.top < Q.bottom) nota.style.setProperty('--q-baja', `${Math.ceil(enCss(A.bottom + 8 - Q.top))}px`); }
   }
   ready(on) { this.$('.pel-hit').classList.toggle('ready', !!on); }
   // el botón del esprint: lleno mientras corres a tope y apagado si no te queda energía para esprintar
@@ -1406,18 +1414,22 @@ export class PelotaHud {
   }
   /** El nombre del golpe que se acaba de dar (dos paredes, gancho al ancho, dejada al txoko…), como el rótulo de la tele:
    *  pequeño, bajo el marcador y del color de quien lo da (col: 'azul' o 'rojo') */
-  golpe(text, col, oro = false) {
+  golpe(text, col, oro = false, dato = '') {
     const g = this._g ||= this.$('.pel-golpe'); if (!g || !text) return;
+    // (la velocidad del saque se queda lo que se tarda en leerla: el resto se da un segundo después y su rótulo —«Al aire»— la quitaba. 28 dic 2026)
+    if (this.gFijo > 0 && !dato && !oro) return; this.gFijo = dato ? 1.8 : 0;
     // (justo debajo del marcador, con su borde derecho: antes iba a 50 px fijos del borde de arriba y pegado a la derecha,
-    // montado sobre las barras de energía. Con las medidas sin zoom)
+    // montado sobre las barras de energía. Con las medidas sin zoom. Y por debajo de la pestañita que cuelga del centro —17 px—: con 12 se montaba en ella. 28 dic 2026)
     const sc = this.$('.pel-score');
     // (el alto del marcador se mide una vez —y otra si cambia la pantalla, onFit—, no en cada golpe: pedírselo al navegador le obliga a recolocar la
     // página en mitad del paso del juego. 25 dic 2026)
     const alto = this._scH ||= sc?.offsetHeight || 0;
-    if (alto && g._alto !== alto) { g._alto = alto; g.style.setProperty('--pg-y', `${alto + 12}px`); g.style.setProperty('--pg-x', '0px'); }
-    g.className = 'pel-golpe ' + (col === 'azul' ? 'azul' : 'rojo') + (oro ? ' oro' : ''); g.textContent = text; luego(g); this.gT = 2.4;
+    if (alto && g._alto !== alto) { g._alto = alto; g.style.setProperty('--pg-y', `${alto + 23}px`); g.style.setProperty('--pg-x', '0px'); }
+    g.className = 'pel-golpe ' + (col === 'azul' ? 'azul' : 'rojo') + (oro ? ' oro' : ''); g.innerHTML = `<b>${esc(text)}</b>${dato ? `<i>${esc(dato)}</i>` : ''}`; luego(g); this.gT = dato ? 3 : 2.4;
+    { const t = this.$('.pel-tip'); if (t?._t) requestAnimationFrame(() => this.ponTip(t)); }   // (solo con un consejo a la vista, y fuera del paso del juego)
   }
   tick(dt) {
+    if (this.gFijo > 0) this.gFijo -= dt;
     if (this.gT > 0 && (this.gT -= dt) <= 0) fuera(this._g);
     if (this.comT > 0) { this.comVisto += dt; if ((this.comT -= dt) <= 0) this._com?.classList.remove('on'); }
     if (this.comSig && (this.comT <= 0 || this.comVisto >= 2.4)) { const c = this.comSig; this.comSig = null; this.comT = 0; this.comenta(c); }
@@ -1456,6 +1468,8 @@ export class PelotaHud {
   // (se desvanece con lo que tuviera delante, el aviso de salir o el resultado, mientras entra lo siguiente)
   destroy() { removeEventListener('resize', this.onFit); if (this.fueraMenu) removeEventListener('pointerdown', this.fueraMenu, true); const r = this.root; r.classList.add('pel-fuera'); setTimeout(() => r.remove(), 320); }
 }
+// (lo que va en la barra del nombre: uno, tal cual; una pareja, «A · B», cada uno en su línea)
+const nomCab = (v) => { const p = short(v).split(' · '); return p.length > 1 ? p.map(x => `<em>${esc(x)}</em>`).join('') : esc(p[0]); };
 // el nombre sin su pueblo entre paréntesis («Jokin (Altsasu)» → «Jokin»): en el marcador y en la energía, que son
 // estrechos (el pueblo ya sale en la pantalla VS y en el frontón)
 const short = (n) => String(n).replace(/\s*\([^)]*\)/g, '');

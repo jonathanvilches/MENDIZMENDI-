@@ -1052,7 +1052,7 @@ function estiloBotillero() {
 .bot-dice p,html:root #dialog.bot p{margin:2px 0 0;min-height:0;font-size:inherit;font-weight:inherit;line-height:inherit}
 @media (hover:hover) and (pointer:fine){.bot-dice,html:root #dialog.bot{min-height:70px;font-size:14px;--bf:70px}.bot-dice b,html:root #dialog.bot h3{font-size:12px}}
 body.textos-grandes :is(.bot-dice,#dialog.bot){font-size:16px}body.textos-grandes :is(.bot-dice b,#dialog.bot h3){font-size:13px}
-body.alto-contraste :is(.bot-dice,#dialog.bot){background:#1d0a45!important;border:2px solid #cdb8ff!important}
+body.alto-contraste :is(.bot-dice,#dialog.bot){background:#1d0a45!important}
 @media (max-height:420px){.bot-dice{bottom:calc(env(safe-area-inset-bottom) + 10px)}}
 @media (hover:hover) and (pointer:fine){.bot-dice{left:auto;right:max(16px,env(safe-area-inset-right));bottom:auto;top:calc(env(safe-area-inset-top) + 136px);max-width:min(340px,30vw);transform:translateX(8px)}.bot-dice.on{transform:none}}
 html:root #dialog.bot{display:block;gap:0;width:max-content;min-width:min(300px,calc(100vw - 32px));max-width:min(440px,calc(100vw - 32px));overflow:hidden;backdrop-filter:none;-webkit-backdrop-filter:none}

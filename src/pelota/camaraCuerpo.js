@@ -48,6 +48,7 @@ const CSS = `
 /* (TU SILUETA, SIEMPRE A LA VISTA —23 dic 2026; el autor: «no veo mis brazos»—: en cuanto la cámara te medía, la ventana se quitaba del todo y ya no
    había forma de saber si te seguía viendo los brazos. Ahora se queda pequeña, abajo a la izquierda —donde iría la palanca—, solo con tu esqueleto
    sobre fondo oscuro: las manos, su estela al golpear y el punto de dónde estás. Tocarla la quita) */
+@media (max-aspect-ratio:1/1){.pcam:not(.mini,.cal){top:calc(env(safe-area-inset-top,0px) + 184px)}}   /* (de pie, debajo de los tres botones de arriba, que van en columna. 28 dic 2026) */
 .pcam.mini{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}
 .pcam.mini:not(.oculta) .pcam-v{width:clamp(112px,17vw,200px);border-color:rgba(255,255,255,.38);border-radius:12px;background:rgba(13,6,32,.62)}
 .pcam.mini video{opacity:.01}

@@ -1,7 +1,7 @@
 // Ajustes de accesibilidad: textos grandes y alto contraste. Se guardan aparte del perfil (como el modo sencillo,
 // util/sencillo.js), en herrizherri-accesible, y se ponen como clases de <body> al abrir el juego y al cambiarlos en
 // Ajustes: textos-grandes (la letra de los partidos de pelota, de la pantalla VS y de las fichas, un 20 % más grande) y
-// alto-contraste (marcador, avisos, paneles y botones con letra blanca, bordes claros y el fondo de su color más oscuro, sin
+// alto-contraste (marcador, avisos, paneles y botones con letra blanca y el fondo opaco, de su color más oscuro, sin marcos —el mismo diseño: 28 dic 2026— ni
 // perder los morados del juego: antes, todo negro, «se han perdido los colores», el autor, 25 nov; también el anillo de
 // la aventura, ui/aventuraHud.js). Los estilos de cada cosa van con ella (pelota/hud.js, vs.js, ficha.js).
 import { clave } from './clave.js';

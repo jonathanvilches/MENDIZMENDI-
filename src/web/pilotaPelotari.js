@@ -55,7 +55,8 @@ const CSS = `
 @media (min-height:461px) and (min-width:561px){.tp-op{gap:clamp(12px,3.6vh,36px)}.tp-cols{justify-content:space-between}.tp-col{width:54px;height:54px}.tp-col i{width:42px;height:42px}}
 /* (en el móvil, las caras en una fila que se pasa con el dedo: así se ven a la vez el pelotari y las cuatro cosas que se eligen) */
 @media (max-height:460px),(max-width:560px){.tp-op{gap:6px;padding-bottom:2px}.tp-b{gap:2px}.tp-caras{display:flex;overflow-x:auto;overscroll-behavior:contain;scroll-snap-type:x proximity;scrollbar-width:none;padding:6px 4px 4px}.tp-cara{flex:0 0 58px;scroll-snap-align:center}.tp-cols{gap:0;justify-content:space-between}.tp-col{width:46px;height:46px}.tp-col i{width:34px;height:34px}}
-@media (max-width:560px){.tp .pt-top{display:flex;flex-wrap:wrap}.tp .pt-der{width:100%}.tp-medio{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:8px}.tp-fila{grid-template-columns:minmax(0,1fr);row-gap:2px}.tp-fila .tp-h{display:flex}.tp-fila .tp-h small{margin:0}.tp-col{width:44px;height:44px}}
+@media (max-width:560px){.tp .pt-top{display:flex;flex-wrap:wrap}.tp .pt-der{width:100%}.tp-medio{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:8px}.tp-fila{grid-template-columns:minmax(0,1fr);row-gap:2px}.tp-fila .tp-h{display:flex}.tp-fila .tp-h small{margin:0}.tp-cols{flex-wrap:nowrap}.tp-col{flex:1 1 0;min-width:0;max-width:44px;height:44px}}
+/* (los ocho colores, siempre en una fila: en un móvil de 360 px el octavo bajaba solo a otra, tres veces, y se comía el sitio del pelotari: no se veía. 28 dic 2026) */
 `;
 const BOLA = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M5.5 7.5c4 1.5 9 1.5 13 0M5.5 16.5c4-1.5 9-1.5 13 0"/></svg>';
 let puesto = false;

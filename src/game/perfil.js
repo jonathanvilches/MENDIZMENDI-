@@ -56,6 +56,7 @@ const CSS = `
 .pf-l u{text-decoration:none;font:400 clamp(20px,6vh,32px)/1 var(--f-display,'MZ Display'),sans-serif;color:#b7a9da;white-space:nowrap}.pf-l .g u{color:#fff}
 .pf-vacio{margin:auto;display:flex;flex-direction:column;align-items:center;gap:clamp(12px,3.4vh,22px)}.pf-vacio .lg-btn{min-width:180px;min-height:52px}
 .pf-sin{margin:auto;max-width:26ch;text-align:center;text-wrap:balance;font:600 clamp(16px,4.6vh,22px)/1.35 var(--f-ui,'MZ Texto'),sans-serif;color:#d9cdef}
+@media (max-width:380px) and (orientation:portrait){.pf-tabs{gap:0}.pf-tabs.pf-tabs .ms-tab{flex:1 1 auto;padding:0 3px;letter-spacing:.01em;font-size:13px}}
 @media (orientation:portrait){.pf-pant .pt-top{flex-wrap:wrap}.pf-pant .pt-der,.pf-pant .ms-tabs{width:100%}.pf-pant .ms-tab{flex:1 1 0;justify-content:center;padding:0 6px}
   .pf-c{grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(230px,34vh,330px) minmax(0,1fr);gap:22px}.pf-fig{inset:0 0 96px}.pf-yo{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:end;align-items:center;gap:10px 14px}.pf-nom{grid-column:1/-1}.pf-bts{grid-column:1/-1}
   .pf-nom b{font-size:34px}.pf-nom span b{font-size:26px}.pf-pane{justify-content:flex-start;gap:26px;overflow-y:auto}.pf-num{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}.pf-num b{font-size:44px}.pf-marcas b{font-size:36px}.pf-num span,.pf-h,.pf-num small{font-size:14px}.pf-bar{gap:18px 20px}.pf-bar div{font-size:15px}.pf-bar b{font-size:19px}}
