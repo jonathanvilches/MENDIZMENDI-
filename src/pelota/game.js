@@ -1650,14 +1650,21 @@ export class PelotaGame {
       if (deep && bounces < 1 && s.z > 22 && !(deDcha && Math.hypot(s.x - pl.x, s.z - pl.z) < 1.5)) continue;
       // (tras el bote de una dejada la pelota apenas sube un palmo: antes se pedían 35 cm y no había dónde ir a por ella)
       if (s.y < 0.14 || s.y > ((alto || ai?.quiere || deDcha) && bounces < 1 ? AIRE.y1 : 1.5) || s.x > COURT.W / 2 + 1.5 || s.z > COURT.REBOTE - 0.35 || s.z < 1.5) continue;   // (hasta el rebote: lo que vuelve de la pared de atrás también se juega)
-      const need = Math.hypot(s.x - pl.x, s.z - pl.z) / speed + react, have = s.t / this.tempo;
+      const have = s.t / this.tempo;
       // (y a su lado, no encima: en la mitad de la izquierda, al exterior, con la pelota a su izquierda para darle con la
       // izquierda; en la de la derecha, al interior, con la pelota a su derecha; MANO)
       // (y apuntando a la derecha, con la pelota a su izquierda, para darle con la izquierda: pideIzquierda)
-      const c = { x: clamp(s.x + (lado ? -lado * MANO.lado : MANO.aparta * (izqAim ? 1 : manoDe(s.x, this.zurdo?.[who]))), -COURT.W / 2 + 0.45, COURT.W / 2 + 2.5), z: s.z + (globalThis.__b42 && maquina ? 0.42 : 0.25), t: have,   /* (__b42: la máquina, 17 cm más atrás; probado el 23 dic 2026 y quitado: con la cita con sitio, además, el rival Experto perdía fuerza —tools/pelota-repite.mjs—) */ air: bounces < 1, llega: need <= have, y: s.y };
+      const c = { x: clamp(s.x + (lado ? -lado * MANO.lado : MANO.aparta * (izqAim ? 1 : manoDe(s.x, this.zurdo?.[who]))), -COURT.W / 2 + 0.45, COURT.W / 2 + 2.5), z: s.z + (globalThis.__b42 && maquina ? 0.42 : 0.25), t: have,   /* (__b42: la máquina, 17 cm más atrás; probado el 23 dic 2026 y quitado: con la cita con sitio, además, el rival Experto perdía fuerza —tools/pelota-repite.mjs—) */ air: bounces < 1, llega: false, y: s.y };
+      // (LO QUE TARDA EN LLEGAR, Y EL QUE YA ESTÁ, NADA —28 dic 2026—. A la carrera se le suma lo que tarda en reaccionar; pero se le sumaba siempre, también a la máquina que
+      // ya estaba plantada en su sitio: cuando a la pelota le faltaban cuatro décimas la cuenta decía «no llega», dejaba el gancho o la volea que tenía armados y salía corriendo
+      // dos o tres metros a por el bote; una décima después, con la cita puesta, volvía. En Normal, en más de la mitad de las que esperaba de aire: el cuerpo se iba y volvía, y
+      // alguna acababa en otro golpe, tarde y con la mano de cualquier manera. Lo que hay que andar es hasta su sitio, no hasta la pelota, y a menos de un paso no hay que reaccionar.
+      // SIN=__reaccionaSiempre; tools/pelota-plantada.mjs)
+      const anda = !maquina || globalThis.__reaccionaSiempre ? 1 : clamp((Math.hypot(c.x - pl.x, c.z - pl.z) - 0.25) / 0.95, 0, 1), need = (Math.hypot(s.x - pl.x, s.z - pl.z) / speed + react) * anda;
+      c.llega = need <= have;
       // (de bote, entre los sitios a los que llega, el de la pelota a mejor altura, de la rodilla a la cintura: mejorLuego)
       if (need <= have) { if (bounces >= 1) { if (!bote || Math.abs(s.y - yObj) < Math.abs(bote.y - yObj)) bote = c; continue; } if (alto && s.y >= 1.2 && !gancho && delCinco(s.z) && libre(c)) gancho = c;
-        if (ai?.quiere && need + AIRE.holgura <= have && s.y >= AIRE.y0 && delCinco(s.z) && s.z > 4 && libre(c) && (!deAire || Math.abs(s.y - yA) < Math.abs(deAire.y - yA))) deAire = c;
+        if (ai?.quiere && need + AIRE.holgura * anda <= have && s.y >= AIRE.y0 && delCinco(s.z) && s.z > 4 && libre(c) && (!deAire || Math.abs(s.y - yA) < Math.abs(deAire.y - yA))) deAire = c;
         if (!maquina && s.y >= GANCHO.y && s.y <= AIRE.y1 && Math.hypot(c.x - pl.x, c.z - pl.z) < (deDcha ? GANCHO_TU.lejos : 1.0) && (!tuAire || Math.abs(s.y - AIRE_Y) < Math.abs(tuAire.y - AIRE_Y))) tuAire = c;
         air = air || c; continue; }
       if (bote) break;
