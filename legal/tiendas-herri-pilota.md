@@ -59,6 +59,8 @@ Lo que ha entrado desde el 21 no trae personas, caras ni marcas de verdad. Sigue
 1. **El repositorio de GitHub es público (ámbar, para la web y para las tiendas).** Cualquiera puede bajarse el código, las ilustraciones y los modelos, y
    también la música y los sonidos de Envato como archivos sueltos, cuando su licencia es para usarlos dentro del juego. GitHub Pages con repositorio privado pide un plan de pago; la otra
    salida es dejar el trabajo en un repositorio privado y publicar la web compilada en otro sitio. Lo decide el dueño.
+   Probado el 28 de diciembre: al ponerlo en privado, GitHub quitó la página y el juego estuvo caído hasta volver a hacerlo público. Al reactivarla, en Settings › Pages, la carpeta es
+   **/docs**; con «/ (root)» el montaje falla. Aplazado por el dueño («Lo haré más adelante»).
 2. **Envato (ámbar, también para la web ya publicada).** Sin certificado: la música del partido («Sport»), el abucheo y los efectos del 10 de noviembre (`src/assets/sonidos/LICENCIAS.md`). Y los que sí lo tienen son
    para el proyecto «Herrizherri».
 3. **Privacidad de la web (ámbar).** La web publicada no enlaza ninguna política y la de `tiendas/privacidad` dice que el juego «no se conecta a servidores propios ni de terceros»: es verdad en la app, pero no en la web cuando
