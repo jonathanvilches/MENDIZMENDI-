@@ -51,7 +51,7 @@ import { fotoFronton, canchaImg, canchaFoto } from '../ui/frontonFotos.js';
 import { fondoSuave } from '../ui/fondoSuave.js';
 import { DESTACADOS, TIPOS } from '../data/frontones.js';
 import { MITICOS } from '../data/frontonesMiticos.js';
-import { ESTRELLAS, estrellaDe } from '../data/estrellas.js';
+import { ESTRELLAS, estrellaDe, estrellaPorId } from '../data/estrellas.js';
 import { LEYENDAS, ANTES } from '../data/leyendas.js';
 import { leyendasPanel, sorteoListo, leyendasTuyas } from './leyendas.js';
 import { estrellaConseguida, logroTxt, statsEstrella } from './estrellas.js';
@@ -831,14 +831,17 @@ function fichaList(T, m) {
   // (las temporadas de cada rival, las mismas con las que coloresPartido decide quién viste de colorado: así el año de
   // debut de su ficha cuadra con los colores del partido)
   const yp = T.players.find(p => p.you), rv = m.rival, lv = levelTier(m.level), tp = (n) => temporadas(`${n} (${rv.town})`, lv);
-  if (T.kind === 'parejas') return [{ id: 'you', name: yp.mates[0], town: yp.town, side: 'you', role: 'delantero', you: true, stats: tusStats(T), record: { txapelas: T.txapelas || 0, nivel: tuPelotari().n, partidos: tuPelotari().partidos } },
+  if (T.kind === 'parejas') return [{ id: 'you', name: yp.mates[0], town: yp.town, side: 'you', role: 'delantero', you: true, stats: tusStats(T), bonus: youBonus(T), record: { txapelas: T.txapelas || 0, nivel: tuPelotari().n, partidos: tuPelotari().partidos } },
     { id: 'youMate', name: yp.mates[1], town: yp.town, stats: mateStats(yp, 1), side: 'you', role: 'zaguero', temporadas: temporadas(yp.mates[1], 2) },
-    { id: 'rival', name: rv.mates[0], town: rv.town, stats: mateStats(rv, 0), side: 'rival', role: 'delantero', temporadas: tp(rv.mates[0]) },
+    { id: 'rival', bonus: rivalBonus(rv), name: rv.mates[0], town: rv.town, stats: mateStats(rv, 0), side: 'rival', role: 'delantero', temporadas: tp(rv.mates[0]) },
     { id: 'rivalMate', name: rv.mates[1], town: rv.town, stats: mateStats(rv, 1), side: 'rival', role: 'zaguero', temporadas: temporadas(rv.mates[1], lv) }];
-  return [{ id: 'you', name: yp.name, town: yp.town, side: 'you', role: 'mano', you: true, stats: tusStats(T), record: { txapelas: T.txapelas || 0, nivel: tuPelotari().n, partidos: tuPelotari().partidos } }, { id: 'rival', name: rv.name, town: rv.town, stats: statsOf(rv), side: 'rival', role: 'mano', temporadas: tp(rv.name) }];
+  return [{ id: 'you', name: yp.name, town: yp.town, side: 'you', role: 'mano', you: true, stats: tusStats(T), bonus: youBonus(T), record: { txapelas: T.txapelas || 0, nivel: tuPelotari().n, partidos: tuPelotari().partidos } }, { id: 'rival', bonus: rivalBonus(rv), name: rv.name, town: rv.town, stats: statsOf(rv), side: 'rival', role: 'mano', temporadas: tp(rv.name) }];
 }
 /** La media de un pelotari del torneo en su carta: la tuya sube con cada txapela; la de los rivales, con su nivel */
-export const youBonus = (T) => Math.min(20, (T?.txapelas || 0) * 2);   // (sin txapelas, tu media es la de tu carta en todas partes: el menú, el perfil y el partido; 28 dic 2026)
+// (Y LA DEL PELOTARI QUE HAS ELEGIDO, LA SUYA —28 dic 2026, la auditoría—: lo que suma a su media una estrella o una leyenda, o uno de la plantilla por su nivel, solo lo sabía la pantalla de
+// elegir: «Iraizoz II» tenía 99 en su carta y 93 antes de jugar. Una sola cuenta, y la lleva consigo el elegido —bonus—. tools/prueba-estreno.mjs, E7)
+export const bonusElegido = (p) => p.estrella ? estrellaPorId(p.estrella)?.bonus || 0 : ((p.lv || 2) - 2) * 3;
+export const youBonus = (T) => T?.yo ? bonusElegido(T.yo) : Math.min(20, (T?.txapelas || 0) * 2);   // (sin txapelas, tu media es la de tu carta en todas partes: el menú, el perfil y el partido; 28 dic 2026)
 
 // ---------------------------------------------------------------- tu pelotari en el campeonato
 // Como elegir equipo en el FIFA: antes de la primera ronda se elige con qué pelotari juegas el campeonato entero: el tuyo
@@ -895,7 +898,7 @@ function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' })
   const miaNueva = hayNuevos() && tuAspectoNuevo();
   // (la tuya, la primera, como dice la fila. Las dos cartas «Prueba», las del pelotari nuevo de azul y de rojo del 2 de diciembre, ya no están: el autor, 28 dic 2026, «Si quítalo»)
   const items = [{ k: '', name: yo.name, town: yo.town, stats: tusCualidades(), bonus, mia: true, img: miaNueva ? figuraNuevo(colorNuevo(), '', true) : undefined }, ...EST.filter(it => it.tiene),
-    ...L.map(q => ({ k: q.name, name: q.name, town: q.town, stats: pelotariStats(`${q.name} ${q.town}`, q.lv), bonus: (q.lv - 2) * 3, img: hayNuevos() && tieneModeloNuevo(q.name) ? figuraNuevo(colorNuevo(), q.name, true) : undefined })), ...EST.filter(it => !it.tiene)];   // (los de la plantilla que ya tienen su modelo nuevo, con su figura nueva: con ellos se juega con el nuevo; pelota/estiloPelotari.js, DE_PLANTILLA)
+    ...L.map(q => ({ k: q.name, name: q.name, town: q.town, stats: pelotariStats(`${q.name} ${q.town}`, q.lv), bonus: bonusElegido(q), img: hayNuevos() && tieneModeloNuevo(q.name) ? figuraNuevo(colorNuevo(), q.name, true) : undefined })), ...EST.filter(it => !it.tiene)];   // (los de la plantilla que ya tienen su modelo nuevo, con su figura nueva: con ellos se juega con el nuevo; pelota/estiloPelotari.js, DE_PLANTILLA)
   const cerrada = (it) => !!it?.premium && !it.tiene;
   const rat = (it) => pelotariRating(it.stats, `${it.name} ${it.town || ''}`, it.bonus || 0);
   // (las de la fila, con la figura fija: sin data-an, que la animada de treinta a la vez pesa en el móvil)
@@ -1093,9 +1096,9 @@ export async function eligePelotariLibre(yo, kicker = '') {
   const P = profile(), k = await anilloPelotari({ kicker, sel: P.pelotaYo || '', yo });
   if (k === null) return undefined;
   if ((P.pelotaYo || '') !== k) { P.pelotaYo = k; saveProfile(); }
-  const E = k && estrellaDe(k); if (E && estrellaConseguida(E)) return { name: E.name, town: E.town, stats: statsEstrella(E), estrella: E.id };
+  const E = k && estrellaDe(k); if (E && estrellaConseguida(E)) return { name: E.name, town: E.town, stats: statsEstrella(E), estrella: E.id, bonus: bonusElegido({ estrella: E.id }) };
   const q = k && elegibles().find(x => x.name === k);
-  return q ? { name: q.name, town: q.town, stats: pelotariStats(`${q.name} ${q.town}`, q.lv) } : null;
+  return q ? { name: q.name, town: q.town, stats: pelotariStats(`${q.name} ${q.town}`, q.lv), bonus: bonusElegido(q) } : null;
 }
 /** Una estrella elegida, como un pelotari de elegibles (solo si ya es tuya) */
 const estrellaElegida = (k) => { const E = estrellaDe(k); return E && estrellaConseguida(E) ? { name: E.name, town: E.town, lv: 3, estrella: E.id } : null; };

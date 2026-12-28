@@ -624,7 +624,7 @@ export class PelotaMatch {
       pairs: !!M, youRole: this.role, youMateStats: M?.youMate.stats, rivalMateStats: M?.rivalMate.stats, cuatro: this.cuatro && !M, camara: !!o.camara, reto: o.reto, herr: this.herrDe(), saqueLibre: !!o.rey,
       rivalZurdo: (() => { try { const rn = splitName(this.names.rival); return !!pelotariArq(o.rivalStats || {}, rn.name, rn.town || o.town || '', false).zurdo; } catch (e) { return false; } })(),
       // (el golpe estrella de tu pelotari, el de su carta: el súper golpe, game.js SUPER)
-      estrellaYo: (() => { try { const yn = splitName(this.names.you); return pelotariArq(o.youStats || {}, yn.name, yn.town || o.town || '', true).estrella; } catch (e) { return 'largo'; } })() });
+      estrellaYo: (() => { try { const yn = splitName(this.names.you); return pelotariArq(o.youStats || {}, yn.name, yn.town || o.you?.town || o.town || '', true).estrella; } catch (e) { return 'largo'; } })() });
     // (el pelotari saca como en la tele —bota dos veces y corre tres o cuatro pasos—: game.js, RITO_SAQUE y SERVE_FROM. Desde el 9 dic
     // 2026, todos, también los de estilo explorador de Herrizherri; el autor: «aplica todas las modificaciones… al otro juego…
     // quitando todas las modificaciones que hemos hecho en el personaje». Los brazos y la pelota del ritual los mueve el cuerpo con
@@ -936,7 +936,7 @@ export class PelotaMatch {
     const N = t.card || TEXT.es.card, cardOf = (st, seed, bonus, nm, tw, yo) => { const r = pelotariRating(st || {}, seed, bonus); return { ovr: r.ovr, ovrLabel: t.ovr || TEXT.es.ovr, stats: [r.vel, r.pot, r.man].map((v, i) => ({ k: N[i], v })), arq: arqChips(st || {}, nm, tw, this.lang, yo) }; };
     const yn = this.label('you'), rn = this.nomLimpio('rival'), C = this.cols, temp = (sd) => this.tempDe(sd);
     // (cada uno con el color que viste: los azules a la izquierda y los colorados a la derecha, como en el frontón)
-    const A = { name: yn, sub: [this.o.town || '', temp('you')].filter(Boolean).join(' · '), img: V.you, pf: V.fig?.(splitName(this.names.you).name, C.you), mateImg: M ? V.you : null, matePf: M ? V.fig?.(M.youMate?.name, C.you) : null, ...cardOf(this.o.youStats, `${splitName(this.names.you).name} ${this.o.town || ''}`, this.o.youBonus ?? 0, splitName(this.names.you).name, this.o.town || '', true) };
+    const A = { name: yn, sub: [this.tuPueblo, temp('you')].filter(Boolean).join(' · '), img: V.you, pf: V.fig?.(splitName(this.names.you).name, C.you), mateImg: M ? V.you : null, matePf: M ? V.fig?.(M.youMate?.name, C.you) : null, ...cardOf(this.o.youStats, `${splitName(this.names.you).name} ${this.tuPueblo}`, this.o.youBonus ?? 0, splitName(this.names.you).name, this.tuPueblo, true) };
     const B = { name: rn, sub: [rt, temp('rival')].filter(Boolean).join(' · '), img: V.rival, pf: V.fig?.(splitName(this.names.rival).name, C.rival), mateImg: M ? V.rival : null, matePf: M ? V.fig?.(M.rivalMate?.name, C.rival) : null, ...cardOf(this.o.rivalStats, `${splitName(this.names.rival).name} ${rt}`, this.o.rivalBonus ?? 0, splitName(this.names.rival).name, rt, false) };
     showVs(this.hud.root, {
       comp: this.o.comp || t.friendly || TEXT.es.friendly,
@@ -951,7 +951,7 @@ export class PelotaMatch {
   entradaFinal() {
     const t = this.txt, F = t.final || TEXT.es.final, C = this.cols, A = this.audio, sp = (sd) => splitName(this.names[sd]);
     const rt = sp('rival').town || this.o.town || '', de = (col) => (C.you === col ? 'you' : 'rival');
-    const carta = (sd) => ({ name: sp(sd).name, town: sd === 'you' ? this.o.town || '' : rt, stats: (sd === 'you' ? this.o.youStats : this.o.rivalStats) || {},
+    const carta = (sd) => ({ name: sp(sd).name, town: sd === 'you' ? this.tuPueblo : rt, stats: (sd === 'you' ? this.o.youStats : this.o.rivalStats) || {},
       bonus: sd === 'you' ? (this.o.youBonus ?? 0) : (this.o.rivalBonus ?? 0), yo: sd === 'you', role: this.pairs ? 'Par' : 'Mano' });
     this.hud.controls(false); this.finalOn = true;
     A.ensure(); A.mood(0.85, 0.4); A.aplauso(0.45, 2);
@@ -1873,11 +1873,14 @@ export class PelotaMatch {
     const equipo = (side) => L.filter(p => p.side === side).sort((a, b) => (a.role === 'zaguero') - (b.role === 'zaguero')).map(carta).join('');
     return `<div class="pel-rv pel-vs${L.length > 2 ? ' pel-rv2' : ''}"><div class="pel-team ${this.cols.you}">${equipo('you')}</div><span class="pel-vs-x" aria-hidden="true">VS</span><div class="pel-team ${this.cols.rival}">${equipo('rival')}</div></div>`;
   }
+  // (DE QUÉ PUEBLO ERES —28 dic 2026—: el del pelotari que has elegido, si juegas con uno que no es el tuyo; si no, el del partido. Con el del partido para todos, la media y el golpe estrella
+  // de una leyenda, que salen de su nombre y su pueblo, no eran los de su carta: 95 al elegirla y 96 antes de jugar)
+  get tuPueblo() { return this.o.you?.town || this.o.town || ''; }
   // la carta de un pelotari del partido (uno de fichaList): la presentación y el sorteo del saque
   cartaDe(p, extra = {}) {
     const ROL = this.lang === 'eu' ? { mano: 'Esku', delantero: 'Aur', zaguero: 'Atz' } : { mano: 'Mano', delantero: 'Del', zaguero: 'Zag' };
     return pelotariCard({ name: splitName(p.name).name, town: p.town || '', stats: p.stats || {}, side: p.color === 'rojo' ? 'rojo' : 'azul', role: ROL[p.role] || ROL.mano, yo: !!p.you, lang: this.lang,
-      bonus: p.you ? (this.o.youBonus ?? 0) : p.id === 'rival' ? (this.o.rivalBonus ?? 0) : 0,
+      bonus: p.bonus || 0,
       // (con los pelotaris nuevos, en Herri Pilota, su figura: para distinguirlos de los de siempre; estiloPelotari.js)
       ...(estiloElegido() === 'nuevo' ? { figura: figuraDe(p.color === 'rojo' ? 'rojo' : 'azul', splitName(p.name).name, !!p.you) } : {}), ...extra });
   }
@@ -1885,12 +1888,12 @@ export class PelotaMatch {
   fichaList() {
     const o = this.o, M = this.pairs && this.mateObjs, town = o.town || '', rt = splitName(this.names.rival).town || town;
     const other = this.role === 'delantero' ? 'zaguero' : 'delantero';
-    const L = [{ id: 'you', name: this.names.you, town, stats: o.youStats, side: 'you', role: M ? this.role : 'mano', you: true, record: o.youRecord }];
+    const L = [{ id: 'you', name: this.names.you, town: this.tuPueblo, bonus: o.youBonus ?? 0, stats: o.youStats, side: 'you', role: M ? this.role : 'mano', you: true, record: o.youRecord }];
     // (sus temporadas, las mismas con las que se decidió quién viste de colorado, game/torneo.js coloresPartido: así el año
     // de debut de la ficha cuadra con los colores)
     const lv = levelTier(o.level), tR = !M && this.seasons?.rival != null ? this.seasons.rival : temporadas(this.names.rival, lv);
     if (M) L.push({ id: 'youMate', name: M.youMate.name, town, stats: M.youMate.stats, side: 'you', role: other, temporadas: temporadas(M.youMate.name, 2) });
-    L.push({ id: 'rival', name: this.names.rival, town: rt, stats: o.rivalStats, side: 'rival', role: M ? 'delantero' : 'mano', temporadas: tR });
+    L.push({ id: 'rival', name: this.names.rival, town: rt, bonus: o.rivalBonus ?? 0, stats: o.rivalStats, side: 'rival', role: M ? 'delantero' : 'mano', temporadas: tR });
     if (M) L.push({ id: 'rivalMate', name: M.rivalMate.name, town: rt, stats: M.rivalMate.stats, side: 'rival', role: 'zaguero', temporadas: temporadas(M.rivalMate.name, lv) });
     for (const p of L) p.color = this.cols[p.side];
     return L;
@@ -2757,7 +2760,7 @@ export class PelotaMatch {
           // las nuevas ilustraciones»)
           const w = e.winner, m = g.pairs && this.mateObjs?.[w + 'Mate'];
           const fig = (n) => estiloElegido() === 'nuevo' ? `<img class="pf pf-nuevo" src="${figuraDe(this.cols[w] === 'rojo' ? 'rojo' : 'azul', splitName(n).name, w === 'you')}" alt="" draggable="false">` : this.o.vsImg?.fig?.(splitName(n).name, this.cols[w]) || '';
-          this.hud.tanto(title, { lado: w, col: this.cols[w], nombre: this.nomLimpio(w), sobre: kant ? `«${kant}»` : w === 'you' ? (this.o.you?.town || this.o.town || '') : (splitName(this.names.rival).town || this.o.town || ''), carta: m ? '' : fig(this.names[w]), racha: ex?.racha, secs: ex?.racha ? 3.4 : 2.8 });
+          this.hud.tanto(title, { lado: w, col: this.cols[w], nombre: this.nomLimpio(w), sobre: kant ? `«${kant}»` : w === 'you' ? this.tuPueblo : (splitName(this.names.rival).town || this.o.town || ''), carta: m ? '' : fig(this.names[w]), racha: ex?.racha, secs: ex?.racha ? 3.4 : 2.8 });
           this.hud.setScore(e.score.you, e.score.rival, e.winner);
         }
         // (sin silbato: el juez de pelota canta el tanto; la grada aplaude toda a la vez)
@@ -2933,7 +2936,7 @@ export class PelotaMatch {
     const c = this.com;
     const rn = splitName(this.names.rival), A = pelotariArq(this.o.rivalStats || {}, rn.name, rn.town || this.o.town || '', false), C = this.o.camp;
     // (los pelotaris de la plantilla con frases propias, sin parejas: las frases con nombre son de uno; comenta.js, pelotariVoz)
-    const yo = this.pairs ? null : pelotariVoz(splitName(this.names.you).name, splitName(this.names.you).town || this.o.town || ''), riv = this.pairs ? null : pelotariVoz(rn.name, rn.town || this.o.town || '');
+    const yo = this.pairs ? null : pelotariVoz(splitName(this.names.you).name, splitName(this.names.you).town || this.tuPueblo), riv = this.pairs ? null : pelotariVoz(rn.name, rn.town || this.o.town || '');
     // (cómo llega al partido: lo que se sabe del campeonato, townDeportes.js; y si alguno es claro favorito o van parejos)
     const fy = pelotariRating(this.o.youStats || {}, '', this.o.youBonus ?? 0).ovr, fr = pelotariRating(this.o.rivalStats || {}, '', this.o.rivalBonus ?? 0).ovr;
     const est = C?.est || (C ? (fr - fy >= 5 ? 'favorito' : Math.abs(fr - fy) <= 2 ? 'igualados' : null) : null);

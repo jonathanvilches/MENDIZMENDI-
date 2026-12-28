@@ -78,7 +78,7 @@ function card(p, lang) {
   // carta no dice: su arquetipo en grande y qué hace, sus etiquetas, sus datos, sus golpes preferidos y cómo jugarle. Las
   // barras de cualidades se van: decían lo mismo que las cifras de la carta. Y cabe sin desplazar en el móvil tumbado
   // (antes «Cómo jugar» se salía por abajo)
-  const carta = pelotariCard({ name, town, stats: st, side: rojoDe(p) ? 'rojo' : 'azul', role: p.role === 'delantero' ? 'Del' : p.role === 'zaguero' ? 'Zag' : 'Mano', w: 200, bonus: p.you ? (p.record?.txapelas || 0) * 2 : 0, lang, yo: !!p.you, pop: true });
+  const carta = pelotariCard({ name, town, stats: st, side: rojoDe(p) ? 'rojo' : 'azul', role: p.role === 'delantero' ? 'Del' : p.role === 'zaguero' ? 'Zag' : 'Mano', w: 200, bonus: p.bonus || 0, lang, yo: !!p.you, pop: true });
   return `<div class="pfx-carta">${carta}</div>
     <section class="pfx-info">
       <small class="pfx-k2">${esc(p.you ? T.yours : `${rojoDe(p) ? T.red : T.blue} · ${role}`)}</small>

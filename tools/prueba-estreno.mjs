@@ -13,32 +13,34 @@
 //  E7 · y la misma media: la de su carta al elegirlo es la de la pantalla del partido (antes, 71 y 73: cada pantalla la calculaba a su manera);
 //  E8 · en «Elige tu pelotari» no queda ninguna carta de prueba, y quien había elegido una (28 dic 2026: ya no salen) abre el juego con su pelotari, de azul y con su
 //       carta marcada: ni la cara del de rizos ni la camiseta roja se le quedan puestas sin poder cambiarlas (el veterano de esta prueba las trae guardadas);
+//       (y con una leyenda, igual: la de su carta es la de la pantalla del partido; antes, 99 y 93, y tres caras distintas —28 dic—);
 //  E5 · cada pantalla del camino se puede tocar: ningún botón a la vista con otra cosa encima de su centro (tools/tapados-pagina.mjs).
-// Acaba con «mal []» y «errores []».   URL=http://127.0.0.1:5195 (el juego sin compilar) · FOTOS=carpeta (guarda capturas) · SOLO=ordenador, ordenador-veterano o movil (una de las tres partes; las tres a la vez, en tres ventanas)
+// Acaba con «mal []» y «errores []».   URL=http://127.0.0.1:5195 (el juego sin compilar) · FOTOS=carpeta (guarda capturas) · SOLO=ordenador, ordenador-veterano, ordenador-leyenda o movil (una de las cuatro partes, para pasarlas a la vez)
 import { chromium } from 'playwright-core'; import fs from 'node:fs';
 import { TAPADOS } from './tapados-pagina.mjs';
 const URL = process.env.URL || 'http://127.0.0.1:5190', FOTOS = process.env.FOTOS || '', mal = [], errores = [], t0 = Date.now(); if (FOTOS) fs.mkdirSync(FOTOS, { recursive: true });
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const LEY = { id: 'arrizabal', name: 'Arrizabal' };   // (data/leyendas.js; su base, Xabier)
 const M = (t) => { mal.push(t); console.log('  MAL', t); };
 const SERVIDORES = /mqtt|peerjs|ntfy|shiftr|emqx|hivemq|mosquitto|eclipse/i;   // (los del móvil como mando: aquí no hay red para ellos)
 
 for (const [nom, vw, vh, tactil] of [['ordenador', 1280, 720, false], ['movil', 844, 390, true]]) {
-  // (dos jugadores: el que abre el juego por primera vez y el que ya ha empezado dos partidos)
-  for (const veterano of [false, true]) {
-    if (veterano && nom !== 'ordenador') continue; if (process.env.SOLO && process.env.SOLO !== nom + (veterano ? '-veterano' : '')) continue;
-    console.log(`— ${nom} (${vw} × ${vh}) · ${veterano ? 'con dos partidos empezados' : 'jugador nuevo, sin nada guardado'}`);
+  // (tres jugadores: el que abre el juego por primera vez, el que ya ha empezado dos partidos y —28 dic 2026— el que juega con una leyenda, «Arrizabal», que lleva la cara y la media de su carta)
+  for (const quien of ['nuevo', 'veterano', 'leyenda']) { const veterano = quien !== 'nuevo', ley = quien === 'leyenda';
+    if (veterano && nom !== 'ordenador') continue; if (process.env.SOLO && process.env.SOLO !== nom + (veterano ? '-' + quien : '')) continue;
+    console.log(`— ${nom} (${vw} × ${vh}) · ${ley ? 'con una leyenda' : veterano ? 'con dos partidos empezados' : 'jugador nuevo, sin nada guardado'}`);
     const ctx = await b.newContext({ viewport: { width: vw, height: vh }, hasTouch: tactil, isMobile: tactil, locale: 'es-ES' }); const p = await ctx.newPage();
     p.on('pageerror', e => { const t = String(e.message || e).slice(0, 300); if (!errores.includes(t)) errores.push(t); });
     const faltan = []; p.on('response', r => { if (r.status() >= 400 && !SERVIDORES.test(r.url())) faltan.push(`${r.status()} ${r.url().slice(-80)}`); });
     // (el nuevo, sin nada: ni idioma elegido —es-ES el del navegador—; al otro, lo que deja haber jugado: los consejos ya gastados y un partido en su cuenta)
-    if (veterano) await p.addInitScript(() => { localStorage.setItem('herripilota-pelotaris-nuevo-tuyo', 'rizos'); localStorage.setItem('herripilota-pelotaris-nuevo-color', 'rojo'); localStorage.setItem('herripilota-pelota-consejos', '2'); localStorage.setItem('herripilota-perfil-v1', JSON.stringify({ v: 1, name: 'Jon', avatar: 'pelotari', pelotari: { partidos: 3, xp: 120 }, seen: { heroBenat: true, dog: true }, settings: { quality: 'low' } })); });
+    if (veterano) await p.addInitScript((mas) => { localStorage.setItem('herripilota-pelotaris-nuevo-tuyo', 'rizos'); localStorage.setItem('herripilota-pelotaris-nuevo-color', 'rojo'); localStorage.setItem('herripilota-pelota-consejos', '2'); localStorage.setItem('herripilota-perfil-v1', JSON.stringify({ v: 1, name: 'Jon', avatar: 'pelotari', pelotari: { partidos: 3, xp: 120 }, seen: { heroBenat: true, dog: true }, settings: { quality: 'low' }, ...mas })); }, ley ? { leyendas: { [LEY.id]: 1 }, pelotaYo: LEY.name } : {});
     const toca = async (sel) => { const c = await p.evaluate((sel) => { const e = [...document.querySelectorAll(sel)].find(x => x.getClientRects().length); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel); if (!c) return false; if (tactil) await p.touchscreen.tap(c[0], c[1]); else await p.mouse.click(c[0], c[1]); return true; };
     const tapados = async (donde) => { const Q = await p.evaluate(TAPADOS); if (Q.length) M(`E5 ${nom}, ${donde}: botón(es) tapado(s): ${Q.slice(0, 3).join(' · ')}`); };
     // (la cara, por el nombre de su figura o de su modelo: «chico9», «chica1»… o «rizos», la del de las cartas de prueba, que ya no están)
     const cara = (t) => { const m = /(chico|chica)\d+/.exec(String(t || '')); return m ? m[0] : /pelotari[_-]nuev|figura-pelotari/.test(String(t || '')) ? 'rizos' : ''; }, caras = {};
     const mira = async (donde, sel) => { caras[donde] = cara(await p.evaluate((sel) => { const e = [...document.querySelectorAll(sel)].find(x => x.getClientRects().length); return e?.currentSrc || e?.src || ''; }, sel)); };
     const medias = {}, media = (sel) => p.evaluate((sel) => { const e = [...document.querySelectorAll(sel)].find(x => x.getClientRects().length); return +(/\d{2}/.exec(e?.textContent || '')?.[0] || 0); }, sel);
-    const foto = async (n) => { if (FOTOS) await p.screenshot({ path: `${FOTOS}/estreno-${nom}${veterano ? '-veterano' : ''}-${n}.png` }); };
+    const foto = async (n) => { if (FOTOS) await p.screenshot({ path: `${FOTOS}/estreno-${nom}${veterano ? '-' + quien : ''}-${n}.png` }); };
 
     // E1
     await p.goto(URL + '/?app=pilota', { timeout: 300000 });
@@ -61,16 +63,16 @@ for (const [nom, vw, vh, tactil] of [['ordenador', 1280, 720, false], ['movil', 
     console.log(`  menú: la carta grande dice «${menu.grande}»`);
 
     // (las cartas del menú son fotos ilustradas, cada una con un pelotari; donde el menú te enseña a ti es en «Tu perfil»)
-    if (await p.evaluate(() => { const e = document.querySelector('.pm-pant [data-a=perfil]'); e?.click(); return !!e; })) { await p.waitForTimeout(1800); await mira('tu perfil', '.pf-pant img, .lg-root:not(.out) .pf img'); await foto('2b-perfil'); await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('.lg-root:not(.out) .pf-pant'), null, { timeout: 10000 }).catch(() => {}); await p.waitForTimeout(900); }
+    if (await p.evaluate(() => { const e = document.querySelector('.pm-pant [data-a=perfil]'); e?.click(); return !!e; })) { await p.waitForTimeout(1800); if (!ley) await mira('tu perfil', '.pf-pant img, .lg-root:not(.out) .pf img'); await foto('2b-perfil'); await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('.lg-root:not(.out) .pf-pant'), null, { timeout: 10000 }).catch(() => {}); await p.waitForTimeout(900); }
     // E3: el partido libre, con su nombre, hasta la pantalla de antes de jugar
     if (!/partido libre/i.test(menu.libre)) M(`E3 ${nom}: en el menú no hay carta «Partido libre» («${menu.libre.slice(0, 40)}»)`);
     await toca('.pm-pant [data-a=libre]');
     try { await p.waitForSelector('.lg-root:not(.out) [data-a=ok]', { timeout: 60000 }); } catch (e) { const hay = await p.evaluate(() => [...document.querySelectorAll('.lg-root:not(.out), .mnd-ov, [role=dialog], .pel-panel')].map(x => (x.className + ': ' + (x.innerText || '').replace(/\s+/g, ' ').slice(0, 70)))); M(`E3 ${nom}: «Partido libre» no abre la elección de pelotari (a la vista: ${JSON.stringify(hay).slice(0, 300)})`); await foto('3-no-abre'); await ctx.close(); continue; }
     await p.waitForTimeout(1500); await foto('3-elige'); await tapados('«Elige tu pelotari»');
-    { const c = await p.evaluate(() => { const L = [...document.querySelectorAll('.lg-root:not(.out) .ep2-mini')], i = L.findIndex(x => x.classList.contains('on')); return { primera: !!L[0]?.classList.contains('mia'), marcada: !!L[i]?.classList.contains('mia'), src: L[0]?.querySelector('img')?.currentSrc || '',
-        prueba: L.filter(x => /prueba|proba\b|en prueba|^nuevo\b|berria/i.test(`${x.innerText} ${x.getAttribute('aria-label')}`)).map(x => x.innerText.replace(/\s+/g, ' ').trim()) }; });
+    { const c = await p.evaluate((ley) => { const L = [...document.querySelectorAll('.lg-root:not(.out) .ep2-mini')], i = L.findIndex(x => x.classList.contains('on')); return { primera: !!L[0]?.classList.contains('mia'), marcada: ley ? (L[i]?.getAttribute('aria-label') || '').startsWith(ley) : !!L[i]?.classList.contains('mia'), src: L[ley ? i : 0]?.querySelector('img')?.currentSrc || '',
+        prueba: L.filter(x => /prueba|proba\b|en prueba|^nuevo\b|berria/i.test(`${x.innerText} ${x.getAttribute('aria-label')}`)).map(x => x.innerText.replace(/\s+/g, ' ').trim()) }; }, ley ? LEY.name : '');
       if (c.prueba.length) M(`E8 ${nom}: en «Elige tu pelotari» quedan cartas de prueba: ${c.prueba.join(' · ')}`);
-      caras['tu carta'] = cara(c.src); medias['al elegirlo'] = await media('.lg-root:not(.out) .ep2-mini.mia'); if (!c.primera) M(`E6 ${nom}: en «Elige tu pelotari», tu carta no es la primera`); if (!c.marcada) M(`E6 ${nom}: ${veterano ? 'a quien había elegido una carta de prueba' : 'a quien juega por primera vez'} no se le marca su pelotari, sino otra carta`); }
+      caras['tu carta'] = cara(c.src); medias['al elegirlo'] = await media(`.lg-root:not(.out) .ep2-mini.${ley ? 'on' : 'mia'}`); if (!c.primera) M(`E6 ${nom}: en «Elige tu pelotari», tu carta no es la primera`); if (!c.marcada) M(`E6 ${nom}: ${ley ? 'a quien jugó la última vez con una leyenda' : veterano ? 'a quien había elegido una carta de prueba' : 'a quien juega por primera vez'} no se le marca su pelotari, sino otra carta`); }
     const elige = await p.evaluate(() => (document.querySelector('.lg-root:not(.out)')?.innerText || '').replace(/\s+/g, ' '));
     if (!/partido libre/i.test(elige)) M(`E3 ${nom}: al elegir pelotari no pone «Partido libre»`);
     await toca('.lg-root:not(.out) [data-a=ok]');

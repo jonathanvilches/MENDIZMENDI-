@@ -442,7 +442,7 @@ export class PuebloDeportes {
   /** Tu carta para el cara a cara: el pelotari con el que juegas (yo: { name, town, stats, estrella } de «Elige tu
    *  pelotari») o el tuyo */
   cartaYo(yo = null, bonus = 0) {
-    if (yo) { const E = estrellaPorId(yo.estrella); return { name: yo.name, town: yo.town, stats: yo.stats, fig: E?.rareza ? E.name : E?.base, bonus: E?.bonus || 0 }; }
+    if (yo) { const E = estrellaPorId(yo.estrella); return { name: yo.name, town: yo.town, stats: yo.stats, fig: E?.rareza ? E.name : E?.base, bonus: yo.bonus ?? 0 }; }
     return { name: nombreTuyo(), town: this.def.name.split(' /')[0], stats: tusCualidades(), yo: true, bonus };
   }
   /** El nombre del frontón de cada sede, para el cara a cara */
@@ -493,7 +493,7 @@ export class PuebloDeportes {
         // (el Torneo de Trinquete, en el trinquete de verdad de su ronda: trinqueteDe)
         const sedeK = tq ? 'trinquete' : sedeDe(T, m, this.sedes()), MIT = SEDE && SEDE !== 'labrit' ? (miticoDe(SEDE) || destacado(SEDE)) : null;   // (o uno de los de verdad del catálogo: el del torneo del Circuito)
         await this.preparando(MIT?.nombre || (SEDE === 'labrit' ? 'Labrit' : tq ? '' : this.nombreSede(sedeK)), {
-          yo: T.yo ? this.cartaYo({ name: T.yo.name, town: T.yo.town, stats: tusStats(T), estrella: T.yo.estrella }) : this.cartaYo(null, youBonus(T)),
+          yo: T.yo ? this.cartaYo({ name: T.yo.name, town: T.yo.town, stats: tusStats(T), estrella: T.yo.estrella, bonus: youBonus(T) }) : this.cartaYo(null, youBonus(T)),
           rival: { name: pairs ? m.rival.mates[0] : m.rival.name, town: m.rival.town, stats: m.stats, bonus: ((m.rival.lv || 2) - 2) * 3 },
           comp: `${(KINDS[kind] || KINDS.mano).name} · ${m.round}` });
         const venue = tq ? this.realVenue(trinqueteDe(T, m)) : SEDE === 'labrit' ? this.labritVenue() : MIT ? this.realVenue(MIT) : await this.venueListo(sedeK, fueraDe(T));

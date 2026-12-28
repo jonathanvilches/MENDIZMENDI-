@@ -2418,7 +2418,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       final,   // (la final de un campeonato: su entrada de «Gran final», pelota/granFinal.js)
       camp,   // (el campeonato y la ronda, { kind, ronda }: lo que comentan al empezar; pelota/comenta.js, camp-* y ronda-*)
       venue: fronton.realNombre || (fronton.court.labrit ? (isEU() ? 'Labrit frontoia · Iruña' : 'Frontón Labrit · Iruña') : fronton.court.hall ? (isEU() ? `${fronton.townName || (G.def?.name || '').split(' /')[0]} · frontoi estalia` : `Frontón cubierto de ${fronton.townName || (G.def?.name || '').split(' /')[0]}`) : null), vsImg: { fig: (name, side) => pelotariFig(name, side, '', true) }, comp,
-      youBonus, rivalBonus,   // (la presentación: qué se juega y la media de cada uno)
+      youBonus: yo?.bonus ?? youBonus, rivalBonus,   // (la presentación: qué se juega y la media de cada uno; la del pelotari elegido viene con él, torneo.js bonusElegido)
       caras: { you: avatarPortrait(profile().avatar), fig: (name, side) => pelotariFig(name, side, 'pfx-fig') },   // (las caras del panel: tu retrato y la figura de cada pelotari)
       onEvent: (e) => { if (e.type === 'entrada' && seated) { seated.cheer(true, e.lado || null, 3.2); cheerT = 3.2; }
         if (e.type === 'aplausoSaque' && seated) { seated.cheer(true, null, 2.4); cheerT = Math.max(cheerT, 2.6); }   // (el saque del tanto de partido: la grada aplaude hasta que se saca; match.js lo repite cada 1,8 s)   // (la grada, al salir los pelotaris)
