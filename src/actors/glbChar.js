@@ -2695,9 +2695,9 @@ export class GlbChar {
     const P = this._pielPies; if (!B.length || !P) return;
     // (cuánto se mete: el cuerpo —cabeza y pies— o un brazo; en los ejes del frontón)
     // (y el brazo empieza a ceder BLANDO centímetros antes de tocarla, poco a poco: parado justo en la pared, el codo de un brazo recto se doblaba de golpe)
-    const BLANDO = 0.06, blando = (d) => d <= -BLANDO ? 0 : d >= BLANDO ? d : (d + BLANDO) ** 2 / (4 * BLANDO);
+    const INV = this._invPared ||= new THREE.Matrix4(), BLANDO = 0.06, blando = (d) => d <= -BLANDO ? 0 : d >= BLANDO ? d : (d + BLANDO) ** 2 / (4 * BLANDO);
     const mide = (cual, codo = false) => { let ex = -9, ix = -9, ez = -9;
-      for (const [b, r, lado] of B) { if ((cual !== '*' && lado !== cual) || (codo && !/ForeArm$/.test(b.name))) continue; W.g.worldToLocal(b.getWorldPosition(_pv));
+      for (const [b, r, lado] of B) { if ((cual !== '*' && lado !== cual) || (codo && !/ForeArm$/.test(b.name))) continue; _pv.setFromMatrixPosition(b.matrixWorld).applyMatrix4(INV);
         if (W.x0 != null) ex = Math.max(ex, W.x0 + r - _pv.x);
         if (W.x1 != null) ix = Math.max(ix, _pv.x - (W.x1 - r));
         if (W.z0 != null) ez = Math.max(ez, W.z0 + r - _pv.z); }
@@ -2706,7 +2706,9 @@ export class GlbChar {
     const alMundo = (dx, dz) => { const o = W.g.localToWorld(_pv.set(0, 0, 0)).clone(); return W.g.localToWorld(_pv2.set(dx, 0, dz)).sub(o); };
     const aparta = (dx, dz) => { if (Math.abs(dx) < 5e-4 && Math.abs(dz) < 5e-4) return; const dW = alMundo(dx, dz), h = P.h; if (!this._pisa) this._pisa = { h, p0: h.position.clone() };
       h.getWorldPosition(_pv).add(dW); h.position.copy(h.parent.worldToLocal(_pv)); this.root.updateMatrixWorld(true); };
-    this.root.updateMatrixWorld(true); W.g.updateMatrixWorld(true);
+    // (cada hueso, leído de donde ya está recolocado, y el frontón del revés una sola vez: se preguntaba por 16 huesos hasta ocho veces por imagen, subiendo cada
+    // vez hasta la raíz del cuerpo y dándole la vuelta otra vez al frontón, que no se mueve. Sale lo mismo; 28 dic 2026)
+    this.root.updateMatrixWorld(true); W.g.updateMatrixWorld(true); INV.copy(W.g.matrixWorld).invert();
     const [tx, tz] = mide('*'), M = globalThis.__paredes ||= { imagenes: 0, peor: 0 }; M.imagenes++; if (Math.max(Math.abs(tx), tz) > M.peor) M.peor = +Math.max(Math.abs(tx), tz).toFixed(3);   // (para las pruebas)
     if (globalThis.__paredVieja || !this.manoPared) { aparta(tx, tz); return; }
     const [cx, cz] = mide(null);
