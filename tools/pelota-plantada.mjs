@@ -3,6 +3,9 @@
 // Normal —75 de 131—: el cuerpo se iba y volvía, y alguna acababa en otro golpe, tarde y con la palma girada. La cuenta de si llegaba le sumaba siempre lo que tarda en
 // reaccionar, aunque ya estuviera puesta (src/pelota/game.js, interceptFor). Aquí juegan dos máquinas, sin navegador, y se mira cada vez que una está plantada —a menos de 0,6 m/s y
 // con la pelota a menos de 75 cm de donde la va a tocar— entre 0,65 y 0,42 s antes de un golpe de aire: su sitio no se puede ir a más de 1,2 m. Como mucho, una de cada diez.
+// Y AL REVÉS, LA QUE NO PUEDE TOCAR, NO LA ESPERA PLANTADA: en el Cuatro y Medio, a un gancho tuyo que le llega de aire a menos de 80 cm del suelo —la máquina no le da a esa altura:
+// aireRaso— se tira a por ella, como siempre. Con el primer arreglo se quedaba de pie mirando cómo le pasaba a un palmo: 60 veces en 18 partidos en Fácil (lo vio la revisión del
+// mismo 28 dic, antes de publicarlo). Como mucho, 3 de cada 100 pelotas. FLAGS=__plantadaSiempre: con aquel primer arreglo.
 // Acaba con «plantada: todo correcto».   node tools/pelota-plantada.mjs [partidos por nivel, 6]   FLAGS=__reaccionaSiempre: como antes (tiene que fallar)
 import { PelotaGame } from '../src/pelota/game.js';
 for (const k of (process.env.FLAGS || '').split(',').filter(Boolean)) globalThis[k] = 1;
@@ -21,5 +24,20 @@ for (const level of LV) {
     tu += g.score.you; rival += g.score.rival; }
   const bien = planta >= 25 && seVa <= planta * 0.1; if (!bien) mal++;
   console.log(`  ${bien ? 'OK ' : 'MAL'} ${level}: ${golpes} golpes, ${aire} de aire (tantos ${tu}-${rival}); plantada para cogerla de aire ${planta} veces, se va ${seVa}${planta < 25 ? ' (hacen falta 25)' : ''}`);
+}
+for (const level of process.env.LV ? [] : ['facil', 'normal']) {
+  let bolas = 0, pasan = 0, estiradas = 0;
+  for (let m = 0; m < N; m++) {
+    const g = new PelotaGame({ seed: 977 + m * 131, target: 12, level, cuatro: true }); g.superOn = () => false; g.puedeEst = { you: true, rival: true }; g.start(); let h = -1, cerca = 9, dio = false;
+    for (let t = 0; g.phase !== 'end' && t < 1200; t += 1 / 60) {
+      const you = g.players.you, mio = g.phase === 'rally' && g.rally?.turn === 'you', saca = g.phase === 'servePrep' && g.server === 'you', c = mio ? g.interceptFor('you', 6.2, 0.1) : null, inp = { mx: 0, mz: 0, hit: g.phase === 'serveWait' && g.server === 'you' && g.phaseT > 0.6, aimX: 0, aimY: 0, power: 0.6 };
+      if (c) { const dx = c.x - you.x, dz = c.z - you.z, d = Math.hypot(dx, dz); if (d > 0.3) { inp.mx = dx / d * Math.min(1, d * 1.5); inp.mz = dz / d * Math.min(1, d * 1.5); } }
+      if ((mio || saca) && g.hittable('you')) Object.assign(inp, { hit: true, power: 0.95, aimX: 0.85, aimY: 0.2 });   // (siempre de gancho o a la derecha, a tope)
+      const antes = g.phase === 'rally' && g.rally?.turn === 'rival' ? g.rally.hits : -1, ev = g.update(1 / 60, inp);
+      if (antes >= 0 && antes !== h) { h = antes; cerca = 9; dio = false; bolas++; }
+      if (antes >= 0) { const p = g.players.rival, b = g.ball.p; if (p.est) { if (!dio) estiradas++; dio = true; } if (g.rally?.hits !== antes) dio = true; else if (g.rally?.front && b.y < 1.9) cerca = Math.min(cerca, Math.hypot(b.x - p.x, b.z - p.z)); }
+      if (ev.some(e => e.type === 'call')) { if (h >= 0 && antes >= 0 && !dio && cerca < 0.9 && ev.find(e => e.type === 'call').winner === 'you') pasan++; h = -1; } } }
+  const bien = bolas >= 100 && pasan <= bolas * 0.03; if (!bien) mal++;
+  console.log(`  ${bien ? 'OK ' : 'MAL'} Cuatro y Medio, ${level}: ${bolas} pelotas tuyas a la derecha, le pasan a menos de 90 cm sin tocarla ni tirarse ${pasan} (se tira ${estiradas})`);
 }
 console.log(mal ? `plantada: ${mal} MAL` : 'plantada: todo correcto'); process.exit(mal ? 1 : 0);

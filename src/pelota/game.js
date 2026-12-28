@@ -1660,7 +1660,10 @@ export class PelotaGame {
       // dos o tres metros a por el bote; una décima después, con la cita puesta, volvía. En Normal, en más de la mitad de las que esperaba de aire: el cuerpo se iba y volvía, y
       // alguna acababa en otro golpe, tarde y con la mano de cualquier manera. Lo que hay que andar es hasta su sitio, no hasta la pelota, y a menos de un paso no hay que reaccionar.
       // SIN=__reaccionaSiempre; tools/pelota-plantada.mjs)
-      const anda = !maquina || globalThis.__reaccionaSiempre ? 1 : clamp((Math.hypot(c.x - pl.x, c.z - pl.z) - 0.25) / 0.95, 0, 1), need = (Math.hypot(s.x - pl.x, s.z - pl.z) / speed + react) * anda;
+      // (y solo para la pelota a la que le puede dar: a la que le llega de aire por debajo de 80 cm o por encima de 1,85 —aireRaso, muyAlta— no se la espera plantado; si no llega de otra
+      // forma, a tirarse. Sin esto, en el Cuatro y Medio le pasaba tu gancho a un palmo y se quedaba mirándolo. SIN=__plantadaSiempre)
+      const noLeDa = maquina && !globalThis.__plantadaSiempre && (this.aireRaso(who, bounces, s.y) || this.muyAlta(who, s.y));
+      const anda = !maquina || noLeDa || globalThis.__reaccionaSiempre ? 1 : clamp((Math.hypot(c.x - pl.x, c.z - pl.z) - 0.25) / 0.95, 0, 1), need = (Math.hypot(s.x - pl.x, s.z - pl.z) / speed + react) * anda;
       c.llega = need <= have;
       // (de bote, entre los sitios a los que llega, el de la pelota a mejor altura, de la rodilla a la cintura: mejorLuego)
       if (need <= have) { if (bounces >= 1) { if (!bote || Math.abs(s.y - yObj) < Math.abs(bote.y - yObj)) bote = c; continue; } if (alto && s.y >= 1.2 && !gancho && delCinco(s.z) && libre(c)) gancho = c;
