@@ -102,6 +102,9 @@ async function partida(semilla) {
     const FA = { you: { k: -1, armo: false, des: false }, rival: { k: -1, armo: false, des: false } }, falsos = [];   // (P19: los falsos arranques)
     // (P20: el sitio de la cita que el cuerpo tenía en la imagen de antes de pegar, y a cuánto de él está la pelota al pegarle)
     const CP = { you: null, rival: null }, CPd = (w) => { const q = CP[w]; CP[w] = null; return q ? Math.hypot(g.ball.p.x - q.x, g.ball.p.y - q.y, g.ball.p.z - q.z) : null; };
+    // (los golpes de verdad, los que da el juego —28 dic 2026, P23—: quién, con la pelota a qué altura y con cuántos botes. El gesto puede acabar sin golpe, al aire, y entonces la pelota
+    // que se mide es una a la que nadie le ha dado)
+    const DADO = { you: null, rival: null }; { const st = g.strike; g.strike = function (who, q, aim, req, pow, dry, ...mas) { if (!dry && g.phase === 'rally' && DADO[who] !== undefined) DADO[who] = { cuadro, y: g.ball.p.y, bot: g.rally?.bounces ?? -1 }; return st.call(this, who, q, aim, req, pow, dry, ...mas); }; }
     while (performance.now() - t0 < seg * 1000 && out.length < N) {
       // (los huesos de la escena, al día tras cada paso, como hace el juego al dibujar —26 dic 2026; prueba-ritmo, lo mismo—. __sinMatrices: como antes)
       rt.elapsed += 1 / 60; rt.step(1 / 60, G, rt.input); if (!globalThis.__sinMatrices) G.scene.updateMatrixWorld(); cuadro++; if (Ma.hud?.panelEl) Ma.hud.closePanel?.(); if (Ma.replay) { Ma.endReplay(); continue; }
@@ -144,7 +147,7 @@ async function partida(semilla) {
         s.L.push(f);
         // (la imagen en que pega: la primera de «sigue» o, si al golpe le faltaba un poco y aún lo está acabando —alcanza—, esa misma, no la de después: ahí la
         // pelota ya ha salido. 24 dic 2026: desde que el golpe va a compás con la pelota, le falta un pelo en uno de cada diez)
-        if (!s.imp && (ge.fase === 'sigue' || (ge.fase === 'baja' && ge.hecho && ge.alcanza != null))) { const pm = Ma.palmaGolpe(w), bw = grp.localToWorld(V().set(g.ball.p.x, g.ball.p.y, g.ball.p.z)); s.imp = { ...f, n: ge.n, i: s.L.length - 1, yB: g.ball.p.y, dist: pm ? pm.distanceTo(bw) : 9, vz: g.ball.v?.z, cita: CPd(w), cuadro, bot: FA[w].bot ?? -1, armo: s.L[Math.max(0, s.L.length - 14)].n }; } }
+        if (!s.imp && (ge.fase === 'sigue' || (ge.fase === 'baja' && ge.hecho && ge.alcanza != null))) { const pm = Ma.palmaGolpe(w), bw = grp.localToWorld(V().set(g.ball.p.x, g.ball.p.y, g.ball.p.z)); s.imp = { ...f, n: ge.n, i: s.L.length - 1, yB: g.ball.p.y, dist: pm ? pm.distanceTo(bw) : 9, vz: g.ball.v?.z, cita: CPd(w), cuadro, bot: FA[w].bot ?? -1, dado: DADO[w] && cuadro - DADO[w].cuadro <= 6 ? DADO[w] : null, armo: s.L[Math.max(0, s.L.length - 14)].n }; } }
     }
     return { saq, marcha, pases, esperas, falsos, out: out.map(s => ({ w: s.w, imp: s.imp, tras: Math.min(...s.L.slice(Math.max(0, s.imp.i - 12), s.imp.i + 1).map(f => f.tras < -0.10 ? f.lat : 9)), tr: Math.max(...s.L.slice(Math.max(0, s.imp.i - 12), s.imp.i + 8).map(f => f.tr)), piA: s.L.slice(Math.max(0, s.imp.i - 5), s.imp.i + 1).map(f => f.pi) })), cuadro };
   }, { seg: SEG, N });
@@ -381,7 +384,11 @@ if (LOG) for (const s of todos.sort((a, c) => a.imp.n.localeCompare(c.imp.n))) c
   // la pelota sin botar a un metro de la máquina, a 30 cm del suelo no la tiene a mano y a 80 sí. Con el juego de antes fallan las dos. FLAGS=__aireRaso)
   // (27 dic, publicación 229: la cota de aire sube a 80 cm —desde donde pega la volea— y hay otra por arriba, 1,85 m: en el partido, ningún golpe de aire por debajo
   // de 75 cm ni golpe alguno por encima de 1,95 m; y al juego: de aire a 70 cm no la tiene a mano y a 85 sí; a 2 m no y a 1,75 sí. FLAGS=__aireRaso,__muyAlta)
-  { const ras = R.flatMap(r => r.out).filter(s => (s.imp.bot === 0 && s.imp.yB < 0.75) || s.imp.yB > 1.95), M = PE0?.mano; cuenta.P23 = ras.length;
+  // (y solo los golpes que da el juego, a la altura a la que los da —28 dic 2026—: salió «Low a 0,43 m, la mano a 98 cm» y no era un golpe, era el gesto de quien ya bajaba el brazo
+  // cuando el tanto se acabó —la pelota del otro dio en la chapa: le pasa a uno de cada veinte tantos—; el juego no da ninguno así en 14.000 golpes simulados. Los gestos al aire son cosa de P13)
+  { const ras = R.flatMap(r => r.out).filter(s => s.imp.dado && ((s.imp.dado.bot === 0 && s.imp.dado.y < 0.75) || s.imp.dado.y > 1.95)), M = PE0?.mano, al = R.flatMap(r => r.out).filter(s => !s.imp.dado); cuenta.P23 = ras.length;
+    if (LOG) console.log(`gestos que acaban sin golpe del juego: ${al.length} de ${R.flatMap(r => r.out).length} (${al.map(s => `${s.w} ${s.imp.n} pelota a ${s.imp.yB.toFixed(2)} m, botes ${s.imp.bot}, la mano a ${(s.imp.dist * 100).toFixed(0)} cm`).join('; ')})`);
+    if (R.flatMap(r => r.out).length >= 30 && al.length > 0.2 * R.flatMap(r => r.out).length) mal.push(`P23: la prueba no reconoce los golpes que da el juego (${al.length} sin reconocer)`);
     if (LOG || ras.length) console.log(`de aire a ras de suelo o por encima de 1,95 m, en el partido: ${ras.length}${ras.length ? ' (' + ras.map(s => `${s.w} ${s.imp.n} a ${s.imp.yB.toFixed(2)} m, la mano a ${(s.imp.dist * 100).toFixed(0)} cm`).join('; ') + ')' : ''}${M ? ' · a mano: ' + JSON.stringify(M) : ''}`);
     if (ras.length) mal.push(`P23: la máquina le da a una pelota que su cuerpo no alcanza —de aire por debajo de 75 cm o por encima de 1,95 m—: ${ras.length} golpes (${ras.map(s => `${s.imp.n} a ${s.imp.yB.toFixed(2)} m, la mano a ${(s.imp.dist * 100).toFixed(0)} cm`).join('; ')})`);
     if (PE0 && !M) mal.push('P23: no se pudo preguntar al juego si tiene a mano la pelota de aire'); else if (M && (M.aire30 || M.aire70 || !M.aire80 || !M.bote30 || M.alta22 || !M.alta19)) mal.push(`P23: lo que la máquina tiene a mano, a un metro: de aire a 30 cm ${M.aire30 ? 'sí' : 'no'}, a 70 cm ${M.aire70 ? 'sí' : 'no'} y a 2 m ${M.alta22 ? 'sí' : 'no'} (tienen que ser no); de aire a 85 cm ${M.aire80 ? 'sí' : 'no'}, a 1,75 m ${M.alta19 ? 'sí' : 'no'} y botada a 30 cm ${M.bote30 ? 'sí' : 'no'} (tienen que ser sí)`); }
