@@ -3948,7 +3948,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
   const _pc = new THREE.Vector3(), _pn = new THREE.Vector3(), _pw = new THREE.Vector3(), _pw0 = new THREE.Vector3(), _pt = new THREE.Vector3(), _pb = new THREE.Vector3(), _ps = new THREE.Vector3();
   // (la mano después del contacto: lo que se movió para tocar la pelota, la mano que fue y el tiempo que lleva; armSwing, más abajo)
   const _sgR = new THREE.Vector3(), _sgO = new THREE.Vector3(), _hmO = new THREE.Vector3(), sigueOff = new THREE.Vector3(), SIGUE_T = 0.22; let sigueK = null, sigueAge = 9, sigueK0 = 1, sigueArco = 0;
-  const sgB = new THREE.Vector3(), _sgS = new THREE.Vector3(), _sgC = new THREE.Vector3();   // (la vuelta de la mano por un arco: más abajo, sigueArco)
+  const sgB = new THREE.Vector3(), sgF = new THREE.Vector3(), _sgS = new THREE.Vector3(), _sgC = new THREE.Vector3();   // (la vuelta de la mano por un arco: más abajo, sigueArco)
   const sgQa = new THREE.Quaternion(), sgQf = new THREE.Quaternion(), sgDa = new THREE.Quaternion(), sgDf = new THREE.Quaternion(), _sgI = new THREE.Quaternion();   // (y lo que giraron el brazo y el antebrazo para tocarla)
   const _slA = new THREE.Quaternion(), _slF = new THREE.Quaternion();
   const _gvA = new THREE.Vector3(), _gvB = new THREE.Vector3(), _gvC = new THREE.Vector3(), _gqA = new THREE.Quaternion(), _gqB = new THREE.Quaternion();
@@ -4461,7 +4461,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
         // brazo del clip, sin acercarse; y dura lo que mide ese giro: de cerca, lo de antes; de lejos, hasta dos décimas —actors/manoVuelve.js, con su prueba sin
         // partido: tools/arco-fijo.mjs—. SIN=__manoRectaToque: como antes)
         const recta = globalThis.__manoSigueRecta || sigueK0 < 0.9;
-        let obj; if (recta && sigueArco > 0) { KS.a.getWorldPosition(_sgS); KS.h.getWorldPosition(_sgC).sub(_sgS); obj = vueltaMano(_sgO, sgB, _sgC, parteVuelta(sigueAge, sigueArco)).add(_sgS); }
+        let obj; if (recta && sigueArco > 0) { KS.a.getWorldPosition(_sgS); KS.h.getWorldPosition(_sgC).sub(_sgS); obj = vueltaMano(_sgO, sgB, sgF, parteVuelta(sigueAge, sigueArco), _sgC).add(_sgS); }
         else if (recta) { KS.h.getWorldPosition(_pw); obj = _sgO.copy(_pw).addScaledVector(sigueOff, w); }
         else { KS.a.quaternion.premultiply(_sgI.identity().slerp(sgDa, w)); KS.f.quaternion.multiply(_sgI.identity().slerp(sgDf, w)); KS.a.updateMatrixWorld(true); obj = KS.h.getWorldPosition(_sgO); }
         // (la muñeca, colocada para el golpe mientras dura el contacto —kC—, como antes; luego vuelve sola a la del clip)
@@ -4505,7 +4505,7 @@ export function armSwing(char, get, { windOnly = false } = {}) {
           sgDa.copy(KS.a.quaternion).multiply(sgQa.invert()); sgDf.copy(sgQf.invert()).multiply(KS.f.quaternion); }   // (el giro del brazo, en los ejes del hombro; el del antebrazo, en los suyos)
         // (y si el golpe ha entrado en esta misma imagen: dónde queda la mano, vista desde el hombro, y cuánto va a tardar en ir de ahí a su golpe; arriba, «por un arco»)
         if (sigueNuevo && KS && nuevoC) { sigueArco = 0; const g1 = char._ge, P1 = sigueK0 < 0.9 && g1 && !globalThis.__manoRectaToque ? pistas(g1.n) : null;
-          if (P1) { KS.a.getWorldPosition(_sgS); KS.h.getWorldPosition(sgB).sub(_sgS); const I = enImpacto(g1, P1, g1.piernas || 0); if (I) sigueArco = duraVuelta(sgB, _sgC.copy(I.h).sub(I.s), (1 - sigueK0) / 12); } }
+          if (P1) { KS.a.getWorldPosition(_sgS); KS.h.getWorldPosition(sgB).sub(_sgS); const I = enImpacto(g1, P1, g1.piernas || 0); if (I) sigueArco = duraVuelta(sgB, sgF.copy(I.h).sub(I.s), (1 - sigueK0) / 12); } }
       }
       // (LA MANO QUE IBA A LA PELOTA Y YA NO PEGA, LA SUELTA POCO A POCO —23 dic 2026—. Si el golpe cambia de brazo al tocarla, la mano que ya iba a ella
       // dejaba de ir en una sola imagen: de la pelota, a 1,7 m, a su golpe bajo, 34 cm de golpe, 41 m/s —tools/prueba-ritmo.mjs, R5—. Ahora lo que habían

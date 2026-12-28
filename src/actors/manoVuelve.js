@@ -15,8 +15,22 @@ export function duraVuelta(b, f, entra = 0) {
 }
 /** Cuánto de la vuelta lleva hecho a los t segundos: de 0 a 1, con arranque y frenada suaves */
 export const parteVuelta = (t, dura) => { const x = Math.min(1, Math.max(0, t / dura)); return x * x * (3 - 2 * x); };
-/** Dónde está la mano, vista desde el hombro, con la parte p de la vuelta hecha: de b a f girando alrededor del hombro. Lo deja en o y lo devuelve */
-export function vueltaMano(o, b, f, p) {
+// (gira v alrededor del hombro la parte q de lo que hay de a a c; el largo, igual)
+function giraDe(v, a, c, q) {
+  const x = a.y * c.z - a.z * c.y, y = a.z * c.x - a.x * c.z, z = a.x * c.y - a.y * c.x, s = Math.hypot(x, y, z), th = Math.atan2(s, a.x * c.x + a.y * c.y + a.z * c.z) * q; if (s < 1e-9 || !th) return v;
+  const ux = x / s, uy = y / s, uz = z / s, C = Math.cos(th), S = Math.sin(th), d = (ux * v.x + uy * v.y + uz * v.z) * (1 - C), vx = v.x, vy = v.y, vz = v.z;
+  v.x = vx * C + (uy * vz - uz * vy) * S + ux * d; v.y = vy * C + (uz * vx - ux * vz) * S + uy * d; v.z = vz * C + (ux * vy - uy * vx) * S + uz * d; return v;
+}
+/** Dónde está la mano, vista desde el hombro, con la parte p de la vuelta hecha: de b a f girando alrededor del hombro. Lo deja en o y lo devuelve.
+ *  c: dónde lleva la mano su golpe ahora mismo —mientras la mano vuelve, el golpe sigue moviéndose: primero entra y luego acompaña—. El arco es el de b a f, fijo
+ *  desde que se toca la pelota, y lo que c se ha apartado de f se le suma en giro, de nada a entero. (Yendo derecho hacia c, si pasaba por el otro lado del hombro
+ *  el arco cambiaba de lado a mitad de camino: una vez de cada sesenta, la mano a 33 m/s o más) */
+export function vueltaMano(o, b, f, p, c = null) {
+  arcoFijo(o, b, f, p); if (!c) return o;
+  const lf = largo(f), lc = largo(c); if (!(lf > 1e-3) || !(lc > 1e-3)) return o;
+  giraDe(o, f, c, p); const k = 1 + (lc / lf - 1) * p; o.x *= k; o.y *= k; o.z *= k; return o;
+}
+function arcoFijo(o, b, f, p) {
   const lb = largo(b), lf = largo(f); if (!(lb > 1e-3) || !(lf > 1e-3)) { o.x = f.x; o.y = f.y; o.z = f.z; return o; }
   const ux = b.x / lb, uy = b.y / lb, uz = b.z / lb, vx = f.x / lf, vy = f.y / lf, vz = f.z / lf, c = Math.max(-1, Math.min(1, ux * vx + uy * vy + uz * vz)), ang = Math.acos(c), r = lb + (lf - lb) * p;
   // (lo que hay de f perpendicular a b: hacia ahí gira. Si están justo a un lado y otro del hombro, no hay un lado mejor: por delante del que menos pese)
