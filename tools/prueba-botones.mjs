@@ -82,7 +82,11 @@ for (const C of CONFIGS) {
       // ese ajuste. Se pone un momento —sin la transición del color— y se mide lo mismo: ninguno en negro ni en gris)
       const tenia = document.body.classList.contains('alto-contraste'), Q = [...document.querySelectorAll('.pel-rapidos .pr-b')].filter(ve); for (const e of Q) e.style.transition = 'none'; document.body.classList.add('alto-contraste');
       const AC = Q.map(e => ({ q: e.classList.contains('pm-btn') ? 'menú' : e.classList.contains('pr-desc') ? 'descanso' : 'pelota', color: color(getComputedStyle(e)), tono: tono(getComputedStyle(e)), raya: raya(getComputedStyle(e)), pedido: e.classList.contains('pedido') })); if (!tenia) document.body.classList.remove('alto-contraste'); for (const e of Q) { void e.offsetWidth; e.style.transition = ''; }
-      return { T: { y: T.top, h: T.height, w: T.width }, B, E, AC }; });
+      // (EL RELOJ Y SU NÚMERO, UNA SOLA COSA —28 dic 2026; el autor: «el icono del reloj y la numeración de tiempos debería ir juntos. Es un mismo bloque, pertenece a lo mismo»—: el
+      // número iba en una casilla negra aparte y parecían dos botones. Sin fondo propio, pegado al reloj y del mismo color que él)
+      let RN = null; { const d = document.querySelector('.pel-rapidos .pr-desc'), n = d?.querySelector('.pr-n'), s = d?.querySelector('svg'); if (ve(d) && s && n && n.getBoundingClientRect().width > 0 && !d.getAnimations().some(a => a.playState === 'running' && !/llama/.test(a.animationName || ''))) { const cn = getComputedStyle(n); RN = { fondo: cn.backgroundColor, hueco: n.getBoundingClientRect().left - s.getBoundingClientRect().right, color: cn.color, reloj: getComputedStyle(s.querySelector('circle')).fill }; } }
+      return { T: { y: T.top, h: T.height, w: T.width }, B, E, AC, RN }; });
+    if (L?.RN) { const R = L.RN; VISTO.relojNum = (VISTO.relojNum || 0) + 1; if (R.fondo !== 'rgba(0, 0, 0, 0)' || R.hueco > 8 || R.color !== R.reloj) M(`${donde}: el reloj y el número de descansos no van juntos en un solo bloque (el número, con fondo propio ${R.fondo}, a ${Math.round(R.hueco)} px y de color ${R.color}; el reloj, ${R.reloj})`); }
     if (L && L.B.length) { const r = (n) => Math.round(n * 10) / 10;
       for (const b of L.B) { if (b.h < L.T.h + 3 || b.h > L.T.h * 1.34) M(`${donde}: el botón de ${b.q} mide ${r(b.h)} px de alto y el marcador ${r(L.T.h)}: un poco más alto que él (de 3 px a un tercio más)`);
         if (Math.abs(b.y - L.T.y) > 1.5) M(`${donde}: el botón de ${b.q} está a ${r(b.y)} px de arriba y el marcador a ${r(L.T.y)}: van a la misma altura`);
@@ -239,6 +243,7 @@ for (const C of CONFIGS) {
   await p.screenshot({ path: `${OUT}/${C.n}-5-azar.jpg`, type: 'jpeg', quality: 70 });
   // (lo que haya tenido que arreglar el vigía del partido también cuenta: si salta, algo se ha atascado)
   for (const v of (await est()).vigia) M(`vigía: ${v.slice(0, 160)}`);
+  if (!VISTO.relojNum) M('el reloj con su número de descansos no se ha visto ni una vez: su regla no ha mirado nada');
   if (!VISTO.emo) M('la barra del súper golpe no se ha visto ni una vez en todo el partido: su regla no ha mirado nada');
   console.log(C.n, 'hecho');
   await ctx.close();

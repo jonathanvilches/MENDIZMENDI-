@@ -1021,19 +1021,21 @@ body.alto-contraste .pel-root .pel-btn:where(:not(.on)){background:color-mix(in 
    Y CADA UNO DEL SUYO —28 dic 2026; el autor, con su captura: «el menú no sigue mucho la identidad visual del otro marcador. Tiene líneas muy gruesas y debería
    diferenciarse de color tanto el menú como la pelota como los descansos»—. El menú y el descanso iban los dos en violeta, con degradado, y una raya blanca entre
    casilla y casilla —con Alto contraste, un marco entero—. Ahora son del mismo dibujo que el marcador: casillas lisas, sin una sola raya, cada una de su color —el menú,
-   violeta; los descansos, azul claro; la pelota, rosa— y el número de descansos en la casilla oscura de los tantos, con su misma cifra. Al señalarlo o abrirlo, su
-   mismo color, más claro; pedido, el azul encendido con la letra oscura. Con Alto contraste, iguales. La letra blanca pasa de 4,5:1 en los tres. Lo vigila prueba-botones) */
+   violeta; los descansos, azul claro; la pelota, rosa—. Al señalarlo o abrirlo, su mismo color, más claro; pedido, el azul encendido con la letra oscura. Con Alto contraste, iguales. La letra blanca pasa de 4,5:1 en los tres. Lo vigila prueba-botones.
+   Y EL RELOJ CON SU NÚMERO, UNA SOLA COSA —28 dic 2026; el autor: «el icono del reloj y la numeración de tiempos debería ir juntos. Es un mismo bloque, pertenece a lo
+   mismo»—: el número iba en una casilla negra aparte, como la de los tantos, y parecían dos botones. Ahora, los dos sobre el mismo azul y pegados, y al pedirlo los dos
+   cambian a la vez) */
 .pr-b{--bc:#6d2be0;--bl:#8145ea;height:calc(var(--mh,26px) + var(--emo,6px));min-width:calc(var(--mh,26px) + 16px);padding:0 11px;gap:7px;font-size:14px;background:var(--bc)}.pr-desc{--bc:#0b73b4;--bl:#1d7fbd}.pr-bbtn{--bc:#d4147a;--bl:#df1c82}
 .pr-b img,.pr-b svg{width:18px;height:18px}.pr-b svg.pr-fl{width:10px;height:10px;opacity:.9}
 .pr-b:hover,.pr-b:focus-visible,.pr-b:active,.pel-menu.on .pm-btn,.pr-bola.on .pr-bbtn{background:var(--bl)}   /* (el color, escrito: con color-mix, en un iPhone de antes de 2023 el botón abierto se quedaba sin fondo) */
-.pr-n{align-self:stretch;display:grid;place-items:center;min-width:var(--cw,32px);margin-left:3px;background:#0c051e;color:#fff;font-size:20px}.pr-desc:has(.pr-n:not(:empty)),.pr-desc.pedido{padding-right:0}.pr-desc:not(:has(~ .pr-bola:not([hidden]))) .pr-n{border-radius:0 6px 6px 0}
-.pr-desc.pedido{--bc:#58c4ff;--bl:#83d3ff;color:#0c051e}
-@media (min-width:1240px){.pr-b{font-size:16px;padding:0 13px;gap:8px}.pr-b img,.pr-b svg{width:20px;height:20px}.pr-b svg.pr-fl{width:11px;height:11px}.pr-n{font-size:23px}}
+.pr-desc{gap:2px}.pr-n{color:inherit;font-size:20px}
+.pr-desc.pedido{--bc:#58c4ff;--bl:#83d3ff;color:#0c051e}.pr-desc.pedido svg{stroke:#0c051e}.pr-desc.pedido svg circle{fill:#0c051e}.pr-desc.pedido svg path:last-child{stroke:#58c4ff}
+@media (min-width:1240px){.pr-b{font-size:16px;padding:0 13px;gap:8px}.pr-desc{gap:3px}.pr-b img,.pr-b svg{width:20px;height:20px}.pr-b svg.pr-fl{width:11px;height:11px}.pr-n{font-size:23px}}
 /* (el desplegable de la pelota: debajo de su botón, con la pista de qué se puede hacer y una fila por pelota) */
 .pr-bhoja{display:none;position:absolute;left:0;top:calc(100% + 8px);z-index:5;width:max-content;min-width:200px;max-width:min(300px,calc(100vw - 32px));padding:10px;border-radius:8px;background:rgba(12,5,30,.96);box-shadow:0 12px 30px rgba(0,0,0,.45);flex-direction:column;gap:6px;color:#fff}
 .pr-bola.on .pr-bhoja{display:flex}
 /* (de pie no caben en fila al lado del marcador: van en columna por el borde izquierdo y la pelota abre su lista a la derecha) */
-@media (max-aspect-ratio:1/1){.pel-rapidos{flex-direction:column;gap:5px}.pel-root .pel-rapidos .pr-b.pr-b{border-radius:6px}.pel-root .pel-rapidos .pr-n.pr-n{border-radius:0 6px 6px 0;min-width:28px}.pel-root .pel-rapidos .pr-desc.pr-desc{padding-left:9px;gap:5px}.pr-bhoja{left:calc(100% + 8px);top:0}.pr-bnom{display:none}}   /* (de pie, cada casilla suelta, con sus cuatro esquinas; la pelota, sin el nombre: al lado va el consejo y lo pisaba) */
+@media (max-aspect-ratio:1/1){.pel-rapidos{flex-direction:column;gap:5px}.pel-root .pel-rapidos .pr-b.pr-b{border-radius:6px}.pr-bhoja{left:calc(100% + 8px);top:0}.pr-bnom{display:none}}   /* (de pie, cada casilla suelta, con sus cuatro esquinas; la pelota, sin el nombre: al lado va el consejo y lo pisaba) */
 .pr-btit{font:400 20px/1.05 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase}
 .pr-bhoja .pb-pista{font:600 var(--fs-xs)/1.3 var(--f-ui,'MZ Texto'),sans-serif;color:#cbbff0}.pr-bhoja .pb-pista:empty{display:none}
 .pr-bhoja .pb-lista{display:flex;flex-direction:column;gap:6px;margin-top:2px}
@@ -1046,7 +1048,7 @@ body.alto-contraste .pr-bhoja{background:#1d0a45}
 /* (el menú del partido es la ventana de pausa de src/ui/pausa.js: centrada sobre el partido, con sus filas) */
 .pm-hoja{display:none}.pel-menu.on .pm-hoja{display:grid}
 .pz-k{flex:none;display:grid;place-items:center;min-width:28px;height:28px;padding:0 8px;border-radius:6px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.06);font:800 var(--fs-xs)/1 var(--f-cond,'MZ Texto'),sans-serif;color:#e6def7}
-.pr-desc.llama{animation:pr-entra .28s cubic-bezier(.22,1,.36,1) backwards,pel-llama 1s ease-in-out .28s infinite alternate}@keyframes pel-llama{to{background:#2f9fe6}}
+.pr-desc.llama{animation:pr-entra .28s cubic-bezier(.22,1,.36,1) backwards,pel-llama 1s ease-in-out .28s infinite alternate}@keyframes pel-llama{to{background:#248cd0}}
 @media (prefers-reduced-motion:reduce){.pr-desc.llama{animation:none}}
 `;
 const BOLA = bolaSVG();
