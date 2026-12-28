@@ -13,8 +13,8 @@ const OUT = process.argv[2] || '/tmp/prueba-reinicio', BASE = process.env.URL ||
 const mal = [], errores = [], M = (q) => { mal.push(q); console.log('  MAL', q); }, seg = () => Math.round((Date.now() - t0) / 1000) + ' s';
 const HERRIZ = /\/assets\/(futbol|encierro|encierroTex|mini3d|pamplona)-[\w-]+\.js/;
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const abre = async () => {
-  const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' }), p = await ctx.newPage(), E = { p, ctx, navega: 0, falta: null, pedidas: [], perdidas: [] };
+const abre = async (falta = null) => {
+  const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' }), p = await ctx.newPage(), E = { p, ctx, navega: 0, falta, pedidas: [], perdidas: [] };
   p.on('pageerror', e => errores.push(String(e.message).slice(0, 200))); p.on('framenavigated', f => { if (f === p.mainFrame()) E.navega++; }); p.on('request', r => { if (HERRIZ.test(r.url())) E.pedidas.push(r.url().split('/').pop()); });
   await p.addInitScript(() => { for (const m of ['herripilota-']) { localStorage.setItem(m + 'lang', 'es'); localStorage.setItem(m + 'mando-noofrecer', '1'); localStorage.setItem(m + 'comentarios', 'no'); localStorage.setItem(m + 'pelota-repe', '0'); localStorage.setItem(m + 'pelota-duracion', 'rapido'); } });
   if (WEB) await p.route(/\/assets\/.*\.(js|css)$/, r => { if (E.falta?.test(r.request().url())) { E.perdidas.push(r.request().url().split('/').pop()); return r.fulfill({ status: 404, body: '' }); } return r.continue(); });
@@ -42,7 +42,9 @@ try {
       if (E.navega) M('R3: en pleno partido falla una pieza y el juego se recarga'); else if (!(await p.evaluate(() => !!window.__game?.pelotaMatch?.game))) M('R3: en pleno partido falla una pieza y el partido se va'); }
     const R = await recargas(p); if (R) M(`R2: queda apuntada una recarga sola: ${R.slice(0, 160)}`); console.log('piezas perdidas en el camino', JSON.stringify(E.perdidas), seg()); await p.screenshot({ path: `${OUT}/1-piezas.jpg`, type: 'jpeg', quality: 70 }).catch(() => {}); await E.ctx.close();
     // R4
-    const F = await abre(); F.falta = /pilotaAjustes/; await pulsa(F.p, '.hp-aj'); await F.p.waitForTimeout(2500); if (F.perdidas.length && !F.navega) M('R4: en la portada, al tocar Ajustes con la pieza perdida, no se carga la versión nueva'); if (!F.perdidas.length) M('R4: la prueba no ha podido quitar la pieza de Ajustes'); console.log('R4', F.perdidas.join(), F.navega ? 'carga la versión nueva' : 'no se recarga', seg()); await F.ctx.close(); }
+    // (la pieza, perdida desde el principio: el juego la baja por adelantado, no llega y no pasa nada; al tocar Ajustes, sí)
+    const F = await abre(/pilotaAjustes-[\w-]+\.js/); await F.p.waitForTimeout(16000); if (F.navega) M('R4: en la portada, sin tocar nada, el juego se recarga por una pieza que se bajaba por adelantado'); F.navega = 0; F.perdidas.length = 0;
+    await pulsa(F.p, '.hp-aj'); await F.p.waitForTimeout(2500); if (F.perdidas.length && !F.navega) M('R4: en la portada, al tocar Ajustes con la pieza perdida, no se carga la versión nueva'); if (!F.perdidas.length) M('R4: la prueba no ha podido quitar la pieza de Ajustes'); console.log('R4', F.perdidas.join(), F.navega ? 'carga la versión nueva' : 'no se recarga', seg()); await F.ctx.close(); }
   if (!SOLO || SOLO === 'imagen') { const E = await abre(), { p } = E; await alMenu(p);
     if (await alCircuito(p, 'R5') && await alPartido(E, 'R5') && await alSaque(E, 'R5')) {
       const antes = await p.evaluate(() => { const T = window.__game.pelotaMatch?.o?.camp; return T && { kind: T.kind, ronda: T.ronda }; });
