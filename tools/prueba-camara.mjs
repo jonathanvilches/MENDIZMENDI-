@@ -4,7 +4,8 @@
 //       móvil, la palanca y los botones a la vista, y arrastrando la palanca el pelotari se mueve; en el ordenador, con las flechas. Antes decía «juega con los botones»
 //       y la palanca seguía escondida: en el móvil no había forma de moverse;
 //  K2 · CON CÁMARA pero sin que se vea a nadie, la pantalla de «ponte delante» lleva «Empezar ya», y tocándolo se empieza;
-//  K3 · AL SALIR DEL PARTIDO, LA CÁMARA SE APAGA: ninguna pista queda encendida.
+//  K3 · AL SALIR DEL PARTIDO, LA CÁMARA SE APAGA: ninguna pista queda encendida;
+//  K4 · ANTES DE JUGAR, «¡A jugar!» está a la vista sin arrastrar la pantalla, aunque haya que explicar cómo se juega con la cámara.
 // Acaba con «mal []» y «errores []».   URL=http://127.0.0.1:5195 (sin compilar) · FOTOS=carpeta · SOLO=movil|ordenador
 import { chromium } from 'playwright-core'; import fs from 'node:fs';
 const URL = process.env.URL || 'http://127.0.0.1:5190', FOTOS = process.env.FOTOS || '', mal = [], errores = [], t0 = Date.now(); if (FOTOS) fs.mkdirSync(FOTOS, { recursive: true });
@@ -26,7 +27,10 @@ async function caso(nom, vw, vh, tactil, conCam) {
     if (!(await espera(() => !!document.querySelector('.lg-root:not(.out) [data-a=ok]'), 60000))) return M(`K1 ${que}: «Pelota en casa» no abre la elección de pelotari`);
     await p.waitForTimeout(1500); await toca('.lg-root:not(.out) [data-a=ok]');
     if (!(await espera(() => !!window.__game?.pelotaMatch && !!document.querySelector('.pel-go:not(.alt)'), 300000))) return M(`K1 ${que}: no llega a la pantalla de antes de jugar`);
-    await p.waitForTimeout(1500); await foto('1-antes'); await toca('.pel-go:not(.alt)');
+    await p.waitForTimeout(1500); await foto('1-antes');
+    // (el botón de jugar, a la vista sin tener que arrastrar: la explicación de la cámara lo empujaba fuera de la pantalla en el móvil)
+    { const d = await p.evaluate(() => { const e = [...document.querySelectorAll('.pel-go:not(.alt)')].find(x => x.getClientRects().length), r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, Math.min(innerHeight - 1, r.top + r.height / 2)); return { fuera: Math.round(r.bottom - innerHeight), tapado: !(t && (e.contains(t) || t.contains(e))) }; }); if (d.fuera > 0 || d.tapado) M(`K4 ${que}: antes de jugar, «¡A jugar!» no está a la vista (${d.fuera > 0 ? `${d.fuera} px por debajo de la pantalla` : 'tapado'})`); }
+    await toca('.pel-go:not(.alt)');
     if (!(await espera(() => window.__pedida > 0, 60000))) return M(`K1 ${que}: al pulsar «Jugar» no se pide la cámara`);
     if (conCam) {
       if (!(await espera(() => !!document.querySelector('.pel-cal .pel-cal-ya')?.getClientRects().length, 20000))) M(`K2 ${que}: no sale la pantalla de «ponte delante» con «Empezar ya»`);

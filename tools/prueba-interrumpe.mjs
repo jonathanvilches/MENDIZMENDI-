@@ -3,7 +3,9 @@
 //  N1 · con la pelota en juego, la página se oculta —una llamada, el móvil que se bloquea, otra pestaña— y vuelve: el partido espera en pausa, con su menú abierto; ni la
 //       pelota ni el marcador se han movido; y «Continuar», tocado de verdad, lo sigue donde estaba;
 //  N2 · oculta, ni música ni voces: no queda ningún sonido en marcha;
-//  N3 · si ya estaba en pausa, o entre tanto y tanto, no pasa nada raro: al volver, lo mismo que había.
+//  N3 · si ya estaba en pausa, o entre tanto y tanto, no pasa nada raro: al volver, lo mismo que había;
+//  N4 · si el navegador no deja guardar nada (Safari con las cookies bloqueadas), el juego se abre igual —antes, «No se ha podido cargar»—, la portada lo avisa y se
+//       llega a la pantalla de antes de jugar. Y con el almacén lleno, también.
 // Acaba con «mal []» y «errores []».   URL=http://127.0.0.1:5195 (sin compilar) · FOTOS=carpeta · SOLO=movil|ordenador
 import { chromium } from 'playwright-core'; import fs from 'node:fs';
 const URL = process.env.URL || 'http://127.0.0.1:5190', FOTOS = process.env.FOTOS || '', mal = [], errores = [], t0 = Date.now(); if (FOTOS) fs.mkdirSync(FOTOS, { recursive: true });
@@ -40,6 +42,23 @@ async function caso(nom, vw, vh, tactil) {
     { const s = await como(); if (s.pausa) M(`N3 ${nom}: después de irse en pausa y volver, «Continuar» no sigue el partido`); }
   } catch (e) { M(`${nom}: ${String(e.message || e).split('\n')[0].slice(0, 200)}`); } finally { await ctx.close(); }
 }
+// N4
+async function sinGuardar(como) {
+  const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, locale: 'es-ES' }), p = await ctx.newPage(), que = como === 'lleno' ? 'con el almacén lleno' : 'sin almacén';
+  p.on('pageerror', e => { const t = `${que}: ${String(e.message || e).slice(0, 260)}`; if (!errores.includes(t)) errores.push(t); });
+  await p.addInitScript((como) => { if (como === 'lleno') { Storage.prototype.setItem = () => { throw new DOMException('lleno', 'QuotaExceededError'); }; return; } for (const k of ['localStorage', 'sessionStorage']) Object.defineProperty(window, k, { configurable: true, get() { throw new DOMException('prohibido', 'SecurityError'); } }); }, como);
+  const toca = async (s) => { const c = await p.evaluate((s) => { const e = [...document.querySelectorAll(s)].filter(x => x.getClientRects().length).at(-1); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, s); if (c) await p.touchscreen.tap(...c); return !!c; };
+  const llega = async (f, ms) => { try { await p.waitForFunction(f, null, { timeout: ms, polling: 250 }); return true; } catch (e) { return false; } };
+  try {
+    await p.goto(URL + (/:5190/.test(URL) ? '/herri-pilota/' : '/?app=pilota'), { timeout: 300000 }); if (!(await llega(() => !!document.querySelector('.hp-jugar:not(.espera)'), 90000))) return M(`N4 ${que}: el juego no se abre`);
+    await p.waitForTimeout(2500);   // (la portada entra fundiéndose)
+    if (FOTOS) await p.screenshot({ path: `${FOTOS}/interrumpe-${como}.png` }); if (como !== 'lleno' && !(await p.evaluate(() => /no deja guardar/i.test(document.querySelector('#hp-inicio')?.innerText || '')))) M(`N4 ${que}: la portada no avisa de que no se guardará`);
+    await toca('.hp-jugar'); if (!(await llega(() => !!document.querySelector('.pm-pant [data-a=libre]') && !document.querySelector('#hp-inicio'), 90000))) return M(`N4 ${que}: no se llega al menú`);
+    await p.waitForTimeout(1500); await toca('.pm-pant [data-a=libre]'); if (!(await llega(() => !!document.querySelector('.lg-root:not(.out) [data-a=ok]'), 60000))) return M(`N4 ${que}: no se puede elegir pelotari`);
+    await p.waitForTimeout(1200); await toca('.lg-root:not(.out) [data-a=ok]'); if (!(await llega(() => !!window.__game?.pelotaMatch && !!document.querySelector('.pel-go:not(.alt)'), 300000))) return M(`N4 ${que}: no se llega al partido`); console.log(`  ${que}: se abre y se llega al partido`);
+  } catch (e) { M(`N4 ${que}: ${String(e.message || e).split('\n')[0].slice(0, 200)}`); } finally { await ctx.close(); }
+}
+if (!process.env.SOLO || process.env.SOLO === 'guardar') await Promise.all([sinGuardar('prohibido'), sinGuardar('lleno')]);
 await Promise.all([['movil', 844, 390, true], ['ordenador', 1280, 720, false]].filter(c => !process.env.SOLO || c[0] === process.env.SOLO).map(c => caso(...c)));
 await b.close(); console.log('mal', JSON.stringify(mal, null, 1)); console.log('errores', JSON.stringify(errores, null, 1)); console.log(`tiempo ${Math.round((Date.now() - t0) / 1000)} s`);
 process.exit(mal.length || errores.length ? 1 : 0);

@@ -10,6 +10,7 @@
 //       empezados, no: en el partido no se explica nada más, como quiere el autor;
 //  E6 · tu pelotari tiene la misma cara en todas partes: en «Tu perfil», en «Elige tu pelotari» —donde tu carta es la primera y la marcada—, antes de jugar y en
 //       el partido, su modelo (antes, a quien no había elegido nada le tocaba en el partido el de rizos de las cartas de prueba, y en el menú, Iñigo);
+//  E7 · y la misma media: la de su carta al elegirlo es la de la pantalla del partido (antes, 71 y 73: cada pantalla la calculaba a su manera);
 //  E5 · cada pantalla del camino se puede tocar: ningún botón a la vista con otra cosa encima de su centro (tools/tapados-pagina.mjs).
 // Acaba con «mal []» y «errores []».   URL=http://127.0.0.1:5195 (el juego sin compilar) · FOTOS=carpeta (guarda capturas)
 import { chromium } from 'playwright-core'; import fs from 'node:fs';
@@ -34,6 +35,7 @@ for (const [nom, vw, vh, tactil] of [['ordenador', 1280, 720, false], ['movil', 
     // (la cara, por el nombre de su figura o de su modelo: «chico9», «chica1»… o «rizos», la del de las cartas de prueba)
     const cara = (t) => { const m = /(chico|chica)\d+/.exec(String(t || '')); return m ? m[0] : /pelotari[_-]nuev|figura-pelotari/.test(String(t || '')) ? 'rizos' : ''; }, caras = {};
     const mira = async (donde, sel) => { caras[donde] = cara(await p.evaluate((sel) => { const e = [...document.querySelectorAll(sel)].find(x => x.getClientRects().length); return e?.currentSrc || e?.src || ''; }, sel)); };
+    const medias = {}, media = (sel) => p.evaluate((sel) => { const e = [...document.querySelectorAll(sel)].find(x => x.getClientRects().length); return +(/\d{2}/.exec(e?.textContent || '')?.[0] || 0); }, sel);
     const foto = async (n) => { if (FOTOS) await p.screenshot({ path: `${FOTOS}/estreno-${nom}${veterano ? '-veterano' : ''}-${n}.png` }); };
 
     // E1
@@ -64,7 +66,7 @@ for (const [nom, vw, vh, tactil] of [['ordenador', 1280, 720, false], ['movil', 
     try { await p.waitForSelector('.lg-root:not(.out) [data-a=ok]', { timeout: 60000 }); } catch (e) { const hay = await p.evaluate(() => [...document.querySelectorAll('.lg-root:not(.out), .mnd-ov, [role=dialog], .pel-panel')].map(x => (x.className + ': ' + (x.innerText || '').replace(/\s+/g, ' ').slice(0, 70)))); M(`E3 ${nom}: «Partido libre» no abre la elección de pelotari (a la vista: ${JSON.stringify(hay).slice(0, 300)})`); await foto('3-no-abre'); await ctx.close(); continue; }
     await p.waitForTimeout(1500); await foto('3-elige'); await tapados('«Elige tu pelotari»');
     { const c = await p.evaluate(() => { const L = [...document.querySelectorAll('.lg-root:not(.out) .ep2-mini')], i = L.findIndex(x => x.classList.contains('on')); return { primera: !!L[0]?.classList.contains('mia'), marcada: !!L[i]?.classList.contains('mia'), src: L[0]?.querySelector('img')?.currentSrc || '' }; });
-      caras['tu carta'] = cara(c.src); if (!c.primera) M(`E6 ${nom}: en «Elige tu pelotari», tu carta no es la primera`); if (!veterano && !c.marcada) M(`E6 ${nom}: a quien juega por primera vez no se le marca su pelotari, sino otra carta`); }
+      caras['tu carta'] = cara(c.src); medias['al elegirlo'] = await media('.lg-root:not(.out) .ep2-mini.mia'); if (!c.primera) M(`E6 ${nom}: en «Elige tu pelotari», tu carta no es la primera`); if (!veterano && !c.marcada) M(`E6 ${nom}: a quien juega por primera vez no se le marca su pelotari, sino otra carta`); }
     const elige = await p.evaluate(() => (document.querySelector('.lg-root:not(.out)')?.innerText || '').replace(/\s+/g, ' '));
     if (!/partido libre/i.test(elige)) M(`E3 ${nom}: al elegir pelotari no pone «Partido libre»`);
     await toca('.lg-root:not(.out) [data-a=ok]');
@@ -74,7 +76,8 @@ for (const [nom, vw, vh, tactil] of [['ordenador', 1280, 720, false], ['movil', 
     if (/exhibici/i.test(antes)) M(`E3 ${nom}: antes de jugar, al partido libre se le llama «de exhibición»`);
     if (!/partido libre/i.test(antes)) M(`E3 ${nom}: antes de jugar no pone «Partido libre»`);
 
-    await mira('antes de jugar', '.pel-root .gx-card.azul img');
+    await mira('antes de jugar', '.pel-root .gx-card.azul img'); medias['antes de jugar'] = await media('.pel-root .gx-card.azul'); console.log(`  tu media: ${JSON.stringify(medias)}`);
+    if (Object.values(medias).some(x => !x) || new Set(Object.values(medias)).size > 1) M(`E7 ${nom}: tu media no es la misma en todas partes: ${JSON.stringify(medias)}`);
     // E4: el primer saque
     await toca('.pel-go:not(.alt)');
     try { await p.waitForFunction(() => { const g = window.__game?.pelotaMatch?.game; return !!g && g.phase === 'serveWait' && !document.querySelector('.pel-go:not(.alt)'); }, null, { timeout: 120000, polling: 300 }); } catch (e) { M(`E4 ${nom}: tras «¡A jugar!» el partido no se pone a esperar el saque`); await ctx.close(); continue; }
