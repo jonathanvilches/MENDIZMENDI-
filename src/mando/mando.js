@@ -132,7 +132,12 @@ function cerrarPc() { try { S.dc?.close(); } catch (e) { } try { S.pc?.close(); 
 const S2 = { movil: '', fuerte: false, of: '', respuesta: null, pc: null, dc: null, relevo: false, vivo: 0, ok: false, aviso: null };
 const ultimo2 = new Map();
 function cierra2() { try { S2.dc?.close(); } catch (e) { } try { S2.pc?.close(); } catch (e) { } const estaba = S2.ok; S2.dc = S2.pc = null; S2.relevo = false; S2.ok = false; S2.movil = ''; S2.of = ''; S2.respuesta = null; ultimo2.clear(); mando2(false); if (estaba) S2.aviso?.(false); }
-function listo2() { S2.ok = S2.tuvo = true; mando2(true); envia2({ t: 'hola', lang: isEU() ? 'eu' : 'es', rapido: true, juego: PILOTA ? 'pilota' : 'herriz' }); S.ctx = S.mis = ''; S2.aviso?.(true); pinta(); const u = S.ui; setTimeout(() => { if (u && S.ui === u && S.estado === 'ok' && S2.ok && !S.pide) cierraPanel(); }, 1600); }
+// (LO QUE EL MÓVIL TIENE QUE ENSEÑAR, SEGURO —28 dic 2026; prueba-salto—: si la conexión directa tarda más de 0,7 s, el móvil empieza por el relevo y salta a la directa al
+// abrirse. Lo que iba por el relevo en ese momento, él ya no lo lee, y aquí constaba como enviado: se quedaba conectado y sin un solo botón hasta que cambiara la pantalla. Al
+// abrirse la directa se le saluda y se le dice todo otra vez; y a cada señal suya, cada 2 s, se le contesta con sus botones: si algo se pierde, se arregla solo. Al móvil, lo
+// que ya tiene no le cambia nada)
+const hola = () => ({ t: 'hola', lang: isEU() ? 'eu' : 'es', rapido: true, juego: PILOTA ? 'pilota' : 'herriz' });
+function listo2() { S2.ok = S2.tuvo = true; mando2(true); envia2(hola()); S.ctx = S.mis = ''; S2.aviso?.(true); pinta(); const u = S.ui; setTimeout(() => { if (u && S.ui === u && S.estado === 'ok' && S2.ok && !S.pide) cierraPanel(); }, 1600); }
 const envia2 = (m) => { if (S2.dc?.readyState === 'open') S2.dc.send(JSON.stringify(m)); else if (S2.relevo && S2.movil) S.sig?.send(S2.movil, 'DATA', m, S2.fuerte); };
 function usa2(m) {
   const n = (v) => Math.max(-1, Math.min(1, +v || 0));
@@ -142,7 +147,7 @@ function usa2(m) {
   // (en las ventanas —el final del partido, el menú—, los botones que copia su móvil valen como los del primero: se veían y no hacían nada)
   else if (m.t === 'esp') { const k = 'esp' + m.n; if (typeof m.s === 'number') { if (m.s <= (ultimo2.get(k) ?? -1)) return; ultimo2.set(k, m.s); } usa({ ...m, s: undefined }); }
   else if (m.t === 'cur' || m.t === 'clic' || m.t === 'rueda') usa(m);
-  else if (m.t === 'ping') { envia2({ t: 'pong', n: m.n }); envia2({ t: 'eco', n: performance.now() }); }
+  else if (m.t === 'ping') { envia2({ t: 'pong', n: m.n }); envia2({ t: 'eco', n: performance.now() }); if (S.ctx && S.dice2) envia2(S.dice2); }
   else if (m.t === 'eco' && typeof m.n === 'number') { const l = (performance.now() - m.n) / 2000; if (l >= 0 && l < 1) PAD2.lat += (Math.min(0.3, l) - PAD2.lat) * 0.3; }
 }
 async function oferta2(m, of) {
@@ -152,7 +157,7 @@ async function oferta2(m, of) {
   pc.onicecandidate = (e) => { if (e.candidate && dicho) S.sig?.send(m.src, 'CANDIDATE', { candidate: e.candidate.toJSON() }, m.fuerte); };
   pc.onconnectionstatechange = () => { if (pc === S2.pc && !S2.relevo && ['failed', 'closed', 'disconnected'].includes(pc.connectionState)) cierra2(); };
   pc.ondatachannel = (e) => { const dc = e.channel; if (dc.label === 'rapido') { dc.onmessage = (ev) => { let q; try { q = JSON.parse(ev.data); } catch (er) { return; } if (q?.t === 'ej') usa2(q); }; return; }
-    S2.dc = dc; dc.onopen = () => { const ya = S2.relevo; S2.relevo = false; if (!ya) listo2(); }; dc.onclose = () => { if (dc === S2.dc && !S2.relevo) cierra2(); }; dc.onmessage = (ev) => { let q; try { q = JSON.parse(ev.data); } catch (er) { return; } usa2(q); }; };
+    S2.dc = dc; dc.onopen = () => { const ya = S2.relevo; S2.relevo = false; if (!ya) listo2(); else { envia2(hola()); S.ctx = ''; } }; dc.onclose = () => { if (dc === S2.dc && !S2.relevo) cierra2(); }; dc.onmessage = (ev) => { let q; try { q = JSON.parse(ev.data); } catch (er) { return; } usa2(q); }; };
   await pc.setRemoteDescription(m.payload.sdp);
   for (const k of antes.get(m.src) || []) if (k.fuerte === m.fuerte) { try { await pc.addIceCandidate(k.payload.candidate); } catch (e) { } }
   antes.delete(m.src);
@@ -229,7 +234,7 @@ const rutas = (pc, ms) => new Promise((ok) => {
 function caido() { if (S.estado !== 'ok') return; cerrarPc(); S.estado = S.sig ? 'caido' : 'mal'; pinta(); if (!S.sig) otraVez(); }
 function abre(dc) {
   S.dc = dc;
-  dc.onopen = () => { const ya = S.relevo; S.relevo = false; if (!ya) listo(); else { pareja(); pinta(); } };   // (si ya iba por el saludo, sigue por aquí, más rápido)
+  dc.onopen = () => { const ya = S.relevo; S.relevo = false; if (!ya) listo(); else { envia(hola()); S.ctx = S.mis = ''; pareja(); pinta(); } };   // (si ya iba por el saludo, sigue por aquí, más rápido)
   dc.onclose = () => { if (dc === S.dc && !S.relevo) caido(); };
   dc.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } usa(m); };
 }
@@ -241,7 +246,7 @@ function rapido(dc) { dc.onmessage = (e) => { let m; try { m = JSON.parse(e.data
 // conectado: el panel lo dice, el móvil recibe el idioma y sus botones, y el panel se cierra solo (y sabe que puede abrir
 // el canal rápido: uno de antes no lo conoce). Solo el que estaba abierto al conectar: uno abierto después, para olvidar
 // el móvil, se queda
-function listo() { S.estado = 'ok'; S.tuvo = true; S.ctx = S.mis = ''; ultimo.clear(); if (S.rol2) mando2(true); else mandoMovil(true); S2.aviso?.(true); envia({ t: 'hola', lang: isEU() ? 'eu' : 'es', rapido: true, juego: PILOTA ? 'pilota' : 'herriz' });
+function listo() { S.estado = 'ok'; S.tuvo = true; S.ctx = S.mis = ''; ultimo.clear(); if (S.rol2) mando2(true); else mandoMovil(true); S2.aviso?.(true); envia(hola());
   guardar({ code: S.code, secreto: S.secreto, emparejado: true }); pareja(); pinta(); const u = S.ui; setTimeout(() => { if (u && S.ui === u && S.estado === 'ok' && !S.pide && !(S.enDos && !S.rol2 && !S2.ok)) cierraPanel(); }, 1600); }
 // (el móvil se queda con este ordenador: el código y su secreto, solo por la conexión directa, que va cifrada de punta a
 // punta; si entró con el código a mano, la próxima vez entra directamente, sin pedir permiso)
@@ -295,7 +300,7 @@ function usa(m) {
     if (b) b.click(); else { document.querySelector('#hub [data-s="home"]')?.click(); setTimeout(() => jugar()?.click(), 400); }
   }
   else if (m.t === 'seguir') seguirMision(+m.i);
-  else if (m.t === 'ping') { envia({ t: 'pong', n: m.n }); envia({ t: 'eco', n: performance.now() }); }
+  else if (m.t === 'ping') { envia({ t: 'pong', n: m.n }); envia({ t: 'eco', n: performance.now() }); if (S.ctx && S.dice) envia(S.dice); }
   // (lo que tarda en llegar lo que pulsas en el móvil: la mitad de la ida y vuelta, suavizada. El partido de pelota lo descuenta: pad.js, PAD.lat)
   else if (m.t === 'eco' && typeof m.n === 'number') { const l = (performance.now() - m.n) / 2000; if (l >= 0 && l < 1) PAD.lat += (Math.min(0.3, l) - PAD.lat) * 0.3; }
 }
@@ -317,7 +322,7 @@ setInterval(() => {
     return r;
   };
   const uno = de(S.rol2 && S.dosN ? 2 : 1), dos = de(2), k = JSON.stringify([uno, dos]);
-  if (k !== S.ctx) { S.ctx = k; envia(uno); envia2(dos); }
+  if (k !== S.ctx) { S.ctx = k; S.dice = uno; S.dice2 = dos; envia(uno); envia2(dos); }
   // (y las misiones del pueblo, una vez por segundo, si han cambiado)
   if (++vuelta % 4 === 0) { const m = misMovil() || { t: 'mis', lista: [] }, km = JSON.stringify(m); if (km !== S.mis) { S.mis = km; envia(m); } }
 }, 250);

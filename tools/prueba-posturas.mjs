@@ -105,7 +105,9 @@ async function partida(semilla) {
     // (los golpes de verdad, los que da el juego —28 dic 2026, P23—: quién, con la pelota a qué altura y con cuántos botes. El gesto puede acabar sin golpe, al aire, y entonces la pelota
     // que se mide es una a la que nadie le ha dado)
     const DADO = { you: null, rival: null }; { const st = g.strike; g.strike = function (who, q, aim, req, pow, dry, ...mas) { if (!dry && g.phase === 'rally' && DADO[who] !== undefined) DADO[who] = { cuadro, y: g.ball.p.y, bot: g.rally?.bounces ?? -1 }; return st.call(this, who, q, aim, req, pow, dry, ...mas); }; }
-    while (performance.now() - t0 < seg * 1000 && out.length < N) {
+    // (y hasta tener la muestra de siempre, un golpe por segundo de los pedidos, aunque tarde más: con el ordenador cargado entraban 134 golpes en vez de 230 y faltaba
+    // alguno de los que hacen falta para juzgar —28 dic 2026—)
+    while ((performance.now() - t0 < seg * 1000 || (out.length < seg && performance.now() - t0 < seg * 3000)) && out.length < N) {
       // (los huesos de la escena, al día tras cada paso, como hace el juego al dibujar —26 dic 2026; prueba-ritmo, lo mismo—. __sinMatrices: como antes)
       rt.elapsed += 1 / 60; rt.step(1 / 60, G, rt.input); if (!globalThis.__sinMatrices) G.scene.updateMatrixWorld(); cuadro++; if (Ma.hud?.panelEl) Ma.hud.closePanel?.(); if (Ma.replay) { Ma.endReplay(); continue; }
       grp.localToWorld(o0.set(0, 0, 0)); fz.copy(grp.localToWorld(V().set(0, 0, -1))).sub(o0).normalize();   // (hacia el frontis; el signo, comprobado abajo con la pelota)
@@ -174,7 +176,8 @@ async function pecho() {
     g.contactoEn = (who, h, ...a) => (!dentro && sinCita === who && (h == null || h >= 1) ? null : c0(who, h, ...a));
     // (y como en el juego de verdad, que dibuja cada imagen: los huesos de toda la escena, al día al acabar cada paso. Sin ello, lo que el cuerpo lee al empezar
     // el paso siguiente no es lo que leería jugando)
-    while (performance.now() - t0 < seg * 1000 && out.length < 9) { rt.elapsed += 1 / 60; rt.step(1 / 60, G, rt.input); G.scene.updateMatrixWorld(); if (Ma.hud?.panelEl) Ma.hud.closePanel?.(); if (Ma.replay) { Ma.endReplay(); continue; }
+    // (y hasta tener seis golpes, aunque tarde más: con el ordenador cargado, en los 100 s entraban dos o tres y la prueba fallaba por falta de muestra —28 dic 2026—)
+    while ((performance.now() - t0 < seg * 1000 || (out.length < 6 && performance.now() - t0 < seg * 3000)) && out.length < 9) { rt.elapsed += 1 / 60; rt.step(1 / 60, G, rt.input); G.scene.updateMatrixWorld(); if (Ma.hud?.panelEl) Ma.hud.closePanel?.(); if (Ma.replay) { Ma.endReplay(); continue; }
       const R = g.rally; if (g.phase !== 'rally' || !R) { puesta = null; sinCita = null; continue; }
       { const wT = R.turn === g.side('you') ? 'you' : 'rival', geT = Ma.o[wT].rig.char._ge;
         if (sinCita) { if (sinCita !== wT || inyK !== R.hits) sinCita = null; else { const f = geT?.fase || 'ninguno'; if (f !== 'arma' && f !== 'baja' && !sinMal) sinMal = f; if (--sinN <= 0) { mem.n++; if (sinMal) mem.des.push(`${wT} ${inyN}: pasa a «${sinMal}»`); sinCita = null; } } }
