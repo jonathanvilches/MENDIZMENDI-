@@ -125,7 +125,11 @@ export const caraTuya = () => tuAspectoId();
 export const caraDePerfil = (p) => p.activo ? caraTuya() : aspectoDe(p.aspecto, p.avatar);
 /** ¿Tiene ya su modelo nuevo el pelotari de tu aspecto? */
 export const tuAspectoNuevo = () => !!modeloDeId(tuAspectoId(), 'azul');
+// (LA CARA DEL AMIGO —28 dic 2026—: en un partido a distancia, su nombre va con la cara que él ha elegido, en las cartas y en la cancha. game/townDeportes.js, pelotaAmigo)
+let prestada = null;
+export const prestaCara = (nombre = '', aspecto = '') => { prestada = nombre && aspecto ? { n: clave(nombre), aspecto } : null; };
 function eligeNuevo(color, chica = false, nombre = '', tuyo = false) {
+  if (prestada && !tuyo && clave(nombre) === prestada.n) { const m = modeloDeId(prestada.aspecto, color); if (m) return m; }
   if (tuyo && (!nombre || esTuNombre(nombre))) { const m = modeloDeId(tuAspectoId(), color); if (m) return m; }
   else { const m = nombre && modeloDe(nombre, color); if (m) return m; }
   // (las chicas nuevas siguen paradas: con «En prueba», si te toca una chica o el rival es chica, sale también el chico nuevo,

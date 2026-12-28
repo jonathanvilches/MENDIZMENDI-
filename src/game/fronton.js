@@ -2079,9 +2079,11 @@ export function labritInTown(scene, near) {
 // (los fallos que el partido recoge para no quedarse colgado, también al informe, util/informe.js: si no, en el móvil el
 // partido «se sale solo» sin que se sepa por qué)
 const apunta = (donde, e) => { const l = String(e?.stack || '').split('\n').find(x => /\.js/.test(x))?.trim().slice(0, 140) || ''; (window.__errors ||= []).push(`${donde}: ${e?.message || e}${l ? ' @ ' + l : ''}`.slice(0, 300)); };
+// (contra un amigo, los dos iguales: gana quien juega mejor, no quien lleva más partidos)
+export const IGUALES = { fuerza: 3, agilidad: 3, velocidad: 3 };
 export function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, rivalName, fixedLevel = false, returnTo = null, rivalStats = null, pairs = null, rivalTown = null, comp = null, final = false, youBonus = 0, rivalBonus = 0, stay = false, intro = null, cuatro = false, camara = false, reto = null, retoMejor = 0, yo = null, camp = null, alAcabar = null, rey = false, dos = null } = {}) {
   // (rey: el rey de la pista, pelota/reyPista.js: un tanto por duelo contra una fila de rivales, hasta que alguien junta las coronas)
-  const tBase = target; if (mode === 'match') target = rey ? coronasDe(duracionElegida()) : tantosDe(tBase);   // (la duración elegida: rules.js)
+  const tBase = target; if (mode === 'match') target = dos?.red ? dos.tantos : rey ? coronasDe(duracionElegida()) : tantosDe(tBase);   // (la duración elegida: rules.js)
   if (window.__autoWin) return Promise.resolve({ win: true, you: target, cpu: 0 });
   return new Promise(res => {
     try { fronton.plaza?.(true); } catch (e) { console.warn('plaza', e); }   // (la plaza de pueblo de alrededor, mientras dura el partido)
@@ -2098,7 +2100,8 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     // debutante: cada campeonato que acabas es una temporada más
     const { colors: col0, seasons } = coloresPartido(rivName, level, pairs?.rivalMate?.name, pairs?.partner?.name);
     // (en Herri Pilota, la tuya es la azul y la del rival, la roja: estiloPelotari.js, colorNuevo)
-    const colors = estiloElegido() === 'nuevo' ? (c => ({ ...col0, you: c, rival: c === 'rojo' ? 'azul' : 'rojo' }))(colorNuevo()) : col0;
+    // (contra un amigo a distancia, de azul el que invita y de colorado el invitado: igual en las dos pantallas)
+    const colors = dos?.red ? { ...col0, you: dos.red.sede ? 'azul' : 'rojo', rival: dos.red.sede ? 'rojo' : 'azul' } : estiloElegido() === 'nuevo' ? (c => ({ ...col0, you: c, rival: c === 'rojo' ? 'azul' : 'rojo' }))(colorNuevo()) : col0;
     const MODEL = { azul: 'pelotari', rojo: 'pelotari_rojo' }, youModel = MODEL[colors.you], rivModel = MODEL[colors.rival];
     // (el marcador del frontis: los azules a la izquierda y los colorados a la derecha)
     const marca = (a, b, sa, sb) => (colors.you === 'azul' ? fronton.court.setScore?.(a, b, sa, sb) : fronton.court.setScore?.(b, a, sb, sa));
@@ -2382,7 +2385,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     try { await juecesListos(); } catch (e) { console.warn('jueces', e); }
     if (G.disposed) { fail(new Error('el pueblo se ha rehecho mientras llegaban los jueces')); return; }
     try { jueces = G.pelotaJueces = makeJueces(G, fronton.court); for (const j of jueces) if (j.glb) j.glb.fadeK = 2.2; } catch (e) { console.warn('jueces', e); apunta('jueces', e); }   // (fadeK: sus cambios de gesto, sin brusquedad)
-    const rStats = rivalStats || pelotariStats(rivName, levelTier(level)); rStatsKeep = rStats;
+    const rStats = dos?.red ? { ...IGUALES } : rivalStats || pelotariStats(rivName, levelTier(level)); rStatsKeep = rStats;
     // (EL REY DE LA PISTA: contigo, el rival del frontón y tres más de la plantilla, sin repetir nombre; los que esperan en la fila
     // no están en la cancha: entra cada uno cuando le toca, 'reyCambia')
     const reyRivales = !rey || mode !== 'match' ? null : (() => {
@@ -2391,7 +2394,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       return [{ nombre: rivName, stats: rStats, girl: pelotariGirl(rivName) }, ...otros.slice(0, 3).map(n => ({ nombre: n, stats: pelotariStats(n, levelTier(level)), girl: pelotariGirl(n) }))];
     })();
     try { match = G.pelotaMatch = new PelotaMatch({
-      THREE, court: fronton.court, camera: G.camera, lang: isEU() ? 'eu' : 'es', mode, target, tBase, level, fixedLevel, rivalStats: rStats, dos: !!dos,   // (dos: el uno contra uno; al rival lo lleva otra persona, con el segundo mando)
+      THREE, court: fronton.court, camera: G.camera, lang: isEU() ? 'eu' : 'es', mode, target, tBase, level, fixedLevel, rivalStats: rStats, dos: !!dos, online: dos?.red || null,   // (dos: el uno contra uno; al rival lo lleva otra persona, con el segundo mando)
       tacosSentado: PILOTA_APP ? tacosSentado : null,
       you: { obj: P.obj, sombra: P.blob, name: tuNombre, town: yo?.town || '', animate: animYou, rig, girl: yo ? pelotariGirl(yo.name) : ella },   // (rig: su esqueleto, para el dorsal y la elección de material; pelota/dorsal.js, cestano3d.js)   // (sombra: la redonda de los móviles, que en primera persona se esconde)
       rival: { obj: rival.obj, name: rivName, animate: animRival, rig: red, girl: pelotariGirl(rivName) },
@@ -2416,7 +2419,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       town: (G.def?.name || '').split(' /')[0], youRecord: myRecord(),   // (para las fichas: el pueblo del frontón y lo que has ganado)
       comarca: G.def?.comarca || null,   // (la comarca del pueblo: lo que cuentan los comentaristas de su tierra en la salida; pelota/comenta.js, zona-*)
       // (tus cualidades, las que vas ganando; y cada partido acabado suma experiencia: lo enseña el panel del final)
-      youStats: yo?.stats || tusCualidades(), progreso: (e, st, modo, nivel) => { const g = sumaPartido(e, st, modo, e.reto ? null : { r: [rivName, pairs?.rivalMate?.name].filter(Boolean).map(n => splitName(n).name).join(isEU() ? ' eta ' : ' y '), f: fronton.realNombre || fronton.townName || (G.def?.name || '').split(' /')[0], ...(reyRivales ? { k: 'rey' } : {}) }); if (modo === 'match' && !e.reto) g.misiones = apuntaMisiones(e, st, { nivel: nivel || level, rey: !!reyRivales }); return g; },   // (y las misiones de hoy y los logros: misionesPanel.js)
+      youStats: dos?.red ? { ...IGUALES } : yo?.stats || tusCualidades(), progreso: (e, st, modo, nivel) => { const g = sumaPartido(e, st, modo, e.reto ? null : { r: [rivName, pairs?.rivalMate?.name].filter(Boolean).map(n => splitName(n).name).join(isEU() ? ' eta ' : ' y '), f: fronton.realNombre || fronton.townName || (G.def?.name || '').split(' /')[0], ...(reyRivales ? { k: 'rey' } : {}) }); if (modo === 'match' && !e.reto) g.misiones = apuntaMisiones(e, st, { nivel: nivel || level, rey: !!reyRivales }); return g; },   // (y las misiones de hoy y los logros: misionesPanel.js)
       cond: frontonCond(G, fronton),   // (cómo es el frontón: a cubierto o al aire libre, de piedra, mojado o el Labrit)
       final,   // (la final de un campeonato: su entrada de «Gran final», pelota/granFinal.js)
       camp,   // (el campeonato y la ronda, { kind, ronda }: lo que comentan al empezar; pelota/comenta.js, camp-* y ronda-*)

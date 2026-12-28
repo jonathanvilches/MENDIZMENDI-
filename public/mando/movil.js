@@ -46,7 +46,7 @@ traduce();
 // (cada juego, con su nombre: el que trae el enlace del QR —j=pilota—, el que dice el ordenador al conectar y, al abrir la app sola, el último. 22 dic 2026;
 // el autor: «Hay que desvincular un juego de otro»: abierta desde Herri Pilota, esta página decía «Herrizherri»)
 const JGO = 'herrizherri-mando-juego', NOMBRE = { pilota: 'Herri Pilota', herriz: 'Herriz Herri' };
-function ponJuego(j) { if (!NOMBRE[j]) return; try { localStorage.setItem(JGO, j); } catch (e) { /* sin guardar */ } document.getElementById('jgo').textContent = NOMBRE[j]; document.title = NOMBRE[j] + ' · Mando'; }
+function ponJuego(j) { if (!NOMBRE[j]) return; try { localStorage.setItem(JGO, j); } catch (e) { /* sin guardar */ } document.getElementById('jgo').textContent = NOMBRE[j]; document.documentElement.classList.toggle('hp', j === 'pilota'); document.title = NOMBRE[j] + ' · Mando'; }
 { let j = new URLSearchParams(location.search).get('j'); if (!j) { if (/^#?\w{5}\./.test(location.hash)) j = 'herriz'; else try { j = localStorage.getItem(JGO); } catch (e) { /* sin leer */ } } ponJuego(j); }
 
 // ---------- el saludo: el mismo archivo que usa el ordenador (src/mando/senal.js, publicado al lado de esta página) ----------

@@ -20,6 +20,7 @@ import { isEU } from '../i18n.js';
 import { paginaNueva } from './update.js';
 import { TACTIL } from '../util/tactil.js';
 import { atrasWeb, enPortada, escapeVuelve } from './atras.js';
+import { guardaEnlace, delEnlace } from '../online/enlace.js';
 import { perfiles } from '../util/clave.js';
 import { tuAspectoId } from '../ui/pelotariFig.js';
 
@@ -27,6 +28,8 @@ import { tuAspectoId } from '../ui/pelotariFig.js';
 // (ni en la app de las tiendas: el mando se abre en la web, y una app de tienda no debe mandar a otra parte; tiendas/LEEME.md)
 const MANDO_PC = !TACTIL && !(typeof __AF__ !== 'undefined' && __AF__) && !(typeof __TIENDA__ !== 'undefined' && __TIENDA__);
 export const PILOTA = typeof window !== 'undefined' && (!!window.__PILOTA__ || new URLSearchParams(location.search).get('app') === 'pilota');
+// (EL ENLACE DE UN AMIGO —28 dic 2026; online/enlace.js—: se guarda al abrir; y si se abre otro con el juego ya puesto, se empieza de nuevo, salvo en pleno partido)
+if (PILOTA) { guardaEnlace(); addEventListener('hashchange', () => { if (delEnlace() && !window.__game?.pelotaMatch) location.reload(); }); }
 
 const CSS = `
 /* (por encima del menú de pelota, .lg-root a 30 000, que se monta detrás mientras se ve la portada: con 9000, si el menú acababa

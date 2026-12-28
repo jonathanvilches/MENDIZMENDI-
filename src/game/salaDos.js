@@ -20,7 +20,8 @@ import { abrirMando, segundoMando, rolDos, dosListo, mandosConectados } from '..
 
 // (los dos iconos de la sala, con el trazo de los del partido —ui/iconosTrazo.js: 24×24, blanco, de 2,5 y con las puntas redondas—)
 const ico = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const ICO = {
+export const ICO = {
+  enviar: ico('<path d="M12 15.5V4M7.6 8 12 3.6 16.4 8M5 12.5v6.2c0 .9.7 1.6 1.6 1.6h10.8c.9 0 1.6-.7 1.6-1.6v-6.2"/>'),
   movil: ico('<rect x="7" y="2.8" width="10" height="18.4" rx="2.4"/><path d="M11 17.6h2"/>'),
   dispositivo: ico('<rect x="3" y="4.6" width="18" height="11.6" rx="1.8"/><path d="M8.5 20h7M12 16.4V20"/>'),
   jugar: ico('<path d="M8 5.2v13.6L19 12z" fill="currentColor"/>'),
@@ -97,14 +98,14 @@ const CSS = `
 // (EL NOMBRE, ENTERO Y EN UNA LÍNEA —auditoría del 27 dic 2026: «INVITADO» salía partido en «INVITAD / O»—: si no cabe a su tamaño, baja de letra un paso cada vez
 // (data-f, como ui/encajaNombres.js: lo escrito en el style del elemento, algo del juego lo borra); se mide con un lienzo y con el nombre ya en mayúsculas)
 const lienzo = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null, PASOS_N = [1, 0.8, 0.64, 0.5, 0.4];
-const encajaNombre = (b) => { const caja = b?.parentElement?.clientWidth || 0; if (!lienzo || caja <= 0) return; const antes = b.dataset.f || ''; delete b.dataset.f; const cs = getComputedStyle(b);
+export const encajaNombre = (b) => { const caja = b?.parentElement?.clientWidth || 0; if (!lienzo || caja <= 0) return; const antes = b.dataset.f || ''; delete b.dataset.f; const cs = getComputedStyle(b);
   lienzo.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; const w = lienzo.measureText(b.textContent.toUpperCase()).width * 1.03 + 4; let k = 0; while (k < PASOS_N.length - 1 && w * PASOS_N[k] > caja) k++;
   if (k) b.dataset.f = String(k); return antes !== (b.dataset.f || ''); };
 let puesto = false;
-const css = () => { if (puesto) return; puesto = true; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); };
+export const cssSala = () => { if (puesto) return; puesto = true; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); };
 
 export function salaDos() {
-  css();
+  cssSala();
   const eu = isEU(), T = (es, e) => (eu ? e : es);
   // (quién puede ser el segundo: los otros perfiles del dispositivo y, siempre, un invitado)
   const OTROS = perfiles().filter(p => !p.activo).map(p => ({ k: 'p' + p.id, name: p.nombre || `${T('Perfil', 'Profila')} ${p.id}`, aspecto: caraDePerfil(p), munecas: p.munecas, zapas: p.zapas, suelas: p.suelas }));

@@ -26,11 +26,11 @@
   se pintan y se mandan los toques.
 -->
 <style>
-:root { --fondo: #12052a; --panel: rgba(40, 16, 80, .9); --borde: rgba(201, 178, 255, .35); --rosa: #ff7ac8; --lila: #cbc2e0; --ok: #3ee07a; --aviso: #f2c230; --mal: #ff5d5d; --cta: linear-gradient(100deg, #ff2bd6, #c21cff 55%, #7b2ff7); --m: 16px; }
+:root { --l-txt: Nunito, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --l-rot: 'MZ Cond', Nunito, system-ui, sans-serif; --l-tit: 'MZ Display', 'MZ Cond', Nunito, sans-serif; --fondo: #12052a; --panel: rgba(40, 16, 80, .9); --borde: rgba(201, 178, 255, .35); --rosa: #ff7ac8; --lila: #cbc2e0; --ok: #3ee07a; --aviso: #f2c230; --mal: #ff5d5d; --cta: linear-gradient(100deg, #ff2bd6, #c21cff 55%, #7b2ff7); --m: 16px; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 /* (fija: ni zoom, ni desplazarse, ni la letra que el iPhone agranda en horizontal; movil.js frena además el pellizco) */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-html, body { position: fixed; inset: 0; margin: 0; height: 100%; overflow: hidden; background: radial-gradient(circle at 50% 30%, #3a1680, var(--fondo) 70%); color: #f6f3fc; font-family: Nunito, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-user-select: none; user-select: none; touch-action: none; overscroll-behavior: none; }
+html, body { position: fixed; inset: 0; margin: 0; height: 100%; overflow: hidden; background: radial-gradient(circle at 50% 30%, #3a1680, var(--fondo) 70%); color: #f6f3fc; font-family: var(--l-txt); -webkit-user-select: none; user-select: none; touch-action: none; overscroll-behavior: none; }
 button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
 .hide { display: none !important; }
 img { pointer-events: none; }
@@ -44,7 +44,7 @@ img { pointer-events: none; }
 #conn .nota { margin: 0; color: var(--lila); font-size: 14px; line-height: 1.4; }
 #forma { display: grid; gap: 16px; justify-items: center; width: 100%; }
 #forma label { color: var(--lila); font-size: 16px; line-height: 1.4; }
-#code { width: 100%; max-width: 280px; height: 64px; padding: 0 16px; border-radius: 12px; border: 2px solid rgba(201, 178, 255, .4); background: rgba(255, 255, 255, .08); color: #fff; font: 900 32px/1 Nunito, system-ui, sans-serif; letter-spacing: .3em; text-indent: .3em; text-align: center; text-transform: uppercase; -webkit-user-select: text; user-select: text; }
+#code { width: 100%; max-width: 280px; height: 64px; padding: 0 16px; border-radius: 12px; border: 2px solid rgba(201, 178, 255, .4); background: rgba(255, 255, 255, .08); color: #fff; font: 900 32px/1 var(--l-txt); letter-spacing: .3em; text-indent: .3em; text-align: center; text-transform: uppercase; -webkit-user-select: text; user-select: text; }
 #code:focus { outline: none; border-color: var(--rosa); }
 .big { min-height: 52px; padding: 12px 32px; border: 0; border-radius: 8px; background: var(--cta); color: #fff; font-weight: 900; font-size: 18px; letter-spacing: .04em; text-transform: uppercase; box-shadow: 0 0 18px rgba(255, 43, 214, .45); }
 .big:disabled { opacity: .5; }
@@ -71,6 +71,12 @@ img { pointer-events: none; }
 @font-face { font-family: 'MZ Cond'; font-weight: 100 900; font-display: swap; src: url('fuentes/barlow-condensed-latin-800-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Nunito'; font-weight: 800; font-display: swap; src: url('fuentes/nunito-latin-800-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Nunito'; font-weight: 900; font-display: swap; src: url('fuentes/nunito-latin-900-normal.woff2') format('woff2'); }
+/* (en Herri Pilota, la suya: Saira, la que eligió el autor para el juego —ui/sport.css—. Hasta la 243, aquí seguía la de Herriz Herri. La clase la pone movil.js al saber de qué juego es) */
+@font-face { font-family: 'PL Titular'; font-weight: 100 1000; font-display: swap; src: url('fuentes/saira-condensed-latin-800-normal.woff2') format('woff2'); }
+@font-face { font-family: 'PL Rotulo'; font-weight: 100 1000; font-display: swap; src: url('fuentes/saira-condensed-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'PL Texto'; font-weight: 100 550; font-display: swap; src: url('fuentes/saira-semi-condensed-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'PL Texto'; font-weight: 551 1000; font-display: swap; src: url('fuentes/saira-semi-condensed-latin-700-normal.woff2') format('woff2'); }
+html.hp { --l-txt: 'PL Texto', system-ui, sans-serif; --l-rot: 'PL Rotulo', 'PL Texto', system-ui, sans-serif; --l-tit: 'PL Titular', 'PL Rotulo', system-ui, sans-serif; }
 #pad { position: fixed; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); }
 /* arriba: en qué se está y los botones de sistema, redondos como los de arriba del juego */
 #top { display: flex; align-items: center; gap: 8px; padding: 8px var(--m); min-width: 0; }
@@ -85,7 +91,7 @@ img { pointer-events: none; }
 #qst { flex: 0 1 380px; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 14px 4px 4px; border-radius: 26px; border: 1px solid var(--borde); background: rgba(14, 10, 24, .66); color: #fff; text-align: left; touch-action: manipulation; }
 #qst img { width: 36px; height: 36px; flex: none; }
 #qst span { display: grid; min-width: 0; }
-#qst small { color: var(--rosa); font: 800 12px/1.15 'MZ Cond', Nunito, sans-serif; letter-spacing: .06em; text-transform: uppercase; overflow-wrap: anywhere; }
+#qst small { color: var(--rosa); font: 800 12px/1.15 var(--l-rot); letter-spacing: .06em; text-transform: uppercase; overflow-wrap: anywhere; }
 #qst b { font-size: 14px; font-weight: 800; line-height: 1.2; }
 #qst.down { transform: scale(.97); }
 /* instalar la app: en la pantalla de conectar y, una vez, al conectar */
@@ -105,7 +111,7 @@ img { pointer-events: none; }
 #mis { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 12px; padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: rgba(18, 5, 42, .97); }
 .mis-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .mis-cab small { color: var(--lila); font-size: 13px; font-weight: 800; }
-#misH { margin: 0; font: 800 italic 26px/1.1 'MZ Display', Nunito, sans-serif; text-transform: uppercase; }
+#misH { margin: 0; font: 800 italic 26px/1.1 var(--l-tit); text-transform: uppercase; }
 .mis-bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .12); overflow: hidden; }
 .mis-bar i { display: block; height: 100%; width: 0; background: var(--cta); }
 #misL { list-style: none; margin: 0; padding: 0 0 8px; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 8px; align-content: start; touch-action: pan-y; overscroll-behavior: contain; }
@@ -126,7 +132,7 @@ img { pointer-events: none; }
    era el diseño de antes—; el autor, 15 dic 2026: «falta por cambiar el diseño de la X») */
 /* (los de arriba, como en la pantalla del partido, pelota/hud.js: el velo y el aro fino de su color; 22 dic 2026) */
 .sis { --anillo: #b096ff; position: relative; width: 54px; height: 54px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--anillo) 34%, rgba(14, 6, 34, .56)); border: 2.5px solid var(--anillo); box-shadow: 0 0 6px -1px var(--anillo), inset 0 0 6px -2px var(--anillo); touch-action: none; transition: transform .12s, background .18s; }
-.sis .n { position: absolute; right: -5px; top: -5px; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: #ffc94a; font: 800 13px/1 'MZ Cond', Nunito, sans-serif; font-style: normal; color: #1d0a33; pointer-events: none; }
+.sis .n { position: absolute; right: -5px; top: -5px; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: #ffc94a; font: 800 13px/1 var(--l-rot); font-style: normal; color: #1d0a33; pointer-events: none; }
 .sis .n:empty { display: none; }
 .sis.pedido { --anillo: #ffc63d; background: #ffc63d; }
 .sis.pedido svg { stroke: #1d0a33; filter: none; }
@@ -149,9 +155,9 @@ img { pointer-events: none; }
 #sup.depel .sis:only-child { border-radius: 8px; }
 #sup.depel .sis[data-b="9"] { background: #6d2be0; }
 #sup.depel .sis[data-b="5"] { background: #d4147a; }
-#sup.depel .sis .n { position: static; min-width: 0; height: auto; padding: 0; border-radius: 0; background: none; font: 400 26px/1 'MZ Display', 'MZ Cond', sans-serif; font-style: italic; color: #fff; }
+#sup.depel .sis .n { position: static; min-width: 0; height: auto; padding: 0; border-radius: 0; background: none; font: 400 26px/1 var(--l-tit); font-style: italic; color: #fff; }
 #sup.depel .sis[data-b="3"] { gap: 4px; }
-#sup.depel .sis[data-b="5"] .n { font: 800 18px/1 'MZ Cond', Nunito, sans-serif; font-style: normal; letter-spacing: .04em; text-transform: uppercase; color: #fff; }
+#sup.depel .sis[data-b="5"] .n { font: 800 18px/1 var(--l-rot); font-style: normal; letter-spacing: .04em; text-transform: uppercase; color: #fff; }
 #sup.depel .sis.pedido { background: #58c4ff; }
 #sup.depel .sis.pedido .n { color: #0c051e; }
 #sup.depel .sis.pedido svg { stroke: #0c051e; }
@@ -165,7 +171,7 @@ img { pointer-events: none; }
 #izq, #der { position: relative; min-height: 0; touch-action: none; overflow: hidden; }
 /* la mano izquierda: la palanca del juego. En reposo, el círculo de trazos con las flechas y MOVER; al apoyar el pulgar,
    donde sea de la mitad, el aro con el botón blanco */
-#base { position: absolute; left: 0; top: 0; width: var(--db, 104px); height: var(--db, 104px); border-radius: 50%; border: 1.5px dashed rgba(255, 255, 255, .55); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: 800 13px/1.15 'MZ Cond', Nunito, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .9), 0 0 6px rgba(0, 0, 0, .6); transform: translate(-50%, -50%); pointer-events: none; transition: opacity .2s; }
+#base { position: absolute; left: 0; top: 0; width: var(--db, 104px); height: var(--db, 104px); border-radius: 50%; border: 1.5px dashed rgba(255, 255, 255, .55); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: 800 13px/1.15 var(--l-rot); letter-spacing: .1em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .9), 0 0 6px rgba(0, 0, 0, .6); transform: translate(-50%, -50%); pointer-events: none; transition: opacity .2s; }
 #base svg { width: 36px; height: 36px; }
 #base.activa { opacity: 0; }
 #knob { position: absolute; left: 0; top: 0; width: 124px; height: 124px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .55); background: rgba(28, 11, 58, .3); transform: translate(-50%, -50%); pointer-events: none; }
@@ -185,7 +191,7 @@ img { pointer-events: none; }
    solo con su icono, que ya se entiende (.icono) */
 .cb { background: radial-gradient(circle at 50% 30%, rgba(80, 40, 150, .82), rgba(28, 11, 58, .88)); border: 2.5px solid #fff; box-shadow: 0 0 0 3px rgba(138, 43, 226, .45), 0 5px 0 rgba(10, 4, 24, .55), 0 8px 16px rgba(0, 0, 0, .3); }
 .cb img { width: 42%; height: auto; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .35)); } .cb:is(.solo, .icono) img { width: 56%; }   /* (con nombre, el icono algo menor: el rótulo queda cerca del centro, donde el círculo es más ancho) */
-.cb .nom { font: 900 clamp(11px, calc(var(--d) * .15), 14px)/1 Nunito, system-ui, sans-serif; letter-spacing: .04em; text-shadow: 0 1px 0 #1f1a26; }
+.cb .nom { font: 900 clamp(11px, calc(var(--d) * .15), 14px)/1 var(--l-txt); letter-spacing: .04em; text-shadow: 0 1px 0 #1f1a26; }
 .cb.prim { background: radial-gradient(circle at 50% 30%, #ffc2ec, #ff7ac8 60%, #ff3dbd); box-shadow: 0 0 0 4px rgba(255, 122, 200, .35), 0 5px 0 #8a1c8f, 0 10px 22px rgba(0, 0, 0, .35); }
 .cb.prim .nom { color: #2a0638; text-shadow: 0 1px 0 rgba(255, 255, 255, .6); }
 .cb.on { background: radial-gradient(circle at 50% 30%, #ff9d8a, #ff2e88 70%); box-shadow: 0 0 0 3px rgba(255, 122, 200, .8), 0 5px 0 rgba(120, 30, 10, .6), 0 0 18px rgba(255, 99, 71, .6); }
@@ -193,7 +199,7 @@ img { pointer-events: none; }
 /* · los del fútbol (los de src/futbol/hud.js): aro fino, icono de trazo y nombre en la letra estrecha; TIRO en la esquina,
    PASE a su izquierda, SPRINT encima de TIRO y CAMBIAR en diagonal (apagado con el balón en tus pies); al defender, ROBAR y
    ENTRADA; con el portero, en turquesa */
-.fb { --mm-top: #6551b5; --mm-bottom: #24154a; border: 1.5px solid #f2dcff; background: linear-gradient(155deg, var(--mm-top), var(--mm-bottom)); gap: 4px; font: 800 max(12px, calc(13px * var(--u, 1)))/1 'MZ Cond', Nunito, system-ui, sans-serif; letter-spacing: .04em; text-shadow: 0 1px 2px #090411; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .27), inset 0 -3px 0 rgba(22, 7, 37, .5), 0 3px 0 #12061b, 0 5px 10px rgba(14, 6, 29, .4); }
+.fb { --mm-top: #6551b5; --mm-bottom: #24154a; border: 1.5px solid #f2dcff; background: linear-gradient(155deg, var(--mm-top), var(--mm-bottom)); gap: 4px; font: 800 max(12px, calc(13px * var(--u, 1)))/1 var(--l-rot); letter-spacing: .04em; text-shadow: 0 1px 2px #090411; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .27), inset 0 -3px 0 rgba(22, 7, 37, .5), 0 3px 0 #12061b, 0 5px 10px rgba(14, 6, 29, .4); }
 .fb svg { width: max(20px, calc(24px * var(--u, 1))); height: max(20px, calc(24px * var(--u, 1))); filter: drop-shadow(0 1px 1px rgba(18, 6, 27, .5)); }
 .fb.fb-shoot svg { width: max(24px, calc(28px * var(--u, 1))); height: max(24px, calc(28px * var(--u, 1))); }
 .fb-shoot { --mm-top: #b12bb7; --mm-bottom: #4a1559; border-color: #ffd8fa; }
@@ -208,7 +214,7 @@ img { pointer-events: none; }
    relleno suave de su color y el aro de color, sin el relleno opaco de antes. GOLPE rosa; DEJADA azul; CORTADA, o GLOBO,
    turquesa; ESPRINT dorado (el autor, 19 de noviembre de 2026: «minimalistas y transparentes, con los bordes de color»,
    «que no sean transparentes del todo, porque si no, no se ven» y «diferentes colores para cortada y para dejada») */
-.pel { --anillo: rgba(255, 255, 255, .7); border: 0; font-family: 'MZ Display', 'MZ Cond', Nunito, sans-serif; font-weight: 800; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .7);
+.pel { --anillo: rgba(255, 255, 255, .7); border: 0; font-family: var(--l-tit); font-weight: 800; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .7);
   background: color-mix(in srgb, var(--anillo) 36%, rgba(8, 8, 16, .42)); box-shadow: none; transition: transform .08s, background-color .12s, opacity .2s; }
 .pel::before { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2.5px solid var(--anillo); box-shadow: 0 0 6px -1px var(--anillo), inset 0 0 6px -2px var(--anillo); pointer-events: none; }
 .pel :is(img, svg) { width: 50%; height: auto; }

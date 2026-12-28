@@ -16,6 +16,8 @@
 //       saque al segundo y, con tres golpes de cada uno, el tanto al primero, que saca el siguiente);
 //  D8 · el cuerpo del segundo enseña lo que pulsa quien lo lleva, no lo que haría la máquina: si no pulsa, se coloca pero no pega solo; y si mantiene CORTADA, arma la
 //       cortada (se movía como el de la máquina: armaba un golpe inventado y lo soltaba al llegar la pelota, sin pulsar nada).
+//  D9 · mientras se espera un saque se ve a los dos, saque quien saque: contra la máquina, la cámara le hace un primer plano al rival que saca, que tarda dos segundos;
+//       una persona tarda lo que quiera, y sacaba viéndose de frente, sin ver el frontis (28 dic 2026);
 //  D7 · en la app de las tiendas no hay carta (allí no hay móvil de mando: regla 8); se mira en el código, que es donde se decide.
 // Acaba con «mal []» y «errores []».   URL=http://127.0.0.1:5195 (el juego sin compilar) · FOTOS=carpeta (guarda capturas) · SIN_PARTIDO=1 (solo las pantallas)
 import { chromium } from 'playwright-core'; import fs from 'node:fs';
@@ -121,8 +123,9 @@ for (const [nom, vw, vh, tactil] of [['ordenador', 1280, 720, false], ['movil', 
             if (t === 'you' && g.hittable('you') && !E.c1) { Ma.chargeStart('hit'); E.c1 = 5; } else if (E.c1 && --E.c1 === 0) Ma.chargeEnd('hit'); } }
         else if (g.phase === 'serveWait' && !g.runUp && g.phaseT > 1.2 && vale) { I.stick.x = I.stick.y = 0;
           if (g.serverP() === 'rival') { if (!E.c2) { window.__mando2({ t: 'bt', i: 0, d: 1 }); E.c2 = 8; } else if (--E.c2 === 0) window.__mando2({ t: 'bt', i: 0, d: 0 }); } else { if (!E.c1) { Ma.chargeStart('hit'); E.c1 = 8; } else if (--E.c1 === 0) Ma.chargeEnd('hit'); } }
-        rt.elapsed += 1 / 60; rt.step(1 / 60, G, rt.input); n++; if (Ma.hud?.panelEl) Ma.hud.closePanel?.(); if (Ma.replay) Ma.endReplay(); } catch (e) { E.error = String(e.stack || e).slice(0, 500); break; } }
-      return { n, fase: g.phase, mueve: +Math.hypot(R.x - x0, R.z - z0).toFixed(2), dx: +(R.x - x0).toFixed(2), golpes: { ...E.golpes }, saques: { ...E.saques }, solo: E.solo, miro: E.miro || 0, arma: E.arma, cta: E.cta, error: E.error }; };
+        rt.elapsed += 1 / 60; rt.step(1 / 60, G, rt.input); n++;
+        if (g.phase === 'serveWait' && g.phaseT > 0.6) { const q = E.cam ||= { you: [0, 0], rival: [0, 0] }, c = Ma.cam, ve = (P) => { const v = c.position.clone().set(P.x, 1, P.z); Ma.court.group.localToWorld(v); v.project(c); return Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && v.z < 1; }; c.updateMatrixWorld(); const k = q[g.serverP()]; k[0]++; if (!ve(Y) || !ve(R)) k[1]++; } if (Ma.hud?.panelEl) Ma.hud.closePanel?.(); if (Ma.replay) Ma.endReplay(); } catch (e) { E.error = String(e.stack || e).slice(0, 500); break; } }
+      return { n, fase: g.phase, mueve: +Math.hypot(R.x - x0, R.z - z0).toFixed(2), dx: +(R.x - x0).toFixed(2), golpes: { ...E.golpes }, saques: { ...E.saques }, solo: E.solo, miro: E.miro || 0, arma: E.arma, cta: E.cta, cam: E.cam, error: E.error }; };
     return { dos: [!!Ma.dos, !!g.dos, !!g.hum('rival'), !!g.hum('you')], nombres: Ma.names, modelos: [Ma.o.you.rig.id, Ma.o.rival.rig.id] }; });
   console.log('  partido:', JSON.stringify(ini));
   if (!ini.dos.every(Boolean)) M(`D4 el partido no es de uno contra uno (partido, juego, segundo humano, primero humano): ${JSON.stringify(ini.dos)}`);
@@ -141,6 +144,9 @@ for (const [nom, vw, vh, tactil] of [['ordenador', 1280, 720, false], ['movil', 
   console.log('  D6', JSON.stringify(fin));
   if (!fin || fin.golpes.you < 3 || fin.golpes.rival < 3) M(`D6 jugando los dos, no pegan los dos (primero ${fin?.golpes.you}, segundo ${fin?.golpes.rival})`);
   if (!fin || !fin.saques.you || !fin.saques.rival) M(`D6 jugando los dos, no sacan los dos (primero ${fin?.saques.you}, segundo ${fin?.saques.rival})`);
+  // D9
+  { const K = fin?.cam || {}, y = K.you || [0, 0], r = K.rival || [0, 0]; console.log(`  D9 esperando el saque se ve a los dos: saca el primero ${y[0] - y[1]} de ${y[0]} · saca el segundo ${r[0] - r[1]} de ${r[0]}`);
+    if (r[0] < 10) M(`D9 el segundo no ha llegado a esperar su saque (${r[0]} imágenes)`); for (const [k, q] of [['primero', y], ['segundo', r]]) if (q[1] > q[0] * 0.1) M(`D9 cuando saca el ${k}, la cámara no enseña a los dos (${q[1]} de ${q[0]} imágenes)`); }
   // D8
   { let m = null; for (let k = 0; k < 3; k++) { m = await p.evaluate(() => { const g = window.__game.pelotaMatch.game; if (g.phase === 'serveWait' && g.server !== 'you') { g.server = 'you'; g.toServe(); } return window.__trozo(9000, 'mira'); }); if (m.error || m.miro > 60) break; } if (m.error) errores.push(m.error);
     let c = null; for (let k = 0; k < 3; k++) { c = await p.evaluate(() => { const g = window.__game.pelotaMatch.game; if (g.phase === 'serveWait' && g.server !== 'you') { g.server = 'you'; g.toServe(); } return window.__trozo(9000, 'cortada'); }); if (c.error || Object.values(c.arma || {}).reduce((a, n) => a + n, 0) > 20) break; } if (c.error) errores.push(c.error);

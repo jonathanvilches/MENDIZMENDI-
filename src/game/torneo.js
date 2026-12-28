@@ -1997,6 +1997,8 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
       { a: 'libre', cls: 'cp-libre', fondo: 'libre', figs: pelotariFig(youName, 'azul', 'fig'), tag: 'Amistoso', name: 'Partido libre', fase: `A ${tantosDe(5)} tantos`, contra: 'Mano, parejas o&nbsp;4½' },
       // (EL UNO CONTRA UNO —27 dic 2026; game/salaDos.js—: dos personas, cada una con su mando. Necesita el móvil como mando: en la app de las tiendas no sale)
       PILOTA && !(typeof __TIENDA__ !== 'undefined' && __TIENDA__) ? { a: 'dos', cls: 'cp-libre', fondo: 'libre', figs: pelotariFig(youName, 'azul', 'fig'), tag: isEU() ? 'Bi jokalari' : 'Dos jugadores', name: isEU() ? 'Bat baten aurka' : 'Uno contra uno', fase: `A ${tantosDe(5)} tantos`, contra: isEU() ? 'Bakoitza bere mandoarekin' : 'Cada uno con su&nbsp;mando' } : null,
+      // (CONTRA UN AMIGO, CADA UNO EN SU CASA —28 dic 2026; online/salaAmigo.js—: con un enlace o un código de cinco letras. En la app de las tiendas, todavía no)
+      PILOTA && !(typeof __TIENDA__ !== 'undefined' && __TIENDA__) ? { a: 'amigo', cls: 'cp-libre', fondo: 'libre', figs: pelotariFig(youName, 'azul', 'fig'), tag: 'Online', name: isEU() ? 'Lagun baten aurka' : 'Contra un amigo', fase: isEU() ? `${tantosDe(5)} tantora` : `A ${tantosDe(5)} tantos`, contra: isEU() ? 'Bakoitza bere etxean' : 'Cada uno en su&nbsp;casa' } : null,
       // (EL REY DE LA PISTA, pelota/reyPista.js; el autor, 20 dic 2026: «quiero meter este juego también». El juego de rotación de las
       // escuelas y los frontones de pueblo: un tanto por duelo, el que gana se queda y el que pierde, a la fila)
       { a: 'rey', cls: 'cp-rey', fondo: 'fiestas', figs: pelotariFig(youName, 'azul', 'fig'), tag: isEU() ? 'Txandaka' : 'Por turnos', name: isEU() ? 'Pistako erregea' : 'El rey de la pista', fase: isEU() ? 'Tanto bat norgehiagokako' : 'Un tanto por duelo', contra: isEU() ? 'Irabazlea errege geratzen da' : 'El que gana se queda de&nbsp;rey' },
@@ -2046,7 +2048,7 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     // columnas y los bloques se quedaban pequeños. Ahora el mosaico nunca pasa de seis, en tres columnas: los cinco que más se juegan
     // y «Más juegos», que abre en su sitio otra pantalla con los demás —también Campeonatos—, en grande y en una fila. Con seis o
     // menos, como antes: todos, y si son cinco, Campeonatos para llenar la rejilla)
-    const PRIO = ['circuito', 'libre', 'dos', 'rey', 'retos', 'entrenar', 'pelotaris', 'frontones', 'camara'], pr = (it) => { const i = PRIO.indexOf(it.a); return i < 0 ? 99 : i; };
+    const PRIO = ['circuito', 'libre', 'amigo', 'dos', 'rey', 'retos', 'entrenar', 'pelotaris', 'frontones', 'camara'], pr = (it) => { const i = PRIO.indexOf(it.a); return i < 0 ? 99 : i; };
     modos.sort((x, y) => pr(x) - pr(y));
     // (UN CARRUSEL DE PÁGINAS, NO UN BLOQUE CON LOS DEMÁS DENTRO —21 dic 2026, tarde; el autor: «La opción esa del bloque de más juegos no
     // me gusta nada, es un horror visual», «que sea un carrusel más que en un bloque los tres» y «no quiero que estén los 3 juegos dentro

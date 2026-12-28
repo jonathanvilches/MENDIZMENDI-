@@ -2228,10 +2228,10 @@ export class PelotaGame {
           // pelotas rápidas —cortadas, ganchos—, a mano una décima, se escapaban tocando dos centésimas tarde)
           if (!cola && !camY && !(this.phase === 'servePrep' && this.serverP() === id) && !this.hittable(id) && !this.gracia(id)) {
             const ti = this.idealIn(id), W = (botonViejo() ? SWING_WIN : BOTON_WIN + (mandoY ? MANDO.win : 0)) + 0.06, pronto = ti && ((ti.b != null && ti.b < W) || (ti.v != null && ti.v < W));
-            if (!pronto) { you.swing = 0; you.act = 'swing'; you.actT = 0; (id === 'you' && this.stats.alAire++); this.emit({ type: 'whiff', early: !!ti }); }
+            if (!pronto) { you.swing = 0; you.act = 'swing'; you.actT = 0; (id === 'you' && this.stats.alAire++); this.emit({ type: 'whiff', who: id, early: !!ti }); }
           } }
         // (esperando el saque del otro, también: el gesto, sin pelota)
-        else if (this.phase === 'serveWait' && this.serverP() !== id) { you.act = 'swing'; you.actT = 0; you.cool = 0.36; this.emit({ type: 'whiff', early: true, libre: true }); }
+        else if (this.phase === 'serveWait' && this.serverP() !== id) { you.act = 'swing'; you.actT = 0; you.cool = 0.36; this.emit({ type: 'whiff', who: id, early: true, libre: true }); }
       }
       if (you.swing > 0) {
         you.swingT += dt; you.swing -= dt;
@@ -2251,7 +2251,7 @@ export class PelotaGame {
           if (you.tocaQ && ref != null) this.alInstante(this.clock - ref, dt);
           const TQ = you.tocaQ, q = TQ ? TQ.q : this.quality(id, timing); you.tocaQ = null; if (TQ) timing = TQ.timing;
           this.strike(id, q, you.aim || { x: inp.aimX || 0, y: inp.aimY || 0 }, you.dropReq, you.pow ?? 0.5, false, null, { timing, volea: this.volley(), gancho: (this.esGancho(you.aim, null, !this.autoplay) || (camY && you.ganchoReq)) && !you.dropReq });   // (con la cámara, el gancho lo pides con el barrido de la izquierda hacia la derecha)
-        } else if (you.swing <= 0) { if (you.cola) you.cola = false; else (id === 'you' && this.stats.alAire++), this.emit({ type: 'whiff', early: you.idealAt?.b != null && this.clock < you.idealAt.b }); }
+        } else if (you.swing <= 0) { if (you.cola) you.cola = false; else (id === 'you' && this.stats.alAire++), this.emit({ type: 'whiff', who: id, early: you.idealAt?.b != null && this.clock < you.idealAt.b }); }
       }
   }
   movePlayers(dt, inp) {
