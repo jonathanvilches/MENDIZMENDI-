@@ -2578,7 +2578,7 @@
    "TRINQ_FINAL",
    "TRINQ_JUEGO"
   ],
-  "funciones": 39
+  "funciones": 40
  },
  {
   "fuente": "src/game/content.js",
