@@ -7,6 +7,9 @@
 // en directo todo mientras el personaje está en modo reposo»): entero siempre —sin acercarse a lo que se toca— y vivo: respira, cambia el peso de una
 // pierna a otra con los pies plantados, mira a un lado y a otro y, de vez en cuando, se aprieta los tacos o da un golpe al aire («El de
 // tocarse los tacos o un golpeo», el autor), uno cada vez y con los mismos movimientos del partido.
+// Y AL GIRARLO, NO GIRA ÉL (28 dic; el autor: «vibra un poco cuando lo giramos manualmente»): giran a su alrededor la cámara, las luces y el suelo. En la
+// cancha, un pelotari que gira clava los pies y los va soltando de uno en uno; aquí, girando la figura con el dedo, sus pies se agarraban al suelo y se soltaban en
+// cada imagen, de 1 a 4 cm. Se ve lo mismo y su cuerpo no se entera (tools/prueba-pelotari.mjs, T9. __giraFigura: como antes)
 // Lo que cuida, por el iPhone: un lienzo pequeño, solo mientras la pantalla está abierta; al cambiar de cara se suelta la anterior —si la había traído esta
 // pantalla— y al cerrar se devuelve todo. Si el dispositivo no puede con el 3D, avisa (alFallar) y la pantalla enseña la figura de siempre.
 import * as THREE from 'three';
@@ -84,10 +87,11 @@ export class Pelotari3D {
     const el = this.el = R.domElement; el.className = 'p3d'; el.setAttribute('aria-hidden', 'true'); el.__p3d = this;   // (__p3d: por aquí lo miran las pruebas)
     hueco.appendChild(el);
     const S = this.escena = new THREE.Scene(); this.camara = new THREE.PerspectiveCamera(FOV, 1, 0.1, 40);
+    const sala = this.sala = new THREE.Group(); S.add(sala);   // (lo que gira alrededor de él, con la cámara)
     S.add(new THREE.HemisphereLight('#fff6ec', '#6d5a8c', 0.9));
-    const foco = new THREE.DirectionalLight('#fff3e2', 1.5); foco.position.set(1.8, 3.4, 3.6); S.add(foco, foco.target); foco.target.position.set(0, 0.9, 0);
-    const borde = new THREE.DirectionalLight('#c9a6ff', 1.2); borde.position.set(-2.6, 2.4, -2.8); S.add(borde, borde.target); borde.target.position.set(0, 1, 0);
-    S.add(suelo());
+    const foco = new THREE.DirectionalLight('#fff3e2', 1.5); foco.position.set(1.8, 3.4, 3.6); sala.add(foco, foco.target); foco.target.position.set(0, 0.9, 0);
+    const borde = new THREE.DirectionalLight('#c9a6ff', 1.2); borde.position.set(-2.6, 2.4, -2.8); sala.add(borde, borde.target); borde.target.position.set(0, 1, 0);
+    sala.add(suelo());
     el.addEventListener('webglcontextlost', this._perdido = (e) => { e.preventDefault(); if (this.vivo) { this.suelta(); this.alFallar?.(); } });
     // (se gira con el dedo o con el ratón, y se queda donde se deja)
     el.addEventListener('pointerdown', this._baja = (e) => { this.tocado = true; this.agarre = { x: e.clientX, id: e.pointerId, ms: performance.now() }; this.vel = 0; try { el.setPointerCapture(e.pointerId); } catch (er) { /* sin captura */ } });
@@ -127,7 +131,8 @@ export class Pelotari3D {
     if (w !== this.w || h !== this.h) { this.w = w; this.h = h; this.R.setSize(w, h, false); this.camara.aspect = w / h; }
     // (el giro: con su inercia al soltar; sin tocarlo, un vaivén lento para que se vea que es de bulto)
     if (!this.agarre && this.vel) { this.giro += this.vel * dt; this.vel *= Math.pow(0.02, dt); if (Math.abs(this.vel) < 0.02) this.vel = 0; }
-    if (this.fig) { this.fig.rotation.y = this.giro + (this.tocado || this.quieto ? 0 : Math.sin(this.t * 0.42) * 0.22);
+    const giro = this.giro + (this.tocado || this.quieto ? 0 : Math.sin(this.t * 0.42) * 0.22), gira = globalThis.__giraFigura ? 0 : giro; this.sala.rotation.y = -gira;
+    if (this.fig) { if (globalThis.__giraFigura) this.fig.rotation.y = giro;
       if (this.reposo) { this.reposo.quita(); if ((this.tic -= dt) <= 0) { this.tic = 9 + Math.random() * 5; this.gesto(); } }
       if (this.espera && (this.espera.t -= dt) <= 0) { const n = this.espera.n; this.espera = null; this.rig.char.playOnce(n); }
       this.rig.update(dt, 0, true, 0); const pega = /Full$/.test(this.rig.char.oneShot?.name || ''); this.reposo?.pon(dt, pega);
@@ -135,7 +140,7 @@ export class Pelotari3D {
       const hace = pega || this.espera, quiere = hace ? Math.max(1.12, (GOLPE[0] + GOLPE[1] * Math.sin(this.giro) ** 2) / Math.max(PLANO.ancho, PLANO.alto * this.camara.aspect)) : 1, w = hace ? 9 : 4;
       this.vaLejos += (w * w * (quiere - this.lejos) - 2 * w * this.vaLejos) * dt; this.lejos += this.vaLejos * dt; }
     const tg = Math.tan(FOV * Math.PI / 360), d = this.lejos * Math.max(PLANO.alto / 2 / tg, PLANO.ancho / 2 / (tg * this.camara.aspect));
-    this.camara.position.set(0, PLANO.y + 0.045 * d, d); this.camara.lookAt(0, PLANO.y, 0); this.camara.updateProjectionMatrix();
+    this.camara.position.set(-Math.sin(gira) * d, PLANO.y + 0.045 * d, Math.cos(gira) * d); this.camara.lookAt(0, PLANO.y, 0); this.camara.updateProjectionMatrix();
     if (this.fig) this.R.render(this.escena, this.camara);
   }
   /** Al cerrar: fuera todo, menos el modelo elegido, que es el del próximo partido */

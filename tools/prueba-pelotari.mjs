@@ -9,6 +9,9 @@
 //       muñequera, entera del color: de lo que cambia al pintarla de otro color no queda ni un hueco blanco dentro (con la figura plana de antes, los bordes);
 //  T7 · está en reposo, como en los videojuegos: se mueve —la cadera, más de 2 cm en ocho segundos— con los pies clavados —menos de medio centímetro—, y sus gestos son
 //       apretarse los tacos y un golpe al aire, sin salirse del lienzo;
+//  T9 · AL GIRARLO CON EL DEDO NO VIBRA (28 dic; el autor: «vibra un poco cuando lo giramos manualmente»): girándolo de lado a lado, dentro de su cuerpo ningún hueso
+//       de las piernas ni del tronco da un tirón de más de 1 mm de una imagen a otra (antes, los pies se agarraban al suelo y se soltaban: hasta 42 mm); y al
+//       arrastrar el dedo se ve por el otro lado. SIN=__giraFigura: como antes, tiene que salir MAL;
 //  T8 · al cerrar no queda nada: ni el lienzo, ni la vuelta de dibujo, y los colores del modelo —que es el mismo del partido— como estaban;
 //  T3 · la pantalla cabe: nada se sale de lado, cada cara y cada color miden 44 px o más y, en el móvil tumbado, las cuatro cosas que se eligen están a la vista
 //       sin bajar;
@@ -22,7 +25,7 @@
 //          (con la versión de la altura fija, la franja de tela de debajo del 60 % cogía color; con la de los pesos de los huesos, un palmo de pantalón);
 //       Z4 ni por delante: ningún punto de zapatilla por encima del 90 % de la altura del pie (hasta el 28 dic, en el pie derecho subía en pico hasta el 103 %: la
 //          cuenta tomaba una arruga por el borde del bajo; el autor, con la foto: «No está bien»).
-// Acaba con «mal []» y «errores []».   URL=http://127.0.0.1:5195 (el juego sin compilar) · FOTOS=carpeta (guarda capturas) · SIN_PARTIDO=1 (solo las pantallas) · SOLO=ordenador|tumbado|pie
+// Acaba con «mal []» y «errores []».   URL=http://127.0.0.1:5195 (el juego sin compilar) · FOTOS=carpeta (guarda capturas) · SIN_PARTIDO=1 (solo las pantallas) · SOLO=ordenador|tumbado|pie · SIN=__giraFigura
 import { chromium } from 'playwright-core'; import fs from 'node:fs';
 const URL = process.env.URL || 'http://127.0.0.1:5190', FOTOS = process.env.FOTOS || '', mal = [], errores = [], t0 = Date.now(); if (FOTOS) fs.mkdirSync(FOTOS, { recursive: true });
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -37,6 +40,7 @@ for (const [nom, vw, vh, dedo, k] of [['ordenador', 1280, 720, false, 'ordenador
     localStorage.setItem('herripilota-perfiles', JSON.stringify({ v: 1, activo: 2, lista: [{ id: 1 }, { id: 2 }] }));
     localStorage.setItem('herripilota-perfil-v1', JSON.stringify({ v: 1, name: 'Ane', avatar: 'pelotari', seen: { heroBenat: true, dog: true }, settings: { quality: 'low' } }));
     localStorage.setItem('herripilota-p2-perfil-v1', JSON.stringify({ v: 1, name: 'Jon', avatar: 'pelotari', seen: { heroBenat: true, dog: true }, settings: { quality: 'low' } })); });
+  if (process.env.SIN) await p.addInitScript((k) => { window[k] = 1; }, process.env.SIN);
   const toca = async (sel) => { const h = await p.waitForSelector(sel, { timeout: 20000, state: 'visible' }); await h.scrollIntoViewIfNeeded(); if (dedo) await h.tap(); else await h.click(); };
   const guardado = () => p.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('herripilota-')) o[k] = localStorage.getItem(k); } return o; });
   const marcado = () => p.evaluate(() => ({ cara: document.querySelector('.tp [data-cara][aria-checked=true]')?.dataset.cara || null, mu: document.querySelector('.tp [data-cual=munecas] [aria-checked=true]')?.dataset.col || null, za: document.querySelector('.tp [data-cual=zapas] [aria-checked=true]')?.dataset.col || null,
@@ -70,8 +74,12 @@ for (const [nom, vw, vh, dedo, k] of [['ordenador', 1280, 720, false, 'ordenador
       const hu = {}; v.fig.traverse(o => { if (o.isBone) hu[o.name.replace(/^.*?mixamorig:?/, '')] ??= o; }); const q = v.fig.position.clone(), va = {}; const mide = () => { for (const n of ['Hips', 'LeftFoot', 'RightFoot']) { hu[n].getWorldPosition(q); (va[n] ??= []).push(q.toArray()); } }; for (let i = 0; i < 240; i++) { paso(2, false); mide(); }
       const reposo = Object.fromEntries(Object.entries(va).map(([n, L]) => [n, +(100 * Math.hypot(...[0, 1, 2].map(k => Math.max(...L.map(x => x[k])) - Math.min(...L.map(x => x[k]))))).toFixed(2)]));
       const gestos = []; for (let g = 0; g < 2; g++) { v.gesto(); for (let i = 0; i < 60 && !v.rig.char.oneShot; i++) paso(1, false); const n = v.rig.char.oneShot?.name || ''; const c = [1, 0, 1, 0]; for (let i = 0; i < 12; i++) { paso(9); const d = caja(lee()); c[0] = Math.min(c[0], d[0]); c[1] = Math.max(c[1], d[1]); c[2] = Math.min(c[2], d[2]); c[3] = Math.max(c[3], d[3]); } paso(60, false); gestos.push({ n, c }); }
+      // (y girándolo con el dedo, en reposo: los huesos dentro de su cuerpo)
+      paso(150, false); const hs = Object.entries(hu).filter(([n]) => /^(Hips|Spine|Head|(Left|Right)(UpLeg|Leg|Foot|ToeBase))/.test(n)), LG = []; for (let i = 0; i < 240; i++) { const x = i - i % 2; v.giro = 1.4 * Math.sin(x / 60 * 3.2); paso(1, false); v.fig.updateMatrixWorld(true); const inv = v.fig.matrixWorld.clone().invert(); LG.push(hs.map(([, o]) => q.setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv).toArray())); }
+      let vibra = [0, '']; hs.forEach(([n], j) => { for (let i = 2; i < LG.length; i++) { const d = 1000 * Math.hypot(...[0, 1, 2].map(k => LG[i][j][k] - 2 * LG[i - 1][j][k] + LG[i - 2][j][k])); if (d > vibra[0]) vibra = [+d.toFixed(2), n]; } });
+      v.giro = 0; paso(1, false); const mirada = () => { const c = v.camara.position, f = v.fig.rotation.y; return Math.atan2(c.x, c.z) - f; }, m0 = mirada(), cj = el.getBoundingClientRect(), pt = (t, x) => el.dispatchEvent(new PointerEvent(t, { clientX: cj.left + x, clientY: cj.top + 60, pointerId: 77, bubbles: true })); pt('pointerdown', 20); pt('pointermove', 70); pt('pointermove', 120); paso(1, false); const gira = +(mirada() - m0).toFixed(3); v.agarre = null; v.vel = 0; v.giro = 0;
       window.__u239 = { U, v }; v.R.render = dib; window.requestAnimationFrame = raf; v.ultimo = performance.now(); v.raf = requestAnimationFrame(v._vuelta);
-      return { id: v.id, cuerpo, colores, lados, reposo, gestos, alto: el.clientHeight, rot: [...document.querySelectorAll('.tp-h small')].map(e => e.textContent), nom: document.querySelector('.tp-nom')?.textContent || '' }; });
+      return { id: v.id, cuerpo, colores, lados, reposo, gestos, vibra, gira, alto: el.clientHeight, rot: [...document.querySelectorAll('.tp-h small')].map(e => e.textContent), nom: document.querySelector('.tp-nom')?.textContent || '' }; });
     if (v.id !== 'pelotari_nuevo_chico3' || v.id === figAntes) falla(`T2: el pelotari no ha cambiado a la cara elegida (${figAntes} → ${v.id})`);
     if (v.alto < 280) falla(`T2: el pelotari tiene ${v.alto} px de alto: no se ve`);
     { const [a, b2, c, d] = v.cuerpo; if (a < 0.01 || b2 > 0.99 || c < 0.005 || d > 0.995 || d - c < 0.8) falla(`T2: el cuerpo no se ve entero, o se ve pequeño (de ${c} a ${d} del alto y de ${a} a ${b2} del ancho)`); }
@@ -79,6 +87,7 @@ for (const [nom, vw, vh, dedo, k] of [['ordenador', 1280, 720, false, 'ordenador
     v.lados.forEach((m, i) => { if (m.n < 20 || m.alto < 0.015) falla(`T2: la muñequera ${i ? 'de la derecha' : 'de la izquierda'} no se ve (${JSON.stringify(m)})`); else if (m.blanco > 0.03 * m.n || m.hueco > 0.12 * m.n) falla(`T2: la muñequera ${i ? 'de la derecha' : 'de la izquierda'} no coge entera el color (${JSON.stringify(m)})`); });
     if (v.reposo.Hips < 2 || v.reposo.Hips > 12) falla(`T7: en reposo la cadera se mueve ${v.reposo.Hips} cm en ocho segundos`); if (Math.max(v.reposo.LeftFoot, v.reposo.RightFoot) > 0.5) falla(`T7: en reposo se le van los pies (${v.reposo.LeftFoot} y ${v.reposo.RightFoot} cm)`);
     if (v.gestos.map(g => g.n).sort().join() !== 'HitFull,Tacos') falla(`T7: sus gestos son ${v.gestos.map(g => g.n).join(' y ')}`); for (const g of v.gestos) if (g.c[0] < 0.004 || g.c[1] > 0.996 || g.c[2] < 0.002 || g.c[3] > 0.998) falla(`T7: en «${g.n}» se sale del lienzo (${g.c})`);
+    if (v.vibra[0] > 1) falla(`T9: al girarlo con el dedo le vibra el cuerpo (${v.vibra[1]}, ${v.vibra[0]} mm de una imagen a otra)`); if (Math.abs(v.gira) < 0.8 || Math.abs(v.gira) > 1.3) falla(`T9: arrastrando el dedo 100 px no se gira lo que toca (${v.gira} rad)`); console.log(`${nom}: girándolo, el que más se mueve, ${v.vibra[1]} ${v.vibra[0]} mm; con 100 px, ${v.gira} rad`);
     if (v.rot.join('|') !== 'Unai|Rojo|Amarillo|Negro') falla(`T2: los rótulos no dicen lo elegido: ${v.rot.join('|')}`);
     if (v.nom !== 'Jon') falla(`T2: el nombre que sale es «${v.nom}», no el del que juega`); }
   if (FOTOS) await p.screenshot({ path: `${FOTOS}/pelotari-${nom}-2.png` });
