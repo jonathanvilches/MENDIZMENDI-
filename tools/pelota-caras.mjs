@@ -10,7 +10,7 @@ let n = 0; const mal = [];
 try {
   const T = await S.ssrLoadModule('/src/game/torneo.js'), E = await S.ssrLoadModule('/src/pelota/estiloPelotari.js'), { ESTRELLAS } = await S.ssrLoadModule('/src/data/estrellas.js');
   const ctx = { comarca: 'navarra', comarcaName: 'Navarra', towns: [{ id: 'leitza', name: 'Leitza' }] }, yo = { name: 'Ane', town: 'Leitza' };
-  E.ponEstilo('nuevo'); if (E.caraDe('Iker Garaioa', true) !== E.caraDe('Unai')) mal.push('la prueba no reconoce la cara de un pelotari estrella');
+  if (E.caraDe('Iker Garaioa', true) !== E.caraDe('Unai')) mal.push('la prueba no reconoce la cara de un pelotari estrella');
   for (const tipo of ['parejas', 'mano', 'cuatro']) for (const e of ESTRELLAS) for (let i = 0; i < 6; i++) {
     if (!i) localStorage.removeItem('herrizherri-torneo-v1');
     const X = T.torneo(yo, ctx, true, tipo); X.done = true; T.ponPelotari(X, { name: e.name, town: e.town, lv: 3, estrella: e.id }, yo); n++;
