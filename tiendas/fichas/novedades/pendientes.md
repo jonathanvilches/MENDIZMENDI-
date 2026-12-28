@@ -65,3 +65,7 @@ antes ya va dentro.
 - (publicación 240) Personalizar tu pelotari, a mano: arriba a la derecha, con tu cara, desde la portada, el menú y al elegir pelotari. En el menú, junto a tu media: al tocarlo, tu pelotari, cómo vas, tus golpes y tus partidos, todo en la misma pantalla. Y si le cambias la cara a mitad de un campeonato, sigues tú, con la nueva.
 - (publicación 240) El partido, más claro: marcadores, avisos y botones con un mismo dibujo, la velocidad de cada saque bien a la vista y, en las repeticiones, la pelota en la mano en cada golpe.
 - (publicación 240) El móvil como mando, más seguro: aunque la wifi vaya lenta, sus botones salen siempre.
+- (publicación 241) Campeonatos: en cada ronda ves en qué frontón te toca jugar y cómo es. Los cubiertos de los 30 pueblos, cada uno con su imagen.
+- (publicación 241) El partido, más fluido: sin los tirones pequeños al sacar, al pegar y al acabar cada tanto.
+- (publicación 241) Al girar a tu pelotari con el dedo, ya no vibra.
+- (publicación 241) El reloj y los descansos que te quedan, juntos en un mismo bloque, en la pantalla y en el mando.
