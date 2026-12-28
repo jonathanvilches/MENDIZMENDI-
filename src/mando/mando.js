@@ -8,7 +8,7 @@
 import { senal, ICE, SENAL_PRUEBA, SIN_P2P, CAMINOS, nuevoSecreto } from './senal.js';
 import { PAD, PAD2, mandoMovil, botonMovil, palancaMovil, vigilaMovil, palanca2, boton2, mando2 } from './pad.js';
 import { ctxActual, ctxMovil, misMovil, seguirMision } from './contextos.js';
-import { mueve, clic, rueda, pulsar } from './cursor.js';
+import { mueve, clic, rueda, pulsar, aLaVista } from './cursor.js';
 import { isEU } from '../i18n.js';
 import { el } from '../util/html.js';
 import { PILOTA } from '../web/pilota.js';
@@ -287,8 +287,10 @@ function usa(m) {
     else {   // (la repetición de uno que ya está apretado solo dice que sigue)
       // (EL BOTÓN QUE SE VE EN EL MÓVIL, NO EL QUE OCUPE AHORA SU NÚMERO —auditoría del 27 dic 2026—: si en la pantalla salía uno nuevo justo antes del toque —«Compartir»,
       // que tarda un segundo en el final del partido—, los números se corrían y «Revancha» pulsaba «Compartir». El móvil dice también su nombre: k)
-      const E = ctxActual().esp, es = (x) => x && (m.k == null || (x.r || x.t) === m.k), b = (es(E[m.n]) ? E[m.n] : E.find(es))?.el, a = apretados.get(m.n);
-      if (a && a.b === b) a.t = performance.now();
+      const E = ctxActual().esp, es = (x) => x && (m.k == null || (x.r || x.t) === m.k) && (m.g == null || (x.g || '') === m.g), q = es(E[m.n]) ? E[m.n] : E.find(es), b = q?.el, a = apretados.get(m.n);
+      if (PILOTA && b && !(a && a.b === b)) aLaVista(b);
+      if (q?.haz) { if (!a) { apretados.set(m.n, { b: null, t: performance.now() }); q.haz(m.v); } else a.t = performance.now(); }   // (el volumen, que sube o baja un punto; o el nombre que se ha escrito en el móvil)
+      else if (a && a.b === b) a.t = performance.now();
       else { if (a) sueltaEsp(m.n); if (b) { apretados.set(m.n, { b, t: performance.now() }); pulsar(b, true); } }
     }
   }
@@ -362,7 +364,8 @@ for (const e of ['online', 'offline']) globalThis.addEventListener?.(e, () => { 
 function cierraPanel() { S.ui?.remove(); S.ui = null; removeEventListener('keydown', teclas, true); }
 /** Cierra la pregunta «¿Juegas con el móvil de mando?» si sigue abierta (al entrar al menú desde la portada: nunca se queda encima del menú). */
 export function cierraOferta() { if (S.ui?.classList.contains('mnd-of')) cierraPanel(); }
-const teclas = (e) => { if (e.key === 'Escape' && e.isTrusted) { e.stopImmediatePropagation(); cierraPanel(); } };
+// (y con el «Atrás» del mando: era el único sitio donde no hacía nada. 28 dic 2026)
+const teclas = (e) => { if (e.key === 'Escape' && (e.isTrusted || PILOTA)) { e.stopImmediatePropagation(); cierraPanel(); } };
 const faltaTx = () => { const n = S.falta === '-' ? '' : S.falta.replace(/[<>&"]/g, ''); return isEU() ? (n ? `Mugikorra eten da: ${n}` : 'Zure mugikorra eten da') : n ? `Se ha cortado el móvil de ${n}` : 'Se ha cortado tu móvil'; };
 /** Abre el panel del mando en el móvil (y prepara el código si aún no lo hay). */
 export function abrirMando() {
@@ -447,4 +450,4 @@ export function terminar() {
   if (S.pill) S.pill.hidden = true; pinta(); cierraPanel();
 }
 // (para las pruebas: el código y el estado)
-window.__mando = { get code() { return S.code; }, get estado() { return S.estado; }, get url() { return urlMando(); }, get pide() { return !!S.pide; }, get ctx() { return ctxMovil(); }, abrir: abrirMando, prueba(m) { if (m === true || m === false) return mandoMovil(m); usa(m); } };
+window.__mando = { get code() { return S.code; }, get estado() { return S.estado; }, get url() { return urlMando(); }, get pide() { return !!S.pide; }, get ctx() { return ctxMovil(); }, get esp() { return ctxActual().esp; }, abrir: abrirMando, prueba(m) { if (m === true || m === false) return mandoMovil(m); usa(m); } };

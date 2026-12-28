@@ -8,6 +8,19 @@ const alto = (e) => e.getClientRects().length > 0;
 export const enPortada = () => !!portada() && !ventanaEncima() && ![...document.querySelectorAll('#dialog, .pfx, .mnd-ov')].some(alto);
 export const tecla = (key) => { for (const t of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(t, { key, code: key, bubbles: true, cancelable: true })); };
 
+// LAS PANTALLAS QUE NO ATENDÍAN A ESCAPE (28 dic 2026; lo encontró tools/prueba-mandotodo.mjs, el juego entero con el móvil de mando): «El Circuito»
+// tiene su botón de volver y nadie le había puesto la tecla: ni Escape, ni «atrás» del móvil, ni el del mando salían de ella. En vez de ponérsela solo a esa, aquí, para todas: si al
+// acabar la tecla nadie la ha usado y la ventana de encima sigue siendo la misma, se pulsa su botón de volver
+let conEscape = false;
+export function escapeVuelve() {
+  if (conEscape || typeof addEventListener === 'undefined') return; conEscape = true; let antes = null;
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') antes = ventanaEncima(); }, true);
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.defaultPrevented || !antes || ventanaEncima() !== antes || [...document.querySelectorAll('#dialog, .pfx, .mnd-ov')].some(alto)) return;
+    const b = antes.querySelector('.pt-atras'); if (b && !b.disabled && alto(b)) { e.preventDefault(); b.click(); }
+  });
+}
+
 // En la web, el navegador solo sabe ir a la página de antes. Así que se le ponen delante unas páginas de mentira —la misma, con su cuenta en history.state—: cada «atrás»
 // gasta una y avisa (popstate), y al siguiente toque se reponen. Son tres, y no una, porque Chrome se salta las que se ponen sin que nadie haya tocado la pantalla: así
 // valen también tres «atrás» seguidos (Ajustes, menú, portada).

@@ -22,10 +22,13 @@ export function mueve(dx, dy) {
   const t = document.elementFromPoint(x, y); if (t) t.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: x, clientY: y, pointerType: 'mouse', pointerId: 77 }));
 }
 // lo que hace un dedo al tocar: apoyar, levantar y, al levantar, el clic
+// (EL CLIC, CON SU CUENTA —detail: 1—, COMO EL DE UN RATÓN. 28 dic 2026; el autor, con el móvil de mando: «algunos botones del mando no funcionaban. Tenía que recurrir al
+// cursor del ordenador»: el nuestro llegaba con la cuenta a cero, que es la de un clic hecho desde el código, y en las ventanas del partido —util/tap.js, que ya había
+// atendido el toque— valía por otro más: cada botón se pulsaba dos veces. «Cámara dinámica» se encendía y se apagaba en el mismo toque, y «a cuántos tantos» saltaba uno)
 function toca(t, cx, cy, down) {
   const o = { bubbles: true, cancelable: true, composed: true, clientX: cx, clientY: cy, pointerId: 77, pointerType: 'mouse', isPrimary: true, button: 0, buttons: down ? 1 : 0 };
   if (down) { t.dispatchEvent(new PointerEvent('pointerdown', o)); t.dispatchEvent(new MouseEvent('mousedown', o)); }
-  else { t.dispatchEvent(new PointerEvent('pointerup', o)); t.dispatchEvent(new MouseEvent('mouseup', o)); t.dispatchEvent(new MouseEvent('click', o)); }
+  else { t.dispatchEvent(new PointerEvent('pointerup', o)); t.dispatchEvent(new MouseEvent('mouseup', o)); t.dispatchEvent(new MouseEvent('click', { ...o, detail: 1 })); }
 }
 /** Pulsa lo que hay debajo de la flecha (apoyar y levantar). */
 export function clic() { const t = document.elementFromPoint(x, y); if (!t) return; toca(t, x, y, true); toca(t, x, y, false); if (/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)) t.focus(); }
@@ -33,6 +36,14 @@ export function clic() { const t = document.elementFromPoint(x, y); if (!t) retu
 export function pulsar(b, down) {
   if (!b?.isConnected) return;
   const r = b.getBoundingClientRect(); toca(b, r.left + r.width / 2, r.top + r.height / 2, down);
+}
+/** Trae a la vista un botón que se ha quedado fuera, en una fila o en una lista que se desplaza: el móvil los enseña todos, también los que en la pantalla no caben. */
+export function aLaVista(b) {
+  for (let c = b?.parentElement; c && c !== document.body; c = c.parentElement) {
+    const s = getComputedStyle(c), q = c.getBoundingClientRect(), r = b.getBoundingClientRect();
+    if (/(auto|scroll)/.test(s.overflowX) && c.scrollWidth > c.clientWidth + 1 && (r.left < q.left || r.right > q.right)) c.scrollBy(r.left + r.width / 2 - q.left - q.width / 2, 0);
+    if (/(auto|scroll)/.test(s.overflowY) && c.scrollHeight > c.clientHeight + 1 && (r.top < q.top || r.bottom > q.bottom)) c.scrollBy(0, r.top + r.height / 2 - q.top - q.height / 2);
+  }
 }
 /** Desplaza la lista que hay debajo de la flecha (dos dedos en el móvil). */
 export function rueda(dy) {

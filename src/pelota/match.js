@@ -2204,8 +2204,8 @@ export class PelotaMatch {
         if (k === 'l') this.chargeStart('cut');
         if (k === 'escape') {
           // (con una ventana abierta, Esc es su salida: cerrar «Más opciones», la X, «Ahora no», «No» o «Volver»; antes no
-          // hacía nada y no se podía salir sin ratón)
-          if (hud.panelEl) { for (const s of ['[data-pel-back]', '[data-mat-x]', '[data-pel-x]', '[data-pel-no]', '[data-pel-cont]']) { const x = hud.panelEl.querySelector(s); if (x && x.offsetParent) { x.click(); break; } } return; }
+          // hacía nada y no se podía salir sin ratón. Y las que solo tienen su X —«Cómo se golpea»—, también: ni Esc ni «Atrás» en el móvil la cerraban. 28 dic 2026)
+          if (hud.panelEl) { for (const s of ['[data-pel-back]', '[data-mat-x]', '[data-pel-x]', '[data-pel-no]', '[data-pel-cont]', ...(estiloElegido() === 'nuevo' ? ['.pz-x'] : [])]) { const x = hud.panelEl.querySelector(s); if (x && x.offsetParent) { x.click(); break; } } return; }
           if (this.finalOn || this.charlaOn) return; hud.abreMenu(!hud.menuEl.classList.contains('on')); }   // (el menú, como la pausa; no mientras te habla tu botillero, que se quedaba abierto y escondido detrás de la charla)
       }
       if (!down && I.keys[k]) { if (k === ' ' || k === 'j' || k === 'e' || k === 'enter') this.chargeEnd('hit'); if (k === 'l') this.chargeEnd('cut'); if (k === 'k') this.chargeEnd('drop'); }

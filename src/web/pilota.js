@@ -19,7 +19,7 @@ import { offer, openInstall } from './install.js';
 import { isEU } from '../i18n.js';
 import { paginaNueva } from './update.js';
 import { TACTIL } from '../util/tactil.js';
-import { atrasWeb, enPortada } from './atras.js';
+import { atrasWeb, enPortada, escapeVuelve } from './atras.js';
 import { perfiles } from '../util/clave.js';
 import { tuAspectoId } from '../ui/pelotariFig.js';
 
@@ -140,6 +140,7 @@ const CSS = `
 // con el botón ya en «Preparando…» y yéndose sola en cuanto el frontón está listo; src/main.js, aPilota)
 export function pilotaInicio({ listo = Promise.resolve(), jugar = null, carga = false } = {}) {
   document.title = 'Herri Pilota';
+  escapeVuelve();
   if (typeof __TIENDA__ === 'undefined' || !__TIENDA__) atrasWeb();   // (el botón «atrás» del móvil: cierra lo de encima, y no se sale del juego; web/atras.js)
   document.getElementById('hp-inicio')?.remove();
   if (!document.getElementById('hp-css')) { const st = document.createElement('style'); st.id = 'hp-css'; st.textContent = CSS; document.head.appendChild(st); }

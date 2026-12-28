@@ -75,6 +75,7 @@ function trozos(n, L, ac) {
   }
 }
 function rotulo(b) {
+  if (b.dataset.movil) return b.dataset.movil;   // (un botón que en la pantalla se entiende por su dibujo —la cara de tu pelotari— y en el móvil, solo con sus palabras, no: ahí se llama así)
   const L = [], ac = { t: '', f: false }; trozos(b, L, ac); L.push(ac);
   // (sin el número de delante de las respuestas, que va en su propia etiqueta, ni los trozos que son solo signos)
   const P = L.map(x => ({ t: x.t.replace(/\s+/g, ' ').trim(), f: x.f })).filter(x => x.t && !/^[\d\s.,;:·•()–-]*$/.test(x.t));
@@ -88,6 +89,7 @@ const PRIM = '.primary, .go, [data-go], [data-ok], .pel-go:not(.alt)';
 /** Los botones que se ven en una ventana, para copiarlos en el móvil (como mucho 10, el de cerrar al final). Si hay más,
  *  se quedan siempre el principal y el de cerrar: en «Elige a tu perro», con ocho razas, ¡Este! se quedaba fuera. */
 function botones(root) {
+  if (PILOTA) return todos(root);
   const L = [], seen = new Set();
   for (const b of root.querySelectorAll('button, [role=button]')) {
     if (!vis(b) || b.disabled || b.closest('details:not([open]) > :not(summary)')) continue;
@@ -100,6 +102,32 @@ function botones(root) {
   const sale = resto.filter(x => fijos.includes(x) || otros.includes(x)).concat(cierra ? [cierra] : []);
   for (const x of sale) { x.r = rotulo(x.el); x.on = x.el.matches('.on, .sel, [aria-pressed=true], [aria-selected=true], [aria-checked=true]'); }
   return sale;
+}
+// HERRI PILOTA ENTERO, CON EL MANDO —28 dic 2026; el autor: «jugando… con el móvil me he dado cuenta que algunos botones del mando no funcionaban. Tenía que recurrir al cursor
+// del ordenador»—. El móvil copiaba diez botones como mucho y se saltaba los que se llaman igual: en el menú faltaban «Partido libre», «Uno contra uno», «El rey de la pista»,
+// «Entreno»…; al elegir pelotari salían siete de cuarenta, y de los colores de «Tu pelotari», ninguno. Y lo que no es un botón —los interruptores, las opciones y el volumen de
+// Ajustes, el nombre de un perfil—, nunca. Aquí van todos, en el orden de la pantalla: el principal, el primero; el de volver, el último. Lo vigila tools/prueba-mandotodo.mjs
+//   { el, t, r: cómo se llama, g: el título de su grupo —«Color de la suela»—, on: puesto, c: bloqueado, haz: lo que hace si no es un toque, v: lo escrito, si se escribe }
+const DE_PASO = '[class*=flecha], [type=hidden], [type=file]';   // (las flechas de pasar la fila sobran: en el móvil está la fila entera)
+// (una ventana que aparece poco a poco empieza transparente: ya es la suya. Contándola por escondida, cada toque en «Tantos», que la vuelve a pintar, dejaba el móvil sin un solo
+// botón un momento, con la lista otra vez al principio)
+const apareciendo = (e) => { for (let n = e; n && n !== document.body; n = n.parentElement) if (+getComputedStyle(n).opacity < 0.02) return !!n.getAnimations?.().some(a => (a.effect?.getComputedTiming?.().progress ?? 0) < 0.5 && a.playState !== 'finished'); return false; };
+const seToca = (e) => vis(e) && (!e.checkVisibility || e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) || (e.checkVisibility({ checkVisibilityCSS: true }) && apareciendo(e))) && getComputedStyle(e).pointerEvents !== 'none';
+const avisa = (e) => { for (const t of ['input', 'change']) e.dispatchEvent(new Event(t, { bubbles: true })); };
+function todos(root) {
+  const L = [];
+  for (const el of root.querySelectorAll('button, [role=button], summary, input')) {
+    if (el.disabled || el.matches(DE_PASO) || el.closest('details:not([open]) > :not(summary)')) continue;
+    const campo = el.tagName === 'INPUT', caja = campo ? el.closest('label') || el : el; if (!seToca(caja)) continue;
+    const g = el.closest('[role=radiogroup], [role=group]')?.getAttribute('aria-label') || '', r = campo && caja === el ? el.getAttribute('aria-label') || el.placeholder || '' : rotulo(caja), t = campo ? r : nombre(el); if (!r) continue;
+    if (el.type === 'range') { const paso = (s) => () => { const a = +el.min || 0, z = +el.max || 1; el.value = String(Math.max(a, Math.min(z, +el.value + s * (z - a) / 10))); avisa(el); }; L.push({ el, t: r + ' −', r: r + ' −', g, haz: paso(-1) }, { el, t: r + ' +', r: r + ' +', g, haz: paso(1) }); continue; }
+    if (campo && !/^(checkbox|radio)$/.test(el.type)) { L.push({ el, t: r, r, g, v: el.value, haz: (v) => { if (typeof v !== 'string') return; el.value = v.slice(0, el.maxLength > 0 ? el.maxLength : 40); avisa(el); } }); continue; }
+    L.push({ el, t, r, g, on: campo ? el.checked : el.matches('.on, .sel, [aria-pressed=true], [aria-selected=true], [aria-checked=true]'), c: el.matches('.cerrada, [aria-disabled=true]') });
+  }
+  // (dos seguidos con el mismo nombre y en el mismo grupo, uno dentro del otro o los dos de lo mismo: uno basta)
+  const S = L.filter((x, i) => !L.some((y, j) => j < i && y.r === x.r && y.g === x.g && (y.el.contains(x.el) || (y.t === x.t && !x.g && !x.haz))));
+  const cierra = S.filter(x => CERRAR.test(x.t)).pop(), prim = S.find(x => x !== cierra && x.el.matches(PRIM));
+  return [...(prim ? [prim] : []), ...S.filter(x => x !== prim && x !== cierra), ...(cierra ? [cierra] : [])];
 }
 function fijo(m, extra = {}) { const F = FIJOS[m]; return { m, tit: F.tit, pal: F.pal || '', mira: !!F.mira, tac: false, nativo: !!F.nativo, b: F.b, fijo: F.fijo || [], der: F.der || [], arriba: F.arriba || [], estilo: F.estilo || '', esp: [], ...extra }; }
 function espejo(m, root, tit) {
@@ -138,9 +166,11 @@ function calcula() {
   // botones y, mientras se prepara algo, un mando vacío con su nombre: los botones del pueblo, nunca)
   // (y con Ajustes o los perfiles abiertos encima de la portada, esos: el mando seguía enseñando los botones de la portada, tapada. 28 dic 2026)
   const hp = PILOTA && document.getElementById('hp-inicio');
-  if (hp && !hp.classList.contains('sale') && vis(hp)) { const ve = ventanaEncima(), enc = tops.filter(x => { const L = x.closest('.lg-root'); return x !== hp && (!L || L === ve); }).pop(); return enc && !enc.closest('#hp-inicio') ? espejo('ventana', enc) : espejo('ventana', hp, 'Herri Pilota'); }
+  if (hp && !hp.classList.contains('sale') && vis(hp)) { const ve = ventanaEncima(), enc = tops.filter(x => { const L = x.closest('.lg-root'); return x !== hp && (!L || L === ve); }).pop(); return enc && !enc.closest('#hp-inicio') ? espejo('ventana', enc) : { ...espejo('ventana', hp, 'Herri Pilota'), b: {} }; }   // (en la portada no hay adónde volver: sin «Atrás»)
   const top = tops[tops.length - 1];
   if (fb && !(top && (top.matches('.fb-panel, .lg-root, .tn-root') || top.closest('.fb-panel')))) return futbolVivo(fijo('futbol'));
+  // (el sorteo del saque: «Lanzar la chapa», con su nombre; salían los botones de golpear, y casi ninguno hacía nada)
+  if (pel) { const s = pel.querySelector('.pel-toss:not(.aire):not(.out)'); if (vis(s)) return { ...espejo('ventana', s, s.getAttribute('aria-label') || ''), b: {} }; }
   if (pel && !(top && (top.matches('.pel-panel, .pfx, .pm-hoja') || top.closest('.pel-panel')))) return pel.classList.contains('pk-hud') ? fijo('pasaka') : pelotaViva(fijo('pelota'));
   // (la ventana de pausa del partido, con sus filas copiadas: Continuar, la cámara, las fichas y salir)
   if (top?.matches('.pm-hoja')) return espejo('ventana', top.querySelector('.pz-panel') || top, 'Pausa');
@@ -163,7 +193,7 @@ let C = null, t = 0;
 export function ctxActual() { const n = performance.now(); if (!C || n - t > 200) { C = calcula(); t = n; } return C; }
 /** Lo que se le cuenta al móvil: los nombres de los botones, sin las teclas ni los elementos de la página. */
 export function ctxMovil(c = ctxActual()) {
-  return { t: 'ctx', m: c.m, tit: c.tit, pal: c.pal, mira: c.mira, tac: c.tac, fijo: c.fijo, der: c.der || [], arriba: c.arriba || [], estilo: c.estilo || '', modo: c.modo || '', esq: c.esq || '', jugar: !!c.jugar, b: Object.fromEntries(Object.entries(c.b).map(([i, [n]]) => [i, n])), ic: Object.fromEntries(Object.entries(c.b).filter(([, x]) => x[2]).map(([i, x]) => [i, x[2]])), esp: c.esp.map(x => ({ t: x.r || x.t, on: !!x.on, p: x === c.prim })), n: c.n || {}, on: c.on || {} };
+  return { t: 'ctx', m: c.m, tit: c.tit, pal: c.pal, mira: c.mira, tac: c.tac, fijo: c.fijo, der: c.der || [], arriba: c.arriba || [], estilo: c.estilo || '', modo: c.modo || '', esq: c.esq || '', jugar: !!c.jugar, b: Object.fromEntries(Object.entries(c.b).map(([i, [n]]) => [i, n])), ic: Object.fromEntries(Object.entries(c.b).filter(([, x]) => x[2]).map(([i, x]) => [i, x[2]])), esp: c.esp.map(x => ({ t: x.r || x.t, on: !!x.on, p: x === c.prim, g: x.g || undefined, c: x.c || undefined, v: x.v })), n: c.n || {}, on: c.on || {} };
 }
 /** Las misiones del pueblo, para el móvil (como el cuaderno del juego): cuántas van, la que sigues con todos sus pasos y
  *  las demás con el siguiente; null fuera de un pueblo. Los textos, ya en el idioma del juego. */

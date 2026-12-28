@@ -234,6 +234,19 @@ img { pointer-events: none; }
 #esp button.on { border: 2px solid var(--rosa); box-shadow: 0 0 0 2px rgba(255, 122, 200, .35); }
 #esp button.cierra { background: rgba(255, 255, 255, .04); }
 #esp button.down { transform: scale(.97); filter: brightness(1.2); }
+/* la lista larga: se desplaza con el dedo; el principal, siempre arriba; cada grupo, con su título */
+#esp.larga { grid-auto-rows: auto; align-content: start; padding-bottom: 28px; scrollbar-width: none; -webkit-mask: linear-gradient(#000 calc(100% - 34px), transparent); mask: linear-gradient(#000 calc(100% - 34px), transparent); }
+#esp.larga::-webkit-scrollbar { display: none; }
+#esp.larga button { touch-action: pan-y; min-height: 48px; }
+#esp.larga button.prim { grid-column: 1 / -1; position: sticky; top: 0; z-index: 1; min-height: 52px; box-shadow: 0 6px 14px rgba(12, 5, 30, .6); }
+#esp.larga button.cierra, #esp.larga button.campo { grid-column: 1 / -1; }
+#esp.larga small { grid-column: 1 / -1; padding: 8px 2px 0; color: var(--lila); font-size: 13px; font-weight: 800; line-height: 1.2; }
+#esp button.cerrado { opacity: .55; }
+#escribe { position: fixed; inset: 0; z-index: 30; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-content: start; gap: 10px; padding: calc(16px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left)); background: rgba(12, 5, 30, .97); }
+#escribe label { grid-column: 1 / -1; font-weight: 800; font-size: 15px; }
+#escribe input { min-width: 0; min-height: 48px; padding: 0 14px; border: 0; border-radius: 10px; background: #fff; color: #0c051e; font: inherit; font-size: 18px; font-weight: 800; }
+#escribe button { min-height: 48px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--panel); color: #fff; font: inherit; font-size: 16px; font-weight: 800; }
+#escribe button.si { background: var(--cta); }
 #jugar { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 16px; padding: 16px; text-align: center; }
 #giro { display: none; }
 /* en vertical: los dos pulgares abajo igual y el aviso de girar debajo de la barra */
@@ -292,6 +305,8 @@ img { pointer-events: none; }
 </div>
 <!-- una vez, al conectar: instalar la app (ocupa toda la pantalla y se conecta sola) -->
 <div id="instP" class="hide" role="dialog" aria-labelledby="instPH"><img src="icon-192.png" alt=""><div><b id="instPH" data-t="Instala la app «Mando»">Instala la app «Mando»</b><p id="instPT"></p></div><div class="bts"><button id="instPno" class="link" data-t="Ahora no">Ahora no</button><button id="instPsi" class="big hide" data-t="Instalar">Instalar</button></div></div>
+<!-- lo que en el ordenador se escribe (el nombre de un perfil), con el teclado del móvil -->
+<form id="escribe" class="hide" autocomplete="off"><label for="escI"></label><input id="escI" maxlength="14" autocapitalize="words" enterkeyhint="done"><button type="submit" class="si" data-t="Vale">Vale</button><button type="button" data-no data-t="Cancelar">Cancelar</button></form>
 <!-- las misiones del pueblo, como en el cuaderno del juego: tocando una, se sigue con la luz dorada -->
 <div id="mis" class="hide" role="dialog" aria-modal="true" aria-labelledby="misH">
   <div class="mis-cab"><div><small id="misP"></small><h2 id="misH" data-t="Misiones">Misiones</h2></div><button class="sis" id="misX"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
