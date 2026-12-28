@@ -4,7 +4,7 @@
 // saludo).
 // ---------- textos (castellano y euskera: el ordenador dice cuál) ----------
 const EU = {
-  'Mando en el móvil': 'Mugikorra aginte gisa', 'Conectar': 'Konektatu', 'Código': 'Kodea', 'Pantalla completa': 'Pantaila osoa',
+  'Vale': 'Ados', 'Cancelar': 'Utzi', 'Mando en el móvil': 'Mugikorra aginte gisa', 'Conectar': 'Konektatu', 'Código': 'Kodea', 'Pantalla completa': 'Pantaila osoa',
   'Escribe el código que sale en el ordenador, en «Mando del móvil».': 'Idatzi ordenagailuan, «Mugikorreko agintea» atalean, ateratzen den kodea.',
   'El móvil y el ordenador, mejor en la misma wifi.': 'Mugikorra eta ordenagailua, hobe wifi berean.', 'Mejor con el móvil en horizontal': 'Hobe mugikorra etzanda',
   'Escribir el código a mano': 'Kodea eskuz idatzi',
@@ -188,7 +188,9 @@ function caido() {
 let sec = 0;
 // (por el rápido, lo que se mueve; el «quieto» de la palanca, por el de siempre, que no se pierde)
 const RAPIDO = new Set(['ej', 'mira', 'cur', 'rueda']);
+const dicho = [];
 const envia = (m) => {
+  if (demo) { dicho.push(m); if (dicho.length > 200) dicho.shift(); }   // (de prueba, sin ordenador: lo que se habría mandado; tools/prueba-mandotodo.mjs, M6)
   if (m.t === 'ej' || m.t === 'bt' || m.t === 'esp') m = { ...m, s: ++sec };
   if (dr?.readyState === 'open' && RAPIDO.has(m.t) && !(m.t === 'ej' && !m.x && !m.y)) { try { dr.send(JSON.stringify(m)); return; } catch (e) { } }
   if (dc?.readyState === 'open') dc.send(JSON.stringify(m)); else if (relevo) sig?.send('hzh-' + code, 'DATA', m);
@@ -269,6 +271,20 @@ function enlaza(b, down, up, queda) {
   const fin = () => { if (!b.classList.contains('down')) return; b.classList.remove('down'); pulsados.delete(b); envia(up); };
   b.addEventListener('pointerup', fin); b.addEventListener('pointercancel', fin); b.addEventListener('lostpointercapture', fin);
 }
+// (en una lista que se desplaza: el toque vale al levantar el dedo donde se apoyó; si se mueve, es que se está desplazando)
+function toque(b, haz) {
+  let p = null; const deja = () => { p = null; b.classList.remove('down'); };
+  b.addEventListener('pointerdown', (e) => { e.stopPropagation(); p = { x: e.clientX, y: e.clientY }; b.classList.add('down'); });
+  b.addEventListener('pointermove', (e) => { if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) deja(); });
+  b.addEventListener('pointerup', () => { if (!p) return; deja(); vibra(); haz(); });
+  b.addEventListener('pointercancel', deja); b.addEventListener('pointerleave', deja);
+}
+// (lo que en el ordenador se escribe, como el nombre de un perfil: con el teclado del móvil)
+function escribe(t, v, vale) {
+  const f = $('#escribe'), i = f.querySelector('input'); f.querySelector('label').textContent = t; i.value = v; f.classList.remove('hide'); i.focus(); i.select();
+  const fin = (ok) => { f.classList.add('hide'); i.blur(); f.onsubmit = null; if (ok) vale(i.value.trim()); };
+  f.onsubmit = (e) => { e.preventDefault(); fin(true); }; f.querySelector('[data-no]').onclick = () => fin(false);
+}
 const bt = (i, d) => ({ t: 'bt', i, d });
 // (los iconos de los botones: de trazo, los mismos que en la pantalla del juego —src/ui/iconosTrazo.js; esta copia tiene que ser idéntica, y lo vigila
 // tools/iconos-iguales.mjs—. Los de pasear por el pueblo, que en su pantalla son de madera, siguen en iconos/<nombre>.webp)
@@ -312,7 +328,7 @@ function accion(i, prim) {
 }
 const CIERRA = /cerrar|salir|volver|atrás|ahora no|itxi|irten|itzuli|^(✕|×|x)$/i;
 // (cada botón copiado: su nombre, si es el elegido y si es el principal; de un juego anterior, solo el nombre)
-const boton = (x) => typeof x === 'string' ? { t: x } : { t: String(x?.t || ''), on: !!x?.on, p: typeof x?.p === 'boolean' ? x.p : undefined };
+const boton = (x) => typeof x === 'string' ? { t: x } : { t: String(x?.t || ''), on: !!x?.on, p: typeof x?.p === 'boolean' ? x.p : undefined, g: String(x?.g || ''), c: !!x?.c, v: typeof x?.v === 'string' ? x.v : undefined };
 const deArriba = (c = C) => [...(c.arriba || []), 4, 5, 8, 9].filter((i, n, L) => (c.b || {})[i] && !(c.der || []).includes(i) && L.indexOf(i) === n);
 function pintaArriba(top) {
   const sup = $('#sup'); for (const x of sup.children) if (pulsados.has(x)) { envia(pulsados.get(x)); pulsados.delete(x); }
@@ -341,24 +357,33 @@ function pinta() {
     if (q) { x.classList.add('queda'); x.setAttribute('aria-pressed', 'false'); }
     bts.appendChild(x); enlaza(x, bt(i, 1), bt(i, 0), q);
   });
-  const E = $('#esp'); E.innerHTML = ''; E.classList.toggle('hide', !esp.length); E.classList.toggle('dos', esp.length > 4);
-  esp.map(boton).forEach(({ t, on, p }, n) => {
+  // (LA LISTA ENTERA —28 dic 2026; el autor: «algunos botones del mando no funcionaban. Tenía que recurrir al cursor del ordenador»—: con más de diez, se desplaza con el
+  // dedo —y entonces se pulsa al levantarlo, si no se ha movido—, con el título de cada grupo y el principal siempre arriba, a mano. Si solo cambia algún nombre —«Jugar con
+  // Unai»—, se queda donde estaba)
+  const E = $('#esp'), larga = esp.length > 10 || esp.some(x => x?.g || x?.v != null), sube = E._de === C.m + C.tit ? E.scrollTop : 0; let grupo = ''; E._de = C.m + C.tit;
+  E.innerHTML = ''; E.classList.toggle('hide', !esp.length); E.classList.toggle('dos', esp.length > 4); E.classList.toggle('larga', larga);
+  esp.map(boton).forEach(({ t, on, p, g, c, v }, n) => {
+    if (larga && g !== grupo && !p) { grupo = g; if (g) { const h = document.createElement('small'); h.textContent = g; E.appendChild(h); } }
     // (solo su nombre: el móvil es un mando, la explicación está en la pantalla del ordenador)
     const x = document.createElement('button'); x.textContent = t;
-    x.className = (p ?? !n) ? 'prim' : CIERRA.test(t) ? 'cierra' : ''; x.classList.toggle('on', !!on);
-    E.appendChild(x); enlaza(x, { t: 'esp', n, k: t, d: 1 }, { t: 'esp', n, k: t, d: 0 });   // (k: cómo se llama, para que el ordenador pulse ese y no el que ocupe su número)
+    x.className = (p ?? !n) ? 'prim' : CIERRA.test(t) ? 'cierra' : ''; x.classList.toggle('on', !!on); x.classList.toggle('cerrado', c);
+    const m = { t: 'esp', n, k: t, g }; E.appendChild(x);
+    if (v != null) { x.classList.add('campo'); x.textContent = v ? `${t}: ${v}` : t; toque(x, () => escribe(t, v, (w) => { envia({ ...m, d: 1, v: w }); envia({ ...m, d: 0 }); })); }
+    else if (larga) toque(x, () => { envia({ ...m, d: 1 }); envia({ ...m, d: 0 }); });
+    else enlaza(x, { ...m, d: 1 }, { ...m, d: 0 });   // (k: cómo se llama, para que el ordenador pulse ese y no el que ocupe su número)
   });
+  E.scrollTop = sube;
   $('#jugar').classList.toggle('hide', !C.jugar || !!esp.length);
   estado(); coloca();
 }
 // (en el mismo momento solo cambian los nombres, como PASE, que al defender es ROBAR: se cambian en su sitio, sin soltar lo
 // que se tiene pulsado, como el Sprint)
 // (y en una lista para elegir, como las razas del perro, solo cuál está elegida: se marca en su sitio)
-const forma = (c) => JSON.stringify([c.m, c.estilo, c.esq || '', Object.keys(c.b || {}), c.fijo, c.der, c.arriba, (c.esp || []).map(x => { const o = boton(x); return [o.t, o.p]; }), c.pal, c.tac, c.mira, c.jugar]);
+const forma = (c) => JSON.stringify([c.m, c.estilo, c.esq || '', Object.keys(c.b || {}), c.fijo, c.der, c.arriba, (c.esp || []).map(x => { const o = boton(x); return [o.t, o.p, o.g, o.c, o.v]; }), c.pal, c.tac, c.mira, c.jugar]);
 // (SI SOLO CAMBIAN LOS DE ARRIBA, LA MANO NO SE SUELTA —22 dic 2026; el autor: «en el mando… me cuesta bastante golpear»—. Al echarse a rodar la
 // pelota desaparece el botón de cambiarla, y al acabar el tanto sale el del descanso: con cada uno se volvía a pintar el mando entero y se soltaba lo
 // que tenías apretado. Si estabas cargando GOLPE, el golpe salía solo a medio cargar, o el dedo se quedaba sin botón. Ahora se cambian ellos solos)
-const mano = (c) => { const T = new Set(deArriba(c)); return JSON.stringify([c.m, c.estilo, c.esq || '', Object.keys(c.b || {}).filter(i => !T.has(+i)), c.fijo, c.der, (c.esp || []).map(x => { const o = boton(x); return [o.t, o.p]; }), c.pal, c.tac, c.mira, c.jugar]); };
+const mano = (c) => { const T = new Set(deArriba(c)); return JSON.stringify([c.m, c.estilo, c.esq || '', Object.keys(c.b || {}).filter(i => !T.has(+i)), c.fijo, c.der, (c.esp || []).map(x => { const o = boton(x); return [o.t, o.p, o.g, o.c, o.v]; }), c.pal, c.tac, c.mira, c.jugar]); };
 function retoca() {
   estado();   // (el título, que puede cambiar con los mismos botones: «Jugador 2 · Ane»)
   $('#bts').className = C.estilo === 'futbol' ? C.modo || 'atk' : '';
@@ -366,7 +391,7 @@ function retoca() {
     const i = +x.dataset.b, n = T(C.b[i]); x.setAttribute('aria-label', n); x.querySelector('.nom').textContent = n;
     if (C.estilo === 'futbol' && TRAZO[C.ic?.[i]]) { x.querySelector('svg')?.remove(); x.insertAdjacentHTML('afterbegin', trazo(C.ic[i])); }
   }
-  const E = [...$('#esp').children]; (C.esp || []).forEach((o, n) => E[n]?.classList.toggle('on', !!boton(o).on));
+  const E = [...$('#esp').querySelectorAll('button')]; (C.esp || []).forEach((o, n) => E[n]?.classList.toggle('on', !!boton(o).on));
   for (const x of document.querySelectorAll('#sup .sis')) marca(x, +x.dataset.b);
   estado(); encaja();
 }
@@ -440,6 +465,8 @@ function encaja() {
     const cabe = () => s.scrollWidth <= s.clientWidth + 1 && s.scrollHeight <= s.clientHeight + 1;
     for (let f = parseFloat(getComputedStyle(s).fontSize); !cabe() && f > 10; f--) s.style.fontSize = (f - 1) + 'px';
   }
+  // (en la lista larga cada fila mide lo que pide su nombre: no hay que encogerlo)
+  if ($('#esp').classList.contains('larga')) { for (const x of $('#esp').children) x.style.fontSize = ''; return; }
   for (const x of document.querySelectorAll('#esp button')) {
     x.style.fontSize = '';
     const cabe = () => x.scrollWidth <= x.clientWidth + 1 && x.scrollHeight <= x.clientHeight + 1;
@@ -607,4 +634,4 @@ $('#instPno').onclick = () => { try { localStorage.setItem(VISTO, '1'); } catch 
 ofreceYa = ofrece; ofrece();
 // (su service worker: para poder instalarla y que abra al momento; la página, siempre de la red si la hay)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__mandoMovil = { get conectado() { return conectado; }, get relevo() { return relevo; }, get rapido() { return dr?.readyState === 'open'; }, get ctx() { return C; }, get mis() { return MIS; }, prueba(m) { demo = true; del(m); vista(true); } };   // (para las pruebas: prueba pinta un momento sin conexión)
+window.__mandoMovil = { get dicho() { return dicho; }, get conectado() { return conectado; }, get relevo() { return relevo; }, get rapido() { return dr?.readyState === 'open'; }, get ctx() { return C; }, get mis() { return MIS; }, prueba(m) { demo = true; del(m); vista(true); } };   // (para las pruebas: prueba pinta un momento sin conexión)

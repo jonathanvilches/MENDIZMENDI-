@@ -69,3 +69,5 @@ antes ya va dentro.
 - (publicación 241) El partido, más fluido: sin los tirones pequeños al sacar, al pegar y al acabar cada tanto.
 - (publicación 241) Al girar a tu pelotari con el dedo, ya no vibra.
 - (publicación 241) El reloj y los descansos que te quedan, juntos en un mismo bloque, en la pantalla y en el mando.
+- (publicación 242) Con el móvil como mando (en el ordenador) se llega a todo: Ajustes, «Tu pelotari», más opciones y el final del partido, sin tocar el ratón.
+- (publicación 242) La tecla Esc y el botón «Atrás» salen de todas las pantallas.
