@@ -1,0 +1,1 @@
+var e=e=>Object.fromEntries(Object.entries(e).map(([e,t])=>[e.split(`/`).pop().replace(`.webp`,``),t]));export{e as t};
