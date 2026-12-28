@@ -20,7 +20,11 @@ for (const f of readdirSync(join(R, 'src'), { recursive: true }).filter(f => /\.
     for (const m of l.matchAll(/(?:local|session)Storage\s*\??\.(?:get|set|remove)Item\(\s*([A-Za-z_$][\w$]*)\s*[,)]/g)) if (new RegExp('(?:\\b(?:const|let|var)\\s+|,\\s*)' + m[1].replace(/\$/g, '\\$') + '\\s*=\\s*[\'"`][a-z][a-z0-9-]{2,}[\'"`]').test(t)) fallo(`${f}:${i + 1}: guarda en el navegador con «${m[1]}», un nombre a secas, sin clave()`);
     for (const m of l.matchAll(/['"`](herrizherri|herripilota)-([a-z0-9-]*)['"`]?/g)) { if (/^(voz|cubre|web|trinquete)$/.test(m[2])) continue; fallo(`${f}:${i + 1}: «${m[1]}-${m[2]}» a mano, sin clave()`); } }); }
 if (n < 90) fallo(`solo ${n} claves pasan por clave(): se han vuelto a escribir a mano`);
-const h = readFileSync(join(R, 'index.html'), 'utf8'), pp = h.indexOf('id="partida-propia"'), prim = h.search(/localStorage/);
+// (28 dic 2026: antes de «partida-propia» va, a propósito, «almacen» —si el navegador no deja guardar, pone uno de mentira, y «partida-propia» ya lo necesita—. No lee nada
+// de ninguna partida: solo prueba si se puede, con getItem('x'). Eso es lo que se mira; los comentarios no cuentan)
+const h0 = readFileSync(join(R, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, ''), alm = h0.match(/<script id="almacen">([\s\S]*?)<\/script>/), h = alm ? h0.replace(alm[0], '') : h0, pp = h.indexOf('id="partida-propia"'), prim = h.search(/localStorage/);
+if (!alm) fallo('index.html ya no lleva «almacen»: con el guardado bloqueado por el navegador, el juego no se abre');
+else { if (h0.indexOf(alm[0]) > h0.indexOf('id="partida-propia"')) fallo('«almacen» va después de «partida-propia»: con el guardado bloqueado, «partida-propia» falla'); const lee = [...alm[1].matchAll(/\.(?:getItem|setItem|removeItem)\(([^)]*)\)/g)].map(m => m[1]); if (lee.some(k => k !== "'x'") || /herripilota-|herrizherri-/.test(alm[1])) fallo(`«almacen» toca lo guardado (${lee.join(', ')}): solo puede probar si se puede guardar`); }
 if (pp < 0) fallo('index.html ya no lleva «partida-propia»'); else if (prim >= 0 && prim < pp) fallo('index.html lee lo guardado antes de «partida-propia»');
 h.split('\n').forEach((l, i) => { if (/(local|session)Storage\.(get|set|remove)Item\(\s*'herri(zherri|pilota)-/.test(l)) fallo(`index.html:${i + 1}: clave a mano, sin __MARCA__`); });
 console.log(mal ? `separados: FALLOS: ${mal}` : `separados: todo correcto (${n} usos de clave())`); process.exit(mal ? 1 : 0);

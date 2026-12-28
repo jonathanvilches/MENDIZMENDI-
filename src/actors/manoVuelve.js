@@ -4,7 +4,7 @@
 // m/s respecto a la cadera; la de un pelotari, pegando, no pasa de 25—. Falló así la puerta de la 233 (prueba-ritmo, R5: «Cortada:sigue: rival RightHand a 37 m/s»).
 // Ahora gira alrededor del hombro, siempre a la distancia del brazo, y tarda lo que mide ese giro. Lo usa actors/glbChar.js (sigueArco).
 // Aparte y sin nada del navegador, para que lo vigile una prueba sin partido: tools/arco-fijo.mjs (en errores-fijos.mjs).
-export const ARCO = { v: 14, min: 0.05, max: 0.22 };   // (v: lo más deprisa que va la mano en la vuelta, en m/s —a eso se le suma lo que se mueve el propio golpe—; min y max: lo que dura, en s)
+export const ARCO = { v: 10, min: 0.05, max: 0.3, tope: 20 };   // (tope: lo más deprisa que va la mano mientras vuelve, contado todo, en m/s: topeMano; v: lo más deprisa que va la mano en la vuelta, en m/s —a eso se le suma lo que se mueve el propio golpe—; min y max: lo que dura, en s)
 const largo = (a) => Math.hypot(a.x, a.y, a.z);
 /** Lo que dura la vuelta, en s: de b a f, los dos vistos desde el hombro (en metros). La mezcla va lisa: a mitad de camino, vez y media de su media.
  *  entra: lo que tarda en entrar el golpe, en s; la vuelta no acaba antes */
@@ -29,6 +29,14 @@ export function vueltaMano(o, b, f, p, c = null) {
   arcoFijo(o, b, f, p); if (!c) return o;
   const lf = largo(f), lc = largo(c); if (!(lf > 1e-3) || !(lc > 1e-3)) return o;
   giraDe(o, f, c, p); const k = 1 + (lc / lf - 1) * p; o.x *= k; o.y *= k; o.z *= k; return o;
+}
+/** El tope: la mano, de donde estaba en la imagen anterior (de) a donde le toca (o), sin pasar de «paso» metros, por el arco. Deja en o hasta dónde llega y dice
+ *  lo que le falta. (28 dic 2026: la vuelta más lo que se mueve el propio golpe sumaban hasta 30-32 m/s con el golpe entrando en cualquier sitio alrededor del
+ *  hombro. Una mano no va más deprisa de lo que da el brazo: si se queda atrás, alcanza a su golpe cuando este afloja) */
+export function topeMano(o, de, paso) {
+  const la = largo(de), lb = largo(o); if (!(la > 1e-3) || !(lb > 1e-3)) return 0;
+  const ang = Math.acos(Math.max(-1, Math.min(1, (de.x * o.x + de.y * o.y + de.z * o.z) / (la * lb)))), va = Math.hypot(ang * Math.max(la, lb), lb - la);
+  if (va <= paso) return 0; const x = o.x, y = o.y, z = o.z; arcoFijo(o, de, { x, y, z }, Math.max(0, paso) / va); return va - paso;
 }
 function arcoFijo(o, b, f, p) {
   const lb = largo(b), lf = largo(f); if (!(lb > 1e-3) || !(lf > 1e-3)) { o.x = f.x; o.y = f.y; o.z = f.z; return o; }

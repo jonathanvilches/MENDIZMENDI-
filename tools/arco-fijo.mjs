@@ -5,10 +5,11 @@
 //  · sale de la pelota, llega a su golpe y no da saltos. Y con la recta de antes, esto mismo falla: la prueba ve el fallo que vigila;
 //  · y con el golpe moviéndose mientras tanto —entra desde la guardia y luego acompaña—, en 6.000 casos al azar, tampoco pasa de 28 m/s. Con el arco yendo derecho
 //    hacia el golpe que se mueve —la primera versión, 28 dic, puerta de la 234—, 1 de cada 60 pasaba de 32: cambiaba de lado a mitad de camino.
+//  · y contado todo —la vuelta y lo que se mueve el golpe—, la mano no pasa de su tope (ARCO.tope) y, si se queda atrás, alcanza (topeMano).
 // Uso: node tools/arco-fijo.mjs      Acaba con «arco: todo correcto» o con las líneas «FALLO …».
 import { readFileSync } from 'node:fs'; import { dirname, resolve, join } from 'node:path'; import { fileURLToPath } from 'node:url';
 const R = resolve(dirname(fileURLToPath(import.meta.url)), '..'); let mal = 0; const fallo = (t) => { mal++; console.log('FALLO ' + t); };
-const { duraVuelta, parteVuelta, vueltaMano, ARCO } = await import(join(R, 'src/actors/manoVuelve.js'));
+const { duraVuelta, parteVuelta, vueltaMano, topeMano, ARCO } = await import(join(R, 'src/actors/manoVuelve.js'));
 const L = (a) => Math.hypot(a.x, a.y, a.z), D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z), dir = (az, el, r) => ({ x: r * Math.cos(el) * Math.sin(az), y: r * Math.sin(el), z: r * Math.cos(el) * Math.cos(az) });
 const recta = (o, b, f, p) => { for (const e of ['x', 'y', 'z']) o[e] = b[e] + (f[e] - b[e]) * p; return o; };
 const mide = (camino, dura) => { const r = { v: 0, vDe: '', cerca: 1, n: 0, giro: 0, fin: 0 }; for (let ea = -80; ea <= 80; ea += 32) for (let aa = 0; aa < 360; aa += 45) for (let eb = -80; eb <= 80; eb += 32) for (let ab = 0; ab < 360; ab += 45) for (const [ra, rb] of [[0.55, 0.55], [0.35, 0.55], [0.55, 0.42]]) {
@@ -31,8 +32,14 @@ if (!(duraVuelta({ x: 0, y: -0.5, z: 0.1 }, { x: 0.02, y: -0.5, z: 0.12 }) <= AR
   const ya = corre((b, f, c, p) => vueltaMano({}, b, f, p, c)), pri = corre((b, f, c, p) => vueltaMano({}, b, c, p));
   if (ya.mx > 28) fallo(`con el golpe moviéndose, la mano llega a ${ya.mx.toFixed(0)} m/s en la vuelta: 28 como mucho`);
   if (pri.pasan < 20) fallo(`yendo derecho al golpe que se mueve ya no se ve el fallo (${pri.pasan} de 6000 por encima de 32): la prueba no mide lo que vigila`); }
+{ // (y contado todo, el tope: de cualquier sitio a cualquier otro, ni un milímetro más de lo que da el brazo en esa imagen; y al soltarla acaba llegando)
+  let sem = 11; const al = () => { sem = (sem * 1103515245 + 12345) % 2147483648; return sem / 2147483648; }, pto = () => dir(al() * 6.283, (al() - 0.5) * 3, 0.3 + al() * 0.35); let pasa = 0, lejos = 0, cerca = 9;
+  if (!(ARCO.tope >= 14 && ARCO.tope <= 22)) fallo(`el tope de la mano que vuelve está en ${ARCO.tope} m/s: un pelotari, pegando, de 14 a 22`);
+  for (let n = 0; n < 4000; n++) { const f = pto(), a0 = pto(); let a = a0, falta = 1, i = 0; const paso = ARCO.tope / 120; for (; i < 60 && falta > 0; i++) { const o = { ...f }; falta = topeMano(o, a, paso); pasa = Math.max(pasa, D(o, a) - paso); cerca = Math.min(cerca, L(o) / Math.min(L(a0), L(f))); a = o; } lejos = Math.max(lejos, D(a, f)); }
+  if (pasa > 1e-6) fallo(`con el tope, la mano se pasa ${(pasa * 1000).toFixed(1)} mm de lo que da el brazo en una imagen`); if (lejos > 1e-6) fallo(`con el tope, la mano se queda a ${(lejos * 100).toFixed(1)} cm de su golpe y no llega`); if (cerca < 0.999) fallo('con el tope, la mano se mete hacia el hombro'); }
 const g = readFileSync(join(R, 'src/actors/glbChar.js'), 'utf8');
 if (!/import \{[^}]*\bvueltaMano\b[^}]*\} from '\.\/manoVuelve\.js'/.test(g)) fallo('glbChar.js ya no trae la vuelta de manoVuelve.js');
 if (!/sigueArco = duraVuelta\(sgB, /.test(g)) fallo('glbChar.js ya no mide cuánto dura la vuelta al tocar la pelota (duraVuelta)');
 if (!/vueltaMano\(_sgO, sgB, sgF, parteVuelta\(sigueAge, sigueArco\), _sgC\)/.test(g)) fallo('glbChar.js ya no lleva la mano por el arco fijo, con el golpe sumado aparte (vueltaMano)');
+if (!/topeMano\(_sgO, _sgA\.copy\(sgAnt\)/.test(g) || !/manoFirme = \(dt\) =>[\s\S]{0,2200}topeVuelta\(dt\); \};/.test(g)) fallo('glbChar.js ya no le pone tope a la mano que vuelve de la pelota, y lo último (topeVuelta, al final de manoFirme)');
 console.log(mal ? `arco: FALLOS: ${mal}` : `arco: todo correcto · ${A.n} vueltas, la más rápida a ${A.v.toFixed(0)} m/s`); process.exit(mal ? 1 : 0);

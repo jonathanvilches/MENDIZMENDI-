@@ -24,6 +24,10 @@
 //    cada diez partidos a trompicones con el ordenador cargado, la rodilla daba un bote (R5: «LowL:baja: rival RightLeg a 36 m/s», y falló la puerta de la
 //    232). Esa bajada de más entra al frenar, que es cuando se pega (glbChar.js, BAJO.vBaja). Con el juego de la 231 falla siempre que alguien esprinta con
 //    un bajo armado: la cadera, 42 cm abajo. SIN=__cadSinV: como estaba
+//  · R17 EL PIE QUE VA EN EL AIRE, LEJOS DE LA CADERA (28 dic 2026, publicación 234): agachándose a la carrera para una pelota baja, ningún pie pasa a menos de 20 cm de
+//    su cadera (la rodilla de una persona no da para menos). La cadera bajaba y el talón, atrás, se quedaba a su altura: el pie pasaba pegado a ella y la rodilla
+//    daba la vuelta entera —R5: «Low:baja: rival RightLeg a 42-48 m/s», una vez cada diez o quince minutos de partido—. Ahora ese pie baja con la cadera
+//    (glbChar.js, devuelvePie). SIN=__pieArriba: como estaba
 //  · R7 CADA MOVIMIENTO, SOLO: todos los de todas las figuras, uno a uno a 240 y SIN el alisado de tirones, que los tapaba: ninguna mano, pie ni cabeza
 //    cambia de velocidad más de 40 m/s de una imagen a otra (el hombro que se perdía al levantarse de la estirada, 224; el gesto que volvía a empezar
 //    en su última imagen, 188)
@@ -147,7 +151,7 @@ async function caso([FPS, JIT, CAMBIA]) {
           if (sw0 == null || st.swing < sw0) { window.__tocadas = (window.__tocadas || 0) + 1; const h = hu[/L$|^Gancho/.test(Ma.golpeDe[w] || st.golpe || '') ? 'L' : 'R'].getWorldPosition(new T.Vector3()); off.copy(h).addScaledVector(new T.Vector3().randomDirection(), 0.35 + Math.random() * 0.25).sub(st.contacto); }
           sw0 = st.swing; st.contacto = st.contacto.clone().add(off); } else sw0 = null;
         return an.call(this, obj, st, dt); }; }
-    const D = window.__ritmo = { n: 0, s: 0, juego: 0, R1: [], R2: [], R3: [], R4: [], R5: [], R6: [], R9: [], R12: [], R15: [], R16: [], toca: [], comp: [], brusco: { you: 0, rival: 0 }, bruscos: [], c: { R1: 0, R2: 0, R3: 0, R4: 0, R5: 0, R6: 0, R9: 0, R12: 0, R15: 0, R16: 0 }, agarrada: 0, temblor: { you: 0, rival: 0 }, peor: { tam: 1, lejos: 0, salto: 0, v: 0, hueco: 0, giro: 0, tiron: 0 }, golpes: {} }, V = new T.Vector3();
+    const D = window.__ritmo = { n: 0, s: 0, juego: 0, R1: [], R2: [], R3: [], R4: [], R5: [], R6: [], R9: [], R12: [], R15: [], R16: [], R17: [], toca: [], comp: [], brusco: { you: 0, rival: 0 }, bruscos: [], c: { R1: 0, R2: 0, R3: 0, R4: 0, R5: 0, R6: 0, R9: 0, R12: 0, R15: 0, R16: 0, R17: 0 }, agarrada: 0, temblor: { you: 0, rival: 0 }, peor: { tam: 1, lejos: 0, salto: 0, v: 0, hueco: 0, giro: 0, tiron: 0 }, golpes: {} }, V = new T.Vector3();
     const apunta = (k, t) => { D.c[k]++; if (D[k].length < 4) D[k].push(t); };
     const CUERPO = /(Hips|Spine\d?|Neck|Shoulder|Arm|ForeArm|Hand|UpLeg|Leg|Foot)$/, PUNTA = /(ForeArm|Hand|Leg|Foot)$/, S = {};
     for (const w of ['you', 'rival']) { const c = Ma.o[w].rig.char, H = []; c.root.traverse(o => { if (o.isBone && CUERPO.test(o.name)) H.push(o); });
@@ -160,7 +164,9 @@ async function caso([FPS, JIT, CAMBIA]) {
         for (const o of H) { if (!/(Arm|Leg|Hand)$/.test(o.name)) continue; const q = o.quaternion, l = q.length() || 1, d = Math.min(1, Math.abs(q.dot(X.pide.get(o))) / l), a = 2 * Math.acos(d) * 57.3, z = X.lejos.get(o) || 0; D.peor.lejos = Math.max(D.peor.lejos, a > 25 ? z + dt : 0);
           const n = a > 25 ? z + dt : 0; X.lejos.set(o, n); if (n > 0.35 && n - dt <= 0.35) apunta('R3', `${w} ${o.name.replace('mixamorig', '')} a ${a.toFixed(0)}° de su postura, más de 0,35 s (${c._ge ? c._ge.n + ' ' + c._ge.fase : c.currentName})`); } }; }
     const tag = (c) => `${g.phase} t${D.s.toFixed(1)} ${c._ge ? c._ge.n + ':' + c._ge.fase : c.oneShot?.name || c.currentName}`;
-    window.__mira = (dt) => { for (const w of ['you', 'rival']) { const X = S[w], c = X.c; c.root.updateMatrixWorld(true); { const A = c._abajo, v = c.speed || 0; if (A && v > 6.5) { const baja = (A.cad || 0) * Math.max(0, A.u || 0); if (baja > 0.05) D.r16n = (D.r16n || 0) + 1; if (baja > 0.375) apunta('R16', `${tag(c)}: ${w} esprinta a ${v.toFixed(1)} m/s con la cadera ${(baja * 100).toFixed(0)} cm más abajo`); } } const e = (o) => [0, 1, 2].map(k => V.setFromMatrixColumn(o.matrixWorld, k).length()), h = e(X.hip)[0], ya = !!X.tam; X.tam ||= new Map();
+    window.__mira = (dt) => { for (const w of ['you', 'rival']) { const X = S[w], c = X.c; c.root.updateMatrixWorld(true); { const A = c._abajo, v = c.speed || 0; if (A && v > 6.5) { const baja = (A.cad || 0) * Math.max(0, A.u || 0); if (baja > 0.05) D.r16n = (D.r16n || 0) + 1; if (baja > 0.375) apunta('R16', `${tag(c)}: ${w} esprinta a ${v.toFixed(1)} m/s con la cadera ${(baja * 100).toFixed(0)} cm más abajo`); } }
+      if ((c._bajo || 0) > 0.05) { X.pa ||= ['Left', 'Right'].map(L => [X.H.find(o => o.name.endsWith(L + 'UpLeg')), X.H.find(o => o.name.endsWith(L + 'Foot')), L]); for (const [A, P, L] of X.pa) if (A && P) { D.r17n = (D.r17n || 0) + 1; const d = V.setFromMatrixPosition(A.matrixWorld).distanceTo((X.v2 ||= new T.Vector3()).setFromMatrixPosition(P.matrixWorld)); if (d < (D.r17 ?? 9)) D.r17 = +d.toFixed(3); if (d < 0.2) apunta('R17', `${tag(c)}: ${w} ${L === 'Left' ? 'el pie izquierdo' : 'el pie derecho'} a ${(d * 100).toFixed(0)} cm de su cadera, a ${(c.speed || 0).toFixed(1)} m/s`); } }
+      const e = (o) => [0, 1, 2].map(k => V.setFromMatrixColumn(o.matrixWorld, k).length()), h = e(X.hip)[0], ya = !!X.tam; X.tam ||= new Map();
       for (const o of X.H) { const t = e(o).map(x => x / h); if (!ya) X.tam.set(o, t); else { const r = Math.max(...t.map((x, k) => { const q = x / X.tam.get(o)[k]; return q > 1 ? q : 1 / q; })); if (!(r <= D.peor.tam)) D.peor.tam = +r.toFixed(3); if (!(r < 1.06)) apunta('R1', `${tag(c)}: ${w} ${o.name.replace('mixamorig', '')} ×${r.toFixed(2)}`); }
         const l = o.quaternion.length(); if (!(Math.abs(l - 1) < 0.01)) apunta('R2', `${tag(c)}: ${w} ${o.name.replace('mixamorig', '')} mide ${l.toFixed(3)}`);
         // (respecto a la cadera: lo que se mueve el cuerpo entero no cuenta)
@@ -225,8 +231,8 @@ async function caso([FPS, JIT, CAMBIA]) {
   if (FPS === CASOS[CASOS.length - 1][0] && !ROTO) { const R = await p.evaluate(SUELTOS); console.log(`cada movimiento, solo: ${R.n}, el peor cambio de golpe ${R.peor} m/s`); for (const k of ['R7', 'R8', 'R10']) if (R[k].length) M(`${k} ×${R[k].length}: ${R[k].slice(0, 6).join(' | ')}`); if (R.n < 60) M(`R7: solo ${R.n} movimientos, no vale como prueba`); }
   await p.close();
   console.log(`${nom} imágenes/s contra ${quien}: ${D.n} imágenes, ${D.juego.toFixed(0)} s de juego de ${D.s.toFixed(0)}, golpes ${Object.keys(D.golpes).length}; peor tamaño ×${D.peor.tam}, lejos de su postura ${D.peor.lejos.toFixed(2)} s, parpadeo ${(D.peor.salto * 100).toFixed(1)} cm, ${D.temblor.you}/${D.temblor.rival} veces, mano a ${D.peor.v} m/s, pelota agarrada ${D.agarrada} imágenes a ${D.peor.hueco} mm, ${D.otras} figuras más; el cuerpo, como mucho ${D.peor.giro} rad/s² y ${D.peor.tiron} m/s², de golpe ${D.brusco.you}/${D.brusco.rival} veces (${seg()} s)`);
-  console.log(`   esprintando con un golpe armado (R16): ${D.r16n || 0} imágenes`);
-  for (const k of ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R9', 'R12', 'R15', 'R16']) if (D.c[k]) M(`${nom} ${k} ×${D.c[k]}: ${D[k].join(' | ')}`);
+  console.log(`   esprintando con un golpe armado (R16): ${D.r16n || 0} imágenes; agachándose (R17): ${D.r17n || 0}, el pie que más se arrima a su cadera, a ${((D.r17 ?? 0) * 100).toFixed(0)} cm`);
+  for (const k of ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R9', 'R12', 'R15', 'R16', 'R17']) if (D.c[k]) M(`${nom} ${k} ×${D.c[k]}: ${D[k].join(' | ')}`);
   if (CAMBIA === 5) { const n = D.tocadas || 0; console.log(`   golpes: ${n}`); if (!(n >= 8)) M(`${nom}: solo ${n} golpes, hacen falta 8 para que valga como prueba`); }
   if (CAMBIA === 4) { console.log(`   golpes: ${D.toca.length}`); if (!(D.toca.length >= 8)) M(`${nom}: solo ${D.toca.length} golpes, hacen falta 8 para que valga como prueba`); }
   { const t = [...D.toca].sort((a, b) => a - b), med = t.length ? t[t.length >> 1] : 0; const cm = D.comp.length ? D.comp.reduce((a, b) => a + b, 0) / D.comp.length : 0, dtM = D.n ? D.s / D.n * 1000 : 16;

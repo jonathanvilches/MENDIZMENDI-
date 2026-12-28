@@ -12,3 +12,14 @@ export function topesBaja(v, saque = false, sinV = false) {
   const k = sinV ? 0 : Math.min(1, Math.max(0, ((+v || 0) - BAJA.v[0]) / (BAJA.v[1] - BAJA.v[0])));
   return { min: BAJA.minGolpe + (BAJA.min - BAJA.minGolpe) * k, cad: BAJA.cad + (BAJA.cadCorre - BAJA.cad) * k };
 }
+// EL PIE QUE VA EN EL AIRE BAJA CON LA CADERA (28 dic 2026, publicación 234). Al bajar la cadera, los dos pies se devolvían a la altura que tenían. El que pisa, bien:
+// se dobla la rodilla. Pero el que va en el aire, corriendo, lleva el talón atrás casi a la altura de la cadera: con esta 36-44 cm más abajo, el pie pasaba a 5 cm de la
+// cadera y la rodilla daba la vuelta entera —de abajo a arriba en tres imágenes, 42-48 m/s; prueba-ritmo, R5: «Low:baja: rival RightLeg»—. Una persona que corre agachada
+// lleva los pies más cerca del suelo: el que pisa se queda, y el otro baja con ella, más cuanto más alto va.
+export const PIE = { suelo: 0.11, exp: 1.5 };   // (suelo: hasta qué altura del tobillo se cuenta que pisa, en m; exp: lo que tarda en ir bajando con la cadera al subir)
+/** Cuánto se devuelve hacia arriba un pie al bajar la cadera h metros: entero si pisa, nada si va a la altura de la cadera. f y H: la altura del tobillo y la de la
+ *  cadera sobre el suelo antes de bajarla. Si la cadera sube —h negativo—, entero: el pie se queda donde estaba */
+export function devuelvePie(h, f, H) {
+  if (!(h > 0) || !(H - PIE.suelo > 0.05)) return h;
+  return h * Math.pow(1 - Math.min(1, Math.max(0, (f - PIE.suelo) / (H - PIE.suelo))), PIE.exp);
+}
