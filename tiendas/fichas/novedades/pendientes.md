@@ -60,3 +60,4 @@ antes ya va dentro.
 - (publicación 235) Mejor en iPad y en móviles pequeños: todas las pantallas caben enteras. En Android, el botón «atrás» cierra la ventana abierta o pone el partido en pausa. Las piernas, más suaves al salir corriendo después de pegar.
 - (publicación 236) Los retos del frontón y el entreno, con una pantalla nueva: ves de un vistazo qué hay que hacer y cuánto pide cada estrella.
 - (publicación 237) Elegir pelotari, más claro: tu carta la primera y los datos de las cartas se leen mejor en el móvil.
+- (publicación 238) Los rivales aguantan en su sitio y rematan de gancho y de volea sin echarse atrás en el último momento. Las leyendas salen a la cancha con la cara de su carta.
