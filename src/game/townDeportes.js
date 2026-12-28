@@ -5,7 +5,7 @@
 import { KINDS, EXTRA, planOf, reglaDe, fueraDe, trinqueteDe, pelotaMenu, menuDesdePortada, frontonesMenu, playTorneoRound, sedeDe, torneo, estDe, otrosDe, torneoPanel, youBonus, yourMatch, retosMenu, retosMios, apuntaReto, eligePelotari, eligePelotariLibre, sinEmpezar, tusStats, circuitoPanel, youOut } from './torneo.js';
 import { ficha } from './circuito.js';
 import { destacado } from '../data/frontones.js';
-import { LEVELS, esExterior } from '../data/levels.js';
+import { LEVELS, esExterior, pueblosCampeonato } from '../data/levels.js';
 import { PASAKA } from '../data/pasaka.js';
 import { PLACES } from '../world/layout.js';
 import { addXP, checkBadges, profile, saveProfile, townState } from './profile.js';
@@ -184,12 +184,7 @@ export class PuebloDeportes {
     await this.say(a, [r.win ? `¡${r.you} a ${r.cpu}! ¡Qué partidazo!` : r.you === r.cpu ? `${r.you} a ${r.cpu}. Empate.` : `${r.you} a ${r.cpu}. La próxima, seguro.`]);
   }
   // los pueblos del juego donde se juega el torneo de la comarca: los de la comarca y, si son pocos, los más cercanos
-  comarcaVenues() {
-    const own = LEVELS.filter(l => l.comarca === this.def.comarca), i0 = LEVELS.findIndex(l => l.id === this.def.id);
-    const near = LEVELS.filter(l => l.comarca !== this.def.comarca && l.id !== 'pamplona').sort((a, b) => Math.abs(LEVELS.indexOf(a) - i0) - Math.abs(LEVELS.indexOf(b) - i0));
-    // (al menos 8: cada partido de un campeonato va en un frontón distinto, también los de la liga, torneo.js fueraDe)
-    return [...own, ...near].slice(0, Math.max(own.length, 8)).map(l => ({ id: l.id, name: l.name.split(' /')[0] }));
-  }
+  comarcaVenues() { return pueblosCampeonato(this.def); }   // (data/levels.js)
   // Partido libre en el frontón del pueblo (fuera de las misiones): contra el pelotari o el anfitrión de la misión
   // (un solo menú o partido de pelota a la vez: mientras dura, el jugador quieto y sin los botones del pueblo debajo
   // del menú; al acabar, todo como estaba)

@@ -989,7 +989,8 @@ export class PelotaMatch {
         ${lado('azul')}${lado('rojo')}
         <div class="pel-toss-mid">${chapa ? '' : '<div class="pel-toss-coin" aria-hidden="true"><div class="coin"><span class="f azul"></span><span class="f rojo"></span></div><div class="sh"></div></div>'}
           <button class="pel-go pel-toss-go">${esc(TS.throw)}</button><p class="pel-toss-res" aria-live="polite"></p></div>`;
-      this.hud.root.appendChild(el);
+      const raiz = this.hud.root, quita = () => { el.remove(); raiz.classList.remove('con-toss'); };   // (con-toss: lo demás del partido, fuera mientras dura el sorteo; hud.js)
+      raiz.appendChild(el); raiz.classList.add('con-toss');
       if (chapa) { this.chapa = chapa; this.tossCam = () => chapa.camara(); this.camInit = false; }
       const win = Math.random() < 0.5 ? 'azul' : 'rojo', coin = el.querySelector('.coin');
       let tirada = false; const tms = [];
@@ -999,7 +1000,7 @@ export class PelotaMatch {
         // (los comentaristas: el color que ha salido y quién saca; y, si presentaron el partido en la salida, lo de mientras vuelven a su sitio)
         if (fc) { const P = this.prepCom(), sd = de(win); this.decir(this.com.chapaSale(win, { id: this.chIds?.[sd], pares: P.pares, vuelta: !!this.comPre && !!this.cere, camp: P.camp, est: P.est }), 150); } el.querySelector(`.pel-toss-p.${win}`)?.classList.add('gana'); el.querySelector(`.pel-toss-p.${win === 'azul' ? 'rojo' : 'azul'}`)?.classList.add('pierde');
         const r = el.querySelector('.pel-toss-res'); r.textContent = TS.serves(nom(de(win))); r.className = `pel-toss-res ${win}`; };
-      const sale = (espera) => tms.push(setTimeout(() => { el.classList.add('out'); tms.push(setTimeout(() => { el.remove(); fin(); res(de(win)); }, 320)); }, espera));
+      const sale = (espera) => tms.push(setTimeout(() => { el.classList.add('out'); tms.push(setTimeout(() => { quita(); fin(); res(de(win)); }, 320)); }, espera));
       const tirar = () => {
         if (tirada || !this.active) return; tirada = true; clearTimeout(auto); removeEventListener('keydown', tecla, true);
         if (fc) { this.voz?.calla(); this.decir(this.com.chapaAire(), 0); }   // (¡y la chapa, al aire!)
@@ -1018,7 +1019,7 @@ export class PelotaMatch {
       if (fc) { clearTimeout(auto); const L = Array.isArray(fc) ? fc : [fc]; let fin = false; L[L.length - 1].alFin = () => { fin = true; };
         const mira = () => { if (tirada) return; const t = performance.now() - t0; auto = (fin || (t > 2500 && this.vozParada()) || t > 15000) ? setTimeout(tirar, 900) : setTimeout(mira, 250); };
         auto = setTimeout(mira, 600); }
-      this.tossEl = el; this.tossOff = () => { clearTimeout(auto); tms.forEach(clearTimeout); removeEventListener('keydown', tecla, true); el.remove(); fin(true); };
+      this.tossEl = el; this.tossOff = () => { clearTimeout(auto); tms.forEach(clearTimeout); removeEventListener('keydown', tecla, true); quita(); fin(true); };
      };
       if (chapa && cere && this.empiezaCere(chapa)) this.cere.listo = abre; else abre();
     });

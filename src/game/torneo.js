@@ -38,7 +38,7 @@ import { datosPortada } from './portadaCampeon.js';
 import { figuraViva } from '../ui/videos.js';
 import { camaraDisponible } from '../ui/camaraAR.js';
 import { profile, saveProfile } from './profile.js';
-import { LEVELS, esSede, levelById } from '../data/levels.js';
+import { LEVELS, esSede, hayFronton, levelById } from '../data/levels.js';
 import COMARCAS from '../data/comarcas.json';
 import { iconSVG } from '../ui/icons.js';
 import { enCss } from '../util/tele.js';
@@ -1615,8 +1615,8 @@ const rivalEn = (T, ms) => { const x = ms?.find(q => T.players[q.a]?.you || T.pl
 export function fueraDe(T, ri = T.round) {
   const rv = rivalEn(T, ri < T.round ? T.past[ri]?.matches : T.matches), yo = T.players.find(q => q.you)?.town;
   const antes = new Set(); for (let j = 0; j < ri; j++) { const f = fueraDe(T, j); if (f) antes.add(f.id); }
-  const vs = (T.venues || []).filter(v => v.id && v.name !== yo), a = Math.floor(azar(T, ri, 1) * Math.max(1, vs.length));
-  const ops = [...(rv?.townId ? [{ id: rv.townId, name: rv.town }] : []), ...vs.slice(a), ...vs.slice(0, a)];
+  const vs = (T.venues || []).filter(v => hayFronton(v.id) && v.name !== yo), a = Math.floor(azar(T, ri, 1) * Math.max(1, vs.length));
+  const ops = [...(hayFronton(rv?.townId) ? [{ id: rv.townId, name: rv.town }] : []), ...vs.slice(a), ...vs.slice(0, a)];
   return ops.find(v => !antes.has(v.id)) || ops[0] || null;
 }
 export function sedeRonda(T, ri, sedes = ['plaza', 'cubierto', 'labrit']) {

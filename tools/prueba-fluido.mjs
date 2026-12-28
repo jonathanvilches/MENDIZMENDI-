@@ -22,8 +22,11 @@
 //  · U6 NADA SE CALCULA POR PRIMERA VEZ EN MITAD DEL PARTIDO (26 dic 2026): al acabar la carga, cada pelotari tiene ya hecha su piel, medidos su cabeza y los
 //    puntos de sus manos; y la grada no prepara ninguna malla en mitad de un rayo (eran 15, 20-30 y hasta 85 ms de imagen parada la primera vez que hacía
 //    falta cada cosa. fronton.js, preparaPiel; glbChar.js, char.calienta; crowdAnim.js, preparaRayos. __pielTarde, __rayoTarde: como antes)
+//  · U7 CAMBIAR EL MARCADOR NO REPASA LA PÁGINA ENTERA (28 dic 2026): poner el tanteo o un rótulo costaba de 8 a 20 ms, en cada tanto, por cuatro reglas de
+//    estilo con «:has(…) > *» (tools/estilos-pesados.mjs). Se compara con lo que cuesta de verdad repasarla entera: tiene que quedarse por debajo de la cuarta parte.
+//    __hasPesado: con una de aquellas reglas puesta otra vez
 // Uso: node tools/prueba-fluido.mjs [carpeta]   URL=http://127.0.0.1:5190 (la web compilada). Unos 3 minutos. Acaba con «mal []» y «errores []».
-//      SIN=__camFichaCorta,__lodAntes,__rayoLento,__mideYa,__manosMapa,__pielTarde,__rayoTarde: con el juego como antes; tiene que salir MAL
+//      SIN=__camFichaCorta,__lodAntes,__rayoLento,__mideYa,__manosMapa,__pielTarde,__rayoTarde,__hasPesado: con el juego como antes; tiene que salir MAL
 import { chromium } from 'playwright-core'; import { mkdirSync } from 'fs';
 const OUT = process.argv[2] || '/tmp/prueba-fluido', BASE = process.env.URL || 'http://127.0.0.1:5190', SIN = (process.env.SIN || '').split(',').filter(Boolean);
 mkdirSync(OUT, { recursive: true });
@@ -125,6 +128,19 @@ else { console.log(`U5: ${u5.figs} figuras, ${u5.n} medidas (${u5.dentro} con al
   // el redondeo de antes se pasa en cada prueba. SIN=__manosW32: como antes)
   else if (u5.peor > 5e-7) M(`U5: las dos medidas de las manos no hacen las mismas cuentas: se llevan hasta ${(u5.peor * 1e6).toFixed(2)} milésimas de milímetro (tienen que dar lo mismo, a menos de media)`);
   if (u5.cB && u5.cA > u5.cB * 0.7) M(`U5: la medida de las manos hace ${Math.round(100 * u5.cA / u5.cB)} % de las comparaciones de la de antes: tiene que quedarse por debajo del 70 %`); }
+// (U7: lo que le cuesta a la página un cambio del marcador)
+const u7 = await p.evaluate(() => { const rt = window.__rt, h = window.__game.pelotaMatch?.hud, root = document.querySelector('.pel-root'); if (!h || !root) return null; rt.active = false;
+  try { if (window.__hasPesado) { const st = document.createElement('style'); st.textContent = '.pel-root:has(> .pel-toss) > :not(.pel-toss){visibility:hidden}'; document.head.append(st); }
+    const coloca = () => { const t = performance.now(); void document.body.offsetWidth; void root.getBoundingClientRect(); return performance.now() - t; }, media = (f) => { const v = []; for (let i = 0; i < 9; i++) { coloca(); f(i); v.push(coloca()); } return v.sort((a, b) => a - b)[4]; };
+    const hojas = [...root.querySelectorAll('*')].filter(e => !e.children.length && e.textContent.trim() && e.getClientRects().length), e = hojas[0], txt = e?.textContent; if (!e) return null;
+    const texto = media(i => { e.textContent = i % 2 ? '1' : '2'; }); e.textContent = txt; const pieza = media(() => { const d = document.createElement('i'); d.className = 'u7-pieza'; root.append(d); }); root.querySelectorAll('.u7-pieza').forEach(x => x.remove());
+    const g = window.__game.pelotaMatch.game, S = g.score, tanteo = media(i => h.setScore(i, i + 1, 'you', false)); h.setScore(S.you, S.rival, g.server, false);
+    const entera = media(i => { const st = document.createElement('style'); st.textContent = `*{--u7:${i}}`; document.head.append(st); st.id = 'u7'; if (i) document.querySelectorAll('#u7')[0].remove(); }); document.querySelectorAll('#u7').forEach(x => x.remove());
+    return { texto, pieza, tanteo, entera, reglas: [...document.styleSheets].reduce((a, x) => { try { return a + x.cssRules.length; } catch (er) { return a; } }, 0) }; } finally { rt.active = true; } });
+if (!u7) M('U7: no se encuentra el marcador del partido: la prueba no prueba nada');
+else { console.log(`U7: lo que cuesta recolocar la página · al cambiar un texto del marcador ${u7.texto.toFixed(1)} ms, al poner una pieza ${u7.pieza.toFixed(1)}, al cambiar el tanteo ${u7.tanteo.toFixed(1)} · repasarla entera, ${u7.entera.toFixed(1)} ms (${u7.reglas} reglas)`);
+  if (u7.entera < 1) M(`U7: repasar la página entera sale por ${u7.entera.toFixed(2)} ms: la prueba no prueba nada`);
+  for (const [q, v] of [['cambiar un texto', u7.texto], ['poner una pieza', u7.pieza], ['cambiar el tanteo', u7.tanteo]]) if (v > u7.entera / 4) M(`U7: ${q} en el marcador hace repasar la página entera (${v.toFixed(1)} ms de ${u7.entera.toFixed(1)}): una regla de estilo con «:has» demasiado abierta (tools/estilos-pesados.mjs)`); }
 await p.waitForTimeout(1500); await p.screenshot({ path: `${OUT}/3-partido.jpg`, type: 'jpeg', quality: 80 });
 console.log('mal', JSON.stringify(mal)); console.log('errores', JSON.stringify(errores.slice(0, 8))); console.log('tiempo', seg(), 's');
 await b.close(); process.exit(mal.length || errores.length ? 1 : 0);

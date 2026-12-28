@@ -84,6 +84,8 @@ Varias ventanas de Claude trabajan a la vez sobre este repositorio, todas en `ma
    de una línea deja sin ejecutar todo lo que tiene detrás, y ni `node --check` ni el compilador avisan. Así estuvo un día entero sin hacerse la cuenta
    que hace que el pie siga su sitio al dar el paso (`glbChar.js`), y de ahí salía un tirón de la rodilla. El comentario va al final de la línea o en
    una línea suya, nunca en medio. Lo vigila `tools/comentario-tapa.mjs`, dentro de `errores-fijos.mjs`.
+   Y en los estilos, **`:has(…)` nunca con «cualquier elemento» a la derecha** (`> *`, `> :last-child`, `> span`): obliga a repasar la página entera con
+   cada cambio y para la imagen de 8 a 20 ms (fila 185). Una clase puesta desde el código. Lo vigila `tools/estilos-pesados.mjs`, también ahí dentro.
 
 La web se compila con `WEB=1 npx vite build` (sale en `docs/`). `npx vite build` a secas hace el archivo único de descarga,
 que hoy falla al empaquetar y no hace falta para publicar.

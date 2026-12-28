@@ -249,7 +249,7 @@ html:root body:not(#sc#sc) .pel-card > .pel-sub + .pel-fin { border-top: var(--r
 :root { --ancho-ventana: min(1180px, 100%); }
 html:root body:not(#sc#sc) :is(.pz-panel, .pfx-card) { width: var(--ancho-ventana) !important; max-width: none !important; }
 @media (orientation: landscape) {
-  html:root body:not(#sc#sc) :is(.pel-card.pel-matcard, .pel-card:has(.pel-fin)) { width: var(--ancho-ventana) !important; max-width: none !important; }
+  html:root body:not(#sc#sc) .pel-card.pel-matcard { width: var(--ancho-ventana) !important; max-width: none !important; }
 }
 @container (min-width: 700px) {
   html:root body:not(#sc#sc) .pz-lista { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: calc(var(--sp-g) * 2); row-gap: 0 !important; align-content: start; }
@@ -296,12 +296,7 @@ html:root body:not(#sc#sc) .pfx .pfx-sk h4 { margin-bottom: var(--sp-i) !importa
   html:root body:not(#sc#sc) .pel-matcard > .pel-mgo { grid-column: 2 !important; grid-row: 6 !important; margin: var(--sp-g) 0 0 !important; }
 }
 /* (el final: el resultado y el marcador, la raya, lo ganado en dos columnas y los botones; el mismo aire entre todo) */
-html:root body:not(#sc#sc) .pel-card:has(.pel-fin) > h2 { margin-bottom: var(--sp-i) !important; }
-html:root body:not(#sc#sc) .pel-card:has(.pel-fin) > .pel-sub { margin-bottom: 0 !important; }
 html:root body:not(#sc#sc) .pel-card > .pel-sub + .pel-fin { margin-top: var(--sp-g) !important; padding-top: var(--sp-g) !important; column-gap: var(--col) !important; }
-html:root body:not(#sc#sc) .pel-card:has(.pel-fin) .pel-fin :is(.pel-big, .pel-clave, .pel-est, .pel-xp, .pel-mapa, .pel-fact) { margin-bottom: var(--sp-g) !important; }
-html:root body:not(#sc#sc) .pel-card:has(.pel-fin) .pel-fin :is(.pel-fin-a, .pel-fin-b) > :last-child { margin-bottom: 0 !important; }
-html:root body:not(#sc#sc) .pel-card:has(.pel-fin) > .pel-row { margin-top: var(--sp-g) !important; }
 /* (la presentación: a la derecha de las cartas, el mismo hueco que entre columnas en las demás) */
 @media (orientation: landscape) { html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) { column-gap: var(--col) !important; } }
 /* (el Perfil: el mismo aire encima y debajo de cada raya, y el mismo hueco entre columnas) */
@@ -332,9 +327,6 @@ html:root body:not(#sc#sc) .pz-fila { gap: var(--sp-g) !important; }
 /* (la presentación: el frontón y cómo es, con aire entre ellos) */
 html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) > .pel-lado > .pel-court-t, html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) .pel-court-t { display: flex; flex-direction: column; gap: calc(var(--sp-i) / 2); }
 /* (el final: el icono del resultado y el título, el marcador y los nombres, separados) */
-html:root body:not(#sc#sc) .pel-card:has(.pel-fin) > h2 { gap: var(--sp-b) !important; }
-html:root body:not(#sc#sc) .pel-card:has(.pel-fin) .pel-marca { gap: var(--sp-b) !important; }
-html:root body:not(#sc#sc) .pel-card:has(.pel-fin) :is(.pel-xp-top, .pel-est-top) { margin-bottom: var(--sp-i) !important; }
 /* (la elección de material: la etiqueta y su elección; las dos pelotas que llevas, separadas) */
 html:root body:not(#sc#sc) .pel-matcard .pel-msel { display: flex; flex-direction: column; gap: var(--sp-i) !important; }
 html:root body:not(#sc#sc) .pel-matcard .pel-mchips { gap: var(--sp-g) !important; }
@@ -570,8 +562,6 @@ html:root body:not(#sc#sc) .pel-matcard .pel-mgo .pel-go { width: 100%; }
 }
 html:root body:not(#sc#sc) .pel-card .pel-mas .pel-chip { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 0 0 var(--sp-b) !important; min-height: 44px; color: #ff9ad8 !important; }
 html:root body:not(#sc#sc) .pel-card .pel-mas .pel-chip:hover { color: #fff !important; }
-html:root body:not(#sc#sc) .pel-card:has(.pel-fin-b:empty) { width: min(680px, 100%) !important; }
-html:root body:not(#sc#sc) .pel-card .pel-fin:has(> .pel-fin-b:empty) { grid-template-columns: minmax(0, 1fr) !important; }
 html:root body:not(#sc#sc) .pel-card .pel-fin > .pel-fin-b:empty { display: none !important; }
 
 /* ---------- 28) colores del resultado con sentido (el autor, 26 nov: «para este tipo de iconos no quiero amarillo con
@@ -662,7 +652,7 @@ html:root body:not(#sc#sc) .pz-barra.sube u { box-shadow: 2px 0 8px rgba(255, 79
   html:root body:not(#sc#sc) .pz-est li > b { font-size: 18px; }
   html:root body:not(#sc#sc) .pz-clave { display: none; }
   html:root body:not(#sc#sc) .pz-est li:nth-child(n+4) { display: none; }   /* (tres cifras: las que más dicen) */
-  html:root body:not(#sc#sc) .pel-card:has(.pz-est) .pel-fin .pel-mapa { display: none !important; }   /* (el mapa, solo en pantallas altas) */
+
   html:root body:not(#sc#sc) .pz-xp > .pz-aro svg { width: 64px; height: 64px; }
   html:root body:not(#sc#sc) .pz-xp > .pz-aro > b { height: 64px; font-size: 26px; }
   html:root body:not(#sc#sc) .pz-xp { gap: 14px; margin-bottom: 12px; }
@@ -1175,8 +1165,8 @@ html:root body:not(#sc#sc) .pfx .pfx-note { font: 400 11px/1.3 var(--f-body, 'MZ
   html:root body:not(#sc#sc) .pfx .pfx-dos { padding-top: 6px; } html:root body:not(#sc#sc) .pfx .pfx-shots { gap: 4px !important; } html:root body:not(#sc#sc) .pfx .pfx-shots li { padding: 0 8px !important; line-height: 1.4; } }
 /* (y, más bajo aún —740 × 360—, la cabecera «Ficha del pelotari» con su raya se comía 70 px: sin pestañas, la X sola en la esquina,
    donde arriba a la derecha no hay nada, y el rótulo fuera, que lo dice la propia ficha) */
-@media (orientation: landscape) and (max-height: 380px) { html:root body:not(#sc#sc) .pfx .pfx-card:not(:has(.pfx-tabs)) > .pfx-top { position: absolute; top: 8px; right: 10px; z-index: 2; margin: 0 !important; padding: 0 !important; border: 0 !important; }
-  html:root body:not(#sc#sc) .pfx .pfx-card:not(:has(.pfx-tabs)) > .pfx-top > small { display: none; } }
+@media (orientation: landscape) and (max-height: 380px) { html:root body:not(#sc#sc) .pfx .pfx-card.sola > .pfx-top { position: absolute; top: 8px; right: 10px; z-index: 2; margin: 0 !important; padding: 0 !important; border: 0 !important; }
+  html:root body:not(#sc#sc) .pfx .pfx-card.sola > .pfx-top > small { display: none; } }
 @media (max-width: 599px), (orientation: portrait) { html:root body:not(#sc#sc) .pfx .pfx-body { grid-template-columns: minmax(0, 1fr) !important; } html:root body:not(#sc#sc) .pfx .pfx-data { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } html:root body:not(#sc#sc) .pfx .pfx-dos { grid-template-columns: minmax(0, 1fr); } }
 /* (30 nov 2026, noche; el autor, del panel de antes del partido: «hay que aprovechar mejor los espacios, los bloques». La
    columna de la derecha va de arriba abajo de la carta, sin huecos arriba y abajo, y lo que manda, la ronda y los dos datos,

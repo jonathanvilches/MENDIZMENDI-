@@ -612,7 +612,7 @@ button.scard, button.nchip { cursor: pointer; font: inherit; color: inherit; } b
 @media (orientation: landscape) and (max-height: 500px) {
   /* (el selector llena la pantalla; debajo, las figuras de leyenda y carnaval: se llega a ellas deslizando, y nada del selector se encoge) */
   .hub-main:has(> .csel2:not(.onbsel)) { overflow-y: auto; overflow-x: hidden; padding-top: 8px; padding-bottom: 8px; display: flex; flex-direction: column; }
-  .hub-main:has(> .csel2:not(.onbsel)) > * { flex: none; }
+  .hub-main > .title.cs-title, .hub-main > .csel2:not(.onbsel), .hub-main > .csel2:not(.onbsel) ~ * { flex: none; }
   /* (jugando, la franja de la barra de arriba tampoco se encoge: sin ella, el selector se metía debajo del nombre de la
      sección y de los botones de los lados) */
   #hub.juego .hub-main:has(> .csel2:not(.onbsel))::before { flex: none; }

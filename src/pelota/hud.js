@@ -103,7 +103,7 @@ const CSS = `
   background:radial-gradient(ellipse at 50% 46%,rgba(7,2,15,0) 30%,rgba(7,2,15,.55) 100%),linear-gradient(180deg,rgba(7,2,15,.8) 0%,rgba(7,2,15,0) 26%,rgba(7,2,15,0) 58%,rgba(7,2,15,.82) 100%);animation:pel-tossbg .3s ease-out both}
 .pel-toss:not(.tres){background:radial-gradient(ellipse at 50% 45%,rgba(40,14,92,.78),rgba(7,2,15,.92))}
 .pel-toss.directo{animation:none}
-.pel-root:has(>.pel-toss)>:not(.pel-toss){visibility:hidden}
+.pel-root.con-toss>:not(.pel-toss){visibility:hidden}
 .pel-toss.out{animation:pel-tossout .32s ease-in both}
 /* (la pelota en casa, antes de empezar: la cámara te detecta el cuerpo. La ventana de la cámara va arriba en el centro,
    camaraCuerpo.js, .pcam.cal; aquí, el fondo, lo que falta y la barra que se llena) */
@@ -524,14 +524,13 @@ html.tactil .pel-teclas,.con-mando .pel-teclas{display:none}
    golpes. En dos columnas cuando hay sitio (móvil tumbado y ordenador): en una sola, el nivel quedaba debajo de los
    botones */
 .pel-fin{display:block}
-:where(.pel-card:has(.pel-fin)) .pel-row{margin-left:0;margin-right:0;padding-left:0;padding-right:0}:where(.pel-card.desliza:has(.pel-fin)) .pel-row{background:linear-gradient(rgba(21,6,49,0),rgba(21,6,49,.96) 8px)}
 .pel-fin :is(.pel-big,.pel-clave,.pel-est,.pel-xp,.pel-mapa,.pel-fact){margin:0 0 16px}.pel-fin :is(.pel-fin-a,.pel-fin-b)>:last-child{margin-bottom:0}.pel-fin-a:not(:empty)+.pel-fin-b{margin-top:16px}
-@media (min-width:600px){.pel-fin .pel-fin-a+.pel-fin-b{margin-top:0}}.pel-card:has(.pel-fin)>.pel-sub{margin-bottom:16px}
+@media (min-width:600px){.pel-fin .pel-fin-a+.pel-fin-b{margin-top:0}}
 /* el resultado en la cabecera del final: el tanteo entre los dos nombres, cada uno con su color, y las fichas a la derecha */
 .pel-card .pel-sub:has(.pel-marca){display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}.pel-sub:has(.pel-marca) .pel-chip{margin-left:auto;min-height:32px}@media (max-width:440px){.pel-sub:has(.pel-marca) .pel-chip{margin-left:0}}
 .pel-marca{display:inline-flex;align-items:baseline;gap:12px;min-width:0}.pel-marca i{font-style:normal;white-space:nowrap}.pel-marca i.azul{color:#b9b1ff}.pel-marca i.rojo{color:#ff9cc8}
 .pel-marca b{font:400 var(--fs-2xl)/1 var(--pel-display,'MZ Display','MZ Texto',sans-serif);color:#fff;letter-spacing:.02em;white-space:nowrap;text-shadow:0 3px 0 rgba(7,2,15,.5)}
-@media (min-width:600px){.pel-card:has(.pel-fin){width:min(860px,100%)}.pel-fin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:0 16px;align-items:start}}
+@media (min-width:600px){.pel-fin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:0 16px;align-items:start}}
 .pel-clave{margin:4px 0 12px;padding:10px 14px;border-radius:8px;background:linear-gradient(100deg,rgba(255,43,214,.16),rgba(123,47,247,.12));border:1px solid rgba(255,255,255,.08)}
 .pel-clave b{display:block;font:800 var(--fs-xs)/1.2 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#ff7ac8}
 .pel-clave p{margin:4px 0 0;font-size:var(--fs-sm);font-weight:700;line-height:1.35;color:#fff}
@@ -941,28 +940,26 @@ body.alto-contraste .pel-root .pel-btn:where(:not(.on)){background:color-mix(in 
    los botones a 44 px de alto, con 12 px por encima. Antes iba todo a 6-8 px, el resultado ocupaba una fila para él solo
    y el panel se desplazaba 11 px, lo justo para que el mapa pareciera cortado) */
 @media (orientation:landscape) and (max-height:520px){
-  .pel-card:has(.pel-fin){padding:14px 20px 12px}.pel-card:has(.pel-fin)>:is(h2,.pel-sub){margin-bottom:12px}.pel-marca b{font-size:var(--fs-xl)}
+.pel-marca b{font-size:var(--fs-xl)}
   .pel-fin{column-gap:16px;align-items:stretch}.pel-fin>div{display:flex;flex-direction:column}.pel-fin>div>:last-child{flex:1 1 auto}.pel-fin :is(.pel-big,.pel-clave,.pel-est,.pel-xp,.pel-mapa,.pel-fact){margin:0 0 12px}.pel-fin :is(.pel-fin-a,.pel-fin-b)>:last-child{margin-bottom:0}
   .pel-fin .pel-big{font-size:var(--fs-2xl)}.pel-fin :is(.pel-clave,.pel-est,.pel-xp,.pel-mapa){padding:10px 14px}
   .pel-fin :is(.pel-est-top,.pel-xp-top) b{font-size:var(--fs-md);line-height:1.05}.pel-xp-bar{margin-top:8px}.pel-est ul{margin-top:12px}
   .pel-mapa{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr);align-items:center;column-gap:12px}
   .pel-mapa .pel-est-top{flex-direction:column;align-items:flex-start;gap:6px}.pel-mapa svg{margin:0;max-height:80px}
-  .pel-fin-b:has(.pel-est) .pel-mapa .pel-est-top span{display:none}   /* (los colores de cada uno ya los dice la leyenda de las estadísticas, justo encima) */
-  .pel-card:has(.pel-fin) .pel-row{margin:4px 0 -12px;padding:8px 0 12px;bottom:-12px}
-  .pel-card:has(.pel-fin) .pel-go{min-height:44px;padding:8px 16px}}
+}
 /* (y en los más bajos, como el iPhone SE tumbado, sin el pie de las estadísticas, que el tanto más largo ya lo cuenta el
    momento clave, ni el total de cada cualidad bajo lo que ha subido) */
 @media (orientation:landscape) and (max-height:400px){.pel-fin :is(.pel-est p,.pel-xp li small){display:none}}
 /* (y en los de 375 px, el SE y el mini, 10 px entre bloques y un poco menos de relleno, para que siga cabiendo entero) */
-@media (orientation:landscape) and (max-height:380px){.pel-card:has(.pel-fin){padding-top:12px}.pel-card:has(.pel-fin)>:is(h2,.pel-sub),.pel-fin :is(.pel-big,.pel-clave,.pel-est,.pel-xp,.pel-mapa,.pel-fact){margin-bottom:10px}
+@media (orientation:landscape) and (max-height:380px){
   .pel-fin :is(.pel-clave,.pel-est,.pel-xp,.pel-mapa){padding:8px 12px}.pel-est ul{margin-top:12px;row-gap:8px}.pel-mapa svg{max-height:60px}.pel-fin :is(.pel-fin-a,.pel-fin-b)>:last-child{margin-bottom:0}}
 /* (y con la barra de Safari, el móvil tumbado se queda en 320-360 px de alto: todo más junto, para que el mapa de golpes
    no quede debajo de los botones. Antes, ahí había que desplazar el panel para verlo entero y parecía cortado) */
-@media (orientation:landscape) and (max-height:360px){.pel-card:has(.pel-fin){padding-top:10px}.pel-card:has(.pel-fin)>:is(h2,.pel-sub){margin-bottom:8px}
+@media (orientation:landscape) and (max-height:360px){
   .pel-fin :is(.pel-big,.pel-clave,.pel-est,.pel-xp,.pel-mapa,.pel-fact){margin-bottom:8px}.pel-fin :is(.pel-clave,.pel-est,.pel-xp,.pel-mapa){padding:6px 12px}
   .pel-clave p{line-height:1.25}.pel-est ul{margin-top:6px;row-gap:4px}.pel-est li{gap:2px}.pel-xp-bar{margin-top:6px}.pel-xp ul{margin-top:6px}
   .pel-mapa svg{max-height:46px}.pel-fin :is(.pel-fin-a,.pel-fin-b)>:last-child{margin-bottom:0}
-  .pel-card:has(.pel-fin) .pel-row{padding-top:6px}}
+}
 /* el marcador, solo, arriba a la derecha: su fondo, el filete fucsia de arriba, las esquinas de 8 px y la sombra son de
    .pel-top (ui/neon.css le pone las esquinas al marcador con !important; aquí no lleva fondo ni borde propios) */
 .pel-top{gap:0;align-items:stretch;border-radius:8px;overflow:hidden;background:rgba(7,2,15,.9);border-top:2px solid var(--fx,#ff2bd6);box-shadow:0 6px 20px rgba(0,0,0,.35)}
@@ -1114,7 +1111,7 @@ export class PelotaHud {
       ${touch ? '' : `<div class="pel-teclas" aria-hidden="true">${(txt.teclas || []).map(([k, t]) => `<span>${k ? `<kbd>${k}</kbd>` : ''}${t}</span>`).join('')}</div>`}
       <div class="pel-stick"><div class="pel-knob"><i></i></div></div>
       ${touch ? '<div class="pel-stickhint"><svg viewBox="0 0 48 48" width="46" height="46"><path d="M24 6l6 7h-4v8h8v-4l7 7-7 7v-4h-8v8h4l-6 7-6-7h4v-8h-8v4l-7-7 7-7v4h8v-8h-4z" fill="#fff" opacity=".9"/></svg></div>' : ''}
-      <div class="pel-btns"><div class="pel-bcol"><button class="pel-btn pel-drop pel-cut" data-k="cut" aria-label="${txt.cut}"><span>${txt.cut}</span><b class="pel-pw" aria-hidden="true"></b>${touch ? '' : `<small class="pel-hk">${txt.cutKey || ''}</small>`}</button><button class="pel-btn pel-drop pel-dejada" data-k="drop" aria-label="${txt.drop}"><span>${txt.drop}</span><b class="pel-pw" aria-hidden="true"></b>${touch ? '' : `<small class="pel-hk">${txt.dropKey || ''}</small>`}</button></div><div class="pel-gcol"><button class="pel-btn pel-sprint" data-k="sprint" aria-label="${txt.sprint || 'ESPRINT'}"><span>${txt.sprint || 'ESPRINT'}</span>${touch ? '' : `<small class="pel-hk">${txt.sprintKey || ''}</small>`}</button><button class="pel-btn pel-hit" aria-label="${txt.hit}"><span class="pel-hl">${txt.hit}</span><b class="pel-pw" aria-hidden="true"></b>${touch ? '' : `<small class="pel-hk">${txt.hitKey || ''}</small>`}<i class="pel-tring" aria-hidden="true"></i></button></div></div>`;
+      <div class="pel-btns${touch ? '' : ' con-teclas'}"><div class="pel-bcol"><button class="pel-btn pel-drop pel-cut" data-k="cut" aria-label="${txt.cut}"><span>${txt.cut}</span><b class="pel-pw" aria-hidden="true"></b>${touch ? '' : `<small class="pel-hk">${txt.cutKey || ''}</small>`}</button><button class="pel-btn pel-drop pel-dejada" data-k="drop" aria-label="${txt.drop}"><span>${txt.drop}</span><b class="pel-pw" aria-hidden="true"></b>${touch ? '' : `<small class="pel-hk">${txt.dropKey || ''}</small>`}</button></div><div class="pel-gcol"><button class="pel-btn pel-sprint" data-k="sprint" aria-label="${txt.sprint || 'ESPRINT'}"><span>${txt.sprint || 'ESPRINT'}</span>${touch ? '' : `<small class="pel-hk">${txt.sprintKey || ''}</small>`}</button><button class="pel-btn pel-hit" aria-label="${txt.hit}"><span class="pel-hl">${txt.hit}</span><b class="pel-pw" aria-hidden="true"></b>${touch ? '' : `<small class="pel-hk">${txt.hitKey || ''}</small>`}<i class="pel-tring" aria-hidden="true"></i></button></div></div>`;
     // (en cada botón, el aro del pulso y la pieza del relleno: ver el estilo, «EL PULSO, SIN REPINTAR»)
     for (const b of r.querySelectorAll('.pel-btn')) { const ll = document.createElement('i'); ll.className = 'pel-llena'; ll.setAttribute('aria-hidden', 'true'); ll.innerHTML = '<i></i>';
       const pu = document.createElement('i'); pu.className = 'pel-pulso'; pu.setAttribute('aria-hidden', 'true'); b.prepend(pu, ll); }

@@ -423,7 +423,7 @@ html:not(.tactil) :is(.fb-btns, .enc-btns, #bino .bbtn),
    GOLPE pequeño, sin tocar, con su aro de carga) */
 .pel-hk { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); font: 800 var(--fs-xs)/1 'MZ Texto', sans-serif; text-transform: none; opacity: .6; }
 .pel-drop .pel-hk, .pel-sprint .pel-hk { bottom: 8px; }
-html:not(.con-mando) .pel-hit:has(.pel-hk) .pel-hl, html:not(.con-mando) .pel-drop:has(.pel-hk) > span, html:not(.con-mando) .pel-sprint:has(.pel-hk) > span { transform: translateY(-5px); }
+html:not(.con-mando) .con-teclas .pel-hit .pel-hl, html:not(.con-mando) .con-teclas .pel-drop > span, html:not(.con-mando) .con-teclas .pel-sprint > span { transform: translateY(-5px); }
 .con-mando .pel-hk { display: none; }   /* (con el mando, GOLPE es su botón: la tecla sobra) */
 .con-mando .touch #prompt { bottom: calc(var(--sb) + 110px); left: 50%; right: auto; transform: translateX(-50%); }
 /* (en una pantalla grande, util/tele.js: las vistas 3D a pantalla entera, que se miden con la ventana, sin el zoom de la interfaz) */
@@ -609,8 +609,8 @@ body.bino-on #lane, body.bino-on #hud { visibility: hidden; }
    altura, en medio de la pantalla y tapando el juego. El autor, 20 de noviembre de 2026: «está en medio de la pantalla y
    limita mi visibilidad del juego»; menos es más) */
 #mg:has(.meter):not(.hidden) { top: calc(var(--st, 0px) + 10px); display: flex; align-items: center; gap: 10px; padding: 6px 14px; border-radius: 999px; font-size: var(--fs-sm); }
-#mg:has(.meter) .meter { margin: 0; gap: 3px; } #mg:has(.meter) .meter i { width: 10px; height: 14px; border-radius: 3px; }
-#mg:has(.meter) small { display: inline; font-size: var(--fs-xs); white-space: nowrap; }
+#mg .meter { margin: 0; gap: 3px; } #mg .meter i { width: 10px; height: 14px; border-radius: 3px; }
+#mg .meter ~ small { display: inline; font-size: var(--fs-xs); white-space: nowrap; }
 body:has(#tl.mis > #quest:not(.hidden)) #mg.bajo { visibility: hidden; }
 #rhythm { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); transform: translateX(-50%); width: min(520px, calc(94vw / var(--z, 1))); height: 200px; z-index: 4; }
 #rhythm .lane { position: absolute; bottom: 0; top: 0; width: 25%; border-left: 1px solid rgba(255, 255, 255, .12); }
