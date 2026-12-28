@@ -26,7 +26,7 @@ esta tabla vale para las dos, salvo lo técnico de las normas de Apple.
 | Frontones con nombre | — | Nombres de lugar y modelos propios; las fotos, con crédito. Entorno con datos del IGN (CC BY 4.0), acreditado |
 | Pelotaris, botilleros, jueces, público, estrellas | — | Inventados (`src/data/estrellas.js` ya lo decía) |
 | Camisetas | Copiaban el diseño de juego de Baiko de 2025 (camuflaje de puntos y raya dorada) | Diseño propio desde el 21 dic 2026: franja horizontal en el pecho, más oscura y con filo blanco, en el 3D (`src/actors/camisetaReal.js`), el público, las figuras de las cartas, las portadas y la portada de entrada. Sin logotipos, patrocinadores ni dorsales |
-| Clasificación | — | Sin violencia, apuestas ni compras: 4+ (Apple) y PEGI 3 (Google). Los sobres de leyendas se abren con monedas que se ganan jugando: no son cajas de botín de pago |
+| Clasificación | — | Sin violencia, apuestas ni compras: 4+ (Apple) y PEGI 3 (Google) con los criterios de antes; ver el punto 5 del repaso del 28 de diciembre. Los sobres de leyendas se abren con monedas que se ganan jugando: no son cajas de botín de pago |
 
 ## Lo que tiene que hacer o decidir el dueño (ámbar)
 
@@ -50,8 +50,28 @@ la modalidad o el evento; el directorio de frontones de frontons.net se usa solo
 
 ## La web
 
-La web sigue con las leyendas de verdad, su portada y su icono: es la misma cuestión de derechos de imagen, con menos
-exposición. Si se quiere, la web puede pasar a las inventadas cambiando una línea (`src/data/leyendas.js`).
+Desde el 21 de diciembre la web lleva las mismas leyendas, portada e icono inventados que la app (`tools/tienda-fija.mjs` lo vigila).
+
+## Repaso del 28 de diciembre de 2026 (el autor: «Y que a nivel legal esté todo en orden»)
+
+Lo que ha entrado desde el 21 no trae personas, caras ni marcas de verdad. Sigue abierto, por orden de importancia:
+
+1. **El repositorio de GitHub es público (ámbar, para la web y para las tiendas).** Cualquiera puede bajarse el código, las ilustraciones y los modelos, y
+   también la música y los sonidos de Envato como archivos sueltos, cuando su licencia es para usarlos dentro del juego. GitHub Pages con repositorio privado pide un plan de pago; la otra
+   salida es dejar el trabajo en un repositorio privado y publicar la web compilada en otro sitio. Lo decide el dueño.
+2. **Envato (ámbar, también para la web ya publicada).** Sin certificado: la música del partido («Sport»), el abucheo y los efectos del 10 de noviembre (`src/assets/sonidos/LICENCIAS.md`). Y los que sí lo tienen son
+   para el proyecto «Herrizherri».
+3. **Privacidad de la web (ámbar).** La web publicada no enlaza ninguna política y la de `tiendas/privacidad` dice que el juego «no se conecta a servidores propios ni de terceros»: es verdad en la app, pero no en la web cuando
+   se usa el móvil como mando (PeerJS, los de reserva y los STUN de Google y Cloudflare ven la dirección IP). Hace falta una versión para la web que lo diga, con el responsable y el correo del dueño.
+4. **Condiciones de Meshy, Higgsfield y ElevenLabs (ámbar).** Igual que el 21: falta confirmar el plan con uso comercial y guardar copia fechada. No existe `legal/terminos/`.
+5. **Clasificación por edad: puede que no sea PEGI 3.** Desde junio de 2026 PEGI mira también cómo engancha el juego: las misiones diarias apuntan a PEGI 7, y los objetos al azar de pago, a PEGI 16
+   (pegi.info; leído en resúmenes, hay que confirmarlo en el texto oficial al rellenar el cuestionario). Aquí hay «Misiones de hoy», «Sorteo del día» y sobres. Regla: **las txanponak no se venden nunca por dinero**; si se
+   vendieran, los sobres pasarían a ser objetos al azar de pago.
+6. **El nombre.** Buscar en la OEPM y la EUIPO el del juego y también «Manomanista», que sale como nombre de campeonato en los textos y en las voces: no se ha podido comprobar desde aquí si es marca de alguien.
+7. **Vendedor, correo de soporte y responsable:** como el 21.
+
+**Si algún día se juega en línea** (pedido el 28 de diciembre, aparcado): solo entre amigos con código, sin chat ni desconocidos, con un apodo y sin cuentas; servidor en la Unión Europea; lo que se guarde del campeonato, con
+fecha de borrado; y antes de publicarlo, cambiar la política de privacidad y las fichas de las dos tiendas («Datos no recopilados» puede dejar de ser verdad).
 
 ## Para cada versión nueva
 
