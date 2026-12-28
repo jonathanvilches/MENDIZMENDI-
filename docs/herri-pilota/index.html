@@ -10,6 +10,16 @@
      un iPhone 12 a 14; WebKit 301108) mientras la página no sea más alta que la pantalla, y abajo queda una franja vacía.
      Con la página tan alta como la pantalla entera, iOS le da la pantalla entera. Se mide con el tamaño de la pantalla,
      que en el iPhone no cambia al girarlo (en el iPad la ventana puede ser menor que la pantalla: allí no se toca) -->
+<!-- (SI EL NAVEGADOR NO DEJA GUARDAR, SE JUEGA IGUAL; 28 dic 2026, la auditoría. Con las cookies bloqueadas, Safari y otros no dejan ni mirar localStorage: el juego se
+     paraba al arrancar con «No se ha podido cargar». Aquí, lo primero de todo, se pone uno de mentira que dura lo que la página; la portada lo avisa —src/web/pilota.js—.
+     tools/prueba-interrumpe.mjs, N4) -->
+<script id="almacen">(function () {
+  function Almacen() { }
+  var P = Almacen.prototype, tiene = Object.prototype.hasOwnProperty, pon = function (n, d) { d.configurable = true; Object.defineProperty(P, n, d); };
+  pon('getItem', { value: function (k) { return tiene.call(this, k) ? this[k] : null; } }); pon('setItem', { value: function (k, v) { this[k] = String(v); } }); pon('removeItem', { value: function (k) { delete this[k]; } });
+  pon('clear', { value: function () { for (var k in this) delete this[k]; } }); pon('key', { value: function (i) { var K = Object.keys(this); return i < K.length ? K[i] : null; } }); pon('length', { get: function () { return Object.keys(this).length; } });
+  ['localStorage', 'sessionStorage'].forEach(function (n) { try { window[n].getItem('x'); } catch (e) { try { Object.defineProperty(window, n, { configurable: true, value: new Almacen() }); if (n === 'localStorage') window.__sinAlmacen = true; } catch (x) { } } });
+})();</script>
 <script id="alto-app">(function () {
   if (navigator.standalone !== true || !/iPhone|iPod/.test(navigator.userAgent)) return;
   var d = document.documentElement, mq = matchMedia('(orientation: landscape)');
@@ -88,7 +98,7 @@
      queda en el archivo -->
 <script id="ir-a-web">if (/github\.io$/.test(location.hostname) && /\/descargas\/[^/]*$/.test(location.pathname) && !/[?&]unico\b/.test(location.search)) location.replace('../' + location.search + location.hash);</script>
 <link rel="icon" href="./pilota/portada-192.png">
-  <script type="module" crossorigin src="./assets/index-C2m5LS_Q.js"></script>
+  <script type="module" crossorigin src="./assets/index-Cpm7KSJc.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-DK3Fl9T5.js">
   <link rel="modulepreload" crossorigin href="./assets/clave-CzAHpPRp.js">
   <link rel="modulepreload" crossorigin href="./assets/tactil-CyEqZAha.js">
@@ -103,20 +113,20 @@
   <link rel="modulepreload" crossorigin href="./assets/cast-CfoFQ_cm.js">
   <link rel="modulepreload" crossorigin href="./assets/icons-BEsqB2gB.js">
   <link rel="modulepreload" crossorigin href="./assets/hairColor-C0SImUl_.js">
-  <link rel="modulepreload" crossorigin href="./assets/glbChar-CuCzcHZm.js">
+  <link rel="modulepreload" crossorigin href="./assets/glbChar-Ceas8mQp.js">
   <link rel="modulepreload" crossorigin href="./assets/text-OSpMmyX5.js">
   <link rel="modulepreload" crossorigin href="./assets/profile-cQjtfj-5.js">
   <link rel="modulepreload" crossorigin href="./assets/videos-C3fSlQrm.js">
   <link rel="modulepreload" crossorigin href="./assets/laminas-DLZYGYAt.js">
-  <link rel="modulepreload" crossorigin href="./assets/i18n-Ct_blLIh.js">
+  <link rel="modulepreload" crossorigin href="./assets/i18n-kBz8CVuG.js">
   <link rel="modulepreload" crossorigin href="./assets/install-CKLJrOHJ.js">
-  <link rel="modulepreload" crossorigin href="./assets/pilota-B1DeuB0b.js">
-  <link rel="modulepreload" crossorigin href="./assets/pelotariFig-BqZAMnRr.js">
+  <link rel="modulepreload" crossorigin href="./assets/pilota-DGZRSOsO.js">
+  <link rel="modulepreload" crossorigin href="./assets/pelotariFig-Dkgcc52q.js">
   <link rel="modulepreload" crossorigin href="./assets/escudoImg-heKU4ddR.js">
   <link rel="modulepreload" crossorigin href="./assets/camaraAR-z0Xn61AF.js">
-  <link rel="modulepreload" crossorigin href="./assets/txalapartaAR-CdyWt-hg.js">
+  <link rel="modulepreload" crossorigin href="./assets/txalapartaAR-BNHPxz3r.js">
   <link rel="stylesheet" crossorigin href="./assets/index-D3RkYiyt.css">
-<meta name="compilado" content="1798418076065">
+<meta name="compilado" content="1798424933869">
 <link rel="manifest" href="./herri-pilota/manifest.webmanifest">
 <link rel="apple-touch-icon" href="./pilota/portada-180.png">
 <meta name="mobile-web-app-capable" content="yes">
