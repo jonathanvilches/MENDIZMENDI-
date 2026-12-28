@@ -6,10 +6,9 @@
 // Uso: node tools/comentario-tapa.mjs        Acaba con «comentario que tapa código: []» o con la lista.
 import { readdirSync, readFileSync, statSync } from 'fs'; import { join } from 'path';
 // (lo que se sabe y está pendiente de verlo en pantalla antes de destaparlo —llevan semanas así, del 14 y el 30 de noviembre, y destaparlas cambia lo que se
-// ve en el mapa de Herriz Herri y en los frontones que se ofrecen en un torneo—: COORDINACION.md, «Peticiones»)
+// ve en el mapa de Herriz Herri; la tercera, la de los frontones de un torneo, destapada el 28 dic: tools/sede-fija.mjs—: COORDINACION.md, «Peticiones»)
 const PENDIENTE = new Set(['src/hub/mapa3d.js: if (c.bordeIn) c.bordeIn.opacity = 0.9 * (1 - 0.55 * c.fondo);',
-  "src/hub/mapa3d.js: if (ya !== !!x._sel) { x._sel = ya; x.lab.classList.toggle('sel', ya); } if (sh !== !!x._hov) { x._hov = sh; x.lab.classList.toggle('hov', sh); }",
-  "src/game/torneo.js: if (fu && !o.sedes.includes('fuera')) { o.sedes = [...o.sedes, 'fuera']; o.fuera = fu.name; o.fueraId = fu.id; }"]);
+  "src/hub/mapa3d.js: if (ya !== !!x._sel) { x._sel = ya; x.lab.classList.toggle('sel', ya); } if (sh !== !!x._hov) { x._hov = sh; x.lab.classList.toggle('hov', sh); }"]);
 const archivos = (d, out = []) => { for (const n of readdirSync(d)) { const p = join(d, n); if (/node_modules|\.git$|^docs$/.test(n)) continue; const s = statSync(p); if (s.isDirectory()) archivos(p, out); else if (/\.(m?js)$/.test(n) && !/^_tmp/.test(n)) out.push(p); } return out; };
 // (dónde empieza el comentario de la línea: el primer «//» que no está dentro de comillas ni es el de una dirección —«://»—)
 const comentario = (l) => { let c = null; for (let i = 0; i < l.length - 1; i++) { const x = l[i]; if (c) { if (x === '\\') i++; else if (x === c) c = null; continue; } if (x === '"' || x === "'" || x === '`') { c = x; continue; } if (x === '/' && l[i + 1] === '/' && l[i - 1] !== ':' && l[i - 1] !== '\\') return i; } return -1; };   // («\//»: el final de una expresión regular, no un comentario)

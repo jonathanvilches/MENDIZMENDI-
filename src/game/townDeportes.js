@@ -446,9 +446,9 @@ export class PuebloDeportes {
     return { name: nombreTuyo(), town: this.def.name.split(' /')[0], stats: tusCualidades(), yo: true, bonus };
   }
   /** El nombre del frontón de cada sede, para el cara a cara */
-  nombreSede(k) {
+  nombreSede(k, fuera = null) {
     const town = this.def.name.split(' /')[0];
-    return k === 'labrit' ? 'Labrit' : k === 'cubierto' ? (isEU() ? `${town} · estalia` : `Cubierto de ${town}`) : k === 'plaza' ? town : '';
+    return k === 'labrit' ? 'Labrit' : k === 'cubierto' ? (isEU() ? `${town} · estalia` : `Cubierto de ${town}`) : k === 'plaza' ? town : k === 'fuera' && fuera ? (isEU() ? `${fuera.name} · estalia` : `Cubierto de ${fuera.name}`) : '';
   }
   /** EL CIRCUITO (game/circuito.js): su pantalla, con la escalera, el torneo que te ha tocado y el escalafón; «Jugar» abre
    *  el cuadro de ese torneo y sus partidos, en su frontón; al acabarlo (o caer), cuenta lo que has sacado y sortea otro */
@@ -492,7 +492,7 @@ export class PuebloDeportes {
         // del pueblo, su cubierto o el cubierto de otro pueblo; la final, en el Labrit de Iruña)
         // (el Torneo de Trinquete, en el trinquete de verdad de su ronda: trinqueteDe)
         const sedeK = tq ? 'trinquete' : sedeDe(T, m, this.sedes()), MIT = SEDE && SEDE !== 'labrit' ? (miticoDe(SEDE) || destacado(SEDE)) : null;   // (o uno de los de verdad del catálogo: el del torneo del Circuito)
-        await this.preparando(MIT?.nombre || (SEDE === 'labrit' ? 'Labrit' : tq ? '' : this.nombreSede(sedeK)), {
+        await this.preparando(MIT?.nombre || (SEDE === 'labrit' ? 'Labrit' : tq ? '' : this.nombreSede(sedeK, fueraDe(T))), {
           yo: T.yo ? this.cartaYo({ name: T.yo.name, town: T.yo.town, stats: tusStats(T), estrella: T.yo.estrella, bonus: youBonus(T) }) : this.cartaYo(null, youBonus(T)),
           rival: { name: pairs ? m.rival.mates[0] : m.rival.name, town: m.rival.town, stats: m.stats, bonus: ((m.rival.lv || 2) - 2) * 3 },
           comp: `${(KINDS[kind] || KINDS.mano).name} · ${m.round}` });

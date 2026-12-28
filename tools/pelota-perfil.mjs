@@ -23,7 +23,7 @@ for (const k of SHOTS) {
   const st = Object.fromEntries(SHOTS.map(x => [x, x === k ? 3 : 0]));
   const s = shares(st);
   console.log(`   le gusta ${k}: ${(s[k] * 100).toFixed(0)} % de sus golpes (sin preferencias, ${(none[k] * 100).toFixed(0)} %)`);
-  ok(s[k] > none[k] + 0.08, `el que tiene ${k} de golpe preferido lo juega bastante más`);
+  ok(s[k] > none[k] + 0.05 && s[k] > none[k] * 1.3, `el que tiene ${k} de golpe preferido lo juega bastante más`);
 }
 console.log('2. la ficha lo cuenta');
 const st = pelotariStats('Mikel Leitza', 2), html = profileHtml('Mikel', st, 'es'), top = SHOTS.filter(k => st.style[k] === 3)[0];

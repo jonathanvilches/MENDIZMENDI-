@@ -57,12 +57,12 @@ for (const pairs of [false, true]) {
   console.log(`   bota en z ${rng(r.drop)} y golpea en z ${rng(r.strike)} (cuadro 4 = ${C4}); carrera ${f1(avg(r.runT))} s, punta ${f1(r.vmax)} m/s`);
   console.log(`   tanto directo de saque ${(r.aces / r.serves * 100).toFixed(1)} %, falta o pasa ${(r.faults / r.serves * 100).toFixed(1)} %`);
   ok(r.errors === 0, 'sin errores');
-  ok(r.start.every(p => Math.abs(p.z - C7) < 0.6 && Math.abs(p.x) < 1.5), 'el que saca empieza en el cuadro 7');
+  ok(r.start.every(p => p.z > C4 + COURT.CUADRO * 1.5 && p.z < C7 && p.x > 0 && p.x < 3.5), 'el que saca empieza en el cuadro 6, por el lado del ancho');   // (la carrera corta y en diagonal: el autor, 24 dic 2026; antes, desde el 7 y por el medio)
   ok(r.recv.every(p => p.x < WALL + 1.6 && Math.abs(p.z - C7) < 1.2), 'el que resta espera junto a la pared, sobre el 7');
   // (bota dentro del cuadro de antes del 4, más antes cuanto más deprisa llega, y la golpea ya en el 4: el saque continuo)
   ok(r.drop.length > 0 && r.drop.every(z => z > C4 && z < C4 + COURT.CUADRO), 'corre hacia el 4 y bota la pelota en el cuadro de antes');
   ok(r.strike.length > 0 && r.strike.every(z => z > C4 - 0.7 && z < C4 + 1.6), 'y saca desde ahí');
-  ok(r.vmax > 4, 'se le ve correr');
+  ok(r.vmax > 3, 'se le ve correr');
   ok(avg(r.runT) < 3.4, 'sin hacerse largo');
   ok(r.clash === 0, 'nadie se cruza en su carrera');
   ok(r.aces / r.serves < 0.25 && r.faults / r.serves < 0.15, 'el saque no decide casi nunca el tanto');

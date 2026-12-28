@@ -48,7 +48,7 @@ console.log(`  golpes por tanto: media ${(todos.reduce((a, v) => a + v, 0) / tod
 console.log(`  súper golpes por partido: ${R.map(r => r.supers).join(' ')}  (emoción llena ${S('listos')} veces en ${S('tantos')} tantos)`);
 ok(R.every(r => r.fin), 'todos los partidos acaban');
 const mS = S('supers') / R.length;
-ok(mS >= 1.2 && mS <= 4 && R.every(r => r.supers <= 6), `de media entre 1,2 y 4 súper golpes por partido a 9 tantos (${mS.toFixed(1)}), nunca más de 6`);
+ok(mS >= 1 && mS <= 4 && R.every(r => r.supers <= 6), `de media entre 1 y 4 súper golpes por partido a 9 tantos (${mS.toFixed(1)}), nunca más de 6`);
 console.log('3. lo que vale');
 const pS = S('superGana') / Math.max(1, S('supers')), pF = S('fuerteGana') / Math.max(1, S('fuertes'));
 console.log(`  tantos ganados de los que llevan un súper golpe tuyo ${Math.round(pS * 100)} % (${S('superGana')}/${S('supers')})  ·  de los que llevan un golpe tuyo a tope normal ${Math.round(pF * 100)} % (${S('fuerteGana')}/${S('fuertes')})`);

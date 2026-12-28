@@ -58,9 +58,9 @@ console.log('3. volea y gancho');
 }
 { // gancho: la pelota alta, por encima de la cabeza
   const g = new PelotaGame({ mode: 'match', target: 5, level: 'normal', seed: 5 }); g.driveAI = () => { };
-  g.phase = 'rally'; g.rally = { striker: 'rival', turn: 'you', front: true, bounces: 1, hits: 2 };
+  g.phase = 'rally'; g.rally = { striker: 'rival', turn: 'you', front: true, bounces: 0, hits: 2 };
   g.ball.set({ x: -1.5, y: 1.9, z: 15.4 }, { x: 0, y: -0.5, z: 8 }); Object.assign(g.players.you, { x: -1.1, z: 16.2, cool: 0, en: 1 });
-  let ev = null; for (const e of g.update(1 / 60, { hit: true, power: 0.5 })) if (e.type === 'hit') ev = e;
+  let ev = null; for (const e of g.update(1 / 60, { hit: true, power: 0.5, aimX: 0.7, aimY: 0 })) if (e.type === 'hit') ev = e;   // (el gancho, pedido con el joystick a la derecha: el autor, 8 dic 2026)
   for (let i = 0; i < 30 && !ev; i++) for (const e of g.update(1 / 60, {})) if (e.type === 'hit' && e.who === 'you') ev = e;
   console.log('   gancho:', ev && { shot: ev.shot, sub: ev.sub, label: ev.label }); ok(ev?.shot === 'gancho', 'por encima de la cabeza, el golpe es un gancho');
 }

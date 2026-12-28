@@ -1,7 +1,7 @@
 // Lógica del partido de pelota a mano (sin gráficos): saque, peloteo, árbitro, tanteo y rival.
 // La vista (match.js) le pasa la entrada del jugador y recibe eventos para dibujar, sonar y rotular.
 import { COURT, LEVELS, SHOTS, kantari, CUATRO, PHYS, RETOS, estrellasReto } from './rules.js';
-import { Ball, predict, solveShot, twoWallsTo, aimVelocity, aimVelocityTo, landingOf, vec, FEEL, TRINQ } from './physics.js';
+import { Ball, vuela, predict, solveShot, twoWallsTo, aimVelocity, aimVelocityTo, landingOf, vec, FEEL, TRINQ } from './physics.js';
 import { clamp } from '../util/math.js';
 // (cuánto anda según lo que le falta por girarse: el mismo que en match.js)
 const deCara = (e) => { const c = Math.cos(Math.atan2(Math.sin(e), Math.cos(e))), u = Math.max(0, Math.min(1, (c - 0.6) / 0.4)); return u * u; };
@@ -481,7 +481,7 @@ function franjaPared(p, mz, T, spin, lo, hi) {
 // derecha; y el frontis, entre la chapa y la raya de arriba, y la pared izquierda, por debajo de su raya. '' si es buena; si no, por qué)
 function mala(p, v, spin = 0, reb = true) {   // (reb false: la que llega al rebote antes del segundo bote también es «larga»: alRebote, en strike)
   const b = new Ball(); b.set({ ...p }, { ...v }); b.spin = spin; const out = []; let front = false, botes = 0;
-  for (let t = 0; t < 6; t += 1 / 120) { out.length = 0; b.step(1 / 120, out);
+  for (let i = 0; i < 720; i++) { i += vuela(b, 719 - i); out.length = 0; b.step(1 / 120, out);   // (de un salto por el aire: vuela, physics.js)
     for (const e of out) {
       if (e.type === 'front') { if (e.y < COURT.CHAPA + 0.05) return 'baja'; if (e.y > COURT.FRONT_TOP - 0.05) return 'alta'; if (!front && FEEL.tipo !== 'trinquete' && e.x > ladoX() - 0.05) return 'derecha'; front = true; }
       else if (e.type === 'left') { if (e.over || e.y > COURT.LEFT_LINE - 0.05) return 'alta'; }

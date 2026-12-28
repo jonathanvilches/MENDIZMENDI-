@@ -39,6 +39,16 @@ const PRUEBAS = [
   ['tools/baja-fija.mjs', [], /baja: todo correcto/, 'a toda carrera, la cadera no baja para un golpe más que antes de la 231: la rodilla daba un bote (27 dic)'],
   ['tools/arco-fijo.mjs', [], /arco: todo correcto/, 'la mano, de la pelota a su golpe, por un arco alrededor del hombro y no por una recta que pase a su lado: el brazo daba la vuelta de un latigazo (28 dic)'],
   ['tools/encima-fija.mjs', [], /^encima \[\]$/m, 'qué ventana está encima —Escape, «atrás», el mando—, decidido en un solo sitio (28 dic)'],
+  // (28 dic 2026: las pruebas sueltas de las reglas del juego, al día con lo que ha ido pidiendo el autor; sin estar en esta lista se quedaron viejas)
+  ['tools/pelota-direccion.mjs', [], /Todo correcto/, 'el joystick manda: de la pared izquierda a la raya, en orden, y la pelota da donde dice la diana'],
+  ['tools/pelota-golpe-manual.mjs', [], /Todo correcto/, 'pegar con el botón: a tiempo, pronto y tarde; de aire, volea; con el joystick a la derecha, gancho'],
+  ['tools/pelota-potencia.mjs', [], /Todo correcto|0 fallos/, 'más carga, más largo; la cortada y la dejada, por encima de la chapa'],
+  ['tools/pelota-energia.mjs', [], /Todo correcto/, 'los golpes caros y esprintar cansan; entre tantos se recupera poco'],
+  ['tools/pelota-cansancio.mjs', [], /Todo correcto/, 'los descansos: los pide quien gana el tanto, recuperan energía y se descuentan'],
+  ['tools/pelota-saque.mjs', [], /Todo correcto/, 'el saque: desde el 6 y en carrera, y casi nunca es tanto directo'],
+  ['tools/pelota-perfil.mjs', [], /Todo correcto/, 'cada pelotari juega más su golpe preferido, el que dice su ficha'],
+  ['tools/vuelo-fijo.mjs', [], /vuelo: todo correcto/, 'las cuentas de los golpes, de un salto por el aire: dan lo mismo que paso a paso y ningún fotograma carga con 20.000 (28 dic)'],
+  ['tools/sede-fija.mjs', [], /sedes: todo correcto/, 'el frontón de cada ronda de un campeonato, con su nombre y en la lista de los que se pueden elegir (28 dic)'],
   ['tools/tienda-fija.mjs', [], /Todo correcto/, 'la app de las tiendas a la par: leyendas inventadas, versión e identificador'],
   ['tools/verde-fijo.mjs', [], /verde: todo correcto/, 'Herri Pilota en verde: el enchufe puesto, el compilador en su sitio y ningún morado suelto (24 dic)'],
 ];

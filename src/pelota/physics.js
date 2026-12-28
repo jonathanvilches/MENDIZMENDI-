@@ -110,6 +110,31 @@ export class Ball {
   }
 }
 
+// EL VUELO, DE UN SALTO (28 dic 2026; el autor: «el juego tiene que ir súper fluido»). Para elegir un golpe el juego prueba decenas de trayectorias —un dos paredes,
+// más de cien— y cada una iba paso a paso, a 120 por segundo: de 4 a 16 ms de golpe, un fotograma perdido. Pero entre pared y pared la pelota va sola por el aire, y
+// dónde está tras n pasos sale de una cuenta: con k = 1 − rozamiento·dt, la velocidad es kⁿ·v y lo recorrido, dt·v·(k + k² + … + kⁿ); la gravedad, igual. vuela()
+// la adelanta hasta justo antes de tocar algo —o los pasos que se le digan— y devuelve cuántos; el paso que toca lo da step(), como siempre: mismas paredes, mismos
+// botes, mismo resultado (tools/vuelo-fijo.mjs lo compara). Solo con pared izquierda: en el trinquete y en la plaza, paso a paso
+const DT = 1 / 120, PASOS = 760, K1 = new Float64Array(PASOS), S1 = new Float64Array(PASOS), S2 = new Float64Array(PASOS); let kDe = -1;
+const tablas = () => { kDe = PHYS.DRAG; const k = 1 - PHYS.DRAG * DT; K1[0] = 1; S1[0] = S2[0] = 0; for (let i = 1; i < PASOS; i++) { K1[i] = K1[i - 1] * k; S1[i] = S1[i - 1] + K1[i]; S2[i] = S2[i - 1] + S1[i]; } };
+// (el último paso, de 0 a n, en el que la suma no pasa de lim)
+const hasta = (lim, n) => { if (S1[n] <= lim) return n; let a = 0, b = n; while (b - a > 1) { const m = (a + b) >> 1; if (S1[m] <= lim) a = m; else b = m; } return a; };
+export function vuela(b, max) {
+  if (FEEL.tipo !== 'izquierda' || max < 2 || globalThis.__pasoAPaso) return 0;
+  if (kDe !== PHYS.DRAG) tablas();
+  const { p, v } = b, e = 1e-7; let n = Math.min(max, PASOS - 1);
+  if (v.z < 0) n = hasta((p.z - R - e) / (-v.z * DT), n); else if (v.z > 0 && !b.fondo) n = hasta((COURT.REBOTE - R - e - p.z) / (v.z * DT), n);
+  if (v.x < 0 && !b.over && n > 0) n = hasta((p.x - R - e + COURT.W / 2) / (-v.x * DT), n);
+  if (n < 1) return 0;
+  const gd = PHYS.G * DT, y = (i) => p.y + DT * (v.y * S1[i] - gd * S2[i]);
+  if (y(1) < R + e) return 0;
+  if (y(n) < R + e) { let a = 1, c = n; while (c - a > 1) { const m = (a + c) >> 1; if (y(m) >= R + e) a = m; else c = m; } n = a; }
+  p.y = y(n); p.x += DT * v.x * S1[n]; p.z += DT * v.z * S1[n]; v.x *= K1[n]; v.z *= K1[n]; v.y = v.y * K1[n] - gd * S1[n];
+  return n;
+}
+// (los momentos de cada paso y cuántos caben en cuatro segundos, sumando de uno en uno como hacía el bucle)
+const TT = []; for (let t = 0; t < 4; t += DT) TT.push(t);
+
 // Simula hacia delante y devuelve muestras y eventos, sin tocar la pelota real
 export function predict(ball, T = 3.2, dt = 1 / 120, alreadyFront = false) {
   const b = ball.clone(), samples = [], events = [];
@@ -146,14 +171,15 @@ export function aimVelocityTo(p, t, T) {
 // cancha (twoWallsTo, más abajo).
 // (el recorrido de una dos paredes: pared izquierda, frontis sin botar antes y el bote. Solo lo que hace falta y parando
 // en cuanto se sabe: null si toca el frontis antes que la pared, si bota antes del frontis o si no llega a botar)
-function twoWallsPath(p, v, spin = 0) {
+// (vale: ¿sirve esa altura en el frontis? Si no, no hace falta saber dónde bota)
+function twoWallsPath(p, v, spin = 0, vale = null) {
   const b = new Ball(); b.set(p, v); b.spin = spin; let left = false, front = null;
-  for (let t = 0; t < 4; t += 1 / 120) {
-    _out.length = 0; b.step(1 / 120, _out);
+  for (let i = 0; i < TT.length; i++) {
+    i += vuela(b, TT.length - 1 - i); _out.length = 0; b.step(DT, _out);
     for (const e of _out) {
-      e.t = t;
+      e.t = TT[i];
       if (e.type === 'left') left = true;
-      else if (e.type === 'front') { if (!front) { if (!left) return null; front = e; } }
+      else if (e.type === 'front') { if (!front) { if (!left || (vale && !vale(e.y))) return null; front = e; } }
       else if (e.type === 'floor') { if (!front) return null; e.n = 1; return { front, land: e }; }
     }
   }
@@ -168,10 +194,10 @@ function twoWallsPath(p, v, spin = 0) {
 export function landingOf(p, v, spin = 0) {
   const b = new Ball(); b.set(p, v); b.spin = spin;
   let front = null, land = null, floorBefore = null, back = null, left = null;
-  for (let t = 0; t < 4; t += 1 / 120) {
-    _out.length = 0; b.step(1 / 120, _out);
+  for (let i = 0; i < TT.length; i++) {
+    i += vuela(b, TT.length - 1 - i); _out.length = 0; b.step(DT, _out);
     for (const e of _out) {
-      e.t = t;
+      e.t = TT[i];
       if (e.type === 'front') front ||= e;
       else if (e.type === 'floor') { if (front) { if (!land) { e.n = 1; land = e; } } else floorBefore ||= e; }
       else if (e.type === 'back') { if (!e.over) back ||= e; }   // (over: ha pasado por encima de la pared de atrás; no la ha tocado)
@@ -192,10 +218,12 @@ export function landingOf(p, v, spin = 0) {
 export function twoWallsTo(p, speed, target, opts = {}) {
   const low = opts.low || 0, maxFront = opts.maxFront ?? COURT.FRONT_TOP - 0.3, minFront = opts.minFront ?? COURT.CHAPA + 0.35, xw = -COURT.W / 2 + R, spin = opts.spin || 0;   // (minFront: lo más bajo en el frontis; a ras de chapa, la dos paredes rasa)
   let best = null;
+  // (y la que, por pegar alta, ya no puede ganar a la mejor aunque botara justo donde se pide)
+  const vale = (y) => y >= minFront && y <= maxFront && !(best && -low * (y - COURT.CHAPA) * 0.4 <= best.score);
   const prueba = (fz, yw, sp) => {
     const zw = Math.max(1.2, p.z * fz), d = Math.hypot(xw - p.x, zw - p.z); if (d < 1 || yw < 0.6) return;
     const v = aimVelocityTo(p, { x: xw, y: yw, z: zw }, Math.max(0.1, d / sp));
-    const r = twoWallsPath(p, v, spin); if (!r) return;
+    const r = twoWallsPath(p, v, spin, vale); if (!r) return;
     const F = r.front, land = r.land; if (F.y < minFront || F.y > maxFront) return;
     if (land.x > COURT.W / 2 - 0.3 || land.z > COURT.L - 1 || land.z < 4) return;
     const score = -Math.hypot(land.x - target.x, (land.z - target.z) * 0.7) - low * (F.y - COURT.CHAPA) * 0.4;

@@ -1152,7 +1152,7 @@ function durClick(e, r) {
   r.querySelectorAll('[data-dur] u').forEach(x => { x.textContent = durNombre(); });
   return true;
 }
-const sedeHtml = (o, here) => !o?.sedes?.length ? '' : `<button type="button" class="tq-sede" data-sede aria-haspopup="dialog" aria-expanded="false" data-notr><span>${FRONTON()}</span>${esc(SEDE_CORTO[o.sede](here, o))}</button>`;
+export const sedeHtml = (o, here) => !o?.sedes?.length ? '' : `<button type="button" class="tq-sede" data-sede aria-haspopup="dialog" aria-expanded="false" data-notr><span>${FRONTON()}</span>${esc(SEDE_CORTO[o.sede](here, o))}</button>`;
 // (al tocarlo, la lista; lo elegido se apunta en o.sede; «Otro pueblo» abre la lista de pueblos y devuelve su id)
 async function sedeClick(e, r, o, here) {
   const b = e.target.closest('[data-sede]'); if (!b) return false;
@@ -1502,6 +1502,18 @@ const MENU_CSS = `
 `;
 const cssMenu = () => { if (!document.getElementById('tq-css-menu')) { const st = document.createElement('style'); st.id = 'tq-css-menu'; st.textContent = MENU_CSS + CANCHAS_CSS; document.head.appendChild(st); } };
 const css = () => { if (!document.getElementById('tq-css')) { const st = document.createElement('style'); st.id = 'tq-css'; st.textContent = CSS; document.head.appendChild(st); } };
+// Los frontones que se pueden elegir para el partido que toca (o.sedes) y el que le ha tocado (o.sede). (Separado del panel para poder probarlo:
+// tools/sede-fija.mjs)
+export function ponSedes(T, m, o) {
+  if (!o || !m) return;
+  if (KINDS[T.kind]?.trinquete && trinqueteDe(T, m)) o.sedes = [];
+  // (ni en los de frontón fijo: las ferias y los torneos del Circuito)
+  const fu = KINDS[T.kind]?.trinquete || KINDS[T.kind]?.sede ? null : fueraDe(T);
+  // (el cubierto de otro pueblo, en la lista y con su nombre: esta línea estuvo del 30 nov al 28 dic 2026 detrás de un comentario y, en uno de
+  // cada tres partidos, el botón del frontón salía sin nombre y el que tocaba no estaba entre los que se podían elegir)
+  if (fu && !o.sedes.includes('fuera')) { o.sedes = [...o.sedes, 'fuera']; o.fuera = fu.name; o.fueraId = fu.id; }
+  o.sede = sedeDe(T, m, o.sedes); o.onSede = (k) => { T.sede = { ri: T.round, round: m.round, edition: T.edition, kind: k }; };
+}
 export function torneoPanel(T, here = null, o = null) {
   css(); cssPantalla();
   return new Promise(res => {
@@ -1509,9 +1521,7 @@ export function torneoPanel(T, here = null, o = null) {
     // (el frontón del partido: el elegido para esta ronda o, si no, el que le toca: ver sedeRonda)
     // (y el cubierto de otro pueblo: el del rival o, si no es de un pueblo del juego, uno de la comarca; ver fueraDe)
     // (en el Torneo de Trinquete no se elige: cada ronda tiene su trinquete, trinqueteDe)
-    const tq = KINDS[T.kind]?.trinquete && m ? trinqueteDe(T, m) : null; if (tq && o) o.sedes = [];
-    const fu = o && m && !tq && !KINDS[T.kind]?.sede ? fueraDe(T) : null;   // (ni en los de frontón fijo: las ferias y los torneos del Circuito) if (fu && !o.sedes.includes('fuera')) { o.sedes = [...o.sedes, 'fuera']; o.fuera = fu.name; o.fueraId = fu.id; }
-    if (o && m) { o.sede = sedeDe(T, m, o.sedes); o.onSede = (k) => { T.sede = { ri: T.round, round: m.round, edition: T.edition, kind: k }; }; }
+    const tq = KINDS[T.kind]?.trinquete && m ? trinqueteDe(T, m) : null; ponSedes(T, m, o);
     const how = comoFunciona(T);
     // (las cartas del duelo, con el color que cada uno viste en el partido)
     const col = m ? coloresPartido(`${pairs ? m.rival.mates[0] : m.rival.name} (${m.rival.town})`, m.level, m.mate?.name, m.partner?.name).colors : { you: 'azul', rival: 'rojo' };
