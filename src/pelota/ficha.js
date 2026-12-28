@@ -161,7 +161,7 @@ export function openFicha(list, i = 0, lang = 'es', host = document.body) {
       const ancha = innerWidth > innerHeight && innerWidth >= 600; o.style.setProperty('--fw', `${Math.round(ancha ? Math.max(118, Math.min(250, (innerHeight - 120) / CARTA_ALTO)) : 150)}px`);
     };
     const close = () => { removeEventListener('keydown', onKey, true); o.remove(); res(); };
-    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); } else if (/^Arrow(Left|Right)$/.test(e.key) && list.length > 1) { e.stopPropagation(); cur = (cur + (e.key === 'ArrowRight' ? 1 : list.length - 1)) % list.length; draw(); } };
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); close(); } else if (/^Arrow(Left|Right)$/.test(e.key) && list.length > 1) { e.stopPropagation(); cur = (cur + (e.key === 'ArrowRight' ? 1 : list.length - 1)) % list.length; draw(); } };
     o.addEventListener('click', (e) => {
       e.stopPropagation();
       if (e.target === o || e.target.closest('.pfx-x')) return close();

@@ -244,6 +244,8 @@ const CSS = `
 .pel-tip{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 16px + var(--pel-tip-sube,0px));width:max-content;max-width:min(560px,calc(calc(100vw / var(--z, 1)) - 330px));padding:8px 16px;border-radius:14px;background:rgba(28,11,58,.86);border:1px solid rgba(255,255,255,.08);font-size:var(--fs-md);font-weight:700;line-height:1.3;text-align:center;opacity:0;transition:opacity .2s}
 /* (con tu energía abajo en el centro, el consejo, encima de ella) */
 .pel-tip.on{opacity:1}
+/* (en el reto de la diana, el consejo abajo: arriba tapaba el aro del frontis, que es a lo que hay que dar. 28 dic 2026) */
+.pel-root.con-diana .pel-tip{top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 14px + var(--pel-tip-sube,0px))!important}
 /* (en el ordenador, al empezar el partido, las teclas a la vista, como teclas: lo pidió el autor el 14 de noviembre de 2026,
    «en el ordenador no sé qué controles son para dejada, cortada y golpeo». Solo en los primeros saques; luego, en Controles) */
 .pel-teclas{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 16px;width:max-content;max-width:min(720px,calc(calc(100vw / var(--z, 1)) - 360px));padding:8px 16px;border-radius:10px;background:rgba(28,11,58,.55);border:1px solid rgba(255,255,255,.1);font:700 var(--fs-sm)/1.2 'MZ Texto',sans-serif;color:#efe8ff;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s;pointer-events:none}

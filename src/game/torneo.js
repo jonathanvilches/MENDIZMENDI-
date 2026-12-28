@@ -10,6 +10,7 @@
 // Los pelotaris son personajes del juego (nombres inventados con su pueblo), no pelotaris reales.
 // Se guarda en localStorage ('herrizherri-torneo-v1'): uno de cada campeonato por comarca. (Los de antes, de ocho y tres
 // rondas, que ya iban por la mitad, se acaban con su cuadro de siempre; los que no habían empezado, se rehacen.)
+import { RETO_ART } from '../ui/retoArte.js';
 import { ventanaEncima } from '../ui/encima.js';
 import { verdeDe } from '../ui/temaVerde.js';   // (el color que toca: en Herri Pilota, el verde de cada morado; ui/temaVerde.js)
 import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
@@ -1616,14 +1617,6 @@ export function sedeRonda(T, ri, sedes = ['plaza', 'cubierto', 'labrit']) {
 // ---------------------------------------------------------------- retos del frontón (rules.js RETOS; pelota/game.js)
 const retoT = () => (isEU() ? TEXT.eu : TEXT.es).reto || TEXT.es.reto;
 const ESTR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.3l-5.8 3.1 1.2-6.5L2.6 9.4l6.5-.8z" stroke-linejoin="round"/></svg>';
-// los dibujos de cada reto, con los colores del juego: el frontis morado con su chapa, la pelota y lo que hay que hacer
-const FRONTIS = '<rect x="6" y="8" width="108" height="84" rx="6" fill="#2a1260" stroke="#b79cff" stroke-opacity=".5"/><rect x="6" y="80" width="108" height="12" rx="3" fill="#ff7ac8" fill-opacity=".55"/>';
-const BOLA = (x, y) => `<circle cx="${x}" cy="${y}" r="7" fill="#f4efe4"/><path d="M${x - 5} ${y - 3}q5 4 10 0M${x - 5} ${y + 3}q5-4 10 0" stroke="#c9b9a0" stroke-width="1.2" fill="none"/>`;
-const RETO_ART = {
-  peloteo: `<svg viewBox="0 0 120 112" aria-hidden="true">${FRONTIS}<path d="M20 104 Q42 30 60 52 T100 104" fill="none" stroke="#ffd166" stroke-width="3" stroke-dasharray="6 6" stroke-linecap="round"/><path d="M24 104 Q60 18 96 104" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2" stroke-dasharray="4 7" stroke-linecap="round"/>${BOLA(60, 52)}<text x="98" y="30" fill="#fff" font-size="16" font-weight="800" text-anchor="middle" font-family="sans-serif">×15</text></svg>`,
-  diana: `<svg viewBox="0 0 120 112" aria-hidden="true">${FRONTIS}<circle cx="64" cy="42" r="22" fill="#ffd166" fill-opacity=".14" stroke="#ffd166" stroke-width="4"/><circle cx="64" cy="42" r="11" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2"/><circle cx="64" cy="42" r="4.5" fill="#ff2bd6"/><path d="M22 108 Q36 70 56 48" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2.5" stroke-dasharray="5 6" stroke-linecap="round"/>${BOLA(54, 50)}</svg>`,
-  dejada: `<svg viewBox="0 0 120 112" aria-hidden="true"><path d="M10 104 L36 60 H84 L110 104 Z" fill="#2a1260" stroke="#b79cff" stroke-opacity=".5"/><rect x="36" y="14" width="48" height="46" rx="4" fill="#3a1a7a" stroke="#b79cff" stroke-opacity=".5"/><rect x="36" y="52" width="48" height="8" fill="#ff7ac8" fill-opacity=".55"/><path d="M28 76 H92" stroke="#ffd166" stroke-width="3"/><text x="98" y="80" fill="#ffd166" font-size="13" font-weight="800" font-family="sans-serif">2</text><path d="M60 40 Q62 64 64 70 Q68 60 74 66" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="2.5" stroke-dasharray="4 5" stroke-linecap="round"/>${BOLA(64, 70)}</svg>`,
-};
 // (los emblemas de cada tarjeta del menú de pelota, abajo a la izquierda de su cancha, para reconocer cada campeonato de un
 // vistazo: la mano, la pareja, la raya del 4½, las cuatro paredes del trinquete, la txapela grande, la comarca en el mapa,
 // los banderines de fiestas, los montes de los valles, el copo del invierno y el brote de las promesas)
@@ -1890,10 +1883,11 @@ export function retosMenu() {
   return new Promise(res => {
     const R = retoT(), M = retosMios(), eu = isEU();
     // (las mismas tarjetas que los campeonatos: arriba, sus estrellas; en medio, su dibujo; abajo, el nombre y tu marca)
+    // (28 dic 2026: «Tu mejor marca / Tu mejor marca: 2» lo decía dos veces, y «Sin jugar» a quien acababa de jugarlo y no hizo ninguna)
     const COL = { peloteo: 'cp-parejas', diana: 'cp-mano', dejada: 'cp-libre' };
     const tile = (k, i) => { const m = M[k] || {}, e = estrellasReto(k, m.n || 0);
       return `<button class="cp-card ${COL[k] || 'cp-retos'}" data-reto="${k}" style="--d:${(0.05 + i * 0.05).toFixed(2)}s"><span class="cp-foto"><span class="cp-top"><span class="cp-tag">${eu ? 'Erronka' : 'Reto'} ${i + 1}</span><span class="cp-est" role="img" aria-label="${R.estrellas(e)}">${[0, 1, 2].map(j => `<i class="${j < e ? 'on' : ''}">${ESTR}</i>`).join('')}</span></span>`
-        + `<span class="figs reto-fig">${RETO_ART[k]}</span></span><span class="cp-info"><b class="cp-name">${R.name[k]}</b><span class="cp-fase">${m.n ? (eu ? 'Zure marka' : 'Tu mejor marca') : (eu ? 'Jokatu gabe' : 'Sin jugar')}</span><span class="cp-contra">${m.n ? R.mejor(m.n) : R.como[k]}</span></span></button>`; };
+        + `<span class="figs reto-fig">${RETO_ART[k]}</span></span><span class="cp-info"><b class="cp-name">${R.name[k]}</b><span class="cp-fase">${m.n ? (eu ? 'Zure marka' : 'Tu mejor marca') : (eu ? 'Markarik gabe' : 'Aún sin marca')}</span><span class="cp-contra">${m.n ? `${m.n} ${esc(R.unidad[k])}` : R.como[k]}</span></span></button>`; };
     // (desde el 21 dic, noche, tres pestañas: las misiones de hoy, estos tres retos y los logros; game/misionesPanel.js. Al volver de un reto, la suya)
     cssPantalla(); cssMisiones(); const cual = pestRetos;
     const r = lgPanel(`${ptCabecera({ a: 'exit', atras: eu ? 'Itzuli' : 'Volver', kicker: eu ? 'Frontoian' : 'En el frontón', titulo: R.titulo, der: pestanas(cual, retosTotal()) })}

@@ -84,6 +84,9 @@ for (const C of CASOS) {
               if (card.scrollHeight > card.clientHeight + 2) out.push(`con «${b.dataset.rsf}» no cabe sin desplazar`); }
             B[0]?.click(); await a(); return out; });
           if (pes.length) M('las pestañas del final: ' + pes.slice(0, 4).join(' · ')); }
+        // (LA FICHA ENCIMA DEL FINAL —28 dic 2026, la auditoría—: Escape, que es también el «atrás» del móvil, cierra la ficha y nada más; cerraba también el final y te llevaba al menú)
+        if (await p.evaluate(() => { const b = document.querySelector('[data-pel-fichas]'); b?.click(); return !!b; })) { await p.waitForTimeout(700); if (!(await p.evaluate(() => !!document.querySelector('.pfx')))) M('las fichas de los pelotaris no se abren desde el final'); else { await p.keyboard.press('Escape'); await p.waitForTimeout(900);
+          const q = await p.evaluate(() => ({ ficha: !!document.querySelector('.pfx'), final: !!document.querySelector('.pel-card [data-pel-cont]') })); if (q.ficha || !q.final) M(`con la ficha de un pelotari encima del final, Escape ${q.ficha ? 'no la cierra' : 'cierra también el final'}`); if (!q.final) { await foto('ficha-cierra-final'); throw new Error('sin el final no se puede seguir'); } } }
         // (EL TEXTO, CON AIRE: en los bloques del resumen, ningún texto a menos de 16 px de los lados ni de 12 de arriba o de abajo; en botones, casillas y tarjeta, de 8; ni del aro de foco que el navegador le pone a
         // la tarjeta con el teclado. El autor, 23 dic 2026, con una captura del ordenador: «La información y el texto está muy pegada a la línea que engloba
         // el bloque. Estas cosas son errores que no pueden ocurrir». En el ordenador: 1280×720)

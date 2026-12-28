@@ -1,5 +1,6 @@
 // Partido de pelota a mano: une la lógica (game.js), el frontón (court.js), la interfaz (hud.js) y el sonido.
 // El juego anfitrión pone el frontón en su escena, llama a update(dt) en cada fotograma y renderiza con su cámara.
+import { RETO_ART } from '../ui/retoArte.js';
 import { verdeDe } from '../ui/temaVerde.js';   // (el color que toca: en Herri Pilota, el verde de cada morado; ui/temaVerde.js)
 import { VENTANA, alEmpezarImagen } from '../util/ventana.js';
 import { pzResultado, pzCabecera } from '../ui/pausa.js';
@@ -774,6 +775,7 @@ export class PelotaMatch {
   // ------------------------------------------------------------ paneles
   intro() {
     const t = this.txt, g = this.game, L = t.levels || TEXT.es.levels;
+    this.hud.root?.classList.toggle('con-diana', g.reto === 'diana');
     this.saliendo = false;   // (Jugar, otra vez disponible)
     this.hud.controls(false);
     // mano a mano o por parejas (y tú, de delantero o de zaguero): solo en los partidos libres
@@ -786,8 +788,10 @@ export class PelotaMatch {
     // lo elegido a la vista; abajo, en una fila, el nivel y los botones
     // (en un partido, delante de todo, las cartas de los que juegan (rivalHtml): a su lado en una pantalla tumbada, encima en
     // una de pie; lo demás va en su columna, .pel-lado. El peloteo y los retos no tienen rival: la ventana de siempre)
-    const duelo = g.reto ? '' : this.rivalHtml();
-    const RT = this.retoTxt(), cab = g.reto ? `<h2>${RT.name[g.reto]}</h2><p class="pel-sub">${RT.como[g.reto]}</p><p class="pel-sub pel-metas"><b>${RT.metas}</b> ${this.retoMetas(g.reto)}</p>`
+    // (28 dic 2026, la auditoría: LOS RETOS, CON SU VENTANA. Seguían con la de antes de todos los rediseños: letra pequeña, «Más opciones · Diana» y media pantalla vacía.
+    // Ahora, la misma que los partidos: a un lado su dibujo —el de su carta— y al otro qué hay que hacer y las estrellas en grande)
+    const duelo = g.reto ? `<div class="pel-rv pel-ra">${RETO_ART[g.reto]}</div>` : this.rivalHtml();
+    const RT = this.retoTxt(), cab = g.reto ? `<div class="pv-cab"><small class="pv-k">${this.lang === 'eu' ? 'Frontoiko erronka' : 'Reto del frontón'}</small><h2>${RT.name[g.reto]}</h2><p class="pv-como">${RT.como[g.reto]}</p></div><div class="pv-datos pv-metas">${RETOS[g.reto].estrellas.map((n, i) => `<div class="pv-d"><small aria-hidden="true">${'★'.repeat(i + 1)}</small><b>${n}</b><em>${esc(RT.unidad[g.reto])}</em></div>`).join('')}</div>`
       : duelo ? this.cabPartido(t, DU)
       : `<h2>${t.title}</h2><p class="pel-sub">${esc(this.label('you'))} vs ${esc(this.label('rival'))} · ${g.mode === 'rally' ? t.rally(g.target) : this.aCuanto()} <button class="pel-chip" data-pel-tour>${TT.btn}</button></p>`;
     const p = this.hud.panel(`${duelo ? `${duelo}<div class="pel-lado">` : ''}${cab}
@@ -795,7 +799,7 @@ export class PelotaMatch {
       ${this.rey ? `<p class="pel-pairs pel-rey-como">${esc(reyTxt(this.lang).corto)}</p>` : ''}
       ${duelo ? '' : this.courtHtml()}
       ${this.court?.tipo === 'trinquete' && !g.reto && !this.o.fixedLevel ? `<small class="pel-lbl">${this.lang === 'eu' ? 'Modalitatea' : 'Modalidad'}</small><div class="pel-levels pel-herr" role="group" aria-label="${this.lang === 'eu' ? 'Modalitatea' : 'Modalidad'}">${HERR_ORDEN.map(k => `<button data-pel-herr="${k}" aria-pressed="${k === this.herrDe()}">${esc(HERRAMIENTAS[k][this.lang === 'eu' ? 'eu' : 'es'])}</button>`).join('')}</div>` : ''}
-      <div class="pel-mas"><button class="pel-more" data-pel-more aria-expanded="false"><b>${t.moreTitle || TEXT.es.moreTitle}</b><span class="pel-sum">${esc(sum)}</span></button>${duelo ? `<button class="pel-chip" data-pel-tour>${TT.btn}</button>` : ''}</div>
+      <div class="pel-mas"><button class="pel-more" data-pel-more aria-expanded="false"><b>${t.moreTitle || TEXT.es.moreTitle}</b>${g.reto ? '' : `<span class="pel-sum">${esc(sum)}</span>`}</button>${duelo ? `<button class="pel-chip" data-pel-tour>${TT.btn}</button>` : ''}</div>
       <section class="pel-opts"${this.moreOpen ? '' : ' hidden'}>
         <div class="pel-otabs" role="tablist"><button class="pel-back" data-pel-back>${t.optBack || TEXT.es.optBack}</button>${OT.map((l, i) => `<button role="tab" data-pel-tab="${i}" aria-selected="${i === (this.optTab || 0)}">${l}</button>`).join('')}</div>
         <div class="pel-opane" data-pane="0"${(this.optTab || 0) === 0 ? '' : ' hidden'}>
@@ -821,6 +825,7 @@ export class PelotaMatch {
     // ventana; de ancho, lo que queda tras dejar 280 px a la columna de al lado. De pie: de ancho, la mitad de la ventana;
     // de alto, lo que queda sobre lo demás. Se vuelve a medir si la pantalla cambia de tamaño o se gira)
     encaja = () => {
+      if (g.reto) return;   // (el dibujo del reto se ajusta solo: ui/sinCajas.css, .pel-ra)
       const rv = duelo && card.isConnected && !card.classList.contains('mas') && card.querySelector('.pel-rv'); if (!rv) return;
       const px = (v) => parseFloat(v) || 0, sp = getComputedStyle(p), sc = getComputedStyle(card), n = rv.classList.contains('pel-rv2') ? 2 : 1;
       const iw = card.clientWidth - px(sc.paddingLeft) - px(sc.paddingRight), ih = p.clientHeight - px(sp.paddingTop) - px(sp.paddingBottom) - px(sc.paddingTop) - px(sc.paddingBottom) - 2;
@@ -1918,11 +1923,13 @@ export class PelotaMatch {
     const cy = this.cols.you === 'rojo' ? 'rojo' : 'azul', cr = cy === 'rojo' ? 'azul' : 'rojo', reto = g.mode === 'rally';
     // (los retos: lo conseguido, grande, con sus tres estrellas, la mejor marca de antes y las metas)
     const RT = this.retoTxt(), RE = e.reto, antes = this.o.retoMejor || 0;
+    // (desde «Entrenamiento» se juegan los mismos retos, pero ahí el entreno cuenta siempre: ponía «Reto sin superar» y «Volver a los retos», y volvía al entreno. 28 dic 2026)
+    const entreno = !!RE && /^entrena/i.test(String(this.o.comp || ''));
     const estrellas = RE ? `<div class="pel-estrellas" role="img" aria-label="${RT.estrellas(RE.estrellas)}">${[0, 1, 2].map(i => `<i class="${i < RE.estrellas ? 'on' : ''}" style="--d:${0.25 + i * 0.18}s">${ESTRELLA}</i>`).join('')}</div>` : '';
     // (el rey de la pista: quién se lleva el juego y, en vez del momento clave, las coronas de todos; reyPista.js)
     const KR = this.rey && !RE && !reto ? reyTxt(this.lang) : null, campeon = KR && this.rey.campeon != null ? this.rey.jugadores[this.rey.campeon] : null;
     const titulo = KR ? (e.win ? KR.finTu : KR.finOtro(esc(splitName(campeon?.nombre || this.names.rival).name || this.names.rival)))
-      : RE ? (e.win ? RT.win : RT.lose) : this.dos ? (t.ganaN || TEXT.es.ganaN)(splitName(this.names[e.win ? 'you' : 'rival']).name) : e.win ? (reto ? t.rallyWin : (t.ganaN || TEXT.es.ganaN)(splitName(this.names.you).name)) : t.lose;   // (por su nombre: «¡Gana Iñigo!»)
+      : RE ? (entreno ? (this.lang === 'eu' ? 'Entrenamendua eginda' : 'Entreno hecho') : e.win ? RT.win : RT.lose) : this.dos ? (t.ganaN || TEXT.es.ganaN)(splitName(this.names[e.win ? 'you' : 'rival']).name) : e.win ? (reto ? t.rallyWin : (t.ganaN || TEXT.es.ganaN)(splitName(this.names.you).name)) : t.lose;   // (por su nombre: «¡Gana Iñigo!»)
     // EL RESUMEN DEL PARTIDO, EN BLOQUES (29 nov 2026). El autor, con la página de estilos delante: «prefiero que la
     // información esté encajetada en bloques con bordes finos, y texto más claro y jerarquizado, y colores para
     // identificar»; «solo quiero cambiar el resumen del partido», y de las tres propuestas, la B. A la izquierda, un bloque
@@ -1933,14 +1940,14 @@ export class PelotaMatch {
     L.tu = splitName(this.names.you).name || L.tu; L.rival = KR ? KR.rivales : splitName(this.names.rival).name || L.rival;   // (las columnas, por sus nombres: nunca «Tú»; en el rey de la pista, «Rivales»: han sido varios)
     // (los nombres, sin el pueblo, también por parejas: «AMAIA (LEITZA) · UNAI» no cabía y salía en dos líneas)
     const nom = (w) => esc(this.nomLimpio(w) || this.label(w)), sc = e.score || g.score || {}, clave = RE || reto ? '' : this.claveDe(g);
-    const tit = `<b class="rsm-t">${pzResultado(bien)}<span>${titulo}</span></b>`;
+    const tit = `<b class="rsm-t">${pzResultado(bien || entreno)}<span>${titulo}</span></b>`;
     const izq = RE ? `<small class="rsm-k">${L.res}</small>${tit}<div class="rsm-reto"><b>${RE.n}<small>/${RETOS[RE.kind].estrellas[2]}</small></b>${estrellas}</div><p class="rsm-metas"><b>${RT.metas}</b> ${this.retoMetas(RE.kind)}${antes ? `<br>${RT.mejor(Math.max(antes, RE.n))}` : ''}</p>`
       : reto ? `<small class="rsm-k">${L.res}</small>${tit}<div class="rsm-reto"><b>${e.best}<small>/${g.target}</small></b></div>`
       : `<small class="rsm-k">${L.res}</small>${tit}<div class="rsm-marca"><span class="${cy}"><b>${sc.you ?? 0}</b><i>${nom('you')}</i></span><em aria-hidden="true">–</em><span class="${cr}"><b>${sc.rival ?? 0}</b><i>${nom('rival')}</i></span></div>${KR ? `<div class="rsm-clave rsm-rey"><small class="rsm-k">${KR.clasif}</small><p>${this.rey.clasificacion().map(c => `<span${c.yo ? ' class="yo"' : ''}>${esc(splitName(c.nombre).name || c.nombre)} <b>${c.coronas}</b></span>`).join('')}</p></div>` : `${this.datosB(g, e)}${clave ? `<div class="rsm-clave"><small class="rsm-k">${L.clave}</small><p>${esc(clave)}</p></div>` : ''}`}`;
     const filas = RE || reto ? '' : this.estFilas(g);
     const est = filas ? `<section class="rsm-b rsm-est"><div class="rsm-est-cab"><small class="rsm-k">${esc((this.txt.est || TEXT.es.est).title)}</small><small class="rsm-k"><span class="${cy}">${L.tu}</span> · <span class="${cr}">${L.rival}</span></small></div>${filas}</section>` : '';
     const chips = `${this.hlTodos?.length ? `<button type="button" data-pel-hl>${esc((t.replay || TEXT.es.replay).hlVer || TEXT.es.replay.hlVer)}</button>` : ''}${RE || reto ? '' : `<button type="button" data-pel-fichas>${t.fichas || TEXT.es.fichas}</button>`}${(reto && !RE) || !sePuede() ? '' : `<button type="button" data-pel-comp hidden>${eu ? 'Partekatu' : 'Compartir'}</button>`}`;
-    const bts = `${this.o.back === 'torneo' || this.rey ? '' : `<button class="pel-go alt" data-pel-again>${RE ? RT.otra : this.dos ? (t.revancha || TEXT.es.revancha) : t.again}</button>`}<button class="pel-go" data-pel-cont>${this.o.back === 'retos' ? RT.cont : cont}</button>`;
+    const bts = `${this.o.back === 'torneo' || this.rey ? '' : `<button class="pel-go alt" data-pel-again>${RE ? RT.otra : this.dos ? (t.revancha || TEXT.es.revancha) : t.again}</button>`}<button class="pel-go" data-pel-cont>${entreno ? (t.desc?.seguir || TEXT.es.desc.seguir) : this.o.back === 'retos' ? RT.cont : cont}</button>`;
     // (un partido de verdad, con sus datos: el marcador arriba y pestañas —finalPestanas—; los retos, con el resumen de siempre)
     const p = this.hud.panel(filas ? this.finalPestanas({ e, g, gano, cy, cr, titulo, nom, sc, chips, bts, KR, clave, L }) : `<div class="rsm${bien ? ' gana' : ''}"><div class="rsm-cab"><div>${this.o.comp ? `<small>${esc(this.o.comp)}</small>` : ''}<h2>${RE || reto ? esc(RT.name?.[RE?.kind] || L.reto) : L.fin}</h2></div>${chips ? `<div class="rsm-chips">${chips}</div>` : ''}</div>
       <div class="rsm-cu"><section class="rsm-b rsm-res">${izq}</section><div class="rsm-col">${est}${gano ? this.xpB(gano) + this.misB(gano.misiones) : ''}<div class="pel-row rsm-bts">${bts}</div></div></div></div>`);
@@ -2154,6 +2161,9 @@ export class PelotaMatch {
       const suelta = () => { I.keys[k] = false; const kind = ({ ' ': 'hit', j: 'hit', e: 'hit', enter: 'hit', k: 'drop', l: 'cut' })[k]; if (kind && I.charge?.kind === kind) I.charge = null; };
       if (!down && !this.active) { suelta(); return; }
       if (!this.active) return;
+      // (con la ficha de un pelotari abierta encima —desde el final o desde la pausa—, las teclas son de ella: Escape, o «atrás» en el móvil, cerraba la ficha y también
+      // el final del partido, y te llevaba al menú. 28 dic 2026)
+      if (this.fichaOpen) { if (!down) suelta(); return; }
       // (durante el vuelo de la llegada y el sorteo de la chapa, las teclas son suyas: saltar el vuelo, lanzar la chapa)
       if (this.flying || this.tossEl?.isConnected) { if (!down) suelta(); return; }
       // (con una ventana abierta, Intro y espacio pulsan su botón elegido: antes golpeaban y no se podía confirmar «Sí, salir»)
