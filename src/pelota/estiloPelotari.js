@@ -110,13 +110,10 @@ const idPlantilla = (n) => { const s = String(n || '').split(/[,·(]/)[0].trim()
   return fold(E ? E.base : s).split(/\s+/)[0] || ''; };
 const modeloDeId = (id, c) => { const m = DE_PLANTILLA[id]; if (!m) return null; const k = c === 'rojo' ? m + '_rojo' : m; return HAY.has(k) ? k : null; };
 const modeloDe = (nombre, c) => modeloDeId(idPlantilla(nombre), c);
-// (para «Tu pelotari» —web/pilotaPelotari.js—: la figura de uno de la plantilla por su id, y dónde están en ella sus muñequeras —una máscara por figura,
-  // de tools/pelotari-munecas.mjs—, para enseñarlas del color elegido)
-const MUNECAS = Object.fromEntries(Object.entries(import.meta.glob('../assets/pelotaris-nuevos/munecas/*.webp', { eager: true, query: '?url', import: 'default' })).map(([ruta, u]) => [ruta.split('/').pop().replace('.webp', ''), u]));
+/** La figura de uno de la plantilla por su id (web/pilotaPelotari.js, web/pilotaAjustes.js, web/pilotaPerfiles.js) */
 export const figuraDeId = (id, color = 'azul') => FIGURAS[modeloDeId(id, color)] || null;
 /** El modelo de uno de la plantilla por su id y su camiseta (el segundo jugador del uno contra uno sale con la cara de su perfil: game/fronton.js) */
 export const modeloDeAspecto = (id, color = 'azul') => modeloDeId(id, color);
-export const munecasDeId = (id) => MUNECAS[String(DE_PLANTILLA[id] || '').replace('pelotari_nuevo_', '')] || null;
 /** ¿Tiene ya ese pelotari de la plantilla su modelo nuevo? */
 export const tieneModeloNuevo = (nombre) => !!modeloDe(nombre, 'azul');
 // (TÚ, EL DE TU ASPECTO, SIEMPRE: el de la plantilla que elegiste en «Tu pelotari» —Iñigo sin elegir nada; Garazi si tu avatar es chica—. Hasta el 28 dic 2026 había dos

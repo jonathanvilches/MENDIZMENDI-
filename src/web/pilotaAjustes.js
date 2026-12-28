@@ -2,13 +2,13 @@
 // dentro del juego de pilota y que no puedes poner… el móvil como mando. Hay que añadir también esta función que es muy
 // importante, es muy versátil y me encanta»; y después: «no olvidarte de facilitar al usuario que pueda instalar el mando en
 // el móvil, porque es muy importante y cómodo»). Herri Pilota no tiene el mapa de Herrizherri ni sus Ajustes: estos son los
-// de la pelota, en una pantalla de juego como las demás (ui/pantalla.js), con cuatro bloques:
-//  · el mando del móvil, lo primero y solo en el ordenador: conectar el móvil (el código QR del mando, mando/mando.js) y los
-//    pasos para que la próxima vez se conecte solo con la app Mando, que el móvil ofrece al abrir el mando
-//  · el sonido: la música, el volumen y los comentaristas
-//  · el juego: el idioma, las repeticiones, dónde van los botones de golpe y cuál va en la esquina, instalar Herri Pilota (no en la app de las tiendas) y «Privacidad y créditos»
-//    (web/pilotaLegal.js)
-//  · la imagen: la calidad gráfica, los textos grandes y el alto contraste
+// de la pelota, en una pantalla de juego como las demás (ui/pantalla.js).
+// REHECHA el 28 dic 2026; el autor: «La página de ajustes del juego no me gusta nada». Eran tres o cuatro columnas estrechas de formulario, con los controles
+// cada uno de un ancho, cinco botones grises iguales en pila y, en el móvil tumbado, la mitad debajo del borde. Ahora:
+//  · a un lado, quién juega: su cara, su nombre y los dos accesos que más se usan, «Tu pelotari» y «Perfiles»
+//  · al otro, los ajustes en pestañas, a lo ancho: Mando (lo primero y solo en el ordenador: conectar el móvil con el código QR, mando/mando.js), Juego, Sonido,
+//    Imagen y Ayuda (cómo se golpea, instalar —no en la app de las tiendas— y «Privacidad y créditos», web/pilotaLegal.js). Cada pestaña cabe entera, sin bajar
+//  · cada ajuste, una línea: el nombre a la izquierda y su control a la derecha, todos del mismo ancho; con pocas opciones, todas a la vista, sin desplegar nada
 // Se guarda lo mismo y en el mismo sitio que en los Ajustes de Herrizherri (hub/hub.js): lo que se cambia aquí vale para los dos.
 import { ventanaEncima } from '../ui/encima.js';
 import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
@@ -22,6 +22,8 @@ import { offer, openInstall, instalada } from './install.js';
 import { guiaHtml, guiaTitulo, cssGuia } from '../pelota/guia.js';
 import { TEXT } from '../pelota/rules.js';
 import { clave } from '../util/clave.js';
+import { tuAspectoId, nombreTuyo } from '../ui/pelotariFig.js';
+import { figuraDeId } from '../pelota/estiloPelotari.js';
 
 const AF = typeof __AF__ !== 'undefined' && __AF__;
 // (EL ÚLTIMO CIERRE INESPERADO —16 dic 2026; el autor: «El iPhone se reinicia, nada más acabar el partido»—: si la última vez el juego se
@@ -42,6 +44,10 @@ const ICO = {
   juego: SVG('<circle cx="12" cy="12" r="8.5"/><path d="M5 8c4 1.5 10 1.5 14 0M5 16c4-1.5 10-1.5 14 0"/>'),
   imagen: SVG('<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/>'),
   qr: SVG('<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2"/>'),
+  ayuda: SVG('<circle cx="12" cy="12" r="9"/><path d="M9.4 9.4a2.7 2.7 0 1 1 3.7 2.6c-.8.3-1.1.8-1.1 1.7M12 16.9v.1"/>'),
+  mano: SVG('<path d="M7 12.5V6.8a1.5 1.5 0 0 1 3 0V11M10 10V5a1.5 1.5 0 0 1 3 0v5.5M13 10.5V6a1.5 1.5 0 0 1 3 0v6M16 9.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1c-2.5 0-4-1-5.3-3L4 14a1.6 1.6 0 0 1 2.7-1.7L8 14"/>', 2.2),
+  papel: SVG('<path d="M6 3.5h8l4 4v13H6z"/><path d="M9 12h6M9 16h6"/>', 2.4),
+  ir: SVG('<path d="M9 5l7 7-7 7"/>', 3),
   bajar: SVG('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'),
 };
 
@@ -49,115 +55,148 @@ const CSS = `
 .lg-card.aj-hp{gap:clamp(10px,2.6vh,20px)}
 /* (los golpes, en dibujos: abrirGuia) */
 .ajh-guia{overflow-y:auto;overscroll-behavior:contain;align-content:center;padding-bottom:8px}
-/* (los cuatro bloques, iguales y sin huecos: en fila en el ordenador, de dos en dos en el móvil tumbado y uno debajo de otro de pie) */
-.ajh-medio{overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:12px;align-content:stretch;padding-bottom:6px;scrollbar-width:thin}
-.ajh-b{min-width:0;display:flex;flex-direction:column;gap:12px;padding:16px 16px 18px;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.035));box-shadow:inset 0 0 0 1px rgba(255,255,255,.09)}
-.ajh-b.mando{background:linear-gradient(160deg,rgba(255,79,200,.2),rgba(138,60,255,.14) 55%,rgba(255,255,255,.04));box-shadow:inset 0 0 0 1px rgba(255,79,200,.38)}
-.ajh-h{display:flex;align-items:center;gap:10px;margin:0}
-.ajh-h i{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.1);color:#fff}.ajh-h i svg{width:22px;height:22px}
-.ajh-b.mando .ajh-h i{background:#ff4fc8;color:#1a0526}
-.ajh-h b{font:400 clamp(20px,4.6vh,26px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;letter-spacing:.02em}
-.ajh-lead{margin:0;color:#e8e0ff;font:500 15px/1.35 var(--f-body,system-ui),sans-serif}
-.ajh-pasos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;counter-reset:p}
-.ajh-pasos li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;counter-increment:p}
-.ajh-pasos li::before{content:counter(p);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.12);font:800 14px/1 var(--f-cond,'MZ Cond'),sans-serif}
-.ajh-pasos b{display:block;font:800 16px/1.2 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.02em;text-transform:uppercase}
-.ajh-pasos small{display:block;margin-top:2px;color:#cfc3ea;font:400 13px/1.35 var(--f-body,system-ui),sans-serif}
-.ajh-bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border:0;border-radius:10px;cursor:pointer;text-decoration:none;color:#fff;background:rgba(255,255,255,.12);font:800 17px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.06em;text-transform:uppercase;-webkit-tap-highlight-color:transparent;transition:filter .15s,transform .12s}
+/* (quién juega, a un lado; los ajustes, al otro) */
+.ajh-medio{display:grid;grid-template-columns:clamp(190px,25%,330px) minmax(0,1fr);gap:clamp(18px,4vw,64px);align-items:stretch;overflow:hidden}
+.ajh-yo{min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:clamp(8px,1.8vh,14px)}
+/* (el busto, sacado de su figura: hasta el pecho, que se desvanece por abajo) */
+.ajh-busto{flex:0 1 auto;min-height:0;width:100%;aspect-ratio:1.18;max-height:46vh;background-repeat:no-repeat;background-size:auto 278%;background-position:50% 2.5%;-webkit-mask-image:linear-gradient(180deg,#000 62%,transparent 100%);mask-image:linear-gradient(180deg,#000 62%,transparent 100%);cursor:pointer}
+.ajh-yo b{display:block;font:400 clamp(26px,6.4vh,46px)/1.12 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;letter-spacing:.01em;color:#fff;text-align:center;overflow-wrap:anywhere}
+.ajh-yo-b{display:flex;flex-direction:column;gap:8px}
+.ajh-bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border:0;border-radius:12px;cursor:pointer;text-decoration:none;color:#fff;background:rgba(255,255,255,.12);font:800 17px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.05em;text-transform:uppercase;-webkit-tap-highlight-color:transparent;transition:filter .15s,transform .12s}
 .ajh-bt svg{width:20px;height:20px}.ajh-bt:hover{filter:brightness(1.12)}.ajh-bt:active{transform:scale(.98)}
 .ajh-bt.go{background:linear-gradient(100deg,#d0189f 0%,#a51ee0 55%,#6a2ff0 100%);box-shadow:0 8px 22px rgba(194,28,255,.35)}
-.ajh-bt:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.ajh-nota{margin:0;color:#b9a9e6;font:400 13px/1.35 var(--f-body,system-ui),sans-serif}
-/* (si el nombre y el desplegable no caben en una línea —un bloque estrecho, el móvil tumbado—, el desplegable baja entero a la
-   siguiente: nunca cortado) */
-.ajh-fila{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;min-height:40px}
-.ajh-fila>span{flex:1 1 96px;min-width:0;font:700 15px/1.2 var(--f-body,system-ui),sans-serif;color:#fff}
-.ajh-fila select{flex:0 1 auto;max-width:100%;min-height:38px;padding:0 30px 0 12px;border-radius:9px;border:1px solid rgba(255,255,255,.2);color:#fff;font:600 14px/1 var(--f-body,system-ui),sans-serif;
-  background:rgba(12,6,30,.7) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center/14px;-webkit-appearance:none;appearance:none}
-.ajh-fila select option{background:#1a0b38;color:#fff}
-.ajh-fila input[type=range]{flex:0 1 58%;min-width:0;accent-color:#ff4fc8}
-.ajh-sw{flex:none;position:relative;width:52px;height:30px;margin:0;-webkit-appearance:none;appearance:none;border-radius:999px;background:rgba(255,255,255,.18);cursor:pointer;transition:background .15s}
-.ajh-sw::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .18s}
-.ajh-sw:checked{background:#ff4fc8}.ajh-sw:checked::after{transform:translateX(22px)}
-.ajh-sw:focus-visible,.ajh-fila select:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.ajh-hecho svg{flex:none;width:20px;height:20px}.ajh-hecho{display:inline-flex;align-items:center;gap:6px;color:#8ff0c0;font:800 15px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.06em;text-transform:uppercase}
-@media (max-width:1100px) and (orientation:landscape){.ajh-medio:not(.tres){grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}}
-.ajh-medio.tres{grid-template-columns:repeat(3,minmax(0,1fr))}
-@media (orientation:portrait){.ajh-medio,.ajh-medio.tres{grid-template-columns:minmax(0,1fr);align-content:start}}
-@media (max-height:460px){.ajh-b{padding:12px 12px 14px;gap:9px}.ajh-lead{font-size:14px}.ajh-pasos{gap:7px}.ajh-pasos b{font-size:15px}.ajh-h i{width:32px;height:32px}}
+.ajh-panel{min-width:0;min-height:0;display:flex;flex-direction:column}
+/* (las pestañas: lo que se está viendo, en blanco y con su raya) */
+.ajh-pest{flex:none;display:flex;gap:0;margin:0;box-shadow:inset 0 -1px 0 rgba(255,255,255,.16)}
+.ajh-pes{flex:1 1 0;min-width:0;min-height:50px;position:relative;display:flex;align-items:center;justify-content:center;gap:9px;padding:0 6px;border:0;background:none;color:#cdc0ee;cursor:pointer;font:400 clamp(17px,3vh,22px)/1 var(--f-display,'MZ Display'),sans-serif;letter-spacing:.02em;text-transform:uppercase;-webkit-tap-highlight-color:transparent;transition:color .15s}
+.ajh-pes svg{flex:none;width:22px;height:22px}.ajh-pes:hover{color:#fff}
+.ajh-pes[aria-selected=true]{color:#fff}.ajh-pes[aria-selected=true]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;border-radius:4px 4px 0 0;background:linear-gradient(90deg,#ff4fc8,#8a4bff)}
+.ajh-hoja{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;display:flex;flex-direction:column}.ajh-hoja[hidden]{display:none}
+/* (cada ajuste, una línea: el nombre a la izquierda y el control a la derecha, todos del mismo ancho) */
+.ajh-hoja{--mando:clamp(250px,52%,440px)}
+.ajh-fila{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px 18px;min-height:clamp(56px,10.5vh,84px);padding:6px 2px;margin:0;border:0;box-shadow:inset 0 -1px 0 rgba(255,255,255,.1)}
+.ajh-fila:last-child{box-shadow:none}
+.ajh-n{flex:1 1 0;min-width:0;font:700 clamp(16px,2.6vh,19px)/1.2 var(--f-body,system-ui),sans-serif;color:#fff}
+.ajh-n small{display:block;margin-top:3px;font:400 clamp(13px,2vh,15px)/1.3 var(--f-body,system-ui),sans-serif;color:#cdc0ee}
+.ajh-seg{flex:0 0 var(--mando);display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:4px;border-radius:14px;background:rgba(6,2,18,.55)}
+.ajh-seg label{position:relative;display:grid;place-items:center;min-height:44px;padding:0 4px;border-radius:10px;cursor:pointer;color:#e2d8fa;font:700 clamp(15px,2.3vh,17px)/1.1 var(--f-body,system-ui),sans-serif;text-align:center;-webkit-tap-highlight-color:transparent;transition:background .15s,color .15s}
+.ajh-seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.ajh-seg label:has(:checked){background:linear-gradient(100deg,#c4179a,#8a2be2);color:#fff}
+.ajh-seg label:has(:focus-visible){outline:3px solid #fff;outline-offset:2px}
+.ajh-sw{flex:none;position:relative;width:64px;height:36px;margin:0;-webkit-appearance:none;appearance:none;border-radius:999px;background:rgba(255,255,255,.22);cursor:pointer;transition:background .15s}
+.ajh-sw::after{content:"";position:absolute;left:4px;top:4px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .18s}
+.ajh-sw:checked{background:linear-gradient(100deg,#c4179a,#8a2be2)}.ajh-sw:checked::after{transform:translateX(28px)}
+.ajh-vol{flex:0 0 var(--mando);display:flex;align-items:center;gap:14px}
+.ajh-vol output{flex:none;width:3.2ch;text-align:right;font:700 17px/1 var(--f-body,system-ui),sans-serif;font-variant-numeric:tabular-nums;color:#fff}
+.ajh-vol input{flex:1 1 auto;min-width:0;height:44px;margin:0;background:none;cursor:pointer;-webkit-appearance:none;appearance:none}
+.ajh-vol input::-webkit-slider-runnable-track{height:10px;border-radius:999px;background:linear-gradient(90deg,#d0189f,#8a4bff) 0/var(--v,100%) 100% no-repeat rgba(255,255,255,.22)}
+.ajh-vol input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-9px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+.ajh-vol input::-moz-range-track{height:10px;border-radius:999px;background:rgba(255,255,255,.22)}.ajh-vol input::-moz-range-progress{height:10px;border-radius:999px;background:#d0189f}.ajh-vol input::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:#fff}
+.ajh-bt:focus-visible,.ajh-pes:focus-visible,.ajh-ir:focus-visible,.ajh-sw:focus-visible,.ajh-vol input:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:12px}
+/* (Ayuda: a dónde se va, con su flecha) */
+.ajh-ir{width:100%;text-align:left;background:none;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}.ajh-ir>svg{flex:none;width:28px;height:28px;color:#ff8ad8}.ajh-ir>svg:last-child{width:20px;height:20px;color:#cdc0ee;transition:transform .15s}.ajh-ir:hover>svg:last-child{transform:translateX(4px)}
+.ajh-ir.hecho{cursor:default}.ajh-ir.hecho>svg{color:#8ff0c0}
+.ajh-nota{margin:10px 0 0;color:#cdc0ee;font:400 14px/1.4 var(--f-body,system-ui),sans-serif}
+/* (Mando: los tres pasos, uno al lado de otro, y el botón) */
+.ajh-mando{gap:clamp(16px,3.4vh,30px);padding-top:clamp(16px,3.4vh,32px)}
+.ajh-lead{margin:0;color:#fff;font:500 clamp(17px,2.8vh,21px)/1.4 var(--f-body,system-ui),sans-serif;max-width:60ch}
+.ajh-pasos{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2.4vw,32px);counter-reset:p}
+.ajh-pasos li{counter-increment:p}
+.ajh-pasos li::before{content:counter(p);display:block;margin-bottom:8px;font:400 clamp(38px,8vh,60px)/1 var(--f-display,'MZ Display'),sans-serif;color:#ff8ad8}
+.ajh-pasos b{display:block;font:800 clamp(17px,2.6vh,20px)/1.2 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.02em;text-transform:uppercase}
+.ajh-pasos small{display:block;margin-top:5px;color:#cdc0ee;font:400 15px/1.4 var(--f-body,system-ui),sans-serif}
+.ajh-mando .ajh-bt{align-self:flex-start;min-height:56px;padding:0 30px;font-size:20px}.ajh-mando .ajh-nota{margin:0}
+/* (los dos bloques de «Privacidad y créditos», web/pilotaLegal.js) */
+.ajh-b{min-width:0;display:flex;flex-direction:column;gap:12px}
+.ajh-h{display:flex;align-items:center;gap:10px;margin:0}.ajh-h b{font:400 clamp(20px,4.6vh,26px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;letter-spacing:.02em}
+/* (el móvil tumbado: todo un punto más junto; de pie, quién juega arriba y los ajustes debajo) */
+@media (max-height:460px){.ajh-medio{grid-template-columns:188px minmax(0,1fr);gap:28px}.ajh-pes{min-height:44px}.ajh-fila{min-height:58px;padding:4px 2px}.ajh-busto{max-height:none;flex:1 1 0}.ajh-yo{gap:6px}.ajh-bt{min-height:44px;font-size:16px;padding:0 12px}}
+@media (max-width:640px){.ajh-medio{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:18px}
+  .ajh-yo{display:grid;grid-template-columns:132px minmax(0,1fr);grid-template-rows:auto auto;column-gap:16px;row-gap:10px;align-content:center;align-items:center}.ajh-busto{grid-row:1/3;aspect-ratio:1}.ajh-yo b{align-self:end;text-align:left;font-size:32px}.ajh-yo-b{align-self:start}
+  .ajh-pes{flex-direction:column;gap:5px;min-height:64px;font-size:17px;padding:0 2px}
+  .ajh-fila{flex-wrap:wrap;padding:10px 2px}.ajh-n{flex:1 1 60%}.ajh-seg,.ajh-vol{flex:1 1 100%}.ajh-fila:has(.ajh-seg,.ajh-vol) .ajh-n{flex-basis:100%}.ajh-ir{flex-wrap:nowrap}
+  .ajh-pasos{grid-template-columns:minmax(0,1fr)}}
 `;
-let puesto = false;
+let puesto = false, ultima = '';   // (la pestaña en la que se quedó, mientras el juego siga abierto)
 const css = () => { if (puesto) return; puesto = true; const st = document.createElement('style'); st.textContent = CSS + cssGuia; document.head.appendChild(st); };
 
 /** Abre los Ajustes de Herri Pilota. Devuelve una promesa que se cumple al cerrarlos. */
 export function abrirAjustesPilota() {
   css();
   const eu = isEU(), S = profile().settings, A = accesible(), T = (es, e) => (eu ? e : es);
-  const sw = (id, on, txt) => `<label class="ajh-fila"><span>${txt}</span><input type="checkbox" class="ajh-sw" id="${id}" ${on ? 'checked' : ''}></label>`;
-  const sel = (id, txt, ops) => `<label class="ajh-fila"><span>${txt}</span><select id="${id}">${ops.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>`;
-  let repe = true; try { repe = localStorage.getItem(clave('pelota-repe')) !== '0'; } catch (e) { /* sin guardado */ }
+  const TIENDA = typeof __TIENDA__ !== 'undefined' && __TIENDA__;
+  const nom = (txt, bajo = '') => `<span class="ajh-n">${txt}${bajo ? `<small>${bajo}</small>` : ''}</span>`;
+  const sw = (id, on, txt, bajo) => `<label class="ajh-fila">${nom(txt, bajo)}<input type="checkbox" role="switch" class="ajh-sw" id="${id}" ${on ? 'checked' : ''}></label>`;
+  const seg = (id, val, txt, ops, bajo) => `<div class="ajh-fila">${nom(txt, bajo)}<div class="ajh-seg" id="${id}" role="radiogroup" aria-label="${txt}">${ops.map(([v, t]) => `<label><input type="radio" name="${id}" value="${v}" ${v === val ? 'checked' : ''}>${t}</label>`).join('')}</div></div>`;
+  const ir = (a, ico, txt, bajo) => `<button type="button" class="ajh-fila ajh-ir" data-aj="${a}">${ico}${nom(txt, bajo)}${ICO.ir}</button>`;
+  const lee = (k, d) => { try { return localStorage.getItem(clave(k)) ?? d; } catch (e) { return d; } }, pon = (k, v) => { try { localStorage.setItem(clave(k), v); } catch (e) { /* sin guardado */ } };
   // EL MANDO: conectar el móvil y, para la próxima vez, la app Mando
   // (solo en el ordenador: en el móvil se juega con el dedo y el mando no hace falta; el autor, 9 dic 2026: «si abrimos la
   // aplicación desde el móvil no hace falta que aparezca el mando móvil, solo cuando abrimos en la versión desktop». La app
   // Mando se instala desde el propio mando, al escanear el código: el móvil la ofrece)
-  const mando = AF || TACTIL || (typeof __TIENDA__ !== 'undefined' && __TIENDA__) ? '' : `<section class="ajh-b mando"><h3 class="ajh-h"><i>${ICO.mando}</i><b>${T('El móvil, de mando', 'Mugikorra, aginte')}</b></h3>
-        <p class="ajh-lead">${T('Juega aquí, en el ordenador o en la tele, con tu móvil como mando, por la wifi de casa.', 'Jokatu hemen, ordenagailuan edo telebistan, mugikorra aginte gisa erabilita.')}</p>
-        <ol class="ajh-pasos"><li><div><b>${T('Pulsa «Conectar el móvil»', 'Sakatu «Konektatu mugikorra»')}</b><small>${T('Sale un código QR en la pantalla', 'QR kode bat agertuko da')}</small></div></li>
-          <li><div><b>${T('Escanéalo con la cámara del móvil', 'Eskaneatu mugikorraren kamerarekin')}</b><small>${T('Se abre el mando, sin instalar nada', 'Agintea irekiko da, ezer instalatu gabe')}</small></div></li>
-          <li><div><b>${T('Instala la app Mando', 'Instalatu Aginte aplikazioa')}</b><small>${T('El móvil te la ofrece al abrir el mando: la próxima vez se conecta sola y ocupa toda la pantalla', 'Mugikorrak eskainiko dizu: hurrengoan bakarrik konektatuko da')}</small></div></li></ol>
+  const mando = AF || TACTIL || TIENDA ? '' : `<p class="ajh-lead">${T('Juega aquí, en el ordenador o en la tele, con tu móvil como mando, por la wifi de casa.', 'Jokatu hemen, ordenagailuan edo telebistan, mugikorra aginte gisa erabilita.')}</p>
+        <ol class="ajh-pasos"><li><b>${T('Pulsa «Conectar el móvil»', 'Sakatu «Konektatu mugikorra»')}</b><small>${T('Sale un código QR en la pantalla', 'QR kode bat agertuko da')}</small></li>
+          <li><b>${T('Escanéalo con su cámara', 'Eskaneatu kamerarekin')}</b><small>${T('Se abre el mando, sin instalar nada', 'Agintea irekiko da, ezer instalatu gabe')}</small></li>
+          <li><b>${T('Instala la app Mando', 'Instalatu Aginte aplikazioa')}</b><small>${T('El móvil te la ofrece: la próxima vez se conecta sola', 'Mugikorrak eskainiko dizu: hurrengoan bakarrik konektatuko da')}</small></li></ol>
         <button type="button" class="ajh-bt go" data-aj="mando">${ICO.qr}${T('Conectar el móvil', 'Konektatu mugikorra')}</button>
-        <p class="ajh-nota">${T('Un mando de consola también vale: conéctalo y pulsa cualquier botón.', 'Kontsolako aginte batek ere balio du.')}</p></section>`;
-  const inst = (typeof __TIENDA__ !== 'undefined' && __TIENDA__) ? '' : offer() ? `<button type="button" class="ajh-bt" data-aj="instalar">${ICO.bajar}${T('Instalar Herri Pilota', 'Instalatu Herri Pilota')}</button>`
-    : instalada() ? `<span class="ajh-hecho">${SVG('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 3)}${T('Herri Pilota ya está instalado', 'Herri Pilota instalatuta dago')}</span>` : '';
+        <p class="ajh-nota">${T('Un mando de consola también vale: conéctalo y pulsa cualquier botón.', 'Kontsolako aginte batek ere balio du: konektatu eta sakatu edozein botoi.')}</p>`;
+  const inst = TIENDA ? '' : offer() ? ir('instalar', ICO.bajar, T('Instalar Herri Pilota', 'Instalatu Herri Pilota'), T('Con su icono, como una app más', 'Bere ikonoarekin, beste aplikazio bat bezala'))
+    : instalada() ? `<div class="ajh-fila ajh-ir hecho">${SVG('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 3)}${nom(T('Herri Pilota ya está instalado', 'Herri Pilota instalatuta dago'))}</div>` : '';
+  const HOJAS = [
+    ...(mando ? [['mando', ICO.mando, T('Mando', 'Agintea'), mando]] : []),
+    ['juego', ICO.juego, T('Juego', 'Jokoa'), seg('ajLang', getLang() === 'es' ? 'es' : 'eu', T('Idioma', 'Hizkuntza'), [['es', 'Castellano'], ['eu', 'Euskara']])
+      + sw('ajRepe', lee('pelota-repe', '1') !== '0', T('Repeticiones', 'Errepikapenak'), T('De los mejores tantos', 'Tanto onenenak'))
+      + (TACTIL ? seg('ajLado', lee('pelota-zurda', '0') === '1' ? '1' : '0', T('Botones de golpe', 'Kolpe-botoiak'), [['1', T('Izquierda', 'Ezkerrean')], ['0', T('Derecha', 'Eskuinean')]]) : '')
+      // (EL BOTÓN DE LA ESQUINA —22 dic 2026; el autor: «Quiero probar, en vez del botón de golpe, que ese sea el botón de sprint» y, esa noche, «quiero que
+      // sprint esté… donde el golpe, y donde pone sprint, que sea golpe»—: ESPRINT, con GOLPE encima, de serie; o GOLPE, como estaba antes. Vale para los
+      // botones de la pantalla —pelota/hud.js, .esq-esp— y para los del móvil de mando —mando/contextos.js—)
+      + (TACTIL || mando ? seg('ajEsq', lee('pelota-esquina', 'esprint') === 'golpe' ? 'golpe' : 'esprint', T('Botón de la esquina', 'Izkinako botoia'), [['esprint', T('Esprint', 'Esprinta')], ['golpe', T('Golpe', 'Kolpea')]]) : '')],
+    ['sonido', ICO.sonido, T('Sonido', 'Soinua'), sw('ajMus', S.music !== false, T('Música', 'Musika'))
+      + `<label class="ajh-fila">${nom(T('Volumen', 'Bolumena'))}<span class="ajh-vol"><input type="range" id="ajVol" min="0" max="1" step="0.05" value="${S.volume ?? 1}"><output for="ajVol"></output></span></label>`
+      + seg('ajCom', duoElegido(), T('Comentarios', 'Iruzkinak'), [['duo', T('Los dos', 'Biak')], ['hombre', 'Mikel'], ['mujer', 'Edurne'], ['no', T('Nadie', 'Inor ez')]])
+      + sw('ajSub', subtitulos(), T('Subtítulos', 'Azpitituluak'), T('De los comentarios', 'Iruzkinenak'))],
+    ['imagen', ICO.imagen, T('Imagen', 'Irudia'), seg('ajQ', S.quality || 'auto', T('Calidad', 'Kalitatea'), [['auto', 'Auto'], ['low', T('Baja', 'Baxua')], ['mid', T('Media', 'Ertaina')], ['high', T('Alta', 'Altua')]], T('Cambia al volver a abrir el juego', 'Jokoa berriro irekitzean aldatuko da'))
+      + sw('ajGr', !!A.grandes, T('Textos grandes', 'Testu handiak'), T('En los partidos y en las fichas', 'Partidetan eta fitxetan'))
+      + sw('ajCo', !!A.contraste, T('Alto contraste', 'Kontraste handia'), T('Letra blanca y fondos más oscuros', 'Letra zuria eta hondo ilunagoak'))],
+    ['ayuda', ICO.ayuda, T('Ayuda', 'Laguntza'), ir('guia', ICO.mano, guiaTitulo(eu), T('Los golpes, en dibujos', 'Kolpeak, marrazkitan')) + inst + ir('legal', ICO.papel, T('Privacidad y créditos', 'Pribatutasuna eta kredituak'), T('Qué se guarda y quién lo ha hecho', 'Zer gordetzen den eta nork egin duen')) + corte() + recarga()],
+  ];
+  if (!HOJAS.some(h => h[0] === ultima)) ultima = HOJAS[0][0];
   const r = lgPanel(`${ptCabecera({ a: 'cerrar', atras: T('Volver', 'Itzuli'), kicker: 'Herri Pilota', titulo: T('Ajustes', 'Ezarpenak') })}
-    <div class="pt-medio ajh-medio${mando ? '' : ' tres'}">${mando}
-      <section class="ajh-b"><h3 class="ajh-h"><i>${ICO.sonido}</i><b>${T('Sonido', 'Soinua')}</b></h3>
-        ${sw('ajMus', S.music !== false, T('Música', 'Musika'))}
-        <label class="ajh-fila"><span>${T('Volumen', 'Bolumena')}</span><input type="range" id="ajVol" min="0" max="1" step="0.05" value="${S.volume ?? 1}"></label>
-        ${sel('ajCom', T('Comentarios', 'Iruzkinak'), [['duo', T('Mikel y Edurne', 'Mikel eta Edurne')], ['hombre', T('Solo Mikel', 'Mikel bakarrik')], ['mujer', T('Solo Edurne', 'Edurne bakarrik')], ['no', T('Sin comentarios', 'Iruzkinik gabe')]])}
-        ${sw('ajSub', subtitulos(), T('Subtítulos de los comentarios', 'Iruzkinen azpitituluak'))}</section>
-      <section class="ajh-b"><h3 class="ajh-h"><i>${ICO.juego}</i><b>${T('Juego', 'Jokoa')}</b></h3>
-        ${sel('ajLang', T('Idioma', 'Hizkuntza'), [['es', 'Castellano'], ['eu', 'Euskara']])}
-        ${sw('ajRepe', repe, T('Repeticiones de los mejores tantos', 'Tanto onenen errepikapenak'))}
-        ${TACTIL ? sel('ajLado', T('Botones de golpe', 'Kolpe-botoiak'), [['0', T('A la derecha', 'Eskuinean')], ['1', T('A la izquierda', 'Ezkerrean')]]) : ''}
-        ${TACTIL || mando ? sel('ajEsq', T('Botón de la esquina', 'Izkinako botoia'), [['esprint', T('Esprint', 'Esprinta')], ['golpe', T('Golpe', 'Kolpea')]]) : ''}
-        <button type="button" class="ajh-bt" data-aj="perfiles">${T('Perfiles: ¿quién juega?', 'Profilak: nork jokatuko du?')}</button>
-        <button type="button" class="ajh-bt" data-aj="pelotari">${T('Tu pelotari: cara, muñequeras y zapatillas', 'Zure pilotaria: aurpegia, eskumuturrekoak eta zapatilak')}</button>
-        <button type="button" class="ajh-bt" data-aj="guia">${guiaTitulo(eu)}</button>
-        ${inst}
-        <button type="button" class="ajh-bt" data-aj="legal">${T('Privacidad y créditos', 'Pribatutasuna eta kredituak')}</button></section>
-      <section class="ajh-b"><h3 class="ajh-h"><i>${ICO.imagen}</i><b>${T('Imagen', 'Irudia')}</b></h3>
-        ${sel('ajQ', T('Calidad gráfica', 'Kalitate grafikoa'), [['auto', T('Automática', 'Automatikoa')], ['low', T('Baja (más fluida)', 'Baxua (arinagoa)')], ['mid', T('Media', 'Ertaina')], ['high', T('Alta', 'Altua')]])}
-        ${sw('ajGr', !!A.grandes, T('Textos grandes', 'Testu handiak'))}
-        ${sw('ajCo', !!A.contraste, T('Alto contraste', 'Kontraste handia'))}
-        <p class="ajh-nota">${T('La calidad gráfica cambia al volver a abrir el juego.', 'Kalitate grafikoa jokoa berriro irekitzean aldatuko da.')}</p>${corte()}${recarga()}</section>
+    <div class="pt-medio ajh-medio">
+      <aside class="ajh-yo"><div class="ajh-busto" data-aj="pelotari" aria-hidden="true"></div><b></b>
+        <div class="ajh-yo-b"><button type="button" class="ajh-bt go" data-aj="pelotari">${T('Tu pelotari', 'Zure pilotaria')}</button><button type="button" class="ajh-bt" data-aj="perfiles">${T('Perfiles', 'Profilak')}</button></div></aside>
+      <div class="ajh-panel"><div class="ajh-pest" role="tablist" aria-label="${T('Ajustes', 'Ezarpenak')}">${HOJAS.map(([id, ico, t]) => `<button type="button" class="ajh-pes" role="tab" id="ajp-${id}" aria-controls="ajh-${id}" data-ajp="${id}">${ico}<span>${t}</span></button>`).join('')}</div>
+        ${HOJAS.map(([id, , , html]) => `<section class="ajh-hoja${id === 'mando' ? ' ajh-mando' : ''}" role="tabpanel" id="ajh-${id}" aria-labelledby="ajp-${id}">${html}</section>`).join('')}</div>
     </div>`);
   r.firstElementChild.classList.add('pt-pant', 'aj-hp');
   r.style.zIndex = '30100';   // (también encima de la portada de Herri Pilota, #hp-inicio, a 30 050)
   const $ = (s) => r.querySelector(s);
   const aplica = () => { saveProfile(); window.__hub?.onSettings?.(S); };
+  // (quién juega: su cara y su nombre, al día al volver de «Tu pelotari» o de «Perfiles»)
+  const yo = () => { const f = figuraDeId(tuAspectoId()); $('.ajh-busto').style.backgroundImage = f ? `url("${f}")` : 'none'; $('.ajh-yo b').textContent = nombreTuyo(); };
+  yo(); document.addEventListener('hp-perfil', yo);
+  const hoja = (id, foco = false) => { ultima = id; for (const b of r.querySelectorAll('[data-ajp]')) { const si = b.dataset.ajp === id; b.setAttribute('aria-selected', si); b.tabIndex = si ? 0 : -1; $('#ajh-' + b.dataset.ajp).hidden = !si; if (si && foco) b.focus(); } };
+  hoja(ultima);
+  $('.ajh-pest').addEventListener('keydown', (e) => { const L = HOJAS.map(h => h[0]), k = L.indexOf(ultima), n = { ArrowRight: (k + 1) % L.length, ArrowLeft: (k + L.length - 1) % L.length, Home: 0, End: L.length - 1 }[e.key]; if (n == null) return; e.preventDefault(); hoja(L[n], true); });
   $('#ajMus').onchange = (e) => { S.music = e.target.checked; aplica(); };
-  $('#ajVol').oninput = (e) => { S.volume = +e.target.value; aplica(); };
-  $('#ajCom').value = duoElegido(); $('#ajCom').onchange = (e) => ponDuo(e.target.value);
+  const vol = $('#ajVol'), volVe = () => { vol.style.setProperty('--v', `${+vol.value * 100}%`); $('.ajh-vol output').textContent = Math.round(+vol.value * 100); }; volVe();
+  vol.oninput = () => { S.volume = +vol.value; volVe(); aplica(); };
+  $('#ajCom').onchange = (e) => ponDuo(e.target.value);
   $('#ajSub').onchange = (e) => ponSubtitulos(e.target.checked);
-  $('#ajLang').value = getLang() === 'es' ? 'es' : 'eu'; $('#ajLang').onchange = (e) => setLang(e.target.value);
-  $('#ajRepe').onchange = (e) => { try { localStorage.setItem(clave('pelota-repe'), e.target.checked ? '1' : '0'); } catch (er) { /* sin guardado */ } };
-  if ($('#ajLado')) { let z = '0'; try { z = localStorage.getItem(clave('pelota-zurda')) === '1' ? '1' : '0'; } catch (e) { /* a la derecha */ }
-    $('#ajLado').value = z; $('#ajLado').onchange = (e) => { try { localStorage.setItem(clave('pelota-zurda'), e.target.value); } catch (er) { /* sin guardado */ } }; }
-  // (EL BOTÓN DE LA ESQUINA —22 dic 2026; el autor: «Quiero probar, en vez del botón de golpe, que ese sea el botón de sprint» y, esa noche, «quiero que
-  // sprint esté… donde el golpe, y donde pone sprint, que sea golpe»—: ESPRINT, con GOLPE encima, de serie; o GOLPE, como estaba antes. Vale para los
-  // botones de la pantalla —pelota/hud.js, .esq-esp— y para los del móvil de mando —mando/contextos.js—)
-  if ($('#ajEsq')) { let q = 'esprint'; try { q = localStorage.getItem(clave('pelota-esquina')) === 'golpe' ? 'golpe' : 'esprint'; } catch (e) { /* de serie */ }
-    $('#ajEsq').value = q; $('#ajEsq').onchange = (e) => { try { localStorage.setItem(clave('pelota-esquina'), e.target.value); } catch (er) { /* sin guardado */ } }; }
-  $('#ajQ').value = S.quality || 'auto'; $('#ajQ').onchange = (e) => { S.quality = e.target.value === 'auto' ? null : e.target.value; S.qualityAuto = false; delete S.slowPc; saveProfile(); };
+  $('#ajLang').onchange = (e) => setLang(e.target.value);
+  $('#ajRepe').onchange = (e) => pon('pelota-repe', e.target.checked ? '1' : '0');
+  if ($('#ajLado')) $('#ajLado').onchange = (e) => pon('pelota-zurda', e.target.value);
+  if ($('#ajEsq')) $('#ajEsq').onchange = (e) => pon('pelota-esquina', e.target.value);
+  $('#ajQ').onchange = (e) => { S.quality = e.target.value === 'auto' ? null : e.target.value; S.qualityAuto = false; delete S.slowPc; saveProfile(); };
   $('#ajGr').onchange = (e) => ponAccesible('grandes', e.target.checked);
   $('#ajCo').onchange = (e) => ponAccesible('contraste', e.target.checked);
   return new Promise((res) => {
-    const cierra = () => { removeEventListener('keydown', tecla, true); lgFuera(r); res(); };
+    const cierra = () => { removeEventListener('keydown', tecla, true); document.removeEventListener('hp-perfil', yo); lgFuera(r); res(); };
     const tecla = (e) => { if (e.key === 'Escape' && ventanaEncima() === r && !document.querySelector('.mnd-ov')) { e.stopImmediatePropagation(); e.preventDefault(); cierra(); } };
     addEventListener('keydown', tecla, true);
     r.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-a="cerrar"], [data-aj]'); if (!b) return;
+      const b = e.target.closest('[data-a="cerrar"], [data-aj], [data-ajp]'); if (!b) return;
+      if (b.dataset.ajp) { hoja(b.dataset.ajp); return; }
       if (b.dataset.a === 'cerrar') { cierra(); return; }
       if (b.dataset.aj === 'mando') import('../mando/mando.js').then(m => m.abrirMando());
       else if (b.dataset.aj === 'legal') import('./pilotaLegal.js').then(m => m.abrirLegalPilota());

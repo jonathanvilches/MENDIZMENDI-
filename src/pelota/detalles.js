@@ -1,7 +1,8 @@
 // CREA TU PELOTARI: LOS DETALLES QUE ELIGE CADA UNO (27 dic 2026). El autor, 24 dic: «¿Hay alguna opción de poder crear nuestro propio pelotari? … elegir
 // la cara, el color del pelo, el color de las muñequeras. Poder añadir algún detalle»; y «qué cabeza queremos, qué cara, si podemos personalizar el color,
 // por ejemplo, de las muñequeras o de las zapatillas». La cara —la cabeza— es uno de los 22 de la plantilla (ui/pelotariFig.js, tuAspectoId:
-// settings.pelotari10); aquí, el color de las muñequeras y el de las zapatillas (settings.munecas y settings.zapas: el id de uno de estos colores). Va en el
+// settings.pelotari10); aquí, el color de las muñequeras, el de las zapatillas y el de su suela (settings.munecas, settings.zapas y settings.suelas —la suela, desde el 28 dic: «Que se
+// pueda cambiar la suela»—: el id de uno de estos colores). Va en el
 // perfil, así que cada perfil tiene los suyos (util/clave.js). La camiseta no se elige: azul o colorada, la que toque en el partido.
 // En el partido lo pone actors/camisetaReal.js (ponDetalles), al vestir a tu pelotari (game/fronton.js); la pantalla es web/pilotaPelotari.js.
 import { profile, saveProfile } from '../game/profile.js';
@@ -19,9 +20,14 @@ export const COLORES = [
 ];
 const POR = Object.fromEntries(COLORES.map(c => [c.id, c]));
 export const colorDe = (id) => POR[id] || COLORES[0];
-/** Lo elegido por el que juega: { munecas, zapas }, cada uno un color de COLORES */
-export const detallesElegidos = () => { let s = {}; try { s = profile().settings || {}; } catch (e) { /* sin perfil */ } return { munecas: colorDe(s.munecas), zapas: colorDe(s.zapas) }; };
-/** Para el partido: { muneca, zapa } en '#rrggbb' ('' = como viene) */
-export const detallesTuyos = () => { const d = detallesElegidos(); return { muneca: d.munecas.hex, zapa: d.zapas.hex }; };
-/** Guarda un detalle: cual, 'munecas' o 'zapas'; id, el de un color */
-export function ponDetalle(cual, id) { if ((cual !== 'munecas' && cual !== 'zapas') || !POR[id]) return; const P = profile(); (P.settings ||= {})[cual] = id; saveProfile(); }
+/** Lo que se elige, en el orden de la pantalla */
+export const DETALLES = ['munecas', 'zapas', 'suelas'];
+/** Lo elegido por el que juega: { munecas, zapas, suelas }, cada uno un color de COLORES */
+export const detallesElegidos = () => { let s = {}; try { s = profile().settings || {}; } catch (e) { /* sin perfil */ } return Object.fromEntries(DETALLES.map(k => [k, colorDe(s[k])])); };
+/** Para el partido, de lo elegido en un perfil ({ munecas, zapas, suelas }, ids): { muneca, zapa, suela } en '#rrggbb' ('' = como viene; la suela viene celeste,
+ *  así que la blanca también se pinta) */
+export const detallesDe = (s) => ({ muneca: colorDe(s?.munecas).hex, zapa: colorDe(s?.zapas).hex, suela: colorDe(s?.suelas).ver });
+/** Lo mismo, del que juega */
+export const detallesTuyos = () => { const d = detallesElegidos(); return detallesDe({ munecas: d.munecas.id, zapas: d.zapas.id, suelas: d.suelas.id }); };
+/** Guarda un detalle: cual, uno de DETALLES; id, el de un color */
+export function ponDetalle(cual, id) { if (!DETALLES.includes(cual) || !POR[id]) return; const P = profile(); (P.settings ||= {})[cual] = id; saveProfile(); }

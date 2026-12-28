@@ -6,7 +6,7 @@ import { ENTORNO } from '../data/frontonEntorno.js';
 import * as THREE from 'three';
 import { giraMuelle } from '../util/math.js';
 import { relojPartido } from '../world/sky.js';
-import { armSwing, GlbRig, loadMeshy, hasMeshy, loadedMeshy, fullTexFor, avatarIsGirl, meshyBust, BOTILLEROS_NUEVOS, sueltaModelos, sombrasPies, repasaSombras } from '../actors/glbChar.js';
+import { armSwing, GlbRig, loadMeshy, hasMeshy, loadedMeshy, nitido, avatarIsGirl, meshyBust, BOTILLEROS_NUEVOS, sueltaModelos, sombrasPies, repasaSombras } from '../actors/glbChar.js';
 import { sillasDe, MIRA_SENTADO, ASIENTO_Y, DESC, BOTILLEROS, botilleroDe } from '../pelota/botillero.js';
 import { figure, nFigs } from '../actors/crowdSprites.js';
 import { sharpMap } from '../engine/charLight.js';
@@ -30,7 +30,7 @@ import { clearGrass, clearTrees, clearBushes } from '../world/nature.js';
 import { isEU } from '../i18n.js';
 import { profile } from './profile.js';
 import { ponDetalles } from '../actors/camisetaReal.js';
-import { detallesTuyos, colorDe } from '../pelota/detalles.js';
+import { detallesTuyos, detallesDe } from '../pelota/detalles.js';
 import { tusCualidades, tuPelotari, sumaPartido } from './pelotariProgreso.js';
 import { apuntaMisiones } from './misionesPanel.js';
 import { QUALITY } from '../util/quality.js';
@@ -58,10 +58,6 @@ import { aspectoDe, aspectoTuyo, aspectoLibre } from '../pelota/aspectos.js';
 // la pelirroja Leire…); las chicas, con su cuerpo de chica (chicas.js: la pelotari, con la camiseta teñida de colorado
 // en el lado rojo)
 const COLORADO = '#c8222a';
-// la textura de los pelotaris, entera (2048 px) en el ordenador; en el móvil, a 1024 como los demás personajes: con los
-// dos a 2048 el partido pasaba de 74 MB de texturas y el iPhone pierde la imagen hacia los 65. Es la que tenían en el
-// iPhone hasta octubre de 2026, cuando se cargaban antes de tiempo junto al frontón del pueblo
-const nitido = (model) => { if (!(QUALITY === 'low' && matchMedia?.('(pointer: coarse)').matches)) fullTexFor(model); };
 // (el pelotari pasa de andar a correr a 1,85 m/s, y no a 3,6 como la gente del pueblo: el clip de andar, acelerado a su
 // tope, solo cubre 1,9 m/s, y al volver al saque frenando entre 2 y 3,3 m/s los pies patinaban: parecía que se
 // deslizaba. A ese paso un pelotari ya trota)
@@ -79,7 +75,7 @@ async function rigPelotari(model, name, girl = pelotariGirl(name), hair = pelota
   const nuevo = (suyo?.aspecto && modeloDeAspecto(suyo.aspecto, model === 'pelotari_rojo' ? 'rojo' : 'azul')) || modeloNuevo(model === 'pelotari_rojo' ? 'rojo' : 'azul', girl, name, tuyo);   // (el tuyo, siempre el primero de los nuevos; los demás, por su nombre)
   // (CREA TU PELOTARI —27 dic 2026—: el tuyo, con sus muñequeras y sus zapatillas del color que hayas elegido; los demás, y tú cuando juegas con la carta
   // de otro pelotari, como vienen. Se viste cada vez: los materiales del modelo son los mismos de un partido a otro. pelota/detalles.js)
-  if (nuevo) try { nitido(nuevo); const r = new GlbRig(await loadMeshy(nuevo), nuevo); ponDetalles(r.char.root, tuyo && !name ? detallesTuyos() : suyo ? { muneca: colorDe(suyo.munecas).hex, zapa: colorDe(suyo.zapas).hex } : null); return corre(r); } catch (e) { console.warn('pelotari nuevo', e); }
+  if (nuevo) try { nitido(nuevo); const r = new GlbRig(await loadMeshy(nuevo), nuevo); ponDetalles(r.char.root, tuyo && !name ? detallesTuyos() : suyo ? detallesDe(suyo) : null); return corre(r); } catch (e) { console.warn('pelotari nuevo', e); }
   // (los 10 de siempre: cada pelotari, el suyo —por su nombre, o el que has elegido para ti—, con su camiseta azul o,
   // de colorado, teñida. Si su archivo falta o falla, el pelotari de antes, con el pelo de su color)
   const A = aspectoLibre(aspecto || aspectoDe(name, girl), enCancha);

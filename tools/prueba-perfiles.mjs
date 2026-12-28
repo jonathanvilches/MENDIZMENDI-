@@ -52,7 +52,7 @@ for (const [nom, vw, vh, dedo] of [['ordenador', 1280, 720, false], ['móvil', 8
     if (!L || L.activo !== 2 || L.lista?.length !== 2) falla(`F3: la lista de perfiles no apunta a Jon: ${G[M + 'perfiles']}`);
     if (A.name !== 'Ane' || A.pelotari?.partidos !== 3) falla(`F3: lo de Ane ha cambiado: ${JSON.stringify(A).slice(0, 120)}`);
     if (J.name !== 'Jon') falla(`F3: el perfil de Jon no lleva su nombre: ${G[M + 'p2-perfil-v1']}`); }
-  await toca('.hp-aj'); await toca('.aj-hp #ajRepe'); await toca('.aj-hp #ajCo'); await p.waitForTimeout(300);
+  await toca('.hp-aj'); await toca('.aj-hp [data-ajp=juego]'); await toca('.aj-hp #ajRepe'); await toca('.aj-hp [data-ajp=imagen]'); await toca('.aj-hp #ajCo'); await p.waitForTimeout(300);
   { const G = await guardado(); if (G[M + 'p2-pelota-repe'] !== '0') falla(`F3: las repeticiones de Jon no se han guardado con su número (${G[M + 'p2-pelota-repe']})`); if (G[M + 'pelota-repe'] !== '1') falla('F3: al cambiar las repeticiones de Jon han cambiado las de Ane');
     if (!G[M + 'accesible'] || G[M + 'p2-accesible']) falla('F3: el alto contraste, que es del aparato, se ha guardado solo para Jon'); }
   await toca('.aj-hp #ajCo'); await toca('.aj-hp [data-aj=perfiles]'); await p.waitForSelector('.pfh .pfh-lista li'); await p.waitForTimeout(500);

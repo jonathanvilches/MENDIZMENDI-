@@ -107,8 +107,8 @@ export function salaDos() {
   css();
   const eu = isEU(), T = (es, e) => (eu ? e : es);
   // (quién puede ser el segundo: los otros perfiles del dispositivo y, siempre, un invitado)
-  const OTROS = perfiles().filter(p => !p.activo).map(p => ({ k: 'p' + p.id, name: p.nombre || `${T('Perfil', 'Profila')} ${p.id}`, aspecto: caraDePerfil(p), munecas: p.munecas, zapas: p.zapas }));
-  const INVITADO = { k: 'inv', name: T('Invitado', 'Gonbidatua'), aspecto: caraTuya() === 'garazi' ? 'inigo' : 'garazi', munecas: '', zapas: '' };
+  const OTROS = perfiles().filter(p => !p.activo).map(p => ({ k: 'p' + p.id, name: p.nombre || `${T('Perfil', 'Profila')} ${p.id}`, aspecto: caraDePerfil(p), munecas: p.munecas, zapas: p.zapas, suelas: p.suelas }));
+  const INVITADO = { k: 'inv', name: T('Invitado', 'Gonbidatua'), aspecto: caraTuya() === 'garazi' ? 'inigo' : 'garazi', munecas: '', zapas: '', suelas: '' };
   const QUIEN = [...OTROS, INVITADO]; let dos = QUIEN[0], unoAqui = mandosConectados() < 1;
   const r = lgPanel(`${ptCabecera({ a: 'cerrar', atras: T('Volver', 'Itzuli'), kicker: 'Herri Pilota', titulo: T('Uno contra uno', 'Bat baten aurka') })}
     <div class="pt-medio sd-medio">
@@ -172,7 +172,7 @@ export function salaDos() {
       if (q) { dos = QUIEN.find(x => x.k === q.dataset.quien) || dos; pinta(); }
       else if (u) { unoAqui = u.dataset.uno === 'aqui'; rol(); }
       else if (b?.dataset.sd === 'mando') abrirMando();
-      else if (b?.dataset.sd === 'jugar' && dosListo()) fin({ name: dos.name, aspecto: dos.aspecto, munecas: dos.munecas, zapas: dos.zapas, unoAqui });
+      else if (b?.dataset.sd === 'jugar' && dosListo()) fin({ name: dos.name, aspecto: dos.aspecto, munecas: dos.munecas, zapas: dos.zapas, suelas: dos.suelas, unoAqui });
     });
   });
 }

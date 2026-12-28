@@ -27,13 +27,18 @@ import { duraVuelta, parteVuelta, vueltaMano, topeMano, ARCO } from './manoVuelv
 // malla es tan fina que no hay ninguno marcado—.
 // Lo que sí separa es EL BORDE DEL BAJO DEL PANTALÓN: donde la tela acaba, se dobla hacia dentro y queda una tira de caras que miran al suelo. Se busca esa
 // tira —las caras que miran abajo, entre el cuarto de la altura del pie y algo por encima del tobillo, y lo que encierran: lo que no se alcanza bajando desde
-// la pierna sin cruzarlas— y se apunta su altura todo alrededor del tobillo, en 48 rumbos; donde la tela descansa lisa sobre la zapatilla y no hay tira, o la
-// tira es de una arruga más alta o del canto de la suela, vale lo de los rumbos vecinos. Por debajo de esa línea, zapatilla; por encima, pantalón.
-// El dato, _zapa: en los puntos del pie, cuánto quedan por debajo de la línea —positivo, zapatilla—, en las unidades del modelo; -1 en lo demás. Con él, el
-// sombreador de la camiseta tiñe las zapatillas —camisetaReal.js, mzZapaTinte—. Una vez por modelo, al cargarlo; los 46 llevan el mismo cuerpo)
-const ZAPA = { pie: 0.5, zona: 0.36, arriba: 0.235, banda: [0.25, 0.11], suela: 0.09, abajo: -0.1, rumbos: 48, salto: 0.075, margen: 0.012, minimo: 16 };
+// la pierna sin cruzarlas— y se apunta su altura todo alrededor del tobillo, en 48 rumbos. Donde la tela descansa lisa sobre la zapatilla no hay tira, y lo que
+// sale es una arruga de más arriba o el canto de la suela: el bajo sube poco a poco del talón al empeine, así que se recorre desde el talón, por los dos lados,
+// y lo que da un salto no es el bajo; vale lo de los rumbos de al lado. (Hasta el 28 dic se comparaba cada rumbo con la mediana de sus seis vecinos, que solo
+// quita las medidas sueltas: en el pie derecho había cuatro seguidas de una arruga y el color subía en pico por el pantalón; el autor, con la foto: «No está
+// bien».) Por debajo de esa línea, zapatilla; por encima, pantalón.
+// El dato, _zapa, en los puntos del pie: x, cuánto quedan por debajo de la línea —positivo, zapatilla—, en las unidades del modelo; -1 en lo demás; y, lo
+// mismo con el canto de la suela, en proporción —0, el suelo; 1, donde acaba la suela, que es más alta en el talón y en la puntera (ZAPA.canto: a cada distancia
+// del tobillo hacia delante, en alturas del pie, medida en la textura, donde es azulada)—. Con él, el sombreador de la camiseta tiñe las zapatillas —camisetaReal.js, mzZapaTinte—. Una vez por modelo, al cargarlo; los 46 llevan el mismo cuerpo)
+const ZAPA = { pie: 0.5, zona: 0.36, arriba: 0.235, banda: [0.25, 0.11], suela: 0.09, abajo: -0.1, rumbos: 48, sube: 0.05, tope: 0.15, margen: 0.012, minimo: 16, canto: [[-0.62, 0.4], [-0.37, 0.36], [-0.12, 0.33], [0.25, 0.3], [0.37, 0.25], [0.49, 0.215], [1.23, 0.215], [1.36, 0.25], [1.48, 0.36], [1.6, 0.4]] };
+const cantoSuela = (d) => { const C = ZAPA.canto; if (d <= C[0][0]) return C[0][1]; for (let i = 1; i < C.length; i++) if (d <= C[i][0]) return C[i - 1][1] + (C[i][1] - C[i - 1][1]) * (d - C[i - 1][0]) / (C[i][0] - C[i - 1][0]); return C[C.length - 1][1]; };
 function zapaDato(o) { const g = o.geometry, P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, I = g.index; if (g.attributes._zapa || !P || !SI || !SW || !I || !o.skeleton) return;
-  const N = P.count, a = new Float32Array(N).fill(-1); g.setAttribute('_zapa', new THREE.BufferAttribute(a, 1));
+  const N = P.count, a = new Float32Array(N * 2).fill(-1); g.setAttribute('_zapa', new THREE.BufferAttribute(a, 2));
   try {
     // (la altura del pie: de la suela a lo más alto que mueven sus huesos)
     const pie = o.skeleton.bones.map(b => /Foot|ToeBase/.test(b.name)), ys = [];
@@ -61,14 +66,16 @@ function zapaDato(o) { const g = o.geometry, P = g.attributes.position, SI = g.a
     for (let f = 0; f < nT; f++) if (cy[f] > y1 - 0.12 * H) { const E = eje[lado(cx[f])]; E[0] += cx[f]; E[1] += cz[f]; E[2]++; } for (const E of eje) { if (!E[2]) return; E[0] /= E[2]; E[1] /= E[2]; }
     for (let f = 0; f < nT; f++) if (!alc[f]) { const L = lado(cx[f]), b = Math.floor(rumbo(cx[f], cz[f], L)) % NB; if (cy[f] < h[L][b]) h[L][b] = cy[f]; }
     for (const hh of h) {
-      // (fuera lo que salta de la línea de sus vecinos —una arruga más alta, el canto de la suela—; y los huecos, con lo de los rumbos de al lado)
-      const vale = new Uint8Array(NB), med = (b) => { const L = []; for (let k = -3; k <= 3; k++) { const v = hh[(b + k + NB) % NB]; if (v < 8) L.push(v); } L.sort((x, y) => x - y); return L.length >= 3 ? L[L.length >> 1] : null; };
-      let n = 0; for (let b = 0; b < NB; b++) { const m = med(b); vale[b] = hh[b] < 8 && m != null && Math.abs(hh[b] - m) < ZAPA.salto * H ? 1 : 0; n += vale[b]; }
+      // (el talón: el tramo más bajo de cinco rumbos seguidos que casan entre sí. Desde él, por los dos lados hasta el empeine, vale el que no sube ni baja más
+      // de ZAPA.sube por rumbo —con huecos de por medio, hasta ZAPA.tope—; los demás, con lo de los rumbos de al lado)
+      const vale = new Uint8Array(NB), en = (b) => hh[(b + 2 * NB) % NB]; let b0 = -1, alto = 9, n = 0;
+      for (let b = 0; b < NB; b++) { let ok = 1, m = 0; for (let k = -2; k <= 2; k++) { if (en(b + k) > 8 || (k > -2 && Math.abs(en(b + k) - en(b + k - 1)) > ZAPA.sube * H)) ok = 0; m += en(b + k) / 5; } if (ok && m < alto) { alto = m; b0 = b; } }
+      if (b0 >= 0) for (const dir of [1, -1]) { let v = en(b0), hueco = 1; for (let k = dir > 0 ? 0 : 1; k <= NB / 2; k++) { const b = (b0 + dir * k + NB) % NB; if (hh[b] < 8 && Math.abs(hh[b] - v) <= Math.min(ZAPA.tope, ZAPA.sube * hueco) * H) { if (!vale[b]) n++; vale[b] = 1; v = hh[b]; hueco = 1; } else hueco++; } }
       if (n < ZAPA.minimo) { hh.fill(-9); continue; }
       for (let b = 0; b < NB; b++) if (!vale[b]) { let i0 = 1, i1 = 1; while (!vale[(b - i0 + NB) % NB]) i0++; while (!vale[(b + i1) % NB]) i1++; hh[b] = (hh[(b - i0 + NB) % NB] * i1 + hh[(b + i1) % NB] * i0) / (i0 + i1); } }
     // (y el dato, en cada punto de la zona: cuánto queda por debajo de la línea de su rumbo, con un margen para que el canto de la tela siga blanco)
     const visto = new Uint8Array(N);
-    for (const v of tri) if (!visto[v]) { visto[v] = 1; const x = P.getX(v), y = P.getY(v), L = lado(x), hh = h[L]; if (hh[0] < -8) continue; const r = rumbo(x, P.getZ(v), L) - 0.5, b = Math.floor(r), t = r - b, linea = hh[(b + NB) % NB] * (1 - t) + hh[(b + 1 + NB) % NB] * t; a[v] = linea - ZAPA.margen * H - y; }
+    for (const v of tri) if (!visto[v]) { visto[v] = 1; const x = P.getX(v), y = P.getY(v), L = lado(x), hh = h[L]; if (hh[0] < -8) continue; const r = rumbo(x, P.getZ(v), L) - 0.5, b = Math.floor(r), t = r - b, linea = hh[(b + NB) % NB] * (1 - t) + hh[(b + 1 + NB) % NB] * t; a[v * 2] = linea - ZAPA.margen * H - y; a[v * 2 + 1] = (y - y0) / H / cantoSuela((P.getZ(v) - eje[L][1]) / H); }
   } catch (e) { a.fill(-1); console.warn('zapatillas', e); }
 }
 import { sinCabeza, preparaCabeza } from '../pelota/sinCabeza.js';   // (el cuerpo nuevo: las manos fuera de la cabeza, dentro de su ajuste; armSwing)
@@ -1162,6 +1169,11 @@ const MESHY_FILL = 0.3;   // cuánto de su color pone de luz propia cada persona
 // como un rotulador. Lo vigila tools/prueba-jueces.mjs, J5. __juezAntes: como estaba)
 const TONO_JUEZ = 0.74;
 export const fullTexFor = (name) => FULL_TEX.add(name);
+// la textura de los pelotaris, entera (2048 px) en el ordenador; en el móvil, a 1024 como los demás personajes: con los dos a 2048 el partido pasaba
+// de 74 MB de texturas y el iPhone pierde la imagen hacia los 65. Es la que tenían en el iPhone hasta octubre de 2026, cuando se cargaban antes de tiempo
+// junto al frontón del pueblo. (Aquí, y no en el partido, desde el 28 dic 2026: «Tu pelotari» —web/pelotari3d.js— carga el mismo modelo, y con otra regla
+// el primero en cargarlo dejaba al otro con la textura que no era)
+export const nitido = (name) => { if (!(QUALITY === 'low' && globalThis.matchMedia?.('(pointer: coarse)').matches)) fullTexFor(name); };
 // la textura de una chica (chicas.js) se monta en un lienzo propio: a 2048 solo si es la del jugador (su avatar es una
 // chica de ese modelo); si no, como los demás. Antes tomaba el tamaño de la textura del chico, que es de 2048 cuando el
 // avatar del jugador es ese mismo chico, y en el iPhone la rival del frontón salía negra: el lienzo de 2048 de más
