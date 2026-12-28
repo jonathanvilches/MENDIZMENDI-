@@ -36,6 +36,7 @@ const PRUEBAS = [
   ['tools/perfiles-fijo.mjs', [], /perfiles: todo correcto/, 'varios perfiles en el mismo aparato: cada uno guarda lo suyo, lo del aparato es de todos y el traspaso lleva la partida del que juega (27 dic)'],
   ['tools/textos-fijos.mjs', [], /textos: todo correcto/, 'palabras que el autor no quiere en los textos del juego: «dispositivo», nunca «aparato» (27 dic)'],
   ['tools/baja-fija.mjs', [], /baja: todo correcto/, 'a toda carrera, la cadera no baja para un golpe más que antes de la 231: la rodilla daba un bote (27 dic)'],
+  ['tools/arco-fijo.mjs', [], /arco: todo correcto/, 'la mano, de la pelota a su golpe, por un arco alrededor del hombro y no por una recta que pase a su lado: el brazo daba la vuelta de un latigazo (28 dic)'],
   ['tools/tienda-fija.mjs', [], /Todo correcto/, 'la app de las tiendas a la par: leyendas inventadas, versión e identificador'],
   ['tools/verde-fijo.mjs', [], /verde: todo correcto/, 'Herri Pilota en verde: el enchufe puesto, el compilador en su sitio y ningún morado suelto (24 dic)'],
 ];

@@ -19,6 +19,7 @@ import { espaldaEnV, espaldaMusculos, pantalonLiso } from './espaldaCuerpo.js'; 
 import { arrugasAxila, pielArrugas } from './arrugasAxila.js';   // (y las arrugas de la camiseta en las axilas)
 import { camisetaReal } from './camisetaReal.js';   // (y su camiseta, dibujada píxel a píxel)
 import { topesBaja, BAJA } from './bajaCorre.js';   // (hasta dónde baja la cadera para un golpe, según lo que corre)
+import { duraVuelta, parteVuelta, vueltaMano } from './manoVuelve.js';   // (la mano, de la pelota a su golpe, por un arco)
 // (QUÉ PUNTOS DEL CUERPO NUEVO SON ZAPATILLA —27 dic 2026, «Crea tu pelotari»; el autor, al ver la primera prueba: «Las zapatillas no cogen bien. Lo que es
 // solo zapatillas»—. El color tiene que coger la zapatilla entera y nada del pantalón, que cae sobre ella y es de la misma pieza y del mismo blanco. Probado y
 // descartado, viéndolo en pantalla: por lo que pesan los huesos del pie —el bajo del pantalón se mueve con el pie: teñía un palmo de pantalón—; por una altura
@@ -3946,7 +3947,8 @@ export function armSwing(char, get, { windOnly = false } = {}) {
   const PTS = {}; const puntos = (lado) => PTS[lado] !== undefined ? PTS[lado] : (PTS[lado] = (lado === 'R' ? IKR : IKL) ? manoPuntos(char.root, (lado === 'R' ? IKR : IKL).h) : null);
   const _pc = new THREE.Vector3(), _pn = new THREE.Vector3(), _pw = new THREE.Vector3(), _pw0 = new THREE.Vector3(), _pt = new THREE.Vector3(), _pb = new THREE.Vector3(), _ps = new THREE.Vector3();
   // (la mano después del contacto: lo que se movió para tocar la pelota, la mano que fue y el tiempo que lleva; armSwing, más abajo)
-  const _sgR = new THREE.Vector3(), _sgO = new THREE.Vector3(), _hmO = new THREE.Vector3(), sigueOff = new THREE.Vector3(), SIGUE_T = 0.22; let sigueK = null, sigueAge = 9, sigueK0 = 1;
+  const _sgR = new THREE.Vector3(), _sgO = new THREE.Vector3(), _hmO = new THREE.Vector3(), sigueOff = new THREE.Vector3(), SIGUE_T = 0.22; let sigueK = null, sigueAge = 9, sigueK0 = 1, sigueArco = 0;
+  const sgB = new THREE.Vector3(), _sgS = new THREE.Vector3(), _sgC = new THREE.Vector3();   // (la vuelta de la mano por un arco: más abajo, sigueArco)
   const sgQa = new THREE.Quaternion(), sgQf = new THREE.Quaternion(), sgDa = new THREE.Quaternion(), sgDf = new THREE.Quaternion(), _sgI = new THREE.Quaternion();   // (y lo que giraron el brazo y el antebrazo para tocarla)
   const _slA = new THREE.Quaternion(), _slF = new THREE.Quaternion();
   const _gvA = new THREE.Vector3(), _gvB = new THREE.Vector3(), _gvC = new THREE.Vector3(), _gqA = new THREE.Quaternion(), _gqB = new THREE.Quaternion();
@@ -4452,8 +4454,15 @@ export function armSwing(char, get, { windOnly = false } = {}) {
         // camino de su golpe por un arco, a su velocidad, sin pasar por el hombro. __manoSigueRecta: como antes)
         // (solo si el golpe ya venía entero: si entró en el propio contacto —sigueK0 bajo—, el brazo del clip en ese instante era el de la guardia y su giro
         // no dice nada del golpe que entra; ahí, como antes, el trecho, que se va con la entrada del clip)
+        // (28 dic 2026: Y SI ENTRÓ EN EL PROPIO CONTACTO, LA MANO VUELVE DE LA PELOTA A SU GOLPE POR UN ARCO ALREDEDOR DEL HOMBRO, A LO QUE DA UN BRAZO. Iba en línea
+        // recta y en lo que tardaba el clip en entrar —cinco centésimas—: con la pelota abajo y el golpe arriba —el gancho—, o al revés —la cortada—, esa recta pasa
+        // junto al hombro, y la mano, que no puede meterse en él, daba la vuelta por fuera de un latigazo: 37-39 m/s, una vez cada seis u ocho minutos de partido
+        // cambiando de brazo en todos los golpes —tools/prueba-ritmo.mjs, R5—. Ahora se guarda dónde quedó la mano, vista desde el hombro, y de ahí gira hasta el
+        // brazo del clip, sin acercarse; y dura lo que mide ese giro: de cerca, lo de antes; de lejos, hasta dos décimas —actors/manoVuelve.js, con su prueba sin
+        // partido: tools/arco-fijo.mjs—. SIN=__manoRectaToque: como antes)
         const recta = globalThis.__manoSigueRecta || sigueK0 < 0.9;
-        let obj; if (recta) { KS.h.getWorldPosition(_pw); obj = _sgO.copy(_pw).addScaledVector(sigueOff, w); }
+        let obj; if (recta && sigueArco > 0) { KS.a.getWorldPosition(_sgS); KS.h.getWorldPosition(_sgC).sub(_sgS); obj = vueltaMano(_sgO, sgB, _sgC, parteVuelta(sigueAge, sigueArco)).add(_sgS); }
+        else if (recta) { KS.h.getWorldPosition(_pw); obj = _sgO.copy(_pw).addScaledVector(sigueOff, w); }
         else { KS.a.quaternion.premultiply(_sgI.identity().slerp(sgDa, w)); KS.f.quaternion.multiply(_sgI.identity().slerp(sgDf, w)); KS.a.updateMatrixWorld(true); obj = KS.h.getWorldPosition(_sgO); }
         // (la muñeca, colocada para el golpe mientras dura el contacto —kC—, como antes; luego vuelve sola a la del clip)
         if (kC > 0.02) { const pal = izq ? palmaL() : palma(), kO = Math.min(1, kC * 1.6), MG = manoGolpe(gkV || gO), polo = MG.abajo && !globalThis.__sinMuneca && !sinPolo(gkV || gO) ? poloCodo(KS, izq, st) : null;
@@ -4494,6 +4503,9 @@ export function armSwing(char, get, { windOnly = false } = {}) {
         if (K && nuevoC) firme(K, k);   // (solo en la imagen en que la toca: después la pelota ya se ha ido y lo que venía corrigiendo se suelta en una décima)
         if (sigueNuevo && KS && nuevoC) { c.root.updateMatrixWorld(true); KS.h.getWorldPosition(_pw); sigueOff.copy(_pw).sub(_sgR); sigueK = KS; sigueAge = 0; sigueK0 = Math.min(1, Math.max(0, char._ge?.k ?? 1));
           sgDa.copy(KS.a.quaternion).multiply(sgQa.invert()); sgDf.copy(sgQf.invert()).multiply(KS.f.quaternion); }   // (el giro del brazo, en los ejes del hombro; el del antebrazo, en los suyos)
+        // (y si el golpe ha entrado en esta misma imagen: dónde queda la mano, vista desde el hombro, y cuánto va a tardar en ir de ahí a su golpe; arriba, «por un arco»)
+        if (sigueNuevo && KS && nuevoC) { sigueArco = 0; const g1 = char._ge, P1 = sigueK0 < 0.9 && g1 && !globalThis.__manoRectaToque ? pistas(g1.n) : null;
+          if (P1) { KS.a.getWorldPosition(_sgS); KS.h.getWorldPosition(sgB).sub(_sgS); const I = enImpacto(g1, P1, g1.piernas || 0); if (I) sigueArco = duraVuelta(sgB, _sgC.copy(I.h).sub(I.s), (1 - sigueK0) / 12); } }
       }
       // (LA MANO QUE IBA A LA PELOTA Y YA NO PEGA, LA SUELTA POCO A POCO —23 dic 2026—. Si el golpe cambia de brazo al tocarla, la mano que ya iba a ella
       // dejaba de ir en una sola imagen: de la pelota, a 1,7 m, a su golpe bajo, 34 cm de golpe, 41 m/s —tools/prueba-ritmo.mjs, R5—. Ahora lo que habían
