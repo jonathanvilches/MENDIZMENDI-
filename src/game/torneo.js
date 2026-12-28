@@ -10,6 +10,7 @@
 // Los pelotaris son personajes del juego (nombres inventados con su pueblo), no pelotaris reales.
 // Se guarda en localStorage ('herrizherri-torneo-v1'): uno de cada campeonato por comarca. (Los de antes, de ocho y tres
 // rondas, que ya iban por la mitad, se acaban con su cuadro de siempre; los que no habían empezado, se rehacen.)
+import { ventanaEncima } from '../ui/encima.js';
 import { verdeDe } from '../ui/temaVerde.js';   // (el color que toca: en Herri Pilota, el verde de cada morado; ui/temaVerde.js)
 import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
 import { tr } from '../i18n.js';
@@ -1558,7 +1559,7 @@ export function torneoPanel(T, here = null, o = null) {
     // (Escape: cierra la ayuda si está abierta y, si no, sale, como el botón de arriba y como en las demás pantallas. Aquí no
     // hacía nada. Con la ficha de un pelotari o otra ventana encima, es de ellas)
     const tecla = (e) => {
-      if (e.key !== 'Escape' || !r.isConnected || document.querySelector('.pfx') || [...document.querySelectorAll('.lg-root:not(.out)')].at(-1) !== r) return;
+      if (e.key !== 'Escape' || !r.isConnected || document.querySelector('.pfx') || ventanaEncima() !== r) return;
       e.stopImmediatePropagation(); e.preventDefault();
       const h = r.querySelector('.tq-how'); if (h && !h.hidden) { h.hidden = true; r.querySelector('[data-info]')?.setAttribute('aria-expanded', 'false'); return; }
       removeEventListener('keydown', tecla, true); ro.disconnect(); lgFuera(r); res('exit');
@@ -1708,7 +1709,7 @@ const CIRC_CSS = `
 .cx-rondas{list-style:none;margin:0;padding:0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 0}
 .cx-rondas li{position:relative;display:flex;align-items:center;gap:4px;padding:5px 10px;border-radius:999px;color:#c3b9e2;text-shadow:0 1px 2px rgba(7,2,15,.7);font:700 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
 .cx-rondas li+li{margin-left:12px}.cx-rondas li+li::before{content:"";position:absolute;left:-10px;top:50%;width:8px;height:2px;border-radius:1px;background:rgba(255,255,255,.2)}
-.cx-rondas li i{font-style:normal}.cx-rondas li.ya{color:#7ee0b0}.cx-rondas li.ya+li::before{background:#3fcf8e}
+.cx-rondas li i{font-style:normal}.cx-rondas li.ya{color:#7ee0b0}.cx-rondas li.ya+li::before{background:#3fcf8e}.cx-rondas li.no{color:#ff9fb0}
 .cx-rondas li.on{background:#5ad1ff;box-shadow:0 2px 14px rgba(90,209,255,.45);color:#06202e}
 /* (el VS, entre las dos cartas pero sin mandar más que el torneo ni que «Jugar»: antes era lo más grande del centro) */
 .cx-vs{font:400 clamp(22px,6.8vh,50px)/1 var(--f-display,'MZ Display'),sans-serif;color:#fff;text-shadow:0 0 24px rgba(255,79,200,.75),0 3px 0 #3a0b4a;margin:0}
@@ -1805,7 +1806,9 @@ export function circuitoPanel(T) {
     const boton = (a, t) => `<button type="button" class="lg-btn go c3-jugar cx-jugar" data-a="${a}">${t}</button>`;
     // (las rondas hasta la txapela, en fila y unidas: las jugadas con su visto y la que toca encendida; la ronda sale una sola
     // vez, aquí; y debajo, lo que da ganarlo)
-    const rondas = `<ol class="cx-rondas">${PL.map((R, i) => { const st = C || i < T.round ? 'ya' : i === T.round ? 'on' : ''; return `<li class="${st}">${st === 'ya' ? '<i aria-hidden="true">✓</i>' : ''}${esc(RC[R.name] || R.name)}</li>`; }).join('')}</ol>`;
+    // (y si te han eliminado, con su aspa la ronda en que caíste y las de después, apagadas: salían las tres con su visto, «Hasta cuartos» y la final ganada. 28 dic 2026)
+    const cayo = C && C.ronda !== 'campeon' ? PL.findIndex(R => R.name === C.ronda) : -1, hasta = C ? (cayo < 0 ? PL.length : cayo) : T.round;
+    const rondas = `<ol class="cx-rondas">${PL.map((R, i) => { const st = i < hasta ? 'ya' : i > hasta ? '' : C ? 'no' : 'on'; return `<li class="${st}">${st === 'ya' ? '<i aria-hidden="true">✓</i>' : st === 'no' ? '<i aria-hidden="true">✕</i>' : ''}${esc(RC[R.name] || R.name)}</li>`; }).join('')}</ol>`;
     const premio = C ? '' : `<span class="cx-premio"><small>${eu ? 'Txapeldunari' : 'Campeón'}</small><b>+${num(T.vale || ES.vale)}</b></span>`;
     // (las cartas, las mismas del cuadro del torneo y de «Preparando el partido»: tu carta y la del rival, con su media, sus
     // cualidades, su nombre y su pueblo dentro; 6 dic, de madrugada, el autor: «Aprovecha las cards para la pantalla del
@@ -1826,7 +1829,10 @@ export function circuitoPanel(T) {
       der = rv ? pelotariCard({ figura: nuevos ? figuraNuevo(cRv, pairs ? rv.mates[0] : rv.name, false) : undefined, name: pairs ? rv.mates[0] : rv.name, town: rv.town, side: sb, role: pairs ? 'Del' : 'Mano', w: 200, bonus: rivalBonus(rv), stats: pairs ? mateStats(rv, 0) : statsOf(rv), lang: L }) : '';
       // (dónde se juega y lo que da ganarlo, en una sola línea: el autor, 7 dic, noche, con su captura del móvil, «El botón está muy
       // apretado». En dos líneas, la columna del centro no cabía y «Jugar» tocaba el camino de abajo)
-      const info = sede || premio ? `<span class="cx-info">${sede ? `<span class="cx-sede">${eu ? 'Frontoia:' : 'Se juega en'} <b>${esc(sede)}</b></span>` : ''}${premio}</span>` : '';
+      // (y con su ronda: cada una se juega en un frontón y la final, en el del pueblo que da nombre al torneo —sedesTorneo—. Ponía «Torneo de Sartaguda… Se juega en
+      // Petilla de Aragón», que no se entendía. 28 dic 2026, la auditoría)
+      const rAhora = RC[PL[riF]?.name] || PL[riF]?.name || '';
+      const info = sede || premio ? `<span class="cx-info">${sede ? `<span class="cx-sede">${esc(rAhora)}${eu ? ':' : ' en'} <b>${esc(sede)}</b></span>` : ''}${premio}</span>` : '';
       centro = `${cab}<b class="cx-vs">VS</b>${info}${boton('jugar', eu ? 'Jolastu' : 'Jugar')}`;
     } else if (oferta) {
       centro = `${cab}<b class="cx-res">${eu ? 'Txapeldun!' : '¡Campeón!'}</b><span class="cx-sub">${eu ? 'Bi enpresak lehen mailan nahi zaituzte: aukeratu bat' : 'Dos empresas te quieren en primera: elige una'}</span>`
@@ -2096,7 +2102,7 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     r.addEventListener('focusin', (e) => marca(e.target.closest?.('.pm-t')));
     const fin = (a) => { removeEventListener('keydown', tecla, true); ro?.disconnect(); lgFuera(r); res(a); };
     const tecla = (e) => {
-      if (pausa || [...document.querySelectorAll('.lg-root:not(.out)')].at(-1) !== r) return;
+      if (pausa || ventanaEncima() !== r) return;
       if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); fin('exit'); return; }
       if (!/^Arrow/.test(e.key)) return;
       const vis = [...r.querySelectorAll('.pm-pane:not([hidden]) .pm-t')]; if (!vis.length) return;

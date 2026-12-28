@@ -227,14 +227,15 @@ img.pf-az { background-repeat: no-repeat; background-size: 100% 100%; background
 .gx-card.ley-leyenda .gx-ovr b, .gx-card.ley-leyenda .gx-st b, .gx-card.ley-leyenda .gx-nm { color: #ffe0cc; }
 .gx-card.ley-leyenda .gx-star { color: #2a0906; background: linear-gradient(180deg, #ffe0cc, #e09168); box-shadow: 0 0 10px rgba(255, 160, 120, .75); }
 @media (prefers-reduced-motion: reduce) { .gx-card.ley::before { animation: none; } }
-/* las seis cualidades: en una carta estrecha, las tres primeras, en fila; desde 136 px de ancho, las seis en dos columnas de
+/* las seis cualidades: en una carta estrecha, las tres primeras, en fila; desde 150 px de ancho, las seis en dos columnas de
    tres («73 VEL»), con una raya en medio, como en esas cartas (la carta es su propio contenedor: así vale también cuando el
-   torneo la agranda. Container query de la propia carta: vale para los hijos, no para la carta) */
+   torneo la agranda. Container query de la propia carta: vale para los hijos, no para la carta. Hasta el 28 dic 2026, desde 136: en la
+   ventana de antes del partido, con el móvil de pie, la carta mide 141 y las seis iban a 11 px, apretadas y sin contraste) */
 .gx-card .gx-st.s6 span:nth-child(n + 4) { display: none; }
 /* (las de por descubrir, sin las cifras, que serían todo rayas: les queda sitio para el pueblo) */
 .gx-card.lock .gx-st { display: none; }
 .gx-card.lock .gx-pie { justify-content: center; }
-@container (min-width: 136px) {
+@container (min-width: 150px) {
   .gx-card .gx-st.s6 { position: relative; grid-auto-flow: column; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); align-items: center; align-content: stretch; }
   .gx-card .gx-st.s6::after { content: ''; position: absolute; left: 50%; top: max(4px, calc(var(--w) * .035)); bottom: 2px; width: 1px; background: color-mix(in srgb, var(--ac) 45%, transparent); }
   .gx-card .gx-st.s6 span, .gx-card .gx-st.s6 span:nth-child(n + 4) { display: flex; flex-direction: row; justify-content: center; align-items: baseline; gap: calc(var(--w) * .03); }

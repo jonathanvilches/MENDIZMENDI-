@@ -10,6 +10,7 @@
 //    (web/pilotaLegal.js)
 //  · la imagen: la calidad gráfica, los textos grandes y el alto contraste
 // Se guarda lo mismo y en el mismo sitio que en los Ajustes de Herrizherri (hub/hub.js): lo que se cambia aquí vale para los dos.
+import { ventanaEncima } from '../ui/encima.js';
 import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
 import { ptCabecera } from '../ui/pantalla.js';
 import { profile, saveProfile } from '../game/profile.js';
@@ -153,7 +154,7 @@ export function abrirAjustesPilota() {
   $('#ajCo').onchange = (e) => ponAccesible('contraste', e.target.checked);
   return new Promise((res) => {
     const cierra = () => { removeEventListener('keydown', tecla, true); lgFuera(r); res(); };
-    const tecla = (e) => { if (e.key === 'Escape' && [...document.querySelectorAll('.lg-root:not(.out)')].at(-1) === r && !document.querySelector('.mnd-ov')) { e.stopImmediatePropagation(); e.preventDefault(); cierra(); } };
+    const tecla = (e) => { if (e.key === 'Escape' && ventanaEncima() === r && !document.querySelector('.mnd-ov')) { e.stopImmediatePropagation(); e.preventDefault(); cierra(); } };
     addEventListener('keydown', tecla, true);
     r.addEventListener('click', (e) => {
       const b = e.target.closest('[data-a="cerrar"], [data-aj]'); if (!b) return;

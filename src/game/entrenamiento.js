@@ -3,6 +3,7 @@
 // llegando a todas (el peloteo); la precisión, al aro (la diana); la agilidad, con el toque fino (las dejadas); y la fuerza, en
 // el gimnasio. Tres entrenamientos al día (game/pelotariProgreso.js, entrena). Al acabar, otra pantalla con lo que ha subido.
 // La misma identidad que El Circuito y Leyendas: sin cajas ni bordes, sobre el morado, con una foto de fondo tras un velo.
+import { ventanaEncima } from '../ui/encima.js';
 import { EN_VERDE } from '../ui/temaVerde.js';   // (¿va la página en verde? Herri Pilota; ui/temaVerde.js)
 import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
 import { ptCabecera, cssPantalla } from '../ui/pantalla.js';
@@ -114,7 +115,7 @@ export function entrenoPanel({ nombre = 'Tú', town = '' } = {}) {
     const r = montar(`${ptCabecera({ a: 'exit', atras: eu ? 'Itzuli' : 'Volver', notr: false, kicker: eu ? 'Zure pilotaria' : 'Tu pelotari', titulo: eu ? 'Entrenamendua' : 'Entrenamiento', der: `<span class="en-hoy"><i>${puntos}</i><small>${eu ? `${quedan} gaur` : `${quedan} hoy`}</small></span>` })}
       <div class="en">${yoHtml(nombre, D)}<section class="en-lista"><h3>${eu ? 'Aukeratu zer entrenatu' : 'Elige qué entrenas'}</h3>${ORDEN.map(fila).join('')}<p class="en-nota">${nota}</p></section></div>`);
     const fin = (v) => { removeEventListener('keydown', tecla, true); lgFuera(r); res(v); };
-    const tecla = (e) => { if (e.key === 'Escape' && [...document.querySelectorAll('.lg-root:not(.out)')].at(-1) === r) { e.stopImmediatePropagation(); e.preventDefault(); fin(null); } };
+    const tecla = (e) => { if (e.key === 'Escape' && ventanaEncima() === r) { e.stopImmediatePropagation(); e.preventDefault(); fin(null); } };
     addEventListener('keydown', tecla, true);
     r.addEventListener('click', (e) => { const b = e.target.closest('[data-q],[data-a]'); if (!b || b.disabled) return; fin(b.dataset.q || null); });
   });
@@ -135,7 +136,7 @@ export function entrenoHecho(res, { nombre = 'Tú', town = '' } = {}) {
         <button type="button" class="lg-btn go" data-a="ok">${eu ? 'Jarraitu' : 'Seguir'}</button></div></div>`);
     requestAnimationFrame(() => requestAnimationFrame(() => { const em = r.querySelector('.eh-barra em'); if (em) em.style.width = `${pct(v1)}%`; }));
     const fin = () => { removeEventListener('keydown', tecla, true); lgFuera(r); ok(); };
-    const tecla = (e) => { if ((e.key === 'Escape' || e.key === 'Enter') && [...document.querySelectorAll('.lg-root:not(.out)')].at(-1) === r) { e.stopImmediatePropagation(); e.preventDefault(); fin(); } };
+    const tecla = (e) => { if ((e.key === 'Escape' || e.key === 'Enter') && ventanaEncima() === r) { e.stopImmediatePropagation(); e.preventDefault(); fin(); } };
     addEventListener('keydown', tecla, true);
     r.addEventListener('click', (e) => { if (e.target.closest('[data-a="ok"]')) fin(); });
   });

@@ -7,6 +7,7 @@
 //    para lo que no es un botón. Así cada minijuego trae sus botones, también los que se añadan, sin tocar el minijuego.
 // Botones estándar de un mando: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 Select, 9 Start.
 
+import { ventanaEncima } from '../ui/encima.js';
 import { tr } from '../i18n.js';
 import { PILOTA } from '../web/pilota.js';
 import { clave } from '../util/clave.js';
@@ -135,8 +136,9 @@ function calcula() {
   // mapa, el perro— mientras jugaba a pelota en el ordenador: «Aún sale esto. Hay que desvincular un juego de otro». La portada de Herri
   // Pilota no contaba como ventana y, sin partido ni menú a la vista, se daba por hecho que se paseaba por un pueblo. Aquí, la portada con sus
   // botones y, mientras se prepara algo, un mando vacío con su nombre: los botones del pueblo, nunca)
+  // (y con Ajustes o los perfiles abiertos encima de la portada, esos: el mando seguía enseñando los botones de la portada, tapada. 28 dic 2026)
   const hp = PILOTA && document.getElementById('hp-inicio');
-  if (hp && !hp.classList.contains('sale') && vis(hp)) { const enc = tops.filter(x => x !== hp && !x.closest('.lg-root')).pop(); return enc && !enc.closest('#hp-inicio') ? espejo('ventana', enc) : espejo('ventana', hp, 'Herri Pilota'); }
+  if (hp && !hp.classList.contains('sale') && vis(hp)) { const ve = ventanaEncima(), enc = tops.filter(x => { const L = x.closest('.lg-root'); return x !== hp && (!L || L === ve); }).pop(); return enc && !enc.closest('#hp-inicio') ? espejo('ventana', enc) : espejo('ventana', hp, 'Herri Pilota'); }
   const top = tops[tops.length - 1];
   if (fb && !(top && (top.matches('.fb-panel, .lg-root, .tn-root') || top.closest('.fb-panel')))) return futbolVivo(fijo('futbol'));
   if (pel && !(top && (top.matches('.pel-panel, .pfx, .pm-hoja') || top.closest('.pel-panel')))) return pel.classList.contains('pk-hud') ? fijo('pasaka') : pelotaViva(fijo('pelota'));

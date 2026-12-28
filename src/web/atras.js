@@ -2,9 +2,10 @@
 // golpe: en mitad de un partido, en Ajustes o en el menú, daba igual. Ahora hace lo mismo que Escape, que es lo que ya hacía en la app de las tiendas: cierra la ventana
 // que haya encima, abre o cierra la pausa, vuelve del menú a la portada; y solo en la portada, sale. Este archivo lo usan las dos: la web (atrasWeb, desde web/pilota.js) y
 // la app (web/nativo.js). Lo vigila tools/prueba-atras.mjs.
+import { portada, ventanaEncima } from '../ui/encima.js';
 const alto = (e) => e.getClientRects().length > 0;
 /** ¿Se está en la portada, sin nada abierto encima? */
-export const enPortada = () => { const p = document.getElementById('hp-inicio'); return !!p && !p.classList.contains('sale') && ![...document.querySelectorAll('.lg-root:not(.out), #dialog, .pfx, .mnd-ov')].some(alto); };
+export const enPortada = () => !!portada() && !ventanaEncima() && ![...document.querySelectorAll('#dialog, .pfx, .mnd-ov')].some(alto);
 export const tecla = (key) => { for (const t of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(t, { key, code: key, bubbles: true, cancelable: true })); };
 
 // En la web, el navegador solo sabe ir a la página de antes. Así que se le ponen delante unas páginas de mentira —la misma, con su cuenta en history.state—: cada «atrás»

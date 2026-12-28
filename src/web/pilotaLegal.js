@@ -6,6 +6,7 @@
 //    tarjetas pintadas a partir de ellas piden nombrar a su autor y su licencia: salen del registro, legal/registro-licencias.csv,
 //    así que un recurso nuevo apuntado allí sale aquí solo. La ortofoto y el mapa base del IGN (CC BY 4.0) piden su crédito;
 //    three.js y qrcode-generator (MIT), llevar su aviso, que va en inglés tal cual.
+import { ventanaEncima } from '../ui/encima.js';
 import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
 import { ptCabecera } from '../ui/pantalla.js';
 import { isEU } from '../i18n.js';
@@ -73,7 +74,7 @@ export function abrirLegalPilota() {
   r.style.zIndex = '30150';   // (encima de los Ajustes, a 30 100)
   return new Promise((res) => {
     const cierra = () => { removeEventListener('keydown', tecla, true); lgFuera(r); res(); };
-    const tecla = (e) => { if (e.key === 'Escape' && [...document.querySelectorAll('.lg-root:not(.out)')].at(-1) === r) { e.stopImmediatePropagation(); e.preventDefault(); cierra(); } };
+    const tecla = (e) => { if (e.key === 'Escape' && ventanaEncima() === r) { e.stopImmediatePropagation(); e.preventDefault(); cierra(); } };
     addEventListener('keydown', tecla, true);
     r.addEventListener('click', (e) => { if (e.target.closest('[data-a="cerrar"]')) cierra(); });
   });

@@ -6,6 +6,7 @@
 // CADA PERFIL, UNA CARTA CON SU PELOTARI (el autor, 27 dic 2026, con la lista de solo texto delante: «en la de elección del pelotari está bien, pero… las de elección de
 // mandos y configuración son poco atractivas»): la figura de cada uno —la que eligió en «Tu pelotari»—, su nombre debajo y lo que se puede hacer con él. Tocar la
 // figura es jugar con ese perfil (la del que ya juega abre «Tu pelotari»). Sin cajas alrededor (regla 9): las cartas se tocan; el nombre, grande, y lo demás, pequeño (regla 7).
+import { ventanaEncima } from '../ui/encima.js';
 import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
 import { ptCabecera } from '../ui/pantalla.js';
 import { isEU } from '../i18n.js';
@@ -105,7 +106,7 @@ export function abrirPerfilesPilota() {
     const nombra = () => { const n = limpiaNombre($('#pfhNom')?.value).slice(0, 14); if (!n) { di(T('Escribe un nombre.', 'Idatzi izen bat.')); $('#pfhNom')?.focus(); return; }
       profile().name = n; saveProfile(); nombrando = false; di(''); pinta(); document.dispatchEvent(new CustomEvent('hp-perfil')); };
     const tecla = (e) => {
-      if ([...document.querySelectorAll('.lg-root:not(.out)')].at(-1) !== r) return;
+      if (ventanaEncima() !== r) return;
       if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); if (borrando || nombrando || creando) { borrando = 0; nombrando = creando = false; di(''); pinta(); } else cierra(); }
       else if (e.key === 'Enter' && e.target?.id === 'pfhNuevo') { e.preventDefault(); crea(); }
       else if (e.key === 'Enter' && e.target?.id === 'pfhNom') { e.preventDefault(); nombra(); }

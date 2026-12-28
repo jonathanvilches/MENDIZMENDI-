@@ -19,7 +19,7 @@ import { offer, openInstall } from './install.js';
 import { isEU } from '../i18n.js';
 import { paginaNueva } from './update.js';
 import { TACTIL } from '../util/tactil.js';
-import { atrasWeb } from './atras.js';
+import { atrasWeb, enPortada } from './atras.js';
 import { perfiles } from '../util/clave.js';
 
 // (el móvil como mando, en el ordenador: no en el móvil ni dentro de claude.ai, donde el mando no puede conectarse)
@@ -185,8 +185,10 @@ export function pilotaInicio({ listo = Promise.resolve(), jugar = null, carga = 
   // (instalar Herri Pilota en la pantalla de inicio, con su nombre y su icono: el aviso del navegador o los pasos; web/install.js)
   el.querySelector('.hp-inst')?.addEventListener('click', () => openInstall(el, { nombre: 'Herri Pilota', icono: './pilota/portada-180.png', url: './herri-pilota/', texto: 'Pelota a mano: campeonatos y frontones míticos' }));
   // (los Ajustes, encima de la portada; y el mando del móvil, su código QR: web/pilotaAjustes.js y mando/mando.js)
-  el.querySelector('.hp-aj')?.addEventListener('click', () => import('./pilotaAjustes.js').then(m => m.abrirAjustesPilota()));
-  el.querySelector('.hp-quien')?.addEventListener('click', () => import('./pilotaPerfiles.js').then(m => m.abrirPerfilesPilota()));
+  // (una sola cada vez: con la conexión lenta, dos toques seguidos mientras llegaba esa parte del juego abrían dos, una encima de otra. 28 dic 2026)
+  let abriendo = false; const una = (f) => () => { if (abriendo) return; abriendo = true; f().catch(e => console.warn('[portada]', e)).finally(() => { abriendo = false; }); };
+  el.querySelector('.hp-aj')?.addEventListener('click', una(() => import('./pilotaAjustes.js').then(m => m.abrirAjustesPilota())));
+  el.querySelector('.hp-quien')?.addEventListener('click', una(() => import('./pilotaPerfiles.js').then(m => m.abrirPerfilesPilota())));
   // (si el que juega cambia de nombre o se borra un perfil con la portada debajo, el botón se pone al día)
   document.addEventListener('hp-perfil', () => { const q = el.querySelector('.hp-quien'); if (!q) return; const L = perfiles(), y = L.find(p => p.activo); if (L.length < 2) { q.remove(); return; } const b = q.querySelector('b'); if (b && y?.nombre) b.textContent = y.nombre; });
   el.querySelector('.hp-mando')?.addEventListener('click', () => import('../mando/mando.js').then(m => m.abrirMando()));
@@ -195,7 +197,7 @@ export function pilotaInicio({ listo = Promise.resolve(), jugar = null, carga = 
   // el móvil de mando?», con «No volver a preguntar»; el autor: «que sea muy accesible y muy fácil conectar el móvil como mando»)
   if (MANDO_PC && !mandoEspera) { mandoEspera = true; (window.requestIdleCallback || setTimeout)(() => import('../mando/mando.js').then(m => { m.esperarMovil();
     // (solo en la portada: con el menú o cualquier otra ventana abierta, no —21 dic 2026: salía encima del menú de Jugar—)
-    m.ofrecerMando(() => !!document.querySelector('#hp-inicio:not(.sale)') && !document.querySelector('#hp-inicio.espera, .lg-root:not(.out)')); }).catch(() => {}), { timeout: 4000 }); }
+    m.ofrecerMando(() => enPortada() && !document.querySelector('#hp-inicio.espera')); }).catch(() => {}), { timeout: 4000 }); }
   setTimeout(() => b.focus({ preventScroll: true }), 50);
 }
 let mandoEspera = false;

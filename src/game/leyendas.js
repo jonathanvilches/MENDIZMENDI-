@@ -9,6 +9,7 @@
 // (game/pelotariProgreso.js, sumaPartido: 30 por partido ganado, 12 por perdido y 4 por pelotear o un reto). Ni euros ni nada de fuera del juego. Lo tuyo se guarda en el perfil
 // (leyendas: { id: cuándo }, cromos, el sorteo del día y si ya abriste el de regalo). La que es tuya se elige en «Elige tu
 // pelotari» y juega como las estrellas, con el cuerpo de su pelotari de la plantilla (game/estrellas.js).
+import { ventanaEncima } from '../ui/encima.js';
 import { LEYENDAS, ANTES } from '../data/leyendas.js';
 import { profile, saveProfile } from './profile.js';
 import { statsEstrella } from './estrellas.js';
@@ -141,7 +142,7 @@ export function leyendasPanel() {
     botones(); pinta(Math.max(0, LEYENDAS.findIndex(L => !tieneLeyenda(L.id))), false);
     const fin = () => { ro?.disconnect(); dejaNombres(); removeEventListener('keydown', tecla, true); lgFuera(r); res(); };
     const tecla = (e) => {
-      if ([...document.querySelectorAll('.lg-root:not(.out)')].at(-1) !== r) return;
+      if (ventanaEncima() !== r) return;
       if (capa) { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.stopImmediatePropagation(); e.preventDefault(); capa.sigue(); } return; }
       if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); fin(); }
       else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.stopImmediatePropagation(); e.preventDefault(); pinta(idx + (e.key === 'ArrowRight' ? 1 : -1)); }

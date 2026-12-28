@@ -1,5 +1,6 @@
 // HERRIZHERRI · Navarra pueblo a pueblo
 // Arranque: centro de mando (hub) + motor 3D que carga cada localidad con sus misiones.
+import { montadaDebajo } from './ui/encima.js';
 import { verdeDe } from './ui/temaVerde.js';   // (el color que toca: en Herri Pilota, el verde de cada morado; ui/temaVerde.js)
 import './util/migra.js';   // (lo primero: lo guardado con el nombre de antes pasa al de ahora)
 import './util/tactil.js';   // (<html class="tactil"> en el móvil y la tableta: los controles de pantalla)
@@ -433,9 +434,10 @@ async function boot() {
       // (listo: el menú ya montado y la pantalla de carga, que estaba debajo de la portada, ya desvanecida del todo)
       // (y si la carga ya se ha ido y en 8 segundos no hay menú ni partido —una reanudación que no abre el de pelota—, la portada se quita
       // igual: nunca se queda puesta para siempre encima del juego)
+      // (montadaDebajo: el menú, no cualquier ventana. Quien abría Ajustes en la portada mientras cargaba tenía el juego «listo» sin menú. 28 dic 2026)
       let sinMenu = 0;
       iv = setInterval(() => { const L = document.getElementById('loading'), fuera = !L || L.classList.contains('hidden'); sinMenu = fuera && !loading ? sinMenu + 1 : 0;
-        if (fuera && (document.querySelector('.pel-root, .lg-root') || sinMenu > 53)) { clearInterval(iv); pilotaCarga = null; ok(); } }, 150);
+        if (fuera && (document.querySelector('.pel-root') || montadaDebajo() || sinMenu > 53)) { clearInterval(iv); pilotaCarga = null; ok(); } }, 150);
     });
     pilotaInicio({ listo, carga });
     // (los jueces —y con ellos los botilleros, de los que toman el andar: glbChar.js—, unos 10 MB: con el menú ya puesto, mientras se

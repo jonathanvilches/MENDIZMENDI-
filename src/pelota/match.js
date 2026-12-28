@@ -1908,7 +1908,9 @@ export class PelotaMatch {
     const big = g.mode === 'rally' ? `${e.best}/${g.target}` : t.result(e.score.you, e.score.rival);
     // el botón dice a dónde se vuelve: al pueblo, al menú del campeonato o al cuadro del torneo (en el torneo, el
     // resultado cuenta: sin «otra partida» para repetirlo)
-    const cont = this.o.back === 'torneo' ? (t.contTorneo || TEXT.es.contTorneo) : this.o.back === 'menu' ? (t.contMenu || TEXT.es.contMenu) : t.cont;
+    // (y si ahí se acaba el torneo para ti —perder una eliminatoria, o ganar la final—, «Seguir» a secas: ponía «Seguir con el torneo» a quien acababan de eliminar. 28 dic 2026)
+    const fuera = this.o.back === 'torneo' && /octavos|cuartos|semifinal|final/i.test(this.o.camp?.ronda || '') && (!e.win || /^final$/i.test(this.o.camp.ronda));
+    const cont = fuera ? (t.desc?.seguir || TEXT.es.desc.seguir) : this.o.back === 'torneo' ? (t.contTorneo || TEXT.es.contTorneo) : this.o.back === 'menu' ? (t.contMenu || TEXT.es.contMenu) : t.cont;
     // (lo que ha dado el partido: la experiencia, el nivel y lo que ha subido cada cualidad; game/pelotariProgreso.js)
     // (EL UNO CONTRA UNO, ENTRE DOS PERSONAS —auditoría del 27 dic 2026—: gana quien gana, con su nombre, sin «¡Casi! Otra vez será»; y no cuenta para la experiencia,
     // las misiones ni las victorias del perfil: ganar a quien tienes al lado, o a nadie, no puede subir de nivel)

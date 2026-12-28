@@ -9,6 +9,7 @@
 // partida en dos, azul a un lado y colorado al otro, con los dos pelotaris grandes frente a frente y el VS en medio, como la presentación de antes del partido
 // (.sb-prep, ui/sport.css: las mismas etiquetas inclinadas y el mismo VS). Lo de cada uno, en su lado; en el centro, lo que toca hacer ahora: conectar el móvil
 // que falta y, cuando está, «Jugar». Sin cajas (regla 9): el color va de lado a lado; el nombre, lo que manda (regla 7).
+import { ventanaEncima } from '../ui/encima.js';
 import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
 import { ptCabecera } from '../ui/pantalla.js';
 import { isEU } from '../i18n.js';
@@ -163,7 +164,7 @@ export function salaDos() {
   const vigia = setInterval(pinta, 700);
   return new Promise((res) => {
     const fin = (v) => { clearInterval(vigia); removeEventListener('keydown', tecla, true); lgFuera(r); if (!v) segundoMando(false); res(v); };
-    const tecla = (e) => { if ([...document.querySelectorAll('.lg-root:not(.out)')].at(-1) !== r) return; if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); fin(null); } };
+    const tecla = (e) => { if (ventanaEncima() !== r) return; if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); fin(null); } };
     addEventListener('keydown', tecla, true);
     r.addEventListener('click', (e) => {
       if (e.target.closest('[data-a="cerrar"]')) { fin(null); return; }

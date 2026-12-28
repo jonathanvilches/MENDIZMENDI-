@@ -7,6 +7,7 @@
 // las piernas: van al lado de sus colores, en una imagen sacada del propio modelo del partido, con su máscara —solo la zapatilla, ni el pantalón ni la
 // pierna—, teñida igual (tools/pelotari-zapatillas-foto.mjs). Se abre desde «¿Quién juega?» (web/pilotaPerfiles.js) y desde Ajustes.
 // Sin cajas (regla 9): la figura a un lado y, al otro, tres filas separadas por aire; lo que manda, el nombre, grande (regla 7).
+import { ventanaEncima } from '../ui/encima.js';
 import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
 import { ptCabecera } from '../ui/pantalla.js';
 import { isEU } from '../i18n.js';
@@ -85,7 +86,7 @@ export function abrirTuPelotari() {
   pinta(); aLaVista();
   return new Promise((res) => {
     const cierra = () => { removeEventListener('keydown', tecla, true); lgFuera(r); document.dispatchEvent(new CustomEvent('hp-perfil')); res(); };
-    const tecla = (e) => { if ([...document.querySelectorAll('.lg-root:not(.out)')].at(-1) !== r) return; if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); cierra(); } };
+    const tecla = (e) => { if (ventanaEncima() !== r) return; if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); cierra(); } };
     addEventListener('keydown', tecla, true);
     r.addEventListener('click', (e) => {
       if (e.target.closest('[data-a="cerrar"]')) { cierra(); return; }

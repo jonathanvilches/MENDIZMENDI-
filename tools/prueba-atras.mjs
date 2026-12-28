@@ -2,7 +2,7 @@
 // Con la web compilada en el 5190, como un móvil que llega al juego desde otra página:
 //  A1 · en cada ventana abierta desde el menú, «atrás» vuelve al menú, y el juego sigue ahí;
 //  A2 · tres seguidos, sin tocar nada entre medias: de Ajustes al menú, del menú a la portada y, de la portada, fuera;
-//  A3 · con Ajustes abiertos desde la portada, los cierra y no sale;
+//  A3 · con Ajustes abiertos desde la portada —también nada más verse y con el menú preparándose por detrás—, los cierra y no sale; y dos toques seguidos no abren dos;
 //  A4 · en pleno partido, abre la pausa —no sale del partido— y otra vez la cierra, y el partido sigue;
 //  A5 · y vale siempre, no solo las primeras veces.
 // Acaba con «mal []» y «errores []».   URL=http://127.0.0.1:5195 (el juego sin compilar)
@@ -15,14 +15,19 @@ const toca = async (sel) => { const c = await p.evaluate((sel) => { const e = [.
 const donde = () => p.evaluate(() => { if (!document.getElementById('hp-css') && !document.querySelector('.pm-pant')) return 'fuera'; const Ma = window.__game?.pelotaMatch; const v = (s) => [...document.querySelectorAll(s)].some(e => e.getClientRects().length); if (v('.pel-menu.on .pm-hoja')) return 'pausa'; if (Ma?.game && !v('.pm-pant') && !v('#hp-inicio')) return 'partido'; const L = [...document.querySelectorAll('.lg-root:not(.out)')].filter(e => e.getClientRects().length).at(-1); if (L && !L.querySelector('.pm-pant, .pm-volver')) return 'ventana'; if (v('#hp-inicio:not(.sale)')) return 'portada'; return v('.pm-pant') ? 'menú' : '?'; }).catch(() => 'fuera');
 const espera = async (que, ms = 6000) => { const t = Date.now(); let d = ''; while (Date.now() - t < ms) { d = await donde(); if (d === que) return true; await p.waitForTimeout(120); } console.log(`   (se esperaba «${que}» y está en «${d}»)`); return false; };
 const atras = async () => { await p.evaluate(() => history.back()).catch(() => { }); await p.waitForTimeout(900); };
-const entra = async () => { await p.goto(ANTES, { timeout: 60000 }).catch(() => { }); await p.goto(PAG, { timeout: 300000 }); await p.waitForSelector('.hp-jugar', { timeout: 300000 }); await p.waitForTimeout(1500); };
+const entra = async (quieto = 1500) => { await p.goto(ANTES, { timeout: 60000 }).catch(() => { }); await p.goto(PAG, { timeout: 300000 }); await p.waitForSelector('.hp-jugar', { timeout: 300000 }); await p.waitForFunction(() => !document.querySelector('#hp-inicio.hp-carga') && document.querySelector('.hp-aj')?.getClientRects().length, null, { timeout: 120000 }); await p.waitForTimeout(quieto); };   // (la portada, ya cargada: mientras carga, Ajustes no está y «Jugar» no se toca; con la máquina ocupada tardaba más de segundo y medio y la prueba tocaba donde no había nada, 28 dic 2026)
 const alMenu = async () => { await toca('.hp-jugar'); return espera('menú', 60000); };
 try {
   await entra(); if (!(await alMenu())) M('no se llega al menú');
   for (const [n, sel] of [['ajustes', '[data-a=ajustes]'], ['partido libre', '[data-a=libre]'], ['retos', '[data-a=retos]'], ['entreno', '[data-a=entrenar]'], ['frontones', '[data-a=frontones]'], ['uno contra uno', '[data-a=dos]']]) {   // (A1 y, con seis seguidas, A5)
     await toca('.pm-pant ' + sel); if (!(await espera('ventana', 20000))) { M(`A1 ${n}: no se abre`); continue; } await p.waitForTimeout(700); await atras(); if (!(await espera('menú'))) { M(`A1 desde «${n}», «atrás» no vuelve al menú`); await entra(); await alMenu(); } }
   await toca('.pm-pant [data-a=ajustes]'); await espera('ventana', 20000); await p.waitForTimeout(700); await atras(); if (!(await espera('menú'))) M('A2 el primero no vuelve al menú'); await atras(); if (!(await espera('portada'))) M('A2 el segundo no vuelve a la portada'); await atras(); await p.waitForTimeout(1500); if ((await donde()) !== 'fuera') M('A2 desde la portada, el tercero no sale del juego');
-  await entra(); await toca('.hp-aj'); if (!(await espera('ventana', 20000))) M('A3 no se abren los ajustes desde la portada'); else { await p.waitForTimeout(700); await atras(); if (!(await espera('portada'))) M('A3 con Ajustes abiertos desde la portada, «atrás» no los cierra'); }
+  // (A3: nada más verse la portada y con dos toques seguidos, y «atrás» cuando el menú ya se ha montado por detrás —28 dic 2026: se ponía «encima» sin verse y Ajustes no se
+  // cerraban ni con «atrás» ni con Escape; y dos toques abrían dos—. Con la máquina parada, un toque puede durar tanto que el navegador no lo cuenta: se repite)
+  await entra(0); let ab = false; for (let i = 0; i < 3 && !ab; i++) { await toca('.hp-aj'); if (i === 0) await toca('.hp-aj'); ab = await espera('ventana', 8000); }
+  if (!ab) M('A3 no se abren los ajustes desde la portada'); else {
+    await p.waitForFunction(() => document.querySelector('.lg-root .pm-pant, .lg-root.pm-pant, .pm-pant'), null, { timeout: 90000 }).catch(() => M('A3 el menú no se prepara por detrás de la portada')); await p.waitForTimeout(700);
+    await atras(); if (!(await espera('portada'))) M('A3 con Ajustes abiertos desde la portada y el menú ya montado por detrás, «atrás» no los cierra'); if (!(await alMenu())) M('A3 después de cerrar Ajustes, «Jugar» no lleva al menú'); await entra(); }
   await alMenu(); await toca('.pm-pant [data-a=libre]'); await espera('ventana', 20000); await p.waitForTimeout(900);
   await p.waitForFunction(() => { const q = (s) => document.querySelector(s); for (const s of ['[data-pel-go]', '[data-mat-go]', '.pel-toss-go', '.lg-root:not(.out) .c3-jugar', '[data-a=ok]']) { const e = q(s); if (e?.getClientRects().length) { e.click(); break; } } const Ma = window.__game?.pelotaMatch; return /^(serve|rally)/.test(Ma?.game?.phase || '') && !Ma.cere && !Ma.hud?.root?.classList.contains('sale'); }, null, { timeout: 240000, polling: 700 });
   await p.waitForTimeout(800); await p.touchscreen.tap(300, 200); await p.waitForTimeout(500);
