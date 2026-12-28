@@ -795,7 +795,7 @@
    "SEDES_EXTERIOR",
    "SEDES_PELOTA"
   ],
-  "funciones": 4
+  "funciones": 6
  },
  {
   "fuente": "src/data/leyendas.js",
@@ -2578,7 +2578,7 @@
    "TRINQ_FINAL",
    "TRINQ_JUEGO"
   ],
-  "funciones": 40
+  "funciones": 42
  },
  {
   "fuente": "src/game/content.js",
