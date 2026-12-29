@@ -66,6 +66,9 @@ export const LECTURA = {
     corto: { t: ['Tus pelotas botan en el cuadro {c}'], haz: ['Más largas: así se te viene encima.', 'Más brazo: mánda{lo} atrás.', 'Mándalas dos cuadros más atrás.'], mas: ['Desde delante elige {el}; desde atrás, no.', 'Con la pelota larga tienes tiempo de colocarte.'] },
     cansadoEl: { t: ['A {el} ya le pesan las piernas'], haz: ['Muéve{lo} de lado a lado.', 'Corta y larga, corta y larga.', 'Alarga el tanto: que corra.', 'Cada pelota, lejos de donde esté.'], mas: ['No le des tantos cortos para descansar.', 'Ahora no llega a todas: una dejada.'] },
     // ---- sin nada claro todavía
+    delante: { t: ['Vas por delante: {n} a {de}'], haz: ['Sigue mandando tú: que corra {el}.', 'No aflojes: cada pelota, a hacer daño.', 'Con ventaja, juega largo y espera la tuya.'], mas: ['Tanto a tanto.', 'Lo estás haciendo bien.'] },
+    detras: { t: ['Vas por detrás: {n} a {de}'], haz: ['Fíjate dónde se coloca y mándala al otro lado.', 'Prueba: una larga y una corta, a ver cuál le cuesta.', 'Muéve{lo} y verás por dónde sufre.'], mas: ['Queda partido de sobra.', 'Tanto a tanto.'] },
+    iguales: { t: ['Vais iguales, a {n}'], haz: ['Fíjate dónde se coloca y mándala al otro lado.', 'Prueba: una larga y una corta, a ver cuál le cuesta.', 'Muéve{lo} y verás por dónde sufre.'], mas: ['El que antes mande, se lo lleva.', 'Tanto a tanto.'] },
     nada: { t: ['Aún no hay nada claro'], haz: ['Fíjate dónde se coloca y mándala al otro lado.', 'Prueba: una larga y una corta, a ver cuál le cuesta.', 'Muéve{lo} y verás por dónde sufre.'], mas: ['Ya te diré lo que vea.', 'Tanto a tanto.'] },
   },
   eu: {
@@ -122,6 +125,9 @@ export const LECTURA = {
     esperaDelante: { t: ['Aurreratuta dago, {c}. koadroan'], haz: ['Pasa goitik.', 'Luze eta atzera.', 'Bidali atzera indarrez.'], mas: ['Frontoi erdia hutsik du atzean.', 'Eta atzera egiten duenean, motza.'] },
     corto: { t: ['Zure pilotek {c}. koadroan egiten dute bote'], haz: ['Luzeago: horrela gainera datorkizu.', 'Beso gehiago: bidali atzera.', 'Bidali bi koadro atzerago.'], mas: ['Aurretik berak aukeratzen du; atzetik, ez.', 'Pilota luzearekin kokatzeko denbora duzu.'] },
     cansadoEl: { t: ['Hankek pisatzen diote jada'], haz: ['Mugitu alde batetik bestera.', 'Motza eta luzea, motza eta luzea.', 'Luzatu tantoa: korri dezala.', 'Pilota bakoitza, dagoen lekutik urrun.'], mas: ['Ez eman tanto laburrik atseden hartzeko.', 'Orain ez da guztietara iristen: utzi bat.'] },
+    delante: { t: ['Aurretik zoaz: {n} eta {de}'], haz: ['Jarraitu zuk agintzen: korri dezala.', 'Ez lasaitu: pilota bakoitza, min egiteko.', 'Aldearekin, jokatu luze eta itxaron zurea.'], mas: ['Tantoz tanto.', 'Ondo ari zara.'] },
+    detras: { t: ['Atzetik zoaz: {n} eta {de}'], haz: ['Begiratu non kokatzen den eta bidali beste aldera.', 'Probatu: bat luze eta bat motz, zein kostatzen zaion.', 'Mugitu eta ikusiko duzu nondik sufritzen duen.'], mas: ['Partida luzea da oraindik.', 'Tantoz tanto.'] },
+    iguales: { t: ['Berdinduta zaudete, {n}na'], haz: ['Begiratu non kokatzen den eta bidali beste aldera.', 'Probatu: bat luze eta bat motz, zein kostatzen zaion.', 'Mugitu eta ikusiko duzu nondik sufritzen duen.'], mas: ['Lehen agintzen duenak irabaziko du.', 'Tantoz tanto.'] },
     nada: { t: ['Oraindik ez dago ezer argirik'], haz: ['Begiratu non kokatzen den eta bidali beste aldera.', 'Probatu: bat luze eta bat motz, zein kostatzen zaion.', 'Mugitu eta ikusiko duzu nondik sufritzen duen.'], mas: ['Esango dizut ikusten dudana.', 'Tantoz tanto.'] },
   },
 };

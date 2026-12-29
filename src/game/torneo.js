@@ -11,6 +11,7 @@
 // Se guarda en localStorage ('herrizherri-torneo-v1'): uno de cada campeonato por comarca. (Los de antes, de ocho y tres
 // rondas, que ya iban por la mitad, se acaban con su cuadro de siempre; los que no habían empezado, se rehacen.)
 import { RETO_ART } from '../ui/retoArte.js';
+import { alPasar } from '../ui/raton.js';
 import { ventanaEncima } from '../ui/encima.js';
 import { verdeDe } from '../ui/temaVerde.js';   // (el color que toca: en Herri Pilota, el verde de cada morado; ui/temaVerde.js)
 import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
@@ -1224,7 +1225,7 @@ function filaCartas(fila, { inicio = 0, alElegir, alJugar }) {
   const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver((es) => es.forEach(e => { if (e.isIntersecting) { pon(e.target); io.unobserve(e.target); } }), { root: fila, rootMargin: '0px 60% 0px 60%' }) : null;
   C.forEach(c => { if (io) io.observe(c); else pon(c); });
   const de = (e) => { const c = e.target.closest?.('.pm-t'); return c && c.parentElement === fila ? c : null; };
-  const sobre = (e) => { if (e.pointerType !== 'mouse') return; const c = de(e); if (c) elige(C.indexOf(c)); };
+  const sinPasar = alPasar(fila, (e) => { if (e.pointerType !== 'mouse') return; const c = de(e); if (c) elige(C.indexOf(c)); });
   // (CON DOS DEDOS —22 dic 2026; el autor, en el portátil: «el carrusel no funciona con los dos dedos y debería funcionar»—. La rueda del ratón da
   // saltos de cien píxeles y pasaba; el panel táctil da pasos de dos o tres, y con cada uno la fila, que se encaja sola en la carta más cercana,
   // volvía a su sitio: no se movía. Ahora, en cuanto llega la rueda o el panel, la fila deja de encajarse —eso es para el dedo— y sigue a los dedos,
@@ -1232,7 +1233,7 @@ function filaCartas(fila, { inicio = 0, alElegir, alJugar }) {
   const rueda = (e) => { const d = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? fila.clientWidth : 1); if (!d) return;
     e.preventDefault(); if (fila.style.scrollSnapType !== 'none') fila.style.scrollSnapType = 'none'; fila.scrollLeft += d; };
   const toca = (e) => { const c = de(e); if (!c) return; e.stopPropagation(); const i = C.indexOf(c); if (c === cur) alJugar?.(i); else elige(i, true); };
-  fila.addEventListener('pointerover', sobre); fila.addEventListener('wheel', rueda, { passive: false }); fila.addEventListener('click', toca);
+  fila.addEventListener('wheel', rueda, { passive: false }); fila.addEventListener('click', toca);
   const i0 = Math.max(0, Math.min(C.length - 1, inicio)); elige(i0);
   requestAnimationFrame(() => { if (C[i0]) ver(C[i0], false); });
   // (LAS FLECHAS —16 dic 2026, noche; el autor: «no puedo navegar por esa página de frontones. No veo los botones de navegación»—: a los
@@ -1251,7 +1252,7 @@ function filaCartas(fila, { inicio = 0, alElegir, alJugar }) {
     paso: (d) => elige(Math.max(0, Math.min(C.length - 1, C.indexOf(cur) + d * filas())), true),
     // (arriba y abajo, dentro de su columna, cuando hay más de una fila)
     sube: (d) => { const f = filas(), i = C.indexOf(cur), j = i + d; if (f > 1 && j >= 0 && j < C.length && Math.floor(j / f) === Math.floor(i / f)) elige(j, true); },
-    destroy: () => { io?.disconnect(); fila.removeEventListener('pointerover', sobre); fila.removeEventListener('wheel', rueda); fila.removeEventListener('click', toca); fila.removeEventListener('scroll', extremos); caja?.removeEventListener('click', flecha); fi?.remove(); fd?.remove(); },
+    destroy: () => { io?.disconnect(); sinPasar(); fila.removeEventListener('wheel', rueda); fila.removeEventListener('click', toca); fila.removeEventListener('scroll', extremos); caja?.removeEventListener('click', flecha); fi?.remove(); fd?.remove(); },
   };
 }
 // (las flechas e Intro de una fila, aquí y solo aquí: estas pantallas se abren encima del menú de pelota, que también las
@@ -2132,7 +2133,7 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     verTab(t0);
     // (lo marcado: con el ratón encima, con el foco o con las flechas, la luz del borde se pasa a ese)
     const marca = (b) => { if (!b) return; r.querySelectorAll('.pm-t.sel').forEach(x => x !== b && x.classList.remove('sel')); b.classList.add('sel'); };
-    r.addEventListener('pointerover', (e) => marca(e.target.closest?.('.pm-t')));
+    alPasar(r, (e) => marca(e.target.closest?.('.pm-t')));
     r.addEventListener('focusin', (e) => marca(e.target.closest?.('.pm-t')));
     // (tu pelotari ha cambiado —desde aquí, desde tu perfil o desde los Ajustes—: arriba, tu cara, tu nombre y tu media)
     const alDia = () => { quien = nombreTuyo(); const im = r.querySelector('.pm-cara'), n = r.querySelector('.pm-quien b'), m = r.querySelector('.pm-media b'); if (im) im.style.backgroundImage = `url('${figYo()}')`; if (n && quien) n.textContent = quien; if (m) m.textContent = mediaDe(); };

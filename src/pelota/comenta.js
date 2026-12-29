@@ -137,7 +137,7 @@ const leeOidas = () => { try { const a = JSON.parse(localStorage.getItem(OIDAS) 
 export class Comentarios {
   /** lang: 'es' o 'eu'; voz: 'duo' (los dos), 'hombre' (solo Mikel), 'mujer' (solo Edurne) o 'no' (por defecto, lo de Ajustes) */
   constructor(lang = 'es', voz = duoElegido()) {
-    this.lang = lang === 'eu' ? 'eu' : 'es'; this.voz = voz === 'no' ? null : voz; this.ult = {}; this.dichas = new Set(); this.n = 0; this.rec = []; this.gUso = {}; this.oidas = leeOidas();
+    this.lang = lang === 'eu' ? 'eu' : 'es'; this.voz = voz === 'no' ? null : voz; this.ult = {}; this.dichas = new Set(); this.n = 0; this.rec = []; this.gUso = {}; this.oidas = leeOidas(); this.cuentos = 0;
   }
   get on() { return !!this.voz; }
   // (con un solo comentarista, solo sus frases; los diálogos, solo con los dos)
@@ -168,6 +168,7 @@ export class Comentarios {
     // tantos seguidos; 19 dic 2026)
     if (/^(j|t|e|r|o)-|^n-(racha|tanto|falla|saque|remonta|golazo)-|^m-(racha|corta|iguala|igualado|escapa|remonta|empieza|mitad|ados|atres|cansado)/.test(g) && enGrupo <= 2 && this.n - (this.gUso[g] ?? -99) < (enGrupo === 1 ? 8 : 6)) return null;
     const k = L[Math.floor(Math.random() * L.length)]; this.ult[g] = k; this.dichas.add(k); this.gUso[g] = this.n;
+    if (g === 'h' || (/^f-/.test(g) && !/-k$/.test(g))) { this.cuentos++; this.cuentoEn = this.n; }
     this.rec.push(k); if (this.rec.length > 40) this.rec.shift();
     { const i = this.oidas.indexOf(k); if (i >= 0) this.oidas.splice(i, 1); this.oidas.push(k); if (this.oidas.length > N_OIDAS) this.oidas.splice(0, this.oidas.length - N_OIDAS);
       try { localStorage.setItem(OIDAS, JSON.stringify(this.oidas)); } catch { /* sin memoria: como antes */ } }
@@ -196,12 +197,20 @@ export class Comentarios {
     const f = this.frase(g, true) || (otro && this.frase(otro, true)); if (f) return f;
     return this.azar(0.3) ? this.frase(g) || (otro && this.frase(otro)) : null;
   }
+  /** ¿Toca contar algo del frontón o de la pelota? Cuatro como mucho en un partido, con cinco tantos o más entre uno y otro */
+  tocaCuento() { return this.cuentos < 4 && this.n - (this.cuentoEn ?? -9) >= 5; }
+  /** Algo de cultura de la pelota: lo de ese frontón y, si ya se ha contado, la historia y las curiosidades de la pelota (el grupo h; de dónde sale cada dato, tools/cultura-fuentes.mjs). Nada
+   *  dos veces en un partido y, entre partidos, primero lo que aún no se ha oído (frase). cuentos y cuentoEn: cuántos van y en qué tanto fue el último, los cuente esto o el relleno */
+  cuenta(sede) {
+    const suyo = () => sede && this.frase(`f-${sede}`, true), otro = () => (this.azar(0.3) && this.dialogo('historia')) || this.frase('h', true) || this.dialogo('historia');
+    return this.cuentos % 2 ? otro() || suyo() : suyo() || otro();   // (una del frontón y una de la pelota, por turnos)
+  }
   /** Un diálogo del tema entre los dos (solo con los dos): sus turnos en orden, o null. Cada uno, una vez por partido */
   dialogo(tema) {
     if (this.voz !== 'duo') return null;
     const T = DLG.get(tema); if (!T) return null;
     const L = [...T.entries()].filter(([n, ks]) => !this.dichas.has(`d-${tema}-${n}`) && !(this.sinMano && ks.some(k => k && /\bmanos?\b/i.test(GUION[k][1]))) && !ks.some(k => k && this.fuera(k))); if (!L.length) return null;
-    const [n, ks] = L[Math.floor(Math.random() * L.length)]; this.dichas.add(`d-${tema}-${n}`);
+    const [n, ks] = L[Math.floor(Math.random() * L.length)]; this.dichas.add(`d-${tema}-${n}`); if (tema === 'historia') { this.cuentos++; this.cuentoEn = this.n; }
     return ks.filter(Boolean).map(k => this.item(this.fem(k), `d-${tema}`));
   }
   // (varias frases seguidas, cada una al acabar la anterior: voz.js, sigue; sin las que no haya)
@@ -491,12 +500,12 @@ export class Comentarios {
     else if (o.manoLado === 'L') add(4, 'lado', () => dicho('m' + o.manoQuien, this.frase('r-izquierda')));
     if ((o.mano || 0) >= 3) add(1, 'entrena', () => this.frase('r-entrena', true));
     if (o.otros?.length) add(3, 'otros', () => { for (const k of [...o.otros].sort(() => Math.random() - 0.5)) { const f = this.frase(`o-${k}`, true); if (f) return f; } return null; });
-    if (o.sede) add(3, 'sede', () => this.frase(`f-${o.sede}`, true));
+    const toca = this.tocaCuento(); if (toca && o.sede) add(3, 'sede', () => this.frase(`f-${o.sede}`, true));
     // (la vida de cada uno, solo si es él de verdad, con el pueblo de su grabación: yoP, rivalP; match.js, prepCom)
     add(3, 'bio', () => this.bio(o.rivalP, 'rival'));
     add(1, 'bioYo', () => this.bio(o.yoP, 'you'));
     if (o.est) add(2, 'est', () => this.frase(`est-${o.est}`, true));
-    add(3, 'historia', () => (this.azar(0.65) && this.dialogo('historia')) || this.frase('h', true));
+    if (toca) add(3, 'historia', () => (this.azar(0.65) && this.dialogo('historia')) || this.frase('h', true));
     add(1, 'grada', () => (this.azar(0.6) && this.dialogo('grada')) || this.frase('r-grada'));
     add(1, 'frontis', () => this.frase('r-frontis'));
     add(2, 'consejo', () => this.frase('r-consejo'));

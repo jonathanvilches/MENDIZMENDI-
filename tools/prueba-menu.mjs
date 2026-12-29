@@ -42,6 +42,15 @@ try {
   const f1 = await F(); if (f1.sl - f0.sl < 30) mal.push(`M4 · Frontones: 30 pasos de 3 px hacia abajo mueven la fila ${Math.round(f1.sl - f0.sl)} px`);
   for (let i = 0; i < 30; i++) { await p.mouse.wheel(4, 1); await p.waitForTimeout(16); } await p.waitForTimeout(400);
   const f2 = await F(); if (f2.sl - f1.sl < 30) mal.push(`M4 · Frontones: 30 pasos de 4 px de lado mueven la fila ${Math.round(f2.sl - f1.sl)} px`);
+  // M5: el ratón, quieto encima de la fila y a un lado (la carta elegida se va al centro): con las flechas del teclado se elige la que toca, y no la que le cae debajo al moverse la fila; y al volver a abrirla, la que se eligió
+  const SEL = () => p.evaluate(() => { const f = document.querySelector('.frg-fila'), C = [...f.children], x0 = C[0].offsetLeft; let n = 0; while (n < C.length && C[n].offsetLeft === x0) n++; return { i: C.findIndex(c => c.classList.contains('sel')), n: Math.max(1, n), id: C.find(c => c.classList.contains('sel'))?.dataset.f }; });
+  await p.mouse.move(210, 290); await p.mouse.move(220, 300); await p.waitForTimeout(300); const m0 = await SEL();
+  for (let i = 0; i < 6; i++) { await p.keyboard.press('ArrowRight'); await p.waitForTimeout(450); } await p.waitForTimeout(500);
+  const m1 = await SEL(); if (m1.i !== m0.i + 6 * m0.n) mal.push(`M5 · Frontones: con el ratón quieto, seis veces la flecha derecha llevan de la carta ${m0.i} a la ${m1.i}, y no a la ${m0.i + 6 * m0.n}`);
+  await p.keyboard.press('Escape'); await p.waitForSelector('.frg-pant', { state: 'detached', timeout: 20000 }); await p.waitForSelector('.pm-pant [data-tab=frontones]', { state: 'attached', timeout: 20000 });
+  await p.evaluate(() => document.querySelector('.pm-pant [data-tab=frontones]').click()); await p.waitForSelector('.frg-pant', { timeout: 60000 }); await p.waitForTimeout(1500);
+  const m2 = await SEL(); if (m2.id !== m1.id) mal.push(`M5 · Frontones: al volver a abrir la fila sale elegido «${m2.id}» y no «${m1.id}», que era el último`);
+  console.log('ratón quieto', JSON.stringify(m0), JSON.stringify(m1), JSON.stringify(m2));
   console.log('jugar', JSON.stringify(J.t[0]), J.n, 'bloques · campeonatos', JSON.stringify(C[0]), '· frontones', JSON.stringify(f0.c[0]), 'fila', Math.round(f0.sl), Math.round(f1.sl), Math.round(f2.sl));
 } catch (e) { errores.push('la prueba se cortó: ' + String(e.message).split('\n')[0]); }
 await b.close();

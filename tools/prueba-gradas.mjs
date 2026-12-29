@@ -16,6 +16,8 @@ for (const id of ids) { const t0 = Date.now(), p = await b.newPage({ viewport: {
     await p.evaluate(() => document.querySelector('.frg-pant [data-a="ok"]').click());
     await p.waitForFunction(() => { const q = (s) => document.querySelector(s); for (const s of ['.lg-root:not(.out) .c3-jugar', '[data-mat-go]', '[data-pel-go]', '.pel-toss-go']) if (q(s)) { q(s).click(); break; } return !!window.__game?.pelotaMatch?.court && !!window.__grada?.celebra; }, null, { timeout: 200000, polling: 300 });
     const r = await p.evaluate(async () => { const rt = window.__rt, G = window.__game, M = G.pelotaMatch, C = M.court, Gr = window.__grada; await Promise.race([Gr.listo, new Promise(r => setTimeout(r, 60000))]);
+      // (y sentados: en el móvil, el público no sale hasta que sus texturas están en la tarjeta, y eso va con el reloj de la página. Con la máquina cargada, la cuenta de abajo —que no lo deja correr— empezaba antes)
+      for (let i = 0; i < 600 && Gr.userData.espera; i++) await new Promise(r => setTimeout(r, 100)); if (Gr.userData.espera) throw new Error('el público no llega a salir');
       rt.active = false; const pasa = (n) => { for (let i = 0; i < n; i++) { rt.elapsed += 1 / 30; rt.step(1 / 30, G, rt.input); } };
       for (let i = 0; i < 1500 && M.cere; i++) { const go = document.querySelector('.pel-toss-go'); if (go && !go.disabled) go.click(); pasa(1); } M.cere = null; M.hud?.closePanel?.();
       const o = { tipo: C.tipo, dePie: !!C.dePie, sentada: !!C.seated, n: 0, pie: 0, sent: 0, techo: 0, justos: 0, entre: 0 };

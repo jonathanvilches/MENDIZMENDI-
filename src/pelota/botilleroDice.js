@@ -104,7 +104,10 @@ export function consejo(lec, { lang = 'es', chica = false, yoChica = false, dich
   const de = (...t) => H.filter(h => t.includes(h.tipo)), mal = de('mal')[0], da = de('bien', 'idea')[0];
   const bien = dif >= 3 && !(mal?.peso >= 2 + (dif - 3) * 0.5), sale = (bien ? [de('bien')[0] || da, H.find(h => h.tipo !== 'bien') || null] : [mal?.peso >= 0.6 ? mal : da, da]).filter(Boolean);
   const dos = [...new Set(sale.length ? sale : H)].slice(0, 2);
-  const lineas = (dos.length ? dos : [{ id: 'nada' }]).map(h => { const P = palabras(h, O); M.desc[h.id] = h.n ?? 1; if (h.id !== 'nada') { M.dije[h.id] = h.n ?? 1; M.cuando[h.id] = lec.n; } return { tit: P.t, texto: [P.pq, P.haz, P.mas()].filter(Boolean).join(' '), h }; });
+  // (SIN NADA QUE SE REPITA, DEL MARCADOR —29 dic 2026—: en un descanso pedido pronto, con cada tanto caído de una manera, decía «Aún no hay nada claro», que no habla del partido. El autor:
+  // «el botillero debe leer el juego». Solo se queda sin marcador si no se ha jugado ni un tanto)
+  const y = lec?.you ?? 0, r = lec?.rival ?? 0, delMarcador = y + r ? { id: dif > 0 ? 'delante' : dif < 0 ? 'detras' : 'iguales', n: Math.max(y, r), de: Math.min(y, r) } : { id: 'nada' };
+  const lineas = (dos.length ? dos : [delMarcador]).map(h => { const P = palabras(h, O); M.desc[h.id] = h.n ?? 1; if (h.id !== 'nada') { M.dije[h.id] = h.n ?? 1; M.cuando[h.id] = lec.n; } return { tit: P.t, texto: [P.pq, P.haz, P.mas()].filter(Boolean).join(' '), h }; });
   if (final) lineas[lineas.length - 1].texto += ' ' + A.final;
   return { quien: A.quien, bien, lineas };
 }

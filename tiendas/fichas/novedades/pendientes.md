@@ -82,6 +82,10 @@ antes ya va dentro.
 - (publicación 245) Tu botillero lee el partido: te dice cómo se están yendo los tantos y qué cambiar para ganar.
 - (publicación 245) El descanso, con un diseño nuevo, también por parejas.
 - (publicación 245) La cámara pasa por la pared de rebote sin parpadeos. En el mando del móvil, el menú es más pequeño y queda lejos de los botones de juego.
-- (publicación 246) Mientras juegas, aprendes: datos sobre la historia, las palabras y los frontones de la pelota a mano.
 - (publicación 246) En el marcador, los nombres enteros y el fuego de la racha con su propio sitio, a solos y por parejas.
 - (publicación 246) Los marcadores de los frontones, con el nombre de cada pelotari bien grande.
+- (publicación 247) La grada te anima por tu nombre: gritos de hombres y mujeres, y todo el frontón coreando al pelotari que gana.
+- (publicación 247) Rancheras de charanga de fondo en las finales y en los frontones de algunos pueblos.
+- (publicación 247) El volumen de Ajustes, para todos los sonidos del partido.
+- (publicación 247) Los comentaristas cuentan la historia y las curiosidades de la pelota durante el partido.
+- (publicación 247) En el ordenador, la fila de frontones se queda en el que eliges. Y tu botillero siempre habla de cómo va el partido.

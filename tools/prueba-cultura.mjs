@@ -1,62 +1,64 @@
-// LOS DATOS DE LA PELOTA, EN PANTALLA (29 dic 2026; el autor: «sería muy interesante que durante el juego se dieran datos sobre la pelota… datos sobre el frontón donde se está jugando.
-// Mucha cultura para que a la vez que jugamos aprendamos sobre la pelota»). En el ordenador, el móvil tumbado y el móvil de pie, con un partido de verdad:
-//  · C1 mientras se prepara el frontón sale un dato, entero y sin pisar las cartas ni la barra de carga;
-//  · C2 en el vuelo de llegada, lo de ese frontón, entero y dentro de la pantalla (con el que más tiene que contar);
-//  · C3 en el partido salen, solo sacando tú, con cinco tantos o más entre uno y otro, nunca más de tres, ninguno en los dos primeros tantos;
-//  · C4 nunca encima de otro rótulo, del marcador, de los botones ni del pelotari que saca, ni a la vez que habla tu botillero, y con la letra de los demás rótulos;
-//  · C7 la charla del descanso, si nadie la cierra, no se queda abierta con la pelota en juego;
-//  · C5 en cuanto la pelota se mueve, fuera;
-//  · C6 en las dos lenguas sale en la suya.
-// Uso: node tools/prueba-cultura.mjs [carpeta de fotos]   URL=http://127.0.0.1:5190 (la web compilada)   SOLO=ord,tum,pie. Acaba con «mal []» y «errores []».
-import { chromium } from 'playwright-core'; import { mkdirSync } from 'node:fs';
-const OUT = process.argv[2] || '/tmp/prueba-cultura', BASE = process.env.URL || 'http://127.0.0.1:5190', PAG = BASE + (/:5190/.test(BASE) ? '/herri-pilota/?q=low' : '/?app=pilota&q=low'), t0 = Date.now(), SOLO = (process.env.SOLO || 'ord,tum,pie').split(','); mkdirSync(OUT, { recursive: true });
-const mal = [], errores = [], M = (q) => { mal.push(q); console.log('  MAL', q); };
-const almacen = {}; globalThis.localStorage = { getItem: (k) => almacen[k] ?? null, setItem: (k, v) => { almacen[k] = String(v); }, removeItem: (k) => { delete almacen[k]; } };
-const { CULTURA, DEL_FRONTON } = await import('../src/data/cultura.js');
-const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const uno = async (n, W, H, movil, lang) => {
-  const k = lang === 'eu' ? 1 : 0, fron = Object.keys(DEL_FRONTON).sort((a, z) => DEL_FRONTON[z][k].length - DEL_FRONTON[a][k].length)[0];
-  const cx = await b.newContext({ viewport: { width: W, height: H }, hasTouch: movil, isMobile: movil, serviceWorkers: 'block' }), p = await cx.newPage(); p.on('pageerror', e => errores.push(`${n}: ${e.message.slice(0, 200)}`));
-  const foto = (x) => p.screenshot({ path: `${OUT}/${n}-${x}.jpg`, type: 'jpeg', quality: 80 }).catch(() => {});
-  await p.exposeFunction('__saca', (x) => foto(x)); await p.addInitScript(([lang, fron]) => { for (const [k, v] of Object.entries({ lang, 'fronton-carta': fron, 'mando-noofrecer': '1', comentarios: 'no', 'pelota-repe': '0' })) localStorage.setItem('herripilota-' + k, v); window.__introLenta = 2; window.__introDron = true;   // (en las pruebas el vuelo no sale si no se pide)
-   
-    // (lo que se ve mientras se prepara el frontón y en el vuelo dura poco: se apunta en cuanto sale)
-    window.__c = {}; const mira = () => { const v = (e) => e && e.getClientRects().length ? e.getBoundingClientRect() : null, caja = (r) => r && [r.left, r.top, r.right, r.bottom].map(Math.round), d = document.querySelector('.sb-prep .sb-dato'), i = document.querySelector('.idr .idr-d');
-      if (v(d) && !window.__c.prep) window.__c.prep = { t: d.textContent.trim(), d: caja(v(d)), otras: [...document.querySelectorAll('.sb-prep .gx-card, .sb-prep .sb-carga, .sb-prep h2, .sb-prep h1')].filter(v).map(e => [e.className || e.tagName, caja(v(e))]), corta: d.scrollWidth > d.clientWidth + 1};
-      if (v(d) && window.__c.prep) window.__c.prep.cartas = [...document.querySelectorAll('.sb-prep .gx-card')].filter(v).map(e => caja(v(e)));   // (la última medida: al principio aún están entrando)
-      if (v(i) && getComputedStyle(i).opacity > 0.95 && !window.__c.vuelo) window.__c.vuelo = { t: i.textContent.trim(), d: caja(v(i)), sobre: [...document.querySelectorAll('.idr .idr-t, .idr .idr-s, .idr .idr-k')].filter(v).map(e => [e.className, caja(v(e))]) }; };
-    setInterval(mira, 60); }, [lang, fron]);
-  await p.goto(PAG, { timeout: 90000 }); await p.waitForSelector('.hp-jugar', { timeout: 90000 }); await p.waitForFunction(() => !document.querySelector('#hp-inicio.hp-carga'), null, { timeout: 90000 }); await p.waitForTimeout(900); await p.evaluate(() => document.querySelector('.hp-jugar').click()); await p.waitForSelector('.pm-pant', { timeout: 90000 }); await p.waitForTimeout(1200);
-  await p.evaluate(() => document.querySelector('.pm-pant [data-a=frontones]').click()); let fp = false;
-  for (let i = 0; i < 300; i++) { const e = await p.evaluate(() => { const q = (s) => [...document.querySelectorAll(s)].filter(e => e.getClientRects().length).pop(); if (window.__game?.pelotaMatch?.game) return 'ya'; const c = window.__c; if (!(c.prep && !c.vuelo) && !(c.vuelo && document.querySelector('.idr'))) (q('[data-pel-go]') || q('.lg-root:not(.out) .c3-jugar') || q('.lg-root:not(.out) [data-a=play]') || q('[data-a=ok]'))?.click(); return c.vuelo ? 'vuelo' : c.prep ? 'prep' : ''; });
-    if (e === 'prep' && !fp) { fp = true; await foto('preparando'); } if (e === 'ya') break; await p.waitForTimeout(300); }
-  // (el vuelo, con el partido ya montado)
-  await p.waitForFunction(() => window.__c.vuelo, null, { timeout: 60000, polling: 100 }).then(() => foto('vuelo'), () => {}); await p.waitForFunction(() => !document.querySelector('.idr'), null, { timeout: 60000 }).catch(() => M(`C2 ${n}: el vuelo no acaba`));
-  const c = await p.evaluate(() => window.__c), L = lang === 'eu' ? 'eu' : 'es', cruza = (a, z) => a[0] < z[2] - 1 && z[0] < a[2] - 1 && a[1] < z[3] - 1 && z[1] < a[3] - 1, dentro = (a) => a[0] >= 0 && a[1] >= 0 && a[2] <= W && a[3] <= H;
-  if (!c.prep) M(`C1 ${n}: mientras se prepara el frontón no sale ningún dato`); else { if (!CULTURA.some(d => c.prep.t.endsWith(d[L]))) M(`C6 ${n}: el dato no es de la lista en su lengua: «${c.prep.t}»`); if (!dentro(c.prep.d)) M(`C1 ${n}: el dato se sale de la pantalla ${c.prep.d}`); if (c.prep.corta) M(`C1 ${n}: el dato sale cortado`); if (c.prep.cartas.some(r => r[0] < 0 || r[2] > W)) M(`C1 ${n}: las cartas de los pelotaris se salen de la pantalla ${JSON.stringify(c.prep.cartas)}`); for (const [k, r] of c.prep.otras) if (cruza(c.prep.d, r)) M(`C1 ${n}: el dato pisa «${k}»`); }
-  if (!c.vuelo) M(`C2 ${n}: en la llegada no se cuenta nada de ${fron}`); else { if (c.vuelo.t !== DEL_FRONTON[fron][k]) M(`C6 ${n}: lo que se cuenta de ${fron} no es lo suyo en su lengua: «${c.vuelo.t}»`); if (!dentro(c.vuelo.d)) M(`C2 ${n}: lo del frontón se sale de la pantalla ${c.vuelo.d}`); for (const [k, r] of c.vuelo.sobre) if (cruza(c.vuelo.d, r)) M(`C2 ${n}: lo del frontón pisa «${k}»`); }
-  // el partido, imagen a imagen: juega solo y se apunta cada dato
-  const r = await p.evaluate(async ([L, W, H]) => {
-    const rt = window.__rt, G = window.__game, Ma = G.pelotaMatch, g = Ma.game, R = { datos: [], mal: [], tantos: 0 }; rt.active = false;
-    for (let i = 0; i < 1800; i++) { for (const x of ['[data-mat-go]', '.pel-panel [data-pel-go]', '.pel-toss [data-pel-go]']) { const e = document.querySelector(x); if (e?.getClientRects().length) e.click(); } if (g.phase === 'serveWait' && !Ma.hud.panelEl) break; rt.step(1 / 30, G, rt.input); if (i % 30 === 29) await new Promise(q => setTimeout(q)); }
-    g.target = 22; g.autoplay = true; const esp = (ms) => new Promise(q => setTimeout(q, ms)), vis = (e) => { if (!e || !e.getClientRects().length) return null; for (let x = e; x && x !== document.body; x = x.parentElement) { const s = getComputedStyle(x); if (s.visibility === 'hidden' || +s.opacity < 0.1) return null; } return e.getBoundingClientRect(); };
-    let antes = false; const V = Ma.cam.position.constructor, T0 = performance.now();
-    while (g.score.you + g.score.rival < 19 && performance.now() - T0 < 150000 && !g.over) {
-      // (al sacar tú, el juego automático espera segundo y medio, como quien se lo piensa: es cuando sale el dato)
-      const saco = g.phase === 'serveWait' && g.serverP?.() === 'you', n = g.score.you + g.score.rival; if (saco && !g.runUp && !antes) { g.autoplay = false; }
-      const el = document.querySelector('.pel-com.d.on'), on = !!el;
-      if (on && document.querySelector('.bot-dice.on, #dialog.bot')) R.mal.push(`C4 en el tanto ${n + 1}, el botillero y el dato, a la vez`);
-      if (g.phase === 'rally' && !Ma.desc && document.querySelector('#dialog.bot')) { R.mal.push(`C7 en el tanto ${n + 1} se juega con la charla del descanso abierta`); document.querySelector('#dialog.bot').remove(); }
-      if (on && !antes) { await esp(350); const p = el.querySelector('p'), t = el.querySelector('p span').textContent.trim(), a = el.getBoundingClientRect(), choca = []; for (const [k, s] of [['el marcador', '.pel-board'], ['los botones', '.pel-top'], ['los botones de jugar', '.pel-btns'], ['un rótulo', '.pel-call'], ['un aviso', '.pel-tip'], ['el botillero', '.bot-dice']]) for (const e of document.querySelectorAll(s)) { const z = vis(e); if (z && z.width > 4 && a.left < z.right - 1 && z.left < a.right - 1 && a.top < z.bottom - 1 && z.top < a.bottom - 1) choca.push(k); }
-        const y = Ma.o.you.obj, c = [new V(0, 0.1, 0), new V(0, 1.85, 0)].map(q => y.localToWorld(q.clone()).project(Ma.cam)).map(q => [(q.x + 1) / 2 * W, (1 - q.y) / 2 * H]), alto = Math.abs(c[0][1] - c[1][1]), cu = [c[1][0] - alto * 0.18, Math.min(c[0][1], c[1][1]), c[1][0] + alto * 0.18, Math.max(c[0][1], c[1][1])]; if (a.left < cu[2] && cu[0] < a.right && a.top < cu[3] && cu[1] < a.bottom) choca.push('el pelotari que saca');
-        R.datos.push({ n, t, saca: g.serverP?.(), choca, letra: parseFloat(getComputedStyle(p).fontSize), corta: p.scrollWidth > p.clientWidth + 1, fuera: a.left < 0 || a.top < 0 || a.right > W || a.bottom > H }); await window.__saca(`partido-${R.datos.length}`); if (document.querySelector('.bot-dice.on, #dialog.bot')) R.mal.push(`C4 en el tanto ${n + 1}, el botillero y el dato, a la vez`);
-        g.autoplay = true; for (let i = 0; i < 400 && g.phase === 'serveWait' && !g.runUp; i++) rt.step(1 / 30, G, rt.input); for (let i = 0; i < 4; i++) rt.step(1 / 30, G, rt.input); if (document.querySelector('.pel-com.d.on')) R.mal.push(`C5 en el tanto ${n + 1}, la pelota ya se mueve y el dato sigue`); antes = false; continue; }
-      if (saco && !g.runUp && !g.autoplay) { for (let i = 0; i < 48 && !document.querySelector('.pel-com.d.on'); i++) rt.step(1 / 30, G, rt.input); if (!document.querySelector('.pel-com.d.on')) { g.autoplay = true; for (let i = 0; i < 400 && g.phase === 'serveWait' && !g.runUp; i++) rt.step(1 / 30, G, rt.input); } continue; }
-      if (Ma.hud?.panelEl) Ma.hud.closePanel(); rt.step(1 / 30, G, rt.input); if ((R.i = (R.i || 0) + 1) % 90 === 0) await esp(0); }
-    R.tantos = g.score.you + g.score.rival; return R; }, [L, W, H]).catch(e => { M(`${n}: ${String(e.message).split('\n')[0].slice(0, 160)}`); return null; });
-  if (r) { console.log(n, `${r.tantos} tantos · datos en ${r.datos.map(d => d.n).join(', ')}`); for (const m of r.mal) M(`${n}: ${m}`); if (r.tantos >= 14 && !r.datos.length) M(`C3 ${n}: en ${r.tantos} tantos no sale ningún dato`); if (r.datos.length > 3) M(`C3 ${n}: ${r.datos.length} datos en un partido`);
-    r.datos.forEach((d, i) => { if (d.saca !== 'you') M(`C3 ${n}: un dato sin sacar tú`); if (d.n < 3) M(`C3 ${n}: un dato en el tanto ${d.n + 1}`); if (i && d.n - r.datos[i - 1].n < 5) M(`C3 ${n}: dos datos con ${d.n - r.datos[i - 1].n} tantos entre ellos`); if (d.choca.length) M(`C4 ${n}: el dato pisa ${d.choca.join(' y ')}`); if (d.corta || d.fuera) M(`C4 ${n}: el dato sale cortado o fuera`); if (d.letra < 16) M(`C4 ${n}: letra de ${d.letra} px`); if (!CULTURA.some(x => x[L] === d.t)) M(`C6 ${n}: «${d.t}» no es de la lista en su lengua`); }); }
-  await cx.close(); console.log(`${n}: ${Math.round((Date.now() - t0) / 1000)} s`);
+// LA CULTURA DE LA PELOTA, DE BOCA DE LOS COMENTARISTAS (29 dic 2026; el autor: «sería muy interesante que durante el juego se dieran datos sobre la pelota… Mucha cultura para que a la vez
+// que jugamos aprendamos» y, al verlos escritos: «¿Sabías que? No quiero que estén en pantalla, que sean burbujas de conversación. Quiero que lo digan los comentaristas»). Con un partido de verdad:
+//  · C1 nada escrito: ni mientras se prepara el frontón, ni en el vuelo de llegada, ni en el partido sale un dato ni un «¿Sabías que…?»;
+//  · C2 los comentaristas los cuentan: en un partido a 22, dos o más, como mucho cuatro, con cinco tantos o más entre uno y otro, ninguno repetido; lo del frontón y lo de la pelota;
+//  · C3 nunca se pide un dato con otra frase sonando, ni en el descanso, ni en la pausa, ni con el partido para acabar;
+//  · C4 a su hora y con el sonido de verdad, se oye uno entero;
+//  · C5 sin comentaristas, ninguno, y sin errores;
+//  · C7 la charla del descanso, si nadie la cierra, no se queda abierta con la pelota en juego.
+// Uso: node tools/prueba-cultura.mjs   URL=http://127.0.0.1:5190 (la web compilada)   Por partes, un minuto cada una: SOLO=partido (C1, C2, C3 y C7), voz (C4) y callados (C5). Acaba con «mal []» y «errores []».
+import { chromium } from 'playwright-core';
+const BASE = process.env.URL || 'http://127.0.0.1:5190', PAG = BASE + (/:5190/.test(BASE) ? '/herri-pilota/?q=low' : '/?app=pilota&q=low'), SOLO = process.env.SOLO || '', toca = (x) => !SOLO || SOLO === x, t0 = Date.now(), mal = [], errores = [], ok = (c, t) => { if (!c) mal.push(t); console.log(`${c ? 'OK   ' : 'FALLO'} ${t}`); };
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+const DATO = '^(h-\\d+|d-historia-.*|f-.+-\\d+)$';
+const abre = async (com, FRON) => {
+  const cx = await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' }), p = await cx.newPage(); p.on('pageerror', e => errores.push(e.message.slice(0, 200)));
+  await p.addInitScript(([com, FRON]) => { for (const [k, v] of Object.entries({ lang: 'es', 'fronton-carta': FRON, 'mando-noofrecer': '1', comentarios: com, 'pelota-repe': '0' })) localStorage.setItem('herripilota-' + k, v); window.__introDron = true;
+    window.__escrito = []; window.__vuelo = 0; window.__prep = 0; setInterval(() => { const q = (s) => [...document.querySelectorAll(s)].filter(e => e.getClientRects().length); if (q('.idr').length) window.__vuelo++; if (q('.sb-prep').length) window.__prep++;
+      for (const e of q('.sb-prep, .idr, .pel-com.on, .pel-tip, .pel-call')) if (/sab[ií]as que|zenekien/i.test(e.textContent)) window.__escrito.push(e.className + ': ' + e.textContent.trim().slice(0, 80)); for (const e of q('.sb-prep p, .idr p')) window.__escrito.push(e.className + ': ' + e.textContent.trim().slice(0, 80)); }, 60); }, [com, FRON]);
+  await p.goto(PAG, { timeout: 90000 }); await p.waitForFunction(() => document.querySelector('.hp-jugar') && !document.querySelector('#hp-inicio.hp-carga'), null, { timeout: 90000 }); await p.waitForTimeout(600);
+  await p.evaluate(() => document.querySelector('.hp-jugar').click()); await p.waitForSelector('.pm-pant'); await p.waitForTimeout(900); await p.evaluate(() => document.querySelector('.pm-pant [data-a=frontones]').click());
+  for (let i = 0; i < 300; i++) { if (await p.evaluate(() => { const q = (s) => [...document.querySelectorAll(s)].filter(e => e.getClientRects().length).pop(); if (window.__game?.pelotaMatch?.game) return true; (q('[data-pel-go]') || q('.lg-root:not(.out) .c3-jugar') || q('.lg-root:not(.out) [data-a=jugar]') || q('.lg-root:not(.out) .btn.go'))?.click(); return false; })) break; await p.waitForTimeout(300); }
+  await p.waitForFunction(() => window.__vuelo && !document.querySelector('.idr'), null, { timeout: 60000 }).catch(() => ok(false, 'C1 el vuelo de llegada no sale o no acaba'));
+  return p;
 };
-try { const V = { ord: ['ord', 1280, 720, false, 'es'], tum: ['tum', 844, 390, true, 'es'], pie: ['pie', 390, 844, true, 'eu'] }; for (const k of SOLO) await uno(...V[k]); } catch (e) { M(String(e.message).split('\n')[0].slice(0, 220)); }
+// (hasta el primer saque)
+const saque = (p) => p.evaluate(async () => { const rt = window.__rt, G = window.__game, Ma = G.pelotaMatch, g = Ma.game; rt.active = false;
+  for (let i = 0; i < 1800; i++) { for (const x of ['[data-mat-go]', '.pel-panel [data-pel-go]', '.pel-toss [data-pel-go]']) { const e = document.querySelector(x); if (e?.getClientRects().length) e.click(); } if (g.phase === 'serveWait' && !Ma.hud.panelEl) break; rt.step(1 / 30, G, rt.input); if (i % 30 === 29) await new Promise(q => setTimeout(q)); }
+  g.target = 22; g.autoplay = true; });
+// (un partido, deprisa: la voz, de mentira, dura lo suyo en el reloj del partido)
+const juega = (p, DATO) => p.evaluate(async (DATO) => {
+  const rt = window.__rt, G = window.__game, Ma = G.pelotaMatch, g = Ma.game, es = new RegExp(DATO), R = { datos: [], mal: [], frases: 0, tantos: 0, escrito: 0 }, esp = (ms) => new Promise(q => setTimeout(q, ms)), T0 = performance.now(); let hasta = 0, pausas = 0, seguida = 0;
+  const V = { tok: 0, habla_: false, ultR: '', ultFin: 0, oidas: new Set(), calla() { this.habla_ = false; }, habla(c) { const n = g.score.you + g.score.rival; if (es.test(c.id) && (c.id !== R.datos.at(-1)?.id)) { const turno = /^d-historia/.test(c.id) && c.id.split('-')[2] === R.datos.at(-1)?.id.split('-')[2] && R.datos.at(-1).id.startsWith('d-');
+      if (!turno) { R.datos.push({ id: c.id, n, lid: Math.max(g.score.you, g.score.rival), sale: !!Ma.comIni }); if (this.habla_) R.mal.push(`C3 «${c.id}» con otra frase sonando`); if (Ma.desc || Ma.paused) R.mal.push(`C3 «${c.id}» en el descanso o en la pausa`); } }
+    R.frases++; this.habla_ = true; this.c = c; hasta = Ma.t + 1 + c.texto.length / 14; return true; } };
+  globalThis.__vozComun = V; Ma.voz = V;
+  while (g.score.you + g.score.rival < 24 && performance.now() - T0 < 60000 && !g.over) {
+    if (V.habla_ && Ma.t >= hasta) { V.habla_ = false; V.ultR = V.c.r; V.ultFin = performance.now() - 9000; if (V.c.sigue) V.habla(V.c.sigue); }
+    if (g.phase === 'rally' && !Ma.desc && document.querySelector('#dialog.bot')) { if (++seguida > 3) { R.mal.push(`C7 en el tanto ${g.score.you + g.score.rival + 1} se juega con la charla del descanso abierta`); document.querySelector('#dialog.bot').remove(); } } else seguida = 0;
+    if (document.querySelector('.pel-com.on')) R.escrito++;
+    if (Ma.hud?.panelEl) Ma.hud.closePanel(); if (Math.max(g.score.you, g.score.rival) > 18) { g.score.you = Math.min(g.score.you, 18); g.score.rival = Math.min(g.score.rival, 18); }
+    if (!pausas && g.score.you + g.score.rival >= 6 && g.phase === 'serveWait' && Ma.datoA != null) { pausas = 1; Ma.paused = true; for (let i = 0; i < 90; i++) Ma.cuentaDato(); Ma.paused = false; }
+    rt.step(1 / 30, G, rt.input); if ((R.i = (R.i || 0) + 1) % 8 === 0) await esp(0); }
+  R.tantos = g.score.you + g.score.rival; return R; }, DATO);
+try {
+  // ---- con los dos comentaristas
+  if (toca('partido')) { const p = await abre('duo', 'atarrabia'); await saque(p); const r = await juega(p, DATO), e1 = await p.evaluate(() => ({ escrito: [...new Set(window.__escrito)], prep: window.__prep, vuelo: window.__vuelo }));
+  ok(e1.prep > 0 && e1.vuelo > 0 && !e1.escrito.length && !r.escrito, `C1 nada escrito: preparando el frontón (${e1.prep} miradas), en el vuelo (${e1.vuelo}) y en el partido ${JSON.stringify(e1.escrito)}`);
+  const D = r.datos.filter(d => d.sale || d.n > 0); console.log(`  ${r.tantos} tantos, ${r.frases} frases · datos: ${r.datos.map(d => `${d.id} (tanto ${d.n + 1})`).join(', ')}`);
+  ok(r.tantos >= 12 && D.length >= 2 && D.length <= 4, `C2 en ${r.tantos} tantos, ${D.length} datos`); ok(new Set(r.datos.map(d => d.id)).size === r.datos.length, 'C2 ninguno repetido');
+  ok(D.some(d => /^f-/.test(d.id)) && D.some(d => !/^f-/.test(d.id)), 'C2 lo de ese frontón y lo de la pelota'); ok(!D.some((d, i) => i && d.n - D[i - 1].n < 5), 'C2 con cinco tantos o más entre uno y otro');
+  for (const m of r.mal) ok(false, m); ok(!r.mal.length, 'C3 ni encima de otra frase, ni en el descanso ni en la pausa; y C7');
+  await p.context().close(); }
+  // ---- C4: a su hora, con el sonido de verdad
+  if (toca('voz')) { const q = await abre('duo', 'atarrabia'); await saque(q);
+  const s = await q.evaluate(async (DATO) => { const rt = window.__rt, G = window.__game, Ma = G.pelotaMatch, g = Ma.game, es = new RegExp(DATO), esp = (ms) => new Promise(z => setTimeout(z, ms)); g.score.you = 5; g.score.rival = 4; Ma.com.n = 9; Ma.com.cuentoEn = -9; Ma.com.cuentos = 0; Ma.tocaDato(g);   // (ese saque ya estaba avisado con el 0 a 0: se vuelve a preguntar)
+    let T0 = performance.now(), n = 0, o = null; const t1 = T0; while (performance.now() - t1 < 40000) { const toca = Math.min(6, Math.floor((performance.now() - T0) / 33.3) - n); for (let i = 0; i < toca; i++) { rt.step(1 / 30, G, rt.input); n++; } if (toca === 6) { T0 = performance.now(); n = 0; }
+      const V = Ma.voz; if (V?.habla_ && V.src?.buffer && es.test(V.actual?.id || '')) { if (o?.id !== V.actual.id) o = { id: V.actual.id, dura: V.src.buffer.duration, a: performance.now() }; o.suena = (performance.now() - o.a) / 1000; } else if (o) break; await esp(15); } return o; }, DATO);
+  ok(s && s.suena > s.dura * 0.8, `C4 se oye uno entero: ${s ? `${s.id}, ${s.suena.toFixed(1)} s de ${s.dura.toFixed(1)}` : 'ninguno en 40 s'}`); await q.context().close(); }
+  // ---- C5: sin comentaristas
+  if (toca('callados')) { const m = await abre('no', 'atarrabia'); await saque(m); const x = await m.evaluate(async () => { const rt = window.__rt, G = window.__game, g = G.pelotaMatch.game; g.score.you = 4; g.score.rival = 4;   // (a mitad de partido, que es cuando se cuentan)
+    for (let i = 0; i < 4000 && g.score.you + g.score.rival < 12; i++) { rt.step(1 / 30, G, rt.input); if (i % 60 === 0) await new Promise(z => setTimeout(z)); } return { n: g.score.you + g.score.rival - 8, d: G.pelotaMatch.datoA, e: [...new Set(window.__escrito)] }; });
+  ok(x.n >= 2 && x.d == null && !x.e.length, `C5 sin comentaristas, ninguno (${x.n} tantos)`); }
+} catch (e) { ok(false, String(e.message).split('\n')[0].slice(0, 220)); }
 await b.close(); console.log('mal', JSON.stringify(mal)); console.log('errores', JSON.stringify([...new Set(errores)])); console.log(`tiempo ${Math.round((Date.now() - t0) / 1000)} s`); process.exit(mal.length || errores.length ? 1 : 0);

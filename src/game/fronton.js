@@ -2439,6 +2439,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       caras: { you: avatarPortrait(profile().avatar), fig: (name, side) => pelotariFig(name, side, 'pfx-fig') },   // (las caras del panel: tu retrato y la figura de cada pelotari)
       onEvent: (e) => { if (e.type === 'entrada' && seated) { seated.cheer(true, e.lado || null, 3.2); cheerT = 3.2; }
         if (e.type === 'aplausoSaque' && seated) { seated.cheer(true, null, 2.4); cheerT = Math.max(cheerT, 2.6); }   // (el saque del tanto de partido: la grada aplaude hasta que se saca; match.js lo repite cada 1,8 s)   // (la grada, al salir los pelotaris)
+        if (e.type === 'corea' && seated) { seated.cheer(true, e.lado || null, e.dur); cheerT = Math.max(cheerT, e.dur); }   // (la grada corea el nombre de su pelotari: los suyos se mueven mientras dura; hinchada.js)
         if (e.type === 'grada' && seated) { seated.cheer(true, e.lado || null, e.dur || 3, true); cheerT = (e.dur || 3) + 1.5; }   // (un buen tanto: casi todos en pie, y la cámara los enseña desde las de la retransmisión; match.js, dronGrada)
         // (otro partido seguido —«Otra partida» en el panel del final—: el marcador de la pared, de vuelta a 0-0; antes se quedaba con el
         // tanteo del partido anterior hasta el primer tanto del nuevo. Auditoría del 20 dic 2026)

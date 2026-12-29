@@ -9,7 +9,6 @@ import { COURT, TEXT, courtFeel, LEVEL_ORDER, rivalQuote, pelotariRating, arqChi
 import { Comentarios, sedeVoz, sedeReal, pelotariVoz, pelotariNombre, pelotariId } from './comenta.js';
 import { vozComun, tiene } from './voz.js';
 import { subtitulos } from '../util/comentarios.js';
-import { datoQueToca, datoVisto, tiempoLeer } from './cultura.js';
 import { lote, elige, perfil, saqueRival, siente, clase, POR_LADO, pesoTxt } from './material.js';
 import { showVs, courtIcon } from './vs.js';
 import { setFeel, FEEL, TRINQ } from './physics.js';
@@ -44,6 +43,7 @@ const aro = (p, dentro, rotulo, cls = '', i = 0) => `<figure class="pz-aro ${cls
 const ESTRELLA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.3l-5.8 3.1 1.2-6.5L2.6 9.4l6.5-.8z" stroke-linejoin="round"/></svg>';
 import { PelotaHud, esc, rondaGrande } from './hud.js';
 import { PelotaAudio } from './audio.js';
+import { Hinchada, conCharanga } from './hinchada.js';
 import { granFinal } from './granFinal.js';
 import { Chapa3D } from './chapa.js';
 import { bandaDescanso } from './bandaDescanso.js';
@@ -262,6 +262,11 @@ export class PelotaMatch {
     // (en el trinquete, la modalidad: a mano, pala corta, paleta o xare; herramientas.js. Se guarda la última elegida)
     this.herr = herrValida(ls(clave('pelota-herr')));
     this.audio = new PelotaAudio(o.audio);
+    // (LA HINCHADA —29 dic 2026; hinchada.js—: los gritos de ánimo con el nombre de quien juega, el coro de la grada y la charanga de algunos pueblos. Aquí solo se le cuenta lo que pasa)
+    this.hinchada = new Hinchada({ audio: this.audio, eu: this.lang === 'eu', charanga: conCharanga(o.realId || o.venue || o.town || '', !o.cond?.covered, !!o.final),
+      quienes: () => ({ you: [this.names.you, this.mateObjs?.youMate?.name], rival: [this.names.rival, this.mateObjs?.rivalMate?.name] }), habla: () => !this.vozParada(),
+      musica: () => window.__sound?.musicOn !== false, aparta: (s) => window.__sound?.duck?.(s),
+      corea: (lado, s) => this.o.onEvent?.({ type: 'corea', dur: s, lado: this.cols[lado] }) });
     this.hud = new PelotaHud(o.container || document.body, this.txt, this.names, this.touch, this.cols);
     this.hud.onPanel = () => this.resetStick?.();
     this.hud.onBola = (n) => this.cambiaBola(n);   // (tocar una pelota del cestaño antes de sacar)
@@ -488,7 +493,7 @@ export class PelotaMatch {
       if (u >= 1) E.ok[R.id] = true; else todos = false;
     }
     // todos en su sitio: el saludo y el aplauso de la grada; a los dos segundos y medio, el panel
-    if (todos && !E.salu) { E.salu = E.t; this.audio.aplauso(0.75, 3.2); this.o.onEvent?.({ type: 'entrada' }); }
+    if (todos && !E.salu) { E.salu = E.t; this.audio.aplauso(0.75, 3.2); this.o.onEvent?.({ type: 'entrada' }); if (this.game.mode === 'match') this.hinchada.entrada(); }
     if ((E.salu && E.t - E.salu > 2.6) || E.t > 12) this.finEntrada();
   }
   finEntrada() {
@@ -1102,7 +1107,7 @@ export class PelotaMatch {
     for (const p of Object.values(C.pts)) if (!p.llego && p.fx != null) { p.fx = p.x; p.fz = p.z; p.llego = true; }
     this.juecesCere('llega'); this.juecesCere('saluda');
     const m = this.manoChapa(); this.juecesCere('sostiene', { x: m.x, y: 1.12, z: m.z });
-    this.audio.aplauso(0.6, 2.6); this.o.onEvent?.({ type: 'entrada' });
+    this.audio.aplauso(0.6, 2.6); this.o.onEvent?.({ type: 'entrada' }); if (this.game.mode === 'match') this.hinchada.entrada();
   }
   // (y a la chapa: todos la miran, y sale el sorteo con sus cartas; la chapa gira de canto en la mano del juez)
   chapaCere() {
@@ -1542,19 +1547,19 @@ export class PelotaMatch {
     this.botPend = null; const tarde = this.game.phase === 'rally' || this.game.phase === 'servePrep' || !!this.desc;
     if (!tarde) this.o.onEvent?.({ type: 'botilleroDice', texto: B.texto });
   }
-  // (UN DATO DE LA PELOTA, CUANDO SACAS TÚ —29 dic 2026; el autor: «sería muy interesante que durante el juego se dieran datos sobre la pelota… Mucha cultura para que a la vez que jugamos aprendamos»;
-  // cultura.js—: sacando tú no hay prisa, nadie te espera. Como mucho tres en un partido, con cinco tantos o más entre uno y otro; ni en los dos primeros tantos, ni cuando el partido está
-  // para acabar, ni si tu botillero acaba de hablar o hay cualquier otro rótulo. Se va en cuanto la pelota se mueve. Con dos delante de la pantalla, o contra un amigo, no: no saca el que lee)
-  cuentaDato(g) {
-    const n = g.score.you + g.score.rival; if (!PILOTA_APP || g.mode !== 'match' || this.dosAqui || this.online || this.fp?.on || this.rey || this.botPend || g.serverP?.() !== 'you' || n < 3 || Math.max(g.score.you, g.score.rival) >= g.target - 3) return;
-    if ((this.datoN || 0) < 3 && n - (this.datoEn ?? -9) >= 5) this.datoA = this.t + 1.1;
+  // (UN DATO DE LA PELOTA O DEL FRONTÓN, DE BOCA DE LOS COMENTARISTAS —29 dic 2026; el autor: «sería muy interesante que durante el juego se dieran datos sobre la pelota… Mucha cultura»
+  // y, al verlos escritos: «No quiero que estén en pantalla, que sean burbujas de conversación. Quiero que lo digan los comentaristas»—. Lo que cuentan, comenta.js (cuenta): lo de ese frontón
+  // y la historia de la pelota. Antes de un saque y en cuanto se callan, con cinco tantos o más entre uno y otro y cuatro como mucho; ni en los dos primeros tantos ni con el partido para acabar.
+  // Si se saca antes de que haya hueco, vale hasta el tercer golpe; después, se deja para otro saque)
+  tocaDato(g) {
+    const c = this.com, n = g.score.you + g.score.rival; this.datoA = null; if (!c?.on || g.mode !== 'match' || n < 3 || Math.max(g.score.you, g.score.rival) >= g.target - 3) return;
+    if (c.tocaCuento()) this.datoA = this.t + 1.1;
   }
-  // (a su hora, si no hay nada más escrito en la pantalla)
-  sacaDato() {
-    if (this.datoA == null || this.t < this.datoA) return; this.datoA = null; const g = this.game;
-    if (g.phase !== 'serveWait' || g.runUp || this.paused || this.desc || this.hud.panelEl || (this.apT != null && this.t - this.apT < 7) || document.querySelector('.bot-dice') || this.hud.ocupado()) return;
-    const d = datoQueToca(this.lang === 'eu' ? 'eu' : 'es'); this.datoN = (this.datoN || 0) + 1; this.datoEn = g.score.you + g.score.rival;
-    this.hud.dato(d, tiempoLeer(d.texto) + 1, (s) => datoVisto(d.id, s), () => this.game !== g || g.phase !== 'serveWait' || !!g.runUp || !!this.replay);
+  cuentaDato() {
+    if (this.datoA == null || this.t < this.datoA || this.paused || this.desc || this.replay) return; const g = this.game, V = this.voz;
+    if (!/^(serveWait|servePrep|rally)$/.test(g.phase) || (g.phase === 'rally' && (g.rally?.hits || 0) > 3)) { if (g.phase !== 'serveWait') this.datoA = null; return; }
+    if (V?.habla_ || performance.now() - (V?.ultFin || 0) < (V?.ultR === 'e' ? 3600 : 700)) return;   // (Edurne no va dos veces seguidas: voz.js, habla)
+    this.datoA = null; this.decir(this.com.cuenta(this.vocesC?.sede));
   }
   endReplay() {
     if (!this.replay) return;
@@ -2623,7 +2628,7 @@ export class PelotaMatch {
   update(dt) {
     if (!this.active) return false;
     dt = Math.min(dt, 0.05); this.t += dt;
-    this.vigia(dt);
+    this.vigia(dt); this.hinchada.tick(dt, this.paused || document.hidden);
     // (el aplauso del saque del tanto de partido: la grada sigue aplaudiendo, también a la vista, mientras se va a sacar; se
     // apaga si se pausa o el saque no llega a darse)
     if (this.paraAplausoSaque) {
@@ -2671,7 +2676,7 @@ export class PelotaMatch {
     for (const e of ev) if (e.type === 'hit' && e.who === 'you' && this.input.charge) this.input.charge = null;
     for (const e of ev) { this.onEvent(e); this.o.onEvent?.(e); }
     this.draw(dt); if (!this.paused) this.record(dt);   // (en pausa no se graba: la repetición sería una imagen quieta)
-    this.sobreTi(dt); this.sacaBotillero(); this.sacaDato(); this.hud.tick(dt); this.court.tick(dt);
+    this.sobreTi(dt); this.sacaBotillero(); this.cuentaDato(); this.hud.tick(dt); this.court.tick(dt);
     return this.active;
   }
   /** La lectura del partido hasta ahora, para tu botillero (lecturaPartido.js) */
@@ -2693,7 +2698,8 @@ export class PelotaMatch {
         this.bolaDelSaque();   // (quien saca elige la pelota del cestaño)
         // (la grada se calla para el saque; en el tanto de partido, contiene el aliento)
         this.rallyN = 0; this.golpazo = false; A.mood(0.2, 0.5);
-        if (!e.matchPoint) this.cuentaDato(g);
+        if (!e.matchPoint) this.tocaDato(g);
+        if (g.mode === 'match') this.hinchada.saque({ saca: g.server, lider: e.matchPoint && Math.abs(g.score.you - g.score.rival) ? (g.score.you > g.score.rival ? 'you' : 'rival') : null });
         // (si el saque se hace esperar y hace rato que nadie habla, algo de relleno: que no se haga el silencio)
         if (g.mode === 'match') { const n0 = g.score.you + g.score.rival; setTimeout(() => { const G = this.game; if (!this.active || G !== g || G.phase !== 'serveWait' || G.score.you + G.score.rival !== n0 || this.t - (this.comT ?? -99) < 6) return; if (Math.random() < 0.6) this.decir(this.com?.relleno(this.comCtx()), 0, true); }, 5000); }
         // (a un tanto del final: con empate, «último tanto»; si no, «tanto de partido» y quién está a un tanto. Antes salía
@@ -2711,7 +2717,7 @@ export class PelotaMatch {
         // la fuerza también se oye y se nota: un golpe a tope suena más fuerte y sacude un poco la cámara
         const pw = e.pow ?? 0.5; if (!this.callada) A.hit((0.5 + e.q * 0.4) * (0.55 + pw * 0.75));   /* (sin el destello blanco en la mano: crecía hasta un metro y cruzaba el cuerpo del pelotari como una mancha; queda el del frontis) */
         // (cuanto más largo el peloteo, más se mete la grada: el murmullo sube poco a poco)
-        this.rallyN = (this.rallyN || 0) + 1; A.mood(Math.min(0.52, 0.2 + this.rallyN * 0.03), 0.8);
+        this.rallyN = (this.rallyN || 0) + 1; if (g.mode === 'match') this.hinchada.golpe(this.rallyN); A.mood(Math.min(0.52, 0.2 + this.rallyN * 0.03), 0.8);
         // (17 nov: desde el 70 % ya tiembla, y más cuanto más; al 100 %, el instante del golpe se para un pelín, como en
         // los juegos de deporte, y la estela se enciende; un toque, sin estela y sin temblor)
         if (e.who === 'you' && pw > 0.7 && e.shot !== 'dejada') this.shake = Math.max(this.shake || 0, 0.1 + (pw - 0.7) * 1.1);
@@ -2764,7 +2770,7 @@ export class PelotaMatch {
         // (un fundido corto a negro y, al volver, los dos ya sentados en su silla de la contracancha, con su botillero de pie
         // delante; al acabar, otro fundido y ya están en su sitio. Sin verlos andar, sentarse ni levantarse, que es lo que
         // peor queda: el autor, 25 de noviembre de 2026. Tu botillero te da un consejo: botillero.js)
-        if (g.mode === 'match') { this.sillas ||= sillasDe(this.court?.contra ?? 2.6, !!g.pairs); this.desc = { t0: this.t, fin: null, w: {}, sit: {}, dicho: false, dentro: false, fuera: false, salto: false, lado: e.side, banda }; }
+        if (g.mode === 'match') { this.hinchada.descanso(); this.sillas ||= sillasDe(this.court?.contra ?? 2.6, !!g.pairs); this.desc = { t0: this.t, fin: null, w: {}, sit: {}, dicho: false, dentro: false, fuera: false, salto: false, lado: e.side, banda }; }
         else this.hud.call(D.tuyo, D.sub, '', 3.6);
         break;
       }
@@ -2847,7 +2853,8 @@ export class PelotaMatch {
         // 44 golpes: sin ese respiro, uno de cada tres tantos; con él, uno de cada cinco o seis—. El súper golpe que gana el tanto, siempre)
         { this.repeN = (this.repeN ?? 2) + 1; const u = this.ultGolpe, sup = limpio && !!u?.super && g.side(u.who) === e.winner;
           if (g.mode === 'match' && this.repe && !e.final && this.rec?.length > 30 && (window.__repe || (!navigator.webdriver && this.tantoMuyBueno(e, limpio) && (sup || this.repeN >= 3)))) { this.repAt = this.t + 1.15; this.repeN = 0; } }
-        if (g.mode === 'match') { this.comTanto(e); this.guardaHl(e, limpio); this.dronGrada(e, limpio); }
+        if (g.mode === 'match') { this.comTanto(e); this.guardaHl(e, limpio); this.dronGrada(e, limpio);
+          this.hinchada.tanto({ gana: e.winner, limpio, final: !!e.final, golpazo: !!this.golpazo, racha: this.rachas?.lado === e.winner ? this.rachas.n : 0, bueno: Math.min(1, Math.max(0, ((this.rallyN || 0) - 3) / 8) + (this.golpazo ? 0.35 : 0) + (this.ultGolpe?.super ? 0.4 : 0)) }); }
         break;
       }
       case 'pasaRepite': {
@@ -4485,7 +4492,7 @@ export class PelotaMatch {
     this.finalFin?.(); this.dianaQuita(); this.quitaCestano();
     if (!this.active) return;
     if (this.dosAqui) PAD2.al = PAD2.vivo = null; this.online?.fin();
-    this.active = false; setFeel(null); this.audio.stop(); this.voz?.calla(); this.voz?.buf?.clear();   /* (las frases descodificadas, fuera de la memoria: voz.js) */ this.cuerpo?.stop(); this.cuerpo = null; this.flyAbort?.(); this.saltaOff?.(); this.entra = null; this.endReplay(); this.tossOff?.(); this.cereOff?.(); if (this.cere?.chapa && this.chapa === this.cere.chapa) { this.cere.chapa.dispose(); this.chapa = null; } this.cere = null; this.court.setCuatro?.(false);
+    this.active = false; setFeel(null); this.hinchada.fin(); this.audio.stop(); this.voz?.calla(); this.voz?.buf?.clear();   /* (las frases descodificadas, fuera de la memoria: voz.js) */ this.cuerpo?.stop(); this.cuerpo = null; this.flyAbort?.(); this.saltaOff?.(); this.entra = null; this.endReplay(); this.tossOff?.(); this.cereOff?.(); if (this.cere?.chapa && this.chapa === this.cere.chapa) { this.cere.chapa.dispose(); this.chapa = null; } this.cere = null; this.court.setCuatro?.(false);
     removeEventListener('keydown', this.onKey, true); removeEventListener('keyup', this.onKey, true); removeEventListener('blur', this.onBlur); removeEventListener('pointerup', this.onPtrEnd, true); removeEventListener('pointercancel', this.onPtrEnd, true); removeEventListener('touchend', this.onTouchEnd, true); removeEventListener('touchcancel', this.onTouchEnd, true); document.removeEventListener('visibilitychange', this.onHide);
     this.hud.destroy(); this.court.hideBall();
     for (const D of Object.values(this.gotas || {})) { for (const q of D.p) { q.s.parent?.remove(q.s); q.s.material.dispose(); } if (D.aviso) { D.aviso.parent?.remove(D.aviso); D.aviso.material.dispose(); } }

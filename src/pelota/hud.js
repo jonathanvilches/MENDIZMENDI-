@@ -543,10 +543,6 @@ html.tactil .pel-teclas,.con-mando .pel-teclas{display:none}
 .pel-com .pc-q{grid-row:1/3;width:30px;height:30px;border-radius:50%;background:var(--cc);display:grid;place-items:center;font:400 var(--fs-md)/1 var(--pel-display,'MZ Display','MZ Texto',sans-serif);color:#fff;font-style:normal}
 .pel-com b{font:800 var(--fs-xs)/1.2 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--cc)}.pel-com b small{font:inherit;color:#cbbcf0;letter-spacing:.04em}
 .pel-com p{margin:2px 0 0;font-size:var(--fs-sm);font-weight:600;line-height:1.3;color:#fff}
-/* (el dato de la pelota, cuando sacas tú: el mismo rótulo, sin el micrófono, en dorado y seguido, como en «Preparando el frontón»; y arriba, sobre la pared, que abajo tapaba al
-   que saca; 29 dic 2026, match.js cuentaDato) */
-.pel-com.d{--cc:#ffd166;grid-template-columns:minmax(0,1fr);bottom:auto;top:calc(env(safe-area-inset-top,0px) + 72px)}.pel-com.d p{margin:0;font-size:var(--fs-md)}.pel-com.d b{font-size:var(--fs-sm)}
-@media (hover:hover) and (pointer:fine){.pel-com.d{max-width:640px}.pel-com.d p{font-size:18px}.pel-com.d b{font-size:var(--fs-md)}}
 /* LOS RÓTULOS DEL PARTIDO, CON ESTILO DE RETRANSMISIÓN (el autor, 17 de noviembre de 2026: «todos los rótulos que salen
    durante el partido tienen que tener un estilo mucho más FIFA, más dinámico, mucho más moderno»). Un mismo lenguaje en
    todos: franjas inclinadas (sesgadas 14°) en vez de burbujas redondeadas, un bloque del color de quien gana el tanto o de
@@ -1319,13 +1315,6 @@ export class PelotaHud {
     el.innerHTML = `<i class="pc-q" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zm-6 9a6 6 0 0 0 5 5.9V21h2v-3.1A6 6 0 0 0 18 12h-2a4 4 0 0 1-8 0z" fill="currentColor"/></svg></i><b>${esc(c.rol)}</b><p>${esc(c.texto)}</p>`;
     otraVez(el); el.classList.add('on'); this.comT = Math.min(6, 2.6 + c.texto.length / 30);
   }
-  /** Un dato de la pelota, en el rótulo de los comentarios (match.js, cuentaDato): d = { tit, texto }, segundos, lo que se hace al quitarse —con cuánto se ha visto— y cuándo hay que quitarlo antes */
-  dato(d, seg, alAcabar, fuera) {
-    const el = this._com ||= this.$('.pel-com'); if (!el) return; this.comSig = null; this.comVisto = 0; el.className = 'pel-com d';
-    el.innerHTML = `<p data-notr><b>${esc(d.tit)}</b> <span>${esc(d.texto)}</span></p>`; otraVez(el); el.classList.add('on'); this.comT = seg; this.finDato = alAcabar; this.fueraDato = fuera;
-  }
-  /** ¿Hay algo escrito en pantalla ahora mismo? (para no poner un dato encima, o al lado, de otra cosa) */
-  ocupado() { return this.comT > 0 || this.callT > 0 || this.autorT > 0 || this.avisoT > 0 || !!this.$('.pel-tip')?._t; }
   /** La racha de un lado en el marcador: n (tantos seguidos; vacío, se quita) y lo que dice para quien no ve el icono */
   setRacha(side, n, label = '') {
     for (const el of this.root.querySelectorAll('.ps-racha')) {
@@ -1443,7 +1432,6 @@ export class PelotaHud {
     if (this.gFijo > 0) this.gFijo -= dt;
     if (this.gT > 0 && (this.gT -= dt) <= 0) fuera(this._g);
     if (this.comT > 0) { this.comVisto += dt; if ((this.comT -= dt) <= 0) this._com?.classList.remove('on'); }
-    if (this.finDato && (this.comT <= 0 || !this._com.classList.contains('d') || this.fueraDato?.())) { const f = this.finDato; this.finDato = null; if (this._com.classList.contains('d')) { this._com.classList.remove('on'); this.comT = 0; } f(this.comVisto); }   // (se acaba: por tiempo, porque hablan los comentaristas o porque la pelota ya está en juego)
     if (this.comSig && (this.comT <= 0 || this.comVisto >= 2.4)) { const c = this.comSig; this.comSig = null; this.comT = 0; this.comenta(c); }
     if (this.callT > 0 && (this.callT -= dt) <= 0) { this.$('.pel-call').classList.remove('on'); if (!(this.autorT > 0)) this.root.classList.remove('calling'); }
     if (this.autorT > 0 && (this.autorT -= dt) <= 0) { this.$('.pel-autor').classList.remove('on'); if (!(this.callT > 0)) this.root.classList.remove('calling'); }

@@ -37,14 +37,16 @@ export class PelotaAudio {
     // música. La voz va por el sonido del juego, audio.js, con otro contexto: avisa con el evento herrizherri-voz)
     if (!this.bus && !this.stopped) {
       // (a 0,75: el público, los golpes y los aplausos sonaban demasiado fuertes al lado de la música; el autor, noviembre de 2026)
-      this.bus = this.ctx.createGain(); this.bus.gain.value = 0.75; this.bus.connect(this.ctx.destination);
+      // (y todo, por el volumen general del juego: iba derecho a la salida y la barra de «Volumen» de Ajustes no tocaba ni la grada ni los golpes —con ella a cero se seguían oyendo—. Con el volumen de serie, 0,8, suenan igual que antes: de ahí la k. 29 dic 2026)
+      const S = window.__sound, M = S?.master && S.ctx === this.ctx ? S.master : null, sal = M || this.ctx.destination, k = M ? 1 / 0.8 : 1;
+      this.bus = this.ctx.createGain(); this.bus.gain.value = 0.75 * k; this.bus.connect(sal);
       // (baja sin prisa, en algo menos de un segundo, y vuelve igual de suave: de golpe se notaba el corte en los aplausos)
       // (los golpes de la pelota, por su propio canal: con el comentarista solo bajan un poco. Iban por el del público y,
       // como se habla casi todo el partido, sonaban a menos de la mitad: el autor, 21 de noviembre de 2026, «no me gusta
       // cómo está en el juego ahora mismo»)
-      this.golpes = this.ctx.createGain(); this.golpes.gain.value = 0.75; this.golpes.connect(this.ctx.destination);
+      this.golpes = this.ctx.createGain(); this.golpes.gain.value = 0.75 * k; this.golpes.connect(sal);
       this.alHablar = (e) => { if (!this.bus) return; const t = this.ctx.currentTime;
-        for (const [n, abajo] of [[this.bus, 0.34], [this.golpes, 0.6]]) { const g = n.gain; g.cancelScheduledValues(t); g.setTargetAtTime(e.detail ? abajo : 0.75, t, e.detail ? 0.28 : 0.6); } };
+        for (const [n, abajo] of [[this.bus, 0.34], [this.golpes, 0.6]]) { const g = n.gain; g.cancelScheduledValues(t); g.setTargetAtTime((e.detail ? abajo : 0.75) * k, t, e.detail ? 0.28 : 0.6); } };
       addEventListener('herrizherri-voz', this.alHablar);
     }
     // (el público, desde el primer toque: murmura en la presentación y durante todo el partido)

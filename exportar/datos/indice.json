@@ -37,7 +37,7 @@
  {
   "fuente": "src/data/botilleroFrases.js",
   "json": "botilleroFrases.json",
-  "kb": 36,
+  "kb": 37,
   "exporta": [
    "GOLPE_LEE",
    "LECTURA",
@@ -135,17 +135,6 @@
    "KIND_LABEL"
   ],
   "funciones": 2
- },
- {
-  "fuente": "src/data/cultura.js",
-  "json": "cultura.json",
-  "kb": 16,
-  "exporta": [
-   "CULTURA",
-   "DEL_FRONTON",
-   "FUENTES"
-  ],
-  "funciones": 0
  },
  {
   "fuente": "src/data/dolmen.js",

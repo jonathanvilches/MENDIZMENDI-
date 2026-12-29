@@ -30,7 +30,6 @@ import { miticoDe } from '../data/frontonesMiticos.js';
 import { CLUBS } from '../futbol/clubs.js';
 import { COURT, rondaGrande, tantosDe } from '../pelota/rules.js';
 import { PILOTA } from '../web/pilota.js';
-import { datoQueToca, datoVisto } from '../pelota/cultura.js';
 import { invitaPilota } from '../web/desdeHerriz.js';
 import { tomaEnlace } from '../online/enlace.js';
 import { pelotariCard } from '../ui/sportCard.js';
@@ -370,8 +369,6 @@ export class PuebloDeportes {
     const compRonda = (c) => { const L = String(c || '').replace(/[<>&"]/g, '').split(/\s+·\s+/).filter(Boolean), r = rondaGrande(L[L.length - 1], isEU());
       return r ? `<small>${L.slice(0, -1).join(' · ')}</small><strong class="sb-ronda">${r}</strong>` : L.length ? `<small>${L.join(' · ')}</small>` : ''; };
     if (nombre === false) { document.querySelector('.sport-bg')?.classList.remove('prep'); return; }
-    // (UN DATO DE LA PELOTA mientras se espera —29 dic 2026; pelota/cultura.js—: solo en Herri Pilota. Si la espera es tan corta que no da tiempo a leerlo, no cuenta como visto)
-    const dt = PILOTA ? datoQueToca(isEU() ? 'eu' : 'es') : null;
     this.sportBackdrop(true, true);
     const el = document.querySelector('.sport-bg'); if (!el) return;
     let m = el.querySelector('.sb-prep'); if (!m) { m = document.createElement('div'); m.className = 'sb-prep'; m.setAttribute('role', 'status'); el.appendChild(m); }
@@ -393,9 +390,8 @@ export class PuebloDeportes {
     m.innerHTML = `<div class="sb-cara"><div class="sb-lado azul" data-notr>${carta(iz, 'azul')}<em>${esc(String(iz?.name || nombreTuyo()).split(/[,·]/)[0].trim())}</em></div>
       <div class="sb-vs">${compRonda(cara?.comp)}<b>VS</b>${n ? `<span class="sb-fr"><i>${eu ? 'Frontoia' : 'Frontón'}</i><span data-notr>${n}</span></span>` : ''}</div>
       <div class="sb-lado rojo" data-notr>${carta(de, 'rojo')}<em>${cara?.rival?.amigo ? esc(String(de.name).split(/[,·]/)[0].trim()) : eu ? 'Aurkaria' : 'Rival'}</em></div></div>
-      ${dt ? `<p class="sb-dato" data-notr><b>${dt.tit}</b> ${esc(dt.texto)}</p>` : ''}<div class="sb-carga"><span>${eu ? 'Frontoia prestatzen…' : 'Preparando el frontón…'}</span><i><em></em></i></div>`;
-    m.classList.toggle('con-dato', !!dt); el.classList.add('prep');
-    if (dt) { const t0 = performance.now(), ob = new MutationObserver(() => { if (el.classList.contains('prep') && el.isConnected) return; ob.disconnect(); datoVisto(dt.id, (performance.now() - t0) / 1000); }); ob.observe(el, { attributes: true, attributeFilter: ['class'] }); }
+      <div class="sb-carga"><span>${eu ? 'Frontoia prestatzen…' : 'Preparando el frontón…'}</span><i><em></em></i></div>`;
+    el.classList.add('prep');
     // (que se pinte antes de ponerse a montar, que eso tiene el hilo ocupado un rato; las entradas y la barra son
     // transformaciones, que siguen moviéndose aunque el hilo esté ocupado)
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
