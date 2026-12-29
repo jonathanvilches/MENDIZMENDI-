@@ -147,17 +147,25 @@ html.hp { --l-txt: 'PL Texto', system-ui, sans-serif; --l-rot: 'PL Rotulo', 'PL 
    mismo alto de dedo que antes, 54 px, y cada uno más ancho. La pantalla completa, de su misma familia. Lo vigila tools/prueba-mando.mjs.
    Y CADA UNO DE SU COLOR —28 dic 2026; el autor: «debería diferenciarse de color tanto el menú como la pelota como los descansos»—: como en la pantalla del partido, lisos y
    sin rayas: el menú, violeta; los descansos, azul claro; la pelota, rosa; pedido, el azul encendido. Y el reloj con su número, los dos sobre el mismo azul y pegados: son una
-   sola cosa —el autor, 28 dic 2026: «debería ir juntos. Es un mismo bloque»—; el número iba en una casilla negra aparte) */
-#sup.depel { gap: 0; border-radius: 8px; box-shadow: 0 4px 10px rgba(0, 0, 0, .3); }
-#sup.depel .sis { width: auto; min-width: 62px; height: 54px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 0; background: #0b73b4; box-shadow: none; }
-#sup.depel .sis:first-child { border-radius: 8px 0 0 8px; }
-#sup.depel .sis:last-child { border-radius: 0 8px 8px 0; }
-#sup.depel .sis:only-child { border-radius: 8px; }
+   sola cosa —el autor, 28 dic 2026: «debería ir juntos. Es un mismo bloque»—; el número iba en una casilla negra aparte.
+   Y MÁS PEQUEÑOS Y LEJOS DE LOS GOLPES —29 dic 2026; el autor: «la barra de menú superior, es demasiado grande. Está muy cerca de los botones de juego»—: medían 54 px de alto
+   y estaban a 19 px de GOLPE, justo encima. Ahora van arriba a la izquierda, donde están en la pantalla del partido, con 38 px de alto; encima de los golpes solo queda el nombre,
+   que no se pulsa. El dedo los sigue acertando igual: lo que se toca es más alto que lo que se ve, el ::after) */
+#top.depel #sup { order: -2; }
+#top.depel #bFull { order: -1; }
+#top.depel #est { justify-content: flex-end; }
+#sup.depel { gap: 0; border-radius: 6px; }
+#top.depel .sis::after { content: ''; position: absolute; inset: -8px 0 -10px; }
+#sup.depel .sis { width: auto; min-width: 48px; height: 38px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 0; background: #0b73b4; box-shadow: none; }
+#sup.depel .sis:first-child { border-radius: 6px 0 0 6px; }
+#sup.depel .sis:last-child { border-radius: 0 6px 6px 0; }
+#sup.depel .sis:only-child { border-radius: 6px; }
+#top.depel .sis svg { width: 20px; height: 20px; filter: none; }
 #sup.depel .sis[data-b="9"] { background: #6d2be0; }
 #sup.depel .sis[data-b="5"] { background: #d4147a; }
-#sup.depel .sis .n { position: static; min-width: 0; height: auto; padding: 0; border-radius: 0; background: none; font: 400 26px/1 var(--l-tit); font-style: italic; color: #fff; }
-#sup.depel .sis[data-b="3"] { gap: 4px; }
-#sup.depel .sis[data-b="5"] .n { font: 800 18px/1 var(--l-rot); font-style: normal; letter-spacing: .04em; text-transform: uppercase; color: #fff; }
+#sup.depel .sis .n { position: static; min-width: 0; height: auto; padding: 0; border-radius: 0; background: none; font: 400 20px/1 var(--l-tit); font-style: italic; color: #fff; }
+#sup.depel .sis[data-b="3"] { gap: 3px; }
+#sup.depel .sis[data-b="5"] .n { font: 800 14px/1 var(--l-rot); font-style: normal; letter-spacing: .04em; text-transform: uppercase; color: #fff; }
 #sup.depel .sis.pedido { background: #58c4ff; }
 #sup.depel .sis.pedido .n { color: #0c051e; }
 #sup.depel .sis.pedido svg { stroke: #0c051e; }
@@ -165,7 +173,7 @@ html.hp { --l-txt: 'PL Texto', system-ui, sans-serif; --l-rot: 'PL Rotulo', 'PL 
 #sup.depel .sis.pedido svg path:last-child { stroke: #58c4ff; }
 #sup.depel .sis.pedido .n:empty::before { content: '✓'; }
 #sup.depel .sis.down { transform: none; filter: brightness(1.25); }
-#top.depel #bFull { border: 0; border-radius: 8px; background: #6d2be0; box-shadow: 0 4px 10px rgba(0, 0, 0, .3); }
+#top.depel #bFull { width: 42px; height: 38px; border: 0; border-radius: 6px; background: #2f1762; box-shadow: none; }
 
 #zonas { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 0; }
 #izq, #der { position: relative; min-height: 0; touch-action: none; overflow: hidden; }

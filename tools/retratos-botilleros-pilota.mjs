@@ -27,7 +27,7 @@ const out = await p.evaluate(async () => {
     c.root.rotation.y = 0.25; c.root.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(c.root, true), H = box.max.y - box.min.y;
     for (const [name, w, h, y0, y1] of [['bust', 256, 256, 0.71, 1.03], ['full', 320, 480, 0.3, 1.03]]) {
-      const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setSize(w, h); R.setClearColor(0x000000, 0);
+      const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setPixelRatio(2); R.setSize(w, h); R.setClearColor(0x000000, 0);
       R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.NeutralToneMapping;
       const ya = box.min.y + H * y0, yb = box.min.y + H * y1, cam = new THREE.PerspectiveCamera(22, w / h, 0.1, 50), cy = (ya + yb) / 2, span = Math.max(yb - ya, (box.max.x - box.min.x) * h / w);
       const dist = span / 2 / Math.tan(THREE.MathUtils.degToRad(11)) * 1.02;

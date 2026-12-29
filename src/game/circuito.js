@@ -17,7 +17,7 @@
 //      1. Torneos de Plaza: la plaza libre de un pueblo, al aire, con un frontis y poco más. Su txapela, 250 puntos.
 //      2. Frontones de Pueblo: al aire, con su pared izquierda. 500 puntos. Se abre al llegar al puesto 24.
 //      3. Abiertos de Comarca: los cubiertos, con grada y techo; dieciséis pelotaris. 1000 puntos. Desde el puesto 18.
-//      4. Los Grandes Campeonatos, en los frontones grandes: el Manomanista, el Cuatro y Medio, el de Parejas, el de Trinquete
+//      4. Los Grandes Campeonatos, en los frontones grandes: el Manomanista, el Cuatro y Medio, el de Trinquete
 //         y las ferias (San Fermín, La Blanca, la Semana Grande, Aste Nagusia y San Mateo). 2000 puntos. Desde el puesto 12.
 //         Y para los ocho mejores, la Gran Txapela.
 //    Quien llega a la final se lleva el 60 % de los puntos; a semifinales, el 36 %; a cuartos, el 18 %; a octavos, el 9 %.
@@ -49,7 +49,12 @@ export const ESCALONES = [
 /** Desde qué puesto del escalafón se juega cada campeonato (0 o sin poner, desde cualquiera: el de Promesas es la escuela) */
 export const PUERTAS = { comarcas: 18, gran: 8 };
 /** Los que piden ser de primera, de los que tienen empresa: los grandes campeonatos */
-export const PRIMERA = ['mano', 'parejas', 'cuatro', 'trinquete', 'sanfermin', 'blanca', 'semanagrande', 'astenagusia', 'sanmateo', 'gran'];
+// (EL DE PAREJAS, SIEMPRE ABIERTO —29 dic 2026; el autor: «también es muy importante el parejas… el campeonato de parejas debe estar accesible y se tiene que
+// poder jugar en todo momento»—. Estaba aquí, con los grandes: con su candado hasta ganar el Manomanista de Segunda, así que quien empezaba no podía jugarlo nunca.
+// Ahora es el otro camino, al lado del Circuito. Mientras eres de segunda vale lo que un Abierto de Comarca —PAREJAS_SEGUNDA, y rivales de tu altura, torneo.js—,
+// para que ganarlo te suba en el escalafón sin saltarte medio Circuito; ya en primera, los 2000 de siempre. Lo vigila tools/prueba-parejas.mjs)
+export const PAREJAS_SEGUNDA = 1000;
+export const PRIMERA = ['mano', 'cuatro', 'trinquete', 'sanfermin', 'blanca', 'semanagrande', 'astenagusia', 'sanmateo', 'gran'];
 /** Las dos empresas que fichan pelotaris para primera, inventadas para el juego (como las dos de la pelota de verdad, que
  *  organizan los campeonatos y tienen a los pelotaris en nómina). letra, la de su escudo; color, el de su raya */
 export const EMPRESAS = [

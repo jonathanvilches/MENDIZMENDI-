@@ -5,7 +5,7 @@ import { verdeDe } from '../ui/temaVerde.js';   // (el color que toca: en Herri 
 import { VENTANA, alEmpezarImagen } from '../util/ventana.js';
 import { pzResultado, pzCabecera, pzFila, PZ_ICO } from '../ui/pausa.js';
 import { casaCorto, guiaHtml, guiaTitulo, guiaHecho } from './guia.js';
-import { COURT, TEXT, courtFeel, LEVEL_ORDER, rivalQuote, pelotariRating, arqChips, pelotariArq, DURACIONES, duracionElegida, ponDuracion, tantosDe, RETOS, temporadas, levelTier } from './rules.js';
+import { COURT, TEXT, courtFeel, LEVEL_ORDER, rivalQuote, pelotariRating, arqChips, pelotariArq, DURACIONES, duracionElegida, ponDuracion, tantosDe, RETOS, temporadas, levelTier, PILOTA_APP } from './rules.js';
 import { Comentarios, sedeVoz, sedeReal, pelotariVoz, pelotariNombre, pelotariId } from './comenta.js';
 import { vozComun, tiene } from './voz.js';
 import { subtitulos } from '../util/comentarios.js';
@@ -45,7 +45,9 @@ import { PelotaHud, esc, rondaGrande } from './hud.js';
 import { PelotaAudio } from './audio.js';
 import { granFinal } from './granFinal.js';
 import { Chapa3D } from './chapa.js';
-import { sillasDe, montaSillas, posturaSentado, consejo, apunte, porQuePierdes, leeTe, MIRA_SENTADO, DESC, ASIENTO_Y } from './botillero.js';
+import { bandaDescanso } from './bandaDescanso.js';
+import { lee } from './lecturaPartido.js';
+import { sillasDe, montaSillas, posturaSentado, consejo, apunte, leeTe, MIRA_SENTADO, DESC, ASIENTO_Y } from './botillero.js';
 import { sinCabeza } from './sinCabeza.js';
 import { ReyPista, coronasDe, reyTxt } from './reyPista.js';
 import { PREMIO_TRES } from './misiones.js';
@@ -91,6 +93,9 @@ const PASE = { suelta: 0.34, vuelo: 0.55, arco: 0.9 };
 // (el pie, para que la pelota no bote encima de él: lo que sale la punta por delante del hueso ToeBase, el talón por detrás del tobillo y
 // media anchura de la zapatilla, en metros; boteSitio)
 const PIE = { punta: 0.17, talon: 0.09, ancho: 0.08 };   // (medido en la malla: la punta sale 16 cm, el talón 7,5-9 y la zapatilla, con el tobillo, 7-8 de medio ancho)
+// (a qué altura tiene la cabeza un botillero de pie, si aún no se puede medir la suya: los de Herri Pilota son de la talla del pelotari nuevo. Con la de los de antes, 1,13, una
+// de cada cuatro veces el plano salía más cerrado y con las cabezas arriba del todo; 29 dic 2026, tools/prueba-descanso.mjs, D2)
+const ALTO_BOT = PILOTA_APP ? 1.445 : 1.13;
 const CHARLA_FOV = 44;   // (el campo de la cámara en la charla del botillero, planoCharla: algo abierto, para encuadrar a los dos de más lejos sin que la cámara se aleje hasta la grada; con 26, a 5 m, se metía entre el público y salía una mano enorme)   // (la escena 3D de la caja de pelotas en la elección de material: retirada)
 const clamp1 = (v) => Math.max(-1, Math.min(1, v));
 // vuelta a su sitio entre tanto y tanto (la figura; la lógica ya los ha puesto allí): a paso de carrera, con su arranque y
@@ -758,7 +763,8 @@ export class PelotaMatch {
     if (this.vocesC && !this.pairs) { this.vocesC.rival = pelotariId(rn.name); this.vocesC.rivalP = pelotariVoz(rn.name, rn.town || this.o.town || ''); this.vocesC.zurdo = zurdo; }
     if (this.com?.chica) this.com.chica.rival = !!j.girl;
     if (this.forma) { this.forma.mano.rival = []; this.forma.fallo.rival = []; this.forma.err.rival = 0; this.forma.cort.rival = 0; this.forma.lado.rival = ''; }
-    this.malos = 0; this.malosPor = [];
+    // (y tu botillero, a leer de cero: lo que pasó con el que sale no vale para el que entra)
+    this.malos = 0; this.buenos = 0; this.peorDif = 0; g.leido = []; this.apM = {}; this.dichosBot = new Set();
     // (los mejores tantos del final se repiten con las figuras que hay en la cancha: los jugados contra el que sale, fuera)
     this.hl = []; this.hlN = 0;
     // (las rachas: la del que sale no la hereda el que entra, ni lo que le llevabas de desventaja; la tuya sigue)
@@ -1823,7 +1829,7 @@ export class PelotaMatch {
     // (el de abajo, cerrado sobre el pelotari: le cabe entero con algo de aire, unos 3 m de alto, o 4,5 de pie en el móvil)
     const fvBajo = sigue ? Math.max(14, Math.min(46, 2 * Math.atan((VENTANA.w < VENTANA.h ? 2.25 : 1.5) / Math.max(1, Math.hypot(sigue[0] - bajo[0], sigue[1] - bajo[2]))) * 180 / Math.PI)) : 0;
     { const fv = W ? (VENTANA.w < VENTANA.h ? 66 : 58) : fvBajo || (!front && k4 === 1 ? (VENTANA.w < VENTANA.h ? TELE.fovP : TELE.fov) : 50); if (Math.abs(this.cam.fov - fv) > 0.01) { this.cam.fov = fv; this.cam.updateProjectionMatrix(); } }
-    C.reboteSeeThrough?.(!!W && lp[2] > COURT.REBOTE - 2, dt);
+    C.detrasDelRebote?.(this.cam);
   }
   // ------------------------------------------------------------ las partes del frontón
   // la cámara va de una a otra (frontis, chapa, pared izquierda, cancha, falta, pasa, contracancha y rebote), cada una
@@ -2346,7 +2352,7 @@ export class PelotaMatch {
     // pedido esperaba en silencio y el autor, 19 dic 2026: «el botón de los descansos no funcionaba». Si sacas tú y aún no has echado a
     // correr, empieza ya y no hace falta decir nada)
     const ya = pedido && g.server === sd && !g.repite && ((g.phase === 'serveWait' && !g.runUp) || g.phase === 'point');
-    if (!ya) this.hud.avisoDesc(quien + (pedido ? D.espera : D.retirado), pedido ? D.esperaSub : '');
+    if (!ya) this.hud.avisoDesc(quien + (pedido ? D.espera : D.retirado));
   }
   // hacia dónde se apunta ahora: el arrastre desde el botón, si lo usas; si no, el joystick o las teclas (WASD o flechas)
   // mientras se carga el golpe, al soltarlo y al sacar
@@ -2650,6 +2656,8 @@ export class PelotaMatch {
     this.sobreTi(dt); this.hud.tick(dt); this.court.tick(dt);
     return this.active;
   }
+  /** La lectura del partido hasta ahora, para tu botillero (lecturaPartido.js) */
+  lectura() { const g = this.game; return lee(g.leido || [], { en: { you: g.players.you?.en, rival: g.players.rival?.en }, descansos: g.descansos?.you || 0, cuatro: !!g.cuatro, pairs: !!g.pairs }); }
   onEvent(e) {
     const t = this.txt, g = this.game, A = this.audio, C = this.court;
     // (al cantar el tanto se acaba su grabación; la repetición, si el tanto ha sido muy bueno: más abajo, en 'call')
@@ -2657,7 +2665,8 @@ export class PelotaMatch {
     // (lo que el rival te ha leído, cabeza.js: tu botillero te lo dice en su bocadillo, un poco después del tanto para no
     // pisarse con el rótulo; si ese tanto ya trae el ánimo de la racha, después de él. game/fronton.js, 'botilleroDice')
     if (e.type === 'lectura' && g.mode === 'match') { let texto = null; try { texto = leeTe(e, this.lang, !!this.o.rival?.girl, !!this.o.you?.girl); } catch (er) { /* sin frase */ }
-      if (texto) { const pisa = this.apT != null && this.t - this.apT < 0.5; this.diceBotillero(g, texto, pisa ? 5600 : 1900); } }// (el último tanto no: luego vienen los highlights)
+      // (si en este tanto ya te ha dicho algo, no dos cosas a la vez; y si ya te avisó de ese golpe suyo, no lo repite)
+      if (texto && !(this.apT != null && this.t - this.apT < 0.5) && !(e.que === 'busca' && this.apM?.dije?.[e.dato] != null)) { this.diceBotillero(g, texto, 1900); (this.apM ||= {}).ult = g.score.you + g.score.rival; } }// (el último tanto no: luego vienen los highlights)
     switch (e.type) {
       case 'serveReady': C.marcasFuera?.();   // (las marcas de los pelotazos del tanto de antes, fuera: court.js marca)
    // (cansado y con descansos, ya no hay aviso escrito: brilla el botón de la pelota y el descanso)
@@ -2729,12 +2738,15 @@ export class PelotaMatch {
       }
       case 'descanso': {   // (un minuto de descanso: tuyo o del rival; la grada se calma)
         const D = t.desc || TEXT.es.desc, mio = e.side === 'you';
-        this.hud.call(mio ? D.tuyo : D.suyo(g.pairs && this.mateObjs ? `${this.names.rival} · ${this.mateObjs.rivalMate.name}` : this.names.rival), `${D.sub}${mio ? ' ' + D.quedan(e.left) : ''}`, '', g.mode === 'match' ? 2.2 : 3.6);   // (en el partido, más corto: al volver del fundido no tapa a los del descanso)
+        // (lo que se lee va en la banda de abajo, bandaDescanso.js; el rótulo del tanto y su tarjeta, fuera ya: se quedaban encima del negro)
+        const quienes = (s) => g.pairs && this.mateObjs ? `${splitName(this.names[s]).name} · ${splitName(this.mateObjs[s + 'Mate']?.name || '').name}` : splitName(this.names[s]).name;
+        const banda = { tit: D.tuyo, sub: this.dosAqui ? `${quienes(e.side)} · ${D.quedan(e.left)}` : mio ? D.quedan(e.left) : D.suyo(quienes('rival')), txt: D.sub }; this.hud.callT = 0; this.hud.$('.pel-call')?.classList.remove('on'); this.hud.root?.classList.remove('calling');
         A.mood(0.12, 0.6); { const f = this.com?.descanso({ mio, racha: !!this.rachas?.lado && this.rachas.lado !== e.side && this.rachas.n >= 3, ...this.comDesc() }); if (f) (Array.isArray(f) ? f[0] : f).encola = true; this.decir(f, 600); }   // (encola: si aún comentan el tanto, la charla del descanso va detrás, no se pierde)   // (racha: el que pide tiempo viene de encajar tres o más seguidos)
         // (un fundido corto a negro y, al volver, los dos ya sentados en su silla de la contracancha, con su botillero de pie
         // delante; al acabar, otro fundido y ya están en su sitio. Sin verlos andar, sentarse ni levantarse, que es lo que
         // peor queda: el autor, 25 de noviembre de 2026. Tu botillero te da un consejo: botillero.js)
-        if (g.mode === 'match') { this.sillas ||= sillasDe(this.court?.contra ?? 2.6, !!g.pairs); this.desc = { t0: this.t, fin: null, w: {}, sit: {}, dicho: false, dentro: false, fuera: false, salto: false }; }
+        if (g.mode === 'match') { this.sillas ||= sillasDe(this.court?.contra ?? 2.6, !!g.pairs); this.desc = { t0: this.t, fin: null, w: {}, sit: {}, dicho: false, dentro: false, fuera: false, salto: false, lado: e.side, banda }; }
+        else this.hud.call(D.tuyo, D.sub, '', 3.6);
         break;
       }
       case 'descansoFin': if (this.desc) this.desc.fin = this.t; break;
@@ -2765,17 +2777,14 @@ export class PelotaMatch {
         if (this.rey && g.mode === 'match') this.reyTanto(e);   // (el rey de la pista: la corona y la rotación)
         this.jPend = null;   // (el golpe pendiente de comentar ya no se comenta: el tanto ha acabado)
         this.lastWin = e.winner; this.lastFinal = !!e.final; this.planoT = this.t;
-        // (tres tantos perdidos seguidos, y cada tres más: unas palabras de tu botillero, en su burbuja, sin parar el juego:
-        // game/fronton.js, 'botilleroDice'; el autor, 25 de noviembre de 2026)
-        // (y si esos tantos se han perdido igual, dice eso: con qué te los gana o dónde fallas; botillero.js, porQuePierdes)
-        // (22 dic 2026: y ya no solo en las malas rachas, ni parando el juego para ir a hablar con él —el autor: «no quiero que hagas esa parada… alguna
-        // burbuja de conversación justo antes del saque… que los comentarios estén mejor»—: una frase por lo que acaba de pasar, botillero.js, apunte)
-        // (en el uno contra uno, no: la pantalla es de los dos y solo le aconsejaría a uno)
+        // (TU BOTILLERO LEE EL PARTIDO —29 dic 2026; el autor: «debe leer el juego y ver qué debemos mejorar o cambiar… para ganar el partido»—: con todos los tantos hasta
+        // aquí —lecturaPartido.js—, una frase antes del saque con lo que está pasando y qué cambiar; y si no hay nada que decir, callado —botilleroDice.js, apunte—. Sin
+        // parar el juego —22 dic: «no quiero que hagas esa parada… alguna burbuja de conversación justo antes del saque»—. En el uno contra uno, no: la pantalla es de los
+        // dos y solo le aconsejaría a uno)
         if (g.mode === 'match' && !e.final && !this.dosAqui) { this.malos = e.winner === 'you' ? 0 : (this.malos || 0) + 1; this.buenos = e.winner === 'you' ? (this.buenos || 0) + 1 : 0;
-          if (e.winner === 'you') this.malosPor = []; else { let c = ''; try { c = porQuePierdes(e.call, g.rally); } catch (er) { /* sin causa */ } (this.malosPor ||= []).push(c); }
           this.peorDif = Math.min(this.peorDif ?? 0, g.score.you - g.score.rival);
-          try { const ap = apunte({ gano: e.winner === 'you', call: e.call, R: g.rally, sc: g.score, target: g.target, buenos: this.buenos, malos: this.malos, causas: this.malosPor, peorDif: this.peorDif, enYo: g.players.you?.en, enEl: g.players.rival?.en,
-              descansos: g.descansos?.you || 0, superListo: !!g.superListo?.(), chica: !!this.o.rival?.girl, yoChica: !!this.o.you?.girl }, this.lang, this.apM ||= {});
+          try { const ap = apunte({ gano: e.winner === 'you', sc: g.score, target: g.target, buenos: this.buenos, malos: this.malos, peorDif: this.peorDif, descansos: g.descansos?.you || 0, superListo: !!g.superListo?.(),
+              chica: !!this.o.rival?.girl, yoChica: !!this.o.you?.girl, lec: this.lectura() }, this.lang, this.apM ||= {});
             if (ap) { this.apT = this.t; this.diceBotillero(g, ap.texto, 1500); } } catch (er) { console.warn('botillero', er); } }
         // (la racha: tantos seguidos, iguala o remontada; en el aviso y, mientras dure, en el marcador)
         const ex = g.mode === 'rally' ? null : { col: this.cols[e.winner], racha: this.rachaDe(e) };
@@ -2838,12 +2847,15 @@ export class PelotaMatch {
   // proyecta su cabeza a la pantalla. No sale en primera persona, ni si queda detrás de la cámara o fuera de la pantalla.
   // Solo unos segundos al ir a sacar cada tanto (sobreT, al entrar en la fase del saque): el autor, ese mismo día, «no quiero que
   // salga el nombre encima del jugador todo el rato»
+  // Por parejas, tu compañero lleva tu misma ropa: el resto del tiempo se queda la punta, sin el nombre, encima de tu cabeza. (Antes era un cono rosa en la cancha, puesto donde
+  // el juego te cuenta y no donde está tu cuerpo: al sacar vas 3,5 m por delante, y el cono te caía encima de la cintura. 29 dic 2026)
   sobreTi(dt = 0) {
     const o = this.o.you?.obj, h = this.hud; if (!o || !h?.sobre) return;
     // (por la fase y no por el aviso 'serveReady': el del primer saque sale al empezar el partido, fuera del paso del
     // juego, y no llega aquí. Y el tiempo solo corre mientras la ficha se ve: ni en pausa ni con la pantalla VS delante)
     const ph = this.game.phase; if (ph !== this._sobPh) { this._sobPh = ph; if (ph === 'serveWait') this.sobreT = 3.2; }
-    if (!(this.sobreT > 0) || this.fp?.on || !o.visible || this.vsOpen || this.paused || this.desc) return h.sobre(null);   // (ni en el descanso)
+    const solo = !(this.sobreT > 0);
+    if ((solo && !(this.game.pairs && (ph === 'rally' || ph === 'serveWait'))) || this.fp?.on || !o.visible || this.vsOpen || this.paused || this.desc) return h.sobre(null);   // (ni en el descanso)
     const v = (this._sv ||= new this.T.Vector3());
     if (this._sh == null) { const b = new this.T.Box3().setFromObject(o); o.getWorldPosition(v); this._sh = Math.min(2.4, Math.max(1, b.max.y - v.y)) + 0.2; }
     // (la cámara se acaba de mover en este mismo paso y sus matrices son aún las del fotograma anterior: se ponen al día
@@ -2851,8 +2863,8 @@ export class PelotaMatch {
     this.cam.updateMatrixWorld(); this.cam.matrixWorldInverse.copy(this.cam.matrixWorld).invert();
     o.getWorldPosition(v); v.y += this._sh; v.project(this.cam);
     if (v.z > 1 || Math.abs(v.x) > 0.98 || v.y > 0.9 || v.y < -1) return h.sobre(null);
-    this.sobreT -= dt;
-    const [aw, ah] = h.tam(); h.sobre((v.x * 0.5 + 0.5) * aw, (0.5 - v.y * 0.5) * ah, this.cols.you);   // (el tamaño del marcador, guardado: hud.tam)
+    if (!solo) this.sobreT -= dt;
+    const [aw, ah] = h.tam(); h.sobre((v.x * 0.5 + 0.5) * aw, (0.5 - v.y * 0.5) * ah, this.cols.you, solo);   // (el tamaño del marcador, guardado: hud.tam)
   }
   rachaDe(e) {
     const T = this.txt.racha || TEXT.es.racha, R = this.rachas ||= { lado: null, n: 0, peor: { you: 0, rival: 0 }, igualo: {}, remonto: {} }, w = e.winner;
@@ -3329,6 +3341,9 @@ export class PelotaMatch {
     const g = this.game, C = this.court, T = this.T, grp = C.group;
     const h = g.hints();
     // (las sillas del descanso, con su mesa, el agua y los vasos, en la contracancha: solo en los partidos; botillero.js)
+    // (por parejas hay dos sillas más. Las sillas se ponían en el primer fotograma, cuando los compañeros aún no habían llegado de la red —el partido era todavía de dos—, y así se quedaban: en el
+    // descanso, tu compañero seguía de pie en la cancha; 29 dic 2026. Si el partido pasa a ser de parejas, o deja de serlo, se ponen otra vez)
+    if (this.sillasG && this.sillas && !this.desc && !!this.sillas.youMate !== !!g.pairs) { this.sillasG.parent?.remove(this.sillasG); this.sillasG.traverse?.(m => { m.geometry?.dispose?.(); m.material?.dispose?.(); }); this.sillasG = null; this.asientos = null; }
     if (g.mode === 'match' && !this.sillasG && grp) { try { this.sillas = sillasDe(C.contra ?? 2.6, !!g.pairs); this.sillasG = montaSillas(T, this.sillas); grp.add(this.sillasG); } catch (e) { console.warn('sillas', e); this.sillasG = true; } }
     // pelota
     // (y en el descanso, mientras están sentados: se quedaba flotando en el aire donde acabó el tanto, a la altura de las cabezas)
@@ -3442,8 +3457,13 @@ export class PelotaMatch {
     { const pe = g.phase === 'rally' && !g.reto && g.mode !== 'rally'; if (this._pelo !== pe) { this._pelo = pe; this.hud.root.classList.toggle('peloteo', pe); } }   // (en el peloteo, el marcador sin su pestaña de «a cuántos tantos»)
     // (el descanso: el fundido de entrada y el de salida; en negro, cada uno aparece en su sitio: D.salto)
     if (this.desc) { const D = this.desc, F = DESC.fundido;
-      if (!D.dentro && this.t - D.t0 >= F.baja) { D.dentro = true; D.tDentro = this.t; D.salto = true; }
-      if (D.fin != null && !D.fuera && this.t - D.fin >= F.baja) { D.fuera = true; D.tFuera = this.t; D.salto = true; }
+      // (si el partido ya no está en el descanso y nadie lo ha dicho, se cierra igual: abierto, se quedaba sin botones y con la banda puesta)
+      if (D.fin == null && g.phase !== 'descanso') D.fin = this.t;
+      // (y la charla se cierra con su descanso: si acababa por otro lado —«Seguir» en el mando, el partido que vuelve solo—, la ventana del botillero se quedaba abierta sobre el juego)
+      if (D.charla && (D.fin != null || g.phase !== 'descanso')) { D.charla = false; this.o.onEvent?.({ type: 'botilleroFin' }); }
+      if (!D.dentro && this.t - D.t0 >= F.baja) { D.dentro = true; D.tDentro = this.t; D.salto = true; (this.bandaD ||= bandaDescanso()).entra(D.banda || {}); }
+      if (D.fin != null && !D.fuera && this.t - D.fin >= F.baja) { D.fuera = true; D.tFuera = this.t; D.salto = true; this.bandaD?.quita(); this.bandaD = null; }
+      if (this.bandaD) { this.bandaD.tapa(this.paused || this.hud.menuEl?.classList.contains('on') || !!this.hud.panelEl); this.bandaD.resta(D.charla || g.phase !== 'descanso' ? null : 1 - g.phaseT / DESCANSO.t); }   // (la raya de arriba, lo que queda; si te habla tu botillero, el descanso espera a que lo leas y no se cuenta)
       const x = this.t - (D.fin != null ? D.fin : D.t0);
       this.velo(x < F.baja ? x / F.baja : x < F.baja + F.negro ? 1 : Math.max(0, 1 - (x - F.baja - F.negro) / F.sube)); }
     // pelotaris
@@ -3916,13 +3936,13 @@ export class PelotaMatch {
       // Mientras se lee, el descanso espera; al cerrarla, se levantan y vuelven al saque. Si no, en el aviso grande)
       // (y con tu botillero ya delante: llega andando, game/fronton.js, que lo apunta en userData.llegado; si no hay figura
       // o tarda, a los seis segundos)
-      if (!this.dos && !D.dicho && D.sit.you != null && !this.paused && !this.hud.menuEl?.classList.contains('on') && !this.hud.panelEl && g.phase === 'descanso' && D.fin == null && this.t - D.sit.you > DESC.consejo && (this.botLlegado() || this.t - D.sit.you > 6)) { D.dicho = true;
-        try { const rn = splitName(this.names.rival), A = pelotariArq(this.o.rivalStats || {}, rn.name, rn.town || this.o.town || '', false), c = consejo(g, A, this.lang, !!this.o.rival?.girl, this.dichosBot ||= new Set(), !!this.o.final && !!this.o.camp, !!this.o.you?.girl);
+      if (!this.dos && !D.dicho && D.sit.you != null && !this.paused && !this.hud.menuEl?.classList.contains('on') && !this.hud.panelEl && g.phase === 'descanso' && D.fin == null && this.t - D.sit.you >= DESC.fundido.negro / 2) { D.dicho = true;
+        try { const c = consejo(this.lectura(), { lang: this.lang, chica: !!this.o.rival?.girl, yoChica: !!this.o.you?.girl, dichos: this.dichosBot ||= new Set(), M: this.apM ||= {}, final: !!this.o.final && !!this.o.camp });
           let abre = false; const fin = () => { if (D.charla) { D.charla = false; if (g.phase === 'descanso') this.finDesc = true; } };
           this.o.onEvent?.({ type: 'botillero', quien: c.quien, lineas: c.lineas, bien: c.bien, abre: () => { abre = true; D.charla = true; }, fin });
-          if (!abre) this.hud.call(c.quien, c.lineas.map(l => `«${l}»`).join(' '), '', 7); } catch (e) { console.warn('botillero', e); } }
+          if (abre) this.bandaD?.dice(''); else this.bandaD?.dice(c.lineas.map(l => `${l.tit}. ${l.texto}`).join(' ')); } catch (e) { console.warn('botillero', e); } }
       if (D.charla && g.phase === 'descanso') g.phaseT = Math.min(g.phaseT, DESCANSO.t - 0.6);   // (el descanso no acaba con la charla abierta)
-      if ((D.fuera && this.t - D.tFuera > DESC.fundido.negro + DESC.fundido.sube) || g.phase === 'end' || g.phase === 'intro') { this.desc = null; this.velo(0); }
+      if ((D.fuera && this.t - D.tFuera > DESC.fundido.negro + DESC.fundido.sube) || g.phase === 'end' || g.phase === 'intro') { this.desc = null; this.velo(0); this.bandaD?.quita(); this.bandaD = null; }
     }
     // la pelota del saque, agarrada: mientras espera y corre va en la palma de la mano derecha, pegada a ella y a su tamaño
     // de verdad (en juego se dibuja tres veces mayor, para verla). Al botarla, la mano baja con ella y la suelta hacia el
@@ -3987,11 +4007,6 @@ export class PelotaMatch {
     this.bolaDeLaMano(C, grp);
     // y ninguna mano atraviesa la pelota, nunca: la red final, con todos ya colocados
     this.fueraDeManos(C);
-    // por parejas, una flecha sobre ti (tu compañero lleva la misma ropa)
-    if (g.pairs) {
-      if (!this.pin) { this.pin = new T.Mesh(new T.ConeGeometry(0.2, 0.36, 4).rotateX(Math.PI), new T.MeshBasicMaterial({ color: verdeDe('#ff7ac8'), depthTest: false, transparent: true })); this.pin.renderOrder = 3; grp.add(this.pin); }
-      const Y = g.players.you; this.pin.visible = g.phase !== 'intro'; this.pin.position.set(Y.x, 2.35 + Math.sin(this.t * 6) * 0.08, Y.z); this.pin.rotation.y = this.t * 2;
-    } else if (this.pin) this.pin.visible = false;
     // (durante la llegada, la cámara es la del vuelo; si pasa por detrás del rebote, el rebote se deja ver a través)
     // (el vuelo de dron de la intro del frontón, game/introDron.js: dronCam da dónde está, a dónde mira y la apertura, en
     // las medidas de la cancha)
@@ -3999,7 +4014,7 @@ export class PelotaMatch {
       if (Math.abs(this.cam.fov - fov) > 0.01) { this.cam.fov = fov; this.cam.updateProjectionMatrix(); }
       this.dronPuesta = (this.dronPuesta || 0) + 1;   // (la cámara del vuelo ya manda: game/llegadas.js quita el velo cuando la hay)
     } catch (e) { console.warn('intro', e); this.dronCam = null; }
-    if (this.flying) { const lc = grp.worldToLocal(this.v3.copy(this.cam.position)); C.reboteSeeThrough?.(lc.z > COURT.REBOTE - 2 && lc.z < COURT.REBOTE + 12 && lc.y < COURT.REBOTE_H + 3 && Math.abs(lc.x) < 14, dt); return; }
+    if (this.flying) { C.detrasDelRebote?.(this.cam, true); return; }
     // en primera persona (con la cámara): mientras se juega, en tus ojos; en los cortes del tanto, la llegada, el sorteo, la
     // presentación y las repeticiones, la de siempre
     if (this.camaraFP(dt, grp, C)) return;
@@ -4154,7 +4169,7 @@ export class PelotaMatch {
     // (on y charla, siempre verdadero o falso: sin descanso, D es null y «on» salía null, distinto de false; así, en cada
     // fotograma se ponía y se quitaba la charla (sin marcador ni botones), se recolocaba la cámara de golpe y todo
     // parpadeaba y vibraba. Grabación del iPhone del autor, 26 nov 18:58: «estaba parpadeando todo… no podía jugar»)
-    { const D = this.desc, S = this.sillas, on = !!(S?.you && D && D.dentro && !D.fuera && !this.replay), charla = on && !!D.charla;
+    { const D = this.desc, S = this.sillas, on = !!(S?.you && D && D.dentro && !D.fuera && !this.replay), charla = on, lado = D?.lado === 'rival' && this.dosAqui ? 'rival' : 'you';
       // (sin los botones de juego mientras dura: en el descanso no se juega, y se transparentaban por la ventana de la charla)
       if (on !== !!this.descOn) { this.descOn = on; this.camInit = false; this.hud?.controls?.(!on); }
       // (mientras tu botillero te habla, el plano es de los dos, de tres cuartos desde el lado de la nevera: tu botillero de
@@ -4162,7 +4177,8 @@ export class PelotaMatch {
       // ventana de la charla; el rival queda fuera, que en el borde salía cortado y enorme. El rótulo «Descanso» se va: la
       // ventana ya dice quién habla, y tapaba las caras)
       if (charla !== !!this.charlaOn) { this.charlaOn = charla; this.camInit = false; this.hud?.root?.classList.toggle('charla', charla);   // (mientras hablan, sin marcador ni botones encima: ui/sinCajas.css)
-        this.ocultaRival(charla && !g.pairs);
+        if (D) D.oculto = charla ? (lado === 'you' ? 'rival' : 'you') : null;   // (y su botillero: game/fronton.js, mueveBotillero, que lo pone de pie después y lo volvía a encender)
+        this.ocultaRival(charla, lado === 'you' ? 'rival' : 'you');
         if (charla && this.hud) { this.hud.callT = 0; this.hud.$('.pel-call')?.classList.remove('on'); if (!(this.hud.autorT > 0)) this.hud.root?.classList.remove('calling'); } }
       // (medido: así el rival, sentado a metro y medio, queda fuera por la derecha, y la nevera en el borde; las cabezas,
       // grandes, enteras por debajo del marcador; de cintura para abajo, detrás de la ventana)
@@ -4170,25 +4186,19 @@ export class PelotaMatch {
       // que el fondo no se coma a los muñecos ni se cuele el rival, que se sienta a metro y medio; las cabezas, con aire por
       // arriba y en la mitad de arriba de la pantalla, encima de la ventana de lo que dice. Medido con sus cabezas al abrirse
       // la charla. El autor: «no me gusta el plano de los botilleros dando el consejo… no da la sensación de que estén
-      // hablando, parece que el botillero está mucho más lejos». Por parejas, el plano de antes)
-      this.charlaFov = 0; if (!charla) this.charlaCam = null;
-      const CC = charla && !g.pairs && S.pie?.you ? (this.charlaCam ||= this.planoCharla(S, grp)) : null;
-      if (CC) { const t = Math.tan(CHARLA_FOV * Math.PI / 360), asp = Math.max(1, this.cam.aspect || 1.78), H = Math.max(2.5, Math.min(2.9, 5.2 / asp)), D = H / (2 * t);   // (de alto, unos 2,5-3 m: los dos de cuerpo entero, con aire alrededor, sin acercarse tanto; el autor, 26 nov, «no hace falta que se arrime tanto la cámara… se ve toda la imperfección de la malla»)
-        const ly = CC.top + 0.12 * H - H / 2;
+      // hablando, parece que el botillero está mucho más lejos». Por parejas, el mismo, desde el lado de la nevera: tú delante, tu compañero al lado y el botillero
+      // frente a los dos; el de antes, el suyo, a 2 m de alto, le cortaba la cabeza al botillero)
+      // (EL MISMO PLANO DE PRINCIPIO A FIN —29 dic 2026—: antes, primero el de los cuatro, con el botillero llegando de espaldas a la cámara y tapando a tu pelotari, y a los
+      // dos segundos un corte a este. Mientras la pantalla está en negro se mide —cada uno acaba de aparecer en su sitio— y ya no se mueve. Entre dos personas, los dos que
+      // salen son los de quien ha pedido el descanso)
+      this.charlaFov = 0; if (!charla) this.charlaCam = null; else if (this.t - D.tDentro < DESC.fundido.negro) { this.charlaCam = null; this.camInit = false; }
+      const CC = charla && S.pie?.[lado] ? (this.charlaCam ||= this.planoCharla(S, grp, lado)) : null;
+      if (CC) { const t = Math.tan(CHARLA_FOV * Math.PI / 360), asp = Math.max(1, this.cam.aspect || 1.78), H = this.cam.aspect < 1 ? 3.5 : Math.max(2.5, Math.min(2.9, 5.2 / asp)), D = H / (2 * t);   // (de alto, unos 2,5-3 m: los dos de cuerpo entero, con aire alrededor, sin acercarse tanto; el autor, 26 nov, «no hace falta que se arrime tanto la cámara… se ve toda la imperfección de la malla»)
+        const aire = Math.max(0.12, Math.min(0.2, 0.03 + 62 / (this.hud?.root?.clientHeight || 720))), ly = CC.top + aire * H - H / 2;   // (las cabezas, por debajo del marcador: con el móvil tumbado le tapaba la boina)
         lp[0] = CC.mx + CC.dx * D; lp[1] = ly + 0.08; lp[2] = CC.mz + CC.dz * D; ll[0] = CC.mx; ll[1] = ly; ll[2] = CC.mz; this.charlaFov = CHARLA_FOV; }
-      else if (charla) { const t = Math.tan(this.cam.fov * Math.PI / 360), R = 1.0 / t, cz = S.you.z - 0.45, tx = S.x - 0.3;
-        lp[0] = tx - 0.6 * R; lp[1] = 1.02; lp[2] = cz + 0.8 * R; ll[0] = tx; ll[1] = 1.02; ll[2] = cz; }
-      // (a la distancia justa para que quepan los cuatro de lado a lado y, de alto, entre el suelo y la mitad de la pantalla:
-      // arriba va el rótulo «Descanso», y en el móvil tumbado tapaba las caras)
-      // (el plano de los cuatro, sin charla: con cada botillero delante de su pelotari, desde la cancha y algo de lado, para
-      // que el botillero no tape a su pelotari: de izquierda a derecha, tu pelotari, tu botillero, el otro pelotari y su
-      // botillero)
-      else if (on && !g.pairs) { const t = Math.tan(this.cam.fov * Math.PI / 360), asp = Math.max(1, this.cam.aspect || 1.78), cx = S.x - 0.48, cz = S.nevera.z;
-        const d = Math.max(1.0 / t, 1.45 / (t * asp)), an = 0.6, sz = Math.sign((S.you.z - cz) || -1);
-        lp[0] = cx - d * Math.cos(an); lp[1] = 1.45; lp[2] = cz + sz * d * Math.sin(an); ll[0] = cx; ll[1] = 0.85; ll[2] = cz; }
-      else if (on) { const nz = S.nevera.z, t = Math.tan(this.cam.fov * Math.PI / 360), asp = Math.max(1, this.cam.aspect || 1.78);
-        const d = Math.max(1.5625 / t, (g.pairs ? 2.3 : 1.75) / (t * asp)), y = 1.34;   // (medido en los botilleros, de pie delante)
-        lp[0] = S.x - 0.64 - d; lp[1] = y; lp[2] = nz; ll[0] = S.x; ll[1] = y; ll[2] = nz; } }
+      else if (charla) { const t = Math.tan(this.cam.fov * Math.PI / 360), R = 1.0 / t, cz = S[lado].z + (lado === 'you' ? -0.45 : 0.45), tx = S.x - 0.3;
+        lp[0] = tx - 0.6 * R; lp[1] = 1.02; lp[2] = cz + (lado === 'you' ? 0.8 : -0.8) * R; ll[0] = tx; ll[1] = 1.02; ll[2] = cz; }
+    }
     // (la salida de los pelotaris: sus dos planos, con un corte entre uno y otro)
     { const pl = this.entra?.go ? (this.entra.salu ? 2 : 1) : 0; if (pl !== (this.entraPl || 0)) { this.entraPl = pl; this.camInit = false; }
       if (pl) { const [p, l] = this.camEntrada(); lp[0] = p[0]; lp[1] = p[1]; lp[2] = p[2]; ll[0] = l[0]; ll[1] = l[1]; ll[2] = l[2]; } }
@@ -4226,8 +4236,7 @@ export class PelotaMatch {
     // LA CÁMARA DEL REBOTE (19 de noviembre de 2026; el autor: «la cámara debería cambiar para ver cómo la pelota llega hasta
     // el final o al rebote para poder golpear la pelota… que se pueda golpear y seguir jugando»). Cuando la pelota que te
     // toca devolver se va al fondo (va a botar en los dos últimos cuadros, ya ha botado allí o vuelve del rebote), la cámara
-    // pasa detrás de la pared de atrás, que se vuelve transparente como el cristal de una pista de squash (queda su
-    // contorno), y mira la cancha desde allí, algo alta: se ve la pelota botar, dar en el rebote y volver, a tu pelotari
+    // pasa detrás de la pared de atrás, que entonces no se pinta (queda su pie, un bordillo), y mira la cancha desde allí, algo alta: se ve la pelota botar, dar en el rebote y volver, a tu pelotari
     // esperándola y el frontis al fondo. Arriba en la pantalla sigue estando el frontis, así que la palanca va igual. En
     // cuanto golpeas (o se acaba el tanto), vuelve a su sitio. Antes la cámara se quedaba delante del rebote, mirando al
     // frontis: la pelota pasaba por encima, daba en la pared a su espalda y volvía de golpe, sin tiempo de verla.
@@ -4267,10 +4276,8 @@ export class PelotaMatch {
     this.cam.lookAt(this.camLook);
     this.camPuesta = (this.camPuesta || 0) + 1;   // (la cámara del partido ya manda: game/llegadas.js quita el velo cuando la hay)
     if (this.roll) this.cam.rotateZ(this.roll);
-    // el rebote, a través si la cámara queda detrás de él (si no, taparía la cancha)
-    // (se empieza a quitar 2 m antes de llegar a él: así, cuando la cámara lo cruza, ya no está; si no, durante un momento
-    // la pared tapaba la imagen con su cara de detrás, a la sombra, y la oscurecía)
-    const lc = grp.worldToLocal(this.v3.copy(this.camPos)); C.reboteSeeThrough?.(lc.z > COURT.REBOTE - 2, dt);
+    // el rebote, fuera si la cámara queda detrás de él (si no, taparía la cancha); y entero en cuanto está delante (court.js)
+    C.detrasDelRebote?.(this.cam);
     this.fovK = (this.fovK || 0) + (dyn - (this.fovK || 0)) * Math.min(1, dt * 10);
     this.abreF = Math.max(0, Math.min(14, (this.abreF || 0) + (falta * 4 - (this.abreF || 0) * 0.6) * Math.min(0.1, dt)));   // (lo que falta para que quepan tus pies y el frontis: encuadra)
     { const sp = this.camDyn && !this.fijaOn && g.players.you?.sprint ? 1 : 0; this.sprintK = (this.sprintK || 0) + (sp - (this.sprintK || 0)) * Math.min(1, dt * (sp ? 4 : 6)); }   // (al esprintar, el plano se abre un poco: se nota la arrancada)
@@ -4283,20 +4290,20 @@ export class PelotaMatch {
   // el plano de la charla del descanso: las dos cabezas (la de tu pelotari, sentado, y la de tu botillero, de pie), en las
   // medidas de la cancha; hacia dónde se pone la cámara (de perfil a los dos, desde la cancha, girada un poco hacia la cara
   // del botillero) y a qué altura queda lo más alto de las cabezas. Sin las figuras, con sus sitios y alturas de siempre
-  planoCharla(S, grp) {
-    const T = this.T, hb = this.cabezaBot('you'); let hd = null;
-    this.o.you?.obj?.traverse(x => { if (!hd && x.isBone && /(^|[^A-Za-z]|mixamorig)Head$/.test(x.name)) hd = x; });
+  planoCharla(S, grp, lado = 'you') {
+    const T = this.T, hb = this.cabezaBot(lado, true), silla = S[lado], pie = S.pie[lado]; let hd = null;
+    this.o[lado]?.obj?.traverse(x => { if (!hd && x.isBone && /(^|[^A-Za-z]|mixamorig)Head$/.test(x.name)) hd = x; });
     let a = hd ? grp.worldToLocal(hd.getWorldPosition(new T.Vector3())) : null;
     // (y lo mismo con la de tu pelotari: si la charla empieza en el mismo fotograma en que salta a su silla, su cabeza aún estaba
     // donde jugaba —medido, a metro y medio de la silla— y la cámara se iba al otro lado, detrás de la primera fila de la grada,
     // con dos espaldas de vecinos tapando a los dos; 14 dic 2026)
-    if (!a || Math.hypot(a.x - S.you.x, a.z - S.you.z) > 0.8 || Math.abs(a.y - 1.2) > 0.7) a = new T.Vector3(S.you.x - 0.1, 1.24, S.you.z);
+    if (!a || Math.hypot(a.x - silla.x, a.z - silla.z) > 0.8 || Math.abs(a.y - 1.2) > 0.7) a = new T.Vector3(silla.x - 0.1, 1.24, silla.z);
     // (si su cabeza no está donde debe —a más de 3 m de su sitio de pie: la figura aún sin colocar, en el origen del mundo—, su
     // sitio: con ella, el plano se quedaba a medio camino, a 20 m, mirando al campo vacío)
     let b = hb ? grp.worldToLocal(hb.clone()) : null;
     // (y si aún viene andando —la charla se abre antes de que llegue—, también su sitio: con su cabeza a metro y pico, de camino, la
     // cámara se ponía de cara a la grada, detrás de la primera fila; 14 dic 2026. Antes valía cualquier sitio a menos de 3 m)
-    if (!b || Math.hypot(b.x - S.pie.you.x, b.z - S.pie.you.z) > 0.6 || Math.abs(b.y - 1.1) > 1.5) b = new T.Vector3(S.pie.you.x + 0.05, 1.13, S.pie.you.z + 0.05);
+    if (!b || Math.hypot(b.x - pie.x, b.z - pie.z) > 0.6 || Math.abs(b.y - 1.1) > 1.5) b = new T.Vector3(pie.x + 0.05, ALTO_BOT, pie.z + 0.05);
     let ux = a.x - b.x, uz = a.z - b.z; const ul = Math.hypot(ux, uz) || 1; ux /= ul; uz /= ul;
     // (de perfil a los dos, desde el lado contrario a la nevera: el botillero está delante de su pelotari, frente a
     // frente; girada un poco hacia la cara del botillero, que es el que habla. La otra pareja, que se sienta igual al otro
@@ -4304,25 +4311,25 @@ export class PelotaMatch {
     let nx = -uz, nz = ux; const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
     if (nx * (S.nevera.x - mx) + nz * (S.nevera.z - mz) > 0) { nx = -nx; nz = -nz; }
     const g = 0.3, dx = nx * Math.cos(g) + ux * Math.sin(g), dz = nz * Math.cos(g) + uz * Math.sin(g), dl = Math.hypot(dx, dz) || 1;
+    if (this.game.pairs) { const s = lado === 'you' ? 1 : -1; return { mx, mz: mz - s * 0.2, dx: -0.6, dz: 0.8 * s, top: Math.max(a.y, b.y) + 0.42 }; }
     return { mx, mz, dx: dx / dl, dz: dz / dl, top: Math.max(a.y, b.y) + 0.42 };
   }
   // el pelotari rival y su botillero, fuera de la imagen (on) o de vuelta: mientras tu botillero te habla, en el plano de
   // los dos, quedaban justo detrás de vosotros
-  ocultaRival(on) {
-    const R = this.o.rival; if (R?.obj) R.obj.visible = !on; if (R?.sombra) R.sombra.visible = !on;
+  ocultaRival(on, lado = 'rival') {
+    for (const R of [this.o[lado], this.mateObjs?.[lado + 'Mate']]) { if (R?.obj) R.obj.visible = !on; if (R?.sombra) R.sombra.visible = !on; }
     let r = this.court?.group; while (r?.parent) r = r.parent;
-    const b = r?.getObjectByName?.('botillero-rival'); if (b) b.visible = !on;
-  }
-  // si tu botillero ya ha llegado delante de tu pelotari (o no hay figura que esperar)
-  botLlegado() {
-    let r = this.court?.group; while (r?.parent) r = r.parent;
-    const b = r?.getObjectByName?.('botillero-you'); return !b || !!b.userData.llegado;
+    const b = r?.getObjectByName?.('botillero-' + lado); if (b) b.visible = !on;
   }
   // la cabeza del botillero de cada lado (game/fronton.js los pone en la escena con su nombre), en el mundo; o null
-  cabezaBot(lado) {
+  // (ya: aunque se haya buscado hace un momento. El plano del descanso se compone una sola vez y, si el botillero acababa de llegar de la red, se quedaba sin su cabeza)
+  cabezaBot(lado, ya = false) {
     const C = this._cabB ||= {};
-    if (!C[lado]?.parent) { if (this.t - (C[lado + 'T'] ?? -9) < 2) return null; C[lado + 'T'] = this.t;   // (si aún no está, se vuelve a buscar cada 2 s)
-      let r = this.court?.group; while (r?.parent) r = r.parent; let hd = null;
+    // (¿SIGUE EN LA CANCHA? —29 dic 2026—: con otro partido, u otro rival, viene otro botillero y el de antes se quita entero; su cabeza guardada seguía teniendo su cuello —un
+    // hueso no se queda sin padre— y daba el sitio de una figura que ya no está: el plano del descanso salía más cerca y más alto. Se mira si cuelga de la escena)
+    let R = this.court?.group; while (R?.parent) R = R.parent; let q = C[lado]; while (q?.parent) q = q.parent;
+    if (!C[lado] || q !== R) { C[lado] = null; if (!ya && this.t - (C[lado + 'T'] ?? -9) < 2) return null; C[lado + 'T'] = this.t;   // (si aún no está, se vuelve a buscar cada 2 s)
+      const r = R; let hd = null;
       // (de las cabezas que haya en su figura, la que está con él: alguna pieza suelta traía su propio esqueleto con otra «Head»
       // quieta lejos —medido, a casi 200 m— y la cámara de la charla se iba contra una pared. 8 dic 2026)
       const o = r?.getObjectByName?.('botillero-' + lado), V = this.T.Vector3, po = o ? o.getWorldPosition(new V()) : null, w = new V(); let mejor = Infinity;
@@ -4403,7 +4410,7 @@ export class PelotaMatch {
     { const dc = this.cam.position.distanceTo(C.ball.getWorldPosition(this.v3)); C.ball.scale.setScalar(Math.max(0.4, Math.min(1, dc / 1.4))); }
     this.fueraDeManos(C);   // (y tampoco dentro de tus manos de la vista: ya con su tamaño de esta imagen)
     this.camPos.copy(this.cam.position); this.camLook.copy(mira);
-    C.reboteSeeThrough?.(false, dt);
+    C.detrasDelRebote?.(this.cam);
     return true;
   }
   // a qué altura tiene los ojos tu pelotari (por el hueso de la cabeza; si no se encuentra, la de una persona)
@@ -4447,12 +4454,12 @@ export class PelotaMatch {
   velo(op) {
     if (!(op > 0.001) && !this.veloEl) return;
     const v = this.veloEl ||= Object.assign(document.createElement('div'), { className: 'pel-velo' });
-    if (!v.isConnected) { v.style.cssText = 'position:fixed;inset:0;background:#05030c;pointer-events:none;z-index:60;opacity:0'; document.body.appendChild(v); }
+    if (!v.isConnected) { v.style.cssText = 'position:fixed;inset:0;background:#05030c;pointer-events:none;z-index:30002;opacity:0'; document.body.appendChild(v); }
     v.style.opacity = String(Math.min(1, Math.max(0, op)));
   }
   destroy() {
     this.reyFin(); this.reyPend = null;
-    this.veloEl?.remove(); this.veloEl = null;
+    this.veloEl?.remove(); this.veloEl = null; this.bandaD?.quita(); this.bandaD = null;
     this.paraAplausoSaque?.(0.3); this.paraAplausoSaque = null;
     { const quita = (o) => { if (!o?.isObject3D) return; o.parent?.remove(o); o.traverse(m => { m.geometry?.dispose?.(); m.material?.dispose?.(); }); };
       quita(this.sillasG); this.sillasG = null; this.desc = null; this.asientos = null; }
@@ -4462,12 +4469,11 @@ export class PelotaMatch {
     this.active = false; setFeel(null); this.audio.stop(); this.voz?.calla(); this.voz?.buf?.clear();   /* (las frases descodificadas, fuera de la memoria: voz.js) */ this.cuerpo?.stop(); this.cuerpo = null; this.flyAbort?.(); this.saltaOff?.(); this.entra = null; this.endReplay(); this.tossOff?.(); this.cereOff?.(); if (this.cere?.chapa && this.chapa === this.cere.chapa) { this.cere.chapa.dispose(); this.chapa = null; } this.cere = null; this.court.setCuatro?.(false);
     removeEventListener('keydown', this.onKey, true); removeEventListener('keyup', this.onKey, true); removeEventListener('blur', this.onBlur); removeEventListener('pointerup', this.onPtrEnd, true); removeEventListener('pointercancel', this.onPtrEnd, true); removeEventListener('touchend', this.onTouchEnd, true); removeEventListener('touchcancel', this.onTouchEnd, true); document.removeEventListener('visibilitychange', this.onHide);
     this.hud.destroy(); this.court.hideBall();
-    if (this.pin) { this.pin.parent?.remove(this.pin); this.pin.geometry.dispose(); this.pin.material.dispose(); this.pin = null; }
     for (const D of Object.values(this.gotas || {})) { for (const q of D.p) { q.s.parent?.remove(q.s); q.s.material.dispose(); } if (D.aviso) { D.aviso.parent?.remove(D.aviso); D.aviso.material.dispose(); } }
     this.gotas = null; for (const k of ['gotaMat', 'sudorMat']) if (this[k]) { this[k].map?.dispose(); this[k].dispose(); this[k] = null; }
     this.tourEl?.remove(); this.tour = null;
     if (this.tourHi) { for (const m of this.tourHi) { m.parent?.remove(m); m.geometry.dispose(); m.children[0]?.geometry.dispose(); } this.tourMat.dispose(); this.tourLine.dispose(); this.tourHi = null; }
-    this.court.reboteSeeThrough?.(false, 1);
+    this.court.ponRebote?.();
     for (const r of [this.court.landRing, this.court.spotRing, this.court.serveZone]) r.visible = false;
     if (this.fp) { this.fp.dispose(); this.fp = null; if (this.o.you?.obj) this.o.you.obj.visible = true; if (this.o.you?.sombra && this.sombraVis != null) this.o.you.sombra.visible = this.sombraVis; }
     if (this.cam.fov !== this.fov0) { this.cam.fov = this.fov0; this.cam.updateProjectionMatrix(); }

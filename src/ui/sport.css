@@ -27,7 +27,8 @@
 }
 
 /* ---------- fondo de retransmisión: morado oscuro, haces de luz y rayas finas en diagonal, y un brillo que lo cruza */
-.gx-bg { position: relative; isolation: isolate; overflow: hidden;
+/* (clip: el brillo de fondo —::after— sobresale por abajo, y con hidden la pantalla entera se podía desplazar al enfocar un botón y se llevaba la cabecera) */
+.gx-bg { position: relative; isolation: isolate; overflow: hidden; overflow: clip;
   background: radial-gradient(90% 70% at 88% -10%, rgba(255, 43, 214, .32), transparent 60%), radial-gradient(80% 80% at -10% 110%, rgba(123, 47, 247, .5), transparent 62%), linear-gradient(160deg, var(--v2), var(--v0) 72%); }
 .gx-bg::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: linear-gradient(115deg, transparent 30%, rgba(201, 178, 255, .1) 42%, transparent 54%); }   /* (sin trama de rayas) */

@@ -78,3 +78,7 @@ antes ya va dentro.
 - (publicación 244) Los frontones, revisados uno por uno: su forma, sus colores, su colchón, su chapa, su escudo, su nombre pintado y los edificios de alrededor, como los de verdad.
 - (publicación 244) En los frontones sin asientos, el público anima de pie.
 - (publicación 244) Al pedir descanso, el juego dice cuándo llega: solo descansa quien gana el tanto.
+- (publicación 245) El campeonato de Parejas, abierto desde el primer día y a la vista en «Jugar».
+- (publicación 245) Tu botillero lee el partido: te dice cómo se están yendo los tantos y qué cambiar para ganar.
+- (publicación 245) El descanso, con un diseño nuevo, también por parejas.
+- (publicación 245) La cámara pasa por la pared de rebote sin parpadeos. En el mando del móvil, el menú es más pequeño y queda lejos de los botones de juego.

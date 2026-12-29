@@ -75,7 +75,7 @@ for (const id of ids) {
       const tipo = CAMS[C.tipo] ? C.tipo : 'izquierda', [P, L, fov] = CAM || CAMS[tipo];
       const r0 = R.render.bind(R), a = new T.Vector3(), b = new T.Vector3();
       R.render = (sc, cam) => { if (cam === m.cam) { cam.position.copy(grp.localToWorld(a.set(P[0], P[1], P[2]))); cam.up.set(0, 1, 0); cam.lookAt(grp.localToWorld(b.set(L[0], L[1], L[2]))); if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); } cam.updateMatrixWorld(true); } return r0(sc, cam); };
-      const s0 = C.reboteSeeThrough?.bind(C); if (s0) C.reboteSeeThrough = (on, dt) => s0(P[2] > 34, dt);
+      C.detrasDelRebote = () => { for (const o of C.rebMeshes || []) o.visible = P[2] <= 36; };
       return tipo; }, [CAMS, CAM]); console.log(id, 'cámara de', tipo); }
     await p.setViewportSize({ width: 1600, height: 1000 }); await p.waitForTimeout(process.env.JUEGO ? 400 : 2500);
     if (await p.evaluate(() => !!document.querySelector('.sport-bg.prep') || (window.__grada && !window.__grada.visible))) throw new Error('la grada, vacía, o la pantalla de carga delante');

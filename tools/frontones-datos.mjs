@@ -32,12 +32,14 @@ for (const [k, m] of Object.entries(MODELOS)) { mira(k, m, 'modelo'); piezas(k, 
 for (const F of MITICOS) { mira(F.id, { look: F.look, arqX: F.arqX, sala: F.sala }, 'mítico'); n++; }
 for (const [k, L] of Object.entries(LUGAR)) piezas(k, Array.isArray(L) ? L : L?.piezas);
 // D7: el cubierto de cada pueblo toma la forma de otro frontón, pero no lo que lleva escrito (29 dic 2026: el de Etxalar decía «EDERRENA PILOTALEKUA»), y su nombre se lee en su pared
-{ const { MODELO_TOWN, lookPueblo, arqXPueblo, contrasteDe, LETRA_CLARA } = A['frontonArq.js'];
+// (y en Herriz Herri también: el autor, el mismo día, «corrige todo, sí»)
+const H = await carga(false);
+for (const [juego, X0] of [['Herri Pilota', A], ['Herriz Herri', H]]) { const { MODELO_TOWN, lookPueblo, arqXPueblo, contrasteDe, LETRA_CLARA } = X0['frontonArq.js'];
   if (!lookPueblo) M('D7 falta lookPueblo (data/frontonArq.js): el cubierto de un pueblo lleva los rótulos de otro'); else for (const [t, k] of Object.entries(MODELO_TOWN)) { if (t.startsWith(k) || k === 'navarra-arena') continue;
-    const L = lookPueblo({ id: t }, k), X = arqXPueblo({ id: t }, k), T = L.letrero || {}; if (T.piezas || T.dibujo || T.pie || L.rotulos?.length || X?.adornos?.some(a => a.dibujo)) M(`D7 ${t}: lleva escrito lo del frontón de ${k}`);
-    const c = contrasteDe(T.color || LETRA_CLARA, L.wall || L.frontis); if (c < 2.5) M(`D7 ${t}: su nombre no se lee en la pared (contraste ${c.toFixed(1)})`); } }
+    const L = lookPueblo({ id: t }, k), X = arqXPueblo({ id: t }, k), T = L.letrero || {}; if (T.piezas || T.dibujo || T.pie || L.rotulos?.length || X?.adornos?.some(a => a.dibujo)) M(`D7 ${juego}, ${t}: lleva escrito lo del frontón de ${k}`);
+    const c = contrasteDe(T.color || LETRA_CLARA, L.wall || L.frontis); if (c < 2.5) M(`D7 ${juego}, ${t}: su nombre no se lee en la pared (contraste ${c.toFixed(1)})`); } }
 // D6
-const ref = process.env.ANTES || 'origin/main', H = await carga(false), V = await carga(false, ref), igual = (a, b) => JSON.stringify(a, (k, v) => typeof v === 'function' ? String(v) : v) === JSON.stringify(b, (k, v) => typeof v === 'function' ? String(v) : v); let vistos = 0;
+const ref = process.env.ANTES || 'origin/main', V = await carga(false, ref), igual = (a, b) => JSON.stringify(a, (k, v) => typeof v === 'function' ? String(v) : v) === JSON.stringify(b, (k, v) => typeof v === 'function' ? String(v) : v); let vistos = 0;
 for (const [f, k] of [['frontonArq.js', 'MODELOS'], ['frontones.js', 'DESTACADOS'], ['frontonesMiticos.js', 'MITICOS'], ['frontonLugar.js', 'LUGAR']]) { if (!V[f]?.[k]) continue; vistos++; if (!igual(H[f][k], V[f][k])) M(`D6 Herriz Herri: ${k} (${f}) ya no es como el publicado`); }
 console.log(`${n} frontones, ${letras.size} letras, ${dib.size} dibujos; Herriz Herri comparado con ${ref} en ${vistos} listas`);
 for (const m of mal) console.log('  MAL', m); console.log(mal.length ? `datos: ${mal.length} fallos` : 'datos: todo correcto'); process.exit(mal.length ? 1 : 0);

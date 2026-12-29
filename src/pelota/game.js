@@ -644,6 +644,7 @@ export class PelotaGame {
     // para el mapa del final; log: cada tanto en orden, con quién lo gana, cómo y el marcador, para el momento clave)
     const lado = () => ({ hechos: 0, fallos: 0, saque: 0, dejada: 0, aire: 0, volea: 0, rebote: 0, cortada: 0, dosparedes: 0, faltas: {} });   // (faltas: los fallos de cada uno, por cómo: chapa, largo, fuera…)
     this.stats = { hits: { you: 0, rival: 0 }, rallies: 0, longest: 0, rallyHits: 0, faults: {}, perfect: 0, voleas: 0, ganchos: 0, fuertes: 0, por: { you: lado(), rival: lado() }, tantos: [], alAire: 0, golpes: { you: [], rival: [] }, log: [] };
+    this.leido = []; this.tantoG = null; this.alAire0 = 0;
     this.placeForServe();
   }
   emit(e) { this.events.push(e); }
@@ -1403,7 +1404,11 @@ export class PelotaGame {
     // (lo que hace de verdad la pelota, para nombrar el golpe: nombreReal)
     const real = serve ? { kind: shot, sub } : nombreReal(shot, sub, p, boteReal(p, v));
     // (la cabeza del rival mira: tus saques y tus golpes, dónde botan; los suyos, con qué y dónde estabas tú)
-    { const cab = this.cab.rival; if (cab) { const fb = firstBounce(p, v); if (this.side(who) === 'you') { if (fb) serve ? cab.tuSaque(fb.x) : cab.tuGolpe(fb.x, fb.z); } else cab.suGolpe(familia(real.kind), this.players.you, serve, fb?.x ?? 0); } }
+    { const cab = this.cab.rival, fb = firstBounce(p, v), mio = this.side(who) === 'you', o1 = this.players[mio ? 'rival' : 'you'], r1 = (n) => Math.round(n * 10) / 10;
+      if (cab) { if (mio) { if (fb) serve ? cab.tuSaque(fb.x) : cab.tuGolpe(fb.x, fb.z); } else cab.suGolpe(familia(real.kind), this.players.you, serve, fb?.x ?? 0); }
+      // (y cada golpe del tanto, para tu botillero: de quién, con qué, desde dónde, cómo de bueno, dónde bota y dónde estaba el otro en ese momento. lecturaPartido.js)
+      if (serve || !this.tantoG) this.tantoG = [];
+      if (this.tantoG.length < 80) this.tantoG.push({ s: mio ? 'you' : 'rival', id: who, k: serve ? 'saque' : familia(real.kind), aire: !!o.volea, q: Math.round(q * 100) / 100, x: r1(p.x), z: r1(p.z), bx: fb ? r1(fb.x) : null, bz: fb ? r1(fb.z) : null, ox: r1(o1?.x ?? 0), oz: r1(o1?.z ?? 0), t: o.timing != null && Math.abs(o.timing) > this.tol * 0.35 && q < 0.75 ? Math.sign(o.timing) : 0 }); }
     const pl = this.players[who], sd = this.side(who); pl.act = 'hit'; pl.actT = 0; pl.swing = 0; pl.cool = 0.3;
     if (serve) pl.inercia = { t: 0, v: SAQUE_INERCIA_V, v0: Math.hypot(pl.vx || 0, pl.vz || 0) };   // (v0: la que lleva al pegar; en marcha, sigue con ella)
     // energía: la cortada gasta, y más cuantas más seguidas (pl.racha); el peloteo normal la devuelve y enfría la racha (a
@@ -1448,6 +1453,8 @@ export class PelotaGame {
       } else { const L = this.stats.por[this.other(winner)]; L.fallos++; L.faltas[call] = (L.faltas[call] || 0) + 1; }
     }
     this.cab.rival?.tanto(winner === 'rival' ? 'rival' : 'you', R, call === 'bote', this.score);
+    if (R && this.mode === 'match') { (this.leido ||= []).push({ w: winner, call, saca: this.server, g: this.tantoG || [], alAire: this.stats.alAire - (this.alAire0 || 0) }); this.alAire0 = this.stats.alAire; }   // (cada tanto entero, para tu botillero: lecturaPartido.js)
+    this.tantoG = null;
     if (winner !== 'you' && this.superOn()) this.emo = Math.max(0, this.emo - SUPER.pierde);   // (el súper golpe: perder un tanto baja la emoción)
     this.phase = 'point'; this.phaseT = 0;
     if (this.mode === 'rally') {

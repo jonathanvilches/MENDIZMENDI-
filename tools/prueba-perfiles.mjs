@@ -32,6 +32,7 @@ for (const [nom, vw, vh, dedo] of [['ordenador', 1280, 720, false], ['móvil', 8
       for (const e of raiz.querySelectorAll('.pfh-bt, .pfh-in')) { const c = e.getBoundingClientRect(); if (c.height < 43.5) m.push(`«${(e.textContent || e.placeholder || '').trim().slice(0, 18)}» mide ${c.height.toFixed(0)} px de alto`); if (c.left < -0.5 || c.right > W + 0.5) m.push(`«${(e.textContent || '').trim().slice(0, 18)}» se sale de lado`); }
       for (const e of raiz.querySelectorAll('.pfh-q b')) { const c = e.getBoundingClientRect(), f = e.closest('li').getBoundingClientRect(); if (getComputedStyle(e).overflowY !== 'visible' && e.scrollHeight > e.clientHeight + 2) m.push(`el nombre «${e.textContent}» queda cortado de alto`); if (c.top < f.top - 0.5 || c.bottom > f.bottom + 0.5 || c.right > W + 0.5) m.push(`el nombre «${e.textContent}» se sale de su fila`); }
       const cab = raiz.querySelector('.pt-cab, header, .pt-atras')?.getBoundingClientRect(); if (cab && (cab.top < -1 || cab.bottom > H)) m.push('la cabecera no se ve entera');
+      { const f = raiz.closest('.lg-root'); if (f) { f.scrollTop = 300; if (f.scrollTop > 0) m.push(`la pantalla entera se desplaza ${f.scrollTop} px al enfocar algo, y se lleva la cabecera`); f.scrollTop = 0; } }
       return m; }); for (const t of r) falla(`F7 (${donde}): ${t}`); };
   await p.goto(URL + '/?app=pilota', { timeout: 300000 }); await portada();
   // F1

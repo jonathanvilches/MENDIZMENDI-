@@ -31,7 +31,7 @@ await click('.pel-tour [data-t="end"]');
 const back = await p.evaluate(() => !!document.querySelector('.pel-panel [data-pel-go]') && !document.querySelector('.pel-tour'));
 // jugando al fondo: la cámara detrás del rebote, que se ve a través
 await click('.pel-panel [data-pel-go]');
-const deep = await p.evaluate(() => { const m = window.__game.pelotaMatch, g = m.game; g.autoplay = true; g.players.you.z = 30; for (let k = 0; k < 60; k++) { g.players.you.z = 30; m.update(1 / 30); } return { rebote: +m.court.rebFade.toFixed(2) }; });
+const deep = await p.evaluate(() => { const m = window.__game.pelotaMatch, g = m.game; g.autoplay = true; g.players.you.z = 30; for (let k = 0; k < 60; k++) { g.players.you.z = 30; m.update(1 / 30); } return { rebote: m.court.rebQuitado ? 'fuera' : 'puesto' }; });
 await p.screenshot({ path: `${out}/${lang}-jugando-al-fondo.png` });
 console.log(JSON.stringify({ res, vuelveAlPanel: back, deep }), errs.length ? errs.slice(0, 3) : 'sin errores');
 await b.close();

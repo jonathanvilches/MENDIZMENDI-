@@ -45,7 +45,7 @@ import { enCss } from '../util/tele.js';
 import { afinaFotos } from '../util/nitidez.js';
 import { minstd } from '../util/math.js';
 import { archivaEdicion } from './rankingPelota.js';
-import { ESCALONES, PUERTAS, EMPRESAS, empresaDe, sorteo, puerta, estadoCircuito, cierre, frontonesDe, sedesTorneo, sedeCircuito } from './circuito.js';
+import { ESCALONES, PUERTAS, EMPRESAS, PAREJAS_SEGUNDA, tuEmpresa, empresaDe, sorteo, puerta, estadoCircuito, cierre, frontonesDe, sedesTorneo, sedeCircuito } from './circuito.js';
 import { arqDe, ARQ_REF } from '../data/frontonArq.js';
 import { fotoFronton, canchaImg, canchaFoto } from '../ui/frontonFotos.js';
 import { fondoSuave } from '../ui/fondoSuave.js';
@@ -294,7 +294,10 @@ export function torneo(you, ctx, fresh = false, kind = 'mano') {
   // (un torneo guardado con menos sedes que las de ahora, de cuando eran cuatro pueblos: con las de ahora, así cada partido
   // sigue yendo a un frontón distinto; antes repetía el cubierto del mismo pueblo)
   if (T && ctx.towns?.length > (T.venues?.length || 0)) T.venues = ctx.towns;
-  const rehacer = !!T && !T.fmt && !T.past?.length && !T.done;
+  // (el de Parejas, abierto desde el primer día: mientras eres de segunda, rivales de tu altura —de los flojos y los medios; los fuertes, según lo vas ganando— y
+  // los puntos de un Abierto de Comarca; circuito.js, PAREJAS_SEGUNDA. El que se sorteó cuando estaba con candado, sin empezar, se sortea otra vez así)
+  const parSeg = kind === 'parejas' && !tuEmpresa();
+  const rehacer = !!T && !T.past?.length && !T.done && (!T.fmt || (kind === 'parejas' && !!T.vale !== parSeg));
   if (T?.done && fresh) archivaEdicion(T);   // (antes de dejar sitio al nuevo: lo de esta edición queda en el ranking)
   if (T && ((T.done && fresh) || rehacer)) T = null;
   if (!T) {
@@ -316,7 +319,7 @@ export function torneo(you, ctx, fresh = false, kind = 'mano') {
     // nivel de 1 (flojo) a 3 (fuerte): en cada edición, algo más difíciles
     // (y en los inventados, más o menos según cada uno: K.lv, los de promesas más flojos y los del acontecimiento del año,
     // casi todos de los fuertes)
-    const lvOf = () => Math.max(1, Math.min(3, 1 + Math.floor(r() * 2.2 + Math.min(ed - 1, 3) * 0.25 + (K.lv || 0))));
+    const lvOf = () => Math.max(1, Math.min(3, 1 + Math.floor(r() * 2.2 + Math.min(ed - 1, 3) * 0.25 + (parSeg ? -0.3 : K.lv || 0))));
     let players;
     if (kind === 'parejas') {
       // parejas del mismo pueblo: delantero y zaguero; la tuya, con tu compañero (de tu pueblo)
@@ -333,6 +336,7 @@ export function torneo(you, ctx, fresh = false, kind = 'mano') {
     const ant = pp.length ? { champ: pc ? (pc.you ? 'you' : pc.name) : null, rivals: [...new Set((prev.past || []).flatMap(R => R.matches || []).filter(m => pp[m.a]?.you || pp[m.b]?.you).map(m => pp[pp[m.a]?.you ? m.b : m.a]?.name).filter(Boolean))] } : null;
     T = { kind, fmt, comarca: ctx.comarca, comarcaName: ctx.comarcaName, venues: ctx.towns, edition: ed, txapelas, players, round: 0, matches: [], past: [], done: false, champion: null, ant };
     // (en el Circuito juegas siempre con tu pelotari: es su carrera)
+    if (parSeg) T.vale = PAREJAS_SEGUNDA;
     if (SC) Object.assign(T, { cat: SC.cat, vale: SC.vale, sedeId: SC.sede.id, sedes: SC.sedes, nombre: SC.nombre, lugar: SC.lugar, elegido: true });
     // (tú, el primero; los rivales, del más fuerte al más flojo)
     const order = [0, ...players.slice(1).map((p, i) => i + 1).sort((a, b) => fuerza(T, players[b]) - fuerza(T, players[a]))];
@@ -1963,7 +1967,7 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
       const ronda = `<span class="cp-ronda" role="img" aria-label="${isEU() ? (X.done ? 'Amaituta' : `${ri + 1}. txanda, ${n}tik`) : X.done ? 'Terminado' : `Ronda ${ri + 1} de ${n}`}">${plan.map((_, i) => `<i class="${i < ri ? 'ok' : i === ri && !X.done ? 'on' : ''}"></i>`).join('')}</span>`;
       if (X.done) { const c = X.players[X.champion]; return { fase: 'Nueva edición', contra: c?.you ? '¡La última txapela fue tuya!' : `Ganó ${esc(c?.pairs ? c.mates?.[0] : c?.name || '')}`, ronda }; }
       if (!m) return { fase: 'Fuera del cuadro', contra: 'Sigue la siguiente ronda', ronda };
-      { const quien = esc(m.pairs ? m.rival.mates[0] : m.rival.name); return { fase: esc(m.round), contra: isEU() ? `${norenAurka(quien)} aurka` : `contra ${quien}`, ronda }; }
+      { const quien = esc(m.pairs ? m.rival.mates.join(isEU() ? ' eta ' : ' y ') : m.rival.name); return {   /* (por parejas, los dos: antes, «contra Oihana», como si fuera uno solo) */ fase: esc(m.round), contra: isEU() ? `${norenAurka(quien)} aurka` : `contra ${quien}`, ronda }; }
     };
     // (con su fondo ilustrado de Higgsfield, FONDOS, debajo del pelotari; desde la noche del 16 de noviembre de 2026, otra vez
     // en las cartas grandes de las pestañas. El autor: «me gustan las imágenes que has puesto para los campeonatos, pero el
@@ -2025,9 +2029,12 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     let a0 = 'circuito'; const t0 = pestanaMenu; try { a0 = localStorage.getItem(CLAVE) || a0; } catch (e) { /* sin guardado */ }
     const esCamp = (it) => /^(torneo|t:)/.test(it.a), camps = items.filter(esCamp);
     const sigue = items.find(it => it.a === a0 && !it.lock && (esCamp(it) || it.a === 'circuito')) || items.find(it => it.a === 'circuito') || camps.find(it => !it.lock) || camps[0];
-    const modos = items.filter(it => !esCamp(it) && it !== sigue);
+    // (PAREJAS, CON SU BLOQUE EN «JUGAR» —29 dic 2026; el autor: «el campeonato de parejas debe estar accesible y se tiene que poder jugar en todo momento»—: al lado del
+    // partido libre, en la primera pantalla. El bloque es su mismo campeonato, el de la pestaña Campeonatos)
+    const par = items.find(it => it.a === 'torneoParejas'), modos = items.filter(it => !esCamp(it) && it !== sigue);
+    if (par && par !== sigue) modos.push({ ...par, tag: eu ? 'Txapelketa' : 'Campeonato' });
     // (cada modo, con su color: el del campeonato rosa, el frontón verde, tú azul, el nivel lila y la experiencia dorada)
-    const COLOR = { circuito: '#ff8a3d', libre: verdeDe('#b18cff'), rey: '#ffd36a', frontones: '#3fd39a', retos: '#ffc94d', entrenar: '#5ad1ff', camara: verdeDe('#b18cff'), pelotaris: '#5c8dff', camps: verdeDe('#ff4fc8') };
+    const COLOR = { circuito: '#ff8a3d', torneoParejas: '#ff9f6b', libre: verdeDe('#b18cff'), rey: '#ffd36a', frontones: '#3fd39a', retos: '#ffc94d', entrenar: '#5ad1ff', camara: verdeDe('#b18cff'), pelotaris: '#5c8dff', camps: verdeDe('#ff4fc8') };
     const fondo = (k, ar, grande) => { const u = (grande && FONDOS_M[k]) || FONDOS[k]; if (!u) return ''; const e = encuadre(k, ar); return `--foto:url('${u}')${e ? `;--fsz:${e.size};--fpos:${e.pos}` : ''}`; };
     const txa2 = (n) => n ? `<span class="pm-tx" role="img" aria-label="${n} ${n === 1 ? 'txapela' : 'txapelas'}">${iconSVG('txapela', 16, 'cp-txi')}<b>${n}</b></span>` : '';
     const dest = `<button type="button" class="pm-t pm-dest sel" data-a="${sigue.a}" data-f="${sigue.fondo || ''}" data-g="1"${nit(sigue.fondo, FONDOS_M[sigue.fondo] ? 1280 : 896)} style="--ir:${eu ? 148 : 130}px;${fondo(sigue.fondo, 0.74, true)}">
@@ -2048,7 +2055,7 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     // columnas y los bloques se quedaban pequeños. Ahora el mosaico nunca pasa de seis, en tres columnas: los cinco que más se juegan
     // y «Más juegos», que abre en su sitio otra pantalla con los demás —también Campeonatos—, en grande y en una fila. Con seis o
     // menos, como antes: todos, y si son cinco, Campeonatos para llenar la rejilla)
-    const PRIO = ['circuito', 'libre', 'amigo', 'dos', 'rey', 'retos', 'entrenar', 'pelotaris', 'frontones', 'camara'], pr = (it) => { const i = PRIO.indexOf(it.a); return i < 0 ? 99 : i; };
+    const PRIO = ['circuito', 'torneoParejas', 'libre', 'amigo', 'dos', 'rey', 'retos', 'entrenar', 'pelotaris', 'frontones', 'camara'], pr = (it) => { const i = PRIO.indexOf(it.a); return i < 0 ? 99 : i; };
     modos.sort((x, y) => pr(x) - pr(y));
     // (UN CARRUSEL DE PÁGINAS, NO UN BLOQUE CON LOS DEMÁS DENTRO —21 dic 2026, tarde; el autor: «La opción esa del bloque de más juegos no
     // me gusta nada, es un horror visual», «que sea un carrusel más que en un bloque los tres» y «no quiero que estén los 3 juegos dentro

@@ -78,7 +78,7 @@ didáctico, los emblemas y Salazar. En el repositorio va ya una copia hecha
 | `frontones.json`, `pelotaris.json`, `frontonArq.json`, `equipo.json` | Pelota: frontones reales, pelotaris, equipos, y la cancha de cada pueblo (`frontonArq`: el modelo real de cubierto que copia cada uno, `MODELOS` y `MODELO_TOWN`, con su arquitectura y sus colores) |
 | `frontonesMiticos.json` | Los frontones míticos que se comprarán (Ogueta, Astelena, Beti Jai…): sus colores, la grada (filas, fondo y subida), la banda y las cortinas, el marcador, lo que llevan pintado en las paredes con su tamaño en metros (`rotulos`) y el precio de su escalón (`ESCALONES`). La sala la monta `pelota/court.js` (`miticoSala`, `betiJai`) |
 | `estrellas.json` | Los 8 pelotaris estrella: cualidades, apodo, el cuerpo de la plantilla que llevan (`base`), su golpe, cómo se consiguen jugando (`logro`) y su precio. Si ya son tuyos lo dice `game/estrellas.js` |
-| `botilleroFrases.json` | Lo que dice el botillero en el descanso y cuando pierdes tantos seguidos, en castellano y euskera (`{o}`, `{lo}`, `{el}`, `{e}`: rival chico o chica; `{n}`: cuántas veces) |
+| `botilleroFrases.json` | Lo que dice el botillero en el descanso y antes del saque, en castellano y euskera. `LECTURA`: una entrada por cada cosa que lee del partido (`src/pelota/lecturaPartido.js`), con lo que pasa (`t`) y qué cambiar (`haz`, `mas`); `MOMENTOS`: tanto de partido, rachas, remontada… (`{o}`, `{lo}`, `{el}`, `{e}`: rival chico o chica; `{yo-o}`: tu pelotari; `{n}`, `{de}`, `{c}`: cuántas veces, de cuántas y en qué cuadro) |
 | `eu*.json`, `hitzak.json` | Los textos en euskera |
 
 En cada archivo, `funciones` lista las funciones que tenía el módulo (por ejemplo `levelById` en `levels.js`): son la

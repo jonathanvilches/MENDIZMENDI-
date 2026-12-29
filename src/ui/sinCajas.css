@@ -511,9 +511,13 @@ html:root body:not(#sc#sc) #hub .aj-card .btn + .btn { margin-top: var(--sp-b) !
 html:root body:not(#sc#sc) #hub .aj-card .hint { margin: var(--sp-g) 0 0 !important; }
 html:root body:not(#sc#sc) #hub .aj-card.pjugar .btn + .set-note { margin-top: var(--sp-i) !important; }
 
-/* ---------- 25) la charla del botillero en el descanso: solo los dos y la ventana de lo que dice, sin el marcador ni los
-   botones del partido encima (el autor, 26 nov: «no me gusta el plano de los botilleros dando el consejo») ---------- */
-html:root body:not(#sc#sc) .pel-root.charla > :not(.pel-panel) { visibility: hidden !important; }
+/* ---------- 25) el descanso: los dos hablando, la banda de abajo (pelota/bandaDescanso.js) y el marcador, donde se ve cómo recuperan la energía; nada más del
+   partido encima (el autor, 26 nov: «no me gusta el plano de los botilleros dando el consejo»; 29 dic: «no me gusta… cómo está compuesto ese diseño»). Lo
+   escondido, con !important: el punto de quién saca, que lleva su propio «visible», se veía suelto en mitad de la imagen ---------- */
+html:root body:not(#sc#sc) .pel-root.charla > :not(.pel-panel):not(.pel-top),
+html:root body:not(#sc#sc) .pel-root.charla > :not(.pel-panel):not(.pel-top) *,
+html:root body:not(#sc#sc) .pel-root.charla > .pel-top > :not(.pel-score),
+html:root body:not(#sc#sc) .pel-root.charla > .pel-top > :not(.pel-score) * { visibility: hidden !important; }
 
 /* ---------- 26) la elección de material, ordenada (el autor, 26 nov: «hay bloques cuando pone elige tu material que no
    está bien jerarquizado»). A lo ancho, en dos columnas (16: toda la pantalla). A la izquierda, quién elige (antetítulo),

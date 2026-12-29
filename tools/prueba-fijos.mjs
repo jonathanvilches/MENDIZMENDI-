@@ -49,12 +49,15 @@ await p.evaluate(() => {
   const apunta = (k, txt) => { D.c[k]++; if (D[k].length < 6) D[k].push(txt); };
   const tag = () => { const g = Ma.game; return `${g.phase}${Ma.cere ? ':' + Ma.cere.fase : ''}${Ma.desc ? ':descanso' : ''} t${(Ma.t || 0).toFixed(1)}`; };
   const r0 = R.render.bind(R);
-  R.render = (sc, cam) => { try { if (sc === G.scene && G.pelotaMatch === Ma && !Ma.replay) { D.n++; sc.updateMatrixWorld();
+  const miraF1 = (sc) => { sc.updateMatrixWorld();
     sc.traverse(o => { if ((o.name !== 'sombra-pie' && o.name !== 'sombra-cuerpo') || !o.visible || !o.figura || (o.material.opacity ?? 1) < 0.05) return;
       const F = o.figura; let ve = true, q = F, top = F; while (q) { if (!q.visible) ve = false; top = q; q = q.parent; } if (top !== sc) ve = false;
       const nom = F.parent?.name || F.parent?.parent?.name || '?'; if (!ve) { apunta('F1', `${tag()}: ${o.name} a la vista con su figura escondida (${nom})`); return; }
       o.getWorldPosition(W); let d = 1e9; F.traverse(x => { if (x.isBone && /(Foot|ToeBase|Hips)$/.test(x.name)) { x.getWorldPosition(V); d = Math.min(d, Math.hypot(V.x - W.x, V.z - W.z)); } });
-      if (d > 0.3) apunta('F1', `${tag()}: ${o.name} a ${d.toFixed(2)} m de su figura (${nom})`); }); } } catch (e) { apunta('F1', 'error midiendo: ' + String(e).slice(0, 80)); }
+      if (d > 0.3) apunta('F1', `${tag()}: ${o.name} a ${d.toFixed(2)} m de su figura (${nom})`); }); };
+  // (y en cada paso del descanso, se dibuje o no: el rival, que vuelve a verse en la misma imagen en que cambia de sitio, dejaba su sombra en la silla, y según cuándo cayera el dibujo se veía o no. 29 dic 2026)
+  const tick0 = G.pelotaTick; G.pelotaTick = function (dt) { const a = Ma.desc, d0 = !!a?.dentro, f0 = !!a?.fuera, r = tick0.apply(this, arguments), b = Ma.desc; try { if (G.pelotaMatch === Ma && b && (d0 !== !!b.dentro || f0 !== !!b.fuera)) { D.cambios = (D.cambios || 0) + 1; window.__rt.marcaRecolocar(G.scene, true); miraF1(G.scene); } } catch (e) { apunta('F1', 'error midiendo: ' + String(e).slice(0, 80)); } return r; };
+  R.render = (sc, cam) => { try { if (sc === G.scene && G.pelotaMatch === Ma && !Ma.replay) { D.n++; miraF1(sc); } } catch (e) { apunta('F1', 'error midiendo: ' + String(e).slice(0, 80)); }
     return r0(sc, cam); };
   const TIC = /^(Sopla|Seca|Tacos|Suelta)/;
   for (const who of ['you', 'rival']) { const side = Ma.o[who], a0 = side.animate;
@@ -168,6 +171,7 @@ for (let i = 0; i < 40; i++) { await p.waitForTimeout(1000); if (i === 6) await 
   if (i > 9) { const r = await p.evaluate(() => { const e = document.querySelector('#dialog'); if (!e) return null; const c = getComputedStyle(e), q = e.getBoundingClientRect(); return c.display !== 'none' && c.visibility === 'visible' && q.width > 10 ? [q.x + q.width / 2, q.y + q.height / 2] : null; }); if (r) await p.mouse.click(r[0], r[1]); }
   const f = await fase(); if (f[0] !== 'descanso' && i > 5) break; }
 await p.waitForTimeout(3000); await lee('descanso');
+if ((await p.evaluate(() => window.__fijos.cambios || 0)) < 2) M('F1: no se ha mirado la entrada y la salida del descanso');
 // 3) más juego y el final de verdad, ganando: la mano y el resultado
 await p.evaluate(() => { const g = window.__game.pelotaMatch.game; g.autoplay = true; }); await corre(20); await p.waitForTimeout(4000);
 await p.evaluate(() => { const g = window.__game.pelotaMatch.game; g.score.you = g.target - 1; g.score.rival = 2;

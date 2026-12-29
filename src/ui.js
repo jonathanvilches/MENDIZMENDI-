@@ -444,7 +444,7 @@ export class UI {
   dialog(lines) {
     return new Promise(resolve => {
       this.closeModal();
-      const d = el(`<div id="dialog" class="glass"><div class="face"></div><div class="body"><h3></h3><p></p><div class="choices"></div><div class="next">${this.input.touch ? 'Toca para seguir' : 'E / Espacio / clic'} <b>›</b></div></div></div>`);
+      const d = el(`<div id="dialog" class="glass"><div class="face"></div><div class="body"><h3></h3><h4 hidden></h4><p></p><div class="choices"></div><div class="next">${this.input.touch ? 'Toca para seguir' : 'E / Espacio / clic'} <b>›</b></div></div></div>`);
       // (con el interfaz del pueblo escondido —el campeonato de pelota desde el menú— el diálogo va aparte: dentro no se
       // veía y el juego se quedaba esperando un toque sin nada en pantalla)
       const host = this.hud && this.hud.style.display !== 'none' ? this.hud : document.body;
@@ -464,6 +464,7 @@ export class UI {
           $('.face', d).innerHTML = L.img ? `<img class="retrato" src="${L.img}" alt="" draggable="false">` : rv ? `<img class="retrato" src="${rv}" alt="" draggable="false">` : L.look ? `<img class="ilus" src="${vecinoSrc(L.who, !!L.look.female)}" alt="" draggable="false">` : I(L.icon || 'talk', 64);
         }
         $('h3', d).textContent = L.who || '';
+        { const h = $('h4', d); h.textContent = L.tit || ''; h.hidden = !L.tit; }   // (tit: un titular encima de lo que dice, como el del botillero en el descanso: qué está pasando, y debajo qué cambiar)
         // (en euskera se escribe ya traducido: si no, se veía el castellano letra a letra y cambiaba al final; al
         // acabar se deja el original para que el traductor lo apunte y el botón «Itzuli» pueda enseñarlo)
         full = L.text || ''; shown = tr(full); let k = 0;

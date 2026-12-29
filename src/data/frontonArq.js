@@ -229,11 +229,11 @@ const MODELO_COMARCA = { bidasoa: 'igantzi', pirineo: 'isaba', 'larraun-leitzald
 export const arqDe = (def = {}) => MODELO_TOWN[def.id] || MODELO_COMARCA[def.comarca] || 'navarra-arena';
 /** Los colores de la cancha de cada modelo. */
 export const ARQ_LOOK = Object.fromEntries(Object.entries(MODELOS).map(([k, m]) => [k, m.look]));
-// (HERRI PILOTA, 29 dic 2026: el cubierto de cada pueblo toma la forma y los colores de un frontón de verdad, pero no lo que lleva ESCRITO: el de Etxalar
+// (29 dic 2026, y desde el mismo día también en Herriz Herri: el cubierto de cada pueblo toma la forma y los colores de un frontón de verdad, pero no lo que lleva ESCRITO: el de Etxalar
 // decía «EDERRENA PILOTALEKUA», el de Leitza «ZIORDIKO UDALA» y el de Olite «BIDAURRETA». Si no es el suyo, fuera sus letreros, sus escudos y su placa, y en
 // la pared, el escudo y el nombre del pueblo con la letra de aquel; en una pared clara, el nombre en oscuro, que en blanco no se leía: Artajona)
-if (PILOTA) MODELO_TOWN['amaiur-maya-del-baztan'] = 'arraioz';   // (el de Irurita, con su foto, es de piedra casi negra y al aire libre: Amaiur, como el cubierto de Arraioz, también de Baztan)
-const esSuyo = (def, k) => !PILOTA || !def?.id || k === 'navarra-arena' || String(def.id).startsWith(k);
+if (PILOTA) MODELO_TOWN['amaiur-maya-del-baztan'] = 'arraioz';   // (solo en Herri Pilota, donde el de Irurita, con su foto, es de piedra casi negra y al aire libre: Amaiur, como el cubierto de Arraioz, también de Baztan)
+const esSuyo = (def, k) => !def?.id || k === 'navarra-arena' || String(def.id).startsWith(k);
 const luzDe = (h) => { const c = String(h).replace('#', ''), v = (i) => { const x = parseInt(c.length === 3 ? c[i] + c[i] : c.slice(i * 2, i * 2 + 2), 16) / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * v(0) + 0.7152 * v(1) + 0.0722 * v(2); };
 export const contrasteDe = (a, b) => { const x = luzDe(a), y = luzDe(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 export const LETRA_CLARA = '#fbf8f0', LETRA_OSCURA = '#2a2620';

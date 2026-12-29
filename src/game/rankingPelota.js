@@ -72,9 +72,16 @@ export function rankingPelota(tuNombre = 'Tú') {
   const todos = new Map(), por = new Map(); let txapelas = 0, campeonatos = 0;
   const suma = (comp, filas) => {
     if (!por.has(comp)) por.set(comp, new Map());
-    for (const f of filas) for (const M of [todos, por.get(comp)]) {
-      let r = M.get(f.id); if (!r) M.set(f.id, r = { name: f.you ? tuNombre : f.name, town: f.town, you: f.you, g: 0, p: 0, tf: 0, tc: 0, pts: 0 });
+    const mete = (M, id, f, name, town) => {
+      let r = M.get(id); if (!r) M.set(id, r = { name, town, you: f.you, g: 0, p: 0, tf: 0, tc: 0, pts: 0 });
       r.g += f.g; r.p += f.p; r.tf += f.tf; r.tc += f.tc; r.pts += f.pts;
+    };
+    for (const f of filas) {
+      const name = f.you ? tuNombre : f.name; mete(por.get(comp), f.id, f, name, f.town);
+      // (UNA PAREJA NO ES UN PELOTARI —29 dic 2026, al abrir el de Parejas desde el primer día—: «Ane · Unai» entraba en el escalafón, que es de uno en uno, como si
+      // fuera una persona más, y te quitaba el puesto. Lo que sacan los dos se apunta a cada uno, con su pueblo de siempre)
+      if (comp === 'parejas' && !f.you) for (const n of String(f.name).split(' · ')) { const t = fichaDe(n)?.town || f.town; mete(todos, `${n}|${t}`, f, n, t); }
+      else mete(todos, f.id, f, name, f.town);
     }
   };
   // (EL ESCALAFÓN, 30 nov 2026: el ranking ya no empieza vacío. Están todos desde el primer día, cada uno con los puntos de

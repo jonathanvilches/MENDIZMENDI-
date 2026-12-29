@@ -240,18 +240,15 @@ async function makeBotilleros(G, C, pairs) {
   for (const [lado, B, s] of [['you', tuyo, -1], ['rival', suyo, 1]]) {
     const nombre = PILOTA_APP && B.meshy && BOTILLEROS_NUEVOS.includes(B.meshy) ? B.meshy : B.persona, nuevo = nombre !== B.persona;
     const r = new GlbRig(await loadMeshy(nombre, true), nombre); r.char.vary = true; r.caracter = caracterDe(nombre);   // (de pie, su quieto y su hablar, cada uno desde su punto)
-    // (de pie, en negro: al lado de su silla, por fuera y un paso por delante; de ahí va derecho hasta delante de su
-    // pelotari, a más de medio metro de la esquina de su silla y sin cruzarse con nadie)
     const p = S.pie[lado], pel = S[lado], b = S.bot[lado];
-    const sale = { x: b.x - (pairs ? 0.75 : 0.45), z: Math.max(0.8, Math.min(COURT.L - 0.6, b.z + s * 0.75)) };
-    r.sale = g.localToWorld(new THREE.Vector3(sale.x, 0, sale.z)); r.pie = g.localToWorld(new THREE.Vector3(p.x, 0, p.z));
+    r.pie = g.localToWorld(new THREE.Vector3(p.x, 0, p.z));
     r.yawMira = yaw + Math.atan2(pel.x - p.x, pel.z - p.z);
     // (para la charla entre tantos, charlaBotillero: dónde se levanta —delante de su silla, de cara a la cancha— y si hay
     // contracancha donde esperar a su pelotari junto a la raya sin pisar la cancha; por parejas, no)
     r.bz = b.z; r.conRaya = !pairs && (C.contra ?? 2.6) >= 1.2; r.yawSilla = yaw + MIRA_SENTADO;
     r.silla = g.localToWorld(new THREE.Vector3(b.x - 0.32, 0, b.z));
     r.obj.name = 'botillero-' + lado; r.obj.userData.modelo = nombre; r.modelo = nombre; r.datos = B; r.lado = lado;
-    r.obj.position.copy(r.sale); r.obj.visible = false; r.viene = false;
+    r.obj.position.copy(r.pie); r.obj.visible = false; r.viene = false;
     // (sus materiales, solo suyos: al levantarse y al sentarse se funde con su figura sentada, y la de la grada no debe notarlo)
     r.obj.traverse(o => { if (o.isMesh && o.material) o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone(); });
     G.scene.add(r.obj);
@@ -1025,19 +1022,13 @@ function mueveBotillero(a, D, dt, bola, M) {
   if (a.charla) { if (D) { if (M?.charla) M.charla.suelta = true; finCharla(a); } else return charlaBotillero(a, dt, bola, M); }
   if (a.sentado) { a.sentado.visible = !aqui; if (!aqui) { sigueBola(a.sentado, bola, dt); vivoSentado(a, dt, bola); } }
   if (!aqui) { a.viene = false; u.llegado = false; o.visible = false; return; }
-  if (!a.viene) { a.viene = true; a.espera = DESC.fundido.negro; u.llegado = false; o.position.copy(a.sale); o.rotation.y = Math.atan2(a.pie.x - a.sale.x, a.pie.z - a.sale.z); o.visible = true; }
-  if (a.espera > 0) { a.espera -= dt; a.update(dt, 0, true, 0); return; }
-  const dx = a.pie.x - o.position.x, dz = a.pie.z - o.position.z, d = Math.hypot(dx, dz);
-  let v = 0, hacia = a.yawMira;
-  if (!u.llegado && d > 0.02) {   // (los dos últimos palmos, más despacio, como quien llega)
-    hacia = Math.atan2(dx, dz); v = pasoBot(d, giroCorto(hacia - o.rotation.y)); const k = Math.min(1, v * dt / d);
-    o.position.x += dx * k; o.position.z += dz * k;
-  } else if (!u.llegado) { o.position.x = a.pie.x; o.position.z = a.pie.z; }
-  o.rotation.y = giraMuelle(a, o.rotation.y, hacia, dt, v > 0.2 ? 4 : 3.2, v > 0.2 ? GIRO_BOT : GIRO_BOT_QUIETO);
-  if (!u.llegado && d <= 0.02 && Math.abs(giroCorto(a.yawMira - o.rotation.y)) < 0.05 && Math.abs(a.yawV || 0) < 0.2) { u.llegado = true; a.hablaHasta = 6; }
+  // (YA EN SU SITIO, DE CARA A SU PELOTARI —29 dic 2026; el autor: «no me gusta… cómo está compuesto ese diseño»—: la pantalla se abría con él entrando de espaldas a la
+  // cámara y tapando a tu pelotari hasta que llegaba, dos segundos y medio. Como los dos sentados desde el 25 de noviembre —«sin verlos andar»—, aparece de pie delante)
+  if (!a.viene) { a.viene = true; u.llegado = true; a.hablaHasta = 6; a.yawV = 0; o.position.copy(a.pie); o.rotation.y = a.yawMira; }
+  o.visible = D?.oculto !== a.lado;   // (mientras hablan los tuyos, los del otro lado no están: match.js, ocultaRival)
   // (el botillero nuevo, al llegar, le habla con las manos unos segundos —su «Talk with Right Hand Open» de Meshy— y luego se queda escuchando)
   if (u.llegado && a.sentadoRig && (a.hablaHasta > 0 || a.consejo)) { a.hablaHasta -= dt; hablaBotillero(a, dt); }
-  a.update(dt, v, true, a.yawV || 0);
+  a.update(dt, 0, true, 0);
 }
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // (LA PLACA DEL BOTILLERO, UNA SOLA PARA SUS DOS SITIOS —24 dic 2026; el autor: «Cuando hacemos descanso y hablamos con el botillero, la burbuja de la
@@ -1048,20 +1039,24 @@ const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 // Lo vigila tools/prueba-botones.mjs: con el consejo abierto, sin esquinas redondas, con el fondo de la placa y la foto en su franja)
 function estiloBotillero() {
   if (document.getElementById('bot-dice-css')) return;
+  // (EL BLOQUE DE LA FOTO, CON LA MISMA INCLINACIÓN MIDA LO QUE MIDA —29 dic 2026; el autor: «cuidado, que la imagen del botillero, depende del responsive, no cuadra
+  // bien»—: se inclinaba entero, 14°, y cuanto más alta la burbuja —más renglones, pantalla estrecha— más se iba hacia la derecha: la foto pisaba las primeras letras y, en
+  // una ventana estrecha del ordenador, quedaba suelta en mitad de una franja. Ahora son dos esquinas cortadas siempre a la misma distancia, --bi. Y la burbuja, tan ancha
+  // como haga falta para que el texto quepa en tres o cuatro renglones. tools/prueba-descanso.mjs, D4 y D7)
   document.head.appendChild(Object.assign(document.createElement('style'), { id: 'bot-dice-css', textContent: `
-.bot-dice,html:root #dialog.bot{min-height:58px;box-sizing:border-box;padding:7px 14px 7px calc(var(--bf) + 24px);--bf:58px;border-radius:0!important;background:rgba(10,4,26,.92)!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:0 6px 18px rgba(0,0,0,.35)!important;
+.bot-dice,html:root #dialog.bot{min-height:58px;box-sizing:border-box;padding:7px 14px 7px calc(var(--bf) + 13px);--bf:74px;--bi:15px;border-radius:0!important;background:rgba(10,4,26,.92)!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:0 6px 18px rgba(0,0,0,.35)!important;
   color:#fff;font-weight:600;font-size:13px;line-height:1.3}   /* (la letra, por partes: «font: 600 14px/1.3 inherit» no vale y se quedaba la heredada, de 16) */
-.bot-dice{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:30;display:flex;flex-direction:column;justify-content:center;max-width:min(340px,40vw);pointer-events:none;opacity:0;transform:translate(-50%,8px);transition:opacity .25s,transform .25s}
+.bot-dice{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:30;display:flex;flex-direction:column;justify-content:center;width:max-content;max-width:min(340px,calc(100vw - 24px));pointer-events:none;opacity:0;transform:translate(-50%,8px);transition:opacity .25s,transform .25s}
 .bot-dice.on{opacity:1;transform:translate(-50%,0)}
-.bot-dice i,html:root #dialog.bot .face{position:absolute;left:0;top:0;bottom:0;width:var(--bf);height:auto;flex:none;display:block;border-radius:0;overflow:hidden;box-shadow:none;background:linear-gradient(180deg,color-mix(in srgb,var(--bc,#ff2bd6) 78%,#fff),var(--bc,#ff2bd6));transform:skewX(-14deg);transform-origin:0 100%}
-.bot-dice i img,html:root #dialog.bot .face img{position:absolute;left:50%;top:auto;bottom:0;height:98%;width:auto;aspect-ratio:1;max-width:none;object-fit:fill;transform-origin:50% 100%;transform:translateX(-50%) skewX(14deg)}
+.bot-dice i,html:root #dialog.bot .face{position:absolute;left:0;top:0;bottom:0;width:var(--bf);height:auto;flex:none;display:block;border-radius:0;overflow:hidden;box-shadow:none;background:linear-gradient(180deg,color-mix(in srgb,var(--bc,#ff2bd6) 78%,#fff),var(--bc,#ff2bd6));clip-path:polygon(var(--bi) 0,100% 0,calc(100% - var(--bi)) 100%,0 100%)}
+.bot-dice i img,html:root #dialog.bot .face img{position:absolute;left:50%;top:auto;bottom:0;height:98%;width:auto;aspect-ratio:1;max-width:none;object-fit:fill;transform:translateX(-50%)}
 .bot-dice b,html:root #dialog.bot h3{display:block;margin:0;font:800 11px/1.2 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.08em;text-transform:uppercase;color:color-mix(in srgb,var(--bc,#ff7ad9) 55%,#fff)}
 .bot-dice p,html:root #dialog.bot p{margin:2px 0 0;min-height:0;font-size:inherit;font-weight:inherit;line-height:inherit}
-@media (hover:hover) and (pointer:fine){.bot-dice,html:root #dialog.bot{min-height:70px;font-size:14px;--bf:70px}.bot-dice b,html:root #dialog.bot h3{font-size:12px}}
-body.textos-grandes :is(.bot-dice,#dialog.bot){font-size:16px}body.textos-grandes :is(.bot-dice b,#dialog.bot h3){font-size:13px}
+@media (hover:hover) and (pointer:fine){.bot-dice,html:root #dialog.bot{min-height:clamp(70px,4.2vw,90px);font-size:clamp(14px,.86vw,19px);--bf:clamp(88px,5.2vw,112px);--bi:clamp(18px,1.06vw,23px)}.bot-dice b,html:root #dialog.bot h3{font-size:clamp(12px,.7vw,15px)}}
+body.textos-grandes :is(.bot-dice,#dialog.bot){font-size:max(16px,1vw)}body.textos-grandes :is(.bot-dice b,#dialog.bot h3){font-size:max(13px,.8vw)}
 body.alto-contraste :is(.bot-dice,#dialog.bot){background:#1d0a45!important}
 @media (max-height:420px){.bot-dice{bottom:calc(env(safe-area-inset-bottom) + 10px)}}
-@media (hover:hover) and (pointer:fine){.bot-dice{left:auto;right:max(16px,env(safe-area-inset-right));bottom:auto;top:calc(env(safe-area-inset-top) + 136px);max-width:min(340px,30vw);transform:translateX(8px)}.bot-dice.on{transform:none}}
+@media (hover:hover) and (pointer:fine){.bot-dice{left:auto;right:max(16px,env(safe-area-inset-right));bottom:auto;top:calc(env(safe-area-inset-top) + 136px);max-width:min(clamp(360px,20vw,460px),calc(100vw - 32px));transform:translateX(8px)}.bot-dice.on{transform:none}}
 html:root #dialog.bot{display:block;gap:0;width:max-content;min-width:min(300px,calc(100vw - 32px));max-width:min(440px,calc(100vw - 32px));overflow:hidden;backdrop-filter:none;-webkit-backdrop-filter:none}
 html:root #dialog.bot .body{display:block}html:root #dialog.bot .choices:empty{display:none}
 html:root #dialog.bot .next{float:none;display:block;margin-top:5px;text-align:right;font:700 10px/1.2 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.72)}
@@ -1070,8 +1065,8 @@ html:root #dialog.bot .next b{color:color-mix(in srgb,var(--bc,#ff7ad9) 55%,#fff
 /** La charla del descanso —la ventana que abre G.ui.dialog—, con la placa del botillero: estiloBotillero */
 function placaCharla(B) {
   const d = document.getElementById('dialog'); if (!d) return;
-  estiloBotillero(); d.classList.add('bot'); d.style.setProperty('--bc', B.camiseta);
-  const im = d.querySelector('.face img'); if (im) encajaBusto(im, { cabe: 0.7, aire: 0.1, giro: 14 });   // (la cabeza, centrada y con el mismo aire que en la burbuja: ui/caraAro.js)
+  estiloBotillero(); d.classList.add('bot', 'desc'); d.style.setProperty('--bc', B.camiseta);   // (desc: dentro de la banda del descanso, pelota/bandaDescanso.js)
+  const im = d.querySelector('.face img'); if (im) encajaBusto(im, { cabe: 0.7, aire: 0.1 });   // (la cabeza, centrada y con el mismo aire que en la burbuja: ui/caraAro.js)
 }
 // (la burbuja de tu botillero: su cara, su nombre y lo que te dice; no para el juego. En el móvil, abajo en el centro, entre el
 // mando y los botones; en el ordenador, donde abajo va la barra de las teclas, a la derecha, bajo el marcador y encima de la
@@ -1080,7 +1075,7 @@ function placaCharla(B) {
 // (Y SOLO CUANDO NO SE JUEGA. El autor, 8 dic 2026: «los mensajes no pueden interrumpir la visión del juego… que aparezcan en
 // algún momento en el que no se está jugando, alguna pausa». vivo(): si se está jugando —el saque o el tanto—. Si llega en
 // pleno juego, espera a la pausa siguiente (si en 12 s no la hay, no sale); y si estando a la vista empieza el saque, se va)
-function burbujaBotillero(B, texto, vivo = () => false) {
+export function burbujaBotillero(B, texto, vivo = () => false) {
   if (vivo()) { const t1 = performance.now(), esp = setInterval(() => { if (!vivo()) { clearInterval(esp); burbujaBotillero(B, texto, vivo); } else if (performance.now() - t1 > 12000) clearInterval(esp); }, 200); return; }
   // (COMO LOS RÓTULOS DEL PARTIDO, Y PEQUEÑA —23 dic 2026; el autor: «La burbuja de texto es demasiado grande y no va con el diseño actual»—: era una tarjeta
   // redondeada, con degradado, un retrato redondo de 46 px y letra de 14; ahora, la misma placa oscura de borde fino de los comentarios —pelota/hud.js,
@@ -1092,15 +1087,15 @@ function burbujaBotillero(B, texto, vivo = () => false) {
   document.querySelector('.bot-dice')?.remove();
   const el = document.createElement('div'); el.className = 'bot-dice'; el.style.setProperty('--bc', B.camiseta);
   el.innerHTML = `<i><img alt="" src="${retratoBotillero(B)}"></i><b>${esc(B.nombre)} · ${isEU() ? 'botileroa' : B.girl ? 'botillera' : 'botillero'}</b><p>${esc(texto)}</p>`;
-  document.body.appendChild(el); encajaBusto(el.querySelector('i img'), { cabe: 0.7, aire: 0.1, giro: 14 });   // (la cabeza, centrada y con el mismo aire en todos: ui/caraAro.js)
+  document.body.appendChild(el); encajaBusto(el.querySelector('i img'), { cabe: 0.7, aire: 0.1 });   // (la cabeza, centrada y con el mismo aire en todos: ui/caraAro.js)
   // (QUE NO PISE LOS BOTONES —23 dic 2026; el autor, con la captura del iPhone: «La burbuja de conversación se superpone»—: iba centrada abajo y, en
   // el móvil, su borde derecho quedaba debajo de DEJADA. Con los botones del partido a la vista, la burbuja se queda en el hueco que dejan:
   // centrada si cabe y, si no, arrimada a ellos con su margen; con los botones a la izquierda, lo mismo al otro lado. tools/prueba-botones.mjs, 1b)
   try { const bt = document.querySelector('.pel-root .pel-btns'), r = bt && !matchMedia('(hover:hover) and (pointer:fine)').matches ? bt.getBoundingClientRect() : null;
     if (r && r.width > 8 && r.height > 8) { const W = innerWidth, m = 12, der = r.left + r.width / 2 > W / 2, a = der ? m : r.right + m, b2 = der ? r.left - m : W - m, hueco = b2 - a;
-      if (hueco > 160) { el.style.maxWidth = Math.min(340, W * 0.4, hueco) + 'px'; const w = el.getBoundingClientRect().width, cx = Math.min(b2 - w / 2, Math.max(a + w / 2, W / 2)); el.style.left = cx + 'px'; }
+      if (hueco > 160) { el.style.maxWidth = Math.min(340, Math.max(300, W * 0.4), hueco) + 'px'; const w = el.getBoundingClientRect().width, cx = Math.min(b2 - w / 2, Math.max(a + w / 2, W / 2)); el.style.left = cx + 'px'; }
       // (y con el móvil de pie no queda hueco al lado —los cuatro botones y la palanca ocupan todo el ancho—: justo encima de lo que se ve de ellos (la zona donde vale la palanca sube hasta media pantalla), a lo ancho. Se quedaba debajo de CORTADA y DEJADA. 28 dic 2026)
-      else if (PILOTA_APP) { const st = document.querySelector('.pel-root .pel-stickhint')?.getBoundingClientRect(), alto = Math.min(r.top, st?.height ? st.top : r.top); el.style.width = 'max-content'; el.style.maxWidth = Math.min(340, W - 24) + 'px'; el.style.bottom = Math.round(innerHeight - alto + 12) + 'px'; } } } catch (e) { /* como estaba */ }
+      else { const st = document.querySelector('.pel-root .pel-stickhint')?.getBoundingClientRect(), alto = Math.min(r.top, st?.height ? st.top : r.top); el.style.width = 'max-content'; el.style.maxWidth = Math.min(340, W - 24) + 'px'; el.style.bottom = Math.round(innerHeight - alto + 12) + 'px'; } } } catch (e) { /* como estaba */ }
   void el.offsetWidth; el.classList.add('on');   // (sin esperar al fotograma: con el juego cargado, el siguiente puede tardar)
   const t0 = performance.now(), mira = setInterval(() => { if (!el.isConnected) return clearInterval(mira);
     if (vivo() || performance.now() - t0 > 4600) { clearInterval(mira); el.classList.remove('on'); setTimeout(() => el.remove(), 400); } }, 150);
@@ -2299,7 +2294,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       // la cara y se mueve igual)
       // (la galería del trinquete: bajo el tejadillo, de pie no se cabe; quien se levantaba a celebrar lo atravesaba con la cabeza y con el puño. 29 dic 2026)
       // (solo ella: la de la izquierda, a ras de cancha; en los balcones de arriba y en la grada de detrás del cristal no hay techo encima)
-      const _tb = new THREE.Vector3(), techoBajo = PILOTA_APP && C.tipo === 'trinquete' ? (s) => { const q = C.group.worldToLocal(_tb.set(s[0], s[1], s[2])); return q.x < -COURT.W / 2 && q.y < 1; } : null;
+      const _tb = new THREE.Vector3(), techoBajo = C.tipo === 'trinquete' ? (s) => { const q = C.group.worldToLocal(_tb.set(s[0], s[1], s[2])); return q.x < -COURT.W / 2 && q.y < 1; } : null;
       if (wsp.length && G.scene) { seated = sit ? crowdAnim(wsp2, SET_PUBLICO, ALTO_PUBLICO, { kc, km, asiento: C.asiento != null ? C.asiento - 0.02 : null, vecinos: wspF2, bajo: techoBajo }) : dePie ? crowdAnim(wsp2, SET_PUBLICO, ALTO_PUBLICO, { kc, km, pie: true }) : crowd3d(wsp2, SET_PUBLICO, ALTO_PUBLICO, { sit, all3d: true, figuras: true, kc }); G.scene.add(seated); window.__grada = seated;
         // (y el resto de la grada, con su retrato: en el mismo grupo, con el mismo reloj y las mismas celebraciones)
         if (wspF2.length) { const resto = crowd3d(wspF2, SET_PUBLICO, ALTO_PUBLICO, { sit, all3d: true, kc: 1, sentados: sit, cuadrillas: true, posturas: sit ? () => posturasRetrato(SET_PUBLICO, C.asiento != null ? (C.asiento - 0.02) / (ALTO_PUBLICO / 1.5) : null) : null }); seated.add(resto);
@@ -2472,10 +2467,11 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         if (e.type === 'call' && botis.length) try { reaccionaBotilleros(botis, e); } catch (er) { console.warn('botillero reacción', er); }
         // (el consejo del botillero en el descanso, en la ventana de conversación de los vecinos, con su retrato; mientras
         // se lee, el descanso espera, y al cerrarla vuelven al saque: match.js)
-        if (e.type === 'botillero' && G.ui?.dialog) { e.abre(); const B = botilleroTuyo(), img = retratoBotillero(B), yo = botis.find(b => b.lado === 'you'), fin = () => { if (yo) yo.consejo = false; e.fin(); }; if (yo) yo.consejo = true;   // (mientras se lee, él habla: hablaBotillero)
-          G.ui.dialog(e.lineas.map(text => ({ who: `${B.nombre} · ${isEU() ? e.quien : B.girl ? 'Tu botillera' : e.quien}`, img, icon: 'talk', text }))).then(fin, fin);
+        if (e.type === 'botillero' && G.ui?.dialog) { document.querySelector('.bot-dice')?.remove(); e.abre(); const B = botilleroTuyo(), img = retratoBotillero(B), yo = botis.find(b => b.lado === 'you'), fin = () => { if (yo) yo.consejo = false; e.fin(); }; if (yo) yo.consejo = true;   // (mientras se lee, él habla: hablaBotillero)
+          G.ui.dialog(e.lineas.map(({ tit, texto }) => ({ who: `${B.nombre} · ${isEU() ? e.quien : B.girl ? 'Tu botillera' : e.quien}`, img, icon: 'talk', tit, text: texto }))).then(fin, fin);
           if (!globalThis.__charlaVieja) placaCharla(B); }   // (la ventana ya está puesta: se viste con la placa del botillero)
-        if (e.type === 'botilleroDice') try { const vivo = () => { const g = match?.game; return !match?.active || !g || g.phase === 'rally' || g.phase === 'servePrep'; }, dice = () => burbujaBotillero(botilleroTuyo(), e.texto, vivo);
+        if (e.type === 'botilleroFin' && document.querySelector('#dialog.bot')) G.ui?._dlgCleanup?.();   // (el descanso ha acabado por otro lado: su ventana, con él)
+        if (e.type === 'botilleroDice') try { const vivo = () => { const g = match?.game; return !match?.active || !g || g.phase === 'rally' || g.phase === 'servePrep' || !!match.desc; }, dice = () => burbujaBotillero(botilleroTuyo(), e.texto, vivo);
           // (SIN PARAR EL JUEGO —22 dic 2026; el autor: «no quiero que hagas esa parada para hablar con el botillero. Solo habla con el botillero cuando
           // pedimos el descanso»—: antes se levantaba, iba hasta la raya y tu pelotari se desviaba a escucharle; ahora, su burbuja y nada más)
           dice(); } catch (er) { console.warn('botillero', er); } },

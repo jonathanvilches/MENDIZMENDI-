@@ -2241,8 +2241,11 @@ export class GlbChar {
   _ponSombras(dt) {
     let S = this._sp;
     if (!SOMBRA_PIES || QUALITY !== 'low') { if (S) this._quitaSombras(); return; }
-    let top = this.root; while (top.parent) top = top.parent;
+    let top = this.root, F = top; while (top.parent) { F = top; top = top.parent; }
     if (!top.isScene) { if (S?.m.length) this._quitaSombras(); return; }   // (la figura, fuera de la escena: sus sombras, también)
+    // (LA QUE ACABA DE VOLVER A VERSE, CON SU SITIO DE AHORA —29 dic 2026—: a lo escondido el motor no lo recoloca hasta que dibuja —engine/runtime.js, marcaRecolocar—, y
+    // preguntarle dónde está daba el sitio de antes: el rival, que vuelve del descanso en la misma imagen en que cambia de sitio, dejaba su sombra en la silla, a 11 m de él)
+    if (F.visible && !F.matrixWorldAutoUpdate) { F.matrixWorldAutoUpdate = true; F.updateMatrixWorld(true); }
     if (!S) {
       const B = {}; this.root.traverse(o => { if (o.isBone) for (const k of ['LeftFoot', 'LeftToeBase', 'RightFoot', 'RightToeBase', 'Hips']) if (!B[k] && o.name.endsWith(k)) B[k] = o; });
       if (!B.LeftFoot || !B.RightFoot) { this._sp = { m: [] }; return; }

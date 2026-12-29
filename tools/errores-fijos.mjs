@@ -50,6 +50,7 @@ const PRUEBAS = [
   ['tools/vuelo-fijo.mjs', [], /vuelo: todo correcto/, 'las cuentas de los golpes, de un salto por el aire: dan lo mismo que paso a paso y ningún fotograma carga con 20.000 (28 dic)'],
   ['tools/estilos-pesados.mjs', [], /estilos pesados: \[\]/, 'ninguna regla de estilo que haga repasar la página entera con cada tanto, rótulo o aviso: la imagen parada de 8 a 20 ms (28 dic)'],
   ['tools/sede-fija.mjs', [], /sedes: todo correcto/, 'el frontón de cada ronda de un campeonato, con su nombre y en la lista de los que se pueden elegir (28 dic)'],
+  ['tools/parejas-datos.mjs', [], /parejas: todo correcto/, 'el campeonato de Parejas, abierto desde el primer día, con rivales de tu altura y sin parejas en el escalafón, que es de uno en uno (29 dic)'],
   ['tools/tienda-fija.mjs', [], /Todo correcto/, 'la app de las tiendas a la par: leyendas inventadas, versión e identificador'],
   ['tools/verde-fijo.mjs', [], /verde: todo correcto/, 'Herri Pilota en verde: el enchufe puesto, el compilador en su sitio y ningún morado suelto (24 dic)'],
 ];

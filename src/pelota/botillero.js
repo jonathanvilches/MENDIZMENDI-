@@ -10,11 +10,11 @@
 //  - los botilleros que se pueden elegir, con su palmarés (BOTILLEROS, en botilleroRetrato.js): cada uno, una persona del
 //    público tal cual, sentada en su silla, que en el descanso llega andando hasta su pelotari (game/fronton.js);
 //  - la postura sentada de los pelotaris, encima de su animación (posturaSentado): ellos no traen la de sentarse;
-//  - el consejo del descanso (consejo) y las palabras cuando pierdes varios tantos seguidos (animoRacha).
+//  - lo que el rival te ha leído, dicho por tu botillero (leeTe). El consejo del descanso y el apunte de antes del saque, en botilleroDice.js.
 // match.js hace el fundido del descanso y sienta a los pelotaris; game/fronton.js pone a los botilleros.
-import { FR, RACHA, RACHA_POR, LEE, GOLPE_LEE } from '../data/botilleroFrases.js';
-import { gen, num, eligeF, gastado, porQuePierdes, apunte } from './botilleroDice.js';
-export { porQuePierdes, apunte };
+import { LEE, GOLPE_LEE } from '../data/botilleroFrases.js';
+import { eligeF, apunte, consejo } from './botilleroDice.js';
+export { apunte, consejo };
 import { COURT } from './rules.js';
 import { clave } from '../util/clave.js';
 
@@ -31,7 +31,7 @@ export const MIRA_SENTADO = -Math.PI / 2;
 // Idle» de Meshy de los botilleros se sienta a 43-44. La postura de los pelotaris, posturaSentado, se apoya en el asiento que haya)
 const PILOTA_APP = typeof window !== 'undefined' && (!!window.__PILOTA__ || new URLSearchParams(window.location?.search || '').get('app') === 'pilota');
 export const ASIENTO_Y = PILOTA_APP ? 0.44 : 0.31;
-export const DESC = { consejo: 1.2, fundido: { baja: 0.3, negro: 0.2, sube: 0.4 } };
+export const DESC = { fundido: { baja: 0.3, negro: 0.2, sube: 0.4 } };
 
 export { BOTILLEROS, botilleroDe } from './botilleroRetrato.js';   // (los datos, con sus retratos: el menú los lee sin cargar nada del partido)
 
@@ -251,93 +251,6 @@ export function posturaSentado(T, obj, w, fx, fz, o = {}) {
     }
   }
   u.silla.ult = H.position.clone();
-}
-// ---- el consejo del botillero ----
-// (sus palabras: cortas, de frontón, sin explicar la regla; en la ventana de conversación, como las charlas de los
-// vecinos. Y que vayan con el juego (el autor, 26 de noviembre de 2026: «que las conversaciones tengan sentido. Que vaya
-// con el juego»): primero lo que ha pasado de verdad en este partido (con qué te gana tantos el rival, dónde fallas tú,
-// qué le hace daño), y solo si aún no ha pasado nada, lo que sabe del rival por su ficha, y todo lo que dice el juego lo
-// cumple: la mano mala (game.js, calidad: al diestro le cuesta la pared; al zurdo, el ancho), el cansancio (corre menos y
-// llega tarde a las dejadas), su golpe estrella (el que más busca), la fuerza y las piernas. {o} {lo} {el}: chico o chica)
-// ({yo-o}: el de tu pelotari, que también puede ser chica —13 dic 2026, el autor: «que los comentarios… al jugador tengan sentido»—: antes, a
-// todas se les decía «Tranquilo» o «Estás cansado»)
-/** El consejo del botillero a tu pelotari, por lo que ha pasado en el partido. g: la partida (game.js); arq: el estilo
- *  del rival (rules.js, pelotariArq: { arq, zurdo, estrella }); chica: si el rival es chica; dichos: lo ya dicho en
- *  este partido (para no repetir); final: si es la final del campeonato (y entonces, al acabar, ánimo para la final: el
- *  autor, 25 de noviembre de 2026: «y que den ánimos, mucho ánimo para la final. Venga, que tú puedes, aguanta,
- *  resiste. Intenta meter la pelota en la mano»). Devuelve { quien, lineas: [dos o tres frases], bien }. */
-export function consejo(g, arq = {}, lang = 'es', chica = false, dichos = new Set(), final = false, yoChica = false) {
-  const L = FR[lang] || FR.es, elige = (c, a, ch, d) => eligeF(c, a, ch, d, yoChica);
-  const rv = g.players?.rival, yo = g.players?.you, por = g.stats?.por || {}, mio = por.you || {}, suyo = por.rival || {}, F = mio.faltas || {};
-  const enR = rv?.en ?? 1, enY = yo?.en ?? 1, dif = (g.score?.you ?? 0) - (g.score?.rival ?? 0);
-  const ag = g.qual?.rival?.agilidad ?? 3;   // (cuanta más agilidad, menos le cuesta su mano mala: game.js, calidad)
-  const N = (k) => num(k, lang);
-  // (lo que hace daño: tus tantos ganados, por cómo)
-  const tuyo = (mio.dejada || 0) >= 2 ? ['tuDejada', L.tuDejada] : (mio.cortada || 0) >= 2 ? ['tuCortada', L.tuCortada] : null;
-  // (vas bien: por delante en el marcador y sin fallar más de lo que aciertas. Que sigas así, y con qué; y una idea más)
-  if (dif >= 2 && (mio.fallos || 0) <= Math.max(2, mio.hechos || 0) && enY > 0.3) {
-    dichos.add('bien');
-    const l = [elige('bien', L.bien, chica, dichos), tuyo ? elige(tuyo[0], tuyo[1], chica, dichos) : enR < 0.45 ? elige('bienCansado', L.bienMas.cansado, chica, dichos) : elige('tactica', L.tactica, chica, dichos)];
-    if (final) l.push(L.final); else if (!tuyo && enR >= 0.45) l.push(elige('bienNada', L.bienMas.nada, chica, dichos));
-    return { quien: L.quien, bien: true, lineas: l };
-  }
-  const op = [];
-  // (fijo: lo que sabe por la ficha del rival o las ideas de siempre; si ya lo ha dicho casi todo hace poco, pesa menos
-  // y sale otra cosa)
-  const pon = (clave, peso, lista, fijo = false) => { if (!lista) return; const arr = Array.isArray(lista) ? lista : [lista];
-    op.push({ clave, peso: peso * (dichos.has(clave) ? 0.35 : 1) * (fijo ? 1 - 0.45 * gastado(clave, arr) : 1), arr }); };
-  // 1) lo que ha pasado en este partido: con qué te gana tantos el rival y dónde fallas tú (lo que más pesa)
-  const ev = (clave, k, f, base = 2.6) => { if (k >= 2) pon(clave, base + k * 0.3, (Array.isArray(f) ? f : [f]).map(t => t.replace(/\{n\}/g, N(k)))); };
-  ev('suDejada', suyo.dejada || 0, L.suDejada);
-  ev('suCortada', suyo.cortada || 0, L.suCortada);
-  ev('suSaque', suyo.saque || 0, L.suSaque);
-  ev('suAire', (suyo.aire || 0) + (suyo.volea || 0), L.suAire);
-  ev('suDos', suyo.dosparedes || 0, L.suDos);
-  { const otros = (suyo.hechos || 0) - (suyo.dejada || 0) - (suyo.cortada || 0) - (suyo.saque || 0) - (suyo.aire || 0) - (suyo.volea || 0) - (suyo.dosparedes || 0); ev('noLlegas', otros, L.noLlegas, 2.2); }
-  ev('tuChapa', F.chapa || 0, L.tuChapa, 2.8);
-  ev('tuLarga', (F.largo || 0) + (F.cuatro || 0), L.tuLarga, 2.7);
-  ev('tuFuera', (F.fuera || 0) + (F.lado || 0), L.tuFuera, 2.7);
-  ev('tuSaque', (F.falta || 0) + (F.pasa || 0) + (F.falta45 || 0) + (F.pasa45 || 0), L.tuSaque, 2.7);
-  if (tuyo) pon(tuyo[0], 1.9, tuyo[1]);
-  // 2) cómo está el partido: el cansancio de cada uno (la barra de energía) y el marcador
-  if (enR < 0.5) pon('cansado', 3 + (0.5 - enR) * 10, L.cansado);
-  if (enY < 0.35) pon('cansadoYo', 2.5, L.cansadoYo);
-  if ((mio.fallos || 0) >= 3 && (mio.fallos || 0) > (mio.hechos || 0)) pon('fallos', 2.2 + (mio.fallos || 0) * 0.1, L.fallos);
-  if (dif <= -3) pon('pierdes', 1.9, L.pierdes);
-  // 3) lo que sabe del rival por su ficha: su mano mala, su estilo y su golpe estrella
-  if (arq.zurdo) pon('zurdo', 1.5 + (5 - ag) * 0.25, L.zurdo, true); else pon('diestro', 1.0 + (5 - ag) * 0.25, L.diestro, true);
-  if (arq.arq === 'defensor') pon('defensor', 1.6, L.defensor, true);
-  if (arq.arq === 'rematador') pon('rematador', 1.6, L.rematador, true);
-  if (arq.arq === 'estratega') pon('estratega', 1.6, L.estratega, true);
-  if (arq.estrella && L.estrella[arq.estrella]) pon('estrella-' + arq.estrella, 1.7, L.estrella[arq.estrella], true);
-  // 4) ideas de cómo ganar el partido, con lo que se puede hacer en el juego (la segunda frase, casi siempre)
-  pon('tactica', 1.85, L.tactica, true);
-  pon('mano', 0.9, L.mano, true);
-  op.sort((a, b) => b.peso - a.peso);
-  // (el consejo más claro y, si hay otro que también pesa, el segundo; si no, una palabra de ánimo)
-  const [a, b] = op; dichos.add(a.clave);
-  const lineas = [elige(a.clave, a.arr, chica, dichos)];
-  // (dos ideas casi siempre: la segunda, otra cosa que pese algo, la ficha del rival o una idea de juego)
-  const dos = b && b.peso >= 1.5;
-  if (dos) { lineas.push(elige(b.clave, b.arr, chica, dichos)); dichos.add(b.clave); } else lineas.push(elige('animo', L.animo, chica, dichos));
-  // (y siempre una palabra de ánimo al final; en la final, la de la final)
-  if (final) lineas.push(L.final); else if (dos) lineas.push(elige('animo', L.animo, chica, dichos));
-  return { quien: L.quien, bien: false, lineas };
-}
-
-// ---- unas palabras cuando pierdes varios tantos seguidos ----
-// (el autor, 25 de noviembre de 2026: «si llevas unos cuantos tantos que estás perdiendo seguidos, el entrenador también te
-// dice unas palabras». Cortas, en una burbuja que no para el juego; {el}, el rival: chico o chica. Si esos tantos se han
-// perdido igual, eso es lo que te dice: con qué te los ha ganado o dónde has fallado)
-/** Lo que te dice tu botillero tras n tantos perdidos seguidos (vez: cuántas veces lo ha dicho ya en este partido;
- *  causas: por qué se han perdido, porQuePierdes, del más antiguo al último). */
-export function animoRacha(lang = 'es', vez = 0, chica = false, causas = [], yoChica = false) {
-  const P = RACHA_POR[lang] || RACHA_POR.es, ult = causas.slice(-3).filter(Boolean), cuenta = {};
-  for (const c of ult) cuenta[c] = (cuenta[c] || 0) + 1;
-  const [mas] = Object.entries(cuenta).sort((a, b) => b[1] - a[1]);
-  // (cada frase, de las que no ha dicho hace poco: elige, como el consejo del descanso)
-  if (mas && mas[1] >= 2 && P[mas[0]]) return eligeF('racha-' + mas[0], P[mas[0]], chica, new Set(), yoChica);
-  return eligeF('racha', RACHA[lang] || RACHA.es, chica, new Set(), yoChica);
 }
 /** Lo que el rival te ha leído (pelota/cabeza.js, lecturas: { que: 'saque'|'busca'|'plan', dato }), dicho por tu botillero
  *  en su bocadillo. null si no hay frase para eso */

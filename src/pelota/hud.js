@@ -784,6 +784,8 @@ body.alto-contraste .ps-emo{background:#160736}
 .pel-root .pel-mid{right:auto;left:50%;top:100%;height:17px;min-width:calc(var(--cw)*2);padding:0 6px;border-radius:0 0 6px 6px;background:#0c051e;box-shadow:none;font-size:11px;letter-spacing:.03em;transform:translateX(-50%);transition:opacity .2s}
 .pel-root:is(.peloteo,.calling,.repe) .pel-mid{opacity:0}
 .pel-autor{top:calc(100% + 12px)}
+/* (de pie, el botón de pedir descanso alargado con su mensaje pisaba el rótulo de quien ha hecho el tanto: mientras dura, el rótulo, debajo) */
+@media (orientation:portrait){.pel-autor{transition:margin-top .25s,visibility 0s .22s}.pel-autor.on{transition:margin-top .25s}.pel-root.avisa .pel-autor{margin-top:32px}}
 /* (EL MARCADOR DE LOS EJERCICIOS —28 dic 2026; el autor, entrenando: «no sale la imagen del pelotari en la circunferencia, el texto se sobresale»—. Era el de un partido con otros
    textos: en el lado del rival, su cara, su rosa y su punto de saque alrededor de «PELOTA» y de un «3/10» que no cabía en la casilla de una cifra; y debajo, «Dejadas · pelota 3 de 10»,
    lo mismo otra vez. Ahora, a la izquierda, tú y lo que llevas, con el nombre del ejercicio colgado de esa cifra; a la derecha, en morado liso, «PELOTA» y «3/10» —o «VIDAS» y
@@ -831,6 +833,7 @@ body.alto-contraste .ps-emo{background:#160736}
 .pel-sobre.rojo{--tc:#e0147e}.pel-sobre.on{visibility:visible}
 .pel-sobre b{padding:3px 7px 2px;background:var(--tc);color:#fff;font:800 var(--fs-xs)/1 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
 .pel-sobre i{width:0;height:0;border:6px solid transparent;border-top:7px solid var(--tc);border-bottom:0}
+.pel-sobre.solo b{display:none}.pel-sobre.solo i{border-width:8px;border-top-width:10px;border-bottom:0;filter:drop-shadow(0 1px 1px rgba(8,2,24,.6))}   /* (por parejas, jugando: solo la punta) */
 .pel-root:is(.repe,.paneled,.final) .pel-sobre{visibility:hidden}
 /* LOS RÓTULOS DEL PARTIDO, COMO EL MENÚ NUEVO (29 de noviembre de 2026; el autor, con la captura de «¡Salen los
    pelotaris!»: «estos rótulos y todos los demás de este estilo hay que hacerlos mejor con la misma identidad visual del
@@ -1006,15 +1009,18 @@ body.alto-contraste .pel-root .pel-btn:where(:not(.on)){background:color-mix(in 
 .pr-b:disabled{opacity:.45;cursor:default}
 .pr-n{font:400 17px/1 var(--pel-display,var(--f-display,'MZ Display')),sans-serif;font-style:italic;letter-spacing:0;color:#ffd36a;pointer-events:none}.pr-n:empty{display:none}
 @media (min-width:1240px){.pr-b{font-size:15px;padding:0 11px;gap:7px}.pr-b img,.pr-b svg{width:17px;height:17px}.pr-b svg.pr-fl{width:10px;height:10px}.pr-n{font-size:20px}}
-.pr-desc.pedido .pr-n:empty{display:grid}.pr-desc.pedido .pr-n:empty::before{content:'✓'}
-/* (el aviso de lo que ha hecho el botón del descanso, justo debajo de los botones de arriba: «Descanso pedido · Llega cuando ganes un
-   tanto» o «Descanso retirado». El autor, 19 dic 2026: «el botón de los descansos no funcionaba»: el pedido esperaba en silencio al
-   primer tanto que ganaras —artículo 36 del reglamento— y parecía que no hacía nada) */
-.pr-aviso{position:absolute;left:0;top:calc(100% + 8px);display:flex;flex-direction:column;gap:2px;width:max-content;max-width:min(320px,calc(100vw - 32px));padding:7px 10px;border-radius:6px;background:rgba(12,5,30,.94);opacity:0;transform:translateY(-4px);transition:opacity .18s,transform .18s;pointer-events:none}
-.pr-aviso.on{opacity:1;transform:none}
-.pr-aviso b{font:800 var(--fs-sm)/1.1 var(--f-cond,'MZ Texto'),sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#ffc94a}
-.pr-aviso small{font:600 var(--fs-xs)/1.25 var(--f-ui,'MZ Texto'),sans-serif;color:#e6def7}.pr-aviso small:empty{display:none}
-@media (max-aspect-ratio:1/1){.pr-aviso{left:calc(100% + 10px);top:44px;max-width:min(320px,calc(100vw / var(--z,1) - 104px))}}   /* (de pie, a la altura del botón del descanso: arriba del todo tapaba el marcador. 28 dic 2026) */
+/* (LO QUE HA HECHO EL BOTÓN DEL DESCANSO, EN EL MISMO BOTÓN —29 dic 2026; el autor: «No me gusta el bloque de pedir descanso»—: era un rectángulo oscuro con el título
+   en amarillo, suelto debajo de los botones, y en el azul solo quedaba una marca, ✓. Ahora el propio botón dice «Pedido» y, unos segundos, se alarga con cuándo llega
+   —«con tu próximo tanto»— y se vuelve a recoger; si lo quitas, «Quitado». Una sola cosa, de un solo color. El autor, 19 dic 2026: «el botón de los descansos no
+   funcionaba»: el pedido esperaba en silencio —artículo 36 del reglamento— y parecía que no hacía nada) */
+.pr-ped,.pr-aviso{pointer-events:none}.pr-ped:empty{display:none}.pr-ped{margin-left:5px}
+.pr-aviso{display:block;max-width:0;overflow:hidden;opacity:0;transition:max-width .34s cubic-bezier(.22,1,.36,1),opacity .2s}
+.pr-aviso.on{max-width:min(300px,46vw);opacity:1}
+.pr-aviso small{display:block;padding-left:7px;font:600 13px/1 var(--f-ui,'MZ Texto'),sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap}
+@media (min-width:1240px){.pr-aviso small{font-size:15px}}
+@media (prefers-reduced-motion:reduce){.pr-aviso{transition:none}}
+/* (con los textos grandes, mientras el botón dice cuándo llega el descanso, la pelota se queda en su dibujo: con el nombre —«Pesada»— llegaba a pisar el marcador) */
+body.textos-grandes .pel-root.avisa .pr-bnom{display:none}
 .pr-bola.on .pr-bbtn .pr-fl{transform:rotate(180deg)}
 /* (UN POCO MÁS GRANDES Y CON COLOR —24 dic 2026, tarde; el autor: «El menú y el descanso y la adición de pelotas puede ser un poquito más grande y
    darle color. Todo en negro no queda muy bien»—: 6 px más altas que el marcador, lo que mide tu nombre con la barra del súper golpe debajo.
@@ -1099,8 +1105,7 @@ export class PelotaHud {
         ${pzFila({ cls: 'pm-guia', titulo: esc(PZ.guia?.[0] || 'Cómo se golpea'), sub: esc(PZ.guia?.[1] || ''), ico: PZ_ICO.controles })}
         ${pzFila({ cls: 'pm-salir', titulo: esc(txt.salirPartido || txt.exit), sub: esc(PZ.salir || ''), ico: PZ_ICO.salir })}
       </div></div></div></div>
-        <button type="button" class="pr-b pr-desc" hidden aria-label="${esc(txt.desc?.btn || 'Descanso')}">${trazo('descanso')}<i class="pr-n"></i></button>
-        <div class="pr-aviso" role="status" aria-live="polite"><b></b><small></small></div>
+        <button type="button" class="pr-b pr-desc" hidden aria-label="${esc(txt.desc?.btn || 'Descanso')}">${trazo('descanso')}<i class="pr-n"></i><span class="pr-ped"></span><span class="pr-aviso" role="status" aria-live="polite"><small></small></span></button>
         <div class="pr-bola" hidden><button type="button" class="pr-b pr-bbtn" aria-haspopup="true" aria-expanded="false" aria-label="${esc(txt.pelotaT || 'Pelota')}">${trazo('pelota')}<span class="pr-bnom"></span><svg class="pr-fl" viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button><div class="pr-bhoja" role="menu" aria-label="${esc(txt.pelotaT || 'Pelota')}"><b class="pr-btit">${esc(txt.pelotaT || 'Pelota')}</b><small class="pb-pista"></small><div class="pb-lista"></div></div></div>
       </div>
       <div class="pel-sobre" aria-hidden="true"><b>${esc(short(names.you))}</b><i></i></div>
@@ -1214,7 +1219,7 @@ export class PelotaHud {
     if (tit) tit.textContent = ahora ? (PZ.descanso || D.tuyo || '') : (PZ.titulo || '');
     b.hidden = !on || !!ahora;
     if (on) {
-      b.querySelector('.pr-n').textContent = pedido ? '' : n; b.disabled = !n && !pedido; b.classList.toggle('pedido', !!pedido);
+      b.querySelector('.pr-n').textContent = pedido ? '' : n; b.querySelector('.pr-ped').textContent = pedido ? D.pedido || 'Pedido' : ''; b.disabled = !n && !pedido; b.classList.toggle('pedido', !!pedido);
       const t = pedido ? `${D.pedido || 'Pedido'}. ${PZ.descPedido || ''}` : `${D.btn || 'Descanso'}: ${D.quedan ? D.quedan(n) : n}`;
       b.setAttribute('aria-label', t.trim()); b.title = t.trim();
     }
@@ -1223,8 +1228,8 @@ export class PelotaHud {
     // vea al jugador descansando unos segundos y vuelve el juego, no que se pause y vaya a menú»)
     el._ahora = ahora;
   }
-  /** Lo que ha hecho el botón del descanso, debajo de los botones de arriba, unos segundos */
-  avisoDesc(tit, sub = '') { const a = this.root.querySelector('.pr-aviso'); if (!a) return; a.querySelector('b').textContent = tit || ''; a.querySelector('small').textContent = sub || ''; a.classList.toggle('on', !!tit); this.root.classList.toggle('avisa', !!tit && PILOTA_APP); this.avisoT = !tit ? 0 : PILOTA_APP ? Math.min(6, 2.2 + (tit.length + (sub || '').length) * 0.035) : 2.8; }   // (lo que se tarda en leerlo: el del descanso dice ahora por qué no llega todavía)
+  /** Lo que ha hecho el botón del descanso, en el mismo botón, que se alarga unos segundos: cuándo llega, o que lo has quitado */
+  avisoDesc(txt = '') { const a = this.root.querySelector('.pr-aviso'); if (!a) return; if (txt) a.querySelector('small').textContent = txt; a.classList.toggle('on', !!txt); this.root.classList.toggle('avisa', !!txt); this.avisoT = txt ? Math.min(5, 2.4 + txt.length * 0.035) : 0; }
   /** El botón del descanso brilla si estás cansado y te quedan descansos */
   cansado(on) { this.root.querySelector('.pr-desc')?.classList.toggle('llama', !!on); }
   /** (El rey de la pista, reyPista.js) La tarjeta de la rotación, en el centro; sin nada, se quita. */
@@ -1276,14 +1281,14 @@ export class PelotaHud {
     c.style.top = ''; const m = this.$('.pel-top')?.getBoundingClientRect(), a = c.getBoundingClientRect(), R = this.root.getBoundingClientRect();
     if (m && m.width > 0 && a.right > m.left - 12 && a.left < m.right + 12 && a.top < m.bottom + 12) c.style.top = `${Math.round(enCss(m.bottom - R.top) + 12)}px`;
   }
-  /** La ficha de encima de tu pelotari: x, y, en píxeles de la pantalla del partido (null la quita); col, tu color */
+  /** La ficha de encima de tu pelotari: x, y, en píxeles de la pantalla del partido (null la quita); col, tu color; solo, la punta sin el nombre */
   /** El ancho y el alto del marcador, en sus propias medidas, sin pedírselos al navegador en cada imagen —cada vez le obliga a recolocar la página—:
    *  solo cambian con la ventana (util/ventana.js). 25 dic 2026 */
   tam() { const T = this._tam; if (T && T[2] === VENTANA.w && T[3] === VENTANA.h) return T; const w = this.root.clientWidth, h = this.root.clientHeight; if (!w) return [w, h]; return (this._tam = [w, h, VENTANA.w, VENTANA.h]); }
-  sobre(x, y, col) {
+  sobre(x, y, col, solo = false) {
     const el = this._sob ||= this.$('.pel-sobre'); if (!el) return;
     if (x == null) { if (this._sobOn) { this._sobOn = false; el.classList.remove('on'); } return; }
-    if (!this._sobOn) { this._sobOn = true; el.className = 'pel-sobre on' + (col === 'rojo' ? ' rojo' : ''); }
+    if (!this._sobOn || this._sobSolo !== solo) { this._sobOn = true; this._sobSolo = solo; el.className = 'pel-sobre on' + (col === 'rojo' ? ' rojo' : '') + (solo ? ' solo' : ''); }
     el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-100%)`;
   }
   /** El tanto: el marcador se convierte un momento en lo que canta el juez («¡Tanto!», «¡Falta!»…) con una franja del

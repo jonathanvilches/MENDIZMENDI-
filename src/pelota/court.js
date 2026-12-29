@@ -816,21 +816,24 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
       weather(c, w, h, RH, W + 0.6, DRY, th.juntas ?? !th.calibrado);
       if (!th.brick) paredVivida(c, w, h, W + 0.6, RH, { dry: DRY, base: th.wall || '#808080', semilla: 17 + (opts.wallName || '').length, chorreo: th.calibrado ? 0.6 : 1 });
     });
-    let rebIn = ponRelieve(T, M({ map: rebTex, transparent: true }), 'pintura', W + 0.6, RH, 0.8), rebOut = M({ map: outerTex, transparent: true }), rebCap = M({ color: th.cap, roughness: 0.8, transparent: true });
-    // (el de cristal, como el del Bizkaia, con el público sentado detrás: se ve a través; su opacidad de siempre, op)
-    if (RB?.cristal) { const vid = () => { const m = M({ color: '#d6ebf4', roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.16, depthWrite: false }); m.userData.op = 0.16; return m; }; rebIn = vid(); rebOut = vid(); rebCap = M({ color: '#9aa3ab', roughness: 0.4, metalness: 0.5, transparent: true }); }
+    let rebIn = ponRelieve(T, M({ map: rebTex }), 'pintura', W + 0.6, RH, 0.8), rebOut = M({ map: outerTex }), rebCap = M({ color: th.cap, roughness: 0.8 });
+    // (el de cristal, como el del Bizkaia, con el público sentado detrás: se ve a través)
+    if (RB?.cristal) { const vid = () => { const m = M({ color: '#d6ebf4', roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.16, depthWrite: false }); return m; }; rebIn = vid(); rebOut = vid(); rebCap = M({ color: '#9aa3ab', roughness: 0.4, metalness: 0.5 }); }
     const back = new T.Mesh(new T.BoxGeometry(W + 0.6, RH, 0.4), [rebOut, rebOut, rebCap, rebOut, rebOut, rebIn]);
     back.position.set(-0.3, RH / 2, EXT + 0.2); back.castShadow = true; back.receiveShadow = true; back.name = 'rebote'; g.add(back);
     this.rebMeshes = [back];
     if (!opts.labrit && !HALL) { const capR = new T.Mesh(new T.BoxGeometry(W + 0.9, 0.2, 0.85), rebCap); capR.position.set(-0.3, RH + 0.1, EXT + 0.2); capR.castShadow = true; g.add(capR); this.rebMeshes.push(capR); }
-    this.rebMats = [rebIn, rebOut, rebCap]; this.rebFade = 1; this.contra = CONTRA;
-    // (cuando la cámara queda detrás, del rebote solo queda su contorno: una raya clara por los bordes de su cara, a ras de
-    // la cancha. Antes se quedaba a medias, como un velo sobre toda la imagen, y la oscurecía)
-    { const x0 = -W / 2 - 0.6, x1 = W / 2, z = EXT - 0.01, y1 = RH, pts = [x0, 0.02, z, x0, y1, z, x0, y1, z, x1, y1, z, x1, y1, z, x1, 0.02, z, x1, 0.02, z, x0, 0.02, z];
-      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pts, 3));
-      this.rebRaya = new T.LineSegments(geo, new T.LineBasicMaterial({ color: '#fff3dc', transparent: true, opacity: 0, depthWrite: false }));
-      this.rebRaya.visible = false; this.rebRaya.renderOrder = 2; g.add(this.rebRaya); }
-    if (PLZ) { for (const o of this.rebMeshes) o.visible = false; this.rebMeshes = []; this.rebRaya.visible = false; this.rebRaya = null; }   // (la plaza libre no tiene rebote: lo largo, a la plaza)
+    this.contra = CONTRA;
+    // (LA PARED ESTÁ ENTERA O NO ESTÁ —29 dic 2026; el autor: «Cada vez que la cámara pasa por la pared de rebote, parpadea, se transparenta»—. Antes se iba y volvía poco
+    // a poco, volviéndose transparente, y la cámara de juego, a 12,5 m de tu pelotari, está encima de ella desde el cuadro 6: 65 veces en cuatro minutos. En cada corte de
+    // plano, sobre todo en cada saque, se veía a medias: un velo sobre toda la imagen o, en el primer plano del rival, el paisaje a través de ella. Ahora se decide en cada
+    // imagen por dónde está la cámara, detrasDelRebote, y lo que se queda siempre, sin quitar ni poner nada, es su sombra —rebote-sombra: no se pinta, solo la da— y su
+    // pie, un bordillo dentro de la pared: desde detrás dice dónde está. Lo vigila tools/prueba-pared.mjs)
+    if (PLZ) { for (const o of this.rebMeshes) o.visible = false; this.rebMeshes = []; }   // (la plaza libre no tiene rebote: lo largo, a la plaza)
+    else {
+      for (const o of this.rebMeshes) o.castShadow = false;
+      const som = new T.Mesh(new T.BoxGeometry(W + 0.6, RH, 0.4), new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); som.position.copy(back.position); som.castShadow = !RB?.cristal; som.name = 'rebote-sombra'; g.add(som);
+      const pie = new T.Mesh(new T.BoxGeometry(W + 0.56, 0.16, 0.34), M({ color: RB?.cristal ? '#9aa3ab' : th.wall || '#808080', roughness: 0.9 })); pie.position.set(-0.3, 0.08, EXT + 0.2); pie.receiveShadow = true; pie.name = 'rebote-pie'; g.add(pie); }
     // (los escalones de la grada, de hormigón con su grano, poros y las juntas del encofrado: lisos parecían de cartón. El
     // lienzo es una losa de 2 × 2 m que se repite; las uv de cada cara, en metros)
     const standTex = (!opts.labrit && !HALL && !NOGRADA) ? canvasTex(T, 256, 256, (c, w, h) => {
@@ -944,7 +947,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     // que llega al techo; en el Labrit, sin meterse en la grada del fondo. En el pueblo, Fronton añade las casas de detrás
     this.camTecho = opts.labrit ? 11.6 : TRQ ? TQ_H - 1.2 : HALL ? this.hallH - 2 : th.roof ? C.FRONT_H : Infinity;
     this.camZMax = opts.labrit ? EXT + 3.8 : HALL ? C.REBOTE - 0.7 : Infinity;
-    // (la cámara del rebote, match.js: detrás de la pared de atrás, que se vuelve transparente; en el cubierto y el trinquete
+    // (la cámara del rebote, match.js: detrás de la pared de atrás, que entonces no se pinta; en el cubierto y el trinquete
     // puede pasar al otro lado, que no hay nada; en el Labrit, hasta su grada del fondo)
     this.camZRebote = opts.labrit ? EXT + 3.8 : HALL ? C.REBOTE + 4.6 : Infinity;
     // (y allí, suelo: sin él, por la esquina de abajo de la imagen se veía el vacío, de color cielo; y la pared izquierda
@@ -974,7 +977,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     this.spotRing = ring(0.55, 0.78, verdeDe('#ff2bd6'), 0.85);
     // (la zona del saque, solo un velo muy suave que se enciende en los bordes, junto a las rayas de falta y pasa: antes, un
     // rectángulo morado que no tiene ningún frontón de verdad; el autor, 29 nov 2026, quiere las maquetas como las de verdad)
-    const zt = canvasTex(T, 64, 256, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.07, 'rgba(255,255,255,.35)'); gr.addColorStop(0.2, 'rgba(255,255,255,.12)'); gr.addColorStop(0.8, 'rgba(255,255,255,.12)'); gr.addColorStop(0.93, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,1)'); if (PILOTA) { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); } c.fillStyle = gr; c.fillRect(0, 0, w, h); });   // (sobre negro: el alphaMap lee el color, no la transparencia; con blanco transparente el velo salía entero y teñía todo el suelo del saque)
+    const zt = canvasTex(T, 64, 256, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.07, 'rgba(255,255,255,.35)'); gr.addColorStop(0.2, 'rgba(255,255,255,.12)'); gr.addColorStop(0.8, 'rgba(255,255,255,.12)'); gr.addColorStop(0.93, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,1)'); c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.fillStyle = gr; c.fillRect(0, 0, w, h); });   // (sobre negro: el alphaMap lee el color, no la transparencia; con blanco transparente el velo salía entero y teñía todo el suelo del saque)
     const zone = this.serveZone = new T.Mesh(new T.PlaneGeometry(W, C.PASA - C.FALTA), new T.MeshBasicMaterial({ color: '#ffe9a8', alphaMap: zt, transparent: true, opacity: 0.28, depthWrite: false }));
     zone.rotation.x = -Math.PI / 2; zone.position.set(0, 0.015, (C.FALTA + C.PASA) / 2); zone.visible = false; g.add(zone);
     if (this.tipo === 'trinquete') { zone.scale.y = (L - TRINQ.SAQUE) / (C.PASA - C.FALTA); zone.position.z = (TRINQ.SAQUE + L) / 2; }   // (en el trinquete, del 17,5 al fondo)
@@ -1004,7 +1007,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     const wd = this.aimWall = new T.Mesh(new T.RingGeometry(0.17, 0.31, 28), aim.material); wd.rotation.y = Math.PI / 2; wd.visible = false; wd.renderOrder = 3; g.add(wd);
     this.materials?.push(pathMat, aim.material, this.aimLand.material);
     // (las piezas quietas, juntas por material: caja a caja, el frontón eran más de cien llamadas de dibujo por imagen)
-    juntaQuietas(g, guardadas(this, g), new Set([...(this.rebMats || []), this.chapaMat, this.ballMat, this.floodFace].filter(Boolean)));
+    juntaQuietas(g, guardadas(this, g), new Set([this.chapaMat, this.ballMat, this.floodFace].filter(Boolean)));
     this.hideBall();
   }
   /** El Cuatro y Medio: la raya del 4 y medio y la zona del saque entre la raya del 3 y la del 5; sin él, todo como
@@ -1655,8 +1658,8 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
       const tela = (w, h) => canvasTex(T, 512, 256, (c, cw, ch) => { const n = Math.max(8, Math.round(w / 0.35)), pw = cw / n;
         for (let i = 0; i < n; i++) { const gr = c.createLinearGradient(i * pw, 0, (i + 1) * pw, 0); gr.addColorStop(0, tono(R.color, -0.12)); gr.addColorStop(0.5, tono(R.color, 0.16)); gr.addColorStop(1, tono(R.color, -0.3)); c.fillStyle = gr; c.fillRect(i * pw, 0, pw + 1, ch); }
         grain(c, cw, ch, 1500, 0.04); });
-      // (la del rebote se vuelve transparente con él cuando la cámara pasa detrás: rebMats)
-      if (R.rebote != null) { const w = W + 0.6, h = H - R.rebote, m = plano(w, h, tela(w, h), -0.3, R.rebote + h / 2, EXT - 0.03, Math.PI); m.material.transparent = true; this.rebMats?.push(m.material); }
+      // (la del rebote se quita con él cuando la cámara pasa detrás: rebMeshes)
+      if (R.rebote != null) { const w = W + 0.6, h = H - R.rebote, m = plano(w, h, tela(w, h), -0.3, R.rebote + h / 2, EXT - 0.03, Math.PI); this.rebMeshes?.push(m); }
       // (la del lado del frontis: colgada del techo a su derecha, sobre la contracancha, de R.ancho metros, hasta R.desde del suelo:
       // la naranja de Ogueta y la azul de Astelena)
       if (R.desde != null) { const xa = PILOTA && R.hasta ? (this.frontisX ?? W / 2) : W / 2 + 0.3, w = R.ancho || 3, h = (R.hasta || H) - R.desde; plano(w, h, tela(w, h), xa + w / 2, R.desde + h / 2, za + 0.32, 0); }
@@ -2388,15 +2391,18 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     for (const z of zs) this.boxes.push({ x: xb - 0.25, z, w: 0.4, d: 0.4 });
     this.postZ = zs;   // (el público no se sienta en la fila de arriba delante de un pilar)
   }
-  /** El rebote, a través (on) cuando la cámara queda detrás de él: se va deprisa del todo y deja su contorno; vuelve
-   *  despacio (para entonces la cámara ya está delante y lo tiene a su espalda). */
-  reboteSeeThrough(on, dt = 1 / 60) {
-    let f = this.rebFade += ((on ? 0 : 1) - this.rebFade) * Math.min(1, dt * (on ? 16 : 6));
-    if (on && f < 0.03) f = this.rebFade = 0; else if (!on && f > 0.995) f = this.rebFade = 1;
-    for (const m of this.rebMats || []) { m.opacity = f * (m.userData.op ?? 1); m.depthWrite = f > 0.98 && !(m.userData.op < 1); }
-    for (const o of this.rebMeshes || []) o.visible = f > 0.01;
-    if (this.rebRaya) { this.rebRaya.visible = f < 0.99; this.rebRaya.material.opacity = (1 - f) * 0.6; }
+  /** La pared de rebote para la cámara cam: si queda detrás de ella y mirando a la cancha, no se pinta; si no, entera. Sin término medio: ni se aclara ni vuelve poco a
+   *  poco. Se llama con la cámara ya puesta, en cada imagen (match.js). El cambio no se ve: al cruzarla, la pared está a la espalda de la cámara, y en un corte, el plano
+   *  ya es otro. (alta: en el vuelo de entrada, la cámara que viene de lejos y pasa por encima la ve entera, por fuera) */
+  detrasDelRebote(cam, alta = false) {
+    if (!this.rebMeshes?.length) return;
+    const p = this.group.worldToLocal((this._rebV ||= new this.THREE.Vector3()).copy(cam.position)), Z = COURT.REBOTE;
+    const quita = p.z > Z - 0.3 && (!alta || (p.z < Z + 12 && p.y < COURT.REBOTE_H + 3 && Math.abs(p.x) < 14));
+    if (quita === !!this.rebQuitado) return;
+    this.rebQuitado = quita; for (const o of this.rebMeshes) o.visible = !quita;
   }
+  /** La pared de rebote, puesta (al acabar el partido) */
+  ponRebote() { this.rebQuitado = false; for (const o of this.rebMeshes || []) o.visible = true; }
   hideBall() { this.ball.visible = false; this.shadow.visible = false; for (const m of this.trail) m.visible = false; this.trailPts = []; }
   // (quieta: la pelota agarrada en la mano para sacar no gira; solo rueda cuando va por su cuenta. El autor, 5 dic 2026: «la
   // pelota no va girando, está estática; solo empieza a moverse una vez que la botamos en el suelo para sacar»)

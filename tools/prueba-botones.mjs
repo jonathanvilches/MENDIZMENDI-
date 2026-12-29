@@ -32,7 +32,7 @@ for (const C of CONFIGS) {
   const est = () => p.evaluate(() => { const Ma = window.__game.pelotaMatch, g = Ma?.game, h = Ma?.hud, hoja = h?.menuEl.querySelector('.pm-hoja'), cs = hoja && getComputedStyle(hoja);
     return { fase: g?.phase, saca: g?.server, quedan: g?.descansos?.you, pedido: !!g?.pedido?.you, menu: !!h?.menuEl.classList.contains('on'), menuVe: !!cs && cs.display !== 'none' && cs.visibility === 'visible',
       pausa: !!Ma?.paused, panel: !!h?.panelEl, ficha: !!Ma?.fichaOpen || !!document.querySelector('.pfx-x'), dialogo: !!document.getElementById('dialog'), repe: !!Ma?.replay,
-      aviso: h?.root.querySelector('.pr-aviso.on')?.textContent || '', bola: !!h?.bolaEl.classList.contains('on'), vigia: (window.__errors || []).filter(x => /^pelota parada/.test(x)) }; });
+      aviso: h?.root.querySelector('.pr-aviso.on')?.textContent || '', boton: h?.root.querySelector('.pr-desc')?.textContent || '', bola: !!h?.bolaEl.classList.contains('on'), vigia: (window.__errors || []).filter(x => /^pelota parada/.test(x)) }; });
   // (el partido en tiempo de juego, sin esperar al reloj: el ordenador de pruebas dibuja despacio)
   const corre = (seg) => p.evaluate((seg) => { const rt = window.__rt, G = rt.game; rt.active = false; const go = document.querySelector('[data-pel-go]'); if (go) go.click();
     const toss = document.querySelector('.pel-toss-go'); if (toss && getComputedStyle(toss).opacity !== '0') toss.click(); for (let i = 0; i < seg * 30; i++) rt.step(1 / 30, G, rt.input); rt.active = true; }, seg);
@@ -94,7 +94,8 @@ for (const C of CONFIGS) {
       for (const b of L.AC || []) if (b.color < 70) M(`${donde}: con alto contraste, el botón de ${b.q} va en negro o en gris (su color más vivo se separa ${b.color} de 255): de colores también ahí`);
       for (const [X, c] of [[L.B.filter(b => !b.anim), ''], [L.AC || [], ' con alto contraste,']]) { for (const b of X) if (b.raya) M(`${donde}:${c} el botón de ${b.q} lleva ${b.raya}: liso, como las casillas del marcador`);
         for (let i = 0; i < X.length; i++) for (let j = i + 1; j < X.length; j++) { const d = X[i].tono == null || X[j].tono == null ? 0 : Math.abs(((X[i].tono - X[j].tono + 540) % 360) - 180); if (d < 35) M(`${donde}:${c} ${X[i].q} y ${X[j].q} van del mismo color (${Math.round(d)}° entre sus tonos): cada uno del suyo`); else VISTO.tonos = (VISTO.tonos || 0) + 1; } }
-      const quietos = L.B.filter(b => !b.anim).sort((a, b) => a.x - b.x); for (let i = 1; i < quietos.length; i++) if (Math.abs(quietos[i].x - (quietos[i - 1].x + quietos[i - 1].w)) > 1) M(`${donde}: entre ${quietos[i - 1].q} y ${quietos[i].q} hay ${r(quietos[i].x - quietos[i - 1].x - quietos[i - 1].w)} px: van pegados, como las casillas del marcador`);
+      // (los vecinos, los de verdad: si el de en medio está entrando o cambiando, con ese no se mide, pero tampoco se comparan los dos de los lados como si no estuviera. 29 dic 2026)
+      const quietos = [...L.B].sort((a, b) => a.x - b.x); for (let i = 1; i < quietos.length; i++) if (!quietos[i].anim && !quietos[i - 1].anim && Math.abs(quietos[i].x - (quietos[i - 1].x + quietos[i - 1].w)) > 1) M(`${donde}: entre ${quietos[i - 1].q} y ${quietos[i].q} hay ${r(quietos[i].x - quietos[i - 1].x - quietos[i - 1].w)} px: van pegados, como las casillas del marcador`);
       const ancho = L.B.reduce((a, b) => a + b.w, 0); if (ancho > L.T.w * 0.75) M(`${donde}: los botones de arriba ocupan ${r(ancho)} px y el marcador ${r(L.T.w)}: nunca más de tres cuartos de él`); }
     if (L?.E) { const E = L.E, r = (n) => Math.round(n * 10) / 10; VISTO.emo = (VISTO.emo || 0) + 1;
       if (Math.abs(E.hueco) > 0.6) M(`${donde}: la barra del súper golpe está a ${r(E.hueco)} px de la barra del nombre: va pegada a ella, sin hueco`);
@@ -149,16 +150,16 @@ for (const C of CONFIGS) {
   // 2) descanso cuando saca el rival: queda pedido y lo dice; otra vez, se retira
   await saque('rival', 3); await p.waitForTimeout(300);
   await tapa('.pr-desc', 'descanso (saca el rival)'); let s = await est();
-  if (!s.pedido) M('descanso con saque del rival: no queda pedido'); if (!/pedido/i.test(s.aviso)) M(`descanso con saque del rival: no avisa (aviso: «${s.aviso}»)`);
+  if (!s.pedido) M('descanso con saque del rival: no queda pedido'); if (!/pedido/i.test(s.boton)) M(`descanso con saque del rival: el botón no dice que está pedido («${s.boton}»)`); if (!/próximo tanto/i.test(s.aviso)) M(`descanso con saque del rival: no dice cuándo llega («${s.aviso}»)`);   // (29 dic 2026: contesta el propio botón, y a su lado, cuándo)
   await p.screenshot({ path: `${OUT}/${C.n}-1-pedido.jpg`, type: 'jpeg', quality: 70 });
-  await tapa('.pr-desc', 'descanso (retirar)'); s = await est(); if (s.pedido) M('descanso: al tocar otra vez no se retira'); if (!/retirado/i.test(s.aviso)) M('descanso retirado: no lo dice');
+  await tapa('.pr-desc', 'descanso (retirar)'); s = await est(); if (s.pedido) M('descanso: al tocar otra vez no se retira'); if (!/quitado/i.test(s.aviso) || /pedido/i.test(s.boton)) M(`descanso retirado: no lo dice («${s.aviso}», botón «${s.boton}»)`);
 
-  // 3) descanso cuando sacas tú, con la pausa abierta: empieza ya; con la pausa no sale el consejo; al cerrarla, al saque
+  // 3) descanso cuando sacas tú: empieza ya; mientras dura, arriba no hay botones —ni menú ni reloj— y se sigue tocando (29 dic 2026); y si el partido
+  // vuelve al saque sin avisar, el descanso también se cierra y los botones vuelven
   await saque('you', 3); await p.waitForTimeout(300);
   await tapa('.pr-desc', 'descanso (sacas tú)'); s = await est(); if (s.fase !== 'descanso') M(`descanso al sacar tú: no empieza (fase ${s.fase})`);
-  await corre(2); await tapa('.pm-btn', 'pausa en el descanso'); s = await invariantes('pausa en el descanso'); if (!s.menu || !s.pausa) M('pausa en el descanso: no se abre o no para');
-  await corre(8); s = await invariantes('8 s con la pausa abierta en el descanso'); if (s.dialogo) M('el consejo del botillero se abre con el partido en pausa');
-  await tapa('.pz-x', 'cerrar la pausa (X) en el descanso'); await corre(3); s = await invariantes('tras cerrar la pausa del descanso'); if (s.menu || s.pausa) M('la X de la pausa no la cierra'); if (s.fase === 'descanso') M('cerrar la pausa en tu descanso no vuelve al juego');
+  await corre(2); for (const q of ['.pm-btn', '.pr-desc', '.pel-hit']) if (await punto(q)) M(`en el descanso, ${q} sigue a la vista`);
+  await saque('you', 3); await corre(4); s = await invariantes('tras un descanso cortado'); if (s.dialogo) M('tras un descanso cortado, la charla del botillero sigue abierta'); for (const q of ['.pm-btn', '.pr-desc']) if (!(await punto(q))) M(`tras un descanso cortado, ${q} no vuelve`);
 
   // 4) descanso sin pausa: sale el consejo del botillero, se cierra tocándolo y se vuelve al saque
   await saque('you', 2); await p.waitForTimeout(300);
@@ -166,18 +167,13 @@ for (const C of CONFIGS) {
   for (let i = 0; i < 16 && !vio; i++) { await corre(1); vio = (await est()).dialogo; }
   if (!vio) M('el consejo del botillero no sale en el descanso');
   else { await p.waitForTimeout(400); await p.screenshot({ path: `${OUT}/${C.n}-2-consejo.jpg`, type: 'jpeg', quality: 70 });
-    // (LA CHARLA DEL DESCANSO, CON EL DISEÑO DE AHORA —24 dic 2026; el autor: «Cuando hacemos descanso y hablamos con el botillero, la burbuja de la
-    // conversación debe ser ya con el diseño actual también»—: era la ventana de los vecinos de Herriz Herri, un panel redondeado de 760 px con filo rosa y
-    // el retrato en un círculo. Tiene que ser la placa del botillero —game/fronton.js, estiloBotillero—: recta, con su fondo, la foto en su franja de arriba
-    // abajo, el nombre en versalitas pequeñas y no más ancha de 440 px)
-    { const ch = await p.evaluate(() => { const d = document.getElementById('dialog'), f = d?.querySelector('.face'), h = d?.querySelector('h3'); if (!d || !f || !h) return null; const c = getComputedStyle(d), cf = getComputedStyle(f), r = d.getBoundingClientRect();
-        return { radio: parseFloat(c.borderTopLeftRadius) || 0, fondo: c.backgroundColor, img: c.backgroundImage, w: r.width, h: r.height, caraRadio: parseFloat(cf.borderTopLeftRadius) || 0, caraH: f.getBoundingClientRect().height, nombre: parseFloat(getComputedStyle(h).fontSize), ancho: innerWidth }; });
+    // (LA CHARLA DEL DESCANSO: desde el 29 de diciembre de 2026, una banda abajo a todo lo ancho, sin esquinas redondas, con la foto del botillero de arriba abajo; el
+    // autor: «no me gusta… una vez que pides el descanso, cómo está compuesto ese diseño». Al detalle y en todos los tamaños, tools/prueba-descanso.mjs)
+    { const ch = await p.evaluate(() => { const d = document.getElementById('dialog'), f = d?.querySelector('.face'), h = d?.querySelector('h3'); if (!d || !f || !h) return null; const c = getComputedStyle(d), r = d.getBoundingClientRect();
+        return { radio: parseFloat(c.borderTopLeftRadius) || 0, abajo: innerHeight - r.bottom, derecha: innerWidth - r.right, h: r.height, caraH: f.getBoundingClientRect().height }; });
       if (!ch) M('consejo: no se ha podido medir su ventana');
-      else { if (ch.radio > 0.5) M(`consejo: la ventana lleva las esquinas redondas (${ch.radio} px): es la placa recta del botillero`);
-        if (ch.img !== 'none' || !/^rgba?\(10, 4, 26/.test(ch.fondo)) M(`consejo: la ventana no lleva el fondo de la placa del botillero (${ch.fondo}${ch.img !== 'none' ? ', con degradado' : ''})`);
-        if (ch.caraRadio > 0.5 || ch.caraH < ch.h - 4) M(`consejo: la foto del botillero no va en su franja, de arriba abajo de la placa (${Math.round(ch.caraH)} de ${Math.round(ch.h)} px${ch.caraRadio > 0.5 ? ', y en un círculo' : ''})`);
-        if (ch.w > Math.min(444, ch.ancho - 24)) M(`consejo: la ventana mide ${Math.round(ch.w)} px de ancho: es una placa pequeña, de 440 como mucho`);
-        if (ch.nombre > 13.5) M(`consejo: el nombre del botillero, a ${ch.nombre} px: en versalitas pequeñas, como en su burbuja`); } }
+      else { if (ch.radio > 0.5) M(`consejo: la ventana lleva las esquinas redondas (${ch.radio} px)`); if (Math.abs(ch.abajo) > 1 || Math.abs(ch.derecha) > 1) M(`consejo: la banda no llega a los bordes (abajo ${ch.abajo}, derecha ${ch.derecha})`);
+        if (ch.caraH < ch.h - 4) M(`consejo: la foto del botillero no va de arriba abajo de la banda (${Math.round(ch.caraH)} de ${Math.round(ch.h)} px)`); } }
     for (let k = 0; k < 10 && (await est()).dialogo; k++) { const r = await punto('#dialog'); if (!r) break; await toca(r.x, r.y); }
     if ((await est()).dialogo) M('la ventana del consejo no se cierra tocándola'); }
   await corre(4); s = await invariantes('tras el consejo'); if (s.fase === 'descanso') M('tras el consejo, el descanso no acaba');

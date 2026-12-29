@@ -59,11 +59,17 @@ export function encajaCara(img) {
   };
   if (img.complete && img.naturalWidth) pon(); else img.addEventListener('load', pon, { once: true });
 }
-/** Encaja un busto en su caja: la cabeza, centrada, ocupa «cabe» de la altura y deja «aire» por encima; giro: los grados que está inclinada la caja (se endereza) */
+/** Encaja un busto en su caja: la cabeza, centrada, ocupa «cabe» de la altura y deja «aire» por encima; giro: los grados que está inclinada la caja (se endereza).
+ *  (EN CUALQUIER PANTALLA —29 dic 2026; el autor: «cuidado, que la imagen del botillero, depende del responsive, no cuadra bien»—. Se medía una sola vez, al abrir: al
+ *  girar el móvil, o si la caja crecía con el texto, se quedaba con la medida de antes; y en una caja estrecha y alta el busto encogía para caber a lo ancho y se
+ *  quedaba flotando, con un hueco debajo. Ahora se vuelve a encajar cada vez que la caja cambia y el busto llega siempre hasta abajo: si sobra sitio, por encima de la
+ *  cabeza. tools/prueba-descanso.mjs, D4) */
 export function encajaBusto(img, { cabe = 0.66, aire = 0.1, giro = 0 } = {}) {
+  let antes = '';
   const pon = () => { try { const k = 'b:' + img.src; let e = HECHAS.get(k); if (e === undefined) { const W = img.naturalWidth, H = img.naturalHeight, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0); const r = mideBusto(x.getImageData(0, 0, W, H).data, W, H); e = r && { x: r.x / W, alto: r.alto / H, h: r.h / H, w: r.w / H }; HECHAS.set(k, e); }
-    // (y a lo ancho, como mucho 0,66 de la caja: una txapela llegaba al borde)
-    const C = img.parentElement, prop = C?.clientHeight ? C.clientWidth / C.clientHeight : 1; if (!e) return; const al = Math.min(cabe / e.h, 0.66 * prop / e.w), top = aire - e.alto * al;
+    // (y a lo ancho, como mucho 0,72 de la caja: una txapela llegaba al borde)
+    const C = img.parentElement; if (!e || !C?.clientHeight || !C.clientWidth) return; const prop = C.clientWidth / C.clientHeight, al = Math.min(cabe / e.h, 0.72 * prop / e.w), top = Math.max(aire - e.alto * al, 1.004 - al), t = `${al.toFixed(4)} ${top.toFixed(4)}`; if (t === antes) return; antes = t;
     img.style.cssText = `position:absolute;left:50%;top:${(top * 100).toFixed(1)}%;bottom:auto;height:${(al * 100).toFixed(1)}%;width:auto;max-width:none;transform-origin:${(e.x * 100).toFixed(1)}% ${((0.5 - top) / al * 100).toFixed(1)}%;transform:translateX(-${(e.x * 100).toFixed(1)}%)${giro ? ` skewX(${giro}deg)` : ''}`; } catch (er) { /* como estaba */ } };
-  if (img.complete && img.naturalWidth) pon(); else img.addEventListener('load', pon, { once: true });
+  const listo = () => { pon(); if (typeof ResizeObserver === 'function' && img.parentElement) new ResizeObserver(pon).observe(img.parentElement); };   // (al quitar la caja, el observador se va con ella)
+  if (img.complete && img.naturalWidth) listo(); else img.addEventListener('load', listo, { once: true });
 }
