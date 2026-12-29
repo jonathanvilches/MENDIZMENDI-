@@ -75,3 +75,6 @@ antes ya va dentro.
 - (publicación 243) En los partidos entre dos, cada jugador se ve siempre en la pantalla, también cuando saca el otro.
 - (publicación 243) El juego ya no se reinicia solo en mitad de un campeonato; y si el dispositivo se queda sin memoria, vuelve al mismo campeonato.
 - (publicación 243) Los colores de tu pelotari, todos en una línea; y la portada, más limpia.
+- (publicación 244) Los frontones, revisados uno por uno: su forma, sus colores, su colchón, su chapa, su escudo, su nombre pintado y los edificios de alrededor, como los de verdad.
+- (publicación 244) En los frontones sin asientos, el público anima de pie.
+- (publicación 244) Al pedir descanso, el juego dice cuándo llega: solo descansa quien gana el tanto.

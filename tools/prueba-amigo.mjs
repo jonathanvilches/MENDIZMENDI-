@@ -11,7 +11,7 @@
 //  · A7 · si se corta la línea, se dice, el partido no corre, y al volver sigue donde estaba, con el mismo marcador;
 //  · A8 · al acabar, cada uno ve si ha ganado o perdido él, con los mismos números; y la revancha empieza cuando la quieren los dos;
 //  · A9 · si uno se va, el otro lo sabe y puede volver al menú.
-// Acaba con «mal []» y «errores []».   URL=http://127.0.0.1:5195 (el juego sin compilar) · FOTOS=carpeta · SOLO=sala (hasta A2 y A10) o SOLO=juego (hasta A5)
+// Acaba con «mal []» y «errores []».   URL=http://127.0.0.1:5195 (el juego sin compilar) · FOTOS=carpeta · SOLO=sala (hasta A2 y A10) o SOLO=juego (hasta A5) · SACA=invitado o anfitrion (quién saca en A4; si no, lo que diga la chapa)
 import { chromium } from 'playwright-core'; import fs from 'node:fs';
 const BASE = process.env.URL || 'http://127.0.0.1:5190', FOTOS = process.env.FOTOS || '', SOLO = process.env.SOLO || '', mal = [], errores = [], t0 = Date.now(); if (FOTOS) fs.mkdirSync(FOTOS, { recursive: true });
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-features=WebRtcHideLocalIpsWithMdns'] });
@@ -89,7 +89,10 @@ try {
     for (const q of [A, B]) await dibuja(q, false);
     // A4 (el invitado va a un lado y al otro con sus teclas; el de la otra pantalla no se mueve por eso)
     const mueve = async (q, tecla, ms) => { await q.p.keyboard.down(tecla); await q.p.waitForTimeout(ms); await q.p.keyboard.up(tecla); };
-    await espera(async () => ['rally', 'serveWait'].includes((await ve(A)).fase), 60000); { const antes = await ve(A); await mueve(B, 'a', 3000); const a1 = await ve(A); await mueve(B, 'd', 5000); await B.p.waitForTimeout(600); const a2 = await ve(A), b2 = await ve(B); di(`A4 el invitado, en la pantalla del que invita: ${antes.rojo} › ${a1.rojo} › ${a2.rojo} · en la suya ${b2.rojo}`); if (Math.max(lejos(antes.rojo, a1.rojo), lejos(a1.rojo, a2.rojo)) < 0.6) M('A4 el pelotari del invitado no se mueve en la otra pantalla con lo que él pulsa'); }
+    await espera(async () => ['rally', 'serveWait'].includes((await ve(A)).fase), 60000); { // (quién saca lo dice la chapa. Quien saca no se mueve hasta pegar —la carrera hasta el 4 la hace sola su figura—: si le toca al invitado, primero saca, y se mira con la pelota en juego)
+      if (process.env.SACA) { await A.p.evaluate((q) => { const g = window.__game.pelotaMatch.game; g.server = q; g.toServe(); }, process.env.SACA === 'invitado' ? 'rival' : 'you'); await espera(async () => (await ve(B)).saca === (process.env.SACA === 'invitado' ? 'rojo' : 'azul') && (await ve(A)).fase === 'serveWait', 20000); }   // (a propósito, sin esperar a la chapa)
+      const saca = (await ve(A)).saca === 'rojo'; if (saca) { if (!(await espera(async () => { if ((await ve(A)).fase === 'serveWait') await mueve(B, 'j', 350); return (await ve(A)).fase === 'rally'; }, 30000, 150))) M('A4 el invitado pulsa para sacar y no saca'); }
+      const antes = await ve(A); await mueve(B, 'a', saca ? 900 : 3000); const a1 = await ve(A); await mueve(B, 'd', saca ? 900 : 5000); await B.p.waitForTimeout(600); const a2 = await ve(A), b2 = await ve(B); di(`A4 el invitado${saca ? ', que saca' : ''}, en la pantalla del que invita: ${antes.rojo} › ${a1.rojo} › ${a2.rojo} · en la suya ${b2.rojo}`); if (Math.max(lejos(antes.rojo, a1.rojo), lejos(a1.rojo, a2.rojo)) < 0.6) M('A4 el pelotari del invitado no se mueve en la otra pantalla con lo que él pulsa'); }
     for (const q of [A, B]) { const v = await seVe(q); di(`A4 ${q.nombre} se ve en su pantalla: ${JSON.stringify(v)}`); if (!v?.si) M(`A4 ${q.nombre} no se ve en su propia pantalla (${v?.fase}, saca ${v?.saca === 'you' ? 'él mismo' : 'el otro'}): ${v?.en}`); }
     // A5 (los dos juegan solos —el paso que da cada mando: correr a la pelota y pegar—, y se compara lo que se ve a la misma hora del partido)
     for (const q of [A, B]) await q.p.evaluate(() => { const Ma = window.__game.pelotaMatch, lee = Ma.readInput.bind(Ma); let n = 0; window.__hist = [];
