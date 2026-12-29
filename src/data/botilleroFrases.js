@@ -43,6 +43,14 @@ export const LECTURA = {
     sacandoMal: { t: ['Sacas tú y el tanto se lo lleva {el}: {n} de {de}'], haz: ['Cambia el saque: al otro lado.', 'Saca más largo.', 'Después de sacar, manda tú con la segunda.'], mas: ['El saque tiene que darte la primera pelota cómoda.', 'Prueba uno más pegado a la pared.'] },
     cansadoYo: { t: ['Estás sin aire'], haz: ['Pide el descanso antes de sacar.', 'Para un momento: tienes descanso.', 'Descanso, agua y seguimos.'], mas: ['Al volver, pelota larga y que corra {el}.', 'No esprintes por todas: elige.'] },
     cansadoYoSin: { t: ['Estás sin aire'], haz: ['Larga y alta, y coge aire en el peloteo.', 'No esprintes por todas: elige.', 'Que corra {el}: al fondo y a esperar.'], mas: ['Corta menos: cada cortada te cuesta fuerzas.', 'Respira hondo antes de cada saque.'] },
+    // (los charcos: pelota/charcos.js)
+    charco: { t: ['Van {n} por culpa del charco', '{N} tantos se nos han ido en el agua'], haz: ['Si va al charco, espérala atrás y abajo: sale rasa.', 'Ahí no bota, resbala: dobla las piernas antes.', 'Cógela de aire, antes de que toque el agua.'], mas: ['Se irá secando, aguanta.', 'Y busca tú ese charco: a él también le resbala.'] },
+    b_charco: { t: ['Ya llevas {n} con el charco'], haz: ['Sigue mandándola ahí, que le resbala.', 'Ese charco juega contigo: búscalo.', 'Al agua otra vez, que no llega.'], mas: ['Pero aprovecha: se está secando.'] },
+    // (el mal de manos: pelota/manos.js)
+    duele: {
+      d: { t: ['Tienes la derecha cargada', 'Te duele la derecha', 'Esa derecha va caliente'], haz: ['Dosifica: no pegues todas a tope.', 'Usa más la izquierda y guárdala para rematar.', 'Colócala: la fuerza, para cuando haga falta.'], mas: ['Te rehago los tacos, que así aguanta más.', 'Después del partido, a descansar esa mano.'] },
+      i: { t: ['Tienes la izquierda cargada', 'Te duele la izquierda', 'Esa izquierda va caliente'], haz: ['Dale con la derecha siempre que puedas.', 'Con la izquierda, solo colocarla.', 'Sepárate de la pared y pega con la derecha.'], mas: ['Te rehago los tacos, que así aguanta más.', 'Después del partido, a descansar esa mano.'] },
+    },
     // ---- con qué los ganas
     b_dejada: { t: ['{N} tantos tuyos de dejada', 'Tu dejada funciona: {n} tantos'], haz: ['Otra cuando {lo} veas atrás.', 'Alterna: una larga y otra corta.', 'Sigue, pero que no sepa cuándo viene.'], mas: ['Cuando se adelante a esperarla, larga a su espalda.', 'Hazla con {el} lejos y tú cómod{yo-o}.'] },
     b_cortada: { t: ['{N} tantos tuyos cortando', 'Tu cortada funciona: {n} tantos'], haz: ['Insiste cuando te llegue cómoda.', 'Rasa y lejos de {el}: otra igual.', 'Si se adelanta, cámbiale: larga.'], mas: ['No cortes por cortar: te cuesta fuerzas.', 'Una a la pared y otra al ancho.'] },
@@ -105,6 +113,12 @@ export const LECTURA = {
     sacandoMal: { t: ['Zuk atera eta berak irabazi: {de} tantotik {n}'], haz: ['Aldatu sakea: beste aldera.', 'Atera luzeago.', 'Atera ondoren, agindu zuk bigarrenarekin.'], mas: ['Sakeak lehen pilota erosoa eman behar dizu.', 'Probatu paretari itsatsitako bat.'] },
     cansadoYo: { t: ['Arnasarik gabe zaude'], haz: ['Eskatu atsedena atera aurretik.', 'Gelditu une bat: atsedena duzu.', 'Atsedena, ura eta jarraitu.'], mas: ['Itzultzean, pilota luzea eta korri dezala berak.', 'Ez esprintatu guztietara: aukeratu.'] },
     cansadoYoSin: { t: ['Arnasarik gabe zaude'], haz: ['Luze eta altu, eta hartu arnasa pilotaldian.', 'Ez esprintatu guztietara: aukeratu.', 'Korri dezala berak: atzera eta itxaron.'], mas: ['Moztu gutxiago: cortada bakoitzak indarra kentzen dizu.', 'Arnasa sakona sake bakoitzaren aurretik.'] },
+    charco: { t: ['{n} tanto putzuaren erruz', '{N} tanto joan zaizkigu uretan'], haz: ['Putzura badoa, itxaron atzean eta behean: baxu ateratzen da.', 'Hor ez du botatzen, irristatu egiten du: makurtu lehenago.', 'Hartu airean, ura ukitu aurretik.'], mas: ['Lehortuz joango da, eutsi.', 'Eta bilatu zuk putzu hori: hari ere irristatzen zaio.'] },
+    b_charco: { t: ['{n} tanto egin dituzu putzuarekin'], haz: ['Bidali hara berriro, irristatu egiten zaio.', 'Putzu hori zurekin ari da: bilatu.', 'Berriro uretara, ez da iristen.'], mas: ['Baina aprobetxatu: lehortzen ari da.'] },
+    duele: {
+      d: { t: ['Eskuina kargatuta duzu', 'Eskuinak min ematen dizu', 'Eskuin hori beroegi dago'], haz: ['Neurtu indarra: ez jo denak gogor.', 'Erabili gehiago ezkerra, eta gorde eskuina errematatzeko.', 'Kokatu pilota: indarra, behar denerako.'], mas: ['Takoak berrituko dizkizut, hobeto eusteko.', 'Partidaren ondoren, esku hori atseden hartzera.'] },
+      i: { t: ['Ezkerra kargatuta duzu', 'Ezkerrak min ematen dizu', 'Ezker hori beroegi dago'], haz: ['Jo eskuinarekin ahal duzun guztietan.', 'Ezkerrarekin, kokatu besterik ez.', 'Urrundu hormatik eta jo eskuinarekin.'], mas: ['Takoak berrituko dizkizut, hobeto eusteko.', 'Partidaren ondoren, esku hori atseden hartzera.'] },
+    },
     b_dejada: { t: ['{n} tanto egin dituzu utziarekin', 'Zure utziak balio du: {n} tanto'], haz: ['Beste bat atzean ikusten duzunean.', 'Txandakatu: bat luze eta bestea motz.', 'Jarraitu, baina ez dezala jakin noiz datorren.'], mas: ['Aurreratzen denean, luze bere atzera.', 'Egin bera urrun eta zu eroso.'] },
     b_cortada: { t: ['{n} tanto egin dituzu moztuta', 'Zure cortadak balio du: {n} tanto'], haz: ['Jarraitu eroso datorkizunean.', 'Arras eta beregandik urrun: beste bat.', 'Aurreratzen bada, aldatu: luze.'], mas: ['Ez moztu mozteagatik: indarra kentzen dizu.', 'Bat paretara eta bestea zabalera.'] },
     b_gancho: { t: ['{n} tanto gantxoarekin', 'Zure gantxoak balio du: {n} tanto'], haz: ['Pilota altua, gantxoa.', 'Zabalera badoa itxarotera, paretara.', 'Bilatu berriro.'], mas: ['Altxarazi pilota eta izango duzu.', 'Bosgarren koadrotik aurrera.'] },
@@ -137,6 +151,8 @@ export const LECTURA = {
 // que cambiara y ha cambiado; quien, el nombre en la ventana; final: el ánimo de la final
 export const MOMENTOS = {
   es: {
+    // (en el descanso, si la mano lo pide o ya le sobra: preguntaTacos)
+    tacos: { mas: { tit: '¿Te pongo más taco?', texto: 'Protege más la mano, pero se siente menos la pelota.', si: 'Más taco', no: 'Como estaba' }, menos: { tit: '¿Te quito taco?', texto: 'La mano ya está bien, y con menos taco se siente mejor la pelota.', si: 'Menos taco', no: 'Como estaba' } },
     quien: 'Tu botillero', final: '¡Mucho ánimo, que es la final!',
     ultimo: { t: ['Iguales a {n}: el que haga este, gana.', 'Todo en un tanto.', 'A uno los dos.'], cola: ['Sin miedo.', 'Cabeza fría.', 'Juégalo como el primero.'] },
     tantoPartido: { t: ['Un tanto y es tuyo.', 'Tanto de partido.', 'Te falta uno.'], cola: ['No inventes nada ahora.', 'Cabeza fría y piernas rápidas.', 'Juégalo como uno cualquiera.'] },
@@ -151,6 +167,7 @@ export const MOMENTOS = {
     ya: { t: { dejada: 'Ya no te gana con la dejada.', cortada: 'Ya no te gana cortando.', gancho: 'Ya no te gana con el gancho.', dosparedes: 'Ya no te cruza con el dos paredes.', saque: 'Ya le restas el saque.', aire: 'Ya no te la coge de aire.', atras: 'Ya no te pasa por detrás.', lado: 'Ya no te saca de sitio.', piernas: 'Ya llegas a las tuyas.', chapa: 'Ya no se te va a la chapa.', alta: 'Ya no se te van por arriba.', larga: 'Ya no se te van largas.', cuatro: 'Ya no te pasas de la raya.', fuera: 'Ya no se te abren.', floja: 'Ya llegan todas al frontis.', saqueMal: 'Ya entran todos los saques.', resto: 'Ya no fallas el resto.' }, cola: ['Así se hace.', 'Sigue así.', 'Eso es.'] },
   },
   eu: {
+    tacos: { mas: { tit: 'Tako gehiago jarriko dizut?', texto: 'Eskua gehiago babesten du, baina pilota gutxiago sentitzen da.', si: 'Tako gehiago', no: 'Zegoen bezala' }, menos: { tit: 'Takoa kenduko dizut?', texto: 'Eskua ondo dago, eta tako gutxiagorekin hobeto sentitzen da pilota.', si: 'Tako gutxiago', no: 'Zegoen bezala' } },
     quien: 'Zure botilleroa', final: 'Animo handia, finala da eta!',
     ultimo: { t: ['{n}na: hau egiten duenak irabaziko du.', 'Dena tanto bakarrean.', 'Bat falta bioi.'], cola: ['Beldurrik gabe.', 'Burua hotz.', 'Jokatu lehenengoa bezala.'] },
     tantoPartido: { t: ['Tanto bat eta zurea da.', 'Partidako tantoa.', 'Bat falta zaizu.'], cola: ['Ez asmatu ezer orain.', 'Burua hotz eta hankak azkar.', 'Jokatu beste edozein bezala.'] },

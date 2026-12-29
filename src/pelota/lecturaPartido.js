@@ -5,6 +5,7 @@
 // convienen los tantos largos, tu saque y las fuerzas. De ahí salen los «hallazgos», cada uno con sus números; lo que no está en el partido, no lo dice.
 // Las palabras, en data/botilleroFrases.js (LECTURA); quién las dice y cuándo, botilleroDice.js. Todo lo que dice lo comprueba tools/pelota-botillero.mjs
 import { COURT } from './rules.js';
+import { DUELE } from './manos.js';
 
 const media = (a) => a.length ? a.reduce((s, v) => s + v, 0) / a.length : 0;
 /** El cuadro de un sitio de la cancha (z: metros desde el frontis): del 1 al 10 */
@@ -27,9 +28,9 @@ export function comoAcaba(p) {
 }
 
 /** La lectura: de qué va el partido hasta ahora. P: los tantos (game.js, leido); en: { you, rival }, la energía; descansos, los que te quedan; cuatro: si es el Cuatro y
- *  Medio; pairs: por parejas (entonces no dice nada de dónde estás: la pelota puede ser de tu compañero). Devuelve { n, you, rival, tantos: [comoAcaba…], hallazgos:
+ *  Medio; manos: las tuyas (manos.js); pairs: por parejas (entonces no dice nada de dónde estás: la pelota puede ser de tu compañero). Devuelve { n, you, rival, tantos: [comoAcaba…], hallazgos:
  *  [{ id, tipo: 'mal' | 'bien' | 'idea', n, de, c (el cuadro), peso }…] }, de más a menos peso */
-export function lee(P = [], { en = {}, descansos = 0, cuatro = false, pairs = false } = {}) {
+export function lee(P = [], { en = {}, descansos = 0, cuatro = false, pairs = false, manos = null } = {}) {
   const T = P.map(comoAcaba), N = T.length, H = [], pon = (id, tipo, peso, d = {}) => { if (peso > 0) H.push({ id, tipo, peso: Math.round(peso * 100) / 100, ...d }); };
   const mios = T.filter(t => t.gana === 'you'), suyos = T.filter(t => t.gana !== 'you'), dif = mios.length - suyos.length;
   // (lo de ahora pesa más que lo de hace diez tantos)
@@ -53,6 +54,8 @@ export function lee(P = [], { en = {}, descansos = 0, cuatro = false, pairs = fa
   // (a destiempo: de tus últimos golpes del peloteo, los que has dado tarde o pronto y han salido flojos)
   if (!pairs) { const U = misG.filter(g => g.id === 'you' && g.k !== 'saque').slice(-15); if (U.length >= 10) for (const [id, s] of [['tarde', 1], ['pronto', -1]]) { const n = U.filter(g => g.t === s).length; if (n >= 5) pon(id, 'mal', 1.2 + (n - 5) * 0.35, { n, de: U.length }); } }
   { const U = P.slice(-8), n = U.reduce((s, p) => s + (p.alAire || 0), 0); if (!pairs && n >= 3) pon('alAire', 'mal', 1 + (n - 3) * 0.3, { n, de: U.length }); }
+  // (los charcos: los tantos que te ha hecho una pelota que botó en uno; y los que has hecho tú así)
+  { const cae = (t) => { const g = P[T.indexOf(t)].g, u = g[g.length - 1], v = g[g.length - 2]; return !!(t.fallo ? v?.agua : u?.agua); }, a = suyos.filter(cae).length, b = mios.filter(cae).length; if (a >= 2 && a > b) pon('charco', 'mal', 1.2 + a * 0.3, { n: a, de: suyos.length }); else if (b >= 2) pon('b_charco', 'bien', 1.1 + b * 0.25, { n: b, de: mios.length }); }
   // ---- 2) con qué los ganas
   { const M = cuenta(mios, t => !t.fallo);
     for (const [c, L] of Object.entries(M)) { if (L.length < 2 || c === 'piernas') continue;
@@ -79,6 +82,8 @@ export function lee(P = [], { en = {}, descansos = 0, cuatro = false, pairs = fa
   const eY = en.you ?? 1, eR = en.rival ?? 1;
   if (eR < 0.45 && eR < eY + 0.1) pon('cansadoEl', 'idea', 1.8 + (0.45 - eR) * 5, {});
   if (eY < 0.32) pon(descansos > 0 ? 'cansadoYo' : 'cansadoYoSin', 'mal', 1.8 + (0.32 - eY) * 5, { n: descansos });
+  // (y las manos: la que más duele)
+  if (manos) { const m = manos.peor(), d = manos.dolor[m]; if (d >= DUELE) pon('duele', 'mal', 1.7 + (d - DUELE) * 4, { con: m }); }
   H.sort((a, b) => b.peso - a.peso);
   return { n: N, you: mios.length, rival: suyos.length, tantos: T, hallazgos: H };
 }

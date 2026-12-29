@@ -13,8 +13,8 @@
 //  - lo que el rival te ha leído, dicho por tu botillero (leeTe). El consejo del descanso y el apunte de antes del saque, en botilleroDice.js.
 // match.js hace el fundido del descanso y sienta a los pelotaris; game/fronton.js pone a los botilleros.
 import { LEE, GOLPE_LEE } from '../data/botilleroFrases.js';
-import { eligeF, apunte, consejo } from './botilleroDice.js';
-export { apunte, consejo };
+import { eligeF, apunte, consejo, preguntaTacos } from './botilleroDice.js';
+export { apunte, consejo, preguntaTacos };
 import { COURT } from './rules.js';
 import { clave } from '../util/clave.js';
 

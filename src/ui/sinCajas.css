@@ -72,7 +72,6 @@ html:root body:not(#sc#sc) :is(.mg-card:not(.fc), .mnd-card), html:root body:not
   background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
 /* (la ficha del pelotari: los nueve datos, sin celda ni raya de color a la izquierda; solo la etiqueta y la cifra) */
 html:root body:not(#sc#sc) .pfx-data div, html:root body:not(#sc#sc).alto-contraste .pfx-data div { background: transparent !important; border-left-color: transparent !important; padding-left: 0 !important; }
-html:root body:not(#sc#sc) .mnd-card::before { display: none !important; }
 
 /* ---------- 8) sin rayas separadoras (el autor, 26 nov: «elimina barras separadoras que no aportan nada»): lo que va
    junto se junta por el espacio, no por una raya. Se queda la raya del corte de la clasificación (tq-tab tr.corte),

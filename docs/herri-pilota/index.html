@@ -40,7 +40,7 @@
   document.documentElement.className += ' pilota';
   try {
     if (localStorage.getItem(M + 'propia')) return;
-    var L = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(V) === 0 && !/^herrizherri-(futbol|liga|salazar|mando-v1|arranque|migrado)/.test(k)) L.push(k); }
+    var L = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(V) === 0 && !/^herrizherri-(futbol|liga|salazar|mando-v\d|arranque|migrado)/.test(k)) L.push(k); }
     for (i = 0; i < L.length; i++) { var n = M + L[i].slice(V.length); if (localStorage.getItem(n) === null) localStorage.setItem(n, localStorage.getItem(L[i])); }
     var u = localStorage.getItem('herri-pilota-pueblo'); if (u) { localStorage.setItem(M + 'pueblo', u); localStorage.removeItem('herri-pilota-pueblo'); }
     localStorage.setItem(M + 'propia', '1');
@@ -98,34 +98,41 @@
      queda en el archivo -->
 <script id="ir-a-web">if (/github\.io$/.test(location.hostname) && /\/descargas\/[^/]*$/.test(location.pathname) && !/[?&]unico\b/.test(location.search)) location.replace('../' + location.search + location.hash);</script>
 <link rel="icon" href="./pilota/portada-192.png">
-  <script type="module" crossorigin src="./assets/index-DuTC-L06.js"></script>
+  <script type="module" crossorigin src="./assets/index-Df07ADQ7.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-DK3Fl9T5.js">
   <link rel="modulepreload" crossorigin href="./assets/encima-CeDd7642.js">
   <link rel="modulepreload" crossorigin href="./assets/clave-ZJG5ud-v.js">
   <link rel="modulepreload" crossorigin href="./assets/tactil-CyEqZAha.js">
+  <link rel="modulepreload" crossorigin href="./assets/tele-YdbergYy.js">
   <link rel="modulepreload" crossorigin href="./assets/three-DDHYs8re.js">
   <link rel="modulepreload" crossorigin href="./assets/math-O_ezhyfg.js">
   <link rel="modulepreload" crossorigin href="./assets/quality-BUEVDDvj.js">
-  <link rel="modulepreload" crossorigin href="./assets/glob-DlF2VTLf.js">
-  <link rel="modulepreload" crossorigin href="./assets/plantas-BNam9fai.js">
-  <link rel="modulepreload" crossorigin href="./assets/preload-helper-uBIymjUX.js">
-  <link rel="modulepreload" crossorigin href="./assets/townBuilder-Sa2-E5h7.js">
-  <link rel="modulepreload" crossorigin href="./assets/html-DmBJBSBf.js">
   <link rel="modulepreload" crossorigin href="./assets/charLight-BanQZ00T.js">
   <link rel="modulepreload" crossorigin href="./assets/glb-CiiyvGOs.js">
   <link rel="modulepreload" crossorigin href="./assets/hd-BTZQZMLh.js">
   <link rel="modulepreload" crossorigin href="./assets/hairColor-C0SImUl_.js">
   <link rel="modulepreload" crossorigin href="./assets/glbChar-BN3EJnif.js">
+  <link rel="modulepreload" crossorigin href="./assets/preload-helper-uBIymjUX.js">
   <link rel="modulepreload" crossorigin href="./assets/cast-CfoFQ_cm.js">
-  <link rel="modulepreload" crossorigin href="./assets/icons-Cbw0r2Yx.js">
   <link rel="modulepreload" crossorigin href="./assets/text-OSpMmyX5.js">
   <link rel="modulepreload" crossorigin href="./assets/profile-CAgt9jbj.js">
   <link rel="modulepreload" crossorigin href="./assets/laminas-DLZYGYAt.js">
-  <link rel="modulepreload" crossorigin href="./assets/i18n-BsOJi-jA.js">
-  <link rel="modulepreload" crossorigin href="./assets/camaraAR-z0Xn61AF.js">
-  <link rel="modulepreload" crossorigin href="./assets/txalapartaAR-BsK8rPgS.js">
-  <link rel="stylesheet" crossorigin href="./assets/index-D7ogLZha.css">
-<meta name="compilado" content="1798561395782">
+  <link rel="modulepreload" crossorigin href="./assets/i18n-DbtDu3rT.js">
+  <link rel="modulepreload" crossorigin href="./assets/pilota-CpHnQqQE.js">
+  <link rel="modulepreload" crossorigin href="./assets/voz-CvfUKo2r.js">
+  <link rel="modulepreload" crossorigin href="./assets/glob-DlF2VTLf.js">
+  <link rel="modulepreload" crossorigin href="./assets/plantas-BNam9fai.js">
+  <link rel="modulepreload" crossorigin href="./assets/townBuilder-Sa2-E5h7.js">
+  <link rel="modulepreload" crossorigin href="./assets/icons-Cbw0r2Yx.js">
+  <link rel="modulepreload" crossorigin href="./assets/agarrar-t5XvcokV.js">
+  <link rel="modulepreload" crossorigin href="./assets/npcGlb-3R2Ur9SI.js">
+  <link rel="modulepreload" crossorigin href="./assets/videos-C79gQpV_.js">
+  <link rel="modulepreload" crossorigin href="./assets/people-CQHF2vei.js">
+  <link rel="modulepreload" crossorigin href="./assets/html-DmBJBSBf.js">
+  <link rel="modulepreload" crossorigin href="./assets/fitlabel-E7w0D5zd.js">
+  <link rel="modulepreload" crossorigin href="./assets/minigames-DjMJim4r.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-Cwo1QHsH.css">
+<meta name="compilado" content="1798573306162">
 <link rel="manifest" href="./herri-pilota/manifest.webmanifest">
 <link rel="apple-touch-icon" href="./pilota/portada-180.png">
 <meta name="mobile-web-app-capable" content="yes">

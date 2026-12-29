@@ -286,6 +286,8 @@ void main(){
     // (con los focos, sombras más suaves: son varios focos a la vez, y una sombra negra sobre la cancha se come la pelota)
     this.sun.shadow.intensity += (0.6 - this.sun.shadow.intensity) * fk;
     this.partidoNoche(this.nocturna && !this.indoor ? smoothstep(0.3, 0.95, this.night) * fk : 0);
+    // (y en el frontón de tu pueblo, de los focos que le hayas puesto: su color —blanca, cálida o fría— y lo que dan; al aire libre, solo cuando mandan ellos, de noche. game/fronton.js, luzFoco)
+    if (this.luzFoco) { const q = this.indoor ? fk : this.nocheK || 0, C = this.luzFoco; for (const l of [this.sun, this.hemi]) { l.color.r *= 1 + (C.r - 1) * q; l.color.g *= 1 + (C.g - 1) * q; l.color.b *= 1 + (C.b - 1) * q; } this.sun.intensity *= 1 + (C.k - 1) * q; }
   }
   /** EL PARTIDO DE NOCHE, CON LOS FOCOS (21 dic 2026, noche; el autor: «Añade todas las mejoras posibles al juego»): en Herri Pilota, en los
    *  frontones al aire libre (nocturna, game/fronton.js). Los focos ya daban la luz de día a todo, también al pueblo y a los montes de detrás, y de

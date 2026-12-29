@@ -26,3 +26,10 @@ export function pieGeo(T, alto, boxesGeo) {
   return boxesGeo(T, [{ w: 0.05, h: alto - 0.03, d: 0.05, x: 0.06, y: (alto - 0.03) / 2, z: 0 }, { w: 0.16, h: 0.012, d: 0.12, x: 0.06, y: 0.006, z: 0 },
     { w: 0.03, h: 0.05, d: 0.3, x: 0.06, y: alto - 0.045, z: 0 }]);
 }
+/** El acolchado de una butaca: el cojín del asiento y el del respaldo, con los cantos matados. */
+export function cojinGeo(T, alto) {
+  const almohada = (w, h, d) => { const r = 0.03, sh = new T.Shape(), a = w / 2, b = h / 2; sh.moveTo(-a + r, -b); sh.lineTo(a - r, -b); sh.lineTo(a, -b + r); sh.lineTo(a, b - r); sh.lineTo(a - r, b); sh.lineTo(-a + r, b); sh.lineTo(-a, b - r); sh.lineTo(-a, -b + r); sh.closePath(); const g = new T.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false }); g.translate(0, 0, -d / 2); return g; };
+  const as = almohada(0.34, 0.07, 0.38), re = almohada(0.07, 0.34, 0.38); as.translate(-0.03, alto + 0.04, 0); re.rotateZ(-0.08); re.translate(0.17, alto + 0.27, 0);
+  const pos = [], nrm = []; for (const g of [as, re]) { const q = g.index ? g.toNonIndexed() : g; pos.push(...q.attributes.position.array); nrm.push(...q.attributes.normal.array); g.dispose(); if (q !== g) q.dispose(); }
+  const o = new T.BufferGeometry(); o.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); o.setAttribute('normal', new T.Float32BufferAttribute(nrm, 3)); o.computeBoundingSphere(); return o;
+}

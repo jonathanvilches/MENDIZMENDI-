@@ -19,9 +19,9 @@ Al terminar, wrangler da la dirección, algo como `https://herrizherri-mando.TU-
 
 Con esa dirección, dos cambios:
 
-1. En `src/mando/senal.js`, la constante `PROPIO`: en vez de `''`, la dirección con `wss://`.
+1. En `src/mando/senal.js`, la constante `PROPIO`: en la lista, vacía hasta ahora, la dirección con `wss://`.
    ```js
-   const PROPIO = Q.has('propio') ? Q.get('propio') : 'wss://herrizherri-mando.TU-SUBDOMINIO.workers.dev';
+   const PROPIO = lista('propio', ['wss://herrizherri-mando.TU-SUBDOMINIO.workers.dev']);
    ```
 2. En `public/mando/index.html`, la misma dirección en la lista `connect-src`.
 

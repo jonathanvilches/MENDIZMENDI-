@@ -1,7 +1,7 @@
 // El servidor propio del mando de Herrizherri (Cloudflare Workers, en la Unión Europea). El ordenador y el móvil se
 // apuntan en una «sala» y se pasan por ella el saludo de WebRTC y, si no consiguen hablar directamente, los mensajes del
-// mando. Todo llega cifrado y firmado de punta a punta (AES-GCM, src/mando/senal.js): este servidor no puede leerlo ni
-// falsificarlo, solo lo reenvía. La sala es una huella del código de la partida, no el código.
+// mando. Todo llega cifrado y firmado de punta a punta (AES-GCM, src/mando/cifra.js): este servidor no puede leerlo ni
+// falsificarlo, solo lo reenvía. La sala es una huella del secreto del QR o del móvil, no el secreto.
 //  · Una sala por partida, cada una en su Durable Object de la jurisdicción «eu» (los datos no salen de la UE).
 //  · WebSockets que hibernan: mientras nadie habla no cuestan nada; el latido («ping») lo contesta Cloudflare solo.
 //  · Límites: 8 conexiones por sala, 64 KB por mensaje y 200 mensajes por segundo y conexión (el mando manda unos 90).

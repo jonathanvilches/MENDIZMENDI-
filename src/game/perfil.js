@@ -5,6 +5,8 @@
 // los suman desde el 21 dic; el puesto, del escalafón (circuito.js). Todo se queda en el aparato.
 import { tuPelotari, tusCualidades, historial, CUALIDADES } from './pelotariProgreso.js';
 import { cuentas, cssMisiones } from './misionesPanel.js';
+import { temporada, descansaJornada } from './temporada.js';
+import { DUELE, MUCHO } from '../pelota/manos.js';
 import { pelotariRating } from '../pelota/rules.js';
 import { pelotariSrc } from '../ui/pelotariFig.js';
 import { colorNuevo } from '../pelota/estiloPelotari.js';
@@ -14,12 +16,14 @@ import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
 import { isEU } from '../i18n.js';
 import { diaEscrito } from '../util/dia.js';
 
-const T = { es: { atras: 'Volver', kicker: 'Herri Pilota', titulo: 'Tu perfil', mio: 'Tu pelotari', pers: 'Personalizar', pest: ['Cómo vas', 'Golpes', 'Partidos'], nivel: 'Nivel', media: 'Media', ganados: 'Ganados', de: (g, p) => `${g} de ${p}`, partidos: 'Partidos', racha: 'Mejor racha', txapelas: 'Txapelas', puesto: 'Escalafón',
+const T = { es: { atras: 'Volver', kicker: 'Herri Pilota', titulo: 'Tu perfil', mio: 'Tu pelotari', pers: 'Personalizar', pest: ['Cómo vas', 'Golpes', 'Partidos', 'Forma'], nivel: 'Nivel', media: 'Media', ganados: 'Ganados', de: (g, p) => `${g} de ${p}`, partidos: 'Partidos', racha: 'Mejor racha', txapelas: 'Txapelas', puesto: 'Escalafón',
     q: { fuerza: 'Potencia', velocidad: 'Velocidad', agilidad: 'Manos', precision: 'Precisión' }, golpes: 'Tantos por golpe', marcas: 'Tus marcas', g: { saque: 'Saque', volea: 'De aire', dejada: 'Dejada', cortada: 'Cortada', gancho: 'Gancho', dosparedes: 'Dos paredes' },
-    m: { largo: ['Tanto más largo', 'golpes'], seguidos: ['Tantos seguidos', ''], remonta: ['Mayor remontada', 'tantos'], super: ['Súper golpes', ''] }, sin: 'Juega tu primer partido y aquí verás cómo vas', sinG: 'Aquí verás con qué golpes haces los tantos', sinP: 'Aquí saldrán tus partidos, del último al primero', contra: 'contra', rey: 'El rey de la pista', comp: 'Compartir', dato: (g, p) => `${g} ${g === 1 ? 'victoria' : 'victorias'} en ${p} ${p === 1 ? 'partido' : 'partidos'}`, hoy: 'Hoy', ayer: 'Ayer' },
-  eu: { atras: 'Itzuli', kicker: 'Herri Pilota', titulo: 'Zure profila', mio: 'Zure pilotaria', pers: 'Pertsonalizatu', pest: ['Nola zoazen', 'Kolpeak', 'Partidak'], nivel: 'Maila', media: 'Batez.', ganados: 'Irabaziak', de: (g, p) => `${p}tik ${g}`, partidos: 'Partidak', racha: 'Bolada onena', txapelas: 'Txapelak', puesto: 'Sailkapena',
+    m: { largo: ['Tanto más largo', 'golpes'], seguidos: ['Tantos seguidos', ''], remonta: ['Mayor remontada', 'tantos'], super: ['Súper golpes', ''] }, sin: 'Juega tu primer partido y aquí verás cómo vas', sinG: 'Aquí verás con qué golpes haces los tantos', sinP: 'Aquí saldrán tus partidos, del último al primero', contra: 'contra', rey: 'El rey de la pista', comp: 'Compartir', dato: (g, p) => `${g} ${g === 1 ? 'victoria' : 'victorias'} en ${p} ${p === 1 ? 'partido' : 'partidos'}`, hoy: 'Hoy', ayer: 'Ayer',
+    f: { manos: 'Tus manos', dcha: 'Derecha', izq: 'Izquierda', forma: 'Forma', tacos: 'Tacos', taco: ['Finos', 'Normales', 'Gruesos'], como: ['Como nueva', 'Bien', 'Cargada', 'Te duele', 'Muy mal'], jor: (t) => `Jornada ${t.jornada} de ${t.de}`, temp: (n) => `Temporada ${n}`, descansa: 'Descansar una jornada', nota: { duele: 'Con la mano así pegas más flojo y afinas menos. Descansa una jornada.', seg: 'Llevas muchos partidos seguidos: un descanso te vendrá bien.', bien: 'Estás para jugar.' } } },
+  eu: { atras: 'Itzuli', kicker: 'Herri Pilota', titulo: 'Zure profila', mio: 'Zure pilotaria', pers: 'Pertsonalizatu', pest: ['Nola zoazen', 'Kolpeak', 'Partidak', 'Sasoia'], nivel: 'Maila', media: 'Batez.', ganados: 'Irabaziak', de: (g, p) => `${p}tik ${g}`, partidos: 'Partidak', racha: 'Bolada onena', txapelas: 'Txapelak', puesto: 'Sailkapena',
     q: { fuerza: 'Indarra', velocidad: 'Abiadura', agilidad: 'Eskuak', precision: 'Zehaztasuna' }, golpes: 'Tantoak kolpeka', marcas: 'Zure markak', g: { saque: 'Sakea', volea: 'Airetik', dejada: 'Dejada', cortada: 'Cortada', gancho: 'Gantxoa', dosparedes: 'Bi paretara' },
-    m: { largo: ['Tanto luzeena', 'kolpe'], seguidos: ['Tanto jarraian', ''], remonta: ['Itzulirik handiena', 'tanto'], super: ['Super kolpeak', ''] }, sin: 'Jokatu lehen partida eta hemen ikusiko duzu nola zoazen', sinG: 'Hemen ikusiko duzu zein kolperekin egiten dituzun tantoak', sinP: 'Hemen agertuko dira zure partidak', contra: '–', rey: 'Pistako erregea', comp: 'Partekatu', dato: (g, p) => `${p} partidatik ${g} irabazita`, hoy: 'Gaur', ayer: 'Atzo' } };
+    m: { largo: ['Tanto luzeena', 'kolpe'], seguidos: ['Tanto jarraian', ''], remonta: ['Itzulirik handiena', 'tanto'], super: ['Super kolpeak', ''] }, sin: 'Jokatu lehen partida eta hemen ikusiko duzu nola zoazen', sinG: 'Hemen ikusiko duzu zein kolperekin egiten dituzun tantoak', sinP: 'Hemen agertuko dira zure partidak', contra: '–', rey: 'Pistako erregea', comp: 'Partekatu', dato: (g, p) => `${p} partidatik ${g} irabazita`, hoy: 'Gaur', ayer: 'Atzo',
+    f: { manos: 'Zure eskuak', dcha: 'Eskuina', izq: 'Ezkerra', forma: 'Sasoia', tacos: 'Takoak', taco: ['Finak', 'Normalak', 'Lodiak'], como: ['Berri-berria', 'Ondo', 'Kargatuta', 'Min ematen du', 'Oso gaizki'], jor: (t) => `${t.jornada}. jardunaldia, ${t.de}tik`, temp: (n) => `${n}. denboraldia`, descansa: 'Jardunaldi batez atseden hartu', nota: { duele: 'Eskua horrela, ahulago jotzen duzu. Hartu atseden jardunaldi batez.', seg: 'Partida asko daramatzazu jarraian: atsedenak on egingo dizu.', bien: 'Jokatzeko prest zaude.' } } } };
 
 const CSS = `
 .pf-c{height:100%;display:grid;grid-template-columns:minmax(0,clamp(190px,27vw,360px)) minmax(0,1fr);gap:clamp(14px,3vw,48px)}
@@ -56,10 +60,16 @@ const CSS = `
 .pf-l u{text-decoration:none;font:400 clamp(20px,6vh,32px)/1 var(--f-display,'MZ Display'),sans-serif;color:#b7a9da;white-space:nowrap}.pf-l .g u{color:#fff}
 .pf-vacio{margin:auto;display:flex;flex-direction:column;align-items:center;gap:clamp(12px,3.4vh,22px)}.pf-vacio .lg-btn{min-width:180px;min-height:52px}
 .pf-sin{margin:auto;max-width:26ch;text-align:center;text-wrap:balance;font:600 clamp(16px,4.6vh,22px)/1.35 var(--f-ui,'MZ Texto'),sans-serif;color:#d9cdef}
-@media (max-width:380px) and (orientation:portrait){.pf-tabs{gap:0}.pf-tabs.pf-tabs .ms-tab{flex:1 1 auto;padding:0 3px;letter-spacing:.01em;font-size:13px}}
+@media (max-width:520px) and (orientation:portrait){.pf-tabs{gap:0}.pf-tabs.pf-tabs .ms-tab{flex:1 1 auto;min-width:0;padding:0 3px;letter-spacing:.01em;font-size:clamp(12px,3.5vw,15px)}}
 @media (orientation:portrait){.pf-pant .pt-top{flex-wrap:wrap}.pf-pant .pt-der,.pf-pant .ms-tabs{width:100%}.pf-pant .ms-tab{flex:1 1 0;justify-content:center;padding:0 6px}
   .pf-c{grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(230px,34vh,330px) minmax(0,1fr);gap:22px}.pf-fig{inset:0 0 96px}.pf-yo{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:end;align-items:center;gap:10px 14px}.pf-nom{grid-column:1/-1}.pf-bts{grid-column:1/-1}
   .pf-nom b{font-size:34px}.pf-nom span b{font-size:26px}.pf-pane{justify-content:flex-start;gap:26px;overflow-y:auto}.pf-num{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}.pf-num b{font-size:44px}.pf-marcas b{font-size:36px}.pf-num span,.pf-h,.pf-num small{font-size:14px}.pf-bar{gap:18px 20px}.pf-bar div{font-size:15px}.pf-bar b{font-size:19px}}
+.pf-tmp{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}.pf-tmp b{font:400 clamp(20px,6.4vh,34px)/1.05 var(--f-display,'MZ Display'),sans-serif;color:#fff}.pf-tmp span{font:600 clamp(13px,3.6vh,17px)/1.1 var(--f-ui,'MZ Texto'),sans-serif;color:#cfc4ea}
+.pf-pane[data-p="3"] .pf-h{margin:0}.pf-man .mal b{color:#ff8fa3}.pf-man .mal em{background:#ff5c7a}
+.pf-des{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}.pf-des p{flex:1 1 220px;margin:0;font:600 clamp(14px,3.8vh,18px)/1.3 var(--f-ui,'MZ Texto'),sans-serif;color:#e4daf6}.pf-des .lg-btn{flex:none}
+@media (orientation:portrait){.pf-pane[data-p="3"]{gap:18px}.pf-pane[data-p="3"] .pf-tmp b{font-size:24px}.pf-des .lg-btn{flex:1 1 100%}}
+@media (min-width:1000px) and (min-height:600px){.pf-bar{gap:clamp(24px,4vh,40px) clamp(28px,3.4vw,60px)}.pf-bar div{font-size:clamp(19px,1.55vw,28px)}.pf-bar b{font-size:clamp(26px,2.1vw,38px)}.pf-bar i{height:9px;border-radius:5px}.pf-num span,.pf-h{font-size:clamp(18px,1.4vw,24px)}.pf-num small{font-size:clamp(17px,1.35vw,22px)}
+  .pf-tmp b{font-size:clamp(36px,3vw,54px)}.pf-tmp span{font-size:clamp(19px,1.5vw,27px)}.pf-des p{font-size:clamp(19px,1.55vw,27px)}.pf-des .lg-btn{min-height:58px;font-size:clamp(19px,1.5vw,26px)}}
 @media (prefers-reduced-motion:reduce){.pf-bar em{animation:none}}
 `;
 const cssPf = () => { if (document.getElementById('pf-css')) return; const st = document.createElement('style'); st.id = 'pf-css'; st.textContent = CSS; document.head.appendChild(st); };
@@ -84,17 +94,22 @@ export function perfilPanel({ nombre = '', pueblo = '', txapelas = 0, pos = 0, m
     <div class="pf-num pf-marcas">${Object.keys(t.m).map(k => num(C[k] || 0, t.m[k][0], null)).join('')}</div>`;
   const dia = (d) => { try { const a = new Date(d), h = new Date(), n = Math.round((new Date(h.getFullYear(), h.getMonth(), h.getDate()) - new Date(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5); return n === 0 ? t.hoy : n === 1 ? t.ayer : diaEscrito(a, eu); } catch (e) { return ''; } };
   const partidos = !H.length ? `<p class="pf-sin">${t.sinP}</p>` : `<ul class="pf-l">${H.map(x => `<li class="${x.g ? 'g' : ''}"><i aria-hidden="true"></i><span><b>${esc(x.k === 'rey' ? t.rey : x.r || '')}</b><small>${[dia(x.d), esc(x.f || '')].filter(Boolean).join(' · ')}</small></span><u>${x.y} – ${x.v}</u></li>`).join('')}</ul>`;
+  // (la forma: cómo tienes las manos, los tacos, y por qué jornada de la temporada vas; game/temporada.js. Descansar pasa una jornada sin jugar)
+  const forma = () => { const E = temporada(), F = t.f, cual = (v) => F.como[v < 0.05 ? 0 : v < 0.25 ? 1 : v < DUELE ? 2 : v < MUCHO ? 3 : 4], mano = (n, v) => `<div class="${v >= DUELE ? 'mal' : ''}"><span>${n}</span><b>${cual(v)}</b><i><em style="width:${Math.round(100 * (1 - v))}%"></em></i></div>`;
+    return `<div class="pf-tmp"><b>${F.temp(E.temporada)} · ${E.tramo[eu ? 'eu' : 'es']}</b><span>${F.jor(E)}</span></div><h3 class="pf-h">${F.manos}</h3><div class="pf-bar pf-man">${mano(F.dcha, E.dcha)}${mano(F.izq, E.izq)}<div><span>${F.forma}</span><b>${Math.round(E.forma * 100)}</b><i><em style="width:${Math.round(E.forma * 100)}%"></em></i></div><div class="pf-taco"><span>${F.tacos}</span><b>${F.taco[E.taco]}</b></div></div>
+      <div class="pf-des"><p>${F.nota[E.duele ? 'duele' : E.seguidos > 5 ? 'seg' : 'bien']}</p>${Math.max(E.dcha, E.izq) >= 0.05 || E.seguidos > 5 ? `<button type="button" class="lg-btn" data-a="descansa">${F.descansa}</button>` : ''}</div>`; };
   return new Promise(res => {
     const r = lgPanel(`${ptCabecera({ a: 'exit', atras: t.atras, kicker: '', titulo: mio ? t.mio : t.titulo, der: pestanasTuyo(pestana, mio) })}
       <div class="pt-medio" data-notr><div class="pf-c"><div class="pf-yo"><span class="pf-fig"><img src="${esc(pelotariSrc(nombre, color))}" alt="" draggable="false"></span>
         <div class="pf-nom"><b>${esc(quien)}</b><span><b>${media}</b><small>${t.media}</small></span></div><div class="pf-niv">${t.nivel} ${P.n}<i><em style="width:${Math.round(100 * P.en / Math.max(1, P.falta))}%"></em></i></div><div class="pf-bts">${P.partidos && sePuede() ? `<button type="button" class="lg-btn" data-comp disabled>${t.comp}</button>` : ''}</div></div>
-        <div style="min-height:0;min-width:0"><div class="pf-pane" data-p="0">${vas}</div><div class="pf-pane" data-p="1">${golpes}</div><div class="pf-pane" data-p="2">${partidos}</div></div></div></div>`);
+        <div style="min-height:0;min-width:0"><div class="pf-pane" data-p="0">${vas}</div><div class="pf-pane" data-p="1">${golpes}</div><div class="pf-pane" data-p="2">${partidos}</div><div class="pf-pane" data-p="3">${forma()}</div></div></div></div>`);
     r.firstElementChild.classList.add('pt-pant', 'pf-pant');
     const abre = (k) => { pest = k; r.querySelectorAll('.pf-pane').forEach((p, i) => { p.hidden = i !== k; }); r.querySelectorAll('[data-pf]').forEach(b => { const si = b.dataset.pf === String(k); b.classList.toggle('on', si); b.setAttribute('aria-selected', si); }); }; abre(pestana);
     const fin = (que = '') => { removeEventListener('keydown', tecla, true); lgFuera(r); res(que); }, tecla = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); fin(); } };
     addEventListener('keydown', tecla, true);
     enchufa(r.querySelector('[data-comp]'), () => imagenLogro({ arriba: `${t.nivel} ${P.n} · ${t.media} ${media}`, titulo: quien, dato: t.dato(P.ganados, P.partidos) + (txapelas ? ` · ${txapelas} ${txapelas === 1 ? 'txapela' : eu ? 'txapela' : 'txapelas'}` : ''), figura: pelotariSrc(nombre, color), color }), t.dato(P.ganados, P.partidos), 500);
     r.addEventListener('click', (e) => { const b = e.target.closest('[data-pf]'); if (b) return b.dataset.pf === 'tu' ? fin('tu') : abre(+b.dataset.pf); if (e.target.closest('[data-a=jugar]')) { fin('jugar'); return; }
+      if (e.target.closest('[data-a=descansa]')) { descansaJornada(); r.querySelector('.pf-pane[data-p="3"]').innerHTML = forma(); return; }
       if (e.target.closest('[data-a=exit]')) fin(); });
   });
 }

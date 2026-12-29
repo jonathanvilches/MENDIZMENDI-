@@ -105,3 +105,8 @@ y de morfología no es igual en todos los carteles. Me gustan más estilos más 
 deben ser iguales». Ahora llevan el pelotari con las proporciones y el estilo de las de Comarcas, Retos, Valles, Trinquete
 y Promesas (cabeza de tamaño normal, piernas largas, muñequeras blancas), con la referencia de esos personajes. La de
 Pelota en casa, a 2560 × 3200 nativa (antes, 4096 ampliada).
+
+## `mifronton.webp` (29 dic 2026)
+
+El bloque «Tu frontón» del menú. Es una captura del propio juego (el frontón de tu pueblo a medio arreglar, con un pueblo
+inventado): no hay nada de fuera ni ningún nombre real. Tres tamaños: 896 px, `media/` 1280 y `hd/` 2048.

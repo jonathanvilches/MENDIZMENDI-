@@ -8,7 +8,7 @@
 //  · M4 el último de una lista larga —el pelotari, el frontón— se elige igual, y se trae a la vista en la pantalla;
 //  · M5 un partido entero de camino: elegir, nivel, tantos, más opciones, jugar, la chapa, la pausa, la cámara, las fichas y salir;
 //  · M6 en el móvil, la lista larga se desplaza con el dedo sin pulsar nada, y un toque pulsa el suyo.
-// Acaba con «mal []» y «errores []».   URL=http://127.0.0.1:5195 (el juego sin compilar) · SOLO=pantallas | ajustes | pelotari | partido (CORTO=1: solo hasta el saque) | movil · FOTOS=carpeta
+// Acaba con «mal []» y «errores []».   URL=http://127.0.0.1:5195 (el juego sin compilar) · SOLO=pantallas | fronton | ajustes | pelotari | partido (CORTO=1: solo hasta el saque) | movil · FOTOS=carpeta
 import { chromium } from 'playwright-core'; import fs from 'node:fs';
 const URL = process.env.URL || 'http://127.0.0.1:5190', SOLO = (process.env.SOLO || '').split(',').filter(Boolean), FOTOS = process.env.FOTOS || '', mal = [], errores = [], t0 = Date.now(); if (FOTOS) fs.mkdirSync(FOTOS, { recursive: true });
 const M = (t) => { if (mal.includes(t)) return; mal.push(t); console.log('  MAL', t); }, quiere = (n) => !SOLO.length || SOLO.includes(n);
@@ -44,7 +44,7 @@ try {
   if (quiere('pantallas')) {
     await portada(); await mira('portada'); if ((await tiene()).b[9]) M('M3 en la portada el móvil enseña «Atrás», que ahí no hace nada'); await toca('Jugar'); await enMenu(); await t(900); await mira('menú');
     // (cada sitio del menú: se entra con el móvil, se mira y «Atrás» vuelve)
-    for (const [n, a] of [['circuito', 'circuito'], ['libre', 'libre'], ['dos', 'dos'], ['rey', 'rey'], ['retos', 'retos'], ['entreno', 'entrenar'], ['tu pelotari', 'mio'], ['pelotaris', 'pelotaris'], ['frontones', 'frontones'], ['ajustes', 'ajustes']]) {
+    for (const [n, a] of [['circuito', 'circuito'], ['libre', 'libre'], ['dos', 'dos'], ['rey', 'rey'], ['retos', 'retos'], ['entreno', 'entrenar'], ['tu pelotari', 'mio'], ['pelotaris', 'pelotaris'], ['frontones', 'frontones'], ['tu frontón', 'miFronton'], ['ajustes', 'ajustes']]) {
       const base = await encima(), r = await p.evaluate(async (a) => { await new Promise(r => setTimeout(r, 240)); const x = window.__mando.esp.find(x => x.el.dataset.a === a && x.el.closest('.pm-pant')); return x ? [x.r, x.g || ''] : null; }, a); if (!r) { M(`M3 el móvil no tiene cómo entrar en «${n}» (data-a=${a})`); continue; }
       await toca(r[0], { g: r[1] }); if (!(await espera((b) => document.querySelectorAll('.lg-root:not(.out)').length > b || !document.querySelector('.lg-root:not(.out) .pm-t[data-a=libre]')?.getClientRects().length, 25000, base))) { M(`M3 «${r[0]}» no abre ${n}`); continue; } await t(1500); await mira(n);
       await boton(9); await t(1100); if (!(await espera(() => { const L = [...document.querySelectorAll('.lg-root:not(.out)')]; return L.at(-1)?.matches('.pm-pant') || !!L.at(-1)?.querySelector('.pm-pane') || !!L.at(-1)?.closest('.pm-pant'); }, 8000))) { M(`M3 en ${n}, «Atrás» no vuelve al menú`); await menu(); } }
@@ -52,6 +52,13 @@ try {
       // («Frontones» abre su pantalla entera, sin las pestañas: se vuelve con «Atrás», como con el dedo)
       if (!(await p.evaluate(() => [...document.querySelectorAll('.pm-tab')].some(e => e.getClientRects().length)))) { await boton(9); if (!(await espera(() => [...document.querySelectorAll('.pm-tab')].some(e => e.getClientRects().length), 8000))) { M(`M3 en la pestaña ${n}, «Atrás» no vuelve al menú`); await menu(); } } }
   }
+  // (tu frontón: con el pueblo ya elegido, todo lo que se ve se alcanza con el móvil: la lista, una parte por dentro y sus colores)
+  if (quiere('fronton')) { await p.addInitScript(() => { const k = 'herripilota-perfil-v1', d = JSON.parse(localStorage.getItem(k) || '{"v":1}'); d.coins = 900; d.pelotari = { ...d.pelotari, fronton: { pueblo: 'Zugarramurdi', tierra: 'atlantic', hecho: { pared: 2 }, color: {} } }; localStorage.setItem(k, JSON.stringify(d)); });
+    await menu(); await toca('Tu frontón', {}); if (!(await espera(() => !!document.querySelector('.mf-root')?.dataset.ve, 60000))) M('M3 «Tu frontón» no se abre con el móvil'); else { await t(900); await mira('tu frontón');
+      for (const g of ['Gente', 'Edificio', 'Cancha']) { await toca(g, {}); await t(500); await mira(`tu frontón · ${g}`, false); }
+      await toca('Paredes', {}); if (!(await espera(() => !!document.querySelector('.mf-root .mf-n'), 8000))) M('M3 en «Tu frontón», «Paredes» no se abre con el móvil'); await t(900); await mira('tu frontón · paredes');
+      await boton(9); await t(700); if (await p.evaluate(() => !!document.querySelector('.mf-root .mf-n') || !document.querySelector('.mf-root'))) M('M3 en una parte de tu frontón, «Atrás» no vuelve a la lista');
+      await boton(9); await t(1100); if (!(await espera(() => !document.querySelector('.mf-root:not(.out)'), 8000))) M('M3 en «Tu frontón», «Atrás» no vuelve al menú'); } }
   if (quiere('ajustes')) { await menu(); await toca('Ajustes'); await espera(() => !!document.querySelector('.ajh-pest'), 20000); await t(800);
     for (const h of await p.evaluate(() => [...document.querySelectorAll('.ajh-pes')].map(e => e.textContent.trim()))) { await toca(h); await t(400); await mira('ajustes · ' + h);
       const L = (await tiene()).esp, id = await p.evaluate(() => window.__mando.esp.map(x => ({ r: x.r, g: x.g, tipo: x.el.type, haz: !!x.haz })));

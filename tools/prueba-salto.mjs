@@ -12,16 +12,14 @@ const BASE = process.env.URL || 'http://127.0.0.1:5190', mal = [], errores = [],
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-features=WebRtcHideLocalIpsWithMdns'] });
 const espera = async (f, ms, cada = 100) => { const t = Date.now(); while (Date.now() - t < ms) { if (await f()) return true; await new Promise(r => setTimeout(r, cada)); } return false; };
 // el servidor que los presenta (PeerJS), por dentro; lo que va hacia un móvil, con el retraso que se diga, o perdido
-const gente = new Map(), cola = new Map(), red = { lento: 0, pierde: false };
+const gente = new Map(), cola = new Map(), red = { lento: 0, pierde: false }, ORDENADOR = /^hzh-[^-]+$/;   // (el ordenador se apunta con el nombre de la sala; un móvil, con el de la sala y el suyo detrás)
 const presenta = (ctx) => ctx.routeWebSocket(/0\.peerjs\.com/, (ws) => {
   const id = new URL(ws.url()).searchParams.get('id'); gente.set(id, ws); ws.send(JSON.stringify({ type: 'OPEN' })); for (const m of cola.get(id) || []) ws.send(m); cola.delete(id);
-  ws.onMessage((t) => { let m; try { m = JSON.parse(t); } catch (e) { return; } if (!m.dst) return; const s = JSON.stringify({ type: m.type, src: id, dst: m.dst, payload: m.payload }), alMovil = id === ordenador;
+  ws.onMessage((t) => { let m; try { m = JSON.parse(t); } catch (e) { return; } if (!m.dst) return; const s = JSON.stringify({ type: m.type, src: id, dst: m.dst, payload: m.payload }), alMovil = ORDENADOR.test(id);
     if (alMovil && red.pierde) return; const va = () => { const d = gente.get(m.dst); if (d) { try { d.send(s); } catch (e) { } } else cola.set(m.dst, [...(cola.get(m.dst) || []), s].slice(-20)); };
     if (alMovil && red.lento) setTimeout(va, red.lento); else va(); });
   ws.onClose(() => { if (gente.get(id) === ws) gente.delete(id); });
-  if (!ordenador) ordenador = id;   // (el primero que se apunta es el ordenador)
 });
-let ordenador = '';
 // la conexión directa, retenida: ninguno de los dos sabe por dónde se llega al otro hasta que se le suelta
 const RETEN = () => { const R = RTCPeerConnection.prototype, sr = R.setRemoteDescription, ai = R.addIceCandidate, pend = []; window.__reten = true;
   R.setRemoteDescription = function (d) { if (window.__reten && d?.sdp) { const L = d.sdp.split('\r\n'); for (const l of L) if (l.startsWith('a=candidate')) pend.push([this, { candidate: l.slice(2), sdpMid: '0', sdpMLineIndex: 0 }]); d = { type: d.type, sdp: L.filter(l => !l.startsWith('a=candidate') && !l.startsWith('a=end-of-candidates')).join('\r\n') }; } return sr.call(this, d); };
@@ -50,10 +48,10 @@ const salta = async (regla, quien, url) => {
 try {
   await p.goto(BASE + '/?app=pilota&mqtt=&ntfy=', { timeout: 300000 }); await p.waitForSelector('.hp-jugar', { timeout: 300000 }); await p.waitForTimeout(1500); await p.evaluate(() => document.querySelector('.hp-jugar')?.click());
   await p.waitForSelector('.pm-pant [data-a=dos]', { timeout: 300000 }); await p.waitForTimeout(1200); await p.evaluate(() => document.querySelector('.pm-pant [data-a=dos]').click()); await p.waitForSelector('.sd [data-sd=jugar]', { timeout: 60000 }); await p.waitForTimeout(700);
-  await p.evaluate(() => { document.querySelector('.sd [data-uno=movil]').click(); document.querySelector('.sd [data-sd=mando]').click(); }); await espera(() => p.evaluate(() => window.__mando?.estado === 'espera'), 20000); const url = await p.evaluate(() => window.__mando.url);
+  await p.evaluate(() => { document.querySelector('.sd [data-uno=movil]').click(); }); const abre = async () => { await p.evaluate(() => { if (!document.querySelector('.mnd-ov')) document.querySelector('.sd [data-sd=mando]').click(); }); await espera(() => p.evaluate(() => window.__mando?.estado === 'espera'), 20000); return p.evaluate(() => window.__mando.url); }, url = await abre();
   const A = await salta('J1', 'primer móvil', url), B = await salta('J2', 'segundo móvil', url);
   // J3: por la reserva, sin directa; se pierde todo justo al cambiar de pantalla
-  await B.close(); await A.close(); await p.waitForTimeout(1500); await p.evaluate(() => { window.__reten = true; }); const C = await pagina({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }, 'móvil por la reserva'); await C.goto(url, { timeout: 60000 });
+  await B.close(); await A.close(); await p.waitForTimeout(1500); await p.evaluate(() => { window.__reten = true; }); const C = await pagina({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }, 'móvil por la reserva'); await C.goto(await abre(), { timeout: 60000 });
   if (!(await espera(() => C.evaluate(() => window.__mandoMovil?.conectado && window.__mandoMovil.relevo), 25000, 50)) || !(await alDia(C, 6000)).ok) M('J3 el móvil no llega a ir por la reserva con sus botones');
   else { const antes = await dice(); red.pierde = true; await p.evaluate(() => { document.querySelector('.mnd-ov [data-close]')?.click(); [...document.querySelectorAll('button')].filter(x => x.getClientRects().length).find(x => /^volver$/i.test(x.textContent.trim()) || /^volver$/i.test(x.getAttribute('aria-label') || ''))?.click(); }); let despues = antes; await espera(async () => (despues = await dice()) !== antes, 3000); await p.waitForTimeout(1500); red.pierde = false;
     if (despues === antes) M('J3 la pantalla no ha cambiado: la prueba no mide nada'); const r = await alDia(C, 5000); if (!r.ok) M(`J3 lo que se pierde por el camino no se repite: el ordenador dice ${r.o.slice(0, 160)} y el móvil enseña ${r.a.slice(0, 160)}`); else console.log('  J3 al día solo:', r.a.slice(0, 140)); }

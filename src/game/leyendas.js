@@ -93,7 +93,7 @@ const T = {
     seguro: 'Ziur? Sakatu berriro', faltan: (n) => `${n} falta zaizkizu`, nueva: 'Kondaira berria!', nuevoIcono: 'Ikono berria!', repe: (c) => `Errepikatua · +${c} kromo`, cromos: (c) => `+${c} kromo`,
     txs: (n) => `+${n} txanpon`, seguir: 'Jarraitu', otro: 'Beste bat', toca: 'Sakatu irekitzeko', ganar: 'Irabazi txanponak jokatuz: 30 partida irabazteagatik, 12 galtzeagatik', de: '' },
 };
-const MONEDA = '<i class="ly-mon" aria-hidden="true"></i>', CROMO = '<i class="ly-cro" aria-hidden="true"></i>';
+export const MONEDA = '<i class="ly-mon" aria-hidden="true"></i>'; const CROMO = '<i class="ly-cro" aria-hidden="true"></i>';
 const CANDADO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 const num = (n) => Number(n).toLocaleString('es-ES');
 const carta = (L, w, lang, extra = '') => pelotariCard({ name: L.name, town: L.town, stats: statsEstrella(L), side: 'azul', role: 'Mano', w, bonus: L.bonus, tag: 'span', lang, premium: true, attr: extra });   // (su figura, por su nombre: la suya con su cara o la de su pelotari base, ui/pelotariFig.js)
@@ -233,6 +233,7 @@ function capaSorteo(root, lang, out, cierra) {
 }
 
 let puesto = false;
+export { css as cssLeyendas };
 function css() {
   if (puesto || typeof document === 'undefined') return; puesto = true;
   const st = document.createElement('style'); st.textContent = `

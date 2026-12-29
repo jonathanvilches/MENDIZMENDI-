@@ -38,7 +38,7 @@
   document.documentElement.className += ' pilota';
   try {
     if (localStorage.getItem(M + 'propia')) return;
-    var L = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(V) === 0 && !/^herrizherri-(futbol|liga|salazar|mando-v1|arranque|migrado)/.test(k)) L.push(k); }
+    var L = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(V) === 0 && !/^herrizherri-(futbol|liga|salazar|mando-v\d|arranque|migrado)/.test(k)) L.push(k); }
     for (i = 0; i < L.length; i++) { var n = M + L[i].slice(V.length); if (localStorage.getItem(n) === null) localStorage.setItem(n, localStorage.getItem(L[i])); }
     var u = localStorage.getItem('herri-pilota-pueblo'); if (u) { localStorage.setItem(M + 'pueblo', u); localStorage.removeItem('herri-pilota-pueblo'); }
     localStorage.setItem(M + 'propia', '1');

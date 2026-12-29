@@ -53,6 +53,11 @@ for (const e of Object.values(man)) {
 }
 for (const x of ['sw.js', 'todo.json', 'mando', '.vite']) rmSync(join(WWW, x), { recursive: true, force: true });
 
+// (Y NINGÚN MAPA CON OBLIGACIÓN DE NOMBRAR A SU AUTOR —29 dic 2026; el autor: «Creo que aún quedan rastros de OpenStreetMap»—: los de los pueblos son de Herriz Herri.
+// Si algo del código los vuelve a traer, no hay app que subir: vite.config.js, sinMapas)
+const rastros = readdirSync(WWW, { recursive: true }).filter(f => /\.(js|json|html|css|csv)$/.test(f) && /openstreetmap|overture ?maps|\bODbL\b/i.test(readFileSync(join(WWW, f), 'utf8')));
+if (rastros.length) { console.error('Quedan mapas de Herriz Herri en la app:', rastros.join(', ')); process.exit(1); }
+
 const pesa = (d) => readdirSync(d, { withFileTypes: true }).reduce((s, x) => s + (x.isDirectory() ? pesa(join(d, x.name)) : statSync(join(d, x.name)).size), 0);
 const mb = (x) => (x / 1e6).toFixed(0) + ' MB';
 console.log(`Quitados ${n} archivos de Herriz Herri (${mb(b)}). La web de la app ocupa ${mb(pesa(WWW))} (${readdirSync(join(WWW, 'assets')).length} archivos en assets).`);

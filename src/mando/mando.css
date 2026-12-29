@@ -1,0 +1,83 @@
+/* EL PANEL DEL MANDO EN EL MÓVIL (mando/panel.js): el código QR, los tres pasos y, si alguien escribe el código a mano, el número que hay que comparar. Todo por líneas y con un
+   solo valor para cada cosa: hasta la 246 eran dos hojas, una encima de otra (27 dic 2026; el autor: «las de elección de mandos y configuración son poco atractivas»).
+   El fondo, los marcos y el ancho de la ventana los pone ui/sinCajas.css, como en las demás. */
+.mnd-ov { --m-tit: 'MZ Display', 'MZ Texto', sans-serif; --m-rot: 'MZ Texto', system-ui, sans-serif; --m-txt: 'MZ Texto', system-ui, sans-serif; --m-suave: #e9defc; --m-cta: linear-gradient(100deg, #d0189f, #a51ee0 55%, #6a2ff0); position: fixed; inset: 0; z-index: 30200; display: grid; place-items: center; padding: 16px; font-family: var(--m-txt); color: #fff; }
+html.pilota .mnd-ov { --m-tit: 'PL Titular', 'MZ Display', system-ui, sans-serif; --m-rot: 'PL Rotulo', 'MZ Cond', system-ui, sans-serif; --m-txt: 'PL Texto', 'MZ Texto', system-ui, sans-serif; -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); }
+/* (la pregunta «¿Juegas con el móvil de mando?» sale sobre la portada: con el velo de siempre, sus letras se cruzaban con el título de detrás; aquí, casi opaco) */
+html.pilota:root body:not(#sc#sc) .mnd-ov.mnd-of { background: rgba(8, 3, 20, .965) !important; }
+.mnd-card { position: relative; box-sizing: border-box; width: min(880px, 100%); max-height: calc(100dvh / var(--z, 1) - 32px); overflow: auto; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px 34px; align-items: center; }
+.mnd-card [hidden] { display: none !important; }
+.mnd-card h2, .mnd-lead, .mnd-dos, .mnd-pide, .mnd-est, .mnd-det, .mnd-pie { grid-column: 1 / -1; }
+.mnd-card h2 { margin: 0; font: 400 clamp(30px, 6.4vh, 46px)/1 var(--m-tit); letter-spacing: .01em; text-transform: uppercase; }
+.mnd-lead { margin: 0; color: var(--m-suave); font-size: 17px; }
+.mnd-dos { margin: -6px 0 0; color: #ffd36a; font: 800 16px/1.3 var(--m-rot); letter-spacing: .04em; }
+
+.mnd-qr { box-sizing: border-box; width: min(240px, calc(62vw / var(--z, 1))); aspect-ratio: 1; padding: 12px; border-radius: 20px; background: #fff; display: grid; place-items: center; box-shadow: 0 0 0 5px rgba(255, 255, 255, .16), 0 18px 50px rgba(176, 40, 236, .55); }
+.mnd-qr.wait { background: rgba(255, 255, 255, .08); box-shadow: none; }
+.mnd-qr svg { width: 100%; height: 100%; display: block; }
+
+.mnd-pasos { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(10px, 2.4vh, 20px); counter-reset: mnd; }
+.mnd-pasos li { counter-increment: mnd; position: relative; display: grid; gap: 3px; justify-items: start; align-content: center; min-height: 44px; padding-left: 58px; }
+.mnd-pasos li::before { content: counter(mnd); position: absolute; left: 0; top: 0; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #d0189f, #6a2ff0); box-shadow: 0 6px 16px rgba(176, 40, 236, .4); font: 400 25px/1 var(--m-tit); }
+.mnd-pasos b { font: 800 clamp(18px, 3.2vh, 22px)/1.15 var(--m-rot); letter-spacing: .03em; text-transform: uppercase; }
+.mnd-pasos li > span:not(.mnd-code) { color: var(--m-suave); font-size: 15px; line-height: 1.35; }
+.mnd-ver { min-height: 36px; padding: 4px 0; border: 0; background: none; color: #ff9bd8; font: 800 16px/1.3 var(--m-rot); letter-spacing: .03em; text-align: left; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.mnd-url { color: #ff9bd8; font-weight: 800; overflow-wrap: anywhere; }
+.mnd-code { margin-top: 4px; padding: 6px 16px; border-radius: 12px; background: rgba(255, 255, 255, .14); font: 400 clamp(30px, 6vh, 40px)/1.05 var(--m-tit); letter-spacing: .18em; }
+
+.mnd-est { display: flex; align-items: center; gap: 12px; margin: 0; font: 800 18px/1.25 var(--m-rot); letter-spacing: .03em; }
+.mnd-est i { flex: none; width: 14px; height: 14px; border-radius: 50%; background: #f2c230; }
+.mnd-est.ok { color: #8ff0c0; } .mnd-est.ok i { background: #3ee07a; }
+.mnd-est.mal { color: #ffb3b3; } .mnd-est.mal i { background: #ff5d5d; }
+@media (prefers-reduced-motion: no-preference) { .mnd-est:not(.ok):not(.mal) i { animation: mnd-late 1.3s ease-in-out infinite; } }
+@keyframes mnd-late { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+
+/* (los servidores, cosa de técnicos: recogidos) */
+.mnd-det { color: #d9cdf5; font-size: 13px; }
+.mnd-det summary { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-weight: 700; list-style: none; cursor: pointer; }
+.mnd-det summary::-webkit-details-marker { display: none; }
+.mnd-det summary::before { content: '▸'; transition: transform .15s; }
+.mnd-det[open] summary::before { transform: rotate(90deg); }
+.mnd-vias { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 12px; font-weight: 800; }
+.mnd-vias span { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 4px; background: rgba(255, 255, 255, .06); }
+.mnd-vias span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #f2c230; }
+.mnd-vias .ok::before { background: #3ee07a; } .mnd-vias .mal::before { background: #ff5d5d; }
+
+.mnd-bts { display: flex; flex-wrap: wrap; gap: 12px; justify-content: flex-end; }
+.mnd-bts button { min-height: 44px; padding: 8px 20px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 12px; background: rgba(255, 255, 255, .08); color: #fff; font: 800 16px var(--m-rot); letter-spacing: .05em; text-transform: uppercase; cursor: pointer; }
+.mnd-bts button.go { border: 0; background: var(--m-cta); }
+
+/* el número que hay que comparar con el del móvil: mientras está, solo eso */
+.mnd-ov.pregunta :is(.mnd-lead, .mnd-dos, .mnd-qr, .mnd-pasos, .mnd-est, .mnd-det, .mnd-pie) { display: none !important; }
+.mnd-pide { display: grid; gap: 18px; justify-items: start; padding: 12px 0; }
+.mnd-pide p { margin: 0; font: 800 clamp(20px, 4vh, 26px)/1.25 var(--m-rot); letter-spacing: .02em; }
+.mnd-num { font: 400 clamp(64px, 17vh, 116px)/1 var(--m-tit); letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+
+/* la pregunta del principio */
+.mnd-of .mnd-card { width: min(600px, 100%); gap: 16px 20px; }
+.mnd-of-ico { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .08); color: #ff9bd8; }
+.mnd-of-ico svg { width: 44px; height: 44px; display: block; }
+.mnd-of-tx { display: grid; gap: 8px; min-width: 0; }
+.mnd-of-tx small { color: #ff9bd8; font: 800 12px/1 var(--m-txt); letter-spacing: .14em; text-transform: uppercase; }
+.mnd-of-tx h2 { font-size: var(--fs-xl, 26px); text-wrap: balance; }
+.mnd-of-tx .mnd-lead { line-height: 1.45; }
+.mnd-of .mnd-bts { align-items: center; }
+.mnd-of .mnd-bts .mnd-nunca { margin-right: auto; padding: 8px 4px; border: 0; background: none; color: #cbc2e0; font: 700 14px/1.2 var(--m-txt); letter-spacing: 0; text-transform: none; text-decoration: underline; text-underline-offset: 3px; }
+
+/* el aviso de abajo: se está esperando al móvil */
+.mnd-pill { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); z-index: 9400; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 14px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 999px; background: rgba(20, 8, 40, .82); color: #fff; font: 800 14px 'MZ Texto', system-ui, sans-serif; cursor: pointer; opacity: .75; }
+.mnd-pill:hover { opacity: 1; } .mnd-pill[hidden] { display: none; }
+.mnd-pill i { width: 10px; height: 10px; border-radius: 50%; background: #f2c230; }
+
+@media (max-width: 620px) {
+  .mnd-card { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .mnd-card > :not(.mnd-qr) { justify-self: stretch; }
+  .mnd-qr { width: min(200px, calc(50dvh / var(--z, 1))); }
+  .mnd-of .mnd-card { justify-items: start; } .mnd-of .mnd-bts .mnd-nunca { order: 3; margin: 0; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 621px) {
+  .mnd-card { gap: 8px 20px; } .mnd-card h2 { font-size: 26px; } .mnd-ov:not(.mnd-of) .mnd-lead { display: none; }
+  .mnd-qr { width: min(170px, calc(46dvh / var(--z, 1))); }
+  .mnd-pasos { gap: 8px; } .mnd-pasos li { padding-left: 46px; min-height: 36px; } .mnd-pasos li::before { width: 36px; height: 36px; font-size: 20px; } .mnd-pasos b { font-size: 17px; } .mnd-pasos li > span:not(.mnd-code) { font-size: 13px; }
+  .mnd-code { padding: 4px 12px; font-size: 26px; } .mnd-est { font-size: 16px; } .mnd-pide { gap: 12px; padding: 4px 0; }
+}

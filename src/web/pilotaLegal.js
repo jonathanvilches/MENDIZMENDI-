@@ -10,12 +10,12 @@ import { ventanaEncima } from '../ui/encima.js';
 import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
 import { ptCabecera } from '../ui/pantalla.js';
 import { isEU } from '../i18n.js';
-import registro from '../../legal/registro-licencias.csv?raw';
+import registro from '../../legal/registro-licencias.csv?fotos';   // (solo las filas de las fotos de aquí: vite.config.js, registroPilota)
 
 const TIENDA = typeof __TIENDA__ !== 'undefined' && __TIENDA__;
 // (las fotos con autor que nombrar: las de los frontones y las tarjetas de campeonato; las de dominio público, CC0, no lo piden)
 function fotos() {
-  const filas = registro.trim().split('\n').slice(1).map(l => l.split(';'));
+  const filas = registro.trim().split('\n').map(l => l.split(';'));
   const out = [];
   for (const [recurso = '', , autor = '', , licencia = ''] of filas) {
     if (!/^(Foto de frontón|Tarjeta de campeonato):/.test(recurso) || /^\s*(foto\s+)?CC0/i.test(licencia)) continue;

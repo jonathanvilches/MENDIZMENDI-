@@ -1,0 +1,71 @@
+// EL FRONTÓN DE TU PUEBLO, LA CUENTA (data/miFronton.js: las partes, sus precios y sus colores). Qué hay hecho, qué se puede hacer, lo que da cada partido en casa y cómo queda la cancha con
+// ello. Se guarda en el perfil (profile().pelotari.fronton), con lo demás de cada uno. Sin pantalla: la suya es game/miFrontonPantalla.js; y la cancha la monta la misma pieza que todas
+// (game/fronton.js, realVenue). Nada de lo que se compra da ventaja jugando: se ve, trae gente y la gente deja taquilla.
+import { profile, saveProfile } from './profile.js';
+import { PARTES, PALETAS, RANGOS, premioDe } from '../data/miFronton.js';
+
+const parte = (id) => PARTES.find(p => p.id === id), entre = (v, a, b) => Math.max(a, Math.min(b, v)), tope = (p) => p.niveles.length - 1, TODO = PARTES.reduce((n, p) => n + tope(p), 0);
+const objeto = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+function datos() { const P = profile(), p = P.pelotari ||= {}, d = p.fronton = objeto(p.fronton); d.pueblo = String(d.pueblo ?? ''); d.tierra ||= 'central'; for (const k of ['hecho', 'uso', 'color']) d[k] = objeto(d[k]); d.puesto = +d.puesto || 0; return d; }
+/** Tu frontón: { pueblo, tierra, hecho: { pared: 0… } (lo comprado), uso: { pared: 0… } (lo puesto), color: { pared: 'verde'… }, obra: de 0 a 1, rango, estreno: si aún no tiene pueblo } */
+export function miFronton() {
+  const d = datos(), hecho = {}, uso = {}, color = {};
+  for (const p of PARTES) { hecho[p.id] = entre(d.hecho[p.id] | 0, 0, tope(p)); uso[p.id] = entre(d.uso[p.id] == null ? hecho[p.id] : d.uso[p.id] | 0, 0, hecho[p.id]); if (p.color) { const L = PALETAS[p.color[0]]; color[p.id] = (L.find(x => x.id === d.color[p.id]) || L[0]).id; } }
+  // (lo que ya no se sostiene con lo que hay puesto —la tarima de madera, si se quita el techo—, a lo de antes: solo a la vista; lo comprado sigue siendo tuyo)
+  for (let otra = true; otra;) { otra = false; for (const p of PARTES) if (uso[p.id] && Object.entries(p.niveles[uso[p.id]].pide || {}).some(([k, v]) => uso[k] < v)) { uso[p.id]--; otra = true; } }
+  const obra = obrasHechas({ hecho })[0] / TODO; return { pueblo: d.pueblo, tierra: d.tierra, hecho, uso, color, obra, rango: [...RANGOS].reverse().find(r => obra >= r.de - 1e-9), estreno: !d.pueblo, puesto: d.puesto };
+}
+/** Cuántas obras van hechas y cuántas hay: [hechas, todas] */
+export const obrasHechas = (F = miFronton()) => [PARTES.reduce((n, p) => n + F.hecho[p.id], 0), TODO];
+/** La siguiente obra de una parte: { n: el nivel, precio, falta: [las partes que van antes, con su nivel], llega: si te alcanza, quedan } o null si está acabada */
+export function siguiente(id) {
+  const P = parte(id), F = miFronton(), n = (F.hecho[id] ?? 0) + 1, L = P?.niveles[n]; if (!L) return null;
+  const falta = Object.entries(L.pide || {}).filter(([k, v]) => F.hecho[k] < v).map(([k, v]) => ({ id: k, n: v })), tx = profile().coins ?? 12;
+  return { n, precio: L.precio, falta, llega: tx >= L.precio, quedan: Math.max(0, L.precio - tx) };
+}
+/** La deja hecha y puesta, sin cobrar (la usa mejora; y será la entrada de una compra en la tienda del móvil, que ya viene pagada) */
+export function hazObra(id, n) { const P = parte(id), d = datos(); if (!P || n !== (miFronton().hecho[id] ?? 0) + 1 || !P.niveles[n]) return false; d.hecho[id] = n; delete d.uso[id]; saveProfile(); return true; }
+/** Hace la siguiente obra pagándola con txanponak, si se puede. Devuelve si se ha hecho */
+export function mejora(id) {
+  const S = siguiente(id); if (!S || S.falta.length || !S.llega) return false;
+  const P = profile(), d = datos(); P.coins = (P.coins ?? 12) - S.precio; d.puesto += S.precio; return hazObra(id, S.n);
+}
+/** Pone uno de los niveles que ya son tuyos (volver a los 30 metros, quitar filas…) */
+export function ponNivel(id, n) { const F = miFronton(); if (!parte(id) || !(n >= 0 && n <= F.hecho[id])) return false; datos().uso[id] = n | 0; saveProfile(); return true; }
+/** ¿Se le puede dar color ya? */
+export const conColor = (id, F = miFronton()) => { const P = parte(id); return !!P?.color && F.uso[id] >= P.color[1] && !(id === 'contra' && F.uso.contra === 3); };
+export function ponColor(id, color) { const P = parte(id); if (!P?.color || !PALETAS[P.color[0]].some(x => x.id === color)) return false; datos().color[id] = color; saveProfile(); return true; }
+export function ponPueblo(nombre, tierra) { const d = datos(); d.pueblo = String(nombre || '').replace(/[<>&"]/g, '').replace(/\s+/g, ' ').trim().slice(0, 18); if (tierra) d.tierra = tierra; saveProfile(); return d.pueblo; }
+
+/** La gente que cabe y lo que deja en la taquilla un partido en tu frontón: con más sitio, y más a gusto —butacas, techo, calefacción, luz para jugar de noche, vestuarios para que venga
+ *  gente buena—, más. { gente, tx } */
+export function taquilla(F = miFronton()) {
+  const u = F.uso, largo = parte('medida').niveles[u.medida].metros, filas = parte('grada').niveles[u.grada].filas, gente = Math.round((filas ? filas * largo * 1.45 : largo * 2.3) / 10) * 10;
+  const gusto = u.asiento / 3 * 0.3 + u.techo / 2 * 0.3 + u.calor / 2 * 0.12 + u.focos / 3 * 0.14 + u.vestuario / 2 * 0.08 + u.marcador / 2 * 0.06;
+  return { gente, tx: Math.round(2 + 10 * Math.min(1, gente / 460) + 18 * gusto) };
+}
+/** Cobra la taquilla de un partido jugado en casa. Devuelve lo cobrado */
+export function cobraTaquilla() { const P = profile(), t = taquilla().tx; P.coins = (P.coins ?? 12) + t; saveProfile(); return t; }
+
+/** El premio de un campeonato ganado, para el frontón de tu pueblo: según lo que vale la txapela (T.vale; los que no lo dicen, como los grandes). Devuelve lo cobrado */
+export function cobraPremio(vale) { const P = profile(), tx = premioDe(vale); P.coins = (P.coins ?? 12) + tx; saveProfile(); return tx; }
+/** ¿Hay alguna obra que ya se pueda pagar? (el aviso del menú) */
+export const hayObra = () => PARTES.some(p => { const S = siguiente(p.id); return S && S.llega && !S.falta.length; });
+
+/** La ficha de tu frontón, como las de data/frontones.js: con ella lo monta realVenue. El id lleva todo lo que se ve, para que se vuelva a montar al cambiar algo. obra: lo que no tienen los
+ *  demás frontones (pelota/court.js, opts.obra) */
+export function fichaMiFronton(F = miFronton()) {
+  const u = F.uso, hex = (id) => { const p = parte(id); return PALETAS[p.color[0]].find(x => x.id === F.color[id]).hex; }, niv = (id) => parte(id).niveles[u[id]], viejo = u.pared === 0;
+  const muro = u.pared >= 2 ? hex('pared') : u.pared === 1 ? '#8f8c84' : '#7f786d', tinta = u.numeros ? hex('numeros') : '#d8d2c2', ab = u.abajo ? hex('abajo') : viejo ? '#5f594f' : '#4c4842', ar = u.arriba ? hex('arriba') : null, cerrado = u.techo === 2;
+  const look = {
+    frontis: muro, wall: muro, cap: ar || muro, stone: null, brick: false, chapa: ab, chapaMetal: u.abajo === 1, chapaArriba: !!ar, rayaArriba: !!ar, rayaIzq: ar || tinta, rayaFrontis: ar || tinta,
+    floor: u.suelo === 3 ? hex('suelo') : ['#77736a', '#85837d', '#76746d'][u.suelo], brillo: u.suelo >= 2 && cerrado, contra: u.contra >= 2 ? hex('contra') : u.contra === 1 ? '#8c8983' : '#8a7755', ...(u.contra === 3 ? { parquet: true } : {}),
+    line: tinta, mark: tinta, numeros: tinta, numStyle: 'propio', poste: u.numeros === 0 ? { remate: 'nada', alto: 0.9, saque: 1.2 } : u.numeros === 1 ? { alto: 1.35, saque: 1.6, ancho: 0.06, remate: 'num', num: 0.3 } : { alto: 1.5, saque: 1.8, ancho: 0.08, remate: 'disco', r: 0.15, num: 0.2, numColor: '#23262a', falta: { tipo: 'placa', lado: -1, alto: 0.2, tinta: '#23262a' } },
+    soloSaque: u.numeros < 2, desgaste: [1, 0.35, 0.15, 0.05][u.pared], desgasteIzq: [1, 0.35, 0.15, 0.05][u.pared], marcas: [1.3, 0.9, 0.8, 0.6][u.pared], nubes: [1.2, 0.6, 0.45, 0.3][u.suelo], grietas: u.suelo === 0 ? 1 : 0, tierra: u.contra === 0, sinChapa: u.abajo === 0, colchon: u.abajo === 2, colchonArriba: u.arriba === 2,
+    seat: hex('asiento'), seat2: hex('asiento'), roof: u.techo === 1 ? 'wood' : null,
+  };
+  const colores = PARTES.filter(p => p.color).map(p => F.color[p.id].slice(0, 3)).join('');
+  return { id: `mio-${PARTES.map(p => u[p.id]).join('')}-${colores}-${F.tierra}-${F.pueblo}`, mio: true, nombre: 'Frontón de ' + (F.pueblo || 'tu pueblo'), lugar: F.pueblo || 'Tu pueblo', comarca: null, tipo: 'izquierda', cubierto: cerrado, tierra: F.tierra,
+    pared: u.pared >= 2 && F.pueblo ? F.pueblo.toUpperCase() : false, look,
+    obra: { largo: niv('medida').metros, contra: niv('ancho').metros, filas: niv('grada').filas, asiento: u.asiento, abajo: u.abajo, arriba: u.arriba, suelo: u.suelo, marcador: ['nada', 'etxekoa', 'led'][u.marcador], focos: u.focos, luz: hex('focos'), vestuario: u.vestuario, calor: u.calor } };
+}

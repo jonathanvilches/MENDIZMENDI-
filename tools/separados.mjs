@@ -8,8 +8,8 @@
 import { readFileSync, readdirSync } from 'node:fs'; import { join, dirname, resolve } from 'node:path'; import { fileURLToPath } from 'node:url';
 const R = resolve(dirname(fileURLToPath(import.meta.url)), '..'); let mal = 0, n = 0; const fallo = (t) => { mal++; console.log('FALLO ' + t); };
 // (las que son de los dos a propósito: la marca, el código para pasar la partida de un móvil a otro, el aviso de quién es el móvil que hace de
-// mando —senal.js, que se publica también suelto y no puede importar— y la caja de imágenes ya descargadas)
-const LIBRES = /src\/(util\/(clave|traspaso|store)|web\/(sw|todo)|mando\/senal)\.js$/;
+// mando —senal.js, y llamada.js y movil.js, que son la página del móvil: una sola app para los dos juegos, con el móvil apuntado una vez— y la caja de imágenes ya descargadas)
+const LIBRES = /src\/(util\/(clave|traspaso|store)|web\/(sw|todo)|mando\/(senal|llamada|movil))\.js$/;
 const sinNotas = (t) => t.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' ')).replace(/(^|[\s;{}(,])\/\/.*$/gm, '$1');
 for (const f of readdirSync(join(R, 'src'), { recursive: true }).filter(f => /\.js$/.test(f)).map(f => 'src/' + String(f).replace(/\\/g, '/'))) { const t = sinNotas(readFileSync(join(R, f), 'utf8')); n += (t.match(/\bclave\(/g) || []).length;
   if (LIBRES.test(f)) continue;

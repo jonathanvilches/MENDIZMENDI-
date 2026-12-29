@@ -34,6 +34,11 @@ export const COURT = {
   REBOTE_H: 10.2,   // tan alto como la pared izquierda, con su chapa a 10 m
 };
 
+// (EL LARGO, DEL FRONTÓN EN QUE SE ESTÁ —29 dic 2026; el autor: «el tamaño del frontón, más grande, más pequeño, más largo, menos largo»—: todos son de 36 m menos el de tu pueblo,
+// que puede ser de 30, con ocho cuadros, o de 40, con once. La falta y el pasa no cambian. Lo pone cada cancha al montarse —court.js— y otra vez al empezar a jugar en ella —game/fronton.js—)
+const LARGOS = { 30: 28, 36: 35, 40: 38.5 };
+export function mideCancha(metros = 36) { COURT.REBOTE = LARGOS[metros] ? metros : 36; COURT.L = LARGOS[COURT.REBOTE]; }
+
 // Física (en «tiempo de juego»: según el nivel, la pelota va algo más despacio que la de verdad o a su velocidad, tempo)
 export const PHYS = {
   G: 9.8,
@@ -104,6 +109,7 @@ const FEEL_TXT = {
     stone: ['Frontis de piedra', 'La pelota sale más lenta del frontis: da más tiempo, pero para llegar atrás hay que pegar fuerte.'],
     wet: ['Suelo mojado', 'Llueve: la pelota bota menos y llega baja. Hay que agacharse antes.'],
     snow: ['Suelo con nieve', 'Nieva: la pelota bota menos y llega baja. Hay que agacharse antes.'],
+    charcos: ['Ha llovido', 'Hay charcos en la cancha: la pelota que bota en uno sale más rápida y más rasa.'],
     labrit: ['Labrit', 'El frontón de las finales: pelota viva, sale rápida del frontis y bota alegre.'],
     plaza: ['Plaza libre', 'Solo el frontis: no hay pared izquierda. Lo que bota fuera de las rayas de los lados es falta y no se juega a dos paredes.'],
     trinquete: ['Trinquete', 'Cuatro paredes: la de la derecha también vale. A la izquierda, la red y el tejadillo: a la red es falta, salvo si ya ha botado, que es tanto, y la del tejadillo rueda y sigue viva. Saque libre, a pasar los 17,5 m.'] },
@@ -111,6 +117,7 @@ const FEEL_TXT = {
     stone: ['Harrizko frontisa', 'Pilota motelago ateratzen da frontisetik: denbora gehiago dago, baina atzera iristeko gogor jo behar da.'],
     wet: ['Lur bustia', 'Euria ari du: pilotak gutxiago botatzen du eta baxu iristen da. Lehenago makurtu behar da.'],
     snow: ['Lurra elurtuta', 'Elurra ari du: pilotak gutxiago botatzen du eta baxu iristen da. Lehenago makurtu behar da.'],
+    charcos: ['Euria egin du', 'Putzuak daude kantxan: batean botatzen duen pilota azkarrago eta baxuago ateratzen da.'],
     labrit: ['Labrit', 'Finaletako frontoia: pilota bizia, frontisetik azkar ateratzen da eta alai botatzen du.'],
     plaza: ['Plaza librea', 'Frontisa bakarrik: ez dago ezker paretarik. Alboetako marretatik kanpo botatzen duena falta da, eta ez da bi paretara jokatzen.'],
     trinquete: ['Trinketea', 'Lau pareta: eskuinekoak ere balio du. Ezkerrean, sarea eta teilatua: sarera falta da, bote egin badu izan ezik, orduan tantoa da, eta teilatukoa jiraka doa eta bizirik jarraitzen du. Sake librea, 17,5 m-tik haratago.'] },
@@ -118,7 +125,7 @@ const FEEL_TXT = {
 // tipo: cómo es la cancha (los «Frontones» de pelota a mano, game/frontonesJuego.js): 'izquierda', el de siempre, con
 // frontis y pared izquierda; 'plaza', la plaza libre, solo con el frontis; 'trinquete', cerrado por las cuatro paredes,
 // con la red y el tejadillo a la izquierda (physics.js)
-export function courtFeel({ covered = false, stone = false, wet = false, snow = false, labrit = false, hall = false, noche = false, tipo = 'izquierda' } = {}, lang = 'es') {
+export function courtFeel({ covered = false, stone = false, wet = false, snow = false, labrit = false, hall = false, noche = false, tipo = 'izquierda', charcos = null } = {}, lang = 'es') {
   const T = FEEL_TXT[lang] || FEEL_TXT.es, f = { front: 1, floor: 1, run: 1, tipo }, tags = [];
   // (cerrado por todas partes: el rebote llega al techo y la pelota no se sale por detrás)
   if (hall || tipo === 'trinquete') { f.backH = 30; f.leftH = 30; }
@@ -129,6 +136,7 @@ export function courtFeel({ covered = false, stone = false, wet = false, snow = 
   else if (hall) tag('hall');
   else if (covered) tag('covered');
   else if (wet) { f.floor *= 0.86; f.run *= 1.06; tag(snow ? 'snow' : 'wet'); }   // (al aire libre y lloviendo o nevando: el suelo, mojado)
+  else if (charcos?.length) { f.charcos = charcos; tag('charcos'); }   // (ha llovido antes de empezar: el suelo se ha secado, menos donde queda agua; charcos.js)
   else tag(noche ? 'noche' : 'open');
   if (stone && !labrit) { f.front *= 0.95; tag('stone'); }
   return { ...f, tags };

@@ -1,12 +1,13 @@
 // Física de la pelota (sin dependencias): vuelo con gravedad y rozamiento, botes en el suelo,
 // en el frontis y en la pared izquierda. Devuelve eventos para que el árbitro aplique las reglas.
 import { COURT, PHYS } from './rules.js';
+import { aguaEn } from './charcos.js';
 
 const R = COURT.BALL_R;
 // cómo es el frontón donde se juega: cuánto sale la pelota del frontis, cuánto bota en el suelo y cuánto corre al botar
 // (1 = lo de siempre). Lo pone el partido al empezar (setFeel, con courtFeel de rules.js) y lo quita al acabar; la
 // predicción de la IA usa la misma física, así que el rival también juega con el frontón como es
-export const FEEL = { front: 1, floor: 1, run: 1, backH: 0, leftH: 0, tipo: 'izquierda', suelto: 0 };   // (suelto: el frontis suelto en la plaza, hasta qué x llega por la derecha; más allá no hay pared)
+export const FEEL = { front: 1, floor: 1, run: 1, backH: 0, leftH: 0, tipo: 'izquierda', suelto: 0, charcos: null, agua: 0 };   // (suelto: el frontis suelto en la plaza, hasta qué x llega por la derecha; más allá no hay pared)
 // el trinquete (tipo 'trinquete'): a la izquierda, la red de la galería del público, del suelo al borde del tejadillo
 // (Y0), y el tejadillo, que sube hacia la pared del fondo de la galería (a FONDO metros); a la derecha, pared. Medidas de
 // un trinquete de verdad (28,5 × 9,3 m, con el tejadillo a todo lo largo de la pared izquierda), en la cancha del juego
@@ -21,11 +22,13 @@ export const TRINQ = { Y0: 1.9, FONDO: 1.3, PEND: 0.27, PETO: 0.95, TAMBOR: 0.46
 const TAMBOR_A = TRINQ.TAMBOR / Math.SQRT2;   // (lo que se come del frontis y de la pared derecha)
 // (backH y leftH: alto del rebote y de la pared izquierda; en el frontón cubierto llegan hasta el techo y la pelota no
 // se sale: por encima de la raya sigue siendo mala, pero rebota en la pared)
-export function setFeel(f = null) { FEEL.front = f?.front ?? 1; FEEL.floor = f?.floor ?? 1; FEEL.run = f?.run ?? 1; FEEL.backH = f?.backH || 0; FEEL.leftH = f?.leftH || 0; FEEL.tipo = f?.tipo || 'izquierda'; FEEL.linea = f?.linea || 0; FEEL.escalon = f?.escalon || 0; FEEL.suelto = f?.suelto || 0; }
+export function setFeel(f = null) { FEEL.front = f?.front ?? 1; FEEL.floor = f?.floor ?? 1; FEEL.run = f?.run ?? 1; FEEL.backH = f?.backH || 0; FEEL.leftH = f?.leftH || 0; FEEL.tipo = f?.tipo || 'izquierda'; FEEL.linea = f?.linea || 0; FEEL.escalon = f?.escalon || 0; FEEL.suelto = f?.suelto || 0; FEEL.charcos = f?.charcos?.length ? f.charcos : null; FEEL.agua = FEEL.charcos ? f.agua ?? 1 : 0; }
 /** La línea de los lados del trinquete, a esa distancia del frontis: por encima, mala. La del borde de arriba o la de su foto (court.js, th.lineaLado y th.escalon) */
 export const lineaLado = (z) => (FEEL.linea && z >= FEEL.escalon ? FEEL.linea : TRINQ.LINEA);
 export const vec = (x = 0, y = 0, z = 0) => ({ x, y, z });
 
+// (en un charco: conserva casi toda la velocidad que trae —en seco pierde un tercio al agarrarse al suelo— y sube un 40 % menos)
+const CHARCO_CORRE = 0.93, CHARCO_ALTO = 0.4;
 // (un solo array para los eventos de las simulaciones de los golpes: no crea uno nuevo en cada paso)
 const _out = [];
 // (LA CORTADA MUY FUERTE CAE ANTES —22 dic 2026; el autor: «los golpes van un poco flojos, sobre todo la cortada»—. Cuanto más rápida llega al
@@ -105,13 +108,14 @@ export class Ball {
     }
     // suelo
     if (p.y < R && v.y < 0) {
-      out.push({ type: 'floor', x: p.x, y: 0, z: p.z, vy: v.y });
+      const moja = FEEL.charcos ? aguaEn(FEEL.charcos, p.x, p.z, FEEL.agua) : 0;   // (el charco: charcos.js)
+      out.push({ type: 'floor', x: p.x, y: 0, z: p.z, vy: v.y, charco: moja });
       p.y = R;
       // rebote: un golpe fuerte (llega a 10 m/s o más) bota lo de siempre; una pelota que llega despacio (la dejada, el
       // segundo bote) rebota algo más en proporción, como el cuero de verdad, y no se queda pegada al suelo
       const soft = this.spin === 1 ? 0 : Math.max(0, Math.min(1, (10 - Math.abs(v.y)) / 5)) * PHYS.FLOOR_SOFT;   // (la cortada, siempre algo más baja)
-      if (Math.abs(v.y) < 0.4) v.y = 0; else v.y = -v.y * ((this.spin === 1 ? PHYS.CUT_FLOOR_E : PHYS.FLOOR_E) + soft) * FEEL.floor;
-      const f = Math.min(0.95, (this.spin === 1 ? PHYS.CUT_FLOOR_F : PHYS.FLOOR_F) * FEEL.run); v.x *= f; v.z *= f;   // la cortada bota bajo y corre
+      if (Math.abs(v.y) < 0.4) v.y = 0; else v.y = -v.y * ((this.spin === 1 ? PHYS.CUT_FLOOR_E : PHYS.FLOOR_E) + soft) * FEEL.floor * (1 - CHARCO_ALTO * moja);
+      const f = Math.min(0.95, (this.spin === 1 ? PHYS.CUT_FLOOR_F : PHYS.FLOOR_F) * FEEL.run), r = f + (CHARCO_CORRE - f) * moja; v.x *= r; v.z *= r;   // la cortada bota bajo y corre; en el agua no agarra: no se frena
     }
     return out;
   }

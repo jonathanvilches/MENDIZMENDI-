@@ -1,8 +1,8 @@
 // LOS ICONOS DE LOS BOTONES, UNOS SOLOS (22 dic 2026; el autor, con dos capturas de su móvil haciendo de mando: «hay iconos que son viejos, hay que
 // unificar toda la identidad visual. Hay que poner todos los iconos iguales tanto en el mando como en el juego»). La pausa y la pelota iban con los
 // iconos 3D de madera y cuero de antes, junto al reloj del descanso, que ya era de línea. Ahora, los botones del partido, los del mando del móvil
-// (public/mando/movil.js, que no pasa por el compilador y lleva su copia, idéntica) y la pasaka salen de aquí: 24×24, trazo blanco de 2,5 con las
-// puntas redondas, la misma familia que la pausa y los ajustes. Que las dos copias sean iguales lo vigila tools/iconos-iguales.mjs
+// (src/mando/movil.js, que los coge de aquí) y la pasaka salen de aquí: 24×24, trazo blanco de 2,5 con las
+// puntas redondas, la misma familia que la pausa y los ajustes. Que nadie lleve los suyos lo vigila tools/iconos-iguales.mjs
 export const TRAZO = {
   pause: '<path d="M8 5v14M16 5v14"/>',
   menu: '<path d="M4.5 6.5h15M4.5 12h15M4.5 17.5h15" stroke-width="2.8"/>',

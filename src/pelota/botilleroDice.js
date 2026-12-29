@@ -58,7 +58,7 @@ export function apunte(S, lang = 'es', M = {}, rnd = Math.random) {
   const nuevo = (h) => M.dije[h.id] == null || (h.n != null && h.n >= M.dije[h.id] + (h.id === 'regalos' ? 5 : 2));
   const dice = (h) => queda(h.id, enBurbuja(palabras(h, O)), h);
   // (un momento del partido y, detrás, lo que más cuenta ahora: lo que te da tantos si vas por delante; si no, lo que te los quita)
-  const momento = (k, n = '', delante = true) => { const t = di(k, A[k].t, n), c = H.filter(h => !/^cansadoYo/.test(h.id) && h.peso >= 0.9 && hace(h.id) > 4), h = (delante ? c.find(x => x.tipo === 'bien') : c.find(x => x.tipo === 'mal')) || c[0];
+  const momento = (k, n = '', delante = true) => { const t = di(k, A[k].t, n), c = H.filter(h => !/^(cansadoYo|duele)/.test(h.id) && h.peso >= 0.9 && hace(h.id) > 4), h = (delante ? c.find(x => x.tipo === 'bien') : c.find(x => x.tipo === 'mal')) || c[0];
     if (h) { const P = palabras(h, O), x = `${t} ${P.t}. ${P.haz}`; if (x.length <= CABE) return queda(k, x, h); }
     return queda(k, `${t} ${di(k + '-c', A[k].cola, n)}`); };
   // 1) los momentos del partido: siempre, una vez por marcador
@@ -77,12 +77,12 @@ export function apunte(S, lang = 'es', M = {}, rnd = Math.random) {
   if (!S.gano && S.malos >= 3 && S.malos % 3 === 0) {
     if (S.malos >= 6 && S.descansos > 0 && hace('pideDescanso') > 6) return queda('pideDescanso', `${di('pideDescanso', A.pideDescanso.t, w(S.malos))}. ${di('pideDescanso-c', A.pideDescanso.cola, '')}`);
     const a = racha('rachaEl', S.malos, 'rival'); if (a) return a;
-    const h = H.find(x => x.tipo !== 'bien' && !/^cansado/.test(x.id)), t = di('rachaEl', A.rachaEl.t, w(S.malos)); if (h) { const P = palabras(h, O), x = `${t}. ${P.t}. ${P.haz}`; if (x.length <= CABE) return queda('rachaEl', x, h); }
+    const h = H.find(x => x.tipo !== 'bien' && !/^(cansado|duele)/.test(x.id)), t = di('rachaEl', A.rachaEl.t, w(S.malos)); if (h) { const P = palabras(h, O), x = `${t}. ${P.t}. ${P.haz}`; if (x.length <= CABE) return queda('rachaEl', x, h); }
     return queda('rachaEl', `${t}. ${di('rachaEl-c', A.rachaEl.cola, '')}`); }
   // (después de hablar, un par de tantos callado: que no sea un soniquete)
   if (tantos - (M.ult ?? -9) < 3) return null;
-  // 3) las fuerzas, de tarde en tarde: sin aire tú —y si te queda descanso, que lo pidas— o {el}
-  { const h = H.find(x => /^cansadoYo/.test(x.id)); if (h && hace(h.id) > 8) return dice(h); }
+  // 3) las fuerzas y las manos, de tarde en tarde: sin aire tú —y si te queda descanso, que lo pidas—, la mano que te duele o {el}
+  { const h = H.find(x => /^(cansadoYo|duele)/.test(x.id) && hace(x.id) > 8); if (h) return dice(h); }
   if (S.superListo && hace('superListo') > 12 && rnd() < 0.5) return queda('superListo', `${di('superListo', A.superListo.t, '')} ${di('superListo-c', A.superListo.cola, '')}`);
   // 4) el tanto que se acaba de jugar, si no es la primera vez: con qué te gana, en qué fallas o con qué los haces, y qué cambiar
   { const u = TT[TT.length - 1], ids = !u ? [] : u.gana === 'you' ? [u.fallo ? 'regalos' : 'b_' + u.c] : ['resto', u.c], h = u && H.find(x => ids.includes(x.id) && x.id !== 'cansadoEl' && nuevo(x) && (x.id !== 'resto' || u.fallo)); if (h && (!S.gano || hace(h.id) > 4)) return dice(h); }
@@ -92,6 +92,9 @@ export function apunte(S, lang = 'es', M = {}, rnd = Math.random) {
   if (tantos - (M.ult ?? 0) >= 5) { const h = H.find(x => (!S.gano || x.tipo !== 'mal') && x.peso >= 1.1 && nuevo(x) && hace(x.id) > 9 || x.id === 'cansadoEl' && hace(x.id) > 11); if (h) return dice(h); }
   return null;
 }
+
+/** La pregunta de los tacos, en el descanso: si la mano pide más taco (mas) o ya le sobra. Devuelve { tit, texto, si, no } */
+export const preguntaTacos = (mas, lang = 'es') => (MOMENTOS[lang] || MOMENTOS.es).tacos[mas ? 'mas' : 'menos'];
 
 // ---- el consejo del descanso ----
 /** Lo que te dice tu botillero en el descanso: primero, lo que te está costando el partido —o, si vas bien, lo que te lo está dando—, y después, lo que te puede dar tantos.

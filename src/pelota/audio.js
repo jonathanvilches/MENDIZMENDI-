@@ -196,6 +196,7 @@ export class PelotaAudio {
     let u = t + 0.34, dt = 0.085, g = 0.12;
     for (let i = 0; i < 16; i++) { tin(u, g); u += dt; dt *= 0.88; g *= 0.86; }
   }
+  charco(power = 1) { const c = this.ensure(); if (!c) return; this.floor(power * 0.55); const t = c.currentTime; this.noise(t, 0.11, 820, 0.8, 0.34 * power); this.noise(t + 0.018, 0.2, 2600, 0.9, 0.13 * power); for (let i = 0; i < 4; i++) this.tone(t + 0.05 + i * 0.035 + Math.random() * 0.02, 0.05, 900 + Math.random() * 900, 0.035 * power, 'sine', 1.5); }   // (la pelota en el agua)
   floor(power = 1) { const c = this.ensure(); if (!c) return; if (this.golpe('bote', 0.42 * power)) return; const t = c.currentTime; this.noise(t, 0.05, 700, 1, 0.3 * power); this.tone(t, 0.07, 110, 0.25 * power, 'sine', 0.7); }
   wall() { const c = this.ensure(); if (!c) return; if (this.golpe('pared', 0.5)) return; this.front(0.6); }
   // la pelota en la chapa, la de abajo o las de arriba: el golpe de la plancha de metal, con su vibración que se apaga, y el

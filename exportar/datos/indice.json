@@ -37,7 +37,7 @@
  {
   "fuente": "src/data/botilleroFrases.js",
   "json": "botilleroFrases.json",
-  "kb": 37,
+  "kb": 40,
   "exporta": [
    "GOLPE_LEE",
    "LECTURA",
@@ -846,6 +846,18 @@
    "MAPA_RELIEVE"
   ],
   "funciones": 0
+ },
+ {
+  "fuente": "src/data/miFronton.js",
+  "json": "miFronton.json",
+  "kb": 8,
+  "exporta": [
+   "GRUPOS",
+   "PALETAS",
+   "PARTES",
+   "RANGOS"
+  ],
+  "funciones": 1
  },
  {
   "fuente": "src/data/miradores.js",
@@ -2522,7 +2534,7 @@
    "SHOTS",
    "TEXT"
   ],
-  "funciones": 119
+  "funciones": 120
  },
  {
   "fuente": "src/futbol/rules.js",

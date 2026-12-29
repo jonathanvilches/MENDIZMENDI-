@@ -13,8 +13,8 @@ const URL = process.env.URL || 'http://127.0.0.1:5190', FOTOS = process.env.FOTO
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const M = (t) => { mal.push(t); console.log('  MAL', t); };
 // (lo que se abre desde el menú. «Uno contra uno» y «Móvil como mando» no están en la app de las tiendas, pero esta prueba es de la web)
-const SITIOS = [['circuito', '[data-a=circuito]'], ['libre', '[data-a=libre]'], ['uno contra uno', '[data-a=dos]'], ['el rey de la pista', '[data-a=rey]'], ['retos', '[data-a=retos]'], ['entreno', '[data-a=entrenar]'], ['tu pelotari', '[data-a=mio]'], ['la colección', '[data-a=pelotaris]'], ['frontones', '[data-a=frontones]'],
-  ['pelota en casa', '[data-a=camara]'], ['tu perfil', '[data-a=mio]', '[data-pf="0"]'], ['ajustes', '[data-a=ajustes]'], ['leyendas', '[data-tab=leyendas]']];
+const SITIOS = [['circuito', '[data-a=circuito]'], ['libre', '[data-a=libre]'], ['uno contra uno', '[data-a=dos]'], ['el rey de la pista', '[data-a=rey]'], ['retos', '[data-a=retos]'], ['entreno', '[data-a=entrenar]'], ['tu pelotari', '[data-a=mio]'], ['la colección', '[data-a=pelotaris]'], ['frontones', '[data-a=frontones]'], ['tu frontón', '[data-a=miFronton]'],
+  ['pelota en casa', '[data-a=camara]'], ['tu perfil', '[data-a=mio]', '[data-pf="0"]'], ['ajustes', '[data-a=ajustes]'], ['leyendas', '[data-tab=leyendas]']].filter(([n]) => !process.env.QUE || process.env.QUE.split(',').includes(n));   // (QUE=«tu frontón,ajustes»: solo esas)
 const ATRAS = '.lg-root:not(.out) .pt-atras, .lg-root:not(.out) .pm-volver';
 
 for (const [nom, vw, vh, tactil] of [['movil', 844, 390, true], ['ordenador', 1280, 720, false]]) {

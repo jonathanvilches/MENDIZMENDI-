@@ -75,7 +75,7 @@
 :root :is(.pel-call, .pel-com, .pel-rep-b) { border-radius: var(--neon-r) !important; clip-path: none !important; box-shadow: 0 10px 28px rgba(4, 1, 12, .42) !important; }
 :root .pel-call { border-color: transparent !important; }
 /* (la raya de arriba de los paneles, con el degradado del juego: dentro de las esquinas y sin brillo) */
-:root :is(.pel-card, .fb-card, .lg-card, .pfx-card, .screen .paper, #reward .card2, .mnd-card)::before { left: 10px; right: 10px; box-shadow: none; }
+:root :is(.pel-card, .fb-card, .lg-card, .pfx-card, .screen .paper, #reward .card2)::before { left: 10px; right: 10px; box-shadow: none; }
 
 /* ---------- las losas del menú de pelota: su degradado y una sombra ---------- */
 :root .tq-tile { clip-path: none !important; border-radius: var(--neon-r) !important; border: 1px solid transparent !important;

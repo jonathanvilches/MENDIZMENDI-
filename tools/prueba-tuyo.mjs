@@ -6,7 +6,7 @@
 //  V2 · en el menú, arriba a la derecha y en un solo bloque («Personalizar el jugador debe estar donde está la sección de perfil del jugador. Arriba a la derecha» y «Unifica en un bloque la
 //       puntuación y la personalización del pelotari, al final es lo mismo», el autor, 28 dic), tu cara, tu nombre, «Personalizar» y tu media; se abre de un toque y, al cerrarlo, el menú sigue
 //       ahí con la cara, el nombre y la media nuevos; y no hay otro botón de tu perfil;
-//  V3 · dentro, «Personalizar», «Cómo vas», «Golpes» y «Partidos»: las mismas pestañas y en el mismo sitio en las dos pantallas; se pasa de una a otra, con tu cara y tu nombre de ahora, y
+//  V3 · dentro, «Personalizar», «Cómo vas», «Golpes», «Partidos» y «Forma»: las mismas pestañas y en el mismo sitio en las dos pantallas; se pasa de una a otra, con tu cara y tu nombre de ahora, y
 //       la media es la misma en el menú, al personalizar y en «Cómo vas»;
 //  V4 · en «Elige tu pelotari», el tuyo sale con la cara y el nombre de ahora —cambiados un momento antes, en el menú—; arriba a la derecha, el botón; y al cerrar, aunque hubiera otro
 //       marcado, el tuyo: la carta, la fila y «Jugar con …», con los nuevos;
@@ -64,7 +64,7 @@ for (const [nom, vw, vh, dedo, k] of [['ordenador', 1280, 720, false, 'ordenador
   const sitio = async () => { let a = '', o = null; for (let i = 0; i < 24; i++) { o = await sitioYa(); const j = JSON.stringify(o); if (j === a) return o; a = j; await p.waitForTimeout(250); } return o; };
   const pasa = async (k, sel) => { if (!await toca(`.lg-root:not(.out) [data-pf="${k}"]`)) { falla(`V3: no está la pestaña «${k}»`); return false; } if (!await p.waitForSelector(`.lg-root:not(.out) ${sel}`, { timeout: 15000 }).catch(() => null)) { falla(`V3: la pestaña «${k}» no abre su pantalla`); return false; } await p.waitForTimeout(900); return true; };
   const mM = await media('.pm-media'); if (!await toca('.pm-pant [data-a=mio]') || !await p.waitForSelector('.tp [data-cara]', { timeout: 20000 }).catch(() => null)) falla('V3: tu bloque del menú no abre «Tu pelotari»'); else { await p.waitForTimeout(1500); await foto('5-personalizar'); const A = await sitio(), mT = await media('.tp .pt-tit small');
-  if (A.map(x => x.t).join() !== 'Personalizar,Cómo vas,Golpes,Partidos' || !A[0]?.on) falla(`V3: las pestañas son ${JSON.stringify(A)}`); for (const x of A) if (x.h < 39.5 || x.fuera) falla(`V3: la pestaña «${x.t}» no cabe o es pequeña (${x.h} px)`);
+  if (A.map(x => x.t).join() !== 'Personalizar,Cómo vas,Golpes,Partidos,Forma' || !A[0]?.on) falla(`V3: las pestañas son ${JSON.stringify(A)}`); for (const x of A) if (x.h < 39.5 || x.fuera) falla(`V3: la pestaña «${x.t}» no cabe o es pequeña (${x.h} px)`);
   { const n = await ve('.tp .pt-tit h2'); if (n?.corta || !/^mikel$/i.test(n?.t || '')) falla(`V3: al personalizar, el nombre dice «${n?.t}»${n?.corta ? ', cortado' : ''}`); }
   if (await pasa(0, '.pf-pant')) { const B = await sitio(), mP = await media('.pf-nom span b'); if (JSON.stringify(A.map(x => [x.t, x.x, x.y])) !== JSON.stringify(B.map(x => [x.t, x.x, x.y]))) falla(`V3: las pestañas cambian de sitio: ${JSON.stringify(A)} y ${JSON.stringify(B)}`); if (!B[1]?.on) falla('V3: en «Cómo vas» no está marcada su pestaña'); if (!mM || mM !== mT || mM !== mP) falla(`V3: tu media es ${mM} en el menú, ${mT} al personalizar y ${mP} en «Cómo vas»`);
     { const d = await ve('.pf-yo'); if (!/mikel/i.test(d?.t || '') || d?.cara !== 'chico5') falla(`V3: «Cómo vas» sale con ${d?.cara} «${d?.t}», y tu pelotari es Mikel`); }

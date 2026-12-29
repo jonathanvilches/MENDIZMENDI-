@@ -89,3 +89,7 @@ antes ya va dentro.
 - (publicación 247) El volumen de Ajustes, para todos los sonidos del partido.
 - (publicación 247) Los comentaristas cuentan la historia y las curiosidades de la pelota durante el partido.
 - (publicación 247) En el ordenador, la fila de frontones se queda en el que eliges. Y tu botillero siempre habla de cómo va el partido.
+- (publicación 248) El frontón de tu pueblo: empieza pequeño y al aire, y con lo que ganas le pones paredes nuevas, gradas, focos, tejado… con los colores que quieras. Y juegas en él.
+- (publicación 248) Cuida las manos: si juegas mucho te duelen. Ponte más taco o descansa una jornada.
+- (publicación 248) En algunos frontones descubiertos, si ha llovido, quedan charcos: la pelota sale más rápida.
+- (publicación 248) El móvil como mando, más seguro: el código QR cambia cada vez y nadie más puede conectarse.

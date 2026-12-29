@@ -118,6 +118,8 @@ export const SAQUE_LADO = 0.38;
 const SAQUE_PEGA_V = 2.3, SAQUE_T = 1.02, SAQUE_Z_GOLPE = SERVE_Z + 0.38;
 // (el bote del saque: hacia abajo con fuerza, que suba hasta la cintura y se golpee al bajar; la pelota sale con poca
 // velocidad hacia delante, SERVE_K de la suya: el que saca se planta para pegarle)
+// (la máquina también resbala: a la pelota que sale de un charco le da mal más veces, y cuanto menos lista, más)
+const CHARCO_ERROR = 0.2;
 const SERVE_DOWN = 3, SERVE_UP = 4.4, SERVE_K = 0.4, SERVE_LEAD = 0.34;   // (LEAD: cuánto antes del 4 se bota, por m/s
 // (y hacia su derecha, si su golpe de saque pega con el brazo por fuera de la cadera —el pelotari nuevo, el saque de Altuna
 // III: la mano pasa a unos 65 cm de su eje—: ladoSaque[quien], lo pone match.js. Botada recta, la pelota le pasaba a 40 cm
@@ -126,9 +128,10 @@ const SERVE_DOWN = 3, SERVE_UP = 4.4, SERVE_K = 0.4, SERVE_LEAD = 0.34;   // (LE
 const SERVE_DERIVA = 0.62;
 // de carrera y por el tempo de la pelota: cuanto más despacio va, antes, para que el golpe salga siempre en el 4)
 const saqueBaja = (b, y = SAQUE_Y) => b.v.y < 0 && b.p.y < y;
-const RECV_X = -COURT.W / 2 + 1.3, RECV_Z = COURT.CUADRO * 7;
+const RECV_X = -COURT.W / 2 + 1.3, recvZ = () => Math.min(COURT.CUADRO * 7, COURT.REBOTE - 7.5);   // (en el de 30 m, dos metros más adelante: detrás tiene la pared)
 // (lo que se medía desde el rebote cuando estaba a 34,5 m: ahora está a 36, como en el frontón corto de verdad —rules.js—, y todo eso va 1,5 m más atrás)
-const REB_DZ = COURT.REBOTE - 34.5;
+// (y se pregunta cada vez: el del frontón de tu pueblo puede medir 30 o 40)
+const rebDz = () => COURT.REBOTE - 34.5;
 // (el resto: lo que se despega de la pared el que resta mientras el otro sale a sacar, en metros, y lo que tarda en
 // reaccionar al saque respecto a un golpe cualquiera: lo está esperando)
 // (la vuelta a su sitio al acabar el tanto, vuelveAlSitio: cuándo echa a andar el que gana y el que pierde, en segundos; a qué
@@ -408,7 +411,7 @@ function nombreReal(shot, sub, p, f) {
   if (shot === 'cortada') return { kind: 'cortada', sub: sub === 'cortDos' ? (f.pared ? 'cortDos' : '') : f.x < -2.2 ? 'cortPared' : f.x > 2.6 ? 'cortAncho' : '' };
   if (f.z < 7.5 && f.fy < 2.4) return { kind: 'dejada', sub: f.x > 1.2 ? 'dejadaAncho' : '' };
   if (shot === 'dejada') return resto();
-  if (f.z > 26.5 + REB_DZ) return { kind: shot === 'rebote' ? 'rebote' : 'largo', sub: '' };
+  if (f.z > 26.5 + rebDz()) return { kind: shot === 'rebote' ? 'rebote' : 'largo', sub: '' };
   if (f.z > 22) return { kind: 'largo', sub: '' };
   if (shot === 'rebote' || shot === 'largo') return resto();
   const r = resto(); return r.kind !== 'normal' ? r : { kind: shot === 'pared' || shot === 'ancho' ? 'normal' : shot, sub };
@@ -609,6 +612,8 @@ export class PelotaGame {
     this.autoplay = !!o.autoplay;
     // (EL UNO CONTRA UNO —27 dic 2026—: al rival lo lleva otra persona, con el segundo mando; hum, humano. Solo mano a mano)
     this.dos = !!o.dos && !this.pairs && this.mode === 'match' && !this.autoplay;
+    // (tus manos y tu forma —29 dic 2026; manos.js, game/temporada.js—: solo en tus partidos contra la máquina. conMano lo da match.js: con cuál le vas a dar)
+    this.manos = this.mode === 'match' && !this.reto && !this.dos ? o.manos || null : null; this.forma = this.manos ? o.forma ?? 0.7 : 0.7; this.conMano = null; this.viva = 0.5;
     // con la cámara (la pelota en casa, camaraCuerpo.js): el gesto llega algo tarde (la cámara y el detector, unas décimas)
     // y se da con el cuerpo, no con un dedo; el golpe dura algo más y el momento justo se mide descontando ese retraso
     this.camara = !!o.camara;
@@ -628,7 +633,7 @@ export class PelotaGame {
     // (el súper golpe: la emoción y el golpe estrella de tu pelotari, que da match.js)
     this.emo = 0; this.misGolpes = 0; this.estrellaYo = SUPER_ESTRELLAS.includes(o.estrellaYo) ? o.estrellaYo : 'largo';
     this.players = {
-      you: { id: 'you', x: 1, z: RECV_Z, vx: 0, vz: 0, swing: 0, cool: 0, act: 'idle', actT: 0, face: 0, en: 1, idealAt: null },
+      you: { id: 'you', x: 1, z: recvZ(), vx: 0, vz: 0, swing: 0, cool: 0, act: 'idle', actT: 0, face: 0, en: 1, idealAt: null },
       rival: { id: 'rival', x: -1, z: SERVE_Z, vx: 0, vz: 0, swing: 0, cool: 0, act: 'idle', actT: 0, face: 0, react: 0, en: 1 },
     };
     if (this.pairs) for (const id of ['youMate', 'rivalMate']) this.players[id] = { id, x: 0, z: 20, vx: 0, vz: 0, swing: 0, cool: 0, act: 'idle', actT: 0, face: 0, react: 0, en: 1 };
@@ -681,11 +686,11 @@ export class PelotaGame {
     const out = {}, S = this.server;
     if (this.pairs) {
       for (const id of this.ids) { const del = this.role[id] === 'delantero';
-        out[id] = this.side(id) === S ? { x: del ? SERVE_X : 3, z: del ? (this.ritoDe?.(id) ? (this.cuatro ? SERVE_FROM : SERVE_FROM7) : SERVE_FROM0) : 27 } : { x: del ? RECV_DEL_X : RECV_X, z: del ? 12.5 : RECV_Z }; }
+        out[id] = this.side(id) === S ? { x: del ? SERVE_X : 3, z: del ? (this.ritoDe?.(id) ? (this.cuatro ? SERVE_FROM : SERVE_FROM7) : SERVE_FROM0) : Math.min(27, COURT.REBOTE - 5) } : { x: del ? RECV_DEL_X : RECV_X, z: del ? 12.5 : recvZ() }; }
     } else {
       const s = this.serverP(), r = this.other(this.server);
       out[s] = { x: SERVE_X, z: this.ritoDe?.(s) ? (this.cuatro ? SERVE_FROM : SERVE_FROM7) : SERVE_FROM0 };
-      out[r] = { x: this.cuatro ? RECV_X_CUATRO : RECV_X, z: this.cuatro ? 18.5 : RECV_Z };
+      out[r] = { x: this.cuatro ? RECV_X_CUATRO : RECV_X, z: this.cuatro ? 18.5 : recvZ() };
     }
     return out;
   }
@@ -1103,6 +1108,8 @@ export class PelotaGame {
     const nH = serve ? 1 : (this.rally?.hits || 0) + 1, empujeYa = !dry && !serve && this.superOn() && nH >= SUPER.empuje;
     const superG = !o._nat && !o.estirada && !serve && who === 'you' && !req && this.superListo() && pow >= this.powTope(who) - 0.03;
     if (empujeYa && who === 'you') q = Math.min(1, q + SUPER.qEmpuje);
+    // (la mano que duele pega más flojo y afina menos, y el taco gordo quita algo de tino: manos.js. El súper golpe, entero: con la grada en pie no se nota)
+    const mano = this.manos && who === 'you' && !this.autoplay ? (serve ? 'd' : this.conMano?.() || 'd') : ''; if (mano && !superG) { pow *= this.manos.fuerza(mano); if (!serve) q = clamp(q - this.manos.tino(mano), 0, 1); }
     let superE = null;
     if (superG) {
       q = 1; pow = 1; superE = this.estrellaYo; if (superE === 'gancho' && !o.volea) superE = 'ancho';   // (el gancho, solo de aire: el autor, 8 dic. Si ya ha botado, rápida y pegada al ancho)
@@ -1319,7 +1326,7 @@ export class PelotaGame {
         // atrás), que la devuelve; uno flojo no llega
         // (a tope basta: no hace falta además el joystick arriba, solo no tirarlo hacia abajo)
         const rebote = alRebote;
-        if (rebote) { shot = 'rebote'; landZ = clamp(28.8 + (S - 3) * 0.9 + (pow - 0.88) * 6, 26.5, 30.8) + REB_DZ; speed += 5 + (S - 3) * 2; }   // (REB_DZ: el rebote, a 36 m)
+        if (rebote) { shot = 'rebote'; landZ = clamp(28.8 + (S - 3) * 0.9 + (pow - 0.88) * 6, 26.5, 30.8) + rebDz(); speed += 5 + (S - 3) * 2; }   // (rebDz: el rebote, a 36 m)
         // (con el joystick arriba, más arriba en el frontis: un globo que pasa por encima del rival, para cuando está delante
         // tras una dejada o para que no la coja de aire; cuanto más arriba, más alto y más largo)
         // (28 nov: sin frenarla: antes, cuanto más arriba, más despacio, y como en lo alto del frontis ya no cabe más, botaba más
@@ -1394,6 +1401,7 @@ export class PelotaGame {
       if (nat && nat.tipo !== 'floor') { const r = dianaPared(p, aimRaw, nat, efecto ? 1 : 0, { x: gauss(rnd) * err * 0.45, y: gauss(rnd) * err * 0.3 }, alRebote); if (r?.v) { v = r.v; this.dianaMeta = r.meta; } }
     }
     if (dry) return { p, v, shot, sub, spin: efecto ? 1 : 0 };
+    if (mano) { const aviso = this.manos.golpe(mano, pow, { viva: this.viva, saque: serve }); if (aviso) this.emit({ type: 'manos', mano, aviso }); }
     // golpe muy malo: a veces a la chapa o demasiado alto
     if (!serve && q < 0.3 && rnd() < 0.45) {
       const T = p.z / 18;
@@ -1415,7 +1423,7 @@ export class PelotaGame {
     // quien tiene fuerza, todo le cuesta menos)
     const cost = shotEnergy(shot, sub, pow, !!o.volea) * (cut ? 1 + EN.racha * (pl.racha || 0) : 1);
     pl.racha = cut ? (pl.racha || 0) + 1 : shot === 'saque' ? pl.racha || 0 : (pl.racha || 0) * 0.5;
-    pl.en = clamp(pl.en - (cost > 0 ? cost * (1.15 - this.qual[who].fuerza * 0.05) : cost), 0, 1);
+    pl.en = clamp(pl.en - (cost > 0 ? cost * (1.15 - this.qual[who].fuerza * 0.05) * (who === 'you' ? 1 + (0.7 - this.forma) * 0.25 : 1) : cost), 0, 1);
     if (empujeYa && who === 'you') pl.en = clamp(pl.en + SUPER.enEmpuje, 0, 1);   // (la grada en pie te da aire)
     if (serve) this.ultK = {}; (this.ultK ||= {})[sd] = { k: serve ? 'saque' : real.kind, aire: !!o.volea };   // (el último golpe de cada lado en el tanto: con cuál lo ganas; misiones.js)
     this.rally = { striker: sd, by: who, turn: this.other(sd), front: false, bounces: 0, serve, hits: (this.rally?.hits || 0) + 1, kind: shot, sub, real: real.kind, realSub: real.sub, volea: !!o.volea, alto: p.y >= 1.2, sp: Math.hypot(v.x, v.y, v.z), superG };
@@ -1561,7 +1569,7 @@ export class PelotaGame {
     } else if (e.type === 'floor') {
       this.emit({ type: 'floor', ...e });
       if (!R.front) return this.point(receiver, 'corta');
-      R.bounces++;
+      R.bounces++; if (e.charco > 0.25 && R.bounces === 1) { R.charco = R.hits; const u = this.tantoG?.[this.tantoG.length - 1]; if (u) u.agua = 1; }   // (el bote, en un charco: al que le toca le llega rasa y deprisa)
       if (R.bounces === 1) {
         if (e.x > COURT.W / 2 && FEEL.tipo !== 'trinquete') return this.point(receiver, 'fuera');
         if (e.x < -COURT.W / 2 && FEEL.tipo === 'plaza') return this.point(receiver, 'fuera');   // (en la plaza libre, fuera de la raya de la izquierda)
@@ -1703,7 +1711,7 @@ export class PelotaGame {
   deepShot() {
     const R = this.rally; if (!R || R.bounces > 0) return false;
     const land = this.prediction().events.find(e => e.type === 'floor' && (e.n === 1 || (R.front && !e.n)));
-    return !!land && land.z > 27.5 + REB_DZ;
+    return !!land && land.z > 27.5 + rebDz();
   }
   /** Vista previa del golpe apuntado (el botón mantenido): desde donde se va a golpear (el sitio al que llega la
    *  pelota, o la mano en el saque), el golpe sin azar y su camino hasta el primer bote. null si aún no hay golpe. */
@@ -1904,7 +1912,7 @@ export class PelotaGame {
         // los diestros fallan más lo pegado a la pared izquierda (y lo muy bajo): menos cuanto más ágiles
         const b = this.ball.p, rally = this.mode === 'rally' && sd === 'rival';
         // (y lo que llega al fondo, junto al rebote, cuesta devolverlo bien)
-        const near = clamp((1.1 - (b.x + COURT.W / 2)) / 0.8, 0, 1), deep = clamp((b.z - 28.5 - REB_DZ) / 4, 0, 1);
+        const near = clamp((1.1 - (b.x + COURT.W / 2)) / 0.8, 0, 1), deep = clamp((b.z - 28.5 - rebDz()) / 4, 0, 1);
         // (la dejada que ve venir —cabeza.js, leeCorto—, la recoge con tiempo y bien puesto: falla mucho menos)
         const lee2 = this.rally.kind === 'dejada' && sd === 'rival' ? this.cab.rival?.leeCorto() || 0 : 0;
         const wallErr = rally ? 0 : near * (0.55 - Q.agilidad * 0.09) + (b.y < 0.3 ? 0.2 - Q.agilidad * 0.04 : 0) * (1 - 0.8 * lee2) + deep * (0.4 - Q.agilidad * 0.05);
@@ -1913,7 +1921,7 @@ export class PelotaGame {
         // (y el saque cortado, rápido y raso, también: antes se restaba como un saque cualquiera; más si se va abierto,
         // hacia la raya del ancho, y hay que restarlo a la carrera)
         const R = this.rally, inc = rally ? 0 : ((R.kind === 'cortada' ? rapida(R.sp) * 0.32 + (R.sub === 'cortDos' ? 0.12 : 0) : R.kind === 'dosparedes' ? 0.16 : R.kind === 'gancho' ? 0.06 + rapida(R.sp) * 0.26 : R.sub === 'saqueCortado' ? rapida(R.sp) * 0.18 + (b.x > COURT.W / 2 - 0.8 ? 0.08 : 0) : 0) + (R.volea ? 0.06 : 0)) * (1.2 - Q.agilidad * 0.08);
-        const bad = this.rnd() < (rally ? 0.03 : lv.error) + Math.max(0, wallErr) + inc + (rally ? 0 : tir * 0.35 * (1 - 0.6 * lee2)) + (R.superG ? SUPER.rival : 0);   // (tu súper golpe: le cuesta mucho)
+        const bad = this.rnd() < (rally ? 0.03 : lv.error) + (R.charco != null && R.charco === R.hits ? CHARCO_ERROR * (1.2 - (lv.smart ?? 0.5)) : 0) + Math.max(0, wallErr) + inc + (rally ? 0 : tir * 0.35 * (1 - 0.6 * lee2)) + (R.superG ? SUPER.rival : 0);   // (tu súper golpe: le cuesta mucho)
         const q = bad ? 0.1 + this.rnd() * 0.2 : 0.55 + this.rnd() * 0.4 - tir * 0.2;
         const s = this.planDe(who) || this.aiShot(who);
         // fuerza: cuanto más fuerte, más cargados los golpes; de volea si le llega de aire y de gancho si le llega alta o de aire hacia la derecha

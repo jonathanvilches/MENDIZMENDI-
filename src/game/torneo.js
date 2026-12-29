@@ -58,6 +58,7 @@ import { leyendasPanel, sorteoListo, leyendasTuyas } from './leyendas.js';
 import { estrellaConseguida, logroTxt, statsEstrella } from './estrellas.js';
 import { vigilaNombres } from '../ui/encajaNombres.js';
 import { clave, JUEGO } from '../util/clave.js';
+import { miFronton, obrasHechas, hayObra } from './miFronton.js';
 // (el trinquete de la casa, el inventado de cristal, lleva el nombre de cada juego)
 const CASA = JUEGO === 'Herri Pilota' ? JUEGO : 'Herrizherri';
 // (las imágenes de las cartas del menú de pelota, desde el 17 de noviembre de 2026: la foto de un frontón que existe
@@ -2002,12 +2003,14 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
       { a: 'libre', cls: 'cp-libre', fondo: 'libre', figs: pelotariFig(youName, 'azul', 'fig'), tag: 'Amistoso', name: 'Partido libre', fase: `A ${tantosDe(5)} tantos`, contra: 'Mano, parejas o&nbsp;4½' },
       // (EL UNO CONTRA UNO —27 dic 2026; game/salaDos.js—: dos personas, cada una con su mando. Necesita el móvil como mando: en la app de las tiendas no sale)
       PILOTA && !(typeof __TIENDA__ !== 'undefined' && __TIENDA__) ? { a: 'dos', cls: 'cp-libre', fondo: 'libre', figs: pelotariFig(youName, 'azul', 'fig'), tag: isEU() ? 'Bi jokalari' : 'Dos jugadores', name: isEU() ? 'Bat baten aurka' : 'Uno contra uno', fase: `A ${tantosDe(5)} tantos`, contra: isEU() ? 'Bakoitza bere mandoarekin' : 'Cada uno con su&nbsp;mando' } : null,
-      // (CONTRA UN AMIGO, CADA UNO EN SU CASA —28 dic 2026; online/salaAmigo.js—: con un enlace o un código de cinco letras. En la app de las tiendas, todavía no)
+      // (CONTRA UN AMIGO, CADA UNO EN SU CASA —28 dic 2026; online/salaAmigo.js—: con un enlace o un código. En la app de las tiendas, todavía no)
       PILOTA && !(typeof __TIENDA__ !== 'undefined' && __TIENDA__) ? { a: 'amigo', cls: 'cp-libre', fondo: 'libre', figs: pelotariFig(youName, 'azul', 'fig'), tag: 'Online', name: isEU() ? 'Lagun baten aurka' : 'Contra un amigo', fase: isEU() ? `${tantosDe(5)} tantora` : `A ${tantosDe(5)} tantos`, contra: isEU() ? 'Bakoitza bere etxean' : 'Cada uno en su&nbsp;casa' } : null,
       // (EL REY DE LA PISTA, pelota/reyPista.js; el autor, 20 dic 2026: «quiero meter este juego también». El juego de rotación de las
       // escuelas y los frontones de pueblo: un tanto por duelo, el que gana se queda y el que pierde, a la fila)
       { a: 'rey', cls: 'cp-rey', fondo: 'fiestas', figs: pelotariFig(youName, 'azul', 'fig'), tag: isEU() ? 'Txandaka' : 'Por turnos', name: isEU() ? 'Pistako erregea' : 'El rey de la pista', fase: isEU() ? 'Tanto bat norgehiagokako' : 'Un tanto por duelo', contra: isEU() ? 'Irabazlea errege geratzen da' : 'El que gana se queda de&nbsp;rey' },
       { a: 'frontones', cls: 'cp-front', fondo: 'frontones', figs: pelotariFig(youName, 'azul', 'fig'), tag: isEU() ? 'Nafarroa' : 'Navarra', name: isEU() ? 'Frontoiak' : 'Frontones', fase: `${DESTACADOS.length} ${isEU() ? 'benetakoak' : 'de verdad'}`, contra: isEU() ? 'Plaza librea, ezker pareta eta trinketea' : 'Plaza libre, pared izquierda y&nbsp;trinquete' },
+      // (EL FRONTÓN DE TU PUEBLO —29 dic 2026; game/miFronton.js—: con lo que se gana, se va arreglando; el aviso, cuando ya hay para la siguiente obra)
+      PILOTA ? (() => { const F = miFronton(), [n, de] = obrasHechas(F); return { a: 'miFronton', cls: 'cp-front', fondo: 'mifronton', tag: isEU() ? (hayObra() ? 'Obra egin dezakezu' : 'Zure herria') : (hayObra() ? 'Puedes hacer obra' : 'Tu pueblo'), name: isEU() ? 'Zure pilotalekua' : 'Tu frontón', fase: F.pueblo || (isEU() ? 'Hobetu pixkanaka' : 'Mejóralo poco a poco'), contra: F.pueblo ? (isEU() ? `${de} obratik ${n}` : `${n} de ${de}&nbsp;obras`) : (isEU() ? 'Irabazitakoarekin' : 'Con lo que&nbsp;ganas') }; })() : null,
       { a: 'retos', cls: 'cp-retos', fondo: 'retos', figs: RETO_ART.diana, tag: isEU() ? `Gaur ${hechasHoy()}/3` : `Hoy ${hechasHoy()}/3`, name: retoT().titulo, fase: isEU() ? 'Hiru erronka' : 'Tres retos', contra: isEU() ? 'Pilotakada, itua eta dejadak' : 'Peloteo, diana y&nbsp;dejadas' },
       // (el entrenamiento, game/entrenamiento.js: las cuatro cualidades con su ejercicio, tres al día)
       { a: 'entrenar', cls: 'cp-entreno', fondo: 'promesas', tag: entrenosHoy() ? (isEU() ? `${entrenosHoy()} gaur` : `Quedan ${entrenosHoy()} hoy`) : (isEU() ? 'Bihar gehiago' : 'Vuelve mañana'), name: isEU() ? 'Entrenamendua' : 'Entreno', fase: isEU() ? 'Zure ezaugarriak' : 'Tus cualidades', contra: isEU() ? 'Abiadura, zehaztasuna, arintasuna eta indarra' : 'Velocidad, precisión, agilidad y&nbsp;fuerza' },
@@ -2035,7 +2038,7 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     const par = items.find(it => it.a === 'torneoParejas'), modos = items.filter(it => !esCamp(it) && it !== sigue);
     if (par && par !== sigue) modos.push({ ...par, tag: eu ? 'Txapelketa' : 'Campeonato' });
     // (cada modo, con su color: el del campeonato rosa, el frontón verde, tú azul, el nivel lila y la experiencia dorada)
-    const COLOR = { circuito: '#ff8a3d', torneoParejas: '#ff9f6b', libre: verdeDe('#b18cff'), rey: '#ffd36a', frontones: '#3fd39a', retos: '#ffc94d', entrenar: '#5ad1ff', camara: verdeDe('#b18cff'), pelotaris: '#5c8dff', camps: verdeDe('#ff4fc8') };
+    const COLOR = { circuito: '#ff8a3d', torneoParejas: '#ff9f6b', libre: verdeDe('#b18cff'), rey: '#ffd36a', frontones: '#3fd39a', miFronton: '#4fd0c4', retos: '#ffc94d', entrenar: '#5ad1ff', camara: verdeDe('#b18cff'), pelotaris: '#5c8dff', camps: verdeDe('#ff4fc8') };
     const fondo = (k, ar, grande) => { const u = (grande && FONDOS_M[k]) || FONDOS[k]; if (!u) return ''; const e = encuadre(k, ar); return `--foto:url('${u}')${e ? `;--fsz:${e.size};--fpos:${e.pos}` : ''}`; };
     const txa2 = (n) => n ? `<span class="pm-tx" role="img" aria-label="${n} ${n === 1 ? 'txapela' : 'txapelas'}">${iconSVG('txapela', 16, 'cp-txi')}<b>${n}</b></span>` : '';
     const dest = `<button type="button" class="pm-t pm-dest sel" data-a="${sigue.a}" data-f="${sigue.fondo || ''}" data-g="1"${nit(sigue.fondo, FONDOS_M[sigue.fondo] ? 1280 : 896)} style="--ir:${eu ? 148 : 130}px;${fondo(sigue.fondo, 0.74, true)}">
@@ -2056,7 +2059,7 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     // columnas y los bloques se quedaban pequeños. Ahora el mosaico nunca pasa de seis, en tres columnas: los cinco que más se juegan
     // y «Más juegos», que abre en su sitio otra pantalla con los demás —también Campeonatos—, en grande y en una fila. Con seis o
     // menos, como antes: todos, y si son cinco, Campeonatos para llenar la rejilla)
-    const PRIO = ['circuito', 'torneoParejas', 'libre', 'amigo', 'dos', 'rey', 'retos', 'entrenar', 'pelotaris', 'frontones', 'camara'], pr = (it) => { const i = PRIO.indexOf(it.a); return i < 0 ? 99 : i; };
+    const PRIO = ['circuito', 'torneoParejas', 'libre', 'miFronton', 'amigo', 'dos', 'rey', 'retos', 'entrenar', 'pelotaris', 'frontones', 'camara'], pr = (it) => { const i = PRIO.indexOf(it.a); return i < 0 ? 99 : i; };
     modos.sort((x, y) => pr(x) - pr(y));
     // (UN CARRUSEL DE PÁGINAS, NO UN BLOQUE CON LOS DEMÁS DENTRO —21 dic 2026, tarde; el autor: «La opción esa del bloque de más juegos no
     // me gusta nada, es un horror visual», «que sea un carrusel más que en un bloque los tres» y «no quiero que estén los 3 juegos dentro
@@ -2250,6 +2253,7 @@ function cssMenuD() {
 .pm-flecha{position:absolute;top:50%;z-index:2;display:grid;place-items:center;width:44px;height:44px;margin-top:-22px;padding:0;border:2px solid rgba(255,255,255,.75);border-radius:50%;background:rgba(15,6,35,.72);color:#fff;cursor:pointer;box-shadow:0 6px 18px rgba(8,2,24,.5);transition:transform .15s,background .15s}
 .pm-flecha:hover,.pm-flecha:focus-visible{background:#ff4fc8;border-color:#fff;transform:scale(1.08);outline:none}
 .pm-sig{right:-6px}.pm-ant{left:-6px}.pm-flecha[hidden]{display:none}
+@media (max-height:500px){.pm-flecha:not(:hover,:focus-visible){background:radial-gradient(circle,rgba(15,6,35,.82) 14px,transparent 15px);box-shadow:none}}
 .pm-volver{flex:none;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}.pm-volver:hover{background:rgba(255,255,255,.18)}
 .pm-mos.pm-mos1{flex:1 1 auto;grid-template-rows:minmax(0,1fr)}
 /* (el mosaico: bloques iguales, --cols columnas y dos filas; ver «LOS BLOQUES, TODOS IGUALES») */

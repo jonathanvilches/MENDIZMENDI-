@@ -31,7 +31,7 @@ if (process.argv[2]) {
   } else {
     ok(C.PERFIL === 2, 'con el segundo apuntado no juega el 2');
     ok(C.clave('perfil-v1') === M + 'p2-perfil-v1' && C.clave('torneo-v1') === M + 'p2-torneo-v1' && C.clave('pelota-zurda') === M + 'p2-pelota-zurda', 'lo del segundo perfil no lleva su número');
-    for (const k of ['lang', 'accesible', 'gpu', 'mando-v1', 'version', 'perfiles', 'sencillo', 'pelota-ligera3', 'volver']) ok(C.clave(k) === M + k, `«${k}», que es del aparato, lleva número de perfil`);
+    for (const k of ['lang', 'accesible', 'gpu', 'mando-v2', 'version', 'perfiles', 'sencillo', 'pelota-ligera3', 'volver']) ok(C.clave(k) === M + k, `«${k}», que es del aparato, lleva número de perfil`);
     ok(C.nombreDe(M + 'p2-torneo-v1') === 'torneo-v1' && C.nombreDe(M + 'torneo-v1') === null && C.nombreDe(M + 'lang') === 'lang' && C.nombreDe('herrizherri-perfil-v1') === null, 'nombreDe no separa lo del que juega de lo de los demás');
     if (caso === 'traspaso') {
       const T = await import(pathToFileURL(resolve(R, 'src/util/traspaso.js')).href), cod = T.codigoPartida(), P = T.leePartida(cod), claves = Object.fromEntries(P?.claves || []);

@@ -91,6 +91,7 @@ const lee = async (tramo) => { const d = await p.evaluate(() => { const D = wind
   for (const x of d.F) M(x); return d; };
 // 1) juego en tiempo real (lo que se dibuja de verdad) y un rato más deprisa, para que haya tantos y entre tantos
 await p.evaluate(() => { window.__game.pelotaMatch.game.autoplay = true; });
+if (process.env.SOLO === 'vista') await p.waitForFunction(() => window.__grada?.diag?.(), null, { timeout: 90000 }).catch(() => {});   // (la gente, cargada)
 if (process.env.SOLO !== 'vista') { await p.waitForTimeout(20000); await corre(40); await p.waitForTimeout(8000); await lee('juego'); }
 await p.screenshot({ path: `${OUT}/1-juego.jpg`, type: 'jpeg', quality: 75 });
 // 1b) F2 a propósito: el gesto de entre tantos, pedido justo cuando tu pelotari tiene la pelota para sacar: tiene que arrancar —si no, la
@@ -160,8 +161,12 @@ for (const [W, H] of [[844, 390], [1280, 720]]) { await p.setViewportSize({ widt
   if (r.caras.length === 2 && Math.abs(r.caras[0].ancho - r.caras[1].ancho) > 18) M(`F7 ${W}×${H}: una cabeza más grande que la otra (${r.caras[0].ancho} y ${r.caras[1].ancho} %)`);
   if (r.pie) M(`F8: el empuje del súper golpe pone a la grada en pie`);
   { const g = r.grada, pc = (x) => g[x] ? Math.round(100 * g[x].pie / Math.max(1, g[x].n)) : -1; if (!g.tanto?.n) M('F8: no se ha podido contar la grada');
+    // (AL GANAR, DE LOS QUE PUEDEN LEVANTARSE —29 dic 2026—: los del rival, nunca en pie, y casi ni aplauden; cuántos hay lo dice el azar de cada partido —de 45 a 105 de 180—, así que la
+    // cuenta sobre toda la grada bailaba del 24 al 63 % sin que cambiara nada. Los que no son del rival son los que en un tanto aplauden o se levantan: de ellos, al ganar, unos seis de cada diez)
+    const suyos = Math.round(g.partido.pie / Math.max(1, g.tanto.pie + g.tanto.sent) * 100);
+    if (!(g.tanto.sent > 20)) M(`F8: en un tanto solo aplauden sentados ${g.tanto.sent} de ${g.tanto.n}`);
     else { if (pc('tanto') > 8 || g.tanto.salta) M(`F8: en un tanto cualquiera se pone en pie el ${pc('tanto')} % de la grada (${g.tanto.salta} saltando)`); if (g.tanto.sent < g.tanto.n * 0.2) M(`F8: en un tanto solo aplauden sentados ${g.tanto.sent} de ${g.tanto.n}`);
-      if (pc('tantazo') > 30 || g.tantazo.salta) M(`F8: en un tantazo se pone en pie el ${pc('tantazo')} % (${g.tantazo.salta} saltando)`); if (pc('partido') < 25) M(`F8: al ganar el partido solo se levanta el ${pc('partido')} %`); } } }
+      if (pc('tantazo') > 30 || g.tantazo.salta) M(`F8: en un tantazo se pone en pie el ${pc('tantazo')} % (${g.tantazo.salta} saltando)`); if (suyos < 42) M(`F8: al ganar el partido solo se levanta el ${suyos} % de los que no van con el rival`); } } }
 await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(600);
 if (process.env.SOLO === 'vista') { console.log('mal', JSON.stringify(mal)); console.log('errores', JSON.stringify(errores.slice(0, 8))); await b.close(); process.exit(mal.length ? 1 : 0); }
 // 2) un descanso, en tiempo real

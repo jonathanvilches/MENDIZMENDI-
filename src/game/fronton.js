@@ -18,9 +18,10 @@ import { loadChica, hasChica } from '../actors/chicas.js';
 import { PelotaCourt, PelotaMatch, labritExtent } from '../pelota/index.js';
 import { fundeQuietas, referenciadas } from '../world/fundir.js';
 import { entornoExtent } from '../pelota/entorno.js';
+import { fold } from '../util/text.js';
 import { plazaPueblo } from '../pelota/lugarPueblo.js';
 import { buildLugar, revisaLugar, enciendeVentanas } from '../pelota/lugar.js';
-import { pelotariStats, levelTier, COURT, tantosDe, duracionElegida } from '../pelota/rules.js';
+import { pelotariStats, levelTier, COURT, mideCancha, tantosDe, duracionElegida } from '../pelota/rules.js';
 import { coronasDe } from '../pelota/reyPista.js';
 import { splitName } from '../pelota/ficha.js';
 import { terrainHeight, waterLevelAt, addPlatform, removePlatform, onPlatform } from '../world/heightfield.js';
@@ -32,6 +33,9 @@ import { profile } from './profile.js';
 import { ponDetalles } from '../actors/camisetaReal.js';
 import { detallesTuyos, detallesDe } from '../pelota/detalles.js';
 import { tusCualidades, tuPelotari, sumaPartido } from './pelotariProgreso.js';
+import { charcosHoy, charcosEn, encharca, semillaDe } from '../pelota/charcos.js';
+import { temporada, juegaJornada } from './temporada.js';
+import { Manos } from '../pelota/manos.js';
 import { apuntaMisiones } from './misionesPanel.js';
 import { QUALITY } from '../util/quality.js';
 import { crowd3d, preparaPublico, conPiel, LUZ_PROPIA } from '../actors/crowd3d.js';
@@ -1058,7 +1062,7 @@ body.alto-contraste :is(.bot-dice,#dialog.bot){background:#1d0a45!important}
 @media (max-height:420px){.bot-dice{bottom:calc(env(safe-area-inset-bottom) + 10px)}}
 @media (hover:hover) and (pointer:fine){.bot-dice{left:auto;right:max(16px,env(safe-area-inset-right));bottom:auto;top:calc(env(safe-area-inset-top) + 136px);max-width:min(clamp(360px,20vw,460px),calc(100vw - 32px));transform:translateX(8px)}.bot-dice.on{transform:none}}
 html:root #dialog.bot{display:block;gap:0;width:max-content;min-width:min(300px,calc(100vw - 32px));max-width:min(440px,calc(100vw - 32px));overflow:hidden;backdrop-filter:none;-webkit-backdrop-filter:none}
-html:root #dialog.bot .body{display:block}html:root #dialog.bot .choices:empty{display:none}
+html:root #dialog.bot .body{display:block}html:root #dialog.bot .choices:empty{display:none}html:root #dialog.bot .choices button{min-height:44px}
 html:root #dialog.bot .next{float:none;display:block;margin-top:5px;text-align:right;font:700 10px/1.2 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.72)}
 html:root #dialog.bot .next b{color:color-mix(in srgb,var(--bc,#ff7ad9) 55%,#fff)}` }));
 }
@@ -1987,16 +1991,22 @@ const ARQ_FOTO = { 'euskal-jai-berri': 'manueta', 'euskal-jai': 'navarra-arena',
 // (y pared: false, sin nada, como en la foto de Irañeta)
 // (y el escudo de su modelo, si lo trae: el de Cabanillas, el de Petilla de Aragón; data/frontonArq.js, escudo)
 // (28 dic 2026: y los que no tienen foto en el juego pero sí modelo, por su id —el Euskal Jai Berri, el Atarrabia, el Atxa, Nagore, Alloz, Muzqui…—: data/frontonReal.js)
+const mismoNombre = (a, b) => !!fold(a) && fold(a) === fold(b);
 const claveF = (F) => (F.foto && (MODELOS[F.foto] || LUGAR[F.foto]) ? F.foto : F.id);
 const escudoDe = (F) => { const A = MODELOS[claveF(F)]?.escudo; return A ? { shield: (g, cx, top, h) => drawTownArms(g, cx, top, h / officialHeight(1, A), A) } : {}; };
 const paredDe = (F) => (F.pared === false ? { wallName: null, wallSub: null, shield: null } : { ...(F.pared ? { wallName: F.pared, wallSub: F.paredSub || null } : {}), ...escudoDe(F) });
 export function realVenue(scene, out, F) {
-  if (REAL && REAL.court.group.parent === scene && REAL.realId === F.id) return REAL;
+  if (REAL && REAL.court.group.parent === scene && REAL.realId === F.id) { mideCancha(F.obra?.largo); return REAL; }
   if (REAL) { try { REAL.dispose(); } catch (e) { console.warn('frontón', e); } REAL = null; }
-  const def = LEVELS.find(l => l.id === F.town) || { id: F.id, name: F.lugar, comarca: F.comarca };
-  const W = frontonWall({ ...def, name: F.lugar }), town = String(F.lugar || '').split(/[,/]/)[0].trim(), tipo = F.tipo || 'izquierda';
+  // (el de tu pueblo, F.mio: game/miFronton.js. Si el pueblo es de los del juego, con su escudo; y con la misma plaza alrededor le hagas lo que le hagas: su semilla sale del nombre)
+  const def = LEVELS.find(l => l.id === F.town || (F.mio && l.name.split(/\s*\/\s*/).some(n => mismoNombre(n, F.lugar)))) || { id: F.id, name: F.lugar, comarca: F.comarca };
+  const W = frontonWall({ ...def, name: F.lugar }); if (F.mio) W.seed = [...F.lugar].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 11) % 9973 + 1;
+  const town = String(F.lugar || '').split(/[,/]/)[0].trim(), tipo = F.tipo || 'izquierda';
   const at = { x: out.x, z: out.z, y: 2400, ry: 0 };
-  if (tipo === 'trinquete') {
+  if (F.mio && F.cubierto) {
+    // (cerrado del todo: la nave de madera, como la cubierta que se le puso antes; con sus filas y sus asientos)
+    REAL = new Fronton(scene, at, town, { ...W, ...(F.pared ? { wallName: F.pared, wallSub: null } : { wallName: null, wallSub: null, shield: null }), estilo: null, look: legible({ ...HALL_LOOK, ...F.look }), hall: true, arq: 'igantzi', arqX: { filas: F.obra.filas, bancos: ['#a8a39a', '#9a6a3c'][F.obra.asiento], sinLuces: !F.obra.focos }, obra: F.obra, marcador: F.obra.marcador === 'etxekoa' ? 'etxekoa' : 'led', marcadorTitulo: town.toUpperCase(), tipo, noClear: true });
+  } else if (tipo === 'trinquete') {
     // (el trinquete, con su propio aspecto y no el del cubierto de su comarca, que le ponía el frontis de piedra y el suelo
     // rosado: todas las paredes pintadas del mismo verde, también el frontis, con el remate amarillo, el suelo de hormigón
     // gris y las rayas amarillas, como el de Elizondo de las fotos; y el techo, claro y bajo, justo encima de los balcones)
@@ -2030,13 +2040,14 @@ export function realVenue(scene, out, F) {
     // piedra, su revoco y su teja, árboles de sombra, farolas y bancos: pelota/lugarPueblo.js, la misma de los frontones de los pueblos del juego— y,
     // alrededor, el campo de su comarca hasta lo lejos: prados con setos y arbolado en la montaña, cultivos en la zona media y la Ribera (lugar.js,
     // campo). En el móvil, la versión ligera de las dos cosas, que ya existía)
-    const estiloR = tipo === 'plaza' && MX.iglesia ? 'iglesia' : 'plaza', famR = def.family === 'city' ? 'central' : def.family || FAMILIA_COMARCA[def.comarca || F.comarca] || 'central';
+    const estiloR = tipo === 'plaza' && MX.iglesia ? 'iglesia' : 'plaza', famR = F.mio ? F.tierra : def.family === 'city' ? 'central' : def.family || FAMILIA_COMARCA[def.comarca || F.comarca] || 'central', OB = F.obra;
     // (el suelo de fuera de la plaza, del color de su tierra —hierba en la montaña, el verde apagado del cereal en la zona media y tierra clara en la Ribera—: con el gris de la calle, el llano de
     // alrededor de las casas parecía un aparcamiento sin fin)
     let lugarR = LUGAR[claveF(F)] || null; const tierraR = !lugarR && !F.sala && casasV ? (famR === 'atlantic' || famR === 'pyrenean' ? '#6c9440' : famR === 'ribera' ? '#a39a6a' : '#8a9a5c') : null;
-    if (!lugarR && !F.sala) try { lugarR = casasV ? plazaPueblo({ familia: famR, estilo: estiloR, seed: W.seed || 7, fuera: frontonExtent(estiloR), ligero: QUALITY === 'low' || !!globalThis.matchMedia?.('(pointer: coarse)').matches }) : []; } catch (e) { console.warn('plaza del frontón de verdad', e); lugarR = null; }
+    if (!lugarR && !F.sala) try { lugarR = casasV ? plazaPueblo({ familia: famR, estilo: estiloR, seed: W.seed || 7, fuera: OB ? { ...entornoExtent('plaza', OB.contra, OB.filas ? 1.1 * OB.filas : 2.6), ...(OB.vestuario ? { z0: -6.6 } : {}) } : frontonExtent(estiloR), ligero: QUALITY === 'low' || !!globalThis.matchMedia?.('(pointer: coarse)').matches }) : []; } catch (e) { console.warn('plaza del frontón de verdad', e); lugarR = null; }
     if (F.sala) REAL = new Fronton(scene, at, town, { ...W, wallName: null, shield: null, estilo: 'plaza', look: legible({ ...base, ...F.look, roof: null }), mitico: F.sala, tipo, noClear: true });
-    else REAL = new Fronton(scene, at, town, { ...W, ...paredDe(F), estilo: estiloR, casas: casasV && !lugarR, lugar: lugarR, campo: lugarR ? { real: ENTORNO[F.foto] || null, color: ENTORNO[F.foto]?.suelo || CAMPO[F.foto] || tierraR || null, familia: famR, bruma: CAMPO[F.foto] ? '#a9c7c9' : '#b7bfc4' } : null, redPlaza: !!MX.red, adornos: MX.adornos, ...(PILOTA_APP ? { sinGrada: !MX.conGrada, publico: MX.publico, pizarra: MX.pizarra, paredDcha: MX.paredDcha, redX: MX.red } : {}), marcador: MX.marcador || (PILOTA_APP ? 'etxekoa' : undefined), marcadorTitulo: MX.marcador || PILOTA_APP ? town.toUpperCase() : '', look: legible({ ...base, ...(PILOTA_APP ? { soloSaque: true } : {}), ...(M0 ? { stone: null, ...M0, ...(MX.aire || {}), cap: (MX.aire || M0).wall || (MX.aire || M0).frontis || base.cap } : {}), roof: null }), tipo, noClear: true });
+    else REAL = new Fronton(scene, at, town, { ...W, ...paredDe(F), estilo: estiloR, casas: casasV && !lugarR, lugar: lugarR, campo: lugarR ? { real: ENTORNO[F.foto] || null, color: ENTORNO[F.foto]?.suelo || CAMPO[F.foto] || tierraR || null, familia: famR, bruma: CAMPO[F.foto] ? '#a9c7c9' : '#b7bfc4' } : null, redPlaza: !!MX.red, adornos: MX.adornos, ...(PILOTA_APP ? { sinGrada: !MX.conGrada, publico: MX.publico, pizarra: MX.pizarra, paredDcha: MX.paredDcha, redX: MX.red } : {}), marcador: MX.marcador || (PILOTA_APP ? 'etxekoa' : undefined), marcadorTitulo: MX.marcador || PILOTA_APP ? town.toUpperCase() : '', look: legible({ ...base, ...(PILOTA_APP ? { soloSaque: true } : {}), ...(M0 ? { stone: null, ...M0, ...(MX.aire || {}), cap: (MX.aire || M0).wall || (MX.aire || M0).frontis || base.cap } : {}), roof: null }), tipo, noClear: true,
+      ...(F.mio ? { ...(F.pared ? { wallName: F.pared, wallSub: null } : { wallName: null, wallSub: null, shield: null }), look: legible({ ...base, stone: null, brick: false, red: false, ...F.look }), obra: OB, sinGrada: !OB.filas, sinBanderitas: OB.filas < 6, marcador: OB.marcador === 'led' ? 'led' : 'etxekoa' } : {}) });
     // (el prado, hasta el horizonte: del verde del valle a la bruma azulada de lo lejos, debajo de la plaza; en el Beti Jai,
     // que está en medio de Madrid, el gris de las calles)
     const R = 2600, geo = new THREE.CircleGeometry(R, 48, 0, Math.PI * 2), col = [], cA = new THREE.Color(ENTORNO[F.foto]?.borde || CAMPO[F.foto] || tierraR || (F.sala || casasV ? '#8f8b84' : '#6f9a4a')), cB = new THREE.Color(CAMPO[F.foto] ? '#a9c7c9' : F.sala || casasV ? '#b7bfc4' : '#a9c7c9'), c = new THREE.Color();
@@ -2072,6 +2083,33 @@ export function labritInTown(scene, near) {
 
 // (La grada, sin pancartas: las de «¡Aupa…!» y la de los pelotazales del pueblo se quitaron el 19 de noviembre de 2026; el
 // autor: «quita los carteles de AUPA porque no me gustan nada».)
+
+/** LA LUZ DE UNA CANCHA: sus focos o su sol, su hora y su largo. La pone el partido y la pantalla de tu frontón (miFrontonPantalla.js): la misma en los dos sitios. hora: si no, una de las
+ *  del partido. Devuelve la hora que había, para quitaLuzCancha */
+export function luzCancha(G, fronton, hora = null) {
+  // (los focos alumbran desde arriba, desde el lado de la contracancha y un poco desde atrás: así la luz da de lleno en
+  // la cancha, en la pared izquierda y en el frontis, sea cual sea la orientación del frontón en el pueblo)
+  const OB = fronton.court.obra; let antes = null; mideCancha(OB?.largo);   // (el de tu pueblo, con su largo; y sin focos se juega de día, por la mañana)
+  if (G.sky) { if (OB?.focos) G.sky.luzFoco = Object.assign(new THREE.Color(OB.luz), { k: [1, 0.88, 1, 1.06][OB.focos] });
+    G.sky.flood = 1; G.sky.indoor = !!(fronton.court.hall || fronton.court.labrit); if (G.sky.indoor) G.sky.floodCur = 1;
+    { const LZ = fronton.court.look?.luz; G.sky.luzSala = LZ ? { cielo: new THREE.Color(LZ.cielo || '#efe5d3'), suelo: new THREE.Color(LZ.suelo || '#8e7c62'), sol: new THREE.Color(LZ.sol || '#ffe8c8'), hemi: LZ.hemi, solK: LZ.solK } : null; }   // (la luz de su foto: court.js look.luz)
+    // (o desde donde entra la luz en su foto, look.luz.dir, en las medidas de la cancha [x, y, z]: en Irañeta, baja y desde
+    // la derecha, que deja la pared izquierda clara y el frontis en sombra)
+    try { const o = fronton.toWorld(0, 0), D = fronton.court.look?.luz?.dir || [0.55, 1, 0.6]; G.sky.floodDir = fronton.toWorld(D[0], D[2]).sub(o).setY(D[1]).normalize(); } catch (e) { G.sky.floodDir = null; }
+    // (EL PARTIDO, A CUALQUIER HORA —21 dic 2026, noche; sky.js partidoNoche—: en Herri Pilota y al aire libre, unos empiezan después de comer, otros a
+    // media tarde —y se hace de noche jugando— y alguno con el sol poniéndose: para el primer saque ya están los focos encendidos. Antes, siempre a
+    // las diez de la mañana, y los comentaristas dan las buenas tardes. El reloj es el del partido —sky.js, relojPartido—: dos o
+    // tres horas de tarde, y no amanece. En Herriz Herri, igual, desde la hora que sea en el pueblo. window.__hora, para verlo a una hora)
+    if (G.sportMode && !G.sky.indoor) { antes = [G.sky.time, G.sky.speed]; G.sky.nocturna = true; G.sky.time = hora ?? window.__hora ?? (OB && !OB.focos ? [10.5, 11.5, 12.5] : [13.5, 15.5, 17, 17.8, 18.9])[Math.random() * (OB && !OB.focos ? 3 : 5) | 0]; if (G.sky.time > 18.5) G.sky.floodCur = 1; }
+    G.sky.reloj = relojPartido(G.sky.time); }   // de noche, los focos; a cubierto, la luz del pabellón siempre
+  return antes;
+}
+/** Y como estaba antes de ponerla */
+export function quitaLuzCancha(G, antes) {
+  mideCancha();
+  if (!G.sky) return; Object.assign(G.sky, { reloj: null, flood: 0, indoor: false, floodDir: null, luzSala: null, luzFoco: null });
+  if (antes) { G.sky.nocturna = false; [G.sky.time, G.sky.speed] = antes; }
+}
 
 /**
  * Partido (o peloteo) en un frontón. Devuelve una promesa con { win, you, cpu, best, quit }.
@@ -2187,19 +2225,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     };
     // (el público es uno solo, el de la grada en 3D: antes llegaban además vecinos de otro estilo y se mezclaban dos diseños)
     if (G.beacon) G.beacon.off = true;   // sin el haz de luz del objetivo sobre el frontón
-    // (los focos alumbran desde arriba, desde el lado de la contracancha y un poco desde atrás: así la luz da de lleno en
-    // la cancha, en la pared izquierda y en el frontis, sea cual sea la orientación del frontón en el pueblo)
-    if (G.sky) { G.sky.flood = 1; G.sky.indoor = !!(fronton.court.hall || fronton.court.labrit); if (G.sky.indoor) G.sky.floodCur = 1;
-      { const LZ = fronton.court.look?.luz; G.sky.luzSala = LZ ? { cielo: new THREE.Color(LZ.cielo || '#efe5d3'), suelo: new THREE.Color(LZ.suelo || '#8e7c62'), sol: new THREE.Color(LZ.sol || '#ffe8c8'), hemi: LZ.hemi, solK: LZ.solK } : null; }   // (la luz de su foto: court.js look.luz)
-      // (o desde donde entra la luz en su foto, look.luz.dir, en las medidas de la cancha [x, y, z]: en Irañeta, baja y desde
-      // la derecha, que deja la pared izquierda clara y el frontis en sombra)
-      try { const o = fronton.toWorld(0, 0), D = fronton.court.look?.luz?.dir || [0.55, 1, 0.6]; G.sky.floodDir = fronton.toWorld(D[0], D[2]).sub(o).setY(D[1]).normalize(); } catch (e) { G.sky.floodDir = null; }
-      // (EL PARTIDO, A CUALQUIER HORA —21 dic 2026, noche; sky.js partidoNoche—: en Herri Pilota y al aire libre, unos empiezan después de comer, otros a
-      // media tarde —y se hace de noche jugando— y alguno con el sol poniéndose: para el primer saque ya están los focos encendidos. Antes, siempre a
-      // las diez de la mañana, y los comentaristas dan las buenas tardes. El reloj es el del partido —sky.js, relojPartido—: dos o
-      // tres horas de tarde, y no amanece. En Herriz Herri, igual, desde la hora que sea en el pueblo. window.__hora, para verlo a una hora)
-      if (G.sportMode && !G.sky.indoor) { relojAntes = [G.sky.time, G.sky.speed]; G.sky.nocturna = true; G.sky.time = window.__hora ?? [13.5, 15.5, 17, 17.8, 18.9][Math.random() * 5 | 0]; if (G.sky.time > 18.5) G.sky.floodCur = 1; }
-      G.sky.reloj = relojPartido(G.sky.time); }   // de noche, los focos; a cubierto, la luz del pabellón siempre
+    relojAntes = luzCancha(G, fronton);
     // y el público sentado en los bancos de la grada (una sola llamada de dibujo; se va al acabar)
     // (los más cercanos a la cámara, en 3D; con pañuelos que se agitan en cada tanto)
     // todo el público en 3D con su textura (sin láminas planas a lo lejos): cuántos, según la calidad, repartidos por la grada
@@ -2404,6 +2430,13 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       for (let i = otros.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [otros[i], otros[k]] = [otros[k], otros[i]]; }
       return [{ nombre: rivName, stats: rStats, girl: pelotariGirl(rivName) }, ...otros.slice(0, 3).map(n => ({ nombre: n, stats: pelotariStats(n, levelTier(level)), girl: pelotariGirl(n) }))];
     })();
+    // (tus manos, como las dejaste, y tu forma: game/temporada.js. Solo cuando juegas tú —no con otro pelotari— contra la máquina; en invierno y al aire libre, con frío, se cargan más)
+    const tempo = PILOTA_APP && mode === 'match' && !dos && !yo && !reyRivales ? temporada() : null, manos = tempo ? new Manos({ dcha: tempo.dcha, izq: tempo.izq, taco: tempo.taco, tantos: target || 22, frio: tempo.tramo.id === 'parejas' && !frontonCond(G, fronton).covered }) : null;
+    // (¿HA LLOVIDO? Solo en algunos frontones descubiertos —donde el agua se queda, encharca—; más veces y con más charcos en las primeras fases —los torneos de plaza y de pueblo, y los niveles de abajo—, y nunca en tu primer partido, ni
+    // entrenando, ni contra un amigo, que juegan a cubierto. El mismo partido, abierto otra vez, tiene los mismos)
+    const charcos = !PILOTA_APP || mode !== 'match' || reto || dos?.red ? null : (() => { const c = frontonCond(G, fronton), n0 = tuPelotari().partidos; if (c.covered || c.wet || c.tipo === 'trinquete' || !n0 && !globalThis.__charcos) return null;
+      const primeras = camp ? !!camp.primeras : ['iniciacion', 'facil'].includes(level), semilla = semillaDe(n0, fronton.realId || G.def?.id || '', rivName, camp?.ronda || ''), seco = !encharca(fronton.court.look, fronton.court.obra?.suelo ?? null), n = seco ? 0 : globalThis.__charcos ?? charcosHoy({ semilla, primeras, tierra: fronton.def?.family || G.def?.family, firme: fronton.court.firme || 0 });
+      return n ? charcosEn({ semilla, n }) : null; })();
     try { match = G.pelotaMatch = new PelotaMatch({
       THREE, court: fronton.court, camera: G.camera, lang: isEU() ? 'eu' : 'es', mode, target, tBase, level, fixedLevel, rivalStats: rStats, dos: !!dos, online: dos?.red || null,   // (dos: el uno contra uno; al rival lo lleva otra persona, con el segundo mando)
       tacosSentado: PILOTA_APP ? tacosSentado : null,
@@ -2430,8 +2463,8 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       town: (G.def?.name || '').split(' /')[0], youRecord: myRecord(),   // (para las fichas: el pueblo del frontón y lo que has ganado)
       comarca: G.def?.comarca || null,   // (la comarca del pueblo: lo que cuentan los comentaristas de su tierra en la salida; pelota/comenta.js, zona-*)
       // (tus cualidades, las que vas ganando; y cada partido acabado suma experiencia: lo enseña el panel del final)
-      youStats: dos?.red ? { ...IGUALES } : yo?.stats || tusCualidades(), progreso: (e, st, modo, nivel) => { const g = sumaPartido(e, st, modo, e.reto ? null : { r: [rivName, pairs?.rivalMate?.name].filter(Boolean).map(n => splitName(n).name).join(isEU() ? ' eta ' : ' y '), f: fronton.realNombre || fronton.townName || (G.def?.name || '').split(' /')[0], ...(reyRivales ? { k: 'rey' } : {}) }); if (modo === 'match' && !e.reto) g.misiones = apuntaMisiones(e, st, { nivel: nivel || level, rey: !!reyRivales }); return g; },   // (y las misiones de hoy y los logros: misionesPanel.js)
-      cond: frontonCond(G, fronton),   // (cómo es el frontón: a cubierto o al aire libre, de piedra, mojado o el Labrit)
+      youStats: dos?.red ? { ...IGUALES } : yo?.stats || tusCualidades(), progreso: (e, st, modo, nivel) => { const g = sumaPartido(e, st, modo, e.reto ? null : { r: [rivName, pairs?.rivalMate?.name].filter(Boolean).map(n => splitName(n).name).join(isEU() ? ' eta ' : ' y '), f: fronton.realNombre || fronton.townName || (G.def?.name || '').split(' /')[0], ...(reyRivales ? { k: 'rey' } : {}) }); if (modo === 'match' && !e.reto) g.misiones = apuntaMisiones(e, st, { nivel: nivel || level, rey: !!reyRivales }); if (manos) manos.llega(juegaJornada(manos.dolor, manos.taco)); return g; }, manos, forma: tempo?.forma,   // (y las misiones de hoy y los logros: misionesPanel.js)
+      cond: { ...frontonCond(G, fronton), charcos }, cielo: G.sky,   // (charcos: si ha llovido, dónde queda agua; pelota/charcos.js)   // (cómo es el frontón: a cubierto o al aire libre, de piedra, mojado o el Labrit)
       final,   // (la final de un campeonato: su entrada de «Gran final», pelota/granFinal.js)
       camp,   // (el campeonato y la ronda, { kind, ronda }: lo que comentan al empezar; pelota/comenta.js, camp-* y ronda-*)
       venue: fronton.realNombre || (fronton.court.labrit ? (isEU() ? 'Labrit frontoia · Iruña' : 'Frontón Labrit · Iruña') : fronton.court.hall ? (isEU() ? `${fronton.townName || (G.def?.name || '').split(' /')[0]} · frontoi estalia` : `Frontón cubierto de ${fronton.townName || (G.def?.name || '').split(' /')[0]}`) : null), vsImg: { fig: (name, side) => pelotariFig(name, side, '', true) }, comp,
@@ -2469,7 +2502,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         // (el consejo del botillero en el descanso, en la ventana de conversación de los vecinos, con su retrato; mientras
         // se lee, el descanso espera, y al cerrarla vuelven al saque: match.js)
         if (e.type === 'botillero' && G.ui?.dialog) { document.querySelector('.bot-dice')?.remove(); e.abre(); const B = botilleroTuyo(), img = retratoBotillero(B), yo = botis.find(b => b.lado === 'you'), fin = () => { if (yo) yo.consejo = false; e.fin(); }; if (yo) yo.consejo = true;   // (mientras se lee, él habla: hablaBotillero)
-          G.ui.dialog(e.lineas.map(({ tit, texto }) => ({ who: `${B.nombre} · ${isEU() ? e.quien : B.girl ? 'Tu botillera' : e.quien}`, img, icon: 'talk', tit, text: texto }))).then(fin, fin);
+          G.ui.dialog(e.lineas.map(({ tit, texto }) => ({ who: `${B.nombre} · ${isEU() ? e.quien : B.girl ? 'Tu botillera' : e.quien}`, img, icon: 'talk', tit, text: texto })).concat(e.tacos ? [{ who: B.nombre, img, icon: 'talk', tit: e.tacos.tit, text: e.tacos.texto, notr: true, choices: [e.tacos.si, e.tacos.no], onChoice: (j) => { e.tacos.pon(j === 0); } }] : [])).then(fin, fin);
           if (!globalThis.__charlaVieja) placaCharla(B); }   // (la ventana ya está puesta: se viste con la placa del botillero)
         if (e.type === 'botilleroFin' && document.querySelector('#dialog.bot')) G.ui?._dlgCleanup?.();   // (el descanso ha acabado por otro lado: su ventana, con él)
         if (e.type === 'botilleroDice') try { const vivo = () => { const g = match?.game; return !match?.active || !g || g.phase === 'rally' || g.phase === 'servePrep' || !!match.desc; };
@@ -2631,7 +2664,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         safe(() => { if (rig.char) rig.char.post = null; if (rival.glb) rival.glb.post = null; rig.setStance?.(null); });
         safe(() => { if (pel) { P.obj.remove(pel.char.root); pel.dispose(); } });
         safe(() => { for (const c of hidden) if (!c.parent) P.obj.add(c); });
-        safe(() => { if (bf) bf.visible = bfWas; if (G.beacon) G.beacon.off = false; if (G.sky) { G.sky.reloj = null; G.sky.flood = 0; G.sky.indoor = false; G.sky.floodDir = null; G.sky.luzSala = null; if (relojAntes) { G.sky.nocturna = false; [G.sky.time, G.sky.speed] = relojAntes; relojAntes = null; for (const [m, c] of lejosN || []) m.color.copy(c); enciendeVentanas(fronton.court.group, 0); } } });
+        safe(() => { if (bf) bf.visible = bfWas; if (G.beacon) G.beacon.off = false; if (G.sky) { quitaLuzCancha(G, relojAntes); if (relojAntes) { relojAntes = null; for (const [m, c] of lejosN || []) m.color.copy(c); enciendeVentanas(fronton.court.group, 0); } } });
         safe(() => { if (red) { red.char.post = null; rival.obj.remove(red.char.root); red.dispose(); } });
         safe(() => { for (const c of hiddenR) if (!c.parent) rival.obj.add(c); });
         // (y fuera de la memoria lo del rival: en un campeonato, cada partido traía uno nuevo y no se soltaba ninguno; en el iPhone, la página

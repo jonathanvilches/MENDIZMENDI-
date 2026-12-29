@@ -20,8 +20,8 @@ for (const [f, re, que, siempre] of [['index.html', /className \+= ' pilota'/, '
   ['public/manifest-pilota.webmanifest', new RegExp(`"theme_color": "${INI}"`), `el color de arranque (${INI}) en el manifiesto de Herri Pilota`, true], ['tiendas/capacitor.config.json', new RegExp(`"backgroundColor": "${INI}"`), `el color de arranque (${INI}) en la app de las tiendas`, true]])
   if (!re.test(lee(f))) M(`${f}: falta ${que}`);
 if (/className \+= ' verde'/.test(lee('index.html'))) M('index.html pone la clase «verde» a mano: la añade el compilador solo si VERDE_ACTIVO');
-if (!V && /classList\.toggle\('verde'/.test(lee('public/mando/movil.js'))) M('el mando pone la clase «verde» con el verde apagado');
-if (V && !/classList\.toggle\('verde', j === 'pilota'\)/.test(lee('public/mando/movil.js'))) M('con el verde encendido, al mando le falta su clase «verde» (git show 4aac498a -- public/mando/movil.js)');
+if (!V && /classList\.toggle\('verde'/.test(lee('src/mando/movil.js'))) M('el mando pone la clase «verde» con el verde apagado');
+if (V && !/classList\.toggle\('verde', j === 'pilota'\)/.test(lee('src/mando/movil.js'))) M('con el verde encendido, al mando le falta su clase «verde» (git show 4aac498a -- public/mando/movil.js)');
 // 2) el compilador
 const css = 'a{color:#12052a;background:rgba(20, 9, 44, .92)} #fade { opacity: 0 } #fade.on{opacity:1} .b{color:#ffd166;border-color:#3f37e8}', c1 = pasaCss(css);
 if (!c1.includes('var(--tv-12052a,#12052a)') || !c1.includes('rgb(var(--tvc-14092c,20 9 44)/.92)')) M('el compilador no cambia un morado de un estilo: ' + c1);

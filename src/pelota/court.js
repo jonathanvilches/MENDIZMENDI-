@@ -2,7 +2,7 @@
 // Origen del grupo: suelo, centro del frontis. La cancha crece hacia +z; la pared izquierda en x = −W/2.
 import { verdeDe } from '../ui/temaVerde.js';   // (el color que toca: en Herri Pilota, el verde de cada morado; ui/temaVerde.js)
 import { pintaMarcador } from './marcadorPared.js';
-import { COURT, CUATRO } from './rules.js';
+import { COURT, CUATRO, mideCancha } from './rules.js';
 import { PILOTA } from '../web/pilota.js';
 import { TRINQ } from './physics.js';
 import { freeCanvasOnUpload } from '../util/freeCanvas.js';
@@ -12,7 +12,9 @@ import { juntaQuietas, guardadas } from '../util/juntar.js';
 import { bolaMalla, cueroPara } from './bola.js';
 import { pintaPin45 } from './pin45.js';
 import { ponRelieve, relieveDeLienzo, marcasPelota, sombraEsquina, rozaduras } from './relieve.js';
-import { butacaGeo, pieGeo } from './grada.js';
+import { butacaGeo, pieGeo, cojinGeo } from './grada.js';
+import { sueloAgrietado, tierra, casetaVestuarios, puertasVestuarios, calefaccion } from './obraPueblo.js';
+import { Charcos } from './charcosDibujo.js';
 import { maquetaNavarraArena, escudoCadenas, agenda2030, entornoSala, solSala, emblemaTinta, ESCUDOS_FOTO } from './salas.js';
 
 // Las letras de los rótulos pintados en los frontones de verdad, la más parecida a la de cada foto (ui/fonts.css): la
@@ -249,6 +251,9 @@ export class PelotaCourt {
   constructor(THREE, opts = {}) {
     const T = THREE, C = COURT, th = Object.assign({}, THEMES[opts.theme] || THEMES.plaza, opts.look || {});
     this.THREE = T; TEX_K = opts.texScale || 1;
+    // (obra: lo que se ha ido haciendo en el frontón de tu pueblo —game/miFronton.js, fichaMiFronton—: el largo, la contracancha, la grada, los asientos, los focos, los vestuarios…; los demás
+    // no la llevan y son como siempre)
+    const OB = this.obra = opts.obra || null; mideCancha(OB?.largo);
     this.look = th;   // (cómo es: con cubierta, frontis de piedra... de ahí sale cómo se juega en él, courtFeel)
     const FUERA = th.outer || revocoDe(opts.wallName);   // (las caras de fuera: el revoco del pueblo)
     const g = this.group = new T.Group(); g.name = 'Fronton';
@@ -271,7 +276,7 @@ export class PelotaCourt {
     this.marcadorEstilo = opts.marcador || MIT?.marcador || (!TRQ && !opts.labrit ? 'led' : null); this.marcadorTitulo = opts.marcadorTitulo || '';
     const BJ = MIT?.tipo === 'betijai';   // (el Beti Jai de Madrid, al aire libre con su grada curva de cuatro pisos: betiJai)
     const DRY = HALL || !!opts.labrit || !!th.roof;   // (bajo techo: las caras de dentro, sin chorreones de lluvia)
-    const W = C.W, L = C.L, EXT = C.REBOTE, CONTRA = opts.labrit ? LABRIT_CONTRA : TRQ ? 0 : HALL ? (MIT?.contra || HALL_CONTRA) : BJ ? BJ_CONTRA : 2.6;   // (el trinquete, sin contracancha: pared)   // (el Labrit, con su contracancha ancha de tarima)
+    const W = C.W, L = C.L, EXT = C.REBOTE, CONTRA = OB ? OB.contra : opts.labrit ? LABRIT_CONTRA : TRQ ? 0 : HALL ? (MIT?.contra || HALL_CONTRA) : BJ ? BJ_CONTRA : 2.6;   // (el trinquete, sin contracancha: pared)   // (el Labrit, con su contracancha ancha de tarima)
     // (lo que rodea al frontón de la calle de cada pueblo: la plaza con su grada, la iglesia, la casa consistorial o la
     // calle entre casas: src/pelota/entorno.js)
     const EST = this.estilo = !opts.labrit && !HALL ? (opts.estilo || 'plaza') : null, CALLE = EST === 'calle', PIE = !!opts.sinGrada && !HALL && !opts.labrit && !BJ, NOGRADA = CALLE || BJ || PIE;
@@ -281,7 +286,7 @@ export class PelotaCourt {
     // (LA GRADA DEL PUEBLO, MÁS GRANDE EN HERRI PILOTA —21 dic 2026; el autor: «me parece poco público. Se me queda un poco soso»—: de 3
     // escalones a 6, con su banco cada uno; unos 270 sitios en vez de 135. En Herri Pilota el frontón va solo, con su plaza alrededor
     // —lugarPueblo.js, que se aparta según el contorno, extent—; en Herriz Herri sigue con 3, que va dentro del pueblo de verdad)
-    const FILAS = PILOTA ? 6 : 3, GRADA_W = PIE ? 2.6 : 1.1 * FILAS; this.gradaW = GRADA_W;   // (sin la grada de la plaza: la calle y el Beti Jai, que tiene la suya)
+    const FILAS = OB ? OB.filas : PILOTA ? 6 : 3, GRADA_W = PIE ? 2.6 : 1.1 * FILAS; this.gradaW = GRADA_W;   // (sin la grada de la plaza: la calle y el Beti Jai, que tiene la suya)
     const std = (o) => new T.MeshStandardMaterial(Object.assign({ roughness: 0.88, metalness: 0 }, o));
     this.materials = [];
     const M = (o) => { const m = std(o); this.materials.push(m); return m; };
@@ -325,6 +330,8 @@ export class PelotaCourt {
       rozaduras(c, w, h, { x0: -W / 2, x1: -W / 2 + fw, mL: fl, z0: 2, z1: Math.min(fl - 2, 27), n: Math.round((th.rozaduras ?? 1) * 520), claras: oscuro, semilla: Math.round(fw * 7 + fl) });
       rozaduras(c, w, h, { x0: -W / 2, x1: -W / 2 + fw, mL: fl, z0: 1, z1: fl - 1, n: Math.round((th.rozaduras ?? 1) * 260), claras: !oscuro, semilla: Math.round(fw * 13 + fl), fuerza: 0.7 });   // (y las del otro tono: en el pulido se ven claras y oscuras)
       if (this.mitico?.suelo?.brillo || th.brillo) for (const cl of [true, false]) rozaduras(c, w, h, { x0: -W / 2, x1: -W / 2 + fw, mL: fl, z0: 0.5, z1: fl - 0.5, n: 170, claras: cl, semilla: cl ? 71 : 113, fuerza: 0.55, ancho: 9 });   // (los barridos del pulido)
+      if (th.tierra) tierra(c, { X, Z, x0: W / 2, x1: W / 2 + CONTRA, z1: fl, semilla: opts.seed || 7 });
+      if (th.grietas) sueloAgrietado(c, { X, Z, x0: -W / 2, x1: W / 2, z1: fl, k: th.grietas, semilla: opts.seed || 7 });   // (el suelo viejo del frontón de tu pueblo: obraPueblo.js)
       if (!PLZ && !TRQ) sombraEsquina(c, w, h, fw, fl, 'izq', 1.1, 0.3);
       sombraEsquina(c, w, h, fw, fl, 'arriba', 1.0, 0.26);
       if (!PLZ) sombraEsquina(c, w, h, fw, fl, 'abajo', 0.9, 0.22);
@@ -454,14 +461,15 @@ ${th.rayaArriba === false ? '' : `
       }
       // (donde la pared de la contracancha es solo un murete, el marcador va sobre sus dos postes)
       // (y en la plaza, el tanteador de tablas sobre sus dos postes de madera, junto al frontis)
-      if (PZ && !PZ.pared) { const pm = M({ color: PZ.poste || '#6b4a30', roughness: 0.85 }); for (const sx of [-1, 1]) { const p = new T.Mesh(new T.BoxGeometry(0.09, by + bh / 2, 0.09), pm); p.position.set(bx + sx * bw * 0.4, (by + bh / 2) / 2, zw - 0.02); p.castShadow = true; g.add(p); } }
+      const sinM = OB?.marcador === 'nada';   // (el de tu pueblo, al principio, sin marcador)
+      if (PZ && !PZ.pared && !sinM) { const pm = M({ color: PZ.poste || '#6b4a30', roughness: 0.85 }); for (const sx of [-1, 1]) { const p = new T.Mesh(new T.BoxGeometry(0.09, by + bh / 2, 0.09), pm); p.position.set(bx + sx * bw * 0.4, (by + bh / 2) / 2, zw - 0.02); p.castShadow = true; g.add(p); } }
       if (HALL && opts.arqX?.frenteBajo) { const pm = M({ color: opts.arqX.pilar || '#4a4e53', roughness: 0.6 }); for (const sx of [-1, 1]) { const p = new T.Mesh(new T.BoxGeometry(0.14, by + bh / 2, 0.14), pm); p.position.set(bx + sx * bw * 0.36, (by + bh / 2) / 2, zw - 0.1); g.add(p); } }
-      const B = this.bigBoard = new T.Group(); B.position.set(bx, 0, zw); B.name = 'marcador-frontis'; g.add(B);
+      const B = this.bigBoard = new T.Group(); B.position.set(bx, 0, zw); B.name = 'marcador-frontis'; B.visible = !sinM; g.add(B);
       const big = new T.Mesh(new T.PlaneGeometry(bw, bh), new T.MeshBasicMaterial({ map: bt, toneMapped: false })); big.position.set(0, by, 0.125); B.add(big);
       const steelB = PZ ? M({ color: PZ.poste || '#6b4a30', roughness: 0.85 }) : M({ color: '#2a2440', roughness: 0.55, metalness: 0.4 });
       const back = new T.Mesh(new T.BoxGeometry(bw + 0.18, bh + 0.18, 0.12), steelB); back.position.set(0, by, 0.06); back.castShadow = true; B.add(back);
       this.setScore('', '', 0, 0); }
-    if (HALL && !TRQ && !MIT && !opts.sinDetallesSala) this.detallesSala(T, M, W, EXT, opts.arqX || {});
+    if (HALL && !TRQ && !MIT && !opts.sinDetallesSala) { this.detallesSala(T, M, W, EXT, opts.arqX || {}); if (OB?.vestuario) puertasVestuarios(this, T, M, { x0: W / 2 + 3.15, z: (PILOTA && opts.arqX?.frente ? 0 : -0.5) + 0.05, nivel: OB.vestuario }); }
     const capL = new T.Mesh(new T.BoxGeometry(0.85, 0.2, EXT + 0.2), capMat); capL.position.set(-W / 2 - 0.3, C.LEFT_H + 0.1, EXT / 2 - 0.1); capL.castShadow = true; g.add(capL);
     if (PLZ) capL.visible = false; else if (TRQ) capL.position.x -= TRINQ.FONDO;   // (el remate de la pared izquierda: en la plaza libre no hay pared; en el trinquete, sobre la de la galería)
     // la chapa de abajo (el colchón): la plancha que sobresale del frontis, hecha de paneles atornillados con sus juntas,
@@ -476,7 +484,10 @@ ${th.rayaArriba === false ? '' : `
         c.fillStyle = k > 0 ? `rgba(255,255,255,${k})` : `rgba(0,0,0,${-k})`; c.fillRect(x0, 0, pw, h);   // (cada panel, de un tono apenas distinto)
         if (th.chapaMetal) for (let y = 0; y < h; y += 2) { c.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '0,0,0'},${0.012 + Math.random() * 0.022})`; c.fillRect(x0, y, pw, 1); }   // (cepillado)
         c.fillStyle = 'rgba(0,0,0,.42)'; c.fillRect(x0, 0, 3, h); c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(x0 + 3, 0, 2, h);   // (la junta)
-        for (const y of [h * 0.13, h * 0.87]) for (const fx of [0.12, 0.5, 0.88]) {   // (los tornillos)
+        // (el colchón de espuma y lona: abombado, con su costura; sin tornillos)
+        if (th.colchon) { const gx = c.createLinearGradient(x0, 0, x0 + pw, 0); gx.addColorStop(0, 'rgba(0,0,0,.30)'); gx.addColorStop(0.14, 'rgba(255,255,255,.10)'); gx.addColorStop(0.5, 'rgba(255,255,255,.05)'); gx.addColorStop(0.86, 'rgba(0,0,0,.03)'); gx.addColorStop(1, 'rgba(0,0,0,.34)'); c.fillStyle = gx; c.fillRect(x0, 0, pw, h);
+          c.setLineDash([9, 7]); c.strokeStyle = 'rgba(255,255,255,.28)'; c.lineWidth = 2; c.strokeRect(x0 + 12, 12, pw - 24, h - 24); c.setLineDash([]); }
+        else for (const y of [h * 0.13, h * 0.87]) for (const fx of [0.12, 0.5, 0.88]) {   // (los tornillos)
           const x = x0 + pw * fx; c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.arc(x + 1, y + 1, 5, 0, 7); c.fill();
           c.fillStyle = 'rgba(255,255,255,.28)'; c.beginPath(); c.arc(x - 0.5, y - 0.5, 4, 0, 7); c.fill();
         }
@@ -509,12 +520,15 @@ ${th.rayaArriba === false ? '' : `
     // a lo lejos se queda en menos de un píxel, detrás, en el frontis, su franja del sombreador, de dos píxeles y medio)
     const chapaLine = new T.Mesh(new T.BoxGeometry(XF + W / 2, 0.08, 0.08), M({ color: th.mark, roughness: 0.6 }));
     chapaLine.position.set((XF - W / 2) / 2, C.CHAPA, 0.04); g.add(chapaLine);
+    if (th.colchon) { chapa.scale.z = 1.7; chapa.position.z = 0.06; chapaTop.scale.z = 1.35; chapaTop.position.z = 0.0675; chapaLine.scale.z = 1.8; chapaLine.position.z = 0.072; }   // (cinco centímetros de espuma: sobresale más)
+    if (th.sinChapa) chapa.visible = chapaTop.visible = chapaLine.visible = false;   // (solo la raya pintada en la pared, la del sombreador)
     // y arriba, como en los frontones de verdad, otra chapa: la franja de metal por encima de la raya de arriba del frontis
     // (lo que da ahí es fuera, y suena a chapa) con su colchón, el remate doblado que sobresale, como el de la de abajo
     const chapaArribaMat = M({ color: th.marco || th.chapa, metalness: th.chapaMetal && !th.marco ? 0.3 : 0, roughness: 0.48 }), hA = C.FRONT_H - C.FRONT_TOP;   // (con marco, del color del marco: el azul del Erminea de Isaba o de Ziordia)
     // (th.chapaArriba false: los frontones de pueblo que no la tienen, que son casi todos los de la calle: la pared sigue hasta arriba)
+    const gA = th.colchonArriba ? 2.2 : 1;   // (el de arriba, de espuma: más gordo)
     if (th.chapaArriba !== false) { const chapaArriba = new T.Mesh(new T.BoxGeometry(XF + W / 2, hA, 0.05), chapaArribaMat); chapaArriba.position.set((XF - W / 2) / 2, C.FRONT_TOP + hA / 2, 0.025); chapaArriba.receiveShadow = true; chapaArriba.name = 'chapa-arriba'; g.add(chapaArriba);
-      const colchonArriba = new T.Mesh(new T.BoxGeometry(XF + W / 2, 0.06, 0.11), chapaArribaMat); colchonArriba.position.set((XF - W / 2) / 2, C.FRONT_TOP + 0.03, 0.055); colchonArriba.castShadow = true; g.add(colchonArriba); }
+      const colchonArriba = new T.Mesh(new T.BoxGeometry(XF + W / 2, 0.06, 0.11), chapaArribaMat); colchonArriba.position.set((XF - W / 2) / 2, C.FRONT_TOP + 0.03 * gA, 0.055 * gA); colchonArriba.scale.set(1, gA, gA); colchonArriba.castShadow = true; g.add(colchonArriba); }
       // (y la vertical del lado derecho, a 11 m de la pared izquierda: lo que da en ella o más allá es «lado»)
       if (XF > W / 2 + 0.01) { const chV = new T.Mesh(new T.BoxGeometry(0.15, C.FRONT_H - C.CHAPA, 0.05), chapaArribaMat); chV.position.set(XF - 0.075, (C.FRONT_H + C.CHAPA) / 2, 0.025); chV.receiveShadow = true; chV.name = 'chapa-lado'; g.add(chV); }
 
@@ -858,11 +872,13 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     // del escalón, a la altura de las butacas del Labrit, con su pie metido hacia atrás para que las piernas queden por
     // delante, y crowdAnim pone a cada uno con el culo justo encima. Antes de octubre iba en medio del escalón a 8 cm del
     // suelo y se sentaban casi en cuclillas)
-    const ASIENTO_B = 0.28, benchM = M({ color: '#8a5a34', roughness: 0.7 }), banco = [];
+    const ASIENTO_B = 0.28, OBRA_B = OB && OB.asiento === 0, SILLAS = OB?.asiento === 2 && !HALL, benchM = OBRA_B ? M({ color: th.stands, map: standTex, roughness: 0.92 }) : M({ color: '#8a5a34', roughness: 0.7 }), banco = [], sillas = [];   // (en el de tu pueblo, el banco de cemento o las butacas)
     this.standSpots = [];
     if (!opts.labrit && !HALL && !NOGRADA) for (let i = 0; i < FILAS; i++) {
       const xe = W / 2 + CONTRA + i * 1.1, y = 0.42 * (i + 1);   // (el borde del escalón, del lado de la cancha, y su altura)
-      banco.push({ w: 0.42, h: 0.05, d: L * 0.76, x: xe + 0.62, y: y + ASIENTO_B - 0.025, z: L * 0.52 },   // (la tabla del asiento, de xe + 0,41 a xe + 0,83)
+      if (SILLAS) { for (let z = L * 0.52 - L * 0.37; z < L * 0.52 + L * 0.37; z += 0.56) { sillas.push([xe + 0.66, y, z, i]); this.standSpots.push([xe + 0.66, y + ASIENTO_B, z, -Math.PI / 2]); } continue; }
+      if (OBRA_B) banco.push({ w: 0.44, h: ASIENTO_B, d: L * 0.76, x: xe + 0.64, y: y + ASIENTO_B / 2, z: L * 0.52 });
+      else banco.push({ w: 0.42, h: 0.05, d: L * 0.76, x: xe + 0.62, y: y + ASIENTO_B - 0.025, z: L * 0.52 },   // (la tabla del asiento, de xe + 0,41 a xe + 0,83)
         { w: 0.24, h: ASIENTO_B - 0.05, d: L * 0.76, x: xe + 0.7, y: y + (ASIENTO_B - 0.05) / 2, z: L * 0.52 });   // (su pie, metido 17 cm: las pantorrillas, por delante)
       for (let z = L * 0.52 - L * 0.37; z < L * 0.52 + L * 0.37; z += 0.58) this.standSpots.push([xe + 0.66, y + ASIENTO_B, z + (Math.random() - 0.5) * 0.12, -Math.PI / 2]);
     }
@@ -874,6 +890,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
       for (let k = 0; k < (Pb.filas ?? 3); k++) fila(W / 2 + CONTRA + (Pb.x ?? 0.5) + k * 0.64, z0, z1, k, -Math.PI / 2);
       if (PLZ && Pb.izq !== false) for (let k = 0; k < 2; k++) fila(-W / 2 - (Pb.izq || 3.9) - k * 0.64, Pb.izqDesde ?? 4, Pb.izqHasta ?? 27, k, Math.PI / 2);
       this.dePie = true; }
+    if (sillas.length) this.butacas(T, M, sillas, ASIENTO_B, () => th.seat);
     if (banco.length) { const b = new T.Mesh(boxesGeo(T, banco), benchM); b.castShadow = true; b.receiveShadow = true; b.name = 'bancos'; g.add(b); }
     // (y su barandilla, como en las gradas de los pueblos: la de arriba del todo, a lo largo, con sus dos tubos, y la de cada
     // cabo, bajando escalón a escalón; de tubo de hierro pintado de verde. 6 dic 2026, el autor: «seguir añadiendo detalles»)
@@ -901,6 +918,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     if (PLZ) this.boxes = this.boxes.filter((b, i) => i !== 1 && i !== 2);   // (sin pared izquierda ni rebote)
     if (TRQ) this.boxes[1].x -= TRINQ.FONDO;
     if (this.frontisExt) this.boxes.push(this.frontisExt);
+    if (OB?.vestuario && !HALL) this.boxes.push(casetaVestuarios(this, T, M, { x0: this.frontisExt ? W / 2 + CONTRA + 1.6 : XF + 0.5, nivel: OB.vestuario, teja: opts.roofCol }));
     if (EST && EST !== 'plaza') {
       // (el tejado, del color de los del pueblo: teja o pizarra)
       const roofCol = opts.roofCol || (th.roofTop === '#4b4f55' ? '#5a5e66' : '#a4553c');
@@ -939,7 +957,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
         { const sp = g.getObjectByName('suelo-de-pie'); if (sp) { sp.material.envMap = env; sp.material.envMapIntensity = floorMat.envMapIntensity; sp.material.roughness = floorMat.roughness; sp.material.needsUpdate = true; } }   // (la franja de la gente de pie, el mismo suelo con el mismo brillo)
         this.group.traverse(o => { if (o.name === 'asientos' || o.name === 'palcos' || o.name === 'malla-techo' || o.name === 'grada-pasamanos' || o.name === 'antepecho-acero') { const m = o.material; if (m && !m.envMap) { m.envMap = env; m.envMapIntensity = 0.6; m.needsUpdate = true; } } }); } }
     else if (th.roof) this.buildRoof(T, M, th, -W / 2 - 0.6, W / 2 + CONTRA + GRADA_W, -0.9, EXT + 0.5);
-    if (!opts.labrit && !HALL && !BJ) this.buildFloods(T, M, !!th.roof, W, CONTRA, EXT, CALLE || PIE, PLZ || PIE);   // (el Beti Jai, de 1894: sin focos ni red)
+    if (!opts.labrit && !HALL && !BJ && !(OB && !OB.focos)) this.buildFloods(T, M, !!th.roof, W, CONTRA, EXT, CALLE || (PIE && !OB), PLZ || (PIE && !OB));   // (el Beti Jai, de 1894: sin focos ni red)
     if (!opts.labrit && !HALL && !BJ && !th.roof && !CALLE && !TRQ && !PIE && !opts.sinBanderitas) this.buildBanderitas(T, W, CONTRA, EXT);
     // (en la plaza libre, solo si la foto la tiene, redPlaza: la red de encima del frontis, sin la de la pared izquierda, que no hay)
     if (!opts.labrit && !HALL && !BJ && th.red && !th.roof && (!PLZ || opts.redPlaza) && opts.redX !== false) this.buildRed(T, M, W, EXT, PLZ, opts.redX && typeof opts.redX === 'object' ? opts.redX : {});
@@ -1437,7 +1455,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     if (TQ) this.buildTrinquete(T, M, th, W, EXT, H, za, zb, XL, A);
     // el techo, como el de su modelo
     const xl = XL - 0.6 - (TQ && !this.moderno ? TQ_BALCON : 0), xR = xr + 0.6 + (this.moderno ? TQ_GRADA.x0 + TQ_GRADA.filas * TQ_GRADA.fondo + 0.4 : TQ ? TQ_BALCON + 0.3 : 0), xm = (xl + xR) / 2, span = xR - xl, z0r = za - 0.3, z1r = zb + 0.3;   // (en el trinquete, también sobre los balcones)
-    const lampM = new T.MeshBasicMaterial({ color: '#fbfaff', toneMapped: false }), lampG = new T.BoxGeometry(A.techo === 'blanco' ? 0.35 : 1.5, 0.12, A.techo === 'blanco' ? 3.2 : 0.7);
+    const OB = this.obra, lampM = new T.MeshBasicMaterial({ color: OB?.luz || '#fbfaff', toneMapped: false }), lampG = new T.BoxGeometry(A.techo === 'blanco' ? 0.35 : 1.5, 0.12, A.techo === 'blanco' ? 3.2 : 0.7);
     if (A.techo === 'oscuro' || A.techo === 'blanco') {
       // plano: oscuro con cerchas de acero (el pabellón) o blanco con cerchas claras y tubos de luz a lo largo (Isaba, Ziordia)
       // (A.techoTablas: el techo de tablas de madera clara, como el del Erminea de Isaba; si no, liso, blanco u oscuro)
@@ -1531,7 +1549,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     for (const [k0, k1, n = 5] of A.lucernas || []) { const lz = (zb - za - 2) / n, vl = M({ color: '#f1f6fa', emissive: '#edf4fa', emissiveIntensity: 0.95, roughness: 0.3 });
       for (let i = 0; i < n; i++) box(span * (k1 - k0), 0.05, lz - 0.5, vl, xl + span * (k0 + k1) / 2, H - 0.03, za + 1 + lz * (i + 0.5)).name = 'lucernario'; }
     if (MIT && !TQ) this.miticoSala(T, M, th, { W, H, XL, xs, xr, za, zb, EXT, box });
-    const lamps = []; for (const x of TQ ? [-W / 4, W / 4] : [-W / 4, W / 4, xs + 1.6]) for (let z = 2.8; z < EXT - 0.5; z += 4) lamps.push([x, z]);
+    const lamps = []; for (const x of TQ ? [-W / 4, W / 4] : OB?.focos === 3 ? [-W / 4, 0, W / 4, xs + 1.6] : [-W / 4, W / 4, xs + 1.6]) for (let z = 2.8; z < EXT - 0.5; z += OB?.focos === 1 ? 8 : 4) lamps.push([x, z]);   // (en el de tu pueblo, según los focos que se le hayan puesto)
     if (A.boveda === 'yeso' || A.sinLuces || MIT?.maqueta) lamps.length = 0;   // (la bóveda de yeso de Ziordia, sin las filas de luces del pabellón; el Navarra Arena, con sus focos)
     const LI = new T.InstancedMesh(lampG, lampM, Math.max(1, lamps.length)), m4 = new T.Matrix4(); if (!lamps.length) LI.count = 0;
     lamps.forEach(([x, z], i) => LI.setMatrixAt(i, m4.makeTranslation(x, H - 1.1, z))); LI.name = 'luces-pabellon'; g.add(LI);
@@ -1585,8 +1603,6 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     // (el asiento, a 28 cm del escalón y no a 45: a la medida del público, de 1,24 m; con el de 45 se hundían en él 17 cm;
     // el autor, 19 de noviembre de 2026. El respaldo y la pata bajan con él)
     const ASIENTO = 0.28, BA = ASIENTO - 0.45;
-    // (la butaca de plástico moldeado, de una pieza, sobre su pie de acero: grada.js. Antes, dos cajas)
-    const seatG = butacaGeo(T, ASIENTO, TEX_K < 1), legG = pieGeo(T, ASIENTO, boxesGeo);
     const seats = []; this.standSpots = this.standSpots && TQ ? this.standSpots : [];
     if (SG) for (let k = 0; k < Math.min(3, FILAS); k++) for (let z = z0 + (k % 2) * 0.31; z < z1; z += 0.62) this.standSpots.push([xs + 0.55 + k * 0.66 + (Math.random() - 0.5) * 0.16, 0, z + (Math.random() - 0.5) * 0.14, -Math.PI / 2]);
     if (!TQ && !SG) for (let i = 0; i < FILAS; i++) for (let z = z0 + 0.35; z < z1 - 0.2; z += 0.52) {
@@ -1598,15 +1614,11 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
       for (let i = 0; i < FILAS; i++) for (const [a, b] of tr) { const x = xs + i * RD + 0.58; pz.push({ w: 0.44, h: ASIENTO, d: b - a, x, y: alto(i) + ASIENTO / 2, z: (a + b) / 2 }); tb.push({ w: 0.46, h: 0.04, d: b - a, x: x - 0.01, y: alto(i) + ASIENTO - 0.01, z: (a + b) / 2 }); }
       const mb = new T.Mesh(boxesGeo(T, pz), concrete); mb.receiveShadow = true; mb.name = 'bancos'; g.add(mb); const mt = new T.Mesh(boxesGeo(T, tb), M({ color: A.bancos, roughness: 0.8, ...brilla(A.bancos) })); mt.receiveShadow = true; mt.name = 'bancos-canto'; g.add(mt); }
     if (this.spotsFondo) this.standSpots.push(...this.spotsFondo);   // (el de la grada del fondo, miticoSala)
-    const seatM = M({ color: '#ffffff', roughness: 0.42 }), legM = M({ color: '#a9a8b1', roughness: 0.4, metalness: 0.55 }), col = new T.Color();   // (las patas, un pie fino y claro; el plástico, con su brillo)
-    if (seats.length) for (const [geo, nm] of [[seatG, 'asientos'], [legG, 'patas']]) {
-      const SI = new T.InstancedMesh(geo, nm === 'patas' ? legM : seatM, seats.length);
-      // (las del otro color: una de cada once o, en un mítico, las columnas de butacas de su foto, columnas2: [[z0, z1]…], las azules del Ogueta)
-      // (o las primeras filas, filas2: las negras de delante del Atano III; y las del piso de arriba, del color de su salto)
-      const otra = (z, i, f) => MIT?.columnas2 ? MIT.columnas2.some(([a, b]) => z >= a && z <= b) : MIT?.filas2 ? f < MIT.filas2 : i % 11 === 0;
-      seats.forEach(([x, y, z, f], i) => { SI.setMatrixAt(i, m4.makeTranslation(x, y, z)); if (nm !== 'patas') SI.setColorAt(i, col.set(SA?.color && f >= SA.fila ? SA.color : otra(z, i, f) ? th.seat2 || verdeDe('#8e6ae8') : th.seat || verdeDe('#5b34c4'))); });
-      SI.receiveShadow = true; SI.name = nm; g.add(SI);
-    }
+    // (las del otro color: una de cada once o, en un mítico, las columnas de butacas de su foto, columnas2: [[z0, z1]…], las azules del Ogueta)
+    // (o las primeras filas, filas2: las negras de delante del Atano III; y las del piso de arriba, del color de su salto)
+    const otra = (z, i, f) => MIT?.columnas2 ? MIT.columnas2.some(([a, b]) => z >= a && z <= b) : MIT?.filas2 ? f < MIT.filas2 : i % 11 === 0;
+    if (seats.length) this.butacas(T, M, seats, ASIENTO, (z, i, f) => (SA?.color && f >= SA.fila ? SA.color : otra(z, i, f) ? th.seat2 || verdeDe('#8e6ae8') : th.seat || verdeDe('#5b34c4')), OB?.asiento === 3);
+    if (OB?.calor) calefaccion(this, T, M, { nivel: OB.calor, W, xr, H, z0, z1, alto: alto(FILAS - 1) });
     if (SG) this.dePie = true; else { this.seated = true; this.sitAdelante = 0.08; this.asiento = ASIENTO; }   // (el público, sentado en sus asientos: con la cadera sobre el asiento, fronton.js)
     this.extent = { x0: XL - 0.9, x1: xr + 0.9, z0: za - 0.6, z1: Math.max(zb + 0.6, this.zFondo || 0) };
     this.platform = { x0: TQ ? -W / 2 : -W / 2 - 0.6, x1: xs, z0: za, z1: zb };   // (se anda por la cancha y la contracancha; la grada, no)
@@ -1616,6 +1628,18 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     this.entry = TQ ? { x: W / 2 - 1, z: EXT - 1.2 } : { x: W / 2 + CONTRA / 2, z: EXT - 1.2 };
     this.hall = true;
     g.traverse(o => { if (o.isMesh) o.castShadow = false; });   // (bajo techo, con la luz del pabellón: sin sombras que crucen la cancha)
+  }
+  /** Las butacas de una grada: de plástico moldeado, de una pieza, sobre su pie de acero (grada.js), dos llamadas de dibujo. sitios: [x, y del escalón, z, fila]; color(z, i, fila). blandas: con
+   *  su cojín y su respaldo acolchados, del color que toque, sobre la butaca oscura */
+  butacas(T, M, sitios, alto, color, blandas = false) {
+    const g = this.group, m4 = new T.Matrix4(), col = new T.Color(), plastico = M({ color: '#ffffff', roughness: 0.42 }), acero = M({ color: '#a9a8b1', roughness: 0.4, metalness: 0.55 });
+    const piezas = [[butacaGeo(T, alto, TEX_K < 1), 'asientos', plastico, blandas ? () => '#2b2c31' : color], [pieGeo(T, alto, boxesGeo), 'patas', acero, null]];
+    if (blandas) piezas.push([cojinGeo(T, alto), 'cojines', M({ color: '#ffffff', roughness: 0.96 }), color]);
+    for (const [geo, nm, mat, tinta] of piezas) {
+      const SI = new T.InstancedMesh(geo, mat, sitios.length);
+      sitios.forEach(([x, y, z, f], i) => { SI.setMatrixAt(i, m4.makeTranslation(x, y, z)); if (tinta) SI.setColorAt(i, col.set(tinta(z, i, f))); });
+      SI.receiveShadow = true; SI.name = nm; g.add(SI);
+    }
   }
   // ---------- los míticos ----------
   // Lo propio de cada frontón mítico que se copia (data/frontonesMiticos.js, sala): la banda de arriba del frontis y de la
@@ -2144,14 +2168,18 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     gr.addColorStop(0, 'rgba(255,250,230,1)'); gr.addColorStop(0.25, 'rgba(255,240,200,.55)'); gr.addColorStop(1, 'rgba(255,230,180,0)'); gx.fillStyle = gr; gx.fillRect(0, 0, 64, 64);
     const glowMat = this.floodGlow = new T.SpriteMaterial({ map: srgb(T, new T.CanvasTexture(gc)), transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false });
     const g = new T.Group(); g.name = 'focos'; this.group.add(g); this.floods = g; this.floodSprites = [];
+    // (los del frontón de tu pueblo, según lo que se haya puesto: 1, los redondos de antes; 2, los de siempre, de led; 3, los de televisión, un panel de seis)
+    const clase = this.obra?.focos || 2; if (this.obra) glowMat.color.set(this.obra.luz);
+    const cuerpo = clase === 1 ? new T.CylinderGeometry(0.17, 0.33, 0.34, 14) : clase === 3 ? boxesGeo(T, [-0.5, 0, 0.5].flatMap(x => [-0.27, 0.27].map(z => ({ w: 0.47, h: 0.2, d: 0.5, x, y: 0, z })))) : new T.BoxGeometry(1.3, 0.28, 0.6);
+    const cara = clase === 1 ? new T.CircleGeometry(0.29, 16) : clase === 3 ? (() => { const G = boxesGeo(T, [-0.5, 0, 0.5].flatMap(x => [-0.27, 0.27].map(z => ({ plane: 1, w: 0.4, d: 0.43, x, y: 0, z })))); G.rotateX(-Math.PI / 2); return G; })() : new T.PlaneGeometry(1.15, 0.48);
     const head = (x, y, z, rx, rz) => {
       const h = new T.Group(); h.position.set(x, y, z); h.rotation.set(rx, 0, rz);
-      const box = new T.Mesh(new T.BoxGeometry(1.3, 0.28, 0.6), housing); h.add(box);
-      const f = new T.Mesh(new T.PlaneGeometry(1.15, 0.48), face); f.rotation.x = Math.PI / 2; f.position.y = -0.145; h.add(f);
+      const box = new T.Mesh(cuerpo, housing); h.add(box);
+      const f = new T.Mesh(cara, face); f.rotation.x = Math.PI / 2; f.position.y = clase === 1 ? -0.175 : clase === 3 ? -0.105 : -0.145; h.add(f);
       const s = new T.Sprite(glowMat); s.scale.set(3.4, 3.4, 1); s.position.y = -0.4; s.visible = false; h.add(s); this.floodSprites.push(s);   // (apagado, escondido: con opacidad 0 se dibujaba igual, una llamada por foco)
       g.add(h);
     };
-    const zs = [4, 12, 20, 28].filter(z => z < EXT);
+    const zs = (clase === 1 ? [7, 23] : [4, 12, 20, 28]).filter(z => z < EXT);
     if (roof) {
       const y = C.FRONT_H + 0.6;
       for (const z of zs) { head(-W / 2 + 1.2, y, z, 0, 0.35); head(W / 2 + CONTRA * 0.5, y, z, 0, -0.35); }
@@ -2164,7 +2192,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
       }
       // torres detrás de la grada (en la calle no hay: los focos van en las paredes de las casas)
       const px = W / 2 + CONTRA + (this.gradaW ?? 3.3) + 0.3, ph = 11.5;   // (justo detrás del último escalón: en Herri Pilota la grada tiene 6)
-      if (!noTowers) for (const z of [6, 17, 28].filter(z => z < EXT)) {
+      if (!noTowers) for (const z of (clase === 1 ? [15] : [6, 17, 28]).filter(z => z < EXT)) {
         const m = new T.Mesh(new T.CylinderGeometry(0.11, 0.16, ph, 8), pole); m.position.set(px, ph / 2, z); g.add(m);
         head(px - 0.4, ph, z, 0, -0.55);
       }
@@ -2255,7 +2283,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
   /** Enciende los focos (k de 0 a 1: de noche, 1). */
   setLights(k) {
     if (!this.floodFace || this._lk === k) return; this._lk = k;
-    this.floodFace.color.set('#8a8d90').lerp(new this.THREE.Color('#fffaf0'), k); this.floodGlow.opacity = 0.9 * k;
+    this.floodFace.color.set('#8a8d90').lerp(new this.THREE.Color(this.obra?.luz || '#fffaf0'), k); this.floodGlow.opacity = 0.9 * k;
     for (const sp of this.floodSprites || []) sp.visible = k > 0;
   }
   // cubierta: 'wood', pórticos de madera laminada atirantados con acero (como los frontones nuevos de la Cuenca y de la
@@ -2362,7 +2390,15 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     f.rotation.set(normal === 'y' ? -Math.PI / 2 : 0, normal === 'x' ? Math.PI / 2 : 0, 0);
     f.material.opacity = 0.9; f.scale.setScalar(0.6); this.flashT = 0.35;
   }
+  /** Los charcos de este partido (charcos.js): la lista, cuánta agua queda y el cielo que reflejan; sin lista, fuera */
+  ponCharcos(L, agua = 1, cielo = null) {
+    if (this.charcos && this.charcos.L !== L) { this.charcos.dispose(); this.charcos = null; }
+    if (!L?.length) return; const C = COURT, th = this.look;
+    if (!this.charcos) { this.charcos = new Charcos(this.THREE, L, { W: C.W, largo: C.L, izq: this.tipo === 'plaza' ? 0 : C.LEFT_H, alto: C.FRONT_H, frente: this.frontisX ?? C.W / 2, chapaY: C.CHAPA, pared: th.wall, frontis: th.stone || th.frontis, chapa: th.chapa }, cielo); this.group.add(this.charcos.group); }
+    this.charcos.U.uAgua.value = agua;
+  }
   tick(dt) {
+    this.charcos?.tick(dt);
     // (la marca, viva al dar la pelota y apagándose enseguida: en 1,4 s ya no está)
     for (const k of this.marcas || []) { if (!k.m.visible) continue; k.t += dt; let o = k.t < 0.15 ? 1 : 1 - (k.t - 0.15) / 1.25;
       if (o <= 0) { k.m.visible = false; continue; }

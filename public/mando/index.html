@@ -16,9 +16,8 @@
 <meta name="apple-mobile-web-app-title" content="Mando">
 <!--
   El móvil como mando de Herrizherri (src/mando/ es la otra mitad, en el ordenador). El ordenador enseña un código; esta
-  página se presenta con él por varios servidores públicos a la vez, solo para el saludo (mando/senal.js, el mismo archivo
-  que usa el juego) y, después, habla directamente con el ordenador por la wifi con WebRTC; si la wifi no lo deja, por
-  el propio saludo. El ordenador le dice en qué se está y qué botones poner (src/mando/contextos.js). Se juega como en
+  página se presenta con él por varios servidores públicos a la vez, todo cerrado con las llaves del código, y después habla
+  directamente con el ordenador por la wifi con WebRTC; si la wifi no lo deja, por esos mismos servidores (src/mando/union.js). El ordenador le dice en qué se está y qué botones poner (src/mando/contextos.js). Se juega como en
   un juego del móvil: la mano izquierda mueve (la palanca, o el panel táctil en los menús) y la derecha actúa (el botón
   principal abajo a la derecha y los demás a su alrededor). Los botones son los mismos que se ven en la pantalla del juego
   al jugar en el móvil: los del fútbol y los de la pelota, con su forma, su color y su sitio, y en el pueblo los círculos
@@ -51,6 +50,9 @@ img { pointer-events: none; }
 #espera { display: grid; place-items: center; }
 .rueda { width: 48px; height: 48px; border-radius: 50%; border: 4px solid rgba(255, 255, 255, .14); border-top-color: var(--rosa); animation: gira 0.9s linear infinite; }
 @keyframes gira { to { transform: rotate(1turn); } }
+#num { font: 400 clamp(56px, 17vw, 84px)/1 var(--l-tit); letter-spacing: .06em; font-variant-numeric: tabular-nums; }   /* (el número que tiene que salir igual en el ordenador) */
+#conn.num :is(#inst, #vias) { display: none; }
+#forma .lee { margin: 0; font-size: 18px; font-weight: 800; line-height: 1.35; }
 #msg { min-height: 24px; font-weight: 800; font-size: 17px; line-height: 1.4; color: #fff; }
 #msg:empty { display: none; }
 #msg.mal { color: #ffb0b0; }
@@ -63,6 +65,8 @@ img { pointer-events: none; }
 @media (orientation: landscape) and (max-height: 520px) {
   #conn .box { width: min(760px, 100%); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
   #conn .cab { justify-items: start; text-align: left; }
+  #forma { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; } #forma > :is(p, label) { grid-column: 1 / -1; }
+  #code { max-width: none; height: 56px; } #forma .big { padding: 12px 20px; }
 }
 
 /* ---------- el mando ---------- */
@@ -285,8 +289,10 @@ html.hp { --l-txt: 'PL Texto', system-ui, sans-serif; --l-rot: 'PL Rotulo', 'PL 
     <div class="cuerpo">
       <div id="espera" class="hide"><div class="rueda" aria-hidden="true"></div></div>
       <div id="msg" role="status"></div>
+      <strong id="num" class="hide"></strong>
       <div id="forma">
-        <label for="code" data-t="Escribe el código que sale en el ordenador, en «Mando del móvil».">Escribe el código que sale en el ordenador, en «Mando del móvil».</label>
+        <p class="lee" data-t="Lee con la cámara el código que sale en el ordenador, en «Mando del móvil».">Lee con la cámara el código que sale en el ordenador, en «Mando del móvil».</p>
+        <label for="code" data-t="Si no puedes, pulsa allí «Escribir un código» y ponlo aquí:">Si no puedes, pulsa allí «Escribir un código» y ponlo aquí:</label>
         <input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text">
         <button id="go" class="big" data-t="Conectar">Conectar</button>
       </div>
