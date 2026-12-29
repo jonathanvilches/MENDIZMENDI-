@@ -98,10 +98,10 @@
      queda en el archivo -->
 <script id="ir-a-web">if (/github\.io$/.test(location.hostname) && /\/descargas\/[^/]*$/.test(location.pathname) && !/[?&]unico\b/.test(location.search)) location.replace('../' + location.search + location.hash);</script>
 <link rel="icon" href="./pilota/portada-192.png">
-  <script type="module" crossorigin src="./assets/index-BtyG76Is.js"></script>
+  <script type="module" crossorigin src="./assets/index-NrCRyEeV.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-DK3Fl9T5.js">
   <link rel="modulepreload" crossorigin href="./assets/encima-CeDd7642.js">
-  <link rel="modulepreload" crossorigin href="./assets/clave-D25Ta6Hd.js">
+  <link rel="modulepreload" crossorigin href="./assets/clave-ZJG5ud-v.js">
   <link rel="modulepreload" crossorigin href="./assets/tactil-CyEqZAha.js">
   <link rel="modulepreload" crossorigin href="./assets/three-DDHYs8re.js">
   <link rel="modulepreload" crossorigin href="./assets/math-O_ezhyfg.js">
@@ -119,17 +119,13 @@
   <link rel="modulepreload" crossorigin href="./assets/cast-CfoFQ_cm.js">
   <link rel="modulepreload" crossorigin href="./assets/icons-Cbw0r2Yx.js">
   <link rel="modulepreload" crossorigin href="./assets/text-OSpMmyX5.js">
-  <link rel="modulepreload" crossorigin href="./assets/profile-BxPjnNpP.js">
-  <link rel="modulepreload" crossorigin href="./assets/videos-C2mTboxZ.js">
+  <link rel="modulepreload" crossorigin href="./assets/profile-CAgt9jbj.js">
   <link rel="modulepreload" crossorigin href="./assets/laminas-DLZYGYAt.js">
-  <link rel="modulepreload" crossorigin href="./assets/i18n-4TRVcLK1.js">
-  <link rel="modulepreload" crossorigin href="./assets/pilota-Ccz_xSiI.js">
-  <link rel="modulepreload" crossorigin href="./assets/pelotariFig-B74ekmEr.js">
-  <link rel="modulepreload" crossorigin href="./assets/escudoImg-CcCCVaH4.js">
+  <link rel="modulepreload" crossorigin href="./assets/i18n-B10T_w6j.js">
   <link rel="modulepreload" crossorigin href="./assets/camaraAR-z0Xn61AF.js">
-  <link rel="modulepreload" crossorigin href="./assets/txalapartaAR-BwYI7pGJ.js">
-  <link rel="stylesheet" crossorigin href="./assets/index-D0m0mGY_.css">
-<meta name="compilado" content="1798539106033">
+  <link rel="modulepreload" crossorigin href="./assets/txalapartaAR-BDuTllR7.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-DrWmeBqy.css">
+<meta name="compilado" content="1798546572356">
 <link rel="manifest" href="./herri-pilota/manifest.webmanifest">
 <link rel="apple-touch-icon" href="./pilota/portada-180.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -192,8 +188,9 @@
   // (fuera en cuanto el mapa está listo, y no antes de 1,5 s para que no sea un parpadeo; como mucho, 15 s)
   var iv = setInterval(function () {
     var h = document.getElementById('hub');
-    // (con el mapa 3D del inicio, se espera a que esté pintado: de la portada se pasa directamente al mapa)
-    var m3 = h && h.querySelector('.m3d'), listo = document.getElementById('hp-inicio') || window.__game || (m3 ? window.__mapaListo : (window.__ready || (h && h.querySelector('h1,h2'))));   // (en Herri Pilota, en cuanto está su portada, que hace su entrada)
+    // (con el mapa 3D del inicio, se espera a que esté pintado: de la portada se pasa directamente al mapa. Si se llega a otra pantalla —Torneos, al volver
+    // de Herri Pilota—, a esa pantalla: el mapa queda detrás)
+    var m3 = h && h.dataset.screen === 'home' && h.querySelector('.m3d'), listo = document.getElementById('hp-inicio') || window.__game || (m3 ? window.__mapaListo : (window.__ready || (h && h.querySelector('h1,h2'))));   // (en Herri Pilota, en cuanto está su portada, que hace su entrada)
     var dt = Date.now() - t0;
     if (!((listo && dt >= 1500) || dt > 15000)) return;
     clearInterval(iv); pa.classList.add('fuera'); setTimeout(function () { pa.remove(); }, 400);

@@ -9,6 +9,8 @@ import { esc } from '../util/html.js';
 import { COURT } from '../pelota/rules.js';
 import { DESTACADOS } from '../data/frontones.js';
 import { MITICOS } from '../data/frontonesMiticos.js';
+import { datoDelFronton, tiempoLeer } from '../pelota/cultura.js';
+import { PILOTA } from '../web/pilota.js';
 
 const DUR = 5, SALE = 0.5;
 
@@ -39,14 +41,17 @@ function vuelo(C) {
 export function introDron(v, m, lang = 'es') {
   const F = fichaDe(v), C = v?.court; if (!F || !C || !m) return null;
   const lugar = String(F.lugar || '').trim(), dato = [lugar, F.anio ? String(F.anio) : ''].filter(Boolean).join(' · ');
+  // (y lo que se cuenta de ese frontón —29 dic 2026; el autor: «datos sobre el frontón donde se está jugando»—: una o dos frases, data/cultura.js. El vuelo dura lo que se tarda en leerlas, entre
+  // cinco segundos y ocho y medio, y se salta como siempre, tocando)
+  const cuenta = PILOTA ? datoDelFronton(F.id, lang) : '';
   const el = document.createElement('div'); el.className = 'idr'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', [F.nombre, lugar].filter(Boolean).join(', '));
   el.innerHTML = `<div class="idr-sombra" aria-hidden="true"></div>
-    <div class="idr-cab"><small class="idr-k">${lang === 'eu' ? 'Pilotalekua' : 'Frontón'}</small><h2 class="idr-t">${esc(nombreCorto(F.nombre))}</h2>${dato ? `<small class="idr-s">${esc(dato)}</small>` : ''}</div>`;
+    <div class="idr-cab"><small class="idr-k">${lang === 'eu' ? 'Pilotalekua' : 'Frontón'}</small><h2 class="idr-t">${esc(nombreCorto(F.nombre))}</h2>${dato ? `<small class="idr-s">${esc(dato)}</small>` : ''}${cuenta ? `<p class="idr-d" data-notr>${esc(cuenta)}</p>` : ''}</div>`;
   el.style.visibility = 'hidden';   // (hasta que se quita el velo, arranca: si no, el nombre salía encima del «Preparando el frontón…»)
   document.body.appendChild(el);
   // (la cámara: match.js, mientras dura la llegada, la pone donde diga m.dronCam, en las medidas de la cancha)
   // (window.__introLenta: en las pruebas, el vuelo n veces más lento, para fotografiarlo con la tarjeta gráfica de software)
-  const ruta = vuelo(C), fov = innerWidth < innerHeight ? 66 : 52, dur = DUR * (window.__introLenta || 1); let t0 = performance.now();
+  const ruta = vuelo(C), fov = innerWidth < innerHeight ? 66 : 52, dur = Math.min(8.5, Math.max(DUR, cuenta ? 0.9 + tiempoLeer(cuenta) : 0)) * (window.__introLenta || 1); let t0 = performance.now();
   m.dronCam = () => { const [p, l] = ruta(Math.min(1, (performance.now() - t0) / (dur * 1000))); return [p, l, fov]; };
   let acabado = false, fuera = false, finRes;
   const fin = new Promise(r => { finRes = r; });

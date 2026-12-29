@@ -15,13 +15,15 @@ import fondo from '../assets/pelota/fondos/hp/leyendas.webp';
 // (y la misma a 2560 px, para el móvil y los ordenadores normales: a ese ancho la pantalla no pide más y, descomprimida, son 14 MB en vez de
 // 36; 21 dic 2026, la memoria del iPhone. La de 4096, para pantallas grandes de mucha densidad)
 import fondo2560 from '../assets/pelota/fondos/hp/leyendas-2560.webp';
-import { offer, openInstall } from './install.js';
+import { offer as ofreceInstalar, openInstall } from './install.js';
 import { isEU } from '../i18n.js';
 import { paginaNueva } from './update.js';
 import { TACTIL } from '../util/tactil.js';
 import { atrasWeb, enPortada, escapeVuelve } from './atras.js';
 import { guardaEnlace, delEnlace } from '../online/enlace.js';
 import { perfiles } from '../util/clave.js';
+import { DESDE_HERRIZ, aHerrizHerri } from './desdeHerriz.js';
+const offer = () => !DESDE_HERRIZ && ofreceInstalar();   // (abierta desde Herriz Herri, no se instala desde ahí: se instala desde su página)
 
 // (el móvil como mando, en el ordenador: no en el móvil ni dentro de claude.ai, donde el mando no puede conectarse)
 // (ni en la app de las tiendas: el mando se abre en la web, y una app de tienda no debe mandar a otra parte; tiendas/LEEME.md)
@@ -70,6 +72,8 @@ const CSS = `
    poner el móvil como mando». La rueda, arriba a la derecha, abre los Ajustes de Herri Pilota (web/pilotaAjustes.js); y en el
    ordenador, junto a «Jugar», «Móvil como mando» abre el código QR del mando, mando/mando.js) */
 .hp-der{position:absolute;z-index:3;top:max(16px,env(safe-area-inset-top,0px) + 10px);right:max(16px,env(safe-area-inset-right,0px) + 12px);max-width:calc(100vw - 32px);display:flex;justify-content:flex-end;align-items:center;gap:10px;animation:hp-sube .5s cubic-bezier(.2,.8,.2,1) 1.5s both}   /* (arriba a la derecha: quién juega, tu pelotari y los ajustes) */
+/* (abierta desde Herriz Herri: arriba a la izquierda, la vuelta) */
+.hp-casa{position:absolute;z-index:3;top:max(16px,env(safe-area-inset-top,0px) + 10px);left:max(16px,env(safe-area-inset-left,0px) + 12px);animation:hp-sube .5s cubic-bezier(.2,.8,.2,1) 1.5s both}
 .hp-aj{flex:none;width:48px;height:48px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(24,8,40,.5);color:#fff;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;backdrop-filter:blur(4px)}
 @media (pointer:coarse){.hp-mando{display:none!important}}   /* (en el móvil y la tableta, nada del mando: se juega con el dedo) */
 .hp-mando{border-color:rgba(255,79,200,.7);background:rgba(60,10,70,.62);box-shadow:0 0 0 1px rgba(255,79,200,.25),0 6px 18px rgba(0,0,0,.35)}.hp-mando:hover{background:rgba(255,79,200,.28)}
@@ -128,7 +132,7 @@ const CSS = `
 /* (sin «Personalizar» en la portada —28 dic 2026, noche; el autor: «No quiero que aparezca en la pantalla de inicio personalizar»—: se personaliza en el menú, en tu bloque de arriba a la derecha
    —game/torneo.js, pm-mio—, y en Ajustes. Ni el aviso «Nuevo · Las 17 leyendas, con su cara»; el autor, el mismo día: «Lo de las 17 leyendas con su cara puedes quitarlo») */
 @media (prefers-reduced-motion:reduce){#hp-inicio *,#hp-inicio *::before,#hp-inicio *::after,#hp-inicio.sale{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}.hp-bola,.hp-golpe,.hp-haz,.hp-velo::before{display:none}}
-#hp-inicio.hp-carga :is(.hp-inst,.hp-aj,.hp-quien,.hp-mando,.hp-aviso){display:none!important}#hp-inicio.hp-carga .hp-jugar{pointer-events:none}`;
+#hp-inicio.hp-carga :is(.hp-inst,.hp-aj,.hp-quien,.hp-casa,.hp-mando,.hp-aviso){display:none!important}#hp-inicio.hp-carga .hp-jugar{pointer-events:none}`;
 
 /** La portada de Herri Pilota, encima de todo. listo: una promesa que se cumple cuando el menú de pelota ya está
  *  montado detrás (src/main.js lo carga mientras se ve la portada; si falla, se rechaza y «Jugar» pasa a «Reintentar», que
@@ -154,6 +158,7 @@ export function pilotaInicio({ listo = Promise.resolve(), jugar = null, carga = 
       ${window.__sinAlmacen ? `<p class="hp-aviso">${eu ? 'Zure nabigatzaileak ez du gordetzen uzten: ixtean, jokatutakoa galdu egingo da.' : 'Tu navegador no deja guardar: al cerrar, se pierde lo jugado.'}</p>` : ''}
       <div class="hp-bts"><button class="hp-jugar" type="button">${PLAY}${eu ? 'Jokatu' : 'Jugar'}</button>
       ${offer() ? `<button class="hp-inst" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>${eu ? 'Instalatu' : matchMedia('(pointer: coarse)').matches ? 'Instalar en el móvil' : 'Instalar la app'}</button>` : ''}${MANDO_PC ? `<button class="hp-inst hp-mando" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="3.5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="15.5" cy="11.5" r="1"/><circle cx="18" cy="14" r="1"/></svg>${eu ? 'Mugikorra aginte' : 'Móvil como mando'}</button>` : ''}</div></div>
+    ${DESDE_HERRIZ ? `<button class="hp-quien hp-casa" type="button" aria-label="${eu ? 'Herriz Herrira itzuli' : 'Volver a Herriz Herri'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><b>Herriz Herri</b></button>` : ''}
     <div class="hp-der">${quien}
     <button class="hp-aj" type="button" aria-label="${eu ? 'Ezarpenak' : 'Ajustes'}" title="${eu ? 'Ezarpenak' : 'Ajustes'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>`;
   document.body.appendChild(el);
@@ -187,9 +192,10 @@ export function pilotaInicio({ listo = Promise.resolve(), jugar = null, carga = 
   // (una sola cada vez: con la conexión lenta, dos toques seguidos mientras llegaba esa parte del juego abrían dos, una encima de otra. 28 dic 2026)
   let abriendo = false; const una = (f) => () => { if (abriendo) return; abriendo = true; f().catch(e => console.warn('[portada]', e)).finally(() => { abriendo = false; }); };
   el.querySelector('.hp-aj')?.addEventListener('click', una(() => import('./pilotaAjustes.js').then(m => m.abrirAjustesPilota())));
-  el.querySelector('.hp-quien')?.addEventListener('click', una(() => import('./pilotaPerfiles.js').then(m => m.abrirPerfilesPilota())));
+  el.querySelector('.hp-casa')?.addEventListener('click', () => aHerrizHerri());
+  el.querySelector('.hp-der .hp-quien')?.addEventListener('click', una(() => import('./pilotaPerfiles.js').then(m => m.abrirPerfilesPilota())));
   // (si el que juega cambia de nombre o se borra un perfil con la portada debajo, el botón se pone al día)
-  document.addEventListener('hp-perfil', () => { const q = el.querySelector('.hp-quien'); if (!q) return; const L = perfiles(), y = L.find(p => p.activo); if (L.length < 2) { q.remove(); return; } const b = q.querySelector('b'); if (b && y?.nombre) b.textContent = y.nombre; });
+  document.addEventListener('hp-perfil', () => { const q = el.querySelector('.hp-der .hp-quien'); if (!q) return; const L = perfiles(), y = L.find(p => p.activo); if (L.length < 2) { q.remove(); return; } const b = q.querySelector('b'); if (b && y?.nombre) b.textContent = y.nombre; });
   el.querySelector('.hp-mando')?.addEventListener('click', () => import('../mando/mando.js').then(m => m.abrirMando()));
   // (un móvil que ya fue el mando se conecta solo, como en Herrizherri, hub/hub.js: una vez, en un rato libre)
   // (y a quien aún no lo usa se le pregunta una vez, como en Herrizherri, si quiere jugar con el móvil de mando: «¿Juegas con

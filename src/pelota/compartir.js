@@ -5,7 +5,7 @@
 // compartir al momento —Safari no deja si antes hay que esperar a que se pinte—. Donde no se puede compartir una imagen, en el ordenador,
 // se guarda; en la app, sin menú de compartir del móvil, no sale el botón.
 import { verdeDe } from '../ui/temaVerde.js';   // (el color que toca: en Herri Pilota, el verde de cada morado; ui/temaVerde.js)
-import { JUEGO } from '../util/clave.js';
+import { JUEGO, DESDE_HERRIZ } from '../util/clave.js';
 const W = 1080, H = 1350;
 const foto = (src) => new Promise((ok) => { if (!src) return ok(null); const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 /** ¿Sale el botón? */
@@ -105,7 +105,7 @@ export function enchufa(b, haz, texto = '', ms = 700) {
   b.addEventListener('click', (e) => { e.stopPropagation(); if (f) comparte(f, texto); });
 }
 /** La dirección del juego, para quien reciba la imagen (en la app de las tiendas, nada: aún no hay ficha a la que llevar) */
-export const enlace = () => { try { return window.Capacitor?.isNativePlatform?.() || !/^https?:$/.test(location.protocol) || /claude/.test(location.hostname) ? '' : location.origin + location.pathname; } catch (e) { return ''; } };
+export const enlace = () => { try { return window.Capacitor?.isNativePlatform?.() || !/^https?:$/.test(location.protocol) || /claude/.test(location.hostname) ? '' : DESDE_HERRIZ ? new URL('./herri-pilota/', document.baseURI).href : location.origin + location.pathname; } catch (e) { return ''; } };
 /** Compartirla (o guardarla). Devuelve 'ok', 'no' (el jugador se lo ha pensado mejor) o 'mal' */
 export async function comparte(f, texto = '') {
   if (!f) return 'mal'; const url = enlace(); if (url) texto = `${texto}\n${url}`;   // (dentro del texto: con la dirección aparte, algunas apps se quedan con ella y tiran la imagen)

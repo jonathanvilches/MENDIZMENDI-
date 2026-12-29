@@ -89,6 +89,10 @@ for (const tam of (process.env.TAM || '844x390,390x844,1280x720').split(',')) {
         const e = await p.evaluate(() => { const e = document.querySelector('.bot-dice'); if (!e) return 'no sale'; const r = e.getBoundingClientRect(); return r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 ? 'se sale de la pantalla' : r.height > innerHeight * 0.42 ? `ocupa ${Math.round(r.height)} px de alto` : ''; }); if (e) D7.push(`${w}x${h} ${n}: ${e}`);
         if (FOTOS && n === 'larga') await foto(`5-${w}x${h}`); } }
     ok(!D7.length, `D7 en la burbuja, la foto encajada y el texto sin pisar${D7.length ? ' — ' + D7.slice(0, 5).join('; ') : ''}`); }
+  // ---- D8: y si nadie cierra la charla (se deja el móvil en la mesa), el partido sigue solo al rato y la charla se va con el descanso
+  { await p.evaluate(() => { const Ma = window.__game.pelotaMatch, g = Ma.game; g.autoplay = true; if (!g.pedido?.you) Ma.pideDescanso('you'); });
+    const hay = await paso('(g.score.rival = Math.min(8, g.score.rival), g.score.you = Math.min(8, g.score.you), g.phase === "descanso" && !!document.querySelector("#dialog"))', 24000), sigue = await paso('g.phase !== "descanso" && !Ma.desc', 4500);
+    const queda = await p.evaluate(() => !!document.querySelector('#dialog')); ok(hay && sigue && !queda, `D8 con la charla sin cerrar, el partido sigue y la charla se va${!hay ? ' (no se ha abierto la charla)' : !sigue ? ' (el partido no sigue)' : queda ? ' (la charla se queda abierta encima del juego)' : ''}`); }
   await p.close();
 }
 await b.close(); console.log('mal', JSON.stringify(mal), 'errores', JSON.stringify(errores)); process.exit(mal.length || errores.length ? 1 : 0);

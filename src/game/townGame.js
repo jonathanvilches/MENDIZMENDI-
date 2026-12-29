@@ -432,8 +432,7 @@ export class TownGame {
     // jornales: ayudar en los oficios del pueblo para ganar txanponak (esquilar, ordeñar, fragua, vendimia…); después
     // del pastor y la ganadera, que son los que dan los trabajos del ganado
     try { this.jornales = new Jornales(this); } catch (e) { console.warn('jornales', e); }
-    // el pelotari del pueblo, junto al frontón: en el pueblo no se juega a pelota, pero él te invita al campeonato de la
-    // comarca (townDeportes.invitaCampeonato)
+    // el pelotari del pueblo, junto al frontón: te lleva a Herri Pilota (townDeportes.invitaPelota)
     this.spawnPelotari();
     // El Sadar: la entrenadora de la cantera de Osasuna espera junto al túnel para jugar un partido
     const sadar = TOWN.landmarks.find(l => l.kind === 'stadium');
@@ -897,7 +896,7 @@ export class TownGame {
     for (const l of TOWN.landmarks) L.push({ x: l.spot.x, z: l.spot.z, icon: l.kind, label: (n => n.length > 24 ? n.slice(0, 23).replace(/\s+\S*$/, '') + '…' : n)(tr(l.name)) })   // (se corta por palabra entera, ya traducido);
     if (TOWN.farm) L.push({ x: TOWN.farm.x, z: TOWN.farm.z, icon: 'sheep', label: 'Granja' });
     L.push({ x: PLACES.fields.x, z: PLACES.fields.z, icon: 'wheat', label: 'Campos' });
-    if (this.fronton?.spot) L.push({ x: this.fronton.spot.x, z: this.fronton.spot.z, icon: 'pelota', label: 'Frontón', text: this.pelotari ? `${this.pelotari.name} te invita al campeonato de la comarca` : undefined, go: !!this.pelotari });
+    if (this.fronton?.spot) L.push({ x: this.fronton.spot.x, z: this.fronton.spot.z, icon: 'pelota', label: 'Frontón', text: this.pelotari ? `${this.pelotari.name} te invita a jugar a pelota` : undefined, go: !!this.pelotari });
     if (this.canonigo) L.push({ x: this.canonigo.pos.x, z: this.canonigo.pos.z, icon: 'pelota', label: 'Pasaka', text: 'El canónigo del claustro te enseña la pasaka' });
     return L;
   }
@@ -1057,16 +1056,12 @@ export class TownGame {
   }
   async interact(it) {
     this.sound.ui('click');
-    if (it.kind === 'npc' && it.a === this.pelotari) return this.campeonato ? this.freePelota() : this.invitaCampeonato();
+    if (it.kind === 'npc' && it.a === this.pelotari) return this.invitaPelota();
     if (it.kind === 'npc' && it.a === this.coach) return this.playFutbol();
     if (it.kind === 'npc' && it.a === this.futsalCoach) return this.playFutsal();
     if (it.kind === 'posada') return this.posada.dormir();
     if (it.kind === 'shop' || (it.kind === 'npc' && it.a.shop)) return this.tienda.open();
     if (it.kind === 'npc') return this.talk(it.a);
-    if (it.kind === 'fronton') {
-      const M = this.missions.find(M => M.type === 'pelota' && !M.done);
-      return M ? this.talk(M.host) : this.freePelota();
-    }
     if (it.kind === 'walker' && it.a.pasaka) return this.pasakaCon(it.a);
     if (it.kind === 'walker' && it.a.musico) return this.tocarCon(it.a);
     if (it.kind === 'walker' && it.a.jobs && this.jornales) return this.jornales.talk(it.a);

@@ -68,6 +68,10 @@
 .sb-prep .sb-fr { display: flex; align-items: stretch; border: 1px solid rgba(63, 211, 154, .6); border-radius: 6px; overflow: hidden; background: rgba(11, 4, 28, .72); font: 800 14px/1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
 .sb-prep .sb-fr i { padding: 7px 8px; background: #3fd39a; color: #062316; font-size: 12px; font-style: normal; letter-spacing: .12em; }
 .sb-prep .sb-fr span { padding: 7px 10px; }
+/* (el dato de la pelota, mientras se espera: 29 dic 2026, pelota/cultura.js. Sin caja, como todo; las cartas, algo más bajas para dejarle su sitio) */
+@media (orientation: landscape) { .sb-prep.con-dato .sb-lado .gx-card { --w: clamp(88px, calc((100dvh - 206px) / 1.48), 230px) !important; } }
+.sb-prep .sb-dato { max-width: min(62ch, 88vw); margin: 0; font: 600 clamp(15px, 1.5vw, 22px)/1.35 var(--f-ui, 'MZ Texto'), sans-serif; color: #fff; text-wrap: balance; }
+.sb-prep .sb-dato b { font: 800 1em/1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #ffd166; margin-right: .3em; }
 .sb-prep .sb-carga { width: min(520px, 72vw); display: flex; flex-direction: column; gap: 8px; }
 .sb-prep .sb-carga span { font: 700 14px/1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #e6dcff; text-align: left; }
 .sb-prep .sb-carga i { display: block; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .14); overflow: hidden; }

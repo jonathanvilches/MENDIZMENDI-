@@ -19,7 +19,7 @@ self.addEventListener('install', (e) => {
   self.skipWaiting();
   e.waitUntil((async () => {
     // (cada una por su cuenta: con addAll, si faltaba una no se guardaba ninguna; pilota.html, Herri Pilota)
-    await caches.open(CACHE).then(c => Promise.all(['./', './manifest.webmanifest', './herriz-herri/', './herriz-herri/manifest.webmanifest', './herri-pilota/', './herri-pilota/manifest.webmanifest'].map(u => c.add(u).catch(() => {})))).catch(() => {});
+    await caches.open(CACHE).then(c => Promise.all(['./', './manifest.webmanifest', './herriz-herri/', './herriz-herri/manifest.webmanifest', './herriz-herri/pilota/', './herri-pilota/', './herri-pilota/manifest.webmanifest'].map(u => c.add(u).catch(() => {})))).catch(() => {});
   })());
 });
 const SOLO_HERRIZ = new Set(__SOLO_HERRIZ__);
@@ -67,5 +67,5 @@ self.addEventListener('fetch', (e) => {
   // (GitHub Pages deja guardar la página 10 minutos: la app instalada abría a veces la versión de antes)
   const net = r.mode === 'navigate' || u.pathname.endsWith('/') || u.pathname.endsWith('.html') ? fetch(r.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(r);
   e.respondWith(net.then(res => { if (res.status === 200) caches.open(CACHE).then(c => c.put(r, res.clone())).catch(() => {}); return res; })
-    .catch(async () => (await caches.match(r)) || (await caches.match(/\/herri-pilota\//.test(u.pathname) || u.pathname.endsWith('pilota.html') ? './herri-pilota/' : /\/herriz-herri\//.test(u.pathname) ? './herriz-herri/' : './'))));   // (sin red, Herri Pilota abre la suya, en su carpeta)
+    .catch(async () => (await caches.match(r)) || (await caches.match(/\/herriz-herri\/pilota\//.test(u.pathname) ? './herriz-herri/pilota/' : /\/herri-pilota\//.test(u.pathname) || u.pathname.endsWith('pilota.html') ? './herri-pilota/' : /\/herriz-herri\//.test(u.pathname) ? './herriz-herri/' : './'))));   // (sin red, Herri Pilota abre la suya, en su carpeta)
 });

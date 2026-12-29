@@ -11,6 +11,15 @@ export const MARCA = W.__PILOTA__ || /[?&]app=pilota\b/.test(W.location?.search 
 // ya jugaba no pierde nada ni hay que mudar nada. Lo que es del aparato y no de quien juega —la gráfica, el idioma, el alto contraste, el móvil emparejado, el
 // diagnóstico— no lleva número: DEL_APARATO. La lista de perfiles y cuál juega van en «perfiles». Cambiar de perfil es apuntar el otro y recargar: cada parte del
 // juego pide sus claves al cargar. index.html calcula el mismo prefijo —window.__PF__— para lo que lee antes de que arranque el juego.
+// (Herri Pilota, abierta desde dentro de Herriz Herri: web/desdeHerriz.js)
+export const DESDE_HERRIZ = !!W.__PILOTA__ && !!W.__DESDE_HERRIZ__ || /[?&]desde=herriz\b/.test(W.location?.search || '') && MARCA === 'herripilota-';
+/** Una clave de Herriz Herri, desde dentro de Herri Pilota: solo para el móvil emparejado como mando, que es el mismo al pasar de un juego al otro. */
+export const claveHerriz = (k) => 'herrizherri-' + k;
+/** Lo guardado por quien juega en Herri Pilota, visto desde Herriz Herri (solo leer: Torneos y Progreso, que enseñan cómo vas). */
+export function leePilota(k) {
+  const M = 'herripilota-', lee = (x) => { try { return JSON.parse(W.localStorage?.getItem(x) || 'null'); } catch (e) { return null; } };
+  const L = lee(M + 'perfiles'), id = L?.lista?.some?.(p => p.id === L.activo) ? L.activo : L?.lista?.[0]?.id || 1; return lee(M + pre(id) + k);
+}
 const DEL_APARATO = /^(propia|migrado|perfiles|gpu|diag-mapa|rastro|arranque|perdidas|web|version|volver|cubre|mando.*|sencillo.*|vista-corta|aviso-grafica|pelota-ligera\d*|informe|cortes|recargas|recarga-modulo|post|app|lang|accesible)$/;
 const LISTA = MARCA + 'perfiles', pre = (id) => id > 1 ? 'p' + id + '-' : '';
 const leeLista = () => { try { const L = JSON.parse(W.localStorage?.getItem(LISTA) || 'null'); if (L && Array.isArray(L.lista) && L.lista.length && L.lista.every(p => p.id >= 1)) return L; } catch (e) { /* sin almacén o roto: un solo perfil */ } return { v: 1, activo: 1, lista: [{ id: 1 }] }; };

@@ -21,9 +21,6 @@
 #hub .aj-card.pjugar { display: block; } #hub .aj-card.pjugar .btn + .set-note { margin-top: 6px; }
 #hub .aj-peligro .btn.danger { margin-top: 4px; }
 /* (la elección de tu pelotari, más apretada: 22 caras sin hacer la tarjeta enorme) */
-#hub .aj-card .p10 { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 4px; }
-#hub .aj-card .p10 button { border-radius: 8px; padding: 4px 2px; }
-#hub .aj-card .p10 button small { font-size: 10px; }
 
 /* ---------- tu ficha de jugador, a lo ancho, como una carta de jugador ---------- */
 /* (sin foto detrás: las portadas de las comarcas y las láminas llevan su propio explorador, y salían dos personajes. Un

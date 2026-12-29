@@ -404,7 +404,6 @@ export const TEXT = {
       win: '¡Reto superado!', lose: 'Reto sin superar', mejor: (n) => `Tu mejor marca: ${n}`, estrellas: (n) => `${n} de 3 estrellas`, otra: 'Otro intento', cont: 'Volver a los retos',
       metas: 'Para las estrellas', unidad: { peloteo: 'seguidas', diana: 'dianas', dejada: 'dejadas' }, lado: { peloteo: 'Vidas', otro: 'Pelota' } },
     result: (a, b) => `${a} – ${b}`,
-    factsTitle: '¿Sabías que…?',
     // el resumen del partido, en la pantalla del final
     est: { title: 'Estadísticas', pelotazos: 'Pelotazos', hechos: 'Tantos hechos', fallos: 'Fallos', saque: 'De saque', dejada: 'De dejada', aire: 'De aire', volea: 'De volea', rebote: 'De rebote',
       largo: (n) => `El tanto más largo: ${n} ${n === 1 ? 'pelotazo' : 'pelotazos'}`, media: (m) => `Media: ${m} por tanto`, vacio: (n) => `Golpes en vacío: ${n}`,
@@ -420,16 +419,6 @@ export const TEXT = {
         : `Con ${n}-${n}, ${q} se puso por delante con un tanto de ${h} pelotazos${remate ? `, rematado ${remate}` : ''}, y ya no soltó el partido.`,
       remontada: (q, a, b, c, d) => `${q} iba ${a}-${b} y le dio la vuelta: ${c}-${d}.`,
       masLargo: (q, h, a, b) => `El tanto más largo, de ${h} pelotazos, fue para ${q} y puso el ${a}-${b}.` },
-    facts: [
-      'En la pelota a mano se juega con la mano desnuda. Los pelotaris se protegen los dedos con tacos y esparadrapo.',
-      'La chapa es una banda de metal en la parte baja del frontis. Si la pelota da ahí, suena distinto y el tanto se pierde.',
-      'La cancha está dividida en cuadros de 3,5 metros. Sus números no se pintan en el suelo, sino en la pared izquierda: una raya blanca con el número en un círculo.',
-      'En los partidos, el kantari canta el tanteo en euskera, por ejemplo: «Bost eta lau, gorriak!» (cinco a cuatro, los rojos).',
-      'Casi todos los pueblos de Navarra tienen frontón, muchas veces en la plaza, junto a la iglesia o el ayuntamiento.',
-      'La dejada es un golpe suave que muere cerca del frontis: un toque la deja justo encima de la chapa; si la cargas, pega más alta y bota algo más lejos. Sirve para sorprender al rival cuando está al fondo.',
-      'El golpe a dos paredes va primero a la pared izquierda, luego al frontis y sale cruzado hacia la cancha: muy difícil de devolver.',
-      'La cortada es un golpe fuerte que da en el frontis cerca de la chapa: cuanto menos la cargas, más rasa (vuelve baja y rápida, pero arriesgas a la chapa); cargada del todo pega a media altura del frontis. Mientras cargas, una marca amarilla en el frontis enseña dónde dará.',
-    ],
   },
   eu: {
     title: 'Esku pilota', to: (n) => `${n} tantora`, dur: ['Iraupena', { rapido: 'Azkarra', normal: 'Arrunta', largo: 'Luzea', pro: 'Profesionala' }], rally: (n) => `Pilotakada: ${n} jarraian`,
@@ -541,7 +530,6 @@ export const TEXT = {
       win: 'Erronka gainditua!', lose: 'Erronka ez da gainditu', mejor: (n) => `Zure markarik onena: ${n}`, estrellas: (n) => `3tik ${n} izar`, otra: 'Beste saiakera bat', cont: 'Erronketara itzuli',
       metas: 'Izarrak lortzeko', unidad: { peloteo: 'jarraian', diana: 'itu', dejada: 'dejada' }, lado: { peloteo: 'Bizitzak', otro: 'Pilota' } },
     result: (a, b) => `${a} – ${b}`,
-    factsTitle: 'Ba al zenekien…?',
     est: { title: 'Estatistikak', pelotazos: 'Pilotakadak', hechos: 'Egindako tantoak', fallos: 'Hutsak', saque: 'Sakez', dejada: 'Dejadaz', aire: 'Airez', volea: 'Boleaz', rebote: 'Errebotez',
       largo: (n) => `Tantorik luzeena: ${n} pilotakada`, media: (m) => `Batez beste: ${m} tantoko`, vacio: (n) => `Hutsean jotakoak: ${n}`,
       clave: 'Une erabakigarria', mapa: 'Non jo zuen bakoitzak', frontis: 'Frontisa', rebote2: 'Errebotea',
@@ -553,16 +541,6 @@ export const TEXT = {
         : `${n}-${n} zihoazela, tanto erabakigarria ${q}rentzat izan zen: ${h} pilotakada${remate ? `, ${remate}` : ''}. Hortik aurrera ez zuen partida askatu.`,
       remontada: (q, a, b, c, d) => `${q} ${a}-${b} galtzen zihoan, eta azkenean ${c}-${d} amaitu zen partida.`,
       masLargo: (q, h, a, b) => `Tantorik luzeena: ${h} pilotakada (${a}-${b}). Irabazlea: ${q}.` },
-    facts: [
-      'Esku pilotan esku hutsez jokatzen da. Pilotariek atzamarrak tako eta esparatrapuz babesten dituzte.',
-      'Txapa frontisaren beheko metalezko banda da. Pilota hor jotzen badu, beste soinu bat ateratzen du eta tantoa galtzen da.',
-      'Kantxa 3,5 metroko koadroetan banatuta dago. Zenbakiak ez dira zoruan margotzen, ezkerreko paretan baizik: marra zuri bat eta zenbakia biribil baten barruan.',
-      'Partidetan, kantariak euskaraz kantatzen du tanteoa, adibidez: «Bost eta lau, gorriak!».',
-      'Nafarroako herri ia guztiek dute frontoia, askotan plazan, elizaren edo udaletxearen ondoan.',
-      'Dejada kolpe leuna da, frontisetik gertu hiltzen dena: ukitu batek txaparen gainean uzten du; kargatzen baduzu, gorago jotzen du eta urrunago egiten du bote. Aurkaria atzean dagoenean harritzeko balio du.',
-      'Bi paretako kolpea lehenik ezkerreko paretara doa, gero frontisera eta zeharka irteten da kantxara: oso zaila da itzultzea.',
-      'Cortada kolpe indartsua da, frontisean txapatik gertu jotzen duena: zenbat eta gutxiago kargatu, orduan eta baxuago (azkar itzultzen da, baina txapa arriskatzen duzu); guztiz kargatuta frontisaren erdian jotzen du. Kargatzen ari zaren bitartean, marka hori batek frontisean non joko duen erakusten du.',
-    ],
   },
 };
 /** (pelota/hud.js y game/townDeportes.js) La ronda de un campeonato, si es de las importantes (cuartos, semifinal o final), escrita para el rótulo grande; si no, '' */

@@ -30,6 +30,8 @@ import { miticoDe } from '../data/frontonesMiticos.js';
 import { CLUBS } from '../futbol/clubs.js';
 import { COURT, rondaGrande, tantosDe } from '../pelota/rules.js';
 import { PILOTA } from '../web/pilota.js';
+import { datoQueToca, datoVisto } from '../pelota/cultura.js';
+import { invitaPilota } from '../web/desdeHerriz.js';
 import { tomaEnlace } from '../online/enlace.js';
 import { pelotariCard } from '../ui/sportCard.js';
 import { nombreTuyo } from '../ui/pelotariFig.js';
@@ -187,48 +189,6 @@ export class PuebloDeportes {
   }
   // los pueblos del juego donde se juega el torneo de la comarca: los de la comarca y, si son pocos, los más cercanos
   comarcaVenues() { return pueblosCampeonato(this.def); }   // (data/levels.js)
-  // Partido libre en el frontón del pueblo (fuera de las misiones): contra el pelotari o el anfitrión de la misión
-  // (un solo menú o partido de pelota a la vez: mientras dura, el jugador quieto y sin los botones del pueblo debajo
-  // del menú; al acabar, todo como estaba)
-  async freePelota() {
-    const a = this.pelotari || this.missions.find(M => M.type === 'pelota')?.host;
-    if (!this.fronton || !a || this.mode !== 'play' || this.sportBusy) return;
-    this.sportBusy = true; this.player.frozen = true;
-    try {
-      const first = !this.pelotaSeen; this.pelotaSeen = true;
-      await this.say(a, first ? ['¡Aupa! ¿Echamos un partido de pelota a mano?', 'La pelota tiene que dar en el frontis por encima de la chapa, la raya roja. Ve al círculo verde y pulsa GOLPE cuando brille.']
-        : ['¿Otro partido? ¡Vamos!']);
-      a.talking = 0;
-      // partido libre o el torneo de mano de la comarca (la txapela, parte de la misión de la comarca)
-      const P = profile(), town = this.def.name.split(' /')[0], cm = this.comarca?.name || 'la comarca';
-      const ctx = { comarca: this.def.comarca, comarcaName: cm, towns: this.comarcaVenues() };
-      const you = { name: nombreTuyo(), town };
-      this.ui.hudVisible(false);
-      // (el partido libre, en el frontón que elijas: de primeras, el de la plaza, que es donde estás)
-      const S0 = this.sedes(), sel = { sedes: S0, sede: this.fronton.court.labrit ? 'labrit' : S0.libre ? 'cubierto' : 'plaza' };   // (sin pared izquierda en la plaza, de entrada el cubierto)
-      const pick = await pelotaMenu(torneo(you, ctx), town, torneo(you, ctx, false, 'parejas'), sel, torneo(you, ctx, false, 'cuatro'), EXTRA.map(k => torneo(you, ctx, false, k)), torneo(you, ctx, false, 'trinquete'));
-      if (this.disposed || pick === 'exit') return;
-      if (pick.startsWith('t:')) return await this.pelotaTorneo(a, ctx, pick.slice(2));   // (los campeonatos inventados)
-      if (pick === 'torneo') return await this.pelotaTorneo(a, ctx);
-      if (pick === 'torneoParejas') return await this.pelotaTorneo(a, ctx, 'parejas');
-      if (pick === 'torneoCuatro') return await this.pelotaTorneo(a, ctx, 'cuatro');
-      if (pick === 'torneoTrinquete') return await this.pelotaTorneo(a, ctx, 'trinquete');
-      if (pick === 'retos') return await this.pelotaRetos(a, sel);
-      if (pick === 'entrenar') return await this.pelotaEntreno(a, sel);
-      if (pick === 'frontones') return await this.pelotaFrontones(a);
-      const v = await this.venueListo(sel.sede); await this.venuePrep(v);
-      if (this.disposed) return;
-      const r = await v.play(this, a, { ...(v === this.fronton ? {} : { returnTo: this.fronton }), intro: (m) => llegaFronton(this, v, m), camara: pick === 'camara',   // (con la cámara: la pelota en casa)
-        ...(pick === 'rey' ? { rey: true, comp: isEU() ? 'Pistako erregea' : 'El rey de la pista' } : {}) });   // (el rey de la pista: pelota/reyPista.js)
-      if (this.disposed) return;   // (el pueblo se rehízo durante el partido: el fondo de los campeonatos ya es del nuevo)
-      this.sportBackdrop(false);
-      if (r.quit || r.error) return;
-      const best = (townState(profile(), this.def.id).best ||= {});
-      if (r.win) { best.pelota = (best.pelota || 0) + 1; saveProfile(); }
-      this.player.frozen = true;
-      await this.say(a, [r.win ? `¡${r.you} a ${r.cpu}! Juegas como un pelotari de verdad. Vuelve cuando quieras.` : `${r.you} a ${r.cpu}. ¡Casi! Aquí estaré para la revancha.`]);
-    } finally { if (!this.disposed) { this.sportBusy = false; this.player.frozen = false; a.talking = 0; this.sportBackdrop(false); this.ui.hudVisible(true); if (this.rt?.quality === 'low') freeVenues(); } }   // (de vuelta al pueblo, en el móvil, sin los frontones de los campeonatos)
-  }
   // Los retos del frontón (torneo.js retosMenu; pelota/game.js): eliges uno, se juega en el frontón elegido y, al
   // acabar, de vuelta a los retos con tu marca apuntada; con «Volver», al menú de pelota (o al pueblo)
   async pelotaRetos(a, sel) {
@@ -299,19 +259,12 @@ export class PuebloDeportes {
     // modelos de los pelotaris, no: si el rival es una chica, el del colorado no se usaba y ocupaba 5 MB
     if (this.rt?.quality === 'low' && this.rt.subePoco) this.rt.subePoco(this.scene, false, new Set([this.player?.obj].filter(Boolean)));
   }
-  // En el pueblo, el pelotari junto al frontón te invita al campeonato de la comarca: el que elijas (Manomanista, Parejas,
-  // Cuatro y Medio o Trinquete); si te apuntas, se va a jugarlo (main.js: solo el frontón, con su cuadro ya abierto) y, al acabar,
-  // vuelves aquí, a la puerta del frontón. En el pueblo no se juega a pelota: cada partido, en un frontón distinto
-  async invitaCampeonato() {
-    const a = this.pelotari; if (!a || this.campeonato || this.disposed) return;
-    const P = profile(), cm = this.comarca?.name || 'la comarca'; let kind = null;
-    a.say?.(2);
-    await this.say(a, [`¡Aupa${P.name ? ', ' + P.name : ''}! Se está jugando el campeonato de pelota de ${cm}.`,
-      { text: '¿Te apuntas? Cada partido, en un frontón distinto, y la final en el Labrit de Iruña; el de trinquete, en los trinquetes. ¿En cuál?', choices: ['Manomanista', 'Parejas', 'Cuatro y Medio', 'Trinquete', 'Ahora no'],
-        onChoice: (j) => { kind = ['mano', 'parejas', 'cuatro', 'trinquete'][j] || null; return kind ? [] : ['Cuando quieras, aquí estaré.']; } }]);
-    if (!kind || this.disposed) return;
+  // En el pueblo, el pelotari junto al frontón te lleva a Herri Pilota —el juego de pelota, entero— y, al salir, vuelves a la puerta del frontón (web/desdeHerriz.js).
+  // Hasta el 29 dic 2026 te apuntaba al campeonato de la pelota antigua de Herriz Herri
+  async invitaPelota() {
+    const a = this.pelotari; if (!a || this.disposed) return; a.say?.(2);
     const e = this.fronton?.entry || this.player.pos, c = this.fronton?.toWorld?.(0, 12);
-    this.onExit?.('pueblo', { pelota: this.def.id, torneo: kind, vuelta: { id: this.def.id, x: e.x, z: e.z, h: c ? Math.atan2(c.x - e.x, c.z - e.z) : this.player.heading } });
+    await invitaPilota(this, a, ['¡Aupa! ¿Un partido de pelota a mano?'], { id: this.def.id, x: e.x, z: e.z, h: c ? Math.atan2(c.x - e.x, c.z - e.z) : this.player.heading });
   }
   async sportOnly(o = {}) {
     this.sportMode = true; this.sportBusy = true; this.ui.hudVisible(false);
@@ -327,8 +280,7 @@ export class PuebloDeportes {
       const ctx = { comarca: this.def.comarca, comarcaName: cm, towns: this.comarcaVenues() };
       // (el frontón cubierto ya no se monta ni se compila antes de enseñar el menú: se hace antes del partido, venuePrep, como
       // lo demás del frontón. El menú esperaba a esto; el autor, el 19 de noviembre de 2026: «tarda muchísimo»)
-      // (desde el pueblo, apuntado por el pelotari: derecho al cuadro del campeonato elegido; al salir, de vuelta al pueblo)
-      if (o.torneo) { this.vuelta = o.vuelta || null; await this.pelotaTorneo(a, ctx, o.torneo); return; }
+      if (o.torneo) { await this.pelotaTorneo(a, ctx, o.torneo); return; }
       // (se perdió la imagen jugando un campeonato —el móvil, sin memoria— y se ha vuelto a montar todo: al mismo campeonato, con la ronda por jugar; src/main.js)
       if (o.seguir) { setTimeout(() => { if (!this.disposed) this.ui.toast?.(isEU() ? 'Irudia galdu da une batez. Partida berriro hasiko da.' : 'La imagen se ha perdido un momento. El partido vuelve a empezar.', 'pelota', 4200); }, 900);
         if (o.seguir === 'circuito') await this.pelotaCircuito(a, ctx); else await this.pelotaTorneo(a, ctx, o.seguir); if (this.disposed) return; }
@@ -418,6 +370,8 @@ export class PuebloDeportes {
     const compRonda = (c) => { const L = String(c || '').replace(/[<>&"]/g, '').split(/\s+·\s+/).filter(Boolean), r = rondaGrande(L[L.length - 1], isEU());
       return r ? `<small>${L.slice(0, -1).join(' · ')}</small><strong class="sb-ronda">${r}</strong>` : L.length ? `<small>${L.join(' · ')}</small>` : ''; };
     if (nombre === false) { document.querySelector('.sport-bg')?.classList.remove('prep'); return; }
+    // (UN DATO DE LA PELOTA mientras se espera —29 dic 2026; pelota/cultura.js—: solo en Herri Pilota. Si la espera es tan corta que no da tiempo a leerlo, no cuenta como visto)
+    const dt = PILOTA ? datoQueToca(isEU() ? 'eu' : 'es') : null;
     this.sportBackdrop(true, true);
     const el = document.querySelector('.sport-bg'); if (!el) return;
     let m = el.querySelector('.sb-prep'); if (!m) { m = document.createElement('div'); m.className = 'sb-prep'; m.setAttribute('role', 'status'); el.appendChild(m); }
@@ -439,8 +393,9 @@ export class PuebloDeportes {
     m.innerHTML = `<div class="sb-cara"><div class="sb-lado azul" data-notr>${carta(iz, 'azul')}<em>${esc(String(iz?.name || nombreTuyo()).split(/[,·]/)[0].trim())}</em></div>
       <div class="sb-vs">${compRonda(cara?.comp)}<b>VS</b>${n ? `<span class="sb-fr"><i>${eu ? 'Frontoia' : 'Frontón'}</i><span data-notr>${n}</span></span>` : ''}</div>
       <div class="sb-lado rojo" data-notr>${carta(de, 'rojo')}<em>${cara?.rival?.amigo ? esc(String(de.name).split(/[,·]/)[0].trim()) : eu ? 'Aurkaria' : 'Rival'}</em></div></div>
-      <div class="sb-carga"><span>${eu ? 'Frontoia prestatzen…' : 'Preparando el frontón…'}</span><i><em></em></i></div>`;
-    el.classList.add('prep');
+      ${dt ? `<p class="sb-dato" data-notr><b>${dt.tit}</b> ${esc(dt.texto)}</p>` : ''}<div class="sb-carga"><span>${eu ? 'Frontoia prestatzen…' : 'Preparando el frontón…'}</span><i><em></em></i></div>`;
+    m.classList.toggle('con-dato', !!dt); el.classList.add('prep');
+    if (dt) { const t0 = performance.now(), ob = new MutationObserver(() => { if (el.classList.contains('prep') && el.isConnected) return; ob.disconnect(); datoVisto(dt.id, (performance.now() - t0) / 1000); }); ob.observe(el, { attributes: true, attributeFilter: ['class'] }); }
     // (que se pinte antes de ponerse a montar, que eso tiene el hilo ocupado un rato; las entradas y la barra son
     // transformaciones, que siguen moviéndose aunque el hilo esté ocupado)
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));

@@ -77,7 +77,7 @@ export class PuebloCharla {
     if (a.cuento) return this.kontalariTalk(a);
     // vecinos sin misión (pelotari, entrenador, puestos): lo suyo, o un saludo; nunca un diálogo de misión vacío
     if (!a.mission) {
-      if (a === this.pelotari) return this.campeonato ? this.freePelota() : this.invitaCampeonato();
+      if (a === this.pelotari) return this.invitaPelota();
       if (a === this.coach) return this.playFutbol();
       if (a === this.futsalCoach) return this.playFutsal();
       if (a.shop) return this.tienda.open();
@@ -227,22 +227,6 @@ export class PuebloCharla {
         const r = await simonGame(this.ui, { title: M.title, icon: M.icon, rounds: 4, labels: m.kind === 'angel' ? ['Cuerda', 'Alas', 'Bajar', 'Saludo'] : null });
         if (r.win) { await S(['¡Precioso! Así se mantiene viva la tradición.']); await this.explain(TRADICIONES[m.title], m.title, 'then', lam); await this.complete(M, { card: M.title, cardText: m.text }); }
         else await S(['No pasa nada, inténtalo otra vez cuando quieras.']);
-        return;
-      }
-      case 'pelota': {
-        if (!this.fronton) { await S(['Hoy el frontón está cerrado. ¡Vuelve otro día!']); return; }
-        if (M.step === 0) {
-          await S([...(m.story || []), m.text || '',
-            'Así se juega: la pelota tiene que dar en el frontis por encima de la chapa, la raya roja. La puedes devolver de aire o después de un bote.',
-            'Ve al círculo verde y pulsa GOLPE cuando la pelota brille. ¡El primero que llegue a 5 tantos gana!'].filter(Boolean));
-          M.step = 1;
-        } else await S(['¿La revancha? ¡Vamos al frontón!']);
-        a.talking = 0; this.player.frozen = false;
-        this.sportBusy = true; let r;
-        try { r = await this.fronton.play(this, a); } finally { this.sportBusy = false; }
-        if (this.disposed || r.quit) return;   // (si se deja a medias, sin «¡Casi!» de un partido que no se ha jugado)
-        if (r.win) { await S([`¡${r.you} a ${r.cpu}! Juegas como un pelotari de verdad.`]); await this.complete(M, { card: M.title, cardText: m.text }); }
-        else await S([`${r.you} a ${r.cpu}. ¡Casi! Háblame otra vez para jugar la revancha.`]);
         return;
       }
       case 'summit': {

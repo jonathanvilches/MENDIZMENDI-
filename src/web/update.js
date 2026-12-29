@@ -26,7 +26,7 @@ const inMenu = () => { if (enJuego() || document.querySelector('.champ, .dia, .p
 // pelota se convertía en la de los pueblos al ponerse al día o al atascarse una carga)
 /** La dirección de la página de inicio de esta app, pedida de nuevo (con ?v=…, sin copias guardadas). En la app de las tiendas,
  *  su única página, index.html (tiendas/LEEME.md) */
-export const paginaNueva = () => { const v = `v=${Date.now()}`; if (typeof __TIENDA__ !== 'undefined' && __TIENDA__) return `./index.html?${v}`; if (window.__PILOTA__) return `./herri-pilota/?${v}`; if (/\/herriz-herri\//.test(location.pathname)) return `./herriz-herri/?${v}`;  return /[?&]app=pilota\b/.test(location.search) ? `./?app=pilota&${v}` : `./?${v}`; };
+export const paginaNueva = () => { const v = `v=${Date.now()}`; if (typeof __TIENDA__ !== 'undefined' && __TIENDA__) return `./index.html?${v}`; if (window.__PILOTA__) return window.__DESDE_HERRIZ__ ? `./herriz-herri/pilota/?${v}` : `./herri-pilota/?${v}`; if (/\/herriz-herri\//.test(location.pathname)) return `./herriz-herri/?${v}`;  return /[?&]app=pilota\b/.test(location.search) ? `./?app=pilota&${v}` : `./?${v}`; };
 // (cada recarga sola, apuntada —cuándo y por qué—: Ajustes la enseña como «Última recarga sola», para saber si una recarga fue esto o un
 // cierre del iPhone; el autor, 21 dic 2026: «Se me ha recargado 2 veces al entrar»)
 export function apuntaRecarga(motivo) { try { const L = JSON.parse(localStorage.getItem(clave('recargas')) || '[]'); L.push({ cuando: new Date().toISOString(), motivo, de: mine() || '', a: pub || '' }); localStorage.setItem(clave('recargas'), JSON.stringify(L.slice(-6))); } catch (e) { /* sin almacenamiento */ } }

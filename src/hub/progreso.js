@@ -15,10 +15,9 @@ import { stampImg } from '../assets.js';
 import { iconSVG } from '../ui/icons.js';
 import { avatarPortrait } from '../ui/portraits.js';
 import { profile, levelOf, rankOf, comarcaProgress, comarcaTowns, navarraProgress, BADGES, checkBadges } from '../game/profile.js';
-import { tuPelotari, tusCualidades, CUALIDADES } from '../game/pelotariProgreso.js';
+import { cualidadesDe, CUALIDADES, nivelDe } from '../game/pelotariProgreso.js';
+import { resumenPilota } from '../web/desdeHerriz.js';
 import { esc } from '../util/html.js';
-import { rankingPelota } from '../game/rankingPelota.js';
-import { nombreTuyo } from '../ui/pelotariFig.js';
 import { reducido } from '../ui/motion.js';
 import { clave } from '../util/clave.js';
 
@@ -60,7 +59,7 @@ function esfera(aros, centro, id) {
     <div class="pg-cen"><b data-cuenta>${centro}</b></div></div>`;
 }
 const dato = (c, t, v, de) => `<li style="--c:${c}"><i></i><span>${t}</span><b data-cuenta>${v}${de != null ? `<em>/${de}</em>` : ''}</b></li>`;
-const modulo = (cls, kicker, chip, titulo, cuerpo, ir) => `<article class="pg-mod ${cls}"${ir ? ` data-go="${ir}" role="button" tabindex="0"` : ''}>
+const modulo = (cls, kicker, chip, titulo, cuerpo, ir) => `<article class="pg-mod ${cls}"${ir ? ` ${/=/.test(ir) ? ir : `data-go="${ir}"`} role="button" tabindex="0"` : ''}>
     <header><small class="pg-k">${kicker}</small>${chip ? `<span class="pg-chip">${chip}</span>` : ''}</header><h3>${titulo}</h3>${cuerpo}</article>`;
 
 const C1 = 'url(#pgG{id})', C2 = '#7f8cff', C3 = '#3fd6c4', C4 = '#ffc457';
@@ -70,16 +69,17 @@ export function progresoHTML(cabeza) {
   const p = profile(), L = levelOf(p.xp), N = navarraProgress(p), CC = COMARCAS.filter(c => comarcaTowns(c.id).length);
   const PR = CC.map(c => ({ c, r: comarcaProgress(p, c.id) })), md = PR.reduce((a, x) => a + x.r.done, 0), mt = PR.reduce((a, x) => a + x.r.total, 0);
   checkBadges();
-  const P = tuPelotari(), Q = tusCualidades(), qm = CUALIDADES.reduce((a, k) => a + Q[k], 0) / CUALIDADES.length;
+  const HP = resumenPilota() || { nivel: nivelDe(0), partidos: 0, ganados: 0, txapelas: p.txapelas || 0, pts: {} }, P = { ...HP.nivel, partidos: HP.partidos, ganados: HP.ganados }, Q = cualidadesDe(HP.pts),   // (la pelota: cómo vas en Herri Pilota; web/desdeHerriz.js)
+     qm = CUALIDADES.reduce((a, k) => a + Q[k], 0) / CUALIDADES.length;
   const F = (() => { try { return { played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, ...(lee(clave('futbol-v1'), {}) || {}) }; } catch (e) { return { played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0 }; } })();
-  const LG = tuLiga(), RK = rankingPelota(nombreTuyo());
+  const LG = tuLiga();
   const navPct = Math.round(pc(N.stamps, N.towns) * 100);
   const col = (s, id) => s.replace('{id}', id);
 
   const explorador = modulo('pg-m-exp', 'Explorador', `Nivel ${L.lv}`, esc(rankOf(L.lv)),
     `<div class="pg-cuerpo">${esfera([{ f: pc(N.stamps, N.towns), c: col(C1, 'e') }, { f: pc(md, mt), c: C2 }, { f: pc(L.cur, L.need), c: C3 }], navPct + '<em>%</em>', 'e')}
       <ul class="pg-ley">${dato(col(verdeDe('#ff7ac8'), ''), 'Sellos de pueblo', N.stamps, N.towns)}${dato(C2, 'Misiones', md, mt)}${dato(C3, 'Experiencia', L.cur, L.need)}${dato(C4, 'Comarcas', N.comarcas, N.comarcasTotal)}</ul></div>`, 'passport');
-  const pelotari = modulo('pg-m-pel', 'Pelotari', `Nivel ${P.n}`, P.partidos ? `${P.ganados} ${P.ganados === 1 ? 'partido ganado' : 'partidos ganados'}` : 'Aún sin partidos',
+  const pelotari = modulo('pg-m-pel', 'Herri Pilota', `Nivel ${P.n}`, P.partidos ? `${P.ganados} ${P.ganados === 1 ? 'partido ganado' : 'partidos ganados'}` : 'Aún sin partidos',
     `<div class="pg-cuerpo">${esfera([{ f: pc(P.en, P.falta), c: col(C1, 'p') }, { f: pc(P.ganados, P.partidos), c: C2 }, { f: pc(qm - 3, 2), c: C3 }], P.n, 'p')}
       <ul class="pg-ley pg-q">${CUALIDADES.map((k, i) => `<li style="--c:${[EN_VERDE ? '#ffb896' : '#ff7ac8', C2, C3, C4][i]}"><span>${{ fuerza: 'Fuerza', velocidad: 'Velocidad', agilidad: 'Agilidad', precision: 'Precisión' }[k]}</span><b data-cuenta>${Math.round(40 + (Q[k] - 1) * 14.75)}</b><u><i style="--f:${pc(Q[k] - 1, 4).toFixed(3)}"></i></u></li>`).join('')}</ul></div>`, 'sports');
   const futbol = modulo('pg-m-fut', 'Fútbol', LG ? esc(CLUBS[LG.S.club]?.name || '') : (F.played ? 'Amistosos' : 'Sin club'), LG ? `${LG.pos}.º en la liga` : F.played ? `${F.played} ${F.played === 1 ? 'partido' : 'partidos'}` : 'Elige tu club',
@@ -90,24 +90,16 @@ export function progresoHTML(cabeza) {
   const liga = LG ? `<ol class="pg-tabla">${LG.tabla.slice(0, 6).map((r, i) => `<li class="${r.id === LG.S.club ? 'tu' : ''}"><b>${i + 1}</b><span>${esc(CLUBS[r.id]?.name || r.id)}</span><small>${r.pj} PJ</small><em data-cuenta>${r.pts}</em></li>`).join('')}
       ${LG.pos > 6 ? `<li class="tu"><b>${LG.pos}</b><span>${esc(CLUBS[LG.S.club]?.name || '')}</span><small>${LG.tabla[LG.pos - 1].pj} PJ</small><em>${LG.tabla[LG.pos - 1].pts}</em></li>` : ''}</ol>`
     : `<p class="pg-vacio">${I('balon', 26)}<span>Elige tu club en Torneos y juega la liga: aquí verás la clasificación.</span></p>`;
-  // (cada fila: el puesto, el pelotari, ganados-perdidos y sus puntos; el que va de ti, siempre, aunque no esté entre los seis)
-  const tablaRK = ({ lista, pos }, id, oculta) => { const top = lista.slice(0, 6), yo = pos > 6 ? lista[pos - 1] : null, li = (r, n) => `<li class="${r.you ? 'tu' : ''}"><b>${n}</b><span>${esc(r.name)}</span><small>${r.g}-${r.p}</small><em data-cuenta>${r.pts}</em></li>`;
-    return `<ol class="pg-tabla" data-rk="${id}" data-n="${lista.length}"${oculta ? ' hidden' : ''}>${top.map((r, i) => li(r, i + 1)).join('')}${yo ? li(yo, pos) : ''}</ol>`; };
-  const pestanas = RK.comps.length > 1 ? `<div class="pg-rkf" role="tablist">${[['todos', 'Todos'], ...RK.comps.map((c) => [c.k, c.name])].map(([k, n], i) => `<button type="button" role="tab" data-rkf="${k}" aria-selected="${!i}">${esc(n)}</button>`).join('')}</div>` : '';
-  const pelota = RK.lista.length ? pestanas + tablaRK(RK, 'todos', false) + (RK.comps.length > 1 ? RK.comps.map((c) => tablaRK(c, c.k, true)).join('') : '')
-    : `<p class="pg-vacio">${I('pelota', 26)}<span>Juega un campeonato de pelota: los pelotaris contra los que juegues entrarán en el ranking.</span></p>`;
-
   const anilloC = (f) => { const L2 = 2 * Math.PI * 15; return `<svg class="pg-mini" viewBox="0 0 40 40" aria-hidden="true"><circle class="pg-pista" cx="20" cy="20" r="15"/><circle class="pg-aro" cx="20" cy="20" r="15" transform="rotate(-90 20 20)" style="--L:${L2.toFixed(2)};--off:${(L2 * (1 - f)).toFixed(2)};--i:0;stroke:#ff7ac8"/></svg>`; };
 
   return `${cabeza('Tu partida · Panel de control', 'medal', 'Tu progreso')}
     <div class="pg-panel">
       <section class="pg-yo"><span class="pg-av" style="--xp:${pc(L.cur, L.need).toFixed(3)}"><img src="${avatarPortrait(p.avatar)}" alt=""></span>
         <div><small class="pg-k">Tu partida</small><b>${esc(p.name || 'Aventurero')}</b><small class="pg-r">${esc(rankOf(L.lv))} · nivel ${L.lv}</small></div>
-        <ul class="pg-sum"><li><b data-cuenta>${p.badges.length}</b><small>Insignias</small></li><li><b data-cuenta>${(p.cards || []).length}</b><small>Descubiertas</small></li><li><b data-cuenta>${RK.txapelas || p.txapelas || 0}</b><small>${(RK.txapelas || p.txapelas || 0) === 1 ? 'Txapela' : 'Txapelas'}</small></li><li><b data-cuenta>${navPct}%</b><small>Navarra</small></li></ul></section>
+        <ul class="pg-sum"><li><b data-cuenta>${p.badges.length}</b><small>Insignias</small></li><li><b data-cuenta>${(p.cards || []).length}</b><small>Descubiertas</small></li><li><b data-cuenta>${HP.txapelas}</b><small>${HP.txapelas === 1 ? 'Txapela' : 'Txapelas'}</small></li><li><b data-cuenta>${navPct}%</b><small>Navarra</small></li></ul></section>
       <section class="pg-mods">${explorador}${pelotari}${futbol}</section>
       <section class="pg-rank">
         <article class="pg-mod pg-r-lg"><header><small class="pg-k">Clasificación</small><span class="pg-chip">${LG ? `Temporada ${LG.S.year || 1}` : 'Liga'}</span></header><h3>${LG ? esc(CLUBS[LG.S.club]?.name || 'Tu liga') : 'Liga de fútbol'}</h3>${liga}</article>
-        <article class="pg-mod pg-r-pl"><header><small class="pg-k">Ranking</small><span class="pg-chip">Puntos</span></header><h3 data-rkh>${RK.pos ? `Puesto ${RK.pos}.º de ${RK.lista.length}` : 'Pelotaris'}</h3>${pelota}</article>
       </section>
       <h2 class="pg-h">${I('map', 22)} Comarcas</h2>
       <section class="pg-com">${PR.map(({ c, r }) => { const hecha = r.towns && r.stamps >= r.towns, f = pc(r.done + r.stamps, r.total + r.towns);
@@ -119,15 +111,6 @@ export function progresoHTML(cabeza) {
 /** Pone en marcha las animaciones del panel ya pintado: los anillos se llenan, uno detrás de otro. */
 export function progresoVivo(raiz) {
   const pan = raiz?.querySelector('.pg-panel'); if (!pan) return;
-  // (las pestañas del ranking: cada competición con su tabla y tu puesto en ella)
-  const rk = pan.querySelector('.pg-r-pl'), h = rk?.querySelector('[data-rkh]');
-  rk?.querySelector('.pg-rkf')?.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-rkf]'); if (!b) return;
-    rk.querySelectorAll('[data-rkf]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
-    rk.querySelectorAll('[data-rk]').forEach((ol) => { ol.hidden = ol.dataset.rk !== b.dataset.rkf; });
-    const ol = rk.querySelector(`[data-rk="${b.dataset.rkf}"]`), tu = ol?.querySelector('.tu b')?.textContent;
-    if (h && ol) h.textContent = tu ? `Puesto ${tu}.º de ${ol.dataset.n}` : 'Pelotaris';
-  });
   if (reducido()) { pan.classList.add('vivo', 'quieto'); return; }
   requestAnimationFrame(() => requestAnimationFrame(() => pan.classList.add('vivo')));
 }

@@ -1076,7 +1076,7 @@ function placaCharla(B) {
 // algún momento en el que no se está jugando, alguna pausa». vivo(): si se está jugando —el saque o el tanto—. Si llega en
 // pleno juego, espera a la pausa siguiente (si en 12 s no la hay, no sale); y si estando a la vista empieza el saque, se va)
 export function burbujaBotillero(B, texto, vivo = () => false) {
-  if (vivo()) { const t1 = performance.now(), esp = setInterval(() => { if (!vivo()) { clearInterval(esp); burbujaBotillero(B, texto, vivo); } else if (performance.now() - t1 > 12000) clearInterval(esp); }, 200); return; }
+  if (vivo()) return;
   // (COMO LOS RÓTULOS DEL PARTIDO, Y PEQUEÑA —23 dic 2026; el autor: «La burbuja de texto es demasiado grande y no va con el diseño actual»—: era una tarjeta
   // redondeada, con degradado, un retrato redondo de 46 px y letra de 14; ahora, la misma placa oscura de borde fino de los comentarios —pelota/hud.js,
   // .pel-com—, el nombre en versalitas y el texto a 13 px, y más estrecha —340 px como mucho, antes 440—)
@@ -2471,10 +2471,10 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
           G.ui.dialog(e.lineas.map(({ tit, texto }) => ({ who: `${B.nombre} · ${isEU() ? e.quien : B.girl ? 'Tu botillera' : e.quien}`, img, icon: 'talk', tit, text: texto }))).then(fin, fin);
           if (!globalThis.__charlaVieja) placaCharla(B); }   // (la ventana ya está puesta: se viste con la placa del botillero)
         if (e.type === 'botilleroFin' && document.querySelector('#dialog.bot')) G.ui?._dlgCleanup?.();   // (el descanso ha acabado por otro lado: su ventana, con él)
-        if (e.type === 'botilleroDice') try { const vivo = () => { const g = match?.game; return !match?.active || !g || g.phase === 'rally' || g.phase === 'servePrep' || !!match.desc; }, dice = () => burbujaBotillero(botilleroTuyo(), e.texto, vivo);
+        if (e.type === 'botilleroDice') try { const vivo = () => { const g = match?.game; return !match?.active || !g || g.phase === 'rally' || g.phase === 'servePrep' || !!match.desc; };
           // (SIN PARAR EL JUEGO —22 dic 2026; el autor: «no quiero que hagas esa parada para hablar con el botillero. Solo habla con el botillero cuando
           // pedimos el descanso»—: antes se levantaba, iba hasta la raya y tu pelotari se desviaba a escucharle; ahora, su burbuja y nada más)
-          dice(); } catch (er) { console.warn('botillero', er); } },
+          burbujaBotillero(botilleroTuyo(), e.texto, vivo); } catch (er) { console.warn('botillero', er); } },
     }); } catch (e) { console.warn('frontón', e); apunta('frontón', e); done({ win: false, error: true }); return; }   // (si no se monta, de vuelta al pueblo)
     // (el juez del 4 le pasa la pelota al que va a sacar, como en la tele: dónde tiene la mano y su gesto de lanzarla por
     // debajo hacia él; match.js, pelotaDelJuez. 6 dic 2026)

@@ -1,6 +1,7 @@
 // Frontón en 3D (compatible con three.js r128 y posteriores: THREE se recibe como parámetro).
 // Origen del grupo: suelo, centro del frontis. La cancha crece hacia +z; la pared izquierda en x = −W/2.
 import { verdeDe } from '../ui/temaVerde.js';   // (el color que toca: en Herri Pilota, el verde de cada morado; ui/temaVerde.js)
+import { pintaMarcador } from './marcadorPared.js';
 import { COURT, CUATRO } from './rules.js';
 import { PILOTA } from '../web/pilota.js';
 import { TRINQ } from './physics.js';
@@ -2127,84 +2128,11 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     for (let i = 1; i <= 3; i++) { const z = LR * i / 3, p = new T.Mesh(new T.BoxGeometry(0.12, hl + 0.5, 0.12), steel); p.position.set(-W / 2 - 0.3, C.LEFT_H + 0.2 + (hl + 0.5) / 2 - 0.25, z); g.add(p); }
     { const t = new T.Mesh(new T.BoxGeometry(0.07, 0.07, LR), steel); t.position.set(-W / 2 - 0.3, C.LEFT_H + 0.2 + hl, LR / 2); g.add(t); }
   }
-  /** El marcador del Labrit: los dos nombres con su color y los tantos. */
+  /** El tanteo en la pared: los azules (you, a) y los colorados (rival, b). La pantalla de la pared derecha, solo en el Labrit; el del frontis, en todos (marcadorPared.js) */
   setScore(you, rival, a, b) {
-    // (la pantalla de la pared derecha, solo en el Labrit; el grande del frontis, en todos)
-    const c = this.scoreCanvas?.getContext('2d');
-    if (c) {
-    c.fillStyle = '#101418'; c.fillRect(0, 0, 512, 256);
-    const row = (y, name, n, col) => { c.fillStyle = col; c.fillRect(14, y, 18, 92); c.fillStyle = '#f2f2ea'; c.font = '900 50px "Lilita One", Nunito, Arial, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle';
-      let t = String(name || '').toUpperCase(); while (t.length > 3 && c.measureText(t).width > 340) t = t.slice(0, -1); c.fillText(t, 46, y + 48);
-      c.fillStyle = '#ffd23c'; c.font = '900 76px "Lilita One", Nunito, Arial, sans-serif'; c.textAlign = 'right'; c.fillText(String(n), 496, y + 50); };
-    row(22, you, a, '#2f6fd0'); row(138, rival, b, '#d03a2f');
-    this.scoreTex.needsUpdate = true;
-    }
-    // y el de la derecha del frontis: dos filas, azules arriba y colorados abajo, el nombre a la izquierda y los tantos a
-    // la derecha, grandes, sobre el morado del juego
-    const d = this.bigCanvas?.getContext('2d'); if (!d) return;
-    const W2 = 512, H2 = 288, fila = (y, col, name, n) => {
-      d.fillStyle = col; d.fillRect(12, y, 16, 120);
-      d.fillStyle = '#ffffff'; d.font = '400 58px "MZ Display", "Lilita One", Nunito, Arial, sans-serif'; d.textBaseline = 'middle'; d.textAlign = 'left';
-      let t = String(name || '').toUpperCase(); while (t.length > 3 && d.measureText(t).width > 300) t = t.slice(0, -1); d.fillText(t, 44, y + 62);
-      d.fillStyle = col === '#4b3cff' ? '#b9b2ff' : verdeDe('#ff9fcd'); d.font = '400 104px "MZ Display", "Lilita One", Nunito, Arial, sans-serif'; d.textAlign = 'right'; d.fillText(String(n), W2 - 22, y + 66);
-    };
-    // (el de los míticos con marcador de leds, el negro de cifras rojas del Ogueta: sala.marcador = 'led')
-    if (this.marcadorEstilo === 'led') {
-      d.fillStyle = '#060606'; d.fillRect(0, 0, W2, H2); d.strokeStyle = '#2a2a2a'; d.lineWidth = 10; d.strokeRect(5, 5, W2 - 10, H2 - 10);
-      // (las cifras, de siete segmentos, con los apagados que se adivinan, como las de verdad; el nombre, en matriz de puntos)
-      const lc = this.mitico?.ledColor || '#ff3a1a';
-      const seg7 = (x, y, w, h, dig) => { const S = { 0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg', 6: 'acdefg', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' }[dig] || '', t = w * 0.17, m = t * 0.5;
-        const P = { a: [x + m, y, w - 2 * m, t], b: [x + w - t, y + m, t, h / 2 - m], c: [x + w - t, y + h / 2, t, h / 2 - m], d: [x + m, y + h - t, w - 2 * m, t], e: [x, y + h / 2, t, h / 2 - m], f: [x, y + m, t, h / 2 - m], g: [x + m, y + h / 2 - t / 2, w - 2 * m, t] };
-        for (const [k, [sx, sy, sw, sh]] of Object.entries(P)) { const on = S.includes(k); d.shadowBlur = on ? 14 : 0; d.shadowColor = lc; d.globalAlpha = on ? 1 : 0.09; d.fillStyle = lc; d.fillRect(sx, sy, sw, sh); }
-        d.globalAlpha = 1; d.shadowBlur = 0; };
-      const led = (y, col, name, n) => { d.fillStyle = col; d.fillRect(20, y + 30, 14, 64);
-        d.fillStyle = '#e8e4da'; d.font = '700 44px "Courier New", monospace'; d.textBaseline = 'middle'; d.textAlign = 'left';
-        let t = String(name || '').toUpperCase(); while (t.length > 3 && d.measureText(t).width > 250) t = t.slice(0, -1); d.fillText(t, 50, y + 62);
-        d.fillStyle = 'rgba(0,0,0,.55)'; for (let yy = y + 36; yy < y + 92; yy += 4) d.fillRect(50, yy, 260, 1.5);   // (la rejilla de la matriz de puntos)
-        const s2 = String(Math.min(99, n)).padStart(2, '0'); seg7(W2 - 190, y + 18, 70, 104, s2[0]); seg7(W2 - 104, y + 18, 70, 104, s2[1]); };
-      led(10, '#2f6fd0', you, a); led(H2 / 2 + 6, '#d03a2f', rival, b);
-      this.bigTex.needsUpdate = true; return;
-    }
-    // (el de pantalla, la tele de Astelena debajo del pelotari pintado: oscura, con el tanteo como en las retransmisiones;
-    // sala.marcador = 'tv')
-    if (this.marcadorEstilo === 'tv') {
-      d.fillStyle = '#0a0c10'; d.fillRect(0, 0, W2, H2); const gr = d.createLinearGradient(0, 0, 0, H2); gr.addColorStop(0, '#1d2a44'); gr.addColorStop(1, '#0b1220'); d.fillStyle = gr; d.fillRect(10, 10, W2 - 20, H2 - 20);
-      const tv = (y, col, name, n) => { d.fillStyle = col; d.fillRect(26, y, 18, 100); d.fillStyle = 'rgba(255,255,255,.08)'; d.fillRect(44, y, W2 - 70, 100);
-        d.fillStyle = '#ffffff'; d.font = '700 50px "MZ Cond", "Arial Narrow", Arial, sans-serif'; d.textBaseline = 'middle'; d.textAlign = 'left';
-        let t = String(name || '').toUpperCase(); while (t.length > 3 && d.measureText(t).width > 290) t = t.slice(0, -1); d.fillText(t, 62, y + 52);
-        d.fillStyle = col; d.fillRect(W2 - 136, y, 110, 100); d.fillStyle = '#ffffff'; d.font = '800 84px "MZ Cond", "Arial Narrow", Arial, sans-serif'; d.textAlign = 'center'; d.fillText(String(n), W2 - 81, y + 54); };
-      tv(28, '#2f6fd0', you, a); tv(H2 / 2 + 16, '#d03a2f', rival, b);
-      this.bigTex.needsUpdate = true; return;
-    }
-    // (el de los frontones de pueblo del Baztan, como el de Arraioz de su foto: blanco, con el nombre del pueblo arriba y los
-    // de casa, ETXEKOA, y los de fuera, KANPOKOA, cada uno con sus tantos; marcador 'etxekoa')
-    if (this.marcadorEstilo === 'etxekoa') {
-      d.fillStyle = '#f4f3ef'; d.fillRect(0, 0, W2, H2); d.strokeStyle = '#2a3b6e'; d.lineWidth = 10; d.strokeRect(5, 5, W2 - 10, H2 - 10);
-      d.fillStyle = '#2a3b6e'; d.fillRect(5, 5, W2 - 10, 62); d.fillStyle = '#ffffff'; d.font = '800 44px "MZ Cond", "Arial Narrow", Arial, sans-serif'; d.textAlign = 'center'; d.textBaseline = 'middle'; d.fillText(this.marcadorTitulo || '', W2 / 2, 38);
-      for (const [i, lab, col, name, n] of [[0, 'ETXEKOA', '#c8322c', you, a], [1, 'KANPOKOA', '#2f5fb5', rival, b]]) { const cx = W2 / 4 + i * W2 / 2;
-        d.fillStyle = col; d.font = '800 30px "MZ Cond", "Arial Narrow", Arial, sans-serif'; d.fillText(lab, cx, 92);
-        d.fillStyle = '#1b1d22'; d.fillRect(cx - 80, 112, 160, 120); d.fillStyle = '#ffffff'; d.font = '800 96px "MZ Cond", "Arial Narrow", Arial, sans-serif'; d.fillText(String(n), cx, 176);
-        d.fillStyle = '#3a3d44'; d.font = '700 26px "MZ Cond", "Arial Narrow", Arial, sans-serif'; let t = String(name || '').toUpperCase(); while (t.length > 3 && d.measureText(t).width > 220) t = t.slice(0, -1); d.fillText(t, cx, 258); }
-      d.fillStyle = '#2a3b6e'; d.fillRect(W2 / 2 - 2, 76, 4, H2 - 90);
-      this.bigTex.needsUpdate = true; return;
-    }
-    // (el de tablilla de los frontones antiguos, el Beti Jai: negro, con su marco de madera y los nombres y los tantos
-    // pintados en blanco, de letra de rótulo; sala.marcador = 'tabla')
-    if (this.marcadorEstilo === 'tabla') {
-      d.fillStyle = '#6b4126'; d.fillRect(0, 0, W2, H2); d.fillStyle = '#16191a'; d.fillRect(14, 14, W2 - 28, H2 - 28);
-      d.fillStyle = 'rgba(255,255,255,.05)'; for (let i = 0; i < 40; i++) d.fillRect(14 + (i * 97) % (W2 - 40), 14 + (i * 53) % (H2 - 40), 20 + (i * 31) % 60, 2);   // (el polvo de tiza, siempre igual)
-      d.fillStyle = '#c9b48a'; d.fillRect(14, H2 / 2 - 2, W2 - 28, 4);
-      const tab = (y, col, name, n) => { d.fillStyle = col; d.beginPath(); d.arc(44, y + 62, 13, 0, Math.PI * 2); d.fill();
-        d.fillStyle = '#f2ede0'; d.font = '700 52px Georgia, "Times New Roman", serif'; d.textBaseline = 'middle'; d.textAlign = 'left';
-        let t = String(name || '').toUpperCase(); while (t.length > 3 && d.measureText(t).width > 290) t = t.slice(0, -1); d.fillText(t, 70, y + 64);
-        d.font = '700 110px Georgia, "Times New Roman", serif'; d.textAlign = 'right'; d.fillText(String(n), W2 - 34, y + 68); };
-      tab(12, '#3f78d8', you, a); tab(H2 / 2 + 4, '#d8402f', rival, b);
-      this.bigTex.needsUpdate = true; return;
-    }
-    d.fillStyle = verdeDe('#0b0618'); d.fillRect(0, 0, W2, H2); d.fillStyle = verdeDe('#1c1238'); d.fillRect(0, H2 / 2 - 2, W2, 4);
-    fila(14, '#4b3cff', you, a); fila(H2 / 2 + 10, verdeDe('#e8247c'), rival, b);
-    d.strokeStyle = verdeDe('#ff2bd6'); d.lineWidth = 6; d.strokeRect(3, 3, W2 - 6, H2 - 6);
-    this.bigTex.needsUpdate = true;
+    const lados = [{ nombre: you, tantos: a }, { nombre: rival, tantos: b }];
+    if (this.scoreCanvas) { pintaMarcador(this.scoreCanvas, 'labrit', lados); this.scoreTex.needsUpdate = true; }
+    if (this.bigCanvas) { pintaMarcador(this.bigCanvas, this.marcadorEstilo, lados, { led: this.mitico?.ledColor, titulo: this.marcadorTitulo }); this.bigTex.needsUpdate = true; }
   }
   // focos: proyectores sobre la pared izquierda y en torres junto a la grada (con cubierta, colgados de ella). De día
   // son hierro gris; de noche (setLights) la cara se enciende blanca con su halo. La luz de la cancha la ponen el cielo

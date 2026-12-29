@@ -235,6 +235,12 @@ ${splashLinks()}
     // aparte. La página es la misma, con <base href="../"> para que todo lo demás se cargue de donde siempre)
     mkdirSync(`${dir}/herri-pilota`, { recursive: true });
     writeFileSync(`${dir}/herri-pilota/index.html`, h.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="../">').replace('./manifest-pilota.webmanifest', './herri-pilota/manifest.webmanifest'));
+    // (Y DENTRO DE HERRIZ HERRI —29 dic 2026; src/web/desdeHerriz.js—: docs/herriz-herri/pilota/, la misma página en la zona de Herriz Herri, para abrirla desde Torneos y
+    // desde los pueblos sin salir de la app instalada. Con el manifiesto, el icono y el nombre de Herriz Herri: quien la guarde desde ahí guarda Herriz Herri)
+    if (!TIENDA) { const dentro = h.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="../../">').replace('window.__PILOTA__ = true;', 'window.__PILOTA__ = window.__DESDE_HERRIZ__ = true;')
+      .replace('./manifest-pilota.webmanifest', './herriz-herri/manifest.webmanifest').replace('<link rel="apple-touch-icon" href="./pilota/portada-180.png">', '<link rel="apple-touch-icon" href="./icon-180.png">').replace('content="Herri Pilota">', 'content="Herrizherri">');
+      if (!dentro.includes('__DESDE_HERRIZ__ = true') || !dentro.includes('./herriz-herri/manifest.webmanifest')) throw new Error('Herri Pilota dentro de Herriz Herri: la página no sale bien');
+      mkdirSync(`${dir}/herriz-herri/pilota`, { recursive: true }); writeFileSync(`${dir}/herriz-herri/pilota/index.html`, dentro); }
     const man = JSON.parse(readFileSync('public/manifest-pilota.webmanifest', 'utf8'));
     writeFileSync(`${dir}/herri-pilota/manifest.webmanifest`, JSON.stringify({ ...sinId(man), start_url: './', scope: './', icons: man.icons.map(i => ({ ...i, src: '../' + i.src })) }, null, 2) + '\n');
     // (LA PÁGINA FIJA DE DESCARGA —27 dic 2026; el autor: «una página donde se pudieran descargar el juego… Para que esa página siempre estuviera ahí»—:

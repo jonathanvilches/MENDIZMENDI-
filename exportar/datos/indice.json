@@ -137,6 +137,17 @@
   "funciones": 2
  },
  {
+  "fuente": "src/data/cultura.js",
+  "json": "cultura.json",
+  "kb": 16,
+  "exporta": [
+   "CULTURA",
+   "DEL_FRONTON",
+   "FUENTES"
+  ],
+  "funciones": 0
+ },
+ {
   "fuente": "src/data/dolmen.js",
   "json": "dolmen.json",
   "kb": 41,
@@ -342,7 +353,7 @@
  {
   "fuente": "src/data/eu-mas.js",
   "json": "eu-mas.json",
-  "kb": 295,
+  "kb": 296,
   "exporta": [
    "EU_MAS",
    "EU_ROLES",
@@ -2507,7 +2518,7 @@
  {
   "fuente": "src/pelota/rules.js",
   "json": "juego/pelota/rules.json",
-  "kb": 36,
+  "kb": 33,
   "exporta": [
    "ARQ_ICON",
    "ARQ_TXT",

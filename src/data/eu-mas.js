@@ -84,6 +84,14 @@ const PORTADA = {
   // (el mapa del pueblo: la leyenda, el botón y la ayuda)
   'la que sigues': 'jarraitzen duzuna', 'tu destino': 'zure helmuga', 'camino': 'bidea', 'por empezar': 'hasteko', 'hecha': 'eginda',
   'Marcar destino': 'Helmuga markatu',
+  // (la pelota, Herri Pilota: web/desdeHerriz.js)
+  'El juego de pelota': 'Pilota jokoa', 'Campeonatos, ferias y retos': 'Txapelketak, azokak eta erronkak',
+  '¡Aupa! ¿Un partido de pelota a mano?': 'Aupa! Esku pilotako partida bat?', '¿Un partido de pelota a mano?': 'Esku pilotako partida bat?', '¿Echamos ese partido?': 'Jokatuko dugu partida hori?',
+  'Se juega en Herri Pilota, con sus campeonatos y sus frontones. Al salir, vuelves aquí.': 'Herri Pilotan jokatzen da, bere txapelketa eta frontoiekin. Irtetean, hona itzuliko zara.',
+  'Vamos': 'Goazen', 'Ahora no': 'Orain ez', 'Cuando quieras, aquí estaré.': 'Nahi duzunean, hemen egongo naiz.', '¡Eres un pelotari de verdad! ¿Otro partido?': 'Benetako pilotaria zara! Beste partida bat?',
+  'Se golpea la pelota contra el frontis, la pared grande, y el rival la tiene que devolver antes de que bote dos veces.': 'Pilota frontisaren kontra jotzen da, horma handiaren kontra, eta aurkariak bi punpa egin baino lehen itzuli behar du.',
+  'Juega un partido y, cuando vuelvas, te doy la cinta verde.': 'Jokatu partida bat eta, itzultzean, zinta berdea emango dizut.', 'Juega un partido en Herri Pilota y vuelve con Kike': 'Jokatu partida bat Herri Pilotan eta itzuli Kikerengana',
+  '¡Ya has jugado tu partido! Eres de los nuestros.': 'Jokatu duzu zure partida! Gutarra zara.',
   'Pellizca o usa + y − para ampliar · arrastra para moverte · toca un sitio para marcar tu destino': 'Atximurtu edo erabili + eta − handitzeko · arrastatu mugitzeko · ukitu leku bat zure helmuga markatzeko',
 };
 export const EU_MAS = { ...MAS, ...T, ...PORTADA };

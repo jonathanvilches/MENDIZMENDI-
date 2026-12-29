@@ -12,7 +12,7 @@ import { mueve, clic, rueda, pulsar, aLaVista } from './cursor.js';
 import { isEU } from '../i18n.js';
 import { el } from '../util/html.js';
 import { PILOTA } from '../web/pilota.js';
-import { clave } from '../util/clave.js';
+import { clave, claveHerriz, DESDE_HERRIZ } from '../util/clave.js';
 
 const WEB = 'https://jonathanvilches.github.io/MENDIZMENDI-/';
 const LETRAS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';   // (sin 0/O ni 1/I/L, que se confunden al escribirlos)
@@ -21,7 +21,7 @@ const LETRAS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';   // (sin 0/O ni 1/I/L, que se
 // el móvil de siempre: el código y su secreto se guardan en este ordenador (el QR es el mismo cada vez) y, cuando un móvil
 // se ha conectado, el juego le espera solo al abrirse, sin abrir el panel: la app «Mando» del móvil se conecta sola.
 // «Terminar» lo olvida (el código deja de valer y el próximo será otro)
-const GUARDA = clave('mando-v1');
+const GUARDA = DESDE_HERRIZ ? claveHerriz('mando-v1') : clave('mando-v1');   // (desde Herriz Herri, el mismo móvil: no hay que emparejarlo otra vez)
 const guardado = () => { try { const g = JSON.parse(localStorage.getItem(GUARDA) || 'null'); return g?.code?.length === 5 && g.secreto ? g : null; } catch (e) { return null; } };
 const guardar = (o) => { try { if (o) localStorage.setItem(GUARDA, JSON.stringify(o)); else localStorage.removeItem(GUARDA); } catch (e) { } };
 const S = { code: '', secreto: '', of: '', respuesta: null, sig: null, pc: null, dc: null, relevo: false, vivo: 0, estado: 'nada', ctx: '', t: 0, movil: '', fuerte: false, pide: null, dejados: new Set(), vetados: new Set(), ui: null, pill: null, vias: {}, otra: 0 };

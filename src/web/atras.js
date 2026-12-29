@@ -3,6 +3,7 @@
 // que haya encima, abre o cierra la pausa, vuelve del menú a la portada; y solo en la portada, sale. Este archivo lo usan las dos: la web (atrasWeb, desde web/pilota.js) y
 // la app (web/nativo.js). Lo vigila tools/prueba-atras.mjs.
 import { portada, ventanaEncima } from '../ui/encima.js';
+import { DESDE_HERRIZ, aHerrizHerri } from './desdeHerriz.js';
 const alto = (e) => e.getClientRects().length > 0;
 /** ¿Se está en la portada, sin nada abierto encima? */
 export const enPortada = () => !!portada() && !ventanaEncima() && ![...document.querySelectorAll('#dialog, .pfx, .mnd-ov')].some(alto);
@@ -34,6 +35,7 @@ export function atrasWeb() {
   const sal = (n) => { history.go(-(n + 1)); clearTimeout(saliendo); saliendo = setTimeout(() => { saliendo = 0; if (cuenta()) history.go(-cuenta()); }, 500); };   // (si no hay página de antes —el juego instalado—, se queda en la primera: el siguiente «atrás» lo cierra)
   addEventListener('popstate', () => {
     const n = cuenta(), antes = k; k = n; if (n >= antes) return;   // (hacia delante: nada)
+    if (DESDE_HERRIZ && !saliendo && enPortada()) { aHerrizHerri(); return; }   // (abierta desde Herriz Herri: de la portada, de vuelta a él)
     if (saliendo || enPortada()) { if (n || saliendo) sal(n); else history.back(); return; }
     tecla('Escape');
   });

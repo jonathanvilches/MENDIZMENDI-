@@ -56,13 +56,12 @@
   padding: 0 clamp(10px, 3.6cqh, 20px) clamp(10px, 3.6cqh, 20px); }
 #hub.juego .s2-txt { display: flex; flex-direction: column; align-items: flex-start; gap: clamp(4px, 1.6cqh, 10px); min-width: 0; }
 #hub.juego .s2-kick { font: 800 max(10px, min(2.8cqh, 13px))/1.1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .16em; text-transform: uppercase;
-  color: var(--ac); text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+  color: var(--ac); padding: .4em .75em; border-radius: 999px; background: rgba(13, 6, 28, .58); }   /* (con el fondo de las pastillas: la raya de la cancha le pasaba justo por detrás) */
 #hub.juego .s2 h3 { margin: 0; font: 400 clamp(20px, min(9.5cqh, 8cqw), 46px)/.95 var(--f-display, 'MZ Display'), sans-serif; text-transform: uppercase; letter-spacing: .01em;
   color: #fff; text-wrap: balance; text-shadow: 0 2px 4px rgba(0, 0, 0, .55); }
 #hub.juego .s2 .sp-chips > span { background: rgba(13, 6, 28, .58); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
 #hub.juego .s2-bar { display: flex; align-items: center; gap: 8px; min-width: 0; }
 #hub.juego .s2-bar .sp-box { flex: 1 1 auto; min-width: 0; height: clamp(40px, 12cqh, 52px); background: rgba(13, 6, 28, .6); border-color: rgba(255, 255, 255, .12); }
-#hub.juego .s2-bar .sp-pick:hover, #hub.juego .s2-bar .sp-pick:focus-visible { background: rgba(30, 14, 60, .72); }
 #hub.juego .s2-bar .gx-go { flex: none; width: auto; min-height: clamp(40px, 12cqh, 52px); padding: 6px clamp(16px, 5cqh, 28px); }
 #hub.juego .s2 .gx-go .sp-largo { display: inline; } #hub.juego .s2 .gx-go .sp-corto { display: none; }
 @container (max-width: 480px) { #hub.juego .s2 .gx-go .sp-largo { display: none; } #hub.juego .s2 .gx-go .sp-corto { display: inline; } }

@@ -9,6 +9,7 @@ import { COURT, TEXT, courtFeel, LEVEL_ORDER, rivalQuote, pelotariRating, arqChi
 import { Comentarios, sedeVoz, sedeReal, pelotariVoz, pelotariNombre, pelotariId } from './comenta.js';
 import { vozComun, tiene } from './voz.js';
 import { subtitulos } from '../util/comentarios.js';
+import { datoQueToca, datoVisto, tiempoLeer } from './cultura.js';
 import { lote, elige, perfil, saqueRival, siente, clase, POR_LADO, pesoTxt } from './material.js';
 import { showVs, courtIcon } from './vs.js';
 import { setFeel, FEEL, TRINQ } from './physics.js';
@@ -646,7 +647,7 @@ export class PelotaMatch {
     this.game.ritoPierde = () => { const g = this.game; return g.mode === 'match' && !g.pairs && !ALCANCE[this.herrK] && this.conRito(g.serverP()) && this.conRito(g.quienBota()); };
     this.herrK = this.herrDe();   // (la herramienta en la mano de cada pelotari: se pone en el bucle, cuando su figura está cargada)
     this.court.setCuatro?.(!!this.game.cuatro);   // (la raya del 4 y medio, solo en el Cuatro y Medio)
-    this.rec = null; this.repAt = 0;
+    this.rec = null; this.repAt = 0; this.botPend = null;
     for (const m of Object.values(this.mateObjs || {})) if (m.obj) m.obj.visible = !!M;
     this.hud.setNames?.(this.label('you'), this.label('rival'));
     this.hud.fichas(o.mode !== 'rally' && !this.dos);   // (entre dos personas, sin fichas: la edad, la altura y los títulos son inventados, y ahí hay alguien de verdad)
@@ -1533,10 +1534,27 @@ export class PelotaMatch {
     el.style.top = ''; const a = el.getBoundingClientRect(), m = top.getBoundingClientRect(), H = this.hud.root.getBoundingClientRect();
     if (a.right + 12 > m.left && a.top < m.bottom && m.width > 0) el.style.top = `${Math.round(enCss(m.bottom - H.top) + 12)}px`;
   }
-  // (lo que te dice el botillero, nunca encima de la repetición —22 dic 2026: salía a los 1,5 s del tanto, justo cuando empieza—: si la hay, al acabar)
-  diceBotillero(g, texto, ms) {
-    const va = () => { if (!this.active || this.game !== g) return; if (this.replay || (this.repAt && this.t < this.repAt + 0.3)) return void setTimeout(va, 300); this.o.onEvent?.({ type: 'botilleroDice', texto }); };
-    setTimeout(va, ms);
+  // (lo que te dice el botillero, a los s segundos, con el reloj del partido —el de los datos de la pelota, para que nunca hablen a la vez— y nunca encima de la repetición —22 dic 2026: salía
+  // a los 1,5 s del tanto, justo cuando empieza—: si la hay, al acabar. Y si para entonces ya se está sacando o es el descanso, se calla: esa frase llega tarde)
+  diceBotillero(texto, s) { this.botPend = { texto, a: this.t + s }; }
+  sacaBotillero() {
+    const B = this.botPend; if (!B || this.paused || this.t < B.a || (this.repAt && this.t < this.repAt + 0.3)) return;
+    this.botPend = null; const tarde = this.game.phase === 'rally' || this.game.phase === 'servePrep' || !!this.desc;
+    if (!tarde) this.o.onEvent?.({ type: 'botilleroDice', texto: B.texto });
+  }
+  // (UN DATO DE LA PELOTA, CUANDO SACAS TÚ —29 dic 2026; el autor: «sería muy interesante que durante el juego se dieran datos sobre la pelota… Mucha cultura para que a la vez que jugamos aprendamos»;
+  // cultura.js—: sacando tú no hay prisa, nadie te espera. Como mucho tres en un partido, con cinco tantos o más entre uno y otro; ni en los dos primeros tantos, ni cuando el partido está
+  // para acabar, ni si tu botillero acaba de hablar o hay cualquier otro rótulo. Se va en cuanto la pelota se mueve. Con dos delante de la pantalla, o contra un amigo, no: no saca el que lee)
+  cuentaDato(g) {
+    const n = g.score.you + g.score.rival; if (!PILOTA_APP || g.mode !== 'match' || this.dosAqui || this.online || this.fp?.on || this.rey || this.botPend || g.serverP?.() !== 'you' || n < 3 || Math.max(g.score.you, g.score.rival) >= g.target - 3) return;
+    if ((this.datoN || 0) < 3 && n - (this.datoEn ?? -9) >= 5) this.datoA = this.t + 1.1;
+  }
+  // (a su hora, si no hay nada más escrito en la pantalla)
+  sacaDato() {
+    if (this.datoA == null || this.t < this.datoA) return; this.datoA = null; const g = this.game;
+    if (g.phase !== 'serveWait' || g.runUp || this.paused || this.desc || this.hud.panelEl || (this.apT != null && this.t - this.apT < 7) || document.querySelector('.bot-dice') || this.hud.ocupado()) return;
+    const d = datoQueToca(this.lang === 'eu' ? 'eu' : 'es'); this.datoN = (this.datoN || 0) + 1; this.datoEn = g.score.you + g.score.rival;
+    this.hud.dato(d, tiempoLeer(d.texto) + 1, (s) => datoVisto(d.id, s), () => this.game !== g || g.phase !== 'serveWait' || !!g.runUp || !!this.replay);
   }
   endReplay() {
     if (!this.replay) return;
@@ -2584,9 +2602,9 @@ export class PelotaMatch {
     const D = this.desc, hayVentana = !!document.getElementById('dialog');
     V.charla = D?.charla && !hayVentana ? (V.charla || 0) + dt : 0;
     if (V.charla > 1.5) { V.charla = 0; apunta('charla sin ventana'); D.charla = false; if (g.phase === 'descanso') this.finDesc = true; }
-    // (3) un descanso que no acaba: con la charla abierta el reloj del descanso espera, pero nunca más de un minuto largo)
+    // (3) un descanso que no acaba: con la charla abierta el reloj del descanso espera, pero nunca más de un minuto largo. La charla se cierra sola con él, 'botilleroFin')
     V.desc = g.phase === 'descanso' && !this.paused && !h.panelEl && !menu ? (V.desc || 0) + dt : 0;
-    if (V.desc > 75) { V.desc = 0; apunta('descanso sin fin'); if (D) D.charla = false; this.finDesc = true; }
+    if (V.desc > 75) { V.desc = 0; apunta('descanso sin fin'); this.finDesc = true; }
     // (4) ventana del marcador ya cerrada pero con su marca puesta: escondía los botones de arriba)
     if (!h.panelEl && h.root.classList.contains('paneled')) { apunta('marca de ventana sin ventana'); h.root.classList.remove('paneled'); }
     if (!this.charlaOn && h.root.classList.contains('charla')) h.root.classList.remove('charla');
@@ -2653,7 +2671,7 @@ export class PelotaMatch {
     for (const e of ev) if (e.type === 'hit' && e.who === 'you' && this.input.charge) this.input.charge = null;
     for (const e of ev) { this.onEvent(e); this.o.onEvent?.(e); }
     this.draw(dt); if (!this.paused) this.record(dt);   // (en pausa no se graba: la repetición sería una imagen quieta)
-    this.sobreTi(dt); this.hud.tick(dt); this.court.tick(dt);
+    this.sobreTi(dt); this.sacaBotillero(); this.sacaDato(); this.hud.tick(dt); this.court.tick(dt);
     return this.active;
   }
   /** La lectura del partido hasta ahora, para tu botillero (lecturaPartido.js) */
@@ -2666,7 +2684,7 @@ export class PelotaMatch {
     // pisarse con el rótulo; si ese tanto ya trae el ánimo de la racha, después de él. game/fronton.js, 'botilleroDice')
     if (e.type === 'lectura' && g.mode === 'match') { let texto = null; try { texto = leeTe(e, this.lang, !!this.o.rival?.girl, !!this.o.you?.girl); } catch (er) { /* sin frase */ }
       // (si en este tanto ya te ha dicho algo, no dos cosas a la vez; y si ya te avisó de ese golpe suyo, no lo repite)
-      if (texto && !(this.apT != null && this.t - this.apT < 0.5) && !(e.que === 'busca' && this.apM?.dije?.[e.dato] != null)) { this.diceBotillero(g, texto, 1900); (this.apM ||= {}).ult = g.score.you + g.score.rival; } }// (el último tanto no: luego vienen los highlights)
+      if (texto && !(this.apT != null && this.t - this.apT < 0.5) && !(e.que === 'busca' && this.apM?.dije?.[e.dato] != null)) { this.diceBotillero(texto, 1.9); (this.apM ||= {}).ult = g.score.you + g.score.rival; } }// (el último tanto no: luego vienen los highlights)
     switch (e.type) {
       case 'serveReady': C.marcasFuera?.();   // (las marcas de los pelotazos del tanto de antes, fuera: court.js marca)
    // (cansado y con descansos, ya no hay aviso escrito: brilla el botón de la pelota y el descanso)
@@ -2675,6 +2693,7 @@ export class PelotaMatch {
         this.bolaDelSaque();   // (quien saca elige la pelota del cestaño)
         // (la grada se calla para el saque; en el tanto de partido, contiene el aliento)
         this.rallyN = 0; this.golpazo = false; A.mood(0.2, 0.5);
+        if (!e.matchPoint) this.cuentaDato(g);
         // (si el saque se hace esperar y hace rato que nadie habla, algo de relleno: que no se haga el silencio)
         if (g.mode === 'match') { const n0 = g.score.you + g.score.rival; setTimeout(() => { const G = this.game; if (!this.active || G !== g || G.phase !== 'serveWait' || G.score.you + G.score.rival !== n0 || this.t - (this.comT ?? -99) < 6) return; if (Math.random() < 0.6) this.decir(this.com?.relleno(this.comCtx()), 0, true); }, 5000); }
         // (a un tanto del final: con empate, «último tanto»; si no, «tanto de partido» y quién está a un tanto. Antes salía
@@ -2785,7 +2804,7 @@ export class PelotaMatch {
           this.peorDif = Math.min(this.peorDif ?? 0, g.score.you - g.score.rival);
           try { const ap = apunte({ gano: e.winner === 'you', sc: g.score, target: g.target, buenos: this.buenos, malos: this.malos, peorDif: this.peorDif, descansos: g.descansos?.you || 0, superListo: !!g.superListo?.(),
               chica: !!this.o.rival?.girl, yoChica: !!this.o.you?.girl, lec: this.lectura() }, this.lang, this.apM ||= {});
-            if (ap) { this.apT = this.t; this.diceBotillero(g, ap.texto, 1500); } } catch (er) { console.warn('botillero', er); } }
+            if (ap) { this.apT = this.t; this.diceBotillero(ap.texto, 1.5); } } catch (er) { console.warn('botillero', er); } }
         // (la racha: tantos seguidos, iguala o remontada; en el aviso y, mientras dure, en el marcador)
         const ex = g.mode === 'rally' ? null : { col: this.cols[e.winner], racha: this.rachaDe(e) };
         // (el rótulo: lo que canta el juez, «¡Dos botes!», «¡Falta!», y para quién es el tanto, sin la explicación de la regla

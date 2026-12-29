@@ -5,7 +5,7 @@ import COMARCAS from '../data/comarcas.json';
 import MOUNTAINS from '../data/mountains.json';
 import { CAST as AVATARS, STAT_LABELS, castById } from '../data/cast.js';
 import SETTLEMENTS from '../data/settlements.json';
-import { LEVELS, levelById, esSede, sedeDePueblo } from '../data/levels.js';
+import { LEVELS, levelById } from '../data/levels.js';
 import { REAL_IDS, ATRIBUCION } from '../data/reales/index.js';
 import { iconSVG, speciesIcon } from '../ui/icons.js';
 import { L as IL } from '../ui/iconosLinea.js';   // (ajustes y selección, en línea blanca; lo demás, en 3D)
@@ -72,8 +72,6 @@ import { ORIENTA, ORIENTA_TIPS, MONTE_TIPS } from '../game/senales.js';
 import { enCss } from '../util/tele.js';
 import { sencillo, ponSencillo } from '../util/sencillo.js';
 import { accesible, ponAccesible } from '../util/accesible.js';
-import { duoElegido, ponDuo, subtitulos, ponSubtitulos } from '../util/comentarios.js';
-import { ASPECTOS, aspectoTuyo, ponAspectoTuyo } from '../pelota/aspectos.js';
 import { datos as diagnostico } from '../util/diag.js';
 import { codigoPartida, leePartida, traePartida } from '../util/traspaso.js';
 import './identidad.css';   // (la última hoja del menú: la identidad común manda sobre las demás)
@@ -88,6 +86,7 @@ import './ajustes.css';   // (Perfil y Ajustes en tarjetas por tema, y Elige fro
 import './barra-inicio.css';
 import './progreso.css';   // (Tu progreso: el panel de control de la partida)
 import { progresoHTML, progresoVivo } from './progreso.js';
+import { resumenPilota } from '../web/desdeHerriz.js';
 import { clave } from '../util/clave.js';
 // (las fotos de las dos cartas de Torneos: la pareja de pelotaris dentro del frontón y la de fútbol en el césped del estadio,
 // de Higgsfield, en tres tamaños; assets/torneos)
@@ -268,17 +267,14 @@ export class Hub {
     $('[data-abre]', this.root).addEventListener('click', () => this.car?.actual()?.click());
     $('#hNav', this.root).addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (!b) return; if (b.dataset.s === 'more') return this.more(); this.go(b.dataset.s); });
     this.root.addEventListener('click', e => {
-      const t = e.target.closest('[data-go],[data-town],[data-comarca],[data-play],[data-sport],[data-fronton],[data-frpick],[data-figura],[data-personaje],[data-instrumento],[data-pasaka],[data-ficha],[data-lamina]'); if (!t) return;
+      const t = e.target.closest('[data-go],[data-town],[data-comarca],[data-play],[data-sport],[data-figura],[data-personaje],[data-instrumento],[data-pasaka],[data-ficha],[data-lamina]'); if (!t) return;
       if (t.dataset.lamina) return laminaTecnica({ sound: this.sound }, t.dataset.lamina, { button: 'Cerrar', paso: t.dataset.paso != null ? +t.dataset.paso : null });   // (una lámina técnica: ui/anatomia.js)
       if (t.dataset.ficha) { this.sound?.ui('open'); return showFicha(t.dataset.ficha, { ui: { sound: this.sound }, button: 'Cerrar' }); }
-      if (t.dataset.frpick != null) return this.frontonPicker();
       if (t.dataset.figura) { this.sound?.ui('open'); return openFigura({ sound: this.sound }, t.dataset.figura); }   // (la ficha de una figura de leyenda o carnaval)
       if (t.dataset.personaje) { this.sound?.ui('open'); return openPersonaje({ sound: this.sound }, t.dataset.personaje); }   // (la ficha de un personaje de Navarra)
       if (t.dataset.pasaka) { this.sound?.ui('open'); return this.onSport?.('pasaka', 'pamplona'); }   // (un partido de pasaka en 3D: Pamplona en modo campeonato, al sobreclaustro; al salir, de vuelta aquí)
       if (t.dataset.instrumento) { this.sound?.ui('open'); return openInstrumento({ sound: this.sound, townName }, t.dataset.instrumento).then(() => { if (this.screen === 'instrumentos') this.go('instrumentos', undefined, true); }); }   // (la ficha de un instrumento; al volver, la lista con lo tocado)
-      // (el frontón elegido cambia en su caja, sin volver a pintar la pantalla ni subirla arriba)
-      if (t.dataset.fronton) { this.frontonTown = t.dataset.fronton; this.sound?.ui('click'); this.sheet?.remove(); this.sheet = null; const b = $('.sp-pick', this.root); if (b) b.outerHTML = this.frontonBox(); else this.go('sports', undefined, true); return; }
-      if (t.dataset.sport) { this.sound?.ui('open'); return this.onSport?.(t.dataset.sport, t.dataset.sport === 'pelota' ? (t.dataset.en ? sedeDePueblo(t.dataset.en) : this.frontonId()) : null); }   // (data-en: el pueblo del frontón, desde el resumen del inicio)
+      if (t.dataset.sport) { this.sound?.ui('open'); return this.onSport?.(t.dataset.sport); }
       if (t.dataset.play) return this.play(t.dataset.play);
       if (t.dataset.town) return isDidactico() ? this.go('pueblo', t.dataset.town) : this.townSheet(t.dataset.town);
       if (t.dataset.comarca) return this.go('comarca', t.dataset.comarca);
@@ -524,17 +520,15 @@ export class Hub {
     return inicioHTML(this.opcInicio(profile()));
   }
   // ---------- Campeonatos ----------
-  // pelota a mano y fútbol sin entrar en las misiones de un pueblo: la pelota se juega en el frontón del pueblo que se
-  // elija; el fútbol, con tu club (Liga Navarra, amistosos y El Sadar)
-  frontonId() { const p = profile(); return esSede(this.frontonTown) ? this.frontonTown : sedeDePueblo(p.last || LEVELS[0].id); }
+  // pelota a mano y fútbol sin entrar en las misiones de un pueblo: la pelota es Herri Pilota, el juego entero, con su partida
+  // (web/desdeHerriz.js; el autor, 29 dic 2026: «que quites el antiguo porque los dos no pueden convivir»); el fútbol, con tu
+  // club (Liga Navarra, amistosos y El Sadar)
   s_sports() {
-    const p = profile(), fl = levelById(this.frontonId()), club = CLUBS[p.futbolClub], tx = p.txapelas || 0;
-    // (el carrusel de «Elige frontón» vive con el juego, torneo.js: se trae ya, para que al tocar el frontón salga al momento)
-    if (!isDidactico()) import('../game/torneo.js').catch(() => {});
+    const p = profile(), club = CLUBS[p.futbolClub], tx = resumenPilota()?.txapelas ?? (p.txapelas || 0);   // (las tuyas de Herri Pilota; sin haberla abierto, las que llevaras aquí, que pasan a ella)
     let fb = null; try { fb = JSON.parse(localStorage.getItem(clave('futbol-v1')) || 'null'); } catch (e) { }
     // (las figuras, las mismas de las cartas: en reposo, limpias, como el resto de pantallas de deporte)
-    // (las dos cartas, iguales y una al lado de la otra, de foto entera: lo que se elige es el frontón, que abre la lista por
-    // comarcas, o tu club, con el botón de jugar al lado. En horizontal se ven las dos enteras sin desplazar; en vertical,
+    // (las dos cartas, iguales y una al lado de la otra, de foto entera: abajo, lo que
+    // hay dentro o tu club, con el botón de jugar al lado. En horizontal se ven las dos enteras sin desplazar; en vertical,
     // una debajo de la otra)
     const kit = club ? (clubImg(p.futbolClub) ? `<img class="sp-media sp-em" src="${clubImg(p.futbolClub)}" alt="">` : `<i class="sp-media sp-kit" style="--a:${club.shirt};--b:${club.shirt2 || club.shorts || club.shirt}"></i>`) : `<i class="sp-media sp-ico">${I('balon', 32)}</i>`;
     const tags = (l) => `<p class="sp-chips">${l.map(([ic, t]) => `<span>${ic ? IL(ic, 15) : ''}${t}</span>`).join('')}</p>`;   // (el 4½, sin icono: así lo pidió el autor)
@@ -560,38 +554,12 @@ export class Hub {
     ${cabeza('Pelota y fútbol', 'trophy', 'Torneos')}
     <section class="sports">
       ${carta('s2-pelota', fotoP, `${I('txapela', 20)}<b>${tx}</b> ${tx === 1 ? 'txapela' : 'txapelas'}`,
-        'Pelota a mano · tres campeonatos', 'Torneo de pelota', [['pelota', 'Manomanista'], ['parejas', 'Parejas'], [null, '4½']],
-        `${this.frontonBox(fl)}<button class="gx-go" data-sport="pelota">${I('play', 24)} <span class="sp-largo">Jugar a pelota</span><span class="sp-corto">Jugar</span></button>`)}
+        'Pelota a mano', 'Herri Pilota', [['pelota', 'Manomanista'], ['parejas', 'Parejas'], [null, '4½']],
+        `<div class="sp-box" data-una-linea><img class="sp-media" src="./pilota/portada-192.png" alt=""><span><b>El juego de pelota</b><small>Campeonatos, ferias y retos</small></span></div><button class="gx-go" data-sport="pelota">${I('play', 24)} <span class="sp-largo">Jugar a pelota</span><span class="sp-corto">Jugar</span></button>`)}
       ${carta('s2-futbol', fotoF, `${I('balon', 20)}<b>${fp}</b> ${isEU() ? 'partida' : fp === 1 ? 'partido' : 'partidos'} · <b>${fw}</b> ${isEU() ? 'irabazita' : fw === 1 ? 'ganado' : 'ganados'}`,
         'Fútbol · Liga Navarra', 'Torneo de fútbol', [['liga', 'Liga'], ['balon', 'Amistosos'], ['estadio', 'El Sadar']],
         `<div class="sp-box" data-una-linea>${kit}<span><b>${club ? esc(club.name) : 'Sin club'}</b><small>${club ? 'En El Sadar' : 'Lo eliges al jugar'}</small></span></div><button class="gx-go" data-sport="futbol">${I('play', 24)} <span class="sp-largo">Jugar al fútbol</span><span class="sp-corto">Jugar</span></button>`)}
     </section>`;
-  }
-  // el frontón elegido: su portada, el pueblo y la comarca; al tocarlo, la lista de todos los frontones por comarcas
-  frontonBox(l = levelById(this.frontonId())) {
-    // (la comarca solo si no se llama como el pueblo: «Sangüesa / Sangüesa» repetía lo mismo; el autor, 26 nov: «bloques
-    // ajustados a textos e imágenes»)
-    const pueblo = l.name.split(' /')[0], com = (comarca(l.comarca)?.name || '').replace(/^Comarca de /, ''), igual = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-    return `<button class="sp-box sp-pick" data-frpick data-una-linea aria-haspopup="dialog"><img class="sp-media" src="${townImg(l)}" alt=""><span><b>${esc(pueblo)}</b>${com && igual(com) !== igual(pueblo) ? `<small>${esc(com)}</small>` : ''}</span><i class="sp-chev" aria-hidden="true"></i></button>`;
-  }
-  // ELIGE FRONTÓN, CON CARTAS DE FOTO (19 de noviembre de 2026; el autor, con la captura de la ventana: «hay que modificarlas
-  // y adaptarlas al nuevo diseño»). Antes, un botón de texto por pueblo bajo el nombre de su comarca, con media ventana
-  // vacía. Ahora cada frontón es una carta con su cancha tal como se juega en los Campeonatos (src/assets/frontones-juego,
-  // ui/frontonFotos.js), y encima el pueblo, su comarca y si es al aire libre, cubierto o el Labrit; el elegido, con su
-  // marca. Las nueve caben a la vista: tres por fila en el ordenador y cinco en el móvil tumbado (ajustes.css)
-  // «Elige frontón» (el frontón de los campeonatos): el mismo carrusel 3D que «¿En qué frontón?» dentro del campeonato,
-  // torneo.js eligeSede, con las mismas portadas y el mismo orden. Hasta el 20 de noviembre de 2026, aquí una rejilla de
-  // cartas propia: el autor, «la pantalla de selección de campeonatos cambia cuando entras y cuando sales del campeonato
-  // es otro carrusel». (torneo.js va con el juego: se carga al abrirlo, y casi siempre ya está cargado)
-  async frontonPicker() {
-    if (this.eligiendo) return; this.eligiendo = true; this.sound?.ui('open');
-    try {
-      const { eligeSede } = await import('../game/torneo.js');
-      const k = await eligeSede(this.frontonId());
-      if (!k || k === this.frontonId() || !this.visible) return;
-      this.frontonTown = k; this.sound?.ui('click');
-      const b = $('.sp-pick', this.root); if (b) b.outerHTML = this.frontonBox(); else this.go('sports', undefined, true);
-    } catch (e) { console.warn('elige frontón', e); } finally { this.eligiendo = false; }
   }
   // ---------- Mapa ----------
   // (en el didáctico, el mismo mapa 3D del inicio, en su propia sección: cada comarca lleva a su página y cada pueblo a la
@@ -1162,11 +1130,7 @@ export class Hub {
       $('#pAge', r).value = edadDe(p); $('#pAge', r).onchange = e => { p.age = e.target.value; saveProfile(); this.sound?.ui('click'); this.go('profile', undefined, true); };
       { const el = $('#pPost', r); if (el) el.onchange = e => ponPost(e.target.checked); }
       { const el = $('#pInforme', r); if (el) el.onchange = e => ponInforme(e.target.checked); }
-      for (const [id, k] of [['#pGrandes', 'grandes'], ['#pContraste', 'contraste']]) { const el = $(id, r); if (el) el.onchange = e => { ponAccesible(k, e.target.checked); this.sound?.ui('click'); }; }
-      { const el = $('#pCom', r); if (el) { el.value = duoElegido(); el.onchange = e => { ponDuo(e.target.value); this.sound?.ui('click'); }; } }
-      { const el = $('#pP10', r); if (el) el.onclick = e => { const bt = e.target.closest('[data-p10]'); if (!bt) return; ponAspectoTuyo(bt.dataset.p10); this.sound?.ui('click');
-        for (const x of el.querySelectorAll('[data-p10]')) x.setAttribute('aria-checked', String(x === bt)); }; }
-      { const el = $('#pSub', r); if (el) el.onchange = e => { ponSubtitulos(e.target.checked); this.sound?.ui('click'); }; }
+      { const el = $('#pContraste', r); if (el) el.onchange = e => { ponAccesible('contraste', e.target.checked); this.sound?.ui('click'); }; }
       $('#pQ', r).onchange = e => { S.quality = e.target.value === 'auto' ? null : e.target.value; S.qualityAuto = false; delete S.slowPc; saveProfile(); this.onSettings?.(S); };
       const rb = $('#pReset', r); rb.onclick = (e) => { e.stopPropagation(); if (rb.dataset.sure) { resetProfile(); try { localStorage.removeItem(clave('salazar-v2')); } catch (err) { } this.go('home'); } else { rb.dataset.sure = 1; rb.textContent = '¿Seguro? Pulsa otra vez para borrar todo'; this.sound?.ui('error'); } };
     };
@@ -1197,24 +1161,15 @@ export class Hub {
         <label class="set">Edad <select id="pAge">${EDADES.map(e => `<option value="${e.id}">${e.name}</option>`).join('')}</select></label>
         <p class="set-note">${esc(EDADES.find(e => e.id === edadDe(p)).text)}. Cambiar de edad no borra nada de lo que ya has hecho.</p>
         ${idioma}`)}
-      ${tarjeta('sonido', 'Sonido y comentarios', `${sonido}
-        <label class="set">Comentarista de los partidos <select id="pCom"><option value="duo">Dos comentaristas</option><option value="hombre">Solo Mikel</option><option value="mujer">Solo Edurne</option><option value="no">Sin comentarios</option></select></label>
-        <label class="set">Subtítulos de los comentarios <input type="checkbox" id="pSub" ${subtitulos() ? 'checked' : ''}></label>
-        <p class="set-note">En los partidos de pelota comentan Mikel y Edurne, en castellano: Mikel narra la jugada y Edurne, que jugó a pelota, la explica y cuenta historias del frontón y de los pelotaris. Con uno solo, solo sus frases.</p>`)}
-      ${tarjeta('pelota', 'Tu pelotari', `
-        ${/* (tu pelotari: uno de los 22 de siempre, 11 chicos y 11 chicas; pelota/aspectos.js. El autor, 18 de noviembre de 2026: «que en el juego puedas seleccionarlos») */ ''}
-        <div class="set set-p10"><span>En los partidos</span>
-          <div class="p10" id="pP10" role="radiogroup" aria-label="Tu pelotari">${ASPECTOS.map(a => `<button type="button" role="radio" data-p10="${a.id}" aria-checked="${a.id === aspectoTuyo().id}" title="${esc(a.es)}"><img src="${a.cara}" alt="" draggable="false"><small>${esc(a.es)}</small></button>`).join('')}</div></div>
-        <p class="set-note">Los 22 pelotaris del juego: todos juegan igual, cambia el aspecto. En tus cartas y en la cancha sales con el que elijas.</p>`)}
+      ${tarjeta('sonido', 'Sonido', sonido)}
       ${tarjeta('imagen', 'Imagen', `
         <label class="set">Calidad gráfica <select id="pQ"><option value="auto">Automática</option><option value="low">Baja (más fluido)</option><option value="mid"${MOVIL_JUSTO ? ' disabled' : ''}>Media</option><option value="high"${MOVIL_JUSTO ? ' disabled' : ''}>Alta</option></select></label>
-        ${MOVIL_JUSTO ? '<p class="set-note">En este móvil, siempre la Baja: con Media o Alta se pierde la imagen al entrar en los partidos de pelota.</p>' : ''}
+        ${MOVIL_JUSTO ? '<p class="set-note">En este móvil, siempre la Baja: con Media o Alta se pierde la imagen al entrar en los pueblos.</p>' : ''}
         ${!TACTIL && calidadOrdenador() === 'low' ? `<p class="set-note">Chrome está usando la gráfica del procesador, ${/intel/i.test(gpuNombre()) ? 'la Intel' : 'que es floja'}: con «Media» o «Alta» irá a tirones. Si el ordenador tiene una NVIDIA o una AMD, Diagnóstico explica cómo dársela a Chrome.</p>` : ''}
         <label class="set">Efectos de imagen <input type="checkbox" id="pPost" ${postElegido() ? 'checked' : ''}></label>
         <p class="set-note">Bruma en el valle, sombras de nubes, resplandor de las luces y color de cada hora. Solo con calidad Media o Alta; si el juego va justo, se apagan solos.</p>
-        <label class="set">Textos grandes <input type="checkbox" id="pGrandes" ${accesible().grandes ? 'checked' : ''}></label>
         <label class="set">Alto contraste <input type="checkbox" id="pContraste" ${accesible().contraste ? 'checked' : ''}></label>
-        <p class="set-note">Letra más grande en los partidos de pelota y en las fichas de los pelotaris. Con alto contraste, el marcador, los avisos, los paneles y los botones llevan letra blanca, bordes claros y sus colores más oscuros.</p>
+        <p class="set-note">Los avisos, los paneles y los botones, con la letra blanca y sus colores más oscuros.</p>
         ${sencilloSet}`)}
       ${tarjeta('jugar', 'Cómo jugar', `
         <button class="btn" id="pCj">${IL('jugar', 22)} Cómo jugar e instalar</button><p class="set-note">En el ordenador, con el móvil de mando o en el móvil: los pasos de cada forma y sus botones para instalar el juego o la app Mando.</p>

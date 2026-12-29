@@ -16,7 +16,8 @@ import { TREES } from '../world/nature.js';
 import { isFree, segmentBlocked } from '../world/colliders.js';
 import { makeEguzkilore, makeComb, makeLitter } from '../fx.js';
 import { wait } from '../ui.js';
-import { Fronton, playPelota, frontonWall } from './fronton.js';
+import { Fronton, frontonWall } from './fronton.js';
+import { invitaPilota, resumenPilota } from '../web/desdeHerriz.js';
 import { instrumentosDe, instrumentoById } from '../data/instrumentos.js';
 import { jugarInstrumento } from '../ui/instrumentos.js';
 import { clamp, lerp, angleDiff, mulberry32 } from '../util/math.js';
@@ -80,7 +81,6 @@ export class Game {
     if (this.herd) { for (const s of this.herd) { this.scene.remove(s.obj); const i = this.fauna.animals.indexOf(s); if (i >= 0) this.fauna.animals.splice(i, 1); } this.herd = null; }
     this.dog.follow = null; this.zarra = null;
     if (this.mode === 'bino') this.toggleBinoculars();
-    if (this.mode === 'pelota') this.endPelota();
     if (this.dn || this.mode === 'dance') { removeEventListener('keydown', this.danceKeys, true); this.rh?.remove(); this.dn = null; this.ui.setMG(null); this.sound.setMusic(this.state.settings.music); }
     this.follow.cinematic = null; this.player.frozen = false;
     this.mode = 'play';
@@ -417,7 +417,7 @@ export class Game {
     const f = VILLAGE.fountain; list.push({ kind: 'fountain', x: f.x, z: f.z, r: 3.8, label: 'Beber agua' });
     for (const p of VILLAGE.palaces) if (!this.state.palaces.includes(p.id)) list.push({ kind: 'palace', p, x: p.door.x, z: p.door.z, r: 3.5, label: 'Mirar el escudo' });
     for (const it of this.items) list.push({ kind: 'item', it, x: it.x, z: it.z, r: it.r, label: it.label });
-    // el frontón está abierto siempre: con la misión de Kike activa es el peloteo; si no, un partido libre
+    // el frontón está abierto siempre: Kike te lleva a Herri Pilota
     list.push({ kind: 'fronton', x: PLACES.fronton.x + 2, z: PLACES.fronton.z, r: 3, label: 'Jugar a pelota' });
     const mi = LANDMARKS.mirador; list.push({ kind: 'mirador', x: mi.x + 1.8, z: mi.z - 1.3, r: 2, label: 'Mirar por el catalejo' });
     { const po = this.posada?.interactable(); if (po) list.push(po); }   // (de noche: dormir hasta la mañana)
@@ -502,7 +502,7 @@ export class Game {
       this.save(); return;
     }
     if (it.kind === 'item') return this.pickItem(it.it);
-    if (it.kind === 'fronton') return this.startPelota();
+    if (it.kind === 'fronton') return this.interact({ kind: 'npc', a: this.npcs.kike });
     if (it.kind === 'mirador') {
       this.giveCard('barrios');
       this.say({ name: 'Catalejo', icon: 'binoculars' }, ['Desde aquí ves Otsagabia entera: casas de piedra a los dos lados del río Anduña.', 'Al este, en lo alto, el santuario de Muskilda. Al norte, el bosque inmenso de Irati.']);
@@ -619,15 +619,16 @@ export class Game {
         return S(['Las ovejas latxas tienen la cara oscura y la lana larga. Aguantan bien el frío del Pirineo.', 'Txuri y yo subiremos pronto a los pastos de verano.']);
       }
       case 'kike': {
-        const q = this.q('pelota');
+        // (los partidos jugados en Herri Pilota: si hay más que cuando te lo pidió, la misión está hecha)
+        const q = this.q('pelota'), n = resumenPilota()?.partidos ?? (profile().pelotari?.partidos || 0);
         if (q.state === 'available' || (q.state === 'active' && q.step === 0)) {
-          await S(['¡Aupa! Soy Kike. ¿Juegas a pelota?', 'Se golpea la pelota contra el frontis, la pared grande. Cuando vuelva botando, ponte cerca y dale con la mano.', 'Si me devuelves seis seguidas, te doy la cinta verde. Ve al círculo verde y pulsa GOLPE cuando la pelota brille.']);
-          this.giveCard('pelota');
+          await S(['¡Aupa! Soy Kike. ¿Juegas a pelota?', 'Se golpea la pelota contra el frontis, la pared grande, y el rival la tiene que devolver antes de que bote dos veces.', 'Juega un partido y, cuando vuelvas, te doy la cinta verde.']);
+          this.giveCard('pelota'); this.state.pelotaBase = n;
           this.activate('pelota'); this.advance('pelota', 1);
-          return this.startPelota();
+          return this.invitaPelota([]);
         }
-        if (q.state === 'active') { await S(['¿Otra partida? ¡Vamos!']); return this.startPelota(); }
-        return S(['¡Eres un pelotari de verdad! Vuelve cuando quieras a jugar.']);
+        if (q.state === 'active') return n > (this.state.pelotaBase || 0) ? this.winPelota() : this.invitaPelota(['¿Echamos ese partido?']);
+        return this.invitaPelota(['¡Eres un pelotari de verdad! ¿Otro partido?']);
       }
       case 'amaia': {
         const q = this.q('zarratrako');
@@ -843,21 +844,15 @@ export class Game {
     this.fronton = new Fronton(this.scene, { x: f.x + 15, z: f.z, ry: -Math.PI / 2 }, 'Otsagabia', { ...frontonWall({ id: 'otsagabia', name: 'Otsagabia / Ochagavía', family: 'pyrenean', relief: 'valley', river: {}, landmarks: [] }), estilo: 'plaza' });
     return this.fronton;
   }
-  startPelota() {
-    const q = this.q('pelota'), rally = q.state === 'active' && q.step === 1;
-    this.perro?.away();   // (el perro no entra en la cancha: se queda en casa hasta acabar, como en los demás pueblos)
-    playPelota(this, this.ensureFronton(), this.npcs.kike, { mode: rally ? 'rally' : 'match', target: rally ? 6 : 5 }).then(async (r) => {
-      this.perro?.release();
-      if (rally && r.win) return this.winPelota();
-      if (rally && !r.quit) this.ui.toast(r.best ? `¡Casi! Llegaste a ${r.best} seguidas. Habla con Kike para volver a intentarlo` : '¡Casi! Habla con Kike para volver a intentarlo', 'pelota');
-      if (!rally && r.win) this.ui.toast(`¡${r.you} a ${r.cpu}! Has ganado a Kike`, 'trophy');
-    });
+  // Kike te lleva a Herri Pilota —el juego de pelota, entero; web/desdeHerriz.js— y, al volver con un partido jugado, te da la cinta. Hasta el 29 dic 2026, aquí se peloteaba con él
+  async invitaPelota(lineas = ['¿Un partido de pelota a mano?']) {
+    const e = this.ensureFronton().entry, c = this.fronton.toWorld(0, 12);
+    return invitaPilota(this, this.npcs.kike, lineas, { id: 'otsagabia-ochagavia', x: e.x, z: e.z, h: Math.atan2(c.x - e.x, c.z - e.z) });
   }
   async winPelota() {
-    await this.say(this.npcs.kike, ['¡Seis seguidas! ¡Eres un txapeldun, un campeón!', 'Toma la cinta verde, como el frontón. ¡Vuelve a jugar cuando quieras!']);
+    await this.say(this.npcs.kike, ['¡Ya has jugado tu partido! Eres de los nuestros.', 'Toma la cinta verde, como el frontón. ¡Vuelve a jugar cuando quieras!']);
     await this.completeQuest('pelota');
   }
-  endPelota() { this.pelotaMatch?.exit(false); }
 
   // ---------- Prismáticos ----------
   toggleBinoculars() {

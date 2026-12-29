@@ -35,6 +35,7 @@ import { UI } from './ui.js';
 import { vigilaEncaje } from './ui/encaje.js';
 import { Hub } from './hub/hub.js';
 import { PILOTA, pilotaInicio } from './web/pilota.js';
+import { aHerriPilota, vueltaDePelota } from './web/desdeHerriz.js';
 import { isDidactico } from './util/modo.js';
 import { profile, saveProfile, townState, checkBadges, salazarState, townProgress } from './game/profile.js';
 import { missionSlots, edadDe } from './data/edad.js';
@@ -168,8 +169,8 @@ async function boot() {
   let game = null, def = null, loading = false;
   const hub = new Hub({ sound, onPlay: (d, o) => play(d, o) });
   // campeonatos desde el menú, sin misiones: la pelota en el frontón del pueblo elegido; el fútbol, en su propia escena
-  // (la pelota, siempre en una de las sedes de los Campeonatos: data/levels.js, SEDES_PELOTA)
-  hub.onSport = (kind, townId) => kind === 'futbol' ? futbolSport() : play(levelById(kind === 'pasaka' ? townId : sedeDePueblo(townId || LEVELS[0].id)) || LEVELS[0], { sport: kind === 'pasaka' ? 'pasaka' : 'pelota' });
+  // (la pelota es Herri Pilota, entera: web/desdeHerriz.js. 29 dic 2026)
+  hub.onSport = (kind, townId) => kind === 'futbol' ? futbolSport() : kind === 'pasaka' ? play(levelById(townId) || LEVELS[0], { sport: 'pasaka' }) : aHerriPilota();
   hub.onSettings = (S) => { sound.setMusic(S.music); sound.setVolume(S.volume); };
   { const first = () => { removeEventListener('pointerup', first, true); removeEventListener('keydown', first, true); if (!game && !loading) sound.init(); };
     addEventListener('pointerup', first, true); addEventListener('keydown', first, true); }
@@ -267,7 +268,8 @@ async function boot() {
         rt.sky.time = q.get('t') ? +q.get('t') : (st.time ?? 9.3);
         game.applySettings();
         await rt.precompile();
-        if (st.pos && st.introDone) rt.player.place(st.pos.x, st.pos.z, st.pos.h);
+        if (opt.resumeAt) rt.player.place(opt.resumeAt.x, opt.resumeAt.z, opt.resumeAt.h ?? 0);   // (de vuelta de Herri Pilota, o tras perderse la imagen: donde se estaba)
+        else if (st.pos && st.introDone) rt.player.place(st.pos.x, st.pos.z, st.pos.h);
         else rt.player.place(PLACES.crucero.x - 2, PLACES.crucero.z + 5, Math.PI * 0.9);
         rt.follow.snap(rt.player);
         rt.dibujoTapado();   // (el primer dibujo, aún tapado por la carga: runtime.js)
@@ -302,10 +304,10 @@ async function boot() {
         sinHub(); ui.hideLoading(); queueMode('light');
         saveProfile();
         if (opt.resumeAt) { rt.player.place(opt.resumeAt.x, opt.resumeAt.z, opt.resumeAt.h ?? 0); rt.follow.snap(rt.player); }
-        if (opt.sport) { loading = false; if (opt.sport === 'pasaka') game.pasakaOnly(); else game.sportOnly({ torneo: opt.torneo, vuelta: opt.vuelta, seguir: opt.seguir }); return; }
+        if (opt.sport) { loading = false; if (opt.sport === 'pasaka') game.pasakaOnly(); else game.sportOnly({ torneo: opt.torneo, seguir: opt.seguir }); return; }
         // (si se perdió en un partido de pelota del pueblo, otra vez su menú: antes te quedabas en la puerta del frontón y
         // parecía que el juego te había echado del partido)
-        if (opt.resumed) { const g = game; setTimeout(() => { if (!g || g !== game) return; g.ui.toast(opt.pelota ? 'Imagen recuperada: el partido se ha cortado, vuelve a empezar' : 'Imagen recuperada: sigues donde estabas', 'exclaim', 3600); if (opt.pelota) g.freePelota?.(); }, 700); }
+        if (opt.resumed) { const g = game; setTimeout(() => { if (!g || g !== game) return; g.ui.toast(opt.pelota ? 'Imagen recuperada: el partido se ha cortado, vuelve a empezar' : 'Imagen recuperada: sigues donde estabas', 'exclaim', 3600); }, 700); }
         else {   // (sin vuelo de llegada desde el aire: en el iPhone, el pueblo entero visto desde lo alto se pasaba de memoria y
           // se perdía la imagen. Al acabar la carga, ya en el pueblo, y a quién buscar)
           // (el nombre del pueblo en un rótulo de televisión, con su comarca encima; la primera vez en una comarca, «Nueva
@@ -416,10 +418,7 @@ async function boot() {
     // (en Herri Pilota, de vuelta a su portada, y no al mapa de los pueblos; si se va a jugar a otro frontón, a cargarlo)
     sound.setMood(PILOTA ? 'pelota' : 'inicio'); queueMode('all'); if (PILOTA) { if (!luego?.pelota) aPilota(); else try { localStorage.setItem(clave('pueblo'), luego.pelota); } catch (e) { } } else if (to === 'home' || to === 'sports' || to === 'pasaka') hub.show(to); else hub.show('home', def?.comarca);   // (de un pueblo, al mapa con su comarca levantada; la casa, de ahí a toda Navarra)
     // (desde el menú de pelota de Campeonatos, a jugar en el frontón de otro pueblo: se carga ese pueblo)
-    // (y desde un pueblo, apuntado al campeonato por el pelotari: el campeonato, con su cuadro; al acabarlo, de vuelta al
-    // pueblo, a la puerta del frontón)
-    if (luego?.pelota && levelById(luego.pelota)) setTimeout(() => { const d = levelById(luego.pelota), o = { sport: 'pelota', torneo: luego.torneo, vuelta: luego.vuelta }; if (PILOTA) aPilota(d, o, true); else play(d, o); }, 60);
-    else if (luego?.vuelta && levelById(luego.vuelta.id)) setTimeout(() => play(levelById(luego.vuelta.id), { resumeAt: luego.vuelta, volver: true }), 60);
+    if (luego?.pelota && levelById(luego.pelota)) setTimeout(() => { const d = levelById(luego.pelota), o = { sport: 'pelota', torneo: luego.torneo }; aPilota(d, o, true); }, 60);
   }
   window.__exit = exit;
   // Herri Pilota: la portada y, detrás, cargándose ya, el menú de pelota: al tocar «Jugar» se entra directo en la elección
@@ -433,7 +432,7 @@ async function boot() {
   // Ahora, la portada de Herri Pilota con su botón en «Preparando…», que se va sola cuando el frontón está listo: web/pilota.js, carga)
   function aPilota(d0 = null, opt = { sport: 'pelota' }, carga = false) {
     let k = null; try { k = localStorage.getItem(clave('pueblo')); } catch (e) { }
-    const d = d0 || levelById(k) || levelById(hub.frontonId());
+    const d = d0 || levelById(k) || levelById(sedeDePueblo(profile().last || LEVELS[0].id));
     let iv = 0; const listo = new Promise((ok, ko) => {
       pilotaCarga = { ko: (e) => { clearInterval(iv); pilotaCarga = null; ko(e); } };
       // (listo: el menú ya montado y la pantalla de carga, que estaba debajo de la portada, ya desvanecida del todo)
@@ -467,7 +466,7 @@ async function boot() {
     const d = def, F = game.fronton, pp = rt.player?.pos;
     const resumeAt = pelota ? (() => { const e = F.entry, c = F.out || F.toWorld(0, 12); return { x: e.x, z: e.z, h: Math.atan2(c.x - e.x, c.z - e.z) }; })() : pp ? { x: pp.x, z: pp.z, h: rt.player.heading } : null;
     const seguir = PILOTA && game.sportMode ? game.enTorneo || '' : '';   // (en Herri Pilota, de vuelta al mismo campeonato, con su ronda por jugar, y no al menú: parecía que el juego se había reiniciado. 28 dic 2026)
-    const sport = game.sportMode ? 'pelota' : undefined, pelotaOtra = !!pelota && !game.sportMode;
+    const sport = game.sportMode ? (PILOTA ? 'pelota' : 'pasaka') : undefined, pelotaOtra = !!pelota && !game.sportMode;
     try { game.save?.(); } catch (e) { }
     try { game.dispose?.(); } catch (e) { }
     ui.destroyHUD(); ui.setCinematic(false);
@@ -482,7 +481,7 @@ async function boot() {
   rt.onReload = () => {
     try { game?.save?.(); } catch (e) { }
     // (de vuelta al mismo pueblo; si se estaba en los campeonatos de pelota, a su menú y no a la llegada del pueblo)
-    try { if (game && def) sessionStorage.setItem(clave('volver'), def.id + (game.sportMode ? '|pelota' : '')); } catch (e) { }
+    try { if (game && def) sessionStorage.setItem(clave('volver'), def.id + (game.sportMode ? (PILOTA ? '|pelota' : '|pasaka') : '')); } catch (e) { }
     location.reload();
   };
 
@@ -495,12 +494,15 @@ async function boot() {
   if (t && levelById(t) && isDidactico()) hub.show('pueblo', t);   // (en el modo didáctico, su página)
   // (y al recargar la página en mitad de la pelota —la imagen perdida que no vuelve, o una carga atascada—, en Herri Pilota igual: su portada
   // por delante, nunca la pantalla de carga del otro juego)
-  else if (t && levelById(t)) { if (!P.name) { P.name = 'Iñigo'; saveProfile(); } const o = volverA === 'pelota' && !q.get('town') ? { sport: 'pelota' } : undefined;
+  else if (t && levelById(t)) { if (!P.name) { P.name = 'Iñigo'; saveProfile(); } const o = volverA && !q.get('town') ? { sport: volverA } : undefined;
     if (PILOTA && !q.get('town')) aPilota(levelById(t), o || { sport: 'pelota' }, true); else play(levelById(t), o); }
   else {
     // (Herri Pilota, el juego de pelota aparte: su portada y, de ella, el menú de pelota; web/pilota.js)
+    // (y de vuelta de Herri Pilota, abierta desde aquí: a Torneos o a la puerta del frontón del pueblo donde se estaba)
+    const de = PILOTA || isDidactico() ? null : vueltaDePelota();
     if (PILOTA) aPilota();
-    else hub.show(q.get('screen') || (isDidactico() ? 'aprende' : 'home'), q.get('arg') || undefined);   // (el material didáctico abre con su portada, encima del mapa)
+    else if (de?.id && levelById(de.id) && isFinite(de.x) && isFinite(de.z)) play(levelById(de.id), { resumeAt: de, volver: true });
+    else hub.show(q.get('screen') || (de && 'sports') || (isDidactico() ? 'aprende' : 'home'), q.get('arg') || undefined);   // (el material didáctico abre con su portada, encima del mapa)
   }
   window.__ready = true;
 }

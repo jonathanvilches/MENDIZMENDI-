@@ -21,7 +21,7 @@ import { duoElegido, ponDuo, subtitulos, ponSubtitulos } from '../util/comentari
 import { offer, openInstall, instalada } from './install.js';
 import { guiaHtml, guiaTitulo, cssGuia } from '../pelota/guia.js';
 import { TEXT } from '../pelota/rules.js';
-import { clave } from '../util/clave.js';
+import { clave, DESDE_HERRIZ } from '../util/clave.js';
 import { tuAspectoId, nombreTuyo } from '../ui/pelotariFig.js';
 import { figuraDeId } from '../pelota/estiloPelotari.js';
 
@@ -140,7 +140,7 @@ export function abrirAjustesPilota() {
           <li><b>${T('Instala la app Mando', 'Instalatu Aginte aplikazioa')}</b><small>${T('El móvil te la ofrece: la próxima vez se conecta sola', 'Mugikorrak eskainiko dizu: hurrengoan bakarrik konektatuko da')}</small></li></ol>
         <button type="button" class="ajh-bt go" data-aj="mando">${ICO.qr}${T('Conectar el móvil', 'Konektatu mugikorra')}</button>
         <p class="ajh-nota">${T('Un mando de consola también vale: conéctalo y pulsa cualquier botón.', 'Kontsolako aginte batek ere balio du: konektatu eta sakatu edozein botoi.')}</p>`;
-  const inst = TIENDA ? '' : offer() ? ir('instalar', ICO.bajar, T('Instalar Herri Pilota', 'Instalatu Herri Pilota'), T('Con su icono, como una app más', 'Bere ikonoarekin, beste aplikazio bat bezala'))
+  const inst = TIENDA || DESDE_HERRIZ ? '' : offer() ? ir('instalar', ICO.bajar, T('Instalar Herri Pilota', 'Instalatu Herri Pilota'), T('Con su icono, como una app más', 'Bere ikonoarekin, beste aplikazio bat bezala'))
     : instalada() ? `<div class="ajh-fila ajh-ir hecho">${SVG('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 3)}${nom(T('Herri Pilota ya está instalado', 'Herri Pilota instalatuta dago'))}</div>` : '';
   const HOJAS = [
     ...(mando ? [['mando', ICO.mando, T('Mando', 'Agintea'), mando]] : []),

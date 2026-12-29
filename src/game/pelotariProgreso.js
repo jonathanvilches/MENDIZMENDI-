@@ -27,12 +27,10 @@ function datos() {
   return d;
 }
 
-/** Tus cualidades de ahora (de 3 a 5, con decimales), como las del rival: { fuerza, velocidad, agilidad, precision }. */
-export function tusCualidades() {
-  const d = datos(), q = {};
-  for (const k of CUALIDADES) q[k] = Math.round((BASE + sube(d.pts[k])) * 100) / 100;
-  return q;
-}
+/** Las cualidades (de 3 a 5, con decimales), como las del rival, { fuerza, velocidad, agilidad, precision }, que dan esos puntos de entreno. */
+export const cualidadesDe = (pts = {}) => Object.fromEntries(CUALIDADES.map(k => [k, Math.round((BASE + sube(pts[k] || 0)) * 100) / 100]));
+/** Las tuyas de ahora. */
+export const tusCualidades = () => cualidadesDe(datos().pts);
 
 /** Tu pelotari: nivel, experiencia, partidos y ganados (para la ficha y las cartas). */
 export function tuPelotari() { const d = datos(); return { ...nivelDe(d.xp), xp: d.xp, partidos: d.partidos, ganados: d.ganados, rachaMax: Math.max(d.rachaMax || 0, d.ganados ? 1 : 0) }; }

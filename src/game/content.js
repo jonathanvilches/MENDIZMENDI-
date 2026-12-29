@@ -21,7 +21,7 @@ export const QUESTS = {
   ovejas: { title: 'El rebaño de Joxemari', giver: 'joxemari', icon: 'sheep', ribbon: 'zuria',
     steps: ['Ve a la borda de Joxemari', 'Lleva las 6 ovejas al redil', 'Habla con Joxemari'] },
   pelota: { title: 'Pelota en el frontón', giver: 'kike', icon: 'pelota', ribbon: 'berdea',
-    steps: ['Habla con Kike en el frontón', 'Devuelve la pelota 6 veces seguidas'] },
+    steps: ['Habla con Kike en el frontón', 'Juega un partido en Herri Pilota y vuelve con Kike'] },
   irati: { title: 'Guardianes de Irati', giver: 'inaki', icon: 'binoculars', ribbon: 'urdina',
     steps: ['Busca a Joseba, el guarda de Irati', 'Observa 5 animales distintos con los prismáticos', 'Vuelve con Joseba'] },
   basajaun: { title: 'El señor del bosque', giver: 'basajaun', icon: 'basajaun', ribbon: 'laranja',
