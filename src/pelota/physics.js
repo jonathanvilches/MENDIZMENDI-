@@ -6,7 +6,7 @@ const R = COURT.BALL_R;
 // cómo es el frontón donde se juega: cuánto sale la pelota del frontis, cuánto bota en el suelo y cuánto corre al botar
 // (1 = lo de siempre). Lo pone el partido al empezar (setFeel, con courtFeel de rules.js) y lo quita al acabar; la
 // predicción de la IA usa la misma física, así que el rival también juega con el frontón como es
-export const FEEL = { front: 1, floor: 1, run: 1, backH: 0, leftH: 0, tipo: 'izquierda' };
+export const FEEL = { front: 1, floor: 1, run: 1, backH: 0, leftH: 0, tipo: 'izquierda', suelto: 0 };   // (suelto: el frontis suelto en la plaza, hasta qué x llega por la derecha; más allá no hay pared)
 // el trinquete (tipo 'trinquete'): a la izquierda, la red de la galería del público, del suelo al borde del tejadillo
 // (Y0), y el tejadillo, que sube hacia la pared del fondo de la galería (a FONDO metros); a la derecha, pared. Medidas de
 // un trinquete de verdad (28,5 × 9,3 m, con el tejadillo a todo lo largo de la pared izquierda), en la cancha del juego
@@ -21,7 +21,9 @@ export const TRINQ = { Y0: 1.9, FONDO: 1.3, PEND: 0.27, PETO: 0.95, TAMBOR: 0.46
 const TAMBOR_A = TRINQ.TAMBOR / Math.SQRT2;   // (lo que se come del frontis y de la pared derecha)
 // (backH y leftH: alto del rebote y de la pared izquierda; en el frontón cubierto llegan hasta el techo y la pelota no
 // se sale: por encima de la raya sigue siendo mala, pero rebota en la pared)
-export function setFeel(f = null) { FEEL.front = f?.front ?? 1; FEEL.floor = f?.floor ?? 1; FEEL.run = f?.run ?? 1; FEEL.backH = f?.backH || 0; FEEL.leftH = f?.leftH || 0; FEEL.tipo = f?.tipo || 'izquierda'; }
+export function setFeel(f = null) { FEEL.front = f?.front ?? 1; FEEL.floor = f?.floor ?? 1; FEEL.run = f?.run ?? 1; FEEL.backH = f?.backH || 0; FEEL.leftH = f?.leftH || 0; FEEL.tipo = f?.tipo || 'izquierda'; FEEL.linea = f?.linea || 0; FEEL.escalon = f?.escalon || 0; FEEL.suelto = f?.suelto || 0; }
+/** La línea de los lados del trinquete, a esa distancia del frontis: por encima, mala. La del borde de arriba o la de su foto (court.js, th.lineaLado y th.escalon) */
+export const lineaLado = (z) => (FEEL.linea && z >= FEEL.escalon ? FEEL.linea : TRINQ.LINEA);
 export const vec = (x = 0, y = 0, z = 0) => ({ x, y, z });
 
 // (un solo array para los eventos de las simulaciones de los golpes: no crea uno nuevo en cada paso)
@@ -32,8 +34,8 @@ const _out = [];
 const caeCorte = (vz) => Math.max(0, Math.min(2.2, (vz - 30) * 0.085));
 export class Ball {
   constructor() { this.p = vec(0, 1, 10); this.v = vec(); this.spin = 0; }
-  set(p, v) { this.p = { ...p }; this.v = { ...v }; this.over = false; this.fondo = false; }
-  clone() { const b = new Ball(); b.set(this.p, this.v); b.spin = this.spin; b.fondo = this.fondo; b.over = this.over; return b; }   // (over y fondo: ya ha pasado por encima de la pared izquierda o de la de atrás)
+  set(p, v) { this.p = { ...p }; this.v = { ...v }; this.over = false; this.fondo = false; this.paso = false; }
+  clone() { const b = new Ball(); b.set(this.p, this.v); b.spin = this.spin; b.fondo = this.fondo; b.over = this.over; b.paso = this.paso; return b; }   // (over y fondo: ya ha pasado por encima de la pared izquierda o de la de atrás)
   // avanza dt (tiempo de juego) y devuelve los eventos ocurridos
   step(dt, out = []) {
     const { p, v } = this, { G, DRAG } = PHYS;
@@ -41,8 +43,13 @@ export class Ball {
     const k = 1 - DRAG * dt; v.x *= k; v.y *= k; v.z *= k;
     p.x += v.x * dt; p.y += v.y * dt; p.z += v.z * dt;
     // frontis
-    if (p.z < R && v.z < 0) {
+    // (EL FRONTIS SUELTO DE LA PLAZA —28 dic 2026—: por los lados no hay pared, y la que se va de lado sigue de largo; el juez la da por mala en el mismo
+    // sitio. Antes había un muro inventado al lado, con el marcador; sin él, la pelota rebotaba en el aire)
+    if (this.paso) { if (p.z < -7 && v.z < 0) { v.z *= -0.15; v.x *= 0.4; } }
+    else if (p.z < R && v.z < 0) {
       out.push({ type: 'front', x: p.x, y: p.y, z: 0 });
+      if (FEEL.suelto && (p.x > FEEL.suelto + R || (FEEL.tipo === 'plaza' && p.x < -COURT.W / 2 - 0.6 - R))) this.paso = true;
+      else
       // cortada (spin 1): sale del frontis con más fuerza y rasa, casi sin subir ni bajar
       if (this.spin === 1) { const k0 = -v.z; p.z = R; v.z = -v.z * PHYS.CUT_E * FEEL.front; v.x *= PHYS.FRONT_FX; v.y = Math.max(0.6, Math.abs(v.y) * 0.25) - caeCorte(k0); }
       else { p.z = R; v.z = -v.z * PHYS.FRONT_E * FEEL.front; v.x *= PHYS.FRONT_FX; v.y *= PHYS.FRONT_F; }

@@ -12,6 +12,7 @@
 //  · arbol, farola, suelo, escalones, verja: lo demás que enseña la foto
 import { canvasTex as lienzo0, grain, boxesGeo } from './court.js';
 import { TACTIL } from '../util/tactil.js';
+import { PILOTA } from '../web/pilota.js';
 import { QUALITY } from '../util/quality.js';
 import { creaArbol, esqueleto, ESPECIES } from '../world/arbol.js';
 import { TEXA, cargaArboles } from '../world/texturasArboles.js';
@@ -45,7 +46,10 @@ function ventanasLuz(T, G, r) {
   const m = new T.Mesh(geo, new T.MeshBasicMaterial({ vertexColors: true, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.name = 'ventanas-luz'; m.visible = false; m.userData.n = LUZ.length; G.add(m);
 }
 /** Enciende las ventanas —y las farolas— del lugar que cuelgue de un grupo: k, de 0 (de día, ninguna) a 1 (de noche, todas las que tienen luz) */
-export function enciendeVentanas(g, k) { g?.traverse?.(o => { if (o.material?.name === 'farol') { o.material.emissive.set(k > 0.12 ? '#ffc878' : '#4a4630'); o.material.emissiveIntensity = k > 0.12 ? 1.6 : 1; } if (o.name !== 'ventanas-luz') return; const n = Math.round(o.userData.n * Math.min(1, k)); o.visible = n > 0; o.geometry.setDrawRange(0, n * 12); }); }
+// (LAS FACHADAS EN SOMBRA —28 dic 2026—: con el sol detrás, la cal blanca de las casas salía gris de asfalto, y en las fotos, a la sombra, sigue siendo blanca: la luz del cielo y del suelo
+// la aclara. Un poco de luz propia con su mismo dibujo, que se apaga con la noche)
+const CAL = PILOTA ? 0.2 : 0;
+export function enciendeVentanas(g, k) { g?.traverse?.(o => { if (CAL && o.material?.name === 'fachada') { o.material.emissiveIntensity = CAL * Math.max(0, 1 - k * 1.3); return; } if (o.material?.name === 'farol') { o.material.emissive.set(k > 0.12 ? '#ffc878' : '#4a4630'); o.material.emissiveIntensity = k > 0.12 ? 1.6 : 1; } if (o.name !== 'ventanas-luz') return; const n = Math.round(o.userData.n * Math.min(1, k)); o.visible = n > 0; o.geometry.setDrawRange(0, n * 12); }); }
 const liso = (M, color, o) => unico(`liso|${color}|${o ? JSON.stringify(o) : ''}`, () => M({ color, roughness: 0.9, ...(o || {}) }));
 /** Un color para teñir los vértices de una pieza fundida */
 const C = (T, col) => unico('c|' + col, () => { const k = new T.Color(col); return [k.r, k.g, k.b]; });
@@ -253,7 +257,7 @@ function casa(T, M, g, p, seed) {
     // desde la cancha no se ve, casi sin detalle)
     const lisa = LIG && !F.huecos.length && k !== 'frente', res = lisa && k === 'atras' ? 14 : kt, clave = lisa ? `${res}|${Math.round(L * 4)}|${Math.round(H * 4)}|${JSON.stringify([F.muro, F.zocalo, F.esquinas, F.franjas])}` : '';
     let mt = lisa && iguales.get(clave);
-    if (!mt) { mt = M({ map: TEX(T, L, H, (c, w, h) => fachada(c, w, h, L, H, F, azar(sd), hM ? hM - Math.min(hA, hB) : Math.abs(hA - hB)), res), roughness: 0.94 }); if (lisa) iguales.set(clave, mt); }
+    if (!mt) { mt = M({ map: TEX(T, L, H, (c, w, h) => fachada(c, w, h, L, H, F, azar(sd), hM ? hM - Math.min(hA, hB) : Math.abs(hA - hB)), res), roughness: 0.94 }); if (CAL) { mt.name = 'fachada'; mt.emissive.set('#ffffff'); mt.emissiveMap = mt.map; mt.emissiveIntensity = CAL; } if (lisa) iguales.set(clave, mt); }
     const m = pared(T, L, hA, hB, hM, mt); m.rotation.y = ry; m.position.set(ox, 0, oz); G.add(m);
     // (los balcones: su losa y su barandilla de barrotes de hierro, de verdad, con sus macetas)
     const aCasa = new T.Matrix4().makeRotationY(ry).setPosition(ox, 0, oz);
@@ -493,9 +497,9 @@ function parque(T, M, g, p, seed) {
  *  frontis) o 'x' */
 function hiedra(T, M, g, p, seed) {
   const r = azar(seed), G = new T.Group(); G.position.set(p.x, p.y || 0, p.z); G.name = 'hiedra'; g.add(G); const cols = ['#3f6a34', '#4f7a3a', '#35602e'], grupos = [[], [], []];
-  const n0 = p.n || Math.round((p.ancho || 3) * (p.alto || 2) * 1.6), n = LIG ? Math.max(3, Math.round(n0 * 0.7)) : n0;
-  for (let i = 0; i < n; i++) { const rr = 0.35 + r() * 0.45, u = (r() - 0.5) * (p.ancho || 3), v = (r() * r()) * -(p.alto || 2), dz = (r() - 0.3) * 0.25;
-    grupos[LIG ? 0 : i % 3].push({ geo: LIG ? masa(T, rr, i + seed, 10, 7) : masa(T, rr, i + seed), m: p.cara === 'x' ? mat4(T, dz, v, u, 0, 0, 0, 0.45, 0.9, 1) : mat4(T, u, v, dz, 0, 0, 0, 1, 0.9, 0.45), col: LIG ? TONOS[i % 3] : undefined }); }
+  const n0 = Math.round((p.n || (p.ancho || 3) * (p.alto || 2) * 1.6) * (PILOTA ? 4.5 : 1)), n = LIG ? Math.max(3, Math.round(n0 * (PILOTA ? 0.45 : 0.7))) : n0;
+  for (let i = 0; i < n; i++) { const rr = PILOTA ? (LIG ? 0.24 : 0.14) + r() * r() * 0.3 : 0.35 + r() * 0.45, u = (r() - 0.5) * (p.ancho || 3), v = (r() * r()) * -(p.alto || 2), dz = (r() - 0.3) * 0.25;
+    grupos[LIG ? 0 : i % 3].push({ geo: LIG ? masa(T, rr, i + seed, 10, 7) : PILOTA ? masa(T, rr, i + seed, 10, 8) : masa(T, rr, i + seed), m: p.cara === 'x' ? mat4(T, dz, v, u, 0, 0, 0, 0.45, 0.9, 1) : mat4(T, u, v, dz, 0, 0, 0, 1, 0.9, 0.45), col: LIG ? TONOS[i % 3] : undefined }); }
   grupos.forEach((lista, i) => { if (!lista.length) return;
     const mt = LIG ? unico('hiedraV', () => M({ map: texHoja(T, cols[0], '', 0), vertexColors: true, roughness: 1, emissive: cols[0], emissiveIntensity: 0.2 })) : unico('hiedra|' + i, () => M({ map: texHoja(T, cols[i], '', i), roughness: 1, emissive: cols[i], emissiveIntensity: 0.2 }));
     const m = new T.Mesh(junta(T, lista), mt); m.castShadow = true; G.add(m); });
@@ -757,6 +761,8 @@ function obraDe(lugar, obst = [], alero = true) {
     else O.push({ cx: (p.a[0] + p.b[0]) / 2, cz: (p.a[1] + p.b[1]) / 2, ux, uz, hl: L / 2, hw: (p.grosor || 0.45) / 2 + 0.1, alto: Math.max(p.alto || 1.6, p.alto2 || 0) + (p.y || 0), que: 'muro', i }); });
   return O;
 }
+/** Cuántos metros se meten dos rectángulos girados (obraDe) uno en otro; 0 si no se tocan */
+const pisan = (A, B) => { let m = 1e9; for (const [x, z] of [[A.ux, A.uz], [-A.uz, A.ux], [B.ux, B.uz], [-B.uz, B.ux]]) { const r = (R) => R.hl * Math.abs(R.ux * x + R.uz * z) + R.hw * Math.abs(-R.uz * x + R.ux * z), d = Math.abs((B.cx - A.cx) * x + (B.cz - A.cz) * z); m = Math.min(m, r(A) + r(B) - d); if (m <= 0) return 0; } return m; };
 /** LA REVISIÓN DE UN LUGAR, con lógica de obra de verdad (el autor, 30 nov 2026: «aplica lógicas reales al juego,
  *  arquitectónicamente hablando también»): devuelve, en frases, lo que no podría ser: dos casas metidas una en otra, una casa
  *  metida en la cancha (más de lo que es estar adosada), un árbol plantado dentro de una pared, una farola o un banco dentro
@@ -772,7 +778,7 @@ export function arbolSuelto(T, M, g, x, z, alto = 6, seed = 7) {
 export function revisaLugar(lugar, obst = []) {
   const O = obraDe(lugar, obst, false), mal = [], casas = O.filter(o => o.que === 'casa'), cancha = O.filter(o => o.que === 'cancha' && o.alto > 3);
   // (lo que se meten dos rectángulos girados: el menor solape entre sus cuatro ejes; 0 o menos, no se tocan)
-  const pisa = (A, B) => { let m = 1e9; for (const [x, z] of [[A.ux, A.uz], [-A.uz, A.ux], [B.ux, B.uz], [-B.uz, B.ux]]) { const r = (R) => R.hl * Math.abs(R.ux * x + R.uz * z) + R.hw * Math.abs(-R.uz * x + R.ux * z), d = Math.abs((B.cx - A.cx) * x + (B.cz - A.cz) * z); m = Math.min(m, r(A) + r(B) - d); if (m <= 0) return 0; } return m; };
+  const pisa = pisan;
   const de = (o) => `la casa ${o.i} (${lugar[o.i].a.map(n => Math.round(n)).join(', ')})`;
   // (una torre —un torreón, la torrecilla de un reloj: torre: true— sale del tejado de su casa: esa sí va dentro de ella)
   const torre = (o) => !!lugar[o.i].torre;
@@ -816,7 +822,16 @@ export function buildLugar(T, M, g, lugar, seed = 7, { obst = [], campo: cmp = n
   // casas, los árboles, el prado y lo demás los pone la realidad)
   // (y el monte, por detrás del pueblo de verdad: antes, en Areso, se levantaba a 30 m, encima de las casas reales, y de él
   // solo asomaban trozos de tejado)
-  if (cmp?.real?.texturas?.[1]) { const pts = (cmp.real.casas || []).map(([ax, az, bx, bz]) => [(ax + bx) / 2, (az + bz) / 2]);
+  // (EN HERRI PILOTA, LAS CASAS DE LA FOTO SE QUEDAN —28 dic 2026; el autor: «los exteriores sean así, los edificios», «que sean exactamente igual para que la gente de esos pueblos se
+  // identifique»—. Lo calcado de la foto —el muro de Areso con su arco, el ayuntamiento de Leitza, la casa blanca de Izco— se tiraba entero y en su sitio salían casas cualesquiera con la
+  // planta de la ortofoto. Ahora manda la foto en lo de cerca: solo se quitan el prado, lo de relleno y, del pueblo de verdad, lo que pisa a lo calcado. tools/frontones-datos.mjs)
+  if (cmp?.real?.texturas?.[1] && PILOTA) { const foto = (lugar || []).filter(q => q.t === 'monte' || q.real || (q.t !== 'prado' && !q.relleno)).map(q => q.t === 'arbol' && q.y && !q.real ? { ...q, y: 0 } : q), obra = obraDe(foto, [], false), firme = foto.filter(q => q.t === 'suelo' && ((q.y || 0) > 0.2 || (q.tipo && q.tipo !== 'hierba')));
+    const cerca = (x, z, m) => obra.some(o => { const dx = x - o.cx, dz = z - o.cz; return Math.abs(dx * o.ux + dz * o.uz) < o.hl + m && Math.abs(-dx * o.uz + dz * o.ux) < o.hw + m; }) || firme.some(q => x > Math.min(q.x0, q.x1) - m && x < Math.max(q.x0, q.x1) + m && z > Math.min(q.z0, q.z1) - m && z < Math.max(q.z0, q.z1) + m);
+    const casas = (cmp.real.casas || []).filter(([ax, az, bx, bz, fondo]) => { const o = obraDe([{ t: 'casa', a: [ax, az], b: [bx, bz], fondo }], [], false)[0]; o.hl += 2.5; o.hw += 2.5; return !obra.some(q => pisan(q, o) > 0) && !firme.some(q => pisan({ cx: (q.x0 + q.x1) / 2, cz: (q.z0 + q.z1) / 2, ux: 1, uz: 0, hl: Math.abs(q.x1 - q.x0) / 2, hw: Math.abs(q.z1 - q.z0) / 2 }, o) > 0); });
+    const arboles = (cmp.real.arboles || []).filter(([x, z]) => !(x > -24 && x < 26 && z > -16 && z < 40) && !cerca(x, z, 2.5) && !foto.some(q => q.t === 'arbol' && Math.hypot(q.x - x, q.z - z) < 5));
+    cmp = { ...cmp, real: { ...cmp.real, casas, arboles } }; const pts = [...casas.map(([ax, az, bx, bz]) => [(ax + bx) / 2, (az + bz) / 2]), ...obra.map(o => [o.cx, o.cz])];
+    lugar = foto.map(q => q.t === 'monte' && !q.cerca ? { ...q, dist: tras(q, pts) } : q); }
+  else if (cmp?.real?.texturas?.[1]) { const pts = (cmp.real.casas || []).map(([ax, az, bx, bz]) => [(ax + bx) / 2, (az + bz) / 2]);
     lugar = (lugar || []).filter(q => q.t === 'monte' || q.real).map(q => q.t === 'monte' ? { ...q, dist: tras(q, pts) } : q); }
   OBST = obraDe([...(lugar || []), ...(cmp?.real?.casas || []).map(([ax, az, bx, bz, fondo]) => ({ t: 'casa', a: [ax, az], b: [bx, bz], fondo, alto: 6.5 }))], obst);
   HOYO = cmp ? hoyoDe(lugar) : null;
@@ -824,6 +839,9 @@ export function buildLugar(T, M, g, lugar, seed = 7, { obst = [], campo: cmp = n
   if (cmp) lugar = [...(lugar || []), { t: 'campo', ...cmp, firmes: (lugar || []).filter(q => q.t === 'suelo' && q.tipo && q.tipo !== 'hierba').map(q => ({ x0: Math.min(q.x0, q.x1), x1: Math.max(q.x0, q.x1), z0: Math.min(q.z0, q.z1), z1: Math.max(q.z0, q.z1) })) }];
   (lugar || []).forEach((p, i) => { try { PIEZA[p.t]?.(T, M, G, p, seed * 31 + i * 17 + 5); } catch (e) { console.warn('[lugar]', p.t, e); } });
   try { ventanasLuz(T, G, azar(seed + 71)); } catch (e) { console.warn('[lugar] ventanas', e); }
+  // (la obra y lo plantado, para que la gente de pie de los frontones sin grada no se meta dentro: court.js)
+  G.userData.obra = OBST.filter(o => o.que !== 'cancha').map(({ cx, cz, ux, uz, hl, hw }) => ({ cx, cz, ux, uz, hl, hw }));
+  G.userData.sueltos = (lugar || []).filter(p => p.x != null && p.z != null && ['arbol', 'farola', 'banco', 'papelera', 'fuente'].includes(p.t)).map(p => ({ x: p.x, z: p.z, r: p.t === 'arbol' ? 0.7 : p.t === 'banco' || p.t === 'fuente' ? 1.3 : 0.5 }));
   CACHE = new Map(); OBST = []; HOYO = null; LUZ = [];
   G.userData.px = PX; G.userData.nt = NT; G.userData.ligero = LIG; G.userData.ms = Math.round(performance.now() - t0);   // (lo que pesa y lo que ha tardado en montarse, para las pruebas)
   return G;

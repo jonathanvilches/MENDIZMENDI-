@@ -1,7 +1,7 @@
 // Lógica del partido de pelota a mano (sin gráficos): saque, peloteo, árbitro, tanteo y rival.
 // La vista (match.js) le pasa la entrada del jugador y recibe eventos para dibujar, sonar y rotular.
 import { COURT, LEVELS, SHOTS, kantari, CUATRO, PHYS, RETOS, estrellasReto } from './rules.js';
-import { Ball, vuela, predict, solveShot, twoWallsTo, aimVelocity, aimVelocityTo, landingOf, vec, FEEL, TRINQ } from './physics.js';
+import { Ball, vuela, predict, solveShot, twoWallsTo, aimVelocity, aimVelocityTo, landingOf, vec, FEEL, TRINQ, lineaLado } from './physics.js';
 import { clamp } from '../util/math.js';
 // (cuánto anda según lo que le falta por girarse: el mismo que en match.js)
 const deCara = (e) => { const c = Math.cos(Math.atan2(Math.sin(e), Math.cos(e))), u = Math.max(0, Math.min(1, (c - 0.6) / 0.4)); return u * u; };
@@ -1520,7 +1520,7 @@ export class PelotaGame {
       if (this.reto === 'diana' && striker === 'you') { const d = this.diana; return this.retoTiro(Math.hypot(e.x - d.x, e.y - d.y) <= d.r, { x: e.x, y: e.y }); }
       if (this.mode === 'rally' && striker === 'you' && (!this.reto || this.reto === 'peloteo')) { this.streak++; this.best = Math.max(this.best, this.streak); this.emit({ type: 'streak', n: this.streak }); if (this.streak >= this.target) this.finish(); }
     } else if (e.type === 'left') {
-      const lin = FEEL.tipo === 'trinquete' ? TRINQ.LINEA : COURT.LEFT_LINE;   // (en el trinquete, la línea amarilla del borde de arriba)
+      const lin = FEEL.tipo === 'trinquete' ? lineaLado(e.z) : COURT.LEFT_LINE;   // (en el trinquete, la línea amarilla del borde de arriba)
       this.emit({ type: 'wall', ...e, alta: e.y > lin });   // (alta: en la chapa de arriba de la pared)
       // en la pared izquierda, por encima de su raya roja (o por encima de la pared) es mala, antes o después del frontis
       if (e.y > lin) return this.point(receiver, 'pared');
@@ -1533,9 +1533,9 @@ export class PelotaGame {
       if (R.serve && R.front && R.bounces < 1) return e.z > TRINQ.SAQUE ? this.point(striker, 'bote', 'tanto') : this.point(receiver, 'falta', 'faltaTrinq');
       return R.front && R.bounces >= 1 ? this.point(striker, 'bote', 'tanto') : this.point(receiver, 'red');
     } else if (e.type === 'right' || e.type === 'teja') {
-      this.emit({ type: 'wall', ...e, alta: e.type === 'right' && e.y > TRINQ.LINEA });   // (la pared derecha y el tejadillo del trinquete: valen, y la pelota sigue)
+      this.emit({ type: 'wall', ...e, alta: e.type === 'right' && e.y > lineaLado(e.z) });   // (la pared derecha y el tejadillo del trinquete: valen, y la pelota sigue)
       // (en la pared derecha, como en la izquierda, por encima de su línea amarilla es mala: ahí empieza el balcón)
-      if (e.type === 'right' && e.y > TRINQ.LINEA) return this.point(receiver, 'pared');
+      if (e.type === 'right' && e.y > lineaLado(e.z)) return this.point(receiver, 'pared');
     } else if (e.type === 'back') {
       // (EL REBOTE ES CANCHA —16 dic 2026, noche; el autor: «estoy jugando y golpeando hasta el rebote y me marca como mala», con el reglamento
       // de juego de la Federación Navarra: «la cancha comprende… el frontis, la pared izquierda y el que se ofrece a su espalda, rebote», y su

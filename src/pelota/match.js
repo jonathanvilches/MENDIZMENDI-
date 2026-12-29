@@ -505,7 +505,7 @@ export class PelotaMatch {
   // la física del partido: la del frontón por la de la pelota que está en juego
   applyFeel() {
     const f = this.feel = courtFeel(this.o.cond || {}, this.lang), B = siente(this.bola), H = HERRAMIENTAS[this.herrDe()];
-    f.front *= B.front * H.front; f.floor *= B.floor * H.floor; f.run *= B.run; setFeel(f);
+    f.front *= B.front * H.front; f.floor *= B.floor * H.floor; f.run *= B.run; f.linea = this.court?.look?.lineaLado; f.escalon = this.court?.look?.escalon; f.suelto = this.court?.suelto; setFeel(f);
   }
   // (la modalidad que vale en este partido: la elegida, solo en el trinquete y no en los retos ni en los campeonatos, que
   // son a mano, como el Torneo de Trinquete; si no, a mano)
@@ -1611,8 +1611,8 @@ export class PelotaMatch {
   // la grada con gente, en las medidas de la cancha: su centro, hacia dónde mira (f), a lo largo (s) y lo que ocupa
   cajaGrada() {
     if (this._grada !== undefined) return this._grada;
-    const C = this.court, sp = (C.ocupados || []).filter(p => p[1] > 0.3);
-    if (!C.seated || sp.length < 12) return (this._grada = null);
+    const C = this.court, sp = (C.ocupados || []).filter(p => C.dePie ? p[0] > 0 : p[1] > 0.3);   // (de pie, los de la derecha: los de enfrente quedan al otro lado de la cancha)
+    if (!(C.seated || C.dePie) || sp.length < 12) return (this._grada = null);
     let x = 0, z = 0, fx = 0, fz = 0, y0 = Infinity, y1 = -Infinity;
     for (const p of sp) { x += p[0]; z += p[2]; fx += Math.sin(p[3]); fz += Math.cos(p[3]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
     const m = sp.length, k = Math.hypot(fx, fz) || 1; x /= m; z /= m; fx /= k; fz /= k;

@@ -242,7 +242,11 @@ function simplifica(g, posada, cell, fino = null) {
 }
 
 // una figura: su malla con huesos y pesos, la de lejos, la textura con todos sus cuadros y dónde empieza cada movimiento
+// (culoObj: la altura del asiento, si se sienta; o 'pie', para el público de los frontones sin asientos ni bancadas. El autor, 28 dic 2026:
+// «En los frontones en los que no haya asientos o bancadas, el público estará de pie animando»: los mismos cuerpos y los mismos gestos, con
+// los pies en el suelo y sus propias maneras de estar)
 async function cocinaFigura(fig, num = 0, culoObj = null) {
+  const PIE = culoObj === 'pie'; if (PIE) culoObj = null;
   const gl = await loadMeshy(fig.meshy, true);
   const c = new GlbChar(gl, MESHY_GAIT), root = c.root; cabezaPublico(fig.meshy, root);
   root.scale.setScalar(gl.userData.fit || 1);
@@ -306,10 +310,11 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
     const L1 = Math.hypot(K.y - J.y, K.z - J.z), L2 = Math.hypot(A.y - K.y, A.z - K.z), thR = Math.atan2(K.z - J.z, J.y - K.y), kR = thR - Math.atan2(A.z - K.z, K.y - A.y);
     return { up, lo, pie, J, A, L1, L2, thR, kR, thS: Math.PI / 2 - (i ? -0.04 : 0.06), kS: Math.PI / 2 - 0.08 };
   });
-  const muslo = (piernas[0].L1 + piernas[1].L1) / 2; let BAJA = muslo * 0.95;
+  const muslo = (piernas[0].L1 + piernas[1].L1) / 2; let BAJA = PIE ? 0 : muslo * 0.95;
   // (sentado, como sitPose de crowdSprites.js: la cadera baja lo que mide el muslo; el tobillo queda donde lo deja esa
   // postura, y de ahí no se mueve hasta estar de pie)
   for (const L of piernas) {
+    if (PIE) { L.Asy = L.A.y; L.Asz = L.A.z; L.Ksz = Infinity; continue; }   // (de pie, los pies donde los tiene en reposo: ni avanza ni se sienta)
     const Jy = L.J.y - BAJA, Jz = L.J.z, Ky = Jy - L.L1 * Math.cos(L.thS), Kz = Jz + L.L1 * Math.sin(L.thS);
     L.Asy = Ky - L.L2 * Math.cos(L.thS - L.kS); L.Asz = Kz + L.L2 * Math.sin(L.thS - L.kS); L.Ksz = Kz;   // (Ksz: hasta dónde llega la rodilla sentado)
   }
@@ -656,6 +661,7 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
   const mezcla = (A, Z2, t) => () => { if (t <= 0) return A(); if (t >= 1) return Z2(); A(); const qa = HB.map(b => b.quaternion.clone()); brazosReposo(); Z2(); HB.forEach((b, k) => { const qb = b.quaternion.clone(); b.quaternion.copy(qa[k]).slerp(qb, t); }); };
   /** La postura: u de 0 (sentado) a 1 (de pie); salto y agacha, en metros; brazos: la postura de los brazos (arriba). */
   function postura({ u = 0, salto = 0, agacha = 0, inclina = 0, giro = 0, ladeo = 0, cabeza = 0, cabeceo = 0, brazos = null }) {
+    if (PIE) u = 1;
     reposo();
     let dz = AVANZA * suave(0, 0.6, u); const dy = -BAJA * (1 - suave(0.15, 1, u)) - agacha + salto;
     const e = suave(0.3, 1, u), w = agacha ? 0 : suave(0.85, 1, u);
@@ -687,7 +693,7 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
   // cómo se sienta cada figura, para que no estén todos igual: las manos en los muslos, más cerca de la rodilla o recogidas
   // hacia dentro, casi juntas en el regazo
   // (la mano que va hacia la cadera y hacia dentro, no tanto: en el abuelo se metía en la tripa —medido, audita-publico.mjs—)
-  const SENT = [par(mMuslo()), par(mMuslo(-0.04, 0.03), mMuslo(0.05)), par(mMuslo(0.06, 0.05)), par(mMuslo(0.05), mMuslo(0, 0.02))][num % 4];
+  const SENT = PIE ? par(mCuelga()) : [par(mMuslo()), par(mMuslo(-0.04, 0.03), mMuslo(0.05)), par(mMuslo(0.06, 0.05)), par(mMuslo(0.05), mMuslo(0, 0.02))][num % 4];
   // (sentado encima del asiento, no metido en él. El autor, 19 de noviembre de 2026: «los aficionados no están sentados
   // encima de las butacas… es como si estuvieran traspasando la butaca». culoObj es la altura del asiento sobre los pies,
   // en las medidas de la figura: ya sentado, se mide lo más bajo del culo y de detrás de los muslos (lo que mueven la
@@ -711,15 +717,20 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
     if (b != null) { const d = Math.max(-0.12, Math.min(0.16, b - culoObj)); BAJA += d; if (d < 0) for (const L of piernas) L.Asy -= d; }
     reposo();
   }
+  // (DE PIE: el peso en una pierna y en la otra, sin mover los pies, y la cabeza que sigue el juego)
+  const meceP = (p, o) => postura({ u: 1, agacha: 0.006 + 0.004 * Math.sin(p * 2), ladeo: 0.02 * Math.sin(p), giro: 0.06 * Math.sin(p), cabeza: 0.22 * Math.sin(p), ...o });
   // 1. sentado, mirando el juego: la cabeza sigue la pelota de un lado a otro y el cuerpo respira (4 s, en bucle)
-  graba('quieto', 20, (k) => { const p = k / 20 * Math.PI * 2; postura({ u: 0, inclina: 0.05 + 0.02 * Math.sin(p * 2), giro: 0.07 * Math.sin(p), cabeza: 0.3 * Math.sin(p), brazos: SENT }); }, FPS_QUIETO);
+  if (PIE) graba('quieto', 20, (k) => meceP(k / 20 * Math.PI * 2, { brazos: SENT }), FPS_QUIETO);
+  else graba('quieto', 20, (k) => { const p = k / 20 * Math.PI * 2; postura({ u: 0, inclina: 0.05 + 0.02 * Math.sin(p * 2), giro: 0.07 * Math.sin(p), cabeza: 0.3 * Math.sin(p), brazos: SENT }); }, FPS_QUIETO);
   // 1b. OTRAS MANERAS DE ESTAR SENTADO (14 dic 2026, noche; el autor: «el público hace movimientos muy básicos»). Todos estaban igual, con
   // las manos en los muslos. Ahora cada uno tiene la suya, y de vez en cuando la cambia: echado hacia delante, con
   // los codos sobre los muslos y las manos juntas, como quien sufre el tanto; echado hacia atrás, apoyado en las manos; y vuelto
   // hacia el de al lado, hablándole y acompañando con la mano. Del mismo largo que «quieto» y justo detrás de él en la tarjeta: el
   // sombreador pone la de cada uno con el reloj, sin mandar nada (aAnim.y, cuál). Todo con las manos donde tocan, sin meterse en el cuerpo
-  const MANERAS = ['quietoCodos', 'quietoAtras', 'quietoHablaI', 'quietoHablaD'];
-  {
+  // (y de pie, en el mismo sitio de la tarjeta: las manos cogidas por delante, las manos atrás —los mayores—, hablando con el de al lado, dando
+  // palmas y con el puño en alto)
+  const MANERAS = PIE ? ['quietoDelante', 'quietoDetras', 'quietoHablaI', 'quietoHablaD', 'quietoPalmas', 'quietoAnima'] : ['quietoCodos', 'quietoAtras', 'quietoHablaI', 'quietoHablaD'];
+  if (!PIE) {
     // · los brazos cruzados: cada mano sobre el brazo del otro lado, la izquierda por encima y un poco más adelante
     // · los codos en los muslos, junto a las rodillas, y las manos juntas delante, colgando entre las rodillas
     const mCodos = (i) => { const sg = i ? -1 : 1, K0 = wp(piernas[0].lo), K1 = wp(piernas[1].lo), w = K0.distanceTo(K1) / 2, C = K0.clone().add(K1).multiplyScalar(0.5);
@@ -737,6 +748,27 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
     for (const [nombre, lado, sg] of [['quietoHablaI', 0, 1], ['quietoHablaD', 1, -1]])
       graba(nombre, 20, (k) => { const p = k / 20 * Math.PI * 2, g = Math.max(0, Math.sin(p * 2)) * (k < 16 ? 1 : 0); postura({ u: 0, inclina: 0.06, giro: sg * 0.26, cabeza: sg * (0.62 + 0.05 * Math.sin(p * 3)), cabeceo: 0.03 * g, brazos: par(mHabla(lado, g), mHabla(lado, g)) }); }, FPS_QUIETO);
   }
+  if (PIE) {
+    const brazo = (i) => { const lado = i ? 'Right' : 'Left', S = wp(B[lado + 'Arm']), E = wp(B[lado + 'ForeArm']); return { S, L: S.distanceTo(E) + E.distanceTo(wp(B[lado + 'Hand'])) }; }, cad = () => { const a = wp(piernas[0].up), b = wp(piernas[1].up); return a.add(b).multiplyScalar(0.5); };
+    // · las manos cogidas por delante, a la altura del cinturón: una sobre la otra, sin meterse en la tripa
+    const mDelante = (i) => { const sg = i ? -1 : 1, { S, L } = brazo(i), C = cad(); manoA(i, V(C.x + sg * 0.035, S.y - L * 0.86, Math.max(S.z, C.z) + GORDO[i] * 1.5 + 0.075 + (i ? 0.03 : 0)), V(sg * 0.8, -0.5, -0.35), V(-sg * 0.15, -0.15, -1), V(-sg * 0.75, -0.65, 0.1)); cierra(i, 0.4); };
+    // · las manos atrás, a la altura de los riñones, como los mayores en la plaza
+    const mDetras = (i) => { const sg = i ? -1 : 1, { S, L } = brazo(i), C = cad(); manoA(i, V(C.x + sg * 0.05, S.y - L * 0.84, Math.min(S.z, C.z) - GORDO[i] * 1.5 - 0.07 - (i ? 0.03 : 0)), V(sg * 0.85, -0.4, -0.3), V(0, -0.1, -1), V(-sg * 0.7, -0.7, 0)); cierra(i, 0.4); };
+    // · hablando con el de al lado: la mano de su lado acompaña lo que dice; la otra, colgando
+    const mHabla = (lado, g) => (i) => { if (i !== lado) return mCuelga()(i); const sg = i ? -1 : 1, { S, L } = brazo(i);
+      manoA(i, S.clone().add(V(sg * L * 0.12, -L * (0.62 - 0.12 * g), L * (0.55 + 0.08 * g))), V(sg * 0.6, -1, -0.3), V(-sg * 0.3, 1, -0.1), V(sg * 0.25, 0.15, 1)); cierra(i, 0.25 + 0.1 * (1 - g)); };
+    // · el puño en alto, a un lado de la cabeza, que sube y baja (como mPuno, abajo)
+    const nino = /^publico_ni[nñ]/.test(fig.meshy || ''), mAnima = (c) => (i) => { const sg = i ? -1 : 1, { S, L } = brazo(i);
+      manoA(i, S.clone().add(V(sg * L * ((nino ? 0.42 : 0.32) - 0.08 * c), L * ((nino ? 0.74 : 0.56) + (nino ? 0.24 : 0.33) * c), L * (0.12 + 0.04 * c))), V(sg, -0.3, 0.3), V(-sg * 0.5, 0, 1), V(sg * 0.05, 1, 0.1)); cierra(i, 1); };
+    graba('quietoDelante', 20, (k) => meceP(k / 20 * Math.PI * 2, { brazos: () => { mDelante(0); mDelante(1); } }), FPS_QUIETO);
+    graba('quietoDetras', 20, (k) => meceP(k / 20 * Math.PI * 2, { inclina: 0.03, brazos: () => { mDetras(0); mDetras(1); } }), FPS_QUIETO);
+    for (const [nombre, lado, sg] of [['quietoHablaI', 0, 1], ['quietoHablaD', 1, -1]])
+      graba(nombre, 20, (k) => { const p = k / 20 * Math.PI * 2, g = Math.max(0, Math.sin(p * 2)) * (k < 16 ? 1 : 0); meceP(p, { giro: sg * 0.26, cabeza: sg * (0.62 + 0.05 * Math.sin(p * 3)), cabeceo: 0.03 * g, brazos: par(mHabla(lado, g), mHabla(lado, g)) }); }, FPS_QUIETO);
+    // (las palmas, cinco en cuatro segundos: abierta, a medias, cerrada y otra vez a medias; entre cuadro y cuadro mezcla la tarjeta)
+    graba('quietoPalmas', 20, (k) => { const ab = [1, 0.55, 0, 0.6][k % 4]; meceP(k / 20 * Math.PI * 2, { cabeceo: 0.03 * (1 - ab), brazos: par(mPalma(ab, 1)) }); }, FPS_QUIETO);
+    // (el puño: sube, tres golpes al aire y baja)
+    graba('quietoAnima', 20, (k) => { const a = suave(2, 5, k) * (1 - suave(15, 18, k)), c = k >= 5 && k <= 15 ? 0.5 - 0.5 * Math.cos((k - 5) / 10 * Math.PI * 6) : 0; meceP(k / 20 * Math.PI * 2, { giro: 0.08 * (c - 0.5) * a, brazos: mezcla(par(mCuelga()), par(mCuelga(), mAnima(c)), a) }); }, FPS_QUIETO);
+  }
   // 2. levantarse (0,6 s): el cuerpo se echa hacia delante, la cadera avanza sobre los pies y sube; los brazos van ya
   // hacia la celebración de cada uno, para que el paso de una a otra no dé un salto
   // (a los brazos en alto, en dos tiempos: primero sueltan los muslos y caen junto al cuerpo, y luego suben por los lados. De una vez, hueso a
@@ -744,6 +776,7 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
   const sube = (nombre, P, porAbajo = false) => graba(nombre, 10, (k) => { const x = k / 9, u = x * x * (3 - 2 * x), l = Math.sin(Math.PI * Math.pow(u, 0.65));
     // (y las manos, apoyadas en los muslos mientras se levanta, como quien se empuja, hasta que las piernas casi se estiran: soltándolas antes,
     // con el cuerpo aún echado y las rodillas arriba, los brazos caían rectos y las manos se metían en los muslos)
+    if (PIE) return postura({ u: 1, agacha: 0.006 + 1e-4, brazos: mezcla(SENT, P, u) });
     postura({ u, inclina: 0.05 * (1 - u) + 0.5 * l, brazos: porAbajo ? (u < 0.8 ? mezcla(SENT, par(mCuelga()), suave(0.6, 0.8, u)) : mezcla(par(mCuelga()), P, suave(0.8, 1, u))) : mezcla(SENT, P, suave(0.55, 1, u)) }); });
   // 3. el puño al aire: el brazo derecho arriba, que se encoge y se estira; el otro, colgando (0,53 s, en bucle)
   // (los niños, con la cabeza más grande para su cuerpo, levantaban la mano por delante de la cara: el brazo, más abierto
@@ -782,8 +815,8 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
   sube('subeC', palmas(1, 1));
   graba('aplaudePie', 8, (k) => { const ab = golpe(k, 8); postura({ u: 1, agacha: 0.014 * (1 - ab) + 1e-4, cabeceo: 0.03 * (1 - ab), brazos: palmas(ab, 1) }); }, 20);
   // … y sin levantarse, echado un poco hacia delante
-  graba('entraAp', 5, (k) => { const a = suave(0, 1, k / 4); postura({ u: 0, inclina: 0.05 + 0.07 * a, brazos: mezcla(SENT, palmas(1), a) }); });
-  graba('aplaude', 8, (k) => { const ab = golpe(k, 8); postura({ u: 0, inclina: 0.12 + 0.015 * (1 - ab), cabeceo: 0.03 * (1 - ab), brazos: palmas(ab) }); }, 20);
+  graba('entraAp', 5, (k) => { const a = suave(0, 1, k / 4); postura({ u: 0, inclina: PIE ? 0 : 0.05 + 0.07 * a, agacha: PIE ? 0.006 : 0, brazos: mezcla(SENT, palmas(1, PIE ? 1 : 0), a) }); });
+  graba('aplaude', 8, (k) => { const ab = golpe(k, 8); postura({ u: 0, inclina: PIE ? 0.015 * (1 - ab) : 0.12 + 0.015 * (1 - ab), agacha: PIE ? 0.006 : 0, cabeceo: 0.03 * (1 - ab), brazos: palmas(ab, PIE ? 1 : 0) }); }, 20);
   // 6. LA VIDA DE LA GRADA (30 nov 2026; el autor: «que durante el partido hubiera gente del público que se levantara y se
   // fuera o se moviera para darle un poco más de vida y realismo»): levantarse sin celebrar, con los brazos colgando; de
   // pie un rato, mirando a un lado y a otro; y andar, con el paso del propio personaje (su clip de andar, si lo tiene)
@@ -838,7 +871,7 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
 const cocinados = new Map();
 /** Las figuras de un conjunto, con sus movimientos; se cocinan una vez y se guardan. */
 export function cocinaPublico(set = 'aficion', culoObj = null) {
-  const clave = culoObj == null ? set : set + '|' + culoObj.toFixed(3);   // (sentados a una altura de asiento: culoObj, en cocinaFigura)
+  const clave = culoObj == null ? set : set + '|' + (culoObj === 'pie' ? 'pie' : culoObj.toFixed(3));   // (sentados a una altura de asiento: culoObj, en cocinaFigura)
   if (!cocinados.has(clave)) cocinados.set(clave, (async () => {
     const out = []; tomaSimp();
     try { for (let f = 0; f < nFigs(set); f++) { out.push(await cocinaFigura(figure(set, f), f, culoObj)); await new Promise(r => setTimeout(r)); } }   // (sin bloquear la pantalla)
@@ -911,7 +944,8 @@ function posada(f, fila) {
  * con .tick(t, ánimo, zFoco, cámara), .cheer(on, lado, segundos), .listo y .dispose, como crowd3d.
  * kc: cuántos van con la figura entera (los más cercanos a la cámara); el resto, con la de lejos, que se mueve igual.
  */
-export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km = null, asiento = null, vecinos = [] } = {}) {
+export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km = null, asiento = null, vecinos = [], pie = false, bajo = null } = {}) {   // (bajo: (sitio) => true para quien tiene el techo encima y de pie no cabe: ese no se levanta nunca)
+    // (pie: de pie, sin asientos; ver cocinaFigura)
   const n = spots.length, Q = QUALITY, group = new THREE.Group(), NF = nFigs(set);
   const KC = Math.max(1, kc ?? (Q === 'low' ? 16 : Q === 'mid' ? 40 : 100));
   const KM = Math.max(0, km ?? KC * 2);   // (los siguientes, con la figura media; los demás, con la lejana)
@@ -942,7 +976,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
   const vari = new Int8Array(n), variA = new Int8Array(n), variT = new Float32Array(n).fill(-99), TV = 1.1;
   // (cuál le sale a cada uno: algo menos de la mitad, con las manos en los muslos; los demás, echados hacia delante o hacia atrás, o hablando)
   // (los brazos cruzados se probaron y no: las manos asomaban por los lados y un antebrazo rozaba el otro)
-  const PESO_MANERA = [0.42, 0.15, 0.13, 0.15, 0.15];
+  const PESO_MANERA = pie ? [0.2, 0.1, 0.12, 0.09, 0.09, 0.26, 0.14] : [0.42, 0.15, 0.13, 0.15, 0.15];   // (de pie: brazos colgando, manos delante, manos atrás, hablando, palmas y puño en alto)
   const sorteaManera = (i, salvo = -1) => { const M = F?.[figs[i]]?.clips?.maneras || 0; if (!M) return 0; let tot = 0; for (let k = 0; k <= M; k++) if (k !== salvo) tot += PESO_MANERA[k];
     let r = Math.random() * tot; for (let k = 0; k <= M; k++) { if (k === salvo) continue; if ((r -= PESO_MANERA[k]) <= 0) return k; } return 0; };
   let proxManera = 4, cambiaHasta = -1;
@@ -967,7 +1001,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
   }
   let F = null, cerca = null, medio = null, lejos = null, resp = null, hasta = -1, pend = null, pendTodos = false, pendLado = null, sucio = true, pick = 0, nNear = 0;
   const near = new Int32Array(n);
-  group.listo = cocinaPublico(set, asiento != null ? asiento / (height / 1.5) : null).then(G => {
+  group.listo = cocinaPublico(set, pie ? 'pie' : asiento != null ? asiento / (height / 1.5) : null).then(G => {
     F = G; const cuenta = new Array(NF).fill(0); for (let i = 0; i < n; i++) cuenta[figs[i]]++;
     for (let i = 0; i < n; i++) vari[i] = variA[i] = sorteaManera(i);
     cerca = F.map((f, k) => { const im = mallaPublico(f, Math.max(1, Math.min(cuenta[k], KC)), true); group.add(im); return im; });
@@ -980,7 +1014,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
   }).catch(err => {
     // (si no se puede, el público de antes, con sus dos posturas)
     console.warn('público animado', err);
-    resp = crowd3d(spots, set, height, { sit: true, all3d: true, figuras: true, kc }); group.add(resp); return resp.listo;
+    resp = crowd3d(spots, set, height, { sit: !pie, all3d: true, figuras: true, kc }); group.add(resp); return resp.listo;
   });
   const cam = new THREE.Vector3(), frustum = new THREE.Frustum(), pm = new THREE.Matrix4(), sph = new THREE.Sphere(new THREE.Vector3(), 1.4);
   // (dónde estaba y adónde miraba la cámara la última vez que se eligió: ver el corte de cámara en tick)
@@ -1011,7 +1045,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
     // uno de cada cuatro de los demás, y de ellos uno de cada cinco saltaba. Ahora, en un tanto cualquiera se levanta alguno suelto de los suyos y los
     // demás aplauden sentados; en un tantazo, uno de cada tres; y en pie de verdad, y con saltos, solo al acabar el partido —len de 4,4 s o más—.
     // PIE: [los suyos, la gente suelta], en un tanto, en un tantazo y en el tanto del partido. Lo vigila tools/prueba-fijos.mjs, F8)
-    const final = len >= 4.4, PIE = final ? [0.85, 0.4] : todos ? [0.34, 0.1] : [0.08, 0.02], p0 = PIE[1], suyo = lado === 'rojo' ? 1 : lado === 'azul' ? 2 : 0;
+    const final = len >= 4.4, PIE = pie ? (final ? [0.95, 0.6] : todos ? [0.7, 0.35] : [0.45, 0.15]) : final ? [0.85, 0.4] : todos ? [0.34, 0.1] : [0.08, 0.02], p0 = PIE[1], suyo = lado === 'rojo' ? 1 : lado === 'azul' ? 2 : 0;
     for (let i = 0; i < n; i++) {
       if (pz[i]) continue;   // (el que anda de paseo no celebra)
       const nombre = F[figs[i]].nombre, mayor = /abuel/.test(nombre), peque = /ni[nñ][oa]/.test(nombre);
@@ -1028,7 +1062,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
       const deEl = suyo && equipo[i] === suyo, delOtro = suyo && equipo[i] && equipo[i] !== suyo, p1 = deEl ? PIE[0] : delOtro ? 0 : p0;
       // (lo que se levante, según su ánimo: el tranquilo, la mitad; el que vive el partido, casi siempre)
       const p = Math.min(0.98, p1 * (0.5 + animo[i]));   // (en Herri Pilota, en el tanto de un pelotari se levanta sobre todo su cuadrilla; la gente suelta, menos)
-      const r = Math.random(), va = Math.random() < p;
+      const r = Math.random(), va = !(bajo && bajo(spots[i])) && Math.random() < p;
       // (su gesto de siempre, según su edad y su ánimo: el niño animado salta; el joven animado, el puño; el mayor, aplaude de pie)
       if (favorito[i] < 0) { const a = animo[i]; favorito[i] = mayor ? (a > 0.85 ? 0 : 2) : peque ? (a > 0.45 ? 1 : a > 0.25 ? 2 : 0) : /15/.test(nombre) ? (a > 0.7 ? 1 : a > 0.4 ? 0 : 2) : (a > 0.75 ? 0 : 2); }
       if (va) tipo[i] = Math.random() < 0.75 ? favorito[i] : mayor ? (r < 0.85 ? 2 : 0) : peque ? (r < 0.5 ? 1 : r < 0.8 ? 2 : 0) : r < 0.55 ? 2 : r < 0.8 ? 0 : 1;
@@ -1039,6 +1073,15 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
       ini[i] = t + reflejo[i] * (0.8 + 0.4 * Math.random()); sost[i] = Math.max(1, Math.round(len * dur[i] * (0.8 + 0.4 * animo[i]) / lp)) * lp;
       fin[i] = ini[i] + mzDe(i) + e + sost[i] + e / BAJA_V + mzDe(i); hasta = Math.max(hasta, fin[i]);
     }
+  }
+  // DE PIE, ANIMANDO (28 dic 2026): sin asientos, la gente no está quieta entre tanto y tanto. Cada pocos segundos, unos cuantos de los que se ven
+  // —más los de camiseta— arrancan a aplaudir o levantan el puño un momento, cada uno a su tiempo; de saltar, solo al ganar el partido
+  let proxRacha = 1.5;
+  function racha(t) {
+    proxRacha = t + 3.5 + Math.random() * 4; const k = Math.min(nNear, 60);
+    for (let q = 0; q < Math.max(2, k * 0.16); q++) { const i = near[Math.floor(Math.random() * nNear)]; if (i == null || pz[i] || ini[i] >= 0 || Math.random() > 0.45 + 0.55 * animo[i]) continue;
+      tipo[i] = Math.random() < 0.7 ? 2 : 0; if (!F[figs[i]].clips[TIPOS[tipo[i]][1]]) continue;
+      const [E, L] = partes(i), lp = L.n / L.fps, e = (E.n - 1) / FPS; ini[i] = t + Math.random() * 1.2; sost[i] = Math.max(1, Math.round((1.4 + Math.random() * 1.8) / lp)) * lp; fin[i] = ini[i] + mzDe(i) + e + sost[i] + e / BAJA_V + mzDe(i); hasta = Math.max(hasta, fin[i]); }
   }
   // LOS QUE SE LEVANTAN Y SE VAN (30 nov 2026). De vez en cuando, uno de los que se ven se levanta: o se queda de pie un
   // rato y se vuelve a sentar (1), o se va andando (2), su asiento se queda vacío un rato (3) y vuelve por donde se fue y se
@@ -1118,7 +1161,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
   }
   function paseaUno(t) {
     const camina = !!F[0]?.clips?.camina, cand = [];
-    for (let k = 0; k < nNear; k++) { const i = near[k]; if (!pz[i] && ini[i] < 0) cand.push(i); }
+    for (let k = 0; k < nNear; k++) { const i = near[k]; if (!pz[i] && ini[i] < 0 && !(bajo && bajo(spots[i]))) cand.push(i); }
     if (!cand.length) return;
     // (el que se va: uno de las puntas de las filas, si lo hay; si no, el que se levanta un rato)
     const quiereIr = forzado ? forzado === 'va' : Math.random() < 0.45;
@@ -1207,6 +1250,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
     if (tardePend) llegaTarde();
     tUlt = t;
     if (pend != null) { programa(t, pend, pendTodos, pendLado); pend = null; pendTodos = false; pendLado = null; }
+    if (pie && t >= proxRacha && nNear) racha(t);
     // (quiénes se ven se mira cada doce cuadros; pero en un corte de cámara, el plano de dron de la grada, la repetición
     // o los planos del tanto, se mira en ese mismo cuadro: si no, la grada salía vacía hasta que tocaba)
     if (pick > 1 && (camera.getWorldPosition(camV).distanceToSquared(camU) > 2.25 || camera.getWorldDirection(dirV).dot(dirU) < 0.94)) pick = 0;
@@ -1236,7 +1280,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
       const a = im.userData.anim.array, j = im.count * 3; a[j] = out[0]; a[j + 1] = out[1]; a[j + 2] = out[2];
       const qe = im.userData.eq.array, je = im.count * 4, ce = pinta ? (F[figs[i]].ropa ? EQC_PILOTA : EQC)[equipo[i]] : null; if (ce) { qe[je] = ce.r; qe[je + 1] = ce.g; qe[je + 2] = ce.b; qe[je + 3] = 1; } else qe[je + 3] = 0;
       { const ta = im.userData.tin.array, jt = im.count * 3; ta[jt] = tin[i * 3]; ta[jt + 1] = tin[i * 3 + 1]; ta[jt + 2] = tin[i * 3 + 2]; }   // (número a número: con subarray, una vista nueva de memoria por espectador y por imagen)
-      { const am = im.userData.mir.array, jm = im.count * 2; am[jm] = pz[i] ? 0 : vari[i] >= 3 ? 0.12 : atn[i * 2]; am[jm + 1] = atn[i * 2 + 1]; }   // (el que anda mira por dónde va; el que habla, al de al lado)
+      { const am = im.userData.mir.array, jm = im.count * 2; am[jm] = pz[i] ? 0 : vari[i] === 3 || vari[i] === 4 ? 0.12 : atn[i * 2]; am[jm + 1] = atn[i * 2 + 1]; }   // (el que anda mira por dónde va; el que habla, al de al lado)
       tc.setRGB(luz[i], luz[i], luz[i]); im.setColorAt(im.count, tc);
       if (pz[i] && (donde[0] || donde[1] || donde[2])) { const s = spots[i], yr = s[3], fx = Math.sin(yr), fz = Math.cos(yr), rx = Math.cos(yr), rz = -Math.sin(yr), y0 = yawI[i] + (yr - yawI[i]) * Math.min(1, Math.abs(donde[2]));   // (por el eje de su fila: ver hueco)
         pv.set(s[0] + rx * donde[0] + fx * donde[1], yI[i], s[2] + rz * donde[0] + fz * donde[1]);
@@ -1252,7 +1296,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
   group.pasea = (tipo = 'va') => { forzado = tipo; proximo = 0; };
   group.preparaRayos = () => { let raiz = group; while (raiz.parent) raiz = raiz.parent; if (raiz !== group && raizS !== raiz) listaSolidos(raiz); };
   // (para las pruebas: cuántos celebran ahora en pie, cuántos de ellos saltando y cuántos aplauden sentados)
-  let tUlt = 0; group.celebra = () => { let pie = 0, salta = 0, sent = 0; for (let i = 0; i < n; i++) if (ini[i] >= 0 && tUlt < fin[i]) { if (tipo[i] === 3) sent++; else { pie++; if (tipo[i] === 1) salta++; } } return { n, pie, salta, sent }; };
+  let tUlt = 0; group.celebra = () => { let pie = 0, salta = 0, sent = 0; const enPie = []; for (let i = 0; i < n; i++) if (ini[i] >= 0 && tUlt < fin[i]) { if (tipo[i] === 3) sent++; else { pie++; enPie.push(i); if (tipo[i] === 1) salta++; } } return { n, pie, salta, sent, enPie }; };   // (enPie: quiénes, para mirar si caben: tools/prueba-gradas.mjs)
   // (adónde mira: la pelota —en el mundo—, cada fotograma; las cabezas la siguen con algo de retraso y sin saltos, como los botilleros)
   const _mw = new THREE.Vector3(); let miraIni = false;
   group.mira = (p, dt = 1 / 60) => { if (!p) return; group.updateMatrixWorld(); const q = group.worldToLocal(_mw.copy(p));

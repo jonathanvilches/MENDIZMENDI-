@@ -443,4 +443,105 @@ export function escudoMirafuentes(c, cx, top, h) {
     c.fillStyle = '#c98592'; c.beginPath(); c.arc(x, y, r * 0.4, 0, 7); c.fill(); c.fillStyle = '#eadfc8'; c.beginPath(); c.arc(x, y, r * 0.15, 0, 7); c.fill(); }
   c.restore();
 }
-export const ESCUDOS_FOTO = { isaba: selloIsaba, ziordia: emblemaZiordia, cabanillas: escudoCabanillas, petilla: escudoPetilla, mirafuentes: escudoMirafuentes };
+/** LAKUNTZA: el escudo de la pared larga. Un paño azul marino, recto, sembrado de billetes de oro alrededor; en medio, el recuadro azul claro con la
+ *  torre parda sobre su monte verde; y debajo, el pergamino rosado con las puntas vueltas. (28 dic 2026, mirando el recorte de su foto) */
+export function escudoLakuntza(c, cx, top, h) {
+  const w = h * 0.5, hp = h * 0.83, x0 = cx - w / 2, N = '#1c2560', O = '#e8c84a'; c.save();
+  // (el pergamino, por detrás: la cinta y sus dos vueltas)
+  c.fillStyle = '#d99a86'; camino(c, [[x0 - w * 0.1, top + h * 0.8], [x0 + w * 0.16, top + h * 0.84], [x0 + w * 0.12, top + h * 0.95], [x0 - w * 0.1, top + h * 0.9]]); c.fill(); camino(c, [[cx + w * 0.6, top + h * 0.8], [cx + w * 0.34, top + h * 0.84], [cx + w * 0.38, top + h * 0.95], [cx + w * 0.6, top + h * 0.9]]); c.fill();
+  c.fillStyle = N; c.fillRect(x0, top, w, hp); c.strokeStyle = '#0c1238'; c.lineWidth = Math.max(1, h * 0.008); c.strokeRect(x0, top, w, hp);
+  c.fillStyle = O; const bw = w * 0.07, bh = h * 0.05;
+  for (const [u, v] of [[-0.38, 0.05], [0, 0.035], [0.38, 0.05], [-0.4, 0.23], [0.4, 0.23], [-0.4, 0.42], [0.4, 0.42], [-0.38, 0.6], [0.38, 0.6], [-0.17, 0.72], [0.17, 0.72]]) c.fillRect(cx + u * w - bw / 2, top + v * h, bw, bh);
+  // (el recuadro claro, con el monte y la torre)
+  const rx = cx - w * 0.27, ry = top + h * 0.12, rw = w * 0.54, rh = h * 0.52; c.save(); c.beginPath(); c.moveTo(rx, ry); c.lineTo(rx + rw, ry); c.lineTo(rx + rw, ry + rh * 0.78); c.quadraticCurveTo(rx + rw, ry + rh, cx, ry + rh); c.quadraticCurveTo(rx, ry + rh, rx, ry + rh * 0.78); c.closePath(); c.fillStyle = '#8fc0ea'; c.fill(); c.clip();
+  c.fillStyle = '#3f8a46'; c.beginPath(); c.ellipse(cx, ry + rh * 1.02, rw * 0.62, rh * 0.26, 0, 0, 7); c.fill();
+  c.fillStyle = '#b06a4a'; c.fillRect(cx - rw * 0.17, ry + rh * 0.3, rw * 0.34, rh * 0.54); for (let k = -1; k <= 1; k++) c.fillRect(cx + k * rw * 0.13 - rw * 0.05, ry + rh * 0.2, rw * 0.1, rh * 0.12);
+  c.fillStyle = '#4a2618'; c.fillRect(cx - rw * 0.05, ry + rh * 0.62, rw * 0.1, rh * 0.22); c.fillRect(cx - rw * 0.035, ry + rh * 0.4, rw * 0.07, rh * 0.1); c.restore();
+  c.fillStyle = '#efc9b2'; c.beginPath(); c.moveTo(x0 + w * 0.02, top + h * 0.85); c.quadraticCurveTo(cx, top + h * 0.95, x0 + w * 0.98, top + h * 0.85); c.lineTo(x0 + w * 0.98, top + h * 0.95); c.quadraticCurveTo(cx, top + h * 1.05, x0 + w * 0.02, top + h * 0.95); c.closePath(); c.fill(); c.strokeStyle = '#a8705c'; c.lineWidth = Math.max(0.8, h * 0.005); c.stroke();
+  c.restore();
+}
+/** VILLAVA - ATARRABIA: el escudo, partido: a la izquierda, las cadenas de Navarra, en rojo; a la derecha, en azul, la media luna blanca tumbada y, debajo,
+ *  la estrella de ocho rayos. El pie, en punta */
+export function escudoAtarrabia(c, cx, top, h) {
+  const w = h * 0.72; c.save(); const sh = () => { c.beginPath(); c.moveTo(cx - w / 2, top); c.lineTo(cx + w / 2, top); c.lineTo(cx + w / 2, top + h * 0.74); c.quadraticCurveTo(cx + w * 0.42, top + h * 0.9, cx, top + h); c.quadraticCurveTo(cx - w * 0.42, top + h * 0.9, cx - w / 2, top + h * 0.74); c.closePath(); };
+  sh(); c.save(); c.clip(); c.fillStyle = '#c2303a'; c.fillRect(cx - w / 2, top, w / 2, h); c.fillStyle = '#262a9c'; c.fillRect(cx, top, w / 2, h);
+  cadenas(c, cx - w / 2, top + h * 0.02, w / 2, h * 0.78, '#f2e6c8');
+  // (la media luna, con las puntas hacia abajo, y la estrella)
+  const lx = cx + w * 0.25, ly = top + h * 0.3, r = w * 0.17; c.fillStyle = '#f6f6f2'; c.beginPath(); c.arc(lx, ly, r, Math.PI, 0); c.quadraticCurveTo(lx, ly - r * 0.75, lx - r, ly); c.closePath(); c.fill();
+  const ex = lx, ey = top + h * 0.58; for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; c.beginPath(); c.ellipse(ex + Math.cos(a) * r * 0.5, ey + Math.sin(a) * r * 0.5, r * 0.5, r * 0.2, a, 0, 7); c.fill(); } c.fillStyle = '#262a9c'; c.beginPath(); c.arc(ex, ey, r * 0.2, 0, 7); c.fill();
+  c.restore(); c.strokeStyle = '#f0ece0'; c.lineWidth = Math.max(1, h * 0.012); c.beginPath(); c.moveTo(cx, top); c.lineTo(cx, top + h); c.stroke(); sh(); c.strokeStyle = '#3a2430'; c.stroke(); c.restore();
+}
+/** BERRIOPLANO: el cartel del concejo, blanco, con el escudo de filo negro: el sol rojo de ocho puntas en medio, cuatro aspas rojas y cuatro lobos negros;
+ *  y alrededor, «CONCEJO» arriba y «BERRIOPLANO (NAVARRA) BERRIOBEITI» dando la vuelta por debajo */
+export function escudoBerrioplano(c, cx, top, h) {
+  const w = h * 0.81, N = '#20242c', R = '#c02a30'; c.save(); c.fillStyle = '#e9ecf4'; c.fillRect(cx - w / 2, top, w, h);
+  const ew = w * 0.62, y0 = top + h * 0.15, eh = h * 0.66; const sh = () => { c.beginPath(); c.moveTo(cx - ew / 2, y0); c.lineTo(cx + ew / 2, y0); c.lineTo(cx + ew / 2, y0 + eh * 0.55); c.quadraticCurveTo(cx + ew / 2, y0 + eh, cx, y0 + eh); c.quadraticCurveTo(cx - ew / 2, y0 + eh, cx - ew / 2, y0 + eh * 0.55); c.closePath(); };
+  sh(); c.fillStyle = '#f6f7fb'; c.fill(); c.strokeStyle = N; c.lineWidth = Math.max(1.2, h * 0.014); c.stroke();
+  const ox = cx, oy = y0 + eh * 0.42, r = ew * 0.2; c.fillStyle = R; c.beginPath(); for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2 - Math.PI / 2, q = k % 2 ? r * 0.42 : r; c[k ? 'lineTo' : 'moveTo'](ox + Math.cos(a) * q, oy + Math.sin(a) * q); } c.closePath(); c.fill();
+  c.strokeStyle = R; c.lineWidth = Math.max(1.4, h * 0.016); c.lineCap = 'round'; for (const [u, v] of [[0, 0.12], [-0.36, 0.42], [0.36, 0.42], [0, 0.76]]) { const x = cx + u * ew, y = y0 + v * eh, a = ew * 0.055; c.beginPath(); c.moveTo(x - a, y - a); c.lineTo(x + a, y + a); c.moveTo(x + a, y - a); c.lineTo(x - a, y + a); c.stroke(); }
+  // (los lobos, de perfil: el cuerpo, las patas, la cabeza y la cola)
+  c.fillStyle = N; for (const [u, v, s] of [[-0.29, 0.13, 1], [0.29, 0.13, 1], [-0.27, 0.64, 1], [0.27, 0.64, 1]]) { const x = cx + u * ew, y = y0 + v * eh, a = ew * 0.1 * s; c.fillRect(x - a * 0.8, y - a * 0.3, a * 1.6, a * 0.6); c.fillRect(x - a * 0.8, y, a * 0.24, a * 0.8); c.fillRect(x + a * 0.52, y, a * 0.24, a * 0.8); camino(c, [[x - a * 0.7, y - a * 0.3], [x - a * 1.3, y - a * 0.5], [x - a * 0.95, y - a * 0.95], [x - a * 0.45, y - a * 0.5]]); c.fill(); camino(c, [[x + a * 0.75, y - a * 0.3], [x + a * 1.3, y - a * 0.1], [x + a * 0.8, y + a * 0.1]]); c.fill(); }
+  // (las letras de alrededor)
+  const F = '"PL Rotulo", "MZ Cond", "Arial Narrow", Arial, sans-serif', fs = h * 0.085; c.fillStyle = N; c.font = `700 ${fs}px ${F}`; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText('CONCEJO', cx, top + h * 0.115);
+  const txt = 'BERRIOPLANO (NAVARRA) BERRIOBEITI', rx = w * 0.4, ry = h * 0.36, cy = top + h * 0.5, yA = top + h * 0.2, pts = []; for (let i = 0; i <= 30; i++) pts.push([cx - rx, yA + (cy - yA) * i / 30]); for (let i = 1; i <= 60; i++) { const a = Math.PI * i / 60; pts.push([cx - rx * Math.cos(a), cy + ry * Math.sin(a)]); } for (let i = 1; i <= 30; i++) pts.push([cx + rx, cy - (cy - yA) * i / 30]);
+  const acc = [0]; for (let i = 1; i < pts.length; i++) acc.push(acc[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); const L = acc[acc.length - 1];
+  [...txt].forEach((ch, k) => { const s = L * (k + 0.5) / txt.length; let i = 1; while (i < acc.length - 1 && acc[i] < s) i++; const a = pts[i - 1], b = pts[i], t = (s - acc[i - 1]) / Math.max(1e-6, acc[i] - acc[i - 1]); c.save(); c.translate(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t); c.rotate(Math.atan2(b[1] - a[1], b[0] - a[0])); c.fillText(ch, 0, -h * 0.005); c.restore(); });
+  c.restore();
+}
+/** MUZQUI: el escudo de lo alto del frontis: la cinta en arco con el nombre y, debajo, el cielo azul con sus montes, el árbol y el pie blanco */
+export function escudoMuzqui(c, cx, top, h) {
+  const w = h * 0.54, y0 = top + h * 0.36, hh = h * 0.64; c.save();
+  const R = h * 0.62, yc = top + h * 0.72, a0 = -Math.PI / 2 - 0.86, a1 = -Math.PI / 2 + 0.86; c.beginPath(); c.arc(cx, yc, R * 1.12, a0, a1); c.arc(cx, yc, R * 0.9, a1, a0, true); c.closePath(); c.fillStyle = '#d8cdbf'; c.fill();
+  c.fillStyle = '#3a3230'; c.font = `700 ${h * 0.12}px "PL Rotulo", "MZ Cond", "Arial Narrow", Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; [...'MUZQUI'].forEach((ch, i) => { const a = -Math.PI / 2 + (i - 2.5) * 0.21; c.save(); c.translate(cx + Math.cos(a) * R * 1.01, yc + Math.sin(a) * R * 1.01); c.rotate(a + Math.PI / 2); c.fillText(ch, 0, 0); c.restore(); });
+  formaEsp(c, cx, y0, w, hh); c.save(); c.clip(); const gr = c.createLinearGradient(0, y0, 0, y0 + hh * 0.75); gr.addColorStop(0, '#a9cbe0'); gr.addColorStop(1, '#6f9fd4'); c.fillStyle = gr; c.fillRect(cx - w / 2, y0, w, hh);
+  c.fillStyle = '#3f6fb4'; camino(c, [[cx - w / 2, y0 + hh * 0.48], [cx - w * 0.2, y0 + hh * 0.5], [cx - w * 0.02, y0 + hh * 0.72], [cx - w / 2, y0 + hh * 0.75]]); c.fill(); camino(c, [[cx + w / 2, y0 + hh * 0.46], [cx + w * 0.2, y0 + hh * 0.52], [cx + w * 0.02, y0 + hh * 0.72], [cx + w / 2, y0 + hh * 0.75]]); c.fill();
+  c.fillStyle = '#dcd8d0'; c.fillRect(cx - w / 2, y0 + hh * 0.75, w, hh * 0.25);
+  c.fillStyle = '#4a3a2c'; c.fillRect(cx - w * 0.04, y0 + hh * 0.42, w * 0.08, hh * 0.36); c.fillStyle = '#4a7a3c'; for (const [u, v, r] of [[0, 0.24, 0.2], [-0.13, 0.32, 0.13], [0.14, 0.33, 0.14], [0.02, 0.14, 0.13]]) { c.beginPath(); c.arc(cx + u * w, y0 + v * hh, r * w, 0, 7); c.fill(); }
+  c.restore(); formaEsp(c, cx, y0, w, hh); c.strokeStyle = '#e6e2d8'; c.lineWidth = Math.max(1, h * 0.012); c.stroke(); c.restore();
+}
+/** TOLOSA (Beotibar): el escudo de la pared larga: la corona, el collar blanco de eslabones con su colgante y, dentro, el óvalo rojo con las armas de oro */
+export function escudoTolosa(c, cx, top, h) {
+  const w = h * 0.36, cy = top + h * 0.56, rx = w * 0.46, ry = h * 0.27; c.save(); corona(c, cx, top, h * 0.5, h * 0.25);
+  c.fillStyle = '#f2f0ea'; c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, 7); c.fill(); c.strokeStyle = '#c23a34'; c.lineWidth = Math.max(1, h * 0.008); c.stroke();
+  for (let k = 0; k < 26; k++) { const a = k / 26 * Math.PI * 2; c.fillStyle = k % 2 ? '#c9352f' : '#d8b23c'; c.beginPath(); c.arc(cx + Math.cos(a) * rx * 0.86, cy + Math.sin(a) * ry * 0.9, h * 0.011, 0, 7); c.fill(); }
+  c.fillStyle = '#c8302c'; c.beginPath(); c.ellipse(cx, cy, rx * 0.66, ry * 0.72, 0, 0, 7); c.fill();
+  c.fillStyle = '#d9b03a'; c.fillRect(cx - rx * 0.26, cy - ry * 0.18, rx * 0.52, ry * 0.52); for (const u of [-0.24, 0, 0.24]) c.fillRect(cx + u * rx - rx * 0.08, cy - ry * 0.42, rx * 0.16, ry * 0.3); c.fillStyle = '#7a4a1a'; c.fillRect(cx - rx * 0.07, cy + ry * 0.06, rx * 0.14, ry * 0.28);
+  c.fillStyle = '#f2f0ea'; c.beginPath(); c.moveTo(cx - w * 0.2, cy + ry * 0.95); c.lineTo(cx + w * 0.2, cy + ry * 0.95); c.lineTo(cx, top + h * 0.98); c.closePath(); c.fill(); c.fillStyle = '#c9352f'; c.beginPath(); c.arc(cx, cy + ry * 1.18, h * 0.024, 0, 7); c.fill();
+  c.restore();
+}
+/** ÉIBAR (Astelena): el escudo de la pared larga: el campo de oro con el aspa roja, su bordura azul, el laurel de oro que lo abraza por debajo y el yelmo con sus plumas encima */
+export function escudoEibar(c, cx, top, h) {
+  const O = '#d9b23a', w = h * 0.34, y0 = top + h * 0.28, hh = h * 0.44; c.save();
+  // (el laurel: dos ramas de hojas que suben por los lados)
+  for (const sg of [-1, 1]) for (let k = 0; k < 13; k++) { const a = Math.PI * (0.5 - sg * (0.04 + k * 0.047)), x = cx + Math.cos(a) * h * 0.34, y = top + h * 0.56 + Math.sin(a) * h * 0.39; for (const d of [-1, 1]) { c.fillStyle = d > 0 ? O : '#a8842a'; c.beginPath(); c.ellipse(x + d * h * 0.014, y - h * 0.012, h * 0.036, h * 0.014, a + Math.PI / 2 + d * 0.6 * sg, 0, 7); c.fill(); } }
+  const sh = (x0, y, ww, hh2) => { c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + ww, y); c.lineTo(x0 + ww, y + hh2 * 0.8); c.quadraticCurveTo(x0 + ww, y + hh2 * 0.94, cx, y + hh2); c.quadraticCurveTo(x0, y + hh2 * 0.94, x0, y + hh2 * 0.8); c.closePath(); };
+  sh(cx - w / 2, y0, w, hh); c.fillStyle = '#2344a8'; c.fill(); c.strokeStyle = '#efe6c8'; c.lineWidth = Math.max(1, h * 0.008); c.stroke();
+  c.fillStyle = O; for (let k = 0; k < 4; k++) for (const sg of [-1, 1]) { c.beginPath(); c.arc(cx + sg * w * 0.42, y0 + hh * (0.12 + k * 0.23), h * 0.011, 0, 7); c.fill(); }
+  sh(cx - w * 0.34, y0 + hh * 0.1, w * 0.68, hh * 0.78); c.save(); c.clip(); c.fillStyle = '#f0c23e'; c.fillRect(cx - w / 2, y0, w, hh); c.strokeStyle = '#c8322c'; c.lineWidth = w * 0.15; c.beginPath(); c.moveTo(cx - w * 0.4, y0 + hh * 0.08); c.lineTo(cx + w * 0.4, y0 + hh * 0.9); c.moveTo(cx + w * 0.4, y0 + hh * 0.08); c.lineTo(cx - w * 0.4, y0 + hh * 0.9); c.stroke(); c.restore();
+  // (el yelmo y las plumas)
+  c.fillStyle = O; c.beginPath(); c.arc(cx, top + h * 0.17, h * 0.075, 0, 7); c.fill(); c.fillRect(cx - h * 0.06, top + h * 0.17, h * 0.12, h * 0.09); for (const [dx, dy, a] of [[-0.13, 0.13, -0.5], [0.13, 0.13, 0.5], [-0.07, 0.06, -1.1], [0.07, 0.06, 1.1], [0, 0.04, 1.57]]) { c.beginPath(); c.ellipse(cx + dx * h, top + dy * h, h * 0.085, h * 0.026, a, 0, 7); c.fill(); }
+  c.fillStyle = '#6a4a14'; c.fillRect(cx - h * 0.045, top + h * 0.16, h * 0.09, h * 0.014);
+  c.restore();
+}
+/** GERNIKA-LUMO (Jai Alai): el paño blanco con el roble sobre su hierba y, debajo, la cinta rosada con las puntas vueltas */
+export function escudoGernika(c, cx, top, h) {
+  const w = h * 0.52, hp = h * 0.76, x0 = cx - w / 2; c.save(); c.fillStyle = '#f3f1ea'; c.fillRect(x0, top, w, hp); c.strokeStyle = '#8f9a90'; c.lineWidth = Math.max(1, h * 0.008); c.strokeRect(x0, top, w, hp);
+  c.fillStyle = '#2f9a58'; c.fillRect(x0 + w * 0.05, top + hp * 0.88, w * 0.9, hp * 0.09);
+  c.fillStyle = '#9a5a40'; camino(c, [[cx - w * 0.07, top + hp * 0.45], [cx + w * 0.07, top + hp * 0.45], [cx + w * 0.13, top + hp * 0.9], [cx - w * 0.13, top + hp * 0.9]]); c.fill();
+  for (const [u, v, r, k] of [[0, 0.2, 0.24, '#2f9a58'], [-0.2, 0.31, 0.19, '#2a8a4e'], [0.2, 0.31, 0.19, '#2a8a4e'], [-0.1, 0.42, 0.17, '#36a862'], [0.12, 0.43, 0.17, '#36a862'], [0, 0.31, 0.2, '#3db36c']]) { c.fillStyle = k; c.beginPath(); c.arc(cx + u * w, top + v * hp, r * w, 0, 7); c.fill(); }
+  c.strokeStyle = '#e3c2bd'; c.lineWidth = h * 0.075; c.lineCap = 'butt'; c.beginPath(); c.moveTo(cx - w * 0.62, top + hp * 0.98); c.quadraticCurveTo(cx, top + h * 1.03, cx + w * 0.62, top + hp * 0.98); c.stroke();
+  c.fillStyle = '#c98d88'; for (const sg of [-1, 1]) { camino(c, [[cx + sg * w * 0.6, top + hp * 0.93], [cx + sg * w * 0.82, top + hp * 0.66], [cx + sg * w * 0.74, top + hp * 0.98]]); c.fill(); }
+  c.restore();
+}
+/** BIZKAIA: la rama verde de roble que acompaña al nombre, en la cortina roja de encima del frontis */
+export function ramaBizkaia(c, cx, top, h) {
+  c.save(); c.strokeStyle = '#6aa83c'; c.fillStyle = '#74b544'; c.lineCap = 'round'; c.lineWidth = h * 0.045; c.beginPath(); c.moveTo(cx - h * 0.1, top + h * 0.98); c.quadraticCurveTo(cx - h * 0.2, top + h * 0.5, cx + h * 0.22, top + h * 0.06); c.stroke();
+  for (const [u, v, a, l] of [[-0.24, 0.68, 0.5, 0.17], [0.02, 0.72, -0.7, 0.15], [-0.22, 0.44, 0.7, 0.17], [0.08, 0.48, -0.6, 0.16], [-0.04, 0.24, 0.9, 0.15], [0.22, 0.26, -0.4, 0.14], [0.2, 0.08, -0.9, 0.13]]) { c.beginPath(); c.ellipse(cx + u * h, top + v * h, l * h, l * h * 0.5, a, 0, 7); c.fill(); }
+  c.restore();
+}
+/** ALMANDOZ: bajo el nombre, el ajedrezado de Baztan, pequeño, en blanco sobre el verde de la pared */
+export function ajedrezBaztan(c, cx, top, h) {
+  const w = h * 0.62, n = 6, m = 8; c.save(); formaEsp(c, cx, top, w, h); c.clip(); c.fillStyle = '#e6e8de'; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) if ((i + j) % 2) c.fillRect(cx - w / 2 + i * w / n, top + j * h / m, w / n + 0.5, h / m + 0.5); c.restore();
+  c.save(); formaEsp(c, cx, top, w, h); c.strokeStyle = '#e6e8de'; c.lineWidth = Math.max(1, h * 0.012); c.stroke(); c.restore();
+}
+export const ESCUDOS_FOTO = { tolosa: escudoTolosa, eibar: escudoEibar, gernika: escudoGernika, bizkaia: ramaBizkaia, isaba: selloIsaba, ziordia: emblemaZiordia, cabanillas: escudoCabanillas, petilla: escudoPetilla, mirafuentes: escudoMirafuentes, lakuntza: escudoLakuntza, atarrabia: escudoAtarrabia, berrioplano: escudoBerrioplano, muzqui: escudoMuzqui, almandoz: ajedrezBaztan };

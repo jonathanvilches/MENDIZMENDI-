@@ -20,6 +20,8 @@
    UDALA»; Arimo, la de palo seco del Gobierno de Navarra (Navarra Arena); Open Sans negrita, la humanista de Petilla de
    Aragón; Michroma, la cuadrada de «TOKI-EDER-1947-57»; y Alfa Slab One, la egipcia de «ANTXITONEA». Solo se usan en los
    lienzos de las paredes (pelota/court.js, LETRAS), que las piden al cargar. */
+@font-face { font-family: 'FR Mano'; font-style: normal; font-display: swap; font-weight: 400; src: url('../../node_modules/@fontsource/caveat-brush/files/caveat-brush-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'FR Pincel'; font-style: normal; font-display: swap; font-weight: 400; src: url('../../node_modules/@fontsource/kaushan-script/files/kaushan-script-latin-400-normal.woff2') format('woff2'); }
 @font-face { font-family: 'FR Cuna'; font-style: normal; font-display: swap; font-weight: 400; src: url('../../node_modules/@fontsource/suez-one/files/suez-one-latin-400-normal.woff2') format('woff2'); }
 @font-face { font-family: 'FR Romana'; font-style: normal; font-display: swap; font-weight: 700; src: url('../../node_modules/@fontsource/tinos/files/tinos-latin-700-normal.woff2') format('woff2'); }
 @font-face { font-family: 'FR Palo'; font-style: normal; font-display: swap; font-weight: 400; src: url('../../node_modules/@fontsource/arimo/files/arimo-latin-400-normal.woff2') format('woff2'); }

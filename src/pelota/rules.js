@@ -8,7 +8,7 @@ import { clave } from '../util/clave.js';
 // (Herri Pilota, el juego de pelota aparte, se juega con los pelotaris nuevos, a escala real —1,80 m—; Herriz Herri, con los
 // de la familia del explorador: pelota/estiloPelotari.js. Lo mismo que PILOTA en web/pilota.js, sin cargarla: estas reglas
 // también las usan las pruebas, fuera del navegador)
-const PILOTA_APP = typeof window !== 'undefined' && (!!window.__PILOTA__ || /[?&]app=pilota\b/.test(window.location?.search || ''));
+export const PILOTA_APP = typeof window !== 'undefined' && (!!window.__PILOTA__ || /[?&]app=pilota\b/.test(window.location?.search || ''));
 
 export const COURT = {
   W: 10,            // ancho de la cancha (m)
@@ -338,7 +338,7 @@ export const TEXT = {
     final: { titulo: ['Gran', 'final'], toca: 'Toca para empezar' },   // (la entrada de la final: granFinal.js)
     // (la ventana de pausa, src/ui/pausa.js: el título, y de cada fila lo que hace)
     pausa: { titulo: 'Partido en pausa', descanso: 'Descanso', cerrar: 'Seguir jugando', seguir: ['Continuar', 'Sigue donde lo has dejado.'], descAhora: 'Vuelve al partido antes de que acabe el descanso.', descPedido: 'Llegará cuando ganes un tanto. Tócalo para retirarlo.', camara: 'Toca para cambiar cómo se ve el partido.', vista: 'Juega viendo por los ojos de tu pelotari.', fichas: 'Las cualidades, la mano y el golpe estrella de los dos.', guia: ['Cómo se golpea', 'Todos los golpes, en dibujos.'], salir: 'Dejarás el partido sin acabar.' },
-    desc: { btn: 'Descanso', pedido: 'Pedido', seguir: 'Seguir', espera: 'Descanso pedido', esperaSub: 'Llega cuando ganes un tanto', retirado: 'Descanso retirado', tuyo: 'Descanso', suyo: (n) => `${n} pide descanso`, sub: 'Unos segundos para recuperar fuerzas.', quedan: (n) => n === 1 ? 'Te queda 1 descanso.' : n ? `Te quedan ${n} descansos.` : 'No te quedan descansos.',
+    desc: { btn: 'Descanso', pedido: 'Pedido', seguir: 'Seguir', espera: 'Descanso pedido', esperaSub: PILOTA_APP ? 'Solo descansa quien gana el tanto. Llega con el próximo que ganes.' : 'Llega cuando ganes un tanto', retirado: 'Descanso retirado', tuyo: 'Descanso', suyo: (n) => `${n} pide descanso`, sub: 'Unos segundos para recuperar fuerzas.', quedan: (n) => n === 1 ? 'Te queda 1 descanso.' : n ? `Te quedan ${n} descansos.` : 'No te quedan descansos.',
       rival: (n) => n === 1 ? '1 descanso' : `${n} descansos`, cansado: (n) => `Estás cansado: pide un descanso (${n === 1 ? 'te queda 1' : `te quedan ${n}`}) o pelotea normal para recuperar.` },
     calls: {
       chapa: ['¡Chapa!', 'Ha dado en la chapa, por debajo de la raya roja.'],
@@ -481,7 +481,7 @@ export const TEXT = {
     energyTitle: 'Energia', tiredYou: 'Nekatuta zaude: gutxiago korrika egingo duzu eta gehiago huts egingo duzu. Jokatu arrunt, cortadarik gabe, berreskuratzeko.',
     final: { titulo: ['Final', 'handia'], toca: 'Ukitu hasteko' },
     pausa: { titulo: 'Partida geldituta', descanso: 'Atsedenaldia', cerrar: 'Jolasten jarraitu', seguir: ['Jarraitu', 'Utzi duzun tokitik jarraitu.'], descAhora: 'Itzuli partidara atsedenaldia amaitu baino lehen.', descPedido: 'Tanto bat irabazten duzunean izango duzu. Ukitu kentzeko.', camara: 'Ukitu partida nola ikusten den aldatzeko.', vista: 'Jokatu zure pilotariaren begietatik.', fichas: 'Bien ezaugarriak, eskua eta kolpe izarra.', guia: ['Nola jo pilota', 'Kolpe guztiak, marrazkietan.'], salir: 'Partida amaitu gabe utziko duzu.' },
-    desc: { btn: 'Atsedena', pedido: 'Eskatuta', seguir: 'Jarraitu', espera: 'Atsedena eskatuta', esperaSub: 'Tanto bat irabaztean izango duzu', retirado: 'Atsedena kenduta', tuyo: 'Atsedenaldia', suyo: (n) => `${n}: atsedenaldia`, sub: 'Segundo batzuk indarrak berreskuratzeko.', quedan: (n) => n ? `${n} atsedenaldi geratzen zaizkizu.` : 'Ez zaizu atsedenaldirik geratzen.',
+    desc: { btn: 'Atsedena', pedido: 'Eskatuta', seguir: 'Jarraitu', espera: 'Atsedena eskatuta', esperaSub: PILOTA_APP ? 'Tantoa irabazten duenak bakarrik har dezake. Irabazten duzun hurrengoan izango duzu.' : 'Tanto bat irabaztean izango duzu', retirado: 'Atsedena kenduta', tuyo: 'Atsedenaldia', suyo: (n) => `${n}: atsedenaldia`, sub: 'Segundo batzuk indarrak berreskuratzeko.', quedan: (n) => n ? `${n} atsedenaldi geratzen zaizkizu.` : 'Ez zaizu atsedenaldirik geratzen.',
       rival: (n) => `${n} atsedenaldi`, cansado: (n) => `Nekatuta zaude: eskatu atsedenaldi bat (${n} geratzen zaizkizu) edo jokatu arrunt berreskuratzeko.` },
     calls: {
       chapa: ['Txapa!', 'Txapan jo du, marra gorriaren azpian.'],

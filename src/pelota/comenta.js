@@ -10,6 +10,7 @@
 import { GUION } from './guionVoz.js';
 import { duoElegido, ponDuo } from '../util/comentarios.js';
 import { clave } from '../util/clave.js';
+import { PILOTA } from '../web/pilota.js';
 export { duoElegido, ponDuo };
 
 const fold = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -42,7 +43,8 @@ export function sedeVoz(venue, town, fuera = false) {
 /** El frontón de verdad (los míticos y los del menú «Frontones», por su id) para sus frases, si ya tiene grabada la suya:
  *  f-<id>-k, la de Mikel al empezar («Estamos en el frontón Ogueta…»), y f-<id>-1 y -2, su historia. Si no, null: el
  *  comentarista no nombra el frontón (entrega/voces-pelota-pendientes.md, lo que falta por grabar) */
-export const sedeReal = (id) => (id && G.has(`f-${id}-k`) ? id : null);
+// (Arraioz, en Herri Pilota: sus tres frases grabadas dicen «estamos en la plaza del laxoa», y ahora se juega en su frontón cubierto. Sin voz nueva, no se dicen)
+export const sedeReal = (id) => (id && !(PILOTA && id === 'arraioz') && G.has(`f-${id}-k`) ? id : null);
 // (el pueblo que dice la presentación grabada de cada uno, «Y enfrente, Unai, de Tafalla.»: sus frases solo valen para ese
 // Unai. Antes bastaba con el nombre, y un Unai de otro pueblo, o el propio jugador si se llamaba Ane, salían presentados
 // con el pueblo de la grabación. El autor, el 14 de noviembre de 2026: «falla con el nombre y la procedencia del pelotari»)

@@ -14,6 +14,8 @@
 // por pueblo: [pueblo, comarca, plazas libres, de pared izquierda, trinquetes]. El pueblo es el núcleo más cercano de
 // settlements.json (a menos de 2,5 km). El Instituto Navarro de Deporte cuenta 656 frontones en toda Navarra.
 import TODOS from './frontones-pueblos.json';
+import { PILOTA } from '../web/pilota.js';
+import { FICHAS_REALES } from './frontonReal.js';
 export { TODOS };
 
 /** Los tres tipos de cancha. */
@@ -205,6 +207,8 @@ export const DESTACADOS = [
     texto: 'El frontón de Fontellas, en la Ribera de Tudela, donde el sol aprieta y se juega al caer la tarde.',
     foto: 'fontellas', cred: C('Zarateman', 'CC0', 'Fontellas - Frontón 1.jpg') },
 ];
+// (EN HERRI PILOTA, LA FICHA COMO EN LA REALIDAD —28 dic 2026—: los que están cubiertos y salían al aire libre, los que son de plaza y lo que llevan en la pared: data/frontonReal.js)
+if (PILOTA) for (const f of DESTACADOS) Object.assign(f, FICHAS_REALES[f.id]);
 
 export const destacado = (id) => DESTACADOS.find(f => f.id === id);
 /** El total y cuántos hay de cada tipo, contados en TODOS. */

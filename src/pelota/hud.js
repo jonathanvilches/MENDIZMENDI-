@@ -3,7 +3,7 @@
 import { fitCircle, fitCircles } from '../ui/fitlabel.js';
 import { VENTANA } from '../util/ventana.js';
 import { esc } from '../util/html.js';
-import { rondaGrande } from './rules.js';
+import { rondaGrande, PILOTA_APP } from './rules.js';
 export { rondaGrande };
 import { tap } from '../util/tap.js';
 import { bolaSVG } from './bola.js';
@@ -336,7 +336,7 @@ html.tactil .pel-teclas,.con-mando .pel-teclas{display:none}
 .pel-levels button[aria-pressed=true]{background:linear-gradient(180deg,#8338ec,#5e22c4);border-color:#c9a6ff;color:#fff;box-shadow:none}
 .pel-go{border:0;border-radius:999px;padding:12px 24px;font:400 var(--fs-xl)/1 var(--f-display,'MZ Display'),'MZ Texto',sans-serif;text-transform:uppercase;letter-spacing:.04em;min-height:48px;cursor:pointer;color:#fff;background:var(--cta,linear-gradient(100deg,#d0189f,#a51ee0 55%,#6a2ff0));box-shadow:0 0 18px rgba(255,43,214,.45);text-shadow:0 2px 0 rgba(74,10,94,.5)}.pel-go:active{transform:translateY(2px);box-shadow:0 2px 0 #8a1c8f}
 .pel-go.alt{font:800 var(--fs-md)/1.15 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.04em;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.08);color:#fff;box-shadow:none;text-shadow:none}
-.pel-root.calling .pel-tip,.pel-root.calling .pel-q{opacity:0}
+.pel-root.calling .pel-tip,.pel-root.calling .pel-q,.pel-root.avisa .pel-tip{opacity:0}   /* (avisa: mientras se lee el aviso del descanso, sin el consejo del saque, que en el móvil quedaba a medias debajo) */
 .pel-root.paneled .pel-exit,.pel-root.paneled .pel-q,.pel-root.paneled .pel-call,.pel-root.paneled .pel-tip,.pel-root:has(.pel-menu.on) :is(.pel-tip,.pel-q,.pel-golpe,.pel-com,.pel-call){visibility:hidden}
 /* la ficha del rival: cómo corre, cuánto pega, sus manos, sus golpes preferidos y de qué tener cuidado */
 .pf{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;min-width:0}.pf>b{flex:1 1 100%}.pf .pf-k{color:#fff}
@@ -1014,7 +1014,7 @@ body.alto-contraste .pel-root .pel-btn:where(:not(.on)){background:color-mix(in 
 .pr-aviso.on{opacity:1;transform:none}
 .pr-aviso b{font:800 var(--fs-sm)/1.1 var(--f-cond,'MZ Texto'),sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#ffc94a}
 .pr-aviso small{font:600 var(--fs-xs)/1.25 var(--f-ui,'MZ Texto'),sans-serif;color:#e6def7}.pr-aviso small:empty{display:none}
-@media (max-aspect-ratio:1/1){.pr-aviso{left:calc(100% + 10px);top:44px}}   /* (de pie, a la altura del botón del descanso: arriba del todo tapaba el marcador. 28 dic 2026) */
+@media (max-aspect-ratio:1/1){.pr-aviso{left:calc(100% + 10px);top:44px;max-width:min(320px,calc(100vw / var(--z,1) - 104px))}}   /* (de pie, a la altura del botón del descanso: arriba del todo tapaba el marcador. 28 dic 2026) */
 .pr-bola.on .pr-bbtn .pr-fl{transform:rotate(180deg)}
 /* (UN POCO MÁS GRANDES Y CON COLOR —24 dic 2026, tarde; el autor: «El menú y el descanso y la adición de pelotas puede ser un poquito más grande y
    darle color. Todo en negro no queda muy bien»—: 6 px más altas que el marcador, lo que mide tu nombre con la barra del súper golpe debajo.
@@ -1224,7 +1224,7 @@ export class PelotaHud {
     el._ahora = ahora;
   }
   /** Lo que ha hecho el botón del descanso, debajo de los botones de arriba, unos segundos */
-  avisoDesc(tit, sub = '') { const a = this.root.querySelector('.pr-aviso'); if (!a) return; a.querySelector('b').textContent = tit || ''; a.querySelector('small').textContent = sub || ''; a.classList.toggle('on', !!tit); this.avisoT = tit ? 2.8 : 0; }
+  avisoDesc(tit, sub = '') { const a = this.root.querySelector('.pr-aviso'); if (!a) return; a.querySelector('b').textContent = tit || ''; a.querySelector('small').textContent = sub || ''; a.classList.toggle('on', !!tit); this.root.classList.toggle('avisa', !!tit && PILOTA_APP); this.avisoT = !tit ? 0 : PILOTA_APP ? Math.min(6, 2.2 + (tit.length + (sub || '').length) * 0.035) : 2.8; }   // (lo que se tarda en leerlo: el del descanso dice ahora por qué no llega todavía)
   /** El botón del descanso brilla si estás cansado y te quedan descansos */
   cansado(on) { this.root.querySelector('.pr-desc')?.classList.toggle('llama', !!on); }
   /** (El rey de la pista, reyPista.js) La tarjeta de la rotación, en el centro; sin nada, se quita. */
@@ -1435,7 +1435,7 @@ export class PelotaHud {
     if (this.callT > 0 && (this.callT -= dt) <= 0) { this.$('.pel-call').classList.remove('on'); if (!(this.autorT > 0)) this.root.classList.remove('calling'); }
     if (this.autorT > 0 && (this.autorT -= dt) <= 0) { this.$('.pel-autor').classList.remove('on'); if (!(this.callT > 0)) this.root.classList.remove('calling'); }
     if (this.qT > 0 && (this.qT -= dt) <= 0) fuera(this.$('.pel-q'));
-    if (this.avisoT > 0 && (this.avisoT -= dt) <= 0) this.$('.pr-aviso')?.classList.remove('on');
+    if (this.avisoT > 0 && (this.avisoT -= dt) <= 0) { this.$('.pr-aviso')?.classList.remove('on'); this.root.classList.remove('avisa'); }
   }
   panel(html) {
     this.onPanel?.();   // (al salir un aviso encima, el joystick se suelta)

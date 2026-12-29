@@ -8,13 +8,15 @@
 // más x a menos x.
 // (30 nov 2026, el autor: «pon empeño en que cada frontón sea exactamente igual, tanto el frontón, pared izquierda, frontis,
 // suelo, como la ubicación. Si tiene edificios alrededor, no quiero que simplemente pongas polígonos»)
+import { PILOTA } from '../web/pilota.js';
+import { lugaresReales } from './frontonReal.js';
 const TEJA = '#a25c44', VIEJA = '#8f6a56', ROJA = '#a06a5c';
 /** El horizonte: los montes de lejos, que dan toda la vuelta, para que el suelo no acabe en una raya */
 const lejos = (color = '#8fa6b8', alto = 70, dist = 700) => ({ t: 'monte', desde: -180, hasta: 180, dist, alto, fondo: alto * 3, tipo: 'lejos', color, color2: color });
 /** Una casa de pueblo de las de cerrar la plaza por donde no mira la foto: de la piedra o del revoco de allí */
 const vecina = (a, b, o = {}) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), alto = o.alto || 6.2, n = Math.max(2, Math.round(L / 3.6)), hs = [];
   for (let i = 0; i < n; i++) { const u = L * (i + 0.5) / n; hs.push([u, alto > 5 ? 3.5 : 2.6, 1, 1.3]); if (i === Math.floor(n / 2)) hs.push([u, 0, 1.2, 2.2, 'p']); else if (alto > 5) hs.push([u, 1, 0.9, 1.15, 'v', { reja: true }]); }
-  return { t: 'casa', a, b, fondo: 9, alto, carp: '#5a3a2a', huecos: hs, tejado: { color: VIEJA, alto: 2 }, ...o }; };
+  return { t: 'casa', a, b, fondo: 9, alto, carp: '#5a3a2a', huecos: hs, tejado: { color: VIEJA, alto: 2 }, ...(PILOTA ? { relleno: true } : {}), ...o }; };   // (relleno: la pone quien no tiene el pueblo de verdad alrededor; pelota/lugar.js)
 
 export const LUGAR = {
   // MIRAFUENTES (la Berrueza). A la izquierda del frontis, retranqueada sobre su poyo de dos escalones, la casa larga: el
@@ -286,6 +288,9 @@ export const LUGAR = {
     { t: 'monte', desde: -180, hasta: 180, dist: 180, alto: 100, fondo: 280, tipo: 'prado', color: '#6f9a44', color2: '#4f7a3a', bosque: '#3f6a34' },
   ],
 };
+
+// (EN HERRI PILOTA, LOS ALREDEDORES CORREGIDOS UNO POR UNO CON SUS FOTOS —28 dic 2026—: Muzqui y su carretera, el Jito Alai y la muralla, Irurita, Leitza: data/frontonReal.js)
+if (PILOTA) Object.assign(LUGAR, lugaresReales({ vecina, lejos, VIEJA, L: LUGAR }));
 
 /** El color del terreno de alrededor, donde no es la plaza gris: el prado, los campos de cereal, el adoquín */
 export const CAMPO = { izco: '#a39a6a', arraioz: '#5fa838', fontellas: '#9a968e', areso: '#84942e', lana: '#7a8050', nazar: '#6c7a3e', mendaza: '#b9b2a2', roncal: '#7a7440', sartaguda: '#a39a92', luquin: '#77747a', igal: '#9a958a' };

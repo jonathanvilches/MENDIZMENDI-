@@ -39,6 +39,8 @@
 // colores de los reglamentos.
 // (escudo: el del letrero de su pared, si no es el de un pueblo del juego: con el formato de data/armas-navarra.js, dibujado
 // a partir de lo que enseña su foto, mientras llega el de verdad: entrega/escudos-higgsfield.md)
+import { PILOTA } from '../web/pilota.js';
+import { modelosReales, RETOQUES } from './frontonReal.js';
 const M = (arq, look, o = {}) => ({ arq, look, arqX: o.x || {}, aire: !!o.aire, es: o.es, eu: o.eu, escudo: o.escudo || null });
 export const MODELOS = {
   // ---------- cubiertos, por dentro como en su foto ----------
@@ -192,6 +194,8 @@ export const MODELOS = {
   arraioz: M('igantzi', { frontis: '#3e7a52', wall: '#3e7a52', floor: '#9fa29b', contra: '#b0b1a9', chapa: '#2e5a3e', chapaMetal: false }, { x: { marcador: 'etxekoa' }, aire: true, es: 'Arraioz', eu: 'Arraioz' }),
   irurita: M('peralta', { stone: '#8a8378', wall: '#5f7a66', floor: '#8c8e8b', contra: '#a09c92', chapa: '#4a4a44', chapaMetal: false }, { x: { fondo: '#a39d92' }, aire: true, es: 'Irurita', eu: 'Irurita' }),
 };
+// (EN HERRI PILOTA, COMO EN SUS FOTOS POR DENTRO —28 dic 2026—: los que tenían la cancha a ojo o llevaban la de otro pueblo, encima de estos: data/frontonReal.js)
+if (PILOTA) { Object.assign(MODELOS, modelosReales(M)); for (const [k, r] of Object.entries(RETOQUES)) MODELOS[k] = { ...MODELOS[k], ...(r.base ? M(r.base, {}, { x: {}, es: MODELOS[k].es, eu: MODELOS[k].eu }) : {}), look: { ...(r.base ? {} : MODELOS[k].look), ...r.look }, arqX: { ...(r.base ? {} : MODELOS[k].arqX), ...r.x } }; }
 // el cubierto de cada pueblo, sin repetir ninguno (y casi siempre de su tierra). Los nueve de los campeonatos con
 // imagen de su cancha en «Elige tu frontón» (src/assets/frontones-juego/<pueblo>-cubierto.webp) mantienen el suyo salvo
 // Sangüesa, Estella y Puente la Reina, que compartían el de Urroz o el de Isaba con otros
@@ -225,6 +229,23 @@ const MODELO_COMARCA = { bidasoa: 'igantzi', pirineo: 'isaba', 'larraun-leitzald
 export const arqDe = (def = {}) => MODELO_TOWN[def.id] || MODELO_COMARCA[def.comarca] || 'navarra-arena';
 /** Los colores de la cancha de cada modelo. */
 export const ARQ_LOOK = Object.fromEntries(Object.entries(MODELOS).map(([k, m]) => [k, m.look]));
+// (HERRI PILOTA, 29 dic 2026: el cubierto de cada pueblo toma la forma y los colores de un frontón de verdad, pero no lo que lleva ESCRITO: el de Etxalar
+// decía «EDERRENA PILOTALEKUA», el de Leitza «ZIORDIKO UDALA» y el de Olite «BIDAURRETA». Si no es el suyo, fuera sus letreros, sus escudos y su placa, y en
+// la pared, el escudo y el nombre del pueblo con la letra de aquel; en una pared clara, el nombre en oscuro, que en blanco no se leía: Artajona)
+if (PILOTA) MODELO_TOWN['amaiur-maya-del-baztan'] = 'arraioz';   // (el de Irurita, con su foto, es de piedra casi negra y al aire libre: Amaiur, como el cubierto de Arraioz, también de Baztan)
+const esSuyo = (def, k) => !PILOTA || !def?.id || k === 'navarra-arena' || String(def.id).startsWith(k);
+const luzDe = (h) => { const c = String(h).replace('#', ''), v = (i) => { const x = parseInt(c.length === 3 ? c[i] + c[i] : c.slice(i * 2, i * 2 + 2), 16) / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * v(0) + 0.7152 * v(1) + 0.0722 * v(2); };
+export const contrasteDe = (a, b) => { const x = luzDe(a), y = luzDe(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+export const LETRA_CLARA = '#fbf8f0', LETRA_OSCURA = '#2a2620';
+/** Los colores de la cancha del cubierto de un pueblo, con los del modelo k y sin los rótulos de otro pueblo. */
+export function lookPueblo(def, k) {
+  const A = ARQ_LOOK[k] || {}; if (esSuyo(def, k)) return A;
+  const L = A.letrero, ajeno = L && (L.piezas || L.dibujo || L.pie), pared = A.wall || A.frontis || '#2f5a46', letra = ajeno ? { arriba: L.arriba, fuente: L.fuente, color: L.color } : { ...L };
+  if (contrasteDe(letra.color || LETRA_CLARA, pared) < 2.5) letra.color = contrasteDe(LETRA_CLARA, pared) < 2.5 ? LETRA_OSCURA : LETRA_CLARA;
+  return { ...A, rotulos: null, letrero: letra };
+}
+/** Y su arquitectura, sin el escudo pintado de otro pueblo. */
+export function arqXPueblo(def, k) { const x = MODELOS[k]?.arqX; return !x?.adornos || esSuyo(def, k) ? x : { ...x, adornos: x.adornos.filter(a => !a.dibujo) }; }
 /** La foto del frontón de verdad de cada modelo y cómo se dice en la tarjeta de «Elige tu frontón»: «Como el de Isaba»
  *  (o, si el de verdad es al aire libre, «Con los colores del de Areso»). */
 export const ARQ_REF = Object.fromEntries(Object.entries(MODELOS).map(([k, m]) => [k, [k,
