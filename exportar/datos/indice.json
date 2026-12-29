@@ -665,14 +665,16 @@
  {
   "fuente": "src/data/frontonArq.js",
   "json": "frontonArq.json",
-  "kb": 32,
+  "kb": 33,
   "exporta": [
    "ARQ_LOOK",
    "ARQ_REF",
+   "LETRA_CLARA",
+   "LETRA_OSCURA",
    "MODELOS",
    "MODELO_TOWN"
   ],
-  "funciones": 1
+  "funciones": 4
  },
  {
   "fuente": "src/data/frontonEntorno.js",
@@ -692,6 +694,17 @@
    "LUGAR"
   ],
   "funciones": 0
+ },
+ {
+  "fuente": "src/data/frontonReal.js",
+  "json": "frontonReal.json",
+  "kb": 19,
+  "exporta": [
+   "FICHAS_REALES",
+   "MITICOS_REALES",
+   "RETOQUES"
+  ],
+  "funciones": 2
  },
  {
   "fuente": "src/data/frontones-pueblos.json",
@@ -2506,6 +2519,7 @@
    "LEVELS",
    "LEVEL_ORDER",
    "PHYS",
+   "PILOTA_APP",
    "RETOS",
    "SHOTS",
    "TEXT"
