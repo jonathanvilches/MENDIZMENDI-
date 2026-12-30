@@ -12,9 +12,8 @@
 //  · el suavizado de bordes, con las muestras de la propia imagen (2 en media, 4 en alta)
 // Con todo a cero, la imagen es la misma que sin él. Las escenas propias (fútbol, encierro, menús) no pasan por aquí.
 import * as THREE from 'three';
-import { clave, JUEGO } from '../util/clave.js';
+import { clave, PILOTA } from '../util/clave.js';
 
-const PILOTA = JUEGO === 'Herri Pilota';
 // (el resplandor: en los pueblos de Herriz Herri, el de siempre, de dos anillos; en los frontones, el de tres)
 const HALO_PUEBLO = `    for (int i = 0; i < 10; i++) {
       float fi = float(i), an = fi * 2.39996, r = 0.35 + 0.65 * sqrt((fi + 0.5) / 10.0);

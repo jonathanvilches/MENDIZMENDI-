@@ -98,41 +98,24 @@
      queda en el archivo -->
 <script id="ir-a-web">if (/github\.io$/.test(location.hostname) && /\/descargas\/[^/]*$/.test(location.pathname) && !/[?&]unico\b/.test(location.search)) location.replace('../' + location.search + location.hash);</script>
 <link rel="icon" href="./pilota/portada-192.png">
-  <script type="module" crossorigin src="./assets/index-CmMa779o.js"></script>
+  <script type="module" crossorigin src="./assets/index-D09qYTTl.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-DK3Fl9T5.js">
-  <link rel="modulepreload" crossorigin href="./assets/encima-CeDd7642.js">
-  <link rel="modulepreload" crossorigin href="./assets/clave-ZJG5ud-v.js">
+  <link rel="modulepreload" crossorigin href="./assets/clave-CSv-lFFO.js">
   <link rel="modulepreload" crossorigin href="./assets/tactil-CyEqZAha.js">
-  <link rel="modulepreload" crossorigin href="./assets/tele-YdbergYy.js">
   <link rel="modulepreload" crossorigin href="./assets/three-B5VMQ8fQ.js">
   <link rel="modulepreload" crossorigin href="./assets/math-O_ezhyfg.js">
   <link rel="modulepreload" crossorigin href="./assets/quality-BUEVDDvj.js">
+  <link rel="modulepreload" crossorigin href="./assets/glob-DlF2VTLf.js">
+  <link rel="modulepreload" crossorigin href="./assets/plantas-BNam9fai.js">
+  <link rel="modulepreload" crossorigin href="./assets/preload-helper-uBIymjUX.js">
+  <link rel="modulepreload" crossorigin href="./assets/townBuilder-C7_6fw-f.js">
   <link rel="modulepreload" crossorigin href="./assets/charLight-D6Ogchoy.js">
   <link rel="modulepreload" crossorigin href="./assets/glb-CnD16Ddf.js">
   <link rel="modulepreload" crossorigin href="./assets/hd-BTZQZMLh.js">
   <link rel="modulepreload" crossorigin href="./assets/hairColor-BdIotZRN.js">
-  <link rel="modulepreload" crossorigin href="./assets/glbChar-CiVSHrgj.js">
-  <link rel="modulepreload" crossorigin href="./assets/preload-helper-uBIymjUX.js">
-  <link rel="modulepreload" crossorigin href="./assets/cast-CfoFQ_cm.js">
-  <link rel="modulepreload" crossorigin href="./assets/text-OSpMmyX5.js">
-  <link rel="modulepreload" crossorigin href="./assets/profile-KcbzMY6L.js">
-  <link rel="modulepreload" crossorigin href="./assets/laminas-DLZYGYAt.js">
-  <link rel="modulepreload" crossorigin href="./assets/i18n-LJGqkuDZ.js">
-  <link rel="modulepreload" crossorigin href="./assets/pilota-DYU1GfV4.js">
-  <link rel="modulepreload" crossorigin href="./assets/voz-CXJ8yJz2.js">
-  <link rel="modulepreload" crossorigin href="./assets/glob-DlF2VTLf.js">
-  <link rel="modulepreload" crossorigin href="./assets/plantas-BNam9fai.js">
-  <link rel="modulepreload" crossorigin href="./assets/townBuilder-C7_6fw-f.js">
-  <link rel="modulepreload" crossorigin href="./assets/icons-DIGGpBeu.js">
-  <link rel="modulepreload" crossorigin href="./assets/agarrar-qGiGW8zo.js">
-  <link rel="modulepreload" crossorigin href="./assets/npcGlb-BtJ6SNMn.js">
-  <link rel="modulepreload" crossorigin href="./assets/videos-C79gQpV_.js">
-  <link rel="modulepreload" crossorigin href="./assets/people-DE_R7ov-.js">
-  <link rel="modulepreload" crossorigin href="./assets/html-DmBJBSBf.js">
-  <link rel="modulepreload" crossorigin href="./assets/fitlabel-E7w0D5zd.js">
-  <link rel="modulepreload" crossorigin href="./assets/minigames-Cva9boci.js">
-  <link rel="stylesheet" crossorigin href="./assets/index-CUIS_sGe.css">
-<meta name="compilado" content="1798606712085">
+  <link rel="modulepreload" crossorigin href="./assets/glbChar-CLdkB0c3.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-C5kXeMpT.css">
+<meta name="compilado" content="1798609904075">
 <link rel="manifest" href="./herri-pilota/manifest.webmanifest">
 <link rel="apple-touch-icon" href="./pilota/portada-180.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -242,7 +225,7 @@
   function webgl() { try { var c = document.createElement('canvas'), g = c.getContext('webgl2'); if (!g) return 'no'; var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); return 'sí'; } catch (e) { return 'no'; } }
   var listo = 0, iv = setInterval(function () {
     var ui = document.getElementById('ui');
-    if (window.__hub || window.__game || (ui && ui.childElementCount)) { box.style.display = 'none'; clearInterval(iv); if (!listo) { listo = 1; setTimeout(bien, 10000); } return; }
+    if (window.__hub || window.__game || document.getElementById('hp-inicio') || (ui && ui.childElementCount)) { box.style.display = 'none'; clearInterval(iv); if (!listo) { listo = 1; setTimeout(bien, 10000); } return; }
     if (Date.now() - t0 < (soloWeb ? 2000 : 20000)) return;
     // (con el aviso ya puesto, solo se rehace si llega otro error: así no se pierde un toque en sus botones)
     if (box.style.display === 'grid' && +box.dataset.n === errs.length) return; box.dataset.n = errs.length;

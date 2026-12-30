@@ -6,7 +6,7 @@
 // cuando la página está recién colocada y preguntar no cuesta (engine/runtime.js, loop). Lo vigila tools/prueba-fijos.mjs, F14.
 export const VENTANA = { w: 1280, h: 720 };
 /** Vuelve a medir la ventana. Devuelve si ha cambiado. */
-export function mideVentana() {
+function mideVentana() {
   if (typeof window === 'undefined') return false;
   const w = window.innerWidth, h = window.innerHeight, cambia = w !== VENTANA.w || h !== VENTANA.h; VENTANA.w = w; VENTANA.h = h; return cambia;
 }

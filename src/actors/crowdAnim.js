@@ -299,9 +299,7 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
 
   // ── los cuadros ──
   const filas = [], clips = {};
-  // (para las pruebas —tools/_tmp-ver, la auditoría de posturas—, con globalThis.__auditaPublico: dónde está cada hueso en cada cuadro)
-  const audita = globalThis.__auditaPublico ? { nombres: Object.keys(B), pos: [] } : null;
-  const toma = () => { sigueMano(); root.updateMatrixWorld(true); if (audita) { const v = new THREE.Vector3(); audita.pos.push(Object.values(B).flatMap(b => b.getWorldPosition(v).toArray().map(x => +x.toFixed(4)))); } const f = new Float32Array(vb.length * 12); vb.forEach((fn, k) => { const e = fn().elements; f[k * 12] = e[0]; f[k * 12 + 1] = e[4]; f[k * 12 + 2] = e[8]; f[k * 12 + 3] = e[12]; f[k * 12 + 4] = e[1]; f[k * 12 + 5] = e[5]; f[k * 12 + 6] = e[9]; f[k * 12 + 7] = e[13]; f[k * 12 + 8] = e[2]; f[k * 12 + 9] = e[6]; f[k * 12 + 10] = e[10]; f[k * 12 + 11] = e[14]; }); filas.push(f); };
+  const toma = () => { sigueMano(); root.updateMatrixWorld(true); const f = new Float32Array(vb.length * 12); vb.forEach((fn, k) => { const e = fn().elements; f[k * 12] = e[0]; f[k * 12 + 1] = e[4]; f[k * 12 + 2] = e[8]; f[k * 12 + 3] = e[12]; f[k * 12 + 4] = e[1]; f[k * 12 + 5] = e[5]; f[k * 12 + 6] = e[9]; f[k * 12 + 7] = e[13]; f[k * 12 + 8] = e[2]; f[k * 12 + 9] = e[6]; f[k * 12 + 10] = e[10]; f[k * 12 + 11] = e[14]; }); filas.push(f); };
   const graba = (nombre, n, fn, fps = FPS) => { clips[nombre] = { f0: filas.length, n, fps }; for (let k = 0; k < n; k++) { fn(k); toma(); } };
   // las medidas de las piernas, de pie y en reposo
   const wp = (b) => b.getWorldPosition(new THREE.Vector3());
@@ -645,7 +643,6 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
     manoA(i, V(x, S.y - L * 0.965, S.z + L * 0.1), V(sg * 0.5, 0, -1), V(-sg, 0, 0.1), V(0, -1, 0.15)); cierra(i, 0.24); };   // (los dedos, sueltos y algo doblados, como cuelga una mano de verdad)
   // · con giros sobre el reposo del personaje: bx hacia delante y arriba (negativo), by hacia dentro, bz hacia fuera, fx el
   //   codo (positivo lo estira), fy el antebrazo hacia dentro
-  const mGiros = ({ bx = 0, by = 0, bz = 0, fx = 0, fy = 0 }) => (i) => { const s = i ? 'Right' : 'Left', sg = i ? 1 : -1, br = B[s + 'Arm'], an = B[s + 'ForeArm']; gira(root, br, Z, -sg * bz); gira(root, br, X, bx); gira(root, br, Y, sg * by); gira(root, an, X, fx); gira(root, an, Y, sg * fy); };
   // · aplaudiendo: las manos delante del pecho, palma contra palma, que se abren (ab = 1) y chocan (0); alto: más arriba
   const mPalma = (ab, alto = 0) => (i) => {
     const sg = i ? -1 : 1, S0 = wp(B.LeftArm), S1 = wp(B.RightArm), w = S0.distanceTo(S1) / 2, T = S0.add(S1).multiplyScalar(0.5);
@@ -865,7 +862,7 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
   // (la de lejos, con la misma textura que la entera si la figura es de una pieza: la cara la pinta la textura y no se
   // queda en una mancha, que es lo que pasaba con el color por vértice; no gasta más memoria, es la misma imagen)
   const matLejos = mapas.length === 1 && mapas[0] ? mats[0] : conEsqueleto(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }), tex, quieto, 'publico-anim-col', true, ropa, null, cab);
-  return { nombre: fig.meshy, geo, medio, lejos, mat: mats.length > 1 ? mats : mats[0], matLejos, tex, clips, huesos: vb.length, cuadros: Hf, ropa, tinte, cab, audita, avanza: AVANZA };
+  return { nombre: fig.meshy, geo, medio, lejos, mat: mats.length > 1 ? mats : mats[0], matLejos, tex, clips, huesos: vb.length, cuadros: Hf, ropa, tinte, cab, avanza: AVANZA };
 }
 
 const cocinados = new Map();
@@ -881,7 +878,7 @@ export function cocinaPublico(set = 'aficion', culoObj = null) {
   return cocinados.get(clave);
 }
 /** Una malla de «cap» espectadores de la figura F (la entera o la de lejos), cada uno con su cuadro (aAnim). */
-export function mallaPublico(F, cap, cerca = true) {
+function mallaPublico(F, cap, cerca = true) {
   const g0 = cerca === 'medio' ? F.medio || F.lejos : cerca ? F.geo : F.lejos, g = new THREE.BufferGeometry();
   for (const k in g0.attributes) g.setAttribute(k, g0.attributes[k]);
   g.setIndex(g0.index); for (const gr of g0.groups) g.addGroup(gr.start, gr.count, gr.materialIndex);

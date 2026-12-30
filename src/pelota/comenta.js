@@ -8,10 +8,8 @@
 // repiten en el mismo partido. Con nombre propio, solo los pelotaris de la plantilla (pelotariFig.js), cada uno con su
 // pueblo fijo; con otro nombre, las frases sin nombre. Solo hay grabación en castellano: en euskera también se oye así.
 import { GUION } from './guionVoz.js';
-import { duoElegido, ponDuo } from '../util/comentarios.js';
-import { clave } from '../util/clave.js';
-import { PILOTA } from '../web/pilota.js';
-export { duoElegido, ponDuo };
+import { duoElegido } from '../util/comentarios.js';
+import { clave, PILOTA } from '../util/clave.js';
 
 const fold = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 // (el grupo de una clave: sin su número final; «-e2» queda en «-e», las explicaciones de Edurne)

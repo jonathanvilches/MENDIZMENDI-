@@ -8,6 +8,7 @@ import { tap } from '../util/tap.js';
 import { esc } from '../util/html.js';
 import { pzCabecera, pzFila, PZ_ICO, pzResultado } from '../ui/pausa.js';
 import { enCss } from '../util/tele.js';
+import { ponEstilo } from '../ui/estilo.js';
 // (en el marcador, el emblema de un equipo de la liga; si no lo tiene, el color de su camiseta)
 const em = (t) => t?.club && clubImg(t.club) ? `<img class="fb-em" src="${clubImg(t.club)}" alt="">` : `<i style="background:${t.shirt}"></i>`;
 const CSS = `.fb-tac{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:16px;align-items:center;text-align:left;margin:4px 0 8px}.fb-board{width:100%;height:auto;display:block;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
@@ -251,7 +252,7 @@ const LINES = ['POR', 'DEF', 'MED', 'DEL'];
 
 /** Menú suelto (antes de empezar): usa los mismos estilos sin crear el resto de la interfaz. */
 export function menuPanel(opts) {
-  if (!document.getElementById('fb-css')) { const st = document.createElement('style'); st.id = 'fb-css'; st.textContent = CSS; document.head.appendChild(st); }
+  ponEstilo('fb-css', CSS);
   const root = document.createElement('div'); root.className = 'fb-root'; document.body.appendChild(root);
   const fake = Object.create(FutbolHud.prototype); fake.root = root;
   return fake.menu(opts).finally(() => root.remove());
@@ -263,7 +264,7 @@ export class FutbolHud {
    */
   constructor(o) {
     this.o = o;
-    if (!document.getElementById('fb-css')) { const st = document.createElement('style'); st.id = 'fb-css'; st.textContent = CSS; document.head.appendChild(st); }
+    ponEstilo('fb-css', CSS);
     const r = this.root = document.createElement('div'); r.className = 'fb-root';
     const t = o.touch;
     r.innerHTML = `<div class="fb-top"><div class="fb-score"><div class="fb-team">${em(o.home)}<span class="fb-ln">${esc(o.home.name)}</span><span class="fb-sn">${esc(o.home.short || o.home.name)}</span><em class="fb-cd fb-cd0"></em><b class="fb-s0">0</b></div>

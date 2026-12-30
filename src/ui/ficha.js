@@ -18,7 +18,7 @@ import { pieCorre } from './pieCorre.js';
 
 
 /** Datos de una ficha: { type, id, F, comarcas } (o null). */
-export function fichaOf(key) {
+function fichaOf(key) {
   const [type, id] = String(key).split(':');
   const F = type === 'flora' ? FLORA[id] : type === 'fauna' ? FAUNA[id] : null;
   if (!F) return null;

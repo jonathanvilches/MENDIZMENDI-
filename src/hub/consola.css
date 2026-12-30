@@ -63,30 +63,16 @@
 .yo-t { display: grid; gap: 2px; min-width: 0; line-height: 1.1; }
 .yo-t b { color: #fff; font: 600 var(--fs-sm)/1.1 var(--f-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
 .yo-t small { color: var(--tx2); font: 500 11px/1.1 var(--f-ui); white-space: nowrap; }
-.yo-xp { display: block; width: 100%; min-width: 72px; height: 2px; margin-top: 2px; border-radius: 2px; background: rgba(255, 255, 255, .12); overflow: hidden; }
-.yo-xp > i { display: block; height: 100%; background: linear-gradient(90deg, #c9b2ff, #ff7ac8); }
 
 /* lo descubierto: el aro con el tanto por ciento y, al lado, cuántas comarcas */
 #hub.juego .m3d .m3-tot { z-index: 3; left: calc(var(--hud-l) + var(--menuw, var(--hud-h)) + var(--hud-g)); grid-template-columns: calc(var(--hud-h) - 8px) auto; column-gap: 10px; padding: 0 16px 0 3px; }
 #hub.juego .m3d .m3-tot > .m3-aro { width: calc(var(--hud-h) - 8px); height: calc(var(--hud-h) - 8px); filter: none; }
 #hub.juego .m3-aro .tr { stroke: rgba(255, 255, 255, .12); stroke-width: 3; } #hub.juego .m3-aro .ar { stroke-width: 3; }
-#hub.juego .m3d .m3-pct { font: 600 13px/1 var(--f-ui); letter-spacing: 0; } #hub.juego .m3d .m3-pct small { font-size: 10px; color: var(--tx2); }
-#hub.juego .m3d .m3-tt { display: grid; grid-template-columns: auto auto; align-items: baseline; column-gap: 10px; row-gap: 6px; line-height: 1.1; }
-#hub.juego .m3d .m3-tt small { grid-column: 1 / -1; color: var(--tx2); font: 600 11px/1.1 var(--f-cond); letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
-#hub.juego .m3d .m3-tt b { color: #fff; font: 600 var(--fs-md)/1.1 var(--f-ui); white-space: nowrap; }
-#hub.juego .m3d .m3-tt i { display: flex; align-items: center; gap: 4px; color: var(--tx2); font: 500 var(--fs-xs)/1.1 var(--f-ui); white-space: nowrap; } #hub.juego .m3d .m3-tt i :is(svg, img) { width: 14px; height: 14px; opacity: .8; }
 
 /* el rótulo de la comarca elegida, en la misma fila */
 #hub.juego .m3d .m3-cb { z-index: 4; gap: 10px; padding: 3px 4px 3px 3px; border-color: color-mix(in srgb, var(--c, #fff) 38%, var(--cr-l)); max-width: min(560px, calc(100% - 2 * var(--hud-l) - 2 * var(--hud-h) - 32px)); }
-#hub.juego .m3d .m3-cb .m3-sello { width: calc(var(--hud-h) - 8px); height: calc(var(--hud-h) - 8px); } #hub.juego .m3d .m3-cb .m3-sello > img { width: 64%; height: 64%; }
 /* (con una comarca elegida, lo descubierto de toda Navarra se aparta: el mapa, limpio, y abajo la fila) */
 #hub.juego .m3d.con-sel .m3-tot { display: none; }
-#hub.juego .m3d .cb-tt { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: baseline; column-gap: 8px; row-gap: 2px; }
-#hub.juego .m3d .cb-tt small { display: block; color: color-mix(in srgb, var(--c, #fff) 55%, #fff); font: 600 11px/1.1 var(--f-cond); letter-spacing: .12em; text-transform: uppercase; }
-#hub.juego .m3d .cb-tt i { color: var(--tx2); font: 500 11px/1.1 var(--f-ui); font-style: normal; }
-#hub.juego .m3d .cb-tt b { grid-column: 1 / -1; font: 400 var(--fs-lg)/1.05 var(--f-display); letter-spacing: .01em; }
-#hub.juego .m3d .cb-b { width: calc(var(--hud-h) - 10px); height: calc(var(--hud-h) - 10px); border-radius: calc(var(--cr-r) - 3px); background: transparent; border: 1px solid var(--cr-l); }
-#hub.juego .m3d .cb-b:hover, #hub.juego .m3d .cb-b:focus-visible { border-color: var(--cr-l2); background: rgba(255, 255, 255, .06); } #hub.juego .m3d .cb-b :is(svg, img) { width: 18px; height: 18px; }
 
 /* la misión de ahora: su portada, el pueblo y el botón, arriba a la derecha */
 #hub.juego .m3d .m3-mision { z-index: 4; left: auto; right: calc(var(--hud-r) + var(--sr, 0px)); bottom: auto; width: auto; max-width: min(420px, 40%);
@@ -138,8 +124,6 @@
 .ft-ms-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .ft-ms-h b { font: 600 11px/1 var(--f-cond); letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--c, #fff) 55%, #fff); }
 .ft-ms-h em { font: 700 var(--fs-sm)/1 var(--f-ui); font-style: normal; color: #fff; }
-.ft-ms-bar { display: block; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .12); overflow: hidden; }
-.ft-ms-bar u { display: block; height: 100%; background: linear-gradient(90deg, var(--c, #ffd166), #ff2bd6); text-decoration: none; }
 .ft-ms-g { display: grid; grid-template-columns: repeat(var(--n, 8), minmax(0, 1fr)); gap: 4px; }
 #hub.juego .m3d .ft-ms-g { grid-template-columns: repeat(var(--n, 8), minmax(0, 44px)); justify-content: space-between; gap: 6px; }
 /* (el contador de misiones de la ficha, sin caja dentro de la caja: el rótulo, lo hecho en grande, la barra y las casillas,
@@ -152,7 +136,6 @@
 #hub.juego .m3d .ft-ms-g i:is(.ok, .sig) :is(svg, img) { opacity: 1; }
 #hub.juego .m3d .ft-ms-h { align-items: center; }
 #hub.juego .m3d .ft-ms-h em { font: 400 var(--fs-lg)/1 var(--f-display); letter-spacing: .02em; }
-#hub.juego .m3d .ft-ms-bar { height: 4px; }
 .ft-ms-g i { --mc: #c9b8ff; aspect-ratio: 1; display: grid; place-items: center; border-radius: 4px; background: color-mix(in srgb, var(--mc) 14%, rgba(13, 6, 28, .6)); border: 1px solid color-mix(in srgb, var(--mc) 50%, transparent); }
 .ft-ms-g i :is(svg, img) { width: 60%; height: 60%; opacity: .85; }
 .ft-ms-g i.ok { border-color: var(--mc); background: color-mix(in srgb, var(--mc) 45%, rgba(13, 6, 28, .6)); }
@@ -202,8 +185,7 @@
   border: 0; border-top: 1px solid var(--cr-l); background: none; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
   /* (lo que sigue más abajo se funde en el borde, en lugar de quedar cortado de golpe, y se puede subir del todo) */
   padding-bottom: 22px; -webkit-mask: linear-gradient(180deg, #000 calc(100% - 26px), transparent); mask: linear-gradient(180deg, #000 calc(100% - 26px), transparent); }
-#hub.juego .hub-nav button, #hub.juego .hub-nav button:is(.nav2, .nav3, .navp4, .navp5) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-width: 0; min-height: 104px; padding: 14px 6px 12px; border-radius: 14px; color: var(--tx2); background: rgba(255, 255, 255, .03); border: 1px solid rgba(255, 255, 255, .06); }
-#hub.juego .hub-nav .more-btn { display: none; }
+#hub.juego .hub-nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-width: 0; min-height: 104px; padding: 14px 6px 12px; border-radius: 14px; color: var(--tx2); background: rgba(255, 255, 255, .03); border: 1px solid rgba(255, 255, 255, .06); }
 #hub.juego .hub-nav button :is(svg, img) { width: 44px; height: 44px; opacity: .92; transform: none; filter: none; transition: transform .25s var(--ease, ease); }
 #hub.juego .hub-nav button:hover :is(svg, img), #hub.juego .hub-nav button:focus-visible :is(svg, img) { transform: translateY(-2px) scale(1.06); }
 #hub.juego .hub-nav button span { font: 600 var(--fs-md)/1.1 var(--f-ui); letter-spacing: 0; }
@@ -260,20 +242,18 @@ body:has(> .mg-overlay, > .lam-view) #hub.juego .hub-main { transform: scale(.97
 
 /* ---------- el móvil tumbado: todo más bajo y, en la fila de arriba, lo justo ---------- */
 @media (max-height: 520px) {
-  #hub.juego .m3d .m3-tt i, #hub.juego .yo-t { display: none; } #hub.juego .hub-menu-btn { padding-right: 10px; gap: 10px; }
-  #hub.juego .m3d .m3-tt { grid-template-columns: auto; } #hub.juego .m3d .m3-tt small { font-size: 10px; }
+  #hub.juego .yo-t { display: none; } #hub.juego .hub-menu-btn { padding-right: 10px; gap: 10px; }
   #hub.juego .m3d .m3-tot { padding-right: 12px; column-gap: 8px; }
   #hub.juego .m3d .m3-mision { max-width: 42%; } #hub.juego .m3d .mm-tt small { display: none; }
   #hub.juego .m3d .mm-go { width: calc(var(--hud-h) - 8px); padding: 0; justify-content: center; } #hub.juego .m3d .mm-go span { display: none; }
   /* (el botón se ve de 32 px, pero se toca en 48: la zona de toque sobresale 8 px por cada lado) */
   #hub.juego .m3d .mm-go::after { content: ''; position: absolute; inset: -8px; }
-  #hub.juego .m3d .m3-cb { left: calc(var(--hud-l) + var(--menuw, var(--hud-h)) + var(--hud-g)); right: auto; transform: none; } #hub.juego .m3d .cb-tt i { display: none; }
-  #hub.juego .m3d .cb-tt b { font-size: var(--fs-md); }
+  #hub.juego .m3d .m3-cb { left: calc(var(--hud-l) + var(--menuw, var(--hud-h)) + var(--hud-g)); right: auto; transform: none; }
   /* (la ficha del pueblo, más pequeña y con aire por dentro: no tapa medio mapa y nada va pegado al borde; sin la barra,
      que repite lo que dicen la cuenta y las casillas) */
   #hub.juego .m3d .m3-ft { width: min(320px, calc(50vw - 16px)); gap: var(--r-tx); padding: var(--e5); }
   #hub.juego .m3d .ft-n small { font-size: 10px; } #hub.juego .m3d .ft-n b { font-size: var(--fs-2xl); line-height: 1.05; }
-  #hub.juego .m3d .ft-ms { gap: var(--e2); padding: var(--e3); } #hub.juego .m3d .ft-ms-bar { display: none; }
+  #hub.juego .m3d .ft-ms { gap: var(--e2); padding: var(--e3); }
   #hub.juego .m3d .ft-ms-h b { font-size: 10px; } #hub.juego .m3d .ft-ms-h em { font-size: var(--fs-md); }
   #hub.juego .m3d .ft-ms-g { grid-template-columns: repeat(var(--n, 8), minmax(0, 32px)); gap: 4px; }
   #hub.juego .m3d .ft-go { min-height: 36px; padding: 0 16px; font-size: var(--fs-xs); }
@@ -281,7 +261,7 @@ body:has(> .mg-overlay, > .lam-view) #hub.juego .hub-main { transform: scale(.97
      columnas eran cuatro filas y las de abajo quedaban detrás de «Cómo jugar») */
   #hub.juego .hub-panel { width: min(780px, calc(100% - var(--hud-l) - var(--hud-r))); padding: 8px; }
   #hub.juego .hub-nav { grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; margin-top: 6px; padding-top: 6px; }
-  #hub.juego .hub-nav button, #hub.juego .hub-nav button:is(.nav2, .nav3, .navp4, .navp5) { min-height: 76px; padding: 8px 1px 6px; gap: 7px; border-radius: 12px; }
+  #hub.juego .hub-nav button { min-height: 76px; padding: 8px 1px 6px; gap: 7px; border-radius: 12px; }
   #hub.juego .hub-nav button :is(svg, img) { width: 32px; height: 32px; }
   #hub.juego .hub-nav button span { font-size: clamp(10px, 1.36vw, 12px); letter-spacing: -.01em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #hub.juego .hub-panel .hub-ver { padding: 6px 8px 2px; }
@@ -291,7 +271,6 @@ body:has(> .mg-overlay, > .lam-view) #hub.juego .hub-main { transform: scale(.97
 /* (el móvil de pie: arriba, el botón, lo descubierto y tu cara; la misión, abajo encima de las comarcas) */
 @media (max-width: 760px) and (min-height: 521px) {
   #hub.juego .yo-t { display: none; } #hub.juego .hub-menu-btn { padding-right: 10px; gap: 10px; }
-  #hub.juego .m3d .m3-tt i { display: none; } #hub.juego .m3d .m3-tt { grid-template-columns: auto; }
   #hub.juego .m3d .m3-mision { top: auto; right: var(--hud-r); left: var(--hud-l); bottom: calc(var(--hud-b) + var(--railh) + 8px); max-width: none; grid-template-columns: auto minmax(0, 1fr) auto; }
   #hub.juego .m3d .m3-cb { left: calc(var(--hud-l) + var(--menuw, var(--hud-h)) + var(--hud-g)); right: var(--hud-r); transform: none; max-width: none; }
   #hub.juego .m3d .m3-rail { right: var(--hud-r); }
@@ -343,7 +322,7 @@ body:has(> .mg-overlay, > .lam-view) #hub.juego .hub-main { transform: scale(.97
   #hub.juego :is(.pcard .pc-img, .cuentos .ct-lam, .fcard.pers.ilus .fpic, .lam) > img { transition: transform .5s var(--ease); }
   #hub.juego :is(.pcard:hover .pc-img, .ar:hover .ct-lam, .fcard.pers.ilus:hover .fpic, .lam:hover) > img { transform: scale(1.06) translate(calc(var(--px, 0) * -5px), calc(var(--py, 0) * -4px)); }
 }
-#hub.juego :is(.hub-menu-btn, .hub-x, .hub-panel-x, .hub-nav button, .mm-go, .ft-go, .cb-b, .m3-b, .cm-t, .fcard, .lam, .btn, .filters button):active { transform: scale(.96); transition: transform .08s; }
+#hub.juego :is(.hub-menu-btn, .hub-x, .hub-panel-x, .hub-nav button, .mm-go, .ft-go, .m3-b, .cm-t, .fcard, .lam, .btn, .filters button):active { transform: scale(.96); transition: transform .08s; }
 /* (la etiqueta del pueblo y el rótulo de la comarca entran con un pequeño impulso) */
 #hub.juego .m3d .m3-ft.entra > * { animation: hubSube .32s var(--ease) both; }
 #hub.juego .m3d .m3-ft.entra > .ft-ms { animation-delay: .05s; } #hub.juego .m3d .m3-ft.entra > .ft-go { animation-delay: .1s; }
@@ -392,7 +371,7 @@ body:has(> .mg-overlay, > .lam-view) #hub.juego .hub-main { transform: scale(.97
 #hub.juego :is(.mm-go, .ft-go, .ex-go, .btn.primary):hover { background: var(--acento2); filter: none; }
 @media (prefers-reduced-motion: reduce) { #hub.juego .hub-panel, #hub.juego.menu-on .hub-panel, #hub.juego .fl-ind { transition-duration: .01s; } }
 /* (de pie en el móvil, tres columnas y el nombre algo más pequeño: con más, «Instrumentos» no cabía) */
-@media (max-width: 760px) and (min-height: 521px) { #hub.juego .hub-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); } #hub.juego .hub-nav button, #hub.juego .hub-nav button:is(.nav2, .nav3, .navp4, .navp5) { min-height: 88px; padding-inline: 2px; } #hub.juego .hub-nav button :is(svg, img) { width: 36px; height: 36px; } #hub.juego .hub-nav button span { font-size: var(--fs-sm); } }
+@media (max-width: 760px) and (min-height: 521px) { #hub.juego .hub-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); } #hub.juego .hub-nav button { min-height: 88px; padding-inline: 2px; } #hub.juego .hub-nav button :is(svg, img) { width: 36px; height: 36px; } #hub.juego .hub-nav button span { font-size: var(--fs-sm); } }
 
 /* (en las pantallas táctiles, del mapa solo queda el botón de ver toda Navarra: lo demás va con los dedos, inicio.css) */
 @media (hover: none) and (pointer: coarse) { #hub.juego .m3d .m3-pad { right: calc(var(--hud-r) + var(--sr, 0px)); background: none; border: 0; } }

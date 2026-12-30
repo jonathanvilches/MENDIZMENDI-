@@ -10,7 +10,7 @@ import { iconSVG } from '../ui/icons.js';
 import { esc } from '../util/html.js';
 
 /** La montura que tiene ahora este jugador en esta partida (o la que tendría) */
-export function monturaActual(g) { return g.monturaPropia?.()?.tipo || tipoMontura(profile(), g.def?.comarca); }
+function monturaActual(g) { return g.monturaPropia?.()?.tipo || tipoMontura(profile(), g.def?.comarca); }
 
 /** La ventana de elegir montura. Resuelve con la elegida, o null si se cierra sin cambiar */
 export function eligeMontura(g) {

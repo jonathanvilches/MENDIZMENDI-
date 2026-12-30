@@ -13,4 +13,3 @@ export function guardaEnlace() {
 }
 /** El secreto del enlace con el que se ha llegado, una sola vez */
 export function tomaEnlace() { const e = traido; traido = ''; return e; }
-export const hayEnlace = () => !!traido;

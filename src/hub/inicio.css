@@ -1,54 +1,15 @@
 /* El inicio del menú (inicio.js): el saludo con el buscador; el destacado con tu personaje y la columna de lo que hay ahora
    en Navarra; los personajes de leyenda; «Descubre Navarra» con sus pestañas. Cada texto, dentro de su caja o su círculo */
 .ini-head { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
-.ini-me { flex: none; width: 52px; height: 52px; padding: 3px; border-radius: 50%; background: conic-gradient(var(--pink), var(--violet), var(--cyan), var(--pink)); }
-.ini-me img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: center 20%; background: var(--plum2); }
-.ini-hola { flex: none; display: grid; line-height: 1.15; } .ini-hola small { color: var(--mute); font-weight: 700; font-size: var(--fs-sm); } .ini-hola b { color: #fff; font-size: var(--fs-lg); }
-
-.ib-no { padding: 8px 12px; color: var(--mute); font-weight: 700; }
-.ini-sq { flex: none; margin-left: auto; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 14px; background: rgba(20, 8, 44, .72); border: 1px solid var(--line2); cursor: pointer; }
-.ini-sq svg, .ini-sq img { width: 28px; height: 28px; }
 
 /* el destacado y su columna */
-.ini-top { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(300px, 1fr); gap: 24px; align-items: stretch; margin-top: 28px; }
-.ini-hero { position: relative; min-height: clamp(380px, calc(58dvh / var(--z, 1)), 560px); border-radius: 20px; isolation: isolate; box-shadow: 0 20px 50px rgba(0, 0, 0, .45); }
-.ih-img { position: absolute; inset: 0; z-index: -2; border-radius: inherit; background: #1c0b3a center 70% / cover no-repeat; }
-.ini-hero::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; border: 1px solid var(--line2); background: linear-gradient(180deg, rgba(14, 7, 32, 0) 45%, rgba(14, 7, 32, .2) 75%, rgba(14, 7, 32, .46) 100%); }
-.ini-hero.cambia .ih-img { animation: ih-in .5s ease both; } .ini-hero.cambia .ih-bar { animation: ih-sube .45s ease both; }
 @keyframes ih-in { from { opacity: 0; transform: scale(1.03); } }
 @keyframes ih-sube { from { opacity: 0; transform: translateY(12px); } }
-.ih-chip { position: absolute; right: 16px; top: 16px; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 32px); padding: 4px 16px 4px 4px; border-radius: 999px; background: rgba(20, 6, 48, .76); border: 1px solid var(--line2); color: #fff; font: inherit; text-align: left; cursor: pointer; }
-.ih-chip img { flex: none; width: 40px; height: 40px; } .ih-chip span { display: grid; min-width: 0; line-height: 1.2; }
-.ih-chip small { color: var(--gold); font-size: var(--fs-xs); font-weight: 900; letter-spacing: .08em; text-transform: uppercase; } .ih-chip b { font-size: var(--fs-sm); }
 /* (la barra de abajo: el título con sus misiones, el botón de jugar entre las flechas y lo hecho; empieza donde acaba
-   tu personaje, para que nada quede encima de él) */
-.ih-bar { position: absolute; left: calc(12px + var(--popw, 0px)); right: 12px; bottom: 12px; z-index: 2; display: grid; grid-template-columns: minmax(160px, 1fr) auto auto; align-items: center; gap: 16px; padding: 12px 16px; border-radius: 16px; background: rgba(16, 6, 40, .66); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, .12); }
-.ih-txt { display: grid; gap: 4px; min-width: 0; justify-items: start; } .ih-txt .kicker { color: var(--gold); }
-.ih-title { font-family: 'MZ Display', 'MZ Texto', sans-serif; font-weight: 400; font-size: var(--fs-2xl); line-height: 1.05; color: #fff; }
-.ih-ms { display: flex; flex-wrap: wrap; gap: 4px; }
-.ih-ms i { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255,255,255,.08); }
-.ih-ms i.ok { background: rgba(201, 178, 255, .26); border-color: var(--cyan); } .ih-ms svg, .ih-ms img { width: 22px; height: 22px; }
-.ih-sub { display: flex; align-items: center; gap: 8px; color: var(--mute); font-weight: 700; font-size: var(--fs-sm); } .ih-sub svg, .ih-sub img { flex: none; width: 22px; height: 22px; }
-.ih-ctl { display: flex; align-items: center; gap: 12px; }
-.ih-arrow { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255,255,255,.08); cursor: pointer; transition: background .2s; }
-.ih-arrow:hover, .ih-arrow:focus-visible { background: rgba(255, 255, 255, .2); }
-.ih-arrow svg, .ih-arrow img { width: 22px; height: 22px; } .sig svg, .sig img { transform: scaleX(-1); }
-.ih-play { width: 72px; height: 72px; display: grid; place-items: center; border-radius: 50%; border: 0; cursor: pointer; background: linear-gradient(135deg, var(--pink), var(--violet)); box-shadow: 0 0 0 6px rgba(255, 43, 214, .18), 0 10px 30px rgba(123, 47, 247, .6); animation: ih-late 2.4s ease-in-out infinite; }
+   tu personaje, para que nada quede encima de él) */ .sig svg, .sig img { transform: scaleX(-1); }
 @keyframes ih-late { 50% { box-shadow: 0 0 0 12px rgba(255, 43, 214, .06), 0 10px 30px rgba(123, 47, 247, .6); } }
-.ih-play svg, .ih-play img { width: 34px; height: 34px; margin-left: 4px; }
-.ih-stat { display: grid; justify-items: center; min-width: 64px; line-height: 1.1; } .ih-stat b { color: #fff; font-size: var(--fs-xl); }
-.ih-stat small { color: var(--mute); font-size: var(--fs-xs); font-weight: 900; letter-spacing: .1em; text-transform: uppercase; } .ih-stat svg, .ih-stat img { width: 32px; height: 32px; }
 /* (tu personaje, de pie en el borde de abajo y saliendo del marco por arriba y por la izquierda) */
-.ih-pop { position: absolute; left: -28px; bottom: 0; z-index: 1; height: calc(100% + 24px); width: auto; max-width: 40%; object-fit: contain; object-position: left bottom; pointer-events: none; opacity: 0; filter: drop-shadow(0 14px 22px rgba(0, 0, 0, .55)); }
-.ih-pop.listo { opacity: 1; animation: ih-pop .8s cubic-bezier(.2, .9, .3, 1.15) both; }
 @keyframes ih-pop { from { opacity: 0; transform: translate(-24px, 24px) scale(.94); } }
-
-.ini-live { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px; border-radius: 20px; background: var(--glass); border: 1px solid var(--line); }
-.ini-h { display: flex; align-items: center; gap: 12px; margin: 0; color: #fff; font-size: var(--fs-lg); font-weight: 900; }
-.ini-h > svg, .ini-h > img { flex: none; width: 26px; height: 26px; } .ini-h .sec-more { margin-left: auto; }
-.ini-live ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.ini-live li { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 6px; border-radius: 14px; border: 1px solid transparent; transition: background .25s, border-color .25s; }
-.ini-live li.on { background: rgba(255, 255, 255, .1); border-color: var(--line2); box-shadow: inset 3px 0 0 var(--t); }
 .il-pick { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; background: none; border: 0; color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
 .il-pick img { flex: none; width: 80px; height: 45px; border-radius: 10px; object-fit: cover; }   /* (la lámina entera, en 16:9: en cuadrado se cortaban los lados) */
 .il-pick span { display: grid; min-width: 0; line-height: 1.2; } .il-pick b { color: #fff; font-size: var(--fs-md); } .il-pick small { color: var(--mute); font-weight: 700; font-size: var(--fs-sm); }
@@ -56,49 +17,17 @@
 .il-btn:hover, .il-btn:focus-visible { transform: translateY(-2px); }
 
 /* los personajes de leyenda: un círculo con su cara y su nombre al lado */
-.ini-people { display: grid; gap: 12px; margin-top: 28px; }
-.ip-rail { display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 8px; scroll-snap-type: x proximity; scrollbar-width: thin; }
 .ip { flex: none; scroll-snap-align: start; display: flex; align-items: center; gap: 12px; padding: 6px 16px 6px 6px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color .2s, transform .2s; }
 .ip:hover, .ip:focus-visible { border-color: var(--line2); transform: translateY(-2px); }
-.ip-av { flex: none; width: 48px; height: 48px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 35%, #5a2fa8, #1c0b3a); border: 2px solid var(--line2); }
-.ip-av img { width: 100%; height: 160%; object-fit: cover; object-position: center top; }
-.ip-tx { display: grid; line-height: 1.2; } .ip-tx b { color: #fff; font-size: var(--fs-sm); white-space: nowrap; } .ip-tx small { color: var(--mute); font-weight: 700; font-size: var(--fs-xs); white-space: nowrap; }
 
 /* «Descubre Navarra»: pestañas, flechas y tarjetas */
-.ini-games { display: grid; gap: 12px; margin-top: 28px; }
-.ig-head { display: flex; align-items: center; gap: 12px; } .ig-arrows { margin-left: auto; display: flex; gap: 8px; }
-.ig-arrow { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, .08); border: 1px solid var(--line2); cursor: pointer; }
-.ig-arrow:first-child { background: linear-gradient(135deg, var(--pink), var(--violet)); border-color: transparent; }
-.ig-arrow svg, .ig-arrow img { width: 20px; height: 20px; }
-.ig-tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: none; }
-.ig-tabs button { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--mute); font: 800 var(--fs-md) 'MZ Texto', sans-serif; cursor: pointer; }
-.ig-tabs button.on { color: #fff; border-bottom-color: var(--pink); } .ig-tabs svg, .ig-tabs img { width: 22px; height: 22px; }
-.ig-cards { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(240px, calc((100% - 48px) / 4)); gap: 16px; overflow-x: auto; padding: 4px 2px 12px; scroll-snap-type: x mandatory; scrollbar-width: thin; }
-.ig-card { scroll-snap-align: start; display: flex; flex-direction: column; min-width: 0; padding: 0; border-radius: 18px; overflow: hidden; background: var(--glass); border: 1px solid var(--line); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: transform .2s, border-color .2s, box-shadow .2s; animation: ig-in .4s ease both; }
-.ig-card:hover, .ig-card:focus-visible { transform: translateY(-4px); border-color: var(--line2); box-shadow: 0 14px 30px rgba(0, 0, 0, .4); }
 @keyframes ig-in { from { opacity: 0; transform: translateY(10px); } }
-.ig-img { display: block; aspect-ratio: 16 / 10; background: radial-gradient(circle at 50% 40%, #4a1f8a, #1c0b3a); }
-.ig-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.ig-body { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px 16px; }
-.ig-av { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, .08); border: 1px solid var(--line2); overflow: hidden; }
-.ig-av img, .ig-av svg { width: 32px; height: 32px; }
-.ig-tx { display: grid; gap: 2px; min-width: 0; line-height: 1.25; } .ig-tx b { color: #fff; font-size: var(--fs-md); } .ig-tx small { color: var(--mute); font-weight: 700; font-size: var(--fs-sm); }
 /* (el dato y, al lado, el estado en su etiqueta: si no caben juntos, la etiqueta baja entera, sin separadores sueltos) */
-.ig-tx em { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; font-style: normal; color: var(--dim); font-weight: 700; font-size: var(--fs-xs); }
-.ig-tx em i { padding: 2px 8px; border-radius: 999px; background: rgba(255, 122, 200, .14); border: 1px solid rgba(255,255,255,.08); color: #ffc2e6; font-style: normal; white-space: nowrap; }
 
 /* (con poco sitio: el destacado arriba y la columna debajo, sin personaje; en el móvil tumbado, todo más bajo) */
-@media (max-width: 1099px) { .ini-top { grid-template-columns: minmax(0, 1fr); } .ini-live ul { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); } .ig-cards { grid-auto-columns: minmax(220px, calc((100% - 32px) / 3)); } }
-@media (max-width: 1099px), (max-height: 600px) { .ih-pop { display: none; } .ini-hero { --popw: 0px !important; } }
-@media (max-height: 520px) { .ini-hero { min-height: 300px; } .ih-play { width: 60px; height: 60px; } .ih-title { font-size: var(--fs-xl); } .ini-top, .ini-people, .ini-games { margin-top: 16px; } }
 @media (max-width: 760px) {
   .ini-head { gap: 12px; flex-wrap: wrap; }
-  .ini-hero { min-height: 360px; } .ih-bar { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; } .ih-stat { display: none; }
-  .ih-arrow { width: 40px; height: 40px; } .ih-play { width: 60px; height: 60px; } .ih-ctl { gap: 8px; }
-  .ini-live ul { grid-template-columns: minmax(0, 1fr); } .ig-cards { grid-auto-columns: minmax(220px, 78%); }
 }
-@media (max-width: 420px) { .ih-bar { grid-template-columns: minmax(0, 1fr); justify-items: start; } .ih-ctl { justify-self: center; } .ih-title { font-size: var(--fs-xl); } }
-@media (prefers-reduced-motion: reduce) { .ini-hero *, .ig-card, .ih-play { animation: none !important; } }
 
 /* ---------- el mapa 3D de Navarra (mapa3d.js), a casi toda la pantalla, con el saludo, lo descubierto y las comarcas
    encima, como el mapa de un juego ---------- */
@@ -185,12 +114,7 @@
 .m3-aro .ar { fill: none; stroke: var(--c, var(--pink)); stroke-width: 4; stroke-linecap: round; animation: m3-aro 1.2s var(--ease) .3s both; }
 @keyframes m3-aro { from { stroke-dasharray: 0 131.9; } }
 .m3-tot { position: absolute; z-index: 3; left: 16px; top: var(--hud); display: grid; grid-template-columns: 72px auto; align-items: center; column-gap: 12px; padding: 6px 20px 6px 6px; border-radius: 999px; background: rgba(16, 6, 40, .66); border: 1px solid var(--line2); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-.m3-tot > .m3-aro, .m3-pct { grid-area: 1 / 1; } .m3-tot > .m3-aro { width: 72px; height: 72px; filter: drop-shadow(0 0 8px rgba(255, 43, 214, .55)); }
-.m3-pct { justify-self: center; color: #fff; font: 400 var(--fs-xl)/1 'MZ Display', 'MZ Texto', sans-serif; } .m3-pct small { font-size: .6em; }
-.m3-tt { display: grid; gap: 2px; line-height: 1.15; }
-.m3-tt small { color: var(--gold); font: 900 var(--fs-xs)/1.2 'MZ Texto', sans-serif; letter-spacing: .08em; text-transform: uppercase; }
-.m3-tt b { color: #fff; font-size: var(--fs-lg); } .m3-tt i { display: flex; align-items: center; gap: 4px; color: var(--mute); font: 800 var(--fs-sm)/1.2 'MZ Texto', sans-serif; }
-.m3-tt i :is(svg, img) { width: 18px; height: 18px; }
+.m3-tot > .m3-aro { grid-area: 1 / 1; } .m3-tot > .m3-aro { width: 72px; height: 72px; filter: drop-shadow(0 0 8px rgba(255, 43, 214, .55)); }
 /* (la ayuda de los controles, hasta que se usan) */
 .m3-ayuda { position: absolute; z-index: 3; right: calc(16px + var(--sr, 0px)); top: var(--hud); display: flex; align-items: center; gap: 8px; max-width: 46%; padding: 8px 16px; border-radius: 999px; background: rgba(16, 6, 40, .62); border: 1px solid var(--line); color: var(--mute); font: 800 var(--fs-xs)/1.3 'MZ Texto', sans-serif; transition: opacity .6s; }
 .m3-ayuda :is(svg, img) { flex: none; width: 20px; height: 20px; } .m3-ayuda .dedo { display: none; }
@@ -222,15 +146,12 @@
    fundidos ni copia desenfocada detrás. Hasta el 13 de noviembre de 2026 los lados de la imagen se fundían con la misma
    portada desenfocada y oscura, .m3-fondo, y el autor lo veía duro y sin sentido: «no intentes cuadrar la imagen
    añadiéndoles difuminados») */
-.m3-foto, .m3-vid { --H: calc(100cqh * var(--zf, 1)); --W: max(calc(var(--H) * 16 / 9), 100cqw); position: absolute; z-index: -2; left: clamp(calc(100cqw - var(--W)), calc(var(--tx, 62cqw) - var(--cx, .6) * var(--W)), 0px); top: calc(-1 * var(--sy, 0) * var(--H)); display: block; width: var(--W); height: var(--H); max-width: none; object-fit: cover; border-radius: 0; transition: filter .3s, opacity .9s ease, transform .5s; }
-.m3-chip:hover :is(.m3-foto, .m3-vid) { transform: scale(1.04); }
+.m3-foto { --H: calc(100cqh * var(--zf, 1)); --W: max(calc(var(--H) * 16 / 9), 100cqw); position: absolute; z-index: -2; left: clamp(calc(100cqw - var(--W)), calc(var(--tx, 62cqw) - var(--cx, .6) * var(--W)), 0px); top: calc(-1 * var(--sy, 0) * var(--H)); display: block; width: var(--W); height: var(--H); max-width: none; object-fit: cover; border-radius: 0; transition: filter .3s, opacity .9s ease, transform .5s; }
+.m3-chip:hover :is(.m3-foto) { transform: scale(1.04); }
 /* (el velo de detrás del nombre: fino y sencillo, solo para que se lea, y nunca opaco del todo, como mucho al 55 %; sin
    desenfoque. Antes llegaba al 82 % y subía hasta media tarjeta) */
 .m3-chip::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(0deg, rgba(12, 4, 28, .55) 0%, rgba(12, 4, 28, .3) 22%, rgba(12, 4, 28, 0) 46%); }
-.m3-vid { opacity: 0; pointer-events: none; } .m3-vid.on { opacity: 1; }
-.m3-chip:not(.go):not(.ok) :is(.m3-foto, .m3-vid) { filter: saturate(.7) brightness(.88); }
-.m3-sello { position: relative; flex: none; width: 48px; height: 48px; display: grid; place-items: center; }
-.m3-sello > .m3-aro { position: absolute; inset: 0; } .m3-sello > img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
+.m3-chip:not(.go):not(.ok) :is(.m3-foto) { filter: saturate(.7) brightness(.88); }
 /* (la marca de terminada: el check verde sobre amarillo de todo el juego) */
 .m3-hecha { position: absolute; z-index: 1; left: 8px; top: 8px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: #ffd166; color: #148a3f; box-shadow: 0 0 0 2px rgba(12, 4, 28, .55); }
 .m3-hecha :is(svg, img) { width: 13px; height: 13px; }
@@ -242,10 +163,6 @@
 .m3-pr { flex: 0 1 auto; width: min(100%, var(--prw, 112px)); display: flex; gap: 3px; }
 .m3-pr i { flex: 1; min-width: 4px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .3); }
 .m3-pr i.ok { background: #ffd166; }
-.m3-ms { display: flex; flex-wrap: nowrap; gap: 3px; overflow: hidden; }
-.m3-ms i { flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 5px; background: color-mix(in srgb, var(--mc) 18%, rgba(13, 6, 28, .7)); border: 1px solid color-mix(in srgb, var(--mc) 55%, transparent); }
-.m3-ms i :is(svg, img) { width: 13px; height: 13px; opacity: .8; }
-.m3-ms i.ok { background: color-mix(in srgb, var(--mc) 55%, rgba(13, 6, 28, .6)); border-color: var(--mc); } .m3-ms i.ok :is(svg, img) { opacity: 1; }
 /* (la comarca elegida, con el libro sobre la foto: otro toque abre la página de la comarca. Con un pueblo abierto, tocar su
    comarca vuelve a ella) */
 .m3-vr { position: absolute; z-index: 1; right: 8px; top: 8px; display: none; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(13, 4, 32, .72); border: 1px solid rgba(255,255,255,.12); }
@@ -265,8 +182,7 @@
     -webkit-mask: linear-gradient(90deg, rgba(0, 0, 0, .45), #000 var(--fi), #000 calc(100% - var(--fd)), rgba(0, 0, 0, .45)); mask: linear-gradient(90deg, rgba(0, 0, 0, .45), #000 var(--fi), #000 calc(100% - var(--fd)), rgba(0, 0, 0, .45)); }   /* (la que asoma se apaga solo un poco, al 45 %: nunca se pierde del todo) */
   .m3d:not(.rail-ini) .m3-rail { --fi: 64px; } .m3d.rail-fin .m3-rail { --fd: 0px; }
   .m3-rail .m3-chip { width: var(--cw); height: var(--chh); }
-  .m3-rail .m3-chip :is(.m3-foto, .m3-vid) { --H: 100cqh; --W: 100cqw; left: 0; top: 0; -webkit-mask: none; mask: none; }
-  .m3-rail .m3-fondo { display: none; }
+  .m3-rail .m3-chip :is(.m3-foto) { --H: 100cqh; --W: 100cqw; left: 0; top: 0; -webkit-mask: none; mask: none; }
   .m3-rail .m3-ct { gap: 8px; padding: 0 14px 14px; }
   .m3-rail .m3-ct b { font-size: var(--fs-lg); }
   .m3-fl { --fb: 44px; position: absolute; z-index: 4; bottom: calc(22px + var(--cw) * 9 / 32 - var(--fb) / 2); display: grid; place-items: center; width: var(--fb); height: var(--fb); padding: 0; border-radius: 50%; cursor: pointer;
@@ -294,18 +210,14 @@
 .b-in { grid-area: in; } .b-out { grid-area: out; }
 .b-home { grid-area: h; background: var(--cta, linear-gradient(135deg, var(--pink), var(--violet))); border-color: transparent; box-shadow: 0 4px 14px rgba(194, 28, 255, .45); }
 
-.m3-sello.grande { width: 64px; height: 64px; } .m3-sello.grande > img { width: 46px; height: 46px; }
-
 /* (sin 3D, las comarcas en fotos en su sitio: sin el botón de volver al mapa ni la ayuda para moverlo) */
 .m3d.sin-3d :is(.ex-x, .m3-ayuda) { display: none; }
 
 /* teléfono de pie: el saludo en una fila, el mapa hasta la barra de abajo y el panel como una hoja que sube */
 @media (max-width: 760px) {
   .m3d { --hud: 76px; --chw: 176px; height: max(420px, calc(100dvh - var(--top-h, 56px) - 64px - env(safe-area-inset-bottom, 0px) - 48px)); border-radius: 20px; }
-  .m3d .ini-head { left: auto; right: calc(12px + var(--sr, 0px)); top: 12px; flex-wrap: nowrap; gap: 8px; } .m3d .ini-hola { display: none; }
-  .m3d .ini-me { width: 44px; height: 44px; } .m3d .ini-sq { width: 44px; height: 44px; }
-  .m3-tot { left: 12px; grid-template-columns: 56px auto; padding-right: 16px; } .m3-tot > .m3-aro { width: 56px; height: 56px; } .m3-pct { font-size: var(--fs-lg); }
-  .m3-tt b { font-size: var(--fs-md); }
+  .m3d .ini-head { left: auto; right: calc(12px + var(--sr, 0px)); top: 12px; flex-wrap: nowrap; gap: 8px; }
+  .m3-tot { left: 12px; grid-template-columns: 56px auto; padding-right: 16px; } .m3-tot > .m3-aro { width: 56px; height: 56px; }
   .m3-ayuda { left: 12px; right: auto; top: auto; bottom: 84px; max-width: calc(100% - 88px); }
   .m3d.con-sel .m3-tot { display: none; }
   .m3-rail { left: 12px; right: calc(12px + var(--sr, 0px)); bottom: 12px; }
@@ -316,39 +228,24 @@
 @media (max-height: 520px) {
   .m3d { --hud: 60px; --chw: 184px; --railh: 66px; height: max(280px, calc(100dvh - var(--top-h, 48px) - 24px)); border-radius: 18px; }
   .m3-tot { left: 8px; top: 8px; grid-template-columns: 40px auto; column-gap: 8px; padding: 3px 12px 3px 3px; }
-  .m3-tot > .m3-aro { width: 40px; height: 40px; } .m3-pct { font-size: var(--fs-sm); } .m3-pct small { font-size: 11px; }
-  .m3-tt { gap: 0; min-width: 0; } .m3-tt small { font-size: 12px; letter-spacing: .02em; white-space: nowrap; } .m3-tt b { font-size: var(--fs-sm); white-space: nowrap; } .m3-tt i { display: none; }
-  .m3d .ini-head { top: 8px; left: auto; right: calc(8px + var(--sr, 0px)); gap: 8px; flex-wrap: nowrap; } .m3d :is(.ini-me, .ini-hola) { display: none; }
-
-  .m3d .ini-sq { width: 40px; height: 40px; border-radius: 12px; } .m3d .ini-sq :is(svg, img) { width: 24px; height: 24px; }
+  .m3-tot > .m3-aro { width: 40px; height: 40px; }
+  .m3d .ini-head { top: 8px; left: auto; right: calc(8px + var(--sr, 0px)); gap: 8px; flex-wrap: nowrap; }
   .m3-ayuda { display: none; }
   .m3-rail { left: 8px; right: calc(8px + var(--sr, 0px)); bottom: 6px; gap: 8px; padding: 2px 2px 3px; }
   .m3-pad { --b: 40px; right: calc(8px + var(--sr, 0px)); top: calc(50% - 24px); gap: 4px; padding: 4px; } .m3-b svg { width: 20px; height: 20px; }
   .m3-pad2 { --b: 34px; right: calc(8px + 50px + 6px + var(--sr, 0px)); top: calc(50% - 24px); gap: 3px; padding: 4px; border-radius: 18px; } .m3-pad2 .m3-b svg { width: 18px; height: 18px; }
   /* (con una comarca elegida, lo demás deja sitio al mapa) */
-  .m3d.con-sel :is(.m3-tot, .ini-sq) { display: none; }
+  .m3d.con-sel :is(.m3-tot) { display: none; }
 }
 
 /* teléfono tumbado: el destacado y lo que hay ahora en Navarra, uno al lado del otro y de la altura de la pantalla (antes
    uno debajo del otro, con el destacado más alto que la pantalla); las flechas y la cifra del destacado, fuera: la
    columna de al lado ya elige */
-@media (orientation: landscape) and (max-height: 520px) and (min-width: 600px) {
-  .ini-top { grid-template-columns: minmax(0, 1.45fr) minmax(210px, 1fr); gap: 12px; margin-top: 12px; }
-  .ini-hero, .ini-live { height: clamp(240px, calc(100dvh - var(--top-h, 48px) - 32px), 340px); min-height: 0; }
-  .ih-bar { left: 8px; right: 8px; bottom: 8px; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 8px 10px; border-radius: 14px; }
-  .ih-arrow, .ih-stat { display: none; }
-  .ih-play { width: 52px; height: 52px; } .ih-play :is(svg, img) { width: 26px; height: 26px; }
-  .ih-title { font-size: var(--fs-lg); } .ih-ms i { width: 24px; height: 24px; border-radius: 6px; } .ih-ms :is(svg, img) { width: 16px; height: 16px; }
-  .ih-chip { right: 8px; top: 8px; padding: 2px 12px 2px 2px; } .ih-chip img { width: 32px; height: 32px; }
-  .ini-live { padding: 10px; gap: 6px; overflow: hidden; } .ini-live .ini-h { font-size: var(--fs-md); gap: 8px; } .ini-live .ini-h > :is(svg, img) { width: 22px; height: 22px; }
-  .ini-live ul { flex: 1 1 auto; min-height: 0; grid-template-columns: minmax(0, 1fr); gap: 4px; overflow-y: auto; scrollbar-width: none; }
-  .ini-live li { padding: 2px 6px 2px 4px; gap: 6px; } .il-pick { gap: 8px; min-height: 44px; } .il-pick img { width: 56px; height: 32px; border-radius: 8px; }
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 600px) { .il-pick { gap: 8px; min-height: 44px; } .il-pick img { width: 56px; height: 32px; border-radius: 8px; }
   .il-pick b { font-size: var(--fs-sm); } .il-pick small { font-size: var(--fs-xs); } .il-btn { min-height: 40px; padding: 4px 12px; font-size: var(--fs-xs); }
-  .ig-cards { grid-auto-columns: minmax(200px, calc((100% - 32px) / 3)); } .ig-img { aspect-ratio: 16 / 9; }
 }
 /* (en los móviles más estrechos, la columna sin botones: tocar una fila la pone en el destacado, que ya tiene el de jugar) */
-@media (orientation: landscape) and (max-height: 520px) and (min-width: 600px) and (max-width: 760px) {
-  .ini-top { grid-template-columns: minmax(0, 1.35fr) minmax(200px, 1fr); } .il-btn { display: none; } .il-pick img { width: 52px; height: 30px; }
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 600px) and (max-width: 760px) { .il-btn { display: none; } .il-pick img { width: 52px; height: 30px; }
 }
 /* ================= El inicio como la pantalla de un videojuego =================
    El mapa a toda la pantalla, sin desplazarse ni bordes de página; encima, como el HUD de un juego: lo descubierto, el
@@ -358,8 +255,6 @@
 #hub[data-screen="home"] .hub-main { padding: 0; overflow: hidden; }
 #hub[data-screen="home"] .m3d { --sr: env(safe-area-inset-right, 0px); height: 100%; border-radius: 0; border: 0; box-shadow: none; }
 .m3d .ini-head { justify-content: flex-start; }
-.ini-av { flex: none; display: flex; align-items: center; gap: 8px; width: auto !important; margin-left: auto; padding: 0 16px; color: #fff; font: 900 var(--fs-sm)/1 'MZ Texto', sans-serif; letter-spacing: .02em; }
-.ini-av:hover { border-color: var(--pink); }
 
 /* la misión de ahora: por defecto, una barra abajo (encima de las comarcas): su portada, el pueblo y lo que toca, y el botón */
 .m3-mision { --padw: 60px; position: absolute; z-index: 4; left: 16px; right: calc(16px + var(--padw) + var(--sr, 0px)); bottom: calc(var(--railh) + 24px); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "img tt go" "img sig go"; align-items: center; column-gap: 12px; row-gap: 2px;
@@ -390,7 +285,6 @@
 @media (max-width: 760px) {
   .m3-mision { left: 12px; right: calc(12px + var(--sr, 0px)); bottom: calc(var(--railh) + 20px); column-gap: 10px; } .mm-img { width: 78px; height: 44px; }
   .mm-go { min-height: 48px; padding: 0 14px 0 12px; font-size: var(--fs-md); }
-  .ini-av span { display: none; } .ini-av { padding: 0; width: 44px !important; justify-content: center; }
   .m3-ayuda { bottom: calc(var(--railh) + 116px); }
 }
 /* teléfono tumbado: la misión en una píldora arriba a la derecha (su portada, el pueblo y el botón de jugar) */
@@ -398,7 +292,7 @@
   .m3-mision { left: auto; right: calc(8px + var(--sr, 0px)); top: 8px; bottom: auto; grid-template-areas: "img tt go"; grid-template-columns: auto minmax(0, auto) auto; column-gap: 8px; padding: 3px 3px 3px 3px; border-radius: 999px; max-width: 42%; }
   .mm-img { width: 34px; height: 34px; border-radius: 50%; } .mm-tt small, .mm-sig { display: none; } .mm-tt b { font-size: var(--fs-md); white-space: nowrap; }
   .mm-go { min-height: 40px; width: 40px; padding: 0; border-radius: 50%; } .mm-go span { display: none; } .mm-go > :is(svg, img) { width: 20px; height: 20px; margin-left: 2px; } .mm-go small { top: -6px; right: -8px; font-size: 11px; }
-  .m3d .ini-head { right: calc(var(--misw, 150px) + 16px + var(--sr, 0px)); } .ini-av span { display: none; } .ini-av { padding: 0; width: 40px !important; justify-content: center; }
+  .m3d .ini-head { right: calc(var(--misw, 150px) + 16px + var(--sr, 0px)); }
 }
 @media (prefers-reduced-motion: reduce) { .m3-aro .ar { animation: none !important; } }
 /* la entrada grande (Navarra se despega del mapa de España): sin nada encima hasta que se posa; luego, todo aparece */
@@ -429,10 +323,6 @@
 .m3-sol { position: absolute; right: -20vmin; top: -30vmin; width: 90vmin; height: 90vmin; border-radius: 50%; opacity: 0; mix-blend-mode: screen;
   background: radial-gradient(closest-side, rgba(255, 244, 214, .9), rgba(255, 214, 150, .45) 30%, rgba(255, 170, 200, .12) 62%, rgba(255, 170, 200, 0)); }
 .m3-destello { position: absolute; inset: 0; opacity: 0; mix-blend-mode: screen; background: radial-gradient(ellipse at 50% 58%, rgba(255, 250, 235, .95), rgba(255, 220, 170, .35) 45%, rgba(255, 220, 170, 0) 75%); }
-.m3-visor { --l: clamp(22px, 3.4vmin, 44px); position: absolute; inset: calc(10px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) calc(10px + env(safe-area-inset-left, 0px)); opacity: 0; pointer-events: none;
-  background: linear-gradient(#ff7ac8, #ff7ac8) 0 0 / var(--l) 2px, linear-gradient(#ff7ac8, #ff7ac8) 0 0 / 2px var(--l), linear-gradient(#ff7ac8, #ff7ac8) 100% 0 / var(--l) 2px, linear-gradient(#ff7ac8, #ff7ac8) 100% 0 / 2px var(--l),
-    linear-gradient(#ff7ac8, #ff7ac8) 0 100% / var(--l) 2px, linear-gradient(#ff7ac8, #ff7ac8) 0 100% / 2px var(--l), linear-gradient(#ff7ac8, #ff7ac8) 100% 100% / var(--l) 2px, linear-gradient(#ff7ac8, #ff7ac8) 100% 100% / 2px var(--l);
-  background-repeat: no-repeat; }
 .m3-raya { --x: -20%; position: absolute; left: 0; right: 0; top: 34%; height: .1em; font-size: min(12vw, 20vh, 150px); opacity: 0; pointer-events: none; mix-blend-mode: screen;
   background: radial-gradient(closest-side, #fff, rgba(255, 210, 240, .7) 30%, rgba(255, 122, 200, 0)) var(--x) 50% / 45% 100% no-repeat; filter: blur(1px); }
 .m3-onda { position: absolute; left: 0; top: 0; width: 40vmin; height: 16vmin; margin: -8vmin 0 0 -20vmin; border-radius: 50%; opacity: 0; pointer-events: none; mix-blend-mode: screen;
@@ -447,16 +337,7 @@
 .m3-cb[hidden] { display: none; }
 .m3-cb.entra { animation: cb-entra .4s var(--ease) both; }
 @keyframes cb-entra { from { opacity: 0; transform: translate(-50%, -12px); } }
-.cb-tt { display: grid; min-width: 0; line-height: 1.1; padding-right: 4px; }
-.cb-tt small { color: var(--gold); font: 900 var(--fs-xs)/1.2 'MZ Texto', sans-serif; letter-spacing: .08em; text-transform: uppercase; }
-.cb-tt b { color: #fff; font: 400 var(--fs-lg)/1.05 'MZ Display', 'MZ Texto', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cb-tt i { color: var(--mute); font: 800 var(--fs-xs)/1.2 'MZ Texto', sans-serif; }
-.cb-b { flex: none; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border-radius: 50%; background: rgba(255, 255, 255, .08); border: 1px solid var(--line2); color: #fff; cursor: pointer; }
-.cb-b:hover, .cb-b:focus-visible { border-color: var(--pink); } .cb-b :is(svg, img) { width: 20px; height: 20px; }
 /* (las flechas a la comarca anterior y a la siguiente: solo el trazo, pegadas al nombre) */
-.cb-fl { flex: none; width: 32px; height: 40px; margin: 0 -4px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: #fff; opacity: .85; cursor: pointer; transition: opacity .15s, transform .15s; }
-.cb-fl:hover, .cb-fl:focus-visible { opacity: 1; color: var(--pink); } .cb-fl:active { transform: scale(.88); }
-.cb-fl :is(svg, img) { width: 20px; height: 20px; } .cb-fl.sig :is(svg, img) { transform: scaleX(-1); }
 
 
 /* ---------- junto a la chincheta del pueblo elegido, mientras se levanta su maqueta: su nombre y el botón de empezar
@@ -483,7 +364,7 @@
 }
 @media (max-width: 760px) { .m3-cb { top: 12px; left: 12px; right: calc(68px + var(--sr, 0px)); transform: none; max-width: none; } .m3-cb.entra { animation-name: ft-entra; } }
 @media (max-height: 520px) {
-  .m3-cb { top: 8px; left: 8px; right: auto; transform: none; } .m3-cb.entra { animation-name: ft-entra; } .cb-tt small { display: none; }
+  .m3-cb { top: 8px; left: 8px; right: auto; transform: none; } .m3-cb.entra { animation-name: ft-entra; }
 }
 /* (en las pantallas bajas, con la ficha abierta, se quedan las migas y la tira de los pueblos: antes se iba todo y no había
    vuelta a la comarca ni forma de pasar al pueblo de al lado) */
@@ -681,7 +562,6 @@ button.ex-c:hover .ex-img, .ex-fot:hover .ex-img { filter: brightness(1.12); }
   .m3-pr { --prw: 70px; } .m3-pr i { height: 4px; } .m3-sw { display: none; }   /* (aquí, solo la cuenta: con «sellos», el texto llegaba encima del explorador de la foto) */
   .m3-hecha { left: auto; right: 6px; top: 6px; width: 20px; height: 20px; } .m3-hecha :is(svg, img) { width: 12px; height: 12px; }
   .m3-vr { width: 24px; height: 24px; right: 6px; top: auto; bottom: 6px; } .m3-vr :is(svg, img) { width: 14px; height: 14px; }
-  .m3-ms { gap: 2px; } .m3-ms i { width: 17px; height: 17px; border-radius: 4px; } .m3-ms i :is(svg, img) { width: 11px; height: 11px; }
   .m3-chip:hover, .m3-chip:focus-visible { transform: translateY(-2px); }
 }
 
@@ -691,7 +571,7 @@ button.ex-c:hover .ex-img, .ex-fot:hover .ex-img { filter: brightness(1.12); }
 .m3-rail.m3-insig { --chh: 60px; gap: 8px; align-items: center; }
 .m3-rail.m3-insig .m3-chip { width: auto; min-width: 172px; max-width: 260px; height: 60px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; padding: 6px 18px 6px 8px; border-radius: 10px; background: rgba(20, 12, 40, .55); container-type: normal; }
 .m3-rail.m3-insig .m3-chip::after { display: none; }
-.m3-rail.m3-insig .m3-chip :is(.m3-foto, .m3-vid, .m3-fondo) { display: none; }
+.m3-rail.m3-insig .m3-chip :is(.m3-foto) { display: none; }
 .m3-rail.m3-insig .m3-ins { flex: none; width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .35)); transition: transform .2s ease; }
 .m3-rail.m3-insig .m3-chip:hover .m3-ins { transform: scale(1.06); }
 .m3-rail.m3-insig .m3-chip:not(.go):not(.ok):not(.on) .m3-ins { filter: saturate(.6) brightness(.92) drop-shadow(0 2px 4px rgba(0, 0, 0, .35)); }

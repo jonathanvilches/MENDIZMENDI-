@@ -11,6 +11,7 @@ import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
 import { ptCabecera } from '../ui/pantalla.js';
 import { isEU } from '../i18n.js';
 import registro from '../../legal/registro-licencias.csv?fotos';   // (solo las filas de las fotos de aquí: vite.config.js, registroPilota)
+import { ponEstilo } from '../ui/estilo.js';
 
 const TIENDA = typeof __TIENDA__ !== 'undefined' && __TIENDA__;
 // (las fotos con autor que nombrar: las de los frontones y las tarjetas de campeonato; las de dominio público, CC0, no lo piden)
@@ -35,8 +36,7 @@ const CSS = `
 .lgl-fotos li{break-inside:avoid;margin:0 0 6px}.lgl-fotos b{color:#fff;font-weight:700}
 .lgl-mit{margin:0;color:#a898d4;font:400 11.5px/1.4 var(--f-body,system-ui),sans-serif}
 `;
-let puesto = false;
-const css = () => { if (puesto) return; puesto = true; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); };
+const css = () => ponEstilo('hpl-css', CSS);
 
 /** Abre «Privacidad y créditos» encima de los Ajustes. Devuelve una promesa que se cumple al cerrarla. */
 export function abrirLegalPilota() {

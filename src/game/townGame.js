@@ -112,7 +112,7 @@ const WALKER_LINES = [
 
 /** ¿Sale el pastor con su rebaño en este pueblo? (pueblos con granja, no ciudades). Se mira al terminar de montar el
  *  pueblo, para descargar su personaje solo donde hace falta. */
-export const hasShepherd = (d) => !!(TOWN.farm || PLACES.farm) && d.family !== 'city';
+const hasShepherd = (d) => !!(TOWN.farm || PLACES.farm) && d.family !== 'city';
 
 const VECINOS = [[0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7], [0.5, 0.5], [-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5]];   // (townGame.spot)
 export class TownGame {

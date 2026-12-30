@@ -5,8 +5,7 @@
 // Son solo de Herriz Herri: Herri Pilota no los pide nunca y la app de las tiendas ni los lleva (vite.config.js, sinMapas). El autor, 29 dic 2026: «Creo que aún quedan rastros
 // de OpenStreetMap»; por detrás de su menú se levantaba el Lesaka de verdad, que nadie veía. Lo vigila tools/prueba-mapas.mjs.
 import { expand } from './compacto.js';
-import { JUEGO } from '../../util/clave.js';
-const PILOTA = JUEGO === 'Herri Pilota';
+import { PILOTA } from '../../util/clave.js';
 const FILES = import.meta.glob('./*.json', { import: 'default' });
 export const REAL_IDS = Object.keys(FILES).map(k => k.slice(2, -5));
 // (y los que solo salen así en el mapa del inicio, con su maqueta, porque se juegan con su propio escenario, como Pamplona)

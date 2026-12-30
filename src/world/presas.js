@@ -6,12 +6,12 @@
 // asoman en el río, que la almadía tiene que esquivar. Todo queda en el pueblo; la bajada (game/almadia.js) lo usa.
 //   cadena(real, rio, fuente) · presas(B, group, real, id) → { cadena, presa, peñas } (en real.presas)
 import * as THREE from 'three';
-import { box, M } from './builder.js';
+import { M } from './builder.js';
 import { terrainHeight } from './heightfield.js';
 import { clamp, mulberry32 } from '../util/math.js';
 
 // peñas: [a qué distancia de la fuente, a qué lado del eje (m), tamaño]
-export const PRESAS = {
+const PRESAS = {
   'burgui-burgi': { rio: 'Ezka', fuente: [498, -278], x: 51.3, z: 149.8, oblicua: 0.3, portillo: { u: 1.4, ancho: 5.4 },
     peñas: [[150, -3.6, 1.5], [235, 4.2, 1.8], [318, -4.4, 1.6], [372, 1.8, 1.2], [455, 4, 1.9], [528, -3.2, 1.5], [585, 3.8, 1.4], [640, -4.1, 1.7], [722, 4.6, 1.3]] },
 };

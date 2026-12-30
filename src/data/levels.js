@@ -510,7 +510,7 @@ export function pueblosCampeonato(def) {
 // (de esas, las que juegan al aire libre, en su frontón del pueblo: las que tienen entorno, un edificio detrás del frontis.
 // Lesaka, junto a su iglesia; Puente la Reina y Leitza, en la plaza de su ayuntamiento. Todos clásicos, con su grada. Las demás juegan en un frontón cerrado,
 // y Pamplona en el Labrit: un frontón suelto en el campo quedaba triste y obligaba a dibujar todo el horizonte.)
-export const SEDES_EXTERIOR = ['lesaka', 'leitza', 'puente-la-reina'];
+const SEDES_EXTERIOR = ['lesaka', 'leitza', 'puente-la-reina'];
 export const esExterior = (id) => SEDES_EXTERIOR.includes(id);
 /** La sede de los Campeonatos para un pueblo: él mismo si lo es; si no, la de su comarca o, si no hay, Lesaka. */
 export function sedeDePueblo(id) {

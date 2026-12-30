@@ -261,7 +261,7 @@ function ladoDe(x, z, pts) {
  *  caminos aparte) son uno solo: el de la misión o el más ancho, con la geometría del más ancho y ensanchado lo justo para
  *  cubrir el otro (como mucho 80 cm por lado). Antes se levantaban los dos montados uno encima del otro, con los pretiles
  *  por en medio del tablero, y el puente parecía a medio hacer. */
-export function juntaPuentes(lista) {
+function juntaPuentes(lista) {
   const H = lista.filter(P => P.hecho).sort((p, q) => (!!q.mision - !!p.mision) || (q.w - p.w) || (largo(q.pts) - largo(p.pts)));
   const quedan = [];
   for (const B of H) {

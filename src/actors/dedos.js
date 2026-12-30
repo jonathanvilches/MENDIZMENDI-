@@ -428,7 +428,7 @@ function posturas(digs, { d, N, pc, grosor, metro }) {
   // quedaba apoyada en el centro de la palma, por fuera, y los dedos apenas la tocaban. Se prueban sitios para la pelota
   // y se queda el que mejor rodean los dedos, cada uno tocándola con su primera falange; el juego la pone luego en ese
   // sitio (bola, glbChar.js). El radio es el de la pelota del juego en la mano, en metros: BOLA_EN_MANO en match.js)
-  const rb = 0.047 / metro, nud = dedos.reduce((a, g) => a + g.J[0].dot(d), 0) / dedos.length, t0 = pc.dot(d), META_B = [0.45, 0.4, 0.4, 0.45], MAXB = [90 * GR, 100 * GR, 80 * GR];
+  const rb = 0.047 / metro, META_B = [0.45, 0.4, 0.4, 0.45], MAXB = [90 * GR, 100 * GR, 80 * GR];
   const anchoM = Math.abs(ind.J[0].clone().sub(men.J[0]).dot(w)), corteB = (g, C) => { const v = C.clone().sub(g.J[0]), lat = v.dot(g.eje), Rs = rb + 0.55 * g.r; return Math.abs(lat) < 0.95 * Rs ? Math.sqrt(Rs * Rs - lat * lat) : 0; };
   let Cb = null, mejorB = Infinity;
   // (en el plano del corazón: de su nudillo hacia la muñeca o hacia la punta, y apoyada en la palma, que queda a la altura
@@ -546,7 +546,6 @@ function dedosConHuesos(root, hand, lado, metro) {
     if (e < mejorC) { mejorC = e; C = Cc; }
   }
   const lb = cadenas.map(c => [c, cierra(c, C).ang]);
-  try { if (typeof window !== 'undefined' && /[?&]dedosdebug/.test(location.search + (window.__dedosDebug ? '?dedosdebug' : ''))) console.log('dedos', lado, 'pelota', JSON.stringify(cadenas.map(c => { const q = cierra(c, C); return [c.n, q.ang.map(v => Math.round(v / GR)), +q.err.toFixed(4), +c.J[0].distanceTo(C).toFixed(3)]; })), 'C-H', +C.distanceTo(H).toFixed(3), 'r', +r.toFixed(4), 'grosor', +grosor.toFixed(4)); } catch (e) { /* */ }
   poses.pelota = quats(lb);
   // (la botella de agua, 6 cm de ancho: cruzada en la palma, del meñique al índice, con el tapón por el lado del pulgar.
   // Cada dedo se cierra hasta tocarla en su propio plano —contra el eje del cilindro, no contra un punto—, sin meterse

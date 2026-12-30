@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { box, M } from './builder.js';
 import { clamp } from '../util/math.js';
 import { rosca } from './puentesFamososPlan.js';
-export { especFamoso, planFamoso, FAMOSOS } from './puentesFamososPlan.js';
+export { especFamoso, planFamoso } from './puentesFamososPlan.js';
 
 // ---------- piezas ----------
 // (una malla de triángulos sueltos a partir de una lista de puntos [x, y, z], con sus normales y uv en metros)

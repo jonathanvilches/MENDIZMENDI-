@@ -10,7 +10,7 @@ const lee = () => { try { return JSON.parse(localStorage.getItem(K) || '{}') || 
 /** { grandes, contraste } tal como están guardados. */
 export const accesible = () => lee();
 /** Pone las clases de <body> según lo guardado (o según o). */
-export function aplicaAccesible(o = lee()) {
+function aplicaAccesible(o = lee()) {
   if (typeof document === 'undefined' || !document.body) return;
   document.body.classList.toggle('textos-grandes', !!o.grandes); document.body.classList.toggle('alto-contraste', !!o.contraste);
 }

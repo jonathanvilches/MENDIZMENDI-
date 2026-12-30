@@ -15,14 +15,14 @@
 // enseguida. Y nunca del todo: lo que ve, lo cree poco a poco (conf). Lógica pura, sin gráficos (se lleva tal cual a otro
 // motor). game.js le cuenta lo que pasa (tuSaque, tuGolpe, suGolpe, tanto) y le pregunta (peso, riesgo, resto, espera,
 // saque); lo que ha leído y merece aviso sale en lecturas() (el botillero te lo dice: match.js).
-export const FAMILIAS = ['normal', 'largo', 'dejada', 'cortada', 'dosparedes', 'pared', 'ancho', 'gancho'];
+const FAMILIAS = ['normal', 'largo', 'dejada', 'cortada', 'dosparedes', 'pared', 'ancho', 'gancho'];
 const ARRIESGA = new Set(['dejada', 'cortada', 'dosparedes', 'gancho']);
 const ZONAS = ['pared', 'medio', 'ancho'];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /** La familia de un golpe por su nombre real (game.js, nombreReal: normal, pared, ancho, largo, dejada, cortada…) */
 export const familia = (k) => FAMILIAS.includes(k) ? k : k === 'rebote' ? 'largo' : /^dp|dosparedes/.test(k || '') ? 'dosparedes' : 'normal';
 /** La zona de un saque por dónde bota a lo ancho (x, de la pared izquierda, −5, a la raya del ancho, +5) */
-export const zonaSaque = (x) => x < -2.4 ? 'pared' : x > 2.5 ? 'ancho' : 'medio';
+const zonaSaque = (x) => x < -2.4 ? 'pared' : x > 2.5 ? 'ancho' : 'medio';
 
 export class Cabeza {
   constructor(smart = 0.6, rnd = Math.random) {

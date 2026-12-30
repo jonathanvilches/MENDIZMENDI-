@@ -5,7 +5,7 @@
 import { PAD, PAD2, botonMovil, palancaMovil, vigilaMovil, palanca2, boton2 } from './pad.js';
 import { ctxActual, seguirMision } from './contextos.js';
 import { mueve, clic, rueda, pulsar, aLaVista } from './cursor.js';
-import { PILOTA } from '../web/pilota.js';
+import { PILOTA } from '../util/clave.js';
 const num = (v) => typeof v === 'number' && Number.isFinite(v), hasta = (v, n) => Number.isInteger(v) && v >= 0 && v <= n, texto = (v, n) => v === undefined || (typeof v === 'string' && v.length <= n), corto = (v, n) => Math.max(-n, Math.min(n, v));
 const VALE = {
   ej: (m) => num(m.x) && num(m.y), bt: (m) => hasta(m.i, 16), esp: (m) => hasta(m.n, 500) && texto(m.k, 500) && texto(m.g, 500) && (num(m.v) || texto(m.v, 14)),

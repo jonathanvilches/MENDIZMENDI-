@@ -10,7 +10,7 @@
 import { pelotariRating } from './rules.js';
 
 /** A cuántas coronas se juega, con la duración elegida (rules.js, DURACIONES). */
-export const CORONAS = { rapido: 3, normal: 5, largo: 7, pro: 10 };
+const CORONAS = { rapido: 3, normal: 5, largo: 7, pro: 10 };
 export const coronasDe = (d) => CORONAS[d] || CORONAS.normal;
 
 export class ReyPista {
@@ -68,8 +68,8 @@ export class ReyPista {
 // ------------------------------------------------------------------------------------------------ lo que se lee
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const corto = (n) => String(n || '').split(/\s*\(/)[0].trim();   // (sin el pueblo entre paréntesis)
-export const CORONA = '<svg class="rey-co" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 18.5 1.6 7.6l5.5 4.1L12 4.4l4.9 7.3 5.5-4.1L21 18.5z"/><rect fill="currentColor" x="3" y="19.7" width="18" height="2" rx=".8"/></svg>';
-export const REY_TXT = {
+const CORONA = '<svg class="rey-co" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 18.5 1.6 7.6l5.5 4.1L12 4.4l4.9 7.3 5.5-4.1L21 18.5z"/><rect fill="currentColor" x="3" y="19.7" width="18" height="2" rx=".8"/></svg>';
+const REY_TXT = {
   es: {
     nombre: 'El rey de la pista', a: (n) => `a ${n} coronas`, coronas: (n) => `${n} ${n === 1 ? 'corona' : 'coronas'}`,
     como: 'Un tanto por duelo. El que gana se queda de rey y suma una corona; el que pierde, a la fila. Saque libre: sin falta ni pasa.',

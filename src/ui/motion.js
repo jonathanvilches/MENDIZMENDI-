@@ -39,11 +39,6 @@ export function cascada(els, opts = {}) {
 
 /** Cambio de sección: lo de dentro llega desde el lado hacia el que vas (1, la siguiente; -1, la anterior) o, si no hay
  *  lado, sube un poco. Primero el rótulo y luego lo demás, en cascada; solo lo que se ve de entrada */
-export function cambiaPantalla(cont, dir = 0) {
-  if (!cont || reducido()) return;
-  const alto = cont.clientHeight || innerHeight, hijos = [...cont.children].filter(h => h.getClientRects().length && h.offsetTop < cont.scrollTop + alto);
-  cascada(hijos.slice(0, 10), { de: dir > 0 ? 'der' : dir < 0 ? 'izq' : 'abajo', dist: dir ? 28 : 12, dur: tiempo('--d-pantalla', 450), max: 5 });
-}
 
 /** Que se deslice desde donde estaba (r0, su getBoundingClientRect de antes del cambio) hasta donde está ahora: se cambia
  *  de sitio de golpe y se anima solo el transform de vuelta (la técnica FLIP), sin animar top ni left, que recolocan */
@@ -142,7 +137,7 @@ export function inercia(fila) {
 // ---------- Marcadores y cifras (fase 4 del rediseño de la animación) ----------
 /** Que la primera cifra del texto de un elemento suba desde 0 hasta su valor, sin tocar el resto del texto ni los iconos
  *  («12 sellos», «7 de 43»): se busca el primer trozo de texto con un número y solo ese trozo va cambiando */
-export function cuentaTexto(el, { dur = 900 } = {}) {
+function cuentaTexto(el, { dur = 900 } = {}) {
   if (!el || reducido()) return;
   const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n = null, m = null;
   while ((n = w.nextNode())) { m = /\d[\d.]*/.exec(n.nodeValue); if (m) break; }
@@ -157,7 +152,7 @@ export function cuentaTexto(el, { dur = 900 } = {}) {
 }
 // (las cifras del menú que suben al abrir una sección: la media de una ficha, las cualidades, lo descubierto de cada
 // colección, tus sellos, misiones y cartas en el Perfil, tu nivel y tu experiencia)
-export const CIFRAS = '.ar-count > b, .ci-ovr > b, .stats .stat > b, .pstats > span, .prof .lvl > b, .prof .lvl small, [data-cuenta]';
+const CIFRAS = '.ar-count > b, .ci-ovr > b, .stats .stat > b, .pstats > span, .prof .lvl > b, .prof .lvl small, [data-cuenta]';
 /** Pone a contar las cifras de lo que se acaba de pintar (solo las que se ven de entrada, como mucho 24) */
 export function contadores(raiz, sel = CIFRAS) {
   if (!raiz || reducido()) return;

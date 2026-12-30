@@ -14,7 +14,7 @@
 // por pueblo: [pueblo, comarca, plazas libres, de pared izquierda, trinquetes]. El pueblo es el núcleo más cercano de
 // settlements.json (a menos de 2,5 km). El Instituto Navarro de Deporte cuenta 656 frontones en toda Navarra.
 import TODOS from './frontones-pueblos.json';
-import { PILOTA } from '../web/pilota.js';
+import { PILOTA } from '../util/clave.js';
 import { FICHAS_REALES } from './frontonReal.js';
 export { TODOS };
 

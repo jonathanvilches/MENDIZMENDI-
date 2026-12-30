@@ -17,7 +17,7 @@ const BIG = [['Pamplona / Iruña', 2300], ['Burlada', 700], ['Villava', 600], ['
   ['Sangüesa', 550], ['Peralta', 600], ['Corella', 700], ['Cintruénigo', 600], ['San Adrián', 550], ['Lodosa', 550], ['Viana', 500], ['Puente la Reina', 450],
   ['Lumbier', 350], ['Aoiz', 400], ['Elizondo', 400]];
 /** Lo que baja el terreno a m metros por la curvatura de la Tierra (con la refracción del aire). */
-export const curv = (m) => m * m * (1 - KR) / (2 * RT);
+const curv = (m) => m * m * (1 - KR) / (2 * RT);
 const TAU = Math.PI * 2;
 const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const CASAS_KM = 10;   // (hasta aquí, las casas de los pueblos con volumen: más lejos, con los prismáticos, no se nota)

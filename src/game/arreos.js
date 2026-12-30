@@ -14,7 +14,7 @@ const METAL = new THREE.MeshStandardMaterial({ color: '#cfc8b6', roughness: 0.35
 const RIENDA = new THREE.MeshStandardMaterial({ color: '#4a2b19', roughness: 0.7 });
 for (const m of [CUERO, CUERO_OSC]) m.side = THREE.DoubleSide;
 
-const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _m = new THREE.Matrix4();
+const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 
 /** Una tira curva que abraza el cuerpo entre los ángulos a0 y a1 (0, arriba; positivo, hacia +x) y de z0 a z1, separada
  *  «off» de la piel: R(z, a) dice a qué distancia del centro (0, yc) está la piel en cada sitio (el perfil medido) */

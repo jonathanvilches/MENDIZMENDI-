@@ -14,8 +14,6 @@ const TAM = { low: [96, 144], mid: [120, 180], high: [144, 216] };
 // conjuntos de público: qué personaje es cada figura
 const SETS = {
   futbol: ['osasuna', 'osasuna', 'sanfermin', 'osasuna', 'pastor', 'osasuna', 'pelotari', 'osasuna_fuera'],
-  // (en el frontón, vecinos: de fiesta, del pueblo y de calle; sin pelotaris en la grada, que se confundían con los que juegan)
-  pelota: ['sanfermin', 'pastor', 'osasuna', 'sanfermin', 'osasuna_fuera', 'pastor', 'sanfermin', 'osasuna'],
   toros: ['sanfermin', 'sanfermin', 'pastor', 'sanfermin', 'sanfermin', 'pastor', 'sanfermin', 'pelotari'],
   // (la afición de los partidos de pelota: chicos y chicas con el polo de su bando, colorado o azul, y pantalón oscuro,
   // para no confundirse con los pelotaris, que van de blanco. La azul es la misma figura con el polo pasado a azul:
@@ -88,7 +86,6 @@ export function sitPose(root, { brazosArriba = false } = {}) {
   }
   root.updateMatrixWorld(true);
 }
-export const FIGS = 8;
 // LAS CUADRILLAS (13 dic 2026; el autor: «en los partidos de pelota suele haber aficionados, grupos de gente, chicos y chicas con
 // camisetas azules y grupos de chicas y chicos con camisetas rojas, apoyando a sus respectivos pelotaris, distribuidos en diferentes
 // partes del frontón» y «quiero que simplemente haya grupos de jóvenes… con camisetas rojas y camisetas azules. La gente mayor… con
@@ -111,7 +108,7 @@ const rango = (a, n) => Array.from({ length: n }, (_, i) => a + i);
 const I_PELO = rango(0, PAL_PELO.length), I_CANAS = rango(PAL_PELO.length, PAL_CANAS.length), I_BLANCO = rango(I_CANAS.at(-1) + 1, PAL_BLANCO.length);
 const I_ARRIBA = rango(I_BLANCO.at(-1) + 1, PAL_ARRIBA.length), I_ABAJO = rango(I_ARRIBA.at(-1) + 1, PAL_ABAJO.length);
 /** Las paletas, en una lista de colores en el espacio de trabajo (lineal), para el sombreador: uPal. */
-export const TINTE_PAL = (() => { const f = new Float32Array(PAL.length * 3), c = new THREE.Color(); PAL.forEach((h, i) => { c.set(h); f[i * 3] = c.r; f[i * 3 + 1] = c.g; f[i * 3 + 2] = c.b; }); return f; })();
+const TINTE_PAL = (() => { const f = new Float32Array(PAL.length * 3), c = new THREE.Color(); PAL.forEach((h, i) => { c.set(h); f[i * 3] = c.r; f[i * 3 + 1] = c.g; f[i * 3 + 2] = c.b; }); return f; })();
 let barajas = new Map();
 /** El pelo, la prenda de arriba y el pantalón del siguiente espectador con el vecino «meshy» (números de TINTE_PAL), sin repetir. */
 // (evita: los tonos de pelo —grupoPelo— que ya llevan los iguales de al lado; se busca en las próximas cartas de la baraja uno que no lo sea)
@@ -193,7 +190,7 @@ export const CUADRILLA_PILOTA = [0.75, 3.2, 1.4];
 export const jovenes = (set) => (SETS[set] || []).map((f, i) => (typeof f === 'object' && f.joven ? i : -1)).filter(i => i >= 0);
 const sorteo = (L, peso) => { let t = 0; for (const i of L) t += peso(i); let r = Math.random() * t; for (const i of L) { r -= peso(i); if (r <= 0) return i; } return L[L.length - 1]; };
 /** Quién se sienta: con camiseta (eq 1 o 2), uno de los jóvenes; si no, cualquiera, más los mayores (en los conjuntos sin jóvenes, al azar). */
-export function eligeFigura(set, eq = 0) {
+function eligeFigura(set, eq = 0) {
   const L = SETS[set] || SETS.futbol, J = jovenes(set);
   if (!J.length) return Math.floor(Math.random() * L.length);
   return eq ? sorteo(J, i => (L[i].cami && L[i].cami !== eq ? 0 : L[i].joven)) : sorteo(L.map((_, i) => i), i => L[i].calle ?? 1);   // (cami: solo en las cuadrillas de su color)

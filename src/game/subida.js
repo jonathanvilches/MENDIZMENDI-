@@ -7,10 +7,11 @@ import { tusCualidades } from './pelotariProgreso.js';
 import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
 import { cssPantalla } from '../ui/pantalla.js';
 import { pelotariCard } from '../ui/sportCard.js';
-import { hayNuevos, estiloElegido, figuraNuevo, colorNuevo } from '../pelota/estiloPelotari.js';
-import { nombreTuyo, pelotariSrc } from '../ui/pelotariFig.js';
+import { figuraNuevo, colorNuevo } from '../pelota/estiloPelotari.js';
+import { nombreTuyo } from '../ui/pelotariFig.js';
 import { sePuede, enchufa, imagenLogro } from '../pelota/compartir.js';
 import { isEU, tr } from '../i18n.js';
+import { ponEstilo } from '../ui/estilo.js';
 
 const CSS = `
 .lg-card.pt-pant.su-pant{padding:0}
@@ -40,20 +41,19 @@ const CSS = `
 @media (orientation:landscape){.su-abre.uno{width:auto}.su-abre.uno li{width:clamp(120px,26vh,240px);aspect-ratio:1.35}}
 @keyframes su-entra{from{opacity:0;transform:translateY(26px) scale(.9)}}@keyframes su-lado{from{opacity:0;transform:translateX(-26px)}}@keyframes su-sube{from{opacity:0;transform:translateY(22px)}}
 @media (prefers-reduced-motion:reduce){.su *,.su{animation:none!important}}`;
-let puesto = false;
-const css = () => { cssPantalla(); if (puesto) return; puesto = true; const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); };
+const css = () => { cssPantalla(); ponEstilo('sub-css', CSS); };
 
 /** La cuenta de una subida: cat, 'segunda' o 'primera' (a elegir empresa; si se deja para luego, sigue esperando en El Circuito). Devuelve cuando se cierra */
 export async function subidaPanel(cat, { lugar = '', sound = null } = {}) {
-  css(); vista(cat); const eu = isEU(), L = eu ? 'eu' : 'es', E = estadoCircuito(nombreTuyo()), yo = nombreTuyo(), col = colorNuevo(), nuevo = hayNuevos() && estiloElegido() === 'nuevo', num = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  const carta = pelotariCard({ figura: nuevo ? figuraNuevo(col, yo, true) : undefined, name: yo, town: lugar, side: col, role: 'Mano', w: 200, stats: tusCualidades(), lang: L, yo: true });
+  css(); vista(cat); const eu = isEU(), L = eu ? 'eu' : 'es', E = estadoCircuito(nombreTuyo()), yo = nombreTuyo(), col = colorNuevo(), num = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const carta = pelotariCard({ figura: figuraNuevo(col, yo, true), name: yo, town: lugar, side: col, role: 'Mano', w: 200, stats: tusCualidades(), lang: L, yo: true });
   const donde = `${num(E.pts)} ${eu ? 'puntu' : 'puntos'} · ${eu ? `${E.pos}. sailkapenean` : `${E.pos}.º del escalafón`}`;
   const abre = (c) => { const K = ABRE[c]; return `<ul class="su-abre${K.length === 1 ? ' uno' : ''}" style="--n:${K.length}">${K.map((k, i) => `<li data-f="${k}" style="--i:${i};${fondoDe(k)}"><b>${esc(tr(KINDS[k].name))}</b></li>`).join('')}</ul>`; };
   const pinta = (dentro) => { const r = lgPanel(`<div class="su" style="--su-h:${col === 'rojo' ? 'rgba(255,80,110,.34)' : 'rgba(90,160,255,.36)'}" data-notr><div class="su-carta">${carta}</div><div class="su-txt">${dentro}</div></div>`); r.firstElementChild.classList.add('pt-pant', 'su-pant');
     const F = [...r.querySelectorAll('.su-abre li')], ro = new ResizeObserver(() => encuadraFila(F, 'b')); for (const t of F) ro.observe(t); return r; };   // (el pelotari de cada foto, entero, mida lo que mida su bloque)
   const espera = (r) => new Promise(res => r.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; lgFuera(r); res(b.dataset.a); }));
   const comp = sePuede() ? `<button type="button" class="lg-btn su-comp" hidden data-comp>${eu ? 'Partekatu' : 'Compartir'}</button>` : '';
-  const comparte = (r, arriba, titulo, dato) => enchufa(r.querySelector('[data-comp]'), () => imagenLogro({ arriba, titulo, dato, figura: nuevo ? figuraNuevo(col, yo, true) : pelotariSrc(yo, col), color: col }), `${titulo}. ${dato}`, 900);
+  const comparte = (r, arriba, titulo, dato) => enchufa(r.querySelector('[data-comp]'), () => imagenLogro({ arriba, titulo, dato, figura: figuraNuevo(col, yo, true), color: col }), `${titulo}. ${dato}`, 900);
   sound?.fanfare?.();
   if (cat === 'segunda') {
     const C = categoriaDe('segunda'), n = ABRE.segunda.length;

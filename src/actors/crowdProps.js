@@ -12,7 +12,7 @@ const PAL = {
 // la bufanda: franjas y flecos (sin letras ni escudos)
 function scarfTex(set) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 32; const g = c.getContext('2d');
-  const cols = set === 'futbol' ? ['#c8102e', '#f4f1ea', '#1b2a5c'] : set === 'pelota' ? ['#f4f1ea', '#c8102e', '#2f7d4a'] : ['#c8102e', '#f4f1ea', '#c8102e'];
+  const cols = set === 'futbol' ? ['#c8102e', '#f4f1ea', '#1b2a5c'] : ['#c8102e', '#f4f1ea', '#c8102e'];
   g.fillStyle = cols[0]; g.fillRect(0, 0, 256, 32);
   for (let x = 16; x < 240; x += 48) { g.fillStyle = cols[1]; g.fillRect(x, 0, 18, 32); g.fillStyle = cols[2]; g.fillRect(x + 6, 0, 6, 32); }
   g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 0, 256, 3); g.fillRect(0, 29, 256, 3);

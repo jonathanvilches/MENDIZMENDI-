@@ -223,8 +223,6 @@ export function carrusel3d(escena, o = {}) {
   return { destroy: quita, actual: () => T[frente], ir, paso };
 }
 
-// (la barra de arriba y la de abajo de estas pantallas, ptCabecera y ptPie, viven en src/ui/pantalla.js)
-export { ptCabecera, ptPie } from '../ui/pantalla.js';
 
 /** Los estilos del carrusel (una vez). Las portadas, con su ilustración entera de fondo; el nombre abajo sobre un velo
  *  suave (sin degradados duros); la de delante, con el filo de su color y algo más de luz. */

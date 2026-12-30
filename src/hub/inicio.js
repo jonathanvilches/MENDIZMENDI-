@@ -2,12 +2,10 @@
 // como el mapa del mundo de un juego, con el círculo de lo descubierto, la misión de ahora y las comarcas encima; al elegir
 // una comarca, su rótulo arriba; al tocar un pueblo, la cámara se acerca, se levanta su maqueta y junto a su chincheta sale
 // el botón de empezar la misión. Jugando, es la pantalla de siempre: las secciones se abren encima (hub.js)
-import './inicio.css';
 import COMARCAS from '../data/comarcas.json';
 import { LEVELS, levelById } from '../data/levels.js';
 import { SITES } from '../data/dolmen.js';
-import { townImg, townCover, comarcaCover, laminaUrl, comarcaVideo, encuadreComarca } from '../ui/laminas.js';
-import { videoTag } from '../ui/videos.js';
+import { townImg, townCover, comarcaCover, laminaUrl, encuadreComarca } from '../ui/laminas.js';
 import { stampImg } from '../assets.js';
 import { iconSVG } from '../ui/icons.js';
 import { profile, townProgress, comarcaProgress } from '../game/profile.js';

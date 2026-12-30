@@ -4,7 +4,7 @@ import { LECTURA, MOMENTOS } from '../data/botilleroFrases.js';
 import { comoCaen } from './lecturaPartido.js';
 import { clave } from '../util/clave.js';
 
-export const gen = (s, chica, yoChica = false) => s.replace(/\{yo-o\}/g, yoChica ? 'a' : 'o').replace(/\{o\}/g, chica ? 'a' : 'o').replace(/\{lo\}/g, chica ? 'la' : 'lo').replace(/\{el\}/g, chica ? 'ella' : 'él').replace(/\{e\}/g, chica ? 'a' : 'e');
+const gen = (s, chica, yoChica = false) => s.replace(/\{yo-o\}/g, yoChica ? 'a' : 'o').replace(/\{o\}/g, chica ? 'a' : 'o').replace(/\{lo\}/g, chica ? 'la' : 'lo').replace(/\{el\}/g, chica ? 'ella' : 'él').replace(/\{e\}/g, chica ? 'a' : 'e');
 const NUM = { es: ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve', 'veinte', 'veintiuno', 'veintidós'] };
 export const num = (n, lang) => (NUM[lang] || [])[n] || String(n);
 

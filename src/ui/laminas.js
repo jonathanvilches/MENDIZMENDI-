@@ -61,7 +61,7 @@ export const tradicionUrl = (id) => (id && (TRAD[id] || webUrl('tradiciones', id
 const POR_URL = new Map();
 for (const T of [TRAD, TRAD_HD]) for (const [id, u] of Object.entries(T)) if (FOCO_TRAD[id]) POR_URL.set(u, FOCO_TRAD[id]);
 for (const T of [URLS, BIG]) for (const [id, u] of Object.entries(T)) { const k = id.replace(/-s$/, ''), a = ALTO[k]; if (FOCO[k] != null) POR_URL.set(u, [FOCO[k], a ? (a[0] + a[1]) / 2 : 0.5]); }
-export const focoImg = (u) => (u && POR_URL.get(u)) || null;
+const focoImg = (u) => (u && POR_URL.get(u)) || null;
 export const posImg = (u) => { const f = focoImg(u); return f ? `object-position:${Math.round(f[0] * 100)}% ${Math.round(f[1] * 100)}%` : ''; };
 /** La ilustración de un cuento (o, si no tiene, la lámina de su pueblo que lo recuerda); big: la grande. */
 export const leyendaUrl = (id, big = false) => (big && LEY_BIG[id]) || LEY[id] || webUrl('leyendas', id, big ? 1536 : 0) || laminaUrl(CUENTO_LAMINA[id], !big);
@@ -92,7 +92,7 @@ export const focoPortada = (l) => focoDe(portadaDe(l));
 const PANO_URL = byId(import.meta.glob('@laminas-pano/*.webp', { eager: true, query: '?url', import: 'default' }));
 const panoDatos = (id) => (id && (PANO[id] ? [3, ...PANO[id]] : PANO_BOSQUE[id] ? [2.334, ...PANO_BOSQUE[id]] : null)) || null;
 /** La panorámica de una lámina (o null si no tiene o no está en esta versión). */
-export const panoUrl = (id) => (panoDatos(id) && (PANO_URL[id] || webUrl('pano', id))) || null;
+const panoUrl = (id) => (panoDatos(id) && (PANO_URL[id] || webUrl('pano', id))) || null;
 // (su encuadre, como variables de CSS: --pa, su ancho entre su alto; --pcx, dónde está el personaje de izquierda a
 // derecha; --pym, la mitad entre su cabeza y sus pies; --pzf, cuánto se acerca, como en encuadre)
 function encuadrePano(id) {
@@ -115,8 +115,6 @@ function cabecera(lam, src, cls) {
 export const portadaPueblo = (l, cls) => cabecera(portadaDe(l), townImg(l), cls);
 /** La de la ficha de una comarca. */
 export const portadaComarca = (id, cls) => cabecera(COMARCA_LAMINA[id], comarcaCover(id), cls);
-/** El vídeo de la lámina de una comarca (peque: el de las tarjetas), o '' si no tiene. */
-export const comarcaVideo = (id, peque = false) => videoDe(COMARCA_LAMINA[id], peque);
 /** La portada de un pueblo o, si no tiene, la de su comarca. */
 export const townImg = (l, small = false) => (l && (townCover(l.id, small) || comarcaCover(l.comarca, small))) || '';
 /** Las láminas que hay en esta versión: de un pueblo (la portada primero), de una comarca o de un grupo. */
@@ -127,7 +125,7 @@ export const laminasDe = ({ town, comarca, group } = {}) => LAMINAS.filter(l => 
 export const laminaRail = (list) => list.length ? `<div class="lam-rail">${list.map(l => `<button class="lam" data-lam="${l.id}"><img src="${laminaUrl(l.id, true)}" alt="" loading="lazy" decoding="async"><span>${esc(l.title)}</span></button>`).join('')}</div>` : '';
 
 /** El visor: la lámina en grande con su título, y flechas para pasar a la anterior y a la siguiente de la tira. */
-export function openLamina(id, list = [id], sound) {
+function openLamina(id, list = [id], sound) {
   openVisor(list.map(k => ({ src: laminaUrl(k), title: laminaById(k).title })), Math.max(0, list.indexOf(id)), sound);
 }
 /** El mismo visor para cualquier lista de ilustraciones ({ src, title }), empezando por la i. */

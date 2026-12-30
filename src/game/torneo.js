@@ -26,23 +26,19 @@ import { tusCualidades, tuPelotari, entrenosHoy } from './pelotariProgreso.js';
 import { cssMisiones, hechasHoy, hoyHtml, logrosHtml, misionesHoy, pestanas, vivoLogros } from './misionesPanel.js';
 import { pelotariCard, CARTA_ALTO, anchoCarta, escudoDe } from '../ui/sportCard.js';
 import { BOTILLEROS, botilleroDe, retratoBotillero, figuraBotillero } from '../pelota/botilleroRetrato.js';
-import { hayNuevos, estiloElegido, figuraNuevo, caraDe, colorNuevo, tieneModeloNuevo, tuAspectoNuevo, figuraDeId } from '../pelota/estiloPelotari.js';
-import { PILOTA } from '../web/pilota.js';
+import { figuraNuevo, caraDe, colorNuevo, tieneModeloNuevo, tuAspectoNuevo, figuraDeId } from '../pelota/estiloPelotari.js';
 // los pelotaris del autor (src/ui/pelotariFig.js): sus nombres y sus figuras, también en las portadas del menú de pelota
 // (las ilustraciones de antes de esas portadas siguen en src/assets/pelota, sin cargarse)
 import { pelotariFig, pelotariSrc, RIVALES, nombreTuyo, tuAspectoId } from '../ui/pelotariFig.js';
 import { estiloCara } from '../ui/caraAro.js';
-import { sePuede, enchufa, imagenLogro } from '../pelota/compartir.js';
 import { ultimaPortada, recuperaPortadas, portadasPanel } from './portadas.js';
 import { perfilPanel, pestanasTuyo } from './perfil.js';
 import { datosPortada } from './portadaCampeon.js';
-import { figuraViva } from '../ui/videos.js';
 import { camaraDisponible } from '../ui/camaraAR.js';
 import { profile, saveProfile } from './profile.js';
 import { LEVELS, esSede, levelById } from '../data/levels.js';
 import COMARCAS from '../data/comarcas.json';
 import { iconSVG } from '../ui/icons.js';
-import { enCss } from '../util/tele.js';
 import { afinaFotos } from '../util/nitidez.js';
 import { minstd } from '../util/math.js';
 import { archivaEdicion, filasDe, TXAPELA as VALE } from './rankingPelota.js';
@@ -57,10 +53,11 @@ import { LEYENDAS, ANTES } from '../data/leyendas.js';
 import { leyendasPanel, sorteoListo, leyendasTuyas } from './leyendas.js';
 import { estrellaConseguida, logroTxt, statsEstrella } from './estrellas.js';
 import { vigilaNombres } from '../ui/encajaNombres.js';
-import { clave, JUEGO } from '../util/clave.js';
+import { clave, JUEGO, PILOTA } from '../util/clave.js';
 import { miFronton, obrasHechas, hayObra } from './miFronton.js';
+import { ponEstilo } from '../ui/estilo.js';
 // (el trinquete de la casa, el inventado de cristal, lleva el nombre de cada juego)
-const CASA = JUEGO === 'Herri Pilota' ? JUEGO : 'Herrizherri';
+const CASA = PILOTA ? JUEGO : 'Herrizherri';
 // (las imágenes de las cartas del menú de pelota, desde el 17 de noviembre de 2026: la foto de un frontón que existe
 // (el Ogueta, el Beotibar, el trinquete de Elizondo, Nazar, Areso, Marañón...) calcada tal cual con Higgsfield, sin
 // publicidad, letras ni gente, con uno de los pelotaris del autor dentro, de brazos cruzados y al tamaño de un chico de
@@ -81,7 +78,6 @@ const FONDOS_HD = porNombre(import.meta.glob('../assets/pelota/fondos/hd/*.webp'
 // de la de 2048 y la portada de delante lo agranda hasta 800 o más: en estas, la zona del pelotari está reconstruida al
 // cuádruple con Real-ESRGAN (el modelo libre realesr-general-x4v3) y el resto, ampliado; solo las pide la de delante)
 const FONDOS_UHD = porNombre(import.meta.glob('../assets/pelota/fondos/uhd/*.webp', { eager: true, query: '?url', import: 'default' }));
-const nitida = (k) => { const l = [FONDOS_M[k] && `${FONDOS_M[k]} 1280`, FONDOS_HD[k] && `${FONDOS_HD[k]} 2048`, FONDOS_UHD[k] && `${FONDOS_UHD[k]} 4096`].filter(Boolean); return l.length ? ` data-nitida="${l.join(',')}" data-ancho="896"` : ''; };
 // (y en los bloques del menú —Jugar, Campeonatos—, que en el ordenador ocupan mucho más que en el móvil: las mismas mayores, para util/nitidez.js,
 // que solo pide la que hace falta para lo que mide el bloque. ya: el ancho de la que lleva puesta. El autor, 22 dic 2026: «salen todas pixeladas»)
 const nit = (k, ya = 896) => { const l = [FONDOS_M[k] && `${FONDOS_M[k]} 1280`, FONDOS_HD[k] && `${FONDOS_HD[k]} 2048`, FONDOS_UHD[k] && `${FONDOS_UHD[k]} 4096`].filter(q => q && +q.split(' ').pop() > ya); return l.length ? ` data-nit="${l.join(',')}" data-ancho="${ya}"` : ''; };
@@ -119,7 +115,7 @@ const ALTO = { camara: 1.5, promesas: 1.5, frontones: 1.5, coleccion: 1.5, sanfe
 // demás, y en las cartas con el nombre en dos líneas los pies subían. Ahora la figura de todas va de la cabeza, un 7 %
 // por debajo del borde de arriba, a los pies, a la misma altura en todas (PIE_PORTADA, por encima del nombre aunque ocupe
 // dos líneas), y en el centro de lado. Las portadas grandes (media/ y hd/, ver nitida) dan para acercarse así
-export const PIE_PORTADA = 0.69;
+const PIE_PORTADA = 0.69;
 /** El tamaño y la posición del fondo para encuadrar la figura de la portada k en una carta de proporción ar (alto /
  * ancho). pie: a qué altura de la carta van los pies (la misma en todas las portadas, PIE_PORTADA). */
 export function encuadre(k, ar = 4 / 3, pie = PIE_PORTADA) {
@@ -137,7 +133,7 @@ export const fondoDe = (k, ar = 4 / 3, u = FONDOS[k]) => { if (!u) return ''; co
  * que queda bajo los pies) o por los lados (al acercarla, que siga cubriendo el ancho de la carta). Para poner a todos los de una
  * fila con los pies a la misma altura: la de la carta que lo pida más abajo (el autor, 17 dic 2026: «Vigila las escalas. Que sean
  * todos iguales. Y centrados en todos los dispositivos»). */
-export function pieMinimo(k, ar) {
+function pieMinimo(k, ar) {
   const f = FIGURA[k]; if (!f) return 0;
   const ia = ALTO[k] || (AMPLIADA.has(k) ? 1.25 : 1), y1 = f[2] / ia, hf = (f[2] - f[1]) / ia, r = (1 - y1) / hf;
   // (por los lados, con sitio para poner al pelotari justo en el centro aunque no esté en el centro de su foto)
@@ -154,7 +150,7 @@ export function encuadraFila(bloques, texto) {
 const isEU = () => typeof document !== 'undefined' && document.documentElement?.lang === 'eu';
 /** Las cualidades de un pelotari del torneo y sus golpes preferidos (los de los torneos guardados antes sin golpes se
  *  rehacen: salen del nombre y del nivel, siempre los mismos). */
-export const statsOf = (p) => p.st?.style ? p.st : (p.st = pelotariStats(`${p.name} ${p.town}`, p.lv || 2));
+const statsOf = (p) => p.st?.style ? p.st : (p.st = pelotariStats(`${p.name} ${p.town}`, p.lv || 2));
 
 const KEY = clave('torneo-v1');
 // las rondas de cada formato (liga: la jornada de la liguilla; ko8, el cuadro de antes, de ocho)
@@ -243,19 +239,19 @@ export const EXTRA = ['gran', 'sanfermin', 'blanca', 'semanagrande', 'astenagusi
  *  los de las dos fotos que pasó el autor después de las del de Elizondo: las paredes azules con sus rayas blancas, la
  *  pared derecha de cristal con la grada detrás y la galería oscura bajo el tejadillo. No está en el catálogo de los
  *  frontones de verdad (data/frontones.js) ni en «Frontones»: solo es la sede de la final */
-export const TRINQ_FINAL = { id: 'herrizherri-trinquete', nombre: `Trinquete ${CASA}`, lugar: 'Navarra', comarca: 'pamplona', tipo: 'trinquete', cubierto: true, moderno: true, inventado: true, cancha: 'herrizherri-trinquete',
+const TRINQ_FINAL = { id: 'herrizherri-trinquete', nombre: `Trinquete ${CASA}`, lugar: 'Navarra', comarca: 'pamplona', tipo: 'trinquete', cubierto: true, moderno: true, inventado: true, cancha: 'herrizherri-trinquete',
   texto: 'Un trinquete moderno, inventado para el juego: las paredes azules y la pared derecha de cristal, con la grada del público detrás. Aquí se juega la final del Torneo de Trinquete.' };
 /** El otro trinquete moderno del juego, también inventado: el Trinquete Beltza, oscuro, como el de Baiona de la segunda foto
  *  (Trinquet Moderne): las paredes casi negras, el tejadillo y el tambor verdes y los balcones de cristal con el pasamanos
  *  rojo encima de las dos paredes. Sin el xilo, el agujero del frontis de los de Iparralde: en Navarra no se juega */
-export const TRINQ_BELTZA = { id: 'beltza-trinquete', nombre: 'Trinquete Beltza', lugar: 'Navarra', comarca: 'pamplona', tipo: 'trinquete', cubierto: true, beltza: true, inventado: true, cancha: 'beltza-trinquete',
+const TRINQ_BELTZA = { id: 'beltza-trinquete', nombre: 'Trinquete Beltza', lugar: 'Navarra', comarca: 'pamplona', tipo: 'trinquete', cubierto: true, beltza: true, inventado: true, cancha: 'beltza-trinquete',
   texto: 'Otro trinquete moderno del juego, oscuro, con el tejadillo verde y balcones de cristal a los dos lados. Un año de cada dos, la final del Torneo de Trinquete es aquí.' };
 /** Los dos trinquetes inventados, al final de «Frontones» */
 export const TRINQ_JUEGO = [TRINQ_FINAL, TRINQ_BELTZA];
 /** El trinquete de cada ronda del Campeonato de Trinquete, también de menos a más: los dos de verdad del juego (data/frontones.js) —el de Elizondo y el de Lekunberri— y
  *  la final en uno de los dos modernos, un año en cada uno. En primera se pasa antes al de Lekunberri, y la semifinal ya es en el otro moderno. El de Sangüesa es del
  *  siglo XVI y ya no existe */
-export const trinqueteDe = (T, m) => {
+const trinqueteDe = (T, m) => {
   const r = m?.round || '', final = (T?.edition || 1) % 2 ? TRINQ_FINAL : TRINQ_BELTZA; if (r === 'Final') return final;
   const primera = (T?.vale || VALE) >= VALE, semi = /^Semi/.test(r); if (primera && semi) return TRINQ_JUEGO.find(f => f !== final);
   return DESTACADOS.find(f => f.id === (semi || (primera && /^Cuartos/.test(r)) ? 'lekunberri' : 'elizondo-trinquete'));
@@ -263,15 +259,15 @@ export const trinqueteDe = (T, m) => {
 // (y el campeonato acabado, también en el ranking de pelotaris, que guarda todas las ediciones: rankingPelota.js)
 const save = (T) => { try { const all = loadAll(); all[keyOf(T.comarca, T.kind)] = T; localStorage.setItem(KEY, JSON.stringify(all)); } catch (e) { /* sin guardado */ } if (T.done) archivaEdicion(T); };
 /** Las cualidades de cada uno de una pareja (i = 0 el delantero, 1 el zaguero). */
-export const mateStats = (p, i) => (p.mst ||= [])[i]?.style ? p.mst[i] : (p.mst[i] = pelotariStats(`${p.mates[i]} ${p.town}`, p.lv || 2));
+const mateStats = (p, i) => (p.mst ||= [])[i]?.style ? p.mst[i] : (p.mst[i] = pelotariStats(`${p.mates[i]} ${p.town}`, p.lv || 2));
 const clamp01 = (v) => Math.max(0.1, Math.min(0.9, v));
 
 /** Los torneos guardados, sin crear ninguno (para el resumen del inicio: el menú de pelota crea los dos de la comarca al
  *  abrirse, así que solo cuentan los que ya tienen alguna ronda jugada o alguna txapela). */
-export function torneosGuardados() { return Object.values(loadAll()).filter(T => T?.players?.length && (T.past?.length || T.txapelas || T.edition > 1)); }
+function torneosGuardados() { return Object.values(loadAll()).filter(T => T?.players?.length && (T.past?.length || T.txapelas || T.edition > 1)); }
 /** Tus temporadas como pelotari: cada campeonato que se acaba (lo ganes o no) es una más. Con ellas se decide quién viste
  *  de colorado en cada partido: el que debutó antes */
-export function tusTemporadas() { return Object.values(loadAll()).reduce((n, T) => n + (T?.players?.length ? Math.max(0, (T.edition || 1) - 1) + (T.done ? 1 : 0) : 0), 0); }
+function tusTemporadas() { return Object.values(loadAll()).reduce((n, T) => n + (T?.players?.length ? Math.max(0, (T.edition || 1) - 1) + (T.done ? 1 : 0) : 0), 0); }
 /** Los colores de un partido: de colorado el que debutó antes (más temporadas; por parejas, el más veterano de cada una)
  *  y el otro de azul. rival: su nombre, como va al partido; level: el del partido. { colors: { you, rival }, seasons } */
 export function coloresPartido(rival, level, rivalMate = null, partner = null) {
@@ -382,7 +378,7 @@ export function torneo(you, ctx, fresh = false, kind = 'mano') {
 }
 /** El torneo del Circuito que está en juego: su nombre y su escalón, en su ficha
  *  (KINDS.circuito), para todo lo que los pinta (el cuadro, el cara a cara, el rótulo del partido y el de la txapela) */
-export function ponCircuito(T) {
+function ponCircuito(T) {
   const E = ESCALONES.find(e => e.id === T.cat) || ESCALONES[0], eu = isEU(), n = T.nombre?.[eu ? 'eu' : 'es'] || T.nombre?.es || 'Torneo del Circuito';
   // (el Manomanista de Segunda ya lleva su nombre: debajo, solo la categoría)
   const k = T.cat === 'segunda' ? (eu ? 'Bigarren maila' : 'Segunda') : eu ? E.eu : E.es;
@@ -390,7 +386,7 @@ export function ponCircuito(T) {
 }
 /** La clasificación de un grupo de la liguilla: [{ p, j, g, tf, tc }] por partidos ganados, la diferencia de tantos y
  *  los tantos a favor. */
-export function clasificacion(T, g = 0) {
+function clasificacion(T, g = 0) {
   const row = new Map((T.groups?.[g] || []).map(p => [p, { p, j: 0, g: 0, tf: 0, tc: 0 }]));
   for (const P of T.past) if (P.liga) for (const m of P.matches) {
     const A = row.get(m.a), B = row.get(m.b); if (!A || !B || !m.s) continue;
@@ -865,7 +861,7 @@ function fichaList(T, m) {
 /** La media de un pelotari del torneo en su carta: la tuya sube con cada txapela; la de los rivales, con su nivel */
 // (Y LA DEL PELOTARI QUE HAS ELEGIDO, LA SUYA —28 dic 2026, la auditoría—: lo que suma a su media una estrella o una leyenda, o uno de la plantilla por su nivel, solo lo sabía la pantalla de
 // elegir: «Iraizoz II» tenía 99 en su carta y 93 antes de jugar. Una sola cuenta, y la lleva consigo el elegido —bonus—. tools/prueba-estreno.mjs, E7)
-export const bonusElegido = (p) => p.estrella ? estrellaPorId(p.estrella)?.bonus || 0 : ((p.lv || 2) - 2) * 3;
+const bonusElegido = (p) => p.estrella ? estrellaPorId(p.estrella)?.bonus || 0 : ((p.lv || 2) - 2) * 3;
 export const youBonus = (T) => T?.yo ? bonusElegido(T.yo) : Math.min(20, (T?.txapelas || 0) * 2);   // (sin txapelas, tu media es la de tu carta en todas partes: el menú, el perfil y el partido; 28 dic 2026)
 
 // ---------------------------------------------------------------- tu pelotari en el campeonato
@@ -934,17 +930,17 @@ function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' })
   const EST = [...LEYENDAS, ...ESTRELLAS].map(E => ({ k: E.name, name: E.name, town: E.town, stats: statsEstrella(E), bonus: E.bonus, premium: true, ley: E.rareza || '', fig: E.rareza ? E.name : E.base, tiene: estrellaConseguida(E), logro: logroTxt(E, eu), apodo: E.apodo }));
   // («Tu pelotari»: el de la plantilla que es tu aspecto —Iñigo, el protagonista, sin elegir otro—; en cuanto tiene su modelo nuevo, su
   // carta lleva su figura nueva y con ella se juega con él; 12 dic 2026)
-  const miaNueva = hayNuevos() && tuAspectoNuevo(), figMia = () => miaNueva ? figuraNuevo(colorNuevo(), '', true) : undefined;
+  const miaNueva = tuAspectoNuevo(), figMia = () => miaNueva ? figuraNuevo(colorNuevo(), '', true) : undefined;
   // (la tuya, la primera, como dice la fila. Las dos cartas «Prueba», las del pelotari nuevo de azul y de rojo del 2 de diciembre, ya no están: el autor, 28 dic 2026, «Si quítalo»)
   const items = [{ k: '', name: yo.name, town: yo.town, stats: tusCualidades(), bonus, mia: true, img: figMia() }, ...EST.filter(it => it.tiene),
-    ...L.map(q => ({ k: q.name, name: q.name, town: q.town, stats: pelotariStats(`${q.name} ${q.town}`, q.lv), bonus: bonusElegido(q), img: hayNuevos() && tieneModeloNuevo(q.name) ? figuraNuevo(colorNuevo(), q.name, true) : undefined })), ...EST.filter(it => !it.tiene)];   // (los de la plantilla que ya tienen su modelo nuevo, con su figura nueva: con ellos se juega con el nuevo; pelota/estiloPelotari.js, DE_PLANTILLA)
+    ...L.map(q => ({ k: q.name, name: q.name, town: q.town, stats: pelotariStats(`${q.name} ${q.town}`, q.lv), bonus: bonusElegido(q), img: tieneModeloNuevo(q.name) ? figuraNuevo(colorNuevo(), q.name, true) : undefined })), ...EST.filter(it => !it.tiene)];   // (los de la plantilla que ya tienen su modelo nuevo, con su figura nueva: con ellos se juega con el nuevo; pelota/estiloPelotari.js, DE_PLANTILLA)
   const cerrada = (it) => !!it?.premium && !it.tiene;
   const rat = (it) => pelotariRating(it.stats, `${it.name} ${it.town || ''}`, it.bonus || 0);
   // (las de la fila, con la figura fija: sin data-an, que la animada de treinta a la vez pesa en el móvil)
   const mini = (it, i) => { const c = cerrada(it), r = rat(it);
     return `<button type="button" class="ep2-mini${it.mia ? ' mia' : ''}${it.premium ? ' premium' : ''}${it.ley ? ' ley-' + it.ley : ''}${c ? ' cerrada' : ''}" data-i="${i}" role="option" aria-selected="false" aria-label="${esc(it.mia ? (eu ? 'Zure pilotaria' : 'Tu pelotari') : it.name)}${c ? (eu ? ', itxita' : ', bloqueado') : `, ${r.ovr}`}">${it.img ? `<img class="pf" src="${it.img}" alt="" draggable="false" decoding="async">` : pelotariFig(it.fig || it.name, 'azul').replace(/ data-an="[^"]*"/, '').replace('<img ', '<img loading="lazy" decoding="async" ')}<b>${c ? EP_CANDADO : r.ovr}</b><span>${esc(it.mia ? String(it.name || nombreTuyo()).split(' ')[0] : String(it.name).split(' ')[0])}</span></button>`; };
   return new Promise(res => {
-    const r = lgPanel(`${ptCabecera({ atras: eu ? 'Itzuli' : 'Volver', kicker: esc(kicker), titulo: eu ? 'Aukeratu zure pilotaria' : 'Elige tu pelotari', der: PERSONALIZA() ? `<button type="button" class="ep2-pers" data-a="personaliza" aria-label="${eu ? 'Pertsonalizatu zure pilotaria' : 'Personalizar tu pelotari'}"><i style="background-image:url('${esc(figuraDeId(tuAspectoId()) || pelotariSrc(nombreTuyo(), 'azul'))}')"></i>${eu ? 'Pertsonalizatu' : 'Personalizar'}</button>` : '' })}
+    const r = lgPanel(`${ptCabecera({ atras: eu ? 'Itzuli' : 'Volver', kicker: esc(kicker), titulo: eu ? 'Aukeratu zure pilotaria' : 'Elige tu pelotari', der: `<button type="button" class="ep2-pers" data-a="personaliza" aria-label="${eu ? 'Pertsonalizatu zure pilotaria' : 'Personalizar tu pelotari'}"><i style="background-image:url('${esc(figuraDeId(tuAspectoId()) || pelotariSrc(nombreTuyo(), 'azul'))}')"></i>${eu ? 'Pertsonalizatu' : 'Personalizar'}</button>` })}
       <div class="pt-medio ep2" data-notr><div class="ep2-carta"></div>
         <div class="ep2-ficha" aria-live="polite"><div class="ep2-cab"><div class="ep2-nom"><small></small><b></b></div><span class="ep2-chips"></span></div>
           <p class="ep2-arq"></p>
@@ -1007,10 +1003,8 @@ function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' })
     });
   });
 }
-let ep2Css = false;
 function cssElige() {
-  if (ep2Css || typeof document === 'undefined') return; ep2Css = true;
-  const st = document.createElement('style'); st.textContent = `
+  ponEstilo('ep2-css', `
 @property --ep2-a{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes ep2-gira{to{--ep2-a:360deg}}
 @keyframes ep2-entra{from{opacity:0;transform:translateX(-16px) scale(.96)}to{opacity:1;transform:none}}
@@ -1064,8 +1058,7 @@ function cssElige() {
 .ep2-mini.on::before{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;padding:3px;background:conic-gradient(from var(--ep2-a),#ff4fc8,#8a3cff 25%,#ff4fc8 50%,#ffc94d 62%,#ff4fc8 75%,#8a3cff);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:ep2-gira 3s linear infinite;pointer-events:none}
 .ep2-mini.on{box-shadow:0 0 14px rgba(255,79,200,.45)}
 @media (orientation:portrait){.ep2-pers{padding-right:13px;font-size:15px}.ep2{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-content:center}.ep2-carta{align-self:center}}
-@media (prefers-reduced-motion:reduce){.ep2-carta>.gx-card,.ep2-mini.on::before{animation:none}.ep2-q em{transition:none}}`;
-  document.head.appendChild(st);
+@media (prefers-reduced-motion:reduce){.ep2-carta>.gx-card,.ep2-mini.on::before{animation:none}.ep2-q em{transition:none}}`);
 }
 /** El botillero que te acompaña (el autor, 25 de noviembre de 2026: «que cuando elijas pelotari también puedas elegir
  *  entrenador… como en el FIFA, que puedas elegir cuál es tu botillero… el palmarés del botillero, cuántas txapelas ha
@@ -1114,10 +1107,8 @@ function anilloBotillero() {
     });
   });
 }
-let boCss = false;
 function cssBotillero() {
-  if (boCss || typeof document === 'undefined') return; boCss = true;
-  const st = document.createElement('style'); st.textContent = `
+  ponEstilo('bo-css', `
 .pt-acc .lg-btn.bo-elige{display:flex;align-items:center;gap:10px;padding:4px 16px 4px 5px;text-align:left;text-transform:none}
 .bo-elige img{flex:none;width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:50% 12%;background:#1a0f2e;box-shadow:0 0 0 2px var(--eq,#2f8f5b)}
 .bo-elige span{display:flex;flex-direction:column;line-height:1.05;min-width:0}
@@ -1125,8 +1116,7 @@ function cssBotillero() {
 .bo-elige b{font:800 clamp(15px,3.8vh,19px)/1.1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
 .gx-card.bo-carta .gx-st{grid-template-columns:1fr 1fr}
 .gx-card.bo-carta .gx-fig>img{position:absolute;left:50%;top:0;width:150%;height:auto;max-width:none;object-fit:initial;transform:translateX(-50%)}
-@media (orientation:portrait){.pt-acc .lg-btn.bo-elige{flex:1.2 1 0}}`;
-  document.head.appendChild(st);
+@media (orientation:portrait){.pt-acc .lg-btn.bo-elige{flex:1.2 1 0}}`);
 }
 /** Antes de la primera ronda de un campeonato: con qué pelotari lo juegas entero. Devuelve true si se ha elegido (y ya
  *  está puesto en el torneo); con «Volver», sigue el que había y no se vuelve a preguntar sola */
@@ -1175,7 +1165,7 @@ function durClick(e, r) {
   r.querySelectorAll('[data-dur] u').forEach(x => { x.textContent = durNombre(); });
   return true;
 }
-export const sedeHtml = (o, here) => !o?.sedes?.length ? '' : `<button type="button" class="tq-sede" data-sede aria-haspopup="dialog" aria-expanded="false" data-notr><span>${FRONTON()}</span>${esc(SEDE_CORTO[o.sede](here, o))}</button>`;
+const sedeHtml = (o, here) => !o?.sedes?.length ? '' : `<button type="button" class="tq-sede" data-sede aria-haspopup="dialog" aria-expanded="false" data-notr><span>${FRONTON()}</span>${esc(SEDE_CORTO[o.sede](here, o))}</button>`;
 // (al tocarlo, la lista; lo elegido se apunta en o.sede; «Otro pueblo» abre la lista de pueblos y devuelve su id)
 async function sedeClick(e, r, o, here) {
   const b = e.target.closest('[data-sede]'); if (!b) return false;
@@ -1220,7 +1210,7 @@ const EF_CSS = `
 @media (orientation:portrait) and (max-width:700px){.efp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .efp-grid .ef-txt b{font-size:var(--fs-lg)}
 `;
-const efCss = () => { if (!document.getElementById('ef-css')) { const st = document.createElement('style'); st.id = 'ef-css'; st.textContent = EF_CSS; document.head.appendChild(st); } };
+const efCss = () => ponEstilo('ef-css', EF_CSS);
 const idDe = (nombre) => LEVELS.find(l => l.name.split(' /')[0] === nombre)?.id || '';
 const comarcaDe = (id) => COMARCAS.find(c => c.id === levelById(id)?.comarca)?.name || '';
 // LA FILA DE PORTADAS (8 dic 2026; el autor: «El carrusel de frontones quiero que sea también como el carrusel de
@@ -1284,7 +1274,7 @@ const teclasFila = (car, fin, jugar) => (e) => {
 // (para elegir entre unas pocas portadas: «Elige tu frontón» y «Otro pueblo», a pantalla entera, con la misma fila.
 // items: [{ k, img, mosaico: [urls], real: [url, texto], small, name, linea }]; devuelve la k elegida o null)
 function carruselElige({ kicker, titulo, items, sel, ok, btn }) {
-  css(); efCss(); cssCarrusel(); cssMenuD(); if (!document.getElementById('frg-css')) { const st = document.createElement('style'); st.id = 'frg-css'; st.textContent = FR_CSS; document.head.appendChild(st); }
+  css(); efCss(); cssCarrusel(); cssMenuD(); ponEstilo('frg-css', FR_CSS);
   const eu = isEU();
   return new Promise(res => {
     const carta = (it, i) => `<button type="button" class="pm-t pm-c frg-c" data-k="${it.k}" aria-label="${esc(it.name)}"${it.img ? ` data-foto="${it.img}"` : ''} style="--d:${Math.min(i, 8) * 0.04}s">${it.mosaico?.length ? `<span class="c3-mosaico">${it.mosaico.map(u => `<img src="${u}" alt="" decoding="async">`).join('')}</span>` : ''}${it.real?.[0] ? `<i class="c3-real"><img src="${it.real[0]}" alt="" decoding="async"><small>${esc(it.real[1])}</small></i>` : ''}<span class="pm-top"><small>${esc(it.small || '')}</small></span><span class="pm-pie"><b>${esc(it.name)}</b></span></button>`;
@@ -1389,9 +1379,8 @@ const FR_CSS = `
 `;
 const tipoTxt = (F) => { const eu = isEU(), T = TIPOS[F.tipo] || TIPOS.izquierda, a = typeof F.anio === 'number' ? ` · ${F.anio}` : '';
   return `${eu ? T.eu : T.nombre}${F.tipo === 'izquierda' ? (F.cubierto ? (eu ? ' · estalia' : ' · cubierto') : (eu ? ' · kanpoan' : ' · al aire libre')) : ''}${a}${F.sub ? ` · ${eu ? 'jada ez dago' : F.sub}` : ''}`; };
-const primera = (t = '') => (String(t).match(/^.*?[.!?](\s|$)/) || [t])[0].trim();
 export function frontonesMenu() {
-  efCss(); if (!document.getElementById('frg-css')) { const st = document.createElement('style'); st.id = 'frg-css'; st.textContent = FR_CSS; document.head.appendChild(st); }
+  efCss(); ponEstilo('frg-css', FR_CSS);
   // (y al final, los dos trinquetes modernos inventados para el juego, con su imagen pintada en Higgsfield a partir de una
   // del propio partido, la misma cancha y el mismo encuadre: TRINQ_JUEGO)
   // (todos con imagen: su foto de verdad o la de su cancha. Los que no tienen foto libre, el Euskal Jai, que ya no existe,
@@ -1479,10 +1468,9 @@ function otroPueblo(here) {
  *  del pueblo elegido o null. Antes Torneos tenía su propia rejilla de cartas y dentro del campeonato salía este anillo; el
  *  autor, 20 de noviembre de 2026: «la pantalla de selección de campeonatos cambia cuando entras y cuando sales del
  *  campeonato es otro carrusel» */
-export const eligeSede = (id) => otroPueblo((levelById(id)?.name || '').split(' /')[0]);
 // «Cómo funciona» de cada campeonato (los de antes, de ocho, con su texto de siempre; los de ahora, ya en su idioma)
 function comoFunciona(T) {
-  const pairs = T.kind === 'parejas', eu = isEU();
+  const eu = isEU();
   // (lo que antes iba escrito en la pantalla: tocar la carta del rival y qué es cada columna de la liguilla. Aparte y ya en
   // su idioma: el traductor traduce cada frase de «Cómo funciona» entera)
   const G = T.groups?.length || 0, mas = ` <span data-notr>${T.done || !yourMatch(T) ? '' : eu ? 'Ukitu aurkariaren txartela bere fitxa ikusteko.' : 'Toca la carta del rival para ver su ficha.'}${!G ? ''
@@ -1522,8 +1510,8 @@ const MENU_CSS = `
 .cp-card.con-fondo .cp-foto::before{background-size:var(--fsz,cover);background-position:var(--fpos,50% 62%)}
 .cp-card.con-fondo .cp-foto::after{background:linear-gradient(180deg,rgba(14,8,32,.36),rgba(14,8,32,0) 24%,rgba(14,8,32,0) 80%,rgba(14,8,32,.32))}
 `;
-const cssMenu = () => { if (!document.getElementById('tq-css-menu')) { const st = document.createElement('style'); st.id = 'tq-css-menu'; st.textContent = MENU_CSS + CANCHAS_CSS; document.head.appendChild(st); } };
-const css = () => { if (!document.getElementById('tq-css')) { const st = document.createElement('style'); st.id = 'tq-css'; st.textContent = CSS; document.head.appendChild(st); } };
+const cssMenu = () => ponEstilo('tq-css-menu', MENU_CSS + CANCHAS_CSS);
+const css = () => ponEstilo('tq-css', CSS);
 /** Pantalla del torneo. Devuelve 'pick' | 'play' | 'sim' | 'new' | 'exit' */
 export function torneoPanel(T) {
   css(); cssPantalla();
@@ -1534,7 +1522,7 @@ export function torneoPanel(T) {
     const col = m ? coloresPartido(`${pairs ? m.rival.mates[0] : m.rival.name} (${m.rival.town})`, m.level, m.mate?.name, m.partner?.name).colors : { you: 'azul', rival: 'rojo' };
     // (con el pelotari nuevo, las cartas del duelo con su figura, como en El Circuito: la tuya con tu camiseta y la del rival con
     // la otra; el autor, 6 dic, noche: «que sea todo la misma identidad»)
-    const nvC = hayNuevos() && estiloElegido() === 'nuevo' && (!T.yo || tieneModeloNuevo(T.yo.name)), cYo = colorNuevo(), cRv = cYo === 'rojo' ? 'azul' : 'rojo';
+    const nvC = (!T.yo || tieneModeloNuevo(T.yo.name)), cYo = colorNuevo(), cRv = cYo === 'rojo' ? 'azul' : 'rojo';
     const youCard = (w) => pelotariCard({ figura: nvC ? figuraNuevo(cYo, yp.name || '', true) : undefined, premium: !!T.yo?.estrella, fig: T.yo?.estrella ? (E => (E?.rareza ? E.name : E?.base))(estrellaDe(T.yo.name)) : undefined, name: pairs ? yp.mates[0] : yp.name, town: yp.town, side: nvC ? cYo : col.you, role: pairs ? 'Del' : 'Mano', w, bonus: youBonus(T), stats: tusStats(T), pop: true, lang, yo: !T.yo });
     // (tres franjas, como en los juegos de deportes: la cabecera; dos paneles con su rótulo, el partido y la clasificación;
     // y abajo, de lado a lado, la barra de acciones con Salir, el frontón y ¡A jugar!. Antes los botones y el frontón iban
@@ -1622,27 +1610,6 @@ export const sedeEnLinea = (F, eu = false, marca = (n) => n) => { const [que, cu
 // ---------------------------------------------------------------- retos del frontón (rules.js RETOS; pelota/game.js)
 const retoT = () => (isEU() ? TEXT.eu : TEXT.es).reto || TEXT.es.reto;
 const ESTR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.3l-5.8 3.1 1.2-6.5L2.6 9.4l6.5-.8z" stroke-linejoin="round"/></svg>';
-// (los emblemas de cada tarjeta del menú de pelota, abajo a la izquierda de su cancha, para reconocer cada campeonato de un
-// vistazo: la mano, la pareja, la raya del 4½, las cuatro paredes del trinquete, la txapela grande, la comarca en el mapa,
-// los banderines de fiestas, los montes de los valles, el copo del invierno y el brote de las promesas)
-const EM = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-const EMBLEMA = {
-  mano: EM('<path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V11M11 10.5V5a1.5 1.5 0 0 1 3 0v6M14 10.5V6.5a1.5 1.5 0 0 1 3 0V14c0 4-2.6 7-6.2 7-2.4 0-4-1.2-5.3-3.2L3.3 13.6a1.5 1.5 0 0 1 2.5-1.6L8 14"/>'),
-  parejas: EM('<circle cx="8.5" cy="7.5" r="3"/><path d="M3 20c0-3.1 2.5-5.5 5.5-5.5S14 16.9 14 20"/><circle cx="16.5" cy="8.5" r="2.5"/><path d="M15.6 14.4c2.8.2 5.4 2.4 5.4 5.6"/>'),
-  cuatro: EM('<path d="M4 4h16v16H4z"/><path d="M4 12.5h16" stroke-dasharray="2.4 2"/><path d="M8 8.6h3M9.5 7v3.4M14 7l-1.4 3.4h3"/>'),
-  trinquete: EM('<path d="M3 10l9-6 9 6"/><path d="M5 9v11h14V9"/><path d="M5 14h14M9 20v-6M15 20v-6"/>'),
-  gran: EM('<path d="M4 15c0-4.4 3.6-8 8-8s8 3.6 8 8"/><path d="M3 15h18v2.5H3z"/><path d="M12 7V4.5M12 4.5h.01"/><path d="M8 4.5l1.2 2.6M16 4.5l-1.2 2.6"/>'),
-  comarcas: EM('<path d="M12 21s-6.5-5.6-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10" r="2.4"/>'),
-  fiestas: EM('<path d="M2.5 5c6 3 13 3 19 0"/><path d="M5 6.2l1.6 5 2.2-4.4M10.6 7.4l1.4 5 1.6-5M16.2 6.7l2 4.6 1.4-5.3"/>'),
-  valles: EM('<path d="M2 19l6.5-10 4 5.5 2.8-3.8L22 19z"/><path d="M7 11.3l1.5-2.3 1.6 2.3"/>'),
-  invierno: EM('<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="M9.6 4.6L12 7l2.4-2.4M9.6 19.4L12 17l2.4 2.4"/>'),
-  promesas: EM('<path d="M12 21v-9"/><path d="M12 12c0-4 3-6.5 7.5-6.5 0 4.2-3 6.5-7.5 6.5z"/><path d="M12 15c0-3-2.5-5-6.2-5 0 3 2.5 5 6.2 5z"/>'),
-  libre: EM('<circle cx="12" cy="12" r="8.5"/><path d="M5 8.5c4.4 2 9.6 2 14 0M5 15.5c4.4-2 9.6-2 14 0"/>'),
-  frontones: EM('<path d="M3 20V7l9-3.5L21 7v13"/><path d="M3 20h18M8 20v-6.5h8V20"/>'),
-  retos: EM('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>'),
-  camara: EM('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/>'),
-  pelotaris: EM('<path d="M8 3.5h10a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-14a1 1 0 0 1 1-1z"/><path d="M4.5 6.5v13a1 1 0 0 0 1 1H15"/>'),
-};
 // (las canchas dibujadas de cada campeonato, en el mismo trazo oscuro que CANCHA: el trinquete, con la pared de la derecha y
 // el tejadillo sobre la izquierda; el 4½, con su raya encendida; la Gran Txapela, con focos y la grada llena; el de fiestas,
 // con banderines; y el de los valles, al aire libre, con el cielo y los montes detrás del frontis)
@@ -1663,8 +1630,8 @@ const CANCHAS_CSS = Object.entries(CANCHAS).map(([k, u]) => `.cp-card.cv-${k}{--
 // por poner el fondo». Las imágenes siguen en src/assets/frontones-cartas como referencia, sin usar; las fotos de verdad de
 // los frontones van ahora en el catálogo y al elegir frontón)
 const conFoto = () => {};
-let cssC3 = false; const cssCarrusel = () => { cssPantalla(); if (cssC3) return; cssC3 = true; const st = document.createElement('style'); st.textContent = CSS_CARRUSEL3D + `
-.lg-card.c3-card{grid-template-rows:auto minmax(0,1fr) auto;height:100%;display:grid}.lg-card.c3-card.ef-card{display:grid;max-height:none}.c3-card .lg-head{flex-wrap:nowrap}`; document.head.appendChild(st); };
+const cssCarrusel = () => { cssPantalla(); ponEstilo('c3-css', CSS_CARRUSEL3D + `
+.lg-card.c3-card{grid-template-rows:auto minmax(0,1fr) auto;height:100%;display:grid}.lg-card.c3-card.ef-card{display:grid;max-height:none}.c3-card .lg-head{flex-wrap:nowrap}`); };
 /** Tus mejores marcas en los retos (en el perfil): { peloteo: { n, e }, … } */
 // LA PANTALLA DEL CIRCUITO (30 nov 2026, rehecha desde cero el 5 dic; las cuentas, en circuito.js). Arriba, la escalera en
 // una tira; debajo, el torneo que te ha tocado, con sus rondas en fila y, al pie, el rival y «Jugar» (o cómo quedaste). Devuelve
@@ -1781,7 +1748,7 @@ const CIRC_CSS = `
   .ci-card .pt-tit h2{font-size:clamp(20px,6.4vw,28px)}.cx-rank>b{font-size:28px}.cx-rank small{display:none}
 }
 `;
-const cssCirc = () => { if (!document.getElementById('tq-css-circ')) { const st = document.createElement('style'); st.id = 'tq-css-circ'; st.textContent = CIRC_CSS; document.head.appendChild(st); } };
+const cssCirc = () => ponEstilo('tq-css-circ', CIRC_CSS);
 export function circuitoPanel(T) {
   css(); cssPantalla(); cssMenu(); cssCirc();
   return new Promise(res => {
@@ -1789,7 +1756,6 @@ export function circuitoPanel(T) {
     const C = cierre(T, yo), E = estadoCircuito(yo), m = !C ? yourMatch(T) : null, ES = ESCALONES.find(e => e.id === T.cat) || ESCALONES[0];
     const RC = { 'Octavos de final': eu ? 'Zortzirenak' : 'Octavos', 'Cuartos de final': eu ? 'Laurdenak' : 'Cuartos', 'Semifinales': eu ? 'Finalerdiak' : 'Semis', 'Final': eu ? 'Finala' : 'Final' };
     const RON = { campeon: eu ? 'Txapeldun' : 'Campeón', 'Final': eu ? 'Finalista' : 'Finalista', 'Semifinales': eu ? 'Finalerdietan kanpo' : 'Semifinalista', 'Cuartos de final': eu ? 'Final-laurdenetan kanpo' : 'Hasta cuartos', 'Octavos de final': eu ? 'Final-zortzirenetan kanpo' : 'Hasta octavos' };
-    const sube = C ? (C.pos < C.antes ? (eu ? `${ord(C.antes)}tik ${ord(C.pos)}era igo zara` : `subes del ${ord(C.antes)} al ${ord(C.pos)}`) : (eu ? `${ord(C.pos)} jarraitzen duzu` : `sigues el ${ord(C.pos)}`)) : '';
     // EL CIRCUITO, DESDE CERO OTRA VEZ (6 dic 2026, noche; el autor, con su captura: «Esta no me gusta nada»). Como la pantalla
     // de «próximo partido» del modo carrera del FIFA: a la izquierda, grande, el partido que toca (tú contra él, de cuerpo entero,
     // sobre la foto del frontón donde se juega, con las rondas encima y «Jugar»); a la derecha, tu camino a primera en vertical,
@@ -1800,7 +1766,7 @@ export function circuitoPanel(T) {
     // (las figuras, las de los pelotaris con los que se juega el partido: en Herri Pilota, el pelotari nuevo de azul y de colorado
     // —el tuyo con la camiseta que elegiste y el rival con la otra—, las mismas de «Elige tu pelotari»; con los de siempre, las
     // suyas. El autor, 6 dic, noche: «utiliza otras imágenes para lo de próximo partido»)
-    const nuevos = hayNuevos() && estiloElegido() === 'nuevo' && (!T.yo || tieneModeloNuevo(T.yo.name)), cYo = colorNuevo(), cRv = cYo === 'rojo' ? 'azul' : 'rojo';
+    const nuevos = (!T.yo || tieneModeloNuevo(T.yo.name)), cYo = colorNuevo(), cRv = cYo === 'rojo' ? 'azul' : 'rojo';
     const boton = (a, t) => `<button type="button" class="lg-btn go c3-jugar cx-jugar" data-a="${a}">${t}</button>`;
     // (las rondas hasta la txapela, en fila y unidas: las jugadas con su visto y la que toca encendida; la ronda sale una sola
     // vez, aquí; y debajo, lo que da ganarlo)
@@ -1863,7 +1829,7 @@ export function circuitoPanel(T) {
 
 export const retosMios = () => profile().retos || {};
 /** Las estrellas que llevas en los tres retos (de 0 a 9) */
-export const retosTotal = () => Object.keys(RETOS).reduce((a, k) => a + estrellasReto(k, retosMios()[k]?.n || 0), 0);
+const retosTotal = () => Object.keys(RETOS).reduce((a, k) => a + estrellasReto(k, retosMios()[k]?.n || 0), 0);
 /** Apunta un reto acabado si mejora tu marca. r: el resultado de game.js (kind, n, estrellas). Devuelve si es récord */
 export function apuntaReto(r) {
   if (!r?.kind) return false;
@@ -1911,7 +1877,6 @@ export const menuDesdePortada = () => { pestanaMenu = 'jugar'; };
 export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [], T4 = null) {
   css(); cssCirc();   // (antes solo lo ponía el cuadro del torneo: la primera vez, la txapela salía enorme)
   return new Promise(res => {
-    const sub = (X) => { const m = yourMatch(X); return X.done ? 'Nueva edición' : m ? `${m.round} contra ${esc(m.pairs ? m.rival.mates[0] : m.rival.name)}` : 'Siguiente ronda'; };
     const tx = (T.txapelas || 0) + (T2?.txapelas || 0) + (T3?.txapelas || 0) + (T4?.txapelas || 0) + X.reduce((n, x) => n + (x?.txapelas || 0), 0), C = pelotarisCount();
     // las portadas, con los pelotaris del autor: en el torneo, tu rival de la ronda (o quien ganó); por parejas, la pareja
     // rival; en el partido libre, tú, de azul; en la colección, los tres últimos que has conocido (o tres de la plantilla)
@@ -1924,7 +1889,6 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     // oscuro, el nombre, la ronda, contra quién y cuántas rondas faltan. El color de cada uno, en su etiqueta, en la raya
     // entre foto e información y en la barra de rondas. Antes, oscuras del todo con el rival pequeño en medio de un halo, y
     // antes aún, losas de degradado fuerte de color a color con el antetítulo lejos del título
-    const txa = (n) => n ? `<span class="cp-tx" role="img" aria-label="${n} ${n === 1 ? 'txapela' : 'txapelas'}">${iconSVG('txapela', 18, 'cp-txi')}<b>${n}</b></span>` : '';
     const estado = (X) => {
       const m = yourMatch(X), plan = planOf(X), n = plan.length, ri = X.done ? n : Math.min(X.round, n - 1);
       const ronda = `<span class="cp-ronda" role="img" aria-label="${isEU() ? (X.done ? 'Amaituta' : `${ri + 1}. txanda, ${n}tik`) : X.done ? 'Terminado' : `Ronda ${ri + 1} de ${n}`}">${plan.map((_, i) => `<i class="${i < ri ? 'ok' : i === ri && !X.done ? 'on' : ''}"></i>`).join('')}</span>`;
@@ -1936,13 +1900,9 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     // en las cartas grandes de las pestañas. El autor: «me gustan las imágenes que has puesto para los campeonatos, pero el
     // formato no me gusta. Hazlo como estaba antes, que las cards eran más grandes». En el carrusel de los pueblos, la del
     // centro medía en el móvil tumbado 141 × 80 px; aquí, cada una, 186 × 252)
-    const carta = ({ a, cls, d, figs, fc = '', tag, tx = 0, name, fase = '', contra = '', ronda = '', extra = '', g = 'jugar', v = '', emb = '', fondo = '' }) => `<button class="cp-card ${cls}${v ? ' cv-' + v : ''}${FONDOS[fondo] ? ' con-fondo' : ''}" data-a="${a}" data-g="${g}" style="--d:${d}s${FONDOS[fondo] ? `;--foto:url('${FONDOS[fondo]}')${(e => e ? `;--fsz:${e.size};--fpos:${e.pos}` : '')(encuadre(fondo, 252 / 186))}` : ''}">
-      <span class="cp-foto"><span class="cp-top"><span class="cp-tag">${tag}</span>${txa(tx)}</span>${FONDOS[fondo] ? '' : `<span class="figs${fc ? ' ' + fc : ''}">${figs}</span>`}${EMBLEMA[emb] ? `<span class="cp-emb" aria-hidden="true">${EMBLEMA[emb]}</span>` : ''}</span>
-      <span class="cp-info"><b class="cp-name">${name}</b>${fase ? `<span class="cp-fase">${fase}</span>` : ''}${contra ? `<span class="cp-contra"${extra}>${contra}</span>` : ''}${ronda}</span></button>`;
     // (cada campeonato, con su cancha dibujada y su emblema, para que no sean todas iguales: el trinquete con sus cuatro
     // paredes y el tejadillo, el 4½ con su raya, la Gran Txapela con focos, el de fiestas con banderines y el de los valles
     // al aire libre; y en su grupo, que se elige arriba: los de tu comarca, los de toda Navarra y los demás)
-    const ARTE = { mano: '', parejas: '', cuatro: 'cuatro', trinquete: 'trinq', gran: 'evento', comarcas: '', fiestas: 'fiestas', valles: 'valles', invierno: 'cuatro', promesas: 'cuatro' };
     // (cada portada: su ilustración entera, el tipo arriba en pequeño, el nombre y sus txapelas. La ronda y contra quién,
     // debajo del anillo y solo de la de delante: el autor, 17 de noviembre de 2026, «solo las portadas de cada campeonato»)
     // (LO QUE ESPERA A UNA CATEGORÍA —circuito.js, ABRE—: con su candado, de quién es y los puntos que te faltan; al tocarlo se va al Circuito. El que ya tienes empezado, no)
@@ -2050,8 +2010,7 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     const pest = (k, t) => `<button type="button" class="pm-tab" data-tab="${k}">${t}</button>`;
     const r = lgPanel(`<div class="pm-top-bar"><button type="button" class="pt-atras" data-a="exit" aria-label="${eu ? 'Irten' : 'Salir'}" title="${eu ? 'Irten' : 'Salir'}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
         <nav class="pm-tabs${eu ? ' eu' : ''}" aria-label="${eu ? 'Atalak' : 'Secciones'}">${pest('jugar', eu ? 'Jolastu' : 'Jugar')}${pest('camps', eu ? 'Txapelketak' : 'Campeonatos')}${pest('frontones', eu ? 'Frontoiak' : 'Frontones')}${pest('retos', eu ? 'Erronkak' : 'Retos')}<button type="button" class="pm-tab pm-ley${sorteoListo() || !profile().sobreRegalo ? ' aviso' : ''}" data-tab="leyendas">${eu ? 'Kondairak' : 'Leyendas'}</button></nav>
-        <span class="pm-der">${sedeHtml(o, here)}${HP_MANDO ? `<button type="button" class="pm-aj pm-mnd" data-a="mando" aria-label="${eu ? 'Mugikorra aginte' : 'Móvil como mando'}" title="${eu ? 'Mugikorra aginte' : 'Móvil como mando'}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="3.5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="15.5" cy="11.5" r="1"/><circle cx="18" cy="14" r="1"/></svg><i aria-hidden="true"></i></button>` : ''}${HP_APP ? `<button type="button" class="pm-aj" data-a="ajustes" aria-label="${eu ? 'Ezarpenak' : 'Ajustes'}" title="${eu ? 'Ezarpenak' : 'Ajustes'}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>` : ''}${PERSONALIZA() ? `<button type="button" class="pm-yo pm-mio" data-a="mio" data-movil="${eu ? 'Zure pilotaria' : 'Tu pelotari'}" aria-label="${eu ? 'Zure pilotaria: pertsonalizatu eta nola zoazen' : 'Tu pelotari: personalizar y cómo vas'}" data-notr><i class="pm-cara" style="background-image:url('${figYo()}')"></i><span class="pm-quien"><span><b>${esc(quien)}</b><small class="pm-nv">${eu ? 'Maila' : 'Nivel'} ${tu.n}</small></span><small>${eu ? 'Pertsonalizatu' : 'Personalizar'}</small></span>`
-          : `<button type="button" class="pm-yo" data-a="perfil" aria-label="${eu ? 'Zure profila' : 'Tu perfil'}" data-notr>`}<span class="pm-media"><b>${media}</b><small>${eu ? 'Batez.' : 'Media'}</small></span>${PERSONALIZA() ? '' : `<span class="pm-niv"><span><b>${esc(quien)}</b><small>${eu ? 'Maila' : 'Nivel'} ${tu.n}</small></span><i><em style="width:${Math.round(100 * tu.en / Math.max(1, tu.falta))}%"></em></i></span>`}${tx ? `<span class="pm-txt">${iconSVG('txapela', 16, 'cp-txi')}<b>${tx}</b></span>` : ''}</button></span></div>
+        <span class="pm-der">${sedeHtml(o, here)}${HP_MANDO ? `<button type="button" class="pm-aj pm-mnd" data-a="mando" aria-label="${eu ? 'Mugikorra aginte' : 'Móvil como mando'}" title="${eu ? 'Mugikorra aginte' : 'Móvil como mando'}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="3.5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="15.5" cy="11.5" r="1"/><circle cx="18" cy="14" r="1"/></svg><i aria-hidden="true"></i></button>` : ''}${PILOTA ? `<button type="button" class="pm-aj" data-a="ajustes" aria-label="${eu ? 'Ezarpenak' : 'Ajustes'}" title="${eu ? 'Ezarpenak' : 'Ajustes'}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>` : ''}<button type="button" class="pm-yo pm-mio" data-a="mio" data-movil="${eu ? 'Zure pilotaria' : 'Tu pelotari'}" aria-label="${eu ? 'Zure pilotaria: pertsonalizatu eta nola zoazen' : 'Tu pelotari: personalizar y cómo vas'}" data-notr><i class="pm-cara" style="background-image:url('${figYo()}')"></i><span class="pm-quien"><span><b>${esc(quien)}</b><small class="pm-nv">${eu ? 'Maila' : 'Nivel'} ${tu.n}</small></span><small>${eu ? 'Pertsonalizatu' : 'Personalizar'}</small></span><span class="pm-media"><b>${media}</b><small>${eu ? 'Batez.' : 'Media'}</small></span>${tx ? `<span class="pm-txt">${iconSVG('txapela', 16, 'cp-txi')}<b>${tx}</b></span>` : ''}</button></span></div>
       <div class="pm-medio"><div class="pm-pane pm-jugar" data-pane="jugar">${dest}${pags}</div>
         <div class="pm-pane pm-camps" data-pane="camps" hidden><div class="pm-fila">${camps.map(camp).join('')}${(() => { recuperaPortadas(torneosGuardados(), datosPortada); const u = ultimaPortada(); return u && `<button type="button" class="pm-t pm-c pm-diario" data-a="portadas" style="--d:${0.04 * camps.length}s">${u}<span class="pm-pie"><b>${eu ? 'Zure azalak' : 'Tus portadas'}</b><span class="pm-fase">${eu ? 'Irabazitako txapelak' : 'Las txapelas que has ganado'}</span></span></button>`; })()}</div></div></div>
       <div class="pm-hora"><b>${eu ? 'Azken ordua' : 'Última hora'}</b><span class="pm-cinta"><span class="pm-rueda" style="animation-duration:${Math.max(20, Math.round(noticias.join('').length * 0.2))}s">${tira}<i aria-hidden="true">·</i><span aria-hidden="true" class="pm-copia">${tira}<i>·</i></span></span></span></div>`);
@@ -2096,7 +2055,7 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     r.addEventListener('focusin', (e) => marca(e.target.closest?.('.pm-t')));
     // (tu pelotari ha cambiado —desde aquí, desde tu perfil o desde los Ajustes—: arriba, tu cara, tu nombre y tu media)
     const alDia = () => { quien = nombreTuyo(); const im = r.querySelector('.pm-cara'), n = r.querySelector('.pm-quien b'), m = r.querySelector('.pm-media b'); if (im) im.style.backgroundImage = `url('${figYo()}')`; if (n && quien) n.textContent = quien; if (m) m.textContent = mediaDe(); };
-    if (PERSONALIZA()) document.addEventListener('hp-perfil', alDia);
+    document.addEventListener('hp-perfil', alDia);
     const fin = (a) => { removeEventListener('keydown', tecla, true); document.removeEventListener('hp-perfil', alDia); ro?.disconnect(); lgFuera(r); res(a); };
     const tecla = (e) => {
       if (pausa || ventanaEncima() !== r) return;
@@ -2126,10 +2085,10 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
       if (items.find(x => x.a === b.dataset.a)?.lock) { fin('circuito'); return; }
       // (tus portadas de «El Frontis», encima del menú: portadas.js)
       // (tu perfil, también encima: perfil.js)
-      // (tu pelotari: personalizarlo y cómo vas, las dos pantallas con las mismas pestañas; se pasa de una a otra hasta que se cierran. En Herriz Herri, solo cómo vas)
-      if (b.dataset.a === 'mio' || b.dataset.a === 'perfil') { if (pausa) return; pausa = true; let que = b.dataset.a === 'mio' ? 'tu' : null; const mio = que === 'tu';
+      // (tu pelotari: personalizarlo y cómo vas, las dos pantallas con las mismas pestañas; se pasa de una a otra hasta que se cierran)
+      if (b.dataset.a === 'mio') { if (pausa) return; pausa = true; let que = 'tu';
         const N = () => { const p = tuPelotari(); return `${eu ? 'Batez.' : 'Media'} ${mediaDe()} · ${eu ? 'Maila' : 'Nivel'} ${p.n}`; };
-        try { do que = que === 'tu' ? await personaliza({ der: pestanasTuyo('tu'), puntos: () => { quien = nombreTuyo(); return N(); } }) : await perfilPanel({ nombre: quien, pueblo: here || '', txapelas: tx, pos: EC.pos, mio, ...(que === null ? {} : { pestana: +que }) }); while (que && que !== 'jugar'); } catch (er) { console.warn('[perfil]', er); }
+        try { do que = que === 'tu' ? await personaliza({ der: pestanasTuyo('tu'), puntos: () => { quien = nombreTuyo(); return N(); } }) : await perfilPanel({ nombre: quien, pueblo: here || '', txapelas: tx, pos: EC.pos, pestana: +que }); while (que && que !== 'jugar'); } catch (er) { console.warn('[perfil]', er); }
         pausa = false; if (que === 'jugar') fin('libre'); return; }
       if (b.dataset.a === 'portadas') { pausa = true; try { await portadasPanel(); } catch (er) { console.warn('[portadas]', er); } pausa = false; return; }
       if (b.dataset.a === 'pelotaris') { pausa = true; await pelotarisPanel(T.comarca); pausa = false; return; }
@@ -2138,17 +2097,13 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     });
   });
 }
-let pmCss = false;
 // (en Herri Pilota, el juego de pelota aparte —web/pilota.js—, el menú lleva el botón de sus Ajustes: en Herrizherri están en su menú)
 // (personalizar tu pelotari, web/pilotaPelotari.js: en Herri Pilota, donde tu pelotari es uno de los nuevos. En Herriz Herri, su aspecto se elige en sus Ajustes)
-const PERSONALIZA = () => HP_APP && hayNuevos();
 const personaliza = async (o) => { try { return await (await import('../web/pilotaPelotari.js')).abrirTuPelotari(o); } catch (e) { console.warn('[tu pelotari]', e); return ''; } };
-const HP_APP = typeof window !== 'undefined' && (!!window.__PILOTA__ || new URLSearchParams(location.search).get('app') === 'pilota');
 // (y, en el ordenador, el del móvil como mando, a un toque desde el menú; con el móvil ya conectado lleva su punto verde)
-const HP_MANDO = HP_APP && typeof matchMedia === 'function' && !matchMedia('(pointer: coarse)').matches && !(typeof __AF__ !== 'undefined' && __AF__);
+const HP_MANDO = PILOTA && typeof matchMedia === 'function' && !matchMedia('(pointer: coarse)').matches && !(typeof __AF__ !== 'undefined' && __AF__);
 function cssMenuD() {
-  if (pmCss || typeof document === 'undefined') return; pmCss = true;
-  const st = document.createElement('style'); st.textContent = `
+  ponEstilo('pm-css', `
 @property --pm-a{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes pm-gira{to{--pm-a:360deg}}
 @keyframes pm-entra{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
@@ -2170,7 +2125,7 @@ function cssMenuD() {
 /* (y en vertical la barra de arriba no encoge: con dos filas, la tarjeta de «Continuar» tapaba las pestañas —auditoría, 10 dic 2026,
    a 390×844—; hasta 440 px de ancho, el frontón sin rótulo, para que quepa junto a la flecha de volver) */
 @media (orientation:portrait) and (max-width:440px){.pm-der .tq-sede>span{display:none}.pm-der .tq-sede{padding:6px 10px}}
-@media (max-width:760px) and (orientation:landscape){.pm-tab{padding:0 7px;font-size:clamp(13px,3.6vh,15px)}.pm-der .tq-sede>span{display:none}.pm-der .tq-sede{padding:6px 10px}.pm-niv{min-width:74px}}
+@media (max-width:760px) and (orientation:landscape){.pm-tab{padding:0 7px;font-size:clamp(13px,3.6vh,15px)}.pm-der .tq-sede>span{display:none}.pm-der .tq-sede{padding:6px 10px}}
 .pm-der .tq-sede{min-height:40px;padding:6px 12px}
 /* (en el móvil tumbado, sin el rótulo «Frontón»: la última pestaña, Leyendas, salía cortada) */
 @media (max-width:1000px) and (orientation:landscape){.pm-der .tq-sede>span{display:none}.pm-tabs>.pm-tab{padding-inline:8px}}
@@ -2190,11 +2145,6 @@ function cssMenuD() {
 @media (max-width:380px) and (orientation:portrait){.pm-top-bar .pm-der{gap:3px}.pm-der .tq-sede{padding-inline:4px}.pm-yo.pm-mio{gap:3px}.pm-cara{width:26px;height:26px}.pm-quien small{letter-spacing:0}.pm-yo.pm-mio .pm-media{width:38px}}
 .pm-media{width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:#6f9bff;color:#050b1f}
 .pm-media b{font:800 20px/1 var(--f-cond,'MZ Cond'),sans-serif}.pm-media small{font:700 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.04em;text-transform:uppercase}
-.pm-niv{display:flex;flex-direction:column;justify-content:center;gap:5px;padding:0 10px;min-width:86px}
-.pm-niv>span{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.pm-niv b{font:800 15px/1 var(--f-cond,'MZ Cond'),sans-serif;text-transform:uppercase;max-width:9ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pm-niv small{font:700 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ffc94d;white-space:nowrap}
-.pm-niv i{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden}.pm-niv em{display:block;height:100%;background:#ffc94d}
 .pm-txt{display:flex;align-items:center;gap:4px;padding:0 10px 0 6px;border-left:1px solid rgba(255,255,255,.12);color:#ffd166}.pm-txt b{font:800 16px/1 var(--f-cond,'MZ Cond'),sans-serif}
 .pm-medio{flex:1 1 auto;min-height:0;display:flex}
 .pm-pane{flex:1 1 auto;min-width:0;min-height:0}.pm-pane[hidden]{display:none!important}
@@ -2277,7 +2227,6 @@ function cssMenuD() {
 .pm-copia{display:flex;align-items:center}
 @media (orientation:portrait){.pm-tabs.eu>.pm-tab{letter-spacing:0;padding-inline:3px}}   /* (en euskera los nombres son más largos: sin esto, «Kondairak» salía cortada) */
 @media (orientation:portrait){.pm-top-bar{flex-wrap:wrap;row-gap:4px}.pm-top-bar .pm-tabs{order:3;flex:1 1 100%;justify-content:space-between}.pm-tab{padding:0 clamp(3px,1.2vw,8px);font-size:clamp(13px,3.8vw,16px)}.pm-der{order:2;margin-left:auto;flex:0 1 auto;justify-content:flex-end}.pm-jugar{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(clamp(250px,40vh,440px),1fr) auto;overflow-y:auto}.pm-mos{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:clamp(170px,56vw,280px)}.pm-pag{display:block}.pm-pista{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-columns:auto;grid-auto-rows:clamp(170px,56vw,280px);overflow:visible}.pm-pista>.pm-t{grid-column:auto;grid-row:auto}.pm-flecha{display:none}.pm-mos.pm-mos1{flex:none;grid-template-rows:none}}
-@media (prefers-reduced-motion:reduce){.pm-t,.pm-t.sel::before{animation:none}.pm-rueda{animation:none}.pm-pista{scroll-behavior:auto}}`;
-  document.head.appendChild(st);
+@media (prefers-reduced-motion:reduce){.pm-t,.pm-t.sel::before{animation:none}.pm-rueda{animation:none}.pm-pista{scroll-behavior:auto}}`);
 }
 

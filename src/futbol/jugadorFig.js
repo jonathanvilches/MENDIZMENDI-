@@ -16,7 +16,7 @@ const DUO_S = byId(import.meta.glob('@jugadores/duo-s/*.webp', { eager: true, qu
 const CHICA = new Set(['baztan', 'leitza', 'pirineo', 'xota', 'ilumberri', 'cantolagua', 'vianes', 'artajones', 'erriberri', 'tudelano', 'visitante', 'vecinos']);
 
 /** El nombre de la imagen del equipo del partido o del club ({ id, club, second, shirt } o el id del club) */
-export function jugadorId(t) {
+function jugadorId(t) {
   const club = typeof t === 'string' ? t : t?.club || t?.id;
   if (!club) return null;
   const sexo = CHICA.has(club) ? 'chica' : 'chico';
@@ -24,7 +24,7 @@ export function jugadorId(t) {
   return `${club}-${sexo}`;
 }
 /** El nombre de la pareja del equipo (la del club o, si va con la segunda equipación, la blanca o la azul marino) */
-export function duoId(t) {
+function duoId(t) {
   const club = typeof t === 'string' ? t : t?.club || t?.id;
   if (!club) return null;
   return t?.second ? `alternativa-${String(t.shirt).toLowerCase() === '#f4f4f2' ? 'blanca' : 'marino'}` : club;
@@ -35,7 +35,7 @@ export function jugadorDuo(t, cls = '', big = false) {
   return u ? `<img class="pf duo${cls ? ' ' + cls : ''}" src="${u}" alt="" draggable="false">` : '';
 }
 /** La imagen del jugador (o null si esta versión no la tiene) */
-export const jugadorSrc = (t) => IMG[jugadorId(t)] || null;
+const jugadorSrc = (t) => IMG[jugadorId(t)] || null;
 /** HTML del jugador, una sola imagen (class: «pf jf» y la que se pida), o '' si esta versión no lo tiene */
 export function jugadorFig(t, cls = '') {
   const u = jugadorSrc(t);

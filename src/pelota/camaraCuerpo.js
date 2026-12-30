@@ -16,12 +16,10 @@
 import { verdeDe } from '../ui/temaVerde.js';   // (el color que toca: en Herri Pilota, el verde de cada morado; ui/temaVerde.js)
 import { motorVision, rutaAR } from '../ui/camaraAR.js';
 import { isEU } from '../i18n.js';
+import { ponEstilo } from '../ui/estilo.js';
 
 const T = (es, eu) => (isEU() ? eu : es);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-// la velocidad de la mano para que cuente como golpe, en anchos de hombros por segundo (un brazo que se mueve tranquilo va
-// a 1 o 2; un golpe de verdad, a 5 o más)
-const V_MIN = 3.4;
 // lo deprisa que golpea de normal quien juega, de primeras (anchos de hombros por segundo): luego se mide con sus golpes.
 // (Más bajo y con los umbrales del golpe algo más bajos desde el 20 de noviembre: «que haya muchísima más sensibilidad»)
 const TIPICO = 5.5;
@@ -66,7 +64,6 @@ const CSS = `
 .pcam.cal .pcam-msg{display:none}
 @media (max-height:480px){.pcam:not(.oculta) .pcam-v{width:clamp(130px,24vw,220px)}.pcam-msg{font-size:11px}}
 `;
-let cssPuesto = false;
 
 // cada mano: dónde está (suavizado), a qué velocidad va, cuánto está armada y cuándo golpeó por última vez
 const mano = () => ({ x: 0, y: 0, vx: 0, vy: 0, v: 0, wind: 0, windMax: 0, ok: false, ult: -9, tU: 0, rastro: [] });
@@ -83,7 +80,7 @@ export class CamaraCuerpo {
     this.picos = []; this.post = []; this.oculta = false; this.desde = null; this.trote = 0; this.bote = []; this.yLento = null;
     this.M = { 15: mano(), 16: mano() };
     this.sw = 0; this.cx = 0; this.x0 = null; this.cal = []; this.tVisto = -9; this.tPrev = 0; this.lms = null; this.vw = 640; this.vh = 480;
-    if (!cssPuesto) { cssPuesto = true; const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
+    ponEstilo('cam-css', CSS);
     // (la ventana: tu imagen y tu esqueleto, solo para colocarte; en cuanto te ve y te ha medido, se quita del todo y vuelve
     // si deja de verte. Queda solo, un momento, el nombre del golpe. El vídeo sigue en la página, diminuto y casi
     // transparente: escondido del todo, algunos navegadores dejan de darle imágenes nuevas)
@@ -167,7 +164,7 @@ export class CamaraCuerpo {
       this.video.srcObject = this.stream; await this.video.play().catch(() => { });
       this.di(T('Preparando…', 'Prestatzen…'));
       // (el detector, en un trabajador aparte: así el partido no va a trompicones; si el navegador no puede, aquí mismo)
-      if (window.__camaraSinTrabajador || !(await this.trabajador())) { this.pl = await detector(); if (this.parado) { this.pl.close(); return; } }   // (__camaraSinTrabajador: para comparar en las pruebas)
+      if (!(await this.trabajador())) { this.pl = await detector(); if (this.parado) { this.pl.close(); return; } }
       if (this.parado) return;
       this.listo = true; this.di(T('Ponte delante: que se te vea de cintura para arriba', 'Jarri aurrean, gerritik gora ikusteko moduan'));
       this.bucle();
@@ -492,7 +489,7 @@ export class CamaraCuerpo {
     // el golpe, por lo deprisa que va respecto a tus golpes de siempre (typ): mucho más rápido, cortada (de arriba abajo,
     // algo menos ya vale); un golpe entero mucho más lento, o que acaba hacia arriba, largo; la mano baja y con poco
     // recorrido, o encogido, dejada
-    const typ = this.tipico(), sube = (G.r0.ry - minRy) / sw, bajaM = (maxRy - G.r0.ry) / sw, arriba = -minRy / sw, seguro = !pred || peso >= 0.6;
+    const sube = (G.r0.ry - minRy) / sw, bajaM = (maxRy - G.r0.ry) / sw, arriba = -minRy / sw, seguro = !pred || peso >= 0.6;
     // la cortada, por la forma: el brazo que baja de arriba abajo (la mano baja claramente, más de lo que sube, empezando a
     // la altura del pecho o más arriba); o un golpe muchísimo más rápido de lo tuyo que no sube. Antes bastaba con ir algo
     // más deprisa que de costumbre, y golpe y cortada salían casi al azar

@@ -1,17 +1,12 @@
-// Qué pelotaris salen en los partidos: los de siempre (el pelotari de Meshy, de la familia del explorador, con su
-// versión de chica en actors/chicas.js) o los nuevos (17 de noviembre de 2026: un chico y una chica de 19-20 años con el
-// estilo de las ilustraciones de las portadas de los campeonatos; entrega/pelotaris-nuevos). El autor quiere mantener
-// los dos y que cada jugador elija («mantener todos los personajes pelotaris y que el usuario pueda elegir entre el
-// antiguo, el que es como el explorador, y estos nuevos»). Se elegía en Ajustes, hasta que en Herri Pilota fueron todos los nuevos —13 dic 2026—, y vale para todos los
-// pelotaris del partido, el tuyo y los rivales, para que la cancha no mezcle los dos estilos.
+// Los pelotaris de Herri Pilota: hechos en Meshy, chicos y chicas de 19-20 años con el estilo de las portadas de los campeonatos
+// (entrega/pelotaris-nuevos). Aquí se decide con qué modelo y con qué figura sale cada uno, en la cancha, en las cartas y en las fotos.
 //
 // Cada pelotari nuevo va en dos archivos, uno por color de camiseta, como pelotari.glb y pelotari_rojo.glb: el chico de
 // azul (pelotari_nuevo) y de colorado (pelotari_nuevo_rojo), y cada chica de colorado (pelotari_nueva) y de azul
 // (pelotari_nueva_azul). Hay más de una chica, con otra cara y otro peinado (el autor: «al chico le puedes cambiar el
 // pelo, el color, y no pasa nada, pero para la chica otro tipo de pelo también estaría bien»): cada pelotari del juego
-// sale siempre con la misma, según su nombre. Mientras falte el archivo, sale el de siempre; sin ninguno nuevo, el
-// ajuste ni se ve.
-import { PILOTA } from '../web/pilota.js';
+// sale siempre con la misma, según su nombre.
+import { PILOTA } from '../util/clave.js';
 import { pelotariGirl, tuAspectoId, aspectoDe, esTuNombre } from '../ui/pelotariFig.js';
 import { fold } from '../util/text.js';
 import { estrellaDe } from '../data/estrellas.js';
@@ -51,42 +46,19 @@ const par = (k) => ({ azul: 'pelotari_nuevo' + (k ? '_' + k : ''), rojo: 'pelota
 export const NUEVOS = { chico: ['', 'chico1', 'chico2', 'chico3', 'chico4', 'chico5', 'chico6', 'chico7', 'chico8', 'chico9', 'chico10', 'chico11'].map(par), chica: ['chica1', 'chica2', 'chica3', 'chica4', 'chica5', 'chica6', 'chica7', 'chica8', 'chica9', 'chica10', 'chica11'].map(par) };
 // (los que hay en la carpeta de los personajes de Meshy; solo los nombres: no se carga nada hasta el partido)
 const HAY = new Set(Object.keys(import.meta.glob('@meshy-full/pelotari_nuev*.glb')).map(p => p.split('/').pop().replace('.glb', '')));
-/** ¿Está ya alguno de los pelotaris nuevos en el juego? */
-// (18 de noviembre de 2026, el autor: «los otros pelotaris del otro chat están parados»; mandan los de siempre, uno por
-// nombre: pelota/aspectos.js. El ajuste no se ofrece y nadie sale con los nuevos; sus archivos siguen ahí. PARADOS a
-// false los vuelve a ofrecer)
-const PARADOS = false;   // (10 dic 2026, noche: la chica nueva ya juega, con el cuerpo y los movimientos del de rizos)
-// (para verlo antes de encenderlo: con «?nuevos=1» en la dirección salen los nuevos, sin tocar el ajuste de nadie)
-const PRUEBA = (() => { try { return /[?&]nuevos=1\b/.test(location.search); } catch (e) { return false; } })();
-// (2 dic 2026: el chico nuevo vuelve, a prueba, con su cuerpo y sus golpes nuevos; el autor: «que se pueda elegir al nuevo
-// pelotari para ver cómo juega». Se encendía en «Elige tu pelotari» o en Ajustes. Las chicas nuevas
-// siguen paradas: con los nuevos, en su lugar sale también el chico nuevo; modeloNuevo)
-// (2 dic 2026, el autor: «Quiero que en HERRIZHERRI se juegue con los pelotaris estilo explorador y que en HERRI PILOTA con
-// los nuevos jugadores… Ya crearemos los nuevos pelotaris y espectadores y botilleros». En Herriz Herri, siempre los de
-// siempre. En Herri Pilota, el juego de pelota aparte (web/pilota.js), los nuevos —de momento el chico, de azul y de
-// colorado, también en lugar de las chicas—; y, para distinguirlos («Pónme los pelotaris nuevos para elegir como prueba…
-// para distinguirlos»), en «Elige tu pelotari» el nuevo tuvo sus propias cartas, marcadas «Prueba», hasta el 28 dic 2026, cuando los 22 de la
-// plantilla ya eran nuevos y el autor las quitó. Con «?nuevos=1», los nuevos también en Herriz Herri, para probar)
+/** ¿Se juega con los pelotaris nuevos? En Herri Pilota, siempre; en Herriz Herri, los de la familia del explorador (el autor, 2 dic 2026: «Quiero que en HERRIZHERRI se
+ *  juegue con los pelotaris estilo explorador y que en HERRI PILOTA con los nuevos jugadores») */
 export const hayNuevos = () => PILOTA && HAY.has('pelotari_nuevo');
 /** Con qué cara sale un pelotari en la cancha (tuyo: si es el que juegas tú). Dos nombres distintos pueden llevar la misma —un pelotari
  *  estrella y el de la plantilla en que se basa, o tu aspecto y el suyo—: con esto, nadie sale repetido en un partido ni en una foto.
  *  El autor, 22 dic 2026: «cuidado con el parejas, que se repite el jugador y está mal» */
 export const caraDe = (nombre, tuyo = false) => eligeNuevo('azul', !tuyo && !!nombre && pelotariGirl(nombre), tuyo && !esTuNombre(nombre) && !tieneModeloNuevo(nombre) ? '' : nombre, tuyo) || String(nombre || '');
-/** El estilo de los partidos: 'nuevo' o 'clasico' (el de siempre; también si los nuevos aún no están) */
-export const estiloElegido = () => {
-  if (!HAY.has('pelotari_nuevo')) return 'clasico'; if (PRUEBA) return 'nuevo'; if (!PILOTA) return 'clasico';
-  // (13 dic 2026: en Herri Pilota, siempre los nuevos. Antes valía lo guardado, y «Elige tu pelotari» guardaba «clásico» al jugar
-  // con una carta sin modelo nuevo —una leyenda, una estrella—: desde entonces, la colección, la ficha y los partidos volvían a las
-  // ilustraciones de antes —el autor, con la ficha de Uxue de Etxalar, que salía con la antigua—. Ya tienen modelo nuevo los 22 de
-  // la plantilla, y los demás toman el suyo por su nombre)
-  return 'nuevo';
-};
 // (tu camiseta, la azul; el rival, la roja: game/fronton.js. La roja solo se elegía con una de las dos cartas de prueba, que ya no están)
 export const colorNuevo = () => 'azul';
 /** El modelo nuevo de un pelotari con esa camiseta ('azul' o 'rojo'), chico o chica, y su nombre (cada uno, siempre el
  *  mismo de los que haya); null si toca el de siempre */
 export function modeloNuevo(color, chica = false, nombre = '', tuyo = false) {
-  if (estiloElegido() !== 'nuevo') return null;
+  if (!hayNuevos()) return null;
   return eligeNuevo(color, chica, nombre, tuyo);
 }
 // (cuál de los nuevos: el tuyo, siempre el primero —el de tu carta, el que conoces—; los demás, entre los otros, cada uno siempre el
@@ -96,7 +68,7 @@ const clave = (n) => String(n || '').split(',')[0].trim().toLowerCase().replace(
 // nuevos… hay que crear imágenes nuevas para ellas, para ellos»; «súbelos a pelotaris para que se puedan elegir»—. Hechos con el cuerpo
 // del de rizos y su propia cabeza, tools/pelotari-cabeza.mjs. Por el nombre tal cual de la plantilla —no el que se le parece—: con ese
 // nombre, de rival o elegido en «Elige tu pelotari», sale con el suyo y su carta lleva su figura)
-export const DE_PLANTILLA = { ane: 'pelotari_nuevo_chica1', inaki: 'pelotari_nuevo_chico1', maialen: 'pelotari_nuevo_chica2', inigo: 'pelotari_nuevo_chico2', unai: 'pelotari_nuevo_chico3', oihana: 'pelotari_nuevo_chica3', garazi: 'pelotari_nuevo_chica4',
+const DE_PLANTILLA = { ane: 'pelotari_nuevo_chica1', inaki: 'pelotari_nuevo_chico1', maialen: 'pelotari_nuevo_chica2', inigo: 'pelotari_nuevo_chico2', unai: 'pelotari_nuevo_chico3', oihana: 'pelotari_nuevo_chica3', garazi: 'pelotari_nuevo_chica4',
   ander: 'pelotari_nuevo_chico4', mikel: 'pelotari_nuevo_chico5', aitor: 'pelotari_nuevo_chico6', xabier: 'pelotari_nuevo_chico7', amaia: 'pelotari_nuevo_chica5', irati: 'pelotari_nuevo_chica6',
   jokin: 'pelotari_nuevo_chico8', nahia: 'pelotari_nuevo_chica9', miren: 'pelotari_nuevo_chica10',
   // (12 dic 2026, noche: los seis que faltaban; con ellos, los 22 de la plantilla tienen ya su modelo nuevo)
@@ -132,10 +104,6 @@ function eligeNuevo(color, chica = false, nombre = '', tuyo = false) {
   if (prestada && !tuyo && clave(nombre) === prestada.n) { const m = modeloDeId(prestada.aspecto, color); if (m) return m; }
   if (tuyo && (!nombre || esTuNombre(nombre))) { const m = modeloDeId(tuAspectoId(), color); if (m) return m; }
   else { const m = nombre && modeloDe(nombre, color); if (m) return m; }
-  // (las chicas nuevas siguen paradas: con «En prueba», si te toca una chica o el rival es chica, sale también el chico nuevo,
-  // para que el partido sea entero entre los dos pelotaris nuevos, de azul y de colorado. El autor, 2 dic 2026: «añades dos
-  // jugadores en rojo y en azul para jugar un partido completo con dos jugadores nuevos»)
-  if (chica && PARADOS && !PRUEBA) chica = false;
   const c = color === 'rojo' ? 'rojo' : 'azul', hay = NUEVOS[chica ? 'chica' : 'chico'].filter(v => HAY.has(v[c]));
   if (!hay.length) return null;
   if (tuyo || hay.length === 1) return hay[0][c];

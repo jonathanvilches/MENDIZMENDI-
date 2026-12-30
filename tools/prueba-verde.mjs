@@ -101,10 +101,10 @@ try {
     if (await p.evaluate(() => { const L = [...document.querySelectorAll('.lg-root:not(.out)')]; return !!L.length && !L.at(-1).querySelector('.pm-pant'); })) { await p.keyboard.press('Escape'); await p.waitForTimeout(900); } }
   // (LO QUE CUELGA DEL MENÚ: tu perfil, El Circuito, tus pelotaris, el entreno, un reto y un campeonato con su cuadro. Cada uno se abre desde el menú
   // recién cargado y se mira lo que sale; el que no se abra es un fallo de la prueba, que se dice)
-  const CUELGA = [['dos', '[data-a="dos"]'], ['perfil', '[data-a="perfil"]'], ['circuito', '[data-a="circuito"]'], ['pelotaris', '[data-a="pelotaris"]'], ['entreno', '[data-a="entrenar"]'], ['retos', '[data-a="retos"]'], ['campeonato', '.pm-camps .pm-c:not(.pm-diario):not(.lock)']];
+  const CUELGA = [['dos', '[data-a="dos"]'], ['perfil', '[data-a="mio"]'], ['circuito', '[data-a="circuito"]'], ['pelotaris', '[data-a="pelotaris"]'], ['entreno', '[data-a="entrenar"]'], ['retos', '[data-a="retos"]'], ['campeonato', '.pm-camps .pm-c:not(.pm-diario):not(.lock)']];
   for (const [nom, sel] of CUELGA) { await menu(true); if (nom === 'campeonato') { await q('.pm-pant [data-tab="camps"]'); await p.waitForTimeout(500); }
     const antes = await p.evaluate(() => document.body.innerText.length + ':' + document.querySelectorAll('body *').length);
-    if (!(await q('.pm-pant ' + sel))) { console.log(`3-${nom}: no está en el menú (${sel})`); continue; } await p.waitForTimeout(1800);
+    if (!(await q('.pm-pant ' + sel))) { M(`3-${nom}: no está en el menú (${sel})`); continue; } await p.waitForTimeout(1800);
     if (antes === await p.evaluate(() => document.body.innerText.length + ':' + document.querySelectorAll('body *').length)) console.log(`3-${nom}: al tocarlo no ha cambiado nada`);
     await para(`3-${nom}`);
     // (el campeonato: de su portada, al cuadro)

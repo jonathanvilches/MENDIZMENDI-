@@ -14,7 +14,7 @@ import { CARAS } from '../data/carasPelotaris.js';
 // cuello y la camiseta. Un pelo muy alto abre el círculo lo justo, CABE)
 const LADO = 0.292, AIRE = 0.1, CABE = 0.76;   // (el diámetro del aro, en alturas de la figura; el aire de arriba y lo que ocupa como mucho la cabeza, del pelo a la barbilla, en diámetros)
 /** En una figura (rgba, ancho, alto): { x, y, d }, el centro y el diámetro del círculo que la encuadra, en píxeles; null si no se ve la cabeza */
-export function mideCara(px, W, H) {
+function mideCara(px, W, H) {
   const lleno = (x, y) => px[(y * W + x) * 4 + 3] > 128;
   // (los tramos seguidos de una fila: la coleta suelta es un tramo, y el cuello, otro)
   const tramos = (y) => { const T = []; let a = -1; for (let x = 0; x <= W; x++) { const si = x < W && lleno(x, y); if (si && a < 0) a = x; else if (!si && a >= 0) { T.push([a, x - 1]); a = -1; } } return T; };
@@ -34,7 +34,7 @@ export function mideCara(px, W, H) {
 }
 /** En un busto con el fondo transparente (rgba, ancho, alto): { x, alto, h }, el centro de la cara, la coronilla —o la txapela— y lo que mide la cabeza hasta la
  *  barbilla, en píxeles. La barbilla, donde la silueta es más estrecha entre la cabeza y los hombros */
-export function mideBusto(px, W, H) {
+function mideBusto(px, W, H) {
   const lleno = (x, y) => px[(y * W + x) * 4 + 3] > 128, fila = (y) => { let a = -1, b = -1; for (let x = 0; x < W; x++) if (lleno(x, y)) { if (a < 0) a = x; b = x; } return a < 0 ? null : [a, b]; };
   let alto = -1; const F = []; for (let y = 0; y < H; y++) { const r = fila(y); F.push(r); if (alto < 0 && r && r[1] - r[0] > W * 0.05) alto = y; } if (alto < 0) return null;
   const w = (y) => F[y] ? F[y][1] - F[y][0] : 0; let ancha = alto; for (let y = alto; y < alto + H * 0.4 && y < H; y++) if (w(y) > w(ancha)) ancha = y;
@@ -45,7 +45,7 @@ export function mideBusto(px, W, H) {
 }
 const HECHAS = new Map();
 /** El círculo de una figura por el nombre de su archivo, medido de antemano (data/carasPelotaris.js); null si no está en la tabla */
-export const caraDeArchivo = (url) => CARAS[/figura-pelotari-(?:nuevo|chic[oa]\d+)(?:-rojo)?(?=[-.])/.exec(String(url).split('/').pop() || '')?.[0]] || null;
+const caraDeArchivo = (url) => CARAS[/figura-pelotari-(?:nuevo|chic[oa]\d+)(?:-rojo)?(?=[-.])/.exec(String(url).split('/').pop() || '')?.[0]] || null;
 /** El estilo de la imagen de esa figura dentro de su círculo, sin esperar a que cargue (todas las figuras son de 2 × 3); '' si no está en la tabla */
 export const estiloCara = (url) => { const t = caraDeArchivo(url); return t ? `position:absolute;max-width:none;width:${(200 / 3 / t[2]).toFixed(1)}%;height:auto;left:${(50 - t[0] / t[2] * 100).toFixed(1)}%;top:${(50 - t[1] / t[2] * 100).toFixed(1)}%` : ''; };
 /** Encaja la figura de un aro (img, dentro de su círculo) en cuanto está cargada: por la tabla y, si no está en ella —una leyenda—, midiéndola aquí */

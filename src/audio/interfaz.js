@@ -18,7 +18,7 @@ const NO = '.pel-btns, .pel-stick, .fb-btns, .fb-stick, .fb-joy';
 const BOTON = 'button, [role="button"], [role="tab"], [role="switch"], [role="radio"]';
 
 /** Las frases para grabar de estas pantallas (clave → cuándo suena y qué dice), las mismas del guion de grabación. */
-export const VOZ_INTERFAZ = {
+const VOZ_INTERFAZ = {
   granfinal: { cuando: 'Al empezar la Gran final, con «GRAN FINAL» en pantalla', es: ['¡Gran final! Hoy se juega la txapela.', '¡Llega la gran final! Los dos mejores, frente a frente.'], eu: ['Finala handia! Gaur txapela jokatzen da.', 'Iritsi da finala! Bi onenak, aurrez aurre.'] },
   sorteo: { cuando: 'Al salir el sorteo del saque', es: ['Vamos con el sorteo: ¿quién saca primero?', 'Se sortea el saque.'], eu: ['Goazen zozketara: nork aterako du lehenik?', 'Sakea zozketatzen da.'] },
   txapela: { cuando: 'Al ganar un campeonato (la txapela)', es: ['¡Txapeldun! ¡La txapela es tuya!', '¡Campeón! ¡Qué campeonato!'], eu: ['Txapeldun! Txapela zurea da!', 'Txapeldun! Hau txapelketa!'] },

@@ -35,7 +35,7 @@ const CALIZA = C('#ffffff'), HONDO = C('#8e8478'), TIERRA_ARRIBA = C('#7a5c42');
 // (el cielo: azul intenso arriba y claro junto al horizonte, como en las imágenes del autor)
 // (14 de noviembre de 2026, el autor: «el color del cielo sigue estando como nublado, muy claro; que sea más oscuro, más
 // azul, más vivo». Un azul hondo arriba, vivo enseguida, y el horizonte también azul, no blanquecino)
-export const CIELO_ARRIBA = C('#0a4cc2'), CIELO_MEDIO = C('#1d7ce8'), CIELO_HORIZONTE = C('#5cb0f4');
+const CIELO_ARRIBA = C('#0a4cc2'), CIELO_MEDIO = C('#1d7ce8'), CIELO_HORIZONTE = C('#5cb0f4');
 const LUZ = new THREE.Vector3(-0.6, 0.35, 0.72).normalize();   // (de la izquierda, por delante y algo alta, con contraste)
 
 /** Las texturas de la isla, una vez por mapa: fotos de roca de verdad, repetibles, con su relieve (mapa de normales), de

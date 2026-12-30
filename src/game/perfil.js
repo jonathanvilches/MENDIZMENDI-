@@ -15,12 +15,13 @@ import { ptCabecera, cssPantalla } from '../ui/pantalla.js';
 import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
 import { isEU } from '../i18n.js';
 import { diaEscrito } from '../util/dia.js';
+import { ponEstilo } from '../ui/estilo.js';
 
-const T = { es: { atras: 'Volver', kicker: 'Herri Pilota', titulo: 'Tu perfil', mio: 'Tu pelotari', pers: 'Personalizar', pest: ['Cómo vas', 'Golpes', 'Partidos', 'Forma'], nivel: 'Nivel', media: 'Media', ganados: 'Ganados', de: (g, p) => `${g} de ${p}`, partidos: 'Partidos', racha: 'Mejor racha', txapelas: 'Txapelas', puesto: 'Escalafón',
+const T = { es: { atras: 'Volver', kicker: 'Herri Pilota', titulo: 'Tu pelotari', pers: 'Personalizar', pest: ['Cómo vas', 'Golpes', 'Partidos', 'Forma'], nivel: 'Nivel', media: 'Media', ganados: 'Ganados', de: (g, p) => `${g} de ${p}`, partidos: 'Partidos', racha: 'Mejor racha', txapelas: 'Txapelas', puesto: 'Escalafón',
     q: { fuerza: 'Potencia', velocidad: 'Velocidad', agilidad: 'Manos', precision: 'Precisión' }, golpes: 'Tantos por golpe', marcas: 'Tus marcas', g: { saque: 'Saque', volea: 'De aire', dejada: 'Dejada', cortada: 'Cortada', gancho: 'Gancho', dosparedes: 'Dos paredes' },
     m: { largo: ['Tanto más largo', 'golpes'], seguidos: ['Tantos seguidos', ''], remonta: ['Mayor remontada', 'tantos'], super: ['Súper golpes', ''] }, sin: 'Juega tu primer partido y aquí verás cómo vas', sinG: 'Aquí verás con qué golpes haces los tantos', sinP: 'Aquí saldrán tus partidos, del último al primero', contra: 'contra', rey: 'El rey de la pista', comp: 'Compartir', dato: (g, p) => `${g} ${g === 1 ? 'victoria' : 'victorias'} en ${p} ${p === 1 ? 'partido' : 'partidos'}`, hoy: 'Hoy', ayer: 'Ayer',
     f: { manos: 'Tus manos', dcha: 'Derecha', izq: 'Izquierda', forma: 'Forma', tacos: 'Tacos', taco: ['Finos', 'Normales', 'Gruesos'], como: ['Como nueva', 'Bien', 'Cargada', 'Te duele', 'Muy mal'], jor: (t) => `Jornada ${t.jornada} de ${t.de}`, temp: (n) => `Temporada ${n}`, descansa: 'Descansar una jornada', nota: { duele: 'Con la mano así pegas más flojo y afinas menos. Descansa una jornada.', seg: 'Llevas muchos partidos seguidos: un descanso te vendrá bien.', bien: 'Estás para jugar.' } } },
-  eu: { atras: 'Itzuli', kicker: 'Herri Pilota', titulo: 'Zure profila', mio: 'Zure pilotaria', pers: 'Pertsonalizatu', pest: ['Nola zoazen', 'Kolpeak', 'Partidak', 'Sasoia'], nivel: 'Maila', media: 'Batez.', ganados: 'Irabaziak', de: (g, p) => `${p}tik ${g}`, partidos: 'Partidak', racha: 'Bolada onena', txapelas: 'Txapelak', puesto: 'Sailkapena',
+  eu: { atras: 'Itzuli', kicker: 'Herri Pilota', titulo: 'Zure pilotaria', pers: 'Pertsonalizatu', pest: ['Nola zoazen', 'Kolpeak', 'Partidak', 'Sasoia'], nivel: 'Maila', media: 'Batez.', ganados: 'Irabaziak', de: (g, p) => `${p}tik ${g}`, partidos: 'Partidak', racha: 'Bolada onena', txapelas: 'Txapelak', puesto: 'Sailkapena',
     q: { fuerza: 'Indarra', velocidad: 'Abiadura', agilidad: 'Eskuak', precision: 'Zehaztasuna' }, golpes: 'Tantoak kolpeka', marcas: 'Zure markak', g: { saque: 'Sakea', volea: 'Airetik', dejada: 'Dejada', cortada: 'Cortada', gancho: 'Gantxoa', dosparedes: 'Bi paretara' },
     m: { largo: ['Tanto luzeena', 'kolpe'], seguidos: ['Tanto jarraian', ''], remonta: ['Itzulirik handiena', 'tanto'], super: ['Super kolpeak', ''] }, sin: 'Jokatu lehen partida eta hemen ikusiko duzu nola zoazen', sinG: 'Hemen ikusiko duzu zein kolperekin egiten dituzun tantoak', sinP: 'Hemen agertuko dira zure partidak', contra: '–', rey: 'Pistako erregea', comp: 'Partekatu', dato: (g, p) => `${p} partidatik ${g} irabazita`, hoy: 'Gaur', ayer: 'Atzo',
     f: { manos: 'Zure eskuak', dcha: 'Eskuina', izq: 'Ezkerra', forma: 'Sasoia', tacos: 'Takoak', taco: ['Finak', 'Normalak', 'Lodiak'], como: ['Berri-berria', 'Ondo', 'Kargatuta', 'Min ematen du', 'Oso gaizki'], jor: (t) => `${t.jornada}. jardunaldia, ${t.de}tik`, temp: (n) => `${n}. denboraldia`, descansa: 'Jardunaldi batez atseden hartu', nota: { duele: 'Eskua horrela, ahulago jotzen duzu. Hartu atseden jardunaldi batez.', seg: 'Partida asko daramatzazu jarraian: atsedenak on egingo dizu.', bien: 'Jokatzeko prest zaude.' } } } };
@@ -72,16 +73,16 @@ const CSS = `
   .pf-tmp b{font-size:clamp(36px,3vw,54px)}.pf-tmp span{font-size:clamp(19px,1.5vw,27px)}.pf-des p{font-size:clamp(19px,1.55vw,27px)}.pf-des .lg-btn{min-height:58px;font-size:clamp(19px,1.5vw,26px)}}
 @media (prefers-reduced-motion:reduce){.pf-bar em{animation:none}}
 `;
-const cssPf = () => { if (document.getElementById('pf-css')) return; const st = document.createElement('style'); st.id = 'pf-css'; st.textContent = CSS; document.head.appendChild(st); };
+const cssPf = () => ponEstilo('pf-css', CSS);
 let pest = 0;   // (la pestaña abierta: al volver a entrar, la misma)
 
 /** Las pestañas de tu pelotari, iguales en sus dos pantallas: «Personalizar» (web/pilotaPelotari.js) y las tres de tu perfil. on: la que se ve, 'tu' o 0, 1, 2 */
-export const pestanasTuyo = (on = 'tu', conPersonalizar = true) => { cssPantalla(); cssMisiones(); cssPf(); const t = T[isEU() ? 'eu' : 'es'], b = (k, n) => `<button type="button" class="ms-tab${k === on ? ' on' : ''}" data-pf="${k}" role="tab" aria-selected="${k === on}">${n}</button>`;
-  return `<nav class="ms-tabs pf-tabs" role="tablist">${conPersonalizar ? b('tu', t.pers) : ''}${t.pest.map((n, i) => b(i, n)).join('')}</nav>`; };
+export const pestanasTuyo = (on = 'tu') => { cssPantalla(); cssMisiones(); cssPf(); const t = T[isEU() ? 'eu' : 'es'], b = (k, n) => `<button type="button" class="ms-tab${k === on ? ' on' : ''}" data-pf="${k}" role="tab" aria-selected="${k === on}">${n}</button>`;
+  return `<nav class="ms-tabs pf-tabs" role="tablist">${b('tu', t.pers)}${t.pest.map((n, i) => b(i, n)).join('')}</nav>`; };
 
-/** Tu perfil, encima del menú. nombre; pueblo: con los dos se saca tu media, como en el menú (para que sea la misma); txapelas; pos: tu puesto en el escalafón; mio: con la pestaña de
- *  personalizarlo, que se devuelve como 'tu' y la abre quien llama (torneo.js, miPelotari); pestana: la que se abre. Devuelve también 'jugar', o '' al cerrar */
-export function perfilPanel({ nombre = '', pueblo = '', txapelas = 0, pos = 0, mio = false, pestana = pest } = {}) {
+/** Tu perfil, encima del menú. nombre; pueblo: con los dos se saca tu media, como en el menú (para que sea la misma); txapelas; pos: tu puesto en el escalafón; pestana: la que se
+ *  abre. La de «Personalizar» se devuelve como 'tu' y la abre quien llama (torneo.js); devuelve también 'jugar', o '' al cerrar */
+export function perfilPanel({ nombre = '', pueblo = '', txapelas = 0, pos = 0, pestana = pest } = {}) {
   const semilla = `${nombre || ''} ${pueblo || ''}`;
   cssPantalla(); cssMisiones(); cssPf(); const eu = isEU(), t = T[eu ? 'eu' : 'es'], P = tuPelotari(), Q = tusCualidades(), C = cuentas(), H = historial(), color = colorNuevo();
   const R = pelotariRating(Q, semilla, 0), media = R.ovr, de99 = { fuerza: R.pot, velocidad: R.vel, agilidad: R.man, precision: R.pre }, pct = P.partidos ? Math.round(100 * P.ganados / P.partidos) : 0, quien = nombre && nombre !== 'Tú' ? nombre : eu ? 'Zu' : 'Tú';
@@ -99,7 +100,7 @@ export function perfilPanel({ nombre = '', pueblo = '', txapelas = 0, pos = 0, m
     return `<div class="pf-tmp"><b>${F.temp(E.temporada)} · ${E.tramo[eu ? 'eu' : 'es']}</b><span>${F.jor(E)}</span></div><h3 class="pf-h">${F.manos}</h3><div class="pf-bar pf-man">${mano(F.dcha, E.dcha)}${mano(F.izq, E.izq)}<div><span>${F.forma}</span><b>${Math.round(E.forma * 100)}</b><i><em style="width:${Math.round(E.forma * 100)}%"></em></i></div><div class="pf-taco"><span>${F.tacos}</span><b>${F.taco[E.taco]}</b></div></div>
       <div class="pf-des"><p>${F.nota[E.duele ? 'duele' : E.seguidos > 5 ? 'seg' : 'bien']}</p>${Math.max(E.dcha, E.izq) >= 0.05 || E.seguidos > 5 ? `<button type="button" class="lg-btn" data-a="descansa">${F.descansa}</button>` : ''}</div>`; };
   return new Promise(res => {
-    const r = lgPanel(`${ptCabecera({ a: 'exit', atras: t.atras, kicker: '', titulo: mio ? t.mio : t.titulo, der: pestanasTuyo(pestana, mio) })}
+    const r = lgPanel(`${ptCabecera({ a: 'exit', atras: t.atras, kicker: '', titulo: t.titulo, der: pestanasTuyo(pestana) })}
       <div class="pt-medio" data-notr><div class="pf-c"><div class="pf-yo"><span class="pf-fig"><img src="${esc(pelotariSrc(nombre, color))}" alt="" draggable="false"></span>
         <div class="pf-nom"><b>${esc(quien)}</b><span><b>${media}</b><small>${t.media}</small></span></div><div class="pf-niv">${t.nivel} ${P.n}<i><em style="width:${Math.round(100 * P.en / Math.max(1, P.falta))}%"></em></i></div><div class="pf-bts">${P.partidos && sePuede() ? `<button type="button" class="lg-btn" data-comp disabled>${t.comp}</button>` : ''}</div></div>
         <div style="min-height:0;min-width:0"><div class="pf-pane" data-p="0">${vas}</div><div class="pf-pane" data-p="1">${golpes}</div><div class="pf-pane" data-p="2">${partidos}</div><div class="pf-pane" data-p="3">${forma()}</div></div></div></div>`);

@@ -66,7 +66,6 @@
   border-radius: 7px;
   background: radial-gradient(120% 70% at 0% 0%, color-mix(in srgb, var(--acc) 26%, transparent), transparent 62%), radial-gradient(90% 60% at 100% 100%, color-mix(in srgb, var(--acc) 14%, transparent), transparent 70%), linear-gradient(165deg, #2b0f60, #12052a 75%); }
 .sport:hover { box-shadow: none; }   /* (sin borde del color de su deporte: neon.css) */
-.sp-cover, .sp-bar { border-radius: var(--r); }
 
 
 /* ================= La carta: una sola tarjeta para todo el menú (noviembre de 2026) =================

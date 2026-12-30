@@ -106,3 +106,4 @@ antes ya va dentro.
 - (publicación 250) Polvo al botar la pelota, rayos de sol por los ventanales y nubes con volumen.
 - (publicación 251) Alrededor del frontón, mucho más vivo: árboles que se mecen, montes con bosque, casas con relieve y el cielo de cada comarca.
 - (publicación 251) Pájaros en el frontis y en la plaza, que echan a volar cuando se celebra un tanto.
+- (publicación 252) El juego se abre antes: baja bastante menos al empezar.

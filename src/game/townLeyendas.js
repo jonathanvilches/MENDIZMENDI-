@@ -8,13 +8,13 @@ import { MYTHS } from '../actors/outfits.js';
 import { PLACES, PONDS, plazaMask } from '../world/layout.js';
 import * as THREE from 'three';
 import { TOWN } from '../world/townBuilder.js';
-import { clamp } from '../util/math.js';
 import { makeAura, makeClue } from './legendFx.js';
 import { terrainHeight, groundHeight } from '../world/heightfield.js';
 import { COSTUMES } from '../actors/minifig.js';
 import { addCard, saveProfile } from './profile.js';
 import { QUALITY } from '../util/quality.js';
 import { removeMover, isFree } from '../world/colliders.js';
+import { ponEstilo } from '../ui/estilo.js';
 
 // el final de los momotxorros (manadaMomotxorros): un tinte rojo suave de la luz que ya hay, no una noche roja
 const ROJO_MANADA = new THREE.Color('#ff3a1c');
@@ -310,7 +310,7 @@ export class PuebloLeyendas {
       a.sitio = sitios[i]; a.fase = -sitios[i].d * 0.45; a.giro = (this.rnd() - 0.5) * 3; a.baile = 1 + this.rnd() * 5;
       gente.push(a);
     }
-    if (!document.getElementById('manada-css')) { const st = document.createElement('style'); st.id = 'manada-css'; st.textContent = MANADA_CSS; document.head.appendChild(st); }
+    ponEstilo('manada-css', MANADA_CSS);
     const velo = document.createElement('div'); velo.className = 'manada-velo'; velo.setAttribute('aria-hidden', 'true'); document.body.appendChild(velo);
     this.desfileOn = { gente, t: 0, dur: Infinity, cen: 0, chispa: 0, brasa: 0, manada: true, junto: true, C, fase: 'llegan', k: 0, mirado: 0, grita: 1.5, velo };
     this.sound.bucleCencerros?.(0);

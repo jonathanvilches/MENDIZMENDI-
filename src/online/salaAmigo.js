@@ -16,6 +16,7 @@ import { LETRAS } from '../mando/cifra.js';
 import { Linea } from './conexion.js';
 import { enlaceDe } from './enlace.js';
 import { PartidoOnline, PROTO } from './partidoOnline.js';
+import { ponEstilo } from '../ui/estilo.js';
 
 const CSS = `
 .sa .sd-centro{width:clamp(210px,27vw,330px)}
@@ -34,8 +35,7 @@ const CSS = `
 @media (max-width:700px) and (min-height:461px),(orientation:portrait) and (min-height:461px){.sa .sd-centro{width:min(100%,340px)}}
 @media (orientation:portrait) and (max-height:700px) and (min-height:461px){.sa .sd-centro{flex-direction:column}.sa .sd-centro .sd-bt{flex:none;width:100%}}
 `;
-let puesto = false;
-const css = () => { cssSala(); if (puesto) return; puesto = true; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); };
+const css = () => { cssSala(); ponEstilo('sa-css', CSS); };
 // (el código, de cinco en cinco: así se lee, se dice y se escribe mejor)
 const CODIGO = new RegExp(`^[${LETRAS}]{10}$`), solo = (v) => String(v || '').toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 10), enGrupos = (v) => v.slice(0, 5) + (v.length > 5 ? '-' + v.slice(5) : '');
 const letras = (v, n = 16) => String(v || '').replace(/[^a-z]/g, '').slice(0, n);

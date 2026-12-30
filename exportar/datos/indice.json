@@ -342,13 +342,11 @@
  {
   "fuente": "src/data/eu-mas.js",
   "json": "eu-mas.json",
-  "kb": 296,
+  "kb": 290,
   "exporta": [
    "EU_MAS",
-   "EU_ROLES",
    "EU_RX_LISTA",
-   "EU_RX_MAS",
-   "EU_TOWNS"
+   "EU_RX_MAS"
   ],
   "funciones": 152
  },
@@ -668,7 +666,6 @@
    "ARQ_LOOK",
    "ARQ_REF",
    "LETRA_CLARA",
-   "LETRA_OSCURA",
    "MODELOS",
    "MODELO_TOWN"
   ],
@@ -734,7 +731,7 @@
    "ESCALONES",
    "MITICOS"
   ],
-  "funciones": 1
+  "funciones": 0
  },
  {
   "fuente": "src/data/hitzak.js",
@@ -800,10 +797,9 @@
  {
   "fuente": "src/data/levels.js",
   "json": "levels.json",
-  "kb": 106,
+  "kb": 105,
   "exporta": [
    "LEVELS",
-   "SEDES_EXTERIOR",
    "SEDES_PELOTA"
   ],
   "funciones": 6
@@ -875,7 +871,6 @@
   "kb": 1,
   "exporta": [
    "CAT",
-   "CAT_COLOR",
    "Q_CAT"
   ],
   "funciones": 1
@@ -904,7 +899,6 @@
   "kb": 12,
   "exporta": [
    "NARRA",
-   "NARRA_VOZ",
    "SIN_VOZ"
   ],
   "funciones": 1
@@ -912,11 +906,8 @@
  {
   "fuente": "src/data/nombres.js",
   "json": "nombres.json",
-  "kb": 2,
-  "exporta": [
-   "NOMBRES_F",
-   "NOMBRES_M"
-  ],
+  "kb": 0,
+  "exporta": [],
   "funciones": 3
  },
  {
@@ -948,9 +939,8 @@
  {
   "fuente": "src/data/pelotaris.js",
   "json": "pelotaris.json",
-  "kb": 2,
+  "kb": 0,
   "exporta": [
-   "FICHAS",
    "PLANTEL"
   ],
   "funciones": 1
@@ -2439,8 +2429,7 @@
   "json": "videos-isla.json",
   "kb": 0,
   "exporta": [
-   "VIDEOS_ISLA",
-   "VIDEOS_ISLA_EN_PAUSA"
+   "VIDEOS_ISLA"
   ],
   "funciones": 0
  },
@@ -2448,10 +2437,8 @@
   "fuente": "src/data/vozTalleres.js",
   "json": "vozTalleres.json",
   "kb": 0,
-  "exporta": [
-   "CON_VOZ"
-  ],
-  "funciones": 2
+  "exporta": [],
+  "funciones": 1
  },
  {
   "fuente": "src/data/yacimientos.js",
@@ -2479,10 +2466,8 @@
  {
   "fuente": "src/audio/interfaz.js",
   "json": "juego/audio/interfaz.json",
-  "kb": 1,
-  "exporta": [
-   "VOZ_INTERFAZ"
-  ],
+  "kb": 0,
+  "exporta": [],
   "funciones": 1
  },
  {
@@ -2497,7 +2482,7 @@
   "json": "juego/i18n.json",
   "kb": 0,
   "exporta": [],
-  "funciones": 9
+  "funciones": 6
  },
  {
   "fuente": "src/pelota/guionVoz.js",
@@ -2515,27 +2500,24 @@
   "exporta": [
    "F"
   ],
-  "funciones": 8
+  "funciones": 6
  },
  {
   "fuente": "src/pelota/rules.js",
   "json": "juego/pelota/rules.json",
-  "kb": 33,
+  "kb": 31,
   "exporta": [
-   "ARQ_ICON",
-   "ARQ_TXT",
    "COURT",
    "CUATRO",
    "DURACIONES",
    "LEVELS",
    "LEVEL_ORDER",
    "PHYS",
-   "PILOTA_APP",
    "RETOS",
    "SHOTS",
    "TEXT"
   ],
-  "funciones": 120
+  "funciones": 117
  },
  {
   "fuente": "src/futbol/rules.js",
@@ -2586,24 +2568,19 @@
   "fuente": "src/game/townAventura.js",
   "json": "juego/game/townAventura.json",
   "kb": 0,
-  "exporta": [
-   "AV"
-  ],
-  "funciones": 3
+  "exporta": [],
+  "funciones": 1
  },
  {
   "fuente": "src/game/torneo.js",
   "json": "juego/game/torneo.json",
-  "kb": 11,
+  "kb": 10,
   "exporta": [
    "EXTRA",
    "KINDS",
-   "PIE_PORTADA",
-   "TRINQ_BELTZA",
-   "TRINQ_FINAL",
    "TRINQ_JUEGO"
   ],
-  "funciones": 43
+  "funciones": 31
  },
  {
   "fuente": "src/game/content.js",
@@ -2636,8 +2613,6 @@
   "kb": 0,
   "exporta": [
    "COMP",
-   "LIGUILLA",
-   "PTS",
    "TXAPELA"
   ],
   "funciones": 4
@@ -2675,7 +2650,6 @@
   "json": "juego/hub/emblemas.json",
   "kb": 11,
   "exporta": [
-   "DE_PUEBLO",
    "EMB",
    "SUELTOS"
   ],

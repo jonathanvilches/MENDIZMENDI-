@@ -22,7 +22,7 @@
 import { sencillo } from '../util/sencillo.js';
 
 // (el arranque, los pueblos, las comarcas y los deportes que ya tienen la suya; el resto, la lámina fija)
-export const VIDEOS = new Set([
+const VIDEOS = new Set([
   'c-pirineos',
   'pamplona', 'tudela', 'estella', 'olite', 'lesaka', 'elizondo', 'otsagabia-ochagavia', 'isaba-izaba', 'erronkari-roncal', 'javier',
   'zugarramurdi', 'sanguesa', 'tafalla', 'ujue', 'orreaga-roncesvalles', 'viana',
@@ -98,11 +98,6 @@ function figura(im) {
 }
 /** Enciende o apaga la figura animada de una imagen de pelotari. Para el anillo de «Elige tu pelotari», donde solo se
  *  mueve la de la carta de delante: apagada, se queda la fija y no se vuelve a animar sola hasta encenderla */
-export function figuraViva(im, on) {
-  if (!im) return;
-  if (on) { const an = im.dataset.an || im.dataset.anNo; if (!an) return; im.dataset.an = an; delete im.dataset.anNo; if (!im.dataset.vig) { im.dataset.vig = '1'; ROF?.observe(im); } if (im.complete && im.naturalWidth) figura(im); }
-  else { if (im.dataset.an) { im.dataset.anNo = im.dataset.an; delete im.dataset.an; } if (im.classList.contains('pf-an') && im.dataset.fija) { im.classList.remove('pf-an'); im.src = im.dataset.fija; } }
-}
 // (si una animada no carga, la fija, y esa no se vuelve a pedir: nunca una imagen rota. Escuchando en el documento, porque
 // la pantalla VS vuelve a pintar sus cartas y la imagen copiada pierde lo que se le haya puesto a la original)
 const HD_MAL = new Set();

@@ -2,7 +2,7 @@
 // su esqueleto y sus animaciones, con la ropa, la piel y el pelo de cada vecino. Las texturas se recolorean una vez
 // por combinación de colores y se comparten; la geometría es la del modelo (un solo juego para todo el pueblo).
 import * as THREE from 'three';
-import { GlbChar, loadMeshy, hayVecinoCompleto, hasMeshy, hasMeshyLod, MESHY_GAIT, MESHY_NAMES, PELOTARIS10, meshyBust, meshyHeight, REDISENO } from './glbChar.js';
+import { GlbChar, loadMeshy, hayVecinoCompleto, hasMeshyLod, MESHY_GAIT, MESHY_NAMES, PELOTARIS10, meshyBust, meshyHeight, REDISENO } from './glbChar.js';
 import { regionalOutfit, MYTHS, dressMeshy } from './outfits.js';
 import { outfitTint, adultBody } from './npcOutfit.js';
 import { hairTint, peloVecino } from './hairColor.js';
@@ -12,6 +12,7 @@ import { TRAJES, vestirTraje, falda } from './trajes.js';
 import { loadChica, hasChica } from './chicas.js';
 import { fuenteCerca } from './vecinoCerca.js';
 import { QUALITY } from '../util/quality.js';
+import { PILOTA } from '../util/clave.js';
 
 // colores con los que se pintaron los modelos en Blender (build_protagonista.py / build_nerea.py)
 const BASE = {
@@ -38,7 +39,7 @@ export async function preloadNpcs(d = null) {
   // jueza—, ni esperar a los jueces para abrir el menú: se empiezan a bajar con el menú ya puesto —main.js, aPilota— y el partido los
   // espera —game/fronton.js, juecesListos, con la misma carga ya en marcha—. Eran unos 13 MB antes del menú; el autor: «Podemos
   // optimizar la velocidad del juego?». Un vecino que aun así se pidiera sale vacío, sin cuerpo, como cuando no han cargado: people.js)
-  if (PILOTA_APP && !d) return false;
+  if (PILOTA && !d) return false;
   const chicas = Promise.all(VECINAS.filter(([n, p]) => hasChica(n, p, true)).map(([n, p]) => loadChica(n, p, true).then(g => { CHICA_LOD_NPC[n + ':' + p] = g; }).catch(e => console.warn('vecina', n, e))));
   // los vecinos de Meshy de este pueblo (d, los datos del pueblo; sin él, ninguno: fuera de los pueblos, como antes)
   for (const k of Object.keys(VEC_LOD)) delete VEC_LOD[k];
@@ -53,19 +54,15 @@ export async function preloadNpcs(d = null) {
   // (el explorador y la exploradora son solo el jugador: su versión ligera no hace falta para los vecinos; los vecinos de
   // Meshy, solo los del pueblo)
   // (y el juez del frontón, solo su versión ligera: no está entre los de archivo completo)
-  // (y los jueces del estilo de los pelotaris de siempre, un hombre y una mujer: game/fronton.js los pide por su nombre)
-  // (en Herri Pilota, el juez y la jueza enteros de Meshy con los movimientos de los pelotaris: juez_pilota y jueza_pilota, glbChar.js; en Herriz Herri, los de siempre)
-  const juezP = Promise.all((PILOTA_APP ? ['juez_pilota', 'jueza_pilota'] : ['juez_hombre', 'juez_mujer']).filter(n => hasMeshyLod(n) && !MESHY_LOD_NPC[n]).map(n => loadMeshy(n, true).then(g => { MESHY_LOD_NPC[n] = g; }).catch(e => console.warn('juez', n, e))));
   // (ni los pelotaris nuevos de Herri Pilota, chicos y chicas, de azul y de colorado: nunca salen de vecinos y su versión
   // ligera pesa casi como la entera, unos 10 MB entre todos que se bajaban al entrar en cada pueblo; el partido carga los
   // suyos, enteros, game/fronton.js)
-  await Promise.all([Promise.all(MESHY_NAMES.filter(n => !/^explorador/.test(n) && !/^pelotari_nuev[oa]/.test(n) && !PELOTARIS10.includes(n) && !VECINOS[n]).map(n => loadMeshy(n, true).then(g => { MESHY_LOD_NPC[n] = g; }))).then(() => { meshyReady = true; }).catch(e => console.warn('vecinos Meshy', e)), chicas, vecP, juezP]);
+  await Promise.all([Promise.all(MESHY_NAMES.filter(n => !/^explorador/.test(n) && !/^pelotari_nuev[oa]/.test(n) && !PELOTARIS10.includes(n) && !VECINOS[n]).map(n => loadMeshy(n, true).then(g => { MESHY_LOD_NPC[n] = g; }))).then(() => { meshyReady = true; }).catch(e => console.warn('vecinos Meshy', e)), chicas, vecP]);
   return meshyReady;
 }
-const PILOTA_APP = typeof window !== 'undefined' && (!!window.__PILOTA__ || new URLSearchParams(location.search).get('app') === 'pilota');
 /** Los jueces del partido, ya cargados (game/fronton.js, antes de ponerlos): si no habían llegado, meshyFor ponía al juez de antes, el
  *  futbolista del polo colorado. El autor, 14 dic 2026: «Se te han colado antiguos personajes». */
-export const juecesListos = () => Promise.all((PILOTA_APP ? ['juez_pilota', 'jueza_pilota'] : ['juez_hombre', 'juez_mujer']).filter(n => hasMeshyLod(n) && !MESHY_LOD_NPC[n]).map(n => loadMeshy(n, true).then(g => { MESHY_LOD_NPC[n] = g; }).catch(e => console.warn('juez', n, e))));
+export const juecesListos = () => Promise.all(['juez_pilota', 'jueza_pilota'].filter(n => hasMeshyLod(n) && !MESHY_LOD_NPC[n]).map(n => loadMeshy(n, true).then(g => { MESHY_LOD_NPC[n] = g; }).catch(e => console.warn('juez', n, e))));
 const MESHY_LOD_NPC = {}, CHICA_LOD_NPC = {}; let meshyReady = false;
 // los cuerpos de las vecinas: la sanferminera, con la coleta y sin peinado (para los trajes); cada una con su ropa y su
 // pelo de su color (la futbolista ligera no: simplificada, se le cruzaban triángulos de la camiseta por la frente)
@@ -80,7 +77,7 @@ const hashOf = (L) => JSON.stringify(L).split('').reduce((a, c) => (a * 31 + c.c
 // solo para los trajes: la ropa blanca de fiesta, el carnaval, los seres de leyenda y los jueces del frontón.
 // s: chico o chica; e: mayor, niño o adulto; y lo que se le ve (barba, bigote, trenzas, moño, pañuelo, pelo) y su oficio,
 // que se busca en el nombre del vecino («Iker, quesero»)
-export const VECINOS = {
+const VECINOS = {
   abuelo_bigote: { s: 'm', e: 'mayor', bigote: 1, txapela: 1 }, abuelo_barba: { s: 'm', e: 'mayor', barba: 1, txapela: 1 }, abuelo: { s: 'm', e: 'mayor', barba: 1 },
   abuela_trenzas: { s: 'f', e: 'mayor', trenzas: 1, txapela: 1 }, abuela_mono: { s: 'f', e: 'mayor', mono: 1, txapela: 1 }, abuela_panuelo: { s: 'f', e: 'mayor', mono: 1 },
   nino_moreno: { s: 'm', e: 'nino', pelo: 'oscuro' }, nino_rubio: { s: 'm', e: 'nino', pelo: 'rubio' },
@@ -114,7 +111,7 @@ const deFiesta = (L, n = '') => blanco(L.shirt) && blanco(L.pants || L.skirt) &&
 /** El vecino de Meshy que mejor le va a este aspecto y este nombre, entre los que se den (por defecto, todos): el de
  *  su oficio; si no, el de su edad y su sexo que más se le parezca (barba, bigote, trenzas, moño, color de pelo) y,
  *  entre los que valen igual, uno fijo para cada vecino. null si no es gente normal (trajes, fiesta, leyendas, jueces). */
-export function vecinoPara(L = {}, nombre = '', entre = VEC, reparte = false) {
+function vecinoPara(L = {}, nombre = '', entre = VEC, reparte = false) {
   const n = sinTilde(nombre);
   if (COSTUME(L) || L.juez || L.meshy || deFiesta(L, n)) return null;
   const s = isFemale(L) ? 'f' : 'm', e = edadDe(L), pelo = tono(L.hair);
@@ -203,7 +200,7 @@ function vecinosDelPueblo(d) {
 /** Qué personaje nuevo hace de este vecino según su aspecto: boina, chaleco o mayor → el pastor; de blanco con faja o
  *  pañuelo rojo → el sanferminero; los demás, repartidos (sobre todo esos dos, alguno con la camiseta de Osasuna o de
  *  pelotari). */
-export function meshyFor(L = {}, nombre = '') {
+function meshyFor(L = {}, nombre = '') {
   if (L.meshy && (MESHY_NAMES.includes(L.meshy) || MESHY_LOD_NPC[L.meshy])) return L.meshy;   // (o uno que solo tiene versión ligera, ya cargada: los jueces)
   // la gente normal del pueblo, con los vecinos de Meshy que ha cargado
   const ya = VEC_DE.get(hashOf(L)), v = (ya && VEC_LOD[ya] ? ya : null) || vecinoPara(L, nombre, Object.keys(VEC_LOD), true); if (v) return v;
@@ -220,8 +217,7 @@ export function meshyFor(L = {}, nombre = '') {
   // pelotari, que lleva tacos en los dedos)
   // (desde el rediseño, el juez propio: polo negro, pantalón blanco y zapatillas blancas, glbChar.js REDISENO)
   // (en Herri Pilota, nunca el de antes: si el suyo no ha llegado, el otro juez de allí)
-  if (L.juez && PILOTA_APP) { const otro = ['juez_pilota', 'jueza_pilota'].find(n => MESHY_LOD_NPC[n]); if (otro) return otro; }
-  if (L.juez && MESHY_NAMES.includes('osasuna')) return 'osasuna';
+  if (L.juez) return ['juez_pilota', 'jueza_pilota'].find(n => MESHY_LOD_NPC[n]) || null;
   const white = /^#(f|e[89a-f])/i.test(L.shirt || '');
   // ellas, con su cuerpo de chica (chicas.js: la sanferminera, con su coleta, vestida con su ropa); ellos con boina o
   // mayores, el pastor
@@ -230,10 +226,6 @@ export function meshyFor(L = {}, nombre = '') {
   if ((L.sash || L.scarf || L.handkerchief) && white) return 'sanfermin';
   const pool = ['sanfermin', 'pastor', 'sanfermin', 'osasuna', 'pastor', 'osasuna', 'sanfermin', 'osasuna_fuera', 'pastor', 'sanfermin'].filter(n => MESHY_NAMES.includes(n));
   return pool[hashOf(L) % pool.length];
-}
-/** Personajes propios de Meshy que hacen de vecinos (el pastor): solo en los pueblos donde salen. */
-export function preloadNpcMeshy(names) {
-  return Promise.all(names.filter(n => hasMeshy(n) && !MESHY_NPC[n]).map(n => loadMeshy(n).then(g => { MESHY_NPC[n] = g; }).catch(e => console.warn('vecino', n, e))));
 }
 const MESHY_NPC = {};
 // vecino con un personaje de Meshy: su modelo con sus clips, con la misma forma de animarse que los demás
@@ -530,7 +522,7 @@ export function buildNpc(look = {}, nombre = '') {
   if ((meshyReady || (L.juez && MESHY_LOD_NPC[L.meshy])) && !COSTUME(L)) try { return buildNpcMeshy(L, false, null, isFemale(L), 'coleta', nombre); } catch (e) { console.warn('vecino Meshy', e); }
   if (meshyReady && COSTUME(L)) try { return buildNpcMeshyCostume(L); } catch (e) { console.warn('vecino Meshy con traje', e); }
   if (L.meshy && MESHY_NPC[L.meshy]) try { return buildNpcMeshy(L); } catch (e) { console.warn('vecino Meshy', e); }
-  if (!GLTF.boy || (PILOTA_APP && L.juez)) return null;   // sin cuerpo: la figura de reserva (en Herri Pilota, nunca la antigua para un juez)
+  if (!GLTF.boy || L.juez) return null;   // sin cuerpo: la figura de reserva (nunca la antigua para un juez)
   const sex = L.female || L.skirt || L.ponytail || L.bun || L.braids || L.longHair || L.lashes ? 'girl' : 'boy';
   const gltf = GLTF[sex] || GLTF.boy;
   const char = new GlbChar(gltf, { vary: true, outline: 0.006, walkAt: 0.2, runAt: 4.6, gait: (v, n) => n === 'Run' ? Math.pow(Math.max(0.3, v) / 3.2, 0.85) : Math.pow(Math.max(0.2, v) / 1.5, 0.8) });

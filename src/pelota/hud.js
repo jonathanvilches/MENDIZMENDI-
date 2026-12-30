@@ -3,7 +3,7 @@
 import { fitCircle, fitCircles } from '../ui/fitlabel.js';
 import { VENTANA } from '../util/ventana.js';
 import { esc } from '../util/html.js';
-import { rondaGrande, PILOTA_APP } from './rules.js';
+import { rondaGrande } from './rules.js';
 import { encajaNombres, separa } from './nombresMarcador.js';
 export { rondaGrande };
 import { tap } from '../util/tap.js';
@@ -15,6 +15,7 @@ import { rotuloFinal, cssRotulosTele } from './rotulosTele.js';
 import { encajaCara } from '../ui/caraAro.js';
 import { clave } from '../util/clave.js';
 import { enCss } from '../util/tele.js';
+import { ponEstilo } from '../ui/estilo.js';
 export { esc };
 const CSS = `
 .pel-root{position:fixed;inset:0;z-index:900;pointer-events:none;font-family:var(--pel-font,'MZ Texto',sans-serif);color:#fff;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -26,9 +27,6 @@ const CSS = `
 /* (el aviso del tanto sigue a la vista durante la repetición, su tiempo entero: la repetición empieza a los 1,15 s y antes
    lo escondía, por eso desaparecía tan deprisa) */
 .pel-root.repe :is(.pel-stick,.pel-btns,.pel-stickhint,.pel-tip,.pel-q,.pel-exit){visibility:hidden}
-/* el plano de dron de la grada tras un buen tanto (match.js dronGrada): unos segundos sin los mandos, que tapaban al
-   público; el marcador y el rótulo del tanto se quedan, como en la tele */
-.pel-root.dron :is(.pel-stick,.pel-btns,.pel-stickhint,.pel-tip,.pel-q,.pel-golpe,.pel-sobre,.pel-teclas){visibility:hidden}
 /* acabado el partido (el apretón de manos, la celebración del que gana, las mejores jugadas): sin los mandos de juego ni los
    botones de descanso y de pelotas, que ya no hacen nada y tapaban al que celebra; se quedan el marcador y la pausa
    (20 dic 2026, auditoría: en el plano cercano del ganador seguían GOLPE, DEJADA, CORTADA y ESPRINT encima) */
@@ -1039,7 +1037,7 @@ const BOLA = bolaSVG();
 const LLAMA = '<svg viewBox="4.75 2 14.5 14.5" aria-hidden="true"><path d="M12 2c1 3.5 4.5 5.5 4.5 10a4.5 4.5 0 0 1-9 0c0-2 1-3.5 2-4.5.2 1.6 1 2.6 2 3 0-3 .5-5.5.5-8.5z" fill="currentColor"/></svg>';   // (la pelota de verdad, en dibujo: pelota/bola.js)
 
 /** Mete en la página los estilos del partido (una vez). La pasaka (src/game/pasaka3d.js) usa la misma interfaz. */
-export function pelotaStyle() { if (!document.getElementById('pel-style')) { const st = document.createElement('style'); st.id = 'pel-style'; st.textContent = CSS + cssGuia + cssRotulosTele; document.head.appendChild(st); } }
+export const pelotaStyle = () => ponEstilo('pel-style', CSS + cssGuia + cssRotulosTele);
 // (la X de salir —la usa la pasaka—, el menú, el reloj y la pelota, los mismos dibujos que en el mando del móvil: ui/iconosTrazo.js)
 export const X_ICON = trazo('close');
 const PAUSA = trazo('menu');   // (tres rayas: es el menú del partido, no una pausa; el autor, 23 dic 2026: «prefiero que sea como una especie de menú»)

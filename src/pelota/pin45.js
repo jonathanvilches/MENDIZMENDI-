@@ -1,7 +1,7 @@
 // El cartel del 4 y medio, como en los frontones y en el campeonato: una gota al revés, verde con el borde amarillo,
 // y dentro un «4» grande en cursiva con el «½» pequeño a su derecha; la punta, hacia abajo, señala la raya del suelo.
 // Son trazos propios (no letras de ninguna fuente). Solo en la pared del frontón: en los menús, no.
-export const PIN45 = {
+const PIN45 = {
   w: 100, h: 180,
   verde: '#1d8f57', amarillo: '#f6c21c',
   gota: 'M50 172 L7.4 67.3 A46 46 0 1 1 92.6 67.3 Z',

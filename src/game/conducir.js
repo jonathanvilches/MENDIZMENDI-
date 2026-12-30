@@ -15,7 +15,7 @@ import { fundeQuietas } from '../world/fundir.js';
 // distancia de la cámara; asiento, dónde va el conductor (en el modelo, que mira a +z); alto, a qué altura mira la cámara
 // (bici, 20 de noviembre de 2026: para moverse por el pueblo sin motor, con su cesta de mimbre; ancho, de dónde se mira
 // la cuesta a los lados para inclinarlo: la bici no se ladea con el suelo, se inclina en las curvas; sin motor ni polvo)
-export const VEHICULOS = {
+const VEHICULOS = {
   bici: { vmax: 6.2, atras: 0.9, giro: 1.9, r: 0.55, dist: 6.6, asiento: [0, 0.86, -0.24], alto: 0.55, largo: 0.5, ancho: 0, motor: false, polvo: false, nombre: 'la bici', subir: 'Subir a la bici', bajar: 'Bajar de la bici' },
   tractor: { vmax: 7.5, atras: 3, giro: 1.1, r: 1.5, dist: 11, asiento: [0, 1.4, -0.72], alto: 0.6, largo: 2.2, nombre: 'el tractor', subir: 'Subir al tractor', bajar: 'Bajar del tractor' },
   cosechadora: { vmax: 5, atras: 2.2, giro: 0.75, r: 2.4, dist: 15, asiento: [0, 3.32, 1.55], alto: 1.8, largo: 3.4, nombre: 'la cosechadora', subir: 'Subir a la cosechadora', bajar: 'Bajar de la cosechadora' },

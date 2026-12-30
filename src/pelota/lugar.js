@@ -12,7 +12,7 @@
 //  · arbol, farola, suelo, escalones, verja: lo demás que enseña la foto
 import { canvasTex as lienzo0, grain, boxesGeo } from './court.js';
 import { TACTIL } from '../util/tactil.js';
-import { PILOTA } from '../web/pilota.js';
+import { PILOTA } from '../util/clave.js';
 import { QUALITY } from '../util/quality.js';
 import { creaArbol, esqueleto, ESPECIES } from '../world/arbol.js';
 import { TEXA, cargaArboles, HOJA_CARAS, HOJA_REBOTE, hojaLejos } from '../world/texturasArboles.js';
@@ -86,7 +86,7 @@ const tono = (hex, k) => { const f = (v) => Math.max(0, Math.min(255, Math.round
 /** Un ruido suave de una dimensión, que se repite: para perfiles de monte y para que las hiladas suban y bajen */
 const ruido = (seed) => { const r = azar(seed), v = Array.from({ length: 64 }, () => r()); return (t) => { const x = ((t % 1) + 1) % 1 * 63, i = Math.floor(x), f = x - i, s = f * f * (3 - 2 * f); return v[i] * (1 - s) + v[i + 1] * s; }; };
 // --- las piedras de cada tierra: sus tonos y el color de su mortero
-export const PIEDRA = {
+const PIEDRA = {
   roja: { paleta: ['#9a5c40', '#84482e', '#a86a48', '#6e3c2a', '#b07c58', '#8e6248', '#a2583c', '#b89070', '#7c5a48', '#96705a', '#c08a5c', '#6a4a3c'], llaga: '#b8a48c' },   // (la arenisca rojiza de la Berrueza: Mirafuentes, Mendaza, Asarta)
   parda: { paleta: ['#9a8c78', '#8a7c68', '#a89a84', '#7c7062', '#b0a490', '#94846e', '#a08c70'], llaga: '#c0b4a0' },
   gris: { paleta: ['#8e8e88', '#7e7f7a', '#9c9c96', '#70716c', '#a8a8a0', '#868680', '#94908a'], llaga: '#b0aea4' },   // (la caliza gris del norte: Areso, Roncal)
@@ -351,15 +351,6 @@ const hojas = (T, col, seed, flor) => canvasTex(T, 256, 256, (c, w, h) => { cons
 const texHoja = (T, col, flor, i) => unico(`th|${col}|${flor || ''}|${i}`, () => hojas(T, col, 11 + i * 7, flor));
 /** Dibuja un árbol sin hoja en un lienzo: el tronco y sus ramas, cada vez más finas. podado: de ramas cortas y nudosas, como
  *  los plátanos de sombra de las plazas en invierno */
-function ramaje(c, w, h, r, o = {}) {
-  const tr = o.tronco || '#5a4a3c'; c.lineCap = 'round';
-  const rama = (x, y, a, l, g, n) => { const x1 = x + Math.sin(a) * l, y1 = y - Math.cos(a) * l; c.strokeStyle = o.podado && n > 3 ? o.tronco2 || '#d8d2c4' : tr; c.lineWidth = g; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.sin(a) * l * 0.5 + (r() - 0.5) * l * 0.2, y - Math.cos(a) * l * 0.5, x1, y1); c.stroke();
-    if (o.podado && n <= 3) { c.fillStyle = tr; c.beginPath(); c.arc(x1, y1, g * 0.9, 0, 7); c.fill(); }   // (el muñón de la poda)
-    if (n <= 0 || g < 0.8) return; const k = o.podado ? 2 + (r() < 0.5 ? 1 : 0) : 2 + (r() < 0.35 ? 1 : 0);
-    for (let i = 0; i < k; i++) rama(x1, y1, a + (i - (k - 1) / 2) * (o.podado ? 0.75 : 0.55) + (r() - 0.5) * 0.4, l * (o.podado ? 0.6 : 0.72) * (0.8 + r() * 0.4), g * (o.podado ? 0.6 : 0.62), n - 1); };
-  rama(w / 2, h, (r() - 0.5) * 0.1, h * (o.podado ? 0.42 : 0.34), w * (o.podado ? 0.075 : 0.05), o.podado ? 4 : 6);
-  if (o.podado) { c.globalCompositeOperation = 'source-atop'; for (let i = 0; i < 60; i++) { c.fillStyle = r() < 0.5 ? 'rgba(120,110,90,.3)' : 'rgba(250,246,236,.3)'; c.beginPath(); c.ellipse(w / 2 + (r() - 0.5) * w * 0.3, h * (0.5 + r() * 0.5), 3 + r() * 6, 5 + r() * 10, 0, 0, 7); c.fill(); } c.globalCompositeOperation = 'source-over'; }
-}
 /** Una masa de hoja: una esfera con bultos, lisa (sin caras planas), cada una con los suyos */
 function masa(T, rr, k, na = 20, nb = 14) {
   const geo = new T.SphereGeometry(rr, na, nb), pos = geo.attributes.position, f = 2.6 / rr;
@@ -731,7 +722,7 @@ function caserio(T, M, casas, TI, r) {
   const r2 = azar(casas.length * 7 + 3);
   const cara = (P4, n, c, u1, v1, liso) => { if (!liso) luces(P4, n, u1, v1); const b = pos.length / 3; P4.forEach((q, i) => { pos.push(q[0], q[1], q[2]); nor.push(n[0], n[1], n[2]); col.push(c[0], c[1], c[2]); uv.push(liso ? 0.06 : (i % 2 ? u1 : 0), liso ? 0.06 : (i < 2 ? 0 : v1)); }); idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); };
   for (const h of casas) { const dx = h.bx - h.ax, dz = h.bz - h.az, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, Dx = uz, Dz = -ux, f = h.fondo, H = h.alto, cum = h.caseta ? 0.6 : h.nave ? 1.3 : 1.9 + r() * 0.5;
-    const K = new T.Color(h.nave ? '#c9c5ba' : muros[Math.floor(r() * muros.length)]), cm = [K.r, K.g, K.b], t0 = new T.Color(h.teja), tm = Math.max(t0.r, t0.g, t0.b), tj = h.nave || h.caseta ? t0 : new T.Color(TI.teja || '#a8674a').lerp(t0, 0.45), ct = [tj.r, tj.g, tj.b], sombra = [cm[0] * 0.86, cm[1] * 0.86, cm[2] * 0.86];
+    const K = new T.Color(h.nave ? '#c9c5ba' : muros[Math.floor(r() * muros.length)]), cm = [K.r, K.g, K.b], t0 = new T.Color(h.teja), tj = h.nave || h.caseta ? t0 : new T.Color(TI.teja || '#a8674a').lerp(t0, 0.45), ct = [tj.r, tj.g, tj.b], sombra = [cm[0] * 0.86, cm[1] * 0.86, cm[2] * 0.86];
     const A = [h.ax, h.az], B = [h.bx, h.bz], A2 = [h.ax + Dx * f, h.az + Dz * f], B2 = [h.bx + Dx * f, h.bz + Dz * f], nu = Math.max(1, Math.round(L / 3.4)), nf = Math.max(1, Math.round(f / 3.4)), nv = h.caseta ? 0.001 : Math.max(1, Math.round(H / 3));
     // (fachada, trasera y los dos costados; las casetas y las naves, lisas)
     const lisa = h.caseta || h.nave;
@@ -814,8 +805,6 @@ function tras(p, pts) {
   return lejos ? Math.max(R, lejos + 16) : R;
 }
 const PIEZA = { casa, muro, monte, arbol, suelo, farola, escalones, verja, parque, hiedra, banco, porche, prado, campo, papelera, fuente };
-/** Los pintores, para verlos sueltos al afinarlos (tools de pruebas) */
-export const PINTORES = { fachada, tejas, pintaMuro, ramaje };
 /** Monta el lugar en el grupo del frontón: cada pieza de la lista, con lo suyo */
 export function buildLugar(T, M, g, lugar, seed = 7, { obst = [], campo: cmp = null } = {}) {
   const G = new T.Group(), t0 = performance.now(); G.name = 'lugar'; g.add(G); PX = 0; NT = 0; CACHE = new Map(); LUZ = [];

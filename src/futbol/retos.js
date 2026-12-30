@@ -95,7 +95,7 @@ export class Reto {
         if (!this.shot.res && P0.x < pl && B.x >= pl) {
           const hit = this.targets.find(T => hyp(B.y - T.y, B.z - T.z) < 0.58);
           this.shot.res = hit ? 'hit' : (Math.abs(B.z) < F.goalW / 2 && B.y < F.goalH ? 'goal' : 'miss');
-          if (hit) { this.hits++; this.v.hud.msg('¡Diana!', `${this.hits} de ${this.D.shots}`, 1200); this.v.audio.roar(); hit.m.material.emissiveIntensity = 2; setTimeout(() => { hit.m.material.emissiveIntensity = 0.6; }, 600); }
+          if (hit) { this.hits++; this.v.hud.msg('¡Diana!', `${this.hits} de ${this.D.shots}`, 1200); hit.m.material.emissiveIntensity = 2; setTimeout(() => { hit.m.material.emissiveIntensity = 0.6; }, 600); }
           else this.v.hud.say(this.shot.res === 'goal' ? 'Gol, pero lejos de la diana' : 'Fuera', 1100);
         }
         if (this.shot.t > 2.6 || (this.shot.t > 0.9 && g.ball.speed < 0.3)) {
@@ -122,7 +122,7 @@ export class Reto {
   }
   finish(win, score, rows, id, value) {
     if (this.done) return; this.done = true; this.v.hud.tip(null);
-    this.v.audio.whistle(3); if (win) this.v.audio.roar();
+    this.v.audio.whistle(3);
     this.g.result = { win, reto: id, value, score };
     this.g.setPhase('end');
     this.v.onRetoEnd({ win, reto: id, value, title: win ? '¡Reto superado!' : 'Casi…', score, rows });

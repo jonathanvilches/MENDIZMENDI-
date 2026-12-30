@@ -21,14 +21,14 @@ export const ALCANCE = { pala: 0.28, paleta: 0.27, xare: 0.29 };
 export const herrValida = (k) => (HERRAMIENTAS[k] ? k : 'mano');
 
 // (el giro de la herramienta en la mano, para los personajes sin dedos (dedos.js): el mango cruzado y la pala hacia donde
-// apuntan los dedos; el hueso de la mano derecha apunta con su eje Y hacia los dedos; DEV: window.__herrRot)
+// apuntan los dedos; el hueso de la mano derecha apunta con su eje Y hacia los dedos)
 const GIRO = [0, 0, Math.PI / 2], DESPLAZA = [0, 0.06, 0.02];
 // (dónde acaba el mango de cada una, en metros desde el arranque de la pala o del aro: ese extremo asoma un poco por el lado
 // del meñique y el resto del mango queda dentro del puño)
 const FIN_MANGO = { pala: -0.09, paleta: -0.10, xare: -0.12 };
 
 /** La herramienta, en metros, con el puño en el origen y la pala hacia +Y. */
-export function herramienta3D(T, k) {
+function herramienta3D(T, k) {
   const g = new T.Group(); g.name = 'herramienta-' + k;
   const M = (o) => new T.MeshStandardMaterial({ roughness: 0.6, metalness: 0, ...o });
   const mesh = (geo, mat, x = 0, y = 0, z = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
@@ -67,7 +67,7 @@ export function ponHerramienta(T, obj, k) {
   sinTacos(ch, !!k && k !== 'mano');
   if (!k || k === 'mano') { ch?.cierraMano?.(0); return null; }
   const h = manoDerecha(ch); if (!h) return null;
-  const t = herramienta3D(T, k), G = ch.agarre, R = (import.meta.env?.DEV && globalThis.__herrRot) || (!G && { giro: GIRO, desplaza: DESPLAZA });
+  const t = herramienta3D(T, k), G = ch.agarre, R = !G && { giro: GIRO, desplaza: DESPLAZA };
   h.add(t); h.updateMatrixWorld(true);
   const ws = h.getWorldScale(new T.Vector3()).x || 1;   // (los huesos van a su escala: la herramienta, en metros del mundo)
   t.scale.setScalar(1 / ws);

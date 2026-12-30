@@ -18,7 +18,7 @@ import { TEXA, HOJA_CARAS, HOJA_REBOTE, hojaLejos } from './texturasArboles.js';
 
 // (uVer: el pecho del personaje, y uVerOn, si se está jugando con él a la vista: lo que hay entre la cámara y él se abre)
 // (uWind: la fuerza del viento, la misma para todo el pueblo: world/viento.js)
-export const windUniforms = { uTime: { value: 0 }, uWind: VIENTO.uWind, uVer: { value: new THREE.Vector3() }, uVerOn: { value: 0 } };
+const windUniforms = { uTime: { value: 0 }, uWind: VIENTO.uWind, uVer: { value: new THREE.Vector3() }, uVerOn: { value: 0 } };
 
 // ---------- Geometrías de árboles ----------
 function colorize(g, fn) {
@@ -1056,7 +1056,7 @@ export class Nature {
       const cen = bb.getCenter(new THREE.Vector3()), rad = bb.getSize(new THREE.Vector3()).multiplyScalar(0.47), rf = mulberry32(779);
       // (las flores: estrellas de cinco pétalos, planas, de dos tonos de su color y con el centro más claro, asomando entre
       // las hojas por lo alto y lo de fuera de la copa, mirando hacia fuera y un poco al cielo, como florecen)
-      const estrella = (r) => { const pos = [], col = []; for (let k = 0; k < 10; k++) { const a0 = k / 10 * Math.PI * 2, a1 = (k + 1) / 10 * Math.PI * 2, r0 = k % 2 ? r * 0.42 : r, r1 = k % 2 ? r : r * 0.42;
+      const estrella = (r) => { const pos = []; for (let k = 0; k < 10; k++) { const a0 = k / 10 * Math.PI * 2, a1 = (k + 1) / 10 * Math.PI * 2, r0 = k % 2 ? r * 0.42 : r, r1 = k % 2 ? r : r * 0.42;
         pos.push(0, 0, 0, Math.cos(a0) * r0, Math.sin(a0) * r0, 0, Math.cos(a1) * r1, Math.sin(a1) * r1, 0); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); return g; };
       const caps = flor.map(([a, b]) => {
         const ca = new THREE.Color(a), cb = new THREE.Color(b), parts = [], Z = new THREE.Vector3(0, 0, 1);

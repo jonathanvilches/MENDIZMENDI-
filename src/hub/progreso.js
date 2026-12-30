@@ -14,7 +14,7 @@ import { CLUBS } from '../futbol/clubs.js';
 import { stampImg } from '../assets.js';
 import { iconSVG } from '../ui/icons.js';
 import { avatarPortrait } from '../ui/portraits.js';
-import { profile, levelOf, rankOf, comarcaProgress, comarcaTowns, navarraProgress, BADGES, checkBadges } from '../game/profile.js';
+import { profile, levelOf, rankOf, comarcaProgress, comarcaTowns, navarraProgress, checkBadges } from '../game/profile.js';
 import { cualidadesDe, CUALIDADES, nivelDe } from '../game/pelotariProgreso.js';
 import { resumenPilota } from '../web/desdeHerriz.js';
 import { esc } from '../util/html.js';

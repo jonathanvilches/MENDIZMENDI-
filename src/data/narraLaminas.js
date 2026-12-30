@@ -1,12 +1,3 @@
-// Lo que cuenta el narrador en las láminas de los oficios (el visor de ui/anatomia.js), con la voz de Salva, la del
-// tráiler. El autor, 22 nov 2026: «que una voz en off vaya explicando y cuente la historia de ese oficio con una voz
-// narrativa. Que cada proceso del oficio lo cuente un narrador [...] Puedes utilizar la misma voz que has utilizado para
-// el tráiler para explicar todos los procesos».
-// h: la historia del oficio (suena al abrir la lámina, con la maqueta entera); p: un texto por paso de la lámina (los
-// mismos pasos que tools/anatomia/<lámina>.mjs, PASOS). Cada texto es { t: lo que se lee, v: cómo se le dice a la voz
-// (si se escribe distinto para que lo pronuncie bien) } o solo el texto. Los audios: public/anatomia/voz/<lámina>-h.mp3 y
-// <lámina>-<paso>.mp3 (tools/anatomia/narra-voz.mjs los lista para grabarlos).
-export const NARRA_VOZ = 'Salva';
 export const NARRA = {
   ferreria: {
     h: 'En los valles del Bidasoa, el hierro se sacaba en las ferrerías. El río daba la fuerza: movía los fuelles y un mazo enorme que golpeaba día y noche.',

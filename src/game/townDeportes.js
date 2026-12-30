@@ -28,7 +28,7 @@ import { guardaPortada } from './portadas.js';
 import { llegaFronton } from './llegadas.js';
 import { CLUBS } from '../futbol/clubs.js';
 import { COURT, rondaGrande, tantosDe } from '../pelota/rules.js';
-import { PILOTA } from '../web/pilota.js';
+import { PILOTA } from '../util/clave.js';
 import { invitaPilota } from '../web/desdeHerriz.js';
 import { tomaEnlace } from '../online/enlace.js';
 import { pelotariCard } from '../ui/sportCard.js';
@@ -36,7 +36,7 @@ import { nombreTuyo } from '../ui/pelotariFig.js';
 import { esc } from '../util/html.js';
 import { tusCualidades, ENTRENOS, entrena } from './pelotariProgreso.js';
 import { entrenoPanel, entrenoHecho } from './entrenamiento.js';
-import { hayNuevos, estiloElegido, figuraNuevo, colorNuevo, tieneModeloNuevo, prestaCara } from '../pelota/estiloPelotari.js';
+import { figuraNuevo, colorNuevo, tieneModeloNuevo, prestaCara } from '../pelota/estiloPelotari.js';
 import { estrellaPorId } from '../data/estrellas.js';
 import { fichaMiFronton, cobraPremio, cobraTaquilla } from './miFronton.js';
 
@@ -208,7 +208,7 @@ export class PuebloDeportes {
   // en el gimnasio, sin partido. Al acabar, lo que ha subido, y otra vez al entrenamiento; con «Volver», al menú de pelota.
   // Si dejas el ejercicio a medias, no cuenta ni gasta el entrenamiento del día
   async pelotaEntreno(a, sel) {
-    const P = profile(), yo = { nombre: nombreTuyo(), town: this.def.name.split(' /')[0] };
+    const yo = { nombre: nombreTuyo(), town: this.def.name.split(' /')[0] };
     for (;;) {
       const q = await entrenoPanel(yo); if (!q || this.disposed) return;
       let estrellas = 0;
@@ -385,7 +385,7 @@ export class PuebloDeportes {
     // su carta, ui/pelotariFig.js—. El autor mandó dos capturas de Uxue, aún sin modelo: en el panel salía con su ilustración y aquí con
     // la figura de otra pelotari nueva, de recambio)
     // (el invitado de un partido contra un amigo va de colorado: su carta, a la derecha, como en la sala)
-    const inv = !!cara?.invitado, iz = inv ? cara.rival : cara?.yo, de = inv ? cara.yo : cara?.rival, nv = hayNuevos() && estiloElegido() === 'nuevo', cYo = colorNuevo(), figN = (p) => (nv && !p.fig && (p.yo || p.amigo || tieneModeloNuevo(p.name)) ? figuraNuevo(!!p.yo !== inv ? cYo : cYo === 'rojo' ? 'azul' : 'rojo', p.name, !!p.yo) : undefined);
+    const inv = !!cara?.invitado, iz = inv ? cara.rival : cara?.yo, de = inv ? cara.yo : cara?.rival, cYo = colorNuevo(), figN = (p) => (!p.fig && (p.yo || p.amigo || tieneModeloNuevo(p.name)) ? figuraNuevo(!!p.yo !== inv ? cYo : cYo === 'rojo' ? 'azul' : 'rojo', p.name, !!p.yo) : undefined);
     const carta = (p, side) => (p ? pelotariCard({ figura: (p.yo || p === cara?.rival) ? figN(p) : undefined, name: p.name, town: p.town, stats: p.stats, semilla: p.semilla, side, w: 160, bonus: p.bonus || 0, tag: 'span', lang: eu ? 'eu' : 'es', premium: !!p.fig, fig: p.fig, yo: !!p.yo })
       : pelotariCard({ name: '?', lock: true, side, w: 160, tag: 'span' })).replace(/ data-an="[^"]*"/g, '');
     m.innerHTML = `<div class="sb-cara"><div class="sb-lado azul" data-notr>${carta(iz, 'azul')}<em>${esc(String(iz?.name || nombreTuyo()).split(/[,·]/)[0].trim())}</em></div>
@@ -411,7 +411,7 @@ export class PuebloDeportes {
   /** EL CIRCUITO (game/circuito.js): su pantalla, con la escalera, el torneo que te ha tocado y el escalafón; «Jugar» abre
    *  el cuadro de ese torneo y sus partidos, en su frontón; al acabarlo (o caer), cuenta lo que has sacado y sortea otro */
   async pelotaCircuito(a, ctx) {
-    const P = profile(), town = this.def.name.split(' /')[0], yo = { name: nombreTuyo(), town };
+    const town = this.def.name.split(' /')[0], yo = { name: nombreTuyo(), town };
     for (;;) {
       this.ui.hudVisible(false); this.player.frozen = true; this.sportBackdrop(true);
       let T = torneo(yo, ctx, false, 'circuito'); cierre(T, yo.name);   // (acabado, se apunta ya: si era el Manomanista de Segunda, abre primera)

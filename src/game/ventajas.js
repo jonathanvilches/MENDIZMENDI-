@@ -13,7 +13,7 @@ const DIA = 86400000;
 /** Los comercios que se ven: los de verdad; si aún no hay ninguno, los ejemplos */
 export const comercios = () => (COMERCIOS.length ? COMERCIOS : EJEMPLOS);
 export const sonEjemplos = () => !COMERCIOS.length;
-export const comercioById = (id) => comercios().find(c => c.id === id);
+const comercioById = (id) => comercios().find(c => c.id === id);
 const nombrePueblo = (id) => (levelById(id)?.name || id).split(' / ')[0];
 const nombreComarca = (id) => COMARCAS.find(c => c.id === id)?.name || id;
 
@@ -32,7 +32,7 @@ export function certificados(p = profile()) {
 
 // ---------- lo que pide cada oferta ----------
 /** ¿Se cumple? y cómo se consigue: { ok, txt, lleva: [hecho, total] } */
-export function requisito(req, p = profile()) {
+function requisito(req, p = profile()) {
   if (req.sello) { const l = levelById(req.sello), t = l ? townProgress(p, l) : { done: 0, total: 1, stamp: false };
     return { ok: t.stamp, txt: `El sello de ${nombrePueblo(req.sello)}`, como: `Completa las misiones de ${nombrePueblo(req.sello)}`, lleva: [t.done, t.total] }; }
   if (req.comarca) { const pr = comarcaProgress(p, req.comarca);
@@ -49,7 +49,7 @@ export function requisito(req, p = profile()) {
 // ---------- los bonos ----------
 const bonos = (p) => (p.bonos ||= []);
 /** El bono de una oferta que está en juego: sin usar y sin caducar (o null) */
-export function bonoActivo(com, of, p = profile(), ahora = Date.now()) { return bonos(p).find(b => b.com === com && b.of === of && !b.usado && b.hasta > ahora) || null; }
+function bonoActivo(com, of, p = profile(), ahora = Date.now()) { return bonos(p).find(b => b.com === com && b.of === of && !b.usado && b.hasta > ahora) || null; }
 /** El estado de una oferta: 'bloqueada' (falta el requisito), 'espera' (usado hace poco: hasta cuándo), 'activa' (con su
  *  bono) o 'lista' (se puede sacar) */
 export function estado(c, o, p = profile(), ahora = Date.now()) {
@@ -76,8 +76,6 @@ function codigo(com) {
   let k = 0; for (const ch of base) k = (k * 31 + ch.charCodeAt(0)) % 32;
   return `${base}${ABC[k]}`;
 }
-/** Comprueba la letra de control de un código (para quien lo teclea a mano en caja) */
-export function codigoValido(cod) { const s = String(cod || '').toUpperCase().trim(), base = s.slice(0, -1); let k = 0; for (const ch of base) k = (k * 31 + ch.charCodeAt(0)) % 32; return /^HZ-[A-Z0-9]+-[2-9A-Z]{7}$/.test(s) && ABC[k] === s.slice(-1); }
 /** Saca el bono de una oferta lista; devuelve el bono (o null si no se puede) */
 export function sacaBono(comId, ofId, p = profile()) {
   const c = comercioById(comId), o = c?.ofertas.find(x => x.id === ofId); if (!c || !o) return null;
@@ -105,4 +103,4 @@ export function misBonos(p = profile(), ahora = Date.now()) {
 /** Las ofertas ganadas que aún no se han visto (para el aviso del menú); vistas() las da por vistas */
 export function nuevas(p = profile()) { const V = new Set(p.vtVistas || []); return ofertas({}, p).filter(x => x.k === 'lista' && !V.has(x.c.id + ':' + x.o.id)); }
 export function vistas(p = profile()) { p.vtVistas = [...new Set([...(p.vtVistas || []), ...ofertas({}, p).filter(x => x.k !== 'bloqueada').map(x => x.c.id + ':' + x.o.id)])]; saveProfile(); }
-export { nombrePueblo, nombreComarca, DIA };
+export { nombrePueblo };

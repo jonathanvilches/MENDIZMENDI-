@@ -5,10 +5,7 @@ import { esc } from '../util/html.js';
 import { fichaDe } from '../data/pelotaris.js';
 import { clave } from '../util/clave.js';
 
-// (Herri Pilota, el juego de pelota aparte, se juega con los pelotaris nuevos, a escala real —1,80 m—; Herriz Herri, con los
-// de la familia del explorador: pelota/estiloPelotari.js. Lo mismo que PILOTA en web/pilota.js, sin cargarla: estas reglas
-// también las usan las pruebas, fuera del navegador)
-export const PILOTA_APP = typeof window !== 'undefined' && (!!window.__PILOTA__ || /[?&]app=pilota\b/.test(window.location?.search || ''));
+// (estas reglas también las usan las pruebas, fuera del navegador)
 
 export const COURT = {
   W: 10,            // ancho de la cancha (m)
@@ -26,10 +23,10 @@ export const COURT = {
   LEFT_LINE: 10,    // su chapa de arriba, a 10 m: por encima es mala
   FALTA: 14,        // cuadro 4: el saque tiene que botar más allá…
   PASA: 24.5,       // …y antes del cuadro 7
-  // radio visible de la pelota, algo mayor que la real para verla bien. En Herri Pilota, junto a pelotaris de 1,80 m, 6 cm
+  // radio visible de la pelota, algo mayor que la real para verla bien: junto a pelotaris de 1,80 m, 6 cm
   // (12 de lado a lado, algo más que la de verdad, que en la mano mide 9): con 10 parecía un balón (el autor, 2 dic 2026:
   // «En HERRI pilota adapta el frontón y las pelotas a los nuevos jugadores»). La física bota y rebota con este mismo radio
-  BALL_R: PILOTA_APP ? 0.06 : 0.1,
+  BALL_R: 0.06,
   REBOTE: 36,       // el rebote: la pared de atrás, a 36 m del frontis (1 m después de la raya del cuadro 10)
   REBOTE_H: 10.2,   // tan alto como la pared izquierda, con su chapa a 10 m
 };
@@ -179,7 +176,7 @@ export function pelotariStats(seed = '', lv = 2) {
 // al rebote). Uno que le gusta mucho y otro bastante; van con sus cualidades: el fuerte suele ir a la cortada o al
 // largo, el ágil a las dos paredes o al gancho y el rápido a la dejada. La IA los busca (juega como dice su ficha)
 export const SHOTS = ['cortada', 'dosparedes', 'gancho', 'dejada', 'largo'];
-export function pelotariStyle(seed = '', st = { fuerza: 3, agilidad: 3, velocidad: 3 }) {
+function pelotariStyle(seed = '', st = { fuerza: 3, agilidad: 3, velocidad: 3 }) {
   let h = 2166136261; for (const ch of 'golpes ' + String(seed)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
   const r = () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
   const base = { cortada: st.fuerza, largo: st.fuerza, dosparedes: st.agilidad, gancho: st.agilidad, dejada: (st.velocidad + st.agilidad) / 2 };
@@ -216,7 +213,7 @@ export function pelotariArq(st = {}, name = '', town = '', yo = false) {
   const b = BASE_GOLPE(q), estrella = SHOTS.find(k => s(k) === 3) || SHOTS.slice().sort((x, y) => (s(y) - s(x)) || (b[y] - b[x]))[0];
   return { arq: zurdo ? 'zurdo' : mejor, zurdo, estrella };
 }
-export const ARQ_TXT = {
+const ARQ_TXT = {
   es: { rematador: 'Rematador', defensor: 'Defensor', zurdo: 'Zurdo', estratega: 'Estratega', diestro: 'Diestro', estrella: 'Golpe estrella', arquetipo: 'Arquetipo', mano: 'Mano hábil',
     golpe: { cortada: 'Cortada', dosparedes: 'Dos paredes', gancho: 'Gancho', dejada: 'Dejada', largo: 'Largo' },
     que: { rematador: 'Acaba los tantos de un golpe: busca la cortada y el pelotazo al fondo.', defensor: 'Llega a todas y devuelve lo que parece imposible: te gana por cansancio.',
@@ -227,7 +224,7 @@ export const ARQ_TXT = {
       zurdo: 'Ezkerrarekin jokatzen du: bere pilotak espero duzunaren kontrara gurutzatuta ateratzen dira.', estratega: 'Alde batetik bestera mugitzen zaitu bi paretakoekin, ganchoekin eta dejadekin.' } },
 };
 // (el icono de cada arquetipo, de trazo, del color del texto: rayo, escudo, la mano izquierda y una diana)
-export const ARQ_ICON = {
+const ARQ_ICON = {
   rematador: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 5 13.5h6L9.5 22 19 9.5h-6.2z" fill="currentColor"/></svg>',
   defensor: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 4 5.5v6c0 4.8 3.3 8.6 8 10 4.7-1.4 8-5.2 8-10v-6z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   zurdo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-4.5c1.8-1.2 3-3.2 3-5.5V7.5a1.5 1.5 0 0 0-3 0V10m0-.5V5a1.5 1.5 0 0 0-3 0v4.5m0-.5V4a1.5 1.5 0 0 0-3 0v6m0 0V6.5a1.5 1.5 0 0 0-3 0v6.5c0 2 .6 3.5 2 4.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -240,23 +237,6 @@ export function arqChips(st, name, town, lang = 'es', yo = false) {
   if (!A.zurdo) out.push({ k: 'mano', t: T.diestro, what: T.mano });
   if (A.estrella) out.push({ k: 'estrella', t: `★ ${N[A.estrella]}`, what: T.estrella });
   return out;
-}
-// una frase del rival para la pantalla VS: lo que más se le nota (su golpe preferido o, si no tiene, su cualidad fuerte)
-const QUOTES = {
-  es: { cortada: 'Su cortada sale rasa, pegada a la chapa: no te deja respirar.', dosparedes: 'Busca la pared izquierda para cruzarte la pelota a dos paredes.',
-    gancho: 'De volea y con la izquierda, te la manda a la contracancha.', dejada: 'Cuando menos lo esperas, te la deja muerta junto al frontis.',
-    largo: 'Te manda al fondo, al rebote, hasta que te canses.', fuerza: 'Pega tan fuerte que la pelota llega al rebote.',
-    agilidad: 'Saca pelotas imposibles con unas manos de seda.', velocidad: 'Llega a todas: no des ninguna por ganada.' },
-  eu: { cortada: 'Bere kortada txaparen ondotik doa: ez dizu arnasarik hartzen uzten.', dosparedes: 'Ezkerreko horma bilatzen du pilota bi hormatara gurutzatzeko.',
-    gancho: 'Boleaz eta ezkerrarekin, kontrakantxara bidaltzen dizu.', dejada: 'Gutxien uste duzunean, frontisaren ondoan hilda uzten dizu.',
-    largo: 'Atzera bidaltzen zaitu, errebotera, nekatu arte.', fuerza: 'Hain gogor jotzen du, pilota errebotera iristen dela.',
-    agilidad: 'Ezinezko pilotak ateratzen ditu, esku leunekin.', velocidad: 'Denetara iristen da: ez eman ezer irabazitzat.' },
-};
-export function rivalQuote(st = {}, lang = 'es') {
-  const Q = QUOTES[lang] || QUOTES.es, fav = SHOTS.find(k => st.style?.[k] === 3);
-  if (fav) return Q[fav];
-  const k = ['fuerza', 'agilidad', 'velocidad'].sort((a, b) => (st[b] || 0) - (st[a] || 0))[0];
-  return Q[k];
 }
 // la ficha del rival: cómo corre, cuánto pega, sus manos, sus golpes preferidos y de qué tener cuidado
 const word = (v, w) => v <= 2 ? w[0] : v >= 4 ? w[2] : w[1];
@@ -283,7 +263,7 @@ export function statsTips(st, lang = 'es') {
   return out.slice(0, 2);
 }
 const EU_NUM = ['hutsa', 'bat', 'bi', 'hiru', 'lau', 'bost', 'sei', 'zazpi', 'zortzi', 'bederatzi', 'hamar', 'hamaika', 'hamabi', 'hamahiru', 'hamalau', 'hamabost', 'hamasei', 'hamazazpi', 'hamazortzi', 'hemeretzi', 'hogei', 'hogeita bat', 'hogeita bi'];
-export const euNum = (n) => EU_NUM[n] || String(n);
+const euNum = (n) => EU_NUM[n] || String(n);
 
 // Tanteo cantado por el kantari: primero el que va ganando y su color; «berdin» si van empatados
 export function kantari(red, blue) {

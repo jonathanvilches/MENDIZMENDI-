@@ -10,7 +10,7 @@ import { clave } from './util/clave.js';
 // hacen falta, y así el juego arranca antes y gasta menos memoria. startI18n() los espera antes de pintar nada.
 let EU_EXACT = {}, EU_RX = [], euReady = null;
 /** Carga los diccionarios de euskera y los junta (una sola vez). */
-export function loadEU() {
+function loadEU() {
   return euReady ||= Promise.all([import('./data/eu.js'), import('./data/eu-mas.js'), import('./data/eu-armas.js'), import('./data/eu-oficios.js'), import('./data/hitzak.js'), import('./data/eu-aventura.js')]).then(([E, M, A, O, H, V]) => {
     EU_EXACT = E.EU_EXACT; EU_RX = E.EU_RX;
     // la segunda parte de la traducción (menú completo, misiones, flora y fauna): sus frases y, por delante, sus plantillas
@@ -30,7 +30,7 @@ export function getLang() { try { return localStorage.getItem(KEY) || 'es'; } ca
 export function langChosen() { try { return !!localStorage.getItem(KEY); } catch (e) { return true; } }
 export function setLang(l) { try { localStorage.setItem(KEY, l); } catch (e) { } location.reload(); }
 // «Aprende euskera»: el juego en euskera con un botón para ver al momento el texto en castellano
-export const isLearn = () => getLang() === 'learn';
+const isLearn = () => getLang() === 'learn';
 export const isEU = () => getLang() === 'eu' || isLearn();
 let peek = false;                 // mientras se mira la traducción, el traductor no toca nada
 const ORIG = new WeakMap();       // nodo de texto → su texto original en castellano
@@ -97,7 +97,7 @@ function walk(root) {
   }
 }
 /** Muestra unos segundos el castellano de todo lo que hay en pantalla (y luego vuelve al euskera). */
-export function peekSpanish(on) {
+function peekSpanish(on) {
   if (on === peek) return;
   if (on) {
     peek = true;

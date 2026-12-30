@@ -12,12 +12,13 @@ import { lgPanel, lgEsc as esc } from '../futbol/liga.js';
 import { ptCabecera } from '../ui/pantalla.js';
 import { pelotariCard, CARTA_ALTO } from '../ui/sportCard.js';
 import { townPelotari } from '../ui/pelotariFig.js';
+import { ponEstilo } from '../ui/estilo.js';
 
 // los pueblos con partido de pelota (el valle de Salazar va con su peloteo, sin rival)
-export const pelotaTowns = () => LEVELS.filter(l => !l.special && !l.bosque);   // (en los bosques no hay frontón)
+const pelotaTowns = () => LEVELS.filter(l => !l.special && !l.bosque);   // (en los bosques no hay frontón)
 const short = (n) => String(n || '').split(' /')[0];
 /** El pelotari que espera en el frontón de un pueblo (el de su misión de pelota, si la tiene) */
-export const pelotariDe = (l) => townPelotari(l.id, l.missions?.find(m => m.type === 'pelota')?.host?.name);
+const pelotariDe = (l) => townPelotari(l.id, l.missions?.find(m => m.type === 'pelota')?.host?.name);
 
 /** Apunta al pelotari de un pueblo: town { id, name }, p { name, stats }; win: true/false (el resultado) o null (sin acabar) */
 export function meetPelotari(town, p, win = null) {
@@ -54,7 +55,7 @@ const LOCK = '<svg class="pc-lock" viewBox="0 0 24 24" aria-hidden="true"><rect 
 
 /** La colección, encima de lo que haya (el menú de pelota); start: la comarca que se abre primero. Promesa al cerrar */
 export function pelotarisPanel(start = null) {
-  if (!document.getElementById('pc-css')) { const st = document.createElement('style'); st.id = 'pc-css'; st.textContent = CSS; document.head.appendChild(st); }
+  ponEstilo('pc-css', CSS);
   const C = profile().pelotaris || {}, towns = pelotaTowns(), eu = isEU();
   const groups = COMARCAS.map(c => ({ c, towns: towns.filter(l => l.comarca === c.id) })).filter(g => g.towns.length);
   let cur = Math.max(0, groups.findIndex(g => g.c.id === start));

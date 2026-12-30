@@ -292,7 +292,7 @@ void main() {
     c = mix(c, vec3(dot(c, vec3(0.34))) * vec3(1.02, 1.0, 0.98) * (0.84 + 0.32 * ruido(sv * ko * 4.0)), roca * 0.4 * tx);
   }
   // (la frondosidad del bosque, también sobre la ortofoto: desde el 16 de noviembre de 2026, en la isla no hay árboles de
-  // polígonos (mapa3d.js, ARBOLES_ISLA) y el bosque se lee por su masa de copas, con luz y sombra, a un tamaño de unos
+  // polígonos y el bosque se lee por su masa de copas, con luz y sombra, a un tamaño de unos
   // pocos píxeles que se mantiene al acercarse: dos tamaños que se funden, para que no salte)
   if (uTex > 0.0) {
     float bq = texture2D(uBosque, (sv - uBosqueR.xy) / uBosqueR.zw).r;

@@ -7,6 +7,7 @@
 // las caídas desde muy alto.)
 import * as THREE from 'three';
 import { enCss } from '../util/tele.js';
+import { ponEstilo } from './estilo.js';
 
 const CSS = `
 .av-anillo{position:fixed;left:0;top:0;width:46px;height:46px;margin:-23px 0 0 -23px;pointer-events:none;opacity:0;transition:opacity .25s;z-index:6}
@@ -27,7 +28,7 @@ const _v = new THREE.Vector3();
 
 export class AventuraHud {
   constructor() {
-    if (!document.getElementById('av-css')) { const s = document.createElement('style'); s.id = 'av-css'; s.textContent = CSS; document.head.appendChild(s); }
+    ponEstilo('av-css', CSS);
     this.anillo = document.createElement('div'); this.anillo.className = 'av-anillo'; this.anillo.setAttribute('aria-hidden', 'true');
     this.anillo.innerHTML = `<svg viewBox="-25 -25 50 50"><circle class="f" r="23.5"/><circle class="a" r="${R1}" stroke-dasharray="${L1}"/><circle class="b" r="${R2}" stroke-dasharray="${L2}"/><line class="x" x1="-7" y1="-7" x2="7" y2="7"/></svg>`;
     this.anillo.hidden = true;

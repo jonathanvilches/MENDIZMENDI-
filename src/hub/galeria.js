@@ -7,13 +7,12 @@
 // las pestañas (o ↑ ↓) giran el anillo hasta el primer pueblo de cada comarca. Se gira arrastrando, con las flechas, la
 // rueda del ratón o el teclado (← →); tocar una carta, la de delante o una de los lados, abre su ficha al primer toque, y
 // el botón de jugar de la de delante, el pueblo. Antes (hasta el 22 nov) era una fila propia, con una carta a cada lado.
-import './galeria.css';
 import { carrusel3d, CSS_CARRUSEL3D } from '../game/carrusel3d.js';
+import { ponEstilo } from '../ui/estilo.js';
 
 const reduce = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // (los estilos del anillo, una vez: los mismos que el menú)
-let cssPuesto = false;
-const css = () => { if (cssPuesto) return; cssPuesto = true; const st = document.createElement('style'); st.textContent = CSS_CARRUSEL3D; document.head.appendChild(st); };
+const css = () => ponEstilo('c3d-css', CSS_CARRUSEL3D);
 // (alto / ancho de cada carta: la portada entera, 16:9, y debajo su franja, un 24 % del ancho)
 const AR = 0.8;
 

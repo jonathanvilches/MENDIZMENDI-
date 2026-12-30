@@ -410,7 +410,7 @@ export class FutbolMatch {
       case 'board': A.board(); break;
       case 'whistle': A.whistle(e.n); if (e.end) A.clap(0.85); break;   // (al final de cada parte, la grada aplaude)
       case 'save': A.ooh(); H.say(e.catch ? TEXT.catch : TEXT.save); this.anim(P(e.p), 'save'); break;
-      case 'miss': A.groan(); if (e.team === 0) H.say('¡Fuera por poco!'); break;
+      case 'miss': if (e.team === 0) H.say('¡Fuera por poco!'); break;
       case 'blocked': H.say('¡Tiro bloqueado!'); break;
       case 'shot': A.bump(0.6, 1.2); break;
       case 'cross': if (P(e.p).team === 0 && !g.autoplay) H.say(P(e.q) === g.me ? '¡Centro! Mantén TIRO para rematar de cabeza' : '¡Centro al área!', 1300); break;
@@ -423,12 +423,12 @@ export class FutbolMatch {
         // (a quién y por qué, el tiempo justo para leerlo)
         const red = e.color === 'red', who = cap(name(P(e.p))), why = WHY[e.why] ? ` · ${WHY[e.why]}` : '';
         H.msg(red ? (e.second ? TEXT.second2 : TEXT.red) : TEXT.yellow, (red ? `${who}, expulsado` : who) + why, 2800, red ? 'card-r' : 'card-y');
-        H.setCards?.(g); if (red) A.groan(); break;
+        H.setCards?.(g); break;
       }
       case 'sentOff': H.say(e.back ? 'Uno menos durante 2 minutos (o hasta encajar un gol)' : (P(e.p).team === 0 ? 'Jugáis con uno menos' : 'El rival juega con uno menos'), 2400); break;
       // lesiones: la grave, con su cartel (y el aviso de cambio si es de los tuyos); la leve, un aviso corto
       case 'injury': {
-        const p = P(e.p); this.anim(p, 'fall'); A.groan();
+        const p = P(e.p); this.anim(p, 'fall');
         if (e.sev === 'grave') H.msg('Lesión', `${cap(name(p))} · no puede seguir bien`, 2400, 'inj'); else H.say(`${cap(name(p))} se ha hecho daño: cojea un poco`, 2000);
         if (p.team === 0) H.subAlert(this.needsSub()); break;
       }
@@ -438,9 +438,9 @@ export class FutbolMatch {
       case 'sub': H.msg(e.team === 0 ? 'Cambio' : 'Cambio del rival', `Sale el ${e.out} · Entra el ${e.in}`, 2200, 'sub'); H.subAlert(this.needsSub()); break;
       case 'backOn': H.say(P(e.p).team === 0 ? 'Entra un compañero: volvéis a estar completos' : 'El rival vuelve a estar completo', 1800); break;
       case 'foul':
-        if (e.advantage) { A.groan(); this.anim(P(e.on), 'fall'); if (RU.foulLimit) H.setFouls?.(g.fouls[0], g.fouls[1], RU.foulLimit); break; }
+        if (e.advantage) { this.anim(P(e.on), 'fall'); if (RU.foulLimit) H.setFouls?.(g.fouls[0], g.fouls[1], RU.foulLimit); break; }
         H.msg(e.penalty ? TEXT.penalty : TEXT.foul, e.penalty ? 'Falta dentro del área' : e.over ? TEXT.fouls6 : RU.foulLimit ? `De ${name(P(e.p))} · ${e.acc}.ª falta` : `De ${name(P(e.p))}`, 1800);
-        A.groan(); this.anim(P(e.on), 'fall'); if (RU.foulLimit) H.setFouls?.(g.fouls[0], g.fouls[1], RU.foulLimit); break;
+        this.anim(P(e.on), 'fall'); if (RU.foulLimit) H.setFouls?.(g.fouls[0], g.fouls[1], RU.foulLimit); break;
       case 'fourSec': H.say(TEXT.fourSec + ' Saca el otro equipo', 1600); break;
       case 'out': {
         // quién saca: siempre el rival del último que la tocó (en el de banda y el córner) o el que defiende esa portería
@@ -448,7 +448,7 @@ export class FutbolMatch {
         H.say(e.type === 'throwin' ? `${TEXT.out} · ${TEXT.throwin.toLowerCase()} para ${who}` : `${e.type === 'corner' ? TEXT.corner : TEXT.goalkick} para ${who}`, 1800);
         break;
       }
-      case 'noGoal': H.msg('No vale el gol', e.why === 'throwin' ? 'No se puede marcar directamente de un saque de banda' : e.why === 'indirect' ? 'Tiro libre indirecto: la tiene que tocar otro jugador' : e.why === 'own' ? 'Un saque directo a tu propia portería es córner' : 'El portero no puede marcar lanzando con la mano', 2200); A.groan(); break;
+      case 'noGoal': H.msg('No vale el gol', e.why === 'throwin' ? 'No se puede marcar directamente de un saque de banda' : e.why === 'indirect' ? 'Tiro libre indirecto: la tiene que tocar otro jugador' : e.why === 'own' ? 'Un saque directo a tu propia portería es córner' : 'El portero no puede marcar lanzando con la mano', 2200); break;
       case 'offside': H.say(`${TEXT.offside}${P(e.p).team === 0 ? ' de ' + name(P(e.p)) : ''}`, 1600); break;
       case 'gkRoom': H.say('El portero tiene el balón en las manos: no se le puede presionar', 1800); break;   // (el árbitro te aparta)
       case 'restart':
@@ -464,7 +464,7 @@ export class FutbolMatch {
       case 'second': H.msg(TEXT.second, RU.foulLimit ? 'Se cambia de campo y las faltas vuelven a cero' : 'Se cambia de campo', 1800); if (RU.foulLimit) H.setFouls?.(0, 0, RU.foulLimit); break;
       case 'toPenalties': H.msg('¡Penaltis!', 'Empate: se decide en la tanda', 2400); break;
       case 'penTurn': this.penTurn(e); break;
-      case 'penResult': H.pens(e.log, g.pen.kicks); H.say(e.res === 'goal' ? (e.team === 0 ? '¡Gol!' : 'Gol del rival') : e.res === 'save' ? (e.team === 0 ? 'Lo ha parado el portero' : '¡Lo has parado!') : '¡Fuera!', 1500); if (e.res !== 'goal') (e.team === 1 ? A.roar(0.8) : A.groan()); else if (e.team === 0) { A.roar(0.9); A.gol(); } else A.groan(); break;
+      case 'penResult': H.pens(e.log, g.pen.kicks); H.say(e.res === 'goal' ? (e.team === 0 ? '¡Gol!' : 'Gol del rival') : e.res === 'save' ? (e.team === 0 ? 'Lo ha parado el portero' : '¡Lo has parado!') : '¡Fuera!', 1500); if (e.res !== 'goal') (e.team === 1 ? A.roar(0.8) : A.groan()); else if (e.team === 0) { A.roar(0.9); A.gol(); } else break;
       case 'end': if (e.result?.win) A.ovacion?.(); this.onEnd(e.result); break;   // (si ganas, la ovación entera; el aplauso del final ya va con el silbato)
       case 'switch': { const p = g.players[e.p]; if (p && e.why !== 'pass' && p.team === 0) this.hud.say(`${p.num} · ${p.puesto || p.role}`, 900); break; }
       case 'gkCtl': if (e.on && e.hands) H.say('Tu portero tiene el balón: apunta y PASE para sacar con la mano, o mantén TIRO para un saque largo', 2600); else if (e.on) H.say('Llevas al portero: sin tocar el joystick se coloca solo. Con un tiro, elige lado y pulsa PASE o TIRO', 2600); break;
@@ -478,7 +478,7 @@ export class FutbolMatch {
     const mine = e.team === 0;
     H.msg(TEXT.goal, e.own ? 'En propia puerta' : `${mine ? this.home.name : this.away.name}: ${sc ? 'el ' + sc.num : ''}`, 3000, 'goal');
     // (El Sadar es de los tuyos: tu gol, el estallido y todo el estadio aplaudiendo; el del rival, el lamento)
-    if (mine) { this.audio.roar(); this.audio.gol(); } else { this.audio.groan(); this.audio.clap(0.4); }
+    if (mine) { this.audio.gol(); } else { this.audio.clap(0.4); }
     this.field.cheer(true); this.cheerT = 3.2;
     this.goalAt = g.time; this.goalTeam = e.team;
   }

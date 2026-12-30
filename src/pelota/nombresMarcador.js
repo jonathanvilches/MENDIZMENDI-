@@ -2,7 +2,7 @@
 // —«Oiartzabal III», «Juan Francisco»— la letra bajaba a 10 px y aun así se cortaba por la mitad. Aquí se decide, para el ancho y el alto que haya, cómo se escriben los dos lados,
 // siempre a la misma letra: seguido; si así queda pequeño, en dos líneas; y si ni así llega a la letra mínima, acortado como en la tele: «Oiartz. III», «Juan F.».
 // Sin tocar la página: quien llama da los anchos y una regla para medir (hud.js, nombres; y el marcador de la pared, marcadorPared.js. Lo prueba tools/prueba-marcador.mjs).
-export const LETRA_MIN = 11;
+const LETRA_MIN = 11;
 const HOLGURA = 0.5, ENTRE_LINEAS = 3;   // (px: lo que el navegador redondea, y el aire entre las dos líneas y sus bordes)
 const ORDINAL = /^[IVX]+$/;
 

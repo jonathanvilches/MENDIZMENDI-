@@ -27,12 +27,13 @@ import { laminaTecnica } from '../ui/anatomia.js';
 import { laminaUrl } from '../ui/laminas.js';
 import { iconSVG } from '../ui/icons.js';
 import { clamp, damp, mulberry32 } from '../util/math.js';
+import { ponEstilo } from '../ui/estilo.js';
 
 const TRAMO = 7, HUECO = 0.45, ANCHO = 3.4, MEDIO = ANCHO / 2;   // (m)
 const PASO = TRAMO + HUECO;
 
 // ---------- la historia, en seis partes, por el camino: una frase cada una (t); el texto entero, en largo ----------
-export const HISTORIA = [
+const HISTORIA = [
   { k: 'Del monte al río', t: 'En invierno cortaban pinos y abetos y los bajaban hasta la orilla del Esca.', largo: 'En invierno, los del valle cortaban pinos y abetos en el monte y los bajaban hasta la orilla del Esca, donde esperaban a la primavera.' },
   { k: 'Atar los troncos', t: 'Ataban los troncos con ramas de avellano. Por eso la almadía se dobla en las curvas.', largo: 'Los almadieros ataban los troncos en tramos con ramas de avellano retorcidas, y unían unos tramos detrás de otros. Así la almadía se doblaba en las curvas del río.' },
   { k: 'Con el deshielo', t: 'Bajaban en primavera, con el río crecido, con un remo delante y otro detrás.', largo: 'Bajaban en primavera, cuando el río venía crecido por la nieve que se derrite. Con un remo largo en la proa y otro en la popa la llevaban por donde hay más agua.' },
@@ -84,7 +85,7 @@ function horquilla() {
 
 const _v = new THREE.Vector3();
 
-export class Almadia {
+class Almadia {
   constructor(game, R) {
     this.g = game; this.R = R; this.C = R.cadena;
     this.T = { nombre: 'la almadía', bajar: 'Dejar la almadía' };   // (como los otros vehículos: la acción de bajar)
@@ -161,7 +162,7 @@ export class Almadia {
   }
   update(dt, input, P) {
     if (this.parado) { this.place(dt); this.pon(P, dt); return; }
-    const C = this.C, R = this.R; this.t += dt; input.consume?.(' ');
+    const R = this.R; this.t += dt; input.consume?.(' ');
     const lado = clamp(input.move?.x || 0, -1, 1), f = clamp(input.move?.y || 0, -1, 1); this.empuje = f;
     // la corriente: más viva en la presa y bajo el puente; remando, algo más; frenando, algo menos; tras un golpe, despacio
     // (desde el 14 de noviembre de 2026, casi el doble de deprisa: 6,4 m/s en vez de 3,6, y remando, 8,8: la bajada dura
@@ -221,7 +222,7 @@ export class Almadia {
   }
   // la presa, el puente y las partes de la historia
   momentos() {
-    const R = this.R, C = this.C, d = this.s - this.s0;
+    const R = this.R, C = this.C;
     if (this.parte + 1 < PARTES && this.s >= this.marcas[this.parte + 1]) { this.parte++; this.cuento(this.parte); }
     if (!this.hechos.has('presa') && this.s >= R.presa.s) {
       this.hechos.add('presa');
@@ -360,11 +361,8 @@ export async function jugarAlmadia(game, M, say) {
   return r;
 }
 
-let CSS = false;
 function css() {
-  if (CSS) return; CSS = true;
-  const s = document.createElement('style'); s.id = 'alm-css';
-  s.textContent = `
+  ponEstilo('alm-css', `
 #tl > .alm-hud{position:absolute;left:0;top:calc(100% + 8px);width:min(330px,calc(100vw / var(--z,1) - 32px));display:flex;flex-direction:column;gap:8px;pointer-events:none;z-index:1}
 #tl:has(> #quest:not(.hidden)) > .alm-hud{display:none}
 .alm-estado,.alm-cuento{box-sizing:border-box;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:linear-gradient(180deg,rgba(32,20,58,.9),rgba(18,10,36,.9));box-shadow:0 8px 22px rgba(0,0,0,.28);color:#fff}
@@ -396,6 +394,5 @@ body.alm-on #mg{display:none}
 /* (de pie, la columna baja hasta pasar el minimapa, que queda a su derecha) */
 @media (max-aspect-ratio:1/1){#tl > .alm-hud{top:calc(100% + 64px)}}
 @media (max-height:500px){#tl > .alm-hud{width:min(300px,calc(42vw / var(--z,1)))}.alm-estado{padding:8px 10px}.alm-guia{margin-top:8px}.alm-guia b{font-size:var(--fs-sm,14px)}.alm-cuento{padding:8px 10px 10px}.alm-cuento p{font-size:var(--fs-xs,12px);margin-top:4px}}
-@media (prefers-reduced-motion:reduce){.alm-cuento,.alm-barra i,.alm-fl svg{transition:none}.alm-guia.warn .alm-fl{animation:none}}`;
-  document.head.appendChild(s);
+@media (prefers-reduced-motion:reduce){.alm-cuento,.alm-barra i,.alm-fl svg{transition:none}.alm-guia.warn .alm-fl{animation:none}}`);
 }

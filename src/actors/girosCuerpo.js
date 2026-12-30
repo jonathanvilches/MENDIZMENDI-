@@ -87,13 +87,3 @@ export function mueveGiros(L, soloGiros = false) {
   }
 }
 
-// LA FUERZA DE LA PIEL MEZCLADA EN CADA HOMBRO (dqs.js): entera mientras el brazo se aparta de su reposo hasta A1 grados;
-// de ahí a A2, baja hasta MIN —con el brazo arriba del todo el deltoides se recoge, y la piel que gira como una bola lo
-// dejaba como una pelota—
-export function fuerzaMezcla(L, U, MIN = 0.5, A1 = 110, A2 = 170) {
-  if (!U || !U.value) return;
-  for (const c of L.clav || []) {
-    const ang = c.d0.angleTo(c.dir()) * 180 / Math.PI, u = Math.min(1, Math.max(0, (ang - A1) / (A2 - A1))), f = 1 - (1 - MIN) * u * u * (3 - 2 * u);
-    if (/Left/.test(c.sh.name)) U.value.x = f; else U.value.y = f;
-  }
-}

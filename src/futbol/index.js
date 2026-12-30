@@ -14,12 +14,11 @@ import { menuPanel } from './hud.js';
 import { VENUES, TEAMS, CAREER_KEY, SISTEMAS, sistemaElegido, elegirSistema } from './rules.js';
 import { CLUBS, teamOfClub, awayKit } from './clubs.js';
 import { showChampion } from '../ui/champion.js';
-import { crowdBuffers, PUBLICO } from '../crowdAudio.js';
 import { season, newSeason, nextMatch, playRound, levelFor, ligaPanel, roundPanel, rivalPanel } from './liga.js';
-export { CLUBS, TOWN_CLUB, clubOfTown, teamOfClub } from './clubs.js';
+export { CLUBS, TOWN_CLUB, teamOfClub } from './clubs.js';
 export { clubPanel } from './liga.js';
 export { FutbolGame } from './game.js';
-export { FIELD, PHYS, PLAYER, LEVELS, TEAMS, VENUES, RETOS, useFormat } from './rules.js';
+export { FIELD, PHYS, PLAYER, LEVELS, RETOS, useFormat } from './rules.js';
 export const VERSION = '3.0.0';
 
 const career = {
@@ -84,7 +83,6 @@ export const FutbolSystem = {
     const m = new FutbolMatch({ ...opts, makeCharacter: C.makeCharacter, crowd: C.crowd, quality: C.quality, touch: C.touch, audio: C.audio,
       tutorial: false, onResult: (r) => career.record(r), onTutorialDone: () => career.set('tutorial', true) });   // (es un minijuego: sin entrenamiento previo, al partido)
     window.__futbol = m;
-    if (PUBLICO) crowdBuffers(C.audio?.ctx);   // (el público de la grada se calcula mientras se carga el estadio)
     await C.host?.before?.();
     try { await m.load(); }
     catch (e) {

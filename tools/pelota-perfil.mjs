@@ -6,10 +6,10 @@ import { pelotariStats, profileHtml, SHOTS } from '../src/pelota/rules.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log(`  ${c ? 'OK ' : 'FALLO'} ${m}`); if (!c) fails++; };
-const kindOf = (e) => e.shot === 'cortada' ? 'cortada' : e.shot === 'dosparedes' ? 'dosparedes' : (e.shot === 'pared' || e.shot === 'gancho') ? 'gancho' : e.shot === 'dejada' ? 'dejada' : (e.shot === 'largo' || e.shot === 'rebote') ? 'largo' : 'otro';
+const kindOf = (e) => e.shot === 'cortada' ? 'cortada' : e.shot === 'dosparedes' ? 'dosparedes' : e.shot === 'gancho' ? 'gancho' : e.shot === 'dejada' ? 'dejada' : (e.shot === 'largo' || e.shot === 'rebote') ? 'largo' : 'otro';
 function shares(style) {
   const n = {}; let tot = 0;
-  for (let k = 0; k < 5; k++) {
+  for (let k = 0; k < 24; k++) {   // (24 partidos: con 5, el gancho salía bien o mal por suerte —30 dic 2026—)
     const g = new PelotaGame({ mode: 'match', target: 5, level: 'normal', autoplay: true, rivalStats: { fuerza: 3, agilidad: 3, velocidad: 3, style }, seed: 104729 * (k + 51) + 3 });
     g.start(); let t = 0;
     while (g.phase !== 'end' && t < 900) { for (const e of g.update(1 / 30, {})) if (e.type === 'hit' && e.who === 'rival' && !g.rally?.serve) { const x = kindOf(e); n[x] = (n[x] || 0) + 1; tot++; } t += 1 / 30; }

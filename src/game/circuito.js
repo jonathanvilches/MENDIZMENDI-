@@ -58,7 +58,7 @@ export const categoriaPorVale = (vale) => CATEGORIAS.find(c => c.vale === vale) 
 /** Los campeonatos que esperan a una categoría. Los demás —el Circuito, el Manomanista, el de Parejas, el Cuatro y Medio y el Trinquete—, desde el primer día */
 export const ABRE = { segunda: ['comarcas', 'promesas', 'sanfermin', 'blanca', 'semanagrande', 'astenagusia', 'sanmateo'], primera: ['gran'] };
 /** Desde qué puesto del escalafón se juega, además, un campeonato */
-export const PUERTAS = { gran: 8 };
+const PUERTAS = { gran: 8 };
 /** Lo que da y lo que cuesta un campeonato ahora mismo: { vale (los puntos de su txapela), lv (el ajuste de sus rivales) }. propio: el de su ficha (torneo.js KINDS.lv): entero en
  *  primera y a medias antes. El de Promesas vale siempre lo mismo */
 export function medida(kind, propio = 0) {
@@ -71,7 +71,6 @@ export const EMPRESAS = [
   { id: 'botea', nombre: 'Botea', de: 'Eibar', letra: 'B', color: '#3f8ef0' },
 ];
 export const empresaDe = (id) => EMPRESAS.find(e => e.id === id) || null;
-const escalon = (id) => ESCALONES.find(e => e.id === id) || ESCALONES[0];
 
 /** LOS FRONTONES, DEL MÁS HUMILDE AL MÁS GRANDE (29 dic 2026; el autor: «sobre todo en los partidos de aficionados y de segunda… que se empiece en frontones pues que
  *  sean más viejos, más antiguos, pueblos más pequeños, y conforme vayamos jugando cuartos de final, semifinales y final, mejore el frontón»; y el 30 nov: «de
@@ -183,5 +182,3 @@ export function cierre(T, tuNombre = 'Tú') {
   C.cierres = { ...(C.cierres || {}), [id]: out }; C.pos = E.pos; guarda(C);
   return out;
 }
-/** Tu puesto la última vez que se apuntó (para decir si subes) */
-export const puestoAnterior = () => lee().pos || 0;

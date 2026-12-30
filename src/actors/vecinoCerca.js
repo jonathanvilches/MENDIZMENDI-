@@ -47,8 +47,6 @@ export function cercaVecinos(actores, P) {
 }
 /** Al salir del pueblo: todos con su textura ligera otra vez (los modelos se quedan cargados para el siguiente). */
 export function sueltaCerca() { for (const n of [...puestas.keys()]) quita(n); pedidas.clear(); }
-/** (para las pruebas: los modelos que llevan ahora la textura de cerca y los que se están cargando) */
-export const estadoCerca = () => ({ puestas: [...puestas.keys()], pedidas: [...pedidas] });
 
 // ---------- el que habla contigo, con todos sus triángulos ----------
 // En la charla la cámara se acerca a su cara (camera.js charla), y con la versión ligera, un tercio de triángulos, se veía

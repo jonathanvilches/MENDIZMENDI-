@@ -21,7 +21,7 @@ const rutas = (pc, ms) => new Promise((ok) => {
  * espera: lo que se espera a nacer (ms); directa: lo que el que llama espera a la directa antes de ir por el relevo; calla: sin oír nada por el relevo, se da por cortada;
  * aguanta: no se corta por un tropiezo de la red («disconnected»), que puede volver solo. alFin(): se acabó, sea porque se corta (alMorir, antes) o porque se cierra aquí.
  */
-export class Union {
+class Union {
   constructor({ sig, otro = '', paso, alNacer, alPasar, alOir, alMorir, alFin, espera = 30000, directa = 700, calla = 8000, aguanta = false }) {
     Object.assign(this, { sig, otro, paso, alNacer, alPasar, alOir, alMorir, alFin, directa, calla }); this.viva = false; this.fin = false; this.relevo = false; this.oido = performance.now(); this.canal = null; this.dc = this.dr = null; this.of = ''; this.resp = null;
     this.sueltas = []; this.dicho = false; this.seg = 0; this.van = 0; this.relojes = [setTimeout(() => { if (!this.viva) this.muere(); }, espera)];

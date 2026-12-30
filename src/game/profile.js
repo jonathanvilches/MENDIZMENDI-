@@ -21,9 +21,9 @@ const fresh = () => ({
  *  de otro aparato (util/traspaso.js). */
 export const limpiaNombre = (s) => String(s ?? '').replace(/[<>&"'`\\]/g, '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g, '').trim().slice(0, 20);
 
-export const LEVEL_XP = (lv) => 120 * lv * (lv + 1) / 2;   // XP total necesaria para alcanzar el nivel lv+1
+const LEVEL_XP = (lv) => 120 * lv * (lv + 1) / 2;   // XP total necesaria para alcanzar el nivel lv+1
 export function levelOf(xp) { let lv = 0; while (xp >= LEVEL_XP(lv + 1)) lv++; return { lv: lv + 1, cur: xp - LEVEL_XP(lv), need: LEVEL_XP(lv + 1) - LEVEL_XP(lv) }; }
-export const RANKS = ['Txiki explorador', 'Caminante', 'Montañero', 'Guía del valle', 'Pastor de cumbres', 'Sabio de Navarra', 'Leyenda de Navarra'];
+const RANKS = ['Txiki explorador', 'Caminante', 'Montañero', 'Guía del valle', 'Pastor de cumbres', 'Sabio de Navarra', 'Leyenda de Navarra'];
 export const rankOf = (lv) => RANKS[Math.min(RANKS.length - 1, Math.floor((lv - 1) / 2))];
 
 // Insignias: se calculan a partir del progreso
@@ -99,7 +99,7 @@ export function navarraProgress(p) {
   let st = 0; for (const l of LEVELS) if (townProgress(p, l).stamp) st++;
   return { stamps: st, towns: LEVELS.length, comarcas: COMARCAS.filter(c => comarcaDone(p, c.id)).length, comarcasTotal: COMARCAS.filter(c => comarcaTowns(c.id).length).length };
 }
-export function missionTypeDone(p, type) {
+function missionTypeDone(p, type) {
   let n = 0;
   for (const l of LEVELS) { const t = p.towns[l.id]; if (!t || !l.missions) continue; l.missions.forEach((m, i) => { if (t.done[i] && m.type === type) n++; }); }
   if (type === 'quiz') n += Object.values(p.towns).reduce((a, t) => a + (t.quizOk || 0), 0) - Object.values(p.towns).filter(t => t.quizOk).length;

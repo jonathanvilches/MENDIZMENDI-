@@ -9,7 +9,7 @@ import { clamp } from '../util/math.js';
 // (en Burgui, la del sur queda a ras del agua y el puente sube a su lomo por una rampa, como el de verdad). Medidas de las fichas del patrimonio y de las fotos:
 // el de Puente la Reina mide 110 m, con seis arcos románicos desiguales (s. XI) y pilas perforadas; el de Burgui, 55 m
 // sobre el Esca, cuatro arcos de medio punto y el peralte de siempre.
-export const FAMOSOS = {
+const FAMOSOS = {
   'puente-la-reina': { nombre: /rom[aá]nic/i, titulo: 'Puente de los Peregrinos', n: 6, luz0: 17, luzMax: 19.5, luzMin: 5.5,
     ancho: 4.0, pila: 0.25, pilaMin: 2.8, pilaMax: 5.4, pendMax: 0.17, redondeo: 8, piedra: 'sandstone', sillar: 'sandstone',
     tajamar: { arriba: 'tri', abajo: 'tri', vuelo: 0.8 }, aliviaderos: true },

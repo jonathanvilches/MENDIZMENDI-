@@ -217,7 +217,7 @@ export const ICONS = {
 };
 
 // Alias por tipo de misión y otros conceptos
-export const ALIAS = {
+const ALIAS = {
   visit: 'church', process: 'basket', harvest: 'basket', herd: 'sheep', dance: 'dance', carnival: 'mask', trade: 'hammer', legend: 'legend',
   race: 'running', observe: 'binoculars', tradition: 'music', quiz: 'quiz',
   romanesque: 'church', gothic: 'church', baroque: 'church', fortress: 'castle', cathedral: 'cathedral', pamplona: 'cathedral',

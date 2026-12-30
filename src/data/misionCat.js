@@ -4,7 +4,7 @@
 // naturaleza, verde; fiestas, rosa; leyendas, violeta; preguntas, azul; deporte y monte, turquesa.
 export const CAT = { visit: 'pat', castle: 'pat', dolmen: 'pat', figure: 'pat', process: 'ofi', harvest: 'ofi', trade: 'ofi', herd: 'cam', feria: 'cam', observe: 'cam', mirador: 'cam',
   dance: 'fie', carnival: 'fie', tradition: 'fie', legend: 'ley', quiz: 'sab', race: 'dep', summit: 'dep', pelota: 'dep' };
-export const CAT_COLOR = { pat: '#ffd23f', ofi: '#ff6b4a', cam: '#5cd65c', fie: '#ff5fb0', ley: '#a77bff', sab: '#4f9dff', dep: '#2fd6c6' };
+const CAT_COLOR = { pat: '#ffd23f', ofi: '#ff6b4a', cam: '#5cd65c', fie: '#ff5fb0', ley: '#a77bff', sab: '#4f9dff', dep: '#2fd6c6' };
 // (las de la aventura del valle de Salazar, en Otsagabia, no tienen tipo: su categoría por la misión)
 export const Q_CAT = { bienvenida: 'pat', escudos: 'pat', ovejas: 'cam', pelota: 'dep', irati: 'cam', basajaun: 'ley', lamia: 'ley', zarratrako: 'fie', muskilda: 'fie' };
 /** El color de una misión por su tipo (o por su categoría, si se da). */

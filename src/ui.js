@@ -16,10 +16,8 @@ import { tr, isEU } from './i18n.js';
 import { buildMapVectorsIdle } from './ui/mapvector.js';
 import { esc, el } from './util/html.js';
 import { windowKeys } from './util/keys.js';
-import { escala } from './util/tele.js';
 import { enMarcha, para } from './ui/videos.js';
 import { ATRAS_SVG } from './ui/pantalla.js';
-import './ui/pausa-pueblo.css';   // (la pausa del pueblo con el diseño de las pantallas de juego)
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const I = (n, s = 22) => iconSVG(n, s);

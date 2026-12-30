@@ -753,26 +753,6 @@ export function lookToMinifig(l) {
 }
 
 // ---------- Jugador ----------
-export class MinifigRig {
-  constructor(look) {
-    this.obj = new THREE.Group();
-    this.inner = buildMinifig(look);
-    this.obj.add(this.inner);
-    this.J = this.inner.userData.J;
-    this.anim = new MinifigAnimator(this.inner);
-    this.wave = 0; this.cheer = 0; this.talking = 0;
-  }
-  update(dt, speed, grounded, turnRate) {
-    if (this.wave > 0) this.wave -= dt;
-    if (this.cheer > 0) this.cheer -= dt;
-    if (this.talking > 0) this.talking -= dt;
-    this.anim.update(dt, { speed, grounded, turnRate, wave: this.wave, cheer: this.cheer, talking: this.talking, carry: this.carry });
-  }
-  doWave() { this.wave = 1.2; }
-  doCheer() { this.cheer = 2; this.anim.setExpr('happy', 2.6); }
-  setExpr(name, dur) { this.anim.setExpr(name, dur); }
-  doAct(kind, t = 0.5) { this.anim.doAct(kind, t); }
-}
 
 // Materiales y utilidades compartidas con los animales
-export { mtx, prep };
+export { prep };

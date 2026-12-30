@@ -23,7 +23,7 @@ export function mando2(on) { PAD2.on = !!on; if (!on) { PAD2.px = PAD2.py = 0; f
 // (y si el móvil deja de repetir lo que mantiene —se quedó sin señal—, se suelta solo, como el primero)
 setInterval(() => { if (!PAD2.on) return; const n = performance.now(); if ((PAD2.px || PAD2.py) && n - (PAD2.t || 0) > 1500) PAD2.px = PAD2.py = 0; if (n - (PAD2.bt || 0) > 1500) for (const i of Object.keys(PAD2.b)) if (PAD2.b[i]) boton2(+i, false); }, 500);
 /** El móvil, con la forma de un mando estándar: 4 ejes y 17 botones. */
-export const VPAD = { id: 'Herrizherri: mando del móvil', index: 7, connected: false, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+const VPAD = { id: 'Herrizherri: mando del móvil', index: 7, connected: false, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
 
 const CODE = { e: 'KeyE', ' ': 'Space', f: 'KeyF', b: 'KeyB', c: 'KeyC', m: 'KeyM', h: 'KeyH', k: 'KeyK', l: 'KeyL', p: 'KeyP', r: 'KeyR', Shift: 'ShiftLeft', Escape: 'Escape', Enter: 'Enter' };
 /** Pulsa o suelta una tecla del juego como si viniera del teclado. */
@@ -100,7 +100,7 @@ export function botonMovil(i, d) {
   else if (!d && held.has(k)) { suelta(held.get(k)); held.delete(k); }
 }
 /** Empieza a leer los mandos (se para solo cuando no queda ninguno). */
-export function leerMandos() { quieto = 0; if (!raf) raf = requestAnimationFrame(frame); }
+function leerMandos() { quieto = 0; if (!raf) raf = requestAnimationFrame(frame); }
 addEventListener('gamepadconnected', leerMandos);
 
 /** La palanca del móvil (x, y de -1 a 1; y: adelante), tal como llega. */

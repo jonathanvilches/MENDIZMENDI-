@@ -30,7 +30,7 @@ const buf = new Map();
 const musica = (on) => { try { window.__sound?.voz?.(on); } catch (e) { /* sin audio */ } };
 
 /** El archivo grabado de esa frase (o null), quitando antes el nombre de quien juega */
-export function clipDe(texto, nombre) {
+function clipDe(texto, nombre) {
   let t = texto || '';
   if (nombre) t = t.replace(new RegExp(`,?\\s*${esc(nombre)}(?![\\p{L}])`, 'gu'), '');
   return POR_TEXTO.get(llano(t)) || POR_TEXTO.get(llano(t.replace(CUENTA, ' '))) || null;

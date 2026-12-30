@@ -45,8 +45,7 @@ export function introDron(v, m, lang = 'es') {
   el.style.visibility = 'hidden';   // (hasta que se quita el velo, arranca: si no, el nombre salía encima del «Preparando el frontón…»)
   document.body.appendChild(el);
   // (la cámara: match.js, mientras dura la llegada, la pone donde diga m.dronCam, en las medidas de la cancha)
-  // (window.__introLenta: en las pruebas, el vuelo n veces más lento, para fotografiarlo con la tarjeta gráfica de software)
-  const ruta = vuelo(C), fov = innerWidth < innerHeight ? 66 : 52, dur = DUR * (window.__introLenta || 1); let t0 = performance.now();
+  const ruta = vuelo(C), fov = innerWidth < innerHeight ? 66 : 52, dur = DUR; let t0 = performance.now();
   m.dronCam = () => { const [p, l] = ruta(Math.min(1, (performance.now() - t0) / (dur * 1000))); return [p, l, fov]; };
   let acabado = false, fuera = false, finRes;
   const fin = new Promise(r => { finRes = r; });

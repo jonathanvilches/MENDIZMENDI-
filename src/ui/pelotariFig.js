@@ -14,7 +14,7 @@ import { fold } from '../util/text.js';
 import { byId } from '../util/glob.js';
 import { figuraAnimada } from './videos.js';
 import { profile } from '../game/profile.js';
-import { hayNuevos, estiloElegido, figuraNuevo } from '../pelota/estiloPelotari.js';   // (se usan solo dentro de las funciones: los dos archivos se importan el uno al otro)
+import { hayNuevos, figuraNuevo } from '../pelota/estiloPelotari.js';   // (se usan solo dentro de las funciones: los dos archivos se importan el uno al otro)
 
 const ROJO = byId(import.meta.glob('@pelotaris/rojo/*.webp', { eager: true, query: '?url', import: 'default' }));
 const AZUL = byId(import.meta.glob('@pelotaris/azul/*.webp', { eager: true, query: '?url', import: 'default' }));
@@ -110,7 +110,7 @@ function figId(name) {
 // con el que juega en la cancha —estiloPelotari.js, eligeNuevo, la misma cuenta que game/fronton.js—: tú, el de tu
 // aspecto; los demás, el suyo, y el que no es de la
 // plantilla —el pelotari de un pueblo con otro nombre—, el mismo modelo nuevo que le toca por su nombre —antes, la ilustración antigua de otro—)
-const nuevaDe = (name, side) => { try { if (!hayNuevos() || estiloElegido() !== 'nuevo') return null; const c = side === 'azul' ? 'azul' : 'rojo';
+const nuevaDe = (name, side) => { try { if (!hayNuevos()) return null; const c = side === 'azul' ? 'azul' : 'rojo';
   if (esTuNombre(name)) return figuraNuevo(c, '', true);
   return figuraNuevo(c, name, false); } catch (e) { return null; } };
 /** La imagen (la de color entera; la roja, si el azul se monta encima) */

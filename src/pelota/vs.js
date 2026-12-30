@@ -8,6 +8,7 @@
 import { verdeDe } from '../ui/temaVerde.js';   // (el color que toca: en Herri Pilota, el verde de cada morado; ui/temaVerde.js)
 import { esc } from './hud.js';
 import { enCss } from '../util/tele.js';
+import { ponEstilo } from '../ui/estilo.js';
 
 const CSS = `
 /* (la gama y las letras van aquí también: el fútbol se puede abrir solo, sin el resto del juego) */
@@ -131,7 +132,6 @@ export function courtIcon(c = {}) {
     + `<circle cx="40" cy="38" r="2.2" fill="#fff"/></svg>`;
 }
 
-let styled = false;
 // La composición, medida en cada pantalla (al abrir, al cargar las imágenes y las letras y al girar el móvil):
 //  · en horizontal, en el centro una columna con el VS y las etiquetas, tan ancha como ellas; la línea del partido
 //    (tantos y nivel) sube a la barra de arriba si cabe en una fila. Cada bando, lo más grande que cabe en su lado sin
@@ -242,7 +242,7 @@ const fig = (s, side) => { if (s.figHtml) return `<div class="pvs-fig ${side}"><
  * quote, quoteBy, tap, ms, onSlam }. Devuelve una promesa que se cumple al tocar, al pulsar una tecla o a los pocos segundos.
  */
 export function showVs(host, d) {
-  if (!styled) { const st = document.createElement('style'); st.id = 'pvs-style'; st.textContent = CSS; document.head.appendChild(st); styled = true; }
+  ponEstilo('pvs-style', CSS);
   return new Promise(res => {
     const el = document.createElement('div'); el.className = 'pvs'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', `${d.you.name} VS ${d.rival.name}`);
     // chispas que suben (unas pocas y solo con CSS: en el móvil no pesan)

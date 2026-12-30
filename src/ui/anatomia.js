@@ -6,6 +6,7 @@
 import { esc, el } from '../util/html.js';
 import { windowKeys } from '../util/keys.js';
 import { NARRA, SIN_VOZ, narraTexto } from '../data/narraLaminas.js';
+import { ponEstilo } from './estilo.js';
 
 export const LAMINAS_TEC = {
   almadia: { title: 'La almadía en el portillo', kicker: 'Cómo funciona' },
@@ -35,7 +36,7 @@ export const LAMINAS_TEC = {
   sidra: { title: 'Cómo se hace la sidra', kicker: 'Cómo se hace' },
 };
 // los productos de las misiones (data/procesos.js) que tienen su lámina
-export const LAMINA_DE = { idiazabal: 'queso', roncal: 'queso', wine: 'vino', mill: 'molino', olive: 'aceite', olivo: 'aceite', honey: 'miel', chistorra: 'txistorra', herrero: 'ferreria', carbonero: 'carbonera', hilandera: 'hilandera', tonelero: 'tonelero', panadero: 'pan', alpargatero: 'alpargata', cestero: 'cesta', palomero: 'palomeras', uva: 'vino', trigo: 'molino', manzana: 'sidra' };   // (el espárrago y el piquillo, por su id: esparrago, piquillo; los oficios, por su kind: herrero, carbonero, hilandera, tonelero, panadero, alpargatero, cestero)
+const LAMINA_DE = { idiazabal: 'queso', roncal: 'queso', wine: 'vino', mill: 'molino', olive: 'aceite', olivo: 'aceite', honey: 'miel', chistorra: 'txistorra', herrero: 'ferreria', carbonero: 'carbonera', hilandera: 'hilandera', tonelero: 'tonelero', panadero: 'pan', alpargatero: 'alpargata', cestero: 'cesta', palomero: 'palomeras', uva: 'vino', trigo: 'molino', manzana: 'sidra' };   // (el espárrago y el piquillo, por su id: esparrago, piquillo; los oficios, por su kind: herrero, carbonero, hilandera, tonelero, panadero, alpargatero, cestero)
 export const laminaDe = (id) => LAMINA_DE[id] || (LAMINAS_TEC[id] ? id : null);
 // los pasos de las láminas de los oficios con taller (los de tools/anatomia/<lámina>.mjs, PASOS): el taller enseña cada
 // herramienta y cada paso en su lámina (game/talleres.js, TALLERES.<oficio>.lamina) y la tarjeta del paso lleva su
@@ -225,7 +226,7 @@ function camara(fr, alTocar, alTecla, margen = () => ({ t: 0, b: 0 })) {
 export function laminaTecnica(ui, id, { button = 'Seguir', paso = null, hechos = [], kicker = '' } = {}) {
   const L = LAMINAS_TEC[id];
   if (!L || window.__autoWin) return Promise.resolve();
-  if (!css) { css = true; const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
+  ponEstilo('ana-css', CSS);
   return new Promise((res) => {
     ui?.closeModal?.(); ui?.sound?.ui?.('card');
     const N = NARRA[id], mudo = SIN_VOZ.has(id), hecho = new Set(hechos);

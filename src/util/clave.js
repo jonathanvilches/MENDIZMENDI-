@@ -5,14 +5,18 @@
 // se copia a lo suyo, para que nadie pierda nada: lo hace index.html, antes de que arranque el juego («partida-propia»).
 // TODO LO QUE SE GUARDE EN localStorage O sessionStorage SE PIDE CON clave('…'): nunca con el nombre escrito a mano.
 const W = typeof window !== 'undefined' ? window : {};
-export const MARCA = W.__PILOTA__ || /[?&]app=pilota\b/.test(W.location?.search || '') ? 'herripilota-' : 'herrizherri-';
+// QUÉ JUEGO ES, EN UN SOLO SITIO (30 dic 2026, limpieza a fondo): cada archivo lo averiguaba por su cuenta, de nueve maneras. Este no depende de ningún otro, así que se
+// puede pedir desde cualquiera. (Con ?app=pilota, en el desarrollo.)
+/** ¿Es Herri Pilota? (si no, Herriz Herri) */
+export const PILOTA = !!W.__PILOTA__ || /[?&]app=pilota\b/.test(W.location?.search || '');
+export const MARCA = PILOTA ? 'herripilota-' : 'herrizherri-';
 // VARIOS PERFILES EN EL MISMO APARATO (27 dic 2026; el autor: «me gustaría lo primero que se puedan crear varios perfiles»). Cada perfil guarda lo suyo —su nombre, su
 // pelotari, sus campeonatos, sus monedas, sus ajustes de juego— con su número delante: «herripilota-p2-perfil-v1». El primero guarda como siempre, sin número: quien
 // ya jugaba no pierde nada ni hay que mudar nada. Lo que es del aparato y no de quien juega —la gráfica, el idioma, el alto contraste, el móvil emparejado, el
 // diagnóstico— no lleva número: DEL_APARATO. La lista de perfiles y cuál juega van en «perfiles». Cambiar de perfil es apuntar el otro y recargar: cada parte del
 // juego pide sus claves al cargar. index.html calcula el mismo prefijo —window.__PF__— para lo que lee antes de que arranque el juego.
 // (Herri Pilota, abierta desde dentro de Herriz Herri: web/desdeHerriz.js)
-export const DESDE_HERRIZ = !!W.__PILOTA__ && !!W.__DESDE_HERRIZ__ || /[?&]desde=herriz\b/.test(W.location?.search || '') && MARCA === 'herripilota-';
+export const DESDE_HERRIZ = !!W.__PILOTA__ && !!W.__DESDE_HERRIZ__ || /[?&]desde=herriz\b/.test(W.location?.search || '') && PILOTA;
 /** Una clave de Herriz Herri, desde dentro de Herri Pilota: solo para el móvil emparejado como mando, que es el mismo al pasar de un juego al otro. */
 export const claveHerriz = (k) => 'herrizherri-' + k;
 /** Lo guardado por quien juega en Herri Pilota, visto desde Herriz Herri (solo leer: Torneos y Progreso, que enseñan cómo vas). */
@@ -57,4 +61,4 @@ export function borraPerfil(id) {
   } catch (e) { return false; }
 }
 /** El nombre de este juego, para lo que se ve: el trinquete de la casa, lo que se comparte… */
-export const JUEGO = MARCA === 'herripilota-' ? 'Herri Pilota' : 'Herriz Herri';
+export const JUEGO = PILOTA ? 'Herri Pilota' : 'Herriz Herri';

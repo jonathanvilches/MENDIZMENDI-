@@ -8,6 +8,7 @@ import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
 import { isEU } from '../i18n.js';
 import { diaEscrito } from '../util/dia.js';
 import { clave } from '../util/clave.js';
+import { ponEstilo } from '../ui/estilo.js';
 // (por clave(), como todo: cada juego y cada perfil, con sus portadas —27 dic 2026—. En Herri Pilota, para el primer perfil, es la misma de siempre)
 const KEY = clave('portadas'), TOPE = 40;
 const lee = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
@@ -24,7 +25,7 @@ export function recuperaPortadas(T, datos) {
 /** La carta de Campeonatos: la última portada, con su foto; '' si aún no hay ninguna */
 export function ultimaPortada() { const x = lee()[0]; return x ? `<span class="pm-dia"><b>El Frontis</b><span class="${x.k?.length > 1 ? 'dos' : ''}" style="background-image:url('${esc(canchaFoto(x.f) || canchaFoto('pamplona-labrit'))}')">${fotosDe(x).map(f => `<img src="${esc(f)}" alt="" draggable="false">`).join('')}</span></span>` : ''; }
 const fotosDe = (x) => (x.k || []).map(k => fotoCampeon(x.k.length > 1 ? 'par' : 'solo', k, x.col));
-export const abrePortada = (x, sound = null) => showPortada({ quien: x.q, titular: x.t, entradilla: x.e, seccion: x.s, camino: x.c || [], fotos: fotosDe(x), fondo: canchaFoto(x.f) || canchaFoto('pamplona-labrit'), fecha: x.d ? new Date(x.d) : null, sound, quieta: true, boton: isEU() ? 'Itxi' : 'Cerrar' });
+const abrePortada = (x, sound = null) => showPortada({ quien: x.q, titular: x.t, entradilla: x.e, seccion: x.s, camino: x.c || [], fotos: fotosDe(x), fondo: canchaFoto(x.f) || canchaFoto('pamplona-labrit'), fecha: x.d ? new Date(x.d) : null, sound, quieta: true, boton: isEU() ? 'Itxi' : 'Cerrar' });
 const CSS = `.dps{display:flex;flex-direction:column;height:100%;box-sizing:border-box;padding:max(14px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));gap:14px}
 .dps-cab{display:flex;align-items:center;gap:14px}.dps-cab h2{margin:0;font:400 clamp(22px,5.4vh,34px)/1 var(--f-disp,'MZ Display'),sans-serif;text-transform:uppercase;color:#fff}
 .dps-l{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,42vw),1fr));gap:14px;align-content:start;padding:4px 4px 14px}
@@ -36,7 +37,7 @@ const CSS = `.dps{display:flex;flex-direction:column;height:100%;box-sizing:bord
 .dps-p>span{font:700 17px/1.08 'FR Romana',Georgia,serif;text-wrap:balance}.dps-p>small{font:600 12px/1.2 'MZ Texto',sans-serif;color:#575047;margin-top:auto}`;
 /** La página de «Tus portadas»: todas, de la última a la primera; al tocar una, se abre entera */
 export function portadasPanel(sound = null) {
-  if (!document.getElementById('dps-css')) { const st = document.createElement('style'); st.id = 'dps-css'; st.textContent = CSS; document.head.appendChild(st); }
+  ponEstilo('dps-css', CSS);
   const eu = isEU(), L = lee(), dia = (d) => d ? diaEscrito(d, eu, { anio: true }) : '';
   return new Promise(res => {
     const r = lgPanel(`<div class="dps-cab"><button type="button" class="pt-atras" data-x aria-label="${eu ? 'Itzuli' : 'Volver'}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>${eu ? 'Zure azalak' : 'Tus portadas'}</h2></div>

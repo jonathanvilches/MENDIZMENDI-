@@ -14,7 +14,7 @@
 //    cifras rojas; 'tv', la pantalla; 'tabla', la tablilla antigua); y los rótulos (rotulos): lo que lleva pintado o colgado
 //    en sus paredes, con su tamaño en metros (el nombre del pueblo, el escudo, los carteles, el mural, la pantalla)
 //  · escalon y precio: lo que cuesta en la tienda (txanponak); fuentes: de dónde salen las medidas y los colores
-import { PILOTA } from '../web/pilota.js';
+import { PILOTA } from '../util/clave.js';
 import { MITICOS_REALES } from './frontonReal.js';
 export const ESCALONES = { clasico: 1500, mitico: 3000, leyenda: 5000 };
 
@@ -185,4 +185,3 @@ export const MITICOS = [
 ];
 // (EN HERRI PILOTA, CORREGIDOS UNO POR UNO CON SUS FOTOS POR DENTRO —28 dic 2026—: data/frontonReal.js. Por partes: solo cambia lo que dice)
 if (PILOTA) for (const m of MITICOS) { const R = MITICOS_REALES[m.id]; if (R) for (const k of ['look', 'arqX', 'sala']) m[k] = { ...m[k], ...R[k] }; }
-export const miticoDe = (id) => MITICOS.find(m => m.id === id) || null;

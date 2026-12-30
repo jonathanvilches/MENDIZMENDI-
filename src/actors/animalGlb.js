@@ -63,7 +63,6 @@ const DOG = {
   mastin: { model: 'Husky', h: 0.92, col: {}, dog: { paint: 'mastin', tail: -1.6, tailUncurl: -0.05, ears: 'drop', bulk: true, hair: 0.001, long: true } },
 };
 export function animalSpec(kind, opts = {}) { return kind === 'dog' ? DOG[opts.breed] || DOG.gorbeia : kind === 'sheep' && opts.breed === 'rasa' ? SPEC.sheepRasa : SPEC[kind] || null; }
-export const hasGlbAnimal = (kind, opts) => { const s = animalSpec(kind, opts); return !!(s && GLTF[s.model]); };
 
 /** Carga todos los modelos (una vez); se llama durante la pantalla de carga del pueblo. */
 // Cada modelo se descarga una vez y solo cuando hace falta (en la versión web, un archivo por animal): así un pueblo

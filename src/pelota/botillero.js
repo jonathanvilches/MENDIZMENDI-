@@ -16,7 +16,6 @@ import { LEE, GOLPE_LEE } from '../data/botilleroFrases.js';
 import { eligeF, apunte, consejo, preguntaTacos } from './botilleroDice.js';
 export { apunte, consejo, preguntaTacos };
 import { COURT } from './rules.js';
-import { clave } from '../util/clave.js';
 
 /** Hacia dónde mira el que está sentado: hacia la cancha (la pared izquierda), en el giro de las figuras de match.js. */
 export const MIRA_SENTADO = -Math.PI / 2;
@@ -29,8 +28,7 @@ export const MIRA_SENTADO = -Math.PI / 2;
 // (12 dic 2026: en Herri Pilota, donde ya son todos adultos de verdad —los pelotaris nuevos, de 1,81, y los botilleros diseñados en Meshy,
 // de 1,66 a 1,77—, a 44 cm, lo de una silla plegable de verdad: a 31, un adulto quedaba con las rodillas por las orejas y el «Chair Sit
 // Idle» de Meshy de los botilleros se sienta a 43-44. La postura de los pelotaris, posturaSentado, se apoya en el asiento que haya)
-const PILOTA_APP = typeof window !== 'undefined' && (!!window.__PILOTA__ || new URLSearchParams(window.location?.search || '').get('app') === 'pilota');
-export const ASIENTO_Y = PILOTA_APP ? 0.44 : 0.31;
+export const ASIENTO_Y = 0.44;
 export const DESC = { fundido: { baja: 0.3, negro: 0.2, sube: 0.4 } };
 
 export { BOTILLEROS, botilleroDe } from './botilleroRetrato.js';   // (los datos, con sus retratos: el menú los lee sin cargar nada del partido)
@@ -224,9 +222,8 @@ export function posturaSentado(T, obj, w, fx, fz, o = {}) {
   }
   // (el cuerpo: algo echado hacia delante, cansado; atento al partido, más derecho)
   if (B.Spine && B.Neck) apunta(T, B.Spine, B.Neck, new T.Vector3().copy(up).addScaledVector(f, o.atento ? 0.2 : 0.38).normalize(), w);
-  // (los brazos: los antebrazos apoyados en los muslos. o.brazos, de 1 a 0: los suelta —el pelotari base bebiendo agua de su
-  // botella, glbChar.js 'BebeSentado'—; los brazos van entonces con su animación)
-  const sp = (B.Spine || H).getWorldPosition(new T.Vector3()), wb = w * (o.brazos ?? 1);
+  // (los brazos: los antebrazos apoyados en los muslos.)
+  const sp = (B.Spine || H).getWorldPosition(new T.Vector3()), wb = w;
   for (const [A, Fa, Hd, Md, Ix, Pk] of [[B.LeftArm, B.LeftForeArm, B.LeftHand, B.LeftHandMiddle1, B.LeftHandIndex1, B.LeftHandPinky1], [B.RightArm, B.RightForeArm, B.RightHand, B.RightHandMiddle1, B.RightHandIndex1, B.RightHandPinky1]]) {
     if (!A || !Fa || !Hd || wb <= 0.001) continue;
     const fuera = A.getWorldPosition(new T.Vector3()).sub(sp).setY(0); if (fuera.lengthSq() > 1e-6) fuera.normalize();

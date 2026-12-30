@@ -23,7 +23,7 @@ if (uEspejoK > 0.0) { vec2 e = vEspejo.xy / vEspejo.w + (normal - normalize(vNor
   }
   /** Lo que sale en el reflejo. Se repasa de vez en cuando: los pelotaris llegan después que la cancha */
   marca(scene) {
-    const T = this.T, ver = (o) => { o.traverse(q => { if (q.isMesh || q.isSprite || q.isPoints) q.layers.enable(CAPA); }); };
+    const ver = (o) => { o.traverse(q => { if (q.isMesh || q.isSprite || q.isPoints) q.layers.enable(CAPA); }); };
     scene.traverse(o => { if (o.isLight || o.isLightProbe) o.layers.enable(CAPA); });
     for (const o of this.court.group.children) if (!SIN.test(o.name || '') && !(o.isMesh && o.material?.transparent && !o.name)) ver(o);
     for (const o of this.quien?.() || []) if (o) ver(o);
@@ -32,14 +32,14 @@ if (uEspejoK > 0.0) { vec2 e = vEspejo.xy / vEspejo.w + (normal - normalize(vNor
   /** Dibuja el reflejo para esta cámara (antes de la imagen buena). false: hoy no hay */
   pinta(renderer, scene, camera, alto) {
     if (!this.on || !this.suelo.visible) { this.U.uEspejoK.value = 0; return false; }
-    const T = this.T, V = this.cam, y0 = _p.q.setFromMatrixPosition(this.suelo.matrixWorld).y, c = _p.v.setFromMatrixPosition(camera.matrixWorld); if (c.y <= y0 + 0.05) { this.U.uEspejoK.value = 0; return false; }
+    const V = this.cam, y0 = _p.q.setFromMatrixPosition(this.suelo.matrixWorld).y, c = _p.v.setFromMatrixPosition(camera.matrixWorld); if (c.y <= y0 + 0.05) { this.U.uEspejoK.value = 0; return false; }
     if ((this.vez = (this.vez || 0) - 1) < 0) { this.marca(scene); this.vez = 90; }
     const mira = _p.mira.set(0, 0, -1).transformDirection(camera.matrixWorld).add(c), arriba = _p.cuello.set(0, 1, 0).transformDirection(camera.matrixWorld);
     V.position.set(c.x, 2 * y0 - c.y, c.z); V.up.set(arriba.x, -arriba.y, arriba.z); mira.y = 2 * y0 - mira.y; V.lookAt(mira); V.near = camera.near; V.far = 90; V.fov = camera.fov; V.aspect = camera.aspect; V.projectionMatrix.copy(camera.projectionMatrix); V.projectionMatrixInverse.copy(camera.projectionMatrixInverse); V.updateMatrixWorld();
     this.M.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(V.projectionMatrix).multiply(V.matrixWorldInverse);
     this.recorta(V, y0);
     const h = Math.max(144, Math.min(540, Math.round(alto / 2))), w = Math.round(h * camera.aspect); if (this.rt.width !== w || this.rt.height !== h) this.rt.setSize(w, h);
-    const s = renderer.shadowMap.autoUpdate, a = renderer.info.autoReset, t = renderer.getRenderTarget(), niebla = scene.fog, fondo = scene.background; renderer.shadowMap.autoUpdate = false; scene.background = null; const ca = renderer.getClearAlpha(); renderer.setClearAlpha(0); this.U.uEspejoK.value = 0;
+    const s = renderer.shadowMap.autoUpdate, a = renderer.info.autoReset, t = renderer.getRenderTarget(), fondo = scene.background; renderer.shadowMap.autoUpdate = false; scene.background = null; const ca = renderer.getClearAlpha(); renderer.setClearAlpha(0); this.U.uEspejoK.value = 0;
     try { renderer.setRenderTarget(this.rt); renderer.render(scene, V); } finally { renderer.setRenderTarget(t); renderer.shadowMap.autoUpdate = s; renderer.info.autoReset = a; scene.background = fondo; renderer.setClearAlpha(ca); }
     this.U.uEspejoK.value = 1; return true;
   }

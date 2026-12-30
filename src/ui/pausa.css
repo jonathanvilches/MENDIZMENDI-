@@ -35,27 +35,15 @@
 /* (lo que está puesto, como la primera persona: el botón con el amarillo y el verde de los checks del juego) */
 .pz-fila[aria-pressed=true] .pz-ico { background: #ffd166; color: #148a3f; box-shadow: none; }
 /* (un número junto al botón: los descansos que quedan) */
-.pz-n { flex: none; display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 8px; border-radius: 999px; background: rgba(255, 255, 255, .14); font: 800 var(--fs-sm, 15px)/1 var(--f-cond, 'MZ Texto'), sans-serif; font-style: normal; color: #fff; }
-.pz-n:empty { display: none; }
 /* una fila que no es un botón, con sus opciones dentro (la pelota: las del cestaño en pastillas); en una ventana ancha, a la
    derecha del texto; en una estrecha, debajo */
-.pz-grupo { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 16px 12px 20px; }
-.pz-grupo[hidden] { display: none; }
-.pz-ops { display: flex; flex-wrap: wrap; gap: 8px; }
-@container (min-width: 520px) { .pz-grupo { flex-direction: row; align-items: center; gap: 16px; } .pz-ops { justify-content: flex-end; max-width: 62%; } }
-.pz-op { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 16px 4px 6px; border: 0; border-radius: 999px; background: var(--btn-2, rgba(160, 130, 240, .2)); color: #fff; font: 800 var(--fs-sm, 15px)/1 var(--f-cond, 'MZ Texto'), sans-serif; cursor: pointer; }
-.pz-op svg, .pz-op img { flex: none; width: 28px; height: 28px; }
-.pz-op small { font: 600 var(--fs-xs, 13px)/1 var(--f-cond, 'MZ Texto'), sans-serif; color: #cbbcf0; }
-.pz-op[aria-pressed=true] { background: var(--btn-on, #7a42ea); }
-.pz-op:disabled { cursor: default; }
-.pz-op:disabled:not([aria-pressed=true]) { opacity: .6; }
 /* en el móvil tumbado, con la barra de Safari: filas más bajas, para que quepan todas sin desplazar */
 @media (max-height: 460px) {
   .pz-cab { padding-block: 4px; } .pz-tit { font-size: var(--fs-lg, 21px); }
   .pz-fila { min-height: 48px; padding-block: 4px; } .pz-tx { gap: 2px; } .pz-tx small { font-size: var(--fs-xs, 13px); }
-  .pz-ico { width: 38px; height: 38px; } .pz-ico svg { width: 20px; height: 20px; } .pz-grupo { padding-block: 4px; } .pz-op { min-height: 38px; }
+  .pz-ico { width: 38px; height: 38px; } .pz-ico svg { width: 20px; height: 20px; }
 }
-@media (max-height: 380px) { .pz-fila { min-height: 44px; padding-block: 2px; } .pz-tx { gap: 1px; } .pz-op { min-height: 36px; } }
+@media (max-height: 380px) { .pz-fila { min-height: 44px; padding-block: 2px; } .pz-tx { gap: 1px; } }
 /* el icono del resultado del final (pzResultado): del alto de la letra del título, delante de él */
 .pz-res { display: inline-grid; place-items: center; flex: none; width: 1.15em; height: 1.15em; margin-right: .32em; vertical-align: -.2em; border-radius: 50%; font-style: normal; animation: pz-res .5s cubic-bezier(.2, 1.6, .4, 1) .15s both; }
 .pz-res svg { width: 64%; height: 64%; }

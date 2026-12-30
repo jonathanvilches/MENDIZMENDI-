@@ -297,12 +297,11 @@ img.pf-az { background-repeat: no-repeat; background-size: 100% 100%; background
 /* esquinas: redondeadas en todo el juego (6 px los bloques pequeños, 8 las tarjetas, 10 los paneles), con el filo de
    neón de ui/neon.css; los botones en pastilla y las marcas en círculo. Antes, casi rectas (4 px) o cortadas en ángulo.
    tools/auditoria-medida.mjs («forma», «esquina» y «neon») lo comprueba */
-:root :is(.nchip, button.scard, .armorial .ar, .mrow .mi, .mlist li, .sheet-in, .sg, .set select, .pst, .prof input, .onb input, .ppage,
-  .lg-how, .hsteps li, .cult, .chapter, .back, .rw, .shop-bubble, .seg, .seg button,
+:root :is(.nchip, button.scard, .armorial .ar, .sheet-in, .sg, .set select, .pst, .prof input, .onb input, .ppage,
+  .lg-how, .cult, .back, .rw, .shop-bubble, .seg, .seg button,
   .fooditem, .gitem, .qitem, .pbody, .card .f, .card .b, #clock, .vm-btn, .pel-en, .pel-call, .fb-say, .fb-tip,
   .fb-fouls, .fb-ck, .fb-ctabs button, .pads4 button, .ebar, #mapbox, .pel-tip, .pel-card .pel-ctrl, .pel-card .pel-fact, .pel-force,
-  .pel-levels button, .pel-rv, .pel-chip, .pel-tour, .pel-tour button, .pel-court, .pel-court-t i, .pfx-tabs button, .pfx-shots li, .pfx-pl,
-  .pfx-pl-go) { border-radius: 6px; }
+  .pel-levels button, .pel-rv, .pel-chip, .pel-tour, .pel-tour button, .pel-court, .pel-court-t i, .pfx-tabs button, .pfx-shots li, .pfx-pl) { border-radius: 6px; }
 .btn.primary { font-weight: 400; background: var(--cta); color: #fff; border: 0; font-family: var(--f-display); text-transform: uppercase; letter-spacing: .04em; box-shadow: var(--glow); border-radius: 999px; }
 @media (prefers-reduced-motion: reduce) { #hub :is(.ccard, .tile, .sb, .scard, .bcard, .ppage, .sg, .ar, .cm-t, .cult) { animation: none; } }
 

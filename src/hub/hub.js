@@ -31,14 +31,13 @@ import { PASAKA } from '../data/pasaka.js';
 import { INSTRUMENTOS } from '../data/instrumentos.js';
 import { FIGURAS_LEYENDA, FIGURAS_CARNAVAL } from '../data/figuras.js';
 import { stampImg } from '../assets.js';
-import { certificados, ofertas, misBonos, sacaBono, canjea, nuevas, vistas, sonEjemplos, comercioById, nombrePueblo, DIA } from '../game/ventajas.js';
+import { certificados, ofertas, misBonos, sacaBono, canjea, nuevas, vistas, sonEjemplos, nombrePueblo } from '../game/ventajas.js';
 import { CATEGORIAS, PIN_EJEMPLO } from '../data/comercios.js';
-import './ventajas.css';
 import { Stage, releaseStage } from './stage.js';
 import { getLang, setLang, langChosen, isEU } from '../i18n.js';
 import { laminaUrl, laminasDe, laminaRail, bindLaminas, townCover, comarcaCover, townImg, leyendaUrl, openVisor, cimaUrl, tradicionUrl, portadaPueblo, portadaComarca } from '../ui/laminas.js';
 import { LAMINAS } from '../data/laminas.js';
-import { videoDe, videoTag, para, vigila, revisa } from '../ui/videos.js';
+import { para, vigila, revisa } from '../ui/videos.js';
 import { CLUBS } from '../futbol/clubs.js';
 import { STAR } from '../data/tiendas.js';
 import { EDADES, edadDe, missionSlots } from '../data/edad.js';
@@ -51,7 +50,7 @@ import { armsImg, armsImgBig, clubImg, casaImg } from '../ui/escudoImg.js';
 import { comoJugar, vistoComoJugar } from './comojugar.js';
 import { puedeDescargar, queFalta, descargarTodo } from '../web/todo.js';
 import { informeActivo, ponInforme } from '../util/informe.js';
-import { profile, saveProfile, levelOf, rankOf, townProgress, comarcaProgress, comarcaTowns, navarraProgress, stampCount, BADGES, checkBadges, resetProfile, salazarState, limpiaNombre } from '../game/profile.js';
+import { profile, saveProfile, levelOf, rankOf, townProgress, comarcaProgress, comarcaTowns, stampCount, BADGES, checkBadges, resetProfile, salazarState, limpiaNombre } from '../game/profile.js';
 import { esc, el } from '../util/html.js';
 import { lettersOnly } from '../util/text.js';
 import { isDidactico, markDidactico } from '../util/modo.js';
@@ -63,28 +62,17 @@ import { postElegido, ponPost } from '../engine/post.js';
 const MOVIL_JUSTO = TACTIL && !(navigator.deviceMemory >= 6);
 import { DIDACTICO, LM_ICON } from './didactico.js';
 import { FRONTONES } from './frontones.js';
-import './fichas.css';
 import { inicioHTML, inicioOn, cierraMapa, modoColeccion, enMapa } from './inicio.js';
 import { COLECCIONES_MAPA } from './coleccionMapa.js';
 import { galeria } from './galeria.js';
-import './consola.css';
 import { ORIENTA, ORIENTA_TIPS, MONTE_TIPS } from '../game/senales.js';
 import { enCss } from '../util/tele.js';
 import { sencillo, ponSencillo } from '../util/sencillo.js';
 import { accesible, ponAccesible } from '../util/accesible.js';
 import { datos as diagnostico } from '../util/diag.js';
 import { codigoPartida, leePartida, traePartida } from '../util/traspaso.js';
-import './identidad.css';   // (la última hoja del menú: la identidad común manda sobre las demás)
-import '../ui/neon.css';   // (el borde de neón de los rótulos y las tarjetas, encima de todo: ui/neon.css)
-import '../ui/sinCajas.css';   // (las ventanas sin caja, sobre el fondo oscurecido: ui/sinCajas.css, el autor, 26 nov)
-import { relieve, desdeAqui, cartasVivas, continuidad, inercia, contadores, reducido } from '../ui/motion.js';
+import { relieve, desdeAqui, inercia, contadores, reducido } from '../ui/motion.js';
 import { cinetica, titulosCineticos } from '../ui/cinetica.js';
-import '../ui/cartas.css';
-import './pantalla-hub.css';   // (la pantalla de juego en el menú, sus secciones y Cómo jugar: la última, manda sobre las de arriba)
-import './torneos.css';   // (Torneos: las dos cartas de foto entera, la de pelota con una portada de los pelotaris nuevos)
-import './ajustes.css';   // (Perfil y Ajustes en tarjetas por tema, y Elige frontón con cartas de foto)
-import './barra-inicio.css';
-import './progreso.css';   // (Tu progreso: el panel de control de la partida)
 import { progresoHTML, progresoVivo } from './progreso.js';
 import { resumenPilota } from '../web/desdeHerriz.js';
 import { clave } from '../util/clave.js';
@@ -99,10 +87,9 @@ import fotoFutbolHd from '../assets/torneos/hd/futbol.webp';
 import { ATRAS_SVG } from '../ui/pantalla.js';
 import { carrusel3d, CSS_CARRUSEL3D, reanima } from '../game/carrusel3d.js';
 import { fondoSuave } from '../ui/fondoSuave.js';
+import { ponEstilo } from '../ui/estilo.js';
 
 const $ = (s, r = document) => r.querySelector(s);
-// (la X fina de cerrar el menú flotante y las ventanas de las secciones)
-const XF = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const I = (n, s = 24, c = '') => iconSVG(n, s, c);
 // (en el botón del menú, que se reconozca: las tres rayas con «Menú» debajo; antes era solo tu cara y no se sabía qué era)
 // (el botón del menú: tres rayas finas de trazo, limpias, y «Menú» debajo; antes, un icono dibujado de tres barras doradas
@@ -116,7 +103,7 @@ const cnt = (n, one, many) => `${n} ${n === 1 ? one : many}`;   // (1 sello, 2 s
 // de la última fila, si no llegan, se ensanchan hasta llenarla (12 se reparte en 1, 2, 3 o 4). Así no queda nunca un hueco
 // al final de una fila, como el de tres columnas con dos piezas o el de dos con tres. Cada pieza lleva su ancho en cada
 // tamaño (--sg, --sm, --sp: fichas.css)
-export function ajustaRejillas(root) {
+function ajustaRejillas(root) {
   for (const R of root.querySelectorAll('section.rejilla, .dd-grid')) {
     // (la pieza destacada, como la danza con su ilustración, va a todo lo ancho y no cuenta: su imagen toma el ancho de la
     // primera pieza de la fila de debajo, --fg, --fm y --fp)
@@ -163,7 +150,7 @@ const KC = { aventura: 'av', sports: 'dep', pasaka: 'dep', escudos: 'sab', instr
 const kc = (id) => KC[String(id).split(':')[0]] || 'av';
 // (el carrusel del menú: alto / ancho de cada portada, como las de los campeonatos, y los estilos comunes del anillo, una vez)
 const AR_MENU = 1.24;
-let anilloCss = false; const cssAnillo = () => { if (anilloCss) return; anilloCss = true; const st = document.createElement('style'); st.textContent = CSS_CARRUSEL3D; document.head.appendChild(st); };
+const cssAnillo = () => ponEstilo('c3d-css', CSS_CARRUSEL3D);
 // (el nombre y el icono, en la barra de arriba, de las secciones del material que no van en el menú del juego)
 const OTRAS = { tradiciones: [, 'Tradiciones', 'mask'], oficios: [, 'Oficios', 'anvil'], productos: [, 'Productos', 'cheese'], historia: [, 'Historia', 'castle'], euskera: [, 'Euskera', 'talk'] };
 const TYPE_NAME = { visit: 'Visita', process: 'Producto', harvest: 'Cosecha', herd: 'Ganadería', dance: 'Danza', carnival: 'Carnaval', trade: 'Oficio', legend: 'Leyenda', race: 'Carrera', observe: 'Naturaleza', tradition: 'Tradición', quiz: 'Preguntas', summit: 'Montaña', pelota: 'Pelota', figure: 'Personajes', feria: 'Feria', dolmen: 'Arqueología', castle: 'Castillo', mirador: 'Mirador' };
@@ -224,7 +211,6 @@ export class Hub {
       <nav class="hub-nav c3" id="hNav" aria-label="Secciones"></nav><div class="hub-info" aria-live="polite"><b></b><span></span></div><button type="button" class="btn primary big hub-abre" data-abre><span>Entrar</span></button><small class="hub-ver" data-notr>${typeof __VERSION__ !== 'undefined' ? `Versión del ${__VERSION__}` : ''}</small></div><main class="hub-main" id="hMain"></main><div class="hub-cab" id="hCab"></div><button type="button" class="hub-x" data-go="home" aria-label="Volver al mapa" title="Volver al mapa (Esc)" aria-keyshortcuts="Escape">${ATRAS_SVG}</button></div>`);
     document.body.appendChild(this.root);
     relieve(this.root);   // (con ratón, el fondo se mueve un poco con él: un relieve de capas; ui/motion.js)
-    cartasVivas(); continuidad();   // (las cartas que se inclinan hacia el ratón y la ventana que nace de la carta tocada: ui/motion.js)
     // (en el archivo único: en cuanto se sabe que se llega a la web, la pantalla del menú se repinta con las ilustraciones
     // que no van dentro, src/web/hd.js; solo si no se ha bajado en ella ni hay nada abierto encima)
     addEventListener('herrizherri-web', () => { const m = $('#hMain', this.root); if (this.visible && !this.sheet && m && m.scrollTop < 40 && !document.querySelector('.mg-overlay, .lam-view')) this.go(this.screen, this.arg, true); });

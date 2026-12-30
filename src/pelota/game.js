@@ -182,7 +182,7 @@ const PLENO = { q: 0.85, fuerza: 3, z0: 9, z1: 26 };
 // arriba pide el rebote —la máquina, 0,4—)
 export const GOLPE_TU = globalThis.__golpeFlojo ? { v: 28, base: 15.5, llega: 9, arriba: 0.4 } : { v: 30, base: 17.5, llega: 11, arriba: 0.2 };
 // (tu saque: por debajo de «flojo» de fuerza —de 0 a 1— el joystick abajo lo deja corto, en falta; por encima de «tope», el joystick arriba lo pasa)
-export const SAQUE_FALLA = { flojo: 0.25, tope: 0.8 };
+const SAQUE_FALLA = { flojo: 0.25, tope: 0.8 };
 export const SUPER = { base: 0, paso: 0.03, max: 0.15, flojo: 0.4, pierde: 0.15, empuje: 10, enEmpuje: 0.02, qEmpuje: 0.05, rival: 0.6, contrapie: 0.2, otra: 0.12, tope: 6 };   // (tope: como mucho seis por partido —la norma de siempre, tools/pelota-super.mjs—, ahora asegurada aquí: con los mismos súper golpes de media, un partido muy largo llegó a juntar siete; 23 dic 2026)
 const SUPER_ESTRELLAS = ['cortada', 'dosparedes', 'gancho', 'dejada', 'largo'];   // (los de rules.js, SHOTS)
 // los descansos: el reglamento de juego de la Federación Navarra de Pelota da a cada equipo hasta cinco descansos de un
@@ -199,19 +199,17 @@ const SUPER_ESTRELLAS = ['cortada', 'dosparedes', 'gancho', 'dejada', 'largo']; 
 // (desde el 8 dic, noche, la franja de la pared, 1,5 m —antes 1,1—: en 90 s de partido no salió ni una izquierda, y el autor: «me
 // cuesta mucho ver los golpeos tanto de derecha como de izquierda… es muy importante que aparezcan todos los golpeos». Sigue siendo
 // lo arrimado a la pared: de los 10 m de ancho, el metro y medio de la izquierda)
-const DELANTE = 0.32;   // (a cuánto por delante del cuerpo le pega la máquina, como mucho de tarde; mejorLuego)
 export const MANO = { pared: 1.5, ancho: 0.25, aparta: 0.3, lado: 0.35 };   // (lado: a cuánto de la pelota se pone el que ya ha preparado el golpe con una mano)
 // (Y DESDE EL 9 DIC, NOCHE, LA MITAD IZQUIERDA OTRA VEZ CON LA IZQUIERDA. El autor: «Le cuesta mucho golpear con el brazo izquierdo
 // cuando las pelotas están de la mitad hacia la izquierda del frontis». El diestro, de la mitad del frontis —la raya del medio— hacia
-// la izquierda, con la izquierda; el zurdo, como estaba: con la derecha solo lo pegado a la raya del ancho)
-export const MANO_MITAD = 0;
+// la izquierda, con la izquierda; el zurdo, como estaba: con la derecha solo lo pegado a la raya del ancho; manoDe)
 // (LA PARED, CON LA IZQUIERDA, SÍ O SÍ. El autor, 10 dic 2026: «Cuando la pelota está en la pared, yo no veo que el jugador golpee con la mano
 // izquierda… Si la pelota va hacia la pared, golpeamos con la mano izquierda. Eso es una regla que tiene que ser sí o sí». A menos de PARED_IZQ
 // metros de la pared izquierda, todos los golpes con la izquierda —también el zurdo, y la cortada, que allí se da de izquierda—; de aire y
 // por encima de la cintura, el gancho de izquierda. Donde no hay pared izquierda —la plaza—, nada)
-export const PARED_IZQ = 1.8;
+const PARED_IZQ = 1.8;
 export function enPared(x) { return FEEL.tipo !== 'plaza' && x != null && Number.isFinite(x) && x < -COURT.W / 2 + PARED_IZQ; }
-export function manoDe(x, zurdo = false) { const r = zurdo ? COURT.W / 2 - MANO.pared : MANO_MITAD; return Math.max(-1, Math.min(1, (r - x) / MANO.ancho)); }
+export function manoDe(x, zurdo = false) { const r = zurdo ? COURT.W / 2 - MANO.pared : 0; return Math.max(-1, Math.min(1, (r - x) / MANO.ancho)); }
 export const GANCHO = { aim: 0.35, y: 0.8 };   // (de aire y apuntando a la derecha: gancho; pideGancho)
 // (EL GANCHO LO PIDE EL JOYSTICK. El autor, 8 dic 2026, noche: «Si yo voy a darle de volea en dirección hacia la derecha, es un
 // gancho de izquierda. El resto son voleas normales». De aire, con el joystick hacia la derecha —más a la derecha que arriba— y la
@@ -222,8 +220,8 @@ export const GANCHO = { aim: 0.35, y: 0.8 };   // (de aire y apuntando a la dere
 // probablemente que sea un gancho hacia la derecha, independientemente de mi posición dentro de la cancha». Con el dedo no se va recto a la derecha: vale
 // también en diagonal hacia arriba —sube: hasta unos 57°—, desde algo menos de lado, con la pelota desde la cadera, y la ayuda te lleva a cogerla de
 // aire si llegas —lejos, en metros; interceptFor—, no al sitio del bote. La máquina, como estaba)
-export const GANCHO_TU = { aim: 0.3, y: 0.68, sube: 0.65, lejos: 3 };
-export function pideGancho(aim, y, tuyo = false) { const G = tuyo ? GANCHO_TU : GANCHO, ax = aim?.x ?? 0, ay = aim?.y ?? 0; return ax > G.aim && ax >= ay * (G.sube ?? 1) && y >= G.y; }
+const GANCHO_TU = { aim: 0.3, y: 0.68, sube: 0.65, lejos: 3 };
+function pideGancho(aim, y, tuyo = false) { const G = tuyo ? GANCHO_TU : GANCHO, ax = aim?.x ?? 0, ay = aim?.y ?? 0; return ax > G.aim && ax >= ay * (G.sube ?? 1) && y >= G.y; }
 // (Y LA DE LA PARED IZQUIERDA, DE AIRE, TAMBIÉN. El autor, 9 dic 2026, noche, con un vídeo de una volea junto a la pared: «debería haber
 // entrado el gancho de izquierda y no ha entrado… esto no puede ser así»; ya lo había dicho: «todas las pelotas que están en la pared
 // izquierda se golpean con el brazo izquierdo… al aire es un gancho de izquierda». De aire, de la cintura para arriba y a menos de
@@ -239,7 +237,7 @@ export function pideIzquierda(aim) { const ax = aim?.x ?? 0, ay = aim?.y ?? 0; r
 // golpe normal de izquierda o cortada, pero al aire es un gancho de izquierda». La máquina, ocho de cada diez con la izquierda —según el golpe
 // del tanto, no al azar en cada imagen—; tú, siempre que apuntes a la derecha; y si la pelota se le queda bien a la derecha del cuerpo, con
 // la derecha —match.js, golpeQue—)
-export const IZQ_ANCHO = 0.8;
+const IZQ_ANCHO = 0.8;
 // (LA MÁQUINA TAMBIÉN JUEGA DE AIRE. El autor, 8 dic 2026, noche: «Estos golpes no aparecen en el juego cuando se está jugando. Y es
 // muy importante que aparezcan todos los golpeos». Medido en 90 s de partido —30 golpes—: ni una volea ni un gancho; la máquina
 // iba siempre a por la pelota de bote. Ahora, en cada golpe, unas veces —p, y algo más cuanto más listo— decide cogerla de aire si le
@@ -248,7 +246,7 @@ export const IZQ_ANCHO = 0.8;
 // (21 dic 2026, noche: desde que el gancho sale como una cortada de aire —strike—, uno de cada tres acaba el tanto. Con tantos como antes el rival
 // ganaba casi todo de gancho y los tantos se quedaban en siete golpes: ahora los tira menos veces —el resto de lo que coge de aire, de volea—,
 // no siempre a la raya, y con más fuerza cuanto más listo)
-export const AIRE = { p: 0.55, listo: 0.15, gancho: 0.4, pared: 0.6, pgPared: 0.65, y0: 0.95, y1: 1.9, yG: 1.45, yV: 1.4, holgura: 0.1, xG: 2.4, suelo: 0.8, techo: 1.85 };   // (suelo: de aire, la máquina no le da por debajo de esa altura —la de la volea—: aireRaso; techo: ni por encima de esa, de aire o de bote: muyAlta)
+export const AIRE = { p: 0.55, listo: 0.15, gancho: 0.4, pared: 0.6, pgPared: 0.65, suyo: 0.9, pgSuyo: 0.9, y0: 0.95, y1: 1.9, yG: 1.45, yV: 1.4, holgura: 0.1, xG: 2.4, suelo: 0.8, techo: 1.85 };   // (suelo: de aire, la máquina no le da por debajo de esa altura —la de la volea—: aireRaso; techo: ni por encima de esa, de aire o de bote: muyAlta)
 // (DE AIRE, A LA ALTURA DEL HOMBRO. El autor, 22 dic 2026: «tenemos que seguir afinando y mejorando los golpeos, tanto de volea como el gancho
 // de izquierda a derecha». Visto fotograma a fotograma en el partido: las voleas y los ganchos se tocaban a la altura de la cintura —0,86 a 1,2 m—,
 // porque el momento justo se buscaba a 95 cm del suelo como en las de bote; el brazo, que venía de arriba, tenía que bajar a por la pelota y luego
@@ -294,7 +292,6 @@ const SWEET = 0.05, SWING_WIN = 0.34, CAM_WIN = 0.55, CAM_LAT = 0.1, CAM_HOLD = 
 // llega un 10 % más lejos, y a la hora de mirar si fue pronto o tarde se descuenta ese retraso)
 const MANDO = { win: 0.25, gracia: 0.12, reach: 1.1 };
 const GRACIA = 0.12, GRACIA_LEJOS = 1.6, BOTON_WIN = 0.62, botonViejo = () => !!globalThis.__botonViejo;   // (__botonViejo: como antes del 20 dic, para comparar en las pruebas)
-const AYUDA_GIRO = 0;   // (la ayuda que torcía tu carrera hacia la pelota: fuera, el joystick manda del todo; movePlayers)
 // (EL GOLPE QUE ESPERA A LA PELOTA, 30 nov 2026; el autor, tras jugar en casa: «va muy despacio… no coge ninguno de los
 // movimientos del brazo… esto hay que hacerlo de otra manera». Con la cámara, el gesto llega tarde y a destiempo: había que
 // acertar el instante con el brazo entero, y casi todo se iba al aire. Ahora el gesto que haces mientras la pelota viene
@@ -378,7 +375,7 @@ export const aimSide = (x) => Math.sign(x) * Math.min(1, Math.abs(x));
 const RAYA = COURT.W / 2 - 0.05;
 // (el borde derecho del frontis: a 11 m de la pared izquierda —reglamento de la Federación Navarra, apartado 4—, menos su chapa vertical de
 // 15 cm; lo que da en ella o más allá es «lado». En la plaza libre, la raya de la cancha; en el trinquete no hay: la pared derecha)
-export const ladoX = () => FEEL.tipo === 'izquierda' ? -COURT.W / 2 + COURT.FRONT_W - 0.15 : COURT.W / 2;
+const ladoX = () => FEEL.tipo === 'izquierda' ? -COURT.W / 2 + COURT.FRONT_W - 0.15 : COURT.W / 2;
 const errRaya = (g, ax, err) => g * (0.22 + err) * clamp((ax - 0.8) / 0.2, 0, 1);
 // (la dejada: la carga dice la altura, de rozar la chapa a unos 2 m; el joystick arriba o abajo afina 60 cm más, antes un
 // palmo: el autor, 28 nov 2026, «mucho más control sobre la dirección de la pelota en todos los golpes… arriba y abajo»)
@@ -439,7 +436,7 @@ function overLeft(p, v) {
 // golpe de siempre de esa carga y ese botón —la dejada, baja; la cortada, rasa; el golpe, a media altura—; la carga dice lo deprisa que
 // va y, con la altura, lo largo que sale; y lo bien o mal que se pega, cuánto se aparta del punto. La pelota hace después lo que haría
 // de verdad: el bote, la diana del suelo, sale de la física. Solo la pared izquierda de un frontón de pared izquierda: en la plaza
-// libre y en el trinquete, el frontis. __dianaBote: como antes (el joystick, al bote)
+// libre y en el trinquete, el frontis
 const DP = { bajo: COURT.CHAPA + 0.15, alto: COURT.FRONT_TOP - 0.3, paredAlto: COURT.LEFT_H - 0.9, paredBajo: 1.0, get raya() { return ladoX() - 0.12; } };   // (raya: hasta la chapa del lado del frontis)
 // (la primera pared que toca la pelota —el frontis o la pared izquierda— y cuándo; o el suelo, si bota antes)
 function primeraPared(p, v, spin = 0) {
@@ -505,7 +502,7 @@ const ANCHO_X = [0.4, 1.4];   // (dónde bota apuntando a la izquierda del todo 
 function dianaAncho(p, a, vel, y0, spin, ruido, zTope = 30) {
   const raya = COURT.W / 2 - 0.35, ax = clamp(a.x || 0, -1, 1), ay = clamp(a.y || 0, -1, 1), bajo = COURT.CHAPA + 0.15;
   let bx = ax < 0.3 ? ANCHO_X[0] + (ax + 1) / 1.3 * (ANCHO_X[1] - ANCHO_X[0]) : ANCHO_X[1] + (ax - 0.3) / 0.7 * (raya - ANCHO_X[1]);
-  let y = ay < 0 ? y0 + ay * (y0 - bajo) : y0 + Math.pow(ay, 1.2) * 2, u = clamp(bx * 0.6 + p.x * 0.4, -4, 4.8), T = 0, v = null;
+  let y = ay < 0 ? y0 + ay * (y0 - bajo) : y0 + Math.pow(ay, 1.2) * 2, u = clamp(bx * 0.6 + p.x * 0.4, -4, 4.8), T = 0;
   // (el punto del frontis desde el que bota en bx: por secante, que mover un poco el punto mueve mucho el bote)
   const da = (tx, ty, n = 5) => { let ptx = null, pdx = 0, mejor = null; for (let k = 0; k < n; k++) { const m = { x: tx, y: ty, z: 0, tipo: 'front' }; T = Math.max(0.12, Math.hypot(tx - p.x, ty - p.y, p.z) / vel); const w = apuntaA(p, m, T, spin, 3), L = landingOf(p, w, spin).land;
       const dx = L ? L.x - bx : 1; if (!mejor || Math.abs(dx) < mejor.d) mejor = { d: Math.abs(dx), v: w, m, z: L?.z ?? 99 }; if (Math.abs(dx) < 0.06) break;
@@ -916,11 +913,10 @@ export class PelotaGame {
       return ((acerca && (y1 > yA - 0.15 || d0 > 0.95)) || (b.v.y < -0.3 && b.p.y > yA + 0.2 && d1 < reach * 0.95)) && y1 > AIRE.y0 - 0.1 && y1 < 2.3; }
     // (Y POR DELANTE DEL CUERPO —23 dic 2026; el autor: «Estas posturas están mal»—: la pelota sube poco tras el bote y la máquina esperaba a lo más alto aunque
     // ya le hubiera pasado: uno de cada ocho golpes se daba con la mano por detrás de la cadera. La que viene del frontis se coge antes de que llegue a su
-    // altura; lo que no haya subido, no sube. SIN=__pegaDetras)
+    // altura; lo que no haya subido, no sube)
     // (quitado el mismo día: pegando antes, la pelota le llegaba más baja y el rival Experto fallaba bastante más —tools/pelota-repite.mjs: repitiendo el golpe normal se
-    // le ganaba el 63 % en vez del 45—. Que quede por delante lo hacen la colocación —interceptFor, la cita con sitio— y el cuerpo, que se arrima de cara al frontis.
-    // __pegaAntes lo vuelve a poner, para comparar)
-    if (globalThis.__pegaAntes && b.v.z > 0 && b.p.z + b.v.z * 0.02 > pl.z - DELANTE && d0 < reach * 0.95) return false;
+    // le ganaba el 63 % en vez del 45—. Que quede por delante lo hacen la colocación —interceptFor, la cita con sitio— y el cuerpo, que se arrima de cara al frontis.)
+    
     if (acerca && y1 > 0.16 && y1 < 1.6 && !(b.v.y < 0 && y1 < 0.3)) return true;
     // (la altura que busca en este golpe: interceptFor, yObj. Subiendo y aún baja, o bajando y aún alta, espera)
     const yObj = 0.65 + (((R.hits || 0) * 0.618 + (who === 'you' ? 0.3 : 0)) % 1) * 0.6;
@@ -1190,7 +1186,7 @@ export class PelotaGame {
         // con el joystick arriba, se pasa (hasta 25,6 m). Con el joystick quieto no hay falta ni pasa, y el camino a trazos lo enseña antes de soltar.
         // Solo en el frontón de pared izquierda; el Cuatro y Medio y el trinquete tienen sus rayas. Lo vigila tools/pelota-saque-falta.mjs)
         if (tuyo && !this.cuatro && !trq && !globalThis.__saqueSinFalta) { lim[0] -= 2.6 * clamp(1 - f / SAQUE_FALLA.flojo, 0, 1); lim[1] += 2.2 * clamp((f - SAQUE_FALLA.tope) / (1 - SAQUE_FALLA.tope), 0, 1); }
-        const lz0 = tuyo && !globalThis.__dianaVieja ? (ay < 0 ? bz + ay * (bz - lim[0]) : bz + ay * (lim[1] - bz)) : bz + ay * (this.cuatro ? 1.2 : 3);
+        const lz0 = tuyo ? (ay < 0 ? bz + ay * (bz - lim[0]) : bz + ay * (lim[1] - bz)) : bz + ay * (this.cuatro ? 1.2 : 3);
         const landZ = clamp(lz0, lim[0], lim[1]) + gauss(rnd) * err * (this.cuatro ? 4.5 : 7.5), speed = 17.5 + q * 3 + f * 8;
         v = aimWide(p, lx, (tx) => solveShot(p, tx, landZ, speed).v);
         // (hacia dónde, para los comentarios: pegado a la pared izquierda o abierto, junto a la raya del ancho)
@@ -1271,7 +1267,7 @@ export class PelotaGame {
       // el joystick en medio y con él arriba del todo, porque a esa velocidad la pelota ya daba en lo más alto del frontis—. Ahora, arriba
       // del todo, sale como un golpe cargado al 80 %: la diana llega atrás aunque no cargues; la carga sigue diciendo el golpe con el
       // joystick quieto y es la única que da el pelotazo al rebote)
-      const dianaN = tuyo && !globalThis.__dianaVieja, yUp = dianaN ? Math.max(0, aim.y || 0) : 0, fzV = fz + yUp * Math.max(0, 0.8 - fz), powL = pow + yUp * Math.max(0, 0.78 - pow);
+      const yUp = tuyo ? Math.max(0, aim.y || 0) : 0, fzV = fz + yUp * Math.max(0, 0.8 - fz), powL = pow + yUp * Math.max(0, 0.78 - pow);
       let tx, landZ, speed = Math.max(vMin, (9 + q * 3 + Math.pow(fzV, 1.25) * (tuyo ? GOLPE_TU.v : 21 + 6 * duro) + (S - 3) * 1.3) * (0.8 + clamp(p.z, 8, 30) / 62)) * (o.volea ? 1.1 : 1);
       // dos paredes: joystick en diagonal abajo-izquierda: pared izquierda, frontis y sale cruzada. El ángulo dice dónde
       // pega en la pared (cuanto más a la izquierda, antes la toca y más cruzada sale) y la fuerza, lo larga
@@ -1319,9 +1315,9 @@ export class PelotaGame {
         // joystick arriba, hacia el 7 y medio; sale un poco más deprisa; y al rebote llega el golpe a tope, bien dado y bien colocado, con el
         // joystick solo un poco hacia arriba. Sigue siendo de vez en cuando —21 dic—: hace falta todo a la vez. Lo vigila tools/pelota-golpe-largo.mjs)
         const base = 7.5 + Math.pow(fz, 0.75) * (tuyo ? GOLPE_TU.base : 15.5), llega = Math.min(13 + q * 2 + powL * (tuyo ? GOLPE_TU.llega : 9) + clamp(p.z - COURT.FALTA, -4, 8) * 0.18 + (S - 3) * 1.3, COURT.L - 2.5);
-        const depth = dianaN ? clamp(aim.y < 0 ? base + aim.y * (base - 6.5) : base + aim.y * Math.max(6, llega - base), 6.5, 27.5) : clamp(base + aim.y * 6, 6.5, 27.5);
+        const depth = tuyo ? clamp(aim.y < 0 ? base + aim.y * (base - 6.5) : base + aim.y * Math.max(6, llega - base), 6.5, 27.5) : clamp(base + aim.y * 6, 6.5, 27.5);
         // (la tuya, a la izquierda, hasta 35 cm de la pared —antes 60—: más ancho de cancha para apuntar; 16 dic 2026, noche)
-        let lx = aim.x * (aim.x < 0 ? (dianaN ? 4.65 : 4.4) : RAYA);   // (a la izquierda, del todo, a 60 cm de la pared, y la pasada por encima se evita abajo; a la derecha, a la raya)
+        let lx = aim.x * (aim.x < 0 ? (tuyo ? 4.65 : 4.4) : RAYA);   // (a la izquierda, del todo, a 60 cm de la pared, y la pasada por encima se evita abajo; a la derecha, a la raya)
         // a tope y largo, un pelotari con fuerza la manda al fondo: bota en el último cuadro y llega al rebote (la pared de
         // atrás), que la devuelve; uno flojo no llega
         // (a tope basta: no hace falta además el joystick arriba, solo no tirarlo hacia abajo)
@@ -1331,7 +1327,7 @@ export class PelotaGame {
         // tras una dejada o para que no la coja de aire; cuanto más arriba, más alto y más largo)
         // (28 nov: sin frenarla: antes, cuanto más arriba, más despacio, y como en lo alto del frontis ya no cabe más, botaba más
         // corta que con la palanca en medio; ahora arriba es siempre igual de larga o más)
-        else if (aim.y > 0.6) { shot = 'largo'; landZ = dianaN ? depth : Math.max(depth, 19 + pow * 4 + (aim.y - 0.6) * 4); }   // (la tuya, seguida: sin el salto que daba al pasar de 0,6)
+        else if (aim.y > 0.6) { shot = 'largo'; landZ = tuyo ? depth : Math.max(depth, 19 + pow * 4 + (aim.y - 0.6) * 4); }   // (la tuya, seguida: sin el salto que daba al pasar de 0,6)
         // (abajo, además, más rápida y más rasa en el frontis; la tuya, el doble: con el joystick abajo del todo da a unos 2,5 m en vez de a 4 —el
         // autor, 16 dic: control «a izquierda como a la derecha, como la altura, todo»—)
         else { landZ = depth; if (aim.y < 0) speed += -aim.y * (tuyo ? 7 : 3); }
@@ -1396,7 +1392,7 @@ export class PelotaGame {
       const vel = FUERZA[gancho ? 'gancho' : 'ancho'](pow01(pow), q) * (superAncho ? 1.1 : 1);
       const r = dianaAncho(p, superAncho ? aim : aimRaw, vel, cutHeight(pow, 0), 1, { x: gauss(rnd) * err * 0.45, y: gauss(rnd) * err * 0.22 }, this.cuatro ? CUATRO.LIMITE - 0.5 : 30); if (r?.v) { v = r.v; this.dianaMeta = r.meta; }
     } else
-    if (tuyo && !serve && v && !o._nat && !superG && !globalThis.__dianaBote) {
+    if (tuyo && !serve && v && !o._nat && !superG) {
       const n0 = this.strike(who, q, { x: 0, y: 0 }, req, pow, true, p, { ...o, _nat: true, _reb: alRebote }), nat = n0?.v ? primeraPared(p, n0.v, efecto ? 1 : 0) : null;
       if (nat && nat.tipo !== 'floor') { const r = dianaPared(p, aimRaw, nat, efecto ? 1 : 0, { x: gauss(rnd) * err * 0.45, y: gauss(rnd) * err * 0.3 }, alRebote); if (r?.v) { v = r.v; this.dianaMeta = r.meta; } }
     }
@@ -1669,7 +1665,7 @@ export class PelotaGame {
       // (y a su lado, no encima: en la mitad de la izquierda, al exterior, con la pelota a su izquierda para darle con la
       // izquierda; en la de la derecha, al interior, con la pelota a su derecha; MANO)
       // (y apuntando a la derecha, con la pelota a su izquierda, para darle con la izquierda: pideIzquierda)
-      const c = { x: clamp(s.x + (lado ? -lado * MANO.lado : MANO.aparta * (izqAim ? 1 : manoDe(s.x, this.zurdo?.[who]))), -COURT.W / 2 + 0.45, COURT.W / 2 + 2.5), z: s.z + (globalThis.__b42 && maquina ? 0.42 : 0.25), t: have,   /* (__b42: la máquina, 17 cm más atrás; probado el 23 dic 2026 y quitado: con la cita con sitio, además, el rival Experto perdía fuerza —tools/pelota-repite.mjs—) */ air: bounces < 1, llega: false, y: s.y };
+      const c = { x: clamp(s.x + (lado ? -lado * MANO.lado : MANO.aparta * (izqAim ? 1 : manoDe(s.x, this.zurdo?.[who]))), -COURT.W / 2 + 0.45, COURT.W / 2 + 2.5), z: s.z + 0.25, t: have,   /* (la máquina, 17 cm más atrás, a z + 0.42: probado el 23 dic 2026 y quitado: con la cita con sitio, además, el rival Experto perdía fuerza —tools/pelota-repite.mjs—) */ air: bounces < 1, llega: false, y: s.y };
       // (LO QUE TARDA EN LLEGAR, Y EL QUE YA ESTÁ, NADA —28 dic 2026—. A la carrera se le suma lo que tarda en reaccionar; pero se le sumaba siempre, también a la máquina que
       // ya estaba plantada en su sitio: cuando a la pelota le faltaban cuatro décimas la cuenta decía «no llega», dejaba el gancho o la volea que tenía armados y salía corriendo
       // dos o tres metros a por el bote; una décima después, con la cita puesta, volvía. En Normal, en más de la mitad de las que esperaba de aire: el cuerpo se iba y volvía, y
@@ -1703,6 +1699,9 @@ export class PelotaGame {
       const deAireYa = !no && R ? this.prediction().samples.filter(q => (q.front || R.front) && (R.front ? R.bounces + q.bounces : q.bounces) < 1 && q.y <= AIRE.y1 && q.z > 4 && delCinco(q.z)) : [];
       if (!deAireYa.some(q => q.y >= AIRE.y0)) p = 0;
       else if (deAireYa.some(q => q.y >= AIRE.yG - 0.15 && enPared(q.x))) { p = Math.max(p, AIRE.pared); pg = AIRE.pgPared; }
+      // (Y A QUIEN TIENE EL GANCHO DE GOLPE PREFERIDO, SE LE NOTA —30 dic 2026; tools/pelota-perfil.mjs—: esto se decide antes que el golpe, y sin mirar su ficha daba
+      // de gancho 7 de cada 100, como cualquiera)
+      if (p && this.qual[who]?.style?.gancho === 3) { p = Math.max(p, AIRE.suyo); pg = Math.max(pg, AIRE.pgSuyo); }
       A[who] = { k, quiere: !no && this.rnd() < p, gancho: this.rnd() < pg };
     }
     return A[who];
@@ -1905,7 +1904,7 @@ export class PelotaGame {
       // (Y CON LA CITA PUESTA, A SU SITIO Y QUIETO —23 dic 2026; el autor: «Estas posturas están mal»—. Hasta el mismo golpe seguía eligiendo dónde ponerse, y en la
       // última décima daba un paso atrás a 1,8 m/s y frenaba en seco: el cuerpo se agachaba para una pelota que iba a estar más lejos y el brazo se encogía, y los
       // pies corregían a pasitos justo al pegar. Decidido cuándo le da, ya se sabe dónde estará la pelota: va a que le quede a su lado y por delante, y se planta)
-      if (!globalThis.__pegaDetras && !globalThis.__sinCitaSitio && pl.cita != null && !cannon) { const falta = pl.cita - this.clock, pr = this.prediction(), q = falta > -0.02 ? this.enPrevision(pr, (Math.max(0, falta) + this.clock - (this.predAt ?? this.clock)) * this.tempo) : null;
+      if (pl.cita != null && !cannon) { const falta = pl.cita - this.clock, pr = this.prediction(), q = falta > -0.02 ? this.enPrevision(pr, (Math.max(0, falta) + this.clock - (this.predAt ?? this.clock)) * this.tempo) : null;
         if (q) { const lado = Math.sign(pl.x - q.x) || 1, dx = pl.x - q.x, a = clamp(Math.abs(dx), 0.34, 0.6); tx = q.x + lado * a; tz = q.z + clamp(pl.z - q.z, 0.3, 0.62); pl.plantado = true; } } else pl.plantado = false;
       if (this.hittable(who) && !cannon && ya) {
         if (pl.cita != null) this.alInstante(this.clock - pl.cita, dt);
@@ -2042,7 +2041,7 @@ export class PelotaGame {
       return this.events;
     }
     if (this.phase === 'point') {
-      // (pausaTanto: la pausa más larga tras un buen tanto, mientras la cámara muestra la grada; match.js, dronGrada)
+      // (pausaTanto: la pausa cuando no es la de siempre: el saque que se repite, más corta)
       // (retiene: el rey de la pista, match.js: hasta que acaba el cambio de rival nadie va al saque ni se pide descanso)
       if (this.phaseT > (this.finalPoint ? 4.6 : (this.pausaTanto || 1.7)) && !this.retiene) {   // (1,7 s; antes 2,1: entre tantos, más ágil)
         this.pausaTanto = 0;
@@ -2068,7 +2067,7 @@ export class PelotaGame {
       // (y, si el juez le pasa la pelota, hasta que le llega: pase, que lo pone match.js)
       // (con la charla del botillero —match.js, charla— se espera más: hasta 16 s)
       // (con el pase del que ha perdido, hasta 12 s: si volvía de lejos, a los 5 s empezaba a botar y a pasar aún andando —match.js, lejos—)
-      const listos = (!Object.values(this.lejos || {}).some(Boolean) || this.phaseT > (this.charla ? 16 : this.ritoPierde?.() ? 12 : 5)) && this.phaseT >= (this.pase || 0);
+      const listos = !Object.values(this.lejos || {}).some(Boolean) || this.phaseT > (this.charla ? 16 : this.ritoPierde?.() ? 12 : 5);
       if (listos) this.listoT ??= this.phaseT; else this.listoT = null;
       // (con el ritual del que ha perdido —RITO_PIERDE—, el que saca no tiene la pelota hasta que se la pasa: hasta entonces, nada)
       const rp = !!this.ritoPierde?.(), tR = rp ? RITO_PIERDE.llega : 0, enMano = listos && this.phaseT - this.listoT >= tR;
@@ -2076,8 +2075,7 @@ export class PelotaGame {
       // (SIN SAQUES QUE SALEN SOLOS —9 dic 2026, noche; el autor: «a veces cuando nuestro rival nos da la pelota para sacar, saca
       // directamente y no puedo dirigir el saque»—: si la pelota te la pasa el rival o el juez, lo que pulses antes de tenerla no se
       // guarda —era un toque de antes, con otra dirección—; el saque lo das tú, con la pelota ya en la mano)
-      const conPase = rp || (this.pase || 0) > 0;
-      if (pide && !enMano && !conPase) this.saquePend = pide;
+      if (pide && !enMano && !rp) this.saquePend = pide;
       if (enMano) this.enManoT ??= this.phaseT; else this.enManoT = null;
       // (la máquina, después de botarla dos veces: RITO_SAQUE. Solo el pelotari nuevo bota antes de sacar, ritoDe, que lo pone
       // match.js: el de estilo explorador saca como siempre)
@@ -2182,23 +2180,8 @@ export class PelotaGame {
       const paso = camY && inp.trote != null ? CAM_PASO + CAM_TROTE * clamp(inp.trote, 0, 1) : 1;
       you.trote = inp.trote ?? null;
       vx *= paso; vz *= paso;
-      // ayuda: solo mientras mueves el joystick, y solo endereza un poco la carrera hacia donde llegará la pelota si ya
-      // vas más o menos hacia allí. Sin tocar el joystick, el pelotari no se mueve. (Antes se acercaba solo a la pelota y,
-      // con el botón mantenido, iba solo del todo: se veía moverse sin haberlo pedido)
-      // (DESDE EL 10 DIC 2026, SIN ESA AYUDA: el pelotari va exactamente hacia donde apunta el joystick. El autor: «si sigue el joystick
-      // exactamente». La ayuda torcía la carrera hasta 7° en normal y 17° en iniciación hacia donde llegaría la pelota; lo que se anticipa
-      // ahora es el cuerpo, que se coloca para el golpe al final —match.js, ESTIRA y MANO_A— sin cambiar adónde vas. AYUDA_GIRO > 0 la vuelve)
-      const im = Math.hypot(mx, mz);
-      if (AYUDA_GIRO > 0 && this.lvl.assist > 0 && im > 0.2 && this.phase === 'rally' && this.rally.turn === id && this.takerOf(id) === id) {   // (por parejas, solo si es tuya)
-        const c = this.interceptFor(id, YOU_RUN, 0.1);
-        if (c) {
-          const dx = c.x - you.x, dz = c.z - you.z, d = Math.hypot(dx, dz), cos = d > 0.3 ? (dx * mx + dz * mz) / (d * im) : 0;
-          if (cos > 0.5) {
-            const k = Math.min(0.3, this.lvl.assist * 0.12) * cos, ux = mx / im * (1 - k) + dx / d * k, uz = mz / im * (1 - k) + dz / d * k, ul = Math.hypot(ux, uz) || 1, sp = Math.hypot(vx, vz);
-            vx = ux / ul * sp; vz = uz / ul * sp;
-          }
-        }
-      }
+      // (sin ayudas: el pelotari va exactamente hacia donde apunta el joystick y, sin tocarlo, no se mueve. El autor, 10 dic 2026: «si
+      // sigue el joystick exactamente». Lo que se anticipa es el cuerpo, que se coloca para el golpe al final —match.js, ESTIRA y MANO_A—)
       // mientras mantienes el golpe (el joystick, entonces, apunta), o con la cámara cuando te toca, tu pelotari va solo a
       // por la pelota, como antes del control total: si no, apuntar te dejaba quieto, o te llevaba hacia donde apuntabas, y
       // la pelota pasaba de largo. Sin el botón, solo te mueves tú. (Con la cámara no hay mando: el golpe lo das con el brazo)
@@ -2325,11 +2308,10 @@ export class PelotaGame {
     // no se atraviesan
     // (Y SE APARTAN POCO A POCO —23 dic 2026—. Al quedar a menos de 90 cm se separaban en el acto lo que faltara: corriendo a 5 m/s hacia el otro, el
     // cuerpo se paraba en seco, 485 m/s² de una imagen a otra. Ahora, cuanto más cerca, más despacio pueden acercarse: lo que les queda hasta los 90 cm se
-    // reduce como mucho a la mitad cada 7 centésimas —ROCE—, a cualquier ritmo de imagen; y si ya estaban más cerca, se separan a ese mismo ritmo.
-    // SIN=__roceViejo, como antes)
+    // reduce como mucho a la mitad cada 7 centésimas —ROCE—, a cualquier ritmo de imagen; y si ya estaban más cerca, se separan a ese mismo ritmo.)
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
       const a = all[i], c = all[j], dx = a.x - c.x, dz = a.z - c.z, d = Math.hypot(dx, dz);
-      const min = globalThis.__roceViejo ? 0.9 : 0.9 + (Math.hypot(a._ox - c._ox, a._oz - c._oz) - 0.9) * Math.exp(-ROCE * dt);
+      const min = 0.9 + (Math.hypot(a._ox - c._ox, a._oz - c._oz) - 0.9) * Math.exp(-ROCE * dt);
       if (d < min && d > 1e-4) { const k = (min - d) / 2; a.x += dx / d * k; a.z += dz / d * k; c.x -= dx / d * k; c.z -= dz / d * k; }
     }
   }

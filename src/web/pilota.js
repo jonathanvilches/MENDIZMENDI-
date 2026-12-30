@@ -21,14 +21,14 @@ import { paginaNueva } from './update.js';
 import { TACTIL } from '../util/tactil.js';
 import { atrasWeb, enPortada, escapeVuelve } from './atras.js';
 import { guardaEnlace, delEnlace } from '../online/enlace.js';
-import { perfiles } from '../util/clave.js';
+import { perfiles, PILOTA } from '../util/clave.js';
 import { DESDE_HERRIZ, aHerrizHerri } from './desdeHerriz.js';
+import { ponEstilo } from '../ui/estilo.js';
 const offer = () => !DESDE_HERRIZ && ofreceInstalar();   // (abierta desde Herriz Herri, no se instala desde ahí: se instala desde su página)
 
 // (el móvil como mando, en el ordenador: no en el móvil ni dentro de claude.ai, donde el mando no puede conectarse)
 // (ni en la app de las tiendas: el mando se abre en la web, y una app de tienda no debe mandar a otra parte; tiendas/LEEME.md)
 const MANDO_PC = !TACTIL && !(typeof __AF__ !== 'undefined' && __AF__) && !(typeof __TIENDA__ !== 'undefined' && __TIENDA__);
-export const PILOTA = typeof window !== 'undefined' && (!!window.__PILOTA__ || new URLSearchParams(location.search).get('app') === 'pilota');
 // (EL ENLACE DE UN AMIGO —28 dic 2026; online/enlace.js—: se guarda al abrir; y si se abre otro con el juego ya puesto, se empieza de nuevo, salvo en pleno partido)
 if (PILOTA) { guardaEnlace(); addEventListener('hashchange', () => { if (delEnlace() && !window.__game?.pelotaMatch) location.reload(); }); }
 
@@ -144,7 +144,7 @@ export function pilotaInicio({ listo = Promise.resolve(), jugar = null, carga = 
   escapeVuelve();
   if (typeof __TIENDA__ === 'undefined' || !__TIENDA__) atrasWeb();   // (el botón «atrás» del móvil: cierra lo de encima, y no se sale del juego; web/atras.js)
   document.getElementById('hp-inicio')?.remove();
-  if (!document.getElementById('hp-css')) { const st = document.createElement('style'); st.id = 'hp-css'; st.textContent = CSS; document.head.appendChild(st); }
+  ponEstilo('hp-css', CSS);
   const eu = isEU(), el = document.createElement('div'); el.id = 'hp-inicio'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Herri Pilota');
   const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>';
   const BOLA = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M5.5 7.5c4 1.5 9 1.5 13 0M5.5 16.5c4-1.5 9-1.5 13 0"/></svg>';

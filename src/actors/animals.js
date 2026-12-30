@@ -207,7 +207,7 @@ const CRANES = ['zona-media', 'ribera-alta', 'ribera', 'valdizarbe-novenera'];
 // Sakana, la cuenca de Pamplona) y en Aezkoa y Orreaga, hasta donde llega la zona lachera por el Pirineo; la rasa navarra
 // en el Roncal, el Salazar y del Prepirineo al sur
 const LATXA_COM = new Set(['bidasoa', 'larraun-leitzaldea', 'sakana', 'pamplona']);
-export const razaOveja = (def) => (def && (LATXA_COM.has(def.comarca) || /orreaga|roncesvalles|aribe|auritz|burguete|orbaizeta|garralda/.test(def.id || '')) ? undefined : 'rasa');
+const razaOveja = (def) => (def && (LATXA_COM.has(def.comarca) || /orreaga|roncesvalles|aribe|auritz|burguete|orbaizeta|garralda/.test(def.id || '')) ? undefined : 'rasa');
 
 // ---------- Gestor de fauna ----------
 export class Fauna {

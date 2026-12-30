@@ -9,6 +9,7 @@ import { isEU } from '../i18n.js';
 import { cheers, party } from './champion.js';
 import { diaEscrito } from '../util/dia.js';
 import { sePuede, imagenPortada, comparte } from '../pelota/compartir.js';
+import { ponEstilo } from './estilo.js';
 
 const CSS = `.dia{position:fixed;inset:0;z-index:30150;display:grid;place-items:center;overflow:hidden;background:#15110d;color:#1d1a17;--e:min(calc(.94vw/var(--z,1)),calc(1.7dvh/var(--z,1)))}
 .dia.out{opacity:0;transition:opacity .45s}
@@ -53,7 +54,7 @@ const carga = (u) => new Promise(r => { const i = new Image(); i.onload = i.oner
 export async function showPortada({ quien = [], titular = '', entradilla = '', seccion = '', camino = [], fotos = [], fondo = '', sound = null, boton = '', fecha = new Date(), quieta = false } = {}) {
   if (window.__autoWin) return;
   const eu = isEU();
-  if (!document.getElementById('dia-css')) { const st = document.createElement('style'); st.id = 'dia-css'; st.textContent = CSS; document.head.appendChild(st); }
+  ponEstilo('dia-css', CSS);
   // (las fotos, ya leídas antes de que salte el flash: si no, la primera imagen salía vacía)
   await Promise.all([...fotos, fondo].filter(Boolean).map(carga)); await document.fonts?.load?.("700 40px 'FR Romana'").catch(() => {});
   const dia = fecha ? diaEscrito(fecha, eu, { anio: true, semana: true }) : '';

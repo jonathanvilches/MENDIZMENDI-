@@ -1,13 +1,13 @@
 // Nombres de pila y oficios con género, para que el nombre de cada vecino vaya con su cuerpo: si el personaje es
 // un chico, su nombre es de chico, y si es una chica, de chica (lo comprueban el juego y tools/nombres.mjs).
-export const NOMBRES_M = ['Aitor', 'Ander', 'Andoni', 'Asier', 'Beñat', 'Eneko', 'Endika', 'Ekaitz', 'Gaizka', 'Gorka', 'Haritz', 'Aritz', 'Ibai', 'Igor',
+const NOMBRES_M = ['Aitor', 'Ander', 'Andoni', 'Asier', 'Beñat', 'Eneko', 'Endika', 'Ekaitz', 'Gaizka', 'Gorka', 'Haritz', 'Aritz', 'Ibai', 'Igor',
   'Iker', 'Imanol', 'Iñaki', 'Iñigo', 'Íñigo', 'Jokin', 'Jon', 'Joseba', 'Josu', 'Joxe', 'Josetxo', 'Julen', 'Kepa', 'Koldo', 'Manex', 'Mattin', 'Mikel',
   'Oier', 'Patxi', 'Peio', 'Pello', 'Txema', 'Txomin', 'Unai', 'Xabier', 'Xabi', 'Fermín', 'Martín', 'Ramón', 'Julián', 'Pablo', 'Miguel', 'Juan',
   'José', 'Javier', 'Francisco', 'Sancho', 'Carlos', 'Teobaldo', 'Felipe', 'Enrique', 'Pedro', 'Antonio', 'Manuel', 'Luis', 'Andrés', 'Tomás',
   'Alfonso', 'Fernando', 'Santiago', 'Jesús', 'Ángel', 'Ignacio', 'Nicolás', 'Tximista', 'Benito', 'Agustín', 'Alberto', 'Rafael', 'Roldán', 'Paco',
   'Lucas', 'Mateo', 'Daniel', 'David', 'Hugo', 'Leo', 'Marcos', 'Pepe', 'Txus', 'Josema', 'Inazio', 'Eduardo', 'Ernesto', 'Hilario', 'Gabriel', 'Simón',
   'Juanito', 'Juanjo', 'Txetxu', 'Pachi', 'Xanti', 'Santi', 'Bixente', 'Mitxel', 'Urko', 'Eder', 'Erik', 'Galder', 'Gotzon', 'Markel', 'Ugaitz', 'Xabat'];
-export const NOMBRES_F = ['Ainhoa', 'Aitziber', 'Amaia', 'Ane', 'Arantxa', 'Arantza', 'Begoña', 'Edurne', 'Elixabete', 'Garazi', 'Garbiñe', 'Gentzane',
+const NOMBRES_F = ['Ainhoa', 'Aitziber', 'Amaia', 'Ane', 'Arantxa', 'Arantza', 'Begoña', 'Edurne', 'Elixabete', 'Garazi', 'Garbiñe', 'Gentzane',
   'Graxi', 'Haizea', 'Idoia', 'Irati', 'Iratxe', 'Itsaso', 'Itziar', 'Izaskun', 'Jone', 'Josune', 'June', 'Karmele', 'Kattalin', 'Koro', 'Laia', 'Leire',
   'Lide', 'Maddi', 'Maialen', 'Maite', 'Malen', 'Maritxu', 'Mirentxu', 'Miren', 'Nahia', 'Naroa', 'Nekane', 'Nerea', 'Oihana', 'Olatz', 'Saioa', 'Uxue',
   'Paula', 'Lucía', 'María', 'Mari', 'Carmen', 'Pilar', 'Rosa', 'Teresa', 'Isabel', 'Juana', 'Blanca', 'Sancha', 'Urraca', 'Toda', 'Leonor', 'Catalina',

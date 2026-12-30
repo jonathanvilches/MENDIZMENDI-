@@ -18,6 +18,7 @@ import { profile, saveProfile } from '../game/profile.js';
 import { PLANTILLA, tuAspectoId, nombreTuyo } from '../ui/pelotariFig.js';
 import { figuraDeId, modeloDeAspecto } from '../pelota/estiloPelotari.js';
 import { COLORES, DETALLES, detallesElegidos, detallesTuyos, ponDetalle } from '../pelota/detalles.js';
+import { ponEstilo } from '../ui/estilo.js';
 
 const CSS = `
 /* (el pelotari, a la izquierda y a todo el alto de la pantalla; el título, sobre lo que se elige, para no pisarle la cabeza) */
@@ -61,8 +62,7 @@ const CSS = `
 /* (los ocho colores, siempre en una fila: en un móvil de 360 px el octavo bajaba solo a otra, tres veces, y se comía el sitio del pelotari: no se veía. 28 dic 2026) */
 `;
 const BOLA = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M5.5 7.5c4 1.5 9 1.5 13 0M5.5 16.5c4-1.5 9-1.5 13 0"/></svg>';
-let puesto = false;
-const css = () => { if (puesto) return; puesto = true; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); };
+const css = () => ponEstilo('ptl-css', CSS);
 /** Abre «Tu pelotari». Devuelve una promesa que se cumple al cerrarla: con '' o, si se toca otra de sus pestañas, con la que es. der: las pestañas (game/perfil.js, pestanasTuyo); puntos: lo que
  *  se lee sobre el nombre —tu media y tu nivel—, que puede cambiar con la cara */
 export function abrirTuPelotari({ der = '', puntos = null } = {}) {

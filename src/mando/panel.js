@@ -1,7 +1,7 @@
 // EL PANEL DEL MANDO EN EL MÓVIL: lo que se ve. Qué móvil entra y cuándo lo decide mando.js; aquí se pinta lo que él cuenta y se le dice qué se ha tocado.
 import { isEU } from '../i18n.js';
 import { el } from '../util/html.js';
-import { PILOTA } from '../web/pilota.js';
+import { PILOTA } from '../util/clave.js';
 import './mando.css';
 
 let caja = null, dibujado = '', pill = null, cierra = null;

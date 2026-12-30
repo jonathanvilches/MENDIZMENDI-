@@ -11,7 +11,7 @@ const TROZO = 48, hechos = new WeakMap();
 const _inv = new THREE.Matrix4(), _ray = new THREE.Ray(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _p = new THREE.Vector3(), _fin = new THREE.Vector3();
 const _caja = new THREE.Box3(), _seg = new THREE.Box3(), _col = new THREE.Vector3();
 /** Lo probado desde la última vez que se puso a cero (lo lee la prueba): triángulos y rayos. */
-export const cuentaRayos = { tri: 0, rayos: 0, tarde: 0 };   // (tarde: las mallas que ha habido que preparar en mitad de un rayo, no al cargar)
+const cuentaRayos = { tri: 0, rayos: 0, tarde: 0 };   // (tarde: las mallas que ha habido que preparar en mitad de un rayo, no al cargar)
 if (typeof window !== 'undefined') window.__rayos = cuentaRayos;
 
 // (los números de la malla, leídos directamente cuando van sueltos y sin comprimir —lo corriente—: pedirlos de uno en uno a three, con sus

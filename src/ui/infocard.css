@@ -87,8 +87,8 @@
 .mg-card.ix .antes-ahora div { padding: 8px 12px; border-radius: 0 4px 4px 0; border-left: 3px solid var(--lila2); background: rgba(255, 255, 255, .05); color: #ebe4fb; font: 600 var(--fs-sm)/1.45 'MZ Texto', sans-serif; }
 .mg-card.ix .antes-ahora div + div { border-left-color: var(--fx); }
 .mg-card.ix .antes-ahora b { margin-bottom: 2px; color: var(--rosa); font: 800 var(--fs-xs)/1.2 var(--f-cond); letter-spacing: .12em; text-transform: uppercase; }
-.mg-card.ix :is(ul.tools, ul.peaklist, ul.castles) { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; text-align: left; }
-.mg-card.ix :is(ul.tools, ul.peaklist, ul.castles) li { padding: 4px 8px; border-radius: 4px; background: rgba(255, 255, 255, .05); font-size: var(--fs-sm); }
+.mg-card.ix :is(ul.tools, ul.peaklist) { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; text-align: left; }
+.mg-card.ix :is(ul.tools, ul.peaklist) li { padding: 4px 8px; border-radius: 4px; background: rgba(255, 255, 255, .05); font-size: var(--fs-sm); }
 
 /* 4. las etiquetas */
 .ix-chips { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

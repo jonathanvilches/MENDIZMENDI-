@@ -4,12 +4,13 @@
 // La temporada se guarda en localStorage ('herrizherri-liga-v1'), una por club.
 import { clubImg } from '../ui/escudoImg.js';
 import { jugadorBusto, jugadorDuo, bustoSrc } from './jugadorFig.js';
-import { CLUBS, clubById } from './clubs.js';
+import { CLUBS } from './clubs.js';
 import { TEAMS } from './rules.js';
 import { esc } from '../util/html.js';
 import { minstd } from '../util/math.js';
 import { ptAtras, cssPantalla } from '../ui/pantalla.js';
 import { clave } from '../util/clave.js';
+import { ponEstilo } from '../ui/estilo.js';
 
 const KEY = clave('liga-v1');
 const N_TEAMS = 8;
@@ -52,7 +53,7 @@ export function season(club) {
   }
   return all[club];
 }
-export function saveSeason(S) { const all = load(); all[S.club] = S; save(all); }
+function saveSeason(S) { const all = load(); all[S.club] = S; save(all); }
 export function newSeason(club) { const all = load(), t = all[club]?.titles || 0, y = (all[club]?.year || 0) + 1; delete all[club]; save(all); const S = season(club); S.titles = t; S.year = y; saveSeason(S); return S; }
 /** Tu próximo partido: { h, a, j } (o null si la liga ha terminado). */
 export function nextMatch(S) {
@@ -95,9 +96,9 @@ export function levelFor(mine, rival) { const d = CLUBS[rival].ovr - CLUBS[mine]
 
 // ---------------------------------------------------------------- pantallas (como en los juegos de fútbol)
 // la equipación en pequeño: camiseta con su dibujo, pantalón y medias
-export function kitSvg(id, size = 44) { return kitSvgOf(CLUBS[id], size, 'k' + id); }
+function kitSvg(id, size = 44) { return kitSvgOf(CLUBS[id], size, 'k' + id); }
 /** El emblema del equipo (src/ui/escudoImg.js) en el mismo hueco que su camiseta; si no lo tiene, la camiseta. */
-export const crest = (id, size = 44) => clubImg(id) ? `<img class="lg-kit lg-em" src="${clubImg(id)}" width="${Math.round(size * 0.75)}" height="${size}" alt="">` : kitSvg(id, size);
+const crest = (id, size = 44) => clubImg(id) ? `<img class="lg-kit lg-em" src="${clubImg(id)}" width="${Math.round(size * 0.75)}" height="${size}" alt="">` : kitSvg(id, size);
 /** La camiseta, el pantalón y las medias de un equipo (c: { shirt, shirt2, pattern, shorts, socks }) en SVG. */
 export function kitSvgOf(c, size = 44, key = 'kit') {
   const s2 = c.shirt2 || c.shirt, uid = key.replace(/[^a-z0-9]/gi, '') + Math.random().toString(36).slice(2, 6);
@@ -360,7 +361,7 @@ function cuenta(root) {
 }
 function panel(html) {
   cssPantalla();
-  if (!document.getElementById('lg-css')) { const st = document.createElement('style'); st.id = 'lg-css'; st.textContent = CSS; document.head.appendChild(st); }
+  ponEstilo('lg-css', CSS);
   const r = document.createElement('div'); r.className = 'lg-root gx-bg'; r.innerHTML = `<div class="lg-card">${html}</div>`; document.body.appendChild(r);
   cuenta(r);
   // (con clasificación o cuadro, en el móvil tumbado va a dos columnas: lo demás a la izquierda y la tabla a la derecha)
@@ -504,4 +505,4 @@ export function rivalPanel(clubId) {
 export function clubPick(cur = null) {
   return teamPicker('<div class="lg-head"><div><small>Campeonato de fútbol</small><h2>Elige tu club</h2><span class="lg-note">Con él juegas la Liga Navarra y los amistosos</span></div></div>', byGroup(Object.keys(CLUBS)), cur);
 }
-export { clubById, panel as lgPanel, fuera as lgFuera, esc as lgEsc };
+export { panel as lgPanel, fuera as lgFuera, esc as lgEsc };

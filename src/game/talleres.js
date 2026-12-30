@@ -98,7 +98,7 @@ class Obra {
 }
 
 // ---------- colores ----------
-const MADERA = '#6e4b30', MADERA2 = '#8a6040', VIGA = '#5a3b26', HIERRO = '#2f3236', TEJA = '#9c4f36', TEJA2 = '#b05c3e', CAL = '#d9cfbd', CARBON = '#1d1b1a';
+const MADERA = '#6e4b30', MADERA2 = '#8a6040', VIGA = '#5a3b26', HIERRO = '#2f3236', TEJA = '#9c4f36', TEJA2 = '#b05c3e', CARBON = '#1d1b1a';
 const HIERRO_O = { metalness: 0.6, roughness: 0.45 };
 
 // El cobertizo de los talleres de pueblo: suelo de losas, muro de piedra al fondo y tejado de teja sobre dos postes,

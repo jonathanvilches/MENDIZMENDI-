@@ -1,7 +1,5 @@
-// Sonidos sintetizados: golpe de mano, frontis, bote y el público (la gente de la grada: su murmullo, el
-// «¡oooh!» y el aplauso de todos a la vez, de src/crowdAudio.js). Debajo, grabados (src/audio/pistas.js): el rumor de la
+// Los sonidos del partido: golpe de mano, frontis y bote. Y, grabados (src/audio/pistas.js), el rumor de la
 // grada llena durante todo el partido y la ovación del último tanto.
-import { Crowd, PUBLICO } from '../crowdAudio.js';
 import { Grada, carga, efecto } from '../audio/pistas.js';
 // (los golpes grabados de la pelota: la mano, el frontis, el bote y la pared izquierda, tres de cada)
 const GOLPES = ['mano', 'frontis', 'bote', 'pared'];
@@ -51,15 +49,13 @@ export class PelotaAudio {
         for (const [n, abajo] of [[this.bus, 0.34], [this.golpes, 0.6], [this.fondo, 0.5]]) { const g = n.gain; g.cancelScheduledValues(t); g.setTargetAtTime((e.detail ? abajo : 0.75) * k, t, e.detail ? 0.28 : 0.6); } };
       addEventListener('herrizherri-voz', this.alHablar);
     }
-    // (el público, desde el primer toque: murmura en la presentación y durante todo el partido)
-    if (PUBLICO && !this.crowdN && !this.stopped) try { this.crowdN = new Crowd(this.ctx, this.bus); this.crowdN.setLevel(0.4); } catch (e) { console.warn('público', e); this.crowdN = null; }
-    // (la grada grabada suena siempre; la sintetizada, solo con PUBLICO)
+    // (la grada, grabada, desde el primer toque: en la presentación y durante todo el partido)
     if (!this.grada && !this.stopped) { this.grada = new Grada(this.ctx, this.bus); this.grada.nivel(0.4); carga(this.ctx, 'aplausos-final'); carga(this.ctx, 'abucheo'); for (const k of GOLPES) for (let i = 1; i <= VARIANTES[k]; i++) carga(this.ctx, `pelota-${k}-${i}`); }
     return this.ctx;
   }
   /** Cómo está la grada: callada al sacar, más metida cuanto más largo es el peloteo, encendida tras un tanto */
-  mood(v, tc) { this.crowdN?.setLevel(v, tc); this.grada?.nivel(v, tc); }
-  stop() { this.stopped = true; this.crowdN?.stop(0.8); this.crowdN = null; this.grada?.para(0.8); this.grada = null;
+  mood(v, tc) { this.grada?.nivel(v, tc); }
+  stop() { this.stopped = true; this.grada?.para(0.8); this.grada = null;
     if (this.alHablar) removeEventListener('herrizherri-voz', this.alHablar); const b = this.bus; this.bus = null; if (b) setTimeout(() => { try { b.disconnect(); } catch (e) { } }, 1500); }
   /** Un tanto: el aplauso de todo el frontón, más corto si fue un fallo (chapa, fuera, falta). El último tanto, la
    *  ovación. Fallo o acierto, solo los aplausos: sin señal propia (las dos notas de madera, cue, no gustaban), sin el
@@ -71,17 +67,12 @@ export class PelotaAudio {
     const c = this.ensure(); if (!c) return;
     if (final) { this.ovation(); this.mood(0.6, 0.2); return; }
     if (abucheo && this.abucheo(0.62, 3.4)) return;
-    // el aplauso de todo el frontón en cada tanto (antes solo con el público sintetizado, que está apagado: el tanto
-    // sonaba con la señal y nada más). Más fuerte y más largo si el tanto ha sido bueno o el peloteo largo (big, de 0 a 1)
+    // el aplauso de todo el frontón en cada tanto. Más fuerte y más largo si el tanto ha sido bueno o el peloteo largo (big, de 0 a 1)
     // (largo: de 4 a 7 segundos, que se apaga despacio. Antes duraba 2 y se cortaba enseguida)
     // (de 3 a 5 segundos, con su fundido de entrada y de salida; la frase del comentarista llega cuando ya se apaga,
     // match.js, comTanto)
     this.aplauso((clean ? (mine ? 0.75 : 0.6) : (mine ? 0.55 : 0.45)) + big * 0.3, (clean ? 3.6 : 3.0) + big * 1.6);
     // (el murmullo de la grada no sube a la vez que el aplauso: los dos juntos sonaban a un zumbido, como una vibración)
-    if (!PUBLICO) return;
-    const C = this.crowdN;
-    if (!C?.B) { this.crowd('clap', mine ? 1 : 0.6); return; }
-    C.applause(clean ? (mine ? 1 : 0.8) : (mine ? 0.85 : 0.55), clean ? 0.04 : 0.2); C.setLevel(0.55, 0.15);
   }
   /** Un aplauso de la grada: un trozo de la ovación grabada (de un sitio distinto cada vez, para que no se repita igual),
    *  de dur segundos; v, cuánto se oye. Entra con un fundido de algo más de medio segundo, se mantiene y se apaga despacio
@@ -212,30 +203,11 @@ export class PelotaAudio {
     this.tone(t, 0.12, 120, 0.32 * p, 'sine', 0.6);
     this.noise(t + 0.01, 0.42, 2400, 6, 0.05 * p);
   }
-  // el golpe del «VS» de la presentación: un bombo seco con chasquido y el público que ruge (largo y más grave sonaba a trueno)
-  slam() { const c = this.ensure(); if (!c) return; const t = c.currentTime; this.tone(t, 0.35, 72, 0.6, 'sine', 0.35); this.tone(t, 0.25, 110, 0.3, 'triangle', 0.5); this.noise(t, 0.12, 2600, 0.7, 0.4); if (!PUBLICO) return; if (!this.crowdN?.roar(0.55)) this.crowd('clap', 0.7); else this.crowdN.applause(0.7, 0.25); }
-  // el público: «¡oooh!» y el aplauso de todo el frontón (si aún no están calculados, ruido filtrado como antes)
-  crowd(kind = 'oh', k = 1) {
-    const c = this.ensure(); if (!c || !PUBLICO) return; const t = c.currentTime;
-    if (kind === 'clap' && this.crowdN?.applause(k)) return;
-    if (kind === 'oh' && this.crowdN?.ooh(k)) return;
-    if (kind === 'clap') { for (let i = 0; i < 22; i++) this.noise(t + Math.random() * 1.1, 0.04, 2400 + Math.random() * 1200, 1.5, 0.12); return; }
-    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
-    s.buffer = this.noiseBuf; f.type = 'bandpass'; f.frequency.setValueAtTime(420, t); f.frequency.linearRampToValueAtTime(640, t + 0.5); f.Q.value = 2.5;
-    g.gain.setValueAtTime(0.0008, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.25); g.gain.exponentialRampToValueAtTime(0.0008, t + 1.1);
-    s.connect(f); f.connect(g); g.connect(c.destination); s.start(t); s.stop(t + 1.2);
-  }
-  // ovación del último tanto: todo el frontón en pie y aplaudiendo, grabado (once segundos que se apagan); si aún no está
-  // a punto, la sintetizada: aplausos que crecen y se apagan, y el rugido
+  // el golpe del «VS» de la presentación: un bombo seco con chasquido (largo y más grave sonaba a trueno)
+  slam() { const c = this.ensure(); if (!c) return; const t = c.currentTime; this.tone(t, 0.35, 72, 0.6, 'sine', 0.35); this.tone(t, 0.25, 110, 0.3, 'triangle', 0.5); this.noise(t, 0.12, 2600, 0.7, 0.4); }
+  // ovación del último tanto: todo el frontón en pie y aplaudiendo, grabado (once segundos que se apagan)
   ovation() {
-    const c = this.ensure(); if (!c) return; const t = c.currentTime;
-    if (efecto(c, 'aplausos-final', this.bus || c.destination, 0.7, 0.9)) { this.grada?.nivel(0.7, 0.6); return; }
-    if (!PUBLICO || this.crowdN?.ovation()) return;
-    for (let i = 0; i < 160; i++) { const u = Math.random() * 4.2, k = Math.min(1, u / 0.5) * Math.min(1, (4.4 - u) / 1.4); this.noise(t + u, 0.035, 2000 + Math.random() * 1800, 1.4, 0.14 * k); }
-    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
-    s.buffer = this.noiseBuf; s.loop = true; f.type = 'bandpass'; f.frequency.value = 650; f.Q.value = 0.8;
-    g.gain.setValueAtTime(0.0008, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.5); g.gain.setValueAtTime(0.2, t + 2.4); g.gain.exponentialRampToValueAtTime(0.0008, t + 4.4);
-    s.connect(f); f.connect(g); g.connect(c.destination); s.start(t); s.stop(t + 4.5);
+    const c = this.ensure(); if (c && efecto(c, 'aplausos-final', this.bus || c.destination, 0.7, 0.9)) this.grada?.nivel(0.7, 0.6);
   }
   whistle() { const c = this.ensure(); if (!c) return; const t = c.currentTime; this.tone(t, 0.25, 2300, 0.08, 'sine'); this.tone(t, 0.25, 2350, 0.05, 'sine'); }
 }

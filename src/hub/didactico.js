@@ -52,7 +52,6 @@ import { galeria, palabras } from './ddgal.js';
 import { faunaImg } from '../ui/faunaImg.js';
 import { floraFoto } from '../ui/floraFoto.js';
 import { figuraImg, figuraIlus } from '../ui/figuras.js';
-import './didactico.css';
 import { isDidactico } from '../util/modo.js';
 import { profile } from '../game/profile.js';
 

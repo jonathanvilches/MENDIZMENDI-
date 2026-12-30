@@ -78,7 +78,7 @@ const entreno = () => { const d = datos(), e = d.entreno ||= {}; if (e.dia !== h
 /** Los entrenamientos que te quedan hoy (de 0 a ENTRENOS_DIA). */
 export const entrenosHoy = () => Math.max(0, ENTRENOS_DIA - (entreno().hechos || 0));
 /** Lo que da un entrenamiento de esa cualidad con esas estrellas (puntos de la cualidad, como los de los partidos). */
-export const ganaEntreno = (q, estrellas = 0) => (q === 'fuerza' ? 45 : 15 + 25 * Math.max(0, Math.min(3, estrellas | 0)));
+const ganaEntreno = (q, estrellas = 0) => (q === 'fuerza' ? 45 : 15 + 25 * Math.max(0, Math.min(3, estrellas | 0)));
 /** Apunta un entrenamiento hecho; devuelve { q, antes, ahora, estrellas, quedan } o null si hoy ya no quedan. */
 export function entrena(q, estrellas = 0) {
   if (!CUALIDADES.includes(q) || entrenosHoy() <= 0) return null;

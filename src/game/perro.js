@@ -188,7 +188,6 @@ export class Perro {
         if (t && dd > 8 && this.chain-- > 0) this.startLead(t);
         else if (t && dd <= 8 && this.chain < 40) { g.sound.bark?.(D.pos); g.ui.toast(t.quien ? `${this.name} ladra: ¡aquí está ${t.quien}!` : `${this.name} ladra: ¡es aquí!`, 'dog', 2600); this.chain = 0; }
       }
-      return;
     }
   }
 }

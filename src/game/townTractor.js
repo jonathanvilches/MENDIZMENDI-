@@ -11,7 +11,6 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Vehiculo } from './conducir.js';
 import { Actor } from '../actors/people.js';
-import { CROP } from '../data/campo.js';
 import { PLACES, PATHS, fieldInfo, riverInfo } from '../world/layout.js';
 import { terrainHeight } from '../world/heightfield.js';
 import { isFree, addBox, addCircle } from '../world/colliders.js';

@@ -97,7 +97,6 @@
 .hub-nav button.on { color: #fff; background: linear-gradient(90deg, rgba(138, 43, 226, .45), rgba(138, 43, 226, .08)); }
 .hub-nav button.on svg { opacity: 1; transform: scale(1.1); filter: drop-shadow(0 0 8px rgba(255, 122, 200, .7)); }
 .hub-nav button.on::before { content: ''; position: absolute; left: -8px; top: 12px; bottom: 12px; width: 3px; border-radius: 3px; background: var(--gold); box-shadow: 0 0 10px var(--gold); }
-.hub-nav .more-btn { display: none; }
 
 .hub-main { grid-row: 2; overflow-y: auto; overflow-x: hidden; padding: 24px var(--gut) 60px; touch-action: pan-y; -webkit-overflow-scrolling: touch; scroll-behavior: smooth; }
 /* escritorio: en pantallas anchas el contenido no pasa de 1440 px y va centrado (antes se estiraba de borde a borde: las
@@ -170,10 +169,7 @@
 .stage3d { display: block; }
 
 /* (el icono y la cifra arriba y el nombre debajo, a todo el ancho de la cifra: al lado del icono, «COMARCAS» o «INSIGNIAS»
-   no cabían en el iPad ni en los móviles estrechos y se salían de su caja) */
-
-.map-panel { cursor: pointer; } .mini-map { max-width: 340px; margin: 0 auto; }
-.sugg { display: flex; flex-direction: column; gap: 8px; }
+   no cabían en el iPad ni en los móviles estrechos y se salían de su caja) */ .mini-map { max-width: 340px; margin: 0 auto; }
 .sg { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; background: rgba(255, 255, 255, .04); border: 1px solid var(--line); text-align: left; transition: transform .12s, background .12s, border-color .12s; }
 .sg:hover { transform: translateX(3px); background: rgba(255, 255, 255, .08); border-color: var(--line2); }
 /* (el rombo girado ocupa 2,5 px más a cada lado: con el margen, lo que se ve queda a 16 px del borde, como el resto) */
@@ -181,7 +177,7 @@
 .sg div { flex: 1; min-width: 0; } .sg b { display: block; } .sg small { color: var(--mute); } .sg[hidden] { display: none; }
 /* (en dos columnas, la lista de «Te esperan» no manda en el alto: llena el que da el mapa de al lado, con los pueblos que
    quepan enteros; en una columna, cuatro) */
-@media (min-width: 761px) { .next-panel { display: flex; flex-direction: column; } .next-panel .sugg { flex: 1 1 0; contain: size; overflow: hidden; } }
+@media (min-width: 761px) { .next-panel { display: flex; flex-direction: column; } }
 
 /* comarcas */
 .comarcas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: var(--hueco-m); }
@@ -190,14 +186,7 @@
 .ccard .cimg { height: 116px; background-size: cover; background-position: center; }
 .ccard .cimg::after { content: ''; display: block; height: 100%; background: linear-gradient(180deg, transparent 20%, var(--plum) 100%); }
 .ccard::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--c); z-index: 1; }
-.ccard .cstamp { position: absolute; top: 62px; left: 16px; width: 80px; height: 80px; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .45)); }
 .ccard .cbody { padding: 32px 16px 8px; } .ccard b { font-size: var(--fs-md); font-weight: 900; display: block; } .ccard small { color: var(--mute); font-size: var(--fs-sm); }
-.ccard .cchips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 8px 0 10px; font-weight: 900; font-size: var(--fs-md); }
-.ccard .cchips > span { display: inline-flex; align-items: center; gap: 4px; }
-.ccard .cchips .tx { margin-left: auto; opacity: .6; filter: drop-shadow(0 0 3px rgba(255, 255, 255, .55)); } .ccard .cchips .tx.won { filter: drop-shadow(0 0 8px rgba(255, 200, 60, .8)); opacity: 1; }
-.ccard .cbar { display: block; height: 6px; margin-bottom: 8px; border-radius: 99px; background: rgba(255, 255, 255, .12); overflow: hidden; }
-.ccard .cbar i { display: block; height: 100%; min-width: 6px; border-radius: 99px; background: var(--c, var(--gold)); }
-.ccard.soon { opacity: .6; }
 
 .folk { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 16px; }
 
@@ -335,7 +324,7 @@ button.scard, button.nchip { cursor: pointer; font: inherit; color: inherit; } b
 /* (perfil y ajustes: a la izquierda, quién juega y debajo cómo jugar; a la derecha, los ajustes. Así las dos columnas
    quedan parejas y ninguna tarjeta se estira con un hueco vacío debajo) */
 .two.pf { grid-template-areas: "p a" "j a"; grid-template-rows: auto 1fr; align-items: start; }
-.two.pf > .prof { grid-area: p; } .two.pf > .pjugar { grid-area: j; } .two.pf > .pajustes { grid-area: a; }
+.two.pf > .prof { grid-area: p; } .two.pf > .pjugar { grid-area: j; }
 .pjugar { display: flex; flex-direction: column; gap: 8px; } .pjugar h2 { margin-bottom: 4px; }
 @media (max-width: 760px) { .two.pf { grid-template-areas: "p" "j" "a"; grid-template-rows: none; } }
 .hub-nav button span { max-width: 100%; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }   /* (se recorta solo a lo ancho: lo que baja de la línea, como la «j» de «Personajes», se ve entero) */ .prof > img { height: 240px; filter: drop-shadow(0 12px 14px rgba(0, 0, 0, .5)); }
@@ -422,9 +411,6 @@ button.scard, button.nchip { cursor: pointer; font: inherit; color: inherit; } b
 
 /* ================= Móvil ================= */
 /* pantallas no muy altas: las secciones secundarias pasan a «Más» */
-@media (max-height: 700px) and (min-width: 761px) {
-  .hub-nav .nav2 { display: none; } .hub-nav .more-btn { display: flex; }
-}
 /* teléfono en vertical */
 @media (max-width: 760px) {
   #hub { --top-h: calc(env(safe-area-inset-top, 0px) + 56px); grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--top-h) minmax(0, 1fr) auto; }
@@ -433,15 +419,13 @@ button.scard, button.nchip { cursor: pointer; font: inherit; color: inherit; } b
   .chip { padding: 4px 8px 4px 4px; gap: 8px; } .chip img { width: 38px; height: 38px; } .chip .xp { width: 64px; } .chip small { display: none; } .chip b { font-size: var(--fs-sm); max-width: 90px; }
   .chip .stamps { padding-left: 8px; }
   .hub-nav { grid-row: 3; flex-direction: row; justify-content: space-around; gap: 0; overflow: visible; padding: 4px 4px calc(env(safe-area-inset-bottom, 0px) + 4px); border-right: 0; border-top: 1px solid var(--line); background: rgba(10, 8, 16, .92); }
-  .hub-nav .nav2, .hub-nav .nav3 { display: none; } .hub-nav .more-btn { display: flex; }
   .hub-nav button { flex: 1 1 0; font-size: var(--fs-xs); padding: 8px 0 4px; min-width: min-content; }   /* (cada nombre entero: «Pertsonaiak» y «Txapelketak» toman lo que les sobra a «Mapa» o «Más») */
   .hub-nav button.on { background: none; }
   .hub-nav button.on::before { left: 28%; right: 28%; top: -4px; bottom: auto; width: auto; height: 3px; }
   .hub-main { grid-row: 2; padding: 16px 16px 32px; }
   .peaks, .passport, .folk, .species, .badges, .avatars { gap: 16px; }
   .panel { padding: 16px 16px; } .two { gap: 16px; margin-top: 16px; } .sec { margin: 32px 0 16px; }
-  .scard { padding: 16px 12px 16px; } .bcard { padding: 16px 12px; } .pcard { padding: 16px 16px; gap: 8px; }
-  .sugg { gap: 8px; } .sg { padding: 16px 16px; }
+  .scard { padding: 16px 12px 16px; } .bcard { padding: 16px 12px; } .pcard { padding: 16px 16px; gap: 8px; } .sg { padding: 16px 16px; }
   .cult { padding: 16px; }
   .lead { line-height: 1.45; }
   .title { font-size: var(--fs-2xl); } .lead { font-size: var(--fs-sm); margin-bottom: 16px; }
@@ -472,8 +456,7 @@ button.scard, button.nchip { cursor: pointer; font: inherit; color: inherit; } b
   .hub-top { padding: 0 calc(env(safe-area-inset-right, 0px) + 16px) 0 calc(env(safe-area-inset-left, 0px) + 16px); }   /* (a la derecha, el mismo borde que el contenido) */
   .brand { font-size: var(--fs-xl); }
   .chip { padding: 2px 8px 2px 2px; } .chip img { width: 36px; height: 36px; } .chip small { display: none; } .chip .xp { width: 70px; }
-  .hub-nav { padding: 8px 4px 8px calc(env(safe-area-inset-left, 0px) + 4px); gap: 0; justify-content: space-evenly; overflow: hidden; }
-  .hub-nav .nav2, .hub-nav .nav3 { display: none; } .hub-nav .more-btn { display: flex; }   /* (seis, como en el móvil de pie: con aire entre ellos; Avatar va en «Más») */
+  .hub-nav { padding: 8px 4px 8px calc(env(safe-area-inset-left, 0px) + 4px); gap: 0; justify-content: space-evenly; overflow: hidden; }   /* (seis, como en el móvil de pie: con aire entre ellos; Avatar va en «Más») */
   .hub-nav button { padding: 4px 0 4px; font-size: var(--fs-xs); gap: 2px; } .hub-nav button svg { width: 24px; height: 24px; }
   .hub-nav button.on::before { left: -4px; top: 8px; bottom: 8px; }
   .hub-main { padding: 12px calc(env(safe-area-inset-right, 0px) + 16px) 24px 16px; }
@@ -501,24 +484,15 @@ button.scard, button.nchip { cursor: pointer; font: inherit; color: inherit; } b
 .story { margin-top: var(--esp); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: var(--hueco-m); align-items: center; padding: var(--relleno); border-radius: var(--r); border: 1px solid var(--line2); min-height: 150px;
   background: linear-gradient(90deg, rgba(60, 14, 110, .45), rgba(36, 10, 76, .78) 42%, rgba(28, 8, 60, .94)); }
 /* (la lámina de la comarca en la que juegas, entera y a la izquierda: de fondo, en una tira tan ancha, solo se veía un trozo) */
-.story:has(.st-img) { grid-template-columns: auto minmax(0, .8fr) minmax(0, 1.3fr); }
-.st-img { display: block; height: 132px; width: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; box-shadow: 0 6px 18px rgba(0, 0, 0, .4); }
 .story h2 { text-shadow: 0 2px 10px rgba(0, 0, 0, .7); }
 .story h2 { margin: var(--t-mt) 0 var(--t-mb); font-family: 'MZ Display', 'MZ Texto', sans-serif; font-weight: 400; font-size: var(--fs-xl); line-height: 1; }
 .story p { margin: 0; color: var(--mute); font-weight: 600; font-size: var(--fs-sm); line-height: 1.45; }
-.hsteps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hueco); counter-reset: st; }
-.hsteps li { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 12px 8px 12px; border-radius: 14px; background: rgba(20, 6, 48, .55); border: 1px solid var(--line); counter-increment: st; min-width: 0; }
-.hsteps li::before { content: counter(st); position: absolute; left: 8px; top: 8px; width: 22px; height: 22px; border-radius: 50%; background: var(--gold); color: #2a0638; font-size: var(--fs-xs); font-weight: 900; display: grid; place-items: center; }
-.hsteps li img, .hsteps li svg { width: 56px; height: 56px; }
-.hsteps b { font-size: var(--fs-md); margin-top: 4px; }
 .tile img.ico { grid-row: 1 / 3; }
 .ccard .cimg { background: linear-gradient(160deg, #3b2a66, #1c0b3a) center/cover; transition: opacity .4s; }
 .ccard .cimg:not(.ready) { opacity: .6; }
 
 @media (max-width: 760px) {
   .story { grid-template-columns: minmax(0, 1fr); padding: 16px 16px; background: linear-gradient(180deg, rgba(60, 14, 110, .35), rgba(28, 8, 60, .92) 60%); }
-  .story:has(.st-img) { grid-template-columns: 128px minmax(0, 1fr); } .st-img { width: 100%; height: auto; } .story .hsteps { grid-column: 1 / -1; }
-  .hsteps { gap: 8px; } .hsteps li { padding: 8px 8px; } .hsteps li img, .hsteps li svg { width: 48px; height: 48px; } .hsteps b { font-size: var(--fs-sm); }
 }
 
 /* ================= Selector de personaje =================
@@ -960,25 +934,9 @@ body.futbol #controls, body.futbol .learn-btn { display: none !important; }
   .pads4 button { height: 62px; }
 }
 /* campeonatos: pelota a mano y fútbol desde el menú */
-.sports-cta { display: flex; align-items: center; gap: 16px; width: 100%; margin: var(--esp) 0 0; padding: var(--relleno); border-radius: var(--r); text-align: left; color: var(--ink);
-  background: linear-gradient(100deg, rgba(196, 31, 44, .55), rgba(52, 18, 104, .7) 60%); border: 1px solid var(--line2); transition: transform .12s; }
-.sports-cta:active { transform: scale(.98); }
-.sports-cta div { flex: 1; min-width: 0; } .sports-cta b { display: block; font: 400 var(--fs-xl)/1 var(--f-display); text-transform: uppercase; }
-.sports-cta { position: relative; overflow: hidden; isolation: isolate; min-height: 120px; }
-.sports-cta > :not(.cta-fotos) { position: relative; } .sports-cta > svg, .sports-cta > img { filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .6)); } .sports-cta b { text-shadow: 0 2px 10px rgba(0, 0, 0, .7); }
 /* (las dos láminas enteras, en 16:9 y a la derecha, a toda la altura del botón; antes llenaban todo su ancho y se les
    cortaba la cabeza a los niños) */
-.cta-fotos { position: absolute; inset: 0 0 0 auto; z-index: -1; display: flex; height: 100%; aspect-ratio: 32 / 9; max-width: 100%;
-  -webkit-mask: linear-gradient(90deg, transparent, rgba(0, 0, 0, .5) 14%, #000 30%); mask: linear-gradient(90deg, transparent, rgba(0, 0, 0, .5) 14%, #000 30%); }
-.cta-fotos i { flex: 1; background: center / cover; transition: transform .4s; }
-.cta-fotos::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(40, 12, 70, .35), transparent 40%); }
 /* (en el móvil de pie no caben al lado del rótulo sin taparlo: arriba, de borde a borde, y el rótulo debajo) */
-@media (max-width: 600px) {
-  .sports-cta:has(.cta-fotos) { flex-wrap: wrap; padding: 0 16px 12px; }
-  .cta-fotos { position: relative; inset: auto; flex: 0 0 calc(100% + 32px); margin: 0 -16px; height: auto; max-width: none; -webkit-mask: linear-gradient(180deg, #000 62%, rgba(0, 0, 0, .55) 82%, transparent); mask: linear-gradient(180deg, #000 62%, rgba(0, 0, 0, .55) 82%, transparent); }
-  .cta-fotos::after { content: none; }
-}
-.sports-cta:hover .cta-fotos i { transform: scale(1.05); }
 /* las dos cartas de los campeonatos, una al lado de la otra y como las demás tarjetas del menú (marco fino, el radio de
    siempre y el filo de color arriba): arriba su lámina, con tu marca en la esquina; debajo el rótulo, el título y los
    campeonatos que tiene; y abajo lo que se elige, con el botón de jugar al lado. Antes, una por fila, con las esquinas
@@ -991,19 +949,12 @@ body.futbol #controls, body.futbol .learn-btn { display: none !important; }
   border: 1px solid rgba(255, 255, 255, .1); box-shadow: 0 22px 50px rgba(4, 1, 12, .4), inset 0 1px 0 rgba(255, 255, 255, .1);
   transition: transform .3s var(--muelle), box-shadow .3s; animation: gx-in .5s cubic-bezier(.2, .9, .3, 1.15) both; }
 .sport + .sport { animation-delay: .1s; }
-.sport.sp-futbol { --acc: #7b5cff; }
 .sport:hover { transform: translateY(-4px); box-shadow: 0 28px 60px rgba(4, 1, 12, .45), 0 0 0 1px color-mix(in srgb, var(--acc) 45%, transparent), 0 0 36px color-mix(in srgb, var(--acc) 30%, transparent), inset 0 1px 0 rgba(255, 255, 255, .12); }
-.sp-cover { position: relative; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; background: #1a0c33; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
-.sp-cover img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .6s cubic-bezier(.2, .8, .3, 1); }
-.sport:hover .sp-cover :is(img, .sp-vid) { transform: scale(1.04); }
 /* (la lámina animada, ui/videos.js: encima de la fija, igual de encuadrada, y entra con un fundido cuando ya se mueve) */
-.sp-cover .sp-vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; pointer-events: none; transition: opacity .9s ease, transform .6s cubic-bezier(.2, .8, .3, 1); }
-.sp-cover .sp-vid.on { opacity: 1; }
 .sp-stat { position: absolute; top: 10px; left: 10px; z-index: 1; display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 2px 14px 2px 8px; border-radius: 999px;
   background: rgba(13, 6, 28, .55); border: 1px solid rgba(255,255,255,.08); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #fff; font: 700 var(--fs-xs)/1 var(--f-cond); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
 .sp-stat > :is(svg, img) { flex: none; width: 18px; height: 18px; }
 .sp-stat b { font: 400 var(--fs-md)/1 var(--f-display); letter-spacing: 0; color: color-mix(in srgb, var(--acc) 45%, #fff); }
-.sp-body { display: grid; grid-template-rows: auto 1fr; gap: 16px; min-width: 0; padding: 16px 12px 4px; }
 .sp-txt { display: grid; gap: var(--r-tx); min-width: 0; }
 /* (antetítulo → título 12 y de ahí a las etiquetas 16, la letra recortada: la tabla de src/style.css) */
 .sp-txt > .kicker { display: block; } .sp-txt > :is(.kicker, h3) { text-box: trim-both cap alphabetic; } .sp-txt > .kicker + h3 { margin-top: calc(var(--r-kt) - var(--r-tx)); }
@@ -1015,7 +966,6 @@ body.futbol #controls, body.futbol .learn-btn { display: none !important; }
   color: #ece4ff; font: 700 var(--fs-xs)/1.2 var(--f-cond); letter-spacing: .08em; text-transform: uppercase; }
 .sp-chips > span > :is(svg, img) { flex: none; width: 18px; height: 18px; }
 /* (abajo, en una barra de cristal: lo que se elige y el botón de jugar) */
-.sp-bar { align-self: end; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; min-width: 0; padding: 12px; border-radius: 20px; background: rgba(7, 2, 15, .38); border: 1px solid rgba(255, 255, 255, .08); }
 /* (el botón de jugar dice a qué: «Jugar a pelota», «Jugar al fútbol»; en el móvil tumbado más estrecho, solo «Jugar», que
    el título de la carta ya dice qué torneo es y el frontón o el club no caben aplastados) */
 .sport .gx-go .sp-corto { display: none; }
@@ -1023,10 +973,7 @@ body.futbol #controls, body.futbol .learn-btn { display: none !important; }
 @media (orientation: landscape) and (max-height: 520px) { .sport .gx-go .sp-largo { display: none; } .sport .gx-go .sp-corto { display: inline; } }
 /* (y cuando la fila de abajo de la carta es estrecha, como en una ventana de 1024 de ancho: con «Jugar a pelota» entero, la
    comarca del frontón elegido salía cortada, «Baztan-Bida…») */
-.sp-bar { container-type: inline-size; }
 @container (max-width: 460px) { .sport .gx-go .sp-largo { display: none; } .sport .gx-go .sp-corto { display: inline; } }
-.sp-row { min-width: 0; }
-.sp-row > small { display: block; margin: 0 0 6px 6px; color: color-mix(in srgb, var(--acc) 50%, #fff); font: 800 var(--fs-xs)/1.2 var(--f-cond); text-transform: uppercase; letter-spacing: .1em; }
 .sport .gx-go { flex: none; min-height: 52px; padding: 8px 28px; }
 /* lo elegido, en una pastilla del alto del botón: su imagen en redondo, el nombre y debajo de dónde es. La del frontón se
    toca para cambiarlo: abre la lista de todos los frontones por comarcas */
@@ -1043,36 +990,25 @@ img.sp-media:not(.sp-em) { width: 44px; height: 44px; }   /* (la lámina del fro
 .fr-chip { flex: none; padding: 8px 16px; background: rgba(7, 2, 15, .6); border: 1px solid rgba(255,255,255,.08); color: var(--ink); font: 800 var(--fs-sm)/1.15 var(--f-cond); letter-spacing: .04em; text-transform: uppercase; border-radius: 6px; }
 .fr-chip.on { background: var(--cta); color: #fff; border-color: transparent; box-shadow: var(--glow); }
 /* la lista de frontones: los pueblos de cada comarca juntos, con el elegido en fucsia; se desliza si no cabe */
-.frs-in { position: relative; width: min(640px, 100%); max-height: min(600px, calc(calc(100dvh / var(--z, 1)) - 32px)); display: flex; flex-direction: column; background: var(--plum); border: 1px solid var(--line2); border-radius: 10px; animation: pop .25s cubic-bezier(.2, 1.3, .4, 1); }
 .frs-head { flex: none; padding: 24px 72px 16px 24px; border-bottom: 1px solid var(--line); }
 .frs-head h2 { margin: var(--t-mt) 0 0; font: 400 var(--fs-2xl)/1 var(--f-display); text-transform: uppercase; letter-spacing: 0; color: #fff; }
-.frs-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 24px 24px; display: flex; flex-direction: column; gap: 16px; }
-.frs-list h3 { margin: 0 0 8px; color: var(--gold); font: 800 var(--fs-xs)/1.2 var(--f-cond); text-transform: uppercase; letter-spacing: .1em; }
-.frs-grid { display: flex; flex-wrap: wrap; gap: 8px; }
-.frs .fr-chip { min-height: 44px; }
 /* (en el ordenador, algo más de aire dentro de cada carta) */
-@media (min-width: 1200px) and (min-height: 560px) { .sport { padding: 16px; } .sp-body { padding: 20px 12px 4px; } }
+@media (min-width: 1200px) and (min-height: 560px) { .sport { padding: 16px; } }
 /* (en vertical: el texto y la figura arriba; la elección y el botón debajo, a todo lo ancho) */
 @media (max-width: 599px), (orientation: portrait) {
   /* (una carta debajo de la otra, con su lámina entera en 16:9; la elección y el botón, a todo lo ancho) */
-  .sports { grid-template-columns: minmax(0, 1fr); }
-  .sp-bar { grid-template-columns: minmax(0, 1fr); } .sport .gx-go { width: 100%; }
-  .frs-in { width: 100%; max-height: calc(80dvh / var(--z, 1)); }
+  .sports { grid-template-columns: minmax(0, 1fr); } .sport .gx-go { width: 100%; }
 }
 /* (en el móvil tumbado: la carta entera a la vista, también con la barra de Sitecase o de Safari) */
 @media (orientation: landscape) and (max-height: 560px) {
   /* (las dos cartas enteras a la vista, una al lado de la otra, sin desplazar) */
   /* (las dos cartas una al lado de la otra, con la lámina entera arriba, grande: el personaje se ve completo; lo de
      debajo, más apretado. Si no cabe todo, se desliza un poco) */
-  .sports { gap: 12px; } .sport { padding: 8px; border-radius: 20px; }
-  .sp-cover { border-radius: 14px; } .sp-stat { top: 6px; left: 6px; min-height: 26px; padding: 2px 10px 2px 6px; }
-  .sp-body { gap: 8px; padding: 12px 4px 4px; } .sp-txt { gap: var(--e2); } .sp-txt .kicker { display: none; } .sp-txt h3 { font-size: var(--fs-xl); white-space: nowrap; }
+  .sports { gap: 12px; } .sport { padding: 8px; border-radius: 20px; } .sp-stat { top: 6px; left: 6px; min-height: 26px; padding: 2px 10px 2px 6px; } .sp-txt { gap: var(--e2); } .sp-txt .kicker { display: none; } .sp-txt h3 { font-size: var(--fs-xl); white-space: nowrap; }
   .sp-chips > span { padding: 2px 10px 2px 4px; } .sp-chips > span > :is(svg, img) { width: 16px; height: 16px; }
-  .sp-bar { gap: 8px; padding: 4px; border-radius: 999px; align-items: center; } .sp-row > small { display: none; }
   .sport .gx-go { min-height: 40px; padding: 6px 16px; font-size: var(--fs-md); }
   .sp-box { height: 40px; } .sp-media, img.sp-media:not(.sp-em) { width: 32px; height: 32px; }
-  .frs-in { max-height: calc(calc(100dvh / var(--z, 1)) - 16px - env(safe-area-inset-bottom, 0px)); }
-  .frs-head { padding: 12px 64px 12px 20px; } .frs-head h2 { font-size: var(--fs-xl); } .frs-list { padding: 12px 20px 16px; gap: 12px; }
+  .frs-head { padding: 12px 64px 12px 20px; } .frs-head h2 { font-size: var(--fs-xl); }
   /* (Torneos, entera sin desplazar: la ventana en columna y las dos cartas en lo que queda debajo de su cabecera; si no
      cabe, cede alto la lámina, que mira un poco por encima del centro para que el personaje siga de la cabeza a los pies.
      Antes sobraban 46 px en un iPhone tumbado y 50 en un Android pequeño; noviembre de 2026) */
@@ -1080,9 +1016,6 @@ img.sp-media:not(.sp-em) { width: 44px; height: 44px; }   /* (la lámina del fro
   #hub.juego[data-screen="sports"] .hub-main::before, #hub.juego[data-screen="sports"] .hub-main > :not(.sports) { flex: none; }
   #hub.juego[data-screen="sports"] .sports { flex: 1 1 0; min-height: 0; align-items: stretch; }
   #hub.juego[data-screen="sports"] .sport { display: flex; flex-direction: column; min-height: 0; }
-  #hub.juego[data-screen="sports"] .sp-cover { flex: 0 1 auto; min-height: 96px; }
-  #hub.juego[data-screen="sports"] .sp-body { flex: none; }
-  #hub.juego[data-screen="sports"] .sp-cover :is(img, .sp-vid) { object-position: 50% 40%; }
 }
 /* mochila en el móvil tumbado: los botones del perro uno junto al otro (el segundo quedaba debajo, fuera de la vista) */
 /* (la ficha de un escudo va en src/ui/infocard.css; aquí, las muestras de color de sus esmaltes) */
@@ -1090,22 +1023,16 @@ img.sp-media:not(.sp-em) { width: 44px; height: 44px; }   /* (la lámina del fro
 /* aprender Navarra: los saberes en la portada, a la vista nada más entrar */
 .saberes { margin-top: var(--esp); padding: var(--relleno); border-radius: var(--r); background: radial-gradient(80% 70% at 100% 0%, color-mix(in srgb, var(--cat) 16%, transparent), transparent 60%), linear-gradient(160deg, rgba(76, 26, 158, .55), rgba(30, 10, 64, .88)); border: 1px solid var(--line2); }   /* (en la gama del juego: antes, verde) */
 .saberes .sb-head h2 { margin: var(--t-mt) 0 var(--t-mb); font: 400 var(--fs-xl)/1 var(--f-display); } .saberes .sb-head p { margin: 0 0 var(--hueco-m); color: var(--ink); font-weight: 600; max-width: 70ch; }
-.saberes .sb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: var(--hueco); }
 .saberes .sb { display: grid; grid-template-columns: 40px 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; padding: var(--relleno-s); border-radius: var(--r); background: rgba(0, 0, 0, .22); border: 1px solid rgba(255, 255, 255, .1); opacity: .78; }
 .saberes .sb.on { opacity: 1; background: rgba(255, 122, 200, .12); border-color: rgba(255, 122, 200, .35); }
 .saberes .sb > :first-child { grid-row: span 2; } .saberes .sb b { font-size: var(--fs-xl); line-height: 1; color: #ff7ac8; } .saberes .sb span { font-weight: 900; font-size: var(--fs-sm); line-height: 1.15; }   /* (sin aire de más debajo de la línea: la tarjeta, centrada) */
-@media (max-width: 560px), (orientation: landscape) and (max-height: 440px) { .saberes .sb-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 136px), 1fr)); } }
 /* Escudos de Navarra (armorial) */
 .saberes .sb.link { cursor: pointer; outline-offset: 2px; } .saberes .sb.link:hover { border-color: #ff7ac8; }
-/* (los cuatro enlaces, en una rejilla de piezas iguales: dos por fila donde caben, uno donde no) */
-.saberes .sb-links { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--hueco); margin: 0 0 var(--hueco-m); }
-@media (max-width: 520px) { .saberes .sb-links { grid-template-columns: repeat(2, minmax(0, 1fr)); } }   /* (cuatro: en fila o dos y dos, nunca tres y uno) */
+/* (los cuatro enlaces, en una rejilla de piezas iguales: dos por fila donde caben, uno donde no) */   /* (cuatro: en fila o dos y dos, nunca tres y uno) */
 .sb-tile { display: flex; flex-direction: column; padding: 0; overflow: hidden; border-radius: var(--r); border: 1px solid rgba(255,255,255,.08); border-bottom: 3px solid var(--cat); color: var(--ink); cursor: pointer;
   background: linear-gradient(160deg, color-mix(in srgb, var(--cat) 26%, #2a0f55), #1e0a40); box-shadow: 0 8px 22px rgba(0, 0, 0, .3);
   transition: transform .18s, border-color .18s, box-shadow .18s; animation: sbIn .5s var(--d, 0s) cubic-bezier(.2, 1.3, .4, 1) both; }
-.sb-tile:hover { transform: translateY(-4px); border-color: var(--cat); box-shadow: 0 14px 30px rgba(0, 0, 0, .4), 0 0 18px color-mix(in srgb, var(--cat) 45%, transparent); } .sb-tile:active { transform: scale(.96); }
-.sb-img { display: grid; place-items: center; aspect-ratio: 16 / 9; background: center/cover; transition: transform .35s; } .sb-tile:hover .sb-img { transform: scale(1.06); }
-.sb-img.fit { background-size: auto 80%; background-repeat: no-repeat; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .45)); }   /* (el escudo entero, sin recortar) */
+.sb-tile:hover { transform: translateY(-4px); border-color: var(--cat); box-shadow: 0 14px 30px rgba(0, 0, 0, .4), 0 0 18px color-mix(in srgb, var(--cat) 45%, transparent); } .sb-tile:active { transform: scale(.96); }   /* (el escudo entero, sin recortar) */
 .sb-tile b { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px; font: 400 var(--fs-md)/1 var(--f-display); text-transform: uppercase; letter-spacing: .02em; }
 @keyframes sbIn { from { opacity: 0; transform: translateY(14px) scale(.94); } }
 @media (prefers-reduced-motion: reduce) { .sb-tile { animation: none; } }
@@ -1203,7 +1130,6 @@ img.sp-media:not(.sp-em) { width: 44px; height: 44px; }   /* (la lámina del fro
   .hub-nav button span { font-size: var(--fs-xs); }
   .tile { padding: 8px 8px; column-gap: 8px; } .tile img.ico { width: 32px; height: 32px; } .tile span { letter-spacing: .04em; }
   .story { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px 20px; } .story p { max-width: none; }
-  .story:has(.st-img) { grid-template-columns: 128px minmax(0, 1fr); } .st-img { width: 100%; height: auto; } .story .hsteps { grid-column: 1 / -1; }
   .hub-main h2.sec { margin-top: var(--esp); margin-bottom: var(--hueco); }
 }
 
@@ -1262,7 +1188,6 @@ img.sp-media:not(.sp-em) { width: 44px; height: 44px; }   /* (la lámina del fro
 /* tarjeta de comarca: su lámina entera, en 16:9, y el sello a caballo entre la lámina y el texto */
 .ccard { container-type: inline-size; }
 .ccard .cimg { height: auto; aspect-ratio: 16 / 9; background-position: center; }
-.ccard .cstamp { top: calc(100cqw * 9 / 16 - 54px); }
 /* el iPad de pie: las cinco cifras del inicio en una fila, con el icono menor para que cada rótulo quepa en una línea */
 @media (orientation: portrait) and (min-width: 600px) { .tile { padding: 12px; } .tile :is(img.ico, svg) { width: 32px; height: 32px; } .tile b { white-space: nowrap; } }
 /* cuaderno de fauna: el animal entero y centrado en su tarjeta, del mismo tamaño en todas */
@@ -1359,11 +1284,8 @@ img.sp-media:not(.sp-em) { width: 44px; height: 44px; }   /* (la lámina del fro
 .pj-g .sec { margin-top: 16px; }
 .pj-g .lead { margin: 0 0 16px; }
 /* el enlace a la sección desde las tiras de la portada, a la derecha del título y en letra normal */
-.sec .sec-more, .ini-h .sec-more { margin-left: auto; min-height: 40px; display: inline-flex; align-items: center; padding: 8px 0; background: none; border: 0; color: #ff7ac8; font-size: var(--fs-sm); font-weight: 800; letter-spacing: 0; text-transform: none; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; }
 /* móviles muy estrechos (plegables, iPhone SE de primera generación): en la barra de abajo no caben seis nombres; la 5.ª
    sección principal y, aún más estrecho, la 4.ª pasan a «Más» */
-@media (max-width: 379px) and (orientation: portrait) { .hub-nav .navp5 { display: none; } }
-@media (max-width: 339px) and (orientation: portrait) { .hub-nav .navp4 { display: none; } }
 /* móvil tumbado: los botones de la barra lateral, de 40 px de alto como mínimo para el dedo */
 @media (max-height: 520px) and (min-width: 561px) { .hub-nav button { min-height: 40px; } }
 /* móvil tumbado pequeño (iPhone SE de primera generación): el botón de la portada y el nombre del modo, más cortos */
@@ -1372,14 +1294,12 @@ img.sp-media:not(.sp-em) { width: 44px; height: 44px; }   /* (la lámina del fro
 @media (max-width: 360px) {
   .langsel { max-width: 100%; } .langsel button { padding: 8px 10px; }
   .onb-foot .btn { white-space: normal; }
-  .sports-cta { gap: 8px; padding: 12px; }
   .badges b { overflow-wrap: anywhere; }
 }
 .armorial .vm-btn + .ar-count { display: block; }   /* (la cifra, debajo del «Ver más»: en euskera es larga y se partía alrededor del botón) */
 /* en el ordenador, las rejillas con el aire común y tarjetas con sitio para su nombre en una línea (menos columnas, más
    anchas, y más relleno dentro); al final del todo, para que mande sobre las reglas de cada rejilla */
 @media (min-width: 1200px) and (min-height: 560px) {
-  .saberes .sb-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
   .species, .badges, .armorial .ar-grid, .figuras, .ins-grid, .cultgrid { gap: var(--hueco); }
   .cm-ts, .peaks, .passport { gap: var(--hueco-m); }
   .species, .badges { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
@@ -1400,12 +1320,6 @@ img.sp-media:not(.sp-em) { width: 44px; height: 44px; }   /* (la lámina del fro
 /* el panel: rótulos dentro de su pastilla (sin la raya de al lado), paneles de cristal con una rejilla técnica que se
    desvanece hacia abajo y un brillo que recorre el borde de arriba */
 .dash { display: grid; gap: var(--hueco-m); margin-top: var(--esp); }
-.dash-tag { justify-self: start; display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin: 0; min-height: 40px; padding: 6px 18px 6px 12px; border-radius: 99px;
-  background: linear-gradient(100deg, rgba(255, 43, 214, .24), rgba(123, 47, 247, .3)); box-shadow: 0 0 18px rgba(255, 43, 214, .2);
-  font-size: var(--fs-sm); font-weight: 900; letter-spacing: .1em; line-height: 1; text-transform: uppercase; color: #fff; white-space: nowrap; }
-.dash-tag svg, .dash-tag img { width: 26px; height: 26px; flex: none; }
-.dash-tag.big { min-height: 46px; padding: 8px 22px 8px 14px; font-size: var(--fs-md); }
-.pg-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--hueco-m); align-items: stretch; }
 .dash .panel { position: relative; display: flex; flex-direction: column; gap: var(--hueco-m); min-width: 0; overflow: hidden; background-color: rgba(30, 10, 66, .78); border: 1px solid rgba(255,255,255,.08); }
 .dash .panel::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(201, 178, 255, .07) 1px, transparent 1px) 0 0 / 22px 22px, linear-gradient(90deg, rgba(201, 178, 255, .07) 1px, transparent 1px) 0 0 / 22px 22px;
   -webkit-mask-image: linear-gradient(180deg, #000, transparent 75%); mask-image: linear-gradient(180deg, #000, transparent 75%); }
@@ -1413,23 +1327,9 @@ img.sp-media:not(.sp-em) { width: 44px; height: 44px; }   /* (la lámina del fro
 @keyframes dashBarre { to { left: 100%; } }
 .dash .panel > * { position: relative; }
 /* el dial y los medidores: el dial a un lado y los medidores en dos filas de cuatro; de pie, uno debajo del otro */
-.dash-core { display: grid !important; grid-column: 1 / -1; grid-template-columns: minmax(200px, 300px) minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: center; column-gap: var(--esp); }
-.dash-core > .dash-tag { grid-column: 1 / -1; }
 .dial { display: block; width: 100%; max-width: 300px; aspect-ratio: 1; justify-self: center; overflow: visible; }
-.dl-ticks { fill: none; stroke: rgba(201, 178, 255, .45); stroke-width: 1.2; transform-origin: 120px 120px; animation: dlGira 90s linear infinite; }
-.dl-scan { fill: none; stroke: rgba(255, 255, 255, .16); stroke-width: 1; stroke-dasharray: 2 6; transform-origin: 120px 120px; animation: dlGira 40s linear infinite reverse; }
 @keyframes dlGira { to { transform: rotate(360deg); } }
-.dl-c { cursor: pointer; outline: none; } .dl-cb, .dl-cf { fill: none; stroke: var(--c); stroke-width: 10; } .dl-cb { stroke-opacity: .26; transition: stroke-opacity .2s; }
-.dl-cf { filter: drop-shadow(0 0 4px var(--c)); } .dl-c:is(:hover, :focus-visible) .dl-cb { stroke-opacity: .6; }
-.dl-trk { fill: none; stroke: rgba(255, 255, 255, .1); stroke-width: 8; }
-.dl-arc { fill: none; stroke: url(#dlG); stroke-width: 8; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(255, 43, 214, .7)); }
-.dl-disc { fill: url(#dlD); stroke: rgba(255, 122, 200, .4); stroke-width: 1; }
-.dl-pct { fill: #fff; font: 400 48px/1 'MZ Display', 'MZ Texto', sans-serif; } .dl-pct .u { font-size: 22px; fill: var(--gold); }
-.dl-t, .dl-b { font: 700 12px/1 var(--f-cond), 'MZ Texto', sans-serif; letter-spacing: .14em; text-transform: uppercase; } .dl-t { fill: var(--mute); } .dl-b { fill: var(--gold); }
-.dash-gauges { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--hueco); align-self: center; }
-.gauge { position: relative; width: 100%; max-width: 140px; aspect-ratio: 1; justify-self: center; animation: gEntra .5s var(--d, 0s) both; }
 @keyframes gEntra { from { opacity: 0; transform: scale(.8); } }
-.gauge svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .g-trk { fill: none; stroke: rgba(255, 255, 255, .09); stroke-width: 7; }
 .g-arc { fill: none; stroke: var(--cat); stroke-width: 7; stroke-linecap: round; filter: drop-shadow(0 0 4px var(--cat)); }
 .g-disc { fill: rgba(16, 5, 38, .78); stroke: rgba(255, 255, 255, .1); stroke-width: 1; }
@@ -1439,41 +1339,14 @@ img.sp-media:not(.sp-em) { width: 44px; height: 44px; }   /* (la lámina del fro
 .g-ico :is(svg, img) { width: 100%; height: 100%; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--cat) 60%, transparent)); }
 .dash .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* los aros se dibujan al aparecer */
-.dash .g-arc, .dash .dl-arc { animation: aroDibuja 1.2s .15s cubic-bezier(.2, .8, .2, 1) both; }
+.dash .g-arc { animation: aroDibuja 1.2s .15s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes aroDibuja { from { stroke-dasharray: 0 999; } }
-.dash-mini .dash-gauges { grid-template-columns: repeat(5, minmax(0, 1fr)); padding: var(--relleno); border-radius: var(--r); background: rgba(30, 10, 66, .7); border: 1px solid rgba(255,255,255,.08); }
 /* las placas de los pueblos empezados y de los campeonatos: la portada o el escudo en un círculo con su aro de lo hecho
    alrededor, el nombre y un segmento por misión (el hecho, encendido) */
-.pg-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; container-type: inline-size; }
-.pg-list li { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 8px 12px 8px 8px; border-radius: 40px 14px 14px 40px; background: linear-gradient(90deg, color-mix(in srgb, var(--c, var(--gold)) 18%, transparent), rgba(255, 255, 255, .04) 60%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
-.pg-list li > div { flex: 1; min-width: 0; display: grid; gap: 4px; }
-.pg-list b { font-size: var(--fs-md); font-weight: 900; line-height: 1.15; } .pg-list small { font-size: var(--fs-xs); color: var(--mute); line-height: 1.35; }
-.pg-list .btn { flex: none; }
-.pg-orb { position: relative; flex: none; width: 64px; height: 64px; display: grid; place-items: center; }
-.pg-orb > img, .pg-orb > svg:first-child:not(:last-child) { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; }
-.pg-orb > img.pg-crest { object-fit: contain; border-radius: 0; width: 40px; height: 40px; }
-.pg-orb > svg:last-child { position: absolute; inset: 0; width: 100%; height: 100%; }
 .o-trk { fill: none; stroke: rgba(255, 255, 255, .12); stroke-width: 3; } .o-arc { fill: none; stroke: var(--c, var(--cat)); stroke-width: 3; stroke-linecap: round; filter: drop-shadow(0 0 3px var(--c, var(--cat))); }
-.pg-seg { display: flex; gap: 3px; } .pg-seg i { flex: 1; max-width: 26px; height: 7px; border-radius: 2px; background: rgba(255, 255, 255, .12); }
-.pg-seg i.ok { background: var(--c, var(--gold)); box-shadow: 0 0 6px var(--c, var(--gold)); }
-.pg-list em { font-style: normal; font-size: var(--fs-xs); font-weight: 700; color: var(--mute); white-space: nowrap; }
-.pg-sub { display: grid; gap: 2px; } .pg-sub > span { display: block; }
 /* (en una columna estrecha, el botón de seguir se queda en su icono y el nombre tiene sitio) */
-@container (max-width: 460px) { .pg-list .pg-go { min-width: 52px; padding: 8px 12px; } .pg-list .pg-go span { display: none; } }
-@container (max-width: 340px) { .pg-orb { width: 54px; height: 54px; } .pg-orb > img { width: 42px; height: 42px; } }
-.next-panel .sg-img { width: 64px; height: 36px; flex: none; object-fit: cover; border-radius: 8px; box-shadow: 0 3px 10px rgba(0, 0, 0, .35); }
-.pg-empty { margin: 0; color: var(--mute); line-height: 1.45; } .pg-empty b { color: var(--ink); }
-/* (sin campeonatos empezados: el pelotari y el futbolista, que llevan a jugar, en vez de una frase) */
-.pg-fotos { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: var(--hueco); min-height: 140px; }
-.pg-fotos button { position: relative; display: flex; align-items: flex-end; padding: 8px; border-radius: var(--r); overflow: hidden; border: 1px solid var(--line2); background: #2a0f55 center/cover; color: #fff; cursor: pointer; transition: transform .15s, border-color .15s; }
-.pg-fotos button::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 35%, rgba(20, 6, 40, .25) 65%, rgba(20, 6, 40, .66)); }
-.pg-fotos button:hover { transform: translateY(-3px); border-color: var(--cat); } .pg-fotos button:active { transform: scale(.97); }
-.pg-fotos b { position: relative; display: flex; align-items: center; gap: 8px; font: 400 var(--fs-lg)/1 var(--f-display); text-transform: uppercase; text-shadow: 0 2px 8px #000; }
-.progreso .pg-more { margin-top: auto; align-self: flex-start; max-width: 100%; white-space: normal; text-wrap: balance; }   /* (en el móvil estrecho, en dos líneas antes que cortado) */
-@media (max-width: 1100px) { .dash-gauges { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (max-width: 760px) { .pg-grid, .dash-core { grid-template-columns: minmax(0, 1fr); } .dash-core > .dash-tag { justify-self: center; } .dial { max-width: 260px; }
-  .dash-mini .dash-gauges { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 420px) { .dash-gauges { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gauge { max-width: 132px; } }
+/* (sin campeonatos empezados: el pelotari y el futbolista, que llevan a jugar, en vez de una frase) */   /* (en el móvil estrecho, en dos líneas antes que cortado) */
+@media (max-width: 760px) { .dial { max-width: 260px; } }
 
 /* ---------- El color de cada parte del juego ----------
    Sobre el morado de siempre, un acento por parte (hub.js, KC): la aventura en fucsia, los torneos en naranja, los
@@ -1526,13 +1399,8 @@ svg.navarra { filter: saturate(1.25); }   /* (los colores de las comarcas, más 
    esperan», fuera (el mapa 3D de arriba ya lo es todo); y las comarcas en una fila que se desliza, como en el móvil de
    pie, en vez de doce tarjetas grandes una debajo de otra */
 @media (orientation: landscape) and (max-height: 520px) and (min-width: 600px) {
-  .dash { gap: 12px; } .dash-tag.big { min-height: 38px; padding: 6px 16px 6px 10px; font-size: var(--fs-sm); }
-  .dash-core { grid-template-columns: minmax(150px, 200px) minmax(0, 1fr); column-gap: 16px; row-gap: 8px; }
-  .dial { max-width: 200px; } .gauge { max-width: 88px; } .dash-gauges { gap: 6px; }
-  .dash-mini .dash-gauges { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .two:has(> .map-panel) { grid-template-columns: minmax(0, 1fr); } .two > .map-panel { display: none; }
-  .two:has(> .map-panel) .next-panel .sugg { flex: none; contain: none; overflow: visible; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }   /* (antes tomaba la altura del mapa pequeño; ahora, en dos columnas) */
-  .pg-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .dash { gap: 12px; }
+  .dial { max-width: 200px; }   /* (antes tomaba la altura del mapa pequeño; ahora, en dos columnas) */
   .comarcas.rail { display: grid; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(200px, 31%); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; scrollbar-width: none; touch-action: pan-x pan-y; }
   .comarcas.rail::-webkit-scrollbar { display: none; } .comarcas.rail > * { scroll-snap-align: start; }
 }

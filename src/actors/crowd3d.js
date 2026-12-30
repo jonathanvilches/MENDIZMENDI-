@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GlbChar, loadMeshy, MESHY_GAIT, sharpMap } from './glbChar.js';
-import { crowdMesh, figure, nFigs, cabezaPublico, sitPose, cuadrillaDe, eligeFigura, reparte, jovenes, indiceCamiseta, pintaCamiseta, CAMI_GLSL, CAMI_COL, camiUniforms, CUADRILLA_PILOTA, tinteDe, TINTE_GLSL, TINTE_GLSL_M, TINTE_VERT, TINTE_VERT_MAIN, tinteUniforms, cargaTinte } from './crowdSprites.js';
+import { crowdMesh, figure, nFigs, cabezaPublico, sitPose, cuadrillaDe, reparte, jovenes, indiceCamiseta, pintaCamiseta, CAMI_GLSL, CAMI_COL, camiUniforms, CUADRILLA_PILOTA, tinteDe, TINTE_GLSL, TINTE_GLSL_M, TINTE_VERT, TINTE_VERT_MAIN, tinteUniforms, cargaTinte } from './crowdSprites.js';
 import { loadChica, hasChica } from './chicas.js';
 import { QUALITY } from '../util/quality.js';
 import { crowdProps } from './crowdProps.js';
@@ -421,7 +421,6 @@ function aligera(key, G) {
  *  público esperaba a tenerlos para salir y, en el móvil, la presentación del partido recorría unos 5 s la grada vacía
  *  (noviembre de 2026). Es lo mismo que hace crowd3d al empezar, y se guarda: crowd3d lo encuentra hecho. */
 export function preparaPublico(set = 'aficion', sit = false, posturas = null) {
-  const Q = QUALITY;
   // (y hechos los retratos, las figuras enteras fuera, si el resto de la grada va todo en retrato: aligera)
   return bakeSet(set, sit, false, posturas).then(G => retratos(G, set + (sit ? ':sit' : '') + (G[0]?.anim ? ':anim' : ''), chRetrato())?.then(A => {
     if (A?.masc && G[0]?.anim && posturas && jovenes(set).length) aligera(set + (sit ? ':sit' : '') + ':anim', G); return A; })).catch(e => console.warn('público', e));

@@ -196,7 +196,7 @@
   function webgl() { try { var c = document.createElement('canvas'), g = c.getContext('webgl2'); if (!g) return 'no'; var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); return 'sí'; } catch (e) { return 'no'; } }
   var listo = 0, iv = setInterval(function () {
     var ui = document.getElementById('ui');
-    if (window.__hub || window.__game || (ui && ui.childElementCount)) { box.style.display = 'none'; clearInterval(iv); if (!listo) { listo = 1; setTimeout(bien, 10000); } return; }
+    if (window.__hub || window.__game || document.getElementById('hp-inicio') || (ui && ui.childElementCount)) { box.style.display = 'none'; clearInterval(iv); if (!listo) { listo = 1; setTimeout(bien, 10000); } return; }
     if (Date.now() - t0 < (soloWeb ? 2000 : 20000)) return;
     // (con el aviso ya puesto, solo se rehace si llega otro error: así no se pierde un toque en sus botones)
     if (box.style.display === 'grid' && +box.dataset.n === errs.length) return; box.dataset.n = errs.length;

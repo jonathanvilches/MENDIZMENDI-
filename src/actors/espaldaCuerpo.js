@@ -14,10 +14,10 @@ const liso = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x
 // (una campana de a a d que vale 1 entre b y c)
 const campana = (h, a, b, c, d) => h <= a || h >= d ? 0 : h < b ? liso((h - a) / (b - a)) : h > c ? 1 - liso((h - c) / (d - c)) : 1;
 
-const V_CINTURA = 0.05, V_DORSAL = 0.05, V_CADERA = 0.06, V_LAT = +(globalThis.__vLat ?? 0.2), V_PEC = +(globalThis.__vPec ?? 0.05);
+const V_CINTURA = 0.05, V_DORSAL = 0.05, V_CADERA = 0.06, V_LAT = +0.2, V_PEC = +0.05;
 export function espaldaEnV(mesh) {
   const g = mesh.geometry, pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, sk = mesh.skeleton;
-  if (!pos || !si || !sw || !sk || g.userData?.espaldaV != null || globalThis.__sinEspaldaV) return false;
+  if (!pos || !si || !sw || !sk || g.userData?.espaldaV != null) return false;
   const idx = {}; sk.bones.forEach((b, i) => { idx[b.name.replace(/^mixamorig:?/, '')] = i; });
   const P = (n) => idx[n] == null ? null : new THREE.Vector3().setFromMatrixPosition(sk.boneInverses[idx[n]].clone().invert());
   const cad = P('Hips'), hi = P('LeftArm'), hd = P('RightArm'), sp = [P('Spine'), P('Spine1'), P('Spine2')].filter(Boolean);
@@ -102,7 +102,7 @@ const RELIEVE_LUZ = 1.9;
 const gauss = (x, s) => Math.exp(-(x * x) / (s * s));
 export function espaldaMusculos(mesh) {
   const g = mesh.geometry, pos = g.attributes.position, nor = g.attributes.normal, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, sk = mesh.skeleton;
-  if (!pos || !nor || !si || !sw || !sk || g.userData?.musculos != null || globalThis.__sinMusculos) return false;
+  if (!pos || !nor || !si || !sw || !sk || g.userData?.musculos != null) return false;
   const idx = {}; sk.bones.forEach((b, i) => { idx[b.name.replace(/^mixamorig:?/, '')] = i; });
   const P = (n) => idx[n] == null ? null : new THREE.Vector3().setFromMatrixPosition(sk.boneInverses[idx[n]].clone().invert());
   const cad = P('Hips'), hi = P('LeftArm'), hd = P('RightArm'), pie = P('LeftFoot'), punta = P('LeftToeBase');
@@ -163,7 +163,7 @@ const lineaArriba = (pts) => { // (la envolvente de arriba de unos puntos [a, d]
 };
 export function pantalonLiso(mesh) {
   const g = mesh.geometry, pos = g.attributes.position, nor = g.attributes.normal, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, sk = mesh.skeleton;
-  if (!pos || !nor || !si || !sw || !sk || g.userData?.pantalon != null || globalThis.__sinPantalon) return false;
+  if (!pos || !nor || !si || !sw || !sk || g.userData?.pantalon != null) return false;
   const idx = {}; sk.bones.forEach((b, i) => { idx[b.name.replace(/^mixamorig:?/, '')] = i; });
   const P = (n) => idx[n] == null ? null : new THREE.Vector3().setFromMatrixPosition(sk.boneInverses[idx[n]].clone().invert());
   const cad = P('Hips'), hi = P('LeftArm'), hd = P('RightArm'), pie = P('LeftFoot'), punta = P('LeftToeBase');

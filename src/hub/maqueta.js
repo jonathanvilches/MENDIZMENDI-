@@ -70,7 +70,7 @@ const rotulo = (n) => n.trim().replace(/\.$/, '').replace(/[ìòàèù]/g, (c) =
  * ficha del pueblo (levels.js): la iglesia lleva su nombre si es la suya (data/reales/iglesia.js) y el nombre del pueblo
  * no cuenta («Base de Puente la Reina» no es un puente).
  */
-export function rotulosMaqueta(D, { R, nivel = null, cabe = () => true }) {
+function rotulosMaqueta(D, { R, nivel = null, cabe = () => true }) {
   const pueblo = nivel?.name || '', { casa: ig, propia } = iglesiaReal(D, nivel?.church?.name, pueblo);
   const sinPueblo = (n) => { let t = ' ' + normaRotulo(n) + ' '; for (const p of pueblo.split('/')) { const q = normaRotulo(p); if (q) t = t.split(' ' + q + ' ').join(' '); } return t; };
   const cand = [];

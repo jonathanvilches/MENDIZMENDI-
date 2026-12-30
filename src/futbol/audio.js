@@ -1,10 +1,7 @@
-// Sonidos del fútbol, sintetizados: golpeo según la potencia, toques de conducción, postes, red, silbato del árbitro y el
-// público de El Sadar (src/crowdAudio.js: el murmullo de la grada, que sube con las ocasiones, el «uyyy», el lamento, y
-// el estallido con el aplauso de todo el estadio en los goles). Debajo, grabados (src/audio/pistas.js): el rumor del
-// estadio lleno, el grito de gol y, como en la pelota, la gente aplaudiendo, silbando y animando («aplausos-final»): un
-// trozo en cada parada, poste o remate, tras cada gol y al final de cada parte, y entera al ganar el partido (noviembre
-// de 2026: el público sintetizado está apagado y esos momentos sonaban sin gente). Usa el contexto de audio del juego si lo hay.
-import { Crowd, PUBLICO } from '../crowdAudio.js';
+// Sonidos del fútbol, sintetizados: golpeo según la potencia, toques de conducción, postes, red y silbato del árbitro. Y,
+// grabados (src/audio/pistas.js), el rumor del estadio lleno, el grito de gol y, como en la pelota, la gente aplaudiendo,
+// silbando y animando («aplausos-final»): un trozo en cada parada, poste o remate, tras cada gol y al final de cada parte,
+// y entera al ganar el partido. Usa el contexto de audio del juego si lo hay.
 import { Grada, carga, efecto } from '../audio/pistas.js';
 export class FutbolAudio {
   constructor({ ctx = null, out = null } = {}) {
@@ -16,18 +13,8 @@ export class FutbolAudio {
     const n = c.sampleRate * 2, buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
     let b = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; b = 0.97 * b + 0.03 * w; d[i] = w * 0.6 + b * 2; }
     this.noise = buf;
-    // público: ruido filtrado en bucle, con su volumen según la emoción del partido
-    this.crowd = c.createGain(); this.crowd.gain.value = 0; this.crowd.connect(this.out);
-    for (const [f, q, v] of [[520, 0.7, 1], [1150, 0.9, 0.55], [2400, 1.2, 0.2]]) {
-      const s = c.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = 0.7 + Math.random() * 0.2;
-      const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q;
-      const g = c.createGain(); g.gain.value = v; s.connect(bp); bp.connect(g); g.connect(this.crowd); s.start();
-      (this.loops ||= []).push(s);
-    }
     this.level = 0.25; this.target = 0.25;
-    this.grada = new Grada(c, this.out); this.grada.nivel(0.4); carga(c, 'gol'); carga(c, 'aplausos-final');   // (la grabada suena siempre; la sintetizada, solo con PUBLICO)
-    // (la gente de verdad en cuanto está calculada; hasta entonces, el ruido de antes)
-    if (PUBLICO) try { this.cr = new Crowd(c, this.out); this.cr.ready.then(ok => { if (!ok || this.gone) return; for (const s of this.loops || []) try { s.stop(); } catch (e) { } this.loops = []; this.crowd.disconnect(); }); } catch (e) { this.cr = null; }
+    this.grada = new Grada(c, this.out); this.grada.nivel(0.4); carga(c, 'gol'); carga(c, 'aplausos-final');
   }
   resume() { if (this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {}); }
   tone(f, dur, type = 'sine', vol = 0.2, t0 = 0, glide = null) {
@@ -70,30 +57,24 @@ export class FutbolAudio {
   }
   /** La ovación entera del final (al ganar el partido): todo el estadio en pie */
   ovacion() { if (this.ctx && efecto(this.ctx, 'aplausos-final', this.out, 0.65, 0.9)) this.bump(1, 6); }
-  /** El público: «uyyy» en una ocasión, estallido en el gol, murmullo en los saques. (Sin el público sintetizado, en una
-   *  parada, un poste o un remate, un aplauso corto grabado) */
-  ooh() { if (!PUBLICO) { this.aplauso(0.42, 2.6); this.bump(0.75, 1.4); return; } if (!this.cr?.ooh(0.9)) { this.hiss(1.1, 900, 0.7, 0.3); this.tone(330, 0.9, 'sawtooth', 0.025, 0, 230); } else this.cr.applause(0.45, 0.7); this.bump(0.75, 1.4); }
-  /** el gol: el estallido y todo el estadio aplaudiendo a la vez (rival: solo el aplauso, que es menor) */
-  roar(k = 1) { if (!PUBLICO) return; if (!this.cr?.roar(k)) { this.hiss(2.8, 800, 0.4, 0.45); this.hiss(2.4, 1700, 0.6, 0.3, 0.1); } else { this.cr.applause(k, 0.15); this.cr.applause(0.8 * k, 1.9); } this.bump(1, 3.5); }
-  groan() { if (!PUBLICO) return; if (!this.cr?.groan(0.8)) this.hiss(1.0, 500, 0.6, 0.18); this.bump(0.5, 1); }
-  /** el gol del equipo propio: el estadio entero gritándolo, grabado (con el estallido de roar), y detrás la gente que
+  /** Una ocasión (una parada, un poste o un remate): un aplauso corto de la grada */
+  ooh() { this.aplauso(0.42, 2.6); this.bump(0.75, 1.4); }
+  /** el gol del equipo propio: el estadio entero gritándolo, grabado, y detrás la gente que
    *  sigue aplaudiendo y animando mientras se apaga el grito */
   gol() { if (this.ctx && efecto(this.ctx, 'gol', this.out, 0.5)) this.bump(1, 6); this.aplauso(0.6, 5.5, 2.2); }
   /** aplauso de toda la grada (el final de cada parte, una buena parada, el gol del rival): k de 0 a 1 */
-  clap(k = 1) { if (this.cr?.applause(k)) return; this.aplauso(0.3 + 0.4 * k, 2.4 + 2 * k); }
+  clap(k = 1) { this.aplauso(0.3 + 0.4 * k, 2.4 + 2 * k); }
   bump(v, secs) { this.target = Math.max(this.target, v); this.bumpT = secs; }
   update(dt, tension = 0.25) {
     if (!this.ctx) return;
     if ((this.bumpT -= dt) <= 0) this.target = tension;
     this.level += (this.target - this.level) * Math.min(1, dt * 2.5);
-    this.crowd.gain.setTargetAtTime(PUBLICO ? 0.05 + this.level * 0.22 : 0, this.ctx.currentTime, 0.1);
     // (el murmullo de la grada: el estadio lleno siempre suena, y sube con las ocasiones y los goles)
-    if (Math.abs(this.level - (this.crL ?? -1)) > 0.02) { this.crL = this.level; this.cr?.setLevel(0.32 + this.level * 0.5, 0.25); this.grada?.nivel(0.3 + this.level * 0.5, 0.25); }
+    if (Math.abs(this.level - (this.crL ?? -1)) > 0.02) { this.crL = this.level; this.grada?.nivel(0.3 + this.level * 0.5, 0.25); }
   }
   dispose() {
     if (!this.ctx) return;
-    this.gone = true; this.cr?.stop(0.6); this.grada?.para(0.6);
-    for (const s of this.loops || []) try { s.stop(); } catch (e) { }
+    this.grada?.para(0.6);
     try { this.out.disconnect(); } catch (e) { }
     if (this.own) this.ctx.close?.();
   }

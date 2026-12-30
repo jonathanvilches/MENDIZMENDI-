@@ -15,6 +15,7 @@ import { profile, saveProfile, limpiaNombre } from '../game/profile.js';
 import { nivelDe } from '../game/pelotariProgreso.js';
 import { nombreTuyo } from '../ui/pelotariFig.js';
 import { figuraDeId, caraDePerfil } from '../pelota/estiloPelotari.js';
+import { ponEstilo } from '../ui/estilo.js';
 
 const CSS = `
 .pfh-medio{min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:center;gap:clamp(10px,2.2vh,18px);padding:0 0 10px;scrollbar-width:thin}
@@ -59,13 +60,12 @@ button.pfh-fig:hover img{transform:translateX(-50%) scale(1.04)}
   .pfh-p .pfh-form,.pfh-p .pfh-preg,.pfh-p .pfh-ac{grid-column:2}
 }
 `;
-let puesto = false;
-const css = () => { if (puesto) return; puesto = true; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); };
+const css = () => ponEstilo('pfs-css', CSS);
 const SVG = (d, w = 2.6) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICO = { si: SVG('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 3), mas: SVG('<path d="M12 5v14M5 12h14"/>', 3) };
 
 /** El nombre con que se enseña un perfil: el suyo o, si aún no tiene, «Perfil N». */
-export const nombrePerfil = (p, eu = isEU()) => p.nombre || (p.activo ? nombreTuyo() : `${eu ? 'Profila' : 'Perfil'} ${p.id}`);
+const nombrePerfil = (p, eu = isEU()) => p.nombre || (p.activo ? nombreTuyo() : `${eu ? 'Profila' : 'Perfil'} ${p.id}`);
 
 /** Abre la pantalla de perfiles. Devuelve una promesa que se cumple al cerrarla (si se cambia de perfil, la página se recarga antes). */
 export function abrirPerfilesPilota() {

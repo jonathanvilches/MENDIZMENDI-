@@ -21,9 +21,10 @@ import { pelotariFig, pelotariSrc } from '../ui/pelotariFig.js';
 import { sePuede, enchufa, imagenLogro } from '../pelota/compartir.js';
 import { iconSVG } from '../ui/icons.js';
 import { vigilaNombres } from '../ui/encajaNombres.js';
+import { ponEstilo } from '../ui/estilo.js';
 
-export const PRECIO = { sobre: 100, leyenda: 600, icono: 1200 };
-export const CROMOS = { leyenda: 12, icono: 24 };            // (lo que cuesta cambiarla por cromos)
+const PRECIO = { sobre: 100, leyenda: 600, icono: 1200 };
+const CROMOS = { leyenda: 12, icono: 24 };            // (lo que cuesta cambiarla por cromos)
 const REPE = { leyenda: 6, icono: 12 };                      // (los cromos de una repetida)
 const SUERTE = { icono: 0.04, leyenda: 0.16 };               // (en cada sobre)
 
@@ -33,7 +34,7 @@ function pasaLasDeAntes(P) {
   for (const id of Object.keys(P.leyendas)) { const n = ANTES[id]; if (n && n !== id) { P.leyendas[n] ??= P.leyendas[id]; delete P.leyendas[id]; } }
 }
 export const txanponak = () => est().coins;
-export const tieneLeyenda = (id) => !!est().leyendas[id];
+const tieneLeyenda = (id) => !!est().leyendas[id];
 export const leyendasTuyas = () => LEYENDAS.filter(L => tieneLeyenda(L.id));
 const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 export const sorteoListo = () => est().sorteoDia !== hoy();
@@ -47,7 +48,7 @@ function gana(L) {
   P.leyendas[L.id] = Date.now(); return { L, nueva: true, cromos: 0 };
 }
 /** Abre un sobre (el de regalo, si aún no lo has abierto, gratis y con una leyenda segura). null: no te llega */
-export function abreSobre() {
+function abreSobre() {
   const P = est(), regalo = regaloListo();
   if (!regalo && P.coins < PRECIO.sobre) return null;
   if (regalo) P.sobreRegalo = Date.now(); else P.coins -= PRECIO.sobre;
@@ -232,11 +233,9 @@ function capaSorteo(root, lang, out, cierra) {
   return { sigue: () => { if (listo) cerrar(); else final(); } };
 }
 
-let puesto = false;
 export { css as cssLeyendas };
 function css() {
-  if (puesto || typeof document === 'undefined') return; puesto = true;
-  const st = document.createElement('style'); st.textContent = `
+  ponEstilo('ly-css', `
 .lg-card.ly-pant{gap:clamp(8px,2.6vh,20px)}
 .ly-bolsa{display:flex;align-items:center;gap:clamp(10px,2vw,22px)}
 .ly-bolsa>span{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:7px;align-items:center}
@@ -347,6 +346,5 @@ function css() {
 @media (orientation:portrait){.ly-pant .pt-acc .lg-btn.go{font-size:clamp(15px,4.6vw,22px);gap:8px}.ly{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-content:center;justify-items:center}.ly-ficha{align-items:center;text-align:center}.ly-pal,.ly-acc{justify-content:center}.ly-carta{align-self:center}.ly-bolsa small{display:none}}
 /* (en un móvil de pie pequeño, el palmarés en una línea: así la carta tiene sitio) */
 @media (orientation:portrait) and (max-height:700px){.ly-pal{gap:4px 12px;padding-block:2px}.ly-pal>span{column-gap:5px}.ly-pal b{font-size:28px}.ly-pal i{font-size:12px;letter-spacing:.02em}.ly-pal small{font-size:11px}}
-@media (prefers-reduced-motion:reduce){.ly-capa *{animation:none!important;transition:none!important}}`;
-  document.head.appendChild(st);
+@media (prefers-reduced-motion:reduce){.ly-capa *{animation:none!important;transition:none!important}}`);
 }

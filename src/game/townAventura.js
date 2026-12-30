@@ -31,11 +31,11 @@ const libreEn = (x, z, r = 1.2) => Math.pow(x ** 4 + z ** 4, 0.25) < BOUNDARY - 
 /** ¿Es llano? (para aparcar: el tractor y la bici, en un sitio sin cuesta) */
 const llano = (x, z, r) => { const h = groundHeight(x, z); return Math.abs(groundHeight(x + r, z) - h) < r * 0.3 && Math.abs(groundHeight(x - r, z) - h) < r * 0.3 && Math.abs(groundHeight(x, z + r) - h) < r * 0.3 && Math.abs(groundHeight(x, z - r) - h) < r * 0.3; };
 
-export const AV = { kutxas: 5, cadaAtalayas: 2, maxAguante: 5 };
+const AV = { kutxas: 5, cadaAtalayas: 2, maxAguante: 5 };
 /** El campo de la aventura en el perfil (se crea vacío la primera vez; lo demás del perfil no se toca). */
-export function aventuraDe(P) { const a = P.aventura ||= {}; a.atalayas ||= {}; a.kutxas ||= {}; a.pistas ||= {}; a.marcas ||= {}; return a; }
+function aventuraDe(P) { const a = P.aventura ||= {}; a.atalayas ||= {}; a.kutxas ||= {}; a.pistas ||= {}; a.marcas ||= {}; return a; }
 /** Las mejoras ganadas: quintos de anillo. */
-export function mejorasDe(P) {
+function mejorasDe(P) {
   const a = aventuraDe(P), nA = Object.keys(a.atalayas).length, nK = Object.values(a.kutxas).reduce((s, l) => s + (l?.length || 0), 0);
   return { atalayas: nA, kutxas: nK, aguante: Math.min(AV.maxAguante, Math.floor(nA / AV.cadaAtalayas)) };
 }

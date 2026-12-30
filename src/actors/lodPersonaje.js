@@ -11,7 +11,6 @@ import { nuevoSimplificador } from '../util/simplificador.js';
 let MS = null, msListo = null, suelta = null;
 const conMS = () => { clearTimeout(suelta); if (!msListo) { const m = nuevoSimplificador(); msListo = m.ready.then(() => (MS = m)); } return msListo; };
 const sueltaLuego = () => { clearTimeout(suelta); suelta = setTimeout(() => { if (!cola) { MS = null; msListo = null; } }, 4000); };
-const listo = Promise.resolve();
 const MIN_TRIS = 20000, PARTE = 0.25, PX_LOD = 330, PX_ENTERA = 400;   // (con una franja entre las dos: sin saltos de ida y vuelta)
 const _v = new THREE.Vector3();
 let mallas = [], tBusca = -1, cola = null;
@@ -51,4 +50,3 @@ export function lodPersonajes(scene, camera, altoPx, t) {
     const g = pequeño ? lod : e.entera; if (g && m.geometry !== g && !(t - (e.t ?? -9) < 1.5 && t >= (e.t ?? -9))) { m.geometry = g; e.t = t; }
   }
 }
-export const lodListo = listo;

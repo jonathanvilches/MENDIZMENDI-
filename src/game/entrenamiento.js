@@ -7,11 +7,11 @@ import { ventanaEncima } from '../ui/encima.js';
 import { EN_VERDE } from '../ui/temaVerde.js';   // (¿va la página en verde? Herri Pilota; ui/temaVerde.js)
 import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
 import { ptCabecera, cssPantalla } from '../ui/pantalla.js';
-import { pelotariFig } from '../ui/pelotariFig.js';
-import { hayNuevos, estiloElegido, figuraNuevo, colorNuevo } from '../pelota/estiloPelotari.js';
+import { figuraNuevo, colorNuevo } from '../pelota/estiloPelotari.js';
 import { rate99, pelotariRating } from '../pelota/rules.js';
 import { tusCualidades, tuPelotari, entrenosHoy, ENTRENOS_DIA, ENTRENOS } from './pelotariProgreso.js';
 import FONDO from '../assets/pelota/fondos/media/promesas.webp';
+import { ponEstilo } from '../ui/estilo.js';
 
 const isEU = () => typeof document !== 'undefined' && document.documentElement?.lang === 'eu';
 // (cada cualidad: su abreviatura de la carta, su número para la escala de la carta —rules.js rate99— y su ejercicio)
@@ -33,7 +33,7 @@ const ICO = {
 const ESTRELLA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 16.8l-5.4 2.9 1-6.1L3.2 9.3l6.1-.9z" fill="currentColor"/></svg>';
 const pct = (v) => Math.max(3, Math.min(100, Math.round((v - 40) / (99 - 40) * 100)));
 // (tu figura: la del pelotari nuevo con tu camiseta, si juegas con él; si no, la tuya de siempre)
-const figuraYo = (nombre, cls = '') => hayNuevos() && estiloElegido() === 'nuevo' ? `<img class="pf en-figura ${cls}" src="${figuraNuevo(colorNuevo())}" alt="" draggable="false">` : pelotariFig(nombre, 'azul', `en-figura ${cls}`.trim(), true);
+const figuraYo = () => `<img class="pf en-figura" src="${figuraNuevo(colorNuevo())}" alt="" draggable="false">`;
 
 const CSS = `
 .lg-root:has(>.lg-card.en-card){grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
@@ -95,10 +95,10 @@ const CSS = `
 @media (orientation:portrait){.en,.eh{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;overflow-y:auto;align-content:start}.en-yo,.eh .en-yo{height:min(48vh,400px);min-height:min(48vh,400px)}.en-lista{justify-content:flex-start;padding-top:6px}.en-q{grid-template-columns:auto minmax(0,1fr) 90px}.en-ir{display:none}.eh-dat{align-items:center;text-align:center}.eh-num{justify-content:center}}
 @media (prefers-reduced-motion:reduce){.en-figura,.en-q{animation:none}.eh-barra em{transition:none}}
 `;
-const css = () => { if (!document.getElementById('en-css')) { const st = document.createElement('style'); st.id = 'en-css'; st.textContent = CSS; document.head.appendChild(st); } };
+const css = () => ponEstilo('en-css', CSS);
 const datosYo = (nombre, town) => { const q = tusCualidades(), seed = `${nombre || ''} ${town || ''}`; return { q, seed, media: pelotariRating(q, seed, 0).ovr, val: (k) => rate99(q[k], seed, Q[k].k) }; };
 const yoHtml = (nombre, D) => { const tu = tuPelotari(), eu = isEU();
-  return `<section class="en-yo">${figuraYo(nombre)}<div class="en-datos"><span class="en-media"><b>${D.media}</b><small>${eu ? 'Batez.' : 'Media'}</small></span><span class="en-niv"><b>${esc(nombre)}</b><small>${eu ? 'Maila' : 'Nivel'} ${tu.n}</small><i><em style="width:${Math.round(100 * tu.en / Math.max(1, tu.falta))}%"></em></i></span></div></section>`; };
+  return `<section class="en-yo">${figuraYo()}<div class="en-datos"><span class="en-media"><b>${D.media}</b><small>${eu ? 'Batez.' : 'Media'}</small></span><span class="en-niv"><b>${esc(nombre)}</b><small>${eu ? 'Maila' : 'Nivel'} ${tu.n}</small><i><em style="width:${Math.round(100 * tu.en / Math.max(1, tu.falta))}%"></em></i></span></div></section>`; };
 const montar = (html) => { cssPantalla(); css(); const r = lgPanel(html); r.firstElementChild.classList.add('pt-pant', 'en-card'); r.insertAdjacentHTML('afterbegin', `<i class="en-fondo" aria-hidden="true" style="background-image:url('${FONDO}')"></i>`); return r; };
 
 /** La pantalla del entrenamiento. yo: { nombre, town }. Devuelve la cualidad elegida ('velocidad' | 'precision' |
@@ -107,7 +107,7 @@ export function entrenoPanel({ nombre = 'Tú', town = '' } = {}) {
   return new Promise(res => {
     const eu = isEU(), L = eu ? 'eu' : 'es', quedan = entrenosHoy(), D = datosYo(nombre, town);
     const puntos = Array.from({ length: ENTRENOS_DIA }, (_, i) => `<em class="${i < quedan ? 'on' : ''}"></em>`).join('');
-    const fila = (k) => { const t = Q[k][L], v = D.val(k), dondeEs = ENTRENOS[k].reto ? (eu ? 'frontoian' : 'en el frontón') : (eu ? 'gimnasioan' : 'en el gimnasio');
+    const fila = (k) => { const t = Q[k][L], v = D.val(k);
       return `<button type="button" class="en-q" data-q="${k}" style="--c:${Q[k].c}"${quedan ? '' : ' disabled'}><i class="en-ico">${ICO[k]}</i><span class="en-que"><b>${t[0]}</b><small><em>${t[2]}</em> · ${t[3]}</small></span>`
         + `<span class="en-val"><span><small>${t[1]}</small><b>${v}</b></span><i><em style="width:${pct(v)}%"></em></i></span><span class="en-ir">${quedan ? (eu ? 'Entrenatu' : 'Entrenar') : (eu ? 'Bihar' : 'Mañana')}</span></button>`; };
     const nota = quedan ? (eu ? `Gaur ${quedan} entrenamendu geratzen zaizkizu. Ariketa frontoian egiten da: zenbat eta hobeto, orduan eta gehiago igotzen da.` : `Hoy te quedan ${quedan} ${quedan === 1 ? 'entrenamiento' : 'entrenamientos'}. Los ejercicios se hacen en el frontón: cuanto mejor salgan, más sube.`)

@@ -8,7 +8,7 @@
 // más x a menos x.
 // (30 nov 2026, el autor: «pon empeño en que cada frontón sea exactamente igual, tanto el frontón, pared izquierda, frontis,
 // suelo, como la ubicación. Si tiene edificios alrededor, no quiero que simplemente pongas polígonos»)
-import { PILOTA } from '../web/pilota.js';
+import { PILOTA } from '../util/clave.js';
 import { lugaresReales } from './frontonReal.js';
 const TEJA = '#a25c44', VIEJA = '#8f6a56', ROJA = '#a06a5c';
 /** El horizonte: los montes de lejos, que dan toda la vuelta, para que el suelo no acabe en una raya */

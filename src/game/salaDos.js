@@ -17,6 +17,7 @@ import { perfiles } from '../util/clave.js';
 import { nombreTuyo } from '../ui/pelotariFig.js';
 import { figuraDeId, caraTuya, caraDePerfil } from '../pelota/estiloPelotari.js';
 import { abrirMando, segundoMando, rolDos, dosListo, mandosConectados } from '../mando/mando.js';
+import { ponEstilo } from '../ui/estilo.js';
 
 // (los dos iconos de la sala, con el trazo de los del partido —ui/iconosTrazo.js: 24×24, blanco, de 2,5 y con las puntas redondas—)
 const ico = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -101,8 +102,7 @@ const lienzo = typeof document !== 'undefined' ? document.createElement('canvas'
 export const encajaNombre = (b) => { const caja = b?.parentElement?.clientWidth || 0; if (!lienzo || caja <= 0) return; const antes = b.dataset.f || ''; delete b.dataset.f; const cs = getComputedStyle(b);
   lienzo.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; const w = lienzo.measureText(b.textContent.toUpperCase()).width * 1.03 + 4; let k = 0; while (k < PASOS_N.length - 1 && w * PASOS_N[k] > caja) k++;
   if (k) b.dataset.f = String(k); return antes !== (b.dataset.f || ''); };
-let puesto = false;
-export const cssSala = () => { if (puesto) return; puesto = true; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); };
+export const cssSala = () => ponEstilo('sala-css', CSS);
 
 export function salaDos() {
   cssSala();

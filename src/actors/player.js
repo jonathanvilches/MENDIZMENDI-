@@ -12,7 +12,7 @@ import { makeBlob, placeBlob } from '../util/blob.js';
 import { VIENTO } from '../world/viento.js';
 
 // lo que dura cada cosa con la resistencia llena (segundos) y lo que tarda en volver
-export const AGUANTE = { trepa: 9, cuelga: 26, planea: 13, nada: 15, vuelve: 3.2, espera: 0.7 };
+const AGUANTE = { trepa: 9, cuelga: 26, planea: 13, nada: 15, vuelve: 3.2, espera: 0.7 };
 const CUESTA = 1.25;   // (pendiente desde la que ya no se sube andando: unos 51 grados)
 
 const _baja = { x: 0, z: 0 };

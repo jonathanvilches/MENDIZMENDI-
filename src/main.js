@@ -14,12 +14,7 @@ import * as THREE from 'three';
 { const tni = THREE.BufferGeometry.prototype.toNonIndexed; THREE.BufferGeometry.prototype.toNonIndexed = function () { return this.index === null ? this : tni.call(this); }; }
 // tipografías incrustadas: el juego funciona igual sin conexión
 // (Lilita One y Nunito 600, 700, 800, 900 y 700 cursiva, la voz del narrador: src/ui/fonts.css, solo en WOFF2)
-import './ui/motion.css';   // (las curvas y los tiempos del movimiento, los mismos en todo el juego: ui/motion.css)
-import './ui/fonts.css';
-import './hub/hub.css';
-import './ui/sport.css';
-import './ui/infocard.css';
-import 'virtual:tema-verde.css';   // (el verde de Herri Pilota: las variables de cada color, solo con <html class="verde">; tools/tema-vite.mjs)
+import './hojas.js';   // (los estilos, todos y en su orden)
 import * as HF from './world/heightfield.js';
 import * as LAYOUT from './world/layout.js';
 import * as COLISION from './world/colliders.js';
@@ -33,8 +28,7 @@ import { Input } from './input.js';
 import { Sound } from './audio.js';
 import { UI } from './ui.js';
 import { vigilaEncaje } from './ui/encaje.js';
-import { Hub } from './hub/hub.js';
-import { PILOTA, pilotaInicio } from './web/pilota.js';
+import { pilotaInicio } from './web/pilota.js';
 import { aHerriPilota, vueltaDePelota } from './web/desdeHerriz.js';
 import { isDidactico } from './util/modo.js';
 import { profile, saveProfile, townState, checkBadges, salazarState, townProgress } from './game/profile.js';
@@ -56,6 +50,7 @@ import { releaseOffscreen, setOffscreenHost } from './util/offscreen.js';
 import { loadStore, queueMode } from './util/store.js';
 import { startI18n, isEU } from './i18n.js';
 import { startVerMas } from './ui/vermas.js';
+import { cartasVivas, continuidad } from './ui/motion.js';
 import { watchUpdates, adelanta, falloDeModulo, recargaPorModulo, paginaNueva, puedeRecargarSola, apuntaRecarga } from './web/update.js';
 import { startHD } from './web/hd.js';
 import { startVercel } from './web/vercel.js';
@@ -65,7 +60,7 @@ import { apuntaPerdida } from './util/diag.js';
 import { calidadOrdenador, apuntaGpu, fijaCalidad, gpuNombre } from './util/gpu.js';
 import { sonidosInterfaz } from './audio/interfaz.js';
 import { sueltaCerca } from './actors/vecinoCerca.js';
-import { clave } from './util/clave.js';
+import { clave, PILOTA } from './util/clave.js';
 
 const q = new URLSearchParams(location.search);
 // el código de jugar en los pueblos (Otsagabia y los demás, con la pelota, las misiones y los minijuegos) va en archivos
@@ -107,6 +102,9 @@ const DATOS_PASAKA = {
 };
 // el icono de cada misión en la pantalla de carga (si la misión no trae el suyo)
 const MISSION_ICON = { visit: 'church', process: 'basket', harvest: 'wheat', herd: 'sheep', dance: 'dance', carnival: 'mask', trade: 'anvil', legend: 'legend', race: 'running', observe: 'binoculars', tradition: 'music', quiz: 'quiz', summit: 'peak', pelota: 'pelota', figure: 'person', feria: 'cow', dolmen: 'dolmen', castle: 'castle', mirador: 'binoculars' };
+
+// (el menú de Herriz Herri, a la vez que lo demás)
+const MENU = PILOTA ? null : import('./hub/hub.js');
 
 async function boot() {
   // la música, lo primero, antes de esperar a nada (los idiomas, las imágenes guardadas, el mundo 3D): la del menú empieza
@@ -167,11 +165,13 @@ async function boot() {
   window.__renderer = rt.renderer; window.__hf = HF; window.__layout = LAYOUT; window.__colliders = COLISION; window.__nav = NAV; window.__townB = TOWN_B; window.__THREE = THREE; window.__LANDMARKS = LANDMARKS; window.__rt = rt;
 
   let game = null, def = null, loading = false;
-  const hub = new Hub({ sound, onPlay: (d, o) => play(d, o) });
+  cartasVivas(); continuidad();   // (las cartas que se inclinan hacia el ratón y la ventana que nace de la carta tocada: ui/motion.js)
+  // (el centro de mando es de Herriz Herri: Herri Pilota ni lo baja ni lo monta. 30 dic 2026)
+  const hub = MENU ? new (await MENU).Hub({ sound, onPlay: (d, o) => play(d, o) }) : null;
   // campeonatos desde el menú, sin misiones: la pelota en el frontón del pueblo elegido; el fútbol, en su propia escena
   // (la pelota es Herri Pilota, entera: web/desdeHerriz.js. 29 dic 2026)
-  hub.onSport = (kind, townId) => kind === 'futbol' ? futbolSport() : kind === 'pasaka' ? play(levelById(townId) || LEVELS[0], { sport: 'pasaka' }) : aHerriPilota();
-  hub.onSettings = (S) => { sound.setMusic(S.music); sound.setVolume(S.volume); };
+  if (hub) hub.onSport = (kind, townId) => kind === 'futbol' ? futbolSport() : kind === 'pasaka' ? play(levelById(townId) || LEVELS[0], { sport: 'pasaka' }) : aHerriPilota();
+  if (hub) hub.onSettings = (S) => { sound.setMusic(S.music); sound.setVolume(S.volume); };
   { const first = () => { removeEventListener('pointerup', first, true); removeEventListener('keydown', first, true); if (!game && !loading) sound.init(); };
     addEventListener('pointerup', first, true); addEventListener('keydown', first, true); }
   window.__hub = hub;
@@ -223,7 +223,7 @@ async function boot() {
     // (entrando directamente en un pueblo, sin pasar por el menú —al recargar tras perder la imagen en el iPhone—, el menú
     // no se había abierto pero estaba en la página: se quedaba encima del pueblo y del partido, como si el juego te hubiera
     // sacado al inicio. Se quita igual)
-    let conHub = true; const sinHub = () => { if (!conHub) return; conHub = false; if (hub.visible || !hub.root.classList.contains('hidden')) hub.hide(); };
+    let conHub = true; const sinHub = () => { if (!hub || !conHub) return; conHub = false; if (hub.visible || !hub.root.classList.contains('hidden')) hub.hide(); };
     entrada.then(sinHub);
     // (la carga, vigilada: cada quinto del progreso queda en el informe, y si en 40 s no avanza nada —sin contar el rato con
     // la app de fondo o el móvil en vertical—, se vuelve al mapa del inicio en vez de quedarse para siempre en «cargando».

@@ -5,6 +5,7 @@
 import { verdeDe } from './temaVerde.js';   // (el color que toca: en Herri Pilota, el verde de cada morado; ui/temaVerde.js)
 import { esc } from '../util/html.js';
 import { iconSVG } from './icons.js';
+import { ponEstilo } from './estilo.js';
 
 const CSS = `.champ{position:fixed;inset:0;z-index:6000;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 42%,#4a1a6e 0%,#1a0a30 55%,#07030f 100%);font-family:'MZ Texto',sans-serif;color:#fff;animation:chIn .4s ease-out}
 .champ.out{opacity:0;transition:opacity .5s}
@@ -68,7 +69,7 @@ export function cheers(sound) {
 
 export function showChampion({ kind = 'pelota', title, kicker, name = '', sub = '', score = '', sound = null, button = '¡Zorionak!' } = {}) {
   if (window.__autoWin) return Promise.resolve();
-  if (!document.getElementById('champ-css')) { const st = document.createElement('style'); st.id = 'champ-css'; st.textContent = CSS; document.head.appendChild(st); }
+  ponEstilo('champ-css', CSS);
   const colors = kind === 'futbol' ? ['#d6001c', '#ffffff', '#0a2a6b', verdeDe('#ff9bd8')] : ['#c8222a', '#ffffff', verdeDe('#ff9bd8'), '#2f7d4a'];
   return new Promise(res => {
     const o = document.createElement('div'); o.className = 'champ';

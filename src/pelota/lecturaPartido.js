@@ -17,7 +17,7 @@ const NOMBRE = new Set(['dejada', 'cortada', 'gancho', 'dosparedes']);
 
 /** Cómo se ha acabado un tanto (game.js, leido): { gana, fallo (true si lo ha perdido quien golpeó), c (con qué o en qué), g (el último golpe) }. c, si no es fallo: 'saque',
  *  'dejada', 'cortada', 'gancho', 'dosparedes', 'aire', 'atras' (bota muy detrás del otro), 'lado' (muy a un lado) o 'piernas' */
-export function comoAcaba(p) {
+function comoAcaba(p) {
   const g = p.g[p.g.length - 1] || null;
   if (p.call !== 'bote') return { gana: p.w, fallo: true, c: FALLO[p.call] || 'otro', g };
   if (!g) return { gana: p.w, fallo: false, c: 'piernas', g };

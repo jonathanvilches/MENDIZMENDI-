@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { lerp, smoothstep } from '../util/math.js';
 import { groundHeight } from './heightfield.js';
-import { JUEGO } from '../util/clave.js';
+import { PILOTA } from '../util/clave.js';
 
 // las sombras del sol se apagan poco a poco hacia el borde de su mapa (antes acababan de golpe en una raya: al andar o
 // girar, esa raya pasaba por las casas y sus sombras aparecían y desaparecían)
@@ -26,7 +26,7 @@ const COLOR_PELOTA = `
   if (K.tonemapping_pars_fragment.includes(a)) K.tonemapping_pars_fragment = K.tonemapping_pars_fragment.replace(a, `vec3 CustomToneMapping( vec3 color ) {
 	color = ACESFilmicToneMapping( color );
 	color = mix( vec3( dot( color, vec3( 0.2126, 0.7152, 0.0722 ) ) ), color, 0.8 );
-	color = saturate( color * 0.975 + vec3( 0.0075, 0.007, 0.008 ) );${JUEGO === 'Herri Pilota' ? COLOR_PELOTA : ''}
+	color = saturate( color * 0.975 + vec3( 0.0075, 0.007, 0.008 ) );${PILOTA ? COLOR_PELOTA : ''}
 	return color;
 }`); }
 
@@ -136,7 +136,7 @@ const FLOOD_SKY = new THREE.Color('#d8e4fb'), FLOOD_GND = new THREE.Color('#857f
 // (bajo techo, la luz de los pabellones de verdad, más cálida: con el relleno azulado los cubiertos se veían fríos; el autor,
 // 29 nov 2026: «los frontones así grandes se me quedan muy fríos»)
 // (el partido de noche: partidoNoche)
-const NOCHE = { cerca: 47, lejos: 98, negro: new THREE.Color('#050817'), cielo: new THREE.Color(JUEGO === 'Herri Pilota' ? '#8e9ccf' : '#7d99ea'), suelo: new THREE.Color(JUEGO === 'Herri Pilota' ? '#424250' : '#3c4160'), foco: new THREE.Color('#fff4dc') };   // (en Herri Pilota, la misma luz con la mitad de azul: las casas a oscuras se veían pintadas de azul marino)
+const NOCHE = { cerca: 47, lejos: 98, negro: new THREE.Color('#050817'), cielo: new THREE.Color(PILOTA ? '#8e9ccf' : '#7d99ea'), suelo: new THREE.Color(PILOTA ? '#424250' : '#3c4160'), foco: new THREE.Color('#fff4dc') };   // (en Herri Pilota, la misma luz con la mitad de azul: las casas a oscuras se veían pintadas de azul marino)
 const FLOOD_SKY_IN = new THREE.Color('#efe5d3'), FLOOD_GND_IN = new THREE.Color('#8e7c62'), FLOOD_SUN_IN = new THREE.Color('#ffe8c8');
 /** El reloj de un partido que empieza a las «t»: dos horas y media de tarde en un cuarto de hora de juego, y nunca más de tres. De noche, de noche se queda */
 export const relojPartido = (t) => ({ hasta: Math.max(t, t < 5 ? Math.min(5, t + 3) : Math.min(23.5, t + 3)), vel: 2.5 / 900 });

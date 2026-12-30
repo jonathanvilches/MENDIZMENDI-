@@ -15,7 +15,7 @@ const mal = [], lee = (f) => readFileSync(f, 'utf8'), M = (s) => mal.push(s);
 // arrancan en el morado de siempre; encendido, lo contrario. Un verde a medias —la clase puesta sin las variables, o el arranque en verde y el juego en
 // morado— es lo que no puede pasar.
 const V = VERDE_ACTIVO, INI = V ? '#091f17' : '#12061f';
-for (const [f, re, que, siempre] of [['index.html', /className \+= ' pilota'/, 'la clase «pilota» que pone la página en Herri Pilota', true], ['src/main.js', /import 'virtual:tema-verde\.css'/, 'la hoja del verde (vacía, si está apagado)', true],
+for (const [f, re, que, siempre] of [['index.html', /className \+= ' pilota'/, 'la clase «pilota» que pone la página en Herri Pilota', true], ['src/main.js', /import '\.\/hojas\.js'/, 'las hojas de estilo, en su orden (hojas.js)', true], ['src/hojas.js', /import 'virtual:tema-verde\.css'/, 'la hoja del verde (vacía, si está apagado)', true],
   ['vite.config.js', /plugins: \[temaVerde\(\)/, 'el plugin del verde en el compilador (no hace nada, si está apagado)', true],
   ['public/manifest-pilota.webmanifest', new RegExp(`"theme_color": "${INI}"`), `el color de arranque (${INI}) en el manifiesto de Herri Pilota`, true], ['tiendas/capacitor.config.json', new RegExp(`"backgroundColor": "${INI}"`), `el color de arranque (${INI}) en la app de las tiendas`, true]])
   if (!re.test(lee(f))) M(`${f}: falta ${que}`);

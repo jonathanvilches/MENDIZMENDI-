@@ -3,6 +3,7 @@
 // Se aplica solo a los bloques de lectura de la lista (párrafos de las pantallas del menú, fichas, ventanas de
 // información, el cuadro de los torneos, la ficha del pueblo...), nunca a los diálogos ni a los avisos del juego.
 // Un bloque que ya cabe en sus líneas se queda como está, sin botón.
+import { ponEstilo } from './estilo.js';
 const SEL = [
   '#hub .hub-main p', '#hub .hub-main dd', '#hub .sheet p',
   '.mg-card p', '.ficha dd', '.ficha p', '.escudo p', '.escudo dd',
@@ -26,7 +27,7 @@ li>.vm-btn{margin-top:8px}
 let started = false;
 export function startVerMas(root = document.body) {
   if (started) return; started = true;
-  const st = document.createElement('style'); st.id = 'vm-css'; st.textContent = CSS; document.head.appendChild(st);
+  ponEstilo('vm-css', CSS);
   // (el tamaño solo se sabe cuando el bloque se ve: se espera a que tenga alto y entonces se decide)
   const ro = new ResizeObserver((es) => { for (const e of es) if (e.contentRect.height > 0) { ro.unobserve(e.target); decide(e.target); } });
   const decide = (el) => {

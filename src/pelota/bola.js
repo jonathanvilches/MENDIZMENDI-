@@ -10,12 +10,12 @@ export const COLOR_BOLA = CUERO;
 // oscura»), y se miraba solo la pared: en el López, de pared malva y suelo negro, la tostada se perdía en el suelo; en Alloz, de suelo casi blanco, la crema no se veía. Ahora se mira contra todo lo
 // que tiene detrás en un tanto —el frontis, la pared izquierda y el suelo, más y menos iluminados— y se coge el cuero que, en el peor de los tres, más se distingue. El claro, el de siempre, si se
 // ve bien (BASTA), aunque otro se viera algo más. Lo vigila tools/frontones-enteros.mjs
-export const CUEROS = ['#f6f1e6', '#d8641c', '#b8431c', '#7a3018'], BASTA = 0.2;
+export const CUEROS = ['#f6f1e6', '#d8641c', '#b8431c', '#7a3018']; const BASTA = 0.2;
 const lineal = (h) => [1, 3, 5].map(i => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
 // (OKLab: la distancia entre dos colores tal como los distingue el ojo)
 const ojo = ([r, g, b]) => { const l = Math.cbrt(0.4122 * r + 0.5363 * g + 0.0514 * b), m = Math.cbrt(0.2119 * r + 0.6807 * g + 0.1074 * b), s = Math.cbrt(0.0883 * r + 0.2817 * g + 0.63 * b); return [0.2105 * l + 0.7936 * m - 0.0041 * s, 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s]; };
 /** Cuánto se distingue un cuero de lo que tiene detrás en ese frontón, en el peor sitio (OKLab: con 0,1 ya se ve; con 0,2, de sobra). look: los colores de la cancha; tipo: en la plaza libre no hay pared izquierda */
-export function seDistingue(cuero, look, tipo) {
+function seDistingue(cuero, look, tipo) {
   const P = look.stonePaleta?.length ? look.stonePaleta : [look.stone || look.frontis], piedra = P.map(lineal).reduce((a, c) => a.map((v, i) => v + c[i] / P.length), [0, 0, 0]), b = ojo(lineal(cuero)); let peor = 9;
   for (const c of [piedra, tipo === 'plaza' ? null : lineal(look.wall), lineal(look.floor)]) if (c) for (const luz of [0.75, 1, 1.3]) { const q = ojo(c.map(v => Math.min(1, v * luz))); peor = Math.min(peor, Math.hypot(b[0] - q[0], b[1] - q[1], b[2] - q[2])); }
   return peor;
@@ -56,7 +56,7 @@ function cuero() {
   return (cueroPix = px);
 }
 /** La textura del cuero (una nueva cada vez: quien la usa la suelta al acabar) */
-export function texCuero(T) {
+function texCuero(T) {
   const t = new T.DataTexture(cuero(), CW, CH, T.RGBAFormat); t.colorSpace = T.SRGBColorSpace;
   t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.wrapS = T.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true;
   return t;

@@ -39,7 +39,7 @@
 // colores de los reglamentos.
 // (escudo: el del letrero de su pared, si no es el de un pueblo del juego: con el formato de data/armas-navarra.js, dibujado
 // a partir de lo que enseña su foto, mientras llega el de verdad: entrega/escudos-higgsfield.md)
-import { PILOTA } from '../web/pilota.js';
+import { PILOTA } from '../util/clave.js';
 import { modelosReales, RETOQUES } from './frontonReal.js';
 const M = (arq, look, o = {}) => ({ arq, look, arqX: o.x || {}, aire: !!o.aire, es: o.es, eu: o.eu, escudo: o.escudo || null });
 export const MODELOS = {
@@ -236,7 +236,7 @@ if (PILOTA) MODELO_TOWN['amaiur-maya-del-baztan'] = 'arraioz';   // (solo en Her
 const esSuyo = (def, k) => !def?.id || k === 'navarra-arena' || String(def.id).startsWith(k);
 const luzDe = (h) => { const c = String(h).replace('#', ''), v = (i) => { const x = parseInt(c.length === 3 ? c[i] + c[i] : c.slice(i * 2, i * 2 + 2), 16) / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * v(0) + 0.7152 * v(1) + 0.0722 * v(2); };
 export const contrasteDe = (a, b) => { const x = luzDe(a), y = luzDe(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-export const LETRA_CLARA = '#fbf8f0', LETRA_OSCURA = '#2a2620';
+export const LETRA_CLARA = '#fbf8f0'; const LETRA_OSCURA = '#2a2620';
 /** Los colores de la cancha del cubierto de un pueblo, con los del modelo k y sin los rótulos de otro pueblo. */
 export function lookPueblo(def, k) {
   const A = ARQ_LOOK[k] || {}; if (esSuyo(def, k)) return A;

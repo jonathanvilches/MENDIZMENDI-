@@ -20,8 +20,7 @@ import { PAD, PAD2, mando2, mandoMovil } from './pad.js';
 import { ctxActual, ctxMovil, misMovil } from './contextos.js';
 import { abreOferta, abrePanel, aviso, panel, pintaPanel, quitaPanel } from './panel.js';
 import { isEU } from '../i18n.js';
-import { PILOTA } from '../web/pilota.js';
-import { clave } from '../util/clave.js';
+import { clave, PILOTA } from '../util/clave.js';
 
 const WEB = 'https://jonathanvilches.github.io/MENDIZMENDI-/';   // (para el archivo suelto, que no tiene al lado la página del mando)
 const uno = new Puesto(1), dos = new Puesto(2);

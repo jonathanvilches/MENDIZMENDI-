@@ -8,6 +8,7 @@
 import { SHOTS, TEXT, statsTips, arqChips, esZurdo } from './rules.js';
 import { esc } from '../util/html.js';
 import { pelotariCard, CARTA_ALTO } from '../ui/sportCard.js';
+import { ponEstilo } from '../ui/estilo.js';
 
 const L = {
   es: { title: 'Ficha del pelotari', close: 'Cerrar', level: 'Nivel', aim: 'Precisión', you: 'Tú', yours: 'Tu ficha', town: 'Pueblo', role: 'Puesto', age: 'Edad', height: 'Altura', weight: 'Peso',
@@ -143,7 +144,7 @@ body.alto-contraste .pfx :is(dt,dd,.pfx-tip,.pfx-note,.pfx-k,.pfx-sk h4,.pfx-hea
  * Abre la ficha. list: los pelotaris del partido (ver card); i: el que se ve primero. Devuelve una promesa que se cumple
  * al cerrarla (con Escape, la X o tocando fuera).
  */
-function fichaCss() { if (!document.getElementById('pfx-style')) { const s = document.createElement('style'); s.id = 'pfx-style'; s.textContent = CSS; document.head.appendChild(s); } }
+const fichaCss = () => ponEstilo('pfx-style', CSS);
 export function openFicha(list, i = 0, lang = 'es', host = document.body) {
   fichaCss();
   const T = L[lang] || L.es;

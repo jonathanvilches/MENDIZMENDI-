@@ -4,6 +4,7 @@
 import { profile, saveProfile } from './profile.js';
 import { alDia, apunta, llevas, llevasLogro, medidas, misionesDe, LOGROS, PREMIO_TRES } from '../pelota/misiones.js';
 import { isEU } from '../i18n.js';
+import { ponEstilo } from '../ui/estilo.js';
 
 export const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 /** Lo guardado, al día. La primera vez, con los partidos que ya llevabas (profile().pelotari) */
@@ -21,7 +22,7 @@ export const misionesHoy = () => { const S = est(); return misionesDe(hoy()).map
 export const hechasHoy = () => misionesHoy().filter(m => m.hecha).length;
 /** Lo que llevas sumado de todo: los tantos de cada golpe y tus marcas (para el perfil, game/perfil.js) */
 export const cuentas = () => ({ ...est().tot });
-export const logrosTuyos = () => { const S = est(); return LOGROS.map(l => ({ ...l, lleva: llevasLogro(S, l), hecho: !!S.log[l.id] })); };
+const logrosTuyos = () => { const S = est(); return LOGROS.map(l => ({ ...l, lleva: llevasLogro(S, l), hecho: !!S.log[l.id] })); };
 
 const G = (d) => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${d}</svg>`;
 const ICO = {
@@ -104,4 +105,4 @@ const CSS = `
   .ms-log{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:auto;overflow-y:auto;align-content:start}.ms-m .ms-aro{width:60px}}
 @media (prefers-reduced-motion:reduce){.ms-c,.ms-m{animation:none}}
 `;
-export const cssMisiones = () => { if (!document.getElementById('ms-css')) { const st = document.createElement('style'); st.id = 'ms-css'; st.textContent = CSS; document.head.appendChild(st); } };
+export const cssMisiones = () => ponEstilo('ms-css', CSS);

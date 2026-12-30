@@ -7,7 +7,8 @@
 //  · si no, sale un aviso en el menú para actualizar con un toque; en un pueblo o en un partido no sale: espera al menú
 // (la página nueva se pide con ?v=…: así ni el navegador ni GitHub Pages sirven la copia guardada de la anterior; y no se
 // recarga sola dos veces por la misma versión, por si aun así llegase la de antes)
-import { clave } from '../util/clave.js';
+import { clave, PILOTA } from '../util/clave.js';
+import { ponEstilo } from '../ui/estilo.js';
 const SRC = /assets\/(index-[\w-]+\.js)/;
 const mine = () => (document.querySelector('script[type="module"][src*="assets/index-"]')?.getAttribute('src') || '').match(SRC)?.[1];
 let pub = null, note = null, last = 0, toque = Date.now();
@@ -51,13 +52,9 @@ function show() {
   note.innerHTML = '<b>Versión nueva</b><span>Toca para actualizar</span>';
   note.addEventListener('click', () => { remember(); reload(false); });
   if (document.getElementById('hp-inicio')) note.style.zIndex = '9600';   // (encima de la portada de Herri Pilota)
-  if (!document.getElementById('upd-style')) {
-    const st = document.createElement('style'); st.id = 'upd-style';
-    st.textContent = `.upd-note{position:fixed;z-index:3000;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:44px;padding:8px 24px;border:0;border-radius:12px;background:linear-gradient(100deg,#d0189f 0%,#a51ee0 55%,#6a2ff0 100%);color:#fff;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45);animation:upd-in .3s ease-out both}
+  ponEstilo('upd-style', `.upd-note{position:fixed;z-index:3000;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:44px;padding:8px 24px;border:0;border-radius:12px;background:linear-gradient(100deg,#d0189f 0%,#a51ee0 55%,#6a2ff0 100%);color:#fff;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45);animation:upd-in .3s ease-out both}
 .upd-note b{font:400 var(--fs-lg,20px)/1 var(--f-display,'MZ Display'),'MZ Texto',sans-serif;text-transform:uppercase;letter-spacing:.02em}.upd-note span{font:800 var(--fs-xs,12px)/1.2 'MZ Texto',sans-serif;letter-spacing:.06em;text-transform:uppercase}
-@keyframes upd-in{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translateX(-50%)}}`;
-    document.head.appendChild(st);
-  }
+@keyframes upd-in{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translateX(-50%)}}`);
   document.body.appendChild(note);
 }
 // back: se acaba de volver a la app (o se acaba de abrir: también entonces, si está en el menú, se carga la nueva)
@@ -118,5 +115,5 @@ export function recargaPorModulo(volver = '') {
 let adelantando = 0;
 /** Baja por adelantado estas partes del juego (funciones que las piden). Si alguna no llega, no pasa nada: se pedirá cuando haga falta */
 export const adelanta = async (piezas) => { adelantando++; try { for (const f of piezas) await f().catch(() => {}); } finally { adelantando--; } };
-const jugandoPelota = () => { const G = window.__game; return (!!window.__PILOTA__ || /[?&]app=pilota\b/.test(location.search)) && (adelantando > 0 || !!(G?.pelotaMatch || G?.pelotaLoading) || !!(G?.sportMode && !G.enMenu && !document.getElementById('hp-inicio'))); };
+const jugandoPelota = () => { const G = window.__game; return PILOTA && (adelantando > 0 || !!(G?.pelotaMatch || G?.pelotaLoading) || !!(G?.sportMode && !G.enMenu && !document.getElementById('hp-inicio'))); };
 if (typeof window !== 'undefined') addEventListener('vite:preloadError', (e) => { if (jugandoPelota()) { window.__informeEvento?.('una parte del juego no ha llegado: se sigue jugando'); return; } if (recargaPorModulo()) e.preventDefault?.(); });

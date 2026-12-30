@@ -465,7 +465,7 @@ export function archPanel(w, h, depth) {
 // Moldura: una sección dibujada de perfil (z hacia fuera de la pared, y hacia arriba) estirada a lo ancho, en x (centrada).
 // dibuja(s) recibe la THREE.Shape y la traza con lineTo/quadraticCurveTo; tramos: los de cada curva (con curva(): más en el
 // ordenador). Para canecillos, ménsulas, alféizares y cantos de losa con bocel: piezas curvas y no cajas
-export function moldura(ancho, dibuja, tramos = 4, uvScale = 1) {
+function moldura(ancho, dibuja, tramos = 4, uvScale = 1) {
   const s = new THREE.Shape(); dibuja(s);
   const g = new THREE.ExtrudeGeometry(s, { depth: ancho, bevelEnabled: false, curveSegments: curva(tramos, 12) });
   g.rotateY(-Math.PI / 2); g.translate(ancho / 2, 0, 0);

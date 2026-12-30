@@ -3,7 +3,6 @@
 // rotulo({ antetitulo, titulo, datos, icono, color, ms }): datos es una lista de { n, unidad } (una cifra que cuenta hasta su
 // valor: «1.352 m»), { txt } (un texto) o { nivel, de, txt } (la dificultad, con sus puntos). Solo hay uno a la vez: el
 // nuevo quita al anterior. No tapa nada que se toque (no recoge toques) y se anuncia a los lectores de pantalla.
-import './rotulo.css';
 import { cuenta } from './motion.js';
 import { cinetica } from './cinetica.js';
 import { esc } from '../util/html.js';

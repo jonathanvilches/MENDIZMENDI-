@@ -9,8 +9,7 @@
 
 import { ventanaEncima } from '../ui/encima.js';
 import { tr } from '../i18n.js';
-import { PILOTA } from '../web/pilota.js';
-import { clave } from '../util/clave.js';
+import { clave, PILOTA } from '../util/clave.js';
 
 // [nombre, tecla, icono]; la tecla null es que el juego lee el mando él mismo (el fútbol). Los iconos son los del autor,
 // copiados para la página del mando en public/mando/iconos (la dejada, con la mano; la cortada y el globo, con la pelota

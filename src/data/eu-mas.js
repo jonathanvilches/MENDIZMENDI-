@@ -4,7 +4,7 @@ import MAS from './eu-mas.json';
 import { EU_EXACT } from './eu.js';
 
 // herrien eta lekuen euskarazko izenak (testuetan ere aldatzen dira)
-export const EU_TOWNS = {
+const EU_TOWNS = {
   'Lumbier': 'Irunberri', 'Sangüesa': 'Zangoza', 'Sangüesa / Zangoza': 'Zangoza', 'Estella': 'Lizarra', 'Estella-Lizarra': 'Lizarra',
   'Olite': 'Erriberri', 'Olite / Erriberri': 'Erriberri', 'Ujué': 'Uxue', 'Ujué / Uxue': 'Uxue', 'Puente la Reina': 'Gares', 'Puente la Reina / Gares': 'Gares',
   'Aoiz': 'Agoitz', 'Aoiz / Agoitz': 'Agoitz', 'Pamplona': 'Iruña', 'Pamplona / Iruña': 'Iruña', 'Iruña / Pamplona': 'Iruña', 'Alsasua': 'Altsasu',
@@ -25,7 +25,7 @@ export const EU_TOWNS = {
   'Zona Media': 'Erdialdea', 'Ribera Alta': 'Erribera Garaia', 'Ribera': 'Erribera', 'Baztan-Bidasoa': 'Baztan-Bidasoa', 'Larraun-Leitzaldea': 'Larraun-Leitzaldea', 'Sakana': 'Sakana',
 };
 // lanbideak eta ezizenak, «Izena, lanbidea» eta «Mota · lanbidea» moduetan agertzen direnak
-export const EU_ROLES = {
+const EU_ROLES = {
   'artista': 'artista',
   'del museo': 'museokoa', 'ciclista': 'txirrindularia', 'arqueóloga': 'arkeologoa', 'arqueólogo': 'arkeologoa', 'guía del palacio': 'jauregiko gidaria',
   'guía del castillo': 'gazteluko gidaria', 'guía de la judería': 'juderiako gidaria', 'guía de Pitillas': 'Pitillasko gidaria', 'guía de montaña': 'mendiko gidaria',

@@ -27,7 +27,7 @@ const GRITOS = {};
 for (const k of SONIDOS.keys()) if (k.startsWith('gritos/')) { const [q, pal, voz] = k.slice(7).split('.'); (GRITOS[q] ||= []).push({ k, pal, mujer: voz[0] === 'm' }); }
 const RANCHERAS = [...new Set([...SONIDOS.keys()].filter(k => k.startsWith('charanga/')).map(k => k.slice(0, -1)))].sort();
 /** Con qué nombre lo anima la grada: el de pila o, si no está grabado, el apellido; '' si no hay ninguno */
-export const quienEs = (nombre) => fold(splitName(nombre || '').name).split(/[\s,·-]+/).find(p => GRITOS[p] && SONIDOS.has('coros/' + p)) || '';
+const quienEs = (nombre) => fold(splitName(nombre || '').name).split(/[\s,·-]+/).find(p => GRITOS[p] && SONIDOS.has('coros/' + p)) || '';
 
 const ANIMO = ['vamos', 'venga', 'aupa', 'dale', 'animo', 'eutsi', 'hala-ahi'], BIEN = ['eso-es', 'muy-bien', 'buena', 'mucho', 'bravo', 'ederki', 'hori-da', 'oso-ondo', 'gora', 'otra'];
 // (con el juego en euskera, lo que se grita en euskera)

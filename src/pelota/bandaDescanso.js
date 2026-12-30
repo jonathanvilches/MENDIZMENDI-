@@ -4,6 +4,7 @@
 // de lado a lado y sin marcos, esta banda: a la izquierda, en el azul de los descansos, «Descanso» y los que te quedan; a la derecha, lo que te dice tu botillero (la
 // ventana de G.ui.dialog, que se viste con estas mismas medidas: game/fronton.js, placaCharla) o, si nadie habla, qué se está haciendo. Lo vigila tools/prueba-descanso.mjs
 import { trazo } from '../ui/iconosTrazo.js';
+import { ponEstilo } from '../ui/estilo.js';
 
 // (descIn: aparece en su sitio. Con la entrada de las demás ventanas, que van centradas, salía media pantalla a la izquierda, encima del bloque azul, y saltaba)
 // (zoom:1 — en pantallas grandes, style.css agranda un 20 % lo de dentro de las ventanas, html.tele, y la foto se salía de su sitio y pisaba el texto: aquí las medidas ya
@@ -42,7 +43,7 @@ html:root #dialog.bot.desc .next{bottom:calc(100% + 54px)}
 
 /** La banda: entra({ tit, sub, txt }), dice(txt), resta(k: de 1 a 0, lo que queda; null, sin raya), tapa(on: mientras hay otra ventana delante) y quita() */
 export function bandaDescanso() {
-  if (!document.getElementById('desc-banda-css')) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'desc-banda-css', textContent: CSS }));
+  ponEstilo('desc-banda-css', CSS);
   const el = document.createElement('div'); el.className = 'desc-banda'; el.setAttribute('role', 'status');
   el.innerHTML = `<div class="db-t">${trazo('descanso')}<b></b><small></small></div><p class="db-x"></p><i class="db-r" hidden></i>`;
   const q = (s) => el.querySelector(s); let r0 = null;

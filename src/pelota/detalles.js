@@ -19,7 +19,7 @@ export const COLORES = [
   { id: 'morado', hex: '#8a3ff0', ver: '#8a3ff0', es: 'Morado', eu: 'Morea' },
 ];
 const POR = Object.fromEntries(COLORES.map(c => [c.id, c]));
-export const colorDe = (id) => POR[id] || COLORES[0];
+const colorDe = (id) => POR[id] || COLORES[0];
 /** Lo que se elige, en el orden de la pantalla */
 export const DETALLES = ['munecas', 'zapas', 'suelas'];
 /** Lo elegido por el que juega: { munecas, zapas, suelas }, cada uno un color de COLORES */

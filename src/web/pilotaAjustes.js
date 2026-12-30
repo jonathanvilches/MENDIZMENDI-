@@ -24,6 +24,7 @@ import { TEXT } from '../pelota/rules.js';
 import { clave, DESDE_HERRIZ } from '../util/clave.js';
 import { tuAspectoId, nombreTuyo } from '../ui/pelotariFig.js';
 import { figuraDeId } from '../pelota/estiloPelotari.js';
+import { ponEstilo } from '../ui/estilo.js';
 
 const AF = typeof __AF__ !== 'undefined' && __AF__;
 // (EL ÚLTIMO CIERRE INESPERADO —16 dic 2026; el autor: «El iPhone se reinicia, nada más acabar el partido»—: si la última vez el juego se
@@ -118,7 +119,7 @@ const CSS = `
   .ajh-pasos{grid-template-columns:minmax(0,1fr)}}
 `;
 let puesto = false, ultima = '';   // (la pestaña en la que se quedó, mientras el juego siga abierto)
-const css = () => { if (puesto) return; puesto = true; const st = document.createElement('style'); st.textContent = CSS + cssGuia; document.head.appendChild(st); };
+const css = () => ponEstilo('aj-css', CSS + cssGuia);
 
 /** Abre los Ajustes de Herri Pilota. Devuelve una promesa que se cumple al cerrarlos. */
 export function abrirAjustesPilota() {
@@ -171,7 +172,7 @@ export function abrirAjustesPilota() {
   r.firstElementChild.classList.add('pt-pant', 'aj-hp');
   r.style.zIndex = '30100';   // (también encima de la portada de Herri Pilota, #hp-inicio, a 30 050)
   const $ = (s) => r.querySelector(s);
-  const aplica = () => { saveProfile(); window.__hub?.onSettings?.(S); };
+  const aplica = () => { saveProfile(); window.__sound?.setMusic(S.music); window.__sound?.setVolume(S.volume); };
   // (quién juega: su cara y su nombre, al día al volver de «Tu pelotari» o de «Perfiles»)
   const yo = () => { const f = figuraDeId(tuAspectoId()); $('.ajh-busto').style.backgroundImage = f ? `url("${f}")` : 'none'; $('.ajh-yo b').textContent = nombreTuyo(); };
   yo(); document.addEventListener('hp-perfil', yo);

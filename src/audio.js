@@ -3,6 +3,7 @@ import { riverInfo, PLACES } from './world/layout.js';
 import { clamp } from './util/math.js';
 import { Musica, carga, Ambiente } from './audio/pistas.js';
 import { Frases } from './audio/frases.js';
+import { PILOTA } from './util/clave.js';
 
 // --- la música por ambientes: solo las canciones grabadas (src/assets/sonidos, src/audio/pistas.js). La música
 // sintetizada de antes ya no está: sonaba en los ambientes que no tenían canción y se mezclaba con las nuevas ---
@@ -16,7 +17,6 @@ import { Frases } from './audio/frases.js';
 // rvstudio, que pasó el autor: «para el juego de pelota para todas las pantallas de selección y demás». Y desde el 20 de
 // noviembre, también la pantalla de Torneos (hub.js, mood «pelota»), para que suene nada más entrar; el fútbol, con la épica)
 // (Herri Pilota, la app de solo pelota: src/web/pilota.js)
-const PILOTA_APP = typeof window !== 'undefined' && (!!window.__PILOTA__ || new URLSearchParams(location.search).get('app') === 'pilota');
 const MUSICA = { explore: 'musica-juego', night: 'musica-juego', mystery: 'musica-juego', tension: 'musica-accion', game: 'musica-juego', fiesta: 'musica-juego',
   sport: 'musica-torneos', pelota: 'musica-pelota', inicio: 'musica-inicio', torneos: 'musica-torneos',
   // (de paseo por los pueblos, «Viking Village Dance» de Andy Slatter, que pasó el autor en noviembre de 2026)
@@ -72,8 +72,8 @@ export class Sound {
     // mapa o el pueblo ya tienen lo suyo. Antes se pedían todas al abrir, unos 12 MB, a la vez que los modelos y las
     // texturas del arranque. La que se pida antes de tiempo se baja en ese momento, pista)
     this.pistas.prepara([]);
-    const resto = PILOTA_APP ? ['musica-pelota'] : [...new Set(Object.values(MUSICA))];
-    this._prepT = setTimeout(() => this.pistas?.prepara(resto), PILOTA_APP ? 0 : 25000);
+    const resto = PILOTA ? ['musica-pelota'] : [...new Set(Object.values(MUSICA))];
+    this._prepT = setTimeout(() => this.pistas?.prepara(resto), PILOTA ? 0 : 25000);
     // la música del paseo: frases cortas y silencio (audio/frases.js); la familia de la comarca la pone runtime.js (aire)
     this.frases = new Frases(ctx, this.master, this.verb);
     for (const k of AL_ABRIR) for (const n of GRAB[k]) carga(ctx, n);
@@ -287,7 +287,7 @@ export class Sound {
     // los pájaros más fuertes y sin pueblo; de noche, ninguno de los dos, y en los partidos nada)
     // (se bajan al pisar el pueblo por primera vez, no en los partidos ni en Herri Pilota, donde nunca suenan: eran casi
     // 1 MB que Herri Pilota bajaba en su menú)
-    const enPueblo = !sport && !PILOTA_APP;
+    const enPueblo = !sport && !PILOTA;
     if (enPueblo && !this.animPre) { this.animPre = true; for (const k of EN_PUEBLO) for (const n of GRAB[k]) carga(this.ctx, n); carga(this.ctx, 'caballo-galope'); }
     if (enPueblo) {
       this.pajaros ||= new Ambiente(this.ctx, this.sfx, 'ambiente-pajaros'); this.pueblo ||= new Ambiente(this.ctx, this.sfx, 'ambiente-pueblo');

@@ -142,7 +142,7 @@ export function ponDetalles(root, D) {
 
 /** La camiseta del material m (de un cuerpo con el dato _camiseta y extras.camiseta en su material). Antes de sharpMap y fillMaterial. */
 export function camisetaReal(m, THREE) {
-  const c = m.userData?.camiseta; if (!c || HECHA.has(m) || globalThis.__sinCamiseta) return false; HECHA.add(m);
+  const c = m.userData?.camiseta; if (!c || HECHA.has(m)) return false; HECHA.add(m);
   const C = (a, d) => new THREE.Color().setRGB(...(a || d), THREE.SRGBColorSpace);
   // (el color más oscuro del material —el de los puntos del camuflaje de antes— es ahora el de la banda y el cuello; la raya ya no se usa)
   // (en la colorada ese rojo apenas se distinguía del fondo: la banda, como mucho con la mitad de luz que el fondo; la azul ya tiene menos)

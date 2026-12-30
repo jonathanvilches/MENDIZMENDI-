@@ -7,6 +7,7 @@
 // Lo que no hay a distancia (de momento): descansos y repeticiones a mitad de partido —los dos tendrían que esperar a la vez—, ni súper golpe, como en el uno contra uno.
 import { foto, Emisor, Receptor, pon } from './espejo.js';
 import { isEU } from '../i18n.js';
+import { ponEstilo } from '../ui/estilo.js';
 export const PROTO = 1;   // (lo que se dicen los dos juegos: si cambia, sube, y a quien tenga otra versión se le dice que actualice)
 const T = (es, eu) => (isEU() ? eu : es), r3 = (v) => Math.round((+v || 0) * 1000) / 1000, lim = (v, a, z) => Math.max(a, Math.min(z, +v || 0));
 const TIPO = ['hit', 'drop', 'cut'], CORTE = 1.6;   // (s sin oír al otro: se para)
@@ -20,8 +21,7 @@ const CSS = `
 .on-esp button:focus-visible{outline:3px solid #ff8fdc;outline-offset:3px}
 @keyframes on-esp{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.on-esp{animation:none}}`;
-let puesto = false;
-const css = () => { if (puesto) return; puesto = true; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); };
+const css = () => ponEstilo('pol-css', CSS);
 
 // (el golpe que el otro está cargando: su figura lo arma aquí a la vez que él lo mantiene pulsado; pelota/match.js, entraDe)
 const arma = (I, c, t) => { if (!I) return; if (!c) { I.charge = null; return; } if (I.charge?.kind !== c[0]) I.charge = { kind: c[0], t0: t || 0 }; I.lastAim = { x: c[1], y: c[2] }; };

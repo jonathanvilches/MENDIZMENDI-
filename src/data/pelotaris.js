@@ -2,7 +2,7 @@
 // cuentan los comentaristas en el partido (pelota/guionVoz.js, «Unai es de Tafalla y juega con la izquierda…»). Antes el
 // pueblo salía a suertes en cada campeonato y el estilo, de sus números; así la carta, el cuadro y lo que se oye cuadran.
 // Iñigo, el protagonista, no está: juega por tu pueblo. Personajes inventados, no pelotaris reales.
-export const FICHAS = {
+const FICHAS = {
   unai: { town: 'Tafalla', arq: 'zurdo', estrella: 'cortada' },
   mikel: { town: 'Leitza', arq: 'estratega', estrella: 'gancho' },
   aitor: { town: 'Tudela', arq: 'zurdo', estrella: 'gancho' },

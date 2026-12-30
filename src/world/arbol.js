@@ -198,7 +198,7 @@ function tubo(b, lados, cada, out, E, ao, rnd, anillos = 0) {
     const a = tr[0], c = tr[1], fs = anillos > 1 ? [0.1, 0.24, 0.45] : [0.3];
     tr = [a, ...fs.map(f => ({ p: a.p.clone().lerp(c.p, f), d: a.d.clone().lerp(c.d, f).normalize(), r: a.r + (c.r - a.r) * f })), ...tr.slice(1)];
   }
-  const base = out.pos.length / 3, n0 = new THREE.Vector3(), bb = new THREE.Vector3(), v = new THREE.Vector3();
+  const base = out.pos.length / 3, bb = new THREE.Vector3(), v = new THREE.Vector3();
   let n = new THREE.Vector3().crossVectors(tr[0].d, Math.abs(tr[0].d.y) < 0.9 ? ARRIBA : new THREE.Vector3(1, 0, 0)).normalize();
   const [ru, rv] = E.barkRep, perim = b.nivel === 0 ? ru : Math.max(1, Math.round(ru * 0.5)), vOff = rnd() * 3;
   let largo = 0;

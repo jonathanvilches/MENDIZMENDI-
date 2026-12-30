@@ -306,7 +306,7 @@ export function haceEmblema(id, o) {
 }
 
 // los de dentro de un pueblo con trazado real (su maqueta): el sitio y el pueblo
-export const DE_PUEBLO = { olite: 'olite', javier: 'javier', burgui: 'burgui-burgi', 'puente-reina': 'puente-la-reina' };
+const DE_PUEBLO = { olite: 'olite', javier: 'javier', burgui: 'burgui-burgi', 'puente-reina': 'puente-la-reina' };
 export const SUELTOS = ['ciudadela', 'sadar', 'castildetierra'];
 /** Los sitios de un pueblo y, en metros del pueblo, lo que ocupan (para quitar de la maqueta las cajas que caen dentro) */
 export function emblemasDe(D) {

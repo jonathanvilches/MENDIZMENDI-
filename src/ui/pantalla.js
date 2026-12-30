@@ -8,6 +8,7 @@
 //     pegado a las barras
 //   - abajo, a la izquierda lo que toca en la portada de delante y, a la derecha, el botón grande, al alcance del pulgar
 // Antes, «Salir», el texto, «Jugar» y el frontón iban los cuatro en la fila de abajo, pegada a la portada.
+import { ponEstilo } from './estilo.js';
 const ATRAS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
 /** La flecha de atrás (para los botones redondos de volver que no salen de ptCabecera: el menú y sus secciones, la pausa) */
 export const ATRAS_SVG = ATRAS;
@@ -25,7 +26,7 @@ export const ptPie = ({ ronda = false, botones = '', notr = true, info = '' }) =
  *  la clase pt-pant (o c3-pant, la del anillo, que ya trae lo suyo) y dentro van ptCabecera, el contenido (pt-medio, que
  *  se queda con el alto que sobra) y ptPie. Abajo, el hueco hasta la barra de inicio del iPhone nunca baja de 8 px.
  *  pt-libre: solo quita el marco de ventana, para las pantallas que traen su propia rejilla (el cuadro del torneo) */
-export const CSS_PANTALLA = `
+const CSS_PANTALLA = `
 .lg-card.c3-pant,.lg-card.pt-pant{gap:clamp(12px,3.8vh,28px);padding:clamp(4px,1.2vh,12px) clamp(6px,1.4vw,20px) clamp(8px,2.2vh,16px)}
 .lg-card.pt-pant,.lg-card.pt-libre{width:100%;max-width:none;background:none;border:0;box-shadow:none;border-radius:0}
 .lg-card.pt-pant{height:100%;max-height:none;overflow:hidden;display:flex;flex-direction:column}
@@ -74,5 +75,4 @@ export const CSS_PANTALLA = `
 /* de pie: el título, a la medida del ancho y en dos líneas si hace falta; el pie, apilado (lo que toca y, debajo, los botones) */
 @media (orientation:portrait){.pt-tit h2{font-size:clamp(20px,6.4vw,32px);white-space:normal;text-wrap:balance}.pt-pie{flex-direction:column;align-items:stretch;gap:12px}.pt-pie .c3-info{justify-content:center;text-align:center}.pt-pie .c3-info .c3-que{align-items:center;text-align:center}.pt-pie .c3-info .c3-que b,.pt-pie .c3-info .c3-que span{white-space:normal}.pt-acc .lg-btn{flex:1 1 0;min-width:0;white-space:normal;text-wrap:balance;line-height:1.05}.pt-acc .lg-btn.go{flex:1.6 1 0;min-width:0;font-size:clamp(16px,4.6vw,22px)}.pt-der .cp-total small{display:none}.pt-top:not(.tq-top) .pt-der .tq-sede>span:first-child{display:none}}
 `;
-let puesto = false;
-export function cssPantalla() { if (puesto || typeof document === 'undefined') return; puesto = true; const st = document.createElement('style'); st.textContent = CSS_PANTALLA; document.head.appendChild(st); }
+export const cssPantalla = () => ponEstilo('pt-css', CSS_PANTALLA);

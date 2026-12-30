@@ -13,7 +13,7 @@
 // enseñan al mismo personaje. Un nombre que no está en la plantilla lleva uno fijo de su género (ui/pelotariFig.js,
 // pelotariId). El tuyo lo eliges tú entre los 22 (Ajustes).
 import { PLANTILLA, pelotariId, pelotariGirl } from '../ui/pelotariFig.js';
-import { profile, saveProfile } from '../game/profile.js';
+import { profile } from '../game/profile.js';
 
 const CARAS = Object.fromEntries(Object.entries(import.meta.glob('../assets/pelotaris10/*.webp', { eager: true, query: '?url', import: 'default' })).map(([p, u]) => [p.split('/').pop().replace('.webp', ''), u]));
 // (id: el nombre sin tildes; es: como se le nombra en el selector; modelo: su archivo de Meshy; cara: su retrato)
@@ -32,7 +32,6 @@ export function aspectoDe(name, girl = pelotariGirl(name)) {
 const AV_CHICA = new Set(['exploradora', 'leire', 'nahia', 'nerea']);
 /** El tuyo: el que elegiste en Ajustes o, si no has elegido, el primero de tu género (Iñigo o Garazi) */
 export function aspectoTuyo(girl = AV_CHICA.has(profile().avatar)) { const e = profile().settings?.pelotari10; return POR[e] || POR[DE_ANTES[e]] || POR[girl ? 'garazi' : 'inigo']; }
-export function ponAspectoTuyo(id) { if (!POR[id]) return; const P = profile(); (P.settings ||= {}).pelotari10 = id; saveProfile(); }
 /** Para un partido: que dos pelotaris no salgan con el mismo aspecto (tú con el de Unai contra Unai): el segundo toma el
  *  siguiente de su género que esté libre. usados: los ids ya en la cancha (se va llenando). */
 export function aspectoLibre(a, usados) {

@@ -1,6 +1,5 @@
 // Ayudantes para colocar casas y filas de edificios: medir y recorrer una calle (polilínea) y asentar una planta en
 // la cuesta. Los usan el valle de Salazar (village.js), los pueblos generados (townBuilder.js) y Pamplona.
-import * as THREE from 'three';
 import { M, box } from './builder.js';
 import { terrainHeight } from './heightfield.js';
 

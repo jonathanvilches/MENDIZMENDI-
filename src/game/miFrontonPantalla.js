@@ -16,6 +16,7 @@ import { ptCabecera, ptPie, cssPantalla } from '../ui/pantalla.js';
 import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
 import { fold } from '../util/text.js';
 import { isEU } from '../i18n.js';
+import { ponEstilo } from '../ui/estilo.js';
 
 const T = {
   es: { atras: 'Volver', cambia: 'Cambiar de pueblo', cual: '¿De qué pueblo eres?', otro: 'Escribe tu pueblo', tierra: '¿Cómo es tu tierra?', seguir: 'Seguir', obra: 'Hacer la obra', pon: 'Ponerlo así', juega: 'Jugar aquí', cabe: (n) => `Caben ${n}`, taq: (n) => `Cada partido en casa deja ${n}`, obras: (a, b) => `${a} de ${b} obras`,
@@ -70,7 +71,7 @@ const CSS = `
 @media (min-width:1000px) and (min-height:600px),(min-width:700px) and (min-height:900px){.mf-pant .mf-tabs .ms-tab{min-height:54px;font-size:clamp(18px,1.6vw,26px);padding:0 22px}.mf-ps{gap:10px}.mf-p{min-height:clamp(74px,11vh,112px);padding:8px 18px;border-radius:14px;gap:9px}.mf-p b,.mf-at{font-size:clamp(23px,1.95vw,34px)}.mf-p u,.mf-at u{width:12px;height:12px}
   .mf-ns{gap:9px}.mf-n{min-height:clamp(58px,8.4vh,84px);padding:6px 18px;border-radius:14px;font-size:clamp(18px,1.55vw,27px)}.mf-n em{font-size:clamp(17px,1.4vw,24px)}.mf-c{width:58px;height:58px}.mf-tx{font-size:clamp(26px,2.2vw,38px)}.mf-pie{gap:6px}.mf-pie b{font-size:clamp(22px,1.9vw,32px)}.mf-pie span{font-size:clamp(17px,1.4vw,24px)}.mf-in{min-height:62px;font-size:22px}.mf-lp{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}.mf-lp button,.mf-ti button{min-height:60px;font-size:clamp(18px,1.5vw,25px)}.mf-c::before{width:40px;height:40px}}
 `;
-const css = () => { cssPantalla(); cssMisiones(); cssLeyendas(); if (document.getElementById('mf-css')) return; const st = document.createElement('style'); st.id = 'mf-css'; st.textContent = CSS; document.head.appendChild(st); };
+const css = () => { cssPantalla(); cssMisiones(); cssLeyendas(); ponEstilo('mf-css', CSS); };
 const FLECHA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
 const LAPIZ = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2 2 0 0 1 3 0l.5.5a2 2 0 0 1 0 3L8.5 19z"/></svg>';
 

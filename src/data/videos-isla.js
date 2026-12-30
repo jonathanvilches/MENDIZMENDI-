@@ -8,6 +8,3 @@
 // fundido al 3D enseñaba dos islas distintas. Se guarda aquí, con su cámara, para volver a hacerlo cuando el autor dé el
 // visto bueno al aspecto nuevo; el archivo sigue en public/videos/islas)
 export const VIDEOS_ISLA = {};
-export const VIDEOS_ISLA_EN_PAUSA = {
-  pamplona: { x: -3.425, z: -13.35, d: 27.217, yaw: 0, pitch: 0.3, ar: 1.75 },
-};

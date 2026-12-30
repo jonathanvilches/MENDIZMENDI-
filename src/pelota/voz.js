@@ -25,7 +25,7 @@ const TOPE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)')
 // las pantallas —«¡Gran final!», «¡Txapeldun!», audio/interfaz.js— iban por dos reproductores distintos y, entrando un partido o acabándolo,
 // podían sonar a la vez. Ahora los dos usan este, que dice una frase cada vez)
 export const vozComun = () => (globalThis.__vozComun ||= new Voz());
-export class Voz {
+class Voz {
   constructor() { this.cola = null; this.habla_ = false; this.buf = new Map(); }
   /** Dice la frase c ({ id, texto, r, voz, lang }) con la grabación. true si se va a oír */
   habla(c) {

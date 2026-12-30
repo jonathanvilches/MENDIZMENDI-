@@ -1,7 +1,6 @@
 // Los pelotaris estrella (data/estrellas.js): si ya son tuyos, cómo se consiguen y con qué cualidades juegan. Se consiguen
 // jugando, con su logro (nivel, txapelas, campeón de un campeonato, puesto 1 del ranking, campeonatos jugados), o, más
 // adelante, comprándolos (profile().estrellas[id], que apuntará la tienda)
-import { ESTRELLAS } from '../data/estrellas.js';
 import { ANTES } from '../data/leyendas.js';
 import { profile, levelOf } from './profile.js';
 import { rankingPelota } from './rankingPelota.js';
@@ -49,4 +48,3 @@ export function statsEstrella(E) {
   if (E.golpe in style) style[E.golpe] = 3; else if (E.golpe === 'rebote') style.largo = 3;
   return { ...E.stats, style };
 }
-export const estrellasTuyas = () => ESTRELLAS.filter(estrellaConseguida);

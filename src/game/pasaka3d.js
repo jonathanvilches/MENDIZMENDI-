@@ -24,6 +24,7 @@ import { tr, isEU } from '../i18n.js';
 import { esc } from '../util/html.js';
 import { clamp } from '../util/math.js';
 import { TACTIL } from '../util/tactil.js';
+import { ponEstilo } from '../ui/estilo.js';
 
 const { W, L, NETH, SAQUE, CHAPA } = PISTA, NETZ = L / 2, CEIL = 5.8, GRAV = 9.81, R = 0.034, VALLA = 1.6, Y = 2400;
 const QN = ['0', '15', '30', '40'], SX = -1;   // (la cámara mira hacia +z: la derecha de la pantalla es -x en la cancha)
@@ -196,7 +197,7 @@ export function playPasaka(G, V, partner, { games = 3, stay = false, home: home0
     let ended = false, hud = null, keys = {}, stick = { id: null, x: 0, y: 0 }, fbT = 0, crowdS = null, crowdB = null, cheerT = 0, rivals = [], wasMusic = S?.musicOn, cine = null;
     const names = { partner: partner?.name || PASAKA.canonigo.name, r: PASAKA.rivales };
     // --- la interfaz
-    if (!document.getElementById('pk-style')) { const s = document.createElement('style'); s.id = 'pk-style'; s.textContent = CSS; document.head.appendChild(s); }
+    ponEstilo('pk-style', CSS);
     const touch = TACTIL;
     pelotaStyle();
     hud = document.createElement('div'); hud.className = 'pel-root pk-hud' + (touch ? ' touch' : '');

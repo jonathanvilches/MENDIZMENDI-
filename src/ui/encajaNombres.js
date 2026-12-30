@@ -7,7 +7,7 @@
 const lienzo = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null;
 
 /** Mide los nombres (sel) dentro de cont y les pone data-f a los que no caben */
-export function encajaNombres(cont, sel, max = 3) {
+function encajaNombres(cont, sel, max = 3) {
   if (!lienzo || !cont) return;
   cont.querySelectorAll(sel).forEach((s) => {
     // (escondida, mide 0: entonces no se toca y se queda como estaba)

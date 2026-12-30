@@ -49,7 +49,7 @@ let ENTRADA_VISTA = false;
 const rampa = (s, a, b) => Math.min(1, Math.max(0, (s - a) / (b - a)));
 // (el fondo del mapa, el mismo que el borde del suelo; y el borde de las comarcas, morado muy oscuro)
 const FONDO = 0x101626, OSCURO = new THREE.Color('#1d1240'), BLANCO = new THREE.Color('#ffffff');
-const NIEBLA_LEJOS = new THREE.Color(FONDO), NIEBLA_CERCA = new THREE.Color('#d4cde6'), CIELO_BRUMA = new THREE.Color('#74b8f3');
+const NIEBLA_LEJOS = new THREE.Color(FONDO), CIELO_BRUMA = new THREE.Color('#74b8f3');
 // (las comarcas que no son la elegida se quedan con sus colores de mapa, más suaves, como bajo una bruma clara: en negro,
 // el mapa se quedaba a oscuras, y en lila no gustaba)
 const BRUMA = '#d8ccb2';
@@ -92,7 +92,7 @@ const fotoPueblo = async (id, fino) => { const f = (fino ? ORTO_P[id] : ORTO_P_M
 const urlOrto = async (id, fino) => { const f = (fino ? ORTO_FULL[id] : ORTO_MEDIO[id]) || ORTO_FULL[id] || ORTO_MEDIO[id]; return f ? f() : webUrl('orto', id, fino ? 2 : 1); };
 const srgb = (hex) => new THREE.Color(hex).getRGB(new THREE.Color(), THREE.SRGBColorSpace);
 // (la bruma: en el relieve, que pinta sus colores tal cual, y en los árboles, que van con la luz de la escena)
-const BRUMA_C = srgb(BRUMA), BRUMA_A = `vec3(${new THREE.Color(BRUMA).toArray().map(x => x.toFixed(3)).join(', ')})`;
+const BRUMA_C = srgb(BRUMA);
 
 /**
  * host: la caja donde va el mapa. o: { comarcas: [{ id, name, color, path, pct, done }], towns: [{ id, name, comarca,
@@ -347,7 +347,6 @@ if (uModo > 0.0) { vec2 a = vUs * uTam, b = (1.0 - vUs) * uTam;
     if (A.amplia && !c.gIsla) { const { g } = yield* losaPasos(A.P, A.alto, BAJA ? 0.42 : 0.3, c.malla); if (c.gIsla) { g.dispose(); return A; }
       g.setAttribute('aFino', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1)); ampAttr(g, A); geos.push(g); c.gIsla = g; A.olvida?.(); }
     return A; }
-  const losaDe = (c) => corre(losaDePasos(c));
   // (la isla, por pasos como la losa: la roca, la orilla, el canto, lo que cuelga, el hueco, el agua y las piedras, cada uno
   // en su trozo. Si otro la ha hecho mientras tanto, la suya se suelta)
   function* islaDePasos(c) {
@@ -358,7 +357,6 @@ if (uModo > 0.0) { vec2 a = vUs * uTam, b = (1.0 - vUs) * uTam;
     if (c.isla) { I.dispose?.(); return c.isla; }
     c.isla = I; c.amp?.olvida?.(); return I;
   }
-  const islaDe = (c) => c.isla || corre(islaDePasos(c));
   // (la altura de la cara de arriba de una comarca en un punto, la de su rejilla de triángulos y no la de los datos: en
   // los valles estrechos se apartan, y los ríos y las casas, con la de los datos, quedaban bajo el monte)
   const sobre = (c, x, z) => {
@@ -466,7 +464,7 @@ if (uModo > 0.0) { vec2 a = vUs * uTam, b = (1.0 - vUs) * uTam;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
     // (la luz de cada ladera, con el sol del mapa, que en lo llano vale 1, así abajo casa con el suelo de alrededor, que no
     // tiene luz; y cuánta roca, en lo muy pendiente)
-    const nr = g.attributes.normal, luz = new Float32Array(nr.count * 2), den = 0.58 + 0.42 * Ld.y;
+    const nr = g.attributes.normal, luz = new Float32Array(nr.count * 2);
     for (let q = 0; q < nr.count; q++) { let x = nr.getX(q), y = nr.getY(q), z = nr.getZ(q); if (y < 0) { x = -x; y = -y; z = -z; }
       luz[q * 2] = (0.55 + 0.45 * Math.max(0, x * Ld.x + y * Ld.y + z * Ld.z)) / (0.55 + 0.45 * Ld.y); luz[q * 2 + 1] = suave(0.5, 0.82, 1 - y); }
     g.setAttribute('aLuz', new THREE.BufferAttribute(luz, 2)); g.deleteAttribute('normal'); g.computeBoundingBox(); g.computeBoundingSphere(); geos.push(g);
@@ -513,77 +511,6 @@ if (uModo > 0.0) { vec2 a = vUs * uTam, b = (1.0 - vUs) * uTam;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); geos.push(g);
     const m = new THREE.Mesh(g, lagoM); m.renderOrder = 1; m.userData.lago = true; c.mesh.add(m);
   });
-  // los bosques: árboles diminutos, como en una maqueta, donde dice la máscara (más en lo espeso; en el móvil, la mitad).
-  // Van con su comarca (se levantan y se apagan con ella) y con su alto de siempre aunque el relieve se exagere más o
-  // menos; donde se levanta la maqueta de un pueblo, no salen (allí van sus propios árboles)
-  // (TAM: de cerca, junto a la maqueta de un pueblo, los árboles del mapa menguan hasta irse: son maqueta de comarca, de
-  // cientos de metros, y al lado de las casas de verdad parecían montañas)
-  const INVEXA = { value: 1 }, TAM = { value: 1 }, arbolG = new THREE.ConeGeometry(0.07, 0.24, 6, 1, true), arboles = []; arbolG.translate(0, 0.12, 0); geos.push(arbolG);
-  // (la copa de los árboles de hoja ancha, hayas, robles y castaños: una bola algo aplastada, con bultos y con la luz de una
-  // esfera, frondosa como las de la isla de referencia del autor; los conos quedan para los pinos y los abetos de lo
-  // alto. Antes todos eran conos, también abajo: «los árboles simplemente son polígonos». 20 triángulos en calidad
-  // baja, 80 en las demás)
-  const copaG = (() => { const g = new THREE.IcosahedronGeometry(0.082, BAJA ? 0 : 1), P = g.attributes.position, nor = [];
-    for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), l = Math.hypot(x, y, z) || 1;
-      const b = 1 + 0.13 * Math.sin(x * 61 + z * 37) * Math.sin(y * 53 - x * 29 + 1.3);   // (los bultos de las matas)
-      P.setXYZ(i, x * b, y * b * 0.86 + 0.125, z * b); nor.push(x / l, y / l, z / l); }
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return g; })(); geos.push(copaG);
-  const ARBOLES_ISLA = false;   // (el bosque de polígonos de la isla, apagado: ver hazFino)
-  // (la misma copa con 20 triángulos, para el bosque de la isla, que lleva muchos más árboles; TOPE_ARB, los que caben)
-  const copaBajaG = (() => { const g = new THREE.IcosahedronGeometry(0.082, 0), P = g.attributes.position, nor = [];
-    for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), l = Math.hypot(x, y, z) || 1;
-      P.setXYZ(i, x, y * 0.86 + 0.125, z); nor.push(x / l, y / l, z / l); }
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return g; })(), TOPE_ARB = BAJA ? 4500 : 9000; geos.push(copaBajaG);
-  // (pino o abeto, o de hoja ancha: arriba del todo, coníferas; de 900 a 1.350 m, mezclados; abajo, hoja ancha, como en
-  // Irati, que es un hayedo con abetos)
-  const conifera = (mt, r) => mt > 1350 || (mt > 900 && r < 0.4);
-  // (el material de los árboles de una comarca; crece: los del bosque denso de la elegida, que salen con su relieve fino)
-  const arbolM = (c, fondo, crece) => { const m = M({ roughness: 0.9 });
-    m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, { uInvExa: INVEXA, uTam: TAM, uFondo: fondo, uHueco: c.top.uniforms.uHueco, uFinoK: c.fk }, orU(c), ORS);
-      sh.vertexShader = ORILLA + 'uniform float uInvExa, uTam, uFinoK; uniform vec4 uHueco; attribute float aFinoI; varying vec3 vTp; varying float vSem;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nvTp = position; vSem = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453);\ntransformed *= uTam${crece ? ' * smoothstep(0.35, 1.0, uFinoK)' : ''}; transformed.y *= uInvExa; transformed.y += aFinoI * uFinoK / instanceMatrix[1][1];\n{ vec3 b0 = instanceMatrix[3].xyz; transformed.y += (orilla(b0.xz, b0.y) - b0.y) / instanceMatrix[1][1]; }\nif (uHueco.w > 0.5 && distance(instanceMatrix[3].xz, uHueco.xy) < uHueco.z) transformed *= 0.0;`);
-      // (con un poco de su propio verde como luz: con la luz malva del cielo, de lejos salían como motas negras)
-      // (y desde el 15 de noviembre de 2026, la copa con su grano: matas de hojas más claras y más hondas, cada árbol con las
-      // suyas, y arriba, donde da el sol, más clara; antes, un cono liso de un solo verde)
-      sh.fragmentShader = 'uniform float uFondo; varying vec3 vTp; varying float vSem;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-{ float hj = sin(vTp.x * 90.0 + vSem * 40.0) * sin(vTp.y * 70.0 - vSem * 17.0) * sin(vTp.z * 85.0 + vSem * 9.0);
-  diffuseColor.rgb *= (0.78 + 0.32 * smoothstep(-0.2, 0.6, hj)) * mix(0.82, 1.12, clamp(vTp.y / 0.24, 0.0, 1.0)); }
-diffuseColor.rgb = mix(diffuseColor.rgb, ${BRUMA_A} * 0.45, uFondo * 0.55);`)
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.3;'); };
-    m.customProgramCacheKey = () => crece ? 'mapa-arboles-fino2' : 'mapa-arboles2'; return m; };
-  // (desde el 20 de noviembre de 2026, sin estos arbolitos: el autor, «quitar las circunferencias tipo arbolito de las
-  // comarcas». Las bolas y los conos sueltos salían como puntos y círculos encima del relieve; el bosque ya lo pinta el
-  // propio terreno, con sus copas de luz y sombra (RELIEVE_FS, mapa3dSombreadores.js, «la frondosidad»), igual que en la
-  // isla. El código se queda, apagado, por si hiciera falta)
-  const ARBOLES_MAPA = false;
-  if (ARBOLES_MAPA) { let semilla = 7; const azar = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
-    const tx = BOSQ.w / BOSQ.nx, ty = BOSQ.h / BOSQ.ny, dens = BAJA ? 1.1 : 2.2, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Vector3(), col = new THREE.Color();
-    for (const c of C) {
-      const b = c.mesh.geometry.boundingBox, L = [];
-      const i0 = Math.max(0, Math.floor(((b.min.x / S + CX) - BOSQ.x0) / tx)), i1 = Math.min(BOSQ.nx - 1, Math.ceil(((b.max.x / S + CX) - BOSQ.x0) / tx));
-      const j0 = Math.max(0, Math.floor(((b.min.z / S + CY) - BOSQ.y0) / ty)), j1 = Math.min(BOSQ.ny - 1, Math.ceil(((b.max.z / S + CY) - BOSQ.y0) / ty));
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-        const k = bqD[j * BOSQ.nx + i] / 255; if (k < 0.35) continue;
-        for (let n = Math.floor(k * dens + azar()); n > 0; n--) {
-          const [X, Z] = W(BOSQ.x0 + (i + azar()) * tx, BOSQ.y0 + (j + azar()) * ty); if (!enPoligono(c.Pw, X, Z)) continue;
-          L.push([X, GROSOR + sobre(c, X, Z), Z, alto(X, Z) / EXA]);
-        }
-      }
-      if (!L.length) continue;
-      const fondo = { value: 0 }, m = arbolM(c, fondo, false); c.arbolFondo = fondo; c.arboles = [];
-      const Lc = [], Lh = []; for (const t of L) (conifera(t[3], azar()) ? Lc : Lh).push(t);
-      for (const [G, Ls, alt] of [[arbolG, Lc, true], [copaG, Lh, false]]) {
-        if (!Ls.length) continue;
-        const im = new THREE.InstancedMesh(G.clone(), m, Ls.length); im.raycast = () => {};
-        Ls.forEach(([X, y, Z], n) => {
-          const sc = 0.75 + azar() * 0.55;   // (en lo alto, pinos y abetos, más oscuros; abajo, robles y hayas, más claros)
-          im.setMatrixAt(n, m4.compose(e3.set(X, y, Z), q.identity(), new THREE.Vector3(sc, sc * (alt ? 1.15 : 0.95), sc)));
-          im.setColorAt(n, col.set(alt ? '#33603a' : '#5a8c40').offsetHSL((azar() - 0.5) * (alt ? 0.03 : 0.05), 0, (azar() - 0.5) * 0.12));
-        });
-        im.frustumCulled = false; c.mesh.add(im); arboles.push(im);
-        im.geometry.setAttribute('aFinoI', new THREE.InstancedBufferAttribute(new Float32Array(Ls.length), 1)); geos.push(im.geometry); c.arboles.push({ im, L: Ls });   // (cada comarca, lo suyo del relieve fino)
-      }
-    }
-  }
   // (cada comarca, con su copia de los materiales del agua: se apaga con ella cuando pasa al fondo)
   // (el ancho de los ríos, según la distancia: de lejos, bien visibles; de cerca, más o menos el de verdad)
   const ANCHO_RIO = { value: 1 }, RIO_ESC = { value: 1 };
@@ -787,7 +714,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, ${BRUMA_A} * 0.45, uFondo * 0.55);`)
   const ENC_ISLA = { pitch: 0.56, arriba: 0.05, lados: 0.12, abajo: 0.03 };   // (márgenes en partes de la imagen: sin nombres encima, arriba basta con poco)
   function encuadreIsla(c) {
     const I = c.isla, A = ampDe(c), P = A.amplia ? A.P : c.Pw, al = A.amplia ? A.alto : alto, n = P.length, salto = Math.max(1, Math.round(n / 64));
-    const E = { ...ENC_ISLA, ...(import.meta.env.DEV && window.__encIsla || {}) };
+    const E = ENC_ISLA;
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (const [x, z] of P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
     const X = (x0 + x1) / 2, Z = (z0 + z1) / 2, base = c.alzado + 0.9 + I.alto;
     // (el contorno, con la altura del relieve en cada punto, y una rejilla de dentro con sus montes; y la punta de la panza)
@@ -952,7 +879,6 @@ diffuseColor.rgb = mix(diffuseColor.rgb, ${BRUMA_A} * 0.45, uFondo * 0.55);`)
         // el nombre: las letras caen una tras otra en medio de la pantalla, mientras se abren las nubes; luego el brillo y el
         // lema; cuando Navarra se suelta, sube a lo alto, más pequeño (sin el lema), para dejarla ver en el aire; al
         // posarse, se va hacia arriba y se desvanece
-        const cine = ease(rampa(tI, 0, 0.5)) * (1 - ease(rampa(tI, 3.9, 4.6)));
         const arriba = ease(rampa(tI, 2.2, 2.9)), sale = ease(rampa(tI, 3.9, 4.5)), y0 = H * 0.3, y1 = Math.max(8, H * 0.03);
         letras.forEach((l, i) => { const p = rampa(tI, 0.35 + i * 0.07, 0.85 + i * 0.07), e = ease(p); l.style.opacity = Math.min(1, p * 1.8).toFixed(3); l.style.transform = `translateY(${((1 - e) * -0.5).toFixed(3)}em) scale(${(1 + (1 - e) * 1.8).toFixed(3)})`; });
         tit.style.setProperty('--brillo', rampa(tI, 1.3, 2.3).toFixed(3));
@@ -1288,7 +1214,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, ${BRUMA_A} * 0.45, uFondo * 0.55);`)
   // (lo exagerado del relieve a cada distancia de la cámara: el mismo cálculo que en cada imagen)
   // (desde noviembre de 2026, con el relieve fino en la comarca elegida, algo más alto a la distancia de una comarca: los
   // montes ya no salen en aguja; y su vista, algo más de lado, PITCH_C, para que se vean sus siluetas. Antes, 0,45 y 0,95)
-  const ROCA_BORDE = new THREE.Color('#a68d6e'), TIERRA_HUECO = new THREE.Color('#6b5641'), PITCH_C = 0.82, PITCH_ISLA = 0.42, ACERCA_SUBIDA = 0.72, PITCH_ALTA = 1.2, exaDe = (d) => d >= 4 ? 0.52 + 0.48 * Math.min(1, Math.max(0, (d - 8) / 32)) : 0.3 + 0.22 * Math.min(1, Math.max(0, (d - 1.5) / 2.5));
+  const ROCA_BORDE = new THREE.Color('#a68d6e'), TIERRA_HUECO = new THREE.Color('#6b5641'), PITCH_C = 0.82, PITCH_ISLA = 0.42, ACERCA_SUBIDA = 0.72, exaDe = (d) => d >= 4 ? 0.52 + 0.48 * Math.min(1, Math.max(0, (d - 8) / 32)) : 0.3 + 0.22 * Math.min(1, Math.max(0, (d - 1.5) / 2.5));
   const nearDe = (d) => Math.max(Math.min(0.5, d * 0.2), d * 0.1 - 1.5);
   // (lo que le falta a una vista para no tocar el relieve, con este ya a la exageración de esa distancia)
   const _cpH = new THREE.Vector3();
@@ -1670,49 +1596,10 @@ diffuseColor.rgb = mix(diffuseColor.rgb, ${BRUMA_A} * 0.45, uFondo * 0.55);`)
       while (finosHechos.length > (BAJA ? 4 : 6)) { const i = finosHechos.findIndex(o2 => o2 !== c && o2.mesh.geometry !== o2.gFino); if (i < 0) break; const o2 = finosHechos.splice(i, 1)[0]; o2.gFino.dispose(); o2.gFino = null; }
       return;   // (lo demás, en el paso siguiente: así ninguno se come más de un par de imágenes)
     }
-    // (los ríos y los árboles se pusieron sobre la rejilla gruesa: pasan a la altura de los datos y suben o bajan con el fino)
+    // (los ríos se pusieron sobre la rejilla gruesa: pasan a la altura de los datos y suben o bajan con el fino)
     if (c.rioG) { const p = c.rioG.attributes.position.array, a = c.rioG.attributes.aFino; for (let v = 0; v < a.count; v++) { const x = p[v * 3], z = p[v * 3 + 2]; a.array[v] = alto(x, z) - sobre(c, x, z) + dh(x, z); } a.needsUpdate = true; }
-    for (const { im, L } of c.arboles || []) { const a = im.geometry.attributes.aFinoI; L.forEach(([X, , Z], n) => { a.array[n] = alto(X, Z) - sobre(c, X, Z) + dh(X, Z); }); a.needsUpdate = true; }
-    // (el bosque denso: en la elegida, muchos más árboles donde hay bosque, sobre el relieve fino; salen con él)
-    // (desde el 16 de noviembre de 2026, sin bosque de polígonos en la isla: el autor, «desde el ángulo de la cámara por la que gira
-    // la isla, en la realidad no se verían árboles, se vería que hay frondosidad, pero no los árboles como silueta [...] No me
-    // gusta que sean polígonos rectos». La masa del bosque la pinta el terreno, con sus copas de luz y sombra (RELIEVE_FS,
-    // mapa3dSombreadores.js, «la frondosidad»). El código del bosque denso se queda, apagado, por si hiciera falta)
-    if (ARBOLES_ISLA && !c.bosqueFino) {
-      let sem = 11 + c.d * 997; const az = () => (sem = (sem * 16807) % 2147483647) / 2147483647;
-      const PU = T.filter(x => x.c === c || Math.hypot(x.X - c.mid.x, x.Z - c.mid.z) < 60), R2 = (2.4 * S) ** 2, cercaPueblo = (X, Z) => PU.some(x => (x.X - X) ** 2 + (x.Z - Z) ** 2 < R2);   // (sin árboles encima de los pueblos)
-      const PI = A.amplia ? A.P : c.Pw, b = A.amplia ? new THREE.Box3().setFromPoints(PI.map(([x, z]) => new THREE.Vector3(x, 0, z))) : c.gGrueso.boundingBox, tx = BOSQ.w / BOSQ.nx, ty = BOSQ.h / BOSQ.ny, dens = BAJA ? 7 : 14, L = [];
-      const i0 = Math.max(0, Math.floor(((b.min.x / S + CX) - BOSQ.x0) / tx)), i1 = Math.min(BOSQ.nx - 1, Math.ceil(((b.max.x / S + CX) - BOSQ.x0) / tx));
-      const j0 = Math.max(0, Math.floor(((b.min.z / S + CY) - BOSQ.y0) / ty)), j1 = Math.min(BOSQ.ny - 1, Math.ceil(((b.max.z / S + CY) - BOSQ.y0) / ty));
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-        // (también fuera de Navarra: la máscara sale del relieve, que ya llega alrededor. Y desde el 16 de noviembre de 2026,
-        // también fuera del bosque: árboles sueltos y en grupitos por toda la comarca, en los setos, las riberas y los bordes
-        // de los campos, menos en el sur seco y ninguno en lo más alto; del bosque a los campos se pasa poco a poco. El autor:
-        // «hay árboles en una parte, en otra parte no hay árboles, no queda orgánico [...] o pones árboles por todo, que tenga
-        // sentido, que se construyan a la vez»)
-        const k = bqD[j * BOSQ.nx + i] / 255, sx = BOSQ.x0 + (i + 0.5) * tx, sy = BOSQ.y0 + (j + 0.5) * ty, [Xc, Zc] = W(sx, sy), mt = alto(Xc, Zc) / EXA;
-        const suelto = 0.08 * suave(0.42, 0.8, ruidoV(sx * 0.09 + 3.1, sy * 0.09 + 8.7)) * (1 - 0.75 * suave(430, 560, sy)) * (1 - suave(1500, 1800, mt));
-        const dd = dens * Math.max(k >= 0.3 ? k * k : 0, suelto);
-        for (let n = Math.floor(dd + az()); n > 0; n--) { const [X, Z] = W(BOSQ.x0 + (i + az()) * tx, BOSQ.y0 + (j + az()) * ty); if (f(X, Z) > 0.05 && enPoligono(PI, X, Z) && !cercaPueblo(X, Z)) L.push([X, Z]); }
-      }
-      // (con el material de los árboles de siempre: salen todos a la vez, ya hechos, y sin un programa nuevo que compilar justo
-      // al despegarse la isla; antes crecían con el relieve fino y se compilaba su programa en ese momento)
-      const mF = L.length ? arbolM(c, c.arbolFondo || { value: 0 }, false) : null, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Vector3(), col = new THREE.Color();
-      // (como mucho TOPE_ARB árboles por comarca, quitando al azar, para que el reparto siga igual de natural: en el Pirineo
-      // salían 20.000, el doble de lo que cabe en el presupuesto del iPhone; y con la copa sencilla, de 20 triángulos, que de
-      // tan lejos no se distingue de la de 80)
-      while (L.length > TOPE_ARB) { const i = (az() * L.length) | 0; L[i] = L[L.length - 1]; L.pop(); }
-      const Lc = [], Lh = []; for (const t of L) (conifera(A.alto(t[0], t[1]) / EXA, az()) ? Lc : Lh).push(t);
-      c.bosqueFino = [];
-      for (const [G, Ls, hi] of [[arbolG, Lc, true], [copaBajaG, Lh, false]]) {
-        if (!Ls.length) continue;
-        const im = new THREE.InstancedMesh(G.clone(), mF, Ls.length), a = new Float32Array(Ls.length);
-        Ls.forEach(([X, Z], n) => { const sc = 0.55 + az() * 0.45;
-          im.setMatrixAt(n, m4.compose(e3.set(X, GROSOR + A.alto(X, Z), Z), q, new THREE.Vector3(sc, sc * (hi ? 1.2 : 0.95), sc))); a[n] = dh(X, Z);
-          im.setColorAt(n, col.set(hi ? '#2f5a36' : '#558a3e').offsetHSL((az() - 0.5) * (hi ? 0.04 : 0.06), 0, (az() - 0.5) * 0.12)); });
-        im.geometry.setAttribute('aFinoI', new THREE.InstancedBufferAttribute(a, 1)); im.raycast = () => {}; im.frustumCulled = false; im.visible = false; c.mesh.add(im); c.bosqueFino.push(im); geos.push(im.geometry);
-      }
-    }
+    // (sin bosque de polígonos en la isla ni en el mapa —el autor, noviembre de 2026: «No me gusta que sean polígonos rectos»—: la
+    // masa del bosque la pinta el terreno, con sus copas de luz y sombra; RELIEVE_FS, mapa3dSombreadores.js)
     for (const x of T) if (x.c === c) x.dh = dh(x.X, x.Z);
     for (const x of N) if (x.c === c) x.dh = dh(x.X, x.Z);
     for (const x of PK) if (x.c === c) x.dh = dh(x.X, x.Z);
@@ -1738,11 +1625,6 @@ diffuseColor.rgb = mix(diffuseColor.rgb, ${BRUMA_A} * 0.45, uFondo * 0.55);`)
       else c.fk.value += (want - c.fk.value) * (1 - Math.exp(-dt * (want ? 2.2 : 5)));
       if (!want && (c.fk.value < 0.004 || (c.gIsla && !up))) { if (c.fk.value < 0.004) c.fk.value = 0; if (c.mesh.geometry !== base) c.mesh.geometry = base; }
       if (!c.gFino && c.finoListo) c.finoListo = false;   // (soltada: se rehace si se vuelve a elegir)
-      // (con el bosque de la isla, los árboles de siempre de esa comarca se esconden: si no, salían dos tamaños a la vez)
-      // (y en el aire, tampoco los de siempre: la isla lleva solo la frondosidad pintada)
-      const enAire = (c.isla?.k || 0) > 0.002, finoOn = !!c.bosqueFino && !enAire && c.fk.value > 0.01;
-      if (c.bosqueFino) for (const im of c.bosqueFino) im.visible = finoOn;
-      for (const a of c.arboles || []) a.im.visible = !enAire && !finoOn;
     }
   }
 
@@ -2271,7 +2153,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, ${BRUMA_A} * 0.45, uFondo * 0.55);`)
     // (y aún menos en la maqueta de un pueblo, donde ya casi es la de verdad)
     const exa = exaDe(v.d);
     CERCA.value = Math.min(1, Math.max(0, (14 - v.d) / 8)); TEXK.value = Math.min(1, Math.max(0.9, (95 - v.d) / 45)); ANCHO_RIO.value = Math.min(1, Math.max(0.12, v.d / 40)); ANCHO_B.value = Math.max(0.004, v.d * 0.0026); FUERA.value = 0.82 + 0.18 * Math.min(1, Math.max(0, (v.d - 6) / 24)); RIO_ESC.value = Math.min(10, Math.max(1, 25 / v.d));
-    TIEMPO.value = t; aves.update(dt, t, v, !intro || intro.hecho); INVEXA.value = 1 / exa; TAM.value = Math.min(1, Math.max(0, (v.d - 4) / 18));   // (las texturas, ya algo en la vista de toda Navarra: los campos, el bosque y la roca; y las nubes, que pasan)
+    TIEMPO.value = t; aves.update(dt, t, v, !intro || intro.hecho);   // (las texturas, ya algo en la vista de toda Navarra: los campos, el bosque y la roca; y las nubes, que pasan)
     const velC = Math.min(1, 0.15 + v.d / 3);
     const islaArriba = sel ? Math.min(1, Math.max(0, ((byId.get(sel)?.isla?.k) || 0) - 0.05) / 0.5) : 0;   // (cuánto está en el aire la isla elegida)
     // (y las de alrededor no se hunden hasta que la isla se rompe: si no, la elegida quedaba con un escalón de pared parda)
@@ -2316,7 +2198,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, ${BRUMA_A} * 0.45, uFondo * 0.55);`)
         if (!ob && I.k < 0.002) { I.k = 0; I.v = 0; } vuela = I.alto * I.k + Math.sin(t * 0.8 + c.d * 5) * 0.14 * Math.min(1, I.k) * Math.min(1, Math.max(0, (v.d - 8) / 10)); }
       c.sy = Math.max(0.01, nace) * exa; c.py = (c.alzado + c.lift + vuela - 0.35 * c.fondo * (c.id === sel ? 1 : hundeK)) * nace + alza;
       naceF = Math.min(naceF, nace); if (c.id !== sel) fondoF = Math.max(fondoF, c.fondo);
-      c.mesh.scale.y = c.sy; c.mesh.position.y = c.py; c.linea.scale.y = c.sy; c.linea.position.y = c.py; if (c.arbolFondo) c.arbolFondo.value = c.fondo * (1 - 0.6 * cieloK);
+      c.mesh.scale.y = c.sy; c.mesh.position.y = c.py; c.linea.scale.y = c.sy; c.linea.position.y = c.py;
       // (con la tierra a medio salir, y acabado su vídeo si lo hay, la cámara arranca: pasa a la perspectiva de la órbita y
       // gira despacio alrededor de la isla (sigueDronIsla). Si el jugador ya ha movido la cámara, no. Con «reducir
       // movimiento», va a esa perspectiva y se queda)
@@ -2596,7 +2478,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, ${BRUMA_A} * 0.45, uFondo * 0.55);`)
     if (!vivo) return; vivo = false; aves.dispose(); cancelAnimationFrame(raf); io.disconnect(); clearTimeout(perdido); cv.removeEventListener('webglcontextlost', pierde); cv.removeEventListener('webglcontextrestored', vuelve); document.removeEventListener('visibilitychange', otraVez); CINE.classList.remove('m3-cine', 'm3-cine-fin', 'm3-cine-sale'); clearTimeout(salida); show?.quita();
     const hm = CINE.querySelector?.('.hub-main'); if (hm) for (const k of ['left', 'top', 'right', 'bottom']) hm.style[k] = '';
     removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('blur', sueltaTeclas);
-    quitaVideoIsla(false); for (const c of C) c.isla?.dispose(); for (const g of geos) g.dispose(); for (const m of mats) { m.map?.dispose(); m.alphaMap?.dispose(); m.dispose(); } sombra.dispose(); orto.dispose(); nada.dispose(); bqTex.dispose(); for (const a of arboles) a.dispose(); for (const e of det.values()) { if (e.tex) suelta(e.tex); if (e.orto) suelta(e.orto); } quitaMaqueta(); for (const e of [...nuc.values()]) quitaNucleo(e);
+    quitaVideoIsla(false); for (const c of C) c.isla?.dispose(); for (const g of geos) g.dispose(); for (const m of mats) { m.map?.dispose(); m.alphaMap?.dispose(); m.dispose(); } sombra.dispose(); orto.dispose(); nada.dispose(); bqTex.dispose(); for (const e of det.values()) { if (e.tex) suelta(e.tex); if (e.orto) suelta(e.orto); } quitaMaqueta(); for (const e of [...nuc.values()]) quitaNucleo(e);
     cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerup', onUp); cv.removeEventListener('pointercancel', onUp);
     if (cv.parentNode === host) cv.remove(); capa.remove(); pad.remove(); pad2.remove();
   }

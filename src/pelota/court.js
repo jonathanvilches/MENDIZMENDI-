@@ -3,7 +3,7 @@
 import { verdeDe } from '../ui/temaVerde.js';   // (el color que toca: en Herri Pilota, el verde de cada morado; ui/temaVerde.js)
 import { pintaMarcador } from './marcadorPared.js';
 import { COURT, CUATRO, mideCancha } from './rules.js';
-import { PILOTA } from '../web/pilota.js';
+import { PILOTA } from '../util/clave.js';
 import { TRINQ } from './physics.js';
 import { freeCanvasOnUpload } from '../util/freeCanvas.js';
 import { buildEntorno, entornoExtent } from './entorno.js';
@@ -80,7 +80,7 @@ export function weather(c, w, h, mH, mW, dry = false, juntas = true) {
 // marcas de pelotazos por toda la pared, no solo junto al frontis. Encima de lo que ya pinta weather; mW × mH, los metros
 // del lienzo; dry, bajo techo: sin lluvia, solo la pintura desigual y algo de los pelotazos; semilla, para que cada pared
 // salga distinta pero siempre igual)
-export function paredVivida(c, w, h, mW, mH, { dry = false, base = '#808080', semilla = 7, chorreo = 1 } = {}) {
+function paredVivida(c, w, h, mW, mH, { dry = false, base = '#808080', semilla = 7, chorreo = 1 } = {}) {
   let s0 = semilla * 9301 + 49297; const r = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
   const px = w / mW, py = h / mH, lum = rgb(base).reduce((a, v) => a + v, 0) / 765, k = dry ? 0.55 : 1;
   // (la pintura desigual: manchas grandes y suaves, unas más claras —donde da el sol— y otras más oscuras)
@@ -640,7 +640,7 @@ ${th.rayaArriba === false ? '' : `
     const PAL = th.rayasTxt || this.mitico?.rayas || {}, LADO = th.rayasLado || {};
     if (PO && PO.falta && !TRQ) for (const [z, word] of [[C.FALTA, 'FALTA'], [C.PASA, 'PASA']]) {   // (los de su foto: la bandera amarilla de Lakuntza, la flecha del López, el recuadro de Berrioplano…)
       const F = PO.falta, al = F.alto || 0.2, an = al * (F.tipo === 'texto' ? 2.6 : F.tipo === 'flecha' ? 3.1 : 2.8), col = F.color || th.numeros || th.line, LE = LETRAS[F.letra || PO.letra], lado = F.lado ?? -1;
-      const tex = canvasTex(T, 384, Math.round(384 * al / an), (c, w, h) => { c.clearRect(0, 0, w, h); const punta = F.tipo === 'flecha' ? h * 0.42 : 0, q = 3;
+      const tex = canvasTex(T, 384, Math.round(384 * al / an), (c, w, h) => { c.clearRect(0, 0, w, h); const punta = F.tipo === 'flecha' ? h * 0.42 : 0;
         if (F.tipo === 'placa') { c.fillStyle = col; c.fillRect(0, 0, w, h); }
         if (F.tipo === 'flecha') { c.fillStyle = col; c.beginPath(); if (lado < 0) { c.moveTo(0, 0); c.lineTo(w - punta, 0); c.lineTo(w, h / 2); c.lineTo(w - punta, h); c.lineTo(0, h); } else { c.moveTo(w, 0); c.lineTo(punta, 0); c.lineTo(0, h / 2); c.lineTo(punta, h); c.lineTo(w, h); } c.closePath(); c.fill(); }
         if (F.tipo === 'marco') { c.strokeStyle = col; c.lineWidth = h * 0.09; c.beginPath(); c.roundRect(h * 0.08, h * 0.08, w - h * 0.16, h * 0.84, h * 0.24); c.stroke(); }
@@ -1490,7 +1490,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
         barra(xl + 0.3, bajo, xR - 0.3, bajo, z, t, cer);   // (el tirante)
         if (madera) { barra(xm, bajo, xm, ym - 0.2, z, t, cer); for (const s of [-1, 1]) barra(xm, bajo + 0.3, xm + s * span * 0.22, H + R * 0.47, z, t * 0.8, cer); }   // (el pendolón y las tornapuntas)
         else { const n = 8; for (let i = 1; i < n; i++) { const x = xl + 0.3 + (xR - xl - 0.6) * i / n, yt = H - 0.1 + (ym - 0.12 - (H - 0.1)) * (1 - Math.abs(x - xm) / (xm - xl - 0.3)), xp = xl + 0.3 + (xR - xl - 0.6) * (i - 1) / n;
-          barra(x, bajo, x, yt, z, t * 0.7, cer); const ytp = H - 0.1 + (ym - 0.12 - (H - 0.1)) * (1 - Math.abs(xp - xm) / (xm - xl - 0.3)); barra(i <= n / 2 ? xp : x, i <= n / 2 ? bajo : yt, i <= n / 2 ? x : xp, i <= n / 2 ? yt : bajo, z, t * 0.55, cer); } }   // (la celosía)
+          barra(x, bajo, x, yt, z, t * 0.7, cer); barra(i <= n / 2 ? xp : x, i <= n / 2 ? bajo : yt, i <= n / 2 ? x : xp, i <= n / 2 ? yt : bajo, z, t * 0.55, cer); } }   // (la celosía)
       }
       for (const k of [0.25, 0.55, 0.85]) for (const [xa, xb] of [[xl, xm], [xR, xm]]) { const x = xa + (xb - xa) * k, y = H + R * k - 0.18; box(0.12, 0.18, zb - za, cer, x, y, (za + zb) / 2); }   // (las correas)
     } else if (A.techo === 'arco') {
@@ -1604,7 +1604,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     // a 0,42 y los pies de la primera fila atravesaban el murete negro (Marcilla, octubre de 2026)
     // (el asiento, a 28 cm del escalón y no a 45: a la medida del público, de 1,24 m; con el de 45 se hundían en él 17 cm;
     // el autor, 19 de noviembre de 2026. El respaldo y la pata bajan con él)
-    const ASIENTO = 0.28, BA = ASIENTO - 0.45;
+    const ASIENTO = 0.28;
     const seats = []; this.standSpots = this.standSpots && TQ ? this.standSpots : [];
     if (SG) for (let k = 0; k < Math.min(3, FILAS); k++) for (let z = z0 + (k % 2) * 0.31; z < z1; z += 0.62) this.standSpots.push([xs + 0.55 + k * 0.66 + (Math.random() - 0.5) * 0.16, 0, z + (Math.random() - 0.5) * 0.14, -Math.PI / 2]);
     if (!TQ && !SG) for (let i = 0; i < FILAS; i++) for (let z = z0 + 0.35; z < z1 - 0.2; z += 0.52) {
@@ -2012,7 +2012,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     // de ella, y por debajo de la cancha se veía el cielo, una franja celeste en la esquina —20 dic 2026; el autor: «muchísimos errores
     // cuando jugamos a pelota en el trinquete… hay que revisar todo esto a fondo»—. Un pasillo del gris del suelo, algo más oscuro,
     // apenas por debajo de la cancha para que no la pise, y su pared del fondo hasta el balcón)
-    if (!MOD && !globalThis.__trqSueloViejo) {
+    if (!MOD) {
       const gris = M({ color: '#56585c', roughness: 0.95 }), fuera = new T.Mesh(new T.PlaneGeometry(14, EXT + 1), gris);
       fuera.rotation.x = -Math.PI / 2; fuera.position.set(W / 2 + 7.02, -0.01, EXT / 2); fuera.receiveShadow = true; fuera.name = 'trinquete-fuera'; g.add(fuera);
       // (y el pasillo, cerrado: la cámara del saque, fuera de la pared a 1,4 m, mira casi a lo largo de él hacia el frontis, y por delante,
@@ -2480,8 +2480,8 @@ ${GLSL_RAYAS}`)
 // píxeles y medio de ancho, con el borde fundido en píxel y medio (18 de noviembre de 2026: con algo más de un píxel, al
 // moverse la cámara la raya saltaba de un píxel al de al lado y el autor la veía vibrar y parpadear). Todas, de 10 cm (RAYA.ancho, la mitad).
 /** De qué color se pinta una raya en un suelo: del suyo, pero sin que destaque más que la pelota —el contraste con el suelo, RAYA.max como mucho— y sin que se pierda (RAYA.min) */
-export const RAYA = { min: 1.3, max: 1.6, ancho: 0.05 };
-export function colorRaya(T, raya, suelo) {
+const RAYA = { min: 1.3, max: 1.6, ancho: 0.05 };
+function colorRaya(T, raya, suelo) {
   const s = new T.Color(suelo), r = new T.Color(raya), lum = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, con = (c) => { const a = lum(c), b = lum(s); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
   // (la raya que casi no se distingue de su suelo se aclara o, si el suelo ya es claro, se oscurece)
   if (con(r) < RAYA.min) r.set(lum(s) < 0.4 ? '#ffffff' : '#000000');

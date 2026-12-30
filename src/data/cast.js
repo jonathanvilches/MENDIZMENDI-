@@ -52,9 +52,6 @@ export const CAST_ALL = [
     ability: 'Buen golpe: en el frontón le cuesta menos llegar a la pelota', stats: [85, 85, 85, 65, 60], color: '#2a5aa8',
     look: { height: 1.6, skin: '#e2b08a', hair: '#1d1d24', hairStyle: 'ponytail', shirt: '#2a6ac8', pants: '#f7f3ea', shoes: '#f0e8d4', face: 'smile', female: true } },
 ];
-// avatares elegibles: los personajes propios de Meshy y las chicas, en pareja (el sanferminero y la sanferminera, el pastor,
-// el futbolista y la futbolista, el pelotari y la pelotari)
-const ORDEN = ['sanfermin', 'leire', 'pastor', 'osasuna', 'nahia', 'pelotari', 'nerea'];
 // (ahora solo el explorador y la exploradora: el resto del reparto sigue aquí para sus fichas y para cuando el juego viste al jugador de
 // pelotari, futbolista o sanferminero, pero ya no se elige)
 export const CAST = CAST_ALL.filter(c => c.solo);

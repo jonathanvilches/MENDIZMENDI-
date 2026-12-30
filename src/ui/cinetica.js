@@ -5,7 +5,6 @@
 // pantalla de carga caen desde arriba. Solo transform y opacity (ui/cinetica.css). El texto se lee igual: el elemento
 // guarda su texto en aria-label y las letras van ocultas a los lectores de pantalla. Cada palabra va en su caja, para
 // que las líneas se partan por las palabras y nunca por la mitad. Con «reducir movimiento», nada.
-import './cinetica.css';
 import { reducido } from './motion.js';
 import { tr } from '../i18n.js';
 

@@ -2,15 +2,14 @@
 // final y las fotos, todo sacado del campeonato que acabas de jugar (game/torneo.js). El autor, 22 dic 2026: «Y pone X jugador, campeón
 // del Manomanista, del Parejas, del Cuatro y Medio, lo que sea. Y sale esa imagen recibiendo la txapela».
 import { KINDS } from './torneo.js';
-import { caraDe, colorNuevo, estiloElegido, hayNuevos } from '../pelota/estiloPelotari.js';
+import { caraDe, colorNuevo } from '../pelota/estiloPelotari.js';
 import { isEU, tr } from '../i18n.js';
 import { CON_FOTO, fotoCampeon } from './campeonFotos.js';
 
 const claveDe = (nombre, tuyo) => (/^pelotari_nuevo/.test(caraDe(nombre, tuyo)) ? caraDe(nombre, tuyo).replace(/^pelotari_nuevo_?/, '') || 'nuevo' : '');
 /** Qué fotos llevan los campeones: la tuya y, por parejas, también la de tu compañero, que nunca es la misma (el autor: «cuidado con el
  *  parejas, que se repite el jugador y está mal»). Vacío si alguna falta */
-export function clavesDe(nombres, color) {
-  if (!hayNuevos() || estiloElegido() !== 'nuevo') return [];
+function clavesDe(nombres, color) {
   const K = nombres.map((n, i) => claveDe(n, i === 0)), dos = K.length > 1;
   if (dos && K[1] === K[0]) { const chica = /^chica/.test(K[0]); K[1] = CON_FOTO.find(k => k !== K[0] && /^chica/.test(k) === chica) || ''; }
   return K.every(k => fotoCampeon(dos ? 'par' : 'solo', k, color)) ? K : [];

@@ -86,17 +86,17 @@
    Tres listas: las tarjetas y los bloques (8 px), los paneles y las ventanas (10 px) y los rótulos pequeños, campos y
    chips (6 px). Una caja nueva entra en la lista que le toca. Ojo: las listas llevan #id, y eso les da más peso que a
    una regla suelta con clases. */
-:root :is(.m3-mision, .m3-tot, .m3-ayuda, .m3-col, .hub-menu-btn, .sp-bar, .gt-marco, .mc-c, .pst, .cult, .cm-ng, .cm-uno, .fh-ms li, .fh-vis li, .lg-pn, .lg-next, .eq-tile, .eq-team, #mapbox .mapcard, #tl, .pbody, .qitem, .card .f, .card .b, #mapbox, .con-mq .mq, .gitem, .shop-star, .menu label, .pfx-pl, .pel-court, .shop-item, .mq-i, .sg, .lg-how, .fooditem, .fb-ck, .pel-rv:not(.pel-vs), .pfx-shots li, .mlist li, .mrow .mi, .hsteps li, .chapter, .pel-card .pel-ctrl, .pel-card .pel-fact),
-:root :is(.panel, .m3-chip, .m3-ft, .pk-hero, .chero, .sheet-in, .csel2, .lg-card, .tq-how, .screen .paper, .frs-in, .shop-room, .mg-card, .pel-card, .fb-card, .pfx-card, #reward .card2, #dialog),
+:root :is(.m3-mision, .m3-tot, .m3-ayuda, .m3-col, .hub-menu-btn, .gt-marco, .mc-c, .pst, .cult, .cm-ng, .cm-uno, .fh-ms li, .fh-vis li, .lg-pn, .lg-next, .eq-tile, .eq-team, #mapbox .mapcard, #tl, .pbody, .qitem, .card .f, .card .b, #mapbox, .con-mq .mq, .gitem, .shop-star, .menu label, .pfx-pl, .pel-court, .shop-item, .mq-i, .sg, .lg-how, .fooditem, .fb-ck, .pel-rv:not(.pel-vs), .pfx-shots li, .pel-card .pel-ctrl, .pel-card .pel-fact),
+:root :is(.panel, .m3-chip, .m3-ft, .pk-hero, .chero, .sheet-in, .csel2, .lg-card, .tq-how, .screen .paper, .shop-room, .mg-card, .pel-card, .fb-card, .pfx-card, #reward .card2, #dialog),
 :root :is(.ci-ovr, .ft-ms, .abil, .abil .aic, .crole, .fl-ind, .lead-chip, .ar-count, .nprog > span, .vm-btn, .nchip, .tq-m, .pc-count, .pc-tabs button, .lg-ovr, .ix-shots, .ix-tabs, .ix-tag, .mapscr .paper > header h2, .mapscr .legend, .pel-top, .pel-golpe, .pel-q small, .pfx-av, .fb-score, .fr-chip, .pvs-comp, .pvs-venue, .pvs-lineb, .pvs-tags span, .pvs-ovr, .pvs-who, #lane #toast, #clock, .qitem .qi, .seg, .shop-exit, .shop-bubble, .shop-purse, .shop-card nav, #dialog .choices button, .pel-levels button, .pel-chip, .csel2 .cstrip button img, .rw, .fb-say, .fb-tip, .fb-fouls, .fb-ctabs button, .pads4 button, .pfx-tabs button, .pel-tour, .pel-tour button, .pel-tip, input:is([type="text"], [type="search"], [type="email"], [type="number"], :not([type])), select, textarea) { clip-path: none !important; border-image: none !important; border-radius: var(--neon-r) !important; }
-:root :is(.panel, .m3-chip, .m3-ft, .pk-hero, .chero, .sheet-in, .csel2, .lg-card, .tq-how, .screen .paper, .frs-in, .shop-room, .mg-card, .pel-card, .fb-card, .pfx-card, #reward .card2, #dialog) { border-radius: var(--neon-rp) !important; }
+:root :is(.panel, .m3-chip, .m3-ft, .pk-hero, .chero, .sheet-in, .csel2, .lg-card, .tq-how, .screen .paper, .shop-room, .mg-card, .pel-card, .fb-card, .pfx-card, #reward .card2, #dialog) { border-radius: var(--neon-rp) !important; }
 :root :is(.ci-ovr, .ft-ms, .abil, .abil .aic, .crole, .fl-ind, .lead-chip, .ar-count, .nprog > span, .vm-btn, .nchip, .tq-m, .pc-count, .pc-tabs button, .lg-ovr, .ix-shots, .ix-tabs, .ix-tag, .mapscr .paper > header h2, .mapscr .legend, .pel-top, .pel-golpe, .pel-q small, .pfx-av, .fb-score, .fr-chip, .pvs-comp, .pvs-venue, .pvs-lineb, .pvs-tags span, .pvs-ovr, .pvs-who, #lane #toast, #clock, .qitem .qi, .seg, .shop-exit, .shop-bubble, .shop-purse, .shop-card nav, #dialog .choices button, .pel-levels button, .pel-chip, .csel2 .cstrip button img, .rw, .fb-say, .fb-tip, .fb-fouls, .fb-ctabs button, .pads4 button, .pfx-tabs button, .pel-tour, .pel-tour button, .pel-tip, input:is([type="text"], [type="search"], [type="email"], [type="number"], :not([type])), select, textarea) { border-radius: var(--neon-rs) !important; }
 
 /* ---------- lo que flota sobre el juego (paneles, ventanas, marcador, HUD) y las cartas que se eligen: sin filo ----------
    Se separan con su relleno y una sombra oscura. Lo elegido se rellena con un velo rosa (una sombra por dentro que cubre
    toda la caja: no cambia el fondo de cada una); con el teclado, el contorno blanco de siempre. */
-:root :is(.screen .paper, .lg-card:not(.c3-pant, .pt-pant, .pt-libre), .pel-card, .fb-card, .pfx-card, #reward .card2, .csel2, .sheet-in, .frs-in, .shop-room, .mg-card, #dialog, .tq-how, .m3-mision, .m3-tot, .m3-ayuda, .m3-col, .hub-menu-btn, #tl, #lane #toast, .pel-top, .fb-score, .pel-tip, .pel-tour, .fb-tip, .m3-chip, .gt-marco, .mc-c, .eq-tile, .eq-team, .pst) { outline: 0 !important; box-shadow: var(--sombra-caja) !important; }
-:root :is(.screen .paper, .lg-card:not(.c3-pant, .pt-pant, .pt-libre), .pel-card, .fb-card, .pfx-card, #reward .card2, .csel2, .sheet-in, .frs-in, .shop-room, .mg-card, #dialog, .tq-how) { box-shadow: var(--sombra-panel) !important; }
+:root :is(.screen .paper, .lg-card:not(.c3-pant, .pt-pant, .pt-libre), .pel-card, .fb-card, .pfx-card, #reward .card2, .csel2, .sheet-in, .shop-room, .mg-card, #dialog, .tq-how, .m3-mision, .m3-tot, .m3-ayuda, .m3-col, .hub-menu-btn, #tl, #lane #toast, .pel-top, .fb-score, .pel-tip, .pel-tour, .fb-tip, .m3-chip, .gt-marco, .mc-c, .eq-tile, .eq-team, .pst) { outline: 0 !important; box-shadow: var(--sombra-caja) !important; }
+:root :is(.screen .paper, .lg-card:not(.c3-pant, .pt-pant, .pt-libre), .pel-card, .fb-card, .pfx-card, #reward .card2, .csel2, .sheet-in, .shop-room, .mg-card, #dialog, .tq-how) { box-shadow: var(--sombra-panel) !important; }
 /* (las pantallas de juego, a pantalla entera y sin marco de ventana, tampoco llevan su sombra: src/ui/pantalla.js) */
 :root :is(.m3-mision, .m3-tot, .m3-ayuda, .m3-col, .hub-menu-btn, #tl, #lane #toast, .pel-score, .fb-score, .pel-tour, .fb-tip, .m3-chip, .gt-marco, .mc-c, .eq-tile, .eq-team, .pst):is(.on, .sel, .me, .go:not(.m3-chip), [aria-selected="true"], [aria-current="true"]) { box-shadow: inset 0 0 0 999px rgba(255, 122, 200, .16), var(--sombra-caja) !important; }
 /* (sin el nombre del golpe ni el consejo del partido: ahí «.on» no es «elegido», es «se ve», y les ponía un rectángulo rosa detrás de la franja. 28 dic 2026) */
@@ -110,7 +110,6 @@
 :root #lane #toast { box-shadow: inset 3px 0 0 #ff7ac8, var(--sombra-caja) !important; }
 /* (el reloj del pueblo, sin su borde blanco: un rótulo como los demás) */
 :root #clock { border-color: transparent !important; }
-:root .sp-cover { border-radius: var(--neon-r) !important; }
 
 /* ---------- los botones: sin filo ni borde, en todo el juego ----------
    Ningún botón lleva borde, contorno ni anillo (con alto contraste sí: ahí el borde claro es lo que se ve, sobre el mismo
@@ -118,11 +117,11 @@
    es el de ui/sport.css (el degradado --cta). Los secundarios, con relleno liso; lo elegido, relleno más vivo. */
 body:not(.alto-contraste) :is(button, [role=button], [role=tab], [role=switch], [role=radio], [role=option], summary, a.btn, .btn, .back):not(.gx-card) { border-color: transparent !important; }
 /* (los secundarios: el mismo relleno liso en todas las pantallas, y un poco más claro al pasar por encima) */
-body :is(.btn:not(.primary, .exit), .fb-alt, .pel-go.alt, .lg-btn:not(.go), .pel-levels button, .pel-mseg button, .pel-tour button:not(.go), .pfx-tabs button, .pfx-x, .pz-x, .pz-op, .fb-ctabs button, .pc-tabs button, .tq-vista button, .ix-tabs button, .ix-shots button) {
+body :is(.btn:not(.primary, .exit), .fb-alt, .pel-go.alt, .lg-btn:not(.go), .pel-levels button, .pel-mseg button, .pel-tour button:not(.go), .pfx-tabs button, .pfx-x, .pz-x, .fb-ctabs button, .pc-tabs button, .tq-vista button, .ix-tabs button, .ix-shots button) {
   background: var(--btn-2) !important; box-shadow: none !important; }
-@media (hover: hover) { body :is(.btn:not(.primary, .exit), .fb-alt, .pel-go.alt, .lg-btn:not(.go), .pel-levels button, .pel-mseg button, .pel-tour button:not(.go), .pfx-tabs button, .pfx-x, .pz-x, .pz-op, .fb-ctabs button, .pc-tabs button, .tq-vista button, .ix-tabs button, .ix-shots button):hover { background: var(--btn-2h) !important; } }
+@media (hover: hover) { body :is(.btn:not(.primary, .exit), .fb-alt, .pel-go.alt, .lg-btn:not(.go), .pel-levels button, .pel-mseg button, .pel-tour button:not(.go), .pfx-tabs button, .pfx-x, .pz-x, .fb-ctabs button, .pc-tabs button, .tq-vista button, .ix-tabs button, .ix-shots button):hover { background: var(--btn-2h) !important; } }
 /* (lo elegido: relleno, no contorno; el mismo en niveles, pestañas, vistas y opciones) */
-body :is(.pel-levels button, .pel-mseg button, .pel-otabs button, .pfx-tabs button, .pz-op, .fb-ctabs button, .pc-tabs button, .tq-vista button, .ix-tabs button, .ix-shots button, .mq-tabs button):is([aria-pressed=true], [aria-selected=true], [aria-checked=true], .on) {
+body :is(.pel-levels button, .pel-mseg button, .pel-otabs button, .pfx-tabs button, .fb-ctabs button, .pc-tabs button, .tq-vista button, .ix-tabs button, .ix-shots button, .mq-tabs button):is([aria-pressed=true], [aria-selected=true], [aria-checked=true], .on) {
   background: var(--btn-on) !important; color: #fff !important; box-shadow: none !important; }
 /* ---------- lo que sigues, lo conseguido y lo de cada comarca: con relleno, no con un borde de color ----------
    (la misión que sigues en el cuaderno y su icono iban con un borde rosa; los datos conseguidos de la ficha del pueblo,
@@ -148,11 +147,11 @@ body :is(.pel-levels button, .pel-mseg button, .pel-otabs button, .pfx-tabs butt
    con relleno. Siguen con su luz: las cartas de jugador, los textos grandes (VS, Gran final) y las señales del mapa y
    del catalejo, que no son recuadros. La vigila tools/auditoria-medida.mjs («neon») */
 :root { --sombra-boton: 0 6px 16px rgba(4, 1, 12, .38), inset 0 1px 0 rgba(255, 255, 255, .28); }
-:root :is(.btn.primary, .gx-go, .mm-go, .ex-go, #hub.juego .m3d .ft-go, .qitem .qgo, .fb-go, .pel-go:not(.alt), .lg-btn.go, .ih-play, #bino .bact.ready, .cs-arrow) { box-shadow: var(--sombra-boton) !important; }
-@media (hover: hover) { :root :is(.btn.primary, .gx-go, .mm-go, .ex-go, #hub.juego .m3d .ft-go, .qitem .qgo, .fb-go, .pel-go:not(.alt), .lg-btn.go, .ih-play, #bino .bact.ready, .cs-arrow):hover { box-shadow: 0 10px 22px rgba(4, 1, 12, .45), inset 0 1px 0 rgba(255, 255, 255, .32) !important; } }
+:root :is(.btn.primary, .gx-go, .mm-go, .ex-go, #hub.juego .m3d .ft-go, .qitem .qgo, .fb-go, .pel-go:not(.alt), .lg-btn.go, #bino .bact.ready, .cs-arrow) { box-shadow: var(--sombra-boton) !important; }
+@media (hover: hover) { :root :is(.btn.primary, .gx-go, .mm-go, .ex-go, #hub.juego .m3d .ft-go, .qitem .qgo, .fb-go, .pel-go:not(.alt), .lg-btn.go, #bino .bact.ready, .cs-arrow):hover { box-shadow: 0 10px 22px rgba(4, 1, 12, .45), inset 0 1px 0 rgba(255, 255, 255, .32) !important; } }
 /* (el botón grande de actuar del pueblo: redondo y plano como los otros dos, sin canto de abajo ni el anillo rosa que latía) */
 :root .cbtn.big { box-shadow: 0 0 10px rgba(4, 1, 12, .28) !important; animation: none !important; }
-:root :is(.tq-vista button[aria-pressed=true], .tq-pueblos button.on, .seg button.on, .shop-card nav button.on, .fr-chip.on, .ix-shots button[aria-pressed=true], .ix-tabs button[aria-selected=true], .pel-racha, .dash-tag, #loading .ld-av) { box-shadow: 0 4px 12px rgba(4, 1, 12, .35) !important; }
+:root :is(.tq-vista button[aria-pressed=true], .seg button.on, .shop-card nav button.on, .fr-chip.on, .ix-shots button[aria-pressed=true], .ix-tabs button[aria-selected=true], .pel-racha, #loading .ld-av) { box-shadow: 0 4px 12px rgba(4, 1, 12, .35) !important; }
 :root :is(#loading .bar i, .pfx-bar u.on, .sbar i, .ix-dots i.on) { box-shadow: none !important; }
 :root :is(.fb-card, .pel-card, .lg-card, .pfx-card, .mg-card, .shop-room, .screen .paper)::before, :root .csel2::after { box-shadow: none !important; }
 :root .m3-tot > .m3-aro { filter: none !important; }

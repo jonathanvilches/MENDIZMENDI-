@@ -1,13 +1,13 @@
 // Frontón de los pueblos y partido de pelota a mano con el motor común de src/pelota.
 // Aquí solo se adapta el motor al juego: dónde va el frontón, colisiones, personajes, cámara e interfaz.
-import { arqDe, ARQ_LOOK, MODELOS, lookPueblo, arqXPueblo } from '../data/frontonArq.js';
+import { arqDe, MODELOS, lookPueblo, arqXPueblo } from '../data/frontonArq.js';
 import { LUGAR, CAMPO } from '../data/frontonLugar.js';
 import { ENTORNO } from '../data/frontonEntorno.js';
 import * as THREE from 'three';
 import { giraMuelle } from '../util/math.js';
 import { relojPartido } from '../world/sky.js';
-import { armSwing, GlbRig, loadMeshy, hasMeshy, loadedMeshy, nitido, avatarIsGirl, meshyBust, BOTILLEROS_NUEVOS, sueltaModelos, sombrasPies, repasaSombras } from '../actors/glbChar.js';
-import { sillasDe, MIRA_SENTADO, ASIENTO_Y, DESC, BOTILLEROS, botilleroDe } from '../pelota/botillero.js';
+import { armSwing, GlbRig, loadMeshy, hasMeshy, loadedMeshy, nitido, avatarIsGirl, sueltaModelos, sombrasPies, repasaSombras } from '../actors/glbChar.js';
+import { sillasDe, MIRA_SENTADO, ASIENTO_Y, BOTILLEROS, botilleroDe } from '../pelota/botillero.js';
 import { figure, nFigs } from '../actors/crowdSprites.js';
 import { sharpMap } from '../engine/charLight.js';
 import { retratoBotillero } from '../pelota/botilleroRetrato.js';
@@ -55,13 +55,13 @@ import { avatarPortrait } from '../ui/portraits.js';
 import { meetPelotari } from './pelotaris.js';
 // las figuras de la pantalla VS (nuestros pelotaris en 3D, en pleno golpe: tools/meshy-retratos.mjs con CLIP=Hit T=0.2)
 import { pelotariFig, RIVALES, pelotariHair, pelotariGirl, nombreTuyo, PLANTILLA } from '../ui/pelotariFig.js';   // (las mismas figuras que las cartas: así no van dos veces en el archivo único)
-import { crowdBuffers, PUBLICO } from '../crowdAudio.js';
 import { pelotaLigera } from '../util/diag.js';
 import { lodPersonajes } from '../actors/lodPersonaje.js';
 import { COLOR_BOLA } from '../pelota/bola.js';
-import { quitaDorsal } from '../pelota/dorsal.js';
-import { modeloNuevo, estiloElegido, caraDe, colorNuevo, modeloDeAspecto } from '../pelota/estiloPelotari.js';
+import { modeloNuevo, caraDe, colorNuevo, modeloDeAspecto } from '../pelota/estiloPelotari.js';
 import { aspectoDe, aspectoTuyo, aspectoLibre } from '../pelota/aspectos.js';
+import { ponEstilo } from '../ui/estilo.js';
+import { PILOTA } from '../util/clave.js';
 // un pelotari rival o compañero (el azul, pelotari; el colorado, pelotari_rojo) con el pelo de su figura (el rubio Mikel,
 // la pelirroja Leire…); las chicas, con su cuerpo de chica (chicas.js: la pelotari, con la camiseta teñida de colorado
 // en el lado rojo)
@@ -72,10 +72,6 @@ const COLORADO = '#c8222a';
 const corre = (r) => { if (r?.char?.opt) r.char.opt.runAt = 1.85; return r; };
 // (los ids de los aspectos que ya están en la cancha en este partido: dos pelotaris no salen iguales; pelota/aspectos.js)
 let enCancha = new Set();
-// (el público de la grada: un 9 % más bajo que antes, 1,24 en vez de 1,36. En metros ya medía como el pelotari, pero la
-// grada queda mucho más cerca de la cámara que la cancha y en el móvil salía el doble de grande que él; el autor, 18 de
-// noviembre de 2026: «mira bien si los personajes del público tienen el mismo tamaño que el pelotari»)
-const ALTO_AFICION = 1.24;
 async function rigPelotari(model, name, girl = pelotariGirl(name), hair = pelotariHair(name), aspecto = null, tuyo = false, suyo = null) {
   // (con los pelotaris nuevos elegidos en Ajustes, el nuevo de su camiseta: chico o chica, con su cara y su pelo;
   // pelota/estiloPelotari.js. Si falla o aún no está, el de siempre)
@@ -107,25 +103,18 @@ const ALTO_JUEZ = 1.812;
 // los pelotaris —1,81 con el pelo—, y la jueza, 1,68. El autor: «Las composiciones corporales de los seres humanos deben ser iguales
 // entre unos y otros. La única diferencia que hay es si es hombre o mujer…»; investigacion/gente-fronton/LEEME.md)
 const ALTO_JUECES = { juez_pilota: 1.799, jueza_pilota: 1.787 };
-// (solo en Herri Pilota, con los pelotaris nuevos; en Herriz Herri, con los de estilo explorador, los jueces de siempre)
-const PILOTA_APP = typeof window !== 'undefined' && (!!window.__PILOTA__ || new URLSearchParams(location.search).get('app') === 'pilota');
-// (en Herri Pilota, el público nuevo —ocho vecinos enteros de Meshy, crowdSprites.js, aficionPilota— a su altura de verdad: 1,5 es la escala 1;
-// cada uno, a la de su tipo de cuerpo, glbChar.js MESHY_H)
-const SET_PUBLICO = PILOTA_APP ? 'aficionPilota' : 'aficion', ALTO_PUBLICO = PILOTA_APP ? 1.5 : ALTO_AFICION;
+// (el público —vecinos enteros de Meshy, crowdSprites.js, aficionPilota— a su altura de verdad: 1,5 es la escala 1; cada uno, a la de su tipo de cuerpo, glbChar.js MESHY_H)
+const SET_PUBLICO = 'aficionPilota', ALTO_PUBLICO = 1.5;
 // (13 dic 2026: en Herri Pilota, el juez y la jueza con el cuerpo de los pelotaris —glbChar.js, NUEVOS_COMO_RIZOS—: andan y miden como ellos.
 // El autor, de los de Meshy: «andan como a trompicones. No me gustan, no los quiero». Aquellos, juez_nuevo y jueza_nueva, ya no están.
 // Desde la noche del 13 dic vuelven, como juez_pilota y jueza_pilota, con los movimientos de los pelotaris: glbChar.js)
-const JUECES = PILOTA_APP ? ['jueza_pilota', 'juez_pilota'] : ['juez_mujer', 'juez_hombre'];
+const JUECES = ['jueza_pilota', 'juez_pilota'];
 function makeJueces(G, C) {
   const g = C.group; g.updateMatrixWorld(true);
   const yaw = new THREE.Euler().setFromQuaternion(g.getWorldQuaternion(new THREE.Quaternion()), 'YXZ').y, x = COURT.W / 2 + (C.contra || 2.6) * 0.62;
   return [COURT.FALTA, COURT.PASA].map((z, i) => {
     const w = g.localToWorld(new THREE.Vector3(x, 0, z));
     const a = new Actor({ id: 'juez' + i, name: 'Juez', x: w.x, z: w.z, y: w.y, heading: Math.atan2(-Math.cos(yaw), Math.sin(yaw)), ghost: true, wander: 0,
-      // (meshy: el juez o la jueza del estilo de los pelotaris de siempre, ya con su uniforme: polo verde y pantalón oscuro,
-      // como los jueces de los frontones de verdad, por una foto que mandó el autor el 18 de noviembre de 2026; antes iban
-      // de negro. Si aún no están cargados,
-      // el juez de antes: actors/npcGlb.js, meshyFor)
       // (A LA ESCALA DE LOS PELOTARIS —el autor, 10 dic 2026: «los pelotaris son más grandes que los jueces… Todos tienen que tener el mismo
       // tamaño, la misma perspectiva y la misma escala»—: los tres, de la altura del pelotari nuevo, meshyHeight('pelotari_nuevo'), 1,812 con
       // el pelo; antes, 1,76 y 1,70, y en la cancha se veían un palmo más bajos)
@@ -151,7 +140,7 @@ function makeJueces(G, C) {
 //    ve levantarse ni sentarse, como a los pelotaris.
 // Lo que te dice sale en la ventana de charla de los vecinos (onEvent 'botillero', que se abre cuando ya ha llegado:
 // userData.llegado) y, si pierdes varios tantos seguidos, en su burbuja ('botilleroDice')
-export const botilleroTuyo = () => botilleroDe(profile().botillero);
+const botilleroTuyo = () => botilleroDe(profile().botillero);
 const PASO_BOT = 1.2, GIRO_BOT = 2.0, GIRO_BOT_QUIETO = 1.5;   // (a qué paso anda, m/s, y cuánto gira como mucho, rad/s: andando y en el sitio)
 // (ANDAR Y GIRAR CON LÓGICA —16 dic 2026; el autor: «Todos los movimientos tienen que ser orgánicos y que tengan una lógica. No giros que
 // resbalen»—: el botillero giraba a 3,6 rad/s fijos, 206° por segundo, de golpe, y echaba a andar hacia su sitio aunque mirara a otro lado,
@@ -159,49 +148,6 @@ const PASO_BOT = 1.2, GIRO_BOT = 2.0, GIRO_BOT_QUIETO = 1.5;   // (a qué paso a
 // con sus pies dando los pasos del giro, glbChar.js _anclaPies— y anda solo hacia donde mira: lo que no mira, no avanza. Y llega frenando,
 // hasta 0,3 m/s en el último palmo, no a 0,45 de golpe)
 const pasoBot = (d, err) => Math.min(PASO_BOT, Math.max(0.3, d * 1.8)) * Math.max(0, Math.cos(err)) ** 2;
-// (sentado: la malla de su figura de la grada en su postura de reposo, a su tamaño de verdad, cocinada para un asiento de
-// la altura de estas sillas. Los pies, en el suelo; la espalda, centímetro y medio delante del respaldo, medida en su malla)
-async function sentadoBotillero(persona) {
-  let f = -1; for (let i = 0; i < nFigs('aficion'); i++) if (figure('aficion', i).meshy === persona) { f = i; break; }
-  if (f < 0) return null; const P = await posturasRetrato('aficion', ASIENTO_Y, f);   // (solo la suya)
-  const q = P?.[f]?.[0]; if (!q?.geometry || !q.map) return null;
-  const geo = q.geometry, A = geo.attributes.position; let suelo = Infinity, espalda = Infinity;
-  for (let i = 0; i < A.count; i++) { const y = A.getY(i); if (y < suelo) suelo = y; }
-  for (let i = 0; i < A.count; i++) { const y = A.getY(i) - suelo; if (y > ASIENTO_Y + 0.19 && y < ASIENTO_Y + 0.39 && Math.abs(A.getX(i)) < 0.2) espalda = Math.min(espalda, A.getZ(i)); }
-  const mat = conPiel(new THREE.MeshStandardMaterial({ map: q.map, roughness: 0.82, emissive: 0xffffff, emissiveMap: q.map, emissiveIntensity: LUZ_PROPIA })); sharpMap(mat);
-  const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.userData.suelo = suelo; m.userData.espalda = Number.isFinite(espalda) ? espalda : -0.15;
-  try { cabezaQueMira(geo, mat, m, suelo); } catch (e) { console.warn('botillero cabeza', e); }
-  return m;
-}
-// (y la cabeza, que sigue el juego: el autor, 26 nov, «me gustaría que los botilleros siguieran el juego con la cabeza»,
-// después de «las cabezas van girando… tienen que tener una posición normal y mirar el juego» y «movimientos humanos,
-// coherentes y lógicos». Solo gira la cabeza sobre el cuello, como lo haría su hueso: lo que queda por encima del cuello
-// (la parte más estrecha entre los hombros y la cabeza) gira entero y el cuello, en 6 cm, de poco a nada, para que la
-// piel siga unida. El cuerpo, quieto. Cuánto gira y cómo, en mueveBotillero)
-function cabezaQueMira(geo, mat, m, suelo) {
-  const A = geo.attributes.position, n = A.count; let top = -Infinity;
-  for (let i = 0; i < n; i++) top = Math.max(top, A.getY(i));
-  const H = top - suelo; let cuello = null, ancho = Infinity;
-  for (let y = suelo + 0.55 * H; y < suelo + 0.85 * H; y += 0.005) {   // (el cuello: el corte más estrecho de lado a lado)
-    let lo = Infinity, hi = -Infinity, sx = 0, sz = 0, k = 0;
-    for (let i = 0; i < n; i++) { const vy = A.getY(i); if (Math.abs(vy - y) > 0.006) continue; const x = A.getX(i); lo = Math.min(lo, x); hi = Math.max(hi, x); sx += x; sz += A.getZ(i); k++; }
-    if (k > 6 && hi - lo < ancho) { ancho = hi - lo; cuello = new THREE.Vector3(sx / k, y, sz / k); }
-  }
-  if (!cuello) return;
-  const w = new Float32Array(n); for (let i = 0; i < n; i++) w[i] = THREE.MathUtils.smoothstep(A.getY(i), cuello.y - 0.03, cuello.y + 0.03);
-  geo.setAttribute('aCab', new THREE.BufferAttribute(w, 1));
-  const U = { uCabG: { value: new THREE.Vector2() }, uCabP: { value: cuello } }, antes = mat.onBeforeCompile;
-  mat.onBeforeCompile = function (sh, r) { antes?.call(this, sh, r); Object.assign(sh.uniforms, U);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-attribute float aCab; uniform vec2 uCabG; uniform vec3 uCabP;
-mat3 cabRot(vec2 g) { float cy = cos(g.x), sy = sin(g.x), cp = cos(g.y), sp = sin(g.y);
-  return mat3(cy, 0., -sy, 0., 1., 0., sy, 0., cy) * mat3(1., 0., 0., 0., cp, -sp, 0., sp, cp); }`)
-      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nmat3 cabR = cabRot(uCabG * aCab); objectNormal = cabR * objectNormal;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = uCabP + cabR * (transformed - uCabP);');
-  };
-  const clave = mat.customProgramCacheKey?.bind(mat); mat.customProgramCacheKey = () => (clave ? clave() : '') + '|cabeza';
-  m.userData.cabeza = { U, cuello, yaw: 0, pitch: 0 };
-}
 // LOS BOTILLEROS NUEVOS, SENTADOS DE VERDAD (12 dic 2026; el autor: «quiero que diseñes… los botilleros en Meshy y que tengan sus propias
 // animaciones»; «aprovechar las animaciones de Meshy para rehacer aplausos»). En Herri Pilota, cada botillero es su modelo de Meshy
 // (pelota/botilleroRetrato.js, meshy) y, sentado, no una postura fija: otra copia del mismo modelo con su «Chair Sit Idle» de Meshy (Sienta),
@@ -242,11 +188,11 @@ async function makeBotilleros(G, C, pairs) {
   const g = C.group; g.updateMatrixWorld(true);
   const S = sillasDe(C.contra ?? 2.6, pairs), yaw = new THREE.Euler().setFromQuaternion(g.getWorldQuaternion(new THREE.Quaternion()), 'YXZ').y;
   // (el del rival, otra persona que el tuyo, una distinta cada día)
-  const tuyo = botilleroTuyo(), otros = BOTILLEROS.filter(b => b.persona !== tuyo.persona);
+  const tuyo = botilleroTuyo(), otros = BOTILLEROS.filter(b => b.id !== tuyo.id);
   const suyo = otros.length ? otros[(Date.now() / 86400000 | 0) % otros.length] : tuyo;
   const out = [];
-  for (const [lado, B, s] of [['you', tuyo, -1], ['rival', suyo, 1]]) {
-    const nombre = PILOTA_APP && B.meshy && BOTILLEROS_NUEVOS.includes(B.meshy) ? B.meshy : B.persona, nuevo = nombre !== B.persona;
+  for (const [lado, B] of [['you', tuyo], ['rival', suyo]]) {
+    const nombre = B.meshy;
     const r = new GlbRig(await loadMeshy(nombre, true), nombre); r.char.vary = true; r.caracter = caracterDe(nombre);   // (de pie, su quieto y su hablar, cada uno desde su punto)
     const p = S.pie[lado], pel = S[lado], b = S.bot[lado];
     r.pie = g.localToWorld(new THREE.Vector3(p.x, 0, p.z));
@@ -263,10 +209,7 @@ async function makeBotilleros(G, C, pairs) {
     // (y sentado en su silla, de cara a la cancha: el respaldo queda a 0,19 detrás del centro del asiento)
     // (ya con su postura —la espalda y las manos en los muslos— al entrar en la escena: entraba con la de la animación en bruto y, a la
     // primera imagen del partido con él a la vista, los brazos le daban un salto de 35 cm. 22 dic 2026, tools/prueba-ritmo.mjs, R5)
-    if (nuevo) try { const m = await sentadoNuevo(nombre, g, b, yaw); if (m) { m.name = 'botillero-sentado-' + lado; r.sentado = m; r.sentadoRig = m.userData.rig; enderezaSentado(r, null, 1 / 60); G.scene.add(m); } else console.warn('botillero nuevo: sin huesos de las piernas', nombre); } catch (e) { console.warn('botillero sentado', e); }
-    else try { const m = await sentadoBotillero(B.persona);
-      if (m) { m.name = 'botillero-sentado-' + lado; m.position.copy(g.localToWorld(new THREE.Vector3(b.x + 0.1775 + m.userData.espalda, -m.userData.suelo, b.z))); m.rotation.y = yaw + MIRA_SENTADO; G.scene.add(m); r.sentado = m; }
-      else console.warn('botillero: sin postura de sentado para', B.persona); } catch (e) { console.warn('botillero sentado', e); }
+    try { const m = await sentadoNuevo(nombre, g, b, yaw); if (m) { m.name = 'botillero-sentado-' + lado; r.sentado = m; r.sentadoRig = m.userData.rig; enderezaSentado(r, null, 1 / 60); G.scene.add(m); } else console.warn('botillero nuevo: sin huesos de las piernas', nombre); } catch (e) { console.warn('botillero sentado', e); }
     // (y sus gestos, despacio y seguidos: al hablar, el clip a un 70 % y los cambios de uno a otro en medio segundo. El autor, 16 dic 2026, con
     // su vídeo del botillero explicándole la jugada: «no quiero movimientos rápidos y robóticos… lentos, continuados, fluidos»)
     for (const c of [r.char, r.sentadoRig?.char]) if (c) { c.fadeK = 2.5; c.clipExtras.Talk = { ...(c.clipExtras.Talk || {}), rate: 0.7 }; }
@@ -379,17 +322,10 @@ function dedosSueltos(M, w, kc = 1) {
 // el muslo al dejar caer los brazos. Ahora, como en la cabeza: los puntos de la piel —cadera, muslos y tronco— con hacia dónde mira cada uno, y
 // cada punto de la mano por detrás de la piel más cercana está dentro. Cada punto, pegado a su hueso (el que más lo mueve): así, al medir,
 // basta con llevarlo con su hueso, sin volver a deformar la malla
-const _kV = new THREE.Vector3(), _kN = new THREE.Vector3(), _kM = new THREE.Matrix4(), _kQ = new THREE.Quaternion(), PIEL_C = 0.06;   // (casillas de 6 cm: con las de al lado, todo lo que queda a menos de 6 cm —antes, de 3 cm y dos a cada lado: 125 casillas por punto en vez de 27—)
+const _kV = new THREE.Vector3(), _kN = new THREE.Vector3(), _kQ = new THREE.Quaternion(), PIEL_C = 0.06;   // (casillas de 6 cm: con las de al lado, todo lo que queda a menos de 6 cm —antes, de 3 cm y dos a cada lado: 125 casillas por punto en vez de 27—)
 const DEDO = (n) => /Thumb/.test(n) ? 'Thumb' : /Index/.test(n) ? 'Index' : /Middle/.test(n) ? 'Middle' : /Ring/.test(n) ? 'Ring' : /Pinky/.test(n) ? 'Pinky' : 'palma';
 // (la normal de un punto de la malla ya deformada, con sus huesos: la de la malla, no la de sus triángulos —en las de Meshy algunos están del revés y
 // la piel parecía mirar hacia dentro—)
-const _kM2 = new THREE.Matrix4(), _kN2 = new THREE.Vector3(), _kN3 = new THREE.Vector3();
-function normalPiel(m, i, out) {
-  const g = m.geometry, sk = m.skeleton, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, na = g.attributes.normal; if (!na) return null;
-  _kN2.fromBufferAttribute(na, i).transformDirection(m.bindMatrix); out.set(0, 0, 0);
-  for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (!w) continue; const bi = si.getComponent(i, k); _kM2.multiplyMatrices(sk.bones[bi].matrixWorld, sk.boneInverses[bi]); out.addScaledVector(_kN3.copy(_kN2).transformDirection(_kM2), w); }
-  return out.transformDirection(m.bindMatrixInverse).transformDirection(m.matrixWorld);
-}
 // (UNA VEZ POR MODELO Y SIN DEFORMAR LA MALLA —21 dic 2026; el autor: «El juego tiene que ir súper fluido»—. Antes, la primera vez que cada
 // personaje la necesitaba, en mitad del partido, se deformaba la malla entera punto por punto —100.000 en los pelotaris— y la imagen se
 // paraba de 50 a 150 ms. Ahora cada punto va en los ejes de su hueso desde la postura de origen —la de la malla, con bindMatrix y la
@@ -435,7 +371,7 @@ function preparaPiel(...L) {
   if (globalThis.__pielTarde) return;
   for (const o of L) { if (!o) continue; try { pielCuerpo(o); const E = o.userData.endereza; if (E?.LeftHand && E.RightHand) grosorManos(o, E); if (E?.Head) mapaCabeza(o, E.Head); } catch (e) { /* al usarla */ } }
 }
-const _kW8 = new THREE.Vector3(), _kP = new THREE.Vector3(), _kS = new THREE.Vector3(), _kMin = new THREE.Vector3(), _kMax = new THREE.Vector3(), _kH = new THREE.Vector3();
+const _kW8 = new THREE.Vector3(), _kP = new THREE.Vector3(), _kS = new THREE.Vector3(), _kH = new THREE.Vector3();
 // (cuánto se mete cada parte de cada mano —la palma y cada dedo, en metros— y hacia dónde sacarla: out[lado] = { palma, Thumb, Index…, dir })
 // (16 dic 2026, «ahora va muy lento»: era el 38 % del tiempo de cálculo del partido. Ya no se fuerza a recalcular todo el esqueleto
 // —valen las posiciones de la imagen anterior, que la corrección es lenta— y se mide la mitad de veces)
@@ -524,16 +460,16 @@ function manosDentroMapa(S) {
   // (UNA CAJA POR MANO —25 dic 2026; el autor: «Mejora rendimiento y fluidez en los golpes y movimientos»—: con una sola caja para las dos, con los brazos
   // caídos la caja iba de una mano a la otra y dentro quedaba el cuerpo entero —la cadera, los dos muslos, el tronco—: se colocaban y se repartían en
   // casillas todos sus puntos, miles, para mirar solo los de junto a cada mano. Y de cada trozo de piel, solo los puntos que caen en la caja de una mano.
-  // Mide lo mismo: ningún punto de piel que quede fuera está a 6 cm de un punto de la mano. __manosUnaCaja: como antes)
-  const una = !!globalThis.__manosUnaCaja, C2 = _kCajas;
+  // Mide lo mismo: ningún punto de piel que quede fuera está a 6 cm de un punto de la mano)
+  const C2 = _kCajas;
   for (let i = 0; i < 2; i++) { C2[i].min.set(Infinity, Infinity, Infinity); C2[i].max.set(-Infinity, -Infinity, -Infinity); }
-  ['Left', 'Right'].forEach((lado, i) => { const B = C2[una ? 0 : i]; for (const h of S.mano[lado]) { _kH.copy(h.p).applyMatrix4(h.b.matrixWorld); B.min.min(_kH); B.max.max(_kH); } });
+  ['Left', 'Right'].forEach((lado, i) => { const B = C2[i]; for (const h of S.mano[lado]) { _kH.copy(h.p).applyMatrix4(h.b.matrixWorld); B.min.min(_kH); B.max.max(_kH); } });
   for (let i = 0; i < 2; i++) { C2[i].min.subScalar(0.08); C2[i].max.addScalar(0.08); }
   const fueraDe = (B, v, r) => v.x + r < B.min.x || v.x - r > B.max.x || v.y + r < B.min.y || v.y - r > B.max.y || v.z + r < B.min.z || v.z - r > B.max.z;
   for (const G of S.grupos) { const M = G.b.matrixWorld; M.decompose(_kP, _kQ, _kS); const esc = Math.max(_kS.x, _kS.y, _kS.z);
     _kV.copy(G.c).applyMatrix4(M); const r = G.r * esc;
     if (fueraDe(C2[0], _kV, r) && fueraDe(C2[1], _kV, r)) continue;
-    for (const k of G.k) { const c = cuerpo[k]; _kV.copy(c.p).applyMatrix4(M); if (!una && fueraDe(C2[0], _kV, 0) && fueraDe(C2[1], _kV, 0)) continue;
+    for (const k of G.k) { const c = cuerpo[k]; _kV.copy(c.p).applyMatrix4(M); if (fueraDe(C2[0], _kV, 0) && fueraDe(C2[1], _kV, 0)) continue;
       _kN.copy(c.n).applyQuaternion(_kQ);
       P[k * 3] = _kV.x; P[k * 3 + 1] = _kV.y; P[k * 3 + 2] = _kV.z; N[k * 3] = _kN.x; N[k * 3 + 1] = _kN.y; N[k * 3 + 2] = _kN.z;
       const g = key(Math.floor(_kV.x / PIEL_C), Math.floor(_kV.y / PIEL_C), Math.floor(_kV.z / PIEL_C)); let L = grid.get(g); if (!L) grid.set(g, L = []); L.push(k); } }
@@ -802,7 +738,7 @@ function enderezaSentado(a, bola, dt) {
   if (E.wA > 0.95 && E.LeftHand && E.RightHand && (E.apMed ?? 0) < 1.5 && (E.apN = (E.apN || 0) + 1) % 2) { E.apMed = (E.apMed ?? 0) + 2 * dt; E.apSep = Math.max(E.apSep ?? 0, grosorManos(o, E)); }
   // (al lamentarse, las manos en la cabeza, pero por fuera: manosEnCabeza)
   manosEnCabeza(o, E, E.vuelve > 0 ? 0 : 1 - E.wB);
-  { E.ultW ||= { Left: new THREE.Vector3(), Right: new THREE.Vector3() }; for (const s of ['Left', 'Right']) E[s + 'Hand']?.getWorldPosition(E.ultW[s]); }   // (dónde acaban las manos en cada fotograma: de ahí parten al volver del lamento)
+  E.ultW ||= { Left: new THREE.Vector3(), Right: new THREE.Vector3() }; for (const s of ['Left', 'Right']) E[s + 'Hand']?.getWorldPosition(E.ultW[s]);   // (dónde acaban las manos en cada fotograma: de ahí parten al volver del lamento)
   // (LAS MANOS, ENCIMA DEL MUSLO Y NUNCA DENTRO. El autor, 14 dic 2026, noche: «Las manos se ven mal. Y las manos de la botillera
   // atraviesan las piernas. Esto no puede ocurrir». Medido en la malla de Arantxa: sus brazos no llegan a medio muslo con la espalda recta y
   // las manos se quedaban junto a la ingle, metidas 14 cm en los vaqueros —no se le veían—; a Koldo, las puntas de los dedos, 10 cm dentro
@@ -1046,12 +982,11 @@ const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 // letra (html:root delante: ui/neon.css redondea #dialog con :root :is(…) y !important, y pesa más que un «html #dialog.bot»). La charla solo añade lo suyo: va abajo en el centro, es algo más ancha —cabe un consejo de dos frases— y lleva su «toca para seguir».
 // Lo vigila tools/prueba-botones.mjs: con el consejo abierto, sin esquinas redondas, con el fondo de la placa y la foto en su franja)
 function estiloBotillero() {
-  if (document.getElementById('bot-dice-css')) return;
   // (EL BLOQUE DE LA FOTO, CON LA MISMA INCLINACIÓN MIDA LO QUE MIDA —29 dic 2026; el autor: «cuidado, que la imagen del botillero, depende del responsive, no cuadra
   // bien»—: se inclinaba entero, 14°, y cuanto más alta la burbuja —más renglones, pantalla estrecha— más se iba hacia la derecha: la foto pisaba las primeras letras y, en
   // una ventana estrecha del ordenador, quedaba suelta en mitad de una franja. Ahora son dos esquinas cortadas siempre a la misma distancia, --bi. Y la burbuja, tan ancha
   // como haga falta para que el texto quepa en tres o cuatro renglones. tools/prueba-descanso.mjs, D4 y D7)
-  document.head.appendChild(Object.assign(document.createElement('style'), { id: 'bot-dice-css', textContent: `
+  ponEstilo('bot-dice-css', `
 .bot-dice,html:root #dialog.bot{min-height:58px;box-sizing:border-box;padding:7px 14px 7px calc(var(--bf) + 13px);--bf:74px;--bi:15px;border-radius:0!important;background:rgba(10,4,26,.92)!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:0 6px 18px rgba(0,0,0,.35)!important;
   color:#fff;font-weight:600;font-size:13px;line-height:1.3}   /* (la letra, por partes: «font: 600 14px/1.3 inherit» no vale y se quedaba la heredada, de 16) */
 .bot-dice{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:30;display:flex;flex-direction:column;justify-content:center;width:max-content;max-width:min(340px,calc(100vw - 24px));pointer-events:none;opacity:0;transform:translate(-50%,8px);transition:opacity .25s,transform .25s}
@@ -1068,7 +1003,7 @@ body.alto-contraste :is(.bot-dice,#dialog.bot){background:#1d0a45!important}
 html:root #dialog.bot{display:block;gap:0;width:max-content;min-width:min(300px,calc(100vw - 32px));max-width:min(440px,calc(100vw - 32px));overflow:hidden;backdrop-filter:none;-webkit-backdrop-filter:none}
 html:root #dialog.bot .body{display:block}html:root #dialog.bot .choices:empty{display:none}html:root #dialog.bot .choices button{min-height:44px}
 html:root #dialog.bot .next{float:none;display:block;margin-top:5px;text-align:right;font:700 10px/1.2 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.72)}
-html:root #dialog.bot .next b{color:color-mix(in srgb,var(--bc,#ff7ad9) 55%,#fff)}` }));
+html:root #dialog.bot .next b{color:color-mix(in srgb,var(--bc,#ff7ad9) 55%,#fff)}`);
 }
 /** La charla del descanso —la ventana que abre G.ui.dialog—, con la placa del botillero: estiloBotillero */
 function placaCharla(B) {
@@ -1083,7 +1018,7 @@ function placaCharla(B) {
 // (Y SOLO CUANDO NO SE JUEGA. El autor, 8 dic 2026: «los mensajes no pueden interrumpir la visión del juego… que aparezcan en
 // algún momento en el que no se está jugando, alguna pausa». vivo(): si se está jugando —el saque o el tanto—. Si llega en
 // pleno juego, espera a la pausa siguiente (si en 12 s no la hay, no sale); y si estando a la vista empieza el saque, se va)
-export function burbujaBotillero(B, texto, vivo = () => false) {
+function burbujaBotillero(B, texto, vivo = () => false) {
   if (vivo()) return;
   // (COMO LOS RÓTULOS DEL PARTIDO, Y PEQUEÑA —23 dic 2026; el autor: «La burbuja de texto es demasiado grande y no va con el diseño actual»—: era una tarjeta
   // redondeada, con degradado, un retrato redondo de 46 px y letra de 14; ahora, la misma placa oscura de borde fino de los comentarios —pelota/hud.js,
@@ -1113,20 +1048,9 @@ function senalaJuez(J, call, b, col, court) {
   // (13 dic 2026, el autor: «Los jueces solo tienen que levantar la mano cuando es falta o tanto y quizá caminar un poco, pero poco
   // más». En Herri Pilota, también el tanto limpio —el bote, el tanto— lo marca con la mano el juez más cerca de donde acaba la pelota;
   // y ya no señalan el marcador con el color ni le pasan la pelota al que saca —abajo—)
-  if (PILOTA_APP || (call !== 'bote' && call !== 'tanto')) {
-    const z = ['chapa', 'alta', 'lado', 'corta'].includes(call) ? 0 : b?.z ?? COURT.FALTA;
-    let best = J[0]; for (const j of J) if (Math.abs(j.zl - z) < Math.abs(best.zl - z)) best = j;
-    best.alza = ALZA;
-  }
-  if (PILOTA_APP) return;
-  // EL COLOR DEL TANTO (el autor, 10 dic 2026: «uno de los jueces se gira hasta el marcador e indica hacia qué color va el tanto,
-  // si es hacia el rojo o hacia el azul»): el juez más cerca del frontis, acabada su señal si la hace él, se vuelve hacia el
-  // marcador y lo señala con el brazo derecho estirado, hacia la fila de ese color (los azules arriba y los colorados abajo)
-  const B = court?.bigBoard; if (!B || (col !== 'azul' && col !== 'rojo')) return;
-  let jm = J[0]; for (const j of J) if (j.zl < jm.zl) jm = j;
-  const pl = B.children.find(o => o.isMesh && o.geometry?.parameters?.height), h = pl?.geometry.parameters.height || 2;
-  B.updateMatrixWorld(true); jm.indicaA = B.localToWorld(new THREE.Vector3(0, (pl?.position.y ?? 4.9) + (col === 'azul' ? 0.25 : -0.25) * h, 0.15));
-  jm.indicaEspera = jm.alza > 0 ? ALZA - 0.3 : 0.1; jm.indica = INDICA;
+  const z = ['chapa', 'alta', 'lado', 'corta'].includes(call) ? 0 : b?.z ?? COURT.FALTA;
+  let best = J[0]; for (const j of J) if (Math.abs(j.zl - z) < Math.abs(best.zl - z)) best = j;
+  best.alza = ALZA;
 }
 // la señal del juez: levanta el brazo derecho un momento y lo baja (antes saludaba con la mano, el gesto de los vecinos, y no se
 // entendía que era tanto). Se pone encima de la animación: cada hueso del brazo se gira lo justo para que apunte arriba, sea cual
@@ -1272,7 +1196,7 @@ function grosorSoloPalma(R, T, s) {
   const M = T['M' + s]; manoEjes(M, _tkD, _tkN); const w = M.ha.getWorldPosition(_tkH); let mx = 0;
   for (const [m, i] of V[s]) mx = Math.max(mx, m.getVertexPosition(i, _tkP).applyMatrix4(m.matrixWorld).sub(w).dot(_tkN)); return mx;
 }
-export const tacosSentado = (ch, dt, w) => tacosLimpio(ch, dt, w);
+const tacosSentado = (ch, dt, w) => tacosLimpio(ch, dt, w);
 function centroPalma(M, h, out) { M.ha.getWorldPosition(_tkH); return out.copy(M.mid.getWorldPosition(out)).sub(_tkH).normalize().multiplyScalar(h).add(_tkH); }
 // (Y SENTADO EN EL DESCANSO —22 dic 2026; el autor: «cuando el pelotari está sentado y le está hablando el botillero, las manos, en vez de tenerlas
 // en forma de garra, que esté tocándose los tacos, tocando palma con palma»—: lo mismo, sin gesto: sent, lo sentado que está, de 0 a 1. Las manos se
@@ -1429,64 +1353,12 @@ function brazoJuez(j, dt) {
     b.parent.getWorldQuaternion(_jq); b.quaternion.copy(_jq.invert().multiply(_jq3)); b.updateMatrixWorld(true);
   }
 }
-// (y el color del tanto: vuelto hacia el marcador, el brazo derecho entero —brazo y antebrazo en línea— apunta a la fila del
-// color, un momento —1,5 s con el giro; antes, 2,1—; mientras espera a que acabe la señal de falta, nada. El cuerpo se gira solo: la
-// mirada va al marcador)
-const INDICA = 1.5;
-function indicaJuez(j, dt) {
-  if (!(j.indica > 0) || !j.indicaA || !j.glb?.root) return;
-  if (j.indicaEspera > 0) { j.indicaEspera -= dt; return; }
-  j.indica = Math.max(0, j.indica - dt);
-  if (!j.brazo) { const B = {}; j.glb.root.traverse(o => { if (o.isBone) for (const k of ['RightArm', 'RightForeArm', 'RightHand', 'Spine1']) if (!B[k] && new RegExp(k + '$').test(o.name)) B[k] = o; }); j.brazo = B; }
-  const { RightArm: arm, RightForeArm: fore, RightHand: hand } = j.brazo; if (!arm || !fore || !hand) return;
-  const u = INDICA - j.indica, w = THREE.MathUtils.smoothstep(Math.min((u - 0.45) / 0.35, j.indica / 0.35), 0, 1); if (w <= 0) return;
-  j.glb.root.updateMatrixWorld(true); arm.getWorldPosition(_ja);
-  // (el brazo, hacia el marcador pero sin empinarse —entre 12° y 36° sobre la horizontal: con el marcador alto y cerca, el brazo
-  // casi vertical le tapaba la cara— y un poco abierto hacia su lado derecho, para que no le cruce por delante)
-  const dir = _jd.subVectors(j.indicaA, _ja); dir.y = 0; const dh = dir.length(); if (dh < 1e-4) return; dir.divideScalar(dh);
-  const lado = _je.crossVectors(dir, _jb.set(0, 1, 0)); dir.addScaledVector(lado, 0.22).normalize();
-  const el = THREE.MathUtils.clamp(Math.atan2(j.indicaA.y - _ja.y, dh), 0.21, 0.63); dir.multiplyScalar(Math.cos(el)).setY(Math.sin(el));
-  for (const [b, c] of [[arm, fore], [fore, hand]]) {
-    b.getWorldPosition(_ja); c.getWorldPosition(_jb); const d = _jb.sub(_ja).normalize();
-    _jq.setFromUnitVectors(d, dir); _jq2.copy(_jI).slerp(_jq, w);
-    b.getWorldQuaternion(_jq3); _jq3.premultiply(_jq2);
-    b.parent.getWorldQuaternion(_jq); b.quaternion.copy(_jq.invert().multiply(_jq3)); b.updateMatrixWorld(true);
-  }
-}
 // (las manos del juez, 13 dic 2026 —el autor: «Las manos y los dedos de los jueces los veo raros»—: de pie, algo recogidas, como las de
 // quien espera sin hacer nada; la derecha, abierta mientras la levanta para marcar la falta o el tanto. Desde la noche del 13 dic, sus manos
 // son las de su modelo de Meshy —juez_pilota y jueza_pilota, glbChar.js—, ya no las de los tacos de los pelotaris)
 // (13 dic: los jueces de Meshy traen el pulgar ya recogido hacia el índice; con «suelta» se tocaban y parecía el gesto de «perfecto»)
 // (y con la chapa, el puño de quien va a echar una moneda: la chapa, tumbada encima —sostieneJuez—)
 function manosJuez(j) { const D = j.glb?.dedos; if (!D?.pon) return; D.pon('L', 'relajada'); D.pon('R', (globalThis.__juezAntes ? j.sosW > 0.05 : j.sostiene || j.echaT != null) ? 'puno' : j.alza > 0 ? 'abierta' : 'relajada'); }
-// (la mano derecha del juez, en el mundo, para la pelota que le pasa al que va a sacar)
-function manoJuez(j) {
-  if (!j.glb?.root) return null;
-  if (!j.manoD) j.glb.root.traverse(o => { if (!j.manoD && o.isBone && /RightHand$/.test(o.name)) j.manoD = o; });
-  return j.manoD ? j.manoD.getWorldPosition(_jm) : null;
-}
-// (y su gesto al pasarla: el brazo derecho baja atrás, sube por delante hacia el que va a sacar —la suelta en el punto alto,
-// a LANZA_SUELTA— y vuelve. Como la señal de falta, girando cada hueso del brazo lo justo, encima de la animación)
-const LANZA = 0.9, LANZA_SUELTA = 0.38, _jm = new THREE.Vector3(), _jt = new THREE.Vector3();
-function lanzaJuez(j, dt) {
-  if (!(j.lanza > 0) || !j.glb?.root || !j.lanzaA) { if (j.lanza > 0) j.lanza = Math.max(0, j.lanza - dt); return; }
-  j.lanza = Math.max(0, j.lanza - dt);
-  if (!j.brazo) { const B = {}; j.glb.root.traverse(o => { if (o.isBone) for (const k of ['RightArm', 'RightForeArm', 'RightHand', 'Spine1']) if (!B[k] && new RegExp(k + '$').test(o.name)) B[k] = o; }); j.brazo = B; }
-  const { RightArm: arm, RightForeArm: fore, RightHand: hand } = j.brazo; if (!arm || !fore || !hand) return;
-  const u = 1 - j.lanza / LANZA, w = THREE.MathUtils.smoothstep(Math.min(u / 0.15, (1 - u) / 0.3), 0, 1); if (w <= 0) return;
-  j.glb.root.updateMatrixWorld(true); arm.getWorldPosition(_ja);
-  // (hacia el que va a sacar, en el suelo; de abajo y atrás —u 0— a delante y algo arriba —en la suelta— y se queda)
-  _jt.copy(j.lanzaA).sub(_ja).setY(0); if (_jt.lengthSq() < 1e-6) return; _jt.normalize();
-  const k = Math.min(1, u / LANZA_SUELTA), ang = -1.25 + k * 1.75;   // (de 72° por debajo de la horizontal, atrás, a 29° por encima, delante)
-  const dir = _jd.copy(_jt).multiplyScalar(Math.cos(ang)).setY(Math.sin(ang)).normalize();
-  if (k < 0.5) dir.lerp(_jb.copy(_jt).multiplyScalar(-0.35).setY(-0.94).normalize(), 1 - k * 2).normalize();
-  for (const [b, c] of [[arm, fore], [fore, hand]]) {
-    b.getWorldPosition(_ja); c.getWorldPosition(_jb); const d = _jb.sub(_ja).normalize();
-    _jq.setFromUnitVectors(d, dir); _jq2.copy(_jI).slerp(_jq, w);
-    b.getWorldQuaternion(_jq3); _jq3.premultiply(_jq2);
-    b.parent.getWorldQuaternion(_jq); b.quaternion.copy(_jq.invert().multiply(_jq3)); b.updateMatrixWorld(true);
-  }
-}
 // NUNCA LA CÁMARA DENTRO DE UNA PERSONA (9 dic 2026, noche: en el saque, la cámara de detrás de ti pasaba por dentro del botillero que
 // volvía de la charla y su boina negra tapaba media pantalla; el autor: «que no se traspasen los cuerpos»): quien queda a menos de
 // 55 cm de la cámara, a su altura, no se dibuja mientras tanto (sin tocar si se ve o no: solo la capa de la cámara)
@@ -1693,7 +1565,7 @@ const LOOK_TOWN = {
   ujue: { stone: STONE.grey, wall: PLASTER }, javier: { stone: STONE.grey },
   leitza: { frontis: '#b3b1aa', stone: null },   // (el de la plaza, como el de verdad: frontis de revoco gris, gastado, con su red encima)
 };
-export function frontonLook(def = {}) {
+function frontonLook(def = {}) {
   const cid = LOOK_COMARCA[def.comarca] ? def.comarca : FAMILY[def.family], c = LOOK_COMARCA[cid] || {};
   // (un frontón que no es de un pueblo del juego, los de «Frontones»: la variante, por su nombre; antes, todos la primera)
   const j = LEVELS.filter(l => l.comarca === cid && !l.special && !l.bosque).findIndex(l => l.id === def.id), V = VARIANTS[cid] || [{}];
@@ -1731,14 +1603,14 @@ function legible(L) {
 // piedras dé PIEDRA.media con la pelota y la más clara, PIEDRA.min
 // (EN HERRI PILOTA, MENOS —28 dic 2026; el autor: «es muy importante que sean exactamente igual»—: el sillar claro de Roncal y el de Leitza salían casi negros. La pelota se sigue viendo: elige su
 // cuero según la pared, y lleva su contorno y su estela)
-const PIEDRA = PILOTA_APP ? { media: 2.5, min: 2 } : { media: 4, min: 3 };
+const PIEDRA = PILOTA ? { media: 2.5, min: 2 } : { media: 4, min: 3 };
 function piedraLegible(o, bola) {
   if (!o.stone) return;
   const keys = ['stone', 'stoneLlaga', 'stoneFilo'].filter(k => typeof o[k] === 'string' && o[k][0] === '#');
   const cols = keys.map(k => new THREE.Color(o[k])), pal = (o.stonePaleta || []).map(h => new THREE.Color(h));
   const mide = (f) => { const qs = (pal.length ? pal : cols.slice(0, 1)).map(c => cociente(bola, c.clone().multiplyScalar(f)));
     return { media: qs.reduce((a, b) => a + b, 0) / qs.length, min: Math.min(...qs) }; };
-  const T = globalThis.__piedra || PIEDRA;   // (para medir con otro objetivo sin tocar el código)
+  const T = PIEDRA;
   let f = 1;
   for (let n = 0; n < 60; n++) { const m = mide(f); if (m.media >= T.media && m.min >= T.min) break; f *= 0.96; }
   if (f === 1) return;
@@ -1761,7 +1633,7 @@ const ESTILO_TOWN = {
   olite: 'consistorio', cortes: 'consistorio',
 };
 // (los de la lista, al aire libre aunque los de su comarca suelan ser cubiertos, salvo que su pueblo tenga cubierta propia)
-export const frontonEstilo = (def = {}) => ESTILO_TOWN[def.id] && !LOOK_TOWN[def.id]?.roof ? ESTILO_TOWN[def.id] : 'plaza';
+const frontonEstilo = (def = {}) => ESTILO_TOWN[def.id] && !LOOK_TOWN[def.id]?.roof ? ESTILO_TOWN[def.id] : 'plaza';
 // nombre del pueblo y su escudo para la pared izquierda (como el letrero del ayuntamiento en los frontones de verdad),
 // cómo es el frontón de allí (look) y lo que lo rodea (estilo). Solo el escudo y el nombre: sin «AYUNTAMIENTO» ni «FRONTÓN»
 export function frontonWall(def) {
@@ -1781,7 +1653,7 @@ function myRecord() {
 }
 // cómo es el frontón para jugar: con cubierta o al aire libre, con el frontis de sillería, el suelo mojado si llueve
 // en un frontón sin cubierta (con nieve, también) y el Labrit de las finales
-export function frontonCond(G, fronton) {
+function frontonCond(G, fronton) {
   const C = fronton?.court || {}, L = C.look || {}, labrit = !!C.labrit, hall = !!C.hall, covered = labrit || hall || !!L.roof, W = G?.rt?.weather;
   const wet = !covered && !!W && W.kind !== 'clear' && (W.kind === 'snow' || W.raining) && (W.k ?? 1) > 0.25;
   return { covered, noche: !covered && !!G?.sky?.nocturna && (G.sky.time > 18.5 || G.sky.time < 6), stone: !!L.stone && !labrit && !hall, wet, snow: wet && W.kind === 'snow', labrit, hall, tipo: C.tipo || 'izquierda' };   // (snow: si lo que cae es nieve, se dice «nieva» y no «llueve»)
@@ -1836,7 +1708,7 @@ function frontonSearch(plaza, r0, r1, gap, da, noRoad, E, sinArboles = false) {
 // Altura para que la cancha quede por encima del terreno en toda su huella
 // (el terreno, mirado cada medio metro: cada metro y medio, entre punto y punto asomaba algún montículo por el suelo de la
 // cancha, como el bulto verde junto al frontis de Javier)
-export function courtHeight(x, z, ry, E = extent()) {
+function courtHeight(x, z, ry, E = extent()) {
   const c = Math.cos(ry), s = Math.sin(ry); let mx = -1e9;
   for (let lx = E.x0; lx <= E.x1 + 0.01; lx += 0.5) for (let lz = E.z0; lz <= E.z1 + 0.01; lz += 0.5) mx = Math.max(mx, terrainHeight(x + lx * c + lz * s, z - lx * s + lz * c));
   return mx + 0.06;
@@ -1874,7 +1746,7 @@ export class Fronton {
     trataSuperficies(THREE, this.court, { sol: QUALITY === 'low' ? 0.8 : 0.55, conSol: QUALITY === 'low' });
     // (y ahora entra en la escena: al entrar se preparan sus programas en la tarjeta gráfica. Si entrara antes, se prepararían dos veces, sin esto y con esto)
     // (los pájaros, solo al aire libre: pajaros.js)
-    if (PILOTA_APP && !c.hall && !c.labrit && !c.pajaros) try { c.pajaros = new Pajaros(THREE, c.group, { ...sitiosDe(THREE, c, { W: COURT.W, izq: c.tipo !== 'plaza' }), alto: COURT.FRONT_H, tierra: { atlantica: 'atlantic', pirenaica: 'pyrenean', ribera: 'ribera' }[this.aire], ligero: QUALITY === 'low' }); } catch (e) { console.warn('[lugar] pájaros', e); }
+    if (PILOTA && !c.hall && !c.labrit && !c.pajaros) try { c.pajaros = new Pajaros(THREE, c.group, { ...sitiosDe(THREE, c, { W: COURT.W, izq: c.tipo !== 'plaza' }), alto: COURT.FRONT_H, tierra: { atlantica: 'atlantic', pirenaica: 'pyrenean', ribera: 'ribera' }[this.aire], ligero: QUALITY === 'low' }); } catch (e) { console.warn('[lugar] pájaros', e); }
     if (!c.group.parent) this.mundo.add(c.group); }
   /** LA PLAZA DE PUEBLO de alrededor del frontón de la calle, solo mientras se juega (pelota/lugarPueblo.js; el autor, 30 nov
    *  2026: «más texturas, más elementos en los partidos que se jueguen en la calle, en el pueblo»): casas, árboles, farolas y
@@ -1939,7 +1811,7 @@ function labritOpts() {
   // (en la pared izquierda, el escudo de Pamplona y su nombre, como en el de verdad, sin el logotipo del ayuntamiento)
   const A = armsOfTown('pamplona'), shield = A ? (g, cx, top, h) => drawTownArms(g, cx, top, h / officialHeight(1, A), A) : null;
   // (en Herri Pilota, con lo de sus fotos: el verde azulado, el filo blanco del frontis, la chapa negra, la cancha casi negra, la tarima de arce claro, los postes de placa blanca y el escudo con el nombre del Ayuntamiento al lado)
-  if (PILOTA_APP) return { labrit: true, wallName: null, shield,
+  if (PILOTA) return { labrit: true, wallName: null, shield,
     look: { calibrado: true, juntas: false, frontis: '#1c5a50', wall: '#1c5a50', floor: '#24262b', contra: '#dcc192', parquet: '#dcc192', line: '#f3f2ec', mark: '#f3f2ec', numeros: '#f3f2ec', marco: '#f3f2ec', rayaFrontis: '#f3f2ec', rayaIzq: '#f3f2ec', chapa: '#17181b', chapaMetal: false, stone: null, brick: false, roof: null, cap: '#1c5a50', 
       numStyle: 'propio', poste: { alto: 0.75, saque: 1.35, ancho: 0.16, desde: 0.05, remate: 'placa', num: 0.15, letra: 'palo' },
       letrero: { fuente: 'romana', color: '#f3f2ec', piezas: [{ dibujo: 'propio', z: 8.9, y: 7.5, alto: 1.9, ancho: 1.5 }, { texto: 'Ayuntamiento de', z0: 7.9, z1: 4.3, y: 7.75, alto: 0.4 }, { texto: 'Pamplona', z0: 7.9, z1: 4.6, y: 7.1, alto: 0.72 }, { texto: 'Iruñeko Udala', z0: 7.9, z1: 4.3, y: 6.45, alto: 0.44 }] } } };
@@ -2059,7 +1931,7 @@ export function realVenue(scene, out, F) {
     let lugarR = LUGAR[claveF(F)] || null; const tierraR = !lugarR && !F.sala && casasV ? (famR === 'atlantic' || famR === 'pyrenean' ? '#6c9440' : famR === 'ribera' ? '#a39a6a' : '#8a9a5c') : null;
     if (!lugarR && !F.sala) try { lugarR = casasV ? plazaPueblo({ familia: famR, estilo: estiloR, seed: W.seed || 7, fuera: OB ? { ...entornoExtent('plaza', OB.contra, OB.filas ? 1.1 * OB.filas : 2.6), ...(OB.vestuario ? { z0: -6.6 } : {}) } : frontonExtent(estiloR), ligero: QUALITY === 'low' || !!globalThis.matchMedia?.('(pointer: coarse)').matches }) : []; } catch (e) { console.warn('plaza del frontón de verdad', e); lugarR = null; }
     if (F.sala) REAL = new Fronton(scene, at, town, { ...W, wallName: null, shield: null, estilo: 'plaza', look: legible({ ...base, ...F.look, roof: null }), mitico: F.sala, tipo, noClear: true });
-    else REAL = new Fronton(scene, at, town, { ...W, ...paredDe(F), estilo: estiloR, casas: casasV && !lugarR, lugar: lugarR, campo: lugarR ? { real: ENTORNO[F.foto] || null, color: ENTORNO[F.foto]?.suelo || CAMPO[F.foto] || tierraR || null, familia: famR, bruma: CAMPO[F.foto] ? '#a9c7c9' : '#b7bfc4' } : null, redPlaza: !!MX.red, adornos: MX.adornos, ...(PILOTA_APP ? { sinGrada: !MX.conGrada, publico: MX.publico, pizarra: MX.pizarra, paredDcha: MX.paredDcha, redX: MX.red } : {}), marcador: MX.marcador || (PILOTA_APP ? 'etxekoa' : undefined), marcadorTitulo: MX.marcador || PILOTA_APP ? town.toUpperCase() : '', look: legible({ ...base, ...(PILOTA_APP ? { } : {}), ...(M0 ? { stone: null, ...M0, ...(MX.aire || {}), cap: (MX.aire || M0).wall || (MX.aire || M0).frontis || base.cap } : {}), roof: null }), tipo, noClear: true,
+    else REAL = new Fronton(scene, at, town, { ...W, ...paredDe(F), estilo: estiloR, casas: casasV && !lugarR, lugar: lugarR, campo: lugarR ? { real: ENTORNO[F.foto] || null, color: ENTORNO[F.foto]?.suelo || CAMPO[F.foto] || tierraR || null, familia: famR, bruma: CAMPO[F.foto] ? '#a9c7c9' : '#b7bfc4' } : null, redPlaza: !!MX.red, adornos: MX.adornos, ...(PILOTA ? { sinGrada: !MX.conGrada, publico: MX.publico, pizarra: MX.pizarra, paredDcha: MX.paredDcha, redX: MX.red } : {}), marcador: MX.marcador || (PILOTA ? 'etxekoa' : undefined), marcadorTitulo: MX.marcador || PILOTA ? town.toUpperCase() : '', look: legible({ ...base, ...(PILOTA ? { } : {}), ...(M0 ? { stone: null, ...M0, ...(MX.aire || {}), cap: (MX.aire || M0).wall || (MX.aire || M0).frontis || base.cap } : {}), roof: null }), tipo, noClear: true,
       ...(F.mio ? { ...(F.pared ? { wallName: F.pared, wallSub: null } : { wallName: null, wallSub: null, shield: null }), look: legible({ ...base, stone: null, brick: false, red: false, ...F.look }), obra: OB, sinGrada: !OB.filas, sinBanderitas: OB.filas < 6, marcador: OB.marcador === 'led' ? 'led' : 'etxekoa' } : {}) });
     // (el prado, hasta el horizonte: del verde del valle a la bruma azulada de lo lejos, debajo de la plaza; en el Beti Jai,
     // que está en medio de Madrid, el gris de las calles)
@@ -2144,7 +2016,7 @@ export function quitaLuzCancha(G, antes) {
 const apunta = (donde, e) => { const l = String(e?.stack || '').split('\n').find(x => /\.js/.test(x))?.trim().slice(0, 140) || ''; (window.__errors ||= []).push(`${donde}: ${e?.message || e}${l ? ' @ ' + l : ''}`.slice(0, 300)); };
 // (contra un amigo, los dos iguales: gana quien juega mejor, no quien lleva más partidos)
 export const IGUALES = { fuerza: 3, agilidad: 3, velocidad: 3 };
-export function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, rivalName, fixedLevel = false, returnTo = null, rivalStats = null, pairs = null, rivalTown = null, comp = null, final = false, youBonus = 0, rivalBonus = 0, stay = false, intro = null, cuatro = false, camara = false, reto = null, retoMejor = 0, yo = null, camp = null, alAcabar = null, rey = false, dos = null } = {}) {
+function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, rivalName, fixedLevel = false, returnTo = null, rivalStats = null, pairs = null, rivalTown = null, comp = null, final = false, youBonus = 0, rivalBonus = 0, stay = false, intro = null, cuatro = false, camara = false, reto = null, retoMejor = 0, yo = null, camp = null, alAcabar = null, rey = false, dos = null } = {}) {
   // (rey: el rey de la pista, pelota/reyPista.js: un tanto por duelo contra una fila de rivales, hasta que alguien junta las coronas)
   const tBase = target; if (mode === 'match') target = dos?.red ? dos.tantos : rey ? coronasDe(duracionElegida()) : tantosDe(tBase);   // (la duración elegida: rules.js)
   if (window.__autoWin) return Promise.resolve({ win: true, you: target, cpu: 0 });
@@ -2164,7 +2036,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     const { colors: col0, seasons } = coloresPartido(rivName, level, pairs?.rivalMate?.name, pairs?.partner?.name);
     // (en Herri Pilota, la tuya es la azul y la del rival, la roja: estiloPelotari.js, colorNuevo)
     // (contra un amigo a distancia, de azul el que invita y de colorado el invitado: igual en las dos pantallas)
-    const colors = dos?.red ? { ...col0, you: dos.red.sede ? 'azul' : 'rojo', rival: dos.red.sede ? 'rojo' : 'azul' } : estiloElegido() === 'nuevo' ? (c => ({ ...col0, you: c, rival: c === 'rojo' ? 'azul' : 'rojo' }))(colorNuevo()) : col0;
+    const colors = dos?.red ? { ...col0, you: dos.red.sede ? 'azul' : 'rojo', rival: dos.red.sede ? 'rojo' : 'azul' } : (c => ({ ...col0, you: c, rival: c === 'rojo' ? 'azul' : 'rojo' }))(colorNuevo());
     const MODEL = { azul: 'pelotari', rojo: 'pelotari_rojo' }, youModel = MODEL[colors.you], rivModel = MODEL[colors.rival];
     // (el marcador del frontis: los azules a la izquierda y los colorados a la derecha)
     const marca = (a, b, sa, sb) => (colors.you === 'azul' ? fronton.court.setScore?.(a, b, sa, sb) : fronton.court.setScore?.(b, a, sb, sa));
@@ -2178,7 +2050,6 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     // para el partido te conviertes en el pelotari (camiseta, pantalón blanco y tacos en las manos); al acabar vuelves a ser tú
     // (si ya juegas con el pelotari, no hace falta cambiar; los modelos se piden antes, al acercarte al frontón)
     G.pelotaLoading = true;   // (preparándose: si se pierde la memoria gráfica ahora, el pueblo se rehace junto al frontón)
-    if (PUBLICO) crowdBuffers(G.sound?.ctx);   // (las voces y los aplausos del público se calculan mientras se preparan los pelotaris)
     // (y las figuras del público y sus retratos: si no, la grada salía vacía los primeros segundos de la presentación)
     // (sentado, el público animado de crowdAnim.js; de pie en las plazas, el de antes)
     // (con la altura de su asiento, la misma que luego pide crowdAnim: si no, se cocinaban dos veces)
@@ -2210,8 +2081,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     if (red) { hiddenR.push(...rival.obj.children); for (const c of hiddenR) rival.obj.remove(c); rival.obj.add(red.char.root); red.setStance('Ready'); rival.controlado = true; rival.obj.visible = true; }   // (controlado: el pueblo no lo toca mientras dura el partido; actors/people.js, cullActor)
     // (Y A LA VISTA: el pueblo, desde lejos, lo había podido esconder —en el iPhone, con menos distancia de vista, al estar al fondo del
     // frontón— y, ya controlado, nadie lo volvía a enseñar: el autor, 16 dic 2026, con su captura de la salida en fila: «No aparece el rival»)
-    // (sin el nombre en la espalda de la camiseta: el autor, 2 dic 2026, «No quiero nombres a la espalda»; pelota/dorsal.js
-    // sigue ahí por si vuelve)
+    // (sin el nombre en la espalda de la camiseta: el autor, 2 dic 2026, «No quiero nombres a la espalda»)
     // el partido anima al jugador y coloca a los dos: el rig del jugador pasa a nuestras manos
     P.rig = { update() { }, doAct() { }, doCheer() { }, doWave() { }, setExpr() { } };
     P.frozen = true; G.mode = 'pelota'; G.ui.hudVisible?.(false); G.ui.setPrompt?.(null);
@@ -2279,7 +2149,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       // siempre haya mucha gente»)
       // (en Herri Pilota, casi lleno siempre: el autor, 13 dic 2026, «quiero que haya muchísimo más público, que no haya tantos
       // espacios»; nueve de cada diez asientos en la primera ronda y todos en la final)
-      const parte = final || fase >= 1 || C.mitico ? 1 : PILOTA_APP ? 0.9 + 0.1 * fase : 0.5 + 0.5 * fase, N = Math.min(Math.round(all.length * parte), muyLigero ? 900 : Infinity);   // (en el aparato que ya perdió la imagen, como mucho 900; antes 600 y la grada salía medio vacía)
+      const parte = final || fase >= 1 || C.mitico ? 1 : 0.9 + 0.1 * fase, N = Math.min(Math.round(all.length * parte), muyLigero ? 900 : Infinity);   // (en el aparato que ya perdió la imagen, como mucho 900; antes 600 y la grada salía medio vacía)
       let base = all;
       if (N <= all.length / 2) {
         const filas = new Map(); for (const q of all) { const k = Math.round(q[1] * 10); if (!filas.has(k)) filas.set(k, []); filas.get(k).push(q); }
@@ -2289,7 +2159,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       // (y no tan ordenado —el autor: «que no sea tan ordenado todo, porque no se asemeja a la realidad»—: cada uno, algo corrido a un
       // lado o a otro de su asiento, unos más adelante y otros más atrás, y mirando cada uno un poco a su aire; sin pasar al de al
       // lado, que van a medio metro)
-      if (PILOTA_APP) sp = sp.map(([x, y, z, ry]) => { const l = (Math.random() - 0.5) * 0.12, f = (Math.random() - 0.5) * 0.06; return [x + Math.cos(ry) * l + Math.sin(ry) * f, y, z - Math.sin(ry) * l + Math.cos(ry) * f, ry + (Math.random() - 0.5) * 0.35]; });
+      sp = sp.map(([x, y, z, ry]) => { const l = (Math.random() - 0.5) * 0.12, f = (Math.random() - 0.5) * 0.06; return [x + Math.cos(ry) * l + Math.sin(ry) * f, y, z - Math.sin(ry) * l + Math.cos(ry) * f, ry + (Math.random() - 0.5) * 0.35]; });
       // DOS PÚBLICOS EN UNO: los de las mejores filas, junto a donde mira la cámara (las de abajo y el centro de la cancha),
       // con su esqueleto y sus movimientos (crowdAnim: se levantan, celebran y aplauden; los kc más cercanos a la cámara,
       // con la figura entera, y los demás con la de lejos); el resto de la grada, con su retrato (crowd3d: dos triángulos
@@ -2331,7 +2201,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       // (con la cara entera, con su textura, los más cercanos: en el móvil 14, y 4 en el más justo; antes 6 y 1, y desde la
       // segunda fila ya salían con la figura de lejos, sin ojos ni boca. Cada uno son unos 9.000 triángulos, 15.000 las
       // chicas con su coleta; la figura de lejos, unos 1.000)
-      C.ocupados = sp;   // (dónde hay gente sentada: el plano de dron de la grada, match.js)
+      C.ocupados = sp;   // (dónde hay gente sentada)
       // (18 de noviembre de 2026, noche; el autor: «que se vean los movimientos exactos de cómo se levantan y cómo
       // celebran»: sentados, con su esqueleto y sus movimientos en la tarjeta gráfica, crowdAnim.js: cada uno se levanta
       // con los pies en el suelo, celebra a su manera y se vuelve a sentar. Con la figura entera, los más cercanos a la
@@ -2352,10 +2222,8 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       if (seated && ligero && G.rt?.subePoco) { const pub = seated; pub.userData.espera = true; pub.listo?.then(() => { const s = G.rt.subePoco(pub, true); const mira = () => { if (s.listo()) pub.userData.espera = false; else setTimeout(mira, 120); }; mira(); }).catch(() => { pub.userData.espera = false; }); }
       // los operadores de las cámaras de la tele (en el Labrit), de pie detrás de ellas: con el público, en el mismo grupo
       if (seated && C.tvCrew?.length) {
-        // (en Herri Pilota, gente del público nuevo, un hombre o una mujer de unos cincuenta —crowdSprites.js, aficionPilota, 4 y 5—: con el
-        // conjunto de antes salían el futbolista del polo colorado, el pastor y el sanferminero. El autor, 14 dic 2026: «Se te han colado
-        // antiguos personajes»)
-        const crew = crowd3d(C.tvCrew.map(([x, y, z, ry]) => { const v = C.group.localToWorld(new THREE.Vector3(x, y, z)); return [v.x, v.y, v.z, ry + yaw]; }), PILOTA_APP ? SET_PUBLICO : 'pelota', PILOTA_APP ? ALTO_PUBLICO : 1.36, { all3d: true, quietos: true, solo: PILOTA_APP ? [4, 5] : null });
+        // (un hombre o una mujer de unos cincuenta: crowdSprites.js, aficionPilota, 4 y 5)
+        const crew = crowd3d(C.tvCrew.map(([x, y, z, ry]) => { const v = C.group.localToWorld(new THREE.Vector3(x, y, z)); return [v.x, v.y, v.z, ry + yaw]; }), SET_PUBLICO, ALTO_PUBLICO, { all3d: true, quietos: true, solo: [4, 5] });
         seated.add(crew); const tick0 = seated.tick, dispose0 = seated.dispose;
         seated.tick = (t, ex, f, cam) => { tick0(t, ex, f, cam); crew.tick(t, 0, f, cam); }; seated.dispose = () => { dispose0(); crew.dispose(); };
       } } catch (e) { console.warn('público del frontón', e); apunta('público del frontón', e); }
@@ -2381,7 +2249,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     const animYou = (obj, st, dt) => {
       stYou.v = st;
       P.pos.copy(obj.position); P.heading = obj.rotation.y;
-      if (rig.char) { rig.char.back = st.back; rig.char.lado = st.lado; rig.char.esprint = !!st.esprint; rig.char.paseo = !!st.paseo; } rig.update(dt, st.speed, true, st.giro || 0); if (PILOTA_APP) { separaPelotari(rig.char, brazosLibres(st), dt); aplausoLimpio(rig.char, dt); tacosLimpio(rig.char, dt); }   /* (st.giro: al girarse, la cabeza va por delante; glbChar.js) */
+      if (rig.char) { rig.char.back = st.back; rig.char.lado = st.lado; rig.char.esprint = !!st.esprint; rig.char.paseo = !!st.paseo; } rig.update(dt, st.speed, true, st.giro || 0); separaPelotari(rig.char, brazosLibres(st), dt); aplausoLimpio(rig.char, dt); tacosLimpio(rig.char, dt);   /* (st.giro: al girarse, la cabeza va por delante; glbChar.js) */
       once('you', 'swing', st.swing >= 0, () => rig.doAct?.('hit', 0.5, st.golpe));
       once('you', 'estirada', st.estirada, () => rig.doAct?.('estirada', 0, st.estiradaN));   // (se tira a por la pelota: game.js, estiradaPara)
       once('you', 'won', st.won, () => rig.doCheer?.(st.brazos));
@@ -2392,7 +2260,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     const animRival = (obj, st, dt = 1 / 60) => {
       stRival.v = st;
       rival.pos.copy(obj.position); rival.heading = obj.rotation.y; rival.speed = st.speed;
-      if (red) { red.char.back = st.back; red.char.lado = st.lado; red.char.esprint = !!st.esprint; red.char.paseo = !!st.paseo; red.update(dt, st.speed, true, st.giro || 0); if (PILOTA_APP) { separaPelotari(red.char, brazosLibres(st), dt); aplausoLimpio(red.char, dt); tacosLimpio(red.char, dt); } }
+      if (red) { red.char.back = st.back; red.char.lado = st.lado; red.char.esprint = !!st.esprint; red.char.paseo = !!st.paseo; red.update(dt, st.speed, true, st.giro || 0); separaPelotari(red.char, brazosLibres(st), dt); aplausoLimpio(red.char, dt); tacosLimpio(red.char, dt); }
       once('rival', 'swing', st.swing >= 0, () => red ? red.doAct('hit', 0.5, st.golpe) : rival.anim?.doAct?.('throw', 0.35));
       once('rival', 'estirada', st.estirada, () => red?.doAct('estirada', 0, st.estiradaN));
       once('rival', 'won', st.won, () => red?.doCheer(st.brazos));
@@ -2450,17 +2318,17 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       return [{ nombre: rivName, stats: rStats, girl: pelotariGirl(rivName) }, ...otros.slice(0, 3).map(n => ({ nombre: n, stats: pelotariStats(n, levelTier(level)), girl: pelotariGirl(n) }))];
     })();
     // (tus manos, como las dejaste, y tu forma: game/temporada.js. Solo cuando juegas tú —no con otro pelotari— contra la máquina; en invierno y al aire libre, con frío, se cargan más)
-    const tempo = PILOTA_APP && mode === 'match' && !dos && !yo && !reyRivales ? temporada() : null, manos = tempo ? new Manos({ dcha: tempo.dcha, izq: tempo.izq, taco: tempo.taco, tantos: target || 22, frio: tempo.tramo.id === 'parejas' && !frontonCond(G, fronton).covered }) : null;
+    const tempo = mode === 'match' && !dos && !yo && !reyRivales ? temporada() : null, manos = tempo ? new Manos({ dcha: tempo.dcha, izq: tempo.izq, taco: tempo.taco, tantos: target || 22, frio: tempo.tramo.id === 'parejas' && !frontonCond(G, fronton).covered }) : null;
     // (¿HA LLOVIDO? Solo en algunos frontones descubiertos —donde el agua se queda, encharca—; más veces y con más charcos en las primeras fases —los torneos de plaza y de pueblo, y los niveles de abajo—, y nunca en tu primer partido, ni
     // entrenando, ni contra un amigo, que juegan a cubierto. El mismo partido, abierto otra vez, tiene los mismos)
-    const charcos = !PILOTA_APP || mode !== 'match' || reto || dos?.red ? null : (() => { const c = frontonCond(G, fronton), n0 = tuPelotari().partidos; if (c.covered || c.wet || c.tipo === 'trinquete' || !n0 && !globalThis.__charcos) return null;
+    const charcos = mode !== 'match' || reto || dos?.red ? null : (() => { const c = frontonCond(G, fronton), n0 = tuPelotari().partidos; if (c.covered || c.wet || c.tipo === 'trinquete' || !n0 && !globalThis.__charcos) return null;
       const primeras = camp ? !!camp.primeras : ['iniciacion', 'facil'].includes(level), semilla = semillaDe(n0, fronton.realId || G.def?.id || '', rivName, camp?.ronda || ''), seco = !encharca(fronton.court.look, fronton.court.obra?.suelo ?? null), n = seco ? 0 : globalThis.__charcos ?? charcosHoy({ semilla, primeras, tierra: fronton.def?.family || G.def?.family, firme: fronton.court.firme || 0 });
       return n ? charcosEn({ semilla, n }) : null; })();
     if (charcos && G.sky && fronton.aire) G.sky.ponAire(fronton.aire, 0.8);   // (si ha llovido, el cielo aún va cargado)
     try { match = G.pelotaMatch = new PelotaMatch({
       THREE, court: fronton.court, camera: G.camera, lang: isEU() ? 'eu' : 'es', mode, target, tBase, level, fixedLevel, rivalStats: rStats, dos: !!dos, online: dos?.red || null,   // (dos: el uno contra uno; al rival lo lleva otra persona, con el segundo mando)
-      tacosSentado: PILOTA_APP ? tacosSentado : null,
-      you: { obj: P.obj, sombra: P.blob, name: tuNombre, town: yo?.town || '', animate: animYou, rig, girl: yo ? pelotariGirl(yo.name) : ella },   // (rig: su esqueleto, para el dorsal y la elección de material; pelota/dorsal.js, cestano3d.js)   // (sombra: la redonda de los móviles, que en primera persona se esconde)
+      tacosSentado,
+      you: { obj: P.obj, sombra: P.blob, name: tuNombre, town: yo?.town || '', animate: animYou, rig, girl: yo ? pelotariGirl(yo.name) : ella },   // (rig: su esqueleto, para mover al pelotari)   // (sombra: la redonda de los móviles, que en primera persona se esconde)
       rival: { obj: rival.obj, name: rivName, animate: animRival, rig: red, girl: pelotariGirl(rivName) },
       onEnd: (r) => done(r), onExit: (r) => done(r),
       // (el resultado, apuntado en cuanto se acaba el partido, antes de la ceremonia, las repeticiones y el panel: si el móvil se queda sin
@@ -2487,13 +2355,13 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
       cond: { ...frontonCond(G, fronton), charcos }, cielo: G.sky,   // (charcos: si ha llovido, dónde queda agua; pelota/charcos.js)   // (cómo es el frontón: a cubierto o al aire libre, de piedra, mojado o el Labrit)
       final,   // (la final de un campeonato: su entrada de «Gran final», pelota/granFinal.js)
       camp,   // (el campeonato y la ronda, { kind, ronda }: lo que comentan al empezar; pelota/comenta.js, camp-* y ronda-*)
-      venue: fronton.realNombre || (fronton.court.labrit ? (isEU() ? 'Labrit frontoia · Iruña' : 'Frontón Labrit · Iruña') : fronton.court.hall ? (isEU() ? `${fronton.townName || (G.def?.name || '').split(' /')[0]} · frontoi estalia` : `Frontón cubierto de ${fronton.townName || (G.def?.name || '').split(' /')[0]}`) : null), vsImg: { fig: (name, side) => pelotariFig(name, side, '', true) }, comp,
+      venue: fronton.realNombre || (fronton.court.labrit ? (isEU() ? 'Labrit frontoia · Iruña' : 'Frontón Labrit · Iruña') : fronton.court.hall ? (isEU() ? `${fronton.townName || (G.def?.name || '').split(' /')[0]} · frontoi estalia` : `Frontón cubierto de ${fronton.townName || (G.def?.name || '').split(' /')[0]}`) : null), comp,
       youBonus: yo?.bonus ?? youBonus, rivalBonus,   // (la presentación: qué se juega y la media de cada uno; la del pelotari elegido viene con él, torneo.js bonusElegido)
       caras: { you: avatarPortrait(profile().avatar), fig: (name, side) => pelotariFig(name, side, 'pfx-fig') },   // (las caras del panel: tu retrato y la figura de cada pelotari)
       onEvent: (e) => { if (e.type === 'entrada' && seated) { seated.cheer(true, e.lado || null, 3.2); cheerT = 3.2; }
         if (e.type === 'aplausoSaque' && seated) { seated.cheer(true, null, 2.4); cheerT = Math.max(cheerT, 2.6); }   // (el saque del tanto de partido: la grada aplaude hasta que se saca; match.js lo repite cada 1,8 s)   // (la grada, al salir los pelotaris)
         if (e.type === 'corea' && seated) { seated.cheer(true, e.lado || null, e.dur); cheerT = Math.max(cheerT, e.dur); }   // (la grada corea el nombre de su pelotari: los suyos se mueven mientras dura; hinchada.js)
-        if (e.type === 'grada' && seated) { seated.cheer(true, e.lado || null, e.dur || 3, true); cheerT = (e.dur || 3) + 1.5; }   // (un buen tanto: casi todos en pie, y la cámara los enseña desde las de la retransmisión; match.js, dronGrada)
+        if (e.type === 'grada' && seated) { seated.cheer(true, e.lado || null, e.dur || 3, true); cheerT = (e.dur || 3) + 1.5; }   // (un buen tanto: casi todos en pie, y match.js)
         // (otro partido seguido —«Otra partida» en el panel del final—: el marcador de la pared, de vuelta a 0-0; antes se quedaba con el
         // tanteo del partido anterior hasta el primer tanto del nuevo. Auditoría del 20 dic 2026)
         if (e.type === 'nuevo') { const [a, b] = match?.labels?.() || [youName, rivName]; marca(a, b, 0, 0); }
@@ -2523,19 +2391,13 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         // se lee, el descanso espera, y al cerrarla vuelven al saque: match.js)
         if (e.type === 'botillero' && G.ui?.dialog) { document.querySelector('.bot-dice')?.remove(); e.abre(); const B = botilleroTuyo(), img = retratoBotillero(B), yo = botis.find(b => b.lado === 'you'), fin = () => { if (yo) yo.consejo = false; e.fin(); }; if (yo) yo.consejo = true;   // (mientras se lee, él habla: hablaBotillero)
           G.ui.dialog(e.lineas.map(({ tit, texto }) => ({ who: `${B.nombre} · ${isEU() ? e.quien : B.girl ? 'Tu botillera' : e.quien}`, img, icon: 'talk', tit, text: texto })).concat(e.tacos ? [{ who: B.nombre, img, icon: 'talk', tit: e.tacos.tit, text: e.tacos.texto, notr: true, choices: [e.tacos.si, e.tacos.no], onChoice: (j) => { e.tacos.pon(j === 0); } }] : [])).then(fin, fin);
-          if (!globalThis.__charlaVieja) placaCharla(B); }   // (la ventana ya está puesta: se viste con la placa del botillero)
+          placaCharla(B); }   // (la ventana ya está puesta: se viste con la placa del botillero)
         if (e.type === 'botilleroFin' && document.querySelector('#dialog.bot')) G.ui?._dlgCleanup?.();   // (el descanso ha acabado por otro lado: su ventana, con él)
         if (e.type === 'botilleroDice') try { const vivo = () => { const g = match?.game; return !match?.active || !g || g.phase === 'rally' || g.phase === 'servePrep' || !!match.desc; };
           // (SIN PARAR EL JUEGO —22 dic 2026; el autor: «no quiero que hagas esa parada para hablar con el botillero. Solo habla con el botillero cuando
           // pedimos el descanso»—: antes se levantaba, iba hasta la raya y tu pelotari se desviaba a escucharle; ahora, su burbuja y nada más)
           burbujaBotillero(botilleroTuyo(), e.texto, vivo); } catch (er) { console.warn('botillero', er); } },
     }); } catch (e) { console.warn('frontón', e); apunta('frontón', e); done({ win: false, error: true }); return; }   // (si no se monta, de vuelta al pueblo)
-    // (el juez del 4 le pasa la pelota al que va a sacar, como en la tele: dónde tiene la mano y su gesto de lanzarla por
-    // debajo hacia él; match.js, pelotaDelJuez. 6 dic 2026)
-    // (en Herri Pilota, no: el juez solo levanta la mano —13 dic 2026—; el que saca ya tiene la pelota, o se la pasa el rival en su rito)
-    if (match && jueces[0] && !PILOTA_APP) { const j = jueces[0];
-      match.juezMano = (v) => { const h = manoJuez(j); return h ? v.copy(h) : j.obj ? v.copy(j.obj.position).setY(j.obj.position.y + 0.95) : null; };
-      match.juezLanza = (w) => { j.lanza = LANZA; j.lanzaA = w.clone(); }; }
     // (la salida del partido, match.js ceremonia: el juez del 4 —el de la chapa— y el del 7 van al centro con los pelotaris,
     // saludan a la grada, el del 4 enseña la chapa y la echa, y vuelven cada uno a su sitio. Los puntos, en la cancha)
     if (match && jueces[0] && jueces[1]) {
@@ -2555,11 +2417,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         // (ya fuera de la cancha, camino de sus sillas: el partido puede empezar. 22 dic 2026: se esperaba a que se sentaran y la cancha se quedaba
         // vacía, con los pelotaris en su sitio, unos 4 s)
         else if (que === 'fuera') return JC.every(j => !j.paseo || j.paseo.llega || gC.worldToLocal(new THREE.Vector3(j.pos.x, 0, j.pos.z)).x > 5.4);
-        // (en Herri Pilota, los jueces con el cuerpo de los pelotaris no saludan a la grada: su «saludo» es el puño del pelotari, y un juez no
-        // celebra nada —13 dic 2026, revisión de qué movimientos tienen sentido—; saludan los pelotaris y el juez de la chapa la enseña)
-        else if (que === 'saluda') JC.forEach((j, i) => { if (i && j.paseo && !PILOTA_APP) j.wave = 2.4; });   // (el de la chapa la tiene en la mano: la enseña)
         else if (que === 'llega') JC.forEach(j => { const P = j.paseo; if (P && !P.casa) { j.pos.x = P.to.x; j.pos.z = P.to.z; j.speed = 0; } });
-        else if (que === 'mano') { const h = manoJuez(JC[0]); return h ? a.copy(h) : null; }
         else if (que === 'asiento') return asientoChapa(JC[0], a);
         else if (que === 'sostiene') { const J = JC[0]; if (!a && J.sostiene && (J.sosW || 0) > 0.7 && !globalThis.__juezAntes) J.echaT = 0; J.sostiene = a ? aW(a, a.y) : null; }
         else if (que === 'vuelve' || que === 'casa') JC.forEach(j => { if (!j.casa0) return; j.sostiene = null;
@@ -2623,7 +2481,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         const b = match.game.ball.p, w = fronton.court.group.localToWorld(_jv.set(Math.max(-COURT.W / 2, Math.min(COURT.W / 2 - 2, b.x)), 0, Math.max(0, Math.min(COURT.L, b.z)))), cb = fronton.court?.ball;
         // (adonde mira la cara del juez: la pelota en juego, a su altura; si no, el medio de los pelotaris a la altura de los ojos —cabezaJuez—)
         const enJuego = cb && cb.visible !== false && /^(rally|serve)/.test(match.game.phase || ''), Pp = match.game.players || {};
-        const ojoJuez = enJuego ? cb.getWorldPosition(_ojJ) : Pp.you && Pp.rival ? fronton.court.group.localToWorld(_ojJ.set((Pp.you.x + Pp.rival.x) / 2, 1.5, (Pp.you.z + Pp.rival.z) / 2)) : null; for (const j of jueces) { j.mira = j.indica > 0 && j.indicaA && !(j.indicaEspera > 0.3) ? j.indicaA : j.lanza > 0 && j.lanzaA ? j.lanzaA : miraJuez(j, w, dt); if (PILOTA_APP) manosJuez(j); paseoJuez(j, dt, match); j.update(dt, null); reposaBrazo(j); if (PILOTA_APP) respiraJuez(j, dt); if (PILOTA_APP) cabezaJuez(j, j.sostiene || (j.paseo ? delanteJuez(j) : ojoJuez), dt); if (PILOTA_APP) relajaBrazos(j, dt); brazoJuez(j, dt); indicaJuez(j, dt); lanzaJuez(j, dt); sostieneJuez(j, dt); if (PILOTA_APP) separaBrazos(j, dt); anotaBrazo(j); fueraDeCamara(j.obj, G.camera?.position); } } } catch (e) { console.warn('jueces', e); apunta('jueces', e); jueces = []; }
+        const ojoJuez = enJuego ? cb.getWorldPosition(_ojJ) : Pp.you && Pp.rival ? fronton.court.group.localToWorld(_ojJ.set((Pp.you.x + Pp.rival.x) / 2, 1.5, (Pp.you.z + Pp.rival.z) / 2)) : null; for (const j of jueces) { j.mira = miraJuez(j, w, dt); manosJuez(j); paseoJuez(j, dt, match); j.update(dt, null); reposaBrazo(j); respiraJuez(j, dt); cabezaJuez(j, j.sostiene || (j.paseo ? delanteJuez(j) : ojoJuez), dt); relajaBrazos(j, dt); brazoJuez(j, dt); sostieneJuez(j, dt); separaBrazos(j, dt); anotaBrazo(j); fueraDeCamara(j.obj, G.camera?.position); } } } catch (e) { console.warn('jueces', e); apunta('jueces', e); jueces = []; }
       // (EN EL TRINQUETE, LOS JUECES SOLO EN LA SALIDA Y EN EL SORTEO —20 dic 2026, noche; el autor: «se quedan los jueces también por medio…
       // muchísimos errores cuando jugamos a pelota en el trinquete»—: el trinquete no tiene contracancha; su sitio de siempre, a la derecha,
       // queda detrás de la pared derecha, que desde fuera es transparente, y es justo donde va la cámara del partido: el juez salía cortado
@@ -2675,7 +2533,6 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
         // base de los pelotaris nuevos, del que salen todos)
         let sueltos = []; safe(() => { const mios = new Set([pel?.id, rig?.id, rig0?.id, 'pelotari_nuevo']); sueltos = [...new Set([red?.id, ...reyIds, mates?.youMate?.rig?.id, mates?.rivalMate?.rig?.id])].filter(n => n && !mios.has(n)); });   // (reyIds: los rivales que han pasado por la cancha en el rey de la pista)
         safe(() => fronton.plaza?.(false));   // (la plaza de pueblo de los partidos, fuera: al andar por el pueblo no está)
-        safe(() => quitaDorsal(rig));   // (si tu pelotari es tu figura de siempre, sin el nombre en la espalda al volver)
         safe(() => { if (seated) { seated.parent?.remove(seated); seated.dispose(); seated = null; } if (typeof window !== 'undefined') window.__grada = null; });
         safe(() => { for (const j of jueces) { j.obj.parent?.remove(j.obj); removeMover(j.collider); j.glb?.dispose(); } jueces = []; G.pelotaJueces = null; });
         safe(() => sombrasPies(false));   // (la sombra de cada pie, solo en el partido: glbChar.js)
