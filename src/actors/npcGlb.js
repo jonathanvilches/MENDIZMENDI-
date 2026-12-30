@@ -2,7 +2,7 @@
 // su esqueleto y sus animaciones, con la ropa, la piel y el pelo de cada vecino. Las texturas se recolorean una vez
 // por combinación de colores y se comparten; la geometría es la del modelo (un solo juego para todo el pueblo).
 import * as THREE from 'three';
-import { GlbChar, loadMeshy, hayVecinoCompleto, hasMeshyLod, MESHY_GAIT, MESHY_NAMES, PELOTARIS10, meshyBust, meshyHeight, REDISENO } from './glbChar.js';
+import { GlbChar, loadMeshy, hayVecinoCompleto, hasMeshyLod, MESHY_GAIT, MESHY_NAMES, meshyBust, meshyHeight, REDISENO } from './glbChar.js';
 import { regionalOutfit, MYTHS, dressMeshy } from './outfits.js';
 import { outfitTint, adultBody } from './npcOutfit.js';
 import { hairTint, peloVecino } from './hairColor.js';
@@ -57,7 +57,7 @@ export async function preloadNpcs(d = null) {
   // (ni los pelotaris nuevos de Herri Pilota, chicos y chicas, de azul y de colorado: nunca salen de vecinos y su versión
   // ligera pesa casi como la entera, unos 10 MB entre todos que se bajaban al entrar en cada pueblo; el partido carga los
   // suyos, enteros, game/fronton.js)
-  await Promise.all([Promise.all(MESHY_NAMES.filter(n => !/^explorador/.test(n) && !/^pelotari_nuev[oa]/.test(n) && !PELOTARIS10.includes(n) && !VECINOS[n]).map(n => loadMeshy(n, true).then(g => { MESHY_LOD_NPC[n] = g; }))).then(() => { meshyReady = true; }).catch(e => console.warn('vecinos Meshy', e)), chicas, vecP]);
+  await Promise.all([Promise.all(MESHY_NAMES.filter(n => !/^explorador/.test(n) && !/^pelotari_nuev[oa]/.test(n) && !VECINOS[n]).map(n => loadMeshy(n, true).then(g => { MESHY_LOD_NPC[n] = g; }))).then(() => { meshyReady = true; }).catch(e => console.warn('vecinos Meshy', e)), chicas, vecP]);
   return meshyReady;
 }
 /** Los jueces del partido, ya cargados (game/fronton.js, antes de ponerlos): si no habían llegado, meshyFor ponía al juez de antes, el

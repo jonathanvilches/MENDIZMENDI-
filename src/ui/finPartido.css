@@ -5,8 +5,8 @@
 .fp-fig { position: absolute; bottom: 0; left: 0; width: 36cqw; height: 90cqh; transition: opacity .22s, transform .3s; animation: fp-fig-izq .55s .22s cubic-bezier(.16, 1, .3, 1) both; }
 .fp-fig.rival { left: auto; right: 0; animation-name: fp-fig-der; }
 .fp-fig img { position: absolute; bottom: 0; left: var(--x, 50%); height: 100%; aspect-ratio: 2 / 3; translate: -50% 0; object-fit: contain; object-position: 50% 100%; user-select: none; } .fp-fig.rival img { left: calc(100% - var(--x, 50%)); transform: scaleX(-1); }
-/* (por parejas, los dos: el de delante hacia fuera y su compañero detrás, hacia el centro) */
-.fp-fig.dos { height: 84cqh; } .fp-fig.dos img:first-child { --x: 30%; z-index: 1; } .fp-fig.dos img + img { --x: 67%; height: 94%; }
+/* (por parejas, los dos: el de delante hacia fuera y su compañero detrás, hacia el centro; y la ropa se funde poco a poco antes de llegar a lo que te llevas, que va encima) */
+.fp-fig.dos { height: 84cqh; mask-image: linear-gradient(#000 58%, rgba(0, 0, 0, .86) 65%, rgba(0, 0, 0, .5) 74%, rgba(0, 0, 0, .14) 84%, transparent 92%); } .fp-fig.dos img:first-child { --x: 30%; z-index: 1; } .fp-fig.dos img + img { --x: 67%; height: 94%; }
 
 /* arriba, el campeonato y quién gana; en medio, el marcador */
 .fp-cartel { grid-area: 1 / 1; container-type: size; position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 0; padding: max(env(safe-area-inset-top, 0px), calc(12 * var(--fp-u))) var(--fp-der) 0 var(--fp-izq); }
@@ -15,9 +15,11 @@
 .fp-n { position: absolute; bottom: 0; display: flex; flex-direction: column; animation: fp-golpe .45s .5s cubic-bezier(.2, .7, .2, 1) both; }
 .fp-n.you { right: calc(50% + var(--hueco)); align-items: flex-end; text-align: right; } .fp-n.rival { left: calc(50% + var(--hueco)); animation-delay: .62s; } .fp-marca { --hueco: calc(34 * var(--fp-u)); }
 .fp-n b { font: 400 calc(130 * var(--fp-d))/.74 var(--f-display, 'MZ Display'), sans-serif; font-variant-numeric: tabular-nums; }
+/* (el renglón del nombre mide siempre lo mismo: con un nombre largo, que va más pequeño, su cifra quedaba más baja que la otra) */
+.fp-n { --ren: max(13.2px, calc(22 * var(--fp-d))); } .par .fp-n { --ren: max(13.2px, calc(18.7 * var(--fp-d))); }
 .fp-n span { display: grid; gap: calc(7 * var(--fp-d)); margin-top: calc(16 * var(--fp-d)); }
 .par .fp-n i { font-size: max(12px, calc(min(17, 180 / var(--l)) * var(--fp-d))); } .par .fp-n b { font-size: calc(110 * var(--fp-d)); }
-.fp-n i { font: 700 max(12px, calc(min(20, 200 / var(--l)) * var(--fp-d)))/1.1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; color: var(--claro); }
+.fp-n i { font: 700 max(12px, calc(min(20, 200 / var(--l)) * var(--fp-d)))/var(--ren) var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; color: var(--claro); }
 
 /* abajo: lo que te llevas y los botones, sobre el morado del juego */
 .fp-premios { display: grid; grid-template-columns: minmax(0, 1fr) 38cqw minmax(0, 1fr); align-items: center; gap: calc(14 * var(--fp-u)); animation: fp-sube .4s .75s ease-out both; }

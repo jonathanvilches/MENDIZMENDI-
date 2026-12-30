@@ -2,7 +2,7 @@
 // ronda, el fútbol en el campo del pueblo y en El Sadar, y la pasaka del claustro de Iruña. Son métodos de TownGame:
 // townGame.js los une a su clase (util/mezcla.js), con su this.
 
-import { KINDS, EXTRA, planOf, reglaDe, sedeEnLinea, pelotaMenu, menuDesdePortada, frontonesMenu, playTorneoRound, sedeDe, torneo, estDe, otrosDe, torneoPanel, youBonus, yourMatch, retosMenu, retosMios, apuntaReto, eligePelotari, eligePelotariLibre, sinEmpezar, tusStats, circuitoPanel, youOut } from './torneo.js';
+import { KINDS, EXTRA, nombreCamp, campYRonda, planOf, reglaDe, sedeEnLinea, pelotaMenu, menuDesdePortada, frontonesMenu, playTorneoRound, sedeDe, torneo, estDe, otrosDe, torneoPanel, youBonus, yourMatch, retosMenu, retosMios, apuntaReto, eligePelotari, eligePelotariLibre, sinEmpezar, tusStats, circuitoPanel, youOut } from './torneo.js';
 import { cierre, subida } from './circuito.js';
 import { subidaPanel } from './subida.js';
 import { LEVELS, esExterior, pueblosCampeonato } from '../data/levels.js';
@@ -398,7 +398,7 @@ export class PuebloDeportes {
     const town = this.def.name.split(' /')[0], yo = { name: nombreTuyo(), town };
     for (;;) {
       this.ui.hudVisible(false); this.player.frozen = true; this.sportBackdrop(true);
-      let T = torneo(yo, ctx, false, 'circuito'); cierre(T, yo.name);   // (acabado, se apunta ya: si era el Manomanista de Segunda, abre primera)
+      let T = torneo(yo, ctx, false, 'circuito'); cierre(T, yo.name);   // (acabado, se apunta ya: si era el Torneo de Ascenso, abre primera)
       await this.cuentaSubida(); if (this.disposed) return;
       // (eliminado: lo que queda del cuadro se juega solo, para que el torneo acabe y los demás sumen lo suyo)
       if (!T.done && youOut(T)) { for (let i = 0; i < 6 && !T.done; i++) playTorneoRound(T); }
@@ -441,7 +441,7 @@ export class PuebloDeportes {
         const tuya = T.yo ? this.cartaYo({ name: T.yo.name, town: T.yo.town, stats: tusStats(T), bonus: youBonus(T) }) : this.cartaYo(null, youBonus(T));
         const suya = { name: pairs ? m.rival.mates[0] : m.rival.name, town: m.rival.town, stats: m.stats, bonus: ((m.rival.lv || 2) - 2) * 3 };
         await this.preparando(sedeEnLinea(lugar, isEU()), { yo: pairs ? [tuya, { ...m.partner, town: tuya.town }] : tuya, rival: pairs ? [suya, { ...m.mate, town: suya.town }] : suya,
-          comp: `${(KINDS[kind] || KINDS.mano).name} · ${m.round}`, tantos: tantosDe(m.target) });
+          comp: campYRonda(T, m.round), tantos: tantosDe(m.target) });
         const venue = lugar.id === 'labrit' ? this.labritVenue() : this.realVenue(lugar);
         await this.venuePrep(venue);
         if (this.disposed) return;
@@ -453,12 +453,11 @@ export class PuebloDeportes {
         const apunta = (x) => { if (apuntado || this.disposed) return; apuntado = true; if (x.color) T.tuColor = x.color; T.remonta = !!(x.win && x.remonta); playTorneoRound(T, x.you, x.cpu); };
         const r = await venue.play(this, a, { alAcabar: apunta, target: m.target, level: m.level, rivalName: `${pairs ? m.rival.mates[0] : m.rival.name} (${m.rival.town})`, fixedLevel: true, returnTo: this.fronton, rivalStats: m.stats, stay: true,
           pairs: pairs ? { partner: m.partner, rivalMate: m.mate } : null, rivalTown: m.rival.townId ? { id: m.rival.townId, name: m.rival.town } : null,
-          comp: `${(KINDS[kind] || KINDS.mano).name} · ${m.round}`, final: m.round === 'Final', youBonus: youBonus(T),
+          comp: campYRonda(T, m.round), final: m.round === 'Final', youBonus: youBonus(T),
           rivalBonus: ((m.rival.lv || 2) - 2) * 3, intro: (pm) => llegaFronton(this, venue, pm), cuatro: reglaDe(kind) === 'cuatro',
           yo: T.yo ? { name: T.yo.name, town: T.yo.town, stats: tusStats(T) } : null,   // (el pelotari con el que juegas el campeonato, si no es el tuyo)
           casa: lugar.mio ? () => ({ ronda: m.round, tx: T.casa.tx }) : null,   // (la ronda es en tu frontón: lo que te pagan, en el panel del final)
-          camp: { kind, primeras: kind === 'circuito' ? ['plaza', 'pueblo'].includes(T.cat) : kind !== 'promesas' && T.vale <= 500, ronda: m.round, fase: m.ri / Math.max(1, planOf(T).length - 1), est: estDe(T, m), otros: otrosDe(T, m),
-            titulo: (KINDS[kind] || KINDS.mano).full, donde: KINDS[kind]?.donde || (KINDS[kind]?.global ? 'Navarra' : ctx.comarcaName) } });   // (titulo y donde: el rótulo de la entrega de la txapela, pelota/ceremonia.js)   // (el campeonato, la ronda y cómo llegas, para los comentarios: comenta.js)
+          camp: { kind, primeras: kind === 'circuito' ? ['plaza', 'pueblo'].includes(T.cat) : kind !== 'promesas' && T.vale <= 500, ronda: m.round, fase: m.ri / Math.max(1, planOf(T).length - 1), est: estDe(T, m), otros: otrosDe(T, m) } });   // (el campeonato, la ronda y cómo llegas, para los comentarios: comenta.js)
         this.trasPartido();   // (en el móvil, el frontón del partido fuera de la memoria en cuanto acaba: fronton.js freeVenues)
         if (this.disposed) return;   // (si el pueblo se rehízo durante el partido, el fondo ya es del nuevo: no se toca)
         this.preparando(false); this.sportBackdrop(true);
@@ -479,13 +478,12 @@ export class PuebloDeportes {
           const D = datosPortada(T, { txapelas: P.txapelas, color: r.color || T.tuColor });
           if (D) { const cancha = [lugar.mio ? 'mio' : 'fr-' + lugar.id, 'pamplona-labrit'].find(k => canchaFoto(k)); guardaPortada(D, cancha); await showPortada({ ...D, sound: this.sound, fondo: canchaFoto(cancha) }); }
           else if (pairs) {
-            if (!r.ceremonia) await showChampion({ kind: 'pelota', kicker: `${KINDS.parejas.full} · ${ctx.comarcaName}`, title: '¡Txapeldunak!', name: T.players[T.champion].name, sub: `La txapela de parejas de ${ctx.comarcaName} es vuestra. Llevas ${P.txapelas} ${P.txapelas === 1 ? 'txapela' : 'txapelas'}. Zorionak!`, score: `Final · ${r.you} – ${r.cpu}`, sound: this.sound, button: 'Ponerme la txapela' });
+            await showChampion({ kind: 'pelota', kicker: `${nombreCamp(T)} · ${ctx.comarcaName}`, title: '¡Txapeldunak!', name: T.players[T.champion].name, sub: `La txapela de parejas de ${ctx.comarcaName} es vuestra. Llevas ${P.txapelas} ${P.txapelas === 1 ? 'txapela' : 'txapelas'}. Zorionak!`, score: `Final · ${r.you} – ${r.cpu}`, sound: this.sound, button: 'Ponerme la txapela' });
           } else {
             const gran = KINDS[kind]?.global, donde = KINDS[kind]?.donde || (gran ? 'Navarra' : ctx.comarcaName);   // (el acontecimiento del año, de toda Navarra)
             // (la txapela de cada uno de toda Navarra con su nombre: antes todos decían la Gran Txapela)
             const suTx = KINDS[kind]?.evento ? 'La Gran Txapela de Navarra' : gran ? `La txapela ${/^Feria/.test(KINDS[kind].full) ? 'de la' : 'del'} ${KINDS[kind].full}` : `La txapela de ${donde}`;
-            // (si ya se le ha visto subir al podio con la txapela y la copa en el frontón, pelota/ceremonia.js, sin la de antes)
-            if (!r.ceremonia) await showChampion({ kind: 'pelota', kicker: gran ? KINDS[kind].full : `${(KINDS[kind] || KINDS.mano).full} · ${donde}`, title: '¡Txapeldun!', name: T.yo?.name || P.name || 'Campeón', sub: `${suTx} es tuya. Llevas ${P.txapelas} ${P.txapelas === 1 ? 'txapela' : 'txapelas'}. Zorionak!`, score: `Final · ${r.you} – ${r.cpu}`, sound: this.sound, button: 'Ponerme la txapela' });
+            await showChampion({ kind: 'pelota', kicker: gran ? KINDS[kind].full : `${nombreCamp(T)} · ${donde}`, title: '¡Txapeldun!', name: T.yo?.name || P.name || 'Campeón', sub: `${suTx} es tuya. Llevas ${P.txapelas} ${P.txapelas === 1 ? 'txapela' : 'txapelas'}. Zorionak!`, score: `Final · ${r.you} – ${r.cpu}`, sound: this.sound, button: 'Ponerme la txapela' });
           }
           if (premio) this.ui.toast?.(isEU() ? `+${premio} txanpon zure herriko pilotalekurako` : `+${premio} txanponak para el frontón de tu pueblo`, 'medal', 4200);
         }
@@ -590,7 +588,7 @@ export class PuebloDeportes {
     }
   }
   // (el frontón de verdad elegido en «Frontones»: aparte, como el cubierto, por el otro lado del pueblo)
-  realVenue(F) { return realVenue(this.scene, { x: PLACES.plaza.x, z: PLACES.plaza.z - 2600 }, F); }
+  realVenue(F, como) { return realVenue(this.scene, { x: PLACES.plaza.x, z: PLACES.plaza.z - 2600 }, F, como); }
   // el frontón cubierto del pueblo (los campeonatos): también muy por encima y fuera de sus límites, al otro lado
   hallVenue(def = this.def) { return hallVenue(this.scene, { x: PLACES.plaza.x - 2600, z: PLACES.plaza.z }, def); }
 }

@@ -2547,7 +2547,7 @@ export class PelotaMatch {
           // siempre; el autor, 12 dic 2026: «la ilustración cuando hacemos un tanto… no están las animaciones actualizadas con
           // las nuevas ilustraciones»)
           const w = e.winner, m = g.pairs && this.mateObjs?.[w + 'Mate'];
-          const fig = (n) => `<img class="pf pf-nuevo" src="${figuraDe(this.cols[w] === 'rojo' ? 'rojo' : 'azul', splitName(n).name, w === 'you')}" alt="" draggable="false">`;
+          const fig = (n) => `<img class="pf" src="${figuraDe(this.cols[w] === 'rojo' ? 'rojo' : 'azul', splitName(n).name, w === 'you')}" alt="" draggable="false">`;
           this.hud.tanto(title, { lado: w, col: this.cols[w], nombre: this.nomLimpio(w), sobre: kant ? `«${kant}»` : w === 'you' ? this.tuPueblo : (splitName(this.names.rival).town || this.o.town || ''), carta: m ? '' : fig(this.names[w]), racha: ex?.racha, secs: ex?.racha ? 3.4 : 2.8 });
           this.hud.setScore(e.score.you, e.score.rival, e.winner);
         }

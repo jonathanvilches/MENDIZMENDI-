@@ -56,6 +56,7 @@ const PRUEBAS = [
   ['tools/parejas-datos.mjs', [], /parejas: todo correcto/, 'el campeonato de Parejas, abierto desde el primer día, con rivales de tu altura y sin parejas en el escalafón, que es de uno en uno (29 dic)'],
   ['tools/torneos-datos.mjs', [], /torneos: todo correcto/, 'los torneos de siempre, abiertos desde el primer día: todos suman para subir a segunda y a primera; y jugar bien da dinero para tu frontón (29 dic)'],
   ['tools/publicado-fijo.mjs', [], /publicado: todo correcto/, 'en public/, solo lo que usa el juego: ni páginas de prueba ni nadie de verdad (30 dic)'],
+  ['tools/viejos-fuera.mjs', [], /viejos: todo correcto/, 'los pelotaris antiguos no vuelven, y los 22 de ahora tienen su figura y su modelo, de azul y de rojo (30 dic)'],
   ['tools/tienda-fija.mjs', [], /Todo correcto/, 'la app de las tiendas a la par: leyendas inventadas, versión e identificador'],
   ['tools/verde-fijo.mjs', [], /verde: todo correcto/, 'Herri Pilota en verde: el enchufe puesto, el compilador en su sitio y ningún morado suelto (24 dic)'],
 ];

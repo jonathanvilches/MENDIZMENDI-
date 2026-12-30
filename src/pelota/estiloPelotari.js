@@ -1,12 +1,8 @@
 // Los pelotaris de Herri Pilota: hechos en Meshy, chicos y chicas de 19-20 años con el estilo de las portadas de los campeonatos
 // (entrega/pelotaris-nuevos). Aquí se decide con qué modelo y con qué figura sale cada uno, en la cancha, en las cartas y en las fotos.
 //
-// Cada pelotari nuevo va en dos archivos, uno por color de camiseta, como pelotari.glb y pelotari_rojo.glb: el chico de
-// azul (pelotari_nuevo) y de colorado (pelotari_nuevo_rojo), y cada chica de colorado (pelotari_nueva) y de azul
-// (pelotari_nueva_azul). Hay más de una chica, con otra cara y otro peinado (el autor: «al chico le puedes cambiar el
-// pelo, el color, y no pasa nada, pero para la chica otro tipo de pelo también estaría bien»): cada pelotari del juego
-// sale siempre con la misma, según su nombre.
-import { PILOTA } from '../util/clave.js';
+// Cada pelotari va en dos archivos, uno por color de camiseta: pelotari_nuevo_<cual> de azul y pelotari_nuevo_<cual>_rojo de colorado. Cada uno de la
+// plantilla tiene el suyo (DE_PLANTILLA); otro nombre sale siempre con el mismo.
 import { pelotariGirl, tuAspectoId, aspectoDe, esTuNombre } from '../ui/pelotariFig.js';
 import { fold } from '../util/text.js';
 import { estrellaDe } from '../data/estrellas.js';
@@ -28,7 +24,7 @@ import FIGURA_ROJO from '../assets/pelotaris-nuevos/figura-pelotari-nuevo-rojo.w
 // para añadir la de un pelotari nuevo basta con dejar sus dos archivos; tools/pelotari-figura.mjs)
 // (LAS MISMAS, AL DOBLE —22 dic 2026; el autor, en el ordenador: «la imagen del pelotari sale pixelada»—: las figuras miden 512 × 768, lo que pide un
 // móvil, y en un monitor la ficha del perfil y las cartas las enseñan al doble o más. En hd/ va cada una a 1024 × 1536, reconstruida con Real-ESRGAN
-// (el modelo libre realesr-general-x4v3; tools/auditoria-figuras-hd). No se cargan al abrir: util/nitidez.js cambia una por otra solo donde se ve
+// (el modelo libre realesr-general-x4v3). No se cargan al abrir: util/nitidez.js cambia una por otra solo donde se ve
 // grande, y nunca en el móvil)
 const FIG_HD = import.meta.glob('../assets/pelotaris-nuevos/hd/figura-pelotari-*.webp', { eager: true, query: '?url', import: 'default' });
 const FIGURAS = Object.fromEntries(Object.entries(import.meta.glob('../assets/pelotaris-nuevos/figura-pelotari-*.webp', { eager: true, query: '?url', import: 'default' })).map(([ruta, u]) => {
@@ -46,21 +42,14 @@ const par = (k) => ({ azul: 'pelotari_nuevo' + (k ? '_' + k : ''), rojo: 'pelota
 export const NUEVOS = { chico: ['', 'chico1', 'chico2', 'chico3', 'chico4', 'chico5', 'chico6', 'chico7', 'chico8', 'chico9', 'chico10', 'chico11'].map(par), chica: ['chica1', 'chica2', 'chica3', 'chica4', 'chica5', 'chica6', 'chica7', 'chica8', 'chica9', 'chica10', 'chica11'].map(par) };
 // (los que hay en la carpeta de los personajes de Meshy; solo los nombres: no se carga nada hasta el partido)
 const HAY = new Set(Object.keys(import.meta.glob('@meshy-full/pelotari_nuev*.glb')).map(p => p.split('/').pop().replace('.glb', '')));
-/** ¿Se juega con los pelotaris nuevos? En Herri Pilota, siempre; en Herriz Herri, los de la familia del explorador (el autor, 2 dic 2026: «Quiero que en HERRIZHERRI se
- *  juegue con los pelotaris estilo explorador y que en HERRI PILOTA con los nuevos jugadores») */
-export const hayNuevos = () => PILOTA && HAY.has('pelotari_nuevo');
 /** Con qué cara sale un pelotari en la cancha (tuyo: si es el que juegas tú). Dos nombres distintos pueden llevar la misma —un pelotari
  *  estrella y el de la plantilla en que se basa, o tu aspecto y el suyo—: con esto, nadie sale repetido en un partido ni en una foto.
  *  El autor, 22 dic 2026: «cuidado con el parejas, que se repite el jugador y está mal» */
 export const caraDe = (nombre, tuyo = false) => eligeNuevo('azul', !tuyo && !!nombre && pelotariGirl(nombre), tuyo && !esTuNombre(nombre) && !tieneModeloNuevo(nombre) ? '' : nombre, tuyo) || String(nombre || '');
 // (tu camiseta, la azul; el rival, la roja: game/fronton.js. La roja solo se elegía con una de las dos cartas de prueba, que ya no están)
 export const colorNuevo = () => 'azul';
-/** El modelo nuevo de un pelotari con esa camiseta ('azul' o 'rojo'), chico o chica, y su nombre (cada uno, siempre el
- *  mismo de los que haya); null si toca el de siempre */
-export function modeloNuevo(color, chica = false, nombre = '', tuyo = false) {
-  if (!hayNuevos()) return null;
-  return eligeNuevo(color, chica, nombre, tuyo);
-}
+/** El modelo de un pelotari con esa camiseta ('azul' o 'rojo'), chico o chica, y su nombre (cada uno, siempre el mismo) */
+export const modeloNuevo = (color, chica = false, nombre = '', tuyo = false) => eligeNuevo(color, chica, nombre, tuyo);
 // (cuál de los nuevos: el tuyo, siempre el primero —el de tu carta, el que conoces—; los demás, entre los otros, cada uno siempre el
 // mismo, por su nombre —sin la coma ni la inicial que se le añade si se llama como tú—, para que su modelo y su carta coincidan)
 const clave = (n) => String(n || '').split(',')[0].trim().toLowerCase().replace(/\s+[a-zñ]\.$/, '');

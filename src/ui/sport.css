@@ -94,22 +94,18 @@ button.gx-card { border: 0; padding: 0; background: none; font-family: var(--f-c
    animación antes de cargarse la imagen, con ancho 0, y Safari se quedaba con ese medio ancho, 0: la figura salía corrida media carta a
    la derecha, con solo el pelo y un hombro asomando. El autor, 10 dic 2026: «las imágenes salen descuadradas en las tarjetas») */
 .gx-card .gx-fig > img.pf { position: absolute; left: calc(50% - var(--w) * 1.72 / 3); top: calc(var(--w) * -.028); height: calc(var(--w) * 1.72); width: calc(var(--w) * 1.72 * 2 / 3); max-width: none; object-fit: contain; object-position: 50% 0; }
-/* (la figura fija respira: se estira un pelo y vuelve, despacio. Para las cartas cuya figura aún no tiene la
-   animada, pf-an, que ya se mueve sola; con scale, que no repinta la carta. El autor, 18 de noviembre de 2026: «las cards
+/* (la figura respira: se estira un pelo y vuelve, despacio; con scale, que no repinta la carta. El autor, 18 de noviembre de 2026: «las cards
    deben estar animadas») */
 /* (desde la cabeza, no desde los pies: al estirarse desde abajo, la cabeza subía y el borde de la caja le cortaba el pelo —el
    moño, la coleta—. El autor, 12 dic 2026: «cuando hacen un poco de float… el final de la cabeza se corta». Ahora la cabeza se
    queda quieta, con un poco de aire encima —el «top» de arriba—, y lo que se mueve es el cuerpo, hacia abajo, donde la caja ya
    se desvanece) */
-.gx-card .gx-fig > img.pf:not(.pf-an) { transform-origin: 50% 0; animation: gx-respira 4.4s ease-in-out var(--d, 0s) infinite; }
+.gx-card .gx-fig > img.pf { transform-origin: 50% 0; animation: gx-respira 4.4s ease-in-out var(--d, 0s) infinite; }
 @keyframes gx-respira { 0%, 100% { scale: 1; } 50% { scale: 1 1.018; } }
-@media (prefers-reduced-motion: reduce) { .gx-card .gx-fig > img.pf:not(.pf-an) { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .gx-card .gx-fig > img.pf { animation: none; } }
 .gx-card .gx-fig > img:not(.pf) { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 4%; }
-/* figura de pelotari (src/ui/pelotariFig.js): una sola imagen. En el archivo único, la azul es la camiseta con el rojo de
-   fondo: el fondo ocupa la caja igual que la imagen (de lado a lado; en la carta, como su object-fit y su object-position) */
+/* figura de pelotari (src/ui/pelotariFig.js): una sola imagen */
 img.pf { display: block; flex: none; }
-img.pf-az { background-repeat: no-repeat; background-size: 100% 100%; background-position: 0 0; }
-.gx-card .gx-fig > img.pf-az { background-size: 100% 100%; background-position: 0 0; }
 /* (la columna de la izquierda: la media grande, el puesto debajo, el arquetipo en su círculo y el escudo del pueblo) */
 /* (la columna del número, dentro del marco interior con su margen: la línea va al 6,2 % y su esquina de arriba baja hasta
    el 18 %. Antes empezaba al 6 % y a 12 % de alto, y el número pisaba la línea y la esquina) */

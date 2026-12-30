@@ -18,15 +18,17 @@ import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
 import { fold } from '../util/text.js';
 import { isEU } from '../i18n.js';
 import { ponEstilo } from '../ui/estilo.js';
+import { avanzaSuperficies } from '../pelota/superficie.js';
+import { guardaProgramas } from '../util/programas.js';
 
 const T = {
   es: { atras: 'Volver', cambia: 'Cambiar de pueblo', cual: '¿De qué pueblo eres?', otro: 'Escribe tu pueblo', tierra: '¿Cómo es tu tierra?', seguir: 'Seguir', obra: 'Hacer la obra', pon: 'Ponerlo así', juega: 'Partido de exhibición', nada: 'Todavía no se puede jugar', exhi: 'Partidos de exhibición', mas: (n) => `${n} obras más`, y: ' y ',
     camp: (c, r) => `Campeonatos de ${c}: ${['primera ronda', 'cuartos de final', 'semifinales', 'final'][r]}`, para: (r, n) => `Para ${['los partidos de exhibición', 'la primera ronda', 'los cuartos de final', 'las semifinales', 'la final'][r + 1] || `ser ${n.toLowerCase()}`}`,
-    ya: (r) => (r < 0 ? 'Ya se pueden jugar partidos de exhibición' : `Aquí se ${r === 2 || r === 1 ? 'juegan' : 'juega'} ${['la primera ronda', 'los cuartos de final', 'las semifinales', 'la final'][r]} de los campeonatos, y te pagan`), cabe: (n) => `Caben ${n}`, taq: (n) => `Cada partido en casa deja ${n}`, obras: (a, b) => `${a} de ${b} obras`,
+    ya: (r) => (r < 0 ? 'Ya se pueden jugar partidos de exhibición' : `Aquí se ${r === 2 || r === 1 ? 'juegan' : 'juega'} ${['la primera ronda', 'los cuartos de final', 'las semifinales', 'la final'][r]} de los campeonatos, y te pagan`), prima: (n) => `Las grandes finales quieren venir: pagan ${n === 2 ? 'el doble' : `un ${Math.round((n - 1) * 100)} % más`}`, cabe: (n) => `Caben ${n}`, taq: (n) => `Cada partido en casa deja ${n}`, obras: (a, b) => `${a}/${b} obras`,
     falta: (n) => `Te faltan ${n} txanponak`, gana: 'Dan más las victorias seguidas, subir de categoría y los campeonatos. Y si juegas bien, los vecinos hacen una colecta', antes: 'Antes hace falta:', puesto: 'Puesto', tuyo: 'Tuyo', hecho: 'Hecho', cobra: (n) => `Taquilla: +${n}`, color: 'Color', sin: 'Tu pueblo', cat: { aficionados: 'aficionados', segunda: 'segunda', primera: 'primera' } },
   eu: { atras: 'Itzuli', cambia: 'Herria aldatu', cual: 'Zein herritakoa zara?', otro: 'Idatzi zure herria', tierra: 'Nolakoa da zure lurraldea?', seguir: 'Jarraitu', obra: 'Obra egin', pon: 'Horrela jarri', juega: 'Erakustaldia jokatu', nada: 'Oraindik ezin da jokatu', exhi: 'Erakustaldiak', mas: (n) => `beste ${n} obra`, y: ' eta ',
     camp: (c, r) => `${c} txapelketak: ${['lehen txanda', 'final-laurdenak', 'finalerdiak', 'finala'][r]}`, para: (r, n) => ['Erakustaldietarako', 'Lehen txandarako', 'Final-laurdenetarako', 'Finalerdietarako', 'Finalerako'][r + 1] || `${n} izateko`,
-    ya: (r) => (r < 0 ? 'Erakustaldiak joka daitezke' : `Txapelketetako ${['lehen txanda', 'final-laurdenak', 'finalerdiak', 'finala'][r]} hemen, eta ordaindu egingo dizute`), cabe: (n) => `${n} lagun sartzen dira`, taq: (n) => `Etxeko partida bakoitzak ${n} uzten ditu`, obras: (a, b) => `${b} obratik ${a}`,
+    ya: (r) => (r < 0 ? 'Erakustaldiak joka daitezke' : `Txapelketetako ${['lehen txanda', 'final-laurdenak', 'finalerdiak', 'finala'][r]} hemen, eta ordaindu egingo dizute`), prima: (n) => `Final handiek hona etorri nahi dute: ${n === 2 ? 'bikoitza' : `% ${Math.round((n - 1) * 100)} gehiago`} ordaintzen dute`, cabe: (n) => `${n} lagun sartzen dira`, taq: (n) => `Etxeko partida bakoitzak ${n} uzten ditu`, obras: (a, b) => `${a}/${b} obra`,
     falta: (n) => `${n} txanpon falta zaizkizu`, gana: 'Gehiago ematen dute jarraian irabazteak, mailaz igotzeak eta txapelketek. Eta ondo jokatuz gero, auzokoek dirua biltzen dute', antes: 'Lehenago behar da:', puesto: 'Jarrita', tuyo: 'Zurea', hecho: 'Eginda', cobra: (n) => `Leihatila: +${n}`, color: 'Kolorea', sin: 'Zure herria', cat: { aficionados: 'Afizionatuen', segunda: 'Bigarren mailako', primera: 'Lehen mailako' } },
 };
 const TIERRAS = [{ id: 'atlantic', es: 'Montaña', eu: 'Mendialdea' }, { id: 'pyrenean', es: 'Pirineo', eu: 'Pirinioak' }, { id: 'central', es: 'Zona media', eu: 'Erdialdea' }, { id: 'ribera', es: 'Ribera', eu: 'Erribera' }];
@@ -34,12 +36,13 @@ const PUEBLOS = LEVELS.filter(l => !l.special && !l.bosque).map(l => ({ nombre: 
 const parte = (id) => PARTES.find(p => p.id === id);
 
 // (los planos: desde dónde se mira cada parte y a qué, en metros de la cancha —x: de la pared izquierda, -5, a la raya, 5, y más allá la contracancha; z: desde el frontis; L: hasta el rebote—.
-// aire: el de fuera, para lo que se ve mejor desde lejos; con el frontón cerrado, dentro)
+// aire: el de fuera, para lo que se ve mejor desde lejos; con el frontón cerrado, dentro. O: la obra; en el gran pabellón, O.alto, más atrás y hacia arriba, que quepa)
 const PLANOS = {
   medida: (L) => [[5.5, 8.6, L - 1], [-1.4, 2.2, 5]], pared: () => [[3.6, 3.4, 20], [-4, 4.4, 4]], abajo: () => [[2.6, 1.7, 8.5], [-0.8, 1.3, 0]], arriba: () => [[2.4, 4.2, 17], [-0.8, 8, 0]],
   numeros: () => [[3, 2.6, 21], [-5, 1.8, 9]], suelo: () => [[3.4, 3, 24], [-0.8, 0, 8]], contra: () => [[-1, 3.4, 26], [6, 0.2, 11]], ancho: () => [[-0.5, 5.2, 28], [6, 0, 11]],
-  grada: () => [[-3.4, 3.6, 6], [8.4, 1.4, 20]], asiento: () => [[4.4, 2.4, 11], [10, 1, 16]], marcador: () => [[2.4, 3, 22], [3, 5, 0]],
-  techo: (L, d) => d ? [[3.4, 2.2, L - 5], [-0.5, 8.2, 8]] : [[19, 13, L + 12], [1, 3.4, 12]], focos: () => [[2.6, 2.2, 27], [2.4, 6.4, 6]], vestuario: (L, d) => d ? [[-2, 3, 10], [9, 2, 24]] : [[15, 5.4, 15], [6, 1.4, -4]], calor: () => [[-3.4, 3.4, 9], [8, 5.4, 22]],
+  grada: (L, d, O) => O?.alto ? [[-4.2, 5.4, 5], [7 + O.filas * 0.4, 1.2 + O.filas * 0.16, 21]] : [[-3.4, 3.6, 6], [8.4, 1.4, 20]], fondo: (L) => [[-1.6, 4.4, L * 0.42], [3.4, 5.4, L]], palcos: (L, d, O) => O?.palcos === 2 ? [[-3.6, 4.6, 27], [12, 9.4, 2]] : [[-4.2, 5.2, 7], [16, O?.alto ? 5 + O.filas * 0.3 : 4, 20]], asiento: () => [[4.4, 2.4, 11], [10, 1, 16]], marcador: () => [[2.4, 3, 22], [3, 5, 0]], pantallas: () => [[7.5, 7, 27], [-4, 12.6, 15]],
+  techo: (L, d, O) => O?.alto ? [[-2.6, 2.6, L - 3], [6, O.alto * 0.62, 6]] : d ? [[3.4, 2.2, L - 5], [-0.5, 8.2, 8]] : [[19, 13, L + 12], [1, 3.4, 12]], focos: () => [[2.6, 2.2, 27], [2.4, 6.4, 6]], vestuario: (L, d) => d ? [[-2, 3, 10], [9, 2, 24]] : [[15, 5.4, 15], [6, 1.4, -4]], calor: (L, d, O) => O?.alto ? [[-3.6, 3.4, 9], [10, O.alto * 0.62, 24]] : [[-3.4, 3.4, 9], [8, 5.4, 22]],
+  banda: () => [[5.6, 4.2, 27], [-4, 9.2, 9]], cortina: () => [[-1, 2.8, 17], [6.4, 4.6, 0]], cintas: (L, d, O) => O?.alto ? [[-3.8, 4.6, L - 5], [7, 5.6, 8]] : [[-3.4, 3.6, 6], [8.4, 1.4, 20]],
 };
 
 const CSS = `
@@ -47,13 +50,13 @@ const CSS = `
 .mf-root::after{content:'';position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(90deg,rgba(14,5,34,0) 38%,rgba(14,5,34,.9) 60%,rgba(14,5,34,.96) 100%),linear-gradient(180deg,rgba(14,5,34,.86) 0,rgba(14,5,34,0) 26%),linear-gradient(0deg,rgba(14,5,34,.9) 0,rgba(14,5,34,0) 24%)}
 .mf-pant .pt-medio{display:flex;justify-content:flex-end;min-height:0}
 .mf-pant .pt-medio{position:relative}.mf-lado{width:min(44vw,560px);min-height:0;display:flex;flex-direction:column;gap:clamp(8px,2.4vh,16px);justify-content:center}
-.mf-pant .mf-tabs{position:relative;z-index:2;align-self:flex-start;background:none;border:0;box-shadow:none;padding:0}.mf-l{flex:0 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-.mf-ps{display:grid;grid-template-columns:1fr 1fr;gap:clamp(5px,1.4vh,8px)}
+.mf-pant .mf-tabs{position:relative;z-index:2;align-self:flex-start;background:none;border:0;box-shadow:none;padding:0}.mf-l{flex:0 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent)}
+.mf-ps{display:grid;grid-template-columns:1fr 1fr;gap:clamp(5px,1.4vh,8px)}.mf-p:last-child:nth-child(odd){grid-column:1/-1}
 .mf-p,.mf-n,.mf-at{border:0;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .mf-p{display:flex;flex-direction:column;justify-content:center;gap:6px;min-width:0;min-height:clamp(46px,12.6vh,78px);padding:5px 12px;border-radius:11px;background:rgba(255,255,255,.075);text-align:left}
 .mf-p b,.mf-at{font:800 clamp(16px,4.4vh,22px)/1.05 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.02em}.mf-p span,.mf-at span:last-child{display:flex;gap:5px}.mf-p u,.mf-at u{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.24)}.mf-p u.h,.mf-at u.h{background:#3fd39a}.mf-p u.f,.mf-at u.f{background:none;box-shadow:inset 0 0 0 2.5px #ff8fd6}
 .mf-at{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 4px 0 0;border-radius:10px;background:none;color:#ff9fdc}.mf-at svg{width:22px;height:22px;flex:none}.mf-at span:last-child{margin-left:auto}
-.mf-ns{display:flex;flex-direction:column;gap:clamp(4px,1vh,7px)}
+.mf-ps,.mf-ns{padding-bottom:22px}.mf-ns{display:flex;flex-direction:column;gap:clamp(4px,1vh,7px)}.mf-n{scroll-margin:8px 0 26px}
 .mf-n{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:44px;padding:4px 12px;border-radius:11px;background:rgba(255,255,255,.075);color:#efe8fb;text-align:left;font:600 clamp(14px,3.9vh,18px)/1.15 var(--f-ui,'MZ Texto'),sans-serif}
 .mf-n::before{content:'';width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.5)}.mf-n[aria-checked=true]{background:linear-gradient(100deg,#b3168a,#6a26dd);color:#fff}.mf-n[aria-checked=true]::before{box-shadow:inset 0 0 0 4px #fff}
 .mf-n em{font:700 clamp(13px,3.5vh,16px)/1 var(--f-ui,'MZ Texto'),sans-serif;color:#8ff0c6;white-space:nowrap;display:flex;align-items:center;gap:5px}.mf-n em.p{color:#ffe0a0}.mf-n[aria-checked=true] em{color:#fff}
@@ -107,11 +110,12 @@ function eligePueblo() {
 /** La cámara y la cancha de detrás: enseña(ficha, parte) la monta y va a mirarla; suelta() lo deja todo como estaba */
 function escenario(G) {
   const cam = G.camera, fov0 = cam.userData.fov0 || cam.fov, P = G.player, vis = P.obj.visible; let v = null, antes = null, luz = null, que = 'medida', t0 = 0, de = null, ya = false;
+  const prog = guardaProgramas(G.rt?.renderer); let tp = 0;
   const p = new THREE.Vector3(), q = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(); let miro = null;
   // (lo que tapan los mandos —la derecha o, de pie, la mitad de abajo—: el centro de la imagen se corre al hueco que queda a la vista)
   const hueco = () => { const w = innerWidth, h = innerHeight, pie = h > w; cam.setViewOffset(w, h, pie ? 0 : w * 0.2, pie ? h * 0.2 : 0, w, h); };
   const fly = (_, t) => {
-    if (!v) return; if (!ya) { ya = true; t0 = t; } const C = v.court, L = C.obra?.largo || 36, [A, B] = PLANOS[que](L, !!C.hall), k = Math.min(1, (t - t0) / 1.1), s = de ? k * k * (3 - 2 * k) : 1, y = v.spot.y;
+    if (!v) return; const dt = Math.min(0.2, t - tp); avanzaSuperficies(THREE, v.court, Math.max(5, dt * 250), dt); tp = t; if (!ya) { ya = true; t0 = t; } const C = v.court, L = C.obra?.largo || 36, [A, B] = PLANOS[que](L, !!C.hall, C.obra), k = Math.min(1, (t - t0) / 1.1), s = de ? k * k * (3 - 2 * k) : 1, y = v.spot.y;
     a.copy(v.toWorld(A[0] + Math.sin(t * 0.22) * 0.5, A[2])); a.y = y + A[1] + Math.sin(t * 0.17) * 0.12; b.copy(v.toWorld(B[0], B[2])); b.y = y + B[1];
     if (de && s < 1) { p.lerpVectors(de.p, a, s); q.lerpVectors(de.q, b, s); } else { p.copy(a); q.copy(b); }
     cam.position.copy(p); cam.lookAt(q); miro = q; hueco(); P.obj.visible = false;
@@ -119,14 +123,14 @@ function escenario(G) {
   return {
     monta(f) {
       if (v?.realId === f.id) return false;
-      v = G.realVenue(f); v.court.setScore?.(nombreTuyo(), isEU() ? 'Aurkaria' : 'Rival', 0, 0); this.alumbra(true); P.place(v.entry.x, v.entry.z, 0);
+      prog.apunta(); v = G.realVenue(f, { aTrozos: true }); v.court.setScore?.(nombreTuyo(), isEU() ? 'Aurkaria' : 'Rival', 0, 0); this.alumbra(true); P.place(v.entry.x, v.entry.z, 0);
       G.follow.cinematic ||= { t: 0, fly }; return true;
     },
     // (con los focos se mira al anochecer, que es cuando se ven; lo demás, por la mañana)
     alumbra(otra = false) { const h = v.court.hall ? 0 : que === 'focos' && v.court.obra?.focos ? 19.6 : 11; if (!otra && h === luz) return; const x = luzCancha(G, v, h || null); antes ||= x; luz = h; if (G.sky) { G.sky.reloj = { hasta: h, vel: 0 }; G.sky.floodCur = h === 19.6 || !h ? 1 : G.sky.floodCur; } },
     mira(id) { if (id === que && ya) return; de = miro ? { p: p.clone(), q: q.clone() } : null; que = PLANOS[id] ? id : 'medida'; ya = false; if (v) this.alumbra(); },
     // (si se va a jugar, la cancha ya montada sirve para el partido; en el móvil no: mientras se elige pelotari, fuera de la memoria)
-    suelta(juega) { v = null; G.follow.cinematic = null; cam.clearViewOffset(); cam.fov = fov0; cam.updateProjectionMatrix(); quitaLuzCancha(G, antes); P.obj.visible = vis; if (!juega || G.rt?.quality === 'low') freeVenues(); G.follow.snap?.(P); },
+    suelta(juega) { prog.suelta(); if (v) avanzaSuperficies(THREE, v.court, Infinity); v = null; G.follow.cinematic = null; cam.clearViewOffset(); cam.fov = fov0; cam.updateProjectionMatrix(); quitaLuzCancha(G, antes); P.obj.visible = vis; if (!juega || G.rt?.quality === 'low') freeVenues(); G.follow.snap?.(P); },
   };
 }
 
@@ -138,7 +142,8 @@ export async function miFrontonPantalla(G, { cobrado = 0 } = {}) {
   if (G.disposed) return '';
   const eu = isEU(), t = T[eu ? 'eu' : 'es'], nom = (x) => eu ? x.eu : x.es, E = escenario(G); let mira = null, tm = 0, tmA = 0;   // (mira: el nivel que se está probando de la parte abierta; null, lo que hay puesto)
   // (lo que se ve: lo tuyo con lo que se prueba encima, y con lo que esa obra pide: las butacas necesitan una grada donde ponerse)
-  const probando = () => { const F = miFronton(); if (mira == null) return F; const uso = { ...F.uso, [abierta]: mira }; for (const [k, n] of Object.entries(parte(abierta).niveles[mira].pide || {})) uso[k] = Math.max(uso[k], n); return { ...F, uso }; };
+  const probando = () => { const F = miFronton(); if (mira == null) return F; const uso = { ...F.uso, [abierta]: mira };
+    const pone = (id) => { for (const [k, n] of Object.entries(parte(id).niveles[uso[id]].pide || {})) if (uso[k] < n) { uso[k] = n; pone(k); } }; pone(abierta); return { ...F, uso }; };   // (y lo que pide lo que pide: las pantallas, el gran pabellón; y el gran pabellón, sus gradas)
   const escudo = async () => { const p = PUEBLOS.find(x => x.nombres.some(n => fold(n) === fold(miFronton().pueblo))), A = p && armsOfTown(p.id); if (A) await Promise.race([armsReady(A.id), new Promise(r => setTimeout(r, 3000))]); };
   const que = await new Promise(res => {
     const r = lgPanel(`<div class="mf-cab"></div><div class="pt-medio" data-notr><div class="mf-lado"><nav class="ms-tabs mf-tabs" role="tablist">${GRUPOS.map(g => `<button type="button" class="ms-tab" role="tab" data-g="${g.id}">${nom(g).replace(/^(La|El) /, '').replace(/^./, c => c.toUpperCase())}</button>`).join('')}</nav><div class="mf-l"></div></div><div class="mf-cs" role="radiogroup" aria-label="${t.color}"></div></div>
@@ -166,9 +171,9 @@ export async function miFrontonPantalla(G, { cobrado = 0 } = {}) {
       if (nuevo) { const no = mira !== S.n || S.falta.length || !S.llega; bObra.innerHTML = `${t.obra}<small>${MONEDA}${L.precio}</small>`; bObra.classList.toggle('corto', !!no); } else if (cambia) { bObra.textContent = t.pon; bObra.classList.remove('corto'); }
       cuenta();
     };
-    // (se monta un momento después del toque: así el botón contesta al instante y, si se toca otro enseguida, solo se monta el último)
-    const ve = (ya = false) => { clearTimeout(tm); const f = () => { if (r.isConnected && !G.disposed) { const q = fichaMiFronton(probando()); E.monta(q); r.dataset.ve = q.id; } }; E.mira(abierta || PLANO[grupo]); if (ya) f(); else tm = setTimeout(f, 90); };
-    const abre = (id) => { const de = abierta; abierta = id; mira = null; pinta(); lista.scrollTop = 0; ve(); if (document.activeElement === document.body) lista.querySelector(id ? '.mf-at' : `[data-p="${de}"]`)?.focus({ preventScroll: true }); };
+    // (se monta un momento después del toque: así el botón contesta al instante y, si se toca otro enseguida, solo se monta el último. Un color no espera: se repinta lo que hay)
+    const ve = (ya = false, espera = 90) => { clearTimeout(tm); const f = () => { if (r.isConnected && !G.disposed) { const q = fichaMiFronton(probando()); E.monta(q); r.dataset.ve = q.id; } }; E.mira(abierta || PLANO[grupo]); if (ya) f(); else tm = setTimeout(f, espera); };
+    const abre = (id) => { const de = abierta; abierta = id; mira = null; pinta(); lista.scrollTop = 0; if (id) lista.querySelectorAll('.mf-n')[Math.min(parte(id).niveles.length - 1, miFronton().hecho[id] + 1)].scrollIntoView({ block: 'nearest' }); ve(); if (document.activeElement === document.body) lista.querySelector(id ? '.mf-at' : `[data-p="${de}"]`)?.focus({ preventScroll: true }); };
     // (atrás: lo que se probaba, la parte, y por último la pantalla)
     const atras = () => { if (mira != null) { mira = null; pinta(); ve(); } else if (abierta) abre(''); else fin(''); };
     const obra = () => {
@@ -179,7 +184,7 @@ export async function miFrontonPantalla(G, { cobrado = 0 } = {}) {
       if (S.falta.length) return aviso(t.antes, S.falta.map(x => `${nom(parte(x.id))}: ${nom(parte(x.id).niveles[x.n]).toLowerCase()}`).join(' · '));
       if (!S.llega) return aviso(t.falta(S.quedan), t.gana);
       if (!mejora(abierta)) return; mira = null; const R = miFronton().rango, sube = R !== F.rango; G.sound?.ui?.(sube ? 'fanfarria' : 'coin'); cabecera(); pinta();
-      if (sube) aviso(`¡${nom(R)}!`, t.ya(ronda(R)), 9000); else aviso(`${nom(P)}: ${t.hecho.toLowerCase()}`, nom(P.niveles[S.n]));   // (con la última obra de una categoría, lo que se ha ganado: lo que ya se juega en él)
+      if (sube) aviso(`¡${nom(R)}!`, R.prima ? t.prima(R.prima) : t.ya(ronda(R)), 9000); else aviso(`${nom(P)}: ${t.hecho.toLowerCase()}`, nom(P.niveles[S.n]));   // (con la última obra de una categoría, lo que se ha ganado: lo que ya se juega en él)
     };
     const fin = (x) => { clearTimeout(tm); clearTimeout(tmA); removeEventListener('keydown', tecla, true); G.sportBackdrop(true, true, true); E.suelta(x === 'jugar'); lgFuera(r); res(x); };
     const tecla = (e) => { if (e.key === 'Escape' && !document.querySelector('.lg-root:not(.out):not(.mf-root)')) { e.stopImmediatePropagation(); e.preventDefault(); atras(); } };
@@ -189,7 +194,7 @@ export async function miFrontonPantalla(G, { cobrado = 0 } = {}) {
       if (D.g) { grupo = D.g; return abre(''); }
       if (D.p != null) return abre(D.p);
       if (D.n) { const n = +D.n, F = miFronton(); mira = n === F.uso[abierta] ? null : n; pinta(); return ve(); }
-      if (D.c) { ponColor(abierta, D.c); pinta(); return ve(); }
+      if (D.c) { ponColor(abierta, D.c); pinta(); return ve(false, 0); }
       if (D.a === 'obra') return obra(); if (D.a === 'back') return atras(); if (D.a === 'jugar') return fin('jugar');
       if (D.a === 'pueblo' && await eligePueblo()) { await escudo(); if (!r.isConnected) return; cabecera(); ve(true); }
     });

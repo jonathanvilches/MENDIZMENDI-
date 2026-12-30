@@ -212,7 +212,6 @@ const MESHY_BY = {
   pelotari: { Idle: ['Fist', 0, 0.1, true, false, 0.12], Still: ['Fist', 0, 0.1, true, false, 0.12], Talk: ['Fist', 0, 0.12, true, false, 0.25], Ready: ['Slash', 0.02, 0.12, true, false, 0.15], Hit: ['Slash', 0.52, 1.25],
     Celebrate: ['Fist', 0, 1.58], Wave: ['Fist', 0.15, 1.4], Scared: ['Slash', 1.1, 1.5], Pick: ['Slash', 0.1, 0.4] },
 };
-MESHY_BY.pelotari_rojo = MESHY_BY.pelotari;   // el colorado se mueve igual que el azul
 // los pelotaris nuevos (pelota/estiloPelotari.js): sus archivos traen los clips con los mismos nombres que el de siempre
 for (const m of ['pelotari_nuevo', 'pelotari_nuevo_rojo']) MESHY_BY[m] = MESHY_BY.pelotari;
 // (el pelotari base, 9 dic 2026, trae además las animaciones de Meshy —M_…, tools/blender/pasar-animaciones.py—, recortadas en
@@ -241,12 +240,7 @@ for (const m of ['pelotari_nuevo', 'pelotari_nuevo_rojo', ...NUEVOS_COMO_RIZOS])
 // el cuerpo de los pelotaris: «Las manos que sean diseñadas de cero… ya habías generado jueces nuevos», y eligió estos. No son «cuerpo nuevo»
 // ni «como el de rizos»: sus clips son los suyos y su malla no lleva los retoques de la espalda del pelotari)
 for (const m of ['juez_pilota', 'jueza_pilota']) MESHY_BY[m] = { ...MESHY_BY.pelotari, ...CORTES_BASE };
-// los pelotaris de siempre, uno por cada nombre de la plantilla (pelota/aspectos.js: 11 chicos y 11 chicas, el pelotari
-// de siempre con el pelo y la cara de cada uno, hechos en Meshy y atados a su mismo esqueleto: tools/pelotaris10.mjs):
-// se mueven exactamente como él. (El nombre de la lista viene de cuando eran 10)
-export const PELOTARIS10 = ['pelotari_inigo', 'pelotari_unai', 'pelotari_mikel', 'pelotari_aitor', 'pelotari_inaki', 'pelotari_ander', 'pelotari_xabier', 'pelotari_jokin', 'pelotari_ekaitz', 'pelotari_julen', 'pelotari_asier', 'pelotari_oihana', 'pelotari_garazi', 'pelotari_maialen', 'pelotari_amaia', 'pelotari_irati', 'pelotari_nahia', 'pelotari_nerea', 'pelotari_leire', 'pelotari_ane', 'pelotari_miren', 'pelotari_uxue'];
-for (const m of PELOTARIS10) MESHY_BY[m] = MESHY_BY.pelotari;
-// (y los jueces y el público hechos como ellos, con su mismo esqueleto y sus mismos clips: quietos, saludan y celebran
+// (el público hecho con el esqueleto y los clips del pelotari: quietos, saludan y celebran
 // como el pelotari; solo en versión ligera, tools/pelotaris10.mjs)
 const GENTE_PELOTA = ['aficion_hombre', 'aficion_mujer', 'aficion_abuelo', 'aficion_abuela',
   'aficion_joven', 'aficion_chica', 'aficion_gafas', 'aficion_rubia', 'aficion_nino'];
@@ -1200,7 +1194,7 @@ function shrinkMap(m, max = MESHY_TEX) {
 // (lo que se le quita de cuello a cada uno, en metros: loadMeshy)
 // (la chica, con el cuerpo del de rizos y su cabeza puesta a su mismo largo de cuello —tools/pelotari-cabeza.mjs—: lo mismo que él)
 const CUELLO_MENOS = Object.fromEntries(['pelotari_nuevo', 'pelotari_nuevo_rojo', ...NUEVOS_COMO_RIZOS].map(k => [k, 0.006]));
-const MESHY_H = { explorador: 1.45, exploradora: 1.43, sanfermin: 1.6, pastor: 1.6, osasuna: 1.6, osasuna_fuera: 1.6, pelotari: 1.62, pelotari_rojo: 1.62,
+const MESHY_H = { explorador: 1.45, exploradora: 1.43, sanfermin: 1.6, pastor: 1.6, osasuna: 1.6, osasuna_fuera: 1.6, pelotari: 1.62,
   // (los pelotaris nuevos, de 19-20 años: adultos, a la altura de los vecinos jóvenes; pelota/estiloPelotari.js. Con la
   // talla de los pelotaris de verdad, que suelen pasar del 1,80: el autor, 17 de noviembre de 2026, los veía pequeños
   // frente al frontón, de 10 m)

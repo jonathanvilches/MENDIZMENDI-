@@ -120,3 +120,10 @@ antes ya va dentro.
 - (publicación 254) Los ánimos del público se oyen, y sin eco; la charanga, tampoco lo tiene.
 - (publicación 254) Tu botillero en el descanso, con un diseño nuevo de una sola pieza.
 - (publicación 254) Los rótulos del final y de la repetición, enteros en todos los móviles.
+- (publicación 255) Un solo equipo de pelotaris en todas las pantallas: los antiguos ya no están.
+- (publicación 255) El reflejo del suelo de los frontones, quieto y más suave en el ordenador.
+- (publicación 255) «Tu frontón» cambia de color al momento, y las obras se ven mucho antes.
+- (publicación 255) Cada campeonato dice su categoría: de Aficionados, de Segunda o de Primera; y para subir a Primera está el Torneo de Ascenso.
+- (publicación 255) «Jugar», «Campeonatos» y «Subes a Segunda», enteros también en los móviles más pequeños.
+- (publicación 255) Las pelotas, siempre blancas y gastadas, como las de verdad.
+- (publicación 255) «Tu frontón» crece mucho más: gradas de dos pisos, público detrás del rebote de cristal, palcos, techo de veinte metros y pantallas gigantes que ponen las repeticiones. Hasta tener el mejor frontón del mundo.

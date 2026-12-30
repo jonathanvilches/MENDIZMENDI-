@@ -846,7 +846,7 @@
  {
   "fuente": "src/data/miFronton.js",
   "json": "miFronton.json",
-  "kb": 10,
+  "kb": 15,
   "exporta": [
    "GRUPOS",
    "PALETAS",
@@ -2580,7 +2580,7 @@
    "KINDS",
    "TRINQ_JUEGO"
   ],
-  "funciones": 31
+  "funciones": 34
  },
  {
   "fuente": "src/game/content.js",

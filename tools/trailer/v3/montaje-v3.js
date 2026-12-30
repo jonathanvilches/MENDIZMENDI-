@@ -399,7 +399,7 @@ function monta() {
   const fan = h('div', 'fan'); capas.appendChild(fan);
   const PL = [['Unai', 'Leitza', 5, 4, 4], ['Amaia', 'Lesaka', 4, 4, 5], ['Mikel', 'Estella-Lizarra', 4, 5, 4], ['Nerea', 'Elizondo', 5, 3, 5], ['Ander', 'Tafalla', 3, 5, 4]];
   PL.forEach(([n, town, v1, f1, a1], i) => {
-    const d = h('div', 'pc'); d.innerHTML = pelotariCard({ name: n, town, stats: { velocidad: v1, fuerza: f1, agilidad: a1 }, side: i % 2 ? 'azul' : 'rojo', role: 'Mano', w: 330, img: `/src/assets/pelotaris/web/vs/${i % 2 ? 'azul' : 'rojo'}/${llano(n)}.webp` });
+    const d = h('div', 'pc'); d.innerHTML = pelotariCard({ name: n, town, stats: { velocidad: v1, fuerza: f1, agilidad: a1 }, side: i % 2 ? 'azul' : 'rojo', role: 'Mano', w: 330 });
     fan.appendChild(d);
     const k = i - 2, x = k * 300 - 165, r = k * 7, y = Math.abs(k) * 34, t0 = B(25) + 0.05 + i * 0.07;
     vida(d, [[t0, { opacity: 0, transform: `translate(${x}px, ${y + 520}px) rotate(${r * 3}deg) scale(.8)` }, E.muelle], [t0 + 0.6, { opacity: 1, transform: `translate(${x}px, ${y}px) rotate(${r}deg)` }], [B(26) - 0.25, { opacity: 1, transform: `translate(${x * 1.08}px, ${y - 10}px) rotate(${r}deg) scale(1.02)` }, E.sale], [B(26), { opacity: 0, transform: `translate(${x * 1.5}px, ${y - 60}px) rotate(${r * 1.6}deg) scale(1.05)` }]]);

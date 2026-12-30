@@ -1,7 +1,7 @@
 // Lo que cuenta la portada de «El Frontis» (ui/portadaDiario.js) cuando ganas un campeonato: el titular, la entradilla, tu camino hasta la
 // final y las fotos, todo sacado del campeonato que acabas de jugar (game/torneo.js). El autor, 22 dic 2026: «Y pone X jugador, campeón
 // del Manomanista, del Parejas, del Cuatro y Medio, lo que sea. Y sale esa imagen recibiendo la txapela».
-import { KINDS } from './torneo.js';
+import { KINDS, categoriaCamp, nombreCamp } from './torneo.js';
 import { caraDe, colorNuevo } from '../pelota/estiloPelotari.js';
 import { isEU, tr } from '../i18n.js';
 import { CON_FOTO, fotoCampeon } from './campeonFotos.js';
@@ -18,10 +18,10 @@ function clavesDe(nombres, color) {
 const yEs = (a, b) => `${a} ${/^h?i(?![aeou])/i.test(b) ? 'e' : 'y'} ${b}`, corto = (n) => String(n || '').split(',')[0].trim();
 const juntos = (L, eu) => (L.length > 1 ? (eu ? `${corto(L[0])} eta ${corto(L[1])}` : yEs(corto(L[0]), corto(L[1]))) : corto(L[0]));
 const nombresDe = (P) => P?.mates || [P?.name || ''];
-// (como se dice en la calle: «campeón del Manomanista», «del Cuatro y Medio», «de la Feria de San Mateo»)
-const COMO = { mano: 'del Manomanista', parejas: 'del Parejas', cuatro: 'del Cuatro y Medio', trinquete: 'de Trinquete', sanfermin: 'de San Fermín', blanca: 'de la Blanca', semanagrande: 'de la Semana Grande',
+// (como se dice en la calle: «campeón del Manomanista de Segunda», «del Cuatro y Medio de Aficionados», «de la Feria de San Mateo»)
+const COMO = { mano: 'del Manomanista', parejas: 'del Parejas', cuatro: 'del Cuatro y Medio', trinquete: 'del Trinquete', sanfermin: 'de San Fermín', blanca: 'de la Blanca', semanagrande: 'de la Semana Grande',
   astenagusia: 'de Aste Nagusia', sanmateo: 'de San Mateo', comarcas: 'de Comarcas', promesas: 'de Promesas del Cuatro y Medio' };
-const deQue = (kind, full) => COMO[kind] || `${/^(Feria|Copa|Gran Txapela|Liga)/.test(full) ? 'de la' : 'del'} ${full}`;
+const deQue = (T, full) => (COMO[T.kind] ? COMO[T.kind] + (categoriaCamp(T) ? ` de ${categoriaCamp(T).es}` : '') : `${/^(Feria|Copa|Gran Txapela|Liga)/.test(full) ? 'de la' : 'del'} ${full}`);
 const RONDA = { es: { 'Octavos de final': 'Octavos', 'Cuartos de final': 'Cuartos', Semifinales: 'Semifinal' }, eu: { 'Octavos de final': 'Zortzirenak', 'Cuartos de final': 'Laurdenak', Semifinales: 'Finalerdia', Final: 'Finala' } };
 const rondaDe = (n, eu) => { const j = /jornada (\d+)/i.exec(n || ''); return j ? (eu ? `${j[1]}. jardunaldia` : `Jornada ${j[1]}`) : RONDA[eu ? 'eu' : 'es'][n] || tr(n); };
 const NUM = ['', 'primera', 'segunda', 'tercera', 'cuarta', 'quinta', 'sexta', 'séptima', 'octava', 'novena', 'décima'];
@@ -36,10 +36,10 @@ export function datosPortada(T, { txapelas = 1, color = T?.tuColor || colorNuevo
   const mios = (T.past || []).flatMap(R => R.matches.filter(m => m.s && (m.a === yo || m.b === yo)).map(m => ({ ronda: R.name, contra: T.players[m.a === yo ? m.b : m.a], s: m.a === yo ? m.s : [m.s[1], m.s[0]] })));
   const fin = mios.at(-1), rival = juntos(nombresDe(fin.contra), eu), nb = '\u00a0', n = Math.max(1, txapelas);
   const nombres = juntos(quien, eu), full = K.full || K.name;
-  const titular = eu ? `${nombres}, ${dos ? 'txapeldunak' : 'txapelduna'}` : `${nombres}, ${dos ? (ella ? 'campeonas' : 'campeones') : ella ? 'campeona' : 'campeón'} ${deQue(T.kind, full)}`;
+  const titular = eu ? `${nombres}, ${dos ? 'txapeldunak' : 'txapelduna'}` : `${nombres}, ${dos ? (ella ? 'campeonas' : 'campeones') : ella ? 'campeona' : 'campeón'} ${deQue(T, full)}`;
   const final = `${fin.s[0]}–${fin.s[1]}`;
   const entradilla = eu
     ? (dos ? `Finala ${final} irabazi eta txapela jantzi dute.` : n === 1 ? `Finala ${final} irabazi eta bere lehen txapela jantzi du.` : `Finala ${final} irabazi du, eta ${n} txapela ditu jada.`)
     : `${dos ? 'Ganan' : 'Gana'} la final a ${rival} por ${final.replace('–', `${nb}a${nb}`)}. ${dos ? `Es la ${NUM[n] || n + '.ª'} txapela de ${corto(quien[0])}.` : `Se pone la ${NUM[n] || n + '.ª'} txapela de su carrera.`}`;
-  return { id: `${T.comarca || ''}:${T.kind}:${T.edition || 1}`, claves, color, quien, fotos, titular, entradilla, seccion: tr(full), camino: mios.slice(-4).map(m => ({ ronda: rondaDe(m.ronda, eu), rival: juntos(nombresDe(m.contra), eu), marcador: `${m.s[0]}–${m.s[1]}` })) };
+  return { id: `${T.comarca || ''}:${T.kind}:${T.edition || 1}`, claves, color, quien, fotos, titular, entradilla, seccion: categoriaCamp(T) ? nombreCamp(T, eu) : tr(full), camino: mios.slice(-4).map(m => ({ ronda: rondaDe(m.ronda, eu), rival: juntos(nombresDe(m.contra), eu), marcador: `${m.s[0]}–${m.s[1]}` })) };
 }

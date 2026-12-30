@@ -16,18 +16,19 @@
 //  · TODO SUMA (29 dic 2026; el autor: «También podemos jugar los torneos de 4 y medio, trinquete… también empezando desde abajo… que entre el
 //    manomanista, el parejas y el 4 y medio nos den puntos para subir a segunda división. Y luego ya poder jugar la Gran Txapela de Navarra, San Fermín, La
 //    Blanca… Todo suma en puntos»). Hay tres CATEGORÍAS y se sube por puntos, vengan del campeonato que vengan: aficionados, segunda (1.000 puntos) y primera
-//    (4.000, o ganando el Manomanista de Segunda). El Circuito, el Manomanista, el de Parejas, el Cuatro y Medio y el Trinquete se juegan desde el primer día
+//    (4.000, o ganando el Torneo de Ascenso). El Circuito, el Manomanista, el de Parejas, el Cuatro y Medio y el Trinquete se juegan desde el primer día
 //    (ABRE dice cuáles esperan); su txapela y sus rivales van con tu categoría: 500 puntos de aficionado, 1.000 en segunda y 2.000 en primera.
 //  · LOS ESCALONES del Circuito van del frontón más humilde al más grande, y cada uno da más puntos; se abren también por puntos:
 //      1. Torneos de Plaza: la plaza libre de un pueblo, al aire, con un frontis y poco más. Su txapela, 250 puntos.
 //      2. Frontones de Pueblo: al aire, con su pared izquierda. 500 puntos. Desde 300.
 //      3. Abiertos de Comarca, ya de segunda: los cubiertos, con grada y techo; dieciséis pelotaris. 1000 puntos. Desde 1.000.
-//      4. El Manomanista de Segunda. 1500 puntos. Desde 2.500. Quien lo gana pasa a primera sin esperar a los 4.000.
+//      4. El Torneo de Ascenso. 1500 puntos. Desde 2.500. Quien lo gana pasa a primera sin esperar a los 4.000. (Hasta el 30 dic 2026 se llamaba «Manomanista de Segunda», y no se
+//         sabía cuál era: el Manomanista de siempre, cuando se está en segunda, también es el de Segunda.)
 //    Quien llega a la final se lleva el 60 % de los puntos; a semifinales, el 36 %; a cuartos, el 18 %; a octavos, el 9 %.
 //  · Nunca se baja de categoría ni se pierden puntos: un campeonato que ya empezaste lo puedes acabar siempre, y vale lo que valía al sortearlo.
 //  · A PRIMERA SE PASA FICHANDO (3 dic 2026, el autor: «en pelota hay campeonato de primera y campeonato de segunda… y si nos ficha alguna empresa para jugar
 //    en primera»; el 5 dic, que las empresas lleven nombre inventado). Al llegar, las dos empresas del juego (EMPRESAS) te quieren: eliges una y ya eres de
-//    primera. El atajo del Manomanista de Segunda es el de la pelota de verdad (desde 1957, el que gana el de 2.ª tiene derecho a jugar el de 1.ª al año
+//    primera. El atajo del Torneo de Ascenso es el de la pelota de verdad (desde 1957, el que gana el Manomanista de 2.ª tiene derecho a jugar el de 1.ª al año
 //    siguiente: investigacion/herri-pilota/leyendas-y-ascenso.md). La Gran Txapela, además, para los ocho mejores del escalafón.
 // Solo datos y cuentas, sin pantalla ni three.js: se lleva tal cual a otro motor (PORTAR.md). La pantalla, en torneo.js
 // (circuitoPanel); cómo se monta cada torneo, torneo.js (torneo, kind 'circuito'); los puntos, rankingPelota.js (T.vale).
@@ -43,14 +44,15 @@ export const ESCALONES = [
   { id: 'plaza', n: 1, desde: 0, vale: 250, fmt: 'ko8', niveles: [0, 0, 1], lv: [1, 1], paso: { es: 'Plaza', eu: 'Plaza' }, es: 'Torneos de Plaza', eu: 'Plazako txapelketak' },
   { id: 'pueblo', n: 2, desde: 300, vale: 500, fmt: 'ko8', niveles: [0, 1, 1], lv: [1, 2], paso: { es: 'Pueblo', eu: 'Herria' }, es: 'Frontones de Pueblo', eu: 'Herriko frontoiak' },
   { id: 'cubierto', n: 3, desde: 1000, vale: 1000, fmt: 'ko16', niveles: [2, 2, 2, 3], lv: [2, 3], paso: { es: 'Segunda', eu: 'Bigarren maila' }, es: 'Abiertos de Comarca', eu: 'Eskualdeko irekiak' },
-  { id: 'segunda', n: 4, desde: 2500, vale: 1500, fmt: 'ko16', niveles: [2, 2, 3, 4], lv: [2, 3], paso: { es: 'Manomanista 2.ª', eu: 'Buruz burukoa 2.' }, es: 'Manomanista de Segunda', eu: 'Bigarren mailako Buruz Burukoa' },
+  { id: 'segunda', n: 4, desde: 2500, vale: 1500, fmt: 'ko16', niveles: [2, 2, 3, 4], lv: [2, 3], paso: { es: 'Ascenso', eu: 'Igoera' }, es: 'Torneo de Ascenso', eu: 'Igoera Txapelketa' },
   { id: 'grande', n: 5, desde: 4000, primera: true, vale: 2000, paso: { es: 'Primera', eu: 'Lehen maila' }, es: 'Primera', eu: 'Lehen maila' },
 ];
-/** Las tres categorías: desde, los puntos con que se llega; vale, los de la txapela de cada campeonato mientras estás en ella; lv, cuánto más flojos salen los rivales */
+/** Las tres categorías: desde, los puntos con que se llega; vale, los de la txapela de cada campeonato mientras estás en ella; lv, cuánto más flojos salen los rivales; de, cómo se dice delante
+ *  del nombre de un campeonato en euskera («Bigarren mailako Buruz Burukoa»; en castellano va detrás, «Manomanista de Segunda»: torneo.js, nombreCamp) */
 export const CATEGORIAS = [
-  { id: 'aficionados', desde: 0, vale: 500, lv: -0.7, es: 'Aficionados', eu: 'Afizionatuak' },
-  { id: 'segunda', desde: 1000, vale: 1000, lv: -0.3, es: 'Segunda', eu: 'Bigarren maila' },
-  { id: 'primera', desde: 4000, vale: 2000, lv: 0, es: 'Primera', eu: 'Lehen maila' },
+  { id: 'aficionados', desde: 0, vale: 500, lv: -0.7, es: 'Aficionados', eu: 'Afizionatuak', de: 'Afizionatuen' },
+  { id: 'segunda', desde: 1000, vale: 1000, lv: -0.3, es: 'Segunda', eu: 'Bigarren maila', de: 'Bigarren mailako' },
+  { id: 'primera', desde: 4000, vale: 2000, lv: 0, es: 'Primera', eu: 'Lehen maila', de: 'Lehen mailako' },
 ];
 export const categoriaDe = (id) => CATEGORIAS.find(c => c.id === id) || CATEGORIAS[0];
 /** La categoría con que se sorteó un campeonato, por lo que vale su txapela */
@@ -122,7 +124,7 @@ const misPuntos = () => rankingPelota().lista.find(r => r.you)?.pts || 0;
 /** Dónde estás: { pos, pts, de (cuántos hay), lista (el escalafón), cat (tu categoría), primera (si ya tienes empresa), empresa (cuál),
  *  abierto(e) (si tienes abierto ese escalón), escalon (en el que juegas los torneos del Circuito), tope (el más alto que
  *  tienes abierto), sig (el siguiente que se abre, o null), faltan (puntos para abrirlo), subir ({ cat, faltan }: la categoría que viene, o null), oferta
- *  (las empresas te esperan: tienes los puntos, o has ganado el Manomanista de Segunda, y aún no has firmado), libre (pruebas: todo abierto) } */
+ *  (las empresas te esperan: tienes los puntos, o has ganado el Torneo de Ascenso, y aún no has firmado), libre (pruebas: todo abierto) } */
 export function estadoCircuito(tuNombre = 'Tú') {
   const R = rankingPelota(tuNombre), lista = R.lista, pos = R.pos || lista.length, pts = lista[pos - 1]?.pts || 0, C = lee();
   const primera = !!C.empresa, cat = categoria(pts), abierto = (e) => primera || (!e.primera && pts >= e.desde);
@@ -150,7 +152,7 @@ export function ficha(id) {
   if (!empresaDe(id)) return; const C = lee(); C.empresa = id; C.oferta = null; C.vista = 'primera'; guarda(C);
 }
 
-/** El nombre de un torneo del Circuito: el del pueblo donde se juega la final; el Manomanista de Segunda, el suyo */
+/** El nombre de un torneo del Circuito: el del pueblo donde se juega la final; el Torneo de Ascenso, el suyo */
 export const nombreTorneo = (cat, pueblo) => { const e = cat === 'segunda' && ESCALONES.find(x => x.id === cat); return e ? { es: e.es, eu: e.eu } : { es: `Torneo de ${pueblo}`, eu: `${pueblo}ko txapelketa` }; };
 /** El sorteo del torneo n.º ed del Circuito: { cat, vale, fmt, sede (el frontón de la final, que le da nombre, de
  *  data/frontones.js), sedes (el id del de cada ronda), nombre, lugar, rivales: [{ name, town, lv }] }. Los frontones, a
@@ -180,7 +182,7 @@ export function cierre(T, tuNombre = 'Tú') {
   if (vivo && ronda !== 'campeon') return null;
   const E = estadoCircuito(tuNombre), antes = C.pos || E.de, ganado = filasDe(T).find(f => f.you)?.pts || 0;
   const out = { ronda, pos: E.pos, antes, ganado, pts: E.pts, sede: T.sedeId || '', lugar: T.lugar || '' };
-  // (campeón del Manomanista de Segunda: las dos empresas te quieren para primera)
+  // (campeón del Torneo de Ascenso: las dos empresas te quieren para primera)
   if (ronda === 'campeon' && T.cat === 'segunda' && !C.empresa) C.oferta = id;
   C.cierres = { ...(C.cierres || {}), [id]: out }; C.pos = E.pos; guarda(C);
   return out;

@@ -7,7 +7,7 @@
 // usar el nombre, la cara o el palmarés de uno en un juego que se vende necesita su permiso (derecho a la propia imagen).
 // Cada inventada ocupa la fila de una de aquellas, con el mismo puesto, época parecida, el mismo pelotari base, las mismas
 // cualidades y el mismo golpe, para que el juego quede igual; los nombres, los pueblos y los palmarés, inventados. Las
-// figuras con cara de las de verdad (src/assets/pelotaris/leyendas) ya no se cargan.
+// figuras con cara de las de verdad ya no están en el juego.
 // Solo datos: se llevan tal cual a otro motor (PORTAR.md).
 //  · name: su nombre de pelotari, el de los carteles; nombre: el suyo
 //  · palmares: corona: tiene la Triple Corona (txapela en Manomanista, Parejas y Cuatro y Medio). era: cuándo jugó

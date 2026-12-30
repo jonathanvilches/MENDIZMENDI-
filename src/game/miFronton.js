@@ -27,7 +27,7 @@ export const seJuega = (F = miFronton()) => F.rango !== RANGOS[0];
 /** La ronda de un campeonato que se juega en tu frontón, o -1. niveles: el del frontón que pide cada una, de menos a más (circuito.js, nivelesDe). Le toca la más importante de las que están a su altura */
 export const rondaEnCasa = (niveles, F = miFronton()) => (F.pueblo ? niveles.reduce((r, n, i) => (n <= F.rango.nivel ? i : r), -1) : -1);
 /** Cobra una ronda de campeonato jugada en tu frontón: lo que paga el campeonato y la taquilla. Devuelve lo cobrado */
-export function cobraRonda(vale, quedan) { const P = profile(), tx = pagaSede(vale, quedan) + taquilla().tx; P.coins = (P.coins ?? 12) + tx; saveProfile(); return tx; }
+export function cobraRonda(vale, quedan) { const P = profile(), tx = Math.round(pagaSede(vale, quedan) * (miFronton().rango.prima || 1)) + taquilla().tx; P.coins = (P.coins ?? 12) + tx; saveProfile(); return tx; }
 /** Cuántas obras van hechas y cuántas hay: [hechas, todas] */
 export const obrasHechas = (F = miFronton()) => [PARTES.reduce((n, p) => n + F.hecho[p.id], 0), TODO];
 /** La siguiente obra de una parte: { n: el nivel, precio, falta: [las partes que van antes, con su nivel], llega: si te alcanza, quedan } o null si está acabada */
@@ -51,11 +51,13 @@ export function ponColor(id, color) { const P = parte(id); if (!P?.color || !PAL
 export function ponPueblo(nombre, tierra) { const d = datos(); d.pueblo = String(nombre || '').replace(/[<>&"]/g, '').replace(/\s+/g, ' ').trim().slice(0, 18); if (tierra) d.tierra = tierra; saveProfile(); return d.pueblo; }
 
 /** La gente que cabe y lo que deja en la taquilla un partido en tu frontón: con más sitio, y más a gusto —butacas, techo, calefacción, luz para jugar de noche, vestuarios para que venga
- *  gente buena—, más. { gente, tx } */
+ *  gente buena—, más; y un gran pabellón, por lo que tiene de más —la gente que llena las gradas nuevas, los palcos, las pantallas, las luces—, hasta el triple. { gente, tx } */
 export function taquilla(F = miFronton()) {
-  const u = F.uso, largo = parte('medida').niveles[u.medida].metros, filas = parte('grada').niveles[u.grada].filas, gente = Math.round((filas ? filas * largo * 1.45 : largo * 2.3) / 10) * 10;
-  const gusto = u.asiento / 3 * 0.3 + u.techo / 2 * 0.3 + u.calor / 2 * 0.12 + u.focos / 3 * 0.14 + u.vestuario / 2 * 0.08 + u.marcador / 2 * 0.06;
-  return { gente, tx: Math.round(2 + 10 * Math.min(1, gente / 460) + 18 * gusto) };
+  const u = F.uso, niv = (id) => parte(id).niveles[u[id]], de = (id, a, b) => entre((u[id] - a) / (b - a), 0, 1), filas = niv('grada').filas, ancho = 11.7 + niv('ancho').metros + filas * 0.8;
+  const gente = Math.round((filas ? filas * niv('medida').metros * 1.45 : niv('medida').metros * 2.3) / 10 + niv('fondo').filas * ancho * 1.3 / 10) * 10 + niv('palcos').gente;
+  const gusto = de('asiento', 0, 3) * 0.3 + de('techo', 0, 2) * 0.3 + de('calor', 0, 2) * 0.12 + de('focos', 0, 3) * 0.14 + de('vestuario', 0, 2) * 0.08 + de('marcador', 0, 2) * 0.06;
+  const grande = entre((gente - 460) / 1700, 0, 1) * 0.5 + de('palcos', 0, 2) * 0.12 + de('pantallas', 0, 2) * 0.12 + de('cintas', 0, 2) * 0.08 + de('calor', 2, 3) * 0.06 + de('vestuario', 2, 3) * 0.05 + de('banda', 0, 2) * 0.04 + de('cortina', 0, 1) * 0.03;
+  return { gente, tx: Math.round(2 + 10 * Math.min(1, gente / 460) + 18 * gusto + 60 * grande) };
 }
 /** Cobra la taquilla de un partido jugado en casa. Devuelve lo cobrado */
 export function cobraTaquilla() { const P = profile(), t = taquilla().tx; P.coins = (P.coins ?? 12) + t; saveProfile(); return t; }
@@ -87,16 +89,18 @@ export const hayObra = () => PARTES.some(p => { const S = siguiente(p.id); retur
  *  demás frontones (pelota/court.js, opts.obra) */
 export function fichaMiFronton(F = miFronton()) {
   const u = F.uso, hex = (id) => { const p = parte(id); return PALETAS[p.color[0]].find(x => x.id === F.color[id]).hex; }, niv = (id) => parte(id).niveles[u[id]], viejo = u.pared === 0;
-  const muro = u.pared >= 2 ? hex('pared') : u.pared === 1 ? '#8f8c84' : '#7f786d', tinta = u.numeros ? hex('numeros') : '#d8d2c2', ab = u.abajo ? hex('abajo') : viejo ? '#5f594f' : '#4c4842', ar = u.arriba ? hex('arriba') : null, cerrado = u.techo === 2;
+  const muro = u.pared >= 2 ? hex('pared') : u.pared === 1 ? '#8f8c84' : '#7f786d', tinta = u.numeros ? hex('numeros') : '#d8d2c2', ab = u.abajo ? hex('abajo') : viejo ? '#5f594f' : '#4c4842', ar = u.arriba ? hex('arriba') : null, cerrado = u.techo >= 2;
   const look = {
-    frontis: muro, wall: muro, cap: ar || muro, stone: null, brick: false, chapa: ab, chapaMetal: u.abajo === 1, chapaArriba: !!ar, rayaArriba: !!ar, rayaIzq: ar || tinta, rayaFrontis: ar || tinta,
+    frontis: muro, wall: muro, cap: ar || muro, stone: null, brick: false, chapa: ab, chapaMetal: u.abajo === 1, chapaArriba: !!ar, chapaAlta: ar, altaMetal: u.arriba === 1, rayaArriba: !!ar, rayaIzq: ar || tinta, rayaFrontis: ar || tinta,
     floor: u.suelo === 3 ? hex('suelo') : ['#77736a', '#85837d', '#76746d'][u.suelo], brillo: u.suelo >= 2 && cerrado, contra: u.contra >= 2 ? hex('contra') : u.contra === 1 ? '#8c8983' : '#8a7755', ...(u.contra === 3 ? { parquet: true } : {}),
     line: tinta, mark: tinta, numeros: tinta, numStyle: 'propio', poste: u.numeros === 0 ? { remate: 'nada', alto: 0.9, saque: 1.2 } : u.numeros === 1 ? { alto: 1.35, saque: 1.6, ancho: 0.06, remate: 'num', num: 0.3 } : { alto: 1.5, saque: 1.8, ancho: 0.08, remate: 'disco', r: 0.15, num: 0.2, numColor: '#23262a', falta: { tipo: 'placa', lado: -1, alto: 0.2, tinta: '#23262a' } },
     desgaste: [1, 0.35, 0.15, 0.05][u.pared], desgasteIzq: [1, 0.35, 0.15, 0.05][u.pared], marcas: [1.3, 0.9, 0.8, 0.6][u.pared], nubes: [1.2, 0.6, 0.45, 0.3][u.suelo], grietas: u.suelo === 0 ? 1 : 0, tierra: u.contra === 0, sinChapa: u.abajo === 0, colchon: u.abajo === 2, colchonArriba: u.arriba === 2,
-    seat: hex('asiento'), seat2: hex('asiento'), roof: u.techo === 1 ? 'wood' : null,
+    seat: hex('asiento'), seat2: hex('asiento'), luz: hex('focos'), roof: u.techo === 1 ? 'wood' : null,
+    techo: hex('techo'), banda: hex('banda'), cortina: hex('cortina'), cintas: hex('cintas'), ...(u.banda === 2 ? { letrero: { piezas: [{ dibujo: 'propio', z: 18, y: 5.7, alto: 3.1 }] } } : {}),   // (con el nombre en la pared de encima, en la izquierda solo el escudo, más grande)
   };
   const colores = PARTES.filter(p => p.color).map(p => F.color[p.id].slice(0, 3)).join('');
   return { id: `mio-${PARTES.map(p => u[p.id]).join('')}-${colores}-${F.tierra}-${F.pueblo}`, mio: true, nombre: 'Frontón de ' + (F.pueblo || 'tu pueblo'), lugar: F.pueblo || 'Tu pueblo', comarca: null, tipo: 'izquierda', cubierto: cerrado, tierra: F.tierra,
     pared: u.pared >= 2 && F.pueblo ? F.pueblo.toUpperCase() : false, look,
-    obra: { largo: niv('medida').metros, contra: niv('ancho').metros, filas: niv('grada').filas, asiento: u.asiento, abajo: u.abajo, arriba: u.arriba, suelo: u.suelo, marcador: ['nada', 'etxekoa', 'led'][u.marcador], focos: u.focos, luz: hex('focos'), vestuario: u.vestuario, calor: u.calor } };
+    obra: { largo: niv('medida').metros, contra: niv('ancho').metros, filas: niv('grada').filas, asiento: u.asiento, marcador: ['nada', 'etxekoa', 'led'][u.marcador], focos: u.focos, vestuario: u.vestuario, calor: u.calor,
+      ...(u.techo > 2 ? { alto: niv('techo').alto, fondo: u.fondo, palcos: u.palcos, pantallas: u.pantallas, banda: u.banda, cortina: u.cortina } : {}), ...(u.cintas ? { cintas: u.cintas } : {}) } };
 }

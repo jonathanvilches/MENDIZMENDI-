@@ -31,7 +31,9 @@ function rayos(NX, NXY, celda) {
 }
 
 /** Calcula la rejilla de lo que hay en raiz (en sus propias coordenadas) y devuelve { tex, caja, celda, NX, NY, NZ, ms } */
-export function calculaOclusion(T, raiz, { x0, x1, y0 = -0.5, y1, z0, z1, celda = 0.5, conSol = false }) {
+export function calculaOclusion(T, raiz, caja) { const va = cuentaOclusion(T, raiz, caja); let p; do p = va.next(); while (!p.done); return p.value; }
+/** Lo mismo, a trozos: se para entre pieza y pieza y entre capa y capa, para quien tenga que seguir dibujando mientras (superficie.js, a la vista) */
+export function* cuentaOclusion(T, raiz, { x0, x1, y0 = -0.5, y1, z0, z1, celda = 0.5, conSol = false }) {
   const t0 = performance.now(), P = 2;   // (P: cubos de margen, siempre abiertos)
   const NX = Math.ceil((x1 - x0) / celda) + 2 * P, NY = Math.ceil((y1 - y0) / celda) + 2 * P, NZ = Math.ceil((z1 - z0) / celda) + 2 * P, NXY = NX * NY, N = NXY * NZ, ox = x0 - P * celda, oy = y0 - P * celda, oz = z0 - P * celda, inv = 1 / celda;
   const occ = new Uint8Array(N), marca = (x, y, z, v) => { const i = ((x - ox) * inv) | 0, j = ((y - oy) * inv) | 0, k = ((z - oz) * inv) | 0; if (i < 1 || j < 1 || k < 1 || i >= NX - 1 || j >= NY - 1 || k >= NZ - 1 || x < ox || y < oy || z < oz) return; const q = i + j * NX + k * NXY; if (occ[q] < v) occ[q] = v; };
@@ -44,7 +46,8 @@ export function calculaOclusion(T, raiz, { x0, x1, y0 = -0.5, y1, z0, z1, celda 
     if (S === 1) { marca((a.x + b.x + c.x) / 3 + n.x, (a.y + b.y + c.y) / 3 + n.y, (a.z + b.z + c.z) / 3 + n.z, val); return; }
     const A = Math.max(1, Math.ceil(lu / paso)), B = Math.max(1, Math.ceil(lv / paso));
     for (let i = 0; i <= A; i++) for (let j = 0; j <= B; j++) { const s = i / A, t = j / B; if (s + t > 1.0001) break; marca(a.x + u.x * s + v.x * t + n.x, a.y + u.y * s + v.y * t + n.y, a.z + u.z * s + v.z * t + n.z, val); } };
-  const mira = (o) => { if (escondido(o) || FUERA.test(o.name || '') || DELGADO.test(o.name || '')) return;
+  const mallas = [], junta = (o) => { if (escondido(o) || FUERA.test(o.name || '') || DELGADO.test(o.name || '')) return; mallas.push(o); for (const h of o.children) junta(h); };
+  const mira = (o) => {
     if (o.isMesh && o.geometry?.attributes?.position && !o.isSkinnedMesh) { const G = o.geometry, pos = G.attributes.position, ix = G.index, mats = [].concat(o.material), V = mats.map(q => Math.round(tapa(q) * 255));
       if (V.some(q => q)) { m4.multiplyMatrices(aqui, o.matrixWorld);
         if (o.isInstancedMesh) {   // (lo repetido —butacas, bancos—: cada pieza, por su caja)
@@ -54,17 +57,16 @@ export function calculaOclusion(T, raiz, { x0, x1, y0 = -0.5, y1, z0, z1, celda 
         else { const tot = ix ? ix.count : pos.count, gr = G.groups.length && Array.isArray(o.material) ? G.groups : [{ start: 0, count: tot, materialIndex: 0 }];
           for (const q of gr) { const val = V[q.materialIndex ?? 0]; if (!val) continue; const fin = Math.min(tot, q.start + q.count);
             for (let i = q.start; i + 2 < fin; i += 3) { a.fromBufferAttribute(pos, ix ? ix.getX(i) : i).applyMatrix4(m4); b.fromBufferAttribute(pos, ix ? ix.getX(i + 1) : i + 1).applyMatrix4(m4); c.fromBufferAttribute(pos, ix ? ix.getX(i + 2) : i + 2).applyMatrix4(m4);
-              if (Math.max(a.x, b.x, c.x) < ox || Math.min(a.x, b.x, c.x) > ox + NX * celda || Math.max(a.z, b.z, c.z) < oz || Math.min(a.z, b.z, c.z) > oz + NZ * celda) continue; triangulo(val); } } } } }
-    for (const h of o.children) mira(h); };
-  mira(raiz);
+              if (Math.max(a.x, b.x, c.x) < ox || Math.min(a.x, b.x, c.x) > ox + NX * celda || Math.max(a.z, b.z, c.z) < oz || Math.min(a.z, b.z, c.z) > oz + NZ * celda) continue; triangulo(val); } } } } } };
+  junta(raiz); for (const o of mallas) { mira(o); yield; }
   // --- lo que tapa cada cubo libre pegado a algo
   const R = rayos(NX, NXY, celda), sal = new Uint8Array(N).fill(255), veo = new Uint8Array(N), dentroDe = (i, j, k) => i > 0 && j > 0 && k > 0 && i < NX - 1 && j < NY - 1 && k < NZ - 1;
   // (lo que tapa un suelo llano visto a un cubo: con eso, una superficie abierta queda en su color, sin oscurecer)
   let llano = 0; for (const d of R) for (let s = 0; s < d.off.length; s++) if (d.abajo[s] <= -1) { llano += d.w[s]; break; } llano /= NDIR;
   for (let q = 0; q < N; q++) if (occ[q]) { const k = (q / NXY) | 0, r = q - k * NXY, j = (r / NX) | 0, i = r - j * NX; if (!dentroDe(i, j, k)) continue; for (let dz = -1; dz <= 1; dz++) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) veo[q + dx + dy * NX + dz * NXY] = 1; }
   const cerca = veo.slice(); for (let k = 1; k < NZ - 1; k++) for (let j = 1; j < NY - 1; j++) for (let i = 1, q = i + j * NX + k * NXY; i < NX - 1; i++, q++) if (!veo[q] && (veo[q - 1] || veo[q + 1] || veo[q - NX] || veo[q + NX] || veo[q - NXY] || veo[q + NXY])) cerca[q] = 1;
-  let mirados = 0;
-  for (let k = 1; k < NZ - 1; k++) for (let j = 1; j < NY - 1; j++) for (let i = 1, q = i + j * NX + k * NXY; i < NX - 1; i++, q++) { if (!cerca[q] || occ[q] === 255) continue; mirados++; let t = 0;
+  let mirados = 0; yield;
+  for (let k = 1; k < NZ - 1; k++, yield) for (let j = 1; j < NY - 1; j++) for (let i = 1, q = i + j * NX + k * NXY; i < NX - 1; i++, q++) { if (!cerca[q] || occ[q] === 255) continue; mirados++; let t = 0;
     for (let d = 0; d < NDIR; d++) { const { off, w } = R[d]; let deja = 1; for (let s = 0, S = off.length; s < S; s++) { const p = q + off[s]; if (p < 0 || p >= N) break; const o = occ[p]; if (o) { t += w[s] * deja * (o / 255); if (o === 255) break; deja *= 1 - o / 255; } } }
     t = (t / NDIR - llano) / (1 - llano); sal[q] = Math.round(255 * Math.pow(1 - Math.max(0, Math.min(1, t)), HONDA)); }
   // (los cubos macizos, con la media de los libres de al lado: si no, la pared se comería la luz de sus dos caras)

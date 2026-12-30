@@ -2,7 +2,7 @@
 // Uso: node tools/clips-ver.mjs salida.png modelo "Run:0,0.1,...;Celebrate2:..." [vistas: frente,lado]
 import { chromium } from 'playwright-core';
 import { writeFileSync } from 'fs';
-const [,, out = 'clips.png', modelo = 'pelotari_inigo', lista = 'Run:0,0.1,0.2,0.3,0.4,0.5', vistas = 'frente,lado'] = process.argv;
+const [,, out = 'clips.png', modelo = 'pelotari_nuevo', lista = 'Run:0,0.1,0.2,0.3,0.4,0.5', vistas = 'frente,lado'] = process.argv;
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: 800, height: 600 } });
 const errs = []; p.on('pageerror', e => errs.push(e.message.slice(0, 200)));

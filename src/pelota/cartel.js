@@ -10,6 +10,6 @@ export const fondo = (you, rival) => `<div class="fp-fondo" aria-hidden="true">$
 /** Las letras de un rótulo, de donde sale el tamaño que cabe: --l, en una línea; --l2, la más larga si se parte en dos */
 export const letras = (t) => { const p = String(t).trim().split(/\s+/), n = String(t).trim().length; let m = n; for (let i = 1; i < p.length; i++) m = Math.min(m, Math.max(p.slice(0, i).join(' ').length, p.slice(i).join(' ').length)); return `--l:${n};--l2:${m}`; };
 /** La cabecera: arriba, en pequeño, de qué va; debajo, el título */
-export const cabecera = (kick, titulo, mas = '') => `<header class="fp-cab">${kick ? `<small>${esc(kick)}</small>` : ''}<h2 style="${letras(titulo)}">${esc(titulo)}</h2>${mas}</header>`;
+export const cabecera = (kick, titulo, mas = '') => `<header class="fp-cab">${kick ? `<small style="--l:${kick.length}">${esc(kick)}</small>` : ''}<h2 style="${letras(titulo)}">${esc(titulo)}</h2>${mas}</header>`;
 /** Elegir una entre varias: una fila de pastillas, la elegida en rosa y morado. ops: [[valor, texto, marca?]] */
 export const pastillas = (attr, ops, cual, etiqueta) => `<div class="segs" role="group" aria-label="${esc(etiqueta)}">${ops.map(([k, t, m]) => `<button type="button" ${attr}="${esc(k)}" aria-pressed="${k === cual}"${m ? ` data-prueba="${esc(m)}"` : ''}>${esc(t)}</button>`).join('')}</div>`;

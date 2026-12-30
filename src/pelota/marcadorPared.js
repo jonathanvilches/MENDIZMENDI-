@@ -38,6 +38,14 @@ const ESTILOS = {
       d.fillStyle = '#ffffff'; d.textBaseline = 'middle'; d.textAlign = 'left'; pon(i, 62, y + 52);
       d.fillStyle = col; d.fillRect(W - 136, y, 110, 100); d.fillStyle = '#ffffff'; d.font = `800 84px ${COND}`; d.textAlign = 'center'; d.fillText(String(l.tantos), W - 81, y + 54); });
   },
+  // (el videomarcador del gran pabellón de tu pueblo: el morado del juego y, en cada fila, el color de su pelotari, que se funde; arriba, el pueblo)
+  video(d, W, H, L, { titulo = '' }) {
+    const F = d.createLinearGradient(0, 0, W, H); F.addColorStop(0, '#2a1160'); F.addColorStop(0.55, '#170a38'); F.addColorStop(1, '#0c0620'); d.fillStyle = F; d.fillRect(0, 0, W, H);
+    d.fillStyle = '#e9dcff'; d.textAlign = 'center'; d.textBaseline = 'middle'; d.font = `700 30px ${COND}`; d.fillText(titulo, W / 2, 28);
+    const pon = nombres(d, L, { fuente: (px) => `700 ${px}px ${COND}`, letra: 58, max: 330, alto: 100 });
+    L.forEach((l, i) => { const y = i ? 172 : 54, col = i ? '232,46,64' : '40,120,255', G = d.createLinearGradient(0, 0, W, 0); G.addColorStop(0, `rgba(${col},.95)`); G.addColorStop(0.45, `rgba(${col},.42)`); G.addColorStop(0.8, `rgba(${col},.16)`); G.addColorStop(1, `rgba(${col},.55)`); d.fillStyle = G; d.fillRect(0, y, W, 106);
+      d.fillStyle = '#ffffff'; d.textAlign = 'left'; pon(i, 30, y + 55); d.font = `800 104px ${COND}`; d.textAlign = 'right'; d.fillText(String(l.tantos), W - 28, y + 58); });
+  },
   // (el de los frontones de pueblo del Baztan, como el de Arraioz de su foto: blanco, con el nombre del pueblo arriba y los de casa, ETXEKOA, y los de fuera, KANPOKOA, cada uno con sus tantos)
   etxekoa(d, W, H, L, { titulo = '' }) {
     d.fillStyle = '#f4f3ef'; d.fillRect(0, 0, W, H); d.strokeStyle = '#2a3b6e'; d.lineWidth = 10; d.strokeRect(5, 5, W - 10, H - 10);

@@ -18,13 +18,13 @@ void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; float g = fract(vG) * 6.28, r 
 }`;
 const azar = (a, b) => a + Math.random() * (b - a);
 export class Polvo {
-  /** suelo, cal: los colores de la cancha y del frontis. motas: cuántas flotan (0, al aire libre). caja: { x0, x1, z0, z1, alto } */
-  constructor(T, { suelo = '#8a8a86', cal = '#ffffff', motas = 0, caja = null, n = 140 } = {}) {
+  /** motas: cuántas flotan (0, al aire libre). caja: { x0, x1, z0, z1, alto } */
+  constructor(T, { motas = 0, caja = null, n = 140 } = {}) {
     this.n = n; this.motas = motas; this.caja = caja; this.i = 0; const m = n + motas;
     const g = this.g = new T.BufferGeometry(); this.pos = new Float32Array(m * 3); this.dato = new Float32Array(m * 4);
     g.setAttribute('position', new T.BufferAttribute(this.pos, 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('dato', new T.BufferAttribute(this.dato, 4).setUsage(T.DynamicDrawUsage));
     this.v = new Float32Array(m * 3); this.vida = new Float32Array(m); this.dura = new Float32Array(m); this.base = new Float32Array(m * 2); this.t = 0; this.vivas = 0;
-    const blanco = new T.Color('#ffffff'), U = T.UniformsUtils.merge([T.UniformsLib.fog, { uAlto: { value: 400 }, uSuelo: { value: new T.Color(suelo).lerp(blanco, 0.42) }, uCal: { value: new T.Color(cal).lerp(blanco, 0.55) } }]);
+    this.blanco = new T.Color('#ffffff'); const U = T.UniformsUtils.merge([T.UniformsLib.fog, { uAlto: { value: 400 }, uSuelo: { value: new T.Color() }, uCal: { value: new T.Color() } }]);
     this.mat = new T.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, fog: true });
     const P = this.malla = new T.Points(g, this.mat), q = new T.Vector2(); P.name = 'polvo'; P.frustumCulled = false; P.renderOrder = 3; P.visible = motas > 0;
     P.onBeforeRender = (r) => { U.uAlto.value = r.getDrawingBufferSize(q).y * 0.5; };
@@ -32,6 +32,8 @@ export class Polvo {
       this.dato[i * 4] = azar(0.008, 0.02); this.dato[i * 4 + 2] = 1 + Math.random() * 0.99; this.base[i * 2] = azar(0, 6.28); this.vida[i] = 1; }
     this.quietas(); this.gasta = this.gasta.bind(this);
   }
+  /** El color del polvo: el del suelo y el de la cal del frontis, aclarados */
+  tinte(suelo, cal) { const U = this.mat.uniforms; U.uSuelo.value.set(suelo).lerp(this.blanco, 0.42); U.uCal.value.set(cal).lerp(this.blanco, 0.55); }
   // (cada grano: dónde nace, hacia dónde va, lo que dura, cuánto mide al nacer y lo opaco que es)
   nace(x, y, z, vx, vy, vz, dura, mide, op, cal) {
     const i = this.i++ % this.n, a = i * 3; this.pos[a] = x; this.pos[a + 1] = y; this.pos[a + 2] = z; this.v[a] = vx; this.v[a + 1] = vy; this.v[a + 2] = vz;

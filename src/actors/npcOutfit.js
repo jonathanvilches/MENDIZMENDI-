@@ -42,7 +42,6 @@ ZONES.osasuna_fuera = `
     bool white = s < 0.16 && v > 0.45, dark = v < 0.45 && (s > 0.3 || v < 0.2);
     if (y > 0.43 && y < 0.66 && white && uShirt.w > 0.) return noTone(uShirt, v, 0.76);   // (más abajo, las manos claras)
     if (y > 0.12 && y < 0.42 && dark && uPants.w > 0.) return noTone(uPants, v, 0.24);`;
-ZONES.pelotari_rojo = ZONES.pelotari;
 // (los de siempre, uno por nombre de la plantilla: la misma ropa; de colorado, su camiseta azul teñida, como la pelotari)
 // (su camiseta baja algo más que la del pelotari y, con moño o coleta alta, queda más abajo en la altura total: con la
 // franja del pelotari se quedaba una tira azul en el bajo)

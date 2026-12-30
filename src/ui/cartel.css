@@ -47,6 +47,8 @@
 /* la cabecera: de qué va, en pequeño, y el título (--l, sus letras; --ancho, lo que tiene para él) */
 .fp-cab { width: 100%; text-align: center; animation: fp-sube .4s .5s ease-out both; }
 .fp-cab small { font: 700 var(--fp-chica)/1.2 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .1em; text-transform: uppercase; display: block; margin-bottom: max(.8em, 9 * var(--fp-d)); white-space: nowrap; color: #ffdb8f; }
+/* (el campeonato y la ronda, en un renglón: si el nombre es largo y la pantalla estrecha —«Bigarren mailako Lau eta Erdia · Finalerdiak»—, primero se juntan las letras y, si no basta, encogen) */
+.fp-cartel .fp-cab small { --una: calc(100cqw / var(--l)); font-size: min(var(--fp-chica), var(--una) / .45); letter-spacing: clamp(.02em, var(--una) - .43em, .1em); }
 .fp h2 { margin: 0; padding: 0; font: 400 calc(min(38, var(--ancho, 640) / var(--l)) * var(--fp-d))/1.05 var(--f-display, 'MZ Display'), sans-serif; text-transform: uppercase; letter-spacing: 0; color: #fff; text-shadow: 0 2px 14px rgba(8, 2, 24, .45); animation: fp-abre .7s .4s cubic-bezier(.2, .7, .2, 1) backwards; }
 
 /* de color («quizá los números 22-17 pueden ir a color también. Todo en blanco se me queda muy flojo el diseño», el autor, 30 dic 2026): cada cifra, en el de su pelotari, con su degradado; las que son de los dos,

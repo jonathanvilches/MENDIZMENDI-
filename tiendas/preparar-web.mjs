@@ -25,7 +25,7 @@ const FUERA = [
   'src/assets/laminas/pano/',     // las panorámicas de los pueblos
   'src/assets/relieve/',          // el mapa 3D del inicio: relieve y ortofotos de las comarcas
   'src/assets/tradiciones/',      // las tradiciones de los pueblos
-  'src/assets/leyendas/',         // las ilustraciones de los cuentos y leyendas (no las de pelota: src/assets/pelotaris/leyendas)
+  'src/assets/leyendas/',         // las ilustraciones de los cuentos y leyendas
   'src/assets/fauna/',            // las fotos de los animales
   'src/assets/flora/',            // las fotos de las plantas
   'src/assets/isla/',             // la isla del mapa
@@ -33,7 +33,6 @@ const FUERA = [
   'src/assets/voz/vecinos/',      // las voces de los vecinos de los pueblos
   'src/assets/escudos/casas/',    // los escudos de las casas (la lectura de fachadas)
   'src/assets/escudos/oficios/',  // los oficios
-  'src/assets/pelotaris/leyendas/', // las figuras de las leyendas de verdad: en la app las leyendas son inventadas y no las usan
 ];
 
 if (!process.argv.includes('--sin-compilar')) execSync('npx vite build', { cwd: RAIZ, stdio: 'inherit', env: { ...process.env, TIENDA: '1' } });

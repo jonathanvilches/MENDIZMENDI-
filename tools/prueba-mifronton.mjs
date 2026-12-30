@@ -10,14 +10,20 @@
 //       de exhibición, y se anuncia: el partido es en ese frontón —con su largo, 30 m— y, al acabar, se vuelve a esta pantalla con la taquilla cobrada; dejarlo a medias no la cobra;
 //  N8 · un campeonato («el frontón entrará dentro de los campeonatos… porque se pueda jugar en nuestro frontón, nos darán dinero»): con un frontón de valle, los cuartos del Manomanista son en él, lo dice la
 //       pantalla del campeonato, y al acabar el partido sale lo que se cobra, una vez;
-//  N7 · al salir, el menú, y la hora, la cámara y el jugador, como estaban.
-// Uso: node tools/prueba-mifronton.mjs   URL=http://127.0.0.1:5190 · SOLO=tumbado,bajo,pie,ordenador,partido,campeonato · FOTOS=carpeta. Acaba con «mal []» y «errores []».
+//  N9 · lo que se toca se ve al instante (30 dic 2026; el autor: «cuando tú seleccionas cualquier cosa, el color de la pared, si está techado de madera, lo que sea, va un poco lento»): cada color, y lo que solo
+//       cambia de aspecto, repinta la cancha que hay, sin montar otra —con techo de madera y cerrado—, y queda igual que montada de nuevas; y lo que pide otra cancha no vuelve a compilar lo que ya
+//       estaba compilado, ni para la imagen haciendo la sombra de los rincones;
+//  N7 · al salir, el menú, y la hora, la cámara y el jugador, como estaban;
+//  N10 · las pantallas gigantes (30 dic 2026; el autor: «no pintan nada esos marcadores. Como mucho puedes poner pantallas grandes… para ver las repeticiones… Pero el marcador ponlo como está en su sitio
+//       de siempre»): el marcador, en el mismo sitio en el frontón viejo que en el mejor del mundo, y a la vista; las pantallas, por encima de la pared, ponen la repetición —lo mismo que se está viendo, del
+//       derecho y con sus colores— mientras la hay y un rato después, y el resto del tiempo, el nombre del frontón: nunca el tanteo.
+// Uso: node tools/prueba-mifronton.mjs   URL=http://127.0.0.1:5190 · SOLO=tumbado,bajo,pie,ordenador,partido,campeonato,rapido,pantallas · FOTOS=carpeta. Acaba con «mal []» y «errores []».
 import { chromium } from 'playwright-core'; import fs from 'node:fs';
-import { TAPADOS } from './tapados-pagina.mjs';
+import { TAPADOS } from './tapados-pagina.mjs'; import { PARTES } from '../src/data/miFronton.js';
 const URL = process.env.URL || 'http://127.0.0.1:5190', SOLO = (process.env.SOLO || '').split(',').filter(Boolean), FOTOS = process.env.FOTOS || '', mal = [], errores = [], t0 = Date.now(); if (FOTOS) fs.mkdirSync(FOTOS, { recursive: true });
 const M = (t) => { mal.push(t); console.log('  MAL', t); }, bien = (t) => console.log('  ok', t);
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const CASOS = [['tumbado', 844, 390, { contraste: '1' }], ['bajo', 740, 330, { lang: 'eu' }], ['pie', 390, 844, {}], ['ordenador', 1280, 720, {}], ['partido', 844, 390, {}], ['campeonato', 844, 390, {}]];
+const CASOS = [['tumbado', 844, 390, { contraste: '1' }], ['bajo', 740, 330, { lang: 'eu' }], ['pie', 390, 844, {}], ['ordenador', 1280, 720, {}], ['partido', 844, 390, {}], ['campeonato', 844, 390, {}], ['rapido', 844, 390, {}], ['pantallas', 844, 390, { 'pelota-repe': '1' }]];
 // (cada texto, dentro de su botón y sin cortar; y lo que se pulsa, de 44 px)
 const MEDIDAS = () => { const r = document.querySelector('.mf-root:not(.out)') || document.querySelector('.lg-root:not(.out)'), out = [], W = innerWidth, H = innerHeight;
   for (const e of r.querySelectorAll('button, input')) { if (!e.getClientRects().length) continue; const q = e.getBoundingClientRect(), n = (e.getAttribute('aria-label') || e.textContent || e.className).trim().slice(0, 30);
@@ -33,9 +39,9 @@ for (const [nom, w, h, ajustes] of CASOS) {
   const tactil = w < 1000, ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: tactil, isMobile: tactil, locale: 'es-ES' }), p = await ctx.newPage(); p.setDefaultTimeout(90000);
   p.on('pageerror', e => { const t = `${nom}: ${String(e.message || e).slice(0, 260)}`; if (!errores.includes(t)) errores.push(t); });
   const nuevo = nom === 'tumbado' || nom === 'partido';   // (los demás entran con obra hecha: el techo, las gradas…)
-  await p.addInitScript(({ ajustes, nuevo, valle }) => { const L = localStorage; if (L.getItem('herripilota-perfil-v1')) return; for (const [k, v] of Object.entries({ lang: 'es', 'mando-noofrecer': '1', 'pelota-repe': '0', 'pelota-duracion': 'rapido', ...ajustes })) L.setItem('herripilota-' + k, v);
-    const hecho = valle ? { pared: 1, abajo: 1, numeros: 1, suelo: 1, contra: 1, grada: 1, marcador: 1 } : { medida: 1, pared: 2, abajo: 2, arriba: 1, numeros: 1, suelo: 2, contra: 2, grada: 2, asiento: 2, techo: 1, focos: 1 };
-    L.setItem('herripilota-perfil-v1', JSON.stringify({ v: 1, name: 'Ane', avatar: 'pelotari', coins: nuevo ? 200 : 5000, seen: { heroBenat: true, dog: true }, settings: { quality: 'low', pelotari10: 'ane', ...(ajustes.contraste ? { contraste: true } : {}) }, ...(nuevo ? {} : { pelotari: { fronton: { pueblo: 'Leitza', tierra: 'atlantic', hecho } } }) })); }, { ajustes, nuevo, valle: nom === 'campeonato' });
+  await p.addInitScript(({ ajustes, nuevo, valle, todo }) => { const L = localStorage; if (L.getItem('herripilota-perfil-v1')) return; for (const [k, v] of Object.entries({ lang: 'es', 'mando-noofrecer': '1', 'pelota-repe': '0', 'pelota-duracion': 'rapido', ...ajustes })) L.setItem('herripilota-' + k, v);
+    const hecho = todo ? todo : valle ? { pared: 1, abajo: 1, numeros: 1, suelo: 1, contra: 1, grada: 1, marcador: 1 } : { medida: 1, pared: 2, abajo: 2, arriba: 1, numeros: 1, suelo: 2, contra: 2, grada: 2, asiento: 2, techo: 1, focos: 1 };
+    L.setItem('herripilota-perfil-v1', JSON.stringify({ v: 1, name: 'Ane', avatar: 'pelotari', coins: nuevo ? 200 : 5000, seen: { heroBenat: true, dog: true }, settings: { quality: 'low', pelotari10: 'ane', ...(ajustes.contraste ? { contraste: true } : {}) }, ...(nuevo ? {} : { pelotari: { fronton: { pueblo: 'Leitza', tierra: 'atlantic', hecho } } }) })); }, { ajustes, nuevo, valle: nom === 'campeonato', todo: nom === 'pantallas' && Object.fromEntries(PARTES.map(P => [P.id, P.niveles.length - 1])) });
   const foto = (n) => FOTOS && p.screenshot({ path: `${FOTOS}/mf-${nom}-${n}.png` }), $ = (f, a) => p.evaluate(f, a);
   // (tocar de verdad, en el centro; si está más abajo en la lista, primero se trae)
   const toca = async (sel) => { const c = await $((sel) => { const e = [...document.querySelectorAll(sel)].filter(x => x.getClientRects().length).at(-1); if (!e) return null; e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const q = e.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }, sel);
@@ -67,6 +73,7 @@ for (const [nom, w, h, ajustes] of CASOS) {
         for (let i = 0; i < 20 && !(await donde()); i++) { await $(() => (document.querySelector('.lg-root:not(.out) [data-a=ok]') || document.querySelector('.lg-root:not(.out) .c3-jugar'))?.click()); await p.waitForTimeout(600); if (await $(() => !!window.__game?.pelotaMatch)) break; } }
       await ctx.close(); continue;
     }
+    if (nom === 'pantallas') await $(() => { const G = window.__game, monta = G.realVenue; G.realVenue = (F, como) => { const v = monta.call(G, F, como); window.__c = v.court; return v; }; });
     await toca('.pm-pant [data-a=miFronton]');
     if (nuevo) {
       await p.waitForSelector('.mf-pob'); await p.waitForTimeout(700); await mira('¿De qué pueblo eres?'); await foto('pueblo'); if (!(await $(() => document.querySelector('.mf-pant [data-a=ok]').disabled))) M(`N1 ${nom}: se puede seguir sin pueblo`);
@@ -76,6 +83,48 @@ for (const [nom, w, h, ajustes] of CASOS) {
     await p.waitForSelector('.mf-root .mf-p'); await montado(); await p.waitForTimeout(500);
     const E0 = await est(); if (!E0.ve) M(`${nom}: no se ve tu frontón`); if (nom === 'partido' && (E0.F.pueblo !== 'Aldea Nueva' || E0.F.tierra !== 'ribera')) M(`N1: el pueblo escrito no se guarda (${JSON.stringify(E0.F).slice(0, 120)})`);
     if (nuevo) { if (await $(() => document.querySelector('.mf-root [data-a=jugar]').getClientRects().length > 0)) M(`N6 ${nom}: en el frontón viejo ya se puede jugar`); if (!/todavía no se puede jugar.*exhibición/i.test(E0.pie)) M(`N6 ${nom}: en el viejo dice «${E0.pie}»`); }
+    if (nom === 'rapido') {
+      await $(() => { const G = window.__game, monta = G.realVenue, R = window.__rt.renderer; window.__mf = { n: 0, v: null, antes: new Set(R.info.programs.map(p => p.cacheKey)) };
+        G.realVenue = (F, como) => { const v = monta.call(G, F, como), M = window.__mf; if (v.court !== M.c) { if (M.c) M.n++; M.c = v.court; } M.v = v; return v; };
+        // (cómo ha quedado la cancha: el color de cada material y, de cada lienzo, cómo se pintó; lo que sale al azar —el grano, las matas— no se mira)
+        window.__cuadro = () => { const L = []; window.__mf.c.group.traverse(o => { if (!o.isMesh || !o.visible || o.name === 'matas') return; for (const m of [o.material].flat()) if (m?.color) L.push(`${o.name}|${m.type}|${m.color.getHexString()}|${m.map ? 'l' : ''}|${(m.metalness ?? 0).toFixed(2)}`); if (o.instanceColor) L.push(`${o.name}|${[...o.instanceColor.array].slice(0, 60).map(x => x.toFixed(2)).join()}`); }); return L.sort().join('\n'); }; });
+      const X = () => $(() => ({ n: window.__mf.n, prog: window.__rt.renderer.info.programs.length })), abre = async (g, id) => { await toca(`.mf-root [data-g=${g}]`); await toca(`.mf-root .mf-p[data-p=${id}]`); await montado(); };
+      for (const techo of [1, 2]) {
+        if (techo === 2) { await abre('edificio', 'techo'); await toca('.mf-root .mf-n[data-n="2"]'); await montado(); await toca('.mf-root [data-a=obra]'); await montado(); await toca('.mf-root .mf-at'); }
+        for (const [g, id] of [['cancha', 'pared'], ['cancha', 'abajo'], ['cancha', 'arriba'], ['cancha', 'numeros'], ['cancha', 'contra'], ['gente', 'asiento'], ['edificio', 'focos']]) {
+          await abre(g, id); const cs = await $(() => [...document.querySelectorAll('.mf-root .mf-c')].map(e => e.dataset.c)); if (!cs.length) { M(`N9 ${id}: sin colores que tocar`); await toca('.mf-root .mf-at'); continue; }
+          let a = await X(), v = (await est()).ve; for (const c of [...cs.slice(1), cs[0]]) { await toca(`.mf-root .mf-c[data-c=${c}]`); await montado(); const e = await est(); if (e.ve === v) M(`N9 ${id}: el color «${c}» no llega a la cancha`); v = e.ve; }
+          const z = await X(); if (z.n !== a.n) M(`N9 ${techo === 2 ? 'cerrado, ' : ''}${id}: cambiar de color monta otra cancha (${z.n - a.n} en ${cs.length} colores)`); await toca('.mf-root .mf-at'); }
+        // (y repintada, igual que montada de nuevas: con los mismos colores)
+        const rep = await $(() => window.__cuadro()), n0 = (await X()).n; await abre('cancha', 'medida'); await toca('.mf-root .mf-n[data-n="0"]'); await montado(); await toca('.mf-root .pt-atras'); await montado(); const nue = await $(() => window.__cuadro());
+        if ((await X()).n !== n0 + 2) M(`N9: probar otra medida y volver monta ${(await X()).n - n0} canchas, no 2`); if (rep !== nue) { const A = rep.split('\n'), B = new Set(nue.split('\n')); M(`N9 ${techo === 2 ? 'cerrado: ' : ''}repintada no queda como montada de nuevas: ${A.filter(x => !B.has(x)).slice(0, 4).join(' · ')}`); } await toca('.mf-root .mf-at'); await foto('rapido-' + techo); }
+      // (lo ya visto, ya compilado: ir y volver entre dos techos no hace programas nuevos)
+      const techo = async (n) => { await toca(`.mf-root .mf-n[data-n="${n}"]`); await montado(); await p.waitForFunction(() => window.__mf.c.superficie?.uOclK.value === 1, null, { timeout: 30000 }).catch(() => { }); await p.waitForTimeout(800); };
+      await abre('edificio', 'techo'); for (const n of [1, 0, 1]) await techo(n); const a = await $(() => window.__rt.renderer.info.programs.map(p => p.id)); await techo(0); await techo(1);
+      const c = await $(() => ({ ids: window.__rt.renderer.info.programs.map(p => p.id), nuevos: window.__rt.renderer.info.programs.filter(p => !/ShaderMaterial$/.test(p.type)).map(p => [p.id, p.type]), va: !!window.__mf.c.oclusionVa, k: window.__mf.c.superficie.uOclK.value })); const mas = c.nuevos.filter(([i]) => !a.includes(i)); if (mas.length) M(`N9 volver a un techo ya visto compila ${mas.length} programas: ${mas.map(x => x[1]).join(', ')}`); if (c.va || c.k < 1) M(`N9 la sombra de los rincones no acaba de salir (${c.k})`);
+      await $(() => document.querySelector('.mf-root .pt-atras').click()); await p.waitForTimeout(400); await $(() => document.querySelector('.mf-root .pt-atras')?.click()); await p.waitForTimeout(400); await $(() => document.querySelector('.mf-root .pt-atras')?.click()); await p.waitForSelector('.pm-pant', { timeout: 30000 }); await p.waitForTimeout(1500); const s = await $(() => window.__rt.renderer.info.programs.length); if (s > c.ids.length) M(`N9 al salir quedan ${s} programas de ${c.ids.length}`); else bien(`programas: ${c.ids.length} dentro, ${s} al salir`);
+      await ctx.close(); continue;
+    }
+    if (nom === 'pantallas') {
+      const sitio = () => $(() => { const c = window.__c, B = c.bigBoard; return { x: +B.position.x.toFixed(2), y: +B.position.y.toFixed(2), z: +B.position.z.toFixed(2), ve: B.visible, n: c.group.getObjectsByProperty('name', 'pantalla').length }; });
+      const con = await sitio(); await foto('pantallas-0'); if (con.n !== 2 || !con.ve) M(`N10 con dos pantallas en obra salen ${con.n}, y el marcador ${con.ve ? 'se ve' : 'no se ve'}`);
+      // (sin nada de lo que hay alrededor —ni pantallas, ni telón, ni palcos—, el marcador no se mueve de su sitio)
+      await toca('.mf-root [data-g=gente]'); await toca('.mf-root .mf-p[data-p=pantallas]'); await montado(); await toca('.mf-root .mf-n[data-n="0"]'); await montado(); const sin = await sitio(); if (sin.n) M('N10 sin pantallas siguen saliendo'); if (sin.x !== con.x || sin.y !== con.y || sin.z !== con.z) M(`N10 el marcador cambia de sitio con las pantallas: ${JSON.stringify([sin, con])}`);
+      await toca('.mf-root .pt-atras'); await montado(); await toca('.mf-root .mf-at'); await toca('.mf-root [data-a=jugar]'); if (!(await empieza())) throw new Error('el partido no empieza'); await saca(); await corre(1); await p.waitForTimeout(700);
+      // (lo que ponen: la última foto guardada, leída de la tarjeta, contra la imagen del juego en ese momento)
+      const pone = () => $(() => { const M = window.__game.pelotaMatch, P = M.court.pantallas; return { repe: !!M.replay, carta: P.U.uCarta.value, n: P.n }; }), antes = await pone(); if (antes.carta !== 1 || antes.n) M(`N10 jugando, las pantallas no están quietas: ${JSON.stringify(antes)}`);
+      await $(() => { window.__repe = true; window.__game.pelotaMatch.game.autoplay = true; const P = window.__game.pelotaMatch.court.pantallas, foto = P.foto; window.__p = { peor: 0, n: 0, tope: 0 };
+        P.foto = function (r) { foto.call(this, r); if (this.n % 10 !== 5) return; const g = r.getContext(), W = r.domElement.width, H = r.domElement.height, a = new Uint8Array(W * H * 4), b = new Uint8Array(this.w * this.h * 4), c = this.sitio(this.n - 1); g.readPixels(0, 0, W, H, g.RGBA, g.UNSIGNED_BYTE, a); r.readRenderTargetPixels(this.fotos, c.x * this.w, c.y * this.h, this.w, this.h, b);
+          const C = this.E.uCorte.value, N = 8; let e = 0, giro = 0; const media = (d, w, h, x0, y0, x1, y1) => { const s = [0, 0, 0]; let n = 0; for (let y = Math.floor(y0 * h); y < y1 * h; y += Math.max(1, Math.floor(h / 100))) for (let x = Math.floor(x0 * w); x < x1 * w; x += Math.max(1, Math.floor(w / 180))) { const i = (y * w + x) * 4; s[0] += d[i]; s[1] += d[i + 1]; s[2] += d[i + 2]; n++; } return s.map(v => v / n); };
+          for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const L = (t, k) => (t - 0.5) * k + 0.5, A = media(a, W, H, L(i / N, C.x), L(j / N, C.y), L((i + 1) / N, C.x), L((j + 1) / N, C.y)), B = media(b, this.w, this.h, i / N, j / N, (i + 1) / N, (j + 1) / N), R = media(b, this.w, this.h, i / N, 1 - (j + 1) / N, (i + 1) / N, 1 - j / N); for (let k = 0; k < 3; k++) { e = Math.max(e, Math.abs(A[k] - B[k])); giro = Math.max(giro, Math.abs(A[k] - R[k])); } }
+          window.__p.n++; window.__p.peor = Math.max(window.__p.peor, e); window.__p.tope = Math.max(window.__p.tope, giro); }; });
+      for (let i = 0; i < 240 && !(await pone()).repe; i++) await corre(0.5); if (!(await pone()).repe) throw new Error('no llega ninguna repetición');
+      let peor = 1; for (let i = 0; i < 400; i++) { const e = await pone(); if (!e.repe) break; if (e.n > 6) peor = Math.min(peor, e.carta); await p.waitForTimeout(150); } const V = await $(() => window.__p), tras = await pone();
+      if (peor > 0.05) M(`N10 en la repetición, las pantallas siguen con el nombre (${peor.toFixed(2)})`); if (!V.n || V.peor > 14) M(`N10 lo que ponen no es lo que se ve: ${V.peor.toFixed(1)} de 255 en ${V.n} fotos`); if (V.n && V.tope < 14) M('N10 la medida no distingue una foto del revés'); if (tras.carta > 0.3) M(`N10 al acabar la repetición no la vuelven a pasar (${tras.carta.toFixed(2)})`);
+      await foto('pantallas-1'); const t1 = Date.now(); while (Date.now() - t1 < 120000 && (await pone()).carta < 1) await p.waitForTimeout(300); const luego = await pone();   // (las pone cada imagen dibujada: aquí se espera de verdad)
+       if (luego.carta !== 1) M('N10 las pantallas se quedan con la repetición puesta'); else bien(`las pantallas: ${V.n} fotos iguales a lo que se ve (${V.peor.toFixed(1)} de 255), y después vuelve el nombre`);
+      await ctx.close(); continue;
+    }
     if (nom === 'partido') {
       for (const id of ['pared', 'abajo', 'numeros']) { await toca(`.mf-root .mf-p[data-p=${id}]`); await toca('.mf-root .mf-n[data-n="1"]'); await montado(); await toca('.mf-root [data-a=obra]'); await p.waitForTimeout(250); const e = await est(); if (id === 'numeros') { if (!/frontón de pueblo.*exhibición/i.test(e.pie)) M(`N6 al llegar a los partidos de exhibición dice «${e.pie}»`); await mira('ya se puede jugar'); await foto('sube'); } await montado(); await toca('.mf-root .mf-at'); }
       const e = await est(); if (!/partidos de exhibición.*para/i.test(e.pie)) M(`N6 con la lista delante dice «${e.pie}»`); await mira('la lista, con el partido'); await foto('lista');

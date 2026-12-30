@@ -29,6 +29,8 @@ async function caso(nom, vw, vh, tactil, conCam) {
     if (!(await espera(() => !!window.__game?.pelotaMatch && !!document.querySelector('.pel-go:not(.alt)'), 300000))) return M(`K1 ${que}: no llega a la pantalla de antes de jugar`);
     await p.waitForTimeout(1500); await foto('1-antes');
     // (el botón de jugar, a la vista sin tener que arrastrar: la explicación de la cámara lo empujaba fuera de la pantalla en el móvil)
+    // (se mide cuando la ventana ha acabado de entrar: entra subiendo, y con la máquina cargada, a los 1500 ms aún le quedaban unos píxeles)
+    await espera(() => { const e = [...document.querySelectorAll('.pel-go:not(.alt)')].find(x => x.getClientRects().length), y = e?.getBoundingClientRect().top; const quieto = y != null && y === window.__yBoton; window.__yBoton = y; window.__quieto = quieto ? (window.__quieto || 0) + 1 : 0; return window.__quieto >= 4; }, 30000);
     { const d = await p.evaluate(() => { const e = [...document.querySelectorAll('.pel-go:not(.alt)')].find(x => x.getClientRects().length), r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, Math.min(innerHeight - 1, r.top + r.height / 2)); return { fuera: Math.round(r.bottom - innerHeight), tapado: !(t && (e.contains(t) || t.contains(e))) }; }); if (d.fuera > 0 || d.tapado) M(`K4 ${que}: antes de jugar, «¡A jugar!» no está a la vista (${d.fuera > 0 ? `${d.fuera} px por debajo de la pantalla` : 'tapado'})`); }
     await toca('.pel-go:not(.alt)');
     if (!(await espera(() => window.__pedida > 0, 60000))) return M(`K1 ${que}: al pulsar «Jugar» no se pide la cámara`);

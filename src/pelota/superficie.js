@@ -7,7 +7,7 @@
 // El mismo grano hace tres cosas, para que vayan a una: el color, que no es parejo; el relieve, con el que la luz se quiebra
 // (solo en lo que no trae ya el suyo: relieve.js); y el brillo, más pulido donde la mancha es clara y más mate en los poros
 // (29 dic 2026, el autor: «añadir más texturas y realismo a los frontones y a lo que lo rodea»).
-import { calculaOclusion, SombraSol, FUERA } from './oclusion.js';
+import { calculaOclusion, cuentaOclusion, SombraSol, FUERA } from './oclusion.js';
 import { ruido, textura } from './relieve.js';
 
 const MANCHAS = 8.6, FINO = 2.3;   // (metros que cubre el grano: el de las manchas y el fino)
@@ -92,21 +92,38 @@ function trata(T, m, U, delgado) {
 /** Trata una cancha entera, ya montada (con sus casas y su llano): calcula la sombra de sus uniones y se la pone, con el
  *  grano, a todo lo suyo. Se puede repetir si cambia lo que la rodea (la plaza del pueblo, que se arma al empezar el
  *  partido). sol: cuánto quita también de la luz directa (más si no hay sombras del sol en vivo, en el móvil).
- *  conSol: con la sombra del sol en la misma textura (oclusion.js, SombraSol; el móvil, al aire libre). */
-export function trataSuperficies(T, court, { sol = 0.55, conSol = false } = {}) {
+ *  conSol: con la sombra del sol en la misma textura (oclusion.js, SombraSol; el móvil, al aire libre).
+ *  aTrozos: la cancha se está viendo mientras se monta («Tu frontón»): sale ya, sin esa sombra, que se va calculando a ratos —avanzaSuperficies— y al acabar aparece poco a poco. */
+export function trataSuperficies(T, court, { sol = 0.55, conSol = false, aTrozos = false } = {}) {
   const g = court.group, E = court.extent, cubierto = !!(court.hall || court.labrit), M = cubierto ? 1.5 : 16;
   const alto = cubierto ? Math.min(22, (court.hallH || 14) + 2) : 13;
   g.updateMatrixWorld(true);
-  const r = calculaOclusion(T, g, { x0: E.x0 - M, x1: E.x1 + M, z0: E.z0 - M, z1: E.z1 + M, y0: -0.8, y1: alto, celda: cubierto ? 0.5 : 0.6, conSol: conSol && !cubierto });
-  court.oclusion?.tex.dispose(); court.oclusion = r; court.sombraSol = r.rejilla ? new SombraSol(r) : null;
-  // (uSitio: del mundo a los metros de la cancha, desde la esquina de la caja; uCaja: de esos metros a la textura)
-  const sitio = new T.Matrix4().makeTranslation(-r.ox, -r.oy, -r.oz).multiply(new T.Matrix4().copy(g.matrixWorld).invert());
-  const U = court.superficie || (court.superficie = { uOcl: { value: null }, uGrano: { value: grano(T) }, uSitio: { value: null }, uCaja: { value: new T.Vector3() }, uCelda: { value: 0 }, uOclK: { value: 1 }, uOclSol: { value: sol }, ...(conSol ? { uSolK: { value: 0 } } : null) });
-  U.uOcl.value = r.tex; U.uSitio.value = sitio; U.uCaja.value.set(1 / (r.NX * r.celda), 1 / (r.NY * r.celda), 1 / (r.NZ * r.celda)); U.uCelda.value = r.celda; U.uOclSol.value = sol;
+  const caja = { x0: E.x0 - M, x1: E.x1 + M, z0: E.z0 - M, z1: E.z1 + M, y0: -0.8, y1: alto, celda: cubierto ? 0.5 : 0.6, conSol: conSol && !cubierto }, va = aTrozos ? cuentaOclusion(T, g, caja) : null, r = va ? nada(T, caja) : calculaOclusion(T, g, caja);
+  court.oclusionVa = va ? { va, sol } : null; ponRejilla(T, court, r, sol, conSol);
+  const U = court.superficie; U.uOclK.value = va ? 0 : 1;
   const ya = new Map(), t = new T.Vector3(); g.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || FUERA.test(o.name || '')) return;
     // (lo delgado: lo que, en dos de sus tres medidas, no llega a 60 cm. Un material es delgado si lo es todo lo que lo lleva)
     if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); o.geometry.boundingBox.getSize(t).multiply(o.scale); const grueso = [Math.abs(t.x), Math.abs(t.y), Math.abs(t.z)].sort((a, b) => a - b)[1];
     for (const m of [].concat(o.material)) if (seTrata(m)) ya.set(m, Math.max(ya.get(m) || 0, grueso)); });
   for (const [m, grueso] of ya) trata(T, m, U, grueso < 0.6);
   r.materiales = ya.size; return r;
+}
+
+/** La rejilla de la sombra, a todo lo de la cancha. uSitio: del mundo a los metros de la cancha, desde la esquina de la caja; uCaja: de esos metros a la textura */
+function ponRejilla(T, court, r, sol, conSol) {
+  const g = court.group; court.oclusion?.tex.dispose(); court.oclusion = r; court.sombraSol = r.rejilla ? new SombraSol(r) : null;
+  const sitio = new T.Matrix4().makeTranslation(-r.ox, -r.oy, -r.oz).multiply(new T.Matrix4().copy(g.matrixWorld).invert());
+  const U = court.superficie || (court.superficie = { uOcl: { value: null }, uGrano: { value: grano(T) }, uSitio: { value: null }, uCaja: { value: new T.Vector3() }, uCelda: { value: 0 }, uOclK: { value: 1 }, uOclSol: { value: sol }, ...(conSol ? { uSolK: { value: 0 } } : null) });
+  U.uOcl.value = r.tex; U.uSitio.value = sitio; U.uCaja.value.set(1 / (r.NX * r.celda), 1 / (r.NY * r.celda), 1 / (r.NZ * r.celda)); U.uCelda.value = r.celda; U.uOclSol.value = sol;
+}
+/** Una rejilla sin sombra ninguna, mientras se calcula la buena */
+function nada(T, { x0, y0, z0, celda, conSol }) {
+  const tex = new T.Data3DTexture(new Uint8Array(conSol ? [255, 255] : [255]), 1, 1, 1); tex.format = conSol ? T.RGFormat : T.RedFormat; tex.type = T.UnsignedByteType; tex.unpackAlignment = 1; tex.needsUpdate = true;
+  return { tex, celda, NX: 1, NY: 1, NZ: 1, ox: x0, oy: y0, oz: z0, rejilla: null };
+}
+/** Sigue con la sombra que quedó a medias (aTrozos), como mucho ms milisegundos; y, ya hecha, la va dejando salir. Con ms = Infinity, la acaba de una vez */
+export function avanzaSuperficies(T, court, ms, dt = 0) {
+  const O = court.oclusionVa, U = court.superficie; if (!U) return;
+  if (O) { const fin = performance.now() + ms; let p; do p = O.va.next(); while (!p.done && performance.now() < fin); if (!p.done) return; court.oclusionVa = null; ponRejilla(T, court, p.value, O.sol, !!U.uSolK); }
+  if (U.uOclK.value < 1) U.uOclK.value = ms === Infinity ? 1 : Math.min(1, U.uOclK.value + dt / 0.5);
 }

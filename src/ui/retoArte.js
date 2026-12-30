@@ -8,7 +8,7 @@ const TINTAS = `<defs><linearGradient id="ra-pared" x1="0" y1="0" x2="0" y2="1">
   + `<linearGradient id="ra-chapa" x1="0" x2="1"><stop offset="0" stop-color="#ff4fb8"/><stop offset=".5" stop-color="#ff9ad8"/><stop offset="1" stop-color="#c23bff"/></linearGradient>`
   + `<linearGradient id="ra-oro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".5" stop-color="#ffc94d"/><stop offset="1" stop-color="#ff8f3a"/></linearGradient>`
   + `<radialGradient id="ra-halo"><stop offset="0" stop-color="#ffd166" stop-opacity=".55"/><stop offset="1" stop-color="#ffd166" stop-opacity="0"/></radialGradient>`
-  + `<radialGradient id="ra-bola" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fffdf6"/><stop offset=".55" stop-color="#efe3cc"/><stop offset="1" stop-color="#a98d68"/></radialGradient></defs>`;
+  + `<radialGradient id="ra-bola" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fffefa"/><stop offset=".55" stop-color="#ece8dd"/><stop offset="1" stop-color="#a9a597"/></radialGradient></defs>`;
 const SVG = (d) => `<svg viewBox="0 0 120 112" aria-hidden="true">${TINTAS}${d}</svg>`;
 // (la cancha: el frontis de frente, con su chapa, y el suelo que viene hacia quien mira)
 const CANCHA = '<path d="M18 80H102L118 112H2Z" fill="url(#ra-suelo)"/><rect x="18" y="6" width="84" height="76" rx="3" fill="url(#ra-pared)"/><rect x="18" y="6" width="84" height="76" rx="3" fill="url(#ra-foco)"/><rect x="18" y="73" width="84" height="5" fill="url(#ra-chapa)"/>';

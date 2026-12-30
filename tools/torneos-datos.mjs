@@ -4,7 +4,7 @@
 //  · D2 los puntos de cualquiera de ellos suben: con 1.000, a segunda —se abren sus siete y las txapelas pasan a 1.000—; con 4.000, las empresas te quieren; al fichar, primera y 2.000;
 //  · D3 los rivales aprietan más en cada categoría, y en la primera edición de un aficionado no sale ninguno de los más fuertes;
 //  · D4 el sorteado para otra categoría y sin empezar se sortea otra vez; el empezado no se toca, vale lo que valía y se puede acabar aunque su campeonato esté cerrado;
-//  · D5 cada subida se cuenta una vez; ganar el Manomanista de Segunda abre primera sin los 4.000; y las partidas guardadas de antes no pierden ningún escalón;
+//  · D5 cada subida se cuenta una vez; ganar el Torneo de Ascenso abre primera sin los 4.000; y las partidas guardadas de antes no pierden ningún escalón;
 //  · D6 el dinero: 30 por ganar, 5 más por cada victoria seguida hasta 30, 10 y 20 más en segunda y primera, 12 por perder; y los vecinos hacen su colecta cuando vas bien, nunca al perder, y se cobra una vez.
 // Uso: node tools/torneos-datos.mjs   Acaba con «torneos: todo correcto».  (Con PARTIDAS detrás, saca las partidas guardadas que usa prueba-torneos.mjs.)
 import { createServer } from 'vite';
@@ -45,7 +45,7 @@ try {
   const E2 = C.estadoCircuito(yo.name); if (!E2.oferta || E2.pts < 4000) M(`D2 con ${E2.pts} puntos las empresas no te quieren`); if (E2.primera || E2.cat !== 'segunda') M('D2 se es de primera sin fichar'); if (C.subida(yo.name) !== 'primera') M('D5 no se cuenta que las empresas te quieren');
   C.ficha(C.EMPRESAS[0].id); const E3 = C.estadoCircuito(yo.name); if (E3.cat !== 'primera' || E3.subir || E3.oferta) M('D2 al fichar no se es de primera'); if (C.subida(yo.name)) M('D5 la subida a primera se cuenta dos veces'); if (C.puerta('gran').abierto !== (E3.pos <= 8)) M(`D2 la Gran Txapela, con el puesto ${E3.pos}, ${C.puerta('gran').abierto ? 'abierta' : 'cerrada'}`);
   const X3 = de('trinquete', true); if (X3.vale) M(`D2 en primera, el de Trinquete vale ${X3.vale}, y no los 2.000 de siempre`); const mediaPr = media(X3); if (!(mediaAf <= mediaSe && mediaSe <= mediaPr)) M(`D3 los rivales no aprietan más al subir: ${mediaAf.toFixed(2)}, ${mediaSe.toFixed(2)}, ${mediaPr.toFixed(2)}`);
-  // D5: el Manomanista de Segunda, campeón con menos de 4.000
+  // D5: el Torneo de Ascenso, campeón con menos de 4.000
   localStorage.clear(); { let v = 0; while (C.estadoCircuito(yo.name).escalon.id !== 'segunda' && v++ < 14) { const X = de('circuito', v > 1); gana(X); C.cierre(X, yo.name); } const X = de('circuito', true), antes = pts(); if (X.cat !== 'segunda') M(`D5 con ${antes} puntos el Circuito sigue en «${X.cat}»`); gana(X); C.cierre(X, yo.name); const E = C.estadoCircuito(yo.name); if (!E.oferta) M(`D5 ganar el Manomanista de Segunda (${antes} → ${E.pts}) no abre primera`); console.log(`(el Circuito: ${v} torneos ganados hasta el Manomanista de Segunda; con él, ${E.pts} puntos)`); }
   // D5: las partidas de antes. Los escalones se abrían por puesto: el 24.º, el 18.º y el 12.º
   { const L = R.rankingPelota(yo.name).lista.filter(q => !q.you).map(q => q.pts).sort((a, b) => b - a); for (const [p, id] of [[24, 'pueblo'], [18, 'cubierto'], [12, 'segunda']]) { const min = L[p - 1] || 0, pide = C.ESCALONES.find(e => e.id === id).desde; if (pide > min + 1 && min > 0) M(`D5 quien era el ${p}.º (${min} puntos o más) pierde «${id}», que pide ${pide}`); } }

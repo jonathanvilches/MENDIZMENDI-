@@ -2717,35 +2717,9 @@ cuando cambie la estructura. Las copias de seguridad son ramas de git `copia-AAA
   marcha cada `<video data-vid>` solo mientras se ve: en la pantalla y sin nada encima (lo que hay en su centro es él o su
   tarjeta); `revisa()` lo vuelve a mirar al abrir o cerrar una sección o una ficha, así las tarjetas del mapa se paran
   debajo de la página de una comarca. Al quitar un vídeo, se para y suelta su archivo.
-- **Figuras de jugador animadas** (`figuraAnimada` en `videos.js`, `pelotariFig`, `tools/figura-animada.sh`; noviembre de
-  2026): la figura del pelotari, en su carta, respira, cambia el peso de pierna y parpadea. Se pone la figura del autor
-  sobre un verde liso (768 × 1024, la figura en x = y = 128), se anima en Higgsfield (MiniMax H3 Max a 480p y 3:4, 7,5
-  créditos, empezando y acabando en ella), y `figura-animada.sh` funde la vuelta, quita el verde con su halo, la recorta a
-  su caja de 2:3 y la pasa a WebP animado con transparencia (320 × 480, 15 fps, unos 0,8 MB), que va como una imagen más
-  donde iba la fija (`public/videos/figuras/<color>/<id>.webp`). La pantalla VS, tan grande, sigue con la fija de 1024. De
-  momento solo Iñigo, de colorado y de azul; para otro, se genera igual y se apunta en `FIGURAS`.
-  Desde el 8 de noviembre de 2026 los tienen los 22 de la plantilla, en las cartas y también en la pantalla VS, donde se
-  enfrentan. Los otros 21, con Grok Video 1.5 Lite (1 crédito por segundo a 480p: 2 s cada uno, 42 créditos en total),
-  que solo parte de la figura y no acaba en ella, así que el bucle es de ida y vuelta (`tools/figura-animada-ida.sh`: se
-  vuelve hacia ti, parpadea y regresa); solo la roja: la azul sale de ella pasando a azul, fotograma a fotograma, el rojo
-  saturado de la camiseta (`tools/figura-azul.cjs`; las figuras del autor solo cambian en eso). 320 × 480 a 12 fps, unos
-  0,55 MB cada una, 25 MB las 44. En la pantalla VS del ordenador se ven algo más blandas que la fija de 1024.
-  Estabilizadas desde el 8 de noviembre de 2026 (`tools/figura-estable.cjs`): esos vídeos se acercan poco a poco a la
-  figura, que crece un 16 % en dos segundos; recortada siempre en el mismo sitio, se le salían la cabeza y los pies y se
-  veía entrecortada. Ahora, en cada fotograma se mide la figura y se escala y se mueve al tamaño y al sitio del primero,
-  que es la figura fija; el verde se quita a la resolución del vídeo con el borde suavizado (el vídeo guarda el color a
-  media resolución y el recorte salía en escalera); salen a 384 × 576 y 15 fotogramas por segundo, de ida y vuelta, con la
-  azul hecha en la misma pasada. En la pantalla VS, las animadas van sin sombras de filtro (`pf-an`): su halo y su sombra
-  en el suelo van fijos en el fondo de la imagen, y el navegador ya no la repinta entera en cada fotograma.
-  **Rehechas el 18 de noviembre de 2026.** Ese día las figuras de las cartas pasaron a ser las de los 22 pelotaris de
-  siempre (el dibujo de su modelo, `tools/pelotaris10-figuras.py`) y las animadas, que eran de las ilustraciones de
-  antes, se apagaron y se borraron (43 MB menos). Se rehacen igual, pero desde la figura azul, que ahora es la original:
-  la figura de 512 × 768 sobre el verde de 768 × 1024, Grok Video 1.5 Lite (2 s, 480p, 3:4, 2 créditos) y
-  `tools/figura-estable.cjs <vídeo> <salida> tal|colorado 320 12 56` (`tal` deja la camiseta azul; `colorado` la pasa a
-  colorado como en las fijas). Salen a 320 × 480 y 12 fotogramas por segundo, unos 0,65 MB (28 MB las 44). Hechas las 22
-  esa tarde (44 créditos; `PLANTILLA_IDS` en `videos.js`). Una figura sin animada respira en la carta con CSS
-  (`gx-respira`, `sport.css`). Se dejan estirar hasta un 45 % (`FIG`): sin esa
-  holgura, en un móvil de densidad 3 no salía ninguna. `figuraViva(img, on)` enciende o apaga la de una imagen.
+- **Las figuras animadas de los pelotaris y sus dibujos y modelos de noviembre, fuera** (30 de diciembre de 2026; el autor: «personajes antiguos. Esto
+  elimínalo»): 101 MB de `public/videos/figuras`, `src/assets/pelotaris`, `src/assets/pelotaris10` y los 22 `pelotari_<nombre>.glb`. Lo vigila
+  `tools/viejos-fuera.mjs`. La figura de la carta respira con CSS (`gx-respira`, `sport.css`).
 - **«Elige tu pelotari» y la banda del anillo** (`torneo.js` `anilloPelotari`, `eligePelotari`, `eligePelotariLibre`;
   `carrusel3d.js`, opción `banda`; 18 de noviembre de 2026): el anillo de los campeonatos se abre de lado a lado de la
   pantalla, con portadas más estrechas (1,46 de alto por 1 de ancho) y algo menos altas; el ángulo entre portadas sale
@@ -4154,15 +4128,10 @@ cuando cambie la estructura. Las copias de seguridad son ramas de git `copia-AAA
   Los cuatro botones del menú de pelota llevan los pelotaris del autor (ver abajo): en el torneo, tu rival de la ronda;
   por parejas, la pareja rival; en el partido libre, tú, de azul; en la colección, los tres últimos que has conocido,
   en abanico. Las ilustraciones de antes siguen en `src/assets/pelota`, sin cargarse.
-- **Pelotaris del autor** (`src/ui/pelotariFig.js`, `src/assets/pelotaris`): 22 chicos y chicas de cuerpo entero, de
-  azul y de rojo, para las cartas, la pantalla VS, la colección, el cuadro del torneo y las portadas de pelota. Cada
-  nombre de la plantilla tiene su figura (los rivales y compañeros salen de ella; Iñigo es el protagonista) y otro
-  nombre toma una del mismo género, siempre la misma. Cada pueblo tiene su pelotari fijo en el frontón
-  (`townPelotari`), que es el de su carta en la colección. La web lleva los de 512 de los dos colores; el archivo único,
-  el rojo de 256 y la camiseta azul suelta. La figura es siempre una sola imagen (`img.pf`): en el archivo único, la
-  azul es la camiseta con el rojo de fondo de esa misma imagen (`.pf-az` en `sport.css`). Con dos imágenes una encima de
-  otra, Safari en el iPhone dejaba la camiseta suelta a un lado; en las portadas del menú, cada figura va con posición
-  absoluta dentro de su caja. En la web, la pantalla VS lleva además los de 1024 (`big` en `pelotariFig`). Las figuras
+- **Los pelotaris de la plantilla** (`src/ui/pelotariFig.js`, `src/assets/pelotaris-nuevos`): 22 chicos y chicas de cuerpo entero, de azul y de rojo,
+  para las cartas, la colección, el cuadro del torneo, las portadas de pelota y los retratos de las charlas de Herriz Herri. Cada nombre tiene su figura y
+  su modelo (`src/pelota/estiloPelotari.js`, `DE_PLANTILLA`); los rivales y compañeros salen de ahí (Iñigo es el protagonista) y otro nombre toma una del
+  mismo género, siempre la misma. Cada pueblo tiene su pelotari fijo en el frontón (`townPelotari`), que es el de su carta en la colección. Las figuras
   miran a su izquierda: en la pantalla VS solo se gira la roja. Cada uno lleva en 3D el pelo de su figura
   (`pelotariHair`: el rubio Mikel, la pelirroja Leire…), con el tinte de abajo.
 - **Pelo de otro color** (`src/actors/hairColor.js`): los personajes de Meshy traen todos el pelo castaño oscuro
@@ -4516,7 +4485,6 @@ del entorno: menú del entorno en la barra de la sesión, Editar, Secretos de re
 | `labrit-final.mjs` | La final en el Labrit: la entrada de «Gran final» en cuatro momentos (título, txapela, cartas y confeti), que se va sola hacia el sorteo, el partido dentro y vistas de la grada y del marcador |
 | `pelota-cubierto-ver.mjs` | El frontón cubierto: llegada, luz de pabellón a mediodía, grada, cámara de retransmisión siempre dentro y rebote hasta el techo |
 | `futbol-vs-ver.mjs` | La presentación VS del fútbol: camisetas, medias, competición y que al tocar empieza el partido |
-| `paquete-pelota.mjs` | Prepara los pelotaris y los sellos del autor desde su ZIP descomprimido: los de 512 y, para la VS, los de 1024 para la web y, para el archivo único, el rojo de 256, la camiseta azul suelta y los sellos de 176 |
 | `sellos-nombre.mjs` | Escribe el nombre del juego en el aro de arriba de los 12 sellos de comarca: borra lo que llevaban, con el color de la banda, y pone HERRIZHERRI en el mismo arco, altura y color; escribe los de 512 (web) y 176 (archivo único) |
 | `paquete-futbol.mjs` | Prepara los jugadores de fútbol del autor desde su ZIP descomprimido: los de 1024 para la web |
 | `jugadores-busto.mjs` | Recorta el busto de cada jugador de fútbol para la caja de la liga y el menú del club |

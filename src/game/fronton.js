@@ -12,12 +12,10 @@ import { figure, nFigs } from '../actors/crowdSprites.js';
 import { sharpMap } from '../engine/charLight.js';
 import { retratoBotillero } from '../pelota/botilleroRetrato.js';
 import { encajaBusto } from '../ui/caraAro.js';
-import { hairTint } from '../actors/hairColor.js';
-import { outfitTint } from '../actors/npcOutfit.js';
-import { loadChica, hasChica } from '../actors/chicas.js';
 import { PelotaCourt, PelotaMatch, labritExtent } from '../pelota/index.js';
 import { fundeQuietas, referenciadas } from '../world/fundir.js';
 import { trataSuperficies } from '../pelota/superficie.js';
+import { ALTO_SALA, FONDO_SALA } from '../pelota/obraPueblo.js';
 import { Pajaros, sitiosDe } from '../pelota/pajaros.js';
 import { Reflejo } from '../pelota/reflejo.js';
 import { entornoExtent } from '../pelota/entorno.js';
@@ -54,44 +52,26 @@ import { Actor } from '../actors/people.js';
 import { avatarPortrait } from '../ui/portraits.js';
 import { meetPelotari } from './pelotaris.js';
 // las figuras de la pantalla VS (nuestros pelotaris en 3D, en pleno golpe: tools/meshy-retratos.mjs con CLIP=Hit T=0.2)
-import { pelotariFig, RIVALES, pelotariHair, pelotariGirl, nombreTuyo, PLANTILLA } from '../ui/pelotariFig.js';   // (las mismas figuras que las cartas: así no van dos veces en el archivo único)
+import { pelotariFig, RIVALES, pelotariGirl, nombreTuyo, PLANTILLA } from '../ui/pelotariFig.js';   // (las mismas figuras que las cartas: así no van dos veces en el archivo único)
 import { pelotaLigera } from '../util/diag.js';
 import { lodPersonajes } from '../actors/lodPersonaje.js';
 import { COLOR_BOLA } from '../pelota/bola.js';
 import { modeloNuevo, caraDe, colorNuevo, modeloDeAspecto } from '../pelota/estiloPelotari.js';
-import { aspectoDe, aspectoTuyo, aspectoLibre } from '../pelota/aspectos.js';
 import { ponEstilo } from '../ui/estilo.js';
 import { PILOTA } from '../util/clave.js';
-// un pelotari rival o compañero (el azul, pelotari; el colorado, pelotari_rojo) con el pelo de su figura (el rubio Mikel,
-// la pelirroja Leire…); las chicas, con su cuerpo de chica (chicas.js: la pelotari, con la camiseta teñida de colorado
-// en el lado rojo)
-const COLORADO = '#c8222a';
 // (el pelotari pasa de andar a correr a 1,85 m/s, y no a 3,6 como la gente del pueblo: el clip de andar, acelerado a su
 // tope, solo cubre 1,9 m/s, y al volver al saque frenando entre 2 y 3,3 m/s los pies patinaban: parecía que se
 // deslizaba. A ese paso un pelotari ya trota)
 const corre = (r) => { if (r?.char?.opt) r.char.opt.runAt = 1.85; return r; };
-// (los ids de los aspectos que ya están en la cancha en este partido: dos pelotaris no salen iguales; pelota/aspectos.js)
-let enCancha = new Set();
-async function rigPelotari(model, name, girl = pelotariGirl(name), hair = pelotariHair(name), aspecto = null, tuyo = false, suyo = null) {
-  // (con los pelotaris nuevos elegidos en Ajustes, el nuevo de su camiseta: chico o chica, con su cara y su pelo;
-  // pelota/estiloPelotari.js. Si falla o aún no está, el de siempre)
-  // (suyo: el segundo jugador del uno contra uno, con la cara y los colores de su perfil —{ aspecto, munecas, zapas }—)
-  const nuevo = (suyo?.aspecto && modeloDeAspecto(suyo.aspecto, model === 'pelotari_rojo' ? 'rojo' : 'azul')) || modeloNuevo(model === 'pelotari_rojo' ? 'rojo' : 'azul', girl, name, tuyo);   // (el tuyo, siempre el primero de los nuevos; los demás, por su nombre)
+/** Un pelotari para la cancha, con esa camiseta ('azul' o 'rojo'): el de su nombre, con su cara y su pelo (pelota/estiloPelotari.js). tuyo: el que juegas tú; suyo: el segundo jugador del uno
+ *  contra uno, con la cara y los colores de su perfil —{ aspecto, munecas, zapas }—. Si su archivo no llega, el de rizos, que es el cuerpo de todos */
+async function rigPelotari(color, name, { girl = pelotariGirl(name), tuyo = false, suyo = null } = {}) {
+  const el = (suyo?.aspecto && modeloDeAspecto(suyo.aspecto, color)) || modeloNuevo(color, girl, name, tuyo), base = color === 'rojo' ? 'pelotari_nuevo_rojo' : 'pelotari_nuevo';
   // (CREA TU PELOTARI —27 dic 2026—: el tuyo, con sus muñequeras y sus zapatillas del color que hayas elegido; los demás, y tú cuando juegas con la carta
   // de otro pelotari, como vienen. Se viste cada vez: los materiales del modelo son los mismos de un partido a otro. pelota/detalles.js)
-  if (nuevo) try { nitido(nuevo); const r = new GlbRig(await loadMeshy(nuevo), nuevo); ponDetalles(r.char.root, tuyo && !name ? detallesTuyos() : suyo ? detallesDe(suyo) : null); return corre(r); } catch (e) { console.warn('pelotari nuevo', e); }
-  // (los 10 de siempre: cada pelotari, el suyo —por su nombre, o el que has elegido para ti—, con su camiseta azul o,
-  // de colorado, teñida. Si su archivo falta o falla, el pelotari de antes, con el pelo de su color)
-  const A = aspectoLibre(aspecto || aspectoDe(name, girl), enCancha);
-  if (hasMeshy(A.modelo)) try {
-    nitido(A.modelo); const r = new GlbRig(await loadMeshy(A.modelo), A.modelo);
-    if (model === 'pelotari_rojo') outfitTint(r.char.root, A.modelo, { shirt: COLORADO }); return corre(r);
-  } catch (e) { console.warn('pelotari', A.modelo, e); }
-  if (girl && hasChica('pelotari')) try {
-    nitido('pelotari'); const r = new GlbRig(await loadChica('pelotari'), 'pelotari');
-    outfitTint(r.char.root, 'pelotari', { shirt: model === 'pelotari_rojo' ? COLORADO : null, hair }); return corre(r);
-  } catch (e) { console.warn('pelotari', e); }
-  nitido(model); const r = new GlbRig(await loadMeshy(model), model); hairTint(r.char.root, model, hair); return corre(r);
+  const viste = async (m) => { nitido(m); const r = new GlbRig(await loadMeshy(m), m); ponDetalles(r.char.root, tuyo && !name ? detallesTuyos() : suyo ? detallesDe(suyo) : null); return corre(r); };
+  if (el !== base) try { return await viste(el); } catch (e) { console.warn('pelotari', el, e); }
+  return viste(base);
 }
 
 // Los jueces de la contracancha: DOS (el autor, 16 dic 2026: «hay 3 jueces. Yo creo que con 2 jueces es más que suficiente»; antes había
@@ -1601,8 +1581,8 @@ function legible(L) {
 // pelota, color crema, se perdía contra el frontis. Se oscurecen juntas todas las piedras de la sillería, la llaga y el filo
 // (lo mismo a todas: el frontis sigue siendo el de su foto, con sus tonos, como con menos luz) hasta que la media de las
 // piedras dé PIEDRA.media con la pelota y la más clara, PIEDRA.min
-// (EN HERRI PILOTA, MENOS —28 dic 2026; el autor: «es muy importante que sean exactamente igual»—: el sillar claro de Roncal y el de Leitza salían casi negros. La pelota se sigue viendo: elige su
-// cuero según la pared, y lleva su contorno y su estela)
+// (EN HERRI PILOTA, MENOS —28 dic 2026; el autor: «es muy importante que sean exactamente igual»—: el sillar claro de Roncal y el de Leitza salían casi negros. La pelota se sigue viendo: donde el
+// fondo es muy claro lleva su cerco, y siempre su estela)
 const PIEDRA = PILOTA ? { media: 2.5, min: 2 } : { media: 4, min: 3 };
 function piedraLegible(o, bola) {
   if (!o.stone) return;
@@ -1740,10 +1720,10 @@ export class Fronton {
     this.dePueblo = !extra.noClear && !court.hall && !court.labrit && !extra.inTown && !extra.lugar ? { familia: extra.familia || 'central', estilo: extra.estilo || 'plaza', seed: extra.seed || 7 } : null;
   }
   /** La sombra de las uniones y el grano de cada superficie (pelota/superficie.js), con todo ya montado */
-  trata() { const c = this.court;
+  trata(aTrozos = false) { const c = this.court;
     // (el suelo encerado refleja lo que tiene encima: reflejo.js. Antes que lo demás, que se pone sobre su sombreador)
     if (c.pulido && !c.reflejo && QUALITY !== 'low') { let s = null; c.group.traverse(o => { if (o.isMesh && o.material === c.floorMat) s ||= o; }); if (s) { c.reflejo = new Reflejo(THREE, c, s); } }
-    trataSuperficies(THREE, this.court, { sol: QUALITY === 'low' ? 0.8 : 0.55, conSol: QUALITY === 'low' });
+    trataSuperficies(THREE, this.court, { sol: QUALITY === 'low' ? 0.8 : 0.55, conSol: QUALITY === 'low', aTrozos });
     // (y ahora entra en la escena: al entrar se preparan sus programas en la tarjeta gráfica. Si entrara antes, se prepararían dos veces, sin esto y con esto)
     // (los pájaros, solo al aire libre: pajaros.js)
     if (PILOTA && !c.hall && !c.labrit && !c.pajaros) try { c.pajaros = new Pajaros(THREE, c.group, { ...sitiosDe(THREE, c, { W: COURT.W, izq: c.tipo !== 'plaza' }), alto: COURT.FRONT_H, tierra: { atlantica: 'atlantic', pirenaica: 'pyrenean', ribera: 'ribera' }[this.aire], ligero: QUALITY === 'low' }); } catch (e) { console.warn('[lugar] pájaros', e); }
@@ -1880,17 +1860,22 @@ const mismoNombre = (a, b) => !!fold(a) && fold(a) === fold(b);
 const claveF = (F) => (F.foto && (MODELOS[F.foto] || LUGAR[F.foto]) ? F.foto : F.id);
 const escudoDe = (F) => { const A = MODELOS[claveF(F)]?.escudo; return A ? { shield: (g, cx, top, h) => drawTownArms(g, cx, top, h / officialHeight(1, A), A) } : {}; };
 const paredDe = (F) => (F.pared === false ? { wallName: null, wallSub: null, shield: null } : { ...(F.pared ? { wallName: F.pared, wallSub: F.paredSub || null } : {}), ...escudoDe(F) });
-export function realVenue(scene, out, F) {
-  if (REAL && REAL.court.group.parent === scene && REAL.realId === F.id) { mideCancha(F.obra?.largo); return REAL; }
+// (el de tu pueblo: sus colores, sobre los de base de un cubierto o de una plaza de su tierra; y su forma, lo que pide montar otra cancha si cambia)
+const lookMio = (F, def) => legible(F.cubierto ? { ...HALL_LOOK, ...F.look } : { ...frontonLook(def), stone: null, brick: false, red: false, ...F.look });
+const formaMia = (F) => JSON.stringify([F.lugar, F.tierra, F.pared, F.cubierto, F.obra]);
+/** aTrozos: se está viendo mientras se monta («Tu frontón»), y la sombra de los rincones se calcula a ratos (superficie.js) */
+export function realVenue(scene, out, F, { aTrozos = false } = {}) {
+  if (REAL && REAL.court.group.parent === scene && (REAL.realId === F.id || (F.mio && REAL.forma === formaMia(F) && REAL.court.repinta(lookMio(F, REAL.def))))) { REAL.realId = F.id; mideCancha(F.obra?.largo); return REAL; }
   if (REAL) { try { REAL.dispose(); } catch (e) { console.warn('frontón', e); } REAL = null; }
   // (el de tu pueblo, F.mio: game/miFronton.js. Si el pueblo es de los del juego, con su escudo; y con la misma plaza alrededor le hagas lo que le hagas: su semilla sale del nombre)
-  const def = LEVELS.find(l => l.id === F.town || (F.mio && l.name.split(/\s*\/\s*/).some(n => mismoNombre(n, F.lugar)))) || { id: F.id, name: F.lugar, comarca: F.comarca };
+  const def = LEVELS.find(l => l.id === F.town || (F.mio && l.name.split(/\s*\/\s*/).some(n => mismoNombre(n, F.lugar)))) || { id: F.mio ? 'mio-' + F.lugar : F.id, name: F.lugar, comarca: F.comarca };
   const W = frontonWall({ ...def, name: F.lugar }); if (F.mio) W.seed = [...F.lugar].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 11) % 9973 + 1;
   const town = String(F.lugar || '').split(/[,/]/)[0].trim(), tipo = F.tipo || 'izquierda';
   const at = { x: out.x, z: out.z, y: 2400, ry: 0 };
   if (F.mio && F.cubierto) {
-    // (cerrado del todo: la nave de madera, como la cubierta que se le puso antes; con sus filas y sus asientos)
-    REAL = new Fronton(scene, at, town, { ...W, ...(F.pared ? { wallName: F.pared, wallSub: null } : { wallName: null, wallSub: null, shield: null }), estilo: null, look: legible({ ...HALL_LOOK, ...F.look }), hall: true, arq: 'igantzi', arqX: { filas: F.obra.filas, bancos: ['#a8a39a', '#9a6a3c'][F.obra.asiento], sinLuces: !F.obra.focos }, obra: F.obra, marcador: F.obra.marcador === 'etxekoa' ? 'etxekoa' : 'led', marcadorTitulo: town.toUpperCase(), tipo, noClear: true });
+    // (cerrado del todo: la nave de madera, como la cubierta que se le puso antes; con sus filas y sus asientos. Y el gran pabellón, obra.alto: pelota/obraPueblo.js, salaMia)
+    REAL = new Fronton(scene, at, town, { ...W, ...(F.pared ? { wallName: F.pared, wallSub: null } : { wallName: null, wallSub: null, shield: null }), estilo: null, look: lookMio(F), hall: true, ...(F.obra.alto ? { arq: 'pabellon', arqX: { techo: 'costillas', ventanas: 'none', derecha: 'madera', sinVentanales: true, claro: '#d8d3c8', alto: ALTO_SALA, sobre: ALTO_SALA, fondo: FONDO_SALA } }
+      : { arq: 'igantzi', arqX: { filas: F.obra.filas, bancos: ['#a8a39a', '#9a6a3c'][F.obra.asiento], sinLuces: !F.obra.focos } }), obra: F.obra, marcador: F.obra.marcador === 'nada' ? 'led' : F.obra.marcador, marcadorTitulo: town.toUpperCase(), tipo, noClear: true });
   } else if (tipo === 'trinquete') {
     // (el trinquete, con su propio aspecto y no el del cubierto de su comarca, que le ponía el frontis de piedra y el suelo
     // rosado: todas las paredes pintadas del mismo verde, también el frontis, con el remate amarillo, el suelo de hormigón
@@ -1910,7 +1895,7 @@ export function realVenue(scene, out, F) {
   } else {
     // (al aire libre, con los colores de su foto si es uno de los calcados: el frontis blanco con la chapa naranja de
     // Mirafuentes, la arenisca roja de Mendaza, el hormigón oscuro de Roncal…; si no, el de su comarca, cada uno distinto)
-    const M0 = MODELOS[claveF(F)]?.look, MX = MODELOS[claveF(F)]?.arqX || {}, base = frontonLook(LEVELS.some(l => l.id === def.id) ? def : { ...def, id: F.id });
+    const M0 = MODELOS[claveF(F)]?.look, MX = MODELOS[claveF(F)]?.arqX || {}, base = frontonLook(def);
     // (desde el 28 nov 2026, el autor: «revisa todos los frontones para replicar exactamente los reales». Las plazas libres
     // eran una iglesia inventada detrás del frontis, y en sus fotos son un frontis suelto entre las casas del pueblo, muchos
     // con su red encima: ahora, sin iglesia (salvo si la foto la tiene, MX.iglesia), con las casas alrededor (también los
@@ -1932,7 +1917,7 @@ export function realVenue(scene, out, F) {
     if (!lugarR && !F.sala) try { lugarR = casasV ? plazaPueblo({ familia: famR, estilo: estiloR, seed: W.seed || 7, fuera: OB ? { ...entornoExtent('plaza', OB.contra, OB.filas ? 1.1 * OB.filas : 2.6), ...(OB.vestuario ? { z0: -6.6 } : {}) } : frontonExtent(estiloR), ligero: QUALITY === 'low' || !!globalThis.matchMedia?.('(pointer: coarse)').matches }) : []; } catch (e) { console.warn('plaza del frontón de verdad', e); lugarR = null; }
     if (F.sala) REAL = new Fronton(scene, at, town, { ...W, wallName: null, shield: null, estilo: 'plaza', look: legible({ ...base, ...F.look, roof: null }), mitico: F.sala, tipo, noClear: true });
     else REAL = new Fronton(scene, at, town, { ...W, ...paredDe(F), estilo: estiloR, casas: casasV && !lugarR, lugar: lugarR, campo: lugarR ? { real: ENTORNO[F.foto] || null, color: ENTORNO[F.foto]?.suelo || CAMPO[F.foto] || tierraR || null, familia: famR, bruma: CAMPO[F.foto] ? '#a9c7c9' : '#b7bfc4' } : null, redPlaza: !!MX.red, adornos: MX.adornos, ...(PILOTA ? { sinGrada: !MX.conGrada, publico: MX.publico, pizarra: MX.pizarra, paredDcha: MX.paredDcha, redX: MX.red } : {}), marcador: MX.marcador || (PILOTA ? 'etxekoa' : undefined), marcadorTitulo: MX.marcador || PILOTA ? town.toUpperCase() : '', look: legible({ ...base, ...(PILOTA ? { } : {}), ...(M0 ? { stone: null, ...M0, ...(MX.aire || {}), cap: (MX.aire || M0).wall || (MX.aire || M0).frontis || base.cap } : {}), roof: null }), tipo, noClear: true,
-      ...(F.mio ? { ...(F.pared ? { wallName: F.pared, wallSub: null } : { wallName: null, wallSub: null, shield: null }), look: legible({ ...base, stone: null, brick: false, red: false, ...F.look }), obra: OB, sinGrada: !OB.filas, sinBanderitas: OB.filas < 6, marcador: OB.marcador === 'led' ? 'led' : 'etxekoa' } : {}) });
+      ...(F.mio ? { ...(F.pared ? { wallName: F.pared, wallSub: null } : { wallName: null, wallSub: null, shield: null }), look: lookMio(F, def), obra: OB, sinGrada: !OB.filas, sinBanderitas: OB.filas < 6, marcador: OB.marcador === 'led' ? 'led' : 'etxekoa' } : {}) });
     // (el prado, hasta el horizonte: del verde del valle a la bruma azulada de lo lejos, debajo de la plaza; en el Beti Jai,
     // que está en medio de Madrid, el gris de las calles)
     const R = 2600, geo = new THREE.CircleGeometry(R, 48, 0, Math.PI * 2), col = [], cA = new THREE.Color(ENTORNO[F.foto]?.borde || CAMPO[F.foto] || tierraR || (F.sala || casasV ? '#8f8b84' : '#6f9a4a')), cB = new THREE.Color(CAMPO[F.foto] ? '#a9c7c9' : F.sala || casasV ? '#b7bfc4' : '#a9c7c9'), c = new THREE.Color();
@@ -1942,7 +1927,7 @@ export function realVenue(scene, out, F) {
     REAL.court.group.add(prado);
   }
   REAL.aire = { atlantic: 'atlantica', pyrenean: 'pirenaica', ribera: 'ribera' }[F.mio ? F.tierra : def.family || FAMILIA_COMARCA[def.comarca || F.comarca]] || 'media';   // (el cielo que le toca: luzCancha)
-  REAL.trata(); REAL.realId = F.id; REAL.town = def.id; REAL.townName = town; REAL.realNombre = `${F.nombre} · ${town}`;   // (en el partido, su nombre de verdad)
+  REAL.trata(aTrozos); REAL.realId = F.id; if (F.mio) { REAL.forma = formaMia(F); REAL.def = def; } REAL.town = def.id; REAL.townName = town; REAL.realNombre = `${F.nombre} · ${town}`;   // (en el partido, su nombre de verdad)
   return REAL;
 }
 // En el móvil (calidad baja), un solo frontón aparte a la vez, el que se va a usar (keep; ninguno al volver al pueblo).
@@ -1976,7 +1961,7 @@ export function luzCancha(G, fronton, hora = null) {
   // (los focos alumbran desde arriba, desde el lado de la contracancha y un poco desde atrás: así la luz da de lleno en
   // la cancha, en la pared izquierda y en el frontis, sea cual sea la orientación del frontón en el pueblo)
   const OB = fronton.court.obra; let antes = null; mideCancha(OB?.largo);   // (el de tu pueblo, con su largo; y sin focos se juega de día, por la mañana)
-  if (G.sky) { if (OB?.focos) G.sky.luzFoco = Object.assign(new THREE.Color(OB.luz), { k: [1, 0.88, 1, 1.06][OB.focos] });
+  if (G.sky) { if (OB?.focos) G.sky.luzFoco = Object.assign(new THREE.Color(fronton.court.look.luz), { k: [1, 0.88, 1, 1.06][OB.focos] });
     G.sky.flood = 1; G.sky.indoor = !!(fronton.court.hall || fronton.court.labrit); if (G.sky.indoor) G.sky.floodCur = 1;
     { const LZ = fronton.court.look?.luz; G.sky.luzSala = LZ ? { cielo: new THREE.Color(LZ.cielo || '#efe5d3'), suelo: new THREE.Color(LZ.suelo || '#8e7c62'), sol: new THREE.Color(LZ.sol || '#ffe8c8'), hemi: LZ.hemi, solK: LZ.solK } : null; }   // (la luz de su foto: court.js look.luz)
     // (o desde donde entra la luz en su foto, look.luz.dir, en las medidas de la cancha [x, y, z]: en Irañeta, baja y desde
@@ -2040,7 +2025,6 @@ function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, riva
     // (en Herri Pilota, la tuya es la azul y la del rival, la roja: estiloPelotari.js, colorNuevo)
     // (contra un amigo a distancia, de azul el que invita y de colorado el invitado: igual en las dos pantallas)
     const colors = dos?.red ? { ...col0, you: dos.red.sede ? 'azul' : 'rojo', rival: dos.red.sede ? 'rojo' : 'azul' } : (c => ({ ...col0, you: c, rival: c === 'rojo' ? 'azul' : 'rojo' }))(colorNuevo());
-    const MODEL = { azul: 'pelotari', rojo: 'pelotari_rojo' }, youModel = MODEL[colors.you], rivModel = MODEL[colors.rival];
     // (el marcador del frontis: los azules a la izquierda y los colorados a la derecha)
     const marca = (a, b, sa, sb) => (colors.you === 'azul' ? fronton.court.setScore?.(a, b, sa, sb) : fronton.court.setScore?.(b, a, sb, sa));
     // si algo falla al montar el partido, de vuelta al pueblo con todo como estaba (nunca congelado en la cancha)
@@ -2063,21 +2047,18 @@ function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, riva
       if ((fronton.court.standSpots?.length || 0) > NAlim) preparaPublico(SET_PUBLICO, true, () => posturasRetrato(SET_PUBLICO, culo)); }
     else if (fronton.court?.dePie) cocinaPublico(SET_PUBLICO, 'pie').catch(() => {});   // (sin asientos ni bancadas: de pie, animando)
     else preparaPublico(SET_PUBLICO, false);   // (sentados: también los retratos del resto de la grada)
-    const wait = !loadedMeshy('pelotari') || !loadedMeshy('pelotari_rojo');
-    if (wait) G.ui.toast?.(isEU() ? 'Pilotariak prestatzen…' : 'Preparando a los pelotaris…', 'pelota', 1800);
+    if (!loadedMeshy(modeloNuevo(colors.rival, pelotariGirl(rivName), rivName))) G.ui.toast?.(isEU() ? 'Pilotariak prestatzen…' : 'Preparando a los pelotaris…', 'pelota', 1800);
     // (la jugadora, con su cuerpo de chica de pelotari y su pelo: chicas.js)
     // (con un pelotari del juego elegido para el campeonato, su figura: chico o chica y su pelo, por su nombre)
     const ella = !yo && avatarIsGirl(profile().avatar);
-    enCancha = new Set();   // (los aspectos de este partido: ninguno repetido)
-    if (yo && hasMeshy(youModel)) try { pel = await rigPelotari(youModel, yo.name, undefined, undefined, null, true); } catch (e) { console.warn('pelotari elegido', e); apunta('pelotari elegido', e); }
-    // (el tuyo: el aspecto que has elegido en Ajustes, de los 10; sin elegir, el primero de tu género)
-    else if (hasMeshy(youModel)) try { pel = await rigPelotari(youModel, '', ella, null, aspectoTuyo(ella), true); } catch (e) { console.warn('pelotari', e); apunta('pelotari', e); }
+    // (y sin elegir ninguno, el de tu aspecto: «Tu pelotari»)
+    try { pel = await (yo ? rigPelotari(colors.you, yo.name, { tuyo: true }) : rigPelotari(colors.you, '', { girl: ella, tuyo: true })); } catch (e) { console.warn('pelotari', e); apunta('pelotari', e); }
     // (el cuerpo de siempre se aparta del todo mientras dura el partido: así nada lo vuelve a mostrar)
     if (pel) { hidden.push(...P.obj.children); for (const c of hidden) P.obj.remove(c); P.obj.add(pel.char.root); rig = pel; }
     // (tu pelotari también trota desde 1,85 m/s; si es tu figura de siempre, al acabar vuelve a su paso del pueblo)
     runAt0 = rig.char?.opt?.runAt ?? null; corre(rig);
     // y el rival, con el color que le toca (azules contra colorados, como en los partidos de verdad)
-    if (hasMeshy(rivModel)) try { red = await rigPelotari(rivModel, rivName, dos?.aspecto ? !!PLANTILLA.find(p => p.id === dos.aspecto)?.girl : undefined, undefined, null, false, dos); } catch (e) { console.warn('pelotari rival', e); apunta('pelotari rival', e); }
+    try { red = await rigPelotari(colors.rival, rivName, { girl: dos?.aspecto ? !!PLANTILLA.find(p => p.id === dos.aspecto)?.girl : undefined, suyo: dos }); } catch (e) { console.warn('pelotari rival', e); apunta('pelotari rival', e); }
     // (si mientras se preparaban los pelotaris el pueblo se ha rehecho —en el iPhone, al quedarse sin memoria gráfica—,
     // este partido ya no se juega: antes salían sus controles sobre el pueblo nuevo, en la llegada)
     if (G.disposed) { pel?.dispose(); red?.dispose(); G.pelotaLoading = false; res({ win: false, you: 0, cpu: 0, best: 0, quit: true }); return; }
@@ -2279,19 +2260,19 @@ function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, riva
       if (mates) return mates;
       const caras = new Set([caraDe(yo?.name || youName, true), caraDe(rivName)]), free = MATE_NAMES.filter(n => n !== youName && n !== rivName && !caras.has(caraDe(n))),   // (cuatro pelotaris, cuatro caras)
         n1 = pairs?.partner?.name || free.splice(Math.floor(Math.random() * free.length), 1)[0], n2 = pairs?.rivalMate?.name || free.filter(n => n !== n1)[Math.floor(Math.random() * (free.length - 1))];
-      const mk = async (model, name, lv, stats = null) => {
+      const mk = async (color, name, lv, stats = null) => {
         let r = null;
-        if (hasMeshy(model)) try { r = await rigPelotari(model, name); } catch (e) { console.warn('pareja', e); apunta('pareja', e); }
+        try { r = await rigPelotari(color, name); } catch (e) { console.warn('pareja', e); apunta('pareja', e); }
         const obj = new THREE.Group(); obj.visible = false; G.scene.add(obj);
         if (r) { obj.add(r.char.root); r.setStance?.('Ready'); }
-        else { const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 1.1, 4, 8), new THREE.MeshStandardMaterial({ color: model === 'pelotari_rojo' ? '#c0392b' : '#f2f2f2' })); m.position.y = 0.8; obj.add(m); }
+        else { const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 1.1, 4, 8), new THREE.MeshStandardMaterial({ color: color === 'rojo' ? '#c0392b' : '#f2f2f2' })); m.position.y = 0.8; obj.add(m); }
         const st = { v: null }, fl = {}; if (r) armSwing(r.char, () => st.v, { windOnly: true });
         const flag = (k, on, fn) => { if (on && !fl[k]) { fl[k] = true; fn(); } else if (!on) fl[k] = false; };
         return { obj, name, rig: r, stats: stats || pelotariStats(name, lv),
           animate: (o, s2, dt = 1 / 60) => { st.v = s2; if (r) { r.char.back = s2.back; r.char.lado = s2.lado; r.char.esprint = !!s2.esprint; r.update(dt, s2.speed, true, 0); flag('swing', s2.swing >= 0, () => r.doAct('hit', 0.5, s2.golpe)); flag('won', s2.won, () => r.doCheer(s2.brazos)); flag('lost', s2.lost, () => r.doAct('sad')); flag('saluda', s2.saluda, () => r.doWave()); } },
           dispose() { obj.parent?.remove(obj); if (r) { r.char.post = null; r.dispose(); } else obj.traverse(c => { c.geometry?.dispose(); c.material?.dispose?.(); }); } };
       };
-      const m = { youMate: await mk(youModel, n1, 2, pairs?.partner?.stats), rivalMate: await mk(rivModel, n2, levelTier(level), pairs?.rivalMate?.stats) };
+      const m = { youMate: await mk(colors.you, n1, 2, pairs?.partner?.stats), rivalMate: await mk(colors.rival, n2, levelTier(level), pairs?.rivalMate?.stats) };
       if (ended || G.disposed) { for (const x of Object.values(m)) x.dispose(); throw new Error('partido acabado'); }
       return (mates = m);
     };
@@ -2373,7 +2354,7 @@ function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, riva
         // su manera de armar el brazo y ya compilada; la del que sale, fuera. Y el marcador de la pared, con su nombre. Si su figura no
         // llega, sigue la de antes con el nombre nuevo: el juego no se para. e.hecho(): ya está)
         if (e.type === 'reyCambia') { (async () => {
-          let nuevo = null; try { if (hasMeshy(rivModel)) nuevo = await rigPelotari(rivModel, e.nombre); } catch (er) { console.warn('rey de la pista: figura', er); apunta('rey de la pista: figura', er); }
+          let nuevo = null; try { nuevo = await rigPelotari(colors.rival, e.nombre); } catch (er) { console.warn('rey de la pista: figura', er); apunta('rey de la pista: figura', er); }
           try {
             if (nuevo && !ended && !G.disposed) {
               const viejo = red; if (viejo) { viejo.char.post = null; rival.obj.remove(viejo.char.root); if (viejo.id) reyIds.push(viejo.id); }

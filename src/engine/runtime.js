@@ -278,9 +278,11 @@ export class Runtime {
    *  cámara: en el vuelo de entrada y en las repeticiones, como en el cine; jugando, un poco; con «menos movimiento», nada */
   reflejoDelSuelo(g) {
     const M = g?.pelotaMatch, R = canchaDe(g)?.reflejo; if (this.post) this.post.mov = !M || QUIETO?.matches ? 0 : M.replay || (M.flying && M.dronCam) ? 0.5 : 0.2;
-    if (R) { R.on = !!this.post?.on; R.quien ||= () => { const m = this.game?.pelotaMatch; return m ? [...Object.values(m.o || {}), ...Object.values(m.mateObjs || {}), ...(this.game.pelotaJueces || [])].map(q => q?.obj) : []; }; R.pinta(this.renderer, this.scene, this.camera, this.renderer.domElement.height); }
+    if (R) { R.on = !!this.post?.on; R.quien ||= () => { const m = this.game?.pelotaMatch; return m ? [...Object.values(m.o || {}), ...Object.values(m.mateObjs || {}), ...(this.game.pelotaJueces || [])].map(q => q?.obj) : []; }; R.pinta(this.renderer, this.scene, this.camera); }
   }
   /** La luz del cielo, al día (cieloLuz.js): nunca con la pelota en juego */
+  /** Las pantallas gigantes de «Tu frontón» (pelota/pantallaTele.js), que ponen la repetición: después de la imagen, que es de donde la copian. Ni la cortinilla de entrada ni la de salida */
+  pantallasDelFronton(g, dt) { const P = canchaDe(g)?.pantallas, R = g?.pelotaMatch?.replay; if (P && !g.pelotaMatch?.paused) P.cuadro(this.renderer, R && !(R.quieta > 0) && R.sale == null ? R : null, dt); }
   miraCielo() { const g = this.game, C = canchaDe(g); this.cieloLuz?.mira(!!this.sky?.indoor, g?.pelotaMatch?.game?.phase === 'rally'); this.sombraDelSol(C, g); }
   /** La sombra del sol en el móvil, al día (pelota/oclusion.js, SombraSol): a trocitos, sin empezar ninguna con la pelota en juego, y la primera entra poco a poco */
   sombraDelSol(C, g) {
@@ -478,6 +480,7 @@ export class Runtime {
         if (!alt) this.reflejoDelSuelo(g);
         if (!alt && this.post?.on && this.sky) { this.post.ajusta(this.sky, this.elapsed, { fondo: this.fondoValle, cubierto: this.cubierto || 0, interior: !!this.sky.indoor || this.sky.floodK() > 0.5 }); hecho = this.post.render(S, this.camera); }
         if (!hecho) this.renderer.render(S, (alt && g.altCamera) || this.camera);
+        if (!alt) this.pantallasDelFronton(g, dt);
       } catch (e) { this.reportError(e); }
       this.cronoGpu(false);
       if (!alt) applyCharFill(null);

@@ -29,17 +29,15 @@ if (JSON.stringify(leyendas) !== JSON.stringify(app.LEYENDAS)) fallo('las leyend
 if (!viejas.length) fallo('falta NOMBRES_ANTES en src/data/leyendas.js (las de verdad de antes, para pasar lo guardado)');
 const ids = new Set(), idsViejos = new Set(Object.keys(web.ANTES || {}).filter(k => !k.includes(' ')));
 const palabras = new Set(viejas.flatMap(n => [n, ...n.split(/\s+/)]).filter(w => w.length > 3 && !/^(I|II|III|IV|V|VI|VII|VIII|IX|X)$/.test(w)));
-const figuras = existsSync(join(R, 'src/assets/pelotaris/leyendas')) ? readdirSync(join(R, 'src/assets/pelotaris/leyendas'), { recursive: true }).map(f => String(f).split('/').pop().replace(/[.-].*$/, '')) : [];
 for (const L of leyendas) {
   if (ids.has(L.id)) fallo(`dos leyendas con el id ${L.id}`); ids.add(L.id);
   if (idsViejos.has(L.id)) fallo(`la leyenda ${L.id} tiene el id de una de verdad de antes`);
-  if (figuras.includes(L.id)) fallo(`la leyenda ${L.id} usaría una figura con cara de las de verdad (src/assets/pelotaris/leyendas)`);
   for (const n of [L.name, L.nombre]) for (const w of palabras) if (n && new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(n)) fallo(`la leyenda ${L.id} lleva el nombre de un pelotari de verdad («${w}»)`);
 }
 if (viejas.length && leyendas.length < viejas.length) fallo(`hay ${leyendas.length} leyendas y antes había ${viejas.length}: a cada una de antes le toca la de su fila`);
 // (y lo que se ve: sin las figuras con cara de los de verdad, una sola portada y sin datos curiosos que nombren a uno)
-const fig = readFileSync(join(R, 'src/ui/pelotariFig.js'), 'utf8'), pil = readFileSync(join(R, 'src/web/pilota.js'), 'utf8'), mai = readFileSync(join(R, 'src/main.js'), 'utf8');
-if (/assets\/pelotaris\/leyendas/.test(fig.replace(/\/\/.*$/gm, ''))) fallo('ui/pelotariFig.js vuelve a cargar las figuras con cara de los pelotaris de verdad');
+const pil = readFileSync(join(R, 'src/web/pilota.js'), 'utf8'), mai = readFileSync(join(R, 'src/main.js'), 'utf8');
+if (existsSync(join(R, 'src/assets/pelotaris'))) fallo('ha vuelto src/assets/pelotaris: las figuras con cara de los pelotaris de verdad (tools/viejos-fuera.mjs)');
 if (/__TIENDA__/.test(pil.split('\n').filter(l => /fondo/i.test(l)).join('\n')) || /leyendas-tienda/.test(pil.replace(/\/\/.*$/gm, ''))) fallo('src/web/pilota.js: la portada vuelve a ser distinta en la web y en la app');
 const datos = (mai.match(/const DATOS_PELOTA = \{[\s\S]*?\n\};/) || [''])[0];
 for (const w of palabras) if (new RegExp(`\\b${w}\\b`).test(datos)) fallo(`un dato de «¿Sabías que…?» nombra a un pelotari de verdad («${w}», src/main.js)`);
