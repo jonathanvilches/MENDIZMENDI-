@@ -19,7 +19,7 @@ const linea = court.slice(court.indexOf('export const LETRAS'), court.indexOf('i
 const dib = new Set([...salas.slice(salas.indexOf('export const ESCUDOS_FOTO')).split('};')[0].matchAll(/['"]?([\w-]+)['"]?\s*:\s*\w+/g)].map(m => m[1]));
 const TIPOS = new Set(lugar.match(/const PIEZA = \{([^}]+)\}/)[1].split(',').map(x => x.trim().split(':')[0])), SUELOS = new Set(['hierba', 'asfalto', 'adoquin', 'hormigon', 'tierra', 'caucho']), VIEJAS = new Set(['serif', 'cond', 'sans']);
 for (const [k, f] of letras) if (!css.includes(`font-family: '${f}'`)) M(`D2 la letra ${k} («${f}») no tiene archivo en ui/fonts.css`);
-const COLOR = /^(#([0-9a-f]{3}|[0-9a-f]{6})|rgba?\([\d., ]+\))$/i, CLAVES_COLOR = /^(color|frontis|wall|floor|contra|line|mark|numeros|marco|marcoIzq|rayaIzq|rayaFrontis|rayaLado|rayaSaque|chapa|cap|seat|seat2|stone|stoneLlaga|stoneFilo|alto|sobre|claro|fondo|cercha|cubierta|pilar|bancos|gradaColor|gradaCanto|numColor|tinta|muro|copa|cielo|suelo|sol|arriba|izqColor|izqArriba|textoColor)$/;
+const COLOR = /^(#([0-9a-f]{3}|[0-9a-f]{6})|rgba?\([\d., ]+\))$/i, CLAVES_COLOR = /^(color|frontis|wall|floor|contra|line|mark|numeros|marco|marcoIzq|rayaIzq|rayaFrontis|chapa|cap|seat|seat2|stone|stoneLlaga|stoneFilo|alto|sobre|claro|fondo|cercha|cubierta|pilar|bancos|gradaColor|gradaCanto|numColor|tinta|muro|copa|cielo|suelo|sol|arriba|izqColor|izqArriba|textoColor)$/;
 function mira(id, o, donde) { if (Array.isArray(o)) { o.forEach((x, i) => mira(id, x, `${donde}[${i}]`)); return; } if (!o || typeof o !== 'object') return;
   for (const [k, v] of Object.entries(o)) { const q = `${id}: ${donde}.${k}`;
     if ((k === 'fuente' || k === 'letra') && typeof v === 'string' && !letras.has(v) && !VIEJAS.has(v)) M(`D2 ${q}: no existe la letra «${v}»`);
@@ -39,7 +39,8 @@ for (const [juego, X0] of [['Herri Pilota', A], ['Herriz Herri', H]]) { const { 
     const L = lookPueblo({ id: t }, k), X = arqXPueblo({ id: t }, k), T = L.letrero || {}; if (T.piezas || T.dibujo || T.pie || L.rotulos?.length || X?.adornos?.some(a => a.dibujo)) M(`D7 ${juego}, ${t}: lleva escrito lo del frontón de ${k}`);
     const c = contrasteDe(T.color || LETRA_CLARA, L.wall || L.frontis); if (c < 2.5) M(`D7 ${juego}, ${t}: su nombre no se lee en la pared (contraste ${c.toFixed(1)})`); } }
 // D6
-const ref = process.env.ANTES || 'origin/main', V = await carga(false, ref), igual = (a, b) => JSON.stringify(a, (k, v) => typeof v === 'function' ? String(v) : v) === JSON.stringify(b, (k, v) => typeof v === 'function' ? String(v) : v); let vistos = 0;
+const ref = process.env.ANTES || 'origin/main', V = await carga(false, ref), RAYAS = new Set(['soloSaque', 'rayaK', 'rayaSaque', 'rayaLado', 'rayasSuelo', 'cuadrosCortos']), llano = (a) => JSON.stringify(a, (k, v) => RAYAS.has(k) ? undefined : typeof v === 'function' ? String(v) : v), igual = (a, b) => llano(a) === llano(b); let vistos = 0;
+// (RAYAS: las líneas del suelo que cada frontón pintaba por su cuenta; desde la 249 las pone el partido, según el reglamento, y ya no están en los datos)
 for (const [f, k] of [['frontonArq.js', 'MODELOS'], ['frontones.js', 'DESTACADOS'], ['frontonesMiticos.js', 'MITICOS'], ['frontonLugar.js', 'LUGAR']]) { if (!V[f]?.[k]) continue; vistos++; if (!igual(H[f][k], V[f][k])) M(`D6 Herriz Herri: ${k} (${f}) ya no es como el publicado`); }
 console.log(`${n} frontones, ${letras.size} letras, ${dib.size} dibujos; Herriz Herri comparado con ${ref} en ${vistos} listas`);
 for (const m of mal) console.log('  MAL', m); console.log(mal.length ? `datos: ${mal.length} fallos` : 'datos: todo correcto'); process.exit(mal.length ? 1 : 0);

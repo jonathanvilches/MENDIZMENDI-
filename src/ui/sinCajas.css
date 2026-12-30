@@ -785,6 +785,7 @@ html:root body:not(#sc#sc) .rsm-xp .rsm-k { color: var(--rs-oro); }
 /* (los txanponak del partido, junto a la experiencia, más pequeños: la moneda y lo ganado. game/leyendas.js) */
 html:root body:not(#sc#sc) .rsm-txan { display: inline-flex; align-items: center; gap: 5px; font: 800 16px/1 var(--f-cond, 'MZ Cond'), sans-serif; color: #ffe39a; }
 html:root body:not(#sc#sc) .rsm-txan i { width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3c4, #ffd166 40%, #c48a1a 80%); box-shadow: inset 0 0 0 1.5px rgba(122, 82, 12, .55); }
+html:root body:not(#sc#sc) .rsm-seg { font: 600 13px/1.1 var(--f-cond, 'MZ Cond'), sans-serif; color: #e8e0ff; white-space: nowrap; }   /* (las victorias seguidas, que dan más: game/miFronton.js) */
 html:root body:not(#sc#sc) .rsm-xp-cab b { font: 400 24px/1 var(--f-display, 'MZ Display'), sans-serif; color: var(--rs-oro); }
 html:root body:not(#sc#sc) .rsm-nivel { font: 700 14px/1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .04em; text-transform: uppercase; color: #fff; }
 html:root body:not(#sc#sc) .rsm-xp.sube .rsm-nivel { color: var(--rs-oro); }
@@ -1221,16 +1222,9 @@ html:root body:not(#sc#sc) .pel-card.pel-pres .pv-cab h2.pv-gran { font-size: cl
   html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) .pv-d { padding-top: 7px; padding-bottom: 5px; gap: 3px; }
   html:root body:not(#sc#sc) .pel-card.pel-pres:not(.mas) .pv-d b { font-size: 26px; }
 }
-/* (28 dic 2026, la auditoría: UN MÓVIL TUMBADO CON LA BARRA DEL NAVEGADOR PUESTA —320 a 350 px de alto—. En «El circuito», «Jugar» pisaba la línea del camino; en
-   «Elige tu pelotari», la última fila de cualidades tocaba los botones de abajo. Ahí se junta todo y sobra lo que ya dice otra cosa: el rótulo y el VS grande) */
+/* (28 dic 2026, la auditoría: UN MÓVIL TUMBADO CON LA BARRA DEL NAVEGADOR PUESTA —320 a 350 px de alto—. En «Elige tu pelotari», la última
+   fila de cualidades tocaba los botones de abajo. «El Circuito», que también pisaba, ya se mide solo por el hueco que tiene: torneo.js, CIRC_CSS) */
 @media (orientation: landscape) and (max-height: 350px) {
-  html:root body:not(#sc#sc) .cx { row-gap: 8px; padding-top: 0; padding-bottom: 8px; }
-  html:root body:not(#sc#sc) .cx-centro { width: clamp(220px, 44vw, 420px); gap: 5px; }
-  html:root body:not(#sc#sc) .cx-centro > .cx-k { display: none; }
-  html:root body:not(#sc#sc) .cx-centro .cx-t { font-size: 19px; }
-  html:root body:not(#sc#sc) .cx-centro .cx-vs { font-size: 18px; }
-  html:root body:not(#sc#sc) .cx-centro .cx-sede { font-size: 12px; }
-  html:root body:not(#sc#sc) .cx-centro .lg-btn:is(.cx-jugar, .cx-comp) { margin-top: 4px; }
   html:root body:not(#sc#sc) .ep2-ficha { gap: 4px !important; padding-top: 6px !important; padding-bottom: 6px !important; }
   html:root body:not(#sc#sc) .ep2-ficha .ep2-qs { row-gap: 3px; }
   html:root body:not(#sc#sc) .ep2-ficha .ep2-q { gap: 2px; }

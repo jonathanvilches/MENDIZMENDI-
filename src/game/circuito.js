@@ -10,25 +10,25 @@
 //    estrellas tienen ya sus puntos de carrera; tú empiezas el último, con cero.
 //  · Se sube jugando TORNEOS DEL CIRCUITO: cortos, por eliminatorias, contra pelotaris de tu altura en el escalafón. Cada
 //    RONDA se juega en un frontón de verdad distinto, A SORTEO entre los de tu escalón (no los eliges tú): la final, en el
-//    del pueblo que da nombre al torneo, y las rondas de antes, en otros (sedesTorneo). Hasta el 30 nov 2026 el torneo
+//    del pueblo que da nombre al torneo, y las rondas de antes, en otros más humildes (sedesDe). Hasta el 30 nov 2026 el torneo
 //    entero se jugaba en el mismo; el autor, ese día, después de jugar uno: «todo el rato juego en el frontón de Marañón.
 //    Teniendo tantos frontones tenemos que cambiar y variar de frontones».
-//  · LOS ESCALONES van del frontón más humilde al más grande, y cada uno da más puntos:
+//  · TODO SUMA (29 dic 2026; el autor: «También podemos jugar los torneos de 4 y medio, trinquete… también empezando desde abajo… que entre el
+//    manomanista, el parejas y el 4 y medio nos den puntos para subir a segunda división. Y luego ya poder jugar la Gran Txapela de Navarra, San Fermín, La
+//    Blanca… Todo suma en puntos»). Hay tres CATEGORÍAS y se sube por puntos, vengan del campeonato que vengan: aficionados, segunda (1.000 puntos) y primera
+//    (4.000, o ganando el Manomanista de Segunda). El Circuito, el Manomanista, el de Parejas, el Cuatro y Medio y el Trinquete se juegan desde el primer día
+//    (ABRE dice cuáles esperan); su txapela y sus rivales van con tu categoría: 500 puntos de aficionado, 1.000 en segunda y 2.000 en primera.
+//  · LOS ESCALONES del Circuito van del frontón más humilde al más grande, y cada uno da más puntos; se abren también por puntos:
 //      1. Torneos de Plaza: la plaza libre de un pueblo, al aire, con un frontis y poco más. Su txapela, 250 puntos.
-//      2. Frontones de Pueblo: al aire, con su pared izquierda. 500 puntos. Se abre al llegar al puesto 24.
-//      3. Abiertos de Comarca: los cubiertos, con grada y techo; dieciséis pelotaris. 1000 puntos. Desde el puesto 18.
-//      4. Los Grandes Campeonatos, en los frontones grandes: el Manomanista, el Cuatro y Medio, el de Trinquete
-//         y las ferias (San Fermín, La Blanca, la Semana Grande, Aste Nagusia y San Mateo). 2000 puntos. Desde el puesto 12.
-//         Y para los ocho mejores, la Gran Txapela.
+//      2. Frontones de Pueblo: al aire, con su pared izquierda. 500 puntos. Desde 300.
+//      3. Abiertos de Comarca, ya de segunda: los cubiertos, con grada y techo; dieciséis pelotaris. 1000 puntos. Desde 1.000.
+//      4. El Manomanista de Segunda. 1500 puntos. Desde 2.500. Quien lo gana pasa a primera sin esperar a los 4.000.
 //    Quien llega a la final se lleva el 60 % de los puntos; a semifinales, el 36 %; a cuartos, el 18 %; a octavos, el 9 %.
-//  · Nunca se baja de escalón ni se pierden puntos: un campeonato que ya empezaste lo puedes acabar siempre.
-//  · SEGUNDA Y PRIMERA (3 dic 2026, el autor: «en pelota hay campeonato de primera y campeonato de segunda… tenemos que
-//    ganar campeonatos en segunda para pasar a primera… y si nos ficha alguna empresa para jugar en primera»; el 5 dic, que
-//    las empresas lleven nombre inventado). Empiezas en segunda: todo el Circuito es de segunda. Como en la pelota de
-//    verdad (desde 1957, el que gana el Manomanista de 2.ª tiene derecho a jugar el de 1.ª al año siguiente:
-//    investigacion/herri-pilota/leyendas-y-ascenso.md), el último escalón del Circuito es el Manomanista de Segunda, desde
-//    el puesto 12. Quien lo gana recibe la oferta de las dos empresas del juego (EMPRESAS), elige una y pasa a primera:
-//    entonces se abren los grandes campeonatos (PRIMERA); la Gran Txapela, además, para los ocho mejores del escalafón.
+//  · Nunca se baja de categoría ni se pierden puntos: un campeonato que ya empezaste lo puedes acabar siempre, y vale lo que valía al sortearlo.
+//  · A PRIMERA SE PASA FICHANDO (3 dic 2026, el autor: «en pelota hay campeonato de primera y campeonato de segunda… y si nos ficha alguna empresa para jugar
+//    en primera»; el 5 dic, que las empresas lleven nombre inventado). Al llegar, las dos empresas del juego (EMPRESAS) te quieren: eliges una y ya eres de
+//    primera. El atajo del Manomanista de Segunda es el de la pelota de verdad (desde 1957, el que gana el de 2.ª tiene derecho a jugar el de 1.ª al año
+//    siguiente: investigacion/herri-pilota/leyendas-y-ascenso.md). La Gran Txapela, además, para los ocho mejores del escalafón.
 // Solo datos y cuentas, sin pantalla ni three.js: se lleva tal cual a otro motor (PORTAR.md). La pantalla, en torneo.js
 // (circuitoPanel); cómo se monta cada torneo, torneo.js (torneo, kind 'circuito'); los puntos, rankingPelota.js (T.vale).
 import { DESTACADOS } from '../data/frontones.js';
@@ -37,24 +37,33 @@ import { minstd } from '../util/math.js';
 import { clave } from '../util/clave.js';
 
 const KEY = clave('circuito-v1');
-/** Los escalones: puesto, desde cuál del escalafón se abre; vale, los puntos de su txapela; fmt, su cuadro; lv, lo fuertes
- *  que salen sus rivales (de 1, flojo, a 3, fuerte: [mínimo, máximo]); paso, su nombre corto en la tira de El Circuito */
+/** Los escalones del Circuito: desde, los puntos con que se abre; vale, los de su txapela; fmt, su cuadro; lv, lo fuertes
+ *  que salen sus rivales (de 1, flojo, a 3, fuerte: [mínimo, máximo]); niveles, el del frontón de cada ronda (NIVELES); paso, su nombre corto en la tira de El Circuito */
 export const ESCALONES = [
-  { id: 'plaza', n: 1, puesto: 99, vale: 250, fmt: 'ko8', lv: [1, 1], paso: { es: 'Plaza', eu: 'Plaza' }, es: 'Torneos de Plaza', eu: 'Plazako txapelketak', que: { es: 'Plaza libre, al aire', eu: 'Plaza librea, aire zabalean' }, corto: { es: 'Plaza libre', eu: 'Plaza librea' } },
-  { id: 'pueblo', n: 2, puesto: 24, vale: 500, fmt: 'ko8', lv: [1, 2], paso: { es: 'Pueblo', eu: 'Herria' }, es: 'Frontones de Pueblo', eu: 'Herriko frontoiak', que: { es: 'Pared izquierda, al aire', eu: 'Ezker pareta, aire zabalean' }, corto: { es: 'Pared izquierda', eu: 'Ezker pareta' } },
-  { id: 'cubierto', n: 3, puesto: 18, vale: 1000, fmt: 'ko16', lv: [2, 3], paso: { es: 'Comarca', eu: 'Eskualdea' }, es: 'Abiertos de Comarca', eu: 'Eskualdeko irekiak', que: { es: 'Frontón cubierto, con grada', eu: 'Frontoi estalia, harmailekin' }, corto: { es: 'Cubierto', eu: 'Estalia' } },
-  { id: 'segunda', n: 4, puesto: 12, vale: 1500, fmt: 'ko16', lv: [2, 3], paso: { es: 'Manomanista 2.ª', eu: 'Buruz burukoa 2.' }, es: 'Manomanista de Segunda', eu: 'Bigarren mailako Buruz Burukoa', que: { es: 'Quien lo gana sube a primera', eu: 'Irabazleak lehen mailara egiten du salto' }, corto: { es: 'Manomanista 2.ª', eu: 'Buruz burukoa 2.' } },
-  { id: 'grande', n: 5, puesto: 12, primera: true, vale: 2000, paso: { es: 'Primera', eu: 'Lehen maila' }, es: 'Primera', eu: 'Lehen maila', que: { es: 'Los grandes campeonatos', eu: 'Txapelketa handiak' }, corto: { es: 'Primera', eu: 'Lehen maila' } },
+  { id: 'plaza', n: 1, desde: 0, vale: 250, fmt: 'ko8', niveles: [0, 0, 1], lv: [1, 1], paso: { es: 'Plaza', eu: 'Plaza' }, es: 'Torneos de Plaza', eu: 'Plazako txapelketak' },
+  { id: 'pueblo', n: 2, desde: 300, vale: 500, fmt: 'ko8', niveles: [0, 1, 1], lv: [1, 2], paso: { es: 'Pueblo', eu: 'Herria' }, es: 'Frontones de Pueblo', eu: 'Herriko frontoiak' },
+  { id: 'cubierto', n: 3, desde: 1000, vale: 1000, fmt: 'ko16', niveles: [2, 2, 2, 3], lv: [2, 3], paso: { es: 'Segunda', eu: 'Bigarren maila' }, es: 'Abiertos de Comarca', eu: 'Eskualdeko irekiak' },
+  { id: 'segunda', n: 4, desde: 2500, vale: 1500, fmt: 'ko16', niveles: [2, 2, 3, 4], lv: [2, 3], paso: { es: 'Manomanista 2.ª', eu: 'Buruz burukoa 2.' }, es: 'Manomanista de Segunda', eu: 'Bigarren mailako Buruz Burukoa' },
+  { id: 'grande', n: 5, desde: 4000, primera: true, vale: 2000, paso: { es: 'Primera', eu: 'Lehen maila' }, es: 'Primera', eu: 'Lehen maila' },
 ];
-/** Desde qué puesto del escalafón se juega cada campeonato (0 o sin poner, desde cualquiera: el de Promesas es la escuela) */
-export const PUERTAS = { comarcas: 18, gran: 8 };
-/** Los que piden ser de primera, de los que tienen empresa: los grandes campeonatos */
-// (EL DE PAREJAS, SIEMPRE ABIERTO —29 dic 2026; el autor: «también es muy importante el parejas… el campeonato de parejas debe estar accesible y se tiene que
-// poder jugar en todo momento»—. Estaba aquí, con los grandes: con su candado hasta ganar el Manomanista de Segunda, así que quien empezaba no podía jugarlo nunca.
-// Ahora es el otro camino, al lado del Circuito. Mientras eres de segunda vale lo que un Abierto de Comarca —PAREJAS_SEGUNDA, y rivales de tu altura, torneo.js—,
-// para que ganarlo te suba en el escalafón sin saltarte medio Circuito; ya en primera, los 2000 de siempre. Lo vigila tools/prueba-parejas.mjs)
-export const PAREJAS_SEGUNDA = 1000;
-export const PRIMERA = ['mano', 'cuatro', 'trinquete', 'sanfermin', 'blanca', 'semanagrande', 'astenagusia', 'sanmateo', 'gran'];
+/** Las tres categorías: desde, los puntos con que se llega; vale, los de la txapela de cada campeonato mientras estás en ella; lv, cuánto más flojos salen los rivales */
+export const CATEGORIAS = [
+  { id: 'aficionados', desde: 0, vale: 500, lv: -0.7, es: 'Aficionados', eu: 'Afizionatuak' },
+  { id: 'segunda', desde: 1000, vale: 1000, lv: -0.3, es: 'Segunda', eu: 'Bigarren maila' },
+  { id: 'primera', desde: 4000, vale: 2000, lv: 0, es: 'Primera', eu: 'Lehen maila' },
+];
+export const categoriaDe = (id) => CATEGORIAS.find(c => c.id === id) || CATEGORIAS[0];
+/** La categoría con que se sorteó un campeonato, por lo que vale su txapela */
+export const categoriaPorVale = (vale) => CATEGORIAS.find(c => c.vale === vale) || CATEGORIAS[CATEGORIAS.length - 1];
+/** Los campeonatos que esperan a una categoría. Los demás —el Circuito, el Manomanista, el de Parejas, el Cuatro y Medio y el Trinquete—, desde el primer día */
+export const ABRE = { segunda: ['comarcas', 'promesas', 'sanfermin', 'blanca', 'semanagrande', 'astenagusia', 'sanmateo'], primera: ['gran'] };
+/** Desde qué puesto del escalafón se juega, además, un campeonato */
+export const PUERTAS = { gran: 8 };
+/** Lo que da y lo que cuesta un campeonato ahora mismo: { vale (los puntos de su txapela), lv (el ajuste de sus rivales) }. propio: el de su ficha (torneo.js KINDS.lv): entero en
+ *  primera y a medias antes. El de Promesas vale siempre lo mismo */
+export function medida(kind, propio = 0) {
+  const c = categoriaDe(categoria()); return kind === 'promesas' ? { vale: 500, lv: propio } : { vale: c.vale, lv: c.id === 'primera' ? propio : propio / 2 + c.lv };
+}
 /** Las dos empresas que fichan pelotaris para primera, inventadas para el juego (como las dos de la pelota de verdad, que
  *  organizan los campeonatos y tienen a los pelotaris en nómina). letra, la de su escudo; color, el de su raya */
 export const EMPRESAS = [
@@ -64,89 +73,95 @@ export const EMPRESAS = [
 export const empresaDe = (id) => EMPRESAS.find(e => e.id === id) || null;
 const escalon = (id) => ESCALONES.find(e => e.id === id) || ESCALONES[0];
 
-/** Los frontones de cada escalón, de los de verdad del juego (data/frontones.js): la plaza libre al aire; el de pared
- *  izquierda al aire; y el cubierto (sin los grandes, que son de los grandes campeonatos, ni los trinquetes, que tienen su
- *  campeonato). Solo los que tienen su foto: son los calcados. */
-// (30 nov 2026, el autor: «para los torneos y para los partidos, que tuviera pared izquierda. Prioriza los que tengan pared
-// izquierda. Si no da… mete también algunos sin pared izquierda». Al aire, los de pared izquierda en los dos primeros
-// escalones, y los de plaza libre solo detrás, de relleno: conPared dice cuál es cuál y elige(), en qué orden se cogen)
-export function frontonesDe(cat) {
-  const base = DESTACADOS.filter(f => f.foto && !f.sala && f.tipo !== 'trinquete' && f.id !== 'labrit' && f.id !== 'navarra-arena');
-  if (cat === 'cubierto' || cat === 'segunda') return base.filter(f => f.cubierto);   // (el Manomanista de Segunda, en los cubiertos)
-  return [...base.filter(f => !f.cubierto && conPared(f)), ...base.filter(f => !f.cubierto && !conPared(f))];
+/** LOS FRONTONES, DEL MÁS HUMILDE AL MÁS GRANDE (29 dic 2026; el autor: «sobre todo en los partidos de aficionados y de segunda… que se empiece en frontones pues que
+ *  sean más viejos, más antiguos, pueblos más pequeños, y conforme vayamos jugando cuartos de final, semifinales y final, mejore el frontón»; y el 30 nov: «de
+ *  frontones peores a frontones mejores»). Seis niveles y, dentro de cada uno, también de menos a más: por lo que es el frontón —al aire o cubierto, con grada o sin
+ *  ella— y por lo grande que es su pueblo. Son los de data/frontones.js que tienen su foto, que son los calcados; los trinquetes y las ferias van aparte. */
+export const NIVELES = [
+  ['maranon', 'izco', 'nazar', 'lana', 'mirafuentes', 'asarta', 'genevilla', 'mendaza', 'petilla', 'igal', 'luquin', 'areso'],   // al aire, los más viejos, de pueblos muy pequeños
+  ['irurita', 'fontellas', 'arraioz', 'roncal', 'lakuntza', 'leitza', 'sartaguda', 'lopez', 'cabanillas'],   // al aire todavía, de pueblos más grandes, casi todos con su pared izquierda y su gente alrededor
+  ['urroz', 'manueta', 'iraneta', 'bidaurreta', 'almandoz', 'igantzi', 'allo', 'olazagutia'],   // cubiertos, pequeños
+  ['berrioplano', 'ziordia', 'isaba', 'peralta'],   // los cubiertos buenos
+  ['labrit'], ['navarra-arena'],   // y los dos grandes, donde juegan los profesionales
+];
+/** El nivel del frontón de cada ronda de un campeonato (plan: sus rondas, torneo.js planOf) de esa categoría: se empieza en el de la categoría y las eliminatorias van
+ *  subiendo de uno en uno hasta la final. De aficionado, de la plaza de pueblo a un buen cubierto; en segunda, hasta el Labrit; en primera, hasta el Navarra Arena. En la
+ *  liguilla, la primera mitad de las jornadas en el nivel de abajo y, si son muchas —las siete de Parejas—, las demás en el siguiente */
+export function nivelesDe(cat, plan) {
+  const base = Math.max(0, CATEGORIAS.findIndex(c => c.id === cat)), ligas = plan.filter(R => R.liga != null).length;
+  return plan.map((R, i) => base + (R.liga != null ? (ligas > 4 && R.liga >= ligas / 2 ? 1 : 0) : 3 - (plan.length - 1 - i)));
 }
 /** ¿Tiene pared izquierda? (la plaza libre no; el trinquete tiene su red) */
-export const conPared = (f) => !!f && f.tipo !== 'plaza';
-/** Ordena unos frontones para elegir: primero los de pared izquierda que no has pisado hace poco; luego los de plaza libre
- *  que tampoco; y al final, los ya pisados (de pared izquierda antes). Dentro de cada grupo, a suertes (baraja) */
-export const elige = (pool, ult, baraja) => [true, false].flatMap(nuevo => [true, false].flatMap(pared => baraja(pool.filter(f => ult.includes(f.id) !== nuevo && conPared(f) === pared))));
+const conPared = (f) => !!f && f.tipo !== 'plaza';
+// (30 nov 2026, el autor: «prioriza los que tengan pared izquierda. Si no da… mete también algunos sin pared izquierda»; y «teniendo tantos frontones tenemos que cambiar
+// y variar». De cada nivel, primero los que no has pisado nunca —los de pared izquierda y, después, las plazas libres—; y cuando ya has pasado por todos, los que hace más
+// tiempo que no tocan. A suertes, y sin que ninguno se quede sin salir)
+const elige = (L, usados, baraja) => { const nunca = L.filter(id => !usados.includes(id)), ya = usados.filter(id => L.includes(id)), k = Math.ceil(ya.length * 0.4), pared = (id) => conPared(DESTACADOS.find(f => f.id === id));
+  return [...baraja(nunca.filter(pared)), ...baraja(nunca.filter(id => !pared(id))), ...baraja(ya.slice(0, k)), ...ya.slice(k)]; };
+/** Los frontones (sus id) de un campeonato, uno por ronda, ninguno repetido y cada uno mejor que el anterior. niveles: el de cada ronda, de menos a más (nivelesDe, o los
+ *  del escalón del Circuito); semilla: el sorteo; ultimo: el de la final, si ya se sabe. Se llama una vez por campeonato —apunta los que salen, para no repetirlos en los
+ *  siguientes— y lo que devuelve se guarda en él (T.sedes). */
+export function sedesDe(niveles, semilla, ultimo = null) {
+  const r = minstd(semilla), C = lee(), usados = C.sedes || [], out = [], pide = ultimo ? niveles.slice(0, -1) : niveles;
+  const baraja = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+  for (const n of [...new Set(pide)]) {
+    const L = NIVELES[n]; out.push(...elige(L.filter(id => id !== ultimo), usados, baraja).slice(0, pide.filter(x => x === n).length).sort((a, b) => L.indexOf(a) - L.indexOf(b)));
+  }
+  if (ultimo) out.push(ultimo);
+  C.sedes = [...usados.filter(id => !out.includes(id)), ...out]; guarda(C);
+  return out;
+}
 const lee = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null') || {}; } catch (e) { return {}; } };
 const guarda = (C) => { try { localStorage.setItem(KEY, JSON.stringify(C)); } catch (e) { /* sin guardado */ } };
 const libre = () => { try { return typeof window !== 'undefined' && (window.__circuitoLibre || localStorage.getItem(clave('circuito-libre')) === '1'); } catch (e) { return false; } };
 
-/** Tu empresa (su id) si ya eres de primera; null, en segunda */
-export const tuEmpresa = () => lee().empresa || null;
-/** Dónde estás: { pos, pts, de (cuántos hay), lista (el escalafón), primera (si ya tienes empresa), empresa (cuál),
+/** Tu categoría (su id): por tus puntos; la de primera, con la firma de tu empresa */
+export const categoria = (pts = misPuntos()) => (lee().empresa ? 'primera' : pts >= CATEGORIAS[1].desde ? 'segunda' : 'aficionados');
+const misPuntos = () => rankingPelota().lista.find(r => r.you)?.pts || 0;
+/** Dónde estás: { pos, pts, de (cuántos hay), lista (el escalafón), cat (tu categoría), primera (si ya tienes empresa), empresa (cuál),
  *  abierto(e) (si tienes abierto ese escalón), escalon (en el que juegas los torneos del Circuito), tope (el más alto que
- *  tienes abierto), sig (el siguiente que se abre, o null), faltan (puntos para abrirlo; 0 si lo abre una txapela), oferta
- *  (las empresas te esperan: has ganado el Manomanista de Segunda y aún no has firmado), libre (pruebas: todo abierto) } */
+ *  tienes abierto), sig (el siguiente que se abre, o null), faltan (puntos para abrirlo), subir ({ cat, faltan }: la categoría que viene, o null), oferta
+ *  (las empresas te esperan: tienes los puntos, o has ganado el Manomanista de Segunda, y aún no has firmado), libre (pruebas: todo abierto) } */
 export function estadoCircuito(tuNombre = 'Tú') {
   const R = rankingPelota(tuNombre), lista = R.lista, pos = R.pos || lista.length, pts = lista[pos - 1]?.pts || 0, C = lee();
-  const primera = !!C.empresa, abierto = (e) => e.primera ? primera : pos <= e.puesto || (primera && e.id === 'segunda');
-  const abiertos = ESCALONES.filter(abierto), tope = abiertos[abiertos.length - 1] || ESCALONES[0];
-  const sig = ESCALONES.find(e => !abierto(e) && e.n > tope.n) || null;
-  // (para abrir el siguiente hay que pasar al que ocupa ese puesto: un punto más que él; primera no va por puntos, va por
-  // la txapela del Manomanista de Segunda)
-  const rival = sig && !sig.primera ? lista.filter(r => !r.you)[sig.puesto - 1] : null;
+  const primera = !!C.empresa, cat = categoria(pts), abierto = (e) => primera || (!e.primera && pts >= e.desde);
+  const abiertos = ESCALONES.filter(abierto), tope = abiertos[abiertos.length - 1] || ESCALONES[0], sig = ESCALONES.find(e => !abierto(e)) || null, falta = (n) => Math.max(0, n - pts);
   // (ya en primera, los torneos del Circuito siguen en los cubiertos: sirven para subir en el escalafón)
-  const escalon = tope.primera ? ESCALONES[2] : tope;
-  return { pos, pts, de: lista.length, lista, primera, empresa: C.empresa || null, abierto, escalon, tope, sig, faltan: rival ? Math.max(1, rival.pts + 1 - pts) : 0, oferta: !C.empresa && !!C.oferta, libre: !!libre() };
+  const escalon = tope.primera ? ESCALONES[2] : tope, otra = CATEGORIAS[CATEGORIAS.findIndex(c => c.id === cat) + 1] || null;
+  return { pos, pts, de: lista.length, lista, cat, primera, empresa: C.empresa || null, abierto, escalon, tope, sig, faltan: sig ? falta(sig.desde) : 0, subir: otra ? { cat: otra, faltan: falta(otra.desde) } : null,
+    oferta: !primera && (!!C.oferta || pts >= CATEGORIAS[2].desde), libre: !!libre() };
 }
-/** ¿Puedes jugar ese campeonato? { abierto, puesto (el que pide en el escalafón, o 0), pos (el tuyo), primera (si te falta
- *  ser de primera) }. Uno que ya tienes empezado, siempre. */
+/** ¿Puedes jugar ese campeonato? { abierto, cat (la categoría que te falta, o null), faltan (los puntos hasta ella), puesto (el que pide en el escalafón, o 0), pos (el tuyo) }. Uno
+ *  que ya tienes empezado, siempre. */
 export function puerta(kind, empezado = false, tuNombre = 'Tú') {
-  const puesto = PUERTAS[kind] || 0, pide = PRIMERA.includes(kind);
-  if ((!puesto && !pide) || empezado || libre()) return { abierto: true, puesto, pos: 0, primera: false };
-  const E = estadoCircuito(tuNombre), falta = pide && !E.primera;
-  return { abierto: !falta && (!puesto || E.pos <= puesto), puesto, pos: E.pos, primera: falta };
+  const pide = Object.keys(ABRE).find(c => ABRE[c].includes(kind)), puesto = PUERTAS[kind] || 0;
+  if (!pide || empezado || libre()) return { abierto: true, cat: null, faltan: 0, puesto, pos: 0 };
+  const E = estadoCircuito(tuNombre), n = (id) => CATEGORIAS.findIndex(c => c.id === id), falta = n(E.cat) < n(pide);
+  return { abierto: !falta && (!puesto || E.pos <= puesto), cat: falta ? categoriaDe(pide) : null, faltan: falta ? Math.max(0, categoriaDe(pide).desde - E.pts) : 0, puesto, pos: E.pos };
 }
-/** Firmas con una empresa (después de ganar el Manomanista de Segunda): desde ahora, de primera */
+/** La subida que aún no se te ha contado: 'segunda', 'primera' (las empresas te quieren: a elegir) o null. vista(cat): ya se ha contado */
+export function subida(tuNombre = 'Tú') {
+  const C = lee(), E = estadoCircuito(tuNombre); return E.primera ? null : E.oferta ? (C.vista === 'primera' ? null : 'primera') : E.cat === 'segunda' && !C.vista ? 'segunda' : null;
+}
+export const vista = (cat) => { const C = lee(); C.vista = cat; guarda(C); };
+/** Firmas con una empresa: desde ahora, de primera */
 export function ficha(id) {
-  if (!empresaDe(id)) return; const C = lee(); C.empresa = id; C.oferta = null; guarda(C);
+  if (!empresaDe(id)) return; const C = lee(); C.empresa = id; C.oferta = null; C.vista = 'primera'; guarda(C);
 }
-
-/** Dónde se juega cada ronda de un torneo del Circuito: los id de sus frontones, uno por ronda (tres en un cuadro de ocho,
- *  cuatro en uno de dieciséis). La final, en el del pueblo que da nombre al torneo (anfitrion); las de antes, en otros del
- *  mismo escalón, a suertes, primero los que no has pisado en los últimos torneos. Se llama una vez por torneo (apunta los
- *  que salen, para no repetirlos en el siguiente) y lo que devuelve se guarda en el torneo (T.sedes). */
-export function sedesTorneo(cat, anfitrion, ed, fmt) {
-  const r = minstd(ed * 15485863 + 101), C = lee(), R = fmt === 'ko16' ? 4 : 3, ult = (C.sedes || []).slice(-6), pool = frontonesDe(escalon(cat).id).filter(f => f.id !== anfitrion);
-  const baraja = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
-  const antes = elige(pool, ult, baraja).slice(0, R - 1).map(f => f.id);
-  const out = [...antes, anfitrion]; while (out.length < R) out.unshift(anfitrion);
-  C.sedes = [...(C.sedes || []).filter(id => !out.includes(id)), ...out].slice(-9); guarda(C);
-  return out;
-}
-/** El frontón (su id) de una ronda de un torneo del Circuito: el de esa ronda o, en los de antes, el único que tenían */
-export const sedeCircuito = (T, ri = T?.round || 0) => T?.sedes?.length ? T.sedes[Math.max(0, Math.min(ri, T.sedes.length - 1))] : T?.sedeId || null;
 
 /** El sorteo del torneo n.º ed del Circuito: { cat, vale, fmt, sede (el frontón de la final, que le da nombre, de
  *  data/frontones.js), sedes (el id del de cada ronda), nombre, lugar, rivales: [{ name, town, lv }] }. Los frontones, a
- *  suertes entre los de tu escalón, sin repetir los de los últimos torneos; los rivales, los que tienes más cerca en el
+ *  suertes entre los de los niveles de tu escalón (sedesDe); los rivales, los que tienes más cerca en el
  *  escalafón (los de la plantilla), del más fuerte al más flojo. */
 export function sorteo(ed, tuNombre = 'Tú', n = 7) {
-  const E = estadoCircuito(tuNombre), esc = E.escalon, r = minstd(ed * 104729 + 17), C = lee();
-  const usados = (C.sedes || []).slice(-6), pool = frontonesDe(esc.id), libres = pool.filter(f => !usados.includes(f.id));
-  // (el de la final, que da nombre al torneo: de pared izquierda si queda alguno sin pisar; si no, el que haya)
-  const conP = libres.filter(conPared), de = conP.length ? conP : libres.length ? libres : pool, sede = de[Math.floor(r() * de.length)] || pool[0];
+  const E = estadoCircuito(tuNombre), esc = E.escalon, r = minstd(ed * 104729 + 17), sedes = sedesDe(esc.niveles, ed * 15485863 + 101), sede = DESTACADOS.find(f => f.id === sedes[sedes.length - 1]);
   const N = esc.fmt === 'ko16' ? 15 : n, base = new Set(BASE().filter(b => !b.estrella).map(b => b.id));
   // (solo los de la plantilla, que tienen su figura; por cercanía de puntos a los tuyos, y de esos, a suertes)
   const cerca = E.lista.filter(x => !x.you && x.name !== tuNombre && base.has(`${x.name}|${x.town}`)).map(x => ({ x, d: Math.abs(x.pts - E.pts) + r() * 260 })).sort((a, b) => a.d - b.d).slice(0, N).map(q => q.x);
   const [l0, l1] = esc.lv, max = Math.max(1, ...cerca.map(x => x.pts)), min = Math.min(...cerca.map(x => x.pts));
   const rivales = cerca.sort((a, b) => b.pts - a.pts).map(x => ({ name: x.name, town: x.town, lv: Math.max(l0, Math.min(l1, Math.round(l0 + (l1 - l0) * (max > min ? (x.pts - min) / (max - min) : 0.5)))) }));
   const pueblo = String(sede.lugar || sede.nombre).split(/[,/]/)[0].trim();
-  const sedes = sedesTorneo(esc.id, sede.id, ed, esc.fmt);
-  // (el Manomanista de Segunda, con su nombre: la final, en el cubierto que le toque)
+  // (el Manomanista de Segunda, con su nombre: la final, en el Labrit)
   const nombre = esc.id === 'segunda' ? { es: esc.es, eu: esc.eu } : { es: `Torneo de ${pueblo}`, eu: `${pueblo}ko txapelketa` };
   return { cat: esc.id, vale: esc.vale, fmt: esc.fmt, sede, sedes, nombre, lugar: pueblo, rivales };
 }
@@ -164,7 +179,7 @@ export function cierre(T, tuNombre = 'Tú') {
   const E = estadoCircuito(tuNombre), antes = C.pos || E.de, ganado = filasDe(T).find(f => f.you)?.pts || 0;
   const out = { ronda, pos: E.pos, antes, ganado, pts: E.pts, sede: T.sedeId || '', lugar: T.lugar || '' };
   // (campeón del Manomanista de Segunda: las dos empresas te quieren para primera)
-  if (ronda === 'campeon' && T.cat === 'segunda' && !C.empresa) { out.ascenso = true; C.oferta = id; }
+  if (ronda === 'campeon' && T.cat === 'segunda' && !C.empresa) C.oferta = id;
   C.cierres = { ...(C.cierres || {}), [id]: out }; C.pos = E.pos; guarda(C);
   return out;
 }

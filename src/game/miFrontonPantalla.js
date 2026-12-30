@@ -4,7 +4,7 @@
 // Lo que cuida: un solo frontón montado a la vez —el que se ve; al salir se suelta—, y mientras se monta el siguiente se queda la imagen del anterior, sin parpadeo.
 import * as THREE from 'three';
 import { PARTES, GRUPOS, PALETAS } from '../data/miFronton.js';
-import { miFronton, siguiente, mejora, ponNivel, conColor, ponColor, ponPueblo, taquilla, fichaMiFronton, obrasHechas } from './miFronton.js';
+import { miFronton, siguiente, mejora, ponNivel, conColor, ponColor, ponPueblo, taquilla, fichaMiFronton, obrasHechas, colectaNueva } from './miFronton.js';
 import { luzCancha, quitaLuzCancha, freeVenues } from './fronton.js';
 import { armsOfTown } from '../data/armas-navarra.js';
 import { armsReady } from '../ui/escudoImg.js';
@@ -19,9 +19,9 @@ import { isEU } from '../i18n.js';
 
 const T = {
   es: { atras: 'Volver', cambia: 'Cambiar de pueblo', cual: '¿De qué pueblo eres?', otro: 'Escribe tu pueblo', tierra: '¿Cómo es tu tierra?', seguir: 'Seguir', obra: 'Hacer la obra', pon: 'Ponerlo así', juega: 'Jugar aquí', cabe: (n) => `Caben ${n}`, taq: (n) => `Cada partido en casa deja ${n}`, obras: (a, b) => `${a} de ${b} obras`,
-    falta: (n) => `Te faltan ${n} txanponak`, gana: 'Se ganan jugando, y más al ganar un campeonato', antes: 'Antes hace falta:', puesto: 'Puesto', tuyo: 'Tuyo', hecho: 'Hecho', cobra: (n) => `Taquilla: +${n}`, color: 'Color', sin: 'Tu pueblo' },
+    falta: (n) => `Te faltan ${n} txanponak`, gana: 'Dan más las victorias seguidas, subir de categoría y los campeonatos. Y si juegas bien, los vecinos hacen una colecta', antes: 'Antes hace falta:', puesto: 'Puesto', tuyo: 'Tuyo', hecho: 'Hecho', cobra: (n) => `Taquilla: +${n}`, color: 'Color', sin: 'Tu pueblo' },
   eu: { atras: 'Itzuli', cambia: 'Herria aldatu', cual: 'Zein herritakoa zara?', otro: 'Idatzi zure herria', tierra: 'Nolakoa da zure lurraldea?', seguir: 'Jarraitu', obra: 'Obra egin', pon: 'Horrela jarri', juega: 'Hemen jokatu', cabe: (n) => `${n} lagun sartzen dira`, taq: (n) => `Etxeko partida bakoitzak ${n} uzten ditu`, obras: (a, b) => `${b} obratik ${a}`,
-    falta: (n) => `${n} txanpon falta zaizkizu`, gana: 'Jokatuz irabazten dira, eta gehiago txapelketa bat irabaztean', antes: 'Lehenago behar da:', puesto: 'Jarrita', tuyo: 'Zurea', hecho: 'Eginda', cobra: (n) => `Leihatila: +${n}`, color: 'Kolorea', sin: 'Zure herria' },
+    falta: (n) => `${n} txanpon falta zaizkizu`, gana: 'Gehiago ematen dute jarraian irabazteak, mailaz igotzeak eta txapelketek. Eta ondo jokatuz gero, auzokoek dirua biltzen dute', antes: 'Lehenago behar da:', puesto: 'Jarrita', tuyo: 'Zurea', hecho: 'Eginda', cobra: (n) => `Leihatila: +${n}`, color: 'Kolorea', sin: 'Zure herria' },
 };
 const TIERRAS = [{ id: 'atlantic', es: 'Montaña', eu: 'Mendialdea' }, { id: 'pyrenean', es: 'Pirineo', eu: 'Pirinioak' }, { id: 'central', es: 'Zona media', eu: 'Erdialdea' }, { id: 'ribera', es: 'Ribera', eu: 'Erribera' }];
 const PUEBLOS = LEVELS.filter(l => !l.special && !l.bosque).map(l => ({ nombre: l.name.split(/\s*\/\s*/)[0], nombres: l.name.split(/\s*\/\s*/), id: l.id, tierra: l.family === 'city' ? 'central' : l.family })).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
@@ -139,7 +139,7 @@ export async function miFrontonPantalla(G, { cobrado = 0 } = {}) {
       ${ptPie({ info: '<div class="mf-pie" role="status"></div>', botones: `<button type="button" class="lg-btn go" data-a="jugar">${t.juega}</button><button type="button" class="lg-btn go" data-a="obra"></button>` })}`);
     r.classList.remove('gx-bg'); r.classList.add('mf-root'); r.firstElementChild.classList.add('pt-pant', 'mf-pant');
     const lista = r.querySelector('.mf-l'), tiras = r.querySelector('.mf-cs'), pie = r.querySelector('.mf-pie'), bObra = r.querySelector('[data-a=obra]'), bJuega = r.querySelector('[data-a=jugar]');
-    const aviso = (fuerte, fino = '') => { pie.innerHTML = `<b>${fuerte}</b><span>${fino}</span>`; clearTimeout(tmA); tmA = setTimeout(() => { if (r.isConnected) cuenta(); }, 4200); };
+    const aviso = (fuerte, fino = '', ms = 4200) => { pie.innerHTML = `<b>${fuerte}</b><span>${fino}</span>`; clearTimeout(tmA); tmA = setTimeout(() => { if (r.isConnected) cuenta(); }, ms); };
     const cuenta = () => { clearTimeout(tmA); const q = taquilla(probando()); pie.innerHTML = `<b>${t.cabe(q.gente)}</b><span>${t.taq(q.tx)}</span>`; };
     const cabecera = () => { const F = miFronton(), [n, de] = obrasHechas(F);
       r.querySelector('.mf-cab').outerHTML = ptCabecera({ cls: 'mf-cab', atras: t.atras, kicker: `${nom(F.rango)} · ${t.obras(n, de)}`, titulo: `<span>${esc(F.pueblo || t.sin)}</span><button type="button" class="mf-ed" data-a="pueblo" aria-label="${t.cambia}" title="${t.cambia}">${LAPIZ}</button>`, der: `<span class="mf-tx" aria-label="${txanponak()} txanponak">${MONEDA}<b>${txanponak().toLocaleString('es-ES')}</b></span>` }); };
@@ -182,7 +182,8 @@ export async function miFrontonPantalla(G, { cobrado = 0 } = {}) {
     });
     // (con el velo de antes delante hasta que la cancha está dibujada)
     const velo = document.querySelector('.sport-bg.on'); cabecera(); pinta();
-    const cobro = () => { if (cobrado && !abierta) aviso(t.cobra(cobrado), t.taq(taquilla().tx)); }; cobro(); clearTimeout(tmA);   // (lo que ha dejado la taquilla se queda puesto mientras se monta la cancha, y su tiempo cuenta desde que se ve)
+    const nueva = colectaNueva(), caja = cobrado ? t.cobra(cobrado) : '';   // (y si los vecinos han puesto dinero desde la última vez, quién y qué dice)
+    const cobro = () => { if (abierta) return; if (nueva) aviso(`${nom(nueva.quien)}: +${nueva.tx}${caja ? ` · ${caja}` : ''}`, `«${nom(nueva.dice)}»`, 8000); else if (caja) aviso(caja, t.taq(taquilla().tx)); }; cobro(); clearTimeout(tmA);   // (lo que ha dejado la taquilla se queda puesto mientras se monta la cancha, y su tiempo cuenta desde que se ve)
     escudo().then(() => { if (!r.isConnected || G.disposed) return; velo?.classList.add('tapa'); G.sportBackdrop(false); ve(true); const t0 = performance.now(); let n = 0;
       const f = () => { if (!G.rt?.holds) n++; if (n > 3 || performance.now() - t0 > 20000 || !r.isConnected) { velo?.classList.remove('tapa'); if (r.isConnected) cobro(); } else requestAnimationFrame(f); }; requestAnimationFrame(f); });
   });

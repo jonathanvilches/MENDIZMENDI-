@@ -56,10 +56,14 @@ while (!res && Date.now() < tope) res = await p.evaluate((CUANTAS) => { const rt
         toques.push({ mano: Math.min(...cerca.map(q => q[4])), pegada: L.filter(q => q[4] < 0.14).length * 0.004, baja: sal[0][2] - Math.min(...sal.map(q => q[2])), real: Math.max(0, -real), v, vr }); }
       R.t = t0; R.i = i0; Ma.posaRep(0);
       // (la salida: al saltarla, la cortinilla; la repetición sigue mientras la tapa —unas tres décimas— y entonces se vuelve al partido)
+      // (antes se espera a que se quite la de entrada, la que lleva la palabra: con ella aún tapando, un toque vuelve al partido sin más; eso se mira abajo)
+      let tapada = 0; while (Ma.wipe && !Ma.wipe.sale && Ma.replay === R && tapada++ < 180) { rt.elapsed += dt; rt.step(dt, G, rt.input); }
       Ma.saleRep?.(); const sale = !!document.querySelector('.pel-wipe.sale'), sigue = !!Ma.replay; let ps = 0; while (Ma.replay && ps < 60) { rt.elapsed += dt; rt.step(dt, G, rt.input); ps++; }
       // (y otra vez, entera, como pasa por la pantalla)
       const vistos = window.__enPantalla(F);
-      D.res.push({ vistos, n, golpes, mx: +(mx * 100).toFixed(2), peor: Object.fromEntries(Object.entries(peor).map(([k, v]) => [k, +(v * 100).toFixed(1)])), bytes, frames: F.length, toques, entra, sale, sigue, ps, acaba: !Ma.replay });
+      // (y tocada con la palabra puesta: de vuelta al partido en el momento, y la cortinilla se va sola)
+      if (Ma.replay) Ma.endReplay?.(); Ma.destapa?.(); Ma.cortinilla?.(false); Ma.startReplay(F); const habia = !!Ma.replay && !!Ma.wipe && !Ma.wipe.sale; Ma.saleRep?.(); const pronto = habia && !Ma.replay && !Ma.wipe;
+      D.res.push({ pronto, habia, tapada, vistos, n, golpes, mx: +(mx * 100).toFixed(2), peor: Object.fromEntries(Object.entries(peor).map(([k, v]) => [k, +(v * 100).toFixed(1)])), bytes, frames: F.length, toques, entra, sale, sigue, ps, acaba: !Ma.replay });
       if (Ma.replay) Ma.endReplay?.(); if (D.res.length >= CUANTAS && (D.res.reduce((q, r) => q + r.toques.length, 0) >= 5 || D.res.length >= 7)) return D.res; } }
   return null; }, CUANTAS);
 if (!res) M('no ha llegado ninguna repetición: no vale como prueba');
@@ -78,32 +82,30 @@ for (const r of res || []) { console.log(`repetición: ${r.n} imágenes de ${r.f
     for (const q of r.vistos || []) { const cm = (x) => (x * 100).toFixed(1); console.log(`  en pantalla, ${q.gk || 'golpe'}${q.saque ? ' (saque)' : ''}: la pelota en la mano ${q.seguidas} imágenes seguidas (${q.juntas} en total), lo más cerca ${cm(q.cerca)} cm; dos centésimas antes, a ${cm(q.antes)} cm`);
       if (q.seguidas < 4) M(`en la repetición no se ve la pelota en la mano (${q.gk}${q.saque ? ', saque' : ''}): ${q.seguidas} imágenes seguidas, lo más cerca a ${cm(q.cerca)} cm`); if (q.juntas > 14) M(`en la repetición la mano agarra la pelota (${q.gk}): ${q.juntas} imágenes`);
       if (q.antes < 0.05) M(`en la repetición la pelota va arrimada a la mano antes de pegarle (${q.gk}${q.saque ? ', saque' : ''}): a ${cm(q.antes)} cm`); } }
-  if (!VIEJA) { if (!r.entra) M('la repetición empieza sin su cortinilla de entrada'); if (!r.sale) M('al saltar la repetición no sale la cortinilla de salida');
+  if (!VIEJA) { if (r.tapada >= 180) M('la cortinilla de entrada no se quita: tapa la repetición más de 3 s'); if (!r.pronto) M(`al tocar con la palabra puesta no se vuelve al partido en el momento (${r.habia ? 'sigue tapado o en la repetición' : 'no había cortinilla: no vale como prueba'})`); if (!r.entra) M('la repetición empieza sin su cortinilla de entrada'); if (!r.sale) M('al saltar la repetición no sale la cortinilla de salida');
     if (!r.sigue || !r.acaba || r.ps < 10 || r.ps > 30) M(`la repetición no sale con su cortinilla en unas tres décimas: ${r.sigue ? '' : 'se corta de golpe; '}${r.acaba ? '' : 'no acaba; '}${r.ps} imágenes`); } }
 { const regla = await p.evaluate(() => window.__rp?.regla || ['sin medir']).catch(() => ['sin página']); console.log('qué tantos se repiten:', regla.length ? regla.join(' | ') : 'bien, los diez casos'); for (const x of regla) M('tantos muy buenos: ' + x); }
 // Y LAS FRANJAS DE LA CORTINILLA, DE GRANDE A PEQUEÑA (24 dic 2026; el autor: «no que todos los rectángulos aparezcan del mismo tamaño, que de grande vayan
-// a pequeños, esa animación»): eran simétricas —20, 13, 22, 13, 20— y parecían iguales. Se lee la franja tal como la pinta el navegador, en la ida y en la
-// vuelta: cinco colores o más, cada uno más estrecho que el que lleva delante, la mayor por delante según hacia dónde va; y, parada donde tapa, cubre las
-// cuatro esquinas de la pantalla (que con tanto cambio no deje ver el corte por una punta).
-{ const C = await p.evaluate(() => { const Ma = window.__game?.pelotaMatch; if (!Ma?.cortinilla) return null; const out = [];
-    for (const sale of [false, true]) { const a0 = Ma.audio; Ma.audio = null; Ma.cortinilla(sale); Ma.audio = a0; const W = Ma.wipe, el = W.el, i = el.querySelector('i'); clearTimeout(W.tope);
-      for (const a of el.getAnimations({ subtree: true })) a.finish();
-      const cs = getComputedStyle(i), g = cs.backgroundImage, dentro = g.slice(g.indexOf('(') + 1, g.lastIndexOf(')')), partes = []; let n = 0, t = '';
-      for (const ch of dentro) { if (ch === '(') n++; if (ch === ')') n--; if (ch === ',' && !n) { partes.push(t.trim()); t = ''; } else t += ch; } partes.push(t.trim());
-      const ang = partes.shift(), P = [];
-      for (const x of partes) { const m = x.match(/^(.*?)\s+([\d.]+)%(?:\s+([\d.]+)%)?$/); if (!m) continue; const c = m[1].trim(), op = !(c === 'transparent' || /,\s*0\)$/.test(c)); P.push({ c, op, x: +m[2] }); if (m[3] != null) P.push({ c, op, x: +m[3] }); }
-      const F = []; for (let k = 1; k < P.length; k++) if (P[k].c === P[k - 1].c && P[k].op && P[k].x > P[k - 1].x) F.push(+(P[k].x - P[k - 1].x).toFixed(3));
-      const fin = Math.max(0, ...P.filter(q => q.op).map(q => q.x));
-      // (las esquinas de la pantalla, en la franja: se deshace su inclinación alrededor de su centro)
-      const M = new DOMMatrix(cs.transform === 'none' ? '' : cs.transform).inverse(), r0 = el.getBoundingClientRect(), ox = r0.left + i.offsetLeft + i.offsetWidth / 2, oy = r0.top + i.offsetTop + i.offsetHeight / 2, fuera = [];
-      for (const [x, y] of [[0, 0], [innerWidth, 0], [0, innerHeight], [innerWidth, innerHeight]]) { const q = M.transformPoint(new DOMPoint(x - ox, y - oy)), fx = (q.x + i.offsetWidth / 2) / i.offsetWidth, fy = (q.y + i.offsetHeight / 2) / i.offsetHeight, pos = (/^270deg/.test(ang) ? 1 - fx : fx) * 100;
-        if (!(fy >= 0 && fy <= 1 && pos >= 0 && pos <= fin)) fuera.push(`${x},${y}`); }
-      out.push({ sale, ang, F, fuera }); clearTimeout(W.tope); el.remove(); Ma.wipe = null; }
+// a pequeños, esa animación»), y con mucho más movimiento (29 dic: «debe tener mucho más motion graphics»): cada franja es una pieza que entra detrás de la
+// anterior. Se miden puestas, en la ida y en la vuelta y en tres pantallas: cinco o más, cada una más estrecha que la de delante; que para cuando el juego
+// cambia de plano (CORT.tapa) tapen las cuatro esquinas, sin una rendija entre ellas; y que en la ida se lea la palabra, entera dentro de la pantalla.
+{ for (const [w, h] of [[844, 390], [390, 844], [1280, 720]]) { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(250);
+    const C = await p.evaluate(() => { const Ma = window.__game?.pelotaMatch; if (!Ma?.cortinilla) return null; const out = [];
+    for (const sale of [false, true]) { const a0 = Ma.audio; Ma.audio = null; Ma.cortinilla(sale); Ma.audio = a0; const W = Ma.wipe, el = W.el; clearTimeout(W.tope);
+      // (cómo está a los 0,36 s, cuando se cambia de plano)
+      const A = el.getAnimations({ subtree: true }); for (const a of A) { a.pause(); a.currentTime = 360; }
+      const L = [...el.querySelectorAll('.pw-f i')], q = (e) => { const f = e.parentElement, cf = getComputedStyle(f), M = new DOMMatrix(cf.transform), m = new DOMMatrix(getComputedStyle(e).transform), r0 = el.getBoundingClientRect(), z = r0.width / el.offsetWidth, ox = f.offsetLeft + f.offsetWidth / 2, oy = f.offsetTop + f.offsetHeight / 2;
+        const x0 = e.offsetLeft + m.e - f.offsetWidth / 2, x1 = x0 + e.offsetWidth, corte = (y) => { const Y = y / z - oy; return [x0, x1].map(x => (M.transformPoint(new DOMPoint(x, Y)).x + ox) * z).sort((a, b) => a - b); }; return corte; };
+      const K = L.map(q), huecos = []; for (const y of [0, innerHeight / 2, innerHeight]) { const S = K.map(c => c(y)).sort((a, b) => a[0] - b[0]); let x = 0; for (const [a, b] of S) { if (a > x + 1) break; x = Math.max(x, b); } if (x < innerWidth - 1) huecos.push(`${Math.round(x)},${Math.round(y)}`); }
+      const d = sale ? -1 : 1, F = K.map(c => c(innerHeight / 2)), borde = F.map(f => d > 0 ? f[0] : f[1]), an = F.map((f, k) => Math.round(k ? Math.abs(borde[k] - borde[k - 1]) : f[1] - f[0])), delante = d > 0 ? Math.max(...F.map(f => f[1])) === F[0][1] : Math.min(...F.map(f => f[0])) === F[0][0];
+      for (const a of A) a.currentTime = 900; const t = el.querySelector('.pw-t'), r = t?.getBoundingClientRect();
+      out.push({ sale, an, huecos, delante, palabra: t ? t.textContent : '', dentro: !t || (r.left >= 0 && r.right <= innerWidth && r.width > innerWidth * 0.3) }); el.remove(); Ma.wipe = null; }
     return out; }).catch(e => ({ error: String(e).slice(0, 160) }));
   if (!Array.isArray(C)) M('la cortinilla no se ha podido medir: ' + (C?.error || 'sin partido'));
-  else for (const c of C) { const cual = c.sale ? 'la de vuelta' : 'la de ida'; console.log(`cortinilla, ${cual}: ${c.ang}, franjas ${c.F.join(' · ')}`);
-    if (c.ang !== (c.sale ? '90deg' : '270deg')) M(`cortinilla, ${cual}: la franja mayor no va delante (${c.ang})`);
-    if (c.F.length < 5) M(`cortinilla, ${cual}: solo ${c.F.length} franjas`);
-    for (let k = 1; k < c.F.length; k++) if (!(c.F[k] < c.F[k - 1])) { M(`cortinilla, ${cual}: las franjas no van de grande a pequeña (${c.F.join(', ')})`); break; }
-    if (c.fuera.length) M(`cortinilla, ${cual}: tapando, deja ver la pantalla por la esquina ${c.fuera.join(' y ')}`); } }
+  else for (const c of C) { const cual = `${c.sale ? 'la de vuelta' : 'la de ida'}, ${w}×${h}`; console.log(`cortinilla, ${cual}: franjas ${c.an.join(' · ')} ${c.palabra}`);
+    if (!c.delante) M(`cortinilla, ${cual}: la franja mayor no va delante`);
+    if (c.an.length < 5) M(`cortinilla, ${cual}: solo ${c.an.length} franjas`);
+    for (let k = 1; k < 5; k++) if (!(c.an[k] < c.an[k - 1])) { M(`cortinilla, ${cual}: las franjas no van de grande a pequeña (${c.an.join(', ')})`); break; }
+    if (c.huecos.length) M(`cortinilla, ${cual}: al cambiar de plano aún deja ver la pantalla en ${c.huecos.join(' y ')}`);
+    if (!c.sale && (!/repetici|errepikapen/i.test(c.palabra) || !c.dentro)) M(`cortinilla, ${cual}: la palabra no se lee entera («${c.palabra}»)`); } } }
 await b.close(); console.log('mal', JSON.stringify(mal), 'errores', JSON.stringify(errores.slice(0, 6)), `${Math.round((Date.now() - t0) / 1000)} s`); process.exit(mal.length || errores.length ? 1 : 0);

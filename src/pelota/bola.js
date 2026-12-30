@@ -5,17 +5,23 @@
 const CUERO = '#efe5cd', CUERO_OSCURO = '#cdbd99', HILO = '#b0874f', SURCO = '#7f6646', TINTA = '#2a2420';
 // el color de la pelota para comprobar que se ve contra las paredes (fronton.js): el del cuero
 export const COLOR_BOLA = CUERO;
-// LA PELOTA, MÁS OSCURA EN LOS FRONTONES CLAROS (21 dic 2026, noche; el autor: «En los frontones como el de Urroz, que son muy blancos,
-// estaría bien que la pelota fuera un poco más oscura para poder visualizarla mejor»). A los frontones calcados de su foto no se les
-// oscurece la pared (fronton.js, legible: look.calibrado), y contra un blanco la pelota crema no se ve. En ellos es de cuero tostado:
-// comparado en pantalla con otros tres, es el que se ve en la pared blanca, en el suelo claro y en el frontis gris de Urroz (uno más oscuro se pierde ahí). La medida, la luminancia de la más clara de las dos paredes: desde CLARO.desde
-export const CLARO = { desde: 0.45, cuero: '#96602e' };
-/** ¿Con qué cuero se ve la pelota en este frontón? null, el crema de siempre; si no, el color del cuero tostado. look: los colores de la cancha */
-export function cueroPara(THREE, look = {}) {
-  const lum = (h) => { if (typeof h !== 'string' || h[0] !== '#') return 0; const c = new THREE.Color(h); return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; };
-  const piedra = look.stonePaleta?.length ? look.stonePaleta.reduce((a, h) => a + lum(h), 0) / look.stonePaleta.length : lum(look.stone);
-  return Math.max(lum(look.wall), look.stone ? piedra : lum(look.frontis)) >= CLARO.desde ? (globalThis.__cuero || CLARO.cuero) : null;
+// LA PELOTA, DEL CUERO QUE MEJOR SE VE EN CADA FRONTÓN (29 dic 2026; el autor: «También es importante el color de la pelota según el frontón en el que estamos jugando, para mejorar la
+// visualización»). Antes eran dos, el crema y un tostado para las paredes claras (21 dic: «En los frontones como el de Urroz, que son muy blancos, estaría bien que la pelota fuera un poco más
+// oscura»), y se miraba solo la pared: en el López, de pared malva y suelo negro, la tostada se perdía en el suelo; en Alloz, de suelo casi blanco, la crema no se veía. Ahora se mira contra todo lo
+// que tiene detrás en un tanto —el frontis, la pared izquierda y el suelo, más y menos iluminados— y se coge el cuero que, en el peor de los tres, más se distingue. El claro, el de siempre, si se
+// ve bien (BASTA), aunque otro se viera algo más. Lo vigila tools/frontones-enteros.mjs
+export const CUEROS = ['#f6f1e6', '#d8641c', '#b8431c', '#7a3018'], BASTA = 0.2;
+const lineal = (h) => [1, 3, 5].map(i => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+// (OKLab: la distancia entre dos colores tal como los distingue el ojo)
+const ojo = ([r, g, b]) => { const l = Math.cbrt(0.4122 * r + 0.5363 * g + 0.0514 * b), m = Math.cbrt(0.2119 * r + 0.6807 * g + 0.1074 * b), s = Math.cbrt(0.0883 * r + 0.2817 * g + 0.63 * b); return [0.2105 * l + 0.7936 * m - 0.0041 * s, 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s]; };
+/** Cuánto se distingue un cuero de lo que tiene detrás en ese frontón, en el peor sitio (OKLab: con 0,1 ya se ve; con 0,2, de sobra). look: los colores de la cancha; tipo: en la plaza libre no hay pared izquierda */
+export function seDistingue(cuero, look, tipo) {
+  const P = look.stonePaleta?.length ? look.stonePaleta : [look.stone || look.frontis], piedra = P.map(lineal).reduce((a, c) => a.map((v, i) => v + c[i] / P.length), [0, 0, 0]), b = ojo(lineal(cuero)); let peor = 9;
+  for (const c of [piedra, tipo === 'plaza' ? null : lineal(look.wall), lineal(look.floor)]) if (c) for (const luz of [0.75, 1, 1.3]) { const q = ojo(c.map(v => Math.min(1, v * luz))); peor = Math.min(peor, Math.hypot(b[0] - q[0], b[1] - q[1], b[2] - q[2])); }
+  return peor;
 }
+/** El cuero de la pelota en ese frontón */
+export function cueroPara(look, tipo) { const D = CUEROS.map(c => seDistingue(c, look, tipo)); return D[0] >= BASTA ? CUEROS[0] : CUEROS[D.indexOf(Math.max(...D))]; }
 
 // la costura sobre una esfera de radio 1: la curva del ocho (la de las pelotas de béisbol y de tenis), en t de 0 a 2π
 const B = 0.27, K = 2 * Math.sqrt(B * (1 - B));
@@ -58,7 +64,7 @@ export function texCuero(T) {
 
 /** La pelota en 3D, de radio R: { group, mat } (mat, el material del cuero, para el brillo cuando se puede golpear).
  *  M: la fábrica de materiales de quien la usa (la de la cancha guarda sus materiales para soltarlos al final) */
-export function bolaMalla(THREE, R, M = (o) => new THREE.MeshStandardMaterial(o), tono = null) {   // (tono: el cuero tostado de los frontones claros, cueroPara)
+export function bolaMalla(THREE, R, M = (o) => new THREE.MeshStandardMaterial(o), tono = null) {   // (tono: el cuero de ese frontón, cueroPara)
   const T = THREE, group = new T.Group();
   const tex = texCuero(T);
   // (el tono tiñe el cuero pintado: el color que hay que poner para que el crema salga de ese tono)

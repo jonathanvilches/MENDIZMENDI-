@@ -11,6 +11,7 @@ import { bolaSVG } from './bola.js';
 import { trazo } from '../ui/iconosTrazo.js';
 import { pzCabecera, pzFila, PZ_ICO } from '../ui/pausa.js';
 import { cssGuia } from './guia.js';
+import { rotuloFinal, cssRotulosTele } from './rotulosTele.js';
 import { encajaCara } from '../ui/caraAro.js';
 import { clave } from '../util/clave.js';
 import { enCss } from '../util/tele.js';
@@ -21,7 +22,7 @@ const CSS = `
 /* (en la salida de los pelotaris a la cancha, solo su rótulo: match.js saleEntrada) */
 /* (y también lo de dentro que se enciende con «visibility: visible» —el punto de quién saca, .pel-serve.on—: se veía solo, sin el marcador,
    en la vuelta de la chapa. El autor, 17 dic 2026, con su captura: «Aún vemos el punto en pantalla») */
-.pel-root.sale>*:not(.pel-call),.pel-root.sale>*:not(.pel-call) *{visibility:hidden!important}
+.pel-root.sale>*:not(.pel-call,.pel-fin),.pel-root.sale>*:not(.pel-call,.pel-fin) *{visibility:hidden!important}
 /* (el aviso del tanto sigue a la vista durante la repetición, su tiempo entero: la repetición empieza a los 1,15 s y antes
    lo escondía, por eso desaparecía tan deprisa) */
 .pel-root.repe :is(.pel-stick,.pel-btns,.pel-stickhint,.pel-tip,.pel-q,.pel-exit){visibility:hidden}
@@ -69,26 +70,6 @@ const CSS = `
 .pel-rep-b .pv{font:800 var(--fs-xs)/1 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;color:#fff;padding:4px 8px;border-radius:999px;background:rgba(157,140,255,.38);max-width:24ch;overflow:hidden;text-overflow:ellipsis}
 .pel-rep-b{max-width:calc(100vw - var(--edge,16px)*2);box-sizing:border-box}.pel-rep small{font:700 var(--fs-xs)/1.2 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#e8dcff;text-shadow:0 1px 3px #000;padding:3px 12px;border-radius:999px;background:rgba(7,2,15,.55)}
 @keyframes pel-repin{from{opacity:0;transform:translateX(-24px)}}@keyframes pel-rec{50%{opacity:.25}}
-/* la cortinilla de la repetición (23 dic 2026; match.js, cortinilla): una franja inclinada, a rayas con los colores del juego —dorado, rosa, magenta,
-   violeta y el azul del marcador; antes casi toda oscura: el autor, el mismo día, «más colorida, no tan oscura… de colores del juego»— y una pelota en
-   medio, que cruza la pantalla. Entra hasta tapar (.3 s) y se queda; con .fuera, sigue y sale por el otro lado. .sale: al revés, de derecha a izquierda.
-   LAS FRANJAS, DE GRANDE A PEQUEÑA (24 dic 2026; el autor: «no que todos los rectángulos aparezcan del mismo tamaño, que de grande vayan a pequeños,
-   esa animación»): eran simétricas —20, 13, 22, 13, 20— y parecían todas iguales. Ahora la que va delante es la mayor y cada una que la sigue es más
-   estrecha que la anterior —86, 19, 12, 7,5 y 5 centésimas del ancho de la pantalla—, y detrás, una cola de rayas cada vez más finas, de 3 a 0,7.
-   Tapando, se ve de un lado a otro: la magenta, media pantalla, y luego violeta, azul, rosa y oro, cada vez menos. --g es hacia dónde mira: la grande,
-   siempre delante. De pie o casi cuadrada la pantalla, menos inclinada: el pico de la esquina no cabe en la cola. Lo vigila prueba-repe */
-.pel-wipe{--d:1;--g:270deg;--sk:-14deg;position:absolute;inset:0;z-index:9;overflow:hidden;pointer-events:none}
-.pel-wipe.sale{--d:-1;--g:90deg}
-@media (max-aspect-ratio:4/3){.pel-wipe{--sk:-8deg}}@media (max-aspect-ratio:1/1){.pel-wipe{--sk:-5deg}}
-.pel-wipe i{position:absolute;top:-12%;bottom:-12%;left:-30%;width:160%;background:linear-gradient(var(--g),#e0147e 0% 53.75%,#8a2be2 53.75% 65.625%,#3f37e8 65.625% 73.125%,#ff2bd6 73.125% 77.812%,#ffd36a 77.812% 80.938%,#e0147e 80.938% 82.812%,#8a2be2 82.812% 84.312%,#3f37e8 84.312% 85.562%,#ff2bd6 85.562% 86.562%,#ffd36a 86.562% 87.375%,#8a2be2 87.375% 88%,#e0147e 88% 88.438%,transparent 88.438%);transform:skewX(var(--sk));animation:pel-wipe-e .3s cubic-bezier(.2,.7,.3,1) both;will-change:transform}
-.pel-wipe svg{position:absolute;inset:0;margin:auto;width:clamp(64px,22vh,132px);height:clamp(64px,22vh,132px);animation:pel-wipe-pe .3s cubic-bezier(.2,.7,.3,1) both;will-change:transform}
-.pel-wipe.fuera i{animation:pel-wipe-f .34s cubic-bezier(.7,0,.8,.4) both}
-.pel-wipe.fuera svg{animation:pel-wipe-pf .34s cubic-bezier(.7,0,.8,.4) both}
-@keyframes pel-wipe-e{from{transform:translateX(calc(var(--d) * -112%)) skewX(var(--sk))}}
-@keyframes pel-wipe-f{to{transform:translateX(calc(var(--d) * 112%)) skewX(var(--sk))}}
-@keyframes pel-wipe-pe{from{transform:translateX(calc(var(--d) * -110vw)) rotate(calc(var(--d) * -320deg))}}
-@keyframes pel-wipe-pf{to{transform:translateX(calc(var(--d) * 110vw)) rotate(calc(var(--d) * 320deg))}}
-@media (prefers-reduced-motion:reduce){.pel-wipe{display:none}}
 .pel-hl-que{font:800 var(--fs-sm)/1.2 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#fff;padding:5px 12px;border-radius:8px;background:rgba(7,2,15,.55);max-width:min(70vw,40ch);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pel-rep.hl .pel-rep-b{border-top-color:#ffd36a}.pel-rep.hl .pel-rep-b i{background:#ffd36a;box-shadow:0 0 8px #ffd36a}
 .pel-hlts{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 34px 16px;border-radius:10px;background:linear-gradient(180deg,rgba(28,8,52,.55),rgba(7,2,15,.55));box-shadow:0 18px 50px rgba(4,1,12,.45);pointer-events:none;text-align:center;animation:pel-hltsin 2.2s cubic-bezier(.2,1,.3,1) both}
@@ -201,8 +182,6 @@ const CSS = `
 .pel-racha[hidden]{display:none}
 .pel-call.c-azul .pel-racha{--rc:linear-gradient(100deg,#6b5bff,#3b2bc4)}.pel-call.c-rojo .pel-racha{--rc:linear-gradient(100deg,#ff2e88,#c01a6c)}
 @keyframes pelRacha{from{opacity:0;transform:translateY(8px) scale(.8)}}
-.pel-root.final .pel-call{background:var(--cta,linear-gradient(100deg,#d0189f,#6a2ff0));border-color:#ffc2ec;color:#fff;box-shadow:0 14px 40px rgba(0,0,0,.45);animation:pelFinal .6s cubic-bezier(.2,1.6,.4,1)}
-.pel-root.final .pel-call :is(.pel-kantari,p){color:#fff}
 @keyframes pelFinal{0%{transform:translateX(-50%) scale(.5)}100%{transform:translateX(-50%) scale(1)}}
 .pel-call h3{margin:0;font-family:var(--pel-display,'MZ Display','MZ Texto',sans-serif);font-size:var(--fs-hero);line-height:1;letter-spacing:0}
 /* (el título y debajo, separado y en segundo plano, quién: más pequeño, más fino y en lila; antes iba pegado al título,
@@ -565,8 +544,6 @@ html.tactil .pel-teclas,.con-mando .pel-teclas{display:none}
 .pel-call p{font:800 var(--fs-sm)/1.2 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#d9ccff}
 .pel-call .pel-kantari{font-style:italic}
 .pel-call.c-azul{--pc:#4b5bff}.pel-call.c-rojo{--pc:#ff2e88}
-.pel-root.final .pel-call{animation:none;background:none!important}
-.pel-root.final .pel-call::before{background:var(--cta,linear-gradient(100deg,#d0189f,#6a2ff0))}.pel-root.final .pel-call{--pc:#ffd36a}
 .pel-call .pel-racha{border-radius:2px;animation:none}
 .pel-call.on>.pel-racha{transform:skewX(-12deg)}.pel-call>.pel-racha{transform:skewX(-12deg) translateX(-22px)}
 /* EL MARCADOR PLANO QUE SE CONVIERTE EN «¡TANTO!» (18 de noviembre de 2026; el autor quiere la interfaz del partido con el
@@ -820,14 +797,6 @@ body.alto-contraste .ps-emo{background:#160736}
 .pel-root .pel-call{--sk:0deg;padding-left:34px}
 .pel-root .pel-call::before{background:rgba(10,4,26,.94);box-shadow:none}
 .pel-root .pel-call::after{left:0;width:10px;box-shadow:none}
-/* (EL FINAL, «¡TANTO Y PARTIDO!», LEGIBLE (20 de noviembre de 2026; el autor, con una captura del iPhone: «este rótulo no
-   me gusta y es muy dura la legibilidad»). Era rosa intenso con el texto de debajo en lila y la racha en una pastilla rosa:
-   todo del mismo tono. Ahora, la misma placa oscura que los demás avisos, con el filo y el título en oro, y debajo, en
-   blanco y en una línea, quién gana y el tanteo; sin la racha) */
-.pel-root.final .pel-call::before{background:rgba(10,4,26,.95);box-shadow:inset 0 0 0 1px rgba(255,211,106,.38),0 14px 34px rgba(0,0,0,.45)}
-.pel-root.final .pel-call h3{color:#ffd36a;text-shadow:0 3px 0 rgba(7,2,15,.7)}
-.pel-root.final .pel-call p{color:#fff;font-size:var(--fs-md);letter-spacing:.08em;white-space:nowrap}
-.pel-root.final .pel-call .pel-kantari{color:#ffe7a8}
 .pel-root .pel-rep-b{height:32px;gap:8px;padding:0 0 0 10px;border:0;border-radius:0;background:#e0147e;box-shadow:none}
 .pel-root .pel-rep-b i{background:#fff;box-shadow:none}
 .pel-root .pel-rep-b b{padding-right:12px;font-style:italic}
@@ -878,9 +847,6 @@ html:root body .pel-root .pel-call.d .pel-kantari{margin:0!important;font:italic
 .pel-root .pc-eq small{font:700 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.82);white-space:nowrap}
 .pel-root .pc-vs>i{display:grid;place-items:center;padding:0 10px;background:#0c051e;color:#ffd36a;font:italic 400 clamp(15px,4.2vh,19px)/1 var(--pel-display,'MZ Display','MZ Texto',sans-serif)}
 .pel-root .pel-call.d.c-azul{--pc:#3f37e8}.pel-root .pel-call.d.c-rojo{--pc:#e0147e}
-.pel-root.final .pel-call.d{--pc:#ffd36a;--pct:#1a0b33}
-html:root body:not(#sc#sc) .pel-root.final .pel-call.d h3{color:#1a0b33!important;text-shadow:none}
-.pel-root.final .pel-call.d p{color:#fff;letter-spacing:.08em;white-space:nowrap}
 .pel-root .pel-call.d .pel-racha{align-self:flex-start;transform:skewX(-12deg)!important}
 /* (la salida a la cancha: abajo a la izquierda, como el rótulo de la tele cuando salen los jugadores; los mandos aún no
    están) */
@@ -1027,8 +993,11 @@ body.alto-contraste .pel-root .pel-btn:where(:not(.on)){background:color-mix(in 
 .pr-aviso small{display:block;padding-left:7px;font:600 13px/1 var(--f-ui,'MZ Texto'),sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap}
 @media (min-width:1240px){.pr-aviso small{font-size:15px}}
 @media (prefers-reduced-motion:reduce){.pr-aviso{transition:none}}
-/* (con los textos grandes, mientras el botón dice cuándo llega el descanso, la pelota se queda en su dibujo: con el nombre —«Pesada»— llegaba a pisar el marcador) */
-body.textos-grandes .pel-root.avisa .pr-bnom{display:none}
+/* (en el móvil, y con los textos grandes, mientras el botón dice cuándo llega el descanso la pelota se queda en su dibujo: con el nombre —«Pesada»— llegaba a pisar
+   el marcador, que con la racha del rival es más ancho; y en los móviles pequeños, «Pedido» vuelve cuando se ha leído el aviso) */
+body.textos-grandes .pel-root.avisa .pr-bnom{display:none}@media (max-width:1000px){.pel-root.avisa .pr-bnom{display:none}}@media (max-width:740px) and (orientation:landscape){.pel-root.avisa .pr-ped{display:none}}
+/* (con el móvil de pie los botones van en columna, debajo del marcador: mientras se lee el aviso, sin el «a 7 tantos» que le quedaba debajo; y con el rótulo del tanto puesto, el botón se recoge a su dibujo) */
+@media (orientation:portrait){.pel-root.avisa .pel-mid{opacity:0}.pel-root.calling :is(.pr-ped,.pr-aviso){display:none}}
 .pr-bola.on .pr-bbtn .pr-fl{transform:rotate(180deg)}
 /* (UN POCO MÁS GRANDES Y CON COLOR —24 dic 2026, tarde; el autor: «El menú y el descanso y la adición de pelotas puede ser un poquito más grande y
    darle color. Todo en negro no queda muy bien»—: 6 px más altas que el marcador, lo que mide tu nombre con la barra del súper golpe debajo.
@@ -1070,7 +1039,7 @@ const BOLA = bolaSVG();
 const LLAMA = '<svg viewBox="4.75 2 14.5 14.5" aria-hidden="true"><path d="M12 2c1 3.5 4.5 5.5 4.5 10a4.5 4.5 0 0 1-9 0c0-2 1-3.5 2-4.5.2 1.6 1 2.6 2 3 0-3 .5-5.5.5-8.5z" fill="currentColor"/></svg>';   // (la pelota de verdad, en dibujo: pelota/bola.js)
 
 /** Mete en la página los estilos del partido (una vez). La pasaka (src/game/pasaka3d.js) usa la misma interfaz. */
-export function pelotaStyle() { if (!document.getElementById('pel-style')) { const st = document.createElement('style'); st.id = 'pel-style'; st.textContent = CSS + cssGuia; document.head.appendChild(st); } }
+export function pelotaStyle() { if (!document.getElementById('pel-style')) { const st = document.createElement('style'); st.id = 'pel-style'; st.textContent = CSS + cssGuia + cssRotulosTele; document.head.appendChild(st); } }
 // (la X de salir —la usa la pasaka—, el menú, el reloj y la pelota, los mismos dibujos que en el mando del móvil: ui/iconosTrazo.js)
 export const X_ICON = trazo('close');
 const PAUSA = trazo('menu');   // (tres rayas: es el menú del partido, no una pausa; el autor, 23 dic 2026: «prefiero que sea como una especie de menú»)
@@ -1280,6 +1249,16 @@ export class PelotaHud {
     c.style.top = ''; const m = this.$('.pel-top')?.getBoundingClientRect(), a = c.getBoundingClientRect(), R = this.root.getBoundingClientRect();
     if (m && m.width > 0 && a.right > m.left - 12 && a.left < m.right + 12 && a.top < m.bottom + 12) c.style.top = `${Math.round(enCss(m.bottom - R.top) + 12)}px`;
   }
+  /** El final del partido, a lo grande (rotulosTele.js, rotuloFinal): el título, quién gana y el tanteo. Mientras está, el marcador y los avisos se quitan. secs: lo que dura */
+  fin(o, secs = 5.4) {
+    this.quitaFin(true); this.$('.pel-call').classList.remove('on'); this.callT = 0;
+    this.finEl = rotuloFinal(o); this.root.appendChild(this.finEl); this.finT = secs; this.root.classList.add('con-fin');
+  }
+  /** Fuera el rótulo del final: con su salida o, si viene otra cosa detrás (el resultado, las mejores jugadas, otro partido), ya */
+  quitaFin(ya = false) {
+    const el = this.finEl; if (!el) return; this.finEl = null; this.finT = 0; this.root.classList.remove('con-fin');
+    if (ya) el.remove(); else { el.classList.add('fuera'); setTimeout(() => el.remove(), 420); }
+  }
   /** La ficha de encima de tu pelotari: x, y, en píxeles de la pantalla del partido (null la quita); col, tu color; solo, la punta sin el nombre */
   /** El ancho y el alto del marcador, en sus propias medidas, sin pedírselos al navegador en cada imagen —cada vez le obliga a recolocar la página—:
    *  solo cambian con la ventana (util/ventana.js). 25 dic 2026 */
@@ -1433,10 +1412,12 @@ export class PelotaHud {
     if (this.gT > 0 && (this.gT -= dt) <= 0) fuera(this._g);
     if (this.comT > 0) { this.comVisto += dt; if ((this.comT -= dt) <= 0) this._com?.classList.remove('on'); }
     if (this.comSig && (this.comT <= 0 || this.comVisto >= 2.4)) { const c = this.comSig; this.comSig = null; this.comT = 0; this.comenta(c); }
+    if (this.finT > 0 && (this.finT -= dt) <= 0) this.quitaFin();
     if (this.callT > 0 && (this.callT -= dt) <= 0) { this.$('.pel-call').classList.remove('on'); if (!(this.autorT > 0)) this.root.classList.remove('calling'); }
     if (this.autorT > 0 && (this.autorT -= dt) <= 0) { this.$('.pel-autor').classList.remove('on'); if (!(this.callT > 0)) this.root.classList.remove('calling'); }
     if (this.qT > 0 && (this.qT -= dt) <= 0) fuera(this.$('.pel-q'));
-    if (this.avisoT > 0 && (this.avisoT -= dt) <= 0) { this.$('.pr-aviso')?.classList.remove('on'); this.root.classList.remove('avisa'); }
+    // (el mensaje del descanso, contando solo lo que se ve: con el móvil de pie, el rótulo del tanto va primero y él sale en cuanto se quita; antes se le pasaba el tiempo tapado y no llegaba a leerse)
+    if (this.avisoT > 0 && !(innerHeight > innerWidth && this.root.classList.contains('calling')) && (this.avisoT -= dt) <= 0) { this.$('.pr-aviso')?.classList.remove('on'); this.root.classList.remove('avisa'); }
   }
   panel(html) {
     this.onPanel?.();   // (al salir un aviso encima, el joystick se suelta)

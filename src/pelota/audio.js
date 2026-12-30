@@ -45,8 +45,10 @@ export class PelotaAudio {
       // como se habla casi todo el partido, sonaban a menos de la mitad: el autor, 21 de noviembre de 2026, «no me gusta
       // cómo está en el juego ahora mismo»)
       this.golpes = this.ctx.createGain(); this.golpes.gain.value = 0.75 * k; this.golpes.connect(sal);
+      // (y la charanga, por el suyo: es música de fondo y se tiene que seguir oyendo debajo del comentarista —hinchada.js—)
+      this.fondo = this.ctx.createGain(); this.fondo.gain.value = 0.75 * k; this.fondo.connect(sal);
       this.alHablar = (e) => { if (!this.bus) return; const t = this.ctx.currentTime;
-        for (const [n, abajo] of [[this.bus, 0.34], [this.golpes, 0.6]]) { const g = n.gain; g.cancelScheduledValues(t); g.setTargetAtTime((e.detail ? abajo : 0.75) * k, t, e.detail ? 0.28 : 0.6); } };
+        for (const [n, abajo] of [[this.bus, 0.34], [this.golpes, 0.6], [this.fondo, 0.5]]) { const g = n.gain; g.cancelScheduledValues(t); g.setTargetAtTime((e.detail ? abajo : 0.75) * k, t, e.detail ? 0.28 : 0.6); } };
       addEventListener('herrizherri-voz', this.alHablar);
     }
     // (el público, desde el primer toque: murmura en la presentación y durante todo el partido)
@@ -189,6 +191,8 @@ export class PelotaAudio {
   // «¡tin!» flojos y casi no se oía
   /** La cortinilla de la repetición: un soplo corto, como el de la tele (match.js, cortinilla). */
   cortinilla() { const c = this.ensure(); if (!c) return; const t = c.currentTime + 0.01; this.noise(t, 0.36, 1500, 0.7, 0.045); this.noise(t + 0.03, 0.28, 380, 0.8, 0.05, 'lowpass'); }
+  /** El golpe grave con el que cae un rótulo grande (el final del partido y la palabra de la cortinilla): dentro de «en» segundos */
+  remate(en = 0.3, f = 1) { const c = this.ensure(); if (!c) return; const t = c.currentTime + en; this.tone(t, 0.42, 118, 0.2 * f, 'sine', 0.36); this.noise(t, 0.16, 420, 0.8, 0.07 * f, 'lowpass'); this.noise(Math.max(c.currentTime, t - 0.3), 0.34, 1700, 0.7, 0.035 * f); }
   moneda() {
     const c = this.ensure(); if (!c) return; const t = c.currentTime + 0.01;
     const tin = (u, g) => { this.tone(u, 0.2, 2350, g, 'sine', 0.985); this.tone(u, 0.14, 3720, g * 0.6, 'sine', 0.99); this.tone(u, 0.08, 5480, g * 0.35, 'sine'); this.noise(u, 0.025, 6000, 1.5, g * 0.9); };

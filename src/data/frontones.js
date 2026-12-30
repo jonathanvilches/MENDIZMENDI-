@@ -54,7 +54,7 @@ export const DESTACADOS = [
     // la chapa, negra y lisa; la valla de malla perforada; la grada gris oscura; y lo que solo tiene
     // él, en salas.js: los paneles negros, el pilar de hormigón, los palcos, las lamas, la malla del techo y sus focos)
     look: { calibrado: true, frontis: '#3f5a50', wall: '#738984', floor: '#7d6c5d', contra: '#7d6c5d', nubes: 1.3, parquet: false, line: '#e2c54a', mark: '#e2c54a', numeros: '#e2c54a', rayaFrontis: '#e2c54a', chapa: '#17181a', chapaMetal: false, marco: '#17181a', seat: '#77787c', seat2: '#77787c', stone: null,
-      numStyle: 'placa', rayasTxt: false, cuadrosCortos: 1.3, rayaK: 0.7, marcas: 0.35, rozaduras: 3.2,
+      numStyle: 'placa', rayasTxt: false, marcas: 0.35, rozaduras: 3.2,
       luz: { cielo: '#e9e2d6', suelo: '#6d6255', sol: '#fff1dc', hemi: 1.45, solK: 2.9 } },
     arq: 'pabellon', arqX: { techo: 'oscuro', derecha: 'bloques', claro: '#26282c', alto: '#4b5259', sobre: '#1c1d20', fondo: '#26282c', marcoLado: 'fino', marcoColor: '#e2c54a', acero: '#3d4147' },
     sala: {

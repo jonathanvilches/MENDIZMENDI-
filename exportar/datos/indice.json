@@ -663,7 +663,7 @@
  {
   "fuente": "src/data/frontonArq.js",
   "json": "frontonArq.json",
-  "kb": 33,
+  "kb": 32,
   "exporta": [
    "ARQ_LOOK",
    "ARQ_REF",
@@ -800,7 +800,7 @@
  {
   "fuente": "src/data/levels.js",
   "json": "levels.json",
-  "kb": 105,
+  "kb": 106,
   "exporta": [
    "LEVELS",
    "SEDES_EXTERIOR",
@@ -850,12 +850,13 @@
  {
   "fuente": "src/data/miFronton.js",
   "json": "miFronton.json",
-  "kb": 8,
+  "kb": 9,
   "exporta": [
    "GRUPOS",
    "PALETAS",
    "PARTES",
-   "RANGOS"
+   "RANGOS",
+   "VECINOS"
   ],
   "funciones": 1
  },
@@ -2602,7 +2603,7 @@
    "TRINQ_FINAL",
    "TRINQ_JUEGO"
   ],
-  "funciones": 42
+  "funciones": 43
  },
  {
   "fuente": "src/game/content.js",

@@ -2,7 +2,7 @@
 // ello. Se guarda en el perfil (profile().pelotari.fronton), con lo demás de cada uno. Sin pantalla: la suya es game/miFrontonPantalla.js; y la cancha la monta la misma pieza que todas
 // (game/fronton.js, realVenue). Nada de lo que se compra da ventaja jugando: se ve, trae gente y la gente deja taquilla.
 import { profile, saveProfile } from './profile.js';
-import { PARTES, PALETAS, RANGOS, premioDe } from '../data/miFronton.js';
+import { PARTES, PALETAS, RANGOS, VECINOS, premioDe } from '../data/miFronton.js';
 
 const parte = (id) => PARTES.find(p => p.id === id), entre = (v, a, b) => Math.max(a, Math.min(b, v)), tope = (p) => p.niveles.length - 1, TODO = PARTES.reduce((n, p) => n + tope(p), 0);
 const objeto = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
@@ -47,6 +47,24 @@ export function taquilla(F = miFronton()) {
 /** Cobra la taquilla de un partido jugado en casa. Devuelve lo cobrado */
 export function cobraTaquilla() { const P = profile(), t = taquilla().tx; P.coins = (P.coins ?? 12) + t; saveProfile(); return t; }
 
+// JUGAR BIEN DA DINERO PARA EL FRONTÓN (29 dic 2026; el autor: «si ganas muchos partidos también seguidos y vas subiendo poco a poco, vas generando dinero para construir el frontón que quieres y si
+// das buenos resultados, estás jugando bien, puede que los vecinos te den también algo de dinero para que puedas construir tu frontón… para que sea más diferente a otros juegos»). Un partido
+// ganado da 30 txanponak; cada victoria seguida, 5 más —hasta 30—; y en segunda y en primera, 10 y 20 más. Y el pueblo, que lo ve: cada victoria, y más si es de campeonato o encadenada, anima a los
+// vecinos, y cuando están ilusionados hacen una colecta, cada vez un poco mayor. Una derrota los enfría un poco; quitar, no quita nada.
+const POR_RACHA = 5, TOPE_RACHA = 30, POR_CATEGORIA = { aficionados: 0, segunda: 10, primera: 20 }, ILUSION = 6;
+/** Lo que da un partido: { tx (en total), racha: lo que va por las victorias seguidas, categoria: lo que va por tu categoría } */
+export function dineroPartido({ gana, racha = 0, cat = 'aficionados' }) {
+  const r = gana ? Math.min(TOPE_RACHA, POR_RACHA * Math.max(0, racha - 1)) : 0, c = gana ? POR_CATEGORIA[cat] || 0 : 0; return { tx: (gana ? 30 : 12) + r + c, racha: r, categoria: c };
+}
+/** Los vecinos, tras un partido: si les ha llegado la ilusión, su colecta ya cobrada, { tx, quien, dice (de data/miFronton.js, VECINOS) }; si no, null */
+export function colecta({ gana, racha = 0, cat = 'aficionados', campeonato = false }) {
+  const P = profile(), d = datos(), g = d.vecinos = { va: 0, veces: 0, total: 0, ...objeto(d.vecinos) };
+  g.va = Math.max(0, g.va + (gana ? 1 + (campeonato ? 1 : 0) + (racha >= 3 ? 1 : 0) : -1)); if (!gana || g.va < ILUSION) return null;
+  const V = VECINOS[g.veces % VECINOS.length], tx = 40 + 10 * Math.min(g.veces, 6) + 2 * (POR_CATEGORIA[cat] || 0); g.va = 0; g.veces++; g.total += tx; g.nueva = tx; P.coins = (P.coins ?? 12) + tx; saveProfile(); return { ...V, tx };
+}
+/** La última colecta que aún no se ha visto en la pantalla del frontón, { tx, quien, dice }, o null. Se cuenta una vez */
+export function colectaNueva() { const g = datos().vecinos; if (!g?.nueva) return null; const tx = g.nueva; g.nueva = 0; saveProfile(); return { ...VECINOS[(g.veces - 1) % VECINOS.length], tx }; }
+
 /** El premio de un campeonato ganado, para el frontón de tu pueblo: según lo que vale la txapela (T.vale; los que no lo dicen, como los grandes). Devuelve lo cobrado */
 export function cobraPremio(vale) { const P = profile(), tx = premioDe(vale); P.coins = (P.coins ?? 12) + tx; saveProfile(); return tx; }
 /** ¿Hay alguna obra que ya se pueda pagar? (el aviso del menú) */
@@ -61,7 +79,7 @@ export function fichaMiFronton(F = miFronton()) {
     frontis: muro, wall: muro, cap: ar || muro, stone: null, brick: false, chapa: ab, chapaMetal: u.abajo === 1, chapaArriba: !!ar, rayaArriba: !!ar, rayaIzq: ar || tinta, rayaFrontis: ar || tinta,
     floor: u.suelo === 3 ? hex('suelo') : ['#77736a', '#85837d', '#76746d'][u.suelo], brillo: u.suelo >= 2 && cerrado, contra: u.contra >= 2 ? hex('contra') : u.contra === 1 ? '#8c8983' : '#8a7755', ...(u.contra === 3 ? { parquet: true } : {}),
     line: tinta, mark: tinta, numeros: tinta, numStyle: 'propio', poste: u.numeros === 0 ? { remate: 'nada', alto: 0.9, saque: 1.2 } : u.numeros === 1 ? { alto: 1.35, saque: 1.6, ancho: 0.06, remate: 'num', num: 0.3 } : { alto: 1.5, saque: 1.8, ancho: 0.08, remate: 'disco', r: 0.15, num: 0.2, numColor: '#23262a', falta: { tipo: 'placa', lado: -1, alto: 0.2, tinta: '#23262a' } },
-    soloSaque: u.numeros < 2, desgaste: [1, 0.35, 0.15, 0.05][u.pared], desgasteIzq: [1, 0.35, 0.15, 0.05][u.pared], marcas: [1.3, 0.9, 0.8, 0.6][u.pared], nubes: [1.2, 0.6, 0.45, 0.3][u.suelo], grietas: u.suelo === 0 ? 1 : 0, tierra: u.contra === 0, sinChapa: u.abajo === 0, colchon: u.abajo === 2, colchonArriba: u.arriba === 2,
+    desgaste: [1, 0.35, 0.15, 0.05][u.pared], desgasteIzq: [1, 0.35, 0.15, 0.05][u.pared], marcas: [1.3, 0.9, 0.8, 0.6][u.pared], nubes: [1.2, 0.6, 0.45, 0.3][u.suelo], grietas: u.suelo === 0 ? 1 : 0, tierra: u.contra === 0, sinChapa: u.abajo === 0, colchon: u.abajo === 2, colchonArriba: u.arriba === 2,
     seat: hex('asiento'), seat2: hex('asiento'), roof: u.techo === 1 ? 'wood' : null,
   };
   const colores = PARTES.filter(p => p.color).map(p => F.color[p.id].slice(0, 3)).join('');

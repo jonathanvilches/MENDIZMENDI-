@@ -46,3 +46,15 @@ export const PALETAS = {
 export const premioDe = (vale = 2000) => 40 + Math.round(vale / 50) * 10;
 /** Los nombres del frontón entero, por lo hecho (de 0 a 1) */
 export const RANGOS = [{ de: 0, es: 'Frontón de aldea', eu: 'Auzoko pilotalekua' }, { de: 0.2, es: 'Frontón de pueblo', eu: 'Herriko pilotalekua' }, { de: 0.5, es: 'Frontón de ferias', eu: 'Ferietako pilotalekua' }, { de: 0.85, es: 'Frontón de campeonato', eu: 'Txapelketako pilotalekua' }];
+
+/** Los vecinos que ponen dinero cuando tu pelotari da alegrías (game/miFronton.js, colecta): por turno. quien, quién lo trae; dice, lo que te dicen al dártelo */
+export const VECINOS = [
+  { quien: { es: 'La cuadrilla de la plaza', eu: 'Plazako koadrila' }, dice: { es: 'Hacía años que no salíamos de casa por un partido. Toma, para el frontón.', eu: 'Urteak genituen partida batengatik etxetik irten gabe. Tori, frontoirako.' } },
+  { quien: { es: 'La panadera', eu: 'Okina' }, dice: { es: 'De cada hogaza de esta semana, un poco era para vosotros.', eu: 'Aste honetako ogi bakoitzetik, zati bat zuentzat zen.' } },
+  { quien: { es: 'La escuela de pelota', eu: 'Pilota eskola' }, dice: { es: 'Los críos han vendido talos en la feria. Quieren jugar donde juegas tú.', eu: 'Umeek taloak saldu dituzte azokan. Zuk jokatzen duzun lekuan jokatu nahi dute.' } },
+  { quien: { es: 'El bar del frontón', eu: 'Frontoiko taberna' }, dice: { es: 'El día que juegas no queda una silla libre. Esto también es tuyo.', eu: 'Zuk jokatzen duzunean ez da aulki bat libre geratzen. Hau ere zurea da.' } },
+  { quien: { es: 'Los jubilados', eu: 'Erretiratuak' }, dice: { es: 'Ahí jugábamos nosotros de mozos. Que quede bonito.', eu: 'Hor jokatzen genuen guk gaztetan. Polit gera dadila.' } },
+  { quien: { es: 'La sociedad', eu: 'Elkartea' }, dice: { es: 'Con la cena del sábado hemos juntado esto. Y sobró para el café.', eu: 'Larunbateko afariarekin hau bildu dugu. Eta kaferako ere bai.' } },
+  { quien: { es: 'Los ganaderos', eu: 'Abeltzainak' }, dice: { es: 'Este año, lo de la lana va para el frontón.', eu: 'Aurten, artilearena frontoirako da.' } },
+  { quien: { es: 'El coro del pueblo', eu: 'Herriko abesbatza' }, dice: { es: 'Hemos pasado la gorra al acabar el concierto.', eu: 'Kontzertua bukatzean txapela pasatu dugu.' } },
+];

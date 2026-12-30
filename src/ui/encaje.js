@@ -18,7 +18,7 @@ function partida(e) {
   }
   return false;
 }
-const conPuntos = (e) => e.scrollWidth > e.clientWidth + 1;
+const conPuntos = (e) => e.scrollWidth > e.clientWidth;   // (con un solo píxel de más ya salen los puntos)
 const texto = (e) => [...e.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim());
 
 // (lo que se crea escondido y se enseña después, sin añadir nada a la página: se ajusta cuando por fin tiene tamaño)

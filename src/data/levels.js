@@ -501,7 +501,7 @@ export const esSede = (id) => SEDES_PELOTA.includes(id);
 // (LOS PUEBLOS CON FRONTÓN —28 dic 2026—: en los campeonatos salían como sede y como pueblo de un rival los parques y montes del mapa —«Cubierto de Señorío de Bertiz», «de Bosque de
 // Orgi», «de Selva de Irati»—, donde no hay frontón ninguno. Irulegi es el monte de las ruinas, no un pueblo)
 export const hayFronton = (id) => { const l = LEVELS.find(x => x.id === id); return !!l && !l.special && !l.bosque && id !== 'irulegi'; };
-/** Los pueblos de un campeonato que se juega en def: los de su comarca y, hasta 8, los de al lado; en cada partido, un frontón distinto (torneo.js fueraDe). */
+/** Los pueblos de los rivales de un campeonato que se juega en def: los de su comarca y, hasta 8, los de al lado. */
 export function pueblosCampeonato(def) {
   const T = LEVELS.filter(l => l.id === def.id || hayFronton(l.id)), i0 = LEVELS.findIndex(l => l.id === def.id), lejos = (l) => Math.abs(LEVELS.indexOf(l) - i0), own = T.filter(l => l.comarca === def.comarca);
   const near = T.filter(l => l.comarca !== def.comarca && l.id !== 'pamplona').sort((a, b) => lejos(a) - lejos(b));
@@ -509,8 +509,7 @@ export function pueblosCampeonato(def) {
 }
 // (de esas, las que juegan al aire libre, en su frontón del pueblo: las que tienen entorno, un edificio detrás del frontis.
 // Lesaka, junto a su iglesia; Puente la Reina y Leitza, en la plaza de su ayuntamiento. Todos clásicos, con su grada. Las demás juegan en un frontón cerrado,
-// y Pamplona en el Labrit: un frontón suelto en el campo quedaba triste y obligaba a dibujar todo el horizonte. En los
-// torneos, aun en estas, desde las semifinales se juega a cubierto: torneo.js, sedeRonda)
+// y Pamplona en el Labrit: un frontón suelto en el campo quedaba triste y obligaba a dibujar todo el horizonte.)
 export const SEDES_EXTERIOR = ['lesaka', 'leitza', 'puente-la-reina'];
 export const esExterior = (id) => SEDES_EXTERIOR.includes(id);
 /** La sede de los Campeonatos para un pueblo: él mismo si lo es; si no, la de su comarca o, si no hay, Lesaka. */

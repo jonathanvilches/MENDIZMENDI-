@@ -25,9 +25,11 @@ try {
   if (J.n < 6) mal.push(`M1 · Jugar: solo hay ${J.n} bloques en el carrusel`);
   if (new Set(J.t.map(q => q.join('×'))).size !== 1) mal.push(`M1 · Jugar: los bloques no miden lo mismo: ${[...new Set(J.t.map(q => q.join('×')))].join(', ')}`);
   await estira('.pm-jugar .pm-t', 'Jugar');
-  if (J.sw > J.cw + 4) { await p.evaluate(() => document.querySelector('.pm-sig')?.click()); await p.waitForTimeout(1200);
-    const fin = await p.evaluate(() => { const pi = document.querySelector('.pm-pista'), u = pi.lastElementChild.getBoundingClientRect(), a = pi.getBoundingClientRect(); return u.right <= a.right + 2 && u.left >= a.left - 2; });
-    if (!fin) mal.push('M1 · Jugar: con la flecha no entra el último bloque'); }
+  // (la flecha, hasta el final: con cada toque pasa una pantalla de bloques, ninguno se queda sin verse entero, y el último entra)
+  if (J.sw > J.cw + 4) { const enteros = () => p.evaluate(() => { const pi = document.querySelector('.pm-pista'), a = pi.getBoundingClientRect(); return [...pi.children].map((t, k) => { const u = t.getBoundingClientRect(); return u.right <= a.right + 2 && u.left >= a.left - 2 ? k : -1; }).filter(k => k >= 0); });
+    const vistos = new Set(await enteros()), paginas = Math.ceil(J.sw / J.cw - 0.02) - 1; let toques = 0;
+    while (toques < 8 && await p.evaluate(() => { const b = document.querySelector('.pm-sig'); if (!b || b.hidden) return false; b.click(); return true; })) { toques++; await p.waitForTimeout(1200); for (const k of await enteros()) vistos.add(k); }
+    if (!vistos.has(J.n - 1)) mal.push('M1 · Jugar: con la flecha no entra el último bloque'); if (vistos.size < J.n) mal.push(`M1 · Jugar: con la flecha, ${J.n - vistos.size} bloques no se ven enteros nunca`); if (toques > paginas) mal.push(`M1 · Jugar: ${toques} toques de flecha para ${paginas + 1} páginas`); }
   // M2 y M3, Campeonatos
   await p.evaluate(() => document.querySelector('.pm-pant [data-tab=camps]').click()); await p.waitForTimeout(4500);
   await estira('.pm-camps .pm-c', 'Campeonatos');

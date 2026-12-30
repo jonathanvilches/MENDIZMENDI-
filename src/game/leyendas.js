@@ -87,11 +87,11 @@ const T = {
   es: { kicker: 'Las más grandes de la mano', titulo: 'Leyendas', atras: 'Volver', tx: 'Txanponak', cr: 'Cromos', icono: 'Icono', leyenda: 'Leyenda', corona: 'Triple Corona',
     sobre: 'Abrir sobre', regalo: 'Sobre de regalo', sorteo: 'Sorteo del día', manana: 'Sorteo: mañana', tuya: 'Es tuya', tuyaD: 'Elígela en «Elige tu pelotari»', comprar: 'Comprar', cambiar: 'Cambiar',
     seguro: '¿Seguro? Toca otra vez', faltan: (n) => `Te faltan ${n}`, nueva: '¡Nueva leyenda!', nuevoIcono: '¡Nuevo icono!', repe: (c) => `Repetida · +${c} cromos`, cromos: (c) => `+${c} cromos`,
-    txs: (n) => `+${n} txanponak`, seguir: 'Seguir', otro: 'Otro sobre', toca: 'Toca para abrir', ganar: 'Gana txanponak jugando: 30 por partido ganado, 12 por perdido', de: 'de' },
+    txs: (n) => `+${n} txanponak`, seguir: 'Seguir', otro: 'Otro sobre', toca: 'Toca para abrir', ganar: 'Gana txanponak jugando: 30 por partido ganado —y más si ganas seguido—, 12 por perdido', de: 'de' },
   eu: { kicker: 'Eskuz-pilotako handienak', titulo: 'Kondairak', atras: 'Itzuli', tx: 'Txanponak', cr: 'Kromoak', icono: 'Ikonoa', leyenda: 'Kondaira', corona: 'Koroa Hirukoitza',
     sobre: 'Gutunazala ireki', regalo: 'Opari-gutunazala', sorteo: 'Eguneko zozketa', manana: 'Zozketa: bihar', tuya: 'Zurea da', tuyaD: 'Aukeratu «Aukeratu zure pilotaria»-n', comprar: 'Erosi', cambiar: 'Aldatu',
     seguro: 'Ziur? Sakatu berriro', faltan: (n) => `${n} falta zaizkizu`, nueva: 'Kondaira berria!', nuevoIcono: 'Ikono berria!', repe: (c) => `Errepikatua · +${c} kromo`, cromos: (c) => `+${c} kromo`,
-    txs: (n) => `+${n} txanpon`, seguir: 'Jarraitu', otro: 'Beste bat', toca: 'Sakatu irekitzeko', ganar: 'Irabazi txanponak jokatuz: 30 partida irabazteagatik, 12 galtzeagatik', de: '' },
+    txs: (n) => `+${n} txanpon`, seguir: 'Jarraitu', otro: 'Beste bat', toca: 'Sakatu irekitzeko', ganar: 'Irabazi txanponak jokatuz: 30 partida irabazteagatik —eta gehiago jarraian irabaziz gero—, 12 galtzeagatik', de: '' },
 };
 export const MONEDA = '<i class="ly-mon" aria-hidden="true"></i>'; const CROMO = '<i class="ly-cro" aria-hidden="true"></i>';
 const CANDADO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';

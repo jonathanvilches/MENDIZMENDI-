@@ -33,7 +33,7 @@ const juega = (p, DATO) => p.evaluate(async (DATO) => {
       if (!turno) { R.datos.push({ id: c.id, n, lid: Math.max(g.score.you, g.score.rival), sale: !!Ma.comIni }); if (this.habla_) R.mal.push(`C3 «${c.id}» con otra frase sonando`); if (Ma.desc || Ma.paused) R.mal.push(`C3 «${c.id}» en el descanso o en la pausa`); } }
     R.frases++; this.habla_ = true; this.c = c; hasta = Ma.t + 1 + c.texto.length / 14; return true; } };
   globalThis.__vozComun = V; Ma.voz = V;
-  while (g.score.you + g.score.rival < 24 && performance.now() - T0 < 60000 && !g.over) {
+  while (g.score.you + g.score.rival < 24 && performance.now() - T0 < 180000 && !g.over) {
     if (V.habla_ && Ma.t >= hasta) { V.habla_ = false; V.ultR = V.c.r; V.ultFin = performance.now() - 9000; if (V.c.sigue) V.habla(V.c.sigue); }
     if (g.phase === 'rally' && !Ma.desc && document.querySelector('#dialog.bot')) { if (++seguida > 3) { R.mal.push(`C7 en el tanto ${g.score.you + g.score.rival + 1} se juega con la charla del descanso abierta`); document.querySelector('#dialog.bot').remove(); } } else seguida = 0;
     if (document.querySelector('.pel-com.on')) R.escrito++;

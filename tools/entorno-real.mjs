@@ -78,7 +78,7 @@ function tipoDe(r, g, b, rug = null, urbano = true) {
   // (el verde oscuro azulado de los pinos y del bosque en sombra también es arbolado: en Igal se tomaba por sombra)
   if (luz < 100 && g > r * 1.03 && g >= b * 0.96) return rug != null && rug < 6 ? 1 : 2;
   if ((g > r * 1.02 && g > b * 1.06) || (g > r && exg >= 0.035)) return luz < 98 && (rug == null || rug >= 9) ? 2 : 1;
-  if (b > r * 1.06 && b >= g * 0.98) return luz > 100 && b > r * 1.18 && b > g * 1.04 ? 5 : luz < 90 ? SOMBRA : 0;   // (azulado: oscuro, sombra; claro y muy azul, agua —una piscina, el río—)
+  if (b > r * 1.06 && b >= g * 0.98) return !urbano && luz > 100 && b > r * 1.18 && b > g * 1.04 ? 5 : luz < 90 ? SOMBRA : 0;   // (azulado: oscuro, sombra; claro y muy azul, agua: el río)
   // (lo gris y apagado es calle solo en el pueblo —el casco urbano, las calles y las carreteras del mapa del IGN—; fuera, es
   // monte seco: antes, en Igal, todo el matorral de alrededor salía pintado de calle)
   // (y si es liso, un campo —rastrojo, labrado—; rugoso, con matas, el yermo. De lejos, sin medirlo, por lo claro)
@@ -109,7 +109,43 @@ function rellena(cls, px) {
   for (let k = 0; k < px * px; k++) { if (cls[k] === SOMBRA) continue; const i = k % px; if ((i > 0 && cls[k - 1] === SOMBRA) || (i < px - 1 && cls[k + 1] === SOMBRA) || (k >= px && cls[k - px] === SOMBRA) || (k < px * px - px && cls[k + px] === SOMBRA)) cola[b++] = k; }
   while (a < b) { const k = cola[a++], i = k % px, c = cls[k];
     for (const q of [i > 0 ? k - 1 : -1, i < px - 1 ? k + 1 : -1, k - px, k + px]) if (q >= 0 && q < px * px && cls[q] === SOMBRA) { cls[q] = c; cola[b++] = q; } }
-  if (b === 0) cls.fill(0);
+  if (b === 0 && cls.every(c => c === SOMBRA)) cls.fill(0);
+}
+/** La distancia de cada punto, en puntos, al más cercano de los que no están en m (Uint8Array). Lo de fuera de la foto no cuenta */
+function distancia(m, px) {
+  const G = 1e12, g = new Float64Array(px * px), f = new Float64Array(px), v = new Int32Array(px), z = new Float64Array(px + 1);
+  const linea = (lee, pon) => { for (let q = 0; q < px; q++) f[q] = lee(q); let k = 0; v[0] = 0; z[0] = -G; z[1] = G;
+    for (let q = 1; q < px; q++) { let s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]); while (s <= z[k]) { k--; s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]); } k++; v[k] = q; z[k] = s; z[k + 1] = G; }
+    k = 0; for (let q = 0; q < px; q++) { while (z[k + 1] < q) k++; pon(q, (q - v[k]) ** 2 + f[v[k]]); } };
+  for (let k = 0; k < px * px; k++) g[k] = m[k] ? 1e9 : 0;
+  for (let i = 0; i < px; i++) linea(q => g[q * px + i], (q, d) => { g[q * px + i] = d; });
+  for (let j = 0; j < px; j++) linea(q => g[j * px + q], (q, d) => { g[j * px + q] = d; });
+  for (let k = 0; k < px * px; k++) g[k] = Math.sqrt(g[k]);
+  return g;
+}
+// (LO QUE ES Y LO QUE NO —el autor, 29 dic 2026—: una pieza de suelo cuenta si cabe en ella un círculo de este radio, y se queda con la
+// forma que ese círculo recorre por dentro: sin tiras —el canto de un muro, la sombra de un alero— y con los bordes redondos, no de foto.
+// Metros de radio, por clase: calle, hierba, arbolado, seco, tierra, agua y yermo; y MIN, los metros cuadrados que tiene que tener)
+const ANCHO = [0.6, 0.9, 0.8, 2, 2, 3, 2], MIN = [12, 14, 6, 90, 90, 160, 90];
+// (Y UN CAMPO NO ESTÁ EN MITAD DE LA CALLE —el autor, 29 dic 2026: «Corrige todas las cosas residuales del IGN»—: la piedra de la plaza
+// quemada por el sol, un toldo o un coche claro se tomaban por rastrojo, y un coche a la sombra, por agua. Lo seco, la tierra, el agua y el
+// yermo que tienen calle en más de este tanto de su borde, si no pasan de estos metros cuadrados, son calle)
+const CERCO = 0.55, CAMPO = 700;
+/** Las piezas que no llegan a su tamaño y los campos rodeados de calle: fuera */
+function piezas(cls, px, mpp) {
+  for (let v = 0; v < 2; v++) { manchas(cls, px, (c, P) => { if (c < SOMBRA && P.length * mpp * mpp < MIN[c]) for (const k of P) cls[k] = SOMBRA; }); rellena(cls, px);
+    manchas(cls, px, (c, P) => { if (c < 3 || c >= SOMBRA || P.length * mpp * mpp > CAMPO) return; let calle = 0, borde = 0;
+      for (const k of P) { const i = k % px; for (const q of [i > 0 ? k - 1 : -1, i < px - 1 ? k + 1 : -1, k - px, k + px]) if (q >= 0 && q < px * px && cls[q] !== c) { borde++; if (cls[q] === 0) calle++; } }
+      if (borde && calle / borde > CERCO) for (const k of P) cls[k] = 0; }); }
+}
+/** Deja en cada clase solo sus piezas de verdad, con sus bordes redondos; lo demás, de lo que tenga al lado */
+function limpia(cls, px, mpp) {
+  const sale = new Uint8Array(px * px).fill(SOMBRA), m = new Uint8Array(px * px);
+  for (let c = 0; c < SOMBRA; c++) { const r = ANCHO[c] / mpp; if (r < 1) { for (let k = 0; k < px * px; k++) if (cls[k] === c) sale[k] = c; continue; }
+    let hay = 0; for (let k = 0; k < px * px; k++) hay += m[k] = cls[k] === c ? 1 : 0; if (!hay) continue; if (hay === px * px) return;
+    const d = distancia(m, px); let dentro = 0; for (let k = 0; k < px * px; k++) { const n = d[k] > r; m[k] = n ? 0 : 1; dentro += n; } if (!dentro) continue;
+    const e = distancia(m, px); for (let k = 0; k < px * px; k++) if (e[k] <= r && cls[k] === c) sale[k] = c; }
+  cls.set(sale); rellena(cls, px); piezas(cls, px, mpp);
 }
 /** El mapa de clases de un anillo: buf, la foto (rgb); bajo, lo que es calle sí o sí (las casas y su acera); mpp, metros por punto */
 function clasifica(buf, px, bajo, mpp, urb = null) {
@@ -122,11 +158,9 @@ function clasifica(buf, px, bajo, mpp, urb = null) {
     const k = j * px + i; cls[k] = bajo[k] ? 0 : tipoDe(r / c, g / c, b / c, rug(i, j), urb ? !!urb[k] : true); }
   rellena(cls, px);
   for (const rad of mpp < 0.2 ? [2, 2] : mpp < 0.5 ? [1, 1, 1] : [1]) moda(cls, px, rad);
-  // (las motas: lo que no llega a unos metros cuadrados —un coche, la copa de un arbusto, un charco— se va)
-  const MIN = [5, 4, 2.5, 8, 6, 12, 8].map(a => a / (mpp * mpp));
-  manchas(cls, px, (c, P) => { if (c < SOMBRA && P.length < MIN[c]) for (const k of P) cls[k] = SOMBRA; });
-  rellena(cls, px);
+  limpia(cls, px, mpp); for (let v = 0; v < 2; v++) moda(cls, px, Math.max(1, Math.min(4, Math.round(0.4 / mpp))));
   for (let k = 0; k < px * px; k++) if (bajo[k]) cls[k] = 0;
+  piezas(cls, px, mpp);   // (otra vez: lo que las casas han dejado partido)
   return cls;
 }
 // (ruido de valor, en metros del mundo: el mismo dibujo en los tres anillos)
@@ -136,15 +170,16 @@ const ruido2 = (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = x - 
  *  calle tengan su tono, sin sombras ni coches), su grano, los surcos de los campos a lo largo de cada finca y la linde
  *  entre una cosa y otra. Devuelve los puntos rgb (Buffer) */
 function pintaSuelo(buf, cls, bajo, px, R, COL, cx, cz, lejos) {
-  const n = px * px, mpp = 2 * R / px, out = Buffer.alloc(n * 3), fac = new Float32Array(n).fill(1), W = px + 1;
-  // (el tono de cada sitio: la luz de la foto, media de su clase a unos metros alrededor, frente a la media de toda la clase)
-  const rad = Math.max(1, Math.round((lejos ? 9 : 5) / mpp)), sL = new Float64Array(W * W), sM = new Float64Array(W * W);
-  for (let c = 0; c < SOMBRA; c++) { let tot = 0, nt = 0;
-    for (let j = 0; j < px; j++) { let fl = 0, fm = 0; for (let i = 0; i < px; i++) { const k = j * px + i, m = cls[k] === c && !bajo[k] ? 1 : 0, l = m ? (buf[k * 3] + buf[k * 3 + 1] + buf[k * 3 + 2]) / 3 : 0; fl += l; fm += m; tot += l; nt += m; sL[(j + 1) * W + i + 1] = sL[j * W + i + 1] + fl; sM[(j + 1) * W + i + 1] = sM[j * W + i + 1] + fm; } }
-    if (!nt) continue; const media = tot / nt, amp = c === 0 ? 0.3 : 0.35, lo = c === 0 ? 0.88 : 0.9, hi = c === 0 ? 1.1 : 1.1;
-    for (let j = 0; j < px; j++) for (let i = 0; i < px; i++) { const k = j * px + i; if (cls[k] !== c) continue; const j0 = Math.max(0, j - rad), j1 = Math.min(px, j + rad + 1), i0 = Math.max(0, i - rad), i1 = Math.min(px, i + rad + 1);
-      const s = sL[j1 * W + i1] - sL[j0 * W + i1] - sL[j1 * W + i0] + sL[j0 * W + i0], m = sM[j1 * W + i1] - sM[j0 * W + i1] - sM[j1 * W + i0] + sM[j0 * W + i0];
-      fac[k] = m < 1 ? 1 : Math.max(lo, Math.min(hi, 1 + (s / m / media - 1) * amp)); } }   // (debajo de las casas, el tono de la calle de alrededor: que no se marquen sus plantas)
+  const n = px * px, mpp = 2 * R / px, out = Buffer.alloc(n * 3), fac = new Float32Array(n).fill(1);
+  // (el tono de cada finca y de cada prado: la luz de la foto, media de su clase a unos metros alrededor, frente a la media de toda la
+  // clase. Tres medias seguidas, que una sola deja cuadros. LA CALLE NO: su claro y su oscuro son las sombras y los tejados del día de la
+  // foto, y salían cuadros oscuros en el suelo de la plaza; la suya, un poco de ruido a lo grande, más abajo)
+  const rad = Math.max(1, Math.round((lejos ? 5 : 3) / mpp)), media3 = (A) => { const T = new Float64Array(n), S = new Float64Array(px + 1);
+    for (let v = 0; v < 3; v++) { for (const [paso, salto] of [[1, px], [px, 1]]) { for (let l = 0; l < px; l++) { const b = l * salto; for (let q = 0; q < px; q++) S[q + 1] = S[q] + A[b + q * paso]; for (let q = 0; q < px; q++) { const q0 = Math.max(0, q - rad), q1 = Math.min(px, q + rad + 1); T[b + q * paso] = (S[q1] - S[q0]) / (2 * rad + 1); } } A.set(T); } } return A; };
+  for (let c = 1; c < SOMBRA; c++) { let tot = 0, nt = 0; const L = new Float64Array(n), M = new Float64Array(n);
+    for (let k = 0; k < n; k++) if (cls[k] === c && !bajo[k]) { const l = (buf[k * 3] + buf[k * 3 + 1] + buf[k * 3 + 2]) / 3; L[k] = l; M[k] = 1; tot += l; nt++; }
+    if (!nt) continue; const media = tot / nt; media3(L); media3(M);
+    for (let k = 0; k < n; k++) if (cls[k] === c && M[k] > 1e-3) fac[k] = Math.max(0.9, Math.min(1.1, 1 + (L[k] / M[k] / media - 1) * 0.35)); }
   // (los surcos: en cada finca de cereal o de labrado, a lo largo de su lado largo)
   const ang = new Float32Array(n).fill(NaN);
   manchas(cls, px, (c, P) => { if ((c !== 3 && c !== 4) || P.length * mpp * mpp < 150) return; let sx = 0, sz = 0; for (const k of P) { sx += k % px; sz += (k - k % px) / px; } sx /= P.length; sz /= P.length;
@@ -153,10 +188,11 @@ function pintaSuelo(buf, cls, bajo, px, R, COL, cx, cz, lejos) {
   for (let j = 0; j < px; j++) for (let i = 0; i < px; i++) { const k = j * px + i, c = cls[k], x = cx - R + (i + 0.5) * mpp, z = cz + R - (j + 0.5) * mpp; let f = fac[k];
     const g1 = c === 2 ? 1.7 : 3.6, a1 = c === 2 ? 0.16 : c === 0 ? 0.035 : 0.07, a2 = lejos ? 0.02 : c === 0 ? 0.03 : 0.05;
     f *= 1 + ruido2(x / g1, z / g1) * a1 + ruido2(x / 0.45 + 31, z / 0.45) * a2;
-    if (c === 6) { const m = ruido2(x / 1.1 + 7, z / 1.1 - 3); if (m > 0.42) f *= 0.84 - (m - 0.42) * 0.25; }   // (el yermo, con sus matas)
+    if (c === 0) f *= 1 + ruido2((x * 0.8 + z * 0.6) / 13 + 5, (z * 0.8 - x * 0.6) / 13) * 0.045;   // (la calle, su claro y su oscuro a lo grande)
+    if (c === 6) { const u = x + ruido2(x / 2.3, z / 2.3 + 9) * 1.4, w = z + ruido2(x / 2.3 + 17, z / 2.3) * 1.4, m = ruido2((u * 0.8 + w * 0.6) / 1.3 + 7, (w * 0.8 - u * 0.6) / 1.3 - 3), t = Math.max(0, Math.min(1, (m - 0.25) / 0.4)); f *= 1 - 0.17 * t * t * (3 - 2 * t); }   // (el yermo, con sus matas: redondas y sin canto)
     if (!Number.isNaN(ang[k]) && !lejos) { const u = -x * Math.sin(ang[k]) + z * Math.cos(ang[k]); f *= 1 - (0.5 + 0.5 * Math.sin(u * 2.856)) * (c === 4 ? 0.1 : 0.055); }
     // (la linde: donde cambia lo que hay, una raya algo más oscura, como las de las parcelas)
-    if ((i >= lin && cls[k - lin] !== c) || (i < px - lin && cls[k + lin] !== c) || (j >= lin && cls[k - lin * px] !== c) || (j < px - lin && cls[k + lin * px] !== c)) f *= lejos ? 0.92 : 0.85;
+    if ((i >= lin && cls[k - lin] !== c) || (i < px - lin && cls[k + lin] !== c) || (j >= lin && cls[k - lin * px] !== c) || (j < px - lin && cls[k + lin * px] !== c)) f *= lejos ? 0.94 : 0.9;
     const col = COL[c]; for (let q = 0; q < 3; q++) out[k * 3 + q] = Math.max(0, Math.min(255, Math.round(col[q] * f))); }
   return out;
 }

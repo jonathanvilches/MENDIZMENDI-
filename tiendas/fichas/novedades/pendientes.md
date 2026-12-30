@@ -93,3 +93,12 @@ antes ya va dentro.
 - (publicación 248) Cuida las manos: si juegas mucho te duelen. Ponte más taco o descansa una jornada.
 - (publicación 248) En algunos frontones descubiertos, si ha llovido, quedan charcos: la pelota sale más rápida.
 - (publicación 248) El móvil como mando, más seguro: el código QR cambia cada vez y nadie más puede conectarse.
+- (publicación 249) Final de partido nuevo, a lo grande, y repeticiones con otra entrada.
+- (publicación 249) La pelota cambia de color según el frontón para que se vea siempre, y en el suelo solo están las líneas que hacen falta.
+- (publicación 249) La charanga suena de fondo durante todo el partido, y la grada anima sin tapar el juego. Las gradas ya no parpadean.
+- (publicación 249) Manomanista, Parejas, Cuatro y Medio y Trinquete, abiertos desde el primer día: sus puntos te suben a segunda y a primera, y abren los grandes torneos.
+- (publicación 249) Si encadenas victorias ganas más para tu frontón, y a veces los vecinos hacen una colecta para ayudarte.
+- (publicación 249) La pantalla de El Circuito, más clara: el torneo, las rondas y el botón de jugar, bien grandes.
+- (publicación 249) En los campeonatos se empieza en frontones viejos de pueblos pequeños y, ronda a ronda, se llega a los grandes.
+- (publicación 249) Frontón nuevo: el Adarraga de Logroño, donde se juega la Feria de San Mateo.
+- (publicación 249) Los alrededores de los frontones de pueblo, con el suelo limpio.

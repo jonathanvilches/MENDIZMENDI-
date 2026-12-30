@@ -4,8 +4,10 @@
 // tantos que haces. Todas empiezan en 3, la media de siempre, y suben poco a poco hasta 5: cada vez cuesta más subir.
 // Se guarda en el perfil (profile.pelotari); el partido lo pide con youStats y la ficha y las cartas lo enseñan.
 // Cada partido da también txanponak (profile.coins, los de siempre), para los sobres y las leyendas (game/leyendas.js):
-// 30 si ganas, 12 si pierdes y 4 por pelotear o un reto.
+// 30 si ganas —y más si ganas seguido o ya no eres aficionado, y a veces los vecinos ponen algo: miFronton.js, dineroPartido y colecta—, 12 si pierdes y 4 por
+// pelotear o un reto.
 import { profile, saveProfile } from './profile.js';
+import { dineroPartido, colecta } from './miFronton.js';
 
 export const CUALIDADES = ['fuerza', 'velocidad', 'agilidad', 'precision'];
 const BASE = 3, TOPE = 5, K = 600;   // (cada partido, casi una décima; con unos 20 partidos, cerca de 4,1; con 60, cerca de 4,9)
@@ -40,8 +42,9 @@ export const historial = () => datos().hist || [];
 const HIST = 30;
 
 /** Suma un partido acabado. r: { win, score: { you, rival } }; st: lo que se ha hecho en la cancha (game.stats);
- *  modo: 'match' o 'rally' (pelotear, que cuenta menos); con: contra quién y dónde, { r, f, k }, para el perfil. Devuelve lo ganado: { xp, antes, ahora, subidas, txanponak }. */
-export function sumaPartido(r, st = {}, modo = 'match', con = null) {
+ *  modo: 'match' o 'rally' (pelotear, que cuenta menos); con: contra quién y dónde, { r, f, k }, para el perfil; cat: tu categoría (circuito.js, que no se pide desde aquí: se pediría a sí mismo) y campeonato: si era de uno. Devuelve lo
+ *  ganado: { xp, antes, ahora, subidas, txanponak, dinero (de qué sale: miFronton.js, dineroPartido), racha, vecinos (su colecta, o null) }. */
+export function sumaPartido(r, st = {}, modo = 'match', con = null, { cat = 'aficionados', campeonato = false } = {}) {
   const d = datos(), antes = nivelDe(d.xp), q0 = tusCualidades();
   const yo = r?.score?.you || 0, golpes = st.hits?.you || 0, rally = modo === 'rally';
   const xp = rally ? Math.round(10 + Math.min(30, golpes)) : Math.round(30 + yo * 4 + (r?.win ? 40 : 0) + Math.min(20, (st.perfect || 0) * 2));
@@ -55,11 +58,12 @@ export function sumaPartido(r, st = {}, modo = 'match', con = null) {
   for (const c of CUALIDADES) d.pts[c] += gana[c] * k;
   d.xp += xp; if (!rally) { d.partidos++; if (r?.win) d.ganados++; d.racha = r?.win ? (d.racha || 0) + 1 : 0; d.rachaMax = Math.max(d.rachaMax || 0, d.racha);
     if (con) d.hist = [{ ...con, y: yo, v: r?.score?.rival || 0, g: r?.win ? 1 : 0, d: Date.now() }, ...(d.hist || [])].slice(0, HIST); }
-  const P = profile(), tx = rally ? 4 : r?.win ? 30 : 12; P.coins = (P.coins ?? 12) + tx;
+  const P = profile(), de = rally ? null : { gana: !!r?.win, racha: d.racha, cat, campeonato }, dinero = de && dineroPartido(de), tx = dinero?.tx ?? 4; P.coins = (P.coins ?? 12) + tx;
+  const pone = de && colecta(de);
   saveProfile();
   const q1 = tusCualidades(), subidas = {};
   for (const c of CUALIDADES) subidas[c] = Math.round((q1[c] - q0[c]) * 100) / 100;
-  return { xp, antes, ahora: nivelDe(d.xp), subidas, cualidades: q1, txanponak: tx };
+  return { xp, antes, ahora: nivelDe(d.xp), subidas, cualidades: q1, txanponak: tx, dinero, racha: d.racha || 0, vecinos: pone };
 }
 
 // EL ENTRENAMIENTO (6 dic 2026, noche; el autor: «También hay que entrenar para mejorar habilidades. Desarrolla esta función

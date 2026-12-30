@@ -50,7 +50,7 @@ export const MODELOS = {
   // amarillos; el sello del ayuntamiento encima de «FRONTON ERMINEA»; las paredes altas de bloques de hormigón, el techo de
   // tablas claras, los ventanales y los haces de sol que entran en diagonal; la luz de día)
   isaba: M('erminea', { calibrado: true, frontis: '#95928a', wall: '#466d25', marco: '#0d60f0', marcoIzq: '#b4dcf2', line: '#f2cf3a', mark: '#f2cf3a', numeros: '#f2cf3a', rayaFrontis: '#f2cf3a',
-    seat: '#1552c8', seat2: '#3f7de6', floor: '#5d6457', contra: '#5d6457', cap: '#0d60f0', chapa: '#1c1c1c', chapaMetal: false, marcas: 3, marcasClaras: true, numStyle: 'poste', rayaK: 0.65, brillo: true, nubes: 0.8,
+    seat: '#1552c8', seat2: '#3f7de6', floor: '#5d6457', contra: '#5d6457', cap: '#0d60f0', chapa: '#1c1c1c', chapaMetal: false, marcas: 3, marcasClaras: true, numStyle: 'poste', brillo: true, nubes: 0.8,
     // (medido en su foto con los postes de los cuadros: el sello, a 21,7 m del frontis, de 2,7 por 3 m; «FRONTON», de 25,1 a
     // 22,2 m, y «ERMINEA», de 21,1 a 18,3 m, con mayúsculas de 45 cm. La raya de su pared está a 9 m y la del juego a 8)
     letrero: { arriba: true, fuente: 'cuna', piezas: [{ dibujo: 'isaba', z: 21.66, y: 6.23, alto: 3.0, ancho: 2.71 }, { texto: 'FRONTON', z0: 25.14, z1: 22.16, y: 4.21, alto: 0.45 }, { texto: 'ERMINEA', z0: 21.14, z1: 18.27, y: 4.21, alto: 0.45 }] },
@@ -63,7 +63,7 @@ export const MODELOS = {
   // MOTZ en rojo; el emblema encima de «ZIORDIKO UDALA» con letra de remates; el suelo de losas de hormigón con sus juntas
   // oscuras, que hacen de rayas; la bóveda de yeso blanco)
   ziordia: M('iraneta', { calibrado: true, stone: '#8a7860', stonePaleta: ['#928674', '#857662', '#7a6c58', '#969186', '#a09585', '#7f7c75', '#8a7156', '#9a8a72', '#a39a8c'], stoneLlaga: '#7d705c', stoneTam: [0.32, 0.1, 0.4, 0.9], stoneFilo: '#2a2622', wall: '#0278e6', marco: '#013988', marcoIzq: '#e9e6df', rayaIzq: '#0278e6',
-    line: '#4f4943', mark: '#4f4943', numeros: '#c8322c', floor: '#6b655e', contra: '#6b655e', brillo: true, seat: '#0a4aa8', seat2: '#2a6ad0', stoneRelieve: 0.3, stoneJunta: 1.2, stoneSombra: 0.04, chapa: '#013988', chapaMetal: false, marcas: 1.2, numStyle: 'rojo', rayasTxt: { PASA: 'LUZE', FALTA: 'MOTZ' }, rayasLado: { PASA: 1, FALTA: -1 }, rayaK: 0.45, nubes: 0.6,
+    line: '#4f4943', mark: '#4f4943', numeros: '#c8322c', floor: '#6b655e', contra: '#6b655e', brillo: true, seat: '#0a4aa8', seat2: '#2a6ad0', stoneRelieve: 0.3, stoneJunta: 1.2, stoneSombra: 0.04, chapa: '#013988', chapaMetal: false, marcas: 1.2, numStyle: 'rojo', rayasTxt: { PASA: 'LUZE', FALTA: 'MOTZ' }, rayasLado: { PASA: 1, FALTA: -1 }, nubes: 0.6,
     // (medido en su foto: el emblema, a 17,4 m del frontis, de 1,7 por 1,7 m, encima del hueco entre las dos palabras;
     // «ZIORDIKO», de 22,6 a 18,2 m, y «UDALA», de 16,7 a 13,8 m, con mayúsculas de medio metro. Su raya está a 9,3 m)
     letrero: { arriba: true, fuente: 'romana', piezas: [{ dibujo: 'ziordia', z: 17.43, y: 5.86, alto: 1.69, ancho: 1.73 }, { texto: 'ZIORDIKO', z0: 22.61, z1: 18.19, y: 4.31, alto: 0.49 }, { texto: 'UDALA', z0: 16.66, z1: 13.76, y: 4.3, alto: 0.5 }] },
@@ -76,7 +76,7 @@ export const MODELOS = {
   // nombre en la pared; el suelo claro; la bóveda de madera laminada con el ventanal en arco; y el sol, que entra por las
   // rendijas en rayas largas sobre la pared izquierda y moteado por los árboles sobre el frontis y el suelo)
   iraneta: M('iraneta', { calibrado: true, frontis: '#86b03e', wall: '#6a962c', marco: '#6a962c', marcoIzq: '#6a962c', line: '#f2cf3a', mark: '#f2cf3a', rayaFrontis: '#f2cf3a', numeros: '#f2cf3a',
-    floor: '#5f5b50', contra: '#5f5b50', seat: '#3a5f2c', seat2: '#4a7436', chapa: '#161616', chapaMetal: false, marcas: 0.8, numStyle: 'poste-disco', rayaK: 0.6,
+    floor: '#5f5b50', contra: '#5f5b50', seat: '#3a5f2c', seat2: '#4a7436', chapa: '#161616', chapaMetal: false, marcas: 0.8, numStyle: 'poste-disco', 
     luz: { cielo: '#f3efe6', suelo: '#a49c8a', sol: '#fff3d8', hemi: 1.5, solK: 2.6, dir: [1.0, 0.7, 0.3] },
     sol: { color: '#fff1d2',
       pared: [{ tipo: 'bandas', desde: 0.9, hasta: 6.0, paso: 0.8, grueso: 0.42, suave: 0.16, k: 0.3 }, { tipo: 'rayas', alturas: [6.6], grueso: 0.16, suave: 0.03, k: 0.6 }],
@@ -97,7 +97,7 @@ export const MODELOS = {
   // su filo negro y la chapa de lo mismo; a la derecha y arriba, la pared amarilla con su zócalo verde oscuro; el suelo
   // de hormigón pulido claro con rayas negras finas; las cerchas rojas de acero en celosía)
   urroz: M('urroz', { calibrado: true, frontis: '#777077', wall: '#d6dbe2', marco: '#777077', marcoIzq: '#d6dbe2', rayaIzq: '#1e1e1e', rayaFrontis: '#1e1e1e', line: '#2a2a2a', mark: '#2a2a2a', numeros: '#1e1e1e',
-    seat: '#2f4f3a', seat2: '#48705a', floor: '#a9a69e', contra: '#a9a69e', chapa: '#6e676c', chapaMetal: false, cap: '#d6dbe2', numStyle: 'poste', numMedios: true, rayaK: 0.5, marcas: 1.4, marcasClaras: false, granito: 1, brillo: true, nubes: 0.5,
+    seat: '#2f4f3a', seat2: '#48705a', floor: '#a9a69e', contra: '#a9a69e', chapa: '#6e676c', chapaMetal: false, cap: '#d6dbe2', numStyle: 'poste', numMedios: true, marcas: 1.4, marcasClaras: false, granito: 1, brillo: true, nubes: 0.5,
     luz: { cielo: '#f1efe8', suelo: '#a09a8c', sol: '#fff6e4', hemi: 1.9, solK: 1.8 } },
   { x: { derecha: 'claro', claro: '#e7c25a', fondo: '#e7c25a', sobre: '#e7c25a', zocalo: '#2f4f3a' }, es: 'Urroz', eu: 'Urroz' }),
   // (Petilla de Aragón: todo azul, con el remate naranja arriba, los postes y la raya amarillos y el suelo de resina gris azulado)
@@ -105,7 +105,7 @@ export const MODELOS = {
   // medio cuadro; «Ayuntamiento de Petilla de Aragón» en blanco, con letra humanista, a la derecha del escudo; el suelo de
   // resina azul grisáceo oscuro, que brilla y refleja la pared)
   petilla: M('erminea', { calibrado: true, frontis: '#2390ee', wall: '#2390ee', marco: '#e8862e', marcoIzq: '#e8862e', rayaIzq: '#e8862e', line: '#e9e6dc', mark: '#f2b03a', numeros: '#f2b03a', rayaFrontis: '#e8862e',
-    seat: '#1a55a8', seat2: '#3d7fd0', floor: '#58708c', contra: '#58708c', chapa: '#1f6fc8', chapaMetal: false, cap: '#e8862e', numStyle: 'poste-disco', numMedios: true, rayaK: 0.6, marcas: 0.6, brillo: true, nubes: 0.7,
+    seat: '#1a55a8', seat2: '#3d7fd0', floor: '#58708c', contra: '#58708c', chapa: '#1f6fc8', chapaMetal: false, cap: '#e8862e', numStyle: 'poste-disco', numMedios: true, marcas: 0.6, brillo: true, nubes: 0.7,
     // (medido en su foto, que es de frente: el escudo con su corona, a 11,6 m del frontis, de 1,3 por 1,6 m, y debajo
     // «2020»; a su derecha las dos líneas, de 10,8 a 6,4 m, con mayúsculas de 36 cm. Su pared mide 7,1 m y la del juego 8)
     letrero: { fuente: 'humanistafuerte', color: '#ffffff', piezas: [{ dibujo: 'petilla', z: 11.64, y: 6.315, alto: 1.58, ancho: 1.3 }, { texto: '2020', z0: 12.1, z1: 11.21, y: 5.265, alto: 0.25 },

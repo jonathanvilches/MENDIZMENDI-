@@ -166,6 +166,22 @@ export const MITICOS = [
     sala: { tipo: 'betijai', marcador: 'tabla' },
     fuentes: ['https://es.wikipedia.org/wiki/Front%C3%B3n_Beti_Jai'],
   },
+  ...(PILOTA ? [{
+    // (29 dic 2026: la Feria de San Mateo se anunciaba en él y se jugaba en otro, porque no estaba. Por la foto de Pablovp de Commons: el frontis y la pared izquierda de un verde
+    // botella; la banda azul de encima, y la de abajo del frontis, con sus filetes amarillos; amarillas también las rayas y los postes, con el número en su aro; la cancha gris
+    // oscura y pulida; la bóveda de chapa con sus arcos de acero y los focos en dos filas; y a la derecha, la grada de hormigón con las butacas azul marino)
+    id: 'adarraga', nombre: 'Frontón Adarraga', lugar: 'Logroño', territorio: 'larioja', tipo: 'izquierda', cubierto: true, anio: 1964, aforo: 1900,
+    medidas: 'Corto, 35,68 × 11 m', historia: 'Se inauguró el 19 de septiembre de 1964, en las fiestas de San Mateo. Lleva el nombre del pelotari Javier Adarraga.',
+    escalon: 'mitico', cancha: 'fr-adarraga',
+    look: { juntas: false, frontis: '#1f6b4e', wall: '#217052', floor: '#424446', contra: '#6b6d6f', line: '#f0c419', mark: '#f0c419', numeros: '#f0c419', rayaIzq: '#f0c419', rayaFrontis: '#f0c419', chapa: '#1d4fb0', chapaMetal: false, marco: '#1f55c0', marcoIzq: '#1f55c0',
+      seat: '#26406e', seat2: '#1f3660', stone: null, brillo: true, marcas: 0.8, marcasClaras: true, numStyle: 'propio', poste: { alto: 1.4, saque: 1.4, ancho: 0.09, remate: 'aro', r: 0.17, trazo: 0.03, hueco: 0, num: 0.2, letra: 'palo' } },
+    arq: 'pabellon', arqX: { techo: 'arco', boveda: 'metal', cercha: '#9aa0a5', derecha: 'bloques', claro: '#c9c7c1', fondo: '#c9c7c1', alto: '#1f55c0', sobre: '#c9c7c1' },
+    sala: {
+      alto: 12.6, filas: 14, fondo: 0.82, subida: 0.45, marcador: 'led', luz: 0.12,
+      banda: { desde: 10, alto: 1.5, color: '#1f55c0', arriba: '#c9c7c1', rayas: [{ y: 0, h: 0.1, c: '#f0c419' }] },
+    },
+    fuentes: ['https://es.wikipedia.org/wiki/Front%C3%B3n_Adarraga', 'https://commons.wikimedia.org/wiki/File:Fronton_Adarraga.JPG'],
+  }] : []),
 ];
 // (EN HERRI PILOTA, CORREGIDOS UNO POR UNO CON SUS FOTOS POR DENTRO —28 dic 2026—: data/frontonReal.js. Por partes: solo cambia lo que dice)
 if (PILOTA) for (const m of MITICOS) { const R = MITICOS_REALES[m.id]; if (R) for (const k of ['look', 'arqX', 'sala']) m[k] = { ...m[k], ...R[k] }; }

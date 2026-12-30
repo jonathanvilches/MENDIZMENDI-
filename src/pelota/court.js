@@ -9,7 +9,7 @@ import { freeCanvasOnUpload } from '../util/freeCanvas.js';
 import { buildEntorno, entornoExtent } from './entorno.js';
 import { buildLugar, arbolSuelto } from './lugar.js';
 import { juntaQuietas, guardadas } from '../util/juntar.js';
-import { bolaMalla, cueroPara } from './bola.js';
+import { bolaMalla, cueroPara, CUEROS } from './bola.js';
 import { pintaPin45 } from './pin45.js';
 import { ponRelieve, relieveDeLienzo, marcasPelota, sombraEsquina, rozaduras } from './relieve.js';
 import { butacaGeo, pieGeo, cojinGeo } from './grada.js';
@@ -31,6 +31,11 @@ function srgb(THREE, tex) {
 }
 // escala de las texturas pintadas (opts.texScale): en los móviles se pintan a la mitad (cuatro veces menos memoria)
 let TEX_K = 1;
+/** Lo que se pinta calado y se repite —una red, una barandilla de barrotes, la forja—: su material. SIN RECORTE (alphaTest), nunca (29 dic 2026; el autor: «el graderío vibra… revisa que no
+    ocurra en otros frontones»): de lejos, los hilos y los huecos se mezclan en un gris que caía justo en el límite del recorte (los barrotes de los balcones: 0,375 de tinta y el corte en 0,4), y cada punto
+    salía o no según la imagen: centelleaba al moverse la cámara y, un poco más lejos, la barandilla desaparecía. Mezclado con lo de detrás se queda en un velo quieto.
+    Y SIN FILTRADO DE LADO (anisotropy 1): con él, un balcón visto de refilón seguía enseñando cada barrote cuando ya medía lo que un punto de la pantalla, y al moverse la cámara hacía aguas (Sangüesa). Lo vigila tools/caras-juntas.mjs */
+const calado = (T, M, map, mas = {}) => { map.anisotropy = 1; const m = M({ map, transparent: true, depthWrite: false, side: T.DoubleSide, ...mas }); m.userData.calado = true; return m; };
 export function canvasTex(THREE, w, h, draw, repeat) {
   const c = document.createElement('canvas'); c.width = Math.round(w * TEX_K); c.height = Math.round(h * TEX_K);
   const g = c.getContext('2d'); g.scale(TEX_K, TEX_K);
@@ -341,10 +346,10 @@ export class PelotaCourt {
     floorTex.minFilter = T.LinearMipmapLinearFilter;
     const floorMat = this.floorMat = M({ map: floorTex, roughness: this.mitico?.suelo?.brillo ? 0.55 : 0.92, metalness: this.mitico?.suelo?.brillo ? 0.08 : 0 });   // (el del Atano III, encerado: brilla algo)
     ponRelieve(T, floorMat, th.parquet ? 'madera' : 'hormigon', fw, fl, th.parquet ? 0.6 : 1);   // (los poros, el árido y el brillo que cambia)
-    // las rayas de los cuadros, falta y pasa, la de la contracancha y la del fondo, exactas a cualquier distancia
-    // (th.cuadrosCortos: los cuadros, rayas cortas de tantos metros desde la de la contracancha hacia dentro, como en el Navarra
-    // Arena; th.rayaK, el grueso de todas, si son más finas que las de siempre)
-    this.rayas = rayasNitidas(T, floorMat, { W, L, fw, fl, TRQ, line: th.line, mark: TRQ ? th.line : (th.rayaSaque || th.mark), cortos: th.cuadrosCortos || 0, k: th.rayaK || 1, lado: th.rayaLado || null, soloSaque: !!th.soloSaque, mas: th.rayasSuelo || [] });
+    // (LAS RAYAS DEL SUELO, SOLO LAS DEL REGLAMENTO Y SUAVES —29 dic 2026; el autor: «que no estén tan marcadas porque es muy difícil jugar y que solo estén marcadas las líneas del suelo que
+    // entren en el reglamento y que tengan sentido… según si es 4,5, manomanista. Y que no sean tan blancas»—: la falta y el pasa del saque, la del 4 y medio cuando se juega y la que separa la
+    // contracancha. Ni una en cada cuadro —el número ya está en la pared— ni la del fondo, que lo cierra el rebote. rayasNitidas, abajo)
+    this.rayas = rayasNitidas(T, floorMat, { W, L, fw, fl, TRQ, PLZ, line: th.line, suelo: th.floor });
     const floor = new T.Mesh(new T.PlaneGeometry(fw, fl), floorMat);
     floor.rotation.x = -Math.PI / 2; floor.position.set(-W / 2 + fw / 2, 0, fl / 2); floor.receiveShadow = true; floor.name = 'suelo'; g.add(floor);
     // zócalo bajo la cancha para que no flote en terrenos con pendiente. En los de la calle, un muro de piedra que llega
@@ -801,7 +806,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     for (const o of g.children.slice(nIzq0)) { if (PLZ) o.visible = false; else if (TRQ) o.position.x -= TRINQ.FONDO; }
     // la plaza libre: a la izquierda, plaza (losas del color de la contracancha) con la raya del lado, que es la que manda
     if (PLZ) {
-      const pt = canvasTex(T, 128, 1024, (c, w, h) => { c.fillStyle = th.contra; c.fillRect(0, 0, w, h); grain(c, w, h, 3000, 0.07); grain(c, w, h, 1200, 0.05, false); c.fillStyle = th.line; c.fillRect(w - 10, 0, 10, h); });
+      const pt = canvasTex(T, 128, 1024, (c, w, h) => { c.fillStyle = th.contra; c.fillRect(0, 0, w, h); grain(c, w, h, 3000, 0.07); grain(c, w, h, 1200, 0.05, false); });   // (sin raya propia: su límite lo pinta la cancha, con las demás)
       const pl = new T.Mesh(new T.PlaneGeometry(3.2, EXT), M({ map: pt, roughness: 0.93 })); pl.rotation.x = -Math.PI / 2; pl.position.set(-W / 2 - 1.6, 0.001, EXT / 2); pl.receiveShadow = true; pl.name = 'plaza-izquierda'; g.add(pl);
     }
 
@@ -975,18 +980,19 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     if (HALL) {
       const mTras = M({ color: '#2b2a31', roughness: 0.95 });
       const tras = new T.Mesh(new T.PlaneGeometry(W + CONTRA + 30, 10), mTras); tras.rotation.x = -Math.PI / 2; tras.position.set(CONTRA / 2, -0.02, EXT + 0.4 + 5); tras.name = 'suelo-tras-rebote'; g.add(tras);
-      const hT = TRQ ? (opts.arqX?.altoSala || TQ_H) : this.hallH, trasL = new T.Mesh(new T.BoxGeometry(0.6, hT, 10.6), mTras); trasL.position.set(-W / 2 - 0.3, hT / 2, EXT + 5.3); trasL.name = 'pared-tras-rebote'; g.add(trasL);
+      const hT = TRQ ? (opts.arqX?.altoSala || TQ_H) : this.hallH, trasL = new T.Mesh(new T.BoxGeometry(0.6, hT, 10.6), mTras); trasL.position.set(-W / 2 - 0.33, hT / 2, EXT + 5.72);   // (detrás del rebote y tres centímetros más adentro que la pared: en el mismo plano, parpadeaban)
+      trasL.name = 'pared-tras-rebote'; g.add(trasL);
     }
 
     // --- pelota, sombra, estela y ayudas
     const ball = this.ball = new T.Group();
     // (la pelota de verdad: cuero crema gastado, la costura en ocho y sus puntadas en relieve; pelota/bola.js)
-    // (en los frontones muy claros, de cuero tostado, con la estela a juego: bola.js, cueroPara)
-    { this.cuero = cueroPara(T, this.look); const B = bolaMalla(T, C.BALL_R, M, this.cuero); this.ballMat = B.mat; ball.add(B.group); }
+    // (del cuero que mejor se ve en este frontón, con la estela a juego: bola.js, cueroPara)
+    { this.cuero = cueroPara(this.look, TIPO); this.cueroClaro = this.cuero === CUEROS[0]; const B = bolaMalla(T, C.BALL_R, M, this.cuero); this.ballMat = B.mat; ball.add(B.group); }
     g.add(ball);
     const shadowMat = new T.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.32, depthWrite: false });
     this.shadow = new T.Mesh(new T.CircleGeometry(C.BALL_R * 1.1, 16), shadowMat); this.shadow.rotation.x = -Math.PI / 2; g.add(this.shadow);
-    const trailMat = new T.MeshBasicMaterial({ color: this.cuero || '#fff6d8', transparent: true, opacity: 0.35, depthWrite: false });
+    const trailMat = new T.MeshBasicMaterial({ color: this.cueroClaro ? '#fff6d8' : this.cuero, transparent: true, opacity: 0.35, depthWrite: false });
     const trailGeo = new T.SphereGeometry(C.BALL_R, 8, 6);
     this.trail = []; this.trailMat = trailMat; this.trailK = 0.5;
     for (let i = 0; i < 9; i++) { const m = new T.Mesh(trailGeo, trailMat); m.scale.setScalar(0.85 - i * 0.08); g.add(m); this.trail.push(m); }
@@ -1029,20 +1035,12 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     juntaQuietas(g, guardadas(this, g), new Set([this.chapaMat, this.ballMat, this.floodFace].filter(Boolean)));
     this.hideBall();
   }
-  /** El Cuatro y Medio: la raya del 4 y medio y la zona del saque entre la raya del 3 y la del 5; sin él, todo como
-   *  siempre. La raya, como en los frontones: pintada en el suelo, paralela al frontis, de la pared izquierda a la
-   *  contracancha, entre los números 4 y 5 de la pared, blanca y del ancho de las demás (15 cm). Y en la pared izquierda,
-   *  como en el campeonato, su cartel: la gota verde con el borde amarillo y el «4½», con la punta hacia donde la raya
-   *  llega a la pared (pin45.js). La raya no sube por la pared ni brilla: así no se pinta en ningún frontón. */
-  setCuatro(on) {
+  /** Las rayas de lo que se juega. En el Cuatro y Medio, la falta en el 3, el pasa en el 5 y la del 4 y medio; si no, la falta en el 4 y el pasa en el 7, y la del 4 y medio no está: se quita y
+   *  se pone, como en los frontones. limite: la de un reto (el de dejadas, la del 2). Y en la pared izquierda, en el Cuatro y Medio, su cartel: la gota verde con el borde amarillo y el «4½»,
+   *  con la punta hacia donde la raya llega a la pared (pin45.js). La raya no sube por la pared ni brilla: así no se pinta en ningún frontón. */
+  setCuatro(on, limite = null) {
     const T = this.THREE, C = COURT;
-    if (on && !this.cuatroMark) {
-      // (la raya, con las demás en el sombreador del suelo, igual de nítida; si no lo hay, una tira encima del suelo)
-      const mat = new T.MeshStandardMaterial({ color: this.look.line, roughness: 0.92, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
-      const m = this.cuatroMark = new T.Mesh(new T.PlaneGeometry(C.W, 0.15), mat); m.name = 'cuatro-y-medio';
-      m.rotation.x = -Math.PI / 2; m.position.set(0, 0.012, CUATRO.LIMITE); m.receiveShadow = true;
-      if (this.rayas) m.userData.soloForma = true;
-      this.group.add(m); this.materials?.push(mat);
+    if (on && !this.cuatroPin) {
       // (el cartel: del ancho de los números de los cuadros y por debajo de ellos, con la punta a 70 cm del suelo; la
       // pintura, algo viva, para que el amarillo se lea de lejos)
       const PW = 0.6, PH = PW * 384 / 224, PUNTA = 0.7, tex = canvasTex(T, 224, 384, (c, w, h) => pintaPin45(c, w, h, 1.3));
@@ -1051,10 +1049,10 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
       pin.rotation.y = Math.PI / 2; pin.position.set(-C.W / 2 + 0.016, PUNTA - PH * 14 / 192 + PH / 2, CUATRO.LIMITE); pin.receiveShadow = true;
       this.group.add(pin); this.materials?.push(pm);
     }
-    if (this.cuatroMark) { this.cuatroPin.visible = !!on; this.cuatroMark.visible = !!on && !this.rayas; }
-    if (this.rayas) this.rayas.uCuatro.value = on ? 1 : 0;
+    if (this.cuatroPin) this.cuatroPin.visible = !!on;
     // (la zona del saque que se ilumina al sacar: entre el 3 y el 5 en el Cuatro y Medio; entre el 4 y el 7, si no)
     const trq = this.tipo === 'trinquete', z0 = on ? CUATRO.FALTA : trq ? TRINQ.SAQUE : C.FALTA, z1 = on ? CUATRO.PASA : trq ? C.L : C.PASA;   // (en el trinquete, del 17,5 al fondo)
+    const R = this.rayas; R.uFalta.value = z0; R.uPasa.value = trq ? -9 : z1; R.uLimite.value = on ? CUATRO.LIMITE : limite ?? -9;
     if (this.serveZone) { this.serveZone.scale.y = (z1 - z0) / (C.PASA - C.FALTA); this.serveZone.position.z = (z0 + z1) / 2; }
     // (y los nombres FALTA y PASA de la pared, encima de las rayas que valen)
     const rf = this.group.getObjectByName('raya-falta'), rp = this.group.getObjectByName('raya-pasa');
@@ -1180,7 +1178,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     const winM = new T.MeshBasicMaterial({ color: '#d9ecf6' });
     for (let z = 2.5; z < zf; z += 4.2) { const wn = new T.Mesh(new T.PlaneGeometry(1.1, 1.0), winM); wn.position.set(xa + 0.02, 11.6, z); wn.rotation.y = Math.PI / 2; g.add(wn); box(0.08, 1.2, 1.3, white, xa + 0.04, 11.6, z); }
     // el frontis con su raya blanca alrededor (arriba y a la derecha) y la franja clara de abajo
-    { const XF = this.frontisX ?? W / 2; box(XF + W / 2 + 0.2, 0.14, 0.06, white, (XF - W / 2 - 0.2) / 2, C.FRONT_TOP, 0.04); box(0.14, C.FRONT_TOP, 0.06, white, XF - 0.07, C.FRONT_TOP / 2, 0.04); }   // (a 11 m de la pared izquierda)
+    { const XF = this.frontisX ?? W / 2; box(XF + W / 2 + 0.2, 0.14, 0.06, white, (XF - W / 2 - 0.2) / 2, C.FRONT_TOP, 0.04); box(0.14, C.FRONT_TOP, 0.06, white, XF - 0.07, C.FRONT_TOP / 2, 0.055); }   // (a 11 m de la pared izquierda; por delante de la chapa de abajo y de su raya: en el mismo plano, parpadeaba)
     // --- techo: a la izquierda, liso y claro sobre la cancha; a la derecha, el gran lucernario con la fila de focos
     const xs = W / 2 + 0.6;
     const ceil = new T.Mesh(new T.PlaneGeometry(xs - xa, zb - za), M({ color: '#d9cdb3', roughness: 0.95 })); ceil.rotation.x = Math.PI / 2; ceil.position.set((xa + xs) / 2, HW - 0.2, (za + zb) / 2); g.add(ceil);
@@ -1394,7 +1392,8 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     // murete azul, de lo que mide el rebote: encima, la grada)
     // (y la grada ocupa todo el ancho del pabellón, como en la foto del fondo del Atano III)
     const GF = MIT?.gradaFondo;
-    if (!TQ && !GF) box(xr - (W / 2 + 0.3), H, 0.6, fondoM, (xr + W / 2 + 0.3) / 2, H / 2, zb);
+    // (pegada al canto del rebote, que acaba en W / 2: empezaba 30 cm más allá y por esa rendija se veía el cielo, de arriba abajo)
+    if (!TQ && !GF) box(xr - W / 2, H, 0.6, fondoM, (xr + W / 2) / 2, H / 2, zb);
     if (!TQ && GF) { const rb = MIT.rebote?.alto || GF.desde, cr = MIT.rebote?.cristal;   // (de cristal, si el rebote lo es)
       box(xr - (W / 2 - 0.3), rb, 0.4, cr ? M({ color: '#d6ebf4', roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.16, depthWrite: false }) : M({ color: MIT.rebote?.color || FONDO, roughness: 0.9 }), (xr + W / 2 - 0.3) / 2, rb / 2, EXT + 0.2); }
     // la pared derecha, detrás de la grada: de tablas de pino barnizado con ventanales arriba (el pabellón, Irañeta,
@@ -1577,7 +1576,8 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
       const cantos = [], peld = [], tubos = [];
       for (let i = 0; i < FILAS; i++) cantos.push({ w: 0.06, h: 0.025, d: len, x: xs + i * RD + 0.03, y: alto(i) + 0.0125, z: (z0 + z1) / 2 });
       for (const zp of [z0 + len / 3, z0 + 2 * len / 3]) {
-        for (let i = 0; i < FILAS; i++) { const y0 = i ? alto(i - 1) : 0, y1 = alto(i); peld.push({ w: RD / 2, h: (y0 + y1) / 2, d: 1.0, x: xs + i * RD + RD / 4, y: (y0 + y1) / 4, z: zp }); }
+        // (el peldaño, delante de su escalón, sobre el de abajo: estaba metido dentro, con la cara de delante en su mismo plano, y las dos parpadeaban. 29 dic 2026; tools/caras-juntas.mjs)
+        for (let i = 1; i < FILAS; i++) { const h = (alto(i) - alto(i - 1)) / 2; peld.push({ w: RD / 2, h, d: 1.0, x: xs + (i - 0.25) * RD, y: alto(i - 1) + h / 2, z: zp }); }
         const yA = alto(0) + 0.95, yB = alto(FILAS - 1) + 0.95, xA = xs + 0.2, xB = xs + (FILAS - 1) * RD + 0.4;
         tubos.push({ w: Math.hypot(xB - xA, yB - yA), h: 0.045, d: 0.045, x: (xA + xB) / 2, y: (yA + yB) / 2, z: zp, rz: Math.atan2(yB - yA, xB - xA) });
         for (let i = 0; i < FILAS; i += 2) { const x = xA + (xB - xA) * i / (FILAS - 1), y = alto(i); tubos.push({ w: 0.04, h: 0.95, d: 0.04, x, y: y + 0.475, z: zp }); }
@@ -1712,7 +1712,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     // (la red, fina, de delante del frente a los 8,5 m del rebote; con el rebote de cristal, que ya llega, no: G.sinRed)
     if (!G.sinRed) { const red = canvasTex(T, 128, 128, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = 'rgba(30,32,36,.55)'; c.lineWidth = 2; for (let i = 0; i <= w; i += 16) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, h); c.stroke(); c.beginPath(); c.moveTo(0, i); c.lineTo(w, i); c.stroke(); } });
     red.wrapS = red.wrapT = T.RepeatWrapping; red.repeat.set(wx / 0.6, (COURT.REBOTE_H - y0) / 0.6);
-    const rm = new T.Mesh(new T.PlaneGeometry(wx, COURT.REBOTE_H - y0), M({ map: red, transparent: true, alphaTest: 0.2, side: T.DoubleSide, depthWrite: false })); rm.position.set(xm, (y0 + COURT.REBOTE_H) / 2, EXT + 0.05); rm.name = 'red-fondo'; g.add(rm); }
+    const rm = new T.Mesh(new T.PlaneGeometry(wx, COURT.REBOTE_H - y0), calado(T, M, red)); rm.position.set(xm, (y0 + COURT.REBOTE_H) / 2, EXT + 0.05); rm.name = 'red-fondo'; g.add(rm); }
     // los escalones, las butacas y el público, mirando al frontis
     const sp = this.spotsFondo = [], seats = [];
     for (let i = 0; i < G.filas; i++) { const top = y0 + 0.4 + i * G.subida, z = z0 + 0.3 + i * G.fondo; box(wx, top - y0 + 0.3, G.fondo, gris, xm, (top + y0 - 0.3) / 2, z + G.fondo / 2);
@@ -1870,7 +1870,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     // (en la pared izquierda, el escudo y el nombre, en su centro, como el letrero de los demás; la pantalla, donde está)
     if (Rt.en === 'izq') { m.position.set(-W / 2 + 0.016, Rt.y, zc != null && tipo !== 'pantalla' ? zc + (Rt.dz || 0) : Rt.z); m.rotation.y = Math.PI / 2; }
     else if (Rt.en === 'frontis') { m.position.set(Rt.x, Rt.y, 0.02); }   // (sobre el frontis: lo de su chapa de abajo)
-    else { m.position.set(Rt.x, Rt.y, za + 0.34); }
+    else { m.position.set(Rt.x, Rt.y, za + 0.36); }   // (dos centímetros por delante del marco: en su mismo plano, parpadeaba)
     m.name = 'rotulo'; m.renderOrder = 2; this.group.add(m);
   }
   // ---------- el Beti Jai ----------
@@ -1909,7 +1909,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
       for (let x = 8; x < w; x += 16) { c.beginPath(); c.moveTo(x, 3); c.lineTo(x, h * 0.62); c.stroke(); }
       for (let x = 0; x < w; x += 32) { c.beginPath(); c.arc(x + 8, h * 0.81, 6, 0, Math.PI * 2); c.arc(x + 24, h * 0.81, 6, 0, Math.PI * 2); c.stroke(); } });
     forja.wrapS = T.RepeatWrapping; forja.repeat.set(1 / 4, 1);   // (un dibujo cada 4 m)
-    const forjaM = M({ map: forja, transparent: true, alphaTest: 0.4, side: T.DoubleSide, roughness: 0.6 });
+    const forjaM = calado(T, M, forja, { roughness: 0.6 });
     // abajo: el murete junto a la contracancha y cuatro escalones con sus bancos
     pared(0, 0, 1.2, blanco);
     const spots = this.standSpots = [], banco = M({ color: '#8a5a34', roughness: 0.7, side: T.DoubleSide }), ASI = 0.28;
@@ -2059,7 +2059,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
       for (const [xw, s] of [[XL - 0.02, -1], [W / 2 + 0.02, 1]]) { box(0.3, H - HW + 0.3, EXT + 1.2, mb, xw + s * 0.15, HW + (H - HW + 0.3) / 2 - 0.02, EXT / 2).name = 'pared-alta'; if (E) box(0.3, COURT.FRONT_H - HW, E, ve, xw + s * 0.14, HW + (COURT.FRONT_H - HW) / 2, E / 2).name = 'pared-alta'; } }
     if (!MOD && !A.sinBalcon) { const BL = TQ_BALCON, y0 = HW, altoC = BZ ? '#1e2127' : A.alto || A.claro || '#ebe6d9', alto = M({ color: altoC, roughness: 0.92, emissive: altoC, emissiveIntensity: BZ ? 0.08 : 0.28 }), mad = BZ ? M({ color: '#c8322c', roughness: 0.5 }) : M({ color: '#a8744a', roughness: 0.7 }), banco = BZ ? M({ color: '#2f4f9e', roughness: 0.7 }) : mad;
       const bal = canvasTex(T, 1024, 64, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#9c6a42'; for (let x = 4; x < w; x += 16) c.fillRect(x, 0, 6, h); c.fillRect(0, h - 8, w, 8); }, [EXT / 2.5, 1]);
-      const balM = BZ ? M({ color: '#d2e6f2', transparent: true, opacity: 0.2, roughness: 0.08, metalness: 0.2, depthWrite: false, side: T.DoubleSide }) : M({ map: bal, transparent: true, alphaTest: 0.4, side: T.DoubleSide, roughness: 0.75 });
+      const balM = BZ ? M({ color: '#d2e6f2', transparent: true, opacity: 0.2, roughness: 0.08, metalness: 0.2, depthWrite: false, side: T.DoubleSide }) : calado(T, M, bal, { roughness: 0.75 });
       // (y en el oscuro, el fondo de los balcones, la red negra de la foto de Baiona, con las filas azules del público detrás)
       const redT = BZ ? canvasTex(T, 512, 512, (c, w, h) => { c.fillStyle = '#15171c'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(47,79,158,.32)'; for (let y = 40; y < h; y += 64) c.fillRect(0, y, w, 18);
         c.strokeStyle = 'rgba(78,84,96,.6)'; c.lineWidth = 2; for (let i = 0; i <= w; i += 12) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, h); c.stroke(); c.beginPath(); c.moveTo(0, i); c.lineTo(w, i); c.stroke(); } }, [EXT / 4, (H - y0 + 3) / 4]) : null;
@@ -2089,7 +2089,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     // (el suelo de la galería, una tarima de 32 cm, como en las galerías de verdad, para que el público sentado se vea por
     // encima del peto: con el banco a su altura, sobre la losa de 12 cm, solo asomaban las boinas; la pelota se queda en la
     // red y no llega a él)
-    box(F, 0.32, EXT, losa, xe - F / 2, 0.16, EXT / 2);
+    box(F - 0.1, 0.32, EXT, losa, xe - 0.1 - (F - 0.1) / 2, 0.16, EXT / 2);   // (hasta la mitad del peto, no hasta su cara: en el mismo plano, parpadeaban)
     // (el banco corrido, contra la pared, a 28 cm de la tarima de la galería: antes, a 36 cm de su suelo, el público se
     // quedaba con los pies colgando; 19 de noviembre de 2026)
     box(0.4, 0.06, EXT - 1.2, madera, xe - F + 0.42, 0.57, EXT / 2); box(0.06, 0.22, EXT - 1.2, madera, xe - F + 0.3, 0.43, EXT / 2);
@@ -2102,7 +2102,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     // la red metálica, del peto a la viga del tejadillo, entre postes de madera cada 3,5 m (en cada raya)
     const HR = Y0 - PETO - 0.07;
     const red = canvasTex(T, 256, 256, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = 'rgba(40,44,52,.85)'; c.lineWidth = 2; for (let i = 0; i <= w; i += 16) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, h); c.stroke(); c.beginPath(); c.moveTo(0, i); c.lineTo(w, i); c.stroke(); } }, [EXT / 1.2, HR / 1.2]);
-    const net = new T.Mesh(new T.PlaneGeometry(EXT, HR), M({ map: red, transparent: true, alphaTest: 0.2, side: T.DoubleSide, roughness: 0.6 })); net.rotation.y = Math.PI / 2; net.position.set(xe - 0.02, PETO + 0.07 + HR / 2, EXT / 2); net.name = 'red'; g.add(net);
+    const net = new T.Mesh(new T.PlaneGeometry(EXT, HR), calado(T, M, red, { roughness: 0.6 })); net.rotation.y = Math.PI / 2; net.position.set(xe - 0.02, PETO + 0.07 + HR / 2, EXT / 2); net.name = 'red'; g.add(net);
     for (let z = 0; z <= EXT + 0.01; z += COURT.CUADRO) box(0.12, HR, 0.12, madera, xe - 0.06, PETO + 0.07 + HR / 2, Math.min(EXT - 0.06, z + 0.06));
     // el tejadillo: liso, pintado de claro, inclinado hacia la cancha, de la viga a la pared del fondo de la galería
     // (en el oscuro, verde: th.tejadillo)
@@ -2366,7 +2366,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     const b = this.ball; b.visible = this.shadow.visible = true;
     b.position.set(p.x, p.y, p.z); if (!quieta) { b.rotation.x += 0.25; b.rotation.y += 0.1; }
     // (con un poco de luz propia, el cuero nunca se queda negro a la sombra o lejos de los focos: la pelota es lo que hay que ver)
-    { const f = this.cuero ? 0.3 : 1; this.ballMat.emissive.setRGB(0.05 * f + glow * 0.9 * f, 0.045 * f + glow * 0.75 * f, 0.035 * f + glow * 0.2 * f); }   // (la tostada, con menos luz propia: si no, se aclara)
+    { const f = this.cueroClaro ? 1 : 0.3; this.ballMat.emissive.setRGB(0.05 * f + glow * 0.9 * f, 0.045 * f + glow * 0.75 * f, 0.035 * f + glow * 0.2 * f); }   // (las oscuras, con menos luz propia: si no, se aclaran)
     this.shadow.position.set(p.x, 0.012, p.z);
     const s = Math.max(0.5, 1.4 - p.y * 0.12); this.shadow.scale.setScalar(s); this.shadow.material.opacity = Math.max(0.1, 0.34 - p.y * 0.025);
     this.trailPts.unshift({ x: p.x, y: p.y, z: p.z }); if (this.trailPts.length > 20) this.trailPts.pop();
@@ -2375,7 +2375,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
   /** La estela según lo fuerte que va (0 a 1): un toque casi sin estela; un pelotazo, larga, más opaca y algo dorada */
   estela(k) {
     this.trailK = k; const m = this.trailMat; if (!m) return;
-    m.opacity = 0.08 + k * 0.5; if (this.cuero) m.color.set(this.cuero); else m.color.setRGB(1, 0.97 - k * 0.12, 0.85 - k * 0.45);
+    m.opacity = 0.08 + k * 0.5; if (!this.cueroClaro) m.color.set(this.cuero); else m.color.setRGB(1, 0.97 - k * 0.12, 0.85 - k * 0.45);
     this.trail.forEach((t, i) => { t.scale.setScalar((0.85 - i * 0.08) * (0.8 + k * 0.45)); });
   }
   /** Un pelotazo en el frontis: su marca, en x, y (en la cancha) */
@@ -2475,35 +2475,36 @@ ${GLSL_RAYAS}`)
 // se difuminan. La línea tiene que ser perfecta»). Aquí cada píxel mide su distancia exacta a cada raya y solo se suaviza
 // lo que ocupa un píxel (fwidth), así que el borde sale limpio cerca y lejos; a lo lejos la raya no baja de unos dos
 // píxeles y medio de ancho, con el borde fundido en píxel y medio (18 de noviembre de 2026: con algo más de un píxel, al
-// moverse la cámara la raya saltaba de un píxel al de al lado y el autor la veía vibrar y parpadear). Los anchos, de medio a medio: cuadros 9 cm, falta y pasa 16 cm (rojas;
-// en el trinquete, amarillas y sin cuadros), contracancha y fondo 14 cm, y la del 4½ 15 cm (uCuatro).
+// moverse la cámara la raya saltaba de un píxel al de al lado y el autor la veía vibrar y parpadear). Todas, de 10 cm (RAYA.ancho, la mitad).
+/** De qué color se pinta una raya en un suelo: del suyo, pero sin que destaque más que la pelota —el contraste con el suelo, RAYA.max como mucho— y sin que se pierda (RAYA.min) */
+export const RAYA = { min: 1.3, max: 1.6, ancho: 0.05 };
+export function colorRaya(T, raya, suelo) {
+  const s = new T.Color(suelo), r = new T.Color(raya), lum = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, con = (c) => { const a = lum(c), b = lum(s); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+  // (la raya que casi no se distingue de su suelo se aclara o, si el suelo ya es claro, se oscurece)
+  if (con(r) < RAYA.min) r.set(lum(s) < 0.4 ? '#ffffff' : '#000000');
+  if (con(r) <= RAYA.max) return r;
+  let a = 0, b = 1; for (let i = 0; i < 18; i++) { const m = (a + b) / 2; if (con(s.clone().lerp(r, m)) > RAYA.max) b = m; else a = m; } return s.clone().lerp(r, a);
+}
 function rayasNitidas(T, mat, o) {
-  const C = COURT, f = (v) => Number(v).toFixed(4);
-  const U = { uLine: { value: new T.Color(o.line) }, uMark: { value: new T.Color(o.mark) }, uLado: { value: new T.Color(o.lado || o.line) }, uCuatro: { value: 0 } };
+  const C = COURT, f = (v) => Number(v).toFixed(4), FUERA = -9;
+  // (falta, pasa y limite: a cuántos metros del frontis; FUERA, sin raya. En el trinquete, una sola raya de saque, la de los 17,5 m: no hay pasa; reglamento, art. 61. Las cambia setCuatro)
+  const U = { uRaya: { value: colorRaya(T, o.line, o.suelo) }, uFalta: { value: o.TRQ ? TRINQ.SAQUE : C.FALTA }, uPasa: { value: o.TRQ ? FUERA : C.PASA }, uLimite: { value: FUERA } }, R = f(RAYA.ancho);
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vCancha;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvCancha = vec2(${f(-o.W / 2)} + uv.x * ${f(o.fw)}, (1.0 - uv.y) * ${f(o.fl)});`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec2 vCancha; uniform vec3 uLine; uniform vec3 uMark; uniform vec3 uLado; uniform float uCuatro;
+varying vec2 vCancha; uniform vec3 uRaya; uniform float uFalta; uniform float uPasa; uniform float uLimite;
 float raya(float d, float media, float w) { float m = max(media, w * 1.2); return 1.0 - smoothstep(m - w * 0.8, m + w * 0.8, abs(d)); }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
 { float x = vCancha.x, z = vCancha.y, wz = max(fwidth(z), 1e-5), wx = max(fwidth(x), 1e-5);
   float dentro = step(${f(-o.W / 2)}, x) * step(x, ${f(o.W / 2)});
-  float a = 0.0;
-  // (soloSaque: en el suelo, solo las rayas del 4 y del 7, sin una en cada cuadro, como en casi todos los municipales; lado: la del lado, de su color)
-  ${o.TRQ || o.soloSaque ? '' : `float k = floor(z / ${f(C.CUADRO)} + 0.5);
-  a = max(a, raya(z - k * ${f(C.CUADRO)}, ${f(0.055 * (o.k || 1))}, wz) * dentro * step(0.5, k) * step(k * ${f(C.CUADRO)}, ${f(o.L + 0.01)})${o.cortos ? ` * step(${f(o.W / 2 - o.cortos)}, x)` : ''});`}
-  a = max(a, raya(z - ${f(o.L)}, ${f(0.07 * (o.k || 1))}, wz) * dentro);
-  float la = raya(x - ${f(o.W / 2)}, ${f((o.lado ? 0.1 : 0.07) * (o.k || 1))}, wx) * step(z, ${f(o.L + 0.07)});
-  a = max(a, uCuatro * raya(z - ${f(CUATRO.LIMITE)}, 0.075, wz) * dentro);
-  // (las de más de su foto —th.rayasSuelo—: metros del frontis, de lado a lado; o { x, z0, z1 }, a lo largo)
-  ${(o.mas || []).map(q => typeof q === 'number' ? `a = max(a, raya(z - ${f(q)}, 0.05, wz) * dentro);` : `a = max(a, raya(x - ${f(q.x)}, 0.05, wx) * step(${f(q.z0)}, z) * step(z, ${f(q.z1)}));`).join(' ')}
-  float r = ${o.TRQ ? `raya(z - ${f(TRINQ.SAQUE)}, ${f(0.08 * (o.k || 1))}, wz)` : `max(raya(z - ${f(C.FALTA)}, ${f(0.08 * (o.k || 1))}, wz), raya(z - ${f(C.PASA)}, ${f(0.08 * (o.k || 1))}, wz))`} * dentro;   // (en el trinquete, una sola raya de saque, la de los 17,5 m: no hay pasa; reglamento, art. 61)
-  diffuseColor.rgb = mix(diffuseColor.rgb, uLine, a);
-  diffuseColor.rgb = mix(diffuseColor.rgb, uMark, r);
-  diffuseColor.rgb = mix(diffuseColor.rgb, uLado, la); }`);
+  float a = max(raya(z - uFalta, ${R}, wz), max(raya(z - uPasa, ${R}, wz), raya(z - uLimite, ${R}, wz))) * dentro;
+  // (la que separa la contracancha; en la plaza libre, que no tiene paredes, también la de la izquierda y la del fondo, que son sus límites; en el trinquete lo cierran las paredes)
+  ${o.TRQ ? '' : `a = max(a, raya(x - ${f(o.W / 2)}, ${R}, wx) * step(z, ${f(o.PLZ ? o.L + RAYA.ancho : o.fl)}));`}
+  ${o.PLZ ? `a = max(a, max(raya(x + ${f(o.W / 2 - RAYA.ancho)}, ${R}, wx) * step(z, ${f(o.L + RAYA.ancho)}), raya(z - ${f(o.L)}, ${R}, wz) * dentro));` : ''}
+  diffuseColor.rgb = mix(diffuseColor.rgb, uRaya, a * 0.9); }`);
   };
-  mat.customProgramCacheKey = () => `rayas-${o.TRQ ? 1 : 0}${o.soloSaque ? 's' : ''}${o.lado ? 'l' : ''}-${f(o.fw)}-${f(o.fl)}-${f(o.cortos || 0)}-${f(o.k || 1)}${o.mas?.length ? JSON.stringify(o.mas) : ''}`;
+  mat.customProgramCacheKey = () => `rayas-${o.TRQ ? 't' : o.PLZ ? 'p' : 'i'}-${f(o.fw)}-${f(o.fl)}-${f(o.L)}`;
   return U;
 }
