@@ -5,8 +5,9 @@
 //     personas casi a la vez, cada una lo suyo, apagadas por la distancia y con el eco del frontón (el autor, 29 dic: «más difuminado entre las personas que están gritando y que no
 //     sea tan claro el sonido»), y pocos («ahora hay demasiados ánimos, se anima demasiado»): uno por tanto como mucho, y siete segundos entre uno y otro
 //   · el coro: la grada entera corea un nombre («¡I-ña-ki! ¡I-ña-ki!»): src/assets/coros/<quién>.mp3
-//   · la charanga, de fondo durante todo el partido y en todos los frontones (el autor: «no oigo la charanga de fondo»; sonaba en uno de cada cuatro cubiertos, quince segundos cada tres
-//     tantos, y se cortaba al sacar): src/assets/charanga/. Tres pasadas de una ranchera, un respiro, y otra; con la pelota en juego, más bajo. Son rancheras, que es lo que se lleva en Navarra. NUNCA pasodobles
+//   · la charanga, de fondo durante todo el partido y en todos los frontones (src/assets/charanga/): tres pasadas de una ranchera, un respiro, y otra; con la pelota en juego, más bajo. Se tiene que oír
+//     un poco y sin distinguirse bien (el autor, 30 dic 2026: «un pequeño grupo de música que está con un montón de gente que está viendo el partido. Se oye un poquito… Demasiado definida»): suena donde
+//     la gente, con su mismo eco y tan alto como ella, y baja con ella cuando habla el comentarista. Son rancheras, que es lo que se lleva en Navarra. NUNCA pasodobles
 //     ni otros tópicos españoles (el autor: «en la pelota todo lo que tenga que ver con la cultura española no suele cuadrar»), y nunca una canción que exista.
 // Todo está hecho para el juego (LICENCIAS.md en cada carpeta).
 //
@@ -32,10 +33,12 @@ const quienEs = (nombre) => fold(splitName(nombre || '').name).split(/[\s,·-]+/
 const ANIMO = ['vamos', 'venga', 'aupa', 'dale', 'animo', 'eutsi', 'hala-ahi'], BIEN = ['eso-es', 'muy-bien', 'buena', 'mucho', 'bravo', 'ederki', 'hori-da', 'oso-ondo', 'gora', 'otra'];
 // (con el juego en euskera, lo que se grita en euskera)
 const EUSKERA = new Set(['aupa', 'eutsi', 'gora', 'ederki', 'hori-da', 'oso-ondo', 'bravo', 'animo']);
-// (cuánto se oye cada cosa: el murmullo, por debajo; la charanga, encima de él; y los gritos y el coro, poco más que ella. Medido en tools/prueba-gritos.mjs, G5)
+// (cuánto se oye cada cosa: la charanga, como el murmullo de la gente; y por encima, los gritos y el coro. Medido en tools/prueba-gritos.mjs, G5)
 const VOL = { grito: 0.84, coro: 0.6, charanga: 0.36 };
+// (y cuánto llega derecho y cuánto de eco: de la charanga, lo que más se oye es el eco del frontón)
+const DERECHO = { grito: 0.4, coro: 0.6, charanga: 0.2 }, ECO = 1.5;
 // (cuántos gritan a la vez; los segundos, por lo menos, entre un grito y otro, y entre un coro y otro —menos cuando se saca para ganar—; y lo que baja la charanga con la pelota en juego)
-const JUNTOS = 3, ESPERA = 7, ESPERA_CORO = 150, ESPERA_LIDER = 60, EN_JUEGO = 0.65;
+const JUNTOS = 3, ESPERA = 7, ESPERA_CORO = 150, ESPERA_LIDER = 60, EN_JUEGO = 0.7;
 // (el azar, propio: el del juego lo usan las pruebas que repiten el mismo partido)
 const dado = (sem) => { let s = (sem >>> 0) % 2147483646 + 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
 
@@ -118,7 +121,7 @@ export class Hinchada {
     p.then(b => { p.b = b; p.ya = true; }); return p;
   }
   // (el frontón: lo que llega derecho, poco, y el eco de la sala, que es lo que más se oye de la gente que grita lejos. El eco, un segundo escaso de ruido que se apaga, distinto en cada
-  // oído; la charanga va por su canal, que con el comentarista baja menos: audio.js)
+  // oído)
   sala() {
     const A = this.o.audio, c = A.ctx; if (this.S && this.S.bus === A.bus) return this.S; if (!c || !A.bus) return null;
     const S = this.S = { bus: A.bus, seco: c.createGain(), eco: c.createGain() }, n = Math.round(c.sampleRate * 0.95), ir = c.createBuffer(2, n, c.sampleRate), az = dado(7), V = c.createConvolver();
@@ -130,11 +133,12 @@ export class Hinchada {
     const t = c.currentTime, dura = Math.max(...V.map(v => v.d + v.buf.b.duration));
     for (const v of V) {
       const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), b = v.buf.b; s.buffer = b; f.type = 'lowpass';
-      f.frequency.value = charanga ? 3800 : x.lejos ? 1000 : x.tipo === 'coro' ? 1700 : 1100 + this.az() * 500; if (x.tipo === 'grito') s.playbackRate.value = 0.95 + this.az() * 0.1;
+      f.frequency.value = charanga ? 1300 : x.lejos ? 1000 : x.tipo === 'coro' ? 1700 : 1100 + this.az() * 500; if (x.tipo === 'grito') s.playbackRate.value = 0.95 + this.az() * 0.1;
       g.gain.value = VOL[x.tipo] * x.v * v.v * (x.lejos ? 0.8 : 1) * (charanga && this.jugando ? EN_JUEGO : 1); s.connect(f); f.connect(g); let fin = g;
-      if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = charanga ? 0.25 : x.tipo === 'coro' ? 0.2 : -0.35 + this.az() * 1.2; g.connect(p); fin = p; }
-      if (charanga) fin.connect(A.fondo || A.bus);
-      else { const seco = c.createGain(), eco = c.createGain(), k = x.tipo === 'coro' ? 0.6 : 0.4; seco.gain.value = k; eco.gain.value = 1.5; fin.connect(seco); seco.connect(S.seco); fin.connect(eco); eco.connect(S.eco); }
+      // (y de la charanga, sin el bombo y los bajos, que se oían más que la gente: un grupo pequeño y lejos no los trae)
+      if (charanga) { const h = c.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 340; g.connect(h); fin = h; }
+      if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = charanga ? 0.45 : x.tipo === 'coro' ? 0.2 : -0.35 + this.az() * 1.2; fin.connect(p); fin = p; }
+      const seco = c.createGain(), eco = c.createGain(); seco.gain.value = DERECHO[x.tipo]; eco.gain.value = ECO; fin.connect(seco); seco.connect(S.seco); fin.connect(eco); eco.connect(S.eco);
       s.start(t + v.d); const n = { tipo: x.tipo, k: v.k, s, g }; this.suenan.add(n);
       s.onended = () => { this.suenan.delete(n); try { fin.disconnect(); } catch (e) { /* ya suelto */ } };
     }

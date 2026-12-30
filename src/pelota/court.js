@@ -226,6 +226,10 @@ const LABRIT_CONTRA = 4.5;   // (la contracancha, de 4,5 m como mínimo en los f
 // cabe la fachada de tres calles de ventanas)
 const BJ_CONTRA = 7;
 // el frontón cubierto de los campeonatos: alto hasta el techo y contracancha algo más ancha (con la grada al lado)
+// (LA ALTURA DE LOS ASIENTOS, una sola para todas las gradas: del suelo donde se apoyan los pies a la cara de arriba del asiento. A la medida de una persona adulta, como en una silla de
+// verdad. Estuvo a 28 cm mientras el público medía 1,24 m; desde que mide lo que una persona —de 1,55 a 1,77, glbChar.js, MESHY_H— se quedaban casi en cuclillas y las butacas parecían de
+// niños. 30 dic 2026; el autor: «revisa si el tamaño de los pelotaris y de los demás personajes están bien hechos a escala… con respecto al frontón». tools/escala.mjs)
+const ASIENTO = 0.40;
 const HALL_H = 13, HALL_CONTRA = 4.5, HALL_ROWS = 7;   // (HALL_CONTRA: 4,5 m, el mínimo del reglamento; antes 3,4)
 // el fondo de los balcones del público del trinquete, encima de las paredes de los lados (buildTrinquete)
 const TQ_BALCON = 2.4;
@@ -873,22 +877,19 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     // un banco corrido de tablas de madera en cada escalón (como en las gradas de los frontones de pueblo) y los sitios del
     // público: sentado en el banco, con los pies en su mismo escalón, delante del banco, como en una silla. El sitio va en la
     // forma de las butacas del Labrit (fronton.js lo adelanta 8 cm y pone los pies en el escalón).
-    // (BANCO A 28 CM DE SU ESCALÓN Y LOS PIES EN ÉL (19 de noviembre de 2026; el autor: «no solo en el Labrit, sobre todo en
-    // los pueblos, en las bancadas de los pueblos. Y que las piernas tampoco sobresalgan de muretes»). El banco iba al borde
-    // del escalón, a 48 cm del de abajo, donde apoyaban los pies; el público, de 1,24 m, solo se sienta bien a unos 28 cm,
-    // y quedaba hundido 12 cm en el banco, con los muslos saliendo por la cara del escalón. Ahora el banco va hacia el fondo
-    // del escalón, a la altura de las butacas del Labrit, con su pie metido hacia atrás para que las piernas queden por
-    // delante, y crowdAnim pone a cada uno con el culo justo encima. Antes de octubre iba en medio del escalón a 8 cm del
-    // suelo y se sentaban casi en cuclillas)
-    const ASIENTO_B = 0.28, OBRA_B = OB && OB.asiento === 0, SILLAS = OB?.asiento === 2 && !HALL, benchM = OBRA_B ? M({ color: th.stands, map: standTex, roughness: 0.92 }) : M({ color: '#8a5a34', roughness: 0.7 }), banco = [], sillas = [];   // (en el de tu pueblo, el banco de cemento o las butacas)
+    // (EL BANCO, HACIA EL FONDO DE SU ESCALÓN Y LOS PIES EN ÉL (19 de noviembre de 2026; el autor: «no solo en el Labrit, sobre todo en
+    // los pueblos, en las bancadas de los pueblos. Y que las piernas tampoco sobresalgan de muretes»): con su pie metido hacia atrás para
+    // que las piernas queden por delante, y crowdAnim pone a cada uno con el culo justo encima. Al borde del escalón, los muslos salían
+    // por la cara)
+    const OBRA_B = OB && OB.asiento === 0, SILLAS = OB?.asiento === 2 && !HALL, benchM = OBRA_B ? M({ color: th.stands, map: standTex, roughness: 0.92 }) : M({ color: '#8a5a34', roughness: 0.7 }), banco = [], sillas = [];   // (en el de tu pueblo, el banco de cemento o las butacas)
     this.standSpots = [];
     if (!opts.labrit && !HALL && !NOGRADA) for (let i = 0; i < FILAS; i++) {
       const xe = W / 2 + CONTRA + i * 1.1, y = 0.42 * (i + 1);   // (el borde del escalón, del lado de la cancha, y su altura)
-      if (SILLAS) { for (let z = L * 0.52 - L * 0.37; z < L * 0.52 + L * 0.37; z += 0.56) { sillas.push([xe + 0.66, y, z, i]); this.standSpots.push([xe + 0.66, y + ASIENTO_B, z, -Math.PI / 2]); } continue; }
-      if (OBRA_B) banco.push({ w: 0.44, h: ASIENTO_B, d: L * 0.76, x: xe + 0.64, y: y + ASIENTO_B / 2, z: L * 0.52 });
-      else banco.push({ w: 0.42, h: 0.05, d: L * 0.76, x: xe + 0.62, y: y + ASIENTO_B - 0.025, z: L * 0.52 },   // (la tabla del asiento, de xe + 0,41 a xe + 0,83)
-        { w: 0.24, h: ASIENTO_B - 0.05, d: L * 0.76, x: xe + 0.7, y: y + (ASIENTO_B - 0.05) / 2, z: L * 0.52 });   // (su pie, metido 17 cm: las pantorrillas, por delante)
-      for (let z = L * 0.52 - L * 0.37; z < L * 0.52 + L * 0.37; z += 0.58) this.standSpots.push([xe + 0.66, y + ASIENTO_B, z + (Math.random() - 0.5) * 0.12, -Math.PI / 2]);
+      if (SILLAS) { for (let z = L * 0.52 - L * 0.37; z < L * 0.52 + L * 0.37; z += 0.56) { sillas.push([xe + 0.66, y, z, i]); this.standSpots.push([xe + 0.66, y + ASIENTO, z, -Math.PI / 2]); } continue; }
+      if (OBRA_B) banco.push({ w: 0.44, h: ASIENTO, d: L * 0.76, x: xe + 0.64, y: y + ASIENTO / 2, z: L * 0.52 });
+      else banco.push({ w: 0.42, h: 0.05, d: L * 0.76, x: xe + 0.62, y: y + ASIENTO - 0.025, z: L * 0.52 },   // (la tabla del asiento, de xe + 0,41 a xe + 0,83)
+        { w: 0.24, h: ASIENTO - 0.05, d: L * 0.76, x: xe + 0.7, y: y + (ASIENTO - 0.05) / 2, z: L * 0.52 });   // (su pie, metido 17 cm: las pantorrillas, por delante)
+      for (let z = L * 0.52 - L * 0.37; z < L * 0.52 + L * 0.37; z += 0.58) this.standSpots.push([xe + 0.66, y + ASIENTO, z + (Math.random() - 0.5) * 0.12, -Math.PI / 2]);
     }
     // (de pie: tres filas al tresbolillo a la derecha de la cancha y, en la plaza libre, dos a la izquierda, sin meterse en lo que haya: ver el filtro de abajo.
     // publico, el de su modelo: { x, y, desde, hasta, filas, izq }; detrás de un murete, solo donde el muro se acaba, si no están en alto)
@@ -898,7 +899,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
       for (let k = 0; k < (Pb.filas ?? 3); k++) fila(W / 2 + CONTRA + (Pb.x ?? 0.5) + k * 0.64, z0, z1, k, -Math.PI / 2);
       if (PLZ && Pb.izq !== false) for (let k = 0; k < 2; k++) fila(-W / 2 - (Pb.izq || 3.9) - k * 0.64, Pb.izqDesde ?? 4, Pb.izqHasta ?? 27, k, Math.PI / 2);
       this.dePie = true; }
-    if (sillas.length) this.butacas(T, M, sillas, ASIENTO_B, () => th.seat);
+    if (sillas.length) this.butacas(T, M, sillas, ASIENTO, () => th.seat);
     if (banco.length) { const b = new T.Mesh(boxesGeo(T, banco), benchM); b.castShadow = true; b.receiveShadow = true; b.name = 'bancos'; g.add(b); }
     // (y su barandilla, como en las gradas de los pueblos: la de arriba del todo, a lo largo, con sus dos tubos, y la de cada
     // cabo, bajando escalón a escalón; de tubo de hierro pintado de verde. 6 dic 2026, el autor: «seguir añadiendo detalles»)
@@ -910,7 +911,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
         tubo.push({ w: 1.1, h: 0.05, d: 0.05, x: x0 + 0.55 + i * 1.1, y: y + 0.95, z }, { w: 0.05, h: 0.95, d: 0.05, x: x0 + 0.12 + i * 1.1, y: y + 0.475, z }); }
       const rail = new T.Mesh(boxesGeo(T, tubo), M({ color: '#2f5a3e', roughness: 0.45, metalness: 0.45 })); rail.name = 'grada-barandilla'; rail.castShadow = true; g.add(rail);
     }
-    if (!opts.labrit && !HALL && !NOGRADA) { this.seated = true; this.sitAdelante = 0.08; this.asiento = ASIENTO_B; }   // (en la calle, de pie en la acera y en los balcones)
+    if (!opts.labrit && !HALL && !NOGRADA) { this.seated = true; this.sitAdelante = 0.08; this.asiento = ASIENTO; }   // (en la calle, de pie en la acera y en los balcones)
     this.extent = EST ? entornoExtent(EST, CONTRA, GRADA_W) : { x0: -W / 2 - 0.6, x1: W / 2 + CONTRA + GRADA_W, z0: -0.8, z1: EXT + 0.4 };
     if (EST && EST !== 'plaza') this.platform = { x0: -W / 2 - 0.6, x1: W / 2 + CONTRA + (CALLE ? 1.5 : 0), z0: -0.8, z1: EXT + 0.4 };   // (se anda por la cancha, no por los edificios)
     this.entry = { x: W / 2 + CONTRA / 2, z: EXT - 0.6 };   // por donde se entra a la cancha (esquina de la contracancha)
@@ -1084,11 +1085,9 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     // butacas de madera, una a una, como las del Labrit: concha de tablero curvado color miel (asiento y respaldo),
     // reposabrazos de madera y pie de hierro; abajo, claras; en los anfiteatros, algo más oscuras
     const seatsLo = [], seatsHi = [];
-    // (el asiento, a 28 cm del escalón: a la medida del público, que mide 1,24 m. Con el de 46 cm de una butaca de verdad,
-    // los sentados quedaban con el culo y los muslos metidos 17 cm en el asiento; el autor, 19 de noviembre de 2026: «los
-    // aficionados no están sentados encima de las butacas… es como si estuvieran traspasando la butaca». crowdAnim.js pone
-    // a cada figura con el culo justo encima)
-    const ASIENTO = 0.28, BA = ASIENTO - 0.4625;
+    // (crowdAnim.js pone a cada figura con el culo justo encima del asiento; el autor, 19 de noviembre de 2026: «los aficionados no están
+    // sentados encima de las butacas… es como si estuvieran traspasando la butaca». BA: la butaca está dibujada con el asiento a 46 cm)
+    const BA = ASIENTO - 0.4625;
     // (los huecos de las dos tarimas de la tele en la grada baja: ni butacas ni público; ver más abajo)
     const tvA = { x: xr + 7.2, z: 16 }, tvB = { x: -2.6, z: zf + 7.2 };
     const hueco = (x, z) => (Math.abs(x - tvA.x) < 1.05 && Math.abs(z - tvA.z) < 1.5) || (Math.abs(x - tvB.x) < 1.5 && Math.abs(z - tvB.z) < 1.05);
@@ -1598,13 +1597,10 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     if (SA && !TQ) { const xb = xs + SA.fila * RD, yb = alto(SA.fila), rail = M({ color: SA.barandilla || '#8d9298', roughness: 0.4, metalness: 0.5 });
       box(0.06, 0.06, len, rail, xb + 0.08, yb + 1.0, (z0 + z1) / 2); box(0.04, 0.04, len, rail, xb + 0.08, yb + 0.5, (z0 + z1) / 2);
       for (let z = z0; z <= z1; z += 2) box(0.05, 1.0, 0.05, rail, xb + 0.08, yb + 0.5, z); }
-    // (cada asiento: el respaldo detrás y el asiento a 0,45 m del escalón; dos piezas, cada una una sola llamada). Delante,
+    // (cada asiento: el respaldo detrás y el asiento; dos piezas, cada una una sola llamada). Delante,
     // sin murete: la grada empieza en el primer escalón, todo asientos. Cada asiento, al fondo de su escalón (a 0,56 m del
     // borde): el sentado ocupa medio metro por delante con las rodillas y los pies, que así quedan en su escalón. Antes iba
     // a 0,42 y los pies de la primera fila atravesaban el murete negro (Marcilla, octubre de 2026)
-    // (el asiento, a 28 cm del escalón y no a 45: a la medida del público, de 1,24 m; con el de 45 se hundían en él 17 cm;
-    // el autor, 19 de noviembre de 2026. El respaldo y la pata bajan con él)
-    const ASIENTO = 0.28;
     const seats = []; this.standSpots = this.standSpots && TQ ? this.standSpots : [];
     if (SG) for (let k = 0; k < Math.min(3, FILAS); k++) for (let z = z0 + (k % 2) * 0.31; z < z1; z += 0.62) this.standSpots.push([xs + 0.55 + k * 0.66 + (Math.random() - 0.5) * 0.16, 0, z + (Math.random() - 0.5) * 0.14, -Math.PI / 2]);
     if (!TQ && !SG) for (let i = 0; i < FILAS; i++) for (let z = z0 + 0.35; z < z1 - 0.2; z += 0.52) {
@@ -1718,8 +1714,8 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     // los escalones, las butacas y el público, mirando al frontis
     const sp = this.spotsFondo = [], seats = [];
     for (let i = 0; i < G.filas; i++) { const top = y0 + 0.4 + i * G.subida, z = z0 + 0.3 + i * G.fondo; box(wx, top - y0 + 0.3, G.fondo, gris, xm, (top + y0 - 0.3) / 2, z + G.fondo / 2);
-      for (let x = x0 + 0.5; x < x1 - 0.3; x += 0.52) { if (Math.abs(x - xm) < 0.5) continue; seats.push([x, top, z + G.fondo - 0.3]); sp.push([x, top + 0.28, z + G.fondo - 0.3, Math.PI]); } }   // (con su escalera en medio)
-    const sg = new T.BoxGeometry(0.44, 0.08, 0.4).translate(0, 0.24, 0), bg = new T.BoxGeometry(0.44, 0.44, 0.06).translate(0, 0.45, 0.2), m4 = new T.Matrix4(), sm = M({ color: G.color || '#b8342c', roughness: 0.6 });
+      for (let x = x0 + 0.5; x < x1 - 0.3; x += 0.52) { if (Math.abs(x - xm) < 0.5) continue; seats.push([x, top, z + G.fondo - 0.3]); sp.push([x, top + ASIENTO, z + G.fondo - 0.3, Math.PI]); } }   // (con su escalera en medio)
+    const sg = new T.BoxGeometry(0.44, 0.08, 0.4).translate(0, ASIENTO - 0.04, 0), bg = new T.BoxGeometry(0.44, 0.44, 0.06).translate(0, ASIENTO + 0.17, 0.2), m4 = new T.Matrix4(), sm = M({ color: G.color || '#b8342c', roughness: 0.6 });
     for (const geo of [sg, bg]) { const I = new T.InstancedMesh(geo, sm, seats.length); seats.forEach(([x, y, z], i) => I.setMatrixAt(i, m4.makeTranslation(x, y, z))); I.name = 'butacas-fondo'; g.add(I); }
     // las paredes de los lados y la de detrás, y el techo encima, como el del pabellón
     const zE = z0 + D + 0.3;
@@ -1914,13 +1910,13 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     const forjaM = calado(T, M, forja, { roughness: 0.6 });
     // abajo: el murete junto a la contracancha y cuatro escalones con sus bancos
     pared(0, 0, 1.2, blanco);
-    const spots = this.standSpots = [], banco = M({ color: '#8a5a34', roughness: 0.7, side: T.DoubleSide }), ASI = 0.28;
-    for (let s = 0; s < 4; s++) { const o0 = 0.3 + s * 0.85, y = 0.45 * (s + 1); suelo(o0, o0 + 0.85, y, escalon); pared(o0, 0.45 * s, y, escalon); suelo(o0 + 0.42, o0 + 0.84, y + ASI, banco); }
+    const spots = this.standSpots = [], banco = M({ color: '#8a5a34', roughness: 0.7, side: T.DoubleSide }), pie = M({ color: '#5e3c22', roughness: 0.8, side: T.DoubleSide });
+    for (let s = 0; s < 4; s++) { const o0 = 0.3 + s * 0.85, y = 0.45 * (s + 1); suelo(o0, o0 + 0.85, y, escalon); pared(o0, 0.45 * s, y, escalon); suelo(o0 + 0.42, o0 + 0.84, y + ASIENTO, banco); pared(o0 + 0.6, y, y + ASIENTO, pie); }   // (cada banco, con su pie metido hacia atrás)
     // las tres galerías: el suelo (que es el techo de madera de la de abajo), la barandilla, dos filas de bancos y la pared de detrás
     const PISOS = [3.6, 6.9, 10.2];
     for (const h of PISOS) { suelo(0, D, h, crema); suelo(0, D, h - 0.02, techo); pared(0.02, h - 0.3, h, blanco); pared(0.12, h, h + 1.0, forjaM);
       suelo(0.9, 2.1, h + 0.35, escalon); pared(0.9, h, h + 0.35, escalon); suelo(2.1, D - 0.4, h + 0.7, escalon); pared(2.1, h + 0.35, h + 0.7, escalon);
-      suelo(1.6, 2.0, h + 0.35 + ASI, banco); suelo(3.0, 3.4, h + 0.7 + ASI, banco); }
+      suelo(1.6, 2.0, h + 0.35 + ASIENTO, banco); pared(1.78, h + 0.35, h + 0.35 + ASIENTO, pie); suelo(3.0, 3.4, h + 0.7 + ASIENTO, banco); pared(3.18, h + 0.7, h + 0.7 + ASIENTO, pie); }
     suelo(-0.3, D + 0.3, TOP, alero); suelo(-0.3, D + 0.3, TOP + 0.05, M({ color: '#4b4f55', roughness: 0.9, side: T.DoubleSide })); pared(-0.3, TOP - 0.5, TOP + 0.05, alero);   // (la cubierta)
     pared(D + 0.2, 0, TOP, crema);   // (la pared del edificio, detrás)
     // las columnas de hierro, en el borde, cada 3 m, de planta en planta, con su capitel
@@ -1932,9 +1928,9 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     CI.name = 'columnas-beti-jai'; KI.name = 'capiteles-beti-jai'; g.add(CI, KI);
     // el público: en los cuatro escalones y en las dos filas de cada galería, mirando a la cancha
     for (let i = 0, next = 0; i < P.length; i++) { if (S[i] < next) continue; next = S[i] + 0.62; const yaw = Math.atan2(-N[i][0], -N[i][1]);
-      for (let s = 0; s < 4; s++) { const [x, z] = at(i, 0.3 + s * 0.85 + 0.62); spots.push([x, 0.45 * (s + 1) + ASI, z, yaw]); }
-      for (const h of PISOS) { const [x1, z1] = at(i, 1.8), [x2, z2] = at(i, 3.2); spots.push([x1, h + 0.35 + ASI, z1, yaw], [x2, h + 0.7 + ASI, z2, yaw]); } }
-    this.seated = true; this.sitAdelante = 0.08; this.asiento = ASI;
+      for (let s = 0; s < 4; s++) { const [x, z] = at(i, 0.3 + s * 0.85 + 0.62); spots.push([x, 0.45 * (s + 1) + ASIENTO, z, yaw]); }
+      for (const h of PISOS) { const [x1, z1] = at(i, 1.8), [x2, z2] = at(i, 3.2); spots.push([x1, h + 0.35 + ASIENTO, z1, yaw], [x2, h + 0.7 + ASIENTO, z2, yaw]); } }
+    this.seated = true; this.sitAdelante = 0.08; this.asiento = ASIENTO;
     // abajo, en el murete, sus pilastras, una en cada columna (como en la foto del autor desde el fondo)
     { const pg = new T.BoxGeometry(0.34, 1.42, 0.22), PI = new T.InstancedMesh(pg, blanco, cols.length), m = new T.Matrix4(), qq = new T.Quaternion(), u = new T.Vector3(0, 1, 0);
       cols.forEach(([, , i], k) => { qq.setFromAxisAngle(u, Math.atan2(N[i][0], N[i][1])); m.compose(v.set(P[i][0] - N[i][0] * 0.07, 0.71, P[i][1] - N[i][1] * 0.07), qq, sc.set(1, 1, 1)); PI.setMatrixAt(k, m); });
@@ -2039,10 +2035,8 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
       for (let k = 0; k < Gd.filas; k++) {
         const x0 = gx + k * Gd.fondo, top = 0.1 + k * Gd.sube;
         box(Gd.fondo, top, EXT + 0.8, hormigon, x0 + Gd.fondo / 2, top / 2, EXT / 2);
-        // (el banco, a 28 cm de su fila, la altura a la que se sienta bien el público de 1,24 m, como en las butacas del
-        // Labrit: a 42 cm se quedaban con los pies colgando en el aire; 19 de noviembre de 2026)
-        box(0.42, 0.28, EXT - 0.6, asiento[k % 2], x0 + Gd.fondo - 0.27, top + 0.14, EXT / 2);
-        for (let z = 1; z < EXT - 1; z += 0.7) this.standSpots.push([x0 + Gd.fondo - 0.27, top + 0.28, z + (Math.random() - 0.5) * 0.12, -Math.PI / 2]);
+        box(0.42, ASIENTO, EXT - 0.6, asiento[k % 2], x0 + Gd.fondo - 0.27, top + ASIENTO / 2, EXT / 2);
+        for (let z = 1; z < EXT - 1; z += 0.7) this.standSpots.push([x0 + Gd.fondo - 0.27, top + ASIENTO, z + (Math.random() - 0.5) * 0.12, -Math.PI / 2]);
       }
       const xf = gx + Gd.filas * Gd.fondo, alto = M({ color: '#26324a', roughness: 0.9 });
       box(0.3, H + 1, EXT + 1.2, alto, xf + 0.15, (H + 1) / 2, EXT / 2);   // (la pared de detrás de la grada, oscura: lo que se ve es el público)
@@ -2074,9 +2068,9 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
         box(0.12, 0.08, EXT + 0.8, mad, xw - s * 0.15, y0 + 1.04, EXT / 2);   // (el pasamanos)
         box(0.12, H - y0 + 3, EXT + 1.2, fondoB, xw + s * (BL + 0.06), y0 + (H - y0 + 3) / 2 - 0.3, EXT / 2);   // (la pared del fondo del balcón)
         for (const z of [za, zb]) box(BL + 0.3, H - y0 + 3, 0.5, alto, xb - s * 0.15, y0 + (H - y0 + 3) / 2 - 0.3, z);   // (los extremos)
-        // (el banco corrido, a 28 cm del suelo del balcón: a 48, el público se quedaba con los pies colgando; 19 nov 2026)
-        box(0.42, 0.06, EXT - 1.6, banco, xw + s * 0.95, y0 + 0.25, EXT / 2); box(0.06, 0.22, EXT - 1.6, banco, xw + s * 1.1, y0 + 0.11, EXT / 2);
-        for (let z = 1.4; z < EXT - 1.4; z += 0.72) this.standSpots.push([xw + s * 0.95, y0 + 0.28, z + (Math.random() - 0.5) * 0.12, s > 0 ? -Math.PI / 2 : Math.PI / 2]);
+        // (el banco corrido del balcón)
+        box(0.42, 0.06, EXT - 1.6, banco, xw + s * 0.95, y0 + ASIENTO - 0.03, EXT / 2); box(0.06, ASIENTO - 0.06, EXT - 1.6, banco, xw + s * 1.1, y0 + (ASIENTO - 0.06) / 2, EXT / 2);
+        for (let z = 1.4; z < EXT - 1.4; z += 0.72) this.standSpots.push([xw + s * 0.95, y0 + ASIENTO, z + (Math.random() - 0.5) * 0.12, s > 0 ? -Math.PI / 2 : Math.PI / 2]);
       } }
     // el frontis y el rebote siguen delante y detrás de la galería, hasta el techo
     const fm = M({ color: th.wall, roughness: 0.9 });
@@ -2092,10 +2086,9 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     // encima del peto: con el banco a su altura, sobre la losa de 12 cm, solo asomaban las boinas; la pelota se queda en la
     // red y no llega a él)
     box(F - 0.1, 0.32, EXT, losa, xe - 0.1 - (F - 0.1) / 2, 0.16, EXT / 2);   // (hasta la mitad del peto, no hasta su cara: en el mismo plano, parpadeaban)
-    // (el banco corrido, contra la pared, a 28 cm de la tarima de la galería: antes, a 36 cm de su suelo, el público se
-    // quedaba con los pies colgando; 19 de noviembre de 2026)
-    box(0.4, 0.06, EXT - 1.2, madera, xe - F + 0.42, 0.57, EXT / 2); box(0.06, 0.22, EXT - 1.2, madera, xe - F + 0.3, 0.43, EXT / 2);
-    for (let z = 1.2; z < EXT - 1.2; z += 0.6) this.standSpots.push([xe - F + 0.42, 0.6, z + (Math.random() - 0.5) * 0.1, Math.PI / 2]);
+    // (el banco corrido, contra la pared, sobre la tarima de la galería)
+    box(0.4, 0.06, EXT - 1.2, madera, xe - F + 0.42, 0.32 + ASIENTO - 0.03, EXT / 2); box(0.06, ASIENTO - 0.06, EXT - 1.2, madera, xe - F + 0.3, 0.32 + (ASIENTO - 0.06) / 2, EXT / 2);
+    for (let z = 1.2; z < EXT - 1.2; z += 0.6) this.standSpots.push([xe - F + 0.42, 0.32 + ASIENTO, z + (Math.random() - 0.5) * 0.1, Math.PI / 2]);
     if (MOD) box(0.04, Y1 + 0.05, EXT, M({ color: '#141a2c', roughness: 0.95 }), XL + 0.03, (Y1 + 0.05) / 2, EXT / 2);   // (en el moderno, la galería oscura por dentro, como en la foto azul)
     // el peto: el murete de delante de la galería, del color de las paredes, con su listón de madera
     const pt = canvasTex(T, 1024, 64, (c, w, h) => { c.fillStyle = th.wall; c.fillRect(0, 0, w, h); grain(c, w, h, 3000, 0.06); }, [EXT / 6, 1]);

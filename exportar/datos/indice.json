@@ -2487,7 +2487,7 @@
  {
   "fuente": "src/pelota/guionVoz.js",
   "json": "juego/pelota/guionVoz.json",
-  "kb": 102,
+  "kb": 105,
   "exporta": [
    "GUION"
   ],
@@ -2496,7 +2496,7 @@
  {
   "fuente": "src/pelota/comenta.js",
   "json": "juego/pelota/comenta.json",
-  "kb": 84,
+  "kb": 87,
   "exporta": [
    "F"
   ],

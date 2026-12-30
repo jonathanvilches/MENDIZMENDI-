@@ -43,10 +43,8 @@ export class PelotaAudio {
       // como se habla casi todo el partido, sonaban a menos de la mitad: el autor, 21 de noviembre de 2026, «no me gusta
       // cómo está en el juego ahora mismo»)
       this.golpes = this.ctx.createGain(); this.golpes.gain.value = 0.75 * k; this.golpes.connect(sal);
-      // (y la charanga, por el suyo: es música de fondo y se tiene que seguir oyendo debajo del comentarista —hinchada.js—)
-      this.fondo = this.ctx.createGain(); this.fondo.gain.value = 0.75 * k; this.fondo.connect(sal);
       this.alHablar = (e) => { if (!this.bus) return; const t = this.ctx.currentTime;
-        for (const [n, abajo] of [[this.bus, 0.34], [this.golpes, 0.6], [this.fondo, 0.5]]) { const g = n.gain; g.cancelScheduledValues(t); g.setTargetAtTime((e.detail ? abajo : 0.75) * k, t, e.detail ? 0.28 : 0.6); } };
+        for (const [n, abajo] of [[this.bus, 0.34], [this.golpes, 0.6]]) { const g = n.gain; g.cancelScheduledValues(t); g.setTargetAtTime((e.detail ? abajo : 0.75) * k, t, e.detail ? 0.28 : 0.6); } };
       addEventListener('herrizherri-voz', this.alHablar);
     }
     // (la grada, grabada, desde el primer toque: en la presentación y durante todo el partido)

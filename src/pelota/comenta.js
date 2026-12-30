@@ -173,7 +173,7 @@ export class Comentarios {
     return this.item(this.fem(k), g);
   }
   // (las que no vienen a cuento en este partido: el consejo contra un zurdo si el rival no lo es, el de la pared izquierda en
-  // una plaza sin ella, el de las cortadas seguidas si nadie las encadena; y las de la grada en pie o en silencio, que solo
+  // una plaza sin ella, los dos datos que cuentan con esa pared fuera de un frontón que la tenga, el de las cortadas seguidas si nadie las encadena; y las de la grada en pie o en silencio, que solo
   // valen tras un tanto de los que levantan al público o en un final apretado, no en mitad de cualquier cosa: tanto() y
   // tantoPartido() las piden con ctx.grada)
   // (de quién habla la frase en este momento: el contexto del tanto o del relleno, con las chicas del partido)
@@ -185,6 +185,7 @@ export class Comentarios {
     if (ELLA[k]) { const q = this.quien(k); if (q === null || (q === 'chica' && !GUION[k + '-f'])) return true; }
     if (k === 'r-consejo-7' && !c.zurdo) return true;
     if ((k === 'r-consejo-5' || /^j-pared-saca/.test(k)) && c.cancha === 'plaza') return true;
+    if (/^h-(2|30)$/.test(k) && c.cancha && c.cancha !== 'izquierda') return true;
     if (k === 'r-energia-2' && !((c.cortadas || 0) >= 4)) return true;
     if (/^r-grada-(3|6|7)$/.test(k) && c.grada !== k) return true;
     return false;

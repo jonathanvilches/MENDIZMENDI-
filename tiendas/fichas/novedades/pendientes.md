@@ -107,3 +107,6 @@ antes ya va dentro.
 - (publicación 251) Alrededor del frontón, mucho más vivo: árboles que se mecen, montes con bosque, casas con relieve y el cielo de cada comarca.
 - (publicación 251) Pájaros en el frontis y en la plaza, que echan a volar cuando se celebra un tanto.
 - (publicación 252) El juego se abre antes: baja bastante menos al empezar.
+- (publicación 253) Los comentaristas cuentan 33 cosas nuevas de la pelota: sus orígenes, sus frontones y quienes la hicieron grande.
+- (publicación 253) La charanga suena de fondo, entre la gente, como en un pueblo en fiestas.
+- (publicación 253) Las gradas, a la medida de las personas: el público, bien sentado.

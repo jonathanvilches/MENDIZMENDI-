@@ -5,10 +5,13 @@
 //  · D3 lo que ya está en el guion (src/pelota/guionVoz.js) está grabado, con la voz que toca, y dice lo mismo que aquí; y no hay dato en el guion sin su fuente;
 //  · D4 cada frontón con nombre propio en el guion tiene grabada su historia;
 //  · D5 el juego de pelota no escribe ninguno en la pantalla: ni un «¿Sabías que…?» en su código (los de los pueblos son de Herriz Herri).
+//  · D6 los que cuentan con la pared izquierda («…de pared izquierda, como este») no se dicen en una plaza ni en un trinquete, y sí en un frontón que la tiene.
 // Uso: node tools/cultura-datos.mjs   Acaba con «mal []».
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { DATOS, FUENTES } from './cultura-fuentes.mjs';
 import { GUION } from '../src/pelota/guionVoz.js';
+globalThis.localStorage ??= { getItem: () => null, setItem() {} };
+const { Comentarios } = await import('../src/pelota/comenta.js');
 const mal = [], M = (q) => { mal.push(q); console.log('  MAL', q); }, R = new URL('../src/', import.meta.url).pathname, voz = (k, q) => existsSync(`${R}assets/voz/${q === 'M' ? 'hombre' : 'mujer'}/es/${k}.mp3`);
 const JUEGO = /bot[oó]n(es)?\b|palanca|joystick|pantalla|pulsa|toca (el|la)\b/i, vistos = new Set(); let grabados = 0;
 for (const [k, q, f, t] of DATOS) {
@@ -20,4 +23,6 @@ for (const [k, [q]] of Object.entries(GUION)) { if (!/^(h-\d+|d-historia-.+|f-.+
 const sedes = Object.keys(GUION).filter(k => /^f-.+-k$/.test(k) && k !== 'f-fuera-k').map(k => k.slice(2, -2)), sin = sedes.filter(s => !GUION[`f-${s}-1`]); if (sin.length) M(`D4 frontones sin historia grabada: ${sin.join(', ')}`);
 const anda = (d) => readdirSync(d, { withFileTypes: true }).flatMap(x => x.name === 'assets' ? [] : x.isDirectory() ? anda(d + x.name + '/') : /\.js$/.test(x.name) ? [d + x.name] : []);
 for (const f of [...anda(R + 'pelota/'), ...['townDeportes', 'introDron', 'llegadas', 'fronton', 'torneo', 'circuito'].map(x => `${R}game/${x}.js`)]) { const s = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, ''); if (/sab[ií]as que…?\?/i.test(s.replace(/"d-[^\n]*/g, ''))) M(`D5 ${f.slice(R.length)} escribe un «¿Sabías que…?»`); }
+const dichos = (cancha) => { const D = new Set(); for (let i = 0; i < 40; i++) { const c = new Comentarios('es', 'duo'); c.ctx = { cancha }; for (let f; (f = c.frase('h', true));) D.add(f.id); } return D; };
+for (const cancha of ['izquierda', 'plaza', 'trinquete']) { const D = dichos(cancha), pared = ['h-2', 'h-30'].filter(k => GUION[k]); if (cancha === 'izquierda' ? pared.some(k => !D.has(k)) : pared.some(k => D.has(k))) M(`D6 en ${cancha}: ${pared.filter(k => D.has(k)).join(', ') || 'no se dicen los de la pared izquierda'}`); if (D.size < 40) M(`D6 en ${cancha} solo salen ${D.size} datos`); }
 console.log(`${DATOS.length} datos con fuente, ${grabados} grabados · ${sedes.length} frontones con su historia`); console.log('mal', JSON.stringify(mal)); process.exit(mal.length ? 1 : 0);
