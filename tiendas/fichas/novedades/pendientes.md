@@ -102,3 +102,5 @@ antes ya va dentro.
 - (publicación 249) En los campeonatos se empieza en frontones viejos de pueblos pequeños y, ronda a ronda, se llega a los grandes.
 - (publicación 249) Frontón nuevo: el Adarraga de Logroño, donde se juega la Feria de San Mateo.
 - (publicación 249) Los alrededores de los frontones de pueblo, con el suelo limpio.
+- (publicación 250) Los frontones, mucho más reales: paredes, suelos y gradas con su textura, sombras en cada rincón y la luz del cielo de cada hora.
+- (publicación 250) Polvo al botar la pelota, rayos de sol por los ventanales y nubes con volumen.

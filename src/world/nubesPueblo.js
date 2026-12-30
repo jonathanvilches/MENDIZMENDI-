@@ -7,7 +7,8 @@
 // La luz es la del cielo del pueblo: blancas a mediodía, doradas y malvas al atardecer, gris oscuro con tormenta y, de
 // noche, apenas un gris azulado con el borde que da a la luna. Lejos se funden con la bruma del horizonte.
 // Corren con el viento del pueblo (viento.js), más deprisa con las rachas. Todas en una sola llamada de dibujo; no escriben profundidad pero la leen (los montes y las casas pasan por delante).
-//   const n = new NubesPueblo(scene, quality) · n.update(elapsed, focus, camPos, luz) · n.dispose()
+// En los frontones al aire libre también se ven (el autor, 29 dic 2026: «nubes volumétricas»), con la mitad de nubes: por encima de las paredes asoma poco cielo.
+//   const n = new NubesPueblo(scene, quality, parte = 1) · n.update(elapsed, focus, camPos, luz) · n.dispose()
 import * as THREE from 'three';
 import { VIENTO } from './viento.js';
 
@@ -55,10 +56,10 @@ void main() {
 }`;
 
 export class NubesPueblo {
-  constructor(scene, quality = 'high') {
+  constructor(scene, quality = 'high', parte = 1) {
     this.scene = scene;
     let s = 20261125; const R = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-    const low = quality === 'low', n = low ? 12 : quality === 'mid' ? 16 : 20, copos = low ? 7 : 10;
+    const low = quality === 'low', n = Math.round((low ? 12 : quality === 'mid' ? 16 : 20) * parte), copos = low ? 7 : 10;
     // (de tamaños muy distintos: jirones pequeños, medianas y alguna grande; casi la mitad, copos sueltos en una mancha
     // ancha y baja; las demás, un cúmulo con su base plana y su cima redonda)
     const nube = (w, suelta, k) => { const l = w * (suelta ? 0.8 + R() * 0.6 : 0.62 + R() * 0.3), h = w * (suelta ? 0.1 + R() * 0.08 : 0.32 + R() * 0.16), C = [];

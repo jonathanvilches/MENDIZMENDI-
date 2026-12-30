@@ -10,6 +10,9 @@ import { buildEntorno, entornoExtent } from './entorno.js';
 import { buildLugar, arbolSuelto } from './lugar.js';
 import { juntaQuietas, guardadas } from '../util/juntar.js';
 import { bolaMalla, cueroPara, CUEROS } from './bola.js';
+import { Estela } from './estela.js';
+import { Polvo } from './polvo.js';
+import { hacesDeSol, hacesDeFocos } from './haces.js';
 import { pintaPin45 } from './pin45.js';
 import { ponRelieve, relieveDeLienzo, marcasPelota, sombraEsquina, rozaduras } from './relieve.js';
 import { butacaGeo, pieGeo, cojinGeo } from './grada.js';
@@ -955,7 +958,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
       // paredes altas; la grada, solo si es oscura y lo llena todo, como en el Navarra Arena. Con el color de las butacas,
       // el suelo de Isaba salía rosado)
       const env = this.entorno = entornoSala(T, { techo: claro ? (A0.techoTablas || '#e6e2da') : (A0.sobre || '#1a1b1e'), pared: th.wall, grada: this.mitico?.maqueta ? (th.seat || '#3a3d42') : (A0.claro || A0.alto || '#d8d4cc'), suelo: th.floor, techoClaro: claro });
-      if (env) { const brilla = !!(this.mitico?.suelo?.brillo || th.brillo);
+      if (env) { const brilla = this.pulido = !!(this.mitico?.suelo?.brillo || th.brillo);
         // (en las naves claras, menos: el suelo reflejaba las paredes blancas y salía casi blanco; cuentagotas de Isaba)
         floorMat.envMap = env; floorMat.envMapIntensity = brilla ? (claro ? 0.3 : 0.75) : 0.12;
         if (brilla) { floorMat.roughness = 0.4; floorMat.metalness = 0; if (PILOTA) floorMat.normalScale.setScalar(0.04); } floorMat.needsUpdate = true;   // (pulido es liso: con el poro entero del hormigón y el brillo, de cerca parecían gotas de agua)
@@ -992,11 +995,10 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     g.add(ball);
     const shadowMat = new T.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.32, depthWrite: false });
     this.shadow = new T.Mesh(new T.CircleGeometry(C.BALL_R * 1.1, 16), shadowMat); this.shadow.rotation.x = -Math.PI / 2; g.add(this.shadow);
-    const trailMat = new T.MeshBasicMaterial({ color: this.cueroClaro ? '#fff6d8' : this.cuero, transparent: true, opacity: 0.35, depthWrite: false });
-    const trailGeo = new T.SphereGeometry(C.BALL_R, 8, 6);
-    this.trail = []; this.trailMat = trailMat; this.trailK = 0.5;
-    for (let i = 0; i < 9; i++) { const m = new T.Mesh(trailGeo, trailMat); m.scale.setScalar(0.85 - i * 0.08); g.add(m); this.trail.push(m); }
-    this.trailPts = [];
+    this.rastro = new Estela(T, C.BALL_R, this.cueroClaro ? '#fff6d8' : this.cuero); g.add(this.rastro.malla); this.estela(0.5);
+    // (el polvo de los botes y la cal del frontis; en los cubiertos donde entra el sol, sus motas en el aire: polvo.js)
+    { const sol = this.look.sol || this.mitico?.sol, dentro = HALL || opts.labrit; this.polvo = new Polvo(T, { suelo: this.look.floor, cal: typeof this.look.frontis === 'string' && this.look.frontis[0] === '#' ? this.look.frontis : this.look.wall || '#ffffff', motas: dentro && sol ? 70 : 0, caja: { x0: -W / 2 + 0.3, x1: W / 2 + 3, z0: 0.5, z1: 30, alto: 8 } }); g.add(this.polvo.malla);
+      if (dentro && sol) { const h = hacesDeSol(T, sol, { W, CONTRA, EXT, alto: this.hallH || 12 }); if (h) g.add(h); } }
     const ring = (inner, outer, color, op) => { const m = new T.Mesh(new T.RingGeometry(inner, outer, 40), new T.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, side: T.DoubleSide })); m.rotation.x = -Math.PI / 2; m.visible = false; g.add(m); return m; };
     this.landRing = ring(0.28, 0.42, verdeDe('#c9b2ff'), 0.9);
     this.spotRing = ring(0.55, 0.78, verdeDe('#ff2bd6'), 0.85);
@@ -2285,6 +2287,9 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     if (!this.floodFace || this._lk === k) return; this._lk = k;
     this.floodFace.color.set('#8a8d90').lerp(new this.THREE.Color(this.obra?.luz || '#fffaf0'), k); this.floodGlow.opacity = 0.9 * k;
     for (const sp of this.floodSprites || []) sp.visible = k > 0;
+    // (y el cono de luz que baja de cada foco, en cuanto se encienden por primera vez: haces.js)
+    if (k > 0 && this.floodSprites?.length && !this.conos) { this.conos = hacesDeFocos(this.THREE, this); if (this.conos) this.group.add(this.conos); }
+    if (this.conos) { this.conos.visible = k > 0; this.conos.material.uniforms.uK.value = this.conos.userData.k * k; }
   }
   // cubierta: 'wood', pórticos de madera laminada atirantados con acero (como los frontones nuevos de la Cuenca y de la
   // montaña); 'metal', cerchas de acero con chapa y una franja translúcida junto a la cumbrera (como Labrit). A dos
@@ -2359,7 +2364,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
   }
   /** La pared de rebote, puesta (al acabar el partido) */
   ponRebote() { this.rebQuitado = false; for (const o of this.rebMeshes || []) o.visible = true; }
-  hideBall() { this.ball.visible = false; this.shadow.visible = false; for (const m of this.trail) m.visible = false; this.trailPts = []; }
+  hideBall() { this.ball.visible = false; this.shadow.visible = false; this.rastro.quita(); }
   // (quieta: la pelota agarrada en la mano para sacar no gira; solo rueda cuando va por su cuenta. El autor, 5 dic 2026: «la
   // pelota no va girando, está estática; solo empieza a moverse una vez que la botamos en el suelo para sacar»)
   showBall(p, glow = 0, quieta = false) {
@@ -2369,14 +2374,11 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     { const f = this.cueroClaro ? 1 : 0.3; this.ballMat.emissive.setRGB(0.05 * f + glow * 0.9 * f, 0.045 * f + glow * 0.75 * f, 0.035 * f + glow * 0.2 * f); }   // (las oscuras, con menos luz propia: si no, se aclaran)
     this.shadow.position.set(p.x, 0.012, p.z);
     const s = Math.max(0.5, 1.4 - p.y * 0.12); this.shadow.scale.setScalar(s); this.shadow.material.opacity = Math.max(0.1, 0.34 - p.y * 0.025);
-    this.trailPts.unshift({ x: p.x, y: p.y, z: p.z }); if (this.trailPts.length > 20) this.trailPts.pop();
-    this.trail.forEach((m, i) => { const q = this.trailPts[(i + 1) * 2]; m.visible = !!q; if (q) m.position.set(q.x, q.y, q.z); });
+    this.rastro.sigue(p);
   }
   /** La estela según lo fuerte que va (0 a 1): un toque casi sin estela; un pelotazo, larga, más opaca y algo dorada */
   estela(k) {
-    this.trailK = k; const m = this.trailMat; if (!m) return;
-    m.opacity = 0.08 + k * 0.5; if (!this.cueroClaro) m.color.set(this.cuero); else m.color.setRGB(1, 0.97 - k * 0.12, 0.85 - k * 0.45);
-    this.trail.forEach((t, i) => { t.scale.setScalar((0.85 - i * 0.08) * (0.8 + k * 0.45)); });
+    const c = this._rc ||= new this.THREE.Color(); if (!this.cueroClaro) c.set(this.cuero); else c.setRGB(1, 0.97 - k * 0.12, 0.85 - k * 0.45); this.rastro.pon(k, c);
   }
   /** Un pelotazo en el frontis: su marca, en x, y (en la cancha) */
   marca(x, y) {
@@ -2398,7 +2400,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     this.charcos.U.uAgua.value = agua;
   }
   tick(dt) {
-    this.charcos?.tick(dt);
+    this.polvo.gasta(dt); this.charcos?.tick(dt);
     // (la marca, viva al dar la pelota y apagándose enseguida: en 1,4 s ya no está)
     for (const k of this.marcas || []) { if (!k.m.visible) continue; k.t += dt; let o = k.t < 0.15 ? 1 : 1 - (k.t - 0.15) / 1.25;
       if (o <= 0) { k.m.visible = false; continue; }
@@ -2418,6 +2420,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     return o;
   }
   dispose() {
+    this.oclusion?.tex.dispose(); this.oclusion = null; this.reflejo?.dispose(); this.reflejo = null;
     const mats = new Set(this.materials);
     this.group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (!o.isSkinnedMesh) for (const m of [].concat(o.material || [])) mats.add(m); });
     for (const m of mats) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose(); }

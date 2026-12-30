@@ -6,7 +6,7 @@
 // sensación de profundidad, de 3D, de textura, de realismo».
 
 // (ruido de valores que se repite sin costura: una rejilla de n × n con interpolación suave y varias octavas)
-function ruido(w, h, celdas, octavas, semilla = 1) {
+export function ruido(w, h, celdas, octavas, semilla = 1) {
   const out = new Float32Array(w * h);
   let amp = 1, tot = 0, n = celdas, s = semilla;
   for (let o = 0; o < octavas; o++) {
@@ -31,7 +31,7 @@ function normales(alt, w, h, fuerza, envuelve = true) {
   }
   return px;
 }
-function textura(T, px, w, h, repite = true) {
+export function textura(T, px, w, h, repite = true) {
   const t = new T.DataTexture(px, w, h, T.RGBAFormat);
   if ('colorSpace' in t) t.colorSpace = T.NoColorSpace;
   if (repite) t.wrapS = t.wrapT = T.RepeatWrapping;

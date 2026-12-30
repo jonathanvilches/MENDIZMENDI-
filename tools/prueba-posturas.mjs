@@ -90,7 +90,7 @@ async function partida(semilla) {
         ch.root.updateMatrixWorld(true); const hp = W('Hips'), ha = W(s + 'Hand'); m[k] = { sube: Math.asin(Math.max(-1, Math.min(1, W(s + 'ForeArm').sub(W(s + 'Arm')).normalize().dot(W('Neck').sub(hp).normalize())))) * 180 / Math.PI, codo: ang(W(s + 'Arm'), W(s + 'ForeArm'), W(s + 'Hand')), manoY: ha.y - y0, lado: Math.hypot(ha.x - hp.x, ha.z - hp.z), rodAtras: ang(W(tras + 'UpLeg'), W(tras + 'Leg'), W(tras + 'Foot')) }; }
       out[n] = m; }
     for (const [o, q, ps] of guarda) { o.quaternion.copy(q); o.position.copy(ps); } ch.root.updateMatrixWorld(true); return out; });
-  const r = await p.evaluate(({ seg, N }) => {
+  const r = await p.evaluate(({ seg, N, bajos }) => {
     const rt = window.__rt, G = window.__game, Ma = G.pelotaMatch, g = Ma.game, T = window.__THREE, V = () => new T.Vector3(); rt.active = false; Ma.hud?.closePanel?.(); Ma.paused = false; g.autoplay = true; g.target = 99; if (g.phase === 'intro') g.start(); Ma.cere = null; rt.renderer.render = () => {};
     const B = {}, act = { you: null, rival: null }, out = [], saq = [], marcha = [], pases = [], esperas = []; let conBola = 0, saque = 0, antes = '', mar = null; for (const w of ['you', 'rival']) { const m = B[w] = {}; Ma.o[w].rig.char.root.traverse(o => { if (o.isBone) m[o.name.replace(/^mixamorig:?/, '')] ||= o; }); }
     const grp = Ma.court.group, o0 = V(), fz = V(), fx = V(), W = (w, n) => B[w][n].getWorldPosition(V());
@@ -107,7 +107,9 @@ async function partida(semilla) {
     const DADO = { you: null, rival: null }; { const st = g.strike; g.strike = function (who, q, aim, req, pow, dry, ...mas) { if (!dry && g.phase === 'rally' && DADO[who] !== undefined) DADO[who] = { cuadro, y: g.ball.p.y, bot: g.rally?.bounces ?? -1 }; return st.call(this, who, q, aim, req, pow, dry, ...mas); }; }
     // (y hasta tener la muestra de siempre, un golpe por segundo de los pedidos, aunque tarde más: con el ordenador cargado entraban 134 golpes en vez de 230 y faltaba
     // alguno de los que hacen falta para juzgar —28 dic 2026—)
-    while ((performance.now() - t0 < seg * 1000 || (out.length < seg && performance.now() - t0 < seg * 3000)) && out.length < N) {
+    // (y, lo mismo, hasta tener su parte de los ocho golpes bajos a la carrera que pide P26: según el partido salían 6, 7 o 12 —30 dic 2026—)
+    const faltan = () => out.length < seg || out.filter(s => s.imp.yB < 0.35 && s.imp.sp >= 1.5).length < bajos;
+    while ((performance.now() - t0 < seg * 1000 || (faltan() && performance.now() - t0 < seg * 3000)) && out.length < N) {
       // (los huesos de la escena, al día tras cada paso, como hace el juego al dibujar —26 dic 2026; prueba-ritmo, lo mismo—. __sinMatrices: como antes)
       rt.elapsed += 1 / 60; rt.step(1 / 60, G, rt.input); if (!globalThis.__sinMatrices) G.scene.updateMatrixWorld(); cuadro++; if (Ma.hud?.panelEl) Ma.hud.closePanel?.(); if (Ma.replay) { Ma.endReplay(); continue; }
       grp.localToWorld(o0.set(0, 0, 0)); fz.copy(grp.localToWorld(V().set(0, 0, -1))).sub(o0).normalize();   // (hacia el frontis; el signo, comprobado abajo con la pelota)
@@ -152,7 +154,7 @@ async function partida(semilla) {
         if (!s.imp && (ge.fase === 'sigue' || (ge.fase === 'baja' && ge.hecho && ge.alcanza != null))) { const pm = Ma.palmaGolpe(w), bw = grp.localToWorld(V().set(g.ball.p.x, g.ball.p.y, g.ball.p.z)); s.imp = { ...f, n: ge.n, i: s.L.length - 1, yB: g.ball.p.y, dist: pm ? pm.distanceTo(bw) : 9, vz: g.ball.v?.z, cita: CPd(w), cuadro, bot: FA[w].bot ?? -1, dado: DADO[w] && cuadro - DADO[w].cuadro <= 6 ? DADO[w] : null, armo: s.L[Math.max(0, s.L.length - 14)].n }; } }
     }
     return { saq, marcha, pases, esperas, falsos, out: out.map(s => ({ w: s.w, imp: s.imp, tras: Math.min(...s.L.slice(Math.max(0, s.imp.i - 12), s.imp.i + 1).map(f => f.tras < -0.10 ? f.lat : 9)), tr: Math.max(...s.L.slice(Math.max(0, s.imp.i - 12), s.imp.i + 8).map(f => f.tr)), piA: s.L.slice(Math.max(0, s.imp.i - 5), s.imp.i + 1).map(f => f.pi) })), cuadro };
-  }, { seg: SEG, N });
+  }, { seg: SEG, N, bajos: Math.ceil(9 / HILOS) });
   await p.close(); r.clips = clips; return r;
 }
 // (P14: LA PELOTA A LA ALTURA DEL PECHO —26 dic 2026—. En los partidos de la máquina casi no sale —5 golpes de 950—, así que la prueba la fuerza: cuando la pelota

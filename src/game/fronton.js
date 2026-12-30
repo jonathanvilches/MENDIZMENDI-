@@ -17,6 +17,8 @@ import { outfitTint } from '../actors/npcOutfit.js';
 import { loadChica, hasChica } from '../actors/chicas.js';
 import { PelotaCourt, PelotaMatch, labritExtent } from '../pelota/index.js';
 import { fundeQuietas, referenciadas } from '../world/fundir.js';
+import { trataSuperficies } from '../pelota/superficie.js';
+import { Reflejo } from '../pelota/reflejo.js';
 import { entornoExtent } from '../pelota/entorno.js';
 import { fold } from '../util/text.js';
 import { plazaPueblo } from '../pelota/lugarPueblo.js';
@@ -1851,7 +1853,7 @@ export class Fronton {
     // (el del pueblo, que solo se mira: sus piezas quietas, en una malla por material; en Artajona eran 86 llamadas de
     // dibujo de las ~520 que aguanta el iPhone. Lo que el partido mueve o esconde, suelto: referenciadas)
     if (!extra.noClear) { if (court.floods) fundeQuietas(court.floods); fundeQuietas(court.group, { saltar: referenciadas(court, court.group) }); }   // (los focos: un grupo que nadie toca luego)
-    const g = court.group; g.position.set(spot.x, spot.y, spot.z); g.rotation.y = spot.ry; scene.add(g); g.updateMatrixWorld(true);
+    const g = court.group; g.position.set(spot.x, spot.y, spot.z); g.rotation.y = spot.ry; this.mundo = scene; if (!extra.noClear) scene.add(g); g.updateMatrixWorld(true);   // (los de los partidos entran cuando están acabados: trata)
     const E = court.extent, mid = this.toWorld((E.x0 + E.x1) / 2, 0);
     // (y los árboles de detrás del rebote, donde se pone la cámara en las pelotas largas: su copa tapaba la cancha)
     if (!extra.noClear) { clearGrass(mid.x, mid.z, E.x1 - E.x0, E.z1, spot.ry); clearTrees(mid.x, mid.z, E.x1 - E.x0, E.z1 + (court.hall || court.labrit ? 0 : 9), spot.ry); clearBushes(mid.x, mid.z, E.x1 - E.x0, E.z1 + (court.hall || court.labrit ? 0 : 9), spot.ry); }
@@ -1864,6 +1866,13 @@ export class Fronton {
     // (el de la calle de un pueblo: en los partidos se le arma una plaza alrededor, plaza())
     this.dePueblo = !extra.noClear && !court.hall && !court.labrit && !extra.inTown && !extra.lugar ? { familia: extra.familia || 'central', estilo: extra.estilo || 'plaza', seed: extra.seed || 7 } : null;
   }
+  /** La sombra de las uniones y el grano de cada superficie (pelota/superficie.js), con todo ya montado */
+  trata() { const c = this.court;
+    // (el suelo encerado refleja lo que tiene encima: reflejo.js. Antes que lo demás, que se pone sobre su sombreador)
+    if (c.pulido && !c.reflejo && QUALITY !== 'low') { let s = null; c.group.traverse(o => { if (o.isMesh && o.material === c.floorMat) s ||= o; }); if (s) { c.reflejo = new Reflejo(THREE, c, s); } }
+    trataSuperficies(THREE, this.court, { sol: QUALITY === 'low' ? 0.8 : 0.55, conSol: QUALITY === 'low' });
+    // (y ahora entra en la escena: al entrar se preparan sus programas en la tarjeta gráfica. Si entrara antes, se prepararían dos veces, sin esto y con esto)
+    if (!c.group.parent) this.mundo.add(c.group); }
   /** LA PLAZA DE PUEBLO de alrededor del frontón de la calle, solo mientras se juega (pelota/lugarPueblo.js; el autor, 30 nov
    *  2026: «más texturas, más elementos en los partidos que se jueguen en la calle, en el pueblo»): casas, árboles, farolas y
    *  bancos, donde el pueblo deja sitio libre y llano. Se monta la primera vez que hace falta y luego solo se enseña o se
@@ -1888,7 +1897,7 @@ export class Fronton {
         for (const q of lista) if (q.huella) { const [x0, x1, z0, z1] = q.huella, w0 = this.toWorld((x0 + x1) / 2, z0); clearTrees(w0.x, w0.z, x1 - x0, z1 - z0, sp.ry, 0.4); clearBushes(w0.x, w0.z, x1 - x0, z1 - z0, sp.ry, 0.3); clearGrass(w0.x, w0.z, x1 - x0, z1 - z0, sp.ry); }
         const M = (o) => { const m = new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0, ...o }); c.materials.push(m); return m; };
         const obst = c.obstaculos?.() || [];
-        this.plazaG = buildLugar(THREE, M, c.group, lista, D.seed, { obst }); this.plazaG.name = 'plaza-pueblo'; Object.assign(this.plazaG.userData, { piezas: lista.length, no: { ...lista.no, ...por }, revision: revisaLugar(lista, obst) });   // (revision: lo que no podría ser de obra; vacío si todo cabe)
+        this.plazaG = buildLugar(THREE, M, c.group, lista, D.seed, { obst }); this.plazaG.name = 'plaza-pueblo'; this.trata(); Object.assign(this.plazaG.userData, { piezas: lista.length, no: { ...lista.no, ...por }, revision: revisaLugar(lista, obst) });   // (revision: lo que no podría ser de obra; vacío si todo cabe)
       } catch (e) { console.warn('plaza del frontón', e); this.dePueblo = null; return; }
     }
     if (this.plazaG) this.plazaG.visible = !!on;
@@ -1937,7 +1946,7 @@ function labritOpts() {
 export function labrit(scene, out) {
   if (LABRIT && LABRIT.court.group.parent === scene) return LABRIT;
   LABRIT = new Fronton(scene, { x: out.x, z: out.z, y: 2400, ry: 0 }, 'LABRIT', { ...labritOpts(), noClear: true });
-  return LABRIT;
+  LABRIT.trata(); return LABRIT;
 }
 // El frontón cubierto del pueblo, donde se juegan los campeonatos (el torneo y los partidos de Campeonatos): cerrado y
 // con la grada a lo largo de la contracancha. Se monta una vez por pueblo, muy por encima y fuera de sus límites, como
@@ -1967,7 +1976,7 @@ export function hallVenue(scene, out, def) {
   const W = frontonWall(def || {}), town = (def?.name || '').split(' /')[0];
   const mod = arqDe(def || {});   // (cada pueblo, con un frontón de verdad distinto: data/frontonArq.js MODELO_TOWN)
   HALL = new Fronton(scene, { x: out.x, z: out.z, y: 2400, ry: 0 }, town, { ...W, estilo: null, look: hallLook(def || {}, W.seed, mod), hall: true, ...arqDeModelo(mod, def), noClear: true });
-  HALL.town = def?.id; HALL.townName = town;   // (el de otro pueblo, en los campeonatos: su nombre en el partido)
+  HALL.trata(); HALL.town = def?.id; HALL.townName = town;   // (el de otro pueblo, en los campeonatos: su nombre en el partido)
   return HALL;
 }
 // Los «Frontones» de pelota a mano (game/frontonesJuego.js): cada frontón de verdad de data/frontones.js, montado aparte
@@ -2054,10 +2063,10 @@ export function realVenue(scene, out, F) {
     const R = 2600, geo = new THREE.CircleGeometry(R, 48, 0, Math.PI * 2), col = [], cA = new THREE.Color(ENTORNO[F.foto]?.borde || CAMPO[F.foto] || tierraR || (F.sala || casasV ? '#8f8b84' : '#6f9a4a')), cB = new THREE.Color(CAMPO[F.foto] ? '#a9c7c9' : F.sala || casasV ? '#b7bfc4' : '#a9c7c9'), c = new THREE.Color();
     const real = !!ENTORNO[F.foto], pos = geo.attributes.position; for (let i = 0; i < pos.count; i++) { const r = Math.hypot(pos.getX(i), pos.getY(i)) / R; c.copy(cA).lerp(cB, Math.min(1, real ? Math.max(0, r * R - 470) / (R * 0.55) : r * 1.6)); col.push(c.r, c.g, c.b); }   // (con el entorno de verdad, el llano empieza con el color del borde de su foto de lejos, que funde en él)
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    const prado = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })); prado.rotation.x = -Math.PI / 2; prado.position.set(0, -0.06, 10); prado.receiveShadow = true; prado.name = 'prado';
+    const prado = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 })); prado.rotation.x = -Math.PI / 2; prado.position.set(0, -0.06, 10); prado.receiveShadow = true; prado.name = 'prado';
     REAL.court.group.add(prado);
   }
-  REAL.realId = F.id; REAL.town = def.id; REAL.townName = town; REAL.realNombre = `${F.nombre} · ${town}`;   // (en el partido, su nombre de verdad)
+  REAL.trata(); REAL.realId = F.id; REAL.town = def.id; REAL.townName = town; REAL.realNombre = `${F.nombre} · ${town}`;   // (en el partido, su nombre de verdad)
   return REAL;
 }
 // En el móvil (calidad baja), un solo frontón aparte a la vez, el que se va a usar (keep; ninguno al volver al pueblo).

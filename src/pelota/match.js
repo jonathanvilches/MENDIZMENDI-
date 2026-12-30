@@ -2793,10 +2793,12 @@ export class PelotaMatch {
       case 'claim': this.hud.quality((t.pairs || TEXT.es.pairs).claim); break;   // (pides la pelota de tu compañero)
       // (la chapa: su destello, sin sacudir la cámara ni sonar: el «¡clonc!» del fallo no gustaba; el fallo se oye en los
       // aplausos)
-      case 'front': if (!e.chapa) this.jugadaVa('front'); if (e.chapa) { C.chapaT = 0.6; if (!this.callada) A.chapa(1); } else if (e.alta) { if (!this.callada) A.chapa(0.85); } else if (!this.callada) { const v = g.ball?.v, sp = v ? Math.hypot(v.x, v.y, v.z) : 16; A.front(0.62 + 0.38 * Math.min(1, Math.max(0, (sp - 8) / 18))); } C.pop({ x: e.x, y: e.y, z: 0.02 }, 'z'); if (!e.chapa && !e.alta) C.marca?.(e.x, e.y); if (this.fp?.on) this.fp.impacto(Math.max(0, 1 - (g.players.you.z || 20) / 28) * 0.5); break;
+      case 'front': if (!e.chapa) this.jugadaVa('front'); if (e.chapa) { C.chapaT = 0.6; if (!this.callada) A.chapa(1); } else if (e.alta) { if (!this.callada) A.chapa(0.85); } else if (!this.callada) { const v = g.ball?.v, sp = v ? Math.hypot(v.x, v.y, v.z) : 16; A.front(0.62 + 0.38 * Math.min(1, Math.max(0, (sp - 8) / 18))); } C.pop({ x: e.x, y: e.y, z: 0.02 }, 'z'); { const v = g.ball?.v, k = v ? Math.min(1, Math.hypot(v.x, v.y, v.z) / 26) : 0.4; if (!e.chapa && !e.alta) C.marca?.(e.x, e.y); if (!e.chapa) C.polvo.pared(e.x, e.y, k); } if (this.fp?.on) this.fp.impacto(Math.max(0, 1 - (g.players.you.z || 20) / 28) * 0.5); break;
       case 'wall': if (!this.callada) { if (e.alta) A.chapa(0.8); else A.wall(); } break;
       case 'back': if (e.live) this.jugadaVa('back'); if (!this.callada) A.wall(); if (e.live) this.hud.golpe((t.shots || TEXT.es.shots).rebote, this.cols[g.side(g.rally?.by || 'you')]); break;   // el rebote: la pared de atrás, en el rótulo de quien la mandó
-      case 'floor': this.botaT = this.t; if (e.charco > 0.25) { this.recCh = [e.x, e.z]; C.charcos?.salpica(e.x, e.z, e.soft ? 0.35 : Math.min(1, 0.45 + Math.abs(e.vy || 0) * 0.05)); } if (!this.callada) { if (e.charco > 0.25) A.charco(e.soft ? 0.45 : 0.9); else A.floor(e.soft ? 0.5 : 0.8); } break;   // (botaT: para el bote pronto, swingAnim)
+      case 'floor': this.botaT = this.t;   // (botaT: para el bote pronto, swingAnim. En un charco salpica; en seco, levanta polvo)
+        if (e.charco > 0.25) { this.recCh = [e.x, e.z]; C.charcos?.salpica(e.x, e.z, e.soft ? 0.35 : Math.min(1, 0.45 + Math.abs(e.vy || 0) * 0.05)); } else { const v = g.ball?.v; C.polvo.bote(e.x, e.z, v ? Math.min(1, Math.abs(v.y) / 9) : 0.4, v?.x, v?.z); }
+        if (!this.callada) { if (e.charco > 0.25) A.charco(e.soft ? 0.45 : 0.9); else A.floor(e.soft ? 0.5 : 0.8); } break;
       case 'streak': if (g.reto) this.retoMarcador(); else this.hud.setScore(e.n, '', this.srv()); break;
       case 'reto': {   // (una pelota del reto: se rotula, se mueve la diana y el marcador dice cuántas llevas y lo que queda)
         const R = this.retoTxt();
@@ -4041,7 +4043,7 @@ export class PelotaMatch {
           this.bolaEn = prep || (g.phase === 'serveWait' && g.pase > 0 && g.phaseT < g.pase) ? null : rito ? 'bote' : 'mano';
         }
         // (y sin estela mientras la lleva y la bota: la estela es del pelotazo)
-        for (const m of C.trail) m.visible = false; C.trailPts = [];
+        C.rastro.quita();
       }
       // (junto al cuerpo, la pelota a su tamaño; crece al de siempre según sale del saque, que de lejos hay que verla)
       else if (!this.replay && g.phase === 'rally' && g.rally?.serve && g.rally.hits === 1 && g.phaseT < 0.3) esc = EN_MANO + (1 - EN_MANO) * (g.phaseT / 0.3);

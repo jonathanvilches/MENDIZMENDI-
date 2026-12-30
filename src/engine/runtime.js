@@ -9,6 +9,7 @@ import { bake, initBridges, clearPlatforms, surfAt } from '../world/heightfield.
 import { buildTextures, TEX } from '../world/textures.js';
 import { Terrain } from '../world/terrain.js';
 import { SkySystem, familiaAire } from '../world/sky.js';
+import { CieloLuz } from '../world/cieloLuz.js';
 import { Water } from '../world/water.js';
 import { makeMaterials, resetDetail, updateDetail, setBuilderQuality, groundUniforms } from '../world/builder.js';
 import { resetNpcCache } from '../actors/npcGlb.js';
@@ -40,6 +41,7 @@ import { H } from '../world/heightfield.js';
 import { VIENTO, sopla } from '../world/viento.js';
 import { NubesPueblo } from '../world/nubesPueblo.js';
 import { clave } from '../util/clave.js';
+const QUIETO = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;   // (quien pide menos movimiento)
 
 const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
 // (algo que ya no se va a mover, colocado una vez y no en cada imagen; con hijos, también sus hijos directos. Lo que se
@@ -109,6 +111,8 @@ function showContextLost(onReload) {
   o.querySelector('button').onclick = () => (onReload || (() => location.reload()))();
   document.body.appendChild(o);
 }
+/** La cancha en la que se está: la del partido —la de su frontón, que no siempre es el del pueblo— o, si no, la del pueblo */
+const canchaDe = (g) => g?.pelotaMatch?.court || g?.fronton?.court;
 export class Runtime {
   constructor({ canvas, input, sound, quality }) {
     this.canvas = canvas; this.input = input; this.sound = sound; this.quality = quality;
@@ -202,8 +206,10 @@ export class Runtime {
     const solo = !salazar && !!opt.soloFronton; this.soloFronton = solo;
     this.terrain = solo && !opt.conSuelo ? vacio.terrain() : new Terrain(scene, q);
     this.sky = new SkySystem(scene, this.renderer, q, familiaAire(def?.comarca));
-    // (las nubes con volumen que pasan por encima del pueblo: world/nubesPueblo.js; en los campeonatos, sin ellas)
-    this.nubes?.dispose(); this.nubes = solo ? null : new NubesPueblo(scene, q);
+    // (en los frontones, el cielo alumbra: world/cieloLuz.js. Puesto ya aquí, antes de compilar nada)
+    this.cieloLuz?.dispose(); this.cieloLuz = solo ? new CieloLuz(this.renderer, scene, q) : null; this.cieloLuz?.pon(this.sky);
+    // (las nubes con volumen que pasan por encima del pueblo: world/nubesPueblo.js; en un frontón, la mitad, y a cubierto no se dibujan)
+    this.nubes?.dispose(); this.nubes = new NubesPueblo(scene, q, solo ? 0.5 : 1);
     // (con ellas, las nubes pintadas en la cúpula del cielo, algo menos: si no, las de volumen se perdían entre las pintadas)
     if (this.nubes) { this.sky.nubesVol = 0.78; this.sky.uniforms.uCloud.value *= 0.78; }
     { let m = Infinity; for (let i = 0; i < H.length; i += 7) if (H[i] < m) m = H[i]; this.fondoValle = isFinite(m) ? m : 0; }   // (para la bruma del valle: post.js)
@@ -268,9 +274,25 @@ export class Runtime {
   }
   // segunda pasada de compilación, ya con vecinos, objetos de misión y efectos creados: así no hay tirones
   // la primera vez que aparecen en pantalla (los sombreadores se compilan durante la pantalla de carga)
+  /** El reflejo del suelo encerado (pelota/reflejo.js), antes de la imagen buena y solo con el acabado puesto; y cuánto se nota el movimiento de la
+   *  cámara: en el vuelo de entrada y en las repeticiones, como en el cine; jugando, un poco; con «menos movimiento», nada */
+  reflejoDelSuelo(g) {
+    const M = g?.pelotaMatch, R = canchaDe(g)?.reflejo; if (this.post) this.post.mov = !M || QUIETO?.matches ? 0 : M.replay || (M.flying && M.dronCam) ? 0.5 : 0.2;
+    if (R) { R.on = !!this.post?.on; R.quien ||= () => { const m = this.game?.pelotaMatch; return m ? [...Object.values(m.o || {}), ...Object.values(m.mateObjs || {}), ...(this.game.pelotaJueces || [])].map(q => q?.obj) : []; }; R.pinta(this.renderer, this.scene, this.camera, this.renderer.domElement.height); }
+  }
+  /** La luz del cielo, al día (cieloLuz.js): nunca con la pelota en juego */
+  miraCielo() { const g = this.game, C = canchaDe(g); this.cieloLuz?.mira(!!this.sky?.indoor, g?.pelotaMatch?.game?.phase === 'rally'); this.sombraDelSol(C, g); }
+  /** La sombra del sol en el móvil, al día (pelota/oclusion.js, SombraSol): a trocitos, sin empezar ninguna con la pelota en juego, y la primera entra poco a poco */
+  sombraDelSol(C, g) {
+    const o = C?.sombraSol, s = this.sky; if (!o || !s) return;
+    const d = (this._dSol ||= new THREE.Vector3()).copy(s.sun.position).sub(s.sun.target.position).transformDirection((this._mSol ||= new THREE.Matrix4()).copy(C.group.matrixWorld).invert());
+    if (g?.pelotaMatch?.game?.phase !== 'rally') o.pide(d);
+    o.avanza(2.5); if (o.hecha) o.k += (1 - o.k) * 0.06;
+    C.superficie.uSolK.value = o.k * s.sun.shadow.intensity;
+  }
   async precompile(ms = 4000) {
     if (!this.scene) return;
-    this.warmed.delete(this.scene);
+    this.warmed.delete(this.scene); this.miraCielo();
     await this.warm(this.scene, this.camera, ms);
   }
   /** CAMPEONATOS SIN ESPERAR (19 de noviembre de 2026; el autor: «cuando seleccionas un bloque hasta que se accede a dicho
@@ -452,6 +474,7 @@ export class Runtime {
       try {
         // (el pueblo, con el pase de postprocesado si lo hay; las escenas propias, como siempre)
         let hecho = false;
+        if (!alt) this.reflejoDelSuelo(g);
         if (!alt && this.post?.on && this.sky) { this.post.ajusta(this.sky, this.elapsed, { fondo: this.fondoValle, cubierto: this.cubierto || 0, interior: !!this.sky.indoor || this.sky.floodK() > 0.5 }); hecho = this.post.render(S, this.camera); }
         if (!hecho) this.renderer.render(S, (alt && g.altCamera) || this.camera);
       } catch (e) { this.reportError(e); }
@@ -669,6 +692,7 @@ export class Runtime {
       const mute = this.sportQuiet = hold || /^(sport|pelota)$/.test(this.moodOf(g)) || !!g.pelotaMatch || !!g.pelotaLoading || !!g.altScene || this.sportUi;
       this.weather?.update(dt, this.camera, this.sky, this.sound, hold, mute); }
     this.sky.applyFlood();   // (los focos del frontón, después de la lluvia)
+    if (this.cieloLuz) { this.miraCielo(); this.cieloLuz.reparte(); }
     if (this.nubes) { const U = this.sky.uniforms, L = this._luzNubes || (this._luzNubes = {});
       L.sol = this.sky.sunDir; L.solCol = U.uSunCol.value; L.zen = U.uZen.value; L.fog = this.sky.fog.color; L.fogNear = this.sky.fog.near; L.fogFar = this.sky.fog.far;
       L.noche = this.sky.night; L.tormenta = U.uStorm.value; L.cubre = Math.min(1, (this.sky.aire?.nubes ?? 0.5) + U.uStorm.value * 0.5); L.dentro = !!this.sky.indoor || !!g.altScene;

@@ -401,7 +401,7 @@ const CORTEZAS = { haya: ['haya', '#ffffff'], roble: ['roble', '#e2d6c6'], pino:
 /** Una textura de los árboles del pueblo para un material de aquí: la misma imagen, con su propia cuenta (al soltar la
  *  cancha no se lleva la del pueblo); si aún no ha llegado, se pone al llegar */
 const texArbol = (t) => { const q = t.clone(); if (t.image) q.needsUpdate = true; else TEXA.listo?.then(() => { q.needsUpdate = true; }, () => {}); return q; };
-const hastaQueLleguen = (m) => { if (!TEXA.cargada) { m.visible = false; TEXA.listo?.then(() => { m.visible = true; }, () => {}); } return m; };
+const hastaQueLleguen = (m) => { if (!TEXA.cargada) { m.visible = false; m.userData.espera = true; TEXA.listo?.then(() => { m.visible = true; }, () => {}); } return m; };
 /** Los dos materiales de un árbol del mundo: su corteza (ct, la textura; color, su tinte) y su hoja (la del atlas) */
 const matCorteza = (M, ct, color) => unico(`mc|${ct}|${color}`, () => hastaQueLleguen(M({ map: unico('tx|' + ct, () => texArbol(TEXA.corteza[ct])), color, vertexColors: true, roughness: 0.95 })));
 const matHoja = (T, M, tinte, flor) => unico(`mh|${tinte}|${flor}`, () => hastaQueLleguen(M({ map: unico('tx|hojas', () => texArbol(TEXA.hojas)), alphaTest: 0.5, side: T.DoubleSide, vertexColors: true, roughness: 0.82, color: tinte, ...(flor ? { emissive: flor, emissiveIntensity: 0.5 } : {}) })));
@@ -691,7 +691,7 @@ function campoReal(T, M, g, p, seed) {
     for (const [xa, xb, za, zb] of [[e.x0, h.x0, e.z0, e.z1], [h.x1, e.x1, e.z0, e.z1], [h.x0, h.x1, e.z0, h.z0], [h.x0, h.x1, h.z1, e.z1]]) { const b = pos.length / 3;
       for (const [x, z] of [[xa, za], [xb, za], [xa, zb], [xb, zb]]) { pos.push(x, 0, z); uv.push((x - e.x0) / W, (z - e.z0) / W); } idx.push(b, b + 2, b + 1, b + 2, b + 3, b + 1); }
     const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
-    const mat = M({ roughness: 0.97, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -1.5 }), m = new T.Mesh(geo, mat); m.position.y = -0.03; m.receiveShadow = ai < 2; m.visible = false; m.name = 'suelo-real-' + ai; G.add(m);
+    const mat = M({ roughness: 0.97, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -1.5 }), m = new T.Mesh(geo, mat); m.position.y = -0.03; m.receiveShadow = ai < 2; m.visible = false; m.userData.espera = true; m.name = 'suelo-real-' + ai; G.add(m);
     new T.TextureLoader().load(D.texturas[ai], (t) => { t.colorSpace = T.SRGBColorSpace; t.anisotropy = Math.min(8, window.__renderer?.capabilities?.getMaxAnisotropy?.() || 4); mat.map = t; mat.needsUpdate = true; m.visible = true; PX += t.image.width * t.image.height; }, undefined, () => { m.visible = false; }); NT++; });
   // --- las casas: las de más cerca, enteras y vestidas a la manera de su tierra; el resto del pueblo, en una pieza
   const TI = TIERRA[p.familia] || TIERRA.central, CERCA = LIG ? 42 : 80, MAXC = LIG ? 7 : 18, lejos = []; let enteras = 0;
