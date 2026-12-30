@@ -1130,7 +1130,8 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
   // —group.preparaRayos, desde el partido— y no la primera vez que un espectador mira su fila: medido, 85 ms de imagen parada en pleno peloteo. 26 dic 2026)
   function listaSolidos(raiz) {
     raizS = raiz; const mios = new Set(); group.traverse(o => mios.add(o)); solidos = []; cajas = []; raiz.updateMatrixWorld(true);
-    raiz.traverse(o => { if (!o.isMesh || mios.has(o) || o.isSkinnedMesh || o.isSprite || o.isPoints || o.isLine) return;
+    // (lo blando —una mata de hierba, un pájaro: userData.blando— no estorba a nadie, y mirarlo mata por mata paraba la imagen. 30 dic 2026)
+    raiz.traverse(o => { if (!o.isMesh || mios.has(o) || o.userData.blando || o.isSkinnedMesh || o.isSprite || o.isPoints || o.isLine) return;
       const m = Array.isArray(o.material) ? o.material[0] : o.material; if (m && m.transparent && m.opacity < 0.3) return;
       const bb = new THREE.Box3(); if (o.isInstancedMesh) { o.computeBoundingBox(); bb.copy(o.boundingBox); } else { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); bb.copy(o.geometry.boundingBox); }
       bb.applyMatrix4(o.matrixWorld); solidos.push(o); cajas.push(bb); });

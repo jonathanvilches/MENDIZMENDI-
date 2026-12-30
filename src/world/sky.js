@@ -310,6 +310,12 @@ void main(){
     this.hemi.color.lerp(NOCHE.cielo, k); this.hemi.groundColor.lerp(NOCHE.suelo, k); this.hemi.intensity *= 1 - 0.42 * k;
     this.sun.color.lerp(NOCHE.foco, k); this.sun.intensity *= 1 - 0.04 * k; this.sun.shadow.intensity += (0.8 - this.sun.shadow.intensity) * k;
   }
+  /** Otro aire sin rehacer el cielo: el de la tierra del frontón donde se juega (atlantica, pirenaica, media o ribera) y cuánto cielo cubren hoy las nubes. Sin nada, el de siempre */
+  ponAire(id = null, nubes = null) {
+    const casa = this._aireCasa ||= [this.aire, this.aireId], A = AIRE[id];
+    this.aire = A ? { ...A, nubes: nubes ?? A.nubes } : casa[0]; this.aireId = A ? id : casa[1]; this.uniforms.uCloud.value = this.aire.nubes * (this.nubesVol || 1);
+  }
+
   update(dt, focus, elapsed, frozen) {
     // (EL RELOJ DEL PARTIDO —22 dic 2026; el autor: «me parece bien que se haga de noche, pero luego no puede hacerse de día tan rápido. Un partido
     // puede durar 2, 3 horas»—. Medido: el día seguía corriendo al paso del pueblo, un día entero cada 16 minutos, y en un partido a 22 anochecía,

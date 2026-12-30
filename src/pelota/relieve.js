@@ -49,17 +49,19 @@ const MEDIDA = { hormigon: 1.6, pintura: 2.2, bloques: 1.6, madera: 1.2, metal: 
  *  junta; madera: tablas; metal: chapa con su cepillado. rugo multiplica la rugosidad del material (de 0 a 1). */
 export function relieve(T, tipo) {
   if (CACHE[tipo]) return CACHE[tipo];
-  const N = 256, alt = new Float32Array(N * N), rg = new Uint8Array(N * N * 4);
-  let s = 7; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  const N = tipo === 'hormigon' ? 512 : 256, alt = new Float32Array(N * N), rg = new Uint8Array(N * N * 4);   // (el suelo, el doble de fino: la cámara baja hasta él cuando cae la chapa del sorteo, y se veía a borrones)
+  let s = 7, NR = N; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
   let fuerza = 2;
   if (tipo === 'hormigon') {
-    const a = ruido(N, N, 8, 5, 11), b = ruido(N, N, 4, 3, 29);
-    for (let i = 0; i < alt.length; i++) alt[i] = a[i] * 0.35;
-    for (let k = 0; k < 1400; k++) { const x = (rnd() * N) | 0, y = (rnd() * N) | 0, r = rnd() < 0.85 ? 1 : 2;   // (los poros)
-      for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j <= r * r) alt[((y + j + N) % N) * N + (x + i + N) % N] -= 0.35; }
-    for (let k = 0; k < 500; k++) { const x = (rnd() * N) | 0, y = (rnd() * N) | 0; alt[y * N + x] += 0.3; }   // (el árido que asoma)
-    fuerza = 1.6;
-    for (let i = 0; i < N * N; i++) { const v = 0.62 + b[i] * 0.42 + (a[i] - 0.5) * 0.12; rg[i * 4] = rg[i * 4 + 1] = rg[i * 4 + 2] = gris(v); rg[i * 4 + 3] = 255; }
+    NR = 256; const a = ruido(N, N, 14, 5, 11), a2 = ruido(NR, NR, 8, 5, 11), b = ruido(NR, NR, 4, 3, 29);
+    for (let i = 0; i < alt.length; i++) alt[i] = a[i] * 0.55;
+    // (los poros: muchos como cabezas de alfiler y unos pocos de un centímetro, de borde comido y cada uno con su hondura)
+    for (let k = 0; k < 3600; k++) { const x = (rnd() * N) | 0, y = (rnd() * N) | 0; alt[y * N + x] -= 0.12 + rnd() * 0.3; }
+    for (let k = 0; k < 900; k++) { const x = rnd() * N, y = rnd() * N, r = 1.1 + rnd() * rnd() * 2.8, h = 0.18 + rnd() * 0.3, el = 0.6 + rnd() * 0.8, R = Math.ceil(r * 1.5);
+      for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const d = Math.hypot(i * el, j / el) / r + (rnd() - 0.5) * 0.4; if (d < 1) alt[(((y | 0) + j + N) % N) * N + ((x | 0) + i + N) % N] -= h * (1 - d * d); } }
+    for (let k = 0; k < 2600; k++) { const x = (rnd() * N) | 0, y = (rnd() * N) | 0; alt[y * N + x] += 0.08 + rnd() * 0.16; }   // (el árido que asoma)
+    fuerza = 3;
+    for (let i = 0; i < NR * NR; i++) { const v = 0.62 + b[i] * 0.42 + (a2[i] - 0.5) * 0.12; rg[i * 4] = rg[i * 4 + 1] = rg[i * 4 + 2] = gris(v); rg[i * 4 + 3] = 255; }
   } else if (tipo === 'pintura') {
     const a = ruido(N, N, 32, 2, 5), b = ruido(N, N, 3, 3, 17);
     for (let i = 0; i < alt.length; i++) alt[i] = a[i] * 0.22 + b[i] * 0.9;
@@ -82,7 +84,7 @@ export function relieve(T, tipo) {
     fuerza = 1.2;
     for (let i = 0; i < N * N; i++) { rg[i * 4] = rg[i * 4 + 1] = rg[i * 4 + 2] = gris(0.75 + a[i] * 0.2); rg[i * 4 + 3] = 255; }
   }
-  return (CACHE[tipo] = { normal: textura(T, normales(alt, N, N, fuerza), N, N), rugo: textura(T, rg, N, N), metros: MEDIDA[tipo] || 2 });
+  return (CACHE[tipo] = { normal: textura(T, normales(alt, N, N, fuerza), N, N), rugo: textura(T, NR === N ? rg : rg.slice(0, NR * NR * 4), NR, NR), metros: MEDIDA[tipo] || 2 });
 }
 
 /** Pone el relieve de un tipo en un material que cubre una superficie de ancho × alto metros (con las uv de 0 a 1 de lado

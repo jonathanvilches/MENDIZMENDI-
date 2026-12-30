@@ -26,3 +26,12 @@ export function cargaArboles(quality = 'high') {
   ]).then(() => { TEXA.cargada = true; return true; });
   return TEXA.listo;
 }
+
+// LO QUE LLEVA EL SOMBREADOR DE LAS HOJAS, en los pueblos (nature.js) y en los frontones (pelota/lugar.js), en un solo sitio:
+/** Las dos caras de la ramilla, con la luz de la de fuera: por detrás no queda negra (detrás de normal_fragment_maps) */
+export const HOJA_CARAS = 'normal = normalize(vNormal);';
+/** De lejos no se adelgazan: al reducir el atlas, lo transparente se come las hojas; se compensa según lo lejos que está (delante de alphatest_fragment) */
+export const hojaLejos = (tam) => `{ vec2 q = vMapUv * ${tam.toFixed(1)}; vec2 dx = dFdx(q), dy = dFdy(q); float lod = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)))); diffuseColor.a *= 1.0 + lod * 0.3; }`;
+/** La luz que rebota en la hierba: la parte de abajo de las copas no se queda negra (sigue a la luz del día; detrás de emissivemap_fragment, con FILL_DECL) */
+export const HOJA_REBOTE = `{ float down = clamp(-dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)), 0.0, 1.0);
+        totalEmissiveRadiance += uCharFill * diffuseColor.rgb * vec3(0.85, 1.0, 0.7) * (0.05 + 0.16 * down); }`;

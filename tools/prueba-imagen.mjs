@@ -7,6 +7,7 @@
 //  · I4 nada quemado: en la cámara del partido casi ningún punto llega a blanco puro;
 //  · I5 el polvo de un bote sale, se ve y se va; y la estela de la pelota se quita cuando se guarda la pelota;
 //  · I6 lo que cuesta: cuántos dibujos de más por imagen y cuánta memoria de más, con su tope en el móvil;
+//  · I8 los pájaros, solo al aire libre: tienen dónde posarse, vuelan cuando la grada celebra, ninguno cruza la cancha a la altura de la pelota y de noche no están;
 //  · I7 a quien pide «menos movimiento» no se le mueve ni la cámara borrosa ni las motas.
 // Uso: URL=http://127.0.0.1:5197 [Q=low|high] node tools/prueba-imagen.mjs [id…]   (con npx vite)   VER=carpeta: deja las fotos. Acaba con «mal []» y «errores []»
 import { chromium } from 'playwright-core'; import fs from 'fs';
@@ -53,8 +54,12 @@ for (const q of CALIDADES) for (const id of ids) {
     // ---- I5: el polvo de un bote
     { const P = C.polvo, d0 = P.motas; P.bote(0, 15, 1, 0, 6); P.gasta(1 / 30); P.gasta(1 / 30); let a = 0; for (let i = 0; i < P.n; i++) a = Math.max(a, P.dato[i * 4 + 1]); D.polvoSale = P.malla.visible && a > 0.02; for (let i = 0; i < 60; i++) P.gasta(1 / 30); D.polvoSeVa = P.vivas === 0 && (d0 > 0 || !P.malla.visible);
       C.hideBall(); D.rastroSeVa = !C.rastro.malla.visible; }
+    // ---- I8: los pájaros: una vuelta entera, mirada paso a paso
+    if (C.pajaros) { const P = C.pajaros, ci = P.cielo, W2 = 5.6; P.cielo = { night: 0 }; P.dormidos = false; const o = D.pajaros = { cuantos: P.aves.length, sitios: P.sitios.length, dentro: 0, salto: 0, vuelan: 0, vuelven: true };
+      const mira = (n) => { let an = P.aves.map(a => [a.x, a.y, a.z]); for (let i = 0; i < n; i++) { P.tick(1 / 30, true); P.aves.forEach((a, k) => { const d = Math.hypot(a.x - an[k][0], a.y - an[k][1], a.z - an[k][2]); o.salto = Math.max(o.salto, d * 30); an[k] = [a.x, a.y, a.z]; if (Math.abs(a.x) < W2 && a.z > 0.5 && a.z < 34 && a.y < 9) o.dentro++; if (a.est) o.vuelan = Math.max(o.vuelan, P.aves.filter(q => q.est).length); }); } };
+      mira(60); P.asusta(); mira(900); o.vuelven = P.aves.every(a => !a.est); P.cielo = { night: 1 }; P.visto = false; P.tick(1 / 30); o.noche = P.E.mesh.visible || P.A.mesh.visible; P.dormidos = false; P.cielo = ci; P.tick(1 / 30); o.salto = +o.salto.toFixed(1); }
     // ---- I6: lo que cuesta, con y sin lo añadido, en el mismo cuadro
-    { const cuenta = () => { R.info.autoReset = true; R.setRenderTarget(null); R.render(scene, cam); return R.info.render.calls; }, nuevo = []; scene.traverse(o => { if (/^(polvo|haces|estela)/.test(o.name || '') && o.visible) nuevo.push(o); }); const con = cuenta(); nuevo.forEach(o => { o.visible = false; }); const sin = cuenta(); nuevo.forEach(o => { o.visible = true; }); D.dibujos = [con, con - sin]; }
+    { const cuenta = () => { R.info.autoReset = true; R.setRenderTarget(null); R.render(scene, cam); return R.info.render.calls; }, nuevo = []; scene.traverse(o => { if (/^(polvo|haces|estela|pajaros)/.test(o.name || '') && o.visible) nuevo.push(o); }); const con = cuenta(); nuevo.forEach(o => { o.visible = false; }); const sin = cuenta(); nuevo.forEach(o => { o.visible = true; }); D.dibujos = [con, con - sin]; }
     return D;
   }, { low });
   if (VER) { await p.evaluate(() => { window.__rt.active = true; }); await p.waitForTimeout(low ? 1500 : 4000); await p.screenshot({ path: `${VER}/${id}-${q}.jpg`, type: 'jpeg', quality: 88 }); }
@@ -63,6 +68,7 @@ for (const q of CALIDADES) for (const id of ids) {
   ok(low ? !r.acabado && r.reflejo === null && (r.dentro || r.sombraSol === true) : r.sombraSol === null && (r.pulido === (r.reflejo !== null)), `${S} I2 ${low ? 'sin reflejo ni acabado, y la sombra del sol hecha' : 'reflejo solo en lo encerado'} (${r.sombraSol}, ${r.reflejo}, ${r.pulido})`);
   for (const [k, s] of Object.entries(r.sup)) { ok(Math.abs(s.dl) <= 12 && s.tono <= 0.04, `${S} I3 ${k}, con su color: ${s.sin} → ${s.con} (luz ${s.dl} %, tono ${s.tono})`); /* (el grano, respecto a su propia luz: una pared un 5 % más oscura tiene el mismo dibujo con un 5 % menos de diferencia) */ ok(s.vCon >= s.vSin * (1 + s.dl / 100) * 0.97, `${S} I3 ${k}, no más liso: ${s.vSin} → ${s.vCon}`); }
   ok(r.quemado < 6, `${S} I4 quemado, ${r.quemado} %`); ok(r.polvoSale && r.polvoSeVa && r.rastroSeVa, `${S} I5 el polvo sale (${r.polvoSale}) y se va (${r.polvoSeVa}); la estela se va (${r.rastroSeVa})`);
+  ok(r.dentro ? !r.pajaros : r.pajaros?.cuantos >= 3 && r.pajaros.sitios > r.pajaros.cuantos && r.pajaros.vuelan === r.pajaros.cuantos && r.pajaros.vuelven && !r.pajaros.dentro && r.pajaros.salto < 26 && !r.pajaros.noche, `${S} I8 los pájaros: ${JSON.stringify(r.pajaros ?? null)}`);
   ok(r.dibujos[1] <= 4 && (!low || r.memoria <= 2), `${S} I6 ${r.dibujos[0]} dibujos, ${r.dibujos[1]} de lo añadido; ${r.memoria.toFixed(2)} MB`); if (quieto) ok(!r.mov, `${S} I7 menos movimiento: ${r.mov}`);
   await cx.close();
 }

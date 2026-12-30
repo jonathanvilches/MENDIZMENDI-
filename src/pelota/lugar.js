@@ -15,8 +15,13 @@ import { TACTIL } from '../util/tactil.js';
 import { PILOTA } from '../web/pilota.js';
 import { QUALITY } from '../util/quality.js';
 import { creaArbol, esqueleto, ESPECIES } from '../world/arbol.js';
-import { TEXA, cargaArboles } from '../world/texturasArboles.js';
+import { TEXA, cargaArboles, HOJA_CARAS, HOJA_REBOTE, hojaLejos } from '../world/texturasArboles.js';
+import { FILL_DECL, useFill } from '../engine/charLight.js';
+import { VIENTO } from '../world/viento.js';
 import { casaDe, TIERRA } from './lugarPueblo.js';
+import { monte } from './monte.js';
+import { conTierra } from './tierra.js';
+import { matas } from './matas.js';
 // EL PESO (30 nov 2026; el autor, jugando en Marañón con el móvil: «se me ha bloqueado y me ha salido del juego», y después:
 // «Intenta que en móvil vaya perfectamente, pero en ordenador mantén la calidad absoluta máxima»). El lugar añadía a cada
 // frontón hasta 80 texturas y 220 piezas. Ahora, EN TODAS PARTES y sin que cambie lo que se ve: lo que es igual se pinta una
@@ -216,6 +221,19 @@ function hueco(c, px, py, Y, [u, y, ww, hh, tipo = 'v', ex = {}], F, r) {
   if (ex.flores || (F.flores && tipo === 'v' && r() < F.flores)) { for (let k = 0; k < 9; k++) { c.fillStyle = ['#d8344a', '#e86a8a', '#f0f0e8', '#e8a23a', '#4a8a3a', '#3f7a34'][(k + ((u * 7) | 0)) % 6]; c.beginPath(); c.arc(x0 + W0 * (0.06 + 0.88 * ((k * 0.37) % 1)), y1 - (0.06 + ((k * 0.61) % 1) * 0.16) * py, Math.max(1.5, 0.06 * px), 0, 7); c.fill(); } }
 }
 
+/** Lo que da fondo a un hueco: está metido un palmo en el muro, así que el dintel y una jamba le echan sombra, la otra jamba enseña su
+ *  canto claro, el alféizar vuela y, por debajo, la lluvia deja su chorretón. Se pinta después del hueco, encima */
+function hondura(c, px, py, Y, [u, y, ww, hh, tipo = 'v', ex = {}], F, r) {
+  if (tipo === 'm' || tipo === 'c') return; const x0 = (u - ww / 2) * px, x1 = (u + ww / 2) * px, y0 = Y(y + hh), y1 = Y(y), arco = tipo === 'a', hs = Math.min(0.2, hh * 0.22) * py, ws = Math.min(0.13, ww * 0.2) * px;
+  c.save(); c.beginPath(); if (arco) { const R = (x1 - x0) / 2; c.moveTo(x0, y1); c.lineTo(x0, y0 + R); c.arc(x0 + R, y0 + R, R, Math.PI, 0); c.lineTo(x1, y1); c.closePath(); } else c.rect(x0, y0, x1 - x0, y1 - y0); c.clip();
+  const g = c.createLinearGradient(0, y0, 0, y0 + hs * (arco ? 3.2 : 1.5)); g.addColorStop(0, 'rgba(0,0,0,.72)'); g.addColorStop(0.6, 'rgba(0,0,0,.42)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(x0, y0, x1 - x0, hs * 3.2);
+  const g2 = c.createLinearGradient(x0, 0, x0 + ws * 1.4, 0); g2.addColorStop(0, 'rgba(0,0,0,.6)'); g2.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g2; c.fillRect(x0, y0, ws * 1.4, y1 - y0);
+  c.fillStyle = 'rgba(255,248,232,.30)'; c.fillRect(x1 - Math.max(1.2, ws * 0.32), y0 + hs, ws, y1 - y0); c.restore();
+  if (tipo === 'v' || tipo === 'o') { const v = 0.1 * px, ha = Math.max(2, 0.07 * py); c.fillStyle = 'rgba(255,250,238,.55)'; c.fillRect(x0 - v, y1, x1 - x0 + 2 * v, ha * 0.55); c.fillStyle = 'rgba(0,0,0,.36)'; c.fillRect(x0 - v, y1 + ha, x1 - x0 + 2 * v, ha * 0.9);
+    for (const xx of [x0 - v * 0.6, x1 - v * 0.2]) { const l = (0.35 + r() * 0.75) * py, q = c.createLinearGradient(0, y1 + ha, 0, y1 + ha + l); q.addColorStop(0, 'rgba(50,42,32,.26)'); q.addColorStop(1, 'rgba(50,42,32,0)'); c.fillStyle = q; c.fillRect(xx, y1 + ha, v * 0.8, l); } }
+  const contras = ex.contras ?? F.contras; if (contras && !ex.cerrada && !F.cerradas && tipo === 'v') { const cw = (x1 - x0) * 0.46; c.fillStyle = 'rgba(0,0,0,.34)'; for (const xx of [x0 - cw - 1, x1 + 1]) c.fillRect(xx + 1, y1, cw, Math.max(2, 0.06 * py)); c.fillRect(x1 + 1 + cw, y0 + 0.05 * py, Math.max(1.5, 0.05 * px), y1 - y0); }
+}
+
 /** Una fachada entera: el muro, el zócalo, las esquinas de sillar, los huecos y la sombra del alero. pico: lo que sube el
  *  piñón por encima del alero, si esta cara lo tiene */
 function fachada(c, w, h, Lm, Hm, F, r, pico = 0) {
@@ -223,7 +241,9 @@ function fachada(c, w, h, Lm, Hm, F, r, pico = 0) {
   if (F.zocalo) { const [za, zm] = F.zocalo; c.save(); c.beginPath(); c.rect(0, Y(za), w, za * py + 1); c.clip(); pintaMuro(c, w, h, Lm, Hm, zm, r); c.restore(); c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(0, Y(za) - 1, w, 1.6); }
   if (F.franjas) for (const [ya, yb, col] of F.franjas) { c.fillStyle = col; c.fillRect(0, Y(yb), w, (yb - ya) * py); }   // (franjas pintadas: la imposta, el zócalo de color)
   if (F.esquinas) { const col = F.esquinas, hb = 0.32 * py; let k = 0; for (let yy = h; yy > Y(Hm - pico) - hb; yy -= hb, k++) { const l = (k % 2 ? 0.62 : 0.36) * px; c.fillStyle = tono(col, 0.86 + r() * 0.26); c.fillRect(0, yy - hb + 1, l, hb - 2); c.fillStyle = tono(col, 0.86 + r() * 0.26); c.fillRect(w - l, yy - hb + 1, l, hb - 2); } }
-  for (const hu of F.huecos || []) hueco(c, px, py, Y, hu, F, r);
+  for (const hu of F.huecos || []) { hueco(c, px, py, Y, hu, F, r); hondura(c, px, py, Y, hu, F, r); }
+  // (el pie del muro: lo que salpica la lluvia y la humedad que sube, cada palmo a su altura)
+  for (let x = 0; x < w;) { const an = (0.12 + r() * 0.5) * px, al = (0.12 + r() * r() * 0.75) * py, g = c.createLinearGradient(0, h, 0, h - al); g.addColorStop(0, 'rgba(52,50,34,.34)'); g.addColorStop(1, 'rgba(52,50,34,0)'); c.fillStyle = g; c.fillRect(x, h - al, an, al); x += an; }
   if (!pico) { const g = c.createLinearGradient(0, 0, 0, 0.55 * py); g.addColorStop(0, 'rgba(0,0,0,.38)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, w, 0.55 * py); }
 }
 
@@ -295,6 +315,10 @@ function casa(T, M, g, p, seed) {
     else { const mt = M({ map: tex, roughness: 0.86 }), canto = liso(M, tj.canto || '#4a3626'), bajo = liso(M, tj.bajo || '#5a4432', { roughness: 0.95 });
       for (const [lx, lz, , x, y, z, rx, rz] of FAL) { const m = new T.Mesh(new T.BoxGeometry(lx, 0.13, lz), [canto, canto, mt, bajo, canto, canto]); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.castShadow = true; m.receiveShadow = true; m.name = 'tejado'; G.add(m); }
       if (cumbrera) { const cb = new T.Mesh(new T.BoxGeometry(...cumbrera), liso(M, tono(tj.color, 0.85), { roughness: 0.86 })); cb.position.set(an / 2, alto + rise + 0.14, -fo / 2); G.add(cb); } } }
+  // --- el canalón del alero de delante y su bajante, pegada a la esquina que no tenga huecos
+  if (p.canalon !== false && (tj.tipo === 'dos' || (una && !lat && tj.cae !== 'atras'))) { const pen = tj.tipo === 'dos' ? rise / (fo / 2) : rise / fo, za = vu + 0.05, ya = alto - vu * pen + 0.03, zinc = C(T, p.canalon || (seed % 3 ? '#85878a' : '#7d5a48')), libre = (x) => !(p.huecos || []).some(([u, , ww]) => Math.abs(u - x) < ww / 2 + 0.55);
+    menudo.push({ geo: new T.CylinderGeometry(0.075, 0.075, an + 2 * vl, 6), m: mat4(T, an / 2, ya, za, 0, 0, Math.PI / 2), col: zinc }); const xb = [an - 0.16, 0.16].find(libre);
+    if (xb != null) { const yb = ya - 0.42, L = Math.hypot(za - 0.07, ya - yb); menudo.push({ geo: new T.CylinderGeometry(0.045, 0.045, L, 6), m: mat4(T, xb, (ya + yb) / 2, (za + 0.07) / 2, Math.atan2(za - 0.07, ya - yb)), col: zinc }, { geo: new T.CylinderGeometry(0.045, 0.045, yb, 6), m: mat4(T, xb, yb / 2, 0.07), col: zinc }); } }
   // --- las chimeneas: [a lo largo de la fachada, a lo hondo (0 delante, 1 detrás), lo que sobresale, su color]
   for (const [u, k = 0.5, hc = 1.2, col] of p.chimeneas || []) { const zc = -fo * k, yr = lat ? alto + rise * (tj.cae === 'izq' ? u / an : 1 - u / an) : pin ? alto + rise * (1 - Math.abs(u - an / 2) / (an / 2)) : una ? alto + (tj.cae === 'atras' ? -1 : 1) * rise * k : alto + rise * (1 - Math.abs(k - 0.5) * 2);
     if (LIG) menudo.push({ geo: new T.BoxGeometry(0.6, hc + 0.6, 0.6), m: mat4(T, u, yr + hc / 2 - 0.1, zc), col: C(T, colorDe(col || p.muro || '#efece4')) });
@@ -317,32 +341,6 @@ function muro(T, M, g, p, seed) {
   for (const [x, hh] of [[0, h], [L, h2]]) tapa.push({ geo: new T.PlaneGeometry(gr, hh), m: mat4(T, x, hh / 2, 0, 0, x ? Math.PI / 2 : -Math.PI / 2) });
   const cap = new T.Mesh(junta(T, tapa), liso(M, p.albardilla || colorDe(p.muro || ['piedra', 'parda']), { roughness: 0.95 })); cap.castShadow = true; G.add(cap);
   return G;
-}
-
-// --- el monte de detrás -------------------------------------------------------------------------------------------------
-/** El monte: una ladera que rodea la cancha por donde la enseña su foto. desde y hasta, en grados (0, detrás del frontis;
- *  90, a la derecha; -90, a la izquierda; 180, al fondo); dist, lo lejos que empieza; alto, lo que sube; tipo: 'bosque',
- *  'prado' (prados con setos y manchas de bosque), 'roca' (con peñas arriba), 'seco' o 'lejos' (azulado, de una pieza) */
-function monte(T, M, g, p, seed) {
-  const r = azar(seed), n1 = ruido(seed + 1), n2 = ruido(seed + 2), N = 56, R = p.dist || 240, alto = p.alto || 60, a0 = (p.desde ?? -60) * Math.PI / 180, a1 = (p.hasta ?? 60) * Math.PI / 180, fondo = p.fondo || alto * 2.2, tipo = p.tipo || 'bosque';
-  const pos = [], uv = [], idx = [], FIL = 5, perfil = (t) => { const borde = a1 - a0 >= Math.PI * 1.99 ? 1 : Math.min(1, Math.min(t, 1 - t) * (p.caida ?? 5)); return alto * (0.5 + 0.5 * n1(t * (p.suave ? 0.16 : 0.37) + 0.1) + (p.suave ? 0.06 : 0.22) * (n2(t * 1.7) - 0.5)) * (0.25 + 0.75 * borde * (2 - borde)); };
-  for (let i = 0; i <= N; i++) { const t = i / N, a = a0 + (a1 - a0) * t, sx = Math.sin(a), sz = -Math.cos(a), h = perfil(t);
-    for (let j = 0; j <= FIL; j++) { const k = j / FIL, rr = R + fondo * k, y = (p.base ?? -1.5) + h * Math.pow(k, 0.75) * (1 + 0.1 * (n2(t * 3.1 + k) - 0.5)); pos.push(sx * rr, y, 15 + sz * rr); uv.push(t, k); } }
-  for (let i = 0; i < N; i++) for (let j = 0; j < FIL; j++) { const a = i * (FIL + 1) + j, b = a + FIL + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
-  const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
-  const COL = { bosque: ['#3f6a3a', '#2f5a30'], prado: ['#7aa84a', '#5f9440'], roca: ['#5a7a48', '#8a8c84'], seco: ['#9a9a62', '#8a8452'], lejos: ['#8fa6b8', '#7f98ae'] }[tipo] || ['#3f6a3a', '#2f5a30'];
-  const tex = canvasTex(T, 1024, 256, (c, w, h) => { const gr = c.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, p.color || COL[0]); gr.addColorStop(1, p.color2 || COL[1]); c.fillStyle = gr; c.fillRect(0, 0, w, h);
-    if (tipo === 'lejos') { for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(255,255,255,${0.03 + r() * 0.05})`; c.fillRect(r() * w, r() * h, 40 + r() * 160, 3 + r() * 10); } return; }
-    if (tipo === 'prado' || tipo === 'seco') {   // (los prados, cada uno de su verde, con sus setos; y manchas de bosque)
-      for (let i = 0; i < 90; i++) { const x = r() * w, y = r() * h, ww = 30 + r() * 90, hh = 10 + r() * 26; const ap = 0.3 + 0.7 * y / h; c.fillStyle = tono(p.color || COL[0], 0.9 + r() * 0.3); c.globalAlpha = 0.7; c.beginPath(); c.ellipse(x, y, ww, hh * ap, (r() - 0.5) * 0.3, 0, 7); c.fill(); c.globalAlpha = 1;
-        c.strokeStyle = 'rgba(50,80,36,.55)'; c.lineWidth = 1.4; c.beginPath(); c.ellipse(x, y, ww, hh * ap, 0, Math.PI * (0.9 + r() * 0.4), Math.PI * (1.6 + r() * 0.5)); c.stroke(); } }
-    const nb = tipo === 'bosque' ? 2600 : tipo === 'roca' ? 1800 : 2600, BOSQ = p.bosque || (tipo === 'bosque' ? p.color || '#3a6a34' : '#3f6a36');   // (las copas de los árboles, de lejos: manchas redondas, las de arriba más oscuras)
-    for (let i = 0; i < nb; i++) { const x = r() * w, y = r() * h, s = (tipo === 'bosque' ? 3 : 2) + r() * (tipo === 'bosque' ? 6 : 4), k = tipo === 'bosque' ? 1 : n1(x / w * 9 + y / h * 2.3) > 0.56 ? 1 : 0; if (!k) continue;
-      const ap = 0.3 + 0.7 * y / h; c.fillStyle = tono(BOSQ, 0.62 + r() * 0.62); c.beginPath(); c.ellipse(x, y, s, s * ap, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(200,225,170,.13)'; c.beginPath(); c.ellipse(x - s * 0.25, y - s * 0.3 * ap, s * 0.5, s * 0.5 * ap, 0, 0, 7); c.fill(); }
-    if (tipo === 'roca') for (let i = 0; i < 120; i++) { const x = r() * w, y = r() * h * 0.38, s = 6 + r() * 16; c.fillStyle = ['#9a9a94', '#8a8a86', '#aaa8a0', '#7c7c78'][(r() * 4) | 0]; c.beginPath(); c.moveTo(x, y - s); c.lineTo(x + s * 0.8, y + s * 0.5); c.lineTo(x - s * 0.7, y + s * 0.6); c.closePath(); c.fill(); }
-    if (p.niebla) { const gn = c.createLinearGradient(0, 0, 0, h * (p.niebla === true ? 0.75 : p.niebla)); gn.addColorStop(0, 'rgba(226,230,232,1)'); gn.addColorStop(0.6, 'rgba(226,230,232,.75)'); gn.addColorStop(1, 'rgba(226,230,232,0)'); c.fillStyle = gn; c.fillRect(0, 0, w, h); }
-    const gb = c.createLinearGradient(0, h, 0, h * 0.6); gb.addColorStop(0, 'rgba(200,214,220,.35)'); gb.addColorStop(1, 'rgba(200,214,220,0)'); c.fillStyle = gb; c.fillRect(0, 0, w, h); });   // (la bruma de abajo, que lo aleja)
-  const m = new T.Mesh(geo, tipo === 'lejos' ? new T.MeshBasicMaterial({ map: tex, fog: false }) : M({ map: tex, roughness: 1 })); m.name = 'monte'; m.receiveShadow = false; g.add(m); return m;
 }
 
 // --- árboles ------------------------------------------------------------------------------------------------------------
@@ -402,9 +400,19 @@ const CORTEZAS = { haya: ['haya', '#ffffff'], roble: ['roble', '#e2d6c6'], pino:
  *  cancha no se lleva la del pueblo); si aún no ha llegado, se pone al llegar */
 const texArbol = (t) => { const q = t.clone(); if (t.image) q.needsUpdate = true; else TEXA.listo?.then(() => { q.needsUpdate = true; }, () => {}); return q; };
 const hastaQueLleguen = (m) => { if (!TEXA.cargada) { m.visible = false; m.userData.espera = true; TEXA.listo?.then(() => { m.visible = true; }, () => {}); } return m; };
-/** Los dos materiales de un árbol del mundo: su corteza (ct, la textura; color, su tinte) y su hoja (la del atlas) */
-const matCorteza = (M, ct, color) => unico(`mc|${ct}|${color}`, () => hastaQueLleguen(M({ map: unico('tx|' + ct, () => texArbol(TEXA.corteza[ct])), color, vertexColors: true, roughness: 0.95 })));
-const matHoja = (T, M, tinte, flor) => unico(`mh|${tinte}|${flor}`, () => hastaQueLleguen(M({ map: unico('tx|hojas', () => texArbol(TEXA.hojas)), alphaTest: 0.5, side: T.DoubleSide, vertexColors: true, roughness: 0.82, color: tinte, ...(flor ? { emissive: flor, emissiveIntensity: 0.5 } : {}) })));
+/** El viento en un árbol: la copa se mece, más cuanto más alta, y la ramilla tiembla por la punta. El tronco y las hojas, con la misma cuenta y según dónde
+ *  está cada punto: no se despegan, y dos árboles no van a la vez, aunque vayan fundidos en una pieza. Con la luz y el recorte de los de los pueblos */
+const vivo = (m, hoja) => { m.onBeforeCompile = (sh) => { sh.uniforms.uT = VIENTO.uT; sh.uniforms.uWind = VIENTO.uWind; useFill(sh);
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT, uWind;').replace('#include <begin_vertex>', `#include <begin_vertex>
+  { vec3 qV = (modelMatrix * vec4(position, 1.0)).xyz; float fV = qV.x * 0.13 + qV.z * 0.09, kV = max(position.y - 1.5, 0.0) * position.y * 0.0063 * uWind;
+    transformed.x += (sin(uT * 1.3 + fV) * 0.7 + sin(uT * 2.9 + fV * 1.7) * 0.25) * kV; transformed.z += cos(uT * 1.1 + fV) * 0.5 * kV;
+    ${hoja ? 'transformed += objectNormal * (sin(uT * 5.5 + dot(position, vec3(2.1, 1.3, 1.7))) * 0.03 * fract(uv.y * 4.0) * (0.45 + uWind));' : ''} }`);
+  if (hoja) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FILL_DECL).replace('#include <alphatest_fragment>', hojaLejos(TEXA.tam) + '\n#include <alphatest_fragment>')
+    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + HOJA_CARAS).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + HOJA_REBOTE); };
+  m.customProgramCacheKey = () => hoja ? 'arbol-hoja' + TEXA.tam : 'arbol-corteza'; return m; };
+/** Los dos materiales de un árbol del mundo: su corteza (ct, la textura; color, su tinte) y su hoja (la del atlas; el borde de cada hoja, suave) */
+const matCorteza = (M, ct, color) => unico(`mc|${ct}|${color}`, () => hastaQueLleguen(vivo(M({ map: unico('tx|' + ct, () => texArbol(TEXA.corteza[ct])), color, vertexColors: true, roughness: 0.95 }), false)));
+const matHoja = (T, M, tinte, flor) => unico(`mh|${tinte}|${flor}`, () => hastaQueLleguen(vivo(M({ map: unico('tx|hojas', () => texArbol(TEXA.hojas)), alphaTest: 0.5, alphaToCoverage: true, side: T.DoubleSide, vertexColors: true, roughness: 0.82, color: tinte, ...(flor ? { emissive: flor, emissiveIntensity: 0.5 } : {}) }), true)));
 /** Un árbol: 'frondoso' (haya, roble o castaño; especie lo fija: 'beech', 'oak', 'chestnut', 'poplar', 'fir', 'pine', 'olive'
  *  o 'apple'), 'chopo', 'abeto', 'pelado' (sin hoja) o 'platano' (sin hoja, podado y de corteza clara). alto, lo que mide;
  *  copa, el verde de su hoja; flor, si está en flor */
@@ -443,7 +451,7 @@ function suelo(T, M, g, p, seed) {
     else { grain(c, cw, ch, cw * ch / 30, 0.07); grain(c, cw, ch, cw * ch / 90, 0.06, false); for (let i = 0; i < 10; i++) { const x = r() * cw, y = r() * ch, R = (0.8 + r() * 2.5) * px, gg = c.createRadialGradient(x, y, 0, x, y, R); gg.addColorStop(0, r() < 0.5 ? 'rgba(0,0,0,.08)' : 'rgba(255,255,255,.07)'); gg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gg; c.fillRect(x - R, y - R, 2 * R, 2 * R); }
       if (tipo === 'hormigon') { c.strokeStyle = 'rgba(0,0,0,.16)'; c.lineWidth = 1.2; for (let x = 3; x < w; x += 3) { c.beginPath(); c.moveTo(x * px, 0); c.lineTo(x * px, ch); c.stroke(); } for (let y = 3; y < d; y += 3) { c.beginPath(); c.moveTo(0, y * py); c.lineTo(cw, y * py); c.stroke(); } } }
     for (const [u0, v0, u1, v1, an = 0.12, cl = '#e8e6de'] of p.rayas || []) { c.strokeStyle = cl; c.lineWidth = an * px; c.beginPath(); c.moveTo(u0 * px, v0 * py); c.lineTo(u1 * px, v1 * py); c.stroke(); } }, cerca);
-  const m = new T.Mesh(new T.PlaneGeometry(w, d), M({ map: tex, roughness: 0.96, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.rotation.x = -Math.PI / 2; m.position.set((p.x0 + p.x1) / 2, p.y ?? 0.012, (p.z0 + p.z1) / 2); m.receiveShadow = true; m.name = 'suelo-' + tipo; g.add(m); return m;
+  const mat = M({ map: tex, roughness: 0.96, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), m = new T.Mesh(new T.PlaneGeometry(w, d), tipo === 'hierba' || tipo === 'tierra' || tipo === 'asfalto' ? conTierra(T, mat) : mat); m.rotation.x = -Math.PI / 2; m.position.set((p.x0 + p.x1) / 2, p.y ?? 0.012, (p.z0 + p.z1) / 2); m.receiveShadow = true; m.name = 'suelo-' + tipo; g.add(m); return m;
 }
 
 /** Una farola: 'alta' (el báculo de acero con su foco, de las de alumbrar el frontón) o 'clasica' (de fundición, con farol) */
@@ -660,7 +668,7 @@ function campo(T, M, g, p, seed) {
     for (const [xa, xb, za, zb] of [[e.x0, h.x0, e.z0, e.z1], [h.x1, e.x1, e.z0, e.z1], [h.x0, h.x1, e.z0, h.z0], [h.x0, h.x1, h.z1, e.z1]]) { if (xb - xa < 0.01 || zb - za < 0.01) continue; const b = pos.length / 3;
       for (const [x, z] of [[xa, za], [xb, za], [xa, zb], [xb, zb]]) { pos.push(x, 0, z); uv.push((x - e.x0) / W, (z - e.z0) / D); } idx.push(b, b + 2, b + 1, b + 2, b + 3, b + 1); }
     const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
-    const m = new T.Mesh(geo, M({ map: tex, roughness: 0.97, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -1.5 })); m.position.y = p.y ?? -0.035; m.receiveShadow = !ai; m.name = 'campo-' + (ai ? 'lejos' : 'cerca'); G.add(m); });
+    const mat = M({ map: tex, roughness: 0.97, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -1.5 }), m = new T.Mesh(geo, ai ? mat : conTierra(T, mat, 0.7 / W)); m.position.y = p.y ?? -0.035; m.receiveShadow = !ai; m.name = 'campo-' + (ai ? 'lejos' : 'cerca'); G.add(m); });
   // LOS ÁRBOLES DE LAS LINDES: los del mundo, en su detalle de lejos, a más de tres metros del sitio y de cualquier obra,
   // fuera de las carreteras y del pasillo de detrás de la cancha (por donde mira la cámara), y nunca dos a menos de 5 m
   try { cargaArboles(QUALITY); } catch (e) { /* sin texturas: se verán al llegar */ }
@@ -691,8 +699,8 @@ function campoReal(T, M, g, p, seed) {
     for (const [xa, xb, za, zb] of [[e.x0, h.x0, e.z0, e.z1], [h.x1, e.x1, e.z0, e.z1], [h.x0, h.x1, e.z0, h.z0], [h.x0, h.x1, h.z1, e.z1]]) { const b = pos.length / 3;
       for (const [x, z] of [[xa, za], [xb, za], [xa, zb], [xb, zb]]) { pos.push(x, 0, z); uv.push((x - e.x0) / W, (z - e.z0) / W); } idx.push(b, b + 2, b + 1, b + 2, b + 3, b + 1); }
     const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
-    const mat = M({ roughness: 0.97, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -1.5 }), m = new T.Mesh(geo, mat); m.position.y = -0.03; m.receiveShadow = ai < 2; m.visible = false; m.userData.espera = true; m.name = 'suelo-real-' + ai; G.add(m);
-    new T.TextureLoader().load(D.texturas[ai], (t) => { t.colorSpace = T.SRGBColorSpace; t.anisotropy = Math.min(8, window.__renderer?.capabilities?.getMaxAnisotropy?.() || 4); mat.map = t; mat.needsUpdate = true; m.visible = true; PX += t.image.width * t.image.height; }, undefined, () => { m.visible = false; }); NT++; });
+    const mat = M({ roughness: 0.97, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -1.5 }), m = new T.Mesh(geo, ai < 2 ? conTierra(T, mat, (ai ? 0.9 : 0.5) / W) : mat); m.position.y = -0.03; m.receiveShadow = ai < 2; m.visible = false; m.userData.espera = true; m.name = 'suelo-real-' + ai; G.add(m);
+    new T.TextureLoader().load(D.texturas[ai], (t) => { t.colorSpace = T.SRGBColorSpace; t.anisotropy = Math.min(8, window.__renderer?.capabilities?.getMaxAnisotropy?.() || 4); mat.map = t; mat.needsUpdate = true; m.visible = true; PX += t.image.width * t.image.height; if (!ai) G.parent?.getObjectByName('matas')?.userData.siembra?.(t.image, R); }, undefined, () => { m.visible = false; }); NT++; });
   // --- las casas: las de más cerca, enteras y vestidas a la manera de su tierra; el resto del pueblo, en una pieza
   const TI = TIERRA[p.familia] || TIERRA.central, CERCA = LIG ? 42 : 80, MAXC = LIG ? 7 : 18, lejos = []; let enteras = 0;
   const rojizo = (hexc) => { const [a, b, c] = rgb(hexc); return a > b * 1.08 && a > c * 1.18; };
@@ -838,6 +846,8 @@ export function buildLugar(T, M, g, lugar, seed = 7, { obst = [], campo: cmp = n
   if (lugar?.length) lugar = [...lugar, ...mobiliario(lugar, OBST)];
   if (cmp) lugar = [...(lugar || []), { t: 'campo', ...cmp, firmes: (lugar || []).filter(q => q.t === 'suelo' && q.tipo && q.tipo !== 'hierba').map(q => ({ x0: Math.min(q.x0, q.x1), x1: Math.max(q.x0, q.x1), z0: Math.min(q.z0, q.z1), z1: Math.max(q.z0, q.z1) })) }];
   (lugar || []).forEach((p, i) => { try { PIEZA[p.t]?.(T, M, G, p, seed * 31 + i * 17 + 5); } catch (e) { console.warn('[lugar]', p.t, e); } });
+  // (la hierba, más seca cuanto más al sur. Solo al aire libre: aquí se llega siempre con el lugar de fuera)
+  if (PILOTA && lugar?.length) try { matas(T, M, G, { obra: obraDe([...lugar, ...(cmp?.real?.casas || []).map(([ax, az, bx, bz, fondo]) => ({ t: 'casa', a: [ax, az], b: [bx, bz], fondo, alto: 6.5 }))], [], false), lugar, azar: azar(seed + 313), ligero: LIG, seca: { atlantic: 0.08, pyrenean: 0.18, ribera: 0.75 }[cmp?.familia] ?? 0.4 }); } catch (e) { console.warn('[lugar] matas', e); }
   try { ventanasLuz(T, G, azar(seed + 71)); } catch (e) { console.warn('[lugar] ventanas', e); }
   // (la obra y lo plantado, para que la gente de pie de los frontones sin grada no se meta dentro: court.js)
   G.userData.obra = OBST.filter(o => o.que !== 'cancha').map(({ cx, cz, ux, uz, hl, hw }) => ({ cx, cz, ux, uz, hl, hw }));

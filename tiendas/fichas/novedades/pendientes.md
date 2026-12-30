@@ -104,3 +104,5 @@ antes ya va dentro.
 - (publicación 249) Los alrededores de los frontones de pueblo, con el suelo limpio.
 - (publicación 250) Los frontones, mucho más reales: paredes, suelos y gradas con su textura, sombras en cada rincón y la luz del cielo de cada hora.
 - (publicación 250) Polvo al botar la pelota, rayos de sol por los ventanales y nubes con volumen.
+- (publicación 251) Alrededor del frontón, mucho más vivo: árboles que se mecen, montes con bosque, casas con relieve y el cielo de cada comarca.
+- (publicación 251) Pájaros en el frontis y en la plaza, que echan a volar cuando se celebra un tanto.

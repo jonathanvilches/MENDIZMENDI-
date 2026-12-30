@@ -18,6 +18,7 @@ import { loadChica, hasChica } from '../actors/chicas.js';
 import { PelotaCourt, PelotaMatch, labritExtent } from '../pelota/index.js';
 import { fundeQuietas, referenciadas } from '../world/fundir.js';
 import { trataSuperficies } from '../pelota/superficie.js';
+import { Pajaros, sitiosDe } from '../pelota/pajaros.js';
 import { Reflejo } from '../pelota/reflejo.js';
 import { entornoExtent } from '../pelota/entorno.js';
 import { fold } from '../util/text.js';
@@ -1872,6 +1873,8 @@ export class Fronton {
     if (c.pulido && !c.reflejo && QUALITY !== 'low') { let s = null; c.group.traverse(o => { if (o.isMesh && o.material === c.floorMat) s ||= o; }); if (s) { c.reflejo = new Reflejo(THREE, c, s); } }
     trataSuperficies(THREE, this.court, { sol: QUALITY === 'low' ? 0.8 : 0.55, conSol: QUALITY === 'low' });
     // (y ahora entra en la escena: al entrar se preparan sus programas en la tarjeta gráfica. Si entrara antes, se prepararían dos veces, sin esto y con esto)
+    // (los pájaros, solo al aire libre: pajaros.js)
+    if (PILOTA_APP && !c.hall && !c.labrit && !c.pajaros) try { c.pajaros = new Pajaros(THREE, c.group, { ...sitiosDe(THREE, c, { W: COURT.W, izq: c.tipo !== 'plaza' }), alto: COURT.FRONT_H, tierra: { atlantica: 'atlantic', pirenaica: 'pyrenean', ribera: 'ribera' }[this.aire], ligero: QUALITY === 'low' }); } catch (e) { console.warn('[lugar] pájaros', e); }
     if (!c.group.parent) this.mundo.add(c.group); }
   /** LA PLAZA DE PUEBLO de alrededor del frontón de la calle, solo mientras se juega (pelota/lugarPueblo.js; el autor, 30 nov
    *  2026: «más texturas, más elementos en los partidos que se jueguen en la calle, en el pueblo»): casas, árboles, farolas y
@@ -2066,6 +2069,7 @@ export function realVenue(scene, out, F) {
     const prado = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 })); prado.rotation.x = -Math.PI / 2; prado.position.set(0, -0.06, 10); prado.receiveShadow = true; prado.name = 'prado';
     REAL.court.group.add(prado);
   }
+  REAL.aire = { atlantic: 'atlantica', pyrenean: 'pirenaica', ribera: 'ribera' }[F.mio ? F.tierra : def.family || FAMILIA_COMARCA[def.comarca || F.comarca]] || 'media';   // (el cielo que le toca: luzCancha)
   REAL.trata(); REAL.realId = F.id; REAL.town = def.id; REAL.townName = town; REAL.realNombre = `${F.nombre} · ${town}`;   // (en el partido, su nombre de verdad)
   return REAL;
 }
@@ -2111,13 +2115,18 @@ export function luzCancha(G, fronton, hora = null) {
     // las diez de la mañana, y los comentaristas dan las buenas tardes. El reloj es el del partido —sky.js, relojPartido—: dos o
     // tres horas de tarde, y no amanece. En Herriz Herri, igual, desde la hora que sea en el pueblo. window.__hora, para verlo a una hora)
     if (G.sportMode && !G.sky.indoor) { antes = [G.sky.time, G.sky.speed]; G.sky.nocturna = true; G.sky.time = hora ?? window.__hora ?? (OB && !OB.focos ? [10.5, 11.5, 12.5] : [13.5, 15.5, 17, 17.8, 18.9])[Math.random() * (OB && !OB.focos ? 3 : 5) | 0]; if (G.sky.time > 18.5) G.sky.floodCur = 1; }
+    // (EL CIELO DE SU TIERRA —30 dic 2026; en Herri Pilota todos los frontones tenían el del pueblo que va cargado por detrás—: más cubierto en la montaña que da al mar, más limpio en la Ribera; y cada día, con sus nubes)
+    if (fronton.court.pajaros) fronton.court.pajaros.cielo = G.sky;
+    if (G.sportMode && !G.sky.indoor && fronton.aire) G.sky.ponAire(fronton.aire, nubesHoy(fronton.aire));
     G.sky.reloj = relojPartido(G.sky.time); }   // de noche, los focos; a cubierto, la luz del pabellón siempre
   return antes;
 }
+/** Cuánto cielo cubren las nubes el día del partido: lo de su tierra, un poco más o un poco menos */
+const nubesHoy = (aire) => Math.max(0.2, Math.min(0.72, ({ atlantica: 0.58, pirenaica: 0.48, ribera: 0.32 }[aire] ?? 0.44) + (Math.random() - 0.5) * 0.3));
 /** Y como estaba antes de ponerla */
 export function quitaLuzCancha(G, antes) {
   mideCancha();
-  if (!G.sky) return; Object.assign(G.sky, { reloj: null, flood: 0, indoor: false, floodDir: null, luzSala: null, luzFoco: null });
+  if (!G.sky) return; G.sky.ponAire(); Object.assign(G.sky, { reloj: null, flood: 0, indoor: false, floodDir: null, luzSala: null, luzFoco: null });
   if (antes) { G.sky.nocturna = false; [G.sky.time, G.sky.speed] = antes; }
 }
 
@@ -2447,6 +2456,7 @@ export function playPelota(G, fronton, rival, { mode = 'match', target = 5, leve
     const charcos = !PILOTA_APP || mode !== 'match' || reto || dos?.red ? null : (() => { const c = frontonCond(G, fronton), n0 = tuPelotari().partidos; if (c.covered || c.wet || c.tipo === 'trinquete' || !n0 && !globalThis.__charcos) return null;
       const primeras = camp ? !!camp.primeras : ['iniciacion', 'facil'].includes(level), semilla = semillaDe(n0, fronton.realId || G.def?.id || '', rivName, camp?.ronda || ''), seco = !encharca(fronton.court.look, fronton.court.obra?.suelo ?? null), n = seco ? 0 : globalThis.__charcos ?? charcosHoy({ semilla, primeras, tierra: fronton.def?.family || G.def?.family, firme: fronton.court.firme || 0 });
       return n ? charcosEn({ semilla, n }) : null; })();
+    if (charcos && G.sky && fronton.aire) G.sky.ponAire(fronton.aire, 0.8);   // (si ha llovido, el cielo aún va cargado)
     try { match = G.pelotaMatch = new PelotaMatch({
       THREE, court: fronton.court, camera: G.camera, lang: isEU() ? 'eu' : 'es', mode, target, tBase, level, fixedLevel, rivalStats: rStats, dos: !!dos, online: dos?.red || null,   // (dos: el uno contra uno; al rival lo lleva otra persona, con el segundo mando)
       tacosSentado: PILOTA_APP ? tacosSentado : null,

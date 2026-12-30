@@ -2687,7 +2687,7 @@ export class PelotaMatch {
     for (const e of ev) if (e.type === 'hit' && e.who === 'you' && this.input.charge) this.input.charge = null;
     for (const e of ev) { this.onEvent(e); this.o.onEvent?.(e); }
     this.draw(dt); if (!this.paused) this.record(dt);   // (en pausa no se graba: la repetición sería una imagen quieta)
-    this.sobreTi(dt); this.sacaBotillero(); this.cuentaDato(); this.hud.tick(dt); this.court.tick(dt);
+    this.sobreTi(dt); this.sacaBotillero(); this.cuentaDato(); this.hud.tick(dt); this.court.tick(dt, this.game.phase === 'rally');
     return this.active;
   }
   /** La lectura del partido hasta ahora, para tu botillero (lecturaPartido.js) */
@@ -2863,6 +2863,7 @@ export class PelotaMatch {
         // solo en el partido, no entrenando ni en los retos. El autor, 17 de noviembre de 2026)
         const limpio = e.call === 'bote' || e.call === 'tanto' || !t.calls[e.call];
         // (en el uno contra uno, la grada es de los dos: el mismo aplauso y ningún abucheo)
+        this.court.pajaros?.asusta();
         A.point(limpio, e.winner === 'you' || this.dosAqui, e.final, Math.min(1, Math.max(0, ((this.rallyN || 0) - 3) / 8) + (this.golpazo ? 0.35 : 0)), g.mode === 'match' && !this.dosAqui && !limpio && e.winner !== 'you');
         // (LA REPETICIÓN, SOLO DE LOS TANTOS MUY BUENOS Y CON CORTINILLA —23 dic 2026; el autor: «Si el tanto es muy bueno hay una repetición con
         // animación de entrada y salida»—. Antes se repetía cada tanto, y la repetición entraba y salía de golpe. Cuáles, tantoMuyBueno; la cortinilla,

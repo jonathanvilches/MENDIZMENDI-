@@ -800,7 +800,7 @@
  {
   "fuente": "src/data/levels.js",
   "json": "levels.json",
-  "kb": 105,
+  "kb": 106,
   "exporta": [
    "LEVELS",
    "SEDES_EXTERIOR",

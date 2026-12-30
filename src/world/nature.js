@@ -14,7 +14,7 @@ import { FILL_DECL, useFill } from '../engine/charLight.js';
 import { VIENTO } from './viento.js';
 import { creaArbol, esqueleto, ESPECIES } from './arbol.js';
 import { COPAS, pintaCopas } from './sombraCopas.js';
-import { TEXA } from './texturasArboles.js';
+import { TEXA, HOJA_CARAS, HOJA_REBOTE, hojaLejos } from './texturasArboles.js';
 
 // (uVer: el pecho del personaje, y uVerOn, si se está jugando con él a la vista: lo que hay entre la cámara y él se abre)
 // (uWind: la fuerza del viento, la misma para todo el pueblo: world/viento.js)
@@ -524,18 +524,14 @@ float bkN(vec3 x) {
 #endif`)
       .replace('#include <alphatest_fragment>', `
 #ifdef HOJAS
-      { vec2 q = vMapUv * ${tam.toFixed(1)}; vec2 dx = dFdx(q), dy = dFdy(q); float lod = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)))); diffuseColor.a *= 1.0 + lod * 0.3; }
+      ${hojaLejos(tam)}
 #endif
 #include <alphatest_fragment>`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      {
-        // luz que rebota en la hierba: la parte de abajo de las copas no se queda negra (sigue a la luz del día)
-        float down = clamp(-dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)), 0.0, 1.0);
-        totalEmissiveRadiance += uCharFill * diffuseColor.rgb * vec3(0.85, 1.0, 0.7) * (0.05 + 0.16 * down);
-      }`)
+      ${HOJA_REBOTE}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 #if defined(FERN) || defined(HOJAS)
-      normal = normalize(vNormal);   // las dos caras de la fronda o de la ramilla, con la luz de la de fuera (por detrás no queda negra)
+      ${HOJA_CARAS}   // (las dos caras de la fronda o de la ramilla)
 #endif
 #if defined(BARK) && !defined(LOWQ)
       {

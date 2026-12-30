@@ -9,7 +9,8 @@
 // superficie a superficie ni se queda vieja cuando cambia un frontón.
 
 const NDIR = 46, ALCANCE = 5, HONDA = 1.6;   // (direcciones por cubo, metros hasta donde algo tapa y lo honda que es la sombra: con 2,1, detrás de la última fila quedaban manchas negras en la pared)
-export const FUERA = /^(monte|ball|sombra|estela|trail|nubes|cielo|bruma|humo|raya|marca)/i;
+export const FUERA = /^(monte|pajaros|ball|sombra|estela|trail|nubes|cielo|bruma|humo|raya|marca)/i;
+const DELGADO = /^(barandillas|menudo|matas)/;   // (barrotes, macetas y canalones: más finos que una celda. Contados, dejaban en el muro un cerco negro, como de humo)
 
 /** Escondido de verdad: lo que solo espera a que llegue su textura (lugar.js, espera: casas, árboles, suelos) ya cuenta */
 const escondido = (o) => !o.visible && !o.userData.espera;
@@ -43,7 +44,7 @@ export function calculaOclusion(T, raiz, { x0, x1, y0 = -0.5, y1, z0, z1, celda 
     if (S === 1) { marca((a.x + b.x + c.x) / 3 + n.x, (a.y + b.y + c.y) / 3 + n.y, (a.z + b.z + c.z) / 3 + n.z, val); return; }
     const A = Math.max(1, Math.ceil(lu / paso)), B = Math.max(1, Math.ceil(lv / paso));
     for (let i = 0; i <= A; i++) for (let j = 0; j <= B; j++) { const s = i / A, t = j / B; if (s + t > 1.0001) break; marca(a.x + u.x * s + v.x * t + n.x, a.y + u.y * s + v.y * t + n.y, a.z + u.z * s + v.z * t + n.z, val); } };
-  const mira = (o) => { if (escondido(o) || FUERA.test(o.name || '')) return;
+  const mira = (o) => { if (escondido(o) || FUERA.test(o.name || '') || DELGADO.test(o.name || '')) return;
     if (o.isMesh && o.geometry?.attributes?.position && !o.isSkinnedMesh) { const G = o.geometry, pos = G.attributes.position, ix = G.index, mats = [].concat(o.material), V = mats.map(q => Math.round(tapa(q) * 255));
       if (V.some(q => q)) { m4.multiplyMatrices(aqui, o.matrixWorld);
         if (o.isInstancedMesh) {   // (lo repetido —butacas, bancos—: cada pieza, por su caja)

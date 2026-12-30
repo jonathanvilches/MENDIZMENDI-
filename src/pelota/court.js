@@ -2399,8 +2399,8 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     if (!this.charcos) { this.charcos = new Charcos(this.THREE, L, { W: C.W, largo: C.L, izq: this.tipo === 'plaza' ? 0 : C.LEFT_H, alto: C.FRONT_H, frente: this.frontisX ?? C.W / 2, chapaY: C.CHAPA, pared: th.wall, frontis: th.stone || th.frontis, chapa: th.chapa }, cielo); this.group.add(this.charcos.group); }
     this.charcos.U.uAgua.value = agua;
   }
-  tick(dt) {
-    this.polvo.gasta(dt); this.charcos?.tick(dt);
+  tick(dt, enJuego = false) {
+    this.polvo.gasta(dt); this.charcos?.tick(dt); this.pajaros?.tick(dt, enJuego);
     // (la marca, viva al dar la pelota y apagándose enseguida: en 1,4 s ya no está)
     for (const k of this.marcas || []) { if (!k.m.visible) continue; k.t += dt; let o = k.t < 0.15 ? 1 : 1 - (k.t - 0.15) / 1.25;
       if (o <= 0) { k.m.visible = false; continue; }
