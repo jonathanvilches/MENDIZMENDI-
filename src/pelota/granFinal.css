@@ -1,6 +1,6 @@
 /* La entrada de la final (granFinal.js): sobre el frontón oscurecido, con el morado del juego y el oro de la txapela.
    Entra en este orden: el fondo (0 s), «GRAN» y «FINAL» de los lados (0,25 s), el campeonato y el frontón (0,8 s), la
-   txapela que cae (1 s), las cartas de los lados (1,5 s), el «VS» (2 s), el confeti (2,1 s) y el aviso de tocar (2,6 s) */
+   txapela que cae (1 s), las cartas de los lados (1,5 s), el «VS» (2 s), y el confeti (2,1 s) */
 .gf { position: absolute; inset: 0; z-index: 40; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; align-items: center; justify-items: center; gap: 8px; overflow: hidden; pointer-events: auto;
   padding: max(14px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
   background: radial-gradient(70% 60% at 50% 46%, rgba(70, 24, 140, .55), transparent 70%), linear-gradient(180deg, rgba(22, 7, 48, .82), rgba(9, 3, 22, .9));
@@ -56,8 +56,6 @@
 .gf-confeti i { position: absolute; top: -6%; left: var(--x); width: var(--w); height: calc(var(--w) * 1.7); border-radius: 1px; background: var(--c); opacity: 0;
   animation: gf-confeti var(--d) linear var(--t) infinite; }
 @keyframes gf-confeti { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--o), 112vh) rotate(var(--g)); } }
-.gf-toca { font: 700 var(--fs-xs, 13px)/1 var(--f-cond, 'MZ Texto'), sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #cbbcf0; opacity: 0; animation: gf-sube .4s ease-out 2.6s both, gf-parpa 1.6s ease-in-out 3.2s infinite; }
-@keyframes gf-parpa { 50% { opacity: .45; } }
 /* en el móvil tumbado, el título más bajo y todo más junto */
 @media (orientation: landscape) and (max-height: 460px) { .gf { gap: 4px; } .gf-cab { gap: 2px; } .gf-t { font-size: clamp(34px, 11vh, 52px); } .gf-k, .gf-s { font-size: var(--fs-xs, 13px); } }
 @media (prefers-reduced-motion: reduce) {

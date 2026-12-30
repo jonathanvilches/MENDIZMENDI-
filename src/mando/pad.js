@@ -62,7 +62,7 @@ function frame() {
   suave.x += (VPAD.axes[0] - suave.x) * k; suave.y += (VPAD.axes[1] - suave.y) * k;
   if (!VPAD.axes[0] && !VPAD.axes[1] && Math.abs(suave.x) + Math.abs(suave.y) < 0.02) suave.x = suave.y = 0;
   const C = ctxActual();
-  verFlecha(L.length > 0 && C.tac);
+  verFlecha(L.length > 0 && C.tac && C.m !== 'saltar');   // (al saltar un paso no hay nada que señalar)
   let x = 0, y = 0;
   for (const gp of L) {
     const ax = dz((gp === VPAD ? suave.x : gp.axes[0]) || 0), ay = dz((gp === VPAD ? suave.y : gp.axes[1]) || 0);

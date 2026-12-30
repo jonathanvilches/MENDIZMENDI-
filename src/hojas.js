@@ -25,3 +25,7 @@ import './hub/ajustes.css';   // (Perfil y Ajustes en tarjetas por tema, y Elige
 import './hub/barra-inicio.css';
 import './hub/progreso.css';   // (Tu progreso: el panel de control de la partida)
 import './ui/rotulo.css';
+import './ui/saltar.css';   // («Saltar», el mismo botón en todos los pasos: ui/saltar.js)
+import './ui/cartel.css';   // (el lienzo de las pantallas del partido: pelota/cartel.js)
+import './ui/comienzo.css';   // (la carga, la ventana de antes, el material y el sorteo: pelota/comienzo.js)
+import './ui/finPartido.css';   // (el final del partido: pelota/finPartido.js)

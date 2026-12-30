@@ -3,9 +3,8 @@
 //  · la original (src/assets/laminas/original), a calidad 90, de la que sale la grande;
 //  · las demás, del PNG: la de la web (web/<id>.webp, 1280 × 720, calidad 78) y su copia pequeña (web/<id>-s.webp,
 //    640 × 360, calidad 78, sacada de la de 1280, como tools/laminas-pequenas.mjs);
-//  · las del archivo único (mini, 640 × 360) y del ligero (movil, 1024 × 576), solo si la lámina ya las tenía y sin pesar
-//    más que la que había, porque esos archivos van justos de sitio: la calidad más alta que no la pase (como mucho 78
-//    y 45, las de siempre);
+//  · la del archivo único (mini, 640 × 360), solo si la lámina ya la tenía y sin pesar más que la que había, porque ese
+//    archivo va justo de sitio: la calidad más alta que no la pase (como mucho 78, la de siempre);
 //  · la grande de 2560 × 1440, con tools/laminas-grandes.mjs (Real-ESRGAN; PYTHON=… el intérprete que lo tenga).
 // Los archivos de entrada no se tocan.
 // Uso: node tools/laminas-importar.mjs <carpeta> [--sin-grandes]
@@ -26,16 +25,15 @@ async function sinPesarMas(f, w, h, qMax, out) {
 const ids = [], fuera = [];
 for (const f of readdirSync(src).filter(f => /\.png$/i.test(f))) (existsSync(join(R, 'original', f.replace(/\.png$/i, '.webp'))) ? ids : fuera).push(f.replace(/\.png$/i, ''));
 if (fuera.length) console.log('se saltan (no son láminas del juego):', fuera.join(' '));
-let dMini = 0, dMovil = 0;
+let dMini = 0;
 for (const id of ids) {
   const f = join(src, `${id}.png`), o = join(R, 'original', `${id}.webp`);
   writeFileSync(o, await web(sharp(f), 90));
   const w = await web(a(f, 1280, 720), 78); writeFileSync(join(R, 'web', `${id}.webp`), w);
   writeFileSync(join(R, 'web', `${id}-s.webp`), await web(a(w, 640, 360), 78));
   if (existsSync(join(R, 'mini', `${id}.webp`))) dMini += await sinPesarMas(f, 640, 360, 78, join(R, 'mini', `${id}.webp`));
-  if (existsSync(join(R, 'movil', `${id}.webp`))) dMovil += await sinPesarMas(f, 1024, 576, 45, join(R, 'movil', `${id}.webp`));
 }
-console.log(`${ids.length} láminas · archivo único ${dMini} bytes · ligero ${dMovil} bytes`);
+console.log(`${ids.length} láminas · archivo único ${dMini} bytes`);
 if (ids.length && !resto.includes('--sin-grandes')) {
   const r = spawnSync('node', ['tools/laminas-grandes.mjs', 'laminas', ...ids], { stdio: 'inherit' });
   if (r.status !== 0) process.exit(1);

@@ -72,7 +72,7 @@ export function verde(r, g, b, uso = '') {
 // más oscuras»—: el cuerpo de la carta era un verde medio, con un brillo blanco arriba, y el pelotari, de azul o de colorado, se perdía encima. Las tres
 // categorías van casi negras con su tinte —la de bronce, apagada; la de plata, más fría; la de oro, más viva y con su filo dorado—, el brillo de arriba se
 // queda en nada, y en el cara a cara la carta azul y la colorada llevan su color oscuro: lo que resalta es el pelotari, la franja de su color y las cifras)
-const CARA = ':is(.pel-vs,.sb-prep,.tq-duel,.cx-lado,.gf-esc,.pel-toss-p) .gx-card', SUYA = ':not(.premium):not(.ley):not(.lock)';
+const CARA = ':is(.fp,.tq-duel,.cx-lado,.gf-esc) .gx-card', SUYA = ':not(.premium):not(.ley):not(.lock)';
 export const EXTRA_VERDE = 'html.verde .gx-card.t-bronce{--c1:#1c2923;--c2:#080e0b}html.verde .gx-card.t-plata{--c1:#14322a;--c2:#06120d}html.verde .gx-card.t-oro{--c1:#12382a;--c2:#05140d}'
   + 'html.verde .gx-card .gx-face{background:radial-gradient(120% 60% at 50% 0%,rgba(255,255,255,.07),transparent 60%),linear-gradient(170deg,var(--c1),var(--c2) 78%)}'
   + `html.verde ${CARA}.azul${SUYA}{--c1:#173f9e;--c2:#06123a}html.verde ${CARA}.rojo${SUYA}{--c1:#9a1a2e;--c2:#33050d}`;

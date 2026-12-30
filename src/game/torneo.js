@@ -42,7 +42,7 @@ import { iconSVG } from '../ui/icons.js';
 import { afinaFotos } from '../util/nitidez.js';
 import { minstd } from '../util/math.js';
 import { archivaEdicion, filasDe, TXAPELA as VALE } from './rankingPelota.js';
-import { ESCALONES, categoriaDe, empresaDe, medida, sorteo, puerta, estadoCircuito, cierre, sedesDe, nivelesDe, categoriaPorVale } from './circuito.js';
+import { ESCALONES, categoriaDe, empresaDe, medida, sorteo, puerta, estadoCircuito, cierre, sedesDe, nivelesDe, categoriaPorVale, nombreTorneo } from './circuito.js';
 import { arqDe, ARQ_REF } from '../data/frontonArq.js';
 import { fotoFronton, canchaImg, canchaFoto } from '../ui/frontonFotos.js';
 import { fondoSuave } from '../ui/fondoSuave.js';
@@ -54,7 +54,7 @@ import { leyendasPanel, sorteoListo, leyendasTuyas } from './leyendas.js';
 import { estrellaConseguida, logroTxt, statsEstrella } from './estrellas.js';
 import { vigilaNombres } from '../ui/encajaNombres.js';
 import { clave, JUEGO, PILOTA } from '../util/clave.js';
-import { miFronton, obrasHechas, hayObra } from './miFronton.js';
+import { miFronton, obrasHechas, hayObra, rondaEnCasa, cobraRonda, fichaMiFronton } from './miFronton.js';
 import { ponEstilo } from '../ui/estilo.js';
 // (el trinquete de la casa, el inventado de cristal, lleva el nombre de cada juego)
 const CASA = PILOTA ? JUEGO : 'Herrizherri';
@@ -373,8 +373,23 @@ export function torneo(you, ctx, fresh = false, kind = 'mano') {
     const semilla = [...`${T.comarca}${T.kind}`].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 1e8, (T.edition || 1) * 7919), E = K.circuito && ESCALONES.find(e => e.id === T.cat);
     T.sedes = E?.niveles ? sedesDe(E.niveles, semilla, T.sedeId) : sedesDe(nivelesDe(categoriaPorVale(T.vale || VALE).id, planOf(T)), semilla); save(T);
   }
+  if (!K.sede && !K.trinquete) enCasa(T);
   if (K.circuito) ponCircuito(T);
   return T;
+}
+/** TU FRONTÓN, EN LOS CAMPEONATOS (30 dic 2026; el autor: «poco a poco vayamos mejorándolo, el frontón entrará dentro de los campeonatos. Conforme vaya mejorando el frontón, irán siendo
+ *  campeonatos más grandes y porque se pueda jugar en nuestro frontón, nos darán dinero»). La ronda que está a su altura (miFronton.js, rondaEnCasa) se juega en él, en el sitio del que había
+ *  salido en el sorteo. Mientras no se empieza se vuelve a mirar cada vez que se abre: una obra hecha entre medias ya cuenta. En el Circuito, una edición sí y otra no, para que sigan saliendo los
+ *  pueblos; y si le toca la final, el torneo lleva el nombre del tuyo. T.casa: { ri: la ronda, de: el frontón que había (y nombre y lugar, si eran suyos), tx: lo cobrado, cuando ya se ha jugado } */
+function enCasa(T) {
+  const antes = JSON.stringify([T.sedes, T.casa, T.nombre]), esCircuito = !!KINDS[T.kind].circuito;
+  if (!T.past.length && !T.done) {
+    if (T.casa) { T.sedes[T.casa.ri] = T.casa.de; if (T.casa.nombre) Object.assign(T, { nombre: T.casa.nombre, lugar: T.casa.lugar }); delete T.casa; }
+    const niveles = (esCircuito && ESCALONES.find(e => e.id === T.cat)?.niveles) || nivelesDe(categoriaPorVale(T.vale || VALE).id, planOf(T)), ri = esCircuito && T.edition % 2 ? -1 : rondaEnCasa(niveles);
+    if (ri >= 0) { T.casa = { ri, de: T.sedes[ri], ...(esCircuito && ri === niveles.length - 1 ? { nombre: T.nombre, lugar: T.lugar } : {}) }; T.sedes[ri] = 'mio'; }
+  }
+  if (T.casa?.nombre) { T.lugar = miFronton().pueblo; T.nombre = nombreTorneo(T.cat, T.lugar); }   // (el de ahora, aunque se le haya cambiado el pueblo)
+  if (JSON.stringify([T.sedes, T.casa, T.nombre]) !== antes) save(T);
 }
 /** El torneo del Circuito que está en juego: su nombre y su escalón, en su ficha
  *  (KINDS.circuito), para todo lo que los pinta (el cuadro, el cara a cara, el rótulo del partido y el de la txapela) */
@@ -434,6 +449,8 @@ export function playTorneoRound(T, you = null, rival = null) {
     T.round++;
     T.matches = (N.liga != null ? T.sched[N.liga] : R.liga != null ? cruces(T) : pares).map(([a, b]) => ({ a, b, s: null }));
   }
+  // (la ronda de tu frontón, jugada: te pagan, juegues tú o no. En el Circuito, que se acaba al caer, también la que se jugará sin ti)
+  if (T.casa && !T.casa.tx && (T.casa.ri < T.past.length || (KINDS[T.kind]?.circuito && youOut(T)))) T.casa.tx = cobraRonda(T.vale, plan.length - 1 - T.casa.ri);
   save(T);
   if (KINDS[T.kind]?.circuito) ponCircuito(T);   // (la ronda siguiente, en su frontón)
   return T;
@@ -1490,8 +1507,8 @@ function comoFunciona(T) {
   return `<p class="lg-how tq-how" hidden data-notr data-vm="no"><b>${eu ? 'Nola dabil:' : 'Cómo funciona:'}</b> ${propio ? propio[eu ? 'eu' : 'es'] : txt[T.fmt] || txt.ko8}${dondeSube(T, eu)}${mas}</p>`;
 }
 // (y dónde: de menos a más, con el frontón de la final)
-const dondeSube = (T, eu) => { const F = T.sedes?.length && !KINDS[T.kind]?.sede ? frontonDe(T.sedes[T.sedes.length - 1]) : null, n = F && sedeEnLinea(F, eu);
-  return !n ? '' : eu ? ` Txanda bakoitza aurrekoa baino frontoi hobean jokatzen da; finala: ${esc(n)}.` : ` Cada ronda se juega en un frontón mejor que el anterior; la final, en el ${esc(n.replace(/^Frontón/, 'frontón'))}.`; };
+const dondeSube = (T, eu) => { const F = T.sedes?.length && !KINDS[T.kind]?.sede ? frontonDe(T.sedes[T.sedes.length - 1]) : null, n = F && (F.mio ? MIO[eu ? 'eu' : 'es'].toLowerCase() : sedeEnLinea(F, eu));
+  return !n ? '' : eu ? ` Txanda bakoitza aurrekoa baino frontoi hobean jokatzen da; finala: ${esc(n)}.` : ` Cada ronda se juega en un frontón mejor que el anterior; la final, en ${F.mio ? '' : 'el '}${esc(n.replace(/^Frontón/, 'frontón'))}.`; };
 // (lo del menú de pelota que va aparte: las pestañas, los emblemas y las canchas dibujadas de cada campeonato)
 const MENU_CSS = `
 .cp-card[hidden]{display:none}
@@ -1592,7 +1609,7 @@ export function torneoPanel(T) {
     addEventListener('keydown', tecla, true);
   });
 }
-const frontonDe = (id) => DESTACADOS.find(f => f.id === id) || MITICOS.find(f => f.id === id) || null;
+const frontonDe = (id) => (id === 'mio' ? fichaMiFronton() : DESTACADOS.find(f => f.id === id) || MITICOS.find(f => f.id === id) || null);
 /** El frontón (su ficha: data/frontones.js, frontonesMiticos.js o el trinquete de la ronda) de tu partido m del campeonato: el de la feria, que se juega entera en el suyo;
  *  el trinquete de esa ronda; o el que salió en el sorteo para ella, de menos a más (T.sedes) */
 export const sedeDe = (T, m = null) => { const K = KINDS[T.kind] || KINDS.mano; return K.trinquete ? trinqueteDe(T, m) : frontonDe(K.sede || sedeRonda(T, m?.ri ?? T.round)); };
@@ -1605,8 +1622,9 @@ export function nombreSede(F) {
   if (!POR_NOMBRE.has(F.id) && !MITICOS.includes(F)) return ['Frontón de', puebloDe(F)];
   const [, que, cual] = F.nombre.match(/^(Frontón(?: de(?: la)?)?) (.+)$/) || [, '', F.nombre]; return [que, cual];
 }
-/** Lo mismo, seguido y en el idioma del juego («Frontón de Nazar», «Nazar frontoia»); marca: cómo se escribe el nombre */
-export const sedeEnLinea = (F, eu = false, marca = (n) => n) => { const [que, cual] = nombreSede(F); return !que ? marca(cual) : eu ? `${marca(cual)} ${/^Trinq/.test(que) ? 'trinketea' : 'frontoia'}` : `${que} ${marca(cual)}`; };
+const MIO = { es: 'Tu frontón', eu: 'Zure pilotalekua' };
+/** Lo mismo, seguido y en el idioma del juego («Frontón de Nazar», «Nazar frontoia»; el tuyo, «Tu frontón: Leitza»); marca: cómo se escribe el nombre */
+export const sedeEnLinea = (F, eu = false, marca = (n) => n) => { const [que, cual] = nombreSede(F); return F.mio ? `${MIO[eu ? 'eu' : 'es']}: ${marca(cual)}` : !que ? marca(cual) : eu ? `${marca(cual)} ${/^Trinq/.test(que) ? 'trinketea' : 'frontoia'}` : `${que} ${marca(cual)}`; };
 // ---------------------------------------------------------------- retos del frontón (rules.js RETOS; pelota/game.js)
 const retoT = () => (isEU() ? TEXT.eu : TEXT.es).reto || TEXT.es.reto;
 const ESTR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.3l-5.8 3.1 1.2-6.5L2.6 9.4l6.5-.8z" stroke-linejoin="round"/></svg>';
@@ -1761,7 +1779,7 @@ export function circuitoPanel(T) {
     // sobre la foto del frontón donde se juega, con las rondas encima y «Jugar»); a la derecha, tu camino a primera en vertical,
     // la barra de lo que te falta para el escalón siguiente y solo los tres del escalafón que te tocan (el de arriba, tú y el de
     // abajo). Acabado el torneo, en el mismo sitio, lo que has sacado y «Siguiente torneo»; campeón de Segunda, las dos empresas
-    const PL = planOf(T), riF = C ? PL.length - 1 : Math.min(T.round, PL.length - 1), sedeAhora = frontonDe(sedeRonda(T, riF)), fondoU = fotoFronton(sedeAhora?.foto) || '';
+    const PL = planOf(T), riF = C ? PL.length - 1 : Math.min(T.round, PL.length - 1), sedeAhora = frontonDe(sedeRonda(T, riF)), fondoU = sedeAhora?.mio ? canchaFoto('mio') : fotoFronton(sedeAhora?.foto) || '';
     const emp = empresaDe(E.empresa), yoN = T.yo?.name || yo;
     // (las figuras, las de los pelotaris con los que se juega el partido: en Herri Pilota, el pelotari nuevo de azul y de colorado
     // —el tuyo con la camiseta que elegiste y el rival con la otra—, las mismas de «Elige tu pelotari»; con los de siempre, las
@@ -1781,7 +1799,7 @@ export function circuitoPanel(T) {
     const pairs = T.kind === 'parejas', yp = T.players?.find(p => p.you) || { name: yoN, town: E.lista[E.pos - 1]?.town || '' };
     const col = m ? coloresPartido(`${pairs ? m.rival.mates[0] : m.rival.name} (${m.rival.town})`, m.level, m.mate?.name, m.partner?.name).colors : { you: 'azul', rival: 'rojo' };
     const sa = nuevos ? cYo : col.you, sb = sa === 'rojo' ? 'azul' : 'rojo', COLS = { azul: ['#7cc4ff', 'rgba(90,160,255,.30)'], rojo: ['#ff7a8a', 'rgba(255,80,110,.28)'] };
-    const colores = `--ca:${COLS[sa][0]};--cb:${COLS[sb][0]};--ca2:${COLS[sa][1]};--cb2:${COLS[sb][1]}`, sede = POR_NOMBRE.has(sedeAhora?.id) ? nombreSede(sedeAhora)[1] : puebloDe(sedeAhora);
+    const colores = `--ca:${COLS[sa][0]};--cb:${COLS[sb][0]};--ca2:${COLS[sa][1]};--cb2:${COLS[sb][1]}`, sede = sedeAhora?.mio ? MIO[L].toLowerCase() : POR_NOMBRE.has(sedeAhora?.id) ? nombreSede(sedeAhora)[1] : puebloDe(sedeAhora);
     const cartaYo = pelotariCard({ figura: nuevos ? figuraNuevo(cYo, yp.name || '', true) : undefined, premium: !!T.yo?.estrella, fig: T.yo?.estrella ? (Y => (Y?.rareza ? Y.name : Y?.base))(estrellaDe(T.yo.name)) : undefined, name: pairs && yp.mates ? yp.mates[0] : yp.name || yoN, town: yp.town, side: sa, role: pairs ? 'Del' : 'Mano', w: 200, bonus: youBonus(T), stats: tusStats(T), lang: L, yo: !T.yo });
     // (en medio, centrado, el torneo: qué es, cómo se llama y sus rondas; y debajo, según toque, el partido o lo que has sacado)
     const nombreT = T.nombre?.[L] || T.nombre?.es || '', cab = `<b class="cx-t" style="--n:${nombreT.length}">${esc(nombreT)}</b>${rondas}`;

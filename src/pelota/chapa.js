@@ -11,6 +11,11 @@
 const R = 0.05, H = 0.008;
 // (lo que tarda cada plano de la cámara en soltar lo que traía del anterior, en segundos: camara())
 const ENLACE = { aire: 0.45, suelo: 0.35 };
+// (el hueco que deja el cartel del sorteo: a qué altura de la pantalla está su centro y qué parte de ella ocupa. Y lo que hay que ver de la jueza: de la
+// coronilla a la mano con la chapa, en metros)
+const HUECO = { tumbado: { centro: 0.56, alto: 0.6 }, pie: { centro: 0.34, alto: 0.37 } }, JUEZ = { arriba: 1.84, alto: 0.86 };
+// (mover lo que se mira a otra altura de la pantalla, sin mover la cámara: k, en altos de pantalla a un metro)
+const sube = ([p, l], k) => { const d = l.map((v, i) => v - p[i]), D = Math.hypot(...d), n = d.map(v => v / D), a = [-n[0] * n[1], 1 - n[1] * n[1], -n[2] * n[1]], A = Math.hypot(...a) || 1; return [p, l.map((v, i) => v + a[i] / A * k * D)]; };
 
 // una cara: el color con su brillo, dos aros, la pelota en medio y el nombre del color arriba (castellano) y abajo (euskera)
 function cara(T, col, es, eu) {
@@ -123,11 +128,15 @@ export class Chapa3D {
   // suelo; a un metro de la jueza, eso es un bote de toda la figura en pantalla. Ahora cada plano empieza donde acabó el anterior —lo que la cámara tenía
   // de más respecto a la ficha se va soltando poco a poco, ENLACE—, y solo hay un sitio que lo decide: este. Lo vigila tools/prueba-fijos.mjs, F11;
   // __camFichaCorta: como antes)
-  camara() {
+  // (Y ENCUADRADA EN EL SITIO QUE DEJA EL CARTEL —30 dic 2026: la jueza salía sin cabeza, con el título encima, y con el móvil de pie la mano quedaba
+  // detrás de las cartas—. `lente`, la cámara que la dibuja: su apertura y su forma dicen a qué distancia cabe la jueza de la cabeza a la chapa, y a qué
+  // altura de la pantalla está el hueco: entre las dos cartas, o encima de ellas con el móvil de pie: HUECO)
+  camara(lente) {
     const p = this.mesh.position, x = this.x, z = this.z, est = this.estado === 'quieta' ? 'suelo' : this.estado;
     let r;
     // (en la mano: tumbada en la palma, desde algo más arriba, para ver su cara)
-    if (est === 'espera') r = this.nMano ? [[x + 0.6, p.y + 0.42, z + 0.58], [x, p.y - 0.02, z]] : [[x + 0.72, p.y + 0.16, z + 0.7], [x, p.y - 0.04, z]];
+    const V = lente ? HUECO[lente.aspect < 1 ? 'pie' : 'tumbado'] : null, tg = V ? Math.tan(lente.fov * Math.PI / 360) : 0;
+    if (est === 'espera') { const d = V ? JUEZ.alto / (2 * tg * V.alto) : 0.85, m = V ? (JUEZ.arriba - JUEZ.alto / 2) : p.y - 0.02; r = [[x + d * 0.72, m + d * 0.12, z + d * 0.69], [x, m, z]]; }
     else if (est === 'aire') { const k = Math.min(1, this.t / 1.5); r = [[x + 0.8 - k * 0.1, Math.max(0.5, p.y + 0.12 - k * 0.1), z + 0.75 - k * 0.1], [x, p.y, z]]; }
     else { const s = Math.min(1, this.t / 0.8), e = 1 - (1 - s) ** 3; r = [[x + 0.7 - e * 0.48, 0.55 - e * 0.23, z + 0.65 - e * 0.45], [x, 0.01 + (1 - e) * 0.05, z]]; }   // (en el suelo, se acerca y la mira desde arriba)
     const C = [x, p.y, z], de = (q) => q.map(v => v.map((c, j) => c - C[j]));
@@ -135,7 +144,7 @@ export class Chapa3D {
     if (this._camDe) { const u = Math.min(1, this.t / (ENLACE[est] || 0.4));
       if (u >= 1) this._camDe = null; else { const e = 1 - u * u * (3 - 2 * u), D = this._camDe; r = r.map((v, i) => v.map((c, j) => c + D[i][j] * e)); } }
     this._camUlt = de(r);
-    return r;
+    return V ? sube(r, (V.centro - 0.5) * 2 * tg) : r;
   }
   dispose() {
     this.padre.remove(this.grupo); this.mesh.geometry.dispose(); this.sombra.geometry.dispose(); this.sombra.material.dispose();

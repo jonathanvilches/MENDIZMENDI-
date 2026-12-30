@@ -21,7 +21,7 @@ await p.screenshot({ path: `${out}/${lang}-elegir.png` });
 await click(`.pel-panel [data-pel-mod="${role}"]`);
 if (role !== 'mano') await p.waitForFunction(() => window.__game.pelotaMatch?.pairs && !window.__game.pelotaMatch.loadingMates && document.querySelector('.pel-panel .pel-rv2'), null, { timeout: 240000 });
 await p.waitForTimeout(800);
-const panel = await p.evaluate(() => { const c = document.querySelector('.pel-card'), go = document.querySelector('[data-pel-go]').getBoundingClientRect();
+const panel = await p.evaluate(() => { const c = document.querySelector('.pel-panel .fp'), go = document.querySelector('[data-pel-go]').getBoundingClientRect();
   return { alto: c.scrollHeight, visible: c.clientHeight, boton: [Math.round(go.top), Math.round(go.bottom)], vh: innerHeight, texto: document.querySelector('.pel-pairs')?.innerText, rivales: document.querySelector('.pel-rv2')?.innerText.replace(/\s+/g, ' ') }; });
 await p.screenshot({ path: `${out}/${lang}-parejas-${role}.png` });
 await click('.pel-panel [data-pel-go]');

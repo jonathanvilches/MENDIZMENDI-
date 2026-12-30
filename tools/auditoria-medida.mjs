@@ -287,7 +287,7 @@ export const auditar = async (sel) => {
     if (!/(auto|scroll)/.test(s.overflowY)) continue; const d = e.scrollHeight - e.clientHeight; if (d > 4) R.desplaza.push(`${name(e)} esconde ${d} px que hay que desplazar`); }
   // 12. esquinas: redondeadas de 6 a 10 px (hasta 12), píldoras o círculos
   // (los interruptores de sí o no van en su píldora, como en todos los juegos)
-  for (const e of all) { if (!vis(e) || hidden.has(e) || e.closest('svg, .gx-card, [role=switch], .pel-switch') || !painted(e)) continue; const s = st(e), r = e.getBoundingClientRect();
+  for (const e of all) { if (!vis(e) || hidden.has(e) || e.closest('svg, .gx-card, [role=switch]') || !painted(e)) continue; const s = st(e), r = e.getBoundingClientRect();
     const rad = Math.max(...['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'].map(k => { const v = s['border' + k + 'Radius'].split(' ')[0]; return /%$/.test(v) ? parseFloat(v) / 100 * Math.min(r.width, r.height) : parseFloat(v) || 0; }));
     const circle = Math.abs(r.width - r.height) < 2 && rad >= r.width / 2 - 1;
     // (las barras y los puntos, de menos de 17 px de alto, van redondeados: es su forma)

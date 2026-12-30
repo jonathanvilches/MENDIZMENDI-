@@ -347,7 +347,7 @@ export class Runtime {
     });
   }
   // (el panel que se está desvaneciendo, .out, ya no tapa: debajo se dibuja lo que viene)
-  checkCover() { this.covered = !!document.querySelector('.lg-root.gx-bg:not(.out), .champ, .dia, .sport-bg.on'); this.tapado = !!document.querySelector('body > .screen'); }
+  checkCover() { this.covered = !!document.querySelector('.lg-root.gx-bg:not(.out), .champ, .dia, .sport-bg.on'); this.cartel = !!document.querySelector('.pel-panel.entero:not(.pel-fuera)'); this.tapado = this.cartel || !!document.querySelector('body > .screen'); }
   // ¿trae algún material que aún no tiene su programa en la tarjeta gráfica? (los ya usados se dibujan sin esperar)
   needsWarm(obj) {
     if (this.warmed.has(obj)) return false;
@@ -465,7 +465,8 @@ export class Runtime {
     // (con el libro, el mapa o la pausa encima, ui.screen, el pueblo se queda quieto detrás, borroso: se dibuja una vez y
     // no en cada imagen. En el portátil con la gráfica de Intel, el desenfoque sobre un dibujo que cambiaba en cada imagen
     // hacía ir a tirones esas ventanas)
-    const quieto = this.tapado && this.quietoYa;
+    // (y con el cartel de un partido, ui/cartel.css, que lo tapa del todo: una de cada quince, para que lo que va llegando a la tarjeta gráfica no se junte al quitarlo)
+    const quieto = this.tapado && this.quietoYa && !(this.cartel && this.frameNo % 15 === 0);
     if (!this.covered && !quieto) {
       this.quietoYa = this.tapado;
       if (!alt) applyCharFill(this.charFill);

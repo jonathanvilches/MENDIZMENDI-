@@ -1,18 +1,19 @@
 // LA HINCHADA (29 dic 2026; el autor: «me falta un poco de voces chillando. Aupa Miquel o Aupa Iñaki», «tanto de hombres como de mujeres», «que varias personas
 // coreen el nombre del pelotari a la vez» y «la charanga se oía un poco de fondo entre los gritos de la gente y el barullo»). Tres cosas, por encima del rumor de la
 // grada (audio/pistas.js, Grada):
-//   · gritos con el nombre de quien juega («¡Aupa, Iñaki!») o sin él («¡Eutsi!», «¡Qué pelotazo!»): src/assets/gritos/<quién>.<palabra>.<voz>.mp3. Nunca uno solo y nítido: tres
-//     personas casi a la vez, cada una lo suyo, apagadas por la distancia y con el eco del frontón (el autor, 29 dic: «más difuminado entre las personas que están gritando y que no
-//     sea tan claro el sonido»), y pocos («ahora hay demasiados ánimos, se anima demasiado»): uno por tanto como mucho, y siete segundos entre uno y otro
+//   · gritos con el nombre de quien juega («¡Aupa, Iñaki!») o sin él («¡Eutsi!», «¡Qué pelotazo!»): src/assets/gritos/<quién>.<palabra>.<voz>.mp3. Nunca uno solo: tres personas casi
+//     a la vez, cada una lo suyo y una sola el nombre, repartidas por la grada (el autor, 29 dic: «más difuminado entre las personas que están gritando»), y pocos («ahora hay demasiados
+//     ánimos, se anima demasiado»): uno por tanto como mucho, y siete segundos entre uno y otro. Pero SE OYEN, Y SIN ECO (30 dic 2026: «ahora los ánimos no se oyen y se oyen con eco, al
+//     igual que la charanga»): lo que se difumina es que gritan varios a la vez, no la voz. Llega derecho todo: aquí no hay sala, y nadie repite detrás lo que ha dicho el de delante
 //   · el coro: la grada entera corea un nombre («¡I-ña-ki! ¡I-ña-ki!»): src/assets/coros/<quién>.mp3
 //   · la charanga, de fondo durante todo el partido y en todos los frontones (src/assets/charanga/): tres pasadas de una ranchera, un respiro, y otra; con la pelota en juego, más bajo. Se tiene que oír
-//     un poco y sin distinguirse bien (el autor, 30 dic 2026: «un pequeño grupo de música que está con un montón de gente que está viendo el partido. Se oye un poquito… Demasiado definida»): suena donde
-//     la gente, con su mismo eco y tan alto como ella, y baja con ella cuando habla el comentarista. Son rancheras, que es lo que se lleva en Navarra. NUNCA pasodobles
+//     un poco (el autor, 30 dic 2026: «un pequeño grupo de música que está con un montón de gente que está viendo el partido. Se oye un poquito»): suena a un lado, entre la gente, más bajo que
+//     ella y sin eco, y baja con ella cuando habla el comentarista. Son rancheras, que es lo que se lleva en Navarra. NUNCA pasodobles
 //     ni otros tópicos españoles (el autor: «en la pelota todo lo que tenga que ver con la cultura española no suele cuadrar»), y nunca una canción que exista.
 // Todo está hecho para el juego (LICENCIAS.md en cada carpeta).
 //
 // El partido solo cuenta lo que pasa (match.js: saque, golpe, tanto, descanso, entrada, fin) y da el paso del reloj (tick); aquí se decide qué se grita. Reglas:
-//   · con el comentarista hablando no se le grita encima: el grito espera su hueco y, si no llega, sale de lejos —apagado, y con la grada entera bajada mientras él habla, audio.js—,
+//   · con el comentarista hablando no se le grita encima: el grito espera su hueco y, si no llega, sale de lejos —más bajo, y con la grada entera bajada mientras él habla, audio.js—,
 //     que es como se oye en la tele. Sin eso, como se comenta casi todo el partido, en tres tantos se oían cinco gritos (medido)
 //   · en pausa, silencio; y al golpear el saque, lo que quedara por gritar se calla
 //   · nunca dos veces seguidas lo mismo, y hombres y mujeres por turnos
@@ -33,10 +34,10 @@ const quienEs = (nombre) => fold(splitName(nombre || '').name).split(/[\s,·-]+/
 const ANIMO = ['vamos', 'venga', 'aupa', 'dale', 'animo', 'eutsi', 'hala-ahi'], BIEN = ['eso-es', 'muy-bien', 'buena', 'mucho', 'bravo', 'ederki', 'hori-da', 'oso-ondo', 'gora', 'otra'];
 // (con el juego en euskera, lo que se grita en euskera)
 const EUSKERA = new Set(['aupa', 'eutsi', 'gora', 'ederki', 'hori-da', 'oso-ondo', 'bravo', 'animo']);
-// (cuánto se oye cada cosa: la charanga, como el murmullo de la gente; y por encima, los gritos y el coro. Medido en tools/prueba-gritos.mjs, G5)
-const VOL = { grito: 0.84, coro: 0.6, charanga: 0.36 };
-// (y cuánto llega derecho y cuánto de eco: de la charanga, lo que más se oye es el eco del frontón)
-const DERECHO = { grito: 0.4, coro: 0.6, charanga: 0.2 }, ECO = 1.5;
+// (cuánto se oye cada cosa: la charanga, un poco por debajo del murmullo de la gente; y bien por encima, los gritos y el coro. Medido en tools/prueba-gritos.mjs, G5)
+const VOL = { grito: 0.56, coro: 0.5, charanga: 0.17 };
+// (y hasta dónde llega de agudo: la voz de alguien a unos metros. Por debajo de 2 kHz el altavoz de un móvil casi no la saca, y se perdía entre la gente. lejos: cuando habla el comentarista)
+const AGUDO = { grito: 3200, coro: 3000, charanga: 2400, lejos: 2100 };
 // (cuántos gritan a la vez; los segundos, por lo menos, entre un grito y otro, y entre un coro y otro —menos cuando se saca para ganar—; y lo que baja la charanga con la pelota en juego)
 const JUNTOS = 3, ESPERA = 7, ESPERA_CORO = 150, ESPERA_LIDER = 60, EN_JUEGO = 0.7;
 // (el azar, propio: el del juego lo usan las pruebas que repiten el mismo partido)
@@ -88,10 +89,10 @@ export class Hinchada {
     if (!L.length) return null; const ult = this.dichas, nuevas = L.filter(g => !ult.includes(g.k)), dif = nuevas.filter(g => !ult.slice(-2).some(k => k.split('.')[1] === g.pal && k.startsWith('gritos/_'))), voz = (dif.length ? dif : nuevas.length ? nuevas : L), T = voz.filter(g => g.mujer === this.mujer), R = T.length ? T : voz;
     const g = R[Math.floor(this.az() * R.length)]; this.mujer = !g.mujer; ult.push(g.k); if (ult.length > 9) ult.shift(); return g;
   }
-  // (g, el que manda, y con él otros dos de la grada, casi a la vez y cada uno lo suyo —de las palabras de con—: así no sobresale ninguno)
+  // (g, el que manda, y con él otros dos de la grada, casi a la vez y cada uno lo suyo —de las palabras de con—: así no sobresale ninguno. El nombre, uno solo: dicho otra vez medio segundo después, sonaba a eco)
   pon(g, en, { max = 2, con = ANIMO } = {}) {
     if (!g || this.t + en - this.tGrito < ESPERA) return; this.tGrito = this.t + en;
-    const voces = [{ k: g.k, d: this.az() * 0.2, v: 1 }]; for (let i = 1; i < JUNTOS; i++) { const o = i === 1 && !g.k.startsWith('gritos/_') ? this.elige(GRITOS[g.k.slice(7).split('.')[0]].filter(x => x.k !== g.k && (!this.o.eu || x.pal === 'aupa'))) : this.suelto(con); if (o) voces.push({ k: o.k, d: 0.08 + this.az() * 0.5, v: 0.75 + this.az() * 0.2 }); }
+    const voces = [{ k: g.k, d: this.az() * 0.2, v: 1 }]; for (let i = 1; i < JUNTOS; i++) { const o = this.suelto(con); if (o) voces.push({ k: o.k, d: 0.08 + this.az() * 0.5, v: 0.75 + this.az() * 0.2 }); }
     for (const x of voces) x.buf = this.trae(x.k); this.cola.push({ k: g.k, tipo: 'grito', en: this.t + en, max, v: 1, voces });
   }
   /** La grada corea el nombre de los de ese lado (de uno de ellos, por parejas). false si no está grabado */
@@ -120,26 +121,17 @@ export class Hinchada {
     const p = Promise.resolve(typeof u === 'function' ? u() : u).then(d => fetch(d)).then(r => r.arrayBuffer()).then(a => new Promise((ok, mal) => { const q = c.decodeAudioData(a, ok, mal); if (q?.then) q.then(ok, mal); })).catch(() => null);
     p.then(b => { p.b = b; p.ya = true; }); return p;
   }
-  // (el frontón: lo que llega derecho, poco, y el eco de la sala, que es lo que más se oye de la gente que grita lejos. El eco, un segundo escaso de ruido que se apaga, distinto en cada
-  // oído)
-  sala() {
-    const A = this.o.audio, c = A.ctx; if (this.S && this.S.bus === A.bus) return this.S; if (!c || !A.bus) return null;
-    const S = this.S = { bus: A.bus, seco: c.createGain(), eco: c.createGain() }, n = Math.round(c.sampleRate * 0.95), ir = c.createBuffer(2, n, c.sampleRate), az = dado(7), V = c.createConvolver();
-    for (let q = 0; q < 2; q++) { const d = ir.getChannelData(q); let y = 0; for (let i = Math.round(c.sampleRate * 0.012); i < n; i++) { y += ((az() * 2 - 1) - y) * 0.35; d[i] = y * Math.exp(-5.2 * i / n); } }
-    V.buffer = ir; S.seco.connect(A.bus); S.eco.connect(V); V.connect(A.bus); return S;
-  }
   suena(x) {
-    const S = this.sala(), A = this.o.audio, c = A.ctx, charanga = x.tipo === 'charanga', V = x.voces.filter(v => v.buf.b); if (!S || !V.length) return;
+    const A = this.o.audio, c = A.ctx, charanga = x.tipo === 'charanga', V = x.voces.filter(v => v.buf.b); if (!c || !A.bus || !V.length) return;
     const t = c.currentTime, dura = Math.max(...V.map(v => v.d + v.buf.b.duration));
     for (const v of V) {
       const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), b = v.buf.b; s.buffer = b; f.type = 'lowpass';
-      f.frequency.value = charanga ? 1300 : x.lejos ? 1000 : x.tipo === 'coro' ? 1700 : 1100 + this.az() * 500; if (x.tipo === 'grito') s.playbackRate.value = 0.95 + this.az() * 0.1;
-      g.gain.value = VOL[x.tipo] * x.v * v.v * (x.lejos ? 0.8 : 1) * (charanga && this.jugando ? EN_JUEGO : 1); s.connect(f); f.connect(g); let fin = g;
+      f.frequency.value = AGUDO[x.lejos ? 'lejos' : x.tipo] * (x.tipo === 'grito' ? 0.85 + this.az() * 0.3 : 1); if (x.tipo === 'grito') s.playbackRate.value = 0.95 + this.az() * 0.1;
+      g.gain.value = VOL[x.tipo] * x.v * v.v * (x.lejos ? 0.85 : 1) * (charanga && this.jugando ? EN_JUEGO : 1); s.connect(f); f.connect(g); let fin = g;
       // (y de la charanga, sin el bombo y los bajos, que se oían más que la gente: un grupo pequeño y lejos no los trae)
       if (charanga) { const h = c.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 340; g.connect(h); fin = h; }
       if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = charanga ? 0.45 : x.tipo === 'coro' ? 0.2 : -0.35 + this.az() * 1.2; fin.connect(p); fin = p; }
-      const seco = c.createGain(), eco = c.createGain(); seco.gain.value = DERECHO[x.tipo]; eco.gain.value = ECO; fin.connect(seco); seco.connect(S.seco); fin.connect(eco); eco.connect(S.eco);
-      s.start(t + v.d); const n = { tipo: x.tipo, k: v.k, s, g }; this.suenan.add(n);
+      fin.connect(A.bus); s.start(t + v.d); const n = { tipo: x.tipo, k: v.k, s, g }; this.suenan.add(n);
       s.onended = () => { this.suenan.delete(n); try { fin.disconnect(); } catch (e) { /* ya suelto */ } };
     }
     if (charanga) { this.tToca = this.t + dura + (this.pasada ? 0.4 : 12 + this.az() * 8); this.o.aparta?.(dura + 22); } else this.tFin = Math.max(this.tFin, this.t + dura * (x.tipo === 'coro' ? 0.9 : 0.7) + (x.lejos ? 1.2 : 0));
@@ -162,5 +154,5 @@ export class Hinchada {
     });
   }
   /** Se acabó el partido (o se sale de él) */
-  fin() { this.cola = []; this.baja(null, 0.6); this.tToca = Infinity; this.S = null; this.o.aparta?.(0.6); }
+  fin() { this.cola = []; this.baja(null, 0.6); this.tToca = Infinity; this.o.aparta?.(0.6); }
 }

@@ -9,36 +9,41 @@ import { ponEstilo } from '../ui/estilo.js';
 // (descIn: aparece en su sitio. Con la entrada de las demás ventanas, que van centradas, salía media pantalla a la izquierda, encima del bloque azul, y saltaba)
 // (zoom:1 — en pantallas grandes, style.css agranda un 20 % lo de dentro de las ventanas, html.tele, y la foto se salía de su sitio y pisaba el texto: aquí las medidas ya
 // crecen solas con la pantalla)
-// (la foto, en su bloque inclinado —game/fronton.js, estiloBotillero—, tan ancho como alta es la banda y con el mismo corte, --bi, que el bloque azul de al lado)
+// (UNA SOLA PIEZA —30 dic 2026; el autor, con su captura del iPhone: «el botillero cuando habla es como si fuera un pegote… la barra de abajo no coinciden las líneas»—: eran
+// tres bloques con su corte inclinado cada uno, y la foto y la charla acababan donde empieza la raya de inicio del iPhone, así que quedaban recortadas dentro de la barra, con su
+// sombra y una franja vacía debajo. Ahora hay un solo fondo, el de la banda: el azul del descanso se funde en el oscuro por detrás del botillero, sin un canto; él llega hasta el
+// borde de abajo de la pantalla, y la charla, encima, no pinta nada suyo. Lo que se respeta de la zona de la raya es solo el texto. Las medidas, en body y no en la raíz: con
+// «letras grandes» cambia --db-h en body, y lo que sale de ella —--db-a— tiene que echarse ahí la cuenta)
 const CSS = `
-:root{--db-h:clamp(96px,20.5vh,190px);--db-w:clamp(196px,24vw,340px)}
-.desc-banda{position:fixed;left:0;right:0;bottom:0;z-index:30000;box-sizing:border-box;height:calc(var(--db-h) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);display:flex;align-items:stretch;background:rgba(12,5,30,.95);color:#fff;pointer-events:none}
+body{--db-h:clamp(100px,21vh,190px);--db-s:env(safe-area-inset-bottom,0px);--db-a:calc(var(--db-h) + var(--db-s));--db-i:max(20px,env(safe-area-inset-left,0px));--db-w:calc(var(--db-i) + clamp(178px,21vw,320px));--db-f:calc(var(--db-a)*.98)}
+.desc-banda{position:fixed;left:0;right:0;bottom:0;z-index:30000;box-sizing:border-box;height:var(--db-a);padding-bottom:var(--db-s);display:flex;align-items:stretch;color:#fff;pointer-events:none;isolation:isolate}
+.desc-banda::before{content:'';position:absolute;z-index:-1;inset:-30px 0 0;background:linear-gradient(90deg,#0b73b4 calc(var(--db-w)*.5),#0c5c9a calc(var(--db-w) + var(--db-f)*.1),#103a72 calc(var(--db-w) + var(--db-f)*.5),#141a50 calc(var(--db-w) + var(--db-f)*.85),#120733 calc(var(--db-w) + var(--db-f)*1.3));-webkit-mask:linear-gradient(transparent,rgba(0,0,0,.5) 13px,#000 32px);mask:linear-gradient(transparent,rgba(0,0,0,.5) 13px,#000 32px)}
 .desc-banda[hidden]{display:none}
-.db-t{flex:none;box-sizing:border-box;width:var(--db-w);padding:0 30px 0 max(20px,env(safe-area-inset-left));margin-bottom:calc(0px - env(safe-area-inset-bottom));display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;align-items:center;column-gap:10px;background:#0b73b4;clip-path:polygon(0 0,100% 0,calc(100% - 24px) 100%,0 100%)}
+.db-t{flex:none;box-sizing:border-box;width:var(--db-w);padding:0 10px 0 var(--db-i);display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;align-items:center;column-gap:10px}
 .db-t svg{width:clamp(24px,2.5vw,36px);height:clamp(24px,2.5vw,36px)}
 .db-t b{font:400 clamp(25px,2.75vw,42px)/1 var(--f-display,'MZ Display'),sans-serif;font-style:italic;text-transform:uppercase;letter-spacing:0}
 .db-t small{grid-column:1/-1;margin-top:5px;font:600 clamp(13px,1.25vw,20px)/1.2 var(--f-ui,'MZ Texto'),sans-serif;color:#fff}
 .db-t small:empty{display:none}
 .db-x{align-self:center;margin:0;padding:0 24px;max-width:62ch;font:600 clamp(15px,1.45vw,21px)/1.35 var(--f-ui,'MZ Texto'),sans-serif}
 .db-x:empty{display:none}
-.db-r{position:absolute;left:0;right:0;top:0;height:3px;background:#58c4ff;transform-origin:0 50%}
-html:root #dialog.bot.desc{position:fixed;left:calc(var(--db-w) - 16px);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);transform:none;width:auto;min-width:0;max-width:none;height:var(--db-h);min-height:0;--bi:24px;--bf:calc(var(--db-h)*.82 + 24px);padding:0 24px 0 calc(var(--bf) + 14px);display:flex;align-items:center;overflow:visible;background:none!important;border:0!important;box-shadow:none!important;animation:descIn .2s}
+.db-r{position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#58c4ff 60%,rgba(88,196,255,0));transform-origin:0 50%}
+html:root #dialog#dialog.bot.desc{position:fixed;left:var(--db-w);right:0;bottom:0;transform:none;width:auto;min-width:0;max-width:none;height:var(--db-a);min-height:0;--bf:var(--db-f);padding:0 max(24px,env(safe-area-inset-right,0px)) var(--db-s) calc(var(--bf) + 16px);display:flex;align-items:center;overflow:visible;background:none!important;animation:descIn .2s}
 @keyframes descIn{from{opacity:0}}
 html:root #dialog.bot.desc>*{zoom:1}
 html:root #dialog.bot.desc .body{flex:1 1 auto;min-width:0;max-width:none}
 html:root #dialog.bot.desc h3{font-size:clamp(11px,1.1vw,17px)}
 html:root #dialog.bot.desc h4{margin:2px 0 0;font:400 clamp(18px,2.1vw,36px)/1.1 var(--f-display,'MZ Display'),sans-serif;font-style:italic;text-transform:uppercase;color:#fff}
 html:root #dialog.bot.desc p{margin-top:3px;font-size:clamp(14px,1.55vw,26px);line-height:1.3;max-width:68ch}
-html:root #dialog.bot.desc .next{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:calc(100% + 8px);margin:0;padding:6px 10px;border-radius:6px;background:rgba(12,5,30,.8);color:#fff;font-size:clamp(11px,.9vw,14px)}
+html:root #dialog.bot.desc .next{position:absolute;right:max(24px,env(safe-area-inset-right,0px));bottom:calc(100% + 12px);margin:0;padding:8px 14px;border-radius:999px;background:rgba(18,7,51,.86);color:#fff;font-size:clamp(12px,.95vw,16px)}
 body.textos-grandes{--db-h:clamp(124px,22vh,212px)}body.textos-grandes .db-x{font-size:clamp(18px,1.7vw,24px)}html:root body.textos-grandes #dialog.bot.desc p{font-size:clamp(16px,1.75vw,29px)}
-body.alto-contraste .desc-banda{background:#1d0a45}
 @media (max-aspect-ratio:1/1){
-:root{--db-h:150px}body.textos-grandes{--db-h:176px}
-.desc-banda{flex-direction:column;height:calc(var(--db-h) + 46px + env(safe-area-inset-bottom))}
-.db-t{width:auto;height:46px;margin:0;padding:0 18px;grid-template-columns:auto auto minmax(0,1fr);clip-path:none}.db-t b{font-size:23px}.db-t svg{width:22px;height:22px}.db-t small{grid-column:3;justify-self:end;margin:0;font-size:14px}
+body{--db-h:150px;--db-f:132px}body.textos-grandes{--db-h:184px}
+.desc-banda{flex-direction:column;height:calc(var(--db-a) + 46px)}
+.desc-banda::before{background:linear-gradient(#0b73b4 62px,#0d528f 92px,#113169 128px,#131650 164px,#120733 100%)}
+.db-t{width:auto;height:46px;padding:0 18px;grid-template-columns:auto auto minmax(0,1fr)}.db-t b{font-size:23px}.db-t svg{width:22px;height:22px}.db-t small{grid-column:3;justify-self:end;margin:0;font-size:14px}
 .db-x{align-self:stretch;flex:1;display:flex;align-items:center;padding:0 18px}
-html:root #dialog.bot.desc{left:0;--bf:116px;padding:0 14px 0 calc(var(--bf) + 10px)}
-html:root #dialog.bot.desc .next{bottom:calc(100% + 54px)}
+html:root #dialog#dialog.bot.desc{left:0;padding:0 16px var(--db-s) calc(var(--bf) + 8px)}
+html:root #dialog.bot.desc .next{right:16px;bottom:calc(100% + 58px)}
 }`;
 
 /** La banda: entra({ tit, sub, txt }), dice(txt), resta(k: de 1 a 0, lo que queda; null, sin raya), tapa(on: mientras hay otra ventana delante) y quita() */

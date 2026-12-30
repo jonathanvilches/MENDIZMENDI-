@@ -846,7 +846,7 @@
  {
   "fuente": "src/data/miFronton.js",
   "json": "miFronton.json",
-  "kb": 9,
+  "kb": 10,
   "exporta": [
    "GRUPOS",
    "PALETAS",
@@ -854,7 +854,7 @@
    "RANGOS",
    "VECINOS"
   ],
-  "funciones": 1
+  "funciones": 2
  },
  {
   "fuente": "src/data/miradores.js",
@@ -2505,7 +2505,7 @@
  {
   "fuente": "src/pelota/rules.js",
   "json": "juego/pelota/rules.json",
-  "kb": 31,
+  "kb": 30,
   "exporta": [
    "COURT",
    "CUATRO",
@@ -2517,7 +2517,7 @@
    "SHOTS",
    "TEXT"
   ],
-  "funciones": 117
+  "funciones": 112
  },
  {
   "fuente": "src/futbol/rules.js",

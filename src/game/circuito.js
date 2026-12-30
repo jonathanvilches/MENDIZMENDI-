@@ -90,6 +90,8 @@ export function nivelesDe(cat, plan) {
   const base = Math.max(0, CATEGORIAS.findIndex(c => c.id === cat)), ligas = plan.filter(R => R.liga != null).length;
   return plan.map((R, i) => base + (R.liga != null ? (ligas > 4 && R.liga >= ligas / 2 ? 1 : 0) : 3 - (plan.length - 1 - i)));
 }
+/** La eliminatoria más importante de los campeonatos de esa categoría que se juega en un frontón de ese nivel: 0, la primera ronda; 1, los cuartos; 2, las semifinales; 3, la final; -1, ninguna */
+export const rondaDe = (nivel, cat = categoria()) => Math.max(-1, Math.min(3, nivel - Math.max(0, CATEGORIAS.findIndex(c => c.id === cat))));
 /** ¿Tiene pared izquierda? (la plaza libre no; el trinquete tiene su red) */
 const conPared = (f) => !!f && f.tipo !== 'plaza';
 // (30 nov 2026, el autor: «prioriza los que tengan pared izquierda. Si no da… mete también algunos sin pared izquierda»; y «teniendo tantos frontones tenemos que cambiar
@@ -148,6 +150,8 @@ export function ficha(id) {
   if (!empresaDe(id)) return; const C = lee(); C.empresa = id; C.oferta = null; C.vista = 'primera'; guarda(C);
 }
 
+/** El nombre de un torneo del Circuito: el del pueblo donde se juega la final; el Manomanista de Segunda, el suyo */
+export const nombreTorneo = (cat, pueblo) => { const e = cat === 'segunda' && ESCALONES.find(x => x.id === cat); return e ? { es: e.es, eu: e.eu } : { es: `Torneo de ${pueblo}`, eu: `${pueblo}ko txapelketa` }; };
 /** El sorteo del torneo n.º ed del Circuito: { cat, vale, fmt, sede (el frontón de la final, que le da nombre, de
  *  data/frontones.js), sedes (el id del de cada ronda), nombre, lugar, rivales: [{ name, town, lv }] }. Los frontones, a
  *  suertes entre los de los niveles de tu escalón (sedesDe); los rivales, los que tienes más cerca en el
@@ -160,8 +164,7 @@ export function sorteo(ed, tuNombre = 'Tú', n = 7) {
   const [l0, l1] = esc.lv, max = Math.max(1, ...cerca.map(x => x.pts)), min = Math.min(...cerca.map(x => x.pts));
   const rivales = cerca.sort((a, b) => b.pts - a.pts).map(x => ({ name: x.name, town: x.town, lv: Math.max(l0, Math.min(l1, Math.round(l0 + (l1 - l0) * (max > min ? (x.pts - min) / (max - min) : 0.5)))) }));
   const pueblo = String(sede.lugar || sede.nombre).split(/[,/]/)[0].trim();
-  // (el Manomanista de Segunda, con su nombre: la final, en el Labrit)
-  const nombre = esc.id === 'segunda' ? { es: esc.es, eu: esc.eu } : { es: `Torneo de ${pueblo}`, eu: `${pueblo}ko txapelketa` };
+  const nombre = nombreTorneo(esc.id, pueblo);
   return { cat: esc.id, vale: esc.vale, fmt: esc.fmt, sede, sedes, nombre, lugar: pueblo, rivales };
 }
 

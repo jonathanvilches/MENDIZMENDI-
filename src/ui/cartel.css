@@ -1,0 +1,108 @@
+/* EL CARTEL (30 dic 2026): el lienzo de todas las pantallas de un partido que no son el juego —la carga, la ventana de antes, la elección de material, el sorteo de la chapa y el
+   final—. El autor: «cada una tiene un diseño diferente. Hay que unificar todos los diseños y sobre todo aprovechar bien los espacios de cada dispositivo» y «Todo debe respirar el
+   mismo diseño» y «no te olvides que es el diseño de un videojuego. No quiero colores muy planos, que haya buenos degradados, como teníamos con el morado, animaciones, mucho motion».
+   El azul contra el rojo: el morado de los menús con la luz de cada uno en su lado, que se funden en el centro sin corte ninguno, y las chispas de la portada en movimiento; la cabecera, en el centro; y un pie que se funde en el morado del juego, con los botones siempre en el
+   mismo sitio: a la izquierda los de paso, a la derecha el que manda (de pie, el que manda a todo el ancho y los demás debajo).
+   Todo se mide en --fp-u, la 844.ª parte del ancho o la 390.ª del alto, lo que antes se llene —de pie, sobre 390 × 760—: el mismo cartel, a la medida de cada pantalla, del móvil a la
+   tele, sin una regla por tamaño. La letra pequeña nunca baja de 12 px. Las piezas, en pelota/cartel.js; lo de cada pantalla, en ui/comienzo.css y ui/finPartido.css. */
+/* (registradas, para que valgan lo mismo dentro del cartel, que es a su vez la medida de lo suyo: sin esto, cada una se volvía a echar con la caja de dentro) */
+/* (con su propio nombre: declarada así, una variable vale para toda la página, y «--d» a secas dejaba recta la cortinilla de la repetición) */
+@property --fp-u { syntax: '<length>'; inherits: true; initial-value: 1px; }
+@property --fp-d { syntax: '<length>'; inherits: true; initial-value: 1px; }
+@property --fp-izq { syntax: '<length>'; inherits: true; initial-value: 18px; }
+@property --fp-der { syntax: '<length>'; inherits: true; initial-value: 18px; }
+@property --fp-carta { syntax: '<length>'; inherits: true; initial-value: 140px; }
+@property --fp-chica { syntax: '<length>'; inherits: true; initial-value: 13px; }
+.fp { position: absolute; inset: 0; isolation: isolate; container: fp / size; overflow: hidden; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); background: #120733; color: #fff; text-align: left;
+  /* (un solo morado, el hondo de los menús, y encima la luz que da cada pelotari detrás de su carta: cada una se apaga poco a poco, en muchos pasos, y donde se encuentran se mezclan. El autor, 30 dic
+     2026: «ese tipo de morado ahora no queda muy bien con el azul. Un poco de coherencia» y «si hay líneas, colores, todas las transiciones tienen que ser muy suaves, muy fluidas, muy orgánicas») */
+  --oro: #ffd166; }
+.fp > * { --fp-u: min(100cqw / 844, 100cqh / 390); --fp-izq: max(env(safe-area-inset-left, 0px), calc(18 * var(--fp-u))); --fp-der: max(env(safe-area-inset-right, 0px), calc(18 * var(--fp-u))); --fp-chica: max(12px, calc(13 * var(--fp-u))); }
+@supports not (width: 1cqw) { .fp > * { --fp-u: min(100vw / 844, 100vh / 390); --fp-d: var(--fp-u); } }
+.textos-grandes .fp > * { --fp-chica: max(14px, calc(15 * var(--fp-u))); }
+.fp :is(b, small, em, i, u) { font-style: normal; text-decoration: none; }
+.fp p { margin: 0; }
+
+/* el fondo: la luz de cada pelotari sobre el mismo morado, sin plano, corte ni línea entre los dos. Todo lo que se mueve va con transform u opacity, que lo lleva la tarjeta gráfica sola, y en pocas capas: por el móvil */
+.fp-fondo { position: absolute; inset: 0; isolation: isolate; background: radial-gradient(130% 120% at 50% -12%, #35156c, #2b115d 30%, #210c4b 58%, #18093e 80%, #120733); }
+.fp-plano { position: absolute; inset: 0; overflow: hidden; --luz: 66% 104% at 3% 36%;
+  background: radial-gradient(var(--luz), rgba(47, 116, 255, .54), rgba(49, 108, 252, .47) 16%, rgba(54, 96, 246, .35) 34%, rgba(60, 84, 236, .22) 52%, rgba(66, 72, 220, .11) 69%, rgba(70, 62, 204, .04) 85%, rgba(70, 60, 200, 0)); animation: fp-prende .9s ease-out both; }
+.fp-plano.rojo { background: radial-gradient(var(--luz), rgba(238, 43, 72, .48), rgba(230, 40, 76, .42) 16%, rgba(214, 35, 82, .31) 34%, rgba(194, 30, 90, .19) 52%, rgba(172, 28, 98, .09) 69%, rgba(152, 28, 104, .03) 85%, rgba(150, 28, 104, 0)); } .fp-plano.rival { --luz: 66% 104% at 97% 36%; animation-delay: .12s; }
+/* (la luz de cada lado va y viene; la cruzan unos haces anchos, difuminados por los dos lados; las chispas, como las de la portada; y donde se encuentran los dos, un resplandor ancho que respira) */
+.fp-luz { position: absolute; left: -14cqw; top: -46cqh; width: 58cqw; aspect-ratio: 1; background: radial-gradient(closest-side, rgba(110, 170, 255, .22), rgba(100, 156, 255, .15) 30%, rgba(86, 138, 255, .07) 60%, rgba(80, 130, 255, .02) 82%, transparent); animation: fp-vaga 8s ease-in-out infinite alternate; }
+.rival .fp-luz { left: auto; right: -14cqw; background: radial-gradient(closest-side, rgba(255, 110, 120, .2), rgba(255, 96, 116, .14) 30%, rgba(255, 80, 112, .065) 60%, rgba(255, 70, 110, .02) 82%, transparent); animation-delay: -3s; --va: -1; }
+.fp-haz { position: absolute; inset: -10% auto -10% 0; width: 70cqw; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .018) 22%, rgba(255, 255, 255, .05) 50%, rgba(255, 255, 255, .018) 78%, transparent); transform: translateX(-120%) skewX(-12deg); animation: fp-cruza 11s linear infinite; }
+.rival .fp-haz { animation-delay: -5.5s; }
+.fp-aura { position: absolute; left: 50%; top: 50%; width: 84cqh; height: 150cqh; margin: -75cqh 0 0 -42cqh; z-index: 2; background: radial-gradient(closest-side, rgba(176, 148, 255, .17), rgba(166, 136, 255, .12) 28%, rgba(154, 122, 255, .055) 56%, rgba(148, 116, 255, .015) 80%, transparent); animation: fp-late 3.4s .4s ease-in-out infinite alternate both; }
+.fp-chispas { position: absolute; inset: 0; z-index: 2; overflow: hidden; mask-image: linear-gradient(transparent 4%, #000 62%); --t: max(210px, 32cqw); }
+.fp-chispas u { position: absolute; inset: 0 0 calc(-2 * var(--t)) calc(-1 * var(--t)); background-size: var(--t) var(--t); animation: fp-suben 15s linear infinite;
+  background-image: radial-gradient(circle at 12% 18%, rgba(255, 210, 240, .95) 0 .35%, rgba(255, 90, 200, .35) .5%, transparent 1.3%), radial-gradient(circle at 38% 64%, rgba(255, 255, 255, .8) 0 .25%, transparent .8%), radial-gradient(circle at 61% 30%, rgba(200, 180, 255, .9) 0 .3%, rgba(140, 80, 255, .35) .5%, transparent 1.2%),
+    radial-gradient(circle at 83% 77%, rgba(255, 220, 245, .95) 0 .4%, rgba(255, 90, 200, .35) .6%, transparent 1.6%), radial-gradient(circle at 25% 90%, rgba(190, 215, 255, .9) 0 .25%, transparent .9%), radial-gradient(circle at 92% 8%, rgba(255, 255, 255, .7) 0 .2%, transparent .7%); }
+.fp-fondo::after { content: ''; position: absolute; inset: 0; z-index: 3; background: rgba(14, 5, 40, .9); opacity: 0; transition: opacity .45s ease; }
+
+/* (de un paso al siguiente, el fondo es el mismo y no vuelve a entrar: lo cruza de lado a lado un destello, y lo de encima cambia con él) */
+.fp.sigue .fp-plano { animation: none; }
+.fp.sigue::after { content: ''; position: absolute; inset: 0 auto 0 0; z-index: 4; width: 90cqw; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(170, 144, 255, .05) 18%, rgba(196, 174, 255, .17) 38%, rgba(220, 206, 255, .24) 50%, rgba(196, 174, 255, .17) 62%, rgba(170, 144, 255, .05) 82%, transparent); transform: translateX(-120%) skewX(-12deg); animation: fp-barre .9s cubic-bezier(.4, 0, .3, 1) backwards; }
+
+/* la cabecera: de qué va, en pequeño, y el título (--l, sus letras; --ancho, lo que tiene para él) */
+.fp-cab { width: 100%; text-align: center; animation: fp-sube .4s .5s ease-out both; }
+.fp-cab small { font: 700 var(--fp-chica)/1.2 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .1em; text-transform: uppercase; display: block; margin-bottom: max(.8em, 9 * var(--fp-d)); white-space: nowrap; color: #ffdb8f; }
+.fp h2 { margin: 0; padding: 0; font: 400 calc(min(38, var(--ancho, 640) / var(--l)) * var(--fp-d))/1.05 var(--f-display, 'MZ Display'), sans-serif; text-transform: uppercase; letter-spacing: 0; color: #fff; text-shadow: 0 2px 14px rgba(8, 2, 24, .45); animation: fp-abre .7s .4s cubic-bezier(.2, .7, .2, 1) backwards; }
+
+/* de color («quizá los números 22-17 pueden ir a color también. Todo en blanco se me queda muy flojo el diseño», el autor, 30 dic 2026): cada cifra, en el de su pelotari, con su degradado; las que son de los dos,
+   en el dorado de las cartas; la experiencia, en el de su barra. En blanco queda el título, que es lo que manda. (color: el tono de en medio, por si el navegador no recorta el degradado con la letra) */
+.fp-tinte { --t1: #fff1c9; --t2: #ffd166; --t3: #ffa945; color: var(--t2); padding-block: .08em; margin-block: -.08em; filter: drop-shadow(0 .02em .1em rgba(8, 2, 24, .45)); background: linear-gradient(172deg, var(--t1) 10%, var(--t2) 50%, var(--t3) 92%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.azul > .fp-tinte { --t1: #d9e8ff; --t2: #86b5ff; --t3: #4d8dff; } .rojo > .fp-tinte { --t1: #ffdcda; --t2: #ff8d93; --t3: #ff5468; } .fp-tinte.rosa { --t1: #ffd3f0; --t2: #ff93dc; --t3: #c08cff; }
+.fp .azul { --claro: #c3d9ff; } .fp .rojo { --claro: #ffc9cd; }
+
+/* el pie, sobre el morado del juego */
+.fp-pie { grid-area: 2 / 1; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(12 * var(--fp-u)); padding: calc(28 * var(--fp-u)) var(--fp-der) max(env(safe-area-inset-bottom, 0px), calc(14 * var(--fp-u))) var(--fp-izq); }
+/* (el difuminado del pie: sube poco a poco, sin escalón, y queda por detrás de todos los textos) */
+.fp-pie::before { content: ''; position: absolute; z-index: 1; inset: calc(-84 * var(--fp-u)) 0 0; pointer-events: none; transition: opacity .3s; background: linear-gradient(rgba(18, 7, 51, 0), rgba(18, 7, 51, .03) 10%, rgba(18, 7, 51, .11) 20%, rgba(18, 7, 51, .24) 30%, rgba(18, 7, 51, .42) 40%, rgba(18, 7, 51, .62) 50%, rgba(18, 7, 51, .8) 60%, rgba(18, 7, 51, .93) 70%, #120733 80%); }
+.fp-pie > * { position: relative; z-index: 3; }
+.fp-bts { display: flex; align-items: center; justify-content: space-between; gap: calc(12 * var(--fp-u)); animation: fp-sube .4s .85s ease-out both; }
+.fp-mas, .fp-sigue { display: flex; gap: calc(10 * var(--fp-u)); }
+.fp-mas button { min-height: max(44px, calc(46 * var(--fp-u))); padding: 0 calc(17 * var(--fp-u)); border: 0; border-radius: 999px; background: rgba(255, 255, 255, .13); color: #fff; font: 700 max(13px, calc(16 * var(--fp-u)))/1 var(--f-cond, 'MZ Cond'), sans-serif;
+  letter-spacing: .04em; white-space: nowrap; cursor: pointer; transition: background .15s; }
+.fp-mas button:hover { background: rgba(255, 255, 255, .24); }
+.fp-mas button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* (con una elección en medio, tres sitios: los de paso, la elección en el centro de la pantalla y el que manda) */
+.fp-bts.tres { display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); } .fp-bts.tres .fp-sigue { justify-self: end; }
+.fp .fp-sigue .pel-go { min-height: max(44px, calc(46 * var(--fp-u))); margin: 0; padding: 0 calc(26 * var(--fp-u)); font-size: max(15px, calc(20 * var(--fp-u))); white-space: nowrap; }
+.fp .fp-sigue .pel-go.alt { padding: 0 calc(16 * var(--fp-u)); background: rgba(255, 255, 255, .13); box-shadow: none; font: 700 max(14px, calc(17 * var(--fp-u)))/1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .03em; text-transform: none; }
+/* (al que manda lo cruza un brillo cada pocos segundos) */
+.fp .fp-sigue .pel-go:not(.alt) { position: relative; overflow: hidden; } .fp .fp-sigue .pel-go:not(.alt)::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 38%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .5), transparent); transform: translateX(-140%) skewX(-18deg); animation: fp-brilla 4.4s 1.6s ease-in-out infinite; }
+/* elegir una entre varias (el nivel, las pelotas, las pestañas de las opciones): una fila de pastillas y la elegida, en rosa y morado */
+.segs { display: flex; padding: calc(4 * var(--fp-u)); border-radius: 999px; background: rgba(10, 3, 30, .5); }
+.segs button { position: relative; flex: 1 1 auto; min-height: max(38px, calc(38 * var(--fp-u))); padding: 0 calc(13 * var(--fp-u)); border: 0; border-radius: 999px; background: none; color: #e6defb; font: 700 max(13px, calc(15 * var(--fp-u)))/1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .03em; white-space: nowrap; cursor: pointer; transition: background .15s, color .15s; }
+.segs button:hover { color: #fff; background: rgba(255, 255, 255, .12); }
+.segs button[aria-pressed="true"] { background: linear-gradient(100deg, #d6249f, #7b2ff7); color: #fff; }
+.segs button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* DE PIE (o tumbada, la pantalla —fp—, no lo de dentro, que en una pantalla baja es más ancho que alto): los botones, en dos filas a todo el ancho */
+/* (los móviles más estrechos, tumbados: lo mismo, con los botones más juntos por dentro; su letra y su alto no bajan) */
+@container fp (orientation: landscape) and (max-width: 640px) { .fp-mas button { padding: 0 10px; letter-spacing: .02em; } .fp-mas, .fp-sigue, .fp-bts.tres { gap: 6px; } .segs button { padding: 0 7px; letter-spacing: .01em; } .fp .fp-sigue .pel-go { padding: 0 14px; } }
+@container fp (orientation: portrait) {
+  .fp > * { --fp-u: min(100cqw / 390, 100cqh / 760); }
+  .fp-plano { --luz: 104% 62% at 0% 30%; } .fp-plano.rival { --luz: 104% 62% at 100% 30%; }   /* (de pie la pantalla es estrecha: la luz, más ancha, para que las dos lleguen al centro y se mezclen) */
+  .fp-luz { width: 96cqw; top: -16cqh; left: -34cqw; } .rival .fp-luz { right: -34cqw; } .fp-haz { width: 110cqw; } .fp-aura { width: 100cqw; margin-left: -50cqw; } .fp-chispas { --t: 62cqw; }
+  .fp-pie { gap: calc(16 * var(--fp-u)); padding-top: calc(22 * var(--fp-u)); }
+  .fp-bts, .fp-bts.tres { display: flex; flex-wrap: wrap; gap: calc(10 * var(--fp-u)) calc(8 * var(--fp-u)); } .fp-mas, .fp-sigue { display: contents; }
+  .fp .fp-sigue .pel-go { flex: 1 1 100%; } .fp .fp-sigue .pel-go.alt, .fp-mas button { flex: 1 1 auto; order: 1; padding: 0 calc(8 * var(--fp-u)); }
+}
+
+@keyframes fp-vaga { to { transform: translate(calc(var(--va, 1) * 16cqw), 30cqh) scale(1.35); } }
+@keyframes fp-cruza { to { transform: translateX(170%) skewX(-12deg); } }
+@keyframes fp-suben { to { transform: translate(var(--t), calc(-2 * var(--t))); } }
+@keyframes fp-late { from { opacity: .45; } to { opacity: 1; } }
+@keyframes fp-barre { to { transform: translateX(140%) skewX(-12deg); } }
+@keyframes fp-brilla { 28%, 100% { transform: translateX(380%) skewX(-18deg); } }
+@keyframes fp-flota { to { translate: 0 calc(-7 * var(--fp-u)); } }
+@keyframes fp-abre { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+@keyframes fp-prende { from { opacity: 0; } }
+@keyframes fp-fig-izq { from { opacity: 0; transform: translateX(-16%); } }
+@keyframes fp-fig-der { from { opacity: 0; transform: translateX(16%); } }
+@keyframes fp-golpe { from { opacity: 0; transform: scale(1.18); } }
+@keyframes fp-sube { from { opacity: 0; transform: translateY(16px); } }
+@keyframes fp-llena { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .fp, .fp * { animation: none !important; transition: none !important; } }

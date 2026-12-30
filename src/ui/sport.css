@@ -47,41 +47,6 @@
 /* (ya reducida, ui/fondoSuave.js: sin el desenfoque de CSS, que con el carrusel de campeonatos delante dejaba la página a
    1-4 fotogramas por segundo) */
 .sport-bg > i.suave { filter: none; }
-/* (mientras se monta el frontón y el partido, sobre el fondo: la pelota que bota y «Preparando el frontón…», con su nombre;
-   game/townDeportes.js preparando. Antes, varios segundos de fondo borroso sin nada, como si se hubiera colgado) */
-/* «Preparando el partido», cara a cara (29 nov 2026, diseño D): tu carta, el VS con el campeonato y el frontón, la del
-   rival y la barra de carga. Las entradas y la barra, con transform: siguen aunque el montaje del frontón ocupe el hilo */
-.sport-bg .sb-prep { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(10px, 3.4vh, 26px); padding: max(10px, env(safe-area-inset-top, 0px)) 16px max(10px, env(safe-area-inset-bottom, 0px)); color: #fff; text-align: center; opacity: 0; transition: opacity .2s; }
-.sport-bg.prep .sb-prep { opacity: 1; }
-.sb-prep .sb-cara { display: flex; align-items: center; justify-content: center; gap: clamp(16px, 6vw, 96px); }
-.sb-prep .sb-lado { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.sb-prep .sb-lado .gx-card { --w: clamp(100px, calc((100dvh - 150px) / 1.48), 230px) !important; filter: drop-shadow(0 12px 22px rgba(0, 0, 0, .5)); }
-.sb-prep .sb-lado .gx-card.lock .gx-fig img { filter: brightness(0) opacity(.5); }
-.sb-prep .sb-lado em { padding: 5px 14px; transform: skewX(-14deg); font: 800 14px/1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .1em; text-transform: uppercase; font-style: normal; }
-.sb-prep .sb-lado.azul em { background: #5c8dff; color: #08122e; }
-.sb-prep .sb-lado.rojo em { background: #ff5a6a; color: #2a0509; }
-.sb-prep .sb-vs { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.sb-prep .sb-vs small { max-width: 22ch; font: 700 12px/1.25 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #ff8fdc; }
-.sb-prep .sb-vs .sb-ronda { display: block; max-width: 9ch; text-align: center; font: 400 clamp(32px, 11vh, 64px)/.95 var(--f-display, 'MZ Display'), sans-serif; text-transform: uppercase; letter-spacing: .02em; color: #ffd36a; text-shadow: 0 3px 18px rgba(255, 190, 60, .35); margin-top: -4px; }
-.sb-prep .sb-vs .sb-ronda + b { font-size: clamp(30px, 9vh, 56px); }
-.sb-prep .sb-vs b { font: 400 clamp(40px, 13vh, 76px)/1 var(--f-display, 'MZ Display'), sans-serif; background: linear-gradient(180deg, #fff, #ff8fdc); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.sb-prep .sb-fr { display: flex; align-items: stretch; border: 1px solid rgba(63, 211, 154, .6); border-radius: 6px; overflow: hidden; background: rgba(11, 4, 28, .72); font: 800 14px/1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
-.sb-prep .sb-fr i { padding: 7px 8px; background: #3fd39a; color: #062316; font-size: 12px; font-style: normal; letter-spacing: .12em; }
-.sb-prep .sb-fr span { padding: 7px 10px; }
-.sb-prep .sb-carga { width: min(520px, 72vw); display: flex; flex-direction: column; gap: 8px; }
-.sb-prep .sb-carga span { font: 700 14px/1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #e6dcff; text-align: left; }
-.sb-prep .sb-carga i { display: block; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .14); overflow: hidden; }
-.sb-prep .sb-carga em { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #5c8dff, #ff4fc8, #ff5a6a); transform-origin: left; transform: scaleX(.04); }
-.sport-bg.prep .sb-lado.azul { animation: sb-izq .55s cubic-bezier(.2, .8, .2, 1) both; }
-.sport-bg.prep .sb-lado.rojo { animation: sb-der .55s cubic-bezier(.2, .8, .2, 1) .08s both; }
-.sport-bg.prep .sb-vs b { animation: sb-vs .5s cubic-bezier(.2, .8, .2, 1) .35s both; }
-.sport-bg.prep .sb-carga em { animation: sb-carga 7s cubic-bezier(.15, .6, .3, 1) forwards; }
-@keyframes sb-izq { from { opacity: 0; transform: translateX(-60px) rotate(-4deg); } }
-@keyframes sb-der { from { opacity: 0; transform: translateX(60px) rotate(4deg); } }
-@keyframes sb-vs { 0% { opacity: 0; transform: scale(1.8); } 60% { opacity: 1; transform: scale(.92); } }
-@keyframes sb-carga { to { transform: scaleX(.94); } }
-@media (orientation: portrait) { .sb-prep .sb-cara { gap: 10px; } .sb-prep .sb-lado .gx-card { --w: clamp(90px, 28vw, 180px) !important; } }
-@media (prefers-reduced-motion: reduce) { .sport-bg.prep .sb-lado, .sport-bg.prep .sb-vs b { animation: none; } .sport-bg.prep .sb-carga em { animation-duration: .01s; } }
 /* (y sin el brillo que cruza: el fondo queda casi siempre debajo de un panel opaco, que ya lleva el suyo, y aun sin verse se
    repintaba a pantalla entera en cada fotograma; medido con el carrusel de campeonatos: de 31 a 54 fotogramas por segundo) */
 .sport-bg::after { display: none; animation: none; }
@@ -183,12 +148,12 @@ img.pf-az { background-repeat: no-repeat; background-size: 100% 100%; background
 /* (Y EN EL SORTEO DEL SAQUE —23 dic 2026; el autor, con la captura de la chapa: «Falta poner rojo y azul en los pelotaris»—: se había quedado
    fuera de la lista, y allí las dos cartas seguían moradas, con «Azul» y «Colorado» escrito debajo. .pel-toss-p, pelota/hud.js. La prueba:
    tools/prueba-botones.mjs, 1b) */
-:is(.pel-vs, .sb-prep, .tq-duel, .cx-lado, .gf-esc, .pel-toss-p) .gx-card.azul:not(.premium):not(.ley):not(.lock) { --c1: #2f74ff; --c2: #0b1f66; --eq: #3d7dff; }
-:is(.pel-vs, .sb-prep, .tq-duel, .cx-lado, .gf-esc, .pel-toss-p) .gx-card.rojo:not(.premium):not(.ley):not(.lock) { --c1: #ee2b48; --c2: #5c0716; --eq: #ff3350; }
-:is(.pel-vs, .sb-prep, .tq-duel, .cx-lado, .gf-esc, .pel-toss-p) .gx-card.azul.t-oro:not(.premium):not(.ley):not(.lock)::before { background: linear-gradient(160deg, #fff6d6, #ffd166 30%, #12308f 70%, #ffd166); }
-:is(.pel-vs, .sb-prep, .tq-duel, .cx-lado, .gf-esc, .pel-toss-p) .gx-card.rojo.t-oro:not(.premium):not(.ley):not(.lock)::before { background: linear-gradient(160deg, #fff6d6, #ffd166 30%, #8f1228 70%, #ffd166); }
-:is(.pel-vs, .sb-prep, .tq-duel, .cx-lado, .gf-esc, .pel-toss-p) .gx-card.azul:is(.t-bronce, .t-plata):not(.premium):not(.ley):not(.lock) { --ac: #bcd4ff; }
-:is(.pel-vs, .sb-prep, .tq-duel, .cx-lado, .gf-esc, .pel-toss-p) .gx-card.rojo:is(.t-bronce, .t-plata):not(.premium):not(.ley):not(.lock) { --ac: #ffc2cf; }
+:is(.fp, .tq-duel, .cx-lado, .gf-esc) .gx-card.azul:not(.premium):not(.ley):not(.lock) { --c1: #2f74ff; --c2: #0b1f66; --eq: #3d7dff; }
+:is(.fp, .tq-duel, .cx-lado, .gf-esc) .gx-card.rojo:not(.premium):not(.ley):not(.lock) { --c1: #ee2b48; --c2: #5c0716; --eq: #ff3350; }
+:is(.fp, .tq-duel, .cx-lado, .gf-esc) .gx-card.azul.t-oro:not(.premium):not(.ley):not(.lock)::before { background: linear-gradient(160deg, #fff6d6, #ffd166 30%, #12308f 70%, #ffd166); }
+:is(.fp, .tq-duel, .cx-lado, .gf-esc) .gx-card.rojo.t-oro:not(.premium):not(.ley):not(.lock)::before { background: linear-gradient(160deg, #fff6d6, #ffd166 30%, #8f1228 70%, #ffd166); }
+:is(.fp, .tq-duel, .cx-lado, .gf-esc) .gx-card.azul:is(.t-bronce, .t-plata):not(.premium):not(.ley):not(.lock) { --ac: #bcd4ff; }
+:is(.fp, .tq-duel, .cx-lado, .gf-esc) .gx-card.rojo:is(.t-bronce, .t-plata):not(.premium):not(.ley):not(.lock) { --ac: #ffc2cf; }
 .gx-card.t-oro .gx-st b, .gx-card.t-oro .gx-ovr b { color: #ffe39a; }
 .gx-card.lock { --eq: transparent; }
 /* las estrellas (data/estrellas.js): la carta premium, negra y dorada, con el borde de oro que brilla pasando de lado a lado,
@@ -264,7 +229,6 @@ img.pf-az { background-repeat: no-repeat; background-size: 100% 100%; background
 @keyframes gx-in { from { opacity: 0; transform: translateX(-18px) skewX(-6deg); } to { opacity: 1; transform: none; } }
 
 /* ---------- barra de una cualidad que se llena */
-@keyframes gx-fill { from { transform: scaleX(0); } }   /* (sin uso por ahora; con transform, no con el ancho) */
 
 @media (prefers-reduced-motion: reduce) { .gx-bg::after, .gx-go::after, .gx-card .gx-face::after { animation: none; display: none; } .gx-card.pop { animation: none; } }
 
@@ -291,17 +255,15 @@ img.pf-az { background-repeat: no-repeat; background-size: 100% 100%; background
 /* pestañas, filtros, chips, notas y todo botón de una sola etiqueta: la letra estrecha en mayúsculas, como los botones;
    las respuestas de un cuestionario largo y las del diálogo, que son frases para leer, se quedan en la letra de lectura.
    tools/auditoria-medida.mjs («boton») lo comprueba */
-:root :is(.filters button, .nchip, .back, .lnk, .vm-btn, .pst, .seg button, .fb-ctabs button, .pads4 button, .ix.quiz .fc-opt, .screen .tabs button,
-  .pel-levels button, .pel-chip, .pel-tour button, .pfx-tabs button) {
+:root :is(.filters button, .nchip, .back, .lnk, .vm-btn, .pst, .seg button, .fb-ctabs button, .pads4 button, .ix.quiz .fc-opt, .screen .tabs button, .pel-tour button, .pfx-tabs button) {
   font-family: var(--f-cond); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
 /* esquinas: redondeadas en todo el juego (6 px los bloques pequeños, 8 las tarjetas, 10 los paneles), con el filo de
    neón de ui/neon.css; los botones en pastilla y las marcas en círculo. Antes, casi rectas (4 px) o cortadas en ángulo.
    tools/auditoria-medida.mjs («forma», «esquina» y «neon») lo comprueba */
 :root :is(.nchip, button.scard, .armorial .ar, .sheet-in, .sg, .set select, .pst, .prof input, .onb input, .ppage,
   .lg-how, .cult, .back, .rw, .shop-bubble, .seg, .seg button,
-  .fooditem, .gitem, .qitem, .pbody, .card .f, .card .b, #clock, .vm-btn, .pel-en, .pel-call, .fb-say, .fb-tip,
-  .fb-fouls, .fb-ck, .fb-ctabs button, .pads4 button, .ebar, #mapbox, .pel-tip, .pel-card .pel-ctrl, .pel-card .pel-fact, .pel-force,
-  .pel-levels button, .pel-rv, .pel-chip, .pel-tour, .pel-tour button, .pel-court, .pel-court-t i, .pfx-tabs button, .pfx-shots li, .pfx-pl) { border-radius: 6px; }
+  .fooditem, .gitem, .qitem, .pbody, .card .f, .card .b, #clock, .vm-btn, .pel-call, .fb-say, .fb-tip,
+  .fb-fouls, .fb-ck, .fb-ctabs button, .pads4 button, .ebar, #mapbox, .pel-tip, .pel-force, .pel-tour, .pel-tour button, .pfx-tabs button, .pfx-shots li, .pfx-pl) { border-radius: 6px; }
 .btn.primary { font-weight: 400; background: var(--cta); color: #fff; border: 0; font-family: var(--f-display); text-transform: uppercase; letter-spacing: .04em; box-shadow: var(--glow); border-radius: 999px; }
 @media (prefers-reduced-motion: reduce) { #hub :is(.ccard, .tile, .sb, .scard, .bcard, .ppage, .sg, .ar, .cm-t, .cult) { animation: none; } }
 

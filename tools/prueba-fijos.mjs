@@ -187,7 +187,7 @@ let vioMano = false, tMano = 0, tras = null;
 // antes de la mano o del resultado. Falló dos veces seguidas así, también con la web ya publicada. Entre vistazo y vistazo se dan a mano tres décimas de
 // juego —dos décimas desde la mano—: lo que se mide son tiempos de juego, no del ordenador)
 const avanza = (seg) => p.evaluate((seg) => { const rt = window.__rt, G = rt?.game; if (!rt || !G || !window.__game?.pelotaMatch) return; rt.active = false; try { for (let k = 0; k < seg * 30; k++) rt.step(1 / 30, G, rt.input); } finally { rt.active = true; } }, seg);
-for (let i = 0; i < 260; i++) { await avanza(vioMano ? 0.2 : 0.3); await p.waitForTimeout(vioMano ? 200 : 400); const s = await p.evaluate(() => { const Ma = window.__game.pelotaMatch; return { cf: Ma?.cere?.fase || '', t: Ma?.t || 0, rep: !!Ma?.replay, panel: !!document.querySelector('.rsm-t, [data-pel-cont]') }; });
+for (let i = 0; i < 260; i++) { await avanza(vioMano ? 0.2 : 0.3); await p.waitForTimeout(vioMano ? 200 : 400); const s = await p.evaluate(() => { const Ma = window.__game.pelotaMatch; return { cf: Ma?.cere?.fase || '', t: Ma?.t || 0, rep: !!Ma?.replay, panel: !!document.querySelector('[data-pel-cont]') }; });
   if (s.cf === 'mano' && !vioMano) { vioMano = true; await p.screenshot({ path: `${OUT}/3-mano.jpg`, type: 'jpeg', quality: 75 }); }
   if (s.cf === 'mano') tMano = s.t; else if (vioMano && tras == null && s.panel) tras = s.t - tMano; if (vioMano && s.rep) { M('F4: después de la mano sale una repetición'); break; }
   if (s.panel) break; }

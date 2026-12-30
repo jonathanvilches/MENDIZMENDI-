@@ -3,9 +3,10 @@
 // del inicio del partido… las intros hazlas tú»). Es la cámara del partido moviéndose por el propio frontón, que ya está
 // montado aparte del pueblo: no hay que cargar nada más (los vuelos sobre el pueblo entero se quitaron porque en el
 // iPhone se pasaban de memoria, game/llegadas.js). En los frontones de verdad: los míticos, los del menú «Frontones» y el
-// Labrit. Se va sola a los 5 s o al tocar la pantalla (o con una tecla); luego salen los pelotaris.
+// Labrit. Se va sola a los 5 s o con «Saltar» (ui/saltar.js); luego salen los pelotaris.
 import './introDron.css';
 import { esc } from '../util/html.js';
+import { saltar } from '../ui/saltar.js';
 import { COURT } from '../pelota/rules.js';
 import { DESTACADOS } from '../data/frontones.js';
 import { MITICOS } from '../data/frontonesMiticos.js';
@@ -45,19 +46,17 @@ export function introDron(v, m, lang = 'es') {
   el.style.visibility = 'hidden';   // (hasta que se quita el velo, arranca: si no, el nombre salía encima del «Preparando el frontón…»)
   document.body.appendChild(el);
   // (la cámara: match.js, mientras dura la llegada, la pone donde diga m.dronCam, en las medidas de la cancha)
-  const ruta = vuelo(C), fov = innerWidth < innerHeight ? 66 : 52, dur = DUR; let t0 = performance.now();
-  m.dronCam = () => { const [p, l] = ruta(Math.min(1, (performance.now() - t0) / (dur * 1000))); return [p, l, fov]; };
+  const ruta = vuelo(C), fov = innerWidth < innerHeight ? 66 : 52, dur = DUR; let t0 = 0;   // (0: aún no ha arrancado, la cámara espera en su primer punto)
+  m.dronCam = () => { const [p, l] = ruta(t0 ? Math.min(1, (performance.now() - t0) / (dur * 1000)) : 0); return [p, l, fov]; };
   let acabado = false, fuera = false, finRes;
   const fin = new Promise(r => { finRes = r; });
-  const acaba = () => { if (acabado) return; acabado = true; clearTimeout(timer); el.removeEventListener('pointerdown', salta); removeEventListener('keydown', salta, true); finRes(); };
-  // (tocar o una tecla la salta, pero no en los primeros 0,4 s: que el toque que abrió el partido no la cierre)
-  const salta = (e) => { if (performance.now() - t0 < 400) return; e?.stopPropagation?.(); acaba(); };
-  let timer = setTimeout(acaba, dur * 1000);
-  el.addEventListener('pointerdown', salta); addEventListener('keydown', salta, true);
+  const acaba = () => { if (acabado) return; acabado = true; clearTimeout(timer); quitaSalta?.(); finRes(); };
+  let timer = 0, quitaSalta = null;
   const quita = () => { if (fuera) return; fuera = true; acaba(); if (m.dronCam) m.dronCam = null; el.classList.add('sale'); setTimeout(() => el.remove(), SALE * 1000); };
   // (arranca: el vuelo empieza de cero y su nombre sale cuando el velo se quita, que es cuando se ve; hasta entonces la
-  // cámara espera en su primer punto. game/llegadas.js)
-  const arranca = () => { if (acabado) return; t0 = performance.now(); clearTimeout(timer); timer = setTimeout(acaba, dur * 1000); el.style.visibility = ''; };
+  // cámara espera en su primer punto. La cuenta de los 5 s empieza aquí y no al crearlo: en un dispositivo lento se acababa
+  // detrás del velo, y el vuelo no se veía. 30 dic 2026. game/llegadas.js)
+  const arranca = () => { if (acabado) return; t0 = performance.now(); timer = setTimeout(acaba, dur * 1000); el.style.visibility = ''; quitaSalta = saltar(acaba, { tit: nombreCorto(F.nombre) }); };
   return { fin, quita, arranca };
 }
 

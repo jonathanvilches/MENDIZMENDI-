@@ -6,15 +6,18 @@
 //  N3 · tocar un nivel que no es tuyo lo enseña en la cancha sin cobrar; al volver atrás, la cancha es otra vez la tuya; «Hacer la obra» cobra lo que pone, una vez, y queda puesta;
 //  N4 · lo que aún no se puede dice por qué: lo que va antes, o cuánto falta;
 //  N5 · los colores cambian la cancha y se quedan;
-//  N6 · «Jugar aquí»: el partido es en ese frontón —con su largo, 30 m— y, al acabar, se vuelve a esta pantalla con la taquilla cobrada; dejarlo a medias no la cobra;
+//  N6 · lo que se juega en él (30 dic; el autor: «al principio ni eso, no se pueden jugar ni partidos de exhibición»): en el viejo, nada, y lo dice, con lo que falta; con las tres primeras obras, los partidos
+//       de exhibición, y se anuncia: el partido es en ese frontón —con su largo, 30 m— y, al acabar, se vuelve a esta pantalla con la taquilla cobrada; dejarlo a medias no la cobra;
+//  N8 · un campeonato («el frontón entrará dentro de los campeonatos… porque se pueda jugar en nuestro frontón, nos darán dinero»): con un frontón de valle, los cuartos del Manomanista son en él, lo dice la
+//       pantalla del campeonato, y al acabar el partido sale lo que se cobra, una vez;
 //  N7 · al salir, el menú, y la hora, la cámara y el jugador, como estaban.
-// Uso: node tools/prueba-mifronton.mjs   URL=http://127.0.0.1:5190 · SOLO=tumbado,bajo,pie,ordenador,partido · FOTOS=carpeta. Acaba con «mal []» y «errores []».
+// Uso: node tools/prueba-mifronton.mjs   URL=http://127.0.0.1:5190 · SOLO=tumbado,bajo,pie,ordenador,partido,campeonato · FOTOS=carpeta. Acaba con «mal []» y «errores []».
 import { chromium } from 'playwright-core'; import fs from 'node:fs';
 import { TAPADOS } from './tapados-pagina.mjs';
 const URL = process.env.URL || 'http://127.0.0.1:5190', SOLO = (process.env.SOLO || '').split(',').filter(Boolean), FOTOS = process.env.FOTOS || '', mal = [], errores = [], t0 = Date.now(); if (FOTOS) fs.mkdirSync(FOTOS, { recursive: true });
 const M = (t) => { mal.push(t); console.log('  MAL', t); }, bien = (t) => console.log('  ok', t);
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const CASOS = [['tumbado', 844, 390, { contraste: '1' }], ['bajo', 740, 330, { lang: 'eu' }], ['pie', 390, 844, {}], ['ordenador', 1280, 720, {}], ['partido', 844, 390, {}]];
+const CASOS = [['tumbado', 844, 390, { contraste: '1' }], ['bajo', 740, 330, { lang: 'eu' }], ['pie', 390, 844, {}], ['ordenador', 1280, 720, {}], ['partido', 844, 390, {}], ['campeonato', 844, 390, {}]];
 // (cada texto, dentro de su botón y sin cortar; y lo que se pulsa, de 44 px)
 const MEDIDAS = () => { const r = document.querySelector('.mf-root:not(.out)') || document.querySelector('.lg-root:not(.out)'), out = [], W = innerWidth, H = innerHeight;
   for (const e of r.querySelectorAll('button, input')) { if (!e.getClientRects().length) continue; const q = e.getBoundingClientRect(), n = (e.getAttribute('aria-label') || e.textContent || e.className).trim().slice(0, 30);
@@ -30,9 +33,9 @@ for (const [nom, w, h, ajustes] of CASOS) {
   const tactil = w < 1000, ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: tactil, isMobile: tactil, locale: 'es-ES' }), p = await ctx.newPage(); p.setDefaultTimeout(90000);
   p.on('pageerror', e => { const t = `${nom}: ${String(e.message || e).slice(0, 260)}`; if (!errores.includes(t)) errores.push(t); });
   const nuevo = nom === 'tumbado' || nom === 'partido';   // (los demás entran con obra hecha: el techo, las gradas…)
-  await p.addInitScript(({ ajustes, nuevo }) => { const L = localStorage; if (L.getItem('herripilota-perfil-v1')) return; for (const [k, v] of Object.entries({ lang: 'es', 'mando-noofrecer': '1', 'pelota-repe': '0', 'pelota-duracion': 'rapido', ...ajustes })) L.setItem('herripilota-' + k, v);
-    const hecho = { medida: 1, pared: 2, abajo: 2, arriba: 1, numeros: 1, suelo: 2, contra: 2, grada: 2, asiento: 2, techo: 1, focos: 1 };
-    L.setItem('herripilota-perfil-v1', JSON.stringify({ v: 1, name: 'Ane', avatar: 'pelotari', coins: nuevo ? 100 : 5000, seen: { heroBenat: true, dog: true }, settings: { quality: 'low', pelotari10: 'ane', ...(ajustes.contraste ? { contraste: true } : {}) }, ...(nuevo ? {} : { pelotari: { fronton: { pueblo: 'Leitza', tierra: 'atlantic', hecho } } }) })); }, { ajustes, nuevo });
+  await p.addInitScript(({ ajustes, nuevo, valle }) => { const L = localStorage; if (L.getItem('herripilota-perfil-v1')) return; for (const [k, v] of Object.entries({ lang: 'es', 'mando-noofrecer': '1', 'pelota-repe': '0', 'pelota-duracion': 'rapido', ...ajustes })) L.setItem('herripilota-' + k, v);
+    const hecho = valle ? { pared: 1, abajo: 1, numeros: 1, suelo: 1, contra: 1, grada: 1, marcador: 1 } : { medida: 1, pared: 2, abajo: 2, arriba: 1, numeros: 1, suelo: 2, contra: 2, grada: 2, asiento: 2, techo: 1, focos: 1 };
+    L.setItem('herripilota-perfil-v1', JSON.stringify({ v: 1, name: 'Ane', avatar: 'pelotari', coins: nuevo ? 200 : 5000, seen: { heroBenat: true, dog: true }, settings: { quality: 'low', pelotari10: 'ane', ...(ajustes.contraste ? { contraste: true } : {}) }, ...(nuevo ? {} : { pelotari: { fronton: { pueblo: 'Leitza', tierra: 'atlantic', hecho } } }) })); }, { ajustes, nuevo, valle: nom === 'campeonato' });
   const foto = (n) => FOTOS && p.screenshot({ path: `${FOTOS}/mf-${nom}-${n}.png` }), $ = (f, a) => p.evaluate(f, a);
   // (tocar de verdad, en el centro; si está más abajo en la lista, primero se trae)
   const toca = async (sel) => { const c = await $((sel) => { const e = [...document.querySelectorAll(sel)].filter(x => x.getClientRects().length).at(-1); if (!e) return null; e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const q = e.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }, sel);
@@ -40,9 +43,30 @@ for (const [nom, w, h, ajustes] of CASOS) {
   const montado = async () => { await p.waitForTimeout(140); await p.waitForFunction(() => document.querySelector('.mf-root')?.dataset.ve && !document.querySelector('.sport-bg.tapa') && !window.__rt?.holds, null, { timeout: 60000 }).catch(() => M(`${nom}: la cancha no acaba de montarse`)); };
   const est = () => $(() => { const P = JSON.parse(localStorage.getItem('herripilota-perfil-v1')), r = document.querySelector('.mf-root'); return { tx: P.coins, F: P.pelotari?.fronton || {}, ve: r?.dataset.ve || '', pie: r?.querySelector('.mf-pie')?.innerText.replace(/\s+/g, ' ') || '', obra: r && !r.querySelector('[data-a=obra]').hidden ? r.querySelector('[data-a=obra]').innerText.replace(/\s+/g, ' ') : '' }; });
   const mira = async (que) => { const v = [...await $(MEDIDAS), ...await $(TAPADOS)]; if (v.length) M(`N2 ${nom}, ${que}: ${[...new Set(v)].slice(0, 5).join(' · ')}`); };
+  // (el partido, sin esperar al reloj: hasta que hay cancha, hasta el saque y, ganando, hasta el resumen)
+  const corre = (s) => $((s) => { const rt = window.__rt, G = rt?.game; for (const x of ['[data-mat-go]', '.pel-panel [data-pel-go]', '.pel-toss-go']) { const e = document.querySelector(x); if (e && getComputedStyle(e).opacity !== '0') { e.click(); break; } } rt.active = false; try { for (let i = 0; i < s * 30; i++) rt.step(1 / 30, G, rt.input); } finally { rt.active = true; } }, s);
+  const empieza = async () => { for (let i = 0; i < 240 && !(await $(() => !!window.__game?.pelotaMatch?.game)); i++) { await $(() => (document.querySelector('[data-pel-go]') || document.querySelector('.lg-root:not(.out):not(.mf-root) .c3-jugar') || document.querySelector('.lg-root:not(.out):not(.mf-root) [data-a=play]') || document.querySelector('.lg-root:not(.out):not(.mf-root) [data-a=ok]'))?.click()); await p.waitForTimeout(400); }
+    return $(() => { const X = window.__game?.pelotaMatch; return X ? { largo: X.court?.obra?.largo, id: X.o?.realId || '' } : null; }); };
+  const saca = async () => { for (let i = 0; i < 120 && !(await $(() => /^serve|rally/.test(window.__game?.pelotaMatch?.game?.phase || ''))); i++) { await corre(1); await p.waitForTimeout(50); } };
+  const gana = async () => { await $(() => { const g = window.__game.pelotaMatch.game; g.autoplay = true; g.score.you = g.target - 1; const up = g.update.bind(g); g.update = (dt, inp) => { const ev = up(dt, inp); if (g.phase === 'rally' && (g.rally?.hits || 0) >= 2) { g.point('you', 'bote'); return g.events; } return ev; }; });
+    for (let i = 0; i < 200 && !(await $(() => !!document.querySelector('[data-pel-cont]'))); i++) { await corre(1); await p.waitForTimeout(50); } await p.waitForTimeout(600); };
   try {
     await p.goto(URL + '/?app=pilota&q=low', { timeout: 300000 }); await p.waitForSelector('.hp-jugar', { timeout: 300000 }); await p.waitForTimeout(1500); await toca('.hp-jugar'); await p.waitForSelector('.pm-pant [data-a=miFronton]'); await p.waitForTimeout(1500);
     const antes = await $(() => { const G = window.__game; return { fov: G.camera.fov, hora: G.sky?.speed }; });
+    if (nom === 'campeonato') {
+      const T = () => $(() => { const A = JSON.parse(localStorage.getItem('herripilota-torneo-v1') || '{}'), k = Object.keys(A).find(x => !x.includes(':')); return { ronda: A[k]?.round, sedes: A[k]?.sedes, casa: A[k]?.casa }; }), tx = () => $(() => JSON.parse(localStorage.getItem('herripilota-perfil-v1')).coins), donde = () => $(() => document.querySelector('.tq-where')?.innerText || '');
+      await toca('.pm-pant [data-a=torneo]');
+      for (const [r, casa] of [[0, false], [1, true]]) {
+        for (let i = 0; i < 60 && !(await donde()); i++) { await $(() => document.querySelector('.lg-root:not(.out) [data-a=ok]')?.click()); await p.waitForTimeout(400); } await p.waitForTimeout(700); const d = await donde(), t = await T(), a = await tx(); await foto(`campeonato-${r}`);
+        if (t.sedes?.indexOf('mio') !== 1) M(`N8 los cuartos no son en tu frontón: ${JSON.stringify(t)}`); if (/tu frontón: leitza/i.test(d) !== casa) M(`N8 en la ronda ${r}, la pantalla dice «${d}»`);
+        const m = await empieza(); if (!m) { M(`N8 ronda ${r}: el partido no empieza`); break; } if ((m.largo === 30 && /^mio/.test(m.id)) !== casa) M(`N8 ronda ${r}: la cancha es ${JSON.stringify(m)}`);
+        await saca(); await corre(3); await p.waitForTimeout(1500); await foto(`campeonato-${r}-partido`); await gana(); await $(() => document.querySelector('[data-fp-ve]')?.click()); await p.waitForTimeout(500); await foto(`campeonato-${r}-final`);
+        const z = await tx(), g = await T(), dice = await $(() => { const e = [...document.querySelectorAll('.fp-lleva span')].find(e => /tu frontón/i.test(e.textContent)); return e ? e.innerText.replace(/\s+/g, ' ') : ''; });
+        if (casa ? !(g.casa?.tx >= 15) || z - a < g.casa.tx || !dice.includes(String(g.casa.tx)) : g.casa?.tx || dice) M(`N8 ronda ${r}: ${a} → ${z} txanponak, ${JSON.stringify(g.casa)}, y el final dice «${dice}»`); else if (casa) bien(`los cuartos, en tu frontón: ${g.casa.tx} txanponak; «${dice}»`);
+        await $(() => document.querySelector('[data-pel-cont]')?.click()); await p.waitForFunction(() => !window.__game?.pelotaMatch, null, { timeout: 60000 }); await p.waitForTimeout(1500);
+        for (let i = 0; i < 20 && !(await donde()); i++) { await $(() => (document.querySelector('.lg-root:not(.out) [data-a=ok]') || document.querySelector('.lg-root:not(.out) .c3-jugar'))?.click()); await p.waitForTimeout(600); if (await $(() => !!window.__game?.pelotaMatch)) break; } }
+      await ctx.close(); continue;
+    }
     await toca('.pm-pant [data-a=miFronton]');
     if (nuevo) {
       await p.waitForSelector('.mf-pob'); await p.waitForTimeout(700); await mira('¿De qué pueblo eres?'); await foto('pueblo'); if (!(await $(() => document.querySelector('.mf-pant [data-a=ok]').disabled))) M(`N1 ${nom}: se puede seguir sin pueblo`);
@@ -51,6 +75,11 @@ for (const [nom, w, h, ajustes] of CASOS) {
     }
     await p.waitForSelector('.mf-root .mf-p'); await montado(); await p.waitForTimeout(500);
     const E0 = await est(); if (!E0.ve) M(`${nom}: no se ve tu frontón`); if (nom === 'partido' && (E0.F.pueblo !== 'Aldea Nueva' || E0.F.tierra !== 'ribera')) M(`N1: el pueblo escrito no se guarda (${JSON.stringify(E0.F).slice(0, 120)})`);
+    if (nuevo) { if (await $(() => document.querySelector('.mf-root [data-a=jugar]').getClientRects().length > 0)) M(`N6 ${nom}: en el frontón viejo ya se puede jugar`); if (!/todavía no se puede jugar.*exhibición/i.test(E0.pie)) M(`N6 ${nom}: en el viejo dice «${E0.pie}»`); }
+    if (nom === 'partido') {
+      for (const id of ['pared', 'abajo', 'numeros']) { await toca(`.mf-root .mf-p[data-p=${id}]`); await toca('.mf-root .mf-n[data-n="1"]'); await montado(); await toca('.mf-root [data-a=obra]'); await p.waitForTimeout(250); const e = await est(); if (id === 'numeros') { if (!/frontón de pueblo.*exhibición/i.test(e.pie)) M(`N6 al llegar a los partidos de exhibición dice «${e.pie}»`); await mira('ya se puede jugar'); await foto('sube'); } await montado(); await toca('.mf-root .mf-at'); }
+      const e = await est(); if (!/partidos de exhibición.*para/i.test(e.pie)) M(`N6 con la lista delante dice «${e.pie}»`); await mira('la lista, con el partido'); await foto('lista');
+    }
     if (nom !== 'partido') {
       // ---- N2: cada grupo y cada parte
       for (const g of ['cancha', 'gente', 'edificio']) { await toca(`.mf-root [data-g=${g}]`); await p.waitForTimeout(200); await mira(g); await foto(g);
@@ -72,14 +101,11 @@ for (const [nom, w, h, ajustes] of CASOS) {
       await p.waitForSelector('.pm-pant [data-a=miFronton]').catch(() => M(`N7 ${nom}: no se vuelve al menú`)); await p.waitForTimeout(800);
     } else {
       // ---- N6: un partido acabado y otro dejado a medias
-      const corre = (s) => $((s) => { const rt = window.__rt, G = rt?.game; for (const x of ['[data-mat-go]', '.pel-panel [data-pel-go]', '.pel-toss-go']) { const e = document.querySelector(x); if (e && getComputedStyle(e).opacity !== '0') { e.click(); break; } } rt.active = false; try { for (let i = 0; i < s * 30; i++) rt.step(1 / 30, G, rt.input); } finally { rt.active = true; } }, s);
       for (const [cual, acaba] of [['entero', true], ['a medias', false]]) {
         const a = await est(); await toca('.mf-root [data-a=jugar]');
-        for (let i = 0; i < 240 && !(await $(() => !!window.__game?.pelotaMatch?.game)); i++) { await $(() => (document.querySelector('[data-pel-go]') || document.querySelector('.lg-root:not(.out):not(.mf-root) .c3-jugar') || document.querySelector('.lg-root:not(.out):not(.mf-root) [data-a=ok]'))?.click()); await p.waitForTimeout(400); }
-        const m = await $(() => { const X = window.__game?.pelotaMatch; return X ? { largo: X.court?.obra?.largo, id: X.game?.fronton?.realId || '' } : null; }); if (!m) { M(`N6 ${cual}: el partido no empieza`); break; } if (m.largo !== 30) M(`N6 ${cual}: la cancha no es la de 30 metros (${JSON.stringify(m)})`);
-        for (let i = 0; i < 120 && !(await $(() => /^serve|rally/.test(window.__game?.pelotaMatch?.game?.phase || ''))); i++) { await corre(1); await p.waitForTimeout(50); } await foto(`partido-${acaba ? 1 : 2}`);
-        if (acaba) { await $(() => { const g = window.__game.pelotaMatch.game; g.autoplay = true; g.score.you = g.target - 1; const up = g.update.bind(g); g.update = (dt, inp) => { const ev = up(dt, inp); if (g.phase === 'rally' && (g.rally?.hits || 0) >= 2) { g.point('you', 'bote'); return g.events; } return ev; }; });
-          for (let i = 0; i < 200 && !(await $(() => !!document.querySelector('[data-pel-cont]'))); i++) { await corre(1); await p.waitForTimeout(50); } await p.waitForTimeout(600); await $(() => document.querySelector('[data-pel-cont]')?.click());
+        const m = await empieza(); if (!m) { M(`N6 ${cual}: el partido no empieza`); break; } if (m.largo !== 30) M(`N6 ${cual}: la cancha no es la de 30 metros (${JSON.stringify(m)})`);
+        await saca(); await foto(`partido-${acaba ? 1 : 2}`);
+        if (acaba) { await gana(); await $(() => document.querySelector('[data-pel-cont]')?.click());
         } else { await $(() => document.querySelector('.pm-btn')?.click()); await p.waitForTimeout(500); await $(() => document.querySelector('.pm-salir')?.click()); await p.waitForTimeout(600); await $(() => document.querySelector('[data-pel-yes]')?.click()); }
         await p.waitForSelector('.mf-root:not(.out) .mf-p, .mf-root:not(.out) .mf-n', { timeout: 60000 }).catch(() => M(`N6 ${cual}: al acabar no se vuelve a tu frontón`)); await montado(); await p.waitForTimeout(400); const z = await est(), extra = z.tx - a.tx; await foto(`vuelta-${acaba ? 1 : 2}`);
         if (acaba ? !/taquilla/i.test(z.pie) || extra < 5 : extra !== 0) M(`N6 ${cual}: la taquilla, «${z.pie}» y ${extra} txanponak`); else bien(`partido ${cual}: ${extra} txanponak, «${z.pie}»`);

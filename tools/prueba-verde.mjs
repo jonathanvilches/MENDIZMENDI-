@@ -53,7 +53,7 @@ const ESCANEA = () => {
 const b = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const todo = [];
 try {
-  const [VW, VH] = (process.env.TAM || '1280x720').split('x').map(Number), p = await b.newPage({ viewport: { width: VW, height: VH }, ...(VH > VW ? { hasTouch: true, isMobile: true } : {}) }); p.on('pageerror', e => errores.push(String(e.message).slice(0, 200)));
+  const [VW, VH] = (process.env.TAM || '1280x720').split('x').map(Number), p = await b.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: Math.min(VW, VH) < 600 ? 2 : 1, ...(VH > VW ? { hasTouch: true, isMobile: true } : {}) }); p.on('pageerror', e => errores.push(String(e.message).slice(0, 200)));
   // (ALTO=1: con Ajustes › Alto contraste, como juega el autor —25 dic 2026, «Sale negro… Revisa todo»—: las mismas reglas, que se lea y sin marcos)
   await p.addInitScript((alto) => { for (const m of ['herripilota-', 'herrizherri-']) { localStorage.setItem(m + 'lang', 'es'); localStorage.setItem(m + 'mando-noofrecer', '1'); localStorage.setItem(m + 'comentarios', 'no'); localStorage.setItem(m + 'pelota-repe', '0'); if (alto) localStorage.setItem(m + 'accesible', JSON.stringify({ contraste: true })); } }, !!process.env.ALTO);
   // (EL BRILLO QUE CRUZA LAS CARTAS NO ES SU COLOR —24 dic 2026—: las cartas y el botón de jugar llevan una banda de luz que las cruza cada 3 a 7 s
@@ -114,13 +114,15 @@ try {
   await q('.pm-pant [data-tab=jugar]'); await p.waitForTimeout(300); await q('[data-a=libre]'); await p.waitForTimeout(1500); await para('4-eleccion');
   // (y el cara a cara que sale al aceptar: se espera a verlo, sin tocar nada)
   for (const s of ['.lg-root:not(.out) .c3-jugar', '[data-mat-go]']) if (await q(s)) break;
-  if (await p.waitForSelector('.pvs, .pel-vs, .sb-prep', { timeout: 20000 }).then(() => true, () => false)) { await p.waitForTimeout(900); await para('4-cara-a-cara'); } else console.log('4-cara-a-cara: no ha salido');
+  if (await p.waitForSelector('.sb-prep', { timeout: 20000 }).then(() => true, () => false)) { await p.waitForTimeout(900); await para('4-cara-a-cara'); } else console.log('4-cara-a-cara: no ha salido');
   await p.waitForFunction(() => { const q = (s) => document.querySelector(s); for (const s of ['.lg-root:not(.out) .c3-jugar', '[data-mat-go]', '[data-a=ok]']) if (q(s)) { q(s).click(); break; } return !!window.__game?.pelotaMatch?.o?.you?.rig?.char?.golpes; }, null, { timeout: 120000, polling: 300 });
   // (la ventana de antes del partido —las dos cartas, a cuántos tantos, el frontón y «¡A jugar!»—: la de la captura del autor del 24 dic)
   if (await p.waitForSelector('[data-pel-go]', { timeout: 6000 }).then(() => true, () => false)) { await p.waitForTimeout(900); await para('4-antes-del-partido'); } else console.log('4-antes-del-partido: no ha salido');
   const corre = (cond) => p.evaluate((c) => { const qq = (s) => document.querySelector(s); for (const s of ['[data-pel-go]', '[data-a=ok]']) if (qq(s)) qq(s).click(); const rt = window.__rt, G = window.__game, Ma = G.pelotaMatch, g = Ma?.game; if (!g) return false; g.autoplay = true; if (g.phase === 'intro') g.start(); if (Ma.replay) Ma.endReplay?.();
-    const vale = () => (c === 'saque' ? g.phase === 'serveWait' && g.phaseT > 0.5 : c === 'juego' ? g.phase === 'rally' && g.rally?.hits >= 2 : !!qq('.rsm')); if (!vale()) { const r0 = rt.renderer.render; rt.renderer.render = () => {}; for (let i = 0; i < 120 && !vale(); i++) { rt.elapsed += 1 / 30; rt.step(1 / 30, G, rt.input); } rt.renderer.render = r0; } return vale(); }, cond);
+    const vale = () => (c === 'saque' ? g.phase === 'serveWait' && g.phaseT > 0.5 : c === 'juego' ? g.phase === 'rally' && g.rally?.hits >= 2 : !!qq('.fp[data-ve]')); if (!vale()) { const r0 = rt.renderer.render; rt.renderer.render = () => {}; for (let i = 0; i < 120 && !vale(); i++) { rt.elapsed += 1 / 30; rt.step(1 / 30, G, rt.input); } rt.renderer.render = r0; } return vale(); }, cond);
   for (let k = 0; k < 300 && !(await corre('saque')); k++) await p.waitForTimeout(60); await para('5-saque');
+  // (la carga y las pantallas de antes, fuera de la página y no solo transparentes: el 30 dic 2026 el cartel de la carga seguía puesto, sin verse y con sus animaciones en marcha, todo el partido)
+  { const q = await p.evaluate(() => [...document.querySelectorAll('.sb-prep, .fp')].map(e => e.className)); if (q.length) mal.push(`5-saque: sigue puesta, sin verse, una pantalla de antes del partido (${q.join(' · ')})`); }
   for (let k = 0; k < 300 && !(await corre('juego')); k++) await p.waitForTimeout(60); await para('6-peloteo');
   // 5) la pausa
   if (await q('.pm-btn')) { await p.waitForTimeout(700); await para('7-pausa');
@@ -132,10 +134,10 @@ try {
     if (!(await p.evaluate(() => document.querySelector('.pel-menu')?.classList.contains('on')))) await q('.pm-btn'); await p.waitForTimeout(500);
     if (await q('.pm-guia')) { await p.waitForTimeout(1200); await para('7-guia'); await q('.con-guia .pz-x'); await p.waitForTimeout(600); }
     if (await p.evaluate(() => document.querySelector('.pel-menu')?.classList.contains('on'))) { await q('.pm-seguir'); await p.waitForTimeout(400); } }
-  // 6) el final y sus pestañas
+  // 6) el final: el cartel y sus datos
   await p.evaluate(() => { const g = window.__game.pelotaMatch.game; g.score.you = Math.max(g.score.you, g.target - 1); });
-  for (let k = 0; k < 600 && !(await corre('fin')); k++) await p.waitForTimeout(40); await p.waitForSelector('.rsm', { timeout: 60000 }); await p.waitForTimeout(2200); await para('8-final');
-  for (const t of await p.evaluate(() => [...document.querySelectorAll('[data-rsf]')].map(x => x.dataset.rsf)).then(L => L.slice(1))) { await q(`[data-rsf="${t}"]`); await p.waitForTimeout(500); await para(`8-final-${t}`); }
+  for (let k = 0; k < 600 && !(await corre('fin')); k++) await p.waitForTimeout(40); await p.waitForSelector('.fp[data-ve]', { timeout: 60000 }); await p.waitForTimeout(2200); await para('8-final');
+  if (await q('[data-fp-ve]')) { await p.waitForTimeout(700); await para('8-final-datos'); } else mal.push('8-final: no tiene «Datos»');
   await p.close();
   // 7) y Herriz Herri, como siempre
   const h = await b.newPage({ viewport: { width: 1280, height: 720 } }); h.on('pageerror', e => errores.push('herriz: ' + String(e.message).slice(0, 160)));

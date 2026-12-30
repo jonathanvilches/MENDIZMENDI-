@@ -1,8 +1,8 @@
 /* La intro del frontón (game/introDron.js): el vuelo de dron por el frontón (la cámara del juego, detrás) y el nombre abajo
-   a la izquierda, como el rótulo de una retransmisión, encima de todo. La capa entera recoge el toque que la salta */
-.idr { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: auto; cursor: pointer;
+   a la izquierda, como el rótulo de una retransmisión, encima de todo. Se salta con «Saltar» (ui/saltar.js) */
+.idr { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none;
   animation: idr-entra .35s ease-out both; }
-.idr.sale { animation: idr-sale .55s ease-in both; pointer-events: none; }
+.idr.sale { animation: idr-sale .55s ease-in both; }
 .idr-sombra { position: absolute; inset: 0; background: linear-gradient(20deg, rgba(8, 6, 14, .72) 0%, rgba(8, 6, 14, .3) 30%, rgba(8, 6, 14, 0) 52%); }
 .idr-cab { position: absolute; left: max(28px, env(safe-area-inset-left, 0px) + 20px); right: 28px; bottom: max(26px, env(safe-area-inset-bottom, 0px) + 18px);
   display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }

@@ -982,22 +982,22 @@ const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 // letra (html:root delante: ui/neon.css redondea #dialog con :root :is(…) y !important, y pesa más que un «html #dialog.bot»). La charla solo añade lo suyo: va abajo en el centro, es algo más ancha —cabe un consejo de dos frases— y lleva su «toca para seguir».
 // Lo vigila tools/prueba-botones.mjs: con el consejo abierto, sin esquinas redondas, con el fondo de la placa y la foto en su franja)
 function estiloBotillero() {
-  // (EL BLOQUE DE LA FOTO, CON LA MISMA INCLINACIÓN MIDA LO QUE MIDA —29 dic 2026; el autor: «cuidado, que la imagen del botillero, depende del responsive, no cuadra
-  // bien»—: se inclinaba entero, 14°, y cuanto más alta la burbuja —más renglones, pantalla estrecha— más se iba hacia la derecha: la foto pisaba las primeras letras y, en
-  // una ventana estrecha del ordenador, quedaba suelta en mitad de una franja. Ahora son dos esquinas cortadas siempre a la misma distancia, --bi. Y la burbuja, tan ancha
-  // como haga falta para que el texto quepa en tres o cuatro renglones. tools/prueba-descanso.mjs, D4 y D7)
+  // (TAN ANCHA COMO HAGA FALTA —29 dic 2026; el autor: «cuidado, que la imagen del botillero, depende del responsive, no cuadra bien»—, para que el texto quepa en tres o
+  // cuatro renglones. Y SIN PEGOTES —30 dic; «es como si fuera un pegote… no coinciden las líneas»—: la foto iba en un bloque inclinado, con su canto, dentro de una caja con
+  // borde. Ahora el color de su camiseta se funde en el oscuro de la placa y él está ahí, sin caja. #dialog dos veces: ui/neon.css le ponía su sombra a la charla con una regla
+  // que pesa más que una con un solo #dialog. tools/prueba-descanso.mjs, D4, D7 y D9)
   ponEstilo('bot-dice-css', `
-.bot-dice,html:root #dialog.bot{min-height:58px;box-sizing:border-box;padding:7px 14px 7px calc(var(--bf) + 13px);--bf:74px;--bi:15px;border-radius:0!important;background:rgba(10,4,26,.92)!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:0 6px 18px rgba(0,0,0,.35)!important;
+.bot-dice,html:root #dialog#dialog.bot{min-height:62px;box-sizing:border-box;padding:8px 16px 8px calc(var(--bf) + 8px);--bf:80px;border-radius:10px!important;background:linear-gradient(90deg,var(--bc,#ff2bd6),rgba(18,7,51,.94) calc(var(--bf)*1.25))!important;border:0!important;box-shadow:none!important;
   color:#fff;font-weight:600;font-size:13px;line-height:1.3}   /* (la letra, por partes: «font: 600 14px/1.3 inherit» no vale y se quedaba la heredada, de 16) */
 .bot-dice{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:30;display:flex;flex-direction:column;justify-content:center;width:max-content;max-width:min(340px,calc(100vw - 24px));pointer-events:none;opacity:0;transform:translate(-50%,8px);transition:opacity .25s,transform .25s}
 .bot-dice.on{opacity:1;transform:translate(-50%,0)}
-.bot-dice i,html:root #dialog.bot .face{position:absolute;left:0;top:0;bottom:0;width:var(--bf);height:auto;flex:none;display:block;border-radius:0;overflow:hidden;box-shadow:none;background:linear-gradient(180deg,color-mix(in srgb,var(--bc,#ff2bd6) 78%,#fff),var(--bc,#ff2bd6));clip-path:polygon(var(--bi) 0,100% 0,calc(100% - var(--bi)) 100%,0 100%)}
+.bot-dice i,html:root #dialog.bot .face{position:absolute;left:0;top:0;bottom:0;width:var(--bf);height:auto;flex:none;display:block;border-radius:0;overflow:hidden;box-shadow:none;background:none;-webkit-mask:linear-gradient(90deg,transparent,#000 12%,#000 82%,transparent);mask:linear-gradient(90deg,transparent,#000 12%,#000 82%,transparent)}
+.bot-dice i{border-radius:10px 0 0 10px}
 .bot-dice i img,html:root #dialog.bot .face img{position:absolute;left:50%;top:auto;bottom:0;height:98%;width:auto;aspect-ratio:1;max-width:none;object-fit:fill;transform:translateX(-50%)}
 .bot-dice b,html:root #dialog.bot h3{display:block;margin:0;font:800 11px/1.2 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.08em;text-transform:uppercase;color:color-mix(in srgb,var(--bc,#ff7ad9) 55%,#fff)}
 .bot-dice p,html:root #dialog.bot p{margin:2px 0 0;min-height:0;font-size:inherit;font-weight:inherit;line-height:inherit}
-@media (hover:hover) and (pointer:fine){.bot-dice,html:root #dialog.bot{min-height:clamp(70px,4.2vw,90px);font-size:clamp(14px,.86vw,19px);--bf:clamp(88px,5.2vw,112px);--bi:clamp(18px,1.06vw,23px)}.bot-dice b,html:root #dialog.bot h3{font-size:clamp(12px,.7vw,15px)}}
+@media (hover:hover) and (pointer:fine){.bot-dice,html:root #dialog#dialog.bot{min-height:clamp(74px,4.4vw,94px);font-size:clamp(14px,.86vw,19px);--bf:clamp(92px,5.4vw,116px)}.bot-dice b,html:root #dialog.bot h3{font-size:clamp(12px,.7vw,15px)}}
 body.textos-grandes :is(.bot-dice,#dialog.bot){font-size:max(16px,1vw)}body.textos-grandes :is(.bot-dice b,#dialog.bot h3){font-size:max(13px,.8vw)}
-body.alto-contraste :is(.bot-dice,#dialog.bot){background:#1d0a45!important}
 @media (max-height:420px){.bot-dice{bottom:calc(env(safe-area-inset-bottom) + 10px)}}
 @media (hover:hover) and (pointer:fine){.bot-dice{left:auto;right:max(16px,env(safe-area-inset-right));bottom:auto;top:calc(env(safe-area-inset-top) + 136px);max-width:min(clamp(360px,20vw,460px),calc(100vw - 32px));transform:translateX(8px)}.bot-dice.on{transform:none}}
 html:root #dialog.bot{display:block;gap:0;width:max-content;min-width:min(300px,calc(100vw - 32px));max-width:min(440px,calc(100vw - 32px));overflow:hidden;backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -2002,6 +2002,11 @@ export function quitaLuzCancha(G, antes) {
   if (antes) { G.sky.nocturna = false; [G.sky.time, G.sky.speed] = antes; }
 }
 
+/** Cómo se llama el rival en el partido —también en la carga, townDeportes.js—: si se llama como tú, con la inicial de su pueblo detrás, «Ane I.» (en el marcador salían dos «Ane») */
+export function nombreRival(G, rival, tuNombre, rivalName = '', rivalTown = null) {
+  const n = rivalName || String(rival.name).split(',')[0], mio = String(tuNombre || '').trim().toLowerCase(), tw = String(rivalTown?.name || G.def?.name || '').trim();
+  return mio && n.trim().toLowerCase() === mio ? `${n.trim()} ${(tw[0] || 'B').toUpperCase()}.` : n;
+}
 /**
  * Partido (o peloteo) en un frontón. Devuelve una promesa con { win, you, cpu, best, quit }.
  * G: juego (player, camera, follow, ui, mode); rival: Actor del pueblo.
@@ -2016,7 +2021,7 @@ export function quitaLuzCancha(G, antes) {
 const apunta = (donde, e) => { const l = String(e?.stack || '').split('\n').find(x => /\.js/.test(x))?.trim().slice(0, 140) || ''; (window.__errors ||= []).push(`${donde}: ${e?.message || e}${l ? ' @ ' + l : ''}`.slice(0, 300)); };
 // (contra un amigo, los dos iguales: gana quien juega mejor, no quien lleva más partidos)
 export const IGUALES = { fuerza: 3, agilidad: 3, velocidad: 3 };
-function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, rivalName, fixedLevel = false, returnTo = null, rivalStats = null, pairs = null, rivalTown = null, comp = null, final = false, youBonus = 0, rivalBonus = 0, stay = false, intro = null, cuatro = false, camara = false, reto = null, retoMejor = 0, yo = null, camp = null, alAcabar = null, rey = false, dos = null } = {}) {
+function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, rivalName, fixedLevel = false, returnTo = null, rivalStats = null, pairs = null, rivalTown = null, comp = null, final = false, youBonus = 0, rivalBonus = 0, stay = false, intro = null, cuatro = false, camara = false, reto = null, retoMejor = 0, yo = null, camp = null, casa = null, alAcabar = null, rey = false, dos = null } = {}) {
   // (rey: el rey de la pista, pelota/reyPista.js: un tanto por duelo contra una fila de rivales, hasta que alguien junta las coronas)
   const tBase = target; if (mode === 'match') target = dos?.red ? dos.tantos : rey ? coronasDe(duracionElegida()) : tantosDe(tBase);   // (la duración elegida: rules.js)
   if (window.__autoWin) return Promise.resolve({ win: true, you: target, cpu: 0 });
@@ -2026,11 +2031,9 @@ function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, riva
     let seated = null, seatedZ = 0, cheerT = 0;
     let relojAntes = null, nocheDada = -1, lejosN = null;   // (el partido a otra hora: anochece, más abajo)
     let temporal = false, natu = null, vd0 = null, flo0 = false;   // (el pueblo sin vecinos ni bosque mientras dura el partido, y cómo estaba)
-    let runAt0 = null, rig = rig0, pel = null, red = null, bf = null, bfWas = false, ended = false, match = null, mates = null, rivName = rivalName || String(rival.name).split(',')[0], rStatsKeep = null, jueces = [], botis = []; const reyIds = [];   /* (el rey de la pista: los modelos de los rivales que han pasado por la cancha, para soltarlos al acabar; aquí arriba, a la vista de la limpieza del final: declarada más abajo, el 20 dic, la limpieza de TODOS los partidos daba «reyIds is not defined» y el juego no volvía al menú) */ const hidden = [], hiddenR = [];
+    let runAt0 = null, rig = rig0, pel = null, red = null, bf = null, bfWas = false, ended = false, match = null, mates = null, rivName = nombreRival(G, rival, yo?.name || nombreTuyo(), rivalName, rivalTown), rStatsKeep = null, jueces = [], botis = []; const reyIds = [];   /* (el rey de la pista: los modelos de los rivales que han pasado por la cancha, para soltarlos al acabar; aquí arriba, a la vista de la limpieza del final: declarada más abajo, el 20 dic, la limpieza de TODOS los partidos daba «reyIds is not defined» y el juego no volvía al menú) */ const hidden = [], hiddenR = [];
     // (tu nombre en el partido: el tuyo o, en un campeonato, el del pelotari con el que lo juegas; yo: { name, town, stats })
     const tuNombre = yo?.name || nombreTuyo();   // (nunca «Tú»: ui/pelotariFig.js, nombreTuyo)
-    // (si el rival se llama como tú, con la inicial de su pueblo detrás, «Ane I.»: si no, en el marcador salían dos «Ane»)
-    { const mio = String(tuNombre || '').trim().toLowerCase(), tw = String(rivalTown?.name || G.def?.name || '').trim(); if (mio && rivName.trim().toLowerCase() === mio) rivName = `${rivName.trim()} ${(tw[0] || 'B').toUpperCase()}.`; }
     // los colores, como en los frontones: viste de colorado quien debutó antes y el otro de azul. Tú empiezas de
     // debutante: cada campeonato que acabas es una temporada más
     const { colors: col0, seasons } = coloresPartido(rivName, level, pairs?.rivalMate?.name, pairs?.partner?.name);
@@ -2339,6 +2342,7 @@ function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, riva
       // empezaba callado y no se oían la chapa del sorteo ni los aplausos de la presentación hasta tocar)
       audio: G.sound?.ctx || null,
       colors, seasons, cuatro,   // (quién viste de cada color y sus temporadas; el Cuatro y Medio)
+      casa,   // (la ronda del campeonato es en tu frontón: lo que te pagan, en el panel del final; match.js misB)
       camara,   // (la pelota en casa: tu pelotari hace lo que haces delante de la cámara; pelota/camaraCuerpo.js)
       fly: intro,   // (la llegada: el vuelo de la cámara hasta la cancha, con los pelotaris y el público ya en su sitio)
       rey: reyRivales ? { rivales: reyRivales } : null,   // (el rey de la pista: la fila de rivales; pelota/reyPista.js)

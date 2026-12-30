@@ -3,9 +3,7 @@
 import { fitCircle, fitCircles } from '../ui/fitlabel.js';
 import { VENTANA } from '../util/ventana.js';
 import { esc } from '../util/html.js';
-import { rondaGrande } from './rules.js';
 import { encajaNombres, separa } from './nombresMarcador.js';
-export { rondaGrande };
 import { tap } from '../util/tap.js';
 import { bolaSVG } from './bola.js';
 import { trazo } from '../ui/iconosTrazo.js';
@@ -23,14 +21,16 @@ const CSS = `
 /* (en la salida de los pelotaris a la cancha, solo su rótulo: match.js saleEntrada) */
 /* (y también lo de dentro que se enciende con «visibility: visible» —el punto de quién saca, .pel-serve.on—: se veía solo, sin el marcador,
    en la vuelta de la chapa. El autor, 17 dic 2026, con su captura: «Aún vemos el punto en pantalla») */
-.pel-root.sale>*:not(.pel-call,.pel-fin),.pel-root.sale>*:not(.pel-call,.pel-fin) *{visibility:hidden!important}
+.pel-root.sale>*:not(.pel-call,.pel-fin,.hp-saltar),.pel-root.sale>*:not(.pel-call,.pel-fin,.hp-saltar) *{visibility:hidden!important}
 /* (el aviso del tanto sigue a la vista durante la repetición, su tiempo entero: la repetición empieza a los 1,15 s y antes
    lo escondía, por eso desaparecía tan deprisa) */
 .pel-root.repe :is(.pel-stick,.pel-btns,.pel-stickhint,.pel-tip,.pel-q,.pel-exit){visibility:hidden}
 /* acabado el partido (el apretón de manos, la celebración del que gana, las mejores jugadas): sin los mandos de juego ni los
    botones de descanso y de pelotas, que ya no hacen nada y tapaban al que celebra; se quedan el marcador y la pausa
    (20 dic 2026, auditoría: en el plano cercano del ganador seguían GOLPE, DEJADA, CORTADA y ESPRINT encima) */
-.pel-root.final :is(.pel-stick,.pel-btns,.pel-stickhint,.pel-tip,.pel-q,.pel-golpe,.pel-sobre,.pel-teclas,.pr-desc,.pr-bola){visibility:hidden}
+.pel-root.final :is(.pel-stick,.pel-btns,.pel-stickhint,.pel-tip,.pel-q,.pel-golpe,.pel-sobre,.pel-teclas){visibility:hidden}
+/* (el descanso y la pelota, fuera del todo: solo escondidos, dejaban su hueco y la sombra de la barra dibujaba un rectángulo vacío al lado del menú. 30 dic 2026, foto del autor) */
+.pel-root.final :is(.pr-desc,.pr-bola){display:none}
 /* EL REY DE LA PISTA (pelota/reyPista.js): la tarjeta de la rotación, en el centro, entre tanto y tanto: qué ha pasado en grande
    (dorado, como el final del partido), quién entra o quién es el rey, los duelos de los demás mientras esperabas, las coronas de
    todos —los dos de la cancha, marcados; tú, con tu borde azul— y la fila. No se toca: se va sola */
@@ -52,35 +52,23 @@ const CSS = `
 .pel-rey .rey-fila{margin:0;font:600 12px/1.3 var(--f-body,'MZ Texto'),sans-serif;color:#a99bd0}
 .pel-rey .rey-fila small{margin-right:4px;font:800 12px/1 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#c9b2ff}
 @media (prefers-reduced-motion:reduce){.pel-rey,.pel-rey.on{transition:none}}
-/* (y en el resumen del final, las coronas de todos, en fila; tú, en azul) */
-.rsm-rey p{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0}
-.rsm-rey p span{white-space:nowrap}.rsm-rey p b{color:#ffd36a;font-weight:800}.rsm-rey p .yo{color:#8fb0ff;font-weight:800}
-/* la repetición: el rótulo arriba a la izquierda, a la misma altura que el marcador (arriba a la derecha) y con su
-   misma forma: igual de alto, el mismo fondo y la misma raya de color arriba; con su punto rojo que late y, en cámara
-   lenta, su aviso. Debajo, cómo saltarla. Si no caben los dos en la misma fila, baja justo debajo del marcador
-   (match.js, colocaRep). Antes iba centrado y, con el marcador largo, se montaba encima del nombre */
-.pel-rep{position:absolute;left:calc(env(safe-area-inset-left,0px) + var(--edge,16px));top:calc(env(safe-area-inset-top,0px) + var(--edge,16px));display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none;animation:pel-repin .45s cubic-bezier(.2,1.3,.4,1) both}
-.pel-rep-b{display:flex;align-items:center;gap:8px;height:30px;padding:0 16px 0 12px;background:rgba(7,2,15,.9);border-top:2px solid var(--fx,#ff2bd6);box-shadow:0 6px 20px rgba(0,0,0,.35);border-radius:6px;}
-.pel-rep-b i{flex:none;width:8px;height:8px;border-radius:50%;background:#ff3b5c;box-shadow:0 0 8px #ff3b5c;animation:pel-rec 1s ease-in-out infinite}
-.pel-rep-b b{font:400 var(--fs-lg)/1 var(--f-display,'MZ Display'),'MZ Texto',sans-serif;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
-.pel-rep-p{display:flex;align-items:stretch}.pel-rep-p .sl{display:none;font:800 var(--fs-xs)/1 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;color:#ffd6f6;padding:4px 8px;border-radius:999px;background:rgba(255,43,214,.35)}
-.pel-rep.slow .sl{display:inline-block;animation:pel-repin .3s ease-out both}
-.pel-rep-b .pv{font:800 var(--fs-xs)/1 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;color:#fff;padding:4px 8px;border-radius:999px;background:rgba(157,140,255,.38);max-width:24ch;overflow:hidden;text-overflow:ellipsis}
-.pel-rep-b{max-width:calc(100vw - var(--edge,16px)*2);box-sizing:border-box}.pel-rep small{font:700 var(--fs-xs)/1.2 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#e8dcff;text-shadow:0 1px 3px #000;padding:3px 12px;border-radius:999px;background:rgba(7,2,15,.55)}
-@keyframes pel-repin{from{opacity:0;transform:translateX(-24px)}}@keyframes pel-rec{50%{opacity:.25}}
-.pel-hl-que{font:800 var(--fs-sm)/1.2 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#fff;padding:5px 12px;border-radius:8px;background:rgba(7,2,15,.55);max-width:min(70vw,40ch);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pel-rep.hl .pel-rep-b{border-top-color:#ffd36a}.pel-rep.hl .pel-rep-b i{background:#ffd36a;box-shadow:0 0 8px #ffd36a}
+/* LA REPETICIÓN, EN UN SOLO RÓTULO GRANDE (30 dic 2026; antes, siete capas de estilos): la placa oscura y, en ella, la palabra sobre rosa y lo que haya que
+   decir —desde quién se ve, el número en «Lo mejor», «Cámara lenta» mientras dura—. Arriba a la izquierda; si no cabe al lado del marcador, justo debajo (match.js, colocaRep) */
+.pel-rep{position:absolute;left:calc(env(safe-area-inset-left,0px) + var(--edge,16px));top:calc(env(safe-area-inset-top,0px) + var(--edge,16px));display:flex;align-items:stretch;max-width:calc(100% - var(--edge,16px)*2);height:1.7em;font:400 clamp(22px,calc(min(4.6vh,2.8vw)/var(--z,1)),42px)/1 var(--f-display,'MZ Display'),'MZ Texto',sans-serif;text-transform:uppercase;white-space:nowrap;color:#fff;background:#0c051e;clip-path:polygon(0 0,100% 0,calc(100% - .5em) 100%,0 100%);pointer-events:none;animation:pel-repin .45s cubic-bezier(.2,1.3,.4,1) both}
+.pel-rep>*{display:flex;align-items:center;flex:none}
+.pel-rep>b{padding:0 1.05em 0 .6em;font-weight:400;font-style:italic;letter-spacing:.02em;background:linear-gradient(100deg,#e0147e,#8a2be2);clip-path:polygon(0 0,100% 0,calc(100% - .5em) 100%,0 100%)}
+.pel-rep>span{padding:0 1.5em 0 .35em;font:700 .56em/1 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.06em}
+.pel-rep>.pv{flex:0 1 auto;min-width:0;display:block;line-height:3.036em;overflow:hidden;text-overflow:ellipsis}
+.pel-rep>.sl{display:none}
+.pel-rep.slow>.sl{display:flex;animation:pel-repin .3s ease-out both}.pel-rep.slow>.pv{display:none}
+@keyframes pel-repin{from{opacity:0;transform:translateX(-24px)}}
 .pel-hlts{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 34px 16px;border-radius:10px;background:linear-gradient(180deg,rgba(28,8,52,.55),rgba(7,2,15,.55));box-shadow:0 18px 50px rgba(4,1,12,.45);pointer-events:none;text-align:center;animation:pel-hltsin 2.2s cubic-bezier(.2,1,.3,1) both}
 .pel-hlts small{font:800 var(--fs-sm)/1 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.32em;text-transform:uppercase;color:#ffd36a}
 .pel-hlts b{font:400 clamp(56px,11vw,120px)/.9 var(--f-display,'MZ Display'),'MZ Texto',sans-serif;color:#fff;text-shadow:0 0 28px rgba(255,43,214,.55),0 4px 0 rgba(109,59,92,.9)}
 .pel-hlts span{font:800 var(--fs-md)/1.2 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#f1e8ff;max-width:min(80vw,42ch)}
 @keyframes pel-hltsin{0%{opacity:0;transform:translate(-50%,-50%) scale(1.25)}14%{opacity:1;transform:translate(-50%,-50%) scale(1)}78%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(.92)}}
-/* el sorteo del saque. La chapa, en 3D en la cancha (chapa.js), con el centro despejado para verla: arriba el título
-   entre dos rayas de color y por qué viste cada uno de su color; abajo, a cada lado, la tarjeta de cada pelotari con su
-   figura, el cristal morado y el filo de su color, como las cartas del juego; en medio, el botón y, al caer, quién saca.
-   Sin la cancha, la chapa plana de antes, en medio */
-.pel-toss{position:absolute;inset:0;z-index:5;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 16px) calc(env(safe-area-inset-right,0px) + 20px) calc(env(safe-area-inset-bottom,0px) + 16px) calc(env(safe-area-inset-left,0px) + 20px);pointer-events:auto;
-  background:radial-gradient(ellipse at 50% 46%,rgba(7,2,15,0) 30%,rgba(7,2,15,.55) 100%),linear-gradient(180deg,rgba(7,2,15,.8) 0%,rgba(7,2,15,0) 26%,rgba(7,2,15,0) 58%,rgba(7,2,15,.82) 100%);animation:pel-tossbg .3s ease-out both}
+/* el sorteo del saque: la chapa, en 3D en la cancha (chapa.js), y encima el cartel (comienzo.js; ui/comienzo.css). Aquí, solo su sitio */
+.pel-toss{position:absolute;inset:0;z-index:5;pointer-events:auto;animation:pel-kin .3s ease-out both}
 .pel-toss:not(.tres){background:radial-gradient(ellipse at 50% 45%,rgba(40,14,92,.78),rgba(7,2,15,.92))}
 .pel-toss.directo{animation:none}
 .pel-root.con-toss>:not(.pel-toss){visibility:hidden}
@@ -95,27 +83,6 @@ const CSS = `
 .pel-cal-bar{width:100%;height:8px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden}
 .pel-cal-bar i{display:block;height:100%;width:0;border-radius:6px;background:#ffd166;transition:width .12s linear}
 .pel-cal-ya{border:0;border-radius:999px;padding:8px 18px;background:rgba(255,255,255,.12);color:#fff;font:700 var(--fs-sm)/1 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;box-shadow:none}
-.pel-toss-top{grid-column:1/-1;grid-row:1;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
-.pel-toss-k{display:flex;align-items:center;gap:14px;font:400 var(--fs-2xl)/1 var(--f-display,'MZ Display'),'MZ Texto',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#fff;text-shadow:0 2px 12px rgba(7,2,15,.8);animation:pel-kin .6s ease-out both}
-.pel-toss-k i{display:block;width:clamp(28px,8vw,72px);height:4px;border-radius:2px;background:linear-gradient(90deg,transparent,#3d7dff)}.pel-toss-k i:last-child{background:linear-gradient(90deg,#ff3350,transparent)}
-.pel-toss-why{margin:0;font:700 var(--fs-sm)/1.3 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#e8dcff;text-shadow:0 1px 6px rgba(7,2,15,.9)}
-/* las cartas de los dos pelotaris (las de la presentación, match.js cartaDe), a cada lado de la chapa, del alto que quepa
-   bajo el título, y debajo su color y sus temporadas. La que saca se levanta; la otra se apaga */
-.pel-toss{--tw:clamp(104px,min(calc((100dvh - 172px) / 1.48),26vw),210px)}
-.pel-toss-p{--pc:#3d7dff;grid-row:2/4;align-self:center;justify-self:center;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;
-  transition:transform .35s cubic-bezier(.2,1.4,.4,1),filter .35s,opacity .35s}
-.pel-toss-p .gx-card{--w:var(--tw)!important;pointer-events:none}
-.pel-toss-p>small{font:700 var(--fs-xs)/1.25 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;color:color-mix(in srgb,var(--pc) 45%,#fff);text-shadow:0 1px 6px rgba(7,2,15,.9)}
-.pel-toss-p.azul{grid-column:1;animation:pel-tl .45s ease-out both}
-.pel-toss-p.rojo{--pc:#ff3350;grid-column:3;animation:pel-tr .45s ease-out both}
-.pel-toss-p.gana{transform:translateY(-6px) scale(1.06)}
-.pel-toss-p.pierde{opacity:.55;filter:saturate(.5)}
-/* en medio, abajo: el botón y quién saca */
-.pel-toss-mid{grid-column:2;grid-row:2/4;align-self:end;display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0;text-align:center}
-.pel-toss.aire .pel-toss-go{opacity:0;pointer-events:none;transform:scale(.9);transition:opacity .2s,transform .2s}
-.pel-toss-go{animation:pel-kin .5s .35s ease-out both}
-.pel-toss-res{margin:0;min-height:1.1em;font:400 var(--fs-3xl)/1 var(--f-display,'MZ Display'),'MZ Texto',sans-serif;text-transform:uppercase;letter-spacing:.02em;white-space:nowrap}
-.pel-toss-res.azul{color:#bcd4ff;text-shadow:0 0 18px rgba(47,116,255,.95),0 2px 6px rgba(7,2,15,.9);animation:pel-res .4s ease-out both}.pel-toss-res.rojo{color:#ffc2cf;text-shadow:0 0 18px rgba(238,43,72,.95),0 2px 6px rgba(7,2,15,.9);animation:pel-res .4s ease-out both}
 /* la chapa plana de antes, solo si no hay cancha */
 .pel-toss-coin{position:relative;width:104px;height:150px;perspective:600px;display:flex;align-items:flex-end;justify-content:center}
 .pel-toss-coin .coin{position:relative;width:84px;height:84px;margin-bottom:22px;transform-style:preserve-3d;transform:rotateX(70deg)}
@@ -129,19 +96,12 @@ const CSS = `
 @keyframes pel-flipsh{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.45);opacity:.4}}
 @keyframes pel-land{30%{translate:0 -10px}}
 .pel-root.pel-fuera{animation:pel-fuera .3s ease-in both}.pel-panel.pel-fuera{animation:pel-fuera .2s ease-in both;pointer-events:none}.pel-root.pel-fuera *{pointer-events:none!important}@keyframes pel-fuera{to{opacity:0}}
-@keyframes pel-tossbg{from{opacity:0}}@keyframes pel-tossout{to{opacity:0;transform:scale(1.04)}}
-@keyframes pel-tl{from{opacity:0;transform:translateX(-40px)}}@keyframes pel-tr{from{opacity:0;transform:translateX(40px)}}
-@keyframes pel-kin{from{opacity:0}}@keyframes pel-res{from{opacity:0;transform:scale(.92)}}   /* (sin letras que se separan ni rebotes: el autor no quiere animaciones llamativas en el partido, noviembre de 2026) */
-/* tumbado y bajo: todo un paso más pequeño; de pie, las cartas abajo, una al lado de otra, y el botón encima */
-@media (max-height:500px){.pel-toss-k{font-size:var(--fs-xl)}.pel-toss-res{font-size:var(--fs-2xl)}}
-@media (orientation:portrait){.pel-toss{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto}
-  .pel-toss{--tw:clamp(104px,40vw,190px)}.pel-toss-mid{grid-column:1/-1;grid-row:3}.pel-toss-p{grid-row:4}.pel-toss-p.azul{grid-column:1}.pel-toss-p.rojo{grid-column:2}
-  .pel-toss-res{white-space:normal}}
-@media (prefers-reduced-motion:reduce){.pel-toss-p,.pel-toss-k,.pel-toss-go,.pel-toss-res{animation:none!important}}
+@keyframes pel-tossout{to{opacity:0;transform:scale(1.04)}}
+@keyframes pel-kin{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.pel-toss *,.pel-rep *,.pel-hlts{animation-duration:.01s!important}}
 .pel-root *{box-sizing:border-box}
 .pel-top{position:absolute;top:calc(env(safe-area-inset-top,0px) + var(--edge,16px));right:calc(env(safe-area-inset-right,0px) + var(--edge,16px));display:flex;justify-content:flex-end}
-.pel-exit{padding:0;position:absolute;top:calc(env(safe-area-inset-top,0px) + var(--edge,16px));left:calc(env(safe-area-inset-left,0px) + var(--edge,16px));width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.82);background:rgba(14,10,24,.66);box-shadow:0 3px 12px rgba(0,0,0,.35);color:#fff;pointer-events:auto;cursor:pointer;display:grid;place-items:center}.pel-exit svg{width:20px;height:20px;display:block}.pel-exit .pel-xi{width:22px;height:22px;display:block;pointer-events:none}
+.pel-exit{padding:0;position:absolute;top:calc(env(safe-area-inset-top,0px) + var(--edge,16px));left:calc(env(safe-area-inset-left,0px) + var(--edge,16px));width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.82);background:rgba(14,10,24,.66);box-shadow:0 3px 12px rgba(0,0,0,.35);color:#fff;pointer-events:auto;cursor:pointer;display:grid;place-items:center}.pel-exit svg{width:20px;height:20px;display:block}
 .pel-score{display:flex;align-items:stretch;gap:8px;opacity:.95;overflow:hidden;background:rgba(7,2,15,.9);border-top:2px solid var(--fx,#ff2bd6);box-shadow:0 6px 20px rgba(0,0,0,.35);max-width:100%;border-radius:6px;}
 .pel-side{display:flex;align-items:center;min-width:0}
 .ps-cab{display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;min-width:0}
@@ -180,7 +140,6 @@ const CSS = `
 .pel-racha[hidden]{display:none}
 .pel-call.c-azul .pel-racha{--rc:linear-gradient(100deg,#6b5bff,#3b2bc4)}.pel-call.c-rojo .pel-racha{--rc:linear-gradient(100deg,#ff2e88,#c01a6c)}
 @keyframes pelRacha{from{opacity:0;transform:translateY(8px) scale(.8)}}
-@keyframes pelFinal{0%{transform:translateX(-50%) scale(.5)}100%{transform:translateX(-50%) scale(1)}}
 .pel-call h3{margin:0;font-family:var(--pel-display,'MZ Display','MZ Texto',sans-serif);font-size:var(--fs-hero);line-height:1;letter-spacing:0}
 /* (el título y debajo, separado y en segundo plano, quién: más pequeño, más fino y en lila; antes iba pegado al título,
    blanco y casi del mismo peso, y la «p» del título rozaba la línea de debajo) */
@@ -290,25 +249,7 @@ html.tactil .pel-teclas,.con-mando .pel-teclas{display:none}
 .pel-card{position:relative;width:min(520px,100%);max-height:100%;overflow:auto;background:radial-gradient(80% 60% at 100% 0%,rgba(255,43,214,.2),transparent 60%),linear-gradient(170deg,#31106b 0%,#12052a 78%);color:#f6f3fc;border:1px solid rgba(255,255,255,.08);padding:24px 24px 16px;box-shadow:0 24px 70px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08);border-radius:10px;animation:gx-rise .3s cubic-bezier(.2,.9,.3,1) both}
 .pel-card::before{content:'';position:absolute;left:16px;right:0;top:0;height:3px;background:var(--cta,#ff2bd6);box-shadow:0 0 18px rgba(255,43,214,.5)}
 .pel-card h2{margin:0 0 var(--t-mb);font-family:var(--pel-display,'MZ Display','MZ Texto',sans-serif);font-weight:400;font-size:var(--fs-2xl);line-height:1;color:#fff;text-transform:uppercase;text-shadow:0 3px 0 rgba(7,2,15,.5)}
-.pel-card .pel-sub{margin:0 0 12px;font:800 var(--fs-sm)/1.2 var(--f-cond,'MZ Texto'),sans-serif;color:#ff7ac8;letter-spacing:.04em;text-transform:uppercase}
 .pel-card ol{margin:0 0 12px;padding-left:24px;color:#e6def7}.pel-card li{margin:0 0 8px;line-height:1.3}.pel-card li::marker{color:#ff7ac8;font-weight:900}
-.pel-card .pel-ctrl{font-size:var(--fs-sm);line-height:1.45;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);color:#cbc2e0;border-radius:12px;padding:8px 12px;margin:0 0 16px}
-.pel-card .pel-big{font-family:var(--pel-display,'MZ Display','MZ Texto',sans-serif);font-weight:400;font-size:var(--fs-4xl);text-align:center;margin:8px 0;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.35)}
-.pel-card .pel-big small{font-size:.45em;color:#cbbcf0;margin-left:2px}
-.pel-estrellas{display:flex;justify-content:center;gap:12px;margin:0 0 12px}
-.pel-estrellas i{display:grid;place-items:center;width:44px;height:44px;font-style:normal;animation:pel-est .5s cubic-bezier(.2,1.6,.4,1) var(--d,0s) both}
-.pel-estrellas i:nth-child(2){width:56px;height:56px;margin-top:-8px}
-.pel-estrellas svg{width:100%;height:100%;fill:none;stroke:#b79cff;stroke-width:1.6}
-.pel-estrellas i.on svg{fill:#ffd166;stroke:#ffe39a;filter:drop-shadow(0 0 10px rgba(255,209,102,.6))}
-@keyframes pel-est{from{opacity:0;transform:scale(.3) rotate(-30deg)}}
-.pel-card .pel-metas{font-size:var(--fs-sm);color:#cbbcf0}.pel-card .pel-metas b{color:#fff;font-weight:800;margin-right:4px}
-@media (prefers-reduced-motion:reduce){.pel-estrellas i{animation:none}}
-.pel-card .pel-fact{background:rgba(255,122,200,.1);border:1px solid rgba(255,255,255,.08);color:#fff3c4;border-radius:12px;padding:8px 12px;margin:8px 0 16px;font-size:var(--fs-sm);line-height:1.3}.pel-card .pel-fact b{color:#ff7ac8}
-.pel-lbl{display:block;font-size:var(--fs-xs);font-weight:900;color:#cbbcf0;text-transform:uppercase;letter-spacing:.04em;margin:0 0 8px}
-.pel-levels{display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap}
-.pel-levels button{flex:1;min-width:90px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.06);color:#fff;padding:8px 8px;font:inherit;font-weight:900;cursor:pointer}
-.pel-dur button small{font:inherit;font-weight:700;opacity:.7;margin-left:4px}
-.pel-levels button[aria-pressed=true]{background:linear-gradient(180deg,#8338ec,#5e22c4);border-color:#c9a6ff;color:#fff;box-shadow:none}
 .pel-go{border:0;border-radius:999px;padding:12px 24px;font:400 var(--fs-xl)/1 var(--f-display,'MZ Display'),'MZ Texto',sans-serif;text-transform:uppercase;letter-spacing:.04em;min-height:48px;cursor:pointer;color:#fff;background:var(--cta,linear-gradient(100deg,#d0189f,#a51ee0 55%,#6a2ff0));box-shadow:0 0 18px rgba(255,43,214,.45);text-shadow:0 2px 0 rgba(74,10,94,.5)}.pel-go:active{transform:translateY(2px);box-shadow:0 2px 0 #8a1c8f}
 .pel-go.alt{font:800 var(--fs-md)/1.15 var(--f-cond,'MZ Cond'),'MZ Texto',sans-serif;letter-spacing:.04em;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.08);color:#fff;box-shadow:none;text-shadow:none}
 .pel-root.calling .pel-tip,.pel-root.calling .pel-q,.pel-root.avisa .pel-tip{opacity:0}   /* (avisa: mientras se lee el aviso del descanso, sin el consejo del saque, que en el móvil quedaba a medias debajo) */
@@ -317,12 +258,6 @@ html.tactil .pel-teclas,.con-mando .pel-teclas{display:none}
 .pf{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;min-width:0}.pf>b{flex:1 1 100%}.pf .pf-k{color:#fff}
 .pf .pf-sh{flex:1 1 100%;font-size:var(--fs-sm)}.pf .pf-sh em{font-style:normal;margin-right:12px;white-space:nowrap}.pf .pf-sh em i{font-style:normal;color:#ff7ac8;letter-spacing:1px}
 .pf p strong{color:#ffb9a8}
-.pel-pairs{margin:0 0 8px;font-size:var(--fs-sm);line-height:1.45;color:#d8cff0}
-/* las partes del frontón: el botón junto al título y la ficha de cada parte, abajo */
-.pel-chip{position:relative;min-height:40px;margin-left:8px;border:1px solid rgba(255,255,255,.08);background:rgba(255,122,200,.12);color:#ff7ac8;border-radius:999px;padding:4px 12px;font:800 var(--fs-xs)/1.2 var(--f-cond,'MZ Texto'),sans-serif;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;cursor:pointer;vertical-align:middle}
-/* (el nivel que se propone tras un partido muy fácil o muy duro: match.js, nivelDicho) */
-.pel-lv5 button[data-prueba]{position:relative;border-color:#ffc94d!important}
-.pel-lv5 button[data-prueba]::after{content:attr(data-prueba);position:absolute;right:8px;top:0;transform:translateY(-55%);padding:3px 7px;border-radius:6px;background:#ffc94d;color:#2a1650;font:800 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.06em;text-transform:uppercase}
 .pel-tour{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);transform:translateX(-50%);width:min(560px,calc(calc(100vw / var(--z, 1)) - 32px));padding:8px 16px;border-radius:16px;background:linear-gradient(180deg,rgba(50,19,111,.95),rgba(28,11,58,.95));border:1px solid rgba(255,255,255,.08);pointer-events:auto;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .pel-tour b{display:block;font-family:var(--pel-display,'MZ Display','MZ Texto',sans-serif);font-size:var(--fs-lg);font-weight:400;color:#ff7ac8}
 .pel-tour p{margin:4px 0 8px;font-size:var(--fs-sm);line-height:1.3}.pel-tour div{display:flex;gap:8px;justify-content:flex-end}
@@ -335,127 +270,15 @@ html.tactil .pel-teclas,.con-mando .pel-teclas{display:none}
 @media (max-height:520px){.pel-hit{width:94px;height:94px;font-size:var(--fs-lg)}.pel-drop{width:68px;height:68px;font-size:var(--fs-xs)}.pel-gcol{--esp:58px;gap:8px}
   .pel-tip{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 48px);max-width:calc(calc(100vw / var(--z, 1)) - 240px);font-size:var(--fs-sm);padding:8px 12px}
   .pel-call{top:calc(env(safe-area-inset-top,0px) + 56px);padding:12px 20px}
-  .pel-card{width:min(780px,100%);padding:16px 16px 12px}.pel-card h2{font-size:var(--fs-xl)}.pel-card .pel-sub{margin-bottom:8px}
+  .pel-card{width:min(780px,100%);padding:16px 16px 12px}.pel-card h2{font-size:var(--fs-xl)}
   .pel-card ol{columns:2;column-gap:24px;font-size:var(--fs-sm);margin-bottom:8px}.pel-card li{break-inside:avoid;margin-bottom:4px}
-  .pel-card .pel-ctrl{font-size:var(--fs-sm);padding:8px 8px;margin-bottom:8px}.pel-levels{margin-bottom:8px}.pel-levels button{padding:8px 8px}
-  .pel-go{padding:8px 16px;font-size:var(--fs-md)}.pel-card .pel-big{font-size:var(--fs-3xl);margin:2px 0}.pel-card .pel-fact{margin:8px 0 8px;font-size:var(--fs-sm)}}
-/* móvil en horizontal con poca altura: título y marcador en una línea, sin la etiqueta «Nivel» (el grupo la lleva como
-   aria-label) y los niveles junto a los botones de jugar, para que todo quepa sin desplazar */
+  .pel-go{padding:8px 16px;font-size:var(--fs-md)}}
+/* móvil en horizontal con poca altura: el título en una línea, para que todo quepa sin desplazar */
 @media (orientation:landscape) and (max-height:440px){
   .pel-panel{padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
   .pel-card{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:12px;padding:8px 16px 12px;border-radius:18px}
-  :is(.pel-card,.pel-card:where(.mas)>.pel-lado)>*{flex:1 1 100%}:is(.pel-card,.pel-card:where(.mas)>.pel-lado)>h2{flex:0 0 auto;margin-bottom:8px}:is(.pel-card,.pel-card:where(.mas)>.pel-lado)>.pel-sub{flex:1 1 0;min-width:0;margin-bottom:8px}
-  :is(.pel-card,.pel-card:where(.mas)>.pel-lado)>.pel-lbl{display:none}
-  :is(.pel-card,.pel-card:where(.mas)>.pel-lado)>.pel-levels{flex:3 1 0;min-width:0;margin:0;align-self:center;flex-wrap:nowrap}:is(.pel-card,.pel-card:where(.mas)>.pel-lado)>.pel-levels button{min-width:0;min-height:44px}
-  :is(.pel-card,.pel-card:where(.mas)>.pel-lado)>.pel-levels+.pel-row{flex:2 1 0;min-width:0;align-self:center}:is(.pel-card,.pel-card:where(.mas)>.pel-lado)>.pel-levels+.pel-row .pel-go{min-height:44px}
-  :is(.pel-card,.pel-card:where(.mas)>.pel-lado)>.pel-court{margin-bottom:8px}:is(.pel-card,.pel-card:where(.mas)>.pel-lado)>.pel-lv5 button{flex:1 1 auto;min-width:max-content;padding:4px 6px;font-size:var(--fs-xs);text-transform:none;letter-spacing:0}   /* (cada nivel entero: «Iniciación» no se parte; cada botón del ancho de su nombre) */
-  :is(.pel-card,.pel-card:where(.mas)>.pel-lado)>.pel-mod{flex:1 1 100%;margin:0 0 8px}:is(.pel-card,.pel-card:where(.mas)>.pel-lado)>.pel-mod button{min-height:44px;padding:4px 8px}:is(.pel-card,.pel-card:where(.mas)>.pel-lado)>.pel-pairs{margin-bottom:8px;font-size:var(--fs-xs)}
-  .pel-card.mas>.pel-sub,.pel-card.mas>.pel-lado>.pel-sub{display:none}.pel-opts{display:contents}.pel-card.mas>h2,.pel-card.mas>.pel-lado>h2{align-self:center;margin-bottom:8px}
-  .pel-otabs{flex:1 1 0;min-width:0;margin-bottom:8px}.pel-opane{flex:1 1 100%}.pel-opane .pel-mod{margin-bottom:8px}.pel-opane .pel-mod button{min-height:44px;padding:4px 8px}.pel-opane .pel-pairs{margin:0 0 8px;font-size:var(--fs-xs)}
-  .pel-balls{margin-bottom:8px}
-  .pel-orow{margin-bottom:8px}.pel-orow .pel-switch{min-height:44px;padding:4px 12px}
-  /* (la pestaña «Partido», entera sin desplazar: cada rótulo a la izquierda de su grupo en vez de encima, los dos
-     interruptores en una fila y sin el párrafo de la elección de material, que se explica al elegirlo) */
-  .pel-opane[data-pane="0"]{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:center}
-  .pel-opane[data-pane="0"]>*{margin:0}.pel-opane[data-pane="0"]>:is(.pel-mod,.pel-pairs,.pel-orow){grid-column:1/-1}
-  .pel-opane[data-pane="0"] .pel-ballwhat{display:none}.pel-opane[data-pane="0"]{margin-bottom:8px}
-  @media (max-height:380px){.pel-opane[data-pane="0"]{row-gap:4px;margin-bottom:4px}}
-  .pel-opane[data-pane="1"],.pel-opane[data-pane="2"]{max-height:calc(calc(100dvh / var(--z, 1)) - 156px);overflow:auto;overscroll-behavior:contain}
-  .pel-opane ol{columns:2;column-gap:24px;margin-bottom:8px}.pel-opane .pel-ctrl{margin-bottom:8px}}
+  .pel-card>*{flex:1 1 100%}.pel-card>h2{flex:0 0 auto;margin-bottom:8px}}
 @media (hover:hover) and (pointer:fine){.pel-stick,.pel-stickhint{display:none}}
-/* zona táctil de 44 px en las píldoras pequeñas (el dibujo no cambia) */
-.pel-chip::before{content:'';position:absolute;inset:-8px -4px}
-/* quién juega contra quién: las cartas de los pelotaris (ui/sportCard.js, las del cuadro del torneo y la Gran final), las
-   tuyas de tu color a la izquierda, el «VS» y las del rival; al tocar una, su ficha. En una pantalla tumbada las cartas
-   van a la izquierda, con todo el alto de la ventana, y lo demás (.pel-lado: el título, el frontón, «Más opciones», el
-   nivel y los botones) en una columna a su derecha, que no baja de 280 px; de pie, las cartas arriba y lo demás debajo.
-   El ancho de la carta, --cw, lo mide match.js (intro, encaja) con el sitio que queda: mano a mano salen de 136 px o
-   más, con sus seis cifras en dos columnas; por parejas, dos por lado, el delantero encima del zaguero. Con «Más
-   opciones» abierto las cartas se apartan y la columna se deshace (display:contents): la ventana de siempre */
-.pel-rv{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 12px}
-.pel-team{flex:none;display:flex;flex-direction:column;gap:8px}
-.pel-vs .gx-card{--w:var(--cw,140px)!important}
-.pel-vs-x{flex:none;min-width:32px;text-align:center;font:400 var(--fs-2xl)/1 var(--pel-display,'MZ Display','MZ Texto',sans-serif);letter-spacing:.02em;background:linear-gradient(180deg,#fff,#ff7ac8);-webkit-background-clip:text;background-clip:text;color:transparent}   /* (el mismo «VS» que el del cuadro del torneo) */
-.pel-lado{display:contents}.pel-pres .pel-row{margin-left:0;margin-right:0;padding-left:0;padding-right:0}
-/* (con «Más opciones» abierto sobra la línea del campeonato: así la vista cabe sin desplazar) */
-.pel-card.pel-pres.mas>.pel-lado>.pel-sub{display:none}
-.pel-sub .pel-durc{margin-left:0;background:rgba(90,209,255,.14);color:#5ad1ff;border-color:rgba(90,209,255,.5)}.pel-sub .pel-durc::after{content:'';display:inline-block;width:5px;height:5px;margin:0 0 2px 6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)}
-.pel-mas{display:flex;align-items:center;gap:8px;margin:0 0 8px}.pel-mas .pel-more{flex:1 1 0;width:auto;min-width:0;margin:0}.pel-mas .pel-chip{flex:none;margin:0;min-height:44px}
-@media (max-width:520px){.pel-pres .pel-sum{display:none}}
-@media (max-width:440px){.pel-card.pel-pres{padding-left:16px;padding-right:16px}}
-@media (orientation:landscape){
-  .pel-card.pel-pres{width:min(960px,100%)}
-  .pel-card.pel-pres:not(.mas){display:flex;flex-wrap:nowrap;align-items:center;gap:16px}
-  .pel-card.pel-pres:not(.mas)>.pel-rv{flex:none;margin:0}
-  .pel-card.pel-pres:not(.mas)>.pel-lado{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:12px}
-  .pel-card.pel-pres:not(.mas)>.pel-lado>*{flex:none;margin:0}
-  .pel-card.pel-pres:not(.mas)>.pel-lado>.pel-lbl{margin-bottom:-4px}
-  .pel-card.pel-pres:not(.mas)>.pel-lado>.pel-row{position:static;padding:0;background:none}
-  .pel-card.pel-pres:not(.mas) .pel-sum{display:none}   /* (el resumen de lo elegido no cabe entero en la columna) */
-  .pel-card.pel-pres:not(.mas)>.pel-lado>.pel-lv5{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
-  .pel-card.pel-pres:not(.mas)>.pel-lado>.pel-lv5 button{grid-column:span 2;min-width:0}.pel-card.pel-pres:not(.mas)>.pel-lado>.pel-lv5 button:nth-child(n+4){grid-column:span 3}
-}
-/* (en el móvil tumbado: el mismo relleno arriba que abajo, todo más junto y sin el rótulo «Nivel», que el grupo lo lleva
-   como aria-label) */
-@media (orientation:landscape) and (max-height:500px){
-  .pel-card.pel-pres:not(.mas){padding:12px 16px}
-  .pel-card.pel-pres:not(.mas)>.pel-lado{gap:8px}
-  .pel-card.pel-pres:not(.mas)>.pel-lado>.pel-lbl{display:none}
-  .pel-vs-x{font-size:var(--fs-xl)}
-  .pel-card.pel-pres:not(.mas)>.pel-lado>.pel-lv5 button{min-height:44px;padding:4px 8px}
-  .pel-card.pel-pres:not(.mas)>.pel-lado>.pel-row .pel-go{min-height:44px}
-}
-.pel-wide{display:block;width:100%;margin:0 0 12px}
-/* el frontón: su dibujo, su nombre y lo que se nota al jugar en él (al tocarlo, qué pasa con cada cosa) */
-.pel-court{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;margin:0 0 12px;padding:4px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(255,122,200,.08);color:#fff;font:inherit;text-align:left;cursor:pointer}
-.pel-court svg{flex:none;width:48px;height:36px}.pel-court-t{display:flex;flex-direction:column;gap:2px;min-width:0}
-.pel-court-t b{font-size:var(--fs-sm);font-weight:900;line-height:1.3}.pel-court-t span{display:flex;flex-wrap:wrap;gap:4px}
-.pel-court-t i{font-style:normal;font-size:var(--fs-xs);font-weight:800;line-height:1.3;padding:0 8px;border-radius:999px;background:rgba(255,255,255,.1);color:#ff7ac8}
-.pel-court-what{margin:-4px 0 12px;font-size:var(--fs-sm);line-height:1.45;color:#e6def7}.pel-court-what b{color:#ff7ac8}
-/* «Más opciones»: plegado, con lo elegido a la vista */
-/* «Más opciones»: un botón con lo elegido a la vista. Al tocarlo, el mismo panel pasa a la vista de opciones, en
-   pestañas (Partido, Reglas, Controles), en vez de alargarse: quién juega y el frontón se apartan, y el nivel y los
-   botones de jugar siguen abajo */
-.pel-more{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin:0 0 8px;padding:0;border:0;background:none;color:#cbbcf0;font:800 var(--fs-sm)/1.2 var(--f-cond,'MZ Texto'),sans-serif;text-transform:uppercase;letter-spacing:.1em;text-align:left;white-space:nowrap;cursor:pointer}
-.pel-more::before{content:'';flex:none;width:8px;height:8px;border:solid #ff7ac8;border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 4px 0 2px}
-.pel-more .pel-sum{margin-left:auto;padding-left:12px;min-width:0;font-size:var(--fs-xs);font-weight:800;letter-spacing:0;text-transform:none;color:#ff7ac8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pel-card.mas :is(.pel-rv,.pel-court,.pel-court-what,.pel-mas){display:none}
-/* (en el móvil tumbado, también la cabecera: las opciones, las reglas y los dibujos de los golpes se quedan con el sitio) */
-@media (max-height:460px){.pel-card.mas :is(.pv-cab,.pv-datos){display:none!important}}
-.pel-opts[hidden],.pel-opane[hidden]{display:none}
-.pel-otabs{display:flex;align-items:stretch;gap:4px;margin:0 0 12px}
-.pel-otabs button{flex:1 1 0;min-width:0;min-height:44px;padding:0 8px;border:0;border-radius:999px;background:none;color:#cbbcf0;font:800 var(--fs-sm)/1.2 var(--f-cond,'MZ Texto'),sans-serif;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
-.pel-otabs button[aria-selected=true]{color:#fff;background:var(--btn-on,#7a42ea)}
-.pel-otabs .pel-back{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:0 12px 0 4px;color:#ff7ac8;letter-spacing:.04em}
-.pel-otabs .pel-back::before{content:'';width:8px;height:8px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg)}
-.pel-opane{animation:pel-pane .18s ease both}@keyframes pel-pane{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-.pel-opane ol{margin:0 0 12px}.pel-opane .pel-ctrl{margin:0 0 12px}
-.pel-orow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:center;margin:0 0 12px}
-.pel-orow .pel-ballwhat,.pel-orow .pel-switch{margin:0}.pel-orow .pel-ballwhat{grid-row:span 2}
-/* (de pie, en el móvil: los dos interruptores uno debajo del otro, a lo ancho, y sin el párrafo de la elección de material,
-   como en el móvil tumbado: se explica al elegirlo. Antes, el párrafo en una columna estrecha y la pestaña se pasaba 226 px) */
-@media (orientation:portrait) and (max-width:600px){.pel-orow{grid-template-columns:minmax(0,1fr);gap:8px}.pel-orow .pel-ballwhat{display:none}}
-.pel-lv5 button{min-width:0;font-size:var(--fs-sm)}
-/* móvil muy estrecho de pie: los niveles bajan a otra fila en vez de pisarse y «Volver al pueblo» parte en dos líneas */
-@media (orientation:portrait) and (max-width:400px){.pel-lv5 button{flex:1 1 auto;min-width:max-content}}
-@media (orientation:portrait) and (max-width:360px){.pel-row .pel-go{white-space:normal;font-size:var(--fs-lg);line-height:1.1}}
-/* tu energía: grande, abajo en el centro (entre el joystick y los botones); verde, amarilla y roja al cansarte */
-@keyframes pel-low{to{box-shadow:none}}
-/* el descanso: a la derecha de tu energía (de pie, encima), con los que te quedan; pedido, en rosa; descansando, «Seguir»;
-   cansado y con descansos, brilla */
-/* interruptores de «Más opciones» (la cámara dinámica) */
-.pel-switch{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;margin:0 0 12px;padding:8px 12px;border-radius:6px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.06);color:#fff;font:inherit;text-align:left;cursor:pointer}
-.pel-switch span{flex:1;display:flex;flex-direction:column;gap:2px}.pel-switch b{font-size:var(--fs-sm);font-weight:900;line-height:1.3}.pel-switch small{font-size:var(--fs-xs);font-weight:600;line-height:1.3;color:#d8cff0}
-.pel-switch i{flex:none;position:relative;width:48px;height:28px;border-radius:999px;background:rgba(255,255,255,.18);transition:background .15s}
-.pel-switch i::after{content:'';position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
-.pel-switch[aria-checked=true] i{background:#ff2bd6}.pel-switch[aria-checked=true] i::after{transform:translateX(20px)}
-/* la pelota: cinco botones con su bote dibujado y, debajo, lo que hace la elegida */
-.pel-balls{display:grid;grid-template-columns:auto repeat(5,minmax(0,1fr));align-items:center;gap:4px}
-.pel-balls>small{padding-right:8px;font-size:var(--fs-xs);font-weight:900;color:#cbbcf0;text-transform:uppercase;letter-spacing:.04em}
-.pel-balls button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;padding:4px 4px 8px;line-height:1.15;white-space:normal;text-align:center}
-.pel-balls button span{font-size:var(--fs-xs);font-weight:800}
-.pel-balls button[aria-pressed=true] svg{color:#fff}.pel-balls button svg{color:#c9b2ff}
-.pel-ballwhat{margin:8px 0 12px;font-size:var(--fs-sm);line-height:1.45;color:#e7defa}
 /* el momento justo: un aro que se cierra sobre el botón de golpe; cuando lo toca, suelta. Fucsia y brillante en el momento */
 .pel-tring{position:absolute;inset:-4px;border-radius:50%;border:3px solid #fff;pointer-events:none;opacity:0;transform:scale(1.9);will-change:transform,opacity}
 .pel-tring.on{opacity:.9}.pel-tring.now{border-color:#fff;box-shadow:0 0 22px #ff2bd6;opacity:1}
@@ -463,55 +286,9 @@ html.tactil .pel-teclas,.con-mando .pel-teclas{display:none}
 
 /* ordenador (pantalla grande): las ventanas del partido más anchas y con la letra a su tamaño */
 @media (min-width:1200px) and (min-height:560px){
-  .pel-card{width:min(1000px,100%);padding:32px 40px 24px}.pel-card ol{columns:2;column-gap:40px}.pel-card li{break-inside:avoid}.pel-card h2{font-size:var(--fs-3xl)}.pel-card .pel-sub{font-size:var(--fs-md)}
-  .pel-card li,.pel-card .pel-ctrl,.pel-pairs{font-size:var(--fs-md)}.pel-go{min-height:56px}.pel-levels button{min-height:48px}
-  .pel-card.pel-pres.mas{padding-top:24px}
+  .pel-card{width:min(1000px,100%);padding:32px 40px 24px}.pel-card ol{columns:2;column-gap:40px}.pel-card li{break-inside:avoid}.pel-card h2{font-size:var(--fs-3xl)}
+  .pel-card li{font-size:var(--fs-md)}.pel-go{min-height:56px}
 }
-/* la elección de material (material.js): un desplegable con cómo quieres tus pelotas y, debajo, cuáles son, cada una con
-   su número, lo viva que es y su peso */
-.pel-card.pel-matcard{width:min(560px,100%)}
-.pel-msel{display:grid;gap:6px;margin:0 0 12px}.pel-msel>span{font:800 var(--fs-xs)/1.2 var(--f-cond,'MZ Texto'),sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#ff9ad8}
-.pel-mseg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.pel-mseg button{min-height:44px;padding:4px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.08);background:rgba(20,8,40,.55);color:#fff;font:700 var(--fs-md)/1.1 'MZ Texto',sans-serif;cursor:pointer;touch-action:manipulation}
-.pel-mseg button[aria-checked=true]{background:rgba(131,56,236,.6);border-color:#c9a6ff;box-shadow:none}
-.pel-matcard .pel-mgo{position:sticky;bottom:-16px;margin:0 -24px -16px;padding:8px 24px 16px;background:linear-gradient(180deg,rgba(18,5,42,0),#12052a 14px)}
-.pel-matcard .pel-mgo .pel-go{touch-action:manipulation}
-.pel-mchips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
-.pel-mchip{display:inline-flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08)}
-.pel-mchip svg{width:30px;height:30px}.pel-mchip b{font:900 var(--fs-sm)/1.1 var(--f-cond,'MZ Texto'),sans-serif}.pel-mchip small{font-size:var(--fs-xs);color:#cbc2e0;white-space:nowrap}
-.pel-mat-what{margin:0 0 12px;font-size:var(--fs-sm);color:#d8cff0;line-height:1.35}
-.pel-mrv{margin:-4px 0 12px;font-size:var(--fs-xs);color:#b9addb}.pel-mrv:empty{display:none}
-/* la fila de los botones del panel (Ahora no y ¡A jugar!): con su hueco entre ellos y pegada abajo si el panel se
-   desplaza. En «Partido de pelota: menos cosas en pantalla» se borró sin querer junto a otra regla y los dos botones
-   quedaban pegados el uno al otro. Sin fondo propio: solo cuando el panel no cabe y se desplaza (clase .desliza, hud.js,
-   panel) lleva un fundido al color del pie del panel, para que lo de debajo no asome entre los botones. Hasta el 12 de
-   noviembre de 2026 llevaba siempre un fondo liso, y en un panel corto, como el de «Sí, salir», se veía un recuadro
-   oscuro detrás de los botones */
-.pel-row{display:flex;gap:12px;position:sticky;bottom:-16px;z-index:1;margin:8px -4px -8px;padding:8px 4px;background:none}
-.pel-card.desliza .pel-row{background:linear-gradient(rgba(18,5,42,0),#12052a 10px)}
-.pel-row .pel-go{flex:1 1 0;min-width:0;white-space:nowrap}
-@media (max-width:440px){.pel-row{flex-direction:column-reverse}.pel-row .pel-go{flex:none;width:100%}}
-.pel-row .pel-go:disabled{opacity:.45;cursor:default;box-shadow:none}
-@media (max-height:500px){.pel-msel{margin-bottom:8px}.pel-mseg button{min-height:40px}.pel-matcard .pel-mgo{bottom:-12px;margin:0 -16px -12px;padding:6px 16px 12px}.pel-mchip svg{width:24px;height:24px}.pel-mat-what{margin-bottom:8px}}
-/* la experiencia en el panel del final: el nivel con su barra y lo que ha subido cada cualidad, en cuatro casillas */
-/* el resumen del partido (match.js, estBloque): cada cifra, la tuya y la del rival, con el color de cada uno */
-/* el final: a la izquierda el resultado, el momento clave y la experiencia; a la derecha las estadísticas y el mapa de
-   golpes. En dos columnas cuando hay sitio (móvil tumbado y ordenador): en una sola, el nivel quedaba debajo de los
-   botones */
-.pel-fin{display:block}
-.pel-fin :is(.pel-big,.pel-clave,.pel-est,.pel-xp,.pel-mapa,.pel-fact){margin:0 0 16px}.pel-fin :is(.pel-fin-a,.pel-fin-b)>:last-child{margin-bottom:0}.pel-fin-a:not(:empty)+.pel-fin-b{margin-top:16px}
-@media (min-width:600px){.pel-fin .pel-fin-a+.pel-fin-b{margin-top:0}}
-/* el resultado en la cabecera del final: el tanteo entre los dos nombres, cada uno con su color, y las fichas a la derecha */
-.pel-card .pel-sub:has(.pel-marca){display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}.pel-sub:has(.pel-marca) .pel-chip{margin-left:auto;min-height:32px}@media (max-width:440px){.pel-sub:has(.pel-marca) .pel-chip{margin-left:0}}
-.pel-marca{display:inline-flex;align-items:baseline;gap:12px;min-width:0}.pel-marca i{font-style:normal;white-space:nowrap}.pel-marca i.azul{color:#b9b1ff}.pel-marca i.rojo{color:#ff9cc8}
-.pel-marca b{font:400 var(--fs-2xl)/1 var(--pel-display,'MZ Display','MZ Texto',sans-serif);color:#fff;letter-spacing:.02em;white-space:nowrap;text-shadow:0 3px 0 rgba(7,2,15,.5)}
-@media (min-width:600px){.pel-fin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:0 16px;align-items:start}}
-.pel-clave{margin:4px 0 12px;padding:10px 14px;border-radius:8px;background:linear-gradient(100deg,rgba(255,43,214,.16),rgba(123,47,247,.12));border:1px solid rgba(255,255,255,.08)}
-.pel-clave b{display:block;font:800 var(--fs-xs)/1.2 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#ff7ac8}
-.pel-clave p{margin:4px 0 0;font-size:var(--fs-sm);font-weight:700;line-height:1.35;color:#fff}
-.pel-mapa{margin:0 0 12px;padding:10px 14px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)}
-.pel-mapa svg{display:block;width:100%;height:auto;margin-top:8px}
-.pel-mapa text{font:800 16px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.06em;text-transform:uppercase;fill:#cbbcf0}
 /* los comentarios (comenta.js): un rótulo de retransmisión abajo en el centro, entre el joystick y los botones, con la
    inicial y el nombre de quien habla (rosa cuando narra; lila cuando explica la jugada); en vertical, a lo ancho
    y por encima de los botones. También en la repetición: es cuando más se comenta */
@@ -595,8 +372,6 @@ html.tactil .pel-teclas,.con-mando .pel-teclas{display:none}
 @media (prefers-reduced-motion:reduce){.pel-tanto.on>u{animation:none}.pel-tanto.on>i,.pel-tanto.on>b{animation:pel-banda-q 1.7s both}.pa-in,.pel-autor.on .pa-in{transition:none}}
 @keyframes pel-banda-q{0%,84%{transform:none;opacity:1}100%{transform:none;opacity:0}}
 body.alto-contraste .ps-cab,body.alto-contraste .pa-in,body.alto-contraste .pel-root .pel-mid{background:#160736}
-/* (la repetición y lo mejor del partido, con la misma franja) */
-.pel-rep small,.pel-hl-que{border-radius:2px}
 /* EL RESTO DE LA INTERFAZ DEL PARTIDO, CON EL MISMO LENGUAJE DEL MARCADOR (18 de noviembre de 2026): bloques planos, sin
    degradados, sin franjas torcidas y con los colores del juego (morado noche, magenta, azul y oro).
    · Botones de acción: redondos, de cara lisa y con un anillo dentro. El golpe, magenta con anillo blanco; cortada y dejada,
@@ -694,7 +469,6 @@ body.alto-contraste .ps-cab,body.alto-contraste .pa-in,body.alto-contraste .pel-
 @keyframes pel-pulso{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(1.2)}}
 .pel-root .pel-sprint.no{opacity:.4}
 @keyframes pel-pulse{from{box-shadow:0 0 0 0 rgba(255,220,80,.7)}to{box-shadow:0 0 0 14px rgba(255,220,80,0)}}
-@keyframes pel-pulse-oro{from{box-shadow:0 0 0 0 rgba(255,198,61,.75)}to{box-shadow:0 0 0 10px rgba(255,198,61,0)}}
 @media (prefers-reduced-motion:reduce){.pel-root .pel-hit.ready>.pel-pulso,.pel-root .pel-sprint.on>.pel-pulso{animation:none}}
 /* LA CARGA, EN EL PROPIO BOTÓN (30 nov 2026; el autor: «no me refería a que hicieras un aro fuera del botón que se
    rellenara, sino que el propio botón fuera el que cogiera color y que cambiara el nombre del golpe por Max y ya está»).
@@ -795,14 +569,6 @@ body.alto-contraste .ps-emo{background:#160736}
 .pel-root .pel-call{--sk:0deg;padding-left:34px}
 .pel-root .pel-call::before{background:rgba(10,4,26,.94);box-shadow:none}
 .pel-root .pel-call::after{left:0;width:10px;box-shadow:none}
-.pel-root .pel-rep-b{height:32px;gap:8px;padding:0 0 0 10px;border:0;border-radius:0;background:#e0147e;box-shadow:none}
-.pel-root .pel-rep-b i{background:#fff;box-shadow:none}
-.pel-root .pel-rep-b b{padding-right:12px;font-style:italic}
-.pel-root .pel-rep-b .pv{align-self:stretch;align-items:center;margin-left:-8px;padding:0 10px;border-radius:0;background:#0c051e;color:#fff}
-.pel-root .pel-rep-b .pv{display:flex}.pel-root .pel-rep.slow .sl{display:flex;align-items:center}
-.pel-root .pel-rep-p .sl{padding:0 10px;border-radius:0;background:#ffd36a;color:#1a0b33}
-.pel-root .pel-rep.hl .pel-rep-b{background:#ffd36a;color:#1a0b33}.pel-root .pel-rep.hl .pel-rep-b i{background:#1a0b33;box-shadow:none}
-.pel-root .pel-rep small,.pel-root .pel-hl-que{border-radius:0;background:rgba(10,4,26,.86)}
 /* (tu pelotari, señalado: una ficha pequeña con tu nombre y una punta hacia abajo, encima de su cabeza) */
 .pel-sobre{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;pointer-events:none;visibility:hidden;will-change:transform;--tc:#3f37e8}
 .pel-sobre.rojo{--tc:#e0147e}.pel-sobre.on{visibility:visible}
@@ -855,18 +621,13 @@ html:root body .pel-root .pel-com{border:0;border-radius:6px;background:rgba(10,
 @media (prefers-reduced-motion:reduce){.pel-root .pel-call h3::before,.pel-root .pc-placa::before{animation:none}.pel-root .pel-call h3,.pel-root .pc-placa{transition:opacity .2s!important;transform:none!important}}
 /* (menús) */
 .pel-root .pel-card h2{font-style:italic;font-size:clamp(22px,5.4vh,40px);padding-left:12px;box-shadow:inset 5px 0 0 #e0147e;text-shadow:none}
-.pel-root .pel-card :is(.pel-levels,.pel-mseg,.pel-mod,.pel-dur,.pel-balls) button{position:relative}
-.pel-root .pel-card button:is([aria-pressed=true],[aria-checked=true]):not(.pel-switch,.pr-op){background:#3f37e8!important;border-color:transparent!important;box-shadow:inset 0 0 0 2px #fff!important;color:#fff}
-.pel-root .pel-card button:is([aria-pressed=true],[aria-checked=true]):not(.pel-switch,.pr-op)::after{content:'';position:absolute;top:0;right:0;width:16px;height:16px;border-radius:0 inherit 0 6px;
+.pel-root .pel-card button:is([aria-pressed=true],[aria-checked=true]):not(.pr-op){background:#3f37e8!important;border-color:transparent!important;box-shadow:inset 0 0 0 2px #fff!important;color:#fff}
+.pel-root .pel-card button:is([aria-pressed=true],[aria-checked=true]):not(.pr-op)::after{content:'';position:absolute;top:0;right:0;width:16px;height:16px;border-radius:0 inherit 0 6px;
   background:#ffd36a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a0b33' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/11px no-repeat}
-:root .pel-root .pel-otabs button[aria-selected=true]{background:none!important;border-color:transparent!important;outline:0!important;color:#fff;border-radius:0!important;box-shadow:inset 0 -4px 0 #e0147e!important}
-.pel-root .pel-otabs .pel-back{flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:0;justify-content:center;border-radius:50%!important;background:#fff!important;color:#12052a;font-size:0;letter-spacing:0;gap:0;box-shadow:none!important}
-.pel-root .pel-otabs .pel-back::before{width:10px;height:10px;border-width:0 0 3px 3px;margin-left:4px}
 .pel-root .pz-cab{background:#0c051e;border-bottom:0;box-shadow:inset 0 -4px 0 #e0147e}
 .pel-root .pz-tit{font-style:italic;font-size:clamp(22px,5vh,34px)}
 /* (cerrar: redondo, con su anillo blanco, como los botones de acción; el fondo se lo pone ui/neon.css) */
 :root body .pel-root .pz-x{color:#fff!important;box-shadow:inset 0 0 0 2px #fff!important}
-:root .pel-root .pel-rep-b{border-radius:0!important;box-shadow:none!important}
 .pel-root.repe :is(.pel-autor,.pel-tanto){visibility:hidden}
 .pel-hlts{border-radius:0;background:none;box-shadow:none;isolation:isolate}
 .pel-hlts::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,rgba(12,5,30,.9),rgba(36,13,78,.88));border-left:8px solid #ffd36a;box-shadow:0 18px 44px rgba(4,1,12,.45);transform:skewX(-12deg)}
@@ -879,62 +640,14 @@ html:root body .pel-root .pel-com{border:0;border-radius:6px;background:rgba(10,
    cajas, un marco lila de 2 px en cada uno; al pasar a franjas inclinadas y letras sueltas, el marco se quedó recto detrás, con el texto saliéndose, y los
    botones, con un aro blanco. Ahora las formas, los colores y las medidas son los de siempre, y lo único que cambia es que los fondos dejan de transparentarse, un
    tono más hondos, y que la letra que iba en lila o en rosa va en blanco. Ni un marco ni un aro: lo vigila tools/prueba-rotulos.mjs, con y sin él */
-body.textos-grandes .pel-root{--fs-xs:15px;--fs-sm:17px;--fs-md:19px;--fs-lg:24px;--fs-xl:28px;--fs-2xl:36px;--fs-3xl:44px;--fs-4xl:52px;--fs-hero:clamp(36px,7vw,56px)}
-body.textos-grandes .pel-root :is(.pel-est,.pel-xp) li b{font-size:13px}@media (min-width:561px){body.textos-grandes .pel-root{--kw:1.12}}
+body.textos-grandes .pel-root{--fs-xs:15px;--fs-sm:17px;--fs-md:19px;--fs-lg:24px;--fs-xl:28px;--fs-2xl:36px;--fs-3xl:44px;--fs-4xl:52px;--fs-hero:clamp(36px,7vw,56px)}@media (min-width:561px){body.textos-grandes .pel-root{--kw:1.12}}
 body.alto-contraste .pel-side :is(span,b){color:#fff;text-shadow:0 1px 0 #000}
 body.alto-contraste .pel-root .pel-tip{background:#1d0a45;border-color:transparent;color:#fff}
 body.alto-contraste .pel-root .pel-q b{filter:drop-shadow(0 3px 0 #07020f) drop-shadow(0 0 7px rgba(7,2,15,.95))}body.alto-contraste .pel-root .pel-q small{background:#07020f}
 body.alto-contraste .pel-root .pel-call :is(p,.pel-kantari){color:#fff!important}
-body.alto-contraste .pel-card{background:linear-gradient(170deg,#2b0c60 0%,#0f0326 80%)}body.alto-contraste .pel-card :is(p,li,small,.pel-sub,dt,dd){color:#fff!important}
-body.alto-contraste .pel-card :is(.pel-est,.pel-xp,.pel-clave,.pel-mapa,.pel-fact,.pel-ctrl){background:#24104f}
-body.alto-contraste .pel-go.alt,body.alto-contraste .pel-levels button,body.alto-contraste .pel-chip{background:#2a1262;color:#fff}
+body.alto-contraste .pel-card{background:linear-gradient(170deg,#2b0c60 0%,#0f0326 80%)}body.alto-contraste .pel-card :is(p,li,small,dt,dd){color:#fff!important}
+body.alto-contraste .pel-go.alt{background:#2a1262;color:#fff}
 body.alto-contraste .pel-root .pel-btn:where(:not(.on)){background:color-mix(in srgb,var(--anillo) 44%,rgba(8,8,16,.88))}
-.pel-mapa span{display:flex;gap:10px}.pel-mapa i{font-style:normal}.pel-mapa i.rojo{color:#ff9cc8}.pel-mapa i.azul{color:#b9b1ff}
-.pel-est{margin:4px 0 12px;padding:12px 14px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)}
-.pel-est-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.pel-est-top b{font:400 var(--fs-lg)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;letter-spacing:.02em}
-.pel-est span{display:flex;gap:10px;min-width:0}.pel-est i{font-style:normal}.pel-est i.rojo{color:#ff9cc8}.pel-est i.azul{color:#b9b1ff}
-.pel-est-top i{font:800 var(--fs-xs)/1.2 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.06em;text-transform:uppercase;max-width:11ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pel-est ul{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 8px;columns:auto}
-.pel-est li{display:grid;grid-template-rows:1fr auto;justify-items:center;align-items:end;gap:4px;margin:0;padding:0}
-.pel-est li b{font:800 11px/1.1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#cbbcf0;text-align:center}
-.pel-est li span{font:400 var(--fs-md)/1 var(--f-display,'MZ Display'),sans-serif;gap:12px}
-.pel-est p{margin:8px 0 0;font:700 var(--fs-xs)/1.3 var(--f-cond,'MZ Cond'),sans-serif;color:#e7defa;text-align:center}
-@media (max-width:440px){.pel-est ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.pel-xp{margin:4px 0 12px;padding:12px 14px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)}
-.pel-xp.sube{border-color:#ffd36a;box-shadow:0 0 18px rgba(255,211,106,.25)}
-.pel-xp-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.pel-xp-top b{font:400 var(--fs-lg)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;letter-spacing:.02em}
-.pel-xp.sube .pel-xp-top b{color:#ffd36a}.pel-xp-top span{font:800 var(--fs-sm)/1 var(--f-cond,'MZ Cond'),sans-serif;color:#ffb1e3;white-space:nowrap}
-.pel-xp-bar{display:block;height:8px;margin:10px 0 0;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}.pel-xp-bar u{display:block;height:100%;border-radius:inherit;background:var(--cta,#c21cff);animation:pel-xpin 1s cubic-bezier(.2,.9,.3,1) both}
-@keyframes pel-xpin{from{width:0}}
-.pel-xp ul{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,max-content);justify-content:space-between;gap:8px 12px}
-.pel-xp li{display:grid;grid-template-rows:1fr auto;justify-items:center;align-items:end;gap:4px;padding:0}
-.pel-xp li b{font:800 11px/1.1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#cbbcf0}
-.pel-xp li span{font:400 var(--fs-md)/1 var(--f-display,'MZ Display'),sans-serif;color:#7dffa8}.pel-xp li small{font:700 var(--fs-xs)/1 var(--f-cond,'MZ Cond'),sans-serif;color:#e7defa}
-/* (en el móvil tumbado, todo a la vista y con aire: 12 px entre bloques y 10-14 px dentro de cada uno, sin casillas dentro
-   de las casillas; el mapa de golpes con su título a la izquierda, para que la cancha use el ancho y no quede diminuta, y
-   los botones a 44 px de alto, con 12 px por encima. Antes iba todo a 6-8 px, el resultado ocupaba una fila para él solo
-   y el panel se desplazaba 11 px, lo justo para que el mapa pareciera cortado) */
-@media (orientation:landscape) and (max-height:520px){
-.pel-marca b{font-size:var(--fs-xl)}
-  .pel-fin{column-gap:16px;align-items:stretch}.pel-fin>div{display:flex;flex-direction:column}.pel-fin>div>:last-child{flex:1 1 auto}.pel-fin :is(.pel-big,.pel-clave,.pel-est,.pel-xp,.pel-mapa,.pel-fact){margin:0 0 12px}.pel-fin :is(.pel-fin-a,.pel-fin-b)>:last-child{margin-bottom:0}
-  .pel-fin .pel-big{font-size:var(--fs-2xl)}.pel-fin :is(.pel-clave,.pel-est,.pel-xp,.pel-mapa){padding:10px 14px}
-  .pel-fin :is(.pel-est-top,.pel-xp-top) b{font-size:var(--fs-md);line-height:1.05}.pel-xp-bar{margin-top:8px}.pel-est ul{margin-top:12px}
-  .pel-mapa{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr);align-items:center;column-gap:12px}
-  .pel-mapa .pel-est-top{flex-direction:column;align-items:flex-start;gap:6px}.pel-mapa svg{margin:0;max-height:80px}
-}
-/* (y en los más bajos, como el iPhone SE tumbado, sin el pie de las estadísticas, que el tanto más largo ya lo cuenta el
-   momento clave, ni el total de cada cualidad bajo lo que ha subido) */
-@media (orientation:landscape) and (max-height:400px){.pel-fin :is(.pel-est p,.pel-xp li small){display:none}}
-/* (y en los de 375 px, el SE y el mini, 10 px entre bloques y un poco menos de relleno, para que siga cabiendo entero) */
-@media (orientation:landscape) and (max-height:380px){
-  .pel-fin :is(.pel-clave,.pel-est,.pel-xp,.pel-mapa){padding:8px 12px}.pel-est ul{margin-top:12px;row-gap:8px}.pel-mapa svg{max-height:60px}.pel-fin :is(.pel-fin-a,.pel-fin-b)>:last-child{margin-bottom:0}}
-/* (y con la barra de Safari, el móvil tumbado se queda en 320-360 px de alto: todo más junto, para que el mapa de golpes
-   no quede debajo de los botones. Antes, ahí había que desplazar el panel para verlo entero y parecía cortado) */
-@media (orientation:landscape) and (max-height:360px){
-  .pel-fin :is(.pel-big,.pel-clave,.pel-est,.pel-xp,.pel-mapa,.pel-fact){margin-bottom:8px}.pel-fin :is(.pel-clave,.pel-est,.pel-xp,.pel-mapa){padding:6px 12px}
-  .pel-clave p{line-height:1.25}.pel-est ul{margin-top:6px;row-gap:4px}.pel-est li{gap:2px}.pel-xp-bar{margin-top:6px}.pel-xp ul{margin-top:6px}
-  .pel-mapa svg{max-height:46px}.pel-fin :is(.pel-fin-a,.pel-fin-b)>:last-child{margin-bottom:0}
-}
 /* el marcador, solo, arriba a la derecha: su fondo, el filete fucsia de arriba, las esquinas de 8 px y la sombra son de
    .pel-top (ui/neon.css le pone las esquinas al marcador con !important; aquí no lleva fondo ni borde propios) */
 .pel-top{gap:0;align-items:stretch;border-radius:8px;overflow:hidden;background:rgba(7,2,15,.9);border-top:2px solid var(--fx,#ff2bd6);box-shadow:0 6px 20px rgba(0,0,0,.35)}
@@ -967,7 +680,7 @@ body.alto-contraste .pel-root .pel-btn:where(:not(.on)){background:color-mix(in 
 .pel-rapidos{gap:0}.pel-rapidos::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:6px;box-shadow:0 4px 10px rgba(0,0,0,.3);pointer-events:none}
 @media (max-aspect-ratio:1/1){.pel-rapidos::before{display:none}}
 .pel-menu .pm-btn{border-radius:6px 0 0 6px}
-.pel-menu:not(:has(~ .pr-desc:not([hidden]),~ .pr-bola:not([hidden]))) .pm-btn{border-radius:6px}
+.pel-root.final .pel-menu .pm-btn,.pel-menu:not(:has(~ .pr-desc:not([hidden]),~ .pr-bola:not([hidden]))) .pm-btn{border-radius:6px}
 .pr-desc:not(:has(~ .pr-bola:not([hidden]))),.pr-bbtn{border-radius:0 6px 6px 0}
 /* (EL RELOJ Y LA PELOTA ENTRAN CUANDO HACEN FALTA —23 dic 2026; el autor: «Menú, pelota y reloj… la pelota solo quiero que salga cuando vamos a
    sacar, que podamos elegir, que aparezca y ya está»—: el menú está siempre; el reloj, entre tanto y tanto si te queda algún descanso; la pelota,
@@ -1417,29 +1130,17 @@ export class PelotaHud {
     // (el mensaje del descanso, contando solo lo que se ve: con el móvil de pie, el rótulo del tanto va primero y él sale en cuanto se quita; antes se le pasaba el tiempo tapado y no llegaba a leerse)
     if (this.avisoT > 0 && !(innerHeight > innerWidth && this.root.classList.contains('calling')) && (this.avisoT -= dt) <= 0) { this.$('.pr-aviso')?.classList.remove('on'); this.root.classList.remove('avisa'); }
   }
-  panel(html) {
+  // (entero: a toda la pantalla y sin tarjeta, el cartel del final; finPartido.js)
+  panel(html, { entero = false } = {}) {
     this.onPanel?.();   // (al salir un aviso encima, el joystick se suelta)
-    this.closePanel();
-    const p = document.createElement('div'); p.className = 'pel-panel'; p.innerHTML = `<div class="pel-card">${html}</div>`;
-    this.root.appendChild(p); this.panelEl = p; this.root.classList.add('paneled');
+    const sigue = entero && !!this.panelEl?.querySelector('.fp'); this.closePanel();
+    const p = document.createElement('div'); p.className = entero ? 'pel-panel entero' : 'pel-panel'; p.innerHTML = entero ? html : `<div class="pel-card">${html}</div>`;
+    this.root.appendChild(p); this.panelEl = p; this.root.classList.add('paneled'); if (entero) { if (sigue) p.firstElementChild.classList.add('sigue'); return p; }   // (de un paso al siguiente el fondo no vuelve a entrar: lo cruza un destello; ui/cartel.css)
     // (si no cabe y se desplaza, la fila de los botones lleva su fundido: se mira al abrirlo y cada vez que cambia de tamaño
     // lo de dentro, al elegir la pelota o al cargar las fichas)
     const c = p.firstElementChild, mira = () => c.classList.toggle('desliza', c.scrollHeight > c.clientHeight + 2);
     if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(mira); ro.observe(c); for (const h of c.children) ro.observe(h); p._ro = ro; }
     requestAnimationFrame(mira); return p;
-  }
-  // (EN EL ORDENADOR, A LO GRANDE —22 dic 2026; el autor: «en la versión de ordenador se te queda muy pequeña la información. Estoy viendo los datos del
-  // final de partido y hay muchísimo espacio que puedes aprovechar. Está todo como demasiado pequeño»—. Medido a 1920 × 1080: el resumen ocupaba tres
-  // cuartos del ancho y menos de la mitad del alto. Con ratón, el panel crece entero —letra, cifras y botones a la vez— hasta llenar el 90 % del
-  // ancho o el 88 % del alto, lo que llegue antes; en el móvil y la tableta, como estaba. Se vuelve a medir si cambia la ventana o lo de dentro)
-  llena(p = this.panelEl) {
-    const c = p?.firstElementChild; if (!c || typeof matchMedia !== 'function' || !matchMedia('(hover:hover) and (pointer:fine)').matches) return;
-    let pend = 0; const mide = () => { pend = 0; if (!c.isConnected) { removeEventListener('resize', pide); ro?.disconnect(); return; }
-      const z0 = +c.style.zoom || 1, P = p.getBoundingClientRect(), r = c.getBoundingClientRect(); if (!r.width || !r.height) return;
-      const z = innerWidth < 1000 || innerHeight < 600 ? 1 : Math.max(1, Math.min(P.width * 0.9 / (r.width / z0), P.height * 0.88 / (r.height / z0), 2.4));
-      if (Math.abs(z - z0) > 0.02) c.style.zoom = z > 1.04 ? z.toFixed(3) : ''; };
-    const pide = () => { if (!pend) pend = requestAnimationFrame(mide); }, ro = typeof ResizeObserver === 'function' ? new ResizeObserver(pide) : null;
-    if (ro) for (const h of c.children) ro.observe(h); addEventListener('resize', pide); pide();
   }
   // (se desvanece mientras entra lo siguiente, el VS o el saque: antes se quitaba de golpe y asomaba un momento la cancha)
   closePanel() { const p = this.panelEl; if (p) { this.panelEl = null; p._ro?.disconnect(); p.classList.add('pel-fuera'); setTimeout(() => p.remove(), 220); } this.root.classList.remove('paneled'); }

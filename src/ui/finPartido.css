@@ -1,0 +1,107 @@
+/* EL FINAL DEL PARTIDO, UN CARTEL (30 dic 2026; pelota/finPartido.js). El azul contra el rojo a toda la pantalla, fundidos en el centro; los dos
+   pelotaris, igual de grandes y con la misma luz («no me gusta que la imagen del que haya perdido esté en oscuro, difuminado, como más pequeño»: quién gana lo dice el título); en el
+   centro, el título y el marcador, y, debajo, lo que te llevas y los botones. El lienzo —las medidas, el fondo, la cabecera, el pie y los botones—, el de todas: ui/cartel.css. */
+/* los pelotaris: cada uno en el centro de su lado, mirando al otro y a la misma altura */
+.fp-fig { position: absolute; bottom: 0; left: 0; width: 36cqw; height: 90cqh; transition: opacity .22s, transform .3s; animation: fp-fig-izq .55s .22s cubic-bezier(.16, 1, .3, 1) both; }
+.fp-fig.rival { left: auto; right: 0; animation-name: fp-fig-der; }
+.fp-fig img { position: absolute; bottom: 0; left: var(--x, 50%); height: 100%; aspect-ratio: 2 / 3; translate: -50% 0; object-fit: contain; object-position: 50% 100%; user-select: none; } .fp-fig.rival img { left: calc(100% - var(--x, 50%)); transform: scaleX(-1); }
+/* (por parejas, los dos: el de delante hacia fuera y su compañero detrás, hacia el centro) */
+.fp-fig.dos { height: 84cqh; } .fp-fig.dos img:first-child { --x: 30%; z-index: 1; } .fp-fig.dos img + img { --x: 67%; height: 94%; }
+
+/* arriba, el campeonato y quién gana; en medio, el marcador */
+.fp-cartel { grid-area: 1 / 1; container-type: size; position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 0; padding: max(env(safe-area-inset-top, 0px), calc(12 * var(--fp-u))) var(--fp-der) 0 var(--fp-izq); }
+.fp-cartel > * { --fp-d: min(100cqw / 700, 100cqh / 234); }   /* (la medida de lo de dentro sale del sitio que deja el pie: el título y las cifras caben siempre, uno debajo del otro) */
+.fp-marca { position: relative; width: 100%; margin-top: calc(18 * var(--fp-d)); height: calc(142 * var(--fp-d)); }
+.fp-n { position: absolute; bottom: 0; display: flex; flex-direction: column; animation: fp-golpe .45s .5s cubic-bezier(.2, .7, .2, 1) both; }
+.fp-n.you { right: calc(50% + var(--hueco)); align-items: flex-end; text-align: right; } .fp-n.rival { left: calc(50% + var(--hueco)); animation-delay: .62s; } .fp-marca { --hueco: calc(34 * var(--fp-u)); }
+.fp-n b { font: 400 calc(130 * var(--fp-d))/.74 var(--f-display, 'MZ Display'), sans-serif; font-variant-numeric: tabular-nums; }
+.fp-n span { display: grid; gap: calc(7 * var(--fp-d)); margin-top: calc(16 * var(--fp-d)); }
+.par .fp-n i { font-size: max(12px, calc(min(17, 180 / var(--l)) * var(--fp-d))); } .par .fp-n b { font-size: calc(110 * var(--fp-d)); }
+.fp-n i { font: 700 max(12px, calc(min(20, 200 / var(--l)) * var(--fp-d)))/1.1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; color: var(--claro); }
+
+/* abajo: lo que te llevas y los botones, sobre el morado del juego */
+.fp-premios { display: grid; grid-template-columns: minmax(0, 1fr) 38cqw minmax(0, 1fr); align-items: center; gap: calc(14 * var(--fp-u)); animation: fp-sube .4s .75s ease-out both; }
+.fp-premios p { display: grid; gap: calc(7 * var(--fp-u)); } .fp-tx { justify-items: end; }
+.fp-premios b { display: flex; align-items: center; gap: .18em; font: 400 calc(29 * var(--fp-u))/.8 var(--f-display, 'MZ Display'), sans-serif; font-variant-numeric: tabular-nums; }
+.fp-premios :is(small, em) { font: 700 var(--fp-chica)/1.15 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #e6defb; }
+.fp-nivel em { text-align: center; } .fp-premios.sube em, .fp-tx b { color: var(--oro); }
+.fp-tx b i { width: .62em; height: .62em; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3c4, #ffd166 40%, #c48a1a 80%); box-shadow: inset 0 0 0 .05em rgba(122, 82, 12, .55); }
+.fp-barra { display: block; height: max(5px, calc(6 * var(--fp-u))); margin: 4px 0; border-radius: 9px; background: rgba(255, 255, 255, .16); overflow: hidden; }
+.fp-barra u { display: block; width: var(--v); height: 100%; border-radius: 9px; background: linear-gradient(90deg, #ff4fc8, #b18cff); transform-origin: 0 50%; animation: fp-llena .8s .95s cubic-bezier(.2, .8, .2, 1) both; }
+/* (en el cartel, solo «Datos»; lo demás —lo mejor, las fichas, compartir—, con ellos) */
+[data-ve="cartel"] [data-fp-ve] ~ button { display: none; }
+.fp-mas button > span { display: block; } .fp-mas [aria-pressed="false"] > span + span, .fp-mas [aria-pressed="true"] > span:first-child { display: none; }
+
+/* un reto o un entreno: tú solo, lo conseguido y sus estrellas */
+.solo .fp-cartel { padding-left: calc(var(--fp-izq) + 56cqh); }   /* (centrado en el sitio que deja el pelotari, y la barra del nivel, debajo) */
+.solo .fp-premios { grid-template-columns: calc(56cqh - 14 * var(--fp-u)) minmax(0, 1fr); } .solo .fp-nivel { grid-area: 1 / 2; justify-self: center; width: 30cqw; } .solo .fp-tx { grid-area: 1 / 2; justify-self: end; }
+.fp-reto { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: calc(4 * var(--fp-u)) calc(30 * var(--fp-u)); margin-top: calc(16 * var(--fp-u)); animation: fp-golpe .45s .5s cubic-bezier(.2, .7, .2, 1) both; }
+.fp-reto > b { grid-row: 1 / 3; font: 400 calc(136 * var(--fp-d))/.8 var(--f-display, 'MZ Display'), sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; } .fp-reto > b small { display: inline; font: inherit; font-size: .36em; letter-spacing: 0; opacity: .8; }
+.fp-reto p { align-self: start; font: 600 max(13px, calc(16 * var(--fp-u)))/1.4 var(--f-body, 'MZ Texto'), sans-serif; } .fp-reto p span { display: block; }
+.fp-estrellas { display: flex; align-self: end; gap: calc(8 * var(--fp-u)); } .fp-estrellas i { width: calc(48 * var(--fp-u)); } .fp-estrellas svg { display: block; width: 100%; fill: rgba(8, 2, 24, .35); stroke: rgba(255, 255, 255, .7); stroke-width: 1.4; }
+.fp-estrellas .on { animation: fp-golpe .4s calc(.7s + var(--i) * .16s) cubic-bezier(.2, .7, .2, 1) both; } .fp-estrellas .on svg { fill: var(--oro); stroke: var(--oro); }
+
+/* LOS DATOS: el cartel se aparta y quedan las cifras, sobre su mismo fondo oscurecido. El mismo aire (--aire) entre el resultado, los bloques y los botones, y dentro de cada uno, --junto del
+   título a lo suyo («están un poquito apretados con respecto también al resultado»); y las dos columnas empiezan y acaban a la vez, sin huecos («llenar muy bien los espacios… mismos márgenes y paddings y que
+   cuadre todo bien», el autor, 30 dic 2026) */
+.fp > * { --aire: calc(16 * var(--fp-u) + max(0px, (100cqh - 390 * var(--fp-u)) / 24)); --junto: calc(9 * var(--fp-u)); }
+.fp-datos { grid-area: 1 / 1; position: relative; z-index: 2; min-height: 0; overflow: hidden auto; visibility: hidden; opacity: 0; transition: opacity .25s .08s, visibility 0s .3s; display: grid; grid-template: "c c" auto "f k" auto "f l" auto "a a" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); gap: var(--aire) calc(36 * var(--fp-u));
+  padding: max(env(safe-area-inset-top, 0px), calc(12 * var(--fp-u))) var(--fp-der) 2px var(--fp-izq); }
+/* (en el rey de la pista, las coronas de todos en el sitio de la cancha, y sin tanto a tanto) */
+.fp-datos.rey { grid-template: "c c" auto "f k" minmax(min-content, 1fr) "f l" auto / minmax(0, 1fr) minmax(0, 1fr); } .rey .fp-clasif { align-content: space-between; }
+[data-ve="datos"] .fp-datos { visibility: visible; opacity: 1; transition: opacity .25s .08s; }
+[data-ve="datos"] .fp-fondo::after { opacity: 1; }
+[data-ve="datos"] .fp-sigue .alt { display: none; }   /* (otra partida, en el cartel: en los datos ya están los suyos) */
+[data-ve="datos"] .fp-cartel { visibility: hidden; } [data-ve="datos"] .fp-premios { display: none; }
+[data-ve="datos"] .fp-pie { padding-top: var(--aire); } [data-ve="datos"] .fp-pie::before { opacity: 0; }
+[data-ve="datos"] .fp-fig { opacity: 0; } [data-ve="datos"] .fp-fig.you { transform: translateX(-12%); } [data-ve="datos"] .fp-fig.rival { transform: translateX(12%); }
+.fp-datos > header { grid-area: c; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: calc(16 * var(--fp-u)); font: 400 calc(20 * var(--fp-u))/1 var(--f-display, 'MZ Display'), sans-serif; text-transform: uppercase; }
+.fp-datos > header > b { font-weight: 400; white-space: nowrap; } .fp-datos > header > b > i + i::before { content: ' · '; } .fp-datos > header > b:first-child { text-align: right; }
+.fp-datos > header span { display: flex; gap: calc(20 * var(--fp-u)); font-size: calc(30 * var(--fp-u)); font-variant-numeric: tabular-nums; } .fp-datos > header span b { font-weight: 400; }
+.fp-datos .azul { --t: #8fb2ff; --p: #4f7dff; } .fp-datos .rojo { --t: #ff97a2; --p: #ff5668; }
+.fp-datos > header :is(.azul, .rojo) { color: var(--t); }
+.fp-datos h3 { margin: 0; font: 700 var(--fp-chica)/1.2 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #fff; }
+.fp-filas { grid-area: f; display: grid; gap: calc(5 * var(--fp-u)); align-content: space-between; }
+.fp-fila { position: relative; display: grid; grid-template: minmax(calc(var(--fp-chica) * 1.1 + 3 * var(--fp-u)), auto) auto / minmax(0, 1fr) minmax(0, 1fr); align-items: baseline; gap: calc(5 * var(--fp-u)) calc(6 * var(--fp-u)); }
+.fp-fila > b { font: 400 calc(18 * var(--fp-u))/1 var(--f-display, 'MZ Display'), sans-serif; font-variant-numeric: tabular-nums; color: #b9aede; } .fp-fila > b.mas { color: #fff; } .fp-fila > b small { font: inherit; font-size: max(12px, .65em); } .fp-fila > b:nth-of-type(2) { text-align: right; }
+.fp-fila > span { position: absolute; left: 0; right: 0; top: calc(3 * var(--fp-u)); font: 600 var(--fp-chica)/1.1 var(--f-body, 'MZ Texto'), sans-serif; color: #fff; text-align: center; }
+.fp-fila > i { grid-row: 2; height: max(4px, calc(5 * var(--fp-u))); border-radius: 9px; background: linear-gradient(to left, var(--p) var(--v), rgba(255, 255, 255, .14) 0); }
+.fp-fila > i:last-child { background: linear-gradient(to right, var(--p) var(--v), rgba(255, 255, 255, .14) 0); }
+/* a su lado, la cancha (o, en el rey de la pista, las coronas de todos) y, debajo, de dónde sale lo que te llevas */
+.fp-cancha, .fp-clasif { grid-area: k; display: grid; align-content: start; gap: var(--junto); min-width: 0; } .fp-cancha svg { display: block; width: 100%; height: auto; }
+.fp-lleva { grid-area: l; align-content: start; min-width: 0; }
+.fp-lleva { display: grid; gap: var(--junto); } .fp-lleva p { margin-right: calc(-18 * var(--fp-u)); font: 500 var(--fp-chica)/1.6 var(--f-body, 'MZ Texto'), sans-serif; color: #d9d0f4; text-wrap: balance; } .fp-lleva span { display: inline-block; margin-right: calc(18 * var(--fp-u)); } .fp-lleva b { font-weight: 700; color: #fff; }
+.fp-clasif { gap: var(--junto); } .fp-clasif p { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 3px 8px; font: 600 max(14px, calc(16 * var(--fp-u)))/1.1 var(--f-body, 'MZ Texto'), sans-serif; color: #d9d0f4; } .fp-clasif b { font: 400 calc(20 * var(--fp-u))/1 var(--f-display, 'MZ Display'), sans-serif; color: #fff; }
+.fp-clasif i { grid-column: 1 / -1; height: max(4px, calc(5 * var(--fp-u))); border-radius: 9px; background: linear-gradient(to right, #b18cff var(--v), rgba(255, 255, 255, .14) 0); } .fp-clasif .yo { color: #fff; } .fp-clasif .yo i { background: linear-gradient(to right, #ff4fc8 var(--v), rgba(255, 255, 255, .14) 0); }
+.fp-asi { grid-area: a; display: grid; grid-template: "h p" auto "t t" minmax(0, 1fr) / auto minmax(0, 1fr); align-items: baseline; gap: var(--junto) calc(16 * var(--fp-u)); min-width: 0; min-height: 0; } .fp-asi .fp-tira { grid-area: t; align-self: stretch; } .fp-asi p { font: 500 var(--fp-chica)/1.35 var(--f-body, 'MZ Texto'), sans-serif; color: #d9d0f4; text-wrap: balance; }
+.fp-tira { display: flex; gap: 2px; min-height: 0; background: linear-gradient(rgba(255, 255, 255, .3), rgba(255, 255, 255, .3)) 0 var(--cero) / 100% 1px no-repeat; }
+.fp-tira i { position: relative; flex: 1 1 0; } .fp-tira i::before { content: ''; position: absolute; left: 0; right: 0; height: var(--h); background: var(--p); border-radius: 2px; }
+.fp-tira .a::before { bottom: calc(100% - var(--cero)); } .fp-tira .b::before { top: var(--cero); } .fp-tira .x::before { top: clamp(0%, var(--cero) - 2px, 100% - 4px); height: 4px; background: #fff; }
+
+/* DE PIE: los pelotaris arriba, el marcador debajo y los botones en su columna (de pie o tumbada, la pantalla —fp—, no el cartel de dentro, que en una pantalla baja es más ancho que alto) */
+@container fp (orientation: portrait) {
+  .fp-cartel > * { --fp-d: min(100cqw / 354, 100cqh / 400); } .fp-cartel .fp-cab { --fp-d: min(100cqw / 354, var(--fp-u)); }   /* (el título manda en el ancho; las cifras, en el alto) */
+  /* (los pelotaris, entre el título y las cifras: se funden antes de llegar a ellas (--cifras, lo que ocupan) y, si sobra alto, quedan en medio; las dos parejas, con las mismas medidas. Las cifras van de su color y encima de la camiseta no se leerían. La casilla, con su final puesto: sin él, a lo que va suelto le cuenta la pantalla entera) */
+  .fp-fig, .fp-fig.rival, .fp-fig.dos { --cima: calc(66 * var(--fp-u) + 2 * var(--fp-chica)); --hay: calc(100% - var(--cima) - var(--cifras, min(40cqw, 35.5%))); --alto: min(var(--hay), 96cqw); grid-area: 1 / 1 / 2 / 2; bottom: auto; top: calc(var(--cima) + (var(--hay) - var(--alto)) / 2); width: 50cqw; height: var(--alto); mask-image: linear-gradient(#000 64%, rgba(0, 0, 0, .86) 72%, rgba(0, 0, 0, .5) 83%, rgba(0, 0, 0, .14) 94%, transparent); } .fp-fig img { top: 0; bottom: auto; height: min(104cqw, 128%); }
+  .fp-fig.dos, .fp-fig.rival.dos { --alto: min(var(--hay), 73cqw); } .fp-fig.dos img { height: min(80cqw, 128%); } .fp-fig.dos img + img { top: 1.5cqw; height: min(76cqw, 122%); }
+  .fp-cartel { justify-content: space-between; padding-top: max(env(safe-area-inset-top, 0px), calc(22 * var(--fp-u))); }
+  .fp-pie::before { top: calc(-230 * var(--fp-u)); }
+  .solo .fp-cartel { padding-left: var(--fp-izq); align-items: center; }  .solo .fp-fig { width: 100cqw; --cifras: min(46cqw, 41%); }
+  .fp-reto { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: calc(6 * var(--fp-u)); text-align: center; } .fp-reto > b { grid-row: auto; font-size: calc(116 * var(--fp-d)); } .fp-reto p { line-height: 1.25; }
+  .fp-premios { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fp-nivel { order: 1; grid-column: 1 / -1; } .solo .fp-premios { grid-template-columns: repeat(2, minmax(0, 1fr)); } .solo .fp-nivel { grid-area: 2 / 1 / auto / -1; width: auto; justify-self: stretch; } .solo .fp-tx { grid-area: 1 / 2; } .solo .sin-tx .fp-xp { grid-column: 1 / -1; justify-items: center; }
+  .fp-marca { --hueco: calc(26 * var(--fp-u)); }
+  .fp-datos, .fp-datos.rey { grid-template: "c" auto "f" auto "a" auto "k" auto "l" auto / minmax(0, 1fr); align-content: space-between; gap: calc(16 * var(--fp-u)); padding-bottom: 22px; mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }
+  .fp-datos > header > b > i { display: block; } .fp-datos > header > b > i + i { margin-top: .3em; } .fp-datos > header > b > i + i::before { content: none; }
+  .fp-datos > header > b { white-space: normal; } .fp-datos.rey { grid-template: "c" auto "f" minmax(min-content, 3fr) "k" minmax(min-content, 2fr) "l" auto / minmax(0, 1fr); } .fp-asi { min-height: auto; grid-template: "h" auto "p" auto "t" auto / minmax(0, 1fr); } .fp-filas { gap: calc(6 * var(--fp-u)); } .fp-tira { height: calc(46 * var(--fp-u)); }
+}
+/* tumbado y alargado —el móvil, el portátil con la barra del navegador—: cuatro cifras, lo que mide la cancha de alto, y debajo el tanto a tanto al lado de lo que te llevas; con «Textos grandes» y en los más bajos, tres */
+@container fp (min-aspect-ratio: 19 / 10) {
+  .fp-datos:not(.rey) { grid-template: "c c" auto "f k" auto "a l" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); } .fp-asi { grid-template: "h" auto "p" auto "t" minmax(0, 1fr) / minmax(0, 1fr); row-gap: max(6px, var(--junto) - 2 * var(--fp-u)); }
+  .fp-datos:not(.rey) .fp-fila:nth-child(n + 5), .textos-grandes .fp-fila:nth-child(n + 4), .rey .fp-lleva p + p { display: none; } .rey .fp-clasif { gap: calc(4 * var(--fp-u)); }
+  .textos-grandes .fp-lleva { display: block; } .textos-grandes .fp-lleva h3 { margin-bottom: 7px; } .textos-grandes .fp-lleva p { display: inline; margin: 0; line-height: 1.45; } .textos-grandes .fp-lleva span { margin-right: calc(14 * var(--fp-u)); }
+}
+/* (con «Textos grandes», ese mismo reparto también en el ordenador) */
+@container fp (min-aspect-ratio: 3 / 2) and (max-aspect-ratio: 19 / 10) {
+  .textos-grandes .fp-datos:not(.rey) { grid-template: "c c" auto "f k" auto "a l" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); } .textos-grandes .fp-asi { grid-template: "h" auto "p" auto "t" minmax(0, 1fr) / minmax(0, 1fr); } .textos-grandes .fp-fila:nth-child(n + 5) { display: none; }
+}
+@container fp (orientation: landscape) and (max-height: 345px) { .fp > * { --junto: calc(4 * var(--fp-u)); } .fp-datos { --aire: calc(11 * var(--fp-u)); } [data-ve="datos"] .fp-pie { --aire: calc(11 * var(--fp-u)); } .fp-lleva p { line-height: 1.35; } .fp-lleva { gap: max(6px, var(--junto)); } .fp-fila:nth-child(n + 4) { display: none; } .fp-clasif { gap: 3px; } .textos-grandes .fp-lleva p + p { display: none; } }

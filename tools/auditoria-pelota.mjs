@@ -42,7 +42,7 @@ for (const sz of sizes.split(',')) {
     if (!(await M())) throw new Error('sin partido');
     await mide('presentacion', '.pel-panel');
     // (lo que ha de caber: la ventana sin desplazar y las cartas enteras dentro de ella)
-    const caben = await p.evaluate(() => { const c = document.querySelector('.pel-card'), r = c.getBoundingClientRect(); return { ventana: [r.width, r.height].map(Math.round), desplaza: c.scrollHeight - c.clientHeight, cartas: [...c.querySelectorAll('.gx-card')].map(e => Math.round(e.getBoundingClientRect().width)) }; });
+    const caben = await p.evaluate(() => { const c = document.querySelector('.pel-panel .fp'), r = c.getBoundingClientRect(); return { ventana: [r.width, r.height].map(Math.round), desplaza: c.scrollHeight - c.clientHeight, cartas: [...c.querySelectorAll('.gx-card')].map(e => Math.round(e.getBoundingClientRect().width)) }; });
     console.log(`   cabe: ventana ${caben.ventana.join('x')} · desplaza ${caben.desplaza} px · cartas de ${caben.cartas.join(', ')} px`);
     if (want('parejas')) { await p.evaluate(() => window.__game.pelotaMatch.chooseMode('delantero')); await p.waitForTimeout(7000); await mide('parejas', '.pel-panel'); await p.evaluate(() => window.__game.pelotaMatch.chooseMode('mano')); await p.waitForTimeout(1500); }
     await p.evaluate(() => document.querySelector('[data-pel-more]')?.click()); await mide('opciones', '.pel-panel');

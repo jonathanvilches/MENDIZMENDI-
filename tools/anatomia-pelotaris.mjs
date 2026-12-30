@@ -14,7 +14,7 @@ await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 const LIM = { ...ANATOMIA };
 if (process.env.SIN_LIMITES) Object.assign(ANATOMIA, { humeroDentro: 1e9, humeroFuera: 1e9, codoMax: 179.9, pronaMax: 1e9, supinaMax: 1e9, muneca: 1e9 });
-const files = process.argv.slice(2).length ? process.argv.slice(2) : ['pelotari_nuevo', 'pelotari_nueva', 'pelotari_nueva2', 'pelotari_nueva3'].map(n => `src/assets/meshy/${n}.glb`);
+const files = process.argv.slice(2).length ? process.argv.slice(2) : ['pelotari_nuevo', 'pelotari_nuevo_chica1', 'pelotari_nuevo_chica2', 'pelotari_nuevo_chica3'].map(n => `src/assets/meshy/${n}.glb`);
 const G = 180 / Math.PI;
 
 async function esqueleto(f) {

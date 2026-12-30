@@ -71,22 +71,20 @@ for (const C of CASOS) {
       }
       if (!fin) { M(`no se llega al resumen (${JSON.stringify(await est()).slice(0, 220)})`); await foto('no-resumen'); }
       else { await p.waitForTimeout(800); await foto('1-resumen');
-        // (LAS PESTAÑAS DEL FINAL —24 dic 2026; el autor: «esa página de los datos del final de partido tiene que estar un poco mejor estructurada»—: en el
-        // móvil tumbado cabe entero sin desplazar; cada pestaña se abre, queda marcada y es la única a la vista; y los botones de abajo no se mueven)
-        { const pes = await p.evaluate(async () => { const out = [], card = document.querySelector('.pel-card:has(.rsf)'); if (!card) return ['el final del partido no trae pestañas'];
-            const bts = card.querySelector('.rsm-bts'), y0 = bts.getBoundingClientRect().top, a = () => new Promise(r => setTimeout(r, 150));
-            if (card.scrollHeight > card.clientHeight + 2) out.push(`no cabe sin desplazar: ${card.scrollHeight} px en ${card.clientHeight}`);
-            const B = [...card.querySelectorAll('[data-rsf]')]; if (B.length < 3) out.push(`solo ${B.length} pestañas`);
-            for (const b of B) { b.click(); await a(); const pan = card.querySelector(`[data-rsf-p="${b.dataset.rsf}"]`), ve = !!pan && getComputedStyle(pan).visibility === 'visible' && pan.getBoundingClientRect().height > 20;
-              if (!ve) out.push(`la pestaña «${b.dataset.rsf}» no se ve`); if (b.getAttribute('aria-selected') !== 'true') out.push(`la pestaña «${b.dataset.rsf}» no queda marcada`);
-              if ([...card.querySelectorAll('[data-rsf-p]')].filter(x => getComputedStyle(x).visibility === 'visible').length !== 1) out.push(`con «${b.dataset.rsf}», más de una pestaña a la vista`);
-              if (Math.abs(bts.getBoundingClientRect().top - y0) > 1) out.push(`al abrir «${b.dataset.rsf}» los botones se mueven`);
-              if (card.scrollHeight > card.clientHeight + 2) out.push(`con «${b.dataset.rsf}» no cabe sin desplazar`); }
-            B[0]?.click(); await a(); return out; });
-          if (pes.length) M('las pestañas del final: ' + pes.slice(0, 4).join(' · ')); }
+        // (EL CARTEL Y LOS DATOS —30 dic 2026; el autor: «No me gusta absolutamente nada la página final del resumen del partido»—: primero el cartel, con lo mejor, las
+        // fichas y compartir guardados; «Datos» los enseña y vuelve al cartel. Siempre entero, sin desplazar en el móvil tumbado, y el botón que manda no se mueve. Cómo se ve
+        // en cada pantalla lo mira tools/prueba-cartel.mjs)
+        { const vis = await p.evaluate(async () => { const out = [], card = document.querySelector('.pel-panel .fp'); if (!card) return ['el final del partido no trae su página'];
+            const q = (s) => card.querySelector(s), ve = (e) => !!e && e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }), sigue = q('[data-pel-cont]'), a = async () => { await new Promise(r => setTimeout(r, 300)); for (const x of card.getAnimations({ subtree: true })) { try { if (isFinite(x.effect.getComputedTiming().endTime)) x.finish(); } catch { /* sin fin */ } } };
+            await a(); const y0 = sigue.getBoundingClientRect().top;   // (con todo ya en su sitio: lo que te llevas y los botones entran los últimos, y con la máquina cargada se medían a medio entrar)
+            const mira = (n, si, no) => { for (const s of si) if (!ve(q(s))) out.push(`en ${n} no se ve ${s}`); for (const s of no) if (ve(q(s))) out.push(`en ${n} se ve ${s}`); const ab = card.getBoundingClientRect().bottom + 1, F = [...card.querySelectorAll('button, h2, p, b, small')].filter(e => ve(e) && e.getBoundingClientRect().bottom > ab), D = q('.fp-datos'); if (F.length || (ve(D) && D.scrollHeight > D.clientHeight + 2)) out.push(`${n} no cabe sin desplazar${F.length ? `: ${F[0].textContent.trim().slice(0, 30)}` : ''}`); if (Math.abs(sigue.getBoundingClientRect().top - y0) > 1) out.push(`en ${n}, el botón que manda se mueve`); };
+            mira('el cartel', ['.fp-cartel h2', '.fp-fig img', '.fp-premios'], ['.fp-datos', '[data-pel-fichas]']); const b = q('[data-fp-ve]'); if (!b) return ['el final no tiene «Datos»'];
+            b.click(); await a(); mira('los datos', ['.fp-datos', '.fp-fila', '[data-pel-fichas]'], ['.fp-cartel h2', '.fp-premios']); if (b.getAttribute('aria-pressed') !== 'true') out.push('«Datos» no queda marcado');
+            b.click(); await a(); mira('el cartel, de vuelta', ['.fp-cartel h2'], ['.fp-datos']); b.click(); await a(); return out; });
+          if (vis.length) M('la página del final: ' + vis.slice(0, 4).join(' · ')); await foto('1-datos'); }
         // (LA FICHA ENCIMA DEL FINAL —28 dic 2026, la auditoría—: Escape, que es también el «atrás» del móvil, cierra la ficha y nada más; cerraba también el final y te llevaba al menú)
         if (await p.evaluate(() => { const b = document.querySelector('[data-pel-fichas]'); b?.click(); return !!b; })) { await p.waitForTimeout(700); if (!(await p.evaluate(() => !!document.querySelector('.pfx')))) M('las fichas de los pelotaris no se abren desde el final'); else { await p.keyboard.press('Escape'); await p.waitForTimeout(900);
-          const q = await p.evaluate(() => ({ ficha: !!document.querySelector('.pfx'), final: !!document.querySelector('.pel-card [data-pel-cont]') })); if (q.ficha || !q.final) M(`con la ficha de un pelotari encima del final, Escape ${q.ficha ? 'no la cierra' : 'cierra también el final'}`); if (!q.final) { await foto('ficha-cierra-final'); throw new Error('sin el final no se puede seguir'); } } }
+          const q = await p.evaluate(() => ({ ficha: !!document.querySelector('.pfx'), final: !!document.querySelector('.pel-panel [data-pel-cont]') })); if (q.ficha || !q.final) M(`con la ficha de un pelotari encima del final, Escape ${q.ficha ? 'no la cierra' : 'cierra también el final'}`); if (!q.final) { await foto('ficha-cierra-final'); throw new Error('sin el final no se puede seguir'); } } }
         // (CADA PARTIDO CUENTA UNA VEZ —29 dic 2026—: al volver de «Las mejores jugadas» se abre otra vez el resultado, y sumaba de nuevo la experiencia, los txanponak y el partido)
         { const cuenta = () => p.evaluate(() => { const k = Object.keys(localStorage).find(x => /^herri(pilota|zherri)-perfil-v1$/.test(x) && /"pelotari"/.test(localStorage.getItem(x))), P = JSON.parse(localStorage.getItem(k) || '{}'); return JSON.stringify([P.coins, P.pelotari?.xp, P.pelotari?.partidos, P.pelotari?.hist?.length]); });
           const antes = await cuenta(), boton = await p.evaluate(() => { const b = document.querySelector('[data-pel-hl]'), Ma = window.__game.pelotaMatch; if (b) b.click(); else { Ma.hud.closePanel(); Ma.endPanel(Ma.finE); } return !!b; });
@@ -94,22 +92,21 @@ for (const C of CASOS) {
           for (let i = 0; i < 120 && !(await est()).resumen; i++) { await corre(1); await p.waitForTimeout(60); }
           const tras = await cuenta(); console.log(`  una vez: ${antes} → ${tras} (${boton ? 'con las mejores jugadas' : 'abriendo otra vez el resultado'})`);
           if (!(await est()).resumen) { M('de las mejores jugadas no se vuelve al resultado'); await foto('jugadas'); } else if (antes !== tras || !/\d/.test(antes)) M(`al volver al resultado, el partido se apunta otra vez: ${antes} → ${tras}`); }
-        // (EL TEXTO, CON AIRE: en los bloques del resumen, ningún texto a menos de 16 px de los lados ni de 12 de arriba o de abajo; en botones, casillas y tarjeta, de 8; ni del aro de foco que el navegador le pone a
+        // (EL TEXTO, CON AIRE: ningún texto del resumen a menos de 16 px de los lados de la pantalla, ni a menos de 8 del borde de su botón; ni del aro de foco que el navegador le pone a
         // la tarjeta con el teclado. El autor, 23 dic 2026, con una captura del ordenador: «La información y el texto está muy pegada a la línea que engloba
         // el bloque. Estas cosas son errores que no pueden ocurrir». En el ordenador: 1280×720)
-        { const tam = p.viewportSize(); await p.setViewportSize({ width: 1280, height: 720 }); await p.waitForTimeout(1500) /* (al cambiar de tamaño las cifras vuelven a entrar subiendo: se mide cuando ya están quietas) */; await p.evaluate(() => document.querySelector('.pel-card')?.focus?.());
-          const pegado = await p.evaluate(() => { const out = [], card = document.querySelector('.pel-card:has(.rsm)'); if (!card) return ['no hay resumen'];
+        { const tam = p.viewportSize(); await p.setViewportSize({ width: 1280, height: 720 }); await p.waitForTimeout(1500) /* (al cambiar de tamaño las cifras vuelven a entrar subiendo: se mide cuando ya están quietas) */; await p.evaluate(() => document.querySelector('.pel-panel .fp')?.focus?.());
+          const pegado = await p.evaluate(() => { const out = [], card = document.querySelector('.pel-panel .fp'); if (!card) return ['no hay resumen'];
             // (las entradas que aún estén a medias se llevan a su final: se mide el resumen quieto, vaya como vaya de rápida la máquina)
             for (const a of card.getAnimations({ subtree: true })) { try { if (isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch { /* sin fin: las luces que giran */ } }
             const cs0 = getComputedStyle(card); if (cs0.outlineStyle !== 'none' && parseFloat(cs0.outlineWidth) > 0 && document.activeElement === card) out.push('la tarjeta lleva aro de foco');
-            const cajas = [card, ...card.querySelectorAll('.rsm-b, .rsm-chips button, .pel-go, .rsm-datos > span')];
+            const cajas = [card, ...card.querySelectorAll('button')].filter(e => e.checkVisibility({ checkVisibilityCSS: true }));
             for (const caja of cajas) { const R = caja.getBoundingClientRect(); if (R.width < 4) continue; const w = document.createTreeWalker(caja, NodeFilter.SHOW_TEXT); let n, min = 99, cual = '', minV = 99, cualV = '';
-              while ((n = w.nextNode())) { if (!n.textContent.trim() || (caja === card && n.parentElement.closest('.rsm-b, button'))) continue; const rg = document.createRange(); rg.selectNodeContents(n);
+              while ((n = w.nextNode())) { if (!n.textContent.trim() || (caja === card && n.parentElement.closest('button')) || !n.parentElement.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue; const rg = document.createRange(); rg.selectNodeContents(n);
                 for (const r of rg.getClientRects()) { if (r.width < 2) continue; const d = Math.min(r.left - R.left, R.right - r.right); if (d < min) { min = d; cual = n.textContent.trim().slice(0, 22); } }
                 // (de arriba abajo, con la caja de su etiqueta: la del texto suelto lleva el aire de la letra y engaña)
                 const pe = n.parentElement; if (pe !== caja) { const pr = pe.getBoundingClientRect(), dv = Math.min(pr.top - R.top, R.bottom - pr.bottom); if (pr.height > 2 && dv < minV) { minV = dv; cualV = n.textContent.trim().slice(0, 22); } } }
-              // (los bloques grandes, con 16 px a los lados y 12 arriba y abajo; botones y casillas, con 8)
-              const bloque = caja.matches('.rsm-b'), H = bloque ? 16 : 8, V = bloque ? 12 : 8;
+              const H = caja === card ? 16 : 8, V = 8;
               if (min < H) out.push(`${String(caja.className).slice(0, 24) || caja.tagName}: «${cual}» a ${Math.round(min)} px del lado`);
               if (caja !== card && minV < V) out.push(`${String(caja.className).slice(0, 24) || caja.tagName}: «${cualV}» a ${Math.round(minV)} px de arriba o de abajo`); }
             return out; });

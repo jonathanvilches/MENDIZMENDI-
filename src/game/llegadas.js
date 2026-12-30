@@ -9,6 +9,7 @@
 // (El vídeo de entrada de los campeonatos, el de los dos pelotaris chocando el puño, se quitó: el autor, 21 nov 2026.)
 
 import { introDron } from './introDron.js';
+import { quitaCarga } from '../pelota/comienzo.js';
 import { isEU } from '../i18n.js';
 
 // (window.__introDron: en las pruebas automáticas, con velo y con la intro del frontón, para verla)
@@ -19,7 +20,7 @@ const sinVelo = () => !window.__introDron && (!!window.__autoWin || !!navigator.
 export async function llegaFronton(G, v, m) {
   const veil = sinVelo() ? null : document.querySelector('.sport-bg.on');
   // (el «Preparando el frontón…» sigue hasta que el velo se va de verdad, fuera(): townDeportes.js preparando)
-  const sinPrep = () => document.querySelector('.sport-bg')?.classList.remove('prep'), fuera = () => { veil?.classList.remove('tapa'); sinPrep(); };
+  const fuera = () => { veil?.classList.remove('tapa'); quitaCarga(); };
   veil?.classList.add('tapa'); G.sportBackdrop?.(false);
   if (!veil || G.disposed) { fuera(); return; }
   // EL VELO SE QUITA CON EL PARTIDO YA DIBUJADO (30 nov 2026; el autor, en Herri Pilota: «antes de un partido me ha salido una

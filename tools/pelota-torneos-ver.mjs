@@ -25,7 +25,7 @@ await p.screenshot({ path: `${out}/${lang}-torneo-parejas-fichas.png` });
 await click('[data-a="play"]');
 await p.waitForFunction(() => window.__game.pelotaMatch?.pairs && !window.__game.pelotaMatch.loadingMates && document.querySelector('.pel-panel .pel-rv2'), null, { timeout: 300000 });
 await p.waitForTimeout(800);
-const intro = await p.evaluate(() => ({ botones: [...document.querySelectorAll('[data-pel-mod]')].map(b => b.innerText), card: (() => { const c = document.querySelector('.pel-card'); return { alto: c.scrollHeight, visible: c.clientHeight }; })() }));
+const intro = await p.evaluate(() => ({ botones: [...document.querySelectorAll('[data-pel-mod]')].map(b => b.innerText), card: (() => { const c = document.querySelector('.pel-panel .fp'); return { alto: c.scrollHeight, visible: c.clientHeight }; })() }));
 await p.screenshot({ path: `${out}/${lang}-partido-parejas.png` });
 await click('.pel-panel [data-pel-go]');
 const juego = await p.evaluate(() => { const m = window.__game.pelotaMatch, g = m.game; g.autoplay = true; for (let k = 0; k < 240; k++) m.update(1 / 30); return { pairs: g.pairs, fase: g.phase, marcador: [...document.querySelectorAll('.pel-side span')].map(e => e.textContent) }; });

@@ -323,7 +323,7 @@ export const TEXT = {
     tipRivalServe45: 'Saca el rival: espera en el 5.',
     tipWait: 'Buen golpe. Vuelve al centro.',
     energyTitle: 'Energía', tiredYou: 'Estás cansado: corres menos y fallarás más. Pelotea normal, sin cortadas, para recuperar.',
-    final: { titulo: ['Gran', 'final'], toca: 'Toca para empezar' },   // (la entrada de la final: granFinal.js)
+    final: { titulo: ['Gran', 'final'] },   // (la entrada de la final: granFinal.js)
     // (la ventana de pausa, src/ui/pausa.js: el título, y de cada fila lo que hace)
     pausa: { titulo: 'Partido en pausa', descanso: 'Descanso', cerrar: 'Seguir jugando', seguir: ['Continuar', 'Sigue donde lo has dejado.'], descAhora: 'Vuelve al partido antes de que acabe el descanso.', descPedido: 'Llegará cuando ganes un tanto. Tócalo para retirarlo.', camara: 'Toca para cambiar cómo se ve el partido.', vista: 'Juega viendo por los ojos de tu pelotari.', fichas: 'Las cualidades, la mano y el golpe estrella de los dos.', guia: ['Cómo se golpea', 'Todos los golpes, en dibujos.'], salir: 'Dejarás el partido sin acabar.' },
     desc: { btn: 'Descanso', pedido: 'Pedido', seguir: 'Seguir', espera: 'Con tu próximo tanto', retirado: 'Quitado', tuyo: 'Descanso', suyo: (n) => `${n} pide descanso`, sub: 'Unos segundos para recuperar fuerzas.', quedan: (n) => n === 1 ? 'Te queda 1 descanso.' : n ? `Te quedan ${n} descansos.` : 'No te quedan descansos.',
@@ -364,7 +364,7 @@ export const TEXT = {
     // Cuatro y Medio
     toss: { title: 'Sorteo del saque', throw: '¡Lanza la chapa!', azul: 'Azul', rojo: 'Colorado', serves: (n) => `Saca ${n}`,
       why: 'Viste de colorado quien debutó antes', seasons: (n) => (n ? `${n} ${n === 1 ? 'temporada' : 'temporadas'}` : 'Debutante'), auto: 'La chapa decide quién saca primero' },
-    replay: { label: 'Repetición', slow: 'Cámara lenta', skip: 'Toca para seguir', desde: (n) => `Desde ${n}`, hl: 'Lo mejor', hlN: (n) => `Nº ${n}`, hlVer: 'Ver lo mejor' },
+    replay: { label: 'Repetición', slow: 'Cámara lenta', desde: (n) => `Desde ${n}`, hl: 'Lo mejor', hlN: (n) => `Nº ${n}`, hlVer: 'Lo mejor' },
     xp: { level: (n) => `Nivel ${n}`, gained: (x) => `+${x} de experiencia`, up: (n) => `¡Subes al nivel ${n}!`, q: { fuerza: 'Potencia', velocidad: 'Velocidad', agilidad: 'Manos', precision: 'Precisión' } },
     repe: ['Repeticiones', 'Los tantos muy buenos se repiten desde otro plano, a cámara lenta al final.'],
     cuatro: { name: 'Cuatro y Medio', rule: 'Cuatro y Medio: la pelota no puede botar más allá de la raya del 4 y medio, la del suelo entre el 4 y el 5. El saque bota entre la raya del 3 y la del 5.' },
@@ -382,7 +382,7 @@ export const TEXT = {
     racha: { seguidos: (n) => `${n} tantos seguidos`, iguala: '¡Iguala el partido!', remonta: '¡Remontada!', marcador: (n) => `${n} seguidos` },
     serveYou: 'Sacas tú', serveRival: (n) => `Saca ${n}`,
     streak: (n, g) => `${n} de ${g} seguidas`,
-    ganaN: (n) => `¡Gana ${n}!`,   // (el final, con el nombre de tu pelotari: el autor no quiere que se le llame «tú»)
+    ganaN: (n) => `¡Gana ${n}!`, gananN: (n) => `¡Ganan ${n}!`,   // (el final, con el nombre de tu pelotari: el autor no quiere que se le llame «tú»)
     win: '¡Has ganado!', lose: '¡Casi! Otra vez será', rallyWin: '¡Lo has conseguido!',
     reto: { titulo: 'Retos', name: { peloteo: 'Peloteo', diana: 'Diana', dejada: 'Dejadas' },
       como: { peloteo: 'Devuelve seguidas todas las que puedas. Tienes 3 vidas.', diana: 'Da en el aro amarillo del frontis. Tienes 10 pelotas.', dejada: 'Que bote antes de la raya del 2. Tienes 10 pelotas.' },
@@ -390,16 +390,10 @@ export const TEXT = {
       ko: { diana: ['Fuera del aro', ''], dejada: ['Muy larga', 'Tiene que botar antes de la raya del 2.'] },
       vida: ['Se acabó la racha', (v) => v ? `Te ${v === 1 ? 'queda 1 vida' : `quedan ${v} vidas`}.` : 'No te quedan vidas.'],
       win: '¡Reto superado!', lose: 'Reto sin superar', mejor: (n) => `Tu mejor marca: ${n}`, estrellas: (n) => `${n} de 3 estrellas`, otra: 'Otro intento', cont: 'Volver a los retos',
-      metas: 'Para las estrellas', unidad: { peloteo: 'seguidas', diana: 'dianas', dejada: 'dejadas' }, lado: { peloteo: 'Vidas', otro: 'Pelota' } },
+      unidad: { peloteo: 'seguidas', diana: 'dianas', dejada: 'dejadas' }, lado: { peloteo: 'Vidas', otro: 'Pelota' } },
     result: (a, b) => `${a} – ${b}`,
-    // el resumen del partido, en la pantalla del final
-    est: { title: 'Estadísticas', pelotazos: 'Pelotazos', hechos: 'Tantos hechos', fallos: 'Fallos', saque: 'De saque', dejada: 'De dejada', aire: 'De aire', volea: 'De volea', rebote: 'De rebote',
-      largo: (n) => `El tanto más largo: ${n} ${n === 1 ? 'pelotazo' : 'pelotazos'}`, media: (m) => `Media: ${m} por tanto`, vacio: (n) => `Golpes en vacío: ${n}`,
-      // (el momento clave y el mapa de golpes: match.js, claveDe y mapaBloque)
-      clave: 'Momento clave', mapa: 'Dónde golpeó cada uno', frontis: 'Frontis', rebote2: 'Rebote',
-      // (los rótulos cortos de las barras y de los aros del final: match.js, estBloque y aros)
-      bar: { hechos: 'Tantos hechos', fallos: 'Fallos', saque: 'Saque', dejada: 'Dejada', aire: 'Al aire', volea: 'Volea', rebote: 'Rebote', pelotazos: 'Pelotazos' },
-      aros: Object.assign(['Tantos tuyos', 'Acierto', 'Más largo'], { tantosDe: (n) => `Tantos de ${n}` }),
+    // los datos del partido, en el cartel del final (match.js, datosFin y claveDe)
+    est: { bar: { acierto: 'Pelotazos buenos', hechos: 'Tantos hechos', fallos: 'Fallos', saque: 'Saque', dejada: 'Dejada', aire: 'Al aire', volea: 'Volea', rebote: 'Rebote' },
       remate: { dejada: 'de dejada', cortada: 'de cortada', dosparedes: 'a dos paredes', volea: 'de volea', gancho: 'de gancho' },
       // (de: 'golpe', 'saque' o 'fallo'; otro, el que falla)
       desempate: (q, n, h, de, remate, otro) => de === 'fallo' ? `Con ${n}-${n}, un fallo de ${otro} dejó por delante a ${q}, que ya no soltó el partido.`
@@ -456,7 +450,7 @@ export const TEXT = {
     tipRivalServe45: 'Aurkariak ateratzen du: itxaron 5ean.',
     tipWait: 'Kolpe ona. Itzuli erdira.',
     energyTitle: 'Energia', tiredYou: 'Nekatuta zaude: gutxiago korrika egingo duzu eta gehiago huts egingo duzu. Jokatu arrunt, cortadarik gabe, berreskuratzeko.',
-    final: { titulo: ['Final', 'handia'], toca: 'Ukitu hasteko' },
+    final: { titulo: ['Final', 'handia'] },
     pausa: { titulo: 'Partida geldituta', descanso: 'Atsedenaldia', cerrar: 'Jolasten jarraitu', seguir: ['Jarraitu', 'Utzi duzun tokitik jarraitu.'], descAhora: 'Itzuli partidara atsedenaldia amaitu baino lehen.', descPedido: 'Tanto bat irabazten duzunean izango duzu. Ukitu kentzeko.', camara: 'Ukitu partida nola ikusten den aldatzeko.', vista: 'Jokatu zure pilotariaren begietatik.', fichas: 'Bien ezaugarriak, eskua eta kolpe izarra.', guia: ['Nola jo pilota', 'Kolpe guztiak, marrazkietan.'], salir: 'Partida amaitu gabe utziko duzu.' },
     desc: { btn: 'Atsedena', pedido: 'Eskatuta', seguir: 'Jarraitu', espera: 'Zure hurrengo tantoan', retirado: 'Kenduta', tuyo: 'Atsedenaldia', suyo: (n) => `${n}: atsedenaldia`, sub: 'Segundo batzuk indarrak berreskuratzeko.', quedan: (n) => n ? `${n} atsedenaldi geratzen zaizkizu.` : 'Ez zaizu atsedenaldirik geratzen.',
       rival: (n) => `${n} atsedenaldi`, cansado: (n) => `Nekatuta zaude: eskatu atsedenaldi bat (${n} geratzen zaizkizu) edo jokatu arrunt berreskuratzeko.` },
@@ -493,7 +487,7 @@ export const TEXT = {
     pointYou: 'Tantoa zuretzat', pointRival: (n) => `Tantoa ${n}rentzat`,
     toss: { title: 'Sakearen zozketa', throw: 'Bota txapa!', azul: 'Urdina', rojo: 'Gorria', serves: (n) => `Sakea: ${n}`,
       why: 'Lehenago debutatu zuenak gorriz janzten du', seasons: (n) => (n ? `${n} denboraldi` : 'Debutantea'), auto: 'Txapak erabakitzen du nork ateratzen duen lehenik' },
-    replay: { label: 'Errepikapena', slow: 'Kamera geldoa', skip: 'Ukitu jarraitzeko', desde: (n) => `Ikuspegia: ${n}`, hl: 'Une onenak', hlN: (n) => `${n}.a`, hlVer: 'Ikusi une onenak' },
+    replay: { label: 'Errepikapena', slow: 'Kamera geldoa', desde: (n) => `Ikuspegia: ${n}`, hl: 'Une onenak', hlN: (n) => `${n}.a`, hlVer: 'Une onenak' },
     xp: { level: (n) => `${n}. maila`, gained: (x) => `+${x} esperientzia`, up: (n) => `${n}. mailara igo zara!`, q: { fuerza: 'Indarra', velocidad: 'Abiadura', agilidad: 'Eskuak', precision: 'Zehaztasuna' } },
     repe: ['Errepikapenak', 'Tanto onenak beste plano batetik errepikatzen dira, amaieran geldoan.'],
     cuatro: { name: 'Lau t\'erdi', rule: 'Lau t\'erdi: pilotak ezin du lau eta erdiko marratik haratago bote egin (lurreko marra da, 4 eta 5 artean). Sakeak 3ko eta 5eko marren artean egiten du bote.' },
@@ -508,7 +502,7 @@ export const TEXT = {
     racha: { seguidos: (n) => `${n} tanto jarraian`, iguala: 'Partida berdindu du!', remonta: 'Buelta eman dio!', marcador: (n) => `${n} jarraian` },
     serveYou: 'Zuk ateratzen duzu', serveRival: (n) => `${n}k ateratzen du`,
     streak: (n, g) => `${n}/${g} jarraian`,
-    ganaN: (n) => `${n} irabazle!`,
+    ganaN: (n) => `${n} irabazle!`, gananN: (n) => `${n} irabazle!`,
     win: 'Irabazi duzu!', lose: 'Ia-ia! Hurrengoan', rallyWin: 'Lortu duzu!',
     reto: { titulo: 'Erronkak', name: { peloteo: 'Pilotakada', diana: 'Itua', dejada: 'Dejadak' },
       como: { peloteo: 'Itzuli jarraian ahal dituzun guztiak. 3 bizitza dituzu.', diana: 'Jo frontiseko uztai horia. 10 pilota dituzu.', dejada: 'Bote egin dezala 2ko marra baino lehen. 10 pilota dituzu.' },
@@ -516,13 +510,9 @@ export const TEXT = {
       ko: { diana: ['Uztaitik kanpo', ''], dejada: ['Luzeegia', '2ko marra baino lehen egin behar du bote.'] },
       vida: ['Segida amaitu da', (v) => v ? `${v} bizitza geratzen zaizkizu.` : 'Ez zaizu bizitzarik geratzen.'],
       win: 'Erronka gainditua!', lose: 'Erronka ez da gainditu', mejor: (n) => `Zure markarik onena: ${n}`, estrellas: (n) => `3tik ${n} izar`, otra: 'Beste saiakera bat', cont: 'Erronketara itzuli',
-      metas: 'Izarrak lortzeko', unidad: { peloteo: 'jarraian', diana: 'itu', dejada: 'dejada' }, lado: { peloteo: 'Bizitzak', otro: 'Pilota' } },
+      unidad: { peloteo: 'jarraian', diana: 'itu', dejada: 'dejada' }, lado: { peloteo: 'Bizitzak', otro: 'Pilota' } },
     result: (a, b) => `${a} – ${b}`,
-    est: { title: 'Estatistikak', pelotazos: 'Pilotakadak', hechos: 'Egindako tantoak', fallos: 'Hutsak', saque: 'Sakez', dejada: 'Dejadaz', aire: 'Airez', volea: 'Boleaz', rebote: 'Errebotez',
-      largo: (n) => `Tantorik luzeena: ${n} pilotakada`, media: (m) => `Batez beste: ${m} tantoko`, vacio: (n) => `Hutsean jotakoak: ${n}`,
-      clave: 'Une erabakigarria', mapa: 'Non jo zuen bakoitzak', frontis: 'Frontisa', rebote2: 'Errebotea',
-      bar: { hechos: 'Egindako tantoak', fallos: 'Hutsak', saque: 'Sakea', dejada: 'Dejada', aire: 'Airean', volea: 'Bolea', rebote: 'Errebotea', pelotazos: 'Pilotakadak' },
-      aros: Object.assign(['Zure tantoak', 'Zehaztasuna', 'Luzeena'], { tantosDe: (n) => `${n}ren tantoak` }),
+    est: { bar: { acierto: 'Pilotakada onak', hechos: 'Egindako tantoak', fallos: 'Hutsak', saque: 'Sakea', dejada: 'Dejada', aire: 'Airean', volea: 'Bolea', rebote: 'Errebotea' },
       remate: { dejada: 'utziz amaitua', cortada: 'cortadaz amaitua', dosparedes: 'bi paretara amaitua', volea: 'boleaz amaitua', gancho: 'ganchoz amaitua' },
       desempate: (q, n, h, de, remate, otro) => de === 'fallo' ? `${n}-${n} zihoazela, tanto erabakigarria ${q}rentzat izan zen, huts baten ondoren. Hortik aurrera ez zuen partida askatu.`
         : de === 'saque' ? `${n}-${n} zihoazela, tanto erabakigarria ${q}rentzat izan zen, sake zuzen batez. Hortik aurrera ez zuen partida askatu.`
@@ -531,11 +521,3 @@ export const TEXT = {
       masLargo: (q, h, a, b) => `Tantorik luzeena: ${h} pilotakada (${a}-${b}). Irabazlea: ${q}.` },
   },
 };
-/** (pelota/hud.js y game/townDeportes.js) La ronda de un campeonato, si es de las importantes (cuartos, semifinal o final), escrita para el rótulo grande; si no, '' */
-export function rondaGrande(r, eu = false) {
-  const t = String(r || '').trim();
-  if (/^(la\s+)?final$|^finala$/i.test(t)) return eu ? 'Finala' : 'Final';
-  if (/semifinal|finalerdi/i.test(t)) return eu ? 'Finalerdia' : 'Semifinal';
-  if (/cuartos|laurden/i.test(t)) return eu ? 'Final-laurdenak' : 'Cuartos de final';
-  return '';
-}

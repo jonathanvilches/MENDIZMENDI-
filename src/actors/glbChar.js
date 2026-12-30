@@ -110,7 +110,7 @@ function texPie() {
   const r = g.createRadialGradient(32, 32, 1, 32, 32, 31); r.addColorStop(0, 'rgba(0,0,0,0.95)'); r.addColorStop(0.5, 'rgba(0,0,0,0.82)'); r.addColorStop(0.72, 'rgba(0,0,0,0.45)'); r.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = r; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }   // (para medir desde las herramientas cuánto ocupa lo guardado: tools/_tmp-ver)
-let loader = null;
+let loader = null, soloCuerpo = null;
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _GV = new THREE.Vector3();
 const _qBoca = new THREE.Quaternion(), _ejeBoca = new THREE.Vector3(1, 0, 0);   // (la mandíbula del pelotari base abre girando sobre su X)
 // (los huesos que vigila _sinTirones: el tronco, la cabeza, los brazos y las piernas —no los dedos, que mueve dedos.js, ni los
@@ -214,7 +214,7 @@ const MESHY_BY = {
 };
 MESHY_BY.pelotari_rojo = MESHY_BY.pelotari;   // el colorado se mueve igual que el azul
 // los pelotaris nuevos (pelota/estiloPelotari.js): sus archivos traen los clips con los mismos nombres que el de siempre
-for (const m of ['pelotari_nuevo', 'pelotari_nuevo_rojo', 'pelotari_nueva', 'pelotari_nueva_azul', 'pelotari_nueva2', 'pelotari_nueva2_azul', 'pelotari_nueva3', 'pelotari_nueva3_azul']) MESHY_BY[m] = MESHY_BY.pelotari;
+for (const m of ['pelotari_nuevo', 'pelotari_nuevo_rojo']) MESHY_BY[m] = MESHY_BY.pelotari;
 // (el pelotari base, 9 dic 2026, trae además las animaciones de Meshy —M_…, tools/blender/pasar-animaciones.py—, recortadas en
 // lo que importa: los clips enteros llevan segundos quieto antes y después. Aplaudir, secarse el sudor
 // y las manos, gritar y patear de enfado, el puño arriba, los brazos arriba y la gran celebración. Con los nombres que el juego
@@ -1224,7 +1224,7 @@ const MESHY_H = { explorador: 1.45, exploradora: 1.43, sanfermin: 1.6, pastor: 1
   pelotari_nuevo_chico5: 1.812, pelotari_nuevo_chico5_rojo: 1.812, pelotari_nuevo_chico6: 1.775, pelotari_nuevo_chico6_rojo: 1.775, pelotari_nuevo_chico7: 1.805, pelotari_nuevo_chico7_rojo: 1.805,
   pelotari_nuevo_chico8: 1.800, pelotari_nuevo_chico8_rojo: 1.800,
   pelotari_nuevo_chico9: 1.798, pelotari_nuevo_chico9_rojo: 1.798, pelotari_nuevo_chico10: 1.818, pelotari_nuevo_chico10_rojo: 1.818, pelotari_nuevo_chico11: 1.793, pelotari_nuevo_chico11_rojo: 1.793, pelotari_nuevo_chica11: 1.820, pelotari_nuevo_chica11_rojo: 1.820, pelotari_nuevo_chica7: 1.806, pelotari_nuevo_chica7_rojo: 1.806, pelotari_nuevo_chica8: 1.809, pelotari_nuevo_chica8_rojo: 1.809,
-  pelotari_nuevo_chica9: 1.776, pelotari_nuevo_chica9_rojo: 1.776, pelotari_nuevo_chica10: 1.787, pelotari_nuevo_chica10_rojo: 1.787, pelotari_nueva: 1.74, pelotari_nueva_azul: 1.74, pelotari_nueva2: 1.72, pelotari_nueva2_azul: 1.72, pelotari_nueva3: 1.7, pelotari_nueva3_azul: 1.7,
+  pelotari_nuevo_chica9: 1.776, pelotari_nuevo_chica9_rojo: 1.776, pelotari_nuevo_chica10: 1.787, pelotari_nuevo_chica10_rojo: 1.787,
   // los vecinos (noviembre de 2026; actors/npcGlb.js, VECINOS), en metros. Regla: el explorador (1,45) y la exploradora
   // (1,43) tienen un tamaño intermedio, los adultos son claramente más grandes y los niños del pueblo, más pequeños. El
   // explorador tiene la cabeza muy grande y, con un 13 % más de alto, las mujeres parecían de su misma altura y más
@@ -1414,9 +1414,10 @@ export async function loadMeshy(name, lod = false, completo = false) {
   if (!cache.has(key)) cache.set(key, (async () => {
     // (los vecinos, actors/npcGlb.js: sus originales, en src/assets/meshy/vecinos, no se publican; el juego lleva su versión
     // ligera y solo el servidor de desarrollo sirve el original, para sus retratos: tools/meshy-retratos.mjs)
-    const g = await loadChar(lod ? MESHY_LOD[name] : completo ? VEC_FULL[name] : MESHY[name] || (import.meta.env.DEV ? `/src/assets/meshy/vecinos/${name}.glb` : MESHY_LOD[name]));
+    const comoRizos = NUEVOS_COMO_RIZOS.includes(name), g = await loadChar(lod ? MESHY_LOD[name] : completo ? VEC_FULL[name] : MESHY[name] || (import.meta.env.DEV ? `/src/assets/meshy/vecinos/${name}.glb` : MESHY_LOD[name]), !comoRizos);
     // (los pelotaris nuevos hechos con el cuerpo del de rizos: sus movimientos, los del de rizos tal cual, montados sobre él; comoElDeRizos.)
-    const comoRizos = NUEVOS_COMO_RIZOS.includes(name), base = comoRizos ? await loadMeshy('pelotari_nuevo', lod) : null;
+    // (los que trae su archivo ni se leen: se tiraban enteros. 30 dic 2026)
+    const base = comoRizos ? await loadMeshy('pelotari_nuevo', lod) : null;
     // (las proporciones de todos, CABEZA: la cabeza a su tamaño; sin la escala de la cabeza que traen algunos clips, que
     // la devolvería a 1 en cada fotograma)
     const kCab = CABEZA[name] || 1;
@@ -1517,7 +1518,7 @@ export async function loadMeshy(name, lod = false, completo = false) {
       // brazos y cuello —medido en Nekane, tools/_tmp-ver/boti-raro.mjs—, que con el botillero quieto en su silla se ven como un temblor)
       if (want === 'Sienta' && BOTILLEROS_NUEVOS.includes(name)) cicloSuave(k, 3);
     }
-    if (!pel.length) {
+    if (!pel.length && !comoRizos) {
       const A = (n) => animations.find(c => c.name === n), centro = centroCharla(A('Still') || A('Idle'), g.scene);
       if (A('Talk')) calmaHabla(A('Talk'), centro);
       if (A('Idle') && cuts.Idle?.[0] === 'Alert') calmaHabla(A('Idle'), centro, K_QUIETO, 0.3);
@@ -1663,11 +1664,12 @@ export async function sueltaModelos(names, escena = null) {
   });
   return n;
 }
-/** Carga (una sola vez por url) el GLB de un personaje. */
-export function loadChar(url) {
+/** Carga (una sola vez por url) el GLB de un personaje; con movimientos = false, solo su cuerpo. */
+export function loadChar(url, movimientos = true) {
   if (!cache.has(url)) {
-    if (!loader) { loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder); }
-    cache.set(url, loadGLB(loader, url));
+    if (!loader) { loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+      soloCuerpo = new GLTFLoader(); soloCuerpo.setMeshoptDecoder(MeshoptDecoder); soloCuerpo.register((parser) => ({ name: 'SOLO_CUERPO', beforeRoot() { parser.json.animations = []; } })); }
+    cache.set(url, loadGLB(movimientos ? loader : soloCuerpo, url));
   }
   return cache.get(url);
 }

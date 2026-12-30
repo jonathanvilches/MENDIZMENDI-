@@ -6,6 +6,8 @@
 //  · S3 lo mismo, ronda por ronda, sea mejor en segunda que de aficionado y en primera que en segunda; y también en los escalones del Circuito y en el Trinquete;
 //  · S4 el frontón tenga su nombre, y el torneo del Circuito, el del pueblo de su final;
 //  · S5 no toque siempre lo mismo: «teniendo tantos frontones tenemos que cambiar y variar»;
+//  · S7 tu frontón (30 dic 2026: «el frontón entrará dentro de los campeonatos. Conforme vaya mejorando… irán siendo campeonatos más grandes y porque se pueda jugar en nuestro frontón, nos darán
+//    dinero»): con cada categoría, en la ronda que le toca y en ninguna más; se cobra una vez, juegues tú o no; una obra cuenta mientras no se ha empezado; y las ferias, el Trinquete y lo empezado no cambian;
 //  · S6 un campeonato guardado de antes, a medias, reciba los suyos; y ninguno vaya a un parque o a un monte.
 // Sin navegador: los módulos del juego, cargados con Vite. Uso: node tools/sede-fija.mjs        Acaba con «sedes: todo correcto»
 import { createServer } from 'vite';
@@ -51,6 +53,22 @@ try {
   // S6: uno a medias, de cuando el frontón se elegía
   { partida(P1); const T = torneo(yo, ctx, false, 'mano'); playTorneoRound(T, yourMatch(T).target, 1); const G0 = JSON.parse(localStorage.getItem(KT)); for (const t of Object.values(G0)) { delete t.sedes; t.venues = [{ id: 'senorio-bertiz', name: 'Señorío de Bertiz' }]; t.sede = { ri: 1, edition: 1, kind: 'fuera' }; } localStorage.setItem(KT, JSON.stringify(G0));
     const V2 = torneo(yo, ctx, false, 'mano'), [L, N] = recorre(V2, 'uno a medias'); if (L.length !== 3 || nivel(L[0]) !== 1) M(`S6 uno a medias sigue en ${L}`); sube(L, N, 'uno a medias'); }
+  // S7: con tu frontón en cada una de sus categorías
+  { const { RANGOS } = await V.ssrLoadModule('/src/data/miFronton.js'), MF = await V.ssrLoadModule('/src/game/miFronton.js'), PF = await V.ssrLoadModule('/src/game/profile.js'), { rondaDe } = await V.ssrLoadModule('/src/game/circuito.js'), P = PF.profile(); let casas = 0, cobros = new Set();
+    const pon = (k) => { const hecho = {}; RANGOS.slice(0, k + 1).forEach(r => Object.entries(r.pide).forEach(([id, v]) => { hecho[id] = Math.max(hecho[id] || 0, v); })); P.pelotari ||= {}; P.pelotari.fronton = k < 0 ? {} : { pueblo: 'Urbasola', hecho }; if (k >= 0 && MF.miFronton().rango !== RANGOS[k]) M(`S7 no se llega a ${RANGOS[k].id}`); };
+    for (const [c, PP] of [P1, P2, P3].entries()) for (const kind of Object.keys(KINDS)) for (let k = 0; k < RANGOS.length; k++) { if (kind === 'circuito') continue; partida(PP); pon(k); const T = torneo(yo, ctx, true, kind), que = `S7 ${kind} (${CATEGORIAS[c].id}), ${RANGOS[k].es}`, plan = planOf(T), va = []; let paga = 0;
+      const nv = nivelesDe(kind === 'promesas' ? 'aficionados' : CATEGORIAS[c].id, plan), fuera = KINDS[kind].sede || KINDS[kind].trinquete, toca = fuera ? -1 : nv.reduce((r, x, i) => (x <= RANGOS[k].nivel ? i : r), -1);
+      // (se gana todo, salvo una de cada tres veces, que se cae en la primera ronda y el campeonato sigue sin ti)
+      const cae = (c + k) % 3 === 0; for (let r = 0; r < 12 && !T.done; r++) { const m = yourMatch(T), F = sedeDe(T, m || { ri: T.round }), antes = P.coins ?? 12; if (F?.mio) va.push(T.round); playTorneoRound(T, m ? (cae ? 0 : m.target) : null, m ? (cae ? m.target : 1) : null); const g = (P.coins ?? 12) - antes; if (!!g !== !!F?.mio) M(`${que}: en ${plan[r].name}, ${F?.nombre} y ${g} txanponak`); paga += g; }
+      if (va.join() !== (toca < 0 ? '' : String(toca))) M(`${que}: se juega en las rondas [${va}] y tocaba ${toca}`); if (toca >= 0) { casas++; cobros.add(paga); if (paga !== T.casa.tx || T.casa.tx < 15) M(`${que}: se cobran ${paga}`); if (kind === 'mano' && rondaDe(RANGOS[k].nivel, CATEGORIAS[c].id) !== toca) M(`${que}: la pantalla dice otra ronda`); }
+      if (T.sedes && new Set(T.sedes).size !== T.sedes.length) M(`${que}: ${T.sedes}`); }
+    // (una obra hecha con el campeonato sorteado y sin empezar ya cuenta; con uno empezado, no; y sin pueblo, nada)
+    partida(P1); pon(1); const A = torneo(yo, ctx, false, 'mano'), era = [...A.sedes]; if (era.includes('mio')) M('S7 con un frontón de pueblo ya hay campeonatos'); pon(2); const B = torneo(yo, ctx, false, 'mano'); if (B.sedes[1] !== 'mio') M(`S7 la obra hecha no cuenta: ${B.sedes}`); pon(3); const D = torneo(yo, ctx, false, 'mano'); if (D.sedes[2] !== 'mio' || D.sedes[1] !== era[1]) M(`S7 al mejorar otra vez: ${D.sedes}`);
+    playTorneoRound(D, yourMatch(D).target, 1); pon(5); const E = torneo(yo, ctx, false, 'mano'); if (E.sedes[2] !== 'mio' || E.sedes[3] !== era[3]) M(`S7 el empezado ha cambiado: ${E.sedes}`); partida(P1); pon(-1); if (torneo(yo, ctx, false, 'mano').sedes.includes('mio')) M('S7 sin pueblo, hay campeonatos en casa');
+    // (el Circuito: una edición sí y otra no; con la final, el torneo del tuyo; y si se cae antes, se cobra igual)
+    localStorage.clear(); pon(2); const N7 = []; for (let v = 0; v < 6; v++) { const T = torneo(yo, ctx, v > 0, 'circuito'), casa = !!T.casa, antes = P.coins ?? 12; N7.push(casa); if (casa !== (T.edition % 2 === 0)) M(`S7 Circuito, edición ${T.edition}: ${T.sedes}`); if (casa && T.casa.ri === T.sedes.length - 1 && (T.nombre.es !== 'Torneo de Urbasola' || T.lugar !== 'Urbasola' || KINDS.circuito.full !== T.nombre.es)) M(`S7 la final en casa y el torneo se llama «${T.nombre.es}»`); if (!casa && /Urbasola/.test(T.nombre.es)) M('S7 un torneo de fuera lleva tu pueblo');
+      playTorneoRound(T, 0, yourMatch(T).target); if ((P.coins ?? 12) - antes !== (T.casa?.tx || 0) || (casa && !T.casa.tx)) M(`S7 Circuito: cae y cobra ${(P.coins ?? 12) - antes}`); const ya = P.coins; for (let i = 0; i < 6 && !T.done; i++) playTorneoRound(T); if (P.coins !== ya) M('S7 Circuito: se cobra dos veces'); }
+    pon(-1); console.log(`${casas} campeonatos con una ronda en tu frontón, de ${Math.min(...cobros)} a ${Math.max(...cobros)} txanponak`); }
   console.log(`${n} partidos de campeonato mirados. De aficionado, el Manomanista: ${(localStorage.clear(), sedesDe(nivelesDe('aficionados', planOf({ fmt: 'ko16' })), 5)).join(' → ')}; en segunda: ${sedesDe(nivelesDe('segunda', planOf({ fmt: 'ko16' })), 5).join(' → ')}; en primera: ${van.mano.join(' → ')}`);
 } finally { await V.close(); }
 console.log(mal ? `FALLOS: ${mal}` : 'sedes: todo correcto'); process.exit(mal ? 1 : 0);

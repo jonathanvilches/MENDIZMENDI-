@@ -8,6 +8,7 @@
 // Botones estándar de un mando: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 Select, 9 Start.
 
 import { ventanaEncima } from '../ui/encima.js';
+import { saltable } from '../ui/saltar.js';
 import { tr } from '../i18n.js';
 import { clave, PILOTA } from '../util/clave.js';
 
@@ -168,6 +169,9 @@ function calcula() {
   if (hp && !hp.classList.contains('sale') && vis(hp)) { const ve = ventanaEncima(), enc = tops.filter(x => { const L = x.closest('.lg-root'); return x !== hp && (!L || L === ve); }).pop(); return enc && !enc.closest('#hp-inicio') ? espejo('ventana', enc) : { ...espejo('ventana', hp, 'Herri Pilota'), b: {} }; }   // (en la portada no hay adónde volver: sin «Atrás»)
   const top = tops[tops.length - 1];
   if (fb && !(top && (top.matches('.fb-panel, .lg-root, .tn-root') || top.closest('.fb-panel')))) return futbolVivo(fijo('futbol'));
+  // (LO QUE SE PUEDE SALTAR —el vuelo, la salida, la vuelta de los jueces, la presentación de la final, las repeticiones y el apretón de manos—: un solo botón, «Saltar», grande.
+  // Salían los de golpear, que ahí no hacen nada. 30 dic 2026; el autor: «justo antes de lanzar la chapa, ese paso no puedo saltarlo con el mando móvil»)
+  const sal = PILOTA && saltable(); if (sal) return { ...espejo('saltar', sal.el.parentElement, sal.tit), b: {} };
   // (el sorteo del saque: «Lanzar la chapa», con su nombre; salían los botones de golpear, y casi ninguno hacía nada)
   if (pel) { const s = pel.querySelector('.pel-toss:not(.aire):not(.out)'); if (vis(s)) return { ...espejo('ventana', s, s.getAttribute('aria-label') || ''), b: {} }; }
   if (pel && !(top && (top.matches('.pel-panel, .pfx, .pm-hoja') || top.closest('.pel-panel')))) return pel.classList.contains('pk-hud') ? fijo('pasaka') : pelotaViva(fijo('pelota'));

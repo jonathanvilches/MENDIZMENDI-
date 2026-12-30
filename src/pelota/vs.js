@@ -121,7 +121,7 @@ body.alto-contraste .pvs :is(.pvs-who small,.pvs-st,.pvs-arq span,.pvs-venue,.pv
 
 // dibujo del frontón: el frontis y la pared izquierda con la cancha; con tejado si es cubierto, sillares si es de
 // piedra, gotas si llueve, copos si nieva y el Labrit con su fachada
-export function courtIcon(c = {}) {
+function courtIcon(c = {}) {
   const roof = c.covered || c.labrit, wall = c.labrit ? verdeDe('#b05a8a') : c.stone ? verdeDe('#a99ac8') : verdeDe('#6a5aa8');
   return `<svg viewBox="0 0 64 48" aria-hidden="true"><path d="M6 44h52l-8-10H14z" fill="#3a2a5e" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>`
     + `<path d="M14 34V14h22v20z" fill="${wall}" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/><path d="M14 34L6 44V22l8-8z" fill="${wall}" opacity=".8" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>`

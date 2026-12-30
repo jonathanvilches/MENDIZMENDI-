@@ -1,22 +1,22 @@
 // Partido de pelota a mano: une la lógica (game.js), el frontón (court.js), la interfaz (hud.js) y el sonido.
 // El juego anfitrión pone el frontón en su escena, llama a update(dt) en cada fotograma y renderiza con su cámara.
 import { cortinillaEl } from './rotulosTele.js';
+import { saltar } from '../ui/saltar.js';
+import { ritmo, enLento, dura, caminoCamara, encuadra, mirando, planoBajo } from './repeticion.js';
 import { RETO_ART } from '../ui/retoArte.js';
 import { verdeDe } from '../ui/temaVerde.js';   // (el color que toca: en Herri Pilota, el verde de cada morado; ui/temaVerde.js)
 import { VENTANA, alEmpezarImagen } from '../util/ventana.js';
-import { pzResultado, pzCabecera, pzFila, PZ_ICO } from '../ui/pausa.js';
+import { pzCabecera, pzFila, PZ_ICO } from '../ui/pausa.js';
 import { casaCorto, guiaHtml, guiaTitulo, guiaHecho } from './guia.js';
 import { COURT, TEXT, courtFeel, LEVEL_ORDER, pelotariRating, pelotariArq, DURACIONES, duracionElegida, ponDuracion, tantosDe, RETOS, temporadas, levelTier } from './rules.js';
 import { Comentarios, sedeVoz, sedeReal, pelotariVoz, pelotariNombre, pelotariId } from './comenta.js';
 import { vozComun, tiene } from './voz.js';
 import { subtitulos } from '../util/comentarios.js';
 import { lote, elige, perfil, saqueRival, siente, clase, POR_LADO, pesoTxt } from './material.js';
-import { courtIcon } from './vs.js';
-import { setFeel, FEEL, TRINQ } from './physics.js';
+import { setFeel, FEEL } from './physics.js';
 import { quedaAgua } from './charcos.js';
 import { HERRAMIENTAS, HERR_ORDEN, herrValida, ponHerramienta, ALCANCE } from './herramientas.js';
 import { openFicha, splitName } from './ficha.js';
-import { pelotariCard } from '../ui/sportCard.js';
 import { figuraNuevo } from './estiloPelotari.js';
 import { pelotariSrc } from '../ui/pelotariFig.js';
 // (la figura de cada uno en las cartas del partido —presentación, sorteo— y en el rótulo del tanto: la tuya, la de tu pelotari nuevo; la de
@@ -36,14 +36,10 @@ import { PrimeraPersona } from './primeraPersona.js';
 import { bolaSVG } from './bola.js';
 // (quién va cansado, para las frases de los comentaristas con su género: comenta.js, deQuien)
 const cansadoDe = (P) => { const c = ['you', 'rival'].filter(w => (P[w]?.en ?? 1) < 0.3); return c.length === 2 ? 'ambos' : c[0] || null; };
-// (la estrella de los retos: rellena de amarillo si se ha ganado, solo el filo lila si no)
 // (la X de cerrar: arriba a la derecha de las ventanas que no tienen otra salida; el autor, 26 nov 2026: «hay algunas
 // pantallas de las que no puedo salir… que puedas salir de todas las pantallas»)
-const CERRAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
-// (un aro de progreso: p de 100, lo de dentro y su rótulo debajo; se llena al abrirse, ui/sinCajas.css)
-const aro = (p, dentro, rotulo, cls = '', i = 0) => `<figure class="pz-aro ${cls}" style="--d:${(0.1 + i * 0.12).toFixed(2)}s"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="f" cx="22" cy="22" r="19" pathLength="100"/><circle class="v" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${(100 - Math.max(0, Math.min(100, p))).toFixed(1)}"/></svg><b>${dentro}</b><figcaption>${esc(rotulo)}</figcaption></figure>`;
-const ESTRELLA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.3l-5.8 3.1 1.2-6.5L2.6 9.4l6.5-.8z" stroke-linejoin="round"/></svg>';
-import { PelotaHud, esc, rondaGrande } from './hud.js';
+
+import { PelotaHud, esc } from './hud.js';
 import { PelotaAudio } from './audio.js';
 import { Hinchada } from './hinchada.js';
 import { granFinal } from './granFinal.js';
@@ -55,6 +51,9 @@ import { sinCabeza } from './sinCabeza.js';
 import { ReyPista, coronasDe, reyTxt } from './reyPista.js';
 import { PREMIO_TRES } from './misiones.js';
 import { imagen, imagenLogro, comparte, sePuede } from './compartir.js';
+import { finPartido, cambiaVista } from './finPartido.js';
+import { pastillas } from './cartel.js';
+import * as COM from './comienzo.js';   // (la ventana de antes, la elección de material y el sorteo: el mismo cartel que el final)
 import { tap } from '../util/tap.js';
 import { TACTIL } from '../util/tactil.js';
 import { enCss } from '../util/tele.js';
@@ -204,7 +203,6 @@ const IMAN = { dura: 0.09, max: 2.0, antes: 0.085 };   // (antes: 0,12 hasta el 
 // (el pelotari que va a tocarla sin haber pulsado aún: se coloca para el golpe que le viene —postura, sin armar— desde COLOCA s antes)
 const COLOCA_T = 1.1;
 const TOCA_YA = 0.06;   // (en la repetición, a cuánto de la mano está ya la pelota en la imagen de antes para que el golpe sea ahí. Ver preparaRepe)
-const TOQUE_REPE = 0.085;   // (en la repetición, lo que se ve la pelota en la mano en cada golpe: cinco imágenes de 60. Ver stepReplay)
 const CITA_MEM = 0.4;   // (cuánto dura lo que el cuerpo sabía de la cita si el juego deja de decirla: citaDe. Los apagones medidos duran de 0,03 a 0,4 s)
 const clamp01 = (x) => x < 0 ? 0 : x > 1 ? 1 : x;
 const suave = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
@@ -473,9 +471,7 @@ export class PelotaMatch {
     const quien = (sd) => { const l = this.label(sd), m = l.match(/^(.*?)\s*\(([^)]*)\)\s*$/); return [m ? m[1] : l, m ? m[2] : '', this.cols[sd]]; };
     this.hud.call((this.txt.entra || TEXT.es.entra)[0], `${this.label('you')} · ${this.label('rival')}`, '', 3.2, { vs: [quien('you'), quien('rival')] });
     this.audio.mood(0.5, 0.6);
-    const salta = (e) => { if (e.type === 'keydown' && ['shift', 'control', 'alt', 'meta'].includes(e.key.toLowerCase())) return; this.finEntrada(); };
-    addEventListener('pointerdown', salta, true); addEventListener('keydown', salta, true);
-    this.saltaOff = () => { removeEventListener('pointerdown', salta, true); removeEventListener('keydown', salta, true); this.saltaOff = null; };
+    this.saltaOff = this.saltar(() => this.finEntrada(), (this.txt.entra || TEXT.es.entra)[0]);
   }
   pasoEntrada(dt) {
     const E = this.entra, g = this.game; E.t += dt; let todos = true;
@@ -493,7 +489,7 @@ export class PelotaMatch {
   }
   finEntrada() {
     const E = this.entra; if (!E) return;
-    this.entra = null; this.saltaOff?.(); this.hud.root.classList.remove('sale');
+    this.entra = null; this.saltaOff?.(); this.saltaOff = null; this.hud.root.classList.remove('sale');
     for (const R of E.run) { const P = this.game.players[R.id]; if (P) { P.x = R.fin.x; P.z = R.fin.z; P.speed = 0; P.vx = 0; P.vz = 0; } }
     this.camInit = false; this.t0 = this.t;
     if (this.active) E.despues?.();
@@ -541,27 +537,16 @@ export class PelotaMatch {
       const t = this.txt.mat || TEXT.es.mat, n = POR_LADO(this.pairs), lot = this.lote = lote(((Date.now() % 1e6) * 13 + 5) >>> 0);
       const estilo = perfil(this.o.rivalStats), tuPrimero = Math.random() < 0.5, rn = this.nomLimpio('rival');
       let rv = tuPrimero ? [] : elige(lot, n, estilo), mio = 'mixto', mias = [];
-      const icono = (b) => bolaSVG(clase(b) === 'viva' ? verdeDe('#ff7ac8') : clase(b) === 'pesada' ? '#7fb2ff' : verdeDe('#c9b2ff'));
-      // (el orden, de arriba abajo y de izquierda a derecha: quién elige y qué se elige; luego lo que llevas tú y lo del
-      // rival, juntos, que es lo que se compara; y a la derecha cómo las quieres y el botón. El autor, 26 nov: «hay bloques
-      // cuando pone elige tu material que no está bien jerarquizado»; antes «Tus pelotas» encabezaba los tres botones, y
-      // las tuyas y las del rival iban sueltas, en letra pequeña, cada una en una columna)
-      const chip = (b, peq) => `<span class="pel-mchip${peq ? ' peq' : ''}">${icono(b)}<span><b>Nº ${b.n}</b><small>${t.kinds[clase(b)]} · ${pesoTxt(b)}</small></span></span>`;
-      // (30 nov 2026, el autor, con su captura: «este tipo de pantallas todavía conservan estilos que hay que adaptar a la nueva
-      // identidad visual, siempre aprovechando la pantalla de cada dispositivo». Como el resumen del partido: la cabecera
-      // suelta y tres bloques, cada uno con su color —tus pelotas, rosa; las del rival, azul; cómo las quieres y el botón,
-      // lila—; ui/sinCajas.css, apartado 30)
-      const p = this.hud.panel(`<button class="pel-cerrar" data-mat-x aria-label="${esc(this.txt.exit || TEXT.es.exit)}">${CERRAR}</button><div class="mt-cab"><p class="mt-k">${tuPrimero ? t.first : t.second(rn)}</p><h2>${t.title}</h2><p class="mt-lead">${t.sub(n)}</p></div>
-        <div class="mt-b mt-tuyas"><span class="mt-l">${t.tuyas}</span><div class="pel-mchips" data-mat-tuyas></div></div>
-        <div class="mt-b mt-rv"><span class="mt-l">${t.rival}</span><div class="pel-mchips" data-mat-rv></div></div>
-        <div class="mt-b mt-elige"><span class="mt-l">${t.como || TEXT.es.mat.como}</span><div class="pel-mseg" role="radiogroup">${['mixto', 'pegador', 'manos'].map(k => `<button type="button" role="radio" data-mat-k="${k}" aria-checked="${k === 'mixto'}">${esc((t.cortos || TEXT.es.mat.cortos)[k])}</button>`).join('')}</div>
-          <p class="mt-que" data-mat-what></p><div class="pel-row pel-mgo"><button class="pel-go" data-mat-go>${t.go}</button></div></div>`);
-      p.querySelector('.pel-card')?.classList.add('pel-matcard');
+      // (a cada lado lo de cada uno, que es lo que se compara, y en el pie cómo las quieres y el botón: el autor, 26 nov, «hay bloques cuando pone elige tu material que no está bien
+      // jerarquizado»)
+      const p = this.hud.panel(COM.material({ you: this.cols.you, rival: this.cols.rival, kick: tuPrimero ? t.first : t.second(rn), titulo: t.title, tuyas: t.tuyas, suyas: t.rival,
+        ops: ['mixto', 'pegador', 'manos'].map(k => [k, t.cortos[k]]), cual: mio, como: t.como, t: { salir: this.txt.later, go: t.go } }), { entero: true });
+      const bolas = (L) => L.map((b, i) => COM.bola(bolaSVG(), b.n, `${t.kinds[clase(b)]} · ${pesoTxt(b)}`, i, L.length > 2)).join('');
       const pinta = () => {
         mias = elige(lot, n, mio, new Set(rv.map(b => b.n)));
-        p.querySelector('[data-mat-tuyas]').innerHTML = mias.map(b => chip(b)).join('');
+        p.querySelector('[data-mat-tuyas]').innerHTML = bolas(mias);
         p.querySelector('[data-mat-what]').textContent = t.que[mio];
-        p.querySelector('[data-mat-rv]').innerHTML = rv.length ? rv.map(b => chip(b, true)).join('') : `<small class="mt-luego">${esc(t.luego || TEXT.es.mat.luego)}</small>`;
+        p.querySelector('[data-mat-rv]').innerHTML = rv.length ? bolas(rv) : COM.luego(n, t.luego);
       };
       let hecho = false;
       const vale = () => {
@@ -571,7 +556,7 @@ export class PelotaMatch {
         setTimeout(() => { if (this.active) { this.hud.closePanel(); res(); } }, tuPrimero ? 1300 : 700);   // (lo que elige el rival, un momento a la vista)
       };
       tap(p, (b) => {
-        if (b.dataset.matK) { mio = b.dataset.matK; for (const x of p.querySelectorAll('[data-mat-k]')) x.setAttribute('aria-checked', String(x === b)); pinta(); this.audio.ui?.('tick'); return; }
+        if (b.dataset.matK) { mio = b.dataset.matK; for (const x of p.querySelectorAll('[data-mat-k]')) x.setAttribute('aria-pressed', String(x === b)); pinta(); this.audio.ui?.('tick'); return; }
         if (b.hasAttribute('data-mat-go')) vale();
         if (b.hasAttribute('data-mat-x') && !hecho) { hecho = true; this.exit(true, true); }   // (un paso atrás, como «Ahora no»)
       });
@@ -681,8 +666,6 @@ export class PelotaMatch {
   retoMarcador() { const g = this.game, [n, v] = this.retoLado(); this.hud.setNames?.(this.label('you'), n); this.hud.setScore(g.retoValor(), v, this.srv(), this.retoLabel()); }
   srv() { return this.saqueVisto ? this.game.server : null; }
   saqueSabido() { this.saqueVisto = true; this.hud.saque?.(this.game.server); }
-  /** Las metas de las estrellas, en una línea: «★ 3 · ★★ 5 · ★★★ 7 dianas» */
-  retoMetas(k) { const E = RETOS[k].estrellas, u = this.retoTxt().unidad[k]; return `${E.map((n, i) => `${'★'.repeat(i + 1)} ${n}`).join(' · ')} ${u}`; }
   /** El aro de la diana en el frontis: un anillo amarillo con el centro rosa, que se pone donde diga el juego */
   dianaPon() {
     const g = this.game, T = this.T, G = this.court?.group;
@@ -785,64 +768,23 @@ export class PelotaMatch {
     const mods = [['mano', P.single], ['delantero', P.front], ['zaguero', P.back], ['cuatro', P.four || TEXT.es.pairs.four]].filter(([k]) => !(this.o.forcePairs && (k === 'mano' || k === 'cuatro'))), cur = this.pairs ? this.role : this.o.forcePairs ? this.role : this.cuatro ? 'cuatro' : 'mano';
     const TT = t.tour || TEXT.es.tour, MT = t.mat || TEXT.es.mat, CD = t.camDyn || TEXT.es.camDyn, PL = t.plano || TEXT.es.plano, DU = t.dur || TEXT.es.dur, OT = t.optTabs || TEXT.es.optTabs, RP = t.repe || TEXT.es.repe;
     const reglas = [...(this.rey ? [esc(reyTxt(this.lang).como)] : []), ...(this.cuatro ? [(t.cuatro || TEXT.es.cuatro).rule] : []), ...t.rules];   // (el rey de la pista: lo suyo, lo primero)
-    const sum = g.reto ? this.retoTxt().name[g.reto] : [mods.find(([k]) => k === cur)?.[1] || P.single, g.mode === 'rally' ? t.rally(g.target) : this.aCuanto()].filter(Boolean).join(' · ');
-    // arriba quién juega y dónde (el frontón y lo que se nota en él); lo que se elige poco, plegado en «Más opciones» con
-    // lo elegido a la vista; abajo, en una fila, el nivel y los botones
-    // (en un partido, delante de todo, las cartas de los que juegan (rivalHtml): a su lado en una pantalla tumbada, encima en
-    // una de pie; lo demás va en su columna, .pel-lado. El peloteo y los retos no tienen rival: la ventana de siempre)
-    // (28 dic 2026, la auditoría: LOS RETOS, CON SU VENTANA. Seguían con la de antes de todos los rediseños: letra pequeña, «Más opciones · Diana» y media pantalla vacía.
-    // Ahora, la misma que los partidos: a un lado su dibujo —el de su carta— y al otro qué hay que hacer y las estrellas en grande)
-    const duelo = g.reto ? `<div class="pel-rv pel-ra">${RETO_ART[g.reto]}</div>` : this.rivalHtml();
-    const RT = this.retoTxt(), cab = g.reto ? `<div class="pv-cab"><small class="pv-k">${this.lang === 'eu' ? 'Frontoiko erronka' : 'Reto del frontón'}</small><h2>${RT.name[g.reto]}</h2><p class="pv-como">${RT.como[g.reto]}</p></div><div class="pv-datos pv-metas">${RETOS[g.reto].estrellas.map((n, i) => `<div class="pv-d"><small aria-hidden="true">${'★'.repeat(i + 1)}</small><b>${n}</b><em>${esc(RT.unidad[g.reto])}</em></div>`).join('')}</div>`
-      : duelo ? this.cabPartido(t, DU)
-      : `<h2>${t.title}</h2><p class="pel-sub">${esc(this.label('you'))} vs ${esc(this.label('rival'))} · ${g.mode === 'rally' ? t.rally(g.target) : this.aCuanto()} <button class="pel-chip" data-pel-tour>${TT.btn}</button></p>`;
-    const p = this.hud.panel(`${duelo ? `${duelo}<div class="pel-lado">` : ''}${cab}
-      ${this.conCamara ? `<p class="pel-pairs">${esc(casaCorto(this.lang === 'eu'))}</p>` : ''}
-      ${this.rey ? `<p class="pel-pairs pel-rey-como">${esc(reyTxt(this.lang).corto)}</p>` : ''}
-      ${duelo ? '' : this.courtHtml()}
-      ${this.court?.tipo === 'trinquete' && !g.reto && !this.o.fixedLevel ? `<small class="pel-lbl">${this.lang === 'eu' ? 'Modalitatea' : 'Modalidad'}</small><div class="pel-levels pel-herr" role="group" aria-label="${this.lang === 'eu' ? 'Modalitatea' : 'Modalidad'}">${HERR_ORDEN.map(k => `<button data-pel-herr="${k}" aria-pressed="${k === this.herrDe()}">${esc(HERRAMIENTAS[k][this.lang === 'eu' ? 'eu' : 'es'])}</button>`).join('')}</div>` : ''}
-      <div class="pel-mas"><button class="pel-more" data-pel-more aria-expanded="false"><b>${t.moreTitle || TEXT.es.moreTitle}</b>${g.reto ? '' : `<span class="pel-sum">${esc(sum)}</span>`}</button>${duelo ? `<button class="pel-chip" data-pel-tour>${TT.btn}</button>` : ''}</div>
-      <section class="pel-opts"${this.moreOpen ? '' : ' hidden'}>
-        <div class="pel-otabs" role="tablist"><button class="pel-back" data-pel-back>${t.optBack || TEXT.es.optBack}</button>${OT.map((l, i) => `<button role="tab" data-pel-tab="${i}" aria-selected="${i === (this.optTab || 0)}">${l}</button>`).join('')}</div>
-        <div class="pel-opane" data-pane="0"${(this.optTab || 0) === 0 ? '' : ' hidden'}>
-        ${g.mode === 'match' ? `<small class="pel-lbl">${DU[0]}</small><div class="pel-levels pel-dur" role="group" aria-label="${DU[0]}">${DURACIONES.map(k => `<button data-pel-dur="${k}" aria-pressed="${k === duracionElegida()}">${DU[1][k]} <small>${this.tantosCon(k)}</small></button>`).join('')}</div>` : ''}
-        ${canPairs ? `<div class="pel-levels pel-mod" role="group" aria-label="${P.label}">${mods.map(([k, l]) => `<button data-pel-mod="${k}" aria-pressed="${k === cur}">${l}</button>`).join('')}</div>` : ''}
-        ${this.pairs ? `<p class="pel-pairs">${P.how(this.role === 'delantero')} ${P.energy}</p>` : ''}
-        <small class="pel-lbl">${PL[0]}</small><div class="pel-levels pel-plano" role="group" aria-label="${PL[0]}">${PLANOS.map(k => `<button data-pel-plano="${k}" aria-pressed="${k === this.plano}">${PL[1][k]}</button>`).join('')}</div>
-        <div class="pel-orow"><p class="pel-ballwhat"><b>${MT.title}.</b> ${MT.sub(POR_LADO(this.pairs))}</p>
-        <button class="pel-switch" data-pel-cam role="switch" aria-checked="${!!this.camDyn}"><span><b>${CD[0]}</b><small>${CD[1]}</small></span><i aria-hidden="true"></i></button>
-        <button class="pel-switch" data-pel-repe role="switch" aria-checked="${!!this.repe}"><span><b>${RP[0]}</b><small>${RP[1]}</small></span><i aria-hidden="true"></i></button></div></div>
-        <div class="pel-opane" data-pane="1"${this.optTab === 1 ? '' : ' hidden'}><ol>${reglas.map(r => `<li>${r}</li>`).join('')}</ol></div>
-        <div class="pel-opane" data-pane="2"${this.optTab === 2 ? '' : ' hidden'}>${guiaHtml(t, { eu: this.lang === 'eu', touch: this.touch, casa: this.conCamara })}</div>
-      </section>
-      ${this.o.fixedLevel ? '' : `<small class="pel-lbl">${t.level || 'Nivel'}</small><div class="pel-levels pel-lv5" role="group" aria-label="${t.level || 'Nivel'}">${LEVEL_ORDER.map(k => `<button data-pel-lv="${k}" aria-pressed="${k === this.level}"${k === this.nivelDicho() ? ` data-prueba="${this.lang === 'eu' ? 'Probatu' : 'Prueba'}"` : ''}>${L[k]}</button>`).join('')}</div>`}
-      <div class="pel-row"><button class="pel-go alt" data-pel-x>${t.later}</button><button class="pel-go" data-pel-go>${t.play}</button></div>${duelo ? '</div>' : ''}`);
-    // (la clase es «mas», no «opts»: esa es la de las respuestas de los cuestionarios, hub.css, y ponía la ventana en fila)
-    // «Más opciones» es otra vista del mismo panel (en vez de alargarlo): quién juega y el frontón se apartan y salen las
-    // opciones en pestañas, con el nivel y los botones de jugar siempre abajo
-    const card = p.querySelector('.pel-card') || p, opts = p.querySelector('.pel-opts');
-    card.classList.toggle('pel-pres', !!duelo);
-    let encaja = () => {};
-    // (el ancho de las cartas, --cw, con el sitio que deja la ventana, como en la Gran final. Tumbada: de alto, el de la
-    // ventana; de ancho, lo que queda tras dejar 280 px a la columna de al lado. De pie: de ancho, la mitad de la ventana;
-    // de alto, lo que queda sobre lo demás. Se vuelve a medir si la pantalla cambia de tamaño o se gira)
-    encaja = () => {
-      if (g.reto) return;   // (el dibujo del reto se ajusta solo: ui/sinCajas.css, .pel-ra)
-      const rv = duelo && card.isConnected && !card.classList.contains('mas') && card.querySelector('.pel-rv'); if (!rv) return;
-      const px = (v) => parseFloat(v) || 0, sp = getComputedStyle(p), sc = getComputedStyle(card), n = rv.classList.contains('pel-rv2') ? 2 : 1;
-      const iw = card.clientWidth - px(sc.paddingLeft) - px(sc.paddingRight), ih = p.clientHeight - px(sp.paddingTop) - px(sp.paddingBottom) - px(sc.paddingTop) - px(sc.paddingBottom) - 2;
-      const alto = (h) => (h - (n - 1) * 8) / n / 1.48, z = px(getComputedStyle(rv).zoom) || 1;
-      let w;
-      if (matchMedia('(orientation: landscape)').matches) w = Math.min(alto(ih), (iw - 280 - 16 - 48) / 2) / z;
-      else { card.style.setProperty('--cw', '92px'); const otros = card.scrollHeight - px(sc.paddingTop) - px(sc.paddingBottom) - rv.offsetHeight; w = Math.min(alto(ih - otros), (iw - 48) / 2); }
-      const pon = () => card.style.setProperty('--cw', (w = Math.floor(Math.max(n > 1 ? 92 : 104, Math.min(n > 1 ? 180 : 250, w)))) + 'px'); pon();   // (hasta 250 px desde que la ventana va sin caja y más ancha: ui/sinCajas.css, el autor, 26 nov, «aprovecha más los espacios»)
-      // (28 dic 2026, la auditoría: EN UN iPAD TUMBADO —1024 × 768— LA VENTANA SE SALÍA POR LA DERECHA Y CORTABA «¡A JUGAR!». La cuenta de arriba no sabía que las cartas
-      // van ampliadas ni que la columna de al lado pide más de 280 px. Ahora se comprueba: si algo se sale, las cartas ceden justo eso. tools/prueba-previa.mjs)
-      for (let i = 0; i < 6 && card.scrollWidth > card.clientWidth + 1; i++) { const antes = w; w -= Math.ceil((card.scrollWidth - card.clientWidth) / 2 / z); pon(); if (w === antes) break; }
-    };
-    encaja();
-    if (duelo && window.ResizeObserver) { const ro = new ResizeObserver(() => { if (card.isConnected) encaja(); else ro.disconnect(); }); ro.observe(p); }
-    const showOpts = (on) => { this.moreOpen = on; card.classList.toggle('mas', on); if (opts) opts.hidden = !on; p.querySelector('[data-pel-more]')?.setAttribute('aria-expanded', String(on)); encaja(); };
+    // el cartel del partido (comienzo.js): las cartas de los que juegan a los lados y, en el centro, qué se juega, a cuánto y dónde; abajo, el nivel y los botones. Lo que se elige poco,
+    // en «Más opciones», otra vista del mismo cartel. Un reto o el entreno, sin rival: su dibujo a un lado y, al otro, qué hay que hacer y a cuánto está cada estrella
+    const E = COM.elige, eu = this.lang === 'eu', RT = this.retoTxt(), modalidad = eu ? 'Modalitatea' : 'Modalidad', nivel = t.level || 'Nivel', tab = this.optTab || 0;
+    const pane = (i, clase, dentro) => `<div class="ini-pane ${clase}" data-pane="${i}"${tab === i ? '' : ' hidden'}>${dentro}</div>`;
+    const ops = `${pastillas('data-pel-tab', OT.map((l, i) => [String(i), l]), String(tab), t.moreTitle)}
+      ${pane(0, 'par', `${g.mode === 'match' ? E(DU[0], 'data-pel-dur', DURACIONES.map(k => [k, `${DU[1][k]} · ${this.tantosCon(k)}`]), duracionElegida(), 'largo') : ''}${E(PL[0], 'data-pel-plano', PLANOS.map(k => [k, PL[1][k]]), this.plano)}
+        ${canPairs ? E(P.label, 'data-pel-mod', mods, cur, 'todo largo') : ''}${this.pairs ? `<p class="ini-nota todo">${P.how(this.role === 'delantero')} ${P.energy}</p>` : ''}
+        ${COM.interruptor('data-pel-cam', CD, this.camDyn)}${COM.interruptor('data-pel-repe', RP, this.repe)}`)}
+      ${pane(1, '', `<ol>${reglas.map(r => `<li>${r}</li>`).join('')}</ol>`)}
+      ${pane(2, '', guiaHtml(t, { eu, touch: this.touch, casa: this.conCamara }))}`;
+    const extra = `${this.court?.tipo === 'trinquete' && !this.o.fixedLevel ? E(modalidad, 'data-pel-herr', HERR_ORDEN.map(k => [k, HERRAMIENTAS[k][eu ? 'eu' : 'es']]), this.herrDe()) : ''}
+      ${this.conCamara ? `<p class="ini-nota">${esc(casaCorto(eu))}</p>` : this.rey ? `<p class="ini-nota">${esc(reyTxt(this.lang).corto)}</p>` : ''}${this.feel?.tags?.length ? `<p class="ini-nota" data-pel-what hidden>${this.feel.tags.map(x => `<b>${esc(x.name)}.</b> ${esc(x.what)}`).join(' ')}</p>` : ''}`;
+    const p = this.hud.panel(COM.previa({ ops, t: { later: t.later, play: t.play, mas: t.moreTitle, volver: t.optBack, tour: TT.btn },
+      nivel: this.o.fixedLevel ? '' : pastillas('data-pel-lv', LEVEL_ORDER.map(k => [k, L[k], k === this.nivelDicho() ? (eu ? 'Probatu' : 'Prueba') : '']), this.level, nivel),
+      ...(g.reto ? { you: { col: this.cols.you }, arte: RETO_ART[g.reto], kick: eu ? 'Frontoiko erronka' : 'Reto del frontón', titulo: RT.name[g.reto], como: RT.como[g.reto], metas: RETOS[g.reto].estrellas.map((n, i) => ['★'.repeat(i + 1), n, RT.unidad[g.reto]]) }
+        : { ...this.cabPartido(t, DU), extra, you: this.ladoCartas('you'), rival: this.ladoCartas('rival') }) }), { entero: true });
+    const cartel = p.querySelector('.fp'), showOpts = (on) => { this.moreOpen = on; cartel.dataset.ve = on ? 'opciones' : 'cartel'; p.querySelector('[data-pel-more]').setAttribute('aria-expanded', String(on)); };
     showOpts(!!this.moreOpen);
     tap(p, (b) => {
       if (b.dataset.pelLv) { this.level = b.dataset.pelLv; this.nivelDif = 0; guardaNivel(this.level, 0); p.querySelector('[data-prueba]')?.removeAttribute('data-prueba'); for (const x of p.querySelectorAll('[data-pel-lv]')) x.setAttribute('aria-pressed', x.dataset.pelLv === this.level); this.newGame(); }
@@ -856,13 +798,13 @@ export class PelotaMatch {
       if (b.hasAttribute('data-pel-more')) { showOpts(true); p.querySelector(`[data-pel-tab="${this.optTab || 0}"]`)?.focus({ preventScroll: true }); return; }
       if (b.hasAttribute('data-pel-back')) { showOpts(false); p.querySelector('[data-pel-more]')?.focus({ preventScroll: true }); return; }
       if (b.dataset.pelTab != null) { this.optTab = +b.dataset.pelTab;
-        for (const x of p.querySelectorAll('[data-pel-tab]')) x.setAttribute('aria-selected', String(x === b));
-        for (const x of p.querySelectorAll('.pel-opane')) x.hidden = +x.dataset.pane !== this.optTab; return; }
+        for (const x of p.querySelectorAll('[data-pel-tab]')) x.setAttribute('aria-pressed', String(x === b));
+        for (const x of p.querySelectorAll('[data-pane]')) x.hidden = +x.dataset.pane !== this.optTab; return; }
       if (b.hasAttribute('data-pel-cam')) { this.camDyn = !this.camDyn; try { localStorage.setItem(clave('pelota-cam'), this.camDyn ? '1' : '0'); } catch (e) { } b.setAttribute('aria-checked', String(this.camDyn)); return; }
       if (b.dataset.pelPlano) { this.ponPlano(b.dataset.pelPlano); for (const x of p.querySelectorAll('[data-pel-plano]')) x.setAttribute('aria-pressed', String(x === b)); return; }
       if (b.hasAttribute('data-pel-repe')) { this.repe = !this.repe; try { localStorage.setItem(clave('pelota-repe'), this.repe ? '1' : '0'); } catch (e) { } b.setAttribute('aria-checked', String(this.repe)); return; }
       if (b.dataset.pelFicha) { this.ficha(b.dataset.pelFicha); return; }
-      if (b.hasAttribute('data-pel-court')) { const w = p.querySelector('.pel-court-what'); if (w) { w.hidden = !w.hidden; b.setAttribute('aria-expanded', String(!w.hidden)); } return; }
+      if (b.hasAttribute('data-pel-court')) { const w = p.querySelector('[data-pel-what]'); if (w) { w.hidden = !w.hidden; b.setAttribute('aria-expanded', String(!w.hidden)); } return; }
       if (b.hasAttribute('data-pel-tour')) { this.startTour(); return; }
       if (b.hasAttribute('data-pel-go') && this.loadingMates) return;
       // (una sola vez: con un doble clic, la salida arrancaba dos veces y una segunda chapa se quedaba flotando en la cancha. 22 dic 2026)
@@ -876,38 +818,15 @@ export class PelotaMatch {
       if (b.hasAttribute('data-pel-x')) this.exit(true, true);   // («Ahora no», antes de empezar: un paso atrás)
     });
   }
-  // LA CABECERA DEL PANEL DE ANTES DEL PARTIDO (30 nov 2026, noche; el autor, con su captura: «las cards o tarjetas de los
-  // pelotaris me encantan, pero el resto de diseños no me gustan»; y «diferentes tamaños… y diferentes grosores»). Antes:
-  // «PELOTA A MANO» en grande —lo que menos dice—, el campeonato y la ronda en una línea de mayúsculas con la píldora de
-  // los tantos detrás, y el frontón como texto suelto. Ahora, arriba, el campeonato en pequeño y la ronda en grande; debajo,
-  // dos datos con su rótulo pequeño, la cifra grande y su detalle: a cuántos tantos (al tocarlo, la duración siguiente) y el
-  // frontón (al tocarlo, qué se nota en él)
+  /** Lo que dice el cartel de antes del partido: el campeonato en pequeño y la ronda (o la modalidad) en grande, a cuántos tantos —al tocarlo, la duración siguiente— y en qué frontón
+   *  —al tocarlo, qué se nota en él— */
   cabPartido(t, DU) {
     const g = this.game, eu = this.lang === 'eu', herr = this.herrDe() !== 'mano' ? HERRAMIENTAS[this.herrDe()][eu ? 'eu' : 'es'] : '';
-    const partes = String(this.o.comp || '').split(/\s+·\s+/).filter(Boolean), ronda = partes.length > 1 ? partes[partes.length - 1] : '';
-    const kick = [...(ronda ? partes.slice(0, -1) : partes), herr && ronda ? herr : ''].filter(Boolean).join(' · ');
-    const titulo = ronda || herr || t.title;
-    const cuenta = this.o.rey ? reyTxt(this.lang).clasif : eu ? 'Tantoak' : 'Tantos';   // (en el rey de la pista, coronas)
-    const dur = g.mode === 'match' ? `<button class="pv-d pv-dur" data-pel-durc aria-label="${esc(DU[0])}"><small>${cuenta}</small><b>${g.target}</b><em>${esc(DU[1][duracionElegida()])}</em></button>`
-      : `<div class="pv-d"><small>${cuenta}</small><b>${g.target}</b></div>`;
-    return `<div class="pv-cab">${kick ? `<small class="pv-k">${esc(kick)}</small>` : ''}<h2${rondaGrande(ronda) ? ' class="pv-gran"' : ''}>${esc(titulo)}</h2></div><div class="pv-datos">${dur}${this.courtDato()}</div>`;
-  }
-  // el frontón, como dato del panel: rótulo («Frontón», «Frontón cubierto»), el pueblo o su nombre en grande y lo que se nota
-  courtDato() {
-    const f = this.feel, eu = this.lang === 'eu'; let name = this.o.venue || (this.o.town ? (this.txt.fronton || TEXT.es.fronton)(this.o.town) : ''); if (!name) return '';
-    if (eu) name = name.replace(/^(herriko )?frontoia\s+·\s+(?=\S)/i, '');   // («Frontoia · Lesaka»: en grande salía «Frontoia» debajo del rótulo «Frontoia»; auditoría del 27 dic 2026)
-    const m = !eu && name.match(/^Frontón (cubierto )?de (.+)$/i), r = m ? [] : name.split(/\s+·\s+/);
-    // (30 nov 2026, noche: «Frontón de Izco · Izco» salía «IZCO · IZCO»; el nombre, una vez, y el pueblo solo si es otro)
-    const trozos = (m ? m[2] : name).split(/\s+·\s+/), val = (m ? trozos[0] : r.length > 1 ? r[0] : name).replace(/^Frontón\s+/i, ''), lbl = m ? (m[1] ? 'Frontón cubierto' : 'Frontón') : eu ? 'Frontoia' : 'Frontón';
-    const det = [...trozos.slice(1).filter(x => x.toLowerCase() !== val.toLowerCase()), ...(f?.tags || []).map(x => x.name)];
-    return `<button class="pv-d pv-fr" data-pel-court aria-expanded="false"><small>${esc(lbl)}</small><b>${esc(val)}</b>${det.length ? `<em>${det.map(esc).join(' · ')}</em>` : ''}</button>${f?.tags?.length ? `<p class="pel-court-what" hidden>${f.tags.map(x => `<b>${esc(x.name)}.</b> ${esc(x.what)}`).join(' ')}</p>` : ''}`;
-  }
-  // el frontón donde se juega: su dibujo, su nombre y lo que se nota (al tocarlo, qué pasa con cada cosa)
-  courtHtml() {
-    const f = this.feel, name = this.o.venue || (this.o.town ? (this.txt.fronton || TEXT.es.fronton)(this.o.town) : '');
-    if (!f?.tags?.length || !name) return '';
-    return `<button class="pel-court" data-pel-court aria-expanded="false">${courtIcon(this.o.cond)}<span class="pel-court-t"><b>${esc(name)}</b><span>${f.tags.map(x => `<i>${esc(x.name)}</i>`).join('')}</span></span></button>
-      <p class="pel-court-what" hidden>${f.tags.map(x => `<b>${esc(x.name)}.</b> ${esc(x.what)}`).join(' ')}</p>`;
+    const partes = String(this.o.comp || '').split(/\s+·\s+/).filter(Boolean), ronda = partes.length > 1 ? partes.pop() : '', f = this.feel;
+    const nombre = this.o.venue || (this.o.town ? (t.fronton || TEXT.es.fronton)(this.o.town) : ''), F = nombre && COM.trozosFronton(nombre, eu);
+    return { kick: [...partes, ronda && herr].filter(Boolean).join(' · '), titulo: ronda || herr || t.title,
+      tantos: { n: g.target, que: COM.queCuenta(eu, !!this.o.rey), ...(g.mode === 'match' ? { dura: DU[1][duracionElegida()], attr: `data-pel-durc aria-label="${esc(DU[0])}"` } : {}) },
+      fronton: F && { ...F, det: [...F.de, ...(f?.tags || []).map(x => x.name)].join(' · '), attr: 'data-pel-court aria-expanded="false"' } };
   }
   // «¡A jugar!»: antes, la pantalla VS (azules contra colorados, el frontón y cómo juega el rival); después, el saque.
   // (sin ella en el partido que empieza solo y en las pruebas automáticas, salvo que la pidan con window.__vs)
@@ -942,7 +861,7 @@ export class PelotaMatch {
     this.hud.controls(false); this.finalOn = true;
     A.ensure(); A.mood(0.85, 0.4); A.aplauso(0.45, 2);
     this.o.onEvent?.({ type: 'entrada' });   // (la grada, en pie)
-    const g = granFinal(this.hud.root, { kicker: (this.o.comp || '').replace(/\s*·\s*(Final|Finala)\s*$/i, ''), venue: this.o.venue || '', titulo: F.titulo, toca: F.toca, lang: this.lang,
+    const g = granFinal(this.hud.root, { kicker: (this.o.comp || '').replace(/\s*·\s*(Final|Finala)\s*$/i, ''), venue: this.o.venue || '', titulo: F.titulo, lang: this.lang,
       azul: carta(de('azul')), rojo: carta(de('rojo')),
       onFase: (k) => { if (k === 'txapela') A.aplauso(0.7, 2.4); else if (k === 'cartas') { A.aplauso(0.95, 4); A.ovation(); } } });
     this.finalFin = () => g.close();
@@ -961,7 +880,7 @@ export class PelotaMatch {
     const t = this.txt, TS = t.toss || TEXT.es.toss, C = this.cols, de = (col) => (C.you === col ? 'you' : 'rival');
     const nom = (sd) => this.nomLimpio(sd), temp = (sd) => this.tempDe(sd);
     const L = this.fichaList(), quien = (col) => L.find(p => p.id === de(col));
-    const lado = (col) => `<div class="pel-toss-p ${col}">${this.cartaDe(quien(col))}<small>${[col === 'azul' ? TS.azul : TS.rojo, temp(de('azul')) || temp(de('rojo')) ? temp(de(col)) || '–' : ''].filter(Boolean).map(x => esc(x)).join(' · ')}</small></div>`;
+    const lado = (col) => ({ cartas: this.cartaDe(quien(col)), pie: [col === 'azul' ? TS.azul : TS.rojo, temp(de('azul')) || temp(de('rojo')) ? temp(de(col)) || '–' : ''].filter(Boolean) });
     // (la chapa en la cancha: en el centro, a la altura del 3, donde el juez la echa; si no hay cancha, la de antes, plana. Con
     // los jueces en la cancha, en la salida del partido —ceremonia—: en la mano del juez, en el centro, entre los dos pelotaris)
     let chapa = null; const cere = !!this.juecesCere && this.game.mode === 'match';
@@ -970,26 +889,24 @@ export class PelotaMatch {
      const abre = () => {
       if (!this.active) return;
       const el = document.createElement('div'); el.className = `pel-toss${directo ? ' directo' : ''}${chapa ? ' tres' : ''}`; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', TS.title);
-      el.innerHTML = `<header class="pel-toss-top"><small class="pel-toss-k"><i aria-hidden="true"></i>${esc(TS.title)}<i aria-hidden="true"></i></small><p class="pel-toss-why">${esc(TS.auto)}</p></header>
-        ${lado('azul')}${lado('rojo')}
-        <div class="pel-toss-mid">${chapa ? '' : '<div class="pel-toss-coin" aria-hidden="true"><div class="coin"><span class="f azul"></span><span class="f rojo"></span></div><div class="sh"></div></div>'}
-          <button class="pel-go pel-toss-go">${esc(TS.throw)}</button><p class="pel-toss-res" aria-live="polite"></p></div>`;
+      el.innerHTML = COM.sorteo({ azul: lado('azul'), rojo: lado('rojo'), titulo: TS.title, porque: TS.auto, lanza: TS.throw, plana: chapa ? '' : '<div class="pel-toss-coin" aria-hidden="true"><div class="coin"><span class="f azul"></span><span class="f rojo"></span></div><div class="sh"></div></div>' });
       const raiz = this.hud.root, quita = () => { el.remove(); raiz.classList.remove('con-toss'); };   // (con-toss: lo demás del partido, fuera mientras dura el sorteo; hud.js)
       raiz.appendChild(el); raiz.classList.add('con-toss');
-      if (chapa) { this.chapa = chapa; this.tossCam = () => chapa.camara(); this.camInit = false; }
+      if (chapa) { this.chapa = chapa; this.tossCam = () => chapa.camara(this.cam); this.camInit = false; }
       const win = this.online ? this.online.chapa() : Math.random() < 0.5 ? 'azul' : 'rojo', coin = el.querySelector('.coin');
       let tirada = false; const tms = [];
       // (con la ceremonia, la chapa se queda en el suelo y la cámara, con ella, hasta que todos vuelven a su sitio: finCere)
       const fin = (fuerza) => { if (this.cere && !fuerza) return; this.tossCam = null; this.camInit = false; if (chapa && this.chapa === chapa) { chapa.dispose(); this.chapa = null; } };
-      const resultado = () => { el.classList.add('cae');
+      let visto = false, quitaSalta = null;
+      const resultado = () => { if (visto) return; visto = true; el.classList.add('cae');
         // (los comentaristas: el color que ha salido y quién saca; y, si presentaron el partido en la salida, lo de mientras vuelven a su sitio)
-        if (fc) { const P = this.prepCom(), sd = de(win); this.decir(this.com.chapaSale(win, { id: this.chIds?.[sd], pares: P.pares, vuelta: !!this.comPre && !!this.cere, camp: P.camp, est: P.est }), 150); } el.querySelector(`.pel-toss-p.${win}`)?.classList.add('gana'); el.querySelector(`.pel-toss-p.${win === 'azul' ? 'rojo' : 'azul'}`)?.classList.add('pierde');
-        const r = el.querySelector('.pel-toss-res'); r.textContent = TS.serves(nom(de(win))); r.className = `pel-toss-res ${win}`; };
-      const sale = (espera) => tms.push(setTimeout(() => { el.classList.add('out'); tms.push(setTimeout(() => { quita(); fin(); res(de(win)); }, 320)); }, espera));
+        if (fc) { const P = this.prepCom(), sd = de(win); this.decir(this.com.chapaSale(win, { id: this.chIds?.[sd], pares: P.pares, vuelta: !!this.comPre && !!this.cere, camp: P.camp, est: P.est }), 150); } el.querySelector(`.pel-toss-p.${win}`).classList.add('gana');
+        COM.cambiaTitulo(el, TS.title, TS.serves(nom(de(win)))); };
+      const sale = (espera) => tms.push(setTimeout(() => { quitaSalta?.(); if (el.classList.contains('out')) return; el.classList.add('out'); tms.push(setTimeout(() => { quita(); fin(); res(de(win)); }, 320)); }, espera));
       const tirar = () => {
         if (tirada || !this.active) return; tirada = true; clearTimeout(auto); removeEventListener('keydown', tecla, true);
         if (fc) { this.voz?.calla(); this.decir(this.com.chapaAire(), 0); }   // (¡y la chapa, al aire!)
-        el.classList.add('aire'); this.audio.ensure(); if (this.cere) this.juecesCere?.('sostiene', null);   // (el juez la suelta: su brazo vuelve a su postura)
+        el.classList.add('aire'); quitaSalta = this.saltar(() => { const ya = visto; resultado(); sale(ya ? 0 : 900); }, TS.title, 400, el); this.audio.ensure(); if (this.cere) this.juecesCere?.('sostiene', null);   // (el juez la suelta: su brazo vuelve a su postura)
         if (chapa) chapa.grupo.visible = true;   // (aunque no llegara a verse en la mano)
         if (chapa) chapa.lanza(win, () => this.audio.moneda?.()).then(() => { if (!this.active) return; resultado(); sale(1700); });
         else { coin.style.setProperty('--fin', win === 'azul' ? '0deg' : '180deg'); tms.push(setTimeout(resultado, 1450)); sale(3100); }
@@ -1004,7 +921,7 @@ export class PelotaMatch {
       if (fc) { clearTimeout(auto); const L = Array.isArray(fc) ? fc : [fc]; let fin = false; L[L.length - 1].alFin = () => { fin = true; };
         const mira = () => { if (tirada) return; const t = performance.now() - t0; auto = (fin || (t > 2500 && this.vozParada()) || t > 15000) ? setTimeout(tirar, 900) : setTimeout(mira, 250); };
         auto = setTimeout(mira, 600); }
-      this.tossEl = el; this.tossOff = () => { clearTimeout(auto); tms.forEach(clearTimeout); removeEventListener('keydown', tecla, true); quita(); fin(true); };
+      this.tossEl = el; this.tossOff = () => { quitaSalta?.(); clearTimeout(auto); tms.forEach(clearTimeout); removeEventListener('keydown', tecla, true); quita(); fin(true); };
      };
       if (chapa && cere && this.empiezaCere(chapa)) this.cere.listo = abre; else abre();
     });
@@ -1035,9 +952,7 @@ export class PelotaMatch {
     chapa.quieta = true; chapa.enMano = true; this.chapa = chapa; this.tossCam = () => this.camCere(); this.camInit = false; this.hud.controls(false);
     this.hud.root.classList.add('sale');   // (sin marcador ni botones mientras andan y saludan: solo la cancha, como en la salida)
     this.comSalida();   // (y los comentaristas: la bienvenida, dónde y quién juega)
-    const salta = (e) => { const C = this.cere; if (!C || C.fase === 'chapa') return; if (e.type === 'keydown' && ['shift', 'control', 'alt', 'meta'].includes(e.key.toLowerCase())) return; this.saltaCere(); };
-    addEventListener('pointerdown', salta, true); addEventListener('keydown', salta, true);
-    this.cereOff = () => { removeEventListener('pointerdown', salta, true); removeEventListener('keydown', salta, true); this.cereOff = null; };
+    this.saltaOff = this.saltar(() => this.saltaCere(), (this.txt.entra || TEXT.es.entra)[0]);
     return true;
   }
   pasoCere(dt) {
@@ -1076,6 +991,7 @@ export class PelotaMatch {
   }
   // (y a la chapa: todos la miran, y sale el sorteo con sus cartas; la chapa gira de canto en la mano del juez)
   chapaCere() {
+    this.saltaOff?.(); this.saltaOff = null;
     const C = this.cere; C.fase = 'chapa'; C.mira = 'chapa'; C.salu = false; if (C.chapa) C.chapa.quieta = false; this.hud.root.classList.remove('sale');
     const f = C.listo; C.listo = null; f?.();
   }
@@ -1094,11 +1010,12 @@ export class PelotaMatch {
     const C = this.cere; if (!C) { go(); return; }
     C.fase = 'vuelve'; C.t0 = C.t; C.go = go; C.suelta = true; C.camDe = C.chapa?.camara?.() || null; this.hud.root.classList.add('sale');
     this.tossCam = () => this.camCere();   // (el sorteo la había dejado en la chapa: ahora, el plano abierto de la vuelta)
+    this.saltaOff = this.saltar(() => this.saltaCere(), (this.txt.entra || TEXT.es.entra)[0]);
     this.juecesCere?.('vuelve');
   }
   finCere(salta) {
     const C = this.cere; if (!C) return;
-    this.cere = null; this.cereOff?.(); this.hud.root.classList.remove('sale');
+    this.cere = null; this.saltaOff?.(); this.saltaOff = null; this.hud.root.classList.remove('sale');
     if (C.chapa) { if (this.chapa === C.chapa) this.chapa = null; C.chapa.dispose(); }
     if (salta) { for (const S of Object.values(this.slide || {})) { S.ox = S.oz = 0; S.vel = 0; S.anda = false; } this.juecesCere?.('casa'); }
     this.tossCam = null; this.camInit = false;
@@ -1122,8 +1039,8 @@ export class PelotaMatch {
     // salida, el plano se quedaba quieto mucho rato. Al acabar la charla, de ahí a la chapa)
     if (C.fase === 'saluda') { const u = Math.max(0, Math.min(1, ((C.tB ?? C.t) - C.t0 - 1.2) / 14)), e = u * u * (3 - 2 * u);
       r = [ancha[0].map((v, j) => v + (ancha[1][j] - v) * 0.38 * e), ancha[1]];
-      const k = ch && C.tB != null ? Math.max(0, Math.min(1, (C.t - C.tB) / 1.6)) : 0; if (k > 0) r = mezcla(r, ch.camara(), k); }
-    else if (C.fase === 'chapa' && ch) r = ch.camara();
+      const k = ch && C.tB != null ? Math.max(0, Math.min(1, (C.t - C.tB) / 1.6)) : 0; if (k > 0) r = mezcla(r, ch.camara(this.cam), k); }
+    else if (C.fase === 'chapa' && ch) r = ch.camara(this.cam);
     else if (C.fase === 'vuelve') r = C.camDe ? mezcla(C.camDe, ancha, Math.min(1, (C.t - C.t0) / 1.4)) : ancha;
     this.cabe(r[0], r[1]); return r;
   }
@@ -1177,15 +1094,18 @@ export class PelotaMatch {
       if (deCara || (llegan && C.t - C.tLlega > 3.5) || C.t - C.t0 > 13) { for (const p of Object.values(C.pts)) if (p.fx != null) { p.fx = p.x; p.fz = p.z; p.llego = true; } C.fase = 'mano'; C.t0 = C.t; this.comFin('mano'); this.audio.aplauso?.(0.8, 2.6); }
     } else if (C.fase === 'mano') {
       // (acabado el apretón, acabado el partido: el resultado)
-      if (C.t - C.t0 > MANOS.mano) {
-        // (se quedan donde están: el juego los pone ahí, sin volver a ningún sitio)
-        for (const [id, p] of Object.entries(C.pts)) { const P = g.players[id]; if (P && p.fx != null) { P.x = p.fx; P.z = p.fz; const S = this.slide?.[id]; if (S) { S.px = P.x; S.pz = P.z; S.ox = S.oz = 0; } } }
-        this.cere = null; this.tossCam = null; this.camInit = false; this.hud.root.classList.remove('sale');
-        // (el vigía del final cuenta desde aquí: si no, con el apretón ya contado, saltaba a medias)
-        if (this.vig) this.vig.fin = 0;
-        this.manosDadas = true; if (this.active) C.sigue?.();
-      }
+      if (C.t - C.t0 > MANOS.mano) this.acabaManos();
     }
+  }
+  // (acabado —o saltado— el apretón: el resultado)
+  acabaManos() {
+    const C = this.cere, g = this.game;
+    // (se quedan donde están: el juego los pone ahí, sin volver a ningún sitio)
+    for (const [id, p] of Object.entries(C.pts)) { const P = g.players[id]; if (P && p.fx != null) { P.x = p.fx; P.z = p.fz; const S = this.slide?.[id]; if (S) { S.px = P.x; S.pz = P.z; S.ox = S.oz = 0; } } }
+    this.cere = null; this.tossCam = null; this.camInit = false; this.hud.root.classList.remove('sale');
+    // (el vigía del final cuenta desde aquí: si no, con el apretón ya contado, saltaba a medias)
+    if (this.vig) this.vig.fin = 0;
+    this.manosDadas = true; if (this.active) C.sigue?.();
   }
   // (la mano derecha de cada uno, hacia el punto del medio, con el brazo doblado como el de una persona; se sacude arriba y abajo
   // tres veces. Encima de su animación, después de todo lo demás, como el juez con la chapa)
@@ -1416,39 +1336,45 @@ export class PelotaMatch {
   startReplay(F = this.rec || [], hl = null) {
     if (F.length < 30) { if (hl) this.sigHl(); return; }
     let ts = 0; for (const f of F) { f.ts = ts; ts += f.dt; }
-    const call = F.find(f => f.call)?.ts ?? ts; let t0 = Math.max(0, call - 5);   // (los 5 últimos segundos del tanto y lo de después)
+    const call = F.find(f => f.call)?.ts ?? ts, H = hl?.h, ganador = H ? H.winner : this.lastWin, RP = this.txt.replay || TEXT.es.replay;
+    const n = (this.repN = (this.repN || 0) + 1), w = (H ? hl.n === 1 : n % 5 === 4) && F.some(f => f.P[ganador]) ? ganador : null;   // (una de cada cinco, desde el que gana; en los highlights, el mejor)
+    const R = this.replay = { F, end: ts, call, n, w, hl: !!H }; this.preBola = null;
+    this.preparaRepe(R);
+    // (el golpe que decide el tanto: el último antes de cantarlo. Con él, la única cámara lenta —repeticion.js, ritmo—, y se empieza tres segundos antes: el golpe
+    // anterior y ese)
+    const jd = (R.golpes || []).filter(j => F[j].ts <= call).pop(); R.td = jd == null ? null : F[jd].ts; R.quien = jd == null ? null : F.slice(jd, jd + 4).find(f => f.g)?.g || null;
+    let t0 = Math.max(0, R.td == null ? call - 4 : Math.min(R.td - 3, call - 3.4));
     // (SIN EL SAQUE A MEDIAS —16 dic 2026, noche; el autor: «que en las repeticiones también se vea perfectamente cómo la pelota toca la mano»—:
-    // si los 5 segundos empiezan con el saque ya en marcha, el movimiento del que saca arranca a destiempo y la pelota, que va donde se dibujó
+    // si se empieza con el saque ya en marcha, el movimiento del que saca arranca a destiempo y la pelota, que va donde se dibujó
     // jugando, queda lejos de su mano —medido: a 92 cm una imagen antes del golpe—. Entonces la repetición empieza con la pelota ya en juego,
     // si aún queda peloteo que ver)
     { const iS = F.findIndex(f => f.ts >= t0), fS = F[iS];
       if (fS && (fS.ph === 'servePrep' || fS.bd)) { const j = F.findIndex((f, k) => k > iS && f.ph === 'rally' && !f.bd); if (j > 0 && call - F[j].ts > 0.8) t0 = F[j].ts; } }
-    const RP = this.txt.replay || TEXT.es.replay, H = hl?.h, ganador = H ? H.winner : this.lastWin;
-    const n = (this.repN = (this.repN || 0) + 1), w = (H ? hl.n === 1 : n % 5 === 4) && F.some(f => f.P[ganador]) ? ganador : null;   // (una de cada cinco, desde el que gana; en los highlights, el mejor)
-    this.replay = { F, t: t0, end: ts, d0: ts - t0, call, i: Math.max(0, F.findIndex(f => f.ts >= t0)), n, w, hl: !!H }; this.preBola = null;
+    R.dura = dura(t0, ts, R.td);
     // (LOS CUERPOS, YA EN MARCHA —22 dic 2026—: la repetición empezaba con los pelotaris en la postura en que los dejó el final del tanto y,
     // si en ese momento había un golpe, al brazo no le daba tiempo a llegar y la pelota salía lejos de la mano. Lo grabado un poco antes
     // del corte se recorre ahora sin enseñarlo, y en la primera imagen que se ve ya vienen del movimiento que toca)
-    this.preparaRepe(this.replay);
-    { const R = this.replay; R.t = Math.max(0, t0 - 0.9); R.i = Math.max(0, F.findIndex(f => f.ts >= R.t));
-      while (R.t < t0) { const d = Math.min(1 / 30, t0 - R.t); R.t += d; this.posaRep(d); } }
+    R.t = Math.max(0, t0 - 0.9); R.i = Math.max(0, F.findIndex(f => f.ts >= R.t));
+    while (R.t < t0) { const d = Math.min(1 / 30, t0 - R.t); R.t += d; this.posaRep(d); }
     // (la repetición, comentada como en la tele: «aquí la repetición» y lo que explica Edurne del golpe que ganó el tanto —comenta.js, repeticion—;
     // solo si esas frases están grabadas, y no en los resúmenes del final)
     if (!H && this.com?.on && this.game?.mode === 'match') { const x = this.game.stats?.log?.at?.(-1); const f = this.com.repeticion(x || {}); if (f) this.decir(f, 500, true); }
-    const que = H ? [H.nm, H.quien, H.marcador].filter(Boolean).join(' · ') : '', el = this.repEl = this.rotuloRepe(!!H, hl?.n, w, que);
+    const que = H ? [H.nm, H.quien, H.marcador].filter(Boolean).join(' · ') : '', el = this.repEl = this.rotuloRepe(!!H, hl?.n, w);
     // (en los highlights, un rótulo grande en el centro al empezar cada uno: el número y lo que fue)
     if (H) { this.hlEl?.remove(); const c = this.hlEl = document.createElement('div'); c.className = 'pel-hlts'; c.innerHTML = `<small>${esc(RP.hl || TEXT.es.replay.hl)}</small><b>${esc((RP.hlN || TEXT.es.replay.hlN)(hl.n))}</b>${que ? `<span>${esc(que)}</span>` : ''}`; this.hud.root.appendChild(c); setTimeout(() => { if (this.hlEl === c) { c.remove(); this.hlEl = null; } }, 2200); this.audio.aplauso(0.45, 2.6); }
-    this.hud.root.appendChild(el); this.hud.root.classList.add('repe'); this.camInit = false; this.colocaRep();
-    this.repSkip = (e) => { e.stopPropagation?.(); this.saleRep(); };   // (y sale con su cortinilla: saleRep)
-    this.repArm = setTimeout(() => { if (this.replay) { addEventListener('pointerdown', this.repSkip, true); addEventListener('keydown', this.repSkip, true); } }, 300);
+    this.hud.root.appendChild(el); this.hud.root.classList.add('repe'); this.colocaRep();
+    this.saltaOff?.(); this.saltaOff = this.saltar(() => this.saleRep(), H ? RP.hl || TEXT.es.replay.hl : RP.label);   // (y sale con su cortinilla: saleRep)
   }
-  /** El rótulo de la repetición. hl: es de «Lo mejor», con su número n y lo que fue (que); w: desde los ojos de quién. (Aparte, para que tools/prueba-rotulos.mjs mida el de verdad) */
-  rotuloRepe(hl, n, w, que = '') {
+  /** «Saltar», en su sitio de siempre (ui/saltar.js). Devuelve la función que lo quita */
+  // (donde: el elemento de ese paso, si mientras dura esconde todo lo demás del partido)
+  saltar(hace, tit, espera, donde = this.hud.root) { return saltar(hace, { tit, espera, donde }); }
+  /** El rótulo de la repetición. hl: es de «Lo mejor», con su número n (lo que fue lo dice el rótulo grande del principio); w: desde los ojos de quién. (Aparte, para que tools/prueba-rotulos.mjs mida el de verdad) */
+  rotuloRepe(hl, n, w) {
     const RP = this.txt.replay || TEXT.es.replay, el = document.createElement('div'); el.className = 'pel-rep' + (hl ? ' hl' : '');
+    // (de un solo golpe de vista: «Repetición» y, a su lado, lo que haya que decir —desde quién se ve, el número en «Lo mejor» y «Cámara lenta» mientras dura—. Cómo se salta lo dice
+    // su botón, abajo a la derecha)
     const pv = hl ? `<span class="pv">${esc((RP.hlN || TEXT.es.replay.hlN)(n))}</span>` : w ? `<span class="pv">${esc((RP.desde || TEXT.es.replay.desde)(this.nomLimpio(w)))}</span>` : '';
-    el.innerHTML = `<div class="pel-rep-b"><i aria-hidden="true"></i><b>${esc(hl ? (RP.hl || TEXT.es.replay.hl) : RP.label)}</b>${pv}</div>${que ? `<span class="pel-hl-que">${esc(que)}</span>` : ''}<div class="pel-rep-p"><small>${esc(RP.skip)}</small><span class="sl">${esc(RP.slow)}</span></div>`;
-    // («Cámara lenta», en la fila de abajo y al final: en la de arriba la ensanchaba a media repetición, ya colocada, y se
-    // metía en el marcador; y de pie, en euskera, se salía de la pantalla. 28 dic 2026)
+    el.innerHTML = `<b>${esc(hl ? (RP.hl || TEXT.es.replay.hl) : RP.label)}</b>${pv}<span class="sl">${esc(RP.slow)}</span>`;
     return el;
   }
   // el sudor del cansado (desde algo menos de la mitad de la barra): sobre la cabeza, sus gotas de sudor, que laten, y
@@ -1528,9 +1454,8 @@ export class PelotaMatch {
   }
   endReplay() {
     if (!this.replay) return;
-    this.replay = null; clearTimeout(this.repArm); this.preBola = null;
+    this.replay = null; this.saltaOff?.(); this.saltaOff = null; this.preBola = null;
     if (this.court?.ball && !this.escSaque) this.court.ball.scale.setScalar(1);   // (la pelota, a su tamaño: la repetición la pone pequeña en la mano del saque)
-    removeEventListener('pointerdown', this.repSkip, true); removeEventListener('keydown', this.repSkip, true);
     this.repEl?.remove(); this.repEl = null; this.hud.root.classList.remove('repe'); this.camInit = false;
     if (this.hlCola) this.sigHl();   // (en los highlights, el siguiente; tras el último, el panel del final)
     this.destapa();
@@ -1579,9 +1504,12 @@ export class PelotaMatch {
     if (!this.alAcabarHecho && this.game.mode === 'match' && !e.reto) { this.alAcabarHecho = true;
       try { this.o.alAcabar?.({ win: !!e.win, you: e.score?.you ?? 0, cpu: e.score?.rival ?? 0, remonta: !!e.win && (this.rachas?.peor?.you ?? 0) <= -3 }); } catch (er) { console.warn('alAcabar', er); } }
     // (antes de nada, los dos se dan la mano en el centro y el que gana saluda a la grada: manosFin; luego, lo de siempre)
+    // (y se salta como todo lo demás; no en el primer segundo y medio, que el último golpe no se lo lleve por delante)
+    if (this.game.mode === 'match' && !this.saltaOff) this.saltaOff = this.saltar(() => this.saltaFin(), this.txt.finalCall || TEXT.es.finalCall, 1500);
     if (!this.manosHecho && this.manosFin(e, () => this.finPartido2(e))) return;
     this.finPartido2(e);
   }
+  saltaFin() { this.voz?.calla(); if (this.cere?.manos) this.acabaManos(); if (this.finPl) this.finPl.t = this.t; }
   finPartido2(e) {
     this.comFin('despide');   // (acabado el apretón de manos o, por parejas, el último tanto)
     const H = (this.hl || []).slice().sort((a, b) => a.nota - b.nota);   // (del tercero al primero)
@@ -1616,9 +1544,9 @@ export class PelotaMatch {
   // se vuelve a trazar el camino de la pelota: desde su último bote —o la pared— va derecha a esa mano, la toca en un solo instante y de ahí sale derecha
   // al frontis, a donde llegó de verdad. R.B: por cada imagen grabada, dónde va la pelota. SIN=__repeImanVieja, como antes)
   preparaRepe(R) {
-    R.B = null; if (globalThis.__repeImanVieja || !R?.F?.length) return; const F = R.F, n = F.length, C = this.court, grp = C.group, T = this.T;
+    R.B = null; R.golpes = []; if (globalThis.__repeImanVieja || !R?.F?.length) return; const F = R.F, n = F.length, C = this.court, grp = C.group, T = this.T;
     const golpes = []; for (let j = 1; j < n - 1; j++) if (F[j].g && F[j].gc) golpes.push(j);
-    R.golpes = golpes.slice();   // (stepReplay para en cada uno)
+    R.golpes = golpes.slice();   // (stepReplay hace que en cada uno caiga una imagen)
     // (dónde cambia de golpe su camino —un bote, una pared, otro golpe—: más de 4 m/s de una imagen a otra, quitado lo que cae)
     const vel = (k) => { const h = F[k + 1].ts - F[k].ts || 1 / 60, a = F[k].b, b = F[k + 1].b; return [(b[0] - a[0]) / h, (b[1] - a[1]) / h, (b[2] - a[2]) / h]; };
     const quiebra = (k) => { if (k < 1 || k > n - 2) return true; const a = vel(k - 1), b = vel(k), h = F[k + 1].ts - F[k].ts; return Math.hypot(b[0] - a[0], b[1] - a[1] + 9.8 * h, b[2] - a[2]) > 4; };
@@ -1682,25 +1610,21 @@ export class PelotaMatch {
     const R = this.replay;
     if (this.paused) return;
     // (tapada por la cortinilla, quieta en su primera imagen hasta que se ha leído la palabra: si no, el principio de la jugada no se veía)
-    if (R.quieta > 0) { if ((R.quieta -= dt) <= 0) this.destapa(); this.camaraRep(this.posaRep(0), dt); return; }
-    const slow = R.t > R.call - 1.3 && R.t < R.call + 0.3;
-    // (Y EN CADA GOLPE, MÁS DESPACIO: al acercarse la pelota a la mano la repetición frena poco a poco —hasta menos de la mitad—, se ve la
-    // pelota en el taco y vuelve a su ritmo al salir. El autor, 16 dic 2026, noche: «que los golpeos tengan mucho tacto y que en las
-    // repeticiones también se vea perfectamente cómo la pelota toca la mano»)
-    let toque = 0; for (const j of R.golpes || []) { const d = R.t - R.F[j].ts, a = d < 0 ? 0.11 : 0.09; if (Math.abs(d) < a) toque = Math.max(toque, 0.5 + 0.5 * Math.cos(Math.PI * d / a)); }
-    // (Y EL TOQUE, A LA VISTA —28 dic 2026; el autor: «en las repeticiones la pelota no golpea bien la mano»—. La pelota estaba en la palma un solo instante, y las imágenes
-    // de la pantalla caían donde caían, unos milisegundos antes o después: medido, de siete golpes, en seis no se la veía tocar la mano ni una vez —pasaba a 1-4 cm—. Ahora
-    // la repetición frena más al llegar, cae justo en el instante del golpe y se para en él TOQUE_REPE s, con la pelota en el taco: todo quieto, como la parada del golpe
-    // jugando. Al soltarse la imagen, la pelota ya sale. SIN=__repeSinToque, como antes)
-    const sinToque = globalThis.__repeSinToque || !R.B, sp = sinToque ? (slow ? 0.38 : 0.85) * (1 - 0.6 * toque) : Math.max(0.15, (slow ? 0.38 : 0.85) * (1 - 0.8 * toque));
+    if (R.quieta > 0) { if ((R.quieta -= dt) <= 0) this.destapa(); this.posaRep(0); this.camaraRep(); return; }
     // (LA SALIDA, CON CORTINILLA: tres décimas antes de acabar —o al tocar para saltarla— la franja cruza la pantalla y, cuando la tapa, se vuelve al
     // partido: saleRep. Mientras, la repetición sigue, y si se acaba se queda en su última imagen)
     if (R.sale != null && (R.sale -= dt) <= 0) { this.endReplay(); return; }
-    if (R.sale == null && R.t >= R.end - CORT.tapa * sp) this.saleRep();
-    let av = Math.min(R.end - 1e-3, R.t + dt * sp) - R.t; this.repEl?.classList.toggle('slow', slow);
-    if (!sinToque) { if (R.para > 0) { R.para -= dt; av = 0; } else for (const j of R.golpes) { const tg = R.F[j].ts; if (tg > R.t + 1e-6 && tg <= R.t + av) { av = tg - R.t; R.para = TOQUE_REPE; break; } } }
-    R.t += av; const f = this.posaRep(av);
-    this.camaraRep(f, dt);
+    const v = ritmo(R.t, R.td); if (R.sale == null && R.t >= R.end - CORT.tapa * v) { this.saleRep(); if (this.replay !== R) return; }
+    // (SEGUIDA, SIN PARARSE —30 dic 2026; el autor: «Las repeticiones siguen yendo a tirones»—: frenaba en cada golpe y se paraba en él. Ahora va siempre a su paso
+    // y solo en el golpe que decide baja a cámara lenta, poco a poco: repeticion.js, ritmo.
+    // Y EL TOQUE, A LA VISTA —28 dic 2026; el autor: «en las repeticiones la pelota no golpea bien la mano»—: las imágenes de la pantalla caen donde caen, unas milésimas
+    // antes o después del golpe, y la pelota no se veía tocar la mano. En las doce anteriores a cada golpe el paso se ajusta lo justo —un 4 % como mucho, que no se nota— para
+    // que una caiga en ese instante)
+    let av = dt * v; const j = R.golpes.find(j => R.F[j].ts > R.t + 1e-4);
+    if (j != null && av > 0) { const queda = R.F[j].ts - R.t, n = Math.max(1, Math.round(queda / av)); if (n <= 12) av = queda / n; }
+    R.t = Math.min(R.end - 1e-3, R.t + av);
+    this.repEl?.classList.toggle('slow', enLento(R.t, R.td) > 0.5);
+    this.posaRep(av); this.camaraRep();
   }
   // (la pelota y los pelotaris, como estaban en ese momento de la grabación; dt, el tiempo de la repetición que ha pasado)
   posaRep(dt) {
@@ -1722,44 +1646,47 @@ export class PelotaMatch {
     this.fueraDeManos(C);   // (en la repetición, igual: la pelota nunca dentro de una mano)
     return f;
   }
-  camaraRep(f, dt) {
-    const R = this.replay, C = this.court, T = this.T, grp = C.group;
-    // dos planos que se turnan: desde la contracancha, en alto, siguiendo la pelota; y desde el frontis, de cara a los pelotaris
-    // (cuatro planos que se turnan: además, uno bajo junto a la pared izquierda, a ras de la jugada, y otro desde lo alto;
-    // y una de cada cinco, desde el que gana el tanto: por detrás de su hombro, mirando la pelota, como si fueras él)
-    const bz = Math.max(2, Math.min(COURT.L, f.b[2])), W = R.w && f.P[R.w], k4 = R.n % 5 % 4, front = !W && k4 === 0;
-    // (el de la contracancha, como el de la tele en el Altuna III – Laso y la final con Artola que pasó el autor: de lado y alto,
-    // desde la grada, mirando a la pared izquierda, con la cancha a lo largo, siguiendo despacio la pelota. Se ve en la
-    // repetición y entre tantos, nunca mientras se juega: «durante el juego… el juego tiene que ser el juego», 5 dic 2026)
-    const zt = Math.max(8.5, Math.min(COURT.L - 5, bz)), xt = COURT.W / 2 + (C.contra ?? 2.6) + TELE.lado;
-    // (el de antes, desde el frontis de cara a los pelotaris, es ahora el de abajo de la tele: junto al frontis, en la
-    // contracancha y a ras de suelo, con teleobjetivo, siguiendo de cerca al pelotari que va a por la pelota, como en las
-    // repeticiones de Frontón TV. 6 dic 2026)
-    let sigue = null;
-    if (front) { let dm = Infinity; for (const id in f.P) { const q = grp.worldToLocal(this.v3.set(f.P[id][0], f.P[id][1], f.P[id][2])), d = Math.hypot(q.x - f.b[0], q.z - f.b[2]); if (d < dm) { dm = d; sigue = [q.x, q.z]; } } }
-    const bajo = [COURT.W / 2 + Math.min(0.6, (C.contra ?? 2.6) * 0.3), 0.85, 1.4];
-    // (el que iba pegado a la pared izquierda, a 90 cm de ella y a ras de suelo, ya no: «las cámaras no se ponen ahí», y el autor, 16 dic
-    // 2026, noche, con su vídeo: «había planos raros». En su lugar, el de la tele desde detrás del rebote, en alto y centrado, siguiendo
-    // la pelota: la cancha entera de fondo, con los dos pelotaris)
-    const zA = Math.min(COURT.L + 4, (C.camZMax ?? Infinity) - 0.3, Math.max(bz + 9, 22));
-    // (y el de lo alto, que miraba al suelo desde 13,5 m, tampoco: desde ahí solo se veía el suelo gris de la cancha, como una pared lisa —el
-    // vídeo del autor, 16 dic 2026—, y en la tele de la pelota no hay ese plano. En su lugar, el alto del frontis: encima de la chapa de arriba,
-    // en el centro, mirando a lo largo de la cancha hacia los pelotaris, como la cámara que se pone sobre el frontis)
-    const frontisAlto = [1.2, Math.min(9.6, (C.camTecho ?? Infinity) - 0.4), 0.7];
-    let lp = front ? (sigue ? bajo : [2.6, 2.3, 1.4]) : k4 === 2 ? [0.9, Math.min(7.6, (C.camTecho ?? Infinity) - 0.4), zA] : k4 === 3 ? frontisAlto : [xt, Math.min(TELE.alto, (C.camTecho ?? Infinity) - 0.4), zt + TELE.adelanta];
-    let ll = front ? (sigue ? [sigue[0], 1.05, sigue[1]] : [f.b[0] * 0.6, Math.max(0.8, Math.min(3, f.b[1])), Math.max(5, bz)]) : k4 === 2 ? [f.b[0] * 0.5, 1.4, Math.max(4, bz - 6)] : k4 === 3 ? [f.b[0] * 0.6, 1.0, Math.max(9, bz + 1)] : [-COURT.W * 0.14, 0.5, zt - 0.6];
-    if (W) { const q = grp.worldToLocal(this.v3.set(W[0], W[1], W[2])), wx = q.x, wz = q.z;   // (lo grabado va en el mundo; la cámara, en el frontón)
-      const pt = VENTANA.w < VENTANA.h; lp = pt ? [wx + 0.8, 2.7, wz + 3.8] : [wx + 0.7, 2.1, wz + 2.4];   // (en vertical, más atrás y más alto: si no, tapa media pantalla)
-      ll = [(f.b[0] + wx) / 2, Math.max(0.9, Math.min(3.2, f.b[1])), Math.min(wz - 1.5, f.b[2])]; }
-    this.cabe(lp, ll);
-    const wp = grp.localToWorld(new T.Vector3(lp[0], lp[1], lp[2])), wl = grp.localToWorld(new T.Vector3(ll[0], ll[1], ll[2]));
-    if (!this.camInit) { this.camPos.copy(wp); this.camLook.copy(wl); this.camInit = true; }
-    const k = 1 - Math.exp(-4 * dt); this.camPos.lerp(wp, k); this.camLook.lerp(wl, k);
-    this.cam.position.copy(this.camPos); this.cam.lookAt(this.camLook);
-    // (el de abajo, cerrado sobre el pelotari: le cabe entero con algo de aire, unos 3 m de alto, o 4,5 de pie en el móvil)
-    const fvBajo = sigue ? Math.max(14, Math.min(46, 2 * Math.atan((VENTANA.w < VENTANA.h ? 2.25 : 1.5) / Math.max(1, Math.hypot(sigue[0] - bajo[0], sigue[1] - bajo[2]))) * 180 / Math.PI)) : 0;
-    { const fv = W ? (VENTANA.w < VENTANA.h ? 66 : 58) : fvBajo || (!front && k4 === 1 ? (VENTANA.w < VENTANA.h ? TELE.fovP : TELE.fov) : 50); if (Math.abs(this.cam.fov - fv) > 0.01) { this.cam.fov = fv; this.cam.updateProjectionMatrix(); } }
-    C.detrasDelRebote?.(this.cam);
+  /** La cámara de la repetición: el camino está trazado entero desde el principio (trazaCamara; de nuevo, si se gira la pantalla), y aquí solo se recorre */
+  camaraRep() {
+    const R = this.replay, grp = this.court.group, asp = VENTANA.w / VENTANA.h, f = R.F[R.i], f2 = R.F[R.i + 1];
+    if (!R.cam || Math.abs(R.asp - asp) > 0.01) { R.asp = asp; R.cam = this.trazaCamara(R, asp); }
+    const q = R.cam.mira(R.i, f2 && f2.ts > f.ts ? (R.t - f.ts) / (f2.ts - f.ts) : 0);
+    this.cam.position.copy(grp.localToWorld(this.camPos.set(q[0], q[1], q[2]))); this.cam.lookAt(grp.localToWorld(this.camLook.set(q[3], q[4], q[5])));
+    if (Math.abs(this.cam.fov - q[6]) > 1e-3) { this.cam.fov = q[6]; this.cam.updateProjectionMatrix(); }
+    this.court.detrasDelRebote?.(this.cam);
+  }
+  // (cuatro planos que se turnan, y una de cada cinco, desde el que gana el tanto: por detrás de su hombro, mirando la pelota, como si fueras él)
+  trazaCamara(R, asp) {
+    const C = this.court, grp = C.group, contra = C.contra ?? 2.6, techo = (C.camTecho ?? Infinity) - 0.4, zMax = Math.min(COURT.L + 4, (C.camZMax ?? Infinity) - 0.3), pie = asp < 1; let k4 = R.n % 5 % 4;
+    const en = (q) => { const v = grp.worldToLocal(this.v3.set(q[0], q[1], q[2])); return [v.x, v.z]; };
+    // (0, el de abajo de la tele: junto al frontis, en la contracancha y a ras de suelo, con teleobjetivo, de cara a los pelotaris, como en las repeticiones de
+    // Frontón TV —6 dic 2026—. Seguía al que estuviera más cerca de la pelota, y saltaba de uno a otro, con el zoom detrás: ahora caben los dos, y en el golpe que
+    // decide se acerca al que pega. repeticion.js, planoBajo)
+    const bajo = [COURT.W / 2 + Math.min(0.6, contra * 0.3), 0.85, 1.4];
+    // (1, el de la contracancha, como el de la tele en el Altuna III – Laso y la final con Artola que pasó el autor: de lado y alto, desde la grada,
+    // mirando a la pared izquierda, con la cancha a lo largo, siguiendo despacio la pelota. Se ve en la repetición y entre tantos, nunca
+    // mientras se juega: «durante el juego… el juego tiene que ser el juego», 5 dic 2026)
+    // (2, desde detrás del rebote, en alto y centrado, sin moverse de su sitio —solo gira y se acerca—: la cancha entera de fondo, con los dos pelotaris. Antes había uno pegado a la pared
+    // izquierda, a 90 cm de ella y a ras de suelo: «las cámaras no se ponen ahí», y el autor, 16 dic 2026, noche, con su vídeo: «había planos raros»)
+    // (3, el alto del frontis: encima de la chapa de arriba, en el centro, mirando a lo largo de la cancha hacia los pelotaris. El de lo alto, que miraba al
+    // suelo desde 13,5 m, no: solo se veía el suelo gris, y en la tele de la pelota no hay ese plano)
+    // (y si en ese tanto alguien pasa casi por debajo de la cámara, ese plano no vale: se retorcería mirando hacia abajo y al otro no se le vería. Entonces, el de lado, que los
+    // tiene siempre lejos)
+    const pasa = (x, z, d) => R.F.some(f => Object.values(f.P).some(q => { const [a, b] = en(q); return Math.hypot(a - x, b - z) < d; }));
+    if (k4 === 0 ? pasa(bajo[0], bajo[2], 4) : k4 === 2 ? pasa(0.9, zMax, 10) : k4 === 3 && pasa(1.2, 0.7, 5)) k4 = 1;
+    // (en el 1, el 2 y el 3 caben los pelotaris y, si el zoom da, la pelota por donde va a ir en el medio segundo de antes y de después: antes se seguía solo a la pelota, y el
+    // que no la tenía se quedaba fuera de la imagen casi siempre. La que pasa pegada a la cámara no cuenta: la haría girar de golpe)
+    const T = R.F.map(f => f.ts), bola = (k) => R.B?.[k] || R.F[k].b, cerca = (k) => { const L = []; for (let j = k; j >= 0 && T[k] - T[j] < 0.5; j -= 3) L.push(bola(j)); for (let j = k + 3; j < T.length && T[j] - T[k] < 0.5; j += 3) L.push(bola(j)); return L; };
+    return caminoCamara(T, (k) => {
+      const f = R.F[k], b = bola(k), Q = Object.values(f.P).map(en), W = R.w && f.P[R.w];
+      if (W) { const [wx, wz] = en(W), lp = pie ? [wx + 0.8, 2.7, wz + 3.8] : [wx + 0.7, 2.1, wz + 2.4];   // (de pie, más atrás y más alto: si no, tapa media pantalla)
+        const ll = [(b[0] + wx) / 2, Math.max(0.9, Math.min(3.2, b[1])), Math.min(wz - 1.5, b[2])]; this.cabe(lp, ll); return [...lp, ...ll, pie ? 66 : 58]; }
+      if (!Q.length) return [...bajo, 0, 1.05, 12, 46];
+      if (k4 === 0) { const P = R.quien && f.P[R.quien]; return planoBajo(bajo, Q, P ? en(P) : null, f.ts, R.td, asp); }
+      const zs = Q.map(q => q[1]), medio = Math.max(8.5, Math.min(COURT.L - 5, (Math.min(...zs) + Math.max(...zs)) / 2));
+      const lp = k4 === 1 ? [COURT.W / 2 + contra + TELE.lado, Math.min(TELE.alto, techo), medio + TELE.adelanta] : k4 === 2 ? [0.9, Math.min(7.6, techo), zMax] : [1.2, Math.min(9.6, techo), 0.7];
+      this.cabe(lp); return mirando(lp, encuadra(lp, Q, cerca(k).filter(q => k4 === 1 || (k4 === 2 ? lp[2] - q[2] : q[2] - lp[2]) > 5), asp, 24, k4 === 1 ? (pie ? TELE.fovP : TELE.fov) : pie ? 62 : 52));
+    });
   }
   // ------------------------------------------------------------ las partes del frontón
   // la cámara va de una a otra (frontis, chapa, pared izquierda, cancha, falta, pasa, contracancha y rebote), cada una
@@ -1828,26 +1755,18 @@ export class PelotaMatch {
   // en la cancha. Al tocar una carta se abre su ficha entera. El ancho lo pone la hoja según la pantalla (hud.js, --cw).
   // Antes, una fila por pelotari con una foto redonda: la tuya era el avatar del pueblo, de sanferminero, que en un
   // partido de pelota no pintaba nada; el autor pidió las cartas (noviembre de 2026)
-  rivalHtml() {
-    if (this.o.mode === 'rally') return '';
-    const L = this.fichaList(), eu = this.lang === 'eu';
-    const abre = (n) => esc(eu ? `${n}: fitxa ireki` : `${n}: abrir su ficha`);
-    const carta = (p) => { const n = splitName(p.name).name; return this.cartaDe(p, this.dos ? {} : { tag: 'button', attr: `type="button" data-pel-ficha="${p.id}" aria-label="${abre(n)}"` }); };
-    const equipo = (side) => L.filter(p => p.side === side).sort((a, b) => (a.role === 'zaguero') - (b.role === 'zaguero')).map(carta).join('');
-    return `<div class="pel-rv pel-vs${L.length > 2 ? ' pel-rv2' : ''}"><div class="pel-team ${this.cols.you}">${equipo('you')}</div><span class="pel-vs-x" aria-hidden="true">VS</span><div class="pel-team ${this.cols.rival}">${equipo('rival')}</div></div>`;
+  ladoCartas(side) {
+    const eu = this.lang === 'eu', abre = (n) => esc(eu ? `${n}: fitxa ireki` : `${n}: abrir su ficha`);
+    return { col: this.cols[side], cartas: this.fichaList().filter(p => p.side === side).sort((a, b) => (a.role === 'zaguero') - (b.role === 'zaguero'))
+      .map(p => this.cartaDe(p, this.dos ? {} : { tag: 'button', attr: `type="button" data-pel-ficha="${p.id}" aria-label="${abre(splitName(p.name).name)}"` })) };
   }
   // (DE QUÉ PUEBLO ERES —28 dic 2026—: el del pelotari que has elegido, si juegas con uno que no es el tuyo; si no, el del partido. Con el del partido para todos, la media y el golpe estrella
   // de una leyenda, que salen de su nombre y su pueblo, no eran los de su carta: 95 al elegirla y 96 antes de jugar)
   get tuPueblo() { return this.o.you?.town || this.o.town || ''; }
   // la carta de un pelotari del partido (uno de fichaList): la presentación y el sorteo del saque
   cartaDe(p, extra = {}) {
-    const ROL = this.lang === 'eu' ? { mano: 'Esku', delantero: 'Aur', zaguero: 'Atz' } : { mano: 'Mano', delantero: 'Del', zaguero: 'Zag' };
-    return pelotariCard({ name: splitName(p.name).name, town: p.town || '', stats: p.stats || {}, side: p.color === 'rojo' ? 'rojo' : 'azul', role: ROL[p.role] || ROL.mano, yo: !!p.you || !!this.dos, lang: this.lang,
-      bonus: p.bonus || 0,
-      // (contra un amigo, los dos juegan con las mismas cualidades: que su carta diga lo mismo de los dos. La media lleva un pellizco según el nombre)
-      ...(this.online ? { semilla: '', bonus: 0, town: '' } : {}),
-      // (con los pelotaris nuevos, en Herri Pilota, su figura: para distinguirlos de los de siempre; estiloPelotari.js)
-      figura: figuraDe(p.color === 'rojo' ? 'rojo' : 'azul', splitName(p.name).name, !!p.you), ...extra });
+    // (contra un amigo, los dos juegan con las mismas cualidades: que su carta diga lo mismo de los dos. La media lleva un pellizco según el nombre)
+    return COM.cartaDe({ ...p, tuya: !!p.you || !!this.dos, ...(this.online ? { semilla: '', bonus: 0, town: '' } : {}) }, this.lang === 'eu', extra);
   }
   // los pelotaris del partido, para sus fichas (por parejas, el rival es el delantero y su compañero, el zaguero)
   fichaList() {
@@ -1874,7 +1793,7 @@ export class PelotaMatch {
   /** El nivel que se propone (su botón, con «Prueba»): si el último partido libre se ganó o se perdió por cinco o más, el de al lado */
   nivelDicho() { const d = this.nivelDif || 0; return d >= 5 || d <= -5 ? LEVEL_ORDER[LEVEL_ORDER.indexOf(this.level) + Math.sign(d)] || '' : ''; }
   endPanel(e) {
-    this.finPl = null;
+    this.finPl = null; this.saltaOff?.(); this.saltaOff = null;
     if (!this.o.fixedLevel && !this.rey && !e.reto && this.game.mode === 'match' && e.score) { this.nivelDif = e.score.you - e.score.rival; guardaNivel(this.level, this.nivelDif); }
     const t = this.txt, g = this.game;
     this.hud.controls(false); this.hud.tip('');
@@ -1889,37 +1808,29 @@ export class PelotaMatch {
     // (UNA SOLA VEZ POR PARTIDO —29 dic 2026—: este panel se vuelve a abrir tras «Las mejores jugadas», y cada vez sumaba otra vez la experiencia, los txanponak y el partido)
     const gano = this.dos ? null : (this.sumado ||= this.o.progreso?.(e, g.stats, g.mode, g.level) || null), bien = !!e.win || this.dosAqui;
     const cy = this.cols.you === 'rojo' ? 'rojo' : 'azul', cr = cy === 'rojo' ? 'azul' : 'rojo', reto = g.mode === 'rally';
-    // (los retos: lo conseguido, grande, con sus tres estrellas, la mejor marca de antes y las metas)
-    const RT = this.retoTxt(), RE = e.reto, antes = this.o.retoMejor || 0;
+    // (los retos: lo conseguido, grande, con sus tres estrellas y la mejor marca de antes)
+    const RT = this.retoTxt(), RE = e.reto, antes = this.o.retoMejor || 0, eu = this.lang === 'eu';
     // (desde «Entrenamiento» se juegan los mismos retos, pero ahí el entreno cuenta siempre: ponía «Reto sin superar» y «Volver a los retos», y volvía al entreno. 28 dic 2026)
     const entreno = !!RE && /^entrena/i.test(String(this.o.comp || ''));
-    const estrellas = RE ? `<div class="pel-estrellas" role="img" aria-label="${RT.estrellas(RE.estrellas)}">${[0, 1, 2].map(i => `<i class="${i < RE.estrellas ? 'on' : ''}" style="--d:${0.25 + i * 0.18}s">${ESTRELLA}</i>`).join('')}</div>` : '';
     // (el rey de la pista: quién se lleva el juego y, en vez del momento clave, las coronas de todos; reyPista.js)
     const KR = this.rey && !RE && !reto ? reyTxt(this.lang) : null, campeon = KR && this.rey.campeon != null ? this.rey.jugadores[this.rey.campeon] : null;
-    const titulo = KR ? (e.win ? KR.finTu : KR.finOtro(esc(splitName(campeon?.nombre || this.names.rival).name || this.names.rival)))
-      : RE ? (entreno ? (this.lang === 'eu' ? 'Entrenamendua eginda' : 'Entreno hecho') : e.win ? RT.win : RT.lose) : this.dosAqui ? (t.ganaN || TEXT.es.ganaN)(splitName(this.names[e.win ? 'you' : 'rival']).name) : e.win ? (reto ? t.rallyWin : (t.ganaN || TEXT.es.ganaN)(splitName(this.names.you).name)) : t.lose;   // (por su nombre: «¡Gana Iñigo!»)
-    // EL RESUMEN DEL PARTIDO, EN BLOQUES (29 nov 2026). El autor, con la página de estilos delante: «prefiero que la
-    // información esté encajetada en bloques con bordes finos, y texto más claro y jerarquizado, y colores para
-    // identificar»; «solo quiero cambiar el resumen del partido», y de las tres propuestas, la B. A la izquierda, un bloque
-    // grande con el resultado (el marcador enorme, cada lado con su color) y el momento clave; a la derecha, las
-    // estadísticas, la experiencia y los botones. Rosa el resultado, lila el momento clave, azul y rojo cada lado y dorada
-    // la experiencia (ui/sinCajas.css, 26). Los aros y el mapa de los golpes se quitaron: menos es más
-    const eu = this.lang === 'eu', L = eu ? { fin: 'Partidaren amaiera', res: 'Emaitza', clave: 'Une gakoa', tu: 'Zu', rival: 'Aurkaria', reto: 'Erronka' } : { fin: 'Final del partido', res: 'Resultado', clave: 'Momento clave', tu: 'Tú', rival: 'Rival', reto: 'Reto' };
-    L.tu = splitName(this.names.you).name || L.tu; L.rival = KR ? KR.rivales : splitName(this.names.rival).name || L.rival;   // (las columnas, por sus nombres: nunca «Tú»; en el rey de la pista, «Rivales»: han sido varios)
-    // (los nombres, sin el pueblo, también por parejas: «AMAIA (LEITZA) · UNAI» no cabía y salía en dos líneas)
-    const nom = (w) => esc(this.nomLimpio(w) || this.label(w)), sc = e.score || g.score || {}, clave = RE || reto ? '' : this.claveDe(g);
-    const tit = `<b class="rsm-t">${pzResultado(bien || entreno)}<span>${titulo}</span></b>`;
-    const izq = RE ? `<small class="rsm-k">${L.res}</small>${tit}<div class="rsm-reto"><b>${RE.n}<small>/${RETOS[RE.kind].estrellas[2]}</small></b>${estrellas}</div><p class="rsm-metas"><b>${RT.metas}</b> ${this.retoMetas(RE.kind)}${antes ? `<br>${RT.mejor(Math.max(antes, RE.n))}` : ''}</p>`
-      : reto ? `<small class="rsm-k">${L.res}</small>${tit}<div class="rsm-reto"><b>${e.best}<small>/${g.target}</small></b></div>`
-      : `<small class="rsm-k">${L.res}</small>${tit}<div class="rsm-marca"><span class="${cy}"><b>${sc.you ?? 0}</b><i>${nom('you')}</i></span><em aria-hidden="true">–</em><span class="${cr}"><b>${sc.rival ?? 0}</b><i>${nom('rival')}</i></span></div>${KR ? `<div class="rsm-clave rsm-rey"><small class="rsm-k">${KR.clasif}</small><p>${this.rey.clasificacion().map(c => `<span${c.yo ? ' class="yo"' : ''}>${esc(splitName(c.nombre).name || c.nombre)} <b>${c.coronas}</b></span>`).join('')}</p></div>` : `${this.datosB(g, e)}${clave ? `<div class="rsm-clave"><small class="rsm-k">${L.clave}</small><p>${esc(clave)}</p></div>` : ''}`}`;
-    const filas = RE || reto ? '' : this.estFilas(g);
-    const est = filas ? `<section class="rsm-b rsm-est"><div class="rsm-est-cab"><small class="rsm-k">${esc((this.txt.est || TEXT.es.est).title)}</small><small class="rsm-k"><span class="${cy}">${L.tu}</span> · <span class="${cr}">${L.rival}</span></small></div>${filas}</section>` : '';
-    const chips = `${this.hlTodos?.length ? `<button type="button" data-pel-hl>${esc((t.replay || TEXT.es.replay).hlVer || TEXT.es.replay.hlVer)}</button>` : ''}${RE || reto || this.dos ? '' : `<button type="button" data-pel-fichas>${t.fichas || TEXT.es.fichas}</button>`}${(reto && !RE) || !sePuede() ? '' : `<button type="button" data-pel-comp hidden>${eu ? 'Partekatu' : 'Compartir'}</button>`}`;
-    const bts = `${this.o.back === 'torneo' || this.rey ? '' : `<button class="pel-go alt" data-pel-again>${RE ? RT.otra : this.dos ? (t.revancha || TEXT.es.revancha) : t.again}</button>`}<button class="pel-go" data-pel-cont>${entreno ? (t.desc?.seguir || TEXT.es.desc.seguir) : this.o.back === 'retos' ? RT.cont : cont}</button>`;
-    // (un partido de verdad, con sus datos: el marcador arriba y pestañas —finalPestanas—; los retos, con el resumen de siempre)
-    const p = this.hud.panel(filas ? this.finalPestanas({ e, g, gano, cy, cr, titulo, nom, sc, chips, bts, KR, clave, L }) : `<div class="rsm${bien ? ' gana' : ''}"><div class="rsm-cab"><div>${this.o.comp ? `<small>${esc(this.o.comp)}</small>` : ''}<h2>${RE || reto ? esc(RT.name?.[RE?.kind] || L.reto) : L.fin}</h2></div>${chips ? `<div class="rsm-chips">${chips}</div>` : ''}</div>
-      <div class="rsm-cu"><section class="rsm-b rsm-res">${izq}</section><div class="rsm-col">${est}${gano ? this.xpB(gano) + this.misB(gano.misiones, gano.vecinos) : ''}<div class="pel-row rsm-bts">${bts}</div></div></div></div>`);
-    this.hud.llena?.(p);   // (en el ordenador, a lo grande: hud.js)
+    const corto = (n) => splitName(n || '').name || n || '', N = { you: this.pareja('you'), rival: this.pareja('rival') }, juntos = (w) => N[w].join(eu ? ' eta ' : ' y ');
+    const ganan = (w) => ((N[w].length > 1 ? t.gananN || TEXT.es.gananN : t.ganaN || TEXT.es.ganaN)(juntos(w)));   // (por su nombre: «¡Gana Iñigo!»; por parejas, los dos)
+    const titulo = KR ? (e.win ? KR.finTu : KR.finOtro(corto(campeon?.nombre || this.names.rival)))
+      : RE ? (entreno ? (eu ? 'Entrenamendua eginda' : 'Entreno hecho') : e.win ? RT.win : RT.lose) : this.dosAqui ? ganan(e.win ? 'you' : 'rival') : e.win ? (reto ? t.rallyWin : ganan('you')) : t.lose;
+    // LA PÁGINA, UN CARTEL (finPartido.js). El autor, 30 dic 2026: «No me gusta absolutamente nada la página final del resumen del partido». Aquí, lo que cuenta cada partido
+    const sc = e.score || g.score || {}, clave = RE || reto ? '' : this.claveDe(g), nomReto = RE ? RT.name?.[RE.kind] : eu ? 'Erronka' : 'Reto';
+    const lado = (w, col) => ({ col, n: sc[w] ?? 0, nombres: N[w], figs: this.figsDe(w) });
+    const p = this.hud.panel(finPartido({
+      lang: this.lang, titulo, comp: [this.o.comp || this.o.venue || this.o.town, RE && nomReto].filter(Boolean).join(' · '),
+      you: { ...lado('you', cy), n: RE ? RE.n : reto ? e.best : sc.you ?? 0 }, rival: RE || reto ? null : lado('rival', cr),
+      reto: RE ? { de: RETOS[RE.kind].estrellas[2], estrellas: RE.estrellas, aria: RT.estrellas(RE.estrellas), notas: [antes ? RT.mejor(Math.max(antes, RE.n)) : ''].filter(Boolean) } : reto ? { de: g.target, notas: [] } : null,
+      premios: gano && this.premiosFin(gano), datos: RE || reto ? null : this.datosFin(g, KR, clave),
+      extras: [this.hlTodos?.length && ['data-pel-hl', (t.replay || TEXT.es.replay).hlVer || TEXT.es.replay.hlVer], !RE && !reto && !this.dos && ['data-pel-fichas', eu ? 'Fitxak' : 'Fichas'],
+        (!reto || RE) && sePuede() && ['data-pel-comp', eu ? 'Partekatu' : 'Compartir', true]].filter(Boolean),
+      seguir: entreno ? (t.desc?.seguir || TEXT.es.desc.seguir) : this.o.back === 'retos' ? RT.cont : cont,
+      otra: this.o.back === 'torneo' || this.rey ? '' : RE ? RT.otra : this.dos ? (t.revancha || TEXT.es.revancha) : t.again,
+    }), { entero: true });
     tap(p, (b) => {
       if (b.hasAttribute('data-pel-again') && this.online) { this.online.otra(b); return; }   // (contra un amigo: cuando la quieren los dos)
       if (b.hasAttribute('data-pel-again')) {   // (la revancha, también con su elección de material)
@@ -1927,132 +1838,45 @@ export class PelotaMatch {
         const va = () => { if (!this.active) return; this.hud.controls(true); this.game.start(); this.saqueSabido(); this.audio.mood(0.22, 0.6); };
         if (this.game.mode === 'match' && !window.__autoWin && !(navigator.webdriver && !window.__material)) this.eleccion().then(va); else { this.hud.closePanel(); va(); }
       }
-      if (b.dataset.rsf) { for (const x of p.querySelectorAll('[data-rsf]')) x.setAttribute('aria-selected', String(x === b)); for (const x of p.querySelectorAll('[data-rsf-p]')) x.classList.toggle('on', x.dataset.rsfP === b.dataset.rsf); this.audio.ui?.('tick'); return; }
+      if (b.hasAttribute('data-fp-ve')) { cambiaVista(b); return; }   // (del cartel a los datos y vuelta)
       if (b.hasAttribute('data-pel-cont')) this.finish(e);
       if (b.hasAttribute('data-pel-hl')) this.verHl(e);   // (volver a ver los highlights)
       if (b.hasAttribute('data-pel-fichas')) this.ficha('rival');
-      if (b.hasAttribute('data-pel-comp')) comparte(this.fotoRes, RE ? `${RT.name?.[RE.kind] || L.reto}: ${RE.n}` : `${nom('you')} ${sc.you ?? 0} – ${sc.rival ?? 0} ${nom('rival')}`);
+      if (b.hasAttribute('data-pel-comp')) comparte(this.fotoRes, RE ? `${nomReto}: ${RE.n}` : `${juntos('you')} ${sc.you ?? 0} – ${sc.rival ?? 0} ${juntos('rival')}`);
     });
     // (la imagen para compartir, preparada con calma: el botón sale cuando está lista. compartir.js)
     this.fotoRes = null; const bc = p.querySelector('[data-pel-comp]');
     if (bc) setTimeout(async () => { try {
       const url = (side) => figuraDe(this.cols[side] === 'rojo' ? 'rojo' : 'azul', splitName(this.names[side]).name, side === 'you');
       // (un reto: lo conseguido, con sus estrellas)
-      const f = RE ? await imagenLogro({ arriba: L.reto, titulo: RT.name?.[RE.kind] || L.reto, grande: String(RE.n), estrellas: RE.estrellas, dato: RE.n > antes ? (eu ? 'Nire marka onena' : 'Mi mejor marca') : '', figura: url('you'), color: cy })
+      const f = RE ? await imagenLogro({ arriba: eu ? 'Erronka' : 'Reto', titulo: nomReto, grande: String(RE.n), estrellas: RE.estrellas, dato: RE.n > antes ? (eu ? 'Nire marka onena' : 'Mi mejor marca') : '', figura: url('you'), color: cy })
         : await imagen({ you: sc.you ?? 0, rival: sc.rival ?? 0, nombres: { you: this.nomLimpio('you') || this.names.you, rival: this.nomLimpio('rival') || this.names.rival }, cols: this.cols, figs: { you: url('you'), rival: url('rival') },
-        titulo: String(titulo).replace(/<[^>]+>/g, '').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&'), dato: clave ? String(clave) : '', sitio: this.o.venue || this.o.town || '', comp: this.o.comp || L.fin });
+        titulo, dato: clave, sitio: this.o.venue || this.o.town || '', comp: this.o.comp || (eu ? 'Partidaren amaiera' : 'Final del partido') });
       if (f && this.active && bc.isConnected) { this.fotoRes = f; bc.hidden = false; } } catch (err) { console.warn('compartir', err); } }, 900);
     this.result = e;
   }
-  /** El resumen del partido en el panel del final, de un vistazo: cada cifra, la tuya y la del rival, a los lados de una
-   *  barra partida con el color de cada uno (los tantos hechos, los fallos y de qué fueron los tantos), solo las que no son
-   *  cero a cero y como mucho cinco. Antes, una lista de ocho filas de texto con su pie. El autor, 26 nov 2026: «hay como
-   *  demasiado texto, tiene que ser todo más visual… barras de progreso, aros… resumen de partido mucho más visual» */
-  estBloque(g) {
-    const S = g.stats, P = S?.por; if (g.mode !== 'match' || !P || !S.tantos?.length) return '';
-    const E = this.txt.est || TEXT.es.est, B = E.bar || TEXT.es.est.bar, cy = this.cols.you === 'rojo' ? 'rojo' : 'azul', cr = cy === 'rojo' ? 'azul' : 'rojo';
-    const filas = [['hechos', P.you.hechos, P.rival.hechos], ['fallos', P.you.fallos, P.rival.fallos], ['saque', P.you.saque, P.rival.saque], ['dejada', P.you.dejada, P.rival.dejada],
-      ['aire', P.you.aire, P.rival.aire], ['volea', P.you.volea, P.rival.volea], ['rebote', P.you.rebote, P.rival.rebote], ['pelotazos', S.hits.you, S.hits.rival]]
-      .map(([k, a, b]) => [k, a || 0, b || 0]).filter(([, a, b]) => a + b > 0).slice(0, 5);
-    const fila = ([k, a, b], i) => `<li style="--d:${(0.15 + i * 0.08).toFixed(2)}s"><small>${esc(B[k])}</small><b class="${cy}">${a}</b><span class="pz-duelo" style="--a:${Math.round(100 * a / (a + b))}%"><i class="${cy}"></i><i class="${cr}"></i></span><b class="${cr}">${b}</b></li>`;
-    return filas.length ? `<ul class="pz-est">${filas.map(fila).join('')}</ul>` : '';
+  /** Los que juegan en un lado, sin el pueblo: uno o, por parejas, los dos (el de delante, primero) */
+  pareja(sd) { const m = this.pairs && this.mateObjs?.[sd + 'Mate'], n = (x) => splitName(x).name || x, yo = n(this.names[sd]); return !m ? [yo] : sd === 'you' && this.role === 'zaguero' ? [n(m.name), yo] : [yo, n(m.name)]; }
+  /** Sus figuras, en el mismo orden */
+  figsDe(sd) { const yo = splitName(this.names[sd]).name; return this.pareja(sd).map(n => figuraDe(this.cols[sd] === 'rojo' ? 'rojo' : 'azul', n, sd === 'you' && n === yo)); }
+  /** Lo que te llevas del partido (G: pelotariProgreso.js, cuentaPartido), para el cartel del final: la experiencia, el nivel, lo que sube cada cualidad y los txanponak, con de dónde
+   *  sale cada uno: el partido, la racha, la ronda en tu frontón (game/miFronton.js, cobraRonda), los vecinos, los logros y las misiones de hoy (misiones.js) */
+  premiosFin(G) {
+    const X = this.txt.xp || TEXT.es.xp, eu = this.lang === 'eu', sube = G.ahora.n > G.antes.n, M = G.misiones, casa = this.o.casa?.(), rk = G.dinero?.racha || 0;
+    const mis = (M?.misiones || []).reduce((a, x) => a + x.premio, 0) + (M?.tres ? PREMIO_TRES : 0), log = M?.logros || [], suma = log.reduce((a, l) => a + l.tx, 0);
+    return { xp: G.xp, sube, nivel: sube ? X.up(G.ahora.n) : X.level(G.ahora.n), barra: Math.max(2, Math.round(100 * G.ahora.en / G.ahora.falta)),
+      cualidades: Object.keys(G.cualidades || {}).map(k => [k, X.q[k] || k, G.subidas?.[k] || 0]),
+      tx: [[eu ? 'partida' : 'partido', (G.txanponak || 0) - rk], [eu ? 'zure frontoia' : 'tu frontón', casa?.tx], [eu ? `${G.racha} jarraian` : `${G.racha} seguidas`, rk], [eu ? 'auzokoak' : 'vecinos', G.vecinos?.tx],
+        [log.length > 1 ? (eu ? `${log.length} lorpen` : `${log.length} logros`) : log.length ? `«${(eu ? log[0].eu : log[0].es)[0]}»` : '', suma], [eu ? 'misioak' : 'misiones', mis]].filter(([, n]) => n > 0) };
   }
-  /** EL FINAL DEL PARTIDO, CON PESTAÑAS (23 dic 2026; el autor: «esa página de los datos del final de partido tiene que estar un poco mejor
-   *  estructurada», con dos pantallas de estadísticas de referencia: el marcador arriba, pestañas, aros a los lados y la tabla comparada en medio;
-   *  y de la maqueta que se le enseñó, «lo único que no me gusta son los iconos»). Arriba, quién gana y el marcador; debajo, cuatro pestañas
-   *  —Resumen, Cancha, Tanto a tanto y Progreso— que ocupan el mismo sitio, para que los botones no bailen al cambiar; abajo, los botones de
-   *  siempre. Los retos siguen con su resumen de antes (endPanel). Los colores, los de cada pelotari; el estilo, ui/sinCajas.css, sección 28. */
-  finalPestanas({ e, g, gano, cy, cr, titulo, nom, sc, chips, bts, KR, clave, L }) {
-    const eu = this.lang === 'eu', S = g.stats, P = S.por, E = this.txt.est || TEXT.es.est;
-    const T = eu ? { resumen: 'Laburpena', cancha: 'Kantxa', tantos: 'Tantoz tanto', prog: 'Aurrerapena', acierto: 'Asmatzea', hechos: 'Kolpe irabazlea', donde: (n) => `${n}: non jo duen`,
-        ley: { S: 'sakea', D: 'dejada', C: 'moztua', G: 'gantxoa', V: 'bolea', 2: 'bi pareta', F: 'bestearen hutsa' } }
-      : { resumen: 'Resumen', cancha: 'Cancha', tantos: 'Tanto a tanto', prog: 'Progreso', acierto: 'Acierto', hechos: 'Golpe ganador', donde: (n) => `Por dónde pegó ${n}`,
-        ley: { S: 'saque', D: 'dejada', C: 'cortada', G: 'gancho', V: 'volea', 2: 'dos paredes', F: 'fallo del otro' } };
-    const pct = (a, b) => (b > 0 ? Math.max(0, Math.min(100, Math.round(100 * a / b))) : 0);
-    const anillo = (p, rot, i) => `<figure class="rsf-aro" style="--d:${(0.15 + i * 0.1).toFixed(2)}s"><span><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="f" cx="22" cy="22" r="19"/>${p > 0 ? `<circle class="v" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100 - p}"/>` : ''}</svg><b>${p}<small>%</small></b></span><figcaption>${esc(rot)}</figcaption></figure>`;
-    // (dos aros por pelotari: cuántos de sus pelotazos fueron buenos y cuántos de sus tantos los ganó con un golpe suyo —el resto se los dio el fallo del otro—)
-    const aros = (w, c) => { const hits = S.hits?.[w] || 0, tan = sc[w] || 0;
-      return `<div class="rsf-aros ${c}">${hits ? anillo(pct(hits - (P[w]?.fallos || 0), hits), T.acierto, 0) : ''}${tan ? anillo(pct(P[w]?.hechos || 0, tan), T.hechos, 1) : ''}</div>`; };
-    const tabla = `<div class="rsf-tabla"><div class="rsm-est-cab"><small class="rsm-k ${cy}">${esc(L.tu)}</small><small class="rsm-k">${esc(E.title)}</small><small class="rsm-k ${cr}">${esc(L.rival)}</small></div>${this.estFilas(g, 6)}</div>`;   // (L.rival: en el rey de la pista, «Rivales», que han sido varios)
-    const rey = KR ? `<div class="rsf-rey"><small class="rsm-k">${KR.clasif}</small><p>${this.rey.clasificacion().map(c => `<span${c.yo ? ' class="yo"' : ''}>${esc(splitName(c.nombre).name || c.nombre)} <b>${c.coronas}</b></span>`).join('')}</p></div>` : '';
-    const resumen = KR ? `<section class="rsm-b rsf-res rey">${rey}${tabla}</section>` : `<section class="rsm-b rsf-res">${aros('you', cy)}${tabla}${aros('rival', cr)}</section>`;
-    // (LA CANCHA DE CADA UNO, desde arriba: el frontis a la izquierda, la pared izquierda arriba y una mancha donde pegó cada pelotazo)
-    const W = COURT.W, Z = COURT.REBOTE, k = 10, X = (z) => (Math.min(Z, Math.max(0, z)) * k).toFixed(1), Y = (x) => ((Math.min(W / 2, Math.max(-W / 2, x)) + W / 2) * k).toFixed(1);
-    const rayas = Array.from({ length: Math.floor(COURT.L / COURT.CUADRO) + 1 }, (_, i) => i * COURT.CUADRO).map(z => `<line x1="${X(z)}" y1="0" x2="${X(z)}" y2="${W * k}" stroke="rgba(255,255,255,.14)" stroke-width="1"/>`).join('');
-    const roja = (z) => `<line x1="${X(z)}" y1="0" x2="${X(z)}" y2="${W * k}" stroke="#ff4d6d" stroke-width="1.6" stroke-dasharray="4 3"/>`;
-    const cancha = (w, c) => { const G = S.golpes?.[w] || [], col = c === 'rojo' ? '#ff6b78' : '#6f9bff';
-      return `<figure class="rsf-campo"><svg viewBox="-3 -3 ${Z * k + 6} ${W * k + 6}" role="img" aria-label="${esc(T.donde(this.nomLimpio(w) || this.label(w)))}"><defs><radialGradient id="rsf-m-${w}"><stop offset="0" stop-color="${col}" stop-opacity=".55"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient></defs>
-        <rect x="0" y="0" width="${X(COURT.L)}" height="${W * k}" fill="rgba(255,255,255,.07)"/><rect x="${X(COURT.L)}" y="0" width="${(Z - COURT.L) * k}" height="${W * k}" fill="rgba(255,255,255,.03)"/>${rayas}${FEEL.tipo === 'trinquete' ? roja(TRINQ.SAQUE) : roja(COURT.FALTA) + roja(COURT.PASA)}
-        ${G.map(([x, z]) => `<circle cx="${X(z)}" cy="${Y(x)}" r="17" fill="url(#rsf-m-${w})"/>`).join('')}
-        <line x1="0" y1="-1.5" x2="0" y2="${W * k + 1.5}" stroke="#fff" stroke-width="3"/><line x1="0" y1="0" x2="${Z * k}" y2="0" stroke="rgba(255,255,255,.7)" stroke-width="2.4"/><line x1="${Z * k}" y1="0" x2="${Z * k}" y2="${W * k}" stroke="rgba(255,255,255,.4)" stroke-width="2"/><line x1="0" y1="${W * k}" x2="${Z * k}" y2="${W * k}" stroke="rgba(255,255,255,.2)" stroke-width="1"/></svg>
-        <figcaption><small>← ${esc(E.frontis)}</small><span class="rsm-k ${c}">${esc(T.donde(this.nomLimpio(w) || this.label(w)))} · ${G.length}</span><small>${esc(E.rebote2)} →</small></figcaption></figure>`; };
-    const hayCancha = (S.golpes?.you?.length || 0) + (S.golpes?.rival?.length || 0) > 0;
-    // (TANTO A TANTO: arriba los tuyos, abajo los del otro; en cada uno, cómo iba el marcador de quien lo ganó y, en medio, de qué fue)
-    const log = S.log || [], cod = (x) => (x.call !== 'bote' ? 'F' : ({ saque: 'S', dejada: 'D', cortada: 'C', gancho: 'G', volea: 'V', dosparedes: '2' })[x.kind] || '');
-    const usados = [...new Set(log.map(cod).filter(Boolean))];
-    const tira = `<div class="rsf-tt"><div class="rsf-tn"><b class="${cy}">${nom('you')}</b><b class="${cr}">${nom('rival')}</b></div><div class="rsf-tira" style="--n:${Math.max(1, log.length)}">${log.map((x) => `<span class="${x.w === 'you' ? `a ${cy}` : `b ${cr}`}" title="${x.you}-${x.rival}"><i>${x.w === 'you' ? x.you : x.rival}</i><u>${cod(x)}</u></span>`).join('')}</div></div>`;
-    const tantos = `<section class="rsm-b rsf-tan">${clave ? `<p class="rsf-clave">${esc(clave)}</p>` : ''}${tira}${usados.length ? `<p class="rsf-ley">${usados.map(c => `<span><b>${c}</b> ${esc(T.ley[c])}</span>`).join('')}</p>` : ''}</section>`;
-    const prog = gano ? `<div class="rsf-prog">${this.xpB(gano)}${this.misB(gano.misiones, gano.vecinos)}</div>` : '';
-    const tabs = [['resumen', T.resumen, resumen], hayCancha && ['cancha', T.cancha, `<section class="rsm-b rsf-can">${cancha('you', cy)}${cancha('rival', cr)}</section>`], log.length && ['tantos', T.tantos, tantos],
-      prog && ['prog', `${T.prog}${gano.xp ? `<i>+${gano.xp}</i>` : ''}`, prog]].filter(Boolean);
-    const bien = !!e.win || this.dosAqui;
-    return `<div class="rsm rsf${bien ? ' gana' : ''}"><div class="rsm-cab"><div>${this.o.comp ? `<small>${esc(this.o.comp)}</small>` : ''}<h2><b class="rsm-t">${pzResultado(bien)}<span>${titulo}</span></b></h2></div>${chips ? `<div class="rsm-chips">${chips}</div>` : ''}</div>
-      <section class="rsm-b rsf-marc"><b class="rsf-lado ${cy}">${nom('you')}</b><span class="rsf-tanteo"><b class="${cy}">${sc.you ?? 0}</b><em aria-hidden="true">–</em><b class="${cr}">${sc.rival ?? 0}</b></span><b class="rsf-lado r ${cr}">${nom('rival')}</b></section>
-      <div class="rsf-pest" role="tablist">${tabs.map(([id, n], i) => `<button type="button" role="tab" data-rsf="${id}" aria-selected="${i === 0}">${n}</button>`).join('')}</div>
-      <div class="rsf-cuerpo">${tabs.map(([id, , h], i) => `<div class="rsf-tab${i === 0 ? ' on' : ''}" role="tabpanel" data-rsf-p="${id}">${h}</div>`).join('')}</div>
-      <div class="pel-row rsm-bts">${bts}</div></div>`;
-  }
-  /** Las filas de las estadísticas del resumen (EL RESUMEN DEL PARTIDO, EN BLOQUES): el nombre, tu cifra, la barra partida
-   *  con el color de cada uno y la del rival; las que no son cero a cero, como mucho cuatro */
-  estFilas(g, max = 4) {
-    const S = g.stats, P = S?.por; if (g.mode !== 'match' || !P || !S.tantos?.length) return '';
-    const E = this.txt.est || TEXT.es.est, B = E.bar || TEXT.es.est.bar, cy = this.cols.you === 'rojo' ? 'rojo' : 'azul', cr = cy === 'rojo' ? 'azul' : 'rojo';
-    return [['hechos', P.you.hechos, P.rival.hechos], ['fallos', P.you.fallos, P.rival.fallos], ['saque', P.you.saque, P.rival.saque], ['dejada', P.you.dejada, P.rival.dejada],
-      ['aire', P.you.aire, P.rival.aire], ['volea', P.you.volea, P.rival.volea], ['rebote', P.you.rebote, P.rival.rebote], ['pelotazos', S.hits.you, S.hits.rival]]
-      .map(([k, a, b]) => [k, a || 0, b || 0]).filter(([, a, b]) => a + b > 0).slice(0, max)
-      .map(([k, a, b], i) => `<div class="rsm-fila" style="--d:${(0.15 + i * 0.08).toFixed(2)}s"><span>${esc(B[k])}</span><b class="${cy}">${a}</b><span class="rsm-duelo" style="--a:${Math.round(100 * a / (a + b))}%" aria-hidden="true"><i class="${cy}"></i><i class="${cr}"></i></span><b class="${cr}">${b}</b></div>`).join('');
-  }
-  /** Tres cifras del resumen, cada una en su bloque pequeño y con su color: qué parte de los tantos fueron tuyos (tu color),
-   *  cuántos de tus pelotazos fueron buenos (verde) y el tanto más largo (dorado). Lo que decían los aros de antes */
-  datosB(g, e) {
-    const S = g.stats, P = S?.por; if (g.mode !== 'match' || !P || this.dos) return '';   // (uno contra uno: serían solo los datos del primero)
-    const A = (this.txt.est || TEXT.es.est).aros || TEXT.es.est.aros, sc = e?.score || g.score || {}, cy = this.cols.you === 'rojo' ? 'rojo' : 'azul';
-    const tot = (sc.you || 0) + (sc.rival || 0), hits = S.hits?.you || 0, largo = S.tantos?.length ? Math.max(...S.tantos) : 0, L = [];
-    // (los tantos, de tu pelotari por su nombre: «Tantos de Iñigo», nunca «tuyos»; el autor, 16 dic 2026)
-    if (tot) L.push([`${Math.round(100 * (sc.you || 0) / tot)}<small>%</small>`, (A.tantosDe || TEXT.es.est.aros.tantosDe)(splitName(this.names.you).name), cy]);
-    if (hits) L.push([`${Math.round(100 * Math.max(0, hits - (P.you.fallos || 0)) / hits)}<small>%</small>`, A[1], 'verde']);
-    if (largo) L.push([String(largo), A[2], 'oro']);
-    return L.length ? `<div class="rsm-datos">${L.map(([v, l, c], i) => `<span class="${c}" style="--i:${i}"><b>${v}</b><i>${esc(l)}</i></span>`).join('')}</div>` : '';
-  }
-  /** La colecta de los vecinos (v), las misiones de hoy y los logros cumplidos en este partido (pelota/misiones.js): una línea por cada uno, como mucho dos */
-  misB(m, v = null) {
-    if (!m?.tx && !v) return ''; const eu = this.lang === 'eu', mon = (n) => `<span class="rsm-txan"><i aria-hidden="true"></i>+${n}</span>`;
-    const L = !m?.tx ? [] : [...m.logros.map(l => [eu ? 'Lorpena' : 'Logro', (eu ? l.eu : l.es)[0], l.tx]), ...m.misiones.map(x => [eu ? 'Gaurko misioa' : 'Misión de hoy', eu ? x.eu : x.es, x.premio]), ...(m.tres ? [[eu ? 'Gaurko hirurak' : 'Las tres de hoy', eu ? 'Eginda' : 'Hechas', PREMIO_TRES]] : [])];
-    if (v) L.unshift([eu ? 'Auzokoen diru-bilketa' : 'Colecta de los vecinos', eu ? v.quien.eu : v.quien.es, v.tx]);   // (los vecinos, lo primero: para el frontón de tu pueblo —game/miFronton.js, colecta—)
-    const mas = L.length > 2 ? L.slice(1) : null, V = mas ? [L[0], [eu ? 'Eta gehiago' : 'Y además', mas.map(x => x[1]).slice(0, 2).join(' · ') + (mas.length > 2 ? ` +${mas.length - 2}` : ''), mas.reduce((a, x) => a + x[2], 0)]] : L;
-    return `<section class="rsm-b rsm-mis">${V.map(([k, n, tx], j) => `<div style="--d:${0.3 + j * 0.12}s"><small class="rsm-k">${esc(k)}</small><b>${esc(n)}</b>${mon(tx)}</div>`).join('')}</section>`;
-  }
-  /** La experiencia del resumen: lo ganado, el nivel con su barra y lo que ha subido cada cualidad, cada una con su color */
-  xpB(g) {
-    const X = this.txt.xp || TEXT.es.xp, sub = g.ahora.n > g.antes.n, dec = (v) => String(v).replace('.', ',');
-    const pct = Math.max(2, Math.round(100 * g.ahora.en / g.ahora.falta));
-    const q = Object.keys(g.cualidades || {}).map(k => { const s = g.subidas?.[k] || 0; return `<span data-q="${esc(k)}"><i>${esc(X.q[k] || k)}</i><b>${s > 0 ? '+' + dec(s.toFixed(2)) : '–'}</b></span>`; }).join('');
-    return `<section class="rsm-b rsm-xp${sub ? ' sube' : ''}"><div class="rsm-xp-cab"><span><small class="rsm-k">${this.lang === 'eu' ? 'Esperientzia' : 'Experiencia'}</small><b>+${g.xp}</b>${g.txanponak ? `<span class="rsm-txan" title="Txanponak"><i aria-hidden="true"></i>+${g.txanponak}</span>${g.dinero?.racha ? `<small class="rsm-seg">${this.lang === 'eu' ? `${g.racha} jarraian` : `${g.racha} seguidas`}</small>` : ''}` : ''}</span><span class="rsm-nivel">${esc(sub ? X.up(g.ahora.n) : X.level(g.ahora.n))}</span></div><span class="rsm-barra" style="--v:${pct}%"><u></u></span>${q ? `<div class="rsm-q">${q}</div>` : ''}</section>`;
-  }
-  /** Tres aros: qué parte de los tantos fueron tuyos, cuántos de tus pelotazos fueron buenos y el tanto más largo (de 20
-   *  pelotazos, lleno), con su cifra dentro. */
-  aros(g, e) {
-    const S = g.stats, P = S?.por; if (g.mode !== 'match' || !P) return '';
-    const E = this.txt.est || TEXT.es.est, A = E.aros || TEXT.es.est.aros, sc = e?.score || g.score || {}, cy = this.cols.you === 'rojo' ? 'rojo' : 'azul';
-    const tot = (sc.you || 0) + (sc.rival || 0), hits = S.hits?.you || 0, largo = S.tantos?.length ? Math.max(...S.tantos) : 0;
-    const L = [];
-    if (tot) L.push([100 * (sc.you || 0) / tot, '%', A[0]]);
-    if (hits) L.push([100 * Math.max(0, hits - (P.you.fallos || 0)) / hits, '%', A[1]]);
-    if (largo) L.push([Math.min(100, 100 * largo / 20), largo, A[2]]);
-        // (cada aro con su color, para distinguirlos de un vistazo: los tantos, del color de tu lado; el acierto, verde; el más
-    // largo, dorado. El autor, 28 nov 2026: «añade algún color más… si no, es muy difícil diferenciar datos»)
-    const col = [cy, 'verde', 'oro'], k = (l) => (l === A[0] ? 0 : l === A[1] ? 1 : 2);
-    return L.length ? `<div class="pz-aros">${L.map(([p, c, l], i) => aro(p, c === '%' ? `${Math.round(p)}<small>%</small>` : c, l, col[k(l)], i)).join('')}</div>` : '';
+  /** Las cifras del partido para el cartel del final: las que no son cero a cero, cada una con la tuya y la del rival; dónde pegó cada uno, el marcador tanto a tanto y, en el rey de la pista, las coronas de todos */
+  datosFin(g, KR, clave) {
+    const S = g.stats, P = S?.por; if (!P) return null;
+    const B = (this.txt.est || TEXT.es.est).bar, H = S.hits || {}, bien = (w) => (H[w] ? Math.round(100 * Math.max(0, H[w] - (P[w].fallos || 0)) / H[w]) : 0);
+    const filas = ['hechos', 'fallos', 'saque', 'dejada', 'volea', 'rebote', 'aire'].map(k => [B[k], P.you[k] || 0, P.rival[k] || 0]);
+    if (H.you && H.rival) filas.unshift([B.acierto, bien('you'), bien('rival'), '%']);
+    return { filas: filas.filter(([, a, b]) => a + b > 0).slice(0, 6), golpes: S.golpes || { you: [], rival: [] }, log: S.log || [], clave,
+      clasif: KR ? this.rey.clasificacion().map(c => [splitName(c.nombre).name || c.nombre, c.coronas, c.yo]) : null };
   }
   /** El momento clave del partido, como lo contaría la tele: la remontada, si el que gana iba tres o más por detrás; si no,
    *  el tanto que deshizo el último empate (desde ahí ya no soltó el partido); y si nunca empataron, el tanto más largo. */
@@ -2065,30 +1889,6 @@ export class PelotaMatch {
     if (i >= 0) { const x = L[i + 1], de = x.call !== 'bote' ? 'fallo' : x.kind === 'saque' ? 'saque' : 'golpe';
       return E.desempate(nm(x.w), L[i].you, x.hits, de, E.remate[x.kind] || '', nm(x.w === 'you' ? 'rival' : 'you')); }
     const lg = L.reduce((a, b) => (b.hits > a.hits ? b : a)); return lg.hits > 2 ? E.masLargo(nm(lg.w), lg.hits, lg.you, lg.rival) : '';
-  }
-  claveBloque(g) { const c = this.claveDe(g); return c ? `<p class="pz-clave">${esc(c)}</p>` : ''; }   // (una línea, sin rótulo: la cuenta la tele)
-  /** El mapa de golpes: la cancha vista desde arriba, del frontis (a la izquierda) al rebote, con un punto del color de cada
-   *  uno donde golpeó la pelota. La pared izquierda va arriba; las rayas de la falta y del pasa, en rojo. */
-  mapaBloque(g) {
-    const G = g.stats?.golpes; if (g.mode !== 'match' || !G || !(G.you.length + G.rival.length)) return '';
-    const E = this.txt.est || TEXT.es.est, W = COURT.W, Z = COURT.REBOTE, k = 10, cy = this.cols.you === 'rojo' ? verdeDe('#ff5fae') : '#8f83ff', cr = this.cols.you === 'rojo' ? '#8f83ff' : verdeDe('#ff5fae');
-    const X = (z) => (z * k).toFixed(1), Y = (x) => ((x + W / 2) * k).toFixed(1);
-    const rayas = Array.from({ length: Math.floor(COURT.L / COURT.CUADRO) + 1 }, (_, i) => i * COURT.CUADRO).map(z => `<line x1="${X(z)}" y1="0" x2="${X(z)}" y2="${W * k}" stroke="rgba(255,255,255,.16)" stroke-width="1"/>`).join('');
-    const roja = (z) => `<line x1="${X(z)}" y1="0" x2="${X(z)}" y2="${W * k}" stroke="#ff4d6d" stroke-width="1.6" stroke-dasharray="4 3"/>`;
-    const puntos = (L, c) => L.map(([x, z]) => `<circle cx="${X(Math.min(Z, Math.max(0, z)))}" cy="${Y(Math.min(W / 2, Math.max(-W / 2, x)))}" r="3.2" fill="${c}" fill-opacity=".72"/>`).join('');
-    return `<div class="pel-mapa"><div class="pel-est-top"><b>${esc(E.mapa)}</b><span><i class="${this.cols.you === 'rojo' ? 'rojo' : 'azul'}">${esc(this.names.you)}</i><i class="${this.cols.you === 'rojo' ? 'azul' : 'rojo'}">${esc(this.names.rival)}</i></span></div>
-      <svg viewBox="-26 -5 ${Z * k + 52} ${W * k + 10}" role="img" aria-label="${esc(E.mapa)}"><rect x="0" y="0" width="${X(COURT.L)}" height="${W * k}" fill="rgba(255,255,255,.07)" rx="2"/><rect x="${X(COURT.L)}" y="0" width="${X(Z - COURT.L)}" height="${W * k}" fill="rgba(255,255,255,.03)"/>
-      ${rayas}${FEEL.tipo === 'trinquete' ? roja(TRINQ.SAQUE) : roja(COURT.FALTA) + roja(COURT.PASA)}<line x1="0" y1="-2" x2="0" y2="${W * k + 2}" stroke="#fff" stroke-width="3"/><line x1="0" y1="0" x2="${X(Z)}" y2="0" stroke="rgba(255,255,255,.6)" stroke-width="2"/><line x1="${X(Z)}" y1="0" x2="${X(Z)}" y2="${W * k}" stroke="rgba(255,255,255,.45)" stroke-width="2"/><line x1="0" y1="${W * k}" x2="${X(Z)}" y2="${W * k}" stroke="rgba(255,255,255,.22)" stroke-width="1"/>
-      ${puntos(G.rival, cr)}${puntos(G.you, cy)}<text x="-10" y="${W * k / 2}" transform="rotate(-90 -10 ${W * k / 2})" text-anchor="middle">${esc(E.frontis)}</text><text x="${X(Z) * 1 + 10}" y="${W * k / 2}" transform="rotate(90 ${X(Z) * 1 + 10} ${W * k / 2})" text-anchor="middle">${esc(E.rebote2)}</text></svg></div>`;
-  }
-  /** La experiencia en el panel del final: un aro con tu nivel dentro, lleno hasta lo que llevas de él, lo ganado y una
-   *  barra por cualidad (llena, el 5), con lo que ha subido. */
-  xpBloque(g) {
-    const X = this.txt.xp || TEXT.es.xp, sub = g.ahora.n > g.antes.n, dec = (v) => String(v).replace('.', ',');
-    const pct = Math.max(2, Math.round(100 * g.ahora.en / g.ahora.falta));
-    const q = Object.entries(g.cualidades || {}).map(([k, v], i) => { const s = g.subidas?.[k] || 0, f = Math.max(4, Math.min(100, v / 5 * 100));
-      return `<li data-q="${esc(k)}" style="--d:${(0.3 + i * 0.08).toFixed(2)}s"><span>${esc(X.q[k] || k)}</span><i class="pz-barra${s > 0 ? ' sube' : ''}" style="--v:${f.toFixed(1)}%"><u></u></i><b>${s > 0 ? '+' + dec(s.toFixed(2)) : ''}</b></li>`; }).join('');
-    return `<div class="pz-xp${sub ? ' sube' : ''}">${aro(pct, g.ahora.n, this.lang === 'eu' ? 'Maila' : 'Nivel', 'nivel', 0)}<div class="pz-xp-d"><p class="pz-xp-k"><b>${esc(sub ? X.up(g.ahora.n) : X.gained(g.xp))}</b>${sub ? `<small>${esc(X.gained(g.xp))}</small>` : ''}</p>${q ? `<ul>${q}</ul>` : ''}</div></div>`;
   }
   /** Los golpes, en dibujos, con el partido parado (guia.js); la equis sigue el partido */
   guiaGolpes() {
@@ -2488,7 +2288,7 @@ export class PelotaMatch {
     V.repe = this.replay && !this.paused ? V.repe + dt : 0;
     // (lo que dura de verdad: la del tanto, a cámara algo lenta, más su margen; un tanto muy largo de los highlights pasaba
     // de 14 s y se cortaba antes de acabar)
-    if (V.repe > Math.max(14, (this.replay?.d0 || 0) * 1.7 + 5)) { V.repe = 0; apunta('repetición sin fin'); this.endReplay(); }
+    if (V.repe > (this.replay?.dura || 10) + 8) { V.repe = 0; apunta('repetición sin fin'); this.endReplay(); }
     if (!this.replay) h.root.classList.remove('repe');
     if (!this.entra && !(this.cere && this.cere.fase !== 'chapa')) h.root.classList.remove('sale');   // (salvo en la salida o la ceremonia)
     // (en pleno juego: ni en la repetición, ni con una ventana, ni en la llegada, la salida, el VS o el recorrido)
@@ -4378,7 +4178,7 @@ export class PelotaMatch {
     this.finalFin?.(); this.dianaQuita();
     if (!this.active) return;
     if (this.dosAqui) PAD2.al = PAD2.vivo = null; this.online?.fin();
-    this.active = false; this.court?.ponCharcos?.(null); setFeel(null); this.hinchada.fin(); this.audio.stop(); this.voz?.calla(); this.voz?.buf?.clear();   /* (las frases descodificadas, fuera de la memoria: voz.js) */ this.cuerpo?.stop(); this.cuerpo = null; this.flyAbort?.(); this.saltaOff?.(); this.entra = null; this.endReplay(); this.tossOff?.(); this.cereOff?.(); if (this.cere?.chapa && this.chapa === this.cere.chapa) { this.cere.chapa.dispose(); this.chapa = null; } this.cere = null; this.court.setCuatro?.(false);
+    this.active = false; this.court?.ponCharcos?.(null); setFeel(null); this.hinchada.fin(); this.audio.stop(); this.voz?.calla(); this.voz?.buf?.clear();   /* (las frases descodificadas, fuera de la memoria: voz.js) */ this.cuerpo?.stop(); this.cuerpo = null; this.flyAbort?.(); this.saltaOff?.(); this.entra = null; this.endReplay(); this.tossOff?.(); if (this.cere?.chapa && this.chapa === this.cere.chapa) { this.cere.chapa.dispose(); this.chapa = null; } this.cere = null; this.court.setCuatro?.(false);
     removeEventListener('keydown', this.onKey, true); removeEventListener('keyup', this.onKey, true); removeEventListener('blur', this.onBlur); removeEventListener('pointerup', this.onPtrEnd, true); removeEventListener('pointercancel', this.onPtrEnd, true); removeEventListener('touchend', this.onTouchEnd, true); removeEventListener('touchcancel', this.onTouchEnd, true); document.removeEventListener('visibilitychange', this.onHide);
     this.hud.destroy(); this.court.hideBall();
     for (const D of Object.values(this.gotas || {})) { for (const q of D.p) { q.s.parent?.remove(q.s); q.s.material.dispose(); } if (D.aviso) { D.aviso.parent?.remove(D.aviso); D.aviso.material.dispose(); } }

@@ -44,8 +44,20 @@ export const PALETAS = {
 };
 /** Lo que llega al pueblo al ganar un campeonato, además de lo tuyo: cuanto más grande, más */
 export const premioDe = (vale = 2000) => 40 + Math.round(vale / 50) * 10;
-/** Los nombres del frontón entero, por lo hecho (de 0 a 1) */
-export const RANGOS = [{ de: 0, es: 'Frontón de aldea', eu: 'Auzoko pilotalekua' }, { de: 0.2, es: 'Frontón de pueblo', eu: 'Herriko pilotalekua' }, { de: 0.5, es: 'Frontón de ferias', eu: 'Ferietako pilotalekua' }, { de: 0.85, es: 'Frontón de campeonato', eu: 'Txapelketako pilotalekua' }];
+/** LO QUE SE JUEGA EN ÉL (30 dic 2026; el autor: «al principio ni eso, no se pueden jugar ni partidos de exhibición, pero luego se podrán jugar partidos de exhibición y poco a poco… el frontón
+ *  entrará dentro de los campeonatos. Conforme vaya mejorando el frontón, irán siendo campeonatos más grandes y porque se pueda jugar en nuestro frontón, nos darán dinero»). Seis categorías, de
+ *  menos a más. pide: las obras con que se llega, además de las de la categoría de antes. nivel: hasta qué frontones de los campeonatos llega (game/circuito.js, NIVELES: 0, las plazas más viejas;
+ *  5, el mayor de todos). En el primero no se juega; en el segundo, solo partidos de exhibición */
+export const RANGOS = [
+  { id: 'aldea', nivel: -1, es: 'Frontón de aldea', eu: 'Auzoko pilotalekua', pide: {} },
+  { id: 'pueblo', nivel: -1, es: 'Frontón de pueblo', eu: 'Herriko pilotalekua', pide: { pared: 1, abajo: 1, numeros: 1 } },
+  { id: 'valle', nivel: 1, es: 'Frontón de valle', eu: 'Haraneko pilotalekua', pide: { suelo: 1, contra: 1, grada: 1, marcador: 1 } },
+  { id: 'comarca', nivel: 2, es: 'Frontón de comarca', eu: 'Eskualdeko pilotalekua', pide: { medida: 1, pared: 2, abajo: 2, techo: 1, focos: 1, vestuario: 1 } },
+  { id: 'campeonato', nivel: 3, es: 'Frontón de campeonato', eu: 'Txapelketako pilotalekua', pide: { arriba: 1, suelo: 2, contra: 2, ancho: 1, grada: 2, asiento: 2, marcador: 2, techo: 2, focos: 2 } },
+  { id: 'finales', nivel: 5, es: 'Frontón de grandes finales', eu: 'Final handien pilotalekua', pide: { arriba: 2, numeros: 2, pared: 3, suelo: 3, contra: 3, ancho: 2, grada: 3, focos: 3, vestuario: 2, calor: 1 } },
+];
+/** Lo que paga un campeonato por jugar una ronda en tu frontón: más cuanto más grande es (vale, los puntos de su txapela) y más cerca de la final (quedan, las rondas que faltan hasta ella) */
+export const pagaSede = (vale = 2000, quedan = 0) => 5 * Math.round((20 + vale / 25) * [1, 0.75, 0.6, 0.5][Math.min(3, quedan)] / 5);
 
 /** Los vecinos que ponen dinero cuando tu pelotari da alegrías (game/miFronton.js, colecta): por turno. quien, quién lo trae; dice, lo que te dicen al dártelo */
 export const VECINOS = [

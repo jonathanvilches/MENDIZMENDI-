@@ -2,19 +2,32 @@
 // ello. Se guarda en el perfil (profile().pelotari.fronton), con lo demás de cada uno. Sin pantalla: la suya es game/miFrontonPantalla.js; y la cancha la monta la misma pieza que todas
 // (game/fronton.js, realVenue). Nada de lo que se compra da ventaja jugando: se ve, trae gente y la gente deja taquilla.
 import { profile, saveProfile } from './profile.js';
-import { PARTES, PALETAS, RANGOS, VECINOS, premioDe } from '../data/miFronton.js';
+import { PARTES, PALETAS, RANGOS, VECINOS, premioDe, pagaSede } from '../data/miFronton.js';
 
 const parte = (id) => PARTES.find(p => p.id === id), entre = (v, a, b) => Math.max(a, Math.min(b, v)), tope = (p) => p.niveles.length - 1, TODO = PARTES.reduce((n, p) => n + tope(p), 0);
 const objeto = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 function datos() { const P = profile(), p = P.pelotari ||= {}, d = p.fronton = objeto(p.fronton); d.pueblo = String(d.pueblo ?? ''); d.tierra ||= 'central'; for (const k of ['hecho', 'uso', 'color']) d[k] = objeto(d[k]); d.puesto = +d.puesto || 0; return d; }
-/** Tu frontón: { pueblo, tierra, hecho: { pared: 0… } (lo comprado), uso: { pared: 0… } (lo puesto), color: { pared: 'verde'… }, obra: de 0 a 1, rango, estreno: si aún no tiene pueblo } */
+/** Tu frontón: { pueblo, tierra, hecho: { pared: 0… } (lo comprado), uso: { pared: 0… } (lo puesto), color: { pared: 'verde'… }, obra: de 0 a 1, rango: su categoría (RANGOS), estreno: si aún no tiene pueblo } */
 export function miFronton() {
   const d = datos(), hecho = {}, uso = {}, color = {};
   for (const p of PARTES) { hecho[p.id] = entre(d.hecho[p.id] | 0, 0, tope(p)); uso[p.id] = entre(d.uso[p.id] == null ? hecho[p.id] : d.uso[p.id] | 0, 0, hecho[p.id]); if (p.color) { const L = PALETAS[p.color[0]]; color[p.id] = (L.find(x => x.id === d.color[p.id]) || L[0]).id; } }
   // (lo que ya no se sostiene con lo que hay puesto —la tarima de madera, si se quita el techo—, a lo de antes: solo a la vista; lo comprado sigue siendo tuyo)
   for (let otra = true; otra;) { otra = false; for (const p of PARTES) if (uso[p.id] && Object.entries(p.niveles[uso[p.id]].pide || {}).some(([k, v]) => uso[k] < v)) { uso[p.id]--; otra = true; } }
-  const obra = obrasHechas({ hecho })[0] / TODO; return { pueblo: d.pueblo, tierra: d.tierra, hecho, uso, color, obra, rango: [...RANGOS].reverse().find(r => obra >= r.de - 1e-9), estreno: !d.pueblo, puesto: d.puesto };
+  const obra = obrasHechas({ hecho })[0] / TODO; return { pueblo: d.pueblo, tierra: d.tierra, hecho, uso, color, obra, rango: categoriaDeObras(hecho), estreno: !d.pueblo, puesto: d.puesto };
 }
+/** La categoría a la que llega con esas obras: la última cuyas obras, y las de todas las de antes, están hechas. Cuenta lo comprado, no lo puesto: volver a los 30 metros no la baja */
+const categoriaDeObras = (hecho) => { let n = 0; while (RANGOS[n + 1] && Object.entries(RANGOS[n + 1].pide).every(([k, v]) => hecho[k] >= v)) n++; return RANGOS[n]; };
+/** Lo que le falta para la categoría siguiente: { rango: cuál, partes: [las que hay que arreglar], obras: cuántas en total }, o null si ya es la mejor */
+export function paraSubir(F = miFronton()) {
+  const R = RANGOS[RANGOS.indexOf(F.rango) + 1]; if (!R) return null;
+  const partes = Object.keys(R.pide).filter(k => F.hecho[k] < R.pide[k]); return { rango: R, partes, obras: partes.reduce((n, k) => n + R.pide[k] - F.hecho[k], 0) };
+}
+/** ¿Se puede jugar ya en él, aunque sea de exhibición? */
+export const seJuega = (F = miFronton()) => F.rango !== RANGOS[0];
+/** La ronda de un campeonato que se juega en tu frontón, o -1. niveles: el del frontón que pide cada una, de menos a más (circuito.js, nivelesDe). Le toca la más importante de las que están a su altura */
+export const rondaEnCasa = (niveles, F = miFronton()) => (F.pueblo ? niveles.reduce((r, n, i) => (n <= F.rango.nivel ? i : r), -1) : -1);
+/** Cobra una ronda de campeonato jugada en tu frontón: lo que paga el campeonato y la taquilla. Devuelve lo cobrado */
+export function cobraRonda(vale, quedan) { const P = profile(), tx = pagaSede(vale, quedan) + taquilla().tx; P.coins = (P.coins ?? 12) + tx; saveProfile(); return tx; }
 /** Cuántas obras van hechas y cuántas hay: [hechas, todas] */
 export const obrasHechas = (F = miFronton()) => [PARTES.reduce((n, p) => n + F.hecho[p.id], 0), TODO];
 /** La siguiente obra de una parte: { n: el nivel, precio, falta: [las partes que van antes, con su nivel], llega: si te alcanza, quedan } o null si está acabada */

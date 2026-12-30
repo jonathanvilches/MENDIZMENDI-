@@ -119,7 +119,7 @@ for (const C of CONFIGS) {
   // conversación se superpone») las cartas del sorteo, azul y colorada; en el móvil, los botones como en el FIFA —el de la esquina, grande; los otros tres, iguales, a su alrededor: «No, más grande el de sprint. Aplica una lógica como el FIFA», «mira la foto del mando»— y la burbuja del botillero
   // sin pisar ningún botón
   // (el sorteo no sale en las pruebas —match.js, vsThenPlay, navigator.webdriver—: se mira la regla, con dos cartas puestas como en él)
-  { const so = await p.evaluate(() => { const h = document.createElement('div'); h.style.cssText = 'position:fixed;left:-999px;top:0';
+  { const so = await p.evaluate(() => { const h = document.createElement('div'); h.className = 'fp sorteo'; h.style.cssText = 'position:fixed;left:-999px;top:0';
       h.innerHTML = '<div class="pel-toss-p azul"><div class="gx-card azul t-plata"></div></div><div class="pel-toss-p rojo"><div class="gx-card rojo t-bronce"></div></div>'; document.body.appendChild(h);
       const c = [...h.querySelectorAll('.gx-card')].map(e => getComputedStyle(e).getPropertyValue('--c1').trim().toLowerCase()); h.remove(); return c; });
     if (so[0] !== '#2f74ff') M(`sorteo: la carta del azul no es azul (${so[0]})`); if (so[1] !== '#ee2b48') M(`sorteo: la carta del colorado no es colorada (${so[1]})`); }
@@ -170,7 +170,8 @@ for (const C of CONFIGS) {
     // (LA CHARLA DEL DESCANSO: desde el 29 de diciembre de 2026, una banda abajo a todo lo ancho, sin esquinas redondas, con la foto del botillero de arriba abajo; el
     // autor: «no me gusta… una vez que pides el descanso, cómo está compuesto ese diseño». Al detalle y en todos los tamaños, tools/prueba-descanso.mjs)
     { const ch = await p.evaluate(() => { const d = document.getElementById('dialog'), f = d?.querySelector('.face'), h = d?.querySelector('h3'); if (!d || !f || !h) return null; const c = getComputedStyle(d), r = d.getBoundingClientRect();
-        return { radio: parseFloat(c.borderTopLeftRadius) || 0, abajo: innerHeight - r.bottom, derecha: innerWidth - r.right, h: r.height, caraH: f.getBoundingClientRect().height }; });
+        const pinta = c.backgroundImage !== 'none' || !/, 0\)$|transparent/.test(c.backgroundColor) || c.boxShadow !== 'none' || parseFloat(c.borderTopWidth) > 0;   // (la charla va sobre la banda y no pinta nada suyo: sin fondo, sin sombra y sin borde no hay esquinas que ver)
+        return { radio: pinta ? parseFloat(c.borderTopLeftRadius) || 0 : 0, abajo: innerHeight - r.bottom, derecha: innerWidth - r.right, h: r.height, caraH: f.getBoundingClientRect().height }; });
       if (!ch) M('consejo: no se ha podido medir su ventana');
       else { if (ch.radio > 0.5) M(`consejo: la ventana lleva las esquinas redondas (${ch.radio} px)`); if (Math.abs(ch.abajo) > 1 || Math.abs(ch.derecha) > 1) M(`consejo: la banda no llega a los bordes (abajo ${ch.abajo}, derecha ${ch.derecha})`);
         if (ch.caraH < ch.h - 4) M(`consejo: la foto del botillero no va de arriba abajo de la banda (${Math.round(ch.caraH)} de ${Math.round(ch.h)} px)`); } }
@@ -221,11 +222,13 @@ for (const C of CONFIGS) {
   // (si el toque en la pausa cae en el mismo instante en que empieza a hablar tu botillero, o sale una ventana o la repetición, el botón ya no está y
   // el menú no se abre: es lo que tiene que pasar, no un fallo. Reproducido el 22 dic 2026 tocando justo en esa imagen)
   const tapada = async () => { const s = await est(); return !s.menu && (s.dialogo || s.panel || s.repe || s.ficha); };
+  // (y si la repetición o el botillero empiezan entre mirar el partido y mirar el botón, tampoco: solo es un fallo si no se ve con el partido a la vista)
+  const abrePausa = async (que) => { if (!(await punto('.pm-btn')) && (await tapada())) return false; return (await tapa('.pm-btn', que)) && !(await tapada()); };
   const acciones = [
     // (una sola mirada: el descanso está hasta que se saca; mirándolo dos veces, si entre una y otra se sacaba, «no se ve», y es lo que tiene que pasar)
     async () => { const r = await punto('.pr-desc'); if (!r) return; if (r.llega) await toca(r.x, r.y); else if (await punto('.pr-desc')) M(`azar · descanso: el dedo no llega (encima: ${r.encima})`); },
-    async () => { if (await tapa('.pm-btn', 'azar · pausa') && !(await tapada())) { await corre(1); await tapa(azar() < 0.5 ? '.pm-seguir' : '.pz-x', 'azar · cerrar la pausa'); } },
-    async () => { if (await tapa('.pm-btn', 'azar · pausa (cámara)') && !(await tapada())) { await tapa('.pm-plano', 'azar · cámara'); await tapa('.pm-seguir', 'azar · continuar'); } },
+    async () => { if (await abrePausa('azar · pausa')) { await corre(1); await tapa(azar() < 0.5 ? '.pm-seguir' : '.pz-x', 'azar · cerrar la pausa'); } },
+    async () => { if (await abrePausa('azar · pausa (cámara)')) { await tapa('.pm-plano', 'azar · cámara'); await tapa('.pm-seguir', 'azar · continuar'); } },
     // (la pelota solo está antes de sacar tú —el autor, 23 dic 2026: «que aparezca y ya está»—: si al ir a cerrarla ya ha empezado el saque, el botón se ha
     // ido con su lista, y está bien; lo que no puede es quedarse la lista abierta sin botón)
     async () => { if (await punto('.pr-bbtn')) { await tapa('.pr-bbtn', 'azar · pelota'); if (await punto('.pr-bbtn')) await tapa('.pr-bbtn', 'azar · pelota (cerrar)'); else if (await punto('.pr-bhoja')) M('azar · pelota: el botón se ha ido y su lista sigue abierta'); } },

@@ -110,3 +110,13 @@ antes ya va dentro.
 - (publicación 253) Los comentaristas cuentan 33 cosas nuevas de la pelota: sus orígenes, sus frontones y quienes la hicieron grande.
 - (publicación 253) La charanga suena de fondo, entre la gente, como en un pueblo en fiestas.
 - (publicación 253) Las gradas, a la medida de las personas: el público, bien sentado.
+- (publicación 254) Tu frontón crece de verdad: al principio no se puede jugar en él; con las primeras obras llegan los partidos de exhibición y, según mejora, campeonatos cada vez más grandes.
+- (publicación 254) Cada vez que un campeonato se juega en tu frontón, te pagan por ello.
+- (publicación 254) El juego ocupa menos.
+- (publicación 254) El final del partido, nuevo: un cartel con los dos pelotaris y el resultado, y los datos aparte.
+- (publicación 254) El comienzo del partido, con un solo diseño: la presentación, las opciones, elegir pelota y el sorteo, a toda pantalla en el móvil, la tableta, el ordenador y la tele.
+- (publicación 254) Las repeticiones van seguidas, sin tirones, y se ven como en la tele.
+- (publicación 254) «Saltar» en cada paso de antes y de después del partido, también con el móvil como mando.
+- (publicación 254) Los ánimos del público se oyen, y sin eco; la charanga, tampoco lo tiene.
+- (publicación 254) Tu botillero en el descanso, con un diseño nuevo de una sola pieza.
+- (publicación 254) Los rótulos del final y de la repetición, enteros en todos los móviles.

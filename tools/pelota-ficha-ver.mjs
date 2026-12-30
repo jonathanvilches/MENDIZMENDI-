@@ -42,7 +42,7 @@ await p.waitForSelector('.pel-panel .pel-vs', { timeout: 300000 }); await p.wait
 const chips = await p.evaluate(() => [...document.querySelectorAll('.pel-panel .pfx-pl')].map(e => e.innerText.replace(/\s+/g, ' ')));
 console.log('   tarjetas:', JSON.stringify(chips));
 ok(chips.length === 2, 'dos tarjetas: tú y el rival');
-const panelFits = await p.evaluate(() => { const c = document.querySelector('.pel-card'); return c.scrollHeight - c.clientHeight; });
+const panelFits = await p.evaluate(() => { const c = document.querySelector('.pel-panel .fp'); return c.scrollHeight - c.clientHeight; });
 console.log(`   el panel pide desplazar ${panelFits}px`);
 await shot('panel');
 await p.evaluate(() => document.querySelector('.pel-panel [data-pel-ficha="rival"]').click()); await p.waitForTimeout(800);

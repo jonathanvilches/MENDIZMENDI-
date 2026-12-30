@@ -1,0 +1,113 @@
+/* EL COMIENZO DEL PARTIDO: la carga, la ventana de antes, la elección de material y el sorteo (30 dic 2026; pelota/comienzo.js). El lienzo, ui/cartel.css; aquí, lo de cada paso.
+   Las cartas, tan altas como deja el pie y nunca más anchas que la cuarta parte de la pantalla: del móvil a la tele se llena el sitio, y en el centro queda siempre lo mismo. */
+.ini-mesa { grid-area: 1 / 1; position: relative; z-index: 2; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: calc(14 * var(--fp-u)); --fp-d: var(--fp-u);
+  padding: max(env(safe-area-inset-top, 0px), calc(12 * var(--fp-u))) var(--fp-der) 0 var(--fp-izq); }
+.ini-cartas { --fp-carta: min((100cqh - 112 * var(--fp-u)) / 1.48, 26.5cqw); display: flex; flex-wrap: wrap; justify-content: center; gap: calc(8 * var(--fp-u)); animation: fp-fig-izq .5s .12s cubic-bezier(.16, 1, .3, 1) both; }
+.ini-cartas.rival { animation-name: fp-fig-der; }
+/* (flotan un poco, cada una a su aire, con su luz detrás) */
+.ini-mesa .ini-cartas .gx-card { animation: fp-flota 2.6s ease-in-out infinite alternate; } .ini-cartas.dos .gx-card:nth-child(2) { animation-delay: -.7s; }
+.ini-cartas .gx-card { --w: var(--fp-carta) !important; }   /* (la medida viene puesta en cada carta) */
+.ini-cartas.dos { --fp-carta: min((100cqh - 112 * var(--fp-u)) / 1.48, 14.3cqw); }
+/* (el rótulo de debajo no ensancha su lado: las dos cartas, siempre a la misma distancia del borde) */
+.ini-cartas > small { width: 0; min-width: 100%; font: 700 var(--fp-chica)/1.2 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .1em; text-transform: uppercase; text-align: center; } .ini-cartas > small u { display: block; } .ini-cartas > small u + u { margin-top: .45em; } .ini-cartas > small u:first-child { color: var(--claro); }
+.ini-medio { display: grid; justify-items: center; align-content: center; gap: calc(26 * var(--fp-u)); min-width: 0; }
+.fp .ini-medio h2 { --ancho: 600; font-size: calc(min(44, max(var(--ancho) / var(--l), min(34, var(--ancho) / var(--l2)))) * var(--fp-u)); text-wrap: balance; } .ini-medio .fp-cab small { white-space: normal; text-wrap: balance; }
+.fp .ini-mesa.pares .ini-medio h2 { --ancho: 430; } .ini-mesa.pares .ini-datos { --sitio: 180; }
+
+/* los dos datos: a cuánto se juega y dónde, uno a cada lado y a la misma altura */
+.ini-datos { --sitio: 280; display: grid; grid-template: auto auto minmax(calc(6 * var(--fp-u) + 2.5 * var(--fp-chica)), auto) / minmax(0, 1fr) minmax(0, 1fr); gap: 0 calc(44 * var(--fp-u)); width: 100%; animation: fp-sube .4s .6s ease-out both; }
+.ini-dato { display: grid; grid-row: 1 / 4; grid-template-rows: subgrid; justify-items: start; justify-self: start; margin: 0; padding: 0; border: 0; background: none; color: #fff; text-align: left; font: inherit; }
+.ini-dato:first-child { justify-items: end; justify-self: end; text-align: right; } button.ini-dato { cursor: pointer; } button.ini-dato:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 6px; }
+.ini-dato b { align-self: end; font: 400 calc(min(42, max(var(--sitio) / var(--l, 2), min(30, var(--sitio) / var(--l2, 2)))) * var(--fp-u))/1.06 var(--f-display, 'MZ Display'), sans-serif; text-transform: uppercase; text-wrap: balance; text-shadow: 0 2px 14px rgba(8, 2, 24, .45); }
+.ini-dato:only-child { grid-column: 1 / 3; justify-items: center; justify-self: center; text-align: center; } .ini-dato b.n { font-size: calc(98 * var(--fp-u)); line-height: .76; font-variant-numeric: tabular-nums; text-shadow: none; } .ini-mesa.pares .ini-dato b.n { font-size: calc(78 * var(--fp-u)); } .ini-dato b.n { animation: fp-golpe .45s .7s cubic-bezier(.2, .7, .2, 1) backwards; }
+.ini-dato span { margin-top: calc(13 * var(--fp-u)); font: 700 max(13px, calc(15 * var(--fp-u)))/1.1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+.ini-dato em { display: flex; align-items: center; gap: .4em; margin-top: calc(9 * var(--fp-u)); font: 600 var(--fp-chica)/1.25 var(--f-body, 'MZ Texto'), sans-serif; font-style: normal; }
+.ini-dato:first-child em { padding: .35em .8em; border-radius: 99px; background: rgba(10, 3, 30, .34); } .ini-dato:first-child:hover em { background: rgba(10, 3, 30, .55); }
+.ini-mesa.pares .ini-dato:first-child em { gap: .25em; padding-inline: .5em; } .ini-mesa.pares .ini-datos { column-gap: calc(30 * var(--fp-u)); }   /* (por parejas, entre cuatro cartas, el hueco es más estrecho) */
+.textos-grandes .ini-mesa.pares .ini-dato em svg { display: none; }
+.ini-dato svg { width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.ini-nota { max-width: calc(340 * var(--fp-u)); font: 500 max(13px, calc(14 * var(--fp-u)))/1.35 var(--f-body, 'MZ Texto'), sans-serif; text-align: center; text-wrap: balance; } .ini-nota[hidden] { display: none; }
+
+/* elegir: el rótulo, encima de sus pastillas */
+.ini-elige { display: grid; justify-items: center; gap: calc(4 * var(--fp-u)); min-width: 0; }
+.ini-elige > small, .ini-lote h3 { margin: 0; font: 700 var(--fp-chica)/1.15 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #e6defb; }
+.segs [data-prueba]::after { content: attr(data-prueba); position: absolute; left: 50%; bottom: calc(100% - .5em); translate: -50% 0; padding: .28em .6em; border-radius: 99px; background: #fff; color: #5a1fb0; font-size: var(--fp-chica); }
+
+/* más opciones: sobre el mismo cartel, oscurecido */
+.ini-ops { grid-area: 1 / 1; position: relative; z-index: 2; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); justify-items: center; gap: calc(14 * var(--fp-u)); visibility: hidden; opacity: 0; transition: opacity .25s, visibility 0s .25s;
+  padding: max(env(safe-area-inset-top, 0px), calc(12 * var(--fp-u))) var(--fp-der) 0 var(--fp-izq); }
+.previa :is([data-pel-back], [data-pel-tour]) { display: none; }
+[data-ve="opciones"] .ini-ops { visibility: visible; opacity: 1; transition: opacity .25s .05s; } [data-ve="opciones"] .ini-mesa { visibility: hidden; opacity: 0; } [data-ve="opciones"] .fp-fondo::after { opacity: 1; }
+[data-ve="opciones"] :is([data-pel-more], [data-pel-x], [data-pel-lv]) { display: none; } [data-ve="opciones"] .fp-bts > .segs { visibility: hidden; } [data-ve="opciones"] :is([data-pel-back], [data-pel-tour]) { display: block; } [data-ve="opciones"] .fp-pie::before { opacity: 0; } [data-ve="opciones"] .fp-pie { padding-top: calc(12 * var(--fp-u)); }
+/* (lo que no cabe se funde por abajo, en vez de cortarse a media línea) */
+.ini-pane { width: 100%; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; } .ini-pane:not(.par) { padding-bottom: calc(26 * var(--fp-u)); mask-image: linear-gradient(#000 calc(100% - 30 * var(--fp-u)), transparent); } .ini-ops .ini-pane[hidden] { display: none; }
+.ini-pane.par { display: grid; grid-auto-rows: max-content; grid-template-columns: minmax(min-content, 1fr) minmax(min-content, 1fr); align-content: center; align-items: start; gap: calc(16 * var(--fp-u)) calc(30 * var(--fp-u)); } .ini-pane .todo { grid-column: 1 / -1; }
+.ini-pane .ini-elige { justify-items: stretch; } .ini-pane .ini-nota { max-width: none; text-align: left; }
+.ini-si { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: calc(14 * var(--fp-u)); min-height: 48px; padding: 0; border: 0; background: none; color: #fff; text-align: left; font: inherit; cursor: pointer; }
+.ini-si b { display: block; font: 700 max(14px, calc(15 * var(--fp-u)))/1.2 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .02em; } .ini-si small { display: block; margin-top: .5em; font: 500 var(--fp-chica)/1.3 var(--f-body, 'MZ Texto'), sans-serif; color: #d9d0f4; }
+.ini-si i { width: max(48px, calc(48 * var(--fp-u))); height: max(28px, calc(28 * var(--fp-u))); padding: max(4px, calc(4 * var(--fp-u))); border-radius: 99px; background: rgba(255, 255, 255, .2); transition: background .15s; } .ini-si i::after { content: ''; display: block; height: 100%; aspect-ratio: 1; border-radius: 50%; background: #fff; transition: transform .15s; }
+.ini-si[aria-checked="true"] i { background: linear-gradient(100deg, #d6249f, #7b2ff7); } .ini-si[aria-checked="true"] i::after { transform: translateX(100%); } .ini-si:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 6px; }
+.ini-pane ol { margin: 0; padding: 0 0 0 1.5em; columns: 2; column-gap: calc(34 * var(--fp-u)); font: 500 max(14px, calc(12.5 * var(--fp-u)))/1.4 var(--f-body, 'MZ Texto'), sans-serif; } .ini-pane li { margin-bottom: .55em; break-inside: avoid; }
+
+/* (cómo se golpea —pelota/guia.js—: las diez, en dos filas que caben enteras tumbado, cada botón al lado de su dibujo) */
+.fp .gg { gap: calc(12 * var(--fp-u)) calc(10 * var(--fp-u)); } .fp .gg-d { width: auto; max-width: none; height: max(44px, calc((100cqh - 158 * var(--fp-u)) / 2 - 74 * var(--fp-u))); } .fp .gg-c b { font-size: max(13px, calc(15 * var(--fp-u))); margin-bottom: calc(8 * var(--fp-u)); } .fp .gg-c small { margin-top: 0; font-size: var(--fp-chica); line-height: 1.25; }
+.fp .gg-m { min-height: calc(26 * var(--fp-u)); margin: 0 0 calc(3 * var(--fp-u)); } .fp .gg-b { font-size: max(12px, calc(12 * var(--fp-u))); padding: .45em .75em; } .fp .gg-joy { width: calc(24 * var(--fp-u)); height: calc(24 * var(--fp-u)); } .fp .gg-k { min-width: calc(24 * var(--fp-u)); height: calc(24 * var(--fp-u)); font-size: calc(13 * var(--fp-u)); }
+
+/* un reto o un entreno: su dibujo, qué hay que hacer y a cuánto está cada estrella */
+.solo .ini-mesa { grid-template-columns: minmax(0, 40cqw) minmax(0, 1fr); } .ini-arte { display: grid; place-items: center; min-height: 0; height: 100%; } .ini-arte svg { width: 100%; height: min(100%, 38cqw); }
+.fp.solo .ini-medio h2 { --ancho: 900; } .ini-medio .fp-cab p { margin-top: calc(10 * var(--fp-u)); font: 500 max(14px, calc(16 * var(--fp-u)))/1.4 var(--f-body, 'MZ Texto'), sans-serif; text-wrap: balance; }
+.ini-metas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(12 * var(--fp-u)); width: 100%; animation: fp-sube .4s .6s ease-out both; } .ini-meta { display: grid; justify-items: center; gap: max(10px, 9 * var(--fp-u)); }
+.ini-meta small { font-size: max(14px, calc(17 * var(--fp-u))); line-height: 1; color: var(--oro); } .ini-meta b { font: 400 calc(50 * var(--fp-u))/.8 var(--f-display, 'MZ Display'), sans-serif; } .ini-meta em { font: 700 var(--fp-chica)/1.15 var(--f-cond, 'MZ Cond'), sans-serif; font-style: normal; letter-spacing: .08em; text-transform: uppercase; }
+
+/* la elección de material: las pelotas de cada uno, en su lado */
+.ini-lotes { grid-area: 1 / 1; position: relative; z-index: 2; min-height: 0; --fp-d: var(--fp-u); display: grid; grid-template: auto minmax(0, 1fr) auto auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); gap: 0 calc(70 * var(--fp-u)); padding: max(env(safe-area-inset-top, 0px), calc(12 * var(--fp-u))) var(--fp-der) 0 var(--fp-izq); }
+.ini-lotes .fp-cab { grid-column: 1 / -1; padding-bottom: calc(16 * var(--fp-u)); } .ini-lotes h2 { font-size: calc(min(32, 600 / var(--l)) * var(--fp-u)); }
+/* (los dos rótulos y las dos filas de pelotas, a la misma altura) */
+.ini-lote { display: grid; grid-row: 3 / 5; grid-template-rows: subgrid; align-content: center; justify-items: center; gap: calc(14 * var(--fp-u)); min-width: 0; } .ini-lote h3 { font-size: max(13px, calc(15 * var(--fp-u))); color: var(--claro); }
+.ini-bolas { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(12 * var(--fp-u)) calc(30 * var(--fp-u)); } .ini-bolas:has(> .ini-bola:nth-child(3)) { column-gap: calc(12 * var(--fp-u)); }
+.ini-bola { --bola: min(150 * var(--fp-u), 100cqh - max(286 * var(--fp-u), 236px)); display: grid; justify-items: center; align-content: start; text-align: center; animation: fp-golpe .32s calc(var(--i, 0) * .07s) cubic-bezier(.2, .7, .2, 1) both; } .ini-bola svg { width: var(--bola); height: var(--bola); filter: drop-shadow(0 8px 14px rgba(8, 2, 24, .4)); }
+.ini-bola b { margin-top: calc(6 * var(--fp-u)); font: 400 calc(21 * var(--fp-u))/1 var(--f-display, 'MZ Display'), sans-serif; } .ini-bola small { margin-top: calc(7 * var(--fp-u)); font: 600 max(12px, calc(13 * var(--fp-u)))/1.25 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .03em; white-space: nowrap; }
+.ini-bolas:has(> .ini-bola:nth-child(3)) .ini-bola { --bola: min(108 * var(--fp-u), 100cqh - max(286 * var(--fp-u), 236px)); }
+.ini-bola.vacia { animation: none; } .ini-bola.vacia i { width: calc(.82 * var(--bola)); height: calc(.82 * var(--bola)); margin: calc(.09 * var(--bola)); border-radius: 50%; background: rgba(10, 3, 30, .2); outline: calc(2 * var(--fp-u)) dashed rgba(255, 255, 255, .6); outline-offset: calc(-2 * var(--fp-u)); }
+.ini-luego { flex: 1 0 100%; font: 500 max(13px, calc(15 * var(--fp-u)))/1.35 var(--f-body, 'MZ Texto'), sans-serif; text-align: center; text-wrap: balance; }
+.ini-que { min-height: 1.35em; font: 500 max(13px, calc(14 * var(--fp-u)))/1.35 var(--f-body, 'MZ Texto'), sans-serif; text-align: center; text-wrap: balance; } .material .fp-pie { padding-top: max(12px, 10 * var(--fp-u)); gap: calc(16 * var(--fp-u)); }
+
+/* la carga: la barra, donde luego van los botones */
+.ini-espera { display: grid; gap: calc(8 * var(--fp-u)); min-height: max(44px, calc(46 * var(--fp-u))); align-content: center; animation: fp-sube .4s .7s ease-out both; } .ini-espera span { font: 700 max(13px, calc(15 * var(--fp-u)))/1 var(--f-cond, 'MZ Cond'), sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+.ini-espera i { display: block; height: max(5px, calc(6 * var(--fp-u))); border-radius: 9px; background: rgba(255, 255, 255, .16); overflow: hidden; } .ini-espera u { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #ff4fc8, #8a35ff); transform-origin: 0 50%; transform: scaleX(.04); animation: ini-carga 7s cubic-bezier(.15, .6, .3, 1) forwards; }
+@keyframes ini-carga { to { transform: scaleX(.94); } }
+/* (sobre el fondo de los menús, que sigue detrás: game/townDeportes.js, preparando) */
+.sport-bg .sb-prep { position: absolute; inset: 0; opacity: 0; transition: opacity .2s; } .sport-bg.prep .sb-prep { opacity: 1; }
+
+/* el sorteo: la cancha de verdad detrás, con el velo oscuro de siempre y sin tintes («me gustaba como estaba antes», el autor, 30 dic 2026) */
+.sorteo { background: radial-gradient(ellipse at 50% 46%, rgba(7, 2, 15, 0) 30%, rgba(7, 2, 15, .55) 100%), linear-gradient(180deg, rgba(7, 2, 15, .8) 0%, rgba(7, 2, 15, 0) 26%, rgba(7, 2, 15, 0) 58%, rgba(7, 2, 15, .82) 100%); pointer-events: none; } .sorteo button { pointer-events: auto; }
+.sorteo .ini-mesa { align-items: stretch; } .sorteo .ini-cartas { align-content: center; --fp-carta: min((100cqh - 150 * var(--fp-u)) / 1.48, 19cqw); } .sorteo .ini-medio { align-content: start; }
+.sorteo .fp-pie { min-height: calc(74 * var(--fp-u)); } .sorteo .fp-pie::before { content: none; }
+.sorteo .pel-toss-p { transition: translate .35s cubic-bezier(.2, .7, .2, 1); } .sorteo .pel-toss-p .gx-card { pointer-events: none; transition: filter .35s; }
+/* (la que saca sube un poco y se ilumina; la otra se queda como estaba: ni se apaga ni se encoge) */
+.sorteo .gana { translate: 0 calc(-6 * var(--fp-u)); } .sorteo .gana .gx-card { filter: brightness(1.12) drop-shadow(0 0 calc(22 * var(--fp-u)) rgba(255, 255, 255, .55)); }
+.pel-toss.aire .pel-toss-go { visibility: hidden; }
+
+/* TUMBADO Y PEQUEÑO: el dato que se toca, sin su icono; cada pelota, con su peso debajo; y las opciones, un poco más juntas */
+@container fp (orientation: landscape) and (max-width: 680px) { .ini-dato em svg { display: none; } .ini-mesa.pares .ini-dato:first-child em { padding-inline: 0; background: none; } .ini-bolas:has(> .ini-bola:nth-child(3)) .ini-bola { --bola: calc(100cqh - 250px); } .ini-bola.tres small u { display: block; } .ini-bola.tres small i { display: none; } .textos-grandes .ini-dato:first-child em { padding-inline: .4em; } }
+@container fp (orientation: landscape) { .fp .gg:not(.gg-casa) .gg-c { display: grid; grid-template-columns: auto auto; place-content: start center; justify-items: center; column-gap: calc(8 * var(--fp-u)); } .fp .gg-c > :is(b, small) { grid-column: 1 / -1; } .fp .gg:not(.gg-casa) .gg-m { margin: 0; } .fp .gg:not(.gg-casa) .gg-d { margin-bottom: calc(6 * var(--fp-u)); } }
+@container fp (orientation: landscape) and (max-height: 345px) { .ini-ops { gap: 5px; } .ini-pane.par { row-gap: 7px; } .ini-si small { line-height: 1.2; } }
+
+/* DE PIE: el título arriba, las cartas una al lado de la otra, los datos debajo y los botones en su columna */
+@container fp (orientation: portrait) {
+  .ini-mesa { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr); gap: calc(11 * var(--fp-u)) calc(12 * var(--fp-u)); padding-top: max(env(safe-area-inset-top, 0px), calc(18 * var(--fp-u))); }
+  .ini-medio { display: contents; } .ini-medio .fp-cab { grid-area: 1 / 1 / 2 / 3; } .fp .ini-medio h2, .fp .ini-mesa.pares .ini-medio h2 { --ancho: 720; } .ini-datos, .ini-mesa.pares .ini-datos { --sitio: 310; }
+  /* (las cartas, a la medida del hueco que dejan el título y los datos: nunca pegadas a ellos) */
+  .ini-cartas { grid-area: 2 / 1; align-content: center; } .ini-cartas.rival { grid-area: 2 / 2; } .fp:not(.sorteo) .ini-cartas { container-type: size; align-self: stretch; } .fp:not(.sorteo) .ini-cartas .gx-card { --fp-carta: min(97cqw, 100cqh / 1.48); }
+  .ini-cartas.dos { flex-direction: column; flex-wrap: nowrap; justify-content: center; align-items: center; } .fp:not(.sorteo) .ini-cartas.dos .gx-card { --fp-carta: min(80cqw, (100cqh - 10 * var(--fp-u)) / 3); }
+  .ini-datos { grid-area: 3 / 1 / 4 / 3; translate: none; gap: 0 calc(40 * var(--fp-u)); } .ini-dato b.n { font-size: calc(96 * var(--fp-u)); } .ini-nota { grid-column: 1 / 3; justify-self: center; }
+  .fp-bts > .segs { order: -1; flex: 1 1 100%; } [data-ve="opciones"] .fp-bts > .segs { display: none; }
+  .ini-espera { min-height: calc(var(--filas) * max(44px, 46 * var(--fp-u)) + (var(--filas) - 1) * 10 * var(--fp-u)); } .fp-bts .segs button { padding: 0 calc(4 * var(--fp-u)); letter-spacing: 0; }
+  .ini-pane.par { grid-template-columns: minmax(0, 1fr); align-content: start; } .ini-pane ol { columns: 1; } .ini-pane .largo .segs { display: grid; grid-template-columns: 1fr 1fr; border-radius: calc(26 * var(--fp-u)); }
+  .fp .gg { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(20 * var(--fp-u)) calc(14 * var(--fp-u)); } .fp .gg-d { height: calc(130 * var(--fp-u)); } .ini-pane .segs button { padding: 0 calc(6 * var(--fp-u)); }
+  .solo .ini-mesa { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); } .solo .ini-medio { display: grid; } .solo .ini-medio .fp-cab { grid-area: auto; } .fp.solo .ini-medio h2 { --ancho: 720; } .ini-arte svg { height: min(100%, 78cqw); }
+  .ini-lote { grid-row: auto; grid-template-rows: auto auto; } .ini-lotes { grid-template: auto minmax(0, 1fr) minmax(0, 1fr) / minmax(0, 1fr); row-gap: calc(10 * var(--fp-u)); padding-top: max(env(safe-area-inset-top, 0px), calc(22 * var(--fp-u))); } .ini-bola, .ini-bolas:has(> .ini-bola:nth-child(3)) .ini-bola { --bola: min(110 * var(--fp-u), (100cqh - max(480 * var(--fp-u), 470px)) / 2); } .ini-que { min-height: 2.7em; }
+  .sorteo .fp-bts { padding-bottom: calc(max(44px, 46 * var(--fp-u)) + 10 * var(--fp-u)); } .sorteo .ini-mesa { align-items: end; } .sorteo .ini-cartas { --fp-carta: min(34cqw, (100cqh - 440 * var(--fp-u)) / 1.48); } .sorteo .ini-medio .fp-cab { align-self: start; }
+}
+/* (de pie, el material: los dos lotes, uno encima del otro; la luz del tuyo, arriba, y la del rival, abajo, y se funden entre los dos) */
+@container fp (orientation: portrait) { .material .fp-plano.you { --luz: 130% 56% at 12% 12%; } .material .fp-plano.rival { --luz: 130% 50% at 88% 68%; } .material .fp-aura { width: 150cqw; height: 60cqh; margin: -34cqh 0 0 -75cqw; } }

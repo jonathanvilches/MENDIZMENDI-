@@ -58,7 +58,7 @@ export function sonidosInterfaz(sound) {
     if (c.contains('pfx')) { ui('card'); return; }
     if (c.contains('pel-toss')) { ui('open'); decir('sorteo'); return; }
     if (c.contains('pel-panel')) {
-      const est = n.querySelectorAll('.pel-estrellas i.on').length;
+      const est = n.querySelectorAll('.fp-estrellas i.on').length;
       if (est) { [0, 1, 2].slice(0, est).forEach(i => tarde(250 + i * 180, () => ui('coin'))); if (est === 3) tarde(900, () => decir('reto')); }
       // (si a la vez se va otra —la misma ventana que se rehace al cambiar una opción—, ya ha sonado el toque: sin el de abrir)
       else if (!n.parentNode?.querySelector('.pel-panel.pel-fuera')) ui('open');

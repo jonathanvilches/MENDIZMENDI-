@@ -3,8 +3,9 @@
 // pagarlo, y la cámara va a mirarlo. Las partes, los precios y los colores, en data/miFronton.js; la cuenta, en game/miFronton.js.
 // Lo que cuida: un solo frontón montado a la vez —el que se ve; al salir se suelta—, y mientras se monta el siguiente se queda la imagen del anterior, sin parpadeo.
 import * as THREE from 'three';
-import { PARTES, GRUPOS, PALETAS } from '../data/miFronton.js';
-import { miFronton, siguiente, mejora, ponNivel, conColor, ponColor, ponPueblo, taquilla, fichaMiFronton, obrasHechas, colectaNueva } from './miFronton.js';
+import { PARTES, GRUPOS, PALETAS, RANGOS } from '../data/miFronton.js';
+import { categoria, rondaDe } from './circuito.js';
+import { miFronton, siguiente, mejora, ponNivel, conColor, ponColor, ponPueblo, taquilla, fichaMiFronton, obrasHechas, colectaNueva, paraSubir, seJuega } from './miFronton.js';
 import { luzCancha, quitaLuzCancha, freeVenues } from './fronton.js';
 import { armsOfTown } from '../data/armas-navarra.js';
 import { armsReady } from '../ui/escudoImg.js';
@@ -19,10 +20,14 @@ import { isEU } from '../i18n.js';
 import { ponEstilo } from '../ui/estilo.js';
 
 const T = {
-  es: { atras: 'Volver', cambia: 'Cambiar de pueblo', cual: '¿De qué pueblo eres?', otro: 'Escribe tu pueblo', tierra: '¿Cómo es tu tierra?', seguir: 'Seguir', obra: 'Hacer la obra', pon: 'Ponerlo así', juega: 'Jugar aquí', cabe: (n) => `Caben ${n}`, taq: (n) => `Cada partido en casa deja ${n}`, obras: (a, b) => `${a} de ${b} obras`,
-    falta: (n) => `Te faltan ${n} txanponak`, gana: 'Dan más las victorias seguidas, subir de categoría y los campeonatos. Y si juegas bien, los vecinos hacen una colecta', antes: 'Antes hace falta:', puesto: 'Puesto', tuyo: 'Tuyo', hecho: 'Hecho', cobra: (n) => `Taquilla: +${n}`, color: 'Color', sin: 'Tu pueblo' },
-  eu: { atras: 'Itzuli', cambia: 'Herria aldatu', cual: 'Zein herritakoa zara?', otro: 'Idatzi zure herria', tierra: 'Nolakoa da zure lurraldea?', seguir: 'Jarraitu', obra: 'Obra egin', pon: 'Horrela jarri', juega: 'Hemen jokatu', cabe: (n) => `${n} lagun sartzen dira`, taq: (n) => `Etxeko partida bakoitzak ${n} uzten ditu`, obras: (a, b) => `${b} obratik ${a}`,
-    falta: (n) => `${n} txanpon falta zaizkizu`, gana: 'Gehiago ematen dute jarraian irabazteak, mailaz igotzeak eta txapelketek. Eta ondo jokatuz gero, auzokoek dirua biltzen dute', antes: 'Lehenago behar da:', puesto: 'Jarrita', tuyo: 'Zurea', hecho: 'Eginda', cobra: (n) => `Leihatila: +${n}`, color: 'Kolorea', sin: 'Zure herria' },
+  es: { atras: 'Volver', cambia: 'Cambiar de pueblo', cual: '¿De qué pueblo eres?', otro: 'Escribe tu pueblo', tierra: '¿Cómo es tu tierra?', seguir: 'Seguir', obra: 'Hacer la obra', pon: 'Ponerlo así', juega: 'Partido de exhibición', nada: 'Todavía no se puede jugar', exhi: 'Partidos de exhibición', mas: (n) => `${n} obras más`, y: ' y ',
+    camp: (c, r) => `Campeonatos de ${c}: ${['primera ronda', 'cuartos de final', 'semifinales', 'final'][r]}`, para: (r, n) => `Para ${['los partidos de exhibición', 'la primera ronda', 'los cuartos de final', 'las semifinales', 'la final'][r + 1] || `ser ${n.toLowerCase()}`}`,
+    ya: (r) => (r < 0 ? 'Ya se pueden jugar partidos de exhibición' : `Aquí se ${r === 2 || r === 1 ? 'juegan' : 'juega'} ${['la primera ronda', 'los cuartos de final', 'las semifinales', 'la final'][r]} de los campeonatos, y te pagan`), cabe: (n) => `Caben ${n}`, taq: (n) => `Cada partido en casa deja ${n}`, obras: (a, b) => `${a} de ${b} obras`,
+    falta: (n) => `Te faltan ${n} txanponak`, gana: 'Dan más las victorias seguidas, subir de categoría y los campeonatos. Y si juegas bien, los vecinos hacen una colecta', antes: 'Antes hace falta:', puesto: 'Puesto', tuyo: 'Tuyo', hecho: 'Hecho', cobra: (n) => `Taquilla: +${n}`, color: 'Color', sin: 'Tu pueblo', cat: { aficionados: 'aficionados', segunda: 'segunda', primera: 'primera' } },
+  eu: { atras: 'Itzuli', cambia: 'Herria aldatu', cual: 'Zein herritakoa zara?', otro: 'Idatzi zure herria', tierra: 'Nolakoa da zure lurraldea?', seguir: 'Jarraitu', obra: 'Obra egin', pon: 'Horrela jarri', juega: 'Erakustaldia jokatu', nada: 'Oraindik ezin da jokatu', exhi: 'Erakustaldiak', mas: (n) => `beste ${n} obra`, y: ' eta ',
+    camp: (c, r) => `${c} txapelketak: ${['lehen txanda', 'final-laurdenak', 'finalerdiak', 'finala'][r]}`, para: (r, n) => ['Erakustaldietarako', 'Lehen txandarako', 'Final-laurdenetarako', 'Finalerdietarako', 'Finalerako'][r + 1] || `${n} izateko`,
+    ya: (r) => (r < 0 ? 'Erakustaldiak joka daitezke' : `Txapelketetako ${['lehen txanda', 'final-laurdenak', 'finalerdiak', 'finala'][r]} hemen, eta ordaindu egingo dizute`), cabe: (n) => `${n} lagun sartzen dira`, taq: (n) => `Etxeko partida bakoitzak ${n} uzten ditu`, obras: (a, b) => `${b} obratik ${a}`,
+    falta: (n) => `${n} txanpon falta zaizkizu`, gana: 'Gehiago ematen dute jarraian irabazteak, mailaz igotzeak eta txapelketek. Eta ondo jokatuz gero, auzokoek dirua biltzen dute', antes: 'Lehenago behar da:', puesto: 'Jarrita', tuyo: 'Zurea', hecho: 'Eginda', cobra: (n) => `Leihatila: +${n}`, color: 'Kolorea', sin: 'Zure herria', cat: { aficionados: 'Afizionatuen', segunda: 'Bigarren mailako', primera: 'Lehen mailako' } },
 };
 const TIERRAS = [{ id: 'atlantic', es: 'Montaña', eu: 'Mendialdea' }, { id: 'pyrenean', es: 'Pirineo', eu: 'Pirinioak' }, { id: 'central', es: 'Zona media', eu: 'Erdialdea' }, { id: 'ribera', es: 'Ribera', eu: 'Erribera' }];
 const PUEBLOS = LEVELS.filter(l => !l.special && !l.bosque).map(l => ({ nombre: l.name.split(/\s*\/\s*/)[0], nombres: l.name.split(/\s*\/\s*/), id: l.id, tierra: l.family === 'city' ? 'central' : l.family })).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
@@ -46,7 +51,7 @@ const CSS = `
 .mf-ps{display:grid;grid-template-columns:1fr 1fr;gap:clamp(5px,1.4vh,8px)}
 .mf-p,.mf-n,.mf-at{border:0;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .mf-p{display:flex;flex-direction:column;justify-content:center;gap:6px;min-width:0;min-height:clamp(46px,12.6vh,78px);padding:5px 12px;border-radius:11px;background:rgba(255,255,255,.075);text-align:left}
-.mf-p b,.mf-at{font:800 clamp(16px,4.4vh,22px)/1.05 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.02em}.mf-p span,.mf-at span:last-child{display:flex;gap:5px}.mf-p u,.mf-at u{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.24)}.mf-p u.h,.mf-at u.h{background:#3fd39a}
+.mf-p b,.mf-at{font:800 clamp(16px,4.4vh,22px)/1.05 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.02em}.mf-p span,.mf-at span:last-child{display:flex;gap:5px}.mf-p u,.mf-at u{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.24)}.mf-p u.h,.mf-at u.h{background:#3fd39a}.mf-p u.f,.mf-at u.f{background:none;box-shadow:inset 0 0 0 2.5px #ff8fd6}
 .mf-at{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 4px 0 0;border-radius:10px;background:none;color:#ff9fdc}.mf-at svg{width:22px;height:22px;flex:none}.mf-at span:last-child{margin-left:auto}
 .mf-ns{display:flex;flex-direction:column;gap:clamp(4px,1vh,7px)}
 .mf-n{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:44px;padding:4px 12px;border-radius:11px;background:rgba(255,255,255,.075);color:#efe8fb;text-align:left;font:600 clamp(14px,3.9vh,18px)/1.15 var(--f-ui,'MZ Texto'),sans-serif}
@@ -141,17 +146,23 @@ export async function miFrontonPantalla(G, { cobrado = 0 } = {}) {
     r.classList.remove('gx-bg'); r.classList.add('mf-root'); r.firstElementChild.classList.add('pt-pant', 'mf-pant');
     const lista = r.querySelector('.mf-l'), tiras = r.querySelector('.mf-cs'), pie = r.querySelector('.mf-pie'), bObra = r.querySelector('[data-a=obra]'), bJuega = r.querySelector('[data-a=jugar]');
     const aviso = (fuerte, fino = '', ms = 4200) => { pie.innerHTML = `<b>${fuerte}</b><span>${fino}</span>`; clearTimeout(tmA); tmA = setTimeout(() => { if (r.isConnected) cuenta(); }, ms); };
-    const cuenta = () => { clearTimeout(tmA); const q = taquilla(probando()); pie.innerHTML = `<b>${t.cabe(q.gente)}</b><span>${t.taq(q.tx)}</span>`; };
+    // (abajo, con una parte abierta, lo que da: la gente que cabe y la taquilla; con la lista, lo que ya se juega aquí, en los campeonatos de tu categoría, y las obras que faltan para lo siguiente,
+    // señaladas también en la lista)
+    const cat = categoria(), ronda = (R) => rondaDe(R.nivel, cat);
+    const siguienteRango = (F) => { const S = paraSubir(F); if (!S) return t.taq(taquilla(F).tx); const r = ronda(S.rango), nuevo = S.rango === RANGOS[1] ? -1 : r > Math.max(-1, ronda(F.rango)) ? r : 9, L = S.partes.map(id => nom(parte(id)).toLowerCase());
+      return `${t.para(nuevo, nom(S.rango))}: ${L.length > 4 ? t.mas(S.obras) : L.join(', ').replace(/, ([^,]*)$/, `${t.y}$1`)}`; };
+    const cuenta = () => { clearTimeout(tmA); const F = miFronton(), q = taquilla(probando()), r = ronda(F.rango);
+      pie.innerHTML = abierta ? `<b>${t.cabe(q.gente)}</b><span>${t.taq(q.tx)}</span>` : `<b>${!seJuega(F) ? t.nada : r < 0 ? t.exhi : t.camp(t.cat[cat], r)}</b><span>${siguienteRango(F)}</span>`; };
     const cabecera = () => { const F = miFronton(), [n, de] = obrasHechas(F);
       r.querySelector('.mf-cab').outerHTML = ptCabecera({ cls: 'mf-cab', atras: t.atras, kicker: `${nom(F.rango)} · ${t.obras(n, de)}`, titulo: `<span>${esc(F.pueblo || t.sin)}</span><button type="button" class="mf-ed" data-a="pueblo" aria-label="${t.cambia}" title="${t.cambia}">${LAPIZ}</button>`, der: `<span class="mf-tx" aria-label="${txanponak()} txanponak">${MONEDA}<b>${txanponak().toLocaleString('es-ES')}</b></span>` }); };
     const pinta = () => {
       const F = miFronton(), V = probando(); r.querySelectorAll('[data-g]').forEach(b => { const si = b.dataset.g === grupo; b.classList.toggle('on', si); b.setAttribute('aria-selected', String(si)); });
-      const P = abierta && parte(abierta), bolas = (p) => `<span aria-hidden="true">${p.niveles.slice(1).map((_, i) => `<u class="${i < F.hecho[p.id] ? 'h' : ''}"></u>`).join('')}</span>`, puesto = P && (mira ?? F.uso[P.id]);
+      const pide = paraSubir(F)?.rango.pide || {}, P = abierta && parte(abierta), bolas = (p) => `<span aria-hidden="true">${p.niveles.slice(1).map((_, i) => `<u class="${i < F.hecho[p.id] ? 'h' : i < pide[p.id] ? 'f' : ''}"></u>`).join('')}</span>`, puesto = P && (mira ?? F.uso[P.id]);
       lista.innerHTML = !P ? `<div class="mf-ps">${PARTES.filter(p => p.grupo === grupo).map(p => `<button type="button" class="mf-p" data-p="${p.id}"><b>${nom(p)}</b>${bolas(p)}</button>`).join('')}</div>`
         : `<button type="button" class="mf-at" data-p="" aria-label="${t.atras}">${FLECHA}<span>${nom(P)}</span>${bolas(P)}</button><div class="mf-ns" role="radiogroup" aria-label="${nom(P)}">${P.niveles.map((L, n) => `<button type="button" class="mf-n" role="radio" aria-checked="${n === puesto}" data-n="${n}"><span>${nom(L)}</span>${n <= F.hecho[P.id] ? `<em>${n === F.uso[P.id] ? t.puesto : t.tuyo}</em>` : `<em class="p">${MONEDA}${L.precio}</em>`}</button>`).join('')}</div>`;
       tiras.innerHTML = P && conColor(P.id, V) ? PALETAS[P.color[0]].map(c => `<button type="button" class="mf-c" role="radio" aria-checked="${c.id === F.color[P.id]}" data-c="${c.id}" style="--c:${c.hex}" aria-label="${nom(c)}" title="${nom(c)}"></button>`).join('') : '';
       const nuevo = mira != null && mira > F.hecho[abierta], cambia = mira != null && !nuevo && mira !== F.uso[abierta], L = nuevo ? parte(abierta).niveles[mira] : null, S = nuevo ? siguiente(abierta) : null;
-      bObra.hidden = !nuevo && !cambia; bJuega.hidden = !!abierta;   // («Jugar aquí», solo con la lista: si saliera al hacer la obra, en el sitio de su botón, un segundo toque empezaría un partido)
+      bObra.hidden = !nuevo && !cambia; bJuega.hidden = !!abierta || !seJuega(F);   // (el partido, solo con la lista y cuando ya se puede jugar en él: si saliera al hacer la obra, en el sitio de su botón, un segundo toque empezaría un partido)
       if (nuevo) { const no = mira !== S.n || S.falta.length || !S.llega; bObra.innerHTML = `${t.obra}<small>${MONEDA}${L.precio}</small>`; bObra.classList.toggle('corto', !!no); } else if (cambia) { bObra.textContent = t.pon; bObra.classList.remove('corto'); }
       cuenta();
     };
@@ -167,7 +178,8 @@ export async function miFrontonPantalla(G, { cobrado = 0 } = {}) {
       if (mira !== S.n) return aviso(t.antes, nom(P.niveles[S.n]));
       if (S.falta.length) return aviso(t.antes, S.falta.map(x => `${nom(parte(x.id))}: ${nom(parte(x.id).niveles[x.n]).toLowerCase()}`).join(' · '));
       if (!S.llega) return aviso(t.falta(S.quedan), t.gana);
-      if (!mejora(abierta)) return; mira = null; G.sound?.ui?.('coin'); cabecera(); pinta(); aviso(`${nom(P)}: ${t.hecho.toLowerCase()}`, nom(P.niveles[S.n]));
+      if (!mejora(abierta)) return; mira = null; const R = miFronton().rango, sube = R !== F.rango; G.sound?.ui?.(sube ? 'fanfarria' : 'coin'); cabecera(); pinta();
+      if (sube) aviso(`¡${nom(R)}!`, t.ya(ronda(R)), 9000); else aviso(`${nom(P)}: ${t.hecho.toLowerCase()}`, nom(P.niveles[S.n]));   // (con la última obra de una categoría, lo que se ha ganado: lo que ya se juega en él)
     };
     const fin = (x) => { clearTimeout(tm); clearTimeout(tmA); removeEventListener('keydown', tecla, true); G.sportBackdrop(true, true, true); E.suelta(x === 'jugar'); lgFuera(r); res(x); };
     const tecla = (e) => { if (e.key === 'Escape' && !document.querySelector('.lg-root:not(.out):not(.mf-root)')) { e.stopImmediatePropagation(); e.preventDefault(); atras(); } };
