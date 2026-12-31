@@ -1,6 +1,6 @@
 // MEMORIA DE HERRI PILOTA PARTIDO A PARTIDO, COMO EN EL IPHONE (21 dic 2026; el autor: «Que no se reinicie»: el iPhone cierra la página
 // cuando pasa de lo que Safari le deja, y el juego vuelve a empezar). En un iPhone emulado (844×390, a ×3), con la web compilada: la
-// portada, el menú y TRES partidos libres seguidos hasta el final (el resumen, «Volver al menú») y vuelta a empezar. En cada paso y en el
+// portada, el menú y CUATRO partidos libres seguidos hasta el final (el resumen, «Volver al menú») y vuelta a empezar. En cada paso y en el
 // pico de cada partido: la gráfica de verdad (texturas, búferes y renderbúferes de WebGL), JavaScript, los datos binarios, los lienzos 2D y
 // los procesos del navegador. Si la memoria después de cada partido sube de uno a otro, algo se queda sin soltar (una fuga): eso es lo
 // que acaba cerrando la página al tercer o cuarto partido.
@@ -8,11 +8,11 @@
 // CIRCUITO=1: en vez de partidos libres, El Circuito seguido, de cuartos a la final, cada ronda en su frontón (28 dic 2026; el autor: «al empezar la final, se ha
 // reiniciado solo»).
 // QUIEN=1: después de cada partido, quién hizo los lienzos 2D que siguen vivos (mejor con «npx vite», que da los nombres).
-// Acaba con «mal []» si de un partido a otro no se quedan más de 9 MB sin soltar (31 dic 2026: los pelotaris de cada partido se quedaban guardados para siempre), y «errores []».
-// Uso: node tools/memoria-pilota.mjs [partidos=3]   (URL=http://127.0.0.1:5190: la web compilada, servida)
+// Acaba con «mal []» si, a partir del segundo, de un partido a otro no se quedan más de 9 MB sin soltar (31 dic 2026: los pelotaris de cada partido se quedaban guardados para siempre), y «errores []».
+// Uso: node tools/memoria-pilota.mjs [partidos=4]   (URL=http://127.0.0.1:5190: la web compilada, servida)
 import { chromium } from 'playwright-core';
 import { execSync } from 'child_process';
-const N = +(process.argv[2] || 3), URL = (process.env.URL || 'http://127.0.0.1:5190').replace(/\/$/, ''), q = 'low';
+const N = +(process.argv[2] || 4), URL = (process.env.URL || 'http://127.0.0.1:5190').replace(/\/$/, ''), q = 'low';
 const chromePids = () => { try { return execSync('ps -eo pid=,args=').toString().split('\n').filter(l => /chrome-linux(64)?\/chrome/.test(l) && !/--type=/.test(l)).map(l => +l.trim().split(/\s+/)[0]); } catch (e) { return []; } };
 const before = new Set(chromePids());
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
@@ -139,9 +139,11 @@ for (let n = 1; n <= N; n++) {
   if (process.env.QUIEN) for (const [k, v] of await p.evaluate(() => { const T = {}; for (const w of window.__canvases) { const c = w.deref(); if (!c) continue; const k = window.__quien.get(c) + (c.isConnected ? ' [en la página]' : ''); (T[k] ||= [0, 0]); T[k][0] += c.width * c.height * 4 / 1048576; T[k][1]++; } return Object.entries(T).sort((a, b) => b[1][0] - a[1][0]).slice(0, 22); })) console.log('   ', v[0].toFixed(1).padStart(6), 'MB ×' + v[1], k);
   console.log(`  PICO del partido ${n}: gráfica ${pico.g} MB · JS ${pico.heap} MB · binarios ${pico.ab} MB · las tres juntas ${pico.suma} MB`);
 }
-const suma = (r) => MB(r.tex + r.buf + r.rb) + r.heap + r.ab, men = filas.filter(f => /menú$/.test(f[0])).map(f => suma(f[1]));
+// (el menú de antes del primer partido no cuenta, y del primero al segundo tampoco: el juego se guarda a propósito lo que va a volver a usar —la pista, las voces, los programas de la
+// tarjeta gráfica—. Lo que importa es que, a partir del segundo, un partido más no pese más)
+const suma = (r) => MB(r.tex + r.buf + r.rb) + r.heap + r.ab, men = filas.filter(f => /^partido \d+, menú$/.test(f[0])).map(f => suma(f[1]));
 console.log('menú tras cada partido (gráfica + JS + binarios):', men.join(' → '), 'MB');
 console.log(errs.length ? 'errores: ' + [...new Set(errs)].slice(0, 6).join(' | ') : 'sin errores');
-const mal = [], crece = men.length > 1 ? Math.round(men[men.length - 1] - men[0]) : 0;
-if (men.length < 2) mal.push('hacen falta dos partidos para saber si crece'); if (crece > 9 * (men.length - 1)) mal.push(`cada partido deja memoria sin soltar: ${men.join(' → ')} MB`);
+const mal = [], crece = men.length > 2 ? (men[men.length - 1] - men[1]) / (men.length - 2) : 0;
+if (men.length < 3) mal.push('hacen falta tres partidos o más para saber si crece'); if (crece > 9) mal.push(`cada partido deja memoria sin soltar: ${men.join(' → ')} MB`);
 console.log('mal', JSON.stringify(mal)); console.log('errores', JSON.stringify([...new Set(errs)].slice(0, 6))); await b.close(); process.exit(mal.length || errs.length ? 1 : 0);

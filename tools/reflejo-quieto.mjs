@@ -37,6 +37,8 @@ for (const id of ids) {
     // (los pelotaris, solo en el reflejo: el borde de un pantalón blanco sobre el suelo oscuro se mueve con la cámara, y no es el reflejo el que vibra)
     Rf.marca(S); for (const o of Rf.quien()) o.traverse(q => { if (q.isMesh || q.isSprite || q.isPoints) q.layers.disable(0); });
     // (hasta que esté entero: entra poco a poco) y de cuánto en cuánto entra
+    // (desde cero: el juego ya ha podido pintar unas imágenes, y lo que llevaba puesto no es un salto)
+    for (let i = 0; i < 90 && (Rf.U.uEspejoK.value || !i); i++) { Rf.on = false; Rf.pinta(R, S, cam, R.domElement.height); }
     const sube = []; for (let i = 0; i < 90; i++) { Rf.on = true; Rf.pinta(R, S, cam, R.domElement.height); sube.push(Rf.U.uEspejoK.value); if (Rf.U.uEspejoK.value > 0.995 && i > 3) break; } const salto = Math.max(sube[0], ...sube.slice(1).map((k, i) => k - sube[i]));
     const baja = []; for (let i = 0; i < 90; i++) { Rf.on = false; Rf.pinta(R, S, cam, R.domElement.height); baja.push(Rf.U.uEspejoK.value); if (!Rf.U.uEspejoK.value) break; } const saltoB = Math.max(1 - baja[0], ...baja.slice(1).map((k, i) => baja[i] - k)); for (let i = 0; i < 200 && Rf.U.uEspejoK.value < 0.999; i++) { Rf.on = true; Rf.pinta(R, S, cam, R.domElement.height); }
     const K1 = () => { Rf.U.uEspejoK.value = 1; };
