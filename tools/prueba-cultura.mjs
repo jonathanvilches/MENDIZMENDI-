@@ -5,8 +5,10 @@
 //  · C3 nunca se pide un dato con otra frase sonando, ni en el descanso, ni en la pausa, ni con el partido para acabar;
 //  · C4 a su hora y con el sonido de verdad, se oye uno entero;
 //  · C5 sin comentaristas, ninguno, y sin errores;
+//  · C8 la charanga la nombran los comentaristas (el autor, 30 dic 2026: «que los comentaristas hicieran referencia a la charanga para que tuviera sentido. Para que se sepa también de dónde viene esa música»):
+//    solo si está sonando; la primera vez, de dónde viene; otra más como mucho, con diez tantos o más por medio; y nunca con otra frase sonando, ni en el descanso ni en la pausa;
 //  · C7 la charla del descanso, si nadie la cierra, no se queda abierta con la pelota en juego.
-// Uso: node tools/prueba-cultura.mjs   URL=http://127.0.0.1:5190 (la web compilada)   Por partes, un minuto cada una: SOLO=partido (C1, C2, C3 y C7), voz (C4) y callados (C5). Acaba con «mal []» y «errores []».
+// Uso: node tools/prueba-cultura.mjs   URL=http://127.0.0.1:5190 (la web compilada)   Por partes, un minuto cada una: SOLO=partido (C1, C2, C3, C7 y C8), voz (C4) y callados (C5). Acaba con «mal []» y «errores []».
 import { chromium } from 'playwright-core';
 const BASE = process.env.URL || 'http://127.0.0.1:5190', PAG = BASE + (/:5190/.test(BASE) ? '/herri-pilota/?q=low' : '/?app=pilota&q=low'), SOLO = process.env.SOLO || '', toca = (x) => !SOLO || SOLO === x, t0 = Date.now(), mal = [], errores = [], ok = (c, t) => { if (!c) mal.push(t); console.log(`${c ? 'OK   ' : 'FALLO'} ${t}`); };
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
@@ -28,8 +30,11 @@ const saque = (p) => p.evaluate(async () => { const rt = window.__rt, G = window
   g.target = 22; g.autoplay = true; });
 // (un partido, deprisa: la voz, de mentira, dura lo suyo en el reloj del partido)
 const juega = (p, DATO) => p.evaluate(async (DATO) => {
-  const rt = window.__rt, G = window.__game, Ma = G.pelotaMatch, g = Ma.game, es = new RegExp(DATO), R = { datos: [], mal: [], frases: 0, tantos: 0, escrito: 0 }, esp = (ms) => new Promise(q => setTimeout(q, ms)), T0 = performance.now(); let hasta = 0, pausas = 0, seguida = 0;
-  const V = { tok: 0, habla_: false, ultR: '', ultFin: 0, oidas: new Set(), calla() { this.habla_ = false; }, habla(c) { const n = g.score.you + g.score.rival; if (es.test(c.id) && (c.id !== R.datos.at(-1)?.id)) { const turno = /^d-historia/.test(c.id) && c.id.split('-')[2] === R.datos.at(-1)?.id.split('-')[2] && R.datos.at(-1).id.startsWith('d-');
+  const rt = window.__rt, G = window.__game, Ma = G.pelotaMatch, g = Ma.game, es = new RegExp(DATO), R = { datos: [], charanga: [], mal: [], frases: 0, tantos: 0, escrito: 0 }, esp = (ms) => new Promise(q => setTimeout(q, ms)), T0 = performance.now(); let hasta = 0, pausas = 0, seguida = 0;
+  const suena = () => g.score.you + g.score.rival >= 5; Ma.hinchada.tocando = suena;   // (la charanga, de mentira: empieza a oírse en el sexto tanto)
+  const V = { tok: 0, habla_: false, ultR: '', ultFin: 0, oidas: new Set(), calla() { this.habla_ = false; }, habla(c) { const n = g.score.you + g.score.rival;
+    if (/^charanga-/.test(c.id)) { R.charanga.push({ id: c.id, n, suena: suena() }); if (this.habla_ || Ma.desc || Ma.paused) R.mal.push(`C8 «${c.id}» ${this.habla_ ? 'con otra frase sonando' : 'en el descanso o en la pausa'}`); }
+    if (es.test(c.id) && (c.id !== R.datos.at(-1)?.id)) { const turno = /^d-historia/.test(c.id) && c.id.split('-')[2] === R.datos.at(-1)?.id.split('-')[2] && R.datos.at(-1).id.startsWith('d-');
       if (!turno) { R.datos.push({ id: c.id, n, lid: Math.max(g.score.you, g.score.rival), sale: !!Ma.comIni }); if (this.habla_) R.mal.push(`C3 «${c.id}» con otra frase sonando`); if (Ma.desc || Ma.paused) R.mal.push(`C3 «${c.id}» en el descanso o en la pausa`); } }
     R.frases++; this.habla_ = true; this.c = c; hasta = Ma.t + 1 + c.texto.length / 14; return true; } };
   globalThis.__vozComun = V; Ma.voz = V;
@@ -49,6 +54,8 @@ try {
   ok(r.tantos >= 12 && D.length >= 2 && D.length <= 4, `C2 en ${r.tantos} tantos, ${D.length} datos`); ok(new Set(r.datos.map(d => d.id)).size === r.datos.length, 'C2 ninguno repetido');
   ok(D.some(d => /^f-/.test(d.id)) && D.some(d => !/^f-/.test(d.id)), 'C2 lo de ese frontón y lo de la pelota'); ok(!D.some((d, i) => i && d.n - D[i - 1].n < 5), 'C2 con cinco tantos o más entre uno y otro');
   for (const m of r.mal) ok(false, m); ok(!r.mal.length, 'C3 ni encima de otra frase, ni en el descanso ni en la pausa; y C7');
+  { const L = r.charanga; console.log(`  la charanga: ${L.map(x => `${x.id} (tanto ${x.n + 1})`).join(', ')}`); ok(L.length >= 1 && L.length <= 2 && L.every(x => x.suena), `C8 nombran a la charanga cuando suena, y poco: ${L.length} en ${r.tantos} tantos`);
+    ok(/^charanga-\d$/.test(L[0]?.id || '') && L.slice(1).every((x, i) => /^charanga-sigue-/.test(x.id) && x.n - L[i].n >= 10), 'C8 primero, de dónde viene esa música; y la otra vez, diez tantos después o más'); }
   await p.context().close(); }
   // ---- C4: a su hora, con el sonido de verdad
   if (toca('voz')) { const q = await abre('duo', 'atarrabia'); await saque(q);

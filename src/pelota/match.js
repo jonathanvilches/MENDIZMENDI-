@@ -1443,14 +1443,15 @@ export class PelotaMatch {
   // y la historia de la pelota. Antes de un saque y en cuanto se callan, con cinco tantos o más entre uno y otro y cuatro como mucho; ni en los dos primeros tantos ni con el partido para acabar.
   // Si se saca antes de que haya hueco, vale hasta el tercer golpe; después, se deja para otro saque)
   tocaDato(g) {
-    const c = this.com, n = g.score.you + g.score.rival; this.datoA = null; if (!c?.on || g.mode !== 'match' || n < 3 || Math.max(g.score.you, g.score.rival) >= g.target - 3) return;
-    if (c.tocaCuento()) this.datoA = this.t + 1.1;
+    const c = this.com, n = g.score.you + g.score.rival; this.datoA = null; if (!c?.on || g.mode !== 'match' || !n || Math.max(g.score.you, g.score.rival) >= g.target - 3) return;
+    // (lo primero, si suena: de dónde viene la música que se oye de fondo. El autor, 30 dic 2026: «que los comentaristas hicieran referencia a la charanga para que tuviera sentido»)
+    this.datoCh = this.hinchada.tocando() && c.tocaCharanga(); if (this.datoCh || (n >= 3 && c.tocaCuento())) this.datoA = this.t + 1.1;
   }
   cuentaDato() {
     if (this.datoA == null || this.t < this.datoA || this.paused || this.desc || this.replay) return; const g = this.game, V = this.voz;
     if (!/^(serveWait|servePrep|rally)$/.test(g.phase) || (g.phase === 'rally' && (g.rally?.hits || 0) > 3)) { if (g.phase !== 'serveWait') this.datoA = null; return; }
     if (V?.habla_ || performance.now() - (V?.ultFin || 0) < (V?.ultR === 'e' ? 3600 : 700)) return;   // (Edurne no va dos veces seguidas: voz.js, habla)
-    this.datoA = null; this.decir(this.com.cuenta(this.vocesC?.sede));
+    this.datoA = null; this.decir(this.datoCh ? this.hinchada.tocando() && this.com.nombraCharanga() : this.com.cuenta(this.vocesC?.sede));
   }
   endReplay() {
     if (!this.replay) return;

@@ -2496,7 +2496,7 @@
  {
   "fuente": "src/pelota/comenta.js",
   "json": "juego/pelota/comenta.json",
-  "kb": 87,
+  "kb": 88,
   "exporta": [
    "F"
   ],

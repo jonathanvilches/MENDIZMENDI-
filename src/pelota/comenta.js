@@ -135,7 +135,7 @@ const leeOidas = () => { try { const a = JSON.parse(localStorage.getItem(OIDAS) 
 export class Comentarios {
   /** lang: 'es' o 'eu'; voz: 'duo' (los dos), 'hombre' (solo Mikel), 'mujer' (solo Edurne) o 'no' (por defecto, lo de Ajustes) */
   constructor(lang = 'es', voz = duoElegido()) {
-    this.lang = lang === 'eu' ? 'eu' : 'es'; this.voz = voz === 'no' ? null : voz; this.ult = {}; this.dichas = new Set(); this.n = 0; this.rec = []; this.gUso = {}; this.oidas = leeOidas(); this.cuentos = 0;
+    this.lang = lang === 'eu' ? 'eu' : 'es'; this.voz = voz === 'no' ? null : voz; this.ult = {}; this.dichas = new Set(); this.n = 0; this.rec = []; this.gUso = {}; this.oidas = leeOidas(); this.cuentos = 0; this.charangas = 0; this.charangaEn = -99;
   }
   get on() { return !!this.voz; }
   // (con un solo comentarista, solo sus frases; los diálogos, solo con los dos)
@@ -204,6 +204,9 @@ export class Comentarios {
     const suyo = () => sede && this.frase(`f-${sede}`, true), otro = () => (this.azar(0.3) && this.dialogo('historia')) || this.frase('h', true) || this.dialogo('historia');
     return this.cuentos % 2 ? otro() || suyo() : suyo() || otro();   // (una del frontón y una de la pelota, por turnos)
   }
+  /** La charanga: la primera vez que se oye, de dónde viene esa música; y otra vez como mucho, con diez tantos o más por medio */
+  tocaCharanga() { return this.charangas < 2 && this.n - this.charangaEn >= 10; }
+  nombraCharanga() { const f = this.frase(this.charangas ? 'charanga-sigue' : 'charanga', true); if (f) { this.charangas++; this.charangaEn = this.n; } return f; }
   /** Un diálogo del tema entre los dos (solo con los dos): sus turnos en orden, o null. Cada uno, una vez por partido */
   dialogo(tema) {
     if (this.voz !== 'duo') return null;
