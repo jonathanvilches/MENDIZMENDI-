@@ -72,7 +72,23 @@ const CSS_PANTALLA = `
 .pt-acc .lg-btn{min-height:48px;white-space:nowrap}
 .pt-acc .lg-btn.go{min-width:clamp(170px,24vw,280px);min-height:52px;font-size:clamp(19px,5vh,26px)}
 @media (min-height:600px){.pt-top{min-height:52px}.pt-atras{width:48px;height:48px}.pt-pie{min-height:60px}.pt-acc .lg-btn.go{min-height:58px}}
+/* (el fondo del cartel en una pantalla del menú: las chispas, solo a los lados y arriba, donde no hay letra pequeña —un punto al lado de una letra parece una tilde—; de pie no queda sitio para ellas) */
+.lg-root>.fp-fondo .fp-chispas{mask-image:linear-gradient(#000 58%,transparent 72%),linear-gradient(90deg,#000 6%,transparent 28%,transparent 72%,#000 94%);mask-composite:intersect}
+.lg-root.en-raiz>.fp-fondo .fp-chispas{mask-image:linear-gradient(#000 58%,transparent 72%),linear-gradient(90deg,#000 24%,transparent 38%)}
+@media (orientation:portrait){.lg-root>.fp-fondo .fp-chispas{display:none}}
+/* LAS PESTAÑAS, unas para todas las pantallas (Retos, Tu pelotari, Tu frontón, Frontones, la colección): la elegida, en rosa y morado. Con .fila, las que no caben corren de lado y se funden en el borde (30 dic 2026) */
+.ms-tabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(10,4,28,.5)}
+.ms-tab{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 clamp(10px,1.8vw,20px);border:0;border-radius:11px;background:none;color:#cfc4ea;font:800 clamp(13px,3.6vh,17px)/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.ms-tab em{font:700 .82em/1 var(--f-ui,'MZ Texto'),sans-serif;letter-spacing:0;color:#ffc94d}
+.ms-tab.on{background:linear-gradient(100deg,#d81fa0,#7b2ff7);color:#fff}.ms-tab.on em{color:#fff4d6}
+.ms-tab:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.ms-tabs.fila{min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.ms-tabs.fila::-webkit-scrollbar{display:none}.ms-tabs.fila .ms-tab{flex:none}
+.ms-tabs.fila{--ai:0px;--ad:0px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--ai),#000 calc(100% - var(--ad)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--ai),#000 calc(100% - var(--ad)),transparent)}.ms-tabs.fila.viene{--ai:46px}.ms-tabs.fila.sigue{--ad:46px}
+@media (orientation:portrait){.ms-tabs{width:100%}.ms-tabs:not(.fila) .ms-tab{flex:1 1 0;justify-content:center;padding:0 6px}}
 /* de pie: el título, a la medida del ancho y en dos líneas si hace falta; el pie, apilado (lo que toca y, debajo, los botones) */
 @media (orientation:portrait){.pt-tit h2{font-size:clamp(20px,6.4vw,32px);white-space:normal;text-wrap:balance}.pt-pie{flex-direction:column;align-items:stretch;gap:12px}.pt-pie .c3-info{justify-content:center;text-align:center}.pt-pie .c3-info .c3-que{align-items:center;text-align:center}.pt-pie .c3-info .c3-que b,.pt-pie .c3-info .c3-que span{white-space:normal}.pt-acc .lg-btn{flex:1 1 0;min-width:0;white-space:normal;text-wrap:balance;line-height:1.05}.pt-acc .lg-btn.go{flex:1.6 1 0;min-width:0;font-size:clamp(16px,4.6vw,22px)}.pt-der .cp-total small{display:none}.pt-top:not(.tq-top) .pt-der .tq-sede>span:first-child{display:none}}
 `;
 export const cssPantalla = () => ponEstilo('pt-css', CSS_PANTALLA);
+/** Una fila de pestañas que no cabe entera (.fila): la elegida, a la vista; cada borde, fundido solo mientras quede algo por ver hacia ese lado; y con la rueda del ratón también corre */
+export const filaPestanas = (nav, sel = '.on') => { const mira = () => { nav.classList.toggle('viene', nav.scrollLeft > 4); nav.classList.toggle('sigue', nav.scrollWidth - nav.clientWidth - nav.scrollLeft > 4); }, e = nav.querySelector(sel);
+  if (e) nav.scrollLeft = e.offsetLeft - (nav.clientWidth - e.offsetWidth) / 2; if (!nav.dataset.fila) { nav.dataset.fila = '1'; nav.addEventListener('scroll', mira, { passive: true }); nav.addEventListener('wheel', (ev) => { if (!ev.deltaX) nav.scrollLeft += ev.deltaY; }, { passive: true }); new ResizeObserver(mira).observe(nav); } mira(); };

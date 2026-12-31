@@ -5,13 +5,13 @@
 //  · El segundo, de colorado, es otro de los perfiles del dispositivo —con su nombre, su cara y sus colores— o un invitado. Juega con SU MÓVIL: lee el mismo código
 //    QR del mando (mando/mando.js, segundoMando); con un solo móvil conectado y el primero jugando en el dispositivo, ese móvil es el del segundo (rolDos).
 // «Jugar» se enciende cuando el segundo tiene su mando. Devuelve { name, aspecto, munecas, zapas, unoAqui } o null si se sale.
-// UN «VERSUS» DE VERDAD (el autor, 27 dic 2026, con la primera sala delante: «la de 1 contra 1, eso hay que intentar hacerlo un poco más atractivo»): la pantalla
-// partida en dos, azul a un lado y colorado al otro, con los dos pelotaris grandes frente a frente y el VS en medio, como la presentación de antes del partido
-// (.sb-prep, ui/sport.css: las mismas etiquetas inclinadas y el mismo VS). Lo de cada uno, en su lado; en el centro, lo que toca hacer ahora: conectar el móvil
-// que falta y, cuando está, «Jugar». Sin cajas (regla 9): el color va de lado a lado; el nombre, lo que manda (regla 7).
+// UN «VERSUS» DE VERDAD (el autor, 27 dic 2026, con la primera sala delante: «la de 1 contra 1, eso hay que intentar hacerlo un poco más atractivo»): los dos pelotaris grandes, frente a
+// frente, y el VS en medio. El fondo, las letras y las pastillas, los del cartel del partido (pelota/cartel.js; 30 dic 2026: «Todo debe respirar el mismo diseño»): el azul y el rojo, fundidos
+// sin raya; lo elegido y lo que toca hacer ahora, en rosa y morado. En los dos lados y en el centro, cada renglón a la misma altura: quién es, su nombre, y con qué juega.
 import { ventanaEncima } from '../ui/encima.js';
 import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
 import { ptCabecera } from '../ui/pantalla.js';
+import { fondo } from '../pelota/cartel.js';
 import { isEU } from '../i18n.js';
 import { perfiles } from '../util/clave.js';
 import { nombreTuyo } from '../ui/pelotariFig.js';
@@ -29,47 +29,39 @@ export const ICO = {
 };
 
 const CSS = `
-.sd-fondo{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;
-  background:linear-gradient(101deg,rgba(40,104,255,.42) 0%,rgba(40,104,255,.2) 30%,rgba(40,104,255,.07) 49.9%,rgba(255,52,84,.07) 50.1%,rgba(255,52,84,.2) 70%,rgba(255,52,84,.42) 100%)}
-.sd-fondo::before{content:"";position:absolute;inset:-10% 0;background:linear-gradient(101deg,transparent calc(50% - 2px),rgba(255,255,255,.5) 50%,transparent calc(50% + 2px));
-  -webkit-mask-image:linear-gradient(180deg,transparent 8%,#000 34%,#000 60%,transparent 92%);mask-image:linear-gradient(180deg,transparent 8%,#000 34%,#000 60%,transparent 92%)}
 .sd-raiz > .lg-card{position:relative;z-index:1}
 .sd-medio{margin-inline:calc(-1 * clamp(6px,1.4vw,20px));padding-inline:clamp(6px,1.4vw,20px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:clamp(6px,1.8vh,14px);min-height:0}
-.sd-ring{--sd-h:clamp(150px,70vh,560px);--sd-nf:clamp(30px,9.5vh,68px);flex:none;width:min(100%,1220px);display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:clamp(8px,2vw,30px)}
+/* (--sd-h, el alto de las figuras; --sd-nf, la letra del nombre, que baja de --sd-n0 si alguno no cabe —data-f, en encajaNombres—; --sd-r, el hueco entre renglones; --sd-cab, los dos primeros —quién es y su nombre—, que en el centro son el VS) */
+.sd-ring{--sd-h:clamp(150px,70vh,620px);--sd-n0:clamp(32px,10vh,84px);--sd-nf:var(--sd-n0);--sd-em:clamp(13px,2.1vh,18px);--sd-r:clamp(6px,1.7vh,16px);--sd-cab:calc(var(--sd-em) + var(--sd-r) + var(--sd-nf));--sd-y:calc(var(--sd-h) * .2);flex:none;width:min(100%,1500px);display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:clamp(12px,3vw,56px)}
 .sd-j{display:flex;align-items:center;gap:clamp(8px,1.8vw,26px);min-width:0}
 .sd-j.dos{justify-content:flex-end}
 .sd-fig{position:relative;flex:none;display:flex;align-items:flex-end;justify-content:center}
-.sd-fig::before{content:"";position:absolute;left:50%;top:46%;width:136%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none}
-.sd-j.uno .sd-fig::before{background:radial-gradient(closest-side,rgba(74,134,255,.66),rgba(74,134,255,.24) 50%,rgba(74,134,255,.05) 80%,transparent)}
-.sd-j.dos .sd-fig::before{background:radial-gradient(closest-side,rgba(255,78,104,.66),rgba(255,78,104,.24) 50%,rgba(255,78,104,.05) 80%,transparent)}
 .sd-fig img{position:relative;display:block;height:var(--sd-h);width:auto;max-width:none;margin:0 calc(var(--sd-h) * -.1);-webkit-mask-image:linear-gradient(180deg,#000 78%,transparent 99%);mask-image:linear-gradient(180deg,#000 78%,transparent 99%);filter:drop-shadow(0 14px 22px rgba(4,0,14,.55))}
-.sd-info{display:flex;flex-direction:column;align-items:flex-start;gap:clamp(5px,1.3vh,10px);min-width:0;flex:0 1 270px}
-.sd-j.dos .sd-info{align-items:flex-end;text-align:right}
-.sd-info em{padding:5px 14px;transform:skewX(-14deg);font:800 14px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;font-style:normal;white-space:nowrap}
-.sd-j.uno .sd-info em{background:#7ba6ff;color:#040a1c;transform-origin:left}
-.sd-j.dos .sd-info em{background:#ff5a6a;color:#2a0509;transform-origin:right}
-.sd-info b{max-width:100%;font:400 var(--sd-nf)/.95 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;letter-spacing:.01em;color:#fff;white-space:nowrap;text-shadow:0 3px 18px rgba(8,2,24,.6)}
-.sd-info b[data-f="1"]{font-size:calc(var(--sd-nf) * .8)}.sd-info b[data-f="2"]{font-size:calc(var(--sd-nf) * .64)}.sd-info b[data-f="3"]{font-size:calc(var(--sd-nf) * .5)}.sd-info b[data-f="4"]{font-size:calc(var(--sd-nf) * .4)}
-.sd-ops{width:100%;display:grid;grid-template-columns:1fr;gap:6px;max-height:calc(48px * 3 + 12px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
-.sd-ops.dosc{grid-template-columns:1fr 1fr}
-.sd-bt{display:inline-flex;align-items:center;justify-content:flex-start;gap:9px;min-height:48px;min-width:0;padding:0 14px;border:0;border-radius:12px;cursor:pointer;color:#fff;background:rgba(255,255,255,.13);font:800 17px/1.05 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.04em;text-align:left;-webkit-tap-highlight-color:transparent}
-.sd-bt svg{flex:none;width:22px;height:22px}
+.sd-ring[data-f="1"]{--sd-nf:calc(var(--sd-n0) * .9)}.sd-ring[data-f="2"]{--sd-nf:calc(var(--sd-n0) * .8)}.sd-ring[data-f="3"]{--sd-nf:calc(var(--sd-n0) * .7)}.sd-ring[data-f="4"]{--sd-nf:calc(var(--sd-n0) * .6)}.sd-ring[data-f="5"]{--sd-nf:calc(var(--sd-n0) * .5)}.sd-ring[data-f="6"]{--sd-nf:calc(var(--sd-n0) * .4)}
+.sd-info{display:grid;grid-template-rows:var(--sd-em) var(--sd-nf);grid-auto-rows:auto;align-self:flex-start;align-items:end;justify-items:start;gap:var(--sd-r);margin-top:var(--sd-y);min-width:0;flex:0 1 clamp(170px,22vw,340px)}
+.sd-j.dos .sd-info{justify-items:end;text-align:right}
+.sd-info em{font:700 var(--sd-em)/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;font-style:normal;white-space:nowrap}
+.sd-j.uno .sd-info em{color:#c3d9ff}.sd-j.dos .sd-info em{color:#ffc9cd}
+.sd-info b{max-width:100%;font:400 var(--sd-nf)/.95 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;letter-spacing:.01em;color:#fff;white-space:nowrap;text-shadow:0 2px 14px rgba(8,2,24,.45)}
+.sd-ops{width:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;max-height:calc(var(--sd-bh) * 3 + 16px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}.sd-ops[hidden]{display:none}
+.sd-ops.dosc{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.sd-raiz{--sd-bh:clamp(48px,8vh,66px)}
+.sd-bt{display:inline-flex;align-items:center;justify-content:flex-start;gap:.55em;min-height:var(--sd-bh);min-width:0;padding:0 clamp(14px,1.5vw,24px);border:0;border-radius:999px;cursor:pointer;color:#fff;background:rgba(255,255,255,.13);font:700 clamp(16px,2.6vh,22px)/1.05 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.04em;text-align:left;transition:background .15s;-webkit-tap-highlight-color:transparent}
+.sd-bt svg{flex:none;width:1.35em;height:1.35em}
 .sd-bt i{flex:none;width:34px;height:34px;border-radius:50%;background-color:rgba(255,255,255,.16);background-repeat:no-repeat;background-size:222% auto;background-position:45% 4%}
 .sd-bt span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sd-bt[aria-pressed=true]{background:#fff;color:#1b0b3a}
-.sd-j.uno .sd-bt[aria-pressed=true]{box-shadow:0 0 0 3px #5c8dff}
-.sd-j.dos .sd-bt[aria-pressed=true]{box-shadow:0 0 0 3px #ff5a6a}
+.sd-bt[aria-pressed=true],.sd-bt.pide,.sd-bt.go{background:linear-gradient(100deg,#d6249f,#7b2ff7)}
 .sd-bt:hover{filter:brightness(1.12)}.sd-bt:active{transform:scale(.98)}.sd-bt:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.sd-est{display:inline-flex;align-items:center;gap:7px;min-height:22px;font:700 15px/1.2 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.04em;color:#f1e9ff}
+.sd-est[hidden]{display:none}.sd-est{display:inline-flex;align-items:center;gap:7px;min-height:22px;font:700 clamp(14px,2.3vh,19px)/1.2 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.04em;color:#f1e9ff}
 .sd-est svg{flex:none;width:18px;height:18px}
 .sd-est.ok{color:#8ff0c0}.sd-est.falta{color:#ffd36a}
-.sd-centro{display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.8vh,14px);min-width:0}
-.sd-vs{pointer-events:none;font:400 clamp(54px,20vh,132px)/.9 var(--f-display,'MZ Display'),sans-serif;background:linear-gradient(180deg,#fff 20%,#ff8fdc);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 22px rgba(255,110,220,.5));padding:0 .12em}
-.sd-centro .sd-bt{justify-content:center;width:min(100%,250px);text-align:center}
-.sd-bt.go{min-height:60px;font-size:24px;letter-spacing:.08em;text-transform:uppercase;background:linear-gradient(100deg,#d0189f 0%,#a51ee0 55%,#6a2ff0 100%);box-shadow:0 10px 26px rgba(194,28,255,.45)}
-.sd-bt.go:disabled{background:rgba(255,255,255,.1);color:#e2d8f8;box-shadow:none;cursor:default;filter:none;transform:none}
-.sd-bt.pide{background:#fff;color:#1b0b3a}
-.sd-nota{flex:none;width:min(100%,860px);margin:0;text-align:center;color:#f1e9ff;font:400 14px/1.35 var(--f-body,system-ui),sans-serif}
+.sd-centro{display:flex;flex-direction:column;align-items:center;align-self:start;gap:8px;margin-top:var(--sd-y);width:clamp(190px,18.5vw,320px);min-width:0}
+/* (el VS, con el pie a la altura del pie de los dos nombres) */
+.sd-vs{pointer-events:none;display:grid;align-content:end;height:var(--sd-cab);margin-bottom:calc(var(--sd-r) - 8px);font:400 calc(var(--sd-cab) * 1.12)/.78 var(--f-display,'MZ Display'),sans-serif;color:#fff;text-shadow:0 2px 14px rgba(8,2,24,.45)}
+.sd-centro .sd-bt{justify-content:center;width:100%;text-align:center}
+.sd-bt.go{font-family:var(--f-display,'MZ Display'),sans-serif;font-weight:400;font-size:clamp(20px,3.5vh,30px);text-transform:uppercase}
+.sd-bt.go:disabled{background:rgba(255,255,255,.1);color:#e2d8f8;cursor:default;filter:none;transform:none}
+.sd-nota{flex:none;width:min(100%,860px);margin:0;text-align:center;text-wrap:balance;color:#f1e9ff;font:500 clamp(14px,2.2vh,18px)/1.35 var(--f-body,system-ui),sans-serif}
 @media (prefers-reduced-motion:no-preference){
   .sd-j.uno .sd-fig{animation:sd-izq .5s cubic-bezier(.2,.8,.2,1) both}.sd-j.dos .sd-fig{animation:sd-der .5s cubic-bezier(.2,.8,.2,1) both}.sd-j.dos .sd-fig.cambia{animation-name:sd-der2}
   .sd-vs{animation:sd-vs .45s cubic-bezier(.2,.9,.3,1.3) .12s both}
@@ -82,26 +74,25 @@ const CSS = `
 }
 /* (en el móvil tumbado, lo mismo en pequeño: caben los dos pelotaris, lo de cada uno y el centro sin tener que bajar) */
 @media (max-height:460px){
-  .sd-ring{--sd-h:clamp(140px,66vh,270px);--sd-nf:clamp(26px,9vh,36px)}.sd-info{flex-basis:170px;gap:5px}.sd-info em{font-size:13px;padding:4px 10px}
-  .sd-bt{min-height:44px;padding:0 10px;font-size:15px;gap:7px}.sd-bt i{width:30px;height:30px}.sd-ops{max-height:calc(44px * 2 + 6px)}
-  .sd-vs{font-size:clamp(46px,17vh,70px)}.sd-centro .sd-bt{width:min(100%,200px)}.sd-bt.go{min-height:50px;font-size:20px}.sd-est{font-size:13px}.sd-nota{font-size:13px}
+  .sd-raiz{--sd-bh:44px}.sd-ring{--sd-h:clamp(140px,66vh,270px);--sd-n0:clamp(28px,9.6vh,38px);--sd-y:calc(var(--sd-h) * .16);gap:clamp(8px,2vw,24px)}.sd-info{flex-basis:176px}
+  .sd-bt{padding:0 13px;font-size:15px}.sd-bt i{width:30px;height:30px}.sd-ops{max-height:calc(44px * 2 + 8px)}.sd-centro{width:clamp(168px,22vw,200px)}.sd-bt.go{font-size:20px}.sd-est{font-size:13px}.sd-nota{font-size:13px}
 }
 /* (de pie, uno encima de otro, sea cual sea el ancho: en un iPad de pie —820 × 1180— iban en tres columnas y no cabían, con el «VS» encima de los nombres. 28 dic 2026) */
 @media (max-width:700px) and (min-height:461px),(orientation:portrait) and (min-height:461px){
-  .sd-ring{grid-template-columns:1fr;justify-items:center}.sd-j,.sd-j.dos{justify-content:center}.sd-j.dos{flex-direction:row-reverse}.sd-j.dos .sd-info{align-items:flex-start;text-align:left}.sd-j.dos .sd-info em{transform-origin:left}
-  .sd-ring{--sd-h:clamp(130px,24vh,300px)}.sd-centro{order:3}.sd-vs{font-size:54px}
+  .sd-ring{--sd-h:clamp(130px,25vh,340px);--sd-n0:clamp(30px,9vw,64px);--sd-y:0px;grid-template-columns:minmax(0,1fr);justify-items:center;gap:clamp(10px,2.4vh,30px)}.sd-j,.sd-j.dos{justify-content:center}.sd-j.dos{flex-direction:row-reverse}
+  .sd-raiz{--sd-bh:clamp(46px,6.2vh,60px)}.sd-est{font-size:clamp(14px,2.1vw,19px)}.sd-info{align-self:center;flex:0 0 clamp(186px,50vw,340px)}.sd-j.dos .sd-info{justify-items:start;text-align:left}.sd-centro{order:3;width:min(100%,400px)}.sd-vs{display:none}
 }
-/* (y en un móvil de pie pequeño —360 × 640—, sin el «VS» grande y con las figuras más bajas: cabe entero) */
+/* (y en un móvil de pie pequeño —360 × 640—, con las figuras más bajas y los dos botones en una fila: cabe entero) */
 @media (orientation:portrait) and (max-height:700px) and (min-height:461px){
-  .sd-ring{--sd-h:118px;--sd-nf:30px;gap:8px}.sd-vs{display:none}.sd-info{gap:4px}.sd-bt{min-height:44px;font-size:16px}.sd-bt.go{min-height:48px;font-size:20px}.sd-centro{flex-direction:row;width:100%;justify-content:center}.sd-centro .sd-bt{flex:1 1 0;width:auto}
+  .sd-raiz{--sd-bh:44px}.sd-ring{--sd-h:124px;--sd-n0:30px;--sd-r:4px;gap:8px}.sd-bt{padding:0 12px;font-size:15px}.sd-bt.go{font-size:19px}.sd-centro{flex-direction:row}.sd-centro .sd-bt{flex:1 1 0;width:auto}
 }
 `;
-// (EL NOMBRE, ENTERO Y EN UNA LÍNEA —auditoría del 27 dic 2026: «INVITADO» salía partido en «INVITAD / O»—: si no cabe a su tamaño, baja de letra un paso cada vez
-// (data-f, como ui/encajaNombres.js: lo escrito en el style del elemento, algo del juego lo borra); se mide con un lienzo y con el nombre ya en mayúsculas)
-const lienzo = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null, PASOS_N = [1, 0.8, 0.64, 0.5, 0.4];
-export const encajaNombre = (b) => { const caja = b?.parentElement?.clientWidth || 0; if (!lienzo || caja <= 0) return; const antes = b.dataset.f || ''; delete b.dataset.f; const cs = getComputedStyle(b);
-  lienzo.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; const w = lienzo.measureText(b.textContent.toUpperCase()).width * 1.03 + 4; let k = 0; while (k < PASOS_N.length - 1 && w * PASOS_N[k] > caja) k++;
-  if (k) b.dataset.f = String(k); return antes !== (b.dataset.f || ''); };
+// (LOS NOMBRES, ENTEROS Y EN UNA LÍNEA —auditoría del 27 dic 2026: «INVITADO» salía partido en «INVITAD / O»—: si uno no cabe a su tamaño, bajan los dos, y con ellos el renglón y el VS,
+// un paso cada vez (data-f, como ui/encajaNombres.js: lo escrito en el style del elemento, algo del juego lo borra). Se mide con un lienzo y con el nombre ya en mayúsculas)
+const lienzo = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null, PASOS_N = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4];
+export const encajaNombres = (ring) => { const B = [...ring.querySelectorAll('.sd-info b')]; if (!lienzo || B.some(b => !b.parentElement.clientWidth)) return; delete ring.dataset.f; let k = 0;
+  for (const b of B) { const cs = getComputedStyle(b); lienzo.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; const w = lienzo.measureText(b.textContent.toUpperCase()).width * 1.03 + 4; while (k < PASOS_N.length - 1 && w * PASOS_N[k] > b.parentElement.clientWidth) k++; }
+  if (k) ring.dataset.f = String(k); };
 export const cssSala = () => ponEstilo('sala-css', CSS);
 
 export function salaDos() {
@@ -129,14 +120,14 @@ export function salaDos() {
         </div>
         <div class="sd-j dos">
           <div class="sd-info"><em>${T('Jugador 2', '2. jokalaria')}</em><b></b>
-            <div class="sd-ops${QUIEN.length > 2 ? ' dosc' : ''}" data-f="quien" role="group" aria-label="${T('Quién es el segundo', 'Nor da bigarrena')}"></div>
+            <div class="sd-ops${QUIEN.length > 2 ? ' dosc' : ''}" data-f="quien" role="group" aria-label="${T('Quién es el segundo', 'Nor da bigarrena')}"${QUIEN.length > 1 ? '' : ' hidden'}></div>
             <span class="sd-est" role="status" aria-live="polite"></span></div>
           <div class="sd-fig"><img alt="" decoding="async"></div>
         </div>
       </div>
       <p class="sd-nota"></p>
     </div>`);
-  r.classList.add('sd-raiz'); r.insertAdjacentHTML('afterbegin', '<div class="sd-fondo" aria-hidden="true"></div>');
+  r.classList.add('sd-raiz'); r.insertAdjacentHTML('afterbegin', fondo('azul', 'rojo'));
   r.querySelector('.lg-card').classList.add('pt-pant', 'aj-hp', 'sd'); r.style.zIndex = '30110';
   const $ = (s) => r.querySelector(s), J1 = $('.sd-j.uno'), J2 = $('.sd-j.dos'), go = $('[data-sd=jugar]'), bm = $('[data-sd=mando]'), nota = $('.sd-nota');
   $('[data-f=quien]').innerHTML = QUIEN.map(q => `<button type="button" class="sd-bt" data-quien="${q.k}"><i style="background-image:url('${figuraDeId(q.aspecto, 'rojo') || ''}')"></i><span>${esc(q.name)}</span></button>`).join('');
@@ -149,8 +140,8 @@ export function salaDos() {
     for (const b of r.querySelectorAll('[data-quien]')) b.setAttribute('aria-pressed', String(b.dataset.quien === dos.k));
     for (const b of r.querySelectorAll('[data-uno]')) b.setAttribute('aria-pressed', String((b.dataset.uno === 'aqui') === unoAqui));
     const pon = (e, cls, icono, txt) => { const h = `${icono}<span>${esc(txt)}</span>`; if (e.dataset.h !== cls + txt) { e.dataset.h = cls + txt; e.className = 'sd-est' + (cls ? ' ' + cls : ''); e.innerHTML = h; } };
-    if (unoAqui) pon(J1.querySelector('.sd-est'), '', ICO.dispositivo, T('Teclado, pantalla o mando', 'Teklatua, pantaila edo mandoa'));
-    else pon(J1.querySelector('.sd-est'), n >= 1 ? 'ok' : 'falta', ICO.movil, n >= 1 ? T('Su móvil, conectado', 'Bere mugikorra, lotuta') : T('Falta su móvil', 'Bere mugikorra falta da'));
+    J1.querySelector('.sd-est').hidden = unoAqui;   // (con «Este dispositivo» elegido, ya está dicho)
+    if (!unoAqui) pon(J1.querySelector('.sd-est'), n >= 1 ? 'ok' : 'falta', ICO.movil, n >= 1 ? T('Su móvil, conectado', 'Bere mugikorra, lotuta') : T('Falta su móvil', 'Bere mugikorra falta da'));
     pon(J2.querySelector('.sd-est'), listo ? 'ok' : 'falta', ICO.movil, listo ? T('Su móvil, conectado', 'Bere mugikorra, lotuta') : T('Falta su móvil', 'Bere mugikorra falta da'));
     // (en el centro manda lo que toca hacer ahora: conectar el móvil que falta o, con todo listo, jugar)
     go.disabled = !listo; bm.classList.toggle('pide', !listo);
@@ -158,7 +149,7 @@ export function salaDos() {
       : unoAqui ? T('Falta el móvil del segundo: toca «Conectar un móvil» y que lea el código con su cámara.', 'Bigarrenaren mugikorra falta da: sakatu «Mugikor bat lotu» eta irakur dezala kodea.')
         : T('Hacen falta dos móviles y los dos leen el mismo código: el primero que lo lee es el del jugador 1.', 'Bi mugikor behar dira, eta biek kode bera irakurtzen dute: lehena 1. jokalariarena da.');
     if (nota.textContent !== tn) nota.textContent = tn;
-    encajaNombre(J1.querySelector('b')); encajaNombre(J2.querySelector('b'));
+    encajaNombres(J1.parentElement);
   };
   const rol = () => { rolDos(unoAqui); pinta(); };
   segundoMando(true, () => { if (unoAqui) rolDos(true); pinta(); }); rol();

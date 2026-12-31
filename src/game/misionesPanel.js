@@ -72,27 +72,22 @@ export const pestanas = (cual, est9) => { const eu = isEU(), t = (k, n, c) => `<
   return `<nav class="ms-tabs" role="tablist">${t('hoy', eu ? 'Gaur' : 'Hoy', `${hechasHoy()}/3`)}${t('retos', eu ? 'Erronkak' : 'Retos', `${est9}/9`)}${t('logros', eu ? 'Lorpenak' : 'Logros', `${logrosTuyos().filter(l => l.hecho).length}/${LOGROS.length}`)}</nav>`; };
 
 const CSS = `
-.ms-tabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(10,4,28,.5)}
-.ms-tab{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 clamp(10px,1.8vw,20px);border:0;border-radius:11px;background:none;color:#cfc4ea;font:800 clamp(13px,3.6vh,17px)/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
-.ms-tab em{font:700 .82em/1 var(--f-ui,'MZ Texto'),sans-serif;letter-spacing:0;color:#ffc94d}
-.ms-tab.on{background:linear-gradient(100deg,#d81fa0,#7b2ff7);color:#fff}.ms-tab.on em{color:#fff4d6}
-.ms-tab:focus-visible{outline:2px solid #fff;outline-offset:1px}
 .ms-pane{height:100%;min-height:0;display:flex;flex-direction:column;gap:clamp(8px,2.400vh,18px)}.ms-pane[hidden]{display:none}
 .ms-pane>.tq-carr{flex:1 1 auto;min-height:0}
 .ms-hoy{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,1.4vw,18px)}
 .ms-c{--c:#3fd39a;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:clamp(4px,1.4vh,14px);min-width:0;padding:clamp(10px,2.6vh,20px) clamp(10px,1.4vw,20px) clamp(12px,3vh,22px);border-radius:18px;text-align:center;background:radial-gradient(90% 70% at 50% 34%,color-mix(in srgb,var(--c) 20%,transparent),transparent 75%),rgba(20,9,44,.72);animation:ms-e .4s cubic-bezier(.2,.9,.3,1) var(--d,0s) both}
 .ms-c.n1{--c:#ffc94d}.ms-c.n2{--c:#ff5fc4}
 .ms-top{align-self:stretch;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.ms-top small{font:800 clamp(11px,3vh,14px)/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--c)}
-.ms-pr{display:inline-flex;align-items:center;gap:5px;font:800 clamp(13px,3.6vh,17px)/1 var(--f-ui,'MZ Texto'),sans-serif;color:#ffd97a;white-space:nowrap}
+.ms-top small{font:800 clamp(11px,3vh,19px)/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--c)}
+.ms-pr{display:inline-flex;align-items:center;gap:5px;font:800 clamp(13px,3.6vh,23px)/1 var(--f-ui,'MZ Texto'),sans-serif;color:#ffd97a;white-space:nowrap}
 .ms-mon{flex:none;width:1.05em;height:1.05em;border-radius:50%;background:radial-gradient(circle at 36% 32%,#ffe9a8,#f2b63c 58%,#b5770f)}
-.ms-aro{--g:var(--c,#ffc94d);position:relative;display:grid;place-items:center;width:clamp(64px,24vh,132px);aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--g) calc(var(--p,0)*1%),rgba(255,255,255,.12) 0)}
+.ms-aro{--g:var(--c,#ffc94d);position:relative;display:grid;place-items:center;width:clamp(64px,24vh,230px);aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--g) calc(var(--p,0)*1%),rgba(255,255,255,.12) 0)}
 .ms-aro::before{content:'';position:absolute;inset:clamp(4px,1.2vh,7px);border-radius:50%;background:#160a33}
 .ms-aro i{position:relative;display:grid;place-items:center;width:52%;height:52%;color:var(--g)}.ms-aro svg{width:100%;height:100%}
-.ms-c>b{font:400 clamp(17px,5.200vh,27px)/1.06 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;text-wrap:balance;color:#fff}
-.ms-n{min-height:1em;font:700 clamp(12px,3.200vh,15px)/1 var(--f-ui,'MZ Texto'),sans-serif;color:#c9bde6}
+.ms-c>b{font:400 clamp(17px,5.200vh,46px)/1.06 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;text-wrap:balance;color:#fff}
+.ms-n{min-height:1em;font:700 clamp(12px,3.200vh,22px)/1 var(--f-ui,'MZ Texto'),sans-serif;color:#c9bde6}
 .ms-c.ok .ms-aro{background:var(--c)}.ms-c.ok .ms-aro::before{background:none}.ms-c.ok .ms-aro i{color:#160a33}.ms-c.ok .ms-n{color:var(--c)}
-.ms-pie{flex:none;display:flex;align-items:center;justify-content:center;gap:12px;margin:0;min-height:clamp(30px,8vh,44px);font:600 clamp(13px,3.6vh,17px)/1.2 var(--f-ui,'MZ Texto'),sans-serif;color:#d9cdef;text-align:center}
+.ms-pie{flex:none;display:flex;align-items:center;justify-content:center;gap:12px;margin:0;min-height:clamp(30px,8vh,44px);font:600 clamp(13px,3.6vh,23px)/1.2 var(--f-ui,'MZ Texto'),sans-serif;color:#d9cdef;text-align:center}
 .ms-pie.ok{color:#ffd97a}.ms-pie b{font-weight:800;color:#fff}
 .ms-log{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:clamp(4px,1.200vh,12px) clamp(4px,.8vw,12px)}
 .ms-m{--c:#8f7fc0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,1.200vh,9px);min-width:0;padding:4px;border:0;border-radius:14px;background:none;color:#b7a9da;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;animation:ms-e .35s ease var(--d,0s) both}
@@ -100,9 +95,11 @@ const CSS = `
 .ms-m.ok{--c:#ffc94d;color:#fff}.ms-m.ok .ms-aro{background:radial-gradient(circle at 36% 30%,#fff0bd,#ffc94d 52%,#b87910);box-shadow:0 0 18px rgba(255,201,77,.28)}.ms-m.ok .ms-aro::before{background:none}.ms-m.ok .ms-aro i{color:#5a3500}
 .ms-m.sel{background:rgba(255,255,255,.08)}.ms-m:focus-visible{outline:2px solid #fff}
 @keyframes ms-e{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@media (orientation:portrait){.ms-pant .pt-top{flex-wrap:wrap}.ms-pant .pt-der,.ms-tabs{width:100%}.ms-tab{flex:1 1 0;justify-content:center;padding:0 6px}.ms-hoy{grid-template-columns:minmax(0,1fr);flex:0 1 auto}
-  .ms-c{display:grid;grid-template-columns:auto minmax(0,1fr) auto;text-align:left;gap:4px 14px}.ms-c .ms-aro{grid-row:1/3;grid-column:1;width:64px}.ms-c .ms-top{grid-column:3;grid-row:1/3;flex-direction:column;align-items:flex-end}.ms-c>b{grid-column:2;grid-row:1;align-self:end;font-size:19px}.ms-c .ms-n{grid-column:2;grid-row:2}
+@media (orientation:portrait){.ms-pant .pt-top{flex-wrap:wrap}.ms-pant .pt-der{width:100%}.ms-hoy{grid-template-columns:minmax(0,1fr);flex:0 1 auto}
+  .ms-c{display:grid;grid-template-columns:auto minmax(0,1fr) auto;text-align:left;gap:4px 14px}.ms-c .ms-aro{grid-row:1/3;grid-column:1;width:64px}.ms-c .ms-top{grid-column:3;grid-row:1/3;flex-direction:column;align-items:flex-end}.ms-c>b{grid-column:2;grid-row:1;align-self:end;font-size:19px}.ms-c .ms-n{grid-column:2;grid-row:2;font-size:15px}.ms-top small{font-size:14px}.ms-pr,.ms-pie{font-size:17px}
   .ms-log{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:auto;overflow-y:auto;align-content:start}.ms-m .ms-aro{width:60px}}
+/* (de lado, las tres columnas comparten renglones: los emblemas, los títulos y las cuentas, a la misma altura aunque un título lleve dos líneas) */
+@supports (grid-template-rows:subgrid){@media (orientation:landscape){.ms-hoy{grid-template-rows:repeat(4,auto);align-content:space-between;row-gap:0}.ms-c{display:grid;grid-row:span 4;grid-template:subgrid/minmax(0,1fr);row-gap:clamp(4px,1.4vh,14px);align-items:center;justify-items:center}.ms-c .ms-top{width:100%}}}
 @media (prefers-reduced-motion:reduce){.ms-c,.ms-m{animation:none}}
 `;
 export const cssMisiones = () => ponEstilo('ms-css', CSS);

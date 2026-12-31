@@ -7,11 +7,12 @@
 import { ventanaEncima } from '../ui/encima.js';
 import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
 import { ptCabecera } from '../ui/pantalla.js';
+import { fondo } from '../pelota/cartel.js';
 import { isEU } from '../i18n.js';
 import { perfiles } from '../util/clave.js';
 import { nombreTuyo, PLANTILLA } from '../ui/pelotariFig.js';
 import { figuraDeId, caraTuya } from '../pelota/estiloPelotari.js';
-import { cssSala, encajaNombre, ICO } from '../game/salaDos.js';
+import { cssSala, encajaNombres, ICO } from '../game/salaDos.js';
 import { LETRAS } from '../mando/cifra.js';
 import { Linea } from './conexion.js';
 import { enlaceDe } from './enlace.js';
@@ -19,8 +20,7 @@ import { PartidoOnline, PROTO } from './partidoOnline.js';
 import { ponEstilo } from '../ui/estilo.js';
 
 const CSS = `
-.sa .sd-centro{width:clamp(210px,27vw,330px)}
-.sa .sd-centro .sd-bt{width:100%}
+.sa :is(.sd-centro,.sd-info){align-self:center;margin-top:0}.sa .sd-centro{width:clamp(210px,27vw,360px)}
 .sa .sd-fig.falta img{filter:brightness(0) opacity(.42)}
 .sa-cod{display:flex;flex-direction:column;font:400 clamp(38px,11vh,72px)/1.02 var(--f-display,'MZ Display'),sans-serif;letter-spacing:.1em;text-align:center;color:#fff;text-shadow:0 3px 18px rgba(8,2,24,.6);user-select:text;-webkit-user-select:text}
 .sa-k{font:800 15px/1.1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#f1e9ff}
@@ -28,10 +28,8 @@ const CSS = `
 .sa-in::placeholder{color:#8d80a8}.sa-in:focus-visible{outline:3px solid #ff8fdc;outline-offset:0}
 .sa-que{margin:0;text-align:center;text-wrap:balance;color:#fff;font:800 clamp(17px,3.2vh,22px)/1.2 var(--f-cond,'MZ Cond'),sans-serif}
 .sa-que.mal{color:#ffd36a}
-.sa .sd-vs{font-size:clamp(46px,15vh,104px)}
 @media (orientation:portrait){.sa-cod{flex-direction:row;gap:.35em;font-size:clamp(34px,11.5vw,64px)}}
-@media (max-width:700px) and (max-height:460px){.sa .sd-info em{padding:4px 8px;font-size:12px}}
-@media (max-height:460px){.sa .sd-centro{width:clamp(196px,30vw,260px)}.sa-in{min-height:52px}.sa .sd-vs{font-size:46px}}
+@media (max-height:460px){.sa .sd-centro{width:clamp(196px,30vw,260px)}.sa-in{min-height:52px}}
 @media (max-width:700px) and (min-height:461px),(orientation:portrait) and (min-height:461px){.sa .sd-centro{width:min(100%,340px)}}
 @media (orientation:portrait) and (max-height:700px) and (min-height:461px){.sa .sd-centro{flex-direction:column}.sa .sd-centro .sd-bt{flex:none;width:100%}}
 `;
@@ -66,7 +64,7 @@ export function salaAmigo({ donde, lugar = '', tantos = 12, enlace = '' }) {
       </div>
       <p class="sd-nota"></p>
     </div>`);
-  r.classList.add('sd-raiz', 'sa'); r.insertAdjacentHTML('afterbegin', '<div class="sd-fondo" aria-hidden="true"></div>'); r.querySelector('.lg-card').classList.add('pt-pant', 'aj-hp', 'sd'); r.style.zIndex = '30110';
+  r.classList.add('sd-raiz', 'sa'); r.insertAdjacentHTML('afterbegin', fondo('azul', 'rojo')); r.querySelector('.lg-card').classList.add('pt-pant', 'aj-hp', 'sd'); r.style.zIndex = '30110';
   const $ = (s) => r.querySelector(s), J1 = $('.sd-j.uno'), J2 = $('.sd-j.dos'), centro = $('[data-f=centro]'), nota = $('.sd-nota');
   let fase = 'elige', L = null, otro = null, otraVersion = false, aviso = '', hecho = false, repite = 0;
   return new Promise((res) => {
@@ -90,7 +88,7 @@ export function salaAmigo({ donde, lugar = '', tantos = 12, enlace = '' }) {
     const miCarta0 = () => { const c = miCarta(); delete c.otra; return c; };
     const entra = (d) => { const linea = L, suya = otro; L = null; clearInterval(repite); linea.alCambiar = linea.alHablar = () => { }; fin({ red: new PartidoOnline({ linea, otro: suya, semilla: d.semilla }), otro: suya, donde: d.donde, tantos: d.tantos }); };
     const empieza = () => { if (!L?.sede || !otro || L.estado !== 'ok') return; fase = 'empieza'; L.semilla = crypto.getRandomValues(new Uint32Array(1))[0]; const dice = () => L?.manda({ t: 'juega', v: donde, g: tantos, x: L.semilla }); clearInterval(repite); dice(); let n = 0; repite = setInterval(() => { if (!L || fase !== 'empieza') return; if (++n > 8 || L.estado !== 'ok') { clearInterval(repite); fase = 'invita'; pinta(); return; } dice(); }, 1000); pinta(); };
-    const encaja = () => { encajaNombre(J1.querySelector('b')); encajaNombre(J2.querySelector('b')); };
+    const encaja = () => { encajaNombres(J1.parentElement); };
     const lado = (J, col, quien, rot, est, clsEst = '') => {
       const f = J.querySelector('.sd-fig'), i = f.querySelector('img'), src = figuraDeId(quien?.aspecto || 'unai', col) || ''; f.classList.toggle('falta', !quien);
       if (i.getAttribute('src') !== src) i.src = src; J.querySelector('em').textContent = rot; const b = J.querySelector('b'), n = quien?.nombre || '?'; if (b.textContent !== n) b.textContent = n;

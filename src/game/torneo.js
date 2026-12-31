@@ -17,7 +17,8 @@ import { verdeDe } from '../ui/temaVerde.js';   // (el color que toca: en Herri 
 import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
 import { tr } from '../i18n.js';
 import { carrusel3d, CSS_CARRUSEL3D, reanima } from './carrusel3d.js';
-import { ptCabecera, ptPie, cssPantalla } from '../ui/pantalla.js';
+import { ptCabecera, ptPie, cssPantalla, filaPestanas } from '../ui/pantalla.js';
+import { fondo as fondoCartel } from '../pelota/cartel.js';
 import { fichaDe } from '../data/pelotaris.js';
 import { pelotarisPanel, pelotarisCount } from './pelotaris.js';
 import { pelotariStats, pelotariRating, arqChips, temporadas, levelTier, tantosDe, DURACIONES, duracionElegida, ponDuracion, TEXT, RETOS, estrellasReto } from '../pelota/rules.js';
@@ -546,7 +547,7 @@ const CSS = `
 .tq-mid .tq-dur u{display:block;text-decoration:none;font:800 11px/1 var(--f-cond);letter-spacing:.1em;color:#5ad1ff;white-space:nowrap}
 .tq-mid .tq-dur u::after{content:'';display:inline-block;width:5px;height:5px;margin:0 0 2px 5px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)}
 .tq-mid .tq-dur:hover,.tq-mid .tq-dur:focus-visible{border-color:#5ad1ff}
-.tq-mid b{font:400 var(--fs-4xl)/1 var(--f-display);background:linear-gradient(180deg,#fff,var(--rosa));-webkit-background-clip:text;background-clip:text;color:transparent;animation:gx-pop .5s cubic-bezier(.2,1.5,.4,1) .35s both}
+.tq-mid b{font:400 var(--fs-4xl)/1 var(--f-display);color:#fff;text-shadow:0 2px 14px rgba(8,2,24,.45);animation:gx-pop .5s cubic-bezier(.2,1.5,.4,1) .35s both}
 .tq-mid small{font:800 var(--fs-xs)/1.3 var(--f-cond);letter-spacing:.1em;text-transform:uppercase;color:var(--lila)}.tq-mid small.r{color:#fff;font-size:var(--fs-sm)}
 .tq-where{font:600 var(--fs-sm)/1.3 var(--f-cond);letter-spacing:.04em;text-transform:uppercase;color:var(--lila);white-space:nowrap}.tq-where b{color:#fff;font-weight:800}
 .tq-left .lg-btns{grid-template-columns:1fr 1.6fr}.tq-left .lg-btns>.lg-btn:only-child{grid-column:1/-1}
@@ -1361,12 +1362,6 @@ const FR_CSS = `
 .frg-fondo i{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;transition:opacity .7s ease}
 .frg-fondo i.on{opacity:.9}
 .frg-fondo::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,5,30,.55) 0%,rgba(12,5,30,.2) 38%,rgba(12,5,30,.32) 62%,rgba(8,3,20,.86) 100%)}
-.frg-zonas{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;min-width:0;max-width:62vw;padding:2px}
-.frg-zonas::-webkit-scrollbar{display:none}
-.frg-zonas button{flex:none;min-height:36px;padding:6px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(10,4,26,.42);color:#efe8ff;font:800 var(--fs-xs,12px)/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;-webkit-tap-highlight-color:transparent;backdrop-filter:blur(6px)}
-.frg-zonas button[data-z=mit]{border-color:rgba(255,209,102,.55);color:#ffe39a}
-.frg-zonas button[aria-pressed=true]{background:#fff;color:#1a0b3f;border-color:transparent}
-.frg-zonas button[data-z=mit][aria-pressed=true]{background:linear-gradient(135deg,#fff3c4,#ffd166 50%,#f5a623);color:#2a1600}
 .c3-chip.frg-mit{background:linear-gradient(135deg,#fff3c4,#ffd166 50%,#f5a623);color:#2a1600;box-shadow:0 2px 10px rgba(0,0,0,.35)}
 /* (la fila de frontones, filaCartas: los bloques de la pestaña Campeonatos, con la insignia en su fila de arriba; los
    míticos, con el filo y el rótulo dorados) */
@@ -1387,9 +1382,9 @@ const FR_CSS = `
 .frg-c.frg-m.sel{box-shadow:0 0 14px rgba(255,209,102,.45)}
 .frg-c.frg-m.sel::before{background:conic-gradient(from var(--pm-a),#ffd166,#f5a623 25%,#fff3c4 50%,#f5a623 75%,#ffd166)}
 .frg-c .c3-real{z-index:2}
-@media (orientation:landscape) and (max-height:500px){.frg-zonas button{min-height:32px;padding:5px 10px}}
+@media (orientation:landscape) and (max-height:500px){.frg-zonas .ms-tab{padding:0 9px;letter-spacing:.03em}}
 /* (de pie, los filtros en su propia fila, debajo del título: al lado lo apretaban hasta dejarlo en «FRON…») */
-@media (orientation:portrait){.frg-pant .pt-top{flex-wrap:wrap;row-gap:8px}.frg-pant .pt-der{order:3;flex:1 1 100%;min-width:0}.frg-pant .frg-zonas{max-width:100%;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}}
+@media (orientation:portrait){.frg-pant .pt-top{flex-wrap:wrap;row-gap:8px}.frg-pant .pt-der{order:3;flex:1 1 100%;min-width:0}}
 @media (orientation:landscape) and (max-height:500px){.frg-que{display:none}}
 /* (FRONTONES, EN GRANDE Y TODOS A LA VISTA —22 dic 2026; el autor, en el ordenador: «quiero más una vista grande de todos los frontones y el nombre del
    frontón muchísimo más grande, es muy pequeño. Y que se vea el frontón… se ve muy poco»—. Las cartas eran de pie y la imagen, que es apaisada, salía
@@ -1445,7 +1440,7 @@ export function frontonesMenu() {
       ['plaza', eu ? 'Paretarik gabe' : 'Sin pared izquierda', F => F.tipo === 'plaza'], ['trinq', eu ? 'Trinketeak' : 'Trinquetes', F => !DJ.has(F) && F.tipo === 'trinquete'],
       ['juego', eu ? 'Jokokoak' : 'Del juego', F => DJ.has(F)]].filter(([, , f]) => LISTA.some(f));
     const zonaDe = (F) => ZONAS.find(([, , f]) => f(F))?.[0];
-    const zonas = `<div class="frg-zonas" role="group" aria-label="${eu ? 'Eremuak' : 'Zonas'}">${ZONAS.map(([k, n]) => `<button type="button" data-z="${k}" aria-pressed="false">${n}</button>`).join('')}</div>`;
+    const zonas = `<nav class="ms-tabs fila frg-zonas" role="tablist" aria-label="${eu ? 'Eremuak' : 'Zonas'}">${ZONAS.map(([k, n]) => `<button type="button" class="ms-tab" role="tab" data-z="${k}" aria-selected="false">${n}</button>`).join('')}</nav>`;
     const r = lgPanel(`${ptCabecera({ atras: eu ? 'Itzuli' : 'Volver', kicker: eu ? 'Esku pilota' : 'Pelota a mano', titulo: eu ? 'Frontoiak' : 'Frontones', der: zonas })}
       <div class="pt-medio frg-medio" data-notr><div class="pm-fila frg-fila" role="listbox" aria-label="${eu ? 'Frontoiak' : 'Frontones'}">${LISTA.map(cartaF).join('')}</div></div>
       ${ptPie({ botones: `<button type="button" class="lg-btn go c3-jugar" data-a="ok">${eu ? 'Hemen jokatu' : 'Jugar aquí'}</button>` })}`);
@@ -1467,14 +1462,14 @@ export function frontonesMenu() {
     const inicio = Math.max(0, LISTA.findIndex(F => F.id === f0));
     const car = filaCartas(r.querySelector('.frg-fila'), { inicio,
       alElegir: (i) => { const F = LISTA[i]; if (!F) return; sel = F; fondo(F);
-        const z = zonaDe(F); r.querySelectorAll('.frg-zonas button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.z === z)));
+        const z = zonaDe(F); r.querySelectorAll('.frg-zonas .ms-tab').forEach(b => { const on = b.dataset.z === z; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); }); filaPestanas(r.querySelector('.frg-zonas'));
         info.querySelector('.c3-que b').textContent = F.inventado ? (eu ? 'Jokorako asmatua' : 'Inventado para el juego') : F.lugar;
         info.querySelector('.c3-que span').textContent = tipoTxt(F) + (MIT.has(F.id) ? aforo(F) : '');   // (la línea de su historia no cabe en la fila de abajo: se lee en su ficha del menú)
         reanima(info.querySelector('.c3-que'));
         try { localStorage.setItem(CLAVE, F.id); } catch (e) { /* sin guardado */ } },
       alJugar: (i) => fin(LISTA[i] || sel) });
     // (un tipo de cancha: al primero de los suyos)
-    r.querySelectorAll('.frg-zonas button').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); const f = ZONAS.find(([k]) => k === b.dataset.z)?.[2], i = f ? LISTA.findIndex(f) : -1; if (i >= 0) car.elige(i, true); }));
+    r.querySelectorAll('.frg-zonas .ms-tab').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); const f = ZONAS.find(([k]) => k === b.dataset.z)?.[2], i = f ? LISTA.findIndex(f) : -1; if (i >= 0) car.elige(i, true); }));
     const fin = (F) => { car.destroy(); roN?.disconnect(); removeEventListener('keydown', tecla, true); lgFuera(r); res(F); };
     const tecla = teclasFila(car, () => fin(null), () => { if (sel) fin(sel); });
     addEventListener('keydown', tecla, true);
@@ -1685,19 +1680,15 @@ const CIRC_CSS = `
    «Jugar»—, todo centrado; abajo, de lado a lado, tu camino a primera: los cinco escalones en línea, el que pisas encendido y,
    en el tramo hasta el siguiente, lo que te falta. Sin cajas ni bordes, como el resto. Antes, el partido a la izquierda y el
    camino en una columna a la derecha: dos bloques que no se miraban */
-.cx{min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;row-gap:clamp(16px,4vh,34px);padding:clamp(4px,1.4vh,14px) clamp(16px,3vw,44px) clamp(10px,2.4vh,22px);box-sizing:border-box;--ca:#7cc4ff;--cb:#ff7a8a;--ca2:rgba(90,160,255,.30);--cb2:rgba(255,80,110,.28)}
+.cx{min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;row-gap:clamp(16px,4vh,34px);padding:clamp(4px,1.4vh,14px) clamp(16px,3vw,44px) clamp(10px,2.4vh,22px);box-sizing:border-box}
 .lg-card.c3-card.ci-card{position:relative;z-index:1}
-/* (la foto del frontón donde se juega, en toda la pantalla, muy desenfocada, centrada y fundida hacia los cuatro lados) */
-.lg-root>.ci-fondo{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:#1a0b2e center/cover no-repeat;opacity:.42;filter:blur(7px) saturate(.9) brightness(.75);transform:scale(1.06);-webkit-mask-image:radial-gradient(ellipse 72% 78% at 50% 46%,#000 30%,transparent 100%);mask-image:radial-gradient(ellipse 72% 78% at 50% 46%,#000 30%,transparent 100%)}
-.lg-root:has(>.ci-fondo)::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(18,6,31,.55) 0%,rgba(18,6,31,0) 30%,rgba(18,6,31,0) 60%,rgba(18,6,31,.7) 100%)}
-/* (el partido: tres columnas, las de las cartas iguales y cada carta pegada al centro; detrás de cada una, el halo de su color).
+/* (el fondo, el del cartel —pelota/cartel.js—: la luz de cada pelotari en su lado, fundida con la del otro. Antes, la foto del frontón desenfocada, que ensuciaba el morado y llevaba un canto en diagonal. 30 dic 2026) */
+/* (el partido: tres columnas, las de las cartas iguales y cada carta pegada al centro).
    TODO LO DEL CENTRO SE MIDE POR EL HUECO QUE TIENE DE VERDAD —cqh y cqi: el alto de esta franja y el ancho de su columna— y no por
    el alto de la pantalla (29 dic 2026; el autor, con su captura: «El texto ahora se queda muy pequeño, el texto central. Mejora la
    composición y el tamaño de la tipografía»). En su iPhone la pantalla dice 390 de alto y la página tiene menos de 350: entraba la
    regla de los móviles bajitos, el torneo salía a 19 px y las rondas a 10, con media pantalla vacía a los lados */
 .cx-duelo{position:relative;min-height:0;container:duelo / size;display:grid;grid-template-columns:auto minmax(0,720px) auto;justify-content:center;align-items:center;column-gap:clamp(16px,3.2cqw,52px)}
-.cx-duelo::before{content:"";position:absolute;inset:-4% 0;z-index:-1;pointer-events:none;background:radial-gradient(closest-side at 24% 50%,var(--ca2),transparent),radial-gradient(closest-side at 76% 50%,var(--cb2),transparent)}
-.cx-duelo.fin::before{background:radial-gradient(closest-side at 24% 50%,var(--ca2),transparent),radial-gradient(closest-side at 76% 50%,rgba(255,201,77,.18),transparent)}
 .cx-lado{min-width:0;min-height:0;display:flex;align-items:center}
 .cx-lado{width:var(--cw)}.cx-duelo>*{--cw:clamp(96px,calc(100cqh / 1.49),390px)}
 .cx-lado>.gx-card{--w:var(--cw)!important;flex:none;margin:0}
@@ -1709,14 +1700,14 @@ const CIRC_CSS = `
 @media (prefers-reduced-motion:reduce){.cx-lado>*,.cx-centro{animation:none}}
 /* (de arriba abajo: el torneo, lo más grande, tan ancho como quepa en una línea —--n, sus letras—; sus rondas; y una fila con el
    VS en el eje, dónde se juega a un lado y lo que da ganarlo al otro, cada cosa con su rótulo pequeño encima; y «Jugar») */
-.cx-t{max-width:100%;white-space:nowrap;font:400 min(clamp(24px,19.5cqh,76px),calc(100cqi / (var(--n,16) * .47)))/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;background:linear-gradient(180deg,#fff 35%,#fdeaf7 70%,#f6b8e2);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #3a0b4a) drop-shadow(0 4px 14px rgba(0,0,0,.5))}
+.cx-t{max-width:100%;white-space:nowrap;font:400 min(clamp(24px,19.5cqh,76px),calc(100cqi / (var(--n,16) * .47)))/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;color:#fff;text-shadow:0 2px 14px rgba(8,2,24,.45)}
 .cx-rondas{--r:min(clamp(12px,7.4cqh,22px),3.9cqi);list-style:none;margin:0;padding:0;display:flex;align-items:center;justify-content:center;gap:0}
 .cx-rondas li{position:relative;display:flex;align-items:center;gap:.35em;padding:.42em .9em;border-radius:999px;color:#d3caee;text-shadow:0 1px 2px rgba(7,2,15,.7);font:700 var(--r)/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
 .cx-rondas li+li{margin-left:1.3em}.cx-rondas li+li::before{content:"";position:absolute;left:-1.15em;top:50%;width:1em;height:2px;margin-top:-1px;border-radius:1px;background:rgba(255,255,255,.24)}
 .cx-rondas li i{font-style:normal}.cx-rondas li.ya{color:#7ee0b0}.cx-rondas li.ya+li::before{background:#3fcf8e}.cx-rondas li.no{color:#ff9fb0}
 .cx-rondas li.on{background:#5ad1ff;box-shadow:0 2px 14px rgba(90,209,255,.45);color:#06202e;text-shadow:none}
 .cx-info{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:clamp(12px,4.6cqi,34px)}
-.cx-vs{font:400 min(clamp(26px,18cqh,68px),10.5cqi)/1 var(--f-display,'MZ Display'),sans-serif;color:#fff;text-shadow:0 0 24px rgba(255,79,200,.75),0 3px 0 #3a0b4a;margin:0}
+.cx-vs{font:400 min(clamp(26px,18cqh,68px),10.5cqi)/1 var(--f-display,'MZ Display'),sans-serif;color:#fff;text-shadow:0 2px 14px rgba(8,2,24,.45);margin:0}
 .cx-sede,.cx-premio{min-width:0;display:flex;flex-direction:column;gap:clamp(2px,1.8cqh,8px);text-shadow:0 1px 3px rgba(7,2,15,.8);white-space:nowrap}
 .cx-sede{text-align:right}.cx-premio{text-align:left}
 .cx-info small{font:700 min(clamp(11px,6.4cqh,19px),3.6cqi)/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#d3caee}
@@ -1796,7 +1787,7 @@ export function circuitoPanel(T) {
     // sobre la foto del frontón donde se juega, con las rondas encima y «Jugar»); a la derecha, tu camino a primera en vertical,
     // la barra de lo que te falta para el escalón siguiente y solo los tres del escalafón que te tocan (el de arriba, tú y el de
     // abajo). Acabado el torneo, en el mismo sitio, lo que has sacado y «Siguiente torneo»; campeón de Segunda, las dos empresas
-    const PL = planOf(T), riF = C ? PL.length - 1 : Math.min(T.round, PL.length - 1), sedeAhora = frontonDe(sedeRonda(T, riF)), fondoU = sedeAhora?.mio ? canchaFoto('mio') : fotoFronton(sedeAhora?.foto) || '';
+    const PL = planOf(T), riF = C ? PL.length - 1 : Math.min(T.round, PL.length - 1), sedeAhora = frontonDe(sedeRonda(T, riF));
     const emp = empresaDe(E.empresa), yoN = T.yo?.name || yo;
     // (las figuras, las de los pelotaris con los que se juega el partido: en Herri Pilota, el pelotari nuevo de azul y de colorado
     // —el tuyo con la camiseta que elegiste y el rival con la otra—, las mismas de «Elige tu pelotari»; con los de siempre, las
@@ -1812,11 +1803,11 @@ export function circuitoPanel(T) {
     // (las cartas, las mismas del cuadro del torneo y de «Preparando el partido»: tu carta y la del rival, con su media, sus
     // cualidades, su nombre y su pueblo dentro; 6 dic, de madrugada, el autor: «Aprovecha las cards para la pantalla del
     // circuito». El color de cada lado, el de su camiseta —con el pelotari nuevo, la que elegiste tú y la otra el rival—: en la
-    // carta y en el halo de detrás, para que se vea de un golpe quién es quién)
+    // carta y en la luz del fondo, para que se vea de un golpe quién es quién)
     const pairs = T.kind === 'parejas', yp = T.players?.find(p => p.you) || { name: yoN, town: E.lista[E.pos - 1]?.town || '' };
     const col = m ? coloresPartido(`${pairs ? m.rival.mates[0] : m.rival.name} (${m.rival.town})`, m.level, m.mate?.name, m.partner?.name).colors : { you: 'azul', rival: 'rojo' };
-    const sa = nuevos ? cYo : col.you, sb = sa === 'rojo' ? 'azul' : 'rojo', COLS = { azul: ['#7cc4ff', 'rgba(90,160,255,.30)'], rojo: ['#ff7a8a', 'rgba(255,80,110,.28)'] };
-    const colores = `--ca:${COLS[sa][0]};--cb:${COLS[sb][0]};--ca2:${COLS[sa][1]};--cb2:${COLS[sb][1]}`, sede = sedeAhora?.mio ? MIO[L].toLowerCase() : POR_NOMBRE.has(sedeAhora?.id) ? nombreSede(sedeAhora)[1] : puebloDe(sedeAhora);
+    const sa = nuevos ? cYo : col.you, sb = sa === 'rojo' ? 'azul' : 'rojo';
+    const sede = sedeAhora?.mio ? MIO[L].toLowerCase() : POR_NOMBRE.has(sedeAhora?.id) ? nombreSede(sedeAhora)[1] : puebloDe(sedeAhora);
     const cartaYo = pelotariCard({ figura: nuevos ? figuraNuevo(cYo, yp.name || '', true) : undefined, premium: !!T.yo?.estrella, fig: T.yo?.estrella ? (Y => (Y?.rareza ? Y.name : Y?.base))(estrellaDe(T.yo.name)) : undefined, name: pairs && yp.mates ? yp.mates[0] : yp.name || yoN, town: yp.town, side: sa, role: pairs ? 'Del' : 'Mano', w: 200, bonus: youBonus(T), stats: tusStats(T), lang: L, yo: !T.yo });
     // (en medio, centrado, el torneo: qué es, cómo se llama y sus rondas; y debajo, según toque, el partido o lo que has sacado)
     const nombreT = T.nombre?.[L] || T.nombre?.es || '', cab = `<b class="cx-t" style="--n:${nombreT.length}">${esc(nombreT)}</b>${rondas}`;
@@ -1851,13 +1842,12 @@ export function circuitoPanel(T) {
     // (acabado el torneo, tu puesto ya va en grande enfrente de tu carta: arriba no se repite)
     const rank = `<div class="cx-rank"><b>${ord(E.pos)}</b><span><small>${eu ? `${E.de}etik, sailkapenean` : `de ${E.de} en el escalafón`}</small><strong>${num(E.pts)} ${eu ? 'puntu' : 'puntos'}</strong></span></div>`;
     const r = lgPanel(`${ptCabecera({ a: 'exit', atras: eu ? 'Itzuli' : 'Volver', notr: false, kicker: `${esc(categoriaDe(E.cat)[L])}${emp ? ` · ${esc(emp.nombre)}` : ''}`, titulo: eu ? 'Zirkuitua' : 'El Circuito', der: C ? '' : rank })}
-      <div class="cx" style="${colores}">${duelo}${via}</div>
+      <div class="cx">${duelo}${via}</div>
 `);
     r.firstElementChild.classList.add('tq-menu-card', 'c3-card', 'c3-pant', 'ci-card');
     // (sin cajas ni bordes, como el resto: el autor, 5 dic, «no me gusta el borde que pones en los bloques», y 6 dic, noche,
-    // «acuérdate del borde. Que sea todo la misma identidad». La foto del frontón donde se juega, en toda la pantalla, muy
-    // desenfocada y detrás de un velo oscuro: que se intuya sin competir)
-    if (fondoU) r.insertAdjacentHTML('afterbegin', `<i class="ci-fondo" aria-hidden="true" style="background-image:url('${fondoU}')"></i>`);
+    // «acuérdate del borde. Que sea todo la misma identidad». El fondo, el mismo de las pantallas del partido; acabado el torneo, solo tu luz)
+    r.insertAdjacentHTML('afterbegin', fondoCartel(sa, C ? '' : sb));
     r.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; lgFuera(r); res(b.dataset.a); });
   });
 }

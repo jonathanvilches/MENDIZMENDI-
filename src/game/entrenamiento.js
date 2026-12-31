@@ -2,7 +2,7 @@
 // del juego»). Una pantalla con tu pelotari, tu media y tus cuatro cualidades, cada una con su ejercicio: la velocidad,
 // llegando a todas (el peloteo); la precisión, al aro (la diana); la agilidad, con el toque fino (las dejadas); y la fuerza, en
 // el gimnasio. Tres entrenamientos al día (game/pelotariProgreso.js, entrena). Al acabar, otra pantalla con lo que ha subido.
-// La misma identidad que El Circuito y Leyendas: sin cajas ni bordes, sobre el morado, con una foto de fondo tras un velo.
+// La misma identidad que El Circuito y Leyendas: sin cajas ni bordes, sobre el fondo del cartel (pelota/cartel.js), con la luz del color de tu camiseta detrás de ti.
 import { ventanaEncima } from '../ui/encima.js';
 import { EN_VERDE } from '../ui/temaVerde.js';   // (¿va la página en verde? Herri Pilota; ui/temaVerde.js)
 import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
@@ -10,7 +10,7 @@ import { ptCabecera, cssPantalla } from '../ui/pantalla.js';
 import { figuraNuevo, colorNuevo } from '../pelota/estiloPelotari.js';
 import { rate99, pelotariRating } from '../pelota/rules.js';
 import { tusCualidades, tuPelotari, entrenosHoy, ENTRENOS_DIA, ENTRENOS } from './pelotariProgreso.js';
-import FONDO from '../assets/pelota/fondos/media/promesas.webp';
+import { fondo } from '../pelota/cartel.js';
 import { ponEstilo } from '../ui/estilo.js';
 
 const isEU = () => typeof document !== 'undefined' && document.documentElement?.lang === 'eu';
@@ -39,19 +39,15 @@ const CSS = `
 .lg-root:has(>.lg-card.en-card){grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
 .lg-card.en-card{position:relative;z-index:1;display:grid;grid-template-rows:auto minmax(0,1fr);width:100%;max-width:none;height:100%;min-height:0;max-height:100%;box-sizing:border-box;background:none;border:0;box-shadow:none;border-radius:0}
 .lg-card.en-card::before,.lg-card.en-card::after{display:none}
-.lg-root>.en-fondo{position:absolute;inset:0;z-index:0;pointer-events:none;background:#1a0b2e center/cover no-repeat;opacity:.42;filter:blur(3px) saturate(.85) brightness(.8);transform:scale(1.04);
-  -webkit-mask-image:linear-gradient(90deg,#000 0%,#000 30%,rgba(0,0,0,.3) 55%,transparent 75%);mask-image:linear-gradient(90deg,#000 0%,#000 30%,rgba(0,0,0,.3) 55%,transparent 75%)}
-.lg-root:has(>.en-fondo)::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(18,6,31,.5) 0%,rgba(18,6,31,0) 30%,rgba(18,6,31,0) 60%,rgba(18,6,31,.75) 100%)}
 .en-hoy{display:inline-flex;align-items:center;gap:10px;white-space:nowrap}
 .en-hoy i{display:inline-flex;gap:5px}.en-hoy i em{display:block;width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.18)}.en-hoy i em.on{background:#5ad1ff;box-shadow:0 0 10px rgba(90,209,255,.7)}
 .en-hoy small{font:700 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#cfc5ee}
 .en{min-height:0;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:clamp(10px,2.4vw,34px);padding:clamp(2px,1vh,8px) clamp(12px,2.4vw,34px) clamp(8px,2.2vh,18px);box-sizing:border-box}
 .en-yo{position:relative;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;isolation:isolate}
-.en-yo::before{content:"";position:absolute;left:6%;right:6%;top:6%;bottom:14%;z-index:-1;background:radial-gradient(closest-side,rgba(90,209,255,.32),transparent)}
 .en-figura{display:block;height:100%;width:auto;max-width:100%;min-height:0;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 10px 18px rgba(0,0,0,.5));-webkit-mask-image:linear-gradient(180deg,#000 76%,transparent 99%);mask-image:linear-gradient(180deg,#000 76%,transparent 99%);animation:en-entra .6s cubic-bezier(.2,.9,.25,1) both}
 .en-datos{display:flex;align-items:center;gap:clamp(10px,1.6vw,18px);padding-top:clamp(4px,1vh,8px)}
 .en-media{display:flex;flex-direction:column;align-items:center;line-height:1}
-.en-media b{font:400 clamp(34px,10vh,64px)/.9 var(--f-display,'MZ Display'),sans-serif;background:linear-gradient(180deg,#fff 35%,#fdeaf7 70%,#f6b8e2);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #3a0b4a)}
+.en-media b{font:400 clamp(34px,10vh,64px)/.9 var(--f-display,'MZ Display'),sans-serif}
 .en-media small{margin-top:3px;font:700 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#ff8ad8}
 .en-niv{display:flex;flex-direction:column;gap:4px;min-width:clamp(110px,16vw,190px)}
 .en-niv b{font:700 clamp(14px,3.8vh,19px)/1.1 var(--f-body,'MZ Texto'),sans-serif;color:#fff}.en-niv small{font:700 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#cfc5ee}
@@ -81,7 +77,7 @@ const CSS = `
 .eh-num{display:flex;align-items:center;gap:clamp(10px,2vw,22px);line-height:1}
 .eh-num s{text-decoration:none;font:400 clamp(30px,9vh,56px)/1 var(--f-display,'MZ Display'),sans-serif;color:#8f82b3}
 .eh-num svg{width:clamp(22px,5vh,34px);height:auto;color:var(--c)}
-.eh-num b{font:400 clamp(54px,17vh,110px)/.9 var(--f-display,'MZ Display'),sans-serif;color:#fff;text-shadow:0 0 28px color-mix(in srgb,var(--c) 70%,transparent),0 4px 0 #3a0b4a}
+.eh-num b{font:400 clamp(54px,17vh,110px)/.9 var(--f-display,'MZ Display'),sans-serif;color:#fff;text-shadow:0 0 28px color-mix(in srgb,var(--c) 70%,transparent)}
 .eh-num u{text-decoration:none;align-self:flex-start;margin-top:6px;padding:4px 10px;border-radius:999px;background:var(--c);color:#12061f;font:800 clamp(14px,3.8vh,18px)/1 var(--f-cond,'MZ Cond'),sans-serif}
 .eh-barra{display:block;width:min(100%,420px);height:9px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden}.eh-barra em{display:block;height:100%;border-radius:inherit;background:var(--c);transition:width 1.1s cubic-bezier(.2,.8,.2,1) .3s}
 .eh-estr{display:flex;gap:6px}.eh-estr svg{width:clamp(22px,6vh,32px);height:auto;color:rgba(255,255,255,.18)}.eh-estr svg.on{color:#ffc94d;filter:drop-shadow(0 0 8px rgba(255,201,77,.6))}
@@ -92,14 +88,14 @@ const CSS = `
 @media (orientation:landscape) and (max-height:430px){.en-q{padding:4px 8px}.en-lista h3{margin-bottom:2px}.en-nota{display:none}.en-hoy small{display:none}}
 /* (con la barra del navegador puesta —320 a 350 px de alto— la última fila se salía por abajo: la lista, más ancha, y sin «Entrenar» repetido en cada fila, que toda la fila se toca. 28 dic 2026) */
 @media (orientation:landscape) and (max-height:350px){.en{grid-template-columns:minmax(0,.5fr) minmax(0,1.5fr)}.en-ir{display:none}.en-q{grid-template-columns:auto minmax(0,1fr) clamp(90px,15vw,170px);padding:3px 8px}.en-que{gap:1px}}
-@media (orientation:portrait){.en,.eh{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;overflow-y:auto;align-content:start}.en-yo,.eh .en-yo{height:min(48vh,400px);min-height:min(48vh,400px)}.en-lista{justify-content:flex-start;padding-top:6px}.en-q{grid-template-columns:auto minmax(0,1fr) 90px}.en-ir{display:none}.eh-dat{align-items:center;text-align:center}.eh-num{justify-content:center}}
+@media (orientation:portrait){.en,.eh{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;overflow-y:auto;align-content:start}.en-yo{height:min(35vh,330px)}.eh .en-yo{height:min(48vh,400px)}.en-lista{justify-content:flex-start;padding-top:6px}.en-q{grid-template-columns:auto minmax(0,1fr) 90px}.en-ir{display:none}.eh-dat{align-items:center;text-align:center}.eh-num{justify-content:center}}
 @media (prefers-reduced-motion:reduce){.en-figura,.en-q{animation:none}.eh-barra em{transition:none}}
 `;
 const css = () => ponEstilo('en-css', CSS);
 const datosYo = (nombre, town) => { const q = tusCualidades(), seed = `${nombre || ''} ${town || ''}`; return { q, seed, media: pelotariRating(q, seed, 0).ovr, val: (k) => rate99(q[k], seed, Q[k].k) }; };
 const yoHtml = (nombre, D) => { const tu = tuPelotari(), eu = isEU();
-  return `<section class="en-yo">${figuraYo()}<div class="en-datos"><span class="en-media"><b>${D.media}</b><small>${eu ? 'Batez.' : 'Media'}</small></span><span class="en-niv"><b>${esc(nombre)}</b><small>${eu ? 'Maila' : 'Nivel'} ${tu.n}</small><i><em style="width:${Math.round(100 * tu.en / Math.max(1, tu.falta))}%"></em></i></span></div></section>`; };
-const montar = (html) => { cssPantalla(); css(); const r = lgPanel(html); r.firstElementChild.classList.add('pt-pant', 'en-card'); r.insertAdjacentHTML('afterbegin', `<i class="en-fondo" aria-hidden="true" style="background-image:url('${FONDO}')"></i>`); return r; };
+  return `<section class="en-yo">${figuraYo()}<div class="en-datos"><span class="en-media ${colorNuevo()}"><b class="fp-tinte">${D.media}</b><small>${eu ? 'Batez.' : 'Media'}</small></span><span class="en-niv"><b>${esc(nombre)}</b><small>${eu ? 'Maila' : 'Nivel'} ${tu.n}</small><i><em style="width:${Math.round(100 * tu.en / Math.max(1, tu.falta))}%"></em></i></span></div></section>`; };
+const montar = (html) => { cssPantalla(); css(); const r = lgPanel(html); r.firstElementChild.classList.add('pt-pant', 'en-card'); r.classList.add('en-raiz'); r.insertAdjacentHTML('afterbegin', fondo(colorNuevo())); return r; };
 
 /** La pantalla del entrenamiento. yo: { nombre, town }. Devuelve la cualidad elegida ('velocidad' | 'precision' |
  *  'agilidad' | 'fuerza') o null para volver. */

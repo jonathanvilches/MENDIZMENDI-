@@ -49,6 +49,7 @@ const PRUEBAS = [
   ['tools/pelota-perfil.mjs', [], /Todo correcto/, 'cada pelotari juega más su golpe preferido, el que dice su ficha'],
   ['tools/vuelo-fijo.mjs', [], /vuelo: todo correcto/, 'las cuentas de los golpes, de un salto por el aire: dan lo mismo que paso a paso y ningún fotograma carga con 20.000 (28 dic)'],
   ['tools/estilos-pesados.mjs', [], /estilos pesados: \[\]/, 'ninguna regla de estilo que haga repasar la página entera con cada tanto, rótulo o aviso: la imagen parada de 8 a 20 ms (28 dic)'],
+  ['tools/contraste-de-verdad.mjs', [], /contraste de verdad: \[\]/, 'las pruebas que dicen mirar con «Alto contraste», que es como juega el autor, lo encienden de verdad (30 dic)'],
   ['tools/estilos-orden.mjs', [], /orden de estilos \[\]/, 'los estilos, siempre en el mismo orden, se entre por donde se entre: los Ajustes con más hueco si se abrían desde la portada (30 dic)'],
   ['tools/sin-usar.mjs', [], /sin usar \[\]/, 'nada que sobre en src/: ni archivos, ni funciones, ni estilos que no use nadie (30 dic)'],
   ['tools/sede-fija.mjs', [], /sedes: todo correcto/, 'el frontón de cada ronda de un campeonato: cada uno mejor que el anterior, y mejores en segunda y en primera; las ferias, en el suyo (29 dic)'],

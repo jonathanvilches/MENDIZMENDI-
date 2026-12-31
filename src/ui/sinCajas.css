@@ -690,6 +690,11 @@ html.pilota:root body:not(#sc#sc) .ep2-ficha { border: 0 !important; background:
 html.pilota:root body:not(#sc#sc) .ep2-ficha::before { display: none !important; }
 /* (y los que quedaban: el consejo de la portada, los tres retos de hoy —separados por una raya—, la ayuda de las teclas en el partido) */
 html.pilota .ld-tip { border: 0 !important; background: none !important; box-shadow: none !important; }
-html.pilota .ms-c { background: none !important; border-radius: 0 !important; box-shadow: none !important; border: 0 !important; }
-html.pilota .ms-c + .ms-c { box-shadow: inset 1px 0 0 rgba(255, 255, 255, .12) !important; }
+/* (los tres retos de hoy: detrás de cada uno, la luz de su color, que se funde; y entre uno y otro, una raya fina que nace y muere poco a poco —de pie, tumbada y sin luz, que en una fila tan baja se cortaría—. 30 dic 2026) */
+html.pilota .ms-c { --luz: radial-gradient(48% 42% at 50% 45%, color-mix(in srgb, var(--c) 22%, transparent), transparent) no-repeat; background: var(--luz) !important; border-radius: 0 !important; box-shadow: none !important; border: 0 !important; }
+html.pilota .ms-c + .ms-c { background: linear-gradient(transparent, rgba(255, 255, 255, .2) 35% 65%, transparent) left / 1px 100% no-repeat, var(--luz) !important; }
+@media (orientation: portrait) {
+  html.pilota .ms-c { background: none !important; }
+  html.pilota .ms-c + .ms-c { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .2) 35% 65%, transparent) top / 100% 1px no-repeat !important; }
+}
 html.pilota .pel-root .pel-teclas { border: 0 !important; background: none !important; box-shadow: none !important; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }

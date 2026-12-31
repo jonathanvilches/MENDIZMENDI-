@@ -128,3 +128,4 @@ antes ya va dentro.
 - (publicación 255) Las pelotas, siempre blancas y gastadas, como las de verdad.
 - (publicación 255) «Tu frontón» crece mucho más: gradas de dos pisos, público detrás del rebote de cristal, palcos, techo de veinte metros y pantallas gigantes que ponen las repeticiones. Hasta tener el mejor frontón del mundo.
 - (publicación 256) Mikel y Edurne cuentan de dónde viene la música: hay una charanga entre el público.
+- (publicación 257) El Circuito, el uno contra uno, Entrenamiento, Colección y Retos estrenan diseño: el mismo del partido, más grande en el ordenador.

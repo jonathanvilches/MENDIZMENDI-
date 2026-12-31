@@ -27,7 +27,7 @@ const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', a
 for (const tam of (process.env.TAM || '844x390,390x844,1280x720').split(',')) {
   const [W, H] = tam.split('x').map(Number), tactil = Math.min(W, H) < 600, ok = (c, t) => { if (!c) mal.push(`${tam} ${t}`); console.log(`${c ? 'OK   ' : 'FALLO'} ${tam} ${t}`); };
   const p = await b.newPage({ viewport: { width: W, height: H }, hasTouch: tactil, isMobile: tactil }); p.on('pageerror', e => errores.push(tam + ' ' + e.message.slice(0, 160)));
-  await p.addInitScript((ac) => { for (const [k, v] of Object.entries({ lang: 'es', 'mando-noofrecer': '1', comentarios: 'no', 'pelota-repe': '0', ...(ac ? { contraste: '1' } : {}) })) localStorage.setItem('herripilota-' + k, v); }, process.env.AC);
+  await p.addInitScript((ac) => { for (const [k, v] of Object.entries({ lang: 'es', 'mando-noofrecer': '1', comentarios: 'no', 'pelota-repe': '0', ...(ac ? { accesible: '{"contraste":true}' } : {}) })) localStorage.setItem('herripilota-' + k, v); }, process.env.AC);
   await p.addInitScript((b) => { if (!localStorage.getItem('herripilota-perfil-v1')) localStorage.setItem('herripilota-perfil-v1', JSON.stringify({ v: 1, botillero: b })); }, process.env.BOT || { '844x390': 'arantxa', '390x844': 'koldo' }[tam] || 'ainhoa');
   await p.goto(URL0 + (URL0.includes('?') ? '&' : '?') + 'q=low'); await p.waitForFunction(() => document.querySelector('.hp-jugar') && !document.querySelector('#hp-inicio.hp-carga'), null, { timeout: 60000 }); await p.waitForTimeout(500);
   await p.evaluate(() => document.querySelector('.hp-jugar').click()); await p.waitForSelector('.pm-pant'); await p.waitForTimeout(900); await p.evaluate(() => document.querySelector('.pm-pant [data-a=libre]').click());

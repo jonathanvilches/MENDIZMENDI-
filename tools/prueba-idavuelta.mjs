@@ -6,9 +6,10 @@
 //  V3 · en cada pantalla, ningún botón a la vista tapado por otra cosa (tools/tapados-pagina.mjs) y nada se sale de lado;
 //  V4 · «Tu perfil», sin ningún partido jugado, ofrece «Jugar», y tocarlo lleva a elegir pelotari para un partido (antes: «Juega tu primer partido» y nada que tocar).
 //  V5 · «Jugar», en la portada, abre siempre la pestaña de jugar, aunque la última vez se mirara «Campeonatos» (se guardaba para siempre).
+//  V6 · en ninguna, el fondo cambia de color de golpe: ni una raya entre dos colores ni una banda con el canto a la vista (tools/cortes-pagina.mjs; 30 dic 2026).
 // Acaba con «mal []» y «errores []».   URL=http://127.0.0.1:5195 (el juego sin compilar) · FOTOS=carpeta (guarda capturas) · SOLO=movil|ordenador
 import { chromium } from 'playwright-core'; import fs from 'node:fs';
-import { TAPADOS } from './tapados-pagina.mjs';
+import { TAPADOS } from './tapados-pagina.mjs'; import { CORTES } from './cortes-pagina.mjs';
 const URL = process.env.URL || 'http://127.0.0.1:5190', FOTOS = process.env.FOTOS || '', mal = [], errores = [], t0 = Date.now(); if (FOTOS) fs.mkdirSync(FOTOS, { recursive: true });
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const M = (t) => { mal.push(t); console.log('  MAL', t); };
@@ -41,6 +42,7 @@ for (const [nom, vw, vh, tactil] of [['movil', 844, 390, true], ['ordenador', 12
     const v = await p.evaluate(() => ({ tit: [...document.querySelectorAll('.lg-root:not(.out) h1, .lg-root:not(.out) h2')].filter(e => e.getClientRects().length).map(e => e.textContent.trim().slice(0, 34)).at(-1) || '', ancho: document.documentElement.scrollWidth - innerWidth }));
     if (!v.tit) M(`V1 ${nom}: «${que}» abre una pantalla sin título`); if (v.ancho > 1) M(`V3 ${nom}: «${que}» se sale de lado ${v.ancho} px`);
     { const Q = await p.evaluate(TAPADOS); if (Q.length) M(`V3 ${nom}: en «${que}», botón(es) tapado(s): ${Q.slice(0, 3).join(' · ')}`); }
+    { const Q = await p.evaluate(CORTES); if (Q.length) M(`V6 ${nom}: en «${que}», el fondo cambia de color de golpe: ${Q.slice(0, 3).join(' · ')}`); }
     // V4
     if (que === 'tu perfil') { const c = await toca('.lg-root:not(.out) .pf-pant [data-a=jugar]'); if (!c) M(`V4 ${nom}: «Tu perfil», sin partidos, no ofrece «Jugar»`); else if (!(await espera(() => p.evaluate(() => !!document.querySelector('.lg-root:not(.out) .ep2-mini')), 15000))) M(`V4 ${nom}: «Jugar», en el perfil, no lleva a elegir pelotari`); await p.waitForTimeout(900); }
     // V2

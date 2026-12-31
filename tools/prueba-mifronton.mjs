@@ -23,7 +23,7 @@ import { TAPADOS } from './tapados-pagina.mjs'; import { PARTES } from '../src/d
 const URL = process.env.URL || 'http://127.0.0.1:5190', SOLO = (process.env.SOLO || '').split(',').filter(Boolean), FOTOS = process.env.FOTOS || '', mal = [], errores = [], t0 = Date.now(); if (FOTOS) fs.mkdirSync(FOTOS, { recursive: true });
 const M = (t) => { mal.push(t); console.log('  MAL', t); }, bien = (t) => console.log('  ok', t);
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const CASOS = [['tumbado', 844, 390, { contraste: '1' }], ['bajo', 740, 330, { lang: 'eu' }], ['pie', 390, 844, {}], ['ordenador', 1280, 720, {}], ['partido', 844, 390, {}], ['campeonato', 844, 390, {}], ['rapido', 844, 390, {}], ['pantallas', 844, 390, { 'pelota-repe': '1' }]];
+const CASOS = [['tumbado', 844, 390, { accesible: '{"contraste":true}' }], ['bajo', 740, 330, { lang: 'eu' }], ['pie', 390, 844, {}], ['ordenador', 1280, 720, {}], ['partido', 844, 390, {}], ['campeonato', 844, 390, {}], ['rapido', 844, 390, {}], ['pantallas', 844, 390, { 'pelota-repe': '1' }]];
 // (cada texto, dentro de su botón y sin cortar; y lo que se pulsa, de 44 px)
 const MEDIDAS = () => { const r = document.querySelector('.mf-root:not(.out)') || document.querySelector('.lg-root:not(.out)'), out = [], W = innerWidth, H = innerHeight;
   for (const e of r.querySelectorAll('button, input')) { if (!e.getClientRects().length) continue; const q = e.getBoundingClientRect(), n = (e.getAttribute('aria-label') || e.textContent || e.className).trim().slice(0, 30);
