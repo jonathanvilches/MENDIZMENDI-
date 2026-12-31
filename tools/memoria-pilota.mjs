@@ -146,4 +146,7 @@ console.log('menú tras cada partido (gráfica + JS + binarios):', men.join(' �
 console.log(errs.length ? 'errores: ' + [...new Set(errs)].slice(0, 6).join(' | ') : 'sin errores');
 const mal = [], sube = men.slice(2).map((m, i) => m - men[i + 1]).sort((a, b) => a - b), crece = sube.length ? sube[sube.length >> 1] : 0;   // (lo de en medio y no la media: un partido suelto con 10 MB de más, que al siguiente ya no están, no es una fuga)
 if (men.length < 5) mal.push('hacen falta cinco partidos o más para saber si crece'); if (crece > 9) mal.push(`cada partido deja memoria sin soltar: ${men.join(' → ')} MB`);
+// (y los lienzos: de un partido a otro, los mismos. Lo que retenía al rival de cada partido —fila 279— se ve aquí antes que en la suma: tres lienzos y 3 MB más cada vez, sin parar)
+const lz = filas.filter(f => /^partido \d+, menú$/.test(f[0])).map(f => f[1].lienzos), masL = lz.slice(2).map((m, i) => m - lz[i + 1]).sort((a, b) => a - b)[Math.floor((lz.length - 2) / 2)] || 0;
+console.log(`lienzos tras cada partido: ${lz.join(' → ')}`); if (masL > 0) mal.push(`cada partido deja ${masL} lienzos sin soltar: ${lz.join(' → ')}`);
 console.log('mal', JSON.stringify(mal)); console.log('errores', JSON.stringify([...new Set(errs)].slice(0, 6))); await b.close(); process.exit(mal.length || errs.length ? 1 : 0);
